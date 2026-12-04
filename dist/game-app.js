@@ -89,6 +89,8 @@ const infoPanels = {
   atlas:['자료·발견 도감','book','발견 기록'],
   cat:['뒤뜰','star','고양이와 텃밭'],
 };
+const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[980,700], character:[1000,720], companion:[960,700], atlas:[1000,720], cat:[1180,780]});
+function renewalWindows() { return document.documentElement.dataset.visualTheme === 'd3'; }
 const panels = {...infoPanels,map:['지도','git-branch','탑 안팎 경로도'],settings:['설정',GAME_SETTINGS_ICON,'게임 설정']};
 const playWindows = createPlayWindows(windowLayer,{
   panels:infoPanels, render:renderInfoWindow, onSound:effect => sfx.play(effect),
@@ -97,7 +99,9 @@ const playWindows = createPlayWindows(windowLayer,{
       editDraft = null; editStart = null; editSurface = null;
     }
   },
-  storageKey:designPreview ? 'npsc:tower:preview-window-positions' : 'npsc:tower:window-positions',
+  // 리뉴얼 결에서는 창을 가운데에 크게 띄우고, 예전 게임과 자리 기억을 나눠 쓴다.
+  storageKey:() => (designPreview ? 'npsc:tower:preview-window-positions' : 'npsc:tower:window-positions')+(renewalWindows() ? ':d3' : ''),
+  sizes:() => renewalWindows() ? RENEWAL_WINDOW_SIZES : null,
 });
 const creationKey = 'npsc:tower:character-creation';
 const preview = {mapPick:'bellgate', mapView:'map', peekZoom:1};

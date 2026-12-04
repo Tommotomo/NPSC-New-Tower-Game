@@ -12,8 +12,11 @@ const defaultSizes = {
   cat: [580, 760],
 };
 
-export function createPlayWindows(root, {panels, render, onSound, onClose, storageKey}) {
+// storageKey와 sizes는 함수로도 받는다. 화면 결(리뉴얼 등)마다 창 크기와 자리를 따로 기억하기 위해서다.
+export function createPlayWindows(root, {panels, render, onSound, onClose, storageKey, sizes}) {
   const windows = new Map(), layouts = new Map();
+  const keyOf = () => typeof storageKey === 'function' ? storageKey() : storageKey;
+  const sizeTable = () => (typeof sizes === 'function' ? sizes() : sizes) || defaultSizes;
   const doc = root.ownerDocument, viewport = doc.defaultView;
   let front = null, z = 0, drag = null, draggedTitle = null;
 
@@ -28,18 +31,20 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
   }
 
   function readLayout(id) {
-    if (layouts.has(id)) return layouts.get(id);
-    if (storageKey) try {
-      const layout = JSON.parse(viewport.localStorage.getItem(storageKey+':'+id));
+    const key = keyOf();
+    if (layouts.has(key+':'+id)) return layouts.get(key+':'+id);
+    if (key) try {
+      const layout = JSON.parse(viewport.localStorage.getItem(key+':'+id));
       if (Number.isFinite(layout?.x) && Number.isFinite(layout?.y)) return layout;
     } catch { /* Storage can be disabled. */ }
     return null;
   }
 
   function saveLayout(win) {
-    layouts.set(win.id,win.layout);
-    if (storageKey) try {
-      viewport.localStorage.setItem(storageKey+':'+win.id,JSON.stringify(win.layout));
+    const key = keyOf();
+    layouts.set(key+':'+win.id,win.layout);
+    if (key) try {
+      viewport.localStorage.setItem(key+':'+win.id,JSON.stringify(win.layout));
     } catch { /* Keep the current session's position. */ }
   }
 
@@ -137,8 +142,8 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
       const saved = readLayout(id);
       if (Number.isFinite(saved?.width) && saved.width > 0 && Number.isFinite(saved?.height) && saved.height > 0) {
         setSize(win,Math.max(minWidth,saved.width),Math.max(minHeight,saved.height));
-      } else if (defaultSizes[id] && root.clientWidth >= 960) {
-        const [dw, dh] = defaultSizes[id];
+      } else if (sizeTable()[id] && root.clientWidth >= 960) {
+        const [dw, dh] = sizeTable()[id];
         setSize(win, Math.min(dw, root.clientWidth - inset * 2), Math.min(dh, root.clientHeight - inset * 2));
       }
       win.layout.x = saved?.x ?? (root.clientWidth-win.el.offsetWidth)/2+cascade;

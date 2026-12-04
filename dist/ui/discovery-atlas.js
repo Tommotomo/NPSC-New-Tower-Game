@@ -51,7 +51,7 @@ export function atlasWindowView(state) {
   const validTab = docs.some(([id, , unlocked]) => id === v.docTab && unlocked) ? v.docTab : 'atlas';
   v.docTab = validTab;
   const tabBar = `<div class="atlas-doc-tabs" role="tablist" aria-label="자료 분류">${docs.map(([id, label, unlocked]) =>
-    `<button type="button" role="tab" class="atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}"${unlocked ? '' : ' disabled title="현장에서 조사하면 해금됩니다."'}><span>${h(label)}</span>${unlocked ? '' : '<small class="dossier-mono">LOCK</small>'}</button>`
+    `<button type="button" role="tab" class="atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}"${unlocked ? '' : ' disabled title="현장에서 조사하면 해금됩니다."'}><span>${h(label)}</span>${unlocked ? '' : '<small class="dossier-mono">잠김</small>'}</button>`
   ).join('')}</div>`;
   let body = '';
   if (validTab === 'blueprint' && hasBlueprint) {
