@@ -1,0 +1,285 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>조작 크기와 키보드 회귀 검사</title>
+<style>
+  body { font: 16px/1.5 system-ui,sans-serif; }
+  iframe { display:block; border:0; }
+  #metrics { white-space:pre-wrap; overflow-wrap:anywhere; }
+</style>
+<h1>조작 크기와 키보드 회귀 검사</h1><output id="result">검사 중…</output>
+<details><summary>높이·너비·글꼴 실측값</summary><pre id="metrics"></pre></details>
+<iframe id="screen" title="격리된 플레이 화면" style="border:0"></iframe>
+<script type="module">
+const app = new URL('../dist/',location.href);
+const frame=document.querySelector('#screen'), rows=[];
+const clockOnly=new URL(location.href).searchParams.has('clock');
+const regenerateOnly=new URL(location.href).searchParams.has('regenerate');
+const expectedHeights = {
+  sceneExit:32, dismiss:32, bagSummary:32, nav:36, settingsIcon:36, themeIcon:36, choice:40, send:40, stay:32,
+  notebookTab:36, mapTab:36, zoom:32, supplyTab:36, shopAction:40, close:40,
+  newGame:40, editProfile:40, switchSave:40, start:40, partySelect:36,
+};
+const longName='별빛으로기억을되찾아가는모험가'.repeat(4).slice(0,48);
+const square = new Set(['settingsIcon','themeIcon','send','zoom']);
+const {createTrainingGame,createGame,moveTo}=await import(new URL('game/engine.js',app));
+const check=(condition,message)=>{if (!condition) throw Error(message);};
+const wait=async (condition,message)=>{
+  for (let i=0;i<400;i++) {if (condition()) return;await new Promise(resolve=>setTimeout(resolve,15));}
+  throw Error(message);
+};
+function storage(entries=[]) {
+  const values=new Map(entries);
+  return {get length(){return values.size;},key:i=>[...values.keys()][i]??null,
+    getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};
+}
+function prepareStorage() {
+  const state=createTrainingGame({name:'수첩 검사'}),other=createGame({name:'이전 등반자'});
+  if (clockOnly) state.clock.startDate='2026-12-31';
+  if (regenerateOnly) state.ui.replyMode='ai';
+  moveTo(state,'prep');
+  const local=storage([state,other,createGame({name:longName})].map(s=>['npsc:tower:training:save:'+s.id,JSON.stringify(s)])
+    .concat([['npsc:tower:training:active',state.id]]));
+  window.setupScaleTest=w=>{
+    Object.defineProperty(w,'localStorage',{value:local});
+    Object.defineProperty(w,'sessionStorage',{value:storage()});
+    Object.defineProperty(w,'indexedDB',{value:undefined});
+    if (regenerateOnly) {
+      const fetchAsset=w.fetch.bind(w);
+      w.fetch=(url,options)=>url==='/api/game-model/settings'
+        ? Promise.resolve(w.Response.json({provider:'openai',model:'layout-test',configuredProviders:['openai']}))
+        : fetchAsset(url,options);
+    }
+  };
+}
+async function measure(width,page) {
+  prepareStorage();
+  frame.style.width=width+'px';frame.style.height=(width<=390 ? 844 : 900)+'px';
+  const previous=frame.contentDocument;
+  frame.srcdoc=page;
+  const doc=()=>frame.contentDocument, find=selector=>doc().querySelector(selector);
+  const visible=selector=>[...doc().querySelectorAll(selector)].find(el=>el.getClientRects().length);
+  await wait(()=>doc()!==previous && visible('#draft'),'장면 로딩 '+width);
+  await doc().fonts.ready;
+  const w=frame.contentWindow;
+  check(w.innerWidth===width,'뷰포트 '+width);
+  const act=(action,id)=>'[data-act="'+action+'"]'+(id?'[data-id="'+id+'"]':'');
+  const click=async(selector)=>{await wait(()=>visible(selector) && !visible(selector).disabled,'버튼 '+selector);visible(selector).click();};
+  const panel=id=>click('#topbar '+act('open-panel',id));
+  const close=async()=>{if(find('#map-dialog').open){await click('#map-dialog '+act('close-panel'));await wait(()=>!find('#map-dialog').open,'창 닫힘');}};
+  async function measureRegenerate() {
+    const pickerSelector='#action-form [name="playModel"]';
+    await w.customElements.whenDefined('wa-select');
+    await wait(()=>visible(pickerSelector) && (!regenerateOnly || visible(pickerSelector).value==='openai/layout-test'),'모델 선택 표시 '+width);
+    await visible(pickerSelector).updateComplete;
+    const picker=visible(pickerSelector), button=visible('#regenerate-scene'), send=visible('#scene-send');
+    check(button && send && button.closest('.vx-compose-box')===picker.closest('.vx-compose-box') &&
+      send.closest('.vx-compose-box')===picker.closest('.vx-compose-box'),'같은 입력창에 조작 세 개 표시 '+width);
+    const [p,r,s,box]=[picker,button,send,picker.closest('.vx-compose-box')].map(el=>el.getBoundingClientRect());
+    check(Math.abs((s.top+s.bottom-p.top-p.bottom)/2)<2 && Math.abs((r.top+r.bottom-p.top-p.bottom)/2)<2 &&
+      r.left-p.right>=0 && r.left-p.right<=10 && s.left>=r.right,'모델 선택·장면 다시 받기·전송 순서 '+width);
+    check(r.width>=24 && r.height>=24 && Math.abs(r.width-r.height)<1 && p.left>=box.left && s.right<=box.right &&
+      doc().documentElement.scrollWidth<=width+1,'재요청 버튼 크기와 입력창 가로 넘침 '+width);
+    check(button.type==='button' && button.dataset.act==='regenerate-scene' && button.getAttribute('aria-label')==='장면 다시 받기' &&
+      button.title && button.querySelector('[aria-hidden="true"] svg')?.getBoundingClientRect().width>0,'재요청 이름과 아이콘 '+width);
+    rows.push({width,control:'regenerate-scene',buttonWidth:r.width,buttonHeight:r.height,gapAfterModel:r.left-p.right});
+    document.getElementById('metrics').textContent=JSON.stringify(rows,null,2);
+  }
+  if (regenerateOnly) { await measureRegenerate(); return; }
+  if (clockOnly) {
+    const clock=()=>visible('.scene-banner-top .scene-world-clock');
+    check(clock() && /\d{1,2}월 \d{1,2}일 · \d{2}:\d{2}/.test(clock().textContent),'게임 날짜와 시간 표시 '+width);
+    const clockBox=clock().getBoundingClientRect(), banner=clock().closest('header').getBoundingClientRect();
+    check(clockBox.left>=visible('.scene-banner-pills').getBoundingClientRect().right &&
+      clockBox.right<=banner.right && clockBox.bottom<=banner.bottom,'배너 안 시계 위치 '+width);
+    check(clock().tabIndex<0 && !find(act('focus-scene')),'읽기 전용 장면 시계 '+width);
+    const initial=clock().textContent;
+    const mobile=width<=390;
+    if (mobile) await panel('map');
+    const host=mobile ? '#map-dialog' : '#play-tool';
+    await click(host+' [aria-label="지도 확대"]');
+    await wait(()=>visible(host+' .floor-map__zoom span')?.textContent==='150%','지도 확대 '+width);
+    await click(host+' [aria-label="지도 축소"]');
+    await wait(()=>visible(host+' .floor-map__zoom span')?.textContent==='100%','지도 축소 '+width);
+    await close();
+    check(clock().textContent===initial,'지도 조작 동안 시각 유지 '+width);
+    const draft=visible('#draft');
+    draft.value='중앙 홀로 이동한다.';
+    draft.dispatchEvent(new w.Event('input',{bubbles:true}));
+    find('#action-form').requestSubmit();
+    await wait(()=>visible('[data-scene-art="hall"]') && clock().textContent!==initial,'이동 후 시각 갱신 '+width);
+    const arrived=clock().textContent, beforeLoad=doc();
+    frame.srcdoc=page;
+    await wait(()=>doc()!==beforeLoad && visible('[data-scene-art="hall"]') && clock()?.textContent===arrived,'새로고침 후 도착 시각 복원 '+width);
+    const turn=()=>visible('.vx-turn-count')?.textContent?.trim();
+    const fire=act('campfire-open'), dialog='dialog.campfire-dialog[open]';
+    const fireButton=visible(fire);
+    check(fireButton && !fireButton.disabled,'모닥불 진입 버튼 '+width);
+    const bounds=el=>el.getBoundingClientRect();
+    const separated=(a,b)=>a.right<=b.left+1 || b.right<=a.left+1 || a.bottom<=b.top+1 || b.bottom<=a.top+1;
+    const header=clock().closest('header');
+    const controls=[clock(),visible('.scene-banner-pills'),...header.querySelectorAll('button')].filter(el=>el?.getClientRects().length);
+    for (const [index,control] of controls.entries()) {
+      const box=bounds(control), area=bounds(header), label=control.dataset.act || control.className;
+      rows.push({width,control:label,height:Math.round(box.height),rightMargin:Math.round(area.right-box.right),bottomMargin:Math.round(area.bottom-box.bottom)});
+      document.getElementById('metrics').textContent=JSON.stringify(rows,null,2);
+      check(box.left>=area.left-1 && box.right<=area.right+1 && box.top>=area.top-1 && box.bottom<=area.bottom+1,'배너 조작 잘림 '+width+' '+label);
+      check(controls.slice(index+1).every(other=>separated(box,bounds(other))),'배너 조작 겹침 '+width+' '+label);
+    }
+    check(doc().documentElement.scrollWidth<=width+1,'모닥불 진입 전 가로 넘침 '+width);
+    const openFire=async()=>{await click(fire);await wait(()=>visible(dialog),'모닥불 열림 '+width);};
+    const selectTime=async(kind,value,expected)=>{
+      const radio=find(dialog+' [name="camp-duration"][data-kind="'+kind+'"][value="'+value+'"]');
+      check(radio,'모닥불 선택 항목 '+kind+' '+value+' '+width);
+      (radio.labels?.[0] || radio).click();
+      await wait(()=>radio.checked && visible(dialog+' .campfire-arrival')?.textContent.includes(expected),'예정 시각 '+expected+' '+width);
+    };
+    const confirm=dialog+' '+act('campfire-confirm'), cancel=dialog+' '+act('campfire-cancel');
+    const atHall=(stamp,expectedTurn)=>clock()?.textContent.endsWith(stamp) && turn()===expectedTurn && visible('[data-scene-art="hall"]');
+    check(atHall('12월 31일 · 09:00','2턴'),'모닥불 사용 전 현재 시각·장소·턴 '+width);
+    await openFire();
+    await selectTime('camp-wait',1,'12월 31일 · 10:00');
+    await selectTime('camp-wait',4,'12월 31일 · 13:00');
+    await selectTime('rest-until-morning',4,'1월 1일 · 04:00');
+    await selectTime('rest-until-morning',8,'1월 1일 · 08:00');
+    const menuBounds=bounds(visible(dialog)), options=[...find(dialog).querySelectorAll('[name="camp-duration"]')];
+    check(options.length===6 && menuBounds.left>=-1 && menuBounds.right<=width+1,'모닥불 창 너비 '+width);
+    const menuControls=[...options.map(radio=>radio.labels?.[0] || radio),visible(confirm),visible(cancel)];
+    for (const [index,control] of menuControls.entries()) {
+      const box=bounds(control);
+      check(box.width>0 && box.height>0 && box.left>=menuBounds.left-1 && box.right<=menuBounds.right+1 &&
+        box.top>=menuBounds.top-1 && box.bottom<=menuBounds.bottom+1,'모닥불 선택지 잘림 '+width);
+      check(menuControls.slice(index+1).every(other=>separated(box,bounds(other))),'모닥불 선택지 겹침 '+width);
+    }
+    await click(cancel);
+    await wait(()=>!find('.campfire-dialog') && atHall('12월 31일 · 09:00','2턴'),'모닥불 취소 시 시각·턴 유지 '+width);
+    await openFire();
+    await selectTime('camp-wait',2,'12월 31일 · 11:00');
+    await click(confirm);
+    await wait(()=>!find(dialog) && atHall('12월 31일 · 11:00','3턴'),'2시간 보내기 한 턴 적용 '+width);
+    await openFire();
+    await selectTime('rest-until-morning',6,'1월 1일 · 06:00');
+    const sleep=visible(confirm);
+    sleep.click();
+    sleep.click();
+    await wait(()=>!find(dialog) && atHall('1월 1일 · 06:00','4턴'),'다음 날 선택 시각에 같은 장소에서 기상 '+width);
+    const beforeWakeReload=doc();
+    frame.srcdoc=page;
+    await wait(()=>doc()!==beforeWakeReload && atHall('1월 1일 · 06:00','4턴'),'새로고침 후 기상 시각·장소·턴 복원 '+width);
+    check(doc().documentElement.scrollWidth<=width+1,'기상 후 가로 넘침 '+width);
+    return;
+  }
+  function sample(name,selector) {
+    const el=visible(selector);check(el,name+' 표시 '+width);
+    const box=el.getBoundingClientRect(),css=w.getComputedStyle(el),icon=[...el.querySelectorAll('.icon,.scene-icon')].find(e=>e.getClientRects().length);
+    rows.push({width,name,h:Math.round(box.height*10)/10,w:Math.round(box.width),font:css.fontSize,pad:css.padding,
+      min:css.minHeight,icon:icon?Math.round(icon.getBoundingClientRect().height):null});
+    document.getElementById('metrics').textContent=JSON.stringify(rows,null,2);
+    const target=expectedHeights[name];
+    const settingsPair=name==='newGame' ? [...el.parentElement.querySelectorAll('button')] : [];
+    const wrappedGroup=settingsPair.length===2 && box.height>target && css.minHeight===target+'px' &&
+      settingsPair.every(button=>Math.abs(button.getBoundingClientRect().height-box.height)<1);
+    check(Math.abs(box.height-target)<1 || wrappedGroup,name+' '+width+'px 높이 '+box.height);
+    if (square.has(name)) check(Math.abs(box.height-box.width)<1,name+' 정사각형');
+    else {
+      const expectedFont=(expectedHeights[name]===40 || name==='partySelect') ? '13px' : '12px';
+      check(css.fontSize===expectedFont,name+' 글자 크기 '+css.fontSize);
+    }
+    check(doc().documentElement.scrollWidth<=width+1,name+' 페이지 가로 넘침 '+width);
+  }
+  async function squareSelect(field) {
+    await w.customElements.whenDefined('wa-select');
+    await field.updateComplete;
+    const part = name=>field.shadowRoot.querySelector('[part~="'+name+'"]');
+    const radius = node=>w.getComputedStyle(node).borderRadius;
+    check(radius(part('combobox'))==='0px' && radius(part('listbox'))==='0px' &&
+      radius(field.querySelector('wa-option'))==='0px',field.name+' 모서리 '+width);
+  }
+  async function tabs(selector) {
+    const choices=()=>[...doc().querySelectorAll(selector)].filter(el=>el.getClientRects().length);
+    const current=choices().find(tab=>tab.getAttribute('aria-selected')==='true');
+    check(current && choices().every(tab=>tab.tabIndex===(tab===current?0:-1)),selector+' 탭 이동 순서');
+    const widths=choices().map(tab=>tab.getBoundingClientRect().width);
+    check(Math.max(...widths)-Math.min(...widths)<1,selector+' 탭 너비 균일');
+    current.focus();
+    for (const [key,position] of [['End',-1],['ArrowRight',0],['ArrowLeft',-1],['Home',0]]) {
+      doc().activeElement.dispatchEvent(new w.KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+      await wait(()=>{
+        const selected=choices().at(position);
+        const panel=doc().getElementById(selected?.getAttribute('aria-controls'));
+        return selected===doc().activeElement && selected?.getAttribute('aria-selected')==='true' &&
+          selected.tabIndex===0 && panel?.getAttribute('role')==='tabpanel' && !panel.hidden;
+      },selector+' '+key);
+    }
+  }
+  sample('nav','#topbar '+act('open-panel','map'));sample('settingsIcon','#game-settings-button');sample('themeIcon','#theme-toggle');
+  sample('choice',act('choose'));sample('send','#scene-send');sample('stay',act('toggle-stay'));
+  const model = visible('#action-form [name="playModel"]');
+  await squareSelect(model);
+  await measureRegenerate();
+  check(!visible('#reply-controls') && !find('.play-stage '+act('model-settings')),'빈 하단 모델 줄 제거 '+width);
+  check([...doc().querySelectorAll('.choice-marker')].map(el=>el.textContent).join(' ')==='A. B.','선택지 표기 '+width);
+  const exitSelector='.vx-scene-exits '+act('move');
+  if (width===1440 || visible(exitSelector)) sample('sceneExit',exitSelector);
+  if (width===1440) await tabs('#topbar [role="tab"]');
+  else await click(act('toggle-notebook'));
+  sample('notebookTab',act('status-tab'));await tabs('#play-status-rail [role="tab"]');
+  if (width===390) await click(act('toggle-notebook'));
+  await panel('map');await wait(()=>visible(act('map-view')),'지도 열기');
+  sample('mapTab',act('map-view'));sample('zoom',act('zoom'));await tabs('[role="tab"][data-act="map-view"]');
+  await close();await panel('field');await wait(()=>visible(act('field-tab')),'보급 열기');
+  sample('supplyTab',act('field-tab'));await tabs('[role="tab"][data-act="field-tab"]');
+  await click(act('field-tab','shop'));await wait(()=>visible(act('field-action')),'상점 열기');sample('shopAction',act('field-action'));
+  await close();await panel('character');
+  await wait(()=>visible('.field-bag-summary'),'가방 요약 표시');sample('bagSummary','.field-bag-summary');
+  await click('.field-bag-summary');
+  await wait(()=>visible('[role="tab"][data-id="bag"][aria-selected="true"]'),'요약 클릭으로 가방 열기');
+  await close();await panel('companion');
+  await wait(()=>visible('[name="partyChoice"]'),'동반자 선택');
+  await squareSelect(visible('[name="partyChoice"]'));
+  for (const [name,value] of [['partyChoice','@custom'],['partyCustom','수첩 검사']]) {
+    const input=visible('[name="'+name+'"]');input.value=value;
+    input.dispatchEvent(new w.Event('input',{bubbles:true}));
+  }
+  await click('[data-command="meet"]');
+  const dismiss='.dossier-toast[data-tone="notice"] [data-toast-close]';
+  await wait(()=>visible(dismiss),'자기 자신과 만나기 오류 알림');sample('dismiss',dismiss);
+  await click(dismiss);check(!visible(dismiss),'알림 닫기');
+  await close();await click('#game-settings-button');await wait(()=>visible(act('edit-player')),'설정 열기');
+  await click('#map-dialog '+act('model-settings'));
+  await wait(()=>visible('wa-select[name="provider"]'),'모델 설정 열기');
+  await squareSelect(visible('wa-select[name="provider"]'));
+  await click('#map-dialog '+act('close-model-settings'));
+  await wait(()=>visible(act('edit-player')),'게임 설정 복귀');
+  sample('close',act('close-panel'));sample('newGame',act('new'));sample('editProfile',act('edit-player'));sample('switchSave',act('slot')+'[aria-label^="이전 등반자"]');
+  const longButton=visible(act('slot')+'[aria-label^="'+longName+'"]');
+  const label=[...longButton.childNodes].find(node=>node.textContent===longName);
+  check(label,'긴 등반자 이름 표시');
+  const range=doc().createRange();range.selectNodeContents(label);
+  const lines=[...range.getClientRects()], bounds=longButton.getBoundingClientRect();
+  check(lines.length>0 && lines.every(line=>line.left>=bounds.left-1 && line.right<=bounds.right+1 &&
+    line.top>=bounds.top-1 && line.bottom<=bounds.bottom+1),'긴 등반자 이름 잘림 '+width);
+  if (width===390) check(lines.length>1,'긴 등반자 이름 자동 줄바꿈');
+  await click(act('new'));await wait(()=>visible('#create-form'),'등반자 등록');
+  const idea=visible('#create-form '+act('use-idea')+'[data-field="job"]');
+  check(idea && visible('#create-form [name="name"]'),'생업 예시와 이름 직접 입력 '+width);
+  idea.click();
+  check(find('#create-form [name="job"]').value===idea.dataset.value,'생업 예시 반영 '+width);
+  for (const details of doc().querySelectorAll('#create-form details')) {
+    if (details.querySelector('[name="partyChoice"]')) details.open=true;
+  }
+  sample('start','#create-form button[type="submit"]');sample('partySelect','#create-form [name="partyChoice"]');
+}
+try {
+  const html=new DOMParser().parseFromString(await (await fetch(new URL('index.html',app))).text(),'text/html');
+  const base=html.createElement('base');base.href=app.href;
+  const init=html.createElement('script');init.textContent='parent.setupScaleTest(window)';html.head.prepend(base,init);
+  const page='<!doctype html>'+html.documentElement.outerHTML;
+  const failures=[];
+  const widths=regenerateOnly ? [1440,1024,768,390,320] : clockOnly ? [1440,390,360,320] : [1440,390];
+  for(const width of widths) {
+    try { await measure(width,page); }
+    catch(error) { if (!clockOnly && !regenerateOnly) throw error; failures.push(error.message); }
+  }
+  if (failures.length) throw Error(failures.join(' / '));
+  document.getElementById('result').textContent=regenerateOnly ? 'PASS · 320–1440px 모델 선택·장면 다시 받기·전송 배치와 접근성' :
+    clockOnly ? 'PASS · 데스크톱·모바일 시계, 모닥불 대기·수면, 지도 배율, 새로고침' : 'PASS · 데스크톱·모바일 버튼과 탭, 키보드 이동';
+} catch(error) {document.getElementById('result').textContent='FAIL · '+error.message;throw error;}
+</script></html>

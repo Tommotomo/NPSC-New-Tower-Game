@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>게임 창 조작 회귀 검사</title>
+<h1>게임 창 조작 회귀 검사</h1>
+<output>검사 중…</output>
+<iframe title="게임 창 테스트 화면" style="display:block;border:0"></iframe>
+<script type="module">
+import {createGame} from '../dist/game/engine.js';
+import {advanceScene} from '../dist/game/reply-turn.js';
+
+const frame=document.querySelector('iframe');
+const output=document.querySelector('output');
+const ids=['journal','field','character','companion'];
+const app=new URL('../dist/',location.href);
+
+function storage(entries=[]) {
+  const records=new Map(entries);
+  return {get length(){return records.size;},key:i=>[...records.keys()][i]??null,
+    getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,String(v)),removeItem:k=>records.delete(k)};
+}
+function fixture() {
+  const state=createGame({name:'게임 창 검사'});
+  for (let i=0;i<8;i++) advanceScene(state,{kind:'act',text:'종문성의 안내판을 살핀다.',expectedTurn:state.turn},false);
+  const local=storage([['npsc:tower:training:active',state.id],['npsc:tower:training:save:'+state.id,JSON.stringify(state)],
+    ['npsc:tower:window-positions:character',JSON.stringify({x:25,y:20})]]);
+  const session=storage();
+  // Keep both the game save and its window position preferences off the user's storage.
+  window.initWindowTest=w=>{
+    Object.defineProperty(w,'localStorage',{value:local});
+    Object.defineProperty(w,'sessionStorage',{value:session});
+    Object.defineProperty(w,'indexedDB',{value:undefined});
+    const fetch=w.fetch.bind(w);
+    w.fetch=(input,opts)=>new URL(input.url||input,app).pathname.startsWith('/api/')
+      ? Promise.resolve(new w.Response('{}',{status:404})) : fetch(input,opts);
+  };
+}
+async function inspect(width,height,html) {
+  fixture();
+  frame.style.width=width+'px';
+  frame.style.height=height+'px';
+  const doc=()=>frame.contentDocument, win=()=>frame.contentWindow;
+  const find=s=>doc().querySelector(s);
+  const act=(name,id)=>'[data-act="'+name+'"]'+(id?'[data-id="'+id+'"]':'');
+  const launch=id=>'#topbar '+act('open-panel',id);
+  const panel=id=>'#play-windows .play-window[data-panel="'+id+'"]';
+  const bar=id=>panel(id)+' .window-titlebar';
+  const corner=(id,side)=>panel(id)+' [data-window-resize="'+side+'"]';
+  const control=(id,a)=>panel(id)+' [data-window-action="'+a+'"]';
+  const box=s=>find(s).getBoundingClientRect();
+  const at=(a,b)=>Math.abs(a.left-b.left)<=2 && Math.abs(a.top-b.top)<=2;
+  const size=(a,b)=>Math.abs(a.width-b.width)<=2 && Math.abs(a.height-b.height)<=2;
+  const check=(ok,why)=>{if(!ok)throw Error(width+'px · '+why);};
+  async function wait(test,why) {
+    for(let n=0;n<200;n++) {if(test())return;await new Promise(r=>setTimeout(r,20));}
+    check(false,why);
+  }
+  async function load() {
+    const before=doc();
+    frame.srcdoc=html;
+    await wait(()=>doc()!==before && find('#draft'),'게임 화면 불러오기');
+    await doc().fonts.ready;
+  }
+  function click(s) {
+    const el=find(s);
+    check(el && !el.disabled && el.getClientRects().length,s+' 버튼 표시');
+    el.focus({preventScroll:true});
+    el.click();
+  }
+  const count=()=>doc().querySelectorAll('#play-windows .play-window').length;
+  const folded=id=>find(panel(id))?.classList.contains('is-folded');
+  const layer=()=>box('#play-windows');
+  function fits(id) {
+    const r=box(panel(id)), area=layer();
+    return r.width>0 && r.height>0 && r.left>=area.left-1 && r.right<=area.right+1 &&
+      r.top>=area.top-1 && r.bottom<=area.bottom+1;
+  }
+  async function open(id) {
+    click(launch(id));
+    await wait(()=>find(panel(id)) && !folded(id),'열기 '+id);
+    const el=find(panel(id));
+    check(el.getAttribute('role')==='dialog' && el.getAttribute('aria-modal')!=='true' && !find(':modal'),id+' 비모달 창');
+    check(el.contains(doc().activeElement) && fits(id),id+' 창의 초점과 화면 경계');
+    const body=el.querySelector('.tool-body');
+    check(body.scrollWidth<=body.clientWidth+1,id+' 본문의 가로 넘침');
+  }
+  async function fold(id) {
+    const before=box(panel(id));
+    click(control(id,'fold'));
+    await wait(()=>folded(id),id+' 접기');
+    check(at(before,box(panel(id))) && box(panel(id)).height<before.height,id+' 제자리에서 제목만 남기기');
+    check(!find(panel(id)+' .tool-body').getClientRects().length,id+' 접힌 본문 숨김');
+  }
+  async function restore(id) {
+    click(control(id,'restore'));
+    await wait(()=>!folded(id) && fits(id),id+' 펼치기');
+  }
+  async function close(id) {
+    click(control(id,'close'));
+    await wait(()=>!find(panel(id)),id+' 닫기');
+  }
+  function gesture(el,dx,dy) {
+    const r=el.getBoundingClientRect(),x=r.left+Math.min(12,r.width/2),y=r.top+r.height/2;
+    const event=(target,type,cx,cy)=>target.dispatchEvent(new (win().PointerEvent)(type,{
+      bubbles:true,cancelable:true,pointerType:'mouse',pointerId:42,isPrimary:true,button:0,
+      buttons:type==='pointerup'?0:1,clientX:cx,clientY:cy,
+    }));
+    event(el,'pointerdown',x,y);event(el,'pointermove',x+dx,y+dy);event(el,'pointerup',x+dx,y+dy);
+  }
+  const drag=(id,dx,dy)=>gesture(find(bar(id)),dx,dy);
+  async function inspectMap() {
+    const small=win().innerWidth<=960,host=small?'#map-dialog':'#play-tool';
+    if(small) {
+      click(launch('map'));
+      await wait(()=>find('#map-dialog').open,'지도 창 열기');
+    }
+    const view=()=>find(host+' .floor-map__viewport');
+    const pick=()=>view().querySelector('.floor-map__pin[aria-pressed="true"]').dataset.id;
+    const zoom=()=>find(host+' .floor-map__zoom span').textContent;
+    function mapCenter() {
+      const v=view(),r=v.getBoundingClientRect(),art=v.querySelector('.floor-map__art').getBoundingClientRect();
+      return [(r.x+v.clientWidth/2-art.x)/art.width,(r.y+v.clientHeight/2-art.y)/art.height];
+    }
+    function pan(el) {
+      const v=view();
+      v.scrollLeft=(v.scrollWidth-v.clientWidth)/2;
+      v.scrollTop=(v.scrollHeight-v.clientHeight)/2;
+      const left=v.scrollLeft,top=v.scrollTop;
+      gesture(el,-18,-18);
+      check(v.scrollLeft>left+3 && v.scrollTop>top+3,'지도 이미지를 끌어 두 축으로 이동');
+    }
+    pan(view().querySelector('.floor-map__art'));
+    const before=mapCenter();
+    click(host+' [data-act="zoom"][aria-label="지도 확대"]');
+    await wait(()=>zoom()==='150%','지도 확대');
+    const after=mapCenter();
+    check(after.every((n,i)=>Math.abs(n-before[i])<0.025),'확대할 때 보고 있던 지점 유지');
+    const selected=pick();
+    const other=view().querySelector('.floor-map__pin[aria-pressed="false"]');
+    pan(other);
+    const tap=el=>el.dispatchEvent(new (win().MouseEvent)('click',{bubbles:true,cancelable:true,detail:1}));
+    tap(other);
+    await new Promise(resolve=>setTimeout(resolve,50));
+    check(pick()===selected,'핀에서 드래그한 뒤 목적지 선택 유지');
+    gesture(other,0,0);tap(other);
+    await wait(()=>pick()===other.dataset.id,'핀을 클릭하면 목적지 선택');
+    for(const percent of [100,80,60,40,20]) {
+      click(host+' [data-act="zoom"][aria-label="지도 축소"]');
+      await wait(()=>zoom()===percent+'%','지도 축소 '+percent+'%');
+    }
+    pan(view().querySelector('.floor-map__art'));
+    if(small) {
+      click(host+' '+act('close-panel'));
+      await wait(()=>!find(host).open,'지도 창 닫기');
+    }
+  }
+  function write(s,value) {
+    const el=find(s);
+    el.focus({preventScroll:true});el.value=value;
+    el.dispatchEvent(new (win().Event)('input',{bubbles:true}));
+    check(doc().activeElement===el,'입력 초점 '+s);
+  }
+  const css=(el,prop)=>win().getComputedStyle(el)[prop];
+  const background=()=>['#game','#content','.play-stage'].map(s=>[css(find(s),'filter'),css(find(s),'backdropFilter')].join()).join('|');
+  await load();
+  const originalBackground=background();
+  const starts=[];
+  await open('journal'); starts.push(box(panel('journal')));
+  const archive=panel('journal')+' [data-journal-search]';
+  write(archive,'종문성');
+  const body=panel('journal')+' .tool-body';
+  find(body).scrollTop=55;
+  const scroll=find(body).scrollTop;
+  check(scroll>0,'일지 본문 스크롤');
+  await fold('journal');await restore('journal');
+  check(find(archive).value==='종문성' && Math.abs(find(body).scrollTop-scroll)<2,'일지 검색어·스크롤 복원');
+  await open('field'); starts.push(box(panel('field')));
+  click(panel('field')+' '+act('field-tab','bag'));
+  const bag=find(panel('field')+' .tool-body');
+  check(bag.scrollWidth<=bag.clientWidth+1,'가방 탭의 가로 넘침');
+  await open('character'); starts.push(box(panel('character')));
+  if(width===1440) {
+    const r=box(panel('character')), bounds=layer();
+    check(Math.abs(r.x-bounds.x-25)<2 && Math.abs(r.y-bounds.y-20)<2,'크기 정보 없는 이전 창 위치 복원');
+  }
+  await open('companion'); starts.push(box(panel('companion')));
+  const choice=find(panel('companion')+' [name="partyChoice"]');
+  const custom=panel('companion')+' [name="partyCustom"]';
+  const pendingName='탑문 화덕지기';
+  choice.value='@custom';
+  choice.dispatchEvent(new (win().Event)('input',{bubbles:true}));
+  write(custom,pendingName);
+  await fold('companion');await restore('companion');
+  check(find(custom).value===pendingName && !find(custom).disabled,'동행 창 이름 초안 복원');
+  check(count()===ids.length,'네 창 동시 표시');
+  check(new Set(starts.map(r=>Math.round(r.left)+','+Math.round(r.top))).size>1,'창별 초기 위치');
+  check(!find(':modal') && background()===originalBackground,'창을 열어도 게임 배경 선명');
+  check(css(find('#play-windows'),'backdropFilter')==='none' && css(find('#play-windows'),'pointerEvents')==='none','창 바깥의 화면과 마우스 입력 유지');
+  await open('journal');
+  check(count()===ids.length,'이미 열린 창 중복 방지');
+  const j=box(bar('journal'));
+  check(find(panel('journal')).contains(doc().elementFromPoint(j.left+12,j.top+j.height/2)),'선택한 창을 맨 앞으로 가져오기');
+
+  const declaration='종문성의 창틀에 남은 먼지를 살핀다.';
+  const turn=Number(find('#action-form').dataset.turn);
+  write('#draft',declaration);
+  find('#action-form').requestSubmit();
+  await wait(()=>Number(find('#action-form').dataset.turn)===turn+1,'네 창을 펼친 채 한 턴 진행');
+  check(count()===ids.length && ids.every(id=>!folded(id)),'턴이 지나도 창을 유지');
+  await wait(()=>find(panel('journal')+' [data-journal-results]').textContent.includes(declaration),'열린 일지에 새 턴 반영');
+  check(find(custom).value===pendingName && !find(custom).disabled,'턴이 지난 뒤에도 동행 창의 미확정 이름 유지');
+  const draft='다음 행동을 준비한다.';
+  write('#draft',draft);
+  check(find(panel('field')+' '+act('field-tab','bag')).getAttribute('aria-selected')==='true','다른 창을 사용한 뒤에도 가방 탭 유지');
+
+  const saved=new Map();
+  for (const [index,id] of ids.entries()) {
+    await open(id);
+    const before=new Map(ids.map(other=>[other,box(panel(other))]));
+    const side=['se','sw','nw','ne'][index],west=side.includes('w'),north=side.includes('n');
+    const dw=12+index*3,dh=18+index*5, r=before.get(id);
+    gesture(find(corner(id,side)),west?dw:-dw,north?dh:-dh);
+    const resized=box(panel(id));
+    check(resized.width<r.width-2 && resized.height<r.height-2,id+' 모서리로 가로·세로 크기 조절');
+    const x=west?'right':'left',y=north?'bottom':'top';
+    check(Math.abs(resized[x]-r[x])<2 && Math.abs(resized[y]-r[y])<2,id+' 반대쪽 모서리 고정');
+    for (const [other,old] of before) if(other!==id) {
+      const now=box(panel(other));
+      check(at(now,old) && size(now,old),other+' 창의 위치·크기 독립');
+    }
+    await fold(id);
+    check(!find(corner(id,side))?.getClientRects().length,id+' 접은 창의 크기 조절 손잡이 숨김');
+    await restore(id);
+    check(at(resized,box(panel(id))) && size(resized,box(panel(id))),id+' 접었다 펼친 뒤 원래 크기 유지');
+    saved.set(id,resized);
+  }
+
+  await fold('field');
+  const start=box(panel('field')),bounds=layer();
+  const dy=start.top-bounds.top<bounds.height/2 ? 56 : -56;
+  drag('field',0,dy);
+  await wait(()=>Math.abs(box(panel('field')).top-start.top)>=12,'접힌 창 제목줄을 끌어 위치 이동');
+  const moved=box(panel('field'));
+  const title=find(bar('field'));
+  title.focus();
+  const key=dy>0?'ArrowUp':'ArrowDown';
+  title.dispatchEvent(new (win().KeyboardEvent)('keydown',{key,bubbles:true,cancelable:true}));
+  await wait(()=>Math.abs(box(panel('field')).top-moved.top)>=2,'제목줄 방향키 이동');
+  await restore('field');
+  const position=box(panel('field'));
+  saved.set('field',position);
+  await close('field');
+  check(count()===3 && ids.filter(id=>id!=='field').every(id=>find(panel(id))),'다른 창과 독립적으로 닫기');
+  await open('field');
+  check(at(position,box(panel('field'))) && size(position,box(panel('field'))),'다시 연 창의 위치와 크기 기억');
+  await fold('companion');await close('companion');
+  await close('field');await close('character');await close('journal');
+  check(count()===0 && find('#draft').value===draft,'마지막 창 닫기와 초안 유지');
+
+  await load();
+  for(const id of ids) {
+    await open(id);
+    const r=box(panel(id));
+    check(at(saved.get(id),r) && size(saved.get(id),r),id+' 새로고침 후 위치와 크기 기억');
+    await close(id);
+  }
+  await inspectMap();
+  await open('field');
+  gesture(find(corner('field','se')),-3000,-2000);
+  const min=box(panel('field'));
+  check(Math.abs(min.width-240)<2 && Math.abs(min.height-144)<2 && fits('field'),'최소 크기에서도 제목과 본문 조작 가능');
+  const fieldTitle=find(bar('field'));fieldTitle.focus();
+  fieldTitle.dispatchEvent(new (win().KeyboardEvent)('keydown',{key:'ArrowRight',ctrlKey:true,bubbles:true,cancelable:true}));
+  check(box(panel('field')).width>min.width && at(box(panel('field')),min),'키보드로 창 크기 조절');
+  gesture(find(corner('field','se')),3000,2000);
+  check(fits('field'),'화면보다 크게 늘린 창의 경계 제한');
+  if(width===1440) {
+    drag('field',3000,2000);
+    await wait(()=>fits('field'),'화면 밖으로 끈 창의 경계 제한');
+    frame.style.width='390px';frame.style.height='700px';
+    await wait(()=>win().innerWidth===390 && fits('field'),'화면이 줄면 열린 창을 가시 영역 안에 유지');
+  }
+  check(doc().documentElement.scrollWidth<=win().innerWidth+1,'창으로 인한 페이지 가로 넘침');
+  await close('field');
+}
+try {
+  const html=new DOMParser().parseFromString(await (await fetch(new URL('index.html',app))).text(),'text/html');
+  const base=html.createElement('base');base.href=app.href;
+  const init=html.createElement('script');init.textContent='parent.initWindowTest(window)';
+  html.head.prepend(base,init);
+  const page='<!doctype html>'+html.documentElement.outerHTML;
+  for(const [w,h] of [[1440,900],[390,844],[320,740]]) await inspect(w,h,page);
+  output.textContent='PASS · 게임 창 모서리 크기 조절·복원, 지도 드래그·핀 선택';
+} catch(error) {
+  output.textContent='FAIL · '+error.message;
+  throw error;
+}
+</script>
+</html>
