@@ -43,7 +43,23 @@ function toastContainer() {
  * sticky: stays until closed or its action is used (used for save failures).
  * Hovering or focusing a toast pauses its timer.
  */
+const TOAST_BADGES = {
+  'SFX ON':'효과음 켜짐','SFX OFF':'효과음 꺼짐','RP FOCUS ON':'몰입 모드','RP FOCUS OFF':'몰입 모드 해제','ITEM USE':'사용','PURCHASED':'구매',
+  'REWARD':'보상','QUEST CANCEL':'의뢰 취소','QUEST':'의뢰','ITEM GET':'얻음','ITEM USED':'사용','QUEST ACCEPTED':'의뢰 수락','NEW QUEST':'새 의뢰',
+  'THEME':'화면','TARGET':'목적지','QUEST REMOVED':'의뢰 정리','QUEST READY':'의뢰 완료','PROFILE':'등반자','MAP':'지도','LAYOUT':'화면 너비',
+  'INN REST':'여관','FONT SIZE':'글자 크기',
+};
+// 리뉴얼은 알림 머리말도 우리말로 보인다. 'MOVE // T-03' 같은 기록 표기는 앞말과 턴만 남긴다.
+export function toastBadge(badge) {
+  const text = String(badge ?? '');
+  if (Object.hasOwn(TOAST_BADGES,text)) return TOAST_BADGES[text];
+  const coded = /^([A-Z][A-Z ]*) \/\/ T-0*(\d+)$/u.exec(text);
+  if (coded) return ({MOVE:'이동',INSPECT:'조사'}[coded[1]] || coded[1]) + ' · ' + coded[2] + '턴';
+  return text;
+}
+
 export function showToast(badge, text, options = {}) {
+  badge = toastBadge(badge);
   const container = toastContainer();
   if (!container) return {dismiss() {}};
   const {

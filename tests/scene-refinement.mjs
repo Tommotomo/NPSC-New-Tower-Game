@@ -12,7 +12,7 @@ test('integrated banner keeps navigation and bordered-action hooks inside the ar
   const html = render(state);
   const banner = html.match(/<header class="vx-scene-art[\s\S]*?<\/header>/u)?.[0];
   assert.ok(banner);
-  assert.match(banner, /\[ ↘ CURRENT SECTOR \]/u);
+  assert.match(banner, /지금 머무는 곳/u);
   assert.match(banner, /scene-banner-navigation[\s\S]*aria-label="인접 장소로 이동"/u);
   assert.match(banner, /data-act="campfire-open"/u);
   assert.match(banner, /data-act="toggle-rp-focus"/u);

@@ -658,7 +658,7 @@ function gearSheet(state, model) {
 
   return `
     ${equipmentPanel(model.equipment,model.fieldRevision,state.pendingReply)}
-    <div class="sb-block-label dossier-mono">TRAITS · 시트 특기 및 숙련</div>
+    <div class="sb-block-label dossier-mono">특기와 숙련</div>
     ${skillsHTML}
     ${abilityHTML}`;
 }
@@ -679,7 +679,7 @@ function currencyBar(model) {
 }
 
 /** The notebook is a projection of the current slot. Switching a sheet never mutates a save. */
-export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score'} = {}) {
+export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', posterHTML = ''} = {}) {
   const selected = normalizeTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-notebook';
@@ -698,7 +698,7 @@ export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-st
   ).join('');
 
   return `<aside id="${h(id)}" class="play-rail status-notebook dossier-panel" aria-label="오퍼레이터 도시에 HUD"><div class="sb-book">
-    ${cover(state, model)}<div class="sb-index">${index}</div><div class="sb-sheets">${sheets}</div>${currencyBar(model)}
+    ${posterHTML}${cover(state, model)}<div class="sb-index">${index}</div><div class="sb-sheets">${sheets}</div>${currencyBar(model)}
   </div></aside>`;
 }
 

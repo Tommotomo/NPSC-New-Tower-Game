@@ -77,7 +77,7 @@ export function equipmentPanel(equipment, revision, busy) {
     </section>`;
   }).join('');
   return `<section class="equipment-panel" aria-label="착용 장비">
-    <div class="equip-panel-head dossier-mono"><h4>EQUIPPED LOADOUT</h4><span>${equippedCount} / ${equipment.length} 장착</span></div>
+    <div class="equip-panel-head dossier-mono"><h4>착용 장비</h4><span>${equippedCount} / ${equipment.length} 장착</span></div>
     <div class="equip-rack">${slots}</div>
   </section>`;
 }

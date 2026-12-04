@@ -12,6 +12,36 @@ export function themeLabel(original, rpg, {svg = false} = {}) {
   return `<${tag} data-theme-copy="original">${escapeHTML(original)}</${tag}><${tag} data-theme-copy="rpg">${escapeHTML(rpg)}</${tag}>`;
 }
 
+// 리뉴얼 문양: 바깥 틀이 갈래(마름모=전투, 원=탐색, 네모=교류, 육각=등반자 메뉴), 안쪽 무늬가 행동을 나타낸다.
+const SIGIL_FRAMES = {
+  d:'<path d="M16 2 30 16 16 30 2 16z"/>', o:'<circle cx="16" cy="16" r="14"/>',
+  q:'<rect x="3" y="3" width="26" height="26"/>', h:'<path d="M16 2 28 9v14L16 30 4 23V9z"/>',
+};
+const SIGIL_MARKS = {
+  attack:['d','<path d="M16 9l6 10H10z"/><path d="M16 19v5"/>'],
+  guard:['d','<path d="M16 9l7 7-7 7-7-7z"/><path d="M9 16h14"/>'],
+  role:['d','<circle cx="16" cy="16" r="5"/><path d="M16 2v9M16 21v9M2 16h9M21 16h9"/>'],
+  arcane:['d','<path d="M16 8v16M8 16h16M10.5 10.5l11 11M21.5 10.5l-11 11"/><circle cx="16" cy="16" r="2"/>'],
+  clue:['o','<circle cx="16" cy="16" r="6"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/><path d="M16 4v4M16 24v4M4 16h4M24 16h4"/>'],
+  search:['o','<path d="M16 6v20M6 16h20"/><rect x="13" y="13" width="6" height="6"/>'],
+  move:['o','<path d="M10 10l6 6-6 6M17 10l6 6-6 6"/>'],
+  gather:['o','<path d="M16 10 10.5 20h11z"/><circle cx="16" cy="10" r="2.5"/><circle cx="10.5" cy="20" r="2.5"/><circle cx="21.5" cy="20" r="2.5"/>'],
+  rest:['o','<path d="M7 20h18M10 20a6 6 0 0 1 12 0"/>'],
+  talk:['q','<path d="M13 9a8 8 0 0 0 0 14M19 9a8 8 0 0 1 0 14"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/>'],
+  ally:['q','<circle cx="13" cy="16" r="5"/><circle cx="19" cy="16" r="5"/>'],
+  retreat:['q','<path d="M17 10l-6 6 6 6M11 16h11"/>'],
+  stat:['h','<path d="M16 10l5 3.5-1.5 6.5-3.5 1.5-4.5-3 .5-5.5z"/>'],
+  quest:['h','<path d="M11 10h10M11 15h10M11 20h6"/>'],
+  job:['h','<path d="M10 20.5l6-6 6 6M10 15l6-6 6 6"/>'],
+  gear:['h','<path d="M10.5 10.5l11 11M21.5 10.5l-11 11"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/>'],
+  bag:['h','<rect x="10.5" y="14" width="11" height="8.5"/><path d="M13 14v-1.5a3 3 0 0 1 6 0V14"/>'],
+};
+export const SIGIL_NAMES = Object.freeze(Object.keys(SIGIL_MARKS));
+export function sigil(name, className = '') {
+  const mark = SIGIL_MARKS[name] || SIGIL_MARKS.clue;
+  return `<svg class="sigil${className ? ' ' + escapeHTML(className) : ''}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SIGIL_FRAMES[mark[0]]}${mark[1]}</svg>`;
+}
+
 export function icon(name) {
   const svg = Object.hasOwn(sceneIcons, name) ? sceneIcons[name] : '';
   return `<span class="icon scene-icon" aria-hidden="true">${svg}</span>`;

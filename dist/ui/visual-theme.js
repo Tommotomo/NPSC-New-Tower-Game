@@ -1,13 +1,16 @@
 // Visual skins are independent of the original day/night and reading preferences.
-export const VISUAL_THEME_KEY = 'npsc:tower:visual-theme:v1';
+// 리뉴얼 저장소는 기존 게임과 같은 주소에 올라가므로 테마 선택은 따로 저장한다.
+export const VISUAL_THEME_KEY = 'npsc:tower:visual-theme:renewal-v1';
 export const VISUAL_THEME_EVENT = 'npsc:visual-theme-change';
 export const VISUAL_THEMES = [
+  {id: 'd3', label: '리뉴얼'},
   {id: 'original', label: '오리지널'},
   {id: 'rpg', label: 'RPG'},
 ];
+export const DEFAULT_VISUAL_THEME = 'd3';
 
 export function normalizeVisualTheme(value) {
-  return value === 'rpg' ? 'rpg' : 'original';
+  return value === 'rpg' || value === 'original' ? value : DEFAULT_VISUAL_THEME;
 }
 
 function defaultStorage() {

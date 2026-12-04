@@ -82,14 +82,14 @@ const tabStorage = () => designPreview ? null : window.sessionStorage;
 const compact = matchMedia('(max-width: 960px)');
 const places = Object.fromEntries(PLACES.map(place => [place.id,place]));
 const infoPanels = {
-  journal:['등반 일지','book','CHRONICLE'],
-  companion:['만남 · 동행','users','PRESENCE'],
-  character:['등반자 정보','room','OPERATOR FILE'],
-  field:['의뢰 · 보급','stack','SUPPLY'],
-  atlas:['자료 · 발견 도감','book','ATLAS'],
-  cat:['뒤뜰','star','YARD'],
+  journal:['일지','book','지나온 장면'],
+  companion:['동행','users','만남과 동행'],
+  character:['등반자','room','등반자 수첩'],
+  field:['의뢰·보급','stack','게시판과 상점'],
+  atlas:['자료·발견 도감','book','발견 기록'],
+  cat:['뒤뜰','star','고양이와 텃밭'],
 };
-const panels = {...infoPanels,map:['탐색 지도','git-branch','PATHWAY'],settings:['게임 설정',GAME_SETTINGS_ICON,'SYSTEM']};
+const panels = {...infoPanels,map:['지도','git-branch','탑 안팎 경로도'],settings:['설정',GAME_SETTINGS_ICON,'게임 설정']};
 const playWindows = createPlayWindows(windowLayer,{
   panels:infoPanels, render:renderInfoWindow, onSound:effect => sfx.play(effect),
   onClose(id) {
@@ -276,8 +276,8 @@ function syncDisplayPrefsUI() {
   }
   const brightnessToggle = $('theme-toggle');
   if (brightnessToggle) {
-    brightnessToggle.disabled = visualTheme === 'rpg';
-    brightnessToggle.title = visualTheme === 'rpg' ? '오리지널 테마에서 밝기를 전환할 수 있어요' : '다크 도시에 / 아이스 슬레이트 테마 전환';
+    brightnessToggle.disabled = visualTheme !== 'original';
+    brightnessToggle.title = visualTheme !== 'original' ? '오리지널 테마에서 밝기를 전환할 수 있어요' : '다크 도시에 / 아이스 슬레이트 테마 전환';
   }
   for (const btnNode of document.querySelectorAll('[data-act="set-layout-width"]')) {
     const selected = btnNode.dataset.id === layoutWidth;
@@ -395,7 +395,7 @@ function syncWaitingTelemetry(link = modelClient.status) {
   if (badge) {
     badge.hidden = false;
     const label = badge.querySelector('[data-receiving-label]');
-    if (label) label.textContent = changingModel ? 'SWITCHING' : cachedAnswer ? 'SAVING' : 'RECEIVING';
+    if (label) label.textContent = changingModel ? '이야기꾼 바꾸는 중' : cachedAnswer ? '저장하는 중' : '받는 중';
   }
   if (telemetry) {
     const rpFocus = isRpFocusMode(state);
@@ -730,7 +730,7 @@ function header() {
         <span class="diamond top-obj-diamond" aria-hidden="true"></span>
         <span class="dossier-mono top-obj-k">${themeLabel('TARGET','목적지')}</span>
         <span class="top-obj-v" id="top-objective" data-type-text="hud:objective" data-type-value="${h(activeObjective)}">${h(activeObjective)}</span>
-        <span class="dossier-mono top-obj-link">[MAP ↗]</span>
+        <span class="dossier-mono top-obj-link">지도 ↗</span>
       </button>`;
 
     navButtons = `
@@ -777,7 +777,7 @@ function header() {
         <div class="dossier-brand-copy">
           <div class="dossier-brand-row">
             <span class="wordmark dossier-mono">NPSC</span>
-            <span class="brand-title">// 탑 등반</span>
+            <span class="brand-title"><span class="brand-slash">// </span>탑 등반</span>
           </div>
           <div class="dossier-brand-sub dossier-mono">${themeLabel('TACTICAL DOSSIER HUD','탑을 오르는 이들의 기록')}</div>
         </div>
@@ -2118,7 +2118,7 @@ document.addEventListener('click',async event => {
   if (action === 'set-visual-theme') {
     const selected = visualThemePrefs.set(id);
     sfx.play('click');
-    announce(`화면 테마: ${selected === 'rpg' ? 'RPG' : '오리지널'}`);
+    announce(`화면 테마: ${selected === 'rpg' ? 'RPG' : selected === 'd3' ? '리뉴얼' : '오리지널'}`);
     return;
   }
   if (action === 'open-panel') {
@@ -2697,7 +2697,7 @@ document.addEventListener('keydown',event => {
 },true);
 document.addEventListener('click',event => {
   if (!event.target.closest?.('[data-act="theme-toggle"]')) return;
-  if (visualThemePrefs.get() === 'rpg') return;
+  if (visualThemePrefs.get() !== 'original') return;
   sfx.play('click');
   queueMicrotask(() => {
     const isDay = document.documentElement.dataset.theme === 'day';

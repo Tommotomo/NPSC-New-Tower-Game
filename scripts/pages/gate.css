@@ -1,32 +1,17 @@
 :root {
   color-scheme: dark;
-  --canvas: #0f1114;
-  --panel: #17191e;
-  --field: #111317;
-  --ink: #eef0f3;
-  --muted: #b7bdc6;
-  --edge: #454a52;
-  --accent: #ed5135;
-  --action-ink: #161013;
-  --focus: #98c3d9;
+  --canvas: #1b1512;
+  --panel: #1e1814;
+  --field: #120e0b;
+  --ink: #efe6d6;
+  --muted: #c9bba5;
+  --edge: #6a5847;
+  --accent: #ff6e20;
+  --action-ink: #1b1512;
+  --focus: #ffb27f;
   --error: #ff9c85;
-  --grid: rgb(220 228 236 / 9%);
-  font: 100%/1.5 system-ui, 'Malgun Gothic', sans-serif;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --canvas: #e4e8ec;
-    --panel: #f5f7f9;
-    --field: #fff;
-    --ink: #182028;
-    --muted: #48535e;
-    --edge: #8b96a1;
-    --focus: #34647c;
-    --error: #a12916;
-    --grid: rgb(35 47 60 / 10%);
-  }
+  --grid: rgb(255 110 32 / 22%);
+  font: 100%/1.5 'Paperlogy', 'Pretendard', system-ui, 'Malgun Gothic', sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -39,15 +24,20 @@ body {
   margin: 0;
   padding: 1.25rem;
   color: var(--ink);
-  background: radial-gradient(var(--grid) 1px, transparent 1px) 0 0 / 8px 8px var(--canvas);
+  /* 리뉴얼(D-3) 결: 왼쪽 아래 주황 빛과 궤도선 */
+  background:
+    radial-gradient(circle at 0% 100%, transparent 0 46vmax, var(--grid) 46vmax calc(46vmax + 1px), transparent calc(46vmax + 2px)),
+    radial-gradient(ellipse 60% 55% at 0% 100%, rgb(255 110 32 / 26%), transparent 70%),
+    var(--canvas);
 }
 
 main {
   inline-size: min(100%, 26rem);
   padding: clamp(1.25rem, 5vw, 2.5rem);
   border: 1px solid var(--edge);
-  border-block-start: 4px solid var(--accent);
+  border-block-start: 2px solid var(--accent);
   background: var(--panel);
+  box-shadow: 0 30px 90px rgb(0 0 0 / 55%);
 }
 
 h1 {
@@ -55,8 +45,9 @@ h1 {
   align-items: center;
   gap: .625rem;
   margin: 0 0 .45rem;
-  font-size: clamp(1.625rem, 6vw, 2.125rem);
-  letter-spacing: -.04em;
+  font-size: clamp(1.5rem, 6vw, 1.875rem);
+  font-weight: 600;
+  letter-spacing: -.02em;
   line-height: 1.2;
 }
 
@@ -64,7 +55,7 @@ h1 img { flex: none; object-fit: contain; }
 
 p { margin: 0; color: var(--muted); }
 #access-form { display: grid; gap: .625rem; margin-block-start: 1.75rem; }
-label { font-size: .9375rem; font-weight: 650; }
+label { font-size: .8125rem; font-weight: 500; letter-spacing: .08em; color: var(--muted); }
 
 #access-pin, button {
   inline-size: 100%;
@@ -74,14 +65,16 @@ label { font-size: .9375rem; font-weight: 650; }
 }
 
 #access-pin {
-  padding: .5rem .875rem;
-  border: 1px solid var(--edge);
+  padding: .5rem .125rem;
+  border: 0;
+  border-block-end: 1px solid var(--edge);
   color: var(--ink);
   background: var(--field);
   font-size: 1.25rem;
   letter-spacing: .35em;
 }
 
+#access-pin:focus { border-block-end-color: var(--accent); }
 #access-pin[aria-invalid='true'] { border-color: var(--error); }
 button {
   margin-block-start: .25rem;
@@ -91,6 +84,8 @@ button {
   background: var(--accent);
   font-weight: 750;
   cursor: pointer;
+  /* 리뉴얼의 홈 파인 주황 단추 */
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
 }
 
 button:hover:enabled { filter: brightness(1.08); }

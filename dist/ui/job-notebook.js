@@ -305,7 +305,7 @@ export function renderJobNotebook(state, view) {
 
       <div class="milestone-wrap">
         <div class="milestone-head dossier-mono">
-          <span>ADVANCEMENT TRACK</span>
+          <span>전직 단계</span>
           <span class="milestone-next-pill${view.canAdvance ? ' is-ready' : ''}">${view.nextLevel ? `NEXT · Lv.${h(view.nextLevel)} ${h(nextLabel)}` : 'MAX TIER'}</span>
         </div>
         <div class="milestone-track" aria-label="전직 7단계 진행도">

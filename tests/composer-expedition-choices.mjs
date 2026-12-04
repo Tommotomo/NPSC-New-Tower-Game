@@ -22,7 +22,7 @@ test('numbered choices follow the visible expedition actions through an encounte
   const state = enter();
   assert.deepEqual(getComposerChoices(state),[getSceneChoices(state)[1]]);
   assert.match(sceneWriter(state),/data-act="choose" data-id="0"/);
-  assert.doesNotMatch(sceneWriter(state),/KEY \[2\]/);
+  assert.doesNotMatch(sceneWriter(state),/<kbd>2<\/kbd>/);
 
   step(state,{kind:'discover',discovery:'tower1-trace'});
   assert.equal(getSceneChoices(state).length,2);
@@ -31,7 +31,7 @@ test('numbered choices follow the visible expedition actions through an encounte
   assert.match(sceneWriter(state),/id="draft"/);
   step(state,{kind:'discover',discovery:'tower1-response'});
   assert.deepEqual(getComposerChoices(state),getSceneChoices(state));
-  assert.match(sceneWriter(state),/KEY \[2\]/);
+  assert.match(sceneWriter(state),/<kbd>2<\/kbd>/);
 });
 
 test('model aliases and punctuation match expedition actions without hiding independent dialogue', () => {

@@ -20,7 +20,7 @@ test('visual theme persists independently from brightness, width, and reading si
   events.addEventListener(VISUAL_THEME_EVENT, () => changes++);
   const reading = createDisplayPrefs({storage,root});
   const theme = createVisualThemePrefs({storage,root,eventTarget:events});
-  assert.equal(theme.get(),'original');
+  assert.equal(theme.get(),'d3');
   assert.equal(theme.set('rpg'),'rpg');
   assert.equal(root.dataset.visualTheme,'rpg');
   assert.equal(storage.getItem(VISUAL_THEME_KEY),'rpg');
@@ -33,13 +33,14 @@ test('visual theme persists independently from brightness, width, and reading si
   assert.equal(storage.getItem(VISUAL_THEME_KEY),'original');
 });
 
-test('invalid values and unavailable storage keep a usable original/RPG control', () => {
-  for (const value of [null,undefined,'','night','RPG',{},1]) assert.equal(normalizeVisualTheme(value),'original');
+test('invalid values and unavailable storage keep a usable renewal/original/RPG control', () => {
+  for (const value of [null,undefined,'','night','RPG',{},1]) assert.equal(normalizeVisualTheme(value),'d3');
+  for (const value of ['d3','original','rpg']) assert.equal(normalizeVisualTheme(value),value);
   const storage = memoryStorage([[VISUAL_THEME_KEY,'invalid']]);
   const theme = createVisualThemePrefs({storage,root:rootElement(),eventTarget:null});
-  assert.equal(theme.get(),'original');
+  assert.equal(theme.get(),'d3');
   theme.set('rpg');
-  assert.equal(theme.set('invalid'),'original');
+  assert.equal(theme.set('invalid'),'d3');
   const blocked = {getItem(){throw new Error('blocked');},setItem(){throw new Error('blocked');}};
   const root = rootElement();
   const temporary = createVisualThemePrefs({storage:blocked,root,eventTarget:null});

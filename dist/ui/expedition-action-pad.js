@@ -144,7 +144,7 @@ export function expeditionActionPad(state, choices, action) {
         guardBonus > 0 && `<span class="exp-charge-pill dossier-mono">반격 +${h(guardBonus)}</span>`,
       ].filter(Boolean).join('');
       const statusPill = defeatsTarget
-        ? '<span class="exp-lethal-pill dossier-mono">격퇴 LETHAL</span>'
+        ? '<span class="exp-lethal-pill dossier-mono">격퇴 가능</span>'
         : (remHp !== null ? `<span class="exp-rem-pill dossier-mono">잔여 HP ${h(remHp)}</span>` : '');
       const contentHTML = `<span class="expedition-attack-name">
           <span class="expedition-attack-title">${ATTACK_ICON[attack.id] || ''}<strong>${h(attack.label)}</strong></span>
@@ -178,7 +178,7 @@ export function expeditionActionPad(state, choices, action) {
         </span>
         <span class="expedition-tactic-body">
           <span class="expedition-attack-dmg dossier-mono"><b>${h(damage)}</b><span>${combatRound ? '파티 합계' : '스킬 피해'}</span></span>
-          ${defeatsTarget ? '<span class="exp-lethal-pill dossier-mono">격퇴 LETHAL</span>' : (remHp !== null ? `<span class="exp-rem-pill dossier-mono">잔여 HP ${h(remHp)}</span>` : '')}
+          ${defeatsTarget ? '<span class="exp-lethal-pill dossier-mono">격퇴 가능</span>' : (remHp !== null ? `<span class="exp-rem-pill dossier-mono">잔여 HP ${h(remHp)}</span>` : '')}
         </span>
         ${footNote ? `<span class="expedition-tactic-foot dossier-mono${blocked ? ' is-blocked' : ''}">${h(footNote)}</span>` : ''}`;
       if (defeatsTarget && !blocked) tacticLethal = true;
@@ -225,7 +225,7 @@ export function expeditionActionPad(state, choices, action) {
         : `전투 이탈 → 0층 문턱도시 귀환${Number.isInteger(combatTactic.recoveredHp) ? ` (적 HP 회복 → ${combatTactic.recoveredHp})` : ''}`;
       const contentHTML = `<span class="expedition-tactic-head">
           <span class="expedition-tactic-title">${EXTRA_ICONS.retreat}<strong>긴급 철수</strong></span>
-          <span class="exp-retreat-pill dossier-mono${crisis ? ' is-crisis' : ''}">${crisis ? '위기 탈출' : 'RETREAT'}</span>
+          <span class="exp-retreat-pill dossier-mono${crisis ? ' is-crisis' : ''}">${crisis ? '위기 탈출' : '물러나기'}</span>
         </span>
         <span class="expedition-tactic-meta">${h(retreatMeta)}</span>`;
       tactics.push(renderButton({
@@ -243,7 +243,7 @@ export function expeditionActionPad(state, choices, action) {
         <span class="expedition-route-label">
           <span class="expedition-route-kicker"><small class="dossier-mono">${h(meta.kind)}</small>${badgeHTML}</span>
           <strong>${h(label)}</strong>${blocked ? `<small>${h(blocked)}</small>` : ''}
-        </span>${meta.hero ? '<span class="expedition-route-exec dossier-mono" aria-hidden="true">EXEC</span>' : ''}`;
+        </span>${meta.hero ? '<span class="expedition-route-exec dossier-mono" aria-hidden="true">실행</span>' : ''}`;
       const btn = renderButton({
         action,
         attrs: `${baseAttrs} data-tone="${h(meta.tone)}"`,
@@ -302,7 +302,7 @@ export function expeditionActionPad(state, choices, action) {
   const foldTactics = tactics.length > 0 && !urgent && (allLethal || firstFight);
   const foldNote = allLethal ? '이번 공격으로 끝나는 라운드' : '첫 전투 · 필요할 때 펼치기';
   const attackSection = attacks.length
-    ? `<div class="expedition-subhead dossier-mono"><span>DIRECT STRIKE // 직접 전투${victoryBonusNote ? ` · ${h(victoryBonusNote)}` : ''}</span>${counterTargetName && !roundMode ? `<span>반격 대상 · ${h(counterTargetName)}</span>` : ''}</div>
+    ? `<div class="expedition-subhead dossier-mono"><span>직접 전투${victoryBonusNote ? ` · ${h(victoryBonusNote)}` : ''}</span>${counterTargetName && !roundMode ? `<span>반격 대상 · ${h(counterTargetName)}</span>` : ''}</div>
        ${target?.bossCounterReady && !roundMode ? '<div class="expedition-crisis-banner" role="status"><strong>보스 강공 예고</strong><span>다음 반격이 강해집니다. 방어·방호로 받아내거나 간파 기술로 준비를 읽을 수 있습니다.</span></div>' : ''}
        ${supportBanner}
        <div class="expedition-attack-grid${foldAttacks ? ' is-single' : ''}">${shownAttacks.join('')}</div>
@@ -315,10 +315,10 @@ export function expeditionActionPad(state, choices, action) {
   const tacticSection = !tactics.length ? ''
     : foldTactics
     ? `<details class="expedition-fold" data-fold="tactics">
-         <summary class="dossier-mono"><span>TACTICAL // 전술 · 철수 ${tactics.length}건</span><small>${h(foldNote)}</small></summary>
+         <summary class="dossier-mono"><span>전술 · 철수 ${tactics.length}건</span><small>${h(foldNote)}</small></summary>
          ${tacticGrid}
        </details>`
-    : `<div class="expedition-subhead dossier-mono"><span>TACTICAL // 전술 · 철수</span><span>${tactics.length}건</span></div>
+    : `<div class="expedition-subhead dossier-mono"><span>전술 · 철수</span><span>${tactics.length}건</span></div>
        ${crisisBanner}
        ${tacticGrid}`;
   const utilSection = utilRoutes.length
@@ -334,7 +334,7 @@ export function expeditionActionPad(state, choices, action) {
     ${directiveOptions.map(row=>`<button type="button" class="sb-job-button" data-act="combat-directive" data-kind="${h(row.kind)}" data-name="${h(row.name)}"${row.target?` data-target="${h(row.target)}"`:''} aria-pressed="${Boolean(selected&&selected.name===row.name&&selected.kind===row.kind&&(selected.target||'')===(row.target||''))}"${row.blocked?' disabled title="'+h(row.blocked)+'"':''}>${h(row.label)}${row.remaining?' · '+h(row.remaining)+'공방 대기':''}${row.blocked?' · '+h(row.blocked):''}</button>`).join('')}</div></details>`:'';
   return `<section class="expedition-action-pad" aria-label="원정 행동">
     <div class="expedition-pad-head">
-      <h3 class="dossier-mono">${icon('compass')}<span>EXPEDITION // 원정 행동</span></h3>
+      <h3 class="dossier-mono">${icon('compass')}<span>원정 행동</span></h3>
       <span class="expedition-pad-count dossier-mono">${choices.length} ACTIONS</span>
     </div>
     ${trait?`<div class="expedition-support-bar"><strong>${h(trait.name)}</strong><span>${h(trait.hint)}</span><small>${h(trait.evidence)}</small></div>`:''}

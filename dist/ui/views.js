@@ -1,4 +1,4 @@
-import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel } from './shared.js';
+import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById } from '../game/data.js';
 import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
@@ -227,13 +227,15 @@ export function sceneReading(state, options = {}) {
   return toolbar + latest + deleteButton + (waiting ? `<div class="stage-pending" data-pending-declaration><div class="stage-player-head dossier-mono"><strong>${h(sceneSpeaker(waiting,state))}</strong><span>PENDING</span></div>${paragraphs(waiting.text)}</div>` : '');
 }
 
+const CHOICE_SIGILS = {이동:'move',조사:'search',대화:'talk',행동:'role'};
+
 function choiceCategory(text) {
   const s = String(text || '');
-  if (/이동|향해|건너|들어간|돌아간|나간다|올라간|내려간|방면|발걸음/.test(s)) return '이동 · ROUTE';
-  if (/살핀|조사|도면|문지방|표식|흔적|확인|들여다|읽는다/.test(s)) return '조사 · INTEL';
-  if (/묻는다|말을|이야기|대화|대답|인사|건넨|부른다/.test(s)) return '대화 · TALK';
+  if (/이동|향해|건너|들어간|돌아간|나간다|올라간|내려간|방면|발걸음/.test(s)) return '이동';
+  if (/살핀|조사|도면|문지방|표식|흔적|확인|들여다|읽는다/.test(s)) return '조사';
+  if (/묻는다|말을|이야기|대화|대답|인사|건넨|부른다/.test(s)) return '대화';
   if (/상점|매대|물품|장비|보급/.test(s)) return '보급 · SUP';
-  return '행동 · ACT';
+  return '행동';
 }
 
 export const COMPOSER_STANCES = Object.freeze([
@@ -306,7 +308,7 @@ export function sceneWriter(state, pickerHTML='') {
   const options = getComposerChoices(state).map((text,index) => renderButton({
     action:'choose', className:'tower-btn secondary scene-choice choice-plate',
     attrs:`data-id="${index}" data-turn="${state.turn}"${pending}`,
-    contentHTML:`<span class="choice-marker">${index === 0 ? 'A.' : 'B.'}</span><span class="choice-body"><span class="choice-meta dossier-mono"><span class="choice-cat">${themeLabel(choiceCategory(text), choiceCategory(text).split(' · ')[0])}</span><span class="choice-key">KEY [${index + 1}]</span></span><span class="choice-text">${h(text)}</span></span>`,
+    contentHTML:`<span class="choice-marker">${index === 0 ? 'A.' : 'B.'}</span><span class="choice-sigil">${sigil(CHOICE_SIGILS[choiceCategory(text)] || 'role')}</span><span class="choice-body"><span class="choice-meta dossier-mono"><span class="choice-cat">${themeLabel(choiceCategory(text), choiceCategory(text).split(' · ')[0])}</span><span class="choice-key"><kbd>${index + 1}</kbd></span></span><span class="choice-text">${h(text)}</span></span>`,
   })).join('');
   return `<form id="action-form" class="scene-writer" data-turn="${state.turn}" aria-label="장면 이어 쓰기">
     ${options ? `<div class="scene-choices" data-composer-choices role="group" aria-label="다음 행동 선택지">${options}</div>` : '<template data-composer-choices></template>'}
@@ -526,7 +528,7 @@ export function sceneArtwork(state,{controls=true}={}) {
       </div>
       <div class="scene-banner-bottom">
         <div class="vx-scene-caption">
-          <span class="dossier-mono sector-kicker">[ ↘ CURRENT SECTOR ]</span>
+          <span class="dossier-mono sector-kicker">지금 머무는 곳</span>
           <${heading} data-type-text="scene:name" data-type-value="${h(here.name)}">${h(here.name)}</${heading}>
         </div>
         <p class="scene-banner-desc">${h(here.description)}</p>
@@ -538,14 +540,50 @@ export function sceneArtwork(state,{controls=true}={}) {
 
 export function sceneReadingTools() {
   return `<div class="stage-reading-tools">
-    <span id="stage-receiving-badge" class="stage-receiving-badge dossier-mono" hidden><i class="stage-receiving-dot" aria-hidden="true"></i><span data-receiving-label>RECEIVING</span></span>
+    <span id="stage-receiving-badge" class="stage-receiving-badge dossier-mono" hidden><i class="stage-receiving-dot" aria-hidden="true"></i><span data-receiving-label>받는 중</span></span>
     <div class="stage-font-picker" title="현재 장면 글자 크기"><span class="sr-only">현재 장면 글자 크기</span>${sceneFontSelectHTML(undefined, {compact: true})}</div>
   </div>`;
 }
 
+// 리뉴얼 왼쪽 위의 장소 포스터: 탑 안에서는 큰 층수, 탑 바깥에서는 큰 장소 이름.
+export function scenePoster(state) {
+  const here = chartedPlace(state,placeById[state.place]);
+  const floor = Number.isInteger(here.towerFloor) ? here.towerFloor : null;
+  const region = String(here.region || '');
+  const zone = region.includes(' · ') ? region.split(' · ').at(-1) : region;
+  const placeName = floor !== null ? String(here.name).replace(/^\d+층\s*/u,'') : here.name;
+  const clock = formatWorldClock(state);
+  if (floor !== null) {
+    return `<section class="scene-poster is-floor" aria-label="지금 있는 곳">
+      <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor).padStart(2,'0'))}</span><span class="scene-poster-unit">층</span></div>
+      <div class="scene-poster-rule" aria-hidden="true"></div>
+      <h2 class="scene-poster-title">${h(zone || here.name)}</h2>
+      <p class="scene-poster-sub">${h(placeName)}</p>
+      <p class="scene-poster-meta">${h(clock)}</p>
+    </section>`;
+  }
+  return `<section class="scene-poster is-place" aria-label="지금 있는 곳">
+    <span class="scene-poster-kicker">${h(region || '탑 바깥')}</span>
+    <h2 class="scene-poster-title">${h(here.name)}</h2>
+    <div class="scene-poster-rule" aria-hidden="true"></div>
+    <p class="scene-poster-meta">${h(clock)}</p>
+  </section>`;
+}
+
+const DOCK = [['status','stat','능력'],['quest','quest','임무'],['bag','bag','가방'],['job','job','전직'],['gear','gear','장비']];
+export function sceneDock(statusTab = 'status') {
+  return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${DOCK.map(([id,mark,label]) =>
+    `<button type="button" class="scene-dock-btn" data-act="status-tab" data-id="${id}" aria-label="${label}" title="${label}" aria-pressed="${statusTab === id}">${sigil(mark)}</button>`).join('')}</nav>`;
+}
+
 export function sceneView({state, companion, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', editingLogId = null, confirmingRewind = null}) {
-  return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}">
-    ${renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort})}
+  const here = chartedPlace(state,placeById[state.place]);
+  // 사용자 정의 속성 안의 url()은 그것을 쓰는 스타일 파일 기준으로 풀린다. 묶음 빌드에서도 맞도록 문서 기준 절대 주소로 바꾼다.
+  const base = globalThis.document?.baseURI;
+  const artPath = here.art ? (base ? new URL(String(here.art), base).href : String(here.art)) : '';
+  const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
+  return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
+    ${renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,posterHTML:scenePoster(state)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
       ${scenePopovers(state)}
@@ -559,6 +597,7 @@ export function sceneView({state, companion, statusTab = 'status', notebookOpen 
       <div id="reply-controls" class="reply-controls" aria-label="장면 응답 상태"></div>
     </section>
     <aside id="play-tool" class="play-tool" aria-label="경로도 및 현장 대면"></aside>
+    ${sceneDock(statusTab)}
   </div>`;
 }
 

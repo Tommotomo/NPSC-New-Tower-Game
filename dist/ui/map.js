@@ -295,7 +295,7 @@ function mapList(places, current, visited, selected, target, readonly, regional,
       action: 'pick',
       className: 'floor-map__row' + (isCur ? ' is-current' : ''),
       attrs: `data-id="${escape(place.id)}" aria-pressed="${chosen}" data-state="${key}"`,
-      contentHTML: `<span class="floor-map__row-body"><strong>${escape(place.name)}${isCur ? ' <span class="dossier-mono floor-map__here-tag">[HERE]</span>' : ''}${isTarget ? ' <span class="dossier-mono floor-map__target-tag">[TARGET]</span>' : ''}</strong><small>${escape(floorTag)}</small></span><span class="floor-map__status dossier-mono">${stateCode}</span>`,
+      contentHTML: `<span class="floor-map__row-body"><strong>${escape(place.name)}${isCur ? ' <span class="dossier-mono floor-map__here-tag">지금</span>' : ''}${isTarget ? ' <span class="dossier-mono floor-map__target-tag">목적지</span>' : ''}</strong><small>${escape(floorTag)}</small></span><span class="floor-map__status dossier-mono">${stateCode}</span>`,
     });
   }).join('') + '</div>';
 }

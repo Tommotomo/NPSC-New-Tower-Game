@@ -7,13 +7,13 @@ const ui = new URL('../dist/ui/',import.meta.url);
 
 test('font comparison is an isolated game view even after a theme change',async()=>{
   const code=await readFile(new URL('theme-init.js',ui),'utf8');
-  function boot(search) {
+  function boot(search, stored = {}) {
     const root={dataset:{},hasAttribute:()=>false};
     const clicks=[],writes=[];
     const media={matches:false,addEventListener(){}};
     const document={documentElement:root,querySelector:()=>({}),addEventListener(type,fn){if(type==='click') clicks.push(fn);}};
     const window={matchMedia:()=>media,addEventListener(){}};
-    const localStorage={getItem:()=>null,setItem:(...args)=>writes.push(args)};
+    const localStorage={getItem:key=>stored[key] ?? null,setItem:(...args)=>writes.push(args)};
     runInNewContext(code,{location:{search},document,window,localStorage,URLSearchParams});
     for (const click of clicks) click({target:{closest:()=>true}});
     return {root,writes};
@@ -23,9 +23,13 @@ test('font comparison is an isolated game view even after a theme change',async(
   assert.equal(preview.root.dataset.theme,'night');
   assert.deepEqual(preview.writes,[]);
   assert.equal(boot('?preview=design').root.dataset.preview,'design');
+  // 리뉴얼은 밤 화면으로 고정이라 밝기 단추가 저장하지 않는다. 오리지널에서는 그대로 저장한다.
   const play=boot('');
   assert.equal(play.root.dataset.preview,undefined);
-  assert.deepEqual(play.writes,[['npsc.tower.display-theme','night']]);
+  assert.equal(play.root.dataset.visualTheme,'d3');
+  assert.deepEqual(play.writes,[]);
+  const original=boot('',{'npsc:tower:visual-theme:renewal-v1':'original'});
+  assert.deepEqual(original.writes,[['npsc.tower.display-theme','night']]);
 });
 
 test('preview font declarations resolve to a different local font for each choice',async()=>{
