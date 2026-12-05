@@ -2051,7 +2051,12 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero .cat-btn:disabled { color:#8E7F68; border-color:#CBBFA6; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero>:last-child:has(.cat-btn) { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero>:last-child:has(.cat-btn)>.cat-btn:first-child { grid-column:1 / -1; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero [class*="bond"] :is(i,span[style]) { background:#C2500F; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero [class*="bond"] :is(i,span[style]) { background:#CBBFA6; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero [class*="bond"] i.is-on { background:#C2500F; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :is(.yard-bond,.cat-pips) i { background:var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :is(.yard-bond,.cat-pips) i.is-on { background:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero :is(.yard-bond,.cat-pips) i { background:#CBBFA6; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero :is(.yard-bond,.cat-pips) i.is-on { background:#C2500F; }
 /* 목록 칸 */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-block { background:none !important; border:0 !important; padding:0 !important; display:flex; flex-direction:column; gap:8px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-head,
@@ -2339,3 +2344,12 @@ html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn { order:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { order:0; }
 }
+
+/* 뒤뜰 일: 동물 그림이 칸 위로 튀어나오지 않게 칸 높이를 맞춘다(그림은 제 상자보다 위로 크게 그려진다) */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-duties :is(li,.yard-duty) { display:flex; align-items:flex-end; gap:6px; height:60px; min-height:60px; padding:0 10px 8px 6px !important; overflow:hidden; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-duties .yard-duty>.cat-sprite { flex:none; margin:0 6px 0 8px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-duties .yard-duty>span:not(.cat-sprite) { align-self:center; padding-top:8px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-duties .yard-duty.is-empty { align-items:center; padding:0 10px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-duties .yard-duty.is-empty>span:not(.yard-duty-empty) { padding-top:0; }
+/* 이름 아래 태그 줄을 감싸던 상자 없애기(태그 하나하나의 테두리만 남긴다) */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero .yard-chips { border:0 !important; background:none !important; padding:0 !important; display:flex; flex-wrap:wrap; gap:4px; }
