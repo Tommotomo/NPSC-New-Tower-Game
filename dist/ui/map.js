@@ -400,8 +400,9 @@ export function renderMap({ places, current, visited, selected, target = null, v
     '</section>';
 }
 
-export function revealMapSelection(viewport, center=false) {
-  const pin = viewport?.querySelector('.floor-map__pin[aria-pressed="true"]');
+export function revealMapSelection(viewport, center=false, id='') {
+  const pins = [...(viewport?.querySelectorAll('.floor-map__pin') || [])];
+  const pin = (id && pins.find(node => node.dataset.id === id)) || pins.find(node => node.getAttribute('aria-pressed') === 'true');
   if (!pin) return;
   const area = viewport.getBoundingClientRect();
   const node = pin.getBoundingClientRect();

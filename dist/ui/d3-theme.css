@@ -3053,3 +3053,71 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clue
 html[data-visual-theme="d3"] #game .status-notebook :is(.sb-rel-row,.sb-quest-done) { content-visibility:auto; contain-intrinsic-size:auto 46px; }
 html[data-visual-theme="d3"] #game .vx-journal .journal-exchange { content-visibility:auto; contain-intrinsic-size:auto 96px; }
 html[data-visual-theme="d3"] #game .vx-journal .vx-records>li { content-visibility:auto; contain-intrinsic-size:auto 84px; }
+
+/* -----------------------------------------------------------------------------
+   59. QA A구역 — 바탕과 같은 색이라 읽히지 않던 글자
+   어두운 판 위에는 밝은 글자, 양피지 위에는 먹색 글자를 쓴다.
+   ----------------------------------------------------------------------------- */
+/* A1 동반자 창 · 인물 칸의 보조 버튼 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="companion"] .party-actions .tower-btn.secondary { background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="companion"] .party-actions .tower-btn.secondary:enabled:hover { border-color:var(--d3-em) !important; color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="companion"] .party-actions .tower-btn.secondary:disabled { color:var(--d3-t3) !important; }
+/* A3 수첩 · 장비: 해제 버튼, 특기와 숙련 띠 */
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .eq-mini-btn.is-unequip { color:var(--d3-t2) !important; border-color:var(--d3-ln) !important; background:transparent !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .eq-mini-btn.is-unequip:enabled:hover { color:var(--d3-em) !important; border-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .trait-chip-wrap { border:0; padding:0; background:none; display:flex; flex-wrap:wrap; gap:6px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .trait-pill { background:transparent !important; border:1px solid var(--d3-ln) !important; border-left:2px solid var(--d3-em) !important; color:var(--d3-t1) !important; font-weight:500; font-size:12.5px; padding:6px 10px; line-height:1.5; white-space:normal; }
+/* A4 수첩 · 전직: 보조 무기 칸, 호흡 정비 */
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .weapon-stance-btn { background:transparent !important; border-color:var(--d3-ln); color:var(--d3-t2) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .weapon-stance-btn .weapon-stance-name { color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .weapon-stance-btn :is(.weapon-stance-buff,.weapon-stance-role) { color:var(--d3-t2) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .weapon-stance-btn.is-active .weapon-stance-role { color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook button.weapon-stance-btn:enabled:hover { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-job-button.job-rest-btn { background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-job-button.job-rest-btn:enabled:hover { border-color:var(--d3-em) !important; color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-job-button.job-rest-btn:disabled { color:var(--d3-t3) !important; }
+/* A5 상점 살펴보기 칸(양피지) 보조 버튼 */
+html[data-skin="field"][data-visual-theme="d3"] #game .kit-shop-inspector .kit-inspector-actions .tower-btn.secondary { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .kit-shop-inspector .kit-inspector-actions .tower-btn.secondary:enabled:hover { border-color:#96400A !important; color:#96400A !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .kit-shop-inspector .kit-inspector-actions .tower-btn.secondary:disabled { color:#8E7F68 !important; border-color:#CBBFA6 !important; }
+/* A6 가방 살펴보기 칸(양피지) 되팔기 버튼 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .kit-bag-dock .bag-resale-btn { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .kit-bag-dock .bag-resale-btn:enabled:hover { border-color:#96400A !important; color:#96400A !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .kit-bag-dock .bag-resale-btn:disabled { color:#8E7F68 !important; border-color:#CBBFA6 !important; }
+/* A7 뒤뜰 · 연구실: 주황 버튼 안 글자, 연구대(양피지) 꼬리표 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="cat"] .yard-card-act .cat-btn :is(span,small,b,i) { color:inherit !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="cat"] .yard-card-act .cat-btn small { opacity:.78; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="cat"] .yard-bench .yard-chip { background:none !important; border:1px solid #B5A78E !important; border-radius:0; color:#4C4032 !important; height:20px; padding:0 7px; display:inline-flex; align-items:center; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="cat"] .yard-bench .yard-progress { background:#CBBFA6; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="cat"] .yard-bench .yard-progress>i { background:#96400A; }
+/* A8 턴 되돌리기 확인 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .turn-rewind-confirm { background:#E2D7BE !important; border:1px solid #96400A !important; padding:2px 4px 2px 8px; gap:6px; font-size:11px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .turn-rewind-confirm .turn-rewind-scope { color:#241C17 !important; font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .turn-rewind-confirm .turn-rewind-ok { background:#FF6E20 !important; border-color:#FF6E20 !important; color:#1B1512 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .turn-rewind-confirm .turn-rewind-cancel { background:none !important; border-color:#8E7F68 !important; color:#4C4032 !important; }
+/* A9 문단 수정 칸: 종이 위의 쪽지로 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form { background:#E2D7BE !important; border:1px solid #CBBFA6 !important; border-left:2px solid #96400A !important; color:#241C17 !important; padding:12px 14px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-kicker { color:#96400A !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form :is(.log-edit-hint,.log-edit-note,.log-edit-note *) { color:#6B5E4C !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input { background:#F1E9D6 !important; border:1px solid #B5A78E !important; color:#241C17 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input:focus { border-color:#96400A !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-cancel { background:none !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-save { background:#FF6E20 !important; border-color:#FF6E20 !important; color:#1B1512 !important; }
+/* A10 앞선 대화: 머리줄을 읽히게 하고, 펼쳐도 머리줄이 위에 남아 다시 접을 수 있게 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-reading-toolbar { flex-wrap:wrap; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-reading-toolbar .stage-history>summary { color:#6B5E4C !important; font-size:12px; white-space:nowrap; cursor:pointer; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-reading-toolbar .stage-history>summary:hover { color:#96400A !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-reading-toolbar .stage-history[open] { display:block !important; flex:1 1 100%; min-width:0; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-reading-toolbar .stage-history[open]>summary { color:#96400A !important; }
+/* A11 글자 크기 선택 목록 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-font-select::part(listbox) { background:#1B1512; border:1px solid var(--d3-ln); box-shadow:0 14px 26px rgba(0,0,0,.55); padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-font-select wa-option { color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-font-select wa-option[aria-selected="true"] { color:var(--d3-em) !important; }
+/* A12 수첩 · 인연 관계 걸러 보기(양피지 위) */
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-rel-toolbar :is(.sb-rel-filter,.sb-rel-sort) { color:#4C4032 !important; border-color:#B5A78E !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-rel-toolbar :is(.sb-rel-filter,.sb-rel-sort):hover { color:#96400A !important; border-color:#96400A !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-rel-toolbar .sb-rel-filter.is-active { color:#96400A !important; border-color:#96400A !important; }
+/* A7 누를 수 없는 주황 버튼은 테두리만 남긴다(주황 바탕 + 회색 글자 금지) */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="cat"] .cat-btn:is(.is-primary,.is-go):disabled { background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t3) !important; opacity:1; }
+/* A9 수정 칸에서 글을 선택했을 때도 읽히게 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input::selection { background:#96400A; color:#F1E9D6; }

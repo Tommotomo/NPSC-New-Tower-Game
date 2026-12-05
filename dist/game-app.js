@@ -1018,7 +1018,10 @@ function restoreMapViewport(host) {
   if (host === mapHost()) readPan();
 }
 
-function mapContent() {
+// 리뉴얼의 큰 지도 창은 작은 지도와 확대 배율을 따로 기억한다(작은 지도를 200%로 봐도 큰 지도는 전체가 보이게 열린다).
+function wideMap() { return renewalWindows() && sidebarMode(); }
+
+function mapContent(wide = false) {
   const ui = mapUI();
   const current = playing() ? state.place : 'bellgate';
   const visited = playing() ? state.visited : [];
@@ -1028,7 +1031,7 @@ function mapContent() {
   const place = byId.get(ui.mapPick) || byId.get(current);
   const target = playing() ? objectiveTargetRoom(state) : 'redforge';
   const map = renderMap({places:knownPlaces,current,visited,selected:place.id,target,
-    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:ui.peekZoom||1,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
+    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||1,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
     districtPick:mapDistrictPick});
   const here = place.id === current;
   const plan = mapTravelPlan(record,knownPlaces,place.id);
@@ -1203,7 +1206,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
   motion.sync();
   let body;
   switch (activePanel) {
-    case 'map': body = mapContent(); break;
+    case 'map': body = mapContent(wideMap()); break;
     case 'settings': {
       // Preserve text composition, selection and scroll while the notebook refreshes.
       if (modelOpen && host.querySelector('[data-model-settings]')) return;
@@ -1411,6 +1414,8 @@ function openPanel(id,trigger=null,fromHistory=false) {
   if (!wasOpen) {
     dialog.showModal();
     if (id === 'map') restoreMapViewport(peek);
+    // 큰 지도는 지금 있는 곳을 가운데에 두고 연다.
+    if (id === 'map' && wideMap()) { revealMapSelection(peek.querySelector('.floor-map__viewport'),true,playing() ? state.place : ''); readPan(); }
     motion.reveal(peek.querySelector('.tool-body'));
     dialog.scrollTop = 0;
     peek.scrollTop = 0;
@@ -1480,7 +1485,7 @@ async function adjustMap(trigger) {
   const edit = ui => {
     if (action === 'pick' && Object.hasOwn(places,id)) ui.mapPick = id;
     if (action === 'map-view') ui.mapView = id === 'list' ? 'list' : 'map';
-    if (action === 'zoom' && mapZoomLevels.includes(Number(id))) ui.peekZoom = Number(id);
+    if (action === 'zoom' && mapZoomLevels.includes(Number(id))) ui[inModal && wideMap() ? 'wideZoom' : 'peekZoom'] = Number(id);
     ui.peekPan = peekScroll;
   };
   if (playing()) {if (!await updateUI(edit)) return;}
