@@ -870,6 +870,12 @@ function showPlay() {
   const cityOpen = Boolean(content.querySelector('.city-discoveries')?.open);
   const desk = content.querySelector('.play-desk');
   desk.classList.toggle('notebook-open',notebookOpen);
+  // 장소가 바뀌면 바탕 풍경(--scene-art)도 바꾼다. 책상은 부분만 다시 그리므로 따로 옮겨 준다.
+  const nextArt = next.querySelector('.play-desk')?.style.getPropertyValue('--scene-art') || '';
+  if (desk.style.getPropertyValue('--scene-art') !== nextArt) {
+    if (nextArt) desk.style.setProperty('--scene-art', nextArt);
+    else desk.style.removeProperty('--scene-art');
+  }
   const railScroll = desk.querySelector('.sb-sheets')?.scrollTop ?? 0;
   const bagGridScroll = desk.querySelector('.sb-bag-grid-scroll')?.scrollTop ?? 0;
   const rail = $('play-status-rail');
