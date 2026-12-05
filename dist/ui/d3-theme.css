@@ -8,7 +8,7 @@
 /* 리뉴얼 전용 요소는 다른 테마에서 숨긴다. (.d3-only = 리뉴얼에서만, .d3-hide = 리뉴얼에서만 감춤) */
 html:not([data-visual-theme="d3"]) .d3-only { display:none !important; }
 html[data-visual-theme="d3"] .d3-hide { display:none !important; }
-@media (max-width:960px) { html[data-visual-theme="d3"] .d3-mode-tabs, html[data-visual-theme="d3"] .d3-climb { display:none !important; } }
+@media (max-width:960px) { html[data-visual-theme="d3"] .d3-mode-tabs { display:none !important; } }
 html:not([data-visual-theme="d3"]) :is(.scene-poster,.scene-dock,.choice-sigil) { display:none !important; }
 
 /* 문구: 리뉴얼은 한국어(=rpg 문구)를 쓴다. */
@@ -1140,17 +1140,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-he
   /* 문양 단추 줄 */
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-dock-money { font-size:12.5px; }
 
-  /* 탐험: 큰 주황 오르기 단추 (행동 카드 줄의 마지막 칸) */
+  /* 탐험: 행동 카드 줄 */
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-content:start; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions>.expedition-action-pad { grid-column:1 / -1; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions>.d3-climb {
-    grid-column:3; display:flex; flex-direction:column; padding:0; min-height:96px; border:1px solid var(--d3-em); background:var(--d3-em); color:#1B1512; cursor:pointer; font:inherit;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-climb-cost { display:block; padding:7px 12px; background:#1E1814; color:var(--d3-t1); font-size:12.5px; text-align:center; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-climb-label { flex:1; display:flex; align-items:center; justify-content:center; gap:10px; font-size:15px; padding:12px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-climb-label .sigil { width:24px; height:24px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-climb:enabled:hover { background:#FF8A45; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-climb:disabled { background:var(--d3-g2); border-color:var(--d3-ln); color:var(--d3-t3); cursor:not-allowed; }
 }
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .linked-action-btn { width:auto !important; min-width:0; white-space:nowrap; flex:none; }
@@ -2106,7 +2098,6 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
     grid-template-rows:auto auto minmax(64px,92px) auto auto minmax(0,1fr) auto !important;
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.exp-round-panel) .scene-banner-navigation>.vx-scene-exits { padding:16px 56px 8px !important; row-gap:2px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-stage:has(.exp-round-panel) .d3-climb.is-locked { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-rcard { padding:8px 12px 8px 8px; gap:10px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-rart { height:84px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-rbody { gap:4px; }

@@ -465,19 +465,7 @@ export function sceneStoryBody(state,companion,discoveryAction='discover-city',o
 export function sceneActionCards(state, discoveryAction='discover-city') {
   const here = placeById[state.place];
   if (!Number.isInteger(here?.towerFloor)) return '';
-  return (sceneDiscoveries(state,discoveryAction).tools || '')+d3ClimbButton(state,here);
-}
-
-// 리뉴얼 탐험 화면의 큰 주황 단추: 바로 위층으로 가는 길. 이어진 길의 같은 이동 명령을 쓴다.
-function d3ClimbButton(state, here) {
-  const to = travelExits(state).find(id => placeById[id]?.towerFloor === here.towerFloor + 1);
-  if (!to) return '';
-  const floor = placeById[to].towerFloor;
-  const locked = canEnterFloor(state,floor).reason || '';
-  const name = String(chartedPlace(state,placeById[to]).name).replace(/^\d+층\s*·?\s*/u,'');
-  return renderButton({action:'move',className:'d3-climb'+(locked ? ' is-locked' : ''),
-    attrs:`data-id="${h(to)}" data-turn="${state.turn}" aria-label="${h(floor+'층으로 오르기'+(locked ? ' · '+locked : ''))}"${locked ? ' title="'+h(locked)+'"' : ''}${state.pendingReply || locked ? ' disabled' : ''}`,
-    contentHTML:`<span class="d3-climb-cost">${h(locked ? '잠김 · '+locked : '다음 층 · '+name)}</span><span class="d3-climb-label">${sigil('move')}<strong>${h(floor)}층으로 오르기</strong></span>`});
+  return sceneDiscoveries(state,discoveryAction).tools || '';
 }
 
 export function sceneReadingTitle(state) {
