@@ -12,6 +12,32 @@ export function themeLabel(original, rpg, {svg = false} = {}) {
   return `<${tag} data-theme-copy="original">${escapeHTML(original)}</${tag}><${tag} data-theme-copy="rpg">${escapeHTML(rpg)}</${tag}>`;
 }
 
+// 리뉴얼 화면 결에서는 화면 글자에 영문 약어와 옛 표지를 쓰지 않는다.
+// 규칙·기록 쪽 문자열은 그대로 두고, 화면에 붙이기 직전의 글자와 도움말 속성만 바꾼다.
+const STAT_KO = {STR:'근력', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운'};
+const SLOT_CODES = /\b(?:WPN|ACC|ARM|ARMOR|GEM|ORB|ACCESSORY|WEAPON)\s*·\s*/g;
+export function renewalText(text) {
+  if (!/[A-Z]{2}|T-\d|Z\d\d/.test(text)) return text;
+  return text
+    .replace(/\[ ?T-(\d+) \/\/ ([^\]]*?) ?\]/g,'$1턴 · $2')
+    .replace(/\[ ?EDIT \/\/ ([^\]]*?) ?\]/g,'$1')
+    .replace(/\b[A-Z]{3,}(?: [A-Z]+)* \/\/ /g,'')
+    .replace(/\b(?:ABILITY|JOB SKILLS) · /g,'')
+    .replace(SLOT_CODES,'')
+    .replace(/\bNEXT · /g,'다음 · ')
+    .replace(/\bCOMPLETED · /g,'완료 · ')
+    .replace(/\bT-(\d+)\b/g,'$1턴')
+    .replace(/\b(STR|DEX|INT|VIT|WIS|LUK)\b/g,code => STAT_KO[code])
+    .replace(/^(\s*)SYSTEM(\s*)$/,'$1기록$2')
+    .replace(/^(\s*)Z\d\d (?=\S)/,'$1');
+}
+const COPY_PARTS = /(<textarea\b[^>]*>[\s\S]*?<\/textarea>)|(>)([^<]+)(?=<)|\b(data-tooltip(?:-sub|-lines|-kicker)?|title|aria-label)="([^"]*)"/g;
+export function renewalCopy(html) {
+  if (globalThis.document?.documentElement?.dataset?.visualTheme !== 'd3' || typeof html !== 'string') return html;
+  return html.replace(COPY_PARTS,(all, area, open, text, attr, value) =>
+    area ? area : open ? open + renewalText(text) : attr + '="' + renewalText(value) + '"');
+}
+
 // 리뉴얼 문양: 바깥 틀이 갈래(마름모=전투, 원=탐색, 네모=교류, 육각=등반자 메뉴), 안쪽 무늬가 행동을 나타낸다.
 const SIGIL_FRAMES = {
   d:'<path d="M16 2 30 16 16 30 2 16z"/>', o:'<circle cx="16" cy="16" r="14"/>',

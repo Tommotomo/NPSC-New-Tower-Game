@@ -16,7 +16,7 @@ function roundInfo(view, trait, clue) {
     trait ? `<p><b>${h(trait.name)}</b>${h(trait.hint)}</p>` : '',
     clue ? `<p><b>대응 단서</b>${h(clue)}</p>` : '',
   ].filter(Boolean).join('');
-  return `<div class="encounter-round d3-only"><span class="encounter-round-no">Round ${h(view.round)}</span>
+  return `<div class="encounter-round d3-only"><span class="encounter-round-no">${h(view.round)}공방</span>
       <span class="encounter-round-intent">${view.phase === 2 ? '2페이즈 · ' : ''}적 의도 <b>${h(intent.label)}${target ? ' → ' + h(target) : ''}</b>${intent.preemptive ? ' <small>선제</small>' : ''}</span>
       ${rows ? `<details class="encounter-more" name="d3-combat-pop"><summary>자세히</summary><div class="encounter-more-body">${rows}</div></details>` : ''}</div>`;
 }

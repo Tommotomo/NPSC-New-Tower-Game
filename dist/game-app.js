@@ -59,7 +59,7 @@ import {gameSettingsView, GAME_SETTINGS_ICON} from './ui/game-settings.js';
 import {rememberRequestHistory} from './ui/request-history.js';
 import {bindPlayMotion} from './ui/play-motion.js';
 import {patchNode} from './ui/hud-patch.js';
-import {actionButton as btn, drawerCloseButton, icon, escapeHTML as h, renderTabs, setActiveTab, tabsKeydown, themeLabel} from './ui/shared.js';
+import {actionButton as btn, drawerCloseButton, icon, escapeHTML as h, renderTabs, setActiveTab, tabsKeydown, themeLabel, renewalCopy} from './ui/shared.js';
 import {focusControl} from './ui/select-field.js';
 import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play-windows.js';
 import './ui/d3-modal.js';
@@ -866,7 +866,7 @@ function campaignEntryButton() {
 function showPlay() {
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
-  const html = sceneView({state,companion:scenePerson(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,editingLogId,confirmingRewind:sceneRewind});
+  const html = renewalCopy(sceneView({state,companion:scenePerson(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,editingLogId,confirmingRewind:sceneRewind}));
   const form = $('action-form');
   motion.sync();
   if (!form || shownSlot !== state.id) {
@@ -1123,7 +1123,7 @@ function renderRightHud() {
   motion.sync();
   const mapMarkup = `<section class="dossier-panel pathway-panel" aria-label="탐색 경로도">${mapContent()}</section>`;
   const presenceMarkup = renderPresenceIntelPanel(state);
-  const markup = mapMarkup + presenceMarkup;
+  const markup = renewalCopy(mapMarkup + presenceMarkup);
   const previous = host.firstElementChild && toolRender.get(host);
   if (previous?.markup !== markup) {
     if (previous && host === mapHost()) readPan();
@@ -1195,6 +1195,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore}); break;
     default: return;
   }
+  body = renewalCopy(body);
   const previous = toolRender.get(host);
   if (previous?.markup === body) return;
   const page = id === 'field' ? fieldTab : id === 'journal' ? 'journal/'+journalTab : id === 'character' && editDraft && editSurface === 'character' ? 'character/edit' : id;
@@ -1236,7 +1237,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
   const page = activePanel === 'settings' && modelOpen ? 'model' : activePanel === 'settings' && editDraft && editSurface === 'settings' ? 'edit' : '';
   const view = activePanel + '/' + page;
   const previous = host.firstElementChild && toolRender.get(host);
-  const markup = heading + '<div class="tool-body">' + body + '</div>';
+  const markup = renewalCopy(heading + '<div class="tool-body">' + body + '</div>');
   if (previous?.markup !== markup) {
     const oldModel = host.querySelector('[data-model-settings]');
     if (oldModel) unmountModelSettings(oldModel);
