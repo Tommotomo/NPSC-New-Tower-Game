@@ -37,7 +37,7 @@ import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
 import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo} from './ui/views.js';
-import {focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
+import {fieldCluesPage, focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
@@ -86,7 +86,7 @@ const tabStorage = () => designPreview ? null : window.sessionStorage;
 const compact = matchMedia('(max-width: 960px)');
 const places = Object.fromEntries(PLACES.map(place => [place.id,place]));
 const infoPanels = {
-  journal:['일지','book','지나온 장면'],
+  journal:['일지','book','지나온 장면 · 단서 · 도감'],
   companion:['동행','users','만남과 동행'],
   character:['등반자','room','등반자 수첩'],
   field:['의뢰·보급','stack','게시판과 상점'],
@@ -156,6 +156,7 @@ const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','news','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
 startCatNest();
+let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
 let fieldSearch = {shop:'', bag:''}, fieldUsableOnly = false, fieldSort = {shop:'default', bag:'default'}, mapSearch = '', mapSearchOpen = false;
 let fieldShopId = 'general', fieldTradeMode = 'buy';
@@ -186,6 +187,18 @@ let shownPlace = null;
 const sidebarMode = () => playing() && !compact.matches;
 const mapUI = () => playing() ? state.ui : preview;
 bindAtlas(()=>playing() ? state : null);
+// 일지 창 갈피. 「자료·도감 ↗」처럼 다른 곳에서 특정 갈피로 열 때는 창이 열리기 전에 갈피를 먼저 정한다.
+document.addEventListener('click',event=>{
+  const opener=event.target.closest?.('[data-journal-open]');
+  if (opener) { journalTab=opener.dataset.journalOpen; const host=playWindows.get('journal'); if (host) renderInfoWindow('journal',host); }
+},true);
+document.addEventListener('click',event=>{
+  const tab=event.target.closest?.('[data-journal-tab]');
+  if (!tab || journalTab===tab.dataset.journalTab) return;
+  journalTab=tab.dataset.journalTab;
+  const host=playWindows.get('journal');
+  if (host) { renderInfoWindow('journal',host); host.querySelector(`[data-journal-tab="${journalTab}"]`)?.focus({preventScroll:true}); }
+});
 const placeName = id => chartedPlace(state,places[id]).name;
 const canEditPlayer = () => Boolean(state && !fault && !switching && !changingParty && !savingProfile && !savingLogEdit && !sending && !changingModel && !state.pendingReply && !activeReplyKind);
 const canAct = () => playing() && canEditPlayer();
@@ -1030,7 +1043,8 @@ function mapContent() {
   const nextLabel = adjacent ? exitLabel(current,place.id,record) : nextStep ? routeButtonLabel(record,plan) : '';
   const atlasBtn = playing()
     ? btn('자료·도감 ↗','open-panel','','dest-atlas-btn dossier-mono',
-      'data-id="atlas" aria-haspopup="dialog" aria-controls="window-atlas" title="발견 도감 · 도면 · 스케치 열기"')
+      renewalWindows() ? 'data-id="journal" data-journal-open="atlas" aria-haspopup="dialog" aria-controls="window-journal" title="일지의 자료·도감 열기"'
+        : 'data-id="atlas" aria-haspopup="dialog" aria-controls="window-atlas" title="발견 도감 · 도면 · 스케치 열기"')
     : '';
   // 한 번 들어가 본 곁방은 층과 마찬가지로 한 번에 찾아간다. 곁가지 칸을 눌렀으면 곁방 버튼이 앞에 선다.
   const floorRoom = playing() && Number.isInteger(place.towerFloor) ? mapSideRooms(state).get(place.towerFloor) : null;
@@ -1133,11 +1147,19 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     case 'field': body = fieldKitPanel(state,fieldTab,{feedback:fieldFeedback,id:'modal-field-kit',category:fieldCategories[fieldTab] || 'all',
       selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,
       search:fieldSearch[fieldTab] || '',usableOnly:fieldUsableOnly,sort:fieldSort[fieldTab] || 'default'}); break;
-    case 'journal':
+    case 'journal': {
+      // 리뉴얼: 일지 창에 갈피를 두어 지난 장면 · 주변의 단서 · 자료·도감을 한 창에서 본다.
+      const tabbed = renewalWindows();
+      const cluesPage = tabbed ? fieldCluesPage(state) : null;
+      const tabBar = tabbed ? `<div class="scene-tabs journal-tabs" role="tablist" aria-label="일지 분류">${[['log','지난 장면',''],['clues','주변의 단서',cluesPage.count],['atlas','자료·도감','']].map(([key,label,count]) =>
+        `<button type="button" role="tab" data-journal-tab="${key}" aria-selected="${journalTab === key}" tabindex="${journalTab === key ? 0 : -1}"><span>${label}</span>${count ? `<span class="tab-count">${h(count)}</span>` : ''}</button>`).join('')}</div>` : '';
+      if (tabbed && journalTab === 'clues') { body = tabBar + cluesPage.html; break; }
+      if (tabbed && journalTab === 'atlas') { body = tabBar + `<div class="journal-atlas">${atlasWindowView(state)}</div>`; break; }
       // The journal lists the whole chronicle. Reuse it while the record and search are unchanged.
-      body = derivedView(state,'journal:'+JSON.stringify(ctx.search),()=>journalView(ctx));
+      body = tabBar + derivedView(state,'journal:'+JSON.stringify(ctx.search),()=>journalView(ctx));
       if (refreshOpenJournal(host,body)) return;
       break;
+    }
     case 'companion':
       body = companionView({...ctx, selectedCompanion:selectedCompanion ?? selectedCompanionName(host)});
       break;
@@ -1163,7 +1185,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   }
   const previous = toolRender.get(host);
   if (previous?.markup === body) return;
-  const page = id === 'field' ? fieldTab : id === 'character' && editDraft && editSurface === 'character' ? 'character/edit' : id;
+  const page = id === 'field' ? fieldTab : id === 'journal' ? 'journal/'+journalTab : id === 'character' && editDraft && editSurface === 'character' ? 'character/edit' : id;
   const saved = previous?.page === page ? captureWindowView(host) : null;
   const surface = host.querySelector('.tool-body');
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&

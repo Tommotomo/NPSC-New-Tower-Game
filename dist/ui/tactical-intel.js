@@ -486,6 +486,19 @@ function presenceTelemetry(health, progress, id) {
 // 오른쪽 칸이 다시 그려져도 사용자가 고른 상태를 유지한다.
 let cluesOpen = null;
 export function setCluesOpen(open) { cluesOpen = Boolean(open); }
+
+/** 일지 창 「주변의 단서」 갈피: 지금 장소의 단서 목록. */
+export function fieldCluesPage(state) {
+  const clues = collectFieldClues(state);
+  const unlocked = clues.filter(c => c.unlocked).length;
+  const list = clues.map(c => `<button type="button" class="intel-clue-btn${c.unlocked ? ' is-open' : ''}" data-act="inspect-clue" data-clue-id="${h(c.id)}" data-clue-code="${h(c.code)}" data-clue-title="${h(c.unlocked ? c.title : '미발견 단서')}" data-clue-desc="${h(c.unlocked ? c.desc : '')}"${c.unlocked ? '' : ' disabled'}>
+      <span class="intel-clue-row"><span class="intel-clue-name"><span class="dossier-mono intel-clue-code d3-hide">${h(c.code)}</span>${h(c.unlocked ? c.title : '미발견 단서')}</span>
+        <span class="dossier-mono intel-clue-state">${c.unlocked ? '발견' : '미발견'}</span></span>
+      ${c.unlocked ? `<span class="intel-clue-desc">${h(c.desc)}</span>` : ''}</button>`).join('');
+  return {count: unlocked + ' / ' + clues.length,
+    html: `<section class="journal-clues" aria-label="주변의 단서"><header class="journal-clues-head"><h3>주변의 단서</h3><span>${unlocked} / ${clues.length} 발견</span></header>
+      ${clues.length ? `<div class="journal-clues-list">${list}</div>` : '<p class="journal-clues-empty">이곳에서 찾을 단서가 아직 없다.</p>'}</section>`};
+}
 function cluesOpenNow() {
   if (cluesOpen !== null) return cluesOpen;
   return globalThis.document?.documentElement?.dataset?.visualTheme !== 'd3';
@@ -563,7 +576,8 @@ export function renderPresenceIntelPanel(state) {
 
   const clues = collectFieldClues(state);
   const unlockedCount = clues.filter(c => c.unlocked).length;
-  const cluesHTML = `
+  // 리뉴얼에서는 주변의 단서를 일지 창의 갈피로 옮겼다(오른쪽 칸에는 두지 않는다).
+  const cluesHTML = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? '' : `
     <details class="intel-clues" data-intel-clues${cluesOpenNow() ? ' open' : ''}>
       <summary class="intel-clues-head dossier-mono">
         <span>${themeLabel('FIELD CLUES', '주변의 단서')}</span>
