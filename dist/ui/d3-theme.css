@@ -1903,8 +1903,23 @@ html[data-skin="field"][data-visual-theme="d3"] .sb-tabs .tab-sigil .sigil { wid
   }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-member>summary::-webkit-details-marker { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-member>summary::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(27,21,18,.95) 8%,rgba(27,21,18,.2) 52%,transparent 70%); z-index:1; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-roster-portrait { position:absolute; inset:0; width:auto; height:auto; border:0; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-roster-portrait :is(svg,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 14%; }
+  /* 초상을 카드 가득 채우는 것은 왼쪽 인물 카드뿐이다. (상세 보기 고르기 단추의 작은 초상까지 채우면 창 전체를 덮는다) */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-member>summary .party-roster-portrait { position:absolute; inset:0; width:auto; height:auto; border:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-member>summary .party-roster-portrait :is(svg,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 14%; }
+  /* 동반자가 둘 이상일 때: 오른쪽 기록 위에서 누구의 기록을 볼지 고른다 */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .vx-partner>.companion-profile-picker { grid-column:2; min-width:0; margin:0; padding:18px 22px 0; border:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .companion-profile-picker legend { float:left; width:100%; padding:0; margin:0 0 8px; font-family:var(--d3-ui); font-size:12px; font-weight:400; letter-spacing:0; color:#6B5E4C; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .companion-profile-picker>div { clear:both; display:flex; flex-wrap:wrap; gap:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="companion"] .companion-profile-picker button { position:relative; display:inline-flex; align-items:center; gap:6px; height:32px; min-height:0; padding:0 10px 0 4px; border:1px solid #B5A78E; border-radius:0; background:none; color:#241C17; font-family:var(--d3-ui); font-size:12.5px; cursor:pointer; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="companion"] .companion-profile-picker button:hover { border-color:#96400A; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="companion"] .companion-profile-picker button[aria-pressed="true"] { border-color:#96400A; color:#96400A; box-shadow:inset 0 -2px 0 #96400A; background:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .companion-profile-picker .party-roster-portrait { position:relative; inset:auto; flex:none; display:block; width:24px; height:24px; overflow:hidden; border:1px solid #B5A78E; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .companion-profile-picker .party-roster-portrait :is(svg,img) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 14%; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .companion-profile-picker .scene-icon { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .vx-partner>.companion-profile-picker+.companion-profile { padding-top:16px; }
+  /* 인물 카드가 여러 줄이 되어도 오른쪽 기록이 조각나지 않게: 왼쪽 칸의 남는 높이는 맨 아래 빈 줄이 받는다 */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .vx-partner { grid-template-rows:repeat(24,min-content) 1fr; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .vx-partner>.party-arrangement { grid-row:1 / -1; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-roster-person { position:absolute; left:12px; right:10px; bottom:12px; z-index:2; display:flex; flex-direction:column; gap:2px; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-roster-person>strong { font-family:var(--d3-disp); font-size:16px; font-weight:600; color:var(--d3-t1); }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-roster-person>span { font-size:11.5px; color:var(--d3-t2); }
