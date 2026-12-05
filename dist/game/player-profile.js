@@ -32,7 +32,8 @@ export const RESOURCE_FIELDS = [
 ].map(([key,label])=>({key,label,min:0,max:MAX_RESOURCE_VALUE}));
 
 const AVATAR_URL_MAX = 2048;
-const AVATAR_DATA_MAX = 350_000;
+// 반신 이미지는 수첩에 크게 나오므로 고해상도(긴 변 1280px)를 담을 만큼 둔다.
+export const AVATAR_DATA_MAX = 700_000;
 const AVATAR_DATA_PATTERN = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
 
 export function validAvatar(value) {

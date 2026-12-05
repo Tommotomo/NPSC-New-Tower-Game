@@ -2722,3 +2722,20 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__zone-sel
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__zone-select { min-width:220px; }
 /* 지도 크게 보기: 예전 화면 결의 모서리 장식(주황 막대)이 현위치 위에 남던 것 제거 */
 html[data-skin="field"][data-visual-theme="d3"] .explore-board::after { content:none !important; display:none !important; }
+
+/* ---- 46. 수첩 반신: 가운데 정렬 · 좌우·아래 그라데이션으로 녹이기 · 뒤 원형 빛 키우기 ---- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-portrait-box {
+    background:
+      radial-gradient(ellipse 64% 50% at 50% 54%,rgba(255,110,32,.55) 0%,rgba(255,110,32,.28) 36%,rgba(255,110,32,.1) 62%,transparent 84%) !important;
+  }
+  /* 그림 상자를 그림 비율에 맞춰(높이 기준, 너비 자동) 가면이 그림 가장자리에 정확히 걸리게 한다. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-portrait-box>img.dossier-portrait-img {
+    width:auto !important; max-width:92% !important; height:calc(100% - 112px) !important; bottom:92px !important;
+    object-fit:contain !important; object-position:50% 100% !important; image-rendering:auto;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%,#000 80%,transparent 100%);
+    -webkit-mask-composite:source-in;
+    mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%,#000 80%,transparent 100%);
+    mask-composite:intersect;
+  }
+}

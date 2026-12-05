@@ -423,7 +423,40 @@ export function readPlayerForm(form) {
   return draft;
 }
 
-function encodeAvatarFile(file) {
+// 반신은 수첩에서 높이 약 570px(고밀도 화면 2배)로 그려지므로 긴 변 1280px,
+// 두상은 128px 칸에 쓰이므로 512px까지 남긴다. 한 번에 크게 줄이면 계단 현상이 생겨서
+// 절반씩 단계적으로 줄이고, 저장 상한을 넘으면 화질→크기 순으로 낮춘다.
+const AVATAR_MAX_SIDE = {bodyAvatar: 1280, avatar: 512};
+const AVATAR_BUDGET = {bodyAvatar: 640_000, avatar: 220_000};
+
+function downscale(img, w, hPx) {
+  let source = img, sw = img.naturalWidth || w, sh = img.naturalHeight || hPx;
+  while (sw / 2 >= w && sh / 2 >= hPx) {
+    const half = document.createElement('canvas');
+    half.width = Math.round(sw / 2);
+    half.height = Math.round(sh / 2);
+    const hctx = half.getContext('2d');
+    hctx.imageSmoothingEnabled = true;
+    hctx.imageSmoothingQuality = 'high';
+    hctx.drawImage(source, 0, 0, half.width, half.height);
+    source = half; sw = half.width; sh = half.height;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = hPx;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, w, hPx);
+  return canvas;
+}
+
+function encodeCanvas(canvas, quality) {
+  const webp = canvas.toDataURL('image/webp', quality);
+  return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality);
+}
+
+function encodeAvatarFile(file, kind = 'avatar') {
   return new Promise((resolve, reject) => {
     if (!file || !/^image\/(?:png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
       reject(new Error('PNG·JPG·WebP·GIF 이미지 파일만 선택할 수 있어.'));
@@ -441,17 +474,20 @@ function encodeAvatarFile(file) {
       img.onerror = () => reject(new Error('이미지 형식을 불러올 수 없어.'));
       img.onload = () => {
         try {
-          const maxSide = 256;
-          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-          const w = Math.max(1, Math.round((img.naturalWidth || maxSide) * scale));
-          const hPx = Math.max(1, Math.round((img.naturalHeight || maxSide) * scale));
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = hPx;
-          const ctx = canvas.getContext('2d');
-          ctx?.drawImage(img, 0, 0, w, hPx);
-          let encoded = canvas.toDataURL('image/webp', 0.86);
-          if (!encoded.startsWith('data:image/webp')) encoded = canvas.toDataURL('image/jpeg', 0.86);
+          const budget = AVATAR_BUDGET[kind] ?? AVATAR_BUDGET.avatar;
+          let maxSide = AVATAR_MAX_SIDE[kind] ?? AVATAR_MAX_SIDE.avatar;
+          const natW = img.naturalWidth || maxSide, natH = img.naturalHeight || maxSide;
+          let encoded = '';
+          for (let tries = 0; tries < 6; tries++) {
+            const scale = Math.min(1, maxSide / Math.max(natW, natH));
+            const canvas = downscale(img, Math.max(1, Math.round(natW * scale)), Math.max(1, Math.round(natH * scale)));
+            for (const quality of [0.92, 0.85, 0.78, 0.7]) {
+              encoded = encodeCanvas(canvas, quality);
+              if (encoded.length <= budget) break;
+            }
+            if (encoded.length <= budget) break;
+            maxSide = Math.round(maxSide * 0.8);
+          }
           resolve(readAvatar(encoded));
         } catch (err) {
           try { resolve(readAvatar(raw)); } catch { reject(err); }
@@ -535,9 +571,9 @@ export function bindPlayerEditor(root,{changed}) {
       const submit = form.querySelector('[type="submit"]');
       submit.disabled = true;
       try {
-        const dataUrl = await encodeAvatarFile(file);
-        if (!form.isConnected || target.files[0] !== file) return;
         const kind = target.dataset.avatarKind || 'avatar';
+        const dataUrl = await encodeAvatarFile(file, kind);
+        if (!form.isConnected || target.files[0] !== file) return;
         const url = form.elements.namedItem(kind+'Url');
         url.value = '';
         url.setCustomValidity('');
