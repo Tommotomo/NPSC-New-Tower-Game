@@ -37,7 +37,7 @@ import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
 import {exitLabel, objective, sceneView, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo} from './ui/views.js';
-import {focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
+import {focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
@@ -1000,7 +1000,7 @@ function mapContent() {
   const place = byId.get(ui.mapPick) || byId.get(current);
   const target = playing() ? objectiveTargetRoom(state) : 'redforge';
   const map = renderMap({places:knownPlaces,current,visited,selected:place.id,target,
-    view:ui.mapView,readonly:!playing(),zoom:ui.peekZoom||1,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
+    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:ui.peekZoom||1,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
     districtPick:mapDistrictPick});
   const here = place.id === current;
   const plan = mapTravelPlan(record,knownPlaces,place.id);
@@ -2787,6 +2787,10 @@ document.addEventListener('input',event => {
     syncSfxUI();
   }
 });
+// 주변의 단서 펼침 상태는 다시 그려도 유지한다(toggle은 거품이 없어 capture로 받는다).
+document.addEventListener('toggle', event => {
+  if (event.target?.matches?.('[data-intel-clues]')) setCluesOpen(event.target.open);
+}, true);
 document.addEventListener('change',async event => {
   if (event.target.matches?.('[data-map-zone-jump]')) {
     const targetId = event.target.value;

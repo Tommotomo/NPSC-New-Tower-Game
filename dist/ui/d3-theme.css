@@ -2160,3 +2160,78 @@ html[data-skin="field"][data-visual-theme="d3"] #content:has(.vx-create) { posit
   /* 협공 줄은 카드가 넘쳐도 행동칸 아래에 붙어 있게 */
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .exp-round-panel>.prc-q { position:sticky; bottom:0; z-index:4; background:#1B1512 !important; box-shadow:0 -10px 18px rgba(14,11,9,.55); }
 }
+
+/* -----------------------------------------------------------------------------
+   38. 오른쪽 지도 칸 정리 (D3-MapPanel): 윗줄 한 줄 · 목록 갈피 없음 · 높이 고정 · 지점 간격 축소 · 단서 아코디언
+   ----------------------------------------------------------------------------- */
+.floor-map__here-ico, .floor-map__wide-ico { display:none; }
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .pathway-panel { background:none; border:0; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board { padding:0; margin:0; }
+  /* 윗줄: 지도 · 구역 바로가기 · 검색 · 현위치 · 크게 보기 — 높이 40px 고정 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map { display:flex !important; flex-direction:row !important; flex-wrap:wrap !important; align-items:center; gap:0 6px; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map::before { content:""; order:0; width:0; height:40px; flex:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__head,.floor-map__head-controls,.floor-map__nav,.floor-map__search-slot) { display:contents !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__tabs,.floor-map__head-sep,.floor-map__directions,[data-map-zone]) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__title { order:1; flex:none; margin-right:6px; font-size:13px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__title::after { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select { order:2; flex:1 1 0; min-width:0; height:30px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map:not(:has(.floor-map__zone-select))::after { content:""; order:2; flex:1 1 0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-field { order:2; flex:1 1 0; min-width:0; display:flex; align-items:center; height:30px; margin:0; padding:0; background:none; border:0; border-bottom:1px solid var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-field[hidden] { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-field :is(.floor-map__search-glyph,.floor-map__search-close) { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search { flex:1; min-width:0; height:28px; padding:0 2px; background:none; border:0; outline:0; font-size:12.5px; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map:has([data-search-open]) :is(.floor-map__title,.floor-map__zone-select) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map:has([data-search-open])::after { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__search-toggle,.floor-map__here-btn,.floor-map__wide) {
+    flex:none; width:30px; height:30px; min-width:30px; min-height:30px; padding:0 !important; margin:0; display:grid !important; place-items:center;
+    background:transparent; border:1px solid var(--d3-ln) !important; border-radius:0; color:var(--d3-t1); font-size:0;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-toggle { order:3; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__here-btn { order:4; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__wide { order:5; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__search-toggle,.floor-map__here-btn,.floor-map__wide):is(:hover,:focus-visible) { border-color:var(--d3-em) !important; color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-toggle.is-open { background:var(--d3-em); border-color:var(--d3-em) !important; color:#1B1512; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__here-text,.floor-map__wide-text) { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__here-ico,.floor-map__wide-ico) { display:block; width:15px; height:15px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-toggle .icon { width:14px; height:14px; }
+  /* 지도 칸: 그림 300px + 아랫줄 28px 고정 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__panel { order:10; flex:0 0 100%; margin-top:8px; background:rgba(18,14,11,.9); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__viewport { --map-height:300px; height:300px !important; min-height:300px !important; max-height:300px; flex:0 0 300px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom { height:28px; padding:0 8px !important; border-top:1px solid var(--d3-ls) !important; display:flex; align-items:center; justify-content:space-between; }
+  /* 지점 사이 간격 줄이기: 둘레 여백을 줄이고 세로 간격을 0.62배로 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__world {
+    box-sizing:border-box; padding:16px 34px !important;
+    grid-template-rows:min(100%,calc(100% * var(--map-y-zoom) * .62)) !important;
+    height:max(100%,calc(100% * var(--map-y-zoom) * .62 + 32px)) !important;
+    grid-template-columns:min(100%,calc(100% * var(--map-zoom))) !important;
+    width:max(100%,calc(100% * var(--map-zoom))) !important;
+  }
+  /* 주변의 단서: 접으면 36px 한 줄, 펼치면 최대 208px 안에서 스크롤 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues { margin-top:12px; border:1px solid var(--d3-ls); background:rgba(27,21,18,.86); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head { min-height:36px; height:36px; padding:0 10px; gap:8px; font-size:13px; list-style:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::-webkit-details-marker { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::before { width:16px; height:16px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::after { content:""; width:7px; height:7px; margin:0 2px 3px 8px; border-right:1.4px solid var(--d3-t2); border-bottom:1.4px solid var(--d3-t2); transform:rotate(45deg); transition:transform .15s; font-size:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues[open]>.intel-clues-head::after { transform:rotate(-135deg); margin-bottom:-3px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head>:last-child { font-family:var(--d3-num); font-size:13px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues .intel-clues-list { display:flex !important; flex-direction:column; gap:6px; max-height:208px; overflow:auto; margin:0; padding:6px 10px 10px; border-top:1px solid var(--d3-ls); scrollbar-width:thin; scrollbar-color:var(--d3-ln) transparent; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn { display:flex; flex-direction:column; gap:4px; width:100%; padding:8px 10px; text-align:left; background:var(--d3-pp); color:var(--d3-pp-ink); border:0; border-radius:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn:not(.is-open) { background:transparent; border:1px dashed var(--d3-ln); color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-code { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn.is-open .intel-clue-name { font-family:var(--d3-disp); font-size:13.5px; font-weight:600; color:var(--d3-pp-ink); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn:not(.is-open) .intel-clue-name { font-size:12px; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-state { font-size:11px; padding:0 5px; border:1px solid currentColor; font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn.is-open .intel-clue-state { color:#96400A; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-desc { font-size:12px; line-height:1.6; color:var(--d3-pp-ink2); white-space:normal; }
+}
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(form-control-input) { background:transparent; border:0; box-shadow:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(combobox) { min-height:30px; height:30px; padding:0 4px 0 0; background:transparent; border:0; border-bottom:1px solid var(--d3-ln); color:var(--d3-t2); font-size:12.5px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select:is(:hover,:focus-within,[open])::part(combobox) { border-bottom-color:var(--d3-em); color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(display-input) { color:inherit; font-size:12.5px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(listbox) { background:#1B1512; border:1px solid var(--d3-ln); box-shadow:0 14px 26px rgba(0,0,0,.55); padding:0; }
+}
+/* 목록 보기는 리뉴얼에서 쓰지 않는다(크게 보기 창도 지도만) */
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.floor-map__tabs,.floor-map__head-sep) { display:none !important; }

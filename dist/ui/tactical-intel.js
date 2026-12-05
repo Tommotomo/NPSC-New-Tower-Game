@@ -477,6 +477,15 @@ function presenceTelemetry(health, progress, id) {
   return rows.length ? `<div class="presence-telemetry" id="${h(id)}">${rows.join('')}</div>` : '';
 }
 
+// 주변의 단서는 접고 펼 수 있다. 리뉴얼(D-3)은 접힌 채 시작하고, 다른 화면 결은 예전처럼 펼친 채 둔다.
+// 오른쪽 칸이 다시 그려져도 사용자가 고른 상태를 유지한다.
+let cluesOpen = null;
+export function setCluesOpen(open) { cluesOpen = Boolean(open); }
+function cluesOpenNow() {
+  if (cluesOpen !== null) return cluesOpen;
+  return globalThis.document?.documentElement?.dataset?.visualTheme !== 'd3';
+}
+
 export function renderPresenceIntelPanel(state) {
   const model = statusData(state);
   const kit = fieldView(state);
@@ -550,11 +559,11 @@ export function renderPresenceIntelPanel(state) {
   const clues = collectFieldClues(state);
   const unlockedCount = clues.filter(c => c.unlocked).length;
   const cluesHTML = `
-    <div class="intel-clues">
-      <div class="intel-clues-head dossier-mono">
+    <details class="intel-clues" data-intel-clues${cluesOpenNow() ? ' open' : ''}>
+      <summary class="intel-clues-head dossier-mono">
         <span>${themeLabel('FIELD CLUES', '주변의 단서')}</span>
         <span class="intel-clues-count">${unlockedCount} / ${clues.length}</span>
-      </div>
+      </summary>
       <div class="intel-clues-list">
         ${clues.map(c => `
           <button type="button" class="intel-clue-btn${c.unlocked ? ' is-open' : ''}" data-act="inspect-clue" data-clue-id="${h(c.id)}" data-clue-code="${h(c.code)}" data-clue-title="${h(c.unlocked ? c.title : '미발견 단서')}" data-clue-desc="${h(c.unlocked ? c.desc : c.hint)}">
@@ -566,7 +575,7 @@ export function renderPresenceIntelPanel(state) {
           </button>
         `).join('')}
       </div>
-    </div>
+    </details>
   `;
 
   return `

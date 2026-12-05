@@ -236,6 +236,8 @@ export function mapZonesForPlaces(places) {
   const seen = new Map();
   const town = places.find(p => p.id === 'tower0') || places.find(p => p.id === 'bellgate') || places.find(p => !Number.isInteger(p.towerFloor));
   if (town) zones.push({key: 'town', label: '도시 · 0층 거점', targetId: town.id});
+  const practice = places.find(p => p.id === 'hall');
+  if (practice) zones.push({key: 'practice', label: '연습층 · 중앙 홀', targetId: practice.id});
   for (const place of places) {
     if (!Number.isInteger(place.towerFloor) || place.towerFloor < 1) continue;
     const zoneIndex = Math.floor((place.towerFloor - 1) / 10) + 1;
@@ -340,8 +342,9 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const showQuickNav = regional && places.length >= 4;
   const hereBtn = showQuickNav
     ? '<span class="floor-map__head-sep" aria-hidden="true"></span>' +
-      actionButton('현위치', 'map-focus-here', '', 'floor-map__here-btn dossier-mono',
-        `data-id="${escape(current)}" title="현재 위치(${escape(at?.name || current)})로 지도 이동"`)
+      renderButton({label:'현위치', action:'map-focus-here', className:'floor-map__here-btn dossier-mono', attrs:
+        `data-id="${escape(current)}" aria-label="현재 위치(${escape(at?.name || current)})로 지도 이동" title="현재 위치(${escape(at?.name || current)})로 지도 이동"`, contentHTML:
+        '<span class="floor-map__here-text">현위치</span><svg class="floor-map__here-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3" stroke="currentColor" stroke-width="1.4"/></svg>'})
     : '';
   const zones = regional ? mapZonesForPlaces(places) : [];
   const searchExpanded = Boolean(searchOpen || String(search ?? '').trim());
@@ -390,7 +393,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
 
   return '<section class="floor-map' + (regional ? ' floor-map--tower' : '') + '" aria-label="' + mapName + '">' +
     '<header class="floor-map__head hatch-strip"><span class="floor-map__title d3-only">지도</span>' +
-    (readonly ? '' : '<button type="button" class="floor-map__wide d3-only" data-act="open-panel" data-id="map" data-map-wide="1" aria-haspopup="dialog" aria-controls="map-dialog" title="지도 넓게 보기">넓게 ↗</button>') +
+    (readonly ? '' : '<button type="button" class="floor-map__wide d3-only" data-act="open-panel" data-id="map" data-map-wide="1" aria-haspopup="dialog" aria-controls="map-dialog" aria-label="지도 크게 보기" title="지도 크게 보기"><span class="floor-map__wide-text">넓게 ↗</span><svg class="floor-map__wide-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5H13.5V6.5M6.5 13.5H2.5V9.5M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>') +
     '<strong class="dossier-stamp is-sub d3-hide" data-map-zone><span class="sr-only">현재 구역 </span>'+escape(currentZone)+'</strong><div class="floor-map__head-controls">' + tabs + hereBtn + '</div></header>' +
     navBar + directions + section('map', inList ? '' : graphic, !inList) +
     section('list', inList ? mapList(places, current, visited, selected, target, readonly, regional, search, sideRooms) : '', inList) +
