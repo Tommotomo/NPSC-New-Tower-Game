@@ -281,7 +281,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout .st
 html[data-skin="field"][data-visual-theme="d3"] .scene-refined .stage-prose { padding:0 32px 24px; color:var(--d3-pp-ink); }
 html[data-skin="field"][data-visual-theme="d3"] .scene-refined :is(.stage-gm-block,.stage-gm-entry) p,
 html[data-skin="field"][data-visual-theme="d3"] .scene-refined .stage-gm-block {
-  color:var(--d3-pp-ink); font-size:15px; line-height:2;
+  color:var(--d3-pp-ink); font-size:var(--scene-font-size,15px); line-height:2;
 }
 html[data-skin="field"][data-visual-theme="d3"] .scene-refined .stage-reading-toolbar { color:#8E7F68; border-color:var(--d3-pp-ln); background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] .scene-refined .stage-reading-toolbar * { color:#6B5E4C; }
@@ -320,7 +320,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-choices .choice-pla
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-compose-box {
   background:rgba(27,21,18,.78); border:1px solid var(--d3-ln); border-radius:0; box-shadow:none; backdrop-filter:blur(6px);
 }
-html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-compose-box:focus-within { border-color:var(--d3-em); box-shadow:none; }
+/* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] .scene-writer .composer-input { background:transparent; color:var(--d3-t1); font-size:14px; }
 html[data-skin="field"][data-visual-theme="d3"] .scene-writer .composer-input::placeholder { color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send {
@@ -526,7 +526,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window :is(.scene-disclosu
 html[data-skin="field"][data-visual-theme="d3"] .play-window :is(input[type="search"],input[type="text"],.kit-search-input,textarea) {
   background:transparent; border:0; border-bottom:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t1);
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window :is(input[type="search"],input[type="text"],.kit-search-input,textarea):focus { border-bottom-color:var(--d3-em); outline:none; }
+/* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] .play-window :is(h3,h4):not(:is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) *) { color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] :is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) :is(h3,h4,strong,b) { color:#241C17; }
 html[data-skin="field"][data-visual-theme="d3"] #game :is(.kit-shop-inspector,.kit-bag-inspector,.kit-item-inspector) .tower-btn.secondary { color:#241C17; border-color:#8E7F68; }
@@ -737,7 +737,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-writer .composer-in
   flex:1; min-width:0; height:34px !important; min-height:34px !important; max-height:34px; resize:none; padding:6px 2px !important;
   border:0 !important; border-bottom:1px solid var(--d3-ln) !important; overflow:hidden; line-height:1.5;
 }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-writer .composer-input:focus { border-bottom-color:var(--d3-em) !important; }
+/* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-writer .composer-actions { display:flex; align-items:center; gap:10px; padding:0 !important; border:0 !important; background:none !important; height:auto; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send { height:40px !important; min-height:40px; padding:0 22px !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send:disabled { background:var(--d3-em); color:#1B1512; opacity:.55; }
@@ -1365,7 +1365,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game:has(.vx-create)::before {
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create :is(input[type="text"],input[type="number"],textarea) {
     background:transparent; border:0; border-bottom:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t1); font-size:15px; padding:8px 2px; box-shadow:none; min-height:0;
   }
-  html[data-skin="field"][data-visual-theme="d3"] #game .vx-create :is(input[type="text"],input[type="number"],textarea):focus { border-bottom-color:var(--d3-em); outline:none; }
+/* (포커스 테두리 제거) */
   /* 이름 | 성별 */
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create #create-form>label.vx-entry-field:first-child { grid-column:1 / -1; padding-right:230px; order:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create #create-form>.player-choice-set {
@@ -1377,7 +1377,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game:has(.vx-create)::before {
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create .player-choice-set>label>input { position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create .player-choice-set>label:has(input:checked) { background:var(--d3-pp); color:var(--d3-pp-ink); border-color:var(--d3-pp); font-weight:600; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .vx-create .player-choice-set>label:has(input:focus-visible) { outline:2px solid var(--d3-em); outline-offset:2px; }
+/* (포커스 테두리 제거) */
   /* 빠른 시작 */
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create .creation-presets { order:3; background:none; border:0; padding:0; display:flex; flex-direction:column; gap:10px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create .creation-presets-head { display:flex; align-items:center; gap:14px; }
@@ -1639,7 +1639,7 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel
   html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-doc-tab { flex:none !important; width:auto !important; padding:0 2px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-doc-tab small { margin-left:6px; color:var(--d3-t3); }
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar:focus-visible { outline:1px solid var(--d3-em); outline-offset:-1px; }
+/* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar:focus:not(:focus-visible) { outline:none; }
 
 /* -----------------------------------------------------------------------------
@@ -1712,7 +1712,7 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-optio
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label { position:relative; display:grid; place-items:center; height:38px; border:1px solid var(--d3-ln); margin-left:-1px; cursor:pointer; font-size:13px; color:var(--d3-t2); background:none; border-radius:0; padding:0; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label>input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label:has(input:checked) { background:var(--d3-pp); color:var(--d3-pp-ink); border-color:var(--d3-pp); font-weight:700; z-index:1; }
-html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label:has(input:focus-visible) { outline:2px solid var(--d3-em); outline-offset:2px; }
+/* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-cost-row { display:flex; justify-content:space-between; font-size:12.5px; color:var(--d3-t2); border:0; background:none; padding:0; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-recovery-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-recovery-list>li { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--d3-ls); font-size:13px; background:none; }
@@ -2190,7 +2190,7 @@ html[data-skin="field"][data-visual-theme="d3"] #content:has(.vx-create) { posit
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-toggle { order:3; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__here-btn { order:4; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__wide { order:5; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__search-toggle,.floor-map__here-btn,.floor-map__wide):is(:hover,:focus-visible) { border-color:var(--d3-em) !important; color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__search-toggle,.floor-map__here-btn,.floor-map__wide):hover { border-color:var(--d3-em) !important; color:var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-toggle.is-open { background:var(--d3-em); border-color:var(--d3-em) !important; color:#1B1512; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__here-text,.floor-map__wide-text) { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.floor-map__here-ico,.floor-map__wide-ico) { display:block; width:15px; height:15px; }
@@ -2229,9 +2229,48 @@ html[data-skin="field"][data-visual-theme="d3"] #content:has(.vx-create) { posit
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(form-control-input) { background:transparent; border:0; box-shadow:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(combobox) { min-height:30px; height:30px; padding:0 4px 0 0; background:transparent; border:0; border-bottom:1px solid var(--d3-ln); color:var(--d3-t2); font-size:12.5px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select:is(:hover,:focus-within,[open])::part(combobox) { border-bottom-color:var(--d3-em); color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select:is(:hover,[open])::part(combobox) { border-bottom-color:var(--d3-em); color:var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(display-input) { color:inherit; font-size:12.5px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(listbox) { background:#1B1512; border:1px solid var(--d3-ln); box-shadow:0 14px 26px rgba(0,0,0,.55); padding:0; }
 }
 /* 목록 보기는 리뉴얼에서 쓰지 않는다(크게 보기 창도 지도만) */
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.floor-map__tabs,.floor-map__head-sep) { display:none !important; }
+
+/* -----------------------------------------------------------------------------
+   39. 누를 때·입력할 때 테두리 표시 없애기 · 장면 글 위아래 버튼 호버 효과 없애기 · 장면 스크롤바 띄우기
+   ----------------------------------------------------------------------------- */
+html[data-visual-theme="d3"] *:is(:focus,:focus-visible,:focus-within,:active) { outline:none !important; }
+html[data-visual-theme="d3"] :is(input,textarea,select,[contenteditable]):is(:focus,:focus-visible),
+html[data-visual-theme="d3"] :is(button,a,summary,[tabindex],wa-select,wa-option):focus-visible { box-shadow:none !important; }
+html[data-visual-theme="d3"] { --wa-focus-ring-width:0px; --wa-focus-ring:none; }
+html[data-visual-theme="d3"] wa-select::part(combobox) { outline:none !important; }
+
+/* 장면 글 위(이어진 길)·아래(이 거리에서) 버튼: 마우스를 올려도 그대로 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined :is(.vx-scene-exits,.linked-actions) :is(.tower-btn,button,a):is(:hover,:focus,:focus-visible,:active) {
+  color:var(--d3-pp-ink2) !important; background:transparent !important; border-bottom-color:#B5A78E !important; box-shadow:none !important; transform:none !important; text-shadow:none !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined :is(.vx-scene-exits,.linked-actions) :is(.tower-btn,button,a):is(:hover,:focus,:focus-visible,:active) *:not(.linked-target-tag) { color:inherit !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .vx-scene-exits .tower-btn:has(.linked-target-tag):is(:hover,:focus,:focus-visible,:active) { color:#96400A !important; border-bottom-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined :is(.vx-scene-exits,.linked-actions) :is(.tower-btn,button,a)::before,
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined :is(.vx-scene-exits,.linked-actions) :is(.tower-btn,button,a)::after { display:none !important; }
+
+/* 장면 글 스크롤바: 자리를 차지하지 않는 떠 있는 막대로, 옅게 */
+html[data-visual-theme="d3"] .scene-floating-scrollbars .stage-prose,
+html[data-visual-theme="d3"] .stage-prose { scrollbar-width:none !important; scrollbar-gutter:auto !important; }
+html[data-visual-theme="d3"] .stage-prose::-webkit-scrollbar { display:none !important; width:0 !important; height:0 !important; }
+html[data-visual-theme="d3"] .floating-scroll-track.is-on-paper .floating-scroll-thumb { background:#6B5E4C; }
+html[data-visual-theme="d3"] .floating-scroll-track.is-revealed { opacity:.32; }
+html[data-visual-theme="d3"] .floating-scroll-track:is(:hover,:focus-visible,.is-dragging) { opacity:.55; }
+
+/* 동료·NPC 대사: 짙은 반전 상자 대신 양피지보다 살짝 짙은 바탕 + 고동색 글자 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote,
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-companion-entry blockquote {
+  background:rgba(150,64,10,.07) !important; color:var(--d3-pp-ink) !important; border:0 !important; border-left:2px solid #C9A989 !important;
+  box-shadow:none !important; padding:10px 16px !important; border-radius:0;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote :is(p,div,em,strong,b,i) { color:var(--d3-pp-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote p { font-size:var(--scene-font-size,15px); line-height:1.9; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote>span:first-child { color:#96400A !important; font-size:12px; font-weight:600; background:none !important; }
+html[data-visual-theme="d3"] .app .scene-wa-select:not(.floor-map__zone-select,.stage-font-select,.model-quick-select):focus-within::part(combobox) { border-color:var(--console-border); }
+html[data-visual-theme="d3"] .app .scene-wa-select:is(.stage-font-select,.model-quick-select):focus-within::part(combobox) { border-color:transparent; }
+html[data-visual-theme="d3"] .app :is(input,textarea,select):is(:focus,:focus-visible) { outline:none !important; box-shadow:none !important; }

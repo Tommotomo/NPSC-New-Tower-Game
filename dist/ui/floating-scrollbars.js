@@ -41,7 +41,8 @@ function discover() {
   for (const el of candidates) {
     if (!(el instanceof HTMLElement) || layer.contains(el)) continue;
     // Current scene roleplay view keeps its native thin visible scrollbar.
-    if (el.matches('.stage-prose')) continue;
+    // 리뉴얼(D-3)에서는 장면 글도 자리를 차지하지 않는 떠 있는 막대를 쓴다.
+    if (el.matches('.stage-prose') && root.dataset.visualTheme !== 'd3') continue;
     const css = getComputedStyle(el);
     if (css.getPropertyValue('--hide-map-scrollbars').trim() === '1') continue;
     const isRoot = el === documentScroller;
@@ -72,6 +73,8 @@ function bounds(el, screen) {
   const clip = {...screen};
   for (let p = el.parentElement; p && p !== documentScroller; p = p.parentElement) {
     const css = getComputedStyle(p);
+    // display:contents 상자는 그려지지 않으므로 잘라 내는 영역도 없다.
+    if (css.display === 'contents') continue;
     const pRect = p.getBoundingClientRect();
     if (clips.test(css.overflowX)) {
       clip.left = Math.max(clip.left, pRect.left + p.clientLeft);
@@ -90,6 +93,8 @@ function makeBar(el, axis) {
   const vertical = axis === 'y';
   const track = document.createElement('div'), thumb = document.createElement('div');
   track.className = 'floating-scroll-track is-' + axis;
+  // 양피지(장면 글) 위 막대는 어두운 손잡이로 그린다.
+  if (el.matches?.('.stage-prose')) track.classList.add('is-on-paper');
   thumb.className = 'floating-scroll-thumb';
   track.append(thumb);
   track.tabIndex = 0;
