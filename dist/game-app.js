@@ -92,7 +92,8 @@ const infoPanels = {
   atlas:['자료·발견 도감','book','발견 기록'],
   cat:['뒤뜰','star','고양이와 텃밭'],
 };
-const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[980,700], character:[1000,720], companion:[960,700], atlas:[1000,720], cat:[1180,780]});
+// 스타일 가이드의 창 규격: L 1060×720, XL 1180×760.
+const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], cat:[1180,760]});
 bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
 // 리뉴얼: 탑의 새 층에 처음 들어서면 구역 표제를 잠깐 띄운다(저장 기록마다 층별로 한 번).
 function announceChapter(previousPlace) {
@@ -111,7 +112,7 @@ const playWindows = createPlayWindows(windowLayer,{
     }
   },
   // 리뉴얼 결에서는 창을 가운데에 크게 띄우고, 예전 게임과 자리 기억을 나눠 쓴다.
-  storageKey:() => (designPreview ? 'npsc:tower:preview-window-positions' : 'npsc:tower:window-positions')+(renewalWindows() ? ':d3' : ''),
+  storageKey:() => (designPreview ? 'npsc:tower:preview-window-positions' : 'npsc:tower:window-positions')+(renewalWindows() ? ':d3g' : ''),
   sizes:() => renewalWindows() ? RENEWAL_WINDOW_SIZES : null,
 });
 const creationKey = 'npsc:tower:character-creation';

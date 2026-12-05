@@ -2353,3 +2353,146 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-duties .yard-duty.is-empty>span:not(.yard-duty-empty) { padding-top:0; }
 /* 이름 아래 태그 줄을 감싸던 상자 없애기(태그 하나하나의 테두리만 남긴다) */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-hero .yard-chips { border:0 !important; background:none !important; padding:0 !important; display:flex; flex-wrap:wrap; gap:4px; }
+
+/* =============================================================================
+   42. 스타일 가이드 적용 — 값은 여기 한곳에서 (시안 D3-SG 01~07)
+   ============================================================================= */
+html[data-visual-theme="d3"] {
+  --g-s1:4px; --g-s2:8px; --g-s3:12px; --g-s4:16px; --g-s5:20px; --g-s6:24px; --g-s7:32px;
+  --g-head:64px; --g-tab:44px; --g-chip:30px; --g-seg:32px; --g-btn:40px; --g-btn-sm:32px; --g-btn-text:24px; --g-input:36px; --g-detail:380px;
+  --g-fs-tab:14px; --g-fs-body:13px; --g-fs-label:12px; --g-fs-mini:11px;
+}
+
+/* ---- 42-1. 창 껍데기: 머리줄 64 · 몸체 여백 20/24/24 · 창 크기 -------------------- */
+html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top,
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-sheet-head,
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog,.scene-popover) .popup-head {
+  min-height:var(--g-head) !important; height:var(--g-head); padding:0 14px 0 22px !important; gap:12px; box-sizing:border-box;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar h2,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2,
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-sheet-head h2 { font-size:19px !important; line-height:1.3; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window .window-control,#map-dialog .drawer-top .window-control,.d3-sheet-close,.popup-close) { width:32px !important; height:32px !important; min-width:32px; min-height:32px; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.window-sigil,.d3-sheet-sigil) { width:28px; height:28px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { padding:0 24px 24px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body>:first-child:not(.field-kit,.yard-window,.atlas-window),
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body>:first-child { margin-top:20px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="map"][open] { width:min(1180px,calc(100vw - 48px)) !important; height:min(760px,calc(100dvh - 48px)) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"][open] { width:min(860px,calc(100vw - 48px)) !important; height:min(640px,calc(100dvh - 48px)) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.notebook-open>.status-notebook { width:min(1180px,calc(100vw - 48px)) !important; height:min(760px,calc(100dvh - 48px)) !important; }
+
+/* ---- 42-2. 1단 갈피: 44 · 14 · 밑줄형 · 사이 28 ---------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog) :is(.kit-tabs,.settings-tabs,.atlas-tabs,.yard-tabs,.scene-tabs:not(.sb-tabs,.floor-map__tabs))[role="tablist"],
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs {
+  display:flex !important; justify-content:flex-start !important; gap:28px !important; height:var(--g-tab); min-height:var(--g-tab); margin:0 0 var(--g-s3) !important; padding:0 !important;
+  background:none !important; border:0 !important; border-bottom:1px solid var(--d3-ls) !important; overflow-x:auto; scrollbar-width:none;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog) :is(.kit-tabs,.settings-tabs,.atlas-tabs,.scene-tabs:not(.sb-tabs,.floor-map__tabs))[role="tablist"]>[role="tab"],
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tab {
+  flex:none !important; width:auto !important; height:var(--g-tab) !important; min-height:0 !important; padding:0 2px !important; margin:0 !important; display:inline-flex; align-items:center; gap:6px;
+  background:none !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; box-shadow:none !important;
+  font-family:var(--d3-ui) !important; font-size:var(--g-fs-tab) !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t2) !important; white-space:nowrap;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog) :is(.kit-tabs,.settings-tabs,.atlas-tabs,.scene-tabs:not(.sb-tabs,.floor-map__tabs))[role="tablist"]>[role="tab"][aria-selected="true"],
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tab:is([aria-selected="true"],[aria-pressed="true"],.is-active) { color:var(--d3-em) !important; border-bottom-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog) [role="tab"] :is(.kit-tab-count,.yard-chip,.tab-count) {
+  background:none !important; border:0 !important; padding:0 !important; min-width:0; font-family:var(--d3-num) !important; font-size:var(--g-fs-mini) !important; color:var(--d3-t3) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog) [role="tab"][aria-selected="true"] :is(.kit-tab-count,.yard-chip,.tab-count) { color:var(--d3-em) !important; }
+
+/* ---- 42-3. 분류 칩: 30 · 12 · 좌우 12 · 사이 6 ---------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-filters button,.kit-cat-chip:not(.kit-sort-btn),.kit-store,.wev-chip,.sb-bag-chip,.sb-rel-filter,.atlas-filter,.yard-zones>button,.cat-list-tab) {
+  height:var(--g-chip) !important; min-height:0 !important; padding:0 12px !important; display:inline-flex; align-items:center; gap:6px; flex:none;
+  background:none !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; box-shadow:none !important;
+  font-family:var(--d3-ui) !important; font-size:var(--g-fs-label) !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t2) !important; white-space:nowrap;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-filters button,.kit-cat-chip:not(.kit-sort-btn),.kit-store,.wev-chip,.sb-bag-chip,.sb-rel-filter,.atlas-filter,.yard-zones>button,.cat-list-tab):is([aria-pressed="true"],[aria-selected="true"],.is-active) {
+  border-color:var(--d3-em) !important; color:var(--d3-em) !important; background:none !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-filters button,.kit-cat-chip,.kit-store,.wev-chip,.sb-bag-chip,.sb-rel-filter,.atlas-filter,.yard-zones>button):hover { border-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-filters button,.kit-cat-chip,.kit-store,.wev-chip,.sb-bag-chip,.yard-zones>button) :is(b,small,span,i) { font-size:inherit; font-weight:400; color:inherit; background:none; border:0; padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.kit-quest-filters,.kit-cat-chips,.kit-stores,.wev-chips,.sb-bag-chips,.yard-zones) { display:flex; flex-wrap:nowrap; gap:6px !important; overflow-x:auto; scrollbar-width:none; max-width:none !important; padding:0; margin:0 0 var(--g-s3); border:0; background:none; }
+/* 정렬 선택 */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.kit-sort-btn,.sb-rel-sort) {
+  height:var(--g-chip) !important; min-height:0 !important; padding:0 10px !important; background:none !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important;
+  font-family:var(--d3-ui) !important; font-size:var(--g-fs-label) !important; letter-spacing:0 !important; color:var(--d3-t2) !important;
+}
+
+/* ---- 42-4. 세그먼트: 32 · 12.5 · 고른 칸 양피지 ---------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.campfire-options>label,.segmented>button) {
+  height:var(--g-seg) !important; min-height:0 !important; padding:0 16px !important; display:inline-flex; align-items:center; justify-content:center;
+  background:none !important; border:0 !important; border-right:1px solid var(--d3-ln) !important; border-radius:0 !important; box-shadow:none !important;
+  font-family:var(--d3-ui) !important; font-size:12.5px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t1) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.segmented>button):last-child { border-right:0 !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.segmented>button)[aria-pressed="true"],
+html[data-skin="field"][data-visual-theme="d3"] :is(dialog,.scene-popover) .campfire-options>label:has(input:checked) { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; }
+
+/* ---- 42-5. 버튼: 40(주·보조) · 32(작은) · 24(글자) ------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook,dialog,.scene-popover) .tower-btn:not([role="tab"],[aria-pressed],.kit-cat-chip,.kit-store,.dest-move-btn,.sb-stat-invest) {
+  height:var(--g-btn) !important; min-height:0 !important; padding:0 18px !important; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  border-radius:0 !important; box-shadow:none !important; font-family:var(--d3-ui) !important; font-size:var(--g-fs-body) !important; letter-spacing:0 !important; white-space:nowrap; text-transform:none;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook,dialog,.scene-popover) .tower-btn.secondary:not([role="tab"],[aria-pressed],.kit-cat-chip,.kit-store) { background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1); font-weight:400; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook,dialog,.scene-popover) .tower-btn.secondary:not([role="tab"],[aria-pressed]):enabled:hover { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook,dialog,.scene-popover) .tower-btn:disabled { opacity:.45; }
+/* 목록 줄·카드 안의 버튼은 작은 버튼 */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(li,article,.kit-craft-card,.kit-card,.wev-card,.party-card,.sb-quest-card,.yard-card,.vx-partner-actions,.settings-row,.request-row,tr) .tower-btn:not([role="tab"],[aria-pressed],.dest-move-btn,.sb-stat-invest),
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] :is(.settings-row,li,.request-row,.record-row,tr) .tower-btn:not([role="tab"],[aria-pressed]),
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.cat-btn,.sb-quest-action-btn,.sb-shortcut,.wev-role):not(.is-mini) {
+  height:var(--g-btn-sm) !important; min-height:0 !important; padding:0 12px !important; font-size:var(--g-fs-label) !important; font-family:var(--d3-ui) !important; letter-spacing:0 !important; border-radius:0 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window .wev-role { height:auto !important; min-height:var(--g-btn-sm) !important; padding:8px 12px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window .cat-btn:has(small) { height:auto !important; min-height:var(--g-btn-sm) !important; padding:6px 12px !important; }
+/* 글자 버튼 */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.link-btn,.dest-atlas-btn,.sb-shop-btn,.presence-manage-inline) {
+  height:var(--g-btn-text) !important; min-height:0 !important; padding:0 2px !important; background:none !important; border:0 !important; border-bottom:1px solid var(--d3-ln) !important; border-radius:0 !important;
+  font-family:var(--d3-ui) !important; font-size:var(--g-fs-label) !important; letter-spacing:0 !important; color:var(--d3-t2) !important;
+}
+
+/* ---- 42-6. 입력칸: 밑줄형 36 · 13 ---------------------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) :is(input[type="text"],input[type="search"],input[type="url"],input[type="number"],input[type="date"],input[type="time"],input:not([type]),select):not(.floor-map__search) {
+  height:var(--g-input) !important; min-height:0 !important; padding:0 2px !important; background:transparent !important; border:0 !important; border-bottom:1px solid var(--d3-ln) !important; border-radius:0 !important; box-shadow:none !important;
+  font-family:var(--d3-ui) !important; font-size:var(--g-fs-body) !important; color:var(--d3-t1) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) textarea { padding:10px 12px !important; background:transparent !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; font-size:var(--g-fs-body) !important; color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .pp-surface :is(input,select,textarea) { color:var(--d3-pp-ink) !important; border-color:#8E7F68 !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) :is(label>span:first-child,label>strong:first-child,.field-label) { font-size:var(--g-fs-label); color:var(--d3-t3); font-weight:400; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .scene-wa-select:not(.floor-map__zone-select)::part(combobox) { min-height:var(--g-input); height:var(--g-input); padding:0 2px; background:transparent; border:0; border-bottom:1px solid var(--d3-ln); font-size:var(--g-fs-body); }
+
+/* ---- 42-7. 태그 · 단계 게이지 · 양피지 상세 폭 ---------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.kit-status,.item-cat-tag,.sb-cond-tag,.yard-hero .yard-chip,.kit-tag) { height:22px; min-height:0; padding:0 8px; display:inline-flex; align-items:center; gap:4px; font-size:11.5px; border-radius:0; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.yard-bond,.cat-pips) { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:2px; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.yard-bond,.cat-pips) i { height:5px; }
+
+/* ---- 42-8. 의뢰: 목록은 남은 높이를 채우고, 양피지 상세는 갈피 아래부터 바닥까지 -------- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .tool-body { display:flex; flex-direction:column; min-height:0; overflow:hidden !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit { flex:1; min-height:0; display:flex; flex-direction:column; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit>.kit-page:not([hidden]) { flex:1; min-height:0; overflow:auto; scrollbar-width:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit>[id$="panel-quests"]:not([hidden]) { position:relative; display:flex; flex-direction:column; overflow:hidden; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-quest-filters { max-width:360px !important; flex-wrap:wrap !important; overflow:visible; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-quest-list {
+    position:static !important; flex:1; min-height:0 !important; width:360px; padding-right:0 !important; overflow-y:auto; scrollbar-width:none; margin-top:8px;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-quest-list .kit-quest.is-picked>.kit-quest-detail { top:var(--g-s5) !important; left:384px !important; right:0 !important; bottom:0 !important; padding:22px 24px !important; }
+}
+/* ---- 42-9. 양피지 위의 버튼·태그는 먹색 ---------------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-detail,.explore-dest,.yard-hero,.yard-bench,.kit-item-detail,.kit-shop-detail,.vx-partner,.journal-detail,.sb-sheets,.d3-pp,.wev-card.is-picked) .tower-btn.secondary:not([aria-pressed]),
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-detail,.yard-hero,.yard-bench,.vx-partner,.sb-sheets) :is(.cat-btn,.sb-quest-action-btn,.sb-shortcut):not(.is-primary,.is-go) {
+  background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game :is(.play-window,#map-dialog,.status-notebook) :is(.kit-quest-detail,.explore-dest,.yard-hero,.kit-item-detail,.kit-shop-detail,.vx-partner,.sb-sheets) .tower-btn:not(.secondary,[aria-pressed],.sb-stat-invest) { background:var(--d3-em) !important; border:1px solid var(--d3-em) !important; color:#1B1512 !important; font-weight:600; }
+/* 설정: 줄 안의 버튼과 미리듣기 단추는 작은 버튼 */
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] .tool-body .tower-btn:not([role="tab"],[aria-pressed],.is-primary) { height:var(--g-btn-sm) !important; padding:0 12px !important; font-size:var(--g-fs-label) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] .tool-body .tower-btn[aria-pressed] { height:var(--g-seg) !important; min-height:0 !important; padding:0 14px !important; font-size:12.5px !important; border-radius:0 !important; }
+/* ---- 42-10. 작은 창(S): 폭 480 · 딤 62% · 바닥줄 버튼 오른쪽 정렬 ------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog)[open] { width:min(480px,calc(100vw - 48px)) !important; max-height:min(640px,calc(100dvh - 48px)); border-radius:0; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog,#map-dialog)::backdrop { background:rgba(14,10,8,.62) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game ~ dialog.campfire-dialog .campfire-options>label:has(input:checked),
+html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label:has(input:checked) { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options { display:flex; border:1px solid var(--d3-ln); }
+html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label { flex:1; margin:0 !important; border:0 !important; border-right:1px solid var(--d3-ln) !important; height:var(--g-seg) !important; }
+html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label:last-child { border-right:0 !important; }
