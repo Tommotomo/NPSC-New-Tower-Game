@@ -6,6 +6,7 @@ const documentScroller = document.scrollingElement;
 const scrollable = /^(auto|scroll|overlay)$/;
 // map.css의 --hide-map-scrollbars:1 과 같은 범위.
 const HIDE_MAP_SCROLLBARS = '.floor-map,.preview-map,.pathway-panel,#map-dialog[data-panel="map"]';
+const DEFERRED_ROWS = '.sb-rel-row,.sb-quest-done,.journal-exchange,.vx-records>li';
 const clips = /^(hidden|clip|auto|scroll|overlay)$/;
 const layer = document.createElement('div');
 layer.className = 'floating-scroll-layer';
@@ -40,6 +41,9 @@ function boxedElements(scope) {
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT, {
     acceptNode(el) {
       if (el === layer) return NodeFilter.FILTER_REJECT;
+      // 화면에 들어올 때 그리는 긴 목록의 줄(content-visibility:auto)은 안쪽을 보지 않는다.
+      // 들여다보면 화면 밖 줄까지 배치를 강제해서 미뤄 둔 의미가 없어진다. 이 줄들 안에는 스크롤 영역이 없다.
+      if (el.matches(DEFERRED_ROWS)) return NodeFilter.FILTER_REJECT;
       if (el.getClientRects().length) return NodeFilter.FILTER_ACCEPT;
       return getComputedStyle(el).display === 'contents' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_REJECT;
     },

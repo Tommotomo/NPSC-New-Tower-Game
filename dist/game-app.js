@@ -2856,7 +2856,11 @@ document.addEventListener('change',async event => {
       activePanel = 'settings';
       settingsTab = 'saves';
       announce('백업을 새 슬롯으로 가져왔어.');
-    } catch (error) { saveFailure(error); }
+      showToast('기록 관리','백업을 새 슬롯으로 가져왔어.',{id:'import-result',tone:'notice',duration:5000});
+    } catch (error) {
+      // 실패 이유는 화면에 오래 남긴다(짧은 안내는 놓치기 쉽다).
+      saveFailure(error, message => { sfx.play('fail'); showToast('가져오기 실패',message,{id:'import-result',tone:'error',duration:12000}); });
+    }
     finally { switching=false; show(); }
     return;
   }

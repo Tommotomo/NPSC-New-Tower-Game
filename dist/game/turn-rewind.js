@@ -36,6 +36,12 @@ function reverseChanges(before, after, path, result) {
     for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
       reverseChanges(before[key], after[key], [...path, key], result);
     }
+  } else if (path.length && Array.isArray(before) && Array.isArray(after) && after.length >= before.length) {
+    // 배열은 바뀐 칸만 적는다. 한 칸이 바뀌거나 뒤에 덧붙을 때마다 배열 전체를 적으면
+    // 의뢰 목록·성장 기록처럼 큰 배열이 턴마다 통째로 쌓여 저장이 수십 MB로 불어났다.
+    // 덧붙은 칸은 길이만 되돌린다(length를 줄이면 뒤 칸이 잘린다).
+    for (let i = 0; i < before.length; i++) reverseChanges(before[i], after[i], [...path, String(i)], result);
+    if (after.length > before.length) result.push([[...path, 'length'], before.length]);
   } else if (!sameValue(before, after)) {
     result.push(before === undefined ? [path] : [path, structuredClone(before)]);
   }
@@ -93,19 +99,52 @@ function applyUndoEntries(state, undo) {
     let target = state;
     let ok = true;
     for (const key of path.slice(0, -1)) {
-      if (!Object.hasOwn(target, key) || !isPlain(target[key])) {
+      if (!Object.hasOwn(target, key) || !(isPlain(target[key]) || Array.isArray(target[key]))) {
         ok = false;
         break;
       }
       target = target[key];
     }
     if (!ok) continue;
+    // 배열 칸은 지우지 않는다(구멍이 생긴다). 길이는 0 이상의 정수만 받는다.
+    if (Array.isArray(target)) {
+      const key = path.at(-1);
+      if (key === 'length') { if (Number.isSafeInteger(value) && value >= 0 && value <= target.length) target.length = value; continue; }
+      if (value === undefined || !/^(?:0|[1-9]\d*)$/.test(key) || Number(key) >= target.length) continue;
+    }
     if (value === undefined) delete target[path.at(-1)];
     else target[path.at(-1)] = structuredClone(value);
   }
   for (const key of PORTRAIT_KEYS) {
     if (state.player && saved[key] !== undefined && !Object.hasOwn(state.player, key)) state.player[key] = saved[key];
   }
+}
+
+// 예전 방식(배열 통째 저장)으로 쌓인 기록을 한 번 다시 적는다. 최신 턴부터 거꾸로 되감으며
+// 각 턴의 '이전 상태'를 구하고, 지금 방식(바뀐 칸만)으로 차이를 다시 뽑는다. 되감기 결과는 같다.
+const BULKY_UNDO = 20000;
+export function compactTurnCheckpoints(state) {
+  const list = state?.turnCheckpoints;
+  if (!Array.isArray(list) || !list.length || state.pendingReply) return false;
+  const start = exactRewindStart(state);
+  // 이미 새 방식으로 적힌 기록(v 2)은 다시 보지 않는다. 되감을 수 없는 끊긴 옛 구간도 그대로 둔다.
+  const bulky = cp => cp?.turn >= start && cp.v !== 2 && Array.isArray(cp.undo)
+    && cp.undo.some(entry => entry.length === 2 && Array.isArray(entry[1]) && JSON.stringify(entry[1]).length > BULKY_UNDO);
+  if (!list.some(bulky)) return false;
+  let after = captureTurnDomain(state);
+  const rewritten = new Map();
+  for (let i = list.length - 1; i >= 0 && list[i].turn >= start; i--) {
+    const cp = list[i];
+    const before = structuredClone(after);
+    applyUndoEntries(before, cp.undo);
+    if (before.player) for (const key of PORTRAIT_KEYS) delete before.player[key];
+    const undo = [];
+    reverseChanges(before, after, [], undo);
+    rewritten.set(cp.turn, {...cp, undo, v: 2});
+    after = before;
+  }
+  state.turnCheckpoints = list.map(cp => rewritten.get(cp.turn) || cp);
+  return true;
 }
 
 export function recordTurnCheckpoint(state, beforeDomain, turn = state.turn) {
@@ -115,7 +154,7 @@ export function recordTurnCheckpoint(state, beforeDomain, turn = state.turn) {
   const existing = Array.isArray(state.turnCheckpoints)
     ? state.turnCheckpoints.filter(cp => cp && Number.isSafeInteger(cp.turn) && cp.turn >= 1 && cp.turn < turn)
     : [];
-  existing.push({turn, undo});
+  existing.push({turn, undo, v: 2});
   state.turnCheckpoints = existing;
 }
 

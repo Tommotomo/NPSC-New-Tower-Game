@@ -32,7 +32,7 @@ import {gameplayBackupKey,needsGameplayBackup,originalGameplayBackup} from './ga
 import {initializeCombatRules,validCombatRules} from './combat-rules.js';
 import {migrateRelationshipTrust,validRelationshipTrust} from './relationship-trust.js';
 import {validRecoveryState,validRecoveryReceipt,validStagedRecovery} from './recovery.js';
-import {captureTurnDomain,mergeTurnCheckpoint} from './turn-rewind.js';
+import {captureTurnDomain,mergeTurnCheckpoint,compactTurnCheckpoints} from './turn-rewind.js';
 import {restoreSchedules,discoverSchedules,validSchedules,validStagedSchedule} from './event-schedules.js';
 import {restoreWorldEvents} from './world-events.js';
 import {validCombatSupplyReceipt} from './combat-supplies.js';
@@ -272,6 +272,8 @@ export function restoreRecord(state,{mutableLogStart=0}={}) {
     state=restoreCompletedSceneState(state,restoreState);
   } else state=restoreState(state);
   recoverRpCalendar(state,mutableLogStart);
+  // 예전 방식으로 불어난 턴 되돌리기 기록을 한 번 줄인다(되감기 결과는 같다).
+  try { compactTurnCheckpoints(state); } catch { /* 줄이지 못해도 기록은 그대로 쓸 수 있다 */ }
   return state;
 }
 

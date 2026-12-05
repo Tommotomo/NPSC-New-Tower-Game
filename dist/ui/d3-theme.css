@@ -3048,3 +3048,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clue
 html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-btn.is-open .intel-clue-state { border-color:var(--d3-em); color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-desc { font-size:12.5px; line-height:1.65; color:var(--d3-t2); white-space:normal; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-empty { margin:0; padding:20px; border:1px dashed var(--d3-ln); font-size:13px; color:var(--d3-t3); }
+
+/* ---- 58. 긴 목록은 화면에 들어올 때 그린다(기록이 긴 저장에서 수첩·일지 여는 시간 단축) ---- */
+html[data-visual-theme="d3"] #game .status-notebook :is(.sb-rel-row,.sb-quest-done) { content-visibility:auto; contain-intrinsic-size:auto 46px; }
+html[data-visual-theme="d3"] #game .vx-journal .journal-exchange { content-visibility:auto; contain-intrinsic-size:auto 96px; }
+html[data-visual-theme="d3"] #game .vx-journal .vx-records>li { content-visibility:auto; contain-intrinsic-size:auto 84px; }
