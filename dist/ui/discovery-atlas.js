@@ -1,5 +1,18 @@
 import {discoveryAtlas, searchDiscovery} from '../game/discovery-atlas.js';
 import {escapeHTML as h} from './shared.js';
+import {PLACES} from '../game/data.js';
+import {chartedPlace} from './map.js';
+
+// 리뉴얼(D-3) 도감 오른쪽: 다녀온 곳의 그림을 포스터 카드로 펼친다. 다른 화면 결에서는 숨긴다.
+function posterFan(state) {
+  const seen = new Set(state.visited || []);
+  const cards = PLACES.filter(place => seen.has(place.id) && place.art).slice(-9).map(place => {
+    const at = chartedPlace(state, place);
+    const sub = Number.isInteger(place.towerFloor) ? place.towerFloor + '층' : (at.region || '탑 바깥');
+    return `<li class="atlas-poster${place.id === state.place ? ' is-here' : ''}"><img src="${h(place.art)}" alt="" loading="lazy"><span><strong>${h(at.name)}</strong><small>${h(sub)}</small></span></li>`;
+  });
+  return cards.length ? `<ul class="atlas-posters d3-only" aria-label="다녀온 곳 그림">${cards.join('')}</ul>` : '';
+}
 
 const sections = {zones:'구역',floors:'층',monsters:'몬스터',loot:'전리품'};
 const pageSize = 12;
@@ -61,7 +74,8 @@ export function atlasWindowView(state) {
   } else {
     body = contents(state, v);
   }
-  return `<section class="discovery-atlas discovery-atlas-window" data-atlas-panel="window">${tabBar}<div class="atlas-window-body" data-atlas-body>${body}</div></section>`;
+  const fan = validTab === 'atlas' ? posterFan(state) : '';
+  return `<section class="discovery-atlas discovery-atlas-window${fan ? ' has-posters' : ''}" data-atlas-panel="window">${tabBar}<div class="atlas-window-body" data-atlas-body>${body}</div>${fan}</section>`;
 }
 
 export function bindAtlas(stateNow) {

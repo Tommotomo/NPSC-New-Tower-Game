@@ -48,7 +48,9 @@ export function bindScenePopovers(root) {
     if (!panel.isConnected || !trigger) return close();
     const stage=trigger.closest('.scene-refined');
     const banner=stage?.querySelector('.scene-integrated-banner');
-    const anchor=(banner || trigger).getBoundingClientRect();
+    // 리뉴얼에서는 띠가 상자 없이 흘러(display:contents) 크기가 0이라 단추 자체에 붙인다.
+    const bannerRect=banner?.getBoundingClientRect();
+    const anchor=bannerRect?.width ? bannerRect : trigger.getBoundingClientRect();
     const viewport=win.visualViewport;
     const leftEdge=(viewport?.offsetLeft || 0)+12;
     const topEdge=(viewport?.offsetTop || 0)+12;
@@ -58,7 +60,8 @@ export function bindScenePopovers(root) {
     const below=anchor.bottom+6;
     const naturalHeight=panel.scrollHeight;
     const above=trigger.getBoundingClientRect().top-6;
-    const top=bottomEdge-below<Math.min(180,naturalHeight) && above-topEdge>bottomEdge-below
+    const lowTrigger=trigger.getBoundingClientRect().top>(topEdge+bottomEdge)/2;
+    const top=(lowTrigger || bottomEdge-below<Math.min(180,naturalHeight)) && above-topEdge>bottomEdge-below
       ? Math.max(topEdge,above-Math.min(naturalHeight,above-topEdge))
       : Math.max(topEdge,Math.min(below,bottomEdge-80));
     Object.assign(panel.style,{

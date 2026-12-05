@@ -389,7 +389,9 @@ export function renderMap({ places, current, visited, selected, target = null, v
     (districtsOf(selected).length ? '<span><i class="floor-map__key-district" aria-hidden="true"></i>구역</span>' : '') + '</div>' + mapControls(scale) + '</div>';
 
   return '<section class="floor-map' + (regional ? ' floor-map--tower' : '') + '" aria-label="' + mapName + '">' +
-    '<header class="floor-map__head hatch-strip"><span class="floor-map__title d3-only">지도</span><strong class="dossier-stamp is-sub d3-hide" data-map-zone><span class="sr-only">현재 구역 </span>'+escape(currentZone)+'</strong><div class="floor-map__head-controls">' + tabs + hereBtn + '</div></header>' +
+    '<header class="floor-map__head hatch-strip"><span class="floor-map__title d3-only">지도</span>' +
+    (readonly ? '' : '<button type="button" class="floor-map__wide d3-only" data-act="open-panel" data-id="map" data-map-wide="1" aria-haspopup="dialog" aria-controls="map-dialog" title="지도 넓게 보기">넓게 ↗</button>') +
+    '<strong class="dossier-stamp is-sub d3-hide" data-map-zone><span class="sr-only">현재 구역 </span>'+escape(currentZone)+'</strong><div class="floor-map__head-controls">' + tabs + hereBtn + '</div></header>' +
     navBar + directions + section('map', inList ? '' : graphic, !inList) +
     section('list', inList ? mapList(places, current, visited, selected, target, readonly, regional, search, sideRooms) : '', inList) +
     '</section>';

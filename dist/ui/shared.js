@@ -61,8 +61,13 @@ export function actionButton(label, action, glyph, className = '', attrs = '', r
 
 // One header for every popup: "CODE // 제목" plus the boxed × (the × always means cancel).
 // titleHTML must already be escaped.
+// 리뉴얼(D-3)에서는 영문 코드 대신 한국어 머리글과 문양을 보여 준다.
+const POPUP_KICKERS = {CAMP:['시간 보내기','rest'], INN:['여관 · 하룻밤','rest'], REROLL:['이 장면만 다시','move'], MOVE:['길 떠나기','move'],
+  SCHEDULE:['이번 주 일정','quest'], EXPLORE:['이 거리에서','search']};
 export function popupHead({titleId, code, titleHTML, closeLabel, closeAttrs = ''}) {
-  return `<header class="popup-head hatch-strip"><h2 id="${escapeHTML(titleId)}"><span class="window-code dossier-mono" aria-hidden="true">${code} // </span>${titleHTML}</h2>`
+  const key = String(code).split(/\s/u)[0];
+  const [kicker, mark] = POPUP_KICKERS[key] || ['', ''];
+  return `<header class="popup-head hatch-strip">${mark ? `<span class="popup-sigil d3-only" aria-hidden="true">${sigil(mark)}</span>` : ''}<h2 id="${escapeHTML(titleId)}"><span class="window-code dossier-mono" aria-hidden="true"><span class="d3-hide">${code} // </span>${kicker ? `<span class="d3-only">${escapeHTML(kicker)}</span>` : ''}</span>${titleHTML}</h2>`
     + renderButton({glyph:'x', className:'window-control popup-close', attrs:`aria-label="${escapeHTML(closeLabel)}" title="닫기"${closeAttrs ? ' '+closeAttrs : ''}`})
     + '</header>';
 }

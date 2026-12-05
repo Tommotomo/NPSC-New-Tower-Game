@@ -1456,3 +1456,301 @@ html[data-skin="field"][data-visual-theme="d3"] #game:has(.vx-create)::before {
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create .creation-ai-notice { flex-direction:row; align-items:baseline; }
   html[data-skin="field"][data-visual-theme="d3"] #game .vx-create .creation-ai-notice-copy { display:block; }
 }
+
+/* -----------------------------------------------------------------------------
+   26. 상점 (D3-WShop): 세 칸 물건 칸 | 양피지 상세(큰 그림·설명·수량·사기)
+   ----------------------------------------------------------------------------- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-split { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:stretch; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; align-content:start; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile {
+    display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:14px 14px 12px; min-height:122px; height:auto; text-align:left;
+    background:rgba(18,14,11,.55); border:1px solid var(--d3-ln) !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile.is-selected { border-color:var(--d3-em) !important; box-shadow:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile:hover { border-color:var(--d3-t3) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile .kit-tile-top { display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile .kit-tile-ico { width:44px; height:44px; border:1px solid var(--d3-ln); background:var(--d3-g1); display:grid; place-items:center; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile .kit-tile-name { font-size:13.5px; font-weight:500; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile .kit-tile-bottom { width:100%; display:flex; justify-content:space-between; align-items:center; border:0; padding:0; margin-top:auto; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile .kit-price { font-size:12.5px; color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile .kit-tile-meta { font-size:11px; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-tile .kit-tile-daily { border:1px solid var(--d3-em); color:var(--d3-em); background:none; padding:0 4px; }
+  /* 양피지 상세 */
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector:not(.is-empty) { display:flex; flex-direction:column; gap:14px; align-self:start; min-height:300px; padding:22px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-head { display:flex; flex-direction:column; align-items:flex-start; gap:14px; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-ico { width:64px; height:64px; display:grid; place-items:center; background:#E2D7BE; border:1px solid #B5A78E; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-ico img { width:48px; height:48px; image-rendering:pixelated; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-title h4 { font-family:var(--d3-disp); font-size:22px; font-weight:600; margin:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-meta { font-size:12px; color:#6B5E4C; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-description { font-size:13.5px; line-height:1.75; color:#4C4032; margin:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-foot { margin-top:auto; display:flex; flex-direction:column; gap:12px; padding-top:12px; border-top:1px solid #CBBFA6; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-row { display:flex; justify-content:space-between; font-size:12.5px; color:#4C4032; }
+  html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspector-actions { display:flex; gap:8px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .kit-shop-inspector .kit-inspector-actions .tower-btn { height:44px; min-height:44px; flex:1; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .kit-shop-inspector .kit-inspector-actions .tower-btn:not(.secondary) { flex:1.4; clip-path:none; }
+  /* 상점 줄: 가게 고르기, 사기/팔기, 검색 */
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-trade-modes { border:1px solid var(--d3-ln); background:none; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-trade-switch { background:none; border:0; color:var(--d3-t2); border-radius:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-trade-switch[aria-pressed="true"] { background:var(--d3-pp); color:var(--d3-pp-ink); box-shadow:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-search-bar { border:0; background:none; }
+}
+
+/* -----------------------------------------------------------------------------
+   27. 일지 (D3-WJournal): 왼쪽 마름모 시간선 | 오른쪽 양피지 기록
+   ----------------------------------------------------------------------------- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .vx-journal { grid-template-columns:300px minmax(0,1fr); gap:24px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .vx-journal>:not(:last-child):not(.scene-archive) { grid-column:1; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .vx-journal>:last-child { grid-column:2; grid-row:1 / span 3; padding:26px 28px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-search { display:flex; flex-direction:column; gap:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-search>strong { font-size:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-search>strong::before { content:"지난 장면 찾기"; font-size:12px; font-weight:400; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-count { font-size:12px; color:var(--d3-t3); margin:10px 0 6px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-results] { position:relative; padding-left:22px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-results]::before { content:""; position:absolute; left:6px; top:30px; bottom:8px; width:1px; background:var(--d3-ln); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-exchange { position:relative; border:0 !important; background:none !important; margin:0 0 6px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-exchange::before {
+    content:""; position:absolute; left:-20px; top:12px; width:9px; height:9px; border:1px solid var(--d3-t2); background:var(--d3-g0); transform:rotate(45deg);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-exchange[open]::before { background:var(--d3-em); border-color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-exchange>summary { padding:6px 0; font-size:13.5px; color:var(--d3-t1); list-style:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-exchange>summary::-webkit-details-marker { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-exchange[open]>summary { color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-exchange>:not(summary) { font-size:12.5px; color:var(--d3-t2); line-height:1.75; }
+  /* 오른쪽 양피지 */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts]::before {
+    content:"Journal"; display:block; font-family:var(--d3-num); font-style:italic; font-size:17px; color:#6B5E4C; margin-bottom:6px;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-sheet-columns { display:flex; flex-direction:column; gap:18px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] h3 { font-family:var(--d3-disp); font-size:20px; font-weight:600; margin:0 0 10px; color:#241C17; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-sub-heading { font-size:14px; margin-top:16px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-facts>div { display:grid; grid-template-columns:88px minmax(0,1fr); gap:10px; padding:7px 0; border-bottom:1px solid #CBBFA6; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-facts dt { color:#6B5E4C !important; font-size:12.5px; font-weight:400; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-facts dd { margin:0; font-size:13px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-visited { display:flex; flex-wrap:wrap; gap:6px; padding:0; list-style:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-visited>li { border:1px solid #B5A78E; padding:3px 10px; font-size:12.5px; background:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-visited small { color:#96400A !important; margin-left:6px; background:none; border:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-records>li { border-left:2px solid #96400A; padding:4px 0 4px 12px; margin-bottom:8px; background:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] [data-journal-facts] .vx-empty { color:#6B5E4C !important; font-size:13px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .field-journal-links { display:flex; gap:16px; margin-top:16px; border:0; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .field-journal-links>* { background:none; border:0; border-bottom:1px solid #8E7F68; padding:0 0 3px; height:auto; min-height:0; font-size:13px; color:#241C17 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .field-journal-links .scene-icon { display:none; }
+}
+
+/* -----------------------------------------------------------------------------
+   28. 큰 지도 창 (D3-WMap): 지도 | 양피지 장소 상세 · 오른쪽 지도의 「넓게」 단추
+   ----------------------------------------------------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__wide {
+  margin-left:auto; background:none; border:0; border-bottom:1px solid var(--d3-ln); padding:0 0 3px; color:var(--d3-t2); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap;
+}
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__wide:hover { color:var(--d3-em); border-bottom-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.floor-map__wide,.floor-map__title) { display:none !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-board {
+  display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:20px; height:100%; min-height:0; background:none; border:0; border-radius:0;
+}
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map { display:flex; flex-direction:column; min-height:0; background:none; border:0; --map-height:auto; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__head { background:none; border:0; border-bottom:1px solid var(--d3-ls); padding:0 0 10px; display:flex; align-items:center; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__head [data-map-zone] { display:none; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__head-controls { display:flex; align-items:center; gap:18px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__nav { background:none; border:0; padding:12px 0; display:flex; gap:8px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__directions { color:var(--d3-t3); font-size:12px; background:none; border:0; padding:0 0 10px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel { flex:1; min-height:0; display:flex; flex-direction:column; border:1px solid var(--d3-ln); background:rgba(18,14,11,.5); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__viewport { flex:1; min-height:300px; height:auto; background:radial-gradient(circle,rgba(239,230,214,.07) 1px,transparent 1.5px) 0 0/22px 22px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__bottom { background:none; border-top:0; padding:10px 12px; color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__here-btn { background:none; border:0; color:var(--d3-t2); font-size:13px; }
+/* 양피지 장소 상세 */
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-dest {
+  display:flex; flex-direction:column; gap:14px; padding:26px 24px 22px; background:var(--d3-pp) !important; color:#241C17; border:0 !important; min-height:0; overflow:auto;
+  --ink-primary:#241C17; --ink-secondary:#4C4032; --ink-muted:#6B5E4C; --border-strong:#B5A78E; --border-hair:#CBBFA6; --point-text:#96400A; --sub-text:#96400A;
+}
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-dest::before { content:"Place"; font-family:var(--d3-num); font-style:italic; font-size:17px; color:#6B5E4C; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-detail { display:flex; flex-direction:column; gap:12px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-detail-head { display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-detail-head>h3 { margin:0; font-family:var(--d3-disp); font-size:28px; font-weight:600; line-height:1.25; color:#241C17; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-floor-tag { background:none !important; border:1px solid #96400A !important; color:#96400A !important; padding:2px 8px; font-size:12px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-detail>p { margin:0; font-size:13.5px; line-height:1.8; color:#4C4032 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-detail>.transition-note { font-size:12.5px; color:#6B5E4C !important; border-top:1px solid #CBBFA6; padding-top:8px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-side-actions { margin-top:auto; display:flex; flex-direction:column; gap:10px; align-items:stretch; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-current-pill { align-self:flex-start; background:none !important; border:1px solid #96400A !important; color:#96400A !important; padding:3px 10px; transform:rotate(-3deg); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-actions { display:flex; flex-direction:column; gap:8px; }
+html[data-skin="field"][data-visual-theme="d3"] #game-wrap #map-dialog .dest-move-btn,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-move-btn { height:48px; min-height:48px; width:100%; background:var(--d3-em) !important; color:#1B1512 !important; border:0 !important; font-size:15px; font-family:var(--d3-ui); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-move-btn.secondary { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-move-btn:disabled { background:#CBBFA6 !important; color:#6B5E4C !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-atlas-btn { align-self:flex-start; background:none !important; border:0 !important; border-bottom:1px solid #8E7F68 !important; color:#241C17 !important; padding:0 0 3px; height:auto; font-family:var(--d3-ui); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-board>.explore-dest { flex-direction:column !important; align-items:stretch !important; justify-content:flex-start !important; text-align:left !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-dest>* { width:auto !important; max-width:none !important; flex:none; margin:0 !important; text-align:left; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-dest>.dest-side-actions { margin-top:auto !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-dest::before { text-align:left; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel>.floor-map__viewport { flex:1 1 auto !important; height:auto !important; max-height:none !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel>.floor-map__bottom { flex:none; border-top:1px solid var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map>.floor-map__panel:not([hidden]) { display:flex !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel[hidden] { display:none !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel { overflow:hidden; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel .floor-map-list,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel>ul,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__panel>ol { overflow:auto; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-detail>p { -webkit-line-clamp:unset !important; display:block !important; white-space:normal !important; overflow:visible !important; text-overflow:clip !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel-title { font-size:20px !important; font-weight:600 !important; font-family:var(--d3-disp) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel-title .window-code { font-size:12px !important; font-weight:400 !important; font-family:var(--d3-ui) !important; }
+
+/* -----------------------------------------------------------------------------
+   29. 도감 (D3-WAtlas): 왼쪽 갈래·시간선 목록 | 오른쪽 다녀온 곳 포스터 부채
+   ----------------------------------------------------------------------------- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .discovery-atlas-window.has-posters {
+    display:grid; grid-template-columns:300px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:16px 26px; height:100%;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .discovery-atlas-window.has-posters>.atlas-doc-tabs { grid-column:1 / -1; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .discovery-atlas-window.has-posters>.atlas-window-body { grid-column:1; min-height:0; overflow:auto; scrollbar-width:thin; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list { display:block !important; position:relative; padding-left:22px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list::before { content:""; position:absolute; left:6px; top:10px; bottom:10px; width:1px; background:var(--d3-ln); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li { position:relative; margin:0 0 12px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li::before { content:""; position:absolute; left:-20px; top:5px; width:9px; height:9px; border:1px solid var(--d3-t2); background:var(--d3-g0); transform:rotate(45deg); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li>:first-child { background:none !important; border:0 !important; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-row-head strong { font-size:13.5px; font-weight:500; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li>p { font-size:12px; color:var(--d3-t3); margin:2px 0 0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-status-badge { background:none; border:0; color:var(--d3-t3); font-size:11px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-tabs { border:0 !important; gap:6px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-tabs>button { border:1px solid var(--d3-ln) !important; height:30px; padding:0 12px; font-size:12.5px; margin:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-tabs>button[aria-pressed="true"] { border-color:var(--d3-em) !important; color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-result-count { font-size:12px; color:var(--d3-t3); margin:12px 0 10px; }
+  /* 포스터 부채 */
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-posters {
+    grid-column:2; grid-row:2; list-style:none; margin:0; padding:30px 10px; display:flex; align-items:center; justify-content:center; min-height:0; overflow:hidden;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster {
+    flex:none; width:200px; margin:0 -34px; padding:8px 8px 0; background:#E9DFC8; box-shadow:0 18px 40px rgba(0,0,0,.5); transform:rotate(var(--tilt,0deg)) translateY(var(--lift,0));
+    transition:transform .25s ease; position:relative; z-index:var(--z,1);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster>img { display:block; width:100%; height:230px; object-fit:cover; }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster>span { display:flex; flex-direction:column; gap:2px; padding:12px 6px 14px; }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster strong { font-family:var(--d3-disp); font-size:16px; font-weight:600; color:#241C17; }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster small { font-size:12px; color:#6B5E4C; }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster:nth-child(odd) { --tilt:-5deg; }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster:nth-child(even) { --tilt:4deg; --lift:10px; }
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster.is-here,
+  html[data-skin="field"][data-visual-theme="d3"] .atlas-poster:hover { --tilt:0deg; --lift:-14px; --z:5; outline:2px solid var(--d3-em); outline-offset:-2px; }
+}
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li { background:none !important; border:0 !important; padding:0 !important; box-shadow:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-doc-tab { flex:none !important; width:auto !important; padding:0 2px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-doc-tab small { margin-left:6px; color:var(--d3-t3); }
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar:focus-visible { outline:1px solid var(--d3-em); outline-offset:-1px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar:focus:not(:focus-visible) { outline:none; }
+
+/* -----------------------------------------------------------------------------
+   30. 설정 (D3-WSettings): 두 단, 상자 대신 줄 목록, 붙은 고르기 단추
+   ----------------------------------------------------------------------------- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"][open] { width:min(980px,calc(100vw - 48px)) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-panel:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 36px; align-items:start; padding-top:8px; }
+  html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-panel>.settings-card:first-child { grid-column:2; grid-row:1; }
+  html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-panel>.settings-card:nth-child(2) { grid-column:1; grid-row:1 / span 2; }
+  html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-panel>.settings-card:nth-child(n+3) { grid-column:2; }
+}
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card { background:none !important; border:0 !important; border-radius:0; padding:0 0 18px !important; margin:0 0 4px; box-shadow:none !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card :is(h3) { font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; color:var(--d3-t3) !important; letter-spacing:.04em; margin:12px 0 4px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card>section,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card section { background:none; border:0; padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-card p { font-size:12px; color:var(--d3-t3); margin:0 0 8px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.display-setting-group,.display-font-row,.sfx-settings-controls,.sfx-preview-row) {
+  display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--d3-ls); margin:0;
+}
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.display-setting-label,.sfx-volume-label,.sfx-preview-row>small) { font-size:13.5px; color:var(--d3-t1); white-space:nowrap; font-weight:400; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.visual-theme-grid,.layout-width-grid) { display:flex !important; gap:0 !important; width:auto; flex:none; }
+html[data-skin="field"][data-visual-theme="d3"] #game-wrap #map-dialog :is(.visual-theme-btn,.layout-width-btn),
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.visual-theme-btn,.layout-width-btn) {
+  width:auto !important; min-width:58px; height:36px !important; min-height:36px; padding:0 14px !important; margin:0 0 0 -1px !important;
+  background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t2) !important; font-size:12.5px; font-weight:500; box-shadow:none !important;
+  display:inline-flex; flex-direction:row; gap:4px; align-items:center; justify-content:center;
+}
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(.visual-theme-btn,.layout-width-btn):not(.secondary) { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; border-color:var(--d3-pp) !important; font-weight:700; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .layout-width-btn small,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .layout-width-btn>span+span { display:none; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock { display:flex; align-items:flex-end; gap:10px; padding:10px 0 12px; border-bottom:1px solid var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock>label { flex:1; display:flex; flex-direction:column; gap:4px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock input { border:0 !important; border-bottom:1px solid var(--d3-ln) !important; height:34px; color-scheme:dark; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock .display-setting-label { font-size:12px; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-font-select { background:transparent; border:0; border-bottom:1px solid var(--d3-ln); color:var(--d3-t1); height:32px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-power-btn { height:32px !important; min-height:32px; padding:0 12px !important; font-size:12px; background:transparent !important; border:1px solid var(--d3-em) !important; color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-volume-row { flex:1; display:flex; align-items:center; gap:10px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-volume-slider { flex:1; accent-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-preview-row { flex-direction:column; align-items:flex-start; gap:8px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-preview-row .settings-actions { display:flex; flex-wrap:wrap; gap:6px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-preview-btn { height:26px !important; min-height:26px; padding:0 9px !important; font-size:11.5px; background:transparent !important; border:1px solid var(--d3-ls) !important; color:var(--d3-t2) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .sfx-preview-btn:hover { border-color:var(--d3-em) !important; color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn:not(.secondary):not(.visual-theme-btn):not(.layout-width-btn):not(.sfx-power-btn) { background:var(--d3-em) !important; color:#1B1512 !important; border-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn.secondary:not(.visual-theme-btn):not(.layout-width-btn):not(.sfx-preview-btn) { background:transparent !important; color:var(--d3-t1) !important; border:1px solid var(--d3-ln) !important; }
+
+/* -----------------------------------------------------------------------------
+   31. 작은 창 (D3-Dialogs): 여관·모닥불·장면 다시 받기·이동·일정·둘러보기·단축키·알림
+   ----------------------------------------------------------------------------- */
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog) {
+  width:min(420px,calc(100vw - 24px)); padding:0; background:#1E1814 !important; color:var(--d3-t1); border:1px solid var(--d3-ln) !important; border-top:2px solid var(--d3-em) !important; border-radius:0;
+  box-shadow:0 30px 90px rgba(0,0,0,.6) !important;
+  --ink-primary:var(--d3-t1); --ink-secondary:var(--d3-t2); --ink-muted:var(--d3-t3); --border-strong:var(--d3-ln); --border-hair:var(--d3-ls); --bg-panel:#1E1814; --bg-input:transparent;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog)::backdrop { background:rgba(14,10,8,.6); }
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog,#game .scene-popover) .popup-head {
+  display:flex; align-items:center; gap:14px; min-height:76px; padding:0 14px 0 22px !important; background:transparent !important; border-bottom:1px solid var(--d3-ls) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-sigil { flex:none; width:28px; height:28px; color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-sigil .sigil { width:28px; height:28px; }
+html[data-skin="field"][data-visual-theme="d3"] .popup-head>h2 { display:flex; flex-direction:column; gap:1px; margin:0; font-family:var(--d3-disp) !important; font-size:19px !important; font-weight:600 !important; color:var(--d3-t1) !important; letter-spacing:0; line-height:1.3; }
+html[data-skin="field"][data-visual-theme="d3"] .popup-head>h2 .window-code { display:block !important; font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; color:var(--d3-t3) !important; background:none; border:0; padding:0; letter-spacing:.02em; }
+html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-close { margin-left:auto; width:34px; height:34px; border:1px solid var(--d3-ln) !important; background:transparent !important; color:var(--d3-t1) !important; border-radius:0; }
+html[data-skin="field"][data-visual-theme="d3"] .popup-head .popup-close:hover { border-color:var(--d3-em) !important; color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-body { padding:18px 22px 0; display:flex; flex-direction:column; gap:14px; background:none; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog :is(.inn-flavor,.campfire-inn-hint) { font-size:13px; line-height:1.75; color:var(--d3-t2); margin:0; background:none; border:0; padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog fieldset { border:0; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog legend { font-size:12px; color:var(--d3-t3); padding:0 0 8px; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:0; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label { position:relative; display:grid; place-items:center; height:38px; border:1px solid var(--d3-ln); margin-left:-1px; cursor:pointer; font-size:13px; color:var(--d3-t2); background:none; border-radius:0; padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label>input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label:has(input:checked) { background:var(--d3-pp); color:var(--d3-pp-ink); border-color:var(--d3-pp); font-weight:700; z-index:1; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label:has(input:focus-visible) { outline:2px solid var(--d3-em); outline-offset:2px; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-cost-row { display:flex; justify-content:space-between; font-size:12.5px; color:var(--d3-t2); border:0; background:none; padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-recovery-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-recovery-list>li { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--d3-ls); font-size:13px; background:none; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-plan { margin:0; font-size:12.5px; color:var(--d3-t2); background:none; border:0; padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-plan strong { color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog .campfire-actions,.regeneration-dialog .regeneration-actions,.scene-travel-dialog .scene-travel-actions) {
+  display:flex; gap:10px; margin:6px -22px 0; padding:14px 22px; border-top:1px solid var(--d3-ls); background:none;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog) :is(.campfire-actions,.regeneration-actions,.scene-travel-actions)>button {
+  height:46px; min-height:46px; padding:0 18px; border-radius:0; font:inherit; font-size:14px; cursor:pointer;
+  background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1);
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog) :is(.campfire-actions,.regeneration-actions,.scene-travel-actions)>button[type="submit"],
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog) :is(.campfire-actions,.regeneration-actions,.scene-travel-actions)>button:last-child {
+  flex:1; background:var(--d3-em); border-color:var(--d3-em); color:#1B1512; font-weight:700;
+}
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog) button:disabled { opacity:.5; }
+/* 장면 위 팝오버(일정·둘러보기) */
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-popover { background:#1E1814; border:1px solid var(--d3-ln); border-top:2px solid var(--d3-em); box-shadow:0 24px 60px rgba(0,0,0,.6); color:var(--d3-t1); font-size:12.5px; }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-popover .popup-head { min-height:64px; position:sticky; top:0; background:#1E1814 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-popover-body { padding:14px 20px 18px; }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-popover :is(section,article,details,li) { border-radius:0; }
+/* 단축키 안내 */
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover { background:#1E1814; border:1px solid var(--d3-ln); border-top:2px solid var(--d3-em); border-radius:0; color:var(--d3-t1); box-shadow:0 24px 60px rgba(0,0,0,.6); }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover kbd { display:inline-grid; place-items:center; min-width:24px; height:22px; padding:0 5px; border:1px solid var(--d3-ln); background:none; color:var(--d3-t2); border-radius:0; font:11px var(--d3-ui); box-shadow:none; }
+/* 알림 */
+html[data-skin="field"][data-visual-theme="d3"] .dossier-toast { min-width:300px; padding:14px 16px; }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover:not([hidden]) {
+  position:fixed !important; inset:0 !important; margin:auto !important; width:min(420px,calc(100vw - 24px)) !important; height:fit-content; max-height:calc(100dvh - 48px); overflow:auto; z-index:3000;
+  padding:0 !important; box-shadow:0 30px 90px rgba(0,0,0,.6),0 0 0 100vmax rgba(14,10,8,.6) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover .shortcut-help-head { display:flex; align-items:center; gap:14px; min-height:76px; padding:0 14px 0 22px !important; background:transparent !important; border-bottom:1px solid var(--d3-ls) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover #shortcut-help-title { display:flex; flex-direction:column; font-family:var(--d3-disp); font-size:19px; font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover #shortcut-help-title .window-code { font-family:var(--d3-ui); font-size:12px; font-weight:400; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover .shortcut-help-close { margin-left:auto; }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover .shortcut-help-body { padding:14px 22px; display:flex; flex-direction:column; gap:12px; }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover h4 { font-size:12px; color:var(--d3-t3); font-weight:400; margin:0 0 6px; letter-spacing:.04em; }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover .shortcut-help-row { display:grid; grid-template-columns:96px minmax(0,1fr); gap:14px; align-items:center; padding:5px 0; font-size:13px; }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover .shortcut-help-note { padding:0 22px 18px; margin:0; font-size:12px; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover .shortcut-help-label { justify-self:start; text-align:left; color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover .shortcut-help-list { list-style:none; margin:0; padding:0; }

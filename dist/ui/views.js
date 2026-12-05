@@ -296,7 +296,8 @@ export function shortcutHelpPopover({open = false} = {}) {
   }).join('');
   return `<div id="shortcut-help-popover" class="shortcut-help-popover" role="dialog" aria-labelledby="shortcut-help-title"${open ? '' : ' hidden'}>
     <header class="shortcut-help-head popup-head hatch-strip">
-      <strong id="shortcut-help-title"><span class="window-code dossier-mono" aria-hidden="true">HELP // </span>단축키 안내</strong>
+      <span class="popup-sigil d3-only" aria-hidden="true">${sigil('role')}</span>
+      <strong id="shortcut-help-title"><span class="window-code dossier-mono" aria-hidden="true"><span class="d3-hide">HELP // </span><span class="d3-only">손을 떼지 않고</span></span><span class="d3-hide">단축키 안내</span><span class="d3-only">단축키</span></strong>
       ${renderButton({action:'close-shortcut-help', glyph:'x', className:'shortcut-help-close window-control popup-close', attrs:'aria-label="단축키 안내 닫기" title="닫기"'})}
     </header>
     <div class="shortcut-help-body">${sections}</div>

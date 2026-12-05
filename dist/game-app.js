@@ -1350,7 +1350,8 @@ function openPanel(id,trigger=null,fromHistory=false) {
   if (activePanel === 'map') readPan();
   if (id === 'settings' && activePanel !== 'settings') toolBeforeSettings = activePanel;
   // On desktop in-play mode, the blueprint map is permanently docked on the right column.
-  if (id === 'map' && sidebarMode() && !dialog.open) {
+  // 리뉴얼 오른쪽 지도의 「넓게」 단추는 큰 지도 창을 연다.
+  if (id === 'map' && sidebarMode() && !dialog.open && !trigger?.dataset?.mapWide) {
     sfx.play('ping');
     renderRightHud();
     $('play-tool')?.querySelector('.floor-map__pin[aria-pressed="true"], .floor-map__viewport')?.focus({preventScroll:true});
