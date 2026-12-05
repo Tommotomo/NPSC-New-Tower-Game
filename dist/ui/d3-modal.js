@@ -90,10 +90,15 @@ function sync() {
   root.classList.toggle('d3-modal-open', Boolean(modal));
   root.classList.toggle('d3-modal-notebook', Boolean(modal?.el.classList.contains('status-notebook')));
   document.querySelectorAll('.d3-modal-active').forEach(el => { if (el !== modal?.el) el.classList.remove('d3-modal-active'); });
-  modal?.el.classList.add('d3-modal-active');
+  // 이미 붙어 있으면 건드리지 않는다. 같은 값으로 다시 써도 변화 기록이 생겨서,
+  // 떠 있는 스크롤 막대와 서로를 매 프레임 깨우는 고리가 생겼다(수첩이 열린 동안 CPU 35%).
+  if (modal && !modal.el.classList.contains('d3-modal-active')) modal.el.classList.add('d3-modal-active');
 }
 let frame = 0;
-new MutationObserver(() => {
-  if (!frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
-}).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'open']});
+new MutationObserver(records => {
+  // 스크롤 막대·도움말 풍선처럼 모달 판정과 무관한 층의 변화, 값이 그대로인 변화는 무시한다.
+  const relevant = records.some(r => !r.target.closest?.(PASS_THROUGH) &&
+    (r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName)));
+  if (relevant && !frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
+}).observe(document.body, {subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden', 'open']});
 sync();

@@ -852,9 +852,15 @@ function showPlay() {
     content.innerHTML = html;
     shownSlot = state.id;
     shownPlace = state.place;
+    // 비교 기준은 그린 쪽(템플릿)의 마크업이어야 한다. 화면에 붙은 뒤의 outerHTML은
+    // 스크롤 막대 id·도움말 풍선·사용자 정의 요소가 덧붙인 속성 때문에 늘 달라서,
+    // 새로 고친 뒤 처음 수첩을 열 때 장면 글 전체를 쓸데없이 갈아 끼웠다(약 80ms).
+    const source = document.createElement('template');
+    source.innerHTML = html;
     for (const selector of sceneSections) {
       const section = content.querySelector(selector);
-      sourceMarkup.set(section,section.outerHTML);
+      const drawn = source.content.querySelector(selector);
+      if (section) sourceMarkup.set(section,drawn ? drawn.outerHTML : section.outerHTML);
     }
     scenePopovers.sync();
     return;

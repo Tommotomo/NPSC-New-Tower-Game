@@ -4,6 +4,8 @@
 const root = document.documentElement;
 const documentScroller = document.scrollingElement;
 const scrollable = /^(auto|scroll|overlay)$/;
+// map.css의 --hide-map-scrollbars:1 과 같은 범위.
+const HIDE_MAP_SCROLLBARS = '.floor-map,.preview-map,.pathway-panel,#map-dialog[data-panel="map"]';
 const clips = /^(hidden|clip|auto|scroll|overlay)$/;
 const layer = document.createElement('div');
 layer.className = 'floating-scroll-layer';
@@ -30,13 +32,29 @@ function viewport() {
   };
 }
 
+// 그려지는 요소만 고른다. 숨은 갈피(display:none) 안쪽 요소는 계산 스타일이 미리 없어서
+// 하나하나 읽을 때마다 새로 계산하느라 수첩을 열 때 150ms 넘게 걸렸다. 상자가 없는 요소는
+// 그 아래를 통째로 건너뛰고, display:contents 만 안쪽을 계속 본다.
+function boxedElements(scope) {
+  const found = [];
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT, {
+    acceptNode(el) {
+      if (el === layer) return NodeFilter.FILTER_REJECT;
+      if (el.getClientRects().length) return NodeFilter.FILTER_ACCEPT;
+      return getComputedStyle(el).display === 'contents' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_REJECT;
+    },
+  });
+  for (let el = walker.nextNode(); el; el = walker.nextNode()) found.push(el);
+  return found;
+}
+
 function discover() {
   const scope = document.activeElement?.closest('dialog:modal') ||
     Array.from(document.querySelectorAll('dialog:modal')).at(-1) || document.body;
   if (layer.parentElement !== scope) scope.append(layer);
   const remaining = new Set(surfaces.keys());
   const sizes = new Set([root, document.body]);
-  const candidates = [scope, ...scope.querySelectorAll('*')];
+  const candidates = [scope, ...boxedElements(scope)];
   if (scope === document.body) candidates.unshift(documentScroller);
   for (const el of candidates) {
     if (!(el instanceof HTMLElement) || layer.contains(el)) continue;
@@ -44,11 +62,13 @@ function discover() {
     // 리뉴얼(D-3)에서는 장면 글도 자리를 차지하지 않는 떠 있는 막대를 쓴다.
     if (el.matches('.stage-prose') && root.dataset.visualTheme !== 'd3') continue;
     const css = getComputedStyle(el);
-    if (css.getPropertyValue('--hide-map-scrollbars').trim() === '1') continue;
     const isRoot = el === documentScroller;
     const x = scrollable.test(css.overflowX) || (isRoot && css.overflowX === 'visible');
     const y = scrollable.test(css.overflowY) || (isRoot && css.overflowY === 'visible');
     if (!x && !y) continue;
+    // 지도는 제 막대 없이 끌어서 움직인다. 사용자 정의 속성(--hide-map-scrollbars)을 모든 요소에서
+    // 읽으면 화면이 바뀔 때마다 수백 ms가 걸려서, 스크롤되는 요소만 선택자로 확인한다.
+    if (el.closest(HIDE_MAP_SCROLLBARS)) continue;
     const surface = surfaces.get(el) ?? {el, bars: new Map(), scrolling: false};
     surface.x = x;
     surface.y = y;
@@ -222,7 +242,9 @@ function pulseScrollReveal(target) {
 
 const resize = new ResizeObserver(() => schedule());
 const observer = new MutationObserver(records => {
-  const external = records.filter(r => !layer.contains(r.target));
+  // 막대 층 자신의 변화와, 같은 값으로 다시 쓴 속성(변화 없음)은 무시한다.
+  const external = records.filter(r => !layer.contains(r.target) &&
+    (r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName)));
   if (!external.length) return;
   const structural = external.some(r => {
     if (r.type === 'attributes') return r.attributeName !== 'style' || !r.target.hasAttribute('data-number-range-for');
@@ -236,6 +258,7 @@ observer.observe(document.body, {
   childList: true,
   characterData: true,
   attributes: true,
+  attributeOldValue: true,
   attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'data-panel', 'data-theme', 'data-folded'],
 });
 document.addEventListener('scroll', e => { pulseScrollReveal(e.target); schedule(); }, {capture: true, passive: true});
