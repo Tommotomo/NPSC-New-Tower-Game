@@ -1,4 +1,4 @@
-import {actionButton, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, themeLabel} from './shared.js';
+import {actionButton, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
 import {statusData} from './status-data.js';
 import {partySizeText} from './party-controls.js';
 import {sourceSceneLink} from './scene-archive.js';
@@ -16,6 +16,7 @@ import {bagEquipmentControl, equipmentPanel, itemChoiceControls} from './equipme
 import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
 import {supplyChoiceControls} from './dungeon-supply-controls.js';
 
+const TAB_SIGILS = {status:'stat', quest:'quest', bag:'bag', job:'job', gear:'gear'};
 const tabs = [
   ['status', '능력'],
   ['quest', '임무'],
@@ -163,7 +164,7 @@ function cover(state, model) {
     </div>
     <header class="sb-cover">
       <div class="sb-unit-row">
-        <div class="sb-portrait-box">
+        <div class="sb-portrait-box" data-name="${h(identity.name)}">
           ${operatorPortrait(state?.player)}
           <span class="sb-lv-badge dossier-mono" title="등반자 레벨" data-game-number="level" data-game-value="${h(model.career.level)}" data-game-pad="2" data-game-prefix="LV.">${h(lvLabel)}</span>
         </div>
@@ -683,7 +684,9 @@ export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-st
   const selected = normalizeTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-notebook';
-  const index = renderTabs({id: prefix, label: '오퍼레이터 도시에 탭', items: tabs, value: selected, action: 'status-tab', className: 'sb-tabs' + (model.career?.canAdvance ? ' has-job-ready' : '')});
+  // 리뉴얼(D-3)에서는 갈피마다 기하학 문양을 앞에 붙인다(다른 화면 결에서는 숨김).
+  const index = renderTabs({id: prefix, label: '오퍼레이터 도시에 탭', items: tabs, value: selected, action: 'status-tab', className: 'sb-tabs' + (model.career?.canAdvance ? ' has-job-ready' : '')})
+    .replace(/(data-id="(status|quest|bag|job|gear)">)/gu, (all, head, key) => head + `<span class="tab-sigil d3-only" aria-hidden="true">${sigil(TAB_SIGILS[key])}</span>`);
 
   const renderByKey = {
     status: () => statusSheet(state, model, {relationFilter, relationSort}),
