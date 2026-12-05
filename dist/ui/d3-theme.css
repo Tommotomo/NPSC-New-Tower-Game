@@ -5,6 +5,12 @@
    다른 테마(오리지널·RPG)는 이 파일의 맨 위 숨김 규칙 말고는 영향을 받지 않는다.
    ============================================================================= */
 
+/* 한글 명조는 을유1945(을유문화사). 글꼴 파일은 이 저장소·서버에 싣지 않고 눈누가 올린 주소에서 불러온다
+   (을유문화사 이용 조건: 웹페이지·UI 사용은 무료, 서버 탑재와 파일 재배포는 불가).
+   한글 2,750자만 들어 있어 드문 글자는 뒤따르는 본명조로 넘어간다. */
+@font-face { font-family:"Eulyoo1945"; src:url("https://cdn.jsdelivr.net/npm/@noonnu/eulyoo1945-regular@0.0.1/Eulyoo1945-Regular.woff") format("woff"); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:"Eulyoo1945"; src:url("https://cdn.jsdelivr.net/npm/@noonnu/eulyoo1945-semibold@0.0.1/Eulyoo1945-SemiBold.woff") format("woff"); font-weight:600; font-style:normal; font-display:swap; }
+
 /* 리뉴얼 전용 요소는 다른 테마에서 숨긴다. (.d3-only = 리뉴얼에서만, .d3-hide = 리뉴얼에서만 감춤) */
 html:not([data-visual-theme="d3"]) .d3-only { display:none !important; }
 html[data-visual-theme="d3"] .d3-hide { display:none !important; }
@@ -33,8 +39,8 @@ html[data-skin="field"][data-visual-theme="d3"] {
   --d3-pp-ink:#241C17;
   --d3-pp-ink2:#4C4032;
   --d3-pp-ln:#CBBFA6;
-  --d3-disp:"Noto Serif KR","Gowun Batang",serif;
-  --d3-num:"Playfair Display","Noto Serif KR",serif;
+  --d3-disp:"Eulyoo1945","Noto Serif KR","Gowun Batang",serif;
+  --d3-num:"Playfair Display","Eulyoo1945","Noto Serif KR",serif;
   --d3-ui:"Paperlogy","페이퍼로지","Pretendard","Malgun Gothic",sans-serif;
 
   --bg-canvas:var(--d3-g0);
@@ -1285,9 +1291,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-he
 .d3-chapter-dots { display:flex; gap:10px; }
 .d3-chapter-dots>i { width:8px; height:8px; background:#A69782; transform:rotate(45deg); }
 .d3-chapter-dots>i:nth-child(2) { background:#FF6E20; }
-.d3-chapter-body>h2 { margin:6px 0 0; font:600 50px/1.25 "Noto Serif KR","Gowun Batang",serif; letter-spacing:.04em; display:flex; gap:26px; align-items:center; }
+.d3-chapter-body>h2 { margin:6px 0 0; font:600 50px/1.25 "Eulyoo1945","Noto Serif KR","Gowun Batang",serif; letter-spacing:.04em; display:flex; gap:26px; align-items:center; }
 .d3-chapter-body>h2>span { font-size:28px; }
-.d3-chapter-sub { margin:0; font:italic 500 22px "Playfair Display","Noto Serif KR",serif; color:#C9BBA5; }
+.d3-chapter-sub { margin:0; font:italic 500 22px "Playfair Display","Eulyoo1945","Noto Serif KR",serif; color:#C9BBA5; }
 .d3-chapter-desc { margin:18px 0 0; max-width:560px; font:13px/1.8 "Paperlogy","Pretendard",sans-serif; color:#A69782; }
 @media (prefers-reduced-motion:reduce) { .d3-chapter, .d3-chapter-orbit, .d3-chapter-body { animation:none; } }
 @media (max-width:720px) {
