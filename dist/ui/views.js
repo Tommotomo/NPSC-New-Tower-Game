@@ -462,10 +462,24 @@ export function sceneStoryBody(state,companion,discoveryAction='discover-city',o
   return before+sceneReading(state,options)+(options.padOutside && rest !== undefined ? rest : after);
 }
 
+// 탑 안 행동판은 평소 접어 둔다. 장면 글을 가리지 않게 한 줄 머리만 보이고, 직접 펼친 턴에만 열린다.
+// 다음 턴으로 넘어가면 새 장면을 읽을 수 있게 다시 접힌다. 전투 중에는 접지 않는다.
+let actionsOpenTurn = null;
+export function setActionsOpen(open, turn) { actionsOpenTurn = open ? turn : null; }
+
 export function sceneActionCards(state, discoveryAction='discover-city') {
   const here = placeById[state.place];
   if (!Number.isInteger(here?.towerFloor)) return '';
-  return sceneDiscoveries(state,discoveryAction).tools || '';
+  const tools = sceneDiscoveries(state,discoveryAction).tools || '';
+  if (!tools) return '';
+  if (/class="(?:expedition-attack|expedition-tactic|exp-round-panel|expedition-crisis-banner)\b/.test(tools)) return tools;
+  const count = (tools.match(/<button[^>]*class="expedition-route\b/g) || []).length;
+  const kinds = [...new Set([...tools.matchAll(/expedition-route-kicker"><small class="dossier-mono">([^<]+)</g)].map(m => m[1].replace(/^선택 조우 · /u,'')))];
+  const preview = kinds.slice(0,4).join(' · ')+(kinds.length > 4 ? ' 외' : '');
+  return `<details class="d3-act-fold" data-d3-act-fold${actionsOpenTurn === state.turn ? ' open' : ''}>
+    <summary><span class="d3-act-fold-title">원정 행동</span><span class="d3-act-fold-count">${count}</span><span class="d3-act-fold-kinds">${preview}</span><span class="d3-act-fold-toggle" aria-hidden="true"></span></summary>
+    ${tools}
+  </details>`;
 }
 
 export function sceneReadingTitle(state) {
