@@ -2,7 +2,7 @@ import {statGrowthView} from '../game/stat-growth.js';
 import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {combatRoundView} from '../game/combat-round.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
-import { placeById } from '../game/data.js';
+import { placeById, placeArtSize } from '../game/data.js';
 import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
@@ -49,7 +49,9 @@ import { editableLogParagraphs, isEditableLogEntry, logEditForm } from './log-ed
 import { npcGrowthPanel } from './npc-growth.js';
 import {renderCombatActionParagraph, combatNarrationText, renderSystemReceipt} from './combat-log.js';
 import {specialRoomSign} from '../game/special-rooms.js';
-import {districtLeaveId,inDistrict,isDistrictMoveId} from '../game/districts.js';
+import {districtLeaveId,inDistrict,isDistrictMoveId,sceneArtFor} from '../game/districts.js';
+// 장면판(1536×1024)과 옛 띠 그림(1376×459)은 원본 비율을 그대로 알려 주고, 칸에 맞추는 일은 CSS에 맡긴다.
+const artDims = src => { const size = placeArtSize(src); return size ? ` width="${size.width}" height="${size.height}"` : ''; };
 
 const h = value => escapeHTML(String(value ?? ''));
 export { actionButton };
@@ -82,7 +84,7 @@ export function createView({form = {}, modelStatus = null} = {}) {
   </aside>`;
   return `<div class="vx-create dossier-panel">
     <section class="vx-entry-art campaign-entry-art" aria-label="프롤로그 배경">
-      <img src="${h(start.art)}" alt="붉은 지붕과 밀밭 너머, 탑문 아치에 커다란 종이 걸려 있다." fetchpriority="high">
+      <img src="${h(start.art)}"${artDims(start.art)} alt="붉은 지붕과 밀밭 너머, 탑문 아치에 커다란 종이 걸려 있다." fetchpriority="high">
       <div class="scene-reticle-frame" aria-hidden="true"></div>
       <div class="vx-entry-caption">
         <span class="d3-hide">탑 바깥</span><span class="d3-only vx-entry-prologue">Prologue</span>
@@ -562,8 +564,10 @@ export function sceneArtwork(state,{controls=true}={}) {
   const clockText = formatWorldClock(state);
   const weekday = worldWeekday(state);
   const weather = worldWeather(state);
+  // 구역에 아직 그림이 없으면 마을 대표 그림을 쓴다.
+  const sceneArt = sceneArtFor(state, here);
   return `<header class="vx-scene-art vx-scene-art-${h(here.id)} is-compact-banner scene-integrated-banner" data-scene-art="${h(here.id)}"${here.zoneId ? ' data-zone="'+h(here.zoneId)+'"' : ''}>
-    ${here.art ? `<img src="${h(here.art)}" alt="${h(here.name)} 전경" fetchpriority="high">` : ''}
+    ${sceneArt ? `<img src="${h(sceneArt)}"${artDims(sceneArt)} alt="${h(here.name)} 전경" fetchpriority="high">` : ''}
     <div class="scene-banner-scrim" aria-hidden="true"></div>
     <div class="scene-banner-inner">
       <div class="scene-banner-top">
@@ -745,7 +749,8 @@ export function sceneView({state, companion, statusTab = 'status', notebookOpen 
   const here = chartedPlace(state,placeById[state.place]);
   // 사용자 정의 속성 안의 url()은 그것을 쓰는 스타일 파일 기준으로 풀린다. 묶음 빌드에서도 맞도록 문서 기준 절대 주소로 바꾼다.
   const base = globalThis.document?.baseURI;
-  const artPath = here.art ? (base ? new URL(String(here.art), base).href : String(here.art)) : '';
+  const sceneArt = sceneArtFor(state, here);
+  const artPath = sceneArt ? (base ? new URL(String(sceneArt), base).href : String(sceneArt)) : '';
   const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
     ${d3Left(state)}
@@ -864,7 +869,7 @@ export function characterView({state, editDraft = null, editOrigin = null, busy 
   </div>`).join('');
   return `<section class="vx-sheet vx-character climber-sheet">
     <header class="climber-id">
-      ${here.art ? `<img class="climber-landscape" src="${h(here.art)}" alt="" decoding="async">` : ''}
+      ${here.art ? `<img class="climber-landscape" src="${h(here.art)}"${artDims(here.art)} alt="" decoding="async">` : ''}
       <div class="vx-person-avatar climber-avatar">${operatorPortrait(player)}</div>
       <div class="climber-identity">
         <p class="climber-career"><span aria-label="레벨 ${h(career.level)}">LV. ${h(career.level)}</span>${h(occupation)}</p>
