@@ -743,7 +743,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .v
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send:disabled { background:var(--d3-em); color:#1B1512; opacity:.55; }
 
 /* 오른쪽 칸: 지도만 크게, 단서는 한 줄로 접는다 */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .pathway-panel { background:rgba(27,21,18,.68); border:1px solid var(--d3-ls); padding:16px 16px 14px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__head { background:transparent; border:0; padding:0 0 12px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__panel { border:1px solid var(--d3-ls); }
@@ -1927,7 +1926,7 @@ html[data-skin="field"][data-visual-theme="d3"] .sb-tabs .tab-sigil .sigil { wid
 html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-dock-close { font-size:14px; line-height:1; color:#241C17 !important; }
 /* 곁에 있는 인물 카드는 왼쪽 일행 카드와 동행 창이 맡는다(시안: 오른쪽은 지도와 단서만). */
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>:not(.intel-clues) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>:not(.intel-clues,.presence-card:not([data-kind="party"])) { display:none !important; }
 }
 
 /* -----------------------------------------------------------------------------
@@ -2282,3 +2281,61 @@ html[data-visual-theme="d3"].d3-modal-open #game { pointer-events:none; }
 html[data-visual-theme="d3"].d3-modal-open #game :is(.d3-modal-active,dialog[open]) { pointer-events:auto; }
 /* 수첩은 장면 칸 안에서 떠서 윗줄을 덮지 못하므로, 윗줄도 같이 어둡게 */
 html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness(.38); }
+
+/* -----------------------------------------------------------------------------
+   41. 오른쪽 칸: 지도 아래 장소·바로가기 줄 · 이곳의 인물(파티원 아닌 주요 NPC)
+   ----------------------------------------------------------------------------- */
+@media (min-width:961px) {
+  /* 지도에서 고른 장소와 바로가기 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest {
+    display:flex !important; flex-direction:column; align-items:stretch !important; gap:10px; margin:10px 0 0; padding:12px 14px; width:auto; max-width:none; min-width:0;
+    background:rgba(27,21,18,.86); border:1px solid var(--d3-ls); border-radius:0; box-shadow:none; text-align:left;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail { display:flex; flex-direction:column; gap:4px; padding:0; margin:0; background:none; border:0; width:auto !important; min-width:0; max-width:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head { display:flex; align-items:baseline; gap:8px; margin:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head h3 { margin:0; font-family:var(--d3-disp); font-size:15px; font-weight:600; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-floor-tag { font-size:11px; color:var(--d3-t3); background:none; border:0; padding:0; font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail>p:not(.transition-note) { margin:0; font-size:12px; line-height:1.6; color:var(--d3-t2); white-space:normal !important; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .transition-note { white-space:normal !important; margin:0; font-size:11.5px; line-height:1.5; color:var(--d3-t3); min-height:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-side-actions { width:auto !important; justify-content:flex-start !important; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0; padding:0; border:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-actions { display:flex; flex-direction:column; gap:6px; flex:1 1 100%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn {
+    width:100%; height:36px; min-height:36px; padding:0 14px; justify-content:center; border-radius:0; font-family:var(--d3-ui); font-size:13px; letter-spacing:0;
+    background:var(--d3-em); border:1px solid var(--d3-em); color:#1B1512; font-weight:600;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn.secondary { background:transparent; border-color:var(--d3-ln); color:var(--d3-t1); font-weight:400; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn:disabled { opacity:.45; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { font-size:11.5px; color:var(--d3-em); background:none; border:1px solid var(--d3-em); padding:1px 6px; font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn { margin-left:auto; height:24px; padding:0 2px; background:none; border:0; border-bottom:1px solid var(--d3-ln); color:var(--d3-t2); font-size:12px; font-family:var(--d3-ui); }
+
+  /* 이곳의 인물: 파티원이 아닌 현장 NPC만 한 줄 카드로 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body { display:flex; flex-direction:column; gap:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>.presence-card:not([data-kind="party"]) { display:block !important; order:1; margin:0; padding:0; background:rgba(27,21,18,.86); border:1px solid var(--d3-ls); border-radius:0; box-shadow:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>.intel-clues { order:3; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body:has(>.presence-card:not([data-kind="party"]))::before {
+    content:"이곳의 인물"; order:0; margin-top:12px; font-size:12px; color:var(--d3-t3); letter-spacing:.02em;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-summary { display:block; list-style:none; padding:8px 10px; cursor:pointer; background:none; border:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-summary::-webkit-details-marker { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-card-top { display:flex; align-items:center; gap:10px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-avatar { width:40px; height:48px; flex:none; border:1px solid var(--d3-ln); overflow:hidden; position:relative; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-avatar :is(img,svg) { width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .sb-lv-badge { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-meta { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-name-row { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-name { font-size:13.5px; font-weight:600; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-job { font-size:11px; color:var(--d3-t3); margin-left:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-status { font-size:11px; color:var(--d3-t3); background:none; border:0; padding:0; font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-role { font-size:11.5px; color:var(--d3-t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-family:var(--d3-ui); letter-spacing:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card :is(.affinity-reading,.presence-quote,.presence-telemetry) { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-party-menu { display:flex; flex-wrap:wrap; gap:6px; padding:0 10px 10px; border:0; background:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-party-menu :is(button,.tower-btn) { height:32px; min-height:32px; padding:0 12px; font-size:12px; border-radius:0; background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1); font-family:var(--d3-ui); letter-spacing:0; }
+}
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest { justify-content:flex-start !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-side-actions { flex-direction:row !important; flex-wrap:wrap !important; align-items:center !important; gap:8px !important; min-height:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-actions { flex:1 1 100% !important; width:100% !important; min-height:0 !important; height:auto !important; align-items:stretch !important; order:2; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn { width:100% !important; max-width:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn { order:1; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { order:0; }
+}
