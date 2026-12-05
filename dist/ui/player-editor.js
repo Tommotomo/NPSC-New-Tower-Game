@@ -19,7 +19,7 @@ const sheetFields = new Map(SHEET_FIELDS.map(field => [field.key,field]));
 const statKeys = new Set(STAT_FIELDS.map(field => field.key));
 const resourceKeys = new Set(RESOURCE_FIELDS.map(field => field.key));
 const diffGroups = [
-  ['basic', ['avatar','name','gender','ability','bio','description','origin']],
+  ['basic', ['avatar','bodyAvatar','name','gender','ability','bio','description','origin']],
   ['person', ['appearance','personality','speech']],
   ['story', ['background','relationships','notes']],
   ['aptitude', ['job','level','rank','title','abilityDetail','limits','skills']],
@@ -33,7 +33,7 @@ function fieldValue(player,key) {
 }
 
 function diffValue(player,key) {
-  if (key === 'avatar') return typeof player?.avatar === 'string' ? player.avatar.trim() : '';
+  if (key === 'avatar' || key === 'bodyAvatar') return typeof player?.[key] === 'string' ? player[key].trim() : '';
   if (basicFields.has(key)) return String(player?.[key] ?? '').trim();
   if (sheetFields.has(key)) return String(player?.sheet?.[key] ?? '').trim();
   if (statKeys.has(key)) return player?.sheet?.stats?.[key] == null ? '' : String(player.sheet.stats[key]).trim();
@@ -227,36 +227,46 @@ function directField(player, key, currentLevel) {
   return '<label class="vx-entry-field player-question"><span data-side-type="emphasis">'+h(label)+badge+'</span>'+control+hint+'</label>';
 }
 
-function avatarField(player) {
-  const current = typeof player.avatar === 'string' ? player.avatar.trim() : '';
+const AVATAR_KINDS = {
+  bodyAvatar: {title:'반신 이미지', sub:'수첩 · 능력 화면에 크게 나온다 · 세로 3:4 권장 · 배경 없는 PNG 좋음', empty:'반신 이미지를 올리면 수첩 능력 화면에 크게 나와. 없으면 두상 이미지를 쓴다.'},
+  avatar: {title:'두상 이미지', sub:'메인 일행 칸 · 대화 · 저장 목록 썸네일 · 4:5 권장', empty:'두상 이미지를 올리면 일행 칸과 대화에 나와. 없으면 반신 이미지 윗부분을 잘라 쓴다.'},
+};
+function avatarField(player, kind = 'avatar') {
+  const info = AVATAR_KINDS[kind];
+  const current = typeof player[kind] === 'string' ? player[kind].trim() : '';
   const isData = current.startsWith('data:');
   const urlValue = isData ? '' : current;
-  const note = isData ? '업로드한 프로필 이미지가 설정되어 있어. 새 파일을 올리거나 주소(URL)를 입력해 바꿀 수 있어.'
+  const note = isData ? '업로드한 이미지가 설정되어 있어. 새 파일을 올리거나 주소(URL)를 입력해 바꿀 수 있어.'
     : current ? '이미지 주소(URL)가 연결되어 있어.'
-    : '이미지 파일을 올리거나 이미지 주소(URL)를 입력해 프로필 이미지를 설정할 수 있어.';
-  return '<section class="player-avatar-editor" aria-label="프로필 이미지">'+
+    : info.empty;
+  const preview = {...player, avatar: kind === 'avatar' ? current : '', bodyAvatar: kind === 'bodyAvatar' ? current : ''};
+  return '<section class="player-avatar-editor" data-avatar-kind="'+kind+'" aria-label="'+h(info.title)+'">'+
+    '<div class="player-avatar-title"><strong>'+h(info.title)+'</strong><small>'+h(info.sub)+'</small></div>'+
     '<div class="player-avatar-row">'+
-      '<div class="player-avatar-preview" data-avatar-preview data-preset-id="'+h(player.presetId || '')+'">'+operatorPortrait(player)+'</div>'+
+      '<div class="player-avatar-preview" data-avatar-preview="'+kind+'" data-preset-id="'+h(player.presetId || '')+'">'+operatorPortrait(preview,{body:kind === 'bodyAvatar'})+'</div>'+
       '<div class="player-avatar-controls">'+
         '<div class="player-avatar-buttons">'+
           '<label class="tower-btn secondary player-avatar-upload"><span>이미지 파일 선택</span>'+
-            '<input type="file" class="sr-only" accept="image/png,image/jpeg,image/webp,image/gif" data-avatar-file></label>'+
-          actionButton('이미지 제거','clear-avatar','','tower-btn secondary',current ? '' : 'hidden')+
+            '<input type="file" class="sr-only" accept="image/png,image/jpeg,image/webp,image/gif" data-avatar-file data-avatar-kind="'+kind+'"></label>'+
+          actionButton('이미지 제거','clear-avatar','','tower-btn secondary','data-avatar-kind="'+kind+'"'+(current ? '' : ' hidden'))+
         '</div>'+
         '<label class="vx-entry-field player-question"><span data-side-type="emphasis">이미지 주소 (URL)</span>'+
-          '<input type="url" name="avatarUrl" maxlength="2048" value="'+h(urlValue)+'" placeholder="https://... 이미지 주소 입력"></label>'+
-        '<input type="hidden" name="avatar" value="'+h(current)+'">'+
-        '<p class="player-avatar-note" data-avatar-note data-side-type="helper">'+h(note)+'</p>'+
+          '<input type="url" name="'+kind+'Url" maxlength="2048" value="'+h(urlValue)+'" placeholder="https://... 이미지 주소 입력"></label>'+
+        '<input type="hidden" name="'+kind+'" value="'+h(current)+'">'+
+        '<p class="player-avatar-note" data-avatar-note="'+kind+'" data-side-type="helper">'+h(note)+'</p>'+
       '</div>'+
     '</div>'+
   '</section>';
+}
+function avatarFields(player) {
+  return '<div class="player-avatar-pair">'+avatarField(player,'bodyAvatar')+avatarField(player,'avatar')+'</div>';
 }
 
 function directGroupBody(player, key, currentLevel) {
   const f = fieldKey => directField(player, fieldKey, currentLevel);
   if (key === 'basic') {
     return '<div class="player-direct-fields">' +
-      avatarField(player) +
+      avatarFields(player) +
       '<div class="player-fields-row">' + f('name') + f('gender') + '</div>' +
       '<div class="player-fields-row">' + f('ability') + f('bio') + '</div>' +
       f('description') + f('origin') +
@@ -348,7 +358,7 @@ function createForm(player) {
     fields(['name','gender'])+creationPresetStrip(player)+ideaField(player,'job')+ideaField(player,'origin')+openingPreview(player)+
     '<div class="creation-details">'+
       section('기술·숙련과 약점',ideaField(player,'skills')+ideaField(player,'limits'))+
-      section('인물 소개와 인연',fields(['description','appearance','personality','speech','background','relationships','notes'])+avatarField(player))+
+      section('인물 소개와 인연',fields(['description','appearance','personality','speech','background','relationships','notes'])+avatarFields(player))+
       section('이능과 생체 형질',fields(['ability','abilityDetail','bio']))+
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
     '</div>'+startPartyControls(player)+affiliationField(player)+
@@ -393,6 +403,7 @@ function playerDraft(form) {
     for (const {key} of fields) next.sheet[group][key] = parseDirectNumber(read(key));
   }
   next.avatar = read('avatarUrl').trim() || read('avatar');
+  if (form.elements.namedItem('bodyAvatar')) next.bodyAvatar = read('bodyAvatarUrl').trim() || read('bodyAvatar');
   if (form.id === 'create-form') {
     Object.assign(next,readPartyStart(form));
     next.partyChoice = selectValue(form.querySelector('[name="partyChoice"]'));
@@ -408,6 +419,7 @@ export function readPlayerForm(form) {
   for (const {key} of PROFILE_FIELDS) draft[key] = draft[key].trim();
   for (const {key} of SHEET_FIELDS) draft.sheet[key] = draft.sheet[key].trim();
   draft.avatar = readAvatar(draft.avatar);
+  if (Object.hasOwn(draft,'bodyAvatar')) draft.bodyAvatar = readAvatar(draft.bodyAvatar);
   return draft;
 }
 
@@ -451,20 +463,21 @@ function encodeAvatarFile(file) {
   });
 }
 
-function syncAvatarPreview(form, value, noteText) {
-  const hidden = form.elements.namedItem('avatar');
+function syncAvatarPreview(form, value, noteText, kind = 'avatar') {
+  const hidden = form.elements.namedItem(kind);
   if (hidden) hidden.value = value;
-  const preview = form.querySelector('[data-avatar-preview]');
+  const preview = form.querySelector('[data-avatar-preview="'+kind+'"]');
   if (preview) {
     preview.innerHTML = operatorPortrait({
       presetId: preview.dataset.presetId || form.dataset.presetId || '',
       name: form.elements.namedItem('name')?.value || '등반자',
-      avatar: value,
-    });
+      avatar: kind === 'avatar' ? value : '',
+      bodyAvatar: kind === 'bodyAvatar' ? value : '',
+    }, {body: kind === 'bodyAvatar'});
   }
-  const clearBtn = form.querySelector('[data-act="clear-avatar"]');
+  const clearBtn = form.querySelector('[data-act="clear-avatar"][data-avatar-kind="'+kind+'"]');
   if (clearBtn) clearBtn.hidden = !value;
-  const note = form.querySelector('[data-avatar-note]');
+  const note = form.querySelector('[data-avatar-note="'+kind+'"]');
   if (note && noteText !== undefined) note.textContent = noteText;
 }
 
@@ -524,10 +537,11 @@ export function bindPlayerEditor(root,{changed}) {
       try {
         const dataUrl = await encodeAvatarFile(file);
         if (!form.isConnected || target.files[0] !== file) return;
-        const url = form.elements.namedItem('avatarUrl');
+        const kind = target.dataset.avatarKind || 'avatar';
+        const url = form.elements.namedItem(kind+'Url');
         url.value = '';
         url.setCustomValidity('');
-        syncAvatarPreview(form,dataUrl,'선택한 이미지가 등록될 거야.');
+        syncAvatarPreview(form,dataUrl,'선택한 이미지가 등록될 거야.',kind);
         editorFeedback(form,'');
         update(form);
       } catch (error) {
@@ -540,10 +554,11 @@ export function bindPlayerEditor(root,{changed}) {
       }
       return;
     }
-    if (target.name === 'avatarUrl') {
+    if (target.name === 'avatarUrl' || target.name === 'bodyAvatarUrl') {
+      const kind = target.name === 'bodyAvatarUrl' ? 'bodyAvatar' : 'avatar';
       try {
         const url = readAvatar(target.value);
-        syncAvatarPreview(form,url,url ? '이미지 주소가 연결됐어.' : '이미지를 추가할 수 있어.');
+        syncAvatarPreview(form,url,url ? '이미지 주소가 연결됐어.' : '이미지를 추가할 수 있어.',kind);
         target.setCustomValidity('');
       } catch (error) {
         target.setCustomValidity(error.message);
@@ -571,10 +586,11 @@ export function bindPlayerEditor(root,{changed}) {
       control.focus({preventScroll:true});
       control.dispatchEvent(new Event('input',{bubbles:true}));
     } else if (button.dataset.act === 'clear-avatar') {
-      const url = form.elements.namedItem('avatarUrl');
+      const kind = button.dataset.avatarKind || 'avatar';
+      const url = form.elements.namedItem(kind+'Url');
       url.value = '';
       url.setCustomValidity('');
-      syncAvatarPreview(form,'','프로필 이미지를 제거했어.');
+      syncAvatarPreview(form,'','이미지를 제거했어.',kind);
       editorFeedback(form,'');
       update(form);
     }

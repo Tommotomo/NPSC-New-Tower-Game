@@ -165,7 +165,7 @@ function cover(state, model) {
     <header class="sb-cover">
       <div class="sb-unit-row">
         <div class="sb-portrait-box" data-name="${h(identity.name)}">
-          ${operatorPortrait(state?.player)}
+          ${operatorPortrait(state?.player, {body:true})}
           <span class="sb-lv-badge dossier-mono" title="등반자 레벨" data-game-number="level" data-game-value="${h(model.career.level)}" data-game-pad="2" data-game-prefix="LV.">${h(lvLabel)}</span>
         </div>
         <div class="sb-unit-info">

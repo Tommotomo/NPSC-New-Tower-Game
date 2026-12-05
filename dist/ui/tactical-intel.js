@@ -201,11 +201,16 @@ export function npcPortraitSVG(name = '') {
   </svg>`;
 }
 
-export function operatorPortrait(player = {}) {
+// 두상(avatar)은 일행 칸·대화·저장 목록, 반신(bodyAvatar)은 수첩 능력 화면에 쓴다.
+// 한쪽만 있으면 다른 쪽을 대신 쓴다(반신은 CSS로 윗부분을 잘라 두상처럼 보인다).
+export function operatorPortrait(player = {}, {body = false} = {}) {
   const fallback = operatorPortraitSVG(player?.presetId);
-  const src = typeof player?.avatar === 'string' ? player.avatar.trim() : '';
+  const pick = value => typeof value === 'string' ? value.trim() : '';
+  const head = pick(player?.avatar), half = pick(player?.bodyAvatar);
+  const src = body ? (half || head) : (head || half);
   if (!src) return fallback;
-  return `${fallback}<img class="dossier-portrait-img" src="${h(src)}" alt="${h((player?.name || '등반자') + ' 프로필 이미지')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img>`;
+  const kind = body ? (half ? 'body' : 'head') : (head ? 'head' : 'body');
+  return `${fallback}<img class="dossier-portrait-img" src="${h(src)}" alt="${h((player?.name || '등반자') + (body ? ' 반신 이미지' : ' 두상 이미지'))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img data-portrait-kind="${kind}">`;
 }
 
 export function npcPortrait(name = '', state) {

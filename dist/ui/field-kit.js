@@ -697,11 +697,16 @@ function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tr
 
   if (!shop) {
     const equippedIds = new Set((model.equipment || []).map(slot => slot.item?.id).filter(Boolean));
-    const activeItem = selectedItem ? (visible.find(item => item.id === selectedItem) || null) : null;
+    // 고른 물건이 없으면 첫 칸을 고른 채로 연다(빈 상세 칸을 두지 않는다).
+    const renewal = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
+    const activeItem = (selectedItem && visible.find(item => item.id === selectedItem)) || (renewal ? visible[0] : null) || null;
     const activeItemId = activeItem?.id || null;
+    // 빈 칸을 채워 가방의 남은 자리를 보여 준다(한 줄 8칸, 최소 3줄).
+    const emptySlots = renewal ? Math.max(24, Math.ceil((visible.length + 1) / 8) * 8) - visible.length : 0;
     const gridHTML = visible.length
       ? '<div class="kit-bag-grid" role="group" aria-label="가방 슬롯">' +
-        visible.map(item => bagSlot(item, activeItemId, equippedIds, hasInjured)).join('') + '</div>'
+        visible.map(item => bagSlot(item, activeItemId, equippedIds, hasInjured)).join('') +
+        '<span class="kit-bag-slot is-empty" aria-hidden="true"></span>'.repeat(emptySlots) + '</div>'
       : '<p class="kit-empty">조건에 맞는 물품이 없어.</p>';
     const inspectorHTML = activeItem
       ? bagDetailDock(model, activeItem)

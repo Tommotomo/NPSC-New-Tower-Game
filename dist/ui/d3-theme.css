@@ -2661,3 +2661,51 @@ html[data-visual-theme="d3"] svg tspan.d3-hide { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate .d3-meter-bar.is-xp { height:1px; margin-top:2px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate .d3-meter-bar.is-xp>i { display:block; height:100%; background:var(--d3-em); }
 }
+
+/* =============================================================================
+   45. 의뢰·보급 › 가방 (시안 D3-NBag): 8칸 격자 + 빈 칸 · 오른쪽 양피지 상세 380
+   ============================================================================= */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-split { display:grid !important; grid-template-columns:minmax(0,1fr) var(--g-detail) !important; gap:20px !important; align-items:start; min-height:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-grid-scroll { width:auto !important; max-width:none !important; max-height:none !important; overflow:visible; padding:0; border:0; background:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-grid { display:grid !important; grid-template-columns:repeat(8,minmax(0,1fr)) !important; gap:6px !important; width:auto !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot { position:relative; width:auto !important; height:auto !important; aspect-ratio:1; min-height:0; display:grid; place-items:center; padding:0 !important; margin:0;
+    background:#241C17 !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; box-shadow:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot img { width:58% !important; height:58% !important; image-rendering:pixelated; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot.is-empty { background:transparent !important; border:1px dashed #4A3C30 !important; pointer-events:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot[aria-pressed="true"] { border-color:var(--d3-em) !important; box-shadow:0 0 0 1px var(--d3-em) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot:not(.is-empty):hover { border-color:var(--d3-em) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot :is(.kit-slot-qty,.kit-bag-qty,.slot-qty,b.dossier-mono) { position:absolute; right:4px; bottom:2px; font-size:11px; font-family:var(--d3-ui); color:var(--d3-t1); background:none; text-shadow:0 1px 2px #000; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-inspector,.kit-item-inspector,.kit-bag-placeholder,.sb-bag-dock) { width:auto !important; max-width:none !important; margin:0 !important; }
+}
+@media (min-width:961px) {
+  /* 칸 안 이름은 숨기고(상세에 나옴) 개수만 오른쪽 아래 */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-name { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-art { width:58% !important; height:58% !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-eq { position:absolute; right:3px; top:3px; left:auto; padding:0 4px; font-size:10px; background:var(--d3-em); color:#1B1512; font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-enh { position:absolute; left:4px; top:2px; font-size:11px; color:var(--d3-em); font-weight:600; background:none; font-family:var(--d3-ui); }
+  /* 상세: 양피지 */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock {
+    position:static !important; display:flex !important; flex-direction:column; gap:12px; padding:22px 24px !important; margin:0 !important; min-height:360px;
+    background:var(--d3-pp) !important; border:0 !important; border-radius:0; box-shadow:none !important; color:#241C17;
+    --ink-primary:#241C17; --ink-secondary:#4C4032; --ink-muted:#6B5E4C; --border-strong:#B5A78E; --border-hair:#CBBFA6; --bg-input:transparent; --bg-elevated:#E2D7BE;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(strong,b,span,p,small,dt,dd,em) { color:inherit; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(small,dt,.kit-dock-sub) { color:#6B5E4C; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-head { display:flex; align-items:center; gap:14px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-ico { width:64px; height:64px; display:grid; place-items:center; background:#241C17; border:0; flex:none; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-ico img { width:46px; height:46px; image-rendering:pixelated; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-title :is(strong,h3,h4) { font-family:var(--d3-disp); font-size:22px; font-weight:600; color:#241C17; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(.kit-dock-status,.kit-settle) { background:none !important; border:0 !important; border-top:1px solid #CBBFA6 !important; padding:10px 0 0 !important; margin:0; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status { margin-top:auto; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn:not(.secondary) { background:var(--d3-em) !important; border:1px solid var(--d3-em) !important; color:#1B1512 !important; font-weight:600; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn.secondary { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock [data-act="kit-item-close"] { display:none; }
+}
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(.kit-settle,.kit-dock-status,.kit-dock-stats) { background:none !important; border-left:0 !important; border-right:0 !important; border-bottom:0 !important; box-shadow:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-settle .tower-btn,
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn.secondary { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; font-weight:400; height:var(--g-btn-sm) !important; padding:0 12px !important; font-size:12px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status .tower-btn:not(.secondary) { background:var(--d3-em) !important; border-color:var(--d3-em) !important; color:#1B1512 !important; height:var(--g-btn) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status .tower-btn:disabled { opacity:.45; }
+}

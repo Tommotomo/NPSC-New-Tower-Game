@@ -123,6 +123,9 @@ export function createPlayerProfile(input,id) {
   if (!isRecord(input)) throw Error('등반자의 설정을 확인해 줘.');
   const preset=PRESETS.find(item=>item.id===input.presetId);
   const player={id,presetId:preset?.id ?? null,aliases:[],avatar:readAvatar(input.avatar)};
+  // 반신 이미지(수첩 능력 화면)는 두상(avatar)과 따로 둔다. 비어 있으면 저장하지 않는다.
+  const body=readAvatar(input.bodyAvatar);
+  if (body) player.bodyAvatar=body;
   for (const field of PROFILE_FIELDS) {
     // Picking a template populates the form. Supplied blanks are deliberate
     // edits; only omitted fields inherit from that template.
@@ -172,6 +175,7 @@ export function validPlayerProfile(player,turn) {
   if (!PROFILE_FIELDS.every(({key,options})=>typeof player[key]==='string' && (!options || player[key]==='' || options.includes(player[key])))
       || !(player.presetId===null || typeof player.presetId==='string')) return false;
   if (Object.hasOwn(player,'avatar') && !validAvatar(player.avatar)) return false;
+  if (Object.hasOwn(player,'bodyAvatar') && !validAvatar(player.bodyAvatar)) return false;
   if (Object.hasOwn(player,'affiliation')) {
     try { if (!readAffiliation(player.affiliation)) return false; } catch { return false; }
   }
@@ -195,6 +199,7 @@ export function playerEdits(before, form) {
   );
   const patch = changed(PROFILE_FIELDS, before, form);
   if ((before.avatar || '') !== (form.avatar || '')) patch.avatar = form.avatar || '';
+  if (Object.hasOwn(form,'bodyAvatar') && (before.bodyAvatar || '') !== (form.bodyAvatar || '')) patch.bodyAvatar = form.bodyAvatar || '';
   const sheet = changed(SHEET_FIELDS, before.sheet, form.sheet);
   for (const [key,fields] of [['stats', STAT_FIELDS], ['resources', RESOURCE_FIELDS]]) {
     const values = changed(fields, before.sheet[key], form.sheet[key]);
@@ -209,6 +214,10 @@ export function editedPlayerProfile(player,patch,turn) {
   const next={...player};
   applyFields(next,patch,PROFILE_FIELDS,readText);
   if (Object.hasOwn(patch,'avatar')) next.avatar=readAvatar(patch.avatar);
+  if (Object.hasOwn(patch,'bodyAvatar')) {
+    const body=readAvatar(patch.bodyAvatar);
+    if (body) next.bodyAvatar=body; else delete next.bodyAvatar;
+  }
   for (const key of ['bio','ability']) if (Object.hasOwn(patch,key) && !next[key]) next[key]='미정';
   if (!next.name) throw Error('등반자의 이름을 적어 줘.');
   if (Object.hasOwn(patch,'sheet')) next.sheet=updatedSheet(player.sheet,patch.sheet);
