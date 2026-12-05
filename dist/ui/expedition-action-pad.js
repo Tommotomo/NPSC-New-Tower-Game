@@ -126,9 +126,23 @@ export function expeditionActionPad(state, choices, action) {
   let counterTargetName = '';
   let crisisRetreat = false;
 
+  // 리뉴얼: 어느 행동을 골라도 같은 「적 공격 · 동료 피해」는 카드마다 되풀이하지 않고 한 번만 적는다.
+  // 결과가 다른 행동(격퇴해서 반격이 없는 경우 등)은 그 카드에만 따로 남긴다.
+  let sharedRound = '';
+  if (globalThis.document?.documentElement?.dataset?.visualTheme === 'd3') {
+    const tally = new Map();
+    for (const option of choices) {
+      const note = option.combatRound ? roundIncoming(option.combatRound) : '';
+      if (note) tally.set(note, (tally.get(note) || 0) + 1);
+    }
+    const top = [...tally].sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] >= 2) sharedRound = top[0];
+  }
+
   for (const option of choices) {
     const {id, label, damage, incomingDamage, incomingTarget, defeatsTarget, combatSkill, combatTactic, assistDamage, guardBonus, blocked, combatRound} = option;
-    const roundNote = combatRound ? roundIncoming(combatRound) : '';
+    const fullRoundNote = combatRound ? roundIncoming(combatRound) : '';
+    const roundNote = sharedRound && fullRoundNote === sharedRound ? '' : fullRoundNote;
     const disabled = Boolean(state.pendingReply || blocked);
     const baseAttrs = `data-id="${h(id)}" data-turn="${h(state.turn)}" aria-label="${h(label)}"${blocked ? ` data-expedition-locked title="${h(blocked)}"` : ''}${disabled ? ' disabled' : ''}`;
     const attack = profiles.find(entry => id === state.place + '-attack-' + entry.id);
@@ -306,16 +320,18 @@ export function expeditionActionPad(state, choices, action) {
   const urgent = crisisRetreat || hurt || Boolean(target?.bossCounterReady) || (tacticLethal && !attackMeta.some(row => row.lethal));
   const foldTactics = tactics.length > 0 && !urgent && (allLethal || firstFight);
   const foldNote = allLethal ? '이번 공격으로 끝나는 라운드' : '첫 전투 · 필요할 때 펼치기';
+  const sharedRoundHTML = sharedRound ? `<div class="expedition-round-shared" role="note"><span>어느 행동이든</span><b>${h(sharedRound)}</b></div>` : '';
   const attackSection = attacks.length
     ? `<div class="expedition-subhead dossier-mono"><span>직접 전투${victoryBonusNote ? ` · ${h(victoryBonusNote)}` : ''}</span>${counterTargetName && !roundMode ? `<span>반격 대상 · ${h(counterTargetName)}</span>` : ''}</div>
        ${target?.bossCounterReady && !roundMode ? '<div class="expedition-crisis-banner" role="status"><strong>보스 강공 예고</strong><span>다음 반격이 강해집니다. 방어·방호로 받아내거나 간파 기술로 준비를 읽을 수 있습니다.</span></div>' : ''}
        ${supportBanner}
+       ${sharedRoundHTML}
        <div class="expedition-attack-grid${foldAttacks ? ' is-single' : ''}">${shownAttacks.join('')}</div>
        ${otherAttacks.length ? `<details class="expedition-fold" data-fold="attacks">
          <summary class="dossier-mono"><span>다른 공격 ${otherAttacks.length}종</span><small>결과 같음 · 모두 격퇴</small></summary>
          <div class="expedition-attack-grid">${otherAttacks.join('')}</div>
        </details>` : ''}`
-    : (supportBanner ? supportBanner : '');
+    : (supportBanner || '') + sharedRoundHTML;
   const tacticGrid = `<div class="expedition-tactic-grid${tactics.length === 1 ? ' is-single' : ''}">${tactics.join('')}</div>`;
   const tacticSection = !tactics.length ? ''
     : foldTactics

@@ -2750,7 +2750,7 @@ html[data-skin="field"][data-visual-theme="d3"] .explore-board::after { content:
 
 /* ---- 48. 층수: Playfair Display 숫자 + 'F' ---- */
 html[data-skin="field"][data-visual-theme="d3"] .scene-poster-floor {
-  font-family:"Playfair Display",var(--d3-num); font-style:normal; font-weight:500; font-size:124px; line-height:.86; letter-spacing:-.02em;
+  font-family:"Playfair Display",var(--d3-num); font-style:italic; font-weight:500; font-size:124px; line-height:.86; letter-spacing:-.02em; padding-right:.06em;
   font-variant-numeric:lining-nums; font-feature-settings:"lnum" 1;
 }
 html[data-skin="field"][data-visual-theme="d3"] .scene-poster.is-floor .scene-poster-num { gap:10px; }
@@ -2821,3 +2821,20 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster-side .scene-poster
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-act-fold .expedition-action-pad .expedition-route:enabled:is(:hover,:focus-visible) { background:rgba(255,110,32,.10); border-color:var(--d3-em); color:var(--d3-t1); }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined>.d3-actions:has(.d3-act-fold) { max-height:min(330px,40dvh); }
 }
+
+/* ---- 52. 전투 행동 카드: 같은 적 공격은 한 줄로 한 번만 · 카드 압축 ---- */
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-round-shared {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:7px 12px; border:1px solid var(--d3-ls); border-left:2px solid var(--d3-em); background:rgba(27,21,18,.82); font-size:12px; line-height:1.5;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-round-shared>span { color:var(--d3-t3); font-size:11px; white-space:nowrap; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-round-shared>b { color:var(--d3-t1); font-weight:500; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad :is(.expedition-attack,.expedition-tactic) { min-height:0; padding:9px 12px; gap:5px; justify-content:flex-start; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions :is(.expedition-attack-title,.expedition-tactic-title) { font-size:12.5px; gap:6px; min-width:0; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions :is(.expedition-attack-title,.expedition-tactic-title) svg { width:15px; height:15px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-attack-dmg b { font-size:20px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-attack-dmg span { font-size:10.5px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions :is(.expedition-attack-power,.expedition-tactic-body) { gap:4px 6px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad :is(.expedition-attack,.expedition-tactic) :is(.exp-charge-pill,.exp-assist-pill,.exp-rem-pill,.exp-lethal-pill,.exp-guard-pill,.exp-retreat-pill,.exp-mp-pill,.exp-tier-tag),
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-attack-name>small { font-size:10.5px; padding:0 6px; height:18px; display:inline-flex; align-items:center; white-space:nowrap; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions :is(.expedition-attack-foot,.expedition-tactic-foot,.expedition-tactic-meta) { font-size:11px; line-height:1.45; }
+html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions :is(.expedition-attack-foot,.expedition-tactic-foot) { border-top:1px solid var(--d3-ls); padding-top:5px; width:100%; }
