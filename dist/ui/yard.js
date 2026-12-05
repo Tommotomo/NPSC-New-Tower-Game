@@ -45,7 +45,7 @@ function cropSprite(crop,stage,className='') {
 export function yardNavBadge(state) {
   const ready=yardOpen(state) ? gardenReadyCount(state)+(labOpen(state) && labBench(state)?.done ? 1 : 0) : 0;
   // 의뢰·보급 버튼과 같은 네모 두 자리 배지.
-  return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="yard:count" data-game-value="${ready}" data-game-pad="2" aria-label="뒤뜰에서 마무리할 일 ${ready}개">${String(ready).padStart(2,'0')}</span>` : '';
+  return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="yard:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="yard" data-d3-kind="roll" data-d3-value="${ready}" aria-label="뒤뜰에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
 }
 
 const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;

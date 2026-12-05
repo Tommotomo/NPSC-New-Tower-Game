@@ -630,11 +630,13 @@ export function chapterInfo(state) {
     boss:Boolean(ctx?.boss) && !state.tower?.clearedFloors?.includes(here.towerFloor), description:here.description || ''};
 }
 
+// 값이 바뀌면 숫자가 세어지고 막대가 따라 움직인다(play-motion의 숫자·범위 장치). data-d3-track은 증감 표시용.
 function d3Meter(label, current, max, tone) {
   const cur = Number.isFinite(current) ? current : 0, top = Number.isFinite(max) && max > 0 ? max : 0;
   const pct = top ? Math.max(0, Math.min(100, Math.round(cur * 100 / top))) : 0;
-  return `<div class="d3-meter" data-tone="${tone}"><div class="d3-meter-row"><span>${h(label)}</span><span><b>${h(cur)}</b> / ${h(top)}</span></div>
-    <div class="d3-meter-bar" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></div></div>`;
+  const key = 'd3:' + tone;
+  return `<div class="d3-meter" data-tone="${tone}"${top ? ` data-number-range-for="${key}" data-number-range-max="${h(top)}"` : ''}><div class="d3-meter-row"><span>${h(label)}</span><span><b data-game-number="${key}" data-game-value="${h(cur)}" data-d3-track="${tone}" data-d3-value="${h(cur)}">${h(cur)}</b> / ${h(top)}</span></div>
+    <div class="d3-meter-bar" aria-hidden="true"><i style="width:var(--play-number-level, ${pct}%)"></i><em style="left:var(--play-number-level, ${pct}%)"></em></div></div>`;
 }
 
 /** 리뉴얼 왼쪽 칸: 장소 포스터와 일행 카드. 다른 화면 결에서는 숨긴다. */
@@ -666,7 +668,7 @@ function heroBadges(state, model) {
   const points = statGrowthView(state).available;
   const list = rows.map(row => `<li data-tone="${row.tone}"><span>${h(row.kind)}</span><p>${h(row.text)}</p></li>`).join('');
   return `<details class="d3-status${bad ? ' has-bad' : ''}" data-autoclose>
-      <summary aria-label="현재 상태 ${count}개 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg>${count ? `<b>${count}</b>` : ''}</summary>
+      <summary aria-label="현재 상태 ${count}개 보기"><b>${count}</b></summary>
       <div class="d3-status-pop" role="group" aria-label="현재 상태"><strong>현재 상태</strong>${list ? `<ul>${list}</ul>` : '<p class="d3-status-empty">걸려 있는 효과가 없다.</p>'}</div>
     </details>${points > 0 ? `<button type="button" class="d3-hero-points" data-act="d3-sheet" data-id="status" aria-label="투자할 수 있는 능력치 ${points}점 · 수첩 열기" data-tooltip="투자할 수 있는 능력치 ${points}점">능력치 +${h(points)}</button>` : ''}`;
 }
@@ -683,11 +685,11 @@ export function d3Left(state) {
     return `<button type="button" class="d3-mate" data-act="open-panel" data-id="companion" aria-label="${h(name)} 동행 정보">
       <span class="d3-mate-face">${npcPortrait(name, state)}</span>
       <span class="d3-mate-body"><strong>${h(name)}</strong>
-      <span class="d3-mate-hp"><span>체력</span><span><b>${h(hp?.current ?? '?')}</b> / ${h(hp?.maximum ?? '?')}</span></span>
+      <span class="d3-mate-hp"${hp?.maximum ? ` data-number-range-for="d3:hp:${h(name)}" data-number-range-max="${h(hp.maximum)}"` : ''}><span>체력</span><span><b${Number.isFinite(hp?.current) ? ` data-game-number="d3:hp:${h(name)}" data-game-value="${h(hp.current)}" data-d3-track="hp:${h(name)}" data-d3-value="${h(hp.current)}"` : ''}>${h(hp?.current ?? '?')}</b> / ${h(hp?.maximum ?? '?')}</span></span>
       <span class="d3-meter-bar is-thin" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></span>
       <span class="d3-meter-bar is-xp" role="img" aria-label="경험치 ${xpPct}%"><i style="width:${xpPct}%"></i></span></span></button>`;
   }).join('');
-  return `<aside class="d3-left" aria-label="지금 있는 곳과 일행">
+  return `<aside class="d3-left" aria-label="지금 있는 곳과 일행" data-slot="${h(state.id || '')}">
     ${scenePoster(state)}
     <section class="d3-party" aria-label="일행">
       <span class="d3-label">일행</span>
@@ -696,7 +698,7 @@ export function d3Left(state) {
         <span class="d3-hero-face">${operatorPortrait(state.player)}</span>
         <span class="d3-hero-body">
           <strong class="d3-hero-name">${h(model.identity.name)}</strong>
-          <span class="d3-hero-job">${h(model.career.title || '견습')} · ${h(model.career.level)}레벨</span>
+          <span class="d3-hero-job">${h(model.career.title || '견습')} · <span data-d3-track="level" data-d3-kind="level" data-d3-value="${h(model.career.level)}">${h(model.career.level)}</span>레벨</span>
           ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
         </span>
       </button></div>

@@ -63,6 +63,7 @@ import {actionButton as btn, drawerCloseButton, icon, escapeHTML as h, renderTab
 import {focusControl} from './ui/select-field.js';
 import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play-windows.js';
 import './ui/d3-modal.js';
+import './ui/d3-motion.js';
 import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
@@ -737,7 +738,7 @@ function header() {
     const kit = fieldView(state);
     const supBadgeCount = kit.quests.filter(q => q.status === 'offered' || q.status === 'ready').length;
     const supBadge = supBadgeCount > 0
-      ? `<span class="top-sup-badge dossier-mono" data-game-number="sup:count" data-game-value="${supBadgeCount}" data-game-pad="2">${String(supBadgeCount).padStart(2, '0')}</span>`
+      ? `<span class="top-sup-badge dossier-mono" data-game-number="sup:count" data-game-value="${supBadgeCount}" data-game-pad="2" data-d3-track="sup" data-d3-kind="roll" data-d3-value="${supBadgeCount}"><span data-number-visual>${String(supBadgeCount).padStart(2, '0')}</span></span>`
       : '';
 
     const activeObjective = isRpFocusMode(state) ? `롤플레잉 집중 · ${here.name}` : objective(state);
