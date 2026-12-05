@@ -2747,3 +2747,14 @@ html[data-skin="field"][data-visual-theme="d3"] .explore-board::after { content:
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.exp-round-panel) .scene-banner-navigation>.linked-actions { padding:16px 150px 8px 56px !important; row-gap:2px; }
 }
+
+/* ---- 48. 층수: Playfair Display 숫자 + 'F' ---- */
+html[data-skin="field"][data-visual-theme="d3"] .scene-poster-floor {
+  font-family:"Playfair Display",var(--d3-num); font-style:normal; font-weight:500; font-size:124px; line-height:.86; letter-spacing:-.02em;
+  font-variant-numeric:lining-nums; font-feature-settings:"lnum" 1;
+}
+html[data-skin="field"][data-visual-theme="d3"] .scene-poster.is-floor .scene-poster-num { gap:10px; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-poster-side { padding-top:14px; gap:12px; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-poster-side .scene-poster-unit {
+  font-family:"Playfair Display",var(--d3-num); font-weight:500; font-size:30px; line-height:1; color:var(--d3-t2); padding:0;
+}

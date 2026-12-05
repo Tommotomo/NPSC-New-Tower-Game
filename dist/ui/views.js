@@ -588,7 +588,7 @@ export function scenePoster(state) {
     const ctx = floorSceneContext(state);
     const tag = ctx?.boss && !state.tower?.clearedFloors?.includes(floor) ? '<span class="scene-poster-tag">구역 보스</span>' : '';
     return `<section class="scene-poster is-floor" aria-label="지금 있는 곳">
-      <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor))}</span><span class="scene-poster-side"><span class="scene-poster-unit">층</span>${tag}</span></div>
+      <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor))}</span><span class="scene-poster-side"><span class="scene-poster-unit" role="img" aria-label="층">F</span>${tag}</span></div>
       <div class="scene-poster-rule" aria-hidden="true"></div>
       <h2 class="scene-poster-title">${h(zone || here.name)}</h2>
       <p class="scene-poster-sub">${h(placeName)}</p>
