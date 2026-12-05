@@ -600,10 +600,11 @@ html[data-skin="field"][data-visual-theme="d3"] .top-d3-clock { align-items:cent
 html[data-skin="field"][data-visual-theme="d3"] .top-d3-line { display:block; width:72px; height:1px; background:var(--d3-ln); }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-actions { margin-left:auto; display:flex; align-items:center; gap:14px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .dossier-top-nav { display:flex; gap:10px; padding-right:18px; margin-right:4px; border-right:1px solid var(--d3-ln); }
-html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="journal"] { order:1; }
+/* 상단 메뉴 순서: 뒤뜰 · 의뢰·보급 · 동반자 · 일지 */
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="cat"] { order:1; }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="field"] { order:2; }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="companion"] { order:3; }
-html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="cat"] { order:4; }
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="journal"] { order:4; }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-sup-badge { font-family:var(--d3-num); font-style:italic; font-size:13px; padding:0 0 0 4px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-util-group { display:flex; gap:8px; }
 
@@ -2729,4 +2730,20 @@ html[data-skin="field"][data-visual-theme="d3"] .explore-board::after { content:
     mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%,#000 80%,transparent 100%);
     mask-composite:intersect;
   }
+}
+
+/* ---- 47. 장면 종이 윗줄: 이어진 길을 없애고, 이곳의 행동(여관·모닥불·상점·일정·둘러보기)을 마을·탑 모두 왼쪽 위에 고정 ---- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.vx-scene-exits { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions,
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk:has(.scene-poster.is-floor) .scene-banner-navigation>.linked-actions {
+    grid-row:1 !important; grid-column:1 !important; justify-self:stretch; align-self:stretch; justify-content:flex-start !important;
+    background:var(--d3-pp); padding:24px 144px 14px 56px !important; margin:0; border:0; min-height:36px; box-sizing:content-box;
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; position:relative; z-index:auto;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions::before,
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk:has(.scene-poster.is-floor) .scene-banner-navigation>.linked-actions::before {
+    content:"이곳에서"; font-size:12px; color:#8E7F68; margin-right:2px;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.exp-round-panel) .scene-banner-navigation>.linked-actions { padding:16px 150px 8px 56px !important; row-gap:2px; }
 }
