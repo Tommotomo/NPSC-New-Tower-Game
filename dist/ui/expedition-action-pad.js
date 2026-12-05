@@ -202,7 +202,7 @@ export function expeditionActionPad(state, choices, action) {
         : '';
       const contentHTML = `<span class="expedition-tactic-head">
           <span class="expedition-tactic-title">${EXTRA_ICONS.shield}<strong>방어 태세</strong></span>
-          <span class="exp-guard-pill dossier-mono">GUARD</span>
+          <span class="exp-guard-pill dossier-mono">방어</span>
         </span>
         <span class="expedition-tactic-meta">${h(perks)}</span>
         ${counterNote ? `<span class="expedition-tactic-foot dossier-mono">${h(counterNote)}</span>` : ''}`;

@@ -6,7 +6,7 @@ const panels = [['schedule','일정','calendar','SCHEDULE'],['explore','둘러�
 
 export function scenePopupTriggers() {
   return panels.map(([kind,label,glyph]) => renderButton({
-    glyph,className:'tower-btn secondary linked-action-btn scene-popup-trigger',
+    glyph,contentHTML:`<span class="d3-only">${h(label)}</span>`,className:'tower-btn secondary linked-action-btn scene-popup-trigger',
     attrs:`data-scene-popup="${kind}" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-expanded="false" aria-controls="scene-${kind}-popup"`,
   })).join('');
 }

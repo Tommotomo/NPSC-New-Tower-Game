@@ -114,7 +114,7 @@ function rosterCards(view,playerName,locked) {
     return `<li class="prc-rcard${member.alive?'':' is-down'}${member.unwilling?' is-unwilling':''}${member.manual?' is-manual':''}" data-role="${h(member.role)}">
       <div class="prc-rart">${cutoutPortrait(member.name)?`<img src="${h(cutoutPortrait(member.name))}" alt="">`:''}<span class="prc-role dossier-mono">${h(member.roleLabel || '')}</span></div>
       <div class="prc-rbody">
-        <header class="prc-rhead"><b>${h(member.name)}</b>${rosterTags(member,locked)}<span class="prc-speed dossier-mono" title="행동 순서">SPD ${h(speed)}</span></header>
+        <header class="prc-rhead"><b>${h(member.name)}</b><small class="prc-rrole d3-only">${h(member.roleLabel || '')}</small>${rosterTags(member,locked)}<span class="prc-speed dossier-mono" title="행동 순서">SPD ${h(speed)}</span></header>
         <div class="prc-hp ${hpTone(pct)}"><span class="prc-hp-bar"><i style="width:${pct}%"></i></span><small class="dossier-mono">${h(member.hp)}<span>/${h(member.maxHp)}</span></small></div>
         <div class="prc-slots" role="group" aria-label="${h(member.name)} 행동">${slotButtons(member,member.chosen,locked)}</div>
         ${targetPicker(view,member,playerName,locked)}
@@ -175,7 +175,8 @@ function intentCard(view) {
   const secondary = intent.secondary ? `<span class="exp-intent-extra">추격 · ${h(intent.secondary.target?.name || '')} (위력 60%)</span>` : '';
   const statuses = view.enemyStatuses.length ? `<span class="exp-intent-status">${view.enemyStatuses.map(label => `<span class="exp-charge-pill dossier-mono">${h(label)}</span>`).join('')}</span>` : '';
   return `<div class="exp-intent-card${intent.preemptive ? ' is-preemptive' : ''}${intent.mult > 0 ? '' : ' is-passive'}" role="status">
-    <span class="exp-intent-kicker dossier-mono">${h(view.round)}라운드 · ${view.phase === 2 ? '2페이즈 · ' : ''}적 의도</span>
+    <span class="exp-intent-round d3-only" aria-hidden="true">Round ${h(view.round)}</span>
+    <span class="exp-intent-kicker dossier-mono"><span class="d3-hide">${h(view.round)}라운드 · </span>${view.phase === 2 ? '2페이즈 · ' : ''}적 의도</span>
     <strong>${h(intent.label)}${target ? ' → ' + h(target) : ''}${intent.preemptive ? ' <small>선제</small>' : ''}</strong>
     <span class="exp-intent-hint">${h(intent.hint || '')}</span>
     ${secondary}${statuses}

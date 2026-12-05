@@ -383,13 +383,13 @@ export function renderMap({ places, current, visited, selected, target = null, v
     floorGuides(places, points) + routes(places, current, visited, selected, points, state && mapTravelPlan(state,places,selected).path) + '</svg>' +
     mapPins(places, current, visited, selected, target, readonly, points, top, height, sideRooms, roomPick, districtsOf, districtPick) +
     '</div></div></div><div class="floor-map__bottom"><div class="floor-map__key dossier-mono" aria-label="지도 기호">' +
-    '<span><i class="diamond key-dot is-here"></i>현재</span><span><i class="diamond key-dot is-target"></i>목표</span>' +
-    '<span><i class="diamond key-dot is-visited"></i>방문</span>' +
+    '<span><i class="diamond key-dot is-here"></i><span class="d3-hide">현재</span><span class="d3-only">지금</span></span><span><i class="diamond key-dot is-target"></i>목표</span>' +
+    '<span><i class="diamond key-dot is-visited"></i><span class="d3-hide">방문</span><span class="d3-only">다녀온 곳</span></span>' +
     (sideRooms.size ? '<span><i class="floor-map__key-door" aria-hidden="true"></i>곁방</span>' : '') +
     (districtsOf(selected).length ? '<span><i class="floor-map__key-district" aria-hidden="true"></i>구역</span>' : '') + '</div>' + mapControls(scale) + '</div>';
 
   return '<section class="floor-map' + (regional ? ' floor-map--tower' : '') + '" aria-label="' + mapName + '">' +
-    '<header class="floor-map__head hatch-strip"><strong class="dossier-stamp is-sub" data-map-zone><span class="sr-only">현재 구역 </span>'+escape(currentZone)+'</strong><div class="floor-map__head-controls">' + tabs + hereBtn + '</div></header>' +
+    '<header class="floor-map__head hatch-strip"><span class="floor-map__title d3-only">지도</span><strong class="dossier-stamp is-sub d3-hide" data-map-zone><span class="sr-only">현재 구역 </span>'+escape(currentZone)+'</strong><div class="floor-map__head-controls">' + tabs + hereBtn + '</div></header>' +
     navBar + directions + section('map', inList ? '' : graphic, !inList) +
     section('list', inList ? mapList(places, current, visited, selected, target, readonly, regional, search, sideRooms) : '', inList) +
     '</section>';

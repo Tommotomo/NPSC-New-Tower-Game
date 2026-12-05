@@ -5,7 +5,7 @@ import {CAMPAIGN_OPENING} from '../game/campaign-opening.js';
 import {startPartyControls, readPartyStart} from './party-controls.js';
 import {THRESHOLD_WISDOM_HELP} from '../game/threshold.js';
 import {operatorPortrait} from './tactical-intel.js';
-import {actionButton, escapeHTML as h, icon, renderButton, renderDisclosure, renderTabs, setActiveTab} from './shared.js';
+import {actionButton, escapeHTML as h, icon, renderButton, renderDisclosure, renderTabs, setActiveTab, sigil} from './shared.js';
 
 const groups = [
   {key:'basic', label:'기본 정보', fields:['name','gender','ability','bio','description','origin']},
@@ -157,13 +157,17 @@ export const CREATION_PRESETS = Object.freeze([
   }),
 ]);
 
+const STAT_WORDS = {STR:'근력', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운', HP:'체력', MP:'마나'};
+const koreanStats = text => String(text).replace(/\b(STR|DEX|INT|VIT|WIS|LUK|HP|MP)\b/g, code => STAT_WORDS[code]);
+const PRESET_SIGILS = {vanguard:'attack', scout:'move', scholar:'search', healer:'rest'};
 function creationPresetStrip(player) {
   const buttons = CREATION_PRESETS.map(preset => {
     const active = player?.presetId === preset.id;
     return `<button type="button" class="tower-btn secondary creation-preset-btn" data-act="apply-creation-preset" data-preset="${h(preset.id)}" aria-pressed="${active}">` +
+      `<span class="creation-preset-sigil d3-only" aria-hidden="true">${sigil(PRESET_SIGILS[preset.id] || 'role')}</span>` +
       `<strong>${h(preset.label)}</strong>` +
       `<span>${h(preset.caption)}</span>` +
-      `<small class="dossier-mono">${h(preset.summary)}</small>` +
+      `<small class="dossier-mono"><span class="d3-hide">${h(preset.summary)}</span><span class="d3-only">${h(koreanStats(preset.summary))}</span></small>` +
     '</button>';
   }).join('');
   return '<section class="creation-presets" aria-label="빠른 시작 프리셋">' +
@@ -349,7 +353,7 @@ function createForm(player) {
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
     '</div>'+startPartyControls(player)+affiliationField(player)+
     '<p class="builder-feedback" role="status" aria-live="polite" hidden></p>'+
-    '<div class="player-editor-actions">'+renderButton({type:'submit',className:'tower-btn',label:'종문성에서 시작'})+'</div></form>';
+    '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn',label:'종문성에서 시작'})+'</div></form>';
 }
 
 export function playerEditor({player={},mode='create',currentLevel,origin,activeTab='basic'}={}) {

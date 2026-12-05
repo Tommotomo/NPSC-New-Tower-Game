@@ -3,7 +3,7 @@ import { placeById } from '../game/data.js';
 import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
-import { formatMoney } from '../game/currency.js';
+import { formatMoney, moneyParts } from '../game/currency.js';
 import { formatWorldClock, worldWeather, worldWeekday } from '../game/world-clock.js';
 import { renderMoney } from './money.js';
 import { fieldView } from '../game/field-kit.js';
@@ -80,14 +80,15 @@ export function createView({form = {}, modelStatus = null} = {}) {
       <img src="${h(start.art)}" alt="붉은 지붕과 밀밭 너머, 탑문 아치에 커다란 종이 걸려 있다." fetchpriority="high">
       <div class="scene-reticle-frame" aria-hidden="true"></div>
       <div class="vx-entry-caption">
-        <span>탑 바깥</span>
+        <span class="d3-hide">탑 바깥</span><span class="d3-only vx-entry-prologue">Prologue</span>
         <h1>${h(start.name)}</h1>
         <p>200층 높이의 탑 아래, 종문성의 밀 다리에서 여정을 시작한다.<br>던전으로 떠나려면 0층 문턱도시의 길드를 찾아간다.</p>
       </div>
     </section>
     <section class="vx-entry-form">
       <div class="vx-form-heading">
-        <h2>등반자 등록</h2>
+        <span class="d3-only vx-form-kicker">등반자 등록</span>
+        <h2><span class="d3-hide">등반자 등록</span><span class="d3-only">탑에 오를 사람</span></h2>
         <p>이름만 적어도 출발할 수 있어. 빠른 프리셋을 고르거나 생업·동기를 자유롭게 적어 줘.</p>
       </div>
       ${aiNotice}
@@ -314,6 +315,7 @@ export function sceneWriter(state, pickerHTML='') {
   return `<form id="action-form" class="scene-writer" data-turn="${state.turn}" aria-label="장면 이어 쓰기">
     ${options ? `<div class="scene-choices" data-composer-choices role="group" aria-label="다음 행동 선택지">${options}</div>` : '<template data-composer-choices></template>'}
     <div class="vx-compose-box">
+      ${d3ModeTabs(state)}
       <label class="sr-only" for="draft">말이나 행동 직접 입력</label>
       <textarea class="composer-input" id="draft" name="draft" rows="2" maxlength="2000" placeholder="${h(stance.placeholder)}">${h(state.ui.draft)}</textarea>
       <div class="composer-actions"><div class="composer-model" data-composer-model>${pickerHTML}</div>
@@ -325,6 +327,15 @@ export function sceneWriter(state, pickerHTML='') {
       </div>
     </div>
   </form>`;
+}
+
+// 리뉴얼 입력줄의 「행동 / 대화」 갈피. 대화는 롤플레잉 집중 모드를 켠다.
+export function d3ModeTabs(state) {
+  const talk = state.ui.rpFocus === true, off = state.pendingReply ? ' disabled' : '';
+  return `<div class="d3-mode-tabs d3-only" role="group" aria-label="쓰기 방식">
+    <button type="button" data-act="toggle-rp-focus" data-want="off" aria-pressed="${!talk}" title="행동 — 기본 탐사 규칙으로 진행"${off}>행동</button>
+    <button type="button" data-act="toggle-rp-focus" data-want="on" aria-pressed="${talk}" title="대화 — 롤플레잉 집중: 나레이션대로 흐르고 행동 선택지를 숨김"${off}>대화</button>
+  </div>`;
 }
 
 export function rpFocusButton(state) {
@@ -340,6 +351,11 @@ export function rpFocusButton(state) {
   });
 }
 export { rpFocusButton as stayButton };
+
+function d3ShopButton(state) {
+  return hasTownShops(state.place) ? renderButton({action:'open-panel',className:'tower-btn secondary linked-action-btn d3-only',
+    attrs:'data-id="field" data-field-tab="shop" data-town-shops',contentHTML:`${icon('coins')}<span>상점</span>`}) : '';
+}
 
 export function townShopButton(state) {
   return hasTownShops(state.place)
@@ -445,8 +461,21 @@ export function sceneStoryBody(state,companion,discoveryAction='discover-city',o
 }
 
 export function sceneActionCards(state, discoveryAction='discover-city') {
-  if (!Number.isInteger(placeById[state.place]?.towerFloor)) return '';
-  return sceneDiscoveries(state,discoveryAction).tools || '';
+  const here = placeById[state.place];
+  if (!Number.isInteger(here?.towerFloor)) return '';
+  return (sceneDiscoveries(state,discoveryAction).tools || '')+d3ClimbButton(state,here);
+}
+
+// 리뉴얼 탐험 화면의 큰 주황 단추: 바로 위층으로 가는 길. 이어진 길의 같은 이동 명령을 쓴다.
+function d3ClimbButton(state, here) {
+  const to = travelExits(state).find(id => placeById[id]?.towerFloor === here.towerFloor + 1);
+  if (!to) return '';
+  const floor = placeById[to].towerFloor;
+  const locked = canEnterFloor(state,floor).reason || '';
+  const name = String(chartedPlace(state,placeById[to]).name).replace(/^\d+층\s*·?\s*/u,'');
+  return renderButton({action:'move',className:'d3-climb'+(locked ? ' is-locked' : ''),
+    attrs:`data-id="${h(to)}" data-turn="${state.turn}" aria-label="${h(floor+'층으로 오르기'+(locked ? ' · '+locked : ''))}"${locked ? ' title="'+h(locked)+'"' : ''}${state.pendingReply || locked ? ' disabled' : ''}`,
+    contentHTML:`<span class="d3-climb-cost">${h(locked ? '잠김 · '+locked : '다음 층 · '+name)}</span><span class="d3-climb-label">${sigil('move')}<strong>${h(floor)}층으로 오르기</strong></span>`});
 }
 
 export function sceneReadingTitle(state) {
@@ -508,7 +537,9 @@ function sceneLinkedActions(state) {
     attrs:`data-turn="${state.turn}" aria-haspopup="dialog" title="모닥불에서 시간 보내기 · 다음 날까지 쉬기"${disabled}`,
     contentHTML:`${icon('flame')}<span>모닥불</span>`,
   });
-  return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${inspectBtn}${scenePopupTriggers()}${townInnButton(state)}${campfireBtn}${rpFocusButton(state)}</div>`;
+  return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${renewalLayout()
+    ? inspectBtn+townInnButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers()
+    : inspectBtn+scenePopupTriggers()+townInnButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
 }
 
 export function sceneArtwork(state,{controls=true}={}) {
@@ -584,6 +615,16 @@ export function scenePoster(state) {
   </section>`;
 }
 
+/** 리뉴얼 「층 들어서기」 표제에 쓸 정보. 탑 안의 층이 아니면 null. */
+export function chapterInfo(state) {
+  const here = chartedPlace(state,placeById[state.place]);
+  if (!Number.isInteger(here.towerFloor) || here.towerFloor < 1) return null;
+  const region = String(here.region || '');
+  const ctx = floorSceneContext(state);
+  return {zone:(region.includes(' · ') ? region.split(' · ').at(-1) : region) || here.name, floor:here.towerFloor,
+    boss:Boolean(ctx?.boss) && !state.tower?.clearedFloors?.includes(here.towerFloor), description:here.description || ''};
+}
+
 function d3Meter(label, current, max, tone) {
   const cur = Number.isFinite(current) ? current : 0, top = Number.isFinite(max) && max > 0 ? max : 0;
   const pct = top ? Math.max(0, Math.min(100, Math.round(cur * 100 / top))) : 0;
@@ -630,9 +671,10 @@ export function d3SheetHead(statusTab = 'status') {
     <button type="button" class="d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
 }
 
-const DOCK = [['status','stat','능력'],['quest','quest','임무'],['bag','bag','가방'],['job','job','전직'],['gear','gear','장비']];
+const DOCK = [['status','stat','능력'],['job','job','전직'],['gear','gear','장비'],['bag','bag','가방']];
 export function sceneDock(statusTab = 'status', notebookOpen = false, state = null) {
-  const money = state ? formatMoney(statusData(state).currency.amount) : '';
+  const money = state ? moneyParts(statusData(state).currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
+    .map(unit => String(unit.label).replace(/화$/u,'')+' '+unit.amount.toLocaleString('ko-KR')).join(' · ') : '';
   return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${h(money)}</span>` : ''}${DOCK.map(([id,mark,label]) =>
     `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}</button>`).join('')}</nav>`;
 }

@@ -36,7 +36,7 @@ import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, upd
 import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, shortcutHelpPopover, createView, characterView, journalView, companionView} from './ui/views.js';
+import {exitLabel, objective, sceneView, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo} from './ui/views.js';
 import {focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -52,6 +52,7 @@ import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHea
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
+import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel} from './ui/field-kit.js';
 import {updateCargoSelection} from './ui/dungeon-supply-controls.js';
 import {gameSettingsView, GAME_SETTINGS_ICON} from './ui/game-settings.js';
@@ -92,6 +93,13 @@ const infoPanels = {
 };
 const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[980,700], character:[1000,720], companion:[960,700], atlas:[1000,720], cat:[1180,780]});
 bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
+// 리뉴얼: 탑의 새 층에 처음 들어서면 구역 표제를 잠깐 띄운다(저장 기록마다 층별로 한 번).
+function announceChapter(previousPlace) {
+  if (!renewalWindows() || !state || previousPlace === null || previousPlace === state.place) return;
+  const info = chapterInfo(state);
+  if (!info || !chapterDue(state.id, state.place)) return;
+  showChapter($('game'), info);
+}
 function renewalWindows() { return document.documentElement.dataset.visualTheme === 'd3'; }
 const panels = {...infoPanels,map:['지도','git-branch','탑 안팎 경로도'],settings:['설정',GAME_SETTINGS_ICON,'게임 설정']};
 const playWindows = createPlayWindows(windowLayer,{
@@ -166,7 +174,7 @@ function cacheDraft() {
 
 const playing = () => Boolean(state && !creating && !campaignPrompt && !fault);
 const motion = bindPlayMotion(document, () => playing() ? state.id : null);
-const sceneSections = ['.d3-left','.play-rail','.vx-scene-art','.scene-popovers','.stage-reading','[data-d3-actions]','[data-composer-choices]','.scene-dock'];
+const sceneSections = ['.d3-left','.play-rail','.vx-scene-art','.scene-popovers','.stage-reading','[data-d3-actions]','[data-composer-choices]','.d3-mode-tabs','.scene-dock'];
 const sourceMarkup = new WeakMap();
 const toolRender = new WeakMap();
 const mapViewports = new WeakMap();
@@ -885,6 +893,7 @@ function showPlay() {
     current.replaceWith(replacement);
     if (selector === '.stage-reading' && previousTurn !== state.turn) motion.reveal(replacement.querySelector('.stage-prose'));
   }
+  announceChapter(shownPlace);
   shownPlace = state.place;
   if (!rail.isConnected && openDetails.size) {
     for (const detail of desk.querySelectorAll('[data-notebook-detail]')) {
@@ -917,7 +926,7 @@ function show() {
 }
 
 function renderGame() {
-  if (!playing()) scenePopovers.close();
+  if (!playing()) { scenePopovers.close(); closeChapter(); }
   windowLayer.hidden = !playing();
   header();
   if (!playing()) motion.sync();
@@ -2422,6 +2431,8 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'toggle-rp-focus' || action === 'toggle-stay') {
+    // 리뉴얼 입력줄의 행동/대화 갈피: 이미 그 방식이면 아무것도 하지 않는다.
+    if (button.dataset.want && (button.dataset.want === 'on') === (state.ui.rpFocus === true)) return;
     if (!canAct()) return;
     rememberDraft($('draft'));
     if (await updateUI((ui,next) => {
@@ -2431,7 +2442,7 @@ document.addEventListener('click',async event => {
     })) {
       sfx.play('click');
       show();
-      content.querySelector('[data-act="toggle-rp-focus"]')?.focus({preventScroll:true});
+      (renewalWindows() && content.querySelector('.d3-mode-tabs [aria-pressed="true"]') || content.querySelector('[data-act="toggle-rp-focus"]'))?.focus({preventScroll:true});
       const active = isRpFocusMode(state);
       const msg = active
         ? '롤플레잉 집중 모드: 빠른 이동·시간 경과·캐릭터 등장과 행동을 나레이션대로 허용하며 행동 선택지를 숨깁니다.'
