@@ -2274,3 +2274,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-pros
 html[data-visual-theme="d3"] .app .scene-wa-select:not(.floor-map__zone-select,.stage-font-select,.model-quick-select):focus-within::part(combobox) { border-color:var(--console-border); }
 html[data-visual-theme="d3"] .app .scene-wa-select:is(.stage-font-select,.model-quick-select):focus-within::part(combobox) { border-color:transparent; }
 html[data-visual-theme="d3"] .app :is(input,textarea,select):is(:focus,:focus-visible) { outline:none !important; box-shadow:none !important; }
+
+/* -----------------------------------------------------------------------------
+   40. 모달: 딤 뒤는 눌리지도 반응하지도 않는다 (d3-modal.js가 표식을 붙인다)
+   ----------------------------------------------------------------------------- */
+html[data-visual-theme="d3"].d3-modal-open #game { pointer-events:none; }
+html[data-visual-theme="d3"].d3-modal-open #game :is(.d3-modal-active,dialog[open]) { pointer-events:auto; }
+/* 수첩은 장면 칸 안에서 떠서 윗줄을 덮지 못하므로, 윗줄도 같이 어둡게 */
+html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness(.38); }
