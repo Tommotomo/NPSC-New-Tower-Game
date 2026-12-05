@@ -7,6 +7,14 @@ const DOMAIN_FIELDS = [
 ];
 const ALLOWED_ROOTS = new Set(DOMAIN_FIELDS);
 
+// 등반자 이미지(두상·반신)는 턴 기록에 넣지 않는다. 용량이 크고, 되감아도 사용자가 올린 그림은 그대로 둔다.
+const PORTRAIT_KEYS = ['avatar', 'bodyAvatar'];
+const withoutPortraits = player => {
+  const rest = {...player};
+  for (const key of PORTRAIT_KEYS) delete rest[key];
+  return rest;
+};
+
 const isPlain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export function captureTurnDomain(state) {
@@ -14,8 +22,7 @@ export function captureTurnDomain(state) {
   for (const key of DOMAIN_FIELDS) {
     if (key === 'affinityCheckpoint' && state[key] === undefined) continue;
     if (key === 'player' && state.player) {
-      const {avatar: _avatar, ...rest} = state.player;
-      out.player = structuredClone(rest);
+      out.player = structuredClone(withoutPortraits(state.player));
     } else {
       out[key] = structuredClone(state[key]);
     }
@@ -53,8 +60,7 @@ export function turnDomainChanges(before, after) {
   for (const key of DOMAIN_FIELDS) {
     const value = state => {
       if (key !== 'player' || !state.player) return state[key];
-      const {avatar: _avatar, ...profile} = state.player;
-      return profile;
+      return withoutPortraits(state.player);
     };
     reverseChanges(value(before),value(after),[key],delta);
   }
@@ -75,7 +81,7 @@ function validUndoPath(path) {
 }
 
 function applyUndoEntries(state, undo) {
-  const savedAvatar = state.player?.avatar;
+  const saved = Object.fromEntries(PORTRAIT_KEYS.map(key => [key, state.player?.[key]]));
   for (const [path, value] of undo) {
     if (!validUndoPath(path)) continue;
     if (path.length === 1) {
@@ -97,8 +103,8 @@ function applyUndoEntries(state, undo) {
     if (value === undefined) delete target[path.at(-1)];
     else target[path.at(-1)] = structuredClone(value);
   }
-  if (state.player && savedAvatar !== undefined && !Object.hasOwn(state.player, 'avatar')) {
-    state.player.avatar = savedAvatar;
+  for (const key of PORTRAIT_KEYS) {
+    if (state.player && saved[key] !== undefined && !Object.hasOwn(state.player, key)) state.player[key] = saved[key];
   }
 }
 

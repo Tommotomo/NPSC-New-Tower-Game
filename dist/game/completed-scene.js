@@ -43,7 +43,7 @@ function restoreChanges(next,changes) {
 // Display settings and save revisions may change while a request is in flight.
 function currentStamp(state,index) {
   const payload=domain(state);
-  const {avatar,...player}=state.player;
+  const {avatar,bodyAvatar,...player}=state.player;
   // Keep replay stamps from saves made before the player could choose a gender.
   if (!player.gender) delete player.gender;
   payload.player=player;
