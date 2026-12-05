@@ -138,7 +138,7 @@ function renderStatRadar(attributes) {
       return `<rect data-radar-vertex="${i}" data-radar-target-x="${tx}" data-radar-target-y="${ty}" x="${tx}" y="${ty}" width="5" height="5" fill="var(--bg-panel)" stroke="${Number.isFinite(p.val) ? 'var(--point)' : 'var(--border-strong)'}" stroke-width="1.4"${hasAny ? '' : ' opacity="0"'}/>`;
     }).join('')}
     ${hasAny ? '' : `<text x="${cx}" y="${cy + 3}" text-anchor="middle" font-size="9" font-weight="700" fill="var(--ink-muted)" letter-spacing="0.08em">${themeLabel('UNRECORDED', '미기록', {svg:true})}</text>`}
-    ${pts.map(p => `<text x="${p.lx.toFixed(1)}" y="${(p.ly + 3).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink-secondary)">${h(p.code)}</text>`).join('')}
+    ${pts.map(p => `<text x="${p.lx.toFixed(1)}" y="${(p.ly + 3).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink-secondary)"><tspan class="d3-hide">${h(p.code)}</tspan><tspan class="d3-only">${h(RADAR_KOREAN[p.code] || p.code)}</tspan></text>`).join('')}
   </svg>`;
 }
 
@@ -194,6 +194,7 @@ function cover(state, model) {
     </header>`;
 }
 
+const RADAR_KOREAN = {STR:'근력', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운'};
 const signedScore = score => (score > 0 ? '+' + score : String(score));
 
 function buildRelationEntries(model) {
@@ -412,7 +413,8 @@ function questSheet(state, model) {
   const liveById = new Map(kit.quests.map(q => [q.id, q]));
   const done = mission.status === 'completed';
   const kindLabel = mission.status === 'opening' ? '등반 경로' : '조사 목표';
-  const statusTag = done ? 'CLEAR ✓' : 'ACTIVE';
+  const kindTone = mission.status === 'opening' ? 'route' : 'goal';
+  const statusTag = done ? themeLabel('CLEAR ✓','완료 ✓') : themeLabel('ACTIVE','진행 중');
 
   const primaryCard = done
     ? `<details class="sb-quest-done" data-notebook-detail="quest-primary">
@@ -429,14 +431,14 @@ function questSheet(state, model) {
       </details>`
     : `<article class="sb-quest-card">
         <div class="sb-quest-top">
-          <span class="sb-quest-kind dossier-mono">${h(kindLabel)}</span>
-          <span class="sb-quest-state dossier-mono">${h(statusTag)}</span>
+          <span class="sb-quest-kind dossier-mono" data-kind="${kindTone}">${h(kindLabel)}</span>
+          <span class="sb-quest-state dossier-mono">${statusTag}</span>
         </div>
         <h4 class="sb-quest-title" ${emphasis}>${h(mission.name)}</h4>
         <p class="sb-quest-desc">${h(mission.text)}</p>
         <div class="sb-quest-foot">
           <span class="sb-quest-reward" ${helper}>${mission.reward ? '보상: <b>' + h(mission.reward) + '</b>' : h(mission.statusLabel)}</span>
-          ${actionButton('MAP ↗', 'focus-objective', '', 'sb-map-link dossier-mono')}
+          ${actionButton('MAP ↗', 'focus-objective', '', 'sb-map-link dossier-mono', '', '지도 ↗')}
         </div>
       </article>`;
 
@@ -477,9 +479,11 @@ function questSheet(state, model) {
         : live?.boardKind === 'daily' ? '일일 의뢰'
         : live?.boardKind === 'arrival' ? (live.reasonTag ? `현장 · ${live.reasonTag}` : '현장 랜덤')
         : live?.dynamic ? 'RP 의뢰' : '현장 의뢰';
+      const kindTone = live?.job ? 'job' : (live?.followup || live?.bond) ? 'bond' : live?.boardKind === 'daily' ? 'daily'
+        : live?.boardKind === 'arrival' ? 'field' : live?.dynamic ? 'rp' : 'field';
       return `<article class="sb-quest-card is-field${qReady ? ' is-ready' : ''}">
         <div class="sb-quest-top">
-          <span class="sb-quest-kind dossier-mono">${h(kindLabel)}</span>
+          <span class="sb-quest-kind dossier-mono" data-kind="${kindTone}">${h(kindLabel)}</span>
           <span class="sb-quest-state dossier-mono">${h(quest.statusLabel)}</span>
         </div>
         ${renderDisclosure({
@@ -506,6 +510,8 @@ function questSheet(state, model) {
            : live?.boardKind === 'daily' ? '일일 의뢰'
            : live?.boardKind === 'arrival' ? '현장 랜덤'
            : live?.dynamic ? 'RP 의뢰' : '현장 의뢰';
+      const kindTone = live?.job ? 'job' : (live?.followup || live?.bond) ? 'bond' : live?.boardKind === 'daily' ? 'daily'
+        : live?.boardKind === 'arrival' ? 'field' : live?.dynamic ? 'rp' : 'field';
          return `<details class="sb-quest-done" data-notebook-detail="quest-${h(quest.id)}">
            <summary class="sb-quest-done-row">
              <span class="sb-quest-done-check dossier-mono" aria-hidden="true">✓</span>

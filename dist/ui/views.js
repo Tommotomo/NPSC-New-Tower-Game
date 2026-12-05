@@ -37,6 +37,7 @@ import { campaignOpeningTitle, isCampaignOpening } from '../game/campaign-openin
 import { gameNumber } from './play-motion.js';
 import { npcPortrait, objectiveTargetRoom, operatorPortrait } from './tactical-intel.js';
 import { sceneFontSelectHTML } from './display-prefs.js';
+import { npcProgress } from '../game/npc-progression.js';
 import { sceneEncounterBars } from './encounter-bar.js';
 import { expeditionActionPad } from './expedition-action-pad.js';
 import { jobRecordSection } from './job-record.js';
@@ -603,7 +604,7 @@ export function scenePoster(state) {
       <div class="scene-poster-rule" aria-hidden="true"></div>
       <h2 class="scene-poster-title">${h(zone || here.name)}</h2>
       <p class="scene-poster-sub">${h(placeName)}</p>
-      <p class="scene-poster-meta">${h(clock)} · ${h(weather)}</p>
+      <p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>
       <button type="button" class="scene-poster-link" data-act="d3-scenery">풍경 넓게 보기</button>
     </section>`;
   }
@@ -611,7 +612,7 @@ export function scenePoster(state) {
     <span class="scene-poster-kicker">${h(region || '탑 바깥')}</span>
     <h2 class="scene-poster-title">${h(here.name)}</h2>
     <div class="scene-poster-rule" aria-hidden="true"></div>
-    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock)} · ${h(weather)}</p><span class="scene-poster-depth"><b>0</b> 층 아래</span></div>
+    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p><span class="scene-poster-depth"><b>0</b> 층 아래</span></div>
     <button type="button" class="scene-poster-link" data-act="d3-scenery">풍경 넓게 보기</button>
   </section>`;
 }
@@ -641,10 +642,14 @@ export function d3Left(state) {
   const mates = roster.travellers.filter(name => name !== state.player?.name).slice(0, 4).map(name => {
     const hp = companionHealth(state, name);
     const pct = hp?.maximum ? Math.max(0, Math.min(100, Math.round(hp.current * 100 / hp.maximum))) : 0;
+    const grow = npcProgress(state, name);
+    const xpPct = grow?.nextXp ? Math.max(0, Math.min(100, Math.round(grow.xp * 100 / grow.nextXp))) : 0;
     return `<button type="button" class="d3-mate" data-act="open-panel" data-id="companion" aria-label="${h(name)} 동행 정보">
       <span class="d3-mate-face">${npcPortrait(name, state)}</span>
-      <span class="d3-mate-body"><strong>${h(name)}</strong><span class="d3-meter-bar is-thin" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></span>
-      <small>체력 ${h(hp?.current ?? '?')} / ${h(hp?.maximum ?? '?')}</small></span></button>`;
+      <span class="d3-mate-body"><strong>${h(name)}</strong>
+      <span class="d3-mate-hp"><span>체력</span><span><b>${h(hp?.current ?? '?')}</b> / ${h(hp?.maximum ?? '?')}</span></span>
+      <span class="d3-meter-bar is-thin" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></span>
+      <span class="d3-meter-bar is-xp" role="img" aria-label="경험치 ${xpPct}%"><i style="width:${xpPct}%"></i></span></span></button>`;
   }).join('');
   return `<aside class="d3-left" aria-label="지금 있는 곳과 일행">
     ${scenePoster(state)}
@@ -655,7 +660,7 @@ export function d3Left(state) {
         <span class="d3-hero-body">
           <strong class="d3-hero-name">${h(model.identity.name)}</strong>
           <span class="d3-hero-job">${h(model.career.title || '견습')} · ${h(model.career.level)}레벨</span>
-          ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}
+          ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
         </span>
       </button>
       ${mates ? `<div class="d3-mates">${mates}</div>` : ''}
@@ -672,12 +677,15 @@ export function d3SheetHead(statusTab = 'status') {
     <button type="button" class="d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
 }
 
-const DOCK = [['status','stat','능력'],['job','job','전직'],['gear','gear','장비'],['bag','bag','가방']];
+const DOCK = [['status','stat','능력'],['gear','gear','장비'],['job','job','전직'],['bag','bag','가방']];
 export function sceneDock(statusTab = 'status', notebookOpen = false, state = null) {
   const money = state ? moneyParts(statusData(state).currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
     .map(unit => String(unit.label).replace(/화$/u,'')+' '+unit.amount.toLocaleString('ko-KR')).join(' · ') : '';
   return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${h(money)}</span>` : ''}${DOCK.map(([id,mark,label]) =>
-    `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}</button>`).join('')}</nav>`;
+    // 가방은 수첩이 아니라 의뢰·보급 창의 가방 갈피를 연다.
+    id === 'bag'
+      ? `<button type="button" class="scene-dock-btn" data-act="open-panel" data-id="field" data-field-tab="bag" aria-haspopup="dialog" aria-label="가방" title="가방 (의뢰·보급)">${sigil(mark)}</button>`
+      : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}</button>`).join('')}</nav>`;
 }
 
 export function sceneView({state, companion, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', editingLogId = null, confirmingRewind = null}) {

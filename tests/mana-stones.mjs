@@ -87,8 +87,8 @@ test('the gem slots render as their own cards with a slot-targeted equip button'
   const view=fieldView(s);
   const html=equipmentPanel(view.equipment,view.revision,false);
   assert.match(html,/1 \/ 5 장착/);
-  assert.match(html,/GEM · 마력석 Ⅰ/);
-  assert.match(html,/GEM · 마력석 Ⅱ/);
+  assert.match(html,/GEM · (?:<\/span>)?마력석 Ⅰ/);
+  assert.match(html,/GEM · (?:<\/span>)?마력석 Ⅱ/);
   // 첫 칸에 끼운 돌은 둘째 칸 후보에 다시 나오지 않는다.
   const second=html.slice(html.indexOf('data-equipment-slot="stone2"'));
   assert.ok(second.includes(`data-id="${vit.id}" data-slot="stone2"`));

@@ -51,7 +51,7 @@ export function equipmentPanel(equipment, revision, busy) {
     return `<section class="equipment-slot equip-slot-card${item ? ' is-equipped' : ''}" data-equipment-slot="${h(slot.id)}" aria-label="${h(slot.label)}">
       <div class="equip-slot-head">
         <div class="equip-slot-kicker dossier-mono">
-          <h5 tabindex="-1" data-equipment-heading class="slot-code">${h(code)} · ${h(slot.label)}</h5>
+          <h5 tabindex="-1" data-equipment-heading class="slot-code"><span class="d3-hide">${h(code)} · </span>${h(slot.label)}</h5>
           ${item?.condition ? `<span class="cond-dot${isWarn ? ' is-warn' : ''}" aria-hidden="true">${h(item.condition)}</span><span class="sr-only">장비 상태 · ${h(item.condition)}</span>` : ''}
         </div>
         ${item ? `<div class="equip-slot-btns">${wearButton(item, slot, revision, true, busy, 'eq-mini-btn is-unequip')}</div>` : ''}

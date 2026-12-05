@@ -5,7 +5,7 @@ import {cityActions} from './game/city-exploration.js';
 import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js';
 import {districtById,districtGoId,districtTripTarget,inDistrict,mapDistricts} from './game/districts.js';
 import {chooseCampfireTime, chooseInnStay} from './ui/campfire.js';
-import {correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
+import {worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
 // Define <wa-select> before the first render. A deferred import let every saved
 // model's <wa-option> paint as plain stacked text until the chunk arrived.
 import './ui/scene/vendor/components/select.js';
@@ -743,7 +743,7 @@ function header() {
     const activeObjective = isRpFocusMode(state) ? `롤플레잉 집중 · ${here.name}` : objective(state);
     const weather = worldWeather(state).label;
     targetBar = `
-      <span class="top-d3-clock" aria-label="지금 시각과 날씨"><span class="top-d3-line" aria-hidden="true"></span>${h(formatWorldClock(state))} · ${h(weather)}</span>
+      <span class="top-d3-clock" aria-label="지금 시각과 날씨"><span class="top-d3-line" aria-hidden="true"></span>${h(formatWorldClock(state).replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</span>
       <button type="button" class="top-objective-bar" data-act="focus-objective" title="지도에서 목표 지점 포커스">
         <span class="diamond top-obj-diamond" aria-hidden="true"></span>
         <span class="dossier-mono top-obj-k">${themeLabel('TARGET','목적지')}</span>

@@ -2496,3 +2496,168 @@ html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open
 html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options { display:flex; border:1px solid var(--d3-ln); }
 html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label { flex:1; margin:0 !important; border:0 !important; border-right:1px solid var(--d3-ln) !important; height:var(--g-seg) !important; }
 html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label:last-child { border-right:0 !important; }
+
+/* =============================================================================
+   43. 등반자 수첩 리뉴얼 (시안 D3-NStat·NGear·NJob·NQuest): 세로 갈피 4 · 가방 갈피 없음
+   ============================================================================= */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook>.sb-book {
+    display:grid !important; grid-template-columns:150px minmax(0,1fr) 440px !important; grid-template-rows:var(--g-head) minmax(0,1fr) auto !important; height:100%; min-height:0; gap:0 !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .d3-sheet-head { grid-column:1 / -1 !important; grid-row:1 !important; margin:0; }
+  /* 세로 갈피 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-index { grid-column:1 !important; grid-row:2 !important; padding:12px 0 0 !important; margin:0 !important; border-right:1px solid var(--d3-ls); background:none; min-height:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs { display:flex !important; flex-direction:column !important; gap:0 !important; height:auto !important; padding:0 !important; margin:0 !important; border:0 !important; background:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .notebook-open>.status-notebook .sb-tabs>button[role="tab"] {
+    order:0; width:100% !important; height:54px !important; min-height:54px; padding:0 18px !important; margin:0 !important; display:flex !important; align-items:center; justify-content:flex-start; gap:12px;
+    background:none !important; border:0 !important; border-left:3px solid transparent !important; border-radius:0 !important; box-shadow:none !important;
+    font-family:var(--d3-ui) !important; font-size:14px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t2) !important; text-align:left;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .notebook-open>.status-notebook .sb-tabs>button[role="tab"][aria-selected="true"] {
+    background:linear-gradient(90deg,rgba(255,110,32,.24),rgba(255,110,32,0) 92%) !important; border-left-color:var(--d3-em) !important; color:var(--d3-t1) !important; font-weight:600 !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs>button[role="tab"] .tab-sigil { width:20px; height:20px; flex:none; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs>button[role="tab"][aria-selected="true"] .tab-sigil { color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs>button[data-id="status"] { order:1 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs>button[data-id="gear"] { order:2 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs>button[data-id="job"] { order:3 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs>button[data-id="quest"] { order:4 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-tabs>button[data-id="bag"] { display:none !important; }
+  /* 갈피 아래: 재화 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-currency-bar {
+    grid-column:1 !important; grid-row:3 !important; margin:0 !important; padding:14px 18px 16px !important; display:flex; flex-direction:column; align-items:flex-start; gap:8px;
+    border:0; border-top:1px solid var(--d3-ls); border-right:1px solid var(--d3-ls); background:none;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-coins { display:flex; flex-wrap:wrap; font-size:12px; color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-coin-item + .sb-coin-item::before { margin:0 5px 0 3px; }
+
+  /* 장 본문: 기본은 갈피 오른쪽 전체 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets {
+    grid-column:2 / -1 !important; grid-row:2 / 4 !important; margin:0 !important; padding:20px 24px 24px !important; overflow:auto; min-height:0; background:none !important; border:0 !important; scrollbar-width:none;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook:not(:has([data-sb-page="status"]:not([hidden]))) :is(.sb-unit-info,.sb-meters,.sb-portrait-box) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook:not(:has([data-sb-page="status"]:not([hidden]))) .sb-sheets :is(.sb-page,.sb-page *) { --ink-primary:var(--d3-t1); }
+
+  /* ---- 능력: 가운데 반신 · 아래 Lv/체력/마나/경험치 · 오른쪽 양피지(그래프 + 2열 투자) ---- */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook:has([data-sb-page="status"]:not([hidden])) .sb-sheets {
+    grid-column:3 !important; grid-row:2 / 4 !important; margin:20px 20px 20px 0 !important; padding:20px 24px !important; background:var(--d3-pp) !important; color:var(--d3-pp-ink);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-unit-info { grid-column:2 !important; grid-row:2 !important; align-self:start; margin:22px 0 0 28px !important; z-index:2; display:flex; flex-direction:column; gap:8px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-unit-info h2 { font-family:var(--d3-disp); font-size:34px; font-weight:600; line-height:1.2; margin:0; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-portrait-box {
+    grid-column:2 !important; grid-row:2 / 4 !important; position:relative !important; width:auto !important; height:auto !important; margin:0 !important; align-self:stretch; justify-self:stretch; overflow:hidden;
+    border:0 !important; background:radial-gradient(circle at 50% 50%,rgba(255,110,32,.40),rgba(255,110,32,.08) 30%,transparent 46%) !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-portrait-box::before {
+    content:""; position:absolute; left:50%; top:50%; width:520px; height:220px; margin:-110px 0 0 -260px; border:1px solid rgba(255,110,32,.5); border-radius:50%; transform:rotate(-14deg); background:none; inset:auto; left:50%; top:50%;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-portrait-box>:is(img,svg,.dossier-portrait-svg,.dossier-portrait-img) {
+    position:absolute !important; left:50% !important; bottom:96px !important; top:auto !important; width:min(400px,86%) !important; height:calc(100% - 120px) !important; transform:translateX(-50%) !important;
+    object-fit:contain !important; object-position:50% 100% !important; border:0 !important; background:none !important;
+    -webkit-mask-image:linear-gradient(180deg,#000 82%,transparent); mask-image:linear-gradient(180deg,#000 82%,transparent);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-portrait-box:has(.dossier-portrait-img)>svg { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-portrait-box::after { left:50% !important; right:auto !important; bottom:128px !important; top:auto !important; transform:translateX(-50%); font-size:40px !important; color:rgba(239,230,214,.2) !important; white-space:nowrap; z-index:1; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-lv-badge { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-meters {
+    grid-column:2 !important; grid-row:3 !important; align-self:end; margin:0 28px 22px !important; z-index:2; display:grid !important; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px !important;
+    padding:14px 18px; background:rgba(27,21,18,.88); border:1px solid var(--d3-ls);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-meters>.sb-meter { margin:0; min-width:0; }
+  /* 양피지 안: 그래프 다시 보이고, 투자 줄은 2열 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-radar-card>:is(.sb-radar-svg,svg) { display:block !important; width:230px; height:auto; margin:0 auto; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-radar-head { display:flex !important; justify-content:space-between; align-items:baseline; font-size:12px; color:#6B5E4C; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-radar-head>span:first-child { font-size:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-radar-head>span:first-child::before { content:"Parameter"; font-family:var(--d3-num); font-style:italic; font-size:17px; color:#6B5E4C; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-growth { margin-top:6px; padding-top:10px; border-top:1px solid #CBBFA6; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-growth-head h3 { font-size:16px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-grid.sb-attributes { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; column-gap:22px !important; row-gap:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell.sb-growth-cell { height:44px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-v { font-size:22px; }
+
+  /* ---- 장비: 초상 없이 장착 칸 5개를 한 줄로 ---- */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equipment-panel,
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] :is(.equip-grid,.equipment-slots,.equip-slots) { display:grid !important; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; align-items:stretch; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-card {
+    display:flex; flex-direction:column; gap:8px; min-height:168px; margin:0; padding:14px 12px; background:#241C17; border:1px solid var(--d3-ln); border-radius:0; text-align:center; color:var(--d3-t1);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-card:not(.is-equipped) { background:transparent; border:1px dashed #4A3C30; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-card :is(h5,strong,span,small,b,em,summary) { color:inherit; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-head { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .slot-code { margin:0; font-family:var(--d3-ui); font-size:12px; font-weight:400; letter-spacing:0; color:var(--d3-t3) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-top { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-ico-frame { width:56px; height:56px; display:grid; place-items:center; background:#1B1512; border:1px solid var(--d3-ls); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-ico-frame img { width:40px; height:40px; image-rendering:pixelated; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-card small { font-size:11px; color:var(--d3-t2) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] :is(.sb-block-label,.equip-panel-head) { grid-column:1 / -1; font-family:var(--d3-disp); font-size:16px; font-weight:600; letter-spacing:0; color:var(--d3-t1) !important; margin:16px 0 4px; padding-top:14px; border-top:1px solid var(--d3-ls); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .eq-mini-btn { height:var(--g-btn-sm); padding:0 12px; font-size:12px; border-radius:0; background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1); font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .eq-mini-btn.is-primary { background:var(--d3-em); border-color:var(--d3-em); color:#1B1512; }
+
+  /* ---- 전직 · 임무: 어두운 바탕 위 카드 ---- */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook :is([data-sb-page="job"],[data-sb-page="quest"],[data-sb-page="gear"]) { color:var(--d3-t1); --ink-primary:var(--d3-t1); --ink-secondary:var(--d3-t2); --ink-muted:var(--d3-t3); --border-hair:var(--d3-ls); --border-strong:var(--d3-ln); --bg-input:transparent; --bg-elevated:#241C17; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook :is([data-sb-page="job"],[data-sb-page="quest"],[data-sb-page="gear"]) :is(h3,h4,h5,strong,b,p,span,small,li,dt,dd,summary,label) { color:inherit; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook :is([data-sb-page="job"],[data-sb-page="quest"],[data-sb-page="gear"]) :is(small,.is-muted,dt,.sb-block-label) { color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"] :is(.sb-quest-list,.sb-quests) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; align-content:start; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"][hidden] { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"]>:not(.sb-quest-card,.sb-quest-list,.sb-quests) { grid-column:1 / -1; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"] .sb-quest-card { margin:0; padding:14px 16px; background:#241C17; border:1px solid var(--d3-ln); border-radius:0; box-shadow:none; display:flex; flex-direction:column; gap:8px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"] .sb-quest-card.is-ready { border-color:var(--d3-em); }
+}
+/* 임무 분류 뱃지 색 (좁은 화면에서도) */
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind { display:inline-flex; align-items:center; height:20px; padding:0 7px; border:0; background:#C9BBA5; color:#1B1512 !important; font-family:var(--d3-ui); font-size:11px; font-weight:600; letter-spacing:0; white-space:nowrap; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[data-kind="route"] { background:#FF6E20; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[data-kind="goal"] { background:#EDBE5A; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[data-kind="job"] { background:#B48AE0; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[data-kind="bond"] { background:#E58FA8; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[data-kind="daily"] { background:#6FB2C9; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[data-kind="field"] { background:#8CC08A; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-quest-kind[data-kind="rp"] { background:#C9BBA5; }
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .notebook-open>.status-notebook .sb-tabs>button[role="tab"][data-id="status"] { order:1 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .notebook-open>.status-notebook .sb-tabs>button[role="tab"][data-id="gear"] { order:2 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .notebook-open>.status-notebook .sb-tabs>button[role="tab"][data-id="job"] { order:3 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .notebook-open>.status-notebook .sb-tabs>button[role="tab"][data-id="quest"] { order:4 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .notebook-open>.status-notebook .sb-tabs>button[role="tab"][data-id="bag"] { display:none !important; }
+  /* 장비: 장착 칸 5개 한 줄 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equipment-panel { display:block !important; background:none; border:0; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-panel-head { display:flex; justify-content:space-between; align-items:baseline; margin:0 0 14px; padding:0; border:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-panel-head h4 { margin:0; font-family:var(--d3-disp); font-size:17px; font-weight:600; letter-spacing:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-rack { display:grid !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:10px; align-items:stretch; width:auto !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="gear"] .equip-slot-card { width:auto !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook :is([data-sb-page="quest"],[data-sb-page="job"],[data-sb-page="gear"]) :is(.sb-quest-action-btn,.sb-map-link,.sb-shortcut,.tower-btn.secondary) { color:var(--d3-t1) !important; border-color:var(--d3-ln) !important; background:transparent !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"] .sb-map-link { height:24px !important; padding:0 2px !important; border:0 !important; border-bottom:1px solid var(--d3-ln) !important; font-size:12px !important; font-family:var(--d3-ui) !important; letter-spacing:0; color:var(--d3-t2) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook [data-sb-page="quest"] .sb-quest-actions { display:flex; gap:8px; align-items:center; justify-content:flex-end; }
+}
+html[data-visual-theme="d3"] svg tspan.d3-hide { display:none; }
+
+/* =============================================================================
+   44. 메인 왼쪽 일행 칸 (시안 D3-NParty): 큰 두상 · 경험치 줄 · 동료 체력 한 줄 고정
+   ============================================================================= */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party { display:flex; flex-direction:column; gap:14px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero { display:flex; align-items:stretch; gap:16px; padding:0; background:none; border:0; text-align:left; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-face { position:relative; flex:none; width:108px; height:136px; border:1px solid var(--d3-ln); overflow:hidden; background:var(--d3-g1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-face::after { content:""; position:absolute; inset:auto 0 0 0; height:40px; background:linear-gradient(180deg,transparent,rgba(255,110,32,.32)); pointer-events:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-face :is(img,svg) { object-fit:cover; object-position:50% 12%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-body { display:flex; flex-direction:column; justify-content:flex-end; gap:7px; flex:1; min-width:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-name { font-family:var(--d3-disp); font-size:22px; font-weight:600; line-height:1.2; order:1; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-job { order:0; font-size:12px; color:var(--d3-t3); margin:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-body>.d3-meter { order:2; margin:0; display:flex; flex-direction:column; gap:5px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-meter-row { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-meter[data-tone="xp"] .d3-meter-bar>i,
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-meter[data-tone="xp"] .d3-meter-bar>em { background:var(--d3-em); }
+  /* 동료 2열 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mates { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 14px; padding-top:14px; border-top:1px solid var(--d3-ls); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate { display:flex; align-items:flex-start; gap:10px; padding:0; background:none; border:0; text-align:left; min-width:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-face { position:relative; flex:none; width:52px; height:64px; border:1px solid var(--d3-ln); overflow:visible; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-face :is(img,svg) { object-fit:cover; object-position:50% 15%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-face .sb-lv-badge { position:absolute; left:-1px; top:-8px; right:auto; padding:0 4px; font-size:10px; font-weight:600; background:var(--d3-em); color:#1B1512; font-family:var(--d3-ui); letter-spacing:0; z-index:2; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-body { display:flex; flex-direction:column; gap:5px; flex:1; min-width:0; padding-top:2px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-body strong { font-size:13.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-hp { display:flex; justify-content:space-between; align-items:baseline; gap:4px; font-size:11px; color:var(--d3-t3); white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-hp b { color:var(--d3-t1); font-weight:600; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate .d3-meter-bar { display:block; position:relative; height:2px; background:var(--d3-ls); margin:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate .d3-meter-bar.is-xp { height:1px; margin-top:2px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate .d3-meter-bar.is-xp>i { display:block; height:100%; background:var(--d3-em); }
+}
