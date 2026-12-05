@@ -56,7 +56,7 @@ test('사과울 sells its own goods, rents a loft and pays for its field quests'
   s.field.coins=200;
   const view=fieldView(s);
   assert.deepEqual(view.townShops.map(shop=>shop.name),['압착기 헛간 잡화점','허수아비 수선 가게','벌통 언덕 꿀방','압착기 헛간 매대']);
-  assert.deepEqual(view.townShops.at(-1).offers.map(item=>item.id),['item.field.orchard-honey','item.field.scarecrow-straw','item.town.trade-cider','item.town.trade-waxcloth']);
+  assert.deepEqual(view.townShops.at(-1).offers.map(item=>item.id),['item.field.orchard-honey','item.field.scarecrow-straw','item.town.trade-cider','item.town.trade-waxcloth','item.room.seed.z06']);
   assert.ok(fieldKitPanel(s,'shop',{shopId:'general'}).includes('작은 체력 포션'));
 
   // Inn

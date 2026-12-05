@@ -977,6 +977,17 @@ export const townLocalExtras = {
   tower0: {merchant: '문턱도시 원정 보급대', offers: [tradeMap, tradeChalk, barleyRation, herbBundle]},
 };
 
+// 텃밭 씨앗 수급처: 마을마다 서로 다른 씨앗 한 가지를 늘 판다. 탑에서 가까운 마을일수록 낮은 구역의 씨앗이다.
+// 가격을 등록해 두므로 되팔 때는 이 값의 절반이 된다(사서 되파는 차익이 없다).
+export const TOWN_SEEDS = Object.freeze({
+  tower0:['item.yard.seed.z01',3], bellgate:['item.yard.seed.z02',3], redforge:['item.yard.seed.z03',4], sailport:['item.yard.seed.z04',4],
+  floodgarden:['item.room.seed.z05',5], orchardfold:['item.room.seed.z06',6], fourways:['item.room.seed.z07',6], sunveil:['item.room.seed.z08',8],
+  charwood:['item.room.seed.z09',8], sumbi:['item.room.seed.z10',10], cloudanchor:['item.room.seed.z11',10], scalemere:['item.room.seed.z12',12],
+  glimmercove:['item.room.seed.z13',12], promisehold:['item.room.seed.z14',13], snowcrest:['item.room.seed.z15',15], glowmarsh:['item.room.seed.z16',16],
+  feverbloom:['item.room.seed.z17',17], windmane:['item.room.seed.z18',17],
+});
+for (const [place,[id,price]] of Object.entries(TOWN_SEEDS)) townLocalExtras[place].offers.push(offer(id,price));
+
 // 사과울은 종문성 바깥 들녘에 있어 탑 안 도시들보다 한 칸 앞에 둔다.
 const ROUTE_ORDER = ['windmane', 'feverbloom', 'glowmarsh', 'snowcrest', 'promisehold', 'glimmercove', 'scalemere', 'cloudanchor', 'sumbi', 'charwood', 'sunveil', 'fourways', 'orchardfold', 'bellgate', 'redforge', 'sailport', 'floodgarden', 'tower0'];
 
