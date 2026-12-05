@@ -370,6 +370,14 @@ function saveDraft() {
   return state && draftDirty ? updateUI(()=>{}) : saving;
 }
 
+// 입력줄은 쓴 글 길이에 맞춰 여섯 줄까지 늘어난다(그 뒤로는 안쪽 스크롤). 높이는 리뉴얼 화면 결에서만 쓰인다.
+function growDraft(field) {
+  if (!field) return;
+  field.style.setProperty('--composer-h','34px');
+  const need = field.value ? field.scrollHeight : 34;
+  field.style.setProperty('--composer-h',Math.max(34,Math.min(need,132))+'px');
+}
+
 function rememberDraft(field) {
   if (!field || !playing() || field.value === state.ui.draft) return;
   state.ui.draft = field.value;
@@ -936,6 +944,7 @@ function showPlay() {
   form.dataset.turn = String(state.turn);
   const field = $('draft');
   if (field.value !== state.ui.draft) field.value = state.ui.draft;
+  growDraft(field);
   const historyList = content.querySelector('.stage-history');
   if (historyList && previousTurn === state.turn) {
     historyList.open = historyOpen;
@@ -2807,7 +2816,7 @@ document.addEventListener(VISUAL_THEME_EVENT, syncDisplayPrefsUI);
 // 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
 document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('input',event => {
-  if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); }
+  if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); growDraft(event.target); }
   if (event.target.matches?.('[data-kit-search]') && !event.isComposing) {
     const fieldHost = event.target.closest('#window-field');
     if (fieldHost && (fieldTab === 'bag' || fieldTab === 'shop')) {
