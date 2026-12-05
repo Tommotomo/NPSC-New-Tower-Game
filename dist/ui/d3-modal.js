@@ -102,3 +102,8 @@ new MutationObserver(records => {
   if (relevant && !frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
 }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden', 'open']});
 sync();
+
+// 작은 펼침 목록(현재 상태 등)은 바깥을 누르면 닫는다.
+document.addEventListener('click', event => {
+  for (const pop of document.querySelectorAll('details[data-autoclose][open]')) if (!pop.contains(event.target)) pop.open = false;
+});

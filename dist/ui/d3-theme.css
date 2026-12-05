@@ -2951,3 +2951,33 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .encounter-
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rhead>b { overflow:hidden; text-overflow:ellipsis; }
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-pop :is(.expedition-tactic,.expedition-route) { min-height:0 !important; }
+
+/* ---- 55. 주인공 칸 표식: 현재 상태(버프·디버프) 아이콘 + 남은 능력치 ---- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-wrap { position:relative; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status { position:absolute; left:6px; top:6px; z-index:3; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status>summary {
+    list-style:none; display:inline-flex; align-items:center; gap:4px; height:22px; min-width:22px; padding:0 5px; cursor:pointer;
+    background:rgba(27,21,18,.88); border:1px solid var(--d3-ln); color:var(--d3-t1); font-size:11px; line-height:1;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status>summary::-webkit-details-marker { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status>summary svg { width:12px; height:12px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status>summary>b { font-family:var(--d3-num); font-style:italic; font-weight:500; font-size:13px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status.has-bad>summary { border-color:var(--d3-em); color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status:is([open],:hover)>summary { border-color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop {
+    position:absolute; left:-7px; bottom:calc(100% + 8px); width:272px; max-height:320px; overflow:auto; z-index:40; display:flex; flex-direction:column; gap:8px;
+    padding:12px 14px; background:#1E1814; border:1px solid var(--d3-em); box-shadow:0 18px 40px rgba(0,0,0,.55);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop>strong { font-family:var(--d3-disp); font-size:14px; font-weight:600; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop ul { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop li { display:flex; align-items:flex-start; gap:8px; margin:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop li>span { flex:none; height:20px; min-width:38px; padding:0 6px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--d3-ln); font-size:11px; color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop li[data-tone="bad"]>span { border-color:var(--d3-em); color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop li[data-tone="good"]>span { border-color:#5E8A5C; color:#8CC08A; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-pop li>p { margin:0; font-size:12px; line-height:1.6; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-status-empty { margin:0; font-size:12px; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-points {
+    position:absolute; left:0; bottom:0; z-index:3; height:20px; padding:0 7px; border:0; background:var(--d3-em); color:#1B1512; font:inherit; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+}

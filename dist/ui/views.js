@@ -1,3 +1,6 @@
+import {statGrowthView} from '../game/stat-growth.js';
+import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
+import {combatRoundView} from '../game/combat-round.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById } from '../game/data.js';
 import {travelExits} from '../game/travel-exits.js';
@@ -635,6 +638,39 @@ function d3Meter(label, current, max, tone) {
 }
 
 /** 리뉴얼 왼쪽 칸: 장소 포스터와 일행 카드. 다른 화면 결에서는 숨긴다. */
+// 좌측 주인공 칸의 「현재 상태」: 걸려 있는 효과를 한곳에 모은다(수첩 · 능력의 '현재의 상태'와 같은 재료 + 전투 중 상태).
+const DEBUFF = /피로|젖음|부상|중독|기절|속박|둔화|봉인|페널티|불능|감소|−\s*\d|-\s*\d/u;
+function heroConditions(state, model) {
+  const rows = [];
+  const push = (kind, text, tone = 'info') => { if (text && !rows.some(row => row.text === text)) rows.push({kind, text, tone}); };
+  for (const text of model.effects || []) push(DEBUFF.test(text) && !/안감|덮개|보호/u.test(text) ? '약화' : '강화', text, DEBUFF.test(text) && !/안감|덮개|보호/u.test(text) ? 'bad' : 'good');
+  const inTower = Number.isInteger(placeById[state.place]?.towerFloor);
+  if (inTower) {
+    try {
+      for (const note of environmentalCombatModifiers(state).notes || []) push('약화', note, 'bad');
+      if (isGuardCharged(state)) push('강화', '반격 태세 · 다음 공격 +30%', 'good');
+      const support = partyCombatSupport(state);
+      if (support?.downed?.length) push('약화', '전투 불능 동료 · ' + support.downed.map(row => row.name).join(', '), 'bad');
+      const view = combatRoundView(state);
+      if (view?.shield) push('강화', '결계 · 받는 피해 −' + view.shield + '%', 'good');
+    } catch { /* 전투 정보가 없는 층에서는 건너뛴다 */ }
+  }
+  for (const text of model.affinityPerks?.activeSummaryLines || []) push('인연', text, 'good');
+  const count = rows.length;
+  if (model.place?.environment) push('환경', model.place.environment);
+  return {rows, count, bad: rows.filter(row => row.tone === 'bad').length};
+}
+
+function heroBadges(state, model) {
+  const {rows, count, bad} = heroConditions(state, model);
+  const points = statGrowthView(state).available;
+  const list = rows.map(row => `<li data-tone="${row.tone}"><span>${h(row.kind)}</span><p>${h(row.text)}</p></li>`).join('');
+  return `<details class="d3-status${bad ? ' has-bad' : ''}" data-autoclose>
+      <summary aria-label="현재 상태 ${count}개 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg>${count ? `<b>${count}</b>` : ''}</summary>
+      <div class="d3-status-pop" role="group" aria-label="현재 상태"><strong>현재 상태</strong>${list ? `<ul>${list}</ul>` : '<p class="d3-status-empty">걸려 있는 효과가 없다.</p>'}</div>
+    </details>${points > 0 ? `<button type="button" class="d3-hero-points" data-act="d3-sheet" data-id="status" aria-label="투자할 수 있는 능력치 ${points}점 · 수첩 열기" data-tooltip="투자할 수 있는 능력치 ${points}점">능력치 +${h(points)}</button>` : ''}`;
+}
+
 export function d3Left(state) {
   const model = statusData(state);
   const res = playResourceValues(state);
@@ -655,6 +691,7 @@ export function d3Left(state) {
     ${scenePoster(state)}
     <section class="d3-party" aria-label="일행">
       <span class="d3-label">일행</span>
+      <div class="d3-hero-wrap">${heroBadges(state, model)}
       <button type="button" class="d3-hero" data-act="open-panel" data-id="character" aria-label="등반자 정보 열기">
         <span class="d3-hero-face">${operatorPortrait(state.player)}</span>
         <span class="d3-hero-body">
@@ -662,7 +699,7 @@ export function d3Left(state) {
           <span class="d3-hero-job">${h(model.career.title || '견습')} · ${h(model.career.level)}레벨</span>
           ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
         </span>
-      </button>
+      </button></div>
       ${mates ? `<div class="d3-mates">${mates}</div>` : ''}
       <div class="d3-party-foot"><span>${mates ? '동행 ' + roster.travellers.filter(n => n !== state.player?.name).length + '명' : '곁에 아무도 없다'}</span>
         <button type="button" class="d3-link" data-act="open-panel" data-id="companion">만남·동행 관리</button></div>
