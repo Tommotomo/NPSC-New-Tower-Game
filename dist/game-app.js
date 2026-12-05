@@ -1109,7 +1109,13 @@ function renderRightHud() {
   restoreMapViewport(host);
 }
 
+// 창을 그릴 때도 파생 값 캐시 범위를 연다. 범위가 없으면 호감도 재생(일지 전체를 훑는 계산)이
+// 선물 대상·물품마다 다시 돌아 기록이 긴 저장에서는 창 하나 여는 데 2초 넘게 걸렸다.
 function renderInfoWindow(id,host,selectedCompanion) {
+  return withDerivedCache(() => renderInfoWindowNow(id,host,selectedCompanion));
+}
+
+function renderInfoWindowNow(id,host,selectedCompanion) {
   motion.sync();
   const ctx = {
     state,
