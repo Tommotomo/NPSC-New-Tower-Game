@@ -11,6 +11,8 @@ import {sceneView} from './views.js';
 import {selectStatusTab} from './status-notebook.js';
 import {showToast} from './tactical-intel.js';
 import {actionButton} from './shared.js';
+import {mapPlaces,renderMap} from './map.js';
+import {objectiveTargetRoom,renderPresenceIntelPanel} from './tactical-intel.js';
 
 const content=document.getElementById('content');
 const topbar=document.getElementById('topbar');
@@ -50,6 +52,14 @@ function render({focus=null}={}) {
   const keep=scroll?.scrollTop ?? 0;
   topbar.innerHTML=topbarHTML();
   content.innerHTML=sceneView({state,companion:scenePerson(state),statusTab,notebookOpen});
+  // The right column carries the same map and nearby-clue panel as the real desk.
+  const tool=content.querySelector('#play-tool');
+  if (tool && state) {
+    try {
+      const places=mapPlaces(state,state.place);
+      tool.innerHTML=`<section class="dossier-panel pathway-panel" aria-label="탐색 경로도">${renderMap({places,current:state.place,visited:state.visited,selected:state.place,target:objectiveTargetRoom(state),view:'map',readonly:false,zoom:1,state})}</section>`+renderPresenceIntelPanel(state);
+    } catch (error) { console.warn('preview map',error); }
+  }
   localizeAssets(topbar);localizeAssets(content);
   const next=content.querySelector('[data-logscroll]');
   if (next) {

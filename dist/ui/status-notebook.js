@@ -667,10 +667,11 @@ function gearSheet(state, model) {
 function currencyBar(model) {
   const parts = moneyParts(model.currency.amount, true);
   const codes = {gem: 'J', gold: 'G', silver: 'S', copper: 'C'};
+  const koreanCoin = {gem: '보석', gold: '금', silver: '은', copper: '동'};
   const visible = parts.filter(u => u.id !== 'gem' || u.amount > 0);
   const coinsHTML = visible.map(unit => {
     const key = unit.id === 'copper' ? 'coin' : 'wallet:' + unit.id;
-    return `<span class="sb-coin-item" title="${h(unit.label)}"><span class="sb-coin-k">${codes[unit.id]}</span> <strong class="sb-coin-v">${gameNumber(key, unit.amount)}</strong></span>`;
+    return `<span class="sb-coin-item" title="${h(unit.label)}"><span class="sb-coin-k"><span class="d3-hide">${codes[unit.id]}</span><span class="d3-only">${koreanCoin[unit.id]}</span></span> <strong class="sb-coin-v">${gameNumber(key, unit.amount)}</strong></span>`;
   }).join('');
 
   return `<footer class="sb-currency-bar">

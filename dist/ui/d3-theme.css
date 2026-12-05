@@ -2092,3 +2092,71 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-bench .yard-head-note { font-size:13px; line-height:1.7; color:#4C4032 !important; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards>li .cat-btn:enabled { background:var(--d3-em); border-color:var(--d3-em); color:#1B1512; }
 }
+
+/* -----------------------------------------------------------------------------
+   37. 시안 재점검 보정 — 전투 압축 · 소식 버튼 순서 · 수첩 재화/능력 줄 · 뒤뜰 액자 · 생성 화면 배경
+   ----------------------------------------------------------------------------- */
+@media (min-width:961px) {
+  /* 전투: 본문은 "지난 공방" 쪽지만큼만, 남는 높이는 라운드 카드에 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene:has(.exp-round-panel) {
+    grid-template-rows:auto auto minmax(64px,92px) auto auto minmax(0,1fr) auto !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.exp-round-panel) .scene-banner-navigation>.vx-scene-exits { padding:16px 56px 8px !important; row-gap:2px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-stage:has(.exp-round-panel) .d3-climb.is-locked { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-rcard { padding:8px 12px 8px 8px; gap:10px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-rart { height:84px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-rbody { gap:4px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-slot { height:30px; min-height:30px; }
+
+  /* 수첩 · 능력: 레이더 대신 시안처럼 "근력 12 [+]" 줄 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-radar-card>:is(.sb-radar-svg,svg,.sb-radar-wrap,.sb-radar-figure) { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-radar-head { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-growth-head h3 { font-family:var(--d3-disp); font-size:20px; font-weight:600; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-grid.sb-attributes { display:flex; flex-direction:column; gap:0; margin-top:6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell.sb-growth-cell {
+    display:flex; align-items:center; justify-content:space-between; height:38px; padding:0 2px; background:none !important; border:0 !important; border-bottom:1px solid #CBBFA6 !important; border-radius:0; position:relative;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-code { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-kr { font-size:13.5px; color:#4C4032 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-mini-right { display:flex; align-items:center; gap:10px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-v { font-family:var(--d3-num); font-size:20px; font-weight:500; color:#241C17 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-invest { width:24px; height:24px; min-width:24px; padding:0; display:grid; place-items:center; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-stat-cell .sb-stat-progress { position:absolute; left:0; right:0; bottom:-1px; height:1px; }
+
+  /* 뒤뜰: 왼쪽 디오라마 아래 빈 틈 없애기 (오른쪽 상세·뒤뜰 일은 따로 쌓기) */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane>.cat-nest { grid-row:1; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane>:is(.yard-hero,.yard-bench) { grid-row:1; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane>.yard-duties { grid-row:2 / span 6; }
+}
+/* 수첩 재화: "금 0 · 은 0 · 동 1" */
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-coin-item + .sb-coin-item::before { content:"·"; margin:0 8px 0 2px; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-coins { font-family:var(--d3-ui); letter-spacing:0; }
+html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-coin-k { color:var(--d3-t3); }
+/* 소식: 시안처럼 [숨기기] [관심 두기] — 관심 두기가 주 동작 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .kit-settle-actions { display:flex; gap:8px; align-items:center; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .kit-settle-actions>[data-command="wev-watch"] { order:2; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .kit-settle-actions>[data-command="wev-hide"] { order:1; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .wev-card.is-picked .kit-settle-actions .tower-btn[data-command="wev-watch"] { background:var(--d3-em) !important; color:#1B1512 !important; border:1px solid var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .wev-card.is-picked .kit-settle-actions .tower-btn[data-command="wev-hide"] { background:none !important; color:#6B5E4C !important; border:0 !important; border-bottom:1px solid #B5A78E !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .wev-card:not(.is-picked) .kit-settle-actions .tower-btn[data-command="wev-hide"] { background:none !important; border-color:transparent !important; color:var(--d3-t2) !important; }
+/* 뒤뜰 디오라마 여백은 장면의 바탕색으로 (검은 띠 대신) */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .cat-nest:not(.yard-field) .cat-nest-scroll,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .cat-nest:not(.yard-field) { background:#9C7558 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-garden-scene .cat-nest-scroll,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-garden-scene { background:#9DB352 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-lab-scene .cat-nest-scroll,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-lab-scene { background:#4B3322 !important; }
+/* 등반자 만들기: 빈 검은 바탕 대신 종문성 풍경을 흐리게 */
+html[data-skin="field"][data-visual-theme="d3"] #content:has(.vx-create)::before {
+  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+  background:url('../assets/bellgate.webp') center/cover no-repeat; filter:blur(2px) saturate(.75) brightness(.42); transform:scale(1.04);
+}
+html[data-skin="field"][data-visual-theme="d3"] #content:has(.vx-create)::after {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse 60% 55% at 0% 100%,rgba(255,110,32,.26),transparent 70%),linear-gradient(180deg,rgba(14,11,9,.35),rgba(14,11,9,.75));
+}
+html[data-skin="field"][data-visual-theme="d3"] #content:has(.vx-create) { position:relative; isolation:isolate; }
+@media (min-width:961px) {
+  /* 협공 줄은 카드가 넘쳐도 행동칸 아래에 붙어 있게 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .exp-round-panel>.prc-q { position:sticky; bottom:0; z-index:4; background:#1B1512 !important; box-shadow:0 -10px 18px rgba(14,11,9,.55); }
+}
