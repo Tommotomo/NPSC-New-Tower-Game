@@ -2758,3 +2758,10 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster-side { padding-top
 html[data-skin="field"][data-visual-theme="d3"] .scene-poster-side .scene-poster-unit {
   font-family:"Playfair Display",var(--d3-num); font-weight:500; font-size:30px; line-height:1; color:var(--d3-t2); padding:0;
 }
+
+/* ---- 49. 일행 칸 주인공 사진: 오른쪽 수치 묶음(직업~경험치 바)과 같은 높이, 비율 유지하며 넓힘 ---- */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero { align-items:stretch; gap:14px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-face { height:auto; width:auto; align-self:stretch; aspect-ratio:4 / 5; min-width:108px; max-width:50%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-body { justify-content:space-between; gap:6px; }
+}
