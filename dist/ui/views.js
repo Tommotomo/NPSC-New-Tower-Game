@@ -15,7 +15,7 @@ import { playResourceValues } from '../game/play-resources.js';
 import { equipmentPanel } from './equipment.js';
 import { chartedPlace } from './map.js';
 import { renderStatusNotebook } from './status-notebook.js';
-import { renderClimberBook } from './climber-book.js';
+import { renderClimberBook, bookDue } from './climber-book.js';
 import { statusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
 import { hasTownShops } from '../game/city-markets.js';
@@ -737,7 +737,7 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
     .map(unit => String(unit.label).replace(/화$/u,'')+' '+unit.amount.toLocaleString('ko-KR')).join(' · ') : '';
   // 할 일이 있는 쪽에는 점을 찍는다(나눌 능력치 포인트·전직 가능, 보상을 받을 수 있는 임무).
   const model = state && renewalLayout() ? statusData(state) : null;
-  const due = model ? {job: statGrowthView(state).available > 0 || Boolean(model.career?.canAdvance), quest: model.mission.quests.some(quest => quest.status === 'ready')} : {};
+  const due = model ? bookDue(state, model) : {};
   return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${h(money)}</span>` : ''}${DOCK.map(([id,mark,label]) =>
     // 가방은 수첩이 아니라 의뢰·보급 창의 가방 갈피를 연다.
     id === 'bag'

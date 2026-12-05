@@ -57,8 +57,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-art { position:absolute; left:0; right:0; bottom:0; height:94%;
     -webkit-mask:linear-gradient(180deg,#000 86%,transparent); mask:linear-gradient(180deg,#000 86%,transparent); }
   & .cb-art>img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:50% 100%; border:0; border-radius:0; background:none; filter:drop-shadow(0 18px 40px rgba(0,0,0,.5)); }
-  & .cb-art>svg { position:absolute; left:50%; bottom:22%; width:min(240px,60%); height:auto; transform:translateX(-50%); opacity:.5; }
+  & .cb-art>svg { position:absolute; left:50%; top:40%; width:min(220px,50%); height:auto; transform:translate(-50%,-50%); opacity:.6; border-radius:50%; border:1px solid var(--ln); }
   & .cb-art:has(>img)>svg { display:none; }
+  /* 두상만 있는 등반자: 궤도 한가운데 둥근 틀에 둔다(Ⅰ). Ⅲ에서는 위쪽을 채운다. */
+  & .cb-art>img[data-portrait-kind="head"] { inset:auto; left:50%; top:40%; width:min(300px,62%); height:auto; aspect-ratio:1; transform:translate(-50%,-50%); object-fit:cover; object-position:50% 30%; border-radius:50%; border:1px solid rgba(255,110,32,.5); }
+  &:has(.cb-page-job:not([hidden])) .cb-art>img[data-portrait-kind="head"] { top:30%; }
+  &:has(.cb-page-quest:not([hidden])) .cb-art>img[data-portrait-kind="head"] { inset:0; width:100%; height:100%; transform:none; border:0; border-radius:0; }
+  & .cb-art-hint { display:none; position:absolute; z-index:6; left:50%; top:calc(var(--cb-top) + (100% - var(--cb-top)) * .436 + min(110px,12vw) + 16px); width:min(320px,30vw); transform:translateX(-50%); text-align:center; font-size:12px; line-height:1.6; color:var(--t3); pointer-events:none; }
+  &:has(.cb-page-status:not([hidden])) .cb-art-hint { display:block; }
 
   /* Ⅱ: 왼쪽 뒤에 아주 옅게 */
   &:has(.cb-page-job:not([hidden])) .cb-hero { left:calc(var(--cb-side) - var(--cb-pad)); width:min(460px,36vw); transform:none; opacity:.16; filter:grayscale(.35);
@@ -263,7 +269,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
   /* 전직 단계 길 */
   & .cb-track { grid-area:track; position:relative; z-index:5; padding:0 6px 0 34px; }
-  & .cb-track-line { position:relative; height:86px; margin:8px 34px 0 26px; }
+  & .cb-track-line { position:relative; height:100px; margin:4px 34px 0 26px; }
   & .cb-track-line::before { content:""; position:absolute; left:0; right:0; top:50px; height:1px; background:var(--ln); }
   & .cb-track-fill { position:absolute; left:0; top:49px; height:3px; background:var(--em); }
   & .cb-track-lock { position:absolute; right:0; top:45px; height:11px; background:url(../assets/d3/hatch-w.png) 0 0/256px 256px; opacity:.3; }
@@ -275,6 +281,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-ms>b { height:38px; line-height:38px; font-family:var(--num); font-weight:500; font-size:22px; color:var(--t1); }
   & .cb-ms>i { width:13px; height:13px; margin:6px 0; transform:rotate(45deg); background:var(--em); }
   & .cb-ms>span { margin-top:6px; font-size:11.5px; color:var(--t2); white-space:nowrap; }
+  & .cb-ms-now { margin-left:6px; padding:0 5px; border:1px solid var(--t1); color:var(--t1); font-size:11px; font-weight:400; }
+  & .cb-ms>small { max-width:124px; margin-top:2px; font-family:var(--serif); font-size:12px; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .cb-ms.is-lock>small { color:var(--t3); }
+  & .cb-ms.is-next>small { color:var(--em); }
   & .cb-ms.is-next>b { font-size:30px; color:var(--em); }
   & .cb-ms.is-next>i { width:17px; height:17px; margin:4px 0; background:#1B1512; border:2px solid var(--em); }
   & .cb-ms.is-next>span { color:var(--em); font-weight:600; }
@@ -326,7 +336,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-story-help { display:block; margin-top:10px; font-size:11.5px; line-height:1.55; color:var(--t3); }
 
   /* 강화 (양피지) */
-  & .cb-growth-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:14px; }
+  & .cb-growth-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; }
   & .cb-growth-head>span:first-child { display:flex; flex-direction:column; }
   & .cb-growth-head h3 { font-family:var(--serif); font-weight:600; font-size:25px; line-height:1.25; color:var(--ink); }
   & .cb-growth-head small { font-size:12px; color:var(--ink2); }
@@ -334,11 +344,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-growth-points>small { color:var(--ink3); }
   & .cb-growth-points>b { font-family:"Playfair Display",serif; font-style:italic; font-weight:500; font-size:66px; line-height:.9; color:#B9AB90; padding-right:4px; }
   & .cb-growth-points.has-points>b { color:#E0570F; }
-  & .cb-grow { display:grid; grid-template-columns:78px minmax(0,1fr) 48px auto; align-items:center; column-gap:14px; height:62px; border-top:1px solid var(--ppl); }
+  & .cb-grow { display:grid; grid-template-columns:78px minmax(0,1fr) 48px auto; align-items:center; column-gap:14px; height:52px; border-top:1px solid var(--ppl); }
+  & .cb-grow:is(:hover,:focus-within) { background:linear-gradient(90deg,rgba(194,80,15,.08),transparent 80%); }
   & .cb-grow-name { display:flex; flex-direction:column; white-space:nowrap; }
   & .cb-grow-name>b { font-size:14px; font-weight:600; color:var(--ink); }
   & .cb-grow-name>small { font-size:11.5px; color:var(--ink3); }
-  & .cb-grow-bar { position:relative; height:2px; margin:0 8px 12px 4px; background:#B5A78E; }
+  & .cb-grow-bar { position:relative; height:2px; margin:0 8px 0 4px; background:#B5A78E; }
   & .cb-grow-bar>span { position:absolute; left:0; top:-.5px; height:3px; background:var(--em-ink); }
   & .cb-grow-bar>i { position:absolute; top:1px; width:0; height:0; }
   & .cb-grow-bar>i::before { content:""; position:absolute; left:-4.5px; top:-4.5px; width:9px; height:9px; transform:rotate(45deg); background:var(--pp); border:1px solid #8E7F68; }
@@ -351,6 +362,20 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-grow-plus:disabled { background:transparent; border-color:#B5A78E; color:#B5A78E; }
   & .cb-grow-all { height:32px; padding:0 9px; border:1px solid #8E7F68; font-size:12px; color:var(--ink); }
   & .cb-grow-all:hover { border-color:var(--em-ink); color:var(--rust); }
+  & .cb-growth-preview { border-top:1px solid var(--ppl); padding:8px 0 10px; min-height:58px; }
+  & .cb-prev-h { display:block; font-size:11.5px; color:var(--ink3); }
+  & .cb-growth-preview>p { display:none; margin-top:3px; font-size:12.5px; line-height:1.6; color:var(--ink2); }
+  & .cb-growth-preview>p[data-default] { display:block; }
+  & .cb-growth:has(.cb-grow:is(:hover,:focus-within)) .cb-growth-preview>p { display:none; }
+  & .cb-growth:has(.cb-grow[data-stat-code="STR"]:is(:hover,:focus-within)) .cb-growth-preview>p[data-for="STR"],
+  & .cb-growth:has(.cb-grow[data-stat-code="DEX"]:is(:hover,:focus-within)) .cb-growth-preview>p[data-for="DEX"],
+  & .cb-growth:has(.cb-grow[data-stat-code="INT"]:is(:hover,:focus-within)) .cb-growth-preview>p[data-for="INT"],
+  & .cb-growth:has(.cb-grow[data-stat-code="VIT"]:is(:hover,:focus-within)) .cb-growth-preview>p[data-for="VIT"],
+  & .cb-growth:has(.cb-grow[data-stat-code="WIS"]:is(:hover,:focus-within)) .cb-growth-preview>p[data-for="WIS"],
+  & .cb-growth:has(.cb-grow[data-stat-code="LUK"]:is(:hover,:focus-within)) .cb-growth-preview>p[data-for="LUK"] { display:block; }
+  & .cb-growth-preview .cb-prev-k { margin-right:10px; font-weight:600; color:var(--ink); }
+  & .cb-growth-preview b { font-family:var(--num); font-weight:500; font-size:15px; color:var(--rust); }
+  & .cb-growth-preview i { margin:0 7px; color:#A0927A; }
   & .cb-growth-foot { border-top:1px solid var(--ppl); padding-top:12px; }
   & .cb-growth-dmg { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:12px; color:var(--ink2); }
   & .cb-growth-dmg b { font-family:var(--num); font-weight:500; font-size:16px; color:var(--ink); margin-left:3px; }
@@ -392,7 +417,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .skill-syn-row>b { flex:none; font-weight:400; color:var(--t2); }
   & .skill-syn-row.is-match>b, & .skill-syn-row.is-match { color:var(--em); }
   & .skill-cast-bar { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-  & .cast-btn { flex-direction:row; }
+  & .cast-btn { flex-direction:row; gap:6px; }
   & .cast-btn>small { font-size:11.5px; color:inherit; opacity:.8; }
   & .cast-btn:not(.is-ability,.is-trait):enabled { background:var(--em); border-color:var(--em); color:#1B1512; font-weight:600; }
   & .cast-btn:not(.is-ability,.is-trait):enabled:hover { color:#1B1512; filter:brightness(1.08); }
@@ -620,8 +645,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .sb-rel-name { grid-column:2; grid-row:1; align-self:start; margin-top:1px; font-size:13.5px; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .sb-rel-badge { display:none; }
   & .sb-rel-stage { grid-column:2; grid-row:1; align-self:end; font-size:11.5px; color:var(--t3); background:none; border:0; padding:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  & .sb-rel-row:has(.sb-rel-badge) .sb-rel-stage::after { content:" · 지금 곁에"; }
-  & .sb-rel-row:has(.sb-rel-badge.is-sub) .sb-rel-stage::after { content:" · 동행"; color:var(--em); }
   & :is(.sb-rel-score,.sb-rel-target) { display:none; }
   & .cb-rel-num { grid-column:4; grid-row:1; font-family:var(--num); font-weight:500; font-size:19px; line-height:1; color:var(--t1); text-align:right; }
   & .cb-rel-num.is-high { color:var(--em); font-size:21px; }
@@ -669,7 +692,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-quest { padding:14px 0 14px; border-bottom:1px solid var(--ppl); }
   & .cb-quest-kick { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; font-size:12px; color:var(--ink2); }
   & .cb-stamp { flex:none; display:inline-flex; align-items:center; height:22px; padding:0 8px; border:1px solid var(--rust); color:var(--rust); font-size:11.5px; font-weight:600; transform:rotate(-3deg); white-space:nowrap; }
-  & .cb-quest.is-ready .cb-stamp { background:var(--em); border-color:var(--em); color:#1B1512; }
+  & .cb-quest:is(.is-ready,.is-due) .cb-stamp { background:var(--em); border-color:var(--em); color:#1B1512; }
+  & .cb-quest.is-due { box-shadow:inset 3px 0 0 var(--em); padding-left:12px; margin-left:-12px; }
   & .cb-quest.is-claimed .cb-stamp { border-color:#8E7F68; color:var(--ink3); }
   & .cb-quest h4 { margin-top:4px; font-family:var(--serif); font-weight:600; font-size:17px; line-height:1.35; color:var(--ink); overflow-wrap:anywhere; }
   & .cb-quest h4.is-lg { font-size:21px; }
@@ -707,9 +731,15 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-done>summary>b { font-family:var(--num); font-weight:500; font-size:15px; color:var(--ink); }
   & .cb-done[open]>summary>svg { transform:rotate(90deg); }
   & .cb-done>ol { margin-top:8px; }
-  & .cb-done li { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:5px 0; border-bottom:1px solid var(--ppl); font-size:12.5px; color:var(--ink2); }
-  & .cb-done li>b { font-weight:400; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  & .cb-done li>small { flex:none; font-size:11.5px; color:var(--ink3); }
+  & .cb-done li { border-bottom:1px solid var(--ppl); font-size:12.5px; color:var(--ink2); }
+  & .cb-done li summary { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:6px 0; }
+  & .cb-done li summary>b { font-weight:400; color:var(--ink); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  & .cb-done li summary>small { flex:none; font-size:11.5px; font-weight:400; color:var(--ink3); }
+  & .cb-done li summary:hover>b, & .cb-done li details[open] summary>b { color:var(--rust); }
+  & .cb-done li details[open] summary>b { white-space:normal; }
+  & .cb-done-body { padding:0 0 10px 12px; font-size:12px; line-height:1.6; color:var(--ink2); }
+  & .cb-done-body .cb-quest-next { margin-top:4px; font-size:12px; }
+  & .cb-done-reward { margin-top:4px; color:var(--ink3); }
 }
 
 /* 장면 오른쪽 아래 문양 단추: 할 일이 있는 쪽의 점 */

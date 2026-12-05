@@ -4,6 +4,7 @@
 import {escapeHTML as h} from './shared.js';
 import {statusData} from './status-data.js';
 import {operatorPortrait} from './tactical-intel.js';
+import {fieldView} from '../game/field-kit.js';
 import {equipmentPanel} from './equipment.js';
 import {moneyParts} from '../game/currency.js';
 import {statGrowthView} from '../game/stat-growth.js';
@@ -133,13 +134,25 @@ function pageOne(state, model) {
 }
 
 /** 리뉴얼 화면 결의 등반자 수첩. */
+// 보상을 바로 받을 수 있는 임무: 완료 가능이거나, 진행 중이지만 지금 납품·수행으로 끝낼 수 있는 것.
+export function questSettles(quest) {
+  return quest.status === 'ready' || (quest.status === 'active' && Boolean(quest.action) && Boolean(quest.settlesQuest) && !quest.blocked);
+}
+// 할 일이 있는 쪽(갈피와 장면 문양 단추의 점): 나눌 포인트·전직 가능, 보상을 받을 수 있는 임무.
+export function bookDue(state, model = statusData(state)) {
+  return {
+    job: statGrowthView(state).available > 0 || Boolean(model.career?.canAdvance),
+    quest: fieldView(state).quests.some(questSettles),
+  };
+}
+
 export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null} = {}) {
   const selected = bookTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-book';
   const points = statGrowthView(state).available;
   // 갈피의 점: 할 일이 있는 쪽을 알린다(나눌 포인트·전직 가능, 보상을 받을 수 있는 임무).
-  const due = {job: points > 0 || Boolean(model.career?.canAdvance), quest: model.mission.quests.some(quest => quest.status === 'ready')};
+  const due = bookDue(state, model);
   const tabs = BOOK_TABS.map(([key, numeral, label]) =>
     `<button type="button" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i>${label}${due[key] ? '<span class="cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
   const money = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
@@ -154,6 +167,7 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
   return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩">
     <div class="cb-bg" aria-hidden="true"></div><div class="cb-crumple" aria-hidden="true"></div>${cornerArc()}
     <div class="cb-hero" aria-hidden="true"><div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div></div>
+    ${state?.player?.avatar || state?.player?.bodyAvatar ? '' : '<p class="cb-art-hint">등반자 그림이 아직 없다 · III 인연 · 기록의 「프로필 편집」에서 넣을 수 있다</p>'}
     <header class="cb-top">
       <button type="button" class="cb-back d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${BACK}</button>
       <span class="cb-title"><small>CLIMBER'S NOTE</small><b>등반자 수첩</b></span>
