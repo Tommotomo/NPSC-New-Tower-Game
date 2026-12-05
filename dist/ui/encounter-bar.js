@@ -1,5 +1,25 @@
 import {activeEncounterDetails} from '../game/floor-world.js';
+import {combatRoundView} from '../game/combat-round.js';
+import {usesLegacyCombatRules} from '../game/combat-rules.js';
+import {enemyCombatTrait} from '../game/combat-traits.js';
 import {escapeHTML as h, icon} from './shared.js';
+
+// 리뉴얼 전투 지휘줄: 적 한 줄 끝에 라운드와 적 의도를 붙이고, 나머지 설명은 「자세히」로 접는다.
+function roundInfo(view, trait, clue) {
+  if (!view) return '';
+  const intent = view.intent;
+  const target = intent.aoe ? '파티 전원' : intent.target?.name || '';
+  const rows = [
+    intent.hint ? `<p><b>적 의도 · ${h(intent.label)}</b>${h(intent.hint)}</p>` : '',
+    intent.secondary ? `<p><b>추격</b>${h(intent.secondary.target?.name || '')} (위력 60%)</p>` : '',
+    view.enemyStatuses.length ? `<p><b>적 상태</b>${h(view.enemyStatuses.join(' · '))}</p>` : '',
+    trait ? `<p><b>${h(trait.name)}</b>${h(trait.hint)}</p>` : '',
+    clue ? `<p><b>대응 단서</b>${h(clue)}</p>` : '',
+  ].filter(Boolean).join('');
+  return `<div class="encounter-round d3-only"><span class="encounter-round-no">Round ${h(view.round)}</span>
+      <span class="encounter-round-intent">${view.phase === 2 ? '2페이즈 · ' : ''}적 의도 <b>${h(intent.label)}${target ? ' → ' + h(target) : ''}</b>${intent.preemptive ? ' <small>선제</small>' : ''}</span>
+      ${rows ? `<details class="encounter-more" name="d3-combat-pop"><summary>자세히</summary><div class="encounter-more-body">${rows}</div></details>` : ''}</div>`;
+}
 
 const SIGILS = {
   zoneBoss: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/><path d="M5 21h14"/></svg>',
@@ -13,7 +33,7 @@ function encounterTier(kind, hasHealth) {
   return {cls: 'is-side', sigil: SIGILS.side};
 }
 
-function encounterBar({name,kind,appearance,appearanceLabel='외관',clue,hp,maxHp}) {
+function encounterBar({name,kind,appearance,appearanceLabel='외관',clue,hp,maxHp,roundHTML=''}) {
   const hasHealth = Number.isFinite(hp) && maxHp > 0;
   const pct = hasHealth ? Math.max(0, Math.min(100, Math.round(100 * hp / maxHp))) : 0;
   const {cls, sigil} = encounterTier(kind, hasHealth);
@@ -41,10 +61,18 @@ function encounterBar({name,kind,appearance,appearanceLabel='외관',clue,hp,max
       </div>
     </div>
     ${facts ? `<dl class="encounter-facts">${facts}</dl>` : ''}
+    ${roundHTML}
   </article>`;
 }
 
 export function sceneEncounterBars(state) {
-  const encounters = activeEncounterDetails(state);
+  let encounters = activeEncounterDetails(state);
+  if (encounters.length && globalThis.document?.documentElement?.dataset?.visualTheme === 'd3') {
+    const view = combatRoundView(state);
+    if (view) {
+      const trait = usesLegacyCombatRules(state) ? null : enemyCombatTrait(view.floor);
+      encounters = encounters.map(row => row.name === view.enemy ? {...row, roundHTML: roundInfo(view, trait, row.clue)} : row);
+    }
+  }
   return encounters.length ? '<section class="stage-encounters" aria-label="현장 조우" tabindex="0">'+encounters.map(encounterBar).join('')+'</section>' : '';
 }

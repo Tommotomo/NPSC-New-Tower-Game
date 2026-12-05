@@ -783,3 +783,5 @@ html[data-theme="day"] .expedition-action-pad {
 .expedition-fold[open] { border-style: solid; border-color: var(--border-hair); }
 .expedition-fold > .expedition-attack-grid,
 .expedition-fold > .expedition-tactic-grid { padding: 0 8px 8px; }
+/* 리뉴얼에서만 팝오버로 쓰는 묶음. 다른 결에서는 자식이 그대로 흐른다. */
+.prc-rpop { display: contents; }

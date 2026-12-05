@@ -108,16 +108,44 @@ function rosterTags(member,locked) {
   return '';
 }
 
+// 리뉴얼 전투 지휘줄: 동료 칸을 누르면 그 동료의 행동 목록이 위로 뜬다. 다시 그려도 열린 칸은 유지한다.
+let openMember=null;
+globalThis.document?.addEventListener('click',event=>{
+  // 「자세히」·기술·물품 목록은 바깥을 누르면 닫는다.
+  for (const pop of document.querySelectorAll('details[name="d3-combat-pop"][open]')) if (!pop.contains(event.target)) pop.open=false;
+  const trigger=event.target.closest?.('[data-prc-open]');
+  if (!trigger && event.target.closest?.('.prc-rpop')) return;
+  const next=trigger && trigger.dataset.prcOpen!==openMember ? trigger.dataset.prcOpen : null;
+  if (next===openMember) return;
+  openMember=next;
+  for (const card of document.querySelectorAll('.prc-rcard')) {
+    const open=card.dataset.member===openMember;
+    card.classList.toggle('is-open',open);
+    card.querySelector('[data-prc-open]')?.setAttribute('aria-expanded',String(open));
+  }
+});
+
+function nowButton(member,locked) {
+  const chosen=member.chosen,down=!member.alive;
+  const label=down ? '행동 불능' : chosen?.label || '대기';
+  const slot=chosen?.slot && GLYPH[chosen.slot] ? chosen.slot : down ? 'down' : 'attack';
+  return `<button type="button" class="prc-rnow d3-only${member.manual?' is-manual':''}" data-prc-open="${h(member.name)}" aria-expanded="${openMember===member.name}" aria-label="${h(member.name+' 행동 고르기 · 지금 '+label)}"${down?' disabled':''}>
+    ${glyph(slot)}<span>${h(label)}${chosen?.target?' → '+h(chosen.target):''}</span>${chosen?.auto && !down?'<small>자동</small>':''}<i aria-hidden="true">▾</i></button>`;
+}
+
 function rosterCards(view,playerName,locked) {
   return `<ul class="prc-roster" aria-label="동료 행동">${view.members.map((member,index)=>{
     const pct=hpPct(member),speed=view.order.indexOf(member.name)+1;
-    return `<li class="prc-rcard${member.alive?'':' is-down'}${member.unwilling?' is-unwilling':''}${member.manual?' is-manual':''}" data-role="${h(member.role)}">
+    return `<li class="prc-rcard${member.alive?'':' is-down'}${member.unwilling?' is-unwilling':''}${member.manual?' is-manual':''}${openMember===member.name?' is-open':''}" data-role="${h(member.role)}" data-member="${h(member.name)}">
       <div class="prc-rart">${cutoutPortrait(member.name)?`<img src="${h(cutoutPortrait(member.name))}" alt="">`:''}<span class="prc-role dossier-mono">${h(member.roleLabel || '')}</span></div>
       <div class="prc-rbody">
         <header class="prc-rhead"><b>${h(member.name)}</b><small class="prc-rrole d3-only">${h(member.roleLabel || '')}</small>${rosterTags(member,locked)}<span class="prc-speed dossier-mono" title="행동 순서">SPD ${h(speed)}</span></header>
         <div class="prc-hp ${hpTone(pct)}"><span class="prc-hp-bar"><i style="width:${pct}%"></i></span><small class="dossier-mono">${h(member.hp)}<span>/${h(member.maxHp)}</span></small></div>
-        <div class="prc-slots" role="group" aria-label="${h(member.name)} 행동">${slotButtons(member,member.chosen,locked)}</div>
-        ${targetPicker(view,member,playerName,locked)}
+        ${nowButton(member,locked)}
+        <div class="prc-rpop" data-title="${h(member.name)}의 이번 행동">
+          <div class="prc-slots" role="group" aria-label="${h(member.name)} 행동">${slotButtons(member,member.chosen,locked)}</div>
+          ${targetPicker(view,member,playerName,locked)}
+        </div>
       </div>
     </li>`;
   }).join('')}</ul>`;

@@ -90,7 +90,8 @@ export function renderTooltipInnerHTML(spec) {
     ? `<span class="npsc-tooltip-dot" aria-hidden="true"></span>`
     : '';
   const kicker = spec.kicker ? `<span class="npsc-tooltip-kicker">${escapeHTML(spec.kicker)}</span>` : '';
-  const body = spec.sub ? `<div class="npsc-tooltip-sub">${escapeHTML(spec.sub)}</div>` : '';
+  const lines = spec.lines?.length ? `<ul class="npsc-tooltip-lines">${spec.lines.map(line => `<li>${escapeHTML(line)}</li>`).join('')}</ul>` : '';
+  const body = (spec.sub ? `<div class="npsc-tooltip-sub">${escapeHTML(spec.sub)}</div>` : '') + lines;
   return `<div class="npsc-tooltip-head">`
     + dot
     + `<span class="npsc-tooltip-title">${escapeHTML(spec.title)}</span>`
@@ -135,12 +136,16 @@ function readTriggerSpec(el) {
   const text = el.getAttribute('data-tooltip');
   if (!text) return null;
   const disabled = Boolean(el.disabled || el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('disabled'));
-  return parseTooltipSpec(text, {
+  const spec = parseTooltipSpec(text, {
     disabled,
     tone: el.getAttribute('data-tooltip-tone') || '',
     kicker: el.getAttribute('data-tooltip-kicker') || '',
     sub: el.getAttribute('data-tooltip-sub') || '',
   });
+  // 여러 줄 내역(피해 계산 등): data-tooltip-lines="줄1 | 줄2 | 줄3"
+  const lines = (el.getAttribute('data-tooltip-lines') || '').split(' | ').map(line => line.trim()).filter(Boolean);
+  if (spec && lines.length) { spec.lines = lines; spec.compact = false; }
+  return spec;
 }
 
 const initializedDocs = new WeakSet();

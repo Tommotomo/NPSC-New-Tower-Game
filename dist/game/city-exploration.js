@@ -600,7 +600,10 @@ export function cityActions(state) {
     ...(entry.enemyStrike?.bossCounter ? {bossCounter:entry.enemyStrike.bossCounter} : {}),
     ...(entry.combatRound ? {combatRound:{round:entry.combatRound.round,victory:entry.combatRound.victory,
       playerDamage:entry.combatRound.playerDamage,partyDamage:entry.combatRound.partyDamage,enemyHp:{...entry.combatRound.enemyHp},
-      intent:{...entry.combatRound.intent},strikes:entry.combatRound.strikes.map(row=>({target:{...row.target},damage:row.damage,label:row.label}))}} : {}),
+      intent:{...entry.combatRound.intent},strikes:entry.combatRound.strikes.map(row=>({target:{...row.target},damage:row.damage,label:row.label})),
+      // 피해 내역(누가 어떤 행동으로 얼마를 넣는지). 화면의 도움말에만 쓴다.
+      hits:(entry.combatRound.events || []).filter(event=>event.damage>0 && event.kind!=='strike')
+        .map(event=>({actor:event.actor,label:event.label,damage:event.damage,...(event.note?{note:event.note}:{})}))}} : {}),
     ...(entry.combatHit ? {
       damage:entry.combatHit.damage,defeatsTarget:entry.combatHit.hp===0,
       incomingDamage:entry.enemyStrike?.damage ?? 0,incomingTarget:entry.enemyStrike?.target ?? null,

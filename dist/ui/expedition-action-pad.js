@@ -113,6 +113,67 @@ function classifyRoute(place, id, label, hasAttacks) {
   return {iconHTML, kind, tone, hero, badge};
 }
 
+// ---- 리뉴얼 전투 지휘줄(내 행동 한 줄)과 피해 내역 도움말 ----
+const isRenewal = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
+const tip = (title, sub, lines = []) => ` data-tooltip="${h(title)}"${sub ? ` data-tooltip-sub="${h(sub)}"` : ''}${lines.length ? ` data-tooltip-lines="${h(lines.filter(Boolean).join(' | '))}"` : ''} data-tooltip-tone="info" data-tooltip-kicker="내역"`;
+
+function allyLines(option, me) {
+  if (!option.combatRound) return option.assistDamage > 0 ? [`협공 +${option.assistDamage} · ${(option.assistBy || []).join('·')}`] : [];
+  const allies = (option.combatRound.hits || []).filter(hit => hit.actor !== me);
+  return allies.length
+    ? allies.map(hit => `협공 · ${hit.actor} 「${hit.label}」 +${hit.damage}${hit.note ? ' (' + hit.note + ')' : ''}`)
+    : ['협공 없음 · 이번 라운드에 피해를 주는 동료 행동이 없다'];
+}
+
+function enemyLines(option) {
+  const round = option.combatRound;
+  if (!round) return option.incomingTarget ? [`적 반격 · ${option.incomingTarget.name} HP −${option.incomingDamage}`] : [];
+  if (round.victory) return ['격퇴 · 적의 공격 없음'];
+  return round.strikes?.length
+    ? ['적 ' + (round.strikes[0].label || '공격') + ' · ' + round.strikes.map(row => row.target.name + ' HP −' + row.damage).join(' · ')]
+    : ['이번 라운드 적의 공격 없음'];
+}
+
+function totalLine(option) {
+  const round = option.combatRound;
+  if (!round) return Number.isFinite(option.damage) ? [`합계 ${option.damage}`] : [];
+  return [`파티 합계 ${round.playerDamage + round.partyDamage} → 적 HP ${round.enemyHp.before} → ${round.enemyHp.after}`];
+}
+
+function attackBreakdown(state, attack, option, envMods) {
+  const me = state.player.name, round = option.combatRound;
+  const mine = round ? round.playerDamage : attack.playerDamage;
+  const hit = round?.hits?.find(row => row.actor === me);
+  const lines = [`${me} ${mine} · 기본 ${attack.rawBaseDamage} (4 + ${attack.stat} ${attack.primary}×1.5 + ${attack.supportStat} ${attack.support}÷3)`];
+  if (attack.envPenalty > 0) lines.push(`환경 −${attack.envPenalty}${envMods?.notes?.length ? ' · ' + envMods.notes.join(' · ') : ''}`);
+  if (attack.affinity !== 1) lines.push(`상성 ×${attack.affinity}${attack.affinityNote ? ' · ' + attack.affinityNote : ''}`);
+  if (round && mine !== attack.playerDamage) lines.push(`라운드 보정 ${mine > attack.playerDamage ? '+' : '−'}${Math.abs(mine - attack.playerDamage)} · ${hit?.note || '적 의도·상태·작전 반영'}`);
+  else if (hit?.note) lines.push(hit.note);
+  if (option.guardBonus > 0) lines.push(`반격 태세 +${option.guardBonus}`);
+  return [...lines, ...allyLines(option, me), ...totalLine(option), ...enemyLines(option)];
+}
+
+function skillBreakdown(state, option) {
+  const me = state.player.name, skill = option.combatSkill, round = option.combatRound;
+  const mine = round ? round.playerDamage : option.damage;
+  const hit = round?.hits?.find(row => row.actor === me);
+  const cost = [`MP −${skill.mpCost}`, skill.baseMpCost !== skill.mpCost && `기본 ${skill.baseMpCost}`, skill.mpDiscount > 0 && `${skill.mpDiscountBy?.name || '동료'} 신뢰 −${skill.mpDiscount}`,
+    skill.trainingDiscount > 0 && `숙련 −${skill.trainingDiscount}`, skill.weaponDiscount > 0 && `무기 −${skill.weaponDiscount}`].filter(Boolean).join(' · ');
+  const lines = [`${me} ${mine} · 기술 기본 ${skill.baseDamage ?? mine} (${skill.stat})`];
+  if (skill.affinity && skill.affinity !== 1) lines.push(`상성 ×${skill.affinity}${skill.affinityNote ? ' · ' + skill.affinityNote : ''}`);
+  if (round && Number.isFinite(skill.baseDamage) && mine !== skill.baseDamage) lines.push(`라운드 보정 ${mine > skill.baseDamage ? '+' : '−'}${Math.abs(mine - skill.baseDamage)} · ${hit?.note || '적 의도·상태·작전 반영'}`);
+  return [...lines, cost, skill.effectSummary && `효과 · ${skill.effectSummary}`, ...allyLines(option, me), ...totalLine(option), ...enemyLines(option)];
+}
+
+function dockButton({action, id, turn, label, cls = '', icon = '', value = '', tag = '', disabled = false, extra = '', tooltip = ''}) {
+  return renderButton({action, className: 'd3-my-btn' + (cls ? ' ' + cls : ''),
+    attrs: `data-id="${h(id)}" data-turn="${h(turn)}" aria-label="${h(label)}"${extra}${tooltip}${disabled ? ' disabled' : ''}`,
+    contentHTML: `${icon}<span>${h(label)}</span>${value !== '' ? `<b>${h(value)}</b>` : ''}${tag}`});
+}
+
+const dockMenu = (label, count, body) => !body ? '' :
+  `<details class="d3-my-menu" name="d3-combat-pop"><summary class="d3-my-btn"><span>${h(label)}</span><b>${h(count)}</b><i aria-hidden="true">▾</i></summary><div class="d3-my-pop">${body}</div></details>`;
+
 export function expeditionActionPad(state, choices, action) {
   if (!choices.length) return '';
   const hasAttacks = choices.some(option => Number.isFinite(option.damage) && option.id.includes('-attack-'));
@@ -138,6 +199,10 @@ export function expeditionActionPad(state, choices, action) {
     const top = [...tally].sort((a, b) => b[1] - a[1])[0];
     if (top && top[1] >= 2) sharedRound = top[0];
   }
+
+  const renewal = isRenewal();
+  const dockEnv = renewal && target ? environmentalCombatModifiers(state) : null;
+  const dock = {attacks: [], skills: [], items: [], defend: '', retreat: '', usableItems: 0};
 
   for (const option of choices) {
     const {id, label, damage, incomingDamage, incomingTarget, defeatsTarget, combatSkill, combatTactic, assistDamage, guardBonus, blocked, combatRound} = option;
@@ -170,6 +235,9 @@ export function expeditionActionPad(state, choices, action) {
         </span>
         ${exchange ? '<span class="expedition-attack-foot dossier-mono"><small>' + h(exchange) + '</small></span>' : ''}`;
       attackMeta.push({damage, lethal: Boolean(defeatsTarget), disabled});
+      if (renewal) dock.attacks.push(dockButton({action, id, turn: state.turn, label: attack.label, cls: 'is-attack' + (defeatsTarget ? ' is-lethal' : ''), icon: ATTACK_ICON[attack.id] || '',
+        value: damage, tag: defeatsTarget ? '<em>격퇴</em>' : '', disabled, extra: ` data-attack="${h(attack.id)}"`,
+        tooltip: tip(attack.label + ' · ' + (combatRound ? '파티 합계 ' : '예상 피해 ') + damage, blocked || '', attackBreakdown(state, attack, option, dockEnv))}));
       attacks.push(renderButton({
         action,
         attrs: `${baseAttrs} data-attack="${h(attack.id)}" data-lethal="${defeatsTarget ? 'true' : 'false'}"`,
@@ -202,6 +270,9 @@ export function expeditionActionPad(state, choices, action) {
         className: 'expedition-tactic is-skill',
         contentHTML,
       }));
+      if (renewal) dock.skills.push(dockButton({action, id, turn: state.turn, label: combatSkill.name, cls: 'is-skill' + (defeatsTarget && !blocked ? ' is-lethal' : ''), icon: EXTRA_ICONS.bolt,
+        value: damage ?? '', tag: `<em>MP −${h(combatSkill.mpCost)}</em>${defeatsTarget && !blocked ? '<em>격퇴</em>' : ''}`, disabled, extra: ' data-tactic="skill"',
+        tooltip: tip(combatSkill.name + (Number.isFinite(damage) ? ' · ' + (combatRound ? '파티 합계 ' : '스킬 피해 ') + damage : ''), blocked || combatSkill.text || '', skillBreakdown(state, option))}));
     } else if (combatTactic?.kind === 'defend') {
       if (!counterTargetName && incomingTarget?.name) counterTargetName = incomingTarget.name;
       const perks = [
@@ -226,11 +297,15 @@ export function expeditionActionPad(state, choices, action) {
         className: 'expedition-tactic is-defend',
         contentHTML,
       }));
+      if (renewal) dock.defend = dockButton({action, id, turn: state.turn, label: '방어 태세', cls: 'is-defend', icon: EXTRA_ICONS.shield, disabled, extra: ' data-tactic="defend"',
+        tooltip: tip('방어 태세', blocked || perks, [...allyLines(option, state.player.name), ...totalLine(option), ...enemyLines(option)])});
     } else if (combatTactic?.kind === 'item') {
       const item=combatTactic.item;
       const note=blocked||(combatRound?roundNote:incomingTarget?`사용 후 반격 · ${incomingTarget.name} HP −${incomingDamage}`:'');
-      tactics.push(renderButton({action,attrs:`${baseAttrs} data-tactic="item"`,className:'expedition-tactic is-defend',
-        contentHTML:`<span class="expedition-tactic-head"><span class="expedition-tactic-title">${EXTRA_ICONS.heart}<strong>${h(item.name)}</strong></span><span class="exp-guard-pill dossier-mono">${h(item.resource.toUpperCase())} +${h(combatTactic.gain)}</span></span><span class="expedition-tactic-meta">물품 1개 · ${combatRound?'1라운드':'1공방'}</span>${note?`<span class="expedition-tactic-foot dossier-mono${blocked?' is-blocked':''}">${h(note)}</span>`:''}`}));
+      const itemCard=renderButton({action,attrs:`${baseAttrs} data-tactic="item"`,className:'expedition-tactic is-defend',
+        contentHTML:`<span class="expedition-tactic-head"><span class="expedition-tactic-title">${EXTRA_ICONS.heart}<strong>${h(item.name)}</strong></span><span class="exp-guard-pill dossier-mono">${h(item.resource.toUpperCase())} +${h(combatTactic.gain)}</span></span><span class="expedition-tactic-meta">물품 1개 · ${combatRound?'1라운드':'1공방'}</span>${note?`<span class="expedition-tactic-foot dossier-mono${blocked?' is-blocked':''}">${h(note)}</span>`:''}`});
+      tactics.push(itemCard);
+      if (renewal) { dock.items.push({html:itemCard, usable:!blocked}); if (!blocked) dock.usableItems += 1; }
     } else if (combatTactic?.kind === 'retreat') {
       const crisis = Boolean(combatTactic.crisis);
       if (crisis) crisisRetreat = true;
@@ -248,6 +323,8 @@ export function expeditionActionPad(state, choices, action) {
         className: 'expedition-tactic is-retreat' + (crisis ? ' is-crisis' : ''),
         contentHTML,
       }));
+      if (renewal) dock.retreat = dockButton({action, id, turn: state.turn, label: '긴급 철수', cls: 'is-retreat' + (crisis ? ' is-crisis' : ''), icon: EXTRA_ICONS.retreat, disabled,
+        extra: ` data-tactic="retreat" data-crisis="${crisis ? 'true' : 'false'}"`, tooltip: tip('긴급 철수', blocked || retreatMeta)});
     } else {
       const meta = classifyRoute(state.place, id, label, hasAttacks);
       const badgeHTML = meta.badge
@@ -353,6 +430,28 @@ export function expeditionActionPad(state, choices, action) {
     <p>지시를 고른 뒤 공격·기술·방어를 실행하면 함께 적용됩니다. 지시받은 동료의 자동 협공·엄호는 이번 지시로 대체됩니다.</p>
     <div class="sb-job-actions" role="group" aria-label="이번 공방 동료 지시"><button type="button" class="sb-job-button" data-act="combat-directive" data-kind="clear"${state.pendingReply?' disabled':''}>자동 지원으로 돌아가기</button>
     ${directiveOptions.map(row=>`<button type="button" class="sb-job-button" data-act="combat-directive" data-kind="${h(row.kind)}" data-name="${h(row.name)}"${row.target?` data-target="${h(row.target)}"`:''} aria-pressed="${Boolean(selected&&selected.name===row.name&&selected.kind===row.kind&&(selected.target||'')===(row.target||''))}"${row.blocked?' disabled title="'+h(row.blocked)+'"':''}>${h(row.label)}${row.remaining?' · '+h(row.remaining)+'공방 대기':''}${row.blocked?' · '+h(row.blocked):''}</button>`).join('')}</div></details>`:'';
+  // 리뉴얼 · 라운드 전투: 종이 아래 지휘줄(동료 한 줄 · 내 행동 한 줄 · 협공/순서 한 줄). 적 한 줄은 장면의 조우 막대가 맡는다.
+  if (renewal && roundMode) {
+    const routes = [...heroRoutes, ...utilRoutes];
+    const items = [...dock.items.filter(row => row.usable), ...dock.items.filter(row => !row.usable)].map(row => row.html).join('');
+    const sharedNote = sharedRound ? `<span class="d3-my-shared" data-tooltip="어느 행동을 골라도 같은 적 공격" data-tooltip-sub="${h(sharedRound)}">${h(sharedRound)}</span>` : '';
+    return `<section class="expedition-action-pad is-dock" aria-label="전투 지휘">
+      ${crisisBanner}
+      ${target?.bossCounterReady ? '<div class="expedition-crisis-banner" role="status"><strong>보스 강공 예고</strong><span>다음 공격이 강해집니다. 방어·방호로 받아내거나 간파 기술로 준비를 읽을 수 있습니다.</span></div>' : ''}
+      ${partyRoundPanel(state)}
+      <div class="d3-my-row" role="group" aria-label="내 행동">
+        <span class="d3-my-label">내 행동</span>
+        ${dock.attacks.join('')}
+        <i class="d3-my-sep" aria-hidden="true"></i>
+        ${dock.skills.length > 1 ? dockMenu('기술', dock.skills.length, dock.skills.join('')) : dock.skills.join('')}
+        ${dock.defend}
+        ${dockMenu('물품', dock.usableItems, items)}
+        ${dock.retreat}
+        ${dockMenu('다른 해법', routes.length, routes.join(''))}
+        ${sharedNote}
+      </div>
+    </section>`;
+  }
   return `<section class="expedition-action-pad" aria-label="원정 행동">
     <div class="expedition-pad-head">
       <h3 class="dossier-mono">${icon('compass')}<span>원정 행동</span></h3>

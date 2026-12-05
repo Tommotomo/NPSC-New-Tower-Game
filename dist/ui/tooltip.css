@@ -182,3 +182,8 @@ html[data-theme="day"] .npsc-tooltip {
     transform: none !important;
   }
 }
+
+/* 여러 줄 내역 */
+.npsc-tooltip:has(.npsc-tooltip-lines) { max-width: min(360px, calc(100vw - 16px)); }
+.npsc-tooltip-lines { margin: 6px 0 0; padding: 6px 0 0; list-style: none; border-top: 1px solid var(--tt-border); display: grid; gap: 3px; font-size: 11.5px; line-height: 1.5; }
+.npsc-tooltip-lines li { margin: 0; padding: 0; }
