@@ -36,7 +36,7 @@ import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, upd
 import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse} from './ui/views.js';
 import {fieldCluesPage, focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -64,6 +64,7 @@ import {focusControl} from './ui/select-field.js';
 import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play-windows.js';
 import './ui/d3-modal.js';
 import './ui/d3-motion.js';
+import './ui/d3-home.js';
 import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
@@ -831,6 +832,7 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
     </div>
     ${targetBar}
     <div class="top-actions">
+      ${inPlay && renewalWindows() ? topPurse(state) : ''}
       ${navButtons}
       ${notebookToggle}
       <div class="top-divider top-divider-sm" aria-hidden="true"></div>
@@ -872,7 +874,7 @@ function campaignEntryButton() {
 function showPlay() {
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
-  const html = renewalCopy(sceneView({state,companion:scenePerson(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,editingLogId,confirmingRewind:sceneRewind}));
+  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,editingLogId,confirmingRewind:sceneRewind}));
   const form = $('action-form');
   motion.sync();
   if (!form || shownSlot !== state.id) {
@@ -2624,7 +2626,7 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     notebookOpen = false;
     show();
-    content.querySelector(`.scene-dock-btn[data-id="${CSS.escape(statusTab)}"]`)?.focus({preventScroll:true});
+    (content.querySelector(`.d3-menu-page[data-id="${CSS.escape(statusTab)}"]`) || content.querySelector(`.scene-dock-btn[data-id="${CSS.escape(statusTab)}"]`))?.focus({preventScroll:true});
     return;
   }
   if (action === 'd3-scenery') {

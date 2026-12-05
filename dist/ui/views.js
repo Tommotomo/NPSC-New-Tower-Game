@@ -331,7 +331,7 @@ export function sceneWriter(state, pickerHTML='') {
       ${d3ModeTabs(state)}
       <label class="sr-only" for="draft">말이나 행동 직접 입력</label>
       <textarea class="composer-input" id="draft" name="draft" rows="2" maxlength="2000" placeholder="${h(stance.placeholder)}">${h(state.ui.draft)}</textarea>
-      <div class="composer-actions"><div class="composer-model" data-composer-model>${pickerHTML}</div>
+      <div class="composer-actions">${options ? `<button type="button" class="d3-choices-toggle d3-only" data-d3-choices-toggle aria-controls="action-form" aria-expanded="${globalThis.document?.documentElement?.dataset?.d3Choices === 'open'}" title="행동 선택지 펼치기 · 접기 (1 · 2 글쇠는 접혀 있어도 듣는다)">${icon('chevron-right')}<span>선택지</span><b>${getComposerChoices(state).length}</b></button>` : ''}<div class="composer-model" data-composer-model>${pickerHTML}</div>
         ${renderButton({action:'regenerate-scene',glyph:'refresh',className:'scene-regenerate',
           attrs:'id="regenerate-scene" aria-label="장면 다시 받기" title="다시 받을 장면이 없습니다." disabled'})}
         ${renderButton({type:'submit',className:'vx-send dossier-mono',
@@ -627,6 +627,7 @@ export function scenePoster(state) {
   return `<section class="scene-poster is-place" aria-label="지금 있는 곳">
     <span class="scene-poster-kicker">${h(region || '탑 바깥')}</span>
     <h2 class="scene-poster-title">${h(here.name)}</h2>
+    ${here.description ? `<p class="scene-poster-desc">${h(here.description)}</p>` : ''}
     <div class="scene-poster-rule" aria-hidden="true"></div>
     <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>${best > 0 ? `<span class="scene-poster-depth" title="지금까지 오른 가장 높은 층"><span class="scene-poster-depth-k">최고</span> <b>${h(String(best))}</b> 층</span>` : ''}</div>
   </section>`;
@@ -685,7 +686,36 @@ function heroBadges(state, model) {
     </details>${points > 0 ? `<button type="button" class="d3-hero-points" data-act="d3-sheet" data-id="status" aria-label="투자할 수 있는 능력치 ${points}점 · 수첩 열기" data-tooltip="투자할 수 있는 능력치 ${points}점">능력치 +${h(points)}</button>` : ''}`;
 }
 
-export function d3Left(state) {
+// 리뉴얼 메인의 갈피 줄: 등반자 수첩(쪽 바로가기) · 보급 · 일지 · 뒤뜰. 넓은 화면에서 윗줄 메뉴를 대신한다.
+const MENU_PAGES = [['status','Ⅰ','능력 · 장비'],['job','Ⅱ','전직 · 강화'],['quest','Ⅲ','인연 · 기록']];
+function d3Menu(state, model, {yard = false} = {}) {
+  const due = bookDue(state, model);
+  const points = statGrowthView(state).available;
+  const settle = fieldView(state).quests.filter(quest => quest.status === 'ready').length;
+  const hint = {job: points > 0 ? '남은 포인트 ' + points : due.job ? '전직할 수 있음' : '', quest: due.quest ? (settle > 0 ? '끝낼 임무 ' + settle : '할 일 있음') : ''};
+  const item = (id, label, en, sub, key, extra = '') => `<button type="button" class="d3-menu-item" data-act="open-panel" data-id="${id}"${extra} aria-haspopup="dialog">
+      <i class="d3-menu-mark" aria-hidden="true"></i>
+      <span class="d3-menu-body"><span class="d3-menu-name"><b>${label}</b><em>${en}</em></span><span class="d3-menu-sub">${sub}</span></span>
+      <kbd aria-hidden="true">${key}</kbd></button>`;
+  return `<nav class="d3-menu" aria-label="메뉴">
+    ${item('character','등반자 수첩','Note','능력 · 장비 · 전직 · 강화 · 인연 · 임무','C',' data-menu="book"')}
+    <div class="d3-menu-pages">${MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('')}</div>
+    ${item('field','보급','Supply','가방 · 상점 · 제작 · 소식','B')}
+    ${item('journal','일지','Journal','지난 장면 · 단서 · 자료 · 도감','J')}
+    ${yard ? item('cat','뒤뜰','Yard','고양이 방 · 텃밭 · 연구실','Y') : ''}
+  </nav>`;
+}
+
+/** 리뉴얼 윗줄의 지갑: 가진 돈과 가방. 누르면 보급 창의 가방을 연다. */
+export function topPurse(state) {
+  const model = statusData(state);
+  const coins = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
+    .map(unit => `<span>${h(String(unit.label).replace(/화$/u,''))}<b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
+  const quantity = (fieldView(state).bag || []).reduce((sum,entry) => sum + (Number(entry.quantity) || 0),0);
+  return `<button type="button" class="top-purse d3-only" data-act="open-panel" data-id="field" data-field-tab="bag" aria-haspopup="dialog" aria-label="가방 열기, 소지품 ${h(quantity)}개" title="가방 (B)">${coins}<i class="top-purse-rule" aria-hidden="true"></i><span>가방<b>${h(quantity)}</b></span></button>`;
+}
+
+export function d3Left(state, {yard = false} = {}) {
   const model = statusData(state);
   const res = playResourceValues(state);
   const roster = partyRoster(state);
@@ -703,14 +733,15 @@ export function d3Left(state) {
   }).join('');
   return `<aside class="d3-left" aria-label="지금 있는 곳과 일행" data-slot="${h(state.id || '')}">
     ${scenePoster(state)}
+    ${d3Menu(state, model, {yard})}
     <section class="d3-party" aria-label="일행">
       <span class="d3-label">일행</span>
       <div class="d3-hero-wrap">${heroBadges(state, model)}
       <button type="button" class="d3-hero" data-act="open-panel" data-id="character" aria-label="등반자 수첩 열기">
         <span class="d3-hero-face">${operatorPortrait(state.player)}</span>
         <span class="d3-hero-body">
-          <strong class="d3-hero-name">${h(model.identity.name)}</strong>
-          <span class="d3-hero-job">${h(model.career.title || '견습')} · <span data-d3-track="level" data-d3-kind="level" data-d3-value="${h(model.career.level)}">${h(model.career.level)}</span>레벨</span>
+          <span class="d3-hero-top"><strong class="d3-hero-name">${h(model.identity.name)}</strong><span class="d3-hero-lv" aria-label="${h(model.career.level)}레벨"><i aria-hidden="true">Lv</i><b data-d3-track="level" data-d3-kind="level" data-d3-value="${h(model.career.level)}">${h(model.career.level)}</b></span></span>
+          <span class="d3-hero-job">${h(model.career.title || '견습')}</span>
           ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
         </span>
       </button></div>
@@ -745,7 +776,7 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
       : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}${due[id] ? ' · 할 일 있음' : ''}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}${due[id] ? '<i class="scene-dock-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
 }
 
-export function sceneView({state, companion, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, editingLogId = null, confirmingRewind = null}) {
+export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, editingLogId = null, confirmingRewind = null}) {
   const here = chartedPlace(state,placeById[state.place]);
   // 사용자 정의 속성 안의 url()은 그것을 쓰는 스타일 파일 기준으로 풀린다. 묶음 빌드에서도 맞도록 문서 기준 절대 주소로 바꾼다.
   const base = globalThis.document?.baseURI;
@@ -753,7 +784,7 @@ export function sceneView({state, companion, statusTab = 'status', notebookOpen 
   const artPath = sceneArt ? (base ? new URL(String(sceneArt), base).href : String(sceneArt)) : '';
   const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
-    ${d3Left(state)}
+    ${d3Left(state, {yard})}
     ${renewalLayout() ? renderClimberBook(state,statusTab,{relationFilter,relationSort,person:bookPerson}) : renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,posterHTML:d3SheetHead(statusTab)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
