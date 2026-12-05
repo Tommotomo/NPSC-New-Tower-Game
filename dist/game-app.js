@@ -89,8 +89,8 @@ const infoPanels = {
   journal:['일지','book','지나온 장면 · 단서 · 도감'],
   // 리뉴얼: 상단 메뉴 이름과 창 제목을 맞추고(동반자), 「등반자 수첩」은 아래 문양 단추로 여는 수첩만 쓴다.
   get companion() { return [renewalWindows() ? '동반자' : '동행','users','만남과 동행']; },
-  get character() { return ['등반자','room',renewalWindows() ? '프로필과 이력' : '등반자 수첩']; },
-  field:['의뢰·보급','stack','게시판과 상점'],
+  get character() { return renewalWindows() ? ['프로필 편집','room','등반자'] : ['등반자','room','등반자 수첩']; },
+  get field() { return renewalWindows() ? ['보급','stack','소식 · 상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
   atlas:['자료·발견 도감','book','발견 기록'],
   cat:['뒤뜰','star','고양이와 텃밭'],
 };
@@ -105,6 +105,8 @@ function announceChapter(previousPlace) {
   showChapter($('game'), info);
 }
 function renewalWindows() { return document.documentElement.dataset.visualTheme === 'd3'; }
+// 새 수첩의 「만난 사람」은 지금 곁에 있는 사람부터 보여 준다. (예전 수첩은 전체)
+function defaultRelationFilter() { return renewalWindows() ? 'current' : 'all'; }
 const panels = {...infoPanels,map:['지도','git-branch','탑 안팎 경로도'],settings:['설정',GAME_SETTINGS_ICON,'게임 설정']};
 const playWindows = createPlayWindows(windowLayer,{
   panels:infoPanels, render:renderInfoWindow, onSound:effect => sfx.play(effect),
@@ -141,7 +143,8 @@ let creationDraft = {};
 let editDraft = null, editStart = null, editSurface = null, savingProfile = false;
 let changingParty = false, campaignPrompt = null;
 let toolBeforeSettings = 'map', modelOpen = false, settingsTab = 'general';
-let statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score';
+let statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = defaultRelationFilter(), relationSort = 'score';
+let bookPerson = null; // 수첩 Ⅲ에서 인물 기록을 펼쳐 둔 사람
 let activePanel = 'map', returnFocus = null, editingBeforePanel = null;
 let peekScroll = null;
 // 지도에서 층 칸 대신 곁가지 칸(곁방)을 누른 층. 저장하지 않는 화면 상태다.
@@ -774,26 +777,28 @@ function header() {
         <span class="dossier-mono top-obj-link">지도 ↗</span>
       </button>`;
 
+    // 리뉴얼: 등반자·동반자·의뢰는 등반자 수첩 한 곳에 있다. 상단에는 남은 창만 둔다.
+    const book = renewalWindows();
     navButtons = `
       <nav class="globalnav dossier-top-nav" aria-label="플레이 도구">${catNavVisible(state) ? `
         <button type="button" class="topbutton top-drawer-btn top-cat-btn" data-act="open-panel" data-id="cat" aria-haspopup="dialog" aria-controls="window-cat">
           <span class="dossier-mono top-btn-code">YARD</span><span>뒤뜰</span>${yardNavBadge(state) || catNavBadge(state)}
         </button>` : ''}
         <button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="field" aria-haspopup="dialog" aria-controls="window-field">
-          <span class="dossier-mono top-btn-code">SUP</span><span>의뢰·보급</span>${supBadge}
+          <span class="dossier-mono top-btn-code">SUP</span><span>${book ? '보급' : '의뢰·보급'}</span>${book ? '' : supBadge}
         </button>
         <button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="journal" aria-haspopup="dialog" aria-controls="window-journal">
           <span class="dossier-mono top-btn-code">LOG</span><span>일지</span>
         </button>
-        <button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="character" aria-haspopup="dialog" aria-controls="window-character">
+${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="character" aria-haspopup="dialog" aria-controls="window-character">
           <span class="dossier-mono top-btn-code">ID</span><span>등반자</span>
-        </button>
+        </button>`}
         <button type="button" class="topbutton top-drawer-btn mobile-only-nav" data-act="open-panel" data-id="map" aria-haspopup="dialog" aria-controls="map-dialog">
           <span class="dossier-mono top-btn-code">MAP</span><span>지도</span>
         </button>
-        <button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="companion" aria-haspopup="dialog" aria-controls="window-companion">
+${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="companion" aria-haspopup="dialog" aria-controls="window-companion">
           <span class="dossier-mono top-btn-code">NPC</span><span>동반자</span>
-        </button>
+        </button>`}
       </nav>`;
   } else {
     navButtons = `
@@ -867,7 +872,7 @@ function campaignEntryButton() {
 function showPlay() {
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
-  const html = renewalCopy(sceneView({state,companion:scenePerson(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,editingLogId,confirmingRewind:sceneRewind}));
+  const html = renewalCopy(sceneView({state,companion:scenePerson(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,editingLogId,confirmingRewind:sceneRewind}));
   const form = $('action-form');
   motion.sync();
   if (!form || shownSlot !== state.id) {
@@ -1405,8 +1410,44 @@ function panelFromHistory(entry) {
   return Object.hasOwn(panels,id) && (id === 'map' || id === 'settings' || playing()) ? id : null;
 }
 
+// 리뉴얼: 프로필·동반자·의뢰 창은 등반자 수첩으로 합쳐졌다. 그 창을 열던 단추와 글쇠는 수첩의 해당 쪽을 연다.
+function bookPageForPanel(id,trigger) {
+  if (!renewalWindows() || !playing()) return null;
+  if (id === 'character') return editDraft && editSurface === 'character' ? null : 'status';
+  if (id === 'companion') return 'quest';
+  if (id === 'field' && (trigger?.dataset?.questId || (trigger ? trigger.dataset.fieldTab === 'quests' : fieldTab === 'quests'))) return 'quest';
+  return null;
+}
+function openBook(page,trigger=null) {
+  if (shortcutHelpOpen) setShortcutHelp(false);
+  const questId = trigger?.dataset?.questId;
+  if (trigger?.dataset?.person) bookPerson = trigger.dataset.person;
+  if (fieldTab === 'quests') fieldTab = 'shop';
+  const wasOpen = notebookOpen && statusTab === page;
+  statusTab = page;
+  notebookOpen = true;
+  if (!wasOpen) sfx.play('click');
+  show();
+  const rail = $('play-status-rail');
+  const card = questId ? rail?.querySelector(`[data-quest-id="${CSS.escape(questId)}"]`) : null;
+  const record = trigger?.dataset?.person ? rail?.querySelector('.cb-person') : null;
+  if (card) {
+    const fold = card.querySelector('details');
+    if (fold) fold.open = true;
+    card.scrollIntoView({block:'center'});
+    (card.querySelector('button:enabled') || card).focus({preventScroll:true});
+  } else {
+    record?.scrollIntoView({block:'nearest'});
+    rail?.querySelector('.cb-tabs [aria-selected="true"]')?.focus({preventScroll:true});
+  }
+  return true;
+}
+
 function openPanel(id,trigger=null,fromHistory=false) {
   if (closing || !Object.hasOwn(panels,id) || (id !== 'map' && id !== 'settings' && !playing())) return;
+  const bookPage = fromHistory ? null : bookPageForPanel(id,trigger);
+  if (bookPage) return dialog.open ? closePanel(() => openBook(bookPage,trigger)) : openBook(bookPage,trigger);
+  if (id === 'field' && renewalWindows() && fieldTab === 'quests') fieldTab = 'shop';
   if (shortcutHelpOpen) setShortcutHelp(false);
   if (Object.hasOwn(infoPanels,id)) {
     const opener = editingBeforePanel?.isConnected ? editingBeforePanel : trigger;
@@ -1709,6 +1750,12 @@ function clearCreation() {
   try { tabStorage()?.removeItem(creationKey); } catch {}
 }
 
+// 리뉴얼: 편집 창은 편집할 때만 떠 있다. 닫으면 수첩의 「프로필 편집」 단추로 돌아간다.
+function closeProfileEditor() {
+  playWindows.close('character');
+  $('play-status-rail')?.querySelector('[data-act="book-edit-profile"]')?.focus({preventScroll:true});
+}
+
 function focusProfileControl(selector, surface = editSurface) {
   const scope = surface === 'character' ? playWindows.get('character') : panelHost();
   scope?.querySelector(selector)?.focus({preventScroll:true});
@@ -1733,7 +1780,8 @@ async function saveProfile(form) {
     editStart = null;
     editSurface = null;
     if (playing()) show(); else renderPanel(peek);
-    focusProfileControl('[data-act="edit-player"]', surface);
+    if (surface === 'character' && renewalWindows()) closeProfileEditor();
+    else focusProfileControl('[data-act="edit-player"]', surface);
     sfx.play('success');
     announce('캐릭터 설정을 저장했어.');
     showToast('PROFILE', '등반자 정보를 저장했습니다.');
@@ -2015,7 +2063,7 @@ function setGame(next) {
   fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null;
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy';
-  statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = 'all'; relationSort = 'score';
+  statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null;
   journalSearch.reset();
   playWindows.clear();
   state = next; creating = false; activePanel = 'map'; replyError = '';
@@ -2360,6 +2408,7 @@ document.addEventListener('click',async event => {
     editDraft = null;
     editStart = null;
     editSurface = null;
+    if (surface === 'character' && renewalWindows()) { closeProfileEditor(); return; }
     if (surface === 'character') renderInfoWindow('character', charHost);
     else renderPanel(peek);
     focusProfileControl('[data-act="edit-player"]', surface);
@@ -2545,7 +2594,30 @@ document.addEventListener('click',async event => {
     if (notebookOpen && statusTab === id) notebookOpen = false;
     else { statusTab = id || 'status'; notebookOpen = true; }
     show();
-    if (notebookOpen) $('play-status-rail')?.querySelector('.d3-sheet-close')?.focus({preventScroll:true});
+    if (notebookOpen) { const rail = $('play-status-rail'); (rail?.querySelector('.cb-tabs [aria-selected="true"]') || rail?.querySelector('.d3-sheet-close'))?.focus({preventScroll:true}); }
+    return;
+  }
+  // 수첩 Ⅲ의 「프로필 편집」: 편집 창만 따로 띄운다. (리뉴얼에서는 「프로필과 이력」 창이 없다)
+  if (action === 'book-edit-profile') {
+    if (!canEditPlayer()) return;
+    sfx.play('click');
+    editSurface = 'character';
+    editStart = state.player;
+    editDraft = structuredClone(editStart);
+    const host = playWindows.get('character');
+    if (host) renderInfoWindow('character', host);
+    openPanel('character', button);
+    focusProfileControl('#edit-player-form [name="name"]', 'character');
+    return;
+  }
+  // 수첩 Ⅲ: 일행의 얼굴을 누르면 그 사람의 인물 기록을 펼치거나 접는다.
+  if (action === 'book-person') {
+    sfx.play('click');
+    bookPerson = bookPerson === id ? null : id;
+    show();
+    const rail = $('play-status-rail');
+    (rail?.querySelector('.cb-person') || rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`))?.scrollIntoView({block:'nearest'});
+    rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
     return;
   }
   if (action === 'd3-sheet-close') {
@@ -2568,7 +2640,7 @@ document.addEventListener('click',async event => {
       statusTab = id;
       const kicker = $('play-status-rail').querySelector('.d3-sheet-kicker');
       if (kicker) kicker.textContent = d3SheetKicker(id);
-      motion.reveal($('play-status-rail').querySelector('.sb-page:not([hidden])'));
+      motion.reveal($('play-status-rail').querySelector(':is(.sb-page,.cb-page):not([hidden])'));
       motion.sync();
     }
     return;

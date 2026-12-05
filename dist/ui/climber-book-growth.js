@@ -1,0 +1,136 @@
+// 등반자 수첩 Ⅱ 전직 · 강화: 전직 단계 길, 직업과 무기 태세, 능력치 나누기(강화), 직업 기술.
+// 직업 쪽 행동(무기 바꿔 들기·호흡 정비·기술 사용·전직)은 기존 전직 수첩이 그린 것을 조각으로 옮겨 쓴다.
+import {escapeHTML as h} from './shared.js';
+import {renderJobNotebook, JOB_MILESTONES} from './job-notebook.js';
+import {jobEmblemHTML} from './job-marks.js';
+import {statGrowthView} from '../game/stat-growth.js';
+import {statEffectRows} from '../game/stat-effects.js';
+import {combatDamageProfile} from '../game/expedition-combat.js';
+import {bookLevel, stageNote, STAT_TIERS} from './climber-book.js';
+
+const PLUS = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6"/></svg>';
+
+// 옛 수첩이 그린 마크업에서 필요한 조각만 꺼낸다. (문서가 없는 환경에서는 통째로 돌려준다)
+export function slices(html) {
+  let holder = null;
+  try {
+    holder = globalThis.document?.createElement?.('template') || null;
+    if (holder) holder.innerHTML = html;
+  } catch { holder = null; }
+  if (!holder?.content?.querySelector) return {pick: null, all: html};
+  return {
+    pick: selector => holder.content.querySelector(selector)?.outerHTML || '',
+    pickAll: selector => [...holder.content.querySelectorAll(selector)].map(node => node.outerHTML),
+    node: selector => holder.content.querySelector(selector),
+    nodes: selector => [...holder.content.querySelectorAll(selector)],
+    root: holder.content,
+    all: html,
+  };
+}
+
+// 옮겨 온 조각에 남은 약어를 풀어 쓴다. (쿨 1T → 대기 1턴, 2 MP → 마나 2)
+const PLAIN = [[/쿨\s*(\d+)T/gu, '대기 $1턴'], [/쿨/gu, '대기'], [/스킬/gu, '기술'], [/(\d+(?:\s*\/\s*\d+)?)\s*MP/gu, '마나 $1'], [/MP/gu, '마나'], [/(\d+(?:\s*\/\s*\d+)?)\s*HP/gu, '체력 $1'], [/HP/gu, '체력'], [/XP/gu, '경험치']];
+export function plainText(text) {
+  let out = String(text ?? '');
+  if (!/[A-Z쿨]/u.test(out)) return out;
+  for (const [from, to] of PLAIN) out = out.replace(from, to);
+  return out;
+}
+export function plainWords(root) {
+  const doc = globalThis.document;
+  if (!root || !doc?.createTreeWalker) return;
+  const walker = doc.createTreeWalker(root, 4);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    let text = node.nodeValue;
+    if (!/[A-Z쿨]/u.test(text)) continue;
+    for (const [from, to] of PLAIN) text = text.replace(from, to);
+    if (text !== node.nodeValue) node.nodeValue = text;
+  }
+}
+
+function track(career) {
+  const last = JOB_MILESTONES.length - 1;
+  const at = level => {
+    // 단계 사이를 같은 간격으로 놓고, 그 사이에서는 레벨에 비례해 채운다.
+    const next = JOB_MILESTONES.findIndex(([lv]) => level < lv);
+    if (next === -1) return 100;
+    const from = next === 0 ? 0 : JOB_MILESTONES[next - 1][0], to = JOB_MILESTONES[next][0];
+    const base = next === 0 ? 0 : (next - 1) / last * 100;
+    return next === 0 ? 0 : base + (level - from) / (to - from) * (100 / last);
+  };
+  const now = at(career.level);
+  const nextIndex = JOB_MILESTONES.findIndex(([lv]) => lv === career.nextLevel);
+  const nodes = JOB_MILESTONES.map(([level, label], index) => {
+    const state = index + 1 <= career.stage ? 'done' : index === nextIndex ? 'next' : 'lock';
+    return `<li class="cb-ms is-${state}" style="left:${(index / last * 100).toFixed(2)}%"${index + 1 === career.stage ? ' aria-current="step"' : ''}><b>${level}</b><i></i><span>${h(label)}</span></li>`;
+  }).join('');
+  const lockFrom = nextIndex >= 0 ? nextIndex / last * 100 : 100;
+  return `<div class="cb-track" aria-label="전직 단계">
+    <p class="cb-kicker"><i class="cb-star">✦</i>전직 단계${career.reason ? ' · ' + h(career.reason) : ''}</p>
+    <div class="cb-track-line"><span class="cb-track-fill" style="width:${now.toFixed(2)}%"></span>${lockFrom < 100 ? `<span class="cb-track-lock" style="left:${lockFrom.toFixed(2)}%"></span>` : ''}<span class="cb-track-now" style="left:${now.toFixed(2)}%"><em>지금 <b>${h(career.level)}</b></em></span><ol>${nodes}</ol></div>
+  </div>`;
+}
+
+function growth(state, model) {
+  const view = statGrowthView(state), open = view.available > 0 && !state.pendingReply;
+  const effects = new Map(statEffectRows(state, model.career.training?.stat || null).map(row => [row.key, row]));
+  const revision = state.field.revision;
+  const rows = model.attributes.map(([code, label, score]) => {
+    const value = Number.isFinite(score) ? score : 0, row = effects.get(code), invested = view.allocated[code] || 0;
+    const ticks = STAT_TIERS.map(tier => `<i class="${value >= tier ? 'is-on' : ''}" style="left:${tier}%"><em>${tier}</em></i>`).join('');
+    const attrs = `data-act="stat-invest" data-id="${code}" data-slot="${h(state.id)}" data-revision="${revision}"`;
+    return `<li class="cb-grow" data-stat-code="${code}">
+      <span class="cb-grow-name"><b>${h(label)}</b><small>${row?.next ? `${h(row.next)}까지 ${h(row.next - value)}` : '최고 구간'}</small></span>
+      <span class="cb-grow-bar" title="투자 +${invested}"><span style="width:${Math.min(100, value)}%"></span>${ticks}</span>
+      <b class="cb-grow-val">${h(score ?? '–')}</b>
+      <span class="cb-grow-btns"><button type="button" class="cb-grow-plus" ${attrs}${open ? '' : ' disabled'} aria-label="${h(label)} 1 올리기">${PLUS}</button>${open && view.available >= 2 ? `<button type="button" class="cb-grow-all" ${attrs} data-amount="max" aria-label="${h(label)}에 남은 ${view.available}포인트 모두 쓰기" title="남은 포인트 모두">모두</button>` : ''}</span>
+    </li>`;
+  }).join('');
+  const damage = combatDamageProfile(state).map(mode => `<span>${h(mode.label)} <b>${h(mode.damage)}</b></span>`).join('');
+  return `<section class="cb-sheet cb-growth" aria-label="능력치 강화"><div class="cb-sheet-in">
+    <div class="cb-growth-head"><span><i class="cb-en">Growth</i><h3 tabindex="-1" data-growth-heading>강화</h3><small>레벨이 오를 때마다 포인트 1을 얻는다</small></span><span class="cb-growth-points${view.available > 0 ? ' has-points' : ''}"><small>남은 포인트</small><b data-growth-points>${h(view.available)}</b><small>지금까지 ${h(view.spent)} 사용</small></span></div>
+    <ul class="cb-grows">${rows}</ul>
+    <div class="cb-growth-foot"><div class="cb-growth-dmg">${damage}</div><p>${state.pendingReply ? '진행 중인 장면을 마치면 올릴 수 있다.' : '올리면 바로 적용되고 되돌릴 수 없다. 구간(15 · 30 · 50 · 80)을 넘을 때 효과가 커진다.'}</p></div>
+  </div></section>`;
+}
+
+export function bookPageTwo(state, model) {
+  const career = model.career;
+  const job = slices(renderJobNotebook(state, career));
+  // 문서가 없는 환경(시험)에서는 옛 전직 수첩을 통째로 한 단에 둔다.
+  if (!job.pick) return `${track(career)}${growth(state, model)}<section class="cb-col cb-skills" aria-label="직업 기술">${job.all}</section>`;
+  const lineage = [career.job?.name, career.branch?.name].filter(Boolean).join(' › ');
+  const emblemId = career.branch?.id || career.job?.id;
+  const title = career.title || career.branch?.name || career.job?.name || '견습 등반자';
+  // 옛 수첩의 안내 글귀 가운데 새 구성과 어긋나는 것만 고쳐 쓴다.
+  const manaLabel = job.node('.job-mana-top>span'); if (manaLabel) manaLabel.textContent = '마나';
+  const manaValue = job.node('.job-mana-top>b'); if (manaValue) manaValue.textContent = manaValue.textContent.replace(/\s*MP/u, '');
+  const storyHelp = job.node('.job-story-help');
+  if (storyHelp) storyHelp.textContent = '수락과 진행은 Ⅲ 인연 · 기록의 「임무」에서 한다. 기술을 쓰는 단계는 그 장소에서 오른쪽 기술을 쓰면 넘어간다.';
+  job.node('.sb-job-roadmap')?.remove();
+  plainWords(job.root);
+  const advance = job.pick('.advance-box:not([aria-label="전투 준비 기술"])');
+  const ready = job.pick('.advance-box[aria-label="전투 준비 기술"]');
+  const known = (career.skills || []).length;
+  return `${track(career)}
+    <section class="cb-col cb-job" aria-label="원정 직업">
+      ${emblemId ? `<span class="cb-emblem" role="img" aria-label="${h(title)} 직업 문양">${jobEmblemHTML(emblemId, 44)}</span>` : ''}
+      <p class="cb-kicker"><i class="cb-star">✦</i>원정 직업${lineage ? ' · ' + h(lineage) : ''}</p>
+      <h2 class="cb-name is-lg" tabindex="-1" data-job-heading>${h(title)}</h2>
+      ${bookLevel(career, {note: stageNote(career)})}
+      <div class="cb-sec is-sm"><h3>무기 태세</h3></div>
+      ${job.pick('.weapon-stance-grid')}${job.pick('.weapon-claim-row')}
+      ${job.pick('.job-mana-strip')}
+      ${job.pick('.job-story-box')}
+    </section>
+    ${growth(state, model)}
+    <section class="cb-col cb-skills" aria-label="직업 기술">
+      ${career.canAdvance && advance ? `<div class="cb-advance is-open">${advance}</div>` : ''}
+      <div class="cb-sec"><h3>직업 기술</h3><span class="cb-en">Skills</span><span class="cb-cnt"><b>${h(known)}</b>개 익힘</span></div>
+      ${ready ? `<div class="cb-ready">${ready}</div>` : ''}
+      ${job.pick('.skill-deck') || '<p class="cb-empty">아직 익힌 기술이 없다. 레벨 15에 첫 직업을 고른다.</p>'}
+      ${job.pick('.job-status-foot')}${job.pick('.job-last-use')}
+      ${!career.canAdvance && advance ? `<div class="cb-advance">${advance}</div>` : ''}
+      ${job.pick('.job-info-details')}
+    </section>`;
+}

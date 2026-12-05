@@ -1,0 +1,166 @@
+// 등반자 수첩(리뉴얼): 화면 전체를 쓰는 책. 등반자에 관한 정보는 모두 이 세 쪽에 모은다.
+//   Ⅰ 능력 · 장비   Ⅱ 전직 · 강화   Ⅲ 인연 · 기록
+// 쪽을 넘겨도 저장 기록은 바뀌지 않는다. 행동 단추는 기존 처리기(data-act)를 그대로 쓴다.
+import {escapeHTML as h} from './shared.js';
+import {statusData} from './status-data.js';
+import {operatorPortrait} from './tactical-intel.js';
+import {equipmentPanel} from './equipment.js';
+import {moneyParts} from '../game/currency.js';
+import {statGrowthView} from '../game/stat-growth.js';
+import {statEffectRows} from '../game/stat-effects.js';
+import {combatDamageProfile} from '../game/expedition-combat.js';
+import {bookPageTwo, plainText} from './climber-book-growth.js';
+import {bookPageThree} from './climber-book-bonds.js';
+
+export const BOOK_TABS = [['status', 'I', '능력 · 장비'], ['job', 'II', '전직 · 강화'], ['quest', 'III', '인연 · 기록']];
+const TAB_ALIASES = {gear:'status', equip:'status', bag:'status', inventory:'status', currency:'status', career:'job', relations:'quest', log:'quest'};
+/** 옛 갈피 이름(장비·가방 등)으로 불러도 새 쪽으로 보낸다. */
+export function bookTab(key) {
+  const mapped = TAB_ALIASES[key] || key;
+  return BOOK_TABS.some(([id]) => id === mapped) ? mapped : 'status';
+}
+
+const STAT_KO = {STR:'근력', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운'};
+export const STAT_TIERS = [15, 30, 50, 80];
+const BACK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.5 2.5L5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+export const ARROW = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+
+export function bookMeter(label, current, max, tone) {
+  const pct = max ? Math.max(0, Math.min(100, current / max * 100)) : 0;
+  return `<div class="cb-meter" data-tone="${h(tone)}"><div class="cb-meter-top"><span>${h(label)}</span><span><b>${h(current)}</b><i> / ${h(max)}</i></span></div><div class="cb-bar"><i style="width:${pct.toFixed(1)}%"></i></div></div>`;
+}
+
+/** 레벨은 1~200. 숫자 자리는 세 자리 폭으로 고정해서 자릿수가 달라도 옆 칸이 움직이지 않는다. */
+export function bookLevel(career, {note = ''} = {}) {
+  const need = Math.max(0, (career.nextXp || 0) - (career.xp || 0));
+  const pct = career.nextXp ? Math.max(0, Math.min(100, career.xp / career.nextXp * 100)) : 100;
+  return `<div class="cb-level">
+    <span class="cb-level-num"><i>Lv</i><b data-d3-track="book-level">${h(career.level)}</b></span>
+    <span class="cb-level-xp"><span class="cb-meter-top"><span>원정 경험치</span><span>${career.nextXp ? `<b>${h(career.xp)}</b><i> / ${h(career.nextXp)}</i>` : '<b>최고</b>'}</span></span><span class="cb-bar" data-tone="xp"><i style="width:${pct.toFixed(1)}%"></i></span></span>
+  </div>
+  <p class="cb-level-note">${career.nextXp ? `다음 레벨까지 ${h(need)}` : '최고 레벨'}${note ? ' · ' + h(note) : ''}</p>`;
+}
+
+export function stageNote(career) {
+  return career.nextLevel && career.nextLevel > career.level ? `다음 전직 단계 Lv.${career.nextLevel}까지 ${career.nextLevel - career.level}레벨` : '';
+}
+
+// 인물 뒤의 궤도: 기울기가 다른 타원 셋이 아주 느리게 흔들리고, 작은 원들이 서로 다른 속도와 방향으로 돈다.
+function orbits() {
+  const ring = (i, rx, ry, tilt, stroke, dots) => {
+    const d = `M ${310 - rx} 310 a ${rx} ${ry} 0 1 0 ${rx * 2} 0 a ${rx} ${ry} 0 1 0 ${-rx * 2} 0`;
+    const marks = dots.map(([r, fill, dur, off, rev]) =>
+      `<circle r="${r}" fill="${fill}"><animateMotion dur="${dur}s" begin="-${off}s" repeatCount="indefinite" calcMode="linear"${rev ? ' keyPoints="1;0" keyTimes="0;1"' : ''}><mpath href="#cb-orb${i}"/></animateMotion></circle>`).join('');
+    return `<g class="cb-orb cb-orb${i}"><g transform="rotate(${tilt} 310 310)"><path id="cb-orb${i}" d="${d}" fill="none" stroke="${stroke}" stroke-width="1"/>${marks}</g></g>`;
+  };
+  return `<svg class="cb-orbits" viewBox="0 0 620 620" aria-hidden="true">${
+    ring(1, 290, 96, -12, 'rgba(255,110,32,.7)', [[9, '#FF6E20', 150, 26, false]])}${
+    ring(2, 276, 78, 14, 'rgba(239,230,214,.46)', [[6, '#EFE6D6', 210, 58, true], [3.5, '#EFE6D6', 210, 160, true]])}${
+    ring(3, 214, 168, -30, 'rgba(239,230,214,.22)', [[4.5, 'rgba(239,230,214,.7)', 260, 100, false]])}</svg>`;
+}
+
+// 왼쪽 아래 구석: 화면보다 훨씬 큰 원의 한 자락. 작은 원 하나가 그 선을 따라 지나간다.
+function cornerArc() {
+  const cx = -200, cy = 1120, r = 620;
+  const at = deg => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
+  const [x0, y0] = at(-92), [x1, y1] = at(-4);
+  return `<svg class="cb-corner" viewBox="0 0 1400 900" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1"/><path id="cb-corner-path" d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none"/><circle r="3.5" fill="rgba(255,255,255,.5)"><animateMotion dur="84s" begin="-30s" repeatCount="indefinite" calcMode="linear"><mpath href="#cb-corner-path"/></animateMotion></circle></svg>`;
+}
+
+function gearTotals(equipment) {
+  const sum = {};
+  for (const slot of equipment) {
+    for (const source of [slot.item?.baseStats, slot.item?.enhancement?.stats]) {
+      for (const [code, amount] of Object.entries(source || {})) if (Number.isFinite(amount)) sum[code] = (sum[code] || 0) + amount;
+    }
+  }
+  return Object.entries(sum).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([code, v]) => `${STAT_KO[code] || code} ${v > 0 ? '+' : ''}${v}`).join(' · ');
+}
+
+function effectRows(model) {
+  const lines = [...(model.effects || []), ...(model.affinityPerks?.activeSummaryLines || [])];
+  const rows = lines.map(line => {
+    const [head, ...rest] = String(line).split(' · ');
+    return `<li><b>${h(head)}</b>${h(plainText(rest.join(' · ')))}</li>`;
+  });
+  if (model.place?.environment) rows.push(`<li><b>${h(model.place.environment)}</b>${h(model.place.location || '')}의 환경</li>`);
+  return rows;
+}
+
+// ---------------------------------------------------------------- Ⅰ 능력 · 장비
+function pageOne(state, model) {
+  const career = model.career;
+  const fields = new Map(model.identity.fields.map(([id, , value]) => [id, value]));
+  const lineage = [career.job?.name, career.branch?.name].filter(Boolean).join(' › ');
+  const kicker = [career.title || career.branch?.name || career.job?.name || '견습 등반자', lineage].filter(Boolean).join(' · ');
+  const tags = [model.identity.gender, fields.get('bio'), fields.get('rank') && fields.get('rank') + '급'].filter(Boolean)
+    .map(text => `<span class="cb-tag">${h(text)}</span>`).join('');
+  const effects = new Map(statEffectRows(state, career.training?.stat || null).map(row => [row.key, row]));
+  const scores = model.attributes.map(([, , score]) => Number.isFinite(score) ? score : 0);
+  const top = Math.max(...scores), total = scores.reduce((a, b) => a + b, 0);
+  const stats = model.attributes.map(([code, label, score]) => {
+    const value = Number.isFinite(score) ? score : 0, next = effects.get(code)?.next;
+    const pips = STAT_TIERS.map(tier => `<i class="cb-dia${value >= tier ? ' is-on' : ''}" title="구간 ${tier}"></i>`).join('');
+    return `<li class="cb-stat${value === top ? ' is-top' : ''}"><span class="cb-stat-name">${h(label)}</span><span class="cb-stat-pips" aria-label="도달한 구간">${pips}</span><span class="cb-stat-next">${next ? `다음 구간 ${h(next)}까지 ${h(next - value)}` : '최고 구간'}</span><b class="cb-stat-val">${h(score ?? '–')}</b></li>`;
+  }).join('');
+  const damage = combatDamageProfile(state);
+  const best = Math.max(...damage.map(mode => mode.damage));
+  const attacks = damage.map(mode => `<span class="cb-atk${mode.damage === best ? ' is-top' : ''}"><i>${h(mode.label)}</i><b>${h(mode.damage)}</b></span>`).join('');
+  const points = statGrowthView(state).available;
+  const ability = fields.get('ability');
+  const quote = String(model.skills || '').split(/\n+/)[0].split(/(?<=[.。!?])\s/)[0].trim();
+  const totals = gearTotals(model.equipment);
+  const rows = effectRows(model);
+  return `<section class="cb-col cb-left" aria-label="등반자 능력">
+      <p class="cb-kicker"><i class="cb-star">✦</i>${h(kicker)}</p>
+      <h2 class="cb-name">${h(model.identity.name)}</h2>
+      <div class="cb-tags">${tags}</div>
+      ${bookLevel(career, {note: stageNote(career)})}
+      <div class="cb-meters">${model.vitals.map(v => bookMeter(v.label, v.current, v.max, v.key)).join('')}</div>
+      <div class="cb-sec"><h3>능력</h3><span class="cb-en">Parameter</span><span class="cb-cnt">합계 <b>${h(total)}</b></span></div>
+      <ul class="cb-stats">${stats}</ul>
+      <div class="cb-atks">${attacks}</div>
+      <button type="button" class="cb-jump${points > 0 ? ' has-points' : ''}" data-act="status-tab" data-id="job"><span>능력치 올리기는 <b>II 전직 · 강화</b>에서</span><span>남은 포인트 <b>${h(points)}</b>${ARROW}</span></button>
+    </section>
+    <div class="cb-center">
+      ${quote ? `<p class="cb-strip"><span>${h(quote.replace(/[.。]$/u, ''))}</span>${ability ? `<small>이능 · ${h(ability)}</small>` : ''}</p>` : ''}
+    </div>
+    <section class="cb-col cb-right" aria-label="착용 장비">
+      <div class="cb-gear">${equipmentPanel(model.equipment, model.fieldRevision, state.pendingReply)}</div>
+      ${totals ? `<p class="cb-gear-sum"><span>장비로 얻는 능력</span><b>${h(totals)}</b></p>` : ''}
+      ${rows.length ? `<aside class="cb-kraft" aria-label="지금 걸린 효과"><h3>지금 걸린 효과</h3><ul>${rows.join('')}</ul></aside>` : ''}
+    </section>`;
+}
+
+/** 리뉴얼 화면 결의 등반자 수첩. */
+export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null} = {}) {
+  const selected = bookTab(activeTab);
+  const model = statusData(state);
+  const prefix = id + '-book';
+  const points = statGrowthView(state).available;
+  // 갈피의 점: 할 일이 있는 쪽을 알린다(나눌 포인트·전직 가능, 보상을 받을 수 있는 임무).
+  const due = {job: points > 0 || Boolean(model.career?.canAdvance), quest: model.mission.quests.some(quest => quest.status === 'ready')};
+  const tabs = BOOK_TABS.map(([key, numeral, label]) =>
+    `<button type="button" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i>${label}${due[key] ? '<span class="cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
+  const money = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
+    .map(unit => `<span>${h(String(unit.label).replace(/화$/u, ''))}<b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
+  const pages = {
+    status: () => pageOne(state, model),
+    job: () => bookPageTwo(state, model),
+    quest: () => bookPageThree(state, model, {relationFilter, relationSort, person}),
+  };
+  const body = BOOK_TABS.map(([key]) =>
+    `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${pages[key]()}</div>`).join('');
+  return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩">
+    <div class="cb-bg" aria-hidden="true"></div><div class="cb-crumple" aria-hidden="true"></div>${cornerArc()}
+    <div class="cb-hero" aria-hidden="true"><div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div></div>
+    <header class="cb-top">
+      <button type="button" class="cb-back d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${BACK}</button>
+      <span class="cb-title"><small>CLIMBER'S NOTE</small><b>등반자 수첩</b></span>
+      <nav class="cb-tabs sb-tabs" role="tablist" aria-label="수첩 쪽">${tabs}</nav>
+      <span class="cb-purse">${money}</span>
+    </header>
+    <div class="cb-pages sb-sheets">${body}</div>
+    <div class="cb-grain is-w" aria-hidden="true"></div><div class="cb-grain is-k" aria-hidden="true"></div>
+  </aside>`;
+}

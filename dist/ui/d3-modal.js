@@ -24,11 +24,13 @@ function activeModal() {
   if (popover) {
     return {el: popover, close: () => popover.querySelector('[data-scene-popup-close]')?.click()};
   }
-  const notebook = document.querySelector('#game .play-desk.notebook-open>.status-notebook');
-  if (shown(notebook)) {
+  const notebook = document.querySelector('#game .play-desk.notebook-open>:is(.status-notebook,.climber-book)');
+  const front = document.querySelector('#play-windows:not([hidden]) .play-window.is-front:not(.is-folded)');
+  // 화면 전체를 쓰는 새 수첩 위로는 창(가방·프로필 편집 등)이 뜬다. 그때는 맨 앞 창이 모달이다.
+  const bookUnderWindow = notebook?.classList.contains('climber-book') && shown(front);
+  if (shown(notebook) && !bookUnderWindow) {
     return {el: notebook, close: () => notebook.querySelector('[data-act="d3-sheet-close"]')?.click()};
   }
-  const front = document.querySelector('#play-windows:not([hidden]) .play-window.is-front:not(.is-folded)');
   if (shown(front)) {
     return {el: front, close: () => front.querySelector('[data-window-action="close"]')?.click()};
   }

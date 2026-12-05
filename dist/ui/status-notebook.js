@@ -686,6 +686,9 @@ function currencyBar(model) {
   </footer>`;
 }
 
+// 리뉴얼 수첩(climber-book)이 「만난 사람」 줄을 같은 자료와 마크업으로 그린다.
+export {buildRelationEntries, relationRowHTML};
+
 /** The notebook is a projection of the current slot. Switching a sheet never mutates a save. */
 export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', posterHTML = ''} = {}) {
   const selected = normalizeTab(activeTab);
@@ -712,9 +715,11 @@ export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-st
   </div></aside>`;
 }
 
+const BOOK_ALIASES = {gear:'status', equip:'status', bag:'status', inventory:'status', currency:'status', career:'job', relations:'quest', log:'quest'};
 export function selectStatusTab(rail, id) {
-  const normalized = normalizeTab(id);
   if (!rail) return false;
+  // 리뉴얼 수첩은 쪽이 셋(status · job · quest)이다. 옛 갈피 이름으로 불러도 맞는 쪽을 연다.
+  const normalized = rail.classList.contains('climber-book') ? (['status','job','quest'].includes(BOOK_ALIASES[id] || id) ? (BOOK_ALIASES[id] || id) : 'status') : normalizeTab(id);
   setActiveTab(rail.querySelector('.sb-tabs'), normalized);
   for (const page of rail.querySelectorAll('[data-sb-page]')) page.hidden = page.dataset.sbPage !== normalized;
   const sheets = rail.querySelector('.sb-sheets');

@@ -13,6 +13,9 @@ import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.j
 import {worldEventsPane, worldEventsTabBadge, worldEventsTitle} from './world-events.js';
 
 const tabs = [['quests','의뢰'], ['news','소식'], ['shop','상점'], ['bag','가방'], ['craft','제작·강화']];
+// 리뉴얼: 의뢰는 등반자 수첩 Ⅲ(인연 · 기록)에서 받고 끝낸다. 여기에는 소식·상점·가방·제작만 남는다.
+const renewal = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
+const shownTabs = () => renewal() ? tabs.filter(([key]) => key !== 'quests') : tabs;
 const statusNames = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료'};
 const commandNames = {accept:'의뢰 수락', claim:'완료 처리 · 보상 받기', cancel:'의뢰 중단', buy:'1개 구매', use:'사용',
   sell:'1개 되팔기', 'town-buy':'1개 구매', 'town-sell':'1개 되팔기', 'repair-gear':'수리하기', 'repair-all-gear':'손상 장비 일괄 수리',
@@ -923,7 +926,7 @@ function kitTabsNav(id, current, model, state) {
     news: state ? worldEventsTabBadge(state) : null,
   };
   const prefix = h(id);
-  const buttons = tabs.map(([key, text]) => {
+  const buttons = shownTabs().map(([key, text]) => {
     const active = key === current;
     const badge = badges[key];
     return renderButton({
@@ -936,7 +939,8 @@ function kitTabsNav(id, current, model, state) {
 }
 
 export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default'} = {}) {
-  const current = tabs.some(([key]) => key === tab) ? tab : 'quests';
+  const pages = shownTabs();
+  const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'shop' : 'quests');
   const model = fieldView(state);
   const shop = current === 'shop' && (model.townShops?.find(store => store.id === shopId) || model.townShops?.[0]);
   const dungeonShop = current === 'shop' && model.dungeonShop;
@@ -956,7 +960,7 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
     : itemsPane(model,current,category,current === 'bag' ? selectedItem : null, tradeMode, current === 'shop' ? selectedShopItem : null, viewOpts);
   const content = kitBar(state,model,current,showDungeonShop ? dungeonShop : shop) + (feedback ? '<p class="kit-feedback" role="status">' + h(feedback) + '</p>' : '') +
     switchShop + pane + (current === 'shop' && !showDungeonShop ? magoHistory(model.magoHistory) : '');
-  return '<div class="field-kit">' + nav + tabs.map(([key]) => '<div id="' + h(id) + '-panel-' + key +
+  return '<div class="field-kit">' + nav + pages.map(([key]) => '<div id="' + h(id) + '-panel-' + key +
     '" role="tabpanel" aria-labelledby="' + h(id) + '-tab-' + key + '"' +
     (key === current ? ' class="kit-page">' + content : ' hidden>') + '</div>').join('') + '</div>';
 }

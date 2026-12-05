@@ -6,7 +6,7 @@ import {combatLoadout,combatEngaged,learnedCombatSkills,usesLegacyCombatRules} f
 import {combatSkillProfile} from '../game/expedition-combat.js';
 import {jobStoryShelf, mentorSuggestedBranch} from '../game/job-quests.js';
 
-const milestones = [
+export const JOB_MILESTONES = [
   [15, '기본직'], [30, '전문직'], [50, '1차 각성'], [75, '2차 각성'],
   [100, '최종 각성'], [150, '개척기'], [200, '전승'],
 ];
@@ -241,7 +241,7 @@ export function renderJobNotebook(state, view) {
   const conditions = {100:'100층 귀환자의 인장 획득', 150:'101층 이후 첫 탐사', 200:'200층 정상 조우 완료'};
   const progressPct = view.stage > 0 ? Math.min(86, ((view.stage - 1) / 6) * 86) : 0;
 
-  const milestoneNodes = milestones.map(([level, shortLabel], index) => {
+  const milestoneNodes = JOB_MILESTONES.map(([level, shortLabel], index) => {
     const step = index + 1;
     const isDone = step < view.stage;
     const isCurrent = step === view.stage;
