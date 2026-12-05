@@ -1,4 +1,7 @@
-import {escapeHTML as h, icon} from './shared.js';
+import {escapeHTML as h, icon, sigil} from './shared.js';
+
+// 리뉴얼 결의 창 머리줄 문양. 다른 화면 결에서는 숨긴다.
+const WINDOW_SIGILS = {field:'clue', journal:'quest', character:'stat', companion:'ally', atlas:'search', cat:'gather'};
 import {syncPartyPicker} from './party-controls.js';
 
 const inset = 8, minWidth = 240, minHeight = 144;
@@ -118,6 +121,7 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
       aria-label="${h(label)} 제목 표시줄, 방향키로 이동, Ctrl과 방향키로 크기 조절"
       aria-keyshortcuts="Control+ArrowLeft Control+ArrowRight Control+ArrowUp Control+ArrowDown"
       title="드래그하거나 방향키로 이동 · Ctrl과 방향키로 크기 조절">
+      <span class="window-sigil" aria-hidden="true">${sigil(WINDOW_SIGILS[id] || 'stat')}</span>
       <h2 id="${titleId}">${code ? '<span class="window-code dossier-mono" aria-hidden="true">'+h(code)+'</span>' : ''}${h(label)}</h2>
       <div class="window-actions"><button type="button" class="window-control" aria-controls="${bodyId}"></button>
       <button type="button" class="window-control popup-close" data-window-action="close" aria-label="${h(label)} 닫기" title="${h(label)} 닫기">${icon('x')}</button></div>

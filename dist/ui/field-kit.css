@@ -1400,3 +1400,7 @@ html[data-theme="day"] .kit-gift-kind { color: #a63452; }
   .kit-launch[data-has-news="true"] strong, .kit-launch[data-has-news="false"] small { display: none; }
   .kit-launch small { white-space: nowrap; }
 }
+
+/* 의뢰 카드의 상세 묶음. 기본 화면 결에서는 묶음이 없는 것처럼 흐른다(리뉴얼만 양피지 칸으로 쓴다). */
+.field-kit .kit-quest-detail { display: contents; }
+.field-kit .kit-quest-detail > .d3-quest-title { display: none; }

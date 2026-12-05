@@ -175,7 +175,7 @@ function intentCard(view) {
   const secondary = intent.secondary ? `<span class="exp-intent-extra">추격 · ${h(intent.secondary.target?.name || '')} (위력 60%)</span>` : '';
   const statuses = view.enemyStatuses.length ? `<span class="exp-intent-status">${view.enemyStatuses.map(label => `<span class="exp-charge-pill dossier-mono">${h(label)}</span>`).join('')}</span>` : '';
   return `<div class="exp-intent-card${intent.preemptive ? ' is-preemptive' : ''}${intent.mult > 0 ? '' : ' is-passive'}" role="status">
-    <span class="exp-intent-kicker dossier-mono">ROUND ${h(view.round)} · ${view.phase === 2 ? '2페이즈 · ' : ''}적 의도</span>
+    <span class="exp-intent-kicker dossier-mono">${h(view.round)}라운드 · ${view.phase === 2 ? '2페이즈 · ' : ''}적 의도</span>
     <strong>${h(intent.label)}${target ? ' → ' + h(target) : ''}${intent.preemptive ? ' <small>선제</small>' : ''}</strong>
     <span class="exp-intent-hint">${h(intent.hint || '')}</span>
     ${secondary}${statuses}

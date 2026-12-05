@@ -335,7 +335,7 @@ export function expeditionActionPad(state, choices, action) {
   return `<section class="expedition-action-pad" aria-label="원정 행동">
     <div class="expedition-pad-head">
       <h3 class="dossier-mono">${icon('compass')}<span>원정 행동</span></h3>
-      <span class="expedition-pad-count dossier-mono">${choices.length} ACTIONS</span>
+      <span class="expedition-pad-count dossier-mono">${choices.length}가지</span>
     </div>
     ${trait?`<div class="expedition-support-bar"><strong>${h(trait.name)}</strong><span>${h(trait.hint)}</span><small>${h(trait.evidence)}</small></div>`:''}
     ${directivePanel}

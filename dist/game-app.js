@@ -5,7 +5,7 @@ import {cityActions} from './game/city-exploration.js';
 import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js';
 import {districtById,districtGoId,districtTripTarget,inDistrict,mapDistricts} from './game/districts.js';
 import {chooseCampfireTime, chooseInnStay} from './ui/campfire.js';
-import {correctWorldClock,formatWorldClock} from './game/world-clock.js';
+import {correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
 // Define <wa-select> before the first render. A deferred import let every saved
 // model's <wa-option> paint as plain stacked text until the chunk arrived.
 import './ui/scene/vendor/components/select.js';
@@ -51,6 +51,7 @@ import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
+import {bindQuestPick} from './ui/d3-quest-pick.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel} from './ui/field-kit.js';
 import {updateCargoSelection} from './ui/dungeon-supply-controls.js';
 import {gameSettingsView, GAME_SETTINGS_ICON} from './ui/game-settings.js';
@@ -90,6 +91,7 @@ const infoPanels = {
   cat:['뒤뜰','star','고양이와 텃밭'],
 };
 const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[980,700], character:[1000,720], companion:[960,700], atlas:[1000,720], cat:[1180,780]});
+bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
 function renewalWindows() { return document.documentElement.dataset.visualTheme === 'd3'; }
 const panels = {...infoPanels,map:['지도','git-branch','탑 안팎 경로도'],settings:['설정',GAME_SETTINGS_ICON,'게임 설정']};
 const playWindows = createPlayWindows(windowLayer,{
@@ -164,7 +166,7 @@ function cacheDraft() {
 
 const playing = () => Boolean(state && !creating && !campaignPrompt && !fault);
 const motion = bindPlayMotion(document, () => playing() ? state.id : null);
-const sceneSections = ['.play-rail','.vx-scene-art','.scene-popovers','.stage-reading','[data-composer-choices]'];
+const sceneSections = ['.d3-left','.play-rail','.vx-scene-art','.scene-popovers','.stage-reading','[data-d3-actions]','[data-composer-choices]','.scene-dock'];
 const sourceMarkup = new WeakMap();
 const toolRender = new WeakMap();
 const mapViewports = new WeakMap();
@@ -729,7 +731,9 @@ function header() {
       : '';
 
     const activeObjective = isRpFocusMode(state) ? `롤플레잉 집중 · ${here.name}` : objective(state);
+    const weather = worldWeather(state).label;
     targetBar = `
+      <span class="top-d3-clock" aria-label="지금 시각과 날씨"><span class="top-d3-line" aria-hidden="true"></span>${h(formatWorldClock(state))} · ${h(weather)}</span>
       <button type="button" class="top-objective-bar" data-act="focus-objective" title="지도에서 목표 지점 포커스">
         <span class="diamond top-obj-diamond" aria-hidden="true"></span>
         <span class="dossier-mono top-obj-k">${themeLabel('TARGET','목적지')}</span>
@@ -1164,7 +1168,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
     default: return;
   }
   const [label, , code = 'DOSSIER'] = panels[activePanel];
-  const heading = `<header class="drawer-top popup-head hatch-strip"><h2 id="panel-title"><span class="window-code dossier-mono" aria-hidden="true">${h(code)} // </span>${h(label)}</h2>${drawerCloseButton(label)}</header>`;
+  const heading = `<header class="drawer-top popup-head hatch-strip"><h2 id="panel-title"><span class="window-code dossier-mono" aria-hidden="true">${h(code)}<span class="brand-slash"> // </span></span>${h(label)}</h2>${drawerCloseButton(label)}</header>`;
   const page = activePanel === 'settings' && modelOpen ? 'model' : activePanel === 'settings' && editDraft && editSurface === 'settings' ? 'edit' : '';
   const view = activePanel + '/' + page;
   const previous = host.firstElementChild && toolRender.get(host);
@@ -2017,6 +2021,12 @@ async function moveCompanion(id) {
 document.addEventListener('page-cat-home',()=>{ moveCompanion(null); });
 
 document.addEventListener('click',async event => {
+  if (document.documentElement.classList.contains('d3-scenery') && !event.target.closest('[data-act="d3-scenery"]')) {
+    document.documentElement.classList.remove('d3-scenery');
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
   if (shortcutHelpOpen && !event.target.closest('#shortcut-help-popover, #shortcut-help-button')) {
     setShortcutHelp(false);
   }
@@ -2431,6 +2441,29 @@ document.addEventListener('click',async event => {
     }
     return;
   }
+  // 리뉴얼: 오른쪽 아래 문양 단추가 등반자 수첩을 창처럼 띄우고 닫는다.
+  if (action === 'd3-sheet') {
+    sfx.play('click');
+    if (notebookOpen && statusTab === id) notebookOpen = false;
+    else { statusTab = id || 'status'; notebookOpen = true; }
+    show();
+    if (notebookOpen) $('play-status-rail')?.querySelector('.d3-sheet-close')?.focus({preventScroll:true});
+    return;
+  }
+  if (action === 'd3-sheet-close') {
+    sfx.play('click');
+    notebookOpen = false;
+    show();
+    content.querySelector(`.scene-dock-btn[data-id="${CSS.escape(statusTab)}"]`)?.focus({preventScroll:true});
+    return;
+  }
+  if (action === 'd3-scenery') {
+    sfx.play('click');
+    const on = !document.documentElement.classList.contains('d3-scenery');
+    document.documentElement.classList.toggle('d3-scenery', on);
+    if (on) announce('풍경을 넓게 본다. 아무 곳이나 누르거나 Esc로 돌아온다.');
+    return;
+  }
   if (action === 'status-tab') {
     if (id !== statusTab && selectStatusTab($('play-status-rail'),id)) {
       sfx.play('click');
@@ -2709,6 +2742,8 @@ document.addEventListener('click',event => {
   });
 });
 document.addEventListener(VISUAL_THEME_EVENT, syncDisplayPrefsUI);
+// 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
+document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('input',event => {
   if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); }
   if (event.target.matches?.('[data-kit-search]') && !event.isComposing) {
@@ -2831,8 +2866,19 @@ document.addEventListener('keydown',event => {
     setShortcutHelp(false, {focusTrigger: true});
     return;
   }
+  if (event.key === 'Escape' && document.documentElement.classList.contains('d3-scenery')) {
+    event.preventDefault();
+    document.documentElement.classList.remove('d3-scenery');
+    return;
+  }
   if (event.key === 'Escape' && playing() && !dialog.open) {
     const topWin = [...windowLayer.querySelectorAll('.play-window')].at(-1);
+    if (!topWin && notebookOpen && renewalWindows()) {
+      event.preventDefault();
+      notebookOpen = false;
+      show();
+      return;
+    }
     if (topWin?.dataset.panel) {
       event.preventDefault();
       playWindows.close(topWin.dataset.panel);

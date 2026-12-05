@@ -12,6 +12,7 @@ import { playResourceValues } from '../game/play-resources.js';
 import { equipmentPanel } from './equipment.js';
 import { chartedPlace } from './map.js';
 import { renderStatusNotebook } from './status-notebook.js';
+import { statusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
 import { hasTownShops } from '../game/city-markets.js';
 import {atDungeonShop} from '../game/dungeon-shop.js';
@@ -406,8 +407,8 @@ function sceneDiscoveries(state, action) {
   const nearby = discoveries.filter(({id}) => !id.endsWith('-meet-mago') && id !== door.id);
   if (Number.isInteger(placeById[state.place].towerFloor)) {
     const tools=expeditionActionPad(state,nearby,action);
-    if (state.ui.rpFocus) return {before:'',after:cart+door.html+tools};
-    return {before:cart+door.html, after:tools};
+    if (state.ui.rpFocus) return {before:'',after:cart+door.html+tools,rest:cart+door.html,tools};
+    return {before:cart+door.html, after:tools, rest:'', tools};
   }
   // 바깥 마을의 구역 안이면 곁방처럼 장면 위에 구역 표지를 세운다.
   const district = inDistrict(state);
@@ -434,10 +435,18 @@ export function cityDiscoveryControls(state, action = 'discover-city') {
   return before+after;
 }
 
+// 리뉴얼 결에서는 원정 행동판을 이야기 종이 밖(아래 카드 줄)으로 꺼낸다.
+const renewalLayout = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
+
 export function sceneStoryBody(state,companion,discoveryAction='discover-city',options={}) {
-  const {before,after} = Number.isInteger(placeById[state.place]?.towerFloor)
+  const {before,after,rest} = Number.isInteger(placeById[state.place]?.towerFloor)
     ? sceneDiscoveries(state,discoveryAction) : {before:'',after:''};
-  return before+sceneReading(state,options)+after;
+  return before+sceneReading(state,options)+(options.padOutside && rest !== undefined ? rest : after);
+}
+
+export function sceneActionCards(state, discoveryAction='discover-city') {
+  if (!Number.isInteger(placeById[state.place]?.towerFloor)) return '';
+  return sceneDiscoveries(state,discoveryAction).tools || '';
 }
 
 export function sceneReadingTitle(state) {
@@ -553,27 +562,79 @@ export function scenePoster(state) {
   const zone = region.includes(' · ') ? region.split(' · ').at(-1) : region;
   const placeName = floor !== null ? String(here.name).replace(/^\d+층\s*/u,'') : here.name;
   const clock = formatWorldClock(state);
+  const weather = worldWeather(state).label;
   if (floor !== null) {
+    const ctx = floorSceneContext(state);
+    const tag = ctx?.boss && !state.tower?.clearedFloors?.includes(floor) ? '<span class="scene-poster-tag">구역 보스</span>' : '';
     return `<section class="scene-poster is-floor" aria-label="지금 있는 곳">
-      <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor).padStart(2,'0'))}</span><span class="scene-poster-unit">층</span></div>
+      <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor))}</span><span class="scene-poster-side"><span class="scene-poster-unit">층</span>${tag}</span></div>
       <div class="scene-poster-rule" aria-hidden="true"></div>
       <h2 class="scene-poster-title">${h(zone || here.name)}</h2>
       <p class="scene-poster-sub">${h(placeName)}</p>
-      <p class="scene-poster-meta">${h(clock)}</p>
+      <p class="scene-poster-meta">${h(clock)} · ${h(weather)}</p>
+      <button type="button" class="scene-poster-link" data-act="d3-scenery">풍경 넓게 보기</button>
     </section>`;
   }
   return `<section class="scene-poster is-place" aria-label="지금 있는 곳">
     <span class="scene-poster-kicker">${h(region || '탑 바깥')}</span>
     <h2 class="scene-poster-title">${h(here.name)}</h2>
     <div class="scene-poster-rule" aria-hidden="true"></div>
-    <p class="scene-poster-meta">${h(clock)}</p>
+    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock)} · ${h(weather)}</p><span class="scene-poster-depth"><b>0</b> 층 아래</span></div>
+    <button type="button" class="scene-poster-link" data-act="d3-scenery">풍경 넓게 보기</button>
   </section>`;
 }
 
+function d3Meter(label, current, max, tone) {
+  const cur = Number.isFinite(current) ? current : 0, top = Number.isFinite(max) && max > 0 ? max : 0;
+  const pct = top ? Math.max(0, Math.min(100, Math.round(cur * 100 / top))) : 0;
+  return `<div class="d3-meter" data-tone="${tone}"><div class="d3-meter-row"><span>${h(label)}</span><span><b>${h(cur)}</b> / ${h(top)}</span></div>
+    <div class="d3-meter-bar" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></div></div>`;
+}
+
+/** 리뉴얼 왼쪽 칸: 장소 포스터와 일행 카드. 다른 화면 결에서는 숨긴다. */
+export function d3Left(state) {
+  const model = statusData(state);
+  const res = playResourceValues(state);
+  const roster = partyRoster(state);
+  const mates = roster.travellers.filter(name => name !== state.player?.name).slice(0, 4).map(name => {
+    const hp = companionHealth(state, name);
+    const pct = hp?.maximum ? Math.max(0, Math.min(100, Math.round(hp.current * 100 / hp.maximum))) : 0;
+    return `<button type="button" class="d3-mate" data-act="open-panel" data-id="companion" aria-label="${h(name)} 동행 정보">
+      <span class="d3-mate-face">${npcPortrait(name, state)}</span>
+      <span class="d3-mate-body"><strong>${h(name)}</strong><span class="d3-meter-bar is-thin" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></span>
+      <small>체력 ${h(hp?.current ?? '?')} / ${h(hp?.maximum ?? '?')}</small></span></button>`;
+  }).join('');
+  return `<aside class="d3-left" aria-label="지금 있는 곳과 일행">
+    ${scenePoster(state)}
+    <section class="d3-party" aria-label="일행">
+      <span class="d3-label">일행</span>
+      <button type="button" class="d3-hero" data-act="open-panel" data-id="character" aria-label="등반자 정보 열기">
+        <span class="d3-hero-face">${operatorPortrait(state.player)}</span>
+        <span class="d3-hero-body">
+          <strong class="d3-hero-name">${h(model.identity.name)}</strong>
+          <span class="d3-hero-job">${h(model.career.title || '견습')} · ${h(model.career.level)}레벨</span>
+          ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}
+        </span>
+      </button>
+      ${mates ? `<div class="d3-mates">${mates}</div>` : ''}
+      <div class="d3-party-foot"><span>${mates ? '동행 ' + roster.travellers.filter(n => n !== state.player?.name).length + '명' : '곁에 아무도 없다'}</span>
+        <button type="button" class="d3-link" data-act="open-panel" data-id="companion">만남·동행 관리</button></div>
+    </section>
+  </aside>`;
+}
+
+const SHEET_TITLES = {status:'능력', quest:'임무', bag:'가방', job:'전직', gear:'장비'};
+/** 리뉴얼에서 수첩을 창처럼 띄울 때 맨 위 머리줄. */
+export function d3SheetHead(statusTab = 'status') {
+  return `<header class="d3-sheet-head"><span class="d3-sheet-sigil" aria-hidden="true">${sigil('stat')}</span><div class="d3-sheet-title"><span class="d3-sheet-kicker">등반자 수첩 · ${h(SHEET_TITLES[statusTab] || '능력')}</span><h2>등반자</h2></div>
+    <button type="button" class="d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
+}
+
 const DOCK = [['status','stat','능력'],['quest','quest','임무'],['bag','bag','가방'],['job','job','전직'],['gear','gear','장비']];
-export function sceneDock(statusTab = 'status') {
-  return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${DOCK.map(([id,mark,label]) =>
-    `<button type="button" class="scene-dock-btn" data-act="status-tab" data-id="${id}" aria-label="${label}" title="${label}" aria-pressed="${statusTab === id}">${sigil(mark)}</button>`).join('')}</nav>`;
+export function sceneDock(statusTab = 'status', notebookOpen = false, state = null) {
+  const money = state ? formatMoney(statusData(state).currency.amount) : '';
+  return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${h(money)}</span>` : ''}${DOCK.map(([id,mark,label]) =>
+    `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}</button>`).join('')}</nav>`;
 }
 
 export function sceneView({state, companion, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', editingLogId = null, confirmingRewind = null}) {
@@ -583,21 +644,23 @@ export function sceneView({state, companion, statusTab = 'status', notebookOpen 
   const artPath = here.art ? (base ? new URL(String(here.art), base).href : String(here.art)) : '';
   const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
-    ${renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,posterHTML:scenePoster(state)})}
+    ${d3Left(state)}
+    ${renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,posterHTML:d3SheetHead(statusTab)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
       ${scenePopovers(state)}
       <article class="stage-reading" aria-labelledby="stage-reading-title">
         <h2 id="stage-reading-title" class="sr-only">${h(sceneReadingTitle(state))}</h2>
         ${sceneEncounterBars(state)}
-        <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools()})}</div>
+        <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
       </article>
+      <div class="d3-actions" data-d3-actions>${renewalLayout() ? sceneActionCards(state) : ''}</div>
       <div id="reply-telemetry" class="reply-telemetry" aria-live="polite" hidden></div>
       ${sceneWriter(state)}
       <div id="reply-controls" class="reply-controls" aria-label="장면 응답 상태"></div>
     </section>
     <aside id="play-tool" class="play-tool" aria-label="경로도 및 현장 대면"></aside>
-    ${sceneDock(statusTab)}
+    ${sceneDock(statusTab,notebookOpen,state)}
   </div>`;
 }
 

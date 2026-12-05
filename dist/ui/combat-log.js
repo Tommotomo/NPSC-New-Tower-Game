@@ -144,7 +144,7 @@ function renderRoundReceipt(entry,groups,hasRewards) {
   const gauge=round.gauge.after!==round.gauge.before?'<p class="combat-receipt-detail">연계 게이지 '+round.gauge.before+' → '+round.gauge.after+'</p>':'';
   const body='<div class="combat-receipt-body"><p class="combat-receipt-detail">'+h(intent)+'</p><div class="combat-receipt-primary">'+primary+'</div>'+list+gauge+'</div>';
   if (!hasRewards) return '<div class="scene-result scene-combat-receipt" aria-label="'+h(title)+'"><span class="scene-result-badge dossier-mono">'+h(title)+'</span>'+body+'</div>';
-  return '<section class="scene-result scene-reward-receipt" aria-label="'+h(title)+'"><header class="combat-receipt-head"><span class="scene-result-badge dossier-mono">SYSTEM</span><strong>'+h(title)+'</strong></header>'+
+  return '<section class="scene-result scene-reward-receipt" aria-label="'+h(title)+'"><header class="combat-receipt-head"><span class="scene-result-badge dossier-mono">기록</span><strong>'+h(title)+'</strong></header>'+
     body+'<dl class="system-reward-rows">'+rewardRows(groups)+'</dl></section>';
 }
 
@@ -222,6 +222,6 @@ export function renderSystemReceipt(entry) {
     const paragraphs=kind==='coins' || kind==='growth'?[items.join(' · ')]:items;
     return '<div class="system-reward-row"><dt>'+labels[kind]+'</dt><dd>'+paragraphs.map(text=>'<p>'+formatRewardClause(text,kind)+'</p>').join('')+'</dd></div>';
   }).join('');
-  return '<section class="scene-result scene-reward-receipt" aria-label="'+h(title)+'"><header class="combat-receipt-head"><span class="scene-result-badge dossier-mono">SYSTEM</span><strong>'+h(title)+'</strong></header>'+
+  return '<section class="scene-result scene-reward-receipt" aria-label="'+h(title)+'"><header class="combat-receipt-head"><span class="scene-result-badge dossier-mono">기록</span><strong>'+h(title)+'</strong></header>'+
     (action?'<p class="combat-receipt-action">'+h(action)+'</p>':'')+body+'<dl class="system-reward-rows">'+rows+'</dl></section>';
 }

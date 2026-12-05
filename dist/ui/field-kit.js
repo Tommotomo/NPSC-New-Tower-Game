@@ -172,11 +172,12 @@ function questCard(quest, revision) {
     '<span class="kit-ico">' + pixel(markerSrc, markerCls, 32, 32) + '</span>' +
     '<div class="kit-quest-heading"><h4 class="kit-quest-title">'+badges+'<span class="kit-quest-name">'+h(quest.name)+'</span></h4><span class="kit-card-meta">'+meta+'</span></div>' +
     '<span class="kit-status">' + h(statusNames[status]) + '</span></header>' +
+    '<div class="kit-quest-detail" data-title="' + h(quest.name) + '" data-status-label="' + h(statusNames[status]) + '">' +
     (quest.description ? '<p class="kit-story">' + h(quest.description) + '</p>' : '') +
     '<div class="kit-quest-box"><div class="kit-quest-next"><b>'+nextLabel+'</b><span>'+h(next)+'</span>'+count+'</div>' + fullObjective + checklist + '</div>' +
     (sceneLink ? '<div class="kit-quest-source">' + sceneLink + '</div>' : '') +
     '<footer class="kit-settle"><span class="kit-quest-rewards"><small>보상</small>' + rewardHTML + '</span>' + actions + '</footer>' +
-    (hint ? '<p class="kit-hint">' + h(hint) + '</p>' : '') + '</article>';
+    (hint ? '<p class="kit-hint">' + h(hint) + '</p>' : '') + '</div></article>';
 }
 
 function questList(model, place, category) {
