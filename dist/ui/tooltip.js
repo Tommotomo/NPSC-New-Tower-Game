@@ -290,12 +290,18 @@ export function initCustomTooltips(doc = globalThis.document) {
     return null;
   }
 
+  // 방금 누른 단추의 도움말은 포인터가 그 단추를 떠날 때까지 다시 띄우지 않는다
+  // (누르자마자 뜬 창을 도움말이 가리던 문제).
+  let pressedTrigger = null, pressedAt = 0;
+
   function processPointerMove() {
     moveFrame = 0;
     const e = lastPointerEvent;
     lastPointerEvent = null;
     if (!e || e.pointerType === 'touch') return;
     const trigger = findTriggerAtEvent(e);
+    if (pressedTrigger && (trigger !== pressedTrigger || !pressedTrigger.isConnected)) pressedTrigger = null;
+    if (trigger && trigger === pressedTrigger) { if (activeTrigger) hide(); return; }
     if (trigger) scheduleShow(trigger, false);
     else if (activeTrigger) hide();
   }
@@ -317,6 +323,8 @@ export function initCustomTooltips(doc = globalThis.document) {
         return;
       }
     }
+    pressedTrigger = findTriggerAtEvent(e);
+    pressedAt = Date.now();
     hide();
   }, {capture: true, passive: true});
 
@@ -330,6 +338,8 @@ export function initCustomTooltips(doc = globalThis.document) {
 
   doc.addEventListener('focusin', e => {
     const trigger = e.target instanceof Element ? e.target.closest('[data-tooltip], [title]') : null;
+    // 누른 직후 프로그램이 옮긴 포커스(새 창의 닫기 단추 등)에는 띄우지 않는다.
+    if (!keyboardMode && Date.now() - pressedAt < 900) return;
     if (trigger && isUpgradableElement(trigger) && (keyboardMode || trigger.matches?.(':focus-visible'))) {
       scheduleShow(trigger, true);
     }

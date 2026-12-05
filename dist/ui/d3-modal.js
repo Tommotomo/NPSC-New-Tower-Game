@@ -19,6 +19,11 @@ function activeModal() {
   if (shown(help)) {
     return {el: help, allow: '#shortcut-help-button', close: () => document.getElementById('shortcut-help-button')?.click()};
   }
+  // 일정·둘러보기 같은 장면 팝오버도 다른 창과 같게: 뒤는 눌리지 않고, 바깥을 누르면 닫힌다.
+  const popover = [...document.querySelectorAll('#game .scene-popover')].find(el => { try { return el.matches(':popover-open'); } catch { return false; } });
+  if (popover) {
+    return {el: popover, close: () => popover.querySelector('[data-scene-popup-close]')?.click()};
+  }
   const notebook = document.querySelector('#game .play-desk.notebook-open>.status-notebook');
   if (shown(notebook)) {
     return {el: notebook, close: () => notebook.querySelector('[data-act="d3-sheet-close"]')?.click()};

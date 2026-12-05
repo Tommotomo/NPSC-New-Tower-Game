@@ -590,7 +590,7 @@ html[data-skin="field"][data-visual-theme="d3"] .top-d3-clock { display:flex; }
 
 /* 윗줄: 로고 · 탑 등반 ── 시각·날씨 / 일지 · 의뢰·보급 · 동행 / 소리 · 설정 */
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-objective-bar,
-html[data-skin="field"][data-visual-theme="d3"] #game .topbar :is(.shortcut-help-toggle,.notebook-toggle),
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar .notebook-toggle,
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="character"],
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-divider { display:none !important; }
 html[data-skin="field"][data-visual-theme="d3"] .topbar > .topinner {
@@ -3315,3 +3315,19 @@ html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .v
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-compose-box:has(.composer-input:not(:placeholder-shown))>:not(.composer-input,.composer-actions) { margin-bottom:8px; }
 html[data-visual-theme="d3"] #game :is(.vx-person-avatar,.party-roster-portrait,.d3-hero-wrap) .sb-lv-badge { font-size:var(--g-fs-mini,11px) !important; }
 html[data-visual-theme="d3"] #game :is(.ms-lv,.syn-led,.yard-lab-bubble) { font-size:var(--g-fs-mini,11px) !important; }
+
+/* -----------------------------------------------------------------------------
+   62. QA E구역 — 사용성
+   ----------------------------------------------------------------------------- */
+/* E2 일정·둘러보기 팝오버도 다른 창처럼 뒤를 어둡게 */
+html[data-visual-theme="d3"] #game .scene-popover:popover-open::backdrop { background:rgba(10,8,6,.62); }
+/* E3 지도 검색: 맞는 지점이 없을 때 */
+html[data-skin="field"][data-visual-theme="d3"] :is(#game,#map-dialog) .floor-map__search[data-nomatch] { color:#E0876A !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(#game,#map-dialog) .floor-map__search-field:has([data-nomatch]) { border-bottom-color:#E0876A !important; }
+/* E7 마을 포스터: 최고 층 */
+html[data-skin="field"][data-visual-theme="d3"] .scene-poster-depth-k { font-size:12px; color:var(--d3-t3); margin-right:2px; }
+@media (min-width:961px) {
+  /* E8 지도 검색을 열어도 구역 바로가기는 남긴다(「지도」 글자만 접는다) */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map:has([data-search-open]) .floor-map__zone-select { display:block !important; flex:0 0 118px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map:has([data-search-open]) .floor-map__search-field { margin-left:8px; }
+}

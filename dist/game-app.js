@@ -87,8 +87,9 @@ const compact = matchMedia('(max-width: 960px)');
 const places = Object.fromEntries(PLACES.map(place => [place.id,place]));
 const infoPanels = {
   journal:['일지','book','지나온 장면 · 단서 · 도감'],
-  companion:['동행','users','만남과 동행'],
-  character:['등반자','room','등반자 수첩'],
+  // 리뉴얼: 상단 메뉴 이름과 창 제목을 맞추고(동반자), 「등반자 수첩」은 아래 문양 단추로 여는 수첩만 쓴다.
+  get companion() { return [renewalWindows() ? '동반자' : '동행','users','만남과 동행']; },
+  get character() { return ['등반자','room',renewalWindows() ? '프로필과 이력' : '등반자 수첩']; },
   field:['의뢰·보급','stack','게시판과 상점'],
   atlas:['자료·발견 도감','book','발견 기록'],
   cat:['뒤뜰','star','고양이와 텃밭'],
@@ -1029,6 +1030,33 @@ function restoreMapViewport(host) {
 
 // 리뉴얼의 큰 지도 창은 작은 지도와 확대 배율을 따로 기억한다(작은 지도를 200%로 봐도 큰 지도는 전체가 보이게 열린다).
 function wideMap() { return renewalWindows() && sidebarMode(); }
+
+// 지도 검색: 글자를 넣으면 잠시 뒤 맞는 지점으로 옮겨 가고, 없으면 입력 칸에 표시한다(Enter를 누르지 않아도 된다).
+let mapSearchTimer = 0, mapSearchComposing = false;
+function scheduleMapSearch(field) {
+  clearTimeout(mapSearchTimer);
+  const query = field.value.trim();
+  const known = mapPlaces(playing() ? state : null,(playing() && state.place) || 'bellgate');
+  const match = query ? findMapMatch(known,query) : null;
+  field.toggleAttribute('data-nomatch',Boolean(query) && !match);
+  if (!match) return;
+  mapSearchTimer = setTimeout(async () => {
+    if (mapSearchComposing || match.id === mapUI().mapPick || mapSearch.trim() !== query) return;
+    await jumpMapToPlace(match.id,{center:true});
+    const next = mapHost()?.querySelector('[data-map-search]');
+    if (next && document.activeElement !== next && !document.activeElement?.matches?.('input,textarea')) {
+      next.focus({preventScroll:true});
+      try { next.setSelectionRange(next.value.length,next.value.length); } catch { /* 검색 칸이 선택 범위를 지원하지 않는 브라우저 */ }
+    }
+  },350);
+}
+document.addEventListener('compositionstart',event => { if (event.target.matches?.('[data-map-search]')) mapSearchComposing = true; });
+document.addEventListener('compositionend',event => {
+  if (!event.target.matches?.('[data-map-search]')) return;
+  mapSearchComposing = false;
+  mapSearch = event.target.value;
+  scheduleMapSearch(event.target);
+});
 
 function mapContent(wide = false) {
   const ui = mapUI();
@@ -2834,7 +2862,8 @@ document.addEventListener('input',event => {
     const pos = event.target.selectionStart ?? val.length;
     mapSearch = val;
     const inModal = dialog.open && activePanel === 'map';
-    if (mapUI().mapView === 'list') {
+    if (renewalWindows() || mapUI().mapView !== 'list') scheduleMapSearch(event.target);
+    if (!renewalWindows() && mapUI().mapView === 'list') {
       if (inModal) renderPanel(peek);
       else renderRightHud();
       const host = inModal ? peek : $('play-tool');
@@ -3009,6 +3038,15 @@ document.addEventListener('keydown',event => {
   } else if (lower === 'c') {
     event.preventDefault();
     openPanel('character');
+  } else if (lower === 'p') {
+    event.preventDefault();
+    openPanel('companion');
+  } else if (lower === 'y') {
+    event.preventDefault();
+    openPanel('cat');
+  } else if (lower === 'n') {
+    event.preventDefault();
+    document.querySelector('[data-act="d3-sheet"][data-id="status"], [data-act="toggle-notebook"]')?.click();
   }
 });
 document.addEventListener('submit',async event => {

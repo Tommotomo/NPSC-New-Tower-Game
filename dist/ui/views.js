@@ -284,7 +284,10 @@ export const KEYBOARD_SHORTCUTS = Object.freeze([
       Object.freeze({keys: ['B'], label: '가방 열기'}),
       Object.freeze({keys: ['M'], label: '탐색 지도 열기 / 포커스'}),
       Object.freeze({keys: ['J'], label: '일지 열기'}),
-      Object.freeze({keys: ['C'], label: '등반자(캐릭터) 열기'}),
+      Object.freeze({keys: ['C'], label: '등반자 프로필 열기'}),
+      Object.freeze({keys: ['N'], label: '등반자 수첩 열기 / 닫기'}),
+      Object.freeze({keys: ['P'], label: '동반자 열기'}),
+      Object.freeze({keys: ['Y'], label: '뒤뜰 열기'}),
       Object.freeze({keys: ['Esc'], label: '열린 팝업 · 창 닫기'}),
       Object.freeze({keys: ['?'], label: '단축키 안내 열기 / 닫기'}),
     ]),
@@ -612,11 +615,13 @@ export function scenePoster(state) {
       <p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>
     </section>`;
   }
+  // 마을에서는 지금까지 오른 가장 높은 층을 보여 준다(예전의 「0 층 아래」는 뜻이 전해지지 않았다).
+  const best = Math.max(0, Number(state.tower?.highestFloor) || 0, ...(state.tower?.clearedFloors || []));
   return `<section class="scene-poster is-place" aria-label="지금 있는 곳">
     <span class="scene-poster-kicker">${h(region || '탑 바깥')}</span>
     <h2 class="scene-poster-title">${h(here.name)}</h2>
     <div class="scene-poster-rule" aria-hidden="true"></div>
-    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p><span class="scene-poster-depth"><b>0</b> 층 아래</span></div>
+    <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>${best > 0 ? `<span class="scene-poster-depth" title="지금까지 오른 가장 높은 층"><span class="scene-poster-depth-k">최고</span> <b>${h(String(best))}</b> 층</span>` : ''}</div>
   </section>`;
 }
 
