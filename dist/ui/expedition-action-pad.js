@@ -239,10 +239,15 @@ export function expeditionActionPad(state, choices, action) {
       const badgeHTML = meta.badge
         ? `<span class="exp-route-badge dossier-mono${meta.tone === 'risk' ? ' is-risk' : ''}">${h(meta.badge)}</span>`
         : '';
+      // 문장 끝 괄호의 효과(HP −5, 원새벽 HP +7)는 리뉴얼 카드에서 태그로 떼어 보여 준다.
+      const effect = String(label).match(/^(.*\S)\s*\(([^()]*(?:HP|MP)[^()]*)\)\s*$/u);
+      const effectTone = effect ? (/[−-]\s*\d/u.test(effect[2]) ? 'risk' : 'good') : '';
+      const effectHTML = effect ? `<span class="exp-route-effect d3-only dossier-mono" data-tone="${effectTone}">${h(effect[2])}</span>` : '';
+      const labelHTML = effect ? `${h(effect[1])}<span class="d3-hide"> (${h(effect[2])})</span>` : h(label);
       const contentHTML = `<span class="expedition-route-ico" aria-hidden="true">${meta.iconHTML}</span>
         <span class="expedition-route-label">
-          <span class="expedition-route-kicker"><small class="dossier-mono">${h(meta.kind)}</small>${badgeHTML}</span>
-          <strong>${h(label)}</strong>${blocked ? `<small>${h(blocked)}</small>` : ''}
+          <span class="expedition-route-kicker"><small class="dossier-mono">${h(meta.kind)}</small>${badgeHTML}${effectHTML}</span>
+          <strong>${labelHTML}</strong>${blocked ? `<small>${h(blocked)}</small>` : ''}
         </span>${meta.hero ? '<span class="expedition-route-exec dossier-mono" aria-hidden="true">실행</span>' : ''}`;
       const btn = renderButton({
         action,
