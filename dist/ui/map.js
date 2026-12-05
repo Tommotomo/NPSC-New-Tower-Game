@@ -302,10 +302,11 @@ function mapList(places, current, visited, selected, target, readonly, regional,
   }).join('') + '</div>';
 }
 
-function mapControls(zoom) {
-  const at = mapZoomLevels.indexOf(zoom);
+function mapControls(zoom, minZoom = 0) {
+  const levels = mapZoomLevels.filter(level => level >= minZoom);
+  const at = levels.indexOf(zoom);
   const change = (delta, label, glyph) => {
-    const next = mapZoomLevels[at + delta];
+    const next = levels[at + delta];
     return actionButton(glyph, 'zoom', '', 'dossier-mono',
       `aria-label="${escape(label)}" title="${escape(label)}" data-id="${next ?? zoom}"${next === undefined ? ' disabled' : ''}`);
   };
@@ -313,11 +314,12 @@ function mapControls(zoom) {
     '<span>' + Math.round(zoom * 100) + '%</span>' + change(1, '지도 확대', '+') + '</div>';
 }
 
-export function renderMap({ places, current, visited, selected, target = null, view, readonly = false, zoom = 1, state, search = '', searchOpen = false, roomPick = false, districtPick = null }) {
+export function renderMap({ places, current, visited, selected, target = null, view, readonly = false, zoom = 1, minZoom = 0, state, search = '', searchOpen = false, roomPick = false, districtPick = null }) {
   if (state) places = places.map(place=>chartedPlace(state,place));
   const base = readonly ? 'floor-peek' : 'floor-explore';
   const inList = view === 'list';
-  const scale = mapZoomLevels.includes(Number(zoom)) ? Number(zoom) : 1;
+  // 좁은 칸의 지도는 지점 이름표가 서로 겹치지 않는 배율부터 쓴다.
+  const scale = Math.max(mapZoomLevels.includes(Number(zoom)) ? Number(zoom) : 1, mapZoomLevels.find(level => level >= minZoom) || 0);
   const regional = places.some(place => place.region);
   const expedition = places.some(place => Number.isInteger(place.towerFloor));
   const {points, top} = expedition ? expeditionLayout(places) : {points:regional ? towerPoints : trainingPoints,top:0};
@@ -389,7 +391,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
     '<span><i class="diamond key-dot is-here"></i><span class="d3-hide">현재</span><span class="d3-only">지금</span></span><span><i class="diamond key-dot is-target"></i>목표</span>' +
     '<span><i class="diamond key-dot is-visited"></i><span class="d3-hide">방문</span><span class="d3-only">다녀온 곳</span></span>' +
     (sideRooms.size ? '<span><i class="floor-map__key-door" aria-hidden="true"></i>곁방</span>' : '') +
-    (districtsOf(selected).length ? '<span><i class="floor-map__key-district" aria-hidden="true"></i>구역</span>' : '') + '</div>' + mapControls(scale) + '</div>';
+    (districtsOf(selected).length ? '<span><i class="floor-map__key-district" aria-hidden="true"></i>구역</span>' : '') + '</div>' + mapControls(scale, minZoom) + '</div>';
 
   return '<section class="floor-map' + (regional ? ' floor-map--tower' : '') + '" aria-label="' + mapName + '">' +
     '<header class="floor-map__head hatch-strip"><span class="floor-map__title d3-only">지도</span>' +

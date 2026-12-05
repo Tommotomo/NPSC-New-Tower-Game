@@ -774,7 +774,7 @@ function craftAndEnhancePane(model, selectedSection = 'all') {
           </div>
         </footer>
       </article>`
-    : `<div class="kit-ore-tip"><b>광맥 채굴 ·</b> 탑 1층 이상 던전에 진입하면 이곳에서 층별 광석(구리·청철·은·성운석)을 채굴해 장비 강화에 쓸 수 있어.</div>`;
+    : `<div class="kit-ore-tip"><b>광맥 채굴<span class="d3-hide"> ·</span></b> 탑 1층 이상 던전에 진입하면 이곳에서 층별 광석(구리·청철·은·성운석)을 채굴해 장비 강화에 쓸 수 있어.</div>`;
 
   const facilityBanner = (facilities.length || supply)
     ? `<article class="kit-facility-banner" aria-label="개설된 길드 시설">

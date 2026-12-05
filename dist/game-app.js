@@ -36,7 +36,7 @@ import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, upd
 import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker} from './ui/views.js';
 import {fieldCluesPage, focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -1031,7 +1031,7 @@ function mapContent(wide = false) {
   const place = byId.get(ui.mapPick) || byId.get(current);
   const target = playing() ? objectiveTargetRoom(state) : 'redforge';
   const map = renderMap({places:knownPlaces,current,visited,selected:place.id,target,
-    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||1,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
+    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||1,minZoom:!wide && wideMap() ? 1.5 : 0,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
     districtPick:mapDistrictPick});
   const here = place.id === current;
   const plan = mapTravelPlan(record,knownPlaces,place.id);
@@ -2528,6 +2528,8 @@ document.addEventListener('click',async event => {
     if (id !== statusTab && selectStatusTab($('play-status-rail'),id)) {
       sfx.play('click');
       statusTab = id;
+      const kicker = $('play-status-rail').querySelector('.d3-sheet-kicker');
+      if (kicker) kicker.textContent = d3SheetKicker(id);
       motion.reveal($('play-status-rail').querySelector('.sb-page:not([hidden])'));
       motion.sync();
     }

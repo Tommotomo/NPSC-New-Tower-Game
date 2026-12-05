@@ -570,10 +570,10 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :
   position:relative; outline:1px solid var(--d3-ln); outline-offset:5px; border-radius:0;
 }
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-list>li { margin:0; min-width:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-list>li { margin:0; min-width:0; }
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-list>li>:first-child { background:rgba(18,14,11,.55); border-color:var(--d3-ls); border-left:2px solid var(--d3-ln); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-list>li>:first-child { background:rgba(18,14,11,.55); border-color:var(--d3-ls); border-left:2px solid var(--d3-ln); }
 
 html:not([data-visual-theme="d3"]) :is(.d3-left,.top-d3-clock,.d3-sheet-head,.scene-poster-link) { display:none !important; }
 html:not([data-visual-theme="d3"]) .d3-actions { display:none !important; }
@@ -1592,23 +1592,23 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel
    29. 도감 (D3-WAtlas): 왼쪽 갈래·시간선 목록 | 오른쪽 다녀온 곳 포스터 부채
    ----------------------------------------------------------------------------- */
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .discovery-atlas-window.has-posters {
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .discovery-atlas-window.has-posters {
     display:grid; grid-template-columns:300px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:16px 26px; height:100%;
   }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .discovery-atlas-window.has-posters>.atlas-doc-tabs { grid-column:1 / -1; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .discovery-atlas-window.has-posters>.atlas-window-body { grid-column:1; min-height:0; overflow:auto; scrollbar-width:thin; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list { display:block !important; position:relative; padding-left:22px; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list::before { content:""; position:absolute; left:6px; top:10px; bottom:10px; width:1px; background:var(--d3-ln); }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li { position:relative; margin:0 0 12px; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li::before { content:""; position:absolute; left:-20px; top:5px; width:9px; height:9px; border:1px solid var(--d3-t2); background:var(--d3-g0); transform:rotate(45deg); }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li>:first-child { background:none !important; border:0 !important; padding:0; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-row-head strong { font-size:13.5px; font-weight:500; color:var(--d3-t1); }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li>p { font-size:12px; color:var(--d3-t3); margin:2px 0 0; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-status-badge { background:none; border:0; color:var(--d3-t3); font-size:11px; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-tabs { border:0 !important; gap:6px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-tabs>button { border:1px solid var(--d3-ln) !important; height:30px; padding:0 12px; font-size:12.5px; margin:0 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-tabs>button[aria-pressed="true"] { border-color:var(--d3-em) !important; color:var(--d3-em); }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .atlas-result-count { font-size:12px; color:var(--d3-t3); margin:12px 0 10px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .discovery-atlas-window.has-posters>.atlas-doc-tabs { grid-column:1 / -1; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .discovery-atlas-window.has-posters>.atlas-window-body { grid-column:1; min-height:0; overflow:auto; scrollbar-width:thin; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list { display:block !important; position:relative; padding-left:22px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list::before { content:""; position:absolute; left:6px; top:10px; bottom:10px; width:1px; background:var(--d3-ln); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list>li { position:relative; margin:0 0 12px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list>li::before { content:""; position:absolute; left:-20px; top:5px; width:9px; height:9px; border:1px solid var(--d3-t2); background:var(--d3-g0); transform:rotate(45deg); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list>li>:first-child { background:none !important; border:0 !important; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-row-head strong { font-size:13.5px; font-weight:500; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list>li>p { font-size:12px; color:var(--d3-t3); margin:2px 0 0; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-status-badge { background:none; border:0; color:var(--d3-t3); font-size:11px; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-tabs { border:0 !important; gap:6px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-tabs>button { border:1px solid var(--d3-ln) !important; height:30px; padding:0 12px; font-size:12.5px; margin:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-tabs>button[aria-pressed="true"] { border-color:var(--d3-em) !important; color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-result-count { font-size:12px; color:var(--d3-t3); margin:12px 0 10px; }
   /* 포스터 부채 */
   html[data-skin="field"][data-visual-theme="d3"] .atlas-posters {
     grid-column:2; grid-row:2; list-style:none; margin:0; padding:30px 10px; display:flex; align-items:center; justify-content:center; min-height:0; overflow:hidden;
@@ -1627,9 +1627,9 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel
   html[data-skin="field"][data-visual-theme="d3"] .atlas-poster:hover { --tilt:0deg; --lift:-14px; --z:5; outline:2px solid var(--d3-em); outline-offset:-2px; }
 }
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .has-posters .atlas-list>li { background:none !important; border:0 !important; padding:0 !important; box-shadow:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-doc-tab { flex:none !important; width:auto !important; padding:0 2px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="atlas"] .atlas-doc-tab small { margin-left:6px; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list>li { background:none !important; border:0 !important; padding:0 !important; box-shadow:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-doc-tab { flex:none !important; width:auto !important; padding:0 2px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-doc-tab small { margin-left:6px; color:var(--d3-t3); }
 }
 /* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar:focus:not(:focus-visible) { outline:none; }
@@ -3136,3 +3136,59 @@ html[data-skin="field"][data-visual-theme="d3"] #game .status-notebook .sb-rel-t
 html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="cat"] .cat-btn:is(.is-primary,.is-go):disabled { background:transparent !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t3) !important; opacity:1; }
 /* A9 수정 칸에서 글을 선택했을 때도 읽히게 */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input::selection { background:#96400A; color:#F1E9D6; }
+
+/* -----------------------------------------------------------------------------
+   60. QA B구역 — 배치가 깨지거나 겹치던 것
+   ----------------------------------------------------------------------------- */
+@media (min-width:961px) {
+  /* B2 지도에서 고른 장소 칸: 무엇을 골라도 높이가 같게(아래 인물 목록이 밀리지 않게) */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest { min-height:158px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail:not(:has(.transition-note))>p { -webkit-line-clamp:3; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .transition-note { display:block; white-space:nowrap !important; overflow:hidden; text-overflow:ellipsis; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-side-actions { margin-top:auto !important; flex-wrap:nowrap !important; align-items:center !important; min-height:36px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-actions { flex:1 1 0 !important; width:auto !important; min-width:0; order:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn { padding:0 10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn { flex:none; white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { align-self:center; }
+  /* B3 수첩 · 능력: 인물 꼬리표와 상세 링크가 그림 위에 놓여도 읽히게, 재화는 한 줄에 하나씩 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-trait-tags { position:relative; z-index:2; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .split-tag { background:rgba(27,21,18,.84); border-color:var(--d3-ln); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-profile-link { position:relative; z-index:2; background:rgba(27,21,18,.84); padding:2px 8px; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-coins { flex-direction:column; flex-wrap:nowrap; gap:3px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-coin-item { display:flex; justify-content:space-between; gap:8px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-coin-item + .sb-coin-item::before { content:none; }
+}
+/* B7 의뢰 목록의 「긴급」 표시가 칸 너비로 늘어나지 않게 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .kit-quest-title :is(.kit-quest-urgent,.kit-quest-type) { align-self:flex-start; flex:none; width:auto; }
+/* B8 소식 카드의 단계 버튼: 두 줄 글이 상자 밖으로 나오지 않게 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .wev-role { height:auto !important; min-height:var(--g-btn,40px) !important; padding:8px 14px !important; white-space:normal; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .wev-board .wev-role:disabled { opacity:.6; }
+/* B9 제작 재료 꼬리표: 초록 점선 상자 대신 얇은 실선 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-ing-chip { background:none; border:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t3); font-family:var(--d3-ui); font-size:11.5px; padding:2px 7px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-ing-chip.is-ok { border-color:rgba(143,191,115,.5); color:#A9CF8E; }
+/* B10 일지 검색 칸 머리글이 두 번 나오지 않게 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-search>strong { font-size:12px !important; font-weight:400; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="journal"] .journal-search>strong::before { content:none !important; }
+/* B11 프로필 편집: 창 너비를 다 쓰고, 이미지 칸의 제목·설명·버튼을 읽히게 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .climber-sheet.is-editing>#edit-player-form { grid-column:1 / -1; }
+html[data-skin="field"][data-visual-theme="d3"] #game .player-editor .player-avatar-title { display:flex; flex-direction:column; gap:2px; margin-bottom:8px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .player-editor .player-avatar-title>strong { font-size:13px; color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .player-editor .player-avatar-title>small { font-size:12px; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .player-editor .player-avatar-upload { border:1px solid var(--d3-ln) !important; color:var(--d3-t1) !important; cursor:pointer; }
+html[data-skin="field"][data-visual-theme="d3"] #game .player-editor .player-avatar-upload>span { color:inherit !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .player-editor .player-avatar-upload:hover { border-color:var(--d3-em) !important; color:var(--d3-em) !important; }
+/* B12 일지 안 자료·도감 갈피: 가이드 높이 44 · 글자 14 · 왼쪽 정렬 */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-atlas .atlas-doc-tabs { display:flex; justify-content:flex-start; gap:var(--g-s6,24px); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-atlas .atlas-doc-tab { flex:none !important; width:auto !important; height:var(--g-tab,44px); min-height:0; padding:0 2px !important; font-size:var(--g-fs-tab,14px); }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-atlas .atlas-posters { max-width:100%; min-width:0; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-atlas .discovery-atlas-window { min-width:0; max-width:100%; }
+/* B13 설정 · 모델·AI: 내용이 적으니 한 단으로 */
+html[data-skin="field"][data-visual-theme="d3"] #game .settings-panel:has(.request-history) { grid-template-columns:minmax(0,1fr) !important; max-width:640px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .settings-panel:has(.request-history)>* { grid-column:1 !important; grid-row:auto !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .settings-panel:has(.request-history)>section.settings-card { order:-1; }
+@media (min-width:961px) {
+  /* B12 자료·도감을 일지 안에 넣으면서 창 높이를 잃어 포스터 묶음이 아래로 밀리던 것: 창 높이에 맞추고 목록만 스크롤 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="journal"] .tool-body:has(>.journal-atlas) { display:flex; flex-direction:column; overflow:hidden; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="journal"] .tool-body>.journal-atlas { flex:1 1 0; min-height:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="journal"] .journal-atlas>.discovery-atlas-window { height:100%; }
+}

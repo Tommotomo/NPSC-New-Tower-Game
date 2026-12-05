@@ -711,8 +711,11 @@ export function d3Left(state) {
 
 const SHEET_TITLES = {status:'능력', quest:'임무', bag:'가방', job:'전직', gear:'장비'};
 /** 리뉴얼에서 수첩을 창처럼 띄울 때 맨 위 머리줄. */
+/** 수첩 머리말: 지금 펼친 갈피 이름을 붙인다. */
+export function d3SheetKicker(statusTab = 'status') { return '등반자 수첩 · ' + (SHEET_TITLES[statusTab] || '능력'); }
+
 export function d3SheetHead(statusTab = 'status') {
-  return `<header class="d3-sheet-head"><span class="d3-sheet-sigil" aria-hidden="true">${sigil('stat')}</span><div class="d3-sheet-title"><span class="d3-sheet-kicker">등반자 수첩 · ${h(SHEET_TITLES[statusTab] || '능력')}</span><h2>등반자</h2></div>
+  return `<header class="d3-sheet-head"><span class="d3-sheet-sigil" aria-hidden="true">${sigil('stat')}</span><div class="d3-sheet-title"><span class="d3-sheet-kicker">${h(d3SheetKicker(statusTab))}</span><h2>등반자</h2></div>
     <button type="button" class="d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
 }
 

@@ -53,8 +53,10 @@ export function statAllocation(state,attributes) {
       ${previewText ? `<span class="sb-stat-preview" hidden>${h(previewText)}</span>` : ''}
     </div>`;
   }).join('');
+  // 리뉴얼 글꼴에서는 「0P」가 영문 OP처럼 보여서 풀어 쓴다.
+  const renewal = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
   return `<section class="sb-growth" aria-label="능력치 투자">
-    <header class="sb-growth-head"><h3 tabindex="-1" data-growth-heading title="경험치로 레벨이 오를 때마다 1P를 얻습니다. 1P를 쓰면 선택한 능력치가 1 오릅니다.">능력치 투자</h3><strong class="dossier-mono${growth.available>0 ? ' has-points' : ''}" data-growth-points data-game-number="stat:points" data-game-value="${growth.available}" data-game-prefix="남은 " data-game-suffix="P">남은 ${growth.available}P</strong></header>
+    <header class="sb-growth-head"><h3 tabindex="-1" data-growth-heading title="경험치로 레벨이 오를 때마다 1P를 얻습니다. 1P를 쓰면 선택한 능력치가 1 오릅니다.">능력치 투자</h3><strong class="dossier-mono${growth.available>0 ? ' has-points' : ''}" data-growth-points data-game-number="stat:points" data-game-value="${growth.available}" data-game-prefix="${renewal ? '남은 포인트 ' : '남은 '}" data-game-suffix="${renewal ? '' : 'P'}">${renewal ? '남은 포인트 ' + growth.available : '남은 ' + growth.available + 'P'}</strong></header>
     <div class="sb-stat-grid sb-attributes">${cards}</div>
     ${statEffectsDetail([...effects.values()])}
     <div class="sb-damage-row" aria-label="현재 공격 피해"><dl class="sb-damage-profile">${damage.map(m=>`<div data-damage-id="${h(m.id)}" data-game-number="dmg:${h(m.id)}" data-game-value="${m.damage}" data-number-selector="dd"><dt>${h(m.label)}</dt><dd>${m.damage}</dd></div>`).join('')}</dl></div>
