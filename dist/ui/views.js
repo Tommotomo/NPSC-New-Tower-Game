@@ -604,10 +604,9 @@ export function scenePoster(state) {
     return `<section class="scene-poster is-floor" aria-label="지금 있는 곳">
       <div class="scene-poster-num"><span class="scene-poster-floor">${h(String(floor))}</span><span class="scene-poster-side"><span class="scene-poster-unit" role="img" aria-label="층">F</span>${tag}</span></div>
       <div class="scene-poster-rule" aria-hidden="true"></div>
-      <h2 class="scene-poster-title">${h(zone || here.name)}</h2>
-      <p class="scene-poster-sub">${h(placeName)}</p>
+      <h2 class="scene-poster-title">${h(zone || here.name)}${zone && placeName ? ` <span class="scene-poster-place">${h(placeName)}</span>` : ''}</h2>
+      ${here.description ? `<p class="scene-poster-desc">${h(here.description)}</p>` : ''}
       <p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p>
-      <button type="button" class="scene-poster-link" data-act="d3-scenery">풍경 넓게 보기</button>
     </section>`;
   }
   return `<section class="scene-poster is-place" aria-label="지금 있는 곳">
@@ -615,7 +614,6 @@ export function scenePoster(state) {
     <h2 class="scene-poster-title">${h(here.name)}</h2>
     <div class="scene-poster-rule" aria-hidden="true"></div>
     <div class="scene-poster-row"><p class="scene-poster-meta">${h(clock.replace(' · ',' ('+worldWeekday(state)+') · '))} · ${h(weather)}</p><span class="scene-poster-depth"><b>0</b> 층 아래</span></div>
-    <button type="button" class="scene-poster-link" data-act="d3-scenery">풍경 넓게 보기</button>
   </section>`;
 }
 
