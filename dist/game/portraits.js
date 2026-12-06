@@ -30,10 +30,22 @@ const portraits = [
 ];
 // 도시록에 새로 올린 인물 가운데 아직 그림이 없는 사람. 그림이 오기 전까지 실루엣을 쓴다.
 export const PORTRAIT_PENDING = Object.freeze(['윤가람']);
+export const PORTRAIT_SIZES = Object.freeze(['s', 'm', 'l']);
 export const NPC_PORTRAITS = Object.freeze(Object.fromEntries(portraits.map(([name,,source])=>[name,source])));
 export const EXTRA_NPC_PORTRAIT = './assets/portraits/npc-extra-silhouette.webp';
-const localImages = new Map(portraits.map(([,file,source])=>[source,"./assets/portraits/"+file]));
-export const localNpcPortrait = source => localImages.get(source) || "";
+const localFiles = new Map(portraits.map(([,file,source])=>[source,file]));
+const sizeSubdir = size => (size === 's' || size === 'm') ? `${size}/` : '';
+
+export function localNpcPortrait(source, {size = 'l', cutout = false} = {}) {
+  const file = localFiles.get(source);
+  if (!file) return '';
+  const base = cutout ? './assets/portraits-cutout/' : './assets/portraits/';
+  return `${base}${sizeSubdir(size)}${file}`;
+}
+
+export function extraNpcPortrait(size = 'l') {
+  return `./assets/portraits/${sizeSubdir(size)}npc-extra-silhouette.webp`;
+}
 
 export function npcPortraitUrl(name) {
   if (typeof name !== 'string') return '';

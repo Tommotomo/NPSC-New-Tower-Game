@@ -149,7 +149,7 @@ export function companionProfilePicker(names,selectedName) {
   if (names.length < 2) return '';
   const buttons = names.map(name => renderButton({
     action:'select-companion', attrs:`data-id="${h(name)}" aria-pressed="${name===selectedName}"`,
-    contentHTML:`<span class="party-roster-portrait" aria-hidden="true">${npcPortrait(name)}</span>
+    contentHTML:`<span class="party-roster-portrait" aria-hidden="true">${npcPortrait(name, null, {size: 's'})}</span>
       <span>${h(name)}</span>${icon('check')}`,
   })).join('');
   return `<fieldset class="companion-profile-picker"><legend>동반자 상세 보기</legend>

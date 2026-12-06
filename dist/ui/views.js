@@ -749,7 +749,7 @@ export function d3PartyPanel(state) {
     const grow = npcProgress(state, name);
     const xpPct = grow?.nextXp ? Math.max(0, Math.min(100, Math.round(grow.xp * 100 / grow.nextXp))) : 0;
     return `<button type="button" class="d3-mate" data-act="open-panel" data-id="companion" data-person="${h(name)}" aria-label="${h(name)} 인물 기록 열기">
-      <span class="d3-mate-face">${npcPortrait(name, state)}</span>
+      <span class="d3-mate-face">${npcPortrait(name, state, {size: 's'})}</span>
       <span class="d3-mate-body"><span class="d3-mate-top"><strong>${h(name)}</strong>${grow?.level ? `<span class="d3-mate-lv" aria-label="${h(grow.level)}레벨"><i aria-hidden="true">Lv</i><b>${h(grow.level)}</b></span>` : ''}</span>
       <span class="d3-mate-hp"${hp?.maximum ? ` data-number-range-for="d3:hp:${h(name)}" data-number-range-max="${h(hp.maximum)}"` : ''}><span>체력</span><span><b${Number.isFinite(hp?.current) ? ` data-game-number="d3:hp:${h(name)}" data-game-value="${h(hp.current)}" data-d3-track="hp:${h(name)}" data-d3-value="${h(hp.current)}"` : ''}>${h(hp?.current ?? '?')}</b> / ${h(hp?.maximum ?? '?')}</span></span>
       <span class="d3-meter-bar is-thin" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></span>
@@ -903,7 +903,7 @@ export function companionView({state, places, selectedCompanion=null}) {
   }
   return `<section class="vx-sheet vx-partner">
     ${showPicker ? companionProfilePicker(profileNames,person.name) : ''}
-    <header class="companion-profile" data-companion-profile="${h(person.name)}"${hasSelection ? ' data-profile-selected' : ''}><div class="vx-person-head"><div class="vx-person-avatar">${npcPortrait(person.name,state)}</div>
+    <header class="companion-profile" data-companion-profile="${h(person.name)}"${hasSelection ? ' data-profile-selected' : ''}><div class="vx-person-head"><div class="vx-person-avatar">${npcPortrait(person.name,state,{size:'m'})}</div>
       <div class="vx-person-title"><p class="companion-focus">${person.name===focus ? icon('chat')+'대화 상대' : icon('users')+'동반자'}</p>
         <h3 tabindex="-1" class="vx-person-name">${h(person.name)}</h3>
         <p class="vx-person-role">${[person.gender,introduced ? '장면에서 만난 인물' : person.role,person.progression && castCareerLabel(person.progression)].filter(Boolean).map(h).join(' · ')}</p>

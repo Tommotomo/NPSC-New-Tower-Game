@@ -56,9 +56,9 @@ function formatDayIndex(state, dayIndex) {
   return formatShortDate(state, dayIndex * 24 * 60);
 }
 
-function senderAvatar(name, kind, cls = 'cb-mail-avatar', state = null) {
+function senderAvatar(name, kind, cls = 'cb-mail-avatar', state = null, size = 's') {
   if (kind === 'fixed') {
-    return `<span class="${cls}">${npcPortrait(name, state)}</span>`;
+    return `<span class="${cls}">${npcPortrait(name, state, {size})}</span>`;
   }
   const sealCls = kind === 'special' ? 'is-special' : 'is-seal';
   const char = String(name || '편').replace(/^0층\s*/u, '')[0] || '편';
@@ -632,7 +632,7 @@ function renderRightColumn(state, mail, ctx) {
         return `<article class="cb-appt${a.status === 'proposed' ? ' is-pending' : ''}">
           <div class="cb-appt-top">
             <span class="cb-appt-who">
-              <span class="cb-appt-face">${npcPortrait(a.with, state)}</span>
+              <span class="cb-appt-face">${npcPortrait(a.with, state, {size: 's'})}</span>
               <b>${h(a.with)}</b>
             </span>
             <span class="cb-appt-badge">${a.status === 'proposed' ? '응답 대기' : '일정 확정'}</span>

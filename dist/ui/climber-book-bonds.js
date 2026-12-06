@@ -56,7 +56,7 @@ function mateCard(state, model, name, actions, selected) {
   const perkLine = perks.nodes ? perks.nodes('.affinity-perk-chip').map(node => plainText(node.textContent.trim())).join(' · ') : '';
   return `<article class="cb-mate${selected ? ' is-selected' : ''}" data-party-member="${h(name)}">
     <button type="button" class="cb-mate-face" data-act="book-person" data-id="${h(name)}" aria-pressed="${selected}" aria-label="${h(name)} 인물 기록 ${selected ? '접기' : '보기'}">
-      ${npcPortrait(name, state)}
+      ${npcPortrait(name, state, {size: 'm'})}
       ${trust?.stage ? `<span class="cb-mate-stage">${h(trust.stage)}</span>` : ''}
       <span class="cb-mate-name"><b>${h(name)}</b>${health ? `<small>${down ? '전투 불능' : `체력 ${h(health.current)} / ${h(health.maximum)}`}</small>` : ''}</span>
     </button>
@@ -118,12 +118,12 @@ function bonds(state, model, {relationFilter, relationSort, person}) {
     const where = whereOf(entry);
     return plainText(relationRowHTML(entry, state))
       .replace(/(<span class="sb-rel-stage"[^>]*>)([^<]*)(<\/span>)/u, (all, open, text, close) => `${open}${text}${where ? ' · ' + h(where) : ''}${close}`)
-      .replace('<summary class="sb-rel-head">', `<summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(entry.name)}</span><b class="cb-rel-num${entry.score >= 30 ? ' is-high' : ''}">${entry.hasAffinity ? h(entry.score) : '–'}</b>${entry.name === focus ? '<i class="cb-rel-talk">대화 상대</i>' : ''}`)
+      .replace('<summary class="sb-rel-head">', `<summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(entry.name, null, {size: 's'})}</span><b class="cb-rel-num${entry.score >= 30 ? ' is-high' : ''}">${entry.hasAffinity ? h(entry.score) : '–'}</b>${entry.name === focus ? '<i class="cb-rel-talk">대화 상대</i>' : ''}`)
       .replace('<div class="sb-rel-body">', `<div class="sb-rel-body">${acts ? `<div class="party-actions">${acts}</div>` : ''}`);
   }).join('');
   // 신뢰 기록이 아직 없는 현장 인물도 빠뜨리지 않는다.
   const strangers = roster.present.filter(name => !roster.travellers.includes(name) && !listed.has(name))
-    .map(name => `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}"><summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(name)}</span><b class="cb-rel-num">–</b><span class="sb-rel-name">${h(name)}</span><span class="sb-rel-stage">처음 보는 사람 · ${h(model.place.location)}에 있음</span></summary><div class="sb-rel-body"><div class="party-actions">${actionsOf.get(name) || ''}</div></div></details>`).join('');
+    .map(name => `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}"><summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(name, null, {size: 's'})}</span><b class="cb-rel-num">–</b><span class="sb-rel-name">${h(name)}</span><span class="sb-rel-stage">처음 보는 사람 · ${h(model.place.location)}에 있음</span></summary><div class="sb-rel-body"><div class="party-actions">${actionsOf.get(name) || ''}</div></div></details>`).join('');
   const notes = [
     ...model.reportedRelationships.map(r => `<li><b>${h(r.name)}</b>${h(r.value)}</li>`),
     model.relationships ? `<li class="is-note">${h(model.relationships)}</li>` : '',

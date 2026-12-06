@@ -4,7 +4,7 @@ import {fieldView} from '../game/field-kit.js';
 import {floorSceneContext} from '../game/floor-world.js';
 import {canEnterFloor} from '../game/tower-db.js';
 import {isCampaignOpening} from '../game/campaign-opening.js';
-import {EXTRA_NPC_PORTRAIT,localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
+import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
 import {npcPortraitLevel,partyAdmission,withTravelPartners} from '../game/party.js';
 import {companionHealth} from '../game/party-health.js';
 import {npcProgress} from '../game/npc-progression.js';
@@ -213,10 +213,11 @@ export function operatorPortrait(player = {}, {body = false} = {}) {
   return `${fallback}<img class="dossier-portrait-img" src="${h(src)}" alt="${h((player?.name || '등반자') + (body ? ' 반신 이미지' : ' 두상 이미지'))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img data-portrait-kind="${kind}">`;
 }
 
-export function npcPortrait(name = '', state) {
+export function npcPortrait(name = '', state, {size = 'm', cutout = false} = {}) {
   const fallback = npcPortraitSVG(name);
   const src = npcPortraitUrl(name);
-  const image = `<img class="dossier-portrait-img" src="${h(src ? localNpcPortrait(src) : EXTRA_NPC_PORTRAIT)}"${src ? ` data-portrait-original="${h(src)}"` : ''} alt="${h(src ? name : name + ' 공용 실루엣 초상')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img>`;
+  const localSrc = src ? localNpcPortrait(src, {size, cutout}) : extraNpcPortrait(size);
+  const image = `<img class="dossier-portrait-img" src="${h(localSrc)}"${src ? ` data-portrait-original="${h(src)}"` : ''} alt="${h(src ? name : name + ' 공용 실루엣 초상')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img>`;
   const level = state ? npcPortraitLevel(state, name) : null;
   if (level === null) return fallback + image;
   const label = level === '???' ? '레벨 미확인' : '레벨 ' + level;
@@ -528,7 +529,7 @@ function presenceCardHTML(state, model, kit, person, index, extraClass = '') {
       <details class="presence-person" name="presence-party-actions" data-presence-person="${h(person.name)}">
         <summary class="presence-summary" aria-label="${h(person.name)} 파티 행동" aria-describedby="presence-info-${index}${telemetryId}${quoteId}">
           <div class="presence-card-top" id="presence-info-${index}">
-            <div class="presence-avatar">${npcPortrait(person.name,state)}</div>
+            <div class="presence-avatar">${npcPortrait(person.name,state,{size:'s'})}</div>
             <div class="presence-meta">
               <div class="presence-head-block">
                 <div class="presence-name-row">

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createGame, PLACES, restoreRecord} from '../dist/game/engine.js';
 import {changeParty} from '../dist/game/party.js';
-import {renderPresenceIntelPanel} from '../dist/ui/tactical-intel.js';
+import {extraNpcPortrait, localNpcPortrait, NPC_PORTRAITS, PORTRAIT_SIZES} from '../dist/game/portraits.js';
+import {npcPortrait, renderPresenceIntelPanel} from '../dist/ui/tactical-intel.js';
 import {companionView} from '../dist/ui/views.js';
 
 function checkPortraits(state, name, expectedText, expectedLabel, {inPresence = true} = {}) {
@@ -51,4 +52,21 @@ test('presence avatar level badges stay bold for both hidden (???) and numeric l
   const css = readFileSync(new URL('../dist/ui/tactical-dossier.css', import.meta.url), 'utf8');
   assert.doesNotMatch(css, /\.presence-avatar\s+\.sb-lv-badge\s*\{[^}]*font-weight\s*:\s*[1-5]00/);
   assert.match(css, /\.presence-avatar\s+\.sb-lv-badge\s*\{[^}]*font-weight\s*:\s*(?:700|800|900|bold)\b/);
+});
+
+test('all NPC portraits and cutouts have s/m/l size variants on disk and resolve cleanly',()=>{
+  for (const size of PORTRAIT_SIZES) {
+    assert.ok(existsSync(new URL('../dist/' + extraNpcPortrait(size), import.meta.url)), `missing extra silhouette ${size}`);
+    for (const [name, src] of Object.entries(NPC_PORTRAITS)) {
+      for (const cutout of [false, true]) {
+        const rel = localNpcPortrait(src, {size, cutout});
+        assert.ok(rel, `${name} ${cutout ? 'cutout' : 'bg'} ${size} path should be non-empty`);
+        assert.ok(existsSync(new URL('../dist/' + rel, import.meta.url)), `missing ${rel}`);
+      }
+    }
+  }
+  assert.match(npcPortrait('남라온', null, {size: 's'}), /assets\/portraits\/s\/npc-11\.webp/);
+  assert.match(npcPortrait('남라온', null, {size: 'm'}), /assets\/portraits\/m\/npc-11\.webp/);
+  assert.match(npcPortrait('남라온', null, {size: 'l'}), /assets\/portraits\/npc-11\.webp/);
+  assert.match(npcPortrait('남라온', null, {size: 's', cutout: true}), /assets\/portraits-cutout\/s\/npc-11\.webp/);
 });

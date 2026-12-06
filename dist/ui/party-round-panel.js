@@ -20,13 +20,13 @@ const GLYPH={
 };
 const glyph=(name,cls='')=>`<svg class="prc-glyph${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[name] || ''}</svg>`;
 
-function cutoutPortrait(name) {
-  const local=localNpcPortrait(npcPortraitUrl(name));
-  return local ? local.replace('/portraits/','/portraits-cutout/') : '';
+function cutoutPortrait(name, size = 'm') {
+  const src=npcPortraitUrl(name);
+  return src ? localNpcPortrait(src, {size, cutout:true}) : '';
 }
 
 function avatar(name,{player=false,cls='',size=''}={}) {
-  const src=player ? '' : cutoutPortrait(name);
+  const src=player ? '' : cutoutPortrait(name, 's');
   return `<span class="prc-avatar${player?' is-player':''}${cls?' '+cls:''}"${size?` style="--prc-size:${size}"`:''} aria-hidden="true">${src?`<img src="${h(src)}" alt="" loading="lazy">`:`<b>${h([...name][0] || '?')}</b>`}</span>`;
 }
 

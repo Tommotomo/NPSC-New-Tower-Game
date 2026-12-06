@@ -3,7 +3,7 @@
 import {escapeHTML as h, renderButton} from './shared.js';
 import {placeById} from '../game/data.js';
 import {formatMoney} from '../game/currency.js';
-import {EXTRA_NPC_PORTRAIT, localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
+import {extraNpcPortrait, localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
 import {
   RESCUE_STEP_NAMES, currentGuildBranch, withSubject, guildBadge, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard,
 } from '../game/guild.js';
@@ -18,7 +18,7 @@ const CREST = '<svg viewBox="0 0 32 32" width="18" height="18" fill="none" strok
 
 function face(name, className = 'guild-face') {
   const src = npcPortraitUrl(name);
-  const local = src ? localNpcPortrait(src) || src : EXTRA_NPC_PORTRAIT;
+  const local = src ? localNpcPortrait(src, {size: 's'}) || src : extraNpcPortrait('s');
   return `<img class="${className}" src="${h(local)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 }
 
