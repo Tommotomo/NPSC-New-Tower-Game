@@ -9,6 +9,7 @@ import {
   mailSceneSummary,
   openMailEntry,
   syncMailState,
+  toggleMailKept,
   visibleInbox,
 } from '../dist/game/mail.js';
 import {
@@ -225,10 +226,34 @@ test('모두 읽기와 편지함·설정 화면', () => {
   openEntry(s, coupon);
   const letterHTML = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'random', mode: 'read', selectedId: coupon.id}});
   assert.match(letterHTML, /data-act="mail-random-react"[^>]*data-reaction="coupon"/u);
-  assert.match(letterHTML, /data-reaction="keep"/u);
+  assert.match(letterHTML, /data-act="mail-keep" data-id="[^"]+" aria-pressed="false"/u);
+  // 목록 줄마다 별표 간직 단추가 있다.
+  const listKeeps = letterHTML.match(/class="cb-mail-keep[^"]*" data-act="mail-keep"/gu) || [];
+  assert.ok(listKeeps.length >= 4, `목록 간직 단추 ${listKeeps.length}개`);
+  // 안 뜯은 봉투에도 간직 단추가 있다.
+  assert.ok(envelopeHTML.includes(`data-act="mail-keep" data-id="${unread.id}"`), '봉투에 간직 단추가 없다');
   assert.doesNotMatch(letterHTML, /data-act="mail-rewrite"/u);
 
   const settings = gameSettingsView({state: s});
   assert.match(settings, /data-act="mail-setting-random" data-id="보통"/u);
   assert.match(settings, /data-act="mail-setting-random-cat" data-id="prank"/u);
+});
+
+test('인물·기관 편지도 간직할 수 있고, 간직함 거름에 모인다', () => {
+  const s = makeState();
+  const random = forceRandomMail(s, 'postcard.sumbi.stone-roofs');
+  // 잡우편이 아닌 인물 편지 하나를 직접 넣는다.
+  const person = {...structuredClone(random), id: 'mail-test-person', kind: 'greeting', fromKind: 'fixed', from: '남라온', cause: 'greeting:test'};
+  for (const key of ['templateId', 'cat', 'vars', 'subject', 'reaction', 'kept', 'formal']) delete person[key];
+  s.field.mail.inbox.unshift(person);
+  validateRecord(s);
+  assert.equal(toggleMailKept(s, person.id).kept, true);
+  assert.equal(toggleMailKept(s, random.id).kept, true);
+  validateRecord(s);
+  const html = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'kept', mode: 'read', selectedId: person.id}});
+  assert.match(html, /남라온/u);
+  assert.match(html, /★ 간직함/u);
+  assert.equal(toggleMailKept(s, person.id).kept, false);
+  s.pendingReply = {id: 'x'};
+  assert.throws(() => toggleMailKept(s, random.id), /장면/u);
 });

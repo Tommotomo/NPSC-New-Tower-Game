@@ -116,6 +116,7 @@ function validInboxEntry(entry) {
   if (!plain(entry) || !nonEmpty(entry.id) || !nonEmpty(entry.from)) return false;
   if (!['fixed', 'special', 'resident', 'institution', 'random'].includes(entry.fromKind)) return false;
   if (!['reply', 'greeting', 'event', 'resident', 'institution_letter', 'notice', 'random'].includes(entry.kind)) return false;
+  if (entry.kept !== undefined && typeof entry.kept !== 'boolean') return false;
   if (!whole(entry.sentAt) || !whole(entry.arriveAt)) return false;
   if (entry.openedAt !== null && entry.openedAt !== undefined && !whole(entry.openedAt)) return false;
   return true;
@@ -1798,4 +1799,15 @@ export function searchMailForJournal(state, query = '') {
     });
   }
   return results;
+}
+
+// 받은 편지 간직하기 — 어떤 편지든 켜고 끈다. 간직한 편지는 「간직함」 거름에 모이고, 잡우편 30일 정리에서 빠진다.
+export function toggleMailKept(state, mailId) {
+  if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 해 줘.');
+  const mail = mailState(state);
+  const entry = mail.inbox.find(m => m.id === mailId);
+  if (!entry) throw new Error('편지를 찾을 수 없어.');
+  entry.kept = !entry.kept;
+  state.field.revision++;
+  return {kept: entry.kept, from: entry.from};
 }

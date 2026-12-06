@@ -1013,6 +1013,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-kind.is-returned { border-color:#B8605A; color:#D88A84; }
   & .cb-mail-kind.is-random { border-style:dashed; color:var(--t3); }
   & .cb-mail-row.is-random { opacity:.92; }
+  & .cb-mail-row-wrap { position:relative; flex:none; }
+  & .cb-mail-row-wrap .cb-mail-row { padding-right:34px; }
+  & .cb-mail-keep { position:absolute; right:6px; bottom:8px; width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; line-height:1; color:var(--t3); border:1px solid transparent; }
+  & .cb-mail-keep:hover:not(:disabled), & .cb-mail-keep:focus-visible { color:var(--em); border-color:var(--ls); }
+  & .cb-mail-keep.is-on { color:var(--em); }
   & .cb-mail-row.is-random.is-unread { opacity:1; }
   & .cb-mail-random-bar { margin-top:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; border:1px dashed var(--ls); font-size:11.5px; color:var(--t2); }
   & .cb-mail-random-bar b { color:var(--em); }

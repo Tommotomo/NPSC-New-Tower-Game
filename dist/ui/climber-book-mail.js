@@ -111,6 +111,16 @@ function filteredInbox(state, ui) {
   }).sort((a, b) => (a.kind === 'random') - (b.kind === 'random'));
 }
 
+// 간직 단추: 목록 줄(별표)과 봉투·편지지(글자 단추)가 함께 쓴다.
+function keepToggle(state, m, cls = 'cb-btn is-sm') {
+  const blocked = Boolean(state.pendingReply);
+  const label = m.kept ? '간직함에서 빼기' : '간직하기';
+  if (cls === 'cb-mail-keep') {
+    return `<button type="button" class="cb-mail-keep${m.kept ? ' is-on' : ''}" data-act="mail-keep" data-id="${h(m.id)}" aria-pressed="${Boolean(m.kept)}" aria-label="${h(m.from)}의 편지 ${label}" title="${label}"${blocked ? ' disabled' : ''}>${m.kept ? '★' : '☆'}</button>`;
+  }
+  return `<button type="button" class="${cls}${m.kept ? ' is-primary' : ''}" data-act="mail-keep" data-id="${h(m.id)}" aria-pressed="${Boolean(m.kept)}"${blocked ? ' disabled' : ''}>${m.kept ? '★ 간직함' : '☆ 간직하기'}</button>`;
+}
+
 function randomKindLabel(m) {
   return RANDOM_MAIL_CATEGORIES[m.cat]?.label || '잡우편';
 }
@@ -139,13 +149,12 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
         const kindLabel = m.kind === 'random' ? randomKindLabel(m) : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
         const kindCls = unread && m.kind !== 'random' ? 'is-accent' : (['institution_letter', 'notice'].includes(m.kind) ? 'is-inst' : m.kind === 'random' ? 'is-random' : '');
         const flags = [];
-        if (m.kept) flags.push('<span class="cb-mail-flag is-muted">간직함</span>');
         if (unread) flags.push('<span class="cb-mail-flag"><i class="cb-dia is-on"></i>봉인</span>');
         if (m.enclosed && !m.enclosed.received) flags.push('<span class="cb-mail-flag is-muted">동봉품</span>');
         if (m.appointment?.status === 'proposed') flags.push('<span class="cb-mail-flag">약속 제안</span>');
         if (m.appointment?.status === 'confirmed') flags.push('<span class="cb-mail-flag is-muted">약속 확정</span>');
         const preview = !unread && body?.gist ? body.gist : m.kind === 'random' && m.subject ? m.subject : (m.envelopeDesc || m.fromPlace);
-        return `<button type="button" class="cb-mail-row${unread ? ' is-unread' : ''}${m.kind === 'random' ? ' is-random' : ''}${selected ? ' is-selected' : ''}" data-act="mail-select" data-box="inbox" data-id="${h(m.id)}">
+        return `<div class="cb-mail-row-wrap${m.kept ? ' is-kept' : ''}"><button type="button" class="cb-mail-row${unread ? ' is-unread' : ''}${m.kind === 'random' ? ' is-random' : ''}${selected ? ' is-selected' : ''}" data-act="mail-select" data-box="inbox" data-id="${h(m.id)}">
           ${senderAvatar(m.from, m.fromKind, 'cb-mail-avatar', state)}
           <span class="cb-mail-row-body">
             <span class="cb-mail-row-top">
@@ -155,7 +164,7 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
             <span class="cb-mail-row-preview">${h(preview)}</span>
             <span class="cb-mail-row-meta"><span>${h(m.fromPlace)}</span>${flags.join('')}</span>
           </span>
-        </button>`;
+        </button>${keepToggle(state, m, 'cb-mail-keep')}</div>`;
       }).join('') || '<p class="cb-empty">조건에 맞는 편지가 없다.</p>'
     : mail.outbox.map(o => {
         const selected = ui.mode === 'read' && ui.selectedId === o.id;
@@ -337,6 +346,7 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
             ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>뜯어 읽기</button>`
             : `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="model"${blocked ? ' disabled' : ''}>뜯어 읽기</button>
                <button type="button" class="cb-btn" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>기본 서술로 읽기</button>`}
+        ${keepToggle(state, m, 'cb-btn')}
       </div>
       <p class="cb-env-note">${isRandom
         ? '잡우편은 원고로 바로 읽는다. 모델을 부르지 않는다.'
@@ -501,8 +511,8 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
         <div class="cb-letter-acts">
           ${canReply ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-compose-open" data-reply-to="${h(m.id)}" data-to="${h(m.from)}"${replyBlocked ? ` disabled title="${h(replyBlocked)}"` : ''}>답장</button>` : ''}
           ${canRewrite ? `<button type="button" class="cb-btn is-sm" data-act="mail-rewrite" data-id="${h(m.id)}"${rewriteBlocked ? ` disabled title="${h(rewriteBlocked)}"` : ''}>${b.source === 'fallback' ? '서신 다시 쓰기' : '다시 쓰기'}</button>` : ''}
-          ${isRandom ? `<button type="button" class="cb-btn is-sm${m.kept ? ' is-primary' : ''}" data-act="mail-random-react" data-id="${h(m.id)}" data-reaction="keep" aria-pressed="${Boolean(m.kept)}"${state.pendingReply ? ' disabled' : ''}>${m.kept ? '간직함 ✓' : '간직한다'}</button>
-             <button type="button" class="cb-btn is-sm" data-act="mail-random-react" data-id="${h(m.id)}" data-reaction="discard"${state.pendingReply ? ' disabled' : ''}>버린다</button>` : ''}
+          ${keepToggle(state, m)}
+          ${isRandom ? `<button type="button" class="cb-btn is-sm" data-act="mail-random-react" data-id="${h(m.id)}" data-reaction="discard"${state.pendingReply ? ' disabled' : ''}>버린다</button>` : ''}
         </div>
         <span class="cb-letter-src">${h(srcText)}</span>
       </div>

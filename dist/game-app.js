@@ -97,6 +97,7 @@ import {
   visibleInbox,
 } from './game/mail.js';
 import {MAIL_LIMITS} from './game/mail-data.js';
+import {toggleMailKept} from './game/mail.js';
 import {openAllRandomMail, reactToRandomMail, updateRandomMailSettings} from './game/random-mail.js';
 import {bookPageFour} from './ui/climber-book-mail.js';
 import {buildMailRequest} from './game/mail-request.js';
@@ -3733,6 +3734,19 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-unseal') {
     await handleMailUnseal(id, button.dataset.mode || 'model');
+    return;
+  }
+  if (action === 'mail-keep') {
+    if (!id || !playing() || state.pendingReply) return;
+    let result = null;
+    const ok = await update(next => { result = toggleMailKept(next, id); });
+    if (ok && result) {
+      sfx.play('click');
+      show();
+      const msg = result.kept ? `${result.from}의 편지를 간직함에 넣었습니다.` : `${result.from}의 편지를 간직함에서 뺐습니다.`;
+      showToast('편지함', msg);
+      announce(msg);
+    }
     return;
   }
   if (action === 'mail-random-react') {
