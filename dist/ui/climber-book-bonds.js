@@ -27,6 +27,7 @@ function profile(state, model) {
   const locked = state.pendingReply ? ' disabled title="진행 중인 장면을 마친 뒤 편집할 수 있다."' : '';
   return `<section class="cb-col cb-profile" aria-label="등반자 기록">
     <div class="cb-profile-space" aria-hidden="true"></div>
+    <div class="cb-profile-body">
     <i class="cb-en">Profile</i>
     <h2 class="cb-name is-md">${h(model.identity.name)}</h2>
     ${facts ? `<p class="cb-profile-facts">${h(facts)}</p>` : ''}
@@ -34,6 +35,7 @@ function profile(state, model) {
     ${shelf ? `<div class="cb-keepsakes"><p class="cb-kicker"><i class="cb-star">✦</i>스승의 기념품${count ? ` <b>${h(count)}</b>` : ''}</p>${shelf}</div>` : ''}
     <div class="cb-profile-acts"><button type="button" class="cb-btn is-sm" data-act="book-edit-profile"${locked}>프로필 편집</button></div>
     <details class="cb-backstory" data-notebook-detail="book-backstory"><summary>인물상 · 배경 전문${ARROW}</summary><div class="cb-answers">${playerAnswers(state.player, model.career.level)}</div></details>
+    </div>
   </section>`;
 }
 
