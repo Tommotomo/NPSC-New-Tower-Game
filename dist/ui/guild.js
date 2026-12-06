@@ -136,11 +136,12 @@ export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
     return `<div class="guild-window is-away"><p class="guild-away">길드 창구는 0층 문턱도시 본부와 도시의 길드 지부(종문성·노을쇠·돛나루·물버들뜰), 네갈래 출장소에 있다. 마을 어귀에서 구역 이동으로 지부에 들어가 줘.</p>${
       active ? rescueStrip(active) : ''}</div>`;
   }
-  const tabs = `<nav class="guild-tabs" role="tablist" aria-label="길드 창구 갈피">${GUILD_TABS.map(([id, label]) =>
+  const tabs = `<nav class="scene-tabs guild-tabs" role="tablist" aria-label="길드 창구 갈피">${GUILD_TABS.map(([id, label]) =>
     `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id || (id === 'gazette' && tab === 'gazette-write')}" tabindex="${tab === id ? 0 : -1}">${label}${
       id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}</button>`).join('')}</nav>`;
   const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteRead(state, pick) : tab === 'gazette-write' ? gazetteWrite(state) : boardTab(state, view, pick);
   const register = view.stamped ? '' : `<span class="guild-bar-end">${act('guild-register', view.branch.id, view.revision, '등반패 내밀기', {className:'guild-btn is-primary'})}</span>`;
+  // 갈피 줄은 다른 창과 같은 규격(scene-tabs: 44 · 14 · 사이 28)을 쓰고, 「등반패 내밀기」는 그 줄 오른쪽 끝에 얹는다.
   return `<div class="guild-window"><div class="guild-bar">${tabs}${register}</div><div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
 }
 

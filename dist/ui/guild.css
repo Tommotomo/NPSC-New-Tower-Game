@@ -9,11 +9,11 @@
   display:flex; flex-direction:column; min-height:100%; color:var(--gw-t1); font-size:13px; line-height:1.55;
 }
 .guild-window button { font:inherit; color:inherit; }
-.guild-away { margin:18px 20px; color:var(--gw-t2); }
+.guild-away { margin:0; color:var(--gw-t2); }
 
 /* 갈피 줄: 왼쪽 갈피, 도장을 받기 전이면 오른쪽에 「등반패 내밀기」 */
-.guild-bar { display:flex; align-items:center; gap:16px; padding:0 22px; min-height:48px; border-bottom:1px solid var(--gw-ls); }
-.guild-bar-end { margin-left:auto; }
+.guild-bar { position:relative; }
+.guild-bar-end { position:absolute; right:0; top:6px; }
 .guild-bar-end .guild-btn { height:32px; padding:0 12px; }
 
 /* 창 제목줄 (시안 GW-B): 지점 이름 · 등반패 도장 칸 · 이 지점 도장. 제목줄 끌기를 막지 않게 눌림은 받지 않는다. */
@@ -43,8 +43,8 @@
 .guild-btn:disabled { opacity:.45; cursor:not-allowed; }
 
 /* 게시판 */
-.guild-board { display:grid; grid-template-columns:minmax(0,1fr) 390px; min-height:100%; }
-.guild-list { padding:14px 18px 20px 22px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.guild-board { display:grid; grid-template-columns:minmax(0,1fr) 390px; gap:20px; min-height:100%; }
+.guild-list { padding:0; display:flex; flex-direction:column; gap:8px; min-width:0; }
 .guild-gh { display:flex; align-items:baseline; gap:10px; margin-top:8px; }
 .guild-gh b { font-family:var(--gw-disp); font-size:16px; font-weight:600; }
 .guild-gh span { font-family:var(--gw-num); font-style:italic; font-size:13px; color:var(--gw-t3); }
@@ -96,8 +96,8 @@
 .guild-steps li.is-now i { background:var(--d3-em-pp,#C2500F); border-color:var(--d3-em-pp,#C2500F); }
 
 /* 장부 */
-.guild-ledger { display:grid; grid-template-columns:minmax(0,1fr) 390px; min-height:100%; }
-.guild-ledger-left { padding:16px 20px 22px 22px; display:flex; flex-direction:column; gap:18px; }
+.guild-ledger { display:grid; grid-template-columns:minmax(0,1fr) 390px; gap:20px; min-height:100%; }
+.guild-ledger-left { padding:0; display:flex; flex-direction:column; gap:18px; }
 .guild-sec { margin:0 0 8px; font-family:var(--gw-disp); font-size:16px; font-weight:600; display:flex; gap:8px; align-items:baseline; }
 .guild-sec em { font-style:normal; font-family:var(--gw-num); font-size:13px; color:var(--gw-t3); }
 .guild-form { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; }
@@ -125,7 +125,7 @@
 .guild-lines li small { color:#6B5E4C; font-size:11.5px; }
 .guild-lines li em { margin-left:auto; font-style:normal; color:var(--gw-rust); font-size:12px; }
 .guild-lines li.is-empty { color:#8A7B66; }
-.guild-gazette-wait { margin:22px; }
+.guild-gazette-wait { margin:0; }
 
 /* 장면: 알림·단계 띠·구조 행동 */
 .guild-banner svg { vertical-align:-2px; }
@@ -184,7 +184,7 @@
 .guild-acts-text { margin:0; padding:10px 14px; font-size:12.5px; line-height:1.6; color:var(--d3-t2,#C9BBA5); border-bottom:1px solid var(--d3-ls,#3A2E25); background:rgba(var(--d3-em-ink-rgb,150,64,10),.07); }
 
 /* 회보 */
-.guild-gazette { padding:14px 22px 22px; display:flex; flex-direction:column; gap:12px; }
+.guild-gazette { padding:0; display:flex; flex-direction:column; gap:12px; }
 .guild-seg { display:inline-flex; border:1px solid var(--gw-ln); align-self:flex-start; }
 .guild-seg button { height:32px; padding:0 14px; border:0; border-right:1px solid var(--gw-ln); background:transparent; color:var(--gw-t1); font-size:12.5px; cursor:pointer; }
 .guild-seg button:last-child { border-right:0; }
@@ -229,3 +229,5 @@
 @media (max-width: 900px) {
   .guild-gazette-read { grid-template-columns:1fr; }
 }
+.guild-window.is-away { padding-top:20px; }
+.guild-gazette .guild-help { margin:0; }
