@@ -7,7 +7,8 @@ import {travellingParty} from './party.js';
 import {companionHealth,changeCompanionHp} from './party-health.js';
 import {playResource,changePlayResource} from './play-resources.js';
 import {effectiveStat} from './stat-growth.js';
-import {npcGrowthBonus,npcProgress} from './npc-progression.js';
+import {npcGrowthBonus,npcGrowthPower,npcProgress} from './npc-progression.js';
+import {growthNote,scalePct} from './companion-growth.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
 import {companionPerkProfile} from './affinity-perks.js';
 import {characterAffinities} from './affinity.js';
@@ -151,14 +152,18 @@ function companionBase(state) {
   return {best,assist};
 }
 
+// 동료 피해는 등반자 최고 피해 × 역할 계수에, 동료 자신의 공격 능력치 성장(+2%/점)을 곱한다.
 function companionDamage(state,name,base) {
   const kit=companionKit(name),coefficient=COMPANION_ROLES[kit.role]?.coefficient ?? 0.14;
-  return Math.max(1,Math.floor(base.best*coefficient)+(base.assist.get(name) || 0));
+  return Math.max(1,Math.floor(scalePct(base.best*coefficient,npcGrowthPower(state,name).damagePct))+(base.assist.get(name) || 0));
 }
 
+// 회복은 치유하는 동료의 WIS 성장(+2%/점)을 곱한다.
 function healAmount(member,effect,grower,state) {
   if (!(member?.maximum>0)) return 0;
-  return Math.max(1,Math.round(member.maximum*effect.pct/100)+(effect.step||0)*npcGrowthBonus(state,grower));
+  const amount=Math.max(1,Math.round(member.maximum*effect.pct/100)+(effect.step||0)*npcGrowthBonus(state,grower));
+  const pct=npcGrowthPower(state,grower).healPct;
+  return pct===100 ? amount : Math.max(1,Math.round(amount*pct/100));
 }
 
 // ---------------------------------------------------------------- availability
@@ -394,6 +399,8 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   const memberOf=name=>party.find(row=>row.name===name);
   const statuses=ctx.statuses;
   const base=companionBase(state);
+  // 동료 능력치 성장 몫(역할 능력치·공격·WIS·VIT). 라운드 안에서는 같은 값을 쓴다.
+  const powers=new Map(),power=name=>{if (!powers.has(name)) powers.set(name,npcGrowthPower(state,name));return powers.get(name);};
   const events=[],strikes=[];
   let enemyHp=ctx.enemyHp,victory=false,gauge=record.gauge||0;
   const companionReady={...record.companionReady},companionUses={...record.companionUses};
@@ -689,7 +696,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       }
       case 'status':
         if (effect.selfCost) {const cost=Math.max(1,Math.ceil(self.maximum*effect.selfCost/100));changeHp(self,-cost);event.cost=cost;}
-        addStatus(effect.tag,{until:round+effect.turns-1,...(effect.pct?{pct:effect.pct}:{})},name);
+        addStatus(effect.tag,{until:round+effect.turns-1,...(effect.pct?{pct:effect.pct+power(name).pct}:{})},name);
         if (effect.reveal) event.reveal=true;
         break;
       case 'protect': redirect.protect.set(entry.target,name);event.target=entry.target;break;
@@ -698,15 +705,18 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       case 'guard': {
         const who=effect.who==='self' ? name : entry.target;
         const key=who===state.player.name ? NAME_PLAYER : who;
-        personal.set(key,Math.max(personal.get(key)||0,effect.pct/100));
+        personal.set(key,Math.max(personal.get(key)||0,(effect.pct+power(name).pct)/100));
         if (effect.who!=='self') event.target=who;
         break;
       }
-      case 'shield': shieldNow=Math.max(shieldNow,effect.pct);statuses.party.shield={pct:effect.pct,until:round+effect.turns-1};break;
+      case 'shield': {
+        const pct=effect.pct+power(name).pct;
+        shieldNow=Math.max(shieldNow,pct);statuses.party.shield={pct,until:round+effect.turns-1};break;
+      }
       case 'evade': evade.add(entry.target);event.target=entry.target;break;
       case 'react': react={healer:name,effect};break;
-      case 'buff': playerBuff+=effect.pct;break;
-      case 'rally': rally=Math.max(rally,effect.mult);break;
+      case 'buff': playerBuff+=effect.pct+power(name).pct;break;
+      case 'rally': rally=Math.max(rally,effect.mult+power(name).rally);break;
       case 'terrain': terrain=true;statuses.enemy.terrain={until:round+effect.turns-1};break;
       case 'mark': {
         const stacks=Math.min(3,(statuses.enemy.mark?.stacks||0)+1);
@@ -717,7 +727,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
         if ((companionReady[key]??0)>round+1) companionReady[key]--;
         event.target=entry.target;break;
       }
-      case 'gauge': gain(effect.amount,skill.name);break;
+      case 'gauge': gain(Math.round(scalePct(effect.amount,power(name).gaugePct)),skill.name);break;
       case 'heal': {
         const target=memberOf(entry.target);
         if (!target?.alive) {event.kind='skipped';break;}
@@ -919,14 +929,15 @@ export function combatRoundView(state) {
   const plan=companionPlan(state,ctx);
   const rows=ctx.party.filter(member=>member.kind==='companion').map(member=>{
     const name=member.name,kit=companionKit(name),chosen=plan.rows.find(row=>row.name===name);
-    const unwilling=relationBlocks(state,name,ctx.affinities);
+    const unwilling=relationBlocks(state,name,ctx.affinities),grown=npcGrowthPower(state,name);
     const slots=['attack','defend','role','ability'].map(slot=>{
       const status=slotState(state,ctx.record,name,slot,ctx.round);
       const skill=status.skill;
       const target=effectNeedsTarget(skill) ? (chosen?.slot===slot && chosen.target ? chosen.target : defaultTarget(ctx,name,skill)) : null;
       const blocked=!member.alive ? '행동 불능' : unwilling ? '협력을 받아들이지 않는 관계' :
         status.blocked || targetBlock(ctx,name,skill,target) || costBlock(ctx,name,skill,target);
-      return {slot,label:skill?.name || SLOT_LABEL[slot],slotLabel:SLOT_LABEL[slot],text:skill?.text || (slot==='attack' ? '적에게 공격한다.' : slot==='defend' ? '이번 라운드 자신이 받는 피해 −50%.' : ''),
+      const note=growthNote(skill?.effect,grown,slot);
+      return {slot,label:skill?.name || SLOT_LABEL[slot],slotLabel:SLOT_LABEL[slot],text:(skill?.text || (slot==='attack' ? '적에게 공격한다.' : slot==='defend' ? '이번 라운드 자신이 받는 피해 −50%.' : ''))+(note ? ' ('+note+')' : ''),
         blocked,...(status.remaining?{remaining:status.remaining}:{}),...(target?{target}:{}),...(skill?.target?{targetKind:skill.target}:{})};
     }).filter(row=>row.slot==='attack' || row.slot==='defend' || kit[row.slot==='role'?'roleSkill':'ability']);
     return {name,role:kit.role,roleLabel:COMPANION_ROLES[kit.role]?.label,hp:member.current,maxHp:member.maximum,alive:member.alive,unwilling,

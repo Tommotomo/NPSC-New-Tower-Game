@@ -9,6 +9,7 @@ import {travellingParty} from './party.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {changeCompanionHp,clampCompanionHealth,companionHealth,restCompanions,sameCompanionHealth} from './party-health.js';
 import {npcGrowthBonus,npcStatCombatBonus,awardNpcXp} from './npc-progression.js';
+import {COMPANION_GROWTH_VERSION} from './companion-growth.js';
 import {worldTime,worldWeather} from './world-clock.js';
 import {getJobView,weaponEffectSlot} from './job-system.js';
 import {jobStageOf,pioneerStage} from './career-jobs.js';
@@ -594,6 +595,9 @@ export function validStagedCombat(state,scene) {
   // Completed-scene replay has no pendingReply of its own. The original
   // receipt must still determine the balance of a first exchange.
   state={...state,pendingReply:{...state.pendingReply,scene}};
+  // 동료 능력치 역할 투자 전에 만든 교환은 예전 투자 순서·성능으로 다시 맞춰 본다.
+  const stagedExchange=scene.log?.map(row=>row.combatHit||row.combatTactic).find(entry=>entry?.exchange)?.exchange;
+  if(stagedExchange&&stagedExchange.companionGrowth!==COMPANION_GROWTH_VERSION) state={...state,legacyCompanionGrowth:true};
   // Recovery has its own exact resource/receipt validator in recovery.js.
   if(scene.log?.some(row=>row.recoveryAction)) return !scene.log.some(row=>row.combatHit||row.combatTactic||row.enemyStrike);
   if(scene.log?.some(row=>row.combatHit?.exchangeVersion===5||row.combatTactic?.exchangeVersion===5)) return validRoundStagedCombat(state,scene);
@@ -855,12 +859,13 @@ function combatRetreatAction(state,target) {
 
 function exchangeMetadata(state,actionId,extra={}) {
   const floor=state.tower.activeFloor,record=encounterRules(state,floor),directive=selectedCombatDirective(state);
+  const growth=state.legacyCompanionGrowth===true?{}:{companionGrowth:COMPANION_GROWTH_VERSION};
   if(usesRoundCombat(state,floor)) return {version:5,actionId,floor,round:(record?.round||0)+1,...extra,
-    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),
+    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),...growth,
     ...(encounterBalanceVersion(state,floor)===2?{balanceVersion:2}:{}),
     plan:state.ui?.combatPlan&&typeof state.ui.combatPlan==='object'?structuredClone(state.ui.combatPlan):{},
     ...(state.ui?.combatTactic?{tactic:state.ui.combatTactic}:{}),...(state.ui?.combatCombo?{combo:state.ui.combatCombo}:{})};
-  return {version:4,actionId,floor,round:(record?.round||0)+1,...extra,
+  return {version:4,actionId,floor,round:(record?.round||0)+1,...extra,...growth,
     ...(encounterBalanceVersion(state,floor)===2?{balanceVersion:2}:{}),
     ...(directive&&!directive.blocked?{directive:{kind:directive.kind,name:directive.name,
       ...(directive.target?{target:directive.target}:{}),...(directive.kind==='heal'?{amount:directive.amount,transferCost:directive.transferCost}:{})}}:{})};

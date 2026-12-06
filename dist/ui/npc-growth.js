@@ -3,6 +3,8 @@ import {travellingParty} from '../game/party.js';
 import {npcProgress} from '../game/npc-progression.js';
 import {npcActivityContext,npcGrowthActions,npcTrainingRequirements} from '../game/npc-activities.js';
 import {STAT_FIELDS} from '../game/stat-fields.js';
+import {GROWTH_CAP,companionGrowthPlan} from '../game/companion-growth.js';
+import {npcGrowthPower} from '../game/npc-progression.js';
 
 const row=(label,value)=>'<div><dt>'+h(label)+'</dt><dd>'+h(value)+'</dd></div>';
 
@@ -14,12 +16,20 @@ export function npcGrowthPanel(state,name) {
   const activity=npcActivityContext(state,name);
   const actions=npcGrowthActions(state).filter(action=>action.npcActivity?.kind==='training' && action.people.includes(name));
   const stats=STAT_FIELDS.map(({key,label})=>label+' '+progress.stats[key]).join(' · ');
+  const plan=companionGrowthPlan(name),power=npcGrowthPower(state,name);
+  const label=key=>STAT_FIELDS.find(field=>field.key===key)?.label || key;
+  const gained=STAT_FIELDS.map(({key,label})=>progress.stats[key]>progress.baseStats[key] ? label+' +'+(progress.stats[key]-progress.baseStats[key]) : '').filter(Boolean).join(' · ');
+  const effects=[power.damagePct>100 ? '피해 +'+(power.damagePct-100)+'%' : '',power.healPct>100 ? '회복 +'+(power.healPct-100)+'%' : '',
+    power.pct ? '효과 +'+power.pct+'%p' : '',power.hp ? '최대 HP +'+power.hp : ''].filter(Boolean).join(' · ');
+  const planRows=plan ? row('자동 투자',plan.roleLabel+' · '+label(plan.roleStat)+' 중심 · '+plan.order.map(label).join(' → '))+
+    row('투자 결과',(gained || '아직 없음')+(effects ? ' → '+effects : ''))+
+    row('성장 규칙','오른 1점마다 '+label(plan.attack)+' 피해 +2% · '+label('WIS')+' 회복 +2% · '+label('VIT')+' 최대 HP +3 · '+label(plan.roleStat)+' 기술 효과 +0.5%p (각 '+GROWTH_CAP+'점까지)') : '';
   const buttons=actions.map(action=>actionButton(action.label,'discover-city','','tower-btn secondary',
     'data-id="'+h(action.id)+'" data-turn="'+h(state.turn)+'"'+(state.pendingReply ? ' disabled' : ''))).join('');
   const reason=progress.lastGrowth?.reason || '아직 확인된 성장 활동이 없어.';
   const body='<dl class="vx-facts">'+row('레벨','Lv. '+progress.level+' · 출발 Lv. '+progress.baseLevel)+
     row('경험치',progress.nextXp ? progress.xp+' / '+progress.nextXp+' XP · 다음 레벨까지 '+(progress.nextXp-progress.xp)+' XP' : '최고 레벨')+
-    row('성장 방향',profile.growthType)+row('현재 능력치',stats)+row('레벨 성장',progress.statPoints+' 포인트를 전문 분야에 배분')+
+    row('성장 방향',profile.growthType)+row('현재 능력치',stats)+row('레벨 성장',progress.statPoints+' 포인트'+(plan ? ' · 역할에 맞춰 자동 투자' : '를 전문 분야에 배분'))+planRows+
     row('최근 성장 이유',reason)+row('다음 수련',profile.trainingLabel+' · 서로 다른 관련 사건 '+Math.min(ready.count,ready.required)+' / '+ready.required+'건')+
     row('숙련',progress.mastery+'회 수련 완료 · 동행 지원의 전문성 향상')+
     (activity.current ? row('현재 활동',activity.current.goal+' · 남은 '+activity.current.remainingMinutes+'분') : '')+

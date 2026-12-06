@@ -1,6 +1,7 @@
 import {growingCurve,MAX_LEVEL,xpToNextLevel} from './level-xp.js';
 import {STAT_FIELDS} from './stat-fields.js';
 import {NPC_GROWTH_PROFILES,npcGrowthProfile} from './npc-growth-data.js';
+import {companionGrowthBonus,companionGrowthPlan} from './companion-growth.js';
 
 export const NPC_GROWTH_VERSION = 1;
 export const NPC_TRAINING_EVIDENCE = 3;
@@ -43,16 +44,19 @@ function memberFor(state,name) {
   return members && Object.hasOwn(members,memberKey(name)) ? members[memberKey(name)] : initialMember(name);
 }
 
-function memberProgress(name,member) {
+// 레벨로 받은 점수는 전투 역할에 맞춘 순서(companion-growth.js)로 투자한다.
+// 업데이트 전에 대기 중이던 교환을 검증할 때(legacyCompanionGrowth)만 기록에 남은 예전 순서를 쓴다.
+function memberProgress(name,member,{legacy=false}={}) {
   const totalXp=growingCurve.xpAt(member.baseLevel)+member.earnedXp;
   const level=growingCurve.levelAt(totalXp);
   const statPoints=level-member.baseLevel;
   const stats={...member.baseStats};
-  for (let point=0;point<statPoints;point++) stats[member.statOrder[point%member.statOrder.length]]++;
+  const order=(!legacy && companionGrowthPlan(name)?.order) || member.statOrder;
+  for (let point=0;point<statPoints;point++) stats[order[point%order.length]]++;
   return {name,baseLevel:member.baseLevel,level,xp:level===MAX_LEVEL ? 0 : totalXp-growingCurve.xpAt(level),
     nextXp:xpToNextLevel(level),earnedXp:member.earnedXp,totalXp,
     surplusXp:level===MAX_LEVEL ? totalXp-growingCurve.xpAt(MAX_LEVEL) : 0,
-    stats,statPoints,mastery:member.mastery,lastGrowth:member.lastGrowth ? {...member.lastGrowth} : null};
+    stats,baseStats:{...member.baseStats},statPoints,mastery:member.mastery,lastGrowth:member.lastGrowth ? {...member.lastGrowth} : null};
 }
 
 export function npcTrainingReadiness(state,name) {
@@ -64,7 +68,14 @@ export function npcTrainingReadiness(state,name) {
 
 export function npcProgress(state,name) {
   if (!validName(name)) return null;
-  return {...memberProgress(name,memberFor(state,name)),training:npcTrainingReadiness(state,name)};
+  return {...memberProgress(name,memberFor(state,name),{legacy:state?.legacyCompanionGrowth===true}),training:npcTrainingReadiness(state,name)};
+}
+
+// 늘어난 능력치에서 나오는 전투 성능. 예전 대기 교환 검증 중이면 성장 몫이 없다.
+export function npcGrowthPower(state,name) {
+  if (state?.legacyCompanionGrowth===true) return companionGrowthBonus(null);
+  const progress=npcProgress(state,name);
+  return companionGrowthBonus(name,progress?.stats,progress?.baseStats);
 }
 
 // Reads never create a ledger. Calls from portraits or prompts cannot award XP.

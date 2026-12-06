@@ -1,11 +1,14 @@
 import {npcLevel} from './cast-library.js';
+import {npcGrowthPower} from './npc-progression.js';
 import {travellingParty,validPartyName} from './party.js';
 import {VITAL_GAIN_PER_MILESTONE,VITAL_LEVEL_INTERVAL} from './stat-growth.js';
 
 function maximumHealth(name, bonuses = null, state) {
   const level=npcLevel(state,name);
   const extra=Number.isSafeInteger(bonuses?.[name]?.maxHp) && bonuses[name].maxHp > 0 ? bonuses[name].maxHp : 0;
-  return 100+Math.floor(level/VITAL_LEVEL_INTERVAL)*VITAL_GAIN_PER_MILESTONE+extra;
+  // 성장 기록이 있으면 레벨로 오른 VIT만큼 더 버틴다(+3/점, companion-growth.js).
+  const vit=state?.career?.npcGrowth ? npcGrowthPower(state,name).hp : 0;
+  return 100+Math.floor(level/VITAL_LEVEL_INTERVAL)*VITAL_GAIN_PER_MILESTONE+extra+vit;
 }
 
 // Former companions also retain wounds, so the maximum is independent of
