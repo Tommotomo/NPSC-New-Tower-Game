@@ -1,4 +1,4 @@
-import {statGrowthView, investStat} from '../game/stat-growth.js';
+import {statGrowthView, investStat, resetStatAllocation, statResetAvailable} from '../game/stat-growth.js';
 import {combatDamageProfile} from '../game/expedition-combat.js';
 import {statEffectRows,statPointPreview} from '../game/stat-effects.js';
 import {getJobView} from '../game/job-system.js';
@@ -61,6 +61,7 @@ export function statAllocation(state,attributes) {
     ${statEffectsDetail([...effects.values()])}
     <div class="sb-damage-row" aria-label="현재 공격 피해"><dl class="sb-damage-profile">${damage.map(m=>`<div data-damage-id="${h(m.id)}" data-game-number="dmg:${h(m.id)}" data-game-value="${m.damage}" data-number-selector="dd"><dt>${h(m.label)}</dt><dd>${m.damage}</dd></div>`).join('')}</dl></div>
     ${state.pendingReply ? '<p class="sb-growth-pending">진행 중인 장면을 마치면 투자할 수 있습니다.</p>' : ''}
+    ${resetButton(state,'tower-btn secondary sb-stat-reset')}
   </section>`;
 }
 
@@ -91,4 +92,19 @@ export function focusInvestedStat(root,key) {
   if (!root) return;
   const same=[...root.querySelectorAll('[data-act="stat-invest"]:enabled')].find(button=>button.dataset.id===key);
   (same || root.querySelector('[data-growth-heading]'))?.focus({preventScroll:true});
+}
+
+// 기술 계산식이 바뀐 업데이트마다 한 번 주는 무료 초기화.
+export function resetButton(state, className) {
+  if (!statResetAvailable(state)) return '';
+  const spent = statGrowthView(state).spent;
+  return `<button type="button" class="${className}" data-act="stat-reset" data-slot="${h(state.id)}" data-revision="${h(state.field.revision)}"${state.pendingReply ? ' disabled' : ''}
+    title="직업 기술 계산식이 역할군으로 바뀌어 한 번 무료로 초기화할 수 있다. 투자한 ${h(spent)}포인트를 모두 돌려받는다.">능력치 초기화 · 무료 1회 (${h(spent)}P 돌려받기)</button>`;
+}
+
+export function applyStatReset(state,{slot,revision}) {
+  if (slot!==state.id) throw Error('현재 등반자의 상태창을 다시 열어 주세요.');
+  const result=resetStatAllocation(state,Number(revision));
+  if (!result.ok) throw Error(result.reason);
+  return result;
 }

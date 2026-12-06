@@ -5,6 +5,7 @@ import {renderJobNotebook, JOB_MILESTONES} from './job-notebook.js';
 import {jobEmblemHTML} from './job-marks.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
 import {statGrowthView} from '../game/stat-growth.js';
+import {resetButton} from './stat-allocation.js';
 import {statEffectRows} from '../game/stat-effects.js';
 import {combatDamageProfile, partyCombatSupport} from '../game/expedition-combat.js';
 import {bookLevel, stageNote, STAT_TIERS} from './climber-book.js';
@@ -131,7 +132,7 @@ function growth(state, model) {
     <div class="cb-growth-head"><span><i class="cb-en">Growth</i><h3 tabindex="-1" data-growth-heading>강화</h3><small>레벨이 오를 때마다 포인트 1을 얻는다</small></span><span class="cb-growth-points${view.available > 0 ? ' has-points' : ''}"><small>남은 포인트</small><b data-growth-points>${h(view.available)}</b><small>지금까지 ${h(view.spent)} 사용</small></span></div>
     <ul class="cb-grows">${rows}</ul>
     <div class="cb-growth-preview" aria-live="off"><span class="cb-prev-h">1 올리면 바뀌는 것</span>${previews.join('')}</div>
-    <div class="cb-growth-foot"><div class="cb-growth-dmg">${damage}</div><p>${state.pendingReply ? '진행 중인 장면을 마치면 올릴 수 있다.' : '올리면 바로 적용되고 되돌릴 수 없다. 구간(15 · 30 · 50 · 80)을 넘을 때 효과가 커진다.'}</p></div>
+    <div class="cb-growth-foot"><div class="cb-growth-dmg">${damage}</div><p>${state.pendingReply ? '진행 중인 장면을 마치면 올릴 수 있다.' : '올리면 바로 적용된다. 구간(15 · 30 · 50 · 80)을 넘을 때 효과가 커진다.'}</p>${resetButton(state, 'cb-growth-reset')}</div>
   </div></section>`;
 }
 

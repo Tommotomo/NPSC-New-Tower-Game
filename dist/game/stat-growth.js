@@ -1,7 +1,7 @@
 import {STAT_FIELDS} from './stat-fields.js';
 import {BASE_LEVEL_XP,MAX_LEVEL} from './level-xp.js';
 import {equipmentStatBonus} from './equipment-enhance.js';
-import {changePlayResource,growPlayResources,playResource} from './play-resources.js';
+import {changePlayResource,growPlayResources,playResource,shrinkPlayResources} from './play-resources.js';
 export {initialStatGrowth} from './character-progression.js';
 
 const statNames = new Map(STAT_FIELDS.map(({key,label})=>[key,label]));
@@ -61,6 +61,8 @@ export function validStatGrowth(growth) {
   const paid=growth.vitalMilestones;
   if (paid!==undefined && (!Array.isArray(paid) || !paid.every((level,i)=>Number.isInteger(level) &&
       level>=VITAL_LEVEL_INTERVAL && level<=MAX_LEVEL && level%VITAL_LEVEL_INTERVAL===0 && (!i || level>paid[i-1])))) return false;
+  if (growth.freeResets!==undefined && (!Array.isArray(growth.freeResets) || growth.freeResets.length>8 ||
+      !growth.freeResets.every((n,i)=>Number.isInteger(n) && n>=1 && n<=STAT_RESET_VERSION && (!i || n>growth.freeResets[i-1])))) return false;
   const entries=Object.entries(growth.allocated);
   return entries.length===statNames.size && entries.every(([key,n])=>statNames.has(key) && whole(n)) &&
     entries.reduce((total,[,n])=>total+n,0)<=growth.earned;
@@ -112,4 +114,38 @@ export function investStat(state,key,expectedRevision,amount=1) {
   next.log.push({id:crypto.randomUUID(),role:'system',place:next.place,turn:next.turn,text,statInvestment:key,
     ...(spend>1 ? {statAmount:spend} : {}),...(vitalGain ? {vitalGrowth:{[vital.resource]:vitalGain}} : {})});
   return {ok:true,state:next,text,amount:spend};
+}
+
+// 능력치 무료 초기화. 기술 계산식이 크게 바뀐 업데이트마다 STAT_RESET_VERSION을 올려 한 번씩 준다.
+// 1: 직업 기술 역할군 개편(2026-12-06).
+export const STAT_RESET_VERSION=1;
+
+export function statResetAvailable(state) {
+  const growth=state.career?.statGrowth;
+  if (!growth) return false;
+  return !(growth.freeResets ?? []).includes(STAT_RESET_VERSION) && statGrowthView(state).spent>0;
+}
+
+// 투자한 포인트를 모두 돌려받는다. 체력·지혜 투자로 늘었던 최대 HP·MP도 그만큼 줄인다(현재값은 새 최대치를 넘지 않게).
+export function resetStatAllocation(state,expectedRevision) {
+  const reject=reason=>({ok:false,state,reason});
+  if (state.pendingReply) return reject('진행 중인 장면을 먼저 마쳐 주세요.');
+  if (expectedRevision!==state.field?.revision || !Number.isSafeInteger(expectedRevision)) return reject('능력치 기록이 바뀌었습니다. 현재 수치를 확인해 주세요.');
+  if (expectedRevision===Number.MAX_SAFE_INTEGER) return reject('현장 기록이 저장 한도에 도달했습니다.');
+  if (!statResetAvailable(state)) return reject('무료 초기화를 이미 썼거나 돌려받을 포인트가 없습니다.');
+  const next=structuredClone(state);
+  const growth=next.career.statGrowth,refund=statGrowthView(state).spent;
+  const shrink={};
+  for (const [key,{resource,amount}] of Object.entries(STAT_VITAL_GAIN)) {
+    const loss=amount*(growth.allocated[key] || 0);
+    if (loss) shrink[resource]=(shrink[resource] || 0)+loss;
+  }
+  growth.allocated=emptyAllocation();
+  growth.freeResets=[...(growth.freeResets ?? []),STAT_RESET_VERSION];
+  next.field.revision++;
+  const lost=shrinkPlayResources(next,shrink);
+  const vitalText=Object.entries(lost).map(([key,n])=>key.toUpperCase()+' 최대 −'+n).join(' · ');
+  const text='능력치 초기화 · 투자한 '+refund+'P를 모두 돌려받음'+(vitalText ? ' · '+vitalText : '')+' · 남은 포인트 '+statGrowthView(next).available+'P';
+  next.log.push({id:crypto.randomUUID(),role:'system',place:next.place,turn:next.turn,text,statReset:STAT_RESET_VERSION,statRefund:refund});
+  return {ok:true,state:next,text,refund};
 }

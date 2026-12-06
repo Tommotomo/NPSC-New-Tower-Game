@@ -53,3 +53,29 @@ export function changePlayResource(state,key,delta) {
   }
   return value-current;
 }
+
+// 최대치를 줄인다(능력치 초기화). 현재값은 새 최대치를 넘지 않게 맞추고, 최대치는 1 아래로 내리지 않는다.
+export function shrinkPlayResources(state,amounts) {
+  const previous=state.player.sheet ?? emptyPlayerSheet();
+  const resources={...previous.resources};
+  const losses={};
+  for (const [key,maxKey] of Object.entries(maxKeys)) {
+    const amount=amounts?.[key];
+    if (!Number.isSafeInteger(amount) || amount<=0) continue;
+    const {current,maximum,sheet}=playResource(state,key);
+    if (maximum===null) {
+      // 최대치를 모르는 시트는 현재값에서만 덜어 낸다.
+      const value=Math.max(Math.min(current,1),current-amount);
+      if (value!==current) {resources[key]=value;losses[key]=current-value;}
+      continue;
+    }
+    const nextMax=Math.max(1,maximum-amount);
+    if (nextMax===maximum) continue;
+    losses[key]=maximum-nextMax;
+    resources[maxKey]=nextMax;
+    if (sheet) resources[key]=Math.min(current,nextMax);
+    else if (key==='mp' && state.career.reserveMp!==undefined) state.career.reserveMp=Math.min(current,nextMax);
+  }
+  if (Object.keys(losses).length) state.player={...state.player,sheet:{...previous,resources}};
+  return losses;
+}

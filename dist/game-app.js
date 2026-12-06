@@ -44,7 +44,7 @@ import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerF
 import {selectStatusTab} from './ui/status-notebook.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
 import {applyNotebookJobAction} from './ui/job-notebook.js';
-import {applyStatInvestment,focusInvestedStat} from './ui/stat-allocation.js';
+import {applyStatInvestment,applyStatReset,focusInvestedStat} from './ui/stat-allocation.js';
 import {bindJournalSearch,confirmTurnAnswerDeletion,refreshOpenJournal,resolveTurnRewindTarget} from './ui/scene-archive.js';
 import {logParagraphRange} from './ui/log-edit.js';
 import {bindMapPanning, chartedPlace, findMapMatch, mapTravelPlan, routeButtonLabel, mapPlaces, mapZoomLevels, readMapPosition, renderMap, restoredRouteNote, restoreMapPosition, revealMapSelection} from './ui/map.js';
@@ -3307,6 +3307,31 @@ document.addEventListener('click',async event => {
       Object.assign(next,result.state);
     },notice,{uiOnly:action==='combat-directive'});
     if(committed) {show();announce(action==='combat-loadout'?'전투 준비 기술을 변경했어.':'다음 공방의 동료 지시를 골랐어.');}
+    return;
+  }
+  if (action === 'stat-reset') {
+    if (!canAct()) return;
+    if (!window.confirm('투자한 능력치 포인트를 모두 돌려받을까요?\n체력·지혜 투자로 늘었던 최대 HP·MP도 함께 줄어듭니다. 무료 초기화는 한 번뿐입니다.')) return;
+    rememberDraft($('draft'));
+    sending = true;
+    let receipt, committed;
+    try {
+      paintReplyControls();
+      committed = await update(next => {
+        const result = applyStatReset(next, button.dataset);
+        Object.assign(next, result.state);
+        receipt = result.text;
+      });
+    } finally {
+      sending = false;
+      paintReplyControls();
+    }
+    if (committed) {
+      show();
+      announce(receipt);
+      showToast('능력치 초기화', receipt);
+      $('play-status-rail')?.querySelector('[data-growth-heading]')?.focus({preventScroll:true});
+    }
     return;
   }
   if (['job-advance','job-use','job-equip','job-rest','job-learn','job-switch','stat-invest'].includes(action)) {
