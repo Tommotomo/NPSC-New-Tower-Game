@@ -120,9 +120,11 @@ export function replyControls({practice, pending, busy, link, failure, cachedAns
   if (pending && !busy && !changingModel) {
     if (!cachedAnswer) {
       const turn = Number.isInteger(pending.turn) ? pending.turn+'턴' : '이 턴';
-      text = [text, turn+' 행동은 저장돼 있어. 같은 행동으로 장면을 다시 받거나 추가 모델 요청 없이 기본 서술로 마칠 수 있어.'].filter(Boolean).join(' ');
+      text = [text, turn+' 행동은 저장돼 있어. 같은 행동으로 장면을 다시 받거나, 추가 모델 요청 없이 기본 서술로 마치거나, 행동을 지우고 새로 적을 수 있어.'].filter(Boolean).join(' ');
     }
     actions += actionButton('기본 서술로 마치기','finish-practice');
+    // 보내려다 그만둔 행동은 지우고 새로 적는다. 받은 답변이 남아 있으면 먼저 저장하거나 지울 수 있다.
+    if (pending.scene) actions += actionButton('행동 지우기','discard-pending','','tower-btn secondary','aria-label="보낸 행동을 지우고 새로 적기"');
   }
   if (!text && !actions) return '';
   return '<span role="status">'+escapeHTML(text)+'</span>'+(actions ? '<div class="reply-actions">'+actions+'</div>' : '');

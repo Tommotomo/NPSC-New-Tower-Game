@@ -394,6 +394,18 @@ function pendingState(state, id) {
   return {...state, ...pending.scene, turn:pending.turn, log:state.log.concat(pending.scene.log)};
 }
 
+// 보내려다 그만둔 행동을 기록에서 완전히 지운다. 대기 장면(pendingReply.scene)은 아직 상태에 반영되지 않았으므로
+// 그대로 버리면 보내기 직전으로 돌아간다. 그만둔 행동은 일지·장면·턴 수 어디에도 남지 않고, 곧바로 새 행동을 적을 수 있다.
+// 예전 방식(대기 장면 없이 일지에 바로 적던 저장)은 상태가 이미 바뀌었으므로 지우지 않는다.
+export function discardPendingScene(state, id) {
+  const pending = state.pendingReply;
+  if (!pending || pending.id !== id) throw new Error('지울 행동이 없어. 장면이 이미 끝났거나 다른 장면으로 넘어갔어.');
+  if (!pending.scene) throw new Error('예전 방식으로 저장된 행동이라 지울 수 없어. 기본 서술로 마쳐 줘.');
+  const entry = pending.scene.log.find(line => line.id === id);
+  delete state.pendingReply;
+  return {turn:pending.turn, text:entry?.text || ''};
+}
+
 export function buildSceneRequest(state, id) {
   return buildTurnRequest(pendingState(state,id),id);
 }

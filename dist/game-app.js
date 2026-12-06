@@ -22,7 +22,7 @@ import {MAX_BACKUP_BYTES} from './game/save-backup.js';
 import {createModelClient} from './game/model-client.js';
 import {createModelRequestHistory} from './game/model-request-history.js';
 import {createDemoModelClient, mountModelSettings, unmountModelSettings} from './ui/model-settings.js';
-import {advanceScene, buildSceneRequest, finishScene, needsSceneModel, campaignEntry, travelFromDeclaration, needsOpeningChoice, forkOpeningChoice, completedSceneTarget, buildCompletedSceneRequest, replaceCompletedScene} from './game/reply-turn.js';
+import {advanceScene, buildSceneRequest, discardPendingScene, finishScene, needsSceneModel, campaignEntry, travelFromDeclaration, needsOpeningChoice, forkOpeningChoice, completedSceneTarget, buildCompletedSceneRequest, replaceCompletedScene} from './game/reply-turn.js';
 import {openingRegenerationToken,buildRegenerateOpeningRequest,applyRegeneratedOpening} from './game/profile-opening.js';
 import {getComposerChoices} from './game/choices.js';
 import {fieldView, performFieldAction} from './game/field-kit.js';
@@ -1068,6 +1068,27 @@ async function requestRegeneration(trigger,{regenerate=true} = {}) {
   return fetchSceneReply({regenerate,instructions});
 }
 
+// 「요청 중단」을 누른 요청. 보내려던 행동이면 중단과 함께 기록에서 지운다(새로 적을 수 있게).
+let userCancelledReply = null;
+
+// 보내려다 그만둔 행동을 지운다. 대기 장면을 버리면 보내기 직전으로 돌아가고 입력줄이 다시 열린다.
+async function discardPendingTurn({cancelled=false} = {}) {
+  if (!playing() || !state.pendingReply || activeReplyKind || sending || switching || changingModel) return false;
+  const slot = state.id;
+  const id = state.pendingReply.id;
+  let dropped = null;
+  if (!await update(next => { dropped = discardPendingScene(next,id); })) return false;
+  answerCache.clear(slot);
+  if (regenerationDraft?.slot===slot && regenerationDraft.key===id) regenerationDraft=null;
+  replyError = '';
+  const turn = Number.isInteger(dropped?.turn) ? dropped.turn+'턴 ' : '';
+  showToast(cancelled ? '요청 중단' : '행동 지움', turn+'행동을 지웠어. 새 행동을 적어 보내면 돼.');
+  announce(turn+'행동을 지웠어. 새 행동을 적을 수 있어.');
+  show();
+  $('draft')?.focus({preventScroll:true});
+  return true;
+}
+
 async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = {}) {
   if (!playing() || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty || designPreview) return;
   const pending=state.pendingReply;
@@ -1079,6 +1100,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
   const turn=pending?.turn ?? target.turn;
   const sameTarget=()=>state?.id===slot && (pending ? state.pendingReply?.id===id :
     !state.pendingReply && currentRegenerationTarget(state)?.token===target.token);
+  let discardAfter = false;
   const beforePlace = state.place;
   const beforeLogLen = state.log.length;
   const {beforeEncounters, beforeLevel, readyBefore} = withDerivedCache(() => ({
@@ -1192,9 +1214,12 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
     replyError = error.message || '장면을 받지 못했어. 같은 턴으로 다시 시도할 수 있어.';
     if (error?.code === 'cancelled') {
       sfx.play('click');
-      showToast('요청 중단', replyError);
+      // 보내려던 행동의 요청을 직접 멈췄으면 그 행동을 지운다. 끝난 장면을 다시 받던 중이면 원래 장면이 그대로 남는다.
+      if (pending && userCancelledReply===id && state?.id===slot && state.pendingReply?.id===id) discardAfter = true;
+      else showToast('요청 중단', replyError);
     } else sfx.play('fail');
   } finally {
+    if (userCancelledReply===id) userCancelledReply = null;
     if (basic) sending = false;
     else {
       activeReplyKind = null;
@@ -1206,6 +1231,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
       $('regenerate-scene')?.focus({preventScroll:true});
     }
   }
+  if (discardAfter) await discardPendingTurn({cancelled:true});
 }
 
 function header() {
@@ -3654,10 +3680,16 @@ document.addEventListener('click',async event => {
   if (action === 'cancel-ai') {
     if (activeReplyKind && !designPreview) {
       sfx.play('click');
+      // 보내려던 행동의 요청이면 멈춘 뒤 그 행동을 지운다.
+      if (state.pendingReply && activeReplyKind !== 'save') userCancelledReply = state.pendingReply.id;
       modelClient.cancelGeneration('user-cancel');
       announce('진행 중인 장면 생성 요청을 중단했어.');
     }
     return;
+  }
+  if (action === 'discard-pending') {
+    sfx.play('click');
+    return void discardPendingTurn();
   }
   if (action === 'connect-ai') {sfx.play('click'); return refreshModelSettings();}
   if (action === 'regenerate-scene' || action === 'retry-ai') {
