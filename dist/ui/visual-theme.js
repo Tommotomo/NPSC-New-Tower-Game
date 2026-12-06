@@ -9,8 +9,29 @@ export const VISUAL_THEMES = [
 ];
 export const DEFAULT_VISUAL_THEME = 'd3';
 
+export const ACCENT_THEME_KEY = 'npsc:tower:accent-theme:v1';
+export const ACCENT_THEME_EVENT = 'npsc:accent-theme-change';
+export const ACCENT_THEMES = [
+  {id: 'ember', label: '노을 주황', swatch: '#FF6E20', inkSwatch: '#96400A'},
+  {id: 'sky', label: '구름 하늘', swatch: '#74D4FF', inkSwatch: '#1874A8'},
+  {id: 'jade', label: '숲이끼 비취', swatch: '#3CC49A', inkSwatch: '#14664D'},
+  {id: 'crimson', label: '연지 다홍', swatch: '#E85468', inkSwatch: '#942336'},
+  {id: 'violet', label: '별빛 제비꽃', swatch: '#A67BF5', inkSwatch: '#59329C'},
+  {id: 'gold', label: '꿀빛 노랑', swatch: '#F7B832', inkSwatch: '#9A6204'},
+];
+export const DEFAULT_ACCENT_THEME = 'ember';
+const accentById = new Map(ACCENT_THEMES.map(item => [item.id, item]));
+
 export function normalizeVisualTheme(value) {
   return value === 'rpg' || value === 'original' ? value : DEFAULT_VISUAL_THEME;
+}
+
+export function normalizeAccentTheme(value) {
+  return accentById.has(value) ? value : DEFAULT_ACCENT_THEME;
+}
+
+export function accentThemeInfo(id) {
+  return accentById.get(normalizeAccentTheme(id));
 }
 
 function defaultStorage() {
@@ -41,3 +62,28 @@ export function createVisualThemePrefs({storage = defaultStorage(), root = globa
 }
 
 export const visualThemePrefs = createVisualThemePrefs();
+
+export function createAccentThemePrefs({storage = defaultStorage(), root = globalThis.document?.documentElement, eventTarget = globalThis.document} = {}) {
+  const isolated = root?.dataset?.preview === 'design' || root?.dataset?.preview === 'fonts' || root?.hasAttribute?.('data-design-guide');
+  let accent = normalizeAccentTheme(root?.dataset?.accentTheme);
+  try { if (storage) accent = normalizeAccentTheme(storage.getItem(ACCENT_THEME_KEY)); } catch {}
+  if (root) root.dataset.accentTheme = accent;
+
+  function get() {
+    return root ? normalizeAccentTheme(root.dataset.accentTheme) : accent;
+  }
+
+  function set(next) {
+    accent = normalizeAccentTheme(next);
+    if (root) root.dataset.accentTheme = accent;
+    if (storage && !isolated) {
+      try { storage.setItem(ACCENT_THEME_KEY, accent); } catch { /* Keep the current tab usable. */ }
+    }
+    eventTarget?.dispatchEvent?.(new Event(ACCENT_THEME_EVENT));
+    return accent;
+  }
+
+  return {get, set};
+}
+
+export const accentThemePrefs = createAccentThemePrefs();

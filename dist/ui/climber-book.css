@@ -13,8 +13,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.
 }
 
 html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
-  --em:#FF6E20; --t1:#EFE6D6; --t2:#C9BBA5; --t3:#A69782; --ln:#6A5847; --ls:#3A2E25;
-  --pp:#E9DFC8; --ink:#241C17; --ink2:#4C4032; --ink3:#54483A; --ppl:#CBBFA6; --rust:#96400A; --em-ink:#C2500F;
+  --em:var(--d3-em, #FF6E20); --t1:#EFE6D6; --t2:#C9BBA5; --t3:#A69782; --ln:#6A5847; --ls:#3A2E25;
+  --pp:#E9DFC8; --ink:#241C17; --ink2:#4C4032; --ink3:#54483A; --ppl:#CBBFA6; --rust:var(--d3-em-ink, #96400A); --em-ink:var(--d3-em-pp, #C2500F);
   --serif:var(--d3-disp, "Eulyoo1945","Noto Serif KR",serif);
   --num:var(--d3-num, "Playfair Display","Eulyoo1945",serif);
   --ui:var(--d3-ui, Paperlogy,"Noto Sans KR",system-ui,sans-serif);
@@ -36,7 +36,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
   /* ---------------------------------------------------------------- 바탕 */
   & .cb-bg { position:absolute; inset:0; background:
-      radial-gradient(900px 620px at 8% 104%, rgba(255,110,32,.30), rgba(255,110,32,.06) 46%, transparent 70%),
+      radial-gradient(900px 620px at 8% 104%, rgba(var(--d3-em-rgb, 255,110,32),.30), rgba(var(--d3-em-rgb, 255,110,32),.06) 46%, transparent 70%),
       radial-gradient(700px 500px at 96% -8%, rgba(120,92,70,.28), transparent 70%),
       linear-gradient(180deg,#1C1613,#120E0B); }
   & .cb-crumple { position:absolute; inset:0; background:url(../assets/d3/crumple.webp) center/cover; mix-blend-mode:soft-light; opacity:.34; pointer-events:none; }
@@ -49,7 +49,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-hero { position:absolute; z-index:2; pointer-events:none; left:50%; top:var(--cb-top); bottom:0; width:min(620px,46vw); transform:translateX(-50%);
     transition:opacity .35s ease; }
   & .cb-glow { position:absolute; left:50%; top:46%; width:118%; aspect-ratio:1; transform:translate(-50%,-50%);
-    background:radial-gradient(closest-side, rgba(255,110,32,.34), rgba(255,110,32,.10) 52%, transparent 72%); }
+    background:radial-gradient(closest-side, rgba(var(--d3-em-rgb, 255,110,32),.34), rgba(var(--d3-em-rgb, 255,110,32),.10) 52%, transparent 72%); }
   & .cb-orbits { position:absolute; left:50%; top:44%; width:118%; height:auto; aspect-ratio:1; transform:translate(-50%,-50%); opacity:.5; overflow:visible; }
   & .cb-orb { transform-box:view-box; transform-origin:310px 310px; animation:cb-orb-a 46s ease-in-out infinite alternate; }
   & .cb-orb2 { animation-name:cb-orb-b; animation-duration:58s; }
@@ -63,7 +63,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-art>svg { position:absolute; left:50%; top:40%; width:min(220px,50%); height:auto; transform:translate(-50%,-50%); opacity:.6; border-radius:50%; border:1px solid var(--ln); }
   & .cb-art:has(>img)>svg { display:none; }
   /* 두상만 있는 등반자: 궤도 한가운데 둥근 틀에 둔다(Ⅰ). Ⅲ에서는 위쪽을 채운다. */
-  & .cb-art>img[data-portrait-kind="head"] { inset:auto; left:50%; top:40%; width:min(300px,62%); height:auto; aspect-ratio:1; transform:translate(-50%,-50%); object-fit:cover; object-position:50% 30%; border-radius:50%; border:1px solid rgba(255,110,32,.5); }
+  & .cb-art>img[data-portrait-kind="head"] { inset:auto; left:50%; top:40%; width:min(300px,62%); height:auto; aspect-ratio:1; transform:translate(-50%,-50%); object-fit:cover; object-position:50% 30%; border-radius:50%; border:1px solid rgba(var(--d3-em-rgb, 255,110,32),.5); }
   &:has(.cb-page-job:not([hidden])) .cb-art>img[data-portrait-kind="head"] { top:30%; }
   &:has(.cb-page-quest:not([hidden])) .cb-art>img[data-portrait-kind="head"] { inset:0; width:100%; height:100%; transform:none; border:0; border-radius:0; }
   & .cb-art-hint { display:none; position:absolute; z-index:6; left:50%; top:calc(var(--cb-top) + (100% - var(--cb-top)) * .436 + min(110px,12vw) + 16px); width:min(320px,30vw); transform:translateX(-50%); text-align:center; font-size:12px; line-height:1.6; color:var(--t3); pointer-events:none; }
@@ -178,7 +178,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-atk { display:flex; flex-direction:column; padding:10px 12px 8px; }
   & .cb-atk>i { font-size:11.5px; color:var(--t3); }
   & .cb-atk>b { font-family:var(--num); font-weight:500; font-size:22px; line-height:1.2; }
-  & .cb-atk.is-top { background:linear-gradient(180deg,rgba(255,110,32,.30),rgba(255,110,32,.12)); }
+  & .cb-atk.is-top { background:linear-gradient(180deg,rgba(var(--d3-em-rgb, 255,110,32),.30),rgba(var(--d3-em-rgb, 255,110,32),.12)); }
   & .cb-atk.is-top>:is(i,b) { color:var(--em); }
   & .cb-jump { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; height:40px; margin-top:14px; padding:0 14px; border:1px solid var(--ln); font-size:12.5px; color:var(--t2); }
   & .cb-jump b { color:var(--t1); font-weight:600; }
@@ -394,7 +394,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-ready .advance-box>small { flex-basis:100%; font-size:11.5px; color:var(--t3); }
   & .skill-deck { display:block; margin:0; padding:0; }
   & .skill-card { margin:0; padding:0; border:0; border-bottom:1px solid var(--ls); border-left:2px solid transparent; background:none; border-radius:0; }
-  & .skill-card[open] { border-left-color:var(--em); background:linear-gradient(90deg,rgba(255,110,32,.10),transparent 70%); }
+  & .skill-card[open] { border-left-color:var(--em); background:linear-gradient(90deg,rgba(var(--d3-em-rgb, 255,110,32),.10),transparent 70%); }
   & .skill-summary { display:grid; grid-template-columns:40px minmax(0,1fr); gap:14px; align-items:center; padding:10px 0 10px 10px; }
   & .skill-summary::before, & .skill-summary::after { content:none; }
   & .skill-ico-box { position:relative; width:40px; height:40px; display:grid; place-items:center; border:0; background:none; }
@@ -433,7 +433,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-advance { margin-top:18px; }
   & .cb-advance.is-open { margin:0 0 20px; }
   & .cb-advance .advance-box { margin:0; padding:14px 16px; border:1px solid var(--ln); background:rgba(0,0,0,.28); border-radius:0; }
-  & .cb-advance.is-open .advance-box { border-color:var(--em); background:linear-gradient(180deg,rgba(255,110,32,.16),rgba(255,110,32,.04)); }
+  & .cb-advance.is-open .advance-box { border-color:var(--em); background:linear-gradient(180deg,rgba(var(--d3-em-rgb, 255,110,32),.16),rgba(var(--d3-em-rgb, 255,110,32),.04)); }
   & .cb-advance :is(.advance-summary,.advance-head) { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
   & .cb-advance .advance-summary::before, & .cb-advance .advance-summary::after { content:none; }
   & .cb-advance :is(.advance-summary,.advance-head) strong { font-family:var(--serif); font-weight:600; font-size:17px; color:var(--t1); }
@@ -468,7 +468,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
    닫을 때 — 반대로 내용이 먼저 흩어지고, 책이 사선으로 베이며 오른쪽으로 빠진다. */
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book:is(.cb-entering,.cb-leaving)::after {
   content:""; position:absolute; z-index:95; top:-10%; bottom:-10%; left:0; width:min(260px,18vw); pointer-events:none;
-  background:linear-gradient(90deg, rgba(255,110,32,0), rgba(255,110,32,.55) 38%, rgba(255,214,170,.9) 50%, rgba(255,110,32,.55) 62%, rgba(255,110,32,0));
+  background:linear-gradient(90deg, rgba(var(--d3-em-rgb, 255,110,32),0), rgba(var(--d3-em-rgb, 255,110,32),.55) 38%, rgba(var(--d3-sub-rgb, 233,185,138),.9) 50%, rgba(var(--d3-em-rgb, 255,110,32),.55) 62%, rgba(var(--d3-em-rgb, 255,110,32),0));
   transform:skewX(-16deg); mix-blend-mode:screen;
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book.cb-entering {
@@ -481,9 +481,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.
   & .cb-page:not([hidden])>:nth-child(4) { animation-delay:.3s; }
   & .cb-hero { animation:cb-hero-in .8s cubic-bezier(.16,1,.3,1) .1s both; }
 }
-/* 닫을 때의 빛줄기는 화면 전체를 가로질러 눈에 세게 들어온다. 주황의 짙기를 3분의 1쯤으로 낮추고 가운데의 흰 빛도 뺀다. */
+/* 닫을 때의 빛줄기는 화면 전체를 가로질러 눈에 세게 들어온다. 짙기를 3분의 1쯤으로 낮추고 가운데의 흰 빛도 뺀다. */
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book.cb-leaving::after {
-  background:linear-gradient(90deg, rgba(255,110,32,0), rgba(255,110,32,.16) 38%, rgba(255,150,84,.26) 50%, rgba(255,110,32,.16) 62%, rgba(255,110,32,0));
+  background:linear-gradient(90deg, rgba(var(--d3-em-rgb, 255,110,32),0), rgba(var(--d3-em-rgb, 255,110,32),.16) 38%, rgba(var(--d3-sub-rgb, 233,185,138),.26) 50%, rgba(var(--d3-em-rgb, 255,110,32),.16) 62%, rgba(var(--d3-em-rgb, 255,110,32),0));
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book.cb-leaving {
   pointer-events:none;
@@ -785,7 +785,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-offer>details>summary { display:flex; flex-direction:column; gap:1px; }
   & .cb-offer-kick { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; font-size:11.5px; color:var(--ink3); }
   & .cb-offer .cb-tag { height:18px; padding:0 6px; border-color:#B5A78E; color:var(--ink2); font-size:11px; }
-  & .cb-offer .cb-tag.is-urgent { border-color:var(--em-ink); color:var(--rust); background:rgba(255,110,32,.14); }
+  & .cb-offer .cb-tag.is-urgent { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-rgb, 255,110,32),.14); }
   & .cb-offer>details>summary>b { font-size:13.5px; font-weight:600; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
   & .cb-offer>details>summary>small { font-size:12px; color:var(--ink2); }
   & .cb-offer>details>summary:hover>b { color:var(--rust); }
@@ -808,7 +808,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
 /* 장면 오른쪽 아래 문양 단추: 할 일이 있는 쪽의 점 */
 html[data-visual-theme="d3"] #game .scene-dock-btn { position:relative; }
-html[data-visual-theme="d3"] #game .scene-dock-dot { position:absolute; right:5px; top:5px; width:6px; height:6px; border-radius:50%; background:#FF6E20; pointer-events:none; }
+html[data-visual-theme="d3"] #game .scene-dock-dot { position:absolute; right:5px; top:5px; width:6px; height:6px; border-radius:50%; background:var(--d3-em, #FF6E20); pointer-events:none; }
 
 /* ---------------------------------------------------------------- 좁은 화면 */
 @media (max-width:1320px) {

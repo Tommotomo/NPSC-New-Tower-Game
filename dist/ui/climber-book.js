@@ -55,7 +55,7 @@ function orbits() {
     return `<g class="cb-orb cb-orb${i}"><g transform="rotate(${tilt} 310 310)"><path id="cb-orb${i}" d="${d}" fill="none" stroke="${stroke}" stroke-width="1"/>${marks}</g></g>`;
   };
   return `<svg class="cb-orbits" viewBox="0 0 620 620" aria-hidden="true">${
-    ring(1, 290, 96, -12, 'rgba(255,110,32,.7)', [[9, '#FF6E20', 150, 26, false]])}${
+    ring(1, 290, 96, -12, 'rgba(var(--d3-em-rgb,255,110,32),.7)', [[9, 'var(--d3-em,#FF6E20)', 150, 26, false]])}${
     ring(2, 276, 78, 14, 'rgba(239,230,214,.46)', [[6, '#EFE6D6', 210, 58, true], [3.5, '#EFE6D6', 210, 160, true]])}${
     ring(3, 214, 168, -30, 'rgba(239,230,214,.22)', [[4.5, 'rgba(239,230,214,.7)', 260, 100, false]])}</svg>`;
 }

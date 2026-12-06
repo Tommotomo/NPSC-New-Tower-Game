@@ -51,7 +51,7 @@ import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, rep
 import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
-import {visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
+import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
 import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel} from './ui/field-kit.js';
@@ -307,8 +307,14 @@ function toggleSfx(trigger) {
 function syncDisplayPrefsUI() {
   const {layoutWidth, sceneFontSize} = displayPrefs.get();
   const visualTheme = visualThemePrefs.get();
+  const accentTheme = accentThemePrefs.get();
   for (const btnNode of document.querySelectorAll('[data-act="set-visual-theme"]')) {
     const selected = btnNode.dataset.id === visualTheme;
+    btnNode.setAttribute('aria-pressed', String(selected));
+    btnNode.classList.toggle('secondary', !selected);
+  }
+  for (const btnNode of document.querySelectorAll('[data-act="set-accent-theme"]')) {
+    const selected = btnNode.dataset.id === accentTheme;
     btnNode.setAttribute('aria-pressed', String(selected));
     btnNode.classList.toggle('secondary', !selected);
   }
@@ -2383,6 +2389,15 @@ document.addEventListener('click',async event => {
     announce(`화면 테마: ${selected === 'rpg' ? 'RPG' : selected === 'd3' ? '리뉴얼' : '오리지널'}`);
     return;
   }
+  if (action === 'set-accent-theme') {
+    const selected = accentThemePrefs.set(id);
+    const info = accentThemeInfo(selected);
+    syncDisplayPrefsUI();
+    sfx.play('click');
+    announce(`포인트 컬러: ${info.label}`);
+    showToast('THEME', `포인트 컬러: ${info.label}`);
+    return;
+  }
   if (action === 'open-panel') {
     if (switching && !playing()) return;
     if (id === 'settings' && store) {
@@ -3022,6 +3037,7 @@ document.addEventListener('click',event => {
   });
 });
 document.addEventListener(VISUAL_THEME_EVENT, syncDisplayPrefsUI);
+document.addEventListener(ACCENT_THEME_EVENT, syncDisplayPrefsUI);
 // 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
 document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('input',event => {

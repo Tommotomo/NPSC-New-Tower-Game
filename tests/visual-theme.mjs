@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
-import {createVisualThemePrefs, normalizeVisualTheme, VISUAL_THEME_KEY, VISUAL_THEME_EVENT} from '../dist/ui/visual-theme.js';
+import {
+  ACCENT_THEMES,
+  ACCENT_THEME_EVENT,
+  ACCENT_THEME_KEY,
+  accentThemeInfo,
+  createAccentThemePrefs,
+  createVisualThemePrefs,
+  normalizeAccentTheme,
+  normalizeVisualTheme,
+  VISUAL_THEME_EVENT,
+  VISUAL_THEME_KEY,
+} from '../dist/ui/visual-theme.js';
 import {createDisplayPrefs, LAYOUT_WIDTH_KEY, SCENE_FONT_SIZE_KEY} from '../dist/ui/display-prefs.js';
 import {gameSettingsView} from '../dist/ui/game-settings.js';
 
@@ -93,4 +104,62 @@ test('before-paint theme restoration and metadata keep original brightness indep
   assert.equal(root.dataset.visualTheme,'rpg');
   assert.equal(meta.content,'#645040');
   assert.equal(root.dataset.theme,'night');
+});
+
+test('accent theme supports all 6 palettes, persists independently, and syncs before paint', async () => {
+  assert.deepEqual(ACCENT_THEMES.map(item => item.id), ['ember','sky','jade','crimson','violet','gold']);
+  assert.equal(accentThemeInfo('sky').swatch, '#74D4FF');
+  assert.equal(accentThemeInfo('gold').swatch, '#F7B832');
+  for (const invalid of [null,undefined,'','orange',{},42]) assert.equal(normalizeAccentTheme(invalid), 'ember');
+  for (const valid of ['ember','sky','jade','crimson','violet','gold']) assert.equal(normalizeAccentTheme(valid), valid);
+
+  const storage = memoryStorage([[VISUAL_THEME_KEY,'d3']]);
+  const root = rootElement();
+  const events = new EventTarget();
+  let changes = 0;
+  events.addEventListener(ACCENT_THEME_EVENT, () => changes++);
+  const accent = createAccentThemePrefs({storage,root,eventTarget:events});
+  assert.equal(accent.get(),'ember');
+  assert.equal(root.dataset.accentTheme,'ember');
+  assert.equal(accent.set('sky'),'sky');
+  assert.equal(root.dataset.accentTheme,'sky');
+  assert.equal(storage.getItem(ACCENT_THEME_KEY),'sky');
+  assert.equal(accent.set('gold'),'gold');
+  assert.equal(changes,2);
+
+  // Isolated previews do not overwrite stored accent
+  const previewRoot = rootElement(); previewRoot.dataset.preview = 'design';
+  const isolated = createAccentThemePrefs({storage,root:previewRoot,eventTarget:null});
+  assert.equal(isolated.set('violet'),'violet');
+  assert.equal(storage.getItem(ACCENT_THEME_KEY),'gold');
+
+  // Settings render all 6 accent controls with the chosen one active
+  const html = gameSettingsView({state:null,visualTheme:'d3',accentTheme:'sky'});
+  for (const item of ACCENT_THEMES) {
+    assert.match(html, new RegExp(`data-act="set-accent-theme" data-id="${item.id}" aria-pressed="${item.id === 'sky'}"`));
+  }
+
+  // theme-init restores accent before paint and syncs cross-tab storage updates
+  const code = await readFile(new URL('../dist/ui/theme-init.js',import.meta.url),'utf8');
+  const initRoot = rootElement(), meta = {}, handlers = new Map(), windowHandlers = new Map();
+  let accentEvents = 0;
+  const document = {
+    documentElement:initRoot,querySelector:()=>meta,
+    addEventListener(type,fn){handlers.set(type,fn);},
+    dispatchEvent(event){if (event.type===ACCENT_THEME_EVENT) accentEvents++; handlers.get(event.type)?.(event);},
+  };
+  const window = {matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(type,fn){windowHandlers.set(type,fn);}};
+  runInNewContext(code,{document,window,localStorage:storage,location:{search:''},URLSearchParams,Event});
+  assert.equal(initRoot.dataset.accentTheme,'gold');
+  windowHandlers.get('storage')({key:ACCENT_THEME_KEY,newValue:'jade'});
+  assert.equal(initRoot.dataset.accentTheme,'jade');
+  assert.equal(accentEvents,1);
+
+  // D-3 stylesheet defines all 5 non-default accent overrides with confirmed sky & honey gold values
+  const d3Css = await readFile(new URL('../dist/ui/d3-theme.css',import.meta.url),'utf8');
+  for (const id of ['sky','jade','crimson','violet','gold']) {
+    assert.match(d3Css, new RegExp(`\\[data-accent-theme="${id}"\\]`));
+  }
+  assert.match(d3Css, /\[data-accent-theme="sky"\][\s\S]*--d3-em:#74D4FF/i);
+  assert.match(d3Css, /\[data-accent-theme="gold"\][\s\S]*--d3-em:#F7B832/i);
 });

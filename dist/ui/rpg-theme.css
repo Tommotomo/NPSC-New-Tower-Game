@@ -63,6 +63,11 @@ html[data-skin="field"][data-visual-theme="rpg"] {
   --preview-font-stack:"Paperlogy";
   color-scheme:light;
 }
+html[data-skin="field"][data-visual-theme="rpg"][data-accent-theme="sky"] { --point:#1874A8; }
+html[data-skin="field"][data-visual-theme="rpg"][data-accent-theme="jade"] { --point:#14664D; }
+html[data-skin="field"][data-visual-theme="rpg"][data-accent-theme="crimson"] { --point:#942336; }
+html[data-skin="field"][data-visual-theme="rpg"][data-accent-theme="violet"] { --point:#59329C; }
+html[data-skin="field"][data-visual-theme="rpg"][data-accent-theme="gold"] { --point:#9A6204; }
 html[data-skin="field"][data-visual-theme="rpg"] body,
 html[data-skin="field"][data-visual-theme="rpg"] .app.tower-app {
   background-color:var(--bg-canvas);

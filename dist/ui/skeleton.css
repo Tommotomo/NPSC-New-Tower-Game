@@ -184,7 +184,7 @@ img[data-img-state="loaded"][data-img-fade="1"] {
 /* D-3 전체 화면 배경 풍경(--scene-art) 로딩 스켈레톤 및 부드러운 등장 */
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loading"]::before {
   background-color: var(--d3-g0, #1B1512);
-  background-image: linear-gradient(108deg, rgba(27, 21, 18, 0.96) 24%, rgba(255, 110, 32, 0.08) 50%, rgba(27, 21, 18, 0.96) 76%);
+  background-image: linear-gradient(108deg, rgba(27, 21, 18, 0.96) 24%, rgba(var(--d3-em-rgb, 255, 110, 32), 0.08) 50%, rgba(27, 21, 18, 0.96) 76%);
   background-size: 220% 100%;
   animation: npsc-sk-shimmer 2.1s ease-in-out infinite;
   filter: none;

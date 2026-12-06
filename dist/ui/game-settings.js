@@ -7,7 +7,7 @@ import {modelSettingsPanel} from './model-settings.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
-import {visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
+import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
 
 export const GAME_SETTINGS_ICON = 'settings';
 const savedAt = new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short'});
@@ -109,7 +109,7 @@ function worldClockSettings(state, {busy,preview}) {
   </section>`;
 }
 
-function displaySettingsSection(display, visualTheme) {
+function displaySettingsSection(display, visualTheme, accentTheme) {
   const activeWidth = display?.layoutWidth || 'full';
   const buttons = LAYOUT_WIDTHS.map(option => {
     const selected = option.id === activeWidth;
@@ -119,11 +119,19 @@ function displaySettingsSection(display, visualTheme) {
     const selected = option.id === visualTheme;
     return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} visual-theme-btn" data-act="set-visual-theme" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
   }).join('');
+  const accentButtons = ACCENT_THEMES.map(option => {
+    const selected = option.id === accentTheme;
+    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} accent-theme-btn" data-act="set-accent-theme" data-id="${h(option.id)}" aria-pressed="${selected}" style="--accent-swatch:${h(option.swatch)};--accent-ink-swatch:${h(option.inkSwatch)}"><i class="accent-theme-swatch" aria-hidden="true"></i><span>${h(option.label)}</span></button>`;
+  }).join('');
   return `<section class="display-settings-section"><h3>화면 · 읽기 설정</h3>
-    <p>테마, 화면 너비와 현재 장면 본문 글자 크기를 조절할 수 있어.</p>
+    <p>테마, 포인트 컬러, 화면 너비와 현재 장면 본문 글자 크기를 조절할 수 있어.</p>
     <div class="display-setting-group">
       <span class="display-setting-label">테마</span>
       <div class="visual-theme-grid" role="group" aria-label="화면 테마">${themeButtons}</div>
+    </div>
+    <div class="display-setting-group display-accent-group">
+      <span class="display-setting-label">포인트 컬러</span>
+      <div class="accent-theme-grid" role="group" aria-label="포인트 컬러">${accentButtons}</div>
     </div>
     <div class="display-setting-group">
       <span class="display-setting-label">레이아웃 너비</span>
@@ -142,7 +150,7 @@ const settingsTabs = [
   ['saves', '기록 관리'],
 ];
 
-export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get()}) {
+export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get()}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
   if (editDraft && state) {
@@ -163,7 +171,7 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
     ${tabsHtml}
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-general" aria-labelledby="settings-drawer-tab-general" data-settings-panel="general"${selected === 'general' ? '' : ' hidden'}>
       ${worldClockSettings(state,{busy,preview})}
-      <div class="settings-card">${displaySettingsSection(displaySettings,visualTheme)}</div>
+      <div class="settings-card">${displaySettingsSection(displaySettings,visualTheme,accentTheme)}</div>
       <div class="settings-card">${sfxSettingsSection(sfxSettings)}</div>
       ${guideLink}
     </div>

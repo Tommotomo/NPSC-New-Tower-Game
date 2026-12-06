@@ -182,6 +182,48 @@ html[data-skin="field"][data-theme="day"] {
   color-scheme: light;
 }
 
+/* 포인트 컬러 6종 — 오리지널 테마 (노을 주황은 기본값 유지) */
+html[data-skin="field"][data-visual-theme="original"][data-accent-theme="sky"] {
+  --point: #74D4FF; --point-soft: rgba(116, 212, 255, 0.14); --point-border: rgba(116, 212, 255, 0.55); --point-text: #A3E4FF;
+  --console-alert: rgba(116, 212, 255, 0.22); --console-on-accent: #101B24;
+}
+html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="sky"] {
+  --point: #1F8AC6; --point-soft: rgba(31, 138, 198, 0.10); --point-border: rgba(31, 138, 198, 0.45); --point-text: #1874A8;
+  --console-alert: rgba(31, 138, 198, 0.14); --console-alert-ink: #12567D; --console-on-accent: #ffffff;
+}
+html[data-skin="field"][data-visual-theme="original"][data-accent-theme="jade"] {
+  --point: #3CC49A; --point-soft: rgba(60, 196, 154, 0.14); --point-border: rgba(60, 196, 154, 0.55); --point-text: #69DBB6;
+  --console-alert: rgba(60, 196, 154, 0.22); --console-on-accent: #0F1E19;
+}
+html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="jade"] {
+  --point: #1B8565; --point-soft: rgba(27, 133, 101, 0.10); --point-border: rgba(27, 133, 101, 0.45); --point-text: #14664D;
+  --console-alert: rgba(27, 133, 101, 0.14); --console-alert-ink: #0E4D3A; --console-on-accent: #ffffff;
+}
+html[data-skin="field"][data-visual-theme="original"][data-accent-theme="crimson"] {
+  --point: #E85468; --point-soft: rgba(232, 84, 104, 0.14); --point-border: rgba(232, 84, 104, 0.55); --point-text: #F57B8B;
+  --console-alert: rgba(232, 84, 104, 0.22); --console-on-accent: #FFF8F6;
+}
+html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="crimson"] {
+  --point: #B93247; --point-soft: rgba(185, 50, 71, 0.10); --point-border: rgba(185, 50, 71, 0.45); --point-text: #942336;
+  --console-alert: rgba(185, 50, 71, 0.14); --console-alert-ink: #761929; --console-on-accent: #ffffff;
+}
+html[data-skin="field"][data-visual-theme="original"][data-accent-theme="violet"] {
+  --point: #A67BF5; --point-soft: rgba(166, 123, 245, 0.14); --point-border: rgba(166, 123, 245, 0.55); --point-text: #C19FFA;
+  --console-alert: rgba(166, 123, 245, 0.22); --console-on-accent: #161124;
+}
+html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="violet"] {
+  --point: #7245BF; --point-soft: rgba(114, 69, 191, 0.10); --point-border: rgba(114, 69, 191, 0.45); --point-text: #59329C;
+  --console-alert: rgba(114, 69, 191, 0.14); --console-alert-ink: #432379; --console-on-accent: #ffffff;
+}
+html[data-skin="field"][data-visual-theme="original"][data-accent-theme="gold"] {
+  --point: #F7B832; --point-soft: rgba(247, 184, 50, 0.14); --point-border: rgba(247, 184, 50, 0.55); --point-text: #FFD166;
+  --console-alert: rgba(247, 184, 50, 0.22); --console-on-accent: #1B1512;
+}
+html[data-skin="field"][data-visual-theme="original"][data-theme="day"][data-accent-theme="gold"] {
+  --point: #BD7A0A; --point-soft: rgba(189, 122, 10, 0.10); --point-border: rgba(189, 122, 10, 0.45); --point-text: #9A6204;
+  --console-alert: rgba(189, 122, 10, 0.14); --console-alert-ink: #754902; --console-on-accent: #ffffff;
+}
+
 html[data-skin="field"][data-preview="fonts"] {
   --dossier-font: var(--preview-font-stack, "Montserrat", var(--kr-font));
 }

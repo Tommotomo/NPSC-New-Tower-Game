@@ -246,6 +246,22 @@ html[data-skin="field"] .top-actions .settings-toggle {
 .display-setting-group { display: grid; gap: 6px; min-width: 0; }
 .visual-theme-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
 .game-settings .visual-theme-btn { justify-content: center; min-height: 40px; }
+.accent-theme-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.game-settings .accent-theme-btn { display: inline-flex; align-items: center; justify-content: flex-start; gap: 7px; min-height: 36px; padding: 6px 9px; font-size: .82rem; }
+.accent-theme-swatch {
+  position: relative; flex: none; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--accent-swatch, var(--point));
+  border: 1.5px solid rgba(0,0,0,.28);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.22);
+}
+.accent-theme-swatch::after {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%;
+  background: var(--accent-ink-swatch, transparent); opacity: .7;
+}
+.game-settings .accent-theme-btn[aria-pressed="true"] {
+  border-color: var(--accent-swatch, var(--point));
+  box-shadow: inset 0 0 0 1px var(--accent-swatch, var(--point));
+}
 .display-setting-label { font-size: .82rem; font-weight: 650; color: var(--console-secondary); }
 .layout-width-grid {
   display: grid;

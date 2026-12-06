@@ -3,6 +3,9 @@
   const key = 'npsc.tower.display-theme';
   const visualKey = 'npsc:tower:visual-theme:renewal-v1';
   const visualOf = value => value === 'rpg' || value === 'original' ? value : 'd3';
+  const accentKey = 'npsc:tower:accent-theme:v1';
+  const accents = new Set(['ember', 'sky', 'jade', 'crimson', 'violet', 'gold']);
+  const accentOf = value => accents.has(value) ? value : 'ember';
   const widthKey = 'npsc:tower:layout-width:v1';
   const fontKey = 'npsc:tower:scene-font-size:v1';
   const widthMap = {full: 'none', wide: '1600px', normal: '1400px', narrow: '1200px'};
@@ -16,10 +19,12 @@
   let preference = null;
   const valid = value => value === 'day' || value === 'night';
   root.dataset.visualTheme = 'd3';
+  root.dataset.accentTheme = 'ember';
   try {
     const stored = localStorage.getItem(key);
     if (valid(stored)) preference = stored;
     root.dataset.visualTheme = visualOf(localStorage.getItem(visualKey));
+    root.dataset.accentTheme = accentOf(localStorage.getItem(accentKey));
     const storedWidth = localStorage.getItem(widthKey);
     const layoutId = Object.hasOwn(widthMap, storedWidth) ? storedWidth : 'full';
     root.dataset.layoutWidth = layoutId;
@@ -41,11 +46,15 @@
   document.addEventListener('npsc:visual-theme-change', update);
   window.addEventListener('storage', event => {
     if (isolated) return;
-    if (event.key !== key && event.key !== visualKey && event.key !== null) return;
+    if (event.key !== key && event.key !== visualKey && event.key !== accentKey && event.key !== null) return;
     if (event.key === key || event.key === null) preference = valid(event.newValue) ? event.newValue : null;
     if (event.key === visualKey || event.key === null) {
       root.dataset.visualTheme = visualOf(event.newValue);
       document.dispatchEvent?.(new Event('npsc:visual-theme-change'));
+    }
+    if (event.key === accentKey || event.key === null) {
+      root.dataset.accentTheme = accentOf(event.newValue);
+      document.dispatchEvent?.(new Event('npsc:accent-theme-change'));
     }
     update();
   });

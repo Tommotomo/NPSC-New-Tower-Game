@@ -113,7 +113,7 @@ test('the right map follows the 1-2 mock: no sky blue or teal left inside, legen
 
 test('closing the notebook: the sweeping light is dimmed to about a third', () => {
   const css = readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
-  assert.match(css, /\.climber-book\.cb-leaving::after \{\s+background:linear-gradient\(90deg, rgba\(255,110,32,0\), rgba\(255,110,32,\.16\) 38%, rgba\(255,150,84,\.26\) 50%/);
+  assert.match(css, /\.climber-book\.cb-leaving::after \{\s+background:linear-gradient\(90deg, rgba\(var\(--d3-em-rgb, 255,110,32\),0\), rgba\(var\(--d3-em-rgb, 255,110,32\),\.16\) 38%, rgba\(var\(--d3-sub-rgb, 233,185,138\),\.26\) 50%/);
   assert.match(css, /@keyframes cb-sweep-out \{[^@]*to \{ translate:105vw 0; opacity:\.5; \} \}/);
 });
 
