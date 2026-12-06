@@ -6,6 +6,7 @@ import {playerEditor} from './player-editor.js';
 import {modelSettingsPanel, PROVIDER_NAMES} from './model-settings.js';
 import {mailState} from '../game/mail.js';
 import {MAIL_FREQUENCIES} from '../game/mail-data.js';
+import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
@@ -196,7 +197,27 @@ function mailSettingsSection(state, {busy, preview, modelStatus}) {
   </section>`;
 }
 
-export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
+function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBusy = false}) {
+  if (!state) return '';
+  const chronicle = chronicleState(state);
+  const enabled = chronicle.settings?.enabled !== false;
+  const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
+  const chapterCount = chronicle.chapters?.length || 0;
+  const noteCount = Object.keys(chronicle.characterNotes || {}).length;
+  const manualSpan = pendingChapterSpan(state, {force: true});
+  const canManual = Boolean(manualSpan && modelStatus?.phase === 'ready' && !summaryBusy && !state.pendingReply && !busy && !preview);
+  const manualLabel = summaryBusy ? '장 요약 작성 중…' : manualSpan ? `지금 요약하기 (${manualSpan.fromTurn}~${manualSpan.toTurn}턴)` : '요약할 새 구간 없음';
+  return `<section class="settings-card chronicle-settings-section"><h3>장기 기억 · 프롬프트 캐시</h3>
+    <p>약 ${CHAPTER_TURN_INTERVAL}턴마다 또는 층을 넘을 때 장면 모델과 같은 모델로 장(章) 요약(5~8줄)과 인물별 기억 쪽지(2~3줄 · 편지 왕래 포함)를 정리해 저장해.</p>
+    <p><small>저장된 장 요약 ${chapterCount}장 · 인물 기억 쪽지 ${noteCount}명 · 규칙 글과 개인 RP 지침은 제공사 방식에 맞춰 프롬프트 캐시 구간으로 자동 전송돼.</small></p>
+    <div class="settings-actions">
+      <button type="button" class="tower-btn ${enabled ? '' : 'secondary'}" data-act="chronicle-setting-toggle" data-id="enabled" aria-pressed="${enabled}"${disabled}>자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}</button>
+      <button type="button" class="tower-btn secondary" data-act="summarize-chapter"${canManual ? '' : ' disabled'}>${h(manualLabel)}</button>
+    </div>
+  </section>`;
+}
+
+export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
   if (editDraft && state) {
@@ -227,6 +248,7 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
         <div class="settings-actions">${actionButton('모델·API 키 설정','model-settings','adjustments','tower-btn secondary')}</div>
       </section>
       ${mailSettingsSection(state,{busy,preview,modelStatus})}
+      ${chronicleSettingsSection(state,{busy,preview,modelStatus,summaryBusy})}
       <div class="settings-card">${requestHistorySection(requestHistory)}</div>
     </div>
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-saves" aria-labelledby="settings-drawer-tab-saves" data-settings-panel="saves"${selected === 'saves' ? '' : ' hidden'}>

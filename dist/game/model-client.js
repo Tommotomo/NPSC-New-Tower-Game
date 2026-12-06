@@ -68,7 +68,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
   async function request(path, method, body, timeout, controller = new AbortController(), onTelemetry, onStage) {
     const timer = setTimeout(() => controller.abort(),timeout);
     try {
-      const generation = path === 'scene' || path === 'guide' || path === 'letter';
+      const generation = path === 'scene' || path === 'guide' || path === 'letter' || path === 'summary';
       const accept = generation ? 'application/x-ndjson, application/json' : 'application/json';
       if (generation) onStage?.('requesting');
       const response = await send('/api/game-model/' + path,{
@@ -98,7 +98,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
           throw Object.assign(new Error('장면 생성 요청을 중단했어. 같은 턴을 다시 받거나 기본 서술로 마칠 수 있어.'),{code:'cancelled'});
         }
         if (controller.signal.reason === 'pagehide') throw Object.assign(new Error('장면 요청이 중단됐어. 기록에서 같은 턴을 다시 받을 수 있어.'),{code:'cancelled'});
-        throw new Error(path === 'scene' || path === 'guide' || path === 'letter' ? '모델 응답 시간이 지났어. 사용 내역을 확인한 뒤 다시 받아 줘.' : '게임 모델 서버의 응답 시간이 지났어.');
+        throw new Error(path === 'scene' || path === 'guide' || path === 'letter' || path === 'summary' ? '모델 응답 시간이 지났어. 사용 내역을 확인한 뒤 다시 받아 줘.' : '게임 모델 서버의 응답 시간이 지났어.');
       }
       if (error instanceof TypeError) throw new Error('게임 모델 서버에 연결하지 못했어. 연결 상태를 확인해 줘.');
       throw error;
@@ -140,8 +140,9 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
   async function generate(path, {system,prompt,useGuide,targetProvider,targetModel} = {}, {signal, onTelemetry, onStage, onStart} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
+    const isSummary = path === 'summary';
     if (generations.has(path)) {
-      throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
+      throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : isSummary ? '이전 장 요약의 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
     }
     if (status.phase !== 'ready' && !(isLetter && targetProvider && targetModel)) throw new Error('게임 설정에서 모델과 API 키를 먼저 등록해 줘.');
     if (typeof system !== 'string' || !system.trim() || system.length > SYSTEM_LIMIT ||
@@ -156,7 +157,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     };
     const controller = new AbortController();
     const stop = () => controller.abort('cancel-guide');
-    if (signal?.aborted) throw new Error(isLetter ? '편지 요청을 중단했어.' : '캐릭터 가이드 요청을 중단했어.');
+    if (signal?.aborted) throw new Error(isLetter ? '편지 요청을 중단했어.' : isSummary ? '장 요약 요청을 중단했어.' : '캐릭터 가이드 요청을 중단했어.');
     signal?.addEventListener('abort',stop,{once:true});
     generations.set(path,controller);
     try {
@@ -166,6 +167,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
           typeof result.provider !== 'string' || !result.provider || typeof result.model !== 'string' || !result.model) {
         throw new Error(guide ? '모델이 캐릭터 가이드를 완성하지 못했어. 같은 답변으로 다시 시도해 줘.'
           : isLetter ? '모델이 편지를 끝까지 완성하지 못했어. 봉투는 닫힌 채 남았으니 다시 뜯거나 기본 서술로 읽어 줘.'
+          : isSummary ? '모델이 장 요약을 끝까지 완성하지 못했어. 잠시 후 다시 시도할 수 있어.'
           : '모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.');
       }
       return {text:result.text.trim(),provider:result.provider,model:result.model,
@@ -183,7 +185,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
   }
 
   async function runGeneration(path, input, options = {}) {
-    const method = path === 'guide' ? 'guide' : path === 'letter' ? 'letter' : 'generate';
+    const method = path === 'guide' ? 'guide' : path === 'letter' ? 'letter' : path === 'summary' ? 'summary' : 'generate';
     const sendGeneration = settings => local
       ? local[method](input,settings)
       : generate(path,input,settings);
@@ -195,7 +197,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
       : status;
     const start = () => {
       attempt ??= history.begin({
-        kind:path === 'guide' ? 'guide' : path === 'letter' ? 'letter' : context.kind === 'opening' ? 'opening' : 'scene',
+        kind:path === 'guide' ? 'guide' : path === 'letter' ? 'letter' : path === 'summary' ? 'summary' : context.kind === 'opening' ? 'opening' : 'scene',
         turn:context.turn, playerName:context.playerName,
       },input,modelMeta);
     };
@@ -245,5 +247,6 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     generate:(input,options) => runGeneration('scene',input,options),
     guide:(input,options) => runGeneration('guide',input,options),
     letter:(input,options) => runGeneration('letter',input,options),
+    summary:(input,options) => runGeneration('summary',input,options),
   };
 }

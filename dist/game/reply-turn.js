@@ -23,6 +23,7 @@ import {ROOM_TRIP_MINUTES,enterRoomOnArrival,roomTripTarget} from './special-roo
 import {NPC_ROOM_TRIP_MINUTES,enterNpcRoomOnArrival,npcRoomTripTarget} from './tower-npc.js';
 import {DISTRICT_TRIP_MINUTES,districtMoveFromWords,districtTripTarget,enterDistrictOnArrival,inDistrict} from './districts.js';
 import {syncMailState} from './mail.js';
+import {mergeChronicleForward} from './chapter-memory.js';
 
 export { needsOpeningChoice };
 export {completedSceneTarget,buildCompletedSceneRequest,replaceCompletedScene} from './completed-scene.js';
@@ -436,6 +437,7 @@ export function finishScene(state, id, result) {
     state.items = next.items;
     state.completed = next.completed;
     state.practice = next.practice;
+    mergeChronicleForward(next.field, state.field);
     state.field = next.field;
     state.tower = next.tower;
     state.career = next.career;

@@ -1,7 +1,9 @@
-import {characterCount, GUIDE_ALLOWANCE, SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
+import {characterCount, GUIDE_ALLOWANCE, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
+import {applySummaryPlainFormat,applySummarySchema,SUMMARY_MAX_OUTPUT,summaryResponseSchema} from './summary-schema.js';
+import {applySystemWithCache,isPromptCacheKeyError} from './prompt-cache.js';
 import {classifyProviderBadRequest} from './provider-errors.js';
 
 // HTTP adapters for the four API providers supported by the game's model settings.
@@ -79,7 +81,9 @@ async function request(url, options, fetcher, observer) {
     // Google reports invalid API credentials as INVALID_ARGUMENT with this typed reason.
     const failure=classifyProviderBadRequest(data);
     if (failure.code==='invalid_key') throw invalidKey();
-    throw new ModelProviderError(failure.code,400,failure.message);
+    const err = new ModelProviderError(failure.code,400,failure.message);
+    if (isPromptCacheKeyError(data)) err.cacheKeyRejected = true;
+    throw err;
   }
   throw unavailable();
 }
@@ -158,22 +162,27 @@ export function getProviderModels({provider, key, signal}, fetcher = fetch) {
   return withDeadline(signal, 25_000, current => catalog(provider, key, current, fetcher));
 }
 
-function sceneRequest(provider, model, system, prompt, outputCap = maxOutput) {
+function sceneRequest(provider, model, system, prompt, outputCap = maxOutput, {kind = 'scene', roleplayInstructions = '', allowCacheKey = true} = {}) {
   if (!validProviderModel(provider, model)) throw new ModelProviderError('invalid_model', 400, '모델 ID를 확인해 줘.');
-  if (typeof system !== 'string' || !system.trim() || typeof prompt !== 'string' || !prompt.trim() || characterCount(system) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(system) + prompt.length > SCENE_LIMIT + GUIDE_ALLOWANCE) {
+  const fullSystem = roleplayInstructions?.trim() ? systemWithInstructions(system, roleplayInstructions) : system;
+  if (typeof system !== 'string' || !system.trim() || typeof prompt !== 'string' || !prompt.trim() || characterCount(fullSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(fullSystem) + prompt.length > SCENE_LIMIT + GUIDE_ALLOWANCE) {
     throw new ModelProviderError('invalid_input', 400, '게임의 장면 요청을 확인해 줘.');
   }
+  let url, body;
   if (provider === 'gemini') {
     const id = model.replace(/^models\//, '');
-    return {url:providers.gemini.catalog+'/'+encodeURIComponent(id)+':streamGenerateContent?alt=sse',
-      body:{systemInstruction:{parts:[{text:system}]}, contents:[{role:'user',parts:[{text:prompt}]}], generationConfig:{maxOutputTokens:outputCap}}};
+    url = providers.gemini.catalog+'/'+encodeURIComponent(id)+':streamGenerateContent?alt=sse';
+    body = {systemInstruction:{parts:[{text:''}]}, contents:[{role:'user',parts:[{text:prompt}]}], generationConfig:{maxOutputTokens:outputCap}};
+  } else if (provider === 'anthropic') {
+    url = providers.anthropic.generate;
+    body = {model, system:'', messages:[{role:'user', content:prompt}], stream:true, max_tokens:outputCap};
+  } else {
+    url = providers[provider].generate;
+    body = {model, stream:true, messages:[{role:'system', content:''}, {role:'user', content:prompt}],
+      [provider === 'openrouter' ? 'max_tokens' : 'max_completion_tokens']:outputCap};
   }
-  const messages = [{role:'user', content:prompt}];
-  if (provider === 'anthropic') {
-    return {url:providers.anthropic.generate,body:{model, system, messages, stream:true, max_tokens:outputCap}};
-  }
-  return {url:providers[provider].generate, body:{model, stream:true, messages:[{role:'system', content:system}, ...messages],
-    [provider === 'openrouter' ? 'max_tokens' : 'max_completion_tokens']:outputCap}};
+  applySystemWithCache(body, provider, model, {system, roleplayInstructions, kind, allowCacheKey});
+  return {url, body};
 }
 
 function sceneDelta(provider, packet) {
@@ -242,20 +251,25 @@ async function readScene(provider, response, signal, observer) {
   }
 }
 
-export async function generateModelScene({provider, key, model, system, prompt, signal,onTelemetry,kind='scene'}, fetcher = fetch) {
+export async function generateModelScene({provider, key, model, system, roleplayInstructions = '', prompt, signal, onTelemetry, kind = 'scene'}, fetcher = fetch) {
   const headers = {...apiHeaders(provider, key), 'Content-Type':'application/json', Accept:'text/event-stream'};
   const isLetter = kind === 'letter';
-  const outputCap = isLetter ? LETTER_MAX_OUTPUT : maxOutput;
-  const responseSchema = isLetter ? letterResponseSchema() : kind === 'scene' ? sceneResponseSchema(prompt) : null;
+  const isSummary = kind === 'summary';
+  const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : maxOutput;
+  const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : kind === 'scene' ? sceneResponseSchema(prompt) : null;
   let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
+  let allowCacheKey = true;
   const observer = observeGeneration(onTelemetry,key);
   try {
     return await withDeadline(signal, 180_000, async current => {
       for (;;) {
-        const {url, body} = sceneRequest(provider, model, system, prompt, outputCap);
+        const {url, body} = sceneRequest(provider, model, system, prompt, outputCap, {kind, roleplayInstructions, allowCacheKey});
         if (isLetter) {
           if (mode === 'schema') applyLetterSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyLetterPlainFormat(body, provider);
+        } else if (isSummary) {
+          if (mode === 'schema') applySummarySchema(body, provider, responseSchema);
+          else if (mode === 'plain') applySummaryPlainFormat(body, provider);
         } else {
           if (mode === 'schema') applyResponseSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyPlainFormat(body, provider, responseSchema);
@@ -266,9 +280,13 @@ export async function generateModelScene({provider, key, model, system, prompt, 
           observer?.sent(provider,model,body);
           const response=await sent;
           const text=await readScene(provider,response,current,observer);
-          const outText = isLetter ? text : decodeResponseText(text,provider,responseSchema,mode);
+          const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode);
           return {text:outText,provider,model,...(observer ? {telemetry:observer.latest} : {})};
         } catch (error) {
+          if (provider === 'openai' && allowCacheKey && error?.cacheKeyRejected) {
+            allowCacheKey = false;
+            continue;
+          }
           // A schema the provider cannot compile is rejected before generation and is not billed.
           if (mode!=='schema' || error?.code!=='schema_too_complex') throw error;
           rememberSchemaTooComplex(provider,model);

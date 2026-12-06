@@ -2,6 +2,8 @@ import {characterCount, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TE
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
+import {applySummaryPlainFormat,applySummarySchema,SUMMARY_MAX_OUTPUT,summaryResponseSchema} from './summary-schema.js';
+import {applySystemWithCache,isPromptCacheKeyError} from './prompt-cache.js';
 import {classifyProviderBadRequest,providerErrorMessage} from './provider-errors.js';
 
 const STORAGE_KEY = 'npsc:tower:local-model-settings';
@@ -124,7 +126,9 @@ async function fetchProvider(url, options, fetcher, observer) {
   if (response.status === 404) throw failure('invalid_model',404);
   if (response.status === 400) {
     const classified=classifyProviderBadRequest(body);
-    throw failure(classified.code,classified.code==='invalid_key' ? 401 : 400,classified.message);
+    const err = failure(classified.code,classified.code==='invalid_key' ? 401 : 400,classified.message);
+    if (isPromptCacheKeyError(body)) err.cacheKeyRejected = true;
+    throw err;
   }
   throw failure('provider_unavailable',response.status,'모델 제공사 응답 오류(' + response.status + '). 잠시 후 다시 시도해 줘.');
 }
@@ -241,8 +245,9 @@ export function createLocalModelClient({
   async function generate(path, {system, prompt, useGuide, targetProvider, targetModel} = {}, {signal,onTelemetry,onStage} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
+    const isSummary = path === 'summary';
     if (generations.has(path)) {
-      throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
+      throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : isSummary ? '이전 장 요약의 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
     }
     const data = read();
     const {keys, roleplayInstructions} = data;
@@ -255,6 +260,7 @@ export function createLocalModelClient({
       throw new Error('모델 요청의 형식이나 길이를 확인해 줘.');
     }
     const includeGuide = path === 'scene' || (isLetter && useGuide === true);
+    const activeGuide = includeGuide ? roleplayInstructions : '';
     const finalSystem = includeGuide ? systemWithInstructions(system, roleplayInstructions) : system;
     if (characterCount(finalSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(finalSystem) + prompt.length > SCENE_LIMIT + GUIDE_ALLOWANCE) {
       throw new Error('요청 길이가 모델 한도를 넘었어.');
@@ -267,11 +273,12 @@ export function createLocalModelClient({
     const timer = setTimeout(() => controller.abort('timeout'), 180_000);
     generations.set(path, controller);
     const observer=observeGeneration(onTelemetry,key);
-    const outputCap = isLetter ? LETTER_MAX_OUTPUT : maxOutput;
+    const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : maxOutput;
     try {
       const headers = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: 'application/json'};
-      const responseSchema = isLetter ? letterResponseSchema() : guide ? null : sceneResponseSchema(prompt);
+      const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : guide ? null : sceneResponseSchema(prompt);
       let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
+      let allowCacheKey = true;
       let response;
       for (;;) {
         let url, body;
@@ -279,24 +286,28 @@ export function createLocalModelClient({
           const id = model.replace(/^models\//, '');
           url = PROVIDERS.gemini.catalog + '/' + encodeURIComponent(id) + ':generateContent';
           body = {
-            systemInstruction: {parts: [{text: finalSystem}]},
+            systemInstruction: {parts: [{text: ''}]},
             contents: [{role: 'user', parts: [{text: prompt}]}],
             generationConfig: {maxOutputTokens: outputCap},
           };
         } else if (provider === 'anthropic') {
           url = PROVIDERS.anthropic.generate;
-          body = {model, system: finalSystem, messages: [{role: 'user', content: prompt}], max_tokens: outputCap};
+          body = {model, system: '', messages: [{role: 'user', content: prompt}], max_tokens: outputCap};
         } else {
           url = PROVIDERS[provider].generate;
           body = {
             model,
-            messages: [{role: 'system', content: finalSystem}, {role: 'user', content: prompt}],
+            messages: [{role: 'system', content: ''}, {role: 'user', content: prompt}],
             [provider === 'openrouter' ? 'max_tokens' : 'max_completion_tokens']: outputCap,
           };
         }
+        applySystemWithCache(body, provider, model, {system, roleplayInstructions: activeGuide, kind: path, allowCacheKey});
         if (isLetter) {
           if (mode === 'schema') applyLetterSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyLetterPlainFormat(body, provider);
+        } else if (isSummary) {
+          if (mode === 'schema') applySummarySchema(body, provider, responseSchema);
+          else if (mode === 'plain') applySummaryPlainFormat(body, provider);
         } else {
           if (mode === 'schema') applyResponseSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyPlainFormat(body, provider, responseSchema);
@@ -308,6 +319,10 @@ export function createLocalModelClient({
           response=await sent;
           break;
         } catch (error) {
+          if (provider === 'openai' && allowCacheKey && error?.cacheKeyRejected) {
+            allowCacheKey = false;
+            continue;
+          }
           // A schema the provider cannot compile is rejected before generation and is not billed.
           if (mode!=='schema' || error?.code!=='schema_too_complex') throw error;
           rememberSchemaTooComplex(provider,model);
@@ -326,10 +341,11 @@ export function createLocalModelClient({
           choice?.message?.refusal || !['stop','end_turn','stop_sequence'].includes(String(finish).toLowerCase())) {
         const message = guide ? '모델이 캐릭터 가이드를 완성하지 못했어. 같은 답변으로 다시 시도해 줘.'
           : isLetter ? '모델이 편지를 끝까지 완성하지 못했어. 봉투는 닫힌 채 남았으니 다시 뜯거나 기본 서술로 읽어 줘.'
+          : isSummary ? '모델이 장 요약을 끝까지 완성하지 못했어. 잠시 후 다시 시도할 수 있어.'
           : '모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.';
         throw Object.assign(new Error(message), {code:'incomplete_scene'});
       }
-      const outText = isLetter ? text : decodeResponseText(text,provider,responseSchema,mode);
+      const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode);
       return {text:outText,provider,model,...(observer ? {telemetry:observer.latest} : {})};
     } catch (error) {
       if (controller.signal.aborted) {
@@ -337,6 +353,7 @@ export function createLocalModelClient({
         const userCancel=controller.signal.reason==='user-cancel';
         const message=timeout ? '모델 응답 시간이 지났어. 사용 내역을 확인한 뒤 다시 받아 줘.' :
           guide ? '캐릭터 가이드 요청을 중단했어.' :
+          isSummary ? '장 요약 요청을 중단했어.' :
           userCancel ? '장면 생성 요청을 중단했어. 같은 턴을 다시 받거나 기본 서술로 마칠 수 있어.' :
           '장면 요청이 중단됐어. 기록에서 같은 턴을 다시 받을 수 있어.';
         error=Object.assign(new Error(message),{code:timeout ? 'provider_timeout' : 'cancelled'});
@@ -429,6 +446,7 @@ export function createLocalModelClient({
     generate: (input, options) => generate('scene', input, options),
     guide: (input, options) => generate('guide', input, options),
     letter: (input, options) => generate('letter', input, options),
+    summary: (input, options) => generate('summary', input, options),
     cancelGeneration(reason = 'user-cancel') {
       let cancelled = false;
       for (const controller of generations.values()) {

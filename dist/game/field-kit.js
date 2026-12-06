@@ -16,6 +16,7 @@ import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
 import {EXPEDITION_ACTIONS,performExpeditionAction} from './guild-expedition.js';
 import {EXPEDITION_KEEPSAKE_ITEMS} from './guild-expedition-data.js';
 import {GAZETTE_ACTIONS,GAZETTE_ITEMS,performGazetteAction} from './guild-gazette.js';
+import {validChronicle} from './chapter-memory.js';
 import {
   dungeonOreItems,
   enhanceEquipment,
@@ -586,6 +587,7 @@ export function validField(state) {
   if (!validStroll(f.stroll)) return false;
   if (f.mail !== undefined && !validMail(f.mail)) return false;
   if (f.guild !== undefined && !validGuild(f.guild)) return false;
+  if (f.chronicle !== undefined && !validChronicle(f.chronicle)) return false;
   if (!validEnhancements(f.enhancements) || !validMinedFloors(f.minedFloors)) return false;
   if (!validTraining(f.training) || !validElixirs(f.elixirs) || !validFacilities(f.facilities)
       || !validSupplyDay(f.lastSupplyDay) || !validCompanionBonuses(f.companionBonuses)) return false;

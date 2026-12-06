@@ -4,7 +4,7 @@ import {providerErrorMessage} from '../game/provider-errors.js';
 
 const tokenFormat=new Intl.NumberFormat('ko-KR');
 const encoder=new TextEncoder();
-const kinds={opening:'첫 장면',scene:'장면 진행',guide:'등반자 가이드',letter:'편지'};
+const kinds={opening:'첫 장면',scene:'장면 진행',guide:'등반자 가이드',letter:'편지',summary:'장 요약'};
 const statuses={pending:'응답 대기',received:'응답 수신',failed:'요청 실패',interrupted:'요청 중단'};
 
 function tokenValue(value) {
@@ -40,9 +40,17 @@ function requestRow(record) {
   const context=[Number.isSafeInteger(turn) ? turn+'턴' : '',kinds[kind] || '모델 요청',playerName].filter(Boolean).join(' · ');
   const modelName=[PROVIDER_NAMES[provider] || provider,model].filter(Boolean).join(' · ') || '모델 미확인';
   const actual=usage && record.usageFinal===false ? '중간 집계' : '실제';
-  const tokenLabel=usage?.total!=null ? actual+' 합계 '+tokenValue(usage.total)+' 토큰'
+  const cacheTag=usage?.cacheRead>0 ? ` · 캐시 적중 ${tokenValue(usage.cacheRead)}` : '';
+  const tokenLabel=usage?.total!=null ? actual+' 합계 '+tokenValue(usage.total)+' 토큰'+cacheTag
     : estimatedInput!=null ? '입력 추정 '+tokenValue(estimatedInput)+' 토큰' : '토큰 미제공';
-  const rows=[[actual+' 입력',usage?.input],[actual+' 출력',usage?.output],[actual+' 합계',usage?.total],['입력 추정',estimatedInput]];
+  const rows=[
+    [actual+' 입력',usage?.input],
+    ...(usage?.cacheRead!=null ? [['캐시 적중',usage.cacheRead]] : []),
+    ...(usage?.cacheWrite!=null ? [['캐시 저장',usage.cacheWrite]] : []),
+    [actual+' 출력',usage?.output],
+    [actual+' 합계',usage?.total],
+    ['입력 추정',estimatedInput],
+  ];
   const failure=status==='failed' ? providerErrorMessage(record.failureCode) || '실패 이유가 기록되지 않았어.' : '';
   return `<li><details class="request-row" data-history-key="request/${h(id)}">
     <summary><span class="request-context">${h(context)}</span> <span class="request-state">${h(statuses[status] || '상태 미확인')}</span>

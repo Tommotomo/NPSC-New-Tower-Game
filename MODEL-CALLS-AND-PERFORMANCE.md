@@ -4,7 +4,17 @@
 
 ## 1. 모델을 호출하는 기능
 
-모든 생성 요청은 `game/model-client.js`의 `generate`(장면), `guide`(가이드), `letter`(편지) 세 경로로만 나간다. 배포 서버에서는 `/api/game-model/scene|guide|letter`를 거쳐 Worker가 제공사를 호출하고(키는 D1 vault), 정적 호스팅에서 서버가 404/405를 반환하면 `game/local-model-store.js`가 브라우저에서 제공사를 직접 호출한다(키는 localStorage). 장면 출력 상한 4,096토큰(편지는 `LETTER_MAX_OUTPUT` 1,200토큰), 클라이언트 대기 190초, system 12,000자 / 전체 32,000자, 경로별 동시 요청 1건이며, `letter`는 장면 생성과 같은 분당 6회 한도를 공유한다. 요청마다 `model-request-history`에 기록된다.
+모든 생성 요청은 `game/model-client.js`의 `generate`(장면), `guide`(가이드), `letter`(편지), `summary`(장 요약) 네 경로로만 나간다. 배포 서버에서는 `/api/game-model/scene|guide|letter|summary`를 거쳐 Worker가 제공사를 호출하고(키는 D1 vault), 정적 호스팅에서 서버가 404/405를 반환하면 `game/local-model-store.js`가 브라우저에서 제공사를 직접 호출한다(키는 localStorage). 장면 출력 상한 4,096토큰(편지는 `LETTER_MAX_OUTPUT` 1,200토큰, 장 요약은 `SUMMARY_MAX_OUTPUT` 1,600토큰), 클라이언트 대기 190초, system 12,000자 / 전체 32,000자, 경로별 동시 요청 1건이며, `letter`와 `summary`는 장면 생성과 같은 분당 6회 한도를 공유한다. 요청마다 `model-request-history`에 기록된다.
+
+### 1-0. 프롬프트 캐시 (`game/prompt-cache.js`)
+
+장면 생성(`scene`) 및 개인 RP 지침을 켠 편지(`letter`, `useGuide: true`)에서는 개인 RP 지침 블록 · 고정 게임 규칙 블록 · 턴별 동적 규칙 블록을 안정적인 접두사 순서로 분리해 전송한다.
+
+- **Anthropic**: `system`을 content block 배열로 보내고 개인 RP 지침·고정 규칙·일반 턴 규칙에 `cache_control: {"type":"ephemeral"}`을 붙인다(일회성 재작성 지침은 제외, 최대 3개 중단점).
+- **OpenRouter**: `anthropic/*` 모델에는 `messages[0].content`에 `cache_control: {"type":"ephemeral"}` 블록을 붙이고, 그 외 모델은 비호환 404를 피하기 위해 고정 접두사 문자열(암묵적 캐시)로 보낸다.
+- **OpenAI**: 고정 접두사 문자열과 함께 캐시 지원 모델군(`gpt-4o`, `gpt-4.1`, `gpt-5`, `o1`, `o3`, `o4`)에 비식별 `prompt_cache_key`를 붙인다(400 거절 시 자동 제거 후 1회 재시도).
+- **Gemini**: 고정 접두사 `systemInstruction`으로 암묵적 프리픽스 캐시를 유지한다.
+- **계측**: 모든 제공사의 캐시 적중·저장 토큰(`cacheRead`, `cacheWrite`)을 `provider-telemetry.js`와 「AI 요청 기록 · 토큰」에서 확인한다.
 
 ### 1-1. 생성 요청 (과금 발생)
 
@@ -16,6 +26,7 @@
 | 첫 장면(오프닝) 생성 | 캐릭터 만들기 → 시작 | `characterStart.save` → `generateProfileOpening` | 모델 상태가 `ready`일 때. 저장 실패 시 sessionStorage의 결과를 재사용해 두 번 과금하지 않음 |
 | 오프닝 다시 받기 | 첫 턴에서 다시 받기 | `fetchSceneReply` → `buildRegenerateOpeningRequest` | 다시 받기 대상이 `opening`일 때 |
 | 편지 봉투 뜯기 · 다시 쓰기 | 등반자 수첩 Ⅳ 편지함 (`뜯어 읽기`, `다시 쓰기`) | `handleMailUnseal` / `handleMailRewrite` → `buildMailRequest` → `modelClient.letter` (`/api/game-model/letter`) | 안 뜯은 봉투(통지 제외)에 저장 원고가 없고 서신 모델이 연결되어 있을 때(또는 다시 쓰기 요청 시). 출력 상한 1,200토큰, 문맥 약 4,500자, 개인 RP 지침은 기본 끔(`useGuide`). `게임 설정 → 서신 받을 모델`에서 장면 모델과 별도 지정 가능하며, `field.mail.bodies`에 보관되어 턴 되감기 후 재열람 시 재호출하지 않음 |
+| 장(章) 요약 · 인물 기억 쪽지 | AI 모드 25턴 경과 · 층/구역 경계 이동 시 자동(비동기), 일지·설정에서 수동 실행 | `runChapterSummary` → `buildChapterSummaryRequest` → `modelClient.summary` (`/api/game-model/summary`) | `ui.replyMode === 'ai'`, 자동 장 요약 켜짐, 장면 모델 연결 시. **장면 모델과 같은 모델**을 사용하며 개인 RP 지침은 붙이지 않고 출력 상한 1,600토큰. 사적인 시트 열람·미발송 초안·미배달/미열람 편지를 제외한 턴 기록과 전달·열람된 편지 왕래를 모아 `field.chronicle`에 장 요약(5~8줄)과 인물별 기억 쪽지(2~3줄)를 저장. 매 턴 최근 4장(+이전 장 색인·일치 옛 장)과 현재 자리에 있는 인물의 기억 쪽지만 전송 |
 | 캐릭터 가이드 | 없음 | `modelClient.guide`, 서버 `resource === 'guide'` | **호출하는 UI가 없음.** 클라이언트·서버·로컬 폴백에 경로만 남아 있다 |
 
 ### 1-2. 제공사 API를 부르지만 생성은 아닌 요청

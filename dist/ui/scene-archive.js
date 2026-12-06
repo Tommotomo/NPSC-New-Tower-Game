@@ -175,9 +175,10 @@ export function refreshOpenJournal(host,html) {
   template.innerHTML = html;
   const field = journal.querySelector('[data-journal-search]');
   if (field && field !== document.activeElement) field.value = template.content.querySelector('[data-journal-search]').value;
-  const open = new Set([...journal.querySelectorAll('.journal-exchange[open]')].map(node => node.dataset.exchange));
+  const exchangeKey = node => node.dataset.exchange || node.dataset.chronicleChapter || node.dataset.chroniclePerson || '';
+  const open = new Set([...journal.querySelectorAll('.journal-exchange[open]')].map(exchangeKey).filter(Boolean));
   const focused = document.activeElement?.closest('.journal-exchange');
-  for (const selector of ['[data-journal-results]','[data-journal-facts]']) {
+  for (const selector of ['[data-journal-results]','[data-journal-chronicle]','[data-journal-facts]']) {
     const current = journal.querySelector(selector);
     const next = template.content.querySelector(selector);
     if (current && next) {
@@ -186,12 +187,16 @@ export function refreshOpenJournal(host,html) {
         const nextForm = next.querySelector('.log-edit-form');
         if (activeForm && nextForm && activeForm.dataset.editLogId === nextForm.dataset.editLogId) continue;
       }
-      for (const node of next.querySelectorAll('.journal-exchange')) node.open = open.has(node.dataset.exchange);
+      for (const node of next.querySelectorAll('.journal-exchange')) {
+        const k = exchangeKey(node);
+        if (k && open.has(k)) node.open = true;
+      }
       if (current.innerHTML !== next.innerHTML) current.replaceChildren(...next.childNodes);
     }
   }
   if (focused && !focused.isConnected) {
-    const match = [...journal.querySelectorAll('.journal-exchange')].find(node => node.dataset.exchange === focused.dataset.exchange);
+    const key = exchangeKey(focused);
+    const match = key && [...journal.querySelectorAll('.journal-exchange')].find(node => exchangeKey(node) === key);
     match?.querySelector('summary')?.focus({preventScroll:true});
   }
   return true;

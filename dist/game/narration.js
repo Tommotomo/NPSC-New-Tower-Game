@@ -45,6 +45,7 @@ import { readChoicePair } from './choices.js';
 import { castPerson, characterSpeechSamples, mentionedPeople, offstageReferences } from './cast-library.js';
 import { castCanon } from './cast-canon-data.js';
 import { recallScenes, sceneSpeaker } from './scene-memory.js';
+import { storyChaptersForPrompt, characterMemoriesForPrompt } from './chapter-memory.js';
 import { PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS } from './player-profile.js';
 import { cityLoreForScene, cityName } from './city-lore.js';
 import { localSceneRule } from './town-climate.js';
@@ -395,6 +396,13 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
   const dossier={fullNames:dossierSubjects(state,current,addressed),subjects:new Set(roster.present),words};
   const freeAction=!current.player.sceneAction || current.player.sceneAction==='act';
   const recalledScenes=freeAction ? recalledExchanges(state,words,previousTurns,current.player.turn) : [];
+  const {storyChapters, earlierChapterIndex} = !sheetInquiry && !chosenOpening
+    ? storyChaptersForPrompt(state, {beforeTurn: current.player.turn, query: freeAction ? words : ''})
+    : {storyChapters: [], earlierChapterIndex: []};
+  const presentForMemory = [...new Set([state.encounter, state.companion, ...roster.present].filter(Boolean))];
+  const characterMemories = !sheetInquiry && !chosenOpening
+    ? characterMemoriesForPrompt(state, presentForMemory, {beforeTurn: current.player.turn})
+    : [];
   const weather = state.clock ? worldWeather(state) : null;
   const combatEnv = expedition ? environmentalCombatModifiers(state) : null;
   const partyMembersHealth = roster.travellers
@@ -439,6 +447,9 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
       cleared:state.tower.clearedFloors.includes(state.tower.activeFloor),...(mapInquiry ? {observedFloors:state.tower.observedFloors,clearedFloors:state.tower.clearedFloors} : {})}
       : city ? {trainingThresholdCompleted:state.completed} : { objective: PRACTICE.objective, documentRead: state.practice.prepared, previousOrCurrentAttempts: state.practice.attempts, completed: state.completed, potionCount: state.items[PRACTICE.rewardId] },
     fieldKit:fieldPrompt(field,current,publicContext.at(-1),sheetInquiry),
+    ...(earlierChapterIndex.length ? {earlierChapterIndex} : {}),
+    ...(storyChapters.length ? {storyChapters} : {}),
+    ...(characterMemories.length ? {characterMemories} : {}),
     previousTurns,
     recalledScenes,
     cityLore: arrival ? cityLore.filter(section=>section.cityId===here.id) : cityLore,
@@ -549,11 +560,21 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
   }
   // Keep the latest exchange, active speaker voices, and full current input.
   // Trim supplementary evidence farthest from the player's immediate subject first.
-  for (const optional of [scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,scene.roster.priorTies,scene.confirmedRelationships,scene.playerAffinities,...(scene.relationshipTokens ? [scene.relationshipTokens] : [])]) {
+  for (const optional of [scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,scene.roster.priorTies,scene.confirmedRelationships,scene.playerAffinities,...(scene.relationshipTokens ? [scene.relationshipTokens] : []),...(scene.earlierChapterIndex ? [scene.earlierChapterIndex] : [])]) {
     while (optional.length && tooLong()) {
       optional.pop();
       prompt = JSON.stringify(scene);
     }
+  }
+  while (scene.storyChapters?.length && tooLong()) {
+    scene.storyChapters.shift();
+    if (!scene.storyChapters.length) delete scene.storyChapters;
+    prompt = JSON.stringify(scene);
+  }
+  while (scene.characterMemories?.length && tooLong()) {
+    scene.characterMemories.pop();
+    if (!scene.characterMemories.length) delete scene.characterMemories;
+    prompt = JSON.stringify(scene);
   }
   if (tooLong()) {
     // A full ledger can exceed the bridge limit even with the shortest

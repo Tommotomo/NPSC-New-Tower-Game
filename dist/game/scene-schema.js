@@ -1,5 +1,6 @@
 // One wire contract for the hosted and browser-direct provider adapters.
 import {readSceneObject} from './scene-response.js';
+import {appendSystemSuffix} from './prompt-cache.js';
 
 const text = {type:'string'};
 const integer = {type:'integer'};
@@ -75,7 +76,7 @@ export function applyResponseSchema(body, provider, schema) {
   if (provider==='gemini') Object.assign(body.generationConfig,{responseMimeType:'application/json',responseJsonSchema:schema});
   else if (provider==='anthropic') {
     body.output_config={format:{type:'json_schema',schema:anthropicSchema(schema)}};
-    body.system=(body.system || '')+anthropicFormatInstructions;
+    appendSystemSuffix(body, 'anthropic', anthropicFormatInstructions);
   }
   else {
     body.response_format={type:'json_schema',json_schema:{name:'tower_scene_v1',strict:true,schema}};
@@ -128,11 +129,7 @@ export function plainFormatInstructions(schema) {
 }
 
 export function applyPlainFormat(body, provider, schema) {
-  const extra=plainFormatInstructions(schema);
-  if (provider==='gemini') body.systemInstruction.parts[0].text+=extra;
-  else if (provider==='anthropic') body.system=(body.system || '')+extra;
-  else body.messages[0].content+=extra;
-  return body;
+  return appendSystemSuffix(body, provider, plainFormatInstructions(schema));
 }
 
 // Without a provider grammar a model may leave out empty keys. Fill only values

@@ -7,6 +7,7 @@ import {towerNpcs} from './tower-npc-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
 import {recallScenes} from './scene-memory.js';
+import {characterMemoryLinesForPerson} from './chapter-memory.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
 import {canaanSceneRule, CANAAN_EXECUTIVES} from './canaan.js';
 import {getJobView} from './job-system.js';
@@ -310,6 +311,13 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     secretRule = canaanSceneRule(fakeState);
   }
 
+  const memoryNotes = targetName
+    ? characterMemoryLinesForPerson(state, targetName).map(line => clip(`[기억 쪽지] ${line}`, 180))
+    : [];
+  const shared = targetName
+    ? [...memoryNotes, ...sharedSceneExcerpts(state, targetName, playerLetterText)]
+    : [];
+
   const context = {
     letter: {
       kind: entry.kind,
@@ -321,7 +329,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     senderNow: buildSenderNowBlock(state, entry),
     recipient: buildRecipientBlock(state),
     bond: buildBondBlock(state, entry),
-    shared: targetName ? sharedSceneExcerpts(state, targetName, playerLetterText) : [],
+    shared,
     heard: buildHeardNews(state, entry),
     ...(playerLetterText ? {playerLetter: playerLetterText} : {}),
     ...(pastLetters.length ? {pastLetters} : {}),

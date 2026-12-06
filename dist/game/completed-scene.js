@@ -3,6 +3,7 @@ import {localDeletedAnswer,localDeletedAnswerIsRecord} from './deleted-answer-lo
 import {settleBondEvent} from './bond-events.js';
 import {validateRecord} from './engine.js';
 import {captureTurnDomain,mergeTurnCheckpoint} from './turn-rewind.js';
+import {mergeChronicleForward} from './chapter-memory.js';
 
 // These are the authoritative fields that staging and confirming an action can change.
 // The transcript prefix, avatar, and unrelated slot/UI metadata are never stored twice.
@@ -10,6 +11,14 @@ const fields=['player','career','place','clock','encounter','companion','partyMe
   'collaborators','visited','discovered','items','completed','practice','field','tower'];
 const narrative=line=>line.role==='gm' || line.role==='companion';
 const domain=state=>Object.fromEntries(fields.map(key=>[key,state[key]]));
+const domainForDiff=state=>{
+  const out=domain(state);
+  if (out.field && Object.hasOwn(out.field,'chronicle')) {
+    const {chronicle:_c,...rest}=out.field;
+    out.field=rest;
+  }
+  return out;
+};
 const object=value=>value!==null && typeof value==='object' && !Array.isArray(value);
 
 // Keep the original value only at leaves changed by confirmation, including keys
@@ -42,7 +51,7 @@ function restoreChanges(next,changes) {
 // Only hash game state and this answer. Earlier journal pages can be very long.
 // Display settings and save revisions may change while a request is in flight.
 function currentStamp(state,index) {
-  const payload=domain(state);
+  const payload=domainForDiff(state);
   const {avatar,bodyAvatar,...player}=state.player;
   // Keep replay stamps from saves made before the player could choose a gender.
   if (!player.gender) delete player.gender;
@@ -60,13 +69,13 @@ function currentStamp(state,index) {
 export function captureStagedScene(state,id) {
   const index=state.log.findLastIndex(line=>line.role==='player' && line.id===id);
   if (index<0 || hasRecordedTurnAnswer(state,id)) return null;
-  return {id,index,log:structuredClone(state.log.slice(index)),before:structuredClone(domain(state)),stay:state.ui.stay===true,rpFocus:state.ui.rpFocus===true};
+  return {id,index,log:structuredClone(state.log.slice(index)),before:structuredClone(domainForDiff(state)),stay:state.ui.stay===true,rpFocus:state.ui.rpFocus===true};
 }
 
 export function rememberCompletedScene(state,stage) {
   if (!stage) {delete state.completedScene;return;}
   const undo=[];
-  reverseChanges(stage.before,domain(state),[],undo);
+  reverseChanges(stage.before,domainForDiff(state),[],undo);
   const body=state.log.slice(stage.index+1).filter(line=>narrative(line) && !line.bondId).map(line=>line.id);
   state.completedScene={id:stage.id,turn:state.turn,generation:crypto.randomUUID(),stamp:currentStamp(state,stage.index),
     log:stage.log,undo,stay:stage.stay,rpFocus:stage.rpFocus===true,body};
@@ -173,7 +182,7 @@ export function restoreCompletedSceneState(state,restore) {
   restore(state);
   if (replay) {
     const undo=[];
-    reverseChanges(domain(replay.next),domain(state),[],undo);
+    reverseChanges(domainForDiff(replay.next),domainForDiff(state),[],undo);
     state.completedScene={...state.completedScene,undo,stamp:currentStamp(state,replay.index)};
   }
   return state;
@@ -222,7 +231,10 @@ export function replaceCompletedScene(state,target,result) {
   }
   validateRecord(next);
   const beforeReplace = stage ? captureTurnDomain(state) : null;
-  if (stage) Object.assign(state,domain(next));
+  if (stage) {
+    mergeChronicleForward(next.field, state.field);
+    Object.assign(state,domain(next));
+  }
   state.log=next.log;
   state.completedScene=next.completedScene;
   if (beforeReplace) mergeTurnCheckpoint(state, beforeReplace);

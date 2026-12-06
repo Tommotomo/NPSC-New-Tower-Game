@@ -1,3 +1,5 @@
+import {readSystemText} from './prompt-cache.js';
+
 const count=value=>Number.isSafeInteger(value) && value>=0 ? value : null;
 const blank=()=>({input:null,output:null,total:null});
 const sum=(a,b)=>a===null || b===null ? null : count(a+b);
@@ -5,27 +7,36 @@ const withOptional=(primary,...others)=>others.reduce((n,value)=>sum(n,value==nu
 
 const usageFields={
   anthropic:['input_tokens','output_tokens','cache_creation_input_tokens','cache_read_input_tokens'],
-  gemini:['promptTokenCount','toolUsePromptTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount'],
+  gemini:['promptTokenCount','toolUsePromptTokenCount','cachedContentTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount'],
   openai:['prompt_tokens','completion_tokens','total_tokens'],
 };
 
 function usageCounts(provider,usage) {
-  let input, output, total;
+  let input, output, total, cacheRead = null, cacheWrite = null;
   if (provider==='anthropic') {
     // Claude excludes both cache buckets from input_tokens. Its message_delta is cumulative.
     input=withOptional(usage.input_tokens,usage.cache_creation_input_tokens,usage.cache_read_input_tokens);
     output=count(usage.output_tokens);
+    cacheRead=count(usage.cache_read_input_tokens);
+    cacheWrite=count(usage.cache_creation_input_tokens);
   } else if (provider==='gemini') {
     input=withOptional(usage.promptTokenCount,usage.toolUsePromptTokenCount);
     output=withOptional(usage.candidatesTokenCount,usage.thoughtsTokenCount);
     total=count(usage.totalTokenCount);
+    cacheRead=count(usage.cachedContentTokenCount);
   } else {
     // Cache and reasoning details already form part of the OpenAI/OpenRouter totals.
     input=count(usage.prompt_tokens);
     output=count(usage.completion_tokens);
     total=count(usage.total_tokens);
+    cacheRead=count(usage.cached_tokens);
+    cacheWrite=count(usage.cache_write_tokens);
   }
-  return {input,output,total:total ?? sum(input,output)};
+  return {
+    input, output, total:total ?? sum(input,output),
+    ...(cacheRead !== null ? {cacheRead} : {}),
+    ...(cacheWrite !== null ? {cacheWrite} : {}),
+  };
 }
 
 // Only the allowlisted generation fields and numerical usage leave the transport.
@@ -41,9 +52,9 @@ export function observeGeneration(onTelemetry,credential) {
   return {
     get latest() { return latest; },
     sent(provider,model,body) {
-      const gemini=provider==='gemini', claude=provider==='anthropic';
+      const gemini=provider==='gemini';
       publish({phase:'sent',provider,model:gemini ? model.replace(/^models\//,'') : body.model,
-        system:gemini ? body.systemInstruction.parts[0].text : claude ? body.system : body.messages[0].content,
+        system:readSystemText(body,provider),
         prompt:gemini ? body.contents[0].parts[0].text : body.messages.at(-1).content,
         maxOutput:gemini ? body.generationConfig.maxOutputTokens : body.max_completion_tokens ?? body.max_tokens,
         usage:blank(),usageFinal:false});
@@ -58,21 +69,28 @@ export function observeGeneration(onTelemetry,credential) {
       if (!raw && responseModel===latest.responseModel) return;
       const fields=(usageFields[provider] || usageFields.openai).filter(field=>count(raw?.[field])!==null);
       const counters=Object.fromEntries(fields.map(field=>[field,raw[field]]));
+      if (provider!=='anthropic' && provider!=='gemini' && raw?.prompt_tokens_details && typeof raw.prompt_tokens_details==='object') {
+        const cached=count(raw.prompt_tokens_details.cached_tokens);
+        const written=count(raw.prompt_tokens_details.cache_write_tokens);
+        if (cached!==null) counters.cached_tokens=cached;
+        if (written!==null) counters.cache_write_tokens=written;
+      }
       if (provider==='anthropic') {
         // The final delta generally omits the already-settled input reported at message_start.
         for (const field of fields) if (field!=='output_tokens') claudeInput[field]=raw[field];
         Object.assign(counters,claudeInput);
       }
-      const usage=fields.length ? usageCounts(provider,counters) : latest.usage;
+      const hasCounts = fields.length > 0 || Object.keys(counters).length > 0;
+      const usage=hasCounts ? usageCounts(provider,counters) : latest.usage;
       const finished=complete || packet.delta?.stop_reason || packet.candidates?.[0]?.finishReason || packet.promptFeedback?.blockReason ||
         Array.isArray(packet.choices) && (!packet.choices.length || packet.choices[0]?.finish_reason);
-      const usageFinal=latest.usageFinal || Boolean(fields.length && finished);
-      if (!fields.length && responseModel!==latest.responseModel) {
+      const usageFinal=latest.usageFinal || Boolean(hasCounts && finished);
+      if (!hasCounts && responseModel!==latest.responseModel) {
         latest=Object.freeze({...latest,responseModel});
         return;
       }
       if (usageFinal===latest.usageFinal && responseModel===latest.responseModel &&
-          ['input','output','total'].every(key=>usage[key]===latest.usage[key])) return;
+          ['input','output','total','cacheRead','cacheWrite'].every(key=>(usage[key] ?? null)===(latest.usage[key] ?? null))) return;
       publish({...latest,phase:'usage',usage,usageFinal,...(responseModel ? {responseModel} : {})});
     },
   };

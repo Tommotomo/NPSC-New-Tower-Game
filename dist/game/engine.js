@@ -38,6 +38,7 @@ import {captureTurnDomain,mergeTurnCheckpoint,compactTurnCheckpoints} from './tu
 import {restoreSchedules,discoverSchedules,validSchedules,validStagedSchedule} from './event-schedules.js';
 import {restoreWorldEvents} from './world-events.js';
 import {restoreMail,syncMailState} from './mail.js';
+import {restoreChronicle} from './chapter-memory.js';
 import {validCombatSupplyReceipt} from './combat-supplies.js';
 import {restoreFloorRoutes,validFloorRoutes,validStagedFloorRoutes} from './floor-routes.js';
 import {stageCityEncounter} from './city-exploration.js';
@@ -102,6 +103,7 @@ function newSlot(profile, place, discovered, explorePick=place) {
   restoreSchedules(state);
   restoreWorldEvents(state);
   restoreMail(state);
+  restoreChronicle(state);
   restoreFloorRoutes(state);
   return state;
 }
@@ -383,6 +385,7 @@ function restoreState(state) {
       if (beforeGameplay) mergeTurnCheckpoint(state,beforeGameplay);
       restoreWorldEvents(state);
       restoreMail(state);
+      restoreChronicle(state);
     }
   }
   // Old saves could already be higher in the forest with both ends of the gate mapped.

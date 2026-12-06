@@ -1,4 +1,5 @@
 import {systemWithInstructions} from '../server/model-limits.js';
+import {readSystemText} from '../server/prompt-cache.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {getProviderModels, generateModelScene} from '../server/providers.js';
@@ -88,8 +89,11 @@ for (const provider of ['openai','openrouter','anthropic','gemini']) {
       if (provider==='anthropic') {
         assert.equal(headers.get('x-api-key'),key);
         assert.equal(uri.pathname,'/v1/messages');
-        assert.ok(body.system.startsWith(system+'\n\n[Claude 전송 형식]'));
-        assert.match(body.system,/scene의 모든 문단은 \{speaker,text\}/);
+        assert.ok(Array.isArray(body.system));
+        assert.deepEqual(body.system[0].cache_control,{type:'ephemeral'});
+        const systemText=readSystemText(body,'anthropic');
+        assert.ok(systemText.startsWith(system+'\n\n[Claude 전송 형식]'));
+        assert.match(systemText,/scene의 모든 문단은 \{speaker,text\}/);
         assert.deepEqual(body.messages,[{role:'user',content:prompt}]);
         assert.equal(body.max_tokens,4096);
         return stream([{type:'content_block_delta',delta:{type:'thinking_delta',thinking:'숨은 생각'}},

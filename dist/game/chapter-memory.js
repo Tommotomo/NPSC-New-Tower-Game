@@ -1,0 +1,697 @@
+// 제안 1(장 요약) · 제안 2(인물별 기억 쪽지, 편지 왕래 포함) 핵심 엔진.
+// 저장 위치: state.field.chronicle (기존 세이브와 완전 하위 호환, 턴 되돌리기·완료 장면 재작성과 안전 연동).
+import {placeById} from './data.js';
+import {validPartyName} from './party.js';
+import {sceneSpeaker} from './scene-memory.js';
+
+export const CHAPTER_TURN_INTERVAL = 25;
+export const CHAPTER_MIN_FLOOR_TURNS = 4;
+export const CHAPTER_MIN_FLOOR_CLEAR_TURNS = 2;
+export const MAX_CHAPTER_SPAN = 30;
+export const MAX_CHAPTERS = 120;
+export const MAX_PROMPT_CHAPTERS = 4;
+export const MAX_EARLIER_CHAPTER_INDEX = 8;
+export const MAX_ELIGIBLE_CHARACTERS = 12;
+export const MAX_PRESENT_MEMORY_CHARACTERS = 8;
+
+const SUMMARY_TOTAL_BUDGET = 28_000;
+const STRATA_PLACES = new Set(['bellgate', 'redforge', 'sailport', 'floodgarden', 'forestEntrance']);
+
+const plain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+const whole = value => Number.isSafeInteger(value) && value >= 0;
+const nonEmpty = value => typeof value === 'string' && value.trim().length > 0;
+
+function clip(text, max) {
+  const value = String(text ?? '').replace(/\s+/gu, ' ').trim();
+  if (!Number.isFinite(max) || value.length <= max) return value;
+  const keep = Math.max(24, Math.floor(max));
+  const head = Math.ceil(keep * 0.6);
+  const tail = keep - head;
+  return value.slice(0, head).trimEnd() + ' … ' + value.slice(-tail).trimStart();
+}
+
+export const SUMMARY_SYSTEM_PROMPT = [
+  '너는 NPSC 정통 판타지 탑 AU 1인 TRPG의 사실 기록자다. 주어진 턴 구간(turns)과 편지 왕래(letterExchanges)를 바탕으로 장(章) 요약과 인물별 기억 쪽지를 작성한다.',
+  '- title: 이 구간을 대표하는 짧은 장 제목(한국어 2~40자).',
+  '- summary: 등반자에게 실제로 일어난 주요 사건·약속·발견·전투·갈등·층 돌파·관계 변화를 시간순 5~8줄(짧은 층 구간은 3~6줄)로 정리한다. 입력에 없는 사건·해결·감정을 지어내지 않는다.',
+  '- characterNotes: eligibleCharacters에 있는 인물에 한해, 그 인물이 등반자에 대해 기억할 핵심 사실·약속·인상·함께 겪은 일·편지로 주고받은 내용을 인물마다 2~3줄(만남이 짧으면 1~2줄)로 정리한다.',
+  '- 기존 기억 쪽지(existingCharacterNotes)가 있는 인물은 이전의 중요한 약속·인연을 유지하면서 이번 구간의 새 일을 통합해 2~3줄로 갱신한다.',
+  '- 지식 경계 엄수: 각 인물의 characterNotes에는 그 인물이 직접 자리에 있었던 턴(present에 이름이 있는 턴)과 그 인물 본인과 주고받은 편지(letterExchanges에서 person이 일치하는 편지)의 내용만 쓴다. 다른 인물이 혼자 들었거나 다른 사람과 주고받은 편지·사건은 절대 섞지 않는다.',
+  '- 편지 내용 반영: letterExchanges는 등반자와 해당 인물이 실제로 주고받아 전달·열람된 편지다. 편지 속 약속·안부·고백·선물·사과·부탁을 장 요약과 해당 person의 기억 쪽지에 빠뜨리지 않고 반영한다.',
+  '- 제공된 JSON 형식의 객체 하나만 출력한다. 설명·HTML·코드 블록은 금지한다.',
+].join('\n');
+
+// ------------------------------------------------------------------ 저장 구조 · 검증 · 복원
+
+export function initialChronicle() {
+  return {
+    version: 1,
+    settings: {enabled: true},
+    chapters: [],
+    characterNotes: {},
+  };
+}
+
+function validStringList(value, min, max, maxLen) {
+  return Array.isArray(value) && value.length >= min && value.length <= max
+    && value.every(item => nonEmpty(item) && item.length <= maxLen);
+}
+
+function validChapterCharacterNotes(map) {
+  if (!plain(map)) return false;
+  const entries = Object.entries(map);
+  if (entries.length > 24) return false;
+  return entries.every(([name, lines]) => nonEmpty(name) && name.length <= 40 && validStringList(lines, 1, 3, 220));
+}
+
+function validChapterEntry(chapter) {
+  if (!plain(chapter)) return false;
+  if (!nonEmpty(chapter.id) || chapter.id.length > 96) return false;
+  if (!Number.isSafeInteger(chapter.index) || chapter.index < 1) return false;
+  if (!Number.isSafeInteger(chapter.fromTurn) || chapter.fromTurn < 1) return false;
+  if (!Number.isSafeInteger(chapter.toTurn) || chapter.toTurn < chapter.fromTurn) return false;
+  if (!['interval', 'floor', 'manual'].includes(chapter.trigger)) return false;
+  if (!nonEmpty(chapter.title) || chapter.title.length > 60) return false;
+  if (!Array.isArray(chapter.places) || chapter.places.length > 24 || !chapter.places.every(p => nonEmpty(p) && p.length <= 60)) return false;
+  if (!validStringList(chapter.lines, 1, 8, 260)) return false;
+  if (chapter.characterNotes !== undefined && !validChapterCharacterNotes(chapter.characterNotes)) return false;
+  if (chapter.mailIds !== undefined && (!Array.isArray(chapter.mailIds) || chapter.mailIds.length > 64 || !chapter.mailIds.every(id => nonEmpty(id) && id.length <= 96))) return false;
+  if (chapter.source !== undefined && !['model', 'manual'].includes(chapter.source)) return false;
+  if (chapter.provider !== undefined && (typeof chapter.provider !== 'string' || chapter.provider.length > 40)) return false;
+  if (chapter.model !== undefined && (typeof chapter.model !== 'string' || chapter.model.length > 160)) return false;
+  if (chapter.createdAt !== undefined && (typeof chapter.createdAt !== 'string' || chapter.createdAt.length > 64)) return false;
+  return true;
+}
+
+function validActiveCharacterNotes(map) {
+  if (!plain(map)) return false;
+  const entries = Object.entries(map);
+  if (entries.length > 200) return false;
+  return entries.every(([name, record]) =>
+    nonEmpty(name) && name.length <= 40 && plain(record)
+    && Number.isSafeInteger(record.throughTurn) && record.throughTurn >= 1
+    && validStringList(record.lines, 1, 3, 220));
+}
+
+export function validChronicle(chronicle) {
+  if (chronicle === undefined) return true;
+  if (!plain(chronicle) || chronicle.version !== 1) return false;
+  if (chronicle.settings !== undefined && (!plain(chronicle.settings) || typeof chronicle.settings.enabled !== 'boolean')) return false;
+  if (!Array.isArray(chronicle.chapters) || chronicle.chapters.length > MAX_CHAPTERS) return false;
+  let prevTo = 0;
+  for (const ch of chronicle.chapters) {
+    if (!validChapterEntry(ch)) return false;
+    if (ch.toTurn < prevTo) return false;
+    prevTo = ch.toTurn;
+  }
+  if (!validActiveCharacterNotes(chronicle.characterNotes)) return false;
+  return true;
+}
+
+export function restoreChronicle(state) {
+  if (!state?.field) return false;
+  if (!state.field.chronicle) {
+    state.field.chronicle = initialChronicle();
+    return true;
+  }
+  const c = state.field.chronicle;
+  if (!plain(c.settings)) c.settings = {enabled: true};
+  if (typeof c.settings.enabled !== 'boolean') c.settings.enabled = true;
+  if (!Array.isArray(c.chapters)) c.chapters = [];
+  if (!plain(c.characterNotes)) c.characterNotes = rebuildCharacterNotes(c.chapters);
+  return false;
+}
+
+export function chronicleState(state) {
+  if (!state?.field) return initialChronicle();
+  if (!state.field.chronicle) restoreChronicle(state);
+  return state.field.chronicle;
+}
+
+export function updateChronicleSettings(state, patch = {}) {
+  const chronicle = chronicleState(state);
+  if (typeof patch.enabled === 'boolean') chronicle.settings.enabled = patch.enabled;
+  return {...chronicle.settings};
+}
+
+export function rebuildCharacterNotes(chapters = [], {beforeTurn = Infinity} = {}) {
+  const active = {};
+  for (const chapter of chapters) {
+    if (!chapter || chapter.toTurn >= beforeTurn) continue;
+    if (!plain(chapter.characterNotes)) continue;
+    for (const [person, lines] of Object.entries(chapter.characterNotes)) {
+      if (!nonEmpty(person) || !Array.isArray(lines) || !lines.length) continue;
+      active[person] = {throughTurn: chapter.toTurn, lines: lines.slice(0, 3)};
+    }
+  }
+  return active;
+}
+
+export function pruneChronicleAfterTurn(state, maxTurn) {
+  const chronicle = state?.field?.chronicle;
+  if (!chronicle || !Array.isArray(chronicle.chapters)) return false;
+  const before = chronicle.chapters.length;
+  chronicle.chapters = chronicle.chapters.filter(ch => ch && ch.toTurn <= maxTurn);
+  const changed = chronicle.chapters.length !== before;
+  chronicle.characterNotes = rebuildCharacterNotes(chronicle.chapters);
+  return changed;
+}
+
+// Preserve background-committed chapters if a pending turn finishes after the summary ran.
+export function mergeChronicleForward(targetField, liveField) {
+  const live = liveField?.chronicle;
+  if (!live || !Array.isArray(live.chapters)) return;
+  const target = targetField?.chronicle;
+  const liveLast = live.chapters.at(-1)?.toTurn ?? 0;
+  const targetLast = target?.chapters?.at(-1)?.toTurn ?? 0;
+  if (!target || live.chapters.length > (target.chapters?.length || 0) || liveLast > targetLast) {
+    targetField.chronicle = structuredClone(live);
+  }
+}
+
+// ------------------------------------------------------------------ 구간 판정
+
+function isPrivateLogEntry(entry) {
+  if (!entry) return true;
+  if (entry.audience === 'player') return true;
+  if (entry.expeditionBackground || entry.affinityLookup) return true;
+  if (['player.sheet', 'atlas.record', 'cast.testimony'].includes(entry.topic)) return true;
+  return false;
+}
+
+function isSubstantiveTurn(entries) {
+  if (!entries.length) return false;
+  return entries.some(entry =>
+    !isPrivateLogEntry(entry) && (
+      entry.role === 'gm' || entry.role === 'companion' || entry.role === 'roll'
+      || Boolean(entry.letter) || Boolean(entry.partyAction) || Boolean(entry.cityEvent)
+      || Boolean(entry.combatRound) || Boolean(entry.combatHit) || Boolean(entry.giftAction)
+    ));
+}
+
+function hadFloorMilestone(state, fromTurn, toTurn, beforePlace) {
+  const beforeFloor = placeById[beforePlace]?.towerFloor ?? null;
+  for (const entry of state.log || []) {
+    if (entry.turn < fromTurn || entry.turn > toTurn) continue;
+    if (entry.combatRound?.victory || entry.floorRoute || entry.firstAscent) return true;
+    if (entry.role === 'system' && /(?:층\s*돌파|보스|격퇴|클리어|첫\s*입탑)/u.test(entry.text || '')) return true;
+  }
+  if (beforeFloor != null && beforeFloor > 0 && state.tower?.clearedFloors?.includes(beforeFloor)) {
+    // Confirm the clear happened during or near this span (any combat/route log on that place in span)
+    return (state.log || []).some(e => e.turn >= fromTurn && e.turn <= toTurn && e.place === beforePlace && e.role === 'system');
+  }
+  return false;
+}
+
+function hasSubstantiveSpan(state, fromTurn, toTurn) {
+  if (toTurn < fromTurn) return false;
+  const entries = (state.log || []).filter(e => e.turn >= fromTurn && e.turn <= toTurn);
+  return isSubstantiveTurn(entries);
+}
+
+function crossedMajorBoundary(beforePlace, afterPlace) {
+  if (!beforePlace || !afterPlace || beforePlace === afterPlace) return false;
+  const beforeMeta = placeById[beforePlace];
+  const afterMeta = placeById[afterPlace];
+  if (!beforeMeta || !afterMeta) return false;
+  const beforeFloor = beforeMeta.towerFloor ?? null;
+  const afterFloor = afterMeta.towerFloor ?? null;
+  if (beforeFloor !== afterFloor && (beforeFloor !== null || afterFloor !== null)) return true;
+  return STRATA_PLACES.has(beforePlace) && STRATA_PLACES.has(afterPlace);
+}
+
+export function pendingChapterSpan(state, {beforePlace = null, afterPlace = null, force = false} = {}) {
+  if (!state || state.pendingReply || !whole(state.turn) || state.turn < 2) return null;
+  const chronicle = state.field?.chronicle;
+  if (!force && chronicle?.settings?.enabled === false) return null;
+  const chapters = chronicle?.chapters || [];
+  const lastToTurn = chapters.at(-1)?.toTurn ?? 0;
+
+  if (force) {
+    const unsummarized = state.turn - lastToTurn;
+    if (unsummarized < 2) return null;
+    const fromTurn = Math.max(lastToTurn + 1, state.turn - MAX_CHAPTER_SPAN + 1);
+    const toTurn = state.turn;
+    return hasSubstantiveSpan(state, fromTurn, toTurn) ? {fromTurn, toTurn, trigger: 'manual'} : null;
+  }
+
+  // 1) 층/구역 경계를 넘을 때: 이전 층·구역에서의 구간(직전 턴까지)을 한 장으로 마감
+  if (crossedMajorBoundary(beforePlace, afterPlace)) {
+    const endTurn = state.turn - 1;
+    const unsummarized = endTurn - lastToTurn;
+    if (unsummarized >= CHAPTER_MIN_FLOOR_CLEAR_TURNS) {
+      const minTurns = hadFloorMilestone(state, Math.max(lastToTurn + 1, endTurn - MAX_CHAPTER_SPAN + 1), endTurn, beforePlace)
+        ? CHAPTER_MIN_FLOOR_CLEAR_TURNS
+        : CHAPTER_MIN_FLOOR_TURNS;
+      if (unsummarized >= minTurns) {
+        const fromTurn = Math.max(lastToTurn + 1, endTurn - MAX_CHAPTER_SPAN + 1);
+        if (hasSubstantiveSpan(state, fromTurn, endTurn)) {
+          return {fromTurn, toTurn: endTurn, trigger: 'floor'};
+        }
+      }
+    }
+  }
+
+  // 2) 턴 구간 도달 (기본 25턴마다)
+  const unsummarized = state.turn - lastToTurn;
+  if (unsummarized >= CHAPTER_TURN_INTERVAL) {
+    const fromTurn = Math.max(lastToTurn + 1, state.turn - MAX_CHAPTER_SPAN + 1);
+    const toTurn = state.turn;
+    if (hasSubstantiveSpan(state, fromTurn, toTurn)) {
+      return {fromTurn, toTurn, trigger: 'interval'};
+    }
+  }
+
+  return null;
+}
+
+// ------------------------------------------------------------------ 편지 왕래 수집 (지식 경계 엄수)
+
+function mailBodyText(body) {
+  if (!body) return '';
+  return [
+    body.greeting,
+    ...(Array.isArray(body.paragraphs) ? body.paragraphs : []),
+    body.closing,
+    body.postscript ? `추신: ${body.postscript}` : '',
+  ].filter(Boolean).join(' ');
+}
+
+function collectChapterLetters(state, {fromTurn, toTurn}, alreadySummarizedMailIds) {
+  const mail = state?.field?.mail;
+  if (!mail) return {letterExchanges: [], mailIds: [], mailPeople: new Set()};
+  const now = state.clock?.elapsedMinutes ?? 0;
+  const inboxById = new Map((mail.inbox || []).map(entry => [entry.id, entry]));
+  const outboxById = new Map((mail.outbox || []).map(entry => [entry.id, entry]));
+  const sendTurnByOutboxId = new Map();
+  const openTurnByInboxId = new Map();
+  const appointmentLogs = [];
+
+  for (const entry of state.log || []) {
+    if (entry.turn > toTurn) break;
+    if (entry.role !== 'system' || !entry.letter) continue;
+    const meta = entry.letter;
+    if (meta.action === 'send' && meta.id) sendTurnByOutboxId.set(meta.id, entry.turn);
+    else if (meta.action === 'open' && meta.id) openTurnByInboxId.set(meta.id, entry.turn);
+    else if (meta.action === 'appointment' && entry.turn >= fromTurn && entry.turn <= toTurn) {
+      appointmentLogs.push({turn: entry.turn, meta, text: entry.text});
+    }
+  }
+
+  const letterExchanges = [];
+  const mailIds = [];
+  const seenIds = new Set();
+  const mailPeople = new Set();
+
+  const recordPerson = name => {
+    if (name && name !== state.player?.name && validPartyName(name)) mailPeople.add(name);
+  };
+
+  const addOutbox = (outbox, turn) => {
+    if (!outbox || seenIds.has(outbox.id) || alreadySummarizedMailIds.has(outbox.id)) return;
+    // 아직 보내지 않은 초안(draft)이나 배달 중인 편지는 상대가 아직 읽지 않았으므로 제외
+    const delivered = outbox.status === 'delivered' || outbox.status === 'replied'
+      || (outbox.status === 'transit' && whole(outbox.arriveAt) && outbox.arriveAt <= now);
+    if (!delivered) return;
+    seenIds.add(outbox.id);
+    mailIds.push(outbox.id);
+    recordPerson(outbox.to);
+    const extras = [];
+    if (outbox.extras?.item?.name) extras.push(`동봉 선물: ${outbox.extras.item.name}`);
+    if (outbox.extras?.apology) extras.push('사과 편지');
+    if (outbox.extras?.appointment) {
+      const a = outbox.extras.appointment;
+      extras.push(`약속 제안: ${placeById[a.place]?.name || a.place} ${a.slot}`);
+    }
+    letterExchanges.push({
+      turn: whole(turn) ? turn : toTurn,
+      direction: 'sent',
+      person: outbox.to,
+      content: clip(outbox.text, 360),
+      ...(extras.length ? {extras} : {}),
+    });
+  };
+
+  // 1) 이 구간에서 뜯어 읽은 받은 편지 (안 뜯은 편지는 스포일러 방지를 위해 제외)
+  for (const [mailId, openTurn] of openTurnByInboxId.entries()) {
+    if (openTurn < fromTurn || openTurn > toTurn) continue;
+    const inbox = inboxById.get(mailId);
+    if (!inbox || inbox.openedAt === null || inbox.kind === 'notice') continue;
+    if (seenIds.has(mailId) || alreadySummarizedMailIds.has(mailId)) continue;
+    const body = mail.bodies?.[mailId];
+    // 답장인 경우 원편지(outbox)가 이전 장에서 아직 배달 전이어서 빠졌을 수 있으므로 함께 싣는다
+    if (inbox.replyToOutboxId) {
+      const linked = outboxById.get(inbox.replyToOutboxId);
+      if (linked) addOutbox(linked, sendTurnByOutboxId.get(linked.id) ?? openTurn);
+    }
+    seenIds.add(mailId);
+    mailIds.push(mailId);
+    const isNamedCharacter = inbox.fromKind === 'fixed' || inbox.fromKind === 'special' || inbox.fromKind === 'resident';
+    if (isNamedCharacter) recordPerson(inbox.from);
+    const extras = [];
+    if (inbox.enclosed?.name || inbox.enclosed?.reason) extras.push(`동봉품: ${inbox.enclosed.name || inbox.enclosed.reason}`);
+    if (inbox.appointment) {
+      const a = inbox.appointment;
+      extras.push(`약속(${a.status === 'confirmed' ? '확정' : '제안'}): ${placeById[a.place]?.name || a.place} ${a.slot}`);
+    }
+    const fullBody = mailBodyText(body);
+    letterExchanges.push({
+      turn: openTurn,
+      direction: 'received',
+      person: inbox.from,
+      ...(body?.gist ? {gist: clip(body.gist, 90)} : {}),
+      content: clip(fullBody || inbox.cause || '', 360),
+      ...(extras.length ? {extras} : {}),
+    });
+  }
+
+  // 2) 이 구간에 보냈거나 이 구간까지 배달 완료되어 아직 요약되지 않은 보낸 편지
+  for (const outbox of mail.outbox || []) {
+    const sendTurn = sendTurnByOutboxId.get(outbox.id);
+    if (sendTurn === undefined || sendTurn > toTurn) continue;
+    if (sendTurn >= fromTurn || !alreadySummarizedMailIds.has(outbox.id)) {
+      addOutbox(outbox, sendTurn);
+    }
+  }
+
+  // 3) 이 구간의 편지 약속 수락·거절 기록
+  for (const appt of appointmentLogs) {
+    const person = appt.meta.with;
+    if (person) recordPerson(person);
+    letterExchanges.push({
+      turn: appt.turn,
+      direction: 'appointment',
+      person: person || '',
+      content: clip(appt.text, 160),
+    });
+  }
+
+  letterExchanges.sort((a, b) => a.turn - b.turn);
+  return {letterExchanges, mailIds, mailPeople};
+}
+
+// ------------------------------------------------------------------ 요약 요청 조립
+
+function extractSpanTranscript(state, {fromTurn, toTurn}) {
+  const playerName = state.player?.name || '';
+  const activeParty = new Set();
+  const turns = new Map();
+  const placesOrdered = [];
+  const seenPlaces = new Set();
+  const personCounts = new Map();
+
+  // 0턴 초기 동행자(연습층 라온 등) 복원
+  const firstPlace = state.log?.[0]?.place;
+  if (firstPlace === 'hall' && state.log?.some(l => l.turn === 0 && l.role === 'companion' && l.speaker === '남라온')) {
+    activeParty.add('남라온');
+  }
+
+  for (const entry of state.log || []) {
+    if (entry.turn > toTurn) break;
+    if (entry.role === 'system' && entry.partyAction && typeof entry.person === 'string' && entry.person !== playerName) {
+      if (entry.partyAction === 'join') activeParty.add(entry.person);
+      else if (entry.partyAction === 'leave') activeParty.delete(entry.person);
+    }
+    if (entry.turn < fromTurn || isPrivateLogEntry(entry)) continue;
+
+    let group = turns.get(entry.turn);
+    if (!group) {
+      const placeName = placeById[entry.place]?.name || entry.place;
+      if (placeName && !seenPlaces.has(placeName)) {
+        seenPlaces.add(placeName);
+        placesOrdered.push(placeName);
+      }
+      group = {
+        turn: entry.turn,
+        place: placeName,
+        present: new Set(activeParty),
+        player: '',
+        narrative: [],
+        events: [],
+      };
+      turns.set(entry.turn, group);
+    }
+
+    const markPresent = name => {
+      if (typeof name !== 'string' || !name.trim() || name === playerName || !validPartyName(name)) return;
+      group.present.add(name);
+    };
+
+    if (entry.role === 'companion') markPresent(entry.speaker || sceneSpeaker(entry, state));
+    if (entry.partyAction && entry.person) markPresent(entry.person);
+    if (entry.giftAction?.person) markPresent(entry.giftAction.person);
+    if (entry.affinityAction?.person) markPresent(entry.affinityAction.person);
+    if (Array.isArray(entry.people)) for (const name of entry.people) markPresent(name);
+    if (Array.isArray(entry.npcParticipants)) for (const name of entry.npcParticipants) markPresent(name);
+
+    if (entry.role === 'player') {
+      if (!entry.answerDeleted || !group.player) group.player = entry.text;
+    } else if (entry.role === 'gm') {
+      group.narrative.push({role: 'gm', text: entry.text});
+    } else if (entry.role === 'companion') {
+      group.narrative.push({role: 'companion', speaker: entry.speaker || sceneSpeaker(entry, state), text: entry.text});
+    } else if (entry.role === 'roll' || entry.role === 'system') {
+      // 편지 로그 원문은 letterExchanges에서 풍부하게 보내므로 중복 시스템 한 줄은 생략
+      if (entry.letter) continue;
+      group.events.push(entry.text);
+    }
+  }
+
+  for (const group of turns.values()) {
+    for (const name of group.present) {
+      personCounts.set(name, (personCounts.get(name) || 0) + 1);
+    }
+  }
+
+  return {
+    turns: [...turns.values()].sort((a, b) => a.turn - b.turn),
+    places: placesOrdered,
+    personCounts,
+  };
+}
+
+function packTurns(turns, narrativeCap, eventCap) {
+  return turns.map(group => {
+    const row = {
+      turn: group.turn,
+      place: group.place,
+      ...(group.present.size ? {present: [...group.present]} : {}),
+      ...(group.player ? {player: clip(group.player, 260)} : {}),
+    };
+    if (group.narrative.length) {
+      const joined = group.narrative.map(line =>
+        line.role === 'companion' ? `${line.speaker}: "${line.text}"` : line.text
+      ).join(' / ');
+      row.scene = clip(joined, narrativeCap);
+    }
+    if (group.events.length) {
+      row.events = group.events.slice(0, 4).map(text => clip(text, eventCap));
+    }
+    return row;
+  });
+}
+
+export function buildChapterSummaryRequest(state, span) {
+  if (!state || !span || !Number.isSafeInteger(span.fromTurn) || !Number.isSafeInteger(span.toTurn) || span.toTurn < span.fromTurn) {
+    throw new Error('요약할 장 구간을 확인할 수 없어.');
+  }
+  const chronicle = state.field?.chronicle;
+  const priorChapters = (chronicle?.chapters || []).filter(ch => ch.toTurn < span.fromTurn);
+  const alreadySummarizedMailIds = new Set(priorChapters.flatMap(ch => ch.mailIds || []));
+
+  const {turns, places, personCounts} = extractSpanTranscript(state, span);
+  const {letterExchanges, mailIds, mailPeople} = collectChapterLetters(state, span, alreadySummarizedMailIds);
+
+  // 편지를 주고받은 인물도 기억 쪽지 갱신 대상(eligibleCharacters)에 반드시 포함!
+  for (const name of mailPeople) {
+    personCounts.set(name, (personCounts.get(name) || 0) + 3);
+  }
+
+  const eligibleCharacters = [...personCounts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'))
+    .slice(0, MAX_ELIGIBLE_CHARACTERS)
+    .map(([name]) => name);
+
+  const existingByPerson = rebuildCharacterNotes(priorChapters);
+  const existingCharacterNotes = {};
+  for (const name of eligibleCharacters) {
+    if (existingByPerson[name]?.lines?.length) {
+      existingCharacterNotes[name] = existingByPerson[name].lines;
+    }
+  }
+
+  const previousChapters = priorChapters.slice(-2).map(ch => ({
+    chapter: ch.index,
+    turns: `${ch.fromTurn}~${ch.toTurn}턴`,
+    title: ch.title,
+    summary: ch.lines,
+  }));
+
+  const buildPayload = (narrativeCap, eventCap, letterCap) => ({
+    chapterIndex: priorChapters.length + 1,
+    span: {fromTurn: span.fromTurn, toTurn: span.toTurn, trigger: span.trigger},
+    protagonist: {
+      name: state.player?.name || '등반자',
+      ...(state.player?.origin ? {origin: clip(state.player.origin, 140)} : {}),
+    },
+    ...(previousChapters.length ? {previousChapters} : {}),
+    eligibleCharacters,
+    ...(Object.keys(existingCharacterNotes).length ? {existingCharacterNotes} : {}),
+    ...(letterExchanges.length ? {
+      letterExchanges: letterExchanges.map(item => ({
+        ...item,
+        content: clip(item.content, letterCap),
+      })),
+    } : {}),
+    turns: packTurns(turns, narrativeCap, eventCap),
+  });
+
+  const system = SUMMARY_SYSTEM_PROMPT;
+  let prompt = '';
+  for (const [narrativeCap, eventCap, letterCap] of [
+    [700, 160, 360],
+    [520, 140, 300],
+    [360, 120, 240],
+    [240, 100, 180],
+    [150, 80, 140],
+  ]) {
+    prompt = JSON.stringify(buildPayload(narrativeCap, eventCap, letterCap));
+    if (system.length + prompt.length <= SUMMARY_TOTAL_BUDGET) break;
+  }
+
+  if (system.length + prompt.length > 31_500) {
+    // 극단적으로 긴 구간이라도 안전 상한 안으로 줄인다
+    const minimal = buildPayload(90, 60, 100);
+    while (minimal.turns.length > 4 && system.length + JSON.stringify(minimal).length > 31_500) {
+      minimal.turns.shift();
+    }
+    prompt = JSON.stringify(minimal);
+  }
+
+  return {
+    system,
+    prompt,
+    span,
+    places: places.length ? places : [placeById[state.place]?.name || state.place],
+    eligibleCharacters,
+    mailIds,
+    letterCount: letterExchanges.length,
+  };
+}
+
+// ------------------------------------------------------------------ 저장 커밋
+
+export function commitChapterSummary(state, span, validated, {provider = '', model = '', places = [], mailIds = [], source = 'model'} = {}) {
+  const chronicle = chronicleState(state);
+  const existingLast = chronicle.chapters.at(-1)?.toTurn ?? 0;
+  if (span.toTurn <= existingLast) {
+    return chronicle.chapters.at(-1);
+  }
+
+  const index = chronicle.chapters.length + 1;
+  const chapter = {
+    id: `ch-${span.fromTurn}-${span.toTurn}`,
+    index,
+    fromTurn: span.fromTurn,
+    toTurn: span.toTurn,
+    trigger: span.trigger || 'interval',
+    title: validated.title,
+    places: places.length ? places.slice(0, 16) : [placeById[state.place]?.name || state.place],
+    lines: validated.lines.slice(0, 8),
+    characterNotes: validated.characterNotes || {},
+    ...(mailIds.length ? {mailIds: mailIds.slice(0, 64)} : {}),
+    createdAt: new Date().toISOString(),
+    source,
+    ...(provider ? {provider} : {}),
+    ...(model ? {model} : {}),
+  };
+
+  chronicle.chapters.push(chapter);
+  if (chronicle.chapters.length > MAX_CHAPTERS) {
+    chronicle.chapters = chronicle.chapters.slice(-MAX_CHAPTERS);
+  }
+  chronicle.characterNotes = rebuildCharacterNotes(chronicle.chapters);
+  return chapter;
+}
+
+// ------------------------------------------------------------------ 매 턴 장면 프롬프트 주입
+
+function queryKeywords(text) {
+  return [...new Set(
+    String(text ?? '')
+      .normalize('NFKC')
+      .toLowerCase()
+      .match(/[가-힣a-z0-9]{2,}/gu) || []
+  )].slice(0, 12);
+}
+
+export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''} = {}) {
+  const chapters = (state?.field?.chronicle?.chapters || []).filter(ch => ch && ch.toTurn < beforeTurn);
+  if (!chapters.length) return {storyChapters: [], earlierChapterIndex: []};
+
+  const recent = chapters.slice(-MAX_PROMPT_CHAPTERS);
+  const older = chapters.slice(0, -MAX_PROMPT_CHAPTERS);
+  const selected = [];
+
+  // 현재 입력에 이전 장의 핵심 낱말이 있으면 해당 옛 장 1개도 함께 올린다
+  let matchedOlder = null;
+  if (older.length && query) {
+    const terms = queryKeywords(query);
+    if (terms.length) {
+      let bestScore = 0;
+      for (const ch of older) {
+        const hay = `${ch.title} ${ch.places.join(' ')} ${ch.lines.join(' ')}`.normalize('NFKC').toLowerCase();
+        const hits = terms.filter(term => hay.includes(term)).length;
+        if (hits > bestScore) {
+          bestScore = hits;
+          matchedOlder = ch;
+        }
+      }
+    }
+  }
+
+  const formatChapter = (ch, extra = {}) => ({
+    chapter: ch.index,
+    turns: `${ch.fromTurn}~${ch.toTurn}턴`,
+    title: ch.title,
+    places: ch.places,
+    summary: ch.lines,
+    ...extra,
+  });
+
+  if (matchedOlder) selected.push(formatChapter(matchedOlder, {recalled: true}));
+  for (const ch of recent) selected.push(formatChapter(ch));
+
+  const remainingOlder = older.filter(ch => ch !== matchedOlder);
+  const earlierChapterIndex = remainingOlder
+    .slice(-MAX_EARLIER_CHAPTER_INDEX)
+    .map(ch => `제${ch.index}장(${ch.fromTurn}~${ch.toTurn}턴) ${ch.title}`);
+
+  return {storyChapters: selected, earlierChapterIndex};
+}
+
+export function characterMemoriesForPrompt(state, presentNames = [], {beforeTurn = Infinity} = {}) {
+  const chapters = state?.field?.chronicle?.chapters;
+  if (!Array.isArray(chapters) || !chapters.length || !Array.isArray(presentNames) || !presentNames.length) return [];
+  const active = Number.isFinite(beforeTurn)
+    ? rebuildCharacterNotes(chapters, {beforeTurn})
+    : (state.field.chronicle.characterNotes || rebuildCharacterNotes(chapters));
+  const seen = new Set();
+  const memories = [];
+  for (const name of presentNames) {
+    if (typeof name !== 'string' || !name || seen.has(name)) continue;
+    seen.add(name);
+    const entry = active[name];
+    if (entry?.lines?.length) {
+      memories.push({person: name, notes: entry.lines.slice(0, 3)});
+      if (memories.length >= MAX_PRESENT_MEMORY_CHARACTERS) break;
+    }
+  }
+  return memories;
+}
+
+export function characterMemoryLinesForPerson(state, personName, {beforeTurn = Infinity} = {}) {
+  if (!personName) return [];
+  const list = characterMemoriesForPrompt(state, [personName], {beforeTurn});
+  return list[0]?.notes || [];
+}

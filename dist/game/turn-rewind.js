@@ -1,4 +1,5 @@
 import {validateRecord,restoreRecord} from './engine.js';
+import {pruneChronicleAfterTurn} from './chapter-memory.js';
 
 const DOMAIN_FIELDS = [
   'player', 'career', 'place', 'clock', 'encounter', 'companion',
@@ -15,11 +16,20 @@ const withoutPortraits = player => {
   return rest;
 };
 // 편지 원고(field.mail.bodies)는 턴 되돌리기에서 제외해 같은 봉투를 다시 뜯어도 재과금하지 않는다(11.1절).
-const withoutMailBodies = field => {
-  if (!field?.mail || typeof field.mail !== 'object') return field;
-  const mail = {...field.mail};
-  delete mail.bodies;
-  return {...field, mail};
+// 장 요약·인물 기억 쪽지(field.chronicle)는 되감기 시 해당 턴 이후 장만 잘라내고 이전 장은 그대로 유지한다.
+const withoutNonRewindField = field => {
+  if (!field || typeof field !== 'object') return field;
+  let next = field;
+  if (field.mail && typeof field.mail === 'object' && Object.hasOwn(field.mail, 'bodies')) {
+    const mail = {...field.mail};
+    delete mail.bodies;
+    next = {...next, mail};
+  }
+  if (Object.hasOwn(field, 'chronicle')) {
+    next = next === field ? {...field} : next;
+    delete next.chronicle;
+  }
+  return next;
 };
 
 const isPlain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -31,7 +41,7 @@ export function captureTurnDomain(state) {
     if (key === 'player' && state.player) {
       out.player = structuredClone(withoutPortraits(state.player));
     } else if (key === 'field' && state.field) {
-      out.field = structuredClone(withoutMailBodies(state.field));
+      out.field = structuredClone(withoutNonRewindField(state.field));
     } else {
       out[key] = structuredClone(state[key]);
     }
@@ -75,7 +85,7 @@ export function turnDomainChanges(before, after) {
   for (const key of DOMAIN_FIELDS) {
     const value = state => {
       if (key === 'player' && state.player) return withoutPortraits(state.player);
-      if (key === 'field' && state.field) return withoutMailBodies(state.field);
+      if (key === 'field' && state.field) return withoutNonRewindField(state.field);
       return state[key];
     };
     reverseChanges(value(before),value(after),[key],delta);
@@ -99,6 +109,7 @@ function validUndoPath(path) {
 function applyUndoEntries(state, undo) {
   const saved = Object.fromEntries(PORTRAIT_KEYS.map(key => [key, state.player?.[key]]));
   const savedMailBodies = state.field?.mail?.bodies ? structuredClone(state.field.mail.bodies) : null;
+  const savedChronicle = state.field?.chronicle ? structuredClone(state.field.chronicle) : null;
   for (const [path, value] of undo) {
     if (!validUndoPath(path)) continue;
     if (path.length === 1) {
@@ -132,6 +143,9 @@ function applyUndoEntries(state, undo) {
   if (savedMailBodies && state.field?.mail && typeof state.field.mail === 'object') {
     state.field.mail.bodies = {...savedMailBodies, ...(state.field.mail.bodies || {})};
   }
+  if (savedChronicle && state.field && typeof state.field === 'object') {
+    state.field.chronicle = savedChronicle;
+  }
 }
 
 // 예전 방식(배열 통째 저장)으로 쌓인 기록을 한 번 다시 적는다. 최신 턴부터 거꾸로 되감으며
@@ -153,6 +167,7 @@ export function compactTurnCheckpoints(state) {
     applyUndoEntries(before, cp.undo);
     if (before.player) for (const key of PORTRAIT_KEYS) delete before.player[key];
     if (before.field?.mail) delete before.field.mail.bodies;
+    if (before.field) delete before.field.chronicle;
     const undo = [];
     reverseChanges(before, after, [], undo);
     rewritten.set(cp.turn, {...cp, undo, v: 2});
@@ -273,6 +288,7 @@ export function rewindToBeforeTurn(state, target) {
   const exact = cursor < targetTurn;
 
   state.turn = toTurn;
+  pruneChronicleAfterTurn(state, toTurn);
   delete state.completedScene;
   delete state.pendingReply;
   if (Array.isArray(state.turnCheckpoints)) {

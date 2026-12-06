@@ -6,6 +6,7 @@ import {AUTH_SECRET,signedRequest} from './support/signed-request.mjs';
 import {saveSettings,saveInstructions} from '../server/model-vault.js';
 import {createLocalModelClient} from '../dist/game/local-model-store.js';
 import {systemWithInstructions} from '../dist/game/model-limits.js';
+import {readSystemText} from '../dist/game/prompt-cache.js';
 import {createTestD1} from './support/game-test-d1.mjs';
 
 const key='test-private-credential',system='탑의 규칙',prompt='비가 갠 길을 살핀다.',instruction='짧게 서술한다.';
@@ -16,7 +17,11 @@ const claudeScene={version:1,scene:[{gm:'발자국이 드러난다.'}],choices:n
 const claudeAnswer=JSON.stringify(claudeScene);
 const claudeWire=JSON.stringify({...claudeScene,scene:[{speaker:'',text:claudeScene.scene[0].gm}],choices:[],travel:[]});
 const blank={input:null,output:null,total:null};
-const expected={input:50,output:12,total:62};
+const expectedFor = provider => provider==='anthropic'
+  ? {input:50,output:12,total:62,cacheRead:15,cacheWrite:5}
+  : provider==='gemini'
+    ? {input:50,output:12,total:62,cacheRead:20}
+    : {input:50,output:12,total:62,cacheRead:10};
 const openUsage={prompt_tokens:50,completion_tokens:12,total_tokens:62,
   prompt_tokens_details:{cached_tokens:10},completion_tokens_details:{reasoning_tokens:3}};
 const claudeInput={input_tokens:30,cache_read_input_tokens:15,cache_creation_input_tokens:5,
@@ -58,8 +63,10 @@ for (const provider of ['openai','openrouter','anthropic','gemini']) {
       assert.equal(schema.additionalProperties,false);
       if (provider==='openrouter') assert.equal(sent.provider.require_parameters,true);
       if (provider==='openai' && sent.stream) assert.equal(sent.stream_options.include_usage,true);
-      sentSystem=provider==='gemini' ? sent.systemInstruction.parts[0].text : sent.system || sent.messages[0].content;
+      sentSystem=readSystemText(sent,provider);
       if (provider==='anthropic') {
+        assert.ok(Array.isArray(sent.system));
+        assert.deepEqual(sent.system[0].cache_control,{type:'ephemeral'});
         assert.ok(sentSystem.startsWith(merged+'\n\n[Claude 전송 형식]'));
         assert.match(sentSystem,/scene의 모든 문단은 \{speaker,text\}/);
       } else assert.equal(sentSystem,merged);
@@ -68,10 +75,10 @@ for (const provider of ['openai','openrouter','anthropic','gemini']) {
     const selected=provider==='gemini' ? 'models/'+model : model;
     const hosted=await generateModelScene({provider,model:selected,key,system:merged,prompt,onTelemetry},fetcher);
     assert.deepEqual(events[0],{phase:'sent',provider,model,system:sentSystem,prompt,maxOutput:4096,usage:blank,usageFinal:false});
-    const receipt={...events[0],phase:'usage',responseModel,usage:expected,usageFinal:true};
+    const receipt={...events[0],phase:'usage',responseModel,usage:expectedFor(provider),usageFinal:true};
     assert.deepEqual(hosted.telemetry,receipt);
     if (provider==='anthropic') {
-      assert.deepEqual(events[1].usage,{input:50,output:1,total:51});
+      assert.deepEqual(events[1].usage,{input:50,output:1,total:51,cacheRead:15,cacheWrite:5});
       assert.equal(events[1].usageFinal,false);
     }
     const client=local(fetcher);
@@ -202,7 +209,7 @@ test('서버는 계측을 요청한 세션에 실제 개인 지침을 보내고 
     assert.equal(update.telemetry.prompt,undefined);
   }
   assert.equal(terminal.text,claudeAnswer);
-  assert.deepEqual(terminal.telemetry.usage,expected);
+  assert.deepEqual(terminal.telemetry.usage,expectedFor('anthropic'));
   assert.equal((await (await call('guide',true,'application/json')).json()).telemetry.system,system);
   assert.deepEqual(await lines(await call('scene',false)),[{text:claudeAnswer,provider:'anthropic',model}]);
   fail=true;

@@ -40,7 +40,7 @@ export async function authenticatedUser(request,env,now=Date.now()) {
 }
 
 export async function allowModelRequest(env,user,resource,now=Date.now()) {
-  const generation=resource==='scene' || resource==='guide' || resource==='letter';
+  const generation=resource==='scene' || resource==='guide' || resource==='letter' || resource==='summary';
   const key=(generation ? 'generate:' : 'settings:')+user;
   // A Workers rate-limit binding enforces limits across requests/isolates when configured.
   const binding=generation ? env.MODEL_GENERATION_RATE_LIMIT : env.MODEL_SETTINGS_RATE_LIMIT;

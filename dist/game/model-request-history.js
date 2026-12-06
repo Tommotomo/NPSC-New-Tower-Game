@@ -51,13 +51,19 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
         if (typeof frame?.system !== 'string' || typeof frame.prompt !== 'string' ||
             typeof frame.provider !== 'string' || typeof frame.model !== 'string') return;
         const usage = frame.usage || {};
-        const counts = {input:count(usage.input), output:count(usage.output), total:count(usage.total)};
+        const cacheRead = count(usage.cacheRead);
+        const cacheWrite = count(usage.cacheWrite);
+        const counts = {
+          input:count(usage.input), output:count(usage.output), total:count(usage.total),
+          ...(cacheRead !== null ? {cacheRead} : {}),
+          ...(cacheWrite !== null ? {cacheWrite} : {}),
+        };
         const hasUsage = Object.values(counts).some(value => value !== null);
         const usageFinal = hasUsage && frame.usageFinal === true;
         if (row.confirmed && row.system === frame.system && row.prompt === frame.prompt &&
             row.model === frame.model && row.provider === frame.provider && row.responseModel === frame.responseModel &&
             row.maxOutput === count(frame.maxOutput) && row.usageFinal === usageFinal &&
-            Object.entries(counts).every(([key,value]) => (row.usage?.[key] ?? null) === value)) return;
+            ['input','output','total','cacheRead','cacheWrite'].every(key => (row.usage?.[key] ?? null) === (counts[key] ?? null))) return;
         if (row.system !== frame.system || row.prompt !== frame.prompt) {
           row.estimatedInput = estimateInputTokens(frame.system, frame.prompt);
         }

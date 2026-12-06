@@ -99,6 +99,8 @@ import {MAIL_LIMITS} from './game/mail-data.js';
 import {bookPageFour} from './ui/climber-book-mail.js';
 import {buildMailRequest} from './game/mail-request.js';
 import {validateLetterResponse} from './game/letter-schema.js';
+import {buildChapterSummaryRequest, chronicleState, commitChapterSummary, pendingChapterSpan, updateChronicleSettings} from './game/chapter-memory.js';
+import {validateSummaryResponse} from './game/summary-schema.js';
 
 const $ = id => document.getElementById(id);
 bindItemIconFallback(document);
@@ -212,6 +214,8 @@ let mapNpcRoomPick = null;
 let mapDistrictPick = null;
 let closing = false, afterClose = null;
 let activeReplyKind = null, activeReplyStage = null, activeReplyTelemetry = null, changingModel = false, replyError = '';
+let summaryBusySlot = null;
+const summaryBackoff = new Map();
 let regenerationDraft = null, regenerationSubmitPending = false;
 let waitStartedAt = 0, waitTimer = null;
 let shownSlot = null, draftTimer = null, draftDirty = false;
@@ -1089,6 +1093,90 @@ async function discardPendingTurn({cancelled=false} = {}) {
   return true;
 }
 
+function refreshChronicleViews() {
+  const jHost = playWindows.get('journal');
+  if (jHost && playing()) renderInfoWindow('journal', jHost);
+  if (dialog.open && activePanel === 'settings' && !modelOpen && !(editDraft && editSurface === 'settings')) {
+    renderPanel(peek);
+  }
+}
+
+async function runChapterSummary({beforePlace = null, afterPlace = null, force = false} = {}) {
+  if (!playing() || designPreview || !state) return false;
+  if (summaryBusySlot) {
+    if (force) notice('이전 장 요약을 작성하고 있어. 잠시만 기다려 줘.');
+    return false;
+  }
+  if (!force && state.ui.replyMode !== 'ai') return false;
+  if (modelClient.status.phase === 'connecting') await refreshModelSettings();
+  if (modelClient.status.phase !== 'ready') {
+    if (force) notice('장 요약을 만들려면 게임 설정에서 장면 모델과 API 키를 먼저 연결해 줘.');
+    return false;
+  }
+  const slot = state.id;
+  const span = pendingChapterSpan(state, {beforePlace, afterPlace, force});
+  if (!span) {
+    if (force) notice('아직 요약할 새 구간이 충분하지 않아. 2턴 이상 진행한 뒤 다시 시도해 줘.');
+    return false;
+  }
+  const spanKey = `${span.fromTurn}-${span.toTurn}`;
+  const backedOff = summaryBackoff.get(slot);
+  if (!force && backedOff && backedOff.key === spanKey && state.turn < backedOff.untilTurn) return false;
+
+  let req;
+  try {
+    req = buildChapterSummaryRequest(state, span);
+  } catch (error) {
+    if (force) notice(error.message || '장 요약 요청을 준비하지 못했어.');
+    return false;
+  }
+
+  summaryBusySlot = slot;
+  refreshChronicleViews();
+  try {
+    const result = await modelClient.summary(
+      {system: req.system, prompt: req.prompt},
+      {context: {turn: span.toTurn, playerName: state.player.name}},
+    );
+    if (!playing() || state.id !== slot) return false;
+    const check = validateSummaryResponse(result.text, {allowedPeople: req.eligibleCharacters});
+    if (!check.ok) {
+      throw new Error(`장 요약 형식을 확인하지 못했어(${check.reason}).`);
+    }
+    let chapter = null;
+    const ok = await update(next => {
+      chapter = commitChapterSummary(next, span, check.summary, {
+        provider: result.provider || '',
+        model: result.model || '',
+        places: req.places,
+        mailIds: req.mailIds,
+        source: 'model',
+      });
+      if (next.pendingReply?.scene?.field && next.field?.chronicle) {
+        next.pendingReply.scene.field.chronicle = structuredClone(next.field.chronicle);
+      }
+      return {skipCheckpointMerge: true, preserveRewindUndo: true};
+    }, force ? notice : () => {});
+    if (ok && chapter) {
+      summaryBackoff.delete(slot);
+      const noteCount = Object.keys(chapter.characterNotes || {}).length;
+      showToast('장 요약 저장', `제${chapter.index}장 「${chapter.title}」 (${chapter.fromTurn}~${chapter.toTurn}턴${noteCount ? ` · 인물 기억 ${noteCount}명` : ''})`);
+      announce(`제${chapter.index}장 요약이 저장됐어.`);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    if (!force && state?.id === slot) {
+      summaryBackoff.set(slot, {key: spanKey, untilTurn: state.turn + 5});
+    }
+    if (force) notice(error.message || '장 요약을 만들지 못했어. 잠시 후 다시 시도해 줘.');
+    return false;
+  } finally {
+    if (summaryBusySlot === slot) summaryBusySlot = null;
+    refreshChronicleViews();
+  }
+}
+
 async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = {}) {
   if (!playing() || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty || designPreview) return;
   const pending=state.pendingReply;
@@ -1209,6 +1297,9 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
           else sfx.play('arrive');
         }
       });
+      if (saved && !target && !basic) {
+        void runChapterSummary({beforePlace, afterPlace: state.place});
+      }
     },target ? state.revision : undefined);
   } catch (error) {
     replyError = error.message || '장면을 받지 못했어. 같은 턴으로 다시 시도할 수 있어.';
@@ -1752,7 +1843,9 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       if (tabbed && journalTab === 'clues') { body = tabBar + cluesPage.html; break; }
       if (tabbed && journalTab === 'atlas') { body = tabBar + `<div class="journal-atlas">${atlasWindowView(state)}</div>`; break; }
       // The journal lists the whole chronicle. Reuse it while the record and search are unchanged.
-      body = tabBar + derivedView(state,'journal:'+JSON.stringify(ctx.search),()=>journalView(ctx));
+      const summaryBusy = Boolean(summaryBusySlot && summaryBusySlot === state?.id);
+      const modelReady = !designPreview && modelClient.status?.phase === 'ready';
+      body = tabBar + derivedView(state,'journal:'+JSON.stringify({...ctx.search,summaryBusy,modelReady}),()=>journalView({...ctx,summaryBusy,modelReady}));
       if (refreshOpenJournal(host,body)) return;
       break;
     }
@@ -1814,7 +1907,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
         if (submit) submit.disabled = !canEditPlayer();
         return;
       }
-      body = gameSettingsView({state,records:store?.list() || [],requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty),modelStatus:modelClient.status});
+      body = gameSettingsView({state,records:store?.list() || [],requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
       break;
     }
     default: return;
@@ -2284,6 +2377,9 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
       else if (kind === 'inspect') showToast(`INSPECT // T-${String(state.turn).padStart(2, '0')}`, `${placeName(state.place)} 현장 조사를 진행했습니다.`);
       const latestPlayer = state.log.findLast(entry => entry.role === 'player' && entry.turn === state.turn);
       notifyTurnFieldChanges(readyBefore, latestPlayer?.id);
+      if (state.ui.replyMode === 'ai' && !camping && !innStay && !designPreview) {
+        void runChapterSummary({beforePlace: prevPlace, afterPlace: state.place});
+      }
     }
   });
   if (useAI && state.pendingReply) void fetchSceneReply();
@@ -2928,6 +3024,28 @@ document.addEventListener('click',async event => {
       showToast('편지 설정', msg);
       announce(msg);
     }
+    return;
+  }
+  if (action === 'chronicle-setting-toggle') {
+    if (!state || state.pendingReply || designPreview) return;
+    let nextSettings = null;
+    const ok = await update(next => {
+      const cur = chronicleState(next).settings;
+      if (id === 'enabled') nextSettings = updateChronicleSettings(next, {enabled: cur.enabled === false});
+      return {skipCheckpointMerge: true, preserveRewindUndo: true};
+    });
+    if (ok && nextSettings) {
+      sfx.play('click');
+      show();
+      const msg = `자동 장 요약: ${nextSettings.enabled ? '켜짐' : '꺼짐'}`;
+      showToast('장기 기억 설정', msg);
+      announce(msg);
+    }
+    return;
+  }
+  if (action === 'summarize-chapter') {
+    sfx.play('click');
+    void runChapterSummary({force: true});
     return;
   }
   if (action === 'open-panel') {

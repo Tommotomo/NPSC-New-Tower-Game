@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {generateModelScene} from '../server/providers.js';
 import {createLocalModelClient} from '../dist/game/local-model-store.js';
 import {validateStructuredScene} from '../dist/game/scene-schema.js';
+import {readSystemText} from '../dist/game/prompt-cache.js';
 
 const settings={provider:'anthropic',model:'claude-opus-4-6',key:'test-credential'};
 const system='제공된 JSON Schema에 맞는 장면을 쓴다.';
@@ -92,8 +93,11 @@ for (const [name,context,answer,wire] of [
         // This checks our structural contract, not Anthropic compiler acceptance.
         assertUniformSchema(schema);
         assert.deepEqual(schema.properties.scene.items.required,['speaker','text']);
-        assert.ok(body.system.startsWith(system));
-        assert.match(body.system,/Claude 전송 형식/);
+        assert.ok(Array.isArray(body.system));
+        assert.deepEqual(body.system[0].cache_control,{type:'ephemeral'});
+        const systemText=readSystemText(body,'anthropic');
+        assert.ok(systemText.startsWith(system));
+        assert.match(systemText,/Claude 전송 형식/);
         assert.equal(body.messages[0].content,JSON.stringify(context));
         if (context.rpFocus) assert.equal(schema.properties.choices,undefined);
         if (context.responseKind==='opening') {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {generateModelScene} from '../server/providers.js';
 import {createLocalModelClient} from '../dist/game/local-model-store.js';
 import {plainFormatInstructions,resetStructuredOutputModes,sceneResponseSchema,validateStructuredScene} from '../dist/game/scene-schema.js';
+import {readSystemText} from '../dist/game/prompt-cache.js';
 
 const system='제공된 JSON Schema에 맞는 장면을 쓴다.';
 const tooComplex=()=>Response.json({type:'error',error:{type:'invalid_request_error',message:'Schema is too complex for compilation.'}},{status:400});
@@ -46,9 +47,11 @@ test('a schema the provider cannot compile is resent once without a schema and d
     assert.equal(bodies.length,2);
     assert.ok(bodies[0].output_config);
     assert.equal(bodies[1].output_config,undefined);
-    assert.ok(bodies[1].system.startsWith(system));
-    assert.match(bodies[1].system,/스키마 없는 전송 형식/);
-    assert.doesNotMatch(bodies[1].system,/Claude 전송 형식/);
+    assert.ok(Array.isArray(bodies[1].system));
+    const fallbackSystem=readSystemText(bodies[1],'anthropic');
+    assert.ok(fallbackSystem.startsWith(system));
+    assert.match(fallbackSystem,/스키마 없는 전송 형식/);
+    assert.doesNotMatch(fallbackSystem,/Claude 전송 형식/);
     assert.deepEqual(bodies[1].messages,bodies[0].messages);
     const reply=JSON.parse(result.text);
     assert.equal(validateStructuredScene(reply),true);

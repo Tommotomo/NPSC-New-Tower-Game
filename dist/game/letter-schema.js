@@ -1,5 +1,7 @@
 // 편지 모델 응답 형식(7.6절)과 검증.
 // 서버(server/providers.js)와 브라우저 직접 연결(dist/game/local-model-store.js)이 함께 쓴다.
+import {appendSystemSuffix} from './prompt-cache.js';
+
 export const LETTER_MAX_OUTPUT = 1200;
 
 const text = {type: 'string'};
@@ -40,10 +42,7 @@ export function applyLetterSchema(body, provider, schema = letterResponseSchema(
 const LETTER_PLAIN_EXTRA = '\n\n[JSON 출력 형식] 설명이나 코드 블록 없이 아래 키만 담은 JSON 객체 하나만 출력한다: {"version":1,"greeting":"첫 줄 인사","paragraphs":["문단1","..."],"closing":"맺음말","signature":"서명","postscript":"추신 또는 빈 문자열","gist":"60자 안의 요지"}';
 
 export function applyLetterPlainFormat(body, provider) {
-  if (provider === 'gemini') body.systemInstruction.parts[0].text += LETTER_PLAIN_EXTRA;
-  else if (provider === 'anthropic') body.system = (body.system || '') + LETTER_PLAIN_EXTRA;
-  else body.messages[0].content += LETTER_PLAIN_EXTRA;
-  return body;
+  return appendSystemSuffix(body, provider, LETTER_PLAIN_EXTRA);
 }
 
 const ALLOWED_KEYS = new Set(Object.keys(LETTER_PROPERTIES));

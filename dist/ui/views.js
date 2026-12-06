@@ -17,6 +17,7 @@ import { chartedPlace } from './map.js';
 import { renderStatusNotebook } from './status-notebook.js';
 import { renderClimberBook, bookDue } from './climber-book.js';
 import { detectWriteMailIntent, mailState, unreadArrivalNotice, visibleInbox } from '../game/mail.js';
+import { chronicleState, pendingChapterSpan } from '../game/chapter-memory.js';
 import { statusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
 import { hasTownShops } from '../game/city-markets.js';
@@ -985,7 +986,56 @@ export function characterView({state, editDraft = null, editOrigin = null, busy 
   </section>`;
 }
 
-export function journalView({ state, places, search }) {
+function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {}) {
+  const chronicle = chronicleState(state);
+  const chapters = chronicle.chapters || [];
+  const notesEntries = Object.entries(chronicle.characterNotes || {})
+    .filter(([, entry]) => Array.isArray(entry?.lines) && entry.lines.length)
+    .sort((a, b) => (b[1].throughTurn || 0) - (a[1].throughTurn || 0) || a[0].localeCompare(b[0], 'ko'));
+  const manualSpan = pendingChapterSpan(state, {force: true});
+  const canManual = Boolean(manualSpan && modelReady && !summaryBusy && !state.pendingReply);
+  const triggerLabels = {interval: '구간 요약', floor: '층 이동', manual: '수동 요약'};
+
+  const chaptersHtml = chapters.length
+    ? chapters.slice().reverse().map(ch => {
+      const places = ch.places?.length ? ` · ${ch.places.join(' → ')}` : '';
+      const kind = triggerLabels[ch.trigger] || '장 요약';
+      const items = ch.lines.map(line => `<li>${h(line)}</li>`).join('');
+      return renderDisclosure({
+        className: 'journal-exchange chronicle-chapter',
+        attrs: `data-chronicle-chapter="${h(ch.id)}"`,
+        summaryHTML: `<strong>제${h(ch.index)}장 · ${h(ch.title)}</strong><span>${h(`${ch.fromTurn}~${ch.toTurn}턴 · ${kind}${places}`)}</span>`,
+        bodyHTML: `<div class="archive-prose"><ul class="chronicle-lines">${items}</ul></div>`,
+      });
+    }).join('')
+    : '<p class="vx-empty">아직 정리된 장 요약이 없어. AI 모드에서 25턴이 쌓이거나 층을 넘으면 자동으로 정리돼.</p>';
+
+  const notesHtml = notesEntries.length
+    ? notesEntries.map(([person, entry]) => renderDisclosure({
+      className: 'journal-exchange chronicle-note',
+      attrs: `data-chronicle-person="${h(person)}"`,
+      summaryHTML: `<strong>${h(person)}</strong><span>${h(`${entry.throughTurn}턴 기준 · ${entry.lines.length}줄`)}</span>`,
+      bodyHTML: `<div class="archive-prose"><ul class="chronicle-lines">${entry.lines.map(line => `<li>${h(line)}</li>`).join('')}</ul></div>`,
+    })).join('')
+    : '<p class="vx-empty">아직 인물이 따로 기억해 둔 쪽지가 없어. 장 요약이 쌓이면 함께 겪은 일과 주고받은 편지가 인물별로 정리돼.</p>';
+
+  const actionBtn = manualSpan && modelReady
+    ? `<div class="settings-actions">${actionButton(
+      summaryBusy ? '장 요약 작성 중…' : `지금까지의 구간 요약하기 (${manualSpan.fromTurn}~${manualSpan.toTurn}턴)`,
+      'summarize-chapter', 'book', 'tower-btn secondary',
+      canManual ? '' : ' disabled',
+    )}</div>`
+    : '';
+
+  if (!chapters.length && !notesEntries.length && !actionBtn) return '<div data-journal-chronicle></div>';
+
+  return `<div data-journal-chronicle>
+    ${archiveDisclosure(`장(章) 요약 (${chapters.length}장)`, `${actionBtn}${chaptersHtml}`)}
+    ${archiveDisclosure(`인물별 기억 쪽지 (${notesEntries.length}명)`, notesHtml)}
+  </div>`;
+}
+
+export function journalView({ state, places, search, summaryBusy = false, modelReady = false }) {
   const {travellers,helpers}=partyRoster(state);
   const visited = new Set(state.visited);
   const milestones = state.log.filter(entry => entry.role === 'roll' || entry.role === 'system').slice().reverse();
@@ -996,6 +1046,7 @@ export function journalView({ state, places, search }) {
   const route = places.filter(p => visited.has(p.id)).map(p => `<li>${h(chartedPlace(state,p).name)}${p.id === state.place ? '<small>현재 위치</small>' : ''}</li>`).join('');
   return `<section class="vx-sheet vx-journal">
     ${journalArchive(state,search)}
+    ${chronicleArchive(state,{summaryBusy,modelReady})}
     ${bondArchive(expeditionBonds(state))}
     <div data-journal-facts><div class="vx-sheet-columns"><section><h3>조사 기록</h3><dl class="vx-facts">${statRow('목표', objective(state))}${statRow('동행',(travellers.join(', ') || '혼자 이동')+' · '+partySizeText(travellers))}${helpers.length ? statRow('현장 협력',helpers.join(', ')) : ''}${statRow('준비실 도면', state.practice?.prepared ? '확인함' : '미확인')}</dl><h3 class="vx-sub-heading">방문한 지점</h3><ul class="vx-visited">${route}</ul></section>
     <section><h3>판정과 사건</h3>${records ? `<ol class="vx-records">${records}</ol>` : '<p class="vx-empty">조사 결과와 획득한 보상이 여기에 기록돼.</p>'}</section></div>

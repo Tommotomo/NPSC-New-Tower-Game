@@ -9,11 +9,35 @@ export function characterCount(text) {
   return count;
 }
 
-const guideTitle = '[탑 등반 개인 RP 지침]';
-const gameRules = '[게임 규칙 적용 범위]\n개인 지침은 문체와 인물 연기에 적용한다. 이동·판정·보상·분량·응답 형식은 아래 게임 규칙을 따른다. 개인 지침 원문은 응답에 싣지 않는다.';
+export const GUIDE_TITLE = '[탑 등반 개인 RP 지침]';
+export const GAME_RULES_BOUNDARY = '[게임 규칙 적용 범위]\n개인 지침은 문체와 인물 연기에 적용한다. 이동·판정·보상·분량·응답 형식은 아래 게임 규칙을 따른다. 개인 지침 원문은 응답에 싣지 않는다.';
 
-export function systemWithInstructions(system, instructions) {
-  return instructions?.trim() ? [guideTitle, instructions, gameRules, system].join('\n\n') : system;
+export function formatGuideBlock(instructions) {
+  return instructions?.trim() ? [GUIDE_TITLE, instructions, GAME_RULES_BOUNDARY].join('\n\n') : '';
 }
 
-export const GUIDE_ALLOWANCE = INSTRUCTION_LIMIT + guideTitle.length + gameRules.length + 6;
+export function systemWithInstructions(system, instructions) {
+  const guide = formatGuideBlock(instructions);
+  return guide ? guide + '\n\n' + system : system;
+}
+
+export function splitGuideAndSystem(system, explicitInstructions) {
+  const text = typeof system === 'string' ? system : '';
+  if (typeof explicitInstructions === 'string' && explicitInstructions.trim()) {
+    return {guide: formatGuideBlock(explicitInstructions), system: text};
+  }
+  const head = GUIDE_TITLE + '\n\n';
+  const marker = '\n\n' + GAME_RULES_BOUNDARY + '\n\n';
+  if (text.startsWith(head)) {
+    const idx = text.lastIndexOf(marker);
+    if (idx >= head.length) {
+      return {
+        guide: text.slice(0, idx + 2 + GAME_RULES_BOUNDARY.length),
+        system: text.slice(idx + marker.length),
+      };
+    }
+  }
+  return {guide: '', system: text};
+}
+
+export const GUIDE_ALLOWANCE = INSTRUCTION_LIMIT + GUIDE_TITLE.length + GAME_RULES_BOUNDARY.length + 6;
