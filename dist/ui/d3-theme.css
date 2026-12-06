@@ -214,10 +214,10 @@ html[data-skin="field"][data-visual-theme="d3"] .mastmark .d3-mark { display:blo
 html[data-skin="field"][data-visual-theme="d3"] .mastmark .d3-mark-point { fill:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] .mastmark .d3-mark-base { fill:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] .mastmark .wordmark {
-  font-family:"Montserrat",var(--d3-ui); font-weight:800; font-size:18px; letter-spacing:.14em; color:var(--d3-t1); font-style:normal;
+  font-family:"Montserrat",var(--d3-ui); font-weight:800; font-size:18px; letter-spacing:.14em; color:rgba(255,255,255,.9); font-style:normal; text-shadow:0 1px 3px rgba(0,0,0,.55);
 }
 html[data-skin="field"][data-visual-theme="d3"] .mastmark .brand-title {
-  font-family:var(--d3-ui); font-weight:400; font-size:12px; letter-spacing:.04em; color:var(--d3-t3); font-style:normal; margin-left:10px;
+  font-family:var(--d3-ui); font-weight:400; font-size:12px; letter-spacing:.04em; color:rgba(255,255,255,.62); font-style:normal; margin-left:10px; text-shadow:0 1px 3px rgba(0,0,0,.55);
 }
 html[data-skin="field"][data-visual-theme="d3"] .dossier-brand-row { display:flex; align-items:baseline; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .top-objective-bar,
@@ -684,8 +684,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-divider { dis
 html[data-skin="field"][data-visual-theme="d3"] .topbar > .topinner {
   width:calc(100% - 64px) !important; max-width:none !important; display:flex; align-items:center; gap:18px;
 }
-html[data-skin="field"][data-visual-theme="d3"] .top-d3-clock { align-items:center; gap:14px; color:var(--d3-t3); font-size:12px; letter-spacing:.04em; white-space:nowrap; }
-html[data-skin="field"][data-visual-theme="d3"] .top-d3-line { display:block; width:72px; height:1px; background:var(--d3-ln); }
+/* 로고 옆 글자는 마을 그림 위에 얹히므로 테마 색 대신 반투명 흰색으로 둬 어떤 바탕에서도 읽히게 한다. */
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-clock { align-items:center; gap:14px; color:rgba(255,255,255,.66); font-size:12px; letter-spacing:.04em; white-space:nowrap; text-shadow:0 1px 3px rgba(0,0,0,.55); }
+html[data-skin="field"][data-visual-theme="d3"] .top-d3-line { display:block; width:72px; height:1px; background:rgba(255,255,255,.3); }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-actions { margin-left:auto; display:flex; align-items:center; gap:14px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .dossier-top-nav { display:flex; gap:10px; padding-right:18px; margin-right:4px; border-right:1px solid var(--d3-ln); }
 /* 상단 메뉴 순서: 뒤뜰 · 의뢰·보급 · 동반자 · 일지 */
