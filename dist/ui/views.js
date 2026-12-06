@@ -30,7 +30,7 @@ import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindCo
 import { playerEditor, playerAnswers } from './player-editor.js';
 import { GAME_SETTINGS_ICON } from './game-settings.js';
 import {scenePopupTriggers,scenePopovers} from './scene-popovers.js';
-import {guildSceneBanners,guildSceneButton,rescueActions} from './guild.js';
+import {guildSceneActions,guildSceneBanners,guildSceneButton} from './guild.js';
 import { companionProfilePicker, partyControls, partySizeText } from './party-controls.js';
 import { castIdentityKnown, partyPerson, partyRoster, storyIntroduction } from '../game/party.js';
 import { castCareerLabel, cleanSpeechSample } from '../game/cast-library.js';
@@ -840,7 +840,7 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
         ${sceneEncounterBars(state)}
         <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
       </article>
-      <div class="d3-actions" data-d3-actions>${renewalLayout() ? rescueActions(state)+sceneActionCards(state) : ''}</div>
+      <div class="d3-actions" data-d3-actions>${renewalLayout() ? guildSceneActions(state)+sceneActionCards(state) : ''}</div>
       <div id="reply-telemetry" class="reply-telemetry" aria-live="polite" hidden></div>
       <div data-mail-intent-host>${mailDraftSuggestion(state)}</div>
       ${sceneWriter(state)}

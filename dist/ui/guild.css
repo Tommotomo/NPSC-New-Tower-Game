@@ -162,3 +162,59 @@
 
 /* 리뉴얼 결은 창 안의 제목을 밝은 글자로 칠한다. 양피지 위 제목은 먹색으로 되돌린다. */
 .guild-window .guild-parch :is(h3,h4), html[data-visual-theme] .play-window .guild-window .guild-parch :is(h3,h4) { color:var(--gw-ink); }
+
+/* 합동 원정 */
+.guild-crew { display:flex; gap:16px; }
+.guild-crew span { display:inline-flex; align-items:center; gap:8px; }
+.guild-crew .guild-face { width:44px; height:44px; border-color:#9A8B73; }
+.guild-crew b { display:block; font-size:13px; color:var(--gw-ink); }
+.guild-crew small { display:block; font-size:11px; color:#6B5E4C; }
+.guild-crew span > span { display:flex; flex-direction:column; }
+.guild-card-foot .guild-mini + .guild-mini { margin-left:-6px; }
+.guild-strip.is-expedition { border-left-color:#8E7A63; }
+.guild-strip-pair .guild-mini + .guild-mini { margin-left:-6px; }
+.guild-acts-text { margin:0; padding:10px 14px; font-size:12.5px; line-height:1.6; color:var(--d3-t2,#C9BBA5); border-bottom:1px solid var(--d3-ls,#3A2E25); background:rgba(150,64,10,.07); }
+
+/* 회보 */
+.guild-gazette { padding:14px 22px 22px; display:flex; flex-direction:column; gap:12px; }
+.guild-seg { display:inline-flex; border:1px solid var(--gw-ln); align-self:flex-start; }
+.guild-seg button { height:32px; padding:0 14px; border:0; border-right:1px solid var(--gw-ln); background:transparent; color:var(--gw-t1); font-size:12.5px; cursor:pointer; }
+.guild-seg button:last-child { border-right:0; }
+.guild-seg button[aria-pressed="true"] { background:var(--gw-pp); color:var(--gw-ink); }
+.guild-gazette .guild-gazette-wait { margin:0; }
+.guild-gazette-read { display:grid; grid-template-columns:150px minmax(0,1fr); gap:16px; align-items:start; }
+.guild-issues { display:flex; flex-direction:column; gap:6px; }
+.guild-issue { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:8px 10px; border:1px solid var(--gw-ln); background:rgba(36,28,23,.55); cursor:pointer; text-align:left; }
+.guild-issue.is-selected { border-color:var(--gw-em); box-shadow:0 0 0 1px var(--gw-em); }
+.guild-issue small { font-size:11px; color:var(--gw-t3); }
+.guild-paper { padding:20px 24px 24px; display:flex; flex-direction:column; gap:16px; }
+.guild-paper-head { text-align:center; border-bottom:2px solid var(--gw-ink); padding-bottom:10px; display:flex; flex-direction:column; gap:2px; font-size:12px; color:#6B5E4C; }
+.guild-window .guild-paper-head h3 { margin:0; font-family:var(--gw-disp); font-size:30px; font-weight:600; color:var(--gw-ink); letter-spacing:.04em; }
+.guild-paper-head em { font-style:normal; color:var(--gw-rust); font-weight:600; }
+.guild-paper-articles { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:16px; border-bottom:1px solid var(--gw-ppl); padding-bottom:14px; }
+.guild-paper-article small { font-size:11px; color:#6B5E4C; }
+.guild-window .guild-paper :is(h4) { margin:2px 0 6px; font-family:var(--gw-disp); font-size:16px; color:var(--gw-ink); display:flex; gap:8px; align-items:baseline; }
+.guild-paper h4 small { font-family:var(--gw-ui, inherit); font-size:11px; color:#6B5E4C; font-weight:400; }
+.guild-paper p { margin:0 0 6px; font-size:12.5px; line-height:1.65; color:var(--gw-ink2); }
+.guild-paper-cols { column-count:3; column-gap:22px; column-rule:1px solid var(--gw-ppl); }
+.guild-paper-col { break-inside:avoid; margin-bottom:12px; }
+.guild-desk { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:12px; align-items:start; }
+.guild-desk-card { border:1px solid var(--gw-ln); background:rgba(36,28,23,.55); padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+.guild-window .guild-desk-card h4 { margin:0; font-family:var(--gw-disp); font-size:16px; }
+.guild-desk-card.is-done { opacity:.8; }
+.guild-desk-card.is-draft { padding:0; border-color:#8E7F68; background:var(--gw-pp); color:var(--gw-ink); }
+.guild-desk-person { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--gw-ls); }
+.guild-desk-person > span { flex:1; display:flex; flex-direction:column; min-width:0; }
+.guild-desk-person small { font-size:11.5px; color:var(--gw-t3); }
+.guild-desk-person .guild-btn { height:30px; padding:0 12px; font-size:12px; }
+.guild-memo { margin:0; font-size:12.5px; color:var(--gw-ink2); padding:8px 10px; background:rgba(150,64,10,.07); border-left:2px solid #C9B48F; }
+.guild-memo b { display:block; font-size:11.5px; color:var(--gw-rust); }
+.guild-radio { border:0; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--gw-ink); }
+.guild-radio legend { font-size:11.5px; color:#6B5E4C; margin-bottom:4px; width:100%; }
+.guild-radio small { color:#6B5E4C; font-size:11px; }
+.guild-title-field { display:flex; flex-direction:column; gap:4px; font-size:11.5px; color:#6B5E4C; }
+.guild-title-field :is(input, select) { height:34px; padding:0 10px; border:1px solid #9A8B73; background:rgba(255,255,255,.35); color:var(--gw-ink); font:inherit; font-size:13px; }
+@media (max-width: 900px) {
+  .guild-gazette-read { grid-template-columns:1fr; }
+  .guild-paper-cols { column-count:1; }
+}

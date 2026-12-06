@@ -13,6 +13,9 @@ import {WORLD_EVENT_ACTIONS,performWorldEventAction,validWorldEvents} from './wo
 import {validMail} from './mail.js';
 import {GUILD_ACTIONS,performGuildAction,validGuild} from './guild.js';
 import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
+import {EXPEDITION_ACTIONS,performExpeditionAction} from './guild-expedition.js';
+import {EXPEDITION_KEEPSAKE_ITEMS} from './guild-expedition-data.js';
+import {GAZETTE_ACTIONS,GAZETTE_ITEMS,performGazetteAction} from './guild-gazette.js';
 import {
   dungeonOreItems,
   enhanceEquipment,
@@ -106,7 +109,7 @@ const prefix = 'item.field.';
 export const MAX_DAILY_SPECIALTY_BUY = 5;
 const dungeonItems = [...dungeonGoods,dungeonKnot];
 const dungeonItemIds = new Set(dungeonItems.map(item=>item.id));
-const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...labItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS];
+const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...labItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS];
 const towerItemsById = new Map(towerBagItems.map(item=>[item.id,item]));
 function decorateItem(item) {
   const meta = itemCategoryMeta(item);
@@ -1095,7 +1098,7 @@ function dispatchDungeonCrow(s,cargo) {
     sale:{merchant:'던전 입구',price:total,cargo:delivery.map(({id,quantity,price})=>({id,quantity,price}))}};
 }
 
-export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice}={}) {
+export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice,form}={}) {
   // 종루 소식판은 전투 중에도 읽고 고를 수 있다. 턴과 게임 시간을 쓰지 않는다.
   if (WORLD_EVENT_ACTIONS.includes(type)) {
     const result=performWorldEventAction(s,{type,id,role,expectedRevision});
@@ -1307,9 +1310,10 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       message = text;
       extra = details;
     }
-  } else if (GUILD_ACTIONS.includes(type)) {
-    // 등반자 길드: 지점 도장, 행선지 적기, 구조 명부와 구조 의뢰 (GUILD-PLAN.md).
-    const result=performGuildAction(s,{type,id,choice});
+  } else if (GUILD_ACTIONS.includes(type) || GAZETTE_ACTIONS.includes(type)) {
+    // 등반자 길드: 지점 도장, 행선지 적기, 구조 의뢰, 합동 원정, 회보 (GUILD-PLAN.md).
+    const result=GAZETTE_ACTIONS.includes(type) ? performGazetteAction(s,{type,id,choice,form:form || {}})
+      : EXPEDITION_ACTIONS.includes(type) ? performExpeditionAction(s,{type,id,choice}) : performGuildAction(s,{type,id,choice});
     message=result.text;
     extra=result.extra;
     if (result.settled) questParticipants=[...travellingParty(s)];

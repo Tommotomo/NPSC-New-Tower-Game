@@ -8,6 +8,8 @@ import {
   RESCUE_STEP_NAMES, currentGuildBranch, withSubject, guildBadge, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard,
 } from '../game/guild.js';
 import {visibleBoardQuests} from '../game/board-quests.js';
+import {activeExpeditionView, expeditionPostings} from '../game/guild-expedition.js';
+import {ANGLES, GAZETTE_NAME, REVIEW_WORDINGS, TITLE_MAX, consentAnswer, gazetteDeskView, gazetteIssue, publishedIssues} from '../game/guild-gazette.js';
 
 export const GUILD_TABS = Object.freeze([['board', '게시판'], ['ledger', '장부'], ['gazette', '회보']]);
 
@@ -55,7 +57,45 @@ export function guildSceneBanners(state, {actions = true} = {}) {
     act('guild-greet', greeting.id, revision, '인사를 받는다', {className:'scene-mail-banner-btn'})}</div>`);
   const active = guildRescueBoard(state).active;
   if (active) parts.push(rescueStrip(active) + (actions && active.here && active.choices.length ? rescueActions(state, active) : ''));
+  const expedition = activeExpeditionView(state);
+  if (expedition) parts.push(expeditionStrip(expedition) + (actions ? expeditionActions(state, expedition) : ''));
   return parts.join('');
+}
+
+// 리뉴얼 결의 장면 아래 행동 칸: 구조 행동과 원정 행동.
+export function guildSceneActions(state) {
+  return rescueActions(state) + expeditionActions(state);
+}
+
+function expeditionStrip(view) {
+  const next = view.nextAct ? view.acts[view.nextAct - 1].name : '';
+  const crew = [view.leader, view.companion].filter(Boolean);
+  return `<section class="guild-strip is-expedition" aria-label="길드 합동 원정 진행">
+    <div class="guild-strip-main">
+      <span class="guild-strip-kicker">${CREST} 합동 원정 · ${h(view.floorName)}</span>
+      <strong>「${h(view.title)}」</strong>
+      ${diamonds(view.acts, true)}
+    </div>
+    <div class="guild-strip-side">
+      <span class="guild-strip-pair">${crew.map(name => face(name, 'guild-mini')).join('')}<span>${view.companion ? '대장 · 동행' : '대장'}<b>${h(crew.join(' · '))}</b></span></span>
+      <span class="guild-strip-next">${next ? `다음 · ${h(next)}${view.here ? '' : ` — ${h(view.where)}`}` : ''}</span>
+    </div>
+  </section>`;
+}
+
+// 원정 행동 칸. 지금 막을 할 수 있는 자리에서만 보인다.
+export function expeditionActions(state, view = activeExpeditionView(state)) {
+  if (!view || !view.here || !view.choices.length) return '';
+  const revision = state.field?.revision ?? 0;
+  const actName = view.acts[view.nextAct - 1].name;
+  return `<section class="guild-acts is-expedition" aria-label="원정 행동">
+    <header><span class="guild-acts-title">원정 행동</span><span class="guild-acts-step">${h(view.nextAct)} / ${h(view.acts.length)} · ${h(actName)}</span>${view.relay && view.nextAct === 2 ? '<span class="guild-acts-route">말 전하기</span>' : ''}</header>
+    ${view.sceneText ? `<p class="guild-acts-text">${h(view.sceneText)}</p>` : ''}
+    ${view.choices.map(choice => renderButton({action:'field-action', className:'guild-arow'+(choice.side === '절충' || choice.side === '말 전하기' ? ' is-talk' : ''),
+      attrs:`data-command="guild-expedition-act" data-id="${h(view.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
+      contentHTML:`<span class="guild-arow-k">${h(choice.side || actName)}</span><span class="guild-arow-x">${h(choice.label)}</span>${choice.tags.map(tag =>
+        `<span class="guild-tag${/분$/.test(tag) ? ' is-time' : ''}">${h(tag)}</span>`).join('')}`})).join('')}
+  </section>`;
 }
 
 function rescueStrip(active) {
@@ -97,9 +137,9 @@ export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
       active ? rescueStrip(active) : ''}</div>`;
   }
   const tabs = `<nav class="guild-tabs" role="tablist" aria-label="길드 창구 갈피">${GUILD_TABS.map(([id, label]) =>
-    `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${label}${
+    `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id || (id === 'gazette' && tab === 'gazette-write')}" tabindex="${tab === id ? 0 : -1}">${label}${
       id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}</button>`).join('')}</nav>`;
-  const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteTab() : boardTab(state, view, pick);
+  const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteRead(state, pick) : tab === 'gazette-write' ? gazetteWrite(state) : boardTab(state, view, pick);
   return `<div class="guild-window">${branchHead(view)}${tabs}<div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
 }
 
@@ -125,6 +165,7 @@ function boardItems(state, view) {
   const rescue = view.rescue;
   if (rescue.active) items.push({id:rescue.active.id, group:'pin', rescue:rescue.active});
   else if (rescue.pin) items.push({id:rescue.pin.id, group:'pin', rescue:rescue.pin});
+  for (const posting of expeditionPostings(state)) items.push({id:posting.id, group:'expedition', expedition:posting});
   for (const quest of visibleBoardQuests(state).filter(q => q.place === state.place)) {
     items.push({id:quest.id, group:'daily', quest, status:state.field?.quests?.[quest.id] || 'open'});
   }
@@ -140,15 +181,18 @@ function boardTab(state, view, pick) {
     ? `<p class="guild-empty">구조 명부에 이름이 없어 붉은 핀이 오지 않는다. ${rescue.canEnroll ? '장부 갈피에서 이름을 올릴 수 있다.' : '10층 이상 공략하면 이름을 올릴 수 있다.'}</p>`
     : `<p class="guild-empty">지금 꽂힌 붉은 핀이 없다.${rescue.nextDay ? ' 다음 핀은 등반 ' + h(rescue.nextDay) + '일차 무렵.' : ''}</p>`;
   const daily = items.filter(item => item.group === 'daily');
+  const expeditions = items.filter(item => item.group === 'expedition');
   return `<div class="guild-board">
     <div class="guild-list">
       ${regularsRow(view)}
       <div class="guild-gh"><b>붉은 핀</b><span>구조 의뢰</span><em>${rescue.enrolled ? '구조 명부 등록' : '명부 미등록'}</em></div>
       ${pinCards.join('') || pinEmpty}
+      <div class="guild-gh"><b>원정 공고</b><span>합동 원정</span><em>${expeditions.length}건</em></div>
+      ${expeditions.map(item => expeditionCard(item, selected)).join('') || '<p class="guild-empty">지금 붙은 원정 공고가 없다.</p>'}
       <div class="guild-gh"><b>일일 의뢰</b><span>${h(placeById[state.place]?.name || '')} 게시판</span><em>${daily.length}건</em></div>
       ${daily.map(item => questCard(item, selected)).join('') || '<p class="guild-empty">오늘 이 게시판에 붙은 일일 의뢰가 없다.</p>'}
     </div>
-    <aside class="guild-detail guild-parch" aria-label="고른 의뢰">${selected ? (selected.rescue ? rescueDetail(state, selected.rescue, view) : questDetail(selected)) : '<p class="guild-empty">고를 의뢰가 없다.</p>'}</aside>
+    <aside class="guild-detail guild-parch" aria-label="고른 의뢰">${selected ? (selected.rescue ? rescueDetail(state, selected.rescue, view) : selected.expedition ? expeditionDetail(state, selected.expedition, view) : questDetail(selected)) : '<p class="guild-empty">고를 의뢰가 없다.</p>'}</aside>
   </div>`;
 }
 
@@ -160,6 +204,42 @@ function rescueCard(item, selected) {
     <span class="guild-card-d">${h(r.intro)}</span>
     <span class="guild-card-foot">${r.solo ? '혼자 간다' : `${face(r.partner, 'guild-mini')}구조 짝 ${h(r.partner)}`}<em>${r.accepted ? h(r.steps.filter(step => step.done).length) + '/4' : h(r.branchName)}</em></span>
   </button>`;
+}
+
+function expeditionCard(item, selected) {
+  const e = item.expedition;
+  const crew = [e.leader, e.companion].filter(Boolean);
+  return `<button type="button" class="guild-card is-expedition${selected?.id === item.id ? ' is-selected' : ''}" data-act="guild-pick" data-id="${h(item.id)}" aria-pressed="${selected?.id === item.id}">
+    <span class="guild-card-top"><span class="guild-kind${e.accepted ? ' is-named' : ''}">${e.accepted ? '합류한 원정' : e.kind === 'story' ? '이야기 공고' : '정기 공고'}</span><span class="guild-kind">${h(e.floorName)}</span></span>
+    <span class="guild-card-t">${e.kind === 'story' ? '「' + h(e.title) + '」' : h(e.title)}</span>
+    <span class="guild-card-d">${h(e.purpose)}</span>
+    <span class="guild-card-foot">${crew.map(name => face(name, 'guild-mini')).join('')}${h(crew.join(' · '))}<em>${e.accepted ? h(e.acts.filter(act => act.done).length) + '/' + h(e.acts.length) : h(e.branchName)}</em></span>
+  </button>`;
+}
+
+function expeditionDetail(state, e, view) {
+  const revision = view.revision;
+  const active = activeExpeditionView(state);
+  const rows = [
+    ['대장', e.leader], ...(e.companion ? [['동행', e.companion]] : []), ...(e.extras.length ? [['함께', e.extras.join(' · ')]] : []),
+    ['목적지', e.floorName], ['출발 점검', e.branchName],
+    ['보상', '원정 +' + e.reward.xp + ' XP · ' + formatMoney(e.reward.coins) + (e.reward.keepsake ? ' · ' + e.reward.keepsake : ' · 재료 1') + ' · ' + e.reward.affinity],
+  ];
+  const button = e.accepted
+    ? act('guild-expedition-drop', e.id, revision, '원정에서 빠지기')
+    : act('guild-expedition-join', e.id, revision, '합류하기', {className:'guild-btn is-primary', disabled:Boolean(active) || Boolean(state.pendingReply)});
+  return `<div class="guild-parch-in">
+    <span class="guild-ph">${e.kind === 'story' ? '이야기 공고' : '정기 공고'}</span>
+    <h3 class="guild-ptitle">${e.kind === 'story' ? '「' + h(e.title) + '」' : h(e.title)}</h3>
+    <div class="guild-crew">${[e.leader, e.companion].filter(Boolean).map((name, index) => `<span>${face(name, 'guild-face')}<span><b>${h(name)}</b><small>${index ? '동행' : '대장'}</small></span></span>`).join('')}</div>
+    <p class="guild-pnote">${h(e.purpose)}</p>
+    ${e.accepted ? diamonds(e.acts) : ''}
+    <dl class="guild-kv">${rows.map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
+    ${e.accepted && e.nextAct ? `<p class="guild-pnote">다음 · ${h(e.acts[e.nextAct - 1].name)} — ${h(e.where)}${e.here ? ' (지금 여기서 할 수 있다)' : ''}</p>` : ''}
+    ${e.accepted && e.here ? expeditionActions(state, e) : ''}
+    ${!e.accepted && active ? '<p class="guild-pnote">합류한 원정을 먼저 마쳐야 새 공고에 합류할 수 있다.</p>' : ''}
+    <div class="guild-parch-foot">${button}</div>
+  </div>`;
 }
 
 function questCard(item, selected) {
@@ -252,6 +332,72 @@ function ledgerTab(state, view) {
   </div>`;
 }
 
-function gazetteTab() {
-  return `<div class="guild-gazette-wait guild-parch"><div class="guild-parch-in"><span class="guild-ph">길드 회보</span><h3 class="guild-ptitle">「돌아온 이름」</h3><p class="guild-pnote">본부 편집실이 첫 호를 준비하고 있다.</p></div></div>`;
+const TIER_LABEL = {refuse:'취재 거절', anon:'익명 한 줄', name:'이름과 한 마디', more:'한 마디 더'};
+
+function gazetteSwitch(tab) {
+  return `<div class="guild-seg" role="group" aria-label="회보 보기">${[['gazette', '읽기'], ['gazette-write', '기고하기']].map(([id, label]) =>
+    `<button type="button" data-act="guild-tab" data-id="${id}" aria-pressed="${tab === id}">${label}</button>`).join('')}</div>`;
+}
+
+function gazetteRead(state, pick) {
+  const issues = publishedIssues(state);
+  const desk = gazetteDeskView(state);
+  if (!issues.length) {
+    return `<div class="guild-gazette">${gazetteSwitch('gazette')}<div class="guild-gazette-wait guild-parch"><div class="guild-parch-in"><span class="guild-ph">길드 회보</span><h3 class="guild-ptitle">「${h(GAZETTE_NAME)}」</h3><p class="guild-pnote">첫 호는 등반 ${h(desk.publishDay)}일차 아침에 나온다. 기고하기 갈피에서 이번 호 취재 과제를 볼 수 있다.</p></div></div></div>`;
+  }
+  const chosen = Number(String(pick || '').replace(/^issue:/u, '')) || issues[0];
+  const issue = gazetteIssue(state, issues.includes(chosen) ? chosen : issues[0]);
+  return `<div class="guild-gazette">${gazetteSwitch('gazette')}
+    <div class="guild-gazette-read">
+      <nav class="guild-issues" aria-label="발행된 호">${issues.map(n => `<button type="button" class="guild-issue${n === issue.issue ? ' is-selected' : ''}" data-act="guild-pick" data-id="issue:${n}" aria-pressed="${n === issue.issue}"><b>제${h(n)}호</b><small>등반 ${h(n * 10 + 1)}일차</small></button>`).join('')}</nav>
+      <article class="guild-paper guild-parch" aria-label="회보 제${h(issue.issue)}호">
+        <header class="guild-paper-head"><span>등반자 길드 회보</span><h3>「${h(issue.name)}」</h3><span>제${h(issue.issue)}호 · 등반 ${h(issue.publishDay)}일차 아침 · ${h(issue.range[0])}~${h(issue.range[1])}일차 소식</span>${issue.cover ? `<em>이번 호 표지 · 기고 ${h(issue.cover)}</em>` : ''}</header>
+        ${issue.articles.length ? `<section class="guild-paper-articles">${issue.articles.map(article => `<div class="guild-paper-article"><small>${h(article.topic)} · ${h(article.angle)}</small><h4>${h(article.title)}</h4><p>${h(article.body)}</p></div>`).join('')}</section>` : ''}
+        <section class="guild-paper-cols">${issue.columns.map(col => `<div class="guild-paper-col"><h4>${h(col.name)}<small>${h(col.by)}</small></h4>${col.lines.map(line => `<p>${h(line)}</p>`).join('')}</div>`).join('')}</section>
+      </article>
+    </div>
+  </div>`;
+}
+
+function gazetteWrite(state) {
+  const desk = gazetteDeskView(state);
+  return `<div class="guild-gazette">${gazetteSwitch('gazette-write')}
+    <p class="guild-help">제${h(desk.issue)}호 · 등반 ${h(desk.publishDay)}일차 아침 발행 · 기사 ${h(desk.submitted)}/3편. 취재는 인물이 있는 곳에서 15분, 원고는 길드 지점 창구에서 넘긴다. 실린 인물이 허락하는 만큼만 실린다.</p>
+    <div class="guild-desk">${desk.assignments.map(assignment => deskCard(state, desk, assignment)).join('')}</div>
+  </div>`;
+}
+
+function deskCard(state, desk, assignment) {
+  const article = assignment.article;
+  const revision = desk.revision;
+  if (article?.status === 'submitted') {
+    return `<section class="guild-desk-card is-done"><span class="guild-kind is-status">넘김</span><h4>${h(assignment.name)}</h4><p class="guild-pnote">「${h(article.title)}」 · ${h(article.person)}</p></section>`;
+  }
+  if (article) return draftForm(state, desk, assignment, article);
+  const people = assignment.people.length ? assignment.people.map(person => `<div class="guild-desk-person">
+      ${person.generated ? '' : face(person.name, 'guild-mini')}<span><b>${h(person.name)}</b><small>${h(TIER_LABEL[person.tier])} · ${person.ok ? '지금 취재할 수 있다' : h(person.where) + '에서'}</small></span>
+      ${act('guild-interview', assignment.id, revision, '취재하기', {choice:person.name, disabled:!person.ok || person.tier === 'refuse' || Boolean(state.pendingReply)})}
+    </div>`).join('') : '<p class="guild-empty">말해 줄 사람이 아직 없다.</p>';
+  return `<section class="guild-desk-card"><span class="guild-kind">${assignment.review ? '사고·구조 기사 · 검토' : '취재 과제'}</span><h4>${h(assignment.name)}</h4>${people}</section>`;
+}
+
+function draftForm(state, desk, assignment, article) {
+  const revision = desk.revision;
+  const consent = assignment.review ? consentAnswer(state, article) : null;
+  const named = article.tier !== 'anon';
+  return `<section class="guild-desk-card guild-parch is-draft" data-guild-form-host>
+    <div class="guild-parch-in">
+      <span class="guild-ph">원고 · ${h(assignment.name)}</span>
+      <p class="guild-memo"><b>취재 메모</b> ${named ? h(article.person) : '이름을 밝히지 말아 달라는 한 사람'} — "${h(article.say)}"${article.more ? ` "${h(article.more)}"` : ''}</p>
+      <fieldset class="guild-radio"><legend>각도</legend>${ANGLES.map((angle, index) => `<label><input type="radio" name="angle-${h(assignment.id)}" value="${h(angle.id)}" data-guild-field="angle"${index === 1 ? ' checked' : ''}> ${h(angle.label)}</label>`).join('')}</fieldset>
+      <label class="guild-title-field"><span>제목</span><input type="text" maxlength="${TITLE_MAX}" data-guild-field="title" placeholder="${h(assignment.name)}, ${named ? h(article.person) : '이름 없는 한 사람'}의 말" autocomplete="off"></label>
+      ${assignment.review ? `<fieldset class="guild-radio"><legend>검토 · 주연호가 고르게 한 문장</legend>${REVIEW_WORDINGS.map((row, index) => `<label><input type="radio" name="wording-${h(assignment.id)}" value="${h(row.id)}" data-guild-field="wording"${index === 1 ? ' checked' : ''}> ${h(row.label)} <small>${h(row.note)}</small></label>`).join('')}</fieldset>
+        <p class="guild-pnote">태사랑이 다녀와 전한다. "${consent === 'nod' ? '고개를 끄덕였어요.' : '좋다고 했어요.'}"</p>
+        ${consent === 'nod' ? `<label class="guild-title-field"><span>이름</span><select data-guild-field="anon"><option value="name">이름을 싣는다</option><option value="anon">이름을 뺀다</option></select></label>` : ''}` : ''}
+      <div class="guild-parch-foot">${act('guild-article-drop', assignment.id, revision, '메모 버리기')}${renderButton({action:'field-action', className:'guild-btn is-primary',
+        attrs:`data-command="guild-article-submit" data-id="${h(assignment.id)}" data-guild-form="true" data-revision="${h(revision)}"${!desk.atBranch || state.pendingReply ? ' disabled' : ''}`,
+        contentHTML:`<span>원고 넘기기${assignment.review ? ' · 15분' : ''}</span>`})}</div>
+      ${desk.atBranch ? '' : '<p class="guild-help">원고는 길드 지점 창구에서 넘긴다.</p>'}
+    </div>
+  </section>`;
 }

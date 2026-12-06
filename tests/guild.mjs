@@ -211,3 +211,151 @@ test('길드 창구 창은 게시판·장부·회보 갈피를 그리고, 지점
   setLocation(s, 'tower3');
   assert.match(guildWindowView(s), /길드 창구는/);
 });
+
+import {activeExpeditionView, expeditionPostings, guildPromptContext, pairNotes} from '../dist/game/guild-expedition.js';
+import {STORY_EXPEDITIONS} from '../dist/game/guild-expedition-data.js';
+
+function walkExpedition(s, pick = view => view.choices[0].key) {
+  const lines = [];
+  for (let i = 0; i < 3; i++) {
+    let view = activeExpeditionView(s);
+    if (!view) break;
+    if (view.nextAct === 1) atBranch(s, view.branch);
+    else {
+      const story = STORY_EXPEDITIONS.find(entry => entry.id === view.id);
+      setLocation(s, view.nextAct === 3 && story?.campPlace ? story.campPlace : 'tower'+view.floor);
+    }
+    view = activeExpeditionView(s);
+    assert.ok(view.here, view.where);
+    lines.push(op(s, {type:'guild-expedition-act', id:view.id, choice:pick(view)}));
+  }
+  return lines;
+}
+
+test('이야기 공고 12편은 대장·동행·세 막·결말 사이 기록과 기념품을 갖춘다', () => {
+  assert.equal(STORY_EXPEDITIONS.length, 12);
+  for (const story of STORY_EXPEDITIONS) {
+    assert.ok(story.leader && story.companion && story.check && story.fork.text, story.id);
+    assert.ok(story.fork.options.length >= 2 && story.camp.options.length >= 2, story.id);
+    assert.ok(story.camp.options.every(option => option.note && option.result), story.id);
+    assert.ok(GUILD_BRANCHES.some(branch => branch.id === story.branch), story.id);
+  }
+  assert.deepEqual(STORY_EXPEDITIONS.find(story => story.fork.relay).fork.options.map(option => option.key), ['same','soft','hold']);
+});
+
+test('이야기 공고에 합류해 세 막을 마치면 사이 기록이 남고 두 사람이 함께 있는 장면 문맥에 들어간다', () => {
+  const s = climber(40, '합류자');
+  const before = earnedXp(s), coins = s.field.coins;
+  const postings = expeditionPostings(s);
+  const story = postings.find(entry => entry.id === 'gx01');
+  assert.ok(story, '노을쇠 협곡 원정 공고가 붙는다(21~30층 공략)');
+  assert.ok(postings.some(entry => entry.kind === 'regular'), '지점 정기 공고도 붙는다');
+  op(s, {type:'guild-expedition-join', id:'gx01'});
+  assert.throws(() => op(s, {type:'guild-expedition-join', id:postings.find(entry => entry.kind === 'regular').id}), /먼저 마쳐/);
+  const lines = walkExpedition(s, view => view.nextAct === 2 ? 'soft' : view.choices[0].key);
+  assert.match(lines[0], /^출발 점검/);
+  assert.match(lines[1], /^길 위의 갈림.*고리 자리를 먼저/);
+  assert.match(lines[2], /^목적과 야영.*모닥불 곁에 자리를 하나 비워 둔다.*사이 기록: 백해든과 도의현/);
+  assert.equal(earnedXp(s) - before, 100);
+  assert.equal(s.field.coins - coins, 20);
+  assert.equal(s.items['item.guild.gx01'], 1);
+  assert.equal(activeExpeditionView(s), null);
+  assert.equal(pairNotes(s)[0].line, '백해든과 도의현 · 협곡 원정 뒤로 문턱을 한 번 넘었다');
+  assert.ok(!expeditionPostings(s).some(entry => entry.id === 'gx01'), '이야기 공고는 한 번');
+  s.scenePeople = ['백해든', '도의현'];
+  assert.deepEqual(guildPromptContext(s).guild.pairNotes, ['백해든과 도의현 · 협곡 원정 뒤로 문턱을 한 번 넘었다']);
+  s.scenePeople = ['백해든'];
+  assert.equal(guildPromptContext(s).guild?.pairNotes, undefined);
+  const r = reload(s);
+  assert.equal(earnedXp(r), earnedXp(s));
+});
+
+test('정기 공고는 지점 단골이 대장이고, 두 막 뒤 수당과 재료를 준다', () => {
+  const s = climber(40, '일손');
+  atBranch(s, 'sailport');
+  const regular = expeditionPostings(s).find(entry => entry.kind === 'regular');
+  assert.ok(GUILD_BRANCHES.find(branch => branch.id === 'sailport').regulars.some(([name]) => name === regular.leader));
+  op(s, {type:'guild-expedition-join', id:regular.id});
+  const coins = s.field.coins;
+  const lines = walkExpedition(s);
+  assert.equal(lines.length, 2);
+  assert.match(lines[1], /^현장 일.*원정 \+100 XP/);
+  assert.ok(s.field.coins - coins >= 8);
+  assert.ok(!expeditionPostings(s).some(entry => entry.id === regular.id));
+});
+
+test('원정 공고는 창구 창 게시판에 붙고, 합류한 원정은 장면 띠와 행동 칸으로 이어진다', () => {
+  const s = climber(40, '게시판');
+  atBranch(s, 'redforge');
+  const html = guildWindowView(s, {tab:'board', pick:'gx01'});
+  assert.match(html, /원정 공고/);
+  assert.match(html, /「다른 사람 편에 보낸 고리」/);
+  assert.match(html, /합류하기/);
+  op(s, {type:'guild-expedition-join', id:'gx01'});
+  const scene = guildSceneBanners(s);
+  assert.match(scene, /합동 원정/);
+  assert.match(scene, /원정 행동/);
+  assert.match(scene, /data-command="guild-expedition-act"/);
+});
+
+import {gazetteDeskView, gazetteIssue, issueAssignments, publishedIssues} from '../dist/game/guild-gazette.js';
+import {validGazette} from '../dist/game/guild-gazette-data.js';
+
+function goInterview(s, person) {
+  if (person.generated) { setLocation(s, person.origin); return; }
+  const branch = GUILD_BRANCHES.find(entry => entry.regulars.some(([name]) => name === person.name));
+  if (branch) atBranch(s, branch.id);
+  else setLocation(s, 'tower38');
+}
+
+test('회보 과제는 한 호에 셋이고, 취재·원고 넘기기로 기사가 실리며 열흘 뒤 호에 나온다', () => {
+  const s = climber(40, '기고자');
+  const desk = gazetteDeskView(s);
+  assert.equal(desk.assignments.length, 3);
+  assert.equal(publishedIssues(s).length, 0);
+  const before = earnedXp(s), coins = s.field.coins;
+  const assignment = desk.assignments.find(entry => entry.people.length);
+  const person = assignment.people[0];
+  setLocation(s, 'tower5');
+  if (!person.generated) assert.throws(() => op(s, {type:'guild-interview', id:assignment.id, choice:person.name}), /지금 여기 없어/);
+  goInterview(s, person);
+  assert.match(op(s, {type:'guild-interview', id:assignment.id, choice:person.name}), /^회보 취재/);
+  const draft = s.field.guild.gazette.articles[0];
+  assert.equal(draft.tier, 'anon', '얼굴만 아는 사이는 이름을 빼 달라고 한다');
+  assert.match(guildWindowView(s, {tab:'gazette-write'}), /원고 넘기기/);
+  atBranch(s, 'hq');
+  const text = op(s, {type:'guild-article-submit', id:assignment.id, form:{angle:'smile', title:'바람 부는 날의 셈법', wording:'passed', anon:'name'}});
+  assert.match(text, /「바람 부는 날의 셈법」/);
+  assert.equal(earnedXp(s) - before, 25);
+  assert.equal(s.field.coins - coins, 5);
+  assert.ok(validGazette(s.field.guild.gazette));
+  assert.equal(reload(s).field.guild.gazette.articles[0].title, '바람 부는 날의 셈법');
+
+  advanceWorldClock(s, 11 * 1440);
+  const issues = publishedIssues(s);
+  assert.equal(issues[0], 1);
+  const issue = gazetteIssue(s, 1);
+  assert.equal(issue.articles[0].title, '바람 부는 날의 셈법');
+  assert.match(issue.articles[0].body, /이름을 밝히지 말아 달라는 한 사람/);
+  assert.deepEqual(issue.columns.map(col => col.name), ['바뀐 길','짧은 징조','내기판 배당','유실물 공고','우편 소식','돌아온 이름','다음 원정','회합 기록']);
+  assert.match(guildWindowView(s, {tab:'gazette'}), /제1호/);
+});
+
+test('구조를 마치면 「돌아온 이름」 과제가 나오고, 구한 사람의 고향에서 취재해 검토를 거쳐 싣는다', () => {
+  const s = climber(40, '구조 기자');
+  op(s, {type:'guild-enroll', id:'on'});
+  op(s, {type:'guild-rescue-accept', id:guildRescueBoard(s).pin.id});
+  const person = guildRescueBoard(s).active.person;
+  walkRescue(s);
+  const assignment = issueAssignments(s).find(entry => entry.topic.id === 'returned');
+  assert.ok(assignment, '구조 결과가 회보 과제로 이어진다');
+  assert.equal(assignment.people[0].name, person.name);
+  setLocation(s, person.origin);
+  op(s, {type:'guild-interview', id:'returned', choice:person.name});
+  atBranch(s, 'hq');
+  assert.throws(() => op(s, {type:'guild-article-submit', id:'returned', form:{angle:'fact', title:''}}), /주연호/);
+  assert.match(op(s, {type:'guild-article-submit', id:'returned', form:{angle:'fact', title:'', wording:'passed', anon:'anon'}}), /검토 · 주연호/);
+  advanceWorldClock(s, 11 * 1440);
+  const issue = gazetteIssue(s, publishedIssues(s)[0]);
+  assert.match(issue.columns.find(col => col.name === '돌아온 이름').lines.join(' '), new RegExp(person.name));
+});

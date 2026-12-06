@@ -18,9 +18,11 @@ import {
   RESCUE_NAMES, RESCUE_ORIGINS, RESCUE_PREFIX, RESCUE_STEP_NAMES, RESCUE_XP, ROUTE_DUE_OPTIONS, ROUTE_EFFECTS,
   guildBranchById, guildKeepsakeFor, namedRescueById, originGift, rescueCoins, rescueKindById,
 } from './guild-data.js';
+import {regularKindById, storyExpeditionById} from './guild-expedition-data.js';
+import {validGazette} from './guild-gazette-data.js';
 
 export {GUILD_BRANCHES, RESCUE_STEP_NAMES, ROUTE_DUE_OPTIONS} from './guild-data.js';
-export const GUILD_ACTIONS = Object.freeze(['guild-register', 'guild-enroll', 'guild-route', 'guild-route-close',
+export const GUILD_ACTIONS = Object.freeze(['guild-register', 'guild-expedition-join', 'guild-expedition-act', 'guild-expedition-drop', 'guild-enroll', 'guild-route', 'guild-route-close',
   'guild-rescue-accept', 'guild-rescue-step', 'guild-rescue-drop', 'guild-pin-seen', 'guild-greet']);
 
 const floorRows = new Map(TOWER_FLOORS.map(row => [row.floor, row]));
@@ -29,7 +31,7 @@ const record = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const day = state => adventureDay(state.clock) + 1;
 const ID_PATTERN = /^grs\.([1-9]\d{0,6})$/u;
 
-function hashSeed(...parts) {
+export function hashSeed(...parts) {
   let h = 2166136261 >>> 0;
   for (const part of parts) {
     const str = String(part ?? '');
@@ -95,7 +97,25 @@ export function validGuild(g) {
   if (rescue.anchorDay !== null && (!Number.isSafeInteger(rescue.anchorDay) || rescue.anchorDay < 1)) return false;
   if (rescue.enrolled && rescue.anchorDay === null) return false;
   if (rescue.seenPin !== null && !isRescueId(rescue.seenPin)) return false;
-  return validActive(rescue.active);
+  if (!validActive(rescue.active)) return false;
+  if (g.gazette !== undefined && !validGazette(g.gazette)) return false;
+  return g.expedition === undefined || validExpedition(g.expedition);
+}
+
+const EXPEDITION_ID = /^(?:gx\d{2}|gxr\.(?:hq|bellgate|redforge|sailport|floodgarden|fourways)\.[1-9]\d{0,6})$/u;
+export const isExpeditionId = id => typeof id === 'string' && EXPEDITION_ID.test(id)
+  && (!/^gx\d{2}$/u.test(id) || storyExpeditionById.has(id));
+
+function validExpedition(e) {
+  if (!record(e)) return false;
+  const a = e.active;
+  if (a === null) return true;
+  if (!record(a) || !isExpeditionId(a.id) || !['story', 'regular'].includes(a.kind)) return false;
+  if (!Number.isSafeInteger(a.floor) || !floorRows.has(a.floor) || a.floor < 1) return false;
+  if (typeof a.leader !== 'string' || !a.leader || a.leader.length > 20) return false;
+  if (a.companion !== null && (typeof a.companion !== 'string' || a.companion.length > 20)) return false;
+  if (!guildBranchById.has(a.branch) || !Number.isSafeInteger(a.acceptedDay) || a.acceptedDay < 1) return false;
+  return a.kind === 'story' ? storyExpeditionById.has(a.id) : regularKindById.has(a.regularKind);
 }
 
 export const isRescueId = id => typeof id === 'string' && ID_PATTERN.test(id);
@@ -165,6 +185,7 @@ export function guildRescueXp(state) {
 // ---------------------------------------------------------------- 구조 의뢰 · 슬롯
 
 const clearedFloors = state => [...new Set((state.tower?.clearedFloors || []).filter(n => Number.isInteger(n) && n >= 1 && floorRows.has(n)))].sort((a, b) => a - b);
+export const clearedFloorList = clearedFloors;
 export const highestCleared = state => Math.max(0, ...clearedFloors(state));
 
 function terrainText(floor) {
@@ -271,7 +292,7 @@ function stepLocation(state, active, step) {
   return {ok, where:'구난소 가마솥 (0층 문턱도시 · 돛나루 지부)'};
 }
 
-function townLabel(branch) {
+export function townLabel(branch) {
   return branch.id === 'hq' ? '0층 문턱도시 본부' : placeName(branch.place) + ' · ' + (branch.grade === '출장소' ? '길드 바깥 출장소' : '등반자 길드 지부');
 }
 
@@ -360,7 +381,7 @@ export function guildPinNotice(state) {
 }
 
 // 구한 사람이 출신 마을에서 한 번 인사를 건넨다.
-export {subj as withSubject};
+export {subj as withSubject, wa as withWa, obj as withObject, topic as withTopic};
 
 export function guildGreeting(state) {
   if (Number.isInteger(placeById[state.place]?.towerFloor)) return null;

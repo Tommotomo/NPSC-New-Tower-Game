@@ -1892,7 +1892,8 @@ async function transactField(button) {
     }
   }
   if (type === 'accept' || type === 'wev-accept' || type === 'guild-rescue-accept') sfx.play('questAccept');
-  else if (type === 'guild-rescue-step') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
+  else if (type === 'guild-rescue-step' || type === 'guild-expedition-act' || type === 'guild-article-submit') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
+  else if (type === 'guild-expedition-join') sfx.play('questAccept');
   else if (type.startsWith('guild-')) sfx.play(type === 'guild-greet' || type === 'guild-register' ? 'questClaim' : 'click');
   else if (type === 'cancel' || type === 'wev-abandon') sfx.play('questCancel');
   else if (type.startsWith('wev-')) sfx.play('click');
@@ -1910,7 +1911,7 @@ async function transactField(button) {
   const retainFocus = host ? host.contains(document.activeElement) : !windowLayer.contains(document.activeElement);
   fieldFeedback = receipt;
   show();
-  const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'현장 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람'}[type];
+  const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'현장 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
   if (!retainFocus) return;
   if (host) {
@@ -3504,13 +3505,13 @@ document.addEventListener('click',async event => {
   if (fieldHost && action === 'kit-shop-item') return selectFieldShopItem(id,fieldHost);
   if (action === 'field-action') return transactField(button);
   if (action === 'guild-tab' || action === 'guild-pick') {
-    if (action === 'guild-tab') guildTab = ['board','ledger','gazette'].includes(id) ? id : 'board';
+    if (action === 'guild-tab') guildTab = ['board','ledger','gazette','gazette-write'].includes(id) ? id : 'board';
     else guildPick = id;
     sfx.play('click');
     const host = playWindows.get('guild');
     if (host) {
       renderInfoWindow('guild',host);
-      host.querySelector(action === 'guild-tab' ? '[data-act="guild-tab"][aria-selected="true"]' : `[data-act="guild-pick"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+      host.querySelector(action === 'guild-tab' ? `[data-act="guild-tab"][data-id="${CSS.escape(id)}"]` : `[data-act="guild-pick"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
     }
     return;
   }

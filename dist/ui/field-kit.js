@@ -58,9 +58,13 @@ export function fieldKitLauncher(state) {
 function guildFormSelection(button) {
   const form = button?.dataset?.guildForm ? button.closest('[data-guild-form-host]') : null;
   if (!form) return {};
-  const to = form.querySelector('[data-guild-field="to"]')?.value;
-  const due = form.querySelector('[data-guild-field="due"]')?.value;
-  return {...(to ? {id:to} : {}), ...(due ? {choice:due} : {})};
+  const fields = {};
+  for (const input of form.querySelectorAll('[data-guild-field]')) {
+    if ((input.type === 'radio' || input.type === 'checkbox') && !input.checked) continue;
+    fields[input.dataset.guildField] = input.value;
+  }
+  const {to, due, ...rest} = fields;
+  return {...(to ? {id:to} : {}), ...(due ? {choice:due} : {}), ...(Object.keys(rest).length ? {form:rest} : {})};
 }
 
 export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot,choice}, button) {

@@ -1,3 +1,4 @@
+import {guildSceneContext} from './guild-gazette.js';
 import {activeTowerPromptContext, canEnterFloor} from './tower-db.js';
 import {effectiveStat,statGrowthView} from './stat-growth.js';
 import {equipmentTotalBonuses} from './equipment-enhance.js';
@@ -411,6 +412,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     ...(combatEnv?.notes?.length ? {combatEnvironment: combatEnv.notes} : {}),
     ...(learnedScheduleIntel(state).length ? {learnedRouteReports:learnedScheduleIntel(state)} : {}),
     ...(!sheetInquiry ? worldEventsPrompt(state) : {}),
+    ...(!sheetInquiry ? guildSceneContext(state) : {}),
     ...(floorRouteContext(state) ? {floorRoute:floorRouteContext(state)} : {}),
     ...(combatEngaged(state) && !usesLegacyCombatRules(state) ? {combatEngaged:true} : {}),
     journey: journeyContext(state,current),
