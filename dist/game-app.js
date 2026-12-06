@@ -1075,7 +1075,7 @@ function mapContent(wide = false) {
   const place = byId.get(ui.mapPick) || byId.get(current);
   const target = playing() ? objectiveTargetRoom(state) : 'redforge';
   const map = renderMap({places:knownPlaces,current,visited,selected:place.id,target,
-    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||1,minZoom:!wide && wideMap() ? 1.5 : 0,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
+    view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||(!wide && wideMap() ? 1.5 : 1),minZoom:!wide && wideMap() ? 0.5 : 0,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
     districtPick:mapDistrictPick});
   const here = place.id === current;
   const plan = mapTravelPlan(record,knownPlaces,place.id);

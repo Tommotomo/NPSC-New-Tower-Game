@@ -67,7 +67,7 @@ const expeditionPoints = {
   prep: [145, 366], hall: [388, 366], gate: [622, 366],
   ...outerPoints,
 };
-export const mapZoomLevels = Object.freeze([0.2, 0.4, 0.6, 0.8, 1, 1.5, 2]);
+export const mapZoomLevels = Object.freeze([0.2, 0.4, 0.5, 0.6, 0.8, 1, 1.5, 2]);
 
 // The expedition route continues above the city map. Add one row for each
 // discovered pair of floors, with the path turning back at each row end.
@@ -318,7 +318,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
   if (state) places = places.map(place=>chartedPlace(state,place));
   const base = readonly ? 'floor-peek' : 'floor-explore';
   const inList = view === 'list';
-  // 좁은 칸의 지도는 지점 이름표가 서로 겹치지 않는 배율부터 쓴다.
+  // 좁은 칸의 지도는 처음에 이름표가 겹치지 않는 150%로 열리고, 전체를 보려면 50%까지 줄일 수 있다(minZoom).
   const scale = Math.max(mapZoomLevels.includes(Number(zoom)) ? Number(zoom) : 1, mapZoomLevels.find(level => level >= minZoom) || 0);
   const regional = places.some(place => place.region);
   const expedition = places.some(place => Number.isInteger(place.towerFloor));

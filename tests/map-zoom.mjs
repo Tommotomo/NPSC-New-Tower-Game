@@ -6,7 +6,7 @@ import {mapPlaces,mapZoomLevels,renderMap} from '../dist/ui/map.js';
 test('the same map controls step from 20 to 200 percent and restore the saved zoom',()=>{
   const s=createGame({name:'나루'});
   const map=zoom=>renderMap({places:mapPlaces(s),current:s.place,visited:s.visited,selected:s.place,view:'map',zoom});
-  const steps=[0.2,0.4,0.6,0.8,1,1.5,2];
+  const steps=[0.2,0.4,0.5,0.6,0.8,1,1.5,2];
   assert.deepEqual(mapZoomLevels,steps);
   for(const [i,zoom] of steps.entries()){
     const html=map(zoom);
@@ -22,4 +22,14 @@ test('the same map controls step from 20 to 200 percent and restore the saved zo
   assert.equal(map(-1),map(1));
   s.ui.peekZoom=0.2;
   assert.equal(map(restoreRecord(structuredClone(s)).ui.peekZoom),map(0.2));
+});
+
+test('a narrow map with a floor stops shrinking at 50 percent',()=>{
+  const s=createGame({name:'나루'});
+  const map=zoom=>renderMap({places:mapPlaces(s),current:s.place,visited:s.visited,selected:s.place,view:'map',zoom,minZoom:0.5});
+  const buttons=html=>[...html.matchAll(/<button[^>]*data-act="zoom"[^>]*>/g)].map(match=>match[0]);
+  assert.ok(map(0.5).includes('50%</span>'));
+  assert.ok(buttons(map(0.5))[0].includes(' disabled'));
+  assert.ok(buttons(map(0.6))[0].includes('data-id="0.5"'));
+  assert.equal(map(0.2),map(0.5));
 });
