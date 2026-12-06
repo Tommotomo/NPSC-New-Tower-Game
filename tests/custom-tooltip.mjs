@@ -138,3 +138,13 @@ test('all HTML entrypoints and CSS assets wire Paperlogy custom tooltips consist
   assert.match(css, /html\[data-theme="day"\] \.npsc-tooltip/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
+
+test('renewal skin: the tooltip is a warm ink note (mock option 1), no slate blue and no orange', async () => {
+  const {readFileSync} = await import('node:fs');
+  const css = readFileSync(new URL('../dist/ui/tooltip.css', import.meta.url), 'utf8');
+  const d3 = css.slice(css.indexOf('리뉴얼 결(D-3)'));
+  assert.match(d3, /html\[data-visual-theme="d3"\] \.npsc-tooltip,\s+html\[data-visual-theme="d3"\]\[data-theme="day"\] \.npsc-tooltip \{\s+--tt-bg: #1E1814;\s+--tt-ink: #EFE6D6;\s+--tt-ink-sub: #C9BBA5;\s+--tt-kicker: #A69782;\s+--tt-border: #6A5847;/);
+  assert.match(d3, /\[data-tone="warn"\] \{\s+--tt-dot: #E0876A;\s+--tt-kicker: #E0876A;/);
+  assert.match(d3, /\[data-tone="buff"\] \{\s+--tt-dot: #8CC08A;\s+--tt-kicker: #8CC08A;/);
+  assert.ok(!/FF6E20|1e222a/i.test(d3));
+});
