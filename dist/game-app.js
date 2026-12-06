@@ -1420,16 +1420,28 @@ function bookPageForPanel(id,trigger) {
   if (id === 'field' && (trigger?.dataset?.questId || (trigger ? trigger.dataset.fieldTab === 'quests' : fieldTab === 'quests'))) return 'quest';
   return null;
 }
+// 수첩이 닫혀 있다가 열릴 때만, 책이 오른쪽에서 왼쪽으로 밀려 들어온다. (쪽을 넘길 때는 움직이지 않는다)
+function slideBookIn() {
+  const book = $('play-status-rail');
+  if (!book?.classList.contains('climber-book') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  book.classList.remove('cb-entering');
+  void book.offsetWidth;
+  book.classList.add('cb-entering');
+  const done = event => { if (event.target === book) { book.classList.remove('cb-entering'); book.removeEventListener('animationend', done); } };
+  book.addEventListener('animationend', done);
+}
+
 function openBook(page,trigger=null) {
   if (shortcutHelpOpen) setShortcutHelp(false);
   const questId = trigger?.dataset?.questId;
   if (trigger?.dataset?.person) bookPerson = trigger.dataset.person;
   if (fieldTab === 'quests') fieldTab = 'shop';
-  const wasOpen = notebookOpen && statusTab === page;
+  const wasOpen = notebookOpen && statusTab === page, wasShown = notebookOpen;
   statusTab = page;
   notebookOpen = true;
   if (!wasOpen) sfx.play('click');
   show();
+  if (!wasShown) slideBookIn();
   const rail = $('play-status-rail');
   const card = questId ? rail?.querySelector(`[data-quest-id="${CSS.escape(questId)}"]`) : null;
   const record = trigger?.dataset?.person ? rail?.querySelector('.cb-person') : null;
@@ -2593,9 +2605,11 @@ document.addEventListener('click',async event => {
   // 리뉴얼: 오른쪽 아래 문양 단추가 등반자 수첩을 창처럼 띄우고 닫는다.
   if (action === 'd3-sheet') {
     sfx.play('click');
+    const wasOpen = notebookOpen;
     if (notebookOpen && statusTab === id) notebookOpen = false;
     else { statusTab = id || 'status'; notebookOpen = true; }
     show();
+    if (notebookOpen && !wasOpen) slideBookIn();
     if (notebookOpen) { const rail = $('play-status-rail'); (rail?.querySelector('.cb-tabs [aria-selected="true"]') || rail?.querySelector('.d3-sheet-close'))?.focus({preventScroll:true}); }
     return;
   }
