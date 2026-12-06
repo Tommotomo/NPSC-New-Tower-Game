@@ -36,6 +36,7 @@ import {environmentalCombatModifiers} from './expedition-combat.js';
 import {combatEngaged,usesLegacyCombatRules} from './combat-rules.js';
 import {learnedScheduleIntel} from './event-schedules.js';
 import {worldEventsPrompt} from './world-events.js';
+import {jobQuestsPrompt} from './job-quests.js';
 import {mailSceneSummary} from './mail.js';
 import {floorRouteContext} from './floor-routes.js';
 import {travelExits} from './travel-exits.js';
@@ -369,6 +370,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
         ...(entry.floorRoute ? {floorRoute:entry.floorRoute} : {}),
         ...(entry.routeEvidence ? {routeEvidence:entry.routeEvidence} : {}),
         ...(entry.routeSupport ? {routeSupport:entry.routeSupport} : {}),
+        ...(entry.jobQuest ? {jobQuest:entry.jobQuest} : {}),
+        ...(entry.jobSkill ? {jobSkill:entry.jobSkill} : {}),
         ...(entry.cityEvent ? {people:entry.people} : {}), ...(entry.campaignStart ? {campaignStart:true} : {}) });
   // A staged turn locks controls until save. Its ledger still describes the
   // shop and quest rules at the destination once the reply is committed.
@@ -420,6 +423,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     ...(combatEnv?.notes?.length ? {combatEnvironment: combatEnv.notes} : {}),
     ...(learnedScheduleIntel(state).length ? {learnedRouteReports:learnedScheduleIntel(state)} : {}),
     ...(!sheetInquiry ? worldEventsPrompt(state) : {}),
+    ...(!sheetInquiry ? jobQuestsPrompt(state, {present: roster.present, travellers: roster.travellers, words}) : {}),
     ...(!sheetInquiry ? guildSceneContext(state) : {}),
     ...(floorRouteContext(state) ? {floorRoute:floorRouteContext(state)} : {}),
     ...(combatEngaged(state) && !usesLegacyCombatRules(state) ? {combatEngaged:true} : {}),
@@ -509,13 +513,17 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
   const presentWithMerchants = [...new Set([...roster.present, ...localShopkeepers(state.place)])];
   if (!sheetInquiry && presentWithMerchants.includes(addressed)) scene.thisTurn.addressedTo = addressed;
   if (!sheetInquiry) {
+    const jobMentors = [
+      ...(scene.jobQuests || []).filter(q => q.here && !q.viaNote).map(q => q.issuer),
+      ...(scene.jobQuestOffers || []).map(q => q.issuer),
+    ];
     const voiceGuide = activeVoiceGuide({
       companion: scene.companion,
       fellowTraveller: scene.fellowTraveller,
       roster: scene.roster,
       casting: scene.casting,
       addressed: scene.thisTurn.addressedTo,
-      extraNames: isRpFocusMode(state) ? mentionedPeople(words, actor.name, {includeCompanion: true}).map(p => p.name) : [],
+      extraNames: [...jobMentors, ...(isRpFocusMode(state) ? mentionedPeople(words, actor.name, {includeCompanion: true}).map(p => p.name) : [])],
     });
     if (voiceGuide.length) scene.voiceGuide = voiceGuide;
   }
@@ -562,7 +570,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
   }
   // Keep the latest exchange, active speaker voices, and full current input.
   // Trim supplementary evidence farthest from the player's immediate subject first.
-  for (const optional of [scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,scene.roster.priorTies,scene.confirmedRelationships,scene.playerAffinities,...(scene.relationshipTokens ? [scene.relationshipTokens] : []),...(scene.earlierChapterIndex ? [scene.earlierChapterIndex] : [])]) {
+  for (const optional of [scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,scene.roster.priorTies,scene.confirmedRelationships,scene.playerAffinities,...(scene.relationshipTokens ? [scene.relationshipTokens] : []),...(scene.earlierChapterIndex ? [scene.earlierChapterIndex] : []),...(scene.mentorHistory ? [scene.mentorHistory] : []),...(scene.jobQuestOffers ? [scene.jobQuestOffers] : [])]) {
     while (optional.length && tooLong()) {
       optional.pop();
       prompt = JSON.stringify(scene);
@@ -678,7 +686,7 @@ export function parseReply(text) {
 // Evaluate only this turn's declaration and committed GM text. A copy keeps a
 // malformed reply or a failed validation from touching the visible save.
 function commitTurnUpdates(state, current, log, source, {updates,questUpdates,itemUpdates,coinUpdates,discoveries,structured=false} = {}) {
-  if (current.aftermath.some(line=>line.recoveryAction || line.scheduleEvent || line.floorRoute || line.routeEvidence || line.routeSupport)) return;
+  if (current.aftermath.some(line=>line.recoveryAction || line.scheduleEvent || line.floorRoute || line.routeEvidence || line.routeSupport || line.jobQuest)) return;
   const player = current.player;
   const confirmed = {...state, log, career:structuredClone(state.career), field: structuredClone(state.field), items: {...state.items}};
   delete confirmed.pendingReply;

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createGame,restoreRecord,updatePlayerProfile} from '../dist/game/engine.js';
-import {advanceJob,getJobView,syncCharacterLevel} from '../dist/game/job-system.js';
+import {getJobView,syncCharacterLevel} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {performFieldAction} from '../dist/game/field-kit.js';
 
@@ -11,6 +12,7 @@ const field = (s,type,id)=>performFieldAction(s,{type,id,expectedRevision:s.fiel
 
 function legacyClimber() {
   const s=advanceJob(createGame({name:'은설',sheet:{level:'15'}}),'scout').state;
+  delete s.field.quests['jq.scout.1']; // 예전 판에는 입문 시험이 없었다.
   s.player.sheet.level='1';
   s.field.trips=15; // 1,500 earned XP showed Lv.16 in the older release.
   s.career.xpOffset=0;

@@ -339,7 +339,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-story-row:is([data-status="offered"],[data-status="active"],[data-status="ready"]) .job-story-part::before { border-color:var(--em); }
   & .job-story-row[data-status="claimed"] .job-story-part::before { background:var(--em); border-color:var(--em); }
   & .job-story-row[data-status="locked"] .job-story-copy b { color:var(--t3); }
+  & .job-story-accept { padding:4px 10px; font-size:11.5px; }
   & .job-story-help { display:block; margin-top:10px; font-size:11.5px; line-height:1.55; color:var(--t3); }
+  & .cand-exam-box { display:flex; flex-direction:column; gap:6px; margin:8px 0; padding:10px 12px; border-left:2px solid var(--em); background:rgba(255,255,255,0.03); }
+  & .cand-exam-box small { font-size:12px; line-height:1.5; color:var(--t2); }
+  & .job-trial-skill { margin:14px 0; }
 
   /* 강화 (양피지) */
   & .cb-growth-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; }
@@ -433,11 +437,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   /* 다음 전직 단계 */
   & .cb-advance { margin-top:18px; }
   & .cb-advance.is-open { margin:0 0 20px; }
-  & .cb-advance .advance-box { margin:0; padding:14px 16px; border:1px solid var(--ln); background:rgba(0,0,0,.28); border-radius:0; }
-  & .cb-advance.is-open .advance-box { border-color:var(--em); background:linear-gradient(180deg,rgba(var(--d3-em-rgb, 255,110,32),.16),rgba(var(--d3-em-rgb, 255,110,32),.04)); }
-  & .cb-advance :is(.advance-summary,.advance-head) { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  & .cb-trial { margin:0 0 20px; }
+  & :is(.cb-advance,.cb-trial) .advance-box { margin:0; padding:14px 16px; border:1px solid var(--ln); background:rgba(0,0,0,.28); border-radius:0; }
+  & :is(.cb-advance.is-open,.cb-trial) .advance-box { border-color:var(--em); background:linear-gradient(180deg,rgba(var(--d3-em-rgb, 255,110,32),.16),rgba(var(--d3-em-rgb, 255,110,32),.04)); }
+  & :is(.cb-advance,.cb-trial) :is(.advance-summary,.advance-head) { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
   & .cb-advance .advance-summary::before, & .cb-advance .advance-summary::after { content:none; }
-  & .cb-advance :is(.advance-summary,.advance-head) strong { font-family:var(--serif); font-weight:600; font-size:17px; color:var(--t1); }
+  & :is(.cb-advance,.cb-trial) :is(.advance-summary,.advance-head) strong { font-family:var(--serif); font-weight:600; font-size:17px; color:var(--t1); }
   & .advance-badge { display:inline-flex; align-items:center; height:22px; padding:0 8px; border:1px solid var(--em); color:var(--em); font-size:11.5px; white-space:nowrap; background:none; border-radius:0; }
   & .advance-badge.is-lock { border-color:var(--ln); color:var(--t3); }
   & .advance-details { margin:0; padding:0; border:0; background:none; }
@@ -772,6 +777,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-checks li { display:flex; align-items:baseline; gap:10px; font-size:12px; line-height:1.7; color:var(--ink2); }
   & .cb-checks li>.cb-dia { width:7px; height:7px; align-self:center; }
   & .cb-checks li.is-done { color:var(--ink3); text-decoration:line-through; text-decoration-color:#A0927A; }
+  & .cb-rp-choices { margin:8px 0 0 18px; padding:6px 10px; border-left:2px solid var(--ppl); }
+  & .cb-rp-choices>small { display:block; font-size:11px; color:var(--ink3); margin-bottom:4px; }
+  & .cb-rp-choices li { font-size:12px; line-height:1.55; color:var(--ink2); list-style:disc; margin-left:14px; }
   & .cb-quest-foot { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:10px; font-size:12px; color:var(--ink2); }
   & .cb-quest-acts { flex:none; display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px 12px; max-width:62%; }
   & .cb-quest-acts>i { font-size:12px; color:var(--ink3); }

@@ -21,7 +21,12 @@ import {registerTownStories} from './town-standing.js';
 import {catActions,noteCatEncounter} from './cats.js';
 import {awardNpcXp} from './npc-progression.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
-import {syncCharacterLevel} from './job-system.js';
+import {shareNpcExperience} from './npc-rewards.js';
+import {applyJobSkillTrial,promoteAfterJobQuest,syncCharacterLevel} from './job-system.js';
+import {
+  atJobStepPlace, JOB_QUEST_MINUTES, jobPlaceName, jobQuestById, jobQuestLocalChoices,
+  jobQuestProgress, jobQuestPurpose, jobQuestSkill, jobStepPlace, matchingJobQuestSkillStep, settleJobQuest,
+} from './job-quests.js';
 import {advanceWorldClock,isNightHour,travelMinutes,WORLD_MINUTES,worldTime} from './world-clock.js';
 import {applyColdExposure} from './town-climate.js';
 import {characterAffinities} from './affinity.js';
@@ -727,12 +732,166 @@ function relocateOnRetreat(state, destination) {
   if (state.field && placeById[destination]?.region) refreshArrivalQuests(state, destination);
 }
 
+function buildJobSkillTrialEncounter(state, key) {
+  const parts = key.split(':');
+  if (parts.length < 5) return null;
+  const [, questId, stepStr, skillId, mode = 'standard'] = parts;
+  const stepIndex = Number(stepStr);
+  const match = matchingJobQuestSkillStep(state, skillId);
+  if (!match || match.quest.id !== questId || match.stepIndex !== stepIndex) return null;
+  const {quest, skill, isTrial, isLastStep} = match;
+  const placeName = jobPlaceName(jobStepPlace(state, match.step));
+  const actorPresent = !quest.viaNote && !(quest.issuer === '마고' && match.step.place !== 'mago');
+  const people = actorPresent ? [quest.issuer] : [];
+  const stateRef = {outcome: null};
+  return {
+    id: key,
+    label: '「' + skill.name + '」 기술을 시연한다',
+    people,
+    jobQuestEncounter: true,
+    fieldUtility: true,
+    skillMinutes: WORLD_MINUTES.skill,
+    prose: (actorPresent ? quest.issuer + ' 앞에서 ' : placeName + '에서 ') +
+      '「' + skill.name + '」 기술을 펼쳤다. ' + (skill.raw?.text || '') +
+      (isLastStep ? '\n\n' + quest.complete : ''),
+    dialogue: actorPresent ? [{
+      speaker: quest.issuer,
+      text: isLastStep
+        ? '좋아, 「' + skill.name + '」까지 제 손에 익었군. 여기까지가 오늘 시험이다.'
+        : '그래, 그 감각이야. 「' + skill.name + '」의 호흡을 잊지 말고 다음 차례로 이어 가자.',
+    }] : [],
+    receipt: '',
+    applyField(next) {
+      const applied = applyJobSkillTrial(next, {skillId, mode, isTrial});
+      const jobQuestMeta = {id: quest.id, step: stepIndex, ...(isTrial ? {trial: true} : {})};
+      if (isLastStep) {
+        const settled = settleJobQuest(next, quest, applied.summary + '.');
+        const promo = promoteAfterJobQuest(next, quest);
+        if (promo.promoted) {
+          jobQuestMeta.promoted = {
+            stage: promo.stage, title: promo.title, jobId: promo.jobId,
+            ...(promo.branchId ? {branchId: promo.branchId} : {}),
+          };
+        }
+        const text = [settled.text, promo.text].filter(Boolean).join(' ');
+        stateRef.outcome = {
+          text,
+          jobSkill: skillId,
+          jobMode: mode,
+          fieldId: quest.id,
+          jobQuest: {...jobQuestMeta, settled: true},
+          extra: {
+            ...settled.extra,
+            ...(promo.promoted ? {jobStage: promo.stage, ...(promo.kind === 'base' && !promo.first ? {jobLearn: promo.jobId} : {})} : {}),
+          },
+          settledQuestId: quest.id,
+        };
+      } else {
+        stateRef.outcome = {
+          text: jobQuestPurpose(quest.part) + ' · 「' + quest.title + '」 (' + (stepIndex + 1) + '/' + quest.steps.length + ') · ' + applied.summary,
+          jobSkill: skillId,
+          jobMode: mode,
+          jobQuest: jobQuestMeta,
+          extra: {},
+          settledQuestId: null,
+        };
+      }
+    },
+    getOutcome: () => stateRef.outcome,
+  };
+}
+
+function buildJobQuestLocalEncounter(state, key) {
+  const parts = key.split(':');
+  if (parts.length < 3) return null;
+  const [, questId, stepStr, role = null] = parts;
+  const stepIndex = Number(stepStr);
+  const quest = jobQuestById.get(questId);
+  if (!quest || state.field?.quests?.[questId] !== 'active') return null;
+  const {done} = jobQuestProgress(state, quest);
+  const step = quest.steps[done];
+  if (!step || done !== stepIndex || step.skill || !atJobStepPlace(state, step)) return null;
+  let picked = null;
+  if (step.choose) {
+    picked = step.options.find(o => o.branch === role);
+    if (!picked) return null;
+  } else if (step.choices) {
+    picked = step.choices.find(c => c.key === role);
+    if (!picked) return null;
+  }
+  const isLastStep = done === quest.steps.length - 1;
+  const actorPresent = !quest.viaNote && !(quest.issuer === '마고' && step.place !== 'mago');
+  const people = actorPresent ? [quest.issuer] : [];
+  const label = picked ? picked.label : step.action;
+  const resultText = picked ? picked.result : step.result;
+  const stateRef = {outcome: null};
+  return {
+    id: key,
+    label,
+    people,
+    jobQuestEncounter: true,
+    fieldUtility: true,
+    jobQuestMinutes: JOB_QUEST_MINUTES,
+    prose: resultText + (isLastStep ? '\n\n' + quest.complete : ''),
+    dialogue: [],
+    receipt: '',
+    applyField(next) {
+      const choice = picked ? (step.choose ? picked.branch : picked.key) : null;
+      const jobQuestMeta = {id: quest.id, step: done, ...(choice ? {choice} : {})};
+      if (isLastStep) {
+        const settled = settleJobQuest(next, quest, resultText);
+        const promo = promoteAfterJobQuest(next, quest);
+        if (promo.promoted) {
+          jobQuestMeta.promoted = {
+            stage: promo.stage, title: promo.title, jobId: promo.jobId,
+            ...(promo.branchId ? {branchId: promo.branchId} : {}),
+          };
+        }
+        const text = [settled.text, promo.text].filter(Boolean).join(' ');
+        stateRef.outcome = {
+          text,
+          fieldId: quest.id,
+          jobQuest: {...jobQuestMeta, settled: true},
+          extra: {
+            ...settled.extra,
+            ...(promo.promoted ? {jobStage: promo.stage, ...(promo.kind === 'base' && !promo.first ? {jobLearn: promo.jobId} : {})} : {}),
+          },
+          settledQuestId: quest.id,
+        };
+      } else {
+        stateRef.outcome = {
+          text: '「' + quest.title + '」 (' + (done + 1) + '/' + quest.steps.length + ') · ' + resultText,
+          jobQuest: jobQuestMeta,
+          extra: {},
+          settledQuestId: null,
+        };
+      }
+    },
+    getOutcome: () => stateRef.outcome,
+  };
+}
+
+// 비AI 기본 서술에서 플레이어가 장면 선택지나 선언 문장으로 전직 시험 단계를 고를 때 매칭한다.
+export function matchLocalJobQuestAction(state, words) {
+  if (state.pendingReply || typeof words !== 'string' || words.length > 2000) return null;
+  let action = words.normalize('NFKC').trim();
+  if (action.startsWith('*') && action.endsWith('*')) action = action.slice(1, -1).trim();
+  action = action.replace(/^(?:나는|저는|내가|제가)\s+/u, '').replace(/[.。!！]+$/u, '').replace(/\s+/gu, '');
+  if (!action) return null;
+  const match = jobQuestLocalChoices(state).find(row => row.label.replace(/\s+/gu, '') === action);
+  return match ? {id: match.id, label: match.label} : null;
+}
+
 // 둘러보기에서 방식을 고른 행동은 '기척ID@방식'으로 온다. 방식이 없으면 잘 맞는 방식으로 다가간다.
 export function stageCityEncounter(state,id) {
   const at = typeof id === 'string' ? id.lastIndexOf('@') : -1;
   const key = at > 0 ? id.slice(0,at) : id;
   const way = at > 0 ? id.slice(at+1) : undefined;
-  const encounter = options(state).find(([option]) => option === key)?.[1];
+  const encounter = typeof key === 'string' && key.startsWith('job-skill-trial:')
+    ? buildJobSkillTrialEncounter(state, key)
+    : typeof key === 'string' && key.startsWith('job-quest:')
+      ? buildJobQuestLocalEncounter(state, key)
+      : options(state).find(([option]) => option === key)?.[1];
   if (!encounter) throw Error('현재 장소와 기록에서 선택할 수 없는 만남이야.');
   if (way !== undefined && !encounter.strollCue) throw Error('이 행동에는 다가가는 방식을 고를 수 없어.');
   settleCityEncounter(state,key,encounter,way);
@@ -786,8 +945,8 @@ function settleCityEncounter(state,id,encounter,way) {
   recordTowerNpcAction(state,encounter);
   encounter.applyField?.(state);
   noteCatEncounter(state,encounter);
-  // 거리 기척은 원정 발견(60 XP · 동료 공동 XP · 마력석)이 아니다. 둘러보기 몫만 받는다.
-  let preparation = stroll?.stroll.street ? '' : recordExpeditionEncounter(state,{...encounter,id});
+  // 거리 기척·전직 시험은 원정 발견(60 XP · 동료 공동 XP · 마력석)이 아니다.
+  let preparation = (stroll?.stroll.street || encounter.jobQuestEncounter) ? '' : recordExpeditionEncounter(state,{...encounter,id});
   if (stroll && !stroll.stroll.street && stroll.stroll.xp) preparation = preparation.replace(/^원정 \+60 XP/u,'원정 +'+(60+stroll.stroll.xp)+' XP');
   const chill = encounter.fieldUtility ? '' : applyColdExposure(state);
   applyCombatExchange(state,encounter);
@@ -813,12 +972,14 @@ function settleCityEncounter(state,id,encounter,way) {
   const elapsed = beforePlace !== state.place
     ? encounter.travelMinutes ?? travelMinutes(beforePlace, state.place, [])
     : stroll ? stroll.approach.minutes
-    : encounter.growthMinutes ?? encounter.scheduleWaitMinutes ?? (encounter.longInvestigation ? WORLD_MINUTES.longInvestigation
+    : encounter.skillMinutes ?? encounter.jobQuestMinutes ?? encounter.growthMinutes ?? encounter.scheduleWaitMinutes ?? (encounter.longInvestigation ? WORLD_MINUTES.longInvestigation
     : (encounter.combatHit || encounter.enemyStrike || encounter.combatTactic ? WORLD_MINUTES.combat : WORLD_MINUTES.investigation));
   advanceWorldClock(state, elapsed);
   state.field.revision++;
   const base = {place:state.place, turn:state.turn};
+  const jobOutcome = encounter.getOutcome?.() || null;
   let {prose,receipt,people,dialogue=[]} = encounter;
+  if (jobOutcome?.text) receipt = jobOutcome.text;
   if (stroll) {
     prose = stroll.prose;
     receipt = stroll.stroll.street ? stroll.receipt : receipt+stroll.receiptSuffix;
@@ -868,8 +1029,17 @@ function settleCityEncounter(state,id,encounter,way) {
       ...(encounter.npcRoom ? {npcRoom:encounter.npcRoom} : {}),
       ...(encounter.specialRoom ? {specialRoom:encounter.specialRoom} : {}),
       ...(encounter.district ? {district:encounter.district} : {}),
+      ...(jobOutcome ? {
+        jobQuest:jobOutcome.jobQuest,
+        ...(jobOutcome.fieldId ? {fieldId:jobOutcome.fieldId} : {}),
+        ...(jobOutcome.jobSkill ? {jobSkill:jobOutcome.jobSkill, jobMode:jobOutcome.jobMode} : {}),
+        ...jobOutcome.extra,
+      } : {}),
       ...(encounter.rewards ? {towerRewards:encounter.rewards.map(item=>({id:item.id,name:item.name,quantity:1}))} : {})},
   );
+  if (jobOutcome?.settledQuestId) {
+    shareNpcExperience(state, {id:'quest:'+jobOutcome.settledQuestId, xp:100, names:participants, reason:receipt, kind:'quest'});
+  }
   if (encounter.sideFinding) {
     const side=encounter.sideFinding;
     awardNpcXp(state,{id:'city:'+side.id,names:participants,xp:60,kind:'exploration',reason:side.receipt});

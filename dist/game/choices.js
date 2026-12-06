@@ -2,6 +2,8 @@ import {partyChoices} from './party-story.js';
 import {scenePerson} from './party.js';
 import {campaignChoices} from './campaign-opening.js';
 import {cityActions,matchCityAction} from './city-exploration.js';
+import {combatEngaged} from './combat-rules.js';
+import {jobQuestLocalChoices} from './job-quests.js';
 import {placeById} from './data.js';
 
 const choiceKey = text => text.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu,'');
@@ -200,6 +202,17 @@ export function getSceneChoices(state) {
     if (pair && !(state.ui.stay && pair.some(label => /(?:장소|도시|입구|준비실|중앙 홀|골목|다음 층).{0,5}(?:이동|향한|간다|떠난)|(?:다음|새로운)\s*(?:임무|목표|장소)|문지방.{0,7}(?:다시 조사|조사한다)|도면을 (?:펼|조사)/u.test(label)))) return pair;
   }
   const pair=localChoices(state,current);
+  // 비AI 기본 서술에서는 활성 전직·각성 시험의 현재 단계(일반 행동 또는 2~3개 분기 선택)를 장면 선택지로 제시한다.
+  if (state?.ui?.replyMode !== 'ai' && !combatEngaged(state)) {
+    const jobChoices = jobQuestLocalChoices(state);
+    if (jobChoices.length) {
+      const firstQuestId = jobChoices[0].questId;
+      const sameQuest = jobChoices.filter(row => row.questId === firstQuestId).map(row => row.label);
+      if (sameQuest.length >= 2) return sameQuest;
+      const other = pair.findLast(text => text !== sameQuest[0]);
+      return other ? [sameQuest[0], other] : sameQuest;
+    }
+  }
   const offer=!state.ui.stay && current.find(line=>line.localOfferLabel);
   if (!offer || offer.localOffer === state.place+'-meet-mago' || (placeById[state.place].towerFloor != null && pair.includes(offer.localOfferLabel))) return pair;
   const other=pair.findLast(text=>text!==offer.localOfferLabel);

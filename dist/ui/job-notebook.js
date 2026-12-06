@@ -71,8 +71,20 @@ function choiceList(state, view) {
         ).join('')}</ul></div>`
       : '';
     const titles = option.titles?.map((name, index) => 'Lv.' + [50,75,100][index] + ' ' + name).join(' → ');
-    const confirmLabel = view.canAdvance ? `${option.name} 선택` : `${option.name} (Lv.${view.nextLevel || ''} 해금)`;
-    const button = command(confirmLabel, 'job-advance', option.id, state, view, !view.canAdvance, null, 'sb-job-button cand-confirm-btn');
+    const exam = option.exam;
+    let button;
+    if (view.stage === 0 && exam && !exam.claimed) {
+      if (exam.active) {
+        button = `<div class="cand-exam-box"><span class="micro-pill is-point dossier-mono">입문 시험 진행 중</span><small>${h(exam.placeName)}에서 ${h(exam.issuer)}과(와) 롤플레이로 진행하세요.</small><button type="button" class="sb-job-button cand-confirm-btn" data-act="focus-job-rp">장면으로 돌아가기</button></div>`;
+      } else if (exam.open && view.level >= (view.nextLevel || 15)) {
+        button = `<button type="button" class="sb-job-button cand-confirm-btn" data-act="field-action" data-command="accept" data-id="${h(exam.id)}" data-revision="${h(state.field.revision)}"${state.pendingReply ? ' disabled' : ''}>${h(option.name)} 입문 시험 수락 · ${h(exam.issuer)} (${h(exam.placeName)})</button>`;
+      } else {
+        button = command(exam.reason || `${option.name} (Lv.${view.nextLevel || 15} 해금)`, 'job-advance', option.id, state, view, true, null, 'sb-job-button cand-confirm-btn');
+      }
+    } else {
+      const confirmLabel = view.canAdvance ? `${option.name} 선택` : `${option.name} (Lv.${view.nextLevel || ''} 해금)`;
+      button = command(confirmLabel, 'job-advance', option.id, state, view, !view.canAdvance, null, 'sb-job-button cand-confirm-btn');
+    }
     return `<div class="cand-detail" data-cand-panel="${h(option.id)}"${idx === 0 ? '' : ' hidden'}>
       <div class="cand-detail-row">
         <span class="micro-pill is-point">${candidateMark(option, view, 16)}${h(option.name)}</span>
@@ -89,11 +101,19 @@ function choiceList(state, view) {
     </div>`;
   }).join('');
 
-  const badgeText = view.canAdvance ? '전직 가능' : (view.nextLevel ? `Lv.${view.nextLevel} 해금` : '조건 필요');
-  const mastery = view.masteryNext ? `<div class="job-mastery-line"><span class="dossier-mono">숙련치 ${h(fmt(view.masteryNow))} / ${h(fmt(view.masteryNext))}</span><span class="job-roster-bar" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * view.masteryNow / view.masteryNext))}%"></span></span></div>` : '';
-  const bodyHTML = `${view.reason ? `<p class="advance-reason">${h(view.reason)}</p>` : ''}${mastery}${chips}${panels}`;
+  const reqExam = view.requiredExam && !view.requiredExam.claimed ? view.requiredExam : null;
+  const examBanner = reqExam ? (reqExam.active
+    ? `<div class="cand-exam-box"><span class="micro-pill is-point dossier-mono">${h(reqExam.purpose)} 진행 중</span><small>「${h(reqExam.title)}」 · ${h(reqExam.placeName)}에서 ${h(reqExam.issuer)}과(와) 롤플레이로 진행하세요.</small><button type="button" class="sb-job-button" data-act="focus-job-rp">장면으로 돌아가기</button></div>`
+    : reqExam.open
+      ? `<div class="cand-exam-box"><span class="micro-pill is-sub dossier-mono">${h(reqExam.purpose)} 필요</span><small>「${h(reqExam.title)}」 · ${h(reqExam.issuer)} (${h(reqExam.placeName)})</small><button type="button" class="sb-job-button" data-act="field-action" data-command="accept" data-id="${h(reqExam.id)}" data-revision="${h(state.field.revision)}"${state.pendingReply ? ' disabled' : ''}>시험 수락하기</button></div>`
+      : '') : '';
 
-  if (!view.canAdvance) {
+  const examReady = (view.stage === 0 && view.level >= (view.nextLevel || 15)) || Boolean(reqExam && (reqExam.open || reqExam.active));
+  const badgeText = view.canAdvance ? '전직 가능' : examReady ? '전직 시험' : (view.nextLevel ? `Lv.${view.nextLevel} 해금` : '조건 필요');
+  const mastery = view.masteryNext ? `<div class="job-mastery-line"><span class="dossier-mono">숙련치 ${h(fmt(view.masteryNow))} / ${h(fmt(view.masteryNext))}</span><span class="job-roster-bar" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * view.masteryNow / view.masteryNext))}%"></span></span></div>` : '';
+  const bodyHTML = `${view.reason ? `<p class="advance-reason">${h(view.reason)}</p>` : ''}${examBanner}${mastery}${chips}${panels}`;
+
+  if (!view.canAdvance && !examReady) {
     return `<section class="advance-box">
       <details class="sb-detail advance-details" data-notebook-detail="job-choices-${h(view.stage)}">
         <summary class="advance-summary">
@@ -105,7 +125,7 @@ function choiceList(state, view) {
     </section>`;
   }
 
-  return `<section class="advance-box is-ready" aria-label="전직 선택">
+  return `<section class="advance-box${view.canAdvance ? ' is-ready' : ''}" aria-label="전직 선택">
     <div class="advance-head">
       <strong>Lv.${h(view.nextLevel || '')} · ${h(nextLabel)}</strong>
       <span class="advance-badge dossier-mono">${h(badgeText)}</span>
@@ -152,12 +172,22 @@ function jobRosterSection(state, view) {
     open: false,
     summaryHTML: `<strong>새 직업 배우기</strong><span class="dossier-mono">빈 칸 ${h(roster.openSlots)}</span>`,
     bodyHTML: `${roster.learnReason ? `<p class="advance-reason">${h(roster.learnReason)}</p>` : ''}
-      <p class="job-learn-note">새 직업은 기본직에서 시작한다. 그 직업으로 받은 XP가 숙련치로 쌓여 전직·각성이 열린다. 배운 직업은 잊지 않는다.</p>
-      <ul class="job-learn-list">${roster.learnable.map(job => `<li>
+      <p class="job-learn-note">새 직업도 스승의 입문 시험을 롤플레이로 마쳐야 배운다. 그 직업으로 받은 XP가 숙련치로 쌓여 전직·각성이 열리며, 배운 직업은 잊지 않는다.</p>
+      <ul class="job-learn-list">${roster.learnable.map(job => {
+        const exam = job.exam;
+        const btn = exam?.claimed
+          ? `<button type="button" class="sb-job-button" data-act="job-learn" data-id="${h(job.id)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${roster.canLearn ? '' : ' data-job-locked disabled'}>${h(job.name)} 배우기</button>`
+          : exam?.active
+            ? `<button type="button" class="sb-job-button" data-act="focus-job-rp">입문 시험 진행 중 · ${h(exam.placeName)}</button>`
+            : exam?.open && roster.canLearn
+              ? `<button type="button" class="sb-job-button" data-act="field-action" data-command="accept" data-id="${h(exam.id)}" data-revision="${h(state.field.revision)}"${state.pendingReply ? ' disabled' : ''}>${h(job.name)} 입문 시험 수락 (${h(exam.placeName)})</button>`
+              : `<button type="button" class="sb-job-button" data-job-locked disabled title="${h(exam?.reason || roster.learnReason || '')}">${h(job.name)} 입문 불가</button>`;
+        return `<li>
         <span class="job-learn-head">${jobEmblemHTML(job.id, 16)}<b>${h(job.name)}</b><small class="dossier-mono">${h(arms(job.weapon, job.sidearm))}${job.training ? ' · ' + h(job.training.stat) : ''}</small></span>
         <small>${h(job.text)}</small>
-        <button type="button" class="sb-job-button" data-act="job-learn" data-id="${h(job.id)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${roster.canLearn ? '' : ' data-job-locked disabled'}>${h(job.name)} 배우기</button>
-      </li>`).join('')}</ul>`,
+        ${btn}
+      </li>`;
+      }).join('')}</ul>`,
   }) : '';
   return `<section class="job-roster" aria-label="배운 직업">
     <div class="sb-block-label dossier-mono job-sec-kicker"><span>JOBS · 배운 직업</span><span>${h(roster.learned.length)} / ${h(roster.maxSlots)}</span></div>
@@ -190,7 +220,7 @@ function crossSkillList(state) {
 
 const storyStatus = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료', locked:'잠김'};
 
-// 지금 직업(과 갈래)의 스승 이야기 세 편. 진행은 현장 수첩 의뢰 탭에서 한다.
+// 지금 직업(또는 입문 진행 중 직업)의 스승 시험 로드맵(1~5편).
 function mentorStories(state) {
   const shelf = jobStoryShelf(state);
   if (!shelf?.rows.length) return '';
@@ -198,17 +228,49 @@ function mentorStories(state) {
   const open = shelf.rows.some(row => row.status === 'offered' || row.status === 'active' || row.status === 'ready');
   const rows = shelf.rows.map(row => `<li class="job-story-row" data-status="${h(row.status)}">
       <span class="job-story-part dossier-mono">${h(row.part)}편</span>
-      <span class="job-story-copy"><b>${h(row.title)}</b>${row.branchName ? ` <small>${h(row.branchName)}</small>` : ''}<small class="job-story-progress">${h(row.progress || row.place)}</small></span>
-      <span class="job-story-state dossier-mono">${h(storyStatus[row.status] || '')}</span>
+      <span class="job-story-copy"><b>${h(row.title)}</b> <small class="dossier-mono">${h(row.purpose)}</small>${row.branchName ? ` <small>${h(row.branchName)}</small>` : ''}<small class="job-story-progress">${h(row.rpHint || row.progress || row.place)}</small></span>
+      ${row.canAccept
+        ? `<button type="button" class="sb-job-button job-story-accept" data-act="field-action" data-command="accept" data-id="${h(row.id)}" data-revision="${h(state.field.revision)}"${state.pendingReply ? ' disabled' : ''}>수락</button>`
+        : `<span class="job-story-state dossier-mono">${h(storyStatus[row.status] || '')}</span>`}
     </li>`).join('');
   return renderDisclosure({
     className: 'sb-detail job-story-box',
     attrs: 'data-notebook-detail="job-stories"',
     open,
-    summaryHTML: `<strong>스승의 이야기 · ${h(shelf.mentor)}</strong><span class="dossier-mono">${h(done)} / ${h(shelf.rows.length)}</span>`,
+    summaryHTML: `<strong>스승의 시험 · ${h(shelf.mentor)}</strong><span class="dossier-mono">${h(done)} / ${h(shelf.rows.length)}</span>`,
     bodyHTML: `${shelf.note ? `<p class="job-story-note">${h(shelf.note)}</p>` : ''}<ol class="job-story-list">${rows}</ol>
-      <small class="job-story-help">수락과 진행은 현장 수첩 · 의뢰 탭의 「직업」에서 할 수 있어. 기술 단계는 그 장소에서 아래 기술을 쓰면 넘어간다.</small>`,
+      <small class="job-story-help">수락 뒤 모든 진행은 해당 장소의 롤플레이 장면에서 직접 이어 간다. 기술 시연 단계는 그 장소에서 아래 기술 버튼으로 시연하면 장면으로 이어진다.</small>`,
   });
+}
+
+// 1편 입문 시험의 기술 시연 단계에서만 임시로 열리는 수습 시연 카드.
+function trialSkillSection(state, view) {
+  const skill = view.trialSkill;
+  if (!skill) return '';
+  const modes = [
+    ['standard', '입문 시연', `${skill.cost} MP`, true, ''],
+    ['ability', '이능 응용', `${skill.abilityCost} MP`, skill.canAbility && view.mana.current >= skill.abilityCost, 'is-ability'],
+    ['trait', '형질 응용', `${skill.cost} MP`, skill.canTrait, 'is-trait'],
+  ];
+  const castButtons = modes.map(([mode, label, costLabel, available, cls]) => {
+    const locked = !skill.canUse || !available;
+    const attrs = [`data-id="${h(skill.skillId)}"`, `data-turn="${h(state.turn)}"`, `data-job-stage="${h(view.stage)}"`, `data-mode="${h(mode)}"`];
+    if (locked) attrs.push('data-job-locked');
+    if (locked || state.pendingReply) attrs.push('disabled');
+    return `<button type="button" class="sb-job-button cast-btn ${cls}" data-act="job-use" ${attrs.join(' ')}>
+      <span>${h(label)}</span><small class="dossier-mono">${h(costLabel)}</small>
+    </button>`;
+  }).join('');
+  return `<section class="advance-box is-ready job-trial-skill" aria-label="입문 시험 수습 시연">
+    <div class="advance-head">
+      <strong>입문 시연 · ${h(skill.skillName)}</strong>
+      <span class="advance-badge dossier-mono">${h(skill.jobName)} · ${h(skill.placeName)}</span>
+    </div>
+    <p class="skill-desc">${h(skill.text)}</p>
+    <small class="job-story-help">스승 ${h(skill.mentor)} 앞에서 기술을 시연하면 롤플레이 장면으로 이어진다.</small>
+    ${!skill.canUse && skill.reason ? `<small class="skill-block-reason">${h(skill.reason)}</small>` : ''}
+    <div class="skill-cast-bar sb-job-actions" role="group" aria-label="${h(skill.skillName)} 입문 시연">${castButtons}</div>
+  </section>`;
 }
 
 function skillList(state, view) {
@@ -238,7 +300,7 @@ function skillList(state, view) {
       </button>`;
     }).join('');
     const mastery = skill.mastered ? (view.stage === 7 ? '전승' : '개척기') : '';
-    return `<details class="skill-card${isAwakening ? ' is-awakening' : ''}" data-notebook-detail="job-skill-${h(skill.id)}"${idx === 0 ? ' open' : ''}>
+    return `<details class="skill-card${isAwakening ? ' is-awakening' : ''}${skill.trialDemo ? ' is-trial-demo' : ''}" data-notebook-detail="job-skill-${h(skill.id)}"${idx === 0 || skill.trialDemo ? ' open' : ''}>
       <summary class="skill-summary">
         <div class="skill-ico-box">
           ${jobGlyph('ef-' + skill.effect, 20)}
@@ -253,6 +315,7 @@ function skillList(state, view) {
             </span>
           </div>
           <div class="skill-pills">
+            ${skill.trialDemo ? `<span class="micro-pill is-point">시험 시연 차례</span>` : ''}
             <span class="micro-pill is-sub">${jobGlyph('ef-' + skill.effect, 11)}${h(effects[skill.effect] || skill.kind)}</span>
             <span class="micro-pill dossier-mono">위력 ${h(skill.effectivePower)}</span>
             <span class="micro-pill dossier-mono">${h(skill.cost)} MP</span>
@@ -410,6 +473,7 @@ export function renderJobNotebook(state, view) {
     ${manaStrip}
     ${choiceList(state, view)}
     ${mentorStories(state)}
+    ${trialSkillSection(state, view)}
     ${!usesLegacyCombatRules(state)?`<section class="advance-box" aria-label="전투 준비 기술"><strong>전투 준비 · ${combatLoadout(state).length}/3</strong><p>${combatLoadout(state).map(id=>learnedCombatSkills(state).find(row=>row.id===id)?.name).filter(Boolean).map(h).join(' · ')||'전투에 사용할 기술을 아래에서 골라 주세요.'}</p><small>${combatEngaged(state)?'교전 중에는 준비 구성이 고정됩니다.':'배운 기술을 최대 3개 준비할 수 있습니다. 준비 변경은 턴을 쓰지 않습니다.'}</small></section>`:''}
     ${crossSkillList(state)}
     ${skillList(state, view)}

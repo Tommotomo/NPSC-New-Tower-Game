@@ -9,7 +9,8 @@ import {npcServices,applyNpcService} from '../dist/game/tower-npc-services.js';
 import {floorCraftItems,floorRewardAction} from '../dist/game/floor-reward-actions.js';
 import {floorRecipes,floorUseKinds} from '../dist/game/floor-reward-plans.js';
 import {sideExpeditionEncounter} from '../dist/game/expedition.js';
-import {advanceJob,getJobView} from '../dist/game/job-system.js';
+import {getJobView} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {wearSlot} from '../dist/game/equipment.js';
 
 const use=(s,id)=>performFieldAction(s,{type:'use',id,expectedRevision:s.field.revision});

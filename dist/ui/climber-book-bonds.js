@@ -146,10 +146,10 @@ function bonds(state, model, {relationFilter, relationSort, person}) {
 // ---------------------------------------------------------------- 오른쪽: 임무
 const STATUS = {offered: '수락 가능', active: '진행 중', ready: '완료 가능', claimed: '완료'};
 const stampOf = quest => quest.status === 'active' && questSettles(quest) ? (quest.action === 'deliver-quest' ? '납품 가능' : '수행 가능') : STATUS[quest.status];
-const ACTION = {claim: '완료 · 보상 받기', accept: '수락', 'deliver-quest': '납품 · 보상 받기', 'work-quest': '현장 수행 · 보상 받기', 'job-step': '진행하기'};
+const ACTION = {claim: '완료 · 보상 받기', accept: '수락', 'deliver-quest': '납품 · 보상 받기', 'work-quest': '현장 수행 · 보상 받기'};
 
 function questKind(quest) {
-  if (quest.job) return ['직업 이야기', `${quest.branchName || quest.jobName} ${quest.part}편`];
+  if (quest.job) return [quest.purpose || '전직 시험', `${quest.branchName || quest.jobName} ${quest.part}편`];
   if (quest.followup) return ['인연', '후속 의뢰'];
   if (quest.bond) return ['인연', ''];
   if (quest.boardKind === 'daily') return ['일일', ''];
@@ -161,15 +161,20 @@ function questButtons(quest, revision) {
   const base = `data-act="field-action" data-id="${h(quest.id)}" data-revision="${h(revision)}"`;
   const blocked = quest.blocked ? ` disabled title="${h(quest.blocked)}"` : '';
   const settle = quest.action === 'claim' || (quest.settlesQuest && !quest.blocked);
-  const main = quest.options?.length && quest.action === 'job-step'
-    ? quest.options.map(option => `<button type="button" class="cb-btn is-sm" ${base} data-command="job-step" data-role="${h(option.role)}" aria-label="${h(quest.name + ' · ' + option.label)}"${blocked}>${h(option.label)}${option.branch ? `<small>${h(option.branch)}</small>` : ''}</button>`).join('')
-    : quest.action ? `<button type="button" class="cb-btn is-sm${settle ? ' is-primary' : ''}" ${base} data-command="${h(quest.action)}" aria-label="${h(quest.name + ' · ' + (quest.actionLabel || ACTION[quest.action] || ''))}"${blocked}>${h(quest.actionLabel || ACTION[quest.action] || '진행')}</button>` : '';
+  let main = '';
+  if (quest.action) {
+    main = `<button type="button" class="cb-btn is-sm${settle ? ' is-primary' : ''}" ${base} data-command="${h(quest.action)}" aria-label="${h(quest.name + ' · ' + (quest.actionLabel || ACTION[quest.action] || ''))}"${blocked}>${h(quest.actionLabel || ACTION[quest.action] || '진행')}</button>`;
+  } else if (quest.job && quest.status === 'active') {
+    main = quest.currentStepSkill
+      ? `<button type="button" class="cb-btn is-sm" data-act="open-job-tab">직업 수첩 열기</button>`
+      : `<button type="button" class="cb-btn is-sm" data-act="focus-job-rp">장면으로 돌아가기</button>`;
+  }
   const cancel = quest.canCancel ? `<button type="button" class="cb-link" ${base} data-command="cancel" aria-label="${h(quest.name + ' · 의뢰 중단')}"${quest.cancelBlocked ? ` disabled title="${h(quest.cancelBlocked)}"` : ''}>의뢰 중단</button>` : '';
   return {main, cancel};
 }
 
 function questHint(quest) {
-  return (quest.action && quest.blocked) || (!quest.action && quest.canCancel && quest.cancelBlocked) || (quest.status === 'active' && !quest.action && quest.skillHint) || '';
+  return (quest.action && quest.blocked) || (!quest.action && quest.canCancel && quest.cancelBlocked) || (quest.status === 'active' && !quest.action && (quest.rpHint || quest.skillHint)) || '';
 }
 
 // 맡은 일: 한 장씩 펼쳐 보인다.
@@ -178,6 +183,9 @@ function heldQuest(quest, revision) {
   const {main, cancel} = questButtons(quest, revision);
   const next = quest.status === 'ready' ? quest.progress : (quest.nextStep || quest.objective);
   const steps = quest.steps?.length > 1 ? `<ul class="cb-checks">${quest.steps.map(step => `<li class="${step.done ? 'is-done' : ''}"><i class="cb-dia${step.done ? ' is-on' : ''}"></i>${h(step.label)}</li>`).join('')}</ul>` : '';
+  const rpChoices = quest.job && quest.status === 'active' && quest.options?.length
+    ? `<div class="cb-rp-choices"><small>롤플레이로 고를 수 있는 길</small><ul>${quest.options.map(option => `<li>${h(option.label)}${option.branch ? ` <small>(${h(option.branch)})</small>` : ''}</li>`).join('')}</ul></div>`
+    : '';
   const hint = questHint(quest);
   const source = sourceSceneLink('제안받은 장면', quest.createdTurn);
   return `<article class="cb-quest is-${h(quest.status)}${questSettles(quest) ? ' is-due' : ''}" data-quest-id="${h(quest.id)}"${quest.bond ? ' tabindex="-1"' : ''}>
@@ -186,7 +194,8 @@ function heldQuest(quest, revision) {
     ${quest.description ? `<p class="cb-quest-desc">${h(quest.description)}</p>` : ''}
     <p class="cb-quest-next"><i class="cb-dia"></i><span>${h(next)}</span><b>${h(quest.completedSteps ?? 0)} / ${h(quest.totalSteps ?? 1)}</b></p>
     ${steps}
-    <p class="cb-quest-foot"><span>보상 · ${h(plainText(quest.rewardLabel))}</span><span class="cb-quest-acts">${cancel}${main || (quest.status === 'active' ? '<i>현장에서 진행 중</i>' : '')}</span></p>
+    ${rpChoices}
+    <p class="cb-quest-foot"><span>보상 · ${h(plainText(quest.rewardLabel))}</span><span class="cb-quest-acts">${cancel}${main || (quest.status === 'active' ? '<i>현장 롤플레이 진행 중</i>' : '')}</span></p>
     ${hint ? `<p class="cb-quest-hint">${h(hint)}</p>` : ''}
     ${source ? `<p class="cb-quest-source">${source}</p>` : ''}
   </article>`;

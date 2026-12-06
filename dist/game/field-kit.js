@@ -74,7 +74,7 @@ import {advanceWorldClock,adventureDay,worldTime} from './world-clock.js';
 import {hasBorrowedBottle,performStrollAction} from './city-exploration.js';
 import {STROLL_ACTIONS,validStroll} from './stroll.js';
 import {expeditionItems,isReservedExpeditionReward} from './expedition.js';
-import {JOB_WEAPONS,getJobView,syncCharacterLevel} from './job-system.js';
+import {JOB_WEAPONS,getJobView,promoteAfterJobQuest,syncCharacterLevel} from './job-system.js';
 import {wearSlot,validEquipment,equippedSlots,changeEquipment,slotKind} from './equipment.js';
 import {MANA_STONES} from './mana-stones.js';
 import {equipmentIcon} from './equipment-art.js';
@@ -234,7 +234,7 @@ for (const story of BOND_STORIES) {
   }
 }
 // 직업 이야기는 진행 판정과 보기가 따로 있다(job-quests.js). 저장 상태 검사를 위해 같은 목록에 둔다.
-quests.push(...JOB_QUESTS);
+quests.push(...JOB_QUESTS.map(jq=>({...jq, name:jq.title})));
 const questById = new Map(quests.map(q=>[q.id,q]));
 const whole = n => Number.isSafeInteger(n) && n>=0;
 const DYNAMIC_QUEST_PREFIX = 'rpq.';
@@ -666,7 +666,7 @@ function buyBlock(s,item,records,effectivePrice=item.price) {
 }
 
 function questView(s,q,records) {
-  if (q.job) return jobQuestView(s,jobQuestById.get(q.id));
+  if (q.job) return jobQuestView(s,jobQuestById.get(q.id),{boardOnly:true});
   const current=s.field.quests[q.id];
   if (q.bond && !records.bondOffers.has(q.id)) return null;
   if (!current && !q.bond && (!at(s,q.place) || q.when && !q.when(s))) return null;
@@ -1333,7 +1333,12 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     const result=performJobQuestAction(s,{type,id,role});
     message=result.text;
     extra=result.extra;
-    if (result.settled) questParticipants=[...travellingParty(s)];
+    if (result.settled) {
+      questParticipants=[...travellingParty(s)];
+      const promo=promoteAfterJobQuest(s,jobQuestById.get(id));
+      if (promo.text) message+=' '+promo.text;
+      if (promo.promoted) extra={...extra, jobStage:promo.stage, ...(promo.kind==='base' && !promo.first ? {jobLearn:promo.jobId} : {})};
+    }
   } else if (['accept','claim','cancel','bond-task','deliver-quest','work-quest'].includes(type)) {
     const quest=findQuestDefinition(s,id);
     if (type==='cancel') {

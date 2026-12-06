@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createGame,restoreRecord,updatePlayerProfile,validateRecord} from '../dist/game/engine.js';
 import {JOB_CATALOG} from '../dist/game/job-catalog.js';
-import {advanceJob,equipJobWeapon,getJobView,useJobSkill} from '../dist/game/job-system.js';
+import {equipJobWeapon,getJobView,useJobSkill} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {fieldView} from '../dist/game/field-kit.js';
 import {cityActions} from '../dist/game/city-exploration.js';
 import {advanceScene,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
@@ -87,6 +88,8 @@ test('an existing character keeps their life, affinities and save; qualification
 
 test('a new climber earns XP, the seal, their final awakening and mastery on the playable route',()=>{
   let s=createGame({name:'첫원정'}), job=JOB_CATALOG.find(j=>j.name==='기사'), branch=job.branches[0];
+  // 기사 스승의 시험(1·2편, 갈래 3·4·5편)은 길을 오르며 이미 마친 것으로 둔다. 시험 진행 자체는 job-quest-rp.mjs가 본다.
+  for (const id of ['jq.'+job.id+'.1','jq.'+job.id+'.2',...[3,4,5].map(part=>'jq.'+branch.id+'.'+part)]) s.field.quests[id]='claimed';
   step(s,{kind:'move',place:'tower0'});step(s,{kind:'discover',discovery:'tower0-register'});
   for (let floor=1;floor<=200;floor++) {
     const place='tower'+floor;

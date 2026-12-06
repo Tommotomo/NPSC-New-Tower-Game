@@ -185,7 +185,7 @@ function isSubstantiveTurn(entries) {
     !isPrivateLogEntry(entry) && (
       entry.role === 'gm' || entry.role === 'companion' || entry.role === 'roll'
       || Boolean(entry.letter) || Boolean(entry.partyAction) || Boolean(entry.cityEvent)
-      || Boolean(entry.combatRound) || Boolean(entry.combatHit) || Boolean(entry.giftAction)
+      || Boolean(entry.combatRound) || Boolean(entry.combatHit) || Boolean(entry.giftAction) || Boolean(entry.jobQuest)
     ));
 }
 
@@ -441,6 +441,7 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
     if (entry.partyAction && entry.person) markPresent(entry.person);
     if (entry.giftAction?.person) markPresent(entry.giftAction.person);
     if (entry.affinityAction?.person) markPresent(entry.affinityAction.person);
+    if (entry.questAffinity?.person && entry.jobQuest) markPresent(entry.questAffinity.person);
     if (Array.isArray(entry.people)) for (const name of entry.people) markPresent(name);
     if (Array.isArray(entry.npcParticipants)) for (const name of entry.npcParticipants) markPresent(name);
 

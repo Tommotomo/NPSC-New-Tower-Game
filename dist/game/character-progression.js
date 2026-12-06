@@ -22,7 +22,7 @@ export function earnedXp(state) {
     if (line.guildRescue?.step === 4 && typeof line.guildRescue.id === 'string') guildRescues.add(line.guildRescue.id);
     if (line.guildExpedition?.done && typeof line.guildExpedition.id === 'string') guildExpeditions.add(line.guildExpedition.id);
     if (line.guildArticle?.action === 'submit' && Number.isSafeInteger(line.guildArticle.issue)) guildArticles.add(line.guildArticle.issue+':'+line.guildArticle.topic);
-    if (line.cityEvent && !line.fieldUtility && !line.cityEvent.startsWith('stroll:') && !/^tower\d+-(?:trace|response|register)$/.test(line.cityEvent)) events.add(line.cityEvent);
+    if (line.cityEvent && !line.fieldUtility && !line.cityEvent.startsWith('stroll:') && !line.cityEvent.startsWith('job-quest:') && !line.cityEvent.startsWith('job-skill-trial:') && !/^tower\d+-(?:trace|response|register)$/.test(line.cityEvent)) events.add(line.cityEvent);
     if (Array.isArray(line.firstVisits)) for (const place of line.firstVisits) firstVisits.add(place);
     if (line.rpDiscovery?.key) findings.add(line.place+':'+line.rpDiscovery.key);
   }

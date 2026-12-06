@@ -467,17 +467,17 @@ function questSheet(state, model) {
       const qReady = quest.status === 'ready';
       const highlightClaim = live?.action === 'claim' || (Boolean(live?.settlesQuest) && !live?.blocked);
       const actionLabel = live?.actionLabel || {claim:'완료 처리', accept:'수락', 'deliver-quest':'납품 · 보상 받기', 'work-quest':'현장 수행 · 보상 받기'}[live?.action];
-      const actionBtn = live?.options?.length && live.action === 'job-step'
-        ? live.options.map(option => `<button type="button" class="sb-quest-action-btn dossier-mono" data-act="field-action" data-command="job-step" data-id="${h(quest.id)}" data-revision="${h(kit.revision)}" data-role="${h(option.role)}"${live.blocked ? ` disabled title="${h(live.blocked)}"` : ''}>${h(option.label)}</button>`).join('')
-        : live?.action && actionLabel
+      const actionBtn = live?.action && actionLabel
         ? `<button type="button" class="sb-quest-action-btn${highlightClaim ? ' is-claim' : ''} dossier-mono" data-act="field-action" data-command="${h(live.action)}" data-id="${h(quest.id)}" data-revision="${h(kit.revision)}"${live.blocked ? ` disabled title="${h(live.blocked)}"` : ''}>${h(actionLabel)}</button>`
-        : '';
+        : (live?.job && live.status === 'active'
+          ? `<button type="button" class="sb-quest-action-btn dossier-mono" data-act="${live.currentStepSkill ? 'open-job-tab' : 'focus-job-rp'}">${live.currentStepSkill ? '직업 수첩' : '장면으로'}</button>`
+          : '');
       const cancelBtn = live?.canCancel
         ? `<button type="button" class="sb-quest-action-btn is-cancel dossier-mono" data-act="field-action" data-command="cancel" data-id="${h(quest.id)}" data-revision="${h(kit.revision)}" aria-label="${h(quest.name + ' · 의뢰 중단')}"${live.cancelBlocked ? ` disabled title="${h(live.cancelBlocked)}"` : ''}>중단</button>`
         : '';
       const hint = (live?.action && live.blocked) || (!live?.action && live?.canCancel && live.cancelBlocked) ||
-        (!live?.action && live?.skillHint) || '';
-      const kindLabel = live?.job ? `직업 이야기 · ${live.branchName || live.jobName} ${live.part}편`
+        (!live?.action && (live?.rpHint || live?.skillHint)) || '';
+      const kindLabel = live?.job ? `${live.purpose || '전직 시험'} · ${live.branchName || live.jobName} ${live.part}편`
         : live?.followup ? '후속 인연 의뢰'
         : live?.bond ? '인연 의뢰'
         : live?.boardKind === 'daily' ? '일일 의뢰'

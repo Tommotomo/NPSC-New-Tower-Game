@@ -7,7 +7,8 @@ import {activeCombatTarget,combatDamageProfile} from '../dist/game/expedition-co
 import {expeditionScene} from '../dist/game/expedition.js';
 import {activeEncounterDetails} from '../dist/game/floor-world.js';
 import {floorByNumber} from '../dist/game/tower-db.js';
-import {advanceJob,getJobView,useJobSkill} from '../dist/game/job-system.js';
+import {getJobView,useJobSkill} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {changeParty} from '../dist/game/party.js';
 import {changeCompanionHp,companionHealth} from '../dist/game/party-health.js';
 import {investStat} from '../dist/game/stat-growth.js';

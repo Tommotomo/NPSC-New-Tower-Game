@@ -113,6 +113,15 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
     '수락하지 않은 사건을 새로 만들거나 결말·보상·동화를 정하지 않는다. 등반자가 이번 단계를 실제로 마치면 questUpdates에 {"action":"step","questId":"사건 id","step":"choice가 있으면 고른 option 원문","evidence":"gm 근거 문장"}을 쓴다. settle이 있으면 결말은 소식판에서 정산하므로 서술만 한다.');
   if (scene.worldRumors?.length) rules.push('worldRumors는 이곳에 떠도는 소문이다. 주변 인물의 잡담 한 줄 이하로만 쓰고 선택지로 제안하거나 등반자를 끌어들이지 않는다.');
   if (scene.worldChronicle?.length) rules.push('worldChronicle은 이곳에서 이미 결말이 난 사건이다. 주민이 기억하는 지난 일로만 언급하고 다시 일으키지 않는다.');
+  if (scene.jobQuests?.length) rules.push('jobQuests는 등반자가 진행 중인 전직·각성 시험이며 수락 후 오직 롤플레이로만 진행한다. here:true인 시험만 현장에 등장시키고 issuer(introducedBy가 있으면 원 스승 소개 맥락, viaNote:true이면 쪽지·현장 인물 중심)를 살린다. '+
+    'currentStep.kind가 "skill"인 단계는 등반자가 직업 수첩에서 해당 기술(skillName) 버튼을 눌러 직접 시연해야만 넘어간다(questUpdates로 완료하지 말고 준비·기다림까지만 서술). '+
+    'currentStep.kind가 "action"·"choose"·"choices"일 때 등반자가 이번 턴에 그 목표를 실제로 해냈다면 반드시 questUpdates에 {"action":"step","questId":"시험 id","step":"choose/choices면 고른 option의 key 또는 label 원문","evidence":"gm 근거 문장"}을 쓴다. '+
+    '한 턴에 현재 단계 하나만 진행하며, 보상(동화·기념품·XP)·전직/각성 승급은 게임이 자동 정산하므로 coinUpdates·itemUpdates·updates에 중복 기록하지 않는다. '+
+    (rpFocus ? '롤플레잉 집중 모드이므로 선택지를 나열하지 않고 장면 흐름 속에서 자연스럽게 이끈다.' : '일반 모드에서는 currentStep.goal이나 options 원문을 choices로 제안할 수 있다.'));
+  if (scene.jobQuestOffers?.length) rules.push('jobQuestOffers는 지금 이곳의 스승이 맡길 수 있는 전직·각성 시험이다. 등반자가 먼저 청하거나 대화가 자연스럽게 이어져 시험을 맡기로 합의하면 questUpdates에 {"action":"accept","questId":"시험 id","evidence":"gm 근거 문장"}을 쓴다. 원치 않는데 억지로 강요하지 않는다.');
+  if (events.some(event=>event.jobQuest || event.jobSkill)) rules.push('confirmedEvents에 jobQuest·jobSkill이 있으면 이번 턴의 전직 시험 기술 시연·단계·승급이 이미 확정됐다. 시연 장면과 스승의 반응, 승급 결과를 자연스럽게 서술하고 추가 보상이나 중복 questUpdates를 만들지 않는다.');
+  if (scene.recentCareerEvent) rules.push('recentCareerEvent는 등반자가 방금 확정한 전직·각성이다. 현장에 스승이나 동료가 있으면 그 변화에 자연스럽게 반응한다(mentorSuggested가 있으면 스승이 본 길과 같았는지 달랐는지 맥락을 살린다).');
+  if (scene.mentorHistory?.length) rules.push('mentorHistory는 현장에 있는 스승과 함께 마친 지난 전직 시험의 사실이다. 기억하는 옛일로만 자연스럽게 언급하고 다시 일으키지 않는다.');
   if (scene.learnedRouteReports?.length) rules.push('learnedRouteReports는 등반자가 화덕이나 소식배에서 실제로 얻은 해당 층 보고다. 현장 단서와 비교할 수 있지만 조사 완료·격퇴·보상 수령으로 대신 처리하지 않는다.');
   if (scene.floorRoute) rules.push('floorRoute는 현재 층에서 확인한 대체 해법·보존 증거 또는 완료한 공략의 후속 결과다. 공개되지 않은 증거를 먼저 알려 주거나 미완료 목표를 달성한 것으로 쓰지 않는다.');
   if (events.some(event=>event.floorRoute || event.routeEvidence || event.routeSupport)) rules.push('이번 공략의 증거·소모·보상·구역 지원은 이미 정산했다. 확정된 결과와 이후 환경을 묘사하고 추가 물품·경험치·재화·회복을 지급하지 않는다.');

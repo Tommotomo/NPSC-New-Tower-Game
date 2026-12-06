@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createGame,moveTo,restoreRecord,updatePlayerProfile} from '../dist/game/engine.js';
-import {advanceJob,equipJobWeapon,getJobView,restJobMana,useJobSkill} from '../dist/game/job-system.js';
+import {equipJobWeapon,getJobView,restJobMana,useJobSkill} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {stageCityEncounter} from '../dist/game/city-exploration.js';
 import {safeTraceId} from './helpers/dungeon-route.mjs';
 import {fieldView,performFieldAction} from '../dist/game/field-kit.js';
@@ -54,8 +55,10 @@ test('relic surveys activate prepared MP exactly once, and later map inspection 
   moveTo(s,'tower11');s.items['item.relic.waterwheel']=1;
   const rally=getJobView(s).skills.find(skill=>skill.effect==='rally');
   const beforeSkillXp=s.career.bonusXp;
-  s=useJobSkill(s,rally.id).state;field(s,'use','item.relic.waterwheel');
-  assert.equal(s.career.prepared,null);assert.equal(s.career.bonusXp-beforeSkillXp,5);assert.equal(s.player.sheet.resources.mp,3);
+  s=useJobSkill(s,rally.id).state;
+  // 시험 보상 XP로 오른 레벨만큼 MP 바탕이 달라지므로, 유물이 더한 MP만 비교한다.
+  const beforeRelicMp=s.player.sheet.resources.mp;field(s,'use','item.relic.waterwheel');
+  assert.equal(s.career.prepared,null);assert.equal(s.career.bonusXp-beforeSkillXp,5);assert.equal(s.player.sheet.resources.mp,Math.min(s.player.sheet.resources.maxMp,beforeRelicMp+2));
   assert.match(s.log.at(-1).text,/MP \+2/);
   assert.throws(()=>field(s,'use','item.relic.waterwheel'));assert.equal(s.career.bonusXp-beforeSkillXp,5);
 });
@@ -103,6 +106,8 @@ test('level receipts agree with bounded levels and surplus XP empowers only the 
   s=choose(choose(s,'scout'),'tracker');s.tower.gate100Opened=true;s.tower.highestFloor=101;
   for(let i=0;i<3;i++)s=choose(s,getJobView(s).options[0].id);
   s=choose(s,'scout-15');
+  // 시험 다섯 편의 보상 XP는 Lv.200 위 초과분으로 쌓인다. 초과분을 비운 뒤 1,000 XP의 효과만 본다.
+  s.career.bonusXp-=getJobView(s).surplusXp;
   const base=getJobView(s).skills.map(x=>x.effectivePower);
   s.career.bonusXp+=1000;
   const view=getJobView(s);

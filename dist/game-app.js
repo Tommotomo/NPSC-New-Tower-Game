@@ -28,6 +28,7 @@ import {getComposerChoices} from './game/choices.js';
 import {fieldView, performFieldAction} from './game/field-kit.js';
 import {activeEncounterDetails, floorSceneContext} from './game/floor-world.js';
 import {getJobView} from './game/job-system.js';
+import {matchingJobQuestSkillStep} from './game/job-quests.js';
 import {combatEngaged,combatLoadout,setCombatLoadout,setCombatDirectiveDraft,usesLegacyCombatRules} from './game/combat-rules.js';
 import {setCombatComboDraft,setCombatPlanDraft,setCombatTacticDraft} from './game/combat-round.js';
 import {canEnterFloor} from './game/tower-db.js';
@@ -3294,10 +3295,14 @@ document.addEventListener('click',async event => {
   }
   if (['job-advance','job-use','job-equip','job-rest','job-learn','job-switch','stat-invest'].includes(action)) {
     if (!canAct()) return;
-    if (action==='job-use' && combatEngaged(state)) {
+    if (action==='job-use' && (combatEngaged(state) || matchingJobQuestSkillStep(state, id))) {
       try {
         const result=applyNotebookJobAction(state,button.dataset);
-        if (result.combatCommand) return chooseScene('discover',result.combatCommand.discovery,state.turn);
+        const cmd = result.combatCommand || result.sceneCommand;
+        if (cmd) {
+          if (result.sceneCommand && notebookOpen && !bookLeaving) closeBook();
+          return chooseScene('discover',cmd.discovery,state.turn);
+        }
       } catch(error) {notice(error.message);return;}
     }
     rememberDraft($('draft'));
@@ -3460,6 +3465,29 @@ document.addEventListener('click',async event => {
     const rail = $('play-status-rail');
     (rail?.querySelector('.cb-person') || rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`))?.scrollIntoView({block:'nearest'});
     rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+    return;
+  }
+  if (action === 'focus-job-rp') {
+    sfx.play('click');
+    const focusDraft = () => $('draft')?.focus({preventScroll:true});
+    if (notebookOpen && !bookLeaving) closeBook(focusDraft);
+    else if (playWindows.size) closePanel(focusDraft);
+    else focusDraft();
+    return;
+  }
+  if (action === 'open-job-tab') {
+    sfx.play('click');
+    if (playWindows.size) closePanel();
+    statusTab = 'job';
+    if (document.documentElement.dataset.visualTheme === 'd3') {
+      const wasOpen = notebookOpen;
+      notebookOpen = true;
+      show();
+      if (!wasOpen) slideBookIn();
+    } else {
+      selectStatusTab($('play-status-rail'), 'job');
+      show();
+    }
     return;
   }
   if (action === 'd3-sheet-close') {

@@ -147,13 +147,15 @@ export function bookPageTwo(state, model) {
   const manaLabel = job.node('.job-mana-top>span'); if (manaLabel) manaLabel.textContent = '마나';
   const manaValue = job.node('.job-mana-top>b'); if (manaValue) manaValue.textContent = manaValue.textContent.replace(/\s*MP/u, '');
   const storyHelp = job.node('.job-story-help');
-  if (storyHelp) storyHelp.textContent = '수락과 진행은 Ⅲ 인연 · 기록의 「임무」에서 한다. 기술을 쓰는 단계는 그 장소에서 오른쪽 기술을 쓰면 넘어간다.';
+  if (storyHelp) storyHelp.textContent = '수락은 여기나 Ⅲ 인연 · 기록의 「임무」에서 한다. 진행은 시험 장소의 장면에서 스승과 롤플레이로 하고, 기술을 쓰는 단계는 그 장소에서 오른쪽 기술을 쓰면 시연 장면으로 이어진다.';
   job.node('.sb-job-roadmap')?.remove();
   // 배운 직업 줄은 옛 수첩의 작은 머리말 대신 책의 단 머리말을 쓴다.
   job.node('.job-roster>.sb-block-label')?.remove();
   const roster = career.roster;
   plainWords(job.root);
-  const advance = job.pick('.advance-box:not([aria-label="전투 준비 기술"])');
+  const advance = job.pick('.advance-box:not([aria-label="전투 준비 기술"]):not(.job-trial-skill)');
+  // 1편 입문 시험의 기술 단계에서만 잠깐 열리는 수습 시연 카드. 기술 목록보다 위에 둔다.
+  const trial = job.pick('.job-trial-skill');
   const ready = job.pick('.advance-box[aria-label="전투 준비 기술"]');
   const known = (career.skills || []).length;
   return `${track(career)}
@@ -172,6 +174,7 @@ export function bookPageTwo(state, model) {
     ${growth(state, model)}
     <section class="cb-col cb-skills" aria-label="직업 기술">
       ${career.canAdvance && advance ? `<div class="cb-advance is-open">${advance}</div>` : ''}
+      ${trial ? `<div class="cb-trial">${trial}</div>` : ''}
       <div class="cb-sec"><h3>직업 기술</h3><span class="cb-en">Skills</span><span class="cb-cnt"><b>${h(known)}</b>개 익힘</span></div>
       ${ready ? `<div class="cb-ready">${ready}</div>` : ''}
       ${job.pick('.job-cross-box')}

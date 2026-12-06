@@ -2,6 +2,12 @@ import {uncertaintyFor} from './rp-evidence.js';
 import {addDynamicQuest, cancelActiveQuest, fieldView, removeDynamicQuest} from './field-kit.js';
 import {travellingParty} from './party.js';
 import {applyWorldEventModelStep,isWorldEventId} from './world-events.js';
+import {
+  atJobStepPlace, isJobQuestId, JOB_QUESTS, jobQuestById, jobQuestProgress,
+  jobQuestPurpose, jobQuestSkill, jobQuestUnlock, matchJobQuestChoice, settleJobQuest,
+} from './job-quests.js';
+import {promoteAfterJobQuest} from './job-system.js';
+import {shareNpcExperience} from './npc-rewards.js';
 
 const quoted = /“[^”]*(?:”|$)|‘[^’]*(?:’|$)|「[^」]*(?:」|$)|『[^』]*(?:』|$)|"[^"]*(?:"|$)|'[^']*(?:'|$)/gu;
 const uncertain=uncertaintyFor('quest');
@@ -195,6 +201,7 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
 
   // 1. Model-reported structured quest updates: offer/accept new dynamic quests,
   // cancel/remove obsolete quests, and progress/complete active quests.
+  const advancedJobQuests = new Set();
   if (source === 'ai' && Array.isArray(questUpdates)) {
     for (const update of questUpdates.slice(0, 16)) {
       if (!update || typeof update !== 'object') continue;
@@ -205,6 +212,125 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
         if ((action === 'step' || action === 'complete' || update.completed === true) && !rejected && hasValidEvidence(gm, gmLines, update.evidence)) {
           const step = applyWorldEventModelStep(state, {questId: update.questId, step: update.step, replyId: id, source});
           if (step) recorded.push(step);
+        }
+        continue;
+      }
+
+      // 전직·각성 시험: 수락·비기술 단계·분기 선택·결말·자동 승급까지 롤플레이로 완결한다.
+      // 단, 기술 시연 단계(step.skill)는 직업 수첩 버튼(useJobSkill) 정본으로만 통과시킨다.
+      const namedTitle = String(update.name || update.quest || '').trim();
+      const jobQuest = isJobQuestId(update.questId)
+        ? jobQuestById.get(update.questId)
+        : (namedTitle ? JOB_QUESTS.find(q => q.title === namedTitle && (state.field?.quests?.[q.id] === 'active' ||
+            (['accept', 'offer', 'add'].includes(action) && !state.field?.quests?.[q.id] && atJobStepPlace(state, q.steps[0])))) : null);
+      if (jobQuest) {
+        if (action === 'accept' || action === 'offer' || action === 'add') {
+          const playerText = String(declaration || '').trim();
+          const consented = action === 'accept' && !playerDeclined.test(playerText) &&
+            (playerAgreed.test(playerText) || !/[?？]/u.test(playerText));
+          if (consented && !state.field.quests[jobQuest.id] && hasValidEvidence(gm, gmOfferLines, update.evidence) &&
+              jobQuestUnlock(state, jobQuest).open && atJobStepPlace(state, jobQuest.steps[0])) {
+            state.field.quests[jobQuest.id] = 'active';
+            state.field.revision++;
+            state.log.push({
+              id: crypto.randomUUID(),
+              role: 'system',
+              place: state.place,
+              turn,
+              text: jobQuestPurpose(jobQuest.part) + ' 「' + jobQuest.title + '」 수락 · ' + jobQuest.offer,
+              fieldAction: 'accept',
+              fieldId: jobQuest.id,
+              rpQuestOf: id,
+              questEvent: {action: 'accept', questId: jobQuest.id, name: jobQuest.title},
+              source,
+            });
+            recorded.push({questId: jobQuest.id, action: 'accept', name: jobQuest.title});
+          }
+          continue;
+        }
+        if (action === 'cancel' || action === 'remove' || action === 'expire' || action === 'fail') {
+          if (state.field.quests[jobQuest.id] === 'active' && hasValidEvidence(gm, gmCancelLines, update.evidence)) {
+            delete state.field.quests[jobQuest.id];
+            state.field.revision++;
+            state.log.push({
+              id: crypto.randomUUID(),
+              role: 'system',
+              place: state.place,
+              turn,
+              text: '「' + jobQuest.title + '」 시험을 중단했다.',
+              fieldAction: 'cancel',
+              fieldId: jobQuest.id,
+              rpQuestOf: id,
+              questEvent: {action: 'cancel', questId: jobQuest.id, name: jobQuest.title},
+              source,
+            });
+            recorded.push({questId: jobQuest.id, action: 'cancel', name: jobQuest.title});
+          }
+          continue;
+        }
+        if ((action === 'step' || action === 'complete' || update.completed === true) && !rejected &&
+            state.field.quests[jobQuest.id] === 'active' && !advancedJobQuests.has(jobQuest.id) &&
+            !state.log.some(entry => entry.turn === turn && entry.jobQuest?.id === jobQuest.id) &&
+            hasValidEvidence(gm, gmLines, update.evidence)) {
+          const {done} = jobQuestProgress(state, jobQuest);
+          const step = jobQuest.steps[done];
+          // 기술 시연 단계는 모델이 말만으로 건너뛸 수 없다.
+          if (!step || jobQuestSkill(jobQuest, step) || !atJobStepPlace(state, step)) continue;
+          let choice = null;
+          let leadText = '「' + jobQuest.title + '」 · ' + (step.action || '단계 완료') + '.';
+          if (step.choose || step.choices) {
+            const picked = matchJobQuestChoice(jobQuest, step, update.step) ||
+              matchJobQuestChoice(jobQuest, step, update.evidence) ||
+              matchJobQuestChoice(jobQuest, step, declaration);
+            if (!picked) continue;
+            choice = picked.key;
+            leadText = '「' + jobQuest.title + '」 · ' + picked.label + '.';
+          }
+          advancedJobQuests.add(jobQuest.id);
+          const isLast = done === jobQuest.steps.length - 1;
+          const jobQuestMeta = {id: jobQuest.id, step: done, ...(choice ? {choice} : {})};
+          state.field.revision++;
+          if (isLast) {
+            const settled = settleJobQuest(state, jobQuest, leadText);
+            const promo = promoteAfterJobQuest(state, jobQuest);
+            if (promo.promoted) {
+              jobQuestMeta.promoted = {
+                stage: promo.stage, title: promo.title, jobId: promo.jobId,
+                ...(promo.branchId ? {branchId: promo.branchId} : {}),
+              };
+            }
+            const text = [settled.text, promo.text].filter(Boolean).join(' ');
+            const participants = [...travellingParty(state)];
+            state.log.push({
+              id: crypto.randomUUID(),
+              role: 'system',
+              place: state.place,
+              turn,
+              text,
+              fieldId: jobQuest.id,
+              rpQuestOf: id,
+              jobQuest: {...jobQuestMeta, settled: true},
+              ...settled.extra,
+              ...(promo.promoted ? {jobStage: promo.stage, ...(promo.kind === 'base' && !promo.first ? {jobLearn: promo.jobId} : {})} : {}),
+              npcParticipants: participants,
+              source,
+            });
+            shareNpcExperience(state, {id: 'quest:' + jobQuest.id, xp: 100, names: participants, reason: text, kind: 'quest'});
+            recorded.push({questId: jobQuest.id, stepIndex: done, settled: true, ...(promo.promoted ? {promoted: promo.title} : {})});
+          } else {
+            state.log.push({
+              id: crypto.randomUUID(),
+              role: 'system',
+              place: state.place,
+              turn,
+              text: jobQuestPurpose(jobQuest.part) + ' 진행 · 「' + jobQuest.title + '」 (' + (done + 1) + '/' + jobQuest.steps.length + ' · ' + (step.action || '') + ')',
+              rpQuestOf: id,
+              jobQuest: jobQuestMeta,
+              ...(state.career?.npcGrowth ? {npcParticipants: [...travellingParty(state)]} : {}),
+              source,
+            });
+            recorded.push({questId: jobQuest.id, stepIndex: done, label: step.action || ''});
+          }
         }
         continue;
       }

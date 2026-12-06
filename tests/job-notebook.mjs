@@ -4,6 +4,12 @@ import {createGame} from '../dist/game/engine.js';
 import {getJobView} from '../dist/game/job-system.js';
 import {renderStatusNotebook} from '../dist/ui/status-notebook.js';
 import {applyNotebookJobAction} from '../dist/ui/job-notebook.js';
+import {withJobTrials} from './helpers/job-trials.mjs';
+
+function accepts(state) {
+  const html = renderStatusNotebook(state, 'gear');
+  return [...html.matchAll(/<button\b[^>]*data-command="accept"[^>]*>/g)].map(match => /data-id="([^"]+)"/.exec(match[0])[1]);
+}
 
 function commands(state, action) {
   const html = renderStatusNotebook(state, 'gear');
@@ -25,6 +31,11 @@ test('the notebook compares careers before unlock and presents the actual 100th-
   const options = commands(novice, 'job-advance');
   assert.ok(options.length >= 10 && options.every(button => button.disabled));
   let state = createGame({name:'도담', sheet:{level:'100'}});
+  // 기본직은 스승의 입문 시험(1편)부터 받는다. 전직 버튼 대신 시험 수락 버튼이 열린다.
+  assert.equal(commands(state, 'job-advance').some(button => !button.disabled), false);
+  assert.ok(accepts(state).filter(id => /^jq\.[a-z-]+\.1$/.test(id)).length >= 10);
+  // 시험을 모두 마친 등반자라면 그 단계마다 전직 버튼으로 바로 확정한다.
+  state = withJobTrials(state);
   for (let i=0; i<4; i++) {
     const [option] = commands(state, 'job-advance');
     assert.equal(option.disabled, false);
@@ -37,7 +48,8 @@ test('the notebook compares careers before unlock and presents the actual 100th-
 });
 
 test('rendered actions change weapons without a turn and use skills exactly once', () => {
-  const initial = createGame({name:'도담', sheet:{level:'15'}});
+  const first = createGame({name:'도담', sheet:{level:'15'}});
+  const initial = withJobTrials(first, ['jq.'+getJobView(first).options[0].id+'.1']);
   const [pick] = commands(initial, 'job-advance');
   const chosen = applyNotebookJobAction(initial, pick.data).state;
   const [swap] = commands(chosen, 'job-equip');
@@ -59,7 +71,7 @@ test('rendered actions change weapons without a turn and use skills exactly once
 });
 
 test('the skill card enables precisely the matching sheet variants and passes the selected mode', () => {
-  const initial = createGame({name:'시우', ability:'기류 감지', bio:'향에 민감한 베타', sheet:{level:'15'}});
+  const initial = withJobTrials(createGame({name:'시우', ability:'기류 감지', bio:'향에 민감한 베타', sheet:{level:'15'}}), ['jq.scout.1']);
   const scout = commands(initial, 'job-advance').find(button => button.data.id === 'scout');
   const chosen = applyNotebookJobAction(initial, scout.data).state;
   const choices = commands(chosen, 'job-use');

@@ -143,14 +143,12 @@ function questCard(quest, revision) {
     : status === 'active' ? quest.nextStep : status === 'claimed' ? quest.progress : quest.objective;
   const count = status === 'claimed' ? '' : '<span class="kit-quest-count" aria-label="목표 진행">'+
     gameNumber('quest:'+quest.id+':steps',quest.completedSteps)+' / '+h(quest.totalSteps)+'</span>';
-  // 직업 이야기의 갈림 단계는 방식마다 버튼을 하나씩 둔다. 누른 방식이 그대로 일지에 남는다.
-  const button = quest.options?.length && quest.action === 'job-step'
-    ? '<div class="kit-job-options" role="group" aria-label="'+h(quest.name)+' · 방식 고르기">'+quest.options.map(option =>
-      actionButton(option.label, 'field-action', '', 'tower-btn kit-action kit-job-option',
-        'data-command="job-step" data-id="'+h(quest.id)+'" data-revision="'+h(revision)+'" data-role="'+h(option.role)+'"'+
-        ' aria-label="'+h(quest.name+' · '+option.label)+'"'+(quest.blocked ? ' disabled' : ''),
-      ).replace('</button>', option.branch ? '<small>'+h(option.branch)+'</small></button>' : '</button>')).join('')+'</div>'
-    : operation(quest, revision, quest.name + ' · ' + (quest.actionLabel || commandNames[quest.action] || ''));
+  // 전직·각성 시험은 수락 후 의뢰 창 버튼이 아니라 장면 롤플레이로 진행한다.
+  const button = quest.action
+    ? operation(quest, revision, quest.name + ' · ' + (quest.actionLabel || commandNames[quest.action] || ''))
+    : (quest.job && status === 'active'
+      ? actionButton(quest.currentStepSkill ? '직업 수첩 열기' : '장면으로 돌아가기', quest.currentStepSkill ? 'open-job-tab' : 'focus-job-rp', '', 'tower-btn secondary kit-action', '')
+      : '');
   const cancelButton = quest.canCancel
     ? actionButton(
       commandNames.cancel,
@@ -161,9 +159,12 @@ function questCard(quest, revision) {
         '" aria-label="' + h(quest.name + ' · ' + commandNames.cancel) + '"' + (quest.cancelBlocked ? ' disabled' : ''),
     )
     : '';
-  const actions = '<div class="kit-settle-actions">' + cancelButton + (button || (status === 'active' ? '<span class="kit-quest-ongoing">현장 진행 중</span>' : '')) + '</div>';
+  const actions = '<div class="kit-settle-actions">' + cancelButton + (button || (status === 'active' ? '<span class="kit-quest-ongoing">'+(quest.job ? '현장 롤플레이 진행 중' : '현장 진행 중')+'</span>' : '')) + '</div>';
   const hint = (quest.action && quest.blocked) || (!quest.action && quest.canCancel && quest.cancelBlocked) ||
-    (status === 'active' && !quest.action && quest.skillHint) || '';
+    (status === 'active' && !quest.action && (quest.rpHint || quest.skillHint)) || '';
+  const rpChoiceNotes = quest.job && status === 'active' && quest.options?.length
+    ? '<div class="kit-steps"><b>롤플레이 갈림길</b><span>' + quest.options.map(o => h(o.label + (o.branch ? ' (' + o.branch + ')' : ''))).join(' / ') + '</span></div>'
+    : '';
   const checklist = status !== 'claimed' && quest.steps?.length
     ? '<ul class="kit-checklist">' + quest.steps.map(step =>
       '<li class="' + (step.done ? 'is-done' : '') + '"><span>' + (step.done ? '✓' : '·') + '</span>' + h(step.label) + '</li>'
@@ -189,7 +190,7 @@ function questCard(quest, revision) {
     '<span class="kit-status">' + h(statusNames[status]) + '</span></header>' +
     '<div class="kit-quest-detail" data-title="' + h(quest.name) + '" data-status-label="' + h(statusNames[status]) + '">' +
     (quest.description ? '<p class="kit-story">' + h(quest.description) + '</p>' : '') +
-    '<div class="kit-quest-box"><div class="kit-quest-next"><b>'+nextLabel+'</b><span>'+h(next)+'</span>'+count+'</div>' + fullObjective + checklist + '</div>' +
+    '<div class="kit-quest-box"><div class="kit-quest-next"><b>'+nextLabel+'</b><span>'+h(next)+'</span>'+count+'</div>' + fullObjective + checklist + rpChoiceNotes + '</div>' +
     (sceneLink ? '<div class="kit-quest-source">' + sceneLink + '</div>' : '') +
     '<footer class="kit-settle"><span class="kit-quest-rewards"><small>보상</small>' + rewardHTML + '</span>' + actions + '</footer>' +
     (hint ? '<p class="kit-hint">' + h(hint) + '</p>' : '') + '</div></article>';

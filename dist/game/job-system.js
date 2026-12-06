@@ -18,6 +18,7 @@ import {allLearnedSkills,careerJobs,careerRank,jobEntry,jobSkillsAt,jobSlotsAt,j
   jobMastery,pioneerStage,stashActiveJob,validCareerJobs} from './career-jobs.js';
 import {weaponStockItems} from './weapon-stock-catalog.js';
 import {combatSkillProfile} from './expedition-combat.js';
+import {activeTrialSkill,canAutoPromoteJobStage,matchingJobQuestSkillStep,requiredJobQuestFor} from './job-quests.js';
 export {getCharacterLevel,initialCareer} from './character-progression.js';
 
 const byId = new Map(JOB_CATALOG.map(job=>[job.id,job]));
@@ -147,7 +148,7 @@ function creditJobMastery(career,receipts) {
 }
 
 export function validStagedGrowth(state,scene) {
-  if (!validStagedMastery(state.career,scene.career)) return false;
+  if (!validStagedMastery(state.career,scene.career,scene.log)) return false;
   const curve=curveFor(state.career);
   if (scene.career && curve!==curveFor(scene.career)) return false;
   const before=state.career?.statGrowth, after=scene.career?.statGrowth;
@@ -171,14 +172,23 @@ export function validStagedGrowth(state,scene) {
   return after.receiptXp===progress.receipts && after.earned===Math.min(MAX_GROWTH_POINTS,before.earned+gainedLevels);
 }
 
-// 대기 중인 장면은 직업 목록을 바꾸지 못하고, 숙련치는 줄지 않는다.
-function validStagedMastery(before,after) {
+// 대기 중인 장면은 기본적으로 직업 목록을 바꾸지 못하지만, 전직·각성 시험 완결 영수증(jobQuest.promoted)이 있으면 단조 승급을 허용한다.
+function validStagedMastery(before,after,sceneLog=[]) {
   if (!Array.isArray(before?.jobs) || !Array.isArray(after?.jobs)) return true;
-  if (before.jobId!==after.jobId || before.jobs.length!==after.jobs.length || pioneerStage(before)!==pioneerStage(after)) return false;
+  if (pioneerStage(before)!==pioneerStage(after)) return false;
   if ((after.masteryBase ?? 0)<(before.masteryBase ?? 0)) return false;
+  const promoted = Array.isArray(sceneLog) && sceneLog.some(line=>line?.role==='system' && line.jobQuest?.promoted);
+  if (!promoted) {
+    if (before.jobId!==after.jobId || before.jobs.length!==after.jobs.length) return false;
+    return before.jobs.every((row,i)=>{
+      const next=after.jobs[i];
+      return next?.jobId===row.jobId && next.mastery>=row.mastery && (row.jobId===before.jobId || next.stage===row.stage && next.branchId===row.branchId);
+    });
+  }
+  if (after.jobs.length<before.jobs.length || after.jobs.length>before.jobs.length+1) return false;
   return before.jobs.every((row,i)=>{
     const next=after.jobs[i];
-    return next?.jobId===row.jobId && next.mastery>=row.mastery && (row.jobId===before.jobId || next.stage===row.stage && next.branchId===row.branchId);
+    return next?.jobId===row.jobId && next.mastery>=row.mastery && next.stage>=row.stage && next.stage<=row.stage+1;
   });
 }
 
@@ -227,12 +237,20 @@ function unavailable(state,level,target,c,xp) {
   if (state.pendingReply) return '진행 중인 장면을 먼저 마쳐 주세요.';
   if (!target) return '전승을 마쳤습니다.';
   const stage=jobStageOf(c), pioneer=pioneerStage(c);
-  if (stage===0) return level<target ? 'Lv.'+target+'에 열립니다.' : '';
+  if (stage===0) {
+    if (level<target) return 'Lv.'+target+'에 열립니다.';
+    const readyAny = JOB_CATALOG.some(job=>requiredJobQuestFor(state,{jobId:job.id,targetStage:1})?.claimed);
+    return readyAny ? '' : '아래에서 기본직을 골라 스승의 입문 시험을 수락하고 롤플레이로 마쳐 주세요.';
+  }
   if (level<target) return 'Lv.'+target+'에 열립니다.';
   if (stage<MAX_JOB_STAGE) {
     const need=MASTERY_STEPS[stage+1], have=jobMastery(c,c.jobId,xp);
     if (have<need) return '숙련치 '+have.toLocaleString('ko-KR')+' / '+need.toLocaleString('ko-KR')+' · 이 직업으로 XP를 더 모으면 열립니다.';
     if (stage===4 && !state.tower?.gate100Opened) return '100층 귀환의 저울문을 열어 귀환자의 인장을 획득하세요.';
+    const req=requiredJobQuestFor(state,{jobId:c.jobId,branchId:c.branchId,targetStage:stage+1});
+    if (req && !req.claimed) {
+      return req.purpose+' 필요 · '+req.issuer+'의 「'+req.title+'」 ('+req.placeName+')';
+    }
     return '';
   }
   if (pioneer===0 && !(state.tower?.highestFloor>=101)) return '성문 너머의 미답지를 한 층 이상 탐사하세요.';
@@ -298,9 +316,10 @@ export function getJobView(state) {
   const skills = acquired(job,branch,jobStage).map(skill=>{
     const remaining = Math.max(0,(c.readyAt[skill.id] || 0)-state.turn);
     const combatRemaining=combatSkillRemaining(state,skill.id);
+    const trialDemo = matchingJobQuestSkillStep(state,skill.id);
     let reason = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : combatRemaining ? combatRemaining+'공방의 전투 대기가 남았습니다.' : remaining ? remaining+'턴 뒤에 다시 쓸 수 있습니다.' : '';
     if (!reason && !equipped) reason='캐릭터 인포에서 무기를 장착해 주세요.';
-    if (!reason && skill.effect==='recover') {
+    if (!reason && skill.effect==='recover' && !trialDemo) {
       const hp=playResource(state,'hp');
       if (hp.maximum===null) reason='최대 HP를 시트에 기록한 뒤 회복할 수 있습니다.';
       else if (hp.current>=hp.maximum) reason='이미 HP가 가득 찼습니다.';
@@ -314,12 +333,42 @@ export function getJobView(state) {
     const cooldown=Math.max(0,baseCooldown-Number(effectSlot==='side' && skill.kind==='각성기'));
     return {...skill,canUse:!reason && mana.current>=cost,reason:reason || (mana.current<cost ? 'MP가 부족합니다. 호흡 정비로 회복하세요.' : ''),
       mastered,cost,abilityCost,cooldown,remaining,combatRemaining,effectivePower:skill.power+(mastered ? pioneer+masteryBonus : 0),
+      ...(trialDemo ? {trialDemo:{questId:trialDemo.quest.id,questTitle:trialDemo.quest.title,stepIndex:trialDemo.stepIndex}} : {}),
       ...matchSkillProfile(skill,state.player,available,traits)};
   });
+  const rawTrial = activeTrialSkill(state);
+  const trialSkill = rawTrial ? (() => {
+    const skill = rawTrial.skill;
+    const trialJob = byId.get(rawTrial.jobId);
+    const trialTrained = trainingMpDiscount(state,trialJob?.training?.stat);
+    const baseCost = skill.mpCost || 0;
+    const cost = baseCost ? Math.max(1,baseCost-trialTrained) : 0;
+    const abilityCost = Math.max(1,baseCost+skill.power+1-trialTrained);
+    let trialReason = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.'
+      : !rawTrial.atPlace ? rawTrial.placeName+'에서 시연할 수 있습니다.' : '';
+    if (!trialReason && mana.current<cost) trialReason = 'MP가 부족합니다. 호흡 정비로 회복하세요.';
+    return {
+      ...rawTrial,
+      ...skill,
+      id:skill.id,
+      kind:'입문 시연',
+      level:15,
+      trial:true,
+      canUse:!trialReason,
+      reason:trialReason,
+      cost,
+      abilityCost,
+      cooldown:1,
+      remaining:0,
+      combatRemaining:0,
+      effectivePower:skill.power,
+      ...matchSkillProfile(skill,state.player,available,traits),
+    };
+  })() : null;
   // 지금 직업의 다음 단계. 셋째 각성까지 마친 직업이면 개척기(배운 모든 직업의 기술 중 하나)를 고른다.
   let options = [];
   const learned = allLearnedSkills(c);
-  if (jobStage===0) options = JOB_CATALOG.map(o=>({...o,text:o.intro}));
+  if (jobStage===0) options = JOB_CATALOG.map(o=>({...o,text:o.intro,exam:requiredJobQuestFor(state,{jobId:o.id,targetStage:1})}));
   else if (jobStage===1) options = job.branches.map(o=>({...o,text:o.action}));
   else if (jobStage<MAX_JOB_STAGE) {
     const i = jobStage-2;
@@ -331,12 +380,14 @@ export function getJobView(state) {
   const reason = unavailable(state,level,nextLevel,c,rawXp);
   const masteryNow = jobMastery(c,c.jobId,rawXp);
   const masteryNext = jobStage>=1 && jobStage<MAX_JOB_STAGE ? MASTERY_STEPS[jobStage+1] : null;
+  const requiredExam = jobStage>=1 && jobStage<MAX_JOB_STAGE
+    ? requiredJobQuestFor(state,{jobId:c.jobId,branchId:c.branchId,targetStage:jobStage+1}) : null;
   return {level,xp:level===MAX_LEVEL ? 0 : withinLevel,nextXp:xpToNextLevel(level),totalXp:growingCurve.xpAt(level)+withinLevel,surplusXp,masteryBonus,masteryStep,
     mana,traits,training:discipline,stage:rank,jobStage,pioneer,job,branch,title,weapon,sidearm,
     equippedWeapon:equipped?.name || null,activeWeaponSlot,weaponEffectSlot:effectSlot,weaponSlot:c.weaponSlot,
     ownedWeaponSlots:{main:state.items?.[primary.id]>0 || Boolean(bestOwnedWeapon(state,primary.name)),side:state.items?.[secondary.id]>0 || Boolean(bestOwnedWeapon(state,secondary.name))},
     canClaimWeapons:jobStage===0 && !Object.hasOwn(state.items || {},primary.id) && !Object.hasOwn(state.items || {},secondary.id),
-    skills,options,nextLevel,canAdvance:!reason,reason,masteryNow,masteryNext,
+    skills,trialSkill,options,nextLevel,canAdvance:!reason,reason,masteryNow,masteryNext,requiredExam,
     roster:jobRoster(state,c,level,rawXp),
     affinities:available,lastUse:c.lastUse,prepared:c.prepared};
 }
@@ -350,14 +401,17 @@ function jobRoster(state,c,level,xp) {
     const job=byId.get(row.jobId), branch=job.branches.find(b=>b.id===row.branchId) || null;
     const mastery=jobMastery(c,row.jobId,xp);
     const next=row.stage<MAX_JOB_STAGE ? MASTERY_STEPS[row.stage+1] : null;
-    const readyLevel=row.stage<MAX_JOB_STAGE && level>=levels[row.stage+1] && mastery>=next;
+    const exam=row.stage<MAX_JOB_STAGE ? requiredJobQuestFor(state,{jobId:row.jobId,branchId:row.branchId,targetStage:row.stage+1}) : null;
+    const gateOk=row.stage!==4 || Boolean(state.tower?.gate100Opened);
+    const readyLevel=row.stage<MAX_JOB_STAGE && level>=levels[row.stage+1] && mastery>=next && gateOk && (!exam || exam.claimed);
     return {jobId:row.jobId,branchId:row.branchId,name:job.name,branchName:branch?.name || '',stage:row.stage,
       title:row.stage>=3 ? branch.titles[Math.min(2,row.stage-3)] : (branch || job).name,
-      mastery,next,ready:readyLevel,active:row.jobId===c.jobId,primary:index===0,
+      mastery,next,ready:readyLevel,exam,active:row.jobId===c.jobId,primary:index===0,
       canSwitch:row.jobId!==c.jobId && !blocked,reason:row.jobId===c.jobId ? '' : blocked};
   });
   const learnable=JOB_CATALOG.filter(job=>!rows.some(row=>row.jobId===job.id)).map(job=>({id:job.id,name:job.name,text:job.intro,
-    weapon:job.weapon,sidearm:job.sidearm,training:job.training,skill:job.skill,branches:job.branches}));
+    weapon:job.weapon,sidearm:job.sidearm,training:job.training,skill:job.skill,branches:job.branches,
+    exam:requiredJobQuestFor(state,{jobId:job.id,targetStage:1})}));
   const openSlots=Math.max(0,slots-rows.length);
   return {learned,slots,maxSlots:MAX_JOBS,openSlots,learnable,
     canLearn:openSlots>0 && rows.length>0 && !blocked,learnReason:blocked,
@@ -405,9 +459,9 @@ function blockedJobChange(state) {
 }
 
 // 새 직업을 배운다. 첫 직업은 Lv.15, 둘째·셋째·넷째는 Lv.50·100·150에 칸이 열린다.
-// 첫 직업은 Lv.15 이후 쌓은 XP를 숙련치로 받아 예전과 같은 레벨에 전직한다. 나중 직업은 0에서 시작한다.
-export function learnJob(state,id) {
-  const blocked=blockedJobChange(state);
+// 기본직 1편 입문 시험을 완료해야 배울 수 있다.
+export function learnJob(state,id,{fromQuest=false}={}) {
+  const blocked=fromQuest ? '' : blockedJobChange(state);
   if (blocked) return rejected(state,blocked);
   const job=byId.get(id);
   if (!job) return rejected(state,'배울 직업을 확인해 주세요.');
@@ -418,6 +472,10 @@ export function learnJob(state,id) {
   if (rows.length>=jobSlotsAt(level)) {
     const at=[15,50,100,150][rows.length];
     return rejected(state,at ? 'Lv.'+at+'에 다음 직업 칸이 열립니다.' : '직업은 넷까지 배울 수 있습니다.');
+  }
+  const req=requiredJobQuestFor(state,{jobId:id,targetStage:1});
+  if (!fromQuest && req && !req.claimed) {
+    return rejected(state,req.purpose+' 필요 · '+req.issuer+'의 「'+req.title+'」을(를) '+req.placeName+'에서 마쳐 주세요.');
   }
   const next=structuredClone(state);
   const c=next.career ??= initialCareer(next);
@@ -436,6 +494,54 @@ export function learnJob(state,id) {
   const note=first ? '전직 · '+result.title+' · 주무기 '+result.weapon+' / 교체 무기 '+result.sidearm+' · 습득 '+result.skills.at(-1).name
     : '새 직업 · '+job.name+' · 주무기 '+result.weapon+' / 교체 무기 '+result.sidearm+' · 습득 '+result.skills.at(-1).name+' · 직업 '+c.jobs.length+'/'+MAX_JOBS;
   return receipt(next,note,{jobStage:1,...(first ? {} : {jobLearn:id})});
+}
+
+// 전직·각성 시험 완결 직후 호출(장면 턴 안에서 state를 직접 갱신한다).
+// 1편 완료 → 즉시 기본직 전직 확정, 2편 완료 → 전문직 자격 해금(갈래 자유 선택),
+// 3·4·5편 완료 → 레벨·숙련치·(5편 100층) 충족 시 즉시 각성 확정, 미달 시 자격 해금 안내.
+export function promoteAfterJobQuest(state,quest) {
+  if (!quest || !state?.career) return {promoted:false};
+  const c=state.career;
+  const job=byId.get(quest.job);
+  if (!job) return {promoted:false};
+  if (quest.part===1) {
+    if (!canAutoPromoteJobStage(state,quest.job,null,1)) return {promoted:false};
+    const {xp}=progression(state,c);
+    if (!Array.isArray(c.jobs)) c.jobs=[];
+    stashActiveJob(c);
+    const first=!c.jobs.length;
+    const loadout=Array.isArray(c.combatLoadout) ? [job.skill.id] : null;
+    c.jobs.push({jobId:quest.job,branchId:null,stage:1,mastery:first ? Math.max(0,xp-growingCurve.xpAt(15)) : 0,weaponSlot:'main',loadout});
+    c.jobId=quest.job;c.branchId=null;c.stage=1;c.weaponSlot='main';
+    if (loadout) c.combatLoadout=[...loadout];
+    if (!Number.isSafeInteger(c.masteryBase)) c.masteryBase=progression(state,c).receipts;
+    grantJobWeapons(state,job);
+    (state.field.equipped ??= {}).weapon=arms.get(job.weapon).id;
+    const text=(first ? '전직 확정 · ' : '새 직업 확정 · ')+job.name+' · 주무기 '+job.weapon+' / 교체 무기 '+job.sidearm+' · 습득 '+job.skill.name;
+    return {promoted:true,kind:'base',jobId:quest.job,stage:1,title:job.name,text,first};
+  }
+  if (quest.part===2) {
+    return {promoted:false,unlocked:'branch',text:'전문직 전직 자격 해금 · 직업 수첩에서 원하는 전문직 갈래를 선택할 수 있다.'};
+  }
+  if (quest.part>=3 && quest.part<=5) {
+    const targetStage=quest.part;
+    const branch=job.branches.find(b=>b.id===quest.branch);
+    if (!branch) return {promoted:false};
+    if (!canAutoPromoteJobStage(state,quest.job,quest.branch,targetStage)) {
+      const label=targetStage===5 ? '최종 각성' : (targetStage-2)+'차 각성';
+      return {promoted:false,unlocked:'awakening',text:label+' 시험 통과 · Lv.'+levels[targetStage]+' 및 숙련치 도달 시 직업 수첩에서 각성할 수 있다.'};
+    }
+    if (!Array.isArray(c.jobs)) stashActiveJob(c);
+    const row=c.jobs.find(entry=>entry.jobId===quest.job);
+    if (row) row.stage=targetStage;
+    if (c.jobId===quest.job) c.stage=targetStage;
+    stashActiveJob(c);
+    const title=branch.titles[targetStage-3];
+    const skill=branch.awakenings[targetStage-3];
+    const text='각성 확정 · '+title+' · 각성기 「'+skill.name+'」 습득';
+    return {promoted:true,kind:'awakening',jobId:quest.job,branchId:quest.branch,stage:targetStage,title,skillName:skill.name,text};
+  }
+  return {promoted:false};
 }
 
 // 배운 직업으로 바꾼다. 턴과 게임 시간은 쓰지 않는다. 기술 대기 시간·MP·장비 능력치는 그대로다.
@@ -541,26 +647,41 @@ export function swapCombatWeapon(state) {
   return receipt(next,'무기 교체 · '+item.name+' ('+(slot==='main' ? '주무기' : '보조 무기')+') · 다음 라운드부터 무기 효과',{jobEquipment:true,weaponSwap:{floor:state.tower.activeFloor,round:rules.round+1,slot}});
 }
 
-export function useJobSkill(state,id,mode='standard') {
+export function useJobSkill(state,id,mode='standard',{executeTrial=false}={}) {
   if(combatEngaged(state)&&!usesLegacyCombatRules(state)) {
     const skill=combatSkillProfile(state,id,mode);
     if(!skill.canUse) return rejected(state,skill.blocked);
     return {ok:true,state,combatCommand:{kind:'discover',discovery:state.place+'-combat-skill-'+id+'-'+mode,expectedTurn:state.turn}};
   }
   const view = getJobView(state);
-  const skill = view.skills.find(s=>s.id===id);
+  const trialMatch = matchingJobQuestSkillStep(state,id);
+  const skill = view.skills.find(s=>s.id===id) || (view.trialSkill?.skillId===id ? view.trialSkill : null);
   if (!skill || !skill.canUse) return rejected(state,skill?.reason || '먼저 이 기술을 배워야 합니다.');
   if (!['standard','ability','trait'].includes(mode) || mode==='ability' && !skill.canAbility || mode==='trait' && !skill.canTrait) {
     return rejected(state,'시트에 기록한 이능 또는 형질과 맞는 운용을 선택해 주세요.');
   }
   const cost=mode==='ability' ? skill.abilityCost : skill.cost;
   if (view.mana.current<cost) return rejected(state,'MP '+cost+'가 필요합니다. 호흡 정비로 회복하세요.');
+  // 활성 전직·각성 시험의 기술 시연 단계는 장면 턴(discover)으로 이어져 스승 앞 시연 롤플레이를 펼친다.
+  if (trialMatch && !executeTrial) {
+    return {
+      ok:true,
+      state,
+      sceneCommand:{
+        kind:'discover',
+        discovery:'job-skill-trial:'+trialMatch.quest.id+':'+trialMatch.stepIndex+':'+id+':'+mode,
+        expectedTurn:state.turn,
+      },
+    };
+  }
   const next = structuredClone(state);
   if (cost) changePlayResource(next,'mp',-cost);
   const power = skill.effectivePower + Number(mode==='ability');
   const encounter = expeditionEncounter(next);
   let effect = '', event = {};
-  if ((skill.effect==='insight' && encounter?.observeFloor!=null) ||
+  if (trialMatch) {
+    effect = trialMatch.isTrial ? '입문 시험 수습 시연' : '전직 시험 기술 시연';
+  } else if ((skill.effect==='insight' && encounter?.observeFloor!=null) ||
       (skill.effect==='focus' && encounter?.completeFloor>0)) {
     const prepared = recordExpeditionEncounter(next,encounter);
     const weaponPractice=view.activeWeaponSlot==='main' ? 5 : 0;
@@ -597,10 +718,41 @@ export function useJobSkill(state,id,mode='standard') {
   }
   next.turn++;
   next.field.revision++;
-  next.career.readyAt[id]=next.turn+Math.max(0,skill.cooldown-Number(mode==='trait'));
+  // 1편 수습 시연은 아직 영구 습득 전 기술이므로 readyAt·lastUse에 쓰지 않아 validCareer와 정합을 유지한다.
+  if (!trialMatch?.isTrial) {
+    next.career.readyAt[id]=next.turn+Math.max(0,skill.cooldown-Number(mode==='trait'));
+    next.career.lastUse={id,name:skill.name,turn:next.turn,mode};
+  }
   advanceWorldClock(next,WORLD_MINUTES.skill);
-  next.career.lastUse={id,name:skill.name,turn:next.turn,mode};
   const variant = mode==='ability' ? '이능 응용 · '+skill.ability : mode==='trait' ? '형질 응용 · '+skill.trait : '기본 운용';
-  return receipt(next,'「'+skill.name+'」 · '+view.equippedWeapon+' · '+variant+(cost ? ' · '+(view.mana.sheet?'MP':'원정 마나')+' −'+cost : '')+'\n'+skill.text+'\n'+effect,
+  const gearName = trialMatch?.isTrial ? '스승의 수습 장비' : view.equippedWeapon;
+  return receipt(next,'「'+skill.name+'」 · '+gearName+' · '+variant+(cost ? ' · '+(view.mana.sheet?'MP':'원정 마나')+' −'+cost : '')+'\n'+skill.text+'\n'+effect,
     {jobSkill:id,jobMode:mode,...event});
+}
+
+// city-exploration.js의 job-skill-trial 장면 턴 안에서 기술 시연 비용·쿨다운·효과를 state에 직접 적용한다.
+export function applyJobSkillTrial(state,{skillId,mode='standard',isTrial=false}) {
+  const view = getJobView(state);
+  const skill = view.skills.find(s=>s.id===skillId) || (view.trialSkill?.skillId===skillId ? view.trialSkill : null);
+  if (!skill || !skill.canUse) throw Error(skill?.reason || '지금 이 기술을 시연할 수 없어.');
+  if (!['standard','ability','trait'].includes(mode) || mode==='ability' && !skill.canAbility || mode==='trait' && !skill.canTrait) {
+    throw Error('시트에 기록한 이능 또는 형질과 맞는 운용을 선택해 줘.');
+  }
+  const cost = mode==='ability' ? skill.abilityCost : skill.cost;
+  if (view.mana.current<cost) throw Error('MP '+cost+'가 필요해. 호흡 정비로 회복해 줘.');
+  if (cost) changePlayResource(state,'mp',-cost);
+  const nextTurn = state.turn + 1;
+  if (!isTrial) {
+    state.career.readyAt[skillId]=nextTurn+Math.max(0,skill.cooldown-Number(mode==='trait'));
+    state.career.lastUse={id:skillId,name:skill.name,turn:nextTurn,mode};
+  }
+  const variant = mode==='ability' ? '이능 응용 · '+skill.ability : mode==='trait' ? '형질 응용 · '+skill.trait : '기본 운용';
+  const gearName = isTrial ? '스승의 수습 장비' : (view.equippedWeapon || view.weapon);
+  return {
+    skill,
+    cost,
+    variant,
+    gearName,
+    summary:'「'+skill.name+'」 시연 · '+gearName+' · '+variant+(cost ? ' · '+(view.mana.sheet?'MP':'원정 마나')+' −'+cost : ''),
+  };
 }

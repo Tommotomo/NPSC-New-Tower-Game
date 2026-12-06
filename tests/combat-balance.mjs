@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {createGame,moveTo,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {advanceScene,finishScene,completedSceneTarget,replaceCompletedScene} from '../dist/game/reply-turn.js';
 import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
-import {advanceJob,getJobView,syncCharacterLevel} from '../dist/game/job-system.js';
+import {getJobView,syncCharacterLevel} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {growingCurve} from '../dist/game/level-xp.js';
 import {investStat} from '../dist/game/stat-growth.js';
 import {changeParty} from '../dist/game/party.js';
@@ -25,6 +26,8 @@ function atFloor(floor=40,{level=73,observed=true,hp=10,allocation={},job=false}
   Object.assign(state.tower,{activeFloor:floor,highestFloor:floor,exploredFloors:floors,
     clearedFloors:floors.slice(0,-1),observedFloors:floors.slice(1,observed?undefined:-1),
     hornObserved:floor>1||observed,gate100Opened:floor>100});
+  // 검사·결투가 시험(1·2·3편)은 미리 마친 것으로 두고, 그 XP까지 포함해 정확히 목표 레벨에 맞춘다.
+  if(job) for(const id of ['jq.swordsman.1','jq.swordsman.2','jq.duelist.3']) state.field.quests[id]='claimed';
   state.career.bonusXp+=growingCurve.xpAt(level)-getJobView(state).totalXp;
   syncCharacterLevel(state);
   for(const [stat,amount] of Object.entries(allocation)) {

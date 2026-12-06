@@ -2,7 +2,7 @@ import {CAMPAIGN_OPENING, returningOpening, needsOpeningChoice, FIRST_ASCENT_TEX
 import { includeScenePeople, partyRoster, readPartyName, withTravelPartners } from './party.js';
 import {recoverSavedTravel} from './recover-travel.js';
 import { act, createGame, moveTo, setLocation } from './engine.js';
-import { cityActions, matchCityAction, stageCityEncounter } from './city-exploration.js';
+import { cityActions, matchCityAction, matchLocalJobQuestAction, stageCityEncounter } from './city-exploration.js';
 import {declaredDestination, possibleArrival} from './scene-travel.js';
 import { placeById } from './data.js';
 import { applyTurnReply, buildTurnRequest, commitLocalTurnUpdates, hasRecordedTurnAnswer } from './narration.js';
@@ -328,7 +328,7 @@ export function advanceScene(state, command, useAI) {
   const typedMove = Boolean(requested && requested !== state.place);
   const commandedDistrict = rpMove?.kind === 'district' ? cityActions(state).find(row => row.id === rpMove.id) : null;
   if (rpMove?.kind === 'district' && !commandedDistrict) throw Error('지금 있는 곳에서는 그 구역으로 옮길 수 없어.');
-  const offeredCandidate = commandedDistrict ?? (declaration && !typedMove && !steered ? matchCityAction(state,declaration,{includeBlocked:true}) ?? districtMoveOffer(state,declaration) : null);
+  const offeredCandidate = commandedDistrict ?? (declaration && !typedMove && !steered ? matchCityAction(state,declaration,{includeBlocked:true}) ?? districtMoveOffer(state,declaration) ?? (!useAI ? matchLocalJobQuestAction(state,declaration) : null) : null);
   const offered = offeredCandidate && (commandedDistrict || !state.ui.stay || state.ui.rpFocus || offeredCandidate.combatHit || offeredCandidate.combatTactic) ? offeredCandidate : null;
   if (offered?.blocked) throw Error(offered.blocked);
   const entersFromHall = destination === 'bellgate' && state.place === 'hall' && campaignEntry(state) === 'bellgate';

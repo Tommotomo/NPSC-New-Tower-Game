@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {advanceScene,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
-import {advanceJob,getJobView,learnJob,swapCombatWeapon,switchJob,syncCharacterLevel,useJobSkill,weaponEffectSlot} from '../dist/game/job-system.js';
+import {getJobView,swapCombatWeapon,switchJob,syncCharacterLevel,useJobSkill,weaponEffectSlot} from '../dist/game/job-system.js';
+import {advanceJob,learnJob} from './helpers/job-trials.mjs';
 import {growingCurve} from '../dist/game/level-xp.js';
 import {careerJobs,jobSlotsAt,MASTERY_STEPS,migrateCareerJobs} from '../dist/game/career-jobs.js';
 import {combatEngaged,learnedCombatSkills,setCombatLoadout,validCombatRules} from '../dist/game/combat-rules.js';
@@ -40,23 +41,29 @@ test('직업 칸은 Lv.15·50·100·150에 하나씩 열리고 같은 직업은 
 
 test('첫 직업은 레벨을 따라 전직하고, 나중 직업은 그 직업으로 받은 XP(숙련치)가 차야 열린다',()=>{
   let s=ok(learnJob(atLevel(50),'swordsman'));
-  // 본직은 Lv.30 조건만 맞으면 바로 전직할 수 있다(예전과 같다).
+  // 본직은 Lv.30 조건과 스승의 2편 시험만 마치면 바로 전직할 수 있다.
+  s.field.quests['jq.swordsman.2']='claimed';
   assert.ok(getJobView(s).canAdvance,getJobView(s).reason);
   s=ok(advanceJob(s,'spellblade'));
   s=ok(learnJob(s,'priest'));
+  // 1편 입문 시험에서 받은 몫은 새 직업의 첫 숙련치가 된다.
+  const priestStart=careerJobs(s.career).find(row=>row.jobId==='priest').mastery;
   let view=getJobView(s);
   assert.equal(view.canAdvance,false);
-  assert.match(view.reason,/숙련치 0 \/ 4,650/);
+  assert.match(view.reason,new RegExp('숙련치 '+priestStart.toLocaleString('ko-KR')+' / 4,650'));
   // 사제로 XP를 받으면 사제만 자란다.
   s=gainXp(s,3000);
-  assert.equal(careerJobs(s.career).find(row=>row.jobId==='priest').mastery,3000);
+  assert.equal(careerJobs(s.career).find(row=>row.jobId==='priest').mastery,priestStart+3000);
   const swordBefore=careerJobs(s.career).find(row=>row.jobId==='swordsman').mastery;
   s=ok(switchJob(s,'swordsman'));
   s=gainXp(s,2000);
-  assert.equal(careerJobs(s.career).find(row=>row.jobId==='priest').mastery,3000,'쉬는 직업은 숙련치를 받지 않는다');
+  assert.equal(careerJobs(s.career).find(row=>row.jobId==='priest').mastery,priestStart+3000,'쉬는 직업은 숙련치를 받지 않는다');
   assert.equal(careerJobs(s.career).find(row=>row.jobId==='swordsman').mastery,swordBefore+2000);
   s=ok(switchJob(s,'priest'));
-  s=gainXp(s,MASTERY_STEPS[2]-3000);
+  s=gainXp(s,MASTERY_STEPS[2]-3000-priestStart);
+  view=getJobView(s);
+  assert.match(view.reason,/전문직 전직 시험 필요 · 해원결/);
+  s.field.quests['jq.priest.2']='claimed';
   view=getJobView(s);
   assert.ok(view.canAdvance,view.reason);
   s=ok(advanceJob(s,'healer'));
@@ -180,13 +187,18 @@ test('직업 수첩은 배운 직업 줄·빈 칸·잠긴 칸, 새 직업 배우
   assert.match(html,/JOBS · 배운 직업<\/span><span>1 \/ 4/);
   assert.equal((html.match(/job-roster-cell is-open/g) || []).length,1);
   assert.equal((html.match(/job-roster-cell is-locked/g) || []).length,2);
+  // 새 직업은 스승의 입문 시험(1편)부터 받는다. 시험을 마치면 그 자리가 「배우기」 버튼으로 바뀐다.
+  assert.match(html,/data-command="accept" data-id="jq\.priest\.1"[^>]*>사제 입문 시험 수락/);
+  assert.doesNotMatch(html,/data-act="job-learn" data-id="priest"/);
+  s.field.quests['jq.priest.1']='claimed';
+  html=renderJobNotebook(s,getJobView(s));
   assert.match(html,/data-act="job-learn" data-id="priest"/);
   s=applyNotebookJobAction(s,{act:'job-learn',id:'priest',turn:String(s.turn),jobStage:String(view.stage)}).state;
   view=getJobView(s);
   html=renderJobNotebook(s,view);
   assert.match(html,/data-act="job-switch" data-id="swordsman"/);
   assert.match(html,/곁기술 · 다른 직업의 기술/);
-  assert.match(html,/숙련치 0 \/ 4,650/);
+  assert.match(html,/숙련치 [\d,]+ \/ 4,650/);
   s=applyNotebookJobAction(s,{act:'job-switch',id:'swordsman',turn:String(s.turn),jobStage:String(view.stage)}).state;
   assert.equal(s.career.jobId,'swordsman');
 });

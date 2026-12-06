@@ -3,7 +3,8 @@ import {test} from 'node:test';
 import {createGame,moveTo,restoreRecord} from '../dist/game/engine.js';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {stageCityEncounter} from '../dist/game/city-exploration.js';
-import {advanceJob,getJobView,useJobSkill} from '../dist/game/job-system.js';
+import {getJobView,useJobSkill} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {awardNpcXp,npcProgress} from '../dist/game/npc-progression.js';
 
 const game=()=>createGame({name:'검증자',sheet:{level:'15',resources:{hp:100,maxHp:100,mp:100,maxMp:100}}},

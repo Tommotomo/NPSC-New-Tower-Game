@@ -1,13 +1,14 @@
-// 직업 스토리 퀘스트 원고. 기획: claude/JOB-QUESTS-PLAN.md
-// 기본 직업 14개마다 1편(입문)·2편(갈림길), 전직 갈래 30개마다 3편(전수)이 있다.
+// 전직·각성 롤플레이 시험 원고. 기획: JOB-QUEST-RP-PLAN.md
+// 기본 직업 14개마다 1편(입문)·2편(갈림길), 전직 갈래 30개마다 3편(1차 각성)·4편(2차 각성)·5편(최종 각성)이 있다.
 //
 // 단계 종류
-//   {place, action, result}            버튼 하나. 누르면 15분이 지나고 result가 기록된다.
-//   {place, skill:'base'|'branch'}     그 장소에서 직업 기술(기본직 / 전문직 대표 기술)을 쓰면 끝난다.
-//   {place, choose:true, options:[…]}  방식 고르기. 2편의 마지막 단계. option마다 branch·label·result.
-//   {place, choices:[…]}               결말 고르기(선택). 마지막 단계에만 둔다. choice마다 key·label·result.
+//   {place, action, result}                         현장 롤플레이 행동 단계.
+//   {place, skill:'base'|'branch'|'awaken1'|'awaken2'}  그 장소에서 직업 수첩 기술 버튼으로 시연하면 장면 턴으로 이어진다.
+//   {place, choose:true, options:[…]}               방식 고르기. 2편의 마지막 단계. option마다 branch·label·result.
+//   {place, choices:[…]}                            결말·각오 고르기. 마지막 단계에만 둔다. choice마다 key·label·result.
 // place가 'mago'이면 마고를 만난 탑 층이나 0층 문턱도시에서 진행한다.
 // fallback이 있으면 그 장소(38층)에 아직 가 보지 않은 등반자는 fallback에서 진행한다.
+import {JOB_CATALOG} from './job-catalog.js';
 
 export const JOB_QUEST_PREFIX = 'jq.';
 export const JOB_QUEST_MINUTES = 15;
@@ -15,31 +16,33 @@ export const JOB_QUEST_REWARDS = Object.freeze({
   1:Object.freeze({xp:200, coins:10, affinity:3}),
   2:Object.freeze({xp:300, coins:20, affinity:5}),
   3:Object.freeze({xp:500, coins:40, affinity:8}),
+  4:Object.freeze({xp:600, coins:50, affinity:8}),
+  5:Object.freeze({xp:800, coins:80, affinity:10}),
 });
 // 의뢰 하나를 마치면 기본 100 XP가 들어온다. 직업 이야기는 그 위에 이만큼 더 준다.
-export const JOB_QUEST_BONUS_XP = Object.freeze({1:100, 2:200, 3:400});
+export const JOB_QUEST_BONUS_XP = Object.freeze({1:100, 2:200, 3:400, 4:500, 5:700});
 
 // 스승. affinity가 false인 인물은 호감도 대신 인사말만 바뀐다(탑 주민·조연).
 export const JOB_MENTORS = Object.freeze({
-  scout:{name:'차무연', affinity:true},
-  swordsman:{name:'사현서', affinity:true},
-  knight:{name:'사공묵', affinity:true},
-  fighter:{name:'강서하', affinity:true},
-  archer:{name:'윤가람', affinity:true, note:'돛나루 망루지기. 차무연 배의 망루를 맡은 궁수. 활보다 발 디딘 자리를 먼저 본다.'},
-  mechanic:{name:'남라온', affinity:true},
-  rogue:{name:'원새벽', affinity:true},
-  mage:{name:'편도아', affinity:true},
-  priest:{name:'해원결', affinity:true},
-  alchemist:{name:'미리암', affinity:true},
-  scholar:{name:'채이레', affinity:true},
-  scribe:{name:'위새봄', affinity:true},
-  spiritualist:{name:'하늘', affinity:true},
-  merchant:{name:'마고', affinity:false},
+  scout:{name:'차무연', affinity:true, place:'sailport'},
+  swordsman:{name:'사현서', affinity:true, place:'sailport'},
+  knight:{name:'사공묵', affinity:true, place:'bellgate', finalPlace:'snowcrest'},
+  fighter:{name:'강서하', affinity:true, place:'redforge'},
+  archer:{name:'윤가람', affinity:true, place:'sailport', note:'돛나루 망루지기. 차무연 배의 망루를 맡은 궁수. 활보다 발 디딘 자리를 먼저 본다.'},
+  mechanic:{name:'남라온', affinity:true, place:'redforge'},
+  rogue:{name:'원새벽', affinity:true, place:'bellgate'},
+  mage:{name:'편도아', affinity:true, place:'bellgate'},
+  priest:{name:'해원결', affinity:true, place:'tower38', fallback:'sailport'},
+  alchemist:{name:'미리암', affinity:true, place:'floodgarden'},
+  scholar:{name:'채이레', affinity:true, place:'sailport'},
+  scribe:{name:'위새봄', affinity:true, place:'bellgate'},
+  spiritualist:{name:'하늘', affinity:true, place:'orchardfold'},
+  merchant:{name:'마고', affinity:false, place:'mago'},
 });
 
 const q = spec => Object.freeze({...spec, steps:Object.freeze(spec.steps.map(step=>Object.freeze(step)))});
 
-export const JOB_QUESTS = Object.freeze([
+const BASE_JOB_QUESTS = [
   // ── 정찰병 · 차무연 ─────────────────────────────────────────────
   q({id:'jq.scout.1', job:'scout', part:1, title:'바람이 먼저 고르는 길', issuer:'차무연', place:'sailport',
     offer:'돛승강기 선장 차무연이 갈림길에서는 눈보다 바람을 먼저 믿으라고 한다. 하역장 갈림길 하나를 같이 읽어 보자고 한다.',
@@ -178,13 +181,13 @@ export const JOB_QUESTS = Object.freeze([
     ],
     complete:'묵이 처음으로 후미를 맡기고 막사 계단에 앉았다. 그리고 후미 표식 띠를 풀어 건넸다.',
     keepsake:{name:'묵의 후미 표식 띠', description:'사공묵이 갑주 위에 매던 후미 표식 띠. 눈에 젖었다 마른 자국이 겹겹이 남았다.'}}),
-  q({id:'jq.darkknight.3', job:'knight', branch:'darkknight', part:3, title:'끝칸의 봉쇄', issuer:'권파도', place:'tower38',
-    offer:'요양소 격리 병동 간수 권파도가 묵의 소개로 밤 순찰을 함께 돌자고 한다. 오늘 밤 안쪽 칸에서 소란이 잦다.',
-    objective:'38층 요양소 격리 병동 복도에 걸음 간격을 표시하고, 소란 난 칸의 환자들을 빈 칸으로 옮긴 뒤 맨 뒤 문만 닫는다.',
+  q({id:'jq.darkknight.3', job:'knight', branch:'darkknight', part:3, title:'끝칸의 봉쇄', issuer:'권파도', place:'tower38', fallback:'bellgate',
+    offer:'요양소 격리 병동 간수 권파도가 묵의 소개로 밤 순찰을 함께 돌자고 한다. 오늘 밤 안쪽 칸에서 소란이 잦다. (38층에 아직 가 보지 않았으면 파도가 종문성 구난소 임시 격리실에 내려와 있다.)',
+    objective:'격리 병동 복도에 걸음 간격을 표시하고, 소란 난 칸의 환자들을 빈 칸으로 옮긴 뒤 맨 뒤 문만 닫는다.',
     steps:[
-      {place:'tower38', action:'어두운 복도에 사슬 매듭으로 걸음 간격 표시하기', result:'서너 걸음마다 매듭을 지었다. 파도는 그 매듭을 밟지 않고 세며 지나갔다.'},
-      {place:'tower38', skill:'branch'},
-      {place:'tower38', action:'환자들이 다 옮긴 뒤 맨 뒤 문만 닫기', result:'마지막 환자가 빈 칸으로 들어간 것을 확인하고 끝칸 문에만 사슬을 감았다.'},
+      {place:'tower38', fallback:'bellgate', action:'어두운 복도에 사슬 매듭으로 걸음 간격 표시하기', result:'서너 걸음마다 매듭을 지었다. 파도는 그 매듭을 밟지 않고 세며 지나갔다.'},
+      {place:'tower38', fallback:'bellgate', skill:'branch'},
+      {place:'tower38', fallback:'bellgate', action:'환자들이 다 옮긴 뒤 맨 뒤 문만 닫기', result:'마지막 환자가 빈 칸으로 들어간 것을 확인하고 끝칸 문에만 사슬을 감았다.'},
     ],
     complete:'밤 순찰이 끝났다. 파도가 굳힌 피로 만든 사슬 고리 하나를 떼어 주었다.',
     keepsake:{name:'붉은 사슬 고리', description:'권파도가 제 피를 굳혀 만든 사슬의 고리 하나. 묘하게 따뜻하다.'}}),
@@ -436,13 +439,13 @@ export const JOB_QUESTS = Object.freeze([
       ]},
     ],
     complete:'세 환자가 각자 잠들었다. 원결이 의자를 제자리로 돌려놓지 않고 그대로 두었다.'}),
-  q({id:'jq.chronomancer.3', job:'priest', branch:'chronomancer', part:3, title:'요양소의 멈춘 시계', issuer:'해원결', place:'tower38',
-    offer:'같은 시각마다 발작이 되풀이되는 환자가 있다. 원결이 그 시각을 같이 지켜보자고 한다.',
-    objective:'38층 요양소에서 되풀이되는 시각을 표시하고, 그 간격 안에서 살필 여유를 만든 뒤 원결과 함께 환자 곁을 지킨다.',
+  q({id:'jq.chronomancer.3', job:'priest', branch:'chronomancer', part:3, title:'요양소의 멈춘 시계', issuer:'해원결', place:'tower38', fallback:'sailport',
+    offer:'같은 시각마다 발작이 되풀이되는 환자가 있다. 원결이 그 시각을 같이 지켜보자고 한다. (38층에 아직 가 보지 않았으면 원결이 돛나루 계단참으로 내려와 있다.)',
+    objective:'되풀이되는 시각을 표시하고, 그 간격 안에서 살필 여유를 만든 뒤 원결과 함께 환자 곁을 지킨다.',
     steps:[
-      {place:'tower38', action:'위험이 되풀이된 시각 표시하기', result:'벽시계 옆에 표시를 넷 남기자 간격이 똑같았다.'},
-      {place:'tower38', skill:'branch'},
-      {place:'tower38', action:'원결과 함께 끝까지 환자 곁 지키기', result:'되돌릴 수 없는 자리가 있었다. 원결은 손을 놓지 않았고, 등반자도 의자에서 일어나지 않았다.'},
+      {place:'tower38', fallback:'sailport', action:'위험이 되풀이된 시각 표시하기', result:'벽시계 옆에 표시를 넷 남기자 간격이 똑같았다.'},
+      {place:'tower38', fallback:'sailport', skill:'branch'},
+      {place:'tower38', fallback:'sailport', action:'원결과 함께 끝까지 환자 곁 지키기', result:'되돌릴 수 없는 자리가 있었다. 원결은 손을 놓지 않았고, 등반자도 의자에서 일어나지 않았다.'},
     ],
     complete:'아침이 왔다. 원결이 모래시계를 뒤집어 한 줌을 덜어 주었다.',
     keepsake:{name:'모래시계 한 줌', description:'해원결의 모래시계에서 덜어 낸 모래를 작은 병에 담았다.'}}),
@@ -456,13 +459,13 @@ export const JOB_QUESTS = Object.freeze([
     ],
     complete:'환자가 앉은탑 그늘 아래 쉼터에 닿았다. 태율이 봉에 감던 매듭을 풀어 주었다.',
     keepsake:{name:'태율의 봉 매듭', description:'천태율이 봉 손잡이에 감던 매듭. 땀에 젖었다 마른 자국이 있다.'}}),
-  q({id:'jq.healer.3', job:'priest', branch:'healer', part:3, title:'비숍의 야간 당직', issuer:'해원결', place:'tower38',
-    offer:'원결이 한 주 동안 요양소 밤 당번표를 맡긴다. 잠을 설친 당번이 셋이다.',
-    objective:'38층 요양소에서 쉴 자리를 찾고, 다음 당번을 당사자와 정한 뒤 정해진 만큼 쉰다.',
+  q({id:'jq.healer.3', job:'priest', branch:'healer', part:3, title:'비숍의 야간 당직', issuer:'해원결', place:'tower38', fallback:'sailport',
+    offer:'원결이 한 주 동안 요양소 밤 당번표를 맡긴다. 잠을 설친 당번이 셋이다. (38층에 아직 가 보지 않았으면 원결이 돛나루 계단참으로 내려와 있다.)',
+    objective:'쉴 자리를 찾고, 다음 당번을 당사자와 정한 뒤 정해진 만큼 쉰다.',
     steps:[
-      {place:'tower38', action:'조용한 안쪽과 바람 드는 창가에서 맥 비교하기', result:'창가에 서자 맥이 조금 빨라졌다. 당번들이 왜 창가에서 졸지 못하는지 알 것 같았다.'},
-      {place:'tower38', skill:'branch'},
-      {place:'tower38', action:'아침에 정해진 만큼 쉬기', result:'당번표 맨 아래 칸에 자신의 휴식 시간을 적고 그대로 지켰다.'},
+      {place:'tower38', fallback:'sailport', action:'조용한 안쪽과 바람 드는 창가에서 맥 비교하기', result:'창가에 서자 맥이 조금 빨라졌다. 당번들이 왜 창가에서 졸지 못하는지 알 것 같았다.'},
+      {place:'tower38', fallback:'sailport', skill:'branch'},
+      {place:'tower38', fallback:'sailport', action:'아침에 정해진 만큼 쉬기', result:'당번표 맨 아래 칸에 자신의 휴식 시간을 적고 그대로 지켰다.'},
     ],
     complete:'한 주가 지나갔다. 원결이 당번표 맨 아래에 등반자의 휴식 칸을 그려 둔 채 한 장을 건넸다.',
     keepsake:{name:'당번표 한 장', description:'요양소 밤 당번표. 맨 아래에 해원결이 그려 넣은 등반자의 휴식 칸이 있다.'}}),
@@ -657,7 +660,7 @@ export const JOB_QUESTS = Object.freeze([
     ],
     complete:'마고가 손님 손톱자국이 난 종열매 껍질 하나를 내밀었다. 팔지 않는 물건이라고 했다.',
     keepsake:{name:'손톱자국 난 종열매 껍질', description:'마고가 건넨 종열매 껍질. 손톱으로 낸 작은 자국이 있다.'}}),
-  q({id:'jq.merchant.2', job:'merchant', part:2, title:'먹일까, 실을까', issuer:'마고', place:'sailport',
+  q({id:'jq.merchant.2', job:'merchant', part:2, title:'먹일까, 실을까', issuer:'마고', place:'sailport', viaNote:true,
     offer:'돛나루 짐칸에 자리가 하나 남았다. 지친 짐꾼과 다친 사람이 같은 배를 탄다. 마고가 쪽지로 "남은 한 칸이 귀로를 바꾼다"고 적어 보냈다.',
     objective:'돛나루 짐칸을 정리하고, 남은 한 칸을 어떻게 쓸지 정한다.',
     steps:[
@@ -669,7 +672,7 @@ export const JOB_QUESTS = Object.freeze([
       ]},
     ],
     complete:'배가 떠났다. 남은 한 칸이 제 몫을 했다.'}),
-  q({id:'jq.cook.3', job:'merchant', branch:'cook', part:3, title:'돌아와 먹는 첫 끼', issuer:'마고', place:'bellgate',
+  q({id:'jq.cook.3', job:'merchant', branch:'cook', part:3, title:'돌아와 먹는 첫 끼', issuer:'마고', place:'bellgate', viaNote:true,
     offer:'마고가 99층 식당 "두 수저"의 보리 영감 쪽지를 전한다. "간은 손님이 본다." 종문성 공동 화덕에서 귀환 행렬을 맞을 차례다.',
     objective:'종문성 화덕에서 불씨를 이어받아 국을 데우고, 돌아온 그릇 수로 늦은 짐꾼 몫을 찾아낸다.',
     steps:[
@@ -679,7 +682,7 @@ export const JOB_QUESTS = Object.freeze([
     ],
     complete:'귀환 행렬 모두가 첫 끼를 먹었다. 마고가 보리 영감이 보낸 나무숟가락 한 자루를 건넸다.',
     keepsake:{name:'나무숟가락 한 자루', description:'99층 식당 "두 수저"의 보리 영감이 보낸 나무숟가락. 손님이 간을 보는 쪽이다.'}}),
-  q({id:'jq.quartermaster.3', job:'merchant', branch:'quartermaster', part:3, title:'마지막 귀환편', issuer:'마고', place:'sailport',
+  q({id:'jq.quartermaster.3', job:'merchant', branch:'quartermaster', part:3, title:'마지막 귀환편', issuer:'마고', place:'sailport', viaNote:true,
     offer:'돛나루 귀환편 배가 기울었다. 잡화 상인 도톰의 큰 영수증이 짐표 대신 남아 있다. 마고가 쪽지로 맡긴다.',
     objective:'돛나루에서 기운 쪽을 확인하고 두 항차의 짐표를 대조한 뒤, 빈칸에 들것 길을 내 사람부터 태운다.',
     steps:[
@@ -689,7 +692,72 @@ export const JOB_QUESTS = Object.freeze([
     ],
     complete:'마지막 귀환편이 모두를 태우고 떴다. 도톰의 큰 영수증이 손에 남았다.',
     keepsake:{name:'도톰의 큰 영수증', description:'잡화 상인 도톰의 커다란 영수증. 맨 밑 동그라미 하나를 등반자가 채웠다.'}}),
-]);
+];
+
+function hasBatchim(word) {
+  if (!word) return false;
+  const code = word.charCodeAt(word.length - 1);
+  return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+}
+const josa = (word, withB, withoutB) => word + (hasBatchim(word) ? withB : withoutB);
+
+// 4편(2차 각성, Lv.75) · 5편(최종 각성, Lv.100) 스승 대면 시련.
+// JOB_CATALOG의 각성기·칭호 정본을 바탕으로 30갈래별 시련을 생성한다.
+const AWAKENING_JOB_QUESTS = [];
+for (const job of JOB_CATALOG) {
+  const mentor = JOB_MENTORS[job.id];
+  const basePlace = mentor.place;
+  const finalPlace = mentor.finalPlace || mentor.place;
+  const fallback = mentor.fallback || null;
+  for (const branch of job.branches) {
+    const [aw1, aw2, aw3] = branch.awakenings;
+    const [, title2, title3] = branch.titles;
+    const step4 = fallback ? {place:basePlace, fallback} : {place:basePlace};
+    const step5 = fallback ? {place:finalPlace, fallback} : {place:finalPlace};
+    AWAKENING_JOB_QUESTS.push(
+      q({
+        id:'jq.'+branch.id+'.4', job:job.id, branch:branch.id, part:4,
+        title:'2차 각성 시련 · '+aw2.name,
+        issuer:mentor.name, place:basePlace, ...(fallback ? {fallback} : {}),
+        offer:josa(mentor.name,'이','가')+' '+branch.name+'의 다음 경지 「'+title2+'」를 두고 대면 시련을 청한다. 먼저 「'+aw1.name+'」'+josa(aw1.name,'을','를').slice(aw1.name.length)+' 눈앞에서 펼친 뒤, 「'+aw2.name+'」의 뜻을 스스로 세워야 한다.',
+        objective:'「'+aw1.name+'」'+josa(aw1.name,'을','를').slice(aw1.name.length)+' 시연하고, '+josa(mentor.name,'과','와')+' 마주 서 「'+aw2.name+'」의 각오를 세운다.',
+        steps:[
+          {...step4, skill:'awaken1'},
+          {...step4, choices:[
+            {key:'steadfast', label:'지금까지 지켜 온 기준을 끝까지 붙든다고 답한다',
+              result:josa(mentor.name,'이','가')+' 한동안 말없이 등반자의 손을 바라보다 고개를 끄덕였다. “흔들리지 않을 자리가 정해졌으면 「'+aw2.name+'」'+josa(aw2.name,'은','는').slice(aw2.name.length)+' 이제 네 몫이다.”'},
+            {key:'adapt', label:'현장의 변화에 맞춰 스스로 길을 새로 긋겠다고 답한다',
+              result:josa(mentor.name,'이','가')+' 짧게 숨을 내쉬며 미소를 지었다. “배운 틀을 넘어설 때가 됐군. 「'+aw2.name+'」'+josa(aw2.name,'을','를').slice(aw2.name.length)+' 네 방식으로 펼쳐 보아라.”'},
+          ]},
+        ],
+        complete:josa(mentor.name,'이','가')+' '+title2+'의 경지를 인정했다.',
+      }),
+      q({
+        id:'jq.'+branch.id+'.5', job:job.id, branch:branch.id, part:5,
+        title:'최종 각성 시련 · '+aw3.name,
+        issuer:mentor.name, place:finalPlace, ...(fallback ? {fallback} : {}),
+        offer:'100층 귀환의 저울문을 연 증표를 지닌 등반자를 '+josa(mentor.name,'이','가')+' 부른다. 「'+aw2.name+'」'+josa(aw2.name,'을','를').slice(aw2.name.length)+' 시연하고 '+title3+'의 마지막 경지 「'+aw3.name+'」'+josa(aw3.name,'을','를').slice(aw3.name.length)+' 이어받을 차례다.',
+        objective:'귀환자의 인장을 보이고 「'+aw2.name+'」'+josa(aw2.name,'을','를').slice(aw2.name.length)+' 시연한 뒤, '+josa(mentor.name,'과','와')+' 최종 전수를 마친다.',
+        steps:[
+          {...step5, skill:'awaken2'},
+          {...step5, choices:[
+            {key:'inherit', label:'스승의 가르침을 다음 등반자에게 이어 가겠다고 답한다',
+              result:josa(mentor.name,'이','가')+' 등반자 앞에 나란히 섰다. “이제는 내가 앞에서 걷지 않아도 되겠어. 「'+aw3.name+'」의 이름을 네게 맡긴다.”'},
+            {key:'forge', label:'백 층 너머의 미답지에서 나만의 답을 찾겠다고 답한다',
+              result:josa(mentor.name,'이','가')+' 귀환자의 인장을 가볍게 두드렸다. “내가 가 보지 못한 층은 네 눈으로 기록해 줘. 「'+aw3.name+'」'+josa(aw3.name,'은','는').slice(aw3.name.length)+' 그 길 위에서 완성될 테니까.”'},
+          ]},
+        ],
+        complete:josa(mentor.name,'이','가')+' '+title3+'의 증표를 건넸다.',
+        keepsake:{
+          name:title3+'의 인장끈',
+          description:josa(mentor.name,'이','가')+' '+title3+'의 최종 각성을 인정하며 건넨 증표. 100층 귀환자의 인장과 나란히 매달 수 있다.',
+        },
+      }),
+    );
+  }
+}
+
+export const JOB_QUESTS = Object.freeze([...BASE_JOB_QUESTS, ...AWAKENING_JOB_QUESTS]);
 
 export const jobQuestById = new Map(JOB_QUESTS.map(quest=>[quest.id,quest]));
 

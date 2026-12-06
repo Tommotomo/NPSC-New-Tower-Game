@@ -18,8 +18,8 @@ export function fieldPrompt(field,current,previousTurn,privateLookup) {
   const prior=previousTurn?.place===placeById[player.place]?.name && followup.test(player.text)
     ? previousTurn.entries.filter(entry=>entry.audience!=='player').map(entry=>entry.text).join(' ') : '';
   const words=player.text+' '+prior;
-  const quests=field.quests.filter(q=>q.status==='active' || q.status==='ready');
-  const offered=field.quests.filter(q=>q.status==='offered');
+  const quests=field.quests.filter(q=>!q.job && (q.status==='active' || q.status==='ready'));
+  const offered=field.quests.filter(q=>!q.job && q.status==='offered');
   const townShops=field.townShops || [];
   const repairServices=townShops.filter(shop=>shop.service==='repair');
   const shelf=field.dungeonShop;

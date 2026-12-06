@@ -3,7 +3,8 @@ import {useLegacyCombatFixture} from './helpers/legacy-combat.mjs';
 import test from 'node:test';
 import {createGame,createTrainingGame,loadGame,restoreRecord,saveGame,updatePlayerProfile} from '../dist/game/engine.js';
 import {advanceScene,beginReplyTurn,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
-import {advanceJob,restJobMana,useJobSkill} from '../dist/game/job-system.js';
+import {restJobMana,useJobSkill} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {formatWorldClock,initialWorldClock,restPlan,validWorldClock,worldTime,worldWeather,worldWeekday} from '../dist/game/world-clock.js';
 
 const step=(state,command,wait=false)=>advanceScene(state,{...command,expectedTurn:state.turn},wait);

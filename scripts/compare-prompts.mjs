@@ -31,10 +31,10 @@ const recorded=[
 
 async function game(root) {
   const load=file=>import(pathToFileURL(resolve(root,'dist/game',file+'.js')).href);
-  const [engine,turn,city,party,opening]=await Promise.all([
-    load('engine'),load('reply-turn'),load('city-exploration'),load('party'),load('profile-opening'),
+  const [engine,turn,city,party,opening,field,jobs]=await Promise.all([
+    load('engine'),load('reply-turn'),load('city-exploration'),load('party'),load('profile-opening'),load('field-kit'),load('job-system'),
   ]);
-  return {...engine,...turn,...city,...party,...opening};
+  return {...engine,...turn,...city,...party,...opening,performFieldAction:field.performFieldAction,advanceJob:jobs.advanceJob};
 }
 
 // Keep the map seed, encounter casting and saved timestamps reproducible. Build
@@ -91,6 +91,18 @@ function fixtures(api) {
   const atlas=api.createGame(pc);
   act(atlas,'1층 보상은 뭐야?');
   save('발견 도감 조회',atlas);
+
+  // 전직 시험 진행 중: 정찰병 2편을 돛나루에서 맡았고, 1편은 마쳤다. 스승 차무연과 마주한 장면.
+  // 1편을 마친 기록을 먼저 두면 시험이 없는 예전 판과 시험을 요구하는 지금 판 모두에서 같은 저장이 된다.
+  const trial=api.createGame({name:'여울',sheet:{level:'30'}});
+  trial.field.quests['jq.scout.1']='claimed';
+  const career=api.advanceJob(trial,'scout');
+  if (!career.ok) throw Error('정찰병 전직이 막혔습니다: '+career.reason);
+  Object.assign(trial,career.state);
+  api.moveTo(trial,'redforge');api.moveTo(trial,'sailport');
+  api.performFieldAction(trial,{type:'accept',id:'jq.scout.2',expectedRevision:trial.field.revision});
+  act(trial,'차무연에게 하역장에 남은 향표 흔적을 같이 모아 보자고 한다.');
+  save('전직 시험 진행 중',trial);
 
   const shop=api.createTrainingGame(pc);
   api.moveTo(shop,'prep');
