@@ -112,8 +112,8 @@
 
 /* 장면 종이 위 단추의 점과 종소리 띠 */
 .scene-popup-trigger { position:relative; }
-.scene-popup-dot { position:absolute; top:2px; right:2px; display:inline-grid; place-items:center; min-width:15px; height:15px; padding:0 3px; border-radius:8px; background:var(--sub); color:var(--bg-canvas, #fff); font-size:10px; font-weight:700; line-height:1; pointer-events:none; }
-.scene-popup-dot.is-now { background:#B5452B; }
+/* 새 소식이 있으면 단추 오른쪽 위에 테마색 작은 마름모 하나. 숫자는 쓰지 않는다(건수는 title·aria-label). */
+.scene-popup-dot { position:absolute; top:3px; right:3px; width:7px; height:7px; padding:0; background:var(--sub); transform:rotate(45deg); pointer-events:none; }
 .news-bell .icon { display:inline-grid; width:14px; height:14px; vertical-align:-2px; }
 .news-bell.is-climax { border-color:#B5452B; }
 
@@ -159,11 +159,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-gro
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-kind.is-event { color:var(--d3-em); border-color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-kind.is-event { color:var(--d3-em-ink); border-color:var(--d3-em-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-atlas.is-done { color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot { background:var(--d3-em); color:var(--d3-on-em); }
-html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot.is-now { background:#E08A6E; color:#1b1612; }
-/* 리뉴얼 장면 종이 위 단추 줄: 셋째 팝업(소식)이 한 줄에 들도록 간격을 줄이고, 점은 이름 옆에 붙인다. */
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot { background:var(--d3-em); }
+/* 리뉴얼 장면 종이 위 단추 줄: 셋째 팝업(소식)이 한 줄에 들도록 간격을 줄이고, 마름모는 이름의 오른쪽 위에 띄운다. */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions { column-gap:16px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-dot { position:static; margin-left:1px; min-width:14px; height:14px; font-size:9.5px; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label { position:relative; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label>.scene-popup-dot { top:-1px; right:-8px; width:6px; height:6px; }
 
 /* 「오늘」 띠와 접힌 줄 (시안 NS-B, UI-MERGE-AUDIT-1206) */
 .scene-popover .news-today { display:flex; flex-direction:column; gap:10px; padding:12px 14px 14px; border:1px solid var(--border-strong, var(--sub-border)); }

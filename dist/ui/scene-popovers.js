@@ -22,7 +22,10 @@ export function scenePopupTriggers(state=null) {
     const badge = kind==='news' && state ? triggerBadge(state) : null;
     const title = badge ? badge.title : label;
     return renderButton({
-      glyph,contentHTML:`<span class="d3-only">${h(label)}</span>${badge ? `<span class="scene-popup-dot${badge.now ? ' is-now' : ''}" aria-hidden="true">${h(badge.text)}</span>` : ''}`,
+      glyph,contentHTML:badge
+        // 리뉴얼에서는 이름 오른쪽 위에, 다른 테마(아이콘 단추)에서는 단추 오른쪽 위에 마름모를 띄운다.
+        ? `<span class="d3-only scene-popup-label">${h(label)}<span class="scene-popup-dot" aria-hidden="true"></span></span><span class="scene-popup-dot d3-hide" aria-hidden="true"></span>`
+        : `<span class="d3-only">${h(label)}</span>`,
       className:'tower-btn secondary linked-action-btn scene-popup-trigger',
       attrs:`data-scene-popup="${kind}" aria-label="${h(title)}" title="${h(title)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="scene-${kind}-popup"`,
     });
