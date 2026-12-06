@@ -324,9 +324,20 @@ html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { ani
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>small,
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>svg { display:none !important; }
 }
-@media (min-width:961px) and (max-width:1399px) {
-  /* 내 행동: 아이콘을 접어 두 줄 안에 들어오게 한다(공격 세 가지 · 기술 / 방어 · 철수 · 다른 해법 · 적 공격 예고). */
+/* 시안 1안 그대로(사용자 결정):
+   · 동료 칸의 역할 색 띠(빨강 · 파랑 · 보라 · 초록)를 없앤다. 역할은 이름 옆 글자로 보이고, 자리가 없는 1600px 미만에서는 생략한다.
+   · 내 행동 단추의 아이콘을 뺀다. 글자와 숫자만 남는다.
+   · 「적 공격 · 등반자 HP −21」 예고는 그 줄에 자리가 남을 때만 보인다(같은 내용이 단추마다 도움말에 있다).
+     넘치면 혼자 다음 줄로 내려가 줄 수를 늘리던 것을 막는다. 1px 기둥과 함께 한 줄에 못 서면 아래로 접혀 가려지는 방식. */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard::before { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-btn :is(svg,.scene-icon) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-shared { display:flex !important; flex-wrap:wrap !important; justify-content:flex-end !important; flex:1 1 0 !important; min-width:0 !important; height:18px !important; line-height:18px !important; margin-left:0 !important; overflow:hidden !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-shared::before { content:""; flex:none; width:1px; height:18px; }
+}
+@media (min-width:1600px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole { display:inline !important; }
+}
 }
 
 /* 장면 종이의 「일정」·「둘러보기」: 창이 열려 있는 동안 예전 화면 결의 하늘색이 남아 있었다. 리뉴얼 결의 주황 계열로 맞춘다(모든 화면 너비). */

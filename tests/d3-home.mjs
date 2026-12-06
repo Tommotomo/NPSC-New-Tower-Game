@@ -143,6 +143,10 @@ test('combat dock: readable on narrower screens, single-row input only where the
   // 좁을 때 동료 칸: 최대 체력 · 「자동」 · 행동 아이콘을 접는다
   assert.match(part, new RegExp('@media \\(min-width:961px\\) and \\(max-width:1499px\\) \\{[^@]*' + dock + ' \\.prc-hp>small>span \\{ display:none !important; \\}'));
   assert.match(part, new RegExp(dock + ' \\.prc-rnow>small,\\s+html[^{]*' + dock + ' \\.prc-rnow>svg \\{ display:none !important; \\}'));
-  // 더 좁을 때 내 행동 단추의 아이콘을 접는다
-  assert.match(part, new RegExp('@media \\(min-width:961px\\) and \\(max-width:1399px\\) \\{[^@]*' + dock + ' \\.d3-my-btn :is\\(svg,\\.scene-icon\\) \\{ display:none !important; \\}'));
+  // 시안 1안 그대로: 역할 색 띠 없음(역할은 넓을 때 글자로), 내 행동 단추에 아이콘 없음, 적 공격 예고는 자리가 남을 때만
+  assert.match(part, new RegExp(dock + ' \\.prc-rcard::before \\{ display:none !important; \\}'));
+  assert.match(part, new RegExp('@media \\(min-width:1600px\\) \\{\\s+html[^{]*' + dock + ' \\.prc-rrole \\{ display:inline !important; \\}'));
+  assert.match(part, new RegExp('@media \\(min-width:961px\\) \\{[^@]*' + dock + ' \\.d3-my-btn :is\\(svg,\\.scene-icon\\) \\{ display:none !important; \\}'));
+  assert.match(part, new RegExp(dock + ' \\.d3-my-shared \\{ display:flex !important; flex-wrap:wrap !important; justify-content:flex-end !important; flex:1 1 0 !important; min-width:0 !important; height:18px !important;'));
+  assert.match(part, new RegExp(dock + ' \\.d3-my-shared::before \\{ content:""; flex:none; width:1px; height:18px; \\}'));
 });
