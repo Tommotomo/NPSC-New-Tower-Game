@@ -87,7 +87,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-title small { font-size:11px; color:var(--t3); letter-spacing:.08em; }
   & .cb-title b { font-family:var(--serif); font-weight:600; font-size:17px; }
   & .cb-tabs { display:flex; gap:34px; margin-left:56px; height:var(--cb-top); align-items:stretch; border:0; background:none; padding:0; }
-  & .cb-tabs>button { position:relative; display:flex; align-items:center; gap:10px; color:var(--t3); font-size:15px; white-space:nowrap; height:auto; border:0; background:none; padding:0; }
+  /* 옛 수첩의 갈피별 order를 지우고 마크업의 Ⅰ → Ⅱ → Ⅲ → Ⅳ 순서를 따른다. */
+  & .cb-tabs>button { order:0; position:relative; display:flex; align-items:center; gap:10px; color:var(--t3); font-size:15px; white-space:nowrap; height:auto; border:0; background:none; padding:0; }
   & .cb-tabs>button>i { font-family:"Playfair Display",serif; font-style:italic; font-weight:500; font-size:24px; line-height:1; color:var(--ln); }
   & .cb-tabs>button:hover { color:var(--t1); }
   & .cb-tabs>button[aria-selected="true"] { color:var(--t1); font-weight:600; }
@@ -1011,7 +1012,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-flap { position:absolute; left:0; right:0; top:0; width:100%; height:136px; pointer-events:none; opacity:.42; z-index:2; }
   & .cb-env-top { position:relative; z-index:2; display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
   & .cb-env-sender { display:flex; align-items:center; gap:13px; min-width:0; }
-  & .cb-env-face { width:52px; height:52px; flex:none; overflow:hidden; border:1px solid #7C6B54; background:#241C17; display:grid; place-items:center; }
+  & .cb-env-face { position:relative; width:52px; height:52px; flex:none; overflow:hidden; border:1px solid #7C6B54; background:#241C17; display:grid; place-items:center; }
   & .cb-env-face>:is(img,svg) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
   & .cb-env-face .sb-lv-badge { display:none; }
   & .cb-env-face.is-seal, & .cb-env-face.is-special { background:#241C17; color:#E9DFC8; font-family:var(--serif); font-weight:600; font-size:18px; }
@@ -1043,7 +1044,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   /* 읽은 편지 · 보낸 편지 */
   & .cb-letter-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding-bottom:14px; border-bottom:1px solid var(--ppl); }
   & .cb-letter-who { display:flex; align-items:center; gap:12px; min-width:0; }
-  & .cb-letter-face { width:46px; height:46px; flex:none; overflow:hidden; border:1px solid #8E7F68; background:#241C17; display:grid; place-items:center; }
+  & .cb-letter-face { position:relative; width:46px; height:46px; flex:none; overflow:hidden; border:1px solid #8E7F68; background:#241C17; display:grid; place-items:center; }
   & .cb-letter-face>:is(img,svg) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
   & .cb-letter-face .sb-lv-badge { display:none; }
   & .cb-letter-face.is-seal, & .cb-letter-face.is-special { color:#EFE6D6; font-family:var(--serif); font-weight:600; font-size:16px; }
@@ -1109,7 +1110,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-recip-select { width:100%; height:36px; padding:0 10px; border:1px solid #8E7F68; background:rgba(255,252,244,.52); color:var(--ink); font-family:var(--ui); font-size:13px; }
   & .cb-recip-select:focus { outline:none; border-color:var(--em-ink); }
   & .cb-recip-card { display:flex; align-items:center; gap:11px; padding:8px 10px; border:1px solid var(--ppl); background:rgba(36,28,23,.04); }
-  & .cb-recip-card-face { width:36px; height:36px; flex:none; overflow:hidden; border:1px solid #8E7F68; background:#241C17; display:grid; place-items:center; color:#EFE6D6; font-family:var(--serif); font-weight:600; }
+  & .cb-recip-card-face { position:relative; width:36px; height:36px; flex:none; overflow:hidden; border:1px solid #8E7F68; background:#241C17; display:grid; place-items:center; color:#EFE6D6; font-family:var(--serif); font-weight:600; }
   & .cb-recip-card-face>:is(img,svg) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
   & .cb-recip-card-face .sb-lv-badge { display:none; }
   & .cb-recip-card-info { min-width:0; flex:1; display:flex; flex-direction:column; gap:1px; }

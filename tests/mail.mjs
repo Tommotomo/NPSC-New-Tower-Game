@@ -34,6 +34,7 @@ import {
   visibleInbox,
 } from '../dist/game/mail.js';
 import {buildHeardNews, buildMailRequest, LETTER_SYSTEM_PROMPT} from '../dist/game/mail-request.js';
+import {ALL_FIXED_MAIL_NAMES} from '../dist/game/mail-data.js';
 import {LETTER_MAX_OUTPUT, validateLetterResponse} from '../dist/game/letter-schema.js';
 import {renderClimberBook} from '../dist/ui/climber-book.js';
 import {bookPageFour} from '../dist/ui/climber-book-mail.js';
@@ -133,6 +134,30 @@ function validModelLetterJson(senderName, extra = {}) {
     ...extra,
   });
 }
+
+test('recipient previews replay a long chronicle once and reflect later relationship changes', () => {
+  const s = makeState();
+  for (const name of ALL_FIXED_MAIL_NAMES) meetNpc(s, name);
+  for (let turn = 1; turn <= 1078; turn++) {
+    s.log.push({id: `mail-perf-${turn}`, turn, role: 'gm', place: 'bellgate', text: '나뭇잎이 천천히 흔들렸다.'});
+  }
+  s.turn = 1078;
+  // Affinity replay slices one batch per turn. The work must not multiply by
+  // the number of recipients when asking for each person's greeting estimate.
+  let turnBatches = 0;
+  Object.defineProperty(s.log, 'slice', {configurable: true, value(...args) {
+    turnBatches++;
+    return Array.prototype.slice.apply(this, args);
+  }});
+  const recipients = eligibleMailRecipients(s);
+  assert.equal(recipients.filter(r => r.toKind === 'fixed').length, ALL_FIXED_MAIL_NAMES.length);
+  assert.ok(turnBatches <= s.turn + 1, `expected one chronicle replay, got ${turnBatches} turn batches`);
+  assert.equal(recipients.find(r => r.id === '남라온').nextGreetingDays, null);
+  seedAffinity(s, '남라온', 70);
+  const refreshed = eligibleMailRecipients(s).find(r => r.id === '남라온');
+  assert.equal(refreshed.score, 70);
+  assert.notEqual(refreshed.nextGreetingDays, null, 'a new relationship score updates the greeting estimate');
+});
 
 test('1. legacy save migration initializes empty mailbox without retroactive flood and validates toKind strictly', () => {
   const s = makeState();

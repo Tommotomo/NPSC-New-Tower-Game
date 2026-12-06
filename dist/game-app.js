@@ -93,6 +93,7 @@ import {
   visibleInbox,
 } from './game/mail.js';
 import {MAIL_LIMITS} from './game/mail-data.js';
+import {bookPageFour} from './ui/climber-book-mail.js';
 import {buildMailRequest} from './game/mail-request.js';
 import {validateLetterResponse} from './game/letter-schema.js';
 
@@ -597,6 +598,32 @@ function mailModelReady(s) {
   return Boolean(sel.ready && !sel.fallbackOnly);
 }
 
+// UI-only mail changes do not alter the scene, map or the other notebook pages.
+// Keep those mounted and share the existing derived-data cache for this page.
+function showMailPanel() {
+  const page = $('play-status-rail')?.querySelector('[data-sb-page="mail"]');
+  if (!page || !playing()) return showPlay();
+  const focused = page.contains(document.activeElement) ? document.activeElement : null;
+  const fieldName = focused?.getAttribute('data-mail-field');
+  const wasSearch = focused?.matches('[data-mail-search]');
+  const selection = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
+  const scrollTop = page.scrollTop;
+  const listScroll = page.querySelector('.cb-mail-rows')?.scrollTop ?? 0;
+  page.innerHTML = withDerivedCache(() => renewalCopy(bookPageFour(state, {mailUI, modelReady: mailModelReady(state)})));
+  page.scrollTop = scrollTop;
+  const list = page.querySelector('.cb-mail-rows');
+  if (list) list.scrollTop = listScroll;
+  const nextField = fieldName ? page.querySelector(`[data-mail-field="${CSS.escape(fieldName)}"]`)
+    : wasSearch ? page.querySelector('[data-mail-search]') : null;
+  if (nextField) {
+    nextField.focus({preventScroll: true});
+    if (selection && selection[0] !== null) {
+      try { nextField.setSelectionRange(...selection); } catch {}
+    }
+  }
+  motion.sync();
+}
+
 function syncMailDraftIntentUI() {
   const host = content.querySelector('[data-mail-intent-host]');
   if (!host) return;
@@ -618,9 +645,11 @@ function syncMailCharCountUI(textarea) {
   const submit = rail.querySelector('[data-act="mail-compose-submit"]');
   if (submit) {
     // 길이가 경계를 넘나들 때만 버튼 상태 동기화
-    const prevWasLenOnly = submit.disabled && /본문/.test(submit.title || '');
+    // Tooltip enhancement moves title into data-tooltip. Either form must
+    // still identify the length-only block when the player finishes typing.
+    const prevWasLenOnly = submit.disabled && /본문/.test(submit.title || submit.dataset.tooltip || '');
     if (!tooShort && !tooLong && prevWasLenOnly) {
-      showPlay();
+      showMailPanel();
       const nextArea = $('play-status-rail')?.querySelector('[data-mail-field="text"]');
       if (nextArea && document.activeElement !== nextArea) {
         const pos = textarea.selectionStart ?? textarea.value.length;
@@ -628,10 +657,9 @@ function syncMailCharCountUI(textarea) {
         try { nextArea.setSelectionRange(pos, pos); } catch {}
       }
     } else if ((tooShort || tooLong) && !submit.disabled) {
-      submit.disabled = true;
-      submit.title = tooShort
-        ? `본문을 ${MAIL_LIMITS.minBody}자 이상 적어 줘 (현재 ${len}자).`
-        : `본문은 ${MAIL_LIMITS.maxBody}자 안으로 적어 줘 (현재 ${len}자).`;
+      // Recheck every send condition and update the visible hint and tooltip
+      // together, including when a valid draft becomes too short or too long.
+      showMailPanel();
     }
   }
 }
@@ -645,6 +673,10 @@ async function syncMailIfNeeded() {
 }
 
 function prepareMailCompose({to = null, replyTo = null} = {}) {
+  return withDerivedCache(() => prepareMailComposeNow({to, replyTo}));
+}
+
+function prepareMailComposeNow({to = null, replyTo = null} = {}) {
   const recips = eligibleMailRecipients(state);
   const matched = to ? recips.find(r => r.id === to) : null;
   const chosen = matched || recips[0] || null;
@@ -718,7 +750,7 @@ async function handleMailUnseal(id, mode) {
   }
 
   mailUI = {...mailUI, busyMailId: id};
-  showPlay();
+  showMailPanel();
   try {
     const req = buildMailRequest(state, id);
     const result = await modelClient.letter({
@@ -778,7 +810,7 @@ async function handleMailRewrite(id, trigger) {
   if (!playing() || state.id !== slot) return;
 
   mailUI = {...mailUI, busyMailId: id};
-  showPlay();
+  showMailPanel();
   try {
     const req = buildMailRequest(state, id, {extraGuidance});
     const result = await modelClient.letter({
@@ -866,7 +898,7 @@ async function handleMailComposeSubmit() {
 
 function paintReplyControls() {
   if (dialog.open && activePanel === 'settings') renderPanel(peek);
-  if (playing() && notebookOpen && statusTab === 'mail') showPlay();
+  if (playing() && notebookOpen && statusTab === 'mail') showMailPanel();
   const charHost = playWindows.get('character');
   if (charHost) renderInfoWindow('character', charHost);
   const status = $('reply-controls');
@@ -1453,7 +1485,7 @@ document.addEventListener('compositionend',event => {
   if (event.target.matches?.('[data-mail-search]')) {
     const val = event.target.value;
     mailUI = {...mailUI, search: val};
-    showPlay();
+    showMailPanel();
     const nextInput = $('play-status-rail')?.querySelector('[data-mail-search]');
     if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(val.length, val.length); } catch {} }
     return;
@@ -3163,39 +3195,39 @@ document.addEventListener('click',async event => {
     const nextBox = id === 'outbox' ? 'outbox' : 'inbox';
     sfx.play('click');
     mailUI = {...mailUI, box: nextBox, mode: 'read', selectedId: null};
-    showPlay();
+    showMailPanel();
     return;
   }
   if (action === 'mail-filter') {
     sfx.play('click');
     mailUI = {...mailUI, filter: id || 'all', mode: 'read'};
-    showPlay();
+    showMailPanel();
     return;
   }
   if (action === 'mail-search-clear') {
     sfx.play('click');
     mailUI = {...mailUI, search: ''};
-    showPlay();
+    showMailPanel();
     $('play-status-rail')?.querySelector('[data-mail-search]')?.focus({preventScroll:true});
     return;
   }
   if (action === 'mail-select') {
     sfx.play('click');
     mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null};
-    showPlay();
+    showMailPanel();
     return;
   }
   if (action === 'mail-compose-open') {
     sfx.play('click');
     prepareMailCompose({to: button.dataset.to || null, replyTo: button.dataset.replyTo || null});
-    showPlay();
+    showMailPanel();
     $('play-status-rail')?.querySelector('[data-mail-field="text"]')?.focus({preventScroll:true});
     return;
   }
   if (action === 'mail-compose-close') {
     sfx.play('click');
     mailUI = {...mailUI, mode: 'read'};
-    showPlay();
+    showMailPanel();
     return;
   }
   if (action === 'mail-compose-group') {
@@ -3216,7 +3248,7 @@ document.addEventListener('click',async event => {
         apptPlace: apptPlaces[0]?.id || '',
       },
     };
-    showPlay();
+    showMailPanel();
     return;
   }
   if (action === 'mail-compose-extra') {
@@ -3235,13 +3267,13 @@ document.addEventListener('click',async event => {
       if (!daysList.some(d => d.day === Number(mailUI.compose.apptDay))) patch.apptDay = daysList[0]?.day || 0;
     }
     mailUI = {...mailUI, compose: {...mailUI.compose, ...patch}};
-    showPlay();
+    showMailPanel();
     return;
   }
   if (action === 'mail-compose-mode') {
     sfx.play('click');
     mailUI = {...mailUI, compose: {...mailUI.compose, express: id === 'express'}};
-    showPlay();
+    showMailPanel();
     return;
   }
   if (action === 'mail-compose-submit') {
@@ -3575,7 +3607,7 @@ document.addEventListener('input',event => {
     const val = event.target.value;
     const pos = event.target.selectionStart ?? val.length;
     mailUI = {...mailUI, search: val};
-    showPlay();
+    showMailPanel();
     const nextInput = $('play-status-rail')?.querySelector('[data-mail-search]');
     if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(pos, pos); } catch {} }
   }
@@ -3660,7 +3692,7 @@ document.addEventListener('change',async event => {
         if (!placesList.some(p => p.id === mailUI.compose.apptPlace)) patch.apptPlace = placesList[0]?.id || '';
       }
       mailUI = {...mailUI, compose: {...mailUI.compose, ...patch}};
-      showPlay();
+      showMailPanel();
     }
     return;
   }

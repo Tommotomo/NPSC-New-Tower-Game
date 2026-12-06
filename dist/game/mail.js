@@ -454,11 +454,14 @@ function lastGreetingDay(state, name) {
 }
 
 export function nextGreetingDaysRemaining(state, name) {
+  return greetingDaysRemaining(state, name, characterAffinities(state).get(name));
+}
+
+function greetingDaysRemaining(state, name, affinity) {
   const mail = mailState(state);
   const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
   if (!Number.isFinite(freq.intervalMult)) return null;
-  const aff = characterAffinities(state).get(name);
-  const tier = mailTierRules(aff);
+  const tier = mailTierRules(affinity);
   if (!tier.sendsGreeting) return null;
   const today = state?.clock ? adventureDay(state.clock) : 0;
   const needSilent = Math.max(1, Math.round(tier.silentDays * freq.intervalMult));
@@ -485,7 +488,9 @@ export function eligibleMailRecipients(state) {
     const aff = affinities.get(name) || {score: 0, stage: '얼굴만 아는 사이', confirmed: null, canApologize: false};
     const prof = fixedMailProfile(name);
     const deliv = computeDelivery(state, {to: name, toKind: 'fixed', express: false});
-    const rem = nextGreetingDaysRemaining(state, name);
+    // All recipients share the same chronicle replay. Replaying it again for
+    // every greeting estimate made opening the composer stall on long saves.
+    const rem = greetingDaysRemaining(state, name, aff);
     const placeLabel = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
       : prof.receivePlace === 'canaan_board' ? '가나안 게시판'
       : (placeById[prof.receivePlace]?.name || prof.receivePlace);
