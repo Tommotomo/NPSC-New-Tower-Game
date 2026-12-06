@@ -2542,7 +2542,7 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window .window-control
 html[data-skin="field"][data-visual-theme="d3"] :is(.window-sigil,.d3-sheet-sigil) { width:28px; height:28px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body,
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { padding:0 24px 24px !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body>:first-child:not(.field-kit,.yard-window,.atlas-window),
+html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body>:first-child:not(.field-kit,.yard-window,.atlas-window,.guild-window),
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body>:first-child { margin-top:20px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="map"][open] { width:min(1180px,calc(100vw - 48px)) !important; height:min(760px,calc(100dvh - 48px)) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"][open] { width:min(860px,calc(100vw - 48px)) !important; height:min(640px,calc(100dvh - 48px)) !important; }
