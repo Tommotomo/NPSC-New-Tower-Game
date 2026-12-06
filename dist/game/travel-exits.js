@@ -36,3 +36,28 @@ export function visitedTravelRoute(state,destination) {
   }
   return [];
 }
+
+// 「/이동 장소」 명령이 쓰는 길: 지도에 이어진 길이면 가 보지 않은 곳도 지나간다.
+// 숨은 길(visibleExits)과 입장 조건이 걸린 탑 층은 그대로 막힌다.
+export function commandTravelRoute(state,destination) {
+  if (destination===state.place || !placeById[destination]) return [];
+  const gates=new Set((state.log || []).filter(returnGate).map(line=>line.place));
+  const previous=new Map([[state.place,null]]);
+  const queue=[state.place];
+  for (let cursor=0;cursor<queue.length;cursor++) {
+    const from=queue[cursor];
+    for (const next of travelExits(state,from,gates)) {
+      if (previous.has(next) || !placeById[next]) continue;
+      const floor=placeById[next].towerFloor;
+      if (Number.isInteger(floor) && !canEnterFloor(state,floor).ok) continue;
+      previous.set(next,from);
+      if (next===destination) {
+        const route=[];
+        for (let at=next;at!==null;at=previous.get(at)) route.push(at);
+        return route.reverse();
+      }
+      queue.push(next);
+    }
+  }
+  return [];
+}

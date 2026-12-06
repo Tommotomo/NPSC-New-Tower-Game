@@ -20,7 +20,7 @@ import { canEnterFloor, initialTower, restoreTower, validTower } from './tower-d
 import {floorNpcScene, resolvePriorityNpc, validStagedNpcPlacements} from './tower-npc.js';
 import {enterFieldFloor,restoreFieldConditions} from './tower-npc-services.js';
 import {exitDistrict} from './district-state.js';
-import {travelExits,visitedTravelRoute} from './travel-exits.js';
+import {commandTravelRoute,travelExits,visitedTravelRoute} from './travel-exits.js';
 import {startCanaanExecutive} from './canaan.js';
 import {blockedMoveMessage,visibleExits} from './place-access.js';
 import {horseSavedMinutes,returnHiredHorse} from './windmane.js';
@@ -537,16 +537,24 @@ export function setLocation(state, placeId, {arriving=false,via=null}={}) {
   }
 }
 
-export function moveTo(state, placeId) {
+// commanded: 「/이동 장소」 명령. 지도에 이어진 길이면 가 보지 않은 곳을 지나서라도 간다(commandTravelRoute).
+export function moveTo(state, placeId, {commanded = false} = {}) {
   const place = placeById[state.place];
   const exits = travelExits(state);
   // The former direct command crosses the marked gate in one turn. Map steps
   // can stop at the gate, and both routes honor the same registration check.
   const via = (state.place === 'tower0' && placeId === 'tower1') ||
     (state.place === 'tower1' && placeId === 'tower0') ? 'forestEntrance' : null;
-  const visitedRoute=!via && !exits.includes(placeId) && hasPlace(placeId) ? visitedTravelRoute(state,placeId) : [];
   const rpFast = isRpFocusMode(state) && hasPlace(placeId) && placeId !== state.place
     && (placeById[placeId].towerFloor == null || canEnterFloor(state, placeById[placeId].towerFloor).ok);
+  const knownRoute=!via && !exits.includes(placeId) && hasPlace(placeId) ? visitedTravelRoute(state,placeId) : [];
+  const visitedRoute=knownRoute.length || !commanded || rpFast || via || exits.includes(placeId) || !hasPlace(placeId)
+    ? knownRoute : commandTravelRoute(state,placeId);
+  if (commanded && hasPlace(placeId) && placeId !== state.place && !via && !exits.includes(placeId) && !visitedRoute.length && !rpFast) {
+    const floor = placeById[placeId].towerFloor;
+    const gate = Number.isInteger(floor) ? canEnterFloor(state, floor) : null;
+    throw new Error(gate && !gate.ok ? (gate.reason || placeById[placeId].name+'에는 아직 오를 수 없어.') : placeById[placeId].name+'까지 이어진 길을 아직 찾지 못했어.');
+  }
   // 숨은 장소(약속굴)와 옮겨 간 천막 마을(바람말)은 길 목록보다 먼저 사정을 알려 준다.
   const blocked = hasPlace(placeId) && placeId !== state.place ? blockedMoveMessage(state,state.place,placeId) : null;
   if (blocked) throw new Error(blocked);
@@ -558,6 +566,7 @@ export function moveTo(state, placeId) {
   const arrival = arrivalNarration({...state,encounter:null}, placeId);
   const firstVisits = [via,placeId].filter(id=>id && !state.visited.includes(id));
   for (const stop of visitedRoute.slice(1,-1)) {
+    if (!state.discovered.includes(stop)) state.discovered.push(stop);
     const floor=placeById[stop].towerFloor ?? null;
     enterFieldFloor(state,floor);
     state.tower.activeFloor=floor;

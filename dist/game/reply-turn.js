@@ -24,6 +24,7 @@ import {NPC_ROOM_TRIP_MINUTES,enterNpcRoomOnArrival,npcRoomTripTarget} from './t
 import {DISTRICT_TRIP_MINUTES,districtMoveFromWords,districtTripTarget,enterDistrictOnArrival,inDistrict} from './districts.js';
 import {syncMailState} from './mail.js';
 import {mergeChronicleForward} from './chapter-memory.js';
+import {readRpCommand,rpCommandMove} from './rp-commands.js';
 
 export { needsOpeningChoice };
 export {completedSceneTarget,buildCompletedSceneRequest,replaceCompletedScene} from './completed-scene.js';
@@ -183,6 +184,8 @@ export function sceneOutcome(state) {
 
 export function travelFromDeclaration(state, words) {
   if (typeof words !== 'string' || !words.trim() || words.trim().length > 2000) return null;
+  const rp = readRpCommand(state,words);
+  if (rp) return rp.error ? null : rp.place ?? (rp.town !== state.place ? rp.town : null);
   return declaredDestination(state,words) || possibleArrival(state,words);
 }
 
@@ -278,8 +281,13 @@ export function advanceScene(state, command, useAI) {
   if (state.pendingReply) throw new Error('진행 중인 장면을 먼저 마쳐 줘.');
   if (command?.expectedTurn !== state.turn) throw new Error('장면이 바뀌었어. 현재 장면에서 다시 선택해 줘.');
 
-  const declaration = command.kind === 'act' && typeof command.text === 'string' ? command.text.trim() : undefined;
-  const rest = ['camp-wait','rest-until-morning','inn-rest'].includes(command.kind) ? command : restFromDeclaration(declaration, state.place);
+  // 「/이동 장소」 명령은 서술을 어떻게 썼든 그 장소(또는 구역)로 옮긴다. 명령 글자는 장면 글에서 뺀다.
+  const typed = command.kind === 'act' && typeof command.text === 'string' ? command.text.trim() : undefined;
+  const rp = typed ? readRpCommand(state, typed) : null;
+  if (rp?.error) throw Error(rp.error);
+  const rpMove = rp ? rpCommandMove(state, rp) : null;
+  const declaration = rp ? rp.text : typed;
+  const rest = ['camp-wait','rest-until-morning','inn-rest'].includes(command.kind) ? command : rp ? null : restFromDeclaration(declaration, state.place);
   if (rest) {
     if (combatEngaged(state) && !usesLegacyCombatRules(state)) throw Error('교전 중에는 쉴 수 없어. 전투를 마치거나 안전한 곳으로 철수해 줘.');
     return rest.kind === 'inn-rest' ? finishInnRest(state,rest,declaration) : finishRest(state,rest,declaration);
@@ -291,14 +299,16 @@ export function advanceScene(state, command, useAI) {
     items:{...state.items}, practice:{...state.practice}, field:structuredClone(state.field), tower:structuredClone(state.tower),
   };
   const start = next.log.length;
-  const requested = command.kind === 'act' ? travelFromDeclaration(state,declaration) : null;
-  if (requested && requested !== state.place && state.ui.stay && !state.ui.rpFocus) {
-    throw Error('머무르기를 해제한 뒤 이동해 줘. 지도에서 이동할 수도 있어.');
+  const requested = command.kind !== 'act' ? null : rpMove ? (rpMove.kind === 'place' ? rpMove.place : null) : travelFromDeclaration(state,declaration);
+  if (!rpMove && requested && requested !== state.place && state.ui.stay && !state.ui.rpFocus) {
+    throw Error('머무르기를 해제한 뒤 이동해 줘. 지도에서 이동할 수도 있어. 서술 속에 「/이동 장소」를 적으면 머무르기 중에도 옮긴다.');
   }
   const destination = command.kind === 'move' ? command.place : requested;
   const typedMove = Boolean(requested && requested !== state.place);
-  const offeredCandidate = declaration && !typedMove ? matchCityAction(state,declaration,{includeBlocked:true}) ?? districtMoveOffer(state,declaration) : null;
-  const offered = offeredCandidate && (!state.ui.stay || state.ui.rpFocus || offeredCandidate.combatHit || offeredCandidate.combatTactic) ? offeredCandidate : null;
+  const commandedDistrict = rpMove?.kind === 'district' ? cityActions(state).find(row => row.id === rpMove.id) : null;
+  if (rpMove?.kind === 'district' && !commandedDistrict) throw Error('지금 있는 곳에서는 그 구역으로 옮길 수 없어.');
+  const offeredCandidate = commandedDistrict ?? (declaration && !typedMove && !rpMove ? matchCityAction(state,declaration,{includeBlocked:true}) ?? districtMoveOffer(state,declaration) : null);
+  const offered = offeredCandidate && (commandedDistrict || !state.ui.stay || state.ui.rpFocus || offeredCandidate.combatHit || offeredCandidate.combatTactic) ? offeredCandidate : null;
   if (offered?.blocked) throw Error(offered.blocked);
   const entersFromHall = destination === 'bellgate' && state.place === 'hall' && campaignEntry(state) === 'bellgate';
   if (command.kind === 'start-campaign' || entersFromHall) {
@@ -312,9 +322,10 @@ export function advanceScene(state, command, useAI) {
     if (command.kind === 'move' && command.room === true && !roomTripTarget(state,roomFloor)) throw Error('한 번 들어가 본 곁방만 지도에서 바로 찾아갈 수 있어.');
     const npcRoomFloor = command.kind === 'move' && command.npcRoom === true ? placeById[destination]?.towerFloor : null;
     if (command.kind === 'move' && command.npcRoom === true && !npcRoomTripTarget(state,npcRoomFloor)) throw Error('한 번 들러 본 주민 자리만 지도에서 바로 찾아갈 수 있어.');
-    const districtTrip = command.kind === 'move' && command.district !== undefined ? districtTripTarget(state,command.district) : null;
+    const districtTrip = command.kind === 'move' && command.district !== undefined ? districtTripTarget(state,command.district)
+      : rpMove?.district ? districtTripTarget(state,rpMove.district) : null;
     if (command.kind === 'move' && command.district !== undefined && districtTrip?.town !== destination) throw Error('가 본 마을의 구역만 지도에서 바로 찾아갈 수 있어.');
-    moveTo(next,destination);
+    moveTo(next,destination,{commanded:Boolean(rpMove)});
     if (districtTrip) {
       // 지도에서 다른 마을의 구역을 골랐으면 도착하자마자 그 구역으로 들어간다. 막혀 있으면 어귀에 선 채 사정을 남긴다.
       const trip = enterDistrictOnArrival(next,districtTrip.id);
@@ -355,7 +366,7 @@ export function advanceScene(state, command, useAI) {
     });
   } else if (command.kind === 'discover' || offered) {
     stageCityEncounter(next,offered?.id ?? command.discovery);
-    if (offered) next.log[start].text = declaration;
+    if (offered) next.log[start].text = declaration || offered.label;
   } else if (command.kind === 'act' || (command.kind === 'inspect' && sceneAction(state))) {
     const place = placeById[state.place];
     act(next,command.kind === 'act' ? command.text : inDistrict(state)?.suggestion ?? place.suggestion,place.id,{inspect:command.kind === 'inspect'});
@@ -374,7 +385,7 @@ export function advanceScene(state, command, useAI) {
       ...(next.player !== state.player ? {player:next.player} : {}), log:next.log.slice(start),
     },
   };
-  if (command.kind === 'act' && state.ui.draft.trim() === entry.text) {
+  if (command.kind === 'act' && (state.ui.draft.trim() === entry.text || (rp && state.ui.draft.trim() === typed))) {
     state.ui.draft = '';
     state.ui.cursorStart = state.ui.cursorEnd = 0;
   }

@@ -3,6 +3,7 @@ import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '
 import {combatRoundView} from '../game/combat-round.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
+import {readRpCommand} from '../game/rp-commands.js';
 import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
@@ -807,7 +808,22 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
       : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}${due[id] ? ' · 할 일 있음' : ''}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}${due[id] ? '<i class="scene-dock-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
 }
 
+// 입력줄에 「/이동 장소」를 적는 동안 보내면 어디로 옮기는지 미리 알려 준다. 「/」만 적었으면 쓸 수 있는 명령을 알려 준다.
+export function rpCommandHint(state) {
+  const draft = String(state?.ui?.draft || '');
+  if (!draft.includes('/')) return '';
+  const command = readRpCommand(state, draft);
+  if (!command) return /(?:^|\s)\/[가-힣]{0,2}$/u.test(draft.trimEnd()) ? '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>명령어 · <b>/이동 장소</b> — 서술 속 어디에 적어도 그 장소로 옮긴다. 예: /이동 돛나루, /이동 허수아비 둑, /이동 어귀</span></div>' : '';
+  if (command.error) return '<div class="scene-mail-banner rp-command-hint is-error" data-rp-command><span>'+h(command.error)+'</span></div>';
+  const target = command.place ? placeById[command.place]?.name : command.leave ? (placeById[command.town]?.name || '')+' 어귀' : command.name;
+  const code = String(target).charCodeAt(String(target).length-1)-0xAC00;
+  const ro = code < 0 || code > 11171 || code%28 === 0 || code%28 === 8 ? '로' : '으로';
+  return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>보내면 <b>'+h(target)+'</b>'+ro+' 옮긴다 · 명령 글자는 장면 글에서 빠진다.</span></div>';
+}
+
 export function mailDraftSuggestion(state) {
+  const hint = rpCommandHint(state);
+  if (hint) return hint;
   const intent = detectWriteMailIntent(state, state?.ui?.draft);
   if (!intent) return '';
   const extra = intent.recipient ? ` data-to="${h(intent.recipient)}"` : '';
