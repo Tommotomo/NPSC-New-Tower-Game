@@ -14,11 +14,11 @@ export const ACCENT_THEME_EVENT = 'npsc:accent-theme-change';
 // bgSwatch: 리뉴얼 테마에서 포인트색과 함께 바뀌는 어두운 바탕(--d3-g0).
 export const ACCENT_THEMES = [
   {id: 'ember', bgSwatch: '#1B1512', label: '노을 주황', swatch: '#FF6E20', inkSwatch: '#96400A'},
-  {id: 'sky', bgSwatch: '#12161B', label: '구름 하늘', swatch: '#74D4FF', inkSwatch: '#1874A8'},
-  {id: 'jade', bgSwatch: '#121B18', label: '숲이끼 비취', swatch: '#3CC49A', inkSwatch: '#14664D'},
-  {id: 'crimson', bgSwatch: '#1B1214', label: '연지 다홍', swatch: '#E85468', inkSwatch: '#942336'},
-  {id: 'violet', bgSwatch: '#15121B', label: '별빛 제비꽃', swatch: '#A67BF5', inkSwatch: '#59329C'},
-  {id: 'gold', bgSwatch: '#1B1812', label: '꿀빛 노랑', swatch: '#F7B832', inkSwatch: '#9A6204'},
+  {id: 'sky', bgSwatch: '#141619', label: '구름 하늘', swatch: '#74D4FF', inkSwatch: '#1874A8'},
+  {id: 'jade', bgSwatch: '#141917', label: '숲이끼 비취', swatch: '#3CC49A', inkSwatch: '#14664D'},
+  {id: 'crimson', bgSwatch: '#191415', label: '연지 다홍', swatch: '#E85468', inkSwatch: '#942336'},
+  {id: 'violet', bgSwatch: '#161419', label: '별빛 제비꽃', swatch: '#A67BF5', inkSwatch: '#59329C'},
+  {id: 'gold', bgSwatch: '#191714', label: '꿀빛 노랑', swatch: '#F7B832', inkSwatch: '#9A6204'},
 ];
 export const DEFAULT_ACCENT_THEME = 'ember';
 const accentById = new Map(ACCENT_THEMES.map(item => [item.id, item]));

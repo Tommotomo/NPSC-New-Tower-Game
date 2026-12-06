@@ -116,10 +116,10 @@ html[data-skin="field"][data-visual-theme="d3"] {
    포인트색만 바꾸면 고동색 바탕과 어긋나므로, 바탕(g0~g2)·선(ls·ln)·글자(t1~t3)도 같은 색조의
    채도 낮은 어두운 세트로 함께 바꾼다. 양피지 이야기 면은 종이라서 그대로 둔다. */
 html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="sky"] {
-  --d3-deep:#0B0D12; --d3-gp:#14181E; --d3-gb:#08090C; --d3-dash:#30384A; --d3-nb:#0E1115; --d3-back-rgb:8,11,14; --d3-ln-rgb:71,81,106;
-  --d3-g0:#12161B; --d3-g1:#171C24; --d3-g2:#1D232E; --d3-ls:#252C3A; --d3-ln:#47516A;
-  --d3-t1:#DCE2E9; --d3-t2:#ADB6C1; --d3-t3:#8A939E;
-  --d3-g0-rgb:18,22,27; --d3-g1-rgb:23,28,36; --d3-deep-rgb:11,13,18; --d3-t1-rgb:220,226,233;
+  --d3-deep:#0D0E10; --d3-gp:#16181C; --d3-gb:#09090B; --d3-dash:#373A44; --d3-nb:#101113; --d3-back-rgb:10,11,12; --d3-ln-rgb:80,85,97;
+  --d3-g0:#141619; --d3-g1:#1A1D21; --d3-g2:#21242A; --d3-ls:#2A2E35; --d3-ln:#505561;
+  --d3-t1:#DFE2E6; --d3-t2:#B2B6BC; --d3-t3:#8F9399;
+  --d3-g0-rgb:20,22,25; --d3-g1-rgb:26,29,33; --d3-deep-rgb:13,14,16; --d3-t1-rgb:223,226,230;
   --d3-em:#74D4FF; --d3-em-hi:#A3E4FF; --d3-em-rgb:116,212,255;
   --d3-em-ink:#1874A8; --d3-em-ink-rgb:24,116,168;
   --d3-em-pp:#1F8AC6; --d3-em-pp-rgb:31,138,198;
@@ -127,10 +127,10 @@ html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="sky"] {
   --d3-on-em:#101B24;
 }
 html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="jade"] {
-  --d3-deep:#0B1211; --d3-gp:#141E1C; --d3-gb:#080C0B; --d3-dash:#304A46; --d3-nb:#0E1513; --d3-back-rgb:8,14,12; --d3-ln-rgb:71,106,101;
-  --d3-g0:#121B18; --d3-g1:#172421; --d3-g2:#1D2E2A; --d3-ls:#253A36; --d3-ln:#476A65;
-  --d3-t1:#DCE9E5; --d3-t2:#ADC1BB; --d3-t3:#8A9E98;
-  --d3-g0-rgb:18,27,24; --d3-g1-rgb:23,36,33; --d3-deep-rgb:11,18,17; --d3-t1-rgb:220,233,229;
+  --d3-deep:#0D1010; --d3-gp:#161C1A; --d3-gb:#090B0B; --d3-dash:#374442; --d3-nb:#101312; --d3-back-rgb:10,12,11; --d3-ln-rgb:80,97,95;
+  --d3-g0:#141917; --d3-g1:#1A211F; --d3-g2:#212A28; --d3-ls:#2A3533; --d3-ln:#50615F;
+  --d3-t1:#DFE6E4; --d3-t2:#B2BCB9; --d3-t3:#8F9996;
+  --d3-g0-rgb:20,25,23; --d3-g1-rgb:26,33,31; --d3-deep-rgb:13,16,16; --d3-t1-rgb:223,230,228;
   --d3-em:#3CC49A; --d3-em-hi:#69DBB6; --d3-em-rgb:60,196,154;
   --d3-em-ink:#14664D; --d3-em-ink-rgb:20,102,77;
   --d3-em-pp:#1B8565; --d3-em-pp-rgb:27,133,101;
@@ -138,10 +138,10 @@ html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="jade"] {
   --d3-on-em:#0F1E19;
 }
 html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="crimson"] {
-  --d3-deep:#120B0C; --d3-gp:#1E1415; --d3-gb:#0C0808; --d3-dash:#4A3032; --d3-nb:#150E10; --d3-back-rgb:14,8,9; --d3-ln-rgb:106,71,73;
-  --d3-g0:#1B1214; --d3-g1:#241719; --d3-g2:#2E1D1F; --d3-ls:#3A2527; --d3-ln:#6A4749;
-  --d3-t1:#E9DCDE; --d3-t2:#C1ADB1; --d3-t3:#9E8A8E;
-  --d3-g0-rgb:27,18,20; --d3-g1-rgb:36,23,25; --d3-deep-rgb:18,11,12; --d3-t1-rgb:233,220,222;
+  --d3-deep:#100D0D; --d3-gp:#1C1617; --d3-gb:#0B0909; --d3-dash:#443737; --d3-nb:#131011; --d3-back-rgb:12,10,10; --d3-ln-rgb:97,80,81;
+  --d3-g0:#191415; --d3-g1:#211A1B; --d3-g2:#2A2122; --d3-ls:#352A2B; --d3-ln:#615051;
+  --d3-t1:#E6DFE0; --d3-t2:#BCB2B4; --d3-t3:#998F91;
+  --d3-g0-rgb:25,20,21; --d3-g1-rgb:33,26,27; --d3-deep-rgb:16,13,13; --d3-t1-rgb:230,223,224;
   --d3-em:#E85468; --d3-em-hi:#F57B8B; --d3-em-rgb:232,84,104;
   --d3-em-ink:#942336; --d3-em-ink-rgb:148,35,54;
   --d3-em-pp:#B93247; --d3-em-pp-rgb:185,50,71;
@@ -149,10 +149,10 @@ html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="crimson"] {
   --d3-on-em:#FFF8F6;
 }
 html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="violet"] {
-  --d3-deep:#0E0B12; --d3-gp:#18141E; --d3-gb:#0A080C; --d3-dash:#3B304A; --d3-nb:#100E15; --d3-back-rgb:10,8,14; --d3-ln-rgb:87,71,106;
-  --d3-g0:#15121B; --d3-g1:#1C1724; --d3-g2:#231D2E; --d3-ls:#2D253A; --d3-ln:#57476A;
-  --d3-t1:#E0DCE9; --d3-t2:#B3ADC1; --d3-t3:#908A9E;
-  --d3-g0-rgb:21,18,27; --d3-g1-rgb:28,23,36; --d3-deep-rgb:14,11,18; --d3-t1-rgb:224,220,233;
+  --d3-deep:#0E0D10; --d3-gp:#18161C; --d3-gb:#0A090B; --d3-dash:#3C3744; --d3-nb:#111013; --d3-back-rgb:11,10,12; --d3-ln-rgb:88,80,97;
+  --d3-g0:#161419; --d3-g1:#1D1A21; --d3-g2:#24212A; --d3-ls:#2E2A35; --d3-ln:#585061;
+  --d3-t1:#E1DFE6; --d3-t2:#B5B2BC; --d3-t3:#928F99;
+  --d3-g0-rgb:22,20,25; --d3-g1-rgb:29,26,33; --d3-deep-rgb:14,13,16; --d3-t1-rgb:225,223,230;
   --d3-em:#A67BF5; --d3-em-hi:#C19FFA; --d3-em-rgb:166,123,245;
   --d3-em-ink:#59329C; --d3-em-ink-rgb:89,50,156;
   --d3-em-pp:#7245BF; --d3-em-pp-rgb:114,69,191;
@@ -160,10 +160,10 @@ html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="violet"] {
   --d3-on-em:#161124;
 }
 html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="gold"] {
-  --d3-deep:#12100B; --d3-gp:#1E1B14; --d3-gb:#0C0B08; --d3-dash:#4A4530; --d3-nb:#15120E; --d3-back-rgb:14,12,8; --d3-ln-rgb:106,100,71;
-  --d3-g0:#1B1812; --d3-g1:#242017; --d3-g2:#2E2A1D; --d3-ls:#3A3525; --d3-ln:#6A6447;
-  --d3-t1:#E9E5DC; --d3-t2:#C1BAAD; --d3-t3:#9E978A;
-  --d3-g0-rgb:27,24,18; --d3-g1-rgb:36,32,23; --d3-deep-rgb:18,16,11; --d3-t1-rgb:233,229,220;
+  --d3-deep:#100F0D; --d3-gp:#1C1A16; --d3-gb:#0B0B09; --d3-dash:#444137; --d3-nb:#131210; --d3-back-rgb:12,12,10; --d3-ln-rgb:97,94,80;
+  --d3-g0:#191714; --d3-g1:#211F1A; --d3-g2:#2A2821; --d3-ls:#35322A; --d3-ln:#615E50;
+  --d3-t1:#E6E4DF; --d3-t2:#BCB8B2; --d3-t3:#99958F;
+  --d3-g0-rgb:25,23,20; --d3-g1-rgb:33,31,26; --d3-deep-rgb:16,15,13; --d3-t1-rgb:230,228,223;
   --d3-em:#F7B832; --d3-em-hi:#FFD166; --d3-em-rgb:247,184,50;
   --d3-em-ink:#9A6204; --d3-em-ink-rgb:154,98,4;
   --d3-em-pp:#BD7A0A; --d3-em-pp-rgb:189,122,10;

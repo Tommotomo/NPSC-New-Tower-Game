@@ -35,7 +35,7 @@
   } catch { /* The control still works when browser storage is unavailable. */ }
 
   // 리뉴얼 테마의 바탕색(--d3-g0)은 포인트 컬러를 따라 바뀐다.
-  const d3Canvas = {ember:'#1b1512', sky:'#12161b', jade:'#121b18', crimson:'#1b1214', violet:'#15121b', gold:'#1b1812'};
+  const d3Canvas = {ember:'#1b1512', sky:'#141619', jade:'#141917', crimson:'#191415', violet:'#161419', gold:'#191714'};
   function update() {
     const mode = root.dataset.visualTheme === 'd3' ? 'night' : preference || (system.matches ? 'night' : 'day');
     root.dataset.theme = mode;
