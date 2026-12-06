@@ -16,7 +16,7 @@ import { equipmentPanel } from './equipment.js';
 import { chartedPlace } from './map.js';
 import { renderStatusNotebook } from './status-notebook.js';
 import { renderClimberBook, bookDue } from './climber-book.js';
-import { detectWriteMailIntent, mailState, unreadArrivalNotice, visibleInbox } from '../game/mail.js';
+import { detectWriteMailIntent, mailState, visibleInbox } from '../game/mail.js';
 import { chronicleState, pendingChapterSpan } from '../game/chapter-memory.js';
 import { statusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
@@ -807,12 +807,6 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
       : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}${due[id] ? ' · 할 일 있음' : ''}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}${due[id] ? '<i class="scene-dock-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
 }
 
-function mailArrivalBanner(state) {
-  const notice = unreadArrivalNotice(state);
-  if (!notice) return '';
-  return `<div class="scene-mail-banner" role="status"><span>✦ ${h(notice)}</span><button type="button" class="scene-mail-banner-btn" data-act="d3-sheet" data-id="mail">편지함 열기</button></div>`;
-}
-
 export function mailDraftSuggestion(state) {
   const intent = detectWriteMailIntent(state, state?.ui?.draft);
   if (!intent) return '';
@@ -837,7 +831,6 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
       ${scenePopovers(state)}
       <article class="stage-reading" aria-labelledby="stage-reading-title">
         <h2 id="stage-reading-title" class="sr-only">${h(sceneReadingTitle(state))}</h2>
-        ${mailArrivalBanner(state)}
         ${guildSceneBanners(state,{actions:!renewalLayout()})}
         ${newsBellBanner(state)}
         ${sceneEncounterBars(state)}
