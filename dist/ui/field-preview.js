@@ -45,7 +45,7 @@ const kit = document.getElementById('preview-kit');
 const notebook = document.getElementById('preview-status');
 const errorBox = document.getElementById('preview-alert');
 const announcement = document.getElementById('announcement');
-const tabs = ['quests','news','shop','bag','craft'];
+const tabs = ['quests','shop','bag','craft'];
 const requested = new URLSearchParams(location.search).get('view');
 const registrationExample = ['registration','character-guide'].includes(requested);
 let setup = registrationExample ? 'registration' : requested === 'campaign-start' ? 'entry' : '';
@@ -164,7 +164,7 @@ function renderScene() {
   }
   const here = chartedPlace(state,placeById[state.place]);
   const inspect = sceneAction(state);
-  const controls = [scenePopupTriggers(),townShopButton(state),dungeonShopButton(state),stayButton(state)];
+  const controls = [scenePopupTriggers(state),townShopButton(state),dungeonShopButton(state),stayButton(state)];
   const places = routeMap ? mapPlaces(state) : [];
   const plan = routeMap ? mapTravelPlan(state,places,routeMap.selected) : null;
   const route = routeMap ? renderMap({places,current:state.place,visited:state.visited,target:objectiveTargetRoom(state),readonly:true,zoom:state.ui.peekZoom,state,...routeMap}) : '';

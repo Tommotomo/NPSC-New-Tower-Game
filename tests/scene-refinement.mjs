@@ -60,12 +60,16 @@ test('calendar and neighborhood actions move out of the transcript into named po
   assert.doesNotMatch(html,/scene-reticle-frame/u);
   const calendar=html.indexOf('data-scene-popup="schedule"');
   const compass=html.indexOf('data-scene-popup="explore"');
+  const bell=html.indexOf('data-scene-popup="news"');
   const inn=html.indexOf('data-act="inn-open"');
-  assert.ok(calendar>0 && compass>calendar && inn>compass);
+  assert.ok(calendar>0 && compass>calendar && bell>compass && inn>bell);
   const popupHTML=scenePopovers(state);
-  assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,2);
+  assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,3);
   assert.match(popupHTML,/aria-labelledby="scene-schedule-title"/u);
   assert.match(popupHTML,/aria-labelledby="scene-explore-title"/u);
+  // 종루 소식은 보급 창 갈피가 아니라 셋째 장면 팝업이다.
+  assert.match(popupHTML,/aria-labelledby="scene-news-title"/u);
+  assert.match(popupHTML,/data-command="wev-accept"/u);
   // 둘러보기: 한 바퀴를 돌기 전에는 기척 대신 한 바퀴 단추. 일정 · 대기는 일정 팝업에 있다.
   assert.match(popupHTML,/data-command="stroll-sweep"/u);
   for (const item of cityActions(state).filter(item=>/-wait$|dispatch-boat/u.test(item.id))) assert.ok(popupHTML.includes('data-id="'+item.id+'"'));

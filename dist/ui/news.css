@@ -1,0 +1,166 @@
+/* 종루 소식 장면 팝업 「소식」 · 종소리 띠 · 지도 종 표식 · 둘러보기의 사건 기척과 단골 표식
+   (EXPLORE-NEWS-PLAN.md 4.2 · 4.8 · 3.6절). 기본 규칙은 모든 화면 결에서 쓰고, 리뉴얼(d3) 결은 아래에서 덮는다. */
+:is(#game, .kit-preview) .scene-popover .news { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
+:is(#game, .kit-preview) .scene-popover .news :is(h3, p, ul, ol) { margin:0; }
+:is(#game, .kit-preview) .scene-popover .news :is(ul, ol) { padding:0; list-style:none; }
+:is(#game, .kit-preview) .scene-popover .news .icon { display:inline-grid; place-items:center; width:14px; height:14px; flex:none; }
+:is(#game, .kit-preview) .scene-popover .news .icon svg { width:100%; height:100%; }
+:is(#game, .kit-preview) .scene-popover .news button { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
+:is(#game, .kit-preview) .scene-popover .news button:disabled { cursor:default; opacity:.55; }
+
+.scene-popover .news-status { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--ink-secondary); }
+.scene-popover .news-where { font-weight:700; color:var(--ink-primary); }
+.scene-popover .news-when { margin-left:auto; }
+.scene-popover :is(.news-standing, .stroll-standing) { display:inline-flex; align-items:center; gap:6px; }
+.scene-popover .news-standing-dia { display:inline-flex; gap:3px; }
+.scene-popover .news-standing-dia i { width:7px; height:7px; transform:rotate(45deg); border:1px solid currentColor; display:block; }
+.scene-popover .news-standing-dia i.f { background:currentColor; }
+.scene-popover .stroll-atlas { font-size:11.5px; }
+.scene-popover .stroll-atlas.is-done { color:var(--point-text, var(--sub)); font-weight:700; }
+
+.scene-popover .news-group { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.scene-popover .news-hd { display:flex; align-items:baseline; gap:8px; font-size:13px; font-weight:700; }
+.scene-popover .news-hd span { font-weight:400; color:var(--ink-secondary); }
+
+.scene-popover .news-card { border-bottom:1px solid var(--border-hair); }
+.scene-popover .news-card > summary { display:flex; flex-direction:column; gap:4px; padding:10px 0; list-style:none; cursor:pointer; }
+.scene-popover .news-card > summary::-webkit-details-marker { display:none; }
+.scene-popover .news-card[open] { margin:4px 0; padding:2px 14px 12px; border:1px solid var(--sub-border, var(--border-hair)); background:var(--sub-soft, transparent); }
+.scene-popover .news-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px 8px; }
+.scene-popover .news-title { font-size:14px; font-weight:700; line-height:1.45; word-break:keep-all; }
+.scene-popover .news-sub { font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .news-tag { display:inline-flex; align-items:center; height:20px; padding:0 6px; border:1px solid var(--border-strong, var(--sub-border)); font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .news-tag.is-temper[data-temper="urgent"] { border-color:currentColor; color:#B5452B; }
+.scene-popover .news-tag.is-here { border-color:var(--sub); color:var(--point-text, var(--sub)); }
+.scene-popover .news-ticks { display:inline-flex; align-items:center; gap:6px; margin-left:auto; font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .news-ticks > span { display:inline-flex; gap:2px; }
+.scene-popover .news-ticks i { width:6px; height:6px; transform:rotate(45deg); border:1px solid currentColor; display:block; }
+.scene-popover .news-ticks i.f { background:currentColor; }
+.scene-popover .news-ticks.is-now { color:var(--point-text, var(--sub)); font-weight:700; }
+
+.scene-popover .news-body { display:flex; flex-direction:column; gap:10px; padding-top:2px; }
+.scene-popover :is(.news-notice, .news-omen, .news-follows, .news-role, .news-goal) { font-size:12.5px; text-wrap:pretty; word-break:keep-all; }
+.scene-popover :is(.news-omen, .news-follows, .news-role) b { margin-right:8px; font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .news-role small { display:block; font-size:11.5px; color:var(--point-text, var(--sub)); }
+.scene-popover .news-climax { display:flex; align-items:center; gap:6px; font-size:12px; }
+.scene-popover .news-climax b { font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .news-climax.is-now { color:var(--point-text, var(--sub)); font-weight:700; }
+.scene-popover .news-hint { display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .news-hint.is-wait { color:var(--point-text, var(--sub)); }
+.scene-popover .news-hint.is-nominated { color:var(--point-text, var(--sub)); }
+.scene-popover .news-k { display:block; margin-bottom:4px; font-size:11.5px; color:var(--ink-secondary); font-weight:700; }
+.scene-popover .news-block { display:flex; flex-direction:column; gap:4px; }
+
+.scene-popover .news-evidence { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
+.scene-popover .news-ev { display:flex; align-items:center; gap:5px; min-width:0; padding:6px 8px; border:1px solid var(--border-hair); font-size:11.5px; }
+.scene-popover .news-ev b { font-weight:700; }
+.scene-popover .news-ev small { margin-left:auto; color:var(--ink-secondary); }
+.scene-popover .news-ev.is-mine { border-color:var(--sub); }
+.scene-popover .news-ev-bar { display:inline-flex; gap:2px; }
+.scene-popover .news-ev-bar i { width:8px; height:8px; border:1px solid currentColor; display:block; }
+.scene-popover .news-ev-bar i.f { background:currentColor; }
+
+.scene-popover .news-route { display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:start; column-gap:8px; padding:6px 0; border-top:1px solid var(--border-hair); }
+.scene-popover .news-route-kind { font-size:11px; font-weight:700; color:var(--ink-secondary); padding-top:1px; }
+.scene-popover .news-route-text { display:flex; flex-direction:column; gap:1px; min-width:0; font-size:12px; word-break:keep-all; }
+.scene-popover .news-route-text small { font-size:11px; color:var(--ink-secondary); }
+.scene-popover .news-route-note { display:inline-flex; align-items:center; gap:3px; font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .news-route.is-done { opacity:.6; }
+.scene-popover .news-route.is-done .news-route-note { color:var(--point-text, var(--sub)); }
+.scene-popover .news-route.is-fit .news-route-kind { color:var(--point-text, var(--sub)); }
+
+.scene-popover :is(.news-endings, .news-roles) { display:flex; flex-direction:column; }
+:is(#game, .kit-preview) .scene-popover :is(.news-ending, .news-role-btn) { display:flex; flex-direction:column; gap:2px; width:100%; min-height:44px; padding:7px 8px; border:0; border-top:1px solid var(--border-hair); background:transparent; }
+:is(#game, .kit-preview) .scene-popover :is(.news-ending, .news-role-btn):enabled:hover { background:var(--sub-soft, rgba(0,0,0,.04)); }
+.scene-popover :is(.news-ending, .news-role-btn) strong { display:inline-flex; align-items:center; gap:5px; font-size:12.5px; }
+.scene-popover :is(.news-ending, .news-role-btn) small { font-size:11px; color:var(--ink-secondary); }
+.scene-popover .news-ending.is-hidden strong { color:var(--point-text, var(--sub)); }
+.scene-popover .news-role-btn.is-nominated strong { color:var(--point-text, var(--sub)); }
+
+.scene-popover .news-actions { display:flex; flex-wrap:wrap; gap:8px; }
+:is(#game, .kit-preview) .scene-popover .news-btn { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; white-space:nowrap; }
+:is(#game, .kit-preview) .scene-popover .news-btn.is-primary { background:var(--sub); border-color:var(--sub); color:var(--bg-canvas, #fff); font-weight:700; }
+:is(#game, .kit-preview) .scene-popover .news-btn.is-quiet { min-height:30px; padding:0 8px; font-size:11.5px; }
+.scene-popover .news-foot { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding-top:8px; border-top:1px solid var(--border-hair); font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .news-foot > span:first-child { flex:1; min-width:0; }
+.scene-popover .news-foot-actions { display:inline-flex; gap:6px; }
+
+.scene-popover .news-group.is-here { padding:10px 12px; border:1px dashed var(--border-strong, var(--sub-border)); }
+.scene-popover .news-after { display:flex; flex-direction:column; gap:2px; font-size:12px; }
+.scene-popover .news-after small { font-size:11px; color:var(--ink-secondary); }
+.scene-popover .news-empty-line { font-size:12px; color:var(--ink-secondary); }
+
+.scene-popover .news-more { border-top:1px solid var(--border-hair); }
+.scene-popover .news-more > summary { padding:9px 0; font-size:12px; color:var(--ink-secondary); cursor:pointer; }
+.scene-popover .news-chronicle li { display:grid; grid-template-columns:52px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid var(--border-hair); font-size:12px; }
+.scene-popover .news-chronicle small { display:block; font-size:11px; color:var(--ink-secondary); }
+.scene-popover .news-date { font-size:11px; color:var(--ink-secondary); }
+.scene-popover .news-involve { font-size:11.5px; color:var(--point-text, var(--sub)); }
+.scene-popover .news-hidden li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0; font-size:12px; }
+.scene-popover .news-settings { display:flex; flex-direction:column; gap:10px; padding-bottom:8px; }
+.scene-popover .news-setting { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.scene-popover .news-setting.is-stack { flex-direction:column; align-items:stretch; }
+.scene-popover .news-setting small { display:block; font-size:11px; color:var(--ink-secondary); }
+.scene-popover .news-chips { display:flex; flex-wrap:wrap; gap:4px; }
+:is(#game, .kit-preview) .scene-popover :is(.news-chip, .news-switch) { min-height:30px; padding:0 9px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:11.5px; }
+:is(#game, .kit-preview) .scene-popover :is(.news-chip, .news-switch)[aria-pressed="true"] { border-color:var(--sub); color:var(--point-text, var(--sub)); font-weight:700; }
+
+/* 둘러보기 팝업의 사건 기척 */
+.scene-popover .stroll-group.is-event .stroll-hd { color:var(--point-text, var(--sub)); }
+.scene-popover .stroll-kind.is-event { border-color:var(--sub); color:var(--point-text, var(--sub)); }
+.scene-popover .stroll-flag.is-event { font-weight:700; }
+
+/* 장면 종이 위 단추의 점과 종소리 띠 */
+.scene-popup-trigger { position:relative; }
+.scene-popup-dot { position:absolute; top:2px; right:2px; display:inline-grid; place-items:center; min-width:15px; height:15px; padding:0 3px; border-radius:8px; background:var(--sub); color:var(--bg-canvas, #fff); font-size:10px; font-weight:700; line-height:1; pointer-events:none; }
+.scene-popup-dot.is-now { background:#B5452B; }
+.news-bell .icon { display:inline-grid; width:14px; height:14px; vertical-align:-2px; }
+.news-bell.is-climax { border-color:#B5452B; }
+
+/* 지도의 종 표식 */
+.floor-map__bell { position:absolute; top:-9px; left:-9px; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--bg-canvas, #fff); color:var(--ink-secondary); border:1px solid currentColor; pointer-events:none; }
+.floor-map__bell .icon, .floor-map__bell svg { width:11px; height:11px; }
+.floor-map__bell.is-active { color:#B5452B; }
+
+/* ── 리뉴얼(d3) 결: 먹색 팝업 위 종이 면(펼친 소식만) ── */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news { font-family:var(--d3-ui); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-status, .news-sub, .news-ticks, .news-hd span, .news-empty-line, .news-more > summary) { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-where { color:var(--d3-t1); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-standing, .stroll-standing) { color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-hd { font-family:var(--d3-disp) !important; font-weight:600; font-size:14px; color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-card, .news-more, .news-route, .news-chronicle li) { border-color:var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-title { color:var(--d3-t1); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tag { border-color:var(--d3-ln); color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tag.is-temper[data-temper="urgent"] { border-color:#E08A6E; color:#E08A6E; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tag.is-here { border-color:var(--d3-em); color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-ticks.is-now { color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-group.is-here { border-color:var(--d3-ln); color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-after small { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-chip, .news-switch, .news-btn) { border-color:var(--d3-ln); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-chip, .news-switch)[aria-pressed="true"] { border-color:var(--d3-em); color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-setting small { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-involve { color:var(--d3-em); }
+/* 펼친 소식: 종이 면 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] { border:0; background:var(--d3-pp); color:var(--d3-pp-ink); padding:4px 16px 12px; margin:6px 0 2px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-title, .news-notice, .news-goal, .news-route-text, .news-ev, .news-climax) { color:var(--d3-pp-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-sub, .news-k, .news-ticks, .news-hint, .news-route-kind, .news-route-note, .news-route-text small, .news-foot, .news-ev small,
+  .news-omen b, .news-follows b, .news-role b, .news-climax b, .news-ending small, .news-role-btn small) { color:#54483A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-tag, .news-ev, .news-route, .news-foot, .news-ending, .news-role-btn) { border-color:var(--d3-pp-ln); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] .news-tag { color:var(--d3-pp-ink2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-ev.is-mine, .news-tag.is-here) { border-color:var(--d3-em-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-role small, .news-hint.is-wait, .news-hint.is-nominated, .news-climax.is-now, .news-ending.is-hidden strong,
+  .news-role-btn.is-nominated strong, .news-route.is-fit .news-route-kind, .news-route.is-done .news-route-note, .news-ticks.is-now) { color:var(--d3-em-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-ending, .news-role-btn) { color:var(--d3-pp-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-ending, .news-role-btn):enabled:hover { background:rgba(var(--d3-em-ink-rgb),.12); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] .news-btn { border-color:#9A8B73; color:var(--d3-pp-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] .news-btn.is-primary { background:var(--d3-em-ink); border-color:var(--d3-em-ink); color:var(--d3-pp); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card > summary:focus-visible { outline:2px solid var(--d3-em); outline-offset:2px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-group.is-event .stroll-hd,
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-kind.is-event { color:var(--d3-em); border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-kind.is-event { color:var(--d3-em-ink); border-color:var(--d3-em-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-atlas.is-done { color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot { background:var(--d3-em); color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot.is-now { background:#E08A6E; color:#1b1612; }
+/* 리뉴얼 장면 종이 위 단추 줄: 셋째 팝업(소식)이 한 줄에 들도록 간격을 줄이고, 점은 이름 옆에 붙인다. */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions { column-gap:16px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-dot { position:static; margin-left:1px; min-width:14px; height:14px; font-size:9.5px; }

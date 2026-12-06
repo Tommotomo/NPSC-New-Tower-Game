@@ -9,7 +9,7 @@ import {dungeonGoods,dungeonKnot,dungeonShopView,dungeonSupplyBlock} from './dun
 import {dungeonTravelItemUse,useDungeonTravelSupply} from './dungeon-travel-supplies.js';
 import {dungeonExplorationItemUse,useDungeonExplorationSupply} from './dungeon-exploration-supplies.js';
 import {captureTurnDomain,recordTurnCheckpoint} from './turn-rewind.js';
-import {WORLD_EVENT_ACTIONS,performWorldEventAction,validWorldEvents} from './world-events.js';
+import {WORLD_EVENT_ACTIONS,performWorldEventAction,registerWorldEventItemNames,validWorldEvents} from './world-events.js';
 import {validMail} from './mail.js';
 import {GUILD_ACTIONS,performGuildAction,validGuild} from './guild.js';
 import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
@@ -148,6 +148,8 @@ const items = [...trainingItems,...cityItems];
 const byId = new Map(items.map(item => [item.id,item]));
 const townItemsById = new Map([...townShopItems,...dungeonOreItems,...craftedSupplyItems].map(item=>[item.id,decorateItem(item)]));
 const fixedItems = [...items,...townItemsById.values()];
+// 소식 근거 길에서 내미는 물건의 이름.
+registerWorldEventItemNames(id => townItemsById.get(id)?.name);
 const at = (s,place) => s.place === place;
 const found = (s,key) => s.field.discoveries.includes(key);
 const quantity = (s,key) => s.items[key === 'potion' ? PRACTICE.rewardId : prefix+key] || 0;

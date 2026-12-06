@@ -2,14 +2,26 @@ import {escapeHTML as h,popupHead,renderButton} from './shared.js';
 import {schedulePopupContents} from './event-schedules.js';
 import {strollPopupContents} from './stroll.js';
 import {npcGrowthPopupSection} from './scene-activities.js';
+import {newsPopupContents,newsTriggerBadge} from './world-events.js';
 
-const panels = [['schedule','일정','calendar','SCHEDULE'],['explore','둘러보기','compass','EXPLORE']];
+const panels = [['schedule','일정','calendar','SCHEDULE'],['explore','둘러보기','compass','EXPLORE'],['news','소식','bell','NEWS']];
 
-export function scenePopupTriggers() {
-  return panels.map(([kind,label,glyph]) => renderButton({
-    glyph,contentHTML:`<span class="d3-only">${h(label)}</span>`,className:'tower-btn secondary linked-action-btn scene-popup-trigger',
-    attrs:`data-scene-popup="${kind}" aria-label="${label}" title="${label}" aria-haspopup="dialog" aria-expanded="false" aria-controls="scene-${kind}-popup"`,
-  })).join('');
+export function scenePopupTriggers(state=null) {
+  return panels.map(([kind,label,glyph]) => {
+    const badge = kind==='news' && state ? newsTriggerBadge(state) : null;
+    const title = badge ? label+(badge.now ? ' · 절정' : ' · 새 소식 '+badge.text+'건') : label;
+    return renderButton({
+      glyph,contentHTML:`<span class="d3-only">${h(label)}</span>${badge ? `<span class="scene-popup-dot${badge.now ? ' is-now' : ''}" aria-hidden="true">${h(badge.text)}</span>` : ''}`,
+      className:'tower-btn secondary linked-action-btn scene-popup-trigger',
+      attrs:`data-scene-popup="${kind}" aria-label="${h(title)}" title="${h(title)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="scene-${kind}-popup"`,
+    });
+  }).join('');
+}
+
+function panelContents(state,kind,action) {
+  if (kind==='schedule') return schedulePopupContents(state,action)+npcGrowthPopupSection(state,action);
+  if (kind==='news') return newsPopupContents(state);
+  return strollPopupContents(state,action);
 }
 
 export function scenePopovers(state,action='discover-city') {
@@ -17,7 +29,7 @@ export function scenePopovers(state,action='discover-city') {
   return `<div class="scene-popovers" data-scene-popup-context="${h(context)}">`+panels.map(([kind,label,,code]) =>
     `<section id="scene-${kind}-popup" class="scene-popover scene-${kind}-popover" data-scene-popover="${kind}" popover="manual" role="dialog" aria-modal="false" aria-labelledby="scene-${kind}-title" tabindex="-1">
       ${popupHead({titleId:`scene-${kind}-title`,code,titleHTML:label,closeLabel:`${label} 닫기`,closeAttrs:'data-scene-popup-close'})}
-      <div class="scene-popover-body">${kind==='schedule' ? schedulePopupContents(state,action)+npcGrowthPopupSection(state,action) : strollPopupContents(state,action)}</div>
+      <div class="scene-popover-body">${panelContents(state,kind,action)}</div>
     </section>`).join('')+'</div>';
 }
 

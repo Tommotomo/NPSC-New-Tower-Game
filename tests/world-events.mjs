@@ -6,6 +6,9 @@ import {performFieldAction} from '../dist/game/field-kit.js';
 import {MAX_ACCEPTED_WORLD_EVENTS,acceptedWorldEvents,validWorldEvents,worldEventsView} from '../dist/game/world-events.js';
 import {WORLD_EVENT_ARCHETYPES,WORLD_EVENT_SEASONALS} from '../dist/game/world-event-data.js';
 import {fieldCommand,fieldKitPanel} from '../dist/ui/field-kit.js';
+import {newsBellBanner,newsPopupContents,newsTriggerBadge} from '../dist/ui/world-events.js';
+import {scenePopupTriggers} from '../dist/ui/scene-popovers.js';
+import {moveTo} from '../dist/game/engine.js';
 
 const start=()=>createGame({name:'소식 검수'});
 const days=(state,count)=>{for(let i=0;i<count;i++) advanceWorldClock(state,1440);return state;};
@@ -79,7 +82,7 @@ test('seasonal events open on the third of their month and on the first day when
   assert.equal(worldEventsView(state).open.some(event=>event.seasonal),false);
 });
 
-test('accepting needs a listed role, records one journal line, and keeps the event open past its deadline',()=>{
+test('accepting needs a listed role, records one journal line, and a paused clock keeps the event waiting past its deadline',()=>{
   let state=start();
   const event=worldEventsView(state).open[0];
   assert.throws(()=>act(state,'wev-accept',event.id,'nobody'),/역할/);
@@ -90,24 +93,33 @@ test('accepting needs a listed role, records one journal line, and keeps the eve
   assert.equal(state.log.length,lines+1);
   assert.equal(state.log.at(-1).worldEvent.action,'accept');
   assert.equal(state.turn,turn);assert.equal(state.clock.elapsedMinutes,minutes);
+  act(state,'wev-setting','paused:1');
   state=reload(state);
   days(state,30);
   const view=worldEventsView(state);
   const card=view.accepted.find(row=>row.id===event.id);
-  assert.ok(card?.overdue);
-  assert.equal(card.stages[0].current,true);
+  assert.equal(card.status,'accepted');
+  assert.ok(card.overdue);
+  assert.equal(card.ticks.paused,true);
+  assert.ok(card.start);
   assert.equal(view.chronicle.some(row=>row.id===event.id),false);
 });
 
-test('realtime deadlines lapse accepted events into the chronicle without any penalty',()=>{
+test('urgent and normal events keep their clock after acceptance and lapse into the chronicle without any penalty',()=>{
   const state=start();
-  const event=worldEventsView(state).open[0];
-  act(state,'wev-accept',event.id,event.roles[1].id);
-  act(state,'wev-setting','realtime:1');
+  let event=null;
+  for (let i=0;i<30 && !event;i++) {
+    event=worldEventsView(state).open.find(row=>row.temper.id!=='slow');
+    if (!event) days(state,1);
+  }
+  assert.ok(event);
+  assert.ok(event.climax.clocked && event.climax.text.length>0);
+  act(state,'wev-accept',event.id,event.roles[1]?.id || event.roles[0].id);
   const coins=state.field.coins;
-  days(state,10);
+  days(state,event.daysLeft+2);
   const view=worldEventsView(state);
-  assert.equal(view.accepted.length,0);
+  assert.equal(view.activeCount,0);
+  assert.equal(view.accepted.find(row=>row.id===event.id).status,'lapsed');
   const row=view.chronicle.find(entry=>entry.id===event.id);
   assert.equal(row.lapsed,true);
   assert.match(row.line,/끝까지 함께하지 못했다/);
@@ -117,6 +129,7 @@ test('realtime deadlines lapse accepted events into the chronicle without any pe
 test('at most three events can be accepted at once and leaving one frees a slot',()=>{
   const state=start();
   act(state,'wev-setting','cadence:2');
+  act(state,'wev-setting','paused:1');
   const accepted=[];
   for (let round=0;accepted.length<MAX_ACCEPTED_WORLD_EVENTS+1 && round<20;round++) {
     for (const event of worldEventsView(state).open) {
@@ -140,6 +153,7 @@ test('at most three events can be accepted at once and leaving one frees a slot'
 
 test('leaving an accepted event after its deadline resolves it, leaving earlier returns it to the board',()=>{
   const state=start();
+  act(state,'wev-setting','paused:1');
   const event=worldEventsView(state).open[0];
   act(state,'wev-accept',event.id,event.roles[0].id);
   act(state,'wev-abandon',event.id);
@@ -188,12 +202,31 @@ test('turning news off stops new events, keeps accepted ones, and categories fil
   assert.equal(validWorldEvents(state.field.worldEvents),true);
 });
 
-test('settings for rumors default off and can be switched on',()=>{
+test('settings for rumors and the paused clock default off and can be switched on',()=>{
   const state=start();
   assert.equal(worldEventsView(state).settings.rumors,false);
+  assert.equal(worldEventsView(state).settings.paused,false);
   act(state,'wev-setting','rumors:1');
+  act(state,'wev-setting','paused:1');
   assert.equal(worldEventsView(state).settings.rumors,true);
+  assert.equal(worldEventsView(state).settings.paused,true);
+  assert.throws(()=>act(state,'wev-setting','paused:1'),/이미/);
   assert.equal(validWorldEvents(reload(state).field.worldEvents),true);
+});
+
+test('older books get a clock start on load, so events accepted before the update keep waiting',()=>{
+  const state=start();
+  const event=worldEventsView(state).open.find(row=>row.temper.id!=='slow') || worldEventsView(state).open[0];
+  act(state,'wev-accept',event.id,event.roles[0].id);
+  delete state.field.worldEvents.clockFrom;
+  delete state.field.worldEvents.paused;
+  delete state.field.worldEvents.heard;
+  assert.equal(validWorldEvents(state.field.worldEvents),true);
+  days(state,2);
+  const restored=reload(state);
+  assert.equal(restored.field.worldEvents.clockFrom,3);
+  days(restored,20);
+  assert.equal(worldEventsView(restored).accepted.find(row=>row.id===event.id).status,'accepted');
 });
 
 test('older saves start their news on the day they are first opened, without back-filled history',()=>{
@@ -214,6 +247,9 @@ test('malformed books fail validation',()=>{
     book=>{book.epochs.push({fromDay:1,cadence:3,categories:[]});},
     book=>{book.hidden=['nope'];},
     book=>{book.rumors='yes';},
+    book=>{book.paused='yes';},
+    book=>{book.clockFrom=0;},
+    book=>{book.heard=['nope'];},
   ];
   for (const change of bad) {
     const copy=structuredClone(state);
@@ -223,19 +259,31 @@ test('malformed books fail validation',()=>{
   }
 });
 
-test('the field kit news tab renders role buttons that send the chosen role',()=>{
+test('news moved from the field kit to a scene popup with a bell banner and a badge on its button',()=>{
   const state=start();
-  const html=fieldKitPanel(state,'news');
-  assert.match(html,/aria-selected="true"[^>]*data-id="news"/);
-  assert.match(html,/종루 소식/);
+  assert.doesNotMatch(fieldKitPanel(state,'news'),/종루 소식|data-id="news"/);
   const event=worldEventsView(state).open[0];
+  const html=newsPopupContents(state);
   const role=event.roles[0];
   assert.ok(html.includes(`data-command="wev-accept" data-id="${event.id}"`));
   assert.ok(html.includes(`data-role="${role.id}"`));
+  assert.match(html,/data-popover-stay/);
   const command=fieldCommand({command:'wev-accept',id:event.id,revision:String(state.field.revision),role:role.id},null);
   assert.equal(command.role,role.id);
+  // 소식이 걸린 마을에 들어서면 장면 위에 종소리 한 줄. 알겠다를 누르면 접힌다.
+  const there=start();
+  const notice=worldEventsView(there).open[0];
+  try { moveTo(there,notice.place); } catch { there.place=notice.place; }
+  const bell=newsBellBanner(there);
+  assert.match(bell,/종루에서 종이 세 번 울린다/);
+  assert.match(bell,/data-scene-popup="news"/);
+  assert.ok(newsTriggerBadge(there));
+  assert.match(scenePopupTriggers(there),/scene-popup-dot/);
+  act(there,'wev-heard',notice.id);
+  assert.doesNotMatch(newsBellBanner(there),new RegExp(notice.title));
+  assert.throws(()=>act(there,'wev-heard',notice.id),/이미 들은/);
   performFieldAction(state,command);
-  const after=fieldKitPanel(state,'news');
+  const after=newsPopupContents(state);
   assert.match(after,/참여 중/);
   assert.match(after,/손 떼기/);
   assert.doesNotMatch(fieldKitPanel(state,'quests'),/종루 소식/);

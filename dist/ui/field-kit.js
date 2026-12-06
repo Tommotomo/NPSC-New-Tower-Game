@@ -10,10 +10,10 @@ import {renderMoney} from './money.js';
 import {bagEquipmentControl, itemChoiceControls} from './equipment.js';
 import {blacksmithPane} from './blacksmith.js';
 import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.js';
-import {worldEventsPane, worldEventsTabBadge, worldEventsTitle} from './world-events.js';
 
-const tabs = [['quests','의뢰'], ['news','소식'], ['shop','상점'], ['bag','가방'], ['craft','제작·강화']];
-// 리뉴얼: 의뢰는 등반자 수첩 Ⅲ(인연 · 기록)에서 받고 끝낸다. 여기에는 소식·상점·가방·제작만 남는다.
+// 종루 소식은 장면 팝업 「소식」으로 옮겼다(EXPLORE-NEWS-PLAN.md 결정 6).
+const tabs = [['quests','의뢰'], ['shop','상점'], ['bag','가방'], ['craft','제작·강화']];
+// 리뉴얼: 의뢰는 등반자 수첩 Ⅲ(인연 · 기록)에서 받고 끝낸다. 여기에는 상점·가방·제작만 남는다.
 const renewal = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
 const shownTabs = () => renewal() ? tabs.filter(([key]) => key !== 'quests') : tabs;
 const statusNames = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료'};
@@ -100,9 +100,6 @@ function kitBar(state, model, tab, shop) {
     title = '등반자의 가방';
     const total = model.bag.reduce((sum,item) => sum + item.quantity, 0);
     sub = '소지품 ' + gameNumber('bag:kinds',model.bag.length) + '종 · 총 ' + gameNumber('bag:total',total) + '개';
-  } else if (tab === 'news') {
-    ({title, sub} = worldEventsTitle(state));
-    sub = h(sub);
   } else if (tab === 'craft') {
     title = '현장 제작 · 장비 강화';
     const craftable = (model.recipes || []).filter(r => r.craftable).length;
@@ -938,7 +935,6 @@ function kitTabsNav(id, current, model, state) {
     shop: wornCount ? {text: `수리 ${wornCount}`} : null,
     bag: bagKinds ? {text: String(bagKinds)} : null,
     craft: craftReady ? {text: String(craftReady), ready: true} : null,
-    news: state ? worldEventsTabBadge(state) : null,
   };
   const prefix = h(id);
   const buttons = shownTabs().map(([key, text]) => {
@@ -967,7 +963,6 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
   const nav = kitTabsNav(id, current, model, state);
   const viewOpts = {search, usableOnly, sort};
   const pane = current === 'quests' ? questList(model,state.place,category)
-    : current === 'news' ? worldEventsPane(state)
     : current === 'craft' ? craftAndEnhancePane(model,category)
     : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`)
     : current === 'shop' && model.mago ? magoStock(model, tradeMode, category, selectedShopItem)

@@ -30,6 +30,7 @@ import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindCo
 import { playerEditor, playerAnswers } from './player-editor.js';
 import { GAME_SETTINGS_ICON } from './game-settings.js';
 import {scenePopupTriggers,scenePopovers} from './scene-popovers.js';
+import {newsBellBanner} from './world-events.js';
 import {guildSceneActions,guildSceneBanners,guildSceneButton} from './guild.js';
 import { companionProfilePicker, partyControls, partySizeText } from './party-controls.js';
 import { castIdentityKnown, partyPerson, partyRoster, storyIntroduction } from '../game/party.js';
@@ -565,8 +566,8 @@ function sceneLinkedActions(state) {
     contentHTML:`${icon('flame')}<span>모닥불</span>`,
   });
   return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${renewalLayout()
-    ? inspectBtn+guildSceneButton(state)+townInnButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers()
-    : inspectBtn+guildSceneButton(state)+scenePopupTriggers()+townInnButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
+    ? inspectBtn+guildSceneButton(state)+townInnButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
+    : inspectBtn+guildSceneButton(state)+scenePopupTriggers(state)+townInnButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
 }
 
 export function sceneArtwork(state,{controls=true}={}) {
@@ -837,6 +838,7 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
         <h2 id="stage-reading-title" class="sr-only">${h(sceneReadingTitle(state))}</h2>
         ${mailArrivalBanner(state)}
         ${guildSceneBanners(state,{actions:!renewalLayout()})}
+        ${newsBellBanner(state)}
         ${sceneEncounterBars(state)}
         <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
       </article>

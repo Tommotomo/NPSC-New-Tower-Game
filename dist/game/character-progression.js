@@ -4,6 +4,7 @@ import {STAT_FIELDS} from './stat-fields.js';
 import {DISTRICT_FIRST_VISIT_XP,visitedDistricts} from './district-state.js';
 import {initialNpcGrowth} from './npc-progression.js';
 import {jobQuestBonusXp} from './job-quest-data.js';
+import {worldEventXp} from './world-event-xp.js';
 
 // Keep progression queries independent of scenes, equipment and the NPC roster.
 export const JOB_STAGE_LEVELS = [1,15,30,50,75,100,150,MAX_LEVEL];
@@ -11,17 +12,12 @@ export const JOB_STAGE_LEVELS = [1,15,30,50,75,100,150,MAX_LEVEL];
 // Permanent receipts survive revisions, interrupted scenes and pre-career saves.
 // Reopening a notebook or replaying a resolved encounter never awards XP again.
 export function earnedXp(state) {
-  const events = new Set(), firstVisits = new Set(), findings = new Set(), worldStages = new Set(), worldEnds = new Set(), guildRescues = new Set(), guildExpeditions = new Set(), guildArticles = new Set();
+  const events = new Set(), firstVisits = new Set(), findings = new Set(), guildRescues = new Set(), guildExpeditions = new Set(), guildArticles = new Set();
   // 둘러보기(stroll.js) 영수증. 이야기는 등급만큼 가감, 거리 기척은 받은 몫 전체. 같은 영수증은 한 번만.
   const strolls = new Map();
   for (const line of state.log || []) {
     if (line?.role !== 'system') continue;
     if (line.stroll && typeof line.cityEvent === 'string' && Number.isSafeInteger(line.stroll.xp) && Math.abs(line.stroll.xp) <= 100) strolls.set(line.cityEvent,line.stroll.xp);
-    // 종루 소식 단계 영수증. 같은 사건의 같은 단계와 결말은 한 번만 센다.
-    if (line.worldEvent?.action === 'stage' && typeof line.worldEvent.id === 'string') {
-      worldStages.add(line.worldEvent.id+':'+line.worldEvent.stage);
-      if (line.worldEvent.resolved) worldEnds.add(line.worldEvent.id);
-    }
     // 길드 구조 의뢰는 인계 영수증 한 줄로 한 번 센다.
     if (line.guildRescue?.step === 4 && typeof line.guildRescue.id === 'string') guildRescues.add(line.guildRescue.id);
     if (line.guildExpedition?.done && typeof line.guildExpedition.id === 'string') guildExpeditions.add(line.guildExpedition.id);
@@ -36,7 +32,7 @@ export function earnedXp(state) {
       + Object.values(field.quests || {}).filter(q=>q === 'claimed').length)
     + 25 * ((tower.observedFloors?.length || 0) + (field.discoveries?.length || 0))
     + 60 * events.size + FIRST_VISIT_XP * firstVisits.size + RP_DISCOVERY_XP * findings.size
-    + 25 * worldStages.size + 100 * worldEnds.size + 100 * (guildRescues.size + guildExpeditions.size) + 25 * guildArticles.size
+    + worldEventXp(state.log || []) + 100 * (guildRescues.size + guildExpeditions.size) + 25 * guildArticles.size
     + [...strolls.values()].reduce((sum,xp) => sum+xp, 0)
     // 마을 안 구역은 처음 들어설 때 한 번 원정 XP를 준다.
     + DISTRICT_FIRST_VISIT_XP * visitedDistricts(state).size

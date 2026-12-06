@@ -16,7 +16,8 @@ import {refreshArrivalQuests} from './board-quests.js';
 import {includeScenePeople,scenePerson,travellingParty} from './party.js';
 import {npcGrowthActions} from './npc-activities.js';
 import {inSpecialRoom,specialRoomActions} from './special-rooms.js';
-import {districtActions,districtEventBlock,districtGoFor,exitDistrict} from './districts.js';
+import {districtActions,districtEventBlock,districtGoFor,EVENT_DISTRICTS,exitDistrict} from './districts.js';
+import {registerTownStories} from './town-standing.js';
 import {catActions,noteCatEncounter} from './cats.js';
 import {awardNpcXp} from './npc-progression.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
@@ -777,6 +778,7 @@ function settleCityEncounter(state,id,encounter,way) {
   // 둘러보기 방식의 등급은 턴이 넘어가기 전 상태(능력치 · 동행 · 이번 시간대의 한 바퀴)로 정한다.
   const stroll = encounter.strollCue ? strollSettlement(state,encounter,way) : null;
   if (stroll?.coins && !Number.isSafeInteger(state.field.coins + stroll.coins)) throw Error('보유금이 저장 한도에 도달했어.');
+  if (stroll?.consume && !(state.items?.[stroll.consume] > 0)) throw Error('내밀 물건이 가방에 없어.');
   const beforePlace = state.place;
   const beforeDeparture = encounter.retreatTo ? localPeopleAtDeparture(state) : null;
   const beforeResources=playResourceValues(state);
@@ -806,6 +808,8 @@ function settleCityEncounter(state,id,encounter,way) {
   const settledResources=['hp','mp'].filter(key=>afterResources[key]!==beforeResources[key]);
   state.turn++;
   if (stroll?.coins) state.field.coins += stroll.coins;
+  // 사건 근거 길에서 내민 물건은 그 자리에서 건넨다.
+  if (stroll?.consume) state.items[stroll.consume]--;
   const elapsed = beforePlace !== state.place
     ? encounter.travelMinutes ?? travelMinutes(beforePlace, state.place, [])
     : stroll ? stroll.approach.minutes
@@ -841,6 +845,7 @@ function settleCityEncounter(state,id,encounter,way) {
     {...base,id:crypto.randomUUID(),role:'system',text:receipt,cityEvent:encounter.resultEvent || id,people,
       npcParticipants:participants,
       ...(stroll ? {stroll:stroll.stroll} : {}),
+      ...(stroll?.worldEvent ? {worldEvent:stroll.worldEvent} : {}),
       ...(encounter.affinityShift ? {affinityShift:encounter.affinityShift} : {}),
       ...(encounter.combatHit ? {combatHit:encounter.combatHit} : {}),
       ...(encounter.enemyStrike ? {enemyStrike:encounter.enemyStrike} : {}),
@@ -872,3 +877,18 @@ function settleCityEncounter(state,id,encounter,way) {
   }
   syncCharacterLevel(state);
 }
+
+// 단골 표식과 마을 도감이 쓰는 마을 이야기 목록. 조건이 붙어 영영 못 볼 수도 있는 사건(가르는 사건 · 조건부 초대)은 칸에서 뺀다.
+registerTownStories(() => {
+  const index = new Map();
+  const town = id => {
+    const place = placeById[id];
+    return place && place.region && (place.towerFloor == null || place.towerFloor === 0);
+  };
+  for (const [id, entry] of Object.entries(encounters)) {
+    if (!town(entry.place) || entry.excludes?.length || entry.available) continue;
+    index.set(id, {town:entry.place, zone:EVENT_DISTRICTS[id] || entry.place, label:entry.label});
+  }
+  for (const visit of castVisits) if (town(visit.place)) index.set(visit.id, {town:visit.place, zone:visit.place, label:visit.label});
+  return index;
+});

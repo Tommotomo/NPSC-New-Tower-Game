@@ -2,6 +2,26 @@ import {discoveryAtlas, searchDiscovery} from '../game/discovery-atlas.js';
 import {escapeHTML as h} from './shared.js';
 import {PLACES} from '../game/data.js';
 import {chartedPlace} from './map.js';
+import {atlasMementos,STANDING_TOWNS,townAtlas,townStanding} from '../game/town-standing.js';
+
+// 마을 도감: 다녀온 마을의 구역마다 칸(이야기 · 거리 기척 · 숨은 곳)을 채운다. 다 채우면 구역 기념물.
+function townRows(state) {
+  const visited = new Set(state.visited || []);
+  const mementos = new Set(atlasMementos(state).map(row => row.zone));
+  const rows = [];
+  for (const town of STANDING_TOWNS()) {
+    if (!visited.has(town)) continue;
+    const place = PLACES.find(row => row.id === town);
+    const standing = townStanding(state, town);
+    for (const zone of townAtlas(state, town)) {
+      const seen = zone.cells.filter(cell => cell.seen).map(cell => cell.label);
+      rows.push({id:'town.'+zone.id, zoneId:town, title:(place?.name || town)+' · '+zone.name, status:zone.complete ? '완성' : zone.seen+' / '+zone.total,
+        text:[standing.label+(standing.count ? ' · 한 일 '+standing.count : ''), mementos.has(zone.id) ? '구역 기념물 · '+zone.name+' 표지' : '', ...seen.slice(0, 6)].filter(Boolean).join('\n')});
+    }
+  }
+  return rows;
+}
+const atlasOf = state => ({...discoveryAtlas(state), towns:townRows(state)});
 
 // 리뉴얼(D-3) 도감 오른쪽: 다녀온 곳의 그림을 포스터 카드로 펼친다. 다른 화면 결에서는 숨긴다.
 function posterFan(state) {
@@ -14,7 +34,7 @@ function posterFan(state) {
   return cards.length ? `<ul class="atlas-posters d3-only" aria-label="다녀온 곳 그림">${cards.join('')}</ul>` : '';
 }
 
-const sections = {zones:'구역',floors:'층',monsters:'몬스터',loot:'전리품'};
+const sections = {zones:'구역',floors:'층',monsters:'몬스터',loot:'전리품',towns:'마을'};
 const pageSize = 12;
 let owner = '', view;
 
@@ -27,7 +47,7 @@ function current(state) {
 }
 
 function resultList(state,settings) {
-  const all = searchDiscovery(discoveryAtlas(state),settings);
+  const all = searchDiscovery(atlasOf(state),settings);
   const last = Math.max(0,Math.ceil(all.length/pageSize)-1);
   settings.page = Math.min(last,Math.max(0,settings.page));
   const rows = all.slice(settings.page*pageSize,(settings.page+1)*pageSize);
@@ -40,7 +60,7 @@ function resultList(state,settings) {
 function contents(state,v) {
   return `<div class="atlas-tabs" role="group" aria-label="도감 분류">${Object.entries(sections).map(([id,label])=>
     `<button type="button" class="atlas-filter-btn" data-atlas-tab="${id}" aria-pressed="${id===v.tab}">${label}</button>`).join('')}</div>
-    <label class="atlas-search-field"><span class="sr-only">도감 검색</span><input type="search" maxlength="80" data-atlas-query value="${h(v.query)}" placeholder="구역·층수·몬스터·전리품 검색"></label>
+    <label class="atlas-search-field"><span class="sr-only">도감 검색</span><input type="search" maxlength="80" data-atlas-query value="${h(v.query)}" placeholder="구역·층수·몬스터·전리품·마을 검색"></label>
     <div data-atlas-results>${resultList(state,v)}</div>`;
 }
 
