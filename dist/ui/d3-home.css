@@ -88,9 +88,9 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter-row { line-height:16px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter[data-tone="xp"] { display:none; }
 
-/* 가운데: 장면은 뜯긴 종이 한 장. 종이 가장자리가 칸 선에 오도록 상자를 밖으로 민다(왼 5 · 위 8 · 오른 12 · 아래 12) */
+/* 가운데: 장면은 뜯긴 종이 한 장. 글을 오래 읽는 면이라 종이의 잔결을 절반으로 줄인 판(sheet-soft)을 쓴다. 종이 가장자리가 칸 선에 오도록 상자를 밖으로 민다(왼 5 · 위 8 · 오른 12 · 아래 12) */
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene { isolation:isolate; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene::before { content:"" !important; display:block !important; position:static !important; inset:auto !important; width:auto !important; height:auto !important; opacity:1 !important; background:none !important; transform:none !important; grid-column:1; grid-row:1 / 4; z-index:-1; margin:-8px -12px -12px -5px; border:30px solid transparent; border-image:url("../assets/d3/sheet.webp") 9% 9% 8% 9% fill / 30px stretch; filter:drop-shadow(0 22px 34px rgba(0,0,0,.5)); pointer-events:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene::before { content:"" !important; display:block !important; position:static !important; inset:auto !important; width:auto !important; height:auto !important; opacity:1 !important; background:none !important; transform:none !important; grid-column:1; grid-row:1 / 4; z-index:-1; margin:-8px -12px -12px -5px; border:30px solid transparent; border-image:url("../assets/d3/sheet-soft.webp") 9% 9% 8% 9% fill / 30px stretch; filter:drop-shadow(0 22px 34px rgba(0,0,0,.5)); pointer-events:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene #scene-reading-scroll.stage-prose { margin-bottom:22px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage .scene-integrated-banner,
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-stage .linked-actions,
@@ -180,4 +180,37 @@
 /* 좁은 화면에서는 예전 배치를 그대로 쓴다. 넓은 화면 전용 단추는 감춘다. */
 @media (max-width:960px) {
   html[data-visual-theme="d3"] :is(.top-purse,.d3-choices-toggle,.d3-menu,.d3-party-panel) { display:none !important; }
+}
+
+/* 오른쪽 메뉴(윗줄 지갑·설정·안내·소리, 지도 도구, 장소 카드, 곁에 있는 이들): 올리면 색이 천천히 바뀌고 살짝 움직인다. */
+@media (min-width:961px) and (hover:hover) {
+  html[data-skin="field"][data-visual-theme="d3"] #game :is(.top-purse,.top-util-group .topbutton,.floor-map__search-toggle,.floor-map__here-btn,.floor-map__wide,.floor-map__zoom button,.dest-atlas-btn,.presence-summary) {
+    transition:color .28s ease, background-color .28s ease, border-color .28s ease, translate .32s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .top-purse :is(b,span,i) { transition:color .28s ease; }
+  /* 네모 단추는 위로 2px 떠오르며 주황 테두리 */
+  html[data-skin="field"][data-visual-theme="d3"] #game :is(.top-util-group .topbutton,.floor-map__search-toggle,.floor-map__here-btn,.floor-map__zoom button):not(:disabled):hover {
+    translate:0 -2px; border-color:var(--d3-em) !important; color:var(--d3-em) !important; box-shadow:0 6px 14px rgba(0,0,0,.35);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .top-purse:hover { translate:0 -2px; }
+  /* 글 단추(넓게 ↗, 자료·도감 ↗)와 사람 줄은 오른쪽으로 살짝 */
+  html[data-skin="field"][data-visual-theme="d3"] #game :is(.floor-map__wide,.dest-atlas-btn):hover { translate:3px 0; color:var(--d3-em) !important; border-color:var(--d3-em) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .presence-summary:hover { translate:3px 0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game :is(.top-purse,.top-util-group .topbutton,.floor-map__search-toggle,.floor-map__here-btn,.floor-map__wide,.floor-map__zoom button,.dest-atlas-btn,.presence-summary):active { translate:0 0; transition-duration:.08s !important; box-shadow:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-visual-theme="d3"] #game :is(.top-purse,.top-util-group .topbutton,.floor-map__search-toggle,.floor-map__here-btn,.floor-map__wide,.floor-map__zoom button,.dest-atlas-btn,.presence-summary) { translate:none !important; }
+}
+/* 마우스로 누른 단추에는 초점 테두리·그림자를 남기지 않는다. (글쇠로 옮긴 초점은 그대로 보인다) */
+html[data-visual-theme="d3"] #game :is(button,a,summary,[role="button"],[tabindex]):focus:not(:focus-visible) { outline:none !important; box-shadow:none; }
+html[data-visual-theme="d3"] #game wa-select:not(:focus-visible)::part(combobox) { outline:none; box-shadow:none; }
+
+/* 오른쪽 지도 아랫줄: 기호(지금·목표·다녀온 곳·곁방·구역)를 한 줄에 다 보이고, 배율 조절은 지도 그림의 오른쪽 아래 모서리로 옮긴다. */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__panel { position:relative; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key { flex:1 1 auto; min-width:0; display:flex; flex-wrap:nowrap; justify-content:space-between; gap:8px; white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom { position:absolute; z-index:3; right:8px; bottom:36px; display:flex; align-items:center; gap:2px; height:28px; padding:0 2px; border:1px solid var(--d3-ln); background:rgba(18,14,11,.88); box-shadow:0 4px 12px rgba(0,0,0,.4); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>span { min-width:40px; text-align:center; font-size:11.5px; color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button { width:22px; height:22px; display:grid; place-items:center; padding:0; border:1px solid transparent; background:none; color:var(--d3-t1); font-size:13px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button:disabled { color:var(--d3-t3); opacity:.5; }
 }

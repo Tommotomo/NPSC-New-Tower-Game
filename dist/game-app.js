@@ -1420,15 +1420,49 @@ function bookPageForPanel(id,trigger) {
   if (id === 'field' && (trigger?.dataset?.questId || (trigger ? trigger.dataset.fieldTab === 'quests' : fieldTab === 'quests'))) return 'quest';
   return null;
 }
-// 수첩이 닫혀 있다가 열릴 때만, 책이 오른쪽에서 왼쪽으로 밀려 들어온다. (쪽을 넘길 때는 움직이지 않는다)
+// 마우스로 창이나 수첩을 닫으면 코드가 초점을 원래 단추로 돌려준다. 이때 브라우저가 그 단추에 초점 표시(테두리·강조)를
+// 붙이는데, 마우스 사용자에게는 「눌린 채 남은 단추」로 보인다. 마지막 조작이 마우스였다면 메인 화면 단추의 그 초점은 놓는다.
+// 글쇠로 조작하던 중에는 그대로 둔다.
+let pointerModality = false;
+addEventListener('pointerdown', () => { pointerModality = true; }, true);
+addEventListener('keydown', event => { if (!event.metaKey && !event.ctrlKey && !event.altKey) pointerModality = false; }, true);
+document.addEventListener('focusin', event => {
+  const el = event.target;
+  if (!pointerModality || !renewalWindows() || !(el instanceof HTMLElement) || !el.closest('#game')) return;
+  if (el.matches('input,textarea,select,[contenteditable],wa-select,wa-option') || el.closest('dialog,.play-window,#play-status-rail')) return;
+  requestAnimationFrame(() => { if (pointerModality && document.activeElement === el && el.matches(':focus-visible')) el.blur(); });
+});
+
+// 수첩이 닫혀 있다가 열릴 때만, 책이 오른쪽에서 사선으로 베어 들어온다. (쪽을 넘길 때는 움직이지 않는다)
+let bookLeaving = null;
+const bookMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 function slideBookIn() {
   const book = $('play-status-rail');
-  if (!book?.classList.contains('climber-book') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  book.classList.remove('cb-entering');
+  if (!book?.classList.contains('climber-book') || !bookMotion()) return;
+  book.classList.remove('cb-entering', 'cb-leaving');
   void book.offsetWidth;
   book.classList.add('cb-entering');
   const done = event => { if (event.target === book) { book.classList.remove('cb-entering'); book.removeEventListener('animationend', done); } };
   book.addEventListener('animationend', done);
+}
+// 닫을 때는 내용이 먼저 흩어지고 책이 오른쪽으로 베여 나간 뒤에 실제로 닫는다.
+function closeBook(after = null) {
+  const book = $('play-status-rail');
+  const finish = () => {
+    bookLeaving = null;
+    notebookOpen = false;
+    show();
+    after?.();
+  };
+  if (!notebookOpen || !book?.classList.contains('climber-book') || !bookMotion()) { finish(); return; }
+  book.classList.remove('cb-entering');
+  book.classList.add('cb-leaving');
+  // 책의 퇴장 움직임이 끝나면 닫는다. 움직임 이벤트가 오지 않는 경우를 대비해 시간으로도 한 번 더 닫는다.
+  let closed = false;
+  const once = () => { if (closed) return; closed = true; clearTimeout(bookLeaving); book.removeEventListener('animationend', onEnd); finish(); };
+  const onEnd = event => { if (event.target === book && event.animationName === 'cb-out') once(); };
+  book.addEventListener('animationend', onEnd);
+  bookLeaving = setTimeout(once, 900);
 }
 
 function openBook(page,trigger=null) {
@@ -2605,11 +2639,12 @@ document.addEventListener('click',async event => {
   // 리뉴얼: 오른쪽 아래 문양 단추가 등반자 수첩을 창처럼 띄우고 닫는다.
   if (action === 'd3-sheet') {
     sfx.play('click');
+    if (bookLeaving) return;
     const wasOpen = notebookOpen;
-    if (notebookOpen && statusTab === id) notebookOpen = false;
-    else { statusTab = id || 'status'; notebookOpen = true; }
+    if (notebookOpen && statusTab === id) { closeBook(); return; }
+    statusTab = id || 'status'; notebookOpen = true;
     show();
-    if (notebookOpen && !wasOpen) slideBookIn();
+    if (!wasOpen) slideBookIn();
     if (notebookOpen) { const rail = $('play-status-rail'); (rail?.querySelector('.cb-tabs [aria-selected="true"]') || rail?.querySelector('.d3-sheet-close'))?.focus({preventScroll:true}); }
     return;
   }
@@ -2637,10 +2672,9 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'd3-sheet-close') {
+    if (bookLeaving) return;
     sfx.play('click');
-    notebookOpen = false;
-    show();
-    (content.querySelector(`.d3-menu-page[data-id="${CSS.escape(statusTab)}"]`) || content.querySelector(`.scene-dock-btn[data-id="${CSS.escape(statusTab)}"]`))?.focus({preventScroll:true});
+    closeBook(() => (content.querySelector(`.d3-menu-page[data-id="${CSS.escape(statusTab)}"]`) || content.querySelector(`.scene-dock-btn[data-id="${CSS.escape(statusTab)}"]`))?.focus({preventScroll:true}));
     return;
   }
   if (action === 'd3-scenery') {
@@ -3073,8 +3107,7 @@ document.addEventListener('keydown',event => {
     const topWin = [...windowLayer.querySelectorAll('.play-window')].at(-1);
     if (!topWin && notebookOpen && renewalWindows()) {
       event.preventDefault();
-      notebookOpen = false;
-      show();
+      if (!bookLeaving) closeBook();
       return;
     }
     if (topWin?.dataset.panel) {
