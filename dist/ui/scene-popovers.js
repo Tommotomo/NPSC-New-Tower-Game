@@ -1,6 +1,7 @@
 import {escapeHTML as h,popupHead,renderButton} from './shared.js';
 import {schedulePopupContents} from './event-schedules.js';
-import {sceneActivityContents} from './scene-activities.js';
+import {strollPopupContents} from './stroll.js';
+import {npcGrowthPopupSection} from './scene-activities.js';
 
 const panels = [['schedule','일정','calendar','SCHEDULE'],['explore','둘러보기','compass','EXPLORE']];
 
@@ -16,7 +17,7 @@ export function scenePopovers(state,action='discover-city') {
   return `<div class="scene-popovers" data-scene-popup-context="${h(context)}">`+panels.map(([kind,label,,code]) =>
     `<section id="scene-${kind}-popup" class="scene-popover scene-${kind}-popover" data-scene-popover="${kind}" popover="manual" role="dialog" aria-modal="false" aria-labelledby="scene-${kind}-title" tabindex="-1">
       ${popupHead({titleId:`scene-${kind}-title`,code,titleHTML:label,closeLabel:`${label} 닫기`,closeAttrs:'data-scene-popup-close'})}
-      <div class="scene-popover-body">${kind==='schedule' ? schedulePopupContents(state,action) : sceneActivityContents(state,action)}</div>
+      <div class="scene-popover-body">${kind==='schedule' ? schedulePopupContents(state,action)+npcGrowthPopupSection(state,action) : strollPopupContents(state,action)}</div>
     </section>`).join('')+'</div>';
 }
 
@@ -35,7 +36,7 @@ export function bindScenePopovers(root) {
     const {panel,kind}=active;
     active=null;
     if (panel.hidePopover && panel.matches(':popover-open')) panel.hidePopover();
-    panel.classList.remove('is-open');
+    panel.classList.remove('is-open','is-kept');
     if (!panel.showPopover) panel.hidden=true;
     for (const trigger of triggers()) trigger.setAttribute('aria-expanded','false');
     if (restoreFocus) currentTrigger(kind)?.focus({preventScroll:true});
@@ -85,8 +86,21 @@ export function bindScenePopovers(root) {
     (panel.querySelector('[data-scene-popup-close]') || panel).focus({preventScroll:true});
   }
 
+  // 같은 장면(턴)에서 다시 그려지면 새 패널로 이어 연다. 한 바퀴처럼 턴을 쓰지 않는 행동 뒤에도 팝업이 남는다.
+  function reattach() {
+    const again=[...root.querySelectorAll('[data-scene-popover]')].find(node=>node.dataset.scenePopover===active.kind);
+    if (!again || again.parentElement.dataset.scenePopupContext!==active.context) return false;
+    again.classList.add('is-kept');
+    if (again.showPopover) { if (!again.matches(':popover-open')) again.showPopover(); }
+    else again.hidden=false;
+    again.classList.add('is-open');
+    active.panel=again;
+    return true;
+  }
+
   function sync() {
-    if (active && (!active.panel.isConnected || active.context!==active.panel.parentElement.dataset.scenePopupContext)) close();
+    if (active && !active.panel.isConnected && !reattach()) close();
+    else if (active && active.context!==active.panel.parentElement.dataset.scenePopupContext) close();
     for (const trigger of triggers()) trigger.setAttribute('aria-expanded',String(trigger.dataset.scenePopup===active?.kind));
     for (const panel of root.querySelectorAll('[data-scene-popover]')) {
       if (!panel.showPopover) panel.hidden=panel!==active?.panel;
@@ -99,7 +113,7 @@ export function bindScenePopovers(root) {
     if (trigger && !trigger.disabled) { event.preventDefault(); open(trigger); return; }
     if (!active?.panel.contains(event.target)) return;
     if (event.target.closest('[data-scene-popup-close]')) close({restoreFocus:true});
-    else if (event.target.closest('[data-act]:not(:disabled)')) close({restoreFocus:true});
+    else if (event.target.closest('[data-act]:not(:disabled)') && !event.target.closest('[data-popover-stay]')) close({restoreFocus:true});
   },opts);
   doc.addEventListener('pointerdown',event=>{
     if (active && !active.panel.contains(event.target) && !event.target.closest('[data-scene-popup]')) close();

@@ -80,7 +80,8 @@ test('RP focus mode button in a city keeps writing, optional local encounters an
   assert.match(html,/data-act="toggle-rp-focus"[^>]+aria-pressed="true"/);
   assert.match(html,/RP 집중 중/);
   assert.match(html,/탑 바깥 · 맷돌골/);
-  assert.match(html,/data-act="discover-city"[^>]+data-id="share-bread"/);
+  // 둘러보기는 한 바퀴를 돌아야 기척이 보인다(stroll.js). 한 바퀴 단추가 그대로 열려 있다.
+  assert.match(html,/data-act="field-action"[^>]+data-command="stroll-sweep"/);
   assert.match(html,/data-act="move"[^>]+data-id="redforge"/);
   assert.match(html,/여기 조금 더 있을까\?<\/textarea>/);
   assert.deepEqual(state,before);

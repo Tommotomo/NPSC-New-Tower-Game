@@ -70,7 +70,8 @@ import {
   visibleBoardQuests,
 } from './board-quests.js';
 import {advanceWorldClock,adventureDay,worldTime} from './world-clock.js';
-import {hasBorrowedBottle} from './city-exploration.js';
+import {hasBorrowedBottle,performStrollAction} from './city-exploration.js';
+import {STROLL_ACTIONS,validStroll} from './stroll.js';
 import {expeditionItems,isReservedExpeditionReward} from './expedition.js';
 import {JOB_WEAPONS,getJobView,syncCharacterLevel} from './job-system.js';
 import {wearSlot,validEquipment,equippedSlots,changeEquipment,slotKind} from './equipment.js';
@@ -580,6 +581,7 @@ export function validField(state) {
     }
   }
   if (f.worldEvents !== undefined && !validWorldEvents(f.worldEvents)) return false;
+  if (!validStroll(f.stroll)) return false;
   if (f.mail !== undefined && !validMail(f.mail)) return false;
   if (f.guild !== undefined && !validGuild(f.guild)) return false;
   if (!validEnhancements(f.enhancements) || !validMinedFloors(f.minedFloors)) return false;
@@ -1106,6 +1108,8 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     syncCharacterLevel(s);
     return result.text;
   }
+  // 둘러보기 「한 바퀴」 · 「더 깊이」. 턴은 쓰지 않고 게임 시간만 흐른다.
+  if (STROLL_ACTIONS.includes(type)) return performStrollAction(s,{type,expectedRevision});
   if (combatEngaged(s) && !usesLegacyCombatRules(s)) throw Error('교전 중 물품 사용은 전투 행동에서 골라 줘. 보급과 장비 변경은 전투를 마치거나 철수한 뒤 할 수 있어.');
   if (['mago-buy','mago-barter','mago-reserve','mago-collect'].includes(type)) return performMagoTrade(s,{type,id,expectedRevision,tradeDay});
   if (s.pendingReply) throw Error('진행 중인 장면을 먼저 마쳐 줘.');

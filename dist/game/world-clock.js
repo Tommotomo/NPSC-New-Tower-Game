@@ -561,6 +561,10 @@ export function recordedTurnMinutes(from,lines) {
     Number.isSafeInteger(line.scheduleWaitMinutes) && line.scheduleWaitMinutes>0 && line.scheduleWaitMinutes<=(line.scheduleEvent?.branch==='wait'?10080:180) &&
     line.place===action?.place);
   if (action?.sceneAction==='discover' && scheduleWait) return scheduleWait.scheduleWaitMinutes;
+  // 둘러보기 기척은 고른 방식과 등급에 따라 5~45분이 든다.
+  const strollLine=lines.find(line=>line.role==='system' && line.stroll && Number.isSafeInteger(line.stroll.minutes) &&
+    line.stroll.minutes>0 && line.stroll.minutes<=60 && line.place===action?.place);
+  if (action?.sceneAction==='discover' && strollLine) return strollLine.stroll.minutes;
   if (action?.sceneAction==='discover' && lines.some(line=>line.role==='system' && line.longInvestigation===true &&
       line.place===action.place && (line.cityEvent===action.place+'-trace' || line.cityEvent===action.place+'-take-cover' ||
         line.cityEvent===action.place+'-route-bypass' && line.floorRoute?.routeId==='bypass'))) return WORLD_MINUTES.longInvestigation;

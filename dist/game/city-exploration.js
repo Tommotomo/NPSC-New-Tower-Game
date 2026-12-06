@@ -16,7 +16,7 @@ import {refreshArrivalQuests} from './board-quests.js';
 import {includeScenePeople,scenePerson,travellingParty} from './party.js';
 import {npcGrowthActions} from './npc-activities.js';
 import {inSpecialRoom,specialRoomActions} from './special-rooms.js';
-import {districtActions,districtEventBlock,exitDistrict} from './districts.js';
+import {districtActions,districtEventBlock,districtGoFor,exitDistrict} from './districts.js';
 import {catActions,noteCatEncounter} from './cats.js';
 import {awardNpcXp} from './npc-progression.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
@@ -26,6 +26,7 @@ import {applyColdExposure} from './town-climate.js';
 import {characterAffinities} from './affinity.js';
 import {CANAAN_TOKEN,canaanInvitationReady,canaanPost,canaanUnlocked,openCanaanWay} from './canaan.js';
 import {leftCampActions} from './windmane.js';
+import {storyBestWay,streetEncounters,strollSettlement,strollTown,sweepStroll} from './stroll.js';
 
 // The receipts in the saved log are the source of truth. Pending discoveries
 // live only in the staged scene until that scene is finished.
@@ -531,6 +532,9 @@ function options(state) {
   if (inNpcRoom(state)) return [...towerNpcEncounters(state),...catActions(state)].map(entry=>[entry.id,entry]);
   const seen = discoveredEvents(state);
   const night = state.clock ? isNightHour(worldTime(state).hour) : true;
+  // 둘러보기 마을에서는 이야기마다 다가가는 방식이 붙는다(stroll.js).
+  const town = Boolean(strollTown(state));
+  const cue = (id,entry) => town ? {...entry,strollCue:{card:id,kind:'story',best:storyBestWay(entry.label),street:false}} : entry;
   const available = Object.entries(encounters).filter(([id,entry]) => entry.place === state.place && !seen.has(id)
     && (entry.needs ?? []).every(key => seen.has(key)) && !(entry.excludes ?? []).some(key => seen.has(key))
     // 조건부 사건(가나안 초대, 간부 회합 등)은 조건을 채우기 전에는 보이지 않는다.
@@ -541,12 +545,13 @@ function options(state) {
       : entry.night && !night ? [id,{...entry,blocked:entry.nightBlocked || '밤(19:00~05:00)에만 할 수 있어.'}]
       // 물건이 있어야 할 수 있는 사건(예: 약초 마스크를 쓰고 검역 관문 통과)은 없으면 막힌 채 보인다.
       : entry.requiresItem && !((state.items?.[entry.requiresItem] || 0) > 0) ? [id,{...entry,blocked:entry.requiresBlocked || '필요한 물건이 없어.'}]
-      : [id,entry]);
+      : [id,entry]).map(([id,entry]) => [id,cue(id,entry)]);
   for (const visit of castVisits) {
     if (visit.place !== state.place || seen.has(visit.id) || visit.people.includes(state.player.name)) continue;
     if (visit.needs && !seen.has(visit.needs)) continue;
-    available.push([visit.id,visit]);
+    available.push([visit.id,cue(visit.id,visit)]);
   }
+  for (const street of streetEncounters(state)) available.push(street);
   for (const scheduled of scheduleActions(state)) available.push([scheduled.id,scheduled]);
   for (const local of floorEncounters(state)) available.push([local.id,local]);
   for (const route of floorRouteActions(state)) available.push([route.id,route]);
@@ -721,10 +726,42 @@ function relocateOnRetreat(state, destination) {
   if (state.field && placeById[destination]?.region) refreshArrivalQuests(state, destination);
 }
 
+// 둘러보기에서 방식을 고른 행동은 '기척ID@방식'으로 온다. 방식이 없으면 잘 맞는 방식으로 다가간다.
 export function stageCityEncounter(state,id) {
-  const encounter = options(state).find(([key]) => key === id)?.[1];
+  const at = typeof id === 'string' ? id.lastIndexOf('@') : -1;
+  const key = at > 0 ? id.slice(0,at) : id;
+  const way = at > 0 ? id.slice(at+1) : undefined;
+  const encounter = options(state).find(([option]) => option === key)?.[1];
   if (!encounter) throw Error('현재 장소와 기록에서 선택할 수 없는 만남이야.');
-  settleCityEncounter(state,id,encounter);
+  if (way !== undefined && !encounter.strollCue) throw Error('이 행동에는 다가가는 방식을 고를 수 없어.');
+  settleCityEncounter(state,key,encounter,way);
+}
+
+// 둘러보기 팝업이 나눠 보이는 행동 묶음. 일정 · 대기 · 수련은 일정 팝업이 맡는다.
+export function strollSources(state) {
+  const stories = [], fixed = [], others = [], moves = [];
+  if (!strollTown(state) || state.pendingReply) return {stories,fixed,others,moves};
+  const schedule = new Set(scheduleActions(state).map(row => row.id));
+  const growth = new Set(npcGrowthActions(state).map(row => row.id));
+  const animals = new Set(catActions(state).map(row => row.id));
+  const night = state.clock ? isNightHour(worldTime(state).hour) : true;
+  for (const [id,entry] of options(state)) {
+    if (id.endsWith('-meet-mago') || schedule.has(id) || growth.has(id) || entry.strollCue?.street) continue;
+    if (entry.district && (entry.district.action === 'enter' || entry.district.action === 'leave')) { moves.push({id,entry}); continue; }
+    if (animals.has(id)) { others.push({id,entry}); continue; }
+    if (entry.strollCue) {
+      const blockKind = !entry.blocked ? '' : districtEventBlock(state,id) ? 'district' : entry.night && !night ? 'night' : 'item';
+      const needs = Array.isArray(entry.needs) ? entry.needs : entry.needs ? [entry.needs] : [];
+      (needs.length ? fixed : stories).push({id,entry,blockKind,story:true,...(blockKind === 'district' ? {go:districtGoFor(state,id)} : {})});
+      continue;
+    }
+    fixed.push({id,entry,story:false});
+  }
+  return {stories,fixed,others,moves};
+}
+
+export function performStrollAction(state,command) {
+  return sweepStroll(state,command,strollSources);
 }
 
 export function stageToolboxInvestigation(state) {
@@ -735,8 +772,11 @@ export function stageToolboxInvestigation(state) {
   return encounter.receipt;
 }
 
-function settleCityEncounter(state,id,encounter) {
+function settleCityEncounter(state,id,encounter,way) {
   if (encounter.blocked) throw Error(encounter.blocked);
+  // 둘러보기 방식의 등급은 턴이 넘어가기 전 상태(능력치 · 동행 · 이번 시간대의 한 바퀴)로 정한다.
+  const stroll = encounter.strollCue ? strollSettlement(state,encounter,way) : null;
+  if (stroll?.coins && !Number.isSafeInteger(state.field.coins + stroll.coins)) throw Error('보유금이 저장 한도에 도달했어.');
   const beforePlace = state.place;
   const beforeDeparture = encounter.retreatTo ? localPeopleAtDeparture(state) : null;
   const beforeResources=playResourceValues(state);
@@ -744,7 +784,9 @@ function settleCityEncounter(state,id,encounter) {
   recordTowerNpcAction(state,encounter);
   encounter.applyField?.(state);
   noteCatEncounter(state,encounter);
-  const preparation = recordExpeditionEncounter(state,{...encounter,id});
+  // 거리 기척은 원정 발견(60 XP · 동료 공동 XP · 마력석)이 아니다. 둘러보기 몫만 받는다.
+  let preparation = stroll?.stroll.street ? '' : recordExpeditionEncounter(state,{...encounter,id});
+  if (stroll && !stroll.stroll.street && stroll.stroll.xp) preparation = preparation.replace(/^원정 \+60 XP/u,'원정 +'+(60+stroll.stroll.xp)+' XP');
   const chill = encounter.fieldUtility ? '' : applyColdExposure(state);
   applyCombatExchange(state,encounter);
   recordFailureAftermath(state,encounter.combatTactic);
@@ -763,14 +805,20 @@ function settleCityEncounter(state,id,encounter) {
   const afterResources=playResourceValues(state);
   const settledResources=['hp','mp'].filter(key=>afterResources[key]!==beforeResources[key]);
   state.turn++;
+  if (stroll?.coins) state.field.coins += stroll.coins;
   const elapsed = beforePlace !== state.place
     ? encounter.travelMinutes ?? travelMinutes(beforePlace, state.place, [])
+    : stroll ? stroll.approach.minutes
     : encounter.growthMinutes ?? encounter.scheduleWaitMinutes ?? (encounter.longInvestigation ? WORLD_MINUTES.longInvestigation
     : (encounter.combatHit || encounter.enemyStrike || encounter.combatTactic ? WORLD_MINUTES.combat : WORLD_MINUTES.investigation));
   advanceWorldClock(state, elapsed);
   state.field.revision++;
   const base = {place:state.place, turn:state.turn};
   let {prose,receipt,people,dialogue=[]} = encounter;
+  if (stroll) {
+    prose = stroll.prose;
+    receipt = stroll.stroll.street ? stroll.receipt : receipt+stroll.receiptSuffix;
+  }
   if (preparation) receipt += ' · '+preparation;
   if (chill) receipt += ' · '+chill;
   const spoken = dialogue.map(entry => ({...entry}));
@@ -787,11 +835,12 @@ function settleCityEncounter(state,id,encounter) {
   }
   includeScenePeople(state,people);
   state.log.push(
-    {...base,id:crypto.randomUUID(),role:'player',text:encounter.label,sceneAction:'discover',target:state.place},
+    {...base,id:crypto.randomUUID(),role:'player',text:stroll ? stroll.playerText : encounter.label,sceneAction:'discover',target:state.place},
     {...base,id:crypto.randomUUID(),role:'gm',text:prose},
     ...spoken.map(({speaker,text}) => ({...base,id:crypto.randomUUID(),role:'companion',speaker,text})),
     {...base,id:crypto.randomUUID(),role:'system',text:receipt,cityEvent:encounter.resultEvent || id,people,
       npcParticipants:participants,
+      ...(stroll ? {stroll:stroll.stroll} : {}),
       ...(encounter.affinityShift ? {affinityShift:encounter.affinityShift} : {}),
       ...(encounter.combatHit ? {combatHit:encounter.combatHit} : {}),
       ...(encounter.enemyStrike ? {enemyStrike:encounter.enemyStrike} : {}),

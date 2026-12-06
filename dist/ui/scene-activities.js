@@ -92,3 +92,13 @@ export function sceneActivityContents(state,action='discover-city') {
   if (!items.length) return '<p class="scene-popup-empty">지금 둘러볼 수 있는 동네 활동이 없습니다.</p>';
   return '<div class="scene-activity-list">'+items.map(item=>renderSceneActivityItem(item,state.turn,action)).join('')+'</div>';
 }
+
+// 둘러보기 리뉴얼(1단계)에서 동료 수련 · 독립 활동은 일정 팝업 아래로 옮겼다.
+export function npcGrowthPopupSection(state,action='discover-city') {
+  if (!placeById[state.place] || Number.isInteger(placeById[state.place].towerFloor)) return '';
+  const source=state.pendingReply?{...state,pendingReply:undefined}:state;
+  const items=npcGrowthActions(source).map(option=>({...option,...sceneActivityMetadata(option,state.place),disabled:Boolean(state.pendingReply || option.blocked)}));
+  if (!items.length) return '';
+  return '<section class="scene-growth" aria-label="동료와 할 수 있는 일"><h3 class="scene-growth-title">동료와 할 수 있는 일</h3><div class="scene-activity-list">'+
+    items.map(item=>renderSceneActivityItem(item,state.turn,action)).join('')+'</div></section>';
+}

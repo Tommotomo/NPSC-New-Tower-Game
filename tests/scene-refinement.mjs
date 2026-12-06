@@ -66,6 +66,8 @@ test('calendar and neighborhood actions move out of the transcript into named po
   assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,2);
   assert.match(popupHTML,/aria-labelledby="scene-schedule-title"/u);
   assert.match(popupHTML,/aria-labelledby="scene-explore-title"/u);
-  for (const item of cityActions(state)) assert.ok(popupHTML.includes('data-id="'+item.id+'"'));
+  // 둘러보기: 한 바퀴를 돌기 전에는 기척 대신 한 바퀴 단추. 일정 · 대기는 일정 팝업에 있다.
+  assert.match(popupHTML,/data-command="stroll-sweep"/u);
+  for (const item of cityActions(state).filter(item=>/-wait$|dispatch-boat/u.test(item.id))) assert.ok(popupHTML.includes('data-id="'+item.id+'"'));
   assert.match(scenePopovers(state,'preview-discover'),/data-act="preview-discover"/u);
 });

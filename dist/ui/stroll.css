@@ -1,0 +1,128 @@
+/* 둘러보기 「한 바퀴」 팝업 (EXPLORE-NEWS-PLAN.md 3.5절 · 시안 EN-Explore1 1안 세로 목록).
+   기본 규칙은 모든 화면 결에서 쓰고, 리뉴얼(d3) 결은 아래에서 먹색 팝업과 종이 면으로 덮는다. */
+:is(#game, .kit-preview) .scene-popover .stroll { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
+:is(#game, .kit-preview) .scene-popover .stroll :is(h3, p) { margin:0; }
+:is(#game, .kit-preview) .scene-popover .stroll .icon { display:inline-grid; place-items:center; width:15px; height:15px; flex:none; }
+:is(#game, .kit-preview) .scene-popover .stroll .icon svg { width:100%; height:100%; }
+:is(#game, .kit-preview) .scene-popover .stroll button { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
+:is(#game, .kit-preview) .scene-popover .stroll button:disabled { cursor:default; }
+
+.scene-popover .stroll-status { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--ink-secondary); }
+.scene-popover .stroll-where { font-weight:700; color:var(--ink-primary); }
+.scene-popover .stroll-when { display:inline-flex; align-items:center; gap:6px; }
+.scene-popover .stroll-until { margin-left:auto; color:var(--ink-muted, var(--ink-secondary)); }
+
+.scene-popover .stroll-walk { display:flex; flex-wrap:wrap; gap:8px; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; white-space:nowrap; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn small { font-size:11.5px; color:var(--ink-secondary); }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary { flex:1; justify-content:center; min-height:46px; background:var(--sub); border-color:var(--sub); color:var(--bg-canvas, #fff); font-weight:700; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary small { color:inherit; opacity:.8; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn:disabled { opacity:.5; }
+
+.scene-popover .stroll-group { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.scene-popover .stroll-hd { display:flex; align-items:baseline; gap:8px; font-size:13px; font-weight:700; }
+.scene-popover .stroll-count { font-weight:400; color:var(--ink-secondary); }
+
+:is(#game, .kit-preview) .scene-popover .stroll-lane { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; column-gap:10px; width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--border-strong, var(--sub-border)); background:var(--sub-soft, transparent); }
+.scene-popover .stroll-lane-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.scene-popover .stroll-lane-text small { font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .stroll-lane-go { font-size:12px; color:var(--ink-secondary); white-space:nowrap; }
+
+.scene-popover .stroll-cue { border-bottom:1px solid var(--border-hair); }
+.scene-popover .stroll-cue > summary { display:flex; flex-direction:column; gap:6px; padding:11px 0; list-style:none; cursor:pointer; }
+.scene-popover .stroll-cue > summary::-webkit-details-marker { display:none; }
+.scene-popover .stroll-cue[open] { margin:4px 0; padding:2px 14px 12px; border:1px solid var(--sub-border, var(--border-hair)); background:var(--sub-soft, transparent); }
+.scene-popover .stroll-cue-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }
+.scene-popover .stroll-see { font-size:14px; line-height:1.5; text-wrap:pretty; word-break:keep-all; }
+.scene-popover .stroll-cue[open] .stroll-see { font-weight:700; }
+.scene-popover .stroll-kind { display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--border-strong, var(--sub-border)); font-size:11.5px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .stroll-kind .icon { width:13px; height:13px; }
+.scene-popover .stroll-flag { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .stroll-flag .icon { width:13px; height:13px; }
+.scene-popover .stroll-flag.is-pal { color:var(--point-text, var(--sub)); }
+.scene-popover .stroll-flag.is-pal i { width:7px; height:7px; transform:rotate(45deg); background:currentColor; display:block; }
+
+.scene-popover .stroll-ways { display:flex; flex-direction:column; }
+:is(#game, .kit-preview) .scene-popover .stroll-way { display:grid; grid-template-columns:128px 92px minmax(0,1fr); align-items:center; column-gap:10px; width:100%; min-height:46px; padding:6px 6px; border:0; border-top:1px solid var(--border-hair); background:transparent; font-size:12.5px; }
+:is(#game, .kit-preview) .scene-popover .stroll-way.is-move { grid-template-columns:1fr; }
+:is(#game, .kit-preview) .scene-popover .stroll-way:enabled:hover { background:var(--sub-soft, rgba(0,0,0,.04)); }
+:is(#game, .kit-preview) .scene-popover .stroll-way:disabled { opacity:.55; }
+.scene-popover .stroll-way-name { display:flex; align-items:center; gap:7px; font-weight:700; }
+.scene-popover .stroll-way-name small { font-weight:400; font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .stroll-why { font-size:11.5px; line-height:1.45; color:var(--ink-secondary); }
+.scene-popover .stroll-grade { display:inline-flex; align-items:center; gap:6px; font-weight:700; white-space:nowrap; }
+.scene-popover .stroll-grade.is-best { color:var(--point-text, var(--sub)); }
+.scene-popover .stroll-grade.is-low { color:var(--ink-secondary); font-weight:400; }
+.scene-popover .stroll-dia { display:inline-flex; gap:3px; }
+.scene-popover .stroll-dia i { width:7px; height:7px; transform:rotate(45deg); border:1px solid currentColor; display:block; }
+.scene-popover .stroll-dia i.f { background:currentColor; }
+.scene-popover .stroll-reward { padding-top:8px; border-top:1px solid var(--border-hair); font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .stroll-blocked { font-size:11.5px; color:var(--point-text, var(--sub)); }
+
+.scene-popover .stroll-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:160px; padding:16px; border:1px dashed var(--border-strong, var(--sub-border)); text-align:center; color:var(--ink-secondary); }
+.scene-popover .stroll-empty .icon { width:30px; height:30px; }
+.scene-popover .stroll-empty p { font-size:13px; color:var(--ink-primary); }
+.scene-popover .stroll-empty small { font-size:12px; }
+.scene-popover .stroll-empty-line, .scene-popover .stroll-hint { font-size:12px; color:var(--ink-secondary); }
+.scene-popover .stroll-hint { display:flex; align-items:center; gap:6px; }
+
+.scene-popover .stroll-others { display:flex; flex-wrap:wrap; gap:6px; }
+:is(#game, .kit-preview) .scene-popover .stroll-others button { min-height:32px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; }
+
+.scene-popover .stroll-zones { display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; padding-top:12px; border-top:1px solid var(--border-hair); font-size:12px; color:var(--ink-secondary); }
+:is(#game, .kit-preview) .scene-popover .stroll-zones button { min-height:32px; padding:0 0 1px; border:0; border-bottom:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12.5px; color:var(--ink-primary); }
+:is(#game, .kit-preview) .scene-popover .stroll-zones button:disabled { opacity:.5; }
+.scene-popover .stroll-zones small { margin-left:auto; }
+
+/* 다시 그려져 이어 연 팝업은 등장 움직임을 되풀이하지 않는다. */
+#game .scene-popover.is-open.is-kept, #game .scene-popover.is-open.is-kept::backdrop { animation:none !important; }
+
+/* ── 리뉴얼(d3) 결: 먹색 팝업 위 종이 면(고른 기척만) ── */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll { font-family:var(--d3-ui); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-status { color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-where { color:var(--d3-t1); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-until { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn { border-color:var(--d3-ln); color:var(--d3-t1); font-size:13px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn small { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn.is-primary { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn.is-primary small { color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn:enabled:not(.is-primary):hover { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-hd { font-family:var(--d3-disp) !important; font-weight:600; font-size:14px; color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-count { font-family:var(--d3-ui); font-size:12px; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane { border-color:var(--d3-ln); background:rgba(var(--d3-t1-rgb),.03); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane:enabled:hover { border-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane-text small,
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane-go { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue { border-bottom-color:var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-see { color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-kind { border-color:var(--d3-ln); color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag.is-now { color:#C9AEE6; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag.is-pal { color:var(--d3-em); }
+/* 고른 기척: 종이 면(행동이 일어나는 면) */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] { border:0; background:var(--d3-pp); color:var(--d3-pp-ink); padding:4px 16px 12px; margin:6px 0 2px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-see { color:var(--d3-pp-ink); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-kind { border-color:#9A8B73; color:var(--d3-pp-ink2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag { color:#54483A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag.is-now { color:#5E4A7A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag.is-pal { color:var(--d3-em-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way { border-top-color:var(--d3-pp-ln); color:var(--d3-pp-ink2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way.is-best { background:rgba(var(--d3-em-ink-rgb),.08); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way:enabled:hover { background:rgba(var(--d3-em-ink-rgb),.14); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way:focus-visible { outline:2px solid var(--d3-em-ink); outline-offset:-2px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way-name { color:var(--d3-pp-ink); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] :is(.stroll-way-name small, .stroll-why, .stroll-reward) { color:#54483A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-grade { color:var(--d3-pp-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-grade.is-best { color:var(--d3-em-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-grade.is-low { color:#54483A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-reward { border-top-color:var(--d3-pp-ln); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-blocked { color:var(--d3-em-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue > summary:focus-visible { outline:2px solid var(--d3-em); outline-offset:2px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-empty { border-color:var(--d3-ln); color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-empty p { color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.stroll-empty-line, .stroll-hint, .stroll-zones) { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zones { border-top-color:var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zones button { border-bottom-color:var(--d3-ln); color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zones button:enabled:hover { color:var(--d3-em); border-bottom-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-others button { border-color:var(--d3-ln); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-blocked { color:var(--d3-em); }
