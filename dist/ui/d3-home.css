@@ -258,7 +258,9 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-visi
    머리줄은 테두리 없이 「지도」(세리프 17) · 테두리 있는 구역 선택 · 네모 단추 셋. 그 아래 8px 띄우고
    지도(점 격자 바탕) · 기호 줄 · 장소 카드를 여백 없이 한 덩어리로 쌓는다. 테두리는 서로 겹쳐 한 줄만 보인다. */
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .pathway-panel :is(.floor-map,.explore-board) { border:0 !important; outline:0 !important; background:none !important; box-shadow:none !important; }
+  /* 지도 둘레의 바깥 상자: 테두리와 뒤 흐림(backdrop blur)을 없앤다. 머리줄 뒤로 흐린 네모가 비쳐 보였다. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.pathway-panel,
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .pathway-panel :is(.floor-map,.explore-board) { border:0 !important; outline:0 !important; background:none !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board { gap:0 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map { gap:0 8px !important; padding:0 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map::before { height:32px !important; margin-right:-8px; }
@@ -290,6 +292,15 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-visi
 @media (min-width:961px) and (hover:hover) {
   /* 넓은 화면의 「넓게」는 다른 두 단추와 같은 네모 단추다. 올렸을 때도 같이 위로 뜬다. */
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__wide:hover { translate:0 -2px; box-shadow:0 6px 14px rgba(0,0,0,.35); }
+}
+
+/* 가운데 창(보급 · 일지 · 뒤뜰 · 설정 등): 팍 나타나지 않고, 옅게 떠오르며 조금 위로 올라와 자리 잡는다.
+   뒤를 덮는 어둠은 창의 그림자라서 함께 옅게 깔린다. 창은 열 때 새로 만들어지므로 열릴 때 한 번만 움직인다. */
+html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { animation:d3-window-fade .28s ease-out backwards, d3-window-rise .44s cubic-bezier(.16,1,.3,1) backwards; }
+@keyframes d3-window-fade { from { opacity:0; } }
+@keyframes d3-window-rise { from { translate:0 18px; } }
+@media (prefers-reduced-motion:reduce) {
+  html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { animation:none; }
 }
 
 /* 장면 종이의 「일정」·「둘러보기」: 창이 열려 있는 동안 예전 화면 결의 하늘색이 남아 있었다. 리뉴얼 결의 주황 계열로 맞춘다(모든 화면 너비). */

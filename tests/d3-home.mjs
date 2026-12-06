@@ -124,3 +124,12 @@ test('the top buttons and the map buttons are one set: same backing, cream 16px 
   assert.match(css, new RegExp(set + ' :is\\(\\.icon,\\.sfx-toggle-icon,svg\\) \\{ display:block !important; width:16px !important; height:16px !important; color:inherit !important;'));
   assert.match(css, /#game \.play-tool \.floor-map \{ gap:0 8px !important;/);
 });
+
+test('centre windows fade in and rise a little when they open; the box around the map has no blur', () => {
+  const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  assert.match(css, /#play-windows \.play-window \{ animation:d3-window-fade \.28s ease-out backwards, d3-window-rise \.44s cubic-bezier\(\.16,1,\.3,1\) backwards; \}/);
+  assert.match(css, /@keyframes d3-window-fade \{ from \{ opacity:0; \} \}/);
+  assert.match(css, /@keyframes d3-window-rise \{ from \{ translate:0 18px; \} \}/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{\s+html\[data-skin="field"\]\[data-visual-theme="d3"\] #play-windows \.play-window \{ animation:none; \}/);
+  assert.match(css, /#game \.play-tool>\.pathway-panel,\s+html[^{]+:is\(\.floor-map,\.explore-board\) \{[^}]*backdrop-filter:none !important; \}/);
+});
