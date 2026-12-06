@@ -196,6 +196,8 @@ function freshMailUI() {
   };
 }
 let mailUI = freshMailUI();
+let mailBodyComposing = null;
+let mailPanelRefreshPending = false;
 let activePanel = 'map', returnFocus = null, editingBeforePanel = null;
 let peekScroll = null;
 // 지도에서 층 칸 대신 곁가지 칸(곁방·주민 자리)을 누른 층. 저장하지 않는 화면 상태다.
@@ -603,16 +605,24 @@ function mailModelReady(s) {
 function showMailPanel() {
   const page = $('play-status-rail')?.querySelector('[data-sb-page="mail"]');
   if (!page || !playing()) return showPlay();
+  if (mailBodyComposing?.isConnected && page.contains(mailBodyComposing)) {
+    mailPanelRefreshPending = true;
+    return;
+  }
+  mailPanelRefreshPending = false;
   const focused = page.contains(document.activeElement) ? document.activeElement : null;
   const fieldName = focused?.getAttribute('data-mail-field');
   const wasSearch = focused?.matches('[data-mail-search]');
   const selection = focused && 'selectionStart' in focused ? [focused.selectionStart, focused.selectionEnd] : null;
   const scrollTop = page.scrollTop;
-  const listScroll = page.querySelector('.cb-mail-rows')?.scrollTop ?? 0;
+  const scrollRegions = ['.cb-sheet-in', '.cb-mail-list', '.cb-mail-right', '.cb-mail-rows'];
+  const scrollPositions = scrollRegions.map(selector => [selector, page.querySelector(selector)?.scrollTop ?? 0]);
   page.innerHTML = withDerivedCache(() => renewalCopy(bookPageFour(state, {mailUI, modelReady: mailModelReady(state)})));
   page.scrollTop = scrollTop;
-  const list = page.querySelector('.cb-mail-rows');
-  if (list) list.scrollTop = listScroll;
+  for (const [selector, position] of scrollPositions) {
+    const region = page.querySelector(selector);
+    if (region) region.scrollTop = position;
+  }
   const nextField = fieldName ? page.querySelector(`[data-mail-field="${CSS.escape(fieldName)}"]`)
     : wasSearch ? page.querySelector('[data-mail-search]') : null;
   if (nextField) {
@@ -1480,8 +1490,18 @@ function scheduleMapSearch(field) {
     }
   },350);
 }
-document.addEventListener('compositionstart',event => { if (event.target.matches?.('[data-map-search]')) mapSearchComposing = true; });
+document.addEventListener('compositionstart',event => {
+  if (event.target.matches?.('[data-map-search]')) mapSearchComposing = true;
+  if (event.target.matches?.('[data-mail-field="text"]')) mailBodyComposing = event.target;
+});
 document.addEventListener('compositionend',event => {
+  if (event.target.matches?.('[data-mail-field="text"]')) {
+    mailBodyComposing = null;
+    mailUI = {...mailUI, compose: {...mailUI.compose, text: event.target.value}};
+    syncMailCharCountUI(event.target);
+    if (mailPanelRefreshPending) showMailPanel();
+    return;
+  }
   if (event.target.matches?.('[data-mail-search]')) {
     const val = event.target.value;
     mailUI = {...mailUI, search: val};
@@ -3613,7 +3633,9 @@ document.addEventListener('input',event => {
   }
   if (event.target.matches?.('[data-mail-field="text"]')) {
     mailUI = {...mailUI, compose: {...mailUI.compose, text: event.target.value}};
-    syncMailCharCountUI(event.target);
+    // Replacing a textarea before compositionend cancels an in-progress
+    // Korean syllable, especially when its length crosses the send boundary.
+    if (!event.isComposing && mailBodyComposing !== event.target) syncMailCharCountUI(event.target);
   }
   if (event.target.matches?.('[data-kit-search]') && !event.isComposing) {
     const fieldHost = event.target.closest('#window-field');
