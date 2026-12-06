@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame} from '../dist/game/engine.js';
 import {buildFallbackLetter, composeMail, syncMailState, visibleInbox} from '../dist/game/mail.js';
-import {buildMailRequest, LETTER_SYSTEM_PROMPT} from '../dist/game/mail-request.js';
+import {buildMailRequest, LETTER_SYSTEM_PROMPT, senderPastLines} from '../dist/game/mail-request.js';
 import {FIXED_MAIL_PROFILES, TOWER_NPC_MAIL_PROFILES} from '../dist/game/mail-data.js';
 import {castCanon} from '../dist/game/cast-canon-data.js';
 import {speechRegister} from '../dist/game/cast-library.js';
@@ -81,4 +81,30 @@ test('모델 없이 쓰는 기본 편지도 인물 말씨를 따른다',() => {
   const d = buildFallbackLetter(busan.s, busan.reply);
   assert.match(d.paragraphs[0], /받았데이/);
   assert.equal(d.closing, '살아서 내려온나.');
+});
+
+test('편지 요청에 그 인물이 등반자 앞에서 한 말을 첫 만남과 최근 대사로 넘긴다',() => {
+  const s = stateWith('윤가람', 40);
+  const say = (text, extra = {}) => s.log.push({id: crypto.randomUUID(), role: 'companion', speaker: '윤가람', place: s.place, turn: s.turn++, text, ...extra});
+  say('“발부터. 활은 그다음이야.”');
+  for (let i = 1; i <= 8; i++) say(`바람이 ${i}번째로 꺾였어. 그 점만 남겨.`);
+  say('바람이 8번째로 꺾였어. 그 점만 남겨.');
+  say('이건 너만 보는 기록이야.', {audience: 'player'});
+  s.log.push({id: crypto.randomUUID(), role: 'companion', speaker: '사공묵', place: s.place, turn: s.turn, text: '뒤는 내가 볼게.'});
+  const lines = senderPastLines(s, '윤가람');
+  assert.equal(lines.length, 6);
+  assert.match(lines[0], /「발부터\. 활은 그다음이야\.」$/, '첫 만남 대사를 남기고 따옴표를 겹치지 않는다');
+  assert.match(lines.at(-1), /8번째/);
+  assert.equal(lines.filter(line => line.includes('8번째')).length, 1, '같은 말은 한 번만');
+  assert.ok(!lines.some(line => line.includes('너만 보는')), '등반자만 본 줄은 빼낸다');
+  assert.ok(!lines.some(line => line.includes('뒤는 내가')), '다른 인물 대사는 넣지 않는다');
+  assert.match(LETTER_SYSTEM_PROMPT, /senderPastLines/);
+
+  const sent = composeMail(s, {to: '윤가람', toKind: 'fixed', text: '요즘 바람은 어때? 궁금해서 편지 보냈어.'}).entry;
+  s.clock.elapsedMinutes = sent.arriveAt + 72 * 60;
+  syncMailState(s);
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+  const req = buildMailRequest(s, reply.id);
+  assert.deepEqual(req.context.senderPastLines, senderPastLines(s, '윤가람'));
+  assert.ok(req.prompt.length <= 5000, 'prompt budget ' + req.prompt.length);
 });

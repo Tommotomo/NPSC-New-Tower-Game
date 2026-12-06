@@ -41,6 +41,7 @@ export const LETTER_SYSTEM_PROMPT = [
   '너는 탑 등반 세계의 한 인물(또는 기관)이 되어 등반자에게 보내는 편지 한 통을 쓴다.',
   '- sender의 말투와 버릇, 편지 버릇을 따른다. 서술자의 목소리, 편지 밖의 지문, 해설을 쓰지 않는다.',
   '- sender의 「말씨」(반말·존댓말, 사투리, 어미)를 인사부터 추신까지 모든 문장에 지킨다. 말투 예문과 맺음말 예시의 어미를 본뜬다.',
+  '- senderPastLines는 sender가 지금까지 등반자 앞에서 실제로 한 말이다. 그 말씨·호칭·성격·감정의 결과 어긋나지 않게 쓰고, 문장을 그대로 옮기지는 않는다.',
   '- letter.distance는 마음의 거리일 뿐 말씨가 아니다. 반말을 쓰는 인물이 서먹하다고 존댓말로 바꾸지 않고, 존댓말을 쓰는 인물이 가까워졌다고 반말로 바꾸지 않는다.',
   '- shared는 함께 겪은 일이고 heard는 전해 들은 일이다. heard는 들었다고만 쓴다. 두 목록에 없는 등반자의 행적을 지어내지 않는다.',
   '- must의 항목은 모두 본문에 넣는다.',
@@ -121,6 +122,26 @@ function sharedSceneExcerpts(state, personName, playerLetterText = '') {
     }
   }
   return chosen;
+}
+
+// 인물이 등반자 앞에서 실제로 한 말(대사 기록). 첫 만남 1줄과 최근 대사를 시간 순으로 최대 6줄 넘긴다.
+// 개인 시트 열람처럼 등반자만 본 줄(audience: 'player')은 빼고, 같은 말은 한 번만 넣는다.
+export function senderPastLines(state, personName, {limit = 6, max = 120} = {}) {
+  if (!personName) return [];
+  const spoken = (state.log || []).filter(line =>
+    line?.role === 'companion' && line.speaker === personName && line.audience !== 'player' &&
+    typeof line.text === 'string' && line.text.trim().length >= 6);
+  const seen = new Set(), unique = [];
+  for (const line of spoken) {
+    const key = line.text.trim();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(line);
+  }
+  if (!unique.length) return [];
+  const picked = unique.length <= limit ? unique : [unique[0], ...unique.slice(-(limit - 1))];
+  const plain = text => text.replace(/\s+/g, ' ').trim().replace(/^["“「]+|["”」]+$/g, '');
+  return picked.map(line => `[${line.turn ?? 0}턴] 「${clip(plain(line.text), max)}」`);
 }
 
 // 7.5절 소식이 닿는 길: 인물이 없던 자리의 일을 아는 편지를 원천 차단한다.
@@ -345,6 +366,8 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     ? [...memoryNotes, ...sharedSceneExcerpts(state, targetName, playerLetterText)]
     : [];
 
+  const pastLines = targetName ? senderPastLines(state, targetName) : [];
+
   const context = {
     letter: {
       kind: entry.kind,
@@ -356,6 +379,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     senderNow: buildSenderNowBlock(state, entry),
     recipient: buildRecipientBlock(state),
     bond: buildBondBlock(state, entry),
+    ...(pastLines.length ? {senderPastLines: pastLines} : {}),
     shared,
     heard: buildHeardNews(state, entry),
     ...(playerLetterText ? {playerLetter: playerLetterText} : {}),
