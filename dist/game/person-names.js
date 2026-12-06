@@ -22,6 +22,10 @@ export function plausiblePersonName(name) {
   if (castNames.has(clean)) return true;
   // 이름에는 글자·숫자·띄어쓰기·가운뎃점·붙임표만 온다. 「시선<」처럼 기호가 섞이면 이름이 아니다.
   if (!/^[가-힣A-Za-z0-9][가-힣A-Za-z0-9 ·.'-]*$/u.test(clean)) return false;
+  // 「차가운 시선」「누군가의 시선」「낯선 발소리」처럼 끝말이 감각·무리 낱말이면 사람 이름이 아니다.
+  const lastWord = clean.split(/\s+/u).at(-1).replace(/^.*의$/u, '');
+  if (clean.includes(' ') && lastWord && (genericPeople.test(lastWord) || countWord(lastWord))) return false;
+  if (/(?:시선|눈길|눈빛|발소리|목소리|그림자|기척)(?:들)?$/u.test(clean.replace(/\s+/gu, '')) && !castNames.has(clean)) return false;
   return !nameless.test(clean) && !countWord(clean) && !genericPeople.test(clean) &&
     !new RegExp('^(?:'+localRoles+')$','u').test(clean);
 }

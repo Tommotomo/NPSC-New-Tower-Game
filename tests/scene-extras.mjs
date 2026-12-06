@@ -13,7 +13,7 @@ function turn(state,text,gm,events) {
 }
 
 test('수 세는 말·감각 낱말·기호 섞인 이름은 인물이 아니다',() => {
-  for (const word of ['하나','둘','셋','하나둘','시선','시선<','눈길','발소리','<시선>','둘>']) assert.equal(plausiblePersonName(word), false, word);
+  for (const word of ['하나','둘','셋','하나둘','시선','시선<','눈길','발소리','<시선>','둘>','시선들','차가운 시선','누군가의 시선','낯선 발소리','짐꾼 둘']) assert.equal(plausiblePersonName(word), false, word);
   for (const name of ['사현서','하늘','수린','보리 영감','티스푼 경','Mira']) assert.equal(plausiblePersonName(name), true, name);
 });
 
