@@ -517,12 +517,13 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
   /* 왼쪽: 내력 */
   /* 내력은 칸의 맨 아래에 붙인다. 내용이 길면 위(그림 쪽)로 올라오고, 그래도 넘칠 때만 스크롤한다. */
-  /* Ⅲ의 인물 그림은 내력 글 위의 남은 자리만 채운다. 글이 길어지면 그림이 줄어들 뿐 글 밑으로 깔리지 않는다. */
-  & .cb-profile-space { position:relative; flex:1 1 0; height:auto; min-height:64px; margin:0 0 14px; overflow:hidden;
-    -webkit-mask:linear-gradient(180deg,transparent,#000 8%,#000 62%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent); -webkit-mask-composite:source-in;
-    mask:linear-gradient(180deg,transparent,#000 8%,#000 62%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent); mask-composite:intersect; }
-  & .cb-profile-space>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 12%; border:0; border-radius:0; background:none; }
-  & .cb-profile-space>svg { position:absolute; left:50%; top:50%; width:min(160px,50%); height:auto; transform:translate(-50%,-50%); opacity:.5; }
+  /* Ⅲ의 인물 그림: 자르지 않고 그림 비율 그대로(칸 너비에 맞춘 높이) 내력 글 위에 둔다.
+     양옆과 아래는 흐리게 사라지고, 글은 그 흐린 아래쪽에 살짝 겹쳐 이어진다. 내용이 짧으면 둘 다 칸의 아래에 붙는다. */
+  & .cb-profile-space { position:relative; flex:none; height:auto; min-height:0; margin:auto 0 -56px; overflow:visible;
+    -webkit-mask:linear-gradient(180deg,#000 72%,transparent),linear-gradient(90deg,transparent 0,#000 15%,#000 85%,transparent); -webkit-mask-composite:source-in;
+    mask:linear-gradient(180deg,#000 72%,transparent),linear-gradient(90deg,transparent 0,#000 15%,#000 85%,transparent); mask-composite:intersect; }
+  & .cb-profile-space>img.dossier-portrait-img { position:relative !important; inset:auto !important; display:block; width:100% !important; height:auto !important; max-height:none !important; aspect-ratio:auto !important; object-fit:fill !important; transform:none !important; border:0; border-radius:0; background:none; }
+  & .cb-profile-space>svg { display:block; width:min(160px,50%); height:auto; margin:24px auto 72px; opacity:.5; }
   & .cb-profile-space:has(>img)>svg { display:none; }
   &:has(.cb-page-quest:not([hidden])) .cb-hero { display:none; }
   /* 그림 위로 올라온 글은 바탕 상자 없이 글자 그림자로만 읽히게 한다. (그림 자체가 아래로 갈수록 사라진다) */
