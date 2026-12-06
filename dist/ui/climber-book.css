@@ -351,7 +351,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-growth-points>b { font-family:"Playfair Display",serif; font-style:italic; font-weight:500; font-size:66px; line-height:.9; color:#B9AB90; padding-right:4px; }
   & .cb-growth-points.has-points>b { color:#E0570F; }
   & .cb-grow { display:grid; grid-template-columns:78px minmax(0,1fr) 48px auto; align-items:center; column-gap:14px; height:52px; border-top:1px solid var(--ppl); }
-  & .cb-grow:is(:hover,:focus-within) { background:linear-gradient(90deg,rgba(194,80,15,.08),transparent 80%); }
+  & .cb-grow:is(:hover,:focus-within) { background:linear-gradient(90deg,rgba(var(--d3-em-pp-rgb, 194,80,15),.08),transparent 80%); }
   & .cb-grow-name { display:flex; flex-direction:column; white-space:nowrap; }
   & .cb-grow-name>b { font-size:14px; font-weight:600; color:var(--ink); }
   & .cb-grow-name>small { font-size:11.5px; color:var(--ink3); }
@@ -789,6 +789,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-offer .cb-tag.is-urgent { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-rgb, 255,110,32),.14); }
   & .cb-offer>details>summary>b { font-size:13.5px; font-weight:600; line-height:1.45; color:var(--ink); overflow-wrap:anywhere; }
   & .cb-offer>details>summary>small { font-size:12px; color:var(--ink2); }
+  & .cb-offer>details>summary>small.cb-offer-quota { color:var(--rust); font-weight:600; }
   & .cb-offer>details>summary:hover>b { color:var(--rust); }
   & .cb-offer-body { padding-top:6px; font-size:12px; line-height:1.65; color:var(--ink2); }
   & .cb-done { padding-top:14px; }
@@ -946,9 +947,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-postbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--ls); font-size:12px; color:var(--t2); }
   & .cb-mail-postbar>span:first-child { display:flex; align-items:center; min-width:0; }
   & .cb-mail-postbar b { font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  & .cb-mail-postbar.is-tower b { color:#E9B98A; }
+  & .cb-mail-postbar.is-tower b { color:var(--d3-sub, #E9B98A); }
   & .cb-mail-postbar-pill { flex:none; height:20px; padding:0 7px; display:inline-flex; align-items:center; border:1px solid var(--ln); font-size:11px; color:var(--t2); white-space:nowrap; }
-  & .cb-mail-postbar.is-tower .cb-mail-postbar-pill { border-color:rgba(233,185,138,.45); color:#E9B98A; }
+  & .cb-mail-postbar.is-tower .cb-mail-postbar-pill { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); color:var(--d3-sub, #E9B98A); }
 
   & .cb-mail-boxes { display:flex; gap:18px; margin-top:12px; border-bottom:1px solid var(--ls); }
   & .cb-mail-box-tab { position:relative; display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 2px; font-size:13px; color:var(--t3); white-space:nowrap; }
@@ -972,14 +973,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-rows { margin-top:10px; display:flex; flex-direction:column; }
   & .cb-mail-row { position:relative; flex:none; display:grid; grid-template-columns:38px minmax(0,1fr); column-gap:11px; width:100%; padding:10px 8px 10px 10px; text-align:left; border-bottom:1px solid var(--ls); border-left:2px solid transparent; transition:background .14s ease, border-color .14s ease; }
   & .cb-mail-row:hover { background:rgba(var(--d3-t1-rgb, 239,230,214),.04); }
-  & .cb-mail-row.is-unread { border-left-color:rgba(255,110,32,.65); }
-  & .cb-mail-row.is-selected { border-left-color:var(--em); background:linear-gradient(90deg,rgba(255,110,32,.14),transparent 85%); }
+  & .cb-mail-row.is-unread { border-left-color:rgba(var(--d3-em-rgb, 255,110,32),.65); }
+  & .cb-mail-row.is-selected { border-left-color:var(--em); background:linear-gradient(90deg,rgba(var(--d3-em-rgb, 255,110,32),.14),transparent 85%); }
   & .cb-mail-avatar { position:relative; width:38px; height:38px; flex:none; overflow:hidden; border:1px solid var(--ln); background:var(--d3-g1, #241C17); display:grid; place-items:center; align-self:start; margin-top:1px; }
   & .cb-mail-avatar>:is(img,svg) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
   & .cb-mail-avatar .sb-lv-badge { display:none; }
-  & .cb-mail-avatar.is-seal { border-color:#7A5E46; background:linear-gradient(135deg,var(--d3-g2, #2E241D),var(--d3-gp, #1E1814)); font-family:var(--serif); font-weight:600; font-size:14px; color:var(--t2); }
+  & .cb-mail-avatar.is-seal { border-color:var(--ln); background:linear-gradient(135deg,var(--d3-g2, #2E241D),var(--d3-gp, #1E1814)); font-family:var(--serif); font-weight:600; font-size:14px; color:var(--t2); }
   & .cb-mail-avatar.is-seal::after { content:""; position:absolute; inset:3px; border:1px solid rgba(var(--d3-ln-rgb, 106,88,71),.45); pointer-events:none; }
-  & .cb-mail-avatar.is-special { border-color:rgba(233,185,138,.55); background:var(--d3-g1, #241C17); font-family:var(--serif); font-weight:600; font-size:14px; color:#E9B98A; }
+  & .cb-mail-avatar.is-special { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.55); background:var(--d3-g1, #241C17); font-family:var(--serif); font-weight:600; font-size:14px; color:var(--d3-sub, #E9B98A); }
   & .cb-mail-row.is-unread .cb-mail-avatar::before { content:""; position:absolute; right:3px; top:3px; z-index:2; width:6px; height:6px; border-radius:50%; background:var(--em); box-shadow:0 0 0 1.5px var(--d3-g0, #1B1512); }
   & .cb-mail-row-body { min-width:0; display:flex; flex-direction:column; gap:2px; }
   & .cb-mail-row-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
@@ -987,8 +988,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-row-who b { font-size:13.5px; font-weight:600; color:var(--t1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   & .cb-mail-row.is-selected .cb-mail-row-who b { color:var(--em); }
   & .cb-mail-kind { flex:none; height:17px; padding:0 5px; display:inline-flex; align-items:center; border:1px solid var(--ls); font-size:10.5px; color:var(--t3); white-space:nowrap; }
-  & .cb-mail-kind.is-accent { border-color:rgba(255,110,32,.5); color:var(--em); }
-  & .cb-mail-kind.is-inst { border-color:#7A5E46; color:#E9B98A; }
+  & .cb-mail-kind.is-accent { border-color:rgba(var(--d3-em-rgb, 255,110,32),.5); color:var(--em); }
+  & .cb-mail-kind.is-inst { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); color:var(--d3-sub, #E9B98A); }
   & .cb-mail-kind.is-returned { border-color:#B8605A; color:#D88A84; }
   & .cb-mail-row-date { flex:none; font-size:11px; color:var(--t3); white-space:nowrap; }
   & .cb-mail-row-preview { font-size:12px; color:var(--t2); line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1021,7 +1022,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-who>b { font-family:var(--serif); font-weight:600; font-size:22px; line-height:1.25; color:var(--ink); }
   & .cb-env-who>span { font-size:12px; color:var(--ink2); }
   & .cb-postmark { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-  & .cb-postmark-ring { width:82px; height:82px; border-radius:50%; border:1.5px solid rgba(150,64,10,.72); outline:1px dashed rgba(150,64,10,.45); outline-offset:-5px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px; transform:rotate(-8deg); color:var(--rust); line-height:1.25; }
+  & .cb-postmark-ring { width:82px; height:82px; border-radius:50%; border:1.5px solid rgba(var(--d3-em-ink-rgb, 150,64,10),.72); outline:1px dashed rgba(var(--d3-em-ink-rgb, 150,64,10),.45); outline-offset:-5px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px; transform:rotate(-8deg); color:var(--rust); line-height:1.25; }
   & .cb-postmark-ring>small { font-size:9.5px; letter-spacing:.06em; opacity:.85; }
   & .cb-postmark-ring>b { font-family:var(--serif); font-weight:600; font-size:11.5px; margin:2px 0; }
   & .cb-postmark-ring>em { font-family:var(--num); font-size:11px; }
@@ -1029,17 +1030,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-seal-row::before, & .cb-env-seal-row::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,#A79579); }
   & .cb-env-seal-row::after { background:linear-gradient(90deg,#A79579,transparent); }
   & .cb-wax-seal { position:relative; width:44px; height:44px; margin:0 18px; display:grid; place-items:center; flex:none; }
-  & .cb-wax-seal::before { content:""; position:absolute; inset:5px; transform:rotate(45deg); background:var(--em-ink); border:1px solid #8A3506; box-shadow:0 4px 10px rgba(36,28,23,.32), inset 0 0 0 2px rgba(233,223,200,.24); }
+  & .cb-wax-seal::before { content:""; position:absolute; inset:5px; transform:rotate(45deg); background:var(--em-ink); border:1px solid var(--rust); box-shadow:0 4px 10px rgba(36,28,23,.32), inset 0 0 0 2px rgba(233,223,200,.24); }
   & .cb-wax-seal>span { position:relative; z-index:1; color:#F5ECDA; font-size:14px; }
   & .cb-env-desc { position:relative; z-index:2; text-align:center; font-family:var(--serif); font-weight:600; font-size:16.5px; line-height:1.65; color:var(--ink); padding:0 12px; word-break:keep-all; }
   & .cb-env-tags { position:relative; z-index:2; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:16px; padding-top:14px; border-top:1px solid rgba(138,122,98,.4); }
   & .cb-env-tag { display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 9px; border:1px solid #9B8A6F; background:rgba(36,28,23,.05); font-size:11.5px; color:var(--ink2); }
-  & .cb-env-tag.is-em { border-color:var(--em-ink); color:var(--rust); background:rgba(194,80,15,.10); font-weight:600; }
+  & .cb-env-tag.is-em { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-pp-rgb, 194,80,15),.10); font-weight:600; }
   & .cb-env-actions { width:min(540px,100%); display:flex; flex-direction:column; align-items:center; gap:10px; }
   & .cb-env-btns { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:100%; }
   & .cb-env-btns .cb-btn { min-width:176px; }
   & .cb-env-note { font-size:12px; color:var(--t3); text-align:center; line-height:1.55; max-width:460px; }
-  & .cb-env-block { width:100%; padding:9px 14px; border:1px solid rgba(233,185,138,.45); background:rgba(233,185,138,.08); font-size:12px; color:#E9B98A; text-align:center; }
+  & .cb-env-block { width:100%; padding:9px 14px; border:1px solid rgba(var(--d3-sub-rgb, 233,185,138),.45); background:rgba(var(--d3-sub-rgb, 233,185,138),.08); font-size:12px; color:var(--d3-sub, #E9B98A); text-align:center; }
 
   /* 읽은 편지 · 보낸 편지 */
   & .cb-letter-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding-bottom:14px; border-bottom:1px solid var(--ppl); }
@@ -1067,7 +1068,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-letter-sign>b { font-family:var(--serif); font-weight:600; font-size:15.5px; color:var(--ink); }
   & .cb-letter-ps { margin-top:10px; padding-top:9px; border-top:1px dashed #B5A78E; font-size:12.5px; line-height:1.65; color:var(--ink2); }
   & .cb-letter-ps>b { font-family:var(--serif); color:var(--rust); margin-right:7px; }
-  & .cb-mail-facts { margin-top:14px; padding:10px 13px; border:1px solid #B5A78E; border-left:3px solid var(--em-ink); background:rgba(150,64,10,.06); display:flex; flex-direction:column; gap:7px; }
+  & .cb-mail-facts { margin-top:14px; padding:10px 13px; border:1px solid #B5A78E; border-left:3px solid var(--em-ink); background:rgba(var(--d3-em-ink-rgb, 150,64,10),.06); display:flex; flex-direction:column; gap:7px; }
   & .cb-mail-facts-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:var(--rust); font-weight:600; letter-spacing:.03em; }
   & .cb-mail-fact-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(181,167,142,.55); font-size:12.5px; color:var(--ink); }
   & .cb-mail-fact-row:first-of-type { padding-top:0; border-top:0; }
@@ -1078,7 +1079,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-fact-main small { display:block; font-size:11.5px; color:var(--ink3); }
   & .cb-mail-fact-acts { display:flex; align-items:center; gap:6px; flex:none; }
   & .cb-mail-fact-badge { height:20px; padding:0 7px; display:inline-flex; align-items:center; border:1px solid #8E7F68; font-size:11px; color:var(--ink2); white-space:nowrap; }
-  & .cb-mail-fact-badge.is-ok { border-color:var(--em-ink); color:var(--rust); background:rgba(255,110,32,.12); font-weight:600; }
+  & .cb-mail-fact-badge.is-ok { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-rgb, 255,110,32),.12); font-weight:600; }
   & .cb-mail-stage .cb-sheet .cb-btn { border-color:#8E7F68; color:var(--ink); }
   & .cb-mail-stage .cb-sheet .cb-btn:enabled:hover { border-color:var(--em-ink); color:var(--rust); }
   & .cb-mail-stage .cb-sheet .cb-btn.is-primary { background:var(--em); border-color:var(--em); color:var(--d3-on-em, #1B1512); font-weight:600; }
@@ -1106,7 +1107,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-compose-label small.is-warn { color:var(--rust); font-weight:600; }
   & .cb-recip-groups { display:flex; gap:6px; }
   & .cb-recip-tab { height:26px; padding:0 10px; border:1px solid #B5A78E; font-size:11.5px; color:var(--ink2); }
-  & .cb-recip-tab[aria-pressed="true"] { border-color:var(--em-ink); color:var(--rust); background:rgba(255,110,32,.10); font-weight:600; }
+  & .cb-recip-tab[aria-pressed="true"] { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-rgb, 255,110,32),.10); font-weight:600; }
   & .cb-recip-select { width:100%; height:36px; padding:0 10px; border:1px solid #8E7F68; background:rgba(255,252,244,.52); color:var(--ink); font-family:var(--ui); font-size:13px; }
   & .cb-recip-select:focus { outline:none; border-color:var(--em-ink); }
   & .cb-recip-card { display:flex; align-items:center; gap:11px; padding:8px 10px; border:1px solid var(--ppl); background:rgba(36,28,23,.04); }
@@ -1124,7 +1125,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-extras { margin-top:12px; border-top:1px solid var(--ppl); padding-top:10px; display:flex; flex-direction:column; gap:7px; }
   & .cb-extras.is-disabled { opacity:.58; }
   & .cb-extra-item { border:1px solid var(--ppl); background:rgba(36,28,23,.03); padding:8px 11px; }
-  & .cb-extra-item.is-on { border-color:var(--em-ink); background:rgba(255,110,32,.07); }
+  & .cb-extra-item.is-on { border-color:var(--em-ink); background:rgba(var(--d3-em-rgb, 255,110,32),.07); }
   & .cb-extra-toggle { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; font-size:12.5px; color:var(--ink); text-align:left; }
   & .cb-extra-toggle>span:first-child { display:flex; align-items:center; gap:8px; font-weight:600; }
   & .cb-extra-toggle small { font-size:11.5px; color:var(--ink3); font-weight:400; }
@@ -1136,7 +1137,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-dispatch { margin-top:12px; padding-top:12px; border-top:1px solid var(--ppl); display:flex; flex-direction:column; gap:10px; }
   & .cb-post-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   & .cb-post-mode { display:flex; flex-direction:column; gap:2px; padding:8px 10px; text-align:left; border:1px solid #B5A78E; background:rgba(36,28,23,.03); color:var(--ink); }
-  & .cb-post-mode[aria-pressed="true"] { border-color:var(--em-ink); background:rgba(255,110,32,.10); }
+  & .cb-post-mode[aria-pressed="true"] { border-color:var(--em-ink); background:rgba(var(--d3-em-rgb, 255,110,32),.10); }
   & .cb-post-mode:disabled { opacity:.52; }
   & .cb-post-mode>span { display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:12.5px; font-weight:600; }
   & .cb-post-mode>span b { font-family:var(--num); font-size:14px; color:var(--rust); }
@@ -1151,7 +1152,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-side>.cb-sec:first-child { margin-top:0; }
   & .cb-appt-list { margin-top:6px; display:flex; flex-direction:column; }
   & .cb-appt { padding:11px 0 12px; border-bottom:1px solid var(--ls); display:flex; flex-direction:column; gap:5px; }
-  & .cb-appt.is-pending { border-left:2px solid var(--em); padding-left:10px; margin-left:-10px; background:linear-gradient(90deg,rgba(255,110,32,.10),transparent 85%); }
+  & .cb-appt.is-pending { border-left:2px solid var(--em); padding-left:10px; margin-left:-10px; background:linear-gradient(90deg,rgba(var(--d3-em-rgb, 255,110,32),.10),transparent 85%); }
   & .cb-appt-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   & .cb-appt-who { display:flex; align-items:center; gap:8px; min-width:0; }
   & .cb-appt-face { position:relative; width:28px; height:28px; flex:none; overflow:hidden; border:1px solid var(--ln); background:var(--d3-g1, #241C17); }
@@ -1206,14 +1207,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 .scene-mail-banner {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   padding:7px 12px; margin:0 0 8px;
-  border:1px solid rgba(194,80,15,.48); background:rgba(255,110,32,.09);
+  border:1px solid rgba(var(--d3-em-pp-rgb, 194,80,15),.48); background:rgba(var(--d3-em-rgb, 255,110,32),.09);
   font-size:12.5px; color:var(--ink-primary,var(--d3-t1, #EFE6D6));
 }
 html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
-  border-color:#C2500F; background:rgba(194,80,15,.08); color:#241C17;
+  border-color:var(--d3-em-pp, #C2500F); background:rgba(var(--d3-em-pp-rgb, 194,80,15),.08); color:#241C17;
 }
 .scene-mail-banner-btn {
-  flex:none; height:26px; padding:0 10px; border:1px solid #FF6E20; background:#FF6E20; color:var(--d3-on-em, #1B1512);
+  flex:none; height:26px; padding:0 10px; border:1px solid var(--d3-em, #FF6E20); background:var(--d3-em, #FF6E20); color:var(--d3-on-em, #1B1512);
   font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap;
 }
 .scene-mail-banner-btn:hover { filter:brightness(1.06); }
