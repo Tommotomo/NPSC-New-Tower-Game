@@ -156,7 +156,7 @@ test('combat dock: readable on narrower screens, single-row input only where the
 });
 
 test('the home stylesheet has balanced braces (a stray closing brace silently drops the rule after it)', () => {
-  for (const file of ['d3-home.css', 'tooltip.css', 'climber-book.css']) {
+  for (const file of ['d3-home.css', 'd3-theme.css', 'tooltip.css', 'climber-book.css']) {
     const css = readFileSync(new URL('../dist/ui/' + file, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     let depth = 0;
     for (const ch of css) {
@@ -176,4 +176,27 @@ test('paper menu (inn, campfire, shop, schedule, look around): orange with no ba
   // 예전의 하늘색 · 옅은 주황 바탕은 남기지 않는다
   const part = css.slice(css.indexOf('장면 종이 위의 메뉴'));
   assert.ok(!/rgba\(150,64,10,\.12\)|rgba\(255,110,32,\.14\)|8cc2dd/i.test(part));
+});
+
+test('main background: the scene art keeps its blur and a grain layer sits above it (renewal only)', () => renewal(() => {
+  const html = sceneView({state: createGame({name: '시험 등반자'}), companion: null});
+  // 알갱이 층은 책상 안에 hidden으로 들어가고 리뉴얼 결만 켠다.
+  assert.match(html, /<div class="play-desk is-reading-layout[^"]*"[^>]*>\s*<div class="d3-grain" hidden aria-hidden="true"><\/div>/);
+  const css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  const desk = 'html\\[data-skin="field"\\]\\[data-visual-theme="d3"\\] \\.play-desk\\.is-reading-layout';
+  // 그림의 블러는 그대로(블러 + 노이즈안)
+  assert.match(css, new RegExp(desk + '::before \\{[^}]*filter:blur\\(1\\.5px\\) saturate\\(\\.8\\) brightness\\(\\.72\\);'));
+  // 빛 · 어둠 층은 그림과 같은 층(-2), 알갱이는 그 위(-1)
+  assert.match(css, new RegExp(desk + '::after \\{\\s*content:""; position:fixed; inset:0; z-index:-2;'));
+  assert.match(css, new RegExp(desk + ' > \\.d3-grain \\{\\s*display:block; position:fixed; inset:0; z-index:-1; pointer-events:none;'));
+  assert.match(css, new RegExp(desk + ' > \\.d3-grain::before \\{ background-image:url\\(\\.\\./assets/d3/noise-w\\.png\\); opacity:\\.08; \\}'));
+  assert.match(css, new RegExp(desk + ' > \\.d3-grain::after \\{ background-image:url\\(\\.\\./assets/d3/noise-k\\.png\\); opacity:\\.34; \\}'));
+}));
+
+test('settings dialog scrolls its body (it shares #map-dialog, whose map body must not scroll)', () => {
+  const css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  const d = 'html\\[data-skin="field"\\]\\[data-visual-theme="d3"\\] #map-dialog';
+  assert.match(css, new RegExp(d + ' \\.tool-body \\{ display:flex; flex-direction:column; min-height:0; overflow:hidden; \\}'), '지도는 그대로');
+  assert.match(css, new RegExp(d + '\\[data-panel="settings"\\] \\.tool-body \\{ overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; \\}'));
+  assert.match(css, new RegExp(d + '\\[data-panel="settings"\\] \\.tool-body>\\.vx-sheet \\{ flex:none; \\}'));
 });

@@ -173,7 +173,8 @@ html[data-skin="field"][data-visual-theme="d3"][data-accent-theme="gold"] {
 html[data-skin="field"][data-visual-theme="d3"] .dossier-mono { letter-spacing:.02em; }
 
 /* -----------------------------------------------------------------------------
-   2. 바탕: 장소 그림을 화면 전체에 흐리게 깔고 주황 빛과 궤도선을 더한다
+   2. 바탕: 장소 그림을 화면 전체에 흐리게 깔고 주황 빛과 궤도선을 더한 뒤, 맨 위에 노이즈 알갱이를 얹는다
+      쌓는 순서(아래 → 위): ::before 그림(-2) → ::after 빛 · 어둠(-2, 뒤에 그려져 위) → .d3-grain 알갱이(-1) → 화면 요소
    ----------------------------------------------------------------------------- */
 html[data-skin="field"][data-visual-theme="d3"] body,
 html[data-skin="field"][data-visual-theme="d3"] .app.tower-app {
@@ -188,7 +189,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout::be
   transform:scale(1.03);
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout::after {
-  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
   background:
     radial-gradient(ellipse 60% 55% at 0% 100%,rgba(var(--d3-em-rgb),.30),transparent 70%),
     radial-gradient(circle at 0% 100%,transparent 0 46vw,rgba(var(--d3-em-rgb),.22) 46vw calc(46vw + 1px),transparent calc(46vw + 2px)),
@@ -196,6 +197,18 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout::af
     linear-gradient(90deg,rgba(var(--d3-g0-rgb),.78),rgba(var(--d3-g0-rgb),.35) 30%,rgba(var(--d3-g0-rgb),.35) 70%,rgba(var(--d3-g0-rgb),.82)),
     linear-gradient(0deg,rgba(var(--d3-g0-rgb),.85),transparent 40%);
 }
+/* 바탕 알갱이: 흰 알갱이 8% · 검은 알갱이 34%, 256px 반복(등반자 수첩의 .cb-grain과 같은 세기).
+   텍스처가 순백 · 순흑이라 혼합 방식 없이 불투명도만으로 screen · multiply와 같은 결과가 난다.
+   요소는 views.js의 sceneView가 hidden으로 넣고, 리뉴얼 결에서만 여기서 켠다. 종이 · 지도 · 글자 위로는 올라가지 않는다. */
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-grain {
+  display:block; position:fixed; inset:0; z-index:-1; pointer-events:none;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-grain::before,
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-grain::after {
+  content:""; position:absolute; inset:0; background-repeat:repeat; background-size:256px 256px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-grain::before { background-image:url(../assets/d3/noise-w.png); opacity:.08; }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout > .d3-grain::after { background-image:url(../assets/d3/noise-k.png); opacity:.34; }
 
 /* -----------------------------------------------------------------------------
    3. 윗줄
@@ -1633,6 +1646,10 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-board {
   display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:20px; height:100%; min-height:0; background:none; border:0; border-radius:0;
 }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+/* 같은 대화 상자를 쓰는 설정 창은 지도와 달리 내용이 창보다 길다. 위의 overflow:hidden에 아래 항목(전투 미리듣기 등)이 잘려
+   스크롤도 되지 않았다. 설정일 때만 본문이 세로로 스크롤되고, 시트는 줄어들지 않고 제 높이를 갖는다. */
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] .tool-body { overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] .tool-body>.vx-sheet { flex:none; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map { display:flex; flex-direction:column; min-height:0; background:none; border:0; --map-height:auto; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__head { background:none; border:0; border-bottom:1px solid var(--d3-ls); padding:0 0 10px; display:flex; align-items:center; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .floor-map__head [data-map-zone] { display:none; }

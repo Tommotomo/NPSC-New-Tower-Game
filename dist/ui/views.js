@@ -824,7 +824,9 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
   const sceneArt = sceneArtFor(state, here);
   const artPath = sceneArt ? (base ? new URL(String(sceneArt), base).href : String(sceneArt)) : '';
   const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
+  // .d3-grain: 바탕 그림 위의 노이즈 알갱이. 리뉴얼 결의 d3-theme.css만 켜고, 다른 결에서는 hidden으로 자리를 차지하지 않는다.
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
+    <div class="d3-grain" hidden aria-hidden="true"></div>
     ${d3Left(state, {yard})}
     ${renewalLayout() ? renderClimberBook(state,statusTab,{relationFilter,relationSort,person:bookPerson,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
