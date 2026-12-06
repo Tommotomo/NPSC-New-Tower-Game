@@ -21,6 +21,8 @@ const sfxPreviews = [
   ['dice', '다이스'],
   ['questClaim', '보상'],
   ['use', '물약'],
+  ['letterArrive', '편지 도착'],
+  ['letterOpen', '편지 펼침'],
   ['meow', '고양이'],
   ['bark', '강아지'],
 ];
@@ -50,7 +52,7 @@ function sfxSettingsSection(audio) {
     `<button type="button" class="tower-btn secondary sfx-preview-btn" data-act="test-sfx" data-id="${h(id)}"${extra ? ' ' + extra : ''}${on ? '' : ' disabled'}>${h(label)}</button>`
   ).join('');
   return `<section class="sfx-settings-section"><h3>효과음</h3>
-    <p>클릭, 주사위 판정, 이동 발걸음, 전투 타격·피격·조우 효과음을 켜거나 볼륨을 조절할 수 있어.</p>
+    <p>클릭, 주사위 판정, 이동 발걸음, 편지 도착·펼침, 전투 타격·피격·조우 효과음을 켜거나 볼륨을 조절할 수 있어.</p>
     <div class="sfx-settings-controls">
       <button type="button" class="tower-btn ${on ? '' : 'secondary'} sfx-power-btn" data-act="toggle-sfx" aria-pressed="${on}">${on ? '효과음 켜짐' : '효과음 꺼짐'}</button>
       <label class="sfx-volume-row">

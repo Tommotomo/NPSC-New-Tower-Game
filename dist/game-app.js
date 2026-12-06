@@ -819,7 +819,7 @@ async function handleMailUnseal(id, mode) {
   if (cached) {
     const ok = await update(next => { openMailEntry(next, id, cached); });
     if (ok) {
-      sfx.play('paper');
+      sfx.play('letterOpen');
       show();
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
     }
@@ -836,7 +836,7 @@ async function handleMailUnseal(id, mode) {
       opened = openMailEntry(next, id, buildFallbackLetter(next, target));
     });
     if (ok && opened) {
-      sfx.play('paper');
+      sfx.play('letterOpen');
       show();
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
       else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
@@ -878,7 +878,7 @@ async function handleMailUnseal(id, mode) {
       });
     });
     if (ok) {
-      sfx.play('paper');
+      sfx.play('letterOpen');
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
       else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
@@ -1656,12 +1656,33 @@ function renderGame() {
     return;
   }
   showPlay(sceneScroll);
+  noticeMailArrivals();
   syncPageCat(state);
   if (sidebarMode()) renderRightHud();
   else $('play-tool')?.replaceChildren();
   if (dialog.open) renderPanel(peek);
   playWindows.refresh();
   paintReplyControls();
+}
+
+// 새 봉투가 편지함에 들어온 것을 화면을 그릴 때 알아채 도착음을 한 번 낸다.
+// 저장을 처음 열었을 때(이미 와 있던 편지)는 소리 없이 기억만 한다. 장면 도착음과 겹치지 않게 조금 늦게 울린다.
+let mailSeen = {slot: null, ids: new Set()};
+function noticeMailArrivals() {
+  if (!playing() || designPreview) return;
+  let ids;
+  try {
+    ids = visibleInbox(state).filter(m => m.openedAt === null).map(m => m.id);
+  } catch {
+    return;
+  }
+  if (mailSeen.slot !== state.id) {
+    mailSeen = {slot: state.id, ids: new Set(ids)};
+    return;
+  }
+  const fresh = ids.some(id => !mailSeen.ids.has(id));
+  mailSeen.ids = new Set(ids);
+  if (fresh) sfx.playSequence([{id: 'letterArrive', delay: 420}]);
 }
 
 function mapHost() {

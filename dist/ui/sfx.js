@@ -19,6 +19,8 @@ export const SFX_CATALOG = [
   {id: 'buy', label: '상점 구매'},
   {id: 'use', label: '아이템 사용'},
   {id: 'ping', label: '지도 · 단서'},
+  {id: 'letterArrive', label: '편지 도착'},
+  {id: 'letterOpen', label: '편지 펼침'},
   {id: 'combatEncounter', label: '보스 · 적 조우'},
   {id: 'hitMelee', label: '근접 타격'},
   {id: 'hitPrecision', label: '정밀 타격'},
@@ -750,6 +752,39 @@ function synthesize(ctx, dest, fx, id, options = {}) {
       noiseBurst(ctx, dest, noiseBuffer, {start: 0.0, duration: 0.026, gain: 0.22, attack: 0.002, freq: 1950, q: 1.8});
       tone(ctx, dest, {type: 'triangle', start: 0.015, duration: 0.075, freq: 880, endFreq: 620, gain: 0.14, attack: 0.003});
       noiseBurst(ctx, dest, noiseBuffer, {start: 0.04, duration: 0.09, gain: 0.16, attack: 0.015, freq: 920, endFreq: 1620, q: 1.4});
+      return;
+    }
+    case 'letterArrive': {
+      // 편지 도착: 봉투가 우편함 틈으로 미끄러져 들어와 바닥에 툭 떨어지고, 우편함의 작은 놋쇠 종이 두 번 울린다.
+      noiseBurst(ctx, dest, noiseBuffer, {duration: 0.17, gain: 0.16, attack: 0.03, freq: jitter(2100, 0.06), endFreq: 880, q: 1.1});
+      noiseBurst(ctx, dest, whiteNoise, {start: 0.02, duration: 0.12, gain: 0.045, attack: 0.02, filterType: 'highpass', freq: 4200, q: 0.7});
+      tone(ctx, dest, {type: 'triangle', start: 0.165, duration: 0.07, freq: jitter(190, 0.05), endFreq: 92, gain: 0.2, attack: 0.002, filterFreq: 520});
+      noiseBurst(ctx, dest, noiseBuffer, {start: 0.165, duration: 0.05, gain: 0.13, attack: 0.002, freq: 760, endFreq: 420, q: 1.2});
+      const postBell = (start, freq, gain) => {
+        // 놋쇠 종의 비조화 배음(1 : 2.32 : 4.07)과 짧은 타격음.
+        tone(ctx, dest, {type: 'sine', start, duration: 0.62, freq, gain, attack: 0.002, room: 0.24, fx});
+        tone(ctx, dest, {type: 'sine', start, duration: 0.42, freq: freq * 2.32, gain: gain * 0.36, attack: 0.002, room: 0.18, fx});
+        tone(ctx, dest, {type: 'sine', start, duration: 0.2, freq: freq * 4.07, gain: gain * 0.15, attack: 0.001});
+        noiseBurst(ctx, dest, whiteNoise, {start, duration: 0.008, gain: gain * 0.5, attack: 0.001, freq: 5200, q: 2});
+      };
+      postBell(0.3, jitter(1318.5, 0.008), 0.14);
+      postBell(0.46, jitter(1568, 0.008), 0.12);
+      return;
+    }
+    case 'letterOpen': {
+      // 편지 펼침: 밀랍 봉인이 톡 갈라지고, 봉투 덮개가 찢기고, 접힌 편지지를 두 번에 걸쳐 펼쳐 편다.
+      noiseBurst(ctx, dest, whiteNoise, {duration: 0.012, gain: 0.2, attack: 0.001, freq: jitter(3400, 0.08), q: 2.4});
+      tone(ctx, dest, {type: 'triangle', duration: 0.03, freq: jitter(620, 0.06), endFreq: 300, gain: 0.12, attack: 0.001, filterFreq: 1800});
+      noiseBurst(ctx, dest, whiteNoise, {start: 0.018, duration: 0.01, gain: 0.11, attack: 0.001, freq: 2600, q: 2.6});
+      for (let i = 0; i < 6; i++) {
+        const start = 0.05 + i * 0.018 + (Math.random() - 0.5) * 0.006;
+        noiseBurst(ctx, dest, whiteNoise, {start, duration: 0.016, gain: 0.085 * (1 - i * 0.09), attack: 0.001, freq: jitter(2300 + i * 180, 0.12), q: 1.6});
+      }
+      noiseBurst(ctx, dest, noiseBuffer, {start: 0.05, duration: 0.13, gain: 0.09, attack: 0.01, freq: 1700, endFreq: 2600, q: 0.9});
+      noiseBurst(ctx, dest, noiseBuffer, {start: 0.24, duration: 0.14, gain: 0.2, attack: 0.03, freq: jitter(760, 0.08), endFreq: 1650, q: 1.3});
+      noiseBurst(ctx, dest, whiteNoise, {start: 0.26, duration: 0.1, gain: 0.045, attack: 0.02, filterType: 'highpass', freq: 3800, q: 0.7});
+      noiseBurst(ctx, dest, noiseBuffer, {start: 0.42, duration: 0.17, gain: 0.17, attack: 0.04, freq: jitter(1100, 0.08), endFreq: 620, q: 1.2});
+      tone(ctx, dest, {type: 'sine', start: 0.55, duration: 0.06, freq: 150, endFreq: 95, gain: 0.07, attack: 0.004});
       return;
     }
     case 'ping': {
