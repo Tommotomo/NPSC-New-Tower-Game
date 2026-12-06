@@ -420,6 +420,13 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .skill-drawer { padding:0 10px 14px 64px; font-size:12.5px; color:var(--t2); }
   & .skill-drawer>p { margin-top:2px; font-size:12px; color:var(--t3); }
   & .skill-drawer>p.skill-desc { margin:0 0 4px; font-size:12.5px; line-height:1.6; color:var(--t2); }
+  & .skill-role-sheet { display:grid; gap:3px; margin:0 0 8px; }
+  & .skill-role-sheet>div { display:grid; grid-template-columns:4em 1fr; gap:8px; align-items:baseline; }
+  & .skill-role-sheet dt { font-size:11.5px; color:var(--t3); }
+  & .skill-role-sheet dd { margin:0; font-size:12.5px; line-height:1.55; color:var(--t2); }
+  & .skill-role-sheet dd small { display:block; font-size:11.5px; color:var(--t3); }
+  & .skill-guard-card { padding:10px 10px 12px 64px; }
+  & .skill-guard-card .skill-role-sheet { margin-top:6px; }
   & .skill-drawer>.sb-job-button[data-act="combat-loadout"] { display:inline-flex; width:fit-content; height:auto; margin-top:8px; padding:0 0 1px; border:0; border-bottom:1px solid var(--ln); color:var(--t2); }
   & .skill-drawer>.sb-job-button[data-act="combat-loadout"][aria-pressed="true"] { color:var(--em); border-color:var(--em); }
   & .skill-syn-list { margin-top:10px; display:flex; flex-direction:column; gap:4px; }

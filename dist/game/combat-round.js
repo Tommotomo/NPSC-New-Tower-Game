@@ -13,6 +13,7 @@ import {companionPerkProfile} from './affinity-perks.js';
 import {characterAffinities} from './affinity.js';
 import {enemyCombatTrait} from './combat-traits.js';
 import {encounterRules} from './combat-rules.js';
+import {healAmountFor} from './skill-roles.js';
 import {COMPANION_ROLES,COMBO_SKILLS,companionKit,mutualPartners} from './companion-kits.js';
 import {activeCombatTarget,combatOpponent,combatDamageProfile,environmentalCombatModifiers,partyCombatSupport} from './expedition-combat.js';
 
@@ -398,7 +399,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   const companionReady={...record.companionReady},companionUses={...record.companionUses};
   const personal=new Map(),redirect={protect:new Map(),taunt:null,absorb:null},evade=new Set();
   let shieldNow=active(statuses.party,'shield',round) ? statuses.party.shield.pct : 0;
-  let playerBuff=0,rally=1,terrain=active(statuses.enemy,'terrain',round),react=null,stagger=false,interrupted=false;
+  let playerBuff=0,rally=1,terrain=active(statuses.enemy,'terrain',round),react=null,stagger=false,staggerCut=0.25,interrupted=false;
   const statusesApplied=[];
   const stageOf=new Map();
   const gain=(amount,reason)=>{const before=gauge;gauge=Math.min(100,gauge+amount);if(gauge>before) events.push({stage:0,actor:'party',kind:'gauge',amount:gauge-before,reason});};
@@ -409,10 +410,27 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   // Personal guard of the player chosen this round.
   if (player.kind==='defend' || player.kind==='skill' && player.profile?.defenseMode==='guard') personal.set(NAME_PLAYER,0.5);
 
+  // 역할군 기술(skillRoles): 탱커의 보호는 적의 선제 행동보다 먼저 자리를 잡는다.
+  const roleSkill=player.kind==='skill' && player.profile?.skillRoles ? player.profile : null;
+  const roleFx=roleSkill?.roleEffect || {};
+  // 기술을 쓰는 라운드에는 적의 반격이 약해진다(탱커는 자신 −50%로 대신한다). 돌격은 −50%.
+  if (roleSkill?.staggers) {stagger=true;staggerCut=roleSkill.staggerCut || 0.25;}
+  if (roleSkill?.role==='tank') {
+    const aimed=intent.target?.name,ally=aimed && aimed!==state.player.name ? aimed : null;
+    if (roleFx.type==='protect' && ally) redirect.protect.set(ally,state.player.name);
+    if (roleFx.type==='taunt') redirect.taunt=state.player.name;
+    if (roleFx.type==='evade' && aimed) evade.add(aimed);
+    const shields=[roleFx.type==='shield' ? roleFx : null,roleSkill.partyShield].filter(Boolean);
+    for (const shield of shields) if (shield.pct>shieldNow) {
+      shieldNow=shield.pct;statuses.party.shield={pct:shield.pct,until:round+shield.turns-1};
+    }
+  }
+
   // Plan rows → scheduled entries.
   const entries=[];
   if (player.kind!=='retreat') {
-    const stage=player.kind==='defend' || player.kind==='item' ? 1 : 4;
+    const stage=player.kind==='defend' || player.kind==='item' ? 1 :
+      roleSkill?.role==='healer' ? 6 : roleSkill?.role==='support' ? 3 : 4;
     entries.push({actor:state.player.name,key:NAME_PLAYER,kind:'player',slot:player.kind,stage});
   }
   const comboRow=chosen.combo ? COMBO_SKILLS.find(row=>row.id===chosen.combo.id) : null;
@@ -436,7 +454,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
 
   // Slows chosen this round push preemptive intents to stage 5.
   const slowPlanned=entries.some(entry=>entry.kind==='companion' && entry.skill?.effect.type==='status' && ['slow','bind'].includes(entry.skill.effect.tag)) ||
-    comboRow?.effect.status==='slow';
+    comboRow?.effect.status==='slow' || roleSkill?.role==='support' && roleFx.type==='status' && ['slow','bind'].includes(roleFx.tag);
   const slowed=active(statuses.enemy,'slow',round) || active(statuses.enemy,'bind',round) || slowPlanned;
   const intentStage=intent.preemptive && !slowed ? 2 : 5;
   if (intent.preemptive && slowed && intent.kind!=='stunned') {events.push({stage:3,actor:'party',kind:'pushed',label:intent.label+'이(가) 아군 공격 뒤로 밀렸다'});gain(20,'선제 의도 지연');}
@@ -487,7 +505,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if ((kind==='heavy' || kind==='terrain') && interrupted) {mult=1;label=label+' (기술로 차단)';}
     const reduction=Math.max(active(statuses.enemy,'bind',round) ? statuses.enemy.bind.pct||25 : 0,
       active(statuses.enemy,'read',round) ? statuses.enemy.read.pct||15 : 0)/100;
-    const staggerMult=stagger && stage===5 ? 0.75 : 1;
+    const staggerMult=stagger && stage===5 ? 1-staggerCut : 1;
     const targets=spec.aoe ? party.filter(member=>member.alive && !evade.has(member.name)) :
       spec.target ? [party.find(member=>member.name===spec.target.name)].filter(Boolean) : [];
     for (const original of targets) {
@@ -546,6 +564,43 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     return Math.max(1,Math.round((D*mult*exposure*rally+charged)*takenMult()));
   };
 
+  // 역할군 기술의 부가 효과 (딜러 돌격·보조·힐러 호신기)
+  const heavyNow=()=>intent.kind==='heavy' || intent.kind==='terrain';
+  const runRoleEffect=(skill,dealt)=>{
+    const fx=skill.roleEffect || {};
+    if (skill.interrupts && heavyNow()) {interrupted=true;addStatus('expose',{until:round+1},'player');}
+    if (skill.role==='healer-guard') {
+      const me=memberOf(state.player.name);
+      const heal=me?.alive ? changeHp(me,Math.round(dealt*(fx.pct||25)/100)) : 0;
+      if (heal) events.push({stage:4,actor:state.player.name,kind:'heal',label:'호신 회복',target:me.name,heal});
+      return;
+    }
+    if (skill.role!=='support') return;
+    if (fx.type==='status') addStatus(fx.tag,{until:round+fx.turns-1,...(fx.pct?{pct:fx.pct}:{})},'player');
+    else if (fx.type==='dot') addStatus(fx.tag,{until:round+fx.turns-1,amount:fx.amount},'player');
+    else if (fx.type==='rally') rally=Math.max(rally,fx.mult);
+    else if (fx.type==='gauge') gain(fx.amount,skill.name);
+    else if (fx.type==='supply') {gain(fx.amount,skill.name);rally=Math.max(rally,fx.mult);}
+  };
+  const runRoleHeal=skill=>{
+    const fx=skill.roleEffect || {},wis=effectiveStat(state,'WIS') ?? 0;
+    const living=party.filter(member=>member.alive && member.maximum>0);
+    const targets=skill.partyHealing ? living :
+      living.slice().sort((a,b)=>a.current/a.maximum-b.current/b.maximum).slice(0,1);
+    for (const target of targets) {
+      const amount=healAmountFor({healPct:skill.healPct,party:skill.partyHealing},target.maximum,wis);
+      const heal=changeHp(target,amount);
+      events.push({stage:6,actor:state.player.name,kind:'heal',label:player.label,target:target.name,heal});
+      if (fx.type==='haste' && target.kind==='companion') {
+        const key=target.name+':ability';
+        if ((companionReady[key]??0)>round+1) companionReady[key]--;
+      }
+      if ((fx.type==='regen' || fx.type==='delay') && fx.pct) {
+        statuses.allies[target.key]={...statuses.allies[target.key],regen:{at:round+1,amount:Math.max(1,Math.round(amount*fx.pct/100))}};
+      }
+    }
+  };
+
   const runEntry=entry=>{
     const self=entry.kind==='player' ? memberOf(state.player.name) : entry.kind==='combo' ? null : memberOf(entry.actor);
     if (entry.kind==='combo') {
@@ -579,14 +634,24 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if (!self?.alive) {events.push({stage:entry.stage,actor:entry.actor,kind:'skipped',label:entry.kind==='player' ? '행동 불능' : SLOT_LABEL[entry.slot]});return;}
     if (entry.kind==='player') {
       if (entry.slot==='attack' || entry.slot==='skill') {
-        if (victory) {events.push({stage:4,actor:entry.actor,kind:'idle',label:player.label});return;}
+        if (victory) {events.push({stage:entry.stage,actor:entry.actor,kind:'idle',label:player.label});return;}
         const profile=player.profile,affinity=profile.affinity||1;
+        if (roleSkill?.role==='healer') {
+          events.push({stage:entry.stage,actor:entry.actor,kind:'skill',label:player.label});
+          player.acted=true;
+          runRoleHeal(roleSkill);
+          return;
+        }
+        const exposedOrStunned=exposedNow() || active(statuses.enemy,'stun',round);
+        const style=roleSkill?.style==='snipe' && exposedNow() ? 1.25 :
+          roleSkill?.style==='assassin' ? (exposedOrStunned ? 1.5 : 0.85) : 1;
         const exposure=exposedNow() && affinity<1.25 ? 1.25/affinity : 1;
-        const amount=Math.max(1,Math.round(player.base*exposure*(1+playerBuff/100)*takenMult()));
+        const amount=Math.max(1,Math.round(player.base*exposure*style*(1+playerBuff/100)*takenMult()));
         const dealt=dealDamage(amount);
-        events.push({stage:4,actor:entry.actor,kind:entry.slot,label:player.label,damage:dealt});
+        events.push({stage:entry.stage,actor:entry.actor,kind:entry.slot,label:player.label,damage:dealt});
         player.acted=true;
-        if (entry.slot==='skill') {
+        if (entry.slot==='skill' && roleSkill) runRoleEffect(roleSkill,dealt);
+        else if (entry.slot==='skill') {
           if (profile.defenseMode!=='guard') {stagger=true;if ((intent.kind==='heavy' || intent.kind==='terrain') && profile.interrupts!==false) {interrupted=true;addStatus('expose',{until:round+1},'player');}}
           if (profile.effect==='insight') addStatus('expose',{until:round+1},'player');
         }
@@ -690,6 +755,16 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     const dealt=dealDamage(statuses.enemy[tag].amount,'tick');
     events.push({stage:6,actor:tag==='poison'?'독':'태엽새',kind:'tick',label:tag==='poison'?'독 피해':'태엽새 견제',damage:dealt});
   }
+  // 지난 라운드 힐러의 재생·지연 회복
+  for (const [key,entry] of Object.entries(statuses.allies)) {
+    if (entry.regen?.at!==round) continue;
+    const member=party.find(row=>row.key===key);
+    if (member?.alive) {
+      const heal=changeHp(member,entry.regen.amount);
+      if (heal) events.push({stage:6,actor:state.player.name,kind:'heal',label:'이어지는 회복',target:member.name,heal});
+    }
+    const next={...entry};delete next.regen;statuses.allies[key]=next;
+  }
   if (!victory && statuses.enemy.bomb?.at===round) {
     const dealt=dealDamage(statuses.enemy.bomb.amount,'tick');
     events.push({stage:6,actor:'카인',kind:'tick',label:'정밀 발파 폭발',damage:dealt});
@@ -710,6 +785,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   for (const [name,entry] of Object.entries(statuses.allies)) {
     const next={...entry};
     if (next.pain && next.pain.until<round+1) delete next.pain;
+    if (next.regen && next.regen.at<round+1) delete next.regen;
     if (!next.charged) delete next.charged;
     if (Object.keys(next).length) statuses.allies[name]=next; else delete statuses.allies[name];
   }

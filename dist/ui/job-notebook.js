@@ -2,8 +2,12 @@ import {advanceJob, equipJobWeapon, getJobView, learnJob, restJobMana, switchJob
 import {equipmentIcon} from '../game/equipment-art.js';
 import {jobEmblemHTML, jobGlyph} from './job-marks.js';
 import {actionButton, escapeHTML as h, renderDisclosure} from './shared.js';
-import {combatLoadout,combatEngaged,learnedCombatSkills,usesLegacyCombatRules} from '../game/combat-rules.js';
+import {attackFor,combatLoadout,combatEngaged,currentCombatRole,learnedCombatSkills,usesLegacyCombatRules} from '../game/combat-rules.js';
 import {combatSkillProfile} from '../game/expedition-combat.js';
+import {JOB_CATALOG} from '../game/job-catalog.js';
+import {effectiveStat} from '../game/stat-growth.js';
+import {playResource} from '../game/play-resources.js';
+import {HEALER_GUARD_NAMES,TIER_LABEL,describeRoleSkill,fieldText,healerGuardSpec,roleHeading,roleSpec} from '../game/skill-roles.js';
 import {jobStoryShelf, mentorSuggestedBranch} from '../game/job-quests.js';
 
 export const JOB_MILESTONES = [
@@ -38,6 +42,49 @@ function trainingDetail(discipline) {
   return '주 능력치 '+discipline.stat+' · 15 이상이면 기술 MP 비용 1, 30 이상이면 2 감소'+
     (discipline.mentor ? ' · 수련 참고 '+discipline.mentor+(discipline.place ? ' ('+discipline.place+')' : '') : '')+
     (discipline.specialty ? ' · '+discipline.specialty : '');
+}
+
+const catalogJobs = new Map(JOB_CATALOG.map(job => [job.id, job]));
+const STAT_KEYS = ['STR','DEX','INT','VIT','WIS','LUK'];
+
+function climberStats(state) {
+  return Object.fromEntries(STAT_KEYS.map(key => [key, effectiveStat(state, key) ?? 0]));
+}
+
+// 기술 설명: 분류 · 계산식 · 효과 · 비용 · 현장. 서사 문장은 화면에 싣지 않는다.
+function skillSheetHTML(state, {spec, attack, mpCost, cooldown, field}) {
+  const d = describeRoleSkill(spec, {attack, stats: climberStats(state), maxHp: playResource(state, 'hp').maximum, mpCost, cooldown});
+  const row = (label, value, note = '') => value ? `<div><dt>${h(label)}</dt><dd>${h(value)}${note ? `<small>${h(note)}</small>` : ''}</dd></div>` : '';
+  return `<dl class="skill-role-sheet">
+    ${row('분류', d.heading + ' · ' + d.kind)}
+    ${row('계산식', d.formula + (d.now != null ? ' → 지금 ' + d.now : ''), d.base ? d.base + (d.baseNow != null ? ' (지금 ' + d.baseNow + ')' : '') : '')}
+    ${row('효과', d.effect)}
+    ${row('비용', d.cost)}
+    ${row('현장', field)}
+  </dl>`;
+}
+
+function catalogSkillSheet(state, jobId, skill, tier) {
+  if (!skill?.combat) return '';
+  const spec = roleSpec(skill.combat, tier);
+  return skillSheetHTML(state, {spec, attack: attackFor(catalogJobs.get(jobId)), field: fieldText(skill.effect, skill.power)});
+}
+
+// 직업 선택지의 대표 기술. 기본 직업이면 기본직(1단계), 갈래면 전문직(2단계) 기준.
+function optionSkillSheet(state, option) {
+  const isJob = Array.isArray(option.branches);
+  return catalogSkillSheet(state, isJob ? option.id : state.career.jobId, option.skill, isJob ? 1 : 2);
+}
+
+function healerGuardCard(state, view) {
+  const role = currentCombatRole(state);
+  if (role?.role !== 'healer') return '';
+  const spec = healerGuardSpec(role.tier);
+  const name = HEALER_GUARD_NAMES[state.career.jobId] || '호신의 일격';
+  return `<div class="skill-card skill-guard-card" data-notebook-detail="job-skill-healer-guard">
+    <div class="skill-title-row"><strong>${h(name)}</strong><span class="micro-pill is-point">힐러 호신기 · 준비 칸 밖 고정</span></div>
+    ${skillSheetHTML(state, {spec, attack: attackFor(catalogJobs.get(state.career.jobId))})}
+  </div>`;
 }
 
 function candidateMark(option, view, size = 20) {
@@ -93,7 +140,7 @@ function choiceList(state, view) {
       </div>
       <p class="cand-detail-desc">${h(option.text)}</p>
       ${option.training ? `<small class="cand-training-note">${h(trainingDetail(option.training))}</small>` : ''}
-      ${option.skill ? `<div class="cand-skill-preview"><span class="micro-pill is-ok">${jobGlyph('ef-' + option.skill.effect, 13)}대표 기술 · ${h(option.skill.name)}</span><p>${h(option.skill.text)}</p></div>` : ''}
+      ${option.skill ? `<div class="cand-skill-preview"><span class="micro-pill is-ok">${jobGlyph('ef-' + option.skill.effect, 13)}대표 기술 · ${h(option.skill.name)}${option.skill.combat ? ' · ' + h(roleHeading(roleSpec(option.skill.combat, 1))) : ''}</span>${optionSkillSheet(state, option)}</div>` : ''}
       ${titles ? `<small class="cand-titles dossier-mono">${h(titles)}</small>` : ''}
       ${mentorNote}
       ${branches}
@@ -316,8 +363,8 @@ function skillList(state, view) {
           </div>
           <div class="skill-pills">
             ${skill.trialDemo ? `<span class="micro-pill is-point">시험 시연 차례</span>` : ''}
-            <span class="micro-pill is-sub">${jobGlyph('ef-' + skill.effect, 11)}${h(effects[skill.effect] || skill.kind)}</span>
-            <span class="micro-pill dossier-mono">위력 ${h(skill.effectivePower)}</span>
+            ${skill.combat ? `<span class="micro-pill is-point">${h(roleHeading(roleSpec(skill.combat, skill.tier)))}</span>` : ''}
+            <span class="micro-pill is-sub">${jobGlyph('ef-' + skill.effect, 11)}현장 · ${h(effects[skill.effect] || skill.kind)}</span>
             <span class="micro-pill dossier-mono">${h(skill.cost)} MP</span>
             ${onCd ? `<span class="micro-pill is-warn dossier-mono">대기 ${h(skill.remaining)}T</span>` : `<span class="micro-pill dossier-mono">쿨 ${h(skill.cooldown)}T</span>`}
             ${mastery ? `<span class="micro-pill is-point">${h(mastery)}</span>` : ''}
@@ -326,8 +373,10 @@ function skillList(state, view) {
         <span class="skill-chev" aria-hidden="true">›</span>
       </summary>
       <div class="skill-drawer">
-        <p class="skill-desc">${h(skill.text)}</p>
-        ${tactical?`<p>전투 · ${h(combat.stat)} · ${h(combat.mpCost)} MP · 대기 ${h(combat.cooldown)}공방${combat.remaining?' · 남은 '+h(combat.remaining)+'공방':''}</p>
+        ${skill.combat ? skillSheetHTML(state, {spec: roleSpec(skill.combat, skill.tier, {bonus: skill.mastered ? 0.2 * (view.stage === 7 ? 2 : 1) : 0}),
+          attack: attackFor(catalogJobs.get(state.career.jobId)), field: fieldText(skill.effect, skill.effectivePower),
+          ...(combat?.skillRoles ? {mpCost: combat.mpCost, cooldown: combat.cooldown} : {})}) : `<p class="skill-desc">${h(skill.text)}</p>`}
+        ${tactical?`<p>전투 준비 · ${h(combat.stat)}${combat.remaining?' · 남은 대기 '+h(combat.remaining)+'공방':''}</p>
         <button type="button" class="sb-job-button" data-act="combat-loadout" data-id="${h(skill.id)}" aria-pressed="${prepared}"${engaged||state.pendingReply||(!prepared&&combatLoadout(state).length>=3)?' disabled':''}>${prepared?'전투 준비에서 빼기':'전투 기술로 준비'}</button>`:''}
         <div class="skill-syn-list">
           ${skill.ability ? `<div class="skill-syn-row ability${skill.canAbility ? ' is-match' : ''}"><b>이능</b><span>${h(skill.abilitySource || '조건 미충족')} · ${h(skill.ability)}${skill.canAbility && view.mana.current < skill.abilityCost ? ' (MP 부족)' : ''}</span></div>` : ''}
@@ -342,7 +391,7 @@ function skillList(state, view) {
   const missing = [!view.affinities.ability && '이능', !view.affinities.trait && '생체 형질'].filter(Boolean);
   return `<div class="sb-block-label dossier-mono job-sec-kicker"><span>JOB SKILLS · 직업 기술</span><span>${view.skills.length}개 습득</span></div>
     ${missing.length ? `<small class="job-syn-missing">${h(missing.join(' · '))} 응용은 해당 등반자 설정이 필요합니다.</small>` : ''}
-    <div class="skill-deck">${cards}</div>`;
+    <div class="skill-deck">${healerGuardCard(state, view)}${cards}</div>`;
 }
 
 function weaponStanceGrid(state, view) {

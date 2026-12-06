@@ -1,0 +1,179 @@
+// 직업 기술의 전투 역할(탱커·딜러·힐러·보조) 표.
+// 기술 데이터(job-catalog.js)는 역할과 세부형만 갖고, 계수·회복률·비용은 이 표 한 곳에서 정한다.
+// 기획: claude/SKILL-ROLE-PLAN.md · 기술별 목록: claude/SKILL-ROLE-LIST.md
+
+export const SKILL_ROLE_VERSION=1;
+export const HEALER_GUARD_ID='healer-guard';
+
+export const ROLE_LABEL=Object.freeze({tank:'탱커',dealer:'딜러',healer:'힐러',support:'보조'});
+export const STYLE_LABEL=Object.freeze({
+  charge:'돌격',snipe:'저격',arcane:'술법',assassin:'암살',
+  protect:'대신 맞기',shield:'보호막',taunt:'도발',evade:'회피',
+  heal:'회복',haste:'시간 회복',regen:'재생',delay:'지연 회복',
+  expose:'약화',rally:'강화',bind:'약화',slow:'약화',drone:'약화',buff:'강화',seal:'약화',interrupt:'약화',gauge:'강화',poison:'약화',supply:'강화',
+});
+export const ATTACK_KIND=Object.freeze({melee:'근접',precision:'정밀',arcane:'마력'});
+export const ATTACK_STATS=Object.freeze({melee:['STR','VIT'],precision:['DEX','LUK'],arcane:['INT','WIS']});
+export const TIER_LABEL=Object.freeze({1:'기본직',2:'전문직',3:'각성 1차',4:'각성 2차',5:'각성 3차'});
+
+// 단계(1 기본직 · 2 전문직 · 3~5 각성 1~3차)마다의 값
+const DEALER=[1.6,1.9,2.2,2.5,2.8];
+const LOW=[1.0,1.1,1.2,1.3,1.4];          // 탱커의 피해 (직접 공격 B×1.0보다 낮지 않게)
+const SUPPORT=[1.2,1.35,1.5,1.65,1.8];   // 보조의 피해 (혼자서도 싸울 수 있게, 딜러보다는 낮게)
+const HEAL=[20,25,30,35,40];               // 힐러 회복률(최대 HP %)
+const GUARD=[1.4,1.5,1.6,1.7,1.8];         // 힐러 호신기
+const RALLY=[1.5,1.6,1.75,1.9,2.0];
+const GAUGE=[20,25,30,35,40];
+const TURNS=[1,1,2,2,2];
+export const PARTY_HEAL_SCALE=0.6;
+export const HEALER_GUARD_DRAIN=0.25;
+export const DOT_SCALE=0.4;
+
+const idx=tier=>Math.min(5,Math.max(1,Number(tier)||1))-1;
+const fmt=x=>{const t=x.toFixed(2).replace(/0+$/,'');return t.endsWith('.')?t+'0':t;};
+
+// combat: {role,style} · tier: 1~5 · bonus: 개척기·이능 응용으로 더해지는 계수
+export function roleSpec(combat,tier,{bonus=0}={}) {
+  const i=idx(tier),role=combat?.role,style=combat?.style;
+  const turns=TURNS[i];
+  const spec={role,style,tier:i+1,mult:0,healPct:0,party:false,mpCost:3,cooldown:1,turns,
+    staggers:role!=='tank',staggerCut:style==='charge'?0.5:0.25,interrupts:false,ignoresEnv:false,guard:false,effect:null};
+  if (role==='dealer') {
+    spec.mult=DEALER[i]+bonus;
+    spec.cooldown=i===4?2:1;
+    if (style==='charge') spec.interrupts=true;
+    if (style==='arcane') spec.ignoresEnv=true;
+    if (style==='snipe') spec.effect={type:'exposed',mult:1.25};
+    if (style==='assassin') spec.effect={type:'execute',mult:1.5,otherwise:0.85};
+  } else if (role==='tank') {
+    spec.mult=LOW[i]+bonus;spec.mpCost=2;spec.guard=true;
+    spec.effect={type:style==='shield'?'shield':style,pct:style==='shield'?15:undefined,turns:1};
+    if (i>=3) spec.partyShield={pct:i===3?20:30,turns:2};
+  } else if (role==='healer') {
+    spec.healPct=HEAL[i]+Math.round(bonus*20);spec.mpCost=4;
+    spec.party=i>=3;spec.cooldown=spec.party?2:1;
+    spec.effect={type:style,...(style==='regen'?{pct:30}:style==='delay'?{pct:50}:{})};
+  } else if (role==='support') {
+    spec.mult=SUPPORT[i]+bonus;
+    const e={
+      expose:{type:'status',tag:'expose',turns},
+      bind:{type:'status',tag:'bind',pct:25,turns},
+      slow:{type:'status',tag:'slow',turns},
+      seal:{type:'status',tag:'seal',turns},
+      interrupt:{type:'status',tag:'seal',turns,interrupt:true},
+      drone:{type:'dot',tag:'drone',turns:turns+1},
+      poison:{type:'dot',tag:'poison',turns:turns+1},
+      rally:{type:'rally',mult:RALLY[i]},
+      buff:{type:'rally',mult:1+(10+5*(i+1))/100},
+      gauge:{type:'gauge',amount:GAUGE[i]},
+      supply:{type:'supply',amount:Math.floor(GAUGE[i]/2),mult:1.25},
+    }[style];
+    spec.effect=e||null;
+    if (style==='interrupt') spec.interrupts=true;
+  }
+  return spec;
+}
+
+export function healerGuardSpec(tier,{bonus=0}={}) {
+  const i=idx(tier);
+  return {role:'healer-guard',style:'guard',tier:i+1,mult:GUARD[i]+bonus,healPct:0,party:false,mpCost:2,cooldown:1,turns:1,
+    staggers:true,staggerCut:0.25,interrupts:false,ignoresEnv:false,guard:false,effect:{type:'drain',pct:HEALER_GUARD_DRAIN*100}};
+}
+
+export const HEALER_GUARD_NAMES=Object.freeze({priest:'정화의 일격',alchemist:'쓴 약병 던지기',merchant:'프라이팬 후려치기'});
+
+export function baseFormula(attack) {
+  const [main,sub]=ATTACK_STATS[attack]||ATTACK_STATS.melee;
+  return 'B = 4 + '+main+'×1.5 + '+sub+'÷3';
+}
+
+export function baseValue(attack,stats) {
+  const [main,sub]=ATTACK_STATS[attack]||ATTACK_STATS.melee;
+  return 4+Math.floor((stats?.[main]??0)*1.5)+Math.floor((stats?.[sub]??0)/3);
+}
+
+export function roleHeading(spec) {
+  if (spec.role==='healer-guard') return '힐러 호신기';
+  const role=ROLE_LABEL[spec.role]||'';
+  const style=STYLE_LABEL[spec.style];
+  return spec.role==='tank'||spec.role==='healer' ? role : role+(style?'('+style+')':'');
+}
+
+// 효과 한 줄. B는 지속 피해 계산에 쓴다(없으면 계산식만).
+export function effectText(spec,B=null) {
+  const main=effectMain(spec,B);
+  if (!spec.staggers) return main;
+  return [main,'이번 라운드 적 반격 −'+Math.round(spec.staggerCut*100)+'%'].filter(Boolean).join(' · ');
+}
+
+function effectMain(spec,B) {
+  const e=spec.effect,t=spec.turns;
+  if (spec.role==='dealer') return ({charge:'강공 차단',snipe:'노출된 적에게 ×1.25',arcane:'환경 보정 무시',
+    assassin:'노출·기절한 적에게 ×1.5, 아니면 ×0.85'})[spec.style]||'';
+  if (spec.role==='healer-guard') return '준 피해의 25% 자기 HP 회복';
+  if (spec.role==='tank') {
+    const own='자신 받는 피해 −50%';
+    const main=({protect:'적이 노린 동료 대신 맞기',taunt:'적 공격을 자신에게 끌어옴',evade:'적이 노린 아군 공격 1회 회피',
+      shield:spec.partyShield?'':'파티 보호막 15% (1라운드)'})[spec.style];
+    return [own,main,spec.partyShield?'파티 보호막 '+spec.partyShield.pct+'% ('+spec.partyShield.turns+'라운드)':''].filter(Boolean).join(' · ');
+  }
+  if (spec.role==='healer') return ['피해 없음',({haste:'동료 기술 대기 −1',regen:'다음 라운드 끝 같은 양의 30% 추가 회복',
+    delay:'다음 라운드 끝 같은 양의 50% 추가 회복'})[spec.style]].filter(Boolean).join(' · ');
+  if (!e) return '';
+  if (e.type==='status') return ({expose:'적 노출 '+t+'라운드 (받는 피해 ×1.25)',bind:'적 속박 '+t+'라운드 (적 피해 −25%)',
+    slow:'적 둔화 '+t+'라운드 (선제 행동을 아군 뒤로)',seal:e.interrupt?'적 강공 차단 · 봉인 '+t+'라운드':'적 봉인 '+t+'라운드 (특수 행동 → 일반 공격)'})[e.tag];
+  if (e.type==='dot') return (e.tag==='poison'?'독 ':'태엽새 ')+e.turns+'라운드 (라운드마다 B × '+DOT_SCALE+(B!=null?' = '+dotAmount(B):'')+' 지속 피해)';
+  if (e.type==='rally') return spec.style==='buff' ? '이번 라운드 동료 공격 +'+Math.round((e.mult-1)*100)+'%' : '이번 라운드 동료 피해 ×'+fmt(e.mult);
+  if (e.type==='gauge') return '연계 게이지 +'+e.amount;
+  if (e.type==='supply') return '연계 게이지 +'+e.amount+' · 이번 라운드 동료 피해 ×'+fmt(e.mult);
+  return '';
+}
+
+export function dotAmount(B) {return Math.max(1,Math.floor(B*DOT_SCALE));}
+
+export function formulaText(spec) {
+  if (spec.role==='healer') return '회복 = '+(spec.party?'파티 전원':'대상')+' 최대 HP × ('+spec.healPct+'% + WIS÷5 %p)'+(spec.party?' × '+PARTY_HEAL_SCALE:'');
+  return '피해 = B × '+fmt(spec.mult);
+}
+
+export function healAmountFor(spec,maximum,wis) {
+  if (!(maximum>0)) return 0;
+  const pct=spec.healPct+Math.floor((wis??0)/5);
+  return Math.max(1,Math.round(maximum*pct/100*(spec.party?PARTY_HEAL_SCALE:1)));
+}
+
+export function costText(spec,{mpCost=spec.mpCost,cooldown=spec.cooldown}={}) {
+  return 'MP '+mpCost+' · 대기 '+cooldown+'라운드';
+}
+
+// 화면 설명. attack: melee·precision·arcane · stats/maxHp가 있으면 「지금」 값을 붙인다.
+export function describeRoleSkill(spec,{attack='melee',stats=null,maxHp=null,mpCost,cooldown}={}) {
+  const B=stats?baseValue(attack,stats):null;
+  const heal=spec.role==='healer';
+  const now=heal ? (maxHp>0?healAmountFor(spec,maxHp,stats?.WIS):null) : (B!=null?Math.max(1,Math.round(B*spec.mult)):null);
+  return {
+    heading:roleHeading(spec),
+    kind:heal?'회복':ATTACK_KIND[attack]+' 공격',
+    formula:formulaText(spec),
+    base:heal?null:baseFormula(attack),
+    baseNow:B,
+    now,
+    effect:effectText(spec,B),
+    cost:costText(spec,{mpCost,cooldown}),
+  };
+}
+
+// 전투 밖(현장)에서 썼을 때의 효과. job-system.js 현장 사용 규칙과 같은 숫자.
+export function fieldText(effect,power=1) {
+  const p=power;
+  return ({insight:'관찰 단서가 있는 층을 바로 해결(경험치 +'+5*p+'), 아니면 다음 문지방 판정 +'+p,
+    focus:'마무리할 층을 바로 해결(경험치 +'+5*p+'), 아니면 다음 문지방 판정 +'+p,
+    recover:'HP +'+6*p,
+    guard:'다음 문지방 판정 +'+p+' · 적용 시 HP 최대 +'+2*p,
+    rally:'다음 문지방 판정 +'+p+' · 적용 시 MP 최대 +'+2*p})[effect]||'';
+}
+
+// 직업 데이터의 기술 한 줄을 화면 설명으로. tier가 없으면 기술 종류로 정한다.
+export function catalogSkillSpec(skill,tier) {
+  return roleSpec(skill?.combat,tier);
+}

@@ -36,7 +36,11 @@ export const JOB_CATALOG = [
         "내성이 낮",
         "내성이 약",
         "저내성"
-      ]
+      ],
+      "combat": {
+        "role": "support",
+        "style": "expose"
+      }
     },
     "branches": [
       {
@@ -75,7 +79,11 @@ export const JOB_CATALOG = [
             "페로몬 발산",
             "향을 낼"
           ],
-          "minimumStrength": 1
+          "minimumStrength": 1,
+          "combat": {
+            "role": "support",
+            "style": "rally"
+          }
         },
         "awakenings": [
           {
@@ -108,7 +116,11 @@ export const JOB_CATALOG = [
               "내성이 낮",
               "내성이 약",
               "저내성"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           },
           {
             "id": "standard-bearer-75",
@@ -135,7 +147,11 @@ export const JOB_CATALOG = [
               "페로몬 발산",
               "향을 낼"
             ],
-            "minimumStrength": 1
+            "minimumStrength": 1,
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           },
           {
             "id": "standard-bearer-100",
@@ -162,7 +178,11 @@ export const JOB_CATALOG = [
               "페로몬 발산",
               "향을 낼"
             ],
-            "minimumStrength": 1
+            "minimumStrength": 1,
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           }
         ]
       },
@@ -207,7 +227,11 @@ export const JOB_CATALOG = [
             "내성이 낮",
             "내성이 약",
             "저내성"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "snipe"
+          }
         },
         "awakenings": [
           {
@@ -230,7 +254,11 @@ export const JOB_CATALOG = [
               "향을 잘 못",
               "후각 저하",
               "냄새를 잘 못"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           },
           {
             "id": "tracker-75",
@@ -257,7 +285,11 @@ export const JOB_CATALOG = [
               "페로몬 발산",
               "향을 낼"
             ],
-            "minimumStrength": 6
+            "minimumStrength": 6,
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           },
           {
             "id": "tracker-100",
@@ -272,7 +304,11 @@ export const JOB_CATALOG = [
               "냉기감지",
               "온도 감지",
               "온도감지"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           }
         ]
       },
@@ -301,7 +337,11 @@ export const JOB_CATALOG = [
             "바람 조작",
             "바람조작",
             "풍술"
-          ]
+          ],
+          "combat": {
+            "role": "tank",
+            "style": "evade"
+          }
         },
         "awakenings": [
           {
@@ -316,7 +356,11 @@ export const JOB_CATALOG = [
               "풍압 감지",
               "풍압감지",
               "기류 감지"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "evade"
+            }
           },
           {
             "id": "windcaller-75",
@@ -332,7 +376,11 @@ export const JOB_CATALOG = [
               "바람 조작",
               "바람조작",
               "풍술"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "evade"
+            }
           },
           {
             "id": "windcaller-100",
@@ -346,7 +394,11 @@ export const JOB_CATALOG = [
               "바람",
               "기류",
               "풍술"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "evade"
+            }
           }
         ]
       }
@@ -394,7 +446,11 @@ export const JOB_CATALOG = [
         "내성이 낮",
         "내성이 약",
         "저내성"
-      ]
+      ],
+      "combat": {
+        "role": "dealer",
+        "style": "charge"
+      }
     },
     "branches": [
       {
@@ -429,7 +485,11 @@ export const JOB_CATALOG = [
             "더위",
             "더운 곳",
             "열 민감"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "arcane"
+          }
         },
         "awakenings": [
           {
@@ -453,7 +513,11 @@ export const JOB_CATALOG = [
               "찬 공기",
               "한기",
               "냉기 민감"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           },
           {
             "id": "spellblade-75",
@@ -469,7 +533,11 @@ export const JOB_CATALOG = [
               "온도 조절",
               "화염",
               "발열"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           },
           {
             "id": "spellblade-100",
@@ -501,7 +569,11 @@ export const JOB_CATALOG = [
               "내성이 낮",
               "내성이 약",
               "저내성"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           }
         ]
       },
@@ -534,7 +606,11 @@ export const JOB_CATALOG = [
             "컨디션",
             "회복기",
             "주기성"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "charge"
+          }
         },
         "awakenings": [
           {
@@ -555,7 +631,11 @@ export const JOB_CATALOG = [
               "청각",
               "진동",
               "떨림"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "charge"
+            }
           },
           {
             "id": "duelist-75",
@@ -569,7 +649,11 @@ export const JOB_CATALOG = [
               "위치 감지",
               "위치감지",
               "위치 탐지"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "charge"
+            }
           },
           {
             "id": "duelist-100",
@@ -587,7 +671,11 @@ export const JOB_CATALOG = [
               "컨디션",
               "회복기",
               "주기성"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "charge"
+            }
           }
         ]
       }
@@ -616,7 +704,11 @@ export const JOB_CATALOG = [
         "방호",
         "방벽",
         "결계"
-      ]
+      ],
+      "combat": {
+        "role": "tank",
+        "style": "protect"
+      }
     },
     "branches": [
       {
@@ -641,7 +733,11 @@ export const JOB_CATALOG = [
           "abilityMatch": [
             "결계",
             "방벽"
-          ]
+          ],
+          "combat": {
+            "role": "tank",
+            "style": "shield"
+          }
         },
         "awakenings": [
           {
@@ -657,7 +753,11 @@ export const JOB_CATALOG = [
               "음성 전달",
               "소리전달",
               "음성전달"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "shield"
+            }
           },
           {
             "id": "paladin-75",
@@ -671,7 +771,11 @@ export const JOB_CATALOG = [
               "방호",
               "방벽",
               "결계"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "shield"
+            }
           },
           {
             "id": "paladin-100",
@@ -683,7 +787,11 @@ export const JOB_CATALOG = [
             "ability": "감응 이능이 있으면 응답을 허락한 대원의 신호만 대조한다.",
             "abilityMatch": [
               "감응"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "shield"
+            }
           }
         ]
       },
@@ -708,7 +816,11 @@ export const JOB_CATALOG = [
           "ability": "중력 이능이 있으면 빈 통로를 지나간 뒤 걸쇠를 눌러 잡는다.",
           "abilityMatch": [
             "중력"
-          ]
+          ],
+          "combat": {
+            "role": "tank",
+            "style": "taunt"
+          }
         },
         "awakenings": [
           {
@@ -729,7 +841,11 @@ export const JOB_CATALOG = [
               "청각",
               "진동",
               "떨림"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "taunt"
+            }
           },
           {
             "id": "darkknight-75",
@@ -743,7 +859,11 @@ export const JOB_CATALOG = [
               "어둠 시야",
               "야간 시야",
               "야시"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "taunt"
+            }
           },
           {
             "id": "darkknight-100",
@@ -758,7 +878,11 @@ export const JOB_CATALOG = [
               "힘의 장",
               "역장",
               "결계"
-            ]
+            ],
+            "combat": {
+              "role": "tank",
+              "style": "taunt"
+            }
           }
         ]
       }
@@ -793,7 +917,11 @@ export const JOB_CATALOG = [
         "컨디션",
         "회복기",
         "주기성"
-      ]
+      ],
+      "combat": {
+        "role": "dealer",
+        "style": "charge"
+      }
     },
     "branches": [
       {
@@ -825,7 +953,11 @@ export const JOB_CATALOG = [
             "접촉",
             "촉각",
             "손끝 감각"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "bind"
+          }
         },
         "awakenings": [
           {
@@ -840,7 +972,11 @@ export const JOB_CATALOG = [
               "운동 감응",
               "운동감응",
               "동작 감지"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "bind"
+            }
           },
           {
             "id": "grappler-75",
@@ -854,7 +990,11 @@ export const JOB_CATALOG = [
               "체력 감지",
               "체력감지",
               "생체 감지"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "bind"
+            }
           },
           {
             "id": "grappler-100",
@@ -867,7 +1007,11 @@ export const JOB_CATALOG = [
             "abilityMatch": [
               "염동",
               "염력"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "bind"
+            }
           }
         ]
       },
@@ -900,7 +1044,11 @@ export const JOB_CATALOG = [
             "청각",
             "진동",
             "떨림"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "charge"
+          }
         },
         "awakenings": [
           {
@@ -933,7 +1081,11 @@ export const JOB_CATALOG = [
               "내성이 낮",
               "내성이 약",
               "저내성"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "charge"
+            }
           },
           {
             "id": "destroyer-75",
@@ -947,7 +1099,11 @@ export const JOB_CATALOG = [
               "방호",
               "방벽",
               "결계"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "charge"
+            }
           },
           {
             "id": "destroyer-100",
@@ -961,7 +1117,11 @@ export const JOB_CATALOG = [
               "공간 감지",
               "공간감지",
               "공간 지각"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "charge"
+            }
           }
         ]
       }
@@ -998,7 +1158,11 @@ export const JOB_CATALOG = [
         "찬 공기",
         "한기",
         "냉기 민감"
-      ]
+      ],
+      "combat": {
+        "role": "dealer",
+        "style": "snipe"
+      }
     },
     "branches": [
       {
@@ -1022,7 +1186,11 @@ export const JOB_CATALOG = [
           "ability": "가속 이능이 있으면 첫 흔들림이 가라앉기 전에 건너편에 선다.",
           "abilityMatch": [
             "가속"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "snipe"
+          }
         },
         "awakenings": [
           {
@@ -1043,7 +1211,11 @@ export const JOB_CATALOG = [
               "눈부심",
               "광민감",
               "시각"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           },
           {
             "id": "ranger-75",
@@ -1064,7 +1236,11 @@ export const JOB_CATALOG = [
               "컨디션",
               "회복기",
               "주기성"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           },
           {
             "id": "ranger-100",
@@ -1091,7 +1267,11 @@ export const JOB_CATALOG = [
               "페로몬 발산",
               "향을 낼"
             ],
-            "minimumStrength": 1
+            "minimumStrength": 1,
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           }
         ]
       },
@@ -1125,7 +1305,11 @@ export const JOB_CATALOG = [
             "컨디션",
             "회복기",
             "주기성"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "snipe"
+          }
         },
         "awakenings": [
           {
@@ -1146,7 +1330,11 @@ export const JOB_CATALOG = [
               "눈부심",
               "광민감",
               "시각"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           },
           {
             "id": "sniper-75",
@@ -1160,7 +1348,11 @@ export const JOB_CATALOG = [
               "위험 감지",
               "위험감지",
               "위기 감지"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           },
           {
             "id": "sniper-100",
@@ -1175,7 +1367,11 @@ export const JOB_CATALOG = [
               "시각 강화",
               "시야강화",
               "시각강화"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "snipe"
+            }
           }
         ]
       }
@@ -1210,7 +1406,11 @@ export const JOB_CATALOG = [
         "청각",
         "진동",
         "떨림"
-      ]
+      ],
+      "combat": {
+        "role": "support",
+        "style": "slow"
+      }
     },
     "branches": [
       {
@@ -1254,7 +1454,11 @@ export const JOB_CATALOG = [
             "내성이 낮",
             "내성이 약",
             "저내성"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "drone"
+          }
         },
         "awakenings": [
           {
@@ -1268,7 +1472,11 @@ export const JOB_CATALOG = [
             "abilityMatch": [
               "염동",
               "염력"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "drone"
+            }
           },
           {
             "id": "puppeteer-75",
@@ -1282,7 +1490,11 @@ export const JOB_CATALOG = [
               "다중 조작",
               "다중조작",
               "다중 제어"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "drone"
+            }
           },
           {
             "id": "puppeteer-100",
@@ -1296,7 +1508,11 @@ export const JOB_CATALOG = [
               "공간 감지",
               "공간감지",
               "공간 지각"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "drone"
+            }
           }
         ]
       },
@@ -1329,7 +1545,11 @@ export const JOB_CATALOG = [
             "쇳소리",
             "큰 소리",
             "금속 소리"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "buff"
+          }
         },
         "awakenings": [
           {
@@ -1354,7 +1574,11 @@ export const JOB_CATALOG = [
               "더위",
               "더운 곳",
               "열 민감"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "buff"
+            }
           },
           {
             "id": "smith-75",
@@ -1369,7 +1593,11 @@ export const JOB_CATALOG = [
               "전류조작",
               "전기 조작",
               "전기조작"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "buff"
+            }
           },
           {
             "id": "smith-100",
@@ -1388,7 +1616,11 @@ export const JOB_CATALOG = [
               "접촉",
               "촉각",
               "손끝 감각"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "buff"
+            }
           }
         ]
       }
@@ -1417,7 +1649,11 @@ export const JOB_CATALOG = [
         "공간 감지",
         "공간감지",
         "공간 지각"
-      ]
+      ],
+      "combat": {
+        "role": "dealer",
+        "style": "assassin"
+      }
     },
     "branches": [
       {
@@ -1456,7 +1692,11 @@ export const JOB_CATALOG = [
             "페로몬 발산",
             "향을 낼"
           ],
-          "minimumStrength": 1
+          "minimumStrength": 1,
+          "combat": {
+            "role": "dealer",
+            "style": "assassin"
+          }
         },
         "awakenings": [
           {
@@ -1473,7 +1713,11 @@ export const JOB_CATALOG = [
               "전이문",
               "소환문",
               "순간이동"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "assassin"
+            }
           },
           {
             "id": "assassin-75",
@@ -1505,7 +1749,11 @@ export const JOB_CATALOG = [
               "내성이 낮",
               "내성이 약",
               "저내성"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "assassin"
+            }
           },
           {
             "id": "assassin-100",
@@ -1521,7 +1769,11 @@ export const JOB_CATALOG = [
               "전이문",
               "소환문",
               "순간이동"
-            ]
+            ],
+            "combat": {
+              "role": "dealer",
+              "style": "assassin"
+            }
           }
         ]
       },
@@ -1566,7 +1818,11 @@ export const JOB_CATALOG = [
             "내성이 낮",
             "내성이 약",
             "저내성"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "expose"
+          }
         },
         "awakenings": [
           {
@@ -1581,7 +1837,11 @@ export const JOB_CATALOG = [
               "공간 감지",
               "공간감지",
               "공간 지각"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "expose"
+            }
           },
           {
             "id": "explorer-75",
@@ -1601,7 +1861,11 @@ export const JOB_CATALOG = [
               "컨디션",
               "회복기",
               "주기성"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "expose"
+            }
           },
           {
             "id": "explorer-100",
@@ -1613,7 +1877,11 @@ export const JOB_CATALOG = [
             "ability": "기억 이능이 있으면 자신이 직접 걸은 구간을 정확히 되짚는다.",
             "abilityMatch": [
               "기억"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "expose"
+            }
           }
         ]
       }
@@ -1640,7 +1908,11 @@ export const JOB_CATALOG = [
       "abilityMatch": [
         "결계",
         "방벽"
-      ]
+      ],
+      "combat": {
+        "role": "dealer",
+        "style": "arcane"
+      }
     },
     "branches": [
       {
@@ -1683,7 +1955,11 @@ export const JOB_CATALOG = [
             "내성이 낮",
             "내성이 약",
             "저내성"
-          ]
+          ],
+          "combat": {
+            "role": "tank",
+            "style": "shield"
+          }
         },
         "awakenings": [
           {
@@ -1717,7 +1993,11 @@ export const JOB_CATALOG = [
               "내성이 약",
               "저내성"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "tank",
+              "style": "shield"
+            }
           },
           {
             "id": "warder-75",
@@ -1731,7 +2011,11 @@ export const JOB_CATALOG = [
               "결계",
               "방벽"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "tank",
+              "style": "shield"
+            }
           },
           {
             "id": "warder-100",
@@ -1746,7 +2030,11 @@ export const JOB_CATALOG = [
               "방벽",
               "결계"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "tank",
+              "style": "shield"
+            }
           }
         ]
       },
@@ -1774,7 +2062,11 @@ export const JOB_CATALOG = [
             "빙결",
             "서리",
             "빙속성"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "arcane"
+          }
         },
         "awakenings": [
           {
@@ -1797,7 +2089,11 @@ export const JOB_CATALOG = [
               "광민감",
               "시각"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           },
           {
             "id": "frostmage-75",
@@ -1812,7 +2108,11 @@ export const JOB_CATALOG = [
               "서리",
               "냉기"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           },
           {
             "id": "frostmage-100",
@@ -1833,7 +2133,11 @@ export const JOB_CATALOG = [
               "촉각",
               "발바닥"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           }
         ]
       }
@@ -1860,7 +2164,11 @@ export const JOB_CATALOG = [
       "abilityMatch": [
         "진정"
       ],
-      "mpCost": 2
+      "mpCost": 2,
+      "combat": {
+        "role": "healer",
+        "style": "heal"
+      }
     },
     "branches": [
       {
@@ -1888,7 +2196,11 @@ export const JOB_CATALOG = [
             "시간 조작",
             "시간 역행"
           ],
-          "mpCost": 2
+          "mpCost": 2,
+          "combat": {
+            "role": "healer",
+            "style": "haste"
+          }
         },
         "awakenings": [
           {
@@ -1909,7 +2221,11 @@ export const JOB_CATALOG = [
               "촉각",
               "손끝 감각"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "haste"
+            }
           },
           {
             "id": "chronomancer-75",
@@ -1931,7 +2247,11 @@ export const JOB_CATALOG = [
               "회복기",
               "주기성"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "haste"
+            }
           },
           {
             "id": "chronomancer-100",
@@ -1947,7 +2267,11 @@ export const JOB_CATALOG = [
               "시간 회귀",
               "시간회귀"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "healer",
+              "style": "haste"
+            }
           }
         ]
       },
@@ -1975,7 +2299,11 @@ export const JOB_CATALOG = [
             "상처전이",
             "고통 전이",
             "상처 이전"
-          ]
+          ],
+          "combat": {
+            "role": "healer",
+            "style": "regen"
+          }
         },
         "awakenings": [
           {
@@ -1997,7 +2325,11 @@ export const JOB_CATALOG = [
               "회복기",
               "주기성"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "regen"
+            }
           },
           {
             "id": "monk-75",
@@ -2011,7 +2343,11 @@ export const JOB_CATALOG = [
               "염동",
               "염력"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "regen"
+            }
           },
           {
             "id": "monk-100",
@@ -2025,7 +2361,11 @@ export const JOB_CATALOG = [
               "회복",
               "치유"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "healer",
+              "style": "regen"
+            }
           }
         ]
       },
@@ -2050,7 +2390,11 @@ export const JOB_CATALOG = [
           "ability": "진정 이능이 있고 상대가 원하면 교대가 끝날 때까지 짧게 긴장을 가라앉힌다.",
           "abilityMatch": [
             "진정"
-          ]
+          ],
+          "combat": {
+            "role": "healer",
+            "style": "heal"
+          }
         },
         "awakenings": [
           {
@@ -2066,7 +2410,11 @@ export const JOB_CATALOG = [
               "생체감지",
               "생체 탐지"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "heal"
+            }
           },
           {
             "id": "healer-75",
@@ -2079,7 +2427,11 @@ export const JOB_CATALOG = [
             "abilityMatch": [
               "감응"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "heal"
+            }
           },
           {
             "id": "healer-100",
@@ -2092,7 +2444,11 @@ export const JOB_CATALOG = [
             "abilityMatch": [
               "진정"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "healer",
+              "style": "heal"
+            }
           }
         ]
       }
@@ -2138,7 +2494,11 @@ export const JOB_CATALOG = [
         "내성이 낮",
         "내성이 약",
         "저내성"
-      ]
+      ],
+      "combat": {
+        "role": "support",
+        "style": "poison"
+      }
     },
     "branches": [
       {
@@ -2182,7 +2542,11 @@ export const JOB_CATALOG = [
             "내성이 약",
             "저내성"
           ],
-          "mpCost": 2
+          "mpCost": 2,
+          "combat": {
+            "role": "healer",
+            "style": "delay"
+          }
         },
         "awakenings": [
           {
@@ -2216,7 +2580,11 @@ export const JOB_CATALOG = [
               "내성이 약",
               "저내성"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "delay"
+            }
           },
           {
             "id": "apothecary-75",
@@ -2231,7 +2599,11 @@ export const JOB_CATALOG = [
               "감각확장",
               "감각 강화"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "healer",
+              "style": "delay"
+            }
           },
           {
             "id": "apothecary-100",
@@ -2263,7 +2635,11 @@ export const JOB_CATALOG = [
               "내성이 약",
               "저내성"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "healer",
+              "style": "delay"
+            }
           }
         ]
       },
@@ -2308,7 +2684,11 @@ export const JOB_CATALOG = [
             "내성이 낮",
             "내성이 약",
             "저내성"
-          ]
+          ],
+          "combat": {
+            "role": "dealer",
+            "style": "arcane"
+          }
         },
         "awakenings": [
           {
@@ -2340,7 +2720,11 @@ export const JOB_CATALOG = [
               "내성이 약",
               "저내성"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           },
           {
             "id": "transmuter-75",
@@ -2361,7 +2745,11 @@ export const JOB_CATALOG = [
               "광민감",
               "시각"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           },
           {
             "id": "transmuter-100",
@@ -2375,7 +2763,11 @@ export const JOB_CATALOG = [
               "침식 흡수",
               "침식흡수"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "dealer",
+              "style": "arcane"
+            }
           }
         ]
       }
@@ -2420,7 +2812,11 @@ export const JOB_CATALOG = [
         "내성이 낮",
         "내성이 약",
         "저내성"
-      ]
+      ],
+      "combat": {
+        "role": "support",
+        "style": "seal"
+      }
     },
     "branches": [
       {
@@ -2463,7 +2859,11 @@ export const JOB_CATALOG = [
             "내성이 낮",
             "내성이 약",
             "저내성"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "seal"
+          }
         },
         "awakenings": [
           {
@@ -2477,7 +2877,11 @@ export const JOB_CATALOG = [
             "abilityMatch": [
               "봉인"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "support",
+              "style": "seal"
+            }
           },
           {
             "id": "runescribe-75",
@@ -2492,7 +2896,11 @@ export const JOB_CATALOG = [
               "문양감지",
               "룬 감지"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "support",
+              "style": "seal"
+            }
           },
           {
             "id": "runescribe-100",
@@ -2505,7 +2913,11 @@ export const JOB_CATALOG = [
             "abilityMatch": [
               "봉인"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "support",
+              "style": "seal"
+            }
           }
         ]
       },
@@ -2538,7 +2950,11 @@ export const JOB_CATALOG = [
             "청각",
             "진동",
             "떨림"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "interrupt"
+          }
         },
         "awakenings": [
           {
@@ -2560,7 +2976,11 @@ export const JOB_CATALOG = [
               "진동",
               "떨림"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "support",
+              "style": "interrupt"
+            }
           },
           {
             "id": "spellbreaker-75",
@@ -2573,7 +2993,11 @@ export const JOB_CATALOG = [
             "abilityMatch": [
               "흡수"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "support",
+              "style": "interrupt"
+            }
           },
           {
             "id": "spellbreaker-100",
@@ -2592,7 +3016,11 @@ export const JOB_CATALOG = [
               "떨림",
               "진동"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "support",
+              "style": "interrupt"
+            }
           }
         ]
       }
@@ -2618,7 +3046,11 @@ export const JOB_CATALOG = [
       "ability": "기억 이능이 있으면 전날 직접 본 통행표와 오늘의 기록을 견준다.",
       "abilityMatch": [
         "기억"
-      ]
+      ],
+      "combat": {
+        "role": "support",
+        "style": "gauge"
+      }
     },
     "branches": [
       {
@@ -2645,7 +3077,11 @@ export const JOB_CATALOG = [
             "소리 전달",
             "음성전달",
             "텔레파시"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "rally"
+          }
         },
         "awakenings": [
           {
@@ -2660,7 +3096,11 @@ export const JOB_CATALOG = [
               "소리 감지",
               "청각 강화",
               "음파 감지"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           },
           {
             "id": "bard-75",
@@ -2672,7 +3112,11 @@ export const JOB_CATALOG = [
             "ability": "공명 이능이 있으면 난간을 통해 들린 약한 응답까지 되받는다.",
             "abilityMatch": [
               "공명"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           },
           {
             "id": "bard-100",
@@ -2686,7 +3130,11 @@ export const JOB_CATALOG = [
               "원거리 전달",
               "음성 전달",
               "텔레파시"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           }
         ]
       },
@@ -2713,7 +3161,11 @@ export const JOB_CATALOG = [
             "과거 열람",
             "과거열람",
             "과거시"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "gauge"
+          }
         },
         "awakenings": [
           {
@@ -2726,7 +3178,11 @@ export const JOB_CATALOG = [
             "ability": "기억 이능이 있으면 합의 당일 직접 들은 표현을 대조한다.",
             "abilityMatch": [
               "기억"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "gauge"
+            }
           },
           {
             "id": "sage-75",
@@ -2741,7 +3197,11 @@ export const JOB_CATALOG = [
               "진위감지",
               "거짓 감지",
               "거짓 탐지"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "gauge"
+            }
           },
           {
             "id": "sage-100",
@@ -2753,7 +3213,11 @@ export const JOB_CATALOG = [
             "ability": "기억 이능이 있으면 앞서 합의한 조건을 하나씩 되살려 대조한다.",
             "abilityMatch": [
               "기억"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "gauge"
+            }
           }
         ]
       }
@@ -2794,7 +3258,11 @@ export const JOB_CATALOG = [
         "페로몬 발산",
         "향을 낼"
       ],
-      "minimumStrength": 6
+      "minimumStrength": 6,
+      "combat": {
+        "role": "support",
+        "style": "rally"
+      }
     },
     "branches": [
       {
@@ -2821,7 +3289,11 @@ export const JOB_CATALOG = [
             "동물교감",
             "영물 교감",
             "야수 교감"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "rally"
+          }
         },
         "awakenings": [
           {
@@ -2851,7 +3323,11 @@ export const JOB_CATALOG = [
               "향을 낼"
             ],
             "mpCost": 3,
-            "minimumStrength": 1
+            "minimumStrength": 1,
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           },
           {
             "id": "summoner-75",
@@ -2883,7 +3359,11 @@ export const JOB_CATALOG = [
               "내성이 약",
               "저내성"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           },
           {
             "id": "summoner-100",
@@ -2899,7 +3379,11 @@ export const JOB_CATALOG = [
               "영물 교감",
               "야수 교감"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "support",
+              "style": "rally"
+            }
           }
         ]
       },
@@ -2931,7 +3415,11 @@ export const JOB_CATALOG = [
             "눈부심",
             "광민감",
             "시각"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "expose"
+          }
         },
         "awakenings": [
           {
@@ -2946,7 +3434,11 @@ export const JOB_CATALOG = [
               "예지",
               "미래시"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "support",
+              "style": "expose"
+            }
           },
           {
             "id": "astrologer-75",
@@ -2961,7 +3453,11 @@ export const JOB_CATALOG = [
               "빛감지",
               "광감지"
             ],
-            "mpCost": 3
+            "mpCost": 3,
+            "combat": {
+              "role": "support",
+              "style": "expose"
+            }
           },
           {
             "id": "astrologer-100",
@@ -2981,7 +3477,11 @@ export const JOB_CATALOG = [
               "회복기",
               "주기성"
             ],
-            "mpCost": 4
+            "mpCost": 4,
+            "combat": {
+              "role": "support",
+              "style": "expose"
+            }
           }
         ]
       }
@@ -3015,7 +3515,11 @@ export const JOB_CATALOG = [
         "컨디션",
         "회복기",
         "주기성"
-      ]
+      ],
+      "combat": {
+        "role": "support",
+        "style": "gauge"
+      }
     },
     "branches": [
       {
@@ -3061,7 +3565,11 @@ export const JOB_CATALOG = [
             "내성이 낮",
             "내성이 약",
             "저내성"
-          ]
+          ],
+          "combat": {
+            "role": "healer",
+            "style": "heal"
+          }
         },
         "awakenings": [
           {
@@ -3076,7 +3584,11 @@ export const JOB_CATALOG = [
               "열 감지",
               "열감지",
               "온도 감지"
-            ]
+            ],
+            "combat": {
+              "role": "healer",
+              "style": "heal"
+            }
           },
           {
             "id": "cook-75",
@@ -3088,7 +3600,11 @@ export const JOB_CATALOG = [
             "ability": "기억 이능이 있으면 마지막 그릇을 누구에게 건넸는지 직접 본 일을 되짚는다.",
             "abilityMatch": [
               "기억"
-            ]
+            ],
+            "combat": {
+              "role": "healer",
+              "style": "heal"
+            }
           },
           {
             "id": "cook-100",
@@ -3104,7 +3620,11 @@ export const JOB_CATALOG = [
               "온도 조절",
               "화염",
               "발열"
-            ]
+            ],
+            "combat": {
+              "role": "healer",
+              "style": "heal"
+            }
           }
         ]
       },
@@ -3130,7 +3650,11 @@ export const JOB_CATALOG = [
           "abilityMatch": [
             "염동",
             "염력"
-          ]
+          ],
+          "combat": {
+            "role": "support",
+            "style": "supply"
+          }
         },
         "awakenings": [
           {
@@ -3145,7 +3669,11 @@ export const JOB_CATALOG = [
               "무게 감지",
               "무게감지",
               "중량 감지"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "supply"
+            }
           },
           {
             "id": "quartermaster-75",
@@ -3157,7 +3685,11 @@ export const JOB_CATALOG = [
             "ability": "기억 이능이 있으면 직접 실은 짐부터 차례로 되짚는다.",
             "abilityMatch": [
               "기억"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "supply"
+            }
           },
           {
             "id": "quartermaster-100",
@@ -3171,7 +3703,11 @@ export const JOB_CATALOG = [
               "공간 감지",
               "공간감지",
               "공간 지각"
-            ]
+            ],
+            "combat": {
+              "role": "support",
+              "style": "supply"
+            }
           }
         ]
       }

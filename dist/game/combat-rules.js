@@ -6,6 +6,7 @@ import {companionHealth} from './party-health.js';
 import {playResource} from './play-resources.js';
 import {characterAffinities} from './affinity.js';
 import {careerJobs,jobSkillsAt,jobStageOf,pioneerStage} from './career-jobs.js';
+import {HEALER_GUARD_ID,SKILL_ROLE_VERSION} from './skill-roles.js';
 
 export const TACTICAL_COMBAT_VERSION=4;
 export const ROUND_ENCOUNTER_VERSION=5;
@@ -19,7 +20,7 @@ const unwillingRelations=new Set(['원수','적대 관계','경계하는 사이'
 // 지금 직업의 기술과, 다른 배운 직업의 기술(곁기술). 곁기술은 전투 준비 3칸 가운데 1칸에만 넣는다.
 export const MAX_CROSS_SKILLS=1;
 export const CROSS_SKILL_MP=1;
-function attackFor(job) {
+export function attackFor(job) {
   const stat=job?.training?.stat || 'STR';
   return ['DEX','LUK'].includes(stat)?'precision':['INT','WIS'].includes(stat)?'arcane':'melee';
 }
@@ -108,6 +109,26 @@ export function encounterVersion(state,floor=state.tower?.activeFloor) {
 
 export function usesRoundCombat(state,floor=state.tower?.activeFloor) {
   return encounterVersion(state,floor)===ROUND_ENCOUNTER_VERSION;
+}
+
+// 역할군(탱커·딜러·힐러·보조) 기술 계수는 이 표시가 있는 라운드 교전부터 쓴다.
+// 업데이트 전에 시작한 라운드 교전(기록에 표시 없음)과 대기 중인 첫 교환은 예전 계수로 끝까지 간다.
+export function usesSkillRoles(state,floor=state.tower?.activeFloor) {
+  if(state?.legacySkillRoles||!usesRoundCombat(state,floor)) return false;
+  const record=encounterRules(state,floor);
+  if(record) return record.skillRoles===SKILL_ROLE_VERSION;
+  const staged=state.pendingReply?.scene?.log?.find(row=>(row?.combatHit||row?.combatTactic)?.exchange?.floor===floor);
+  const exchange=(staged?.combatHit||staged?.combatTactic)?.exchange;
+  return !exchange||exchange.skillRoles===SKILL_ROLE_VERSION;
+}
+
+// 지금 직업의 전투 역할. 전직 뒤에는 갈래의 역할, 그 전에는 기본 직업의 역할.
+export function currentCombatRole(state) {
+  const c=state.career,job=jobs.get(c?.jobId);
+  if(!job||!(jobStageOf(c)>=1)) return null;
+  const own=jobSkillsAt(c.jobId,c.branchId,jobStageOf(c));
+  const last=own.at(-1);
+  return last?.combat ? {...last.combat,tier:last.tier,jobId:c.jobId} : null;
 }
 
 export function usesLegacyCombatRules(state,floor=state.tower?.activeFloor) {
@@ -204,10 +225,11 @@ export function validCombatRules(state) {
     if(!/^\d+$/.test(key)||Number(key)<1||Number(key)>200||!plain(r)||![3,4,ROUND_ENCOUNTER_VERSION].includes(r.version)||!whole(r.round)||typeof r.engaged!=='boolean'||
       !plain(r.skillReady)||!plain(r.commandReady)||!Array.isArray(r.healed)||!Array.isArray(r.participants)) return false;
     if(r.exposed!==undefined&&typeof r.exposed!=='boolean') return false;
+    if(r.skillRoles!==undefined&&(r.version!==ROUND_ENCOUNTER_VERSION||r.skillRoles!==SKILL_ROLE_VERSION)) return false;
     if(r.balanceVersion!==undefined&&r.balanceVersion!==2) return false;
     if(r.version===ROUND_ENCOUNTER_VERSION&&!validRoundRecord(r)) return false;
     if(r.participants.length>4||new Set(r.participants).size!==r.participants.length||r.participants.some(n=>typeof n!=='string'||n.length>40)) return false;
-    return Object.entries(r.skillReady).every(([id,n])=>(known.has(id)||id==='basic')&&whole(n))&&
+    return Object.entries(r.skillReady).every(([id,n])=>(known.has(id)||id==='basic'||id===HEALER_GUARD_ID)&&whole(n))&&
       Object.entries(r.commandReady).every(([id,n])=>typeof id==='string'&&id.length<=60&&whole(n))&&
       new Set(r.healed).size===r.healed.length&&r.healed.every(n=>typeof n==='string'&&validPartyName(n));
   });

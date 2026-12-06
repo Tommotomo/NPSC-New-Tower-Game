@@ -114,7 +114,9 @@ test('level 73 solo builds can finish 40F with prepared skills and timely defens
     }
     assert.ok(state.tower.clearedFloors.includes(40),'prepared solo build must be able to defeat the boss');
     assert.ok(playResource(state,'hp').current>0,'appropriate defense must leave the climber alive');
-    assert.ok(rounds>=4&&rounds<=7,'the boss should allow meaningful choices without becoming an endurance wall');
+    // 역할군 개편 뒤 딜러 각성기는 B×2.2라, STR에 몰아준 딜러는 3라운드에 끝낼 수 있다. 균형 빌드는 여전히 4라운드 이상.
+    const fastest=allocation.STR===72?3:4;
+    assert.ok(rounds>=fastest&&rounds<=7,'the boss should allow meaningful choices without becoming an endurance wall');
   }
 });
 

@@ -10,6 +10,12 @@ const mentorJobs = new Map(cast.map(person=>[person.name,person.progression?.job
 const destination = new URL('../dist/game/job-catalog.js', import.meta.url);
 const identities = new Set();
 const effects = new Set(['insight', 'guard', 'recover', 'focus', 'rally']);
+const combatStyles = {
+  tank: ['protect', 'shield', 'taunt', 'evade'],
+  dealer: ['charge', 'snipe', 'arcane', 'assassin'],
+  healer: ['heal', 'haste', 'regen', 'delay'],
+  support: ['expose', 'rally', 'bind', 'slow', 'drone', 'buff', 'seal', 'interrupt', 'gauge', 'poison', 'supply'],
+};
 const hasText = value => typeof value === 'string' && value.trim().length > 0;
 
 function validateRecord(record, fields) {
@@ -30,6 +36,11 @@ function validateSkill(skill) {
     if (keywords !== undefined && (!Array.isArray(keywords) || !keywords.length || !keywords.every(hasText))) {
       throw Error('기술 운용 조건을 확인해 줘: ' + skill.id + ' / ' + field);
     }
+  }
+  // 전투 역할: 탱커·딜러·힐러·보조와 세부형. 계수는 dist/game/skill-roles.js 표가 정한다.
+  const styles = combatStyles[skill.combat?.role];
+  if (!styles || !styles.includes(skill.combat.style) || Object.keys(skill.combat).length !== 2) {
+    throw Error('기술 전투 역할을 확인해 줘: ' + skill.id);
   }
   for (const field of ['mpCost','minimumStrength']) {
     if (skill[field]!==undefined && (!Number.isSafeInteger(skill[field]) || skill[field]<1 || skill[field]>99)) {

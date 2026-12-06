@@ -14,7 +14,8 @@ import {getJobView,weaponEffectSlot} from './job-system.js';
 import {jobStageOf,pioneerStage} from './career-jobs.js';
 import {CROSS_SKILL_MP,combatLoadout,combatSkillRemaining,learnedCombatSkills,encounterRules,encounterBalanceVersion,usesLegacyCombatRules,selectedCombatDirective,combatDirectiveChoices,initializeCombatRules} from './combat-rules.js';
 import {combatAffinity,enemyCombatTrait} from './combat-traits.js';
-import {usesRoundCombat} from './combat-rules.js';
+import {usesRoundCombat,usesSkillRoles,currentCombatRole,attackFor} from './combat-rules.js';
+import {HEALER_GUARD_ID,HEALER_GUARD_NAMES,SKILL_ROLE_VERSION,TIER_LABEL,roleSpec,healerGuardSpec,effectText,dotAmount} from './skill-roles.js';
 import {buildCombatRound,roundSummary,applyCombatRoundEffects,roundEvidence,emptyRoundRecord,roundIntentLabel} from './combat-round.js';
 
 export {encounterBalanceVersion} from './combat-rules.js';
@@ -434,6 +435,7 @@ export function combatSkillProfile(state,skillId=null,mode='standard') {
 function tacticalSkillProfile(state,skillId=null,mode='standard') {
   const known=learnedCombatSkills(state),loadout=combatLoadout(state),support=partyCombatSupport(state);
   const requested=skillId||loadout[0]||(known.length?'':'basic');
+  if(requested!=='basic'&&usesSkillRoles(state)) return roleSkillProfile(state,requested,mode);
   const spec=known.find(row=>row.id===requested);
   const basic=!known.length&&requested==='basic';
   if(!spec&&!basic) return {id:requested||'none',name:'준비한 기술 없음',canUse:false,blocked:'전직 수첩에서 사용할 기술을 준비해 주세요.',damage:0,mpCost:0,mode};
@@ -478,15 +480,66 @@ function tacticalSkillProfile(state,skillId=null,mode='standard') {
     affinity:affinity.multiplier,affinityNote:affinity.note,damage:subtotal+guardBonus};
 }
 
+// 역할군 기술(라운드 교전 · skillRoles 1). 계수와 효과는 skill-roles.js 표를 따른다.
+function roleSkillProfile(state,requested,mode='standard') {
+  const known=learnedCombatSkills(state),loadout=combatLoadout(state),support=partyCombatSupport(state);
+  const guardSkill=requested===HEALER_GUARD_ID,role=currentCombatRole(state);
+  const spec=guardSkill?null:known.find(row=>row.id===requested);
+  if(guardSkill?role?.role!=='healer':!spec?.combat) return {id:requested,name:'준비한 기술 없음',canUse:false,blocked:'전직 수첩에서 사용할 기술을 준비해 주세요.',damage:0,mpCost:0,mode};
+  const view=getJobView(state),field=spec?view.skills.find(row=>row.id===spec.id):null;
+  const job=jobById.get(guardSkill?state.career.jobId:spec.jobId);
+  const attack=guardSkill?attackFor(job):spec.baseAttack;
+  const tier=guardSkill?role.tier:spec.tier;
+  const pioneer=spec?.mastered?pioneerStage(state.career):0;
+  const bonus=0.2*pioneer+0.1*(spec?.mastered?view.masteryBonus||0:0)+(mode==='ability'?0.15:0);
+  const rs=guardSkill?healerGuardSpec(tier):roleSpec(spec.combat,tier,{bonus});
+  const env=environmentalCombatModifiers(state),profiles=combatDamageProfile(state);
+  const best=profiles.find(row=>row.id===attack)||profiles[0];
+  const base=rs.ignoresEnv?best.rawBaseDamage:best.baseDamage;
+  const affinity=combatAffinity(state,best.id,selectedCombatDirective(state));
+  const skillBase=rs.mult>0?Math.max(1,Math.round(base*rs.mult*affinity.multiplier)):0;
+  const guardBonus=skillBase&&isGuardCharged(state)?Math.max(3,Math.round(skillBase*0.3)):0;
+  const trainingDiscount=trainingMpDiscount(state,view?.training?.stat);
+  const weaponDiscount=Number(weaponEffectSlot(state)==='side');
+  const mpDiscount=support.skillMpDiscount||0;
+  const abilityExtra=mode==='ability'?Math.max(1,(field?.abilityCost||0)-(field?.cost||0)):0;
+  const baseMpCost=rs.mpCost+(spec?.cross?CROSS_SKILL_MP:0)+abilityExtra+(rs.ignoresEnv?0:env.skillMpPenalty);
+  const mpCost=Math.max(1,baseMpCost-trainingDiscount-weaponDiscount-mpDiscount);
+  const mp=playResource(state,'mp').current;
+  const cooldown=Math.max(1,rs.cooldown-Number(mode==='trait')-Number(tier>=3&&weaponDiscount>0&&rs.cooldown>1));
+  const remaining=combatSkillRemaining(state,requested),fieldRemaining=spec?Math.max(0,(state.career.readyAt[requested]||0)-state.turn):0;
+  const blocked=state.pendingReply?'진행 중인 장면을 먼저 마쳐 주세요.':spec&&!loadout.includes(requested)?'준비하지 않은 기술입니다. 교전 밖에서 준비해 주세요.':
+    !view.equippedWeapon?'직업 무기를 장착해 주세요.':remaining?remaining+'공방 뒤에 다시 쓸 수 있습니다.':
+    fieldRemaining?'현장 사용 대기 '+fieldRemaining+'턴이 남았습니다.':
+    !['standard','ability','trait'].includes(mode)||guardSkill&&mode!=='standard'?'지원하지 않는 운용입니다.':mode==='ability'&&!field?.canAbility?'이능 응용 조건을 충족하지 않습니다.':
+    mode==='trait'&&!field?.canTrait?'형질 응용 조건을 충족하지 않습니다.':mp<mpCost?'MP '+mpCost+' 필요 (현재 MP '+mp+' · 방어 태세로 회복)':'';
+  const e=rs.effect;
+  const dot=e?.type==='dot'?dotAmount(best.baseDamage):0;
+  const name=guardSkill?HEALER_GUARD_NAMES[state.career.jobId]||'호신의 일격':spec.name;
+  const tierLabel=guardSkill?'호신기':spec.mastered?(pioneerStage(state.career)===2?'전승':'개척기'):TIER_LABEL[tier]||'';
+  return {id:requested,skillId:requested,mode,name,text:spec?.text||'',effect:rs.role,role:rs.role,style:rs.style,tierLabel,tier,
+    baseAttack:best.id,stat:best.stat,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,
+    cooldown,remaining,fieldRemaining,defenseMode:rs.guard?'guard':'none',staggers:rs.staggers,staggerCut:rs.staggerCut,interrupts:rs.interrupts,
+    selfHeal:0,partyHeal:0,grantsCharge:false,ignoresEnv:rs.ignoresEnv,assistMult:1,
+    roleEffect:{...(e?structuredClone(e):{}),...(dot?{amount:dot}:{}),turns:e?.turns??rs.turns},
+    healPct:rs.healPct,partyHealing:rs.party,...(rs.partyShield?{partyShield:{...rs.partyShield}}:{}),
+    noDamage:skillBase===0,
+    effectSummary:effectText(rs,best.baseDamage)+' · 대기 '+cooldown+'공방',
+    canUse:!blocked,blocked,baseDamage:skillBase,assistDamage:support.assistDamage,assistBy:support.attackers.map(row=>row.name),guardBonus,
+    affinity:affinity.multiplier,affinityNote:affinity.note,damage:skillBase+support.assistDamage+guardBonus,skillRoles:SKILL_ROLE_VERSION};
+}
+
 export function combatSkillProfiles(state) {
   if(usesLegacyCombatRules(state)) return [combatSkillProfile(state)];
   const known=learnedCombatSkills(state),ids=known.length?combatLoadout(state):['basic'];
-  return ids.flatMap(id=>{
+  // 힐러는 준비 칸과 따로 호신기를 고정으로 가진다.
+  const guard=usesSkillRoles(state)&&currentCombatRole(state)?.role==='healer'?[roleSkillProfile(state,HEALER_GUARD_ID)]:[];
+  return [...guard,...ids.flatMap(id=>{
     const standard=tacticalSkillProfile(state,id);
     if(id==='basic') return [standard];
     const row=getJobView(state).skills.find(skill=>skill.id===id);
     return [standard,...(row?.canAbility?[tacticalSkillProfile(state,id,'ability')]:[]),...(row?.canTrait?[tacticalSkillProfile(state,id,'trait')]:[])];
-  });
+  })];
 }
 
 function encounterMaximum(foe,partial,log,version) {
@@ -803,6 +856,7 @@ function combatRetreatAction(state,target) {
 function exchangeMetadata(state,actionId,extra={}) {
   const floor=state.tower.activeFloor,record=encounterRules(state,floor),directive=selectedCombatDirective(state);
   if(usesRoundCombat(state,floor)) return {version:5,actionId,floor,round:(record?.round||0)+1,...extra,
+    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),
     ...(encounterBalanceVersion(state,floor)===2?{balanceVersion:2}:{}),
     plan:state.ui?.combatPlan&&typeof state.ui.combatPlan==='object'?structuredClone(state.ui.combatPlan):{},
     ...(state.ui?.combatTactic?{tactic:state.ui.combatTactic}:{}),...(state.ui?.combatCombo?{combo:state.ui.combatCombo}:{})};
@@ -949,7 +1003,7 @@ export function applyCombatExchange(state,action) {
   }
   if(exchange.skillId) {
     next.skillReady[exchange.skillId]=next.round+exchange.cooldown;
-    if(exchange.skillId!=='basic') {
+    if(exchange.skillId!=='basic'&&exchange.skillId!==HEALER_GUARD_ID) {
       state.career.readyAt={...state.career.readyAt,[exchange.skillId]:state.turn+1+exchange.cooldown};
       state.career.lastUse={id:exchange.skillId,name:action.combatHit.skillName,turn:state.turn+1,mode:exchange.mode};
     }
@@ -1157,7 +1211,8 @@ function roundCombatActions(state,response) {
 function applyRoundExchange(state,action,exchange) {
   initializeCombatRules(state);
   const records=state.tower.combatRules.encounters,floor=exchange.floor;
-  const old=records[floor]||{...emptyRoundRecord(state),...(exchange.balanceVersion===2?{balanceVersion:2}:{})};
+  const old=records[floor]||{...emptyRoundRecord(state),...(exchange.balanceVersion===2?{balanceVersion:2}:{}),
+    ...(exchange.skillRoles===SKILL_ROLE_VERSION?{skillRoles:SKILL_ROLE_VERSION}:{})};
   if(old.version!==5||exchange.round!==old.round+1) throw Error('전투 라운드 기록이 바뀌었습니다. 행동을 다시 확인해 주세요.');
   const next={...old,skillReady:{...old.skillReady},participants:[...(old.engaged?old.participants:travellingParty(state))],round:exchange.round,engaged:true};
   if(action.combatTactic?.kind==='retreat') {next.engaged=false;next.round=old.round;records[floor]=next;return true;}
@@ -1167,7 +1222,7 @@ function applyRoundExchange(state,action,exchange) {
   }
   if(exchange.skillId) {
     next.skillReady[exchange.skillId]=next.round+exchange.cooldown;
-    if(exchange.skillId!=='basic') {
+    if(exchange.skillId!=='basic'&&exchange.skillId!==HEALER_GUARD_ID) {
       state.career.readyAt={...state.career.readyAt,[exchange.skillId]:state.turn+1+exchange.cooldown};
       state.career.lastUse={id:exchange.skillId,name:action.combatHit.skillName,turn:state.turn+1,mode:exchange.mode};
     }
@@ -1196,7 +1251,8 @@ function validRoundStagedCombat(state,scene) {
     const ui={...state.ui,combatDirective:null,combatPlan:exchange.plan&&typeof exchange.plan==='object'?structuredClone(exchange.plan):{}};
     if(exchange.tactic) ui.combatTactic=exchange.tactic; else delete ui.combatTactic;
     if(exchange.combo) ui.combatCombo=exchange.combo; else delete ui.combatCombo;
-    const original={...state,ui,pendingReply:undefined};
+    const original={...state,ui,pendingReply:undefined,
+      ...(exchange.skillRoles!==SKILL_ROLE_VERSION&&!encounterRules(state,exchange.floor)?{legacySkillRoles:true}:{})};
     if(!usesRoundCombat(original,exchange.floor)) return false;
     const rescue=row.combatTactic?.afterVictory===true?victoryCrisisRetreatAction(original):null;
     const target=activeCombatTarget(original)||(rescue?{floor:rescue.combatTactic.floor}:null);
