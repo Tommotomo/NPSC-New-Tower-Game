@@ -3,7 +3,12 @@
 import {escapeHTML as h,icon} from './shared.js';
 import {EVIDENCE_KINDS,EVIDENCE_LABEL,RUMORS_TO_FORESEE,worldEventBells,worldEventsView} from '../game/world-events.js';
 import {townStanding} from '../game/town-standing.js';
+import {discoveredSchedules} from '../game/event-schedules.js';
+import {mailAppointmentSchedules} from '../game/mail.js';
+import {worldTime} from '../game/world-clock.js';
 import {renderMoney} from './money.js';
+import {scheduleOpenCount,schedulePopupContents} from './event-schedules.js';
+import {npcGrowthPopupSection} from './scene-activities.js';
 
 const KIND_ICON = {measure:'hand', testimony:'chat', record:'book'};
 const disabledAttr = on => on ? ' disabled' : '';
@@ -123,12 +128,84 @@ function openCard(card, view, open, {foreseen = false} = {}) {
   return '<details class="news-card" name="news-card" data-news-card="'+h(card.id)+'"'+(open ? ' open' : '')+'>'+head+'<div class="news-body">'+parts.join('')+'</div></details>';
 }
 
-// 지금 이 도시의 여파. 참여 중 · 새 소식을 밀어내지 않도록 접어서 그 아래에 둔다(내가 함께한 결말이 있으면 펼친다).
-function hereHTML(view) {
+// ── 「오늘」 띠 (시안 NS-B): 지금부터 열두 시간 안의 소식 절정 · 일정 · 편지 약속을 한 줄 시간표에 ──
+const TODAY_SPAN = 720;
+const COUNT_WORD = {2:'둘이', 3:'셋이', 4:'넷이', 5:'다섯이'};
+const MAIL_ICON = '<span class="icon scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12"/><path d="M4 7l8 6 8-6"/></svg></span>';
+
+export function todayItems(state, view) {
+  const t = worldTime(state);
+  const now = t.hour * 60 + t.minute;
+  const from0 = Math.floor(t.hour / 3) * 180 - now;
+  const items = [];
+  for (const card of view.accepted) {
+    if (card.climax?.clocked && !card.climax.missed && Number.isFinite(card.climax.startIn)) {
+      items.push({kind:'news', label:card.title, from:card.climax.startIn, to:card.climax.startIn + card.climax.length});
+    }
+  }
+  for (const row of discoveredSchedules(state)) {
+    if (row.complete) continue;
+    const length = row.end - row.start;
+    const from = row.open ? row.start - now : row.nextMinutes;
+    if (from === null || from === undefined) continue;
+    items.push({kind:'schedule', label:row.name, from, to:from + length});
+  }
+  for (const row of mailAppointmentSchedules(state)) {
+    if (!Number.isFinite(row.dayOffset)) continue;
+    const from = row.dayOffset * 1440 + row.startHour * 60 - now;
+    items.push({kind:'mail', label:row.with, from, to:row.dayOffset * 1440 + row.endHour * 60 - now});
+  }
+  const shown = items.filter(item => item.to > from0 && item.from < from0 + TODAY_SPAN).sort((a, b) => a.from - b.from).slice(0, 5);
+  let clash = null;
+  for (const item of shown) {
+    const together = shown.filter(other => other.from <= item.from && item.from < Math.max(other.to, other.from + 1)).length;
+    if (together >= 2 && (!clash || together > clash.count)) clash = {count:together, at:item.from, until:Math.min(...shown.filter(o => o.from <= item.from && item.from < o.to).map(o => o.to))};
+  }
+  return {now, from0, items:shown, clash, hours:[0, 3, 6, 9, 12].map(step => (Math.floor(t.hour / 3) * 3 + step) % 24)};
+}
+
+function todayHTML(state, view) {
+  const today = todayItems(state, view);
+  const pct = minutes => Math.max(0, Math.min(100, (minutes - today.from0) / TODAY_SPAN * 100));
+  const clockAt = minutes => String(Math.floor((((today.now + minutes) % 1440) + 1440) % 1440 / 60)).padStart(2, '0');
+  const warn = today.clash ? '<span class="news-today-warn">'+icon('alert-circle')+h(clockAt(today.clash.at))+'시에 '+h(COUNT_WORD[today.clash.count] || today.clash.count+'개가')+' 겹친다</span>' : '';
+  const head = '<h3 class="news-hd">오늘'+warn+'</h3>';
+  if (!today.items.length) return '<section class="news-today is-empty" aria-label="오늘">'+head+'<p class="news-empty-line">앞으로 열두 시간 동안 잡힌 때가 없다.</p></section>';
+  const ico = {news:icon('bell'), schedule:icon('calendar'), mail:MAIL_ICON};
+  const kindLabel = {news:'소식 절정', schedule:'일정', mail:'편지 약속'};
+  const rows = today.items.map(item => {
+    const left = pct(item.from), right = pct(item.to);
+    const when = clockAt(item.from)+'시';
+    // 이름표는 칸 안에 넣되, 칸이 좁으면 옆에 둔다. 오른쪽 끝 가까이면 왼쪽으로 붙여 팝업 밖으로 나가지 않게 한다.
+    const width = Math.max(2, right - left);
+    const label = (side, at) => '<span class="news-tl-lb is-'+item.kind+(side === 'left' ? ' is-left' : '')+'" style="'+(side === 'left' ? 'right:'+(100 - at).toFixed(2) : 'left:'+at.toFixed(2))+'%">'+h(item.label)+'</span>';
+    const block = item.kind === 'news'
+      ? '<span class="news-tl-pt" style="left:'+left.toFixed(2)+'%"></span>'+label(left > 55 ? 'left' : 'right', left)
+      : width >= 26
+        ? '<span class="news-tl-blk is-'+item.kind+'" style="left:'+left.toFixed(2)+'%;width:'+width.toFixed(2)+'%">'+h(item.label)+'</span>'
+        : '<span class="news-tl-blk is-'+item.kind+' is-bare" style="left:'+left.toFixed(2)+'%;width:'+width.toFixed(2)+'%"></span>'+(left > 55 ? label('left', left) : label('right', left + width));
+    return '<div class="news-tl-row" title="'+h(kindLabel[item.kind]+' · '+item.label+' · '+when)+'"><span class="news-tl-ic is-'+item.kind+'">'+ico[item.kind]+'</span><span class="news-tl-track">'+block+'</span></div>';
+  }).join('');
+  const clashBand = today.clash ? '<span class="news-tl-clash" style="left:'+pct(today.clash.at).toFixed(2)+'%;width:'+Math.max(1, pct(today.clash.until) - pct(today.clash.at)).toFixed(2)+'%"></span>' : '';
+  return '<section class="news-today" aria-label="오늘, 지금부터 열두 시간">'+head+
+    '<div class="news-tl"><div class="news-tl-ax" aria-hidden="true">'+today.hours.map(hour => '<span>'+h(hour)+'</span>').join('')+'</div>'+
+    '<div class="news-tl-field"><div class="news-tl-under" aria-hidden="true">'+clashBand+'<span class="news-tl-now" style="left:'+pct(0).toFixed(2)+'%"></span></div>'+rows+'</div></div></section>';
+}
+
+// 접힌 줄: 일정 목록과 동료 일정. 지금 참여할 수 있는 일정이 있으면 접힌 줄에 「지금 참여」를 단다.
+function scheduleFoldHTML(state, action) {
+  const source = state.pendingReply ? {...state, pendingReply:undefined} : state;
+  const count = discoveredSchedules(source).filter(row => !row.complete).length + mailAppointmentSchedules(source).length;
+  const open = scheduleOpenCount(state);
+  return '<details class="news-more news-fold" data-news-fold="schedule"><summary>'+icon('calendar')+'<span>일정</span><span class="news-fold-n">'+h(count)+'</span>'+
+    (open ? '<span class="news-fold-now">지금 참여 '+h(open)+'</span>' : '')+'</summary><div class="news-fold-body">'+schedulePopupContents(state, action)+npcGrowthPopupSection(state, action)+'</div></details>';
+}
+
+// 여파는 둘러보기에서 기척으로 본다. 여기서는 수와 길만 알린다.
+function aftermathRowHTML(view) {
   if (!view.here.aftermath.length) return '';
-  const mine = view.here.aftermath.some(row => row.involved);
-  return '<details class="news-group is-here" aria-label="지금 이 도시"'+(mine ? ' open' : '')+'><summary class="news-hd">지금 '+h(view.here.placeName)+'<span>여파 '+h(view.here.aftermath.length)+'</span></summary>'+
-    view.here.aftermath.map(row => '<p class="news-after"><b>「'+h(row.title)+'」</b>'+h(row.line)+'<small>'+(row.involved ? '내가 함께한 결말 · ' : '')+'거리에 '+h(row.daysLeft)+'일 더 남는다 · 둘러보기에 여파 기척</small></p>').join('')+'</details>';
+  return '<button type="button" class="news-more news-fold-row" data-scene-popup="explore" aria-haspopup="dialog" title="둘러보기 열기">'+icon('repeat')+'<span>여파</span><span class="news-fold-n">'+h(view.here.aftermath.length)+'</span>'+
+    '<span class="news-fold-go">'+icon('compass')+'둘러보기에서 보인다</span></button>';
 }
 
 function chronicleHTML(view) {
@@ -151,14 +228,14 @@ function settingsHTML(view) {
     toggle('rumors', view.settings.rumors, '배경 소문', '켜면 지금 있는 곳의 수락하지 않은 사건이 주변 사람의 잡담 한 줄로만 장면에 들린다.')+'</div>';
 }
 
-export function newsPopupContents(state) {
+export function newsPopupContents(state, action = 'discover-city') {
   if (!state?.field || !state.clock) return '<p class="news-empty-line">아직 종루 소식이 닿지 않았다.</p>';
   const view = worldEventsView(state);
   const standing = townStanding(state);
   const status = '<p class="news-status"><span class="news-where">'+h(view.here.placeName)+'</span>'+
     (standing.count || standing.level ? '<span class="news-standing" title="'+h(standing.next ? '다음 「'+standing.next.label+'」까지 한 일 '+standing.next.left+(standing.next.newsLeft ? ' · 소식 결말 '+standing.next.newsLeft : '') : '')+'">'+standingMarks(standing.level)+h(standing.label)+'</span>' : '')+
     '<span class="news-when">'+h(view.dateLabel)+' · 참여 '+h(view.activeCount)+' / '+h(view.acceptedLimit)+'</span></p>';
-  const parts = [status];
+  const parts = [status, todayHTML(state, view)];
   if (view.accepted.length) {
     const first = view.accepted.find(card => card.here) || view.accepted[0];
     parts.push('<section class="news-group" aria-label="참여 중"><h3 class="news-hd">참여 중<span>'+h(view.activeCount)+' / '+h(view.acceptedLimit)+'</span></h3>'+
@@ -174,7 +251,8 @@ export function newsPopupContents(state) {
   } else {
     parts.push('<p class="news-empty-line">'+(view.enabled ? '지금 종루에 걸린 새 소식은 없다. 며칠 지나면 다음 종이 울린다.' : '새 소식 받기가 꺼져 있다. 아래 소식 설정에서 다시 켤 수 있다.')+'</p>');
   }
-  parts.push(hereHTML(view));
+  parts.push(scheduleFoldHTML(state, action));
+  parts.push(aftermathRowHTML(view));
   parts.push('<details class="news-more"><summary>연대기 · 지난 소식 '+h(view.chronicle.length)+'건</summary>'+chronicleHTML(view)+'</details>');
   if (view.hidden.length) {
     parts.push('<details class="news-more"><summary>숨긴 소식 '+h(view.hidden.length)+'건</summary><ul class="news-hidden">'+view.hidden.map(card =>
@@ -191,12 +269,12 @@ export function newsBellBanner(state) {
   const parts = [];
   for (const card of bells.climax) {
     parts.push('<div class="scene-mail-banner news-bell is-climax" role="status"><span>'+icon('bell')+' 종루에서 종이 길게 울린다 — 「'+h(card.title)+'」 절정, '+h(card.climax.relative)+'. 결말을 고를 때다.</span>'+
-      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" data-scene-tab-open="news" aria-haspopup="dialog">소식 보기</button></div>');
+      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button></div>');
   }
   if (bells.fresh) {
     const off = state.pendingReply ? ' disabled' : '';
     parts.push('<div class="scene-mail-banner news-bell" role="status"><span>'+icon('bell')+' 종루에서 종이 세 번 울린다 — 「'+h(bells.fresh.title)+'」</span>'+
-      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" data-scene-tab-open="news" aria-haspopup="dialog">소식 보기</button>'+
+      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button>'+
       '<button type="button" class="scene-mail-banner-btn" data-act="field-action" data-command="wev-heard" data-id="'+h(bells.fresh.id)+'" data-revision="'+h(bells.revision)+'"'+off+'>알겠다</button></div>');
   }
   return parts.join('');

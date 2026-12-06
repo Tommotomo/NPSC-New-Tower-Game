@@ -58,7 +58,7 @@ test('calendar and neighborhood actions move out of the transcript into named po
   assert.doesNotMatch(body,/schedule-notebook|city-discoveries|data-act="discover-city"/u);
   assert.match(body,/stage-gm-block/u);
   assert.doesNotMatch(html,/scene-reticle-frame/u);
-  // 일정은 「소식 · 일정」 팝업의 둘째 갈피다. 장면 단추는 둘러보기와 소식 · 일정 둘.
+  // 일정은 「소식」 팝업 안의 「오늘」 띠와 접힌 일정 줄로 들어갔다. 장면 단추는 둘러보기와 소식 둘.
   assert.doesNotMatch(html,/data-scene-popup="schedule"/u);
   const compass=html.indexOf('data-scene-popup="explore"');
   const bell=html.indexOf('data-scene-popup="news"');
@@ -67,8 +67,8 @@ test('calendar and neighborhood actions move out of the transcript into named po
   const popupHTML=scenePopovers(state);
   assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,2);
   assert.match(popupHTML,/aria-labelledby="scene-explore-title"/u);
-  assert.match(popupHTML,/data-scene-tab="news"[^>]*aria-selected="true"/u);
-  assert.match(popupHTML,/data-scene-pane="schedule" hidden/u);
+  assert.match(popupHTML,/class="news-today/u);
+  assert.match(popupHTML,/data-news-fold="schedule"/u);
   // 종루 소식은 보급 창 갈피가 아니라 셋째 장면 팝업이다.
   assert.match(popupHTML,/aria-labelledby="scene-news-title"/u);
   assert.match(popupHTML,/data-command="wev-accept"/u);

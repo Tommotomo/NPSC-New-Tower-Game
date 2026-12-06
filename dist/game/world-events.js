@@ -482,6 +482,7 @@ function climaxView(state, book, event, climax, label) {
   const relative = climax.current ? '지금 · ' + String(Math.floor((window.end % 1440) / 60)).padStart(2, '0') + ':00까지'
     : !climax.next ? '지났다' : left < 1 ? Math.max(1, Math.ceil(left * 60)) + '분 뒤' : left < 24 ? Math.ceil(left) + '시간 뒤' : '약 ' + Math.round(left / 24) + '일 뒤';
   return {clocked: true, where: depth.where, when, relative, text: when + ' ' + depth.where + ' (' + relative + ')',
+    startIn: window.start - now, length: window.end - window.start,
     open: climax.open, missed: climax.missed, second: temperOf(event.archetype) === 'normal' && climax.windows.length > 1 && window === climax.windows[1]};
 }
 

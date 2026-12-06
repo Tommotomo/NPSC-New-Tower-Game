@@ -140,17 +140,23 @@ export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
     `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id || (id === 'gazette' && tab === 'gazette-write')}" tabindex="${tab === id ? 0 : -1}">${label}${
       id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}</button>`).join('')}</nav>`;
   const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteRead(state, pick) : tab === 'gazette-write' ? gazetteWrite(state) : boardTab(state, view, pick);
-  return `<div class="guild-window"><div class="guild-bar">${tabs}${branchHead(view)}</div><div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
+  const register = view.stamped ? '' : `<span class="guild-bar-end">${act('guild-register', view.branch.id, view.revision, '등반패 내밀기', {className:'guild-btn is-primary'})}</span>`;
+  return `<div class="guild-window"><div class="guild-bar">${tabs}${register}</div><div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
 }
 
-// 지점 이름과 도장은 갈피 줄 오른쪽에 한 줄로 둔다(창 제목 「길드 창구」와 머리줄이 두 겹으로 쌓이지 않게).
-function branchHead(view) {
-  const branch = view.branch;
-  return `<div class="guild-head" title="${h(branch.note)}">
-    <span class="guild-head-text"><span class="guild-head-k">등반자 길드 · ${h(branch.grade)}</span><b>${h(branch.name)}</b></span>
-    ${view.stamped ? '<span class="guild-stamp-mini" title="이 지점 도장을 받았다">도장</span>'
-    : act('guild-register', branch.id, view.revision, '등반패 내밀기', {className:'guild-btn is-primary'})}
-  </div>`;
+// 창 제목 (시안 GW-B): 지점에 있으면 창 제목이 지점 이름이 되고, 제목줄 오른쪽에 등반패 도장 칸과 이 지점 도장이 붙는다.
+export function guildWindowTitle(state) {
+  const view = guildCounterView(state);
+  if (!view.open) return {kicker:'게시판 · 장부 · 회보', title:'길드 창구', extra:''};
+  const done = view.stamps.filter(stamp => stamp.done).length;
+  const track = `<span class="guild-track" role="img" aria-label="등반패 도장 ${done} / ${view.stamps.length}">${view.stamps.map(stamp =>
+    `<i class="${stamp.done ? 'is-done' : ''}" title="${h(stamp.name)}${stamp.done ? ' · 도장' : ''}"></i>`).join('')}</span>`;
+  return {
+    kicker:'등반자 길드 창구 · ' + view.branch.note.split(/[.。]\s*/u)[0],
+    title:view.branch.name,
+    extra:`<span class="guild-title-extra"><span class="guild-title-stamps">${track}<small>등반패 도장 <b>${h(done)}</b> / ${h(view.stamps.length)}</small></span>${
+      view.stamped ? '<span class="guild-seal" title="이 지점 도장을 받았다">도장</span>' : ''}</span>`,
+  };
 }
 
 function regularsRow(view) {

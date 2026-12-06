@@ -165,20 +165,48 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot.is-now { backgr
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions { column-gap:16px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-dot { position:static; margin-left:1px; min-width:14px; height:14px; font-size:9.5px; }
 
-/* 「소식 · 일정」 팝업의 갈피 줄 (UI-MERGE-AUDIT-1206) */
-.scene-popover .scene-tabs { display:flex; gap:22px; margin:-4px 0 12px; border-bottom:1px solid var(--border-hair); }
-:is(#game, .kit-preview) .scene-popover .scene-tabs [data-scene-tab] { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 2px; border:0; border-bottom:2px solid transparent;
-  margin-bottom:-1px; background:none; color:var(--ink-secondary); font-size:13px; cursor:pointer; }
-:is(#game, .kit-preview) .scene-popover .scene-tabs [data-scene-tab][aria-selected="true"] { color:var(--point-text, var(--sub)); border-bottom-color:var(--sub); font-weight:600; }
-.scene-popover .scene-tab-count { display:inline-grid; place-items:center; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--sub); color:var(--bg-canvas, #fff); font-size:10px; font-weight:700; line-height:1; }
-.scene-popover .scene-tab-count.is-now { background:#B5452B; }
-.scene-popover .news-group.is-here > summary { cursor:pointer; list-style:none; display:flex; align-items:baseline; gap:8px; }
-.scene-popover .news-group.is-here > summary::-webkit-details-marker { display:none; }
-.scene-popover .news-group.is-here > summary::before { content:"▸"; font-size:10px; color:var(--ink-secondary); }
-.scene-popover .news-group.is-here[open] > summary { margin-bottom:6px; }
-.scene-popover .news-group.is-here[open] > summary::before { content:"▾"; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tabs { border-bottom-color:var(--d3-ls); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tabs [data-scene-tab] { color:var(--d3-t3); font-family:var(--d3-ui); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tabs [data-scene-tab][aria-selected="true"] { color:var(--d3-em); border-bottom-color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tab-count { background:var(--d3-em); color:var(--d3-on-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tab-count.is-now { background:#B5452B; color:#fff; }
+/* 「오늘」 띠와 접힌 줄 (시안 NS-B, UI-MERGE-AUDIT-1206) */
+.scene-popover .news-today { display:flex; flex-direction:column; gap:10px; padding:12px 14px 14px; border:1px solid var(--border-strong, var(--sub-border)); }
+.scene-popover .news-today .news-hd { display:flex; align-items:center; gap:8px; margin:0; }
+.scene-popover .news-today-warn { margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; color:var(--point-text, var(--sub)); }
+.scene-popover .news-today-warn .icon { width:13px; height:13px; }
+.scene-popover .news-tl-ax { display:flex; justify-content:space-between; margin-left:30px; font-size:11px; color:var(--ink-secondary); font-variant-numeric:tabular-nums; }
+.scene-popover .news-tl-field { position:relative; display:flex; flex-direction:column; gap:7px; padding-top:4px; }
+.scene-popover .news-tl-under { position:absolute; left:30px; right:0; top:0; bottom:0; pointer-events:none;
+  background:repeating-linear-gradient(90deg, var(--border-hair) 0 1px, transparent 1px 25%); }
+.scene-popover .news-tl-now { position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; background:var(--sub); }
+.scene-popover .news-tl-clash { position:absolute; top:0; bottom:0; background:repeating-linear-gradient(135deg, rgba(var(--sub-rgb, 255,110,32),.16) 0 6px, transparent 6px 12px);
+  border-left:1px dashed var(--sub); border-right:1px dashed var(--sub); }
+.scene-popover .news-tl-row { position:relative; display:flex; align-items:center; gap:4px; height:26px; }
+.scene-popover .news-tl-ic { flex:none; width:26px; height:26px; display:grid; place-items:center; color:var(--ink-secondary); }
+.scene-popover .news-tl-ic .icon, .scene-popover .news-tl-ic svg { width:15px; height:15px; }
+.scene-popover .news-tl-ic.is-news { color:var(--point-text, var(--sub)); }
+.scene-popover .news-tl-track { position:relative; flex:1; min-width:0; height:26px; }
+.scene-popover .news-tl-blk { position:absolute; top:0; height:26px; display:flex; align-items:center; padding:0 8px; font-size:11.5px; white-space:nowrap; overflow:visible;
+  border:1px solid var(--border-strong, var(--sub-border)); background:rgba(127,127,127,.12); }
+.scene-popover .news-tl-blk.is-mail { border-color:#8E7BA6; background:rgba(201,174,230,.16); }
+.scene-popover .news-tl-pt { position:absolute; top:7px; width:12px; height:12px; margin-left:-6px; transform:rotate(45deg); background:var(--sub); box-shadow:0 0 0 3px rgba(var(--sub-rgb, 255,110,32),.25); }
+.scene-popover .news-tl-lb { position:absolute; top:0; height:26px; display:flex; align-items:center; padding-left:8px; font-size:11.5px; white-space:nowrap; color:var(--ink-secondary); }
+.scene-popover .news-tl-lb.is-news { padding-left:12px; font-weight:600; color:var(--point-text, var(--sub)); }
+.scene-popover .news-tl-lb.is-left { padding-left:0; padding-right:8px; }
+.scene-popover .news-tl-lb.is-news.is-left { padding-right:12px; }
+.scene-popover .news-tl-blk { z-index:1; }
+.scene-popover .news-fold > summary, .scene-popover .news-fold-row { display:flex; align-items:center; gap:8px; }
+.scene-popover .news-fold > summary .icon, .scene-popover .news-fold-row .icon { width:15px; height:15px; }
+.scene-popover .news-fold-n { font-variant-numeric:tabular-nums; }
+.scene-popover .news-fold-now { margin-left:auto; font-size:11.5px; font-weight:600; color:var(--point-text, var(--sub)); }
+.scene-popover .news-fold-body { padding:4px 0 12px; }
+:is(#game, .kit-preview) .scene-popover .news-fold-row { width:100%; padding:9px 0; border:0; border-top:1px solid var(--border-hair); background:none; font-size:12px; color:var(--ink-secondary); text-align:left; cursor:pointer; }
+.scene-popover .news-fold-go { margin-left:auto; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; }
+.scene-popover .news-fold-go .icon { width:13px; height:13px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-today { border-color:var(--d3-ln); background:linear-gradient(180deg, rgba(var(--d3-em-rgb),.07), rgba(var(--d3-em-rgb),0)); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-today-warn, .news-tl-ic.is-news, .news-tl-lb, .news-fold-now) { color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-tl-ax, .news-tl-ic, .news-fold-go, .news-fold-row) { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tl-under { background:repeating-linear-gradient(90deg, var(--d3-ls) 0 1px, transparent 1px 25%); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-tl-now, .news-tl-pt) { background:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tl-pt { box-shadow:0 0 0 3px rgba(var(--d3-em-rgb),.25); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tl-clash { border-color:rgba(var(--d3-em-rgb),.6); background:repeating-linear-gradient(135deg, rgba(var(--d3-em-rgb),.16) 0 6px, transparent 6px 12px); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tl-blk { border-color:var(--d3-t3); background:color-mix(in srgb, var(--d3-t1) 12%, var(--d3-gp, #1E1814)); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tl-lb:not(.is-news) { color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tl-blk.is-mail { border-color:#C9AEE6; background:color-mix(in srgb, #C9AEE6 16%, var(--d3-gp, #1E1814)); color:#E4D6F2; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-fold-row { border-color:var(--d3-ls); }

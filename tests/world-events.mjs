@@ -288,3 +288,20 @@ test('news moved from the field kit to a scene popup with a bell banner and a ba
   assert.match(after,/손 떼기/);
   assert.doesNotMatch(fieldKitPanel(state,'quests'),/종루 소식/);
 });
+
+test('the 오늘 strip lists today\'s climax inside a twelve-hour window that starts on the current three-hour mark',async()=>{
+  const {todayItems}=await import('../dist/ui/world-events.js');
+  const state=days(start(),4);
+  const card=worldEventsView(state).open.find(event=>event.climax?.clocked);
+  if (card) act(state,'wev-accept',card.id,card.roles[0].id);
+  const view=worldEventsView(state);
+  const today=todayItems(state,view);
+  assert.equal(today.hours.length,5);
+  assert.ok(today.from0<=0 && today.from0>-180,'창은 지금이 든 세 시간 칸에서 시작한다');
+  for (const item of today.items) assert.ok(item.to>today.from0 && item.from<today.from0+720,item.label);
+  assert.deepEqual(today.items.map(item=>item.from),[...today.items.map(item=>item.from)].sort((a,b)=>a-b));
+  const accepted=view.accepted.find(event=>event.climax?.clocked && !event.climax.missed);
+  if (accepted && accepted.climax.startIn>=today.from0 && accepted.climax.startIn<today.from0+720) {
+    assert.ok(today.items.some(item=>item.kind==='news' && item.label===accepted.title));
+  }
+});

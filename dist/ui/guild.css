@@ -11,15 +11,23 @@
 .guild-window button { font:inherit; color:inherit; }
 .guild-away { margin:18px 20px; color:var(--gw-t2); }
 
-/* 갈피 줄 한 줄: 왼쪽 갈피, 오른쪽 지점 이름과 도장 */
-.guild-bar { display:flex; align-items:center; gap:16px; padding:0 22px; min-height:52px; border-bottom:1px solid var(--gw-ls); }
-.guild-head { display:flex; align-items:center; gap:12px; margin-left:auto; min-width:0; }
-.guild-head-text { display:flex; flex-direction:column; align-items:flex-end; min-width:0; }
-.guild-head-k { font-size:11px; color:var(--gw-t3); line-height:1.3; }
-.guild-head-text b { font-family:var(--gw-disp); font-size:16px; font-weight:600; line-height:1.3; white-space:nowrap; }
-.guild-head .guild-btn { height:32px; padding:0 12px; }
-.guild-stamp-mini { display:inline-grid; place-items:center; border-radius:50%; border:1.5px solid var(--gw-rust);
-  color:var(--gw-em); font-family:var(--gw-disp); font-size:11px; transform:rotate(-8deg); flex:none; width:38px; height:38px; }
+/* 갈피 줄: 왼쪽 갈피, 도장을 받기 전이면 오른쪽에 「등반패 내밀기」 */
+.guild-bar { display:flex; align-items:center; gap:16px; padding:0 22px; min-height:48px; border-bottom:1px solid var(--gw-ls); }
+.guild-bar-end { margin-left:auto; }
+.guild-bar-end .guild-btn { height:32px; padding:0 12px; }
+
+/* 창 제목줄 (시안 GW-B): 지점 이름 · 등반패 도장 칸 · 이 지점 도장. 제목줄 끌기를 막지 않게 눌림은 받지 않는다. */
+.window-titlebar.is-guild-branch h2 { font-size:22px; }
+.guild-title-extra { display:flex; align-items:center; gap:14px; margin-left:auto; margin-right:12px; pointer-events:none; }
+.guild-title-stamps { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+.guild-title-stamps small { font-size:11px; color:var(--d3-t3,#A69782); line-height:1; }
+.guild-title-stamps b { font-weight:600; color:var(--d3-t1,#EFE6D6); }
+.guild-track { display:flex; gap:6px; }
+.guild-track i { display:block; width:11px; height:11px; border-radius:50%; border:1px dashed var(--d3-ln,#6A5847); }
+.guild-track i.is-done { border:1.5px solid var(--d3-em-ink,#96400A); background:radial-gradient(circle, var(--d3-em,#FF6E20) 0 2.5px, transparent 3px); }
+.guild-seal { display:inline-grid; place-items:center; width:42px; height:42px; border-radius:50%; border:1.5px solid var(--d3-em-ink,#96400A);
+  color:var(--d3-em,#FF6E20); font-family:var(--d3-disp,"Noto Serif KR",serif); font-weight:600; font-size:12px; transform:rotate(-8deg);
+  box-shadow:inset 0 0 0 3px rgba(var(--d3-em-ink-rgb,150,64,10),.18); flex:none; }
 
 .guild-tabs { display:flex; gap:26px; align-self:stretch; align-items:stretch; }
 .guild-tabs button { height:auto; margin-bottom:-1px; padding:0 2px; border:0; border-bottom:2px solid transparent; background:none; color:var(--gw-t2); font-size:14px;

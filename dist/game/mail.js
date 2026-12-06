@@ -1695,6 +1695,7 @@ export function mailAppointmentSchedules(state) {
         dayLabel,
         slot: a.slot,
         hours: `${dayLabel} ${a.slot} (${slotInfo.hours})`,
+        dayOffset: a.day - today, startHour: slotInfo.startHour, endHour: slotInfo.endHour,
         open,
         dDay: a.day === today ? '오늘' : a.day === today + 1 ? '내일' : `${a.day - today}일 뒤`,
       };

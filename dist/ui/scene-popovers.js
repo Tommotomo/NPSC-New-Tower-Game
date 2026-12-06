@@ -1,22 +1,19 @@
 import {escapeHTML as h,popupHead,renderButton} from './shared.js';
-import {scheduleOpenCount,schedulePopupContents} from './event-schedules.js';
+import {scheduleOpenCount} from './event-schedules.js';
 import {strollPopupContents} from './stroll.js';
-import {npcGrowthPopupSection} from './scene-activities.js';
 import {newsPopupContents,newsTriggerBadge} from './world-events.js';
 
-// 일정은 「소식 · 일정」 팝업의 둘째 갈피다(UI-MERGE-AUDIT-1206). 둘 다 「언제 어디에 있어야 하나」를 알려 준다.
-const panels = [['explore','둘러보기','compass','EXPLORE'],['news','소식 · 일정','bell','NEWS']];
-const NEWS_TABS = [['news','소식'],['schedule','일정']];
-// 마지막으로 본 갈피. 화면 상태일 뿐 저장 기록과 무관하다.
-let newsTab = 'news';
+// 일정은 「소식」 팝업 안으로 들어갔다(시안 NS-B). 맨 위 「오늘」 띠에 소식 절정 · 일정 · 편지 약속이 함께 보이고,
+// 일정 목록과 동료 일정은 접힌 줄 아래에 있다.
+const panels = [['explore','둘러보기','compass','EXPLORE'],['news','소식','bell','NEWS']];
 
 function triggerBadge(state) {
   const news = newsTriggerBadge(state);
-  if (news?.now) return {text:'!', now:true, title:'소식 · 일정 · 절정'};
+  if (news?.now) return {text:'!', now:true, title:'소식 · 절정'};
   const unheard = news ? Number(news.text) || 0 : 0;
   const open = scheduleOpenCount(state);
   if (!unheard && !open) return null;
-  const title = ['소식 · 일정', unheard ? '새 소식 '+unheard+'건' : '', open ? '지금 참여할 일정 '+open+'건' : ''].filter(Boolean).join(' · ');
+  const title = ['소식', unheard ? '새 소식 '+unheard+'건' : '', open ? '지금 참여할 일정 '+open+'건' : ''].filter(Boolean).join(' · ');
   return {text:String(unheard+open), now:false, title};
 }
 
@@ -32,19 +29,8 @@ export function scenePopupTriggers(state=null) {
   }).join('');
 }
 
-function newsScheduleContents(state,action) {
-  const news = newsTriggerBadge(state);
-  const counts = {news:news ? news.text : '', schedule:scheduleOpenCount(state) || ''};
-  const tab = NEWS_TABS.some(([id])=>id===newsTab) ? newsTab : 'news';
-  const bar = '<div class="scene-tabs" role="tablist" aria-label="소식 · 일정 갈피">'+NEWS_TABS.map(([id,label]) =>
-    `<button type="button" role="tab" id="scene-tab-${id}" data-scene-tab="${id}" aria-controls="scene-pane-${id}" aria-selected="${tab===id}" tabindex="${tab===id ? 0 : -1}">${h(label)}${
-      counts[id] ? `<span class="scene-tab-count${id==='news' && news?.now ? ' is-now' : ''}">${h(counts[id])}</span>` : ''}</button>`).join('')+'</div>';
-  const pane = (id,html) => `<div class="scene-tab-pane" role="tabpanel" id="scene-pane-${id}" aria-labelledby="scene-tab-${id}" data-scene-pane="${id}"${tab===id ? '' : ' hidden'}>${html}</div>`;
-  return bar+pane('news',newsPopupContents(state))+pane('schedule',schedulePopupContents(state,action)+npcGrowthPopupSection(state,action));
-}
-
 function panelContents(state,kind,action) {
-  if (kind==='news') return newsScheduleContents(state,action);
+  if (kind==='news') return newsPopupContents(state,action);
   return strollPopupContents(state,action);
 }
 
@@ -55,21 +41,6 @@ export function scenePopovers(state,action='discover-city') {
       ${popupHead({titleId:`scene-${kind}-title`,code,titleHTML:label,closeLabel:`${label} 닫기`,closeAttrs:'data-scene-popup-close'})}
       <div class="scene-popover-body">${panelContents(state,kind,action)}</div>
     </section>`).join('')+'</div>';
-}
-
-// 갈피 바꾸기: 다시 그리지 않고 같은 팝업 안의 칸만 바꾼다.
-export function selectSceneTab(panel,tab) {
-  if (!panel || !NEWS_TABS.some(([id])=>id===tab)) return false;
-  newsTab = tab;
-  for (const button of panel.querySelectorAll('[data-scene-tab]')) {
-    const on = button.dataset.sceneTab===tab;
-    button.setAttribute('aria-selected',String(on));
-    button.tabIndex = on ? 0 : -1;
-  }
-  for (const pane of panel.querySelectorAll('[data-scene-pane]')) pane.hidden = pane.dataset.scenePane!==tab;
-  const body = panel.querySelector('.scene-popover-body');
-  if (body) body.scrollTop = 0;
-  return true;
 }
 
 // 옮겨 둔 자리는 화면 크기가 바뀌어도 머리줄이 화면 안에 남도록 줄여 쓴다.
@@ -180,8 +151,6 @@ export function bindScenePopovers(root) {
     const panel=[...root.querySelectorAll('[data-scene-popover]')].find(node=>node.dataset.scenePopover===kind);
     if (!panel) return;
     active={panel,kind,context:panel.parentElement.dataset.scenePopupContext};
-    // 종소리 띠의 「소식 보기」처럼 갈피를 정해 여는 단추.
-    if (trigger.dataset.sceneTabOpen) selectSceneTab(panel,trigger.dataset.sceneTabOpen);
     if (panel.showPopover) panel.showPopover();
     else panel.hidden=false;
     panel.classList.add('is-open');
@@ -252,20 +221,6 @@ export function bindScenePopovers(root) {
     position();
   },opts);
   // 머리줄에 초점이 있으면 방향키로 옮긴다(Shift는 크게). Home은 처음 자리.
-  // 갈피 줄: 좌우 방향키 · Home · End로 옮긴다.
-  root.addEventListener('keydown',event=>{
-    const tab=event.target.closest?.('[data-scene-tab]');
-    if (!active || !tab || !active.panel.contains(tab)) return;
-    const tabs=[...active.panel.querySelectorAll('[data-scene-tab]')];
-    const at=tabs.indexOf(tab);
-    const next={ArrowLeft:at-1,ArrowRight:at+1,Home:0,End:tabs.length-1}[event.key];
-    if (next===undefined) return;
-    event.preventDefault();
-    const target=tabs[(next+tabs.length)%tabs.length];
-    selectSceneTab(active.panel,target.dataset.sceneTab);
-    target.focus({preventScroll:true});
-    position();
-  },opts);
   root.addEventListener('keydown',event=>{
     const head=event.target.closest?.('.popup-head');
     if (!active || !head || event.target!==head || !active.panel.contains(head)) return;
@@ -283,15 +238,8 @@ export function bindScenePopovers(root) {
 
   root.addEventListener('click',event=>{
     const trigger=event.target.closest('[data-scene-popup]');
-    if (trigger && !trigger.disabled) {
-      event.preventDefault();
-      // 이미 열린 팝업을 다른 갈피로 여는 단추면 닫지 않고 갈피만 바꾼다.
-      if (active?.kind===trigger.dataset.scenePopup && trigger.dataset.sceneTabOpen) { selectSceneTab(active.panel,trigger.dataset.sceneTabOpen); position(); return; }
-      open(trigger); return;
-    }
+    if (trigger && !trigger.disabled) { event.preventDefault(); open(trigger); return; }
     if (!active?.panel.contains(event.target)) return;
-    const tab=event.target.closest('[data-scene-tab]');
-    if (tab) { event.preventDefault(); selectSceneTab(active.panel,tab.dataset.sceneTab); position(); return; }
     if (event.target.closest('[data-scene-popup-close]')) close({restoreFocus:true});
     else if (event.target.closest('[data-act]:not(:disabled)') && !event.target.closest('[data-popover-stay]')) close({restoreFocus:true});
   },opts);

@@ -72,7 +72,7 @@ import './ui/d3-home.js';
 import {openingSkeletonMarkup, replySkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
-import {guildWindowView} from './ui/guild.js';
+import {guildWindowTitle,guildWindowView} from './ui/guild.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay} from './game/cats.js';
@@ -1871,6 +1871,22 @@ function renderRightHud() {
 
 // 창을 그릴 때도 파생 값 캐시 범위를 연다. 범위가 없으면 호감도 재생(일지 전체를 훑는 계산)이
 // 선물 대상·물품마다 다시 돌아 기록이 긴 저장에서는 창 하나 여는 데 2초 넘게 걸렸다.
+// 길드 창구 창의 제목줄: 지점에 있으면 지점 이름과 도장 칸(시안 GW-B). 창 틀은 play-windows가 한 번 만들므로 여기서 고친다.
+function syncGuildTitle(host) {
+  const bar = host?.querySelector('.window-titlebar');
+  const title = bar?.querySelector('h2');
+  if (!title) return;
+  const next = guildWindowTitle(state);
+  const markup = `<span class="window-code dossier-mono" aria-hidden="true">${h(next.kicker)}</span>${h(next.title)}`;
+  if (title.innerHTML !== markup) title.innerHTML = markup;
+  bar.classList.toggle('is-guild-branch', Boolean(next.extra));
+  const old = bar.querySelector('.guild-title-extra');
+  if (!next.extra) { old?.remove(); return; }
+  if (old?.outerHTML === next.extra) return;
+  old?.remove();
+  bar.querySelector('.window-actions')?.insertAdjacentHTML('beforebegin', next.extra);
+}
+
 function renderInfoWindow(id,host,selectedCompanion) {
   return withDerivedCache(() => renderInfoWindowNow(id,host,selectedCompanion));
 }
@@ -1928,7 +1944,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     }
     case 'atlas': body = atlasWindowView(state); break;
     case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore}); break;
-    case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick}); break;
+    case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick}); syncGuildTitle(host); break;
     default: return;
   }
   body = renewalCopy(body);
