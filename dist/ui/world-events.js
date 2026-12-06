@@ -3,7 +3,7 @@
 import {escapeHTML as h,icon} from './shared.js';
 import {EVIDENCE_KINDS,EVIDENCE_LABEL,RUMORS_TO_FORESEE,worldEventBells,worldEventsView} from '../game/world-events.js';
 import {townStanding} from '../game/town-standing.js';
-import {discoveredSchedules} from '../game/event-schedules.js';
+import {discoveredSchedules,scheduleActions} from '../game/event-schedules.js';
 import {mailAppointmentSchedules} from '../game/mail.js';
 import {worldTime} from '../game/world-clock.js';
 import {renderMoney} from './money.js';
@@ -140,7 +140,7 @@ export function todayItems(state, view) {
   const items = [];
   for (const card of view.accepted) {
     if (card.climax?.clocked && !card.climax.missed && Number.isFinite(card.climax.startIn)) {
-      items.push({kind:'news', label:card.title, from:card.climax.startIn, to:card.climax.startIn + card.climax.length});
+      items.push({kind:'news', label:card.title, from:card.climax.startIn, to:card.climax.startIn + card.climax.length, ref:card});
     }
   }
   for (const row of discoveredSchedules(state)) {
@@ -148,12 +148,12 @@ export function todayItems(state, view) {
     const length = row.end - row.start;
     const from = row.open ? row.start - now : row.nextMinutes;
     if (from === null || from === undefined) continue;
-    items.push({kind:'schedule', label:row.name, from, to:from + length});
+    items.push({kind:'schedule', label:row.name, from, to:from + length, ref:row});
   }
   for (const row of mailAppointmentSchedules(state)) {
     if (!Number.isFinite(row.dayOffset)) continue;
     const from = row.dayOffset * 1440 + row.startHour * 60 - now;
-    items.push({kind:'mail', label:row.with, from, to:row.dayOffset * 1440 + row.endHour * 60 - now});
+    items.push({kind:'mail', label:row.with, from, to:row.dayOffset * 1440 + row.endHour * 60 - now, ref:row});
   }
   const shown = items.filter(item => item.to > from0 && item.from < from0 + TODAY_SPAN).sort((a, b) => a.from - b.from).slice(0, 5);
   let clash = null;
@@ -173,7 +173,7 @@ function todayHTML(state, view) {
   if (!today.items.length) return '<section class="news-today is-empty" aria-label="오늘">'+head+'<p class="news-empty-line">앞으로 열두 시간 동안 잡힌 때가 없다.</p></section>';
   const ico = {news:icon('bell'), schedule:icon('calendar'), mail:MAIL_ICON};
   const kindLabel = {news:'소식 절정', schedule:'일정', mail:'편지 약속'};
-  const rows = today.items.map(item => {
+  const rows = today.items.map((item, index) => {
     const left = pct(item.from), right = pct(item.to);
     const when = clockAt(item.from)+'시';
     // 이름표는 칸 안에 넣되, 칸이 좁으면 옆에 둔다. 오른쪽 끝 가까이면 왼쪽으로 붙여 팝업 밖으로 나가지 않게 한다.
@@ -184,12 +184,57 @@ function todayHTML(state, view) {
       : width >= 26
         ? '<span class="news-tl-blk is-'+item.kind+'" style="left:'+left.toFixed(2)+'%;width:'+width.toFixed(2)+'%">'+h(item.label)+'</span>'
         : '<span class="news-tl-blk is-'+item.kind+' is-bare" style="left:'+left.toFixed(2)+'%;width:'+width.toFixed(2)+'%"></span>'+(left > 55 ? label('left', left) : label('right', left + width));
-    return '<div class="news-tl-row" title="'+h(kindLabel[item.kind]+' · '+item.label+' · '+when)+'"><span class="news-tl-ic is-'+item.kind+'">'+ico[item.kind]+'</span><span class="news-tl-track">'+block+'</span></div>';
+    const center = item.kind === 'news' ? left : (left + right) / 2;
+    return '<button type="button" class="news-tl-row" data-today-item="'+index+'" aria-expanded="false" aria-controls="news-today-card-'+index+'" style="--c:'+(center / 100).toFixed(4)+'" aria-label="'+h(kindLabel[item.kind]+' · '+item.label+' · '+when+' · 자세히')+'">'+
+      '<span class="news-tl-ic is-'+item.kind+'">'+ico[item.kind]+'</span><span class="news-tl-track">'+block+'</span></button>'+todayCardHTML(state, item, index, {kindLabel, ico, center});
   }).join('');
   const clashBand = today.clash ? '<span class="news-tl-clash" style="left:'+pct(today.clash.at).toFixed(2)+'%;width:'+Math.max(1, pct(today.clash.until) - pct(today.clash.at)).toFixed(2)+'%"></span>' : '';
   return '<section class="news-today" aria-label="오늘, 지금부터 열두 시간">'+head+
     '<div class="news-tl"><div class="news-tl-ax" aria-hidden="true">'+today.hours.map(hour => '<span>'+h(hour)+'</span>').join('')+'</div>'+
     '<div class="news-tl-field"><div class="news-tl-under" aria-hidden="true">'+clashBand+'<span class="news-tl-now" style="left:'+pct(0).toFixed(2)+'%"></span></div>'+rows+'</div></div></section>';
+}
+
+// 「오늘」 띠의 쪽지 카드 (시안 TD-B): 칸을 누르면 그 아래에 뜬다. 시간 · 장소 · 이동 시간과 지금 할 수 있는 일.
+function untilLabel(item) {
+  if (item.from <= 0 && item.to > 0) return '지금';
+  if (item.to <= 0) return '지났다';
+  return item.from < 60 ? item.from+'분 뒤' : Math.round(item.from / 60)+'시간 뒤';
+}
+function clockText(minutes) {
+  const m = ((minutes % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, '0')+':'+String(m % 60).padStart(2, '0');
+}
+function todayCardHTML(state, item, index, {kindLabel, ico, center}) {
+  const busy = Boolean(state.pendingReply);
+  const ref = item.ref || {};
+  const now = todayNow(state);
+  const span = clockText(now + item.from)+(item.kind === 'news' ? '' : '–'+clockText(now + item.to));
+  const {place, placeName} = ref;
+  const here = place === state.place;
+  const meta = [
+    '<span>'+icon('calendar')+h(span)+'</span>',
+    placeName ? '<span>'+icon('pin')+h(item.kind === 'news' && ref.climax?.where ? placeName+' · '+ref.climax.where : placeName)+'</span>' : '',
+    item.kind === 'schedule' ? '<span>'+icon('chevron-right')+h(ref.travelMinutes === 0 ? '지금 여기' : ref.travelMinutes === null ? '가 본 길 없음' : '이동 '+ref.travelMinutes+'분')+'</span>' : (here ? '<span>'+icon('chevron-right')+'지금 여기</span>' : ''),
+  ].join('');
+  const mapBtn = place && !here ? '<button type="button" class="news-card-btn" data-act="map-focus-here" data-id="'+h(place)+'">'+icon('pin')+'지도에서 길 보기</button>' : '';
+  let main = '';
+  if (item.kind === 'schedule' && here) {
+    const choices = busy ? [] : scheduleActions(state).filter(option => option.scheduleEvent?.id === ref.id && option.scheduleEvent.branch !== 'wait');
+    if (choices.length) main = choices.map(option => '<button type="button" class="news-card-btn is-primary" data-act="discover-city" data-id="'+h(option.id)+'" data-turn="'+h(state.turn)+'">'+h(option.aliases?.[0] || option.label)+'</button>').join('');
+    else if (ref.canWait && !ref.received) main = '<button type="button" class="news-card-btn is-primary" data-act="discover-city" data-id="'+h(ref.waitId)+'" data-turn="'+h(state.turn)+'"'+(busy ? ' disabled' : '')+'>시작까지 기다리기 · '+h(ref.nextMinutes)+'분</button>';
+  } else if (item.kind === 'news') {
+    main = '<button type="button" class="news-card-btn'+(mapBtn ? '' : ' is-primary')+'" data-today-goto="'+h(ref.id)+'">'+icon('bell')+'소식 카드 보기</button>';
+  }
+  const actions = mapBtn || main ? '<div class="news-card-acts">'+mapBtn+main+'</div>' : '';
+  const status = item.kind === 'schedule' && ref.received ? '이번 회차 받음' : untilLabel(item);
+  return '<div class="news-tl-card is-'+item.kind+'" id="news-today-card-'+index+'" data-today-card="'+index+'" role="group" aria-label="'+h(item.label)+'" style="--c:'+(center / 100).toFixed(4)+'" hidden>'+
+    '<span class="news-tl-caret" aria-hidden="true"></span>'+
+    '<div class="news-card-head"><span class="news-card-ic is-'+item.kind+'">'+ico[item.kind]+'</span><span class="news-card-name"><b>'+h(item.kind === 'mail' ? item.label+' · 편지 약속' : item.label)+'</b><small>'+h(kindLabel[item.kind])+'</small></span><span class="news-card-when">'+h(status)+'</span></div>'+
+    '<div class="news-card-meta">'+meta+'</div>'+actions+'</div>';
+}
+function todayNow(state) {
+  const t = worldTime(state);
+  return t.hour * 60 + t.minute;
 }
 
 // 접힌 줄: 일정 목록과 동료 일정. 지금 참여할 수 있는 일정이 있으면 접힌 줄에 「지금 참여」를 단다.

@@ -300,6 +300,10 @@ test('the 오늘 strip lists today\'s climax inside a twelve-hour window that st
   assert.ok(today.from0<=0 && today.from0>-180,'창은 지금이 든 세 시간 칸에서 시작한다');
   for (const item of today.items) assert.ok(item.to>today.from0 && item.from<today.from0+720,item.label);
   assert.deepEqual(today.items.map(item=>item.from),[...today.items.map(item=>item.from)].sort((a,b)=>a-b));
+  // 칸마다 누를 수 있는 단추와 숨겨 둔 쪽지 카드가 하나씩 있다(시안 TD-B).
+  const html=newsPopupContents(state);
+  assert.equal((html.match(/data-today-item="/gu)||[]).length,today.items.length);
+  assert.equal((html.match(/data-today-card="[^"]*"[^>]* hidden>/gu)||[]).length,today.items.length);
   const accepted=view.accepted.find(event=>event.climax?.clocked && !event.climax.missed);
   if (accepted && accepted.climax.startIn>=today.from0 && accepted.climax.startIn<today.from0+720) {
     assert.ok(today.items.some(item=>item.kind==='news' && item.label===accepted.title));

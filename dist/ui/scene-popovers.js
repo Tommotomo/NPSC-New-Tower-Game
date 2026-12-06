@@ -240,6 +240,24 @@ export function bindScenePopovers(root) {
     const trigger=event.target.closest('[data-scene-popup]');
     if (trigger && !trigger.disabled) { event.preventDefault(); open(trigger); return; }
     if (!active?.panel.contains(event.target)) return;
+    // 「오늘」 띠: 칸을 누르면 그 아래 쪽지 카드를 펼치고, 같은 칸을 다시 누르면 접는다. 다른 카드는 닫는다.
+    const todayRow=event.target.closest('[data-today-item]');
+    if (todayRow) {
+      event.preventDefault();
+      const id=todayRow.dataset.todayItem, opening=todayRow.getAttribute('aria-expanded')!=='true';
+      for (const row of active.panel.querySelectorAll('[data-today-item]')) row.setAttribute('aria-expanded',String(opening && row===todayRow));
+      for (const card of active.panel.querySelectorAll('[data-today-card]')) card.hidden=!(opening && card.dataset.todayCard===id);
+      position();
+      return;
+    }
+    // 쪽지 카드의 「소식 카드 보기」: 그 사건 카드를 펼치고 보이게 한다. 팝업은 닫지 않는다.
+    const goto=event.target.closest('[data-today-goto]');
+    if (goto) {
+      event.preventDefault();
+      const card=[...active.panel.querySelectorAll('[data-news-card]')].find(node=>node.dataset.newsCard===goto.dataset.todayGoto);
+      if (card) { card.open=true; card.scrollIntoView({block:'nearest',behavior:'smooth'}); card.querySelector('summary')?.focus({preventScroll:true}); }
+      return;
+    }
     if (event.target.closest('[data-scene-popup-close]')) close({restoreFocus:true});
     else if (event.target.closest('[data-act]:not(:disabled)') && !event.target.closest('[data-popover-stay]')) close({restoreFocus:true});
   },opts);
