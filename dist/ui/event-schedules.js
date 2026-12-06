@@ -52,8 +52,8 @@ export function schedulePopupContents(state,action='discover-city') {
   const notes=intel.length?'<section class="scene-schedule-intel"><h3>이곳에 관해 들은 소식</h3>'+intel.map(row=>'<p>'+h(row.text)+'</p>').join('')+'</section>':'';
   const mailList=mailAppts.map(row=>
     '<article class="scene-schedule-item'+(row.open?' is-open':'')+'">'+
-    '<div class="scene-schedule-heading"><h3>편지 약속 · '+h(row.with)+'</h3><span class="scene-schedule-status">'+(row.open?'지금 만날 수 있음':h(row.dDay))+'</span></div>'+
-    '<p class="scene-schedule-hours">'+h(row.hours)+'</p><p class="scene-schedule-location">'+h(row.placeName)+' · 그 시간대에 방문하면 반드시 만난다</p></article>'
+    '<div class="scene-schedule-heading"><h3>'+(row.kind==='random'?'편지로 안 일 · ':'편지 약속 · ')+h(row.with)+'</h3><span class="scene-schedule-status">'+(row.open?(row.kind==='random'?'지금 그곳에서':'지금 만날 수 있음'):h(row.dDay))+'</span></div>'+
+    '<p class="scene-schedule-hours">'+h(row.hours)+'</p><p class="scene-schedule-location">'+h(row.placeName)+(row.kind==='random'?' · 잡우편에서 알게 된 날이다. 가 보면 장면에서 이야기할 수 있다':' · 그 시간대에 방문하면 반드시 만난다')+'</p></article>'
   ).join('');
   if (!schedules.length && !mailList) return notes+'<p class="scene-popup-empty">방문한 장소에서 알게 된 일정이 아직 없습니다.</p>';
   const list=schedules.map(row=>{
@@ -90,7 +90,7 @@ export function scheduleNotebook(state,action='discover-city') {
   const notes=intel.length?`<details class="schedule-notebook" data-notebook-detail="schedule-intel"><summary>이곳에 관해 들은 소식</summary>${intel.map(row=>`<p>${h(row.text)}</p>`).join('')}<small>화덕·소식배에서 얻은 정보입니다. 현장에서 확인하며 활용할 수 있습니다.</small></details>`:'';
   if(!schedules.length && !mailAppts.length)return '';
   const live=schedules.filter(row=>!row.complete).length + mailAppts.length;
-  const mailRows=mailAppts.map(row=>`<li><div class="schedule-heading"><strong>편지 약속 · ${h(row.with)}</strong><span>${row.open?'지금 만남 가능':h(row.dDay)}</span></div><p>${h(row.placeName)} · ${h(row.hours)}</p><small>그 시간대에 가면 반드시 만난다. 못 가도 벌칙은 없다.</small></li>`).join('');
+  const mailRows=mailAppts.map(row=>`<li><div class="schedule-heading"><strong>${row.kind==='random'?'편지로 안 일':'편지 약속'} · ${h(row.with)}</strong><span>${row.open?(row.kind==='random'?'지금 그곳에서':'지금 만남 가능'):h(row.dDay)}</span></div><p>${h(row.placeName)} · ${h(row.hours)}</p><small>${row.kind==='random'?'잡우편에서 알게 된 날이다. 가지 않아도 아무 일 없다.':'그 시간대에 가면 반드시 만난다. 못 가도 벌칙은 없다.'}</small></li>`).join('');
   return notes+`<details class="schedule-notebook" data-notebook-detail="world-schedules"><summary>알아둔 일정 <span>${live}건</span></summary>
     <ul>${mailRows}${schedules.map(row=>{
       const status=row.complete?'증거 확보 완료':row.received?'이번 회차 수령 완료':row.open?'지금 참여 가능':'다음 '+row.nextTime;

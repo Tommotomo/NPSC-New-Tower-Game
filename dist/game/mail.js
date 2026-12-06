@@ -34,6 +34,7 @@ import {
   outpostForPlace,
   towerNpcMailProfile,
 } from './mail-data.js';
+import {processRandomMail, randomLetterBody, randomMailSceneLine, randomMailSchedules, restoreRandomMail, validRandomMail} from './random-mail.js';
 
 const DAY_MINUTES = 24 * 60;
 const FIXED_SET = new Set(ALL_FIXED_MAIL_NAMES);
@@ -113,8 +114,8 @@ function validOutboxEntry(entry) {
 
 function validInboxEntry(entry) {
   if (!plain(entry) || !nonEmpty(entry.id) || !nonEmpty(entry.from)) return false;
-  if (!['fixed', 'special', 'resident', 'institution'].includes(entry.fromKind)) return false;
-  if (!['reply', 'greeting', 'event', 'resident', 'institution_letter', 'notice'].includes(entry.kind)) return false;
+  if (!['fixed', 'special', 'resident', 'institution', 'random'].includes(entry.fromKind)) return false;
+  if (!['reply', 'greeting', 'event', 'resident', 'institution_letter', 'notice', 'random'].includes(entry.kind)) return false;
   if (!whole(entry.sentAt) || !whole(entry.arriveAt)) return false;
   if (entry.openedAt !== null && entry.openedAt !== undefined && !whole(entry.openedAt)) return false;
   return true;
@@ -144,6 +145,7 @@ export function validMail(mail) {
   if (!Array.isArray(mail.appointments) || !mail.appointments.every(validAppointmentEntry)) return false;
   if (!plain(mail.bodies) || !Object.values(mail.bodies).every(validBodyEntry)) return false;
   if (mail.meta !== undefined && (!plain(mail.meta) || !whole(mail.meta.syncedAt) || !Array.isArray(mail.meta.seededTriggers))) return false;
+  if (!validRandomMail(mail.random)) return false;
   return true;
 }
 
@@ -195,6 +197,7 @@ export function restoreMail(state) {
     mail.meta.syncedAt = state.clock?.elapsedMinutes ?? 0;
     // 이미 진행한 기존 슬롯은 과거 사건을 소급하지 않는다.
     mail.meta.seededTriggers = collectCompletedTriggers(state);
+    restoreRandomMail(mail, state.clock ? adventureDay(state.clock) : 0);
     state.field.mail = mail;
     return true;
   }
@@ -208,6 +211,7 @@ export function restoreMail(state) {
   if (!plain(m.meta)) m.meta = {syncedAt: state.clock?.elapsedMinutes ?? 0, seededTriggers: [], lastSeenDay: {}};
   if (!Array.isArray(m.meta.seededTriggers)) m.meta.seededTriggers = [];
   if (!plain(m.meta.lastSeenDay)) m.meta.lastSeenDay = {};
+  restoreRandomMail(m, state.clock ? adventureDay(state.clock) : 0);
   return false;
 }
 
@@ -1429,6 +1433,8 @@ export function syncMailState(state, itemResolver = null) {
   processInstitutionMail(state, now);
   processGreetingLetters(state, now, today);
   processAppointments(state, now, today);
+  const post = postalContext(state);
+  processRandomMail(state, now, today, {outpostName: post.canReceive && !post.inTower ? post.outpostName : '길드 우편함'});
 
   mail.meta.syncedAt = now;
   return true;
@@ -1459,7 +1465,8 @@ export function waitingAtGuildCount(state) {
 export function mailHasDue(state) {
   if (!state?.field) return false;
   const inbox = visibleInbox(state);
-  if (inbox.some(m => m.openedAt === null)) return true;
+  // 잡우편은 수첩 갈피의 점을 켜지 않는다(인물·기관 편지만).
+  if (inbox.some(m => m.openedAt === null && m.kind !== 'random')) return true;
   const mail = mailState(state);
   return mail.appointments.some(a => a.status === 'proposed');
 }
@@ -1478,6 +1485,7 @@ export function buildFallbackLetter(state, entry) {
   const playerName = state?.player?.name || '등반자';
   const mail = mailState(state);
   if (entry.kind === 'notice' && mail.bodies[entry.id]) return mail.bodies[entry.id];
+  if (entry.kind === 'random') return randomLetterBody(entry);
 
   const isFixed = entry.fromKind === 'fixed';
   const isSpecial = entry.fromKind === 'special';
@@ -1660,7 +1668,8 @@ export function mailSceneSummary(state) {
   const mail = state?.field?.mail;
   if (!mail) return null;
   const present = new Set([state.encounter, ...(state.scenePeople || []), ...(state.partyMembers || [])].filter(Boolean));
-  if (!present.size) return null;
+  const randomLine = randomMailSceneLine(state);
+  if (!present.size) return randomLine || null;
   const now = state.clock?.elapsedMinutes ?? 0;
   const gists = [];
   for (const m of mail.inbox) {
@@ -1677,8 +1686,8 @@ export function mailSceneSummary(state) {
   const apptLine = activeAppt
     ? `진행 중 약속: ${activeAppt.with} · ${formatDayLabel(state, activeAppt.day)} ${activeAppt.slot} · ${placeById[activeAppt.place]?.name || activeAppt.place}`
     : '';
-  if (!gists.length && !apptLine) return null;
-  return [...gists, ...(apptLine ? [apptLine] : [])].join(' / ');
+  if (!gists.length && !apptLine && !randomLine) return null;
+  return [...gists, ...(apptLine ? [apptLine] : []), ...(randomLine ? [randomLine] : [])].join(' / ');
 }
 
 // 5.5절: 탑 안 특별 인물의 답장을 읽은 뒤 다음에 만나면 인사말이 바뀐다.
@@ -1716,7 +1725,26 @@ export function mailAppointmentSchedules(state) {
         open,
         dDay: a.day === today ? '오늘' : a.day === today + 1 ? '내일' : `${a.day - today}일 뒤`,
       };
-    });
+    })
+    .concat(randomMailSchedules(state).map(s => {
+      const slotInfo = MAIL_SLOTS.find(x => x.id === s.slot) || MAIL_SLOTS[1];
+      const dayLabel = formatDayLabel(state, s.day);
+      const open = s.day === today && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour;
+      return {
+        id: s.id,
+        kind: 'random',
+        with: s.label,
+        place: s.place,
+        placeName: placeById[s.place]?.name || s.place,
+        day: s.day,
+        dayLabel,
+        slot: s.slot,
+        hours: `${dayLabel} ${s.slot} (${slotInfo.hours})`,
+        dayOffset: s.day - today, startHour: slotInfo.startHour, endHour: slotInfo.endHour,
+        open,
+        dDay: s.day === today ? '오늘' : s.day === today + 1 ? '내일' : `${s.day - today}일 뒤`,
+      };
+    }));
 }
 
 // 4.2절: 자유 입력에 "○○에게 편지를 쓴다"고 적으면 편지함을 여는 제안이 뜬다.

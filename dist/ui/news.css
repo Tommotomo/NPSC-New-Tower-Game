@@ -121,6 +121,7 @@
 .floor-map__bell { position:absolute; top:-9px; left:-9px; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--bg-canvas, #fff); color:var(--ink-secondary); border:1px solid currentColor; pointer-events:none; }
 .floor-map__bell .icon, .floor-map__bell svg { width:11px; height:11px; }
 .floor-map__bell.is-active { color:#B5452B; }
+.floor-map__bell.is-mail { color:#8A6A2F; font-size:11px; font-weight:800; line-height:1; }
 
 /* ── 리뉴얼(d3) 결: 먹색 팝업 위 종이 면(펼친 소식만) ── */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news { font-family:var(--d3-ui); color:var(--d3-t1); }

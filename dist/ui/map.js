@@ -7,6 +7,7 @@ import {canEnterFloor, floorByNumber, isFloorRecorded} from '../game/tower-db.js
 import {travelExits,visitedTravelRoute} from '../game/travel-exits.js';
 import {hiddenPlace,visibleExits} from '../game/place-access.js';
 import {worldEventPlaces} from '../game/world-events.js';
+import {randomMailMapMarks} from '../game/random-mail.js';
 
 const signposts = new Set(['hall','bellgate','tower0','forestEntrance']);
 const rpFocusPlaces = new Set(['bellgate','redforge','sailport','floodgarden','orchardfold','tower0','forestEntrance']);
@@ -168,7 +169,7 @@ function mapPins(places, current, visited, selected, target, readonly, points, t
     const npcRoom = npcRooms.get(place.towerFloor);
     const districts = chosen ? districtsOf(place.id) : [];
     const bell = bells.get(place.id);
-    const title = [place.name, regional ? region : '', label, room ? '곁방 · '+room.title : '', npcRoom ? '주민 자리 · '+npcRoom.title : '', districts.length ? '구역 '+districts.length+'곳' : '', bell ? (bell.kind === 'active' ? '참여 중인 소식 · ' : '새 소식 · ')+bell.title : '', isTarget ? '목표 지점' : '', chosen ? (readonly ? '열람 중' : '선택됨') : ''].filter(Boolean).join(' · ');
+    const title = [place.name, regional ? region : '', label, room ? '곁방 · '+room.title : '', npcRoom ? '주민 자리 · '+npcRoom.title : '', districts.length ? '구역 '+districts.length+'곳' : '', bell ? (bell.kind === 'mail' ? '편지 표시 · ' : bell.kind === 'active' ? '참여 중인 소식 · ' : '새 소식 · ')+bell.title : '', isTarget ? '목표 지점' : '', chosen ? (readonly ? '열람 중' : '선택됨') : ''].filter(Boolean).join(' · ');
     const position = `left:${(x / artSize.width * 100).toFixed(3)}%;top:${((y-top) / height * 100).toFixed(3)}%`;
     return renderButton({
       action: 'pick',
@@ -176,7 +177,7 @@ function mapPins(places, current, visited, selected, target, readonly, points, t
       attrs: `data-id="${escape(place.id)}" aria-pressed="${chosen}" aria-label="${escape(title)}" title="${escape(title)}" data-state="${key}" style="${position}"`,
       contentHTML: `${key === 'here' ? '<span class="beacon-diamond" aria-hidden="true"></span>' : ''}` +
         `${isTarget ? '<span class="floor-map__target-bang dossier-mono" aria-hidden="true">!</span>' : ''}` +
-        `${bell ? `<span class="floor-map__bell is-${bell.kind}" aria-hidden="true">${icon('bell')}</span>` : ''}` +
+        `${bell ? `<span class="floor-map__bell is-${bell.kind}" aria-hidden="true">${bell.kind === 'mail' ? '?' : icon('bell')}</span>` : ''}` +
         `<span class="floor-map__node-plate"><i class="floor-map__node-notch" aria-hidden="true"></i><span class="floor-map__caption">${escape(place.name)}</span>${sideRoomBranch(room, place, x, roomPick && chosen && room?.known)}${npcRoomBranch(npcRoom, x, npcRoomPick && chosen && npcRoom?.known, Boolean(room))}${districtBranch(districts, x, districtPick)}</span>`,
     });
   }).join('');
@@ -306,7 +307,7 @@ function mapList(places, current, visited, selected, target, readonly, regional,
     const room = sideRooms.get(place.towerFloor);
     const npcRoom = npcRooms.get(place.towerFloor);
     const bell = bells.get(place.id);
-    const floorTag = (place.region || '연습층') + (room ? ' · 곁방 '+room.label : '') + (npcRoom ? ' · 자리 '+npcRoom.label : '') + (bell ? ' · '+(bell.kind === 'active' ? '참여 중인 소식' : '새 소식') : '');
+    const floorTag = (place.region || '연습층') + (room ? ' · 곁방 '+room.label : '') + (npcRoom ? ' · 자리 '+npcRoom.label : '') + (bell ? ' · '+(bell.kind === 'mail' ? '편지 표시' : bell.kind === 'active' ? '참여 중인 소식' : '새 소식') : '');
     const stateCode = isCur ? 'HERE' : visited.includes(place.id) ? 'VISITED' : place.signposted ? '이정표' : 'NEW';
     return renderButton({
       action: 'pick',
@@ -343,6 +344,8 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const districtsOf = id => state ? mapDistricts(state, id) : [];
   // 종루 소식이 걸린 곳과 참여 중인 사건의 장소에 작은 종 표식을 단다.
   const bells = state && regional ? worldEventPlaces(state) : new Map();
+  // 잡우편 「지도에 표시한다」로 그린 물음표. 종루 소식 표식이 이미 있으면 그쪽을 둔다.
+  if (state && regional) for (const [place, mark] of randomMailMapMarks(state)) if (!bells.has(place)) bells.set(place, mark);
   // 먼 땅의 마을을 발견하면 지도 아래쪽을 그만큼 늘린다.
   const bottom = Math.max(artSize.height, ...places.filter(place=>points[place.id]).map(place=>points[place.id][1] + 50));
   const height = bottom - top;

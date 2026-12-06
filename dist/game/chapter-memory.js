@@ -336,7 +336,8 @@ function collectChapterLetters(state, {fromTurn, toTurn}, alreadySummarizedMailI
   for (const [mailId, openTurn] of openTurnByInboxId.entries()) {
     if (openTurn < fromTurn || openTurn > toTurn) continue;
     const inbox = inboxById.get(mailId);
-    if (!inbox || inbox.openedAt === null || inbox.kind === 'notice') continue;
+    // 잡우편은 장 요약에도 넣지 않는다(모델 요청을 키우지 않는다).
+    if (!inbox || inbox.openedAt === null || inbox.kind === 'notice' || inbox.kind === 'random') continue;
     if (seenIds.has(mailId) || alreadySummarizedMailIds.has(mailId)) continue;
     const body = mail.bodies?.[mailId];
     // 답장인 경우 원편지(outbox)가 이전 장에서 아직 배달 전이어서 빠졌을 수 있으므로 함께 싣는다

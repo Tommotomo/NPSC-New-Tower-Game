@@ -6,6 +6,7 @@ import {playerEditor} from './player-editor.js';
 import {modelSettingsPanel, PROVIDER_NAMES} from './model-settings.js';
 import {mailState} from '../game/mail.js';
 import {MAIL_FREQUENCIES} from '../game/mail-data.js';
+import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-mail-data.js';
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
@@ -181,6 +182,16 @@ function mailSettingsSection(state, {busy, preview, modelStatus}) {
     const on = settings.frequency === key;
     return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="mail-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
   }).join('');
+  const randomFreq = settings.random || '보통';
+  const randomOff = new Set(settings.randomOff || []);
+  const randomButtons = Object.keys(RANDOM_MAIL_FREQUENCIES).map(key => {
+    const on = randomFreq === key;
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="mail-setting-random" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
+  }).join('');
+  const randomCats = Object.values(RANDOM_MAIL_CATEGORIES).map(cat => {
+    const on = !randomOff.has(cat.id);
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="mail-setting-random-cat" data-id="${h(cat.id)}" aria-pressed="${on}"${disabled}>${h(cat.label)}</button>`;
+  }).join('');
   return `<section class="settings-card mail-settings-section"><h3>편지 · 서신 설정</h3>
     <p>서신 받을 모델을 장면 모델과 따로 고를 수 있어. 편지함 화면에는 모델 이름이 표시되지 않아.</p>
     <label class="display-font-row">
@@ -196,6 +207,14 @@ function mailSettingsSection(state, {busy, preview, modelStatus}) {
       <button type="button" class="tower-btn ${settings.useGuide ? '' : 'secondary'}" data-act="mail-setting-toggle" data-id="useGuide" aria-pressed="${settings.useGuide}"${disabled}>개인 지침(RP 지침) 적용 · ${settings.useGuide ? '켜짐' : '꺼짐'}</button>
     </div>
     <p><small>개인 지침 기본값은 끔이야. 켜면 편지 모델 요청 지침 앞에 붙고, 지침 길이만큼 요청이 커져.</small></p>
+    <div class="display-setting-group">
+      <span class="display-setting-label">잡우편 빈도 <small>(전단·회람·장난편지 같은 모델 없는 편지)</small></span>
+      <div class="visual-theme-grid" role="group" aria-label="잡우편 빈도">${randomButtons}</div>
+    </div>
+    <div class="display-setting-group">
+      <span class="display-setting-label">받을 잡우편 갈래 <small>(누르면 켜고 끔)</small></span>
+      <div class="settings-actions" role="group" aria-label="잡우편 갈래">${randomCats}</div>
+    </div>
   </section>`;
 }
 

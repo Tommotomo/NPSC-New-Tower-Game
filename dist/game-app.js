@@ -97,6 +97,7 @@ import {
   visibleInbox,
 } from './game/mail.js';
 import {MAIL_LIMITS} from './game/mail-data.js';
+import {openAllRandomMail, reactToRandomMail, updateRandomMailSettings} from './game/random-mail.js';
 import {bookPageFour} from './ui/climber-book-mail.js';
 import {buildMailRequest} from './game/mail-request.js';
 import {validateLetterResponse} from './game/letter-schema.js';
@@ -827,7 +828,7 @@ async function handleMailUnseal(id, mode) {
   }
 
   const sel = resolveLetterModelSelection(state);
-  const wantFallback = mode === 'fallback' || entry.kind === 'notice' || sel.fallbackOnly;
+  const wantFallback = mode === 'fallback' || entry.kind === 'notice' || entry.kind === 'random' || sel.fallbackOnly;
   if (wantFallback) {
     let opened = null;
     const ok = await update(next => {
@@ -3123,6 +3124,25 @@ document.addEventListener('click',async event => {
     showToast('THEME', `포인트 컬러: ${info.label}`);
     return;
   }
+  if (action === 'mail-setting-random' || action === 'mail-setting-random-cat') {
+    if (!state || state.pendingReply || designPreview) return;
+    let nextSettings = null;
+    const ok = await update(next => {
+      nextSettings = action === 'mail-setting-random'
+        ? updateRandomMailSettings(next, {frequency: id})
+        : updateRandomMailSettings(next, {toggleCat: id});
+    });
+    if (ok && nextSettings) {
+      sfx.play('click');
+      show();
+      const msg = action === 'mail-setting-random'
+        ? `잡우편 빈도를 「${nextSettings.random}」으로 바꿨습니다.`
+        : `잡우편 갈래 설정을 바꿨습니다. 끈 갈래 ${nextSettings.randomOff.length}개.`;
+      showToast('편지 설정', msg);
+      announce(msg);
+    }
+    return;
+  }
   if (action === 'mail-setting-freq' || action === 'mail-setting-toggle') {
     if (!state || state.pendingReply || designPreview) return;
     let nextSettings = null;
@@ -3713,6 +3733,34 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-unseal') {
     await handleMailUnseal(id, button.dataset.mode || 'model');
+    return;
+  }
+  if (action === 'mail-random-react') {
+    const reaction = button.dataset.reaction;
+    if (!id || !reaction || !playing() || state.pendingReply) return;
+    let result = null;
+    const ok = await update(next => { result = reactToRandomMail(next, id, reaction); });
+    if (ok && result) {
+      if (reaction === 'discard' && mailUI.selectedId === id) mailUI = {...mailUI, selectedId: null};
+      sfx.play(reaction === 'discard' ? 'paper' : reaction === 'coupon' ? 'buy' : ['schedule', 'mapMark'].includes(reaction) ? 'ping' : ['return', 'reply', 'chainOn'].includes(reaction) ? 'send' : 'click');
+      show();
+      showToast('잡우편', result.message);
+      announce(result.message);
+    }
+    return;
+  }
+  if (action === 'mail-random-read-all') {
+    if (!playing() || state.pendingReply) return;
+    const visibleIds = new Set(visibleInbox(state).map(m => m.id));
+    let count = 0;
+    const ok = await update(next => { count = openAllRandomMail(next, m => visibleIds.has(m.id)); });
+    if (ok && count) {
+      sfx.play('letterOpen');
+      mailUI = {...mailUI, filter: 'random', mode: 'read', selectedId: null};
+      show();
+      showToast('잡우편', `잡우편 ${count}통을 한꺼번에 읽었습니다.`);
+      announce(`잡우편 ${count}통을 읽었어.`);
+    }
     return;
   }
   if (action === 'mail-rewrite') {

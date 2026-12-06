@@ -21,6 +21,8 @@ import {
   waitingAtGuildCount,
 } from '../game/mail.js';
 import {MAIL_LIMITS, MAIL_SLOTS} from '../game/mail-data.js';
+import {RANDOM_MAIL_BY_ID, RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_REACTIONS} from '../game/random-mail-data.js';
+import {activeMailCoupons, randomMailReactions} from '../game/random-mail.js';
 import {ARROW} from './climber-book.js';
 
 const KIND_LABELS = Object.freeze({
@@ -30,6 +32,7 @@ const KIND_LABELS = Object.freeze({
   resident: '주민',
   institution_letter: '서한',
   notice: '통지',
+  random: '잡우편',
 });
 
 const OUTBOX_STATUS = Object.freeze({
@@ -101,14 +104,21 @@ function filteredInbox(state, ui) {
     if (ui.filter === 'event' && m.kind !== 'event') return false;
     if (ui.filter === 'resident' && m.kind !== 'resident') return false;
     if (ui.filter === 'institution' && !['institution_letter', 'notice'].includes(m.kind)) return false;
-    if (q && !m.from.toLowerCase().includes(q) && !String(m.fromPlace || '').toLowerCase().includes(q)) return false;
+    if (ui.filter === 'random' && m.kind !== 'random') return false;
+    if (ui.filter === 'kept' && !m.kept) return false;
+    if (q && !m.from.toLowerCase().includes(q) && !String(m.fromPlace || '').toLowerCase().includes(q) && !String(m.subject || '').toLowerCase().includes(q)) return false;
     return true;
-  });
+  }).sort((a, b) => (a.kind === 'random') - (b.kind === 'random'));
+}
+
+function randomKindLabel(m) {
+  return RANDOM_MAIL_CATEGORIES[m.cat]?.label || '잡우편';
 }
 
 function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
   const unreadCount = inboxAll.filter(m => m.openedAt === null).length;
   const draftCount = mail.outbox.filter(o => o.status === 'draft').length;
+  const unreadRandom = inboxAll.filter(m => m.kind === 'random' && m.openedAt === null).length;
   const filters = [
     ['all', '전체'],
     ['unread', `안 뜯음 ${unreadCount}`],
@@ -117,6 +127,8 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
     ['event', '계기'],
     ['resident', '주민'],
     ['institution', '기관'],
+    ['random', unreadRandom ? `잡우편 ${unreadRandom}` : '잡우편'],
+    ['kept', '간직함'],
   ];
 
   const rowsHTML = ui.box === 'inbox'
@@ -124,15 +136,16 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
         const selected = ui.mode === 'read' && ui.selectedId === m.id;
         const unread = m.openedAt === null;
         const body = mail.bodies[m.id];
-        const kindLabel = m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
-        const kindCls = unread ? 'is-accent' : (['institution_letter', 'notice'].includes(m.kind) ? 'is-inst' : '');
+        const kindLabel = m.kind === 'random' ? randomKindLabel(m) : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
+        const kindCls = unread && m.kind !== 'random' ? 'is-accent' : (['institution_letter', 'notice'].includes(m.kind) ? 'is-inst' : m.kind === 'random' ? 'is-random' : '');
         const flags = [];
+        if (m.kept) flags.push('<span class="cb-mail-flag is-muted">간직함</span>');
         if (unread) flags.push('<span class="cb-mail-flag"><i class="cb-dia is-on"></i>봉인</span>');
         if (m.enclosed && !m.enclosed.received) flags.push('<span class="cb-mail-flag is-muted">동봉품</span>');
         if (m.appointment?.status === 'proposed') flags.push('<span class="cb-mail-flag">약속 제안</span>');
         if (m.appointment?.status === 'confirmed') flags.push('<span class="cb-mail-flag is-muted">약속 확정</span>');
-        const preview = !unread && body?.gist ? body.gist : (m.envelopeDesc || m.fromPlace);
-        return `<button type="button" class="cb-mail-row${unread ? ' is-unread' : ''}${selected ? ' is-selected' : ''}" data-act="mail-select" data-box="inbox" data-id="${h(m.id)}">
+        const preview = !unread && body?.gist ? body.gist : m.kind === 'random' && m.subject ? m.subject : (m.envelopeDesc || m.fromPlace);
+        return `<button type="button" class="cb-mail-row${unread ? ' is-unread' : ''}${m.kind === 'random' ? ' is-random' : ''}${selected ? ' is-selected' : ''}" data-act="mail-select" data-box="inbox" data-id="${h(m.id)}">
           ${senderAvatar(m.from, m.fromKind, 'cb-mail-avatar', state)}
           <span class="cb-mail-row-body">
             <span class="cb-mail-row-top">
@@ -195,6 +208,11 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
       </div>
     </div>` : ''}
 
+    ${ui.box === 'inbox' && unreadRandom && ['all', 'unread', 'random'].includes(ui.filter) ? `<div class="cb-mail-random-bar">
+      <span>안 뜯은 잡우편 <b>${unreadRandom}</b>통</span>
+      <button type="button" class="cb-btn is-sm" data-act="mail-random-read-all"${state.pendingReply ? ' disabled' : ''}>잡우편 모두 읽기</button>
+    </div>` : ''}
+
     <div class="cb-mail-rows">${rowsHTML}</div>
   </section>`;
 }
@@ -208,10 +226,12 @@ const ENVELOPE_WAX = Object.freeze({
 });
 
 export function envelopeLook(m) {
-  const official = m.fromKind === 'institution' || m.kind === 'notice' || m.kind === 'institution_letter';
+  const randomOfficial = m.kind === 'random' && ['guild', 'town', 'nation'].includes(m.cat);
+  const official = m.fromKind === 'institution' || m.kind === 'notice' || m.kind === 'institution_letter' || randomOfficial;
   const wax = official ? 'official' : m.express ? 'express' : 'mail';
-  const paper = official ? 'formal' : (m.express || m.fromKind === 'resident') ? 'kraft' : 'ivory';
-  const chop = m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장'
+  const paper = official ? 'formal' : (m.express || m.fromKind === 'resident' || (m.kind === 'random' && ['flyer', 'news', 'bill', 'animal'].includes(m.cat))) ? 'kraft' : 'ivory';
+  const chop = m.kind === 'random' ? randomKindLabel(m)
+    : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장'
     : m.kind === 'notice' ? '기관 통지'
     : m.kind === 'institution_letter' ? '기관 서한'
     : `${KIND_LABELS[m.kind] || ''} 편지`.trim();
@@ -254,7 +274,8 @@ function envelopePostmark(place, date) {
 }
 
 function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
-  const isNotice = m.kind === 'notice';
+  const isRandom = m.kind === 'random';
+  const isNotice = m.kind === 'notice' || isRandom;
   const busy = ui.busyMailId === m.id;
   const blocked = state.pendingReply ? '장면 응답을 기다리는 동안에는 봉투를 뜯을 수 없다.'
     : ui.busyMailId ? '다른 편지를 여는 동안 기다려 줘.' : '';
@@ -264,7 +285,8 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
   if (m.express) tags.push('<span class="cb-env-tag is-em">✦ 원새벽 특급</span>');
   if (m.enclosed) tags.push('<span class="cb-env-tag is-em">✦ 동봉품이 들어 있다</span>');
   if (m.appointment?.status === 'proposed') tags.push('<span class="cb-env-tag is-em">✦ 만날 약속 제안이 담겨 있다</span>');
-  if (m.fromKind === 'resident' || m.fromKind === 'institution') tags.push('<span class="cb-env-tag">받기 전용 (답장 없음)</span>');
+  if (m.fromKind === 'resident' || m.fromKind === 'institution' || isRandom) tags.push('<span class="cb-env-tag">받기 전용 (답장 없음)</span>');
+  if (isRandom && m.subject) tags.unshift(`<span class="cb-env-tag is-em">✦ ${h(m.subject)}</span>`);
 
   const postmarkPlace = String(m.fromPlace || '').split(/[·\s]+/u)[0] || '우편';
   const sentStr = formatShortDate(state, m.sentAt);
@@ -310,33 +332,81 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
       ${busy ? '<p class="cb-env-block">봉투를 뜯어 편지를 받아 적는 중…</p>' : ''}
       <div class="cb-env-btns">
         ${isNotice
-          ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>통지 뜯어 보기</button>`
+          ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>${isRandom ? '바로 읽기' : '통지 뜯어 보기'}</button>`
           : useFallbackOnly
             ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>뜯어 읽기</button>`
             : `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="model"${blocked ? ' disabled' : ''}>뜯어 읽기</button>
                <button type="button" class="cb-btn" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>기본 서술로 읽기</button>`}
       </div>
-      <p class="cb-env-note">${isNotice
+      <p class="cb-env-note">${isRandom
+        ? '잡우편은 원고로 바로 읽는다. 모델을 부르지 않는다.'
+        : isNotice
         ? '기관 통지는 원고 서식으로 바로 확인할 수 있다.'
         : '봉투를 뜯으면 편지를 받아 보관한다. 서신 받을 모델은 게임 설정에서 따로 고를 수 있다.'}</p>
     </div>
   </div>`;
 }
 
+const REACTION_DONE = Object.freeze({
+  return: '돌려보냈다',
+  chainOn: '베껴 보냈다',
+  coupon: '쪽지를 챙겼다',
+  schedule: '일정에 적었다',
+  mapMark: '지도에 표시했다',
+  reply: '답을 남겼다',
+});
+
+function randomReactionFacts(state, mail, m) {
+  const reactions = randomMailReactions(m);
+  const now = state.clock?.elapsedMinutes ?? 0;
+  const blocked = Boolean(state.pendingReply);
+  const template = RANDOM_MAIL_BY_ID.get(m.templateId);
+  let detail = '반응을 고르지 않아도 잃는 것은 없다.';
+  if (m.reaction === 'coupon') {
+    const c = (mail.random?.coupons || []).find(x => x.id === m.id);
+    const placeName = placeById[c?.shop]?.name || c?.shop || '';
+    detail = !c ? '할인 쪽지를 챙겼다.'
+      : c.used ? `${placeName} 가게에서 할인 쪽지를 썼다 (-${c.off}닢).`
+      : c.until < now ? '할인 쪽지 기한이 지났다.'
+      : `${placeName} 가게에서 물건을 사면 한 번 ${c.off}닢을 깎는다 · ${Math.max(1, Math.ceil((c.until - now) / 1440))}일 남음`;
+  } else if (m.reaction === 'schedule') {
+    const sc = (mail.random?.schedules || []).find(x => x.id === m.id);
+    detail = sc ? `「알아둔 일정」에 올라 있다 · ${formatDayIndex(state, sc.day)} 낮 · ${placeById[sc.place]?.name || sc.place}` : '적어 둔 날이 지났다.';
+  } else if (m.reaction === 'mapMark') {
+    const mk = (mail.random?.marks || []).find(x => x.id === m.id);
+    detail = mk ? `지도에 물음표가 있다 · ${placeById[mk.place]?.name || mk.place}. 가 보면 지워진다.` : '지도 표시는 지워졌다.';
+  } else if (m.reaction && template?.chain && template.chain.advanceOn === m.reaction) {
+    detail = '언젠가 답이 올지도 모른다.';
+  } else if (m.reaction) {
+    detail = REACTION_DONE[m.reaction] ? `${REACTION_DONE[m.reaction]}.` : '';
+  } else if (template?.coupon) {
+    detail = `할인 쪽지 · ${placeById[template.coupon.shop]?.name || template.coupon.shop} 가게에서 한 번, ${template.coupon.days}일 안.`;
+  }
+  const buttons = reactions.map(r => m.reaction === r
+    ? `<span class="cb-mail-fact-badge is-ok">${h(REACTION_DONE[r] || RANDOM_MAIL_REACTIONS[r].label)}</span>`
+    : `<button type="button" class="cb-btn is-sm${m.reaction ? '' : ' is-primary'}" data-act="mail-random-react" data-id="${h(m.id)}" data-reaction="${h(r)}"${blocked || m.reaction ? ' disabled' : ''}>${h(RANDOM_MAIL_REACTIONS[r].label)}</button>`).join('');
+  return `<div class="cb-mail-fact-row">
+    <div class="cb-mail-fact-main"><div><b>${h(randomKindLabel(m))} · ${h(m.subject || '')}</b><small>${h(detail)}</small></div></div>
+    ${buttons ? `<div class="cb-mail-fact-acts">${buttons}</div>` : ''}
+  </div>`;
+}
+
 function renderOpenedLetter(state, mail, m, ui, itemLookup) {
   const b = mail.bodies[m.id];
   if (!b) return renderEnvelope(state, mail, m, ui, {modelReady: false});
+  const isRandom = m.kind === 'random';
   const isNotice = m.kind === 'notice';
   const canReply = m.fromKind === 'fixed' || m.fromKind === 'special';
-  const canRewrite = !isNotice;
-  const kindLabel = m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
+  const canRewrite = !isNotice && !isRandom;
+  const kindLabel = isRandom ? randomKindLabel(m) : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
+  const look = isRandom ? RANDOM_MAIL_BY_ID.get(m.templateId)?.look : null;
 
   const formalHTML = m.formal ? `<dl class="cb-formal-box">
     <div><dt>발신</dt><dd>${h(m.formal.sender)}</dd></div>
     <div><dt>수신</dt><dd>${h(m.formal.recipient)}</dd></div>
     <div class="is-full"><dt>건명</dt><dd><b>${h(m.formal.subject)}</b></dd></div>
     <div><dt>일자</dt><dd>${h(m.formal.date)}</dd></div>
-    <div><dt>구분</dt><dd>${h(isNotice ? '기관 통지 (원고 서식)' : '기관 서한')}</dd></div>
+    <div><dt>구분</dt><dd>${h(isRandom ? kindLabel : isNotice ? '기관 통지 (원고 서식)' : '기관 서한')}</dd></div>
   </dl>` : '';
 
   const facts = [];
@@ -373,6 +443,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
       </div>
     </div>`);
   }
+  if (isRandom) facts.push(randomReactionFacts(state, mail, m));
   if (m.fromKind === 'special') {
     facts.push('<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>탑 안 특별 인물</b><small>호감·동봉·약속은 없으며, 다음에 만나면 인사말이 달라진다.</small></div></div></div>');
   } else if (m.kind === 'reply' && m.fromKind === 'fixed') {
@@ -388,7 +459,8 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
   const rewriteBlocked = state.pendingReply ? '장면 응답 대기 중에는 다시 쓰기를 할 수 없다.'
     : ui.busyMailId ? '다른 편지를 여는 동안 기다려 줘.' : '';
 
-  const srcText = b.source === 'template' ? '원고 서식 · 통지'
+  const srcText = isRandom ? '원고 · 잡우편 (모델 호출 없음)'
+    : b.source === 'template' ? '원고 서식 · 통지'
     : b.source === 'fallback' ? '기본 서술 · 보관 원고'
     : (m.openedAt !== null ? `${formatDateTime(state, m.openedAt)} 뜯음 · 보관 원고` : '보관 원고');
 
@@ -409,7 +481,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
 
     ${formalHTML}
 
-    <div class="cb-letter-body${isNotice ? ' is-notice' : ''}">
+    <div class="cb-letter-body${isNotice ? ' is-notice' : ''}${isRandom ? ' is-random' : ''}${look ? ` is-look-${h(look)}` : ''}">
       <div class="cb-letter-greet">${h(b.greeting)}</div>
       ${b.paragraphs.map(p => `<p>${h(p).replace(/\n/g, '<br>')}</p>`).join('')}
       <div class="cb-letter-sign">
@@ -420,7 +492,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
     </div>
 
     ${facts.length ? `<aside class="cb-mail-facts" aria-label="게임이 확정한 내용">
-      <div class="cb-mail-facts-head"><span>✦ 동봉 · 약속 · 기록 (게임 확정)</span><span>본문과 별도 정산</span></div>
+      <div class="cb-mail-facts-head"><span>${isRandom ? '✦ 반응 (게임 확정)' : '✦ 동봉 · 약속 · 기록 (게임 확정)'}</span><span>본문과 별도 정산</span></div>
       ${facts.join('')}
     </aside>` : ''}
 
@@ -429,10 +501,13 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
         <div class="cb-letter-acts">
           ${canReply ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-compose-open" data-reply-to="${h(m.id)}" data-to="${h(m.from)}"${replyBlocked ? ` disabled title="${h(replyBlocked)}"` : ''}>답장</button>` : ''}
           ${canRewrite ? `<button type="button" class="cb-btn is-sm" data-act="mail-rewrite" data-id="${h(m.id)}"${rewriteBlocked ? ` disabled title="${h(rewriteBlocked)}"` : ''}>${b.source === 'fallback' ? '서신 다시 쓰기' : '다시 쓰기'}</button>` : ''}
+          ${isRandom ? `<button type="button" class="cb-btn is-sm${m.kept ? ' is-primary' : ''}" data-act="mail-random-react" data-id="${h(m.id)}" data-reaction="keep" aria-pressed="${Boolean(m.kept)}"${state.pendingReply ? ' disabled' : ''}>${m.kept ? '간직함 ✓' : '간직한다'}</button>
+             <button type="button" class="cb-btn is-sm" data-act="mail-random-react" data-id="${h(m.id)}" data-reaction="discard"${state.pendingReply ? ' disabled' : ''}>버린다</button>` : ''}
         </div>
         <span class="cb-letter-src">${h(srcText)}</span>
       </div>
-      ${!canReply ? '<p class="cb-letter-hint">주민과 기관의 편지는 받기 전용이라 답장을 쓰지 않는다.</p>' : ''}
+      ${isRandom ? `<p class="cb-letter-hint">잡우편은 받기 전용이다. 간직하지 않은 편지는 읽은 지 30일이 지나면 정리된다.</p>`
+        : !canReply ? '<p class="cb-letter-hint">주민과 기관의 편지는 받기 전용이라 답장을 쓰지 않는다.</p>' : ''}
       ${canReply && replyBlocked ? `<p class="cb-letter-hint">${h(replyBlocked)}</p>` : ''}
     </footer>
   </div></section>`;
@@ -665,6 +740,7 @@ function renderRightColumn(state, mail, ctx) {
   const exp = canUseExpress(state);
   const today = state?.clock ? adventureDay(state.clock) : 0;
   const apptBlocked = Boolean(state.pendingReply);
+  const coupons = activeMailCoupons(state);
 
   const kraftRows = ctx.canSend
     ? [
@@ -726,6 +802,8 @@ function renderRightColumn(state, mail, ctx) {
       <div class="cb-transit-row"><span>배달 중인 편지</span><b>${transitCount}통</b></div>
       <div class="cb-transit-row"><span>부칠 편지 (보관 중)</span><b${draftCount ? ' class="is-em"' : ''}>${draftCount}통</b></div>
       ${waitingGuild ? `<div class="cb-transit-row"><span>0층 길드 우편함 대기</span><b class="is-em">${waitingGuild}통</b></div>` : ''}
+      <div class="cb-transit-row"><span>잡우편 빈도</span><b>${h(mail.settings.random || '보통')}</b></div>
+      ${coupons.map(c => `<div class="cb-transit-row"><span>할인 쪽지 · ${h(placeById[c.shop]?.name || c.shop)}</span><b class="is-em">${c.off}닢 · ${Math.max(1, Math.ceil((c.until - (state.clock?.elapsedMinutes ?? 0)) / 1440))}일</b></div>`).join('')}
     </div>
 
     <aside class="cb-kraft" aria-label="우편 거점 안내">

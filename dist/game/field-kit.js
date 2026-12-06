@@ -3,6 +3,7 @@ import {derivedView} from './derived-cache.js';
 import {combatEngaged,usesLegacyCombatRules} from './combat-rules.js';
 import {changePlayResource} from './play-resources.js';
 import {formatMoney} from './currency.js';
+import {spendMailCoupon,usableMailCoupon} from './random-mail.js';
 import {cityMarkets,isSpecialtyItem,townLocalExtras,townShops,townShopItems,townShopPrice,townSpecialtySellPrice} from './city-markets.js';
 import {townBlacksmithView} from './town-blacksmith.js';
 import {dungeonGoods,dungeonKnot,dungeonShopView,dungeonSupplyBlock} from './dungeon-shop.js';
@@ -1147,14 +1148,18 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       const qty = requestedQty == null ? 1 : Number(requestedQty);
       const maxQty = item.maxBuyable ?? (item.blocked ? 0 : 1);
       if (!Number.isSafeInteger(qty) || qty < 1 || qty > maxQty) throw Error('구매할 수량을 다시 확인해 줘.');
-      const totalCost = item.price * qty;
+      // 잡우편 할인 쪽지: 그 마을 가게에서 한 번, 1~3닢(총액 안에서).
+      const coupon = dungeon ? null : usableMailCoupon(s, s.place);
+      const couponOff = coupon ? Math.min(coupon.off, item.price * qty) : 0;
+      const totalCost = item.price * qty - couponOff;
       if (s.field.coins < totalCost) throw Error('보유금이 부족해.');
       if (!whole(item.owned + qty)) throw Error('가방 보유 수량이 한도에 도달했어.');
       s.items[id]=item.owned+qty;
       s.field.coins-=totalCost;
-      const discNote = item.priceDiscount > 0 && item.discountBy
+      if (coupon && couponOff > 0) spendMailCoupon(s, coupon.id);
+      const discNote = (item.priceDiscount > 0 && item.discountBy
         ? ` (${item.discountBy.name} 흥정 -${Math.round(item.discountRate * 100)}%)`
-        : '';
+        : '') + (couponOff > 0 ? ` (할인 쪽지 -${couponOff}닢)` : '');
       message=shop.name+' · '+item.name+' ×'+qty+' 구매 · '+formatMoney(totalCost)+' 사용'+discNote+'.';
       const stoneTrade=dungeon && item.stoneMerchant;
       if (stoneTrade) message=item.stoneMerchant.name+' · '+item.name+' ×'+qty+' 구매 · '+formatMoney(totalCost)+' 사용'+discNote+'.';
