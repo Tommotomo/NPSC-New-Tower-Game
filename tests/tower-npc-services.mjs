@@ -29,8 +29,10 @@ function arrive(s,floor) {
 function meet(s,floor) {
   arrive(s,floor);
   const n=floorNpc(s);
-  if (n && !n.met) {
-    const action=towerNpcEncounters(s).find(a=>a.npcId===n.id);
+  if (n) {
+    const action=n.met
+      ? towerNpcEncounters(s).find(a=>a.id==='tower'+floor+'-npc-enter')
+      : towerNpcEncounters(s).find(a=>a.npcId===n.id);
     step(s,{kind:'discover',discovery:action.id});
   }
   return floorNpc(s);
@@ -256,8 +258,10 @@ test('parting ways with Finn or another floor NPC hides their service actions un
   assert.ok(!cityActions(s).some(isFinnAction),'Finn actions hidden after RP farewell');
   assert.equal(floorNpcScene(s),null);
 
-  // 4. Leaving the floor and returning later restores Finn's presence and service actions
+  // 4. Leaving the floor and returning later restores Finn's presence and service actions upon re-entering
   arrive(s,pin);
+  assert.ok(!s.scenePeople.includes('핀'),'arriving on main path stays outside Finn workbench');
+  step(s,{kind:'discover',discovery:'tower'+pin+'-npc-enter'});
   assert.ok(s.scenePeople.includes('핀'));
   assert.ok(cityActions(s).some(a=>a.label.includes('수리')));
 

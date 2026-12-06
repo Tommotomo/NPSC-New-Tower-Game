@@ -50,8 +50,9 @@ export function enterFieldFloor(s,floor) {
   const t=s.tower?.npcTrail;
   if (t?.lining && floorInfo.get(floor)?.zoneId !== t.lining.zoneId) t.lining=null;
   if (s.tower.activeFloor!==floor) {
-    // 다른 층으로 옮기면 곁방에서도 나온다.
+    // 다른 층으로 옮기면 곁방과 탑 주민 곁 공간에서도 나온다.
     if (Object.hasOwn(s.tower,'inRoom')) delete s.tower.inRoom;
+    if (Object.hasOwn(s.tower,'inNpcRoom')) delete s.tower.inNpcRoom;
     const cover=s.tower.waxCover;
     if (cover) {
       // One charge per entered dungeon floor, including intermediate steps of a mapped route.

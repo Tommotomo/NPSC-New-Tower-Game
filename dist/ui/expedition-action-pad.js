@@ -7,6 +7,7 @@ import {jobGlyph} from './job-marks.js';
 import {escapeHTML as h, icon, renderButton} from './shared.js';
 import {combatDirectiveChoices,selectedCombatDirective,usesLegacyCombatRules} from '../game/combat-rules.js';
 import {enemyCombatTrait} from '../game/combat-traits.js';
+import {inNpcRoom} from '../game/tower-npc.js';
 import {partyRoundPanel} from './party-round-panel.js';
 
 // Party round (v5): who gets hit this round, as a short list.
@@ -34,7 +35,7 @@ const ATTACK_ICON = {
   arcane: EXTRA_ICONS.spark,
 };
 
-function classifyRoute(place, id, label, hasAttacks) {
+function classifyRoute(place, id, label, hasAttacks, insideNpc = false) {
   const isSide = id.includes('-monster-');
   const isMainResponse = id === place + '-response';
   const isMainTrace = id === place + '-trace';
@@ -50,6 +51,9 @@ function classifyRoute(place, id, label, hasAttacks) {
   if(/^tower\d+-room-/u.test(id)) {
     // 곁방 안의 행동은 이 방에서 할 일의 전부라서 본 행동으로 크게 보인다.
     iconHTML=icon('location-filled');kind='곁방';tone='clue';hero=true;
+  } else if(insideNpc && !id.includes('-cat-')) {
+    // 탑 전용 NPC 곁 공간 안의 행동도 이 자리에서 할 일의 전부라서 본 행동으로 크게 보인다.
+    iconHTML=icon('users');kind='주민 자리';tone='clue';hero=true;
   } else if(/^tower0-basket-\d+$/u.test(id)) {
     iconHTML=icon('stack');kind='도르래 바구니';tone='support';badge='임시 거점행';
   } else if(id.includes('-cat-')) {
@@ -328,7 +332,7 @@ export function expeditionActionPad(state, choices, action) {
       if (renewal) dock.retreat = dockButton({action, id, turn: state.turn, label: '긴급 철수', cls: 'is-retreat' + (crisis ? ' is-crisis' : ''), icon: EXTRA_ICONS.retreat, disabled,
         extra: ` data-tactic="retreat" data-crisis="${crisis ? 'true' : 'false'}"`, tooltip: tip('긴급 철수', blocked || retreatMeta)});
     } else {
-      const meta = classifyRoute(state.place, id, label, hasAttacks);
+      const meta = classifyRoute(state.place, id, label, hasAttacks, Boolean(inNpcRoom(state)));
       const badgeHTML = meta.badge
         ? `<span class="exp-route-badge dossier-mono${meta.tone === 'risk' ? ' is-risk' : ''}">${h(meta.badge)}</span>`
         : '';

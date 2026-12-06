@@ -17,7 +17,7 @@ import { arrivalNarration, companionGesture, interpret } from './narrative.js';
 import { initialField, validField } from './field-kit.js';
 import { refreshArrivalQuests } from './board-quests.js';
 import { canEnterFloor, initialTower, restoreTower, validTower } from './tower-db.js';
-import {floorNpcScene, floorNpc, resolvePriorityNpc, validStagedNpcPlacements} from './tower-npc.js';
+import {floorNpcScene, resolvePriorityNpc, validStagedNpcPlacements} from './tower-npc.js';
 import {enterFieldFloor,restoreFieldConditions} from './tower-npc-services.js';
 import {exitDistrict} from './district-state.js';
 import {travelExits,visitedTravelRoute} from './travel-exits.js';
@@ -520,8 +520,6 @@ export function setLocation(state, placeId, {arriving=false,via=null}={}) {
   state.place = placeId;
   state.encounter = null;
   state.scenePeople = [];
-  const npc = floorNpc(state,floor,arriving);
-  if (npc?.met) includeScenePeople(state,[npc.name]);
   state.collaborators = [];
   state.discovered = [...new Set([...state.discovered, placeId, ...visibleExits(state,placeId)])];
   if (via && !state.visited.includes(via)) state.visited.push(via);

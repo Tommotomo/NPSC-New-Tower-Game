@@ -1,5 +1,5 @@
 import {CAMPAIGN_OPENING, returningOpening, needsOpeningChoice, FIRST_ASCENT_TEXT} from './campaign-opening.js';
-import { partyRoster, readPartyName, withTravelPartners } from './party.js';
+import { includeScenePeople, partyRoster, readPartyName, withTravelPartners } from './party.js';
 import {recoverSavedTravel} from './recover-travel.js';
 import { act, createGame, moveTo, setLocation } from './engine.js';
 import { cityActions, matchCityAction, stageCityEncounter } from './city-exploration.js';
@@ -20,6 +20,7 @@ import {migrateRelationshipTrust} from './relationship-trust.js';
 import {restoreSchedules} from './event-schedules.js';
 import {restoreFloorRoutes} from './floor-routes.js';
 import {ROOM_TRIP_MINUTES,enterRoomOnArrival,roomTripTarget} from './special-rooms.js';
+import {NPC_ROOM_TRIP_MINUTES,enterNpcRoomOnArrival,npcRoomTripTarget} from './tower-npc.js';
 import {DISTRICT_TRIP_MINUTES,districtMoveFromWords,districtTripTarget,enterDistrictOnArrival,inDistrict} from './districts.js';
 
 export { needsOpeningChoice };
@@ -304,7 +305,10 @@ export function advanceScene(state, command, useAI) {
       && !state.visited.includes('redforge') && !state.tower.exploredFloors.some(floor => floor > 0)
       && campaignStarted(state);
     const roomFloor = command.kind === 'move' && command.room === true ? placeById[destination]?.towerFloor : null;
+    if (command.kind === 'move' && command.room === true && command.npcRoom === true) throw Error('곁방과 주민 자리 가운데 한 곳만 골라 줘.');
     if (command.kind === 'move' && command.room === true && !roomTripTarget(state,roomFloor)) throw Error('한 번 들어가 본 곁방만 지도에서 바로 찾아갈 수 있어.');
+    const npcRoomFloor = command.kind === 'move' && command.npcRoom === true ? placeById[destination]?.towerFloor : null;
+    if (command.kind === 'move' && command.npcRoom === true && !npcRoomTripTarget(state,npcRoomFloor)) throw Error('한 번 들러 본 주민 자리만 지도에서 바로 찾아갈 수 있어.');
     const districtTrip = command.kind === 'move' && command.district !== undefined ? districtTripTarget(state,command.district) : null;
     if (command.kind === 'move' && command.district !== undefined && districtTrip?.town !== destination) throw Error('가 본 마을의 구역만 지도에서 바로 찾아갈 수 있어.');
     moveTo(next,destination);
@@ -324,6 +328,16 @@ export function advanceScene(state, command, useAI) {
         next.log.push({id:crypto.randomUUID(),role:'system',place:next.place,turn:next.turn,text:trip.text,
           ...(trip.entered ? {specialRoom:trip.specialRoom} : {})});
         if (trip.entered) advanceWorldClock(next,ROOM_TRIP_MINUTES);
+      }
+    }
+    if (Number.isInteger(npcRoomFloor)) {
+      // 지도에서 고른 주민 자리면 도착하자마자 그 공간에 들어간다. 닫혀 있거나 교전 중이면 본길에 선 채 사정을 남긴다.
+      const trip = enterNpcRoomOnArrival(next,npcRoomFloor);
+      if (trip) {
+        if (trip.entered && trip.npcName) includeScenePeople(next,[trip.npcName]);
+        next.log.push({id:crypto.randomUUID(),role:'system',place:next.place,turn:next.turn,text:trip.text,
+          ...(trip.entered ? {npcRoom:trip.npcRoom,people:[trip.npcName]} : {})});
+        if (trip.entered) advanceWorldClock(next,NPC_ROOM_TRIP_MINUTES);
       }
     }
     if (firstAscent) {

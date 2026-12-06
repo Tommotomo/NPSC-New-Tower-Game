@@ -2,7 +2,7 @@
 // design's old bell stairs. The other two creatures live outside the inhabited
 // port and garden. None of these side passages gates travel between the cities.
 import {placeById} from './data.js';
-import {floorNpcScene,magoAtFloor} from './tower-npc.js';
+import {floorNpcScene,magoAtFloor,npcRoomScene} from './tower-npc.js';
 import {towerCastScene} from './tower-cast-encounters.js';
 import {activeExpeditionDetails, expeditionEncounter, expeditionScene, gatheringEncounters, sideExpeditionEncounter} from './expedition.js';
 import {activeCombatTarget,makeOpeningStrike,wrapCombatFieldAction} from './expedition-combat.js';
@@ -610,6 +610,8 @@ export function activeEncounterDetails(state) {
 export function floorSceneContext(state) {
   const room = specialRoomScene(state);
   if (room) return room;
+  const npcRoom = npcRoomScene(state);
+  if (npcRoom) return npcRoom;
   const expedition = expeditionScene(state);
   const door = specialRoomDoor(state);
   if (expedition && door) expedition.sideDoor = door;

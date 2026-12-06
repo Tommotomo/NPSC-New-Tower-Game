@@ -326,6 +326,7 @@ export function enterRoomOnArrival(state,floor) {
   const name=specialRoomName(room);
   const blocked=roomEntryBlock(state,room);
   if (blocked) return {entered:false,text:'곁방 · '+name+'에 바로 들어가지 못했다. '+blocked};
+  if (Object.hasOwn(state.tower,'inNpcRoom')) delete state.tower.inNpcRoom;
   state.tower.inRoom=floor;
   return {entered:true,text:floor+'층 곁방 · '+name+' ('+ROOM_TYPE_LABEL[room.type]+')에 곧장 들어갔다. 곁문 +'+ROOM_TRIP_MINUTES+'분',
     specialRoom:{floor,type:room.type,action:'trip',trip:true}};
@@ -343,7 +344,7 @@ function enterAction(state,room) {
     prose:DOOR_SIGNS[room.type]+' 문을 밀고 들어서자 '+ROOM_DESCRIPTIONS[room.type],
     receipt:room.floor+'층 곁방 · '+name+' ('+ROOM_TYPE_LABEL[room.type]+')에 들어갔다.',
     ...(blocked ? {blocked} : {}),
-    apply:(s,r)=>{r.found=true;s.tower.inRoom=r.floor;},
+    apply:(s,r)=>{r.found=true;if (Object.hasOwn(s.tower,'inNpcRoom')) delete s.tower.inNpcRoom;s.tower.inRoom=r.floor;},
   });
 }
 
@@ -786,7 +787,7 @@ export function specialRoomSign(state) {
 
 export function specialRoomDoor(state) {
   const room=specialRoomAt(state);
-  if (!room || inSpecialRoom(state) || state.place!=='tower'+room.floor) return null;
+  if (!room || inSpecialRoom(state) || Number.isInteger(state.tower?.inNpcRoom) || state.place!=='tower'+room.floor) return null;
   const hint=catDoorHint(state,room);
   return room.found ? specialRoomName(room)+'('+ROOM_TYPE_LABEL[room.type]+')로 이어지는 곁문이 있다.' : DOOR_SIGNS[room.type]+(hint ? ' '+hint+'.' : '');
 }

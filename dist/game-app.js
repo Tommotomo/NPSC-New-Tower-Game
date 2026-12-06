@@ -3,6 +3,7 @@ import {bindScenePopovers} from './ui/scene-popovers.js';
 import {confirmSceneTravel} from './ui/scene-travel.js';
 import {cityActions} from './game/city-exploration.js';
 import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js';
+import {inNpcRoom,mapNpcRooms,npcRoomTripTarget} from './game/tower-npc.js';
 import {districtById,districtGoId,districtTripTarget,inDistrict,mapDistricts} from './game/districts.js';
 import {chooseCampfireTime, chooseInnStay} from './ui/campfire.js';
 import {worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
@@ -149,8 +150,9 @@ let statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = n
 let bookPerson = null; // 수첩 Ⅲ에서 인물 기록을 펼쳐 둔 사람
 let activePanel = 'map', returnFocus = null, editingBeforePanel = null;
 let peekScroll = null;
-// 지도에서 층 칸 대신 곁가지 칸(곁방)을 누른 층. 저장하지 않는 화면 상태다.
+// 지도에서 층 칸 대신 곁가지 칸(곁방·주민 자리)을 누른 층. 저장하지 않는 화면 상태다.
 let mapRoomPick = null;
+let mapNpcRoomPick = null;
 let mapDistrictPick = null;
 let closing = false, afterClose = null;
 let activeReplyKind = null, activeReplyStage = null, activeReplyTelemetry = null, changingModel = false, replyError = '';
@@ -1110,7 +1112,7 @@ function mapContent(wide = false) {
   const target = playing() ? objectiveTargetRoom(state) : 'redforge';
   const map = renderMap({places:knownPlaces,current,visited,selected:place.id,target,
     view:renewalWindows() ? 'map' : ui.mapView,readonly:!playing(),zoom:(wide ? ui.wideZoom : ui.peekZoom)||(!wide && wideMap() ? 1.5 : 1),minZoom:!wide && wideMap() ? 0.5 : 0,state:record,search:mapSearch,searchOpen:mapSearchOpen,roomPick:mapRoomPick === place.id,
-    districtPick:mapDistrictPick});
+    npcRoomPick:mapNpcRoomPick === place.id,districtPick:mapDistrictPick});
   const here = place.id === current;
   const plan = mapTravelPlan(record,knownPlaces,place.id);
   const adjacent = Boolean(plan.adjacent);
@@ -1127,7 +1129,7 @@ function mapContent(wide = false) {
       renewalWindows() ? 'data-id="journal" data-journal-open="atlas" aria-haspopup="dialog" aria-controls="window-journal" title="일지의 자료·도감 열기"'
         : 'data-id="atlas" aria-haspopup="dialog" aria-controls="window-atlas" title="발견 도감 · 도면 · 스케치 열기"')
     : '';
-  // 한 번 들어가 본 곁방은 층과 마찬가지로 한 번에 찾아간다. 곁가지 칸을 눌렀으면 곁방 버튼이 앞에 선다.
+  // 한 번 들어가 본 곁방과 주민 자리는 층과 마찬가지로 한 번에 찾아간다. 곁가지 칸을 눌렀으면 그 버튼이 앞에 선다.
   const floorRoom = playing() && Number.isInteger(place.towerFloor) ? mapSideRooms(state).get(place.towerFloor) : null;
   const trip = floorRoom?.known ? roomTripTarget(state,place.towerFloor) : null;
   const roomFocus = Boolean(trip && mapRoomPick === place.id);
@@ -1142,8 +1144,22 @@ function mapContent(wide = false) {
     roomMove = btn(roomLabel,'move','','tower-btn dest-move-btn dossier-mono'+(roomFocus ? '' : ' secondary'),
       `data-id="${h(place.id)}" data-room="1" data-turn="${state.turn}" aria-label="${h(roomLabel)}"${canMove(place.id) ? '' : ' disabled'}`);
   }
+  const floorNpcRoom = playing() && Number.isInteger(place.towerFloor) ? mapNpcRooms(state).get(place.towerFloor) : null;
+  const npcTrip = floorNpcRoom?.known ? npcRoomTripTarget(state,place.towerFloor) : null;
+  const npcRoomFocus = Boolean(npcTrip && mapNpcRoomPick === place.id);
+  const insideNpcHere = Boolean(here && npcTrip && inNpcRoom(state)?.floor === npcTrip.floor);
+  let npcRoomMove = '';
+  if (npcTrip && here && !insideNpcHere) {
+    const enter = cityActions(state).find(row => row.id === place.id+'-npc-enter');
+    if (enter) npcRoomMove = btn(npcTrip.title+' 들어가기','discover-city','','tower-btn dest-move-btn dossier-mono'+(npcRoomFocus ? '' : ' secondary'),
+      `data-id="${h(enter.id)}" data-turn="${state.turn}"${enter.blocked ? ` disabled title="${h(enter.blocked)}"` : ''}`);
+  } else if (npcTrip && !here && plan.next === place.id) {
+    const npcLabel = npcTrip.short+' 자리 바로 이동'+(plan.fast ? ' · '+(plan.path.length-1)+'칸 · 1턴' : '');
+    npcRoomMove = btn(npcLabel,'move','','tower-btn dest-move-btn dossier-mono'+(npcRoomFocus ? '' : ' secondary'),
+      `data-id="${h(place.id)}" data-npc-room="1" data-turn="${state.turn}" aria-label="${h(npcLabel)}"${canMove(place.id) ? '' : ' disabled'}`);
+  }
   const floorMove = playing() && !here && nextStep
-    ? btn(adjacent ? '여기로 이동 ↗' : nextLabel,'move','','tower-btn dest-move-btn dossier-mono'+(roomFocus ? ' secondary' : ''),
+    ? btn(adjacent ? '여기로 이동 ↗' : nextLabel,'move','','tower-btn dest-move-btn dossier-mono'+(roomFocus || npcRoomFocus ? ' secondary' : ''),
       `data-id="${h(nextStep)}" data-turn="${state.turn}" aria-label="${h(nextLabel)}"${canMove(nextStep) ? '' : ' disabled'}`)
     : '';
   // 바깥 마을의 구역. 지금 마을이면 구역 이동 행동을, 다른 마을이면 그 구역까지 곧장 가는 이동을 붙인다.
@@ -1160,13 +1176,16 @@ function mapContent(wide = false) {
     districtMove = btn(label,'move','','tower-btn dest-move-btn dossier-mono',
       `data-id="${h(place.id)}" data-district="${h(pickedDistrict.id)}" data-turn="${state.turn}" aria-label="${h(label)}"${canMove(place.id) ? '' : ' disabled'}${pickedDistrict.blocked ? ` title="${h(pickedDistrict.blocked)}"` : ''}`);
   }
-  const currentPill = here ? `<span class="dest-current-pill dossier-mono">${themeLabel('CURRENT',insideHere ? '곁방 안' : nowDistrict ? nowDistrict.name : '현재 위치')}</span>` : '';
-  const moveButtons = districtMove+(roomFocus ? roomMove+floorMove : floorMove+roomMove);
+  const currentPill = here ? `<span class="dest-current-pill dossier-mono">${themeLabel('CURRENT',insideHere ? '곁방 안' : insideNpcHere ? npcTrip.title : nowDistrict ? nowDistrict.name : '현재 위치')}</span>` : '';
+  const moveButtons = districtMove+(npcRoomFocus ? npcRoomMove+floorMove+roomMove : roomFocus ? roomMove+floorMove+npcRoomMove : floorMove+roomMove+npcRoomMove);
   const move = playing()
     ? currentPill + (moveButtons ? '<div class="dest-actions">'+moveButtons+'</div>' : '')
     : '';
   const roomNote = floorRoom
     ? '<p class="transition-note">'+(trip ? '곁방 · '+h(trip.name)+' ('+h(trip.kind)+')'+(insideHere ? ' · 지금 이 안에 있다' : '') : '곁문 · 아직 열어 보지 않았다')+'</p>'
+    : '';
+  const npcRoomNote = floorNpcRoom
+    ? '<p class="transition-note">'+(npcTrip ? '주민 자리 · '+h(npcTrip.title)+' ('+h(npcTrip.role)+')'+(insideNpcHere ? ' · 지금 이 안에 있다' : '') : h(floorNpcRoom.title))+'</p>'
     : '';
   const districtNote = districtRows.length
     ? '<p class="transition-note">구역 · '+districtRows.map(row => h(row.name)+(row.here ? '(지금 여기)' : row.visited ? '' : '(처음)')).join(' · ')
@@ -1177,6 +1196,7 @@ function mapContent(wide = false) {
       <div class="loc-detail-head"><h3>${h(place.name)}</h3><span class="dossier-mono loc-floor-tag">${h(floorLabel)}</span></div>
       <p>${h(place.description)}</p>
       ${roomNote}
+      ${npcRoomNote}
       ${districtNote}
       ${marked ? '<p class="transition-note">직접 남긴 귀환 표식</p>' : ''}
       ${rainSite ? '<p class="transition-note">첫비의 계절 채집지 · '+h(rainSite)+'층</p>' : ''}
@@ -1679,6 +1699,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   if (kind === 'move') {
     command.place = destination;
     if (extra.room === true) command.room = true;
+    if (extra.npcRoom === true) command.npcRoom = true;
     if (typeof extra.district === 'string') command.district = extra.district;
   }
   if (kind === 'discover') command.discovery = destination;
@@ -2270,6 +2291,7 @@ document.addEventListener('click',async event => {
   const {act:action,id} = button.dataset;
   if (action === 'pick') {
     mapRoomPick = event.target.closest('.floor-map__side-room.is-known') ? id : null;
+    mapNpcRoomPick = event.target.closest('.floor-map__npc-room.is-known') ? id : null;
     mapDistrictPick = event.target.closest('.floor-map__district')?.dataset.district || null;
   }
   if (action === 'save-recovery') {
@@ -2920,12 +2942,14 @@ document.addEventListener('click',async event => {
     const turn=Number(button.dataset.turn), slot=state?.id, from=state?.place;
     if (!canMove(id) || state.turn!==turn) return;
     const room=button.dataset.room==='1' ? roomTripTarget(state,places[id]?.towerFloor) : null;
+    const npcRoom=button.dataset.npcRoom==='1' ? npcRoomTripTarget(state,places[id]?.towerFloor) : null;
     const district=button.dataset.district ? districtTripTarget(state,button.dataset.district) : null;
-    const confirmed=await confirmSceneTravel(button,room ? placeName(id)+' 곁방 · '+room.name : district ? placeName(id)+' · '+district.name : placeName(id));
+    const confirmed=await confirmSceneTravel(button,room ? placeName(id)+' 곁방 · '+room.name : npcRoom ? placeName(id)+' · '+npcRoom.title : district ? placeName(id)+' · '+district.name : placeName(id));
     if (confirmed && state?.id===slot && state.place===from) {
       mapRoomPick=null;
+      mapNpcRoomPick=null;
       mapDistrictPick=null;
-      return chooseScene('move',id,turn,{room:Boolean(room),...(district ? {district:district.id} : {})});
+      return chooseScene('move',id,turn,{room:Boolean(room),npcRoom:Boolean(npcRoom),...(district ? {district:district.id} : {})});
     }
     return;
   }

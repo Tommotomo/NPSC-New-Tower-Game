@@ -2,7 +2,7 @@ import {castCanon} from './cast-canon-data.js';
 import {placeById} from './data.js';
 import {checkVisitorArrivals,extractScenePresence,isNonSceneLookup,plausiblePersonName} from './party-events.js';
 import {localShopkeepers,partyRoster,resolveSpeakerAlias,withTravelPartners} from './party.js';
-import {floorNpc,floorNpcParted} from './tower-npc.js';
+import {floorNpcParted,inNpcRoom} from './tower-npc.js';
 
 const castNames=castCanon.map(person=>person.name);
 
@@ -87,7 +87,7 @@ export function departurePeople(state) {
   if (!absent.size) return [];
   const present=[...(state.partyMembers || []),...localShopkeepers(state.place)];
   if (!action.localDeparture) {
-    const resident=floorNpc(state);
+    const resident=inNpcRoom(state);
     if (resident?.met && !floorNpcParted(state,resident)) present.push(resident.name);
   }
   for (let i=start;i<log.length;i++) {

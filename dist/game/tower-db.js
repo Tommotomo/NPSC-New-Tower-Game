@@ -12,7 +12,7 @@ import {validNpcTrail} from './tower-npc-services.js';
 import {validEnemyHealth} from './expedition-combat.js';
 import {validCompanionHealth} from './party-health.js';
 import {gatheringSites, monsterSites} from './region-encounters.js';
-import {createNpcPlacements,validNpcPlacements,createRegionalNpcStops,validRegionalNpcStops} from './tower-npc.js';
+import {createNpcPlacements,validNpcPlacements,createRegionalNpcStops,validRegionalNpcStops,validNpcRoomPresence} from './tower-npc.js';
 import {addLowerSpecialRooms,createSpecialRooms,validRoomPresence,validSpecialRooms} from './special-rooms.js';
 import {validDistrictPresence} from './district-state.js';
 import {initialCats,restoreCats,validCats} from './cats.js';
@@ -240,7 +240,7 @@ export function validTower(state) {
   if (!validNpcPlacements(t.npcPlacements,exploredSet)) return false;
   if (!validRegionalNpcStops(t.regionalNpcStops,exploredSet)) return false;
   if (!validNpcTrail(t.npcTrail)) return false;
-  if (!validSpecialRooms(t.specialRooms) || !validRoomPresence(t) || !validDistrictPresence(t)) return false;
+  if (!validSpecialRooms(t.specialRooms) || !validRoomPresence(t) || !validNpcRoomPresence(t) || !validDistrictPresence(t)) return false;
   if (!validCats(t.cats)) return false;
   if (!validYard(t.yard)) return false;
   if (!Array.isArray(t.observedFloors) || !t.observedFloors.every(f => f > 0 && exploredSet.has(f))) return false;

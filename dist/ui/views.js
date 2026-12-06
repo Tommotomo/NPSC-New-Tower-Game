@@ -24,14 +24,13 @@ import { innStayPreview, townInn } from '../game/town-inns.js';
 import { companionHealth } from '../game/party-health.js';
 import { floorActions, floorSceneContext } from '../game/floor-world.js';
 import { canEnterFloor, floorByNumber } from '../game/tower-db.js';
-import { magoAtFloor } from '../game/tower-npc.js';
+import { metMagoHere, metTowerNpcs, npcRoomSign } from '../game/tower-npc.js';
 import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindControl } from './scene-archive.js';
 import { playerEditor, playerAnswers } from './player-editor.js';
 import { GAME_SETTINGS_ICON } from './game-settings.js';
 import {scenePopupTriggers,scenePopovers} from './scene-popovers.js';
 import { companionProfilePicker, partyControls, partySizeText } from './party-controls.js';
 import { castIdentityKnown, partyPerson, partyRoster, storyIntroduction } from '../game/party.js';
-import {metTowerNpcs} from '../game/tower-npc.js';
 import { castCareerLabel, cleanSpeechSample } from '../game/cast-library.js';
 import { sceneSpeaker } from '../game/scene-memory.js';
 import { expeditionBonds } from '../game/bond-records.js';
@@ -418,26 +417,37 @@ function sideDoorSign(state, discoveries, action) {
   return {id:choice ? choice.id : '',html};
 }
 
+// 탑 전용 NPC의 곁 공간도 곁방처럼 장면 위에 표지판을 세운다.
+// 본길에서는 찾아가기·들어가기를, 공간 안에서는 자리 이름·마고 거래·본길로 돌아가기를 보여 준다.
+function npcRoomSignView(state, discoveries, action) {
+  const sign = npcRoomSign(state);
+  if (!sign) return {id:'',html:''};
+  const choice = discoveries.find(({id}) => id === sign.actionId);
+  const locked = choice?.blocked || '';
+  const disabled = state.pendingReply ? ' disabled' : '';
+  const trade = sign.inside && sign.npcId === 'NPC01' && metMagoHere(state)
+    ? actionButton('마고와 거래','open-panel','stack','tower-btn','data-id="field" data-field-tab="shop" data-shop-id="mago" data-mago-shop'+disabled)
+    : '';
+  const move = choice ? actionButton(sign.buttonLabel,action,'','tower-btn'+(sign.inside ? ' secondary' : ''),
+    'data-id="'+h(choice.id)+'" data-turn="'+h(state.turn)+'"'+(state.pendingReply || locked ? ' disabled' : '')+(locked ? ' title="'+h(locked)+'"' : '')) : '';
+  const controls = trade && move ? '<div class="side-door-actions">'+trade+move+'</div>' : trade+move;
+  const kicker = (sign.inside ? sign.floor+'층 곁 공간 안' : sign.floor+'층 곁 자리')+' · '+h(sign.kind);
+  const html = '<aside class="npc-room-stop side-door-stop'+(sign.inside ? ' is-inside' : '')+'" aria-label="'+h(sign.title)+'">'
+    +'<div><span class="side-door-kicker dossier-mono">'+kicker+'</span>'
+    +'<strong>'+h(sign.title)+'</strong><p>'+h(sign.text)+'</p>'+(locked ? '<p class="side-door-lock">'+h(locked)+'</p>' : '')+'</div>'
+    +controls+'</aside>';
+  return {id:choice ? choice.id : '',html};
+}
+
 function sceneDiscoveries(state, action) {
   const discoveries = cityActions(state);
-  const mago = magoAtFloor(state);
-  let cart = '';
-  if (mago) {
-    const title = mago.met ? '마고의 짐수레' : '갈림길의 짐수레';
-    const meeting = discoveries.find(({id}) => id.endsWith('-meet-mago'));
-    const disabled = state.pendingReply ? ' disabled' : '';
-    const control = mago.met
-      ? actionButton('마고와 거래','open-panel','stack','tower-btn secondary','data-id="field" data-field-tab="shop" data-shop-id="mago" data-mago-shop'+disabled)
-      : meeting ? actionButton('짐수레에 다가가기',action,'','tower-btn secondary',
-        'data-id="'+h(meeting.id)+'" data-turn="'+h(state.turn)+'"'+disabled) : '';
-    cart = '<aside class="mago-stop" aria-label="'+title+'"><div><strong>'+title+'</strong><p>원정로 옆 안전한 쉼터</p></div>'+control+'</aside>';
-  }
+  const npcDoor = npcRoomSignView(state,discoveries,action);
   const door = sideDoorSign(state,discoveries,action);
-  const nearby = discoveries.filter(({id}) => !id.endsWith('-meet-mago') && id !== door.id);
+  const nearby = discoveries.filter(({id}) => id !== npcDoor.id && id !== door.id);
   if (Number.isInteger(placeById[state.place].towerFloor)) {
     const tools=expeditionActionPad(state,nearby,action);
-    if (state.ui.rpFocus) return {before:'',after:cart+door.html+tools,rest:cart+door.html,tools};
-    return {before:cart+door.html, after:tools, rest:'', tools};
+    if (state.ui.rpFocus) return {before:'',after:npcDoor.html+door.html+tools,rest:npcDoor.html+door.html,tools};
+    return {before:npcDoor.html+door.html, after:tools, rest:'', tools};
   }
   // 바깥 마을의 구역 안이면 곁방처럼 장면 위에 구역 표지를 세운다.
   const district = inDistrict(state);

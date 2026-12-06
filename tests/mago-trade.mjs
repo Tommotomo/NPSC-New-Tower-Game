@@ -80,6 +80,8 @@ test('two ingredient purchases fund one barter, with shared stock and a saved, s
   assert.equal(fieldView(s).mago,null);
   assert.deepEqual(fieldView(s).magoHistory,model.magoHistory);
   step(s,{kind:'move',place:'tower'+floor});
+  assert.equal(fieldView(s).mago,null);
+  step(s,{kind:'discover',discovery:'tower'+floor+'-npc-enter'});
   assert.deepEqual(fieldView(s).mago.offers,model.mago.offers);
 });
 

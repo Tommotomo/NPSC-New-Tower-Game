@@ -60,6 +60,7 @@ test('each of the ten actual floor meetings opens its full background in INFO an
       finishScene(state,state.pendingReply.id,mock);
       assert.ok(state.log.at(-1).text.endsWith(npc.background.join('\n\n')));
       learned.add(npc.id);
+      stageCityEncounter(state,'tower'+f+'-npc-leave');
     }
     stageCityEncounter(state,safeTraceId(state));
     stageCityEncounter(state,'tower'+f+'-response');

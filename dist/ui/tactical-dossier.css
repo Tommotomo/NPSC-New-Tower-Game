@@ -4334,6 +4334,7 @@ html[data-skin="field"] .log-edit-actions .tower-btn {
 .side-door-stop p { margin:3px 0 0; font-size:12px; }
 .side-door-stop .side-door-lock { font-weight:600; }
 .side-door-stop .tower-btn { min-height:38px; }
+.side-door-stop .side-door-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .side-door-stop.is-inside { border-left-style:double; }
 html[data-skin="field"] .city-discoveries {
   margin: 0 0 12px;

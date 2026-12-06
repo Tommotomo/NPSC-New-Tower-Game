@@ -99,6 +99,8 @@ test('a shop visit, purchase and barter survive returning through an empty room 
   assert.throws(() => trade('mago-buy', material.id));
   state = restore(state);
   for (let floor = 1; floor <= first; floor++) move(floor);
+  assert.equal(fieldView(state).mago, null);
+  discover('tower'+first+'-npc-enter');
   const reopened = fieldView(restore(state));
   assert.deepEqual(layout(state), placements);
   assert.deepEqual(reopened.magoHistory, after.magoHistory);

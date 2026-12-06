@@ -545,11 +545,13 @@ export function recordedTurnMinutes(from,lines) {
     const delay=lines.find(line=>Number.isSafeInteger(line?.pathDelayMinutes) && line.pathDelayMinutes>0 && line.pathDelayMinutes<=1440)?.pathDelayMinutes ?? 0;
     // 지도에서 곁방을 골라 곧장 들어가면 곁문을 여는 10분이 더 든다.
     const roomTrip=lines.some(line=>line.role==='system' && line.specialRoom?.trip===true) ? 10 : 0;
+    // 지도에서 주민 자리를 골라 곧장 들어가면 곁 공간으로 들어가는 10분이 더 든다.
+    const npcRoomTrip=lines.some(line=>line.role==='system' && line.npcRoom?.trip===true) ? 10 : 0;
     // 지도에서 다른 마을의 구역을 골라 곧장 들어가면 구역까지 걷는 10분이 더 든다.
     const districtTrip=lines.some(line=>line.role==='system' && line.district?.trip===true) ? 10 : 0;
     // 바람말에서 빌린 말로 줄인 시간. 이동할 때 이동 기록에 남긴 값을 그대로 쓴다.
     const horse=lines.find(line=>Number.isSafeInteger(line?.horseSavedMinutes) && line.horseSavedMinutes>0 && line.horseSavedMinutes<=1440)?.horseSavedMinutes ?? 0;
-    return travelMinutes(from,to,lines.find(line=>line.travelRoute)?.travelRoute)+delay+roomTrip+districtTrip-horse;
+    return travelMinutes(from,to,lines.find(line=>line.travelRoute)?.travelRoute)+delay+roomTrip+npcRoomTrip+districtTrip-horse;
   }
   if (lines.some(line=>line.jobRest)) return WORLD_MINUTES.rest;
   if (lines.some(line=>line.jobSkill)) return WORLD_MINUTES.skill;

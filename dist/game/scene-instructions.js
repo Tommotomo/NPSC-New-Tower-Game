@@ -90,7 +90,8 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (scene.cityLore?.length) rules.push('cityLore의 도시 관례·전설과 이 세이브에서 확인된 사건을 구분한다. 실제 현장이나 그 인물이 겪은 일로 옮기지 않는다.');
   if (floor?.boss || floor?.sideEncounter) rules.push('floor.boss는 본길, sideEncounter는 선택할 수 있는 별개 흔적이다. signs에서는 보이는 증거만, sighted에서는 확인된 정체·행동만 묘사하고 처치나 보상을 앞당기지 않는다.');
   if (floor?.boss?.intent || floor?.boss?.pressure) rules.push('floor.boss.intent의 예고와 pressure의 거리를 자세나 발놀림으로 보여 준다. 다음 공방은 등반자의 다음 선언에서 정산한다.');
-  if (floor?.roadsideCart || floor?.roadsideNpc) rules.push('현재 층 roadsideCart·roadsideNpc에 공개된 표식·사람만 나타난다. 만나기 전에는 상인의 이름·상품을 밝히지 않는다.');
+  if (!floor?.npcRoom && (floor?.roadsideCart || floor?.roadsideNpc)) rules.push('현재 층 roadsideCart·roadsideNpc는 본길 옆에 따로 떨어져 있는 탑 주민의 자리 표식이다. 그 공간에 들어가기 전에는 주민과 직접 대화하거나 거래하지 않고, 만나기 전에는 이름·상품을 밝히지 않는다.');
+  if (floor?.npcRoom) rules.push('지금 등반자는 본길 옆 탑 주민의 곁 공간('+floor.npcRoom.name+') 안에 있다. 본길의 마물·보스는 이곳에 들어오지 않는다. floor.npcRoom.detail에 공개된 인물과 자리만 묘사하고, 거래·서비스·보상 결과는 이번 영수증대로만 서술한다.');
   if (floor?.sideDoor) rules.push('floor.sideDoor는 본길 옆 곁문의 징후다. 보이는 징후만 묘사하고, 들어가기 전에는 안에 무엇이 있는지 밝히지 않는다.');
   if (floor?.specialRoom) rules.push('지금 등반자는 본길 옆 곁방 안에 있다. floor.specialRoom.detail에 공개된 것만 묘사한다. 상자의 정체는 확정 기록이 있을 때만 밝히고, 결과·보상·피해는 이번 영수증대로만 서술한다.');
   if (scene.cat) rules.push('cat은 등반자를 따라다니는 고양이다. 장면에 어울리면 몸짓 한 가지만 짧게 묘사한다. 말을 시키거나 새 고양이를 등장시키지 않고, 재주 효과·보상·피해는 영수증에 있을 때만 서술한다.');

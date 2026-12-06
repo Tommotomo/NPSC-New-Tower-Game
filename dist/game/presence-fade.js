@@ -1,6 +1,6 @@
 import {castPerson} from './cast-library.js';
 import {applyScenePartyAction,includeScenePeople,localShopkeepers,speakerAliases,withTravelPartners} from './party.js';
-import {floorNpc} from './tower-npc.js';
+import {inNpcRoom} from './tower-npc.js';
 
 // A visitor who is neither mentioned nor speaking for this many turns at the
 // same place has drifted out of the scene.
@@ -51,7 +51,7 @@ export function quietTurns(state,{turn=state.turn,text='',speakers=[]}={}) {
 export function fadeQuietVisitors(state,{player,text='',speakers=[],quiet=QUIET_TURNS}={}) {
   if (!player?.id || !state.scenePeople?.length) return [];
   const keep = new Set([...localShopkeepers(state.place),...(state.collaborators || [])]);
-  const resident = floorNpc(state);
+  const resident = inNpcRoom(state);
   if (resident?.name) keep.add(resident.name);
   if (state.encounter && mentions(player.text,state.encounter)) keep.add(state.encounter);
   const silence = quietTurns(state,{turn:player.turn ?? state.turn,text:text+'\n'+(player.text || ''),speakers});

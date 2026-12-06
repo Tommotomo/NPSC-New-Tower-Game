@@ -8,7 +8,7 @@ import {scheduleActions,discoverSchedules} from './event-schedules.js';
 import {combatSupplyActions} from './combat-supplies.js';
 import {floorRouteActions} from './floor-routes.js';
 import {expeditionScene, recordExpeditionEncounter} from './expedition.js';
-import {floorNpc,recordTowerNpcAction,towerNpcEncounters} from './tower-npc.js';
+import {inNpcRoom,recordTowerNpcAction,towerNpcEncounters} from './tower-npc.js';
 import {settledTowerCastNarrative, towerCastEncounters} from './tower-cast-encounters.js';
 import {enterFieldFloor} from './tower-npc-services.js';
 import {localPeopleAtDeparture} from './travel-presence.js';
@@ -527,6 +527,8 @@ export function hasBorrowedBottle(state, seen=discoveredEvents(state)) {
 function options(state) {
   // 곁방 안에서는 그 방의 행동만 고른다. 본길의 조우와 채집은 곁방을 나와서 한다.
   if (inSpecialRoom(state)) return [...specialRoomActions(state),...catActions(state)].map(entry=>[entry.id,entry]);
+  // 탑 전용 NPC 곁 공간 안에서도 그 자리의 행동만 고른다. 본길의 조우와 채집은 본길로 돌아가서 한다.
+  if (inNpcRoom(state)) return [...towerNpcEncounters(state),...catActions(state)].map(entry=>[entry.id,entry]);
   const seen = discoveredEvents(state);
   const night = state.clock ? isNightHour(worldTime(state).hour) : true;
   const available = Object.entries(encounters).filter(([id,entry]) => entry.place === state.place && !seen.has(id)
@@ -711,8 +713,6 @@ function relocateOnRetreat(state, destination) {
   state.place = destination;
   state.encounter = null;
   state.scenePeople = [];
-  const npc = floorNpc(state, floor, true);
-  if (npc?.met) includeScenePeople(state, [npc.name]);
   state.collaborators = [];
   state.discovered = [...new Set([...state.discovered, destination, ...placeById[destination].exits])];
   if (!state.visited.includes(destination)) state.visited.push(destination);
@@ -811,6 +811,7 @@ function settleCityEncounter(state,id,encounter) {
       ...(encounter.surveySupply ? {surveySupply:encounter.surveySupply} : {}),
       ...(settledResources.length ? {settledResources} : {}),
       ...(encounter.npcService ? {npcService:encounter.npcService} : {}),
+      ...(encounter.npcRoom ? {npcRoom:encounter.npcRoom} : {}),
       ...(encounter.specialRoom ? {specialRoom:encounter.specialRoom} : {}),
       ...(encounter.district ? {district:encounter.district} : {}),
       ...(encounter.rewards ? {towerRewards:encounter.rewards.map(item=>({id:item.id,name:item.name,quantity:1}))} : {})},
