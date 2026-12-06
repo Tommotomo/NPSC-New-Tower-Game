@@ -4,6 +4,8 @@ import {castCanon} from './cast-canon-data.js';
 import {PLACES} from './data.js';
 import {canAppearHere} from './encounter-casting.js';
 import {applyScenePartyAction,partyRoster,speakerAliases,validPartyName,withTravelPartners} from './party.js';
+import {localRoles,nameless,plausiblePersonName} from './person-names.js';
+export {plausiblePersonName};
 
 const spoken = /“[^”]*(?:”|$)|‘[^’]*(?:’|$)|「[^」]*(?:」|$)|『[^』]*(?:』|$)|"[^"]*(?:"|$)|'[^']*(?:'|$)/gu;
 const maskSpeech = text => text.replace(spoken,quote=>' '.repeat(quote.length));
@@ -20,27 +22,9 @@ const recordRead = /(?:프로필|시트|인물\s*기록)(?:[은는]?\s*[?？.]*)
 const noPlayerConsent = /(?:안|못)\s*(?:가|간|갈|해|하|한|도와|돕|도울|함께|같이|합류|협력|동행)|혼자(?:서)?\s*(?:갈|가겠|갈래|하고|할래)|\bOOC\b/u;
 const oocMarker = /\bOOC\b/u;
 const privateBeat = /혼자(?:서)?\s*(?:있|쉴|쉬|남|걷)|아무도\s*(?:만나지|보고\s*싶지)|말없이\s*(?:쉬|쉰)|인물을?\s*(?:조회|검색)/u;
-const localRoles = '짐꾼|수레꾼|사공|뱃사공|도선사|항해사|행상|상인|장인|직공|수습공|제분공|종지기|돛지기|경비병?|문지기|안내인|배달부|전령|의무병|치유사|약사|서기|등반자|순례자|여행자|주민|길잡이|채집꾼|재봉사|도공|목수|대장장이|정비공|선원|수리공|탐험가|기록원|학생|점원';
 const roleThenName = new RegExp('(?:'+localRoles+')\\s+([가-힣A-Za-z][가-힣A-Za-z·-]{0,23}?)(?:(?:씨|님)?(?:은|는|이|가|도|만|와|과)\\s|[，,])','gu');
-const nameless = /^(?:그|그녀|그들|그 사람|그 남자|그 여자|상대|상대방|누군가|누구|나|너|우리|당신|이름 모를 .+|주민|행인|사람|NPC)$/iu;
 // Given names that are also ordinary words ("혜성이 하늘을 가로질렀다", "이레가 지났다").
 const ambiguousNames = new Set(['하늘','사랑','파도','새벽','나비','우주','하나','혜성','이레','연호','새봄','라온','이한']);
-// "행상 하나가", "짐꾼 둘이", "주민 몇이" count people; they do not name anyone.
-const countWords = /^(?:하나|둘|셋|넷|다섯|여섯|일곱|여덟|아홉|열|열둘|스물|한둘|두셋|서넛|너덧|하나둘|몇|몇몇|여럿|여러|여럿이|일부|대부분|모두|전부|다들|몇사람|한명|두명|세명|네명|무리|일행|하나같이|누구|누군가|아무|아무도|다른|또다른|어떤|그중|그들|저들|이들)$/u;
-const countWord = name => countWords.test(String(name).replace(/\s+/gu,''));
-// Speakers and captures that only describe a kind of person or a sound.
-const genericPeople = new RegExp('^(?:'+[
-  '목소리','누군가','누구','사람들','사람','군중','인파','무리','일행','모두','다들','손님','주인','남자','여자','소년','소녀',
-  '노인','노파','아이','아이들','꼬마','청년','아가씨','아저씨','아주머니','할머니','할아버지','낯선\\s*사람','낯선\\s*이',
-  '그림자','형체','인영','기척','방송','안내\\s*방송','확성기','속삭임','외침','함성',
-].join('|')+')$','u');
-export function plausiblePersonName(name) {
-  if (typeof name !== 'string' || !validPartyName(name)) return false;
-  const clean = name.trim();
-  if (castPerson(clean)) return true;
-  return !nameless.test(clean) && !countWord(clean) && !genericPeople.test(clean) &&
-    !new RegExp('^(?:'+localRoles+')$','u').test(clean);
-}
 // Future and guesses: "곧 돌아올 것이다", "지금쯤 공방에 있을 것이다", "올지도 모른다".
 const rieulFinal = Array.from({length:11172},(_,i)=>String.fromCharCode(0xAC00+i)).filter((_,i)=>i%28===8).join('');
 const conjecture = new RegExp('['+rieulFinal+'](?:것(?:이다|이었다|이라|만같|같)|터(?:이다|였다)|모양이다|예정|참이었|지도몰|지도모)|지금쯤|머지않아|텐데|겠(?:지|군|네|다)[.!…]*$|오겠다|가겠다','u');
@@ -536,7 +520,7 @@ export function applyPartyEvents(state,{player,gm,partyEvents,casting={},afterma
     for (const proposal of events.filter(ev=>ev.action===action)) {
       const person=proposal.person;
       const key=action+'\n'+person;
-      if (person===state.player.name || nameless.test(person) || confirmedKeys.has(key)) continue;
+      if (person===state.player.name || !plausiblePersonName(person) || confirmedKeys.has(key)) continue;
       if (action==='meet' && (present.has(person) || departedByProse.has(person) || (!rpFocus && absent.includes(person) && !meetings.has(person))) || action!=='meet' && !present.has(person)) continue;
       const leaveConsented = action==='leave' && consented(state,player,'leave',person,[...present]);
       const proof=evidenceFor(state,action,person,lines,proposal.evidence,gm,actors,{acceptDismiss:leaveConsented})

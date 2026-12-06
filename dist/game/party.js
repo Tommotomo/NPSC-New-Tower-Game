@@ -1,6 +1,8 @@
 import {castCanon} from './cast-canon-data.js';
 import {castPerson,characterReference,npcLevel} from './cast-library.js';
 import {metMagoHere,metTowerNpcs,permitsMagoPresence} from './tower-npc.js';
+import {plausiblePersonName} from './person-names.js';
+export {localRoles,nameless,plausiblePersonName} from './person-names.js';
 
 const customRole = '직접 등록한 인물';
 export const MAX_PARTY_SIZE=5;
@@ -222,7 +224,7 @@ export function castIdentityKnown(state,name) {
 export function includeScenePeople(state,names) {
   const visitors = new Set(state.scenePeople);
   for (const name of withTravelPartners(names,state.player.name)) {
-    if (typeof name === 'string' && validPartyName(name) && name !== state.player.name && !state.partyMembers.includes(name)) visitors.add(name);
+    if (typeof name === 'string' && plausiblePersonName(name) && name !== state.player.name && !state.partyMembers.includes(name)) visitors.add(name);
   }
   state.scenePeople = [...visitors];
 }
@@ -368,6 +370,8 @@ export function applyScenePartyAction(state,action,name,meta) {
   const player=state.log.findLast(line=>line.role==='player');
   if (player?.id!==meta.replyTo || player.turn!==state.turn || player.place!==state.place) return false;
   const person=readPartyName(name,state.player.name);
+  // 서술·모델이 넣는 만남·합류는 사람 이름만 받는다(「하나」「둘」「시선」 같은 낱말은 인물이 아니다).
+  if (['meet','join','cooperate'].includes(action) && !plausiblePersonName(person)) return false;
   if (!permitsMagoPresence(state,person)) return false;
   if (person === '마고' && metMagoHere(state) && action === 'join' && player.sceneAction !== 'act') return false;
   return applyAction(state,action,person,meta);
