@@ -88,141 +88,169 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
     habit: '승객을 두 번 세는 버릇처럼 당부를 추신에 한 번 더 적는다. 뜨개질하던 양말이나 바람 방향 이야기가 낀다.',
     envelope: '겉봉에 털실 한 올이 붙어 있다.',
     replyHours: 6, receivePlace: 'sailport', closing: '물가 바람 조심하고.',
+    register: 'banmal', speech: '선장다운 털털한 반말(해체). 승객 챙기듯 다정하게 핀잔을 준다.',
   },
   사현서: {
     habit: '맨 위에 날짜와 시각을 적고 짧은 존대를 쓴다. 약속에는 여유 시간까지 분 단위로 적는다.',
     envelope: '오른쪽 위에 날짜와 시각이 반듯하게 적혀 있다.',
     replyHours: 4, receivePlace: 'sailport', closing: '정시에 뵙겠습니다.',
+    register: 'formal', speech: '등반자에게는 짧고 딱딱한 하십시오체 존대(-습니다, -십시오). 반말은 동생과 휘하 사람에게만 쓴다.',
   },
   사현우: {
     habit: '짧고 조용한 문장. 편지지 여백이 넓고 말끝을 한 번 더 고른다. 형 사현서 안부를 슬쩍 덧붙인다.',
     envelope: '모서리가 반듯하게 접힌 얇은 미색 봉투다.',
     replyHours: 8, receivePlace: 'bellgate', closing: '무사히 돌아오시길 바랍니다.',
+    register: 'polite', speech: '조용하고 조심스러운 해요체 존댓말. 말끝을 흐리고 말줄임표가 잦다.',
   },
   원새벽: {
     habit: '수다스럽게 길게 떠들다가 마지막 줄만 툭 짧게 끊는다. 우편 길잡이라 다른 층의 길 이야기가 많다.',
     envelope: '봉투 귀퉁이에 「직접 들고 감」이라고 휘갈겨 적혀 있다.',
     replyHours: 2, receivePlace: 'bellgate', closing: '그럼 또 본다.',
+    register: 'banmal', speech: '수다스럽고 거친 반말(해체). 신나면 말이 빨라진다.',
   },
   사공묵: {
     habit: '서너 줄로 아주 짧다. 안부 대신 지금 일행이 몇 명인지, 뒤는 누가 보는지 묻는다.',
     envelope: '거친 마분지 봉투. 꺾인 모서리에 흙먼지가 조금 묻었다.',
     replyHours: 14, receivePlace: 'snowcrest', closing: '뒤 조심해라.',
+    register: 'banmal', speech: '느슨하고 다정한 반말(해체). 아픈 일도 "괜찮아, 괜찮아" 하고 넘긴다.',
   },
   백해든: {
     habit: '단정한 존대. 쇳소리나 장비 상태를 먼저 묻고, 작업대 점검 일정을 곁들인다.',
     envelope: '봉투 끝이 기름종이로 꼼꼼히 감싸져 있다.',
     replyHours: 6, receivePlace: 'redforge', closing: '장비 손질 잊지 마세요.',
+    register: 'formal', speech: '결론부터 말하는 딱 떨어지는 존대(-습니다, -죠). 군말이 없다.',
   },
   위재이: {
     habit: '능청스러운 반말과 농담을 섞어 쓰다가 정작 필요한 정보 한 줄을 슬쩍 끼워 넣는다.',
     envelope: '비뚤게 붙인 밀랍 인장 아래로 붉은 잉크 점이 찍혀 있다.',
     replyHours: 5, receivePlace: 'bellgate', closing: '심심하면 또 보내.',
+    register: 'banmal', speech: '능청스러운 반말(해체, "~냐", "~거든").',
   },
   편도아: {
     habit: '짧고 조심스럽다. 칭찬이나 감사 앞에서는 말줄임표가 늘고, 바느질하던 실 이야기가 나온다.',
     envelope: '편지지 귀에 가는 실 한 가닥이 끼워져 있다.',
     replyHours: 10, receivePlace: 'tower0', closing: '다치지 않으셨으면 좋겠어요.',
+    register: 'formal', speech: '짧고 조심스러운 하십시오체 존대(-습니다). 감사·칭찬 앞에서는 말줄임표가 늘고 말끝이 해요체로 풀린다.',
   },
   단우주: {
     habit: '관찰 기록처럼 차분하게 쓰다가 흥미로운 이야기가 나오면 문장이 길어진다. 여백에 작은 도식이 남는다.',
     envelope: '먹으로 작은 별표 하나가 그려진 회색 봉투다.',
     replyHours: 8, receivePlace: 'bellgate', closing: '다음에 또 기록을 나눠 보자.',
+    register: 'banmal', speech: '누구에게나 반말(해체). 윗사람 앞에서도 말끝은 그대로다.',
   },
   하늘: {
     habit: '바람과 풀 냄새를 먼저 적는다. 문장이 느리고 부드러우며, 서두르지 말라는 말을 남긴다.',
     envelope: '마른 풀잎 하나가 봉투 틈에 납작하게 눌려 있다.',
-    replyHours: 12, receivePlace: 'windmane', closing: '바람이 순한 날에 보자.',
+    replyHours: 12, receivePlace: 'windmane', closing: '바람이 순한 날에 봬요.',
+    register: 'polite', speech: '느리고 부드러운 해요체 존댓말.',
   },
   남라온: {
     habit: '활기차고 다정하다. 칭찬을 썼다가 스스로 민망해 줄을 그어 지운 자국이 남는다.',
     envelope: '글씨가 큼직하고 봉투 뒤편에 작은 웃음표가 그려져 있다.',
-    replyHours: 3, receivePlace: 'bellgate', closing: '조심해서 다녀와!',
+    replyHours: 3, receivePlace: 'bellgate', closing: '조심해서 다녀오세요!',
+    register: 'polite', speech: '누구에게나 밝고 활기찬 해요체 존댓말. 반가우면 "네! 맞아요!" 하고, 걱정할 때도 상대를 높인다.',
   },
   채이레: {
-    habit: '정갈한 존대. 약초와 습기, 수면 시간을 꼼꼼히 묻고 처방하듯 조언을 적는다.',
-    envelope: '은은한 말린 약초 향이 배어 있는 흰 봉투다.',
-    replyHours: 8, receivePlace: 'glowmarsh', closing: '무리하지 마시길 바랍니다.',
+    habit: '감정서처럼 단정하게 쓴다. 물건의 계열과 등급, 위험부터 적고 군말이 없다. 끝에 작은 봉인 문양을 그린다.',
+    envelope: '흰 봉투 접힌 자리에 작은 봉인 문양이 눌려 있다.',
+    replyHours: 8, receivePlace: 'glowmarsh', closing: '이의가 있으면 답장으로 올려라.',
+    register: 'banmal', speech: '감정서처럼 단정적인 해라체 반말(-다, -라). 짧게 판정하고 이유를 길게 늘어놓지 않는다.',
   },
   도의현: {
-    habit: '차분하고 신중한 문장. 매듭과 짐 무게, 안전을 확인하는 말이 빠지지 않는다.',
+    habit: '조심스럽게 썼다 지운 자국이 많다. 매듭과 짐 무게, 안전을 확인하는 말이 빠지지 않는다.',
     envelope: '노끈으로 한 번 더 묶었다가 푼 자국이 남은 두꺼운 봉투다.',
-    replyHours: 7, receivePlace: 'sailport', closing: '발밑을 늘 살피시길.',
+    replyHours: 7, receivePlace: 'sailport', closing: '발밑, 꼭 살피세요⋯.',
+    register: 'polite', speech: '겁 많고 더듬는 해요체 존댓말. 쉼표와 말줄임표, 사과가 잦다.',
   },
   위새봄: {
     habit: '번호를 매겨 또박또박 쓰다가, 맨 아래 여백에 작은 글씨로 사담 한 줄을 붙인다.',
     envelope: '봉투 왼쪽 위에 연필로 작게 순번이 매겨져 있다.',
     replyHours: 5, receivePlace: 'bellgate', closing: '늘 평안하시길 바랍니다.',
+    register: 'formal', speech: '기록하듯 또박또박한 하십시오체 존대.',
   },
   해원결: {
     habit: '좋지 않은 소식이 있으면 첫 줄에 먼저 알린다. 상처는 없는지, 쉴 시간은 있는지 꼭 묻는다.',
     envelope: '깨끗한 붕대 천 조각으로 봉인을 감싼 봉투다.',
     replyHours: 10, receivePlace: 'tower38', closing: '쉴 시간을 꼭 챙기세요.',
+    register: 'formal', speech: '차분한 의사의 존댓말(하십시오체와 해요체가 섞임).',
   },
   천태율: {
     habit: '절제된 정중한 문체. 헛말 없이 요점을 전하고, 끝줄에서 조용히 상대를 배려한다.',
     envelope: '붉은 선이 가늘게 둘러진 단정한 봉투다.',
     replyHours: 12, receivePlace: 'feverbloom', closing: '건승을 빕니다.',
+    register: 'formal', speech: '평소에는 표준어 하십시오체·해요체 존댓말. 마음이 놓이면 아랫지방 사투리가 한두 마디 샌다.',
   },
   권파도: {
-    habit: '거칠고 직설적인 말투. 걱정도 핀잔처럼 쓰지만 필요한 당부는 빠뜨리지 않는다.',
+    habit: '사투리를 소리 나는 대로 적는다. 걱정도 핀잔처럼 쓰지만 필요한 당부는 빠뜨리지 않는다.',
     envelope: '굵은 펜촉으로 이름만 큼직하게 눌러 쓴 봉투다.',
-    replyHours: 14, receivePlace: 'tower38', closing: '살아서 내려와라.',
+    replyHours: 14, receivePlace: 'tower38', closing: '살아서 내려온나.',
+    register: 'dialect', speech: '누구에게나 부산 사투리. 공손할 때는 "~이소", "~예", 편할 때는 "~아이가", "~카이"로 끝난다. 표준어로 고쳐 쓰지 않는다.',
   },
   연혜성: {
     habit: '우아하고 느긋한 호흡. 차 한 잔과 날씨 묘사로 시작해 은근한 안부를 묻는다.',
     envelope: '옅은 금분 무늬가 비치는 얇은 상등지 봉투다.',
     replyHours: 10, receivePlace: 'floodgarden', closing: '차가 식기 전에 또 뵙지요.',
+    register: 'polite', speech: '낮고 나긋한 해요체 존댓말. 졸음이 묻은 듯 느긋하고 상대를 재촉하지 않는다.',
   },
   주연호: {
     habit: '서사관답게 날짜·출처를 정확히 적고, 들은 이야기의 사실 여부를 부드럽게 확인한다.',
     envelope: '서사관 도장이 옅게 찍힌 미색 장부지 봉투다.',
     replyHours: 8, receivePlace: 'bellgate', closing: '기록은 늘 기다리고 있습니다.',
+    register: 'formal', speech: '건조하고 정확한 하십시오체.',
   },
   태사랑: {
     habit: '따뜻하고 다정한 말투. 밥은 챙겨 먹었는지부터 묻고, 사소한 일상 이야기를 즐겁게 적는다.',
     envelope: '분홍빛 실로 끝을 여민 따뜻한 종이 봉투다.',
     replyHours: 4, receivePlace: 'orchardfold', closing: '맛있는 거 꼭 챙겨 먹어요!',
+    register: 'polite', speech: '다정한 해요체 존댓말. 아이나 아랫사람에게는 반말이 섞인다.',
   },
   명이한: {
     habit: '간결하고 건조한 문장. 감정을 길게 쓰지 않지만 꼭 필요한 물자나 길목 주의사항을 짚어 준다.',
     envelope: '군더더기 없이 주소만 정자로 적힌 회색 봉투다.',
     replyHours: 12, receivePlace: 'tower38', closing: '이상.',
+    register: 'formal', speech: '간결하고 건조한 하십시오체(-습니다).',
   },
   탁나비: {
     habit: '퉁명스럽고 빠른 호흡. 광석이나 손재주 이야기가 나오면 말이 길어지고 금세 쑥스러워 끊는다.',
     envelope: '모서리에 숯가루 지문이 살짝 묻은 튼튼한 봉투다.',
     replyHours: 9, receivePlace: 'redforge', closing: '그럼 난 일하러 간다.',
+    register: 'banmal', speech: '퉁명스럽고 빠른 반말(해체).',
   },
   남궁헌: {
     habit: '격식을 갖춘 차분한 문체. 이해관계와 균형을 짚되 등반자의 선택을 존중하는 어조를 지킨다.',
     envelope: '짙은 갈색 왁스 인장이 반듯하게 찍힌 봉투다.',
     replyHours: 16, receivePlace: 'scalemere', closing: '현명한 걸음이 되시길.',
+    register: 'formal', speech: '격식 있는 하십시오체.',
   },
   강서하: {
     habit: '시원하고 직설적이다. 훈련과 체력 안부를 묻고, 술 한 잔이나 식사 내기를 건다.',
     envelope: '성급하게 접어 구김이 진 튼튼한 봉투다.',
     replyHours: 7, receivePlace: 'fourways', closing: '내려오면 한 끼 사지.',
+    register: 'banmal', speech: '시원시원한 반말(해체). 말을 꾸미지 않는다.',
   },
   윤가람: {
     habit: '짧고 또렷한 문장. 망루에서 본 바람과 바다 이야기를 적고, 추신에 분필 점 하나를 찍는다.',
     envelope: '바닷바람 냄새가 배어 있고 구석에 하얀 분필 점이 찍혀 있다.',
     replyHours: 8, receivePlace: 'sumbi', closing: '줄 놓치지 마.',
+    register: 'banmal', speech: '짧고 또렷한 반말(해체). 지시하듯 끊어 말한다.',
   },
   모세: {
     habit: '정중하고 설득력 있는 긴 호흡. 상대를 오래 지켜본 듯 차분하지만 늘 어딘가 서두르는 기색이 스민다.',
     envelope: '봉인 없이 정갈하게 접은 두꺼운 겨울 종이다. 가나안 게시판 소인이 찍혔다.',
     replyHours: 20, receivePlace: 'canaan_board', closing: '길 위에서 다시 뵙지요.',
+    register: 'polite', speech: '정중하고 부드러운 존댓말(-지요, -요). 상대를 "당신"이라 부른다.',
   },
   미리암: {
     habit: '부드럽고 다정한 어조. 공동 부엌이나 온실 약초 이야기를 들려주며 상대를 세심히 염려한다.',
     envelope: '말린 꽃잎 향이 나는 부드러운 종이 봉투다. 가나안 게시판을 거쳐 왔다.',
     replyHours: 14, receivePlace: 'canaan_board', closing: '부디 따뜻하게 지내시길.',
+    register: 'polite', speech: '부드러운 해요체에 반말이 살짝 섞인다("~잖아요", "~해 줘요").',
   },
   카인: {
     habit: '거침없는 반말과 짧은 문장. 숯가마와 부엌 이야기를 툭 던지며 은근히 등을 떠민다.',
     envelope: '숯 냄새가 살짝 배어 있고 거칠게 봉해진 봉투다. 가나안 게시판을 거쳐 왔다.',
     replyHours: 10, receivePlace: 'canaan_board', closing: '몸 성히 다녀와라.',
+    register: 'banmal', speech: '거침없는 반말(해체).',
   },
 });
 
@@ -235,6 +263,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 8, closing: '구경은 공짜야.',
     reunionGreeting: '어, 내 쪽지 읽고 왔네? 종이 귀에 묻은 털은 안 뗐지?',
     nextFloorHint: '다음엔 물레방앗골이나 지나온 구역 큰 갈림길에 수레를 세워 둘 참이다.',
+    register: 'banmal', speech: '장사꾼의 가벼운 반말(해체).',
   },
   울바: {
     npcId: 'NPC02',
@@ -243,6 +272,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 10, closing: '불은 언제든 피워 두마.',
     reunionGreeting: '편지 잘 받았나 보군. 손부터 녹여, 차가 막 끓었어.',
     nextFloorHint: '강풍이나 한파가 몰아치는 바위 안쪽에 붉은 벙어리장갑을 걸어 두겠다.',
+    register: 'banmal', speech: '무뚝뚝하고 따뜻한 반말(해라체·하게체).',
   },
   '보리 영감': {
     npcId: 'NPC03',
@@ -251,6 +281,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 12, closing: '배 곯지 말고 올라와라.',
     reunionGreeting: '편지 보고 온 게냐? 네 입맛대로 작은 냄비 하나 따로 올려 뒀다.',
     nextFloorHint: '99층 마지막 취사장 「두 수저」에서 솥을 걸고 기다리마.',
+    register: 'banmal', speech: '노인의 구수한 반말(해라체, "~게냐", "~마").',
   },
   도톰: {
     npcId: 'NPC04',
@@ -259,6 +290,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 8, closing: '밑에 동그라미 잊지 마세요!',
     reunionGreeting: '영수증 편지 보셨군요! 동그라미는 잘 그리셨나요?',
     nextFloorHint: '12층 갈대 나루나 17층 떠다니는 곡창 보급대에 좌판을 펴 두겠습니다.',
+    register: 'polite', speech: '싹싹한 해요체 존댓말.',
   },
   핀: {
     npcId: 'NPC05',
@@ -267,6 +299,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 9, closing: '소리 나면 바로 들고 와요.',
     reunionGreeting: '편지 읽고 왔네요. 자, 지난번 손본 자리부터 다시 짚어 봅시다.',
     nextFloorHint: '11~98층 사이 버려진 작업대 곁에서 망치 소리가 두 번 나면 나요.',
+    register: 'polite', speech: '시원한 해요체 존댓말.',
   },
   소해: {
     npcId: 'NPC06',
@@ -275,6 +308,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 12, closing: '비가 그친 뒤 다시 뵙겠습니다.',
     reunionGreeting: '편지지에 닿은 소리가 아직 남아 있네요. 그 뒤 이야기도 들려주실래요?',
     nextFloorHint: '비바람 피할 처마 아래, 작은 우산을 거꾸로 받쳐 두고 있겠습니다.',
+    register: 'polite', speech: '조용한 해요체·하십시오체 존댓말.',
   },
   모로: {
     npcId: 'NPC07',
@@ -283,6 +317,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 6, closing: '언제든 우편함에 맡겨 주세요.',
     reunionGreeting: '답장이 무사히 닿았군요! 다음 우편에도 풍경 소인을 찍어 드리겠습니다.',
     nextFloorHint: '101~199층 상층 우편로의 그늘진 휴게 벽을 돌고 있습니다.',
+    register: 'polite', speech: '공손하고 반듯한 해요체·하십시오체 존댓말.',
   },
   오디: {
     npcId: 'NPC08',
@@ -291,6 +326,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 12, closing: '어깨가 시리지 않으시길.',
     reunionGreeting: '작은 편지를 끝까지 읽어 주셨군요! 자, 이번엔 어느 어깨를 볼까요?',
     nextFloorHint: '121~139층과 151~169층 사이에 작은 탈의막을 쳐 두겠습니다.',
+    register: 'polite', speech: '작고 다정한 해요체 존댓말.',
   },
   도레: {
     npcId: 'NPC09',
@@ -299,6 +335,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 14, closing: '여백은 아직 비워 두었습니다.',
     reunionGreeting: '편지 여백에 그린 길은 알아보셨나요? 새로 밟은 길도 들려주세요.',
     nextFloorHint: '131~149층과 181~189층 물대야 곁에서 지도를 말리고 있겠습니다.',
+    register: 'polite', speech: '차분한 해요체·하십시오체 존댓말.',
   },
   '티스푼 경': {
     npcId: 'NPC10',
@@ -307,6 +344,7 @@ export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
     replyHours: 12, closing: '식탁 기사단의 명예를 걸고.',
     reunionGreeting: '오, 거인 양반! 군례 서신을 받고 행차하셨군! 개선문을 세워라!',
     nextFloorHint: '161~169층 긴 식탁의 영지 샛길에서 호위 대열을 꾸리고 있겠소.',
+    register: 'formal', speech: '격식 차린 하오체 군례 말투(-소, -오). 등반자를 "거인 양반"이라 부른다.',
   },
 });
 

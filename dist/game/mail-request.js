@@ -21,6 +21,7 @@ import {
   towerNpcMailProfile,
 } from './mail-data.js';
 import {mailState} from './mail.js';
+import {characterSpeechSamples} from './cast-library.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
 const TOWER_NPC_BY_NAME = new Map(towerNpcs.map(n => [n.name, n]));
@@ -39,6 +40,8 @@ const clip = (text, max) => {
 export const LETTER_SYSTEM_PROMPT = [
   '너는 탑 등반 세계의 한 인물(또는 기관)이 되어 등반자에게 보내는 편지 한 통을 쓴다.',
   '- sender의 말투와 버릇, 편지 버릇을 따른다. 서술자의 목소리, 편지 밖의 지문, 해설을 쓰지 않는다.',
+  '- sender의 「말씨」(반말·존댓말, 사투리, 어미)를 인사부터 추신까지 모든 문장에 지킨다. 말투 예문과 맺음말 예시의 어미를 본뜬다.',
+  '- letter.distance는 마음의 거리일 뿐 말씨가 아니다. 반말을 쓰는 인물이 서먹하다고 존댓말로 바꾸지 않고, 존댓말을 쓰는 인물이 가까워졌다고 반말로 바꾸지 않는다.',
   '- shared는 함께 겪은 일이고 heard는 전해 들은 일이다. heard는 들었다고만 쓴다. 두 목록에 없는 등반자의 행적을 지어내지 않는다.',
   '- must의 항목은 모두 본문에 넣는다.',
   '- enclosed에 없는 물건이나 돈을 넣었다고 쓰지 않는다. appointment에 없는 만남을 약속하지 않는다.',
@@ -56,6 +59,21 @@ function lengthGuide(entry, tone) {
     return '보통 (350~600자)';
   }
   return tone === '친밀' ? '길게 (450~800자)' : '보통 (350~600자)';
+}
+
+// 호감 단계의 어조 이름(격식·편함·친밀…)을 그대로 넘기면 모델이 말씨를 바꾼다. 마음의 거리로만 풀어 넘긴다.
+const DISTANCE = {
+  '격식': '아직 서먹한 사이. 조심스럽고 예의를 갖추되 말씨는 그대로',
+  '편함': '편하게 안부를 나누는 사이',
+  '친밀': '아주 가까운 사이. 속마음을 조금 더 드러낸다',
+  '차갑고 짧게': '마음이 상해 냉랭한 사이. 짧고 건조하게',
+  '반가움': '오랜만이라 반가운 사이',
+  '친근': '편하게 안부를 나누는 사이',
+  '공문': '공적인 연락',
+  '소박하고 서툰 감사': '도움을 받은 고마움',
+};
+function letterDistance(tone) {
+  return DISTANCE[tone] || tone;
 }
 
 function dateLineFor(state, elapsed) {
@@ -187,11 +205,13 @@ function buildSenderBlock(state, entry) {
     const prof = towerNpcMailProfile(entry.from);
     return clip([
       `이름: ${npc?.name || entry.from} (${npc?.role || '탑 주민'}, ${npc?.origin || ''})`,
+      prof?.speech ? `말씨: ${prof.speech}` : '',
       `표식: ${npc?.sign || ''}`,
       `서비스: ${npc?.service || ''}`,
       `재회 규칙: ${npc?.reunion || ''}`,
       `대사 예문: "${npc?.dialogue || ''}"`,
       `편지 버릇: ${prof?.habit || ''}`,
+      prof?.closing ? `맺음말 예시: ${prof.closing}` : '',
     ].filter(Boolean).join('\n'), 900);
   }
   if (entry.fromKind === 'resident') {
@@ -199,6 +219,7 @@ function buildSenderBlock(state, entry) {
     const prof = RESIDENT_MAIL_PROFILES[placeId];
     return clip([
       `이름·역할: ${entry.from} (${entry.fromPlace} 주민)`,
+      '말씨: 투박하고 공손한 해요체 존댓말.',
       `마을 풍습: ${prof?.custom || ''}`,
       '편지 버릇: 글씨에 익숙하지 않은 평범한 마을 주민. 투박하고 짧은 감사 문장.',
     ].join('\n'), 500);
@@ -211,20 +232,26 @@ function buildSenderBlock(state, entry) {
       `기관·작성자: ${entry.from}`,
       `기관 성격: ${inst.orgDesc || ''}`,
       entry.formal ? `공문 서식: 발신=${entry.formal.sender} / 수신=${entry.formal.recipient} / 건명=${entry.formal.subject} / 날짜=${entry.formal.date}` : '',
-      cast ? `작성자 말투 예문: ${(cast.profile?.speech || []).slice(0, 2).join(' / ')}` : '',
+      '말씨: 공문은 하십시오체로 쓴다. 작성자 개인의 말버릇은 맺음말이나 추신에만 살짝 묻어난다.',
+      cast ? `작성자 말투 예문: ${characterSpeechSamples(cast).slice(0, 2).join(' / ')}` : '',
       castProf ? `작성자 편지 버릇: ${castProf.habit}` : '편지 버릇: 정중하고 명확한 공문 문체.',
     ].filter(Boolean).join('\n'), 900);
   }
   const cast = CAST_BY_NAME.get(entry.from);
   const prof = fixedMailProfile(entry.from);
+  // 말씨와 말투 예문을 앞에 둔다. 요약·세부가 길어 잘리더라도 말씨는 남아야 한다.
+  const samples = cast ? characterSpeechSamples(cast).slice(0, 3) : [];
   return clip([
     `이름·역할: ${cast?.name || entry.from} (${cast?.role || ''})`,
+    prof?.speech ? `말씨: ${prof.speech}` : '',
+    cast?.profile?.voice ? `말투 지시: ${cast.profile.voice}` : '',
+    samples.length ? `말투 예문: ${samples.map(line => `「${line}」`).join(' / ')}` : '',
+    prof?.habit ? `편지 버릇: ${prof.habit}` : '',
+    prof?.closing ? `맺음말 예시: ${prof.closing}` : '',
     cast?.summary ? `요약: ${cast.summary}` : '',
     cast?.details?.length ? `세부: ${cast.details.slice(0, 2).join(' / ')}` : '',
     cast?.profile?.behavior?.length ? `행동: ${cast.profile.behavior[0]}` : '',
-    cast?.profile?.speech?.length ? `말투 예문: ${cast.profile.speech.slice(0, 3).map(s => `"${s}"`).join(' / ')}` : '',
-    prof?.habit ? `편지 버릇: ${prof.habit}` : '',
-  ].filter(Boolean).join('\n'), 900);
+  ].filter(Boolean).join('\n'), 1100);
 }
 
 function buildSenderNowBlock(state, entry) {
@@ -322,7 +349,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     letter: {
       kind: entry.kind,
       length: lengthGuide(entry, tone),
-      tone,
+      distance: letterDistance(tone),
       dateLine: dateLineFor(state, entry.sentAt),
     },
     sender: buildSenderBlock(state, entry),

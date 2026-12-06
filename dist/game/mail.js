@@ -3,6 +3,7 @@
 import {guildRescueLetters} from './guild.js';
 import {placeById, PLACES} from './data.js';
 import {castCanon} from './cast-canon-data.js';
+import {characterSpeechSamples} from './cast-library.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
@@ -1484,35 +1485,39 @@ export function buildFallbackLetter(state, entry) {
   const towerNpc = isSpecial ? TOWER_NPC_BY_NAME.get(entry.from) : null;
   const prof = isFixed ? fixedMailProfile(entry.from) : isSpecial ? towerNpcMailProfile(entry.from) : null;
 
-  const speechSample = cast?.profile?.speech?.[0] || towerNpc?.dialogue || '';
+  const speechSample = (cast ? characterSpeechSamples(cast)[0] : '') || towerNpc?.dialogue || '';
   const mustLines = Array.isArray(entry.must) && entry.must.length ? entry.must : ['별일 없이 잘 지내는지 안부를 전한다.'];
   const tone = entry.tone || '편함';
+  // 모델 없이 쓰는 편지도 인물의 말씨(반말·해요체·하십시오체·사투리)를 따른다.
+  const register = (isFixed || isSpecial) ? (prof?.register || 'formal') : 'formal';
+  const say = FALLBACK_LINES[register] || FALLBACK_LINES.formal;
+  const casual = register === 'banmal' || register === 'dialect';
 
   const greeting = entry.fromKind === 'institution' ? `등반자 ${playerName} 님께,`
     : entry.fromKind === 'resident' ? `${playerName} 등반자님께,`
     : tone === '차갑고 짧게' ? `${playerName}.`
-    : tone === '친밀' ? `${playerName}에게,`
+    : tone === '친밀' || casual ? `${playerName}에게,`
     : `${playerName} 님께,`;
 
   const paragraphs = [];
   if (entry.kind === 'reply') {
-    paragraphs.push(`${entry.fromPlace}에서 보내 주신 편지를 잘 받았습니다. ${mustLines.join('. ')}.`);
+    paragraphs.push(`${say.received} ${mustLines.join('. ')}.`);
   } else if (entry.fromKind === 'resident') {
-    paragraphs.push(`글씨를 자주 쓰지 않아 서툴지만 꼭 고맙다고 전하고 싶었습니다. ${mustLines.join('. ')}.`);
+    paragraphs.push(`글씨를 자주 쓰지 않아 서툴지만 꼭 고맙다고 전하고 싶었어요. ${mustLines.join('. ')}.`);
   } else if (entry.fromKind === 'institution') {
     paragraphs.push(`${entry.formal?.subject || '안내'} 건으로 서한을 올립니다. ${mustLines.join('. ')}.`);
   } else {
-    paragraphs.push(`${entry.fromPlace}에서 소식을 전합니다. ${mustLines.join('. ')}.`);
+    paragraphs.push(`${entry.fromPlace}${say.news} ${mustLines.join('. ')}.`);
   }
   if (speechSample) {
-    paragraphs.push(`“${speechSample}” 모쪼록 몸 성히 다음 걸음을 이어 가길 바랍니다.`);
+    paragraphs.push(`“${speechSample}” ${say.farewell}`);
   } else {
-    paragraphs.push('다음에 다시 길 위에서 마주칠 날을 기다리겠습니다.');
+    paragraphs.push(say.until);
   }
 
-  const closing = prof?.closing || (entry.fromKind === 'institution' ? '이상 서한을 마칩니다.' : '무사하시길 빕니다.');
+  const closing = prof?.closing || (entry.fromKind === 'institution' ? '이상 서한을 마칩니다.' : say.closing);
   const signature = entry.from;
-  const postscript = entry.enclosed ? '작은 물건을 함께 넣었으니 챙겨 두세요.' : '';
+  const postscript = entry.enclosed ? say.enclosed : '';
   const gist = `${entry.from}: ${(mustLines[0] || entry.kind).slice(0, 44)}`;
 
   return {
@@ -1528,6 +1533,18 @@ export function buildFallbackLetter(state, entry) {
     writtenAt: state?.clock?.elapsedMinutes ?? 0,
   };
 }
+
+// 모델 없이 쓰는 기본 편지의 말씨별 문장(mail-data.js의 register).
+const FALLBACK_LINES = Object.freeze({
+  banmal: {received: '보내 준 편지 잘 받았어.', news: '에서 소식 전해.', farewell: '몸 성히 다음 걸음 이어 가.',
+    until: '다음에 또 길에서 보자.', closing: '몸 조심해.', enclosed: '작은 거 하나 같이 넣었어. 챙겨 둬.'},
+  dialect: {received: '보내 준 편지 잘 받았데이.', news: '에서 소식 전한데이.', farewell: '몸 성히 다음 걸음 이어 가래이.',
+    until: '다음에 또 길에서 보재이.', closing: '몸 조심하래이.', enclosed: '작은 거 하나 같이 넣었다. 챙겨 두래이.'},
+  polite: {received: '보내 주신 편지 잘 받았어요.', news: '에서 소식 전해요.', farewell: '몸 성히 다음 걸음 이어 가세요.',
+    until: '다음에 또 길에서 봬요.', closing: '무사하시길 바라요.', enclosed: '작은 물건 하나 같이 넣었어요. 챙겨 두세요.'},
+  formal: {received: '보내 주신 편지를 잘 받았습니다.', news: '에서 소식을 전합니다.', farewell: '모쪼록 몸 성히 다음 걸음을 이어 가시길 바랍니다.',
+    until: '다음에 다시 길 위에서 뵙기를 기다리겠습니다.', closing: '무사하시길 빕니다.', enclosed: '작은 물건을 함께 넣었으니 챙겨 두십시오.'},
+});
 
 export function cachedMailBody(state, mailId) {
   const body = mailState(state).bodies?.[mailId];
