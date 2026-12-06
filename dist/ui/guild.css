@@ -1,0 +1,164 @@
+/* 등반자 길드 — 길드 창구 창(게시판·장부·회보), 붉은 핀 알림, 구조 단계 띠, 구조 행동 칸.
+   GUILD-PLAN.md 10절 시안. 리뉴얼 결의 색과 글꼴을 쓰고, 예전 결에서는 같은 값의 대체 색을 쓴다. */
+.guild-window {
+  --gw-bg:var(--d3-gp,#1E1814); --gw-ln:var(--d3-ln,#6A5847); --gw-ls:var(--d3-ls,#3A2E25);
+  --gw-t1:var(--d3-t1,#EFE6D6); --gw-t2:var(--d3-t2,#C9BBA5); --gw-t3:var(--d3-t3,#A69782);
+  --gw-em:var(--d3-em,#FF6E20); --gw-pin:#E0704F; --gw-pp:var(--d3-pp,#E9DFC8); --gw-ink:var(--d3-pp-ink,#241C17);
+  --gw-ink2:var(--d3-pp-ink2,#4C4032); --gw-ppl:var(--d3-pp-ln,#CBBFA6); --gw-rust:var(--d3-em-ink,#96400A);
+  --gw-disp:var(--d3-disp,"Eulyoo1945","Noto Serif KR",serif); --gw-num:var(--d3-num,"Playfair Display",serif);
+  display:flex; flex-direction:column; min-height:100%; color:var(--gw-t1); font-size:13px; line-height:1.55;
+}
+.guild-window button { font:inherit; color:inherit; }
+.guild-away { margin:18px 20px; color:var(--gw-t2); }
+
+.guild-head { display:flex; align-items:center; gap:14px; padding:14px 22px 12px; border-bottom:1px solid var(--gw-ls); }
+.guild-head-crest { color:var(--gw-em); display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--gw-ln); flex:none; }
+.guild-head-crest svg { width:20px; height:20px; }
+.guild-head-text { display:flex; flex-direction:column; min-width:0; flex:1; }
+.guild-head-k { font-size:11.5px; color:var(--gw-t3); }
+.guild-head-text b { font-family:var(--gw-disp); font-size:19px; font-weight:600; line-height:1.3; }
+.guild-head-note { font-size:12px; color:var(--gw-t2); }
+.guild-stamp-mini { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:50%; border:1.5px solid var(--gw-rust);
+  color:#D8743A; font-family:var(--gw-disp); font-size:12px; transform:rotate(-8deg); flex:none; }
+
+.guild-tabs { display:flex; gap:26px; padding:0 22px; border-bottom:1px solid var(--gw-ls); }
+.guild-tabs button { height:42px; padding:0 2px; border:0; border-bottom:2px solid transparent; background:none; color:var(--gw-t2); font-size:14px;
+  display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.guild-tabs button[aria-selected="true"] { color:var(--gw-em); border-bottom-color:var(--gw-em); }
+.guild-tab-pin { color:var(--gw-pin); display:inline-flex; }
+.guild-body { flex:1; min-height:0; }
+
+.guild-btn { height:36px; padding:0 16px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--gw-ln);
+  background:transparent; color:var(--gw-t1); font-size:13px; white-space:nowrap; cursor:pointer; }
+.guild-btn:hover:not(:disabled) { border-color:var(--gw-em); }
+.guild-btn.is-primary { background:var(--gw-em); border-color:var(--gw-em); color:#1B1512; font-weight:600; }
+.guild-btn:disabled { opacity:.45; cursor:not-allowed; }
+
+/* 게시판 */
+.guild-board { display:grid; grid-template-columns:minmax(0,1fr) 390px; min-height:100%; }
+.guild-list { padding:14px 18px 20px 22px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.guild-gh { display:flex; align-items:baseline; gap:10px; margin-top:8px; }
+.guild-gh b { font-family:var(--gw-disp); font-size:16px; font-weight:600; }
+.guild-gh span { font-family:var(--gw-num); font-style:italic; font-size:13px; color:var(--gw-t3); }
+.guild-gh em { margin-left:auto; font-style:normal; font-size:12px; color:var(--gw-t3); }
+.guild-empty { margin:2px 0 4px; font-size:12.5px; color:var(--gw-t3); }
+.guild-card { display:flex; flex-direction:column; gap:6px; width:100%; padding:11px 14px 12px 16px; text-align:left; border:1px solid var(--gw-ln);
+  background:rgba(36,28,23,.55); cursor:pointer; }
+.guild-card:hover { border-color:#8E7A63; }
+.guild-card.is-selected { border-color:var(--gw-em); box-shadow:0 0 0 1px var(--gw-em); }
+.guild-card-top { display:flex; flex-wrap:wrap; gap:6px; }
+.guild-card-t { font-size:14px; font-weight:600; line-height:1.4; }
+.guild-card-d { font-size:12px; color:var(--gw-t2); }
+.guild-card-foot { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gw-t2); }
+.guild-card-foot em { margin-left:auto; font-style:normal; color:var(--gw-t3); }
+.guild-kind { display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 7px; border:1px solid var(--gw-ln); font-size:11px; color:var(--gw-t2); white-space:nowrap; }
+.guild-kind.is-pin { border-color:#C8553A; color:#F08A6A; }
+.guild-kind.is-named { border-color:var(--gw-em); color:var(--gw-em); }
+.guild-kind.is-status { border-color:#7B8F62; color:#B9CC97; }
+.guild-face { width:30px; height:30px; object-fit:cover; object-position:50% 12%; border:1px solid var(--gw-ln); display:block; flex:none; }
+.guild-mini { width:22px; height:22px; object-fit:cover; object-position:50% 12%; border:1px solid var(--gw-ln); display:inline-block; vertical-align:middle; flex:none; }
+.guild-regulars { display:flex; flex-wrap:wrap; gap:8px 14px; padding-bottom:10px; border-bottom:1px solid var(--gw-ls); }
+.guild-regular { display:inline-flex; align-items:center; gap:8px; }
+.guild-regular b { display:block; font-size:12.5px; font-weight:600; line-height:1.25; }
+.guild-regular small { display:block; font-size:11px; color:var(--gw-t3); line-height:1.25; }
+.guild-regular.is-away { opacity:.55; }
+.guild-regular.is-party small { color:var(--gw-em); }
+
+/* 양피지 */
+.guild-parch { position:relative; background:var(--gw-pp); color:var(--gw-ink); }
+.guild-parch-in { display:flex; flex-direction:column; gap:10px; padding:20px 22px 22px; }
+.guild-ph { font-family:var(--gw-num); font-style:italic; font-size:16px; color:#6B5E4C; }
+.guild-ptitle { margin:0; font-family:var(--gw-disp); font-weight:600; font-size:22px; line-height:1.35; color:var(--gw-ink); }
+.guild-pnote { margin:0; font-size:12.5px; color:var(--gw-ink2); }
+.guild-kv { display:grid; grid-template-columns:62px 1fr; column-gap:12px; margin:0; font-size:12.5px; }
+.guild-kv dt { color:#6B5E4C; padding:6px 0; border-top:1px solid var(--gw-ppl); font-size:12px; }
+.guild-kv dd { margin:0; padding:6px 0; border-top:1px solid var(--gw-ppl); color:var(--gw-ink); }
+.guild-parch-foot { display:flex; gap:8px; justify-content:flex-end; margin-top:4px; }
+.guild-parch .guild-btn { border-color:#8E7F68; color:var(--gw-ink); }
+.guild-parch .guild-btn.is-primary { color:#1B1512; border-color:var(--gw-em); }
+.guild-detail { min-height:100%; }
+
+.guild-steps { display:flex; align-items:center; flex-wrap:wrap; margin:0; padding:0; list-style:none; }
+.guild-steps li { display:flex; align-items:center; gap:7px; font-size:12.5px; color:#8A7B66; white-space:nowrap; }
+.guild-steps li + li::before { content:""; width:18px; height:1px; background:#B5A78E; margin:0 9px; }
+.guild-steps i { width:9px; height:9px; transform:rotate(45deg); border:1px solid #9A8B73; display:inline-block; }
+.guild-steps li.is-done { color:var(--gw-ink2); }
+.guild-steps li.is-done i { background:#9A8B73; }
+.guild-steps li.is-now { color:var(--gw-rust); font-weight:600; }
+.guild-steps li.is-now i { background:var(--gw-em); border-color:var(--gw-em); }
+
+/* 장부 */
+.guild-ledger { display:grid; grid-template-columns:minmax(0,1fr) 390px; min-height:100%; }
+.guild-ledger-left { padding:16px 20px 22px 22px; display:flex; flex-direction:column; gap:18px; }
+.guild-sec { margin:0 0 8px; font-family:var(--gw-disp); font-size:16px; font-weight:600; display:flex; gap:8px; align-items:baseline; }
+.guild-sec em { font-style:normal; font-family:var(--gw-num); font-size:13px; color:var(--gw-t3); }
+.guild-form { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; }
+.guild-form label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--gw-t3); }
+.guild-form select { height:36px; padding:0 8px; border:1px solid var(--gw-ln); background:rgba(27,21,18,.6); color:var(--gw-t1); font:inherit; font-size:13px; }
+.guild-help { margin:8px 0 0; font-size:12px; color:var(--gw-t3); }
+.guild-row { display:flex; gap:8px; margin-top:10px; }
+.guild-route-now { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--gw-ln); background:rgba(36,28,23,.55); }
+.guild-route-now span { font-size:12px; color:var(--gw-t3); }
+.guild-route-now b { font-size:15px; }
+.guild-route-now small { font-size:12px; color:var(--gw-t2); }
+.guild-switch { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--gw-ln); }
+.guild-switch > span { flex:1; display:flex; flex-direction:column; }
+.guild-switch small { font-size:12px; color:var(--gw-t3); }
+.guild-switch.is-on { border-color:var(--gw-em); }
+.guild-stamps { display:flex; flex-wrap:wrap; gap:12px; }
+.guild-stamp { width:78px; height:78px; border-radius:50%; border:1px dashed #4A3C30; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  color:var(--gw-t3); text-align:center; font-size:11.5px; line-height:1.25; padding:4px; }
+.guild-stamp small { font-size:10.5px; }
+.guild-stamp.is-done { border:1.5px solid var(--gw-rust); color:#D8743A; font-family:var(--gw-disp); font-weight:600; transform:rotate(-6deg); }
+.guild-ledger-right { min-height:100%; }
+.guild-sub { margin:8px 0 0; font-family:var(--gw-disp); font-size:15px; color:var(--gw-ink); }
+.guild-lines { list-style:none; margin:0; padding:0; }
+.guild-lines li { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--gw-ppl); font-size:12.5px; flex-wrap:wrap; }
+.guild-lines li small { color:#6B5E4C; font-size:11.5px; }
+.guild-lines li em { margin-left:auto; font-style:normal; color:var(--gw-rust); font-size:12px; }
+.guild-lines li.is-empty { color:#8A7B66; }
+.guild-gazette-wait { margin:22px; }
+
+/* 장면: 알림·단계 띠·구조 행동 */
+.guild-banner svg { vertical-align:-2px; }
+.guild-strip { display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin:0 0 10px; padding:10px 14px;
+  background:var(--d3-pp,#E9DFC8); color:var(--d3-pp-ink,#241C17); border-left:3px solid var(--d3-em,#FF6E20); }
+.guild-strip-main { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.guild-strip-kicker { font-size:11.5px; color:#6B5E4C; display:inline-flex; align-items:center; gap:5px; }
+.guild-strip-main strong { font-family:var(--d3-disp,"Noto Serif KR",serif); font-size:15px; font-weight:600; }
+.guild-strip-side { display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:12px; }
+.guild-strip-pair { display:inline-flex; align-items:center; gap:8px; color:#4C4032; }
+.guild-strip-pair b { display:block; font-size:12.5px; color:var(--d3-pp-ink,#241C17); }
+.guild-strip-pair.is-solo { color:var(--d3-em-ink,#96400A); }
+.guild-strip-next { color:var(--d3-em-ink,#96400A); font-weight:600; }
+.guild-steps.is-compact li { font-size:11.5px; }
+.guild-acts { border:1px solid var(--d3-ln,#6A5847); background:rgba(27,21,18,.92); color:var(--d3-t1,#EFE6D6); display:flex; flex-direction:column; margin:0 0 10px; }
+.guild-acts header { height:38px; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--d3-ls,#3A2E25); }
+.guild-acts-title { font-family:var(--d3-disp,"Noto Serif KR",serif); font-size:14px; font-weight:600; }
+.guild-acts-step { font-size:12px; color:var(--d3-t3,#A69782); }
+.guild-acts-route { margin-left:auto; font-size:11.5px; color:var(--d3-em,#FF6E20); }
+.guild-arow { min-height:36px; display:flex; align-items:center; gap:10px; padding:6px 12px 6px 14px; border:0; border-bottom:1px solid var(--d3-ls,#3A2E25);
+  background:transparent; color:inherit; text-align:left; cursor:pointer; width:100%; }
+.guild-arow:last-child { border-bottom:0; }
+.guild-arow:hover:not(:disabled), .guild-arow:focus-visible { background:rgba(255,110,32,.08); box-shadow:inset 2px 0 0 var(--d3-em,#FF6E20); }
+.guild-arow:disabled { opacity:.5; cursor:not-allowed; }
+.guild-arow-k { flex:none; width:58px; font-size:12px; color:var(--d3-t3,#A69782); }
+.guild-arow.is-talk .guild-arow-k { color:var(--d3-em,#FF6E20); }
+.guild-arow-x { flex:1; min-width:0; font-size:13px; }
+.guild-tag { flex:none; height:20px; padding:0 7px; border:1px solid var(--d3-ln,#6A5847); color:var(--d3-t2,#C9BBA5); font-size:11px; display:inline-flex; align-items:center; white-space:nowrap; }
+.guild-tag.is-go { border-color:var(--d3-em,#FF6E20); color:var(--d3-em,#FF6E20); }
+.guild-tag.is-time { border-style:dashed; }
+.guild-parch .guild-acts { margin-top:4px; }
+
+/* 장면의 길드 창구 단추 */
+.guild-open { position:relative; }
+.guild-open svg { flex:none; }
+.guild-pin-badge { display:inline-flex; color:#F08A6A; margin-left:2px; }
+
+@media (max-width: 900px) {
+  .guild-board, .guild-ledger { grid-template-columns:1fr; }
+  .guild-form { grid-template-columns:1fr; }
+}
+
+/* 리뉴얼 결은 창 안의 제목을 밝은 글자로 칠한다. 양피지 위 제목은 먹색으로 되돌린다. */
+.guild-window .guild-parch :is(h3,h4), html[data-visual-theme] .play-window .guild-window .guild-parch :is(h3,h4) { color:var(--gw-ink); }

@@ -54,7 +54,16 @@ export function fieldKitLauncher(state) {
     contentHTML:pixel(kitArt('book'),'kit-launch-art',32,16)+'<span><strong>현장 수첩</strong><small>'+visibleSummary+'</small></span>'});
 }
 
-export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot}, button) {
+// 길드 창구의 행선지 적기: 단추가 속한 양식의 고른 값(행선지·귀환 예정)을 함께 보낸다.
+function guildFormSelection(button) {
+  const form = button?.dataset?.guildForm ? button.closest('[data-guild-form-host]') : null;
+  if (!form) return {};
+  const to = form.querySelector('[data-guild-field="to"]')?.value;
+  const due = form.querySelector('[data-guild-field="due"]')?.value;
+  return {...(to ? {id:to} : {}), ...(due ? {choice:due} : {})};
+}
+
+export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot,choice}, button) {
   return {
     type, id, expectedRevision: Number(revision), tradeDay, shopPlace, shopId,
     ...(role ? {role} : {}),
@@ -62,6 +71,8 @@ export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId
     ...(quantity != null && quantity !== '' ? {quantity: Number(quantity)} : {}),
     ...(tierId ? {tierId} : {}),
     ...(person ? {person} : {}),
+    ...(choice ? {choice} : {}),
+    ...guildFormSelection(button),
     ...supplySelection(button),
   };
 }

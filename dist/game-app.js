@@ -71,6 +71,7 @@ import './ui/d3-home.js';
 import {openingSkeletonMarkup, replySkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
+import {guildWindowView} from './ui/guild.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay} from './game/cats.js';
@@ -123,9 +124,10 @@ const infoPanels = {
   get field() { return renewalWindows() ? ['보급','stack','소식 · 상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
   atlas:['자료·발견 도감','book','발견 기록'],
   cat:['뒤뜰','star','고양이와 텃밭'],
+  guild:['길드 창구','stack','게시판 · 장부 · 회보'],
 };
 // 스타일 가이드의 창 규격: L 1060×720, XL 1180×760.
-const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], cat:[1180,760]});
+const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], cat:[1180,760], guild:[1180,760]});
 bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
 // 리뉴얼: 탑의 새 층이나 마을에 처음 들어서면 표제를 잠깐 띄운다(저장 기록마다 장소별로 한 번).
 function announceChapter(previousPlace) {
@@ -217,6 +219,8 @@ const answerCache = createAnswerCache();
 const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','news','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
+// 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
+let guildTab = 'board', guildPick = null;
 startCatNest();
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
@@ -1739,6 +1743,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     }
     case 'atlas': body = atlasWindowView(state); break;
     case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore}); break;
+    case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick}); break;
     default: return;
   }
   body = renewalCopy(body);
@@ -1886,7 +1891,9 @@ async function transactField(button) {
       if (fieldShopItem === id) fieldShopItem = null;
     }
   }
-  if (type === 'accept' || type === 'wev-accept') sfx.play('questAccept');
+  if (type === 'accept' || type === 'wev-accept' || type === 'guild-rescue-accept') sfx.play('questAccept');
+  else if (type === 'guild-rescue-step') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
+  else if (type.startsWith('guild-')) sfx.play(type === 'guild-greet' || type === 'guild-register' ? 'questClaim' : 'click');
   else if (type === 'cancel' || type === 'wev-abandon') sfx.play('questCancel');
   else if (type.startsWith('wev-')) sfx.play('click');
   else if (type === 'job-step') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
@@ -1903,7 +1910,7 @@ async function transactField(button) {
   const retainFocus = host ? host.contains(document.activeElement) : !windowLayer.contains(document.activeElement);
   fieldFeedback = receipt;
   show();
-  const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'현장 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정'}[type];
+  const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'현장 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
   if (!retainFocus) return;
   if (host) {
@@ -3496,6 +3503,17 @@ document.addEventListener('click',async event => {
   }
   if (fieldHost && action === 'kit-shop-item') return selectFieldShopItem(id,fieldHost);
   if (action === 'field-action') return transactField(button);
+  if (action === 'guild-tab' || action === 'guild-pick') {
+    if (action === 'guild-tab') guildTab = ['board','ledger','gazette'].includes(id) ? id : 'board';
+    else guildPick = id;
+    sfx.play('click');
+    const host = playWindows.get('guild');
+    if (host) {
+      renderInfoWindow('guild',host);
+      host.querySelector(action === 'guild-tab' ? '[data-act="guild-tab"][aria-selected="true"]' : `[data-act="guild-pick"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+    }
+    return;
+  }
   if (action === 'cat-more' || action === 'yard-zone') {
     if (action === 'cat-more') catMore = catMore === id ? null : id;
     else yardZone = id;

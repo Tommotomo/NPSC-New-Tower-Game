@@ -1,3 +1,4 @@
+import {guildRouteCovers} from './guild-route.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {effectiveStat,trainingMpDiscount,VITAL_GAIN_PER_MILESTONE} from './stat-growth.js';
@@ -97,11 +98,14 @@ export function combatVictoryBonus(floor) {
 export function retreatOutcome(state,target,crisis) {
   const coins=Number.isSafeInteger(state.field?.coins) ? state.field.coins : 0;
   const recoveredHp=crisis ? target.maxHp : Math.min(target.maxHp,target.hp+Math.ceil(target.maxHp*0.3));
-  const coinLoss=crisis ? Math.min(50,Math.floor(coins*0.1)) : 0;
+  // 길드에 행선지를 적고 떠난 길이면 길드가 어디로 찾으러 갈지 알아서 구조비가 절반이다.
+  const fullLoss=crisis ? Math.min(50,Math.floor(coins*0.1)) : 0;
+  const routeHalf=fullLoss>0 && guildRouteCovers(state);
+  const coinLoss=routeHalf ? Math.floor(fullLoss/2) : fullLoss;
   const hpPool=playResource(state,'hp');
   const recoveryHp=crisis && hpPool.current===0 && hpPool.maximum!=null
     ? Math.max(1,Math.ceil(hpPool.maximum*0.2)) : 0;
-  return {recoveredHp,resetEnemy:recoveredHp>=target.maxHp,coinLoss,recoveryHp};
+  return {recoveredHp,resetEnemy:recoveredHp>=target.maxHp,coinLoss,recoveryHp,...(routeHalf ? {routeHalf} : {})};
 }
 
 export function applyCombatRetreat(state,tactic) {
@@ -777,7 +781,7 @@ function combatRetreatAction(state,target) {
     : '적 HP '+retreat.recoveredHp+'/'+target.maxHp+'로 회복';
   const penaltyParts=[
     enemyNote,
-    retreat.coinLoss>0 && '구조비 동화 −'+retreat.coinLoss+'닢',
+    retreat.coinLoss>0 && '구조비 동화 −'+retreat.coinLoss+'닢'+(retreat.routeHalf ? ' (행선지 기록 · 절반)' : ''),
     retreat.recoveryHp>0 && '0층 응급 처치 HP +'+retreat.recoveryHp,
   ].filter(Boolean);
   return {

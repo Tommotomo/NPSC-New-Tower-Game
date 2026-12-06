@@ -1,3 +1,4 @@
+import {GUILD_DISTRICTS} from '../dist/game/guild-districts.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -38,7 +39,10 @@ const travel=(s,to)=>{ for (const place of route(s.place,to)) step(s,{kind:'move
 
 test('every outer town has two to five districts from the design model, and every tagged event lives in its own town', () => {
   // 설계 모형에는 있지만 아직 지도에 없는 마을(바람말)은 장소가 생길 때 함께 열린다.
-  const towns=new Set(DISTRICTS.map(d=>d.town).filter(town=>placeById[town]));
+  // 네 도시(종문성·노을쇠·돛나루·물버들뜰)는 아직 길드 지부 한 구역만 있다(GUILD-PLAN.md 2.1).
+  const guildOnly=new Set(GUILD_DISTRICTS.map(d=>d.town));
+  for (const town of guildOnly) assert.deepEqual(districtsOf(town).map(d=>d.id),[town+'.guild'],town);
+  const towns=new Set(DISTRICTS.map(d=>d.town).filter(town=>placeById[town] && !guildOnly.has(town)));
   assert.ok(towns.size>=11);
   for (const town of towns) {
     const list=districtsOf(town);
@@ -161,7 +165,7 @@ test('the map draws district chips beside the picked town and marks where the cl
   assert.match(html,/floor-map__district is-picked" data-district="cloudanchor.nets"/);
   // 고르지 않은 마을에는 구역 칸을 그리지 않는다.
   const other=renderMap({places:mapPlaces(s),current:s.place,visited:s.visited,selected:'sailport',view:'map',state:s});
-  assert.ok(!other.includes('data-district='));
+  assert.ok(!other.includes('data-district="cloudanchor.'));
 });
 
 test('typing a walk to a named district moves there; questions and other towns do not', () => {

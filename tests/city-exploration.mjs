@@ -9,7 +9,8 @@ import {statusData} from '../dist/ui/status-data.js';
 const play = (state, command, ai=false) => advanceScene(state,{...command,expectedTurn:state.turn},ai);
 const move = (s,place) => play(s,{kind:'move',place});
 const visit = (s,discovery,ai) => play(s,{kind:'discover',discovery},ai);
-const options = s => cityActions(s).map(o=>o.id);
+// 마을 안 구역 이동(길드 지부 등)은 사건 고리와 따로 움직이므로 빼고 본다.
+const options = s => cityActions(s).map(o=>o.id).filter(id=>!id.startsWith('district:'));
 const bottle = s => fieldView(s).bag.filter(o=>o.id==='item.city.soup-bottle');
 const events = s => s.log.filter(line=>line.cityEvent).map(line=>line.cityEvent);
 

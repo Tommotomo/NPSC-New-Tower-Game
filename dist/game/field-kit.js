@@ -11,6 +11,8 @@ import {dungeonExplorationItemUse,useDungeonExplorationSupply} from './dungeon-e
 import {captureTurnDomain,recordTurnCheckpoint} from './turn-rewind.js';
 import {WORLD_EVENT_ACTIONS,performWorldEventAction,validWorldEvents} from './world-events.js';
 import {validMail} from './mail.js';
+import {GUILD_ACTIONS,performGuildAction,validGuild} from './guild.js';
+import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
 import {
   dungeonOreItems,
   enhanceEquipment,
@@ -104,7 +106,7 @@ const prefix = 'item.field.';
 export const MAX_DAILY_SPECIALTY_BUY = 5;
 const dungeonItems = [...dungeonGoods,dungeonKnot];
 const dungeonItemIds = new Set(dungeonItems.map(item=>item.id));
-const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...labItems,...MANA_STONES,...jobKeepsakeItems];
+const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...labItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS];
 const towerItemsById = new Map(towerBagItems.map(item=>[item.id,item]));
 function decorateItem(item) {
   const meta = itemCategoryMeta(item);
@@ -576,6 +578,7 @@ export function validField(state) {
   }
   if (f.worldEvents !== undefined && !validWorldEvents(f.worldEvents)) return false;
   if (f.mail !== undefined && !validMail(f.mail)) return false;
+  if (f.guild !== undefined && !validGuild(f.guild)) return false;
   if (!validEnhancements(f.enhancements) || !validMinedFloors(f.minedFloors)) return false;
   if (!validTraining(f.training) || !validElixirs(f.elixirs) || !validFacilities(f.facilities)
       || !validSupplyDay(f.lastSupplyDay) || !validCompanionBonuses(f.companionBonuses)) return false;
@@ -1092,7 +1095,7 @@ function dispatchDungeonCrow(s,cargo) {
     sale:{merchant:'던전 입구',price:total,cargo:delivery.map(({id,quantity,price})=>({id,quantity,price}))}};
 }
 
-export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot}={}) {
+export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice}={}) {
   // 종루 소식판은 전투 중에도 읽고 고를 수 있다. 턴과 게임 시간을 쓰지 않는다.
   if (WORLD_EVENT_ACTIONS.includes(type)) {
     const result=performWorldEventAction(s,{type,id,role,expectedRevision});
@@ -1304,6 +1307,12 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       message = text;
       extra = details;
     }
+  } else if (GUILD_ACTIONS.includes(type)) {
+    // 등반자 길드: 지점 도장, 행선지 적기, 구조 명부와 구조 의뢰 (GUILD-PLAN.md).
+    const result=performGuildAction(s,{type,id,choice});
+    message=result.text;
+    extra=result.extra;
+    if (result.settled) questParticipants=[...travellingParty(s)];
   } else if (['accept','claim','job-step'].includes(type) && jobQuestById.has(id)) {
     const result=performJobQuestAction(s,{type,id,role});
     message=result.text;

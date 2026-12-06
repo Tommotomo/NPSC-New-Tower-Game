@@ -48,6 +48,11 @@ function busy(state,name) {
   return ledger(state).scheduled.some(goal=>goal.names.includes(name));
 }
 
+// 독립 활동 중인 인물. 길드 구조 짝처럼 다른 일에 부를 수 있는지 볼 때 쓴다.
+export function npcOnActivity(state,name) {
+  return busy(state,name);
+}
+
 function craftCost(names) {
   return names.some(name=>craftNames.has(name)) ? 1 : 0;
 }

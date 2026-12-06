@@ -1,5 +1,6 @@
 // 편지 시스템 핵심 규칙: 저장 구조·이관·우편 거점·배달 시간·받는 이·편지 쓰기·수신 발생·약속·동봉·기본 서술·일지/장면 연결.
 // 언제 누구에게서 무엇이 오는지, 동봉품·약속·호감은 모두 이 모듈(게임)이 결정한다. 모델은 본문만 쓴다.
+import {guildRescueLetters} from './guild.js';
 import {placeById, PLACES} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {towerNpcs} from './tower-npc-data.js';
@@ -1046,6 +1047,34 @@ function processResidentLetters(state, now) {
   }
 }
 
+// 길드 구조로 데려온 사람의 서툰 감사 편지. 구조 한 건에 한 통, 인계 사흘 뒤에 닿는다.
+function processGuildRescueLetters(state, now) {
+  const mail = mailState(state);
+  for (const letter of guildRescueLetters(state)) {
+    const key = `guild-rescue:${letter.id}`;
+    if (mail.meta.seededTriggers.includes(key)) continue;
+    const arriveAt = letter.minute + 3 * 1440;
+    const sentAt = Math.min(now, letter.minute + 2 * 1440);
+    markTrigger(mail, key);
+    pushInboxOnce(state, {
+      id: deterministicMailId(state.id, letter.sender, key, 0),
+      kind: 'resident',
+      from: letter.sender,
+      fromKind: 'resident',
+      fromPlace: letter.placeName,
+      cause: key,
+      sentAt,
+      arriveAt: Math.max(arriveAt, sentAt + 60),
+      must: letter.must,
+      enclosed: null,
+      appointment: null,
+      openedAt: null,
+      envelopeDesc: '귀퉁이가 접힌 누런 종이 봉투. 길드 지부 주소 위에 이름이 두 번 고쳐 적혀 있다.',
+      tone: '소박하고 서툰 감사',
+    });
+  }
+}
+
 function processTowerNpcCelebrations(state, now) {
   const mail = mailState(state);
   const cleared = new Set(state.tower?.clearedFloors || []);
@@ -1394,6 +1423,7 @@ export function syncMailState(state, itemResolver = null) {
   processOutboxDeliveries(state, now, itemResolver);
   processTriggerLetters(state, now, today);
   processResidentLetters(state, now);
+  processGuildRescueLetters(state, now);
   processTowerNpcCelebrations(state, now);
   processInstitutionMail(state, now);
   processGreetingLetters(state, now, today);

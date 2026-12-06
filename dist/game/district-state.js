@@ -2,10 +2,11 @@
 // 쓰므로 다른 게임 모듈을 불러오지 않는다. 행동과 장면은 districts.js에 있다.
 import {DISTRICTS} from './district-data.js';
 import {HIDDEN_DISTRICTS} from './hidden-districts.js';
+import {GUILD_DISTRICTS} from './guild-districts.js';
 
 export const DISTRICT_FIRST_VISIT_XP = 10;
-// 설계 모형에서 만든 구역과 숨은 장소의 구역을 함께 쓴다.
-export const ALL_DISTRICTS = Object.freeze([...DISTRICTS, ...HIDDEN_DISTRICTS]);
+// 설계 모형에서 만든 구역과 숨은 장소의 구역, 네 도시의 길드 지부를 함께 쓴다.
+export const ALL_DISTRICTS = Object.freeze([...DISTRICTS, ...HIDDEN_DISTRICTS, ...GUILD_DISTRICTS]);
 const known = new Set(ALL_DISTRICTS.map(d => d.id));
 
 export function validDistrictPresence(tower) {

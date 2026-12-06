@@ -1,0 +1,257 @@
+// 등반자 길드 화면 (GUILD-PLAN.md 10절 시안). 길드 창구 창(게시판·장부·회보), 장면의 붉은 핀 알림,
+// 구조 단계 띠와 구조 행동 칸. 상태를 바꾸는 단추는 모두 field-action으로 보낸다.
+import {escapeHTML as h, renderButton} from './shared.js';
+import {placeById} from '../game/data.js';
+import {formatMoney} from '../game/currency.js';
+import {EXTRA_NPC_PORTRAIT, localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
+import {
+  RESCUE_STEP_NAMES, currentGuildBranch, withSubject, guildBadge, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard,
+} from '../game/guild.js';
+import {visibleBoardQuests} from '../game/board-quests.js';
+
+export const GUILD_TABS = Object.freeze([['board', '게시판'], ['ledger', '장부'], ['gazette', '회보']]);
+
+const PIN = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 5 3 3H7l3-3z"/><path d="M12 11v10"/></svg>';
+const CREST = '<svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3 27 7v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"/><path d="M11 15l4 4 7-8"/></svg>';
+
+function face(name, className = 'guild-face') {
+  const src = npcPortraitUrl(name);
+  const local = src ? localNpcPortrait(src) || src : EXTRA_NPC_PORTRAIT;
+  return `<img class="${className}" src="${h(local)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+}
+
+function act(command, id, revision, label, {extra = '', className = 'guild-btn', disabled = false, choice = ''} = {}) {
+  return renderButton({action:'field-action', className,
+    attrs:`data-command="${h(command)}" data-id="${h(id)}" data-revision="${h(revision)}"${choice ? ` data-choice="${h(choice)}"` : ''}${extra}${disabled ? ' disabled' : ''}`,
+    contentHTML:`<span>${h(label)}</span>`});
+}
+
+function diamonds(steps, compact = false) {
+  return `<ol class="guild-steps${compact ? ' is-compact' : ''}" aria-label="구조 단계">${steps.map(step =>
+    `<li class="${step.done ? 'is-done' : step.now ? 'is-now' : ''}"><i aria-hidden="true"></i><span>${h(step.name)}</span></li>`).join('')}</ol>`;
+}
+
+// ---------------------------------------------------------------- 장면
+
+// 지점에 있으면 「길드 창구」 단추. 새 붉은 핀이 있으면 핀 표시를 붙인다.
+export function guildSceneButton(state) {
+  if (!currentGuildBranch(state)) return '';
+  const badge = guildBadge(state);
+  return renderButton({action:'open-panel', className:'tower-btn secondary linked-action-btn guild-open',
+    attrs:`data-id="guild" aria-haspopup="dialog" title="길드 창구 · 게시판 · 장부 · 회보"${badge ? ' data-guild-pin="true"' : ''}`,
+    contentHTML:`${CREST}<span>길드 창구</span>${badge ? `<span class="guild-pin-badge" aria-label="붉은 핀">${PIN}</span>` : ''}`});
+}
+
+// 장면 위의 길드 알림: 새 붉은 핀, 구한 사람의 인사, 맡은 구조의 단계 띠.
+export function guildSceneBanners(state, {actions = true} = {}) {
+  const revision = state.field?.revision ?? 0;
+  const parts = [];
+  const notice = guildPinNotice(state);
+  if (notice) parts.push(`<div class="scene-mail-banner guild-banner" role="status"><span>${PIN} ${h(notice.text)}</span>${
+    currentGuildBranch(state) ? renderButton({action:'open-panel', className:'scene-mail-banner-btn', attrs:'data-id="guild"', contentHTML:'게시판 보기'}) : ''}${
+    act('guild-pin-seen', notice.id, revision, '알겠다', {className:'scene-mail-banner-btn'})}</div>`);
+  const greeting = guildGreeting(state);
+  if (greeting) parts.push(`<div class="scene-mail-banner guild-banner is-greeting" role="status"><span>✦ ${h(withSubject(greeting.name))} 길에서 손을 흔든다. ${h(greeting.floor)}층에서 데려온 사람이다.</span>${
+    act('guild-greet', greeting.id, revision, '인사를 받는다', {className:'scene-mail-banner-btn'})}</div>`);
+  const active = guildRescueBoard(state).active;
+  if (active) parts.push(rescueStrip(active) + (actions && active.here && active.choices.length ? rescueActions(state, active) : ''));
+  return parts.join('');
+}
+
+function rescueStrip(active) {
+  const next = active.nextStep ? RESCUE_STEP_NAMES[active.nextStep - 1] : '';
+  return `<section class="guild-strip" aria-label="길드 구조 의뢰 진행">
+    <div class="guild-strip-main">
+      <span class="guild-strip-kicker">${PIN} 구조 의뢰 · ${h(active.floorName)}</span>
+      <strong>${h(active.person.name)} — ${h(active.kindName)}</strong>
+      ${diamonds(active.steps, true)}
+    </div>
+    <div class="guild-strip-side">
+      ${active.solo ? '<span class="guild-strip-pair is-solo">혼자 간다</span>' : `<span class="guild-strip-pair">${face(active.partner, 'guild-mini')}<span>구조 짝<b>${h(active.partner)}</b></span></span>`}
+      <span class="guild-strip-next">${next ? `다음 · ${h(next)}${active.here ? '' : ` — ${h(active.where)}`}` : ''}</span>
+    </div>
+  </section>`;
+}
+
+// 구조 행동 칸. 지금 단계를 할 수 있는 자리에서만 보인다.
+export function rescueActions(state, active = guildRescueBoard(state).active) {
+  if (!active || !active.here || !active.choices.length) return '';
+  const revision = state.field?.revision ?? 0;
+  const stepName = RESCUE_STEP_NAMES[active.nextStep - 1];
+  return `<section class="guild-acts" aria-label="구조 행동">
+    <header><span class="guild-acts-title">구조 행동</span><span class="guild-acts-step">${h(active.nextStep)} / 4 · ${h(stepName)}</span>${active.route && active.nextStep === 3 ? `<span class="guild-acts-route">${h(active.route.label)}</span>` : ''}</header>
+    ${active.choices.map(choice => renderButton({action:'field-action', className:'guild-arow'+(choice.talk ? ' is-talk' : ''),
+      attrs:`data-command="guild-rescue-step" data-id="${h(active.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
+      contentHTML:`<span class="guild-arow-k">${choice.talk ? '짝에게' : h(stepName)}</span><span class="guild-arow-x">${h(choice.label)}</span>${choice.tags.map((tag, index) =>
+        `<span class="guild-tag${index === 0 && /−/.test(tag) ? ' is-go' : ''}">${h(tag)}</span>`).join('')}<span class="guild-tag is-time">${h(choice.minutes)}분</span>`})).join('')}
+  </section>`;
+}
+
+// ---------------------------------------------------------------- 창구 창
+
+export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
+  const view = guildCounterView(state);
+  if (!view.open) {
+    const active = view.rescue.active;
+    return `<div class="guild-window is-away"><p class="guild-away">길드 창구는 0층 문턱도시 본부와 도시의 길드 지부(종문성·노을쇠·돛나루·물버들뜰), 네갈래 출장소에 있다. 마을 어귀에서 구역 이동으로 지부에 들어가 줘.</p>${
+      active ? rescueStrip(active) : ''}</div>`;
+  }
+  const tabs = `<nav class="guild-tabs" role="tablist" aria-label="길드 창구 갈피">${GUILD_TABS.map(([id, label]) =>
+    `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id}" tabindex="${tab === id ? 0 : -1}">${label}${
+      id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}</button>`).join('')}</nav>`;
+  const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteTab() : boardTab(state, view, pick);
+  return `<div class="guild-window">${branchHead(view)}${tabs}<div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
+}
+
+function branchHead(view) {
+  const branch = view.branch;
+  return `<header class="guild-head">
+    <span class="guild-head-crest">${CREST}</span>
+    <span class="guild-head-text"><span class="guild-head-k">등반자 길드 · ${h(branch.grade)}</span><b>${h(branch.name)}</b><span class="guild-head-note">${h(branch.note)}</span></span>
+    ${view.stamped ? '<span class="guild-stamp-mini" title="이 지점 도장을 받았다">도장</span>'
+    : act('guild-register', branch.id, view.revision, '등반패 내밀기', {className:'guild-btn is-primary'})}
+  </header>`;
+}
+
+function regularsRow(view) {
+  if (!view.regulars.length) return '';
+  const label = {here:'창구 근처', party:'일행', away:'독립 활동 중'};
+  return `<div class="guild-regulars" aria-label="이 지점의 단골">${view.regulars.map(person =>
+    `<span class="guild-regular is-${person.status}" title="${h(person.name + ' · ' + person.why)}">${face(person.name)}<span><b>${h(person.name)}</b><small>${h(label[person.status])}</small></span></span>`).join('')}</div>`;
+}
+
+function boardItems(state, view) {
+  const items = [];
+  const rescue = view.rescue;
+  if (rescue.active) items.push({id:rescue.active.id, group:'pin', rescue:rescue.active});
+  else if (rescue.pin) items.push({id:rescue.pin.id, group:'pin', rescue:rescue.pin});
+  for (const quest of visibleBoardQuests(state).filter(q => q.place === state.place)) {
+    items.push({id:quest.id, group:'daily', quest, status:state.field?.quests?.[quest.id] || 'open'});
+  }
+  return items;
+}
+
+function boardTab(state, view, pick) {
+  const items = boardItems(state, view);
+  const selected = items.find(item => item.id === pick) || items[0] || null;
+  const rescue = view.rescue;
+  const pinCards = items.filter(item => item.group === 'pin').map(item => rescueCard(item, selected));
+  const pinEmpty = !rescue.enrolled
+    ? `<p class="guild-empty">구조 명부에 이름이 없어 붉은 핀이 오지 않는다. ${rescue.canEnroll ? '장부 갈피에서 이름을 올릴 수 있다.' : '10층 이상 공략하면 이름을 올릴 수 있다.'}</p>`
+    : `<p class="guild-empty">지금 꽂힌 붉은 핀이 없다.${rescue.nextDay ? ' 다음 핀은 등반 ' + h(rescue.nextDay) + '일차 무렵.' : ''}</p>`;
+  const daily = items.filter(item => item.group === 'daily');
+  return `<div class="guild-board">
+    <div class="guild-list">
+      ${regularsRow(view)}
+      <div class="guild-gh"><b>붉은 핀</b><span>구조 의뢰</span><em>${rescue.enrolled ? '구조 명부 등록' : '명부 미등록'}</em></div>
+      ${pinCards.join('') || pinEmpty}
+      <div class="guild-gh"><b>일일 의뢰</b><span>${h(placeById[state.place]?.name || '')} 게시판</span><em>${daily.length}건</em></div>
+      ${daily.map(item => questCard(item, selected)).join('') || '<p class="guild-empty">오늘 이 게시판에 붙은 일일 의뢰가 없다.</p>'}
+    </div>
+    <aside class="guild-detail guild-parch" aria-label="고른 의뢰">${selected ? (selected.rescue ? rescueDetail(state, selected.rescue, view) : questDetail(selected)) : '<p class="guild-empty">고를 의뢰가 없다.</p>'}</aside>
+  </div>`;
+}
+
+function rescueCard(item, selected) {
+  const r = item.rescue;
+  return `<button type="button" class="guild-card${selected?.id === item.id ? ' is-selected' : ''}" data-act="guild-pick" data-id="${h(item.id)}" aria-pressed="${selected?.id === item.id}">
+    <span class="guild-card-top"><span class="guild-kind is-pin">${PIN}${r.accepted ? '맡은 구조' : '붉은 핀'}</span><span class="guild-kind">${h(r.floorName)}</span>${r.named ? '<span class="guild-kind is-named">이름 있는 의뢰</span>' : ''}</span>
+    <span class="guild-card-t">${h(r.person.name)} — ${h(r.kindName)}</span>
+    <span class="guild-card-d">${h(r.intro)}</span>
+    <span class="guild-card-foot">${r.solo ? '혼자 간다' : `${face(r.partner, 'guild-mini')}구조 짝 ${h(r.partner)}`}<em>${r.accepted ? h(r.steps.filter(step => step.done).length) + '/4' : h(r.branchName)}</em></span>
+  </button>`;
+}
+
+function questCard(item, selected) {
+  const q = item.quest;
+  const status = {active:'진행 중', claimed:'완료', open:''}[item.status] ?? '';
+  return `<button type="button" class="guild-card is-daily${selected?.id === item.id ? ' is-selected' : ''}" data-act="guild-pick" data-id="${h(item.id)}" aria-pressed="${selected?.id === item.id}">
+    <span class="guild-card-top"><span class="guild-kind">${h(q.reasonTag || '의뢰')}</span>${status ? `<span class="guild-kind is-status">${h(status)}</span>` : ''}</span>
+    <span class="guild-card-t">${h(q.name)}</span>
+    <span class="guild-card-foot">${h(q.issuer || '')}<em>${h(formatMoney(q.coins || 0))}</em></span>
+  </button>`;
+}
+
+function rescueDetail(state, r, view) {
+  const revision = view.revision;
+  const rows = [
+    ['조난자', r.person.name + (r.victim ? '' : ' · ' + (placeById[r.person.origin]?.name || '') + ' ' + r.person.job)],
+    ...(r.client ? [['의뢰인', r.client]] : []),
+    ['층', r.floorName],
+    ['조난', r.kindName + ' — ' + r.cause],
+    ['구조 짝', r.solo ? '부를 수 있는 사람이 없어 혼자 간다(시간 두 배)' : r.partner + ' · ' + r.method],
+    ['장부', r.branchName],
+    ['받는 곳', r.handoffName],
+    ['경로', r.route.label + ' ' + (r.route.minutes > 0 ? '+' : '−') + Math.abs(r.route.minutes) + '분' + (r.route.helped ? ' · 동료 도움 −15분' : '')],
+    ['보상', '원정 +' + r.reward.xp + ' XP · ' + formatMoney(r.reward.coins) + (r.reward.keepsake ? ' · ' + r.reward.keepsake : '') + (r.solo ? '' : ' · ' + r.partner + ' 호감도')],
+  ];
+  const button = r.accepted
+    ? act('guild-rescue-drop', r.id, revision, '구조 의뢰 내려놓기', {className:'guild-btn'})
+    : act('guild-rescue-accept', r.id, revision, '붉은 핀 뽑기', {className:'guild-btn is-primary', disabled:Boolean(view.rescue.active) || Boolean(state.pendingReply)});
+  return `<div class="guild-parch-in">
+    <span class="guild-ph">${r.accepted ? '맡은 구조' : '귀환 장부에서 나온 이름'}</span>
+    <h3 class="guild-ptitle">${h(r.person.name)}</h3>
+    ${r.accepted ? diamonds(r.steps) : `<p class="guild-pnote">${h(r.intro)}${r.endDay ? ' 이 핀은 등반 ' + h(r.endDay) + '일차 아침까지 붙어 있다. 받지 않으면 다른 등반대가 데려온다.' : ''}</p>`}
+    <dl class="guild-kv">${rows.map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
+    ${r.accepted && r.nextStep ? `<p class="guild-pnote">다음 · ${h(RESCUE_STEP_NAMES[r.nextStep - 1])} — ${h(r.where)}${r.here ? ' (지금 여기서 할 수 있다)' : ''}</p>` : ''}
+    ${r.accepted && r.here ? rescueActions(state, r) : ''}
+    <div class="guild-parch-foot">${button}</div>
+  </div>`;
+}
+
+function questDetail(item) {
+  const q = item.quest;
+  return `<div class="guild-parch-in">
+    <span class="guild-ph">${h(q.reasonTag || '게시판 의뢰')}</span>
+    <h3 class="guild-ptitle">${h(q.name)}</h3>
+    <p class="guild-pnote">${h(q.description || '')}</p>
+    <dl class="guild-kv"><dt>의뢰인</dt><dd>${h(q.issuer || '')}</dd><dt>할 일</dt><dd>${h(q.objective || '')}</dd><dt>보수</dt><dd>${h(formatMoney(q.coins || 0))}</dd></dl>
+    <div class="guild-parch-foot">${renderButton({action:'open-panel', className:'guild-btn',
+      attrs:`data-id="field" data-field-tab="quests" data-quest-id="${h(q.id)}"`, contentHTML:'<span>의뢰 수첩에서 보기</span>'})}</div>
+  </div>`;
+}
+
+function ledgerTab(state, view) {
+  const revision = view.revision;
+  const route = view.route;
+  const rescue = view.rescue;
+  const routeBlock = route
+    ? `<div class="guild-route-now"><span>적어 둔 행선지</span><b>${h(route.toName)}</b><small>귀환 예정 ${h(route.dueLabel)} · ${h(route.branchName)}에서 적음${route.late ? ' · 예정을 넘겼다' : ''}</small></div>
+      <div class="guild-row">${act('guild-route-close', 'stamp', revision, '귀환 도장 받기', {className:'guild-btn is-primary', disabled:!route.reached})}${act('guild-route-close', 'clear', revision, '행선지 지우기')}</div>
+      ${route.reached ? '' : '<p class="guild-help">행선지에 다녀오면 귀환 도장을 받을 수 있다.</p>'}`
+    : `<div class="guild-form" data-guild-form-host>
+        <label><span>행선지</span><select data-guild-field="to">${view.destinations.map(entry => `<option value="${h(entry.id)}">${h(entry.name)}</option>`).join('')}</select></label>
+        <label><span>귀환 예정</span><select data-guild-field="due">${view.dueOptions.map(entry => `<option value="${h(entry.id)}">${h(entry.label)}</option>`).join('')}</select></label>
+        ${renderButton({action:'field-action', className:'guild-btn is-primary', attrs:`data-command="guild-route" data-id="" data-guild-form="true" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`, contentHTML:'<span>적고 떠나기</span>'})}
+      </div>
+      <p class="guild-help">적고 떠난 길에서 위기 철수하면 구조비가 절반이다. 길드가 어디로 찾으러 갈지 알기 때문이다. "안 적으면 아무도 찾으러 안 가요."</p>`;
+  const enroll = rescue.enrolled
+    ? `<div class="guild-switch is-on"><span><b>구조 명부</b><small>이름이 올라 있다 · 사흘에 한 번 붉은 핀</small></span>${act('guild-enroll', 'off', revision, '명부에서 내리기')}</div>`
+    : `<div class="guild-switch"><span><b>구조 명부</b><small>${rescue.canEnroll ? '이름을 올리면 공략한 층에서 사흘마다 조난 한 건이 온다' : '10층 이상 공략한 등반자만 올릴 수 있다 (지금 최고 ' + h(rescue.highest) + '층)'}</small></span>${
+      act('guild-enroll', 'on', revision, '이름 올리기', {className:'guild-btn is-primary', disabled:!rescue.canEnroll})}</div>`;
+  const stamps = `<div class="guild-stamps">${view.stamps.map(stamp => `<span class="guild-stamp${stamp.done ? ' is-done' : ''}" title="${h(stamp.grade + ' · ' + stamp.name)}"><span>${h(stamp.name.replace(/ (본부|지부|출장소)$/u, ''))}</span><small>${h(stamp.grade)}</small></span>`).join('')}</div>`;
+  const returns = view.returns.length ? view.returns.map(entry => `<li><span>${h(entry.toName)}</span><em>${entry.action === 'late' ? '늦은 귀환' : '귀환 도장'}</em></li>`).join('') : '<li class="is-empty">아직 귀환 도장이 없다.</li>';
+  const saved = view.saved.length ? view.saved.map(entry => `<li><span>${h(entry.name)}</span><small>${h(entry.floor)}층 · ${h(entry.kind)} · ${h(entry.partner)}${entry.named ? '' : entry.greeted ? ' · 인사 받음' : ' · ' + h(entry.origin) + '에서 인사 예정'}</small></li>`).join('') : '<li class="is-empty">아직 구한 사람이 없다.</li>';
+  const pairs = view.pairs.length ? view.pairs.map(pair => `<li>${face(pair.name, 'guild-mini')}<span>${h(pair.name)}</span><small>처음 짝 · ${h(pair.floor)}층 ${h(pair.kindName)}</small></li>`).join('') : '<li class="is-empty">아직 구조 짝 기록이 없다.</li>';
+  return `<div class="guild-ledger">
+    <div class="guild-ledger-left">
+      <section><h3 class="guild-sec">행선지 적기</h3>${routeBlock}</section>
+      <section><h3 class="guild-sec">구조 명부</h3>${enroll}</section>
+      <section><h3 class="guild-sec">등반패 도장 <em>${view.stamps.filter(s => s.done).length}/${view.stamps.length}</em></h3>${stamps}</section>
+    </div>
+    <aside class="guild-parch guild-ledger-right" aria-label="귀환 장부">
+      <div class="guild-parch-in">
+        <span class="guild-ph">귀환 장부</span>
+        <ul class="guild-lines">${returns}</ul>
+        <h4 class="guild-sub">구한 사람</h4>
+        <ul class="guild-lines">${saved}</ul>
+        <h4 class="guild-sub">구조 짝</h4>
+        <ul class="guild-lines is-pairs">${pairs}</ul>
+      </div>
+    </aside>
+  </div>`;
+}
+
+function gazetteTab() {
+  return `<div class="guild-gazette-wait guild-parch"><div class="guild-parch-in"><span class="guild-ph">길드 회보</span><h3 class="guild-ptitle">「돌아온 이름」</h3><p class="guild-pnote">본부 편집실이 첫 호를 준비하고 있다.</p></div></div>`;
+}
