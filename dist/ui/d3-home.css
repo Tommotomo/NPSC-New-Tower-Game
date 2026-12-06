@@ -303,6 +303,32 @@ html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { ani
   html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { animation:none; }
 }
 
+/* ── 전투 지휘줄(전투 시안 1안 · 종이 아래 지휘줄)을 시안과 다시 맞춘다 ──
+   시안은 가운데 칸이 852px일 때의 그림이라, 1400 · 1366 너비(가운데 636 · 602)에서는 동료 이름과 행동이 「사…」「플…」로 잘리고
+   내 행동이 세 줄로 넘쳤다. 좁을 때는 덜 중요한 것부터 접어 이름 · 고른 행동 · 단추가 먼저 읽히게 한다.
+   전투 중 입력 칸은 시안대로 한 줄(52px)로 낮춰 장면 글에 높이를 돌려준다. 다만 서술 방식 선택 · 다시 받기 · 보내기가 290px을 쓰므로
+   글 쓸 자리가 360px 넘게 남는 너비(1500px 이상)에서만 한 줄로 하고, 그보다 좁으면 두 줄 그대로 둔다. */
+@media (min-width:1500px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout .play-stage.vx-scene:has(.expedition-action-pad.is-dock) .scene-writer .vx-compose-box { grid-template-columns:auto minmax(0,1fr) auto !important; grid-template-rows:52px !important; height:52px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout .play-stage.vx-scene:has(.expedition-action-pad.is-dock) .scene-writer .vx-compose-box>.d3-mode-tabs { grid-column:1 !important; grid-row:1 !important; align-self:center !important; margin:0 0 0 16px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout .play-stage.vx-scene:has(.expedition-action-pad.is-dock) .scene-writer .vx-compose-box>.composer-input { grid-column:2 !important; grid-row:1 !important; padding:15px 12px 0 16px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout .play-stage.vx-scene:has(.expedition-action-pad.is-dock) .scene-writer .vx-compose-box>.composer-actions { grid-column:3 !important; grid-row:1 !important; height:52px !important; padding:0 8px 0 4px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout .play-stage.vx-scene:has(.expedition-action-pad.is-dock) .scene-writer .vx-compose-box .vx-send { align-self:center !important; }
+}
+@media (min-width:961px) and (max-width:1499px) {
+  /* 동료 칸: 최대 체력(「/150」)과 「자동」 표시, 행동 아이콘을 접는다. 체력 비율은 막대가, 직접 고른 행동은 종이색 단추가 알려 준다. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rcard { gap:8px !important; padding:7px 8px 7px 7px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rbody { gap:4px 6px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp>small>span { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow { gap:4px !important; padding:0 6px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>small,
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>svg { display:none !important; }
+}
+@media (min-width:961px) and (max-width:1399px) {
+  /* 내 행동: 아이콘을 접어 두 줄 안에 들어오게 한다(공격 세 가지 · 기술 / 방어 · 철수 · 다른 해법 · 적 공격 예고). */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .d3-my-btn :is(svg,.scene-icon) { display:none !important; }
+}
+
 /* 장면 종이의 「일정」·「둘러보기」: 창이 열려 있는 동안 예전 화면 결의 하늘색이 남아 있었다. 리뉴얼 결의 주황 계열로 맞춘다(모든 화면 너비). */
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger[aria-expanded="true"] { border-color:#96400A !important; background:rgba(150,64,10,.12) !important; color:#96400A !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .scene-popup-trigger[aria-expanded="true"] { border-color:var(--d3-em) !important; background:rgba(255,110,32,.14) !important; color:var(--d3-em) !important; }
