@@ -359,3 +359,27 @@ test('구조를 마치면 「돌아온 이름」 과제가 나오고, 구한 사
   const issue = gazetteIssue(s, publishedIssues(s)[0]);
   assert.match(issue.columns.find(col => col.name === '돌아온 이름').lines.join(' '), new RegExp(person.name));
 });
+
+test('고정 인물이 조난된 의뢰는 의뢰인과 조난자가 호감도 +5씩, 기념품 하나', () => {
+  const s = climber(40, '이름 있는 구조');
+  op(s, {type:'guild-enroll', id:'on'});
+  op(s, {type:'guild-rescue-accept', id:guildRescueBoard(s).pin.id});
+  walkRescue(s);
+  // 단우주와 가까워진 뒤 다음 슬롯들 가운데 하늘 조난이 나온다.
+  s.log.push({id:'bond', role:'system', text:'', place:s.place, turn:s.turn, affinityShift:[{person:'단우주', points:40}]});
+  let pin = null;
+  for (let i = 0; i < 12 && !pin; i++) {
+    advanceWorldClock(s, 3 * 1440);
+    const board = guildRescueBoard(s);
+    if (board.pin?.named === 'haneul') pin = board.pin;
+  }
+  assert.ok(pin, '하늘 조난이 슬롯에 나온다');
+  const before = characterAffinities(s).get('하늘')?.score ?? 0;
+  const client = characterAffinities(s).get('단우주').score;
+  op(s, {type:'guild-rescue-accept', id:pin.id});
+  const lines = walkRescue(s);
+  assert.match(lines[3], /단우주 호감도 \+5.*하늘 호감도 \+5/);
+  assert.equal(characterAffinities(s).get('하늘').score - before, 5);
+  assert.equal(characterAffinities(s).get('단우주').score - client, 5);
+  assert.equal(s.items['item.guild.haneul'], 1);
+});

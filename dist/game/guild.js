@@ -622,19 +622,22 @@ function rescueStep(state, g, id, choice) {
     const handoff = active.handoff === 'sanatorium'
       ? '38층 요양소에서 해원결이 조난자를 받는다. 밤이면 권파도가 격리 병동 쪽 문을 먼저 열어 침상을 비워 둔다.'
       : '구난소 가마솥 곁에 조난자를 내려놓는다. 당번이 국 한 그릇부터 내민다.';
-    const rewardText = [formatMoney(coins) + ' 길드 수당', keepsake && keepsake.name + ' ×1', partner && partner + ' 호감도 +' + (firstPair ? 3 : 2),
-      named?.client && named.client !== partner && named.client + ' 호감도 +5', named?.victim && named.victim + ' 호감도 +5'].filter(Boolean).join(' · ');
+    // 고정 인물이 조난된 의뢰는 의뢰인 +5 · 조난자 +5(3.7). 의뢰인이 구조 짝이면 짝 몫 대신 +5를 받는다.
+    const clientBonus = Boolean(named?.victim && named.client);
+    const pairPoints = partner && !(clientBonus && named.client === partner) ? (firstPair ? 3 : 2) : 0;
+    const rewardText = [formatMoney(coins) + ' 길드 수당', keepsake && keepsake.name + ' ×1', pairPoints && partner + ' 호감도 +' + pairPoints,
+      clientBonus && named.client + ' 호감도 +5', named?.victim && named.victim + ' 호감도 +5'].filter(Boolean).join(' · ');
     text = '인계 · ' + handoff + (named ? ' ' + named.outro : ' ' + subj(active.person.name) + ' 고개를 숙인다. 나중에 ' + placeName(active.person.origin) + '에서 인사하겠다고 한다.')
       + (firstPair ? ' 수첩에 ' + wa(partner) + ' 처음 짝을 지은 구조로 한 줄 남긴다.' : '') + ' ' + rewardText + ' 획득 · 원정 +' + RESCUE_XP + ' XP.';
     const shifts = [
-      ...(named?.client && named.client !== partner ? [{person:named.client, points:5}] : []),
+      ...(clientBonus ? [{person:named.client, points:5}] : []),
       ...(named?.victim ? [{person:named.victim, points:5}] : []),
     ];
     g.rescue.active = null;
     advanceWorldClock(state, minutes);
     return {text, settled:true, extra:{
       guildRescue:{...base, step:4, person:active.person, carry:carryChoice(state, id), minute:state.clock.elapsedMinutes, ...(named ? {named:named.id} : {})},
-      ...(partner ? {questAffinity:{person:partner, points:firstPair ? 3 : 2}} : {}),
+      ...(pairPoints ? {questAffinity:{person:partner, points:pairPoints}} : {}),
       ...(shifts.length ? {affinityShift:shifts} : {}),
     }};
   }
