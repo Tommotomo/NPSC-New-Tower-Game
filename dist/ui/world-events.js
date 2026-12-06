@@ -123,10 +123,12 @@ function openCard(card, view, open, {foreseen = false} = {}) {
   return '<details class="news-card" name="news-card" data-news-card="'+h(card.id)+'"'+(open ? ' open' : '')+'>'+head+'<div class="news-body">'+parts.join('')+'</div></details>';
 }
 
+// 지금 이 도시의 여파. 참여 중 · 새 소식을 밀어내지 않도록 접어서 그 아래에 둔다(내가 함께한 결말이 있으면 펼친다).
 function hereHTML(view) {
   if (!view.here.aftermath.length) return '';
-  return '<section class="news-group is-here" aria-label="지금 이 도시"><h3 class="news-hd">지금 '+h(view.here.placeName)+'<span>여파 '+h(view.here.aftermath.length)+'</span></h3>'+
-    view.here.aftermath.map(row => '<p class="news-after"><b>「'+h(row.title)+'」</b>'+h(row.line)+'<small>'+(row.involved ? '내가 함께한 결말 · ' : '')+'거리에 '+h(row.daysLeft)+'일 더 남는다 · 둘러보기에 여파 기척</small></p>').join('')+'</section>';
+  const mine = view.here.aftermath.some(row => row.involved);
+  return '<details class="news-group is-here" aria-label="지금 이 도시"'+(mine ? ' open' : '')+'><summary class="news-hd">지금 '+h(view.here.placeName)+'<span>여파 '+h(view.here.aftermath.length)+'</span></summary>'+
+    view.here.aftermath.map(row => '<p class="news-after"><b>「'+h(row.title)+'」</b>'+h(row.line)+'<small>'+(row.involved ? '내가 함께한 결말 · ' : '')+'거리에 '+h(row.daysLeft)+'일 더 남는다 · 둘러보기에 여파 기척</small></p>').join('')+'</details>';
 }
 
 function chronicleHTML(view) {
@@ -156,7 +158,7 @@ export function newsPopupContents(state) {
   const status = '<p class="news-status"><span class="news-where">'+h(view.here.placeName)+'</span>'+
     (standing.count || standing.level ? '<span class="news-standing" title="'+h(standing.next ? '다음 「'+standing.next.label+'」까지 한 일 '+standing.next.left+(standing.next.newsLeft ? ' · 소식 결말 '+standing.next.newsLeft : '') : '')+'">'+standingMarks(standing.level)+h(standing.label)+'</span>' : '')+
     '<span class="news-when">'+h(view.dateLabel)+' · 참여 '+h(view.activeCount)+' / '+h(view.acceptedLimit)+'</span></p>';
-  const parts = [status, hereHTML(view)];
+  const parts = [status];
   if (view.accepted.length) {
     const first = view.accepted.find(card => card.here) || view.accepted[0];
     parts.push('<section class="news-group" aria-label="참여 중"><h3 class="news-hd">참여 중<span>'+h(view.activeCount)+' / '+h(view.acceptedLimit)+'</span></h3>'+
@@ -172,6 +174,7 @@ export function newsPopupContents(state) {
   } else {
     parts.push('<p class="news-empty-line">'+(view.enabled ? '지금 종루에 걸린 새 소식은 없다. 며칠 지나면 다음 종이 울린다.' : '새 소식 받기가 꺼져 있다. 아래 소식 설정에서 다시 켤 수 있다.')+'</p>');
   }
+  parts.push(hereHTML(view));
   parts.push('<details class="news-more"><summary>연대기 · 지난 소식 '+h(view.chronicle.length)+'건</summary>'+chronicleHTML(view)+'</details>');
   if (view.hidden.length) {
     parts.push('<details class="news-more"><summary>숨긴 소식 '+h(view.hidden.length)+'건</summary><ul class="news-hidden">'+view.hidden.map(card =>
@@ -188,12 +191,12 @@ export function newsBellBanner(state) {
   const parts = [];
   for (const card of bells.climax) {
     parts.push('<div class="scene-mail-banner news-bell is-climax" role="status"><span>'+icon('bell')+' 종루에서 종이 길게 울린다 — 「'+h(card.title)+'」 절정, '+h(card.climax.relative)+'. 결말을 고를 때다.</span>'+
-      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button></div>');
+      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" data-scene-tab-open="news" aria-haspopup="dialog">소식 보기</button></div>');
   }
   if (bells.fresh) {
     const off = state.pendingReply ? ' disabled' : '';
     parts.push('<div class="scene-mail-banner news-bell" role="status"><span>'+icon('bell')+' 종루에서 종이 세 번 울린다 — 「'+h(bells.fresh.title)+'」</span>'+
-      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button>'+
+      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" data-scene-tab-open="news" aria-haspopup="dialog">소식 보기</button>'+
       '<button type="button" class="scene-mail-banner-btn" data-act="field-action" data-command="wev-heard" data-id="'+h(bells.fresh.id)+'" data-revision="'+h(bells.revision)+'"'+off+'>알겠다</button></div>');
   }
   return parts.join('');

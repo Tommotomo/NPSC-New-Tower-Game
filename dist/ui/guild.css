@@ -11,18 +11,18 @@
 .guild-window button { font:inherit; color:inherit; }
 .guild-away { margin:18px 20px; color:var(--gw-t2); }
 
-.guild-head { display:flex; align-items:center; gap:14px; padding:14px 22px 12px; border-bottom:1px solid var(--gw-ls); }
-.guild-head-crest { color:var(--gw-em); display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--gw-ln); flex:none; }
-.guild-head-crest svg { width:20px; height:20px; }
-.guild-head-text { display:flex; flex-direction:column; min-width:0; flex:1; }
-.guild-head-k { font-size:11.5px; color:var(--gw-t3); }
-.guild-head-text b { font-family:var(--gw-disp); font-size:19px; font-weight:600; line-height:1.3; }
-.guild-head-note { font-size:12px; color:var(--gw-t2); }
-.guild-stamp-mini { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:50%; border:1.5px solid var(--gw-rust);
-  color:var(--gw-em); font-family:var(--gw-disp); font-size:12px; transform:rotate(-8deg); flex:none; }
+/* 갈피 줄 한 줄: 왼쪽 갈피, 오른쪽 지점 이름과 도장 */
+.guild-bar { display:flex; align-items:center; gap:16px; padding:0 22px; min-height:52px; border-bottom:1px solid var(--gw-ls); }
+.guild-head { display:flex; align-items:center; gap:12px; margin-left:auto; min-width:0; }
+.guild-head-text { display:flex; flex-direction:column; align-items:flex-end; min-width:0; }
+.guild-head-k { font-size:11px; color:var(--gw-t3); line-height:1.3; }
+.guild-head-text b { font-family:var(--gw-disp); font-size:16px; font-weight:600; line-height:1.3; white-space:nowrap; }
+.guild-head .guild-btn { height:32px; padding:0 12px; }
+.guild-stamp-mini { display:inline-grid; place-items:center; border-radius:50%; border:1.5px solid var(--gw-rust);
+  color:var(--gw-em); font-family:var(--gw-disp); font-size:11px; transform:rotate(-8deg); flex:none; width:38px; height:38px; }
 
-.guild-tabs { display:flex; gap:26px; padding:0 22px; border-bottom:1px solid var(--gw-ls); }
-.guild-tabs button { height:42px; padding:0 2px; border:0; border-bottom:2px solid transparent; background:none; color:var(--gw-t2); font-size:14px;
+.guild-tabs { display:flex; gap:26px; align-self:stretch; align-items:stretch; }
+.guild-tabs button { height:auto; margin-bottom:-1px; padding:0 2px; border:0; border-bottom:2px solid transparent; background:none; color:var(--gw-t2); font-size:14px;
   display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
 .guild-tabs button[aria-selected="true"] { color:var(--gw-em); border-bottom-color:var(--gw-em); }
 .guild-tab-pin { color:var(--gw-pin); display:inline-flex; }
@@ -182,6 +182,9 @@
 .guild-seg button:last-child { border-right:0; }
 .guild-seg button[aria-pressed="true"] { background:var(--gw-pp); color:var(--gw-ink); }
 .guild-gazette .guild-gazette-wait { margin:0; }
+.guild-gazette-first { margin:0; font-size:12.5px; color:var(--gw-t2); }
+.guild-gazette-first b { font-family:var(--gw-disp); color:var(--gw-t1); font-weight:600; margin-right:4px; }
+.guild-seg button:disabled { color:var(--gw-t3); cursor:not-allowed; }
 .guild-gazette-read { display:grid; grid-template-columns:150px minmax(0,1fr); gap:16px; align-items:start; }
 .guild-issues { display:flex; flex-direction:column; gap:6px; }
 .guild-issue { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:8px 10px; border:1px solid var(--gw-ln); background:rgba(var(--d3-g1-rgb,36,28,23),.55); cursor:pointer; text-align:left; }

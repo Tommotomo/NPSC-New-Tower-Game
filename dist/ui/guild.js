@@ -140,17 +140,17 @@ export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
     `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id || (id === 'gazette' && tab === 'gazette-write')}" tabindex="${tab === id ? 0 : -1}">${label}${
       id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}</button>`).join('')}</nav>`;
   const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteRead(state, pick) : tab === 'gazette-write' ? gazetteWrite(state) : boardTab(state, view, pick);
-  return `<div class="guild-window">${branchHead(view)}${tabs}<div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
+  return `<div class="guild-window"><div class="guild-bar">${tabs}${branchHead(view)}</div><div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
 }
 
+// 지점 이름과 도장은 갈피 줄 오른쪽에 한 줄로 둔다(창 제목 「길드 창구」와 머리줄이 두 겹으로 쌓이지 않게).
 function branchHead(view) {
   const branch = view.branch;
-  return `<header class="guild-head">
-    <span class="guild-head-crest">${CREST}</span>
-    <span class="guild-head-text"><span class="guild-head-k">등반자 길드 · ${h(branch.grade)}</span><b>${h(branch.name)}</b><span class="guild-head-note">${h(branch.note)}</span></span>
+  return `<div class="guild-head" title="${h(branch.note)}">
+    <span class="guild-head-text"><span class="guild-head-k">등반자 길드 · ${h(branch.grade)}</span><b>${h(branch.name)}</b></span>
     ${view.stamped ? '<span class="guild-stamp-mini" title="이 지점 도장을 받았다">도장</span>'
     : act('guild-register', branch.id, view.revision, '등반패 내밀기', {className:'guild-btn is-primary'})}
-  </header>`;
+  </div>`;
 }
 
 function regularsRow(view) {
@@ -322,11 +322,11 @@ function ledgerTab(state, view) {
     <aside class="guild-parch guild-ledger-right" aria-label="귀환 장부">
       <div class="guild-parch-in">
         <span class="guild-ph">귀환 장부</span>
-        <ul class="guild-lines">${returns}</ul>
+        ${view.returns.length || view.saved.length || view.pairs.length ? `<ul class="guild-lines">${returns}</ul>
         <h4 class="guild-sub">구한 사람</h4>
         <ul class="guild-lines">${saved}</ul>
         <h4 class="guild-sub">구조 짝</h4>
-        <ul class="guild-lines is-pairs">${pairs}</ul>
+        <ul class="guild-lines is-pairs">${pairs}</ul>` : '<p class="guild-pnote">아직 적힌 것이 없다. 행선지에 다녀온 귀환 도장, 구조 의뢰로 데려온 사람, 처음 짝을 지은 구조 짝이 여기에 적힌다.</p>'}
       </div>
     </aside>
   </div>`;
@@ -334,17 +334,16 @@ function ledgerTab(state, view) {
 
 const TIER_LABEL = {refuse:'취재 거절', anon:'익명 한 줄', name:'이름과 한 마디', more:'한 마디 더'};
 
-function gazetteSwitch(tab) {
+function gazetteSwitch(tab, {readable = true} = {}) {
   return `<div class="guild-seg" role="group" aria-label="회보 보기">${[['gazette', '읽기'], ['gazette-write', '기고하기']].map(([id, label]) =>
-    `<button type="button" data-act="guild-tab" data-id="${id}" aria-pressed="${tab === id}">${label}</button>`).join('')}</div>`;
+    `<button type="button" data-act="guild-tab" data-id="${id}" aria-pressed="${tab === id}"${id === 'gazette' && !readable ? ' disabled title="아직 나온 호가 없다"' : ''}>${label}</button>`).join('')}</div>`;
 }
 
 function gazetteRead(state, pick) {
   const issues = publishedIssues(state);
   const desk = gazetteDeskView(state);
-  if (!issues.length) {
-    return `<div class="guild-gazette">${gazetteSwitch('gazette')}<div class="guild-gazette-wait guild-parch"><div class="guild-parch-in"><span class="guild-ph">길드 회보</span><h3 class="guild-ptitle">「${h(GAZETTE_NAME)}」</h3><p class="guild-pnote">첫 호는 등반 ${h(desk.publishDay)}일차 아침에 나온다. 기고하기 갈피에서 이번 호 취재 과제를 볼 수 있다.</p></div></div></div>`;
-  }
+  // 첫 호가 나오기 전에는 읽을 것이 없으니 기고하기를 바로 보인다.
+  if (!issues.length) return gazetteWrite(state, {waiting:desk});
   const chosen = Number(String(pick || '').replace(/^issue:/u, '')) || issues[0];
   const issue = gazetteIssue(state, issues.includes(chosen) ? chosen : issues[0]);
   return `<div class="guild-gazette">${gazetteSwitch('gazette')}
@@ -359,9 +358,10 @@ function gazetteRead(state, pick) {
   </div>`;
 }
 
-function gazetteWrite(state) {
+function gazetteWrite(state, {waiting = null} = {}) {
   const desk = gazetteDeskView(state);
-  return `<div class="guild-gazette">${gazetteSwitch('gazette-write')}
+  return `<div class="guild-gazette">${gazetteSwitch('gazette-write', {readable:!waiting})}
+    ${waiting ? `<p class="guild-gazette-first"><b>「${h(GAZETTE_NAME)}」</b> 첫 호는 등반 ${h(waiting.publishDay)}일차 아침에 나온다. 그때까지 읽을 호가 없다.</p>` : ''}
     <p class="guild-help">제${h(desk.issue)}호 · 등반 ${h(desk.publishDay)}일차 아침 발행 · 기사 ${h(desk.submitted)}/3편. 취재는 인물이 있는 곳에서 15분, 원고는 길드 지점 창구에서 넘긴다. 실린 인물이 허락하는 만큼만 실린다.</p>
     <div class="guild-desk">${desk.assignments.map(assignment => deskCard(state, desk, assignment)).join('')}</div>
   </div>`;

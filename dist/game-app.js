@@ -124,7 +124,7 @@ const infoPanels = {
   // 리뉴얼: 상단 메뉴 이름과 창 제목을 맞추고(동반자), 「등반자 수첩」은 아래 문양 단추로 여는 수첩만 쓴다.
   get companion() { return [renewalWindows() ? '동반자' : '동행','users','만남과 동행']; },
   get character() { return renewalWindows() ? ['프로필 편집','room','등반자'] : ['등반자','room','등반자 수첩']; },
-  get field() { return renewalWindows() ? ['보급','stack','소식 · 상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
+  get field() { return renewalWindows() ? ['보급','stack','상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
   atlas:['자료·발견 도감','book','발견 기록'],
   cat:['뒤뜰','star','고양이와 텃밭'],
   guild:['길드 창구','stack','게시판 · 장부 · 회보'],

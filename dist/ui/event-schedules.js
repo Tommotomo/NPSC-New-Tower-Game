@@ -107,3 +107,11 @@ export function scheduleNotebook(state,action='discover-city') {
         <small>${h(row.retry)}</small>${participate}${wait}</li>`;
     }).join('')}</ul><p class="schedule-help">활동을 시작하는 시각으로 참여를 판단합니다. 기다린 뒤 참여할 일을 따로 고릅니다.</p></details>`;
 }
+
+// 「소식 · 일정」 단추와 일정 갈피에 다는 수: 지금 참여할 수 있는 일정과 지금 만날 수 있는 편지 약속.
+export function scheduleOpenCount(state) {
+  if (!state?.field || !state.clock) return 0;
+  const source=state.pendingReply?{...state,pendingReply:undefined}:state;
+  return discoveredSchedules(source).filter(row=>row.open&&!row.received&&!row.complete).length+
+    mailAppointmentSchedules(source).filter(row=>row.open).length;
+}

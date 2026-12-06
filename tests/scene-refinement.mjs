@@ -58,15 +58,17 @@ test('calendar and neighborhood actions move out of the transcript into named po
   assert.doesNotMatch(body,/schedule-notebook|city-discoveries|data-act="discover-city"/u);
   assert.match(body,/stage-gm-block/u);
   assert.doesNotMatch(html,/scene-reticle-frame/u);
-  const calendar=html.indexOf('data-scene-popup="schedule"');
+  // 일정은 「소식 · 일정」 팝업의 둘째 갈피다. 장면 단추는 둘러보기와 소식 · 일정 둘.
+  assert.doesNotMatch(html,/data-scene-popup="schedule"/u);
   const compass=html.indexOf('data-scene-popup="explore"');
   const bell=html.indexOf('data-scene-popup="news"');
   const inn=html.indexOf('data-act="inn-open"');
-  assert.ok(calendar>0 && compass>calendar && bell>compass && inn>bell);
+  assert.ok(compass>0 && bell>compass && inn>bell);
   const popupHTML=scenePopovers(state);
-  assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,3);
-  assert.match(popupHTML,/aria-labelledby="scene-schedule-title"/u);
+  assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,2);
   assert.match(popupHTML,/aria-labelledby="scene-explore-title"/u);
+  assert.match(popupHTML,/data-scene-tab="news"[^>]*aria-selected="true"/u);
+  assert.match(popupHTML,/data-scene-pane="schedule" hidden/u);
   // 종루 소식은 보급 창 갈피가 아니라 셋째 장면 팝업이다.
   assert.match(popupHTML,/aria-labelledby="scene-news-title"/u);
   assert.match(popupHTML,/data-command="wev-accept"/u);

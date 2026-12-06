@@ -728,7 +728,7 @@ function d3Menu(state, model, {yard = false} = {}) {
   return `<nav class="d3-menu" aria-label="메뉴">
     ${item('character','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 편지함','C',' data-menu="book"')}
     <div class="d3-menu-pages">${MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('')}</div>
-    ${item('field','보급','Supply','가방 · 상점 · 제작 · 소식','B')}
+    ${item('field','보급','Supply','가방 · 상점 · 제작','B')}
     ${item('journal','일지','Journal','지난 장면 · 단서 · 자료 · 도감','J')}
     ${yard ? item('cat','뒤뜰','Yard','고양이 방 · 텃밭 · 연구실','Y') : ''}
   </nav>`;

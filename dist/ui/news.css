@@ -164,3 +164,21 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot.is-now { backgr
 /* 리뉴얼 장면 종이 위 단추 줄: 셋째 팝업(소식)이 한 줄에 들도록 간격을 줄이고, 점은 이름 옆에 붙인다. */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions { column-gap:16px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-dot { position:static; margin-left:1px; min-width:14px; height:14px; font-size:9.5px; }
+
+/* 「소식 · 일정」 팝업의 갈피 줄 (UI-MERGE-AUDIT-1206) */
+.scene-popover .scene-tabs { display:flex; gap:22px; margin:-4px 0 12px; border-bottom:1px solid var(--border-hair); }
+:is(#game, .kit-preview) .scene-popover .scene-tabs [data-scene-tab] { display:inline-flex; align-items:center; gap:6px; height:34px; padding:0 2px; border:0; border-bottom:2px solid transparent;
+  margin-bottom:-1px; background:none; color:var(--ink-secondary); font-size:13px; cursor:pointer; }
+:is(#game, .kit-preview) .scene-popover .scene-tabs [data-scene-tab][aria-selected="true"] { color:var(--point-text, var(--sub)); border-bottom-color:var(--sub); font-weight:600; }
+.scene-popover .scene-tab-count { display:inline-grid; place-items:center; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--sub); color:var(--bg-canvas, #fff); font-size:10px; font-weight:700; line-height:1; }
+.scene-popover .scene-tab-count.is-now { background:#B5452B; }
+.scene-popover .news-group.is-here > summary { cursor:pointer; list-style:none; display:flex; align-items:baseline; gap:8px; }
+.scene-popover .news-group.is-here > summary::-webkit-details-marker { display:none; }
+.scene-popover .news-group.is-here > summary::before { content:"▸"; font-size:10px; color:var(--ink-secondary); }
+.scene-popover .news-group.is-here[open] > summary { margin-bottom:6px; }
+.scene-popover .news-group.is-here[open] > summary::before { content:"▾"; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tabs { border-bottom-color:var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tabs [data-scene-tab] { color:var(--d3-t3); font-family:var(--d3-ui); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tabs [data-scene-tab][aria-selected="true"] { color:var(--d3-em); border-bottom-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tab-count { background:var(--d3-em); color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .scene-tab-count.is-now { background:#B5452B; color:#fff; }
