@@ -89,7 +89,7 @@ test('an offstage reference creates no pair, while a direct onstage encounter al
   assert.ok(state.log.some(line=>line.role==='companion' && line.speaker===partner));
   const city=createGame({name:'나리'});
   includeScenePeople(city,['현장 상인',partner]);
-  assert.deepEqual(city.scenePeople,['현장 상인',partner,'채이레']);
+  assert.deepEqual(city.scenePeople,[partner,'채이레'],'엑스트라(현장 상인)는 장면 인물로 넣지 않는다');
   assert.deepEqual(city.partyMembers,[]);
 });
 

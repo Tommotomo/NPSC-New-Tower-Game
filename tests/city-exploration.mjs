@@ -33,7 +33,7 @@ test('the two oven choices create different reunions even after resting and retr
     finishScene(resumed,resumed.pendingReply.id);
     assert.equal(resumed.place,'bellgate');
     assert.equal(bottle(resumed).length,first==='carry-bottle'?1:0);
-    assert.ok(statusData(resumed).nearby.some(p=>p.name==='제분공'));
+    assert.ok(!statusData(resumed).nearby.some(p=>p.name==='제분공'),'주민 엑스트라는 명단에 오르지 않는다');
     assert.ok(statusData(resumed).log.some(line=>line.role==='player' && line.turn===2));
     assert.throws(()=>visit(resumed,other));
     for(let i=0;i<15;i++) play(resumed,{kind:'act',text:'여기 잠시 더 앉아 바람을 쐰다.'});

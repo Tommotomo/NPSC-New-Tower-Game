@@ -19,18 +19,18 @@ test('수 세는 말·감각 낱말·기호 섞인 이름은 인물이 아니다
 
 test('모델이 partyEvents로 「하나」「둘」「시선<」을 만나게 해도 장면 인물에 넣지 않는다',() => {
   const s=createGame({name:'단비'});
-  const gm='짐꾼 하나가 고개를 들었다. 둘이 동시에 웃었다. 시선이 단비에게 꽂혔다. 짐꾼 수린이 다가와 인사를 건넸다.';
+  const gm='짐꾼 하나가 고개를 들었다. 둘이 동시에 웃었다. 시선이 단비에게 꽂혔다. 사현서가 다가와 인사를 건넸다.';
   const result=turn(s,'주위를 둘러본다.',gm,[
     {action:'meet',person:'하나',evidence:'짐꾼 하나가 고개를 들었다.'},
     {action:'meet',person:'둘',evidence:'둘이 동시에 웃었다.'},
     {action:'meet',person:'시선<',evidence:'시선이 단비에게 꽂혔다.'},
-    {action:'meet',person:'수린',evidence:'짐꾼 수린이 다가와 인사를 건넸다.'}]);
-  assert.deepEqual(result.map(e=>e.person),['수린']);
-  assert.deepEqual(partyRoster(s).present,['수린']);
+    {action:'meet',person:'수린',evidence:'사현서가 다가와 인사를 건넸다.'}]);
+  assert.deepEqual(result.map(e=>e.person),['사현서']);
+  assert.deepEqual(partyRoster(s).present,['사현서']);
 });
 
 test('서술에서 장면 인물을 더할 때도 낱말은 걸러 낸다',() => {
   const s=createGame({name:'단비'});
-  includeScenePeople(s,['하나','둘','시선<','수린']);
-  assert.deepEqual(s.scenePeople.filter(name=>name!==s.companion?.name && !(s.partyMembers||[]).includes(name)),['수린']);
+  includeScenePeople(s,['하나','둘','시선<','짐꾼 수린','사현서']);
+  assert.deepEqual(s.scenePeople.filter(name=>name!==s.companion?.name && !(s.partyMembers||[]).includes(name)),['사현서']);
 });

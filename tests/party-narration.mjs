@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createGame,restoreRecord} from '../dist/game/engine.js';
-import {changeParty,partyPerson} from '../dist/game/party.js';
+import {changeParty,partyPerson,partyRoster} from '../dist/game/party.js';
 import {castPerson} from '../dist/game/cast-library.js';
 import {advanceScene,beginReplyTurn,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
 import {createAnswerCache} from '../dist/game/answer-cache.js';
@@ -163,13 +163,13 @@ test('a personal lookup cannot introduce visitors or publish their speech even i
   assert.deepEqual(state.log.filter(line=>line.replyTo===id).map(line=>line.role),['gm']);
 });
 
-test('a new local character retains the introduction that the player actually witnessed', () => {
+test('서술로 만난 엑스트라는 대화 상대·명단에 오르지 않고, 메뉴로 직접 들인 인물은 그대로 남는다', () => {
   const state=createGame({name:'잔솔'});
   const evidence='뱃사공 수린이 잔솔 앞에 나타나 자신을 소개했다.';
   const id=stage(state,'수린을 만나러 간다.');
   finishScene(state,id,{text:JSON.stringify({gm:evidence,dialogue:[],partyEvents:[{action:'meet',person:'수린',evidence}]})});
-  assert.equal(state.encounter,'수린');
+  assert.notEqual(state.encounter,'수린');
+  assert.ok(!partyRoster(state).known.includes('수린'));
   changeParty(state,'join','수린');
-  stage(state,'수린아, 아까 말한 나루가 어디야?');
-  assert.deepEqual(packet(state).roster.voices,[{name:'수린',progression:{level:1,job:null,branch:null},introduction:evidence}]);
+  assert.ok(partyRoster(state).travellers.includes('수린'), '메뉴로 직접 들인 인물은 일행이 된다');
 });

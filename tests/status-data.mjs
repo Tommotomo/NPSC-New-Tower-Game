@@ -88,7 +88,7 @@ test('buying, using goods, turning in commissions and switching rooms change the
   assert.deepEqual(book.currency.transactions.map(e=>e.fieldAction),['buy','buy']);
   assert.deepEqual(book.inventory.map(i=>[i.id,i.quantity]),[['item.field.hammer',1],['item.field.ore',1]]);
   assert.equal(book.mission.quests.find(q=>q.id==='courier').status,'active');
-  assert.ok(book.nearby.some(p=>p.name==='준비실 보급 상인'));
+  assert.ok(!book.nearby.some(p=>p.name==='준비실 보급 상인'),'가게 상인은 엑스트라라 명단에 오르지 않는다');
   assert.deepEqual(book.party,['남라온']);
   field(state,'use','item.field.hammer');
   assert.deepEqual(statusData(state).inventory.map(i=>i.id),['item.field.hammer']);

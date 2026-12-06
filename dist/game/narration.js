@@ -274,6 +274,18 @@ function sceneRoster(state, current, roster, chosenOpening, dossier) {
     known:chosenOpening ? [] : relevant(roster.known,12),voices,priorTies};
 }
 
+// 이번 방문에서 도시 사건으로 만난 현장 사람(엑스트라 포함). 화자 이름 잇기에만 쓴다.
+function localEventPeople(state) {
+  const names = new Set();
+  const log = state.log || [];
+  for (let i = log.length - 1; i >= 0; i--) {
+    const line = log[i];
+    if (line.place !== state.place) break;
+    if (line.role === 'system' && line.cityEvent && Array.isArray(line.people)) for (const name of line.people) names.add(name);
+  }
+  return [...names];
+}
+
 function activeVoiceGuide({companion, fellowTraveller, roster, casting, addressed, extraNames = []}) {
   const names = [];
   const seen = new Set();
@@ -1036,6 +1048,9 @@ export function applyTurnReply(state, playerEntryId, text, {proseOnly=false,fixe
   const presentCandidates = [...new Set([
     ...before.present,
     ...partyRoster(next).present,
+    // 명단에 오르지 않는 현장 엑스트라(주민·짐꾼)도 대사 화자 이름(짐꾼 → 야간 짐꾼)은 이어 준다.
+    ...(working.scenePeople || []),
+    ...localEventPeople(working),
     ...receipts.filter(line => line.partyAction === 'meet').map(line => line.person),
     ...cityPeople,
     ...localShopkeepers(working.place),
@@ -1080,8 +1095,9 @@ export function applyTurnReply(state, playerEntryId, text, {proseOnly=false,fixe
       // A generic voice ("상인", "목소리", "둘") may speak a line without becoming a person in the roster.
       .filter(name => !rosterNow.includes(name) && !departedThisTurn.has(name) && plausiblePersonName(name));
     if (spokenNew.length) {
-      includeNarratedPeople(next, spokenNew, {player:current.player, gm:gmText, spoken:spokenNew});
-      if (!next.encounter) next.encounter = spokenNew[0];
+      // 명단에 들 수 있는 인물(고정·탑 특별·직접 들인 인물)만 실제로 더해지고, 대화 상대도 그 가운데서 고른다.
+      const added = includeNarratedPeople(next, spokenNew, {player:current.player, gm:gmText, spoken:spokenNew});
+      if (!next.encounter && added.length) next.encounter = added[0];
     }
   }
   const activePlace = working.place;

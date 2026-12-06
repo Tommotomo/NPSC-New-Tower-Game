@@ -133,12 +133,13 @@ test('extra and resident dialogue is preserved with alias linking while offstage
   ]);
   assert.match(withoutLogEditControls(sceneReading(training)), /<blockquote><span>준비실 보급 상인<\/span><p>세 닢입니다\.<\/p><\/blockquote>/);
   assert.match(withoutLogEditControls(journalView({state: training, places: PLACES, search: {}})), /<strong>준비실 보급 상인<\/strong><p>세 닢입니다\.<\/p>/);
-  assert.equal(statusData(training).nearby.find(p => p.name === '준비실 보급 상인')?.speech, '세 닢입니다.');
+  // 엑스트라(가게 상인·주민)의 대사는 일지에 남고, 「만난 사람」·현장 명단에는 오르지 않는다.
+  assert.equal(statusData(training).nearby.some(p => p.name === '준비실 보급 상인'), false);
 
   // Case 2: Night porter short alias ("짐꾼" -> "야간 짐꾼")
   const city = createGame({name: '단비'});
   advanceScene(city, {kind: 'discover', discovery: 'share-bread', expectedTurn: city.turn}, false);
-  assert.equal(addressedPartyName(city, '짐꾼에게 돛나루 소식을 묻는다.'), '야간 짐꾼');
+  assert.equal(addressedPartyName(city, '짐꾼에게 돛나루 소식을 묻는다.'), null, '엑스트라는 장면 명단의 대화 상대가 아니다');
   advanceScene(city, {kind: 'act', text: '짐꾼에게 돛나루 잔교 자리를 다시 묻는다.', expectedTurn: city.turn}, true);
   const porterTurn = city.pendingReply.id;
   finishScene(city, porterTurn, {
@@ -156,8 +157,7 @@ test('extra and resident dialogue is preserved with alias linking while offstage
     {speaker: '야간 짐꾼', text: '푸른 돛 둘째 잔교야. 잊지 마.'},
     {speaker: '화덕 당번', text: '거긴 저녁배가 제일 먼저 닿는 자리예요.'},
   ]);
-  assert.equal(statusData(city).nearby.find(p => p.name === '야간 짐꾼')?.speech, '푸른 돛 둘째 잔교야. 잊지 마.');
-  assert.equal(statusData(city).nearby.find(p => p.name === '화덕 당번')?.speech, '거긴 저녁배가 제일 먼저 닿는 자리예요.');
+  assert.equal(statusData(city).nearby.some(p => ['야간 짐꾼','화덕 당번'].includes(p.name)), false);
 
   // Case 3: Bellgate miller's soup bottle encounter stores attributed dialogue for 제분공
   const bottleRun = createGame({name: '단비'});
@@ -166,7 +166,7 @@ test('extra and resident dialogue is preserved with alias linking while offstage
   assert.ok(millerSpeech, '제분공 대사가 화자 지정 발화로 저장되어야 함');
   assert.match(millerSpeech.text, /내 딸 식당은 푸른 돛 아래야/);
   assert.match(sceneReading(bottleRun), /<blockquote><span>제분공<\/span>/);
-  assert.equal(statusData(bottleRun).nearby.find(p => p.name === '제분공')?.speech, millerSpeech.text);
+  assert.equal(statusData(bottleRun).nearby.some(p => p.name === '제분공'), false);
 });
 
 test('all canon NPCs map to worldbuilding portraits (or wait on a listed pending portrait) and render in the left slot of presence cards', () => {
@@ -212,8 +212,9 @@ test('presence panel only displays party members and main canon NPCs while statu
   }
   checkCards(
     [['남라온','party','파티원'], ['모세','npc','현장 NPC']],
-    [['울바','npc'], ['수린','npc'], ['화덕 당번','extra']],
+    [['울바','npc'], ['수린','npc']],
   );
+  assert.equal(statusData(state).nearby.some(person => person.name === '화덕 당번'), false, '엑스트라는 명단에 오르지 않는다');
   changeParty(state, 'cooperate', '수린');
   changeParty(state, 'join', '화덕 당번');
   checkCards(
@@ -632,7 +633,7 @@ test('in-scene NPCs described in the same space always appear in the right prese
   advanceScene(state, {kind: 'move', place: 'sailport', expectedTurn: state.turn}, false);
   advanceScene(state, {kind: 'move', place: 'floodgarden', expectedTurn: state.turn}, false);
   advanceScene(state, {kind: 'discover', discovery: 'water-view', expectedTurn: state.turn}, false);
-  assert.ok(statusData(state).nearby.some(p => p.name === '정원 사공'));
+  assert.equal(statusData(state).nearby.some(p => p.name === '정원 사공'), false, '주민 엑스트라는 명단에 오르지 않는다');
 
   // Next AI turn: player talks to 사공, and GM prose passively describes 편도아 working nearby in the same space,
   // even when AI omits partyEvents and includes 편도아's dialogue.
@@ -650,7 +651,7 @@ test('in-scene NPCs described in the same space always appear in the right prese
   });
 
   const nearbyNames = statusData(state).nearby.map(p => p.name);
-  assert.ok(nearbyNames.includes('정원 사공'), '정원 사공 should remain in nearby list');
+  assert.ok(!nearbyNames.includes('정원 사공'), '주민 엑스트라는 명단에 오르지 않는다');
   assert.ok(nearbyNames.includes('편도아'), '편도아 narrated in the same space must appear in nearby list');
   assert.ok(nearbyNames.includes('단우주'), '단우주 identified in the same space must appear in nearby list');
   assert.equal(statusData(state).nearby.find(p => p.name === '편도아')?.speech, '바람이 불기 전에 줄을 먼저 매 두어야 합니다.');
@@ -692,7 +693,7 @@ test('in-scene NPCs described in the same space always appear in the right prese
     {id: crypto.randomUUID(), role: 'gm', turn: legacySave.turn, place: 'floodgarden', text: '정원 사공 곁에서 편도아가 조용히 매듭을 묶고 있었다. “채이레가 다른 층에 있대.” 누군가 속삭였다.'},
   );
   const legacyNearby = statusData(legacySave).nearby.map(p => p.name);
-  assert.ok(legacyNearby.includes('정원 사공'));
+  assert.ok(!legacyNearby.includes('정원 사공'));
   assert.ok(legacyNearby.includes('편도아'));
   assert.ok(!legacyNearby.includes('채이레'), 'quoted offstage rumor must NOT enter nearby list');
 });

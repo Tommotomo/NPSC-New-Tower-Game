@@ -22,8 +22,9 @@ test('a real incidental encounter records the canonical person or a newly identi
   const result=turn(s,'수레 행렬 사이를 둘러본다.',gm,[
     event('meet','수린',local),event('meet','사현서',first),event('meet','사현서',first),
     event('meet','사현우','사현우가 앞에 섰다.'),event('join','사현서',first)]);
-  assert.deepEqual(result.map(e=>e.person),['수린','사현서']);
-  assert.deepEqual(partyRoster(s).present,['수린','사현서']);
+  // 고정 인물만 명단에 오른다. 서술로 만난 엑스트라(짐꾼 수린)는 목소리로만 남는다.
+  assert.deepEqual(result.map(e=>e.person),['사현서']);
+  assert.deepEqual(partyRoster(s).present,['사현서']);
   assert.deepEqual(partyRoster(s).travellers,[]);
   assert.ok(s.log.filter(l=>l.partyAction==='meet').every(l=>l.source==='ai' && l.replyTo));
 });

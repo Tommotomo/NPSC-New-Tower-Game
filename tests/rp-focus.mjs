@@ -144,7 +144,8 @@ test('RP focus mode allows off-route canon NPCs, original NPCs, returning visito
       ],
     }),
   });
-  assert.ok(partyRoster(state).present.includes('로아'));
+  // 서술로만 만든 엑스트라는 대사(목소리)로 남고 장면 명단에는 오르지 않는다.
+  assert.ok(!partyRoster(state).present.includes('로아'));
   assert.ok(state.log.some(l => l.role === 'companion' && l.speaker === '로아'));
 
   // 3. Move to redforge (leaving 로아 behind), then AI narrates 로아 following along -> allowed cleanly!
@@ -167,7 +168,7 @@ test('RP focus mode allows off-route canon NPCs, original NPCs, returning visito
       ],
     }),
   });
-  assert.ok(partyRoster(state).present.includes('로아'), 'previously left-behind visitor can reappear as narrated');
+  assert.ok(!partyRoster(state).present.includes('로아'), '엑스트라는 다시 나와도 명단에 오르지 않는다');
   assert.ok(!partyRoster(state).travellers.includes('카인'), 'narrated autonomous leave succeeds in RP focus mode');
   assert.ok(state.log.some(l => l.role === 'companion' && l.speaker === '로아' && l.text.includes('보온병')));
 

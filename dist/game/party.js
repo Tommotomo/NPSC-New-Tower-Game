@@ -2,6 +2,7 @@ import {castCanon} from './cast-canon-data.js';
 import {castPerson,characterReference,npcLevel} from './cast-library.js';
 import {metMagoHere,metTowerNpcs,permitsMagoPresence} from './tower-npc.js';
 import {plausiblePersonName} from './person-names.js';
+import {towerNpcs} from './tower-npc-data.js';
 export {localRoles,nameless,plausiblePersonName} from './person-names.js';
 
 const customRole = '직접 등록한 인물';
@@ -188,9 +189,33 @@ export function npcPortraitLevel(state,name) {
   return level == null ? null : '???';
 }
 
+// 장면과 「만난 사람」에 남는 인물은 고정 인물(정본 28명)과 탑 안 특별 인물뿐이다. 그 밖의 엑스트라(짐꾼·행인 등)는
+// 서술 속 목소리로만 나오고 명단에는 오르지 않는다. 지금 함께 다니는 일행은 예외로 그대로 둔다.
+const STORY_PEOPLE = new Set([...castCanon.map(person => person.name), ...towerNpcs.map(npc => npc.name)]);
+export function storyPerson(name) {
+  return typeof name === 'string' && STORY_PEOPLE.has(name);
+}
+
+// 플레이어가 메뉴(인물 등록·첫 만남 고르기)로 직접 들인 인물은 엑스트라가 아니다.
+function registeredPeople(state) {
+  const names = new Set();
+  for (const line of state?.log || []) {
+    if (line?.partyAction && line.person && (line.source === 'menu' || line.openingChoice)) names.add(line.person);
+  }
+  return names;
+}
+
+// 장면·「만난 사람」 명단에 오를 수 있는지: 고정 인물·탑 안 특별 인물·직접 들인 인물·지금 일행.
+export function rosterPersonCheck(state) {
+  const registered = registeredPeople(state);
+  const travellers = new Set(travellingParty(state));
+  return name => storyPerson(name) || registered.has(name) || travellers.has(name);
+}
+
 export function partyRoster(state) {
   const travellers = [...travellingParty(state)];
-  const present = [...new Set([...travellers,...(state.scenePeople ?? (state.encounter ? [state.encounter] : []))])];
+  const allowed = rosterPersonCheck(state);
+  const present = [...new Set([...travellers,...(state.scenePeople ?? (state.encounter ? [state.encounter] : [])).filter(allowed)])];
   const known = new Set();
   for (const line of state.log || []) {
     if (line.partyAction && line.person) known.add(line.person);
@@ -201,7 +226,7 @@ export function partyRoster(state) {
   }
   for (const name of present) known.add(name);
   return {travellers,present,helpers:[...(state.collaborators ?? [])],
-    known:[...known].filter(name => typeof name === 'string' && validPartyName(name) && name !== state.player?.name)};
+    known:[...known].filter(name => typeof name === 'string' && validPartyName(name) && name !== state.player?.name && allowed(name))};
 }
 
 // Only an introduction that actually happened in roleplay supplies an in-world identity.
@@ -223,8 +248,9 @@ export function castIdentityKnown(state,name) {
 
 export function includeScenePeople(state,names) {
   const visitors = new Set(state.scenePeople);
+  const allowed = rosterPersonCheck(state);
   for (const name of withTravelPartners(names,state.player.name)) {
-    if (typeof name === 'string' && plausiblePersonName(name) && name !== state.player.name && !state.partyMembers.includes(name)) visitors.add(name);
+    if (allowed(name) && plausiblePersonName(name) && name !== state.player.name && !state.partyMembers.includes(name)) visitors.add(name);
   }
   state.scenePeople = [...visitors];
 }
@@ -311,6 +337,8 @@ function blocksBattlePartyChange(state,action,person,meta) {
 }
 
 function applyAction(state,action,person,meta) {
+  // 서술·모델이 만난 엑스트라는 만남·일행·협력으로 들이지 않는다. 메뉴로 직접 들이는 인물과 이미 일행인 사람은 그대로.
+  if (meta.source !== 'menu' && ['meet','join','cooperate'].includes(action) && !rosterPersonCheck(state)(person)) return false;
   if (blocksBattlePartyChange(state,action,person,meta)) return false;
   if (action==='join') {
     const {blocked,group,needed}=partyAdmission(state.partyMembers,person,state.player.name);

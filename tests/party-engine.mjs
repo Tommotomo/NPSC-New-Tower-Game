@@ -123,16 +123,19 @@ test('RP party acknowledgments are scoped to the replying turn and do not recrui
   const action={id:crypto.randomUUID(),turn:1,place:state.place,role:'player',text:'주위를 살펴본다.'};
   state.log.push(action);
   state.turn=action.turn;
-  const meta={source:'ai',replyTo:action.id,evidence:'가온이 다가와 인사를 나눴다.'};
-  assert.equal(applyScenePartyAction(state,'meet','가온',{...meta,replyTo:'old-turn'}),false);
-  assert.equal(applyScenePartyAction(state,'join','가온',meta),false);
-  assert.equal(applyScenePartyAction(state,'meet','가온',meta),true);
-  assert.equal(applyScenePartyAction(state,'meet','가온',meta),false);
+  const meta={source:'ai',replyTo:action.id,evidence:'사현서가 다가와 인사를 나눴다.'};
+  assert.equal(applyScenePartyAction(state,'meet','사현서',{...meta,replyTo:'old-turn'}),false);
+  assert.equal(applyScenePartyAction(state,'join','사현서',meta),false);
+  assert.equal(applyScenePartyAction(state,'meet','사현서',meta),true);
+  assert.equal(applyScenePartyAction(state,'meet','사현서',meta),false);
   assert.deepEqual([state.log.at(-1).source,state.log.at(-1).replyTo,state.log.at(-1).evidence],['ai',action.id,meta.evidence]);
-  assert.equal(applyScenePartyAction(state,'cooperate','가온',meta),true);
+  assert.equal(applyScenePartyAction(state,'cooperate','사현서',meta),true);
   assert.equal(state.companion,null);
-  assert.equal(applyScenePartyAction(state,'join','가온',meta),true);
-  assert.equal(state.companion,'가온');
+  assert.equal(applyScenePartyAction(state,'join','사현서',meta),true);
+  assert.equal(state.companion,'사현서');
+  // 서술·모델로 만난 엑스트라는 만남·협력·동행 어느 쪽으로도 명단에 오르지 않는다.
+  assert.equal(applyScenePartyAction(state,'meet','가온',{...meta,evidence:'가온이 다가와 인사를 나눴다.'}),false);
+  assert.ok(!partyRoster(state).known.includes('가온'));
 });
 
 test('old saves regain actual local residents, without resurrecting a prior visitor or a dismissed helper',()=>{
@@ -145,8 +148,9 @@ test('old saves regain actual local residents, without resurrecting a prior visi
     {id:crypto.randomUUID(),role:'system',turn:2,place:'bellgate',text:'대화 마침',partyAction:'dismiss',person:'야간 짐꾼'},
   );
   restoreRecord(state);
-  assert.deepEqual(partyRoster(state).present,['마루','제분공']);
-  assert.ok(partyRoster(state).known.includes('전날 짐꾼'));
+  // 도시 사건의 주민(제분공·짐꾼)은 엑스트라라 명단에 오르지 않는다. 첫 만남으로 고른 마루는 남는다.
+  assert.deepEqual(partyRoster(state).present,['마루']);
+  assert.ok(!partyRoster(state).known.includes('전날 짐꾼'));
   assert.deepEqual(restoreRecord(structuredClone(state)),state);
 });
 

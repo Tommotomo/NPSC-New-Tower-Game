@@ -12,7 +12,7 @@ import {characterAffinities} from '../game/affinity.js';
 import {sceneSpeaker} from '../game/scene-memory.js';
 import {castPerson} from '../game/cast-library.js';
 import {towerNpcs} from '../game/tower-npc-data.js';
-import {localShopkeepers, partyPerson, partyRoster, resolveSpeakerAlias, speakerAliases} from '../game/party.js';
+import {localShopkeepers, partyPerson, partyRoster, resolveSpeakerAlias, rosterPersonCheck, speakerAliases} from '../game/party.js';
 import {isNonSceneLookup, scanScenePresence} from '../game/party-events.js';
 import {departurePeople} from '../game/travel-presence.js';
 import { SHEET_FIELDS, STAT_FIELDS } from '../game/player-profile.js';
@@ -203,9 +203,12 @@ function peopleRecord(state,field,log) {
     const profile = partyPerson(name,state);
     present(name, profile.canon ? profile.role : '이 장면에서 만남');
   }
+  // 「만난 사람」에는 고정 인물·탑 안 특별 인물·직접 들인 인물·일행만 남긴다(서술 속 엑스트라 제외).
+  const allowed = rosterPersonCheck(state);
+  const shownAffinities = new Map([...affinities].filter(([name]) => allowed(name)));
   return {
-    affinities, nearby:[...nearby.values()], party:roster.travellers, helpers:roster.helpers.filter(name=>!offstage.has(name)),
-    pastPeople:[...seen.values()].filter(({name}) => !nearby.has(name)).map(record=>({
+    affinities:shownAffinities, nearby:[...nearby.values()].filter(person => allowed(person.name)), party:roster.travellers, helpers:roster.helpers.filter(name=>!offstage.has(name)),
+    pastPeople:[...seen.values()].filter(({name}) => !nearby.has(name) && allowed(name)).map(record=>({
       ...record, travelled:travelled.has(record.name), helped:helped.has(record.name),
     })), reportedRelationships:[...relations.values()],
   };
