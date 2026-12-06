@@ -7,6 +7,7 @@ import {placeById} from './data.js';
 import {formatMoney} from './currency.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {progression} from './character-progression.js';
+import {careerJobs} from './career-jobs.js';
 import {metMagoHere} from './tower-npc.js';
 import {advanceWorldClock} from './world-clock.js';
 import {
@@ -83,11 +84,17 @@ export function jobQuestProgress(state, quest) {
   return {done, choices};
 }
 
-// 1편은 그 직업으로 전직하면, 2편은 1편을 마치고 Lv.25에, 3편은 2편을 마치고 그 갈래로 전직해 Lv.45에 열린다.
+// 배운 직업의 칸. 지금 쓰지 않는 직업도 그 직업의 단계·갈래로 판단한다.
+function learnedJob(state, jobId) {
+  return state.career ? careerJobs(state.career).find(row=>row.jobId===jobId && row.stage>=1) || null : null;
+}
+
+// 1편은 그 직업을 배우면, 2편은 1편을 마치고 Lv.25에, 3편은 2편을 마치고 그 갈래로 전직해 Lv.45에 열린다.
+// 직업을 여럿 배우면 직업마다 세 편이 따로 열린다.
 export function jobQuestUnlock(state, quest) {
-  const career = state.career;
+  const career = learnedJob(state, quest.job);
   const quests = state.field?.quests || {};
-  if (!career || career.jobId!==quest.job || !(career.stage>=1)) return {open:false, reason:jobs.get(quest.job)?.name+'(으)로 전직하면 열린다.'};
+  if (!career) return {open:false, reason:jobs.get(quest.job)?.name+'(으)로 전직하면 열린다.'};
   if (quest.part===1) return {open:true, reason:''};
   const before = quest.part===2 ? 'jq.'+quest.job+'.1' : 'jq.'+quest.job+'.2';
   if (quests[before]!=='claimed') return {open:false, reason:'「'+jobQuestById.get(before).title+'」을(를) 마치면 열린다.'};
@@ -129,7 +136,8 @@ export function jobQuestView(state, quest) {
   const stepPlace = step ? jobStepPlace(state,step) : quest.place;
   const away = step && !atStepPlace(state,step) ? placeName(stepPlace)+'에서 진행할 수 있어.' : '';
   // 이미 전직을 마쳤으면 자기 갈래의 방식을 맨 위에 두고 "이미 걷는 길"로 적는다.
-  const walking = state.career?.stage>=2 ? state.career.branchId : null;
+  const walkingJob = learnedJob(state, quest.job);
+  const walking = walkingJob?.stage>=2 ? walkingJob.branchId : null;
   const options = step?.choose ? step.options.map(option=>({role:option.branch, label:option.label,
       branch:(branchOf(quest.job,option.branch)?.name || '')+(option.branch===walking ? ' · 이미 걷는 길' : '')}))
       .sort((a,b)=>Number(b.role===walking)-Number(a.role===walking))
@@ -167,8 +175,8 @@ export function jobQuestViews(state) {
 
 // 직업 수첩에 보일 이야기 목록: 지금 직업·갈래의 세 편과 진행 상황.
 export function jobStoryShelf(state) {
-  const career = state.career;
-  if (!career?.jobId || !(career.stage>=1)) return null;
+  const career = state.career?.jobId ? learnedJob(state, state.career.jobId) : null;
+  if (!career) return null;
   const mentor = JOB_MENTORS[career.jobId];
   const own = JOB_QUESTS.filter(quest=>quest.job===career.jobId && (quest.part<3 || !career.branchId || quest.branch===career.branchId));
   const rows = own.map(quest=>{
@@ -182,8 +190,7 @@ export function jobStoryShelf(state) {
 }
 
 // 2편에서 고른 방식. 전직 화면에 "스승이 본 길"로만 보여 준다(선택을 강제하지 않는다).
-export function mentorSuggestedBranch(state) {
-  const jobId = state.career?.jobId;
+export function mentorSuggestedBranch(state, jobId = state.career?.jobId) {
   if (!jobId) return null;
   const quest = jobQuestById.get('jq.'+jobId+'.2');
   if (!quest || state.field?.quests?.[quest.id]!=='claimed') return null;
@@ -246,18 +253,22 @@ export function jobRecordShelf(state) {
   const career = state.career;
   const items = state.items || {};
   const owned = keepsake => (items[keepsake.id] || 0) > 0;
+  const learned = career ? careerJobs(career) : [];
   const slots = [];
   for (const quest of JOB_QUESTS) {
     const keepsake = jobKeepsakeFor(quest.id);
     if (!keepsake) continue;
-    const mine = career?.jobId===quest.job && (quest.part===1 || !career.branchId || quest.branch===career.branchId);
+    const row = learned.find(entry=>entry.jobId===quest.job);
+    const mine = Boolean(row) && (quest.part===1 || !row.branchId || quest.branch===row.branchId);
     if (!mine && !owned(keepsake)) continue;
-    if (quest.part===3 && !career?.branchId && !owned(keepsake)) continue;
+    if (quest.part===3 && !row?.branchId && !owned(keepsake)) continue;
     slots.push({id:keepsake.id, name:keepsake.name, description:keepsake.description.replace(/ \(직업 이야기.*\)$/u,''),
       quest:quest.title, part:quest.part, mentor:JOB_MENTORS[quest.job]?.name || quest.issuer,
       branchName:quest.branch ? branchOf(quest.job,quest.branch)?.name || '' : '', owned:owned(keepsake),
+      jobId:quest.job, jobName:jobs.get(quest.job)?.name || '',
       category:'기념품', subcategory:'선물·기념품'});
   }
   const done = JOB_QUESTS.filter(quest=>state.field?.quests?.[quest.id]==='claimed');
-  return {slots, done:done.length, mentor:career?.jobId ? JOB_MENTORS[career.jobId]?.name || '' : ''};
+  const mentors = learned.map(row=>JOB_MENTORS[row.jobId]?.name).filter(Boolean);
+  return {slots, done:done.length, mentor:mentors.join(' · ')};
 }

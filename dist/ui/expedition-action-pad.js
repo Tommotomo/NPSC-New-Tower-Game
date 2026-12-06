@@ -1,5 +1,7 @@
 import {activeCombatTarget, combatDamageProfile, combatVictoryBonus, environmentalCombatModifiers, isCombatFloor, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {playResource} from '../game/play-resources.js';
+import {getJobView, weaponEffectSlot, weaponSwapUsed} from '../game/job-system.js';
+import {combatEngaged} from '../game/combat-rules.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
 import {jobGlyph} from './job-marks.js';
 import {escapeHTML as h, icon, renderButton} from './shared.js';
@@ -397,9 +399,11 @@ export function expeditionActionPad(state, choices, action) {
   const urgent = crisisRetreat || hurt || Boolean(target?.bossCounterReady) || (tacticLethal && !attackMeta.some(row => row.lethal));
   const foldTactics = tactics.length > 0 && !urgent && (allLethal || firstFight);
   const foldNote = allLethal ? '이번 공격으로 끝나는 라운드' : '첫 전투 · 필요할 때 펼치기';
+  // 라운드 전투 중 주무기 ↔ 보조 무기 교체. 행동 칸을 쓰지 않고 라운드당 1번, 효과는 다음 라운드부터.
+  const swapControl = roundMode && state.career?.jobId && combatEngaged(state) ? weaponSwapControl(state) : '';
   const sharedRoundHTML = sharedRound ? `<div class="expedition-round-shared" role="note"><span>어느 행동이든</span><b>${h(sharedRound)}</b></div>` : '';
   const attackSection = attacks.length
-    ? `<div class="expedition-subhead dossier-mono"><span>직접 전투${victoryBonusNote ? ` · ${h(victoryBonusNote)}` : ''}</span>${counterTargetName && !roundMode ? `<span>반격 대상 · ${h(counterTargetName)}</span>` : ''}</div>
+    ? `<div class="expedition-subhead dossier-mono"><span>직접 전투${victoryBonusNote ? ` · ${h(victoryBonusNote)}` : ''}</span>${counterTargetName && !roundMode ? `<span>반격 대상 · ${h(counterTargetName)}</span>` : swapControl}</div>
        ${target?.bossCounterReady && !roundMode ? '<div class="expedition-crisis-banner" role="status"><strong>보스 강공 예고</strong><span>다음 반격이 강해집니다. 방어·방호로 받아내거나 간파 기술로 준비를 읽을 수 있습니다.</span></div>' : ''}
        ${supportBanner}
        ${sharedRoundHTML}
@@ -448,6 +452,7 @@ export function expeditionActionPad(state, choices, action) {
         ${dockMenu('물품', dock.usableItems, items)}
         ${dock.retreat}
         ${dockMenu('다른 해법', routes.length, routes.join(''))}
+        ${swapControl}
         ${sharedNote}
       </div>
     </section>`;
@@ -465,4 +470,17 @@ export function expeditionActionPad(state, choices, action) {
     ${tacticSection}
     ${utilSection}
   </section>`;
+}
+
+function weaponSwapControl(state) {
+  const view = getJobView(state);
+  const now = view.activeWeaponSlot;
+  const target = now === 'main' ? 'side' : 'main';
+  const targetName = target === 'main' ? view.weapon : view.sidearm;
+  const owned = view.ownedWeaponSlots[target];
+  const used = weaponSwapUsed(state);
+  const effect = weaponEffectSlot(state);
+  const state1 = !now ? '직업 무기 아님' : used ? '무기 효과 다음 라운드부터' : effect === 'main' ? '주무기 · 직접 공격 +10%' : '보조 무기 · 기술 MP −1';
+  const reason = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : used ? '이번 라운드에는 이미 무기를 바꿨습니다.' : !owned ? '가방에 ' + targetName + '이(가) 없습니다.' : '';
+  return `<span class="expedition-weapon-swap"><small>${h(state1)}</small><button type="button" class="expedition-weapon-swap-btn" data-act="job-equip" data-id="${h(target)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${reason ? ' data-job-locked disabled' : ''} title="${h(reason || '행동 칸을 쓰지 않는다 · 라운드당 1번 · 효과는 다음 라운드부터')}">${h(targetName)}(으)로 교체</button></span>`;
 }

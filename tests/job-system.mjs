@@ -109,11 +109,13 @@ test('a new climber earns XP, the seal, their final awakening and mastery on the
       const option=view.stage===0 ? job.id : view.stage===1 ? branch.id : view.options[0].id;
       s=choose(s,option);
     }
-    if (floor===99) assert.equal(s.career.stage,4);
-    if (floor===100) assert.equal(s.career.stage,5);
-    if (floor===190) assert.equal(s.career.stage,6);
+    // 직업 단계는 5(셋째 각성)까지, 개척기 창안·전승은 career.pioneer로 따로 센다.
+    if (floor===99) assert.equal(getJobView(s).stage,4);
+    if (floor===100) assert.equal(getJobView(s).stage,5);
+    if (floor===190) assert.deepEqual([s.career.stage,s.career.pioneer],[5,1]);
   }
-  assert.equal(s.career.stage,7);
+  assert.deepEqual([s.career.stage,s.career.pioneer],[5,2]);
+  assert.equal(getJobView(s).stage,7);
   assert.equal(getJobView(s).level,200);
   assert.equal(getJobView(s).skills.filter(k=>k.mastered).length,1);
   assert.equal(s.tower.clearedFloors.length,201);

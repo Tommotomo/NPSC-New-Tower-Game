@@ -473,7 +473,9 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
       effective:Object.fromEntries(STAT_FIELDS.map(({key})=>[key,effectiveStat(state,key)]))};
   }
   if (state.career?.stage) {
-    scene.player.career = {level:career.level,title:career.title,weapon:career.equippedWeapon,skills:career.skills.map(s=>s.name),lastUse:career.lastUse};
+    scene.player.career = {level:career.level,title:career.title,weapon:career.equippedWeapon,skills:career.skills.map(s=>s.name),lastUse:career.lastUse,
+      // 직업을 둘 이상 배웠을 때만 한 줄로 알린다. 지금 쓰는 직업에 (지금)을 붙인다.
+      ...(career.roster.learned.length>1 ? {learnedJobs:career.roster.learned.map(row=>row.title+(row.active ? '(지금)' : '')).join(' · ')} : {})};
   }
   const interaction = current.aftermath.find(line=>line.affinityAction)?.affinityAction;
   if (interaction) scene.thisTurn.affinityAction = {person:interaction.person,action:interaction.label};

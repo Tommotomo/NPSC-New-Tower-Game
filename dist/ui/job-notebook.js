@@ -1,4 +1,4 @@
-import {advanceJob, equipJobWeapon, getJobView, restJobMana, useJobSkill} from '../game/job-system.js';
+import {advanceJob, equipJobWeapon, getJobView, learnJob, restJobMana, switchJob, useJobSkill, weaponSwapUsed} from '../game/job-system.js';
 import {equipmentIcon} from '../game/equipment-art.js';
 import {jobEmblemHTML, jobGlyph} from './job-marks.js';
 import {actionButton, escapeHTML as h, renderDisclosure} from './shared.js';
@@ -90,7 +90,8 @@ function choiceList(state, view) {
   }).join('');
 
   const badgeText = view.canAdvance ? '전직 가능' : (view.nextLevel ? `Lv.${view.nextLevel} 해금` : '조건 필요');
-  const bodyHTML = `${view.reason ? `<p class="advance-reason">${h(view.reason)}</p>` : ''}${chips}${panels}`;
+  const mastery = view.masteryNext ? `<div class="job-mastery-line"><span class="dossier-mono">숙련치 ${h(fmt(view.masteryNow))} / ${h(fmt(view.masteryNext))}</span><span class="job-roster-bar" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * view.masteryNow / view.masteryNext))}%"></span></span></div>` : '';
+  const bodyHTML = `${view.reason ? `<p class="advance-reason">${h(view.reason)}</p>` : ''}${mastery}${chips}${panels}`;
 
   if (!view.canAdvance) {
     return `<section class="advance-box">
@@ -111,6 +112,80 @@ function choiceList(state, view) {
     </div>
     ${bodyHTML}
   </section>`;
+}
+
+const stageNames = ['', '기본직', '전문직', '1차 각성', '2차 각성', '최종 각성'];
+const fmt = n => Number(n).toLocaleString('ko-KR');
+
+// 배운 직업 줄. 칸 4개(배운 직업 · 빈 칸 · 잠긴 칸)와 지금 직업 표시, 전환·배우기 버튼.
+function jobRosterSection(state, view) {
+  const roster = view.roster;
+  if (!roster.learned.length) return '';
+  const cells = roster.learned.map(row => {
+    const pct = row.next ? Math.min(100, Math.round(100 * row.mastery / row.next)) : 100;
+    const masteryText = row.next ? `숙련 ${fmt(row.mastery)} / ${fmt(row.next)}` : '숙련 완료';
+    const action = row.active
+      ? `<span class="job-roster-now dossier-mono">사용 중</span>`
+      : `<button type="button" class="sb-job-button job-roster-switch" data-act="job-switch" data-id="${h(row.jobId)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${row.canSwitch ? '' : ' data-job-locked disabled'} title="${h(row.reason || row.name + '(으)로 바꾸기 · 턴을 쓰지 않는다')}">전환</button>`;
+    return `<li class="job-roster-cell${row.active ? ' is-active' : ''}${row.ready ? ' is-ready' : ''}">
+      <span class="job-roster-mark">${jobEmblemHTML(row.branchId || row.jobId, 20)}</span>
+      <span class="job-roster-copy">
+        <b>${h(row.title)}</b>
+        <small>${h(row.name)}${row.branchName && row.branchName !== row.title ? ' · ' + h(row.branchName) : ''} · ${h(stageNames[row.stage])}${row.primary ? ' · 본직' : ''}</small>
+        <span class="job-roster-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>
+        <small class="job-roster-mastery dossier-mono">${h(row.ready ? '다음 단계 열림' : masteryText)}</small>
+      </span>
+      ${action}
+    </li>`;
+  });
+  for (let i = roster.learned.length; i < roster.maxSlots; i++) {
+    const at = [15, 50, 100, 150][i];
+    if (i < roster.slots) {
+      cells.push(`<li class="job-roster-cell is-open"><span class="job-roster-copy"><b>빈 칸</b><small>아래에서 새 직업을 배울 수 있다</small></span></li>`);
+    } else {
+      cells.push(`<li class="job-roster-cell is-locked"><span class="job-roster-copy"><b>Lv.${h(at)}</b><small>직업 칸이 열린다</small></span></li>`);
+    }
+  }
+  const learn = roster.openSlots && roster.learnable.length ? renderDisclosure({
+    className: 'sb-detail job-learn-box',
+    attrs: 'data-notebook-detail="job-learn"',
+    open: false,
+    summaryHTML: `<strong>새 직업 배우기</strong><span class="dossier-mono">빈 칸 ${h(roster.openSlots)}</span>`,
+    bodyHTML: `${roster.learnReason ? `<p class="advance-reason">${h(roster.learnReason)}</p>` : ''}
+      <p class="job-learn-note">새 직업은 기본직에서 시작한다. 그 직업으로 받은 XP가 숙련치로 쌓여 전직·각성이 열린다. 배운 직업은 잊지 않는다.</p>
+      <ul class="job-learn-list">${roster.learnable.map(job => `<li>
+        <span class="job-learn-head">${jobEmblemHTML(job.id, 16)}<b>${h(job.name)}</b><small class="dossier-mono">${h(arms(job.weapon, job.sidearm))}${job.training ? ' · ' + h(job.training.stat) : ''}</small></span>
+        <small>${h(job.text)}</small>
+        <button type="button" class="sb-job-button" data-act="job-learn" data-id="${h(job.id)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${roster.canLearn ? '' : ' data-job-locked disabled'}>${h(job.name)} 배우기</button>
+      </li>`).join('')}</ul>`,
+  }) : '';
+  return `<section class="job-roster" aria-label="배운 직업">
+    <div class="sb-block-label dossier-mono job-sec-kicker"><span>JOBS · 배운 직업</span><span>${h(roster.learned.length)} / ${h(roster.maxSlots)}</span></div>
+    <ol class="job-roster-list">${cells.join('')}</ol>
+    ${learn}
+  </section>`;
+}
+
+// 다른 배운 직업의 기술. 전투 준비 3칸 가운데 1칸에 넣을 수 있다.
+function crossSkillList(state) {
+  if (usesLegacyCombatRules(state)) return '';
+  const cross = learnedCombatSkills(state).filter(row => row.cross);
+  if (!cross.length) return '';
+  const loadout = combatLoadout(state), engaged = combatEngaged(state);
+  const used = cross.some(row => loadout.includes(row.id));
+  const rows = cross.map(row => {
+    const prepared = loadout.includes(row.id);
+    const locked = engaged || state.pendingReply || (!prepared && (used || loadout.length >= 3));
+    return `<li><span><b>${h(row.name)}</b><small>${h(row.jobName)} · ${h(row.kind)}${row.mastered ? ' · 개척기' : ''}</small></span>
+      <button type="button" class="sb-job-button" data-act="combat-loadout" data-id="${h(row.id)}" aria-pressed="${prepared}"${locked ? ' disabled' : ''}>${prepared ? '빼기' : '곁기술로 준비'}</button></li>`;
+  }).join('');
+  return renderDisclosure({
+    className: 'sb-detail job-cross-box',
+    attrs: 'data-notebook-detail="job-cross"',
+    open: used,
+    summaryHTML: `<strong>곁기술 · 다른 직업의 기술</strong><span class="dossier-mono">${used ? '1 / 1' : '0 / 1'}</span>`,
+    bodyHTML: `<p class="job-learn-note">전투 준비 3칸 가운데 1칸에 넣는다. MP가 1 더 들고, 지금 직업의 수련·무기 할인을 받는다.</p><ul class="job-cross-list">${rows}</ul>`,
+  });
 }
 
 const storyStatus = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료', locked:'잠김'};
@@ -214,7 +289,7 @@ function weaponStanceGrid(state, view) {
   const mainIcon = equipmentIcon(view.weapon);
   const sideIcon = equipmentIcon(view.sidearm);
   const slots = [
-    ['main', '주무기', view.weapon, mainIcon, '관찰·해결 XP +5', ''],
+    ['main', '주무기', view.weapon, mainIcon, '공격 +10% · XP +5', ''],
     ['side', '보조 무기', view.sidearm, sideIcon, '유료 MP·쿨 -1', 'is-side'],
   ];
   return `<div class="weapon-stance-grid" role="group" aria-label="전직 무기 스탠스 교체">${slots.map(([slot, role, name, ico, buff, cls]) => {
@@ -230,8 +305,9 @@ function weaponStanceGrid(state, view) {
     if (active) {
       return `<div class="weapon-stance-btn ${cls} is-active" aria-current="true">${inner}</div>`;
     }
-    const disabled = !owned || state.pendingReply ? ' disabled' : '';
-    return `<button type="button" class="weapon-stance-btn ${cls}" data-act="job-equip" data-id="${slot}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}" aria-label="${h(role + ' ' + name + (owned ? '로 교체' : ' 미보유'))}"${disabled}>${inner}</button>`;
+    const swapUsed = weaponSwapUsed(state);
+    const disabled = !owned || state.pendingReply || swapUsed ? ' data-job-locked disabled' : '';
+    return `<button type="button" class="weapon-stance-btn ${cls}" data-act="job-equip" data-id="${slot}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}" aria-label="${h(role + ' ' + name + (owned ? '로 교체' : ' 미보유'))}"${swapUsed ? ' title="이번 라운드에는 이미 무기를 바꿨습니다."' : ''}${disabled}>${inner}</button>`;
   }).join('')}</div>`;
 }
 
@@ -317,8 +393,10 @@ export function renderJobNotebook(state, view) {
       <details class="sb-detail job-info-details" data-notebook-detail="job-milestones">
         <summary class="job-info-summary dossier-mono"><span>전직 조건 · 무기/기술 규칙 ⓘ</span></summary>
         <div class="job-rule-drawer">
-          <div><b>주무기</b>: 관찰·해결 기술로 주 단서나 조우 완료 시 경험치 +5</div>
+          <div><b>주무기</b>: 라운드 전투 직접 공격 피해 +10%(최소 +1) · 관찰·해결 기술로 주 단서나 조우 완료 시 경험치 +5</div>
+          <div><b>전투 중 교체</b>: 주무기 ↔ 보조 무기만, 라운드당 1번. 바꾼 라운드에는 무기 효과가 없고 다음 라운드부터 붙는다</div>
           <div><b>보조 무기</b>: 유료 기술 MP 비용·각성기 대기 -1 (최소 1 MP)</div>
+          <div><b>여러 직업</b>: Lv.15·50·100·150에 직업 칸이 하나씩 열린다. 전투 밖에서 언제든 바꾸고 턴은 들지 않는다. 둘째 직업부터는 그 직업으로 받은 XP(숙련치)가 차야 전직·각성한다</div>
           <div><b>기술 응용</b>: 이능 응용 위력 +1 · 형질 응용 대기 -1턴 (1턴 소모)</div>
           ${view.training ? `<div><b>수련</b>: ${h(trainingDetail(view.training))}</div>` : ''}
           ${sheetTraitsText ? `<div><b>시트 형질</b>: ${h(sheetTraitsText)}</div>` : ''}
@@ -327,11 +405,13 @@ export function renderJobNotebook(state, view) {
       </details>
     </section>
 
+    ${jobRosterSection(state, view)}
     ${weaponStanceGrid(state, view)}
     ${manaStrip}
     ${choiceList(state, view)}
     ${mentorStories(state)}
     ${!usesLegacyCombatRules(state)?`<section class="advance-box" aria-label="전투 준비 기술"><strong>전투 준비 · ${combatLoadout(state).length}/3</strong><p>${combatLoadout(state).map(id=>learnedCombatSkills(state).find(row=>row.id===id)?.name).filter(Boolean).map(h).join(' · ')||'전투에 사용할 기술을 아래에서 골라 주세요.'}</p><small>${combatEngaged(state)?'교전 중에는 준비 구성이 고정됩니다.':'배운 기술을 최대 3개 준비할 수 있습니다. 준비 변경은 턴을 쓰지 않습니다.'}</small></section>`:''}
+    ${crossSkillList(state)}
     ${skillList(state, view)}
     ${view.prepared ? `<div class="job-status-foot is-buff"><b>준비됨</b> · 다음 판정·현장 발견에 ${h(view.prepared.name)} (위력 ${h(view.prepared.power)}) 적용</div>` : ''}
     ${lastUse ? `<small class="job-last-use dossier-mono">최근 사용 · ${h(lastUse.turn)}턴 · ${h(lastUse.name)} · ${h(modeNames[lastUse.mode])}</small>` : ''}
@@ -347,6 +427,8 @@ export function applyNotebookJobAction(state, data) {
   else if (data.act === 'job-equip') result = equipJobWeapon(state, data.id);
   else if (data.act === 'job-use') result = useJobSkill(state, data.id, data.mode);
   else if (data.act === 'job-rest') result = restJobMana(state);
+  else if (data.act === 'job-learn') result = learnJob(state, data.id);
+  else if (data.act === 'job-switch') result = switchJob(state, data.id);
   else throw Error('알 수 없는 직업 행동이야.');
   if (!result.ok) throw Error(result.reason);
   return result;

@@ -9,8 +9,9 @@ import {partyAffinityPerks} from './affinity-perks.js';
 import {changeCompanionHp,clampCompanionHealth,companionHealth,restCompanions,sameCompanionHealth} from './party-health.js';
 import {npcGrowthBonus,npcStatCombatBonus,awardNpcXp} from './npc-progression.js';
 import {worldTime,worldWeather} from './world-clock.js';
-import {getJobView} from './job-system.js';
-import {combatLoadout,combatSkillRemaining,learnedCombatSkills,encounterRules,encounterBalanceVersion,usesLegacyCombatRules,selectedCombatDirective,combatDirectiveChoices,initializeCombatRules} from './combat-rules.js';
+import {getJobView,weaponEffectSlot} from './job-system.js';
+import {jobStageOf,pioneerStage} from './career-jobs.js';
+import {CROSS_SKILL_MP,combatLoadout,combatSkillRemaining,learnedCombatSkills,encounterRules,encounterBalanceVersion,usesLegacyCombatRules,selectedCombatDirective,combatDirectiveChoices,initializeCombatRules} from './combat-rules.js';
 import {combatAffinity,enemyCombatTrait} from './combat-traits.js';
 import {usesRoundCombat} from './combat-rules.js';
 import {buildCombatRound,roundSummary,applyCombatRoundEffects,roundEvidence,emptyRoundRecord,roundIntentLabel} from './combat-round.js';
@@ -300,10 +301,13 @@ export function makeOpeningStrike(state,trace) {
   return withStrike(trace,enemyStrike(state,floor,'opening'),openingAttacks[floor]);
 }
 
+export const MAIN_WEAPON_BONUS=0.1;
+
 export function combatDamageProfile(state,bonus=null) {
   const support=partyCombatSupport(state);
   const charged=isGuardCharged(state);
   const env=environmentalCombatModifiers(state);
+  const mainWeapon=usesRoundCombat(state)&&weaponEffectSlot(state)==='main';
   function value(key) {
     const extra=typeof bonus==='string' ? Number(key===bonus) : bonus?.[key] || 0;
     return (effectiveStat(state,key) ?? 0)+extra;
@@ -316,39 +320,43 @@ export function combatDamageProfile(state,bonus=null) {
     const nightBonus=attack.id==='precision' ? (env.nightPrecisionBonus || 0) : 0;
     const baseDamage=Math.max(1,Math.round(rawBase*envScale)-stickyCut+nightBonus);
     const affinity=combatAffinity(state,attack.id,selectedCombatDirective(state));
-    const playerDamage=Math.max(1,Math.round(baseDamage*affinity.multiplier));
+    const affinityDamage=Math.max(1,Math.round(baseDamage*affinity.multiplier));
+    // 라운드 전투에서 지금 직업의 주무기를 들면 직접 공격 피해 +10%(최소 +1).
+    const weaponBonus=mainWeapon ? Math.max(1,Math.round(affinityDamage*MAIN_WEAPON_BONUS)) : 0;
+    const playerDamage=affinityDamage+weaponBonus;
     const subtotal=playerDamage+support.assistDamage;
     const guardBonus=charged ? Math.max(3,Math.round(subtotal*0.3)) : 0;
     return {...attack,primary,support:supportVal,rawBaseDamage:rawBase,baseDamage,
       assistDamage:support.assistDamage,assistBy:support.attackers.map(a=>a.name),
-      playerDamage,affinity:affinity.multiplier,affinityNote:affinity.note,
+      playerDamage,weaponBonus,affinity:affinity.multiplier,affinityNote:affinity.note,
       guardBonus,envPenalty:Math.max(0,rawBase-baseDamage),damage:subtotal+guardBonus};
   });
 }
 
 function activeJobSkillSpec(state) {
   const c=state.career;
-  if (!c || !(c.stage>=1) || !c.jobId) return null;
+  if (!c || !(jobStageOf(c)>=1) || !c.jobId) return null;
   const job=jobById.get(c.jobId);
   if (!job) return null;
-  const branch=c.stage>=2 ? job.branches.find(b=>b.id===c.branchId) : null;
+  const stage=jobStageOf(c);
+  const branch=stage>=2 ? job.branches.find(b=>b.id===c.branchId) : null;
   const known=[];
   if (job.skill) known.push(job.skill);
   if (branch?.skill) known.push(branch.skill);
   if (branch?.awakenings) {
-    for (let i=0;i<Math.min(Math.max(0,c.stage-2),3);i++) {
+    for (let i=0;i<Math.min(Math.max(0,stage-2),3);i++) {
       if (branch.awakenings[i]) known.push(branch.awakenings[i]);
     }
   }
-  const masteredSkill=c.stage>=6 && c.masteredId ? known.find(s=>s.id===c.masteredId) : null;
+  const masteredSkill=pioneerStage(c)>=1 && c.masteredId ? known.find(s=>s.id===c.masteredId) : null;
   const chosen=masteredSkill || known.at(-1);
   if (!chosen) return null;
   return {
     name:chosen.name,
     effect:chosen.effect || 'focus',
-    stage:c.stage,
+    stage:stage+pioneerStage(c),
     mastered:Boolean(masteredSkill),
-    tierLabel:masteredSkill ? '개척기' : c.stage>=3 ? '각성기' : c.stage===2 ? '전문직' : '기본직',
+    tierLabel:masteredSkill ? '개척기' : stage>=3 ? '각성기' : stage===2 ? '전문직' : '기본직',
   };
 }
 
@@ -428,7 +436,9 @@ function tacticalSkillProfile(state,skillId=null,mode='standard') {
   const env=environmentalCombatModifiers(state),profiles=combatDamageProfile(state),effect=spec?.effect||'default';
   const best=spec?profiles.find(row=>row.id===spec.baseAttack):profiles.slice().sort((a,b)=>b.baseDamage-a.baseDamage)[0];
   const tier=spec?.tier||0,ignoresEnv=effect==='insight',base=ignoresEnv?best.rawBaseDamage:best.baseDamage;
-  const power=(field?.effectivePower||1)+Number(mode==='ability');
+  // 곁기술은 지금 직업 기술 목록에 없으니 기술 자체 위력과 개척기 보너스로 계산한다.
+  const crossPower=spec?.cross?(spec.power||1)+(spec.mastered?pioneerStage(state.career)+(view?.masteryBonus||0):0):null;
+  const power=(field?.effectivePower||crossPower||1)+Number(mode==='ability');
   const stageBonus=2*Math.max(0,tier-1)+Math.max(0,power-1);
   const coefficients={focus:[1.85,4],guard:[1.45,3],recover:[1.35,2],insight:[1.65,3],rally:[1.5,3],default:[1.6,3]};
   const [mult,flat]=coefficients[effect]||coefficients.default;
@@ -437,9 +447,9 @@ function tacticalSkillProfile(state,skillId=null,mode='standard') {
   const assistMult=effect==='rally'?2:1,assistDamage=support.assistDamage*assistMult;
   const subtotal=skillBase+assistDamage,guardBonus=isGuardCharged(state)?Math.max(3,Math.round(subtotal*0.3)):0;
   const trainingDiscount=trainingMpDiscount(state,view?.training?.stat);
-  const weaponDiscount=Number(view?.activeWeaponSlot==='side');
+  const weaponDiscount=Number(Boolean(view)&&weaponEffectSlot(state)==='side');
   const mpDiscount=support.skillMpDiscount||0;
-  const stated=spec?.mpCost??COMBAT_SKILL_MP_COST;
+  const stated=(spec?.mpCost??COMBAT_SKILL_MP_COST)+(spec?.cross?CROSS_SKILL_MP:0);
   const abilityExtra=mode==='ability'?Math.max(1,(field?.abilityCost||0)-(field?.cost||0)):0;
   const baseMpCost=stated+abilityExtra+(ignoresEnv?0:env.skillMpPenalty)-Number(effect==='rally');
   const mpCost=Math.max(1,baseMpCost-trainingDiscount-weaponDiscount-mpDiscount);
@@ -455,7 +465,7 @@ function tacticalSkillProfile(state,skillId=null,mode='standard') {
   const effectSummary=({focus:'집중 피해',guard:'방호 −50% · HP +'+selfHeal,recover:'파티 치유 +'+partyHeal,
     insight:'환경 무시'+(enemyCombatTrait(state.tower?.activeFloor)?.exposeBy==='insight'?' · 다음 공격 약점 ×1.25':''),rally:'자동 협공 ×2 · MP −1',default:'반격 25% 경감'})[effect];
   return {id:requested,skillId:requested,mode,name:spec?.name||DEFAULT_SKILL_NAMES[best.id],text:spec?.text||'',effect,
-    tierLabel:spec?.mastered?(state.career.stage===7?'전승':'개척기'):tier>=3?'각성기':tier===2?'전문직':tier===1?'기본직':'',tier,
+    tierLabel:spec?.mastered?(pioneerStage(state.career)===2?'전승':'개척기'):tier>=3?'각성기':tier===2?'전문직':tier===1?'기본직':'',tier,
     baseAttack:best.id,stat:best.stat,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,
     cooldown,remaining,fieldRemaining,defenseMode:effect==='guard'?'guard':'stagger',interrupts:effect==='insight'&&enemyCombatTrait(state.tower?.activeFloor)?.exposeBy==='insight',
     selfHeal,partyHeal,grantsCharge:effect==='insight',ignoresEnv,assistMult,effectSummary:effectSummary+' · 대기 '+cooldown+'공방',

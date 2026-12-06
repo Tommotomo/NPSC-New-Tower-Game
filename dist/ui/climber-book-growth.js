@@ -147,6 +147,9 @@ export function bookPageTwo(state, model) {
   const storyHelp = job.node('.job-story-help');
   if (storyHelp) storyHelp.textContent = '수락과 진행은 Ⅲ 인연 · 기록의 「임무」에서 한다. 기술을 쓰는 단계는 그 장소에서 오른쪽 기술을 쓰면 넘어간다.';
   job.node('.sb-job-roadmap')?.remove();
+  // 배운 직업 줄은 옛 수첩의 작은 머리말 대신 책의 단 머리말을 쓴다.
+  job.node('.job-roster>.sb-block-label')?.remove();
+  const roster = career.roster;
   plainWords(job.root);
   const advance = job.pick('.advance-box:not([aria-label="전투 준비 기술"])');
   const ready = job.pick('.advance-box[aria-label="전투 준비 기술"]');
@@ -157,6 +160,8 @@ export function bookPageTwo(state, model) {
       <p class="cb-kicker"><i class="cb-star">✦</i>원정 직업${lineage ? ' · ' + h(lineage) : ''}</p>
       <h2 class="cb-name is-lg" tabindex="-1" data-job-heading>${h(title)}</h2>
       ${bookLevel(career, {note: stageNote(career)})}
+      ${roster?.learned.length ? `<div class="cb-sec is-sm"><h3>배운 직업</h3><span class="cb-cnt"><b>${h(roster.learned.length)}</b> / ${h(roster.maxSlots)}</span></div>` : ''}
+      ${job.pick('.job-roster')}
       <div class="cb-sec is-sm"><h3>무기 태세</h3></div>
       ${job.pick('.weapon-stance-grid')}${job.pick('.weapon-claim-row')}
       ${job.pick('.job-mana-strip')}
@@ -167,6 +172,7 @@ export function bookPageTwo(state, model) {
       ${career.canAdvance && advance ? `<div class="cb-advance is-open">${advance}</div>` : ''}
       <div class="cb-sec"><h3>직업 기술</h3><span class="cb-en">Skills</span><span class="cb-cnt"><b>${h(known)}</b>개 익힘</span></div>
       ${ready ? `<div class="cb-ready">${ready}</div>` : ''}
+      ${job.pick('.job-cross-box')}
       ${job.pick('.skill-deck') || '<p class="cb-empty">아직 익힌 기술이 없다. 레벨 15에 첫 직업을 고른다.</p>'}
       ${job.pick('.job-status-foot')}${job.pick('.job-last-use')}
       ${!career.canAdvance && advance ? `<div class="cb-advance">${advance}</div>` : ''}

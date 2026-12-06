@@ -16,6 +16,8 @@ import {updateCargoSelection} from './dungeon-supply-controls.js';
 import {renderStatusNotebook, selectStatusTab} from './status-notebook.js';
 import {applyNotebookJobAction} from './job-notebook.js';
 import {combatEngaged,combatLoadout,setCombatLoadout,setCombatDirectiveDraft,usesLegacyCombatRules} from '../game/combat-rules.js';
+import {getJobView,syncCharacterLevel} from '../game/job-system.js';
+import {growingCurve} from '../game/level-xp.js';
 import {setCombatComboDraft,setCombatPlanDraft,setCombatTacticDraft} from '../game/combat-round.js';
 import {applyStatInvestment,focusInvestedStat} from './stat-allocation.js';
 import {gameSettingsView} from './game-settings.js';
@@ -86,6 +88,20 @@ function useCounter(type, id) {
 // Each example is played forward using the same actions as the game.
 // Keep this state in memory so a design review never touches a saved slot.
 function startExample() {
+  if (requested === 'jobs') {
+    // 여러 직업 예시: Lv.60 검사(마검사) + 사제. 사제로 XP를 조금 받아 숙련치 막대를 채우고, 곁기술 하나를 준비한다.
+    state.career.bonusXp+=growingCurve.xpAt(60)-getJobView(state).totalXp;
+    syncCharacterLevel(state);
+    for (const [act,id] of [['job-advance','swordsman'],['job-advance','spellblade'],['job-learn','priest']]) {
+      state=applyNotebookJobAction(state,{act,id,turn:state.turn,jobStage:getJobView(state).stage}).state;
+    }
+    state.career.bonusXp+=2400;syncCharacterLevel(state);
+    const loadout=setCombatLoadout(state,['priest-15','spellblade-30']);
+    if (loadout.ok) state=loadout.state;
+    statusTab='job';
+    records.set(state.id,state);
+    return;
+  }
   if (requested === 'character') {
     state = applyNotebookJobAction(state,{act:'job-equip',id:'main',turn:state.turn,jobStage:state.career.stage}).state;
     records.set(state.id,state);
@@ -402,7 +418,7 @@ async function onClick(event) {
     showToast('TARGET', `지도에서 [${chartedPlace(state,placeById[target]).name}] 지점을 표시했습니다.`);
     return;
   }
-  if (!['combat-loadout','combat-directive','toggle-rp-focus','toggle-stay','preview-discover','status-tab','job-advance','job-use','job-equip','job-rest','stat-invest','relation-filter','relation-sort','bag-category','bag-item','bag-item-close','open-panel','field-tab','kit-category','kit-shop','kit-trade-mode','kit-item','kit-item-close','kit-shop-item','field-action','preview-move','preview-inspect','show-place','pick','map-view','zoom','preview-close-map','delete-turn-answer','request-turn-rewind','confirm-turn-rewind','cancel-turn-rewind'].includes(act)) return;
+  if (!['combat-loadout','combat-directive','toggle-rp-focus','toggle-stay','preview-discover','status-tab','job-advance','job-use','job-equip','job-rest','job-learn','job-switch','stat-invest','relation-filter','relation-sort','bag-category','bag-item','bag-item-close','open-panel','field-tab','kit-category','kit-shop','kit-trade-mode','kit-item','kit-item-close','kit-shop-item','field-action','preview-move','preview-inspect','show-place','pick','map-view','zoom','preview-close-map','delete-turn-answer','request-turn-rewind','confirm-turn-rewind','cancel-turn-rewind'].includes(act)) return;
   errorBox.hidden = true;
   try {
     if (act === 'request-turn-rewind') {
@@ -478,7 +494,7 @@ async function onClick(event) {
       if(!result.ok)throw Error(result.reason);
       state=result.state;records.set(state.id,state);renderScene();renderNotebook();return;
     }
-    if (['job-advance','job-use','job-equip','job-rest','stat-invest'].includes(act)) {
+    if (['job-advance','job-use','job-equip','job-rest','job-learn','job-switch','stat-invest'].includes(act)) {
       const result = act==='stat-invest' ? applyStatInvestment(state,button.dataset) : applyNotebookJobAction(state, button.dataset);
       if(result.combatCommand) {explore('discover',state.place,{discovery:result.combatCommand.discovery});renderScene();renderNotebook();return;}
       state = result.state;

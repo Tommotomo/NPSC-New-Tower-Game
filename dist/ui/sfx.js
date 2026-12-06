@@ -1302,6 +1302,8 @@ export function combatSfxForJob(action, {
 } = {}) {
   if (action === 'job-rest') return [{id: 'combatHeal', delay: 0}];
   if (action === 'job-equip') return [{id: 'combatGuard', delay: 0, options: {swap: true}}];
+  if (action === 'job-switch') return [{id: 'combatGuard', delay: 0, options: {swap: true}}];
+  if (action === 'job-learn') return [{id: 'jobAdvance', delay: 0, options: {stage: 1}}];
   if (action === 'job-advance') return [{id: 'jobAdvance', delay: 0, options: {stage: Math.max(1, Number(stage) || 1)}}];
   if (action === 'job-use') {
     const effect = skill?.effect || '';

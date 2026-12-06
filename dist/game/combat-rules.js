@@ -5,6 +5,7 @@ import {npcGrowthBonus} from './npc-progression.js';
 import {companionHealth} from './party-health.js';
 import {playResource} from './play-resources.js';
 import {characterAffinities} from './affinity.js';
+import {careerJobs,jobSkillsAt,jobStageOf,pioneerStage} from './career-jobs.js';
 
 export const TACTICAL_COMBAT_VERSION=4;
 export const ROUND_ENCOUNTER_VERSION=5;
@@ -15,25 +16,38 @@ const jobs=new Map(JOB_CATALOG.map(job=>[job.id,job]));
 const kinds=new Set(['protect','expose','heal']);
 const unwillingRelations=new Set(['원수','적대 관계','경계하는 사이','서먹한 사이','헤어진 사이']);
 
+// 지금 직업의 기술과, 다른 배운 직업의 기술(곁기술). 곁기술은 전투 준비 3칸 가운데 1칸에만 넣는다.
+export const MAX_CROSS_SKILLS=1;
+export const CROSS_SKILL_MP=1;
+function attackFor(job) {
+  const stat=job?.training?.stat || 'STR';
+  return ['DEX','LUK'].includes(stat)?'precision':['INT','WIS'].includes(stat)?'arcane':'melee';
+}
 export function learnedCombatSkills(state) {
   const c=state.career,job=jobs.get(c?.jobId);
-  if (!job || c.stage<1) return [];
-  const branch=c.stage>=2 ? job.branches.find(row=>row.id===c.branchId) : null;
-  const rows=[{...job.skill,level:15,tier:1}];
-  if (branch) {
-    rows.push({...branch.skill,level:30,tier:2});
-    for(let i=0;i<Math.min(3,c.stage-2);i++) rows.push({...branch.awakenings[i],level:[50,75,100][i],tier:i+3});
-  }
-  const stat=job.training?.stat || 'STR';
-  const attack=['DEX','LUK'].includes(stat)?'precision':['INT','WIS'].includes(stat)?'arcane':'melee';
-  return rows.map(skill=>({...skill,baseAttack:attack,mastered:c.stage>=6&&c.masteredId===skill.id}));
+  if (!job || !(jobStageOf(c)>=1)) return [];
+  const pioneer=pioneerStage(c);
+  const mastered=id=>pioneer>=1&&c.masteredId===id;
+  const own=jobSkillsAt(c.jobId,c.branchId,jobStageOf(c)).map(skill=>({...skill,baseAttack:attackFor(job),mastered:mastered(skill.id),jobId:c.jobId}));
+  const cross=careerJobs(c).filter(row=>row.jobId!==c.jobId).flatMap(row=>{
+    const origin=jobs.get(row.jobId);
+    return jobSkillsAt(row.jobId,row.branchId,row.stage).map(skill=>({...skill,baseAttack:attackFor(origin),mastered:mastered(skill.id),
+      jobId:row.jobId,jobName:origin.name,cross:true}));
+  });
+  return [...own,...cross];
 }
 
 export function combatLoadout(state) {
-  const known=learnedCombatSkills(state);
+  const known=learnedCombatSkills(state).filter(row=>!row.cross);
   if (Array.isArray(state.career?.combatLoadout)) return state.career.combatLoadout;
   const initial=known.find(row=>row.mastered)||known.at(-1);
   return initial?[initial.id]:[];
+}
+
+function validLoadout(ids,skills) {
+  const byId=new Map(skills.map(row=>[row.id,row]));
+  return Array.isArray(ids)&&ids.length<=3&&new Set(ids).size===ids.length&&ids.every(id=>byId.has(id))&&
+    ids.filter(id=>byId.get(id).cross).length<=MAX_CROSS_SKILLS;
 }
 
 function legacyFloors(state) {
@@ -123,8 +137,9 @@ export function setCombatLoadout(state,ids,expectedRevision=state.field?.revisio
   if(state.pendingReply) return reject('진행 중인 장면을 먼저 마쳐 주세요.');
   if(expectedRevision!==state.field?.revision) return reject('기술 기록이 바뀌었습니다. 다시 확인해 주세요.');
   if(combatEngaged(state)) return reject('교전 중에는 준비 기술을 바꿀 수 없습니다. 먼저 철수하거나 조우를 마쳐 주세요.');
-  const known=new Set(learnedCombatSkills(state).map(row=>row.id));
+  const skills=learnedCombatSkills(state),known=new Set(skills.map(row=>row.id));
   if(!Array.isArray(ids)||ids.length>3||new Set(ids).size!==ids.length||ids.some(id=>!known.has(id))) return reject('배운 기술을 중복 없이 최대 3개 준비해 주세요.');
+  if(!validLoadout(ids,skills)) return reject('다른 직업의 기술(곁기술)은 1칸까지만 준비할 수 있습니다.');
   const next=structuredClone(state);initializeCombatRules(next);
   next.career.combatLoadout=[...ids];next.field.revision++;
   return {ok:true,state:next,text:'전투 준비 · '+(ids.map(id=>learnedCombatSkills(state).find(row=>row.id===id).name).join(' · ')||'빈칸')};
@@ -183,8 +198,8 @@ export function validCombatRules(state) {
   const root=state.tower?.combatRules;
   if(root===undefined) return state.career?.combatLoadout===undefined;
   if(!plain(root)||root.version!==1||!plain(root.encounters)) return false;
-  const loadout=state.career?.combatLoadout,known=new Set(learnedCombatSkills(state).map(row=>row.id));
-  if(!Array.isArray(loadout)||loadout.length>3||new Set(loadout).size!==loadout.length||loadout.some(id=>!known.has(id))) return false;
+  const loadout=state.career?.combatLoadout,skills=learnedCombatSkills(state),known=new Set(skills.map(row=>row.id));
+  if(!validLoadout(loadout,skills)) return false;
   return Object.entries(root.encounters).every(([key,r])=>{
     if(!/^\d+$/.test(key)||Number(key)<1||Number(key)>200||!plain(r)||![3,4,ROUND_ENCOUNTER_VERSION].includes(r.version)||!whole(r.round)||typeof r.engaged!=='boolean'||
       !plain(r.skillReady)||!plain(r.commandReady)||!Array.isArray(r.healed)||!Array.isArray(r.participants)) return false;

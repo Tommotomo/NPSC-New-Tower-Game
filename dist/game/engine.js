@@ -3,6 +3,8 @@ import { firstOpening } from './campaign-opening.js';
 import {changeParty,includeScenePeople,readPartyName,restorePartyRoster,validPartyName,validPartyRoster,withTravelPartners,travellingParty} from './party.js';
 import { thresholdModifiers } from './threshold.js';
 import {syncCharacterLevel,initialCareer,spendJobPreparation,upgradeLevelCurve,validCareer,validStagedGrowth} from './job-system.js';
+import {migrateCareerJobs} from './career-jobs.js';
+import {progression} from './character-progression.js';
 import {restoreCompletedSceneState} from './completed-scene.js';
 import {growingCurve} from './level-xp.js';
 import {validStagedCombat} from './expedition-combat.js';
@@ -301,6 +303,13 @@ function restoreState(state) {
     restoreTower(state);
     restoreFieldConditions(state);
     if (!Object.hasOwn(state,'career')) state.career = initialCareer(state,{legacy:true});
+    // 배운 직업 목록이 생기기 전의 기록은 지금 직업을 첫 칸으로 옮긴다(대기 중인 장면도 같은 값으로).
+    if (state.career && typeof state.career==='object' && !Array.isArray(state.career.jobs) && Number.isSafeInteger(state.career.xpOffset)) {
+      const xp=progression(state,state.career).xp;
+      migrateCareerJobs(state.career,{xp});
+      const staged=state.pendingReply?.scene?.career;
+      if (staged && typeof staged==='object') migrateCareerJobs(staged,{xp});
+    }
     const scene = state.pendingReply?.scene;
     if (scene && typeof scene==='object') {
       restorePlayerProfile(scene.player);

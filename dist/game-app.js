@@ -2502,7 +2502,7 @@ document.addEventListener('click',async event => {
     if(committed) {show();announce(action==='combat-loadout'?'전투 준비 기술을 변경했어.':'다음 공방의 동료 지시를 골랐어.');}
     return;
   }
-  if (['job-advance','job-use','job-equip','job-rest','stat-invest'].includes(action)) {
+  if (['job-advance','job-use','job-equip','job-rest','job-learn','job-switch','stat-invest'].includes(action)) {
     if (!canAct()) return;
     if (action==='job-use' && combatEngaged(state)) {
       try {
@@ -2528,7 +2528,7 @@ document.addEventListener('click',async event => {
     }
     if (committed) {
       show();
-      const label = {'job-use':'직업 기술 사용', 'job-equip':'직업 무기 교체', 'job-advance':'원정 직업 갱신','job-rest':'호흡 정비','stat-invest':'능력치 투자'}[action];
+      const label = {'job-use':'직업 기술 사용', 'job-equip':'직업 무기 교체', 'job-advance':'원정 직업 갱신','job-rest':'호흡 정비','job-learn':'새 직업','job-switch':'직업 전환','stat-invest':'능력치 투자'}[action];
       announce(receipt || label);
       showToast(label, receipt || label);
       const afterJob = getJobView(state);

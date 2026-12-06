@@ -54,10 +54,13 @@ export function initialCareer(state,{legacy=false}={}) {
   const curve=legacy ? flatCurve : growingCurve;
   return {stage:0,jobId:null,branchId:null,weaponSlot:'main',syncedSheetLevel:start,
     xpCurve:curve.version,xpOffset:start===null ? 0 : curve.xpAt(start)-receipts,
-    bonusXp:0,prepared:null,readyAt:{},lastUse:null,masteredId:null,
+    bonusXp:0,prepared:null,readyAt:{},lastUse:null,masteredId:null,jobs:[],pioneer:0,
     ...(!legacy ? {npcGrowth:initialNpcGrowth(state)} : {}),
     statGrowth:initialStatGrowth(Math.min(Number.MAX_SAFE_INTEGER,receipts),start===null ? curve.levelAt(receipts)-1 : 0)};
 }
+
+// 예전 단계 번호(0~7). 직업 단계에 개척기 단계를 더한다.
+const legacyRank = career=>Math.min(7,(career.stage || 0)+(Number.isInteger(career.pioneer) ? career.pioneer : 0));
 
 export function progression(state,career) {
   const curve=curveFor(career);
@@ -71,10 +74,10 @@ export function progression(state,career) {
   if (recorded !== null && recorded !== career.syncedSheetLevel && (!legacy || previousLevel !== recorded)) {
     // A numeric setting is the player's chosen level, even after advancement.
     offset = curve.xpAt(recorded)-earned;
-  } else if (legacy && recorded === null && previousLevel<JOB_STAGE_LEVELS[career.stage]) {
+  } else if (legacy && recorded === null && previousLevel<JOB_STAGE_LEVELS[legacyRank(career)]) {
     // An unnumbered old sheet keeps its previously displayed career level.
     const withinLevel=raw-curve.xpAt(previousLevel);
-    offset = curve.xpAt(JOB_STAGE_LEVELS[career.stage])+withinLevel-earned;
+    offset = curve.xpAt(JOB_STAGE_LEVELS[legacyRank(career)])+withinLevel-earned;
   }
   const xp = Math.max(0,earned+offset);
   return {curve,offset,xp,level:curve.levelAt(xp),entered,receipts:Math.min(Number.MAX_SAFE_INTEGER,earned)};
