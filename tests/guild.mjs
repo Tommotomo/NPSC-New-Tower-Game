@@ -362,6 +362,8 @@ test('구조를 마치면 「돌아온 이름」 과제가 나오고, 구한 사
 
 test('고정 인물이 조난된 의뢰는 의뢰인과 조난자가 호감도 +5씩, 기념품 하나', () => {
   const s = climber(40, '이름 있는 구조');
+  // 구조 슬롯은 기록 id로 씨앗을 정한다. 무작위 id면 12슬롯 안에 하늘 조난이 안 나올 때가 있어 id를 고정한다.
+  s.id = 'guild-named-rescue-test';
   op(s, {type:'guild-enroll', id:'on'});
   op(s, {type:'guild-rescue-accept', id:guildRescueBoard(s).pin.id});
   walkRescue(s);

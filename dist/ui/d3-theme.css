@@ -2448,9 +2448,15 @@ html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body { display:flex; flex-direction:column; gap:6px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>.presence-card:not([data-kind="party"]) { display:block !important; order:1; margin:0; padding:0; background:rgba(var(--d3-g0-rgb),.86); border:1px solid var(--d3-ls); border-radius:0; box-shadow:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>.intel-clues { order:3; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body:has(>.presence-card:not([data-kind="party"]))::before {
-    content:"이곳의 인물"; order:0; margin-top:12px; font-size:12px; color:var(--d3-t3); letter-spacing:.02em;
-  }
+  /* 머리줄: 「이곳의 인물」과, 여럿이면 인원수·모두 보기(작은 팝업). 칸에는 첫 인물(대화 중인 인물) 카드만 둔다. */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0 6px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-title { font-size:12px; color:var(--d3-t3); letter-spacing:.02em; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-more { display:inline-flex; align-items:center; gap:0; height:22px; margin:0; padding:0 0 0 2px; background:none; border:0; border-bottom:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t2); font-family:var(--d3-ui); font-size:12px; letter-spacing:0; cursor:pointer; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-more b { font-family:var(--d3-num) !important; font-size:14px; font-weight:500; color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-more svg { width:11px; height:11px; margin-left:3px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-more:hover,
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel:has(.presence-local-pop:popover-open) .presence-local-more { color:var(--d3-em); border-bottom-color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>.presence-card.is-overflow:not([data-kind="party"]) { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-summary { display:block; list-style:none; padding:8px 10px; cursor:pointer; background:none; border:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-summary::-webkit-details-marker { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-card .presence-card-top { display:flex; align-items:center; gap:10px; }
@@ -2475,6 +2481,25 @@ html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn { order:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { order:0; }
 }
+
+/* 이곳의 인물 팝업: 최상위 층에 떠서 오른쪽 칸 높이에 갇히지 않는다. 자리·폭·최대 높이는 스크립트가 「모두 보기」에 맞춰 준다. */
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-head { display:none; }
+@media (min-width:961px) { html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-head { display:flex; } }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop {
+  position:fixed; inset:auto; margin:0; padding:0; box-sizing:border-box; overflow:hidden auto; overscroll-behavior:contain;
+  background:var(--d3-gp); color:var(--d3-t1); border:1px solid var(--d3-ln); border-top:2px solid var(--d3-em); border-radius:0;
+  box-shadow:0 24px 60px rgba(0,0,0,.6); scrollbar-width:thin; scrollbar-color:var(--d3-ln) transparent;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop:popover-open { display:block; }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop::backdrop { background:transparent; }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop-head { position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px; height:44px; padding:0 8px 0 14px; background:var(--d3-gp); border-bottom:1px solid var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop-head h3 { margin:0; font-family:var(--d3-disp) !important; font-size:14px; font-weight:600; color:var(--d3-t1); letter-spacing:0; }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop-head h3 b { margin-left:2px; font-family:var(--d3-num) !important; font-weight:500; font-size:15px; color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop-close { display:grid; place-items:center; width:28px; height:28px; min-width:28px; margin:0; padding:0; background:none; border:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t1); cursor:pointer; }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop-close svg { width:11px; height:11px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop-close:hover { border-color:var(--d3-em); color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop-list { display:flex; flex-direction:column; gap:6px; padding:10px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .presence-local-pop .presence-card { display:block; margin:0; padding:0; background:rgba(var(--d3-g0-rgb),.86); border:1px solid var(--d3-ls); border-radius:0; box-shadow:none; }
 
 /* 뒤뜰 일: 동물 그림이 칸 위로 튀어나오지 않게 칸 높이를 맞춘다(그림은 제 상자보다 위로 크게 그려진다) */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-duties :is(li,.yard-duty) { display:flex; align-items:flex-end; gap:6px; height:60px; min-height:60px; padding:0 10px 8px 6px !important; overflow:hidden; }

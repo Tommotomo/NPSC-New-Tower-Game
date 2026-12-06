@@ -38,7 +38,7 @@ import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
 import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, mailDraftSuggestion} from './ui/views.js';
-import {fieldCluesPage, focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
+import {bindPresencePopover, fieldCluesPage, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
@@ -1704,10 +1704,18 @@ function renderRightHud() {
   if (previous?.markup !== markup) {
     if (previous && host === mapHost()) readPan();
     const prevPresenceScroll = host.querySelector('.presence-body')?.scrollTop ?? 0;
+    // 이곳의 인물 팝업은 오른쪽 칸 안에 있으니, 다시 그려도 열려 있던 팝업과 스크롤을 이어 준다.
+    const presencePop = openPresencePopover(host);
+    const presencePopScroll = presencePop?.scrollTop ?? 0;
     host.innerHTML = markup;
     toolRender.set(host, {view:'right-hud', markup});
     const nextPresence = host.querySelector('.presence-body');
     if (nextPresence) nextPresence.scrollTop = prevPresenceScroll;
+    const nextPop = presencePop && host.querySelector('.presence-local-pop');
+    if (nextPop?.showPopover) {
+      nextPop.showPopover();
+      nextPop.scrollTop = presencePopScroll;
+    }
   }
   restoreMapViewport(host);
 }
@@ -2728,6 +2736,7 @@ document.addEventListener('error',event => {
   } else img.hidden=true;
 },true);
 document.addEventListener('keydown',tabsKeydown);
+bindPresencePopover(document);
 document.addEventListener('toggle',event => {
   const card = event.target;
   if (card.matches?.('.presence-person') && !card.open) setPresenceConfirmation(card,null);
@@ -3161,7 +3170,7 @@ document.addEventListener('click',async event => {
   if (action === 'party-change') {
     if (!canAct()) return;
     const card = button.closest('.presence-person');
-    const cardIndex = card ? [...card.closest('.presence-body').querySelectorAll('.presence-person')].indexOf(card) : -1;
+    const cardIndex = card ? [...(card.closest('.presence-body, .presence-local-pop')?.querySelectorAll('.presence-person') || [])].indexOf(card) : -1;
     changingParty = true;
     paintReplyControls();
     try {
@@ -3859,6 +3868,14 @@ document.addEventListener('keydown',event => {
       card.open = false;
       card.querySelector('summary').focus();
     }
+    return;
+  }
+  const presencePop = event.key === 'Escape' && !event.isComposing ? openPresencePopover() : null;
+  if (presencePop) {
+    // 이곳의 인물 팝업이 떠 있으면 Esc는 팝업만 닫는다(뒤의 창까지 닫지 않는다).
+    event.preventDefault();
+    presencePop.hidePopover();
+    document.querySelector('.presence-local-more')?.focus({preventScroll:true});
     return;
   }
   if (event.repeat && (event.key==='Enter' || event.key===' ') && event.target.closest?.('[data-act="campfire-open"], [data-act="move"]')) {

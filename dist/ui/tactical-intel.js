@@ -415,7 +415,11 @@ export function setPresenceConfirmation(card, command, state) {
 }
 
 export function focusPresenceCard(host, name, index) {
-  const cards = [...host.querySelectorAll('[data-presence-person]')];
+  // 같은 인물이 오른쪽 칸과 팝업에 함께 있을 수 있다. 팝업이 열려 있으면 팝업 안에서, 아니면 보이는 카드에서 고른다.
+  const pop = openPresencePopover(host);
+  const all = [...host.querySelectorAll('[data-presence-person]')];
+  const shown = pop ? [...pop.querySelectorAll('[data-presence-person]')] : all.filter(card => card.getClientRects().length);
+  const cards = shown.length ? shown : all;
   const next = cards.find(card => card.dataset.presencePerson === name) || cards[Math.min(index,cards.length - 1)];
   (next?.querySelector('summary') || host.querySelector('.presence-manage-btn'))?.focus();
 }
@@ -504,6 +508,119 @@ function cluesOpenNow() {
   return globalThis.document?.documentElement?.dataset?.visualTheme !== 'd3';
 }
 
+function presenceCardHTML(state, model, kit, person, index, extraClass = '') {
+  const isParty = person.kind === 'party';
+  const isHelper = model.helpers.includes(person.name);
+  const health = companionHealth(state,person.name);
+  const progress = isParty ? npcProgress(state,person.name) : null;
+  const isDown = Boolean(health && health.current === 0);
+  const currentJob = castCurrentJobLabel(person.progression);
+  const partyRole = person.role && !genericPartyRoles.has(person.role) ? person.role : '';
+  const description = isParty
+    ? [isHelper && '현장 협력', state.encounter === person.name && '대화 중', partyRole].filter(Boolean).join(' · ')
+    : [isHelper && '현장 협력', state.encounter === person.name && '대화 중', person.role, currentJob].filter(Boolean).join(' · ');
+  const showQuote = !isParty && Boolean(person.speech);
+  const telemetryHTML = isParty ? presenceTelemetry(health, progress, `presence-telemetry-${index}`) : '';
+  const telemetryId = telemetryHTML ? ` presence-telemetry-${index}` : '';
+  const quoteId = showQuote ? ` presence-quote-${index}` : '';
+  return `
+    <article class="presence-card${extraClass ? ' '+extraClass : ''}" data-kind="${person.kind}"${isDown ? ' data-down="true"' : ''}>
+      <details class="presence-person" name="presence-party-actions" data-presence-person="${h(person.name)}">
+        <summary class="presence-summary" aria-label="${h(person.name)} 파티 행동" aria-describedby="presence-info-${index}${telemetryId}${quoteId}">
+          <div class="presence-card-top" id="presence-info-${index}">
+            <div class="presence-avatar">${npcPortrait(person.name,state)}</div>
+            <div class="presence-meta">
+              <div class="presence-head-block">
+                <div class="presence-name-row">
+                  <div class="presence-identity">
+                    <strong class="presence-name">${h(person.name)}</strong>
+                    ${isParty && currentJob ? `<span class="presence-job">${h(currentJob)}</span>` : ''}
+                  </div>
+                  <span class="dossier-mono presence-status">${presenceLabels[person.kind]}</span>
+                </div>
+                ${description ? `<div class="dossier-mono presence-role">${h(description)}</div>` : ''}
+              </div>
+              ${affinityReading(person.affection)}
+            </div>
+          </div>
+          ${telemetryHTML}
+          ${showQuote ? `<p class="presence-quote" id="presence-quote-${index}">"${h(person.speech)}"</p>` : ''}
+        </summary>
+        <div class="presence-party-menu" role="group" aria-label="${h(person.name)} 파티 행동">
+          ${presenceCompanionHeal(state,person,health,kit)}
+          ${presencePartyActions(state,person,model.party,index)}
+        </div>
+      </details>
+    </article>
+  `;
+}
+
+const PRESENCE_POP_ID = 'presence-local-pop';
+const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+const CROSS = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+
+function presenceLocalHead(count) {
+  const more = count > 1
+    ? `<button type="button" class="presence-local-more" popovertarget="${PRESENCE_POP_ID}" aria-haspopup="dialog" aria-label="이곳의 인물 ${count}명 모두 보기"><b>${count}</b>명 · 모두 보기${CHEVRON}</button>`
+    : '';
+  return `<div class="presence-local-head"><span class="presence-local-title">이곳의 인물</span>${more}</div>`;
+}
+
+function presenceLocalPopover(state, model, kit, locals) {
+  const cards = locals.map((person,index) => presenceCardHTML(state,model,kit,person,'pop-'+index)).join('');
+  return `<div class="presence-local-pop" id="${PRESENCE_POP_ID}" popover role="dialog" aria-labelledby="${PRESENCE_POP_ID}-title">
+    <header class="presence-local-pop-head"><h3 id="${PRESENCE_POP_ID}-title">이곳의 인물 <b>${locals.length}</b>명</h3><button type="button" class="presence-local-pop-close" popovertarget="${PRESENCE_POP_ID}" popovertargetaction="hide" aria-label="이곳의 인물 닫기" title="닫기">${CROSS}</button></header>
+    <div class="presence-local-pop-list">${cards}</div>
+  </div>`;
+}
+
+// :popover-open을 모르는 브라우저는 선택자에서 오류를 낸다.
+export function openPresencePopover(root = globalThis.document) {
+  try { return root?.querySelector('.presence-local-pop:popover-open') || null; } catch { return null; }
+}
+
+// 팝업은 최상위 층에 떠서 오른쪽 칸(넘치면 잘리는 칸)에 갇히지 않는다. 자리는 「모두 보기」 바로 아래, 폭은 칸에 맞춘다.
+export function placePresencePopover(pop) {
+  const doc = pop.ownerDocument, view = doc.defaultView;
+  const trigger = doc.querySelector(`[popovertarget="${pop.id}"]:not([popovertargetaction="hide"])`);
+  if (!trigger || !view) return;
+  const anchor = trigger.getBoundingClientRect();
+  const column = (trigger.closest('.play-tool') || trigger.closest('.presence-panel') || trigger).getBoundingClientRect();
+  const width = Math.max(260, Math.min(column.width, 380, view.innerWidth - 24));
+  const left = Math.max(12, Math.min(column.right - width, view.innerWidth - width - 12));
+  const below = view.innerHeight - anchor.bottom - 18, above = anchor.top - 18;
+  // 열기 전이라 잴 수 없으니 카드 수로 높이를 어림한다(머리줄·여백 66, 카드 한 장 66 + 사이 6).
+  const need = 66 + pop.querySelectorAll('.presence-card').length * 72;
+  pop.style.left = Math.round(left)+'px';
+  pop.style.width = Math.round(width)+'px';
+  if (need <= below || below >= above) {
+    pop.style.top = Math.round(anchor.bottom + 6)+'px';
+    pop.style.bottom = 'auto';
+    pop.style.maxHeight = Math.round(below)+'px';
+  } else {
+    pop.style.top = 'auto';
+    pop.style.bottom = Math.round(view.innerHeight - anchor.top + 6)+'px';
+    pop.style.maxHeight = Math.round(above)+'px';
+  }
+}
+
+export function bindPresencePopover(doc = globalThis.document) {
+  if (!doc || doc.presencePopoverBound) return;
+  doc.presencePopoverBound = true;
+  doc.addEventListener('beforetoggle', event => {
+    if (event.newState === 'open' && event.target.matches?.('.presence-local-pop')) placePresencePopover(event.target);
+  }, true);
+  // 팝업 안에서 카드를 펼치면 펼친 행동 줄이 보이게 스크롤을 맞춘다.
+  doc.addEventListener('toggle', event => {
+    const card = event.target;
+    if (card.open && card.matches?.('.presence-local-pop .presence-person')) card.closest('.presence-card').scrollIntoView({block:'nearest'});
+  }, true);
+  doc.defaultView?.addEventListener('resize', () => {
+    const pop = openPresencePopover(doc);
+    if (pop) placePresencePopover(pop);
+  });
+}
+
 export function renderPresenceIntelPanel(state) {
   const model = statusData(state);
   const kit = fieldView(state);
@@ -516,6 +633,12 @@ export function renderPresenceIntelPanel(state) {
     ? `<span class="dossier-mono presence-count is-active">● ${activeCount}${themeLabel(' ACTIVE', '명')}</span>`
     : `<span class="dossier-mono presence-count">○ 0${themeLabel(' ACTIVE', '명')}</span>`;
 
+  // 리뉴얼 오른쪽 칸은 남는 높이만 쓰므로 현장 인물이 여럿이면 한 명만 보이고 나머지는 잘렸다.
+  // 넓은 화면에서는 첫 인물(대화 중인 인물) 카드와 인원수를 두고, 전원은 작은 팝업에서 본다.
+  const renewal = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
+  const locals = nearby.filter(person => person.kind !== 'party')
+    .sort((left,right) => (right.name === state.encounter) - (left.name === state.encounter));
+  const grouped = renewal && locals.length > 1;
   let peopleHTML;
   if (!activeCount) {
     peopleHTML = `
@@ -526,53 +649,11 @@ export function renderPresenceIntelPanel(state) {
       </div>
     `;
   } else {
-    peopleHTML = nearby.map((person,index) => {
-      const isParty = person.kind === 'party';
-      const isHelper = model.helpers.includes(person.name);
-      const health = companionHealth(state,person.name);
-      const progress = isParty ? npcProgress(state,person.name) : null;
-      const isDown = Boolean(health && health.current === 0);
-      const currentJob = castCurrentJobLabel(person.progression);
-      const partyRole = person.role && !genericPartyRoles.has(person.role) ? person.role : '';
-      const description = isParty
-        ? [isHelper && '현장 협력', state.encounter === person.name && '대화 중', partyRole].filter(Boolean).join(' · ')
-        : [isHelper && '현장 협력', state.encounter === person.name && '대화 중', person.role, currentJob].filter(Boolean).join(' · ');
-      const showQuote = !isParty && Boolean(person.speech);
-      const telemetryHTML = isParty ? presenceTelemetry(health, progress, `presence-telemetry-${index}`) : '';
-      const telemetryId = telemetryHTML ? ` presence-telemetry-${index}` : '';
-      const quoteId = showQuote ? ` presence-quote-${index}` : '';
-      return `
-        <article class="presence-card" data-kind="${person.kind}"${isDown ? ' data-down="true"' : ''}>
-          <details class="presence-person" name="presence-party-actions" data-presence-person="${h(person.name)}">
-            <summary class="presence-summary" aria-label="${h(person.name)} 파티 행동" aria-describedby="presence-info-${index}${telemetryId}${quoteId}">
-              <div class="presence-card-top" id="presence-info-${index}">
-                <div class="presence-avatar">${npcPortrait(person.name,state)}</div>
-                <div class="presence-meta">
-                  <div class="presence-head-block">
-                    <div class="presence-name-row">
-                      <div class="presence-identity">
-                        <strong class="presence-name">${h(person.name)}</strong>
-                        ${isParty && currentJob ? `<span class="presence-job">${h(currentJob)}</span>` : ''}
-                      </div>
-                      <span class="dossier-mono presence-status">${presenceLabels[person.kind]}</span>
-                    </div>
-                    ${description ? `<div class="dossier-mono presence-role">${h(description)}</div>` : ''}
-                  </div>
-                  ${affinityReading(person.affection)}
-                </div>
-              </div>
-              ${telemetryHTML}
-              ${showQuote ? `<p class="presence-quote" id="presence-quote-${index}">"${h(person.speech)}"</p>` : ''}
-            </summary>
-            <div class="presence-party-menu" role="group" aria-label="${h(person.name)} 파티 행동">
-              ${presenceCompanionHeal(state,person,health,kit)}
-              ${presencePartyActions(state,person,model.party,index)}
-            </div>
-          </details>
-        </article>
-      `;
-    }).join('');
+    peopleHTML = nearby.map((person,index) => presenceCardHTML(state,model,kit,person,index,
+      grouped && person.kind !== 'party' && person !== locals[0] ? 'is-overflow' : '')).join('');
   }
+  const localHeadHTML = renewal && locals.length ? presenceLocalHead(locals.length) : '';
+  const localPopHTML = grouped ? presenceLocalPopover(state,model,kit,locals) : '';
 
   const clues = collectFieldClues(state);
   const unlockedCount = clues.filter(c => c.unlocked).length;
@@ -606,10 +687,12 @@ export function renderPresenceIntelPanel(state) {
           ${actionButton('MANAGE ›', 'open-panel', '', 'presence-manage-btn dossier-mono', 'data-id="companion" aria-label="동반자 및 만남 관리 열기"', '인연 ›')}
         </div>
       </div>
+      ${localHeadHTML}
       <div class="presence-body">
         ${peopleHTML}
         ${cluesHTML}
       </div>
+      ${localPopHTML}
     </section>
   `;
 }
