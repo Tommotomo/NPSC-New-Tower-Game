@@ -37,7 +37,7 @@ import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, upd
 import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, mailDraftSuggestion} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
 import {bindPresencePopover, fieldCluesPage, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -248,7 +248,7 @@ function cacheDraft() {
 
 const playing = () => Boolean(state && !creating && !campaignPrompt && !fault);
 const motion = bindPlayMotion(document, () => playing() ? state.id : null);
-const sceneSections = ['.d3-left','.play-rail','.vx-scene-art','.scene-popovers','.stage-reading','[data-d3-actions]','[data-composer-choices]','.d3-mode-tabs','.scene-dock'];
+const sceneSections = ['.d3-left','.play-rail','.vx-scene-art','.scene-popovers','.stage-reading','[data-d3-actions]','[data-composer-choices]','.composer-tools','.scene-dock'];
 const sourceMarkup = new WeakMap();
 const toolRender = new WeakMap();
 const mapViewports = new WeakMap();
@@ -660,6 +660,61 @@ function showMailPanel() {
   motion.sync();
 }
 
+// 입력칸 뒤 뱃지 층: 명령 자리에만 뱃지 바탕을 그린다. 글자는 입력칸이 그대로 그리고, 층은 입력칸과 같은 자리 · 글꼴 · 스크롤을 따른다.
+const BADGE_STYLE = ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','wordSpacing','textIndent','textTransform',
+  'paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','tabSize'];
+function syncComposerBadges() {
+  const field = $('draft');
+  const layer = content.querySelector('[data-composer-badges]');
+  if (!field || !layer) return;
+  const value = field.value;
+  if (!playing() || !value.includes('/')) {
+    if (!layer.hidden) { layer.hidden = true; layer.textContent = ''; }
+    field.classList.remove('has-rp-badges');
+    return;
+  }
+  const html = rpCommandBadgesHTML(state, value);
+  const marked = html.includes('<mark');
+  field.classList.toggle('has-rp-badges', marked);
+  layer.hidden = !marked;
+  if (!marked) return;
+  if (layer.dataset.html !== html) { layer.innerHTML = html; layer.dataset.html = html; }
+  const style = getComputedStyle(field);
+  for (const key of BADGE_STYLE) layer.style[key] = style[key];
+  layer.style.left = field.offsetLeft+'px';
+  layer.style.top = field.offsetTop+'px';
+  layer.style.width = field.offsetWidth+'px';
+  layer.style.height = field.offsetHeight+'px';
+  layer.scrollTop = field.scrollTop;
+}
+
+function setRpCommandMenu(open) {
+  const toggle = content.querySelector('[data-act="rp-command-menu"]');
+  const menu = content.querySelector('#rp-command-menu');
+  if (!toggle || !menu) return;
+  menu.hidden = !open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (open) menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+}
+
+// 고른 명령을 쓰던 문장의 커서 자리에 넣는다. 앞뒤 낱말과 붙지 않게 띄어 쓴다.
+function insertRpCommand(sample) {
+  const field = $('draft');
+  if (!field || !canAct()) return;
+  const value = field.value;
+  const start = field.selectionStart ?? value.length;
+  const end = field.selectionEnd ?? start;
+  const before = value.slice(0, start), after = value.slice(end);
+  const lead = before && !/\s$/u.test(before) ? ' ' : '';
+  const body = sample.endsWith(' ') ? sample : sample+' ';
+  const trail = after && !/^\s/u.test(after) && !body.endsWith(' ') ? ' ' : '';
+  field.value = before+lead+body+trail+after;
+  const caret = (before+lead+body).length;
+  field.focus({preventScroll:true});
+  field.setSelectionRange(caret, caret);
+  field.dispatchEvent(new Event('input', {bubbles:true}));
+}
+
 function syncMailDraftIntentUI() {
   const host = content.querySelector('[data-mail-intent-host]');
   if (!host) return;
@@ -981,7 +1036,7 @@ function paintReplyControls() {
   for (const button of document.querySelectorAll('[data-act="delete-turn-answer"],[data-act="request-turn-rewind"],[data-act="confirm-turn-rewind"]')) {
     button.disabled = !canAct() || Boolean(editingLog);
   }
-  for (const button of content.querySelectorAll('[data-act="toggle-rp-focus"],[data-act="toggle-stay"]')) {
+  for (const button of content.querySelectorAll('[data-act="toggle-rp-focus"],[data-act="toggle-stay"],[data-act="rp-command-menu"],[data-act="rp-command-insert"]')) {
     button.disabled = !canAct();
   }
   updateSendButton();
@@ -1486,6 +1541,7 @@ function showPlay(snapshot = null) {
       if (section) sourceMarkup.set(section,drawn ? drawn.outerHTML : section.outerHTML);
     }
     scenePopovers.sync();
+    syncComposerBadges();
     return;
   }
   // Keep the focused textarea mounted, including while a Korean IME is composing.
@@ -1546,6 +1602,7 @@ function showPlay(snapshot = null) {
     growDraft(field);
   }
   syncMailDraftIntentUI();
+  syncComposerBadges();
   const historyList = content.querySelector('.stage-history');
   if (historyList && previousTurn === state.turn) {
     if (historyList.open !== historyOpen) historyList.open = historyOpen;
@@ -2889,6 +2946,7 @@ document.addEventListener('click',async event => {
   if (summary && !event.target.closest('button')) {
     sfx.play('paper');
   }
+  if (!event.target.closest?.('.rp-command-tool') && content.querySelector('#rp-command-menu:not([hidden])')) setRpCommandMenu(false);
   const button = event.target.closest('button[data-act]');
   if (!button) {
     const plainBtn = event.target.closest('button');
@@ -2897,6 +2955,17 @@ document.addEventListener('click',async event => {
   }
   if (button.disabled) return;
   const {act:action,id} = button.dataset;
+  if (action === 'rp-command-menu') {
+    sfx.play('click');
+    setRpCommandMenu(content.querySelector('#rp-command-menu')?.hidden ?? false);
+    return;
+  }
+  if (action === 'rp-command-insert') {
+    sfx.play('click');
+    setRpCommandMenu(false);
+    insertRpCommand(button.dataset.command || '');
+    return;
+  }
   if (action === 'pick') {
     mapRoomPick = event.target.closest('.floor-map__side-room.is-known') ? id : null;
     mapNpcRoomPick = event.target.closest('.floor-map__npc-room.is-known') ? id : null;
@@ -3854,7 +3923,7 @@ document.addEventListener(ACCENT_THEME_EVENT, syncDisplayPrefsUI);
 document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('input',event => {
   if (event.target.matches?.('[data-accent-custom]')) pickCustomAccent(event.target, false);
-  if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); growDraft(event.target); syncMailDraftIntentUI(); }
+  if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); growDraft(event.target); syncMailDraftIntentUI(); syncComposerBadges(); }
   if (event.target.matches?.('[data-mail-search]') && !event.isComposing) {
     const val = event.target.value;
     const pos = event.target.selectionStart ?? val.length;
@@ -4283,3 +4352,13 @@ if (designPreview) {
 }
 const historyPanel = panelFromHistory(history.state);
 if (historyPanel) openPanel(historyPanel,null,true);
+
+// 명령 목록: Esc로 닫고 단추로 돌아간다. 입력칸이 스크롤되거나 창 크기가 바뀌면 뱃지 층을 따라 맞춘다.
+document.addEventListener('keydown',event => {
+  if (event.key !== 'Escape' || !content.querySelector('#rp-command-menu:not([hidden])')) return;
+  event.preventDefault();
+  setRpCommandMenu(false);
+  content.querySelector('[data-act="rp-command-menu"]')?.focus({preventScroll:true});
+});
+document.addEventListener('scroll',event => { if (event.target?.id === 'draft') syncComposerBadges(); },true);
+addEventListener('resize',() => syncComposerBadges());

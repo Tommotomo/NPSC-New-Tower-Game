@@ -24,7 +24,8 @@ import {NPC_ROOM_TRIP_MINUTES,enterNpcRoomOnArrival,npcRoomTripTarget} from './t
 import {DISTRICT_TRIP_MINUTES,districtMoveFromWords,districtTripTarget,enterDistrictOnArrival,inDistrict} from './districts.js';
 import {syncMailState} from './mail.js';
 import {mergeChronicleForward} from './chapter-memory.js';
-import {readRpCommand,rpCommandMove} from './rp-commands.js';
+import {durationLabel,readRpCommand,readRpCommands,rpCommandMove} from './rp-commands.js';
+import {changeParty} from './party.js';
 
 export { needsOpeningChoice };
 export {completedSceneTarget,buildCompletedSceneRequest,replaceCompletedScene} from './completed-scene.js';
@@ -281,17 +282,37 @@ export function advanceScene(state, command, useAI) {
   if (state.pendingReply) throw new Error('진행 중인 장면을 먼저 마쳐 줘.');
   if (command?.expectedTurn !== state.turn) throw new Error('장면이 바뀌었어. 현재 장면에서 다시 선택해 줘.');
 
-  // 「/이동 장소」 명령은 서술을 어떻게 썼든 그 장소(또는 구역)로 옮긴다. 명령 글자는 장면 글에서 뺀다.
+  // 입력 속 명령(「/이동 장소」 「/대기 2시간」 「/휴식」 …)은 서술을 어떻게 썼든 그대로 처리한다. 명령 글자는 장면 글에서 뺀다.
   const typed = command.kind === 'act' && typeof command.text === 'string' ? command.text.trim() : undefined;
-  const rp = typed ? readRpCommand(state, typed) : null;
+  const rp = typed ? readRpCommands(state, typed) : null;
   if (rp?.error) throw Error(rp.error);
-  const rpMove = rp ? rpCommandMove(state, rp) : null;
-  const declaration = rp ? rp.text : typed;
-  const rest = ['camp-wait','rest-until-morning','inn-rest'].includes(command.kind) ? command : rp ? null : restFromDeclaration(declaration, state.place);
+  const rpMove = rp?.move ? rpCommandMove(state, rp.move) : null;
+  // 이 턴의 성격을 명령이 정했으면 서술에서 이동 · 마을 행동을 따로 짐작하지 않는다.
+  const steered = Boolean(rp && (rp.move || rp.wait || rp.inspect || rp.sheet || rp.affinity));
+  let declaration = rp ? rp.text : typed;
+  if (rp?.sheet) declaration = '등반자 시트 보여 줘';
+  if (rp?.affinity) declaration = rp.affinity+'의 호감도 알려 줘';
+  let rest = ['camp-wait','rest-until-morning','inn-rest'].includes(command.kind) ? command : rp ? null : restFromDeclaration(declaration, state.place);
+  if (rp?.rest) rest = {kind:'rest-until-morning',hour:rp.rest};
+  if (rp?.inn) {
+    if (!townInn(state.place)) throw Error('이곳에는 묵을 여관이 없어. 「/휴식」으로 잠들 수 있어.');
+    rest = {kind:'inn-rest',hour:8};
+  }
   if (rest) {
     if (combatEngaged(state) && !usesLegacyCombatRules(state)) throw Error('교전 중에는 쉴 수 없어. 전투를 마치거나 안전한 곳으로 철수해 줘.');
-    return rest.kind === 'inn-rest' ? finishInnRest(state,rest,declaration) : finishRest(state,rest,declaration);
+    const result = rest.kind === 'inn-rest' ? finishInnRest(state,rest,declaration || undefined) : finishRest(state,rest,declaration || undefined);
+    if (rp && state.ui.draft.trim() === typed) {
+      state.ui.draft = '';
+      state.ui.cursorStart = state.ui.cursorEnd = 0;
+    }
+    return result;
   }
+  // 동행 · 작별 명령. 일행이 바뀌지 않으면(이미 일행이거나 일행이 아니면) 보내기 전에 알린다.
+  const applyParty = target => {
+    for (const {action,name} of rp?.party || []) {
+      if (!changeParty(target,action,name)) throw Error(action === 'join' ? name+'은(는) 이미 일행이야.' : name+'은(는) 지금 일행이 아니야.');
+    }
+  };
 
   const next = {
     ...state, log:state.log.slice(), ui:{...state.ui}, visited:[...state.visited], discovered:[...state.discovered],
@@ -299,7 +320,7 @@ export function advanceScene(state, command, useAI) {
     items:{...state.items}, practice:{...state.practice}, field:structuredClone(state.field), tower:structuredClone(state.tower),
   };
   const start = next.log.length;
-  const requested = command.kind !== 'act' ? null : rpMove ? (rpMove.kind === 'place' ? rpMove.place : null) : travelFromDeclaration(state,declaration);
+  const requested = command.kind !== 'act' ? null : rpMove ? (rpMove.kind === 'place' ? rpMove.place : null) : steered ? null : travelFromDeclaration(state,declaration);
   if (!rpMove && requested && requested !== state.place && state.ui.stay && !state.ui.rpFocus) {
     throw Error('머무르기를 해제한 뒤 이동해 줘. 지도에서 이동할 수도 있어. 서술 속에 「/이동 장소」를 적으면 머무르기 중에도 옮긴다.');
   }
@@ -307,7 +328,7 @@ export function advanceScene(state, command, useAI) {
   const typedMove = Boolean(requested && requested !== state.place);
   const commandedDistrict = rpMove?.kind === 'district' ? cityActions(state).find(row => row.id === rpMove.id) : null;
   if (rpMove?.kind === 'district' && !commandedDistrict) throw Error('지금 있는 곳에서는 그 구역으로 옮길 수 없어.');
-  const offeredCandidate = commandedDistrict ?? (declaration && !typedMove && !rpMove ? matchCityAction(state,declaration,{includeBlocked:true}) ?? districtMoveOffer(state,declaration) : null);
+  const offeredCandidate = commandedDistrict ?? (declaration && !typedMove && !steered ? matchCityAction(state,declaration,{includeBlocked:true}) ?? districtMoveOffer(state,declaration) : null);
   const offered = offeredCandidate && (commandedDistrict || !state.ui.stay || state.ui.rpFocus || offeredCandidate.combatHit || offeredCandidate.combatTactic) ? offeredCandidate : null;
   if (offered?.blocked) throw Error(offered.blocked);
   const entersFromHall = destination === 'bellgate' && state.place === 'hall' && campaignEntry(state) === 'bellgate';
@@ -325,6 +346,7 @@ export function advanceScene(state, command, useAI) {
     const districtTrip = command.kind === 'move' && command.district !== undefined ? districtTripTarget(state,command.district)
       : rpMove?.district ? districtTripTarget(state,rpMove.district) : null;
     if (command.kind === 'move' && command.district !== undefined && districtTrip?.town !== destination) throw Error('가 본 마을의 구역만 지도에서 바로 찾아갈 수 있어.');
+    applyParty(next);
     moveTo(next,destination,{commanded:Boolean(rpMove)});
     if (districtTrip) {
       // 지도에서 다른 마을의 구역을 골랐으면 도착하자마자 그 구역으로 들어간다. 막혀 있으면 어귀에 선 채 사정을 남긴다.
@@ -367,15 +389,32 @@ export function advanceScene(state, command, useAI) {
   } else if (command.kind === 'discover' || offered) {
     stageCityEncounter(next,offered?.id ?? command.discovery);
     if (offered) next.log[start].text = declaration || offered.label;
+    applyParty(next);
   } else if (command.kind === 'act' || (command.kind === 'inspect' && sceneAction(state))) {
     const place = placeById[state.place];
-    act(next,command.kind === 'act' ? command.text : inDistrict(state)?.suggestion ?? place.suggestion,place.id,{inspect:command.kind === 'inspect'});
-    next.log[start].sceneAction = command.kind;
+    const inspect = command.kind === 'inspect' || Boolean(rp?.inspect);
+    const fallback = rp?.wait ? durationLabel(rp.wait)+' 동안 시간을 보낸다.'
+      : rp?.party?.length ? rp.party.map(row => row.name+(row.action === 'join' ? '와 함께 가기로 한다.' : '와 여기서 헤어진다.')).join(' ')
+      : '장면을 이어 간다.';
+    const words = command.kind !== 'act' ? inDistrict(state)?.suggestion ?? place.suggestion
+      : rp ? declaration || (inspect ? inDistrict(state)?.suggestion || place.suggestion || '주변을 꼼꼼히 살핀다.' : fallback) : command.text;
+    act(next,words,place.id,{inspect});
+    next.log[start].sceneAction = inspect ? 'inspect' : command.kind;
     if (command.kind === 'act') next.log[start].travelChecked = true;
+    applyParty(next);
+    if (rp?.wait) {
+      // 「/대기」: 이 턴 전체가 적은 시간만큼 걸린다. 서술의 시간 표현으로 다시 고치지 않는다(rpWait).
+      const before = formatWorldClock(state);
+      advanceWorldClock(next, state.clock.elapsedMinutes + rp.wait - next.clock.elapsedMinutes);
+      next.log.push({id:crypto.randomUUID(),role:'system',place:next.place,turn:next.turn,
+        text:'시간 경과 · '+before+' → '+formatWorldClock(next),rpClockMinutes:rp.wait,rpWait:true});
+    }
   } else {
     throw new Error('이곳에서 진행할 수 있는 장면을 선택해 줘.');
   }
   const entry = next.log[start];
+  // 「/지시」: 진행자에게만 전하는 말. 장면 글(text)에는 남기지 않고 따로 적어 둔다.
+  if (rp?.direction) entry.direction = rp.direction;
   state.pendingReply = {
     id:entry.id, turn:next.turn,
     scene:{

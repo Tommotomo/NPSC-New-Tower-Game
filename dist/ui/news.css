@@ -164,6 +164,3 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot.is-now { backgr
 /* 리뉴얼 장면 종이 위 단추 줄: 셋째 팝업(소식)이 한 줄에 들도록 간격을 줄이고, 점은 이름 옆에 붙인다. */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions { column-gap:16px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-dot { position:static; margin-left:1px; min-width:14px; height:14px; font-size:9.5px; }
-/* 입력줄 위 「/이동」 명령 미리보기 */
-.rp-command-hint b { font-weight:700; }
-.rp-command-hint.is-error { border-color:#B5452B; }

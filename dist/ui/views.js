@@ -3,7 +3,7 @@ import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '
 import {combatRoundView} from '../game/combat-round.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
-import {readRpCommand} from '../game/rp-commands.js';
+import {describeRpCommands,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../game/rp-commands.js';
 import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
@@ -332,7 +332,8 @@ export function sceneWriter(state, pickerHTML='') {
   return `<form id="action-form" class="scene-writer" data-turn="${state.turn}" aria-label="장면 이어 쓰기">
     ${options ? `<div class="scene-choices" data-composer-choices role="group" aria-label="다음 행동 선택지">${options}</div>` : '<template data-composer-choices></template>'}
     <div class="vx-compose-box">
-      ${d3ModeTabs(state)}
+      <div class="composer-tools">${d3ModeTabs(state)}${rpCommandTool(state)}</div>
+      <div class="composer-badges" data-composer-badges aria-hidden="true">${rpCommandBadgesHTML(state)}</div>
       <label class="sr-only" for="draft">말이나 행동 직접 입력</label>
       <textarea class="composer-input" id="draft" name="draft" rows="2" maxlength="2000" placeholder="${h(stance.placeholder)}">${h(state.ui.draft)}</textarea>
       <div class="composer-actions">${options ? `<button type="button" class="d3-choices-toggle d3-only" data-d3-choices-toggle aria-controls="action-form" aria-expanded="${globalThis.document?.documentElement?.dataset?.d3Choices === 'open'}" title="행동 선택지 펼치기 · 접기 (1 · 2 글쇠는 접혀 있어도 듣는다)">${icon('chevron-right')}<span>선택지</span><b>${getComposerChoices(state).length}</b></button>` : ''}<div class="composer-model" data-composer-model>${pickerHTML}</div>
@@ -808,17 +809,37 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
       : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}${due[id] ? ' · 할 일 있음' : ''}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}${due[id] ? '<i class="scene-dock-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
 }
 
-// 입력줄에 「/이동 장소」를 적는 동안 보내면 어디로 옮기는지 미리 알려 준다. 「/」만 적었으면 쓸 수 있는 명령을 알려 준다.
+// 입력줄에 명령을 적는 동안 보내면 무엇이 되는지 미리 알려 준다. 「/」만 적었으면 명령 단추를 가리킨다.
 export function rpCommandHint(state) {
   const draft = String(state?.ui?.draft || '');
   if (!draft.includes('/')) return '';
-  const command = readRpCommand(state, draft);
-  if (!command) return /(?:^|\s)\/[가-힣]{0,2}$/u.test(draft.trimEnd()) ? '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>명령어 · <b>/이동 장소</b> — 서술 속 어디에 적어도 그 장소로 옮긴다. 예: /이동 돛나루, /이동 허수아비 둑, /이동 어귀</span></div>' : '';
-  if (command.error) return '<div class="scene-mail-banner rp-command-hint is-error" data-rp-command><span>'+h(command.error)+'</span></div>';
-  const target = command.place ? placeById[command.place]?.name : command.leave ? (placeById[command.town]?.name || '')+' 어귀' : command.name;
-  const code = String(target).charCodeAt(String(target).length-1)-0xAC00;
-  const ro = code < 0 || code > 11171 || code%28 === 0 || code%28 === 8 ? '로' : '으로';
-  return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>보내면 <b>'+h(target)+'</b>'+ro+' 옮긴다 · 명령 글자는 장면 글에서 빠진다.</span></div>';
+  const read = readRpCommands(state, draft);
+  if (!read) return /(?:^|\s)\/[가-힣]{0,2}$/u.test(draft.trimEnd()) ? '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>명령어 · 입력줄 아래 <b>명령</b> 단추에서 고르면 서술 속에 들어간다. 예: /이동 돛나루 · /대기 1시간 · /휴식</span></div>' : '';
+  if (read.error) return '<div class="scene-mail-banner rp-command-hint is-error" data-rp-command><span>'+h(read.error)+'</span></div>';
+  return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>보내면 <b>'+h(describeRpCommands(read))+'</b> · 명령 글자는 장면 글에서 빠진다.</span></div>';
+}
+
+// 입력칸 뒤에 깔리는 뱃지 층. 글자는 비워 두고(투명) 명령 자리에만 뱃지 바탕을 그린다.
+export function rpCommandBadgesHTML(state, text = state?.ui?.draft || '') {
+  const value = String(text);
+  const spans = rpCommandSpans(state, value);
+  let out = '', at = 0;
+  for (const span of spans) {
+    out += h(value.slice(at, span.start))+'<mark class="rp-badge'+(span.bad ? ' is-bad' : '')+'" data-command="'+h(span.command)+'">'+h(value.slice(span.start, span.end))+'</mark>';
+    at = span.end;
+  }
+  return out+h(value.slice(at))+'\u200b';
+}
+
+// 입력줄 왼쪽 아래 「명령」 단추와 고르는 목록. 고르면 쓰던 문장의 커서 자리에 명령이 들어간다.
+export function rpCommandTool(state) {
+  const off = state.pendingReply ? ' disabled' : '';
+  const items = RP_COMMANDS.map(row => '<li><button type="button" role="menuitem" data-act="rp-command-insert" data-command="'+h(row.sample)+'"'+off+'>'+
+    '<span class="rp-badge is-menu">/'+h(row.name)+'</span>'+(row.arg ? '<span class="rp-command-arg">'+h(row.arg)+'</span>' : '')+
+    '<span class="rp-command-note">'+h(row.note)+'</span></button></li>').join('');
+  return '<div class="rp-command-tool"><button type="button" class="rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
+    '<span class="rp-command-slash" aria-hidden="true">/</span>명령</button>'+
+    '<div class="rp-command-menu" id="rp-command-menu" role="menu" aria-label="명령어" hidden><p class="rp-command-menu-head">명령을 고르면 쓰던 문장의 커서 자리에 들어간다</p><ul>'+items+'</ul></div></div>';
 }
 
 export function mailDraftSuggestion(state) {

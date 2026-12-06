@@ -492,6 +492,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
       // 직업을 둘 이상 배웠을 때만 한 줄로 알린다. 지금 쓰는 직업에 (지금)을 붙인다.
       ...(career.roster.learned.length>1 ? {learnedJobs:career.roster.learned.map(row=>row.title+(row.active ? '(지금)' : '')).join(' · ')} : {})};
   }
+  // 「/지시」로 플레이어가 진행자에게만 남긴 말.
+  if (typeof current.player.direction === 'string' && current.player.direction.trim()) scene.thisTurn.direction = clip(current.player.direction, 300);
   const interaction = current.aftermath.find(line=>line.affinityAction)?.affinityAction;
   if (interaction) scene.thisTurn.affinityAction = {person:interaction.person,action:interaction.label};
   if (state.encounter && state.companion && state.encounter!==state.companion) {
@@ -798,7 +800,7 @@ function narratedTurnMinutes(state, current, travelFrom = null) {
   if (!isRpFocusMode(state) || !state.clock) return null;
   const action = current?.player;
   if (!action || ['start-campaign', 'camp-wait', 'rest-until-morning', 'inn-rest'].includes(action.sceneAction)) return null;
-  if (current.aftermath.some(line => line.topic === 'player.sheet' || line.topic === 'cast.record' || line.combatHit || line.enemyStrike || line.combatTactic)) return null;
+  if (current.aftermath.some(line => line.topic === 'player.sheet' || line.topic === 'cast.record' || line.combatHit || line.enemyStrike || line.combatTactic || line.rpWait)) return null;
   const prevPlace = state.log[current.index - 1]?.place ?? action.place;
   return travelFrom && travelFrom !== state.place
     ? travelMinutes(travelFrom, state.place, [])
