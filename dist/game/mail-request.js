@@ -62,6 +62,14 @@ function lengthGuide(entry, tone) {
   return tone === '친밀' ? '길게 (450~800자)' : '보통 (350~600자)';
 }
 
+// 반말 인물의 예문 가운데 남에게 존대한 줄은 편지 말씨를 흐린다. 반말·사투리 인물은 존댓말 예문을 뺀다(하나도 안 남으면 그대로).
+const POLITE_ENDING = /(?:습니다|습니까|십시오|세요|어요|아요|해요|예요|이에요|군요|네요|죠|지요|ㅂ니다)(?=[.!?？⋯…,\s]|$)|(?:니다|니까)(?=[.!?？⋯…,\s]|$)/u;
+function registerSamples(samples, register) {
+  if (register !== 'banmal') return samples;
+  const plain = samples.filter(line => !POLITE_ENDING.test(line));
+  return plain.length ? plain : samples;
+}
+
 // 호감 단계의 어조 이름(격식·편함·친밀…)을 그대로 넘기면 모델이 말씨를 바꾼다. 마음의 거리로만 풀어 넘긴다.
 const DISTANCE = {
   '격식': '아직 서먹한 사이. 조심스럽고 예의를 갖추되 말씨는 그대로',
@@ -261,7 +269,7 @@ function buildSenderBlock(state, entry) {
   const cast = CAST_BY_NAME.get(entry.from);
   const prof = fixedMailProfile(entry.from);
   // 말씨와 말투 예문을 앞에 둔다. 요약·세부가 길어 잘리더라도 말씨는 남아야 한다.
-  const samples = cast ? characterSpeechSamples(cast).slice(0, 3) : [];
+  const samples = registerSamples(cast ? characterSpeechSamples(cast) : [], prof?.register).slice(0, 3);
   return clip([
     `이름·역할: ${cast?.name || entry.from} (${cast?.role || ''})`,
     prof?.speech ? `말씨: ${prof.speech}` : '',

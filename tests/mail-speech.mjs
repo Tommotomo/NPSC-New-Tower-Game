@@ -108,3 +108,16 @@ test('편지 요청에 그 인물이 등반자 앞에서 한 말을 첫 만남�
   assert.deepEqual(req.context.senderPastLines, senderPastLines(s, '윤가람'));
   assert.ok(req.prompt.length <= 5000, 'prompt budget ' + req.prompt.length);
 });
+
+test('사현서는 등반자에게 존댓말을 쓰지 않는다: 말씨·예문·맺음말·기본 편지 모두 반말',() => {
+  const prof = FIXED_MAIL_PROFILES['사현서'];
+  assert.equal(prof.register, 'banmal');
+  assert.match(prof.speech, /절대 존댓말을 쓰지 않는다/);
+  assert.doesNotMatch(prof.habit + prof.closing, /존대|습니다|겠습니다/);
+  const {s, reply} = replyFrom('사현서', 10);
+  const sender = buildMailRequest(s, reply.id).context.sender;
+  assert.match(sender, /말씨: 등반자에게는 절대 존댓말을 쓰지 않는다/);
+  assert.doesNotMatch(sender.match(/말투 예문: .*/)[0], /십시오|습니다/, '바깥사람에게 존대한 예문은 빼낸다');
+  const fallback = buildFallbackLetter(s, reply);
+  assert.doesNotMatch([...fallback.paragraphs, fallback.closing].join(' '), /습니다|바랍니다|세요/);
+});

@@ -91,10 +91,10 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
     register: 'banmal', speech: '선장다운 털털한 반말(해체). 승객 챙기듯 다정하게 핀잔을 준다.',
   },
   사현서: {
-    habit: '맨 위에 날짜와 시각을 적고 짧은 존대를 쓴다. 약속에는 여유 시간까지 분 단위로 적는다.',
+    habit: '맨 위에 날짜와 시각을 적고 짧게 끊어 쓴다. 약속에는 여유 시간까지 분 단위로 적는다.',
     envelope: '오른쪽 위에 날짜와 시각이 반듯하게 적혀 있다.',
-    replyHours: 4, receivePlace: 'sailport', closing: '정시에 뵙겠습니다.',
-    register: 'formal', speech: '등반자에게는 짧고 딱딱한 하십시오체 존대(-습니다, -십시오). 반말은 동생과 휘하 사람에게만 쓴다.',
+    replyHours: 4, receivePlace: 'sailport', closing: '정시에 와.',
+    register: 'banmal', speech: '등반자에게는 절대 존댓말을 쓰지 않는다. 짧고 딱딱한 반말(해체·해라체, "~해", "~다", "~마")로 끊어 말한다. 존대는 일로 상대하는 바깥사람에게만 쓴다.',
   },
   사현우: {
     habit: '짧고 조용한 문장. 편지지 여백이 넓고 말끝을 한 번 더 고른다. 형 사현서 안부를 슬쩍 덧붙인다.',
