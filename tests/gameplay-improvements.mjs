@@ -347,20 +347,36 @@ test('Gameplay #4: floor clear coins, zone-scaled loot resale, work-quest cap/cl
 
   // Simulate completing MAX_DAILY_WORK_QUESTS today, then check next work-quest is blocked until tomorrow.
   const today = Math.floor((8 * 60 + wState.clock.elapsedMinutes) / (24 * 60));
-  for (let i = 1; i < MAX_DAILY_WORK_QUESTS; i++) {
-    wState.log.push({id: crypto.randomUUID(), role: 'system', place: wState.place, turn: wState.turn, text: '완료', fieldAction: 'work-quest', boardWorkDay: today});
-  }
-  let blockedWork = null;
-  for (const nextPlace of ['redforge', 'sailport', 'floodgarden', 'tower0']) {
-    if (wState.place !== nextPlace) moveTo(wState, nextPlace);
-    blockedWork = fieldView(wState).quests.find(q => q.board && q.status === 'offered' && ['investigate', 'social', 'expedition'].includes(q.boardCategory));
-    if (blockedWork) break;
-  }
-  assert.ok(blockedWork, 'found another work-quest to test daily cap');
-  op(wState, {type: 'accept', id: blockedWork.id});
-  const afterAccept = fieldView(wState).quests.find(q => q.id === blockedWork.id);
+  const doneToday = () => wState.log.push({id: crypto.randomUUID(), role: 'system', place: wState.place, turn: wState.turn, text: '완료', fieldAction: 'work-quest', boardWorkDay: today});
+  for (let i = 1; i < MAX_DAILY_WORK_QUESTS - 1; i++) doneToday();
+  const isWork = q => q.board && q.status === 'offered' && ['investigate', 'social', 'expedition'].includes(q.boardCategory);
+  const findOffered = () => {
+    for (const nextPlace of ['redforge', 'sailport', 'floodgarden', 'tower0', 'bellgate']) {
+      if (wState.place !== nextPlace) moveTo(wState, nextPlace);
+      const found = fieldView(wState).quests.find(isWork);
+      if (found) return found;
+    }
+    return null;
+  };
+  // 할당량이 남아 있을 때 받아 둔 현장 의뢰도 할당량을 다 채우면 그날은 끝낼 수 없다.
+  const heldWork = findOffered();
+  assert.ok(heldWork, 'found another work-quest to test daily cap');
+  op(wState, {type: 'accept', id: heldWork.id});
+  doneToday();
+  const afterAccept = fieldView(wState).quests.find(q => q.id === heldWork.id);
   assert.match(afterAccept.blocked, /모두 마쳤어/);
-  assert.throws(() => op(wState, {type: 'work-quest', id: blockedWork.id}), /모두 마쳤어/);
+  assert.throws(() => op(wState, {type: 'work-quest', id: heldWork.id}), /모두 마쳤어/);
+  // 할당량을 다 채우면 새 현장 의뢰의 수락 단추가 막히고 「오늘은 받을 수 없음」이 붙는다.
+  const fullOffer = findOffered();
+  assert.ok(fullOffer, 'found an offered work-quest after the quota filled');
+  assert.equal(fullOffer.action, 'accept');
+  assert.equal(fullOffer.actionLabel, '오늘은 받을 수 없음');
+  assert.equal(fullOffer.quotaFull, true);
+  assert.match(fullOffer.blocked, /오늘은 받을 수 없어/);
+  assert.throws(() => op(wState, {type: 'accept', id: fullOffer.id}), /오늘은 받을 수 없어/);
+  // 납품 의뢰처럼 현장 의뢰가 아닌 일은 그대로 받는다.
+  const supplyOffer = fieldView(wState).quests.find(q => q.board && q.status === 'offered' && q.boardCategory === 'supply');
+  if (supplyOffer) assert.equal(supplyOffer.quotaFull, undefined);
 
   // 3) Specialty daily purchase cap (5/day) and tightened cross-town multiplier
   const spState = createGame({name: '상인'});

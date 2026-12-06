@@ -200,7 +200,7 @@ function offeredQuest(quest, revision) {
   const source = sourceSceneLink('제안받은 장면', quest.createdTurn);
   return `<article class="cb-offer" data-quest-id="${h(quest.id)}"${quest.bond ? ' tabindex="-1"' : ''}>
     <details data-notebook-detail="book-quest-${h(quest.id)}">
-      <summary><span class="cb-offer-kick"><i class="cb-tag${kind === '긴급' ? ' is-urgent' : ''}">${h(kind)}</i>${h([extra, quest.location].filter(Boolean).join(' · '))}</span><b>${h(quest.name)}</b><small>${h(plainText(quest.rewardLabel))}</small></summary>
+      <summary><span class="cb-offer-kick"><i class="cb-tag${kind === '긴급' ? ' is-urgent' : ''}">${h(kind)}</i>${h([extra, quest.location].filter(Boolean).join(' · '))}</span><b>${h(quest.name)}</b><small>${h(plainText(quest.rewardLabel))}</small>${quest.quotaFull ? '<small class="cb-offer-quota">오늘은 받을 수 없다 · 오늘 현장 의뢰 할당량을 모두 채웠다</small>' : ''}</summary>
       <div class="cb-offer-body">${quest.description ? `<p>${h(quest.description)}</p>` : ''}<p class="cb-quest-next"><i class="cb-dia"></i><span>${h(quest.objective)}</span></p>${hint ? `<p class="cb-quest-hint">${h(hint)}</p>` : ''}${source ? `<p class="cb-quest-source">${source}</p>` : ''}</div>
     </details>
     ${main}

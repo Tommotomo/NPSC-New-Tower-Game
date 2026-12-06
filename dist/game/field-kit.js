@@ -689,9 +689,11 @@ function questView(s,q,records) {
   const isBoardWork = Boolean(q.board && ['investigate','social','expedition'].includes(q.boardCategory));
   const effectiveCoins = isBoardWork ? boardWorkCoins(s, q) : q.coins;
   const currentDay = adventureDay(s.clock);
-  const dailyWorkCount = action === 'work-quest'
+  // 현장 의뢰는 하루에 MAX_DAILY_WORK_QUESTS건까지 마친다. 다 채우면 그날은 새 현장 의뢰도 받지 않는다.
+  const dailyWorkCount = action === 'work-quest' || (action === 'accept' && isBoardWork)
     ? s.log.filter(line => line.role === 'system' && line.fieldAction === 'work-quest' && line.boardWorkDay === currentDay).length
     : 0;
+  const quotaFull = action === 'accept' && isBoardWork && dailyWorkCount >= MAX_DAILY_WORK_QUESTS;
   const rewardParts = [];
   if (effectiveCoins > 0) rewardParts.push(formatMoney(effectiveCoins));
   if (item?.name) rewardParts.push(item.name + ' ×1');
@@ -709,7 +711,8 @@ function questView(s,q,records) {
     ...(settlesQuest ? {settlesQuest:true} : {}),
     ...(q.bond ? {bond:true,followup:q.followup} : {}),
     ...(q.board ? {board:true,boardKind:q.boardKind,boardCategory:q.boardCategory,reasonTag:q.reasonTag || '',affinityTarget:q.affinityTarget || null} : {}),
-    ...(action==='bond-task' ? {actionLabel:q.taskLabel} : action==='deliver-quest' ? {actionLabel:'납품 · 보상 받기'} : action==='work-quest' ? {actionLabel:'현장 수행 ('+BOARD_WORK_MINUTES+'분) · 보상 받기'} : {}),
+    ...(action==='bond-task' ? {actionLabel:q.taskLabel} : action==='deliver-quest' ? {actionLabel:'납품 · 보상 받기'} : action==='work-quest' ? {actionLabel:'현장 수행 ('+BOARD_WORK_MINUTES+'분) · 보상 받기'}
+      : quotaFull ? {actionLabel:'오늘은 받을 수 없음', quotaFull:true} : {}),
     cancelBlocked:canCancel && s.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.' : '',
     rewardAmount:effectiveCoins, rewardItem:item?.name,
     rewardLabel,
@@ -722,6 +725,7 @@ function questView(s,q,records) {
       : action==='deliver-quest' && !at(s,q.returnTo) ? placeById[q.returnTo].name+'에서 납품할 수 있어.'
       : action==='work-quest' && !at(s,q.returnTo) ? placeById[q.returnTo].name+'에서 의뢰를 수행해 줘.'
       : action==='work-quest' && dailyWorkCount >= MAX_DAILY_WORK_QUESTS ? `오늘 현장 의뢰를 ${MAX_DAILY_WORK_QUESTS}건 모두 마쳤어. 내일 다시 수주할 수 있어.`
+      : quotaFull ? `오늘 현장 의뢰 할당량 ${MAX_DAILY_WORK_QUESTS}건을 모두 채웠어. 오늘은 받을 수 없어. 내일 다시 받을 수 있어.`
       : action==='claim' && !at(s,q.returnTo) ? placeById[q.returnTo].name+'에서 보상을 받아 줘.'
       : settlesQuest && !whole(s.field.coins+effectiveCoins) ? '보유금이 저장 한도에 도달했어.'
       : settlesQuest && q.id==='courier' && !whole(s.field.trips+1) ? '배달 기록이 저장 한도에 도달했어.'
