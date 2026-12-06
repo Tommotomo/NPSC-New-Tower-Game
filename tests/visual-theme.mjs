@@ -107,7 +107,7 @@ test('before-paint theme restoration and metadata keep original brightness indep
 });
 
 test('accent theme supports all 6 palettes, persists independently, and syncs before paint', async () => {
-  assert.deepEqual(ACCENT_THEMES.map(item => item.id), ['ember','sky','jade','crimson','violet','gold']);
+  assert.deepEqual(ACCENT_THEMES.map(item => item.id), ['ember','sky','jade','crimson','violet','gold','custom']);
   assert.equal(accentThemeInfo('sky').swatch, '#74D4FF');
   assert.equal(accentThemeInfo('gold').swatch, '#F7B832');
   for (const invalid of [null,undefined,'','orange',{},42]) assert.equal(normalizeAccentTheme(invalid), 'ember');
@@ -196,4 +196,35 @@ test('renewal dialogue keeps dark ink text and follows the accent for name, rule
   assert.match(css, /\.stage-prose blockquote :is\(p,div,em,strong,b,i\) \{ color:var\(--d3-pp-ink\) !important; \}/);
   assert.match(css, /border-left:2px solid rgba\(var\(--d3-em-pp-rgb\),\.6\) !important;/);
   assert.match(css, /blockquote>span:first-child \{ color:var\(--d3-em-pp\) !important;/);
+});
+
+test('custom accent: a picked color builds a full theme set and is restored before paint', async () => {
+  const {customAccentCSS, customAccentPalette, normalizeHex, ACCENT_CUSTOM_KEY} = await import('../dist/ui/accent-custom.js');
+  assert.equal(normalizeHex('#abc'), '#AABBCC');
+  assert.equal(normalizeHex('nope'), null);
+  const pal = customAccentPalette('#74D4FF');
+  assert.match(pal.em, /^#[0-9A-F]{6}$/);
+  assert.match(pal.dark.g0, /^#[0-9A-F]{6}$/);
+  const css = customAccentCSS('#74D4FF');
+  for (const name of ['em','em-pp','on-em','g0','g1','g2','ls','ln','t1','t2','t3','gp','deep','g0-rgb','back-rgb']) assert.match(css, new RegExp(`--d3-${name}:`));
+  assert.match(css, /data-visual-theme="original"\]\[data-accent-theme="custom"\]\{--point:/);
+  assert.ok(!/[<>@]/.test(css));
+  // 설정에 컬러피커가 있다
+  const html = gameSettingsView({state:null,visualTheme:'d3',accentTheme:'custom'});
+  assert.match(html, /<input type="color" data-accent-custom value="#[0-9a-f]{6}"/);
+  assert.match(html, /data-act="set-accent-theme" data-id="custom" aria-pressed="true"/);
+  // theme-init가 저장된 규칙을 첫 화면 전에 붙인다
+  const storage = memoryStorage([[ACCENT_THEME_KEY,'custom'],[ACCENT_CUSTOM_KEY, JSON.stringify({hex:'#74D4FF', css, canvas:pal.dark.g0})]]);
+  const code = await readFile(new URL('../dist/ui/theme-init.js',import.meta.url),'utf8');
+  const root = rootElement(), meta = {}, appended = [];
+  const document = {
+    documentElement:root, querySelector:()=>meta, head:{append:node => appended.push(node)},
+    createElement:() => ({}), addEventListener(){}, dispatchEvent(){},
+  };
+  const window = {matchMedia:()=>({matches:true,addEventListener(){}}),addEventListener(){}};
+  runInNewContext(code,{document,window,localStorage:storage,location:{search:''},URLSearchParams,Event});
+  assert.equal(root.dataset.accentTheme,'custom');
+  assert.equal(appended[0]?.id, 'accent-custom-style');
+  assert.equal(appended[0]?.textContent, css);
+  assert.equal(meta.content, pal.dark.g0);
 });

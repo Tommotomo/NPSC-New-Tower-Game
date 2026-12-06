@@ -52,6 +52,7 @@ import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
+import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
 import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel} from './ui/field-kit.js';
@@ -110,6 +111,8 @@ windowLayer.id = 'play-windows';
 const fontPreview = document.documentElement.dataset.preview === 'fonts';
 const designPreview = document.documentElement.dataset.preview === 'design' || fontPreview;
 const tabStorage = () => designPreview ? null : window.sessionStorage;
+// 직접 고른 포인트 컬러 규칙이 첫 화면에서 빠졌으면(저장소 막힘 등) 여기서 붙인다.
+if (!document.getElementById('accent-custom-style')) applyCustomAccent(savedCustomAccent(), {persist: false});
 const compact = matchMedia('(max-width: 960px)');
 const places = Object.fromEntries(PLACES.map(place => [place.id,place]));
 const infoPanels = {
@@ -353,6 +356,21 @@ function toggleSfx(trigger) {
   if (on) sfx.play('click');
   showToast(on ? 'SFX ON' : 'SFX OFF', on ? `효과음 켜짐 (${pct}%)` : '효과음을 껐습니다.');
   if (trigger?.id === 'sfx-toggle') $('sfx-toggle')?.focus({preventScroll:true});
+}
+
+// 컬러피커로 포인트 컬러를 직접 고른다. 끄는 동안(input)은 화면만 바꾸고, 놓았을 때(change) 알린다.
+function pickCustomAccent(input, done) {
+  const {hex} = applyCustomAccent(input.value, {persist: !designPreview});
+  if (accentThemePrefs.get() !== 'custom') accentThemePrefs.set('custom');
+  const pal = customAccentPalette(hex);
+  for (const node of document.querySelectorAll('[data-act="set-accent-theme"][data-id="custom"]')) {
+    node.style.setProperty('--accent-swatch', pal.em);
+    node.style.setProperty('--accent-ink-swatch', pal.emInk);
+    node.style.setProperty('--accent-bg-swatch', pal.dark.g0);
+  }
+  for (const code of document.querySelectorAll('[data-accent-custom-code]')) code.textContent = hex;
+  syncDisplayPrefsUI();
+  if (done) announce(`포인트 컬러: 직접 고른 색 ${hex}`);
 }
 
 function syncDisplayPrefsUI() {
@@ -2802,6 +2820,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'set-accent-theme') {
+    if (id === 'custom') applyCustomAccent(savedCustomAccent(), {persist: !designPreview});
     const selected = accentThemePrefs.set(id);
     const info = accentThemeInfo(selected);
     syncDisplayPrefsUI();
@@ -3623,6 +3642,7 @@ document.addEventListener(ACCENT_THEME_EVENT, syncDisplayPrefsUI);
 // 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
 document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('input',event => {
+  if (event.target.matches?.('[data-accent-custom]')) pickCustomAccent(event.target, false);
   if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); growDraft(event.target); syncMailDraftIntentUI(); }
   if (event.target.matches?.('[data-mail-search]') && !event.isComposing) {
     const val = event.target.value;
@@ -3674,6 +3694,7 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-d3-act-fold]') && state) setActionsOpen(event.target.open, state.turn);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-accent-custom]')) { pickCustomAccent(event.target, true); return; }
   if (event.target.matches?.('[data-map-zone-jump]')) {
     const targetId = event.target.value;
     event.target.value = '';

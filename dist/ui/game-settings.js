@@ -10,6 +10,7 @@ import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
 import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
+import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
 
 export const GAME_SETTINGS_ICON = 'settings';
 const savedAt = new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short'});
@@ -121,7 +122,10 @@ function displaySettingsSection(display, visualTheme, accentTheme) {
     const selected = option.id === visualTheme;
     return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} visual-theme-btn" data-act="set-visual-theme" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
   }).join('');
-  const accentButtons = ACCENT_THEMES.map(option => {
+  const customHex = savedCustomAccent();
+  const customPal = customAccentPalette(customHex);
+  const accentButtons = ACCENT_THEMES.map(base => {
+    const option = base.custom ? {...base, swatch: customPal.em, inkSwatch: customPal.emInk, bgSwatch: customPal.dark.g0} : base;
     const selected = option.id === accentTheme;
     return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} accent-theme-btn" data-act="set-accent-theme" data-id="${h(option.id)}" aria-pressed="${selected}" style="--accent-swatch:${h(option.swatch)};--accent-ink-swatch:${h(option.inkSwatch)};--accent-bg-swatch:${h(option.bgSwatch)}"><i class="accent-theme-swatch" aria-hidden="true"></i><span>${h(option.label)}</span></button>`;
   }).join('');
@@ -134,6 +138,7 @@ function displaySettingsSection(display, visualTheme, accentTheme) {
     <div class="display-setting-group display-accent-group">
       <span class="display-setting-label">포인트 컬러</span>
       <div class="accent-theme-grid" role="group" aria-label="포인트 컬러">${accentButtons}</div>
+      <label class="accent-custom-row"><span>직접 고를 색</span><input type="color" data-accent-custom value="${h(customHex.toLowerCase())}" aria-label="포인트 컬러 직접 고르기"><code class="dossier-mono" data-accent-custom-code>${h(customHex)}</code></label>
     </div>
     <div class="display-setting-group">
       <span class="display-setting-label">레이아웃 너비</span>

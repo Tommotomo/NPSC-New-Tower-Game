@@ -310,3 +310,10 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
   .sfx-settings-controls { grid-template-columns: minmax(0,1fr); }
   .layout-width-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* 포인트 컬러 직접 고르기: 컬러피커 한 줄. 고르는 즉시 '직접 고르기'로 바뀐다. */
+.accent-custom-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: .82rem; color: var(--console-secondary); }
+.accent-custom-row input[type="color"] { width: 40px; height: 28px; padding: 0; border: 1px solid var(--border-strong, currentColor); background: none; cursor: pointer; }
+.accent-custom-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+.accent-custom-row input[type="color"]::-webkit-color-swatch { border: 0; }
+.accent-custom-row code { font-size: .78rem; letter-spacing: .04em; }

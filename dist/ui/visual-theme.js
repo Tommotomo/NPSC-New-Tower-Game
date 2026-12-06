@@ -19,6 +19,8 @@ export const ACCENT_THEMES = [
   {id: 'crimson', bgSwatch: '#191415', label: '연지 다홍', swatch: '#E85468', inkSwatch: '#942336'},
   {id: 'violet', bgSwatch: '#161419', label: '별빛 제비꽃', swatch: '#A67BF5', inkSwatch: '#59329C'},
   {id: 'gold', bgSwatch: '#191714', label: '꿀빛 노랑', swatch: '#F7B832', inkSwatch: '#9A6204'},
+  // 직접 고르기: 견본 색은 저장된 색으로 그때그때 채운다(ui/accent-custom.js).
+  {id: 'custom', bgSwatch: '#151819', label: '직접 고르기', swatch: '#4FB3A8', inkSwatch: '#1E6E66', custom: true},
 ];
 export const DEFAULT_ACCENT_THEME = 'ember';
 const accentById = new Map(ACCENT_THEMES.map(item => [item.id, item]));

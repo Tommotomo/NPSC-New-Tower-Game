@@ -4,7 +4,9 @@
   const visualKey = 'npsc:tower:visual-theme:renewal-v1';
   const visualOf = value => value === 'rpg' || value === 'original' ? value : 'd3';
   const accentKey = 'npsc:tower:accent-theme:v1';
-  const accents = new Set(['ember', 'sky', 'jade', 'crimson', 'violet', 'gold']);
+  const accents = new Set(['ember', 'sky', 'jade', 'crimson', 'violet', 'gold', 'custom']);
+  const customKey = 'npsc:tower:accent-custom:v1';
+  let customCanvas = '#151819';
   const accentOf = value => accents.has(value) ? value : 'ember';
   const widthKey = 'npsc:tower:layout-width:v1';
   const fontKey = 'npsc:tower:scene-font-size:v1';
@@ -25,6 +27,15 @@
     if (valid(stored)) preference = stored;
     root.dataset.visualTheme = visualOf(localStorage.getItem(visualKey));
     root.dataset.accentTheme = accentOf(localStorage.getItem(accentKey));
+    // 직접 고른 포인트 컬러: 저장해 둔 규칙을 첫 화면 전에 붙인다(ui/accent-custom.js가 만든 것).
+    const custom = JSON.parse(localStorage.getItem(customKey) || 'null');
+    if (custom && typeof custom.css === 'string' && custom.css.startsWith('html[') && !/[<>@]/.test(custom.css)) {
+      const node = document.createElement('style');
+      node.id = 'accent-custom-style';
+      node.textContent = custom.css;
+      document.head.append(node);
+      if (/^#[0-9a-f]{6}$/i.test(custom.canvas || '')) customCanvas = custom.canvas;
+    }
     const storedWidth = localStorage.getItem(widthKey);
     const layoutId = Object.hasOwn(widthMap, storedWidth) ? storedWidth : 'full';
     root.dataset.layoutWidth = layoutId;
@@ -36,11 +47,15 @@
 
   // 리뉴얼 테마의 바탕색(--d3-g0)은 포인트 컬러를 따라 바뀐다.
   const d3Canvas = {ember:'#1b1512', sky:'#141619', jade:'#141917', crimson:'#191415', violet:'#161419', gold:'#191714'};
+  function customCanvasNow() {
+    try { const c = JSON.parse(localStorage.getItem(customKey) || 'null')?.canvas; if (/^#[0-9a-f]{6}$/i.test(c || '')) return c; } catch {}
+    return customCanvas;
+  }
   function update() {
     const mode = root.dataset.visualTheme === 'd3' ? 'night' : preference || (system.matches ? 'night' : 'day');
     root.dataset.theme = mode;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = root.dataset.visualTheme === 'd3' ? (d3Canvas[root.dataset.accentTheme] || '#1b1512') : root.dataset.visualTheme === 'rpg' ? '#645040' : mode === 'day' ? '#eef1f4' : '#0f1114';
+    if (meta) meta.content = root.dataset.visualTheme === 'd3' ? (root.dataset.accentTheme === 'custom' ? customCanvasNow() : d3Canvas[root.dataset.accentTheme] || '#1b1512') : root.dataset.visualTheme === 'rpg' ? '#645040' : mode === 'day' ? '#eef1f4' : '#0f1114';
   }
 
   update();
