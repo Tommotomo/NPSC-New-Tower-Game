@@ -251,7 +251,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[dat
 
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar > .boot-sk-bar {
   width: calc(100% - 80px);
-  margin: 0 40px;
+  max-width: var(--layout-max-width, none);
+  margin: 0 auto;
   padding: 40px 0 0;
   height: 72px;
 }

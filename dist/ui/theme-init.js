@@ -64,7 +64,7 @@
   document.addEventListener('npsc:accent-theme-change', update);
   window.addEventListener('storage', event => {
     if (isolated) return;
-    if (event.key !== key && event.key !== visualKey && event.key !== accentKey && event.key !== null) return;
+    if (event.key !== key && event.key !== visualKey && event.key !== accentKey && event.key !== widthKey && event.key !== fontKey && event.key !== null) return;
     if (event.key === key || event.key === null) preference = valid(event.newValue) ? event.newValue : null;
     if (event.key === visualKey || event.key === null) {
       root.dataset.visualTheme = visualOf(event.newValue);
@@ -73,6 +73,15 @@
     if (event.key === accentKey || event.key === null) {
       root.dataset.accentTheme = accentOf(event.newValue);
       document.dispatchEvent?.(new Event('npsc:accent-theme-change'));
+    }
+    if (event.key === widthKey || event.key === null) {
+      const nextWidth = Object.hasOwn(widthMap, event.newValue) ? event.newValue : 'full';
+      root.dataset.layoutWidth = nextWidth;
+      root.style.setProperty('--layout-max-width', widthMap[nextWidth]);
+    }
+    if (event.key === fontKey || event.key === null) {
+      const nextFont = fontSizes.has(Number(event.newValue)) ? Number(event.newValue) : 15;
+      root.style.setProperty('--scene-font-size', nextFont + 'px');
     }
     update();
   });

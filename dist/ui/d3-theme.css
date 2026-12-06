@@ -695,7 +695,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .topbar .notebook-toggle,
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-drawer-btn[data-id="character"],
 html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-divider { display:none !important; }
 html[data-skin="field"][data-visual-theme="d3"] .topbar > .topinner {
-  width:calc(100% - 64px) !important; max-width:none !important; display:flex; align-items:center; gap:18px;
+  width:calc(100% - 64px) !important; max-width:var(--layout-max-width,none) !important; margin-inline:auto; display:flex; align-items:center; gap:18px;
 }
 /* 로고 옆 글자는 마을 그림 위에 얹히므로 테마 색 대신 반투명 흰색으로 둬 어떤 바탕에서도 읽히게 한다. */
 html[data-skin="field"][data-visual-theme="d3"] .top-d3-clock { align-items:center; gap:14px; color:rgba(255,255,255,.66); font-size:12px; letter-spacing:.04em; white-space:nowrap; text-shadow:0 1px 3px rgba(0,0,0,.55); }
@@ -712,10 +712,19 @@ html[data-skin="field"][data-visual-theme="d3"] #game .topbar .top-util-group { 
 
 /* 세 칸 격자 */
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout {
-  width:calc(100% - 64px) !important; max-width:none !important; margin-inline:auto;
+  width:calc(100% - 64px) !important; max-width:var(--layout-max-width,none) !important; margin-inline:auto;
   display:grid; grid-template-columns:272px minmax(0,1fr) 340px; grid-template-rows:minmax(0,1fr);
   column-gap:36px; padding:6px 0 24px !important;
   height:calc(100dvh - 70px); min-height:640px; box-sizing:border-box;
+}
+html[data-skin="field"][data-visual-theme="d3"][data-layout-width="wide"] #game .play-desk.is-reading-layout {
+  grid-template-columns:264px minmax(0,1fr) 320px; column-gap:28px;
+}
+html[data-skin="field"][data-visual-theme="d3"][data-layout-width="normal"] #game .play-desk.is-reading-layout {
+  grid-template-columns:256px minmax(0,1fr) 304px; column-gap:24px;
+}
+html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .play-desk.is-reading-layout {
+  grid-template-columns:244px minmax(0,1fr) 288px; column-gap:20px;
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout>.d3-left { grid-column:1; grid-row:1; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout>.play-stage { grid-column:2; grid-row:1; min-height:0; }

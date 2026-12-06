@@ -202,3 +202,15 @@ test('settings dialog scrolls its body (it shares #map-dialog, whose map body mu
   assert.match(css, new RegExp(d + '\\[data-panel="settings"\\] \\.tool-body \\{ overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; \\}'));
   assert.match(css, new RegExp(d + '\\[data-panel="settings"\\] \\.tool-body>\\.vx-sheet \\{ flex:none; \\}'));
 });
+
+test('renewal layout honors game settings layout-width options (wide, normal, narrow) instead of locking max-width:none', () => {
+  const themeCss = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  const homeCss = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(themeCss, /\.topbar\s*>\s*\.topinner\s*\{[^}]*max-width\s*:\s*none\s*!important/);
+  assert.doesNotMatch(themeCss, /\.play-desk\.is-reading-layout\s*\{[^}]*max-width\s*:\s*none\s*!important/);
+  assert.match(themeCss, /max-width:var\(--layout-max-width,none\) !important/);
+  assert.match(homeCss, /\.topinner\[data-in-play="1"\][^{]*\{[^}]*max-width:var\(--layout-max-width,none\) !important;[^}]*margin:0 auto !important/);
+  for (const width of ['wide', 'normal', 'narrow']) {
+    assert.match(homeCss, new RegExp(`\\[data-layout-width="${width}"\\]`));
+  }
+});
