@@ -536,6 +536,19 @@ function syncReplySkeleton({active = false, cachedAnswer = false, kind = null, s
   reader.scrollTop = reader.scrollHeight;
 }
 
+// 장면 서술 칸을 맨 위로 올린다. 다시 그린 직후와 다음 화면 갱신 뒤에 한 번 더 맞춘다(뒤늦은 배치 변화 대비).
+// 좁은 화면처럼 페이지 자체가 스크롤되면 서술 칸의 머리가 보이게 끌어올린다.
+function scrollReaderToTop() {
+  const apply = () => {
+    const reader = content.querySelector('[data-logscroll]');
+    if (!reader) return;
+    if (reader.scrollTop) reader.scrollTop = 0;
+    if (reader.getBoundingClientRect().top < 0) reader.scrollIntoView({block:'start'});
+  };
+  apply();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(apply));
+}
+
 function syncWaitingTelemetry(link = modelClient.status) {
   const cachedAnswer = activeReplyKind === 'save';
   const waiting = Boolean(state && (activeReplyKind || changingModel));
@@ -1327,10 +1340,12 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
         answerCache.clear(slot);
         if (regenerationDraft?.slot===slot && regenerationDraft.key===id) regenerationDraft=null;
         announce(state.turn + (target ? '턴 장면을 다시 받았어.' : basic ? '턴 장면을 기본 서술로 마쳤어.' : '턴 장면이 도착했어.'));
+        // 저장이 끝났으니 대기 표시를 먼저 끈다. 켜 둔 채 다시 그리면 새 장면 끝에 「받는 중」 뼈대가 붙으며 맨 아래로 내려간다.
+        if (!basic) {activeReplyKind = null; activeReplyStage = null; activeReplyTelemetry = null;}
         show();
+        // 새 문답은 맨 위(이번 턴의 첫 줄)부터 읽게 한다.
+        scrollReaderToTop();
         if (target) {
-          const reader=content.querySelector('[data-logscroll]');
-          if (reader) reader.scrollTop=0;
           sfx.play('arrive');
           return;
         }
