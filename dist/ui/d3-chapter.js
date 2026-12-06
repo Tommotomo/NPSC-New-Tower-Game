@@ -1,5 +1,5 @@
-// 리뉴얼(D-3) 「층 들어서기」 표제 화면. 새 층에 처음 들어설 때 잠깐 구역 이름을 보여 준다.
-// 화면 연출만 맡는다. 게임 상태는 읽기만 하고, 본 층 목록과 자동 넘김 여부만 이 브라우저에 적어 둔다.
+// 리뉴얼(D-3) 「장소 들어서기」 표제 화면. 새 층이나 마을에 처음 들어설 때 잠깐 구역·마을 이름을 보여 준다.
+// 화면 연출만 맡는다. 게임 상태는 읽기만 하고, 본 장소 목록과 자동 넘김 여부만 이 브라우저에 적어 둔다.
 const SEEN_KEY = 'npsc:tower:d3-chapter-seen:';
 const AUTO_KEY = 'npsc:tower:d3-chapter-auto';
 const HOLD_MS = 2800;
@@ -34,13 +34,16 @@ export function closeChapter() {
   focusBack?.focus?.({preventScroll: true});
 }
 
-export function showChapter(host, {zone, floor, boss = false, description = ''}) {
+export function showChapter(host, {kind = 'floor', zone, floor = null, subtitle = '', boss = false, description = ''}) {
   closeChapter();
   const auto = read(AUTO_KEY, true) !== false;
+  const isFloor = kind === 'floor' && floor !== null && floor !== undefined;
+  const sub = isFloor ? `Floor ${floor}${boss ? ' · Zone Boss' : ''}` : subtitle;
+  const ariaLabel = isFloor ? `${floor}층 ${zone}에 들어선다` : `${zone}에 들어선다`;
   const el = document.createElement('div');
-  el.className = 'd3-chapter';
+  el.className = 'd3-chapter' + (isFloor ? '' : ' is-town');
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', `${floor}층 ${zone}에 들어선다`);
+  el.setAttribute('aria-label', ariaLabel);
   el.innerHTML = `<div class="d3-chapter-tools">
       <button type="button" data-chapter="auto" aria-pressed="${auto}" title="잠시 뒤 저절로 넘어가기">자동 →</button>
       <button type="button" data-chapter="skip">넘기기</button>
@@ -49,7 +52,7 @@ export function showChapter(host, {zone, floor, boss = false, description = ''})
     <div class="d3-chapter-body">
       <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <h2><span aria-hidden="true">·</span> ${esc(zone)} <span aria-hidden="true">·</span></h2>
-      <p class="d3-chapter-sub">Floor ${esc(floor)}${boss ? ' · Zone Boss' : ''}</p>
+      ${sub ? `<p class="d3-chapter-sub${isFloor ? '' : ' is-region'}">${esc(sub)}</p>` : ''}
       ${description ? `<p class="d3-chapter-desc">${esc(description)}</p>` : ''}
     </div>`;
   const state = {el, timer: 0, focusBack: document.activeElement};

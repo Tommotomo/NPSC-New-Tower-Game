@@ -633,14 +633,19 @@ export function scenePoster(state) {
   </section>`;
 }
 
-/** 리뉴얼 「층 들어서기」 표제에 쓸 정보. 탑 안의 층이 아니면 null. */
+/** 리뉴얼 「들어서기」 표제에 쓸 정보. 탑의 층과 마을(거점 포함)에서 돌려주고, 연습층·던전 입구는 null. */
 export function chapterInfo(state) {
   const here = chartedPlace(state,placeById[state.place]);
-  if (!Number.isInteger(here.towerFloor) || here.towerFloor < 1) return null;
+  if (!here) return null;
   const region = String(here.region || '');
-  const ctx = floorSceneContext(state);
-  return {zone:(region.includes(' · ') ? region.split(' · ').at(-1) : region) || here.name, floor:here.towerFloor,
-    boss:Boolean(ctx?.boss) && !state.tower?.clearedFloors?.includes(here.towerFloor), description:here.description || ''};
+  if (Number.isInteger(here.towerFloor) && here.towerFloor >= 1) {
+    const ctx = floorSceneContext(state);
+    return {kind:'floor', zone:(region.includes(' · ') ? region.split(' · ').at(-1) : region) || here.name, floor:here.towerFloor,
+      boss:Boolean(ctx?.boss) && !state.tower?.clearedFloors?.includes(here.towerFloor), description:here.description || ''};
+  }
+  if (!region || here.id === 'forestEntrance') return null;
+  const title = here.towerFloor === 0 ? String(here.name).replace(/^0층\s*/u,'') : here.name;
+  return {kind:'town', zone:title, subtitle:region, description:here.description || ''};
 }
 
 // 값이 바뀌면 숫자가 세어지고 막대가 따라 움직인다(play-motion의 숫자·범위 장치). data-d3-track은 증감 표시용.
