@@ -517,14 +517,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
   /* 왼쪽: 내력 */
   /* 내력은 칸의 맨 아래에 붙인다. 내용이 길면 위(그림 쪽)로 올라오고, 그래도 넘칠 때만 스크롤한다. */
-  & .cb-profile-space { flex:1 1 0; height:auto; min-height:64px; }
-  /* 그림 위로 올라온 글이 읽히도록 내용 뒤에 어두운 바탕을 깐다. 칸을 그림 너비만큼 넓혀 바탕이 양옆에서 끊기지 않게 한다. */
-  & .cb-profile { margin:0 -16px 0 calc(var(--cb-pad) * -1); padding:0 16px 0 var(--cb-pad); }
-  & .cb-profile-body { position:relative; flex:none; display:flex; flex-direction:column; margin:0 -16px 0 calc(var(--cb-pad) * -1); padding:56px 16px 0 var(--cb-pad); }
-  & .cb-profile-body::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
-    background:linear-gradient(180deg,rgba(21,16,14,0),rgba(21,16,14,.78) 56px,rgba(21,16,14,.78) calc(100% - 140px),rgba(21,16,14,0));
-    -webkit-mask:linear-gradient(90deg,#000 calc(100% - 96px),transparent); mask:linear-gradient(90deg,#000 calc(100% - 96px),transparent); }
-  & .cb-profile :is(.cb-en,.cb-name,.cb-profile-facts) { text-shadow:0 1px 12px rgba(18,14,11,.95),0 0 3px rgba(18,14,11,.8); }
+  /* Ⅲ의 인물 그림은 내력 글 위의 남은 자리만 채운다. 글이 길어지면 그림이 줄어들 뿐 글 밑으로 깔리지 않는다. */
+  & .cb-profile-space { position:relative; flex:1 1 0; height:auto; min-height:64px; margin:0 0 14px; overflow:hidden;
+    -webkit-mask:linear-gradient(180deg,transparent,#000 8%,#000 62%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent); -webkit-mask-composite:source-in;
+    mask:linear-gradient(180deg,transparent,#000 8%,#000 62%,transparent),linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent); mask-composite:intersect; }
+  & .cb-profile-space>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 12%; border:0; border-radius:0; background:none; }
+  & .cb-profile-space>svg { position:absolute; left:50%; top:50%; width:min(160px,50%); height:auto; transform:translate(-50%,-50%); opacity:.5; }
+  & .cb-profile-space:has(>img)>svg { display:none; }
+  &:has(.cb-page-quest:not([hidden])) .cb-hero { display:none; }
+  /* 그림 위로 올라온 글은 바탕 상자 없이 글자 그림자로만 읽히게 한다. (그림 자체가 아래로 갈수록 사라진다) */
+  & .cb-profile-body { position:relative; flex:none; display:flex; flex-direction:column; }
+  & .cb-profile-body :is(.cb-en,.cb-name,.cb-profile-facts,dt,dd,.cb-kicker,.job-record-copy) { text-shadow:0 1px 10px rgba(18,14,11,.95),0 0 3px rgba(18,14,11,.85); }
   & .cb-profile .cb-en { color:var(--t2); }
   & .cb-profile .cb-name { margin-top:0; }
   & .cb-profile-facts { margin-top:4px; font-size:12.5px; color:var(--t2); }
@@ -856,10 +859,7 @@ html[data-visual-theme="d3"] #game .scene-dock-dot { position:absolute; right:5p
     & .cb-right>.cb-kraft { margin-top:22px; }
     & .cb-track { padding:0; overflow:auto hidden; scrollbar-width:none; }
     & .cb-track-line { min-width:560px; margin:8px 56px 0 40px; }
-    & .cb-profile-space { flex:none; height:0; min-height:0; }
-    & .cb-profile { margin:0; padding:0; }
-    & .cb-profile-body { margin:0; padding:0; }
-    & .cb-profile-body::before { display:none; }
+    & .cb-profile-space { display:none; }
     & .cb-level-num { width:176px; }
     & .cb-level-num>b { font-size:78px; }
   }

@@ -1,7 +1,7 @@
 // 등반자 수첩 Ⅲ 인연 · 기록: 내력(프로필), 일행과 만난 사람, 임무.
 // 일행 조작·인물 기록·인연 행은 기존 화면이 그린 것을 조각으로 옮겨 쓰고, 임무는 현장 수첩과 같은 자료로 새로 그린다.
 import {escapeHTML as h} from './shared.js';
-import {npcPortrait} from './tactical-intel.js';
+import {npcPortrait, operatorPortrait} from './tactical-intel.js';
 import {partyControls} from './party-controls.js';
 import {buildRelationEntries, relationRowHTML} from './status-notebook.js';
 import {jobRecordSection} from './job-record.js';
@@ -26,7 +26,7 @@ function profile(state, model) {
   const count = record.pick ? (record.node('.job-record-count')?.textContent || '').replace(/^기념품\s*/u, '') : '';
   const locked = state.pendingReply ? ' disabled title="진행 중인 장면을 마친 뒤 편집할 수 있다."' : '';
   return `<section class="cb-col cb-profile" aria-label="등반자 기록">
-    <div class="cb-profile-space" aria-hidden="true"></div>
+    <div class="cb-profile-space" aria-hidden="true">${operatorPortrait(state?.player, {body: true})}</div>
     <div class="cb-profile-body">
     <i class="cb-en">Profile</i>
     <h2 class="cb-name is-md">${h(model.identity.name)}</h2>
