@@ -2622,6 +2622,15 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings
 /* ---- 42-10. 작은 창(S): 폭 480 · 딤 62% · 바닥줄 버튼 오른쪽 정렬 ------------------- */
 html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog)[open] { width:min(480px,calc(100vw - 48px)) !important; max-height:min(640px,calc(100dvh - 48px)); border-radius:0; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog,#map-dialog)::backdrop { background:rgba(var(--d3-back-rgb),.62) !important; }
+/* 바닥줄은 몸체 여백(좌우 22) 안에서 -22로 펴지는 구조. 몸체가 없거나 여백이 다르면 창 밖으로 삐져나간다.
+   이동 확인 창은 몸체 없이 질문 한 줄뿐이라 폭을 줄이고, 바닥줄을 창 안쪽 여백으로 직접 잡는다. */
+html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog[open] { width:min(400px,calc(100vw - 48px)) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .popup-head { height:auto; }
+/* 목적지 이름(곁방·구역까지 붙는 긴 이름)은 자르지 않고 줄을 바꿔 다 보여 준다. */
+html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .popup-head>h2 { padding-block:10px; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .scene-travel-actions { margin:0; padding:20px 22px; border-top:0; }
+/* 장면 다시 받기 창도 모닥불 창과 같은 몸체 여백을 써야 바닥줄이 창 폭에 맞는다. */
+html[data-skin="field"][data-visual-theme="d3"] .regeneration-dialog .regeneration-body { padding:18px 22px 0; gap:14px; }
 html[data-skin="field"][data-visual-theme="d3"] #game ~ dialog.campfire-dialog .campfire-options>label:has(input:checked),
 html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label:has(input:checked) { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; }
 html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options { display:flex; border:1px solid var(--d3-ln); }
