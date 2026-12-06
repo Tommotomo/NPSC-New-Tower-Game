@@ -88,3 +88,39 @@ test('the party sits in the right column: rows for companions, a way to manage t
   assert.ok(!left.includes('d3-party-foot'));
   assert.ok(left.includes('class="d3-hero"'));
 }));
+
+test('the right map follows the 1-2 mock: no sky blue or teal left inside, legend and zoom share one row, the place card sits flush under it', () => {
+  const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  const d3 = 'html\\[data-skin="field"\\]\\[data-visual-theme="d3"\\]';
+  // 지도 속 그림의 색: 다녀온 곳 · 목표 · 지금 · 구역 칸
+  assert.match(css, new RegExp(d3 + ' \\.floor-map__pin\\[data-state="visited"\\] \\.floor-map__node-plate \\{ border-color:var\\(--d3-t3\\) !important; \\}'));
+  assert.match(css, new RegExp(d3 + ' \\.floor-map__pin\\.is-target \\.floor-map__node-plate \\{ border:1px dashed #C9AEE6 !important; \\}'));
+  assert.match(css, new RegExp(d3 + ' \\.floor-map__pin\\[data-state="here"\\] \\.floor-map__node-plate \\{[^}]*border:2px solid var\\(--d3-em\\) !important;'));
+  assert.match(css, new RegExp(d3 + ' \\.floor-map__district \\{ border:1px dashed var\\(--d3-ln\\) !important;'));
+  const mapRules = css.slice(css.indexOf('지도 속 그림'), css.indexOf('장면 종이의 「일정」'));
+  assert.ok(!/126, ?168, ?190|7ea8be|6fc3b8|a8e3da/i.test(mapRules));
+  // 기호와 배율은 한 줄. 기호가 다섯 가지일 때만 배율을 지도 모서리로 올린다.
+  assert.match(css, /\.floor-map__bottom \{ position:relative; flex-wrap:nowrap !important; gap:8px !important; \}/);
+  assert.match(css, /\.floor-map__zoom \{ position:static; flex:none;[^}]*margin-left:auto;/);
+  assert.match(css, /\.floor-map__bottom:has\(\.floor-map__key>span:nth-child\(5\)\) \.floor-map__zoom \{ position:absolute;/);
+  // 지도와 장소 카드 사이에는 틈이 없고 테두리 한 줄을 함께 쓴다.
+  assert.match(css, /#game \.play-tool \.explore-board \{ gap:0 !important; \}/);
+  assert.match(css, /\.explore-board>\.explore-dest \{ margin:-1px 0 0 !important;/);
+  // 세리프 글꼴은 공통 글꼴 규칙에 밀리지 않게 강제한다(일행 · Party · 인원 수 · 배율).
+  assert.ok(!/font-family:var\(--d3-(?:num|disp)\)(?! !important)/.test(css));
+  assert.match(css, /\.d3-party-head>span \{ margin-left:auto; font-family:var\(--d3-num\) !important;/);
+});
+
+test('closing the notebook: the sweeping light is dimmed to about a third', () => {
+  const css = readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
+  assert.match(css, /\.climber-book\.cb-leaving::after \{\s+background:linear-gradient\(90deg, rgba\(255,110,32,0\), rgba\(255,110,32,\.16\) 38%, rgba\(255,150,84,\.26\) 50%/);
+  assert.match(css, /@keyframes cb-sweep-out \{[^@]*to \{ translate:105vw 0; opacity:\.5; \} \}/);
+});
+
+test('the top buttons and the map buttons are one set: same backing, cream 16px icons, same stroke', () => {
+  const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  const set = '#game :is\\(\\.topbar \\.top-util-group \\.topbutton,\\.play-tool \\.floor-map__search-toggle,\\.play-tool \\.floor-map__here-btn,\\.play-tool \\.floor-map__wide\\)';
+  assert.match(css, new RegExp(set + ':not\\(\\.is-open\\) \\{ background-color:rgba\\(27,21,18,\\.55\\) !important; \\}'));
+  assert.match(css, new RegExp(set + ' :is\\(\\.icon,\\.sfx-toggle-icon,svg\\) \\{ display:block !important; width:16px !important; height:16px !important; color:inherit !important;'));
+  assert.match(css, /#game \.play-tool \.floor-map \{ gap:0 8px !important;/);
+});
