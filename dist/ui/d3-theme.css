@@ -2379,15 +2379,16 @@ html[data-visual-theme="d3"] .floating-scroll-track.is-on-paper .floating-scroll
 html[data-visual-theme="d3"] .floating-scroll-track.is-revealed { opacity:.32; }
 html[data-visual-theme="d3"] .floating-scroll-track:is(:hover,:focus-visible,.is-dragging) { opacity:.55; }
 
-/* 동료·NPC 대사: 짙은 반전 상자 대신 양피지보다 살짝 짙은 바탕 + 고동색 글자 */
+/* 동료·NPC 대사: 짙은 반전 상자 대신 양피지보다 살짝 짙은 바탕 + 고동색 글자.
+   이름·왼쪽 선·바탕은 포인트 컬러(종이 위 진한 포인트색 --d3-em-pp)를 따른다. 본문은 종이 잉크색 그대로. */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote,
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-companion-entry blockquote {
-  background:rgba(var(--d3-em-ink-rgb),.07) !important; color:var(--d3-pp-ink) !important; border:0 !important; border-left:2px solid #C9A989 !important;
+  background:rgba(var(--d3-em-pp-rgb),.09) !important; color:var(--d3-pp-ink) !important; border:0 !important; border-left:2px solid rgba(var(--d3-em-pp-rgb),.6) !important;
   box-shadow:none !important; padding:10px 16px !important; border-radius:0;
 }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote:is(p,div,em,strong,b,i) { color:var(--d3-pp-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote :is(p,div,em,strong,b,i) { color:var(--d3-pp-ink) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote p { font-size:var(--scene-font-size,15px); line-height:1.9; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote>span:first-child { color:var(--d3-em-ink) !important; font-size:12px; font-weight:600; background:none !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose blockquote>span:first-child { color:var(--d3-em-pp) !important; font-size:12px; font-weight:600; background:none !important; }
 html[data-visual-theme="d3"] .app .scene-wa-select:not(.floor-map__zone-select,.stage-font-select,.model-quick-select):focus-within::part(combobox) { border-color:var(--console-border); }
 html[data-visual-theme="d3"] .app .scene-wa-select:is(.stage-font-select,.model-quick-select):focus-within::part(combobox) { border-color:transparent; }
 html[data-visual-theme="d3"] .app :is(input,textarea,select):is(:focus,:focus-visible) { outline:none !important; box-shadow:none !important; }

@@ -190,3 +190,10 @@ test('renewal top-left mark is a vector that follows the accent theme', async ()
   const home = await readFile(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   assert.ok(!home.includes('mark.png'));
 });
+
+test('renewal dialogue keeps dark ink text and follows the accent for name, rule and backing', async () => {
+  const css = await readFile(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(css, /\.stage-prose blockquote :is\(p,div,em,strong,b,i\) \{ color:var\(--d3-pp-ink\) !important; \}/);
+  assert.match(css, /border-left:2px solid rgba\(var\(--d3-em-pp-rgb\),\.6\) !important;/);
+  assert.match(css, /blockquote>span:first-child \{ color:var\(--d3-em-pp\) !important;/);
+});
