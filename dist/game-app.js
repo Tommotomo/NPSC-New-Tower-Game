@@ -400,7 +400,6 @@ function syncDisplayPrefsUI() {
   for (const selectNode of document.querySelectorAll('[data-scene-font-size]')) {
     if (String(selectNode.value) !== String(sceneFontSize)) selectNode.value = String(sceneFontSize);
   }
-  syncHeaderHeight();
 }
 
 function announce(message) { $('announcement').textContent = message; }
@@ -1309,9 +1308,14 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
   syncDisplayPrefsUI();
 }
 
+// 머리띠 높이는 ResizeObserver가 배치를 마친 뒤 알려 준다. 렌더 중에 offsetHeight를 읽으면
+// 방금 고친 화면 전체의 스타일·배치를 그 자리에서 다시 계산하게 된다.
+let headerHeight = '';
 function syncHeaderHeight() {
-  const height = $('topbar').offsetHeight + ($('design-options')?.offsetHeight || 0);
-  document.documentElement.style.setProperty('--game-header-height',height + 'px');
+  const height = $('topbar').offsetHeight + ($('design-options')?.offsetHeight || 0) + 'px';
+  if (height === headerHeight) return;
+  headerHeight = height;
+  document.documentElement.style.setProperty('--game-header-height',height);
 }
 
 function campaignEntryButton() {
@@ -1322,7 +1326,24 @@ function campaignEntryButton() {
   return needsOpeningChoice(state) ? btn('첫 만남 다시 고르기','reselect-opening','users','tower-btn secondary') : '';
 }
 
-function showPlay() {
+// 배치 값(scrollTop)은 화면을 고치기 전에 한꺼번에 읽는다. 머리띠나 장면을 고친 뒤에 읽으면
+// 그때마다 문서 전체 스타일을 다시 계산해서, 수첩 한 번 여는 데 전체 재계산이 네댓 번 돌았다.
+function readSceneScroll() {
+  const scroll = content.querySelector('[data-logscroll]');
+  const historyBodyBefore = content.querySelector('.stage-history-body');
+  const sheetsBefore = content.querySelector('.play-desk .sb-sheets');
+  const bagGridBefore = content.querySelector('.play-desk .sb-bag-grid-scroll');
+  return {
+    scroll, scrollTop:scroll?.scrollTop ?? 0,
+    historyOpen:Boolean(content.querySelector('.stage-history')?.open),
+    historyBodyBefore, historyScroll:historyBodyBefore?.scrollTop ?? 0,
+    cityOpen:Boolean(content.querySelector('.city-discoveries')?.open),
+    sheetsBefore, railScroll:sheetsBefore?.scrollTop ?? 0,
+    bagGridBefore, bagGridScroll:bagGridBefore?.scrollTop ?? 0,
+  };
+}
+
+function showPlay(snapshot = null) {
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
   const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
@@ -1351,11 +1372,7 @@ function showPlay() {
   template.innerHTML = html;
   const next = template.content;
   const previousTurn = Number(form.dataset.turn);
-  const scroll = content.querySelector('[data-logscroll]');
-  const scrollTop = scroll?.scrollTop ?? 0;
-  const historyOpen = Boolean(content.querySelector('.stage-history')?.open);
-  const historyScroll = content.querySelector('.stage-history-body')?.scrollTop ?? 0;
-  const cityOpen = Boolean(content.querySelector('.city-discoveries')?.open);
+  const {scroll,scrollTop,historyOpen,historyBodyBefore,historyScroll,cityOpen,sheetsBefore,railScroll,bagGridBefore,bagGridScroll} = snapshot || readSceneScroll();
   const desk = content.querySelector('.play-desk');
   desk.classList.toggle('notebook-open',notebookOpen);
   // 장소가 바뀌면 바탕 풍경(--scene-art)도 바꾼다. 책상은 부분만 다시 그리므로 따로 옮겨 준다.
@@ -1364,8 +1381,6 @@ function showPlay() {
     if (nextArt) desk.style.setProperty('--scene-art', nextArt);
     else desk.style.removeProperty('--scene-art');
   }
-  const railScroll = desk.querySelector('.sb-sheets')?.scrollTop ?? 0;
-  const bagGridScroll = desk.querySelector('.sb-bag-grid-scroll')?.scrollTop ?? 0;
   const rail = $('play-status-rail');
   const openDetails = new Set([...rail.querySelectorAll('details[open][data-notebook-detail]')].map(node => node.dataset.notebookDetail));
   const focusedRailTab = document.activeElement?.closest('#play-status-rail [role="tab"]');
@@ -1395,26 +1410,32 @@ function showPlay() {
       detail.open = openDetails.has(detail.dataset.notebookDetail);
     }
   }
+  // 새로 붙은 요소에만 스크롤 위치를 되돌린다. 그대로 남은 요소는 이미 그 자리에 있고,
+  // 새 요소는 0에서 시작하므로 0이면 쓸 필요가 없다. 쓸 때마다 배치를 강제로 다시 계산한다.
   const sheets = desk.querySelector('.sb-sheets');
-  if (sheets) sheets.scrollTop = railScroll;
+  if (sheets && sheets !== sheetsBefore && railScroll) sheets.scrollTop = railScroll;
   const nextBagGrid = desk.querySelector('.sb-bag-grid-scroll');
-  if (nextBagGrid) nextBagGrid.scrollTop = bagGridScroll;
+  if (nextBagGrid && nextBagGrid !== bagGridBefore && bagGridScroll) nextBagGrid.scrollTop = bagGridScroll;
   if (focusedRailTab && !focusedRailTab.isConnected) document.getElementById(focusedRailTab.id)?.focus({preventScroll:true});
   form.dataset.turn = String(state.turn);
   const field = $('draft');
-  if (field.value !== state.ui.draft) field.value = state.ui.draft;
-  growDraft(field);
+  // 입력창은 계속 붙어 있으므로 글이 바뀔 때만 높이를 다시 잰다(scrollHeight는 배치를 강제한다).
+  if (field.value !== state.ui.draft) {
+    field.value = state.ui.draft;
+    growDraft(field);
+  }
   syncMailDraftIntentUI();
   const historyList = content.querySelector('.stage-history');
   if (historyList && previousTurn === state.turn) {
-    historyList.open = historyOpen;
+    if (historyList.open !== historyOpen) historyList.open = historyOpen;
     const historyBody = historyList.querySelector('.stage-history-body');
-    if (historyBody) historyBody.scrollTop = historyScroll;
+    if (historyBody && historyBody !== historyBodyBefore && historyScroll) historyBody.scrollTop = historyScroll;
   }
   const cityMenu = content.querySelector('.city-discoveries');
-  if (cityMenu && previousTurn === state.turn) cityMenu.open = cityOpen;
+  if (cityMenu && previousTurn === state.turn && cityMenu.open !== cityOpen) cityMenu.open = cityOpen;
   const reader = content.querySelector('[data-logscroll]');
-  if (reader) reader.scrollTop = previousTurn === state.turn ? scrollTop : 0;
+  const readerTop = previousTurn === state.turn ? scrollTop : 0;
+  if (reader && readerTop !== (reader === scroll ? scrollTop : 0)) reader.scrollTop = readerTop;
   scenePopovers.sync();
 }
 
@@ -1423,6 +1444,7 @@ function show() {
 }
 
 function renderGame() {
+  const sceneScroll = playing() && $('action-form') && shownSlot === state.id ? readSceneScroll() : null;
   if (!playing()) { scenePopovers.close(); closeChapter(); }
   windowLayer.hidden = !playing();
   header();
@@ -1439,7 +1461,7 @@ function renderGame() {
     if (dialog.open && activePanel === 'settings') renderPanel(peek);
     return;
   }
-  showPlay();
+  showPlay(sceneScroll);
   syncPageCat(state);
   if (sidebarMode()) renderRightHud();
   else $('play-tool')?.replaceChildren();
@@ -1481,7 +1503,8 @@ function readPan() {
 
 function restoreMapViewport(host) {
   const viewport = host.querySelector('.floor-map__viewport');
-  if (!viewport?.clientWidth || mapViewports.get(host) === viewport) return;
+  // 이미 맞춰 둔 지도면 크기를 읽지 않는다(clientWidth는 방금 고친 화면의 배치를 강제한다).
+  if (!viewport || mapViewports.get(host) === viewport || !viewport.clientWidth) return;
   restoreMapPosition(viewport,peekScroll);
   mapViewports.set(host,viewport);
   if (host === mapHost()) readPan();
@@ -1729,6 +1752,8 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   surface.innerHTML = body;
   toolRender.set(host,{page,markup:body});
   if (saved) restoreWindowView(host,saved);
+  // 새 쪽은 맨 위에서 보여 준다. 다음 프레임 직전에 맞추면 그 프레임의 배치 계산을 같이 쓴다.
+  else if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (surface.isConnected && toolRender.get(host)?.markup === body) surface.scrollTop = 0; });
   else surface.scrollTop = 0;
   if (refocusProfile) surface.querySelector('[data-act="select-companion"][aria-pressed="true"]')?.focus({preventScroll:true});
 }
@@ -1927,8 +1952,11 @@ const bookMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches
 function slideBookIn() {
   const book = $('play-status-rail');
   if (!book?.classList.contains('climber-book') || !bookMotion()) return;
+  // 움직임 class가 이미 붙어 있을 때만 배치를 한 번 강제해 처음부터 다시 돌린다.
+  // 막 붙은 책에 class를 더하는 것만으로도 움직임은 시작되고, 강제 배치는 화면 전체를 다시 계산한다.
+  const restart = book.classList.contains('cb-entering') || book.classList.contains('cb-leaving');
   book.classList.remove('cb-entering', 'cb-leaving');
-  void book.offsetWidth;
+  if (restart) void book.offsetWidth;
   book.classList.add('cb-entering');
   const done = event => { if (event.target === book) { book.classList.remove('cb-entering'); book.removeEventListener('animationend', done); } };
   book.addEventListener('animationend', done);
@@ -4012,6 +4040,7 @@ if (designPreview) {
   const options = document.createElement('section');
   options.id = 'design-options';
   $('topbar').after(options);
+  headerObserver.observe(options);
   if (fontPreview) {
     document.title = '플레이 글꼴 미리보기 · NPSC 탑 등반';
     try {

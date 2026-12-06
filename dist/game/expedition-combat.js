@@ -303,8 +303,9 @@ export function makeOpeningStrike(state,trace) {
 
 export const MAIN_WEAPON_BONUS=0.1;
 
-export function combatDamageProfile(state,bonus=null) {
-  const support=partyCombatSupport(state);
+// support: 같은 기록에서 이미 구한 partyCombatSupport. 능력치 배분만 바꾼 사본으로 미리 보기를
+// 계산할 때 넘기면 사본마다 호감도 연대기를 처음부터 다시 훑지 않는다.
+export function combatDamageProfile(state,bonus=null,support=partyCombatSupport(state)) {
   const charged=isGuardCharged(state);
   const env=environmentalCombatModifiers(state);
   const mainWeapon=usesRoundCombat(state)&&weaponEffectSlot(state)==='main';

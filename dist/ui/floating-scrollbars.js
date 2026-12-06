@@ -13,12 +13,24 @@ layer.className = 'floating-scroll-layer';
 const surfaces = new Map();
 const watched = new Set();
 const activeScrollTimers = new WeakMap();
-let serial = 0, frame = 0, scanNeeded = true;
+let serial = 0, frame = 0, scanNeeded = true, idleScan = 0, lastScope = null;
+// 바뀐 곳만 다시 살핀다. 창 하나를 그릴 때마다 문서 전체(요소 2,500개 남짓)를 훑으면
+// 수첩·창을 열 때마다 데스크톱에서도 30~70ms가 더 들었다.
+const dirtyRoots = new Set();
 let pointerX = -1, pointerY = -1;
 
 function schedule(scan = false) {
-  scanNeeded ||= scan;
+  if (scan === true) scanNeeded = true;
+  else if (scan) for (const el of scan) dirtyRoots.add(el);
   if (!frame) frame = requestAnimationFrame(paint);
+}
+
+// 부분 검사는 선택자(:has 등)로 먼 조상의 스크롤이 바뀌는 경우를 놓칠 수 있다.
+// 화면이 한가할 때 전체를 한 번 더 훑어 맞춘다.
+function scheduleIdleScan() {
+  if (idleScan) return;
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 600));
+  idleScan = idle(() => { idleScan = 0; schedule(true); }, {timeout: 2500});
 }
 
 function viewport() {
@@ -52,39 +64,78 @@ function boxedElements(scope) {
   return found;
 }
 
-function discover() {
-  const scope = document.activeElement?.closest('dialog:modal') ||
+function modalScope() {
+  return document.activeElement?.closest('dialog:modal') ||
     Array.from(document.querySelectorAll('dialog:modal')).at(-1) || document.body;
+}
+
+// 바뀐 요소들 가운데 서로 겹치지 않는 가장 바깥 것만 남긴다.
+function outermost(nodes, scope) {
+  const list = [...nodes].filter(el => el.isConnected && scope.contains(el) && !layer.contains(el));
+  return list.filter(el => !list.some(other => other !== el && other.contains(el)));
+}
+
+function forget(el) {
+  for (const bar of surfaces.get(el).bars.values()) bar.track.remove();
+  surfaces.delete(el);
+}
+
+function discoverChanged(scope) {
+  const roots = outermost(dirtyRoots, scope);
+  dirtyRoots.clear();
+  for (const el of [...surfaces.keys()]) {
+    if (el !== documentScroller && (!el.isConnected || !scope.contains(el))) forget(el);
+  }
+  for (const rootEl of roots) {
+    const inside = new Set();
+    // 상자가 없는(숨은) 갈래는 통째로 건너뛴다. 그 안의 막대는 아래에서 지운다.
+    const boxed = rootEl.getClientRects().length || getComputedStyle(rootEl).display === 'contents';
+    const candidates = boxed ? [rootEl, ...boxedElements(rootEl)] : [];
+    for (const el of candidates) if (consider(el)) inside.add(el);
+    for (const el of [...surfaces.keys()]) {
+      if (el !== documentScroller && rootEl.contains(el) && !inside.has(el)) forget(el);
+    }
+  }
+  scheduleIdleScan();
+}
+
+function consider(el, sizes = null) {
+  if (!(el instanceof HTMLElement) || layer.contains(el)) return false;
+  // Current scene roleplay view keeps its native thin visible scrollbar.
+  // 리뉴얼(D-3)에서는 장면 글도 자리를 차지하지 않는 떠 있는 막대를 쓴다.
+  if (el.matches('.stage-prose') && root.dataset.visualTheme !== 'd3') return false;
+  const css = getComputedStyle(el);
+  const isRoot = el === documentScroller;
+  const x = scrollable.test(css.overflowX) || (isRoot && css.overflowX === 'visible');
+  const y = scrollable.test(css.overflowY) || (isRoot && css.overflowY === 'visible');
+  if (!x && !y) return false;
+  // 지도는 제 막대 없이 끌어서 움직인다. 사용자 정의 속성(--hide-map-scrollbars)을 모든 요소에서
+  // 읽으면 화면이 바뀔 때마다 수백 ms가 걸려서, 스크롤되는 요소만 선택자로 확인한다.
+  if (el.closest(HIDE_MAP_SCROLLBARS)) return false;
+  const surface = surfaces.get(el) ?? {el, bars: new Map(), scrolling: false};
+  surface.x = x;
+  surface.y = y;
+  surfaces.set(el, surface);
+  const watch = sizes || new Set();
+  watch.add(el);
+  for (const child of el.children) if (child !== layer) watch.add(child);
+  if (!sizes) for (const node of watch) if (!watched.has(node)) { resize.observe(node); watched.add(node); }
+  return true;
+}
+
+function discover() {
+  const scope = modalScope();
+  lastScope = scope;
+  dirtyRoots.clear();
   if (layer.parentElement !== scope) scope.append(layer);
   const remaining = new Set(surfaces.keys());
   const sizes = new Set([root, document.body]);
   const candidates = [scope, ...boxedElements(scope)];
   if (scope === document.body) candidates.unshift(documentScroller);
   for (const el of candidates) {
-    if (!(el instanceof HTMLElement) || layer.contains(el)) continue;
-    // Current scene roleplay view keeps its native thin visible scrollbar.
-    // 리뉴얼(D-3)에서는 장면 글도 자리를 차지하지 않는 떠 있는 막대를 쓴다.
-    if (el.matches('.stage-prose') && root.dataset.visualTheme !== 'd3') continue;
-    const css = getComputedStyle(el);
-    const isRoot = el === documentScroller;
-    const x = scrollable.test(css.overflowX) || (isRoot && css.overflowX === 'visible');
-    const y = scrollable.test(css.overflowY) || (isRoot && css.overflowY === 'visible');
-    if (!x && !y) continue;
-    // 지도는 제 막대 없이 끌어서 움직인다. 사용자 정의 속성(--hide-map-scrollbars)을 모든 요소에서
-    // 읽으면 화면이 바뀔 때마다 수백 ms가 걸려서, 스크롤되는 요소만 선택자로 확인한다.
-    if (el.closest(HIDE_MAP_SCROLLBARS)) continue;
-    const surface = surfaces.get(el) ?? {el, bars: new Map(), scrolling: false};
-    surface.x = x;
-    surface.y = y;
-    surfaces.set(el, surface);
-    remaining.delete(el);
-    sizes.add(el);
-    for (const child of el.children) if (child !== layer) sizes.add(child);
+    if (consider(el, sizes)) remaining.delete(el);
   }
-  for (const el of remaining) {
-    for (const bar of surfaces.get(el).bars.values()) bar.track.remove();
-    surfaces.delete(el);
-  }
+  for (const el of remaining) forget(el);
   for (const el of watched) if (!sizes.has(el)) { resize.unobserve(el); watched.delete(el); }
   for (const el of sizes) if (!watched.has(el)) { resize.observe(el); watched.add(el); }
 }
@@ -184,52 +235,72 @@ function isPointerInside(box, clip) {
   return pointerX >= left && pointerX <= right && pointerY >= top && pointerY <= bottom;
 }
 
-function draw(surface, axis, screen) {
+// 읽기와 쓰기를 나눈다. 막대 하나를 그리고(쓰기) 다음 막대의 위치를 재면(읽기) 그때마다
+// 문서 전체 스타일을 다시 계산해서, 막대가 여럿인 수첩·창에서는 한 프레임에 100ms 넘게 걸렸다.
+function measure(surface, axis, screen) {
   const {el, bars} = surface, vertical = axis === 'y';
   const page = vertical ? el.clientHeight : el.clientWidth;
   const total = vertical ? el.scrollHeight : el.scrollWidth;
-  let bar = bars.get(axis);
-  if (!surface[axis] || page === 0 || total - page <= 1) {
-    if (bar) { bar.track.remove(); bars.delete(axis); }
-    return;
-  }
-  if (!bar) { bar = makeBar(el, axis); bars.set(axis, bar); }
-  const {track, thumb} = bar;
+  if (!surface[axis] || page === 0 || total - page <= 1) return {surface, axis, remove: true};
+  const bar = bars.get(axis);
   const {box, clip} = bounds(el, screen);
   const left = vertical ? box.right - 10 : Math.max(box.left, clip.left) + 4;
   const top = vertical ? Math.max(box.top, clip.top) + 4 : box.bottom - 10;
   const end = vertical ? Math.min(box.bottom, clip.bottom) : Math.min(box.right, clip.right);
   const length = end - (vertical ? top : left) - 4;
+  const dragging = Boolean(bar?.track.classList.contains('is-dragging'));
   let visible = length >= 20 && (vertical ? left >= clip.left && left + 9 <= clip.right : top >= clip.top && top + 9 <= clip.bottom);
-  if (visible && !track.classList.contains('is-dragging')) {
+  if (visible && !dragging) {
     const x = left + (vertical ? 4 : length / 2), y = top + (vertical ? length / 2 : 4);
     const hit = document.elementFromPoint(x, y);
     visible = hit != null && (el.contains(hit) || hit === el);
   }
-  track.hidden = !visible;
-  if (!visible) return;
-  const hovered = isPointerInside(box, clip) && (el.matches(':hover') || track.matches(':hover'));
-  const revealed = hovered || surface.scrolling || track.classList.contains('is-dragging');
-  track.classList.toggle('is-revealed', revealed);
+  if (!visible) return {surface, axis, visible: false};
+  const hovered = isPointerInside(box, clip) && (el.matches(':hover') || Boolean(bar?.track.matches(':hover')));
   const now = vertical ? el.scrollTop : el.scrollLeft;
-  const fraction = Math.max(0, Math.min(1, now / (total - page)));
-  const size = Math.min(length, Math.max(20, length * page / total));
+  return {
+    surface, axis, visible: true, left, top, length,
+    revealed: hovered || surface.scrolling || dragging,
+    fraction: Math.max(0, Math.min(1, now / (total - page))),
+    size: Math.min(length, Math.max(20, length * page / total)),
+  };
+}
+
+function draw(plan) {
+  const {surface, axis} = plan, {el, bars} = surface, vertical = axis === 'y';
+  let bar = bars.get(axis);
+  if (plan.remove) {
+    if (bar) { bar.track.remove(); bars.delete(axis); }
+    return;
+  }
+  if (!bar) { bar = makeBar(el, axis); bars.set(axis, bar); }
+  const {track, thumb} = bar;
+  if (track.hidden !== !plan.visible) track.hidden = !plan.visible;
+  if (!plan.visible) return;
+  const {left, top, length, size, fraction} = plan;
+  track.classList.toggle('is-revealed', plan.revealed);
   track.style.left = left + 'px';
   track.style.top = top + 'px';
   track.style.width = (vertical ? 9 : length) + 'px';
   track.style.height = (vertical ? length : 9) + 'px';
   thumb.style[vertical ? 'height' : 'width'] = size + 'px';
   thumb.style.transform = (vertical ? 'translateY(' : 'translateX(') + fraction * (length - size) + 'px)';
-  track.setAttribute('aria-valuenow', String(Math.round(fraction * 100)));
+  const value = String(Math.round(fraction * 100));
+  if (track.getAttribute('aria-valuenow') !== value) track.setAttribute('aria-valuenow', value);
 }
 
 function paint() {
   frame = 0;
+  // 모달이 열리거나 닫혀 막대 층이 옮겨 가야 하면 전체를 다시 훑는다.
+  if (!scanNeeded && dirtyRoots.size && modalScope() !== lastScope) scanNeeded = true;
   if (scanNeeded) { scanNeeded = false; discover(); }
+  else if (dirtyRoots.size) discoverChanged(lastScope);
   layer.classList.add('is-measuring');
   const screen = viewport();
-  for (const s of surfaces.values()) { draw(s, 'y', screen); draw(s, 'x', screen); }
+  const plans = [];
+  for (const s of surfaces.values()) plans.push(measure(s, 'y', screen), measure(s, 'x', screen));
   layer.classList.remove('is-measuring');
+  for (const plan of plans) draw(plan);
 }
 
 function pulseScrollReveal(target) {
@@ -250,11 +321,15 @@ const observer = new MutationObserver(records => {
   const external = records.filter(r => !layer.contains(r.target) &&
     (r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName)));
   if (!external.length) return;
-  const structural = external.some(r => {
-    if (r.type === 'attributes') return r.attributeName !== 'style' || !r.target.hasAttribute('data-number-range-for');
-    return r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === Node.ELEMENT_NODE);
-  });
-  schedule(structural);
+  const changed = [];
+  for (const r of external) {
+    if (r.type === 'attributes') {
+      if (r.attributeName !== 'style' || !r.target.hasAttribute('data-number-range-for')) changed.push(r.target);
+    } else if (r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === Node.ELEMENT_NODE)) {
+      changed.push(r.target);
+    }
+  }
+  schedule(changed.length ? changed : false);
 });
 root.classList.add('scene-floating-scrollbars');
 observer.observe(document.body, {

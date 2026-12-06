@@ -6,7 +6,7 @@ import {jobEmblemHTML} from './job-marks.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
 import {statGrowthView} from '../game/stat-growth.js';
 import {statEffectRows} from '../game/stat-effects.js';
-import {combatDamageProfile} from '../game/expedition-combat.js';
+import {combatDamageProfile, partyCombatSupport} from '../game/expedition-combat.js';
 import {bookLevel, stageNote, STAT_TIERS} from './climber-book.js';
 
 const PLUS = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -94,9 +94,10 @@ function track(career) {
 }
 
 // 1 올리면 바뀌는 것: 공격 수치, 1마다 붙는 효과, 구간에 닿으면 새로 열리는 효과.
-function previewLine(state, code, label, value, row, damageNow) {
+function previewLine(state, code, label, value, row, damageNow, support) {
   const growth = state.career.statGrowth;
-  const after = combatDamageProfile({...state, career: {...state.career, statGrowth: {...growth, allocated: {...growth.allocated, [code]: (growth.allocated?.[code] || 0) + 1}}}});
+  // 동료 지원은 등반자 능력치 배분과 무관하다. 원래 기록에서 구한 값을 그대로 쓴다.
+  const after = combatDamageProfile({...state, career: {...state.career, statGrowth: {...growth, allocated: {...growth.allocated, [code]: (growth.allocated?.[code] || 0) + 1}}}}, null, support);
   const parts = after.map((mode, index) => mode.damage !== damageNow[index]?.damage ? `${mode.label} ${damageNow[index]?.damage} → <b>${mode.damage}</b>` : '').filter(Boolean);
   if (row?.perPoint) parts.push(h(plainText(row.perPoint.replace(/^투자\s*1P마다\s*/u, ''))));
   if (row?.next && value + 1 >= row.next && row.gains?.length) parts.push(`구간 ${row.next} 도달 · ${h(plainText(row.gains.join(' · ')))}`);
@@ -108,7 +109,8 @@ function growth(state, model) {
   const view = statGrowthView(state), open = view.available > 0 && !state.pendingReply;
   const effects = new Map(statEffectRows(state, model.career.training?.stat || null).map(row => [row.key, row]));
   const revision = state.field.revision;
-  const damageNow = combatDamageProfile(state);
+  const support = partyCombatSupport(state);
+  const damageNow = combatDamageProfile(state, null, support);
   const values = model.attributes.map(([, , score]) => Number.isFinite(score) ? score : 0);
   const topCode = model.attributes[values.indexOf(Math.max(...values))]?.[0];
   const previews = [];
@@ -116,7 +118,7 @@ function growth(state, model) {
     const value = Number.isFinite(score) ? score : 0, row = effects.get(code), invested = view.allocated[code] || 0;
     const ticks = STAT_TIERS.map(tier => `<i class="${value >= tier ? 'is-on' : ''}" style="left:${tier}%"></i>`).join('');
     const attrs = `data-act="stat-invest" data-id="${code}" data-slot="${h(state.id)}" data-revision="${revision}"`;
-    previews.push(`<p id="cb-prev-${code}" data-for="${code}"${code === topCode ? ' data-default' : ''}>${previewLine(state, code, label, value, row, damageNow)}</p>`);
+    previews.push(`<p id="cb-prev-${code}" data-for="${code}"${code === topCode ? ' data-default' : ''}>${previewLine(state, code, label, value, row, damageNow, support)}</p>`);
     return `<li class="cb-grow" data-stat-code="${code}">
       <span class="cb-grow-name"><b>${h(label)}</b><small>${row?.next ? `${h(row.next)}까지 ${h(row.next - value)}` : '최고 구간'}</small></span>
       <span class="cb-grow-bar" title="구간 15 · 30 · 50 · 80 · 투자 +${invested}"><span style="width:${Math.min(100, value)}%"></span>${ticks}</span>

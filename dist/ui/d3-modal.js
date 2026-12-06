@@ -92,8 +92,10 @@ for (const type of ['click', 'mouseup', 'pointerup', 'dblclick', 'contextmenu'])
 }
 
 // 마우스를 올려도 딤 뒤의 요소가 반응하지 않도록, 모달이 열린 동안 표식을 붙여 둔다.
+let currentModal = null;
 function sync() {
   const modal = isRenewal() ? activeModal() : null;
+  currentModal = modal?.el || null;
   root.classList.toggle('d3-modal-open', Boolean(modal));
   root.classList.toggle('d3-modal-notebook', Boolean(modal?.el.classList.contains('status-notebook')));
   document.querySelectorAll('.d3-modal-active').forEach(el => { if (el !== modal?.el) el.classList.remove('d3-modal-active'); });
@@ -104,7 +106,10 @@ function sync() {
 let frame = 0;
 new MutationObserver(records => {
   // 스크롤 막대·도움말 풍선처럼 모달 판정과 무관한 층의 변화, 값이 그대로인 변화는 무시한다.
-  const relevant = records.some(r => !r.target.closest?.(PASS_THROUGH) &&
+  // 열린 모달 안쪽(창 본문·수첩 쪽)만 바뀐 경우도 어느 모달이 맨 위인지는 그대로다. 그때마다
+  // 계산 스타일을 읽으면 탭을 바꿀 때마다 문서 전체 스타일을 한 번 더 계산했다.
+  const inside = target => currentModal && target !== currentModal && currentModal.isConnected && currentModal.contains(target);
+  const relevant = records.some(r => !r.target.closest?.(PASS_THROUGH) && !inside(r.target) &&
     (r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName)));
   if (relevant && !frame) frame = requestAnimationFrame(() => { frame = 0; sync(); });
 }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'hidden', 'open']});

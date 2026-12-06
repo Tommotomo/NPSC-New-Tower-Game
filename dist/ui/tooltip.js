@@ -341,7 +341,11 @@ export function initCustomTooltips(doc = globalThis.document) {
     // 누른 직후 프로그램이 옮긴 포커스(새 창의 닫기 단추 등)에는 띄우지 않는다.
     if (!keyboardMode && Date.now() - pressedAt < 900) return;
     if (trigger && isUpgradableElement(trigger) && (keyboardMode || trigger.matches?.(':focus-visible'))) {
-      scheduleShow(trigger, true);
+      // 창을 열면서 옮긴 포커스라면 방금 바뀐 화면을 그 자리에서 재게 된다. 다음 프레임에
+      // 띄워서 화면 그리기와 같은 배치 계산을 쓴다.
+      const raf = win?.requestAnimationFrame;
+      if (!raf) { scheduleShow(trigger, true); return; }
+      raf(() => { if (trigger.isConnected && doc.activeElement && trigger.contains(doc.activeElement)) scheduleShow(trigger, true); });
     }
   });
 

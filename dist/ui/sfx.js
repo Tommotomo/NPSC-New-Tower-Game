@@ -85,38 +85,40 @@ function jitter(center, spread = 0.04) {
 
 const SHAPER_CURVES = new Map();
 
-function createNoiseBuffer(ctx, duration = 1.6) {
-  const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
+// 잡음·잔향 표본은 수십만 개라 만드는 데 데스크톱에서도 70ms쯤 걸린다. 처음 소리를 낼 때
+// (보통 첫 메뉴를 여는 클릭) 한꺼번에 만들면 그 클릭이 그만큼 늦어지므로, 화면이 한가할 때
+// 미리 만들어 두고 같은 표본률이면 복사만 한다.
+const SAMPLE_CACHE = new Map();
+const ROOM_SPECS = {
+  room: [0.38, 3.6, 0.76, [[7, 0.42], [15, 0.30], [26, 0.22], [39, 0.14]]],
+  cavern: [1.35, 2.5, 0.84, [[16, 0.45], [34, 0.33], [58, 0.25], [91, 0.18]]],
+};
+
+function pinkNoiseSamples(rate, duration) {
+  const data = new Float32Array(Math.max(1, Math.floor(rate * duration)));
   // Blend white noise with gentle pinking for warmer acoustic textures.
   let b0 = 0, b1 = 0, b2 = 0;
-  for (let i = 0; i < length; i++) {
+  for (let i = 0; i < data.length; i++) {
     const white = Math.random() * 2 - 1;
     b0 = 0.997 * b0 + white * 0.029;
     b1 = 0.985 * b1 + white * 0.032;
     b2 = 0.950 * b2 + white * 0.048;
     data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.42) * 0.65));
   }
-  return buffer;
+  return [data];
 }
 
-function createWhiteNoiseBuffer(ctx, duration = 1.6) {
-  const length = Math.max(1, Math.floor(ctx.sampleRate * duration));
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i++) {
-    data[i] = Math.random() * 2 - 1;
-  }
-  return buffer;
+function whiteNoiseSamples(rate, duration) {
+  const data = new Float32Array(Math.max(1, Math.floor(rate * duration)));
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  return [data];
 }
 
-function createRoomImpulse(ctx, duration, decay, dampAlpha, earlyTaps) {
-  const rate = ctx.sampleRate;
+function roomImpulseSamples(rate, duration, decay, dampAlpha, earlyTaps) {
   const length = Math.max(1, Math.floor(rate * duration));
-  const buf = ctx.createBuffer(2, length, rate);
+  const channels = [];
   for (let ch = 0; ch < 2; ch++) {
-    const data = buf.getChannelData(ch);
+    const data = new Float32Array(length);
     let lp = 0;
     for (let i = 0; i < length; i++) {
       const t = i / length;
@@ -132,8 +134,46 @@ function createRoomImpulse(ctx, duration, decay, dampAlpha, earlyTaps) {
         if (idx + 1 < length) data[idx + 1] += amp * 0.45;
       }
     }
+    channels.push(data);
   }
-  return buf;
+  return channels;
+}
+
+const SAMPLE_MAKERS = {
+  pink: rate => pinkNoiseSamples(rate, 1.6),
+  white: rate => whiteNoiseSamples(rate, 1.6),
+  room: rate => roomImpulseSamples(rate, ...ROOM_SPECS.room),
+  cavern: rate => roomImpulseSamples(rate, ...ROOM_SPECS.cavern),
+};
+
+function cachedSamples(kind, rate) {
+  const key = kind + ':' + rate;
+  let channels = SAMPLE_CACHE.get(key);
+  if (!channels) { channels = SAMPLE_MAKERS[kind](rate); SAMPLE_CACHE.set(key, channels); }
+  return channels;
+}
+
+function sampleBuffer(ctx, kind) {
+  const channels = cachedSamples(kind, ctx.sampleRate);
+  const buffer = ctx.createBuffer(channels.length, channels[0].length, ctx.sampleRate);
+  for (let ch = 0; ch < channels.length; ch++) {
+    if (typeof buffer.copyToChannel === 'function') buffer.copyToChannel(channels[ch], ch);
+    else buffer.getChannelData(ch).set(channels[ch]);
+  }
+  return buffer;
+}
+
+// 대부분의 기기 표본률(48kHz)로 한가할 때 하나씩 만든다. 다르면 처음 소리 낼 때 만든다.
+function warmSamples(rate = 48000) {
+  const idle = globalThis.requestIdleCallback || (fn => setTimeout(fn, 400));
+  const kinds = Object.keys(SAMPLE_MAKERS);
+  const next = () => {
+    const kind = kinds.shift();
+    if (!kind) return;
+    cachedSamples(kind, rate);
+    idle(next, {timeout: 4000});
+  };
+  idle(next, {timeout: 4000});
 }
 
 function getShaperCurve(drive = 3, asym = 0) {
@@ -1031,22 +1071,22 @@ export function createSfx({storage = defaultStorage(), createContext} = {}) {
       let cavern = null;
       if (typeof ctx.createConvolver === 'function') {
         room = ctx.createConvolver();
-        room.buffer = createRoomImpulse(ctx, 0.38, 3.6, 0.76, [[7, 0.42], [15, 0.30], [26, 0.22], [39, 0.14]]);
+        room.buffer = sampleBuffer(ctx, 'room');
         const roomRet = ctx.createGain();
         roomRet.gain.value = 0.55;
         room.connect(roomRet);
         roomRet.connect(master);
 
         cavern = ctx.createConvolver();
-        cavern.buffer = createRoomImpulse(ctx, 1.35, 2.5, 0.84, [[16, 0.45], [34, 0.33], [58, 0.25], [91, 0.18]]);
+        cavern.buffer = sampleBuffer(ctx, 'cavern');
         const cavernRet = ctx.createGain();
         cavernRet.gain.value = 0.62;
         cavern.connect(cavernRet);
         cavernRet.connect(master);
       }
       fx = {
-        pinkNoise: createNoiseBuffer(ctx, 1.6),
-        whiteNoise: createWhiteNoiseBuffer(ctx, 1.6),
+        pinkNoise: sampleBuffer(ctx, 'pink'),
+        whiteNoise: sampleBuffer(ctx, 'white'),
         room,
         cavern,
       };
@@ -1110,6 +1150,12 @@ export function createSfx({storage = defaultStorage(), createContext} = {}) {
   function play(id, options = {}) {
     if (!SFX_SET.has(id)) return false;
     if (!settings.enabled || settings.volume <= 0) return false;
+    // 오디오 장치를 처음 여는 일(수십 ms)은 단축키로 연 메뉴 그리기를 막지 않게 바로 다음으로 미룬다.
+    // 마우스·터치는 누르는 순간(unlock)에 이미 열어 두므로 보통 이 길로 오지 않는다.
+    if (!ctx && !createContext && typeof setTimeout === 'function' && typeof window !== 'undefined') {
+      setTimeout(() => { if (ensureContext()) play(id, options); }, 0);
+      return true;
+    }
     const audio = ensureContext();
     if (!audio || !master || !fx) return false;
     const trigger = () => {
@@ -1163,6 +1209,7 @@ export function createSfx({storage = defaultStorage(), createContext} = {}) {
 }
 
 export const sfx = createSfx();
+if (typeof window !== 'undefined' && sfx.getSettings().enabled) warmSamples();
 
 const ATTACK_SFX = {
   melee: 'hitMelee',
