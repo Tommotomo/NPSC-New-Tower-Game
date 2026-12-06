@@ -14,6 +14,13 @@ const withoutPortraits = player => {
   for (const key of PORTRAIT_KEYS) delete rest[key];
   return rest;
 };
+// 편지 원고(field.mail.bodies)는 턴 되돌리기에서 제외해 같은 봉투를 다시 뜯어도 재과금하지 않는다(11.1절).
+const withoutMailBodies = field => {
+  if (!field?.mail || typeof field.mail !== 'object') return field;
+  const mail = {...field.mail};
+  delete mail.bodies;
+  return {...field, mail};
+};
 
 const isPlain = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -23,6 +30,8 @@ export function captureTurnDomain(state) {
     if (key === 'affinityCheckpoint' && state[key] === undefined) continue;
     if (key === 'player' && state.player) {
       out.player = structuredClone(withoutPortraits(state.player));
+    } else if (key === 'field' && state.field) {
+      out.field = structuredClone(withoutMailBodies(state.field));
     } else {
       out[key] = structuredClone(state[key]);
     }
@@ -65,8 +74,9 @@ export function turnDomainChanges(before, after) {
   const delta = [];
   for (const key of DOMAIN_FIELDS) {
     const value = state => {
-      if (key !== 'player' || !state.player) return state[key];
-      return withoutPortraits(state.player);
+      if (key === 'player' && state.player) return withoutPortraits(state.player);
+      if (key === 'field' && state.field) return withoutMailBodies(state.field);
+      return state[key];
     };
     reverseChanges(value(before),value(after),[key],delta);
   }
@@ -88,6 +98,7 @@ function validUndoPath(path) {
 
 function applyUndoEntries(state, undo) {
   const saved = Object.fromEntries(PORTRAIT_KEYS.map(key => [key, state.player?.[key]]));
+  const savedMailBodies = state.field?.mail?.bodies ? structuredClone(state.field.mail.bodies) : null;
   for (const [path, value] of undo) {
     if (!validUndoPath(path)) continue;
     if (path.length === 1) {
@@ -118,6 +129,9 @@ function applyUndoEntries(state, undo) {
   for (const key of PORTRAIT_KEYS) {
     if (state.player && saved[key] !== undefined && !Object.hasOwn(state.player, key)) state.player[key] = saved[key];
   }
+  if (savedMailBodies && state.field?.mail && typeof state.field.mail === 'object') {
+    state.field.mail.bodies = {...savedMailBodies, ...(state.field.mail.bodies || {})};
+  }
 }
 
 // 예전 방식(배열 통째 저장)으로 쌓인 기록을 한 번 다시 적는다. 최신 턴부터 거꾸로 되감으며
@@ -138,6 +152,7 @@ export function compactTurnCheckpoints(state) {
     const before = structuredClone(after);
     applyUndoEntries(before, cp.undo);
     if (before.player) for (const key of PORTRAIT_KEYS) delete before.player[key];
+    if (before.field?.mail) delete before.field.mail.bodies;
     const undo = [];
     reverseChanges(before, after, [], undo);
     rewritten.set(cp.turn, {...cp, undo, v: 2});

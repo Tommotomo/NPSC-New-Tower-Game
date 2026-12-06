@@ -12,9 +12,11 @@ import {statEffectRows} from '../game/stat-effects.js';
 import {combatDamageProfile} from '../game/expedition-combat.js';
 import {bookPageTwo, plainText} from './climber-book-growth.js';
 import {bookPageThree} from './climber-book-bonds.js';
+import {bookPageFour} from './climber-book-mail.js';
+import {mailHasDue} from '../game/mail.js';
 
-export const BOOK_TABS = [['status', 'I', '능력 · 장비'], ['job', 'II', '전직 · 강화'], ['quest', 'III', '인연 · 기록']];
-const TAB_ALIASES = {gear:'status', equip:'status', bag:'status', inventory:'status', currency:'status', career:'job', relations:'quest', log:'quest'};
+export const BOOK_TABS = [['status', 'I', '능력 · 장비'], ['job', 'II', '전직 · 강화'], ['quest', 'III', '인연 · 기록'], ['mail', 'IV', '편지함']];
+const TAB_ALIASES = {gear:'status', equip:'status', bag:'status', inventory:'status', currency:'status', career:'job', relations:'quest', log:'quest', letter:'mail', postbox:'mail'};
 /** 옛 갈피 이름(장비·가방 등)으로 불러도 새 쪽으로 보낸다. */
 export function bookTab(key) {
   const mapped = TAB_ALIASES[key] || key;
@@ -143,15 +145,16 @@ export function bookDue(state, model = statusData(state)) {
   return {
     job: statGrowthView(state).available > 0 || Boolean(model.career?.canAdvance),
     quest: fieldView(state).quests.some(questSettles),
+    mail: mailHasDue(state),
   };
 }
 
-export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null} = {}) {
+export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, mailUI = null, modelReady = false} = {}) {
   const selected = bookTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-book';
   const points = statGrowthView(state).available;
-  // 갈피의 점: 할 일이 있는 쪽을 알린다(나눌 포인트·전직 가능, 보상을 받을 수 있는 임무).
+  // 갈피의 점: 할 일이 있는 쪽을 알린다(나눌 포인트·전직 가능, 보상을 받을 수 있는 임무, 안 뜯은 편지·약속 제안).
   const due = bookDue(state, model);
   const tabs = BOOK_TABS.map(([key, numeral, label]) =>
     `<button type="button" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i>${label}${due[key] ? '<span class="cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
@@ -161,6 +164,7 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
     status: () => pageOne(state, model),
     job: () => bookPageTwo(state, model),
     quest: () => bookPageThree(state, model, {relationFilter, relationSort, person}),
+    mail: () => bookPageFour(state, {mailUI, modelReady}),
   };
   const body = BOOK_TABS.map(([key]) =>
     `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${pages[key]()}</div>`).join('');

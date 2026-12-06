@@ -4,7 +4,7 @@ import {providerErrorMessage} from '../game/provider-errors.js';
 
 const tokenFormat=new Intl.NumberFormat('ko-KR');
 const encoder=new TextEncoder();
-const kinds={opening:'첫 장면',scene:'장면 진행',guide:'등반자 가이드'};
+const kinds={opening:'첫 장면',scene:'장면 진행',guide:'등반자 가이드',letter:'편지'};
 const statuses={pending:'응답 대기',received:'응답 수신',failed:'요청 실패',interrupted:'요청 중단'};
 
 function tokenValue(value) {

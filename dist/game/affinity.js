@@ -211,7 +211,7 @@ function computeCharacterAffinities(state) {
   function person(name) {
     if (!name || !validPartyName(name) || name === state.player?.name) return null;
     if (!records.has(name)) records.set(name,{
-      name, score:0, confirmed:null, agreedAt:null, ceiling:100, repairLimit:null, apologized:false, seen:new Set(), gainDay:null, gainedToday:0, naturalToday:0,
+      name, score:0, confirmed:null, agreedAt:null, ceiling:100, repairLimit:null, apologized:false, seen:new Set(), gainDay:null, gainedToday:0, naturalToday:0, lastMailDay:-999,
       ...(trustActive ? {trust:0,trustGainDay:null,trustGainedToday:0,trustNaturalToday:0} : {}),
     });
     return records.get(name);
@@ -343,6 +343,24 @@ function computeCharacterAffinities(state) {
         if (line.questAffinity?.person && Number.isInteger(line.questAffinity.points) && line.questAffinity.points > 0) {
           awardOnce(person(line.questAffinity.person),'quest:'+line.id,line.questAffinity.points,day,false);
         }
+        // 편지 답장 첫 열람 (+2, 인물당 7일 1회, 하루 10점 한도 안) · 사과 답장 갈등 회복(최대 +8)
+        if (line.letter?.action === 'open' && line.letter.fromKind === 'fixed' && line.letter.from) {
+          const record = person(line.letter.from);
+          if (record) {
+            if (line.letter.kind === 'reply') {
+              const key = 'mail-reply:' + line.letter.id;
+              if (!record.seen.has(key) && day - record.lastMailDay >= 7) {
+                if (awardGain(record, 2, day, true) > 0) {
+                  record.seen.add(key);
+                  record.lastMailDay = day;
+                }
+              }
+            }
+            if (line.letter.apology) {
+              settleInteraction(record, 'apology', 'mail-apology:' + line.letter.id, day);
+            }
+          }
+        }
         if (line.rpChange?.field==='relationship') {
           const record = person(line.rpChange.person);
           const key = 'fact:'+(line.rpUpdateOf || line.id);
@@ -361,7 +379,7 @@ function computeCharacterAffinities(state) {
       }
       if (line.id===trustLedger?.anchorId) activateTrust();
     }
-    if (turn===state.affinityCheckpoint?.throughTurn) {
+    if (state.affinityCheckpoint && turn===state.affinityCheckpoint.throughTurn) {
       for (const [name,score] of Object.entries(state.affinityCheckpoint.scores)) {
         const record = person(name);
         if (!record) continue;

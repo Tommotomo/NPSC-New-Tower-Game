@@ -22,6 +22,7 @@ import {restoreFloorRoutes} from './floor-routes.js';
 import {ROOM_TRIP_MINUTES,enterRoomOnArrival,roomTripTarget} from './special-rooms.js';
 import {NPC_ROOM_TRIP_MINUTES,enterNpcRoomOnArrival,npcRoomTripTarget} from './tower-npc.js';
 import {DISTRICT_TRIP_MINUTES,districtMoveFromWords,districtTripTarget,enterDistrictOnArrival,inDistrict} from './districts.js';
+import {syncMailState} from './mail.js';
 
 export { needsOpeningChoice };
 export {completedSceneTarget,buildCompletedSceneRequest,replaceCompletedScene} from './completed-scene.js';
@@ -39,6 +40,7 @@ export function beginReplyTurn(state, words, useAI) {
   if (useAI) state.pendingReply = {id:entry.id, turn:state.turn};
   else {
     commitLocalTurnUpdates(state,entry.id);
+    syncMailState(state);
     recordTurnCheckpoint(state, beforeDomain, state.turn);
   }
 }
@@ -435,6 +437,7 @@ export function finishScene(state, id, result) {
     recoverSavedTravel(state,setLocation);
   }
   settleBondEvent(state,id);
+  syncMailState(state);
   // Finish legacy pending rewards first, then migrate both sides of a possible
   // prose replay so rewriting an old answer cannot restore the old level rule.
   if (!state.career.npcGrowth) {

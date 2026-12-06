@@ -3,7 +3,9 @@ import {getJobView} from '../game/job-system.js';
 import {worldTime} from '../game/world-clock.js';
 import {actionButton, actionLink, escapeHTML as h, renderTabs} from './shared.js';
 import {playerEditor} from './player-editor.js';
-import {modelSettingsPanel} from './model-settings.js';
+import {modelSettingsPanel, PROVIDER_NAMES} from './model-settings.js';
+import {mailState} from '../game/mail.js';
+import {MAIL_FREQUENCIES} from '../game/mail-data.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
@@ -150,7 +152,46 @@ const settingsTabs = [
   ['saves', '기록 관리'],
 ];
 
-export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get()}) {
+function mailSettingsSection(state, {busy, preview, modelStatus}) {
+  if (!state) return '';
+  const settings = mailState(state).settings;
+  const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
+  const registered = Array.isArray(modelStatus?.registeredModels) ? modelStatus.registeredModels : [];
+  const configured = new Set(modelStatus?.configuredProviders || []);
+  const modelOptions = [
+    `<option value="scene"${settings.letterModel === 'scene' ? ' selected' : ''}>장면 모델과 같게</option>`,
+    ...registered
+      .filter(item => !configured.size || configured.has(item.provider))
+      .map(item => {
+        const val = `${item.provider}:${item.model}`;
+        const label = `${PROVIDER_NAMES[item.provider] || item.provider} · ${item.model}`;
+        return `<option value="${h(val)}"${settings.letterModel === val ? ' selected' : ''}>${h(label)}</option>`;
+      }),
+    `<option value="fallback"${settings.letterModel === 'fallback' ? ' selected' : ''}>기본 서술 (모델 사용 안 함)</option>`,
+  ].join('');
+  const freqButtons = Object.keys(MAIL_FREQUENCIES).map(key => {
+    const on = settings.frequency === key;
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="mail-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
+  }).join('');
+  return `<section class="settings-card mail-settings-section"><h3>편지 · 서신 설정</h3>
+    <p>서신 받을 모델을 장면 모델과 따로 고를 수 있어. 편지함 화면에는 모델 이름이 표시되지 않아.</p>
+    <label class="display-font-row">
+      <span class="display-setting-label">서신 받을 모델</span>
+      <select class="scene-font-select" data-mail-setting="letterModel" aria-label="서신 받을 모델"${disabled}>${modelOptions}</select>
+    </label>
+    <div class="display-setting-group">
+      <span class="display-setting-label">편지 빈도 <small>(끔이어도 답장·계기 편지는 옴)</small></span>
+      <div class="visual-theme-grid" role="group" aria-label="편지 빈도">${freqButtons}</div>
+    </div>
+    <div class="settings-actions">
+      <button type="button" class="tower-btn ${settings.institutions ? '' : 'secondary'}" data-act="mail-setting-toggle" data-id="institutions" aria-pressed="${settings.institutions}"${disabled}>기관 우편 받기 · ${settings.institutions ? '켜짐' : '꺼짐'}</button>
+      <button type="button" class="tower-btn ${settings.useGuide ? '' : 'secondary'}" data-act="mail-setting-toggle" data-id="useGuide" aria-pressed="${settings.useGuide}"${disabled}>개인 지침(RP 지침) 적용 · ${settings.useGuide ? '켜짐' : '꺼짐'}</button>
+    </div>
+    <p><small>개인 지침 기본값은 끔이야. 켜면 편지 모델 요청 지침 앞에 붙고, 지침 길이만큼 요청이 커져.</small></p>
+  </section>`;
+}
+
+export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
   if (editDraft && state) {
@@ -180,6 +221,7 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
         <p>제공자 API 키와 등록 모델, 롤플레이 지침을 관리할 수 있어.</p>
         <div class="settings-actions">${actionButton('모델·API 키 설정','model-settings','adjustments','tower-btn secondary')}</div>
       </section>
+      ${mailSettingsSection(state,{busy,preview,modelStatus})}
       <div class="settings-card">${requestHistorySection(requestHistory)}</div>
     </div>
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-saves" aria-labelledby="settings-drawer-tab-saves" data-settings-panel="saves"${selected === 'saves' ? '' : ' hidden'}>

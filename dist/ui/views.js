@@ -16,6 +16,7 @@ import { equipmentPanel } from './equipment.js';
 import { chartedPlace } from './map.js';
 import { renderStatusNotebook } from './status-notebook.js';
 import { renderClimberBook, bookDue } from './climber-book.js';
+import { detectWriteMailIntent, mailState, unreadArrivalNotice, visibleInbox } from '../game/mail.js';
 import { statusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
 import { hasTownShops } from '../game/city-markets.js';
@@ -702,18 +703,25 @@ function heroBadges(state, model) {
 }
 
 // 리뉴얼 메인의 갈피 줄: 등반자 수첩(쪽 바로가기) · 보급 · 일지 · 뒤뜰. 넓은 화면에서 윗줄 메뉴를 대신한다.
-const MENU_PAGES = [['status','Ⅰ','능력 · 장비'],['job','Ⅱ','전직 · 강화'],['quest','Ⅲ','인연 · 기록']];
+const MENU_PAGES = [['status','Ⅰ','능력 · 장비'],['job','Ⅱ','전직 · 강화'],['quest','Ⅲ','인연 · 기록'],['mail','Ⅳ','편지함']];
 function d3Menu(state, model, {yard = false} = {}) {
   const due = bookDue(state, model);
   const points = statGrowthView(state).available;
   const settle = fieldView(state).quests.filter(quest => quest.status === 'ready').length;
-  const hint = {job: points > 0 ? '남은 포인트 ' + points : due.job ? '전직할 수 있음' : '', quest: due.quest ? (settle > 0 ? '끝낼 임무 ' + settle : '할 일 있음') : ''};
+  const unreadMail = visibleInbox(state).filter(m => m.openedAt === null).length;
+  const pendingAppt = mailState(state).appointments.filter(a => a.status === 'proposed').length;
+  const mailHint = unreadMail > 0 ? '새 편지 ' + unreadMail : pendingAppt > 0 ? '약속 제안 ' + pendingAppt : '';
+  const hint = {
+    job: points > 0 ? '남은 포인트 ' + points : due.job ? '전직할 수 있음' : '',
+    quest: due.quest ? (settle > 0 ? '끝낼 임무 ' + settle : '할 일 있음') : '',
+    mail: mailHint,
+  };
   const item = (id, label, en, sub, key, extra = '') => `<button type="button" class="d3-menu-item" data-act="open-panel" data-id="${id}"${extra} aria-haspopup="dialog">
       <i class="d3-menu-mark" aria-hidden="true"></i>
       <span class="d3-menu-body"><span class="d3-menu-name"><b>${label}</b><em>${en}</em></span><span class="d3-menu-sub">${sub}</span></span>
       <kbd aria-hidden="true">${key}</kbd></button>`;
   return `<nav class="d3-menu" aria-label="메뉴">
-    ${item('character','등반자 수첩','Note','능력 · 장비 · 전직 · 강화 · 인연 · 임무','C',' data-menu="book"')}
+    ${item('character','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 편지함','C',' data-menu="book"')}
     <div class="d3-menu-pages">${MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('')}</div>
     ${item('field','보급','Supply','가방 · 상점 · 제작 · 소식','B')}
     ${item('journal','일지','Journal','지난 장면 · 단서 · 자료 · 도감','J')}
@@ -772,7 +780,7 @@ export function d3Left(state, {yard = false} = {}) {
   </aside>`;
 }
 
-const SHEET_TITLES = {status:'능력', quest:'임무', bag:'가방', job:'전직', gear:'장비'};
+const SHEET_TITLES = {status:'능력', quest:'임무', bag:'가방', job:'전직', gear:'장비', mail:'편지함'};
 /** 리뉴얼에서 수첩을 창처럼 띄울 때 맨 위 머리줄. */
 /** 수첩 머리말: 지금 펼친 갈피 이름을 붙인다. */
 export function d3SheetKicker(statusTab = 'status') { return '등반자 수첩 · ' + (SHEET_TITLES[statusTab] || '능력'); }
@@ -782,7 +790,7 @@ export function d3SheetHead(statusTab = 'status') {
     <button type="button" class="d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
 }
 
-const DOCK = [['status','stat','능력 · 장비'],['job','job','전직 · 강화'],['quest','quest','인연 · 기록'],['bag','bag','가방']];
+const DOCK = [['status','stat','능력 · 장비'],['job','job','전직 · 강화'],['quest','quest','인연 · 기록'],['mail','mail','편지함'],['bag','bag','가방']];
 export function sceneDock(statusTab = 'status', notebookOpen = false, state = null) {
   const money = state ? moneyParts(statusData(state).currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
     .map(unit => String(unit.label).replace(/화$/u,'')+' '+unit.amount.toLocaleString('ko-KR')).join(' · ') : '';
@@ -796,7 +804,20 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
       : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}${due[id] ? ' · 할 일 있음' : ''}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}${due[id] ? '<i class="scene-dock-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
 }
 
-export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, editingLogId = null, confirmingRewind = null}) {
+function mailArrivalBanner(state) {
+  const notice = unreadArrivalNotice(state);
+  if (!notice) return '';
+  return `<div class="scene-mail-banner" role="status"><span>✦ ${h(notice)}</span><button type="button" class="scene-mail-banner-btn" data-act="d3-sheet" data-id="mail">편지함 열기</button></div>`;
+}
+
+export function mailDraftSuggestion(state) {
+  const intent = detectWriteMailIntent(state, state?.ui?.draft);
+  if (!intent) return '';
+  const extra = intent.recipient ? ` data-to="${h(intent.recipient)}"` : '';
+  return `<div class="scene-mail-banner" data-mail-intent><span>✦ 편지함에서 바로 쓸 수 있다.</span><button type="button" class="scene-mail-banner-btn" data-act="mail-open-intent"${extra}>${h(intent.label)}</button></div>`;
+}
+
+export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, mailUI = null, modelReady = false, editingLogId = null, confirmingRewind = null}) {
   const here = chartedPlace(state,placeById[state.place]);
   // 사용자 정의 속성 안의 url()은 그것을 쓰는 스타일 파일 기준으로 풀린다. 묶음 빌드에서도 맞도록 문서 기준 절대 주소로 바꾼다.
   const base = globalThis.document?.baseURI;
@@ -805,17 +826,19 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
   const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
     ${d3Left(state, {yard})}
-    ${renewalLayout() ? renderClimberBook(state,statusTab,{relationFilter,relationSort,person:bookPerson}) : renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,posterHTML:d3SheetHead(statusTab)})}
+    ${renewalLayout() ? renderClimberBook(state,statusTab,{relationFilter,relationSort,person:bookPerson,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
       ${scenePopovers(state)}
       <article class="stage-reading" aria-labelledby="stage-reading-title">
         <h2 id="stage-reading-title" class="sr-only">${h(sceneReadingTitle(state))}</h2>
+        ${mailArrivalBanner(state)}
         ${sceneEncounterBars(state)}
         <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
       </article>
       <div class="d3-actions" data-d3-actions>${renewalLayout() ? sceneActionCards(state) : ''}</div>
       <div id="reply-telemetry" class="reply-telemetry" aria-live="polite" hidden></div>
+      <div data-mail-intent-host>${mailDraftSuggestion(state)}</div>
       ${sceneWriter(state)}
       <div id="reply-controls" class="reply-controls" aria-label="장면 응답 상태"></div>
     </section>

@@ -37,7 +37,7 @@ import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, upd
 import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, mailDraftSuggestion} from './ui/views.js';
 import {fieldCluesPage, focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -73,6 +73,28 @@ import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay} from './game/cats.js';
 import {animalEntry, callAnimal, catDisplayName, releaseCat, renameCat, sendAnimalHome} from './game/cats.js';
+import {
+  buildFallbackLetter,
+  cachedMailBody,
+  composeMail,
+  deleteDraftMail,
+  dispatchDraftMail,
+  eligibleAppointmentDays,
+  eligibleAppointmentPlaces,
+  eligibleMailRecipients,
+  isGiftableMailItem,
+  mailState,
+  openMailEntry,
+  postalContext,
+  respondToAppointment,
+  sentCountToday,
+  syncMailState,
+  updateMailSettings,
+  visibleInbox,
+} from './game/mail.js';
+import {MAIL_LIMITS} from './game/mail-data.js';
+import {buildMailRequest} from './game/mail-request.js';
+import {validateLetterResponse} from './game/letter-schema.js';
 
 const $ = id => document.getElementById(id);
 bindItemIconFallback(document);
@@ -148,6 +170,31 @@ let changingParty = false, campaignPrompt = null;
 let toolBeforeSettings = 'map', modelOpen = false, settingsTab = 'general';
 let statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = defaultRelationFilter(), relationSort = 'score';
 let bookPerson = null; // 수첩 Ⅲ에서 인물 기록을 펼쳐 둔 사람
+function freshMailUI() {
+  return {
+    box: 'inbox',
+    filter: 'all',
+    search: '',
+    mode: 'read',
+    selectedId: null,
+    busyMailId: null,
+    compose: {
+      group: 'fixed',
+      to: '',
+      replyTo: null,
+      text: '',
+      useItem: false,
+      item: '',
+      useAppt: false,
+      apptPlace: '',
+      apptDay: 0,
+      apptSlot: '저녁',
+      useApology: false,
+      express: false,
+    },
+  };
+}
+let mailUI = freshMailUI();
 let activePanel = 'map', returnFocus = null, editingBeforePanel = null;
 let peekScroll = null;
 // 지도에서 층 칸 대신 곁가지 칸(곁방·주민 자리)을 누른 층. 저장하지 않는 화면 상태다.
@@ -517,8 +564,309 @@ function currentRegenerationTarget(game) {
 }
 const regenerationKey=target=>'regenerate:'+target.token;
 
+function mailItemResolver(s) {
+  const bag = fieldView(s).bag || [];
+  const byId = new Map(bag.map(item => [item.id, item]));
+  return id => byId.get(id) || null;
+}
+
+function resolveLetterModelSelection(s) {
+  if (designPreview || !s) return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: ''};
+  const pref = mailState(s).settings?.letterModel || 'scene';
+  if (pref === 'fallback') return {ready: false, fallbackOnly: true, targetProvider: '', targetModel: ''};
+  const status = modelClient.status || {};
+  const configured = new Set(status.configuredProviders || []);
+  const registered = Array.isArray(status.registeredModels) ? status.registeredModels : [];
+  if (pref && pref !== 'scene' && pref.includes(':')) {
+    const idx = pref.indexOf(':');
+    const targetProvider = pref.slice(0, idx);
+    const targetModel = pref.slice(idx + 1);
+    const matchesCurrent = status.phase === 'ready' && status.provider === targetProvider && status.model === targetModel;
+    const isRegistered = registered.some(item => item.provider === targetProvider && item.model === targetModel);
+    const providerReady = !configured.size || configured.has(targetProvider);
+    if (matchesCurrent || (isRegistered && providerReady && (status.phase === 'ready' || configured.has(targetProvider)))) {
+      return {ready: true, fallbackOnly: false, targetProvider, targetModel};
+    }
+    return {ready: false, fallbackOnly: false, targetProvider, targetModel, missingSelected: true};
+  }
+  return {ready: status.phase === 'ready', fallbackOnly: false, targetProvider: '', targetModel: ''};
+}
+
+function mailModelReady(s) {
+  const sel = resolveLetterModelSelection(s);
+  return Boolean(sel.ready && !sel.fallbackOnly);
+}
+
+function syncMailDraftIntentUI() {
+  const host = content.querySelector('[data-mail-intent-host]');
+  if (!host) return;
+  const html = playing() ? mailDraftSuggestion(state) : '';
+  if (host.innerHTML !== html) host.innerHTML = html;
+}
+
+function syncMailCharCountUI(textarea) {
+  const rail = $('play-status-rail');
+  if (!rail || !state) return;
+  const len = String(textarea.value || '').trim().length;
+  const tooShort = len < MAIL_LIMITS.minBody;
+  const tooLong = len > MAIL_LIMITS.maxBody;
+  const counter = rail.querySelector('[data-mail-char-count]');
+  if (counter) {
+    counter.textContent = `${len} / ${MAIL_LIMITS.maxBody}자 (최소 ${MAIL_LIMITS.minBody}자)`;
+    counter.classList.toggle('is-warn', tooShort || tooLong);
+  }
+  const submit = rail.querySelector('[data-act="mail-compose-submit"]');
+  if (submit) {
+    // 길이가 경계를 넘나들 때만 버튼 상태 동기화
+    const prevWasLenOnly = submit.disabled && /본문/.test(submit.title || '');
+    if (!tooShort && !tooLong && prevWasLenOnly) {
+      showPlay();
+      const nextArea = $('play-status-rail')?.querySelector('[data-mail-field="text"]');
+      if (nextArea && document.activeElement !== nextArea) {
+        const pos = textarea.selectionStart ?? textarea.value.length;
+        nextArea.focus({preventScroll: true});
+        try { nextArea.setSelectionRange(pos, pos); } catch {}
+      }
+    } else if ((tooShort || tooLong) && !submit.disabled) {
+      submit.disabled = true;
+      submit.title = tooShort
+        ? `본문을 ${MAIL_LIMITS.minBody}자 이상 적어 줘 (현재 ${len}자).`
+        : `본문은 ${MAIL_LIMITS.maxBody}자 안으로 적어 줘 (현재 ${len}자).`;
+    }
+  }
+}
+
+async function syncMailIfNeeded() {
+  if (!playing() || state.pendingReply || designPreview) return;
+  const last = state.field?.mail?.meta?.syncedAt;
+  if (last === state.clock?.elapsedMinutes) return;
+  const ok = await update(next => { syncMailState(next, mailItemResolver(next)); });
+  if (ok) show();
+}
+
+function prepareMailCompose({to = null, replyTo = null} = {}) {
+  const recips = eligibleMailRecipients(state);
+  const matched = to ? recips.find(r => r.id === to) : null;
+  const chosen = matched || recips[0] || null;
+  const giftables = (fieldView(state).bag || []).filter(isGiftableMailItem);
+  const apptPlaces = chosen?.toKind === 'fixed' ? eligibleAppointmentPlaces(state, chosen.id) : [];
+  const apptDays = eligibleAppointmentDays(state);
+  mailUI = {
+    ...mailUI,
+    mode: 'compose',
+    compose: {
+      group: chosen?.toKind || 'fixed',
+      to: chosen?.id || '',
+      replyTo: replyTo || null,
+      text: '',
+      useItem: false,
+      item: giftables[0]?.id || '',
+      useAppt: false,
+      apptPlace: apptPlaces[0]?.id || '',
+      apptDay: apptDays[0]?.day || 0,
+      apptSlot: '저녁',
+      useApology: false,
+      express: false,
+    },
+  };
+}
+
+async function handleMailUnseal(id, mode) {
+  if (!playing() || !id || mailUI.busyMailId || state.pendingReply) return;
+  const slot = state.id;
+  const entry = mailState(state).inbox.find(m => m.id === id);
+  if (!entry || entry.openedAt !== null) return;
+
+  // 13.1절: 턴 되감기 등으로 이미 저장해 둔 원고가 있으면 모델을 다시 부르지 않는다.
+  const cached = cachedMailBody(state, id);
+  if (cached) {
+    const ok = await update(next => { openMailEntry(next, id, cached); });
+    if (ok) {
+      sfx.play('paper');
+      show();
+      announce(`${entry.from}의 편지를 뜯어 읽었어.`);
+    }
+    return;
+  }
+
+  const sel = resolveLetterModelSelection(state);
+  const wantFallback = mode === 'fallback' || entry.kind === 'notice' || sel.fallbackOnly;
+  if (wantFallback) {
+    let opened = null;
+    const ok = await update(next => {
+      const target = mailState(next).inbox.find(m => m.id === id);
+      if (!target) throw new Error('편지를 찾을 수 없어.');
+      opened = openMailEntry(next, id, buildFallbackLetter(next, target));
+    });
+    if (ok && opened) {
+      sfx.play('paper');
+      show();
+      if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
+      else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
+      announce(`${entry.from}의 편지를 뜯어 읽었어.`);
+    }
+    return;
+  }
+
+  if (modelClient.status.phase === 'connecting') await refreshModelSettings();
+  const resolved = resolveLetterModelSelection(state);
+  if (!resolved.ready) {
+    notice(resolved.missingSelected
+      ? '설정한 서신 모델의 연결 상태를 확인해 줘. 게임 설정에서 다른 모델을 고르거나 「기본 서술로 읽기」를 이용할 수 있어.'
+      : '서신 받을 모델이 연결되어 있지 않아. 게임 설정에서 모델·API 키를 확인하거나 「기본 서술로 읽기」를 눌러 줘.');
+    return;
+  }
+
+  mailUI = {...mailUI, busyMailId: id};
+  showPlay();
+  try {
+    const req = buildMailRequest(state, id);
+    const result = await modelClient.letter({
+      system: req.system,
+      prompt: req.prompt,
+      useGuide: req.useGuide,
+      ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
+    }, {context: {turn: state.turn, playerName: state.player.name}});
+    if (!playing() || state.id !== slot) return;
+    const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender});
+    if (!check.ok) {
+      throw new Error(`편지 형식을 확인하지 못했어(${check.reason}). 봉투는 뜯지 않은 채 두었으니 다시 시도하거나 기본 서술로 읽어 줘.`);
+    }
+    const ok = await update(next => {
+      openMailEntry(next, id, {
+        ...check.letter,
+        source: 'model',
+        provider: result.provider || '',
+        model: result.model || '',
+      });
+    });
+    if (ok) {
+      sfx.play('paper');
+      if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
+      else if (entry.appointment?.status === 'confirmed') showToast('약속 확정', `${entry.from}과(와)의 약속이 「알아둔 일정」에 올랐습니다.`);
+      announce(`${entry.from}의 편지를 뜯어 읽었어.`);
+    }
+  } catch (error) {
+    notice(error.message || '편지를 받아오지 못했어. 봉투는 그대로 두었으니 다시 시도하거나 기본 서술로 읽어 줘.');
+  } finally {
+    mailUI = {...mailUI, busyMailId: null};
+    if (playing() && state.id === slot) show();
+  }
+}
+
+async function handleMailRewrite(id, trigger) {
+  if (!playing() || !id || mailUI.busyMailId || state.pendingReply || designPreview) return;
+  const slot = state.id;
+  const entry = mailState(state).inbox.find(m => m.id === id);
+  if (!entry || entry.kind === 'notice' || entry.openedAt === null) return;
+  if (modelClient.status.phase === 'connecting') await refreshModelSettings();
+  const resolved = resolveLetterModelSelection(state);
+  if (resolved.fallbackOnly || !resolved.ready) {
+    notice('다시 쓰기를 하려면 게임 설정의 「서신 받을 모델」에서 연결된 모델을 선택해 줘.');
+    return;
+  }
+  const extraGuidance = await promptRegeneration({
+    turn: state.turn,
+    turnText: `${entry.from}의 편지`,
+    title: '편지 다시 쓰기',
+    description: '원하는 어조나 강조하고 싶은 내용을 적어 줘.<br>동봉품·약속·호감은 바뀌지 않고 본문만 새로 받아 보관해.',
+    placeholder: '조금 더 다정한 어조로 써 줘.\n안부 인사 뒤에 최근 날씨 이야기를 덧붙여 줘.',
+    submitLabel: '다시 쓰기',
+    trigger,
+  });
+  if (extraGuidance === null) return;
+  if (!playing() || state.id !== slot) return;
+
+  mailUI = {...mailUI, busyMailId: id};
+  showPlay();
+  try {
+    const req = buildMailRequest(state, id, {extraGuidance});
+    const result = await modelClient.letter({
+      system: req.system,
+      prompt: req.prompt,
+      useGuide: req.useGuide,
+      ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
+    }, {context: {turn: state.turn, playerName: state.player.name}});
+    if (!playing() || state.id !== slot) return;
+    const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender});
+    if (!check.ok) {
+      throw new Error(`다시 쓴 편지 형식을 확인하지 못했어(${check.reason}). 이전 편지는 그대로 보관되어 있어.`);
+    }
+    const ok = await update(next => {
+      openMailEntry(next, id, {
+        ...check.letter,
+        source: 'model',
+        provider: result.provider || '',
+        model: result.model || '',
+      }, {isRewrite: true});
+    });
+    if (ok) {
+      sfx.play('paper');
+      showToast('편지 다시 쓰기', `${entry.from}의 편지를 새로 받아 보관했습니다.`);
+      announce(`${entry.from}의 편지를 다시 썼어.`);
+    }
+  } catch (error) {
+    notice(error.message || '편지를 다시 받지 못했어. 이전 편지는 그대로 보관되어 있어.');
+  } finally {
+    mailUI = {...mailUI, busyMailId: null};
+    if (playing() && state.id === slot) show();
+  }
+}
+
+async function handleMailComposeSubmit() {
+  if (!playing() || state.pendingReply) return;
+  const c = mailUI.compose;
+  const recips = eligibleMailRecipients(state);
+  const groupList = recips.filter(r => r.toKind === c.group);
+  const recip = groupList.find(r => r.id === c.to) || groupList[0] || recips[0];
+  if (!recip) return notice('지금 편지를 보낼 수 있는 받는 이가 없어.');
+  const isFixed = recip.toKind === 'fixed';
+  const giftables = (fieldView(state).bag || []).filter(isGiftableMailItem);
+  const apptPlaces = isFixed ? eligibleAppointmentPlaces(state, recip.id) : [];
+  const apptDays = isFixed ? eligibleAppointmentDays(state) : [];
+  const extras = {};
+  if (isFixed && c.useItem) {
+    const itemId = giftables.some(g => g.id === c.item) ? c.item : giftables[0]?.id;
+    if (itemId) extras.item = itemId;
+  }
+  if (isFixed && c.useAppt) {
+    const place = apptPlaces.some(p => p.id === c.apptPlace) ? c.apptPlace : apptPlaces[0]?.id;
+    const day = apptDays.some(d => d.day === Number(c.apptDay)) ? Number(c.apptDay) : apptDays[0]?.day;
+    if (place && Number.isSafeInteger(day)) {
+      extras.appointment = {place, day, slot: c.apptSlot || '저녁'};
+    }
+  }
+  if (isFixed && c.useApology) extras.apology = true;
+
+  let outcome = null;
+  const ok = await update(next => {
+    outcome = composeMail(next, {
+      to: recip.id,
+      toKind: recip.toKind,
+      text: c.text,
+      extras,
+      express: Boolean(c.express),
+    }, mailItemResolver(next));
+  });
+  if (!ok || !outcome) return;
+  mailUI = {
+    ...freshMailUI(),
+    box: 'outbox',
+    mode: 'read',
+    selectedId: outcome.entry.id,
+  };
+  sfx.play(outcome.sent ? 'send' : 'paper');
+  show();
+  showToast(
+    outcome.sent ? '편지 부침' : '부칠 편지 보관',
+    outcome.sent ? `${recip.name}에게 편지를 부쳤습니다.` : `${recip.name}에게 쓸 편지를 편지 가방에 넣어 두었습니다.`
+  );
+  announce(outcome.sent ? `${recip.name}에게 편지를 부쳤어.` : `${recip.name}에게 쓸 편지를 보관했어.`);
+}
+
 function paintReplyControls() {
   if (dialog.open && activePanel === 'settings') renderPanel(peek);
+  if (playing() && notebookOpen && statusTab === 'mail') showPlay();
   const charHost = playWindows.get('character');
   if (charHost) renderInfoWindow('character', charHost);
   const status = $('reply-controls');
@@ -916,7 +1264,7 @@ function campaignEntryButton() {
 function showPlay() {
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
-  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,editingLogId,confirmingRewind:sceneRewind}));
+  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
   const form = $('action-form');
   motion.sync();
   if (!form || shownSlot !== state.id) {
@@ -995,6 +1343,7 @@ function showPlay() {
   const field = $('draft');
   if (field.value !== state.ui.draft) field.value = state.ui.draft;
   growDraft(field);
+  syncMailDraftIntentUI();
   const historyList = content.querySelector('.stage-history');
   if (historyList && previousTurn === state.turn) {
     historyList.open = historyOpen;
@@ -1101,6 +1450,14 @@ function scheduleMapSearch(field) {
 }
 document.addEventListener('compositionstart',event => { if (event.target.matches?.('[data-map-search]')) mapSearchComposing = true; });
 document.addEventListener('compositionend',event => {
+  if (event.target.matches?.('[data-mail-search]')) {
+    const val = event.target.value;
+    mailUI = {...mailUI, search: val};
+    showPlay();
+    const nextInput = $('play-status-rail')?.querySelector('[data-mail-search]');
+    if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(val.length, val.length); } catch {} }
+    return;
+  }
   if (!event.target.matches?.('[data-map-search]')) return;
   mapSearchComposing = false;
   mapSearch = event.target.value;
@@ -1322,7 +1679,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
         if (submit) submit.disabled = !canEditPlayer();
         return;
       }
-      body = gameSettingsView({state,records:store?.list() || [],requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty)});
+      body = gameSettingsView({state,records:store?.list() || [],requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty),modelStatus:modelClient.status});
       break;
     }
     default: return;
@@ -1534,6 +1891,7 @@ function openBook(page,trigger=null) {
   statusTab = page;
   notebookOpen = true;
   if (!wasOpen) sfx.play('click');
+  if (page === 'mail') void syncMailIfNeeded();
   show();
   if (!wasShown) slideBookIn();
   const rail = $('play-status-rail');
@@ -2173,6 +2531,7 @@ function setGame(next) {
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy';
   statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null;
+  mailUI = freshMailUI();
   journalSearch.reset();
   playWindows.clear();
   state = next; creating = false; activePanel = 'map'; replyError = '';
@@ -2396,6 +2755,31 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     announce(`포인트 컬러: ${info.label}`);
     showToast('THEME', `포인트 컬러: ${info.label}`);
+    return;
+  }
+  if (action === 'mail-setting-freq' || action === 'mail-setting-toggle') {
+    if (!state || state.pendingReply || designPreview) return;
+    let nextSettings = null;
+    const ok = await update(next => {
+      if (action === 'mail-setting-freq') {
+        nextSettings = updateMailSettings(next, {frequency: id});
+      } else {
+        const cur = mailState(next).settings;
+        if (id === 'institutions') nextSettings = updateMailSettings(next, {institutions: !cur.institutions});
+        else if (id === 'useGuide') nextSettings = updateMailSettings(next, {useGuide: !cur.useGuide});
+      }
+    });
+    if (ok && nextSettings) {
+      sfx.play('click');
+      show();
+      const msg = action === 'mail-setting-freq'
+        ? `편지 빈도를 「${nextSettings.frequency}」으로 바꿨습니다.`
+        : id === 'institutions'
+          ? `기관 우편 받기: ${nextSettings.institutions ? '켜짐' : '꺼짐'}`
+          : `편지 개인 지침(RP 지침) 적용: ${nextSettings.useGuide ? '켜짐' : '꺼짐'}`;
+      showToast('편지 설정', msg);
+      announce(msg);
+    }
     return;
   }
   if (action === 'open-panel') {
@@ -2714,6 +3098,7 @@ document.addEventListener('click',async event => {
     const wasOpen = notebookOpen;
     if (notebookOpen && statusTab === id) { closeBook(); return; }
     statusTab = id || 'status'; notebookOpen = true;
+    if (statusTab === 'mail') void syncMailIfNeeded();
     show();
     if (!wasOpen) slideBookIn();
     if (notebookOpen) { const rail = $('play-status-rail'); (rail?.querySelector('.cb-tabs [aria-selected="true"]') || rail?.querySelector('.d3-sheet-close'))?.focus({preventScroll:true}); }
@@ -2759,10 +3144,154 @@ document.addEventListener('click',async event => {
     if (id !== statusTab && selectStatusTab($('play-status-rail'),id)) {
       sfx.play('click');
       statusTab = id;
+      if (statusTab === 'mail') void syncMailIfNeeded();
       const kicker = $('play-status-rail').querySelector('.d3-sheet-kicker');
       if (kicker) kicker.textContent = d3SheetKicker(id);
       motion.reveal($('play-status-rail').querySelector(':is(.sb-page,.cb-page):not([hidden])'));
       motion.sync();
+    }
+    return;
+  }
+  if (action === 'mail-open-intent') {
+    sfx.play('click');
+    if (button.dataset.to) prepareMailCompose({to: button.dataset.to});
+    else mailUI = {...mailUI, mode: 'read'};
+    openBook('mail', button);
+    return;
+  }
+  if (action === 'mail-box') {
+    const nextBox = id === 'outbox' ? 'outbox' : 'inbox';
+    sfx.play('click');
+    mailUI = {...mailUI, box: nextBox, mode: 'read', selectedId: null};
+    showPlay();
+    return;
+  }
+  if (action === 'mail-filter') {
+    sfx.play('click');
+    mailUI = {...mailUI, filter: id || 'all', mode: 'read'};
+    showPlay();
+    return;
+  }
+  if (action === 'mail-search-clear') {
+    sfx.play('click');
+    mailUI = {...mailUI, search: ''};
+    showPlay();
+    $('play-status-rail')?.querySelector('[data-mail-search]')?.focus({preventScroll:true});
+    return;
+  }
+  if (action === 'mail-select') {
+    sfx.play('click');
+    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null};
+    showPlay();
+    return;
+  }
+  if (action === 'mail-compose-open') {
+    sfx.play('click');
+    prepareMailCompose({to: button.dataset.to || null, replyTo: button.dataset.replyTo || null});
+    showPlay();
+    $('play-status-rail')?.querySelector('[data-mail-field="text"]')?.focus({preventScroll:true});
+    return;
+  }
+  if (action === 'mail-compose-close') {
+    sfx.play('click');
+    mailUI = {...mailUI, mode: 'read'};
+    showPlay();
+    return;
+  }
+  if (action === 'mail-compose-group') {
+    const group = id === 'special' ? 'special' : 'fixed';
+    const recips = eligibleMailRecipients(state).filter(r => r.toKind === group);
+    const first = recips[0] || null;
+    const apptPlaces = first?.toKind === 'fixed' ? eligibleAppointmentPlaces(state, first.id) : [];
+    sfx.play('click');
+    mailUI = {
+      ...mailUI,
+      compose: {
+        ...mailUI.compose,
+        group,
+        to: first?.id || '',
+        useItem: group === 'fixed' ? mailUI.compose.useItem : false,
+        useAppt: group === 'fixed' ? mailUI.compose.useAppt : false,
+        useApology: group === 'fixed' ? mailUI.compose.useApology : false,
+        apptPlace: apptPlaces[0]?.id || '',
+      },
+    };
+    showPlay();
+    return;
+  }
+  if (action === 'mail-compose-extra') {
+    if (!['useItem', 'useAppt', 'useApology'].includes(id)) return;
+    sfx.play('click');
+    const nextVal = !mailUI.compose[id];
+    const patch = {[id]: nextVal};
+    if (id === 'useItem' && nextVal && !mailUI.compose.item) {
+      const giftables = (fieldView(state).bag || []).filter(isGiftableMailItem);
+      patch.item = giftables[0]?.id || '';
+    }
+    if (id === 'useAppt' && nextVal) {
+      const placesList = eligibleAppointmentPlaces(state, mailUI.compose.to);
+      const daysList = eligibleAppointmentDays(state);
+      if (!placesList.some(p => p.id === mailUI.compose.apptPlace)) patch.apptPlace = placesList[0]?.id || '';
+      if (!daysList.some(d => d.day === Number(mailUI.compose.apptDay))) patch.apptDay = daysList[0]?.day || 0;
+    }
+    mailUI = {...mailUI, compose: {...mailUI.compose, ...patch}};
+    showPlay();
+    return;
+  }
+  if (action === 'mail-compose-mode') {
+    sfx.play('click');
+    mailUI = {...mailUI, compose: {...mailUI.compose, express: id === 'express'}};
+    showPlay();
+    return;
+  }
+  if (action === 'mail-compose-submit') {
+    await handleMailComposeSubmit();
+    return;
+  }
+  if (action === 'mail-send-draft') {
+    if (!id) return;
+    let sent = null;
+    const ok = await update(next => { sent = dispatchDraftMail(next, id, mailItemResolver(next)); });
+    if (ok && sent) {
+      sfx.play('send');
+      show();
+      showToast('편지 부침', `${sent.to}에게 보관해 둔 편지를 부쳤습니다.`);
+      announce(`${sent.to}에게 보관해 둔 편지를 부쳤어.`);
+    }
+    return;
+  }
+  if (action === 'mail-delete-draft') {
+    if (!id) return;
+    const ok = await update(next => { deleteDraftMail(next, id); });
+    if (ok) {
+      if (mailUI.selectedId === id) mailUI = {...mailUI, selectedId: null};
+      sfx.play('click');
+      show();
+      showToast('보관 삭제', '부칠 편지 보관을 지웠습니다.');
+    }
+    return;
+  }
+  if (action === 'mail-unseal') {
+    await handleMailUnseal(id, button.dataset.mode || 'model');
+    return;
+  }
+  if (action === 'mail-rewrite') {
+    await handleMailRewrite(id, button);
+    return;
+  }
+  if (action === 'mail-appt-reply') {
+    if (!id) return;
+    const accept = button.dataset.decision === 'confirmed';
+    let appt = null;
+    const ok = await update(next => { appt = respondToAppointment(next, id, accept); });
+    if (ok && appt) {
+      sfx.play('click');
+      show();
+      showToast(
+        accept ? '약속 확정' : '약속 사양',
+        accept ? `${appt.with}과(와)의 약속이 「알아둔 일정」에 올랐습니다.` : `${appt.with}의 약속 제안을 정중히 사양했습니다.`
+      );
+      announce(accept ? `${appt.with}과(와)의 약속을 수락했어.` : `${appt.with}의 약속을 사양했어.`);
     }
     return;
   }
@@ -3041,7 +3570,19 @@ document.addEventListener(ACCENT_THEME_EVENT, syncDisplayPrefsUI);
 // 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
 document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('input',event => {
-  if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); growDraft(event.target); }
+  if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); growDraft(event.target); syncMailDraftIntentUI(); }
+  if (event.target.matches?.('[data-mail-search]') && !event.isComposing) {
+    const val = event.target.value;
+    const pos = event.target.selectionStart ?? val.length;
+    mailUI = {...mailUI, search: val};
+    showPlay();
+    const nextInput = $('play-status-rail')?.querySelector('[data-mail-search]');
+    if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(pos, pos); } catch {} }
+  }
+  if (event.target.matches?.('[data-mail-field="text"]')) {
+    mailUI = {...mailUI, compose: {...mailUI.compose, text: event.target.value}};
+    syncMailCharCountUI(event.target);
+  }
   if (event.target.matches?.('[data-kit-search]') && !event.isComposing) {
     const fieldHost = event.target.closest('#window-field');
     if (fieldHost && (fieldTab === 'bag' || fieldTab === 'shop')) {
@@ -3108,6 +3649,33 @@ document.addEventListener('change',async event => {
   }
   if (event.target.matches?.('[data-sfx-volume]')) {
     sfx.play('click');
+  }
+  if (event.target.matches?.('[data-mail-field]')) {
+    const key = event.target.dataset.mailField;
+    if (key && key !== 'text') {
+      const val = key === 'apptDay' ? Number(event.target.value) : event.target.value;
+      const patch = {[key]: val};
+      if (key === 'to' && state) {
+        const placesList = eligibleAppointmentPlaces(state, String(val));
+        if (!placesList.some(p => p.id === mailUI.compose.apptPlace)) patch.apptPlace = placesList[0]?.id || '';
+      }
+      mailUI = {...mailUI, compose: {...mailUI.compose, ...patch}};
+      showPlay();
+    }
+    return;
+  }
+  if (event.target.matches?.('[data-mail-setting="letterModel"]')) {
+    if (!state || state.pendingReply || designPreview) return;
+    const chosen = event.target.value;
+    const label = event.target.selectedOptions?.[0]?.textContent || chosen;
+    const ok = await update(next => { updateMailSettings(next, {letterModel: chosen}); });
+    if (ok) {
+      sfx.play('click');
+      show();
+      showToast('서신 받을 모델', `서신 모델: ${label}`);
+      announce(`서신 받을 모델을 ${label}(으)로 설정했어.`);
+    }
+    return;
   }
   if (event.target.matches?.('[data-scene-font-size]')) {
     const {sceneFontSize} = displayPrefs.setSceneFontSize(event.target.value);

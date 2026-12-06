@@ -1,4 +1,5 @@
 import {discoveredSchedules,learnedScheduleIntel,scheduleActions} from '../game/event-schedules.js';
+import {mailAppointmentSchedules} from '../game/mail.js';
 import {escapeHTML as h,renderButton} from './shared.js';
 
 // Shared by the calendar and the neighborhood list, using actual schedule metadata.
@@ -47,8 +48,14 @@ function scheduleStatus(row) {
 export function schedulePopupContents(state,action='discover-city') {
   const source=state.pendingReply?{...state,pendingReply:undefined}:state;
   const schedules=discoveredSchedules(source),available=scheduleActions(source),intel=learnedScheduleIntel(source);
+  const mailAppts=mailAppointmentSchedules(source);
   const notes=intel.length?'<section class="scene-schedule-intel"><h3>이곳에 관해 들은 소식</h3>'+intel.map(row=>'<p>'+h(row.text)+'</p>').join('')+'</section>':'';
-  if (!schedules.length) return notes+'<p class="scene-popup-empty">방문한 장소에서 알게 된 일정이 아직 없습니다.</p>';
+  const mailList=mailAppts.map(row=>
+    '<article class="scene-schedule-item'+(row.open?' is-open':'')+'">'+
+    '<div class="scene-schedule-heading"><h3>편지 약속 · '+h(row.with)+'</h3><span class="scene-schedule-status">'+(row.open?'지금 만날 수 있음':h(row.dDay))+'</span></div>'+
+    '<p class="scene-schedule-hours">'+h(row.hours)+'</p><p class="scene-schedule-location">'+h(row.placeName)+' · 그 시간대에 방문하면 반드시 만난다</p></article>'
+  ).join('');
+  if (!schedules.length && !mailList) return notes+'<p class="scene-popup-empty">방문한 장소에서 알게 된 일정이 아직 없습니다.</p>';
   const list=schedules.map(row=>{
     const journey=row.travelMinutes===0?'현재 장소':row.travelMinutes===null?'방문한 이동 경로 없음':
       '이동 '+row.travelMinutes+'분 · '+row.arrivalTime+' 도착 · '+(row.canArrive?'도착 후 참여 가능':'도착 후 다음 기회 확인');
@@ -72,18 +79,20 @@ export function schedulePopupContents(state,action='discover-city') {
       (controls?'<div class="scene-schedule-actions">'+controls+'</div>':'')+
       '<p class="scene-schedule-retry">'+h(row.retry)+'</p></article>';
   }).join('');
-  return notes+'<div class="scene-schedule-list">'+list+'</div><p class="scene-schedule-help">활동을 시작하는 시각으로 참여를 판단합니다. 대기는 보상을 지급하지 않으며, 기다린 뒤 참여할 일을 따로 고릅니다.</p>';
+  return notes+'<div class="scene-schedule-list">'+mailList+list+'</div><p class="scene-schedule-help">활동을 시작하는 시각으로 참여를 판단합니다. 대기는 보상을 지급하지 않으며, 기다린 뒤 참여할 일을 따로 고릅니다.</p>';
 }
 
 export function scheduleNotebook(state,action='discover-city') {
   const schedules=discoveredSchedules(state);
+  const mailAppts=mailAppointmentSchedules(state);
   const available=state.pendingReply?[]:scheduleActions(state);
   const intel=learnedScheduleIntel(state);
   const notes=intel.length?`<details class="schedule-notebook" data-notebook-detail="schedule-intel"><summary>이곳에 관해 들은 소식</summary>${intel.map(row=>`<p>${h(row.text)}</p>`).join('')}<small>화덕·소식배에서 얻은 정보입니다. 현장에서 확인하며 활용할 수 있습니다.</small></details>`:'';
-  if(!schedules.length)return '';
-  const live=schedules.filter(row=>!row.complete);
-  return notes+`<details class="schedule-notebook" data-notebook-detail="world-schedules"><summary>알아둔 일정 <span>${live.length}건</span></summary>
-    <ul>${schedules.map(row=>{
+  if(!schedules.length && !mailAppts.length)return '';
+  const live=schedules.filter(row=>!row.complete).length + mailAppts.length;
+  const mailRows=mailAppts.map(row=>`<li><div class="schedule-heading"><strong>편지 약속 · ${h(row.with)}</strong><span>${row.open?'지금 만남 가능':h(row.dDay)}</span></div><p>${h(row.placeName)} · ${h(row.hours)}</p><small>그 시간대에 가면 반드시 만난다. 못 가도 벌칙은 없다.</small></li>`).join('');
+  return notes+`<details class="schedule-notebook" data-notebook-detail="world-schedules"><summary>알아둔 일정 <span>${live}건</span></summary>
+    <ul>${mailRows}${schedules.map(row=>{
       const status=row.complete?'증거 확보 완료':row.received?'이번 회차 수령 완료':row.open?'지금 참여 가능':'다음 '+row.nextTime;
       const journey=row.travelMinutes===0?'현재 장소':row.travelMinutes===null?'방문한 이동 경로 없음':
         '이동 '+row.travelMinutes+'분 · '+row.arrivalTime+' 도착 · '+(row.canArrive?'도착 후 참여 가능':'도착 후 다음 기회 확인');

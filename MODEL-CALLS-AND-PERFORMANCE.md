@@ -4,7 +4,7 @@
 
 ## 1. 모델을 호출하는 기능
 
-모든 생성 요청은 `game/model-client.js`의 `generate`(장면)와 `guide`(가이드) 두 경로로만 나간다. 배포 서버에서는 `/api/game-model/scene|guide`를 거쳐 Worker가 제공사를 호출하고(키는 D1 vault), 정적 호스팅에서 서버가 404/405를 반환하면 `game/local-model-store.js`가 브라우저에서 제공사를 직접 호출한다(키는 localStorage). 출력 상한 4,096토큰, 클라이언트 대기 190초, system 12,000자 / 전체 32,000자, 경로별 동시 요청 1건이다. 요청마다 `model-request-history`에 기록된다.
+모든 생성 요청은 `game/model-client.js`의 `generate`(장면), `guide`(가이드), `letter`(편지) 세 경로로만 나간다. 배포 서버에서는 `/api/game-model/scene|guide|letter`를 거쳐 Worker가 제공사를 호출하고(키는 D1 vault), 정적 호스팅에서 서버가 404/405를 반환하면 `game/local-model-store.js`가 브라우저에서 제공사를 직접 호출한다(키는 localStorage). 장면 출력 상한 4,096토큰(편지는 `LETTER_MAX_OUTPUT` 1,200토큰), 클라이언트 대기 190초, system 12,000자 / 전체 32,000자, 경로별 동시 요청 1건이며, `letter`는 장면 생성과 같은 분당 6회 한도를 공유한다. 요청마다 `model-request-history`에 기록된다.
 
 ### 1-1. 생성 요청 (과금 발생)
 
@@ -15,6 +15,7 @@
 | 지난 장면 다시 받기 | 다시 받기 버튼 + 추가 지침 대화상자 | `requestRegeneration` → `fetchSceneReply({regenerate})` → `buildCompletedSceneRequest` | 캐시 답이 없고 `target.localOnly`가 아닐 때. 연습 모드나 모델 미설정이면 기본 서술로 대체 |
 | 첫 장면(오프닝) 생성 | 캐릭터 만들기 → 시작 | `characterStart.save` → `generateProfileOpening` | 모델 상태가 `ready`일 때. 저장 실패 시 sessionStorage의 결과를 재사용해 두 번 과금하지 않음 |
 | 오프닝 다시 받기 | 첫 턴에서 다시 받기 | `fetchSceneReply` → `buildRegenerateOpeningRequest` | 다시 받기 대상이 `opening`일 때 |
+| 편지 봉투 뜯기 · 다시 쓰기 | 등반자 수첩 Ⅳ 편지함 (`뜯어 읽기`, `다시 쓰기`) | `handleMailUnseal` / `handleMailRewrite` → `buildMailRequest` → `modelClient.letter` (`/api/game-model/letter`) | 안 뜯은 봉투(통지 제외)에 저장 원고가 없고 서신 모델이 연결되어 있을 때(또는 다시 쓰기 요청 시). 출력 상한 1,200토큰, 문맥 약 4,500자, 개인 RP 지침은 기본 끔(`useGuide`). `게임 설정 → 서신 받을 모델`에서 장면 모델과 별도 지정 가능하며, `field.mail.bodies`에 보관되어 턴 되감기 후 재열람 시 재호출하지 않음 |
 | 캐릭터 가이드 | 없음 | `modelClient.guide`, 서버 `resource === 'guide'` | **호출하는 UI가 없음.** 클라이언트·서버·로컬 폴백에 경로만 남아 있다 |
 
 ### 1-2. 제공사 API를 부르지만 생성은 아닌 요청

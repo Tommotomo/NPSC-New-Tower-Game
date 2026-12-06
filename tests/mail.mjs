@@ -1,0 +1,666 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js';
+import {advanceScene, buildSceneRequest} from '../dist/game/reply-turn.js';
+import {correctWorldClock, adventureDay} from '../dist/game/world-clock.js';
+import {characterAffinities} from '../dist/game/affinity.js';
+import {fieldView} from '../dist/game/field-kit.js';
+import {exportGameBackup, importGameBackup} from '../dist/game/save-backup.js';
+import {buildTurnRequest} from '../dist/game/narration.js';
+import {captureTurnDomain, recordTurnCheckpoint, rewindToBeforeTurn, turnRewindTarget} from '../dist/game/turn-rewind.js';
+import {
+  buildFallbackLetter,
+  cachedMailBody,
+  canUseExpress,
+  composeMail,
+  computeDelivery,
+  deleteDraftMail,
+  detectWriteMailIntent,
+  dispatchDraftMail,
+  eligibleAppointmentDays,
+  eligibleAppointmentPlaces,
+  eligibleMailRecipients,
+  isGiftableMailItem,
+  mailAppointmentSchedules,
+  mailSceneSummary,
+  mailState,
+  openMailEntry,
+  postalContext,
+  respondToAppointment,
+  searchMailForJournal,
+  syncMailState,
+  towerNpcReunionMailGreeting,
+  updateMailSettings,
+  visibleInbox,
+} from '../dist/game/mail.js';
+import {buildHeardNews, buildMailRequest, LETTER_SYSTEM_PROMPT} from '../dist/game/mail-request.js';
+import {LETTER_MAX_OUTPUT, validateLetterResponse} from '../dist/game/letter-schema.js';
+import {renderClimberBook} from '../dist/ui/climber-book.js';
+import {bookPageFour} from '../dist/ui/climber-book-mail.js';
+import {gameSettingsView} from '../dist/ui/game-settings.js';
+import {scheduleNotebook, schedulePopupContents} from '../dist/ui/event-schedules.js';
+import {journalView} from '../dist/ui/views.js';
+import {createLocalModelClient} from '../dist/game/local-model-store.js';
+import rawWorker from '../server/index.js';
+import {saveSettings} from '../server/model-vault.js';
+import {AUTH_SECRET, signedRequest} from './support/signed-request.mjs';
+import {createTestD1} from './support/game-test-d1.mjs';
+
+const renewal = run => {
+  globalThis.document = {documentElement: {dataset: {visualTheme: 'd3'}}};
+  try { return run(); } finally { delete globalThis.document; }
+};
+
+function makeState({meeting = '남라온', travelTogether = false, coins = 500} = {}) {
+  const s = createGame({name: '서연'}, {firstMeeting: meeting, travelTogether});
+  s.field.coins = coins;
+  if (meeting && !travelTogether) {
+    s.partyMembers = [];
+    s.companion = null;
+    if (!s.scenePeople.includes(meeting)) s.scenePeople.push(meeting);
+  }
+  return s;
+}
+
+function seedAffinity(state, name, score, {conflict = false, confirmed = null} = {}) {
+  state.affinityCheckpoint = {
+    throughTurn: state.turn,
+    scores: {...(state.affinityCheckpoint?.scores || {}), [name]: score},
+  };
+  if (confirmed) {
+    state.log.push({
+      id: crypto.randomUUID(),
+      role: 'system',
+      place: state.place,
+      turn: state.turn,
+      text: `${name}과(와) ${confirmed}이 되었다.`,
+      rpChange: {field: 'relationship', person: name, value: confirmed},
+    });
+  }
+  if (conflict) {
+    state.log.push({
+      id: crypto.randomUUID(),
+      role: 'system',
+      place: state.place,
+      turn: state.turn,
+      text: `${name}과(와) 다퉜다.`,
+      person: name,
+      affinityEvent: 'insult',
+    });
+  }
+}
+
+function meetNpc(state, name) {
+  state.log.push({
+    id: crypto.randomUUID(),
+    role: 'companion',
+    speaker: name,
+    place: state.place,
+    turn: state.turn,
+    text: '안녕하세요.',
+  });
+}
+
+function meetTowerNpc(state, npcId, npcName, floor = 12) {
+  if (!state.tower.exploredFloors.includes(floor)) state.tower.exploredFloors.push(floor);
+  const stop = state.tower.regionalNpcStops?.find(r => r.npcId === npcId);
+  if (stop) {
+    if (!state.tower.exploredFloors.includes(stop.floor)) state.tower.exploredFloors.push(stop.floor);
+    stop.met = true;
+  }
+  state.log.push({
+    id: crypto.randomUUID(),
+    role: 'system',
+    place: `tower${stop?.floor ?? floor}`,
+    turn: state.turn,
+    text: `${npcName}을(를) 만났다.`,
+    npcEncounter: {id: npcId, name: npcName, floor: stop?.floor ?? floor},
+  });
+}
+
+function validModelLetterJson(senderName, extra = {}) {
+  return JSON.stringify({
+    version: 1,
+    greeting: '서연에게,',
+    paragraphs: [
+      '종문성 아침 공기가 제법 차가워졌어. 공방 화덕 옆에 차를 데워 두면서 네가 지난번에 남긴 이야기를 자꾸 떠올렸다.',
+      '보내 준 편지는 아주 반갑게 읽었어. 무리해서 계단을 서두르지 말고, 발밑과 장비 손질부터 잘 챙기면서 걸어가길 바란다. 이쪽은 별탈 없이 지내고 있으니 걱정하지 마.',
+    ],
+    closing: '다시 길 위에서 만나자.',
+    signature: senderName,
+    postscript: '다음엔 따뜻한 차라도 한 잔 나누자.',
+    gist: `${senderName}이(가) 안부와 장비 손질을 당부함`,
+    ...extra,
+  });
+}
+
+test('1. legacy save migration initializes empty mailbox without retroactive flood and validates toKind strictly', () => {
+  const s = makeState();
+  s.log.push({id: crypto.randomUUID(), role: 'system', place: 'fourways', turn: s.turn, text: '네갈래길 사건을 해결했다.', cityEvent: 'fourways-bandits'});
+  delete s.field.mail;
+  restoreRecord(s);
+  validateRecord(s);
+  assert.ok(s.field.mail);
+  assert.equal(s.field.mail.inbox.length, 0);
+  assert.equal(s.field.mail.outbox.length, 0);
+  // Sync immediately after migration must not flood past resident/event letters
+  syncMailState(s);
+  assert.equal(s.field.mail.inbox.length, 0);
+
+  // Corrupted toKind (resident / institution / improvised) must fail save validation
+  for (const bad of [
+    {id: 'm1', to: '임시상인', toKind: 'fixed', text: '안녕하세요 반갑습니다. 편지입니다.', sentAt: 0, arriveAt: 120, express: false, status: 'transit'},
+    {id: 'm2', to: '종문성 주민', toKind: 'resident', text: '안녕하세요 반갑습니다. 편지입니다.', sentAt: 0, arriveAt: 120, express: false, status: 'transit'},
+    {id: 'm3', to: '등반자 길드', toKind: 'institution', text: '안녕하세요 반갑습니다. 편지입니다.', sentAt: 0, arriveAt: 120, express: false, status: 'transit'},
+  ]) {
+    const broken = structuredClone(s);
+    broken.field.mail.outbox.push(bad);
+    assert.throws(() => validateRecord(broken), /기록|저장|손상|확인/u);
+  }
+});
+
+test('2. recipient allowlist restricts to met non-party fixed NPCs and met tower special NPCs; awaiting reply blocks duplicate sends', () => {
+  const s = makeState({meeting: '남라온', travelTogether: true});
+  // 남라온 is currently in travelling party -> cannot send mail to active party member
+  assert.ok(!eligibleMailRecipients(s).some(r => r.id === '남라온'));
+  assert.throws(() => composeMail(s, {to: '남라온', toKind: 'fixed', text: '지금 같이 걷고 있는데 편지를 쓴다. 스무 자 이상.'}));
+
+  // Remove from party, meet another fixed NPC + tower special NPC
+  s.partyMembers = [];
+  s.companion = null;
+  meetNpc(s, '원새벽');
+  meetTowerNpc(s, 'NPC02', '울바', 12);
+
+  const recips = eligibleMailRecipients(s);
+  assert.ok(recips.some(r => r.id === '남라온' && r.toKind === 'fixed'));
+  assert.ok(recips.some(r => r.id === '원새벽' && r.toKind === 'fixed'));
+  assert.ok(recips.some(r => r.id === '울바' && r.toKind === 'special'));
+  assert.ok(!recips.some(r => r.id === '사현서'), 'unmet fixed NPC excluded');
+  assert.ok(!recips.some(r => r.id === '마고'), 'unmet tower NPC excluded');
+
+  // Send once to 남라온 -> second send blocked while awaiting reply
+  const sent = composeMail(s, {to: '남라온', toKind: 'fixed', text: '종문성에서 안부를 전합니다. 요즘 별일 없이 잘 지내고 있나요?'});
+  assert.equal(sent.sent, true);
+  assert.throws(() => composeMail(s, {to: '남라온', toKind: 'fixed', text: '답장 오기 전에 한 통 더 보냅니다. 잘 지내시나요?'}), /답장/);
+
+  // Body length limits enforced (20..600 chars per spec 4.1)
+  assert.throws(() => composeMail(s, {to: '원새벽', toKind: 'fixed', text: '짧은 글입니다'}), /20자/);
+  assert.throws(() => composeMail(s, {to: '원새벽', toKind: 'fixed', text: '가'.repeat(601)}), /600자/);
+});
+
+test('3. delivery uses cumulative elapsedMinutes only (clock date edit never accelerates), east pass adds +24h, tower stores drafts, express rules hold', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  meetNpc(s, '천태율'); // receivePlace: 'feverbloom' (네갈래 동쪽 고갯길 너머)
+
+  // Before sea-merchant quest is cleared, east pass adds +24h (+1440m)
+  const beforePass = computeDelivery(s, {to: '천태율', toKind: 'fixed', express: false});
+  assert.ok(beforePass.minutes >= 1440 + 120, `east pass delay applied: ${beforePass.minutes}`);
+  s.log.push({id: crypto.randomUUID(), role: 'system', place: 'fourways', turn: s.turn, text: '바다 상인 길 해결.', cityEvent: 'sea-merchant'});
+  const afterPass = computeDelivery(s, {to: '천태율', toKind: 'fixed', express: false});
+  assert.equal(beforePass.minutes - afterPass.minutes, 1440);
+
+  // Send to 남라온 and edit calendar date forward by 10 days -> elapsedMinutes unchanged -> must NOT deliver!
+  const {entry} = composeMail(s, {to: '남라온', toKind: 'fixed', text: '시계 날짜만 바꿔도 배달이 빨라지지 않는지 확인합니다.'});
+  assert.equal(entry.status, 'transit');
+  correctWorldClock(s, {date: '2026-12-25', time: '23:00'});
+  syncMailState(s);
+  assert.equal(mailState(s).outbox.find(o => o.id === entry.id).status, 'transit');
+
+  // Advance elapsedMinutes past arriveAt -> delivers and schedules reply
+  s.clock.elapsedMinutes = entry.arriveAt + 1;
+  syncMailState(s);
+  assert.equal(mailState(s).outbox.find(o => o.id === entry.id).status, 'delivered');
+
+  // Express: locked before meeting 원새벽, 12닢 after meeting, 5닢 at affinity 30+, 1/day cap
+  assert.equal(canUseExpress(s).available, false);
+  meetNpc(s, '원새벽');
+  assert.equal(canUseExpress(s).available, true);
+  assert.equal(canUseExpress(s).fee, 12);
+  seedAffinity(s, '원새벽', 35);
+  assert.equal(canUseExpress(s).fee, 5);
+
+  const coinsBefore = s.field.coins;
+  const expSent = composeMail(s, {to: '천태율', toKind: 'fixed', text: '원새벽 특급으로 급히 안부를 보냅니다! 잘 지내시나요?', express: true});
+  assert.equal(expSent.entry.fee, 5);
+  assert.equal(expSent.entry.arriveAt - expSent.entry.sentAt, 120);
+  assert.equal(s.field.coins, coinsBefore - 5);
+  assert.equal(canUseExpress(s).available, false, 'express limited to 1 per day');
+
+  // Inside tower (floor 5, no outpost/mago): compose stores as draft without charging coins
+  s.place = 'tower5';
+  assert.equal(postalContext(s).canSend, false);
+  const coinsInTower = s.field.coins;
+  const draftRes = composeMail(s, {to: '원새벽', toKind: 'fixed', text: '탑 5층에서 쉬는 동안 미리 편지를 적어 둡니다.'});
+  assert.equal(draftRes.sent, false);
+  assert.equal(draftRes.entry.status, 'draft');
+  assert.equal(s.field.coins, coinsInTower);
+
+  // Return to tower0 and dispatch draft
+  s.place = 'tower0';
+  assert.equal(postalContext(s).canSend, true);
+  dispatchDraftMail(s, draftRes.entry.id);
+  assert.equal(mailState(s).outbox.find(o => o.id === draftRes.entry.id).status, 'transit');
+  assert.ok(s.field.coins < coinsInTower);
+});
+
+test('3b. draft deletion removes stored draft cleanly', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  s.place = 'tower5';
+  const draft = composeMail(s, {to: '남라온', toKind: 'fixed', text: '지울 보관 편지 본문입니다. 스무 자 이상 길게 적어 둡니다.'}).entry;
+  assert.equal(mailState(s).outbox.length, 1);
+  assert.equal(deleteDraftMail(s, draft.id), true);
+  assert.equal(mailState(s).outbox.length, 0);
+});
+
+test('4. affinity tier greeting intervals, frequency setting, daily cap, and 3-unopened stop rule', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  s.encounter = null;
+  s.scenePeople = []; // parted ways on day 0
+  // Affinity 20 (<=29) -> never sends greeting even after 30 days
+  seedAffinity(s, '남라온', 20);
+  s.clock.elapsedMinutes = 30 * 24 * 60;
+  syncMailState(s);
+  assert.equal(mailState(s).inbox.filter(m => m.kind === 'greeting').length, 0);
+
+  // Affinity 35 (동료) -> sends greeting after 12 silent days
+  seedAffinity(s, '남라온', 35);
+  syncMailState(s);
+  assert.equal(mailState(s).inbox.filter(m => m.kind === 'greeting').length, 1);
+
+  // Frequency '끔' stops new greetings
+  updateMailSettings(s, {frequency: '끔'});
+  meetNpc(s, '원새벽');
+  seedAffinity(s, '원새벽', 95, {confirmed: '연인'});
+  s.clock.elapsedMinutes += 20 * 24 * 60;
+  syncMailState(s);
+  assert.equal(mailState(s).inbox.filter(m => m.from === '원새벽' && m.kind === 'greeting').length, 0);
+
+  // Re-enable frequency '보통' and stack 3 unopened greetings -> 4th must be blocked until unsealed
+  updateMailSettings(s, {frequency: '보통'});
+  meetNpc(s, '사현서');
+  meetNpc(s, '사현우');
+  meetNpc(s, '백해든');
+  seedAffinity(s, '사현서', 95);
+  seedAffinity(s, '사현우', 95);
+  seedAffinity(s, '백해든', 95);
+  for (let d = 1; d <= 5; d++) {
+    s.clock.elapsedMinutes += 24 * 60;
+    syncMailState(s);
+  }
+  const unopenedGreetings = mailState(s).inbox.filter(m => m.kind === 'greeting' && m.openedAt === null);
+  assert.equal(unopenedGreetings.length, 3, 'stops at 3 unopened greetings');
+});
+
+test('5. reply open gives +2 affinity once per 7 days, enclosed gift settles taste reaction, apology repairs conflict, tower NPC changes reunion greeting', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  seedAffinity(s, '남라온', 40, {conflict: true});
+  s.turn = 1; // advance past checkpoint turn 0 so reply open & gift log lines settle cleanly
+  // Give a giftable item (남라온 loves 'sweet'/'craft')
+  s.items['item.gift.wildflower'] = 2;
+  const bagMap = new Map(fieldView(s).bag.map(i => [i.id, i]));
+  const resolver = id => bagMap.get(id) || null;
+  assert.equal(isGiftableMailItem(resolver('item.gift.wildflower')), true);
+  assert.equal(isGiftableMailItem({id: 'item.quest.sample', category: '의뢰품'}), false);
+  assert.equal(isGiftableMailItem({id: 'item.town.canaan-waymark', category: '기념품'}), false);
+
+  const scoreBefore = characterAffinities(s).get('남라온').score;
+  const sent = composeMail(s, {
+    to: '남라온',
+    toKind: 'fixed',
+    text: '지난번에는 내가 너무 경솔했어. 미안한 마음에 작은 꽃을 함께 넣었어.',
+    extras: {item: 'item.gift.wildflower', apology: true},
+  }, resolver).entry;
+  assert.equal(s.items['item.gift.wildflower'], 1, 'enclosed item deducted on send');
+
+  // Deliver & wait for reply to arrive
+  s.clock.elapsedMinutes = sent.arriveAt + 48 * 60;
+  syncMailState(s, resolver);
+  const giftLog = s.log.find(l => l.letter?.action === 'gift' && l.giftAction?.person === '남라온');
+  assert.ok(giftLog, 'enclosed gift settled through giftAction on arrival');
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+  assert.ok(reply, 'reply arrived');
+
+  // Open reply -> +2 affinity + apology repair + enclosed return gift received
+  const beforeOpenScore = characterAffinities(s).get('남라온').score;
+  openMailEntry(s, reply.id, buildFallbackLetter(s, reply));
+  const afterOpenScore = characterAffinities(s).get('남라온').score;
+  assert.ok(afterOpenScore > beforeOpenScore, `expected reply open + apology to raise affinity (${beforeOpenScore} -> ${afterOpenScore})`);
+  assert.ok(afterOpenScore > scoreBefore);
+
+  // Rewriting the same reply does NOT grant affinity a second time
+  openMailEntry(s, reply.id, {...buildFallbackLetter(s, reply), source: 'model'}, {isRewrite: true});
+  assert.equal(characterAffinities(s).get('남라온').score, afterOpenScore);
+
+  // Tower special NPC ('울바'): no affinity change, reunion greeting updates after opening reply
+  meetTowerNpc(s, 'NPC02', '울바', 12);
+  const npcSent = composeMail(s, {to: '울바', toKind: 'special', text: '대피소에서 들른 주전자 생각이 나서 안부 편지를 보냅니다.'}).entry;
+  s.clock.elapsedMinutes = npcSent.arriveAt + 72 * 60;
+  syncMailState(s);
+  const npcReply = visibleInbox(s).find(m => m.replyToOutboxId === npcSent.id);
+  assert.ok(npcReply);
+  assert.equal(towerNpcReunionMailGreeting(s, '울바'), null, 'reunion greeting only after reading reply');
+  openMailEntry(s, npcReply.id, buildFallbackLetter(s, npcReply));
+  assert.ok(towerNpcReunionMailGreeting(s, '울바'), 'reunion greeting active after opening reply');
+  assert.equal(characterAffinities(s).get('울바'), undefined, 'tower special NPC has no affinity');
+});
+
+test('6. appointments follow affinity/38F rules, show in 알아둔 일정, guarantee arrival, and leave penalty-free note if missed', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  seedAffinity(s, '남라온', 35); // haunt: bellgate/redforge -> accepted at 30+; non-haunt needs 60+
+  const days = eligibleAppointmentDays(s);
+  assert.equal(days.length, 13, '2..14 days ahead');
+
+  const apptDay = days[0].day;
+  const sent = composeMail(s, {
+    to: '남라온',
+    toKind: 'fixed',
+    text: '종문성에서 저녁에 잠깐 만나서 차 한 잔 마실 수 있을까?',
+    extras: {appointment: {place: 'bellgate', day: apptDay, slot: '저녁'}},
+  }).entry;
+
+  s.clock.elapsedMinutes = sent.arriveAt + 24 * 60;
+  syncMailState(s);
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+  assert.equal(reply.appointment?.status, 'confirmed');
+  openMailEntry(s, reply.id, buildFallbackLetter(s, reply));
+
+  // Appears in 알아둔 일정
+  const schedules = mailAppointmentSchedules(s);
+  assert.equal(schedules.length, 1);
+  assert.match(scheduleNotebook(s), /편지 약속/);
+  assert.match(schedulePopupContents(s), /남라온/);
+
+  // 38F cast (해원결) only gets tower38 as eligible appointment place
+  const places38 = eligibleAppointmentPlaces(s, '해원결');
+  assert.deepEqual(places38.map(p => p.id), ['tower38']);
+
+  // Arrive on exact day + evening slot (19:00; day 0 starts at 08:00 so +11h) at bellgate -> guaranteed encounter!
+  s.place = 'bellgate';
+  s.scenePeople = [];
+  s.clock.elapsedMinutes = apptDay * 24 * 60 + (19 - 8) * 60;
+  syncMailState(s);
+  const appt = mailState(s).appointments[0];
+  assert.equal(appt.status, 'done');
+  assert.ok(s.scenePeople.includes('남라온'));
+
+  // Missed appointment leaves penalty-free note
+  meetNpc(s, '원새벽');
+  seedAffinity(s, '원새벽', 70);
+  const missDay = adventureDay(s.clock) + 3;
+  const beforeMissScore = characterAffinities(s).get('원새벽').score;
+  mailState(s).appointments.push({
+    id: 'appt-miss-test',
+    with: '원새벽',
+    place: 'bellgate',
+    day: missDay,
+    slot: '아침',
+    status: 'confirmed',
+    mailId: null,
+    createdAt: s.clock.elapsedMinutes,
+    note: '',
+  });
+  s.clock.elapsedMinutes = (missDay + 1) * 24 * 60;
+  syncMailState(s);
+  const missed = mailState(s).appointments.find(a => a.id === 'appt-miss-test');
+  assert.equal(missed.status, 'missed');
+  assert.match(missed.note, /기다리다 간다/);
+  assert.equal(characterAffinities(s).get('원새벽').score, beforeMissScore, 'zero affinity penalty on missed appointment');
+
+  // NPC-proposed appointment response works without turns
+  mailState(s).appointments.push({
+    id: 'appt-prop-test',
+    with: '원새벽',
+    place: 'bellgate',
+    day: adventureDay(s.clock) + 4,
+    slot: '낮',
+    status: 'proposed',
+    mailId: null,
+    createdAt: s.clock.elapsedMinutes,
+    note: '',
+  });
+  const turnBefore = s.turn;
+  respondToAppointment(s, 'appt-prop-test', true);
+  assert.equal(mailState(s).appointments.find(a => a.id === 'appt-prop-test').status, 'confirmed');
+  assert.equal(s.turn, turnBefore, 'appointment reply costs zero turns');
+});
+
+test('7. buildMailRequest enforces strict knowledge boundaries, context budget, useGuide default false, and scene prompt integration', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false, coins: 98765});
+  s.player.sheet.secret = '절대비밀_숨겨둔_정체_XYZ';
+  s.player.sheet.notes = '개인메모_절대노출금지_ABC';
+  s.items['item.secret.bag.token'] = 7;
+  meetNpc(s, '사현서');
+  seedAffinity(s, '사현서', 88);
+  // Solo offscreen action where 남라온 was not present
+  s.log.push({
+    id: crypto.randomUUID(),
+    role: 'player',
+    place: 'redforge',
+    turn: s.turn + 1,
+    text: '혼자 몰래 숨겨둔 금화를 세어 보았다_SOLO_ACT',
+  });
+
+  const sent = composeMail(s, {to: '남라온', toKind: 'fixed', text: '요즘 잘 지내고 있는지 궁금해서 편지 보냈어.'}).entry;
+  s.clock.elapsedMinutes = sent.arriveAt + 36 * 60;
+  syncMailState(s);
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+
+  const req = buildMailRequest(s, reply.id);
+  assert.equal(req.useGuide, false, 'useGuide defaults to false');
+  assert.equal(req.system, LETTER_SYSTEM_PROMPT);
+  assert.ok(!req.prompt.includes('절대비밀_숨겨둔_정체_XYZ'), 'player sheet secret excluded');
+  assert.ok(!req.prompt.includes('개인메모_절대노출금지_ABC'), 'player sheet memo excluded');
+  assert.ok(!req.prompt.includes('98765'), 'player coins excluded');
+  assert.ok(!req.prompt.includes('item.secret.bag.token'), 'bag items excluded');
+  assert.ok(!req.prompt.includes('SOLO_ACT'), 'solo actions excluded');
+  assert.ok(!req.prompt.includes('사현서'), 'other NPC affinity excluded');
+  assert.ok(req.prompt.length <= 5000, `mail prompt within budget (${req.prompt.length} chars)`);
+
+  // Tower special NPC receives zero outdoor town news
+  meetTowerNpc(s, 'NPC02', '울바', 12);
+  s.tower.clearedFloors = [10, 120]; // ulba ranges: 11..190 -> knows in-range tower boss only, zero outdoor news
+  const heardTower = buildHeardNews(s, {from: '울바', fromKind: 'special'});
+  assert.ok(heardTower.every(line => !line.includes('고향') && !line.includes('종루 소식')));
+
+  // Opening letter feeds scene prompt mail summary + instruction line
+  openMailEntry(s, reply.id, buildFallbackLetter(s, reply));
+  s.encounter = '남라온';
+  const summary = mailSceneSummary(s);
+  assert.ok(summary && summary.includes('남라온'));
+  advanceScene(s, {kind: 'act', expectedTurn: s.turn, text: '남라온에게 인사를 건넨다.'}, true);
+  const sceneReq = buildSceneRequest(s, s.pendingReply.id);
+  assert.match(sceneReq.system, /mail의 요지는 인물이 이미 아는 일이다\. 편지를 새로 보냈다거나 받았다고 지어내지 않는다\./);
+  assert.ok(sceneReq.prompt.includes('남라온의 편지 요지'));
+});
+
+test('8. turn rewind restores inbox/outbox/appointments while preserving field.mail.bodies to avoid re-billing', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  const sent = composeMail(s, {to: '남라온', toKind: 'fixed', text: '되감기 후에도 편지 본문이 남는지 테스트합니다.'}).entry;
+  s.clock.elapsedMinutes = sent.arriveAt + 36 * 60;
+  syncMailState(s);
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+  assert.equal(reply.openedAt, null);
+
+  // Advance turn 1 and capture checkpoint before opening
+  const beforeT1 = captureTurnDomain(s);
+  s.turn += 1;
+  s.log.push({id: crypto.randomUUID(), role: 'player', place: s.place, turn: s.turn, text: '잠시 주변을 본다.'});
+  s.log.push({id: crypto.randomUUID(), role: 'gm', place: s.place, turn: s.turn, text: '조용한 오후다.'});
+  const parsed = validateLetterResponse(validModelLetterJson('남라온'), {senderName: '남라온'}).letter;
+  openMailEntry(s, reply.id, {...parsed, source: 'model', provider: 'openai', model: 'gpt-test'});
+  recordTurnCheckpoint(s, beforeT1, s.turn);
+
+  assert.notEqual(mailState(s).inbox.find(m => m.id === reply.id).openedAt, null);
+  assert.ok(cachedMailBody(s, reply.id));
+
+  // Rewind turn 1 -> inbox entry returns to sealed (openedAt = null), BUT bodies[reply.id] survives!
+  const target = turnRewindTarget(s, s.turn);
+  rewindToBeforeTurn(s, target);
+  const afterRewind = mailState(s).inbox.find(m => m.id === reply.id);
+  assert.equal(afterRewind.openedAt, null, 'envelope re-sealed on rewind');
+  const surviving = cachedMailBody(s, reply.id);
+  assert.ok(surviving && surviving.source === 'model', 'cached model body preserved across rewind');
+  assert.equal(surviving.signature, '남라온');
+});
+
+test('9. letter schema validation + server /api/game-model/letter & local-model-store respect useGuide, LETTER_MAX_OUTPUT, and dedicated letter model', async t => {
+  // Schema validator checks
+  const okCheck = validateLetterResponse(validModelLetterJson('남라온'), {senderName: '남라온'});
+  assert.equal(okCheck.ok, true);
+  assert.equal(validateLetterResponse('{"version":1,"greeting":"안녕","paragraphs":["짧음"],"closing":"끝","signature":"남라온","postscript":"","gist":"요지"}', {senderName: '남라온'}).ok, false, 'too short rejected');
+  assert.equal(validateLetterResponse(validModelLetterJson('다른사람'), {senderName: '남라온'}).ok, false, 'wrong signature rejected');
+  assert.equal(validateLetterResponse(validModelLetterJson('남라온', {extraKey: 1}), {senderName: '남라온'}).ok, false, 'extra key rejected');
+
+  // Server route test: active scene model is openai/gpt-scene, dedicated letter model is anthropic/claude-letter
+  const DB = createTestD1();
+  t.after(() => DB.raw.close());
+  const env = {DB, TOWER_KEY_ENCRYPTION: Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64')};
+  const user = 'mail-fixture-user';
+  const origin = 'https://tower.example';
+  const headers = {'oai-authenticated-user-id': user, Origin: origin, 'Content-Type': 'application/json'};
+
+  await saveSettings(env, user, {provider: 'anthropic', model: 'claude-letter', key: 'anth-secret-key'});
+  await saveSettings(env, user, {provider: 'openai', model: 'gpt-scene', key: 'oai-secret-key'});
+  const putGuide = await signedRequest(new Request(origin + '/api/game-model/instructions', {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify({text: 'PERSONAL_RP_GUIDE_MARKER'}),
+  }), user);
+  assert.equal((await rawWorker.fetch(putGuide, {...env, TOWER_AUTH_SECRET: AUTH_SECRET})).status, 200);
+
+  const captured = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const body = JSON.parse(init.body);
+    captured.push({url: String(url), headers: init.headers, body});
+    const text = validModelLetterJson('남라온');
+    if (body.stream) {
+      const sse = String(url).includes('anthropic')
+        ? `data: ${JSON.stringify({type: 'content_block_delta', delta: {type: 'text_delta', text}})}\n\ndata: ${JSON.stringify({type: 'message_delta', delta: {stop_reason: 'end_turn'}})}\n\n`
+        : `data: ${JSON.stringify({choices: [{delta: {content: text}, finish_reason: null}]})}\n\ndata: ${JSON.stringify({choices: [{delta: {}, finish_reason: 'stop'}]})}\n\ndata: [DONE]\n\n`;
+      return new Response(sse, {status: 200, headers: {'Content-Type': 'text/event-stream'}});
+    }
+    if (String(url).includes('anthropic')) {
+      return new Response(JSON.stringify({content: [{type: 'text', text}], stop_reason: 'end_turn'}), {status: 200, headers: {'Content-Type': 'application/json'}});
+    }
+    return new Response(JSON.stringify({choices: [{message: {content: text}, finish_reason: 'stop'}]}), {status: 200, headers: {'Content-Type': 'application/json'}});
+  });
+
+  // Request 1: useGuide false + dedicated anthropic/claude-letter
+  const req1 = await signedRequest(new Request(origin + '/api/game-model/letter', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      system: LETTER_SYSTEM_PROMPT,
+      prompt: '{"test":1}',
+      useGuide: false,
+      targetProvider: 'anthropic',
+      targetModel: 'claude-letter',
+    }),
+  }), user);
+  const res1 = await rawWorker.fetch(req1, {...env, TOWER_AUTH_SECRET: AUTH_SECRET});
+  assert.equal(res1.status, 200);
+  const data1 = await res1.json();
+  assert.equal(data1.provider, 'anthropic');
+  assert.equal(data1.model, 'claude-letter');
+  assert.equal(captured[0].body.max_tokens, LETTER_MAX_OUTPUT);
+  assert.ok(!String(captured[0].body.system).includes('PERSONAL_RP_GUIDE_MARKER'), 'useGuide: false omits personal guide');
+
+  // Request 2: useGuide true + scene default openai/gpt-scene
+  const req2 = await signedRequest(new Request(origin + '/api/game-model/letter', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      system: LETTER_SYSTEM_PROMPT,
+      prompt: '{"test":2}',
+      useGuide: true,
+    }),
+  }), user);
+  const res2 = await rawWorker.fetch(req2, {...env, TOWER_AUTH_SECRET: AUTH_SECRET});
+  assert.equal(res2.status, 200);
+  const data2 = await res2.json();
+  assert.equal(data2.provider, 'openai');
+  assert.equal(data2.model, 'gpt-scene');
+  assert.equal(captured[1].body.max_completion_tokens, LETTER_MAX_OUTPUT);
+  assert.ok(String(captured[1].body.messages[0].content).includes('PERSONAL_RP_GUIDE_MARKER'), 'useGuide: true prepends personal guide');
+
+  // Local browser direct store mirrors useGuide + dedicated targetProvider/targetModel
+  const mem = new Map();
+  const storage = {getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k)};
+  const local = createLocalModelClient({storage, fetch: (...args) => globalThis.fetch(...args)});
+  await local.saveSettings({provider: 'anthropic', model: 'claude-local-letter', key: 'local-anth-key'});
+  await local.saveSettings({provider: 'openai', model: 'gpt-local-scene', key: 'local-oai-key'});
+  await local.saveInstructions('LOCAL_GUIDE_MARKER');
+
+  const localRes = await local.letter({
+    system: LETTER_SYSTEM_PROMPT,
+    prompt: '{"local":1}',
+    useGuide: false,
+    targetProvider: 'anthropic',
+    targetModel: 'claude-local-letter',
+  });
+  assert.equal(localRes.provider, 'anthropic');
+  assert.equal(localRes.model, 'claude-local-letter');
+  assert.equal(captured[2].body.max_tokens, LETTER_MAX_OUTPUT);
+  assert.ok(!String(captured[2].body.system).includes('LOCAL_GUIDE_MARKER'));
+});
+
+test('10. UI renders IV 편지함 without exposing model names, keeps III 인연 untouched, puts 서신 받을 모델 in settings, supports backup/journal/intent', () => renewal(() => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  const sent = composeMail(s, {to: '남라온', toKind: 'fixed', text: '일지 검색과 백업 테스트를 위한 편지 본문입니다.'}).entry;
+  s.clock.elapsedMinutes = sent.arriveAt + 36 * 60;
+  syncMailState(s);
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+
+  // Envelope UI: no model names shown anywhere in mailbox
+  const envHtml = bookPageFour(s, {modelReady: true});
+  assert.match(envHtml, /뜯어 읽기/);
+  assert.match(envHtml, /기본 서술로 읽기/);
+  assert.doesNotMatch(envHtml, /gpt-|claude-|gemini-|openai|anthropic/i, 'never display model names in envelope view');
+
+  // Opened letter UI: still no model names even when body stores provider/model metadata
+  const parsed = validateLetterResponse(validModelLetterJson('남라온'), {senderName: '남라온'}).letter;
+  openMailEntry(s, reply.id, {...parsed, source: 'model', provider: 'anthropic', model: 'claude-sonnet-4-6'});
+  const openedHtml = bookPageFour(s, {modelReady: true});
+  assert.match(openedHtml, /보관 원고/);
+  assert.doesNotMatch(openedHtml, /claude-sonnet|anthropic|openai|gpt-|gemini-/i, 'never display model names in opened letter view');
+
+  // Climber Book III 인연 · 기록 must NOT contain any letter/mail buttons
+  const bookHtml = renderClimberBook(s, 'quest', {modelReady: true});
+  const pageThree = bookHtml.match(/cb-page-quest"[^>]*data-sb-page="quest">([\s\S]*?)<div role="tabpanel"[^>]*data-sb-page="mail"/)[1];
+  assert.doesNotMatch(pageThree, /data-act="mail-|편지 쓰기/, 'III 인연 · 기록 untouched');
+
+  // Game Settings exposes dedicated 서신 받을 모델 selector
+  const settingsHtml = gameSettingsView({
+    state: s,
+    activeTab: 'ai',
+    modelStatus: {
+      phase: 'ready',
+      provider: 'openai',
+      model: 'gpt-5',
+      configuredProviders: ['openai', 'anthropic'],
+      registeredModels: [{provider: 'openai', model: 'gpt-5'}, {provider: 'anthropic', model: 'claude-sonnet-4-6'}],
+    },
+  });
+  assert.match(settingsHtml, /서신 받을 모델/);
+  assert.match(settingsHtml, /data-mail-setting="letterModel"/);
+  assert.match(settingsHtml, /장면 모델과 같게/);
+  assert.match(settingsHtml, /claude-sonnet-4-6/);
+  assert.match(settingsHtml, /기본 서술 \(모델 사용 안 함\)/);
+
+  // Backup export/import preserves field.mail + bodies
+  const exported = exportGameBackup(s);
+  const imported = importGameBackup(exported);
+  assert.equal(imported.field.mail.inbox.length, s.field.mail.inbox.length);
+  assert.equal(imported.field.mail.bodies[reply.id].signature, '남라온');
+  assert.equal(imported.field.mail.bodies[reply.id].source, 'model');
+
+  // Journal search finds opened received letters and sent outbox letters
+  assert.ok(searchMailForJournal(s, '화덕').some(r => r.direction === '받은 편지'));
+  assert.ok(searchMailForJournal(s, '백업 테스트').some(r => r.direction === '보낸 편지'));
+  const jHtml = journalView({state: s, places: [], companion: null, search: {query: '화덕'}});
+  assert.match(jHtml, /편지함 기록/);
+
+  // Free-text intent detection
+  const intent = detectWriteMailIntent(s, '남라온에게 편지를 쓴다');
+  assert.ok(intent && intent.recipient === '남라온');
+}));

@@ -10,6 +10,7 @@ import {dungeonTravelItemUse,useDungeonTravelSupply} from './dungeon-travel-supp
 import {dungeonExplorationItemUse,useDungeonExplorationSupply} from './dungeon-exploration-supplies.js';
 import {captureTurnDomain,recordTurnCheckpoint} from './turn-rewind.js';
 import {WORLD_EVENT_ACTIONS,performWorldEventAction,validWorldEvents} from './world-events.js';
+import {validMail} from './mail.js';
 import {
   dungeonOreItems,
   enhanceEquipment,
@@ -574,6 +575,7 @@ export function validField(state) {
     }
   }
   if (f.worldEvents !== undefined && !validWorldEvents(f.worldEvents)) return false;
+  if (f.mail !== undefined && !validMail(f.mail)) return false;
   if (!validEnhancements(f.enhancements) || !validMinedFloors(f.minedFloors)) return false;
   if (!validTraining(f.training) || !validElixirs(f.elixirs) || !validFacilities(f.facilities)
       || !validSupplyDay(f.lastSupplyDay) || !validCompanionBonuses(f.companionBonuses)) return false;

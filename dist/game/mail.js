@@ -1,0 +1,1720 @@
+// 편지 시스템 핵심 규칙: 저장 구조·이관·우편 거점·배달 시간·받는 이·편지 쓰기·수신 발생·약속·동봉·기본 서술·일지/장면 연결.
+// 언제 누구에게서 무엇이 오는지, 동봉품·약속·호감은 모두 이 모듈(게임)이 결정한다. 모델은 본문만 쓴다.
+import {placeById, PLACES} from './data.js';
+import {castCanon} from './cast-canon-data.js';
+import {towerNpcs} from './tower-npc-data.js';
+import {TOWER_FLOORS} from './tower-db-data.js';
+import {characterAffinities} from './affinity.js';
+import {partyRoster, travellingParty} from './party.js';
+import {adventureDay, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
+import {combatEngaged} from './combat-rules.js';
+import {canaanSecretStage, canaanUnlocked} from './canaan.js';
+import {giftBlockForTarget, resolveGiftPresentation} from './gift-system.js';
+import {giftBonusForItem} from './field-crafting.js';
+import {isReservedExpeditionReward} from './expedition.js';
+import {reservedNpcItem} from './tower-npc-services.js';
+import {jobKeepsakeItems} from './job-quest-data.js';
+import {
+  ALL_FIXED_MAIL_NAMES,
+  ALL_TOWER_NPC_MAIL_NAMES,
+  CANAAN_CAST,
+  FIXED_MAIL_PROFILES,
+  FLOOR38_CAST,
+  INSTITUTION_MAIL_PROFILES,
+  MAIL_FREQUENCIES,
+  MAIL_LIMITS,
+  MAIL_SLOTS,
+  RESIDENT_MAIL_PROFILES,
+  TOWER_NPC_MAIL_PROFILES,
+  TOWN_SPECIALTY_GIFT_BY_PLACE,
+  fixedMailProfile,
+  mailTierRules,
+  outpostForPlace,
+  towerNpcMailProfile,
+} from './mail-data.js';
+
+const DAY_MINUTES = 24 * 60;
+const FIXED_SET = new Set(ALL_FIXED_MAIL_NAMES);
+const SPECIAL_SET = new Set(ALL_TOWER_NPC_MAIL_NAMES);
+const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
+const TOWER_NPC_BY_NAME = new Map(towerNpcs.map(n => [n.name, n]));
+const TOWER_NPC_BY_ID = new Map(towerNpcs.map(n => [n.id, n]));
+const KEEPSAKE_IDS = new Set(jobKeepsakeItems.map(i => i.id));
+const TOWER_INNER_CITIES = new Set(['tower0', 'bellgate', 'redforge', 'sailport', 'floodgarden', 'forestEntrance']);
+const NON_APPOINTMENT_PLACES = new Set(['prep', 'hall', 'gate', 'forestEntrance', 'promisehold']);
+const EAST_PASS_PLACES = new Set(['feverbloom', 'glowmarsh', 'snowcrest', 'scalemere', 'sunveil']);
+const FLOOR_BY_NUM = new Map(TOWER_FLOORS.map(f => [f.floor, f]));
+const ZONE_BOSS_FLOOR = new Map();
+for (const f of TOWER_FLOORS) {
+  ZONE_BOSS_FLOOR.set(f.zoneId, Math.max(ZONE_BOSS_FLOOR.get(f.zoneId) || 0, f.floor));
+}
+const BOSS_FLOOR_TO_ZONE = new Map([...ZONE_BOSS_FLOOR.entries()].map(([z, fl]) => [fl, z]));
+
+const plain = v => v && typeof v === 'object' && !Array.isArray(v);
+const whole = n => Number.isSafeInteger(n) && n >= 0;
+const nonEmpty = s => typeof s === 'string' && s.trim().length > 0;
+
+function hash32(text) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+export function deterministicMailId(slotId, sender, cause, seq = 0) {
+  const hex = hash32(`${slotId || 'slot'}|${sender}|${cause}|${seq}`).toString(16).padStart(8, '0');
+  return `mail-${hex}-${seq}`;
+}
+
+// ------------------------------------------------------------------ 저장 구조 · 검증 · 이관
+
+export function initialMail() {
+  return {
+    version: 1,
+    settings: {frequency: '보통', institutions: true, useGuide: false, letterModel: 'scene'},
+    outbox: [],
+    inbox: [],
+    appointments: [],
+    bodies: {},
+    meta: {syncedAt: 0, seededTriggers: [], lastSeenDay: {}},
+  };
+}
+
+function validSettings(s) {
+  if (!plain(s)) return false;
+  if (!Object.hasOwn(MAIL_FREQUENCIES, s.frequency)) return false;
+  if (typeof s.institutions !== 'boolean' || typeof s.useGuide !== 'boolean') return false;
+  if (s.letterModel !== undefined && (typeof s.letterModel !== 'string' || s.letterModel.length > 200)) return false;
+  return true;
+}
+
+function validOutboxEntry(entry) {
+  if (!plain(entry) || !nonEmpty(entry.id)) return false;
+  // 11.1절: toKind는 고정 인물과 탑 안 특별 인물 둘뿐이다. 다른 값은 저장 검증에서 거절한다.
+  if (entry.toKind === 'fixed') {
+    if (!FIXED_SET.has(entry.to)) return false;
+  } else if (entry.toKind === 'special') {
+    if (!SPECIAL_SET.has(entry.to)) return false;
+  } else {
+    return false;
+  }
+  if (typeof entry.text !== 'string' || entry.text.trim().length < 1 || entry.text.length > 1000) return false;
+  if (entry.sentAt !== null && !whole(entry.sentAt)) return false;
+  if (entry.arriveAt !== null && !whole(entry.arriveAt)) return false;
+  if (typeof entry.express !== 'boolean') return false;
+  if (!['draft', 'transit', 'delivered', 'replied', 'returned'].includes(entry.status)) return false;
+  if (entry.extras !== undefined && !plain(entry.extras)) return false;
+  return true;
+}
+
+function validInboxEntry(entry) {
+  if (!plain(entry) || !nonEmpty(entry.id) || !nonEmpty(entry.from)) return false;
+  if (!['fixed', 'special', 'resident', 'institution'].includes(entry.fromKind)) return false;
+  if (!['reply', 'greeting', 'event', 'resident', 'institution_letter', 'notice'].includes(entry.kind)) return false;
+  if (!whole(entry.sentAt) || !whole(entry.arriveAt)) return false;
+  if (entry.openedAt !== null && entry.openedAt !== undefined && !whole(entry.openedAt)) return false;
+  return true;
+}
+
+function validAppointmentEntry(entry) {
+  if (!plain(entry) || !nonEmpty(entry.id) || !nonEmpty(entry.with) || !nonEmpty(entry.place)) return false;
+  if (!whole(entry.day) || !MAIL_SLOTS.some(s => s.id === entry.slot)) return false;
+  if (!['proposed', 'confirmed', 'declined', 'done', 'missed'].includes(entry.status)) return false;
+  return true;
+}
+
+function validBodyEntry(body) {
+  if (!plain(body)) return false;
+  if (typeof body.greeting !== 'string' || !Array.isArray(body.paragraphs) || typeof body.closing !== 'string' ||
+      typeof body.signature !== 'string' || typeof body.postscript !== 'string' || typeof body.gist !== 'string') return false;
+  if (!['model', 'fallback', 'template'].includes(body.source)) return false;
+  return true;
+}
+
+export function validMail(mail) {
+  if (mail === undefined) return true;
+  if (!plain(mail) || mail.version !== 1) return false;
+  if (!validSettings(mail.settings)) return false;
+  if (!Array.isArray(mail.outbox) || !mail.outbox.every(validOutboxEntry)) return false;
+  if (!Array.isArray(mail.inbox) || !mail.inbox.every(validInboxEntry)) return false;
+  if (!Array.isArray(mail.appointments) || !mail.appointments.every(validAppointmentEntry)) return false;
+  if (!plain(mail.bodies) || !Object.values(mail.bodies).every(validBodyEntry)) return false;
+  if (mail.meta !== undefined && (!plain(mail.meta) || !whole(mail.meta.syncedAt) || !Array.isArray(mail.meta.seededTriggers))) return false;
+  return true;
+}
+
+// 기존 세이브 이관 시 과거 사건에 대한 편지를 소급 발송하지 않도록 이미 완료된 사건 키를 미리 기록한다.
+function collectCompletedTriggers(state) {
+  const keys = new Set();
+  const cleared = state?.tower?.clearedFloors || [];
+  for (const fl of cleared) {
+    const zone = BOSS_FLOOR_TO_ZONE.get(fl);
+    if (zone) {
+      keys.add(`boss:${zone}`);
+      keys.add(`inst:guild_clerk:${zone}`);
+      for (const npc of towerNpcs) keys.add(`special_clear:${npc.name}:${zone}`);
+    }
+  }
+  for (const line of state?.log || []) {
+    if (line.combatTactic?.crisis) keys.add(`rescue:${line.id}`);
+    if (line.role === 'system' && line.cityEvent) {
+      keys.add(`city:${line.cityEvent}`);
+    }
+    if (line.role === 'system' && line.worldEvent?.resolved) {
+      keys.add(`world:${line.worldEvent.id}`);
+    }
+    if (line.role === 'system' && line.jobAction && ['advance', 'awaken'].includes(line.jobAction)) {
+      keys.add(`job:${line.id}`);
+    }
+    if (line.role === 'system' && line.affinityEvent && ['insult', 'betrayal'].includes(line.affinityEvent)) {
+      keys.add(`conflict:${line.person}:${line.id}`);
+    }
+  }
+  const jobStage = state?.career?.stage || 0;
+  if (jobStage >= 2) keys.add(`job_stage:${state.career.jobId}:${jobStage}`);
+  for (const [placeId, prof] of Object.entries(RESIDENT_MAIL_PROFILES)) {
+    const seen = new Set((state?.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
+    if (prof.triggerEvents.some(ev => seen.has(ev))) keys.add(`resident:${placeId}`);
+  }
+  const clearedDeliveries = Object.values(state?.field?.quests || {}).filter(q => q?.status === 'claimed').length;
+  for (const milestone of [5, 20, 50]) {
+    if (clearedDeliveries >= milestone) keys.add(`inst:caravan:${milestone}`);
+  }
+  if (canaanUnlocked(state)) keys.add(`inst:canaan:${canaanSecretStage(state)}`);
+  return [...keys];
+}
+
+export function restoreMail(state) {
+  if (!state?.field) return false;
+  if (!state.field.mail) {
+    const mail = initialMail();
+    mail.meta.syncedAt = state.clock?.elapsedMinutes ?? 0;
+    // 이미 진행한 기존 슬롯은 과거 사건을 소급하지 않는다.
+    mail.meta.seededTriggers = collectCompletedTriggers(state);
+    state.field.mail = mail;
+    return true;
+  }
+  const m = state.field.mail;
+  if (!m.settings) m.settings = {frequency: '보통', institutions: true, useGuide: false, letterModel: 'scene'};
+  if (m.settings.letterModel === undefined) m.settings.letterModel = 'scene';
+  if (!Array.isArray(m.outbox)) m.outbox = [];
+  if (!Array.isArray(m.inbox)) m.inbox = [];
+  if (!Array.isArray(m.appointments)) m.appointments = [];
+  if (!plain(m.bodies)) m.bodies = {};
+  if (!plain(m.meta)) m.meta = {syncedAt: state.clock?.elapsedMinutes ?? 0, seededTriggers: [], lastSeenDay: {}};
+  if (!Array.isArray(m.meta.seededTriggers)) m.meta.seededTriggers = [];
+  if (!plain(m.meta.lastSeenDay)) m.meta.lastSeenDay = {};
+  return false;
+}
+
+export function mailState(state) {
+  if (!state?.field) return initialMail();
+  if (!state.field.mail) restoreMail(state);
+  return state.field.mail;
+}
+
+// ------------------------------------------------------------------ 우편 거점 · 배달 시간 · 삯
+
+function currentTowerFloor(state) {
+  const m = /^tower(\d+)$/u.exec(state?.place || '');
+  return m ? Number(m[1]) : null;
+}
+
+function hasOpenBaseHere(state, floor) {
+  const rooms = state?.tower?.specialRooms;
+  const room = Array.isArray(rooms)
+    ? rooms.find(r => r && r.floor === floor)
+    : (rooms?.[floor] || rooms?.[String(floor)]);
+  return Boolean(room && (room.type === 'outpost' || room.type === 'base') && (room.opened || room.visited || state.tower?.inRoom === floor));
+}
+
+function towerNpcStopHere(state, floor, npcId) {
+  const lists = [state?.tower?.npcPlacements, state?.tower?.regionalNpcStops];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    const stop = list.find(s => s && s.floor === floor && s.npcId === npcId && s.met);
+    if (stop) return true;
+  }
+  return false;
+}
+
+function hasRegisteredUpperPostbox(state, floor) {
+  const boxes = state?.tower?.npcState?.NPC07?.postboxes || state?.tower?.upperPostboxes || [];
+  return floor >= 101 && Array.isArray(boxes) && boxes.includes(floor);
+}
+
+export function postalContext(state) {
+  const place = state?.place || 'bellgate';
+  const hour = state?.clock ? worldTime(state).hour : 12;
+  if (place === 'promisehold') {
+    return {
+      canWrite: true, canSend: false, canReceive: false, inTower: false, surcharge: 0,
+      placeLabel: '약속굴', outpostName: '우편 불가',
+      ruleText: '약속굴에는 우편이 닿지 않는다. 가나안 간부 편지는 바깥의 가나안 게시판을 거친다.',
+    };
+  }
+  const floor = currentTowerFloor(state);
+  if (floor !== null && floor > 0) {
+    const present = new Set([state.encounter, ...(state.scenePeople || []), ...(state.partyMembers || [])].filter(Boolean));
+    if (hasOpenBaseHere(state, floor)) {
+      return {
+        canWrite: true, canSend: true, canReceive: true, inTower: true, surcharge: 0,
+        placeLabel: `${floor}층 · 임시 거점`, outpostName: '승강 바구니 우편',
+        ruleText: '연 임시 거점의 승강 바구니로 편지를 부치고 받을 수 있다.',
+      };
+    }
+    if (present.has('원새벽')) {
+      return {
+        canWrite: true, canSend: true, canReceive: true, inTower: true, surcharge: 0,
+        placeLabel: `${floor}층 · 원새벽`, outpostName: '원새벽 직송',
+        ruleText: '원새벽을 만난 층에서는 편지를 바로 부치고 받을 수 있다.',
+      };
+    }
+    if (state.tower?.npcRoom === 'NPC01' || towerNpcStopHere(state, floor, 'NPC01') || present.has('마고')) {
+      return {
+        canWrite: true, canSend: true, canReceive: false, inTower: true, surcharge: 2,
+        placeLabel: `${floor}층 · 마고의 수레`, outpostName: '마고 수레 (부치기 +2닢)',
+        ruleText: '마고의 수레에서 편지를 부칠 수 있다(삯 +2닢). 도착 우편은 0층 길드 우편함에서 기다린다.',
+      };
+    }
+    if (floor >= 101 && (state.tower?.npcRoom === 'NPC07' || towerNpcStopHere(state, floor, 'NPC07') || present.has('모로') || hasRegisteredUpperPostbox(state, floor))) {
+      return {
+        canWrite: true, canSend: true, canReceive: true, inTower: true, surcharge: 0,
+        placeLabel: `${floor}층 · 상층 우편함`, outpostName: '모로의 상층 우편함',
+        ruleText: '모로의 상층 우편함에서 편지를 부치고 받을 수 있다.',
+      };
+    }
+    return {
+      canWrite: true, canSend: false, canReceive: false, inTower: true, surcharge: 0,
+      placeLabel: placeById[place]?.name || `${floor}층`, outpostName: '쓰기만 가능 · 보관',
+      ruleText: '탑 안에서 쓴 편지는 「부칠 편지」로 보관된다. 도착한 우편은 0층 길드 우편함에서 기다린다.',
+    };
+  }
+  const outpost = outpostForPlace(place, hour);
+  return {
+    canWrite: true, canSend: true, canReceive: true, inTower: false, surcharge: 0,
+    placeLabel: `${placeById[place]?.name || place} · ${outpost.name}`,
+    outpostName: outpost.name,
+    ruleText: outpost.note,
+  };
+}
+
+// 두 장소 사이 걸어서 가는 최단 게임 이동 시간(분)
+function shortestWalkMinutes(fromId, toId) {
+  if (!fromId || !toId || fromId === toId) return 0;
+  if (!Object.hasOwn(placeById, fromId) || !Object.hasOwn(placeById, toId)) return 60;
+  const dist = new Map([[fromId, 0]]);
+  const queue = [fromId];
+  while (queue.length) {
+    queue.sort((a, b) => dist.get(a) - dist.get(b));
+    const cur = queue.shift();
+    if (cur === toId) return dist.get(cur);
+    const base = dist.get(cur);
+    for (const next of placeById[cur]?.exits || []) {
+      if (next === 'promisehold') continue;
+      const step = travelMinutes(cur, next, []);
+      const alt = base + (Number.isFinite(step) && step > 0 ? step : 30);
+      if (alt < (dist.get(next) ?? Infinity)) {
+        dist.set(next, alt);
+        if (!queue.includes(next)) queue.push(next);
+      }
+    }
+  }
+  return 180;
+}
+
+export function formatEtaRelative(state, targetElapsed) {
+  if (!state?.clock || !Number.isFinite(targetElapsed)) return '도착 예정 미정';
+  const nowDay = adventureDay(state.clock, state.clock.elapsedMinutes);
+  const futureClock = {...state.clock, elapsedMinutes: targetElapsed};
+  const futureDay = adventureDay(state.clock, targetElapsed);
+  const wt = worldTime({...state, clock: futureClock});
+  const diffDays = futureDay - nowDay;
+  const dayWord = diffDays <= 0 ? '오늘' : diffDays === 1 ? '내일' : diffDays === 2 ? '모레' : `${wt.month}월 ${wt.dayOfMonth}일`;
+  const part = wt.hour < 12 ? '아침쯤' : wt.hour < 17 ? '낮쯤' : '저녁쯤';
+  return `${dayWord} ${part}`;
+}
+
+export function canUseExpress(state) {
+  const known = partyRoster(state).known;
+  const met = known.includes('원새벽');
+  const mail = mailState(state);
+  const today = state?.clock ? adventureDay(state.clock) : 0;
+  const usedToday = mail.outbox.some(o => o.express && o.sentAt !== null && adventureDay(state.clock, o.sentAt) === today);
+  const aff = characterAffinities(state).get('원새벽');
+  const score = aff?.score ?? 0;
+  const fee = score >= MAIL_LIMITS.expressDiscountScore ? MAIL_LIMITS.expressFeeDiscount : MAIL_LIMITS.expressFeeBase;
+  return {
+    unlocked: met,
+    usedToday,
+    available: met && !usedToday,
+    fee,
+    reason: !met ? '원새벽을 만난 뒤에 쓸 수 있다.' : usedToday ? '오늘 특급 한도(1통)를 이미 썼다.' : '',
+  };
+}
+
+export function computeDelivery(state, {to, toKind, express = false}) {
+  const ctx = postalContext(state);
+  const now = state?.clock?.elapsedMinutes ?? 0;
+  if (express) {
+    const exp = canUseExpress(state);
+    const minutes = MAIL_LIMITS.expressMinutes;
+    return {
+      minutes,
+      fee: exp.fee + ctx.surcharge,
+      arriveAt: now + minutes,
+      etaLabel: formatEtaRelative(state, now + minutes),
+      destinationPlace: toKind === 'special' ? '탑 안 우편로' : (fixedMailProfile(to)?.receivePlace || 'bellgate'),
+      express: true,
+    };
+  }
+  const fromPlace = ctx.inTower ? 'tower0' : (state?.place || 'bellgate');
+  let minutes;
+  let baseFee;
+  let destPlace;
+  if (toKind === 'special') {
+    const npc = TOWER_NPC_BY_NAME.get(to);
+    const minFloor = npc?.floorRanges?.[0]?.[0] ?? 1;
+    minutes = minFloor >= 101 ? MAIL_LIMITS.topFloorMinutes : MAIL_LIMITS.upperFloorMinutes;
+    baseFee = 3;
+    destPlace = minFloor >= 101 ? '상층 우편함' : '0층 길드 승강 바구니';
+  } else {
+    const prof = fixedMailProfile(to);
+    destPlace = prof?.receivePlace || 'bellgate';
+    if (destPlace === 'tower38') {
+      minutes = MAIL_LIMITS.upperFloorMinutes;
+      baseFee = 3;
+    } else {
+      const targetPlaceId = destPlace === 'canaan_board' ? 'snowcrest' : destPlace;
+      const walk = shortestWalkMinutes(fromPlace, targetPlaceId);
+      minutes = Math.max(MAIL_LIMITS.minDeliveryMinutes, walk * 3);
+      // 거점 규칙 대기 가산: 네갈래 동쪽 고갯길(+24h unless sea-merchant 완료), 윤슬개(이틀 간격 배 대기)
+      const seenEvents = new Set((state?.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
+      const seaMerchantDone = seenEvents.has('sea-merchant') ||
+        Object.values(state?.field?.quests || {}).some(q => q && (q.id === 'sea-merchant' || q.id === 'quest.sea-merchant') && q.status === 'claimed');
+      if (EAST_PASS_PLACES.has(fromPlace) !== EAST_PASS_PLACES.has(targetPlaceId) && !seaMerchantDone) {
+        minutes += DAY_MINUTES;
+      }
+      if (fromPlace === 'glimmercove' || targetPlaceId === 'glimmercove') {
+        const curDay = state?.clock ? adventureDay(state.clock) : 0;
+        if (curDay % 2 === 1) minutes += DAY_MINUTES;
+      }
+      baseFee = TOWER_INNER_CITIES.has(targetPlaceId) ? 1 : 2;
+    }
+  }
+  const fee = baseFee + ctx.surcharge;
+  return {
+    minutes,
+    fee,
+    arriveAt: now + minutes,
+    etaLabel: formatEtaRelative(state, now + minutes),
+    destinationPlace: destPlace,
+    express: false,
+  };
+}
+
+// ------------------------------------------------------------------ 받는 이 목록 · 동봉 · 약속 후보
+
+export function hasMetTowerNpc(state, name) {
+  const npc = TOWER_NPC_BY_NAME.get(name);
+  if (!npc) return false;
+  if (name === '마고' && state?.tower?.magoMet) return true;
+  for (const list of [state?.tower?.npcPlacements, state?.tower?.regionalNpcStops]) {
+    if (Array.isArray(list) && list.some(s => s && s.met && s.npcId === npc.id)) return true;
+  }
+  const visits = state?.tower?.npcVisits?.[npc.id];
+  if ((typeof visits === 'number' && visits > 0) || (visits && visits.count > 0)) return true;
+  if (state?.tower?.npcRoom === npc.id) return true;
+  return (state?.log || []).some(l => l.person === name || l.speaker === name || l.npcId === npc.id || l.npcEncounter?.id === npc.id || l.npcEncounter?.name === name);
+}
+
+function lastContactDay(state, name) {
+  const mail = mailState(state);
+  let latest = mail.meta?.lastSeenDay?.[name] ?? 0;
+  for (const o of mail.outbox) {
+    if (o.to === name && o.sentAt !== null) latest = Math.max(latest, adventureDay(state.clock, o.sentAt));
+  }
+  for (const m of mail.inbox) {
+    if (m.from === name) latest = Math.max(latest, adventureDay(state.clock, m.arriveAt));
+  }
+  return latest;
+}
+
+function lastGreetingDay(state, name) {
+  const mail = mailState(state);
+  let latest = -999;
+  for (const m of mail.inbox) {
+    if (m.from === name && m.kind === 'greeting') {
+      latest = Math.max(latest, adventureDay(state.clock, m.sentAt));
+    }
+  }
+  return latest;
+}
+
+export function nextGreetingDaysRemaining(state, name) {
+  const mail = mailState(state);
+  const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
+  if (!Number.isFinite(freq.intervalMult)) return null;
+  const aff = characterAffinities(state).get(name);
+  const tier = mailTierRules(aff);
+  if (!tier.sendsGreeting) return null;
+  const today = state?.clock ? adventureDay(state.clock) : 0;
+  const needSilent = Math.max(1, Math.round(tier.silentDays * freq.intervalMult));
+  const needGap = Math.max(1, Math.round(tier.gapDays * freq.intervalMult));
+  const sinceContact = today - lastContactDay(state, name);
+  const sinceGreet = today - lastGreetingDay(state, name);
+  const waitSilent = Math.max(0, needSilent - sinceContact);
+  const waitGap = Math.max(0, needGap - sinceGreet);
+  return Math.max(waitSilent, waitGap);
+}
+
+export function eligibleMailRecipients(state) {
+  const roster = partyRoster(state);
+  const party = new Set(travellingParty(state));
+  const affinities = characterAffinities(state);
+  const mail = mailState(state);
+  const awaiting = new Set(
+    mail.outbox.filter(o => o.status === 'transit' || o.status === 'delivered').map(o => o.to)
+  );
+  const list = [];
+
+  for (const name of ALL_FIXED_MAIL_NAMES) {
+    if (!roster.known.includes(name) || party.has(name)) continue;
+    const aff = affinities.get(name) || {score: 0, stage: '얼굴만 아는 사이', confirmed: null, canApologize: false};
+    const prof = fixedMailProfile(name);
+    const deliv = computeDelivery(state, {to: name, toKind: 'fixed', express: false});
+    const rem = nextGreetingDaysRemaining(state, name);
+    const placeLabel = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
+      : prof.receivePlace === 'canaan_board' ? '가나안 게시판'
+      : (placeById[prof.receivePlace]?.name || prof.receivePlace);
+    list.push({
+      id: name,
+      name,
+      toKind: 'fixed',
+      stage: aff.confirmed === '연인' ? '연인' : aff.stage,
+      score: aff.score,
+      canApologize: Boolean(aff.canApologize),
+      awaitingReply: awaiting.has(name),
+      receivePlace: prof.receivePlace,
+      receivePlaceName: placeLabel,
+      nextGreetingDays: rem,
+      nextGreetingLabel: awaiting.has(name) ? '답장 대기 중'
+        : rem === null ? '안부 안 옴'
+        : rem === 0 ? '곧 안부 가능'
+        : `다음 안부까지 ${rem}일`,
+      fee: deliv.fee,
+      etaLabel: deliv.etaLabel,
+      minutes: deliv.minutes,
+    });
+  }
+
+  for (const name of ALL_TOWER_NPC_MAIL_NAMES) {
+    if (!hasMetTowerNpc(state, name)) continue;
+    const npc = TOWER_NPC_BY_NAME.get(name);
+    const deliv = computeDelivery(state, {to: name, toKind: 'special', express: false});
+    list.push({
+      id: name,
+      name,
+      toKind: 'special',
+      role: `${npc.role} · ${npc.floors}`,
+      stage: '탑 안 특별 인물',
+      score: null,
+      canApologize: false,
+      awaitingReply: awaiting.has(name),
+      receivePlace: deliv.destinationPlace,
+      receivePlaceName: deliv.destinationPlace,
+      nextGreetingDays: null,
+      nextGreetingLabel: awaiting.has(name) ? '답장 대기 중' : '안부 없음 (구역 완주 축하)',
+      fee: deliv.fee,
+      etaLabel: deliv.etaLabel,
+      minutes: deliv.minutes,
+    });
+  }
+
+  return list;
+}
+
+export function eligibleAppointmentPlaces(state, recipientName) {
+  if (FLOOR38_CAST.includes(recipientName)) {
+    return [{id: 'tower38', name: '38층 붉은 갓 장터'}];
+  }
+  const visited = state?.visited || ['bellgate'];
+  const out = [];
+  for (const id of visited) {
+    if (NON_APPOINTMENT_PLACES.has(id)) continue;
+    const place = placeById[id];
+    if (!place) continue;
+    if (Number.isInteger(place.towerFloor) && place.towerFloor > 0) continue;
+    out.push({id, name: place.name});
+  }
+  return out.length ? out : [{id: 'bellgate', name: '종문성'}];
+}
+
+export function eligibleAppointmentDays(state) {
+  const baseDay = state?.clock ? adventureDay(state.clock) : 0;
+  const days = [];
+  for (let d = MAIL_LIMITS.appointmentMinDays; d <= MAIL_LIMITS.appointmentMaxDays; d++) {
+    const targetElapsed = (state?.clock?.elapsedMinutes ?? 0) + d * DAY_MINUTES;
+    const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: targetElapsed}});
+    days.push({
+      day: baseDay + d,
+      offset: d,
+      label: `${wt.month}월 ${wt.dayOfMonth}일 (${d === 2 ? '이틀 뒤' : `${d}일 뒤`})`,
+      shortLabel: `${wt.month}월 ${wt.dayOfMonth}일`,
+    });
+  }
+  return days;
+}
+
+export function isGiftableMailItem(item) {
+  if (!item || !item.id) return false;
+  if (item.category === '의뢰품' || item.categoryId === 'quest' || item.wearSlot || item.bound) return false;
+  if (KEEPSAKE_IDS.has(item.id) || isReservedExpeditionReward(item.id) || reservedNpcItem(item.id)) return false;
+  if (item.id === 'item.town.canaan-waymark' || item.id === 'item.mago.bell') return false;
+  if (['date', 'companion-hp', 'confess', 'engage', 'marry'].includes(item.giftKind)) return false;
+  if (item.category === '기념품' && !(Number.isFinite(item.price) && item.price > 0) && !(Number.isFinite(item.giftBonus) && item.giftBonus > 0)) return false;
+  if (item.categoryId || item.category) {
+    return giftBonusForItem(item) > 0;
+  }
+  return true;
+}
+
+export function sentCountToday(state) {
+  const mail = mailState(state);
+  const today = state?.clock ? adventureDay(state.clock) : 0;
+  return mail.outbox.filter(o => o.sentAt !== null && adventureDay(state.clock, o.sentAt) === today).length;
+}
+
+// ------------------------------------------------------------------ 편지 쓰기 · 부치기 · 보관분 발송
+
+function addMailLog(state, text, letterMeta, extra = {}) {
+  state.log.push({
+    id: globalThis.crypto.randomUUID(),
+    role: 'system',
+    text,
+    place: state.place,
+    turn: state.turn,
+    letter: letterMeta,
+    ...extra,
+  });
+}
+
+export function composeMail(state, {to, toKind, text, extras = {}, express = false}, itemResolver = null) {
+  if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 편지를 쓸 수 있어.');
+  if (combatEngaged(state)) throw new Error('교전 중에는 편지를 쓸 수 없어.');
+  const mail = mailState(state);
+  const body = String(text || '').trim();
+  if (body.length < MAIL_LIMITS.minBody) throw new Error(`본문은 ${MAIL_LIMITS.minBody}자 이상 적어 줘.`);
+  if (body.length > MAIL_LIMITS.maxBody) throw new Error(`본문은 ${MAIL_LIMITS.maxBody}자 안으로 적어 줘.`);
+
+  const recipients = eligibleMailRecipients(state);
+  const target = recipients.find(r => r.id === to && r.toKind === toKind);
+  if (!target) throw new Error('지금 편지를 보낼 수 있는 받는 이가 아니야.');
+  if (target.awaitingReply) throw new Error(`${target.name}의 답장이 오기 전에는 한 통 더 보낼 수 없어.`);
+
+  const ctx = postalContext(state);
+  const isFixed = toKind === 'fixed';
+  const cleanExtras = {item: null, appointment: null, apology: false};
+
+  if (isFixed && extras) {
+    if (extras.item) {
+      const itemId = String(extras.item);
+      if ((state.items?.[itemId] || 0) < 1) throw new Error('가방에 동봉할 물건이 없어.');
+      const itemObj = itemResolver?.(itemId) || {id: itemId, name: itemId};
+      if (!isGiftableMailItem(itemObj)) throw new Error('의뢰품이나 팔 수 없는 기념품은 동봉할 수 없어.');
+      cleanExtras.item = {
+        id: itemId,
+        name: itemObj.name || itemId,
+        ...(itemObj.category ? {category: itemObj.category} : {}),
+        ...(itemObj.categoryId ? {categoryId: itemObj.categoryId} : {}),
+        ...(itemObj.subcategory ? {subcategory: itemObj.subcategory} : {}),
+        ...(Number.isFinite(itemObj.price) ? {price: itemObj.price} : {}),
+        ...(Number.isInteger(itemObj.giftBonus) ? {giftBonus: itemObj.giftBonus} : {}),
+        ...(itemObj.tasteTag ? {tasteTag: itemObj.tasteTag} : {}),
+        ...(itemObj.giftKind ? {giftKind: itemObj.giftKind} : {}),
+        ...(itemObj.bypassDailyCap ? {bypassDailyCap: true} : {}),
+      };
+    }
+    if (extras.appointment) {
+      const {place, day, slot} = extras.appointment;
+      const validPlaces = eligibleAppointmentPlaces(state, to);
+      if (!validPlaces.some(p => p.id === place)) throw new Error('약속 장소로 고를 수 없는 곳이야.');
+      const curDay = adventureDay(state.clock);
+      if (!Number.isSafeInteger(day) || day < curDay + MAIL_LIMITS.appointmentMinDays || day > curDay + MAIL_LIMITS.appointmentMaxDays) {
+        throw new Error('약속 날짜는 이틀 뒤부터 열나흘 뒤 사이로 골라 줘.');
+      }
+      if (!MAIL_SLOTS.some(s => s.id === slot)) throw new Error('약속 시간대를 확인해 줘.');
+      const hasExisting = mail.appointments.some(a => a.with === to && (a.status === 'proposed' || a.status === 'confirmed'));
+      if (hasExisting) throw new Error(`${to}과는 이미 잡힌 약속이 있어.`);
+      cleanExtras.appointment = {place, day, slot};
+    }
+    if (extras.apology) cleanExtras.apology = true;
+  }
+
+  const useExpress = Boolean(express);
+  if (useExpress) {
+    const exp = canUseExpress(state);
+    if (!exp.available) throw new Error(exp.reason);
+  }
+
+  const id = deterministicMailId(state.id, to, `out:${state.clock.elapsedMinutes}:${mail.outbox.length}`, mail.outbox.length);
+  const deliv = computeDelivery(state, {to, toKind, express: useExpress});
+
+  if (!ctx.canSend) {
+    // 탑 안(예외 거점 외) 또는 약속굴: 부칠 편지로 보관
+    const draft = {
+      id, to, toKind, text: body, extras: cleanExtras,
+      sentAt: null, arriveAt: null, express: useExpress,
+      status: 'draft', fromPlace: state.place, fee: deliv.fee,
+      replyScheduled: false,
+    };
+    mail.outbox.unshift(draft);
+    state.field.revision++;
+    addMailLog(state, `부칠 편지 보관 · ${to}에게 쓸 편지를 편지 가방에 넣어 두었다.`, {id, action: 'draft', to, toKind});
+    return {entry: draft, sent: false};
+  }
+
+  if (sentCountToday(state) >= MAIL_LIMITS.maxDailySend) {
+    throw new Error(`하루에 보낼 수 있는 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠어.`);
+  }
+  if ((state.field.coins || 0) < deliv.fee) {
+    throw new Error(`우편 삯(동화 ${deliv.fee}닢)이 부족해.`);
+  }
+
+  state.field.coins -= deliv.fee;
+  if (cleanExtras.item) {
+    state.items[cleanExtras.item.id] = Math.max(0, (state.items[cleanExtras.item.id] || 0) - 1);
+    if (state.items[cleanExtras.item.id] === 0) delete state.items[cleanExtras.item.id];
+  }
+
+  const now = state.clock.elapsedMinutes;
+  const entry = {
+    id, to, toKind, text: body, extras: cleanExtras,
+    sentAt: now, arriveAt: deliv.arriveAt, express: useExpress,
+    status: 'transit', fromPlace: state.place, fee: deliv.fee,
+    replyScheduled: false,
+  };
+  mail.outbox.unshift(entry);
+  state.field.revision++;
+  addMailLog(
+    state,
+    `편지 부침 · ${to}에게 ${useExpress ? '원새벽 특급으로 ' : ''}편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
+    {id, action: 'send', to, toKind, express: useExpress}
+  );
+  return {entry, sent: true};
+}
+
+export function dispatchDraftMail(state, outboxId, itemResolver = null) {
+  if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 편지를 부칠 수 있어.');
+  if (combatEngaged(state)) throw new Error('교전 중에는 편지를 부칠 수 없어.');
+  const ctx = postalContext(state);
+  if (!ctx.canSend) throw new Error(ctx.ruleText);
+  const mail = mailState(state);
+  const entry = mail.outbox.find(o => o.id === outboxId && o.status === 'draft');
+  if (!entry) throw new Error('보관된 편지를 찾을 수 없어.');
+  if (sentCountToday(state) >= MAIL_LIMITS.maxDailySend) {
+    throw new Error(`하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠어.`);
+  }
+  if (entry.express && !canUseExpress(state).available) {
+    throw new Error(canUseExpress(state).reason);
+  }
+  const deliv = computeDelivery(state, {to: entry.to, toKind: entry.toKind, express: entry.express});
+  if ((state.field.coins || 0) < deliv.fee) throw new Error(`우편 삯(동화 ${deliv.fee}닢)이 부족해.`);
+  if (entry.extras?.item) {
+    const itemId = entry.extras.item.id;
+    if ((state.items?.[itemId] || 0) < 1) throw new Error(`동봉할 물건(${entry.extras.item.name})이 가방에 없어.`);
+    const itemObj = itemResolver?.(itemId) || entry.extras.item;
+    if (!isGiftableMailItem(itemObj)) throw new Error('동봉할 수 없는 물건이야.');
+    state.items[itemId] -= 1;
+    if (state.items[itemId] <= 0) delete state.items[itemId];
+  }
+  state.field.coins -= deliv.fee;
+  const now = state.clock.elapsedMinutes;
+  entry.sentAt = now;
+  entry.arriveAt = deliv.arriveAt;
+  entry.fromPlace = state.place;
+  entry.fee = deliv.fee;
+  entry.status = 'transit';
+  state.field.revision++;
+  addMailLog(
+    state,
+    `보관 편지 부침 · ${entry.to}에게 편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
+    {id: entry.id, action: 'send', to: entry.to, toKind: entry.toKind, express: entry.express}
+  );
+  return entry;
+}
+
+export function deleteDraftMail(state, outboxId) {
+  const mail = mailState(state);
+  const idx = mail.outbox.findIndex(o => o.id === outboxId && o.status === 'draft');
+  if (idx < 0) return false;
+  mail.outbox.splice(idx, 1);
+  state.field.revision++;
+  return true;
+}
+
+// ------------------------------------------------------------------ 수신 · 답장 · 안부 · 계기 · 주민 · 기관 동기화
+
+function pushInboxOnce(state, entry) {
+  const mail = mailState(state);
+  if (mail.inbox.some(m => m.id === entry.id)) return false;
+  mail.inbox.unshift(entry);
+  return true;
+}
+
+function npcBusyUntil(state, name) {
+  const sched = state?.career?.npcActivities?.scheduled || [];
+  let maxEnd = 0;
+  for (const goal of sched) {
+    if (Array.isArray(goal.names) && goal.names.includes(name) && Number.isFinite(goal.finishAt)) {
+      maxEnd = Math.max(maxEnd, goal.finishAt);
+    }
+  }
+  return maxEnd;
+}
+
+function decideAppointmentAcceptance(state, to, appt, aff) {
+  const score = aff?.score ?? 0;
+  if (FLOOR38_CAST.includes(to)) {
+    return appt.place === 'tower38' && score >= 30;
+  }
+  const cast = CAST_BY_NAME.get(to);
+  const isHaunt = Boolean(cast?.haunts?.includes(appt.place) || cast?.hometown?.place === appt.place || fixedMailProfile(to)?.receivePlace === appt.place);
+  if (isHaunt) return score >= 30;
+  return score >= 60;
+}
+
+function formatDayLabel(state, dayIndex) {
+  const elapsed = Math.max(0, dayIndex * DAY_MINUTES);
+  const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: elapsed}});
+  return `${wt.month}월 ${wt.dayOfMonth}일`;
+}
+
+function processOutboxDeliveries(state, now, itemResolver) {
+  const mail = mailState(state);
+  const affinities = characterAffinities(state);
+
+  for (const out of mail.outbox) {
+    if (out.status !== 'transit' || out.arriveAt === null || out.arriveAt > now) continue;
+
+    // 1) 동봉 선물 도착 시 선물 규칙 정산 (고정 인물만)
+    let giftSummary = '';
+    if (out.toKind === 'fixed' && out.extras?.item && !out.giftSettled) {
+      out.giftSettled = true;
+      const itemObj = {...out.extras.item, ...(itemResolver?.(out.extras.item.id) || {})};
+      const basePoints = giftBonusForItem(itemObj) || 2;
+      const block = giftBlockForTarget(state, itemObj, out.to);
+      if (!block) {
+        const res = resolveGiftPresentation(state, itemObj, out.to, basePoints);
+        const reaction = res.extra?.giftAction?.reaction || 'neutral';
+        const reactionText = reaction === 'love' ? '매우 기뻐함'
+          : reaction === 'like' ? '좋아함'
+          : reaction === 'dislike' ? '별로 좋아하지 않음'
+          : '선물 정산';
+        giftSummary = `동봉한 ${itemObj.name}을(를) 받았다 (${reactionText})`;
+        addMailLog(
+          state,
+          `편지 동봉 선물 · ${out.to}에게 ${itemObj.name}이(가) 닿았다 (${reactionText}).`,
+          {id: out.id, action: 'gift', to: out.to},
+          res.extra || {}
+        );
+      } else {
+        giftSummary = `동봉한 ${itemObj.name}을(를) 받았다`;
+      }
+    }
+
+    // 2) 적대(-60 이하)면 뜯지 않은 채 반송
+    const aff = out.toKind === 'fixed' ? affinities.get(out.to) : null;
+    if (out.toKind === 'fixed' && (aff?.score ?? 0) <= -60) {
+      out.status = 'returned';
+      out.returnedReason = '받지 않음 (호감 −60 이하 · 뜯지 않은 채 돌아옴)';
+      addMailLog(state, `편지 반송 · ${out.to}에게 보낸 편지가 「받지 않음」 표식과 함께 돌아왔다.`, {id: out.id, action: 'return', to: out.to});
+      continue;
+    }
+
+    out.status = 'delivered';
+    if (out.replyScheduled) continue;
+    out.replyScheduled = true;
+
+    // 3) 답장 생성 예약
+    const isFixed = out.toKind === 'fixed';
+    const prof = isFixed ? fixedMailProfile(out.to) : towerNpcMailProfile(out.to);
+    const tier = isFixed ? mailTierRules(aff) : {replyMult: 1, tone: '친근'};
+    const baseHours = prof?.replyHours || 8;
+    const writeMinutes = Math.max(60, Math.round(baseHours * 60 * tier.replyMult));
+    const busyUntil = isFixed ? npcBusyUntil(state, out.to) : 0;
+    const replySentAt = Math.max(out.arriveAt, busyUntil) + writeMinutes;
+    const returnDuration = out.express ? MAIL_LIMITS.expressMinutes : Math.max(MAIL_LIMITS.minDeliveryMinutes, (out.arriveAt - out.sentAt));
+    const replyArriveAt = replySentAt + returnDuration;
+
+    const must = [];
+    if (giftSummary) must.push(giftSummary);
+    if (out.extras?.apology) must.push('등반자의 사과를 받았다');
+    if (!isFixed && prof?.nextFloorHint) must.push(prof.nextFloorHint);
+
+    let replyAppt = null;
+    if (isFixed && out.extras?.appointment) {
+      const accepted = decideAppointmentAcceptance(state, out.to, out.extras.appointment, aff);
+      const dayText = formatDayLabel(state, out.extras.appointment.day);
+      const placeName = placeById[out.extras.appointment.place]?.name || out.extras.appointment.place;
+      if (accepted) {
+        let finalDay = out.extras.appointment.day;
+        if (busyUntil > out.arriveAt && adventureDay(state.clock, busyUntil) >= finalDay) {
+          finalDay = Math.min(adventureDay(state.clock) + 14, adventureDay(state.clock, busyUntil) + 1);
+          must.push(`독립 활동 때문에 약속을 ${formatDayLabel(state, finalDay)} ${out.extras.appointment.slot} · ${placeName}으로 미루어 수락했다`);
+        } else {
+          must.push(`${dayText} ${out.extras.appointment.slot} ${placeName}에서 만나자는 약속을 수락했다`);
+        }
+        replyAppt = {
+          id: `appt-${hash32(state.id + '|' + out.id).toString(16)}`,
+          with: out.to,
+          place: out.extras.appointment.place,
+          day: finalDay,
+          slot: out.extras.appointment.slot,
+          status: 'confirmed',
+        };
+      } else {
+        must.push(`${dayText} ${out.extras.appointment.slot} ${placeName} 약속은 사정상 어렵다고 정중히 거절했다`);
+      }
+    }
+
+    // 선물 답례 1회 (고정 인물, 동봉 선물을 처음 받았을 때)
+    let enclosed = null;
+    const giftReturnKey = `gift_return:${out.to}`;
+    if (isFixed && out.extras?.item && !mail.meta.seededTriggers.includes(giftReturnKey) && (aff?.score ?? 0) >= 10) {
+      mail.meta.seededTriggers.push(giftReturnKey);
+      const specId = TOWN_SPECIALTY_GIFT_BY_PLACE[prof.receivePlace] || 'item.gift.wildflower';
+      enclosed = {id: specId, reason: '선물 답례'};
+    }
+
+    const fromPlaceId = isFixed ? prof.receivePlace : (TOWER_NPC_BY_NAME.get(out.to)?.floors || '탑 안');
+    const fromPlaceLabel = fromPlaceId === 'tower38' ? '38층 붉은 갓 장터'
+      : fromPlaceId === 'canaan_board' ? '가나안 게시판'
+      : (placeById[fromPlaceId]?.name ? `${placeById[fromPlaceId].name} · ${outpostForPlace(fromPlaceId).name}` : fromPlaceId);
+
+    const replyId = deterministicMailId(state.id, out.to, `reply:${out.id}`, 0);
+    pushInboxOnce(state, {
+      id: replyId,
+      kind: 'reply',
+      from: out.to,
+      fromKind: out.toKind,
+      fromPlace: fromPlaceLabel,
+      cause: `reply:${out.id}`,
+      sentAt: replySentAt,
+      arriveAt: replyArriveAt,
+      must,
+      enclosed,
+      appointment: replyAppt,
+      openedAt: null,
+      envelopeDesc: prof?.envelope || '단정하게 접힌 답장 봉투다.',
+      replyToOutboxId: out.id,
+      apologyReply: Boolean(out.extras?.apology),
+      tone: tier.tone,
+      express: out.express,
+    });
+  }
+
+  // 도착한 답장이 있으면 해당 outbox 상태를 replied로 갱신
+  for (const out of mail.outbox) {
+    if (out.status === 'delivered') {
+      const reply = mail.inbox.find(m => m.replyToOutboxId === out.id && m.arriveAt <= now);
+      if (reply) out.status = 'replied';
+    }
+  }
+}
+
+function markTrigger(mail, key) {
+  if (mail.meta.seededTriggers.includes(key)) return false;
+  mail.meta.seededTriggers.push(key);
+  return true;
+}
+
+function triggerLettersToday(state, today) {
+  const mail = mailState(state);
+  return mail.inbox.filter(m => m.kind === 'event' && adventureDay(state.clock, m.sentAt) === today).length;
+}
+
+function processTriggerLetters(state, now, today) {
+  const mail = mailState(state);
+  if (triggerLettersToday(state, today) >= 1) return;
+  const affinities = characterAffinities(state);
+  const roster = partyRoster(state);
+  const party = new Set(travellingParty(state));
+  const seenEvents = new Set((state.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
+
+  const trySendEvent = (key, sender, cause, must, delayMinutes = 180) => {
+    if (triggerLettersToday(state, today) >= 1) return false;
+    if (!FIXED_SET.has(sender) || party.has(sender)) return false;
+    if (!markTrigger(mail, key)) return false;
+    const prof = fixedMailProfile(sender);
+    const placeName = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
+      : prof.receivePlace === 'canaan_board' ? '가나안 게시판'
+      : `${placeById[prof.receivePlace]?.name || prof.receivePlace} · ${outpostForPlace(prof.receivePlace).name}`;
+    const id = deterministicMailId(state.id, sender, cause, 0);
+    return pushInboxOnce(state, {
+      id, kind: 'event', from: sender, fromKind: 'fixed', fromPlace: placeName, cause,
+      sentAt: now, arriveAt: now + delayMinutes,
+      must, enclosed: null, appointment: null, openedAt: null,
+      envelopeDesc: prof.envelope,
+      tone: mailTierRules(affinities.get(sender)).tone,
+    });
+  };
+
+  // 1) 구역 보스 격퇴 → 호감 30+ 헤어진 동료 또는 최고 호감 인물
+  for (const fl of state.tower?.clearedFloors || []) {
+    const zone = BOSS_FLOOR_TO_ZONE.get(fl);
+    if (!zone) continue;
+    const key = `boss:${zone}`;
+    if (mail.meta.seededTriggers.includes(key)) continue;
+    const floorObj = FLOOR_BY_NUM.get(fl);
+    const candidates = ALL_FIXED_MAIL_NAMES
+      .filter(n => roster.known.includes(n) && !party.has(n) && (affinities.get(n)?.score ?? 0) >= 30)
+      .sort((a, b) => (affinities.get(b)?.score ?? 0) - (affinities.get(a)?.score ?? 0));
+    if (candidates.length) {
+      if (trySendEvent(key, candidates[0], key, [`길드 게시로 ${floorObj?.zoneName || zone} ${fl}층 보스를 넘었다는 소식을 들었다`], 240)) return;
+    }
+  }
+
+  // 2) 위기 철수로 구조됨 → 연인·절친(90+)
+  const rescueLine = (state.log || []).findLast(l => l.combatTactic?.crisis);
+  if (rescueLine && !mail.meta.seededTriggers.includes(`rescue:${rescueLine.id}`)) {
+    const close = ALL_FIXED_MAIL_NAMES
+      .filter(n => roster.known.includes(n) && !party.has(n) && ((affinities.get(n)?.score ?? 0) >= 90 || affinities.get(n)?.confirmed === '연인'))
+      .sort((a, b) => (affinities.get(b)?.score ?? 0) - (affinities.get(a)?.score ?? 0));
+    if (close.length) {
+      if (trySendEvent(`rescue:${rescueLine.id}`, close[0], `rescue:${rescueLine.id}`, ['구난소 종 소식을 듣고 위기 철수로 구조됐다는 소식을 들었다'], DAY_MINUTES)) return;
+    }
+  }
+
+  // 3) 고향 마을 고유 사건 해결 → 그 마을이 고향인 인물 (만난 적 있음)
+  for (const cast of castCanon) {
+    const home = cast.hometown?.place;
+    if (!home || !roster.known.includes(cast.name) || party.has(cast.name)) continue;
+    const profRes = RESIDENT_MAIL_PROFILES[home];
+    if (!profRes) continue;
+    const solved = profRes.triggerEvents.find(ev => seenEvents.has(ev));
+    if (!solved) continue;
+    const key = `home_event:${cast.name}:${home}`;
+    if (mail.meta.seededTriggers.includes(key)) continue;
+    if (trySendEvent(key, cast.name, key, [`고향 ${profRes.placeName}에서 등반자 이름을 들었다`], 360)) return;
+  }
+
+  // 4) 갈등(모욕·배신) 기록 3일 뒤, 호감 > -60
+  for (const line of state.log || []) {
+    if (line.role !== 'system' || !['insult', 'betrayal'].includes(line.affinityEvent) || !line.person) continue;
+    const key = `conflict:${line.person}:${line.id}`;
+    if (mail.meta.seededTriggers.includes(key)) continue;
+    const score = affinities.get(line.person)?.score ?? 0;
+    if (score <= -60 || party.has(line.person)) continue;
+    if (trySendEvent(key, line.person, key, ['둘 사이에 갈등이 있었다. 먼저 손을 내밀지 따질지는 인물의 성격대로 쓴다'], 3 * DAY_MINUTES)) return;
+  }
+}
+
+function processResidentLetters(state, now) {
+  const mail = mailState(state);
+  const seenEvents = new Set((state.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
+  for (const [placeId, prof] of Object.entries(RESIDENT_MAIL_PROFILES)) {
+    const key = `resident:${placeId}`;
+    if (mail.meta.seededTriggers.includes(key)) continue;
+    const solved = prof.triggerEvents.find(ev => seenEvents.has(ev));
+    if (!solved) continue;
+    markTrigger(mail, key);
+    const id = deterministicMailId(state.id, prof.sender, key, 0);
+    pushInboxOnce(state, {
+      id,
+      kind: 'resident',
+      from: prof.sender,
+      fromKind: 'resident',
+      fromPlace: prof.placeName,
+      cause: key,
+      sentAt: now,
+      arriveAt: now + 360,
+      must: [`${prof.placeName}의 사건(${solved})을 끝까지 도와주어 감사하다`, prof.custom],
+      enclosed: null,
+      appointment: null,
+      openedAt: null,
+      envelopeDesc: prof.envelope,
+      tone: '소박하고 서툰 감사',
+    });
+  }
+}
+
+function processTowerNpcCelebrations(state, now) {
+  const mail = mailState(state);
+  const cleared = new Set(state.tower?.clearedFloors || []);
+  for (const npc of towerNpcs) {
+    if (!hasMetTowerNpc(state, npc.name)) continue;
+    const prof = towerNpcMailProfile(npc.name);
+    for (const [minFl, maxFl] of npc.floorRanges) {
+      for (const [bossFl, zone] of BOSS_FLOOR_TO_ZONE.entries()) {
+        if (bossFl < minFl || bossFl > maxFl || !cleared.has(bossFl)) continue;
+        const key = `special_clear:${npc.name}:${zone}`;
+        if (mail.meta.seededTriggers.includes(key)) continue;
+        // 인물당 구역 완주 축하 1회
+        if (mail.inbox.some(m => m.from === npc.name && m.kind === 'event')) continue;
+        markTrigger(mail, key);
+        const floorObj = FLOOR_BY_NUM.get(bossFl);
+        const id = deterministicMailId(state.id, npc.name, key, 0);
+        pushInboxOnce(state, {
+          id,
+          kind: 'event',
+          from: npc.name,
+          fromKind: 'special',
+          fromPlace: npc.floors,
+          cause: key,
+          sentAt: now,
+          arriveAt: now + (minFl >= 101 ? MAIL_LIMITS.topFloorMinutes : MAIL_LIMITS.upperFloorMinutes),
+          must: [`${floorObj?.zoneName || zone}(${bossFl}층) 완주를 축하한다`, prof.nextFloorHint],
+          enclosed: null,
+          appointment: null,
+          openedAt: null,
+          envelopeDesc: prof.envelope,
+          tone: '반가움',
+        });
+        break;
+      }
+    }
+  }
+}
+
+function processInstitutionMail(state, now) {
+  const mail = mailState(state);
+  if (!mail.settings.institutions) return;
+  const affinities = characterAffinities(state);
+  const playerName = state.player?.name || '등반자';
+  const dateText = formatDayLabel(state, adventureDay(state.clock, now));
+
+  const pushInst = (profKey, triggerKey, subject, must, templateParagraphs = null) => {
+    if (!markTrigger(mail, triggerKey)) return;
+    const prof = INSTITUTION_MAIL_PROFILES[profKey];
+    const id = deterministicMailId(state.id, prof.sender, triggerKey, 0);
+    const entry = {
+      id,
+      kind: prof.kind,
+      from: prof.sender,
+      fromKind: 'institution',
+      fromPlace: prof.fromPlace,
+      cause: triggerKey,
+      instId: profKey,
+      sentAt: now,
+      arriveAt: now + (prof.modelWritten ? 180 : 60),
+      must,
+      enclosed: null,
+      appointment: null,
+      openedAt: null,
+      envelopeDesc: prof.envelope,
+      formal: {sender: prof.sender, recipient: `등반자 ${playerName}`, subject, date: dateText},
+      tone: '공문',
+    };
+    pushInboxOnce(state, entry);
+    // 통지(원고 서식)는 모델 호출 없이 원고를 즉시 보관해 둔다.
+    if (!prof.modelWritten && templateParagraphs) {
+      mail.bodies[id] = {
+        greeting: `등반자 ${playerName} 귀하,`,
+        paragraphs: templateParagraphs,
+        closing: '통지는 별도 회신이 필요하지 않습니다.',
+        signature: prof.sender,
+        postscript: '',
+        gist: subject.slice(0, 60),
+        source: 'template',
+        provider: '',
+        model: '',
+        writtenAt: now,
+      };
+    }
+  };
+
+  // 1) 0층 길드 서기 — 구역 완주
+  for (const fl of state.tower?.clearedFloors || []) {
+    const zone = BOSS_FLOOR_TO_ZONE.get(fl);
+    if (!zone) continue;
+    const floorObj = FLOOR_BY_NUM.get(fl);
+    pushInst(
+      'guild_clerk',
+      `inst:guild_clerk:${zone}`,
+      `${floorObj?.zoneName || zone} (${fl}층) 구역 완주 등재 축하`,
+      [`귀환 장부에 ${floorObj?.zoneName || zone} ${fl}층 완주 기록이 등재되었다`]
+    );
+  }
+
+  // 2) 종루와 구난소 (첫 구조 서한 1회) & 0층 길드 회계 (구조비 통지)
+  const crisisLines = (state.log || []).filter(l => l.combatTactic?.crisis);
+  if (crisisLines.length > 0) {
+    pushInst(
+      'rescue',
+      'inst:rescue:first',
+      '위기 철수 구조 확인 및 안부 서한',
+      ['첫 위기 철수 구조가 무사히 마쳐졌다. 다음 원정 전 장비를 점검하길 권한다']
+    );
+    const lastCrisis = crisisLines.at(-1);
+    pushInst(
+      'guild_acct',
+      `inst:guild_acct:${lastCrisis.id}`,
+      '위기 철수 구조비 정산 내역 통지',
+      ['구조비 정산 완료'],
+      [
+        `${dateText} 원정 위기 철수 시 집행된 구난소 구조비 정산 내역을 통지합니다.`,
+        '· 집행 구분: 0층 길드 구난소 구조비 (정산 완료 · 추가 납부 없음)',
+      ]
+    );
+  }
+
+  // 3) 주민회 위새봄 — 종루 소식 결말 참여
+  for (const line of state.log || []) {
+    if (line.role === 'system' && line.worldEvent?.resolved) {
+      const bonus = (affinities.get('위새봄')?.score ?? 0) >= 30 ? '위새봄과 호감 30 이상이므로 여백(추신)에 사담 한 줄을 붙인다' : '';
+      pushInst(
+        'council',
+        `world:${line.worldEvent.id}`,
+        `종루 소식 「${line.worldEvent.title || line.worldEvent.id}」 결말 등재 확인`,
+        [`종루 소식 결말에 참여해 주어 감사하다`, ...(bonus ? [bonus] : [])]
+      );
+    }
+  }
+
+  // 4) 상단과 운송 조합 — 의뢰 5·20·50회 감사장 통지
+  const claimedQuests = Object.values(state.field?.quests || {}).filter(q => q?.status === 'claimed').length;
+  for (const count of [5, 20, 50]) {
+    if (claimedQuests >= count) {
+      pushInst(
+        'caravan',
+        `inst:caravan:${count}`,
+        `의뢰 누적 ${count}회 달성 감사장`,
+        [`누적 ${count}회 달성 감사`],
+        [
+          `상단과 운송 조합을 대표하여 등반자 ${playerName} 님의 의뢰 ${count}회 완수에 깊이 감사드립니다.`,
+          `앞으로도 탑 안팎의 물자와 소식이 안전히 오가길 기원합니다.`,
+        ]
+      );
+    }
+  }
+
+  // 5) 백종 수도회 — 눈마루 고유 사건 완료
+  const seenEvents = new Set((state.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
+  if (seenEvents.has('saint-record')) {
+    pushInst(
+      'abbey',
+      'inst:abbey:snowcrest',
+      '눈마루 대성당 기록 확인에 대한 감사 서한',
+      ['눈마루의 고유 사건을 끝까지 살펴 주어 백종 수도회를 대표해 감사한다']
+    );
+  }
+
+  // 6) 가나안 회람 — 약속굴을 연 등반자만 (비밀 단계 준수)
+  if (canaanUnlocked(state)) {
+    const stage = canaanSecretStage(state);
+    pushInst(
+      'canaan',
+      `inst:canaan:${stage}`,
+      `가나안 겨울 회람 (${stage}단계)`,
+      [`가나안의 열린 단계(${stage}/5) 범위 안에서 겨울 쉼터의 근황을 전한다`]
+    );
+  }
+
+  // 7) 뒤뜰 관리인 통지 — 뒤뜰이 열려 있고 7일 이상 비웠을 때
+  const yard = state.tower?.yard;
+  if (yard && state.tower?.clearedFloors?.includes(10)) {
+    const lastYardDay = Math.max(0, yard.fetchDay ?? 0, ...(yard.plots || []).map(p => p.wet ?? 0));
+    const curDay = adventureDay(state.clock, now);
+    if (curDay - lastYardDay >= 7 && (yard.plots || []).some(p => p.seed)) {
+      pushInst(
+        'yard_keeper',
+        `inst:yard_keeper:${Math.floor(curDay / 7)}`,
+        '0층 뒤뜰 작물·고양이 방 근황 쪽지',
+        ['뒤뜰을 7일 넘게 비움'],
+        [
+          '등반자님께서 일주일 넘게 바쁘신 듯하여 뒤뜰 관리인이 대신 안부 쪽지를 남깁니다.',
+          '작물은 시들지 않고 그대로 자라고 있으며, 고양이들도 둥지 방에서 잘 지내고 있습니다. 편하실 때 0층 뒤뜰이나 마을에서 들러 주세요.',
+        ]
+      );
+    }
+  }
+}
+
+function processGreetingLetters(state, now, today) {
+  const mail = mailState(state);
+  const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
+  if (!Number.isFinite(freq.intervalMult) || freq.dailyCap <= 0) return;
+
+  // 안 뜯은 안부가 3통이면 새 안부를 보내지 않는다.
+  const unopenedGreetings = mail.inbox.filter(m => m.kind === 'greeting' && !m.openedAt).length;
+  if (unopenedGreetings >= MAIL_LIMITS.maxUnopenedGreetings) return;
+
+  // 슬롯 전체 안부 상한 (보통 하루 1통, 많이 하루 2통, 적게 이틀 1통)
+  const recentWindowCount = mail.inbox.filter(m =>
+    m.kind === 'greeting' && (today - adventureDay(state.clock, m.sentAt)) < freq.capDays
+  ).length;
+  if (recentWindowCount >= freq.dailyCap) return;
+
+  const roster = partyRoster(state);
+  const party = new Set(travellingParty(state));
+  const affinities = characterAffinities(state);
+
+  const candidates = [];
+  for (const name of ALL_FIXED_MAIL_NAMES) {
+    if (!roster.known.includes(name) || party.has(name)) continue;
+    const aff = affinities.get(name);
+    const tier = mailTierRules(aff);
+    if (!tier.sendsGreeting) continue;
+    const rem = nextGreetingDaysRemaining(state, name);
+    if (rem === null || rem > 0) continue;
+    candidates.push({
+      name,
+      score: aff?.score ?? 0,
+      isLover: aff?.confirmed === '연인',
+      tie: hash32(`${state.id}|greeting|${today}|${name}`),
+    });
+  }
+  if (!candidates.length) return;
+
+  // 호감 높은 인물 우선, 동점이면 슬롯+날짜 고정 해시로 결정
+  candidates.sort((a, b) => (Number(b.isLover) - Number(a.isLover)) || (b.score - a.score) || (a.tie - b.tie));
+  const quota = freq.dailyCap - recentWindowCount;
+
+  for (const chosen of candidates.slice(0, quota)) {
+    const prof = fixedMailProfile(chosen.name);
+    const aff = affinities.get(chosen.name);
+    const tier = mailTierRules(aff);
+    const placeId = prof.receivePlace;
+    const placeName = placeId === 'tower38' ? '38층 붉은 갓 장터'
+      : placeId === 'canaan_board' ? '가나안 게시판'
+      : `${placeById[placeId]?.name || placeId} · ${outpostForPlace(placeId).name}`;
+
+    // 호감 60 이상 첫 안부에 지역 특산품 1회 동봉
+    let enclosed = null;
+    const specKey = `greeting_spec:${chosen.name}`;
+    if (chosen.score >= 60 && !mail.meta.seededTriggers.includes(specKey)) {
+      mail.meta.seededTriggers.push(specKey);
+      enclosed = {id: TOWN_SPECIALTY_GIFT_BY_PLACE[placeId] || 'item.gift.wildflower', reason: '지역 특산품'};
+    }
+
+    // 호감 60 이상이고 진행 중 약속이 없으면 1/2 확률(고정 해시)로 만날 약속 제안
+    let proposedAppt = null;
+    const hasAppt = mail.appointments.some(a => a.with === chosen.name && (a.status === 'proposed' || a.status === 'confirmed'));
+    if (chosen.score >= 60 && !hasAppt && (chosen.tie % 2 === 0)) {
+      const apptPlace = FLOOR38_CAST.includes(chosen.name) ? 'tower38'
+        : (placeId === 'canaan_board' ? 'snowcrest' : placeId);
+      if (Object.hasOwn(placeById, apptPlace)) {
+        const slot = MAIL_SLOTS[chosen.tie % MAIL_SLOTS.length].id;
+        proposedAppt = {
+          id: `appt-${hash32(`${state.id}|prop|${today}|${chosen.name}`).toString(16)}`,
+          with: chosen.name,
+          place: apptPlace,
+          day: today + 3 + (chosen.tie % 4),
+          slot,
+          status: 'proposed',
+        };
+      }
+    }
+
+    const cause = `greeting:${today}`;
+    const id = deterministicMailId(state.id, chosen.name, cause, 0);
+    const must = ['요즘 잘 지내는지 안부를 묻는다'];
+    if (enclosed) must.push('작은 지역 특산품을 함께 넣었다');
+    if (proposedAppt) {
+      must.push(`${formatDayLabel(state, proposedAppt.day)} ${proposedAppt.slot}에 ${placeById[proposedAppt.place]?.name || proposedAppt.place}에서 만나자고 청했다`);
+    }
+    pushInboxOnce(state, {
+      id,
+      kind: 'greeting',
+      from: chosen.name,
+      fromKind: 'fixed',
+      fromPlace: placeName,
+      cause,
+      sentAt: now,
+      arriveAt: now + 180,
+      must,
+      enclosed,
+      appointment: proposedAppt,
+      openedAt: null,
+      envelopeDesc: prof.envelope,
+      tone: tier.tone,
+    });
+  }
+}
+
+function processAppointments(state, now, today) {
+  const mail = mailState(state);
+  const wt = worldTime(state);
+  for (const appt of mail.appointments) {
+    if (appt.status !== 'confirmed') continue;
+    const slotInfo = MAIL_SLOTS.find(s => s.id === appt.slot) || MAIL_SLOTS[1];
+    // 약속 날 + 시간대에 약속 장소에 도착했으면 인물이 반드시 나와 만남이 성사된다.
+    if (today === appt.day && state.place === appt.place && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour) {
+      appt.status = 'done';
+      appt.note = `${formatDayLabel(state, appt.day)} ${appt.slot} 약속한 자리에서 만났다 (호감 +2).`;
+      if (!state.scenePeople.includes(appt.with) && !state.partyMembers.includes(appt.with)) {
+        state.scenePeople.push(appt.with);
+      }
+      if (!state.encounter) state.encounter = appt.with;
+      addMailLog(
+        state,
+        `약속 만남 · ${placeById[appt.place]?.name || appt.place}에서 약속한 ${appt.with}을(를) 만났다.`,
+        {id: appt.id, action: 'appointment-met', with: appt.with},
+        {cityEvent: `mail-appt:${appt.id}`, people: [appt.with]}
+      );
+      continue;
+    }
+    // 약속 시간대가 지나면 벌칙 없이 「기다리다 간다」 쪽지만 남는다.
+    if (today > appt.day || (today === appt.day && wt.hour >= slotInfo.endHour)) {
+      appt.status = 'missed';
+      appt.note = '거점에 「기다리다 간다」는 쪽지가 남아 있다. (벌칙 없음)';
+      addMailLog(
+        state,
+        `약속 쪽지 · ${appt.with}이(가) ${placeById[appt.place]?.name || appt.place} 거점에 「기다리다 간다」는 쪽지를 남겼다.`,
+        {id: appt.id, action: 'appointment-missed', with: appt.with}
+      );
+    }
+  }
+}
+
+/**
+ * 시간 경과·이동·편지함 열기 시 호출한다. 턴을 쓰지 않으며 결정론적으로 편지와 약속을 정산한다.
+ */
+export function syncMailState(state, itemResolver = null) {
+  if (!state?.field || !state.clock) return false;
+  restoreMail(state);
+  const mail = state.field.mail;
+  const now = state.clock.elapsedMinutes;
+  const today = adventureDay(state.clock, now);
+  mail.meta.lastSeenDay ??= {};
+  for (const person of [state.encounter, ...(state.scenePeople || []), ...(state.partyMembers || [])]) {
+    if (person && FIXED_SET.has(person)) {
+      mail.meta.lastSeenDay[person] = Math.max(mail.meta.lastSeenDay[person] || 0, today);
+    }
+  }
+
+  processOutboxDeliveries(state, now, itemResolver);
+  processTriggerLetters(state, now, today);
+  processResidentLetters(state, now);
+  processTowerNpcCelebrations(state, now);
+  processInstitutionMail(state, now);
+  processGreetingLetters(state, now, today);
+  processAppointments(state, now, today);
+
+  mail.meta.syncedAt = now;
+  return true;
+}
+
+// ------------------------------------------------------------------ 도착한 편지 조회 · 봉투 뜯기 · 기본 서술 · 약속 응답
+
+export function visibleInbox(state) {
+  const mail = mailState(state);
+  const now = state?.clock?.elapsedMinutes ?? 0;
+  const ctx = postalContext(state);
+  return mail.inbox.filter(m => {
+    if (m.arriveAt > now) return false;
+    // 이미 뜯은 편지는 어디서나 다시 읽을 수 있다. 안 뜯은 새 봉투는 받을 수 있는 곳에서만 들어온다.
+    if (m.openedAt !== null) return true;
+    return ctx.canReceive;
+  });
+}
+
+export function waitingAtGuildCount(state) {
+  const mail = mailState(state);
+  const now = state?.clock?.elapsedMinutes ?? 0;
+  const ctx = postalContext(state);
+  if (ctx.canReceive) return 0;
+  return mail.inbox.filter(m => m.arriveAt <= now && m.openedAt === null).length;
+}
+
+export function mailHasDue(state) {
+  if (!state?.field) return false;
+  const inbox = visibleInbox(state);
+  if (inbox.some(m => m.openedAt === null)) return true;
+  const mail = mailState(state);
+  return mail.appointments.some(a => a.status === 'proposed');
+}
+
+export function unreadArrivalNotice(state) {
+  const ctx = postalContext(state);
+  if (!ctx.canReceive) return null;
+  const unread = visibleInbox(state).filter(m => m.openedAt === null);
+  if (!unread.length) return null;
+  const countWord = unread.length === 1 ? '한 통' : unread.length === 2 ? '두 통' : `${unread.length}통`;
+  return `${ctx.outpostName}에 편지 ${countWord}이 와 있다.`;
+}
+
+// 7.7절 기본 서술 (모델이 없거나 연습/기본 서술 선택 시)
+export function buildFallbackLetter(state, entry) {
+  const playerName = state?.player?.name || '등반자';
+  const mail = mailState(state);
+  if (entry.kind === 'notice' && mail.bodies[entry.id]) return mail.bodies[entry.id];
+
+  const isFixed = entry.fromKind === 'fixed';
+  const isSpecial = entry.fromKind === 'special';
+  const cast = isFixed ? CAST_BY_NAME.get(entry.from) : null;
+  const towerNpc = isSpecial ? TOWER_NPC_BY_NAME.get(entry.from) : null;
+  const prof = isFixed ? fixedMailProfile(entry.from) : isSpecial ? towerNpcMailProfile(entry.from) : null;
+
+  const speechSample = cast?.profile?.speech?.[0] || towerNpc?.dialogue || '';
+  const mustLines = Array.isArray(entry.must) && entry.must.length ? entry.must : ['별일 없이 잘 지내는지 안부를 전한다.'];
+  const tone = entry.tone || '편함';
+
+  const greeting = entry.fromKind === 'institution' ? `등반자 ${playerName} 님께,`
+    : entry.fromKind === 'resident' ? `${playerName} 등반자님께,`
+    : tone === '차갑고 짧게' ? `${playerName}.`
+    : tone === '친밀' ? `${playerName}에게,`
+    : `${playerName} 님께,`;
+
+  const paragraphs = [];
+  if (entry.kind === 'reply') {
+    paragraphs.push(`${entry.fromPlace}에서 보내 주신 편지를 잘 받았습니다. ${mustLines.join('. ')}.`);
+  } else if (entry.fromKind === 'resident') {
+    paragraphs.push(`글씨를 자주 쓰지 않아 서툴지만 꼭 고맙다고 전하고 싶었습니다. ${mustLines.join('. ')}.`);
+  } else if (entry.fromKind === 'institution') {
+    paragraphs.push(`${entry.formal?.subject || '안내'} 건으로 서한을 올립니다. ${mustLines.join('. ')}.`);
+  } else {
+    paragraphs.push(`${entry.fromPlace}에서 소식을 전합니다. ${mustLines.join('. ')}.`);
+  }
+  if (speechSample) {
+    paragraphs.push(`“${speechSample}” 모쪼록 몸 성히 다음 걸음을 이어 가길 바랍니다.`);
+  } else {
+    paragraphs.push('다음에 다시 길 위에서 마주칠 날을 기다리겠습니다.');
+  }
+
+  const closing = prof?.closing || (entry.fromKind === 'institution' ? '이상 서한을 마칩니다.' : '무사하시길 빕니다.');
+  const signature = entry.from;
+  const postscript = entry.enclosed ? '작은 물건을 함께 넣었으니 챙겨 두세요.' : '';
+  const gist = `${entry.from}: ${(mustLines[0] || entry.kind).slice(0, 44)}`;
+
+  return {
+    greeting,
+    paragraphs,
+    closing,
+    signature,
+    postscript,
+    gist: gist.slice(0, 60),
+    source: entry.kind === 'notice' ? 'template' : 'fallback',
+    provider: '',
+    model: '',
+    writtenAt: state?.clock?.elapsedMinutes ?? 0,
+  };
+}
+
+export function cachedMailBody(state, mailId) {
+  const body = mailState(state).bodies?.[mailId];
+  if (!body || typeof body !== 'object') return null;
+  if (!nonEmpty(body.greeting) || !Array.isArray(body.paragraphs) || !body.paragraphs.length) return null;
+  return body;
+}
+
+export function openMailEntry(state, mailId, bodyObj, {isRewrite = false} = {}) {
+  const mail = mailState(state);
+  const entry = mail.inbox.find(m => m.id === mailId);
+  if (!entry) throw new Error('편지를 찾을 수 없어.');
+  const now = state.clock.elapsedMinutes;
+  const firstOpen = entry.openedAt === null;
+
+  mail.bodies[mailId] = {
+    greeting: bodyObj.greeting,
+    paragraphs: [...bodyObj.paragraphs],
+    closing: bodyObj.closing,
+    signature: bodyObj.signature,
+    postscript: bodyObj.postscript || '',
+    gist: bodyObj.gist || '',
+    source: bodyObj.source || 'fallback',
+    provider: bodyObj.provider || '',
+    model: bodyObj.model || '',
+    writtenAt: now,
+  };
+
+  if (firstOpen && !isRewrite) {
+    entry.openedAt = now;
+    // 8.2절: 봉투를 뜯을 때 동봉품이 가방에 들어온다(게임 정산)
+    if (entry.enclosed && !entry.enclosed.received) {
+      entry.enclosed.received = true;
+      const itemId = entry.enclosed.id;
+      state.items[itemId] = (state.items[itemId] || 0) + 1;
+    }
+    // 8.1절: 수락된 약속 또는 인물의 약속 제안을 약속 장부에 반영
+    if (entry.appointment) {
+      const existing = mail.appointments.find(a => a.id === entry.appointment.id);
+      if (!existing) {
+        mail.appointments.unshift({
+          id: entry.appointment.id,
+          with: entry.appointment.with || entry.from,
+          place: entry.appointment.place,
+          day: entry.appointment.day,
+          slot: entry.appointment.slot,
+          status: entry.appointment.status,
+          mailId: entry.id,
+          createdAt: now,
+          note: entry.appointment.status === 'confirmed'
+            ? '「알아둔 일정」에 오름 · 그 시간대에 가면 반드시 만남 (호감 +2)'
+            : `${entry.from}이(가) 먼저 청한 약속이다. 턴 없이 답할 수 있다.`,
+        });
+      }
+    }
+    state.field.revision++;
+    addMailLog(
+      state,
+      `편지 열람 · ${entry.from}의 편지를 뜯어 읽었다${entry.enclosed ? ' (동봉품 수령)' : ''}.`,
+      {
+        id: entry.id,
+        action: 'open',
+        from: entry.from,
+        fromKind: entry.fromKind,
+        kind: entry.kind,
+        replyToOutboxId: entry.replyToOutboxId || null,
+        apology: Boolean(entry.apologyReply),
+      }
+    );
+  }
+  return {entry, body: mail.bodies[mailId], firstOpen};
+}
+
+export function respondToAppointment(state, apptId, accept) {
+  if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 응답해 줘.');
+  const mail = mailState(state);
+  const appt = mail.appointments.find(a => a.id === apptId && a.status === 'proposed');
+  if (!appt) throw new Error('응답할 수 있는 약속 제안을 찾을 수 없어.');
+  appt.status = accept ? 'confirmed' : 'declined';
+  appt.note = accept
+    ? '「알아둔 일정」에 오름 · 그 시간대에 가면 반드시 만남 (호감 +2)'
+    : '약속 제안을 정중히 사양했다 (벌칙 없음).';
+  // 편지 항목의 약속 표시도 동기화
+  const m = mail.inbox.find(x => x.id === appt.mailId);
+  if (m?.appointment) m.appointment.status = appt.status;
+  state.field.revision++;
+  addMailLog(
+    state,
+    `약속 응답 · ${appt.with}의 만남 제안(${placeById[appt.place]?.name || appt.place} · ${appt.slot})에 「${accept ? '가겠다' : '어렵다'}」고 답했다.`,
+    {id: appt.id, action: 'appointment', with: appt.with, decision: appt.status}
+  );
+  return appt;
+}
+
+export function updateMailSettings(state, patch = {}) {
+  const mail = mailState(state);
+  if (patch.frequency !== undefined && Object.hasOwn(MAIL_FREQUENCIES, patch.frequency)) {
+    mail.settings.frequency = patch.frequency;
+  }
+  if (typeof patch.institutions === 'boolean') mail.settings.institutions = patch.institutions;
+  if (typeof patch.useGuide === 'boolean') mail.settings.useGuide = patch.useGuide;
+  if (typeof patch.letterModel === 'string' && patch.letterModel.length <= 200) {
+    mail.settings.letterModel = patch.letterModel;
+  }
+  state.field.revision++;
+  return {...mail.settings};
+}
+
+// ------------------------------------------------------------------ 장면 요약 · 일정 · 자유 입력 · 탑 NPC 재회 인사
+
+// 11.2절: 장면 요청에 mail 한 줄을 더한다. 지금 현장에 있는 인물과 주고받은 최근 편지 요지 둘까지 + 진행 중 약속 한 줄.
+export function mailSceneSummary(state) {
+  const mail = state?.field?.mail;
+  if (!mail) return null;
+  const present = new Set([state.encounter, ...(state.scenePeople || []), ...(state.partyMembers || [])].filter(Boolean));
+  if (!present.size) return null;
+  const now = state.clock?.elapsedMinutes ?? 0;
+  const gists = [];
+  for (const m of mail.inbox) {
+    if (!present.has(m.from) || m.arriveAt > now) continue;
+    if (m.openedAt === null) {
+      gists.push(`${m.from}: 편지를 보냈으나 등반자가 아직 읽지 않음`);
+    } else {
+      const body = mail.bodies[m.id];
+      gists.push(`${m.from}의 편지 요지: ${body?.gist || m.cause}`);
+    }
+    if (gists.length >= 2) break;
+  }
+  const activeAppt = mail.appointments.find(a => a.status === 'confirmed' && present.has(a.with));
+  const apptLine = activeAppt
+    ? `진행 중 약속: ${activeAppt.with} · ${formatDayLabel(state, activeAppt.day)} ${activeAppt.slot} · ${placeById[activeAppt.place]?.name || activeAppt.place}`
+    : '';
+  if (!gists.length && !apptLine) return null;
+  return [...gists, ...(apptLine ? [apptLine] : [])].join(' / ');
+}
+
+// 5.5절: 탑 안 특별 인물의 답장을 읽은 뒤 다음에 만나면 인사말이 바뀐다.
+export function towerNpcReunionMailGreeting(state, npcName) {
+  const mail = state?.field?.mail;
+  if (!mail) return null;
+  const hasReadReply = mail.inbox.some(m => m.from === npcName && m.fromKind === 'special' && m.kind === 'reply' && m.openedAt !== null);
+  if (!hasReadReply) return null;
+  return towerNpcMailProfile(npcName)?.reunionGreeting || null;
+}
+
+// 8.1절: 수락된 약속은 「알아둔 일정」에 오른다.
+export function mailAppointmentSchedules(state) {
+  const mail = state?.field?.mail;
+  if (!mail || !state.clock) return [];
+  const today = adventureDay(state.clock);
+  const wt = worldTime(state);
+  return mail.appointments
+    .filter(a => a.status === 'confirmed')
+    .map(a => {
+      const slotInfo = MAIL_SLOTS.find(s => s.id === a.slot) || MAIL_SLOTS[1];
+      const dayLabel = formatDayLabel(state, a.day);
+      const isToday = a.day === today;
+      const open = isToday && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour;
+      return {
+        id: a.id,
+        with: a.with,
+        place: a.place,
+        placeName: placeById[a.place]?.name || a.place,
+        day: a.day,
+        dayLabel,
+        slot: a.slot,
+        hours: `${dayLabel} ${a.slot} (${slotInfo.hours})`,
+        open,
+        dDay: a.day === today ? '오늘' : a.day === today + 1 ? '내일' : `${a.day - today}일 뒤`,
+      };
+    });
+}
+
+// 4.2절: 자유 입력에 "○○에게 편지를 쓴다"고 적으면 편지함을 여는 제안이 뜬다.
+export function detectWriteMailIntent(state, words) {
+  const text = String(words || '').trim();
+  if (!text || !/편지|서신|답장/u.test(text)) return null;
+  if (!/(?:쓴다|쓰려|적는다|적으려|보낸다|보내려|부친다|부치려|열어|확인)/u.test(text)) return null;
+  const recipients = eligibleMailRecipients(state);
+  const matched = recipients.find(r => text.includes(r.name)) || null;
+  return {
+    recipient: matched?.name || null,
+    toKind: matched?.toKind || null,
+    label: matched ? `편지함에서 ${matched.name}에게 편지 쓰기` : '등반자 수첩 Ⅳ 편지함 열기',
+  };
+}
+
+// 10절: 일지 검색에 잡히는 편지 본문 (보낸 편지 + 뜯은 편지)
+export function searchMailForJournal(state, query = '') {
+  const mail = state?.field?.mail;
+  if (!mail) return [];
+  const needle = String(query || '').normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/gu, '');
+  const results = [];
+  for (const m of mail.inbox) {
+    if (m.openedAt === null) continue;
+    const body = mail.bodies[m.id];
+    if (!body) continue;
+    const full = [m.from, m.fromPlace, body.greeting, ...body.paragraphs, body.closing, body.signature, body.postscript].filter(Boolean).join('\n');
+    if (needle && !full.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/gu, '').includes(needle)) continue;
+    results.push({
+      id: m.id,
+      direction: '받은 편지',
+      person: m.from,
+      placeName: m.fromPlace,
+      dateLabel: formatDayLabel(state, adventureDay(state.clock, m.arriveAt)),
+      gist: body.gist,
+      fullText: [body.greeting, ...body.paragraphs, body.closing, body.signature, body.postscript ? `추신. ${body.postscript}` : ''].filter(Boolean).join('\n\n'),
+    });
+  }
+  for (const o of mail.outbox) {
+    if (o.status === 'draft') continue;
+    const full = [o.to, o.text].join('\n');
+    if (needle && !full.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/gu, '').includes(needle)) continue;
+    results.push({
+      id: o.id,
+      direction: '보낸 편지',
+      person: o.to,
+      placeName: placeById[o.fromPlace]?.name || o.fromPlace,
+      dateLabel: o.sentAt !== null ? formatDayLabel(state, adventureDay(state.clock, o.sentAt)) : '보관 중',
+      gist: o.text.slice(0, 60),
+      fullText: o.text,
+    });
+  }
+  return results;
+}

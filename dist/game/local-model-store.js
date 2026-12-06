@@ -1,6 +1,7 @@
 import {characterCount, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
+import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
 import {classifyProviderBadRequest,providerErrorMessage} from './provider-errors.js';
 
 const STORAGE_KEY = 'npsc:tower:local-model-settings';
@@ -237,18 +238,24 @@ export function createLocalModelClient({
     }
   }
 
-  async function generate(path, {system, prompt} = {}, {signal,onTelemetry,onStage} = {}) {
+  async function generate(path, {system, prompt, useGuide, targetProvider, targetModel} = {}, {signal,onTelemetry,onStage} = {}) {
     const guide = path === 'guide';
-    if (generations.has(path)) throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
+    const isLetter = path === 'letter';
+    if (generations.has(path)) {
+      throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
+    }
     const data = read();
-    const {provider, model, keys, roleplayInstructions} = data;
+    const {keys, roleplayInstructions} = data;
+    const provider = isLetter && targetProvider ? targetProvider : data.provider;
+    const model = isLetter && targetModel ? targetModel : data.model;
     const key = keys[provider];
     if (!provider || !model || !key) throw new Error('게임 설정에서 모델과 API 키를 먼저 등록해 줘.');
     if (typeof system !== 'string' || !system.trim() || system.length > SYSTEM_LIMIT ||
         typeof prompt !== 'string' || !prompt.trim() || system.length + prompt.length > SCENE_LIMIT) {
       throw new Error('모델 요청의 형식이나 길이를 확인해 줘.');
     }
-    const finalSystem = guide ? system : systemWithInstructions(system, roleplayInstructions);
+    const includeGuide = path === 'scene' || (isLetter && useGuide === true);
+    const finalSystem = includeGuide ? systemWithInstructions(system, roleplayInstructions) : system;
     if (characterCount(finalSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(finalSystem) + prompt.length > SCENE_LIMIT + GUIDE_ALLOWANCE) {
       throw new Error('요청 길이가 모델 한도를 넘었어.');
     }
@@ -260,10 +267,11 @@ export function createLocalModelClient({
     const timer = setTimeout(() => controller.abort('timeout'), 180_000);
     generations.set(path, controller);
     const observer=observeGeneration(onTelemetry,key);
+    const outputCap = isLetter ? LETTER_MAX_OUTPUT : maxOutput;
     try {
       const headers = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: 'application/json'};
-      const responseSchema=guide ? null : sceneResponseSchema(prompt);
-      let mode=responseSchema ? structuredOutputMode(provider,model) : 'none';
+      const responseSchema = isLetter ? letterResponseSchema() : guide ? null : sceneResponseSchema(prompt);
+      let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
       let response;
       for (;;) {
         let url, body;
@@ -273,21 +281,26 @@ export function createLocalModelClient({
           body = {
             systemInstruction: {parts: [{text: finalSystem}]},
             contents: [{role: 'user', parts: [{text: prompt}]}],
-            generationConfig: {maxOutputTokens: maxOutput},
+            generationConfig: {maxOutputTokens: outputCap},
           };
         } else if (provider === 'anthropic') {
           url = PROVIDERS.anthropic.generate;
-          body = {model, system: finalSystem, messages: [{role: 'user', content: prompt}], max_tokens: maxOutput};
+          body = {model, system: finalSystem, messages: [{role: 'user', content: prompt}], max_tokens: outputCap};
         } else {
           url = PROVIDERS[provider].generate;
           body = {
             model,
             messages: [{role: 'system', content: finalSystem}, {role: 'user', content: prompt}],
-            [provider === 'openrouter' ? 'max_tokens' : 'max_completion_tokens']: maxOutput,
+            [provider === 'openrouter' ? 'max_tokens' : 'max_completion_tokens']: outputCap,
           };
         }
-        if (mode==='schema') applyResponseSchema(body,provider,responseSchema);
-        else if (mode==='plain') applyPlainFormat(body,provider,responseSchema);
+        if (isLetter) {
+          if (mode === 'schema') applyLetterSchema(body, provider, responseSchema);
+          else if (mode === 'plain') applyLetterPlainFormat(body, provider);
+        } else {
+          if (mode === 'schema') applyResponseSchema(body, provider, responseSchema);
+          else if (mode === 'plain') applyPlainFormat(body, provider, responseSchema);
+        }
         onStage?.('requesting');
         try {
           const sent=fetchProvider(url,{method:'POST',headers,body:JSON.stringify(body),signal:controller.signal},send,observer);
@@ -311,10 +324,13 @@ export function createLocalModelClient({
         : provider === 'anthropic' ? payload?.stop_reason : choice?.finish_reason;
       if (!text || text.length > answerLimit || payload?.error || payload?.promptFeedback?.blockReason ||
           choice?.message?.refusal || !['stop','end_turn','stop_sequence'].includes(String(finish).toLowerCase())) {
-        const message = guide ? '모델이 캐릭터 가이드를 완성하지 못했어. 같은 답변으로 다시 시도해 줘.' : '모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.';
+        const message = guide ? '모델이 캐릭터 가이드를 완성하지 못했어. 같은 답변으로 다시 시도해 줘.'
+          : isLetter ? '모델이 편지를 끝까지 완성하지 못했어. 봉투는 닫힌 채 남았으니 다시 뜯거나 기본 서술로 읽어 줘.'
+          : '모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.';
         throw Object.assign(new Error(message), {code:'incomplete_scene'});
       }
-      return {text:decodeResponseText(text,provider,responseSchema,mode),provider,model,...(observer ? {telemetry:observer.latest} : {})};
+      const outText = isLetter ? text : decodeResponseText(text,provider,responseSchema,mode);
+      return {text:outText,provider,model,...(observer ? {telemetry:observer.latest} : {})};
     } catch (error) {
       if (controller.signal.aborted) {
         const timeout=controller.signal.reason==='timeout';
@@ -412,6 +428,7 @@ export function createLocalModelClient({
     listModels,
     generate: (input, options) => generate('scene', input, options),
     guide: (input, options) => generate('guide', input, options),
+    letter: (input, options) => generate('letter', input, options),
     cancelGeneration(reason = 'user-cancel') {
       let cancelled = false;
       for (const controller of generations.values()) {

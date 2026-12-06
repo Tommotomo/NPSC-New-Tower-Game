@@ -12,9 +12,9 @@ const renewal = run => {
   try { return run(); } finally { delete globalThis.document; }
 };
 
-test('the renewed notebook has three pages and sends old tab names to them', () => {
-  assert.deepEqual(BOOK_TABS.map(([key]) => key), ['status', 'job', 'quest']);
-  for (const [old, page] of [['gear', 'status'], ['bag', 'status'], ['career', 'job'], ['relations', 'quest'], ['quest', 'quest'], ['nope', 'status']]) {
+test('the renewed notebook has four pages and sends old tab names to them', () => {
+  assert.deepEqual(BOOK_TABS.map(([key]) => key), ['status', 'job', 'quest', 'mail']);
+  for (const [old, page] of [['gear', 'status'], ['bag', 'status'], ['career', 'job'], ['relations', 'quest'], ['quest', 'quest'], ['letter', 'mail'], ['postbox', 'mail'], ['mail', 'mail'], ['nope', 'status']]) {
     assert.equal(bookTab(old), page, old);
   }
 });
@@ -31,9 +31,10 @@ test('the book gathers the climber on one screen and every action keeps its exis
   const state = createGame({name: '여진'}, {firstMeeting: '남라온', travelTogether: true});
   const html = renderClimberBook(state, 'quest');
   assert.match(html, /<aside id="play-status-rail" class="play-rail climber-book"/);
-  assert.equal(html.match(/role="tabpanel"/g).length, 3);
+  assert.equal(html.match(/role="tabpanel"/g).length, 4);
   assert.match(html, /cb-page-quest"[^>]*data-sb-page="quest">/, 'the asked page is the open one');
   assert.match(html, /cb-page-status"[^>]*data-sb-page="status" hidden>/);
+  assert.match(html, /cb-page-mail"[^>]*data-sb-page="mail" hidden>/);
   // Ⅰ 장비, Ⅱ 능력치 나누기, Ⅲ 프로필 편집·일행·임무
   assert.ok(html.includes('data-equipment-slot="weapon"'));
   assert.equal(html.match(/class="cb-grow-plus" data-act="stat-invest"/g).length, 6);

@@ -1,0 +1,509 @@
+// 편지 시스템 정본 자료: 고정 인물 28명 · 탑 안 특별 인물 10명 · 우편 거점 · 바깥 마을 13곳 주민 · 기관 우편 · 호감 간격 표.
+// 모든 편지 버릇·봉투 묘사·답장 기준 시간·받는 곳은 이 파일에서 관리한다.
+
+export const MAIL_FREQUENCIES = Object.freeze({
+  끔: {id: '끔', label: '끔', intervalMult: Infinity, dailyCap: 0, capDays: 1},
+  적게: {id: '적게', label: '적게', intervalMult: 2, dailyCap: 1, capDays: 2},
+  보통: {id: '보통', label: '보통', intervalMult: 1, dailyCap: 1, capDays: 1},
+  많이: {id: '많이', label: '많이', intervalMult: 0.75, dailyCap: 2, capDays: 1},
+});
+
+export const MAIL_SLOTS = Object.freeze([
+  {id: '아침', label: '아침', hours: '05:00~11:59', startHour: 5, endHour: 12},
+  {id: '낮', label: '낮', hours: '12:00~16:59', startHour: 12, endHour: 17},
+  {id: '저녁', label: '저녁', hours: '17:00~20:59', startHour: 17, endHour: 21},
+]);
+
+export const MAIL_LIMITS = Object.freeze({
+  minBody: 20,
+  maxBody: 600,
+  maxDailySend: 3,
+  maxDailyExpress: 1,
+  maxUnopenedGreetings: 3,
+  expressMinutes: 120,
+  expressFeeBase: 12,
+  expressFeeDiscount: 5,
+  expressDiscountScore: 30,
+  minDeliveryMinutes: 120,
+  upperFloorMinutes: 24 * 60,
+  topFloorMinutes: 48 * 60,
+  replyAffinityPoints: 2,
+  replyAffinityCooldownDays: 7,
+  appointmentMinDays: 2,
+  appointmentMaxDays: 14,
+});
+
+// 5.2절 호감 단계별 안부 간격 · 답장 배율
+export function mailTierRules(affinity) {
+  const score = Number.isFinite(affinity?.score) ? affinity.score : 0;
+  const isLover = affinity?.confirmed === '연인';
+  if (score <= -60) return {band: 'hostile', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1, tone: '반송'};
+  if (score <= -30) return {band: 'wary', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '차갑고 짧게'};
+  if (score < 0) return {band: 'cold', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '격식'};
+  if (isLover) return {band: 'lover', sendsGreeting: true, silentDays: 1, gapDays: 2, replyMult: 0.5, tone: '친밀'};
+  if (score >= 90) return {band: 'best', sendsGreeting: true, silentDays: 2, gapDays: 4, replyMult: 0.5, tone: '친밀'};
+  if (score >= 60) return {band: 'friend', sendsGreeting: true, silentDays: 4, gapDays: 7, replyMult: 0.75, tone: '편함'};
+  if (score >= 30) return {band: 'ally', sendsGreeting: true, silentDays: 7, gapDays: 12, replyMult: 1, tone: '편함'};
+  return {band: 'acquaintance', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '격식'};
+}
+
+// 3.2절 우편 거점
+export const POST_OUTPOSTS = Object.freeze({
+  tower0: {name: '길드 우편함', note: '탑을 오가는 우편이 모이는 곳'},
+  bellgate: {name: '전언대', note: '종문성 광장 한쪽에 서 있는 나무 전언대'},
+  redforge: {name: '대장간 골목 우편함', note: '노을쇠 숙소 앞 쇳빛 우편함'},
+  sailport: {name: '우편 계단', nightName: '매표소 옆 바구니', note: '돛나루 잔교 우편 계단. 막배 뒤에는 매표소 옆 바구니를 쓴다'},
+  floodgarden: {name: '물버들뜰 나루터 보관함', note: '수문 옆 마른 처마 아래 우편함'},
+  forestEntrance: {name: '길드 전초 우편함', note: '0층 길드 우편함으로 이어지는 간이 함'},
+  fourways: {name: '편지 나무', note: '가지의 천 색이 방향이다. 동쪽(붉은 실) 편지는 고갯길 탓에 하루 더 걸린다'},
+  sumbi: {name: '기둥집 우편 선반', note: '잠녀들이 물에서 올라와 편지를 얹어 두는 선반'},
+  glimmercove: {name: '편지 바구니', note: '배가 이틀에 한 번이라 수거를 기다린다'},
+  orchardfold: {name: '다락방 여관 우편 바구니', note: '사과울 여관 주인이 오가는 짐꾼에게 맡긴다'},
+  sunveil: {name: '물길굴 서늘방 우편대', note: '그늘을 따라 옮겨 다니는 대상로 우편함'},
+  charwood: {name: '가마지기 행랑 우편함', note: '숯가마 행랑 처마 밑의 그을린 나무 상자'},
+  cloudanchor: {name: '닻섬 줄다리 우편 주머니', note: '상승풍 밧줄에 매달아 돛나루로 보내는 가죽 주머니'},
+  scalemere: {name: '객청 우편 장부대', note: '비늘못 객청 서기가 도장을 찍어 보내는 자리'},
+  snowcrest: {name: '수도원 어귀 우편함', note: '눈마루 성당 종루 아래 눈을 털어 얹어 두는 함'},
+  glowmarsh: {name: '반딧늪 마루 우편함', note: '약초꾼들이 물안개 길목에 걸어 둔 대나무 통'},
+  feverbloom: {name: '관문 밖 우편 걸이', note: '열꽃성 검역 관문 바깥에 걸어 둔 철제 걸이'},
+  windmane: {name: '바람말 역참 안장 주머니', note: '움직이는 천막 마을과 바깥을 잇는 전령 주머니'},
+});
+
+export function outpostForPlace(placeId, hour = 12) {
+  const entry = POST_OUTPOSTS[placeId];
+  if (!entry) return {name: '여관 · 숙소 주인', note: '오가는 길손에게 편지를 맡긴다'};
+  if (placeId === 'sailport' && (hour >= 20 || hour < 6)) {
+    return {name: entry.nightName, note: entry.note};
+  }
+  return entry;
+}
+
+// 38층 붉은 갓 장터 고정 3인 · 가나안 간부 3인
+export const FLOOR38_CAST = Object.freeze(['해원결', '권파도', '명이한']);
+export const CANAAN_CAST = Object.freeze(['모세', '미리암', '카인']);
+
+// 12.1절 고정 인물 28명의 편지 버릇 · 봉투 묘사 · 기준 답장 시간(시간) · 받는 곳
+export const FIXED_MAIL_PROFILES = Object.freeze({
+  차무연: {
+    habit: '승객을 두 번 세는 버릇처럼 당부를 추신에 한 번 더 적는다. 뜨개질하던 양말이나 바람 방향 이야기가 낀다.',
+    envelope: '겉봉에 털실 한 올이 붙어 있다.',
+    replyHours: 6, receivePlace: 'sailport', closing: '물가 바람 조심하고.',
+  },
+  사현서: {
+    habit: '맨 위에 날짜와 시각을 적고 짧은 존대를 쓴다. 약속에는 여유 시간까지 분 단위로 적는다.',
+    envelope: '오른쪽 위에 날짜와 시각이 반듯하게 적혀 있다.',
+    replyHours: 4, receivePlace: 'sailport', closing: '정시에 뵙겠습니다.',
+  },
+  사현우: {
+    habit: '짧고 조용한 문장. 편지지 여백이 넓고 말끝을 한 번 더 고른다. 형 사현서 안부를 슬쩍 덧붙인다.',
+    envelope: '모서리가 반듯하게 접힌 얇은 미색 봉투다.',
+    replyHours: 8, receivePlace: 'bellgate', closing: '무사히 돌아오시길 바랍니다.',
+  },
+  원새벽: {
+    habit: '수다스럽게 길게 떠들다가 마지막 줄만 툭 짧게 끊는다. 우편 길잡이라 다른 층의 길 이야기가 많다.',
+    envelope: '봉투 귀퉁이에 「직접 들고 감」이라고 휘갈겨 적혀 있다.',
+    replyHours: 2, receivePlace: 'bellgate', closing: '그럼 또 본다.',
+  },
+  사공묵: {
+    habit: '서너 줄로 아주 짧다. 안부 대신 지금 일행이 몇 명인지, 뒤는 누가 보는지 묻는다.',
+    envelope: '거친 마분지 봉투. 꺾인 모서리에 흙먼지가 조금 묻었다.',
+    replyHours: 14, receivePlace: 'snowcrest', closing: '뒤 조심해라.',
+  },
+  백해든: {
+    habit: '단정한 존대. 쇳소리나 장비 상태를 먼저 묻고, 작업대 점검 일정을 곁들인다.',
+    envelope: '봉투 끝이 기름종이로 꼼꼼히 감싸져 있다.',
+    replyHours: 6, receivePlace: 'redforge', closing: '장비 손질 잊지 마세요.',
+  },
+  위재이: {
+    habit: '능청스러운 반말과 농담을 섞어 쓰다가 정작 필요한 정보 한 줄을 슬쩍 끼워 넣는다.',
+    envelope: '비뚤게 붙인 밀랍 인장 아래로 붉은 잉크 점이 찍혀 있다.',
+    replyHours: 5, receivePlace: 'bellgate', closing: '심심하면 또 보내.',
+  },
+  편도아: {
+    habit: '짧고 조심스럽다. 칭찬이나 감사 앞에서는 말줄임표가 늘고, 바느질하던 실 이야기가 나온다.',
+    envelope: '편지지 귀에 가는 실 한 가닥이 끼워져 있다.',
+    replyHours: 10, receivePlace: 'tower0', closing: '다치지 않으셨으면 좋겠어요.',
+  },
+  단우주: {
+    habit: '관찰 기록처럼 차분하게 쓰다가 흥미로운 이야기가 나오면 문장이 길어진다. 여백에 작은 도식이 남는다.',
+    envelope: '먹으로 작은 별표 하나가 그려진 회색 봉투다.',
+    replyHours: 8, receivePlace: 'bellgate', closing: '다음에 또 기록을 나눠 보자.',
+  },
+  하늘: {
+    habit: '바람과 풀 냄새를 먼저 적는다. 문장이 느리고 부드러우며, 서두르지 말라는 말을 남긴다.',
+    envelope: '마른 풀잎 하나가 봉투 틈에 납작하게 눌려 있다.',
+    replyHours: 12, receivePlace: 'windmane', closing: '바람이 순한 날에 보자.',
+  },
+  남라온: {
+    habit: '활기차고 다정하다. 칭찬을 썼다가 스스로 민망해 줄을 그어 지운 자국이 남는다.',
+    envelope: '글씨가 큼직하고 봉투 뒤편에 작은 웃음표가 그려져 있다.',
+    replyHours: 3, receivePlace: 'bellgate', closing: '조심해서 다녀와!',
+  },
+  채이레: {
+    habit: '정갈한 존대. 약초와 습기, 수면 시간을 꼼꼼히 묻고 처방하듯 조언을 적는다.',
+    envelope: '은은한 말린 약초 향이 배어 있는 흰 봉투다.',
+    replyHours: 8, receivePlace: 'glowmarsh', closing: '무리하지 마시길 바랍니다.',
+  },
+  도의현: {
+    habit: '차분하고 신중한 문장. 매듭과 짐 무게, 안전을 확인하는 말이 빠지지 않는다.',
+    envelope: '노끈으로 한 번 더 묶었다가 푼 자국이 남은 두꺼운 봉투다.',
+    replyHours: 7, receivePlace: 'sailport', closing: '발밑을 늘 살피시길.',
+  },
+  위새봄: {
+    habit: '번호를 매겨 또박또박 쓰다가, 맨 아래 여백에 작은 글씨로 사담 한 줄을 붙인다.',
+    envelope: '봉투 왼쪽 위에 연필로 작게 순번이 매겨져 있다.',
+    replyHours: 5, receivePlace: 'bellgate', closing: '늘 평안하시길 바랍니다.',
+  },
+  해원결: {
+    habit: '좋지 않은 소식이 있으면 첫 줄에 먼저 알린다. 상처는 없는지, 쉴 시간은 있는지 꼭 묻는다.',
+    envelope: '깨끗한 붕대 천 조각으로 봉인을 감싼 봉투다.',
+    replyHours: 10, receivePlace: 'tower38', closing: '쉴 시간을 꼭 챙기세요.',
+  },
+  천태율: {
+    habit: '절제된 정중한 문체. 헛말 없이 요점을 전하고, 끝줄에서 조용히 상대를 배려한다.',
+    envelope: '붉은 선이 가늘게 둘러진 단정한 봉투다.',
+    replyHours: 12, receivePlace: 'feverbloom', closing: '건승을 빕니다.',
+  },
+  권파도: {
+    habit: '거칠고 직설적인 말투. 걱정도 핀잔처럼 쓰지만 필요한 당부는 빠뜨리지 않는다.',
+    envelope: '굵은 펜촉으로 이름만 큼직하게 눌러 쓴 봉투다.',
+    replyHours: 14, receivePlace: 'tower38', closing: '살아서 내려와라.',
+  },
+  연혜성: {
+    habit: '우아하고 느긋한 호흡. 차 한 잔과 날씨 묘사로 시작해 은근한 안부를 묻는다.',
+    envelope: '옅은 금분 무늬가 비치는 얇은 상등지 봉투다.',
+    replyHours: 10, receivePlace: 'floodgarden', closing: '차가 식기 전에 또 뵙지요.',
+  },
+  주연호: {
+    habit: '서사관답게 날짜·출처를 정확히 적고, 들은 이야기의 사실 여부를 부드럽게 확인한다.',
+    envelope: '서사관 도장이 옅게 찍힌 미색 장부지 봉투다.',
+    replyHours: 8, receivePlace: 'bellgate', closing: '기록은 늘 기다리고 있습니다.',
+  },
+  태사랑: {
+    habit: '따뜻하고 다정한 말투. 밥은 챙겨 먹었는지부터 묻고, 사소한 일상 이야기를 즐겁게 적는다.',
+    envelope: '분홍빛 실로 끝을 여민 따뜻한 종이 봉투다.',
+    replyHours: 4, receivePlace: 'orchardfold', closing: '맛있는 거 꼭 챙겨 먹어요!',
+  },
+  명이한: {
+    habit: '간결하고 건조한 문장. 감정을 길게 쓰지 않지만 꼭 필요한 물자나 길목 주의사항을 짚어 준다.',
+    envelope: '군더더기 없이 주소만 정자로 적힌 회색 봉투다.',
+    replyHours: 12, receivePlace: 'tower38', closing: '이상.',
+  },
+  탁나비: {
+    habit: '퉁명스럽고 빠른 호흡. 광석이나 손재주 이야기가 나오면 말이 길어지고 금세 쑥스러워 끊는다.',
+    envelope: '모서리에 숯가루 지문이 살짝 묻은 튼튼한 봉투다.',
+    replyHours: 9, receivePlace: 'redforge', closing: '그럼 난 일하러 간다.',
+  },
+  남궁헌: {
+    habit: '격식을 갖춘 차분한 문체. 이해관계와 균형을 짚되 등반자의 선택을 존중하는 어조를 지킨다.',
+    envelope: '짙은 갈색 왁스 인장이 반듯하게 찍힌 봉투다.',
+    replyHours: 16, receivePlace: 'scalemere', closing: '현명한 걸음이 되시길.',
+  },
+  강서하: {
+    habit: '시원하고 직설적이다. 훈련과 체력 안부를 묻고, 술 한 잔이나 식사 내기를 건다.',
+    envelope: '성급하게 접어 구김이 진 튼튼한 봉투다.',
+    replyHours: 7, receivePlace: 'fourways', closing: '내려오면 한 끼 사지.',
+  },
+  윤가람: {
+    habit: '짧고 또렷한 문장. 망루에서 본 바람과 바다 이야기를 적고, 추신에 분필 점 하나를 찍는다.',
+    envelope: '바닷바람 냄새가 배어 있고 구석에 하얀 분필 점이 찍혀 있다.',
+    replyHours: 8, receivePlace: 'sumbi', closing: '줄 놓치지 마.',
+  },
+  모세: {
+    habit: '정중하고 설득력 있는 긴 호흡. 상대를 오래 지켜본 듯 차분하지만 늘 어딘가 서두르는 기색이 스민다.',
+    envelope: '봉인 없이 정갈하게 접은 두꺼운 겨울 종이다. 가나안 게시판 소인이 찍혔다.',
+    replyHours: 20, receivePlace: 'canaan_board', closing: '길 위에서 다시 뵙지요.',
+  },
+  미리암: {
+    habit: '부드럽고 다정한 어조. 공동 부엌이나 온실 약초 이야기를 들려주며 상대를 세심히 염려한다.',
+    envelope: '말린 꽃잎 향이 나는 부드러운 종이 봉투다. 가나안 게시판을 거쳐 왔다.',
+    replyHours: 14, receivePlace: 'canaan_board', closing: '부디 따뜻하게 지내시길.',
+  },
+  카인: {
+    habit: '거침없는 반말과 짧은 문장. 숯가마와 부엌 이야기를 툭 던지며 은근히 등을 떠민다.',
+    envelope: '숯 냄새가 살짝 배어 있고 거칠게 봉해진 봉투다. 가나안 게시판을 거쳐 왔다.',
+    replyHours: 10, receivePlace: 'canaan_board', closing: '몸 성히 다녀와라.',
+  },
+});
+
+// 12.2절 탑 안 특별 인물 10명
+export const TOWER_NPC_MAIL_PROFILES = Object.freeze({
+  마고: {
+    npcId: 'NPC01',
+    habit: '반말 쪽지. 끝에 지금 따로 싸 둔 물건 한 줄을 적는다.',
+    envelope: '거친 포장지를 접어 만들었고 종이 귀에 고양이 털이 묻어 있다.',
+    replyHours: 8, closing: '구경은 공짜야.',
+    reunionGreeting: '어, 내 쪽지 읽고 왔네? 종이 귀에 묻은 털은 안 뗐지?',
+    nextFloorHint: '다음엔 물레방앗골이나 지나온 구역 큰 갈림길에 수레를 세워 둘 참이다.',
+  },
+  울바: {
+    npcId: 'NPC02',
+    habit: '날씨와 바닥 이야기부터 쓴다. 손이 젖지 않았는지 꼭 묻는다.',
+    envelope: '모닥불 연기 냄새가 배어 있는 두꺼운 갈색 종이다.',
+    replyHours: 10, closing: '불은 언제든 피워 두마.',
+    reunionGreeting: '편지 잘 받았나 보군. 손부터 녹여, 차가 막 끓었어.',
+    nextFloorHint: '강풍이나 한파가 몰아치는 바위 안쪽에 붉은 벙어리장갑을 걸어 두겠다.',
+  },
+  '보리 영감': {
+    npcId: 'NPC03',
+    habit: '끓이고 있는 국 이야기부터 쓴다. 지난번 간이 어땠는지 되묻는다.',
+    envelope: '소금기와 국물 얼룩이 살짝 남은 낡은 식단표 뒷면이다.',
+    replyHours: 12, closing: '배 곯지 말고 올라와라.',
+    reunionGreeting: '편지 보고 온 게냐? 네 입맛대로 작은 냄비 하나 따로 올려 뒀다.',
+    nextFloorHint: '99층 마지막 취사장 「두 수저」에서 솥을 걸고 기다리마.',
+  },
+  도톰: {
+    npcId: 'NPC04',
+    habit: '큰 영수증 뒷면에 또박또박 쓴다. 맨 밑에 받은 사람이 동그라미 그릴 자리를 남긴다.',
+    envelope: '접어도 큼직한 영수증 봉투. 단추 하나가 실에 매달려 있다.',
+    replyHours: 8, closing: '밑에 동그라미 잊지 마세요!',
+    reunionGreeting: '영수증 편지 보셨군요! 동그라미는 잘 그리셨나요?',
+    nextFloorHint: '12층 갈대 나루나 17층 떠다니는 곡창 보급대에 좌판을 펴 두겠습니다.',
+  },
+  핀: {
+    npcId: 'NPC05',
+    habit: '두 문장 쓰고 한 줄을 띈다. 고친 장비가 어느 동작에서 우는지 묻는다.',
+    envelope: '기름 묻은 작업 일지 종이를 반으로 접어 쇠핀으로 눌렀다.',
+    replyHours: 9, closing: '소리 나면 바로 들고 와요.',
+    reunionGreeting: '편지 읽고 왔네요. 자, 지난번 손본 자리부터 다시 짚어 봅시다.',
+    nextFloorHint: '11~98층 사이 버려진 작업대 곁에서 망치 소리가 두 번 나면 나요.',
+  },
+  소해: {
+    npcId: 'NPC06',
+    habit: '편지지가 들려준 소리부터 쓴다. 유실물 장부의 빈 줄 이야기를 조용히 덧붙인다.',
+    envelope: '빗방울 자국이 동그랗게 마른 차분한 회색 종이다.',
+    replyHours: 12, closing: '비가 그친 뒤 다시 뵙겠습니다.',
+    reunionGreeting: '편지지에 닿은 소리가 아직 남아 있네요. 그 뒤 이야기도 들려주실래요?',
+    nextFloorHint: '비바람 피할 처마 아래, 작은 우산을 거꾸로 받쳐 두고 있겠습니다.',
+  },
+  모로: {
+    npcId: 'NPC07',
+    habit: '공손하고 반듯하다. 상층 우편로의 안부와 상추 이야기를 한 줄 적는다.',
+    envelope: '「급함」 도장과 그곳 풍경을 그린 소인이 반듯하게 찍혀 있다.',
+    replyHours: 6, closing: '언제든 우편함에 맡겨 주세요.',
+    reunionGreeting: '답장이 무사히 닿았군요! 다음 우편에도 풍경 소인을 찍어 드리겠습니다.',
+    nextFloorHint: '101~199층 상층 우편로의 그늘진 휴게 벽을 돌고 있습니다.',
+  },
+  오디: {
+    npcId: 'NPC08',
+    habit: '아주 작은 글씨. 어느 어깨로 바람을 받는지, 소매 끝은 해지지 않았는지 묻는다.',
+    envelope: '손바닥만 한 얇은 비단 종이. 달빛 실밥이 하나 붙어 있다.',
+    replyHours: 12, closing: '어깨가 시리지 않으시길.',
+    reunionGreeting: '작은 편지를 끝까지 읽어 주셨군요! 자, 이번엔 어느 어깨를 볼까요?',
+    nextFloorHint: '121~139층과 151~169층 사이에 작은 탈의막을 쳐 두겠습니다.',
+  },
+  도레: {
+    npcId: 'NPC09',
+    habit: '여백에 작은 길 그림을 남기고, 집에 가는 길을 물어 온다.',
+    envelope: '부리 먹 얼룩이 가장자리에 번진 지도 초본 봉투다.',
+    replyHours: 14, closing: '여백은 아직 비워 두었습니다.',
+    reunionGreeting: '편지 여백에 그린 길은 알아보셨나요? 새로 밟은 길도 들려주세요.',
+    nextFloorHint: '131~149층과 181~189층 물대야 곁에서 지도를 말리고 있겠습니다.',
+  },
+  '티스푼 경': {
+    npcId: 'NPC10',
+    habit: '격식 차린 군례 문체. 마차와 각설탕 수를 점호하듯 보고한다.',
+    envelope: '손수건 조각으로 묶고 작은 숟가락 문장을 찍은 엄숙한 소형 봉투다.',
+    replyHours: 12, closing: '식탁 기사단의 명예를 걸고.',
+    reunionGreeting: '오, 거인 양반! 군례 서신을 받고 행차하셨군! 개선문을 세워라!',
+    nextFloorHint: '161~169층 긴 식탁의 영지 샛길에서 호위 대열을 꾸리고 있겠소.',
+  },
+});
+
+// 5.4절 바깥 마을 13곳 주민의 편지 (고유 사건 완료 시 마을당 1통, 받기 전용)
+export const RESIDENT_MAIL_PROFILES = Object.freeze({
+  orchardfold: {
+    place: 'orchardfold', placeName: '사과울',
+    sender: '사과울 압착기 당번',
+    envelope: '투박한 먹글씨로 이름만 적힌 얇은 봉투. 사과 즙 얼룩이 작게 남았다.',
+    custom: '탑에 오른 가족의 외투를 허수아비에 입혀 두고, 첫 잔의 자리를 비워 두는 풍습',
+    triggerEvents: ['first-cup', 'coat-sleeve'],
+  },
+  fourways: {
+    place: 'fourways', placeName: '네갈래',
+    sender: '네갈래 수레목수',
+    envelope: '붉은 천 조각 하나가 틈에 끼워진 투박한 종이 봉투다.',
+    custom: '늙은 느릅나무에 방향마다 다른 색 천과 먼 곳으로 갈 편지를 매다는 풍습',
+    triggerEvents: ['sea-merchant', 'wheel-song'],
+  },
+  sunveil: {
+    place: 'sunveil', placeName: '해가림',
+    sender: '해가림 그늘셈꾼',
+    envelope: '고운 모래 알갱이가 접힌 틈에 조금 묻어 있는 빳빳한 종이다.',
+    custom: '앉은탑의 그늘을 따라 장터 좌판을 옮기고 땅 밑 물길굴로 물을 나누는 풍습',
+    triggerEvents: ['seated-tower', 'qanat-listen'],
+  },
+  charwood: {
+    place: 'charwood', placeName: '숯메',
+    sender: '숯메 가마지기',
+    envelope: '연기 냄새가 은은히 배어 있고 숯으로 끝을 눌러 봉한 종이다.',
+    custom: '나무를 벨 때 빌린다고 말하고 묘목과 집 끈으로 갚는 풍습',
+    triggerEvents: ['footprint-rope', 'kiln-smoke'],
+  },
+  sumbi: {
+    place: 'sumbi', placeName: '숨비곶',
+    sender: '숨비곶 물질 아이의 어머니',
+    envelope: '소금기가 살짝 말라붙은 질긴 해초지 봉투다.',
+    custom: '물에서 올라올 때 저마다 다른 숨비소리를 내고 빌린 공기주머니를 채워 갚는 풍습',
+    triggerEvents: ['finger-script', 'breath-whistle'],
+  },
+  cloudanchor: {
+    place: 'cloudanchor', placeName: '구름닻',
+    sender: '구름닻 그물 깁는 어부',
+    envelope: '굵은 삼실로 귀퉁이를 꿰맨 가벼운 바람종이 봉투다.',
+    custom: '상승풍 철에 허리 매듭을 확인하고 닻섬 줄다리에 그물을 말리는 풍습',
+    triggerEvents: ['gear-beat', 'dry-nets'],
+  },
+  scalemere: {
+    place: 'scalemere', placeName: '비늘못',
+    sender: '비늘못 저울골목 장사꾼',
+    envelope: '반듯하게 먹선을 그어 접은 단정한 종이 봉투다.',
+    custom: '말없는 저울로 무게를 재고 객청 장부에 길손의 발걸음을 남기는 풍습',
+    triggerEvents: ['petition-brush', 'silent-scale'],
+  },
+  glimmercove: {
+    place: 'glimmercove', placeName: '윤슬개',
+    sender: '윤슬개 소금 굽는 집 딸',
+    envelope: '조개껍데기 가루가 반짝이는 얇은 흰 봉투다.',
+    custom: '창가 등불을 밝혀 이틀마다 닿는 배와 돌아오는 뱃사람을 맞는 풍습',
+    triggerEvents: ['glimmer-watch', 'boat-launch'],
+  },
+  snowcrest: {
+    place: 'snowcrest', placeName: '눈마루',
+    sender: '눈마루 종루지기',
+    envelope: '차가운 종이 끝이 살짝 젖었다 마른 두꺼운 봉투다.',
+    custom: '눈 위에 떠난 이의 이름을 적고 얼어붙은 종줄을 녹여 새벽 종을 울리는 풍습',
+    triggerEvents: ['saint-record', 'frozen-rope'],
+  },
+  glowmarsh: {
+    place: 'glowmarsh', placeName: '반딧늪',
+    sender: '반딧늪 약초꾼',
+    envelope: '말린 이끼 향이 나는 누런 종이 봉투다.',
+    custom: '반딧불 길을 따라 늪을 건너고 떠내려온 유품을 장터에 모아 두는 풍습',
+    triggerEvents: ['fever-trial', 'drifted-keepsake'],
+  },
+  feverbloom: {
+    place: 'feverbloom', placeName: '열꽃성',
+    sender: '열꽃성 회복자 촌장',
+    envelope: '소독 약초 냄새가 희미하게 남고 깔끔히 봉인된 봉투다.',
+    custom: '검역 관문을 지켜 성 안과 밖을 잇고 문 목록의 유품을 제 주인에게 돌리는 풍습',
+    triggerEvents: ['survivor-welcome', 'inner-well'],
+  },
+  windmane: {
+    place: 'windmane', placeName: '바람말',
+    sender: '바람말 천막 어른',
+    envelope: '말갈기 털 한 올이 틈에 끼워진 가죽빛 종이 봉투다.',
+    custom: '초원을 따라 천막을 옮기며 떠나온 자리에 돌무지를 쌓는 풍습',
+    triggerEvents: ['stone-cairn', 'race-ride'],
+  },
+  bellgate: {
+    place: 'bellgate', placeName: '종문성',
+    sender: '종문성 공동 화덕 제분공',
+    envelope: '밀가루가 살짝 묻어 있는 소박한 갈색 종이 봉투다.',
+    custom: '해 질 녘 공동 화덕에 모여 야간 짐꾼과 따뜻한 빵을 나누는 풍습',
+    triggerEvents: ['bellgate-night-hearth'],
+  },
+});
+
+// 6절 기관 우편 정의 (서한 = 모델 작성, 통지 = 원고 서식 바로 열람)
+export const INSTITUTION_MAIL_PROFILES = Object.freeze({
+  guild_clerk: {
+    id: 'guild_clerk', org: '0층 길드', sender: '0층 길드 · 서기', fromPlace: '0층 문턱도시 길드',
+    kind: 'institution_letter', modelWritten: true,
+    orgDesc: '탑 입구 0층 문턱도시의 등반자 길드. 출정·귀환 장부를 관리하고 구역 완주를 공식 등재한다.',
+    envelope: '길드 문장이 찍힌 두꺼운 미색 공식 봉투다.',
+  },
+  guild_acct: {
+    id: 'guild_acct', org: '0층 길드', sender: '0층 길드 회계', fromPlace: '0층 문턱도시 길드',
+    kind: 'notice', modelWritten: false,
+    orgDesc: '0층 길드 회계과. 위기 철수 구조비 정산 내역을 통지한다.',
+    envelope: '길드 회계 인장이 찍힌 정산 통지서다.',
+  },
+  rescue: {
+    id: 'rescue', org: '종루와 구난소', sender: '종루와 구난소 당번', fromPlace: '0층 문턱도시 구난소',
+    kind: 'institution_letter', modelWritten: true,
+    orgDesc: '위기 철수한 등반자를 끌어올리고 응급 처치를 맡는 종루와 구난소.',
+    envelope: '붉은 십자 도장이 찍힌 구난소 공식 서한 봉투다.',
+  },
+  council: {
+    id: 'council', org: '주민회', sender: '주민회 · 위새봄', castName: '위새봄', fromPlace: '종문성 주민회',
+    kind: 'institution_letter', modelWritten: true,
+    orgDesc: '종문성 주민회. 종루 소식 게시판과 마을 현안 결말을 공문으로 정리한다.',
+    envelope: '공문 봉투 귀퉁이에 연필로 작게 번호가 매겨져 있다.',
+  },
+  caravan: {
+    id: 'caravan', org: '상단과 운송 조합', sender: '상단과 운송 조합 서기', fromPlace: '네갈래 운송 조합',
+    kind: 'notice', modelWritten: false,
+    orgDesc: '대상로와 탑 안팎 물자 운송을 관장하는 상단과 운송 조합.',
+    envelope: '바퀴 문양이 찍힌 조합 감사 통지서다.',
+  },
+  archive: {
+    id: 'archive', org: '서사관', sender: '서사관 · 주연호', castName: '주연호', fromPlace: '종문성 서사관',
+    kind: 'institution_letter', modelWritten: true,
+    orgDesc: '탑과 도시의 연대기를 편찬하고 등반자의 행적을 검증하는 서사관.',
+    envelope: '서사관 인장이 찍힌 미색 장부지 봉투다.',
+  },
+  mediator: {
+    id: 'mediator', org: '층간 중재인', sender: '층간 중재인 · 남궁헌', castName: '남궁헌', fromPlace: '비늘못 중재소',
+    kind: 'institution_letter', modelWritten: true,
+    orgDesc: '층과 도시 사이의 분쟁과 딜레마를 조율하는 층간 중재인.',
+    envelope: '짙은 갈색 왁스 인장이 반듯하게 찍힌 공식 봉투다.',
+  },
+  abbey: {
+    id: 'abbey', org: '백종 수도회', sender: '백종 수도회 원장 수녀', fromPlace: '눈마루 대성당',
+    kind: 'institution_letter', modelWritten: true,
+    orgDesc: '눈마루 설산 대성당을 지키는 백종 수도회. 고요하고 자애로우나 절제된 어조.',
+    envelope: '은빛 종 문양이 눌려 찍힌 흰 봉투다.',
+  },
+  canaan: {
+    id: 'canaan', org: '가나안', sender: '가나안 명부지기', fromPlace: '가나안 게시판',
+    kind: 'institution_letter', modelWritten: true,
+    orgDesc: '약속굴을 중심으로 이주 가족을 옮기는 비밀 결사 가나안. 열린 비밀 단계까지만 적는다.',
+    envelope: '발신인 표시 없이 나무자 눈금 표식만 찍힌 회람 봉투다.',
+  },
+  yard_keeper: {
+    id: 'yard_keeper', org: '뒤뜰 관리인', sender: '뒤뜰 관리인', fromPlace: '0층 길드 뒤뜰',
+    kind: 'notice', modelWritten: false,
+    orgDesc: '0층 길드 뒤편의 고양이 방과 텃밭을 돌보는 관리인.',
+    envelope: '흙 묻은 손자국이 살짝 남은 짧은 관리 쪽지다.',
+  },
+  tower_service: {
+    id: 'tower_service', org: '탑 현장 알림', sender: '수리공 핀 · 상인 마고', fromPlace: '0층 길드 우편함',
+    kind: 'notice', modelWritten: false,
+    orgDesc: '탑 안 수리공 핀과 방랑 상인 마고가 남긴 예약·보관 알림 쪽지.',
+    envelope: '길드 우편함 게시판에 꽂혀 있던 짧은 연락 쪽지다.',
+  },
+});
+
+// 지역별 안부 동봉 특산품(호감 60+ 첫 안부 1회)
+export const TOWN_SPECIALTY_GIFT_BY_PLACE = Object.freeze({
+  bellgate: 'item.town.barley-ration',
+  redforge: 'item.gift.meat-pie',
+  sailport: 'item.gift.black-tea',
+  floodgarden: 'item.gift.wildflower',
+  orchardfold: 'item.gift.caramel-box',
+  fourways: 'item.gift.meat-pie',
+  sunveil: 'item.gift.black-tea',
+  charwood: 'item.gift.wildflower',
+  sumbi: 'item.town.barley-ration',
+  cloudanchor: 'item.gift.black-tea',
+  scalemere: 'item.gift.black-tea',
+  glimmercove: 'item.town.barley-ration',
+  snowcrest: 'item.gift.black-tea',
+  glowmarsh: 'item.gift.wildflower',
+  feverbloom: 'item.gift.wildflower',
+  windmane: 'item.gift.meat-pie',
+  tower38: 'item.gift.black-tea',
+  canaan_board: 'item.gift.wildflower',
+});
+
+export function fixedMailProfile(name) {
+  return Object.hasOwn(FIXED_MAIL_PROFILES, name) ? FIXED_MAIL_PROFILES[name] : null;
+}
+
+export function towerNpcMailProfile(name) {
+  return Object.hasOwn(TOWER_NPC_MAIL_PROFILES, name) ? TOWER_NPC_MAIL_PROFILES[name] : null;
+}
+
+export const ALL_FIXED_MAIL_NAMES = Object.freeze(Object.keys(FIXED_MAIL_PROFILES));
+export const ALL_TOWER_NPC_MAIL_NAMES = Object.freeze(Object.keys(TOWER_NPC_MAIL_PROFILES));

@@ -2,6 +2,7 @@ import {TOWER_FLOORS} from './tower-db-data.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {npcServices,applyNpcService,foundButton} from './tower-npc-services.js';
 import {combatEngaged} from './combat-rules.js';
+import {towerNpcReunionMailGreeting} from './mail.js';
 
 const floorInfo = new Map(TOWER_FLOORS.map(entry => [entry.floor, entry]));
 const forestFloors = TOWER_FLOORS.filter(entry => entry.zoneId === 'Z01').map(entry => entry.floor);
@@ -440,7 +441,7 @@ export function magoEncounter(state) {
     people:[merchantName], prose:cartSign+' '+(firstMeeting
       ? '짐칸에서 삼색 털의 상인이 앞발로 포장을 펼친다. 로프 사이에 말린 꼬리가 눈에 띄자 상인이 먼저 꼬리를 제 쪽으로 끌어당긴다. 수레의 나무 패에는 ‘마고’라고 쓰였다.'
       : '풍경 소리에 마고가 짐칸에서 고개를 내민다. 등반자의 얼굴을 알아보고 천을 접어 물건을 볼 자리를 낸다.'),
-    dialogue:[{speaker:merchantName,text:firstMeeting ? '구경은 공짜야. 거기 복슬복슬한 건 내려놔. 내 꼬리야.' : '또 만났네. 여기선 이걸 펼쳐 놨어. 천천히 봐.'}],
+    dialogue:[{speaker:merchantName,text:firstMeeting ? '구경은 공짜야. 거기 복슬복슬한 건 내려놔. 내 꼬리야.' : (towerNpcReunionMailGreeting(state, merchantName) || '또 만났네. 여기선 이걸 펼쳐 놨어. 천천히 봐.')}],
     receipt:`${merchant.floor}층 갈림길 · 방랑 상인 마고의 수레를 찾았다. 이 층에서 물건을 사거나 교환할 수 있다.`,
     npcRoom:{floor:merchant.floor, npcId:merchantId, action:'enter', first:true},
     ...(blocked ? {blocked} : {}),
@@ -522,7 +523,7 @@ export function towerNpcEncounters(state) {
   const text = known ? iga(npc.name)+' 먼저 얼굴을 알아보고 자리를 내준다.' : npc.origin+' '+npc.role+' '+iga(npc.name)+' 고개를 든다.';
   const blocked = npcRoomEntryBlock(state);
   return [{id:meetingId({floor:npc.floor,npcId:npc.id}),npcId:npc.id,label:signs[npc.id],invitation:npc.sign,people:[npc.name],
-    prose:npc.sign+' '+text,dialogue:[{speaker:npc.name,text:npc.dialogue}],receipt:npc.floor+'층 · '+npc.name+(known ? '에게 다시 인사했다.' : '의 이름과 일을 알게 됐다.'),
+    prose:npc.sign+' '+text,dialogue:[{speaker:npc.name,text:(known && towerNpcReunionMailGreeting(state, npc.name)) || npc.dialogue}],receipt:npc.floor+'층 · '+npc.name+(known ? '에게 다시 인사했다.' : '의 이름과 일을 알게 됐다.'),
     npcRoom:{floor:npc.floor, npcId:npc.id, action:'enter', first:true},
     ...(blocked ? {blocked} : {})},...other];
 }

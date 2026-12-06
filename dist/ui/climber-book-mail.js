@@ -1,0 +1,721 @@
+// 등반자 수첩 Ⅳ 편지함: 받은 편지 · 보낸 편지 · 새 편지 쓰기 · 약속 · 우편 거점 현황.
+// 편지함 화면에는 서신 모델 이름을 노출하지 않는다(서신 받을 모델은 게임 설정에서 따로 지정).
+import {escapeHTML as h} from './shared.js';
+import {npcPortrait} from './tactical-intel.js';
+import {placeById} from '../game/data.js';
+import {fieldView} from '../game/field-kit.js';
+import {adventureDay, worldTime} from '../game/world-clock.js';
+import {combatEngaged} from '../game/combat-rules.js';
+import {
+  canUseExpress,
+  computeDelivery,
+  eligibleAppointmentDays,
+  eligibleAppointmentPlaces,
+  eligibleMailRecipients,
+  isGiftableMailItem,
+  mailState,
+  postalContext,
+  sentCountToday,
+  visibleInbox,
+  waitingAtGuildCount,
+} from '../game/mail.js';
+import {MAIL_LIMITS, MAIL_SLOTS} from '../game/mail-data.js';
+import {ARROW} from './climber-book.js';
+
+const KIND_LABELS = Object.freeze({
+  reply: '답장',
+  greeting: '안부',
+  event: '계기',
+  resident: '주민',
+  institution_letter: '서한',
+  notice: '통지',
+});
+
+const OUTBOX_STATUS = Object.freeze({
+  draft: '부칠 편지 · 보관 중',
+  transit: '배달 중',
+  delivered: '도착 · 답장 대기',
+  replied: '답장 도착',
+  returned: '받지 않음 · 반송',
+});
+
+function formatShortDate(state, elapsed) {
+  if (!state?.clock || !Number.isFinite(elapsed)) return '';
+  const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: elapsed}});
+  return `${wt.month}월 ${wt.dayOfMonth}일`;
+}
+
+function formatDateTime(state, elapsed) {
+  if (!state?.clock || !Number.isFinite(elapsed)) return '';
+  const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: elapsed}});
+  return `${wt.month}월 ${wt.dayOfMonth}일 ${wt.time}`;
+}
+
+function formatDayIndex(state, dayIndex) {
+  if (!state?.clock || !Number.isFinite(dayIndex)) return '';
+  return formatShortDate(state, dayIndex * 24 * 60);
+}
+
+function senderAvatar(name, kind, cls = 'cb-mail-avatar', state = null) {
+  if (kind === 'fixed') {
+    return `<span class="${cls}">${npcPortrait(name, state)}</span>`;
+  }
+  const sealCls = kind === 'special' ? 'is-special' : 'is-seal';
+  const char = String(name || '편').replace(/^0층\s*/u, '')[0] || '편';
+  return `<span class="${cls} ${sealCls}">${h(char)}</span>`;
+}
+
+function defaultMailUI() {
+  return {
+    box: 'inbox',
+    filter: 'all',
+    search: '',
+    mode: 'read',
+    selectedId: null,
+    busyMailId: null,
+    compose: {
+      group: 'fixed',
+      to: '',
+      replyTo: null,
+      text: '',
+      useItem: false,
+      item: '',
+      useAppt: false,
+      apptPlace: '',
+      apptDay: 0,
+      apptSlot: '저녁',
+      useApology: false,
+      express: false,
+    },
+  };
+}
+
+function filteredInbox(state, ui) {
+  const list = visibleInbox(state);
+  const q = String(ui.search || '').trim().toLowerCase();
+  return list.filter(m => {
+    if (ui.filter === 'unread' && m.openedAt !== null) return false;
+    if (ui.filter === 'reply' && m.kind !== 'reply') return false;
+    if (ui.filter === 'greeting' && m.kind !== 'greeting') return false;
+    if (ui.filter === 'event' && m.kind !== 'event') return false;
+    if (ui.filter === 'resident' && m.kind !== 'resident') return false;
+    if (ui.filter === 'institution' && !['institution_letter', 'notice'].includes(m.kind)) return false;
+    if (q && !m.from.toLowerCase().includes(q) && !String(m.fromPlace || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
+  const unreadCount = inboxAll.filter(m => m.openedAt === null).length;
+  const draftCount = mail.outbox.filter(o => o.status === 'draft').length;
+  const filters = [
+    ['all', '전체'],
+    ['unread', `안 뜯음 ${unreadCount}`],
+    ['reply', '답장'],
+    ['greeting', '안부'],
+    ['event', '계기'],
+    ['resident', '주민'],
+    ['institution', '기관'],
+  ];
+
+  const rowsHTML = ui.box === 'inbox'
+    ? filteredInbox(state, ui).map(m => {
+        const selected = ui.mode === 'read' && ui.selectedId === m.id;
+        const unread = m.openedAt === null;
+        const body = mail.bodies[m.id];
+        const kindLabel = m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
+        const kindCls = unread ? 'is-accent' : (['institution_letter', 'notice'].includes(m.kind) ? 'is-inst' : '');
+        const flags = [];
+        if (unread) flags.push('<span class="cb-mail-flag"><i class="cb-dia is-on"></i>봉인</span>');
+        if (m.enclosed && !m.enclosed.received) flags.push('<span class="cb-mail-flag is-muted">동봉품</span>');
+        if (m.appointment?.status === 'proposed') flags.push('<span class="cb-mail-flag">약속 제안</span>');
+        if (m.appointment?.status === 'confirmed') flags.push('<span class="cb-mail-flag is-muted">약속 확정</span>');
+        const preview = !unread && body?.gist ? body.gist : (m.envelopeDesc || m.fromPlace);
+        return `<button type="button" class="cb-mail-row${unread ? ' is-unread' : ''}${selected ? ' is-selected' : ''}" data-act="mail-select" data-box="inbox" data-id="${h(m.id)}">
+          ${senderAvatar(m.from, m.fromKind, 'cb-mail-avatar', state)}
+          <span class="cb-mail-row-body">
+            <span class="cb-mail-row-top">
+              <span class="cb-mail-row-who"><b>${h(m.from)}</b><span class="cb-mail-kind ${kindCls}">${h(kindLabel)}</span></span>
+              <span class="cb-mail-row-date">${h(formatShortDate(state, m.sentAt))}</span>
+            </span>
+            <span class="cb-mail-row-preview">${h(preview)}</span>
+            <span class="cb-mail-row-meta"><span>${h(m.fromPlace)}</span>${flags.join('')}</span>
+          </span>
+        </button>`;
+      }).join('') || '<p class="cb-empty">조건에 맞는 편지가 없다.</p>'
+    : mail.outbox.map(o => {
+        const selected = ui.mode === 'read' && ui.selectedId === o.id;
+        const kindCls = o.status === 'returned' ? 'is-returned' : o.status === 'draft' ? 'is-accent' : '';
+        const dateLabel = o.sentAt !== null ? formatShortDate(state, o.sentAt) : '보관 중';
+        const statusText = OUTBOX_STATUS[o.status] || o.status;
+        return `<button type="button" class="cb-mail-row${o.status === 'draft' ? ' is-unread' : ''}${selected ? ' is-selected' : ''}" data-act="mail-select" data-box="outbox" data-id="${h(o.id)}">
+          ${senderAvatar(o.to, o.toKind, 'cb-mail-avatar', state)}
+          <span class="cb-mail-row-body">
+            <span class="cb-mail-row-top">
+              <span class="cb-mail-row-who"><b>${h(o.to)}</b><span class="cb-mail-kind ${kindCls}">${h(statusText)}</span></span>
+              <span class="cb-mail-row-date">${h(dateLabel)}</span>
+            </span>
+            <span class="cb-mail-row-preview">${h(o.text)}</span>
+            <span class="cb-mail-row-meta"><span>${h(o.returnedReason || (o.arriveAt !== null ? `${formatShortDate(state, o.arriveAt)} 도착` : '탑 밖에서 부칠 수 있음'))}</span></span>
+          </span>
+        </button>`;
+      }).join('') || '<p class="cb-empty">아직 보낸 편지가 없다.</p>';
+
+  const writeBlocked = state.pendingReply ? '진행 중인 장면을 마친 뒤 편지를 쓸 수 있다.'
+    : combatEngaged(state) ? '교전 중에는 편지를 쓸 수 없다.' : '';
+
+  return `<section class="cb-col cb-mail-list" aria-label="편지 목록">
+    <div class="cb-sec">
+      <h3>편지함</h3><span class="cb-en">Postbox</span>
+      <button type="button" class="cb-btn is-sm is-primary cb-mail-compose-btn" data-act="mail-compose-open"${writeBlocked ? ` disabled title="${h(writeBlocked)}"` : ''}>+ 새 편지</button>
+    </div>
+
+    <div class="cb-mail-postbar${!ctx.canSend ? ' is-tower' : ''}">
+      <span><i class="cb-star">✦</i><b>${h(ctx.placeLabel)}</b></span>
+      <span class="cb-mail-postbar-pill">${h(ctx.outpostName)}</span>
+    </div>
+
+    <div class="cb-mail-boxes" role="tablist" aria-label="보관함 구분">
+      <button type="button" class="cb-mail-box-tab" role="tab" aria-selected="${ui.box === 'inbox'}" data-act="mail-box" data-id="inbox">
+        받은 편지 <b>${inboxAll.length}</b>${unreadCount ? '<span class="cb-dot" aria-label="안 뜯은 편지 있음"></span>' : ''}
+      </button>
+      <button type="button" class="cb-mail-box-tab" role="tab" aria-selected="${ui.box === 'outbox'}" data-act="mail-box" data-id="outbox">
+        보낸 편지 <b>${mail.outbox.length}</b>${draftCount ? `<span class="cb-mail-kind is-accent">보관 ${draftCount}</span>` : ''}
+      </button>
+    </div>
+
+    ${ui.box === 'inbox' ? `<div class="cb-mail-filters">
+      <div class="cb-chips">
+        ${filters.map(([k, lbl]) => `<button type="button" class="cb-chip" data-act="mail-filter" data-id="${k}" aria-pressed="${ui.filter === k}">${h(lbl)}</button>`).join('')}
+      </div>
+      <div class="cb-mail-search-wrap">
+        <input type="search" class="cb-mail-search" data-mail-search value="${h(ui.search || '')}" placeholder="보낸 이 · 부친 곳 찾기…" aria-label="보낸 이 검색">
+        ${ui.search ? '<button type="button" class="cb-mail-search-clear" data-act="mail-search-clear" aria-label="검색 지우기">×</button>' : ''}
+      </div>
+    </div>` : ''}
+
+    <div class="cb-mail-rows">${rowsHTML}</div>
+  </section>`;
+}
+
+function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
+  const isNotice = m.kind === 'notice';
+  const busy = ui.busyMailId === m.id;
+  const blocked = state.pendingReply ? '장면 응답을 기다리는 동안에는 봉투를 뜯을 수 없다.'
+    : ui.busyMailId ? '다른 편지를 여는 동안 기다려 줘.' : '';
+  const useFallbackOnly = isNotice || mail.settings.letterModel === 'fallback' || !modelReady;
+  const kindLabel = KIND_LABELS[m.kind] || '편지';
+  const tags = [`<span class="cb-env-tag">${h(kindLabel)} 편지</span>`];
+  if (m.express) tags.push('<span class="cb-env-tag is-em">✦ 원새벽 특급</span>');
+  if (m.enclosed) tags.push('<span class="cb-env-tag is-em">✦ 동봉품이 들어 있다</span>');
+  if (m.appointment?.status === 'proposed') tags.push('<span class="cb-env-tag is-em">✦ 만날 약속 제안이 담겨 있다</span>');
+  if (m.fromKind === 'resident' || m.fromKind === 'institution') tags.push('<span class="cb-env-tag">받기 전용 (답장 없음)</span>');
+
+  const postmarkPlace = String(m.fromPlace || '').split(/[·\s]+/u)[0] || '우편';
+  const sentStr = formatShortDate(state, m.sentAt);
+  const arrStr = formatShortDate(state, m.arriveAt);
+
+  return `<div class="cb-env-stage">
+    <article class="cb-env-card" aria-label="안 뜯은 봉투">
+      <svg class="cb-env-flap" viewBox="0 0 540 136" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0 L270 116 L540 0" fill="none" stroke="#8E7F68" stroke-width="1"/>
+        <path d="M0 136 L195 72 M540 136 L345 72" fill="none" stroke="#B5A78E" stroke-width="1" stroke-dasharray="3 4"/>
+      </svg>
+
+      <div class="cb-env-top">
+        <div class="cb-env-sender">
+          ${senderAvatar(m.from, m.fromKind, 'cb-env-face', state)}
+          <div class="cb-env-who">
+            <small>보낸 이 · ${h(m.fromPlace)}</small>
+            <b>${h(m.from)}</b>
+            <span>${h(sentStr)} 부침 · ${h(arrStr)} 도착</span>
+          </div>
+        </div>
+        <div class="cb-postmark" aria-hidden="true">
+          <div class="cb-postmark-ring">
+            <small>POSTMARK</small>
+            <b>${h(postmarkPlace)}</b>
+            <em>${h(sentStr)}</em>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb-env-seal-row">
+        <div class="cb-wax-seal" aria-hidden="true"><span>✦</span></div>
+      </div>
+
+      <p class="cb-env-desc">“${h(m.envelopeDesc || '봉인된 편지 봉투다.')}”</p>
+      <div class="cb-env-tags">${tags.join('')}</div>
+    </article>
+
+    <div class="cb-env-actions">
+      ${blocked ? `<p class="cb-env-block">${h(blocked)}</p>` : ''}
+      ${busy ? '<p class="cb-env-block">봉투를 뜯어 편지를 받아 적는 중…</p>' : ''}
+      <div class="cb-env-btns">
+        ${isNotice
+          ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>통지 뜯어 보기</button>`
+          : useFallbackOnly
+            ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>뜯어 읽기</button>`
+            : `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="model"${blocked ? ' disabled' : ''}>뜯어 읽기</button>
+               <button type="button" class="cb-btn" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>기본 서술로 읽기</button>`}
+      </div>
+      <p class="cb-env-note">${isNotice
+        ? '기관 통지는 원고 서식으로 바로 확인할 수 있다.'
+        : '봉투를 뜯으면 편지를 받아 보관한다. 서신 받을 모델은 게임 설정에서 따로 고를 수 있다.'}</p>
+    </div>
+  </div>`;
+}
+
+function renderOpenedLetter(state, mail, m, ui, itemLookup) {
+  const b = mail.bodies[m.id];
+  if (!b) return renderEnvelope(state, mail, m, ui, {modelReady: false});
+  const isNotice = m.kind === 'notice';
+  const canReply = m.fromKind === 'fixed' || m.fromKind === 'special';
+  const canRewrite = !isNotice;
+  const kindLabel = m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
+
+  const formalHTML = m.formal ? `<dl class="cb-formal-box">
+    <div><dt>발신</dt><dd>${h(m.formal.sender)}</dd></div>
+    <div><dt>수신</dt><dd>${h(m.formal.recipient)}</dd></div>
+    <div class="is-full"><dt>건명</dt><dd><b>${h(m.formal.subject)}</b></dd></div>
+    <div><dt>일자</dt><dd>${h(m.formal.date)}</dd></div>
+    <div><dt>구분</dt><dd>${h(isNotice ? '기관 통지 (원고 서식)' : '기관 서한')}</dd></div>
+  </dl>` : '';
+
+  const facts = [];
+  if (m.enclosed) {
+    const itemMeta = itemLookup(m.enclosed.id);
+    const itemName = itemMeta?.name || m.enclosed.id;
+    const itemIcon = itemMeta?.icon || '';
+    facts.push(`<div class="cb-mail-fact-row">
+      <div class="cb-mail-fact-main">
+        ${itemIcon ? `<span class="cb-mail-item-ico"><img src="${h(itemIcon)}" alt=""></span>` : ''}
+        <div><b>동봉품 · ${h(itemName)}</b><small>${h(m.enclosed.reason || '봉투를 뜯어 가방에 넣었다')}</small></div>
+      </div>
+      <span class="cb-mail-fact-badge is-ok">가방에 들어옴</span>
+    </div>`);
+  }
+  if (m.appointment) {
+    const ap = mail.appointments.find(a => a.id === m.appointment.id) || m.appointment;
+    const isProp = ap.status === 'proposed';
+    const placeName = placeById[ap.place]?.name || ap.place;
+    const dayStr = formatDayIndex(state, ap.day);
+    const apptBlocked = Boolean(state.pendingReply);
+    facts.push(`<div class="cb-mail-fact-row">
+      <div class="cb-mail-fact-main">
+        <div>
+          <b>약속 · ${h(dayStr)} ${h(ap.slot)} · ${h(placeName)}</b>
+          <small>${isProp ? '인물이 먼저 청한 약속이다. 턴 없이 답할 수 있다.' : ap.status === 'confirmed' ? '수락됨 · 「알아둔 일정」에 올라 있다.' : ap.status === 'done' ? '약속한 자리에서 만났다.' : ap.status === 'missed' ? '약속 시각이 지났다 (벌칙 없음).' : '사양한 약속 제안이다.'}</small>
+        </div>
+      </div>
+      <div class="cb-mail-fact-acts">
+        ${isProp
+          ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-appt-reply" data-id="${h(ap.id)}" data-decision="confirmed"${apptBlocked ? ' disabled' : ''}>가겠다</button>
+             <button type="button" class="cb-btn is-sm" data-act="mail-appt-reply" data-id="${h(ap.id)}" data-decision="declined"${apptBlocked ? ' disabled' : ''}>어렵다</button>`
+          : `<span class="cb-mail-fact-badge${ap.status === 'confirmed' || ap.status === 'done' ? ' is-ok' : ''}">${ap.status === 'confirmed' ? '약속 확정' : ap.status === 'done' ? '만남 완료' : ap.status === 'missed' ? '지남' : '사양함'}</span>`}
+      </div>
+    </div>`);
+  }
+  if (m.fromKind === 'special') {
+    facts.push('<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>탑 안 특별 인물</b><small>호감·동봉·약속은 없으며, 다음에 만나면 인사말이 달라진다.</small></div></div></div>');
+  } else if (m.kind === 'reply' && m.fromKind === 'fixed') {
+    facts.push(`<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>관계 기록</b><small>${m.apologyReply ? '사과를 담은 편지의 답장 확인 · 기존 사과 규칙으로 갈등 회복' : '답장 첫 열람 · 인물당 7일에 한 번 호감 +2 (하루 한도 안)'}</small></div></div></div>`);
+  }
+
+  const recipients = eligibleMailRecipients(state);
+  const recip = recipients.find(r => r.id === m.from);
+  const replyBlocked = state.pendingReply ? '장면 응답 대기 중에는 답장을 쓸 수 없다.'
+    : combatEngaged(state) ? '교전 중에는 답장을 쓸 수 없다.'
+    : !recip ? `${m.from}은(는) 지금 함께 다니는 중이라 편지를 보내지 않는다.`
+    : recip.awaitingReply ? `${m.from}의 답장이 오기 전에는 한 통 더 보낼 수 없다.` : '';
+  const rewriteBlocked = state.pendingReply ? '장면 응답 대기 중에는 다시 쓰기를 할 수 없다.'
+    : ui.busyMailId ? '다른 편지를 여는 동안 기다려 줘.' : '';
+
+  const srcText = b.source === 'template' ? '원고 서식 · 통지'
+    : b.source === 'fallback' ? '기본 서술 · 보관 원고'
+    : (m.openedAt !== null ? `${formatDateTime(state, m.openedAt)} 뜯음 · 보관 원고` : '보관 원고');
+
+  return `<section class="cb-sheet" aria-label="읽은 편지"><div class="cb-sheet-in">
+    <header class="cb-letter-head">
+      <div class="cb-letter-who">
+        ${senderAvatar(m.from, m.fromKind, 'cb-letter-face', state)}
+        <div class="cb-letter-meta">
+          <b>${h(m.from)}</b>
+          <small>${h(m.fromPlace)} · ${h(formatShortDate(state, m.sentAt))} 부침</small>
+        </div>
+      </div>
+      <div class="cb-letter-stamps">
+        <span class="cb-stamp">${h(kindLabel)}</span>
+        <span class="cb-letter-date">${h(formatShortDate(state, m.arriveAt))} 도착</span>
+      </div>
+    </header>
+
+    ${formalHTML}
+
+    <div class="cb-letter-body${isNotice ? ' is-notice' : ''}">
+      <div class="cb-letter-greet">${h(b.greeting)}</div>
+      ${b.paragraphs.map(p => `<p>${h(p).replace(/\n/g, '<br>')}</p>`).join('')}
+      <div class="cb-letter-sign">
+        <span>${h(b.closing)}</span>
+        <b>${h(b.signature)}</b>
+      </div>
+      ${b.postscript ? `<div class="cb-letter-ps"><b>추신.</b>${h(b.postscript)}</div>` : ''}
+    </div>
+
+    ${facts.length ? `<aside class="cb-mail-facts" aria-label="게임이 확정한 내용">
+      <div class="cb-mail-facts-head"><span>✦ 동봉 · 약속 · 기록 (게임 확정)</span><span>본문과 별도 정산</span></div>
+      ${facts.join('')}
+    </aside>` : ''}
+
+    <footer class="cb-letter-foot">
+      <div class="cb-letter-foot-row">
+        <div class="cb-letter-acts">
+          ${canReply ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-compose-open" data-reply-to="${h(m.id)}" data-to="${h(m.from)}"${replyBlocked ? ` disabled title="${h(replyBlocked)}"` : ''}>답장</button>` : ''}
+          ${canRewrite ? `<button type="button" class="cb-btn is-sm" data-act="mail-rewrite" data-id="${h(m.id)}"${rewriteBlocked ? ` disabled title="${h(rewriteBlocked)}"` : ''}>${b.source === 'fallback' ? '서신 다시 쓰기' : '다시 쓰기'}</button>` : ''}
+        </div>
+        <span class="cb-letter-src">${h(srcText)}</span>
+      </div>
+      ${!canReply ? '<p class="cb-letter-hint">주민과 기관의 편지는 받기 전용이라 답장을 쓰지 않는다.</p>' : ''}
+      ${canReply && replyBlocked ? `<p class="cb-letter-hint">${h(replyBlocked)}</p>` : ''}
+    </footer>
+  </div></section>`;
+}
+
+function renderOutboxLetter(state, mail, ctx, o) {
+  const statusText = OUTBOX_STATUS[o.status] || o.status;
+  const deliv = computeDelivery(state, {to: o.to, toKind: o.toKind, express: o.express});
+  const canSend = o.status === 'draft' && ctx.canSend && !state.pendingReply && !combatEngaged(state) &&
+    sentCountToday(state) < MAIL_LIMITS.maxDailySend && (state.field.coins || 0) >= deliv.fee;
+  const draftBlock = !ctx.canSend ? ctx.ruleText
+    : state.pendingReply ? '진행 중인 장면을 마친 뒤 부칠 수 있다.'
+    : combatEngaged(state) ? '교전 중에는 부칠 수 없다.'
+    : sentCountToday(state) >= MAIL_LIMITS.maxDailySend ? `하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠다.`
+    : (state.field.coins || 0) < deliv.fee ? `우편 삯(동화 ${deliv.fee}닢)이 부족하다.` : '';
+
+  const replyMail = mail.inbox.find(m => m.replyToOutboxId === o.id && m.arriveAt <= state.clock.elapsedMinutes);
+
+  return `<section class="cb-sheet" aria-label="보낸 편지"><div class="cb-sheet-in">
+    <header class="cb-letter-head">
+      <div class="cb-letter-who">
+        ${senderAvatar(o.to, o.toKind, 'cb-letter-face', state)}
+        <div class="cb-letter-meta">
+          <b>받는 이 · ${h(o.to)}</b>
+          <small>${h(placeById[o.fromPlace]?.name || o.fromPlace)} · ${h(o.sentAt !== null ? `${formatShortDate(state, o.sentAt)} 부침` : '보관 중')}</small>
+        </div>
+      </div>
+      <div class="cb-letter-stamps">
+        <span class="cb-stamp">${h(statusText)}</span>
+      </div>
+    </header>
+
+    <div class="cb-letter-body">
+      <div class="cb-letter-greet">${h(o.to)}에게,</div>
+      <p>${h(o.text).replace(/\n/g, '<br>')}</p>
+      <div class="cb-letter-sign"><b>${h(state.player?.name || '등반자')}</b></div>
+    </div>
+
+    <aside class="cb-mail-facts">
+      <div class="cb-mail-facts-head"><span>✦ 배달 · 곁들임 기록</span><span>${h(statusText)}</span></div>
+      <div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>배달 현황</b><small>${h(
+        o.returnedReason || (o.status === 'draft' ? `부칠 때 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정`
+          : `${o.express ? '원새벽 특급 · ' : ''}${formatShortDate(state, o.arriveAt)} 도착${o.status === 'replied' ? ' · 답장 도착함' : ''}`)
+      )}</small></div></div></div>
+      ${o.extras?.item ? `<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>동봉 물건</b><small>${h(o.extras.item.name)} · 도착 시 선물 규칙 정산</small></div></div></div>` : ''}
+      ${o.extras?.appointment ? `<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>약속 제안</b><small>${h(formatDayIndex(state, o.extras.appointment.day))} ${h(o.extras.appointment.slot)} · ${h(placeById[o.extras.appointment.place]?.name || o.extras.appointment.place)}</small></div></div></div>` : ''}
+      ${o.extras?.apology ? '<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>사과를 담음</b><small>답장이 오면 기존 사과 규칙으로 갈등 회복</small></div></div></div>' : ''}
+    </aside>
+
+    <footer class="cb-letter-foot">
+      <div class="cb-letter-foot-row">
+        <div class="cb-letter-acts">
+          ${o.status === 'draft'
+            ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-send-draft" data-id="${h(o.id)}"${canSend ? '' : ` disabled title="${h(draftBlock)}"`}>지금 부치기 · ${deliv.fee}닢</button>
+               <button type="button" class="cb-btn is-sm" data-act="mail-delete-draft" data-id="${h(o.id)}">보관 지우기</button>`
+            : replyMail
+              ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-select" data-box="inbox" data-id="${h(replyMail.id)}">도착한 답장 보기</button>`
+              : ''}
+        </div>
+        <span class="cb-letter-src">보낸 편지 원문은 일지에도 남는다</span>
+      </div>
+      ${o.status === 'draft' && draftBlock ? `<p class="cb-letter-hint">${h(draftBlock)}</p>` : ''}
+    </footer>
+  </div></section>`;
+}
+
+function renderCompose(state, mail, ctx, ui, bagItems) {
+  const c = ui.compose;
+  const allRecips = eligibleMailRecipients(state);
+  const fixedList = allRecips.filter(r => r.toKind === 'fixed');
+  const specialList = allRecips.filter(r => r.toKind === 'special');
+  const group = c.group === 'special' && specialList.length ? 'special' : (fixedList.length ? 'fixed' : 'special');
+  const list = group === 'special' ? specialList : fixedList;
+  const recip = list.find(r => r.id === c.to) || list[0] || null;
+  const replySrc = c.replyTo ? mail.inbox.find(m => m.id === c.replyTo) : null;
+
+  if (!recip) {
+    return `<section class="cb-sheet" aria-label="새 편지 쓰기"><div class="cb-sheet-in">
+      <div class="cb-compose-head"><h3>새 편지 쓰기</h3><button type="button" class="cb-link" data-act="mail-compose-close">편지 보기로</button></div>
+      <p class="cb-empty" style="margin-top:20px;">지금 편지를 보낼 수 있는 사람이 없다. 만난 적 있고 현재 일행이 아닌 고정 인물이나 탑 안 특별 인물에게 쓸 수 있다.</p>
+    </div></section>`;
+  }
+
+  const isFixed = recip.toKind === 'fixed';
+  const giftables = bagItems.filter(isGiftableMailItem);
+  const apptPlaces = isFixed ? eligibleAppointmentPlaces(state, recip.id) : [];
+  const apptDays = isFixed ? eligibleAppointmentDays(state) : [];
+  const exp = canUseExpress(state);
+  const useExpress = Boolean(c.express && exp.available);
+  const deliv = computeDelivery(state, {to: recip.id, toKind: recip.toKind, express: useExpress});
+  const normalDeliv = computeDelivery(state, {to: recip.id, toKind: recip.toKind, express: false});
+  const charLen = String(c.text || '').trim().length;
+  const tooShort = charLen < MAIL_LIMITS.minBody;
+  const tooLong = charLen > MAIL_LIMITS.maxBody;
+  const sentToday = sentCountToday(state);
+  const hasExistingAppt = mail.appointments.some(a => a.with === recip.id && (a.status === 'proposed' || a.status === 'confirmed'));
+
+  let blockReason = '';
+  if (state.pendingReply) blockReason = '진행 중인 장면을 마친 뒤 편지를 부칠 수 있다.';
+  else if (combatEngaged(state)) blockReason = '교전 중에는 편지를 부칠 수 없다.';
+  else if (recip.awaitingReply) blockReason = `${recip.name}의 답장이 오기 전에는 한 통 더 보낼 수 없다.`;
+  else if (ctx.canSend && sentToday >= MAIL_LIMITS.maxDailySend) blockReason = `하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠다.`;
+  else if (ctx.canSend && (state.field.coins || 0) < deliv.fee) blockReason = `우편 삯(동화 ${deliv.fee}닢)이 부족하다.`;
+  else if (tooShort) blockReason = `본문을 ${MAIL_LIMITS.minBody}자 이상 적어 줘 (현재 ${charLen}자).`;
+  else if (tooLong) blockReason = `본문은 ${MAIL_LIMITS.maxBody}자 안으로 적어 줘 (현재 ${charLen}자).`;
+  else if (isFixed && c.useItem && !giftables.length) blockReason = '가방에 동봉할 수 있는 물건이 없다.';
+  else if (isFixed && c.useAppt && hasExistingAppt) blockReason = `${recip.name}과는 이미 잡힌 약속이 있다.`;
+
+  const selItem = giftables.find(g => g.id === c.item) || giftables[0] || null;
+  const selPlace = apptPlaces.find(p => p.id === c.apptPlace) || apptPlaces[0] || null;
+  const selDay = apptDays.find(d => d.day === Number(c.apptDay)) || apptDays[0] || null;
+  const selSlot = MAIL_SLOTS.some(s => s.id === c.apptSlot) ? c.apptSlot : '저녁';
+
+  return `<section class="cb-sheet" aria-label="새 편지 쓰기"><div class="cb-sheet-in">
+    <div class="cb-compose-head">
+      <div><h3>${replySrc ? `${h(replySrc.from)}에게 답장` : '새 편지 쓰기'}</h3></div>
+      <div class="cb-compose-head-r">
+        <span>오늘 부침 <b>${sentToday}</b> / ${MAIL_LIMITS.maxDailySend}통</span>
+        <button type="button" class="cb-link" data-act="mail-compose-close">편지 보기로</button>
+      </div>
+    </div>
+
+    ${replySrc ? `<details class="cb-reply-ref">
+      <summary><span>받은 편지 요지 보기 (${h(formatShortDate(state, replySrc.sentAt))} · ${h(replySrc.from)})</span><span>펼치기 ▾</span></summary>
+      <p>${h(mail.bodies[replySrc.id]?.gist || replySrc.envelopeDesc || '')}</p>
+    </details>` : ''}
+
+    <div class="cb-compose-field">
+      <div class="cb-compose-label">
+        <span>받는 이</span>
+        <div class="cb-recip-groups">
+          <button type="button" class="cb-recip-tab" data-act="mail-compose-group" data-id="fixed" aria-pressed="${group === 'fixed'}"${fixedList.length ? '' : ' disabled'}>고정 인물 (${fixedList.length})</button>
+          <button type="button" class="cb-recip-tab" data-act="mail-compose-group" data-id="special" aria-pressed="${group === 'special'}"${specialList.length ? '' : ' disabled'}>탑 안 특별 인물 (${specialList.length})</button>
+        </div>
+      </div>
+
+      <select class="cb-recip-select" data-mail-field="to" aria-label="받는 이 선택">
+        ${list.map(r => `<option value="${h(r.id)}"${r.id === recip.id ? ' selected' : ''}>${h(r.name)} · ${h(r.stage)}${r.score != null ? `(${r.score})` : ''} · ${h(r.nextGreetingLabel)}${r.awaitingReply ? ' [답장 대기]' : ''}</option>`).join('')}
+      </select>
+
+      <div class="cb-recip-card">
+        ${senderAvatar(recip.name, recip.toKind, 'cb-recip-card-face', state)}
+        <div class="cb-recip-card-info">
+          <div><b>${h(recip.name)}</b><span>${h(recip.stage)}${recip.score != null ? ` · 호감 ${recip.score}` : ''}</span></div>
+          <small>받는 곳: ${h(recip.receivePlaceName)} · ${h(recip.nextGreetingLabel)}</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="cb-compose-field">
+      <div class="cb-compose-label">
+        <span>본문</span>
+        <small class="${tooShort || tooLong ? 'is-warn' : ''}" data-mail-char-count>${charLen} / ${MAIL_LIMITS.maxBody}자 (최소 ${MAIL_LIMITS.minBody}자)</small>
+      </div>
+      <textarea class="cb-compose-textarea" data-mail-field="text" placeholder="전할 말이나 근황을 자유롭게 적는다. 본문은 답장을 쓰는 인물이 읽고, 물건·약속·사과는 아래 곁들임에서 직접 고른다.">${h(c.text || '')}</textarea>
+    </div>
+
+    <div class="cb-extras${isFixed ? '' : ' is-disabled'}">
+      <div class="cb-compose-label">
+        <span>곁들임 (고정 인물만 · 게임이 정산)</span>
+        <small>${isFixed ? '원하는 것만 고른다' : '탑 안 특별 인물에게는 본문만 보낸다'}</small>
+      </div>
+
+      <div class="cb-extra-item${isFixed && c.useItem ? ' is-on' : ''}">
+        <button type="button" class="cb-extra-toggle" data-act="mail-compose-extra" data-id="useItem"${isFixed ? '' : ' disabled'}>
+          <span><i class="cb-dia${isFixed && c.useItem ? ' is-on' : ''}"></i>① 물건 동봉</span>
+          <small>${isFixed && c.useItem && selItem ? h(selItem.name) : `가방의 선물 가능한 물건 (${giftables.length}종)`}</small>
+        </button>
+        ${isFixed && c.useItem ? `<div class="cb-extra-body is-one">
+          ${giftables.length
+            ? `<label>가방에서 고르기<select data-mail-field="item">${giftables.map(g => `<option value="${h(g.id)}"${g.id === selItem?.id ? ' selected' : ''}>${h(g.name)} (보유 ${g.quantity})</option>`).join('')}</select></label>`
+            : '<span class="cb-extra-note">가방에 동봉할 수 있는 물건이 없다.</span>'}
+          <span class="cb-extra-note">편지가 닿을 때 기존 선물 규칙의 취향 점수로 정산한다. 의뢰품과 팔 수 없는 기념품은 넣지 못한다.</span>
+        </div>` : ''}
+      </div>
+
+      <div class="cb-extra-item${isFixed && c.useAppt ? ' is-on' : ''}">
+        <button type="button" class="cb-extra-toggle" data-act="mail-compose-extra" data-id="useAppt"${isFixed && !hasExistingAppt ? '' : ' disabled'}>
+          <span><i class="cb-dia${isFixed && c.useAppt ? ' is-on' : ''}"></i>② 만날 약속</span>
+          <small>${hasExistingAppt ? '이미 잡힌 약속이 있음' : isFixed && c.useAppt && selDay && selPlace ? `${h(selDay.shortLabel)} ${h(selSlot)} · ${h(selPlace.name)}` : '장소 · 날짜(2~14일 뒤) · 시간대'}</small>
+        </button>
+        ${isFixed && c.useAppt && !hasExistingAppt ? `<div class="cb-extra-body">
+          <label>장소<select data-mail-field="apptPlace">${apptPlaces.map(p => `<option value="${h(p.id)}"${p.id === selPlace?.id ? ' selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
+          <label>날짜<select data-mail-field="apptDay">${apptDays.map(d => `<option value="${d.day}"${d.day === selDay?.day ? ' selected' : ''}>${h(d.label)}</option>`).join('')}</select></label>
+          <label>시간대<select data-mail-field="apptSlot">${MAIL_SLOTS.map(s => `<option value="${h(s.id)}"${s.id === selSlot ? ' selected' : ''}>${h(s.label)} (${h(s.hours)})</option>`).join('')}</select></label>
+          <span class="cb-extra-note">호감 30 이상 출몰지, 60 이상이면 타지도 수락한다(38층 세 사람은 38층만 · 인물당 약속 1건).</span>
+        </div>` : ''}
+      </div>
+
+      <div class="cb-extra-item${isFixed && c.useApology ? ' is-on' : ''}">
+        <button type="button" class="cb-extra-toggle" data-act="mail-compose-extra" data-id="useApology"${isFixed ? '' : ' disabled'}>
+          <span><i class="cb-dia${isFixed && c.useApology ? ' is-on' : ''}"></i>③ 사과를 담는다</span>
+          <small>${recip.canApologize ? '풀리지 않은 갈등 있음 · 답장 시 최대 +8 회복' : '갈등 기록 없음 (선택 가능)'}</small>
+        </button>
+      </div>
+    </div>
+
+    <div class="cb-dispatch">
+      <div class="cb-post-modes">
+        <button type="button" class="cb-post-mode" data-act="mail-compose-mode" data-id="normal" aria-pressed="${!useExpress}">
+          <span><span>보통 편</span><b>${normalDeliv.fee}닢</b></span>
+          <small>${h(normalDeliv.etaLabel)}</small>
+        </button>
+        <button type="button" class="cb-post-mode" data-act="mail-compose-mode" data-id="express" aria-pressed="${useExpress}"${exp.available ? '' : ` disabled title="${h(exp.reason)}"`}>
+          <span><span>원새벽 특급</span><b>${exp.fee}닢</b></span>
+          <small>${h(exp.available ? '2시간 · 답장도 특급 · 하루 1통' : exp.reason)}</small>
+        </button>
+      </div>
+
+      <div class="cb-dispatch-bar">
+        <div class="cb-dispatch-eta">
+          <span><b>${ctx.canSend ? `삯 동화 ${deliv.fee}닢` : '부칠 편지 보관'}</b> · ${h(deliv.etaLabel)}</span>
+          <small>${ctx.canSend ? `발신 거점 · ${h(ctx.placeLabel)} (턴·시간 소모 없음)` : '탑 밖이나 우편 거점에 가면 바로 부칠 수 있다.'}</small>
+        </div>
+        <button type="button" class="cb-btn is-primary" data-act="mail-compose-submit"${blockReason ? ` disabled title="${h(blockReason)}"` : ''}>
+          ${ctx.canSend ? `부치기 · ${deliv.fee}닢` : '부칠 편지로 보관'}
+        </button>
+      </div>
+      ${blockReason ? `<p class="cb-letter-hint">${h(blockReason)}</p>` : ''}
+    </div>
+  </div></section>`;
+}
+
+function renderRightColumn(state, mail, ctx) {
+  const active = mail.appointments.filter(a => a.status === 'proposed' || a.status === 'confirmed');
+  const past = mail.appointments.filter(a => a.status !== 'proposed' && a.status !== 'confirmed');
+  const transitCount = mail.outbox.filter(o => o.status === 'transit').length;
+  const draftCount = mail.outbox.filter(o => o.status === 'draft').length;
+  const waitingGuild = waitingAtGuildCount(state);
+  const exp = canUseExpress(state);
+  const today = state?.clock ? adventureDay(state.clock) : 0;
+  const apptBlocked = Boolean(state.pendingReply);
+
+  const kraftRows = ctx.canSend
+    ? [
+        [placeById[state.place]?.name || '거점', `${ctx.outpostName}에서 턴과 시간 없이 부치고 받는다.`],
+        ['배달 시간', '걷는 이동 시간의 3배(최소 2시간). 탑 위층은 하루~이틀.'],
+        ['편지 설정', `빈도 ${mail.settings.frequency} · 기관 우편 ${mail.settings.institutions ? '켜짐' : '꺼짐'} · 개인 지침 ${mail.settings.useGuide ? '켜짐' : '꺼짐'}`],
+      ]
+    : [
+        ['부칠 편지', '탑 안에서 쓴 편지는 보관해 두고, 0층·마을·임시 거점에서 부친다.'],
+        ['도착 대기', waitingGuild ? `0층 길드 우편함에 새 편지 ${waitingGuild}통이 기다리고 있다.` : '0층 길드 우편함에 대기 중인 새 편지는 없다.'],
+        ['예외 거점', '연 임시 거점, 원새벽을 만난 층, 마고 수레(부치기 +2닢), 상층 우편함'],
+      ];
+
+  return `<section class="cb-col cb-mail-side" aria-label="약속과 우편 현황">
+    <div class="cb-sec"><h3>약속</h3><span class="cb-en">Appointments</span><span class="cb-cnt">진행 <b>${active.length}</b></span></div>
+
+    <div class="cb-appt-list">
+      ${active.length ? active.map(a => {
+        const dDiff = a.day - today;
+        const dLabel = dDiff <= 0 ? '오늘' : dDiff === 1 ? '내일' : `${dDiff}일 뒤`;
+        const placeName = placeById[a.place]?.name || a.place;
+        return `<article class="cb-appt${a.status === 'proposed' ? ' is-pending' : ''}">
+          <div class="cb-appt-top">
+            <span class="cb-appt-who">
+              <span class="cb-appt-face">${npcPortrait(a.with, state)}</span>
+              <b>${h(a.with)}</b>
+            </span>
+            <span class="cb-appt-badge">${a.status === 'proposed' ? '응답 대기' : '일정 확정'}</span>
+          </div>
+          <div class="cb-appt-when">
+            <i class="cb-dia${a.status === 'confirmed' ? ' is-on' : ''}"></i>
+            <span>${h(formatDayIndex(state, a.day))} ${h(a.slot)} · ${h(placeName)}</span>
+            <small>${h(dLabel)}</small>
+          </div>
+          <p class="cb-appt-note">${h(a.note || '')}</p>
+          <div class="cb-appt-acts">
+            ${a.status === 'proposed'
+              ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-appt-reply" data-id="${h(a.id)}" data-decision="confirmed"${apptBlocked ? ' disabled' : ''}>가겠다</button>
+                 <button type="button" class="cb-btn is-sm" data-act="mail-appt-reply" data-id="${h(a.id)}" data-decision="declined"${apptBlocked ? ' disabled' : ''}>어렵다</button>`
+              : ''}
+            ${a.mailId ? `<button type="button" class="cb-link" style="margin-left:auto;align-self:center;" data-act="mail-select" data-box="inbox" data-id="${h(a.mailId)}">편지 보기</button>` : ''}
+          </div>
+        </article>`;
+      }).join('') : '<p class="cb-empty">진행 중인 약속이 없다.</p>'}
+    </div>
+
+    ${past.length ? `<details class="cb-appt-past" data-notebook-detail="mail-past-appts">
+      <summary>지난 약속 <b>${past.length}</b> ${ARROW}</summary>
+      <div>${past.map(a => `<div class="cb-appt-past-row">
+        <div><b>${h(a.with)}</b> · ${h(formatDayIndex(state, a.day))} ${h(a.slot)} · ${h(placeById[a.place]?.name || a.place)}</div>
+        <small>${h(a.note || '')}</small>
+      </div>`).join('')}</div>
+    </details>` : ''}
+
+    <div class="cb-sec is-sm"><h3>오가는 우편</h3><span class="cb-en">Transit</span></div>
+    <div class="cb-transit-rows">
+      <div class="cb-transit-row"><span>오늘 부친 편지</span><b>${sentCountToday(state)} / ${MAIL_LIMITS.maxDailySend}</b></div>
+      <div class="cb-transit-row"><span>원새벽 특급 (1일 1통)</span><b${exp.available ? ' class="is-em"' : ''}>${!exp.unlocked ? '미해금' : exp.usedToday ? '사용함' : `가능 · ${exp.fee}닢`}</b></div>
+      <div class="cb-transit-row"><span>배달 중인 편지</span><b>${transitCount}통</b></div>
+      <div class="cb-transit-row"><span>부칠 편지 (보관 중)</span><b${draftCount ? ' class="is-em"' : ''}>${draftCount}통</b></div>
+      ${waitingGuild ? `<div class="cb-transit-row"><span>0층 길드 우편함 대기</span><b class="is-em">${waitingGuild}통</b></div>` : ''}
+    </div>
+
+    <aside class="cb-kraft" aria-label="우편 거점 안내">
+      <h3>${ctx.canSend ? '지금 있는 우편 거점' : '탑 안 우편 안내'}</h3>
+      <ul>${kraftRows.map(([k, v]) => `<li><b>${h(k)}</b><span>${h(v)}</span></li>`).join('')}</ul>
+    </aside>
+  </section>`;
+}
+
+export function bookPageFour(state, {mailUI = null, modelReady = false} = {}) {
+  const mail = mailState(state);
+  const ctx = postalContext(state);
+  const kit = fieldView(state);
+  const bagItems = kit.bag || [];
+  const itemMap = new Map([...bagItems, ...(kit.shop?.items || [])].map(i => [i.id, i]));
+  const itemLookup = id => itemMap.get(id) || null;
+  const ui = {...defaultMailUI(), ...(mailUI || {}), compose: {...defaultMailUI().compose, ...(mailUI?.compose || {})}};
+  const inboxAll = visibleInbox(state);
+
+  // 선택된 편지 보정
+  if (ui.mode === 'read') {
+    if (ui.box === 'inbox') {
+      const list = filteredInbox(state, ui);
+      if (!ui.selectedId || !inboxAll.some(m => m.id === ui.selectedId)) {
+        ui.selectedId = list[0]?.id || inboxAll[0]?.id || null;
+      }
+    } else if (!ui.selectedId || !mail.outbox.some(o => o.id === ui.selectedId)) {
+      ui.selectedId = mail.outbox[0]?.id || null;
+    }
+  }
+
+  let center = '';
+  if (ui.mode === 'compose') {
+    center = renderCompose(state, mail, ctx, ui, bagItems);
+  } else if (ui.box === 'outbox') {
+    const o = mail.outbox.find(x => x.id === ui.selectedId) || mail.outbox[0];
+    center = o ? renderOutboxLetter(state, mail, ctx, o)
+      : '<div class="cb-env-stage"><p class="cb-empty">아직 보낸 편지가 없다. 왼쪽 위 「+ 새 편지」로 소식을 전할 수 있다.</p></div>';
+  } else {
+    const m = inboxAll.find(x => x.id === ui.selectedId) || filteredInbox(state, ui)[0] || inboxAll[0];
+    center = !m
+      ? `<div class="cb-env-stage"><p class="cb-empty">${waitingAtGuildCount(state) ? `도착한 편지 ${waitingAtGuildCount(state)}통이 0층 길드 우편함에서 기다리고 있다.` : '아직 도착한 편지가 없다. 왼쪽 위 「+ 새 편지」로 먼저 안부를 보내 보자.'}</p></div>`
+      : m.openedAt !== null ? renderOpenedLetter(state, mail, m, ui, itemLookup)
+      : renderEnvelope(state, mail, m, ui, {modelReady});
+  }
+
+  return renderLeftColumn(state, mail, ctx, ui, inboxAll) +
+    `<div class="cb-mail-stage">${center}</div>` +
+    renderRightColumn(state, mail, ctx);
+}

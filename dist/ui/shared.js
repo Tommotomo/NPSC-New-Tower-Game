@@ -61,6 +61,7 @@ const SIGIL_MARKS = {
   job:['h','<path d="M10 20.5l6-6 6 6M10 15l6-6 6 6"/>'],
   gear:['h','<path d="M10.5 10.5l11 11M21.5 10.5l-11 11"/><circle cx="16" cy="16" r="2.5" fill="currentColor"/>'],
   bag:['h','<rect x="10.5" y="14" width="11" height="8.5"/><path d="M13 14v-1.5a3 3 0 0 1 6 0V14"/>'],
+  mail:['h','<rect x="9.5" y="11.5" width="13" height="9"/><path d="M9.5 12l6.5 5 6.5-5"/>'],
 };
 export const SIGIL_NAMES = Object.freeze(Object.keys(SIGIL_MARKS));
 export function sigil(name, className = '') {

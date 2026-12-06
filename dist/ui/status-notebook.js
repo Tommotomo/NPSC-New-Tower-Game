@@ -15,14 +15,16 @@ import {statAllocation} from './stat-allocation.js';
 import {bagEquipmentControl, equipmentPanel, itemChoiceControls} from './equipment.js';
 import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
 import {supplyChoiceControls} from './dungeon-supply-controls.js';
+import {bookPageFour} from './climber-book-mail.js';
 
-const TAB_SIGILS = {status:'stat', quest:'quest', bag:'bag', job:'job', gear:'gear'};
+const TAB_SIGILS = {status:'stat', quest:'quest', bag:'bag', job:'job', gear:'gear', mail:'mail'};
 const tabs = [
   ['status', '능력'],
   ['quest', '임무'],
   ['bag', '가방'],
   ['job', '전직'],
   ['gear', '장비'],
+  ['mail', '편지함'],
 ];
 
 const tabAliases = {
@@ -32,6 +34,8 @@ const tabAliases = {
   log: 'quest',
   career: 'job',
   equip: 'gear',
+  letter: 'mail',
+  postbox: 'mail',
 };
 
 const normalizeTab = key => {
@@ -690,13 +694,13 @@ function currencyBar(model) {
 export {buildRelationEntries, relationRowHTML};
 
 /** The notebook is a projection of the current slot. Switching a sheet never mutates a save. */
-export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', posterHTML = ''} = {}) {
+export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', mailUI = null, modelReady = false, posterHTML = ''} = {}) {
   const selected = normalizeTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-notebook';
   // 리뉴얼(D-3)에서는 갈피마다 기하학 문양을 앞에 붙인다(다른 화면 결에서는 숨김).
   const index = renderTabs({id: prefix, label: '오퍼레이터 도시에 탭', items: tabs, value: selected, action: 'status-tab', className: 'sb-tabs' + (model.career?.canAdvance ? ' has-job-ready' : '')})
-    .replace(/(data-id="(status|quest|bag|job|gear)">)/gu, (all, head, key) => head + `<span class="tab-sigil d3-only" aria-hidden="true">${sigil(TAB_SIGILS[key])}</span>`);
+    .replace(/(data-id="(status|quest|bag|job|gear|mail)">)/gu, (all, head, key) => head + `<span class="tab-sigil d3-only" aria-hidden="true">${sigil(TAB_SIGILS[key])}</span>`);
 
   const renderByKey = {
     status: () => statusSheet(state, model, {relationFilter, relationSort}),
@@ -704,6 +708,7 @@ export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-st
     bag: () => bagSheet(state, model, bagCategory, bagItem),
     job: () => jobSheet(state, model),
     gear: () => gearSheet(state, model),
+    mail: () => `<div class="cb-page-mail">${bookPageFour(state, {mailUI, modelReady})}</div>`,
   };
 
   const sheets = tabs.map(([key]) =>
@@ -715,11 +720,11 @@ export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-st
   </div></aside>`;
 }
 
-const BOOK_ALIASES = {gear:'status', equip:'status', bag:'status', inventory:'status', currency:'status', career:'job', relations:'quest', log:'quest'};
+const BOOK_ALIASES = {gear:'status', equip:'status', bag:'status', inventory:'status', currency:'status', career:'job', relations:'quest', log:'quest', letter:'mail', postbox:'mail'};
 export function selectStatusTab(rail, id) {
   if (!rail) return false;
-  // 리뉴얼 수첩은 쪽이 셋(status · job · quest)이다. 옛 갈피 이름으로 불러도 맞는 쪽을 연다.
-  const normalized = rail.classList.contains('climber-book') ? (['status','job','quest'].includes(BOOK_ALIASES[id] || id) ? (BOOK_ALIASES[id] || id) : 'status') : normalizeTab(id);
+  // 리뉴얼 수첩은 쪽이 넷(status · job · quest · mail)이다. 옛 갈피 이름으로 불러도 맞는 쪽을 연다.
+  const normalized = rail.classList.contains('climber-book') ? (['status','job','quest','mail'].includes(BOOK_ALIASES[id] || id) ? (BOOK_ALIASES[id] || id) : 'status') : normalizeTab(id);
   setActiveTab(rail.querySelector('.sb-tabs'), normalized);
   for (const page of rail.querySelectorAll('[data-sb-page]')) page.hidden = page.dataset.sbPage !== normalized;
   const sheets = rail.querySelector('.sb-sheets');

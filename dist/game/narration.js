@@ -35,6 +35,7 @@ import {environmentalCombatModifiers} from './expedition-combat.js';
 import {combatEngaged,usesLegacyCombatRules} from './combat-rules.js';
 import {learnedScheduleIntel} from './event-schedules.js';
 import {worldEventsPrompt} from './world-events.js';
+import {mailSceneSummary} from './mail.js';
 import {floorRouteContext} from './floor-routes.js';
 import {travelExits} from './travel-exits.js';
 import {permitsMagoPresence} from './tower-npc.js';
@@ -441,6 +442,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     cityLore: arrival ? cityLore.filter(section=>section.cityId===here.id) : cityLore,
     ...(!sheetInquiry && localSceneRule(state) ? {localRule:localSceneRule(state)} : {}),
     ...(!sheetInquiry && canaanSceneRule(state) ? {secretRule:canaanSceneRule(state)} : {}),
+    ...(!sheetInquiry && mailSceneSummary(state) ? {mail:mailSceneSummary(state)} : {}),
     localEncounters:recentCityEncounters(state,current.player.turn,here.id,{
       campaignStart:current.player.sceneAction==='start-campaign',recalledTurns:new Set(recalledScenes.map(record=>record.turn)),present:roster.present,
     }),

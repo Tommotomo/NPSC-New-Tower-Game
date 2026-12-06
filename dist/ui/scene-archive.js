@@ -1,4 +1,5 @@
 import {recallScenes} from '../game/scene-memory.js';
+import {searchMailForJournal} from '../game/mail.js';
 import {turnAnswerTarget} from '../game/turn-answer.js';
 import {exactRewindStart, turnRewindTarget} from '../game/turn-rewind.js';
 import {escapeHTML as h, actionButton, renderDisclosure} from './shared.js';
@@ -94,8 +95,23 @@ function exchange(state, scene, query, {byId = null, editingLogId = null, confir
     bodyHTML:'<div class="archive-prose">'+fallbackRewind+people+transcript+deleteButton+'</div>'});
 }
 
+function mailMatchesHTML(state, query) {
+  const letters = searchMailForJournal(state, query);
+  if (!letters.length) return '';
+  return '<section class="journal-mail-results" aria-label="편지함 기록">' +
+    '<p class="journal-count" data-side-type="helper">편지함 기록 ' + letters.length + '통</p>' +
+    letters.map(letter => renderDisclosure({
+      className: 'journal-exchange',
+      attrs: `data-mail-journal="${h(letter.id)}"`,
+      summaryHTML: '<strong>' + h(letter.direction) + ' · ' + h(letter.person) + ' (' + h(letter.dateLabel) + ')</strong>' +
+        '<span>' + h(letter.gist.length > 75 ? letter.gist.slice(0, 75) + '…' : letter.gist) + '</span>',
+      bodyHTML: '<div class="archive-prose"><p class="journal-cast">' + h(letter.placeName) + '</p><p>' + h(letter.fullText).replace(/\n/g, '<br>') + '</p></div>',
+    })).join('') + '</section>';
+}
+
 function results(state, query, visible, {editingLogId = null, confirmingRewind = null} = {}) {
   const scenes = recallScenes(state,query,{match:'literal',includeRecent:!query.trim(),limit:Infinity,snippetLength:Infinity});
+  const mailBlock = query.trim() ? mailMatchesHTML(state, query) : '';
   const byId = new Map((state?.log || []).map(entry => [entry.id, entry]));
   const busy = Boolean(state?.pendingReply);
   const count = scenes.length;
@@ -103,8 +119,9 @@ function results(state, query, visible, {editingLogId = null, confirmingRewind =
   return '<p class="journal-count" role="status" data-side-type="helper">'+label+count+'장면</p>'+
     (count ? scenes.slice(0,visible).map(scene => exchange(state,scene,query,{byId,editingLogId,confirmingRewind,busy,
       deleteButton:turnAnswerDeleteButton(state,scene.turn)})).join('') :
-      '<p class="vx-empty">다른 단어나 장소 이름으로 찾아봐.</p>')+
-    (visible < count ? actionButton('장면 더 보기','journal-more','','tower-btn secondary') : '');
+      (mailBlock ? '' : '<p class="vx-empty">다른 단어나 장소 이름으로 찾아봐.</p>'))+
+    (visible < count ? actionButton('장면 더 보기','journal-more','','tower-btn secondary') : '')+
+    mailBlock;
 }
 
 export function journalArchive(state,{query='',visible=pageSize,editingLogId=null,confirmingRewind=null}={}) {
