@@ -1,3 +1,4 @@
+import {JOB_CATALOG} from './job-catalog.js';
 import {uncertaintyFor} from './rp-evidence.js';
 import {addDynamicQuest, cancelActiveQuest, fieldView, removeDynamicQuest} from './field-kit.js';
 import {travellingParty} from './party.js';
@@ -97,6 +98,19 @@ function positiveSentences(text) {
     });
 }
 
+// 전직 시험의 각오·답은 「붙들겠노라 답했다」「긋겠다고 말했다」처럼 다짐(겠)을 옮겨 적는 문장이다.
+// 일반 의뢰 판정은 「겠」을 미래·추측으로 보고 빼지만, 시험 단계에서는 다짐을 전한 문장을 확정 서술로 읽는다.
+const PLEDGE = /겠(?:다고|노라|다며|다는|습니다|어요|다\.|다$)/gu;
+function pledgeSentences(text) {
+  if (typeof text !== 'string' || !text.trim()) return [];
+  const raw = text.match(/[^.!?…。！？\n]+[.!?…。！？]*/gu) || [];
+  return raw.map(sentence => sentence.trim()).filter(sentence => {
+    if (!sentence || /[?？]/u.test(sentence)) return false;
+    const narrative = (sentence.replace(quoted, ' ').trim() || sentence).replace(PLEDGE, '다고');
+    return !uncertain.test(narrative);
+  });
+}
+
 function gmRejectsCompletion(gm) {
   if (typeof gm !== 'string' || !gm.trim()) return false;
   const narrative = gm.replace(quoted, ' ');
@@ -109,6 +123,25 @@ function hasValidEvidence(gm, gmLines, evidence) {
   if (trimmed.length < 3 || trimmed.length > 600 || !gm.includes(trimmed)) return false;
   return gmLines.some(line => line.includes(trimmed) || trimmed.includes(line));
 }
+
+// 전직 시험 단계의 근거 문장. 모델이 띄어쓰기·따옴표·끝 문장부호를 조금 바꿔 옮겨도 받아 주고,
+// gm(서술)이나 인물 대사 가운데 긍정 문장과 낱말이 대부분 겹치면 인정한다.
+const evidenceNorm = text => String(text ?? '').replace(/[“”"‘’'「」『』]/gu, '').replace(/[\s.,!?…。！？~·]+/gu, '').toLowerCase();
+const evidenceWords = text => [...new Set(String(text ?? '').match(/[가-힣A-Za-z0-9]{2,}/gu) || [])];
+function hasJobStepEvidence(gm, gmLines, dialogueLines, evidence) {
+  if (hasValidEvidence(gm, gmLines, evidence)) return true;
+  const target = evidenceNorm(evidence);
+  if (target.length < 4) return false;
+  const lines = [...gmLines, ...dialogueLines];
+  if (lines.some(line => evidenceNorm(line).includes(target) || (evidenceNorm(line).length >= 6 && target.includes(evidenceNorm(line))))) return true;
+  const words = evidenceWords(evidence);
+  if (words.length < 3) return false;
+  return lines.some(line => words.filter(word => line.includes(word)).length / words.length >= 0.7);
+}
+
+const CHOICE_STOP = new Set(['한다','둔다','준다','답한다','고른다','선택','방식','사람','하나','것을','에서','으로','까지','함께','먼저','다시']);
+const choiceWords = label => [...new Set((String(label).match(/[가-힣A-Za-z0-9]{2,}/gu) || []).filter(word => !CHOICE_STOP.has(word)))];
+const branchNameOf = (quest, branchId) => JOB_CATALOG.find(job => job.id === quest.job)?.branches.find(branch => branch.id === branchId)?.name || '';
 
 function resolveQuest(activeQuests, idOrName) {
   if (typeof idOrName !== 'string') return null;
@@ -202,6 +235,88 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
   // 1. Model-reported structured quest updates: offer/accept new dynamic quests,
   // cancel/remove obsolete quests, and progress/complete active quests.
   const advancedJobQuests = new Set();
+  const jobGmLines = pledgeSentences(gm), jobDeclLines = pledgeSentences(declaration), jobDialogueLines = pledgeSentences(dialogue);
+
+  // 한 턴에 시험 하나는 한 단계만. 직업 수첩으로 끝낸 기술 시연 영수증(jobSkill)은 다음 롤플레이 단계를 막지 않는다.
+  function jobStepTakenThisTurn(jobQuest) {
+    return advancedJobQuests.has(jobQuest.id) ||
+      state.log.some(entry => entry.turn === turn && entry.jobQuest?.id === jobQuest.id && !entry.jobSkill);
+  }
+
+  // 서술(gm)의 긍정 문장이 선택지 하나만 분명히 가리키면 그 답을 고른 것으로 본다.
+  // 두 선택지를 함께 꺼내는 문장(스승의 질문 등)은 세지 않고, 등반자 선언이 다른 답을 가리키면 고르지 않는다.
+  function narratedJobChoice(jobQuest, step) {
+    const options = step.choose
+      ? step.options.map(o => ({key: o.branch, label: o.label, extra: branchNameOf(jobQuest, o.branch)}))
+      : step.choices.map(c => ({key: c.key, label: c.label, extra: ''}));
+    const words = options.map(o => [...choiceWords(o.label), ...(o.extra ? [o.extra] : [])]);
+    const pick = lines => {
+      const hits = new Set();
+      for (const line of lines) {
+        if (line.replace(/\s+/gu, '').length < 10) continue;
+        const scores = words.map(list => list.filter(word => line.includes(word)).length);
+        const best = Math.max(...scores), index = scores.indexOf(best);
+        if (best >= 2 && scores.every((n, i) => i === index || n === 0)) hits.add(index);
+      }
+      return hits;
+    };
+    const fromGm = pick(jobGmLines), fromPlayer = pick(jobDeclLines);
+    if (fromGm.size !== 1) return null;
+    const [index] = fromGm;
+    if (fromPlayer.size && !(fromPlayer.size === 1 && fromPlayer.has(index))) return null;
+    return {key: options[index].key, label: options[index].label};
+  }
+
+  function advanceJobStep(jobQuest, step, done, picked) {
+    const choice = picked ? picked.key : null;
+    const leadText = '「' + jobQuest.title + '」 · ' + (picked ? picked.label : (step.action || '단계 완료')) + '.';
+    advancedJobQuests.add(jobQuest.id);
+    const isLast = done === jobQuest.steps.length - 1;
+    const jobQuestMeta = {id: jobQuest.id, step: done, ...(choice ? {choice} : {})};
+    state.field.revision++;
+    if (isLast) {
+      const settled = settleJobQuest(state, jobQuest, leadText);
+      const promo = promoteAfterJobQuest(state, jobQuest);
+      if (promo.promoted) {
+        jobQuestMeta.promoted = {
+          stage: promo.stage, title: promo.title, jobId: promo.jobId,
+          ...(promo.branchId ? {branchId: promo.branchId} : {}),
+        };
+      }
+      const text = [settled.text, promo.text].filter(Boolean).join(' ');
+      const participants = [...travellingParty(state)];
+      state.log.push({
+        id: crypto.randomUUID(),
+        role: 'system',
+        place: state.place,
+        turn,
+        text,
+        fieldId: jobQuest.id,
+        rpQuestOf: id,
+        jobQuest: {...jobQuestMeta, settled: true},
+        ...settled.extra,
+        ...(promo.promoted ? {jobStage: promo.stage, ...(promo.kind === 'base' && !promo.first ? {jobLearn: promo.jobId} : {})} : {}),
+        npcParticipants: participants,
+        source,
+      });
+      shareNpcExperience(state, {id: 'quest:' + jobQuest.id, xp: 100, names: participants, reason: text, kind: 'quest'});
+      recorded.push({questId: jobQuest.id, stepIndex: done, settled: true, ...(promo.promoted ? {promoted: promo.title} : {})});
+    } else {
+      state.log.push({
+        id: crypto.randomUUID(),
+        role: 'system',
+        place: state.place,
+        turn,
+        text: jobQuestPurpose(jobQuest.part) + ' 진행 · 「' + jobQuest.title + '」 (' + (done + 1) + '/' + jobQuest.steps.length + ' · ' + (step.action || picked?.label || '') + ')',
+        rpQuestOf: id,
+        jobQuest: jobQuestMeta,
+        ...(state.career?.npcGrowth ? {npcParticipants: [...travellingParty(state)]} : {}),
+        source,
+      });
+      recorded.push({questId: jobQuest.id, stepIndex: done, label: step.action || picked?.label || ''});
+    }
+  }
+
   if (source === 'ai' && Array.isArray(questUpdates)) {
     for (const update of questUpdates.slice(0, 16)) {
       if (!update || typeof update !== 'object') continue;
@@ -270,67 +385,21 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
         }
         if ((action === 'step' || action === 'complete' || update.completed === true) && !rejected &&
             state.field.quests[jobQuest.id] === 'active' && !advancedJobQuests.has(jobQuest.id) &&
-            !state.log.some(entry => entry.turn === turn && entry.jobQuest?.id === jobQuest.id) &&
-            hasValidEvidence(gm, gmLines, update.evidence)) {
+            !jobStepTakenThisTurn(jobQuest) &&
+            hasJobStepEvidence(gm, jobGmLines, jobDialogueLines, update.evidence)) {
           const {done} = jobQuestProgress(state, jobQuest);
           const step = jobQuest.steps[done];
           // 기술 시연 단계는 모델이 말만으로 건너뛸 수 없다.
           if (!step || jobQuestSkill(jobQuest, step) || !atJobStepPlace(state, step)) continue;
-          let choice = null;
-          let leadText = '「' + jobQuest.title + '」 · ' + (step.action || '단계 완료') + '.';
+          let picked = null;
           if (step.choose || step.choices) {
-            const picked = matchJobQuestChoice(jobQuest, step, update.step) ||
+            picked = matchJobQuestChoice(jobQuest, step, update.step) ||
               matchJobQuestChoice(jobQuest, step, update.evidence) ||
-              matchJobQuestChoice(jobQuest, step, declaration);
+              matchJobQuestChoice(jobQuest, step, declaration) ||
+              narratedJobChoice(jobQuest, step);
             if (!picked) continue;
-            choice = picked.key;
-            leadText = '「' + jobQuest.title + '」 · ' + picked.label + '.';
           }
-          advancedJobQuests.add(jobQuest.id);
-          const isLast = done === jobQuest.steps.length - 1;
-          const jobQuestMeta = {id: jobQuest.id, step: done, ...(choice ? {choice} : {})};
-          state.field.revision++;
-          if (isLast) {
-            const settled = settleJobQuest(state, jobQuest, leadText);
-            const promo = promoteAfterJobQuest(state, jobQuest);
-            if (promo.promoted) {
-              jobQuestMeta.promoted = {
-                stage: promo.stage, title: promo.title, jobId: promo.jobId,
-                ...(promo.branchId ? {branchId: promo.branchId} : {}),
-              };
-            }
-            const text = [settled.text, promo.text].filter(Boolean).join(' ');
-            const participants = [...travellingParty(state)];
-            state.log.push({
-              id: crypto.randomUUID(),
-              role: 'system',
-              place: state.place,
-              turn,
-              text,
-              fieldId: jobQuest.id,
-              rpQuestOf: id,
-              jobQuest: {...jobQuestMeta, settled: true},
-              ...settled.extra,
-              ...(promo.promoted ? {jobStage: promo.stage, ...(promo.kind === 'base' && !promo.first ? {jobLearn: promo.jobId} : {})} : {}),
-              npcParticipants: participants,
-              source,
-            });
-            shareNpcExperience(state, {id: 'quest:' + jobQuest.id, xp: 100, names: participants, reason: text, kind: 'quest'});
-            recorded.push({questId: jobQuest.id, stepIndex: done, settled: true, ...(promo.promoted ? {promoted: promo.title} : {})});
-          } else {
-            state.log.push({
-              id: crypto.randomUUID(),
-              role: 'system',
-              place: state.place,
-              turn,
-              text: jobQuestPurpose(jobQuest.part) + ' 진행 · 「' + jobQuest.title + '」 (' + (done + 1) + '/' + jobQuest.steps.length + ' · ' + (step.action || '') + ')',
-              rpQuestOf: id,
-              jobQuest: jobQuestMeta,
-              ...(state.career?.npcGrowth ? {npcParticipants: [...travellingParty(state)]} : {}),
-              source,
-            });
-            recorded.push({questId: jobQuest.id, stepIndex: done, label: step.action || ''});
-          }
+          advanceJobStep(jobQuest, step, done, picked);
         }
         continue;
       }
@@ -417,6 +486,18 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
         const nextIndex = quest.steps.findIndex(step => !step.done);
         if (nextIndex >= 0) recordStep(quest, nextIndex);
       }
+    }
+  }
+
+  // 1-2. 전직 시험 선택 단계: 모델이 questUpdates를 빠뜨려도, 서술이 등반자가 선택지 하나를 고른 것을 분명히 보여 주면 진행한다.
+  if (source === 'ai' && !rejected && jobGmLines.length) {
+    for (const jobQuest of JOB_QUESTS) {
+      if (state.field.quests?.[jobQuest.id] !== 'active' || jobStepTakenThisTurn(jobQuest)) continue;
+      const {done} = jobQuestProgress(state, jobQuest);
+      const step = jobQuest.steps[done];
+      if (!step || !(step.choose || step.choices) || jobQuestSkill(jobQuest, step) || !atJobStepPlace(state, step)) continue;
+      const picked = narratedJobChoice(jobQuest, step);
+      if (picked) advanceJobStep(jobQuest, step, done, picked);
     }
   }
 

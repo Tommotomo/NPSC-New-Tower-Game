@@ -115,11 +115,12 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (scene.worldChronicle?.length) rules.push('worldChronicle은 이곳에서 이미 결말이 난 사건이다. 주민이 기억하는 지난 일로만 언급하고 다시 일으키지 않는다.');
   if (scene.jobQuests?.length) rules.push('jobQuests는 등반자가 진행 중인 전직·각성 시험이며 수락 후 오직 롤플레이로만 진행한다. here:true인 시험만 현장에 등장시키고 issuer(introducedBy가 있으면 원 스승 소개 맥락, viaNote:true이면 쪽지·현장 인물 중심)를 살린다. '+
     'currentStep.kind가 "skill"인 단계는 등반자가 직업 수첩에서 해당 기술(skillName) 버튼을 눌러 직접 시연해야만 넘어간다(questUpdates로 완료하지 말고 준비·기다림까지만 서술). '+
-    'currentStep.kind가 "action"·"choose"·"choices"일 때 등반자가 이번 턴에 그 목표를 실제로 해냈다면 반드시 questUpdates에 {"action":"step","questId":"시험 id","step":"choose/choices면 고른 option의 key 또는 label 원문","evidence":"gm 근거 문장"}을 쓴다. '+
+    'currentStep.kind가 "action"·"choose"·"choices"일 때 등반자가 이번 턴에 그 목표를 실제로 해냈다면 반드시 questUpdates에 {"action":"step","questId":"시험 id","step":"choose/choices면 고른 option의 key 또는 label 원문","evidence":"gm에 쓴 근거 문장을 그대로 옮긴 것"}을 쓴다. '+
+    '"choose"·"choices"의 답은 등반자가 정한다. 등반자가 아직 고르지 않았으면 스승이 묻는 데서 멈추고 답을 서술로 대신 정하지 않는다. 등반자가 답했으면 그 답을 gm에 서술하고 같은 턴에 questUpdates를 꼭 쓴다. '+
     '한 턴에 현재 단계 하나만 진행하며, 보상(동화·기념품·XP)·전직/각성 승급은 게임이 자동 정산하므로 coinUpdates·itemUpdates·updates에 중복 기록하지 않는다. '+
     (rpFocus ? '롤플레잉 집중 모드이므로 선택지를 나열하지 않고 장면 흐름 속에서 자연스럽게 이끈다.' : '일반 모드에서는 currentStep.goal이나 options 원문을 choices로 제안할 수 있다.'));
   if (scene.jobQuestOffers?.length) rules.push('jobQuestOffers는 지금 이곳의 스승이 맡길 수 있는 전직·각성 시험이다. 등반자가 먼저 청하거나 대화가 자연스럽게 이어져 시험을 맡기로 합의하면 questUpdates에 {"action":"accept","questId":"시험 id","evidence":"gm 근거 문장"}을 쓴다. 원치 않는데 억지로 강요하지 않는다.');
-  if (events.some(event=>event.jobQuest || event.jobSkill)) rules.push('confirmedEvents에 jobQuest·jobSkill이 있으면 이번 턴의 전직 시험 기술 시연·단계·승급이 이미 확정됐다. 시연 장면과 스승의 반응, 승급 결과를 자연스럽게 서술하고 추가 보상이나 중복 questUpdates를 만들지 않는다.');
+  if (events.some(event=>event.jobQuest || event.jobSkill)) rules.push('confirmedEvents에 jobQuest·jobSkill이 있으면 이번 턴의 전직 시험 기술 시연·단계·승급이 이미 확정됐다. 시연 장면과 스승의 반응, 승급 결과를 자연스럽게 서술하고 이미 확정된 단계에 대한 추가 보상이나 중복 questUpdates를 만들지 않는다. 다음 단계(jobQuests의 currentStep)가 선택이면 스승이 물음을 던지는 데서 멈추고, 등반자의 답을 대신 정하지 않는다.');
   if (scene.recentCareerEvent) rules.push('recentCareerEvent는 등반자가 방금 확정한 전직·각성이다. 현장에 스승이나 동료가 있으면 그 변화에 자연스럽게 반응한다(mentorSuggested가 있으면 스승이 본 길과 같았는지 달랐는지 맥락을 살린다).');
   if (scene.mentorHistory?.length) rules.push('mentorHistory는 현장에 있는 스승과 함께 마친 지난 전직 시험의 사실이다. 기억하는 옛일로만 자연스럽게 언급하고 다시 일으키지 않는다.');
   if (scene.learnedRouteReports?.length) rules.push('learnedRouteReports는 등반자가 화덕이나 소식배에서 실제로 얻은 해당 층 보고다. 현장 단서와 비교할 수 있지만 조사 완료·격퇴·보상 수령으로 대신 처리하지 않는다.');
