@@ -214,3 +214,7 @@ html[data-visual-theme="d3"] #game wa-select:not(:focus-visible)::part(combobox)
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button { width:22px; height:22px; display:grid; place-items:center; padding:0; border:1px solid transparent; background:none; color:var(--d3-t1); font-size:13px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button:disabled { color:var(--d3-t3); opacity:.5; }
 }
+
+/* 장면 종이의 「일정」·「둘러보기」: 창이 열려 있는 동안 예전 화면 결의 하늘색이 남아 있었다. 리뉴얼 결의 주황 계열로 맞춘다(모든 화면 너비). */
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger[aria-expanded="true"] { border-color:#96400A !important; background:rgba(150,64,10,.12) !important; color:#96400A !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .scene-popup-trigger[aria-expanded="true"] { border-color:var(--d3-em) !important; background:rgba(255,110,32,.14) !important; color:var(--d3-em) !important; }
