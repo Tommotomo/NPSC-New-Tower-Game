@@ -65,6 +65,7 @@ import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play
 import './ui/d3-modal.js';
 import './ui/d3-motion.js';
 import './ui/d3-home.js';
+import {openingSkeletonMarkup, replySkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
@@ -98,7 +99,7 @@ const infoPanels = {
 // 스타일 가이드의 창 규격: L 1060×720, XL 1180×760.
 const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], cat:[1180,760]});
 bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
-// 리뉴얼: 탑의 새 층에 처음 들어서면 구역 표제를 잠깐 띄운다(저장 기록마다 층별로 한 번).
+// 리뉴얼: 탑의 새 층이나 마을에 처음 들어서면 표제를 잠깐 띄운다(저장 기록마다 장소별로 한 번).
 function announceChapter(previousPlace) {
   if (!renewalWindows() || !state || previousPlace === null || previousPlace === state.place) return;
   const info = chapterInfo(state);
@@ -418,11 +419,44 @@ function updateSendButton() {
   $('action-form')?.classList.toggle('is-waiting', waiting);
 }
 
+function replySkeletonLabel({cachedAnswer = false, kind = null, stage = null} = {}) {
+  if (cachedAnswer || stage === 'save') return '받은 장면을 저장하는 중…';
+  if (kind === 'regenerate') {
+    if (stage === 'streaming') return '장면을 다시 받아 적는 중…';
+    if (stage === 'receiving' || stage === 'choices') return '다시 받은 장면을 정리하는 중…';
+    return '장면을 다시 엮는 중…';
+  }
+  if (stage === 'streaming') return '장면을 받아 적는 중…';
+  if (stage === 'receiving' || stage === 'choices') return '장면을 정리하는 중…';
+  return '장면을 써 내려가는 중…';
+}
+
+function syncReplySkeleton({active = false, cachedAnswer = false, kind = null, stage = null} = {}) {
+  const reader = $('scene-reading-scroll');
+  if (!reader) return;
+  const existing = reader.querySelector('[data-reply-skeleton]');
+  if (!active) {
+    reader.classList.remove('is-regenerating');
+    existing?.remove();
+    return;
+  }
+  reader.classList.toggle('is-regenerating', kind === 'regenerate');
+  const label = replySkeletonLabel({cachedAnswer, kind, stage});
+  if (existing) {
+    const labelNode = existing.querySelector('[data-reply-skeleton-label]');
+    if (labelNode && labelNode.textContent !== label) labelNode.textContent = label;
+    return;
+  }
+  reader.insertAdjacentHTML('beforeend', replySkeletonMarkup(label));
+  reader.scrollTop = reader.scrollHeight;
+}
+
 function syncWaitingTelemetry(link = modelClient.status) {
   const cachedAnswer = activeReplyKind === 'save';
   const waiting = Boolean(state && (activeReplyKind || changingModel));
   const telemetry = $('reply-telemetry');
   const badge = $('stage-receiving-badge');
+  syncReplySkeleton({active: Boolean(state && activeReplyKind), cachedAnswer, kind: activeReplyKind, stage: activeReplyStage});
   if (!waiting) {
     stopWaitingTimer();
     if (badge) badge.hidden = true;
@@ -1711,7 +1745,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     show();
     if (innStay) content.querySelector('[data-act="inn-open"]')?.focus({preventScroll:true});
     else if (camping) content.querySelector('[data-act="campfire-open"]')?.focus({preventScroll:true});
-    else if (kind !== 'act') content.focus({preventScroll:true});
+    else if (kind !== 'act' && !document.querySelector('.d3-chapter:not(.is-leaving)')) content.focus({preventScroll:true});
     if (resolvedHere) {
       announce(state.turn + '턴 · ' + placeName(state.place) + ((camping || innStay) ? ' · '+formatWorldClock(state) : ''));
       if (innStay) showToast('INN REST', state.log.at(-1)?.text || '여관 숙박으로 완전히 회복했습니다.');
@@ -3220,6 +3254,9 @@ document.addEventListener('submit',async event => {
       submit.dataset.readyLabel = submit.textContent;
       submit.textContent = '첫 장면을 준비하는 중…';
     }
+    if (!event.target.querySelector('[data-opening-skeleton]')) {
+      event.target.insertAdjacentHTML('beforeend', openingSkeletonMarkup());
+    }
     announce('등반자 설정으로 첫 장면을 준비하고 있어.');
     if (draftDirty && !await saveDraft()) return;
     await saving;
@@ -3237,6 +3274,7 @@ document.addEventListener('submit',async event => {
     if (event.target.isConnected) {
       event.target.inert = false;
       event.target.removeAttribute('aria-busy');
+      event.target.querySelector('[data-opening-skeleton]')?.remove();
       const submit = event.target.querySelector('[type="submit"]');
       if (submit?.dataset.readyLabel) {
         submit.textContent = submit.dataset.readyLabel;

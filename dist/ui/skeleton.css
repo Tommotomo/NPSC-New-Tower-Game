@@ -1,0 +1,702 @@
+/* =============================================================================
+   콘텐츠 · 이미지 스켈레톤 시스템
+   초기 부팅, 장면 응답 대기, 모델 설정 로딩, 모든 이미지 및 배경 아트가
+   불러와지기 전에 공란으로 비어 보이지 않도록 테마 결에 맞춘 스켈레톤을 제공한다.
+   ============================================================================= */
+
+:root {
+  --sk-bg: rgba(255, 255, 255, 0.07);
+  --sk-shine: rgba(255, 255, 255, 0.16);
+  --sk-border: var(--border-hair, rgba(255, 255, 255, 0.1));
+  --sk-surface: var(--bg-panel, rgba(22, 26, 32, 0.85));
+  --sk-paper-bg: rgba(255, 255, 255, 0.08);
+  --sk-paper-shine: rgba(255, 255, 255, 0.18);
+  --sk-accent: var(--point, #d63f24);
+  --sk-ink: var(--ink-muted, #9aa4b0);
+}
+
+html[data-theme="day"] {
+  --sk-bg: rgba(20, 26, 34, 0.08);
+  --sk-shine: rgba(255, 255, 255, 0.72);
+  --sk-border: var(--border-hair, rgba(20, 26, 34, 0.12));
+  --sk-surface: var(--bg-panel, #ffffff);
+  --sk-paper-bg: rgba(20, 26, 34, 0.08);
+  --sk-paper-shine: rgba(255, 255, 255, 0.72);
+}
+
+html[data-visual-theme="rpg"] {
+  --sk-bg: rgba(74, 56, 40, 0.14);
+  --sk-shine: rgba(250, 241, 224, 0.55);
+  --sk-border: rgba(114, 90, 64, 0.28);
+  --sk-surface: #efe5d2;
+  --sk-paper-bg: rgba(74, 56, 40, 0.12);
+  --sk-paper-shine: rgba(255, 248, 234, 0.6);
+}
+
+html[data-skin="field"][data-visual-theme="d3"] {
+  --sk-bg: rgba(239, 230, 214, 0.08);
+  --sk-shine: rgba(255, 168, 114, 0.17);
+  --sk-border: var(--d3-ls, #3A2E25);
+  --sk-surface: rgba(30, 24, 20, 0.78);
+  --sk-paper-bg: rgba(36, 28, 23, 0.10);
+  --sk-paper-shine: rgba(255, 250, 238, 0.68);
+  --sk-accent: var(--d3-em, #FF6E20);
+  --sk-ink: var(--d3-t3, #A69782);
+}
+
+@keyframes npsc-sk-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes npsc-sk-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes npsc-sk-dot {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* 공통 스켈레톤 블록 */
+.sk-block {
+  display: block;
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.5s ease-in-out infinite;
+}
+
+.sk-paper .sk-block,
+.stage-reply-skeleton .sk-block {
+  background-color: var(--sk-paper-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-paper-shine) 50%, transparent 78%);
+}
+
+/* -----------------------------------------------------------------------------
+   1. 이미지 · 배경 아트 스켈레톤 (img[data-img-state] / [data-bg-state])
+   ----------------------------------------------------------------------------- */
+img[data-img-state="loading"] {
+  color: transparent !important;
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.45s ease-in-out infinite;
+}
+
+:is(.atlas-poster, .atlas-doc-figure, .stage-prose, .cb-sheet) img[data-img-state="loading"] {
+  background-color: var(--sk-paper-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-paper-shine) 50%, transparent 78%);
+}
+
+img[data-img-state="loaded"][data-img-fade="1"] {
+  animation: npsc-sk-reveal 200ms ease-out both;
+}
+
+/* 고유 비율/크기가 0으로 접히는 이미지에 최소 골격 크기 부여 */
+.atlas-doc-figure > img[data-img-state="loading"] {
+  width: 100%;
+  min-height: 240px;
+}
+
+.cb-art > img[data-img-state="loading"] {
+  min-width: min(260px, 60%);
+  min-height: 360px;
+}
+
+.cb-profile-space[data-img-loading="true"] {
+  min-height: 220px;
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.45s ease-in-out infinite;
+}
+
+/* 초상 · 아이콘 프레임: 실제 이미지를 불러오는 동안 공란·임시 SVG 깜빡임 대신 스켈레톤 */
+:is(
+  .d3-hero-face,
+  .d3-mate-face,
+  .cb-mate-face,
+  .sb-portrait-box,
+  .presence-avatar,
+  .vx-person-avatar,
+  .climber-avatar,
+  .prc-avatar,
+  .prc-rart,
+  .sb-rel-avatar,
+  .equip-ico-frame,
+  .kit-blacksmith-icon,
+  .sb-dock-icon,
+  .job-record-art,
+  .weapon-stance-ico
+)[data-img-loading="true"] {
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.45s ease-in-out infinite;
+}
+
+:is(
+  .d3-hero-face,
+  .d3-mate-face,
+  .cb-mate-face,
+  .sb-portrait-box,
+  .presence-avatar,
+  .vx-person-avatar,
+  .climber-avatar,
+  .sb-rel-avatar
+)[data-img-loading="true"] > svg.dossier-portrait-svg {
+  opacity: 0;
+}
+
+/* 장면 배너 · 프롤로그 배경 이미지 로딩 중 프레임 */
+:is(.vx-entry-art, .vx-scene-art)[data-img-loading="true"] {
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.6s ease-in-out infinite;
+}
+
+/* 뒤뜰 방 · 텃밭 · 연구실 배경 이미지(CSS background-image) 로딩 스켈레톤 */
+.cat-nest-stage[data-bg-state="loading"] {
+  position: relative;
+}
+
+.cat-nest-stage[data-bg-state="loading"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.5s ease-in-out infinite;
+}
+
+/* D-3 전체 화면 배경 풍경(--scene-art) 로딩 스켈레톤 및 부드러운 등장 */
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loading"]::before {
+  background-color: var(--d3-g0, #1B1512);
+  background-image: linear-gradient(108deg, rgba(27, 21, 18, 0.96) 24%, rgba(255, 110, 32, 0.08) 50%, rgba(27, 21, 18, 0.96) 76%);
+  background-size: 220% 100%;
+  animation: npsc-sk-shimmer 2.1s ease-in-out infinite;
+  filter: none;
+  transform: none;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loaded"][data-bg-fade="1"]::before {
+  animation: npsc-sk-reveal 320ms ease-out both;
+}
+
+/* -----------------------------------------------------------------------------
+   2. 초기 페이지 부팅 스켈레톤 (index.html / preview pages)
+   ----------------------------------------------------------------------------- */
+.boot-sk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
+.boot-sk-bar-left,
+.boot-sk-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.boot-sk-emblem {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.boot-sk-pill {
+  height: 14px;
+  width: 120px;
+}
+
+.boot-sk-pill.is-wide {
+  width: 190px;
+}
+
+.boot-sk-btn {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.boot-sk-desk {
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr) 320px;
+  gap: 28px;
+  width: 100%;
+  max-width: var(--layout-max-width, none);
+  margin: 0 auto;
+  padding: 20px 32px 40px;
+  min-height: calc(100dvh - 72px);
+  box-sizing: border-box;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar > .boot-sk-bar {
+  width: calc(100% - 80px);
+  margin: 0 40px;
+  padding: 40px 0 0;
+  height: 72px;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] #game .topbar:has(> .boot-sk-bar) {
+  height: 72px;
+  min-height: 72px;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] #game .boot-sk-desk {
+  width: calc(100% - 80px);
+  grid-template-columns: 300px minmax(0, 1fr) 320px;
+  column-gap: 32px;
+  padding: 24px 0 40px;
+  height: calc(100dvh - 72px);
+}
+
+.boot-sk-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* 왼쪽 칸 스켈레톤 */
+.boot-sk-left {
+  gap: 12px;
+}
+
+.boot-sk-kicker {
+  width: 92px;
+  height: 12px;
+}
+
+.boot-sk-title {
+  width: 72%;
+  height: 46px;
+}
+
+.boot-sk-desc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.boot-sk-line {
+  height: 12px;
+  width: 100%;
+}
+
+.boot-sk-line.w-92 { width: 92%; }
+.boot-sk-line.w-84 { width: 84%; }
+.boot-sk-line.w-76 { width: 76%; }
+.boot-sk-line.w-64 { width: 64%; }
+.boot-sk-line.w-48 { width: 48%; }
+
+.boot-sk-menu {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+  border-top: 1px solid var(--sk-border);
+}
+
+.boot-sk-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 54px;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.boot-sk-dia {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  flex: none;
+}
+
+.boot-sk-menu-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.boot-sk-hero {
+  margin-top: auto;
+  display: flex;
+  gap: 14px;
+  padding-top: 16px;
+}
+
+.boot-sk-avatar {
+  width: 104px;
+  height: 104px;
+  flex: none;
+  border: 1px solid var(--sk-border);
+}
+
+.boot-sk-hero-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.boot-sk-meter {
+  height: 6px;
+  width: 100%;
+}
+
+/* 가운데 장면 칸 스켈레톤 */
+.boot-sk-center {
+  gap: 16px;
+}
+
+.boot-sk-sheet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 32px;
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+  box-sizing: border-box;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] .boot-sk-sheet {
+  background: var(--d3-pp, #E9DFC8);
+  border-color: var(--d3-pp-ln, #CBBFA6);
+  box-shadow: 0 22px 34px rgba(0, 0, 0, 0.45);
+}
+
+.boot-sk-exits {
+  display: flex;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+html[data-skin="field"][data-visual-theme="d3"] .boot-sk-exits {
+  border-bottom-color: var(--d3-pp-ln, #CBBFA6);
+}
+
+.boot-sk-chip {
+  width: 78px;
+  height: 20px;
+}
+
+.boot-sk-para {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.boot-sk-para .boot-sk-line {
+  height: 14px;
+}
+
+.boot-sk-composer {
+  height: 96px;
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.boot-sk-composer-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.boot-sk-send {
+  width: 84px;
+  height: 32px;
+}
+
+/* 오른쪽 지도 + 일행 칸 스켈레톤 */
+.boot-sk-right {
+  gap: 18px;
+}
+
+.boot-sk-map {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+
+.boot-sk-map-grid {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.boot-sk-map-node {
+  width: 96px;
+  height: 30px;
+  border: 1px solid var(--sk-border);
+}
+
+.boot-sk-party {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.boot-sk-mate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 58px;
+  border-bottom: 1px solid var(--sk-border);
+}
+
+.boot-sk-mate-face {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.boot-sk-mate-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 프리뷰 페이지용 경량 부팅 스켈레톤 */
+.boot-sk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--sk-border);
+  background: var(--sk-surface);
+}
+
+.boot-sk-banner {
+  width: 100%;
+  height: 150px;
+}
+
+@media (max-width: 960px) {
+  .boot-sk-bar {
+    padding: 0 14px;
+  }
+  .boot-sk-pill.is-wide {
+    display: none;
+  }
+  .boot-sk-desk,
+  html[data-skin="field"][data-visual-theme="d3"] #game .boot-sk-desk {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 14px 28px;
+    height: auto;
+    min-height: calc(100dvh - 64px);
+  }
+  .boot-sk-left,
+  .boot-sk-right {
+    display: none;
+  }
+  .boot-sk-sheet {
+    min-height: 360px;
+    padding: 18px 16px;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   3. 장면 응답 대기 스켈레톤 (#stage-reply-skeleton)
+   ----------------------------------------------------------------------------- */
+.stage-reply-skeleton {
+  margin: 14px 0 8px;
+  padding: 14px 16px;
+  border-left: 2px solid var(--sk-accent);
+  background: rgba(128, 128, 128, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: npsc-sk-reveal 180ms ease-out both;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] .stage-reply-skeleton {
+  background: rgba(36, 28, 23, 0.04);
+  border-left-color: var(--d3-em, #FF6E20);
+}
+
+.stage-reply-skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--sk-ink);
+}
+
+html[data-skin="field"][data-visual-theme="d3"] .stage-reply-skeleton-head {
+  color: #6B5E4C;
+}
+
+.stage-reply-skeleton-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--sk-accent);
+  transform: rotate(45deg);
+  animation: npsc-sk-dot 1.2s ease-in-out infinite;
+}
+
+.stage-reply-skeleton-para {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.stage-reply-skeleton-line {
+  height: 13px;
+  width: 100%;
+}
+
+.stage-reply-skeleton-line.w-94 { width: 94%; }
+.stage-reply-skeleton-line.w-86 { width: 86%; }
+.stage-reply-skeleton-line.w-72 { width: 72%; }
+.stage-reply-skeleton-line.w-56 { width: 56%; }
+
+.stage-reply-skeleton-quote {
+  padding: 10px 12px;
+  border-left: 2px solid var(--sk-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] .stage-reply-skeleton-quote {
+  border-left-color: var(--d3-pp-ln, #CBBFA6);
+}
+
+.stage-reply-skeleton-speaker {
+  width: 68px;
+  height: 10px;
+}
+
+#scene-reading-scroll.is-regenerating > :is(.stage-gm-entry, .stage-companion-entry) {
+  opacity: 0.42;
+  transition: opacity 200ms ease;
+}
+
+/* 첫 장면 생성 스켈레톤 (등반자 등록 제출 중) */
+.create-opening-skeleton {
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--sk-border);
+  border-left: 3px solid var(--sk-accent);
+  background: var(--sk-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: npsc-sk-reveal 180ms ease-out both;
+}
+
+/* -----------------------------------------------------------------------------
+   4. 모델 연결 설정 비동기 로딩 스켈레톤 ([data-model-loading] / [data-model-listing])
+   ----------------------------------------------------------------------------- */
+[data-model-settings][data-model-loading="true"] [data-key-state]:empty {
+  display: inline-block;
+  width: 44px;
+  height: 12px;
+  vertical-align: middle;
+  margin-left: 6px;
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.4s ease-in-out infinite;
+}
+
+[data-model-settings][data-model-loading="true"] [data-registered-models]:empty::before,
+[data-model-settings][data-model-loading="true"] [data-registered-models]:empty::after {
+  content: "";
+  display: block;
+  height: 34px;
+  margin-top: 6px;
+  border: 1px solid var(--sk-border);
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.4s ease-in-out infinite;
+}
+
+[data-model-settings][data-model-loading="true"] textarea[name="instructions"] {
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.5s ease-in-out infinite;
+}
+
+[data-model-settings][data-model-listing="true"] [data-model-select]::after,
+[data-model-settings][data-model-listing="true"] [data-model-manual]::after {
+  content: "";
+  display: block;
+  height: 36px;
+  margin-top: 6px;
+  border: 1px solid var(--sk-border);
+  background-color: var(--sk-bg);
+  background-image: linear-gradient(100deg, transparent 22%, var(--sk-shine) 50%, transparent 78%);
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: npsc-sk-shimmer 1.4s ease-in-out infinite;
+}
+
+/* 동작 줄이기 선호 환경 */
+@media (prefers-reduced-motion: reduce) {
+  .sk-block,
+  img[data-img-state="loading"],
+  [data-img-loading="true"],
+  .cat-nest-stage[data-bg-state="loading"]::after,
+  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loading"]::before,
+  [data-model-settings][data-model-loading="true"] [data-key-state]:empty,
+  [data-model-settings][data-model-loading="true"] [data-registered-models]:empty::before,
+  [data-model-settings][data-model-loading="true"] [data-registered-models]:empty::after,
+  [data-model-settings][data-model-loading="true"] textarea[name="instructions"],
+  [data-model-settings][data-model-listing="true"] [data-model-select]::after,
+  [data-model-settings][data-model-listing="true"] [data-model-manual]::after {
+    animation: none !important;
+    background-image: none !important;
+  }
+  .stage-reply-skeleton-dot {
+    animation: none !important;
+    opacity: 0.85;
+  }
+  img[data-img-state="loaded"][data-img-fade="1"],
+  html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loaded"][data-bg-fade="1"]::before {
+    animation: none !important;
+  }
+}

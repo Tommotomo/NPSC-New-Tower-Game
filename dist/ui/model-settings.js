@@ -150,7 +150,7 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
     chooseModel(settings.provider===provider.value ? settings.model : '');
   }
 
-  async function run(label,work,{loading=false}={}) {
+  async function run(label,work,{loading=false,listing=false}={}) {
     if (busy || !active) return;
     busy=true;
     fields.disabled=true;
@@ -158,6 +158,8 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
     modelChoice.disabled=true;
     button('reload').hidden=true;
     form.setAttribute('aria-busy','true');
+    if (loading) container.dataset.modelLoading='true';
+    if (listing) container.dataset.modelListing='true';
     message(label);
     try {await work();}
     catch (error) {
@@ -177,6 +179,8 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
         provider.disabled=fields.disabled;
         modelChoice.disabled=fields.disabled;
         form.removeAttribute('aria-busy');
+        delete container.dataset.modelLoading;
+        delete container.dataset.modelListing;
         if (loading && form.ownerDocument.activeElement===form) focusControl(fields.disabled ? button('reload') : provider,{preventScroll:true});
       }
     }
@@ -266,7 +270,7 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
         models=items;
         chooseModel(value);
         message(items.length ? '선택 가능한 모델 '+items.length+'개' : '목록이 비어 있어. 모델 ID를 직접 입력해 줘.');
-      });
+      },{listing:true});
     } else if (cmd==='remove-model') void run('모델 등록을 해제하는 중…',async()=>{
       const value=await client.removeModel(control.dataset.provider,control.dataset.model);
       if (!live()) return;
