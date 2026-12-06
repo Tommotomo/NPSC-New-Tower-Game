@@ -353,12 +353,13 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::ba
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole { display:inline !important; }
 }
 
-/* 장면 종이 위의 메뉴(여관 · 모닥불 · 상점 · 일정 · 둘러보기): 누르는 순간과 팝업이 열려 있는 동안 글자 · 아이콘 · 밑줄이 주황으로 바뀐다.
-   단추 바탕은 깔지 않는다(예전 화면 결의 하늘색 바탕, 그 뒤의 옅은 주황 바탕 모두 없앰). 종이 위에서는 읽히도록 조금 짙은 주황을 쓴다. */
-html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn:is(:active,[aria-expanded="true"]) { border-color:transparent !important; border-bottom-color:#D4560C !important; background:none !important; box-shadow:none !important; color:#D4560C !important; }
-/* 여관 · 모닥불은 대화 상자라 열림 표시가 단추에 붙지 않는다. 대화 상자가 열려 있는 동안 그 단추를 같은 주황으로 둔다. */
+/* 장면 종이 위의 메뉴(여관 · 모닥불 · 상점 · 일정 · 둘러보기 · 길드 창구): 누르는 순간과 팝업이 열려 있는 동안 글자 · 아이콘 · 밑줄이 포인트 컬러로 바뀐다.
+   단추 바탕은 깔지 않는다(예전 화면 결의 하늘색 바탕, 그 뒤의 옅은 주황 바탕 모두 없앰). 종이 위에서는 읽히도록 포인트 컬러의 종이용 짙은 색(--d3-em-pp)을 쓴다.
+   고른 포인트 컬러(직접 고른 색 포함)를 따른다. */
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn:is(:active,[aria-expanded="true"]) { border-color:transparent !important; border-bottom-color:var(--d3-em-pp) !important; background:none !important; box-shadow:none !important; color:var(--d3-em-pp) !important; }
+/* 여관 · 모닥불은 대화 상자라 열림 표시가 단추에 붙지 않는다. 대화 상자가 열려 있는 동안 그 단추를 같은 포인트 컬러로 둔다. */
 html[data-skin="field"][data-visual-theme="d3"]:has(dialog.inn-dialog[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.inn-open,
-html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog:not(.inn-dialog)[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.campfire-open { border-color:transparent !important; border-bottom-color:#D4560C !important; background:none !important; box-shadow:none !important; color:#D4560C !important; }
+html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog:not(.inn-dialog)[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.campfire-open { border-color:transparent !important; border-bottom-color:var(--d3-em-pp) !important; background:none !important; box-shadow:none !important; color:var(--d3-em-pp) !important; }
 html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn:is(.inn-open,.campfire-open) :is(svg,.scene-icon,span) { color:inherit !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .linked-action-btn:is(:active,[aria-expanded="true"]),
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .scene-popup-trigger:is(:active,[aria-expanded="true"]) { border-color:var(--d3-em) !important; background:none !important; box-shadow:none !important; color:var(--d3-em) !important; }

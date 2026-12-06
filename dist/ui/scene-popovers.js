@@ -21,13 +21,55 @@ export function scenePopovers(state,action='discover-city') {
     </section>`).join('')+'</div>';
 }
 
+// 옮겨 둔 자리는 화면 크기가 바뀌어도 머리줄이 화면 안에 남도록 줄여 쓴다.
+export function clampPopupPlace(place,{leftEdge,topEdge,rightEdge,bottomEdge,width}) {
+  return {
+    left:Math.max(leftEdge,Math.min(place.left,rightEdge-width)),
+    top:Math.max(topEdge,Math.min(place.top,bottomEdge-80)),
+  };
+}
+
+const validPlace=place => Boolean(place) && Number.isFinite(place.left) && Number.isFinite(place.top);
+
 // These controls only expose current game commands. They never mutate a save.
+// 일정·둘러보기 팝업은 머리줄을 끌어 옮긴다. 마지막 자리는 기기에 남기고(저장 기록과 무관), 다음에 열 때 그 자리에 연다.
 export function bindScenePopovers(root) {
   const doc=root.ownerDocument;
   const win=doc.defaultView;
   const events=new win.AbortController();
   const opts={signal:events.signal};
-  let active=null;
+  let active=null, drag=null;
+  const storeKey=() => (doc.documentElement.dataset.preview==='design' ? 'npsc:tower:preview-scene-popups' : 'npsc:tower:scene-popups')
+    +(doc.documentElement.dataset.visualTheme==='d3' ? ':d3' : '');
+  function savedPlaces() {
+    try {
+      const all=JSON.parse(win.localStorage?.getItem(storeKey()) || '{}');
+      return all && typeof all==='object' && !Array.isArray(all) ? all : {};
+    } catch { return {}; }
+  }
+  function savedPlace(kind) {
+    const place=savedPlaces()[kind];
+    return validPlace(place) ? place : null;
+  }
+  function savePlace(kind,place) {
+    try {
+      const all=savedPlaces();
+      if (place) all[kind]={left:Math.round(place.left),top:Math.round(place.top)};
+      else delete all[kind];
+      win.localStorage?.setItem(storeKey(),JSON.stringify(all));
+    } catch { /* 저장소가 막혀도 이번에 옮긴 자리는 열려 있는 동안 그대로 쓴다. */ }
+  }
+  const headOf=panel => panel?.querySelector('.popup-head');
+  function markHead(panel) {
+    const head=headOf(panel);
+    if (!head || head.dataset.popupDrag) return;
+    head.dataset.popupDrag='true';
+    head.tabIndex=0;
+    head.setAttribute('role','group');
+    head.setAttribute('aria-label',(panel.querySelector('h2')?.textContent.trim() || '팝업')+' 제목 표시줄, 끌거나 방향키로 옮기고 Home으로 처음 자리');
+    head.setAttribute('aria-keyshortcuts','ArrowLeft ArrowRight ArrowUp ArrowDown Home');
+    head.title='끌어서 옮기기 · 두 번 누르면 처음 자리';
+  }
   const triggers=() => root.querySelectorAll('[data-scene-popup]');
   const currentTrigger=kind => [...triggers()].find(node=>node.dataset.scenePopup===kind);
 
@@ -35,6 +77,8 @@ export function bindScenePopovers(root) {
     if (!active) return;
     const {panel,kind}=active;
     active=null;
+    drag=null;
+    panel.classList.remove('is-dragging');
     if (panel.hidePopover && panel.matches(':popover-open')) panel.hidePopover();
     panel.classList.remove('is-open','is-kept');
     if (!panel.showPopover) panel.hidden=true;
@@ -58,6 +102,13 @@ export function bindScenePopovers(root) {
     const rightEdge=leftEdge+(viewport?.width || win.innerWidth)-24;
     const bottomEdge=topEdge+(viewport?.height || win.innerHeight)-24;
     const width=Math.max(0,Math.min(kind==='schedule'?420:474,rightEdge-leftEdge));
+    markHead(panel);
+    const moved=drag?.kind===kind ? drag.place : savedPlace(kind);
+    if (moved) {
+      const place=clampPopupPlace(moved,{leftEdge,topEdge,rightEdge,bottomEdge,width});
+      Object.assign(panel.style,{width:width+'px',left:place.left+'px',top:place.top+'px',maxHeight:Math.max(0,bottomEdge-place.top)+'px'});
+      return;
+    }
     const below=anchor.bottom+6;
     const naturalHeight=panel.scrollHeight;
     const above=trigger.getBoundingClientRect().top-6;
@@ -107,6 +158,61 @@ export function bindScenePopovers(root) {
     }
     position();
   }
+
+  // 머리줄 끌기. 닫기 단추처럼 머리줄 안의 단추를 누를 때는 끌지 않는다.
+  root.addEventListener('pointerdown',event=>{
+    const head=event.target.closest?.('.popup-head');
+    if (!active || event.button!==0 || !head || !active.panel.contains(head) || event.target.closest('button, a, input, select, textarea')) return;
+    const box=active.panel.getBoundingClientRect();
+    drag={kind:active.kind,pointer:event.pointerId,startX:event.clientX,startY:event.clientY,left:box.left,top:box.top,place:{left:box.left,top:box.top},moved:false,head};
+    head.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  },opts);
+  root.addEventListener('pointermove',event=>{
+    if (!drag || event.pointerId!==drag.pointer) return;
+    const dx=event.clientX-drag.startX, dy=event.clientY-drag.startY;
+    if (!drag.moved && Math.abs(dx)+Math.abs(dy)<4) return;
+    drag.moved=true;
+    active?.panel.classList.add('is-dragging');
+    drag.place={left:drag.left+dx,top:drag.top+dy};
+    position();
+  },opts);
+  function endDrag(event) {
+    if (!drag || event.pointerId!==drag.pointer) return;
+    const {kind,moved,head}=drag;
+    head.releasePointerCapture?.(event.pointerId);
+    active?.panel.classList.remove('is-dragging');
+    if (moved && active?.kind===kind) {
+      const box=active.panel.getBoundingClientRect();
+      savePlace(kind,{left:box.left,top:box.top});
+    }
+    drag=null;
+    position();
+  }
+  root.addEventListener('pointerup',endDrag,opts);
+  root.addEventListener('pointercancel',endDrag,opts);
+  // 머리줄을 두 번 누르면 단추 곁의 처음 자리로 돌아간다.
+  root.addEventListener('dblclick',event=>{
+    const head=event.target.closest?.('.popup-head');
+    if (!active || !head || !active.panel.contains(head) || event.target.closest('button')) return;
+    savePlace(active.kind,null);
+    position();
+  },opts);
+  // 머리줄에 초점이 있으면 방향키로 옮긴다(Shift는 크게). Home은 처음 자리.
+  root.addEventListener('keydown',event=>{
+    const head=event.target.closest?.('.popup-head');
+    if (!active || !head || event.target!==head || !active.panel.contains(head)) return;
+    const step=event.shiftKey ? 64 : 16;
+    const delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
+    if (event.key==='Home') { event.preventDefault(); savePlace(active.kind,null); position(); return; }
+    if (!delta) return;
+    event.preventDefault();
+    const box=active.panel.getBoundingClientRect();
+    savePlace(active.kind,{left:box.left+delta[0],top:box.top+delta[1]});
+    position();
+    const placed=active.panel.getBoundingClientRect();
+    savePlace(active.kind,{left:placed.left,top:placed.top});
+  },opts);
 
   root.addEventListener('click',event=>{
     const trigger=event.target.closest('[data-scene-popup]');

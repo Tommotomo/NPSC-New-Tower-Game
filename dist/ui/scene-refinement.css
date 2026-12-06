@@ -342,7 +342,16 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   position: sticky;
   top: 0;
   z-index: 1;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
 }
+
+/* 머리줄을 끌어 옮기는 동안. 닫기 단추는 평소 손가락 모양을 지킨다. */
+html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover.is-dragging .popup-head { cursor: grabbing; }
+html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover.is-dragging { animation: none; user-select: none; }
+html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover .popup-head :is(button, a) { cursor: pointer; }
+html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover .popup-head:focus-visible { outline: 2px solid var(--point); outline-offset: -2px; }
 
 html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-popover-body {
   padding: 10px 12px 12px;

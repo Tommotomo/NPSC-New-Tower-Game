@@ -167,15 +167,17 @@ test('the home stylesheet has balanced braces (a stray closing brace silently dr
   }
 });
 
-test('paper menu (inn, campfire, shop, schedule, look around): orange with no backing while pressed or open', () => {
+test('paper menu (inn, campfire, shop, schedule, look around): the chosen accent color with no backing while pressed or open', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
-  assert.match(css, /#game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn:is\(:active,\[aria-expanded="true"\]\) \{ border-color:transparent !important; border-bottom-color:#D4560C !important; background:none !important; box-shadow:none !important; color:#D4560C !important; \}/);
+  assert.match(css, /#game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn:is\(:active,\[aria-expanded="true"\]\) \{ border-color:transparent !important; border-bottom-color:var\(--d3-em-pp\) !important; background:none !important; box-shadow:none !important; color:var\(--d3-em-pp\) !important; \}/);
   // 대화 상자로 열리는 여관 · 모닥불은 열려 있는 동안 같은 색
   assert.match(css, /:has\(dialog\.inn-dialog\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.inn-open,/);
-  assert.match(css, /:has\(dialog\.campfire-dialog:not\(\.inn-dialog\)\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.campfire-open \{[^}]*background:none !important;[^}]*color:#D4560C !important; \}/);
+  assert.match(css, /:has\(dialog\.campfire-dialog:not\(\.inn-dialog\)\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.campfire-open \{[^}]*background:none !important;[^}]*color:var\(--d3-em-pp\) !important; \}/);
   // 예전의 하늘색 · 옅은 주황 바탕은 남기지 않는다
   const part = css.slice(css.indexOf('장면 종이 위의 메뉴'));
   assert.ok(!/rgba\(150,64,10,\.12\)|rgba\(255,110,32,\.14\)|8cc2dd/i.test(part));
+  // 주황을 박아 두지 않고 고른 포인트 컬러를 따른다(하늘·비취·진홍·보라·금빛·직접 고른 색)
+  assert.ok(!/#D4560C/i.test(css));
 });
 
 test('main background: the scene art keeps its blur and a grain layer sits above it (renewal only)', () => renewal(() => {

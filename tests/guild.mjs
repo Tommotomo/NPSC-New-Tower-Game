@@ -322,8 +322,8 @@ test('회보 과제는 한 호에 셋이고, 취재·원고 넘기기로 기사�
   assert.match(op(s, {type:'guild-interview', id:assignment.id, choice:person.name}), /^회보 취재/);
   const draft = s.field.guild.gazette.articles[0];
   assert.equal(draft.tier, 'anon', '얼굴만 아는 사이는 이름을 빼 달라고 한다');
-  assert.match(guildWindowView(s, {tab:'gazette-write'}), /원고 넘기기/);
   atBranch(s, 'hq');
+  assert.match(guildWindowView(s, {tab:'gazette-write'}), /원고 넘기기/);
   const text = op(s, {type:'guild-article-submit', id:assignment.id, form:{angle:'smile', title:'바람 부는 날의 셈법', wording:'passed', anon:'name'}});
   assert.match(text, /「바람 부는 날의 셈법」/);
   assert.equal(earnedXp(s) - before, 25);
