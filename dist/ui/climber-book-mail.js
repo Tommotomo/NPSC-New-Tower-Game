@@ -2,6 +2,7 @@
 // 편지함 화면에는 서신 모델 이름을 노출하지 않는다(서신 받을 모델은 게임 설정에서 따로 지정).
 import {escapeHTML as h} from './shared.js';
 import {npcPortrait} from './tactical-intel.js';
+import {BRAND_MARK_SVG} from './brand-mark.js';
 import {placeById} from '../game/data.js';
 import {fieldView} from '../game/field-kit.js';
 import {adventureDay, worldTime} from '../game/world-clock.js';
@@ -198,14 +199,68 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
   </section>`;
 }
 
+// 봉투 2안(기록국 우표 · 띠지 앞면 콜라주): 왼쪽 띠지와 노끈 위 밀랍 봉인, 오른쪽 위 초상 우표와 겹친 물결 소인,
+// 괘선 주소란과 목각 분류 도장. 밀랍은 편지 성격별 그림 세 장(공문 · 특급 · 우편)을 쓴다.
+const ENVELOPE_WAX = Object.freeze({
+  official: '기관 공문 봉인',
+  express: '원새벽 특급 봉인',
+  mail: '우편 봉인',
+});
+
+export function envelopeLook(m) {
+  const official = m.fromKind === 'institution' || m.kind === 'notice' || m.kind === 'institution_letter';
+  const wax = official ? 'official' : m.express ? 'express' : 'mail';
+  const paper = official ? 'formal' : (m.express || m.fromKind === 'resident') ? 'kraft' : 'ivory';
+  const chop = m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장'
+    : m.kind === 'notice' ? '기관 통지'
+    : m.kind === 'institution_letter' ? '기관 서한'
+    : `${KIND_LABELS[m.kind] || ''} 편지`.trim();
+  const chopTone = m.express ? 'express' : m.enclosed ? 'enclosed' : 'ink';
+  const hash = [...String(m.id || '')].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const number = String(10 + hash % 90);
+  return {wax, paper, chop, chopTone, number};
+}
+
+function envelopeStampFace(m) {
+  if (m.fromKind === 'fixed') return npcPortrait(m.from, null, {size: 'm'});
+  if (m.fromKind === 'institution' || m.kind === 'notice' || m.kind === 'institution_letter') {
+    return `<span class="cb-env-stamp-mark">${BRAND_MARK_SVG.replace(' d3-only', '')}</span>`;
+  }
+  const char = String(m.from || '편').replace(/^0층\s*/u, '')[0] || '편';
+  return `<span class="cb-env-stamp-glyph">${h(char)}</span>`;
+}
+
+function envelopePostmark(place, date) {
+  const size = [...place].length > 4 ? 10 : 12;
+  return `<svg class="cb-env-postmark" viewBox="0 0 178 104" aria-hidden="true" focusable="false">
+    <g class="cb-env-ink">
+      <g fill="none" stroke-width="1.45" opacity=".72">
+        <path d="M6 34 Q18 28 30 34 T54 34 T76 34"/><path d="M2 45 Q14 39 26 45 T50 45 T72 45"/>
+        <path d="M6 56 Q18 50 30 56 T54 56 T76 56"/><path d="M12 67 Q24 61 36 67 T60 67 T78 67"/>
+      </g>
+      <g transform="translate(124 52)">
+        <circle r="44" fill="none" stroke-width="2.1"/><circle r="39" fill="none" stroke-width=".9" stroke-dasharray="3.5 2"/>
+        <circle r="27" fill="none" stroke-width="1"/>
+        <path d="M-33 -3.5 L-31.4 -.6 -28.5 0 -31.4 .6 -33 3.5 -34.6 .6 -37.5 0 -34.6 -.6Z M33 -3.5 L34.6 -.6 37.5 0 34.6 .6 33 3.5 31.4 .6 28.5 0 31.4 -.6Z" stroke="none"/>
+        <text y="-30.5" font-size="7.5" letter-spacing="1.6" font-weight="700">우편 소인</text>
+        <line x1="-22" y1="-9" x2="22" y2="-9" stroke-width=".8" opacity=".7"/>
+        <text class="cb-env-postmark-place" y="3.5" font-size="${size}" font-weight="700">${h(place)}</text>
+        <line x1="-22" y1="10" x2="22" y2="10" stroke-width=".8" opacity=".7"/>
+        <text class="cb-env-postmark-date" y="21" font-size="9.5" font-weight="600">${h(date)}</text>
+        <text y="36" font-size="6.8" letter-spacing="1.2">탑 우편</text>
+      </g>
+    </g>
+  </svg>`;
+}
+
 function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
   const isNotice = m.kind === 'notice';
   const busy = ui.busyMailId === m.id;
   const blocked = state.pendingReply ? '장면 응답을 기다리는 동안에는 봉투를 뜯을 수 없다.'
     : ui.busyMailId ? '다른 편지를 여는 동안 기다려 줘.' : '';
   const useFallbackOnly = isNotice || mail.settings.letterModel === 'fallback' || !modelReady;
-  const kindLabel = KIND_LABELS[m.kind] || '편지';
-  const tags = [`<span class="cb-env-tag">${h(kindLabel)} 편지</span>`];
+  const look = envelopeLook(m);
+  const tags = [];
   if (m.express) tags.push('<span class="cb-env-tag is-em">✦ 원새벽 특급</span>');
   if (m.enclosed) tags.push('<span class="cb-env-tag is-em">✦ 동봉품이 들어 있다</span>');
   if (m.appointment?.status === 'proposed') tags.push('<span class="cb-env-tag is-em">✦ 만날 약속 제안이 담겨 있다</span>');
@@ -214,38 +269,40 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
   const postmarkPlace = String(m.fromPlace || '').split(/[·\s]+/u)[0] || '우편';
   const sentStr = formatShortDate(state, m.sentAt);
   const arrStr = formatShortDate(state, m.arriveAt);
+  const registered = `<span class="cb-env-registered">우편 등록 · ${h(postmarkPlace)}</span>`;
 
   return `<div class="cb-env-stage">
-    <article class="cb-env-card" aria-label="안 뜯은 봉투">
-      <svg class="cb-env-flap" viewBox="0 0 540 136" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 0 L270 116 L540 0" fill="none" stroke="#8E7F68" stroke-width="1"/>
-        <path d="M0 136 L195 72 M540 136 L345 72" fill="none" stroke="#B5A78E" stroke-width="1" stroke-dasharray="3 4"/>
-      </svg>
-
-      <div class="cb-env-top">
-        <div class="cb-env-sender">
-          ${senderAvatar(m.from, m.fromKind, 'cb-env-face', state)}
-          <div class="cb-env-who">
-            <small>보낸 이 · ${h(m.fromPlace)}</small>
-            <b>${h(m.from)}</b>
-            <span>${h(sentStr)} 부침 · ${h(arrStr)} 도착</span>
+    <article class="cb-env-card" data-paper="${look.paper}" aria-label="안 뜯은 봉투 · ${h(look.chop)} · ${h(m.from)}">
+      <i class="cb-env-frame" aria-hidden="true"></i>
+      <div class="cb-env-band" aria-hidden="true">
+        <span class="cb-env-band-no">우편 · ${h(look.number)}</span>
+        <span class="cb-env-wax" data-wax="${look.wax}" role="img" aria-label="${h(ENVELOPE_WAX[look.wax])}"></span>
+        <span class="cb-env-band-foot">봉함</span>
+      </div>
+      <div class="cb-env-main">
+        <div class="cb-env-head">
+          <div class="cb-env-address">
+            <p class="cb-env-from"><b>보낸 곳</b><span aria-hidden="true">·</span><span>${h(m.fromPlace)}</span></p>
+            <strong class="cb-env-name">${h(m.from)}</strong>
+            <p class="cb-env-route"><span>부침 <b>${h(sentStr)}</b></span><span class="cb-env-arrow" aria-hidden="true">→</span><span>도착 <b>${h(arrStr)}</b></span></p>
+            <span class="cb-env-chop" data-tone="${look.chopTone}">${h(look.chop)}</span>
+          </div>
+          <div class="cb-env-postage" aria-hidden="true">
+            <span class="cb-env-stamp-lift"><span class="cb-env-stamp">
+              <span class="cb-env-stamp-face">${envelopeStampFace(m)}</span>
+              <span class="cb-env-stamp-foot"><i>탑 우편</i><b>${h(look.number)}</b></span>
+            </span></span>
+            ${envelopePostmark(postmarkPlace, sentStr)}
           </div>
         </div>
-        <div class="cb-postmark" aria-hidden="true">
-          <div class="cb-postmark-ring">
-            <small>POSTMARK</small>
-            <b>${h(postmarkPlace)}</b>
-            <em>${h(sentStr)}</em>
+        <div class="cb-env-foot">
+          <p class="cb-env-desc">“${h(m.envelopeDesc || '봉인된 편지 봉투다.')}”</p>
+          <div class="cb-env-meta">
+            <div class="cb-env-tags">${tags.join('') || registered}</div>
+            <span class="cb-env-dispatch">탑 우편 발송</span>
           </div>
         </div>
       </div>
-
-      <div class="cb-env-seal-row">
-        <div class="cb-wax-seal" aria-hidden="true"><span>✦</span></div>
-      </div>
-
-      <p class="cb-env-desc">“${h(m.envelopeDesc || '봉인된 편지 봉투다.')}”</p>
-      <div class="cb-env-tags">${tags.join('')}</div>
     </article>
 
     <div class="cb-env-actions">

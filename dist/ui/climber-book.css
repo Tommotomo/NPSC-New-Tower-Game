@@ -514,6 +514,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.
 @keyframes cb-orb-c { from { transform:rotate(-4deg) scale(.98); } to { transform:rotate(4deg) scale(1.02); } }
 @media (prefers-reduced-motion:reduce) {
   html[data-visual-theme="d3"] #game .climber-book .cb-orb { animation:none; }
+  html[data-visual-theme="d3"] #game .climber-book :is(.cb-env-card,.cb-env-wax) { transition:none; }
+  html[data-visual-theme="d3"] #game .climber-book .cb-env-stage:has(.cb-env-btns .is-primary:is(:hover,:focus-visible)) .cb-env-card { transform:none; }
 }
 
 /* ================================================================ Ⅲ 인연 · 기록 */
@@ -1007,35 +1009,93 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mail-stage .cb-sheet-in { position:relative; z-index:1; display:flex; flex-direction:column; padding:8px 14px 8px; }
 
   & .cb-env-stage { flex:1; min-height:0; overflow:hidden auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:12px 10px 18px; gap:20px; scrollbar-width:thin; scrollbar-color:var(--ln) transparent; }
-  & .cb-env-card { position:relative; width:min(540px,100%); padding:28px 32px 26px; color:var(--ink); background:linear-gradient(165deg,#E7DCC4 0%,#D9C9A8 58%,#CCBA96 100%); border:1px solid #968366; box-shadow:0 26px 46px rgba(0,0,0,.62), inset 0 0 0 1px rgba(255,250,240,.32), inset 0 18px 36px rgba(120,96,64,.10); isolation:isolate; overflow:hidden; }
-  & .cb-env-card::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:url(../assets/d3/crumple.webp) center/cover no-repeat, url(../assets/d3/sheet.webp) center/cover no-repeat; background-blend-mode:multiply; mix-blend-mode:multiply; opacity:.34; }
-  & .cb-env-card::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:url(../assets/d3/noise-k.png) 0 0/256px 256px; opacity:.22; mix-blend-mode:multiply; }
-  & .cb-env-flap { position:absolute; left:0; right:0; top:0; width:100%; height:136px; pointer-events:none; opacity:.42; z-index:2; }
-  & .cb-env-top { position:relative; z-index:2; display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
-  & .cb-env-sender { display:flex; align-items:center; gap:13px; min-width:0; }
-  & .cb-env-face { position:relative; width:52px; height:52px; flex:none; overflow:hidden; border:1px solid #7C6B54; background:var(--d3-g1, #241C17); display:grid; place-items:center; }
-  & .cb-env-face>:is(img,svg) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
-  & .cb-env-face .sb-lv-badge { display:none; }
-  & .cb-env-face.is-seal, & .cb-env-face.is-special { background:var(--d3-g1, #241C17); color:#E9DFC8; font-family:var(--serif); font-weight:600; font-size:18px; }
-  & .cb-env-who { display:flex; flex-direction:column; gap:2px; min-width:0; }
-  & .cb-env-who>small { font-size:11.5px; color:var(--ink3); }
-  & .cb-env-who>b { font-family:var(--serif); font-weight:600; font-size:22px; line-height:1.25; color:var(--ink); }
-  & .cb-env-who>span { font-size:12px; color:var(--ink2); }
-  & .cb-postmark { flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
-  & .cb-postmark-ring { width:82px; height:82px; border-radius:50%; border:1.5px solid rgba(var(--d3-em-ink-rgb, 150,64,10),.72); outline:1px dashed rgba(var(--d3-em-ink-rgb, 150,64,10),.45); outline-offset:-5px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6px; transform:rotate(-8deg); color:var(--rust); line-height:1.25; }
-  & .cb-postmark-ring>small { font-size:9.5px; letter-spacing:.06em; opacity:.85; }
-  & .cb-postmark-ring>b { font-family:var(--serif); font-weight:600; font-size:11.5px; margin:2px 0; }
-  & .cb-postmark-ring>em { font-family:var(--num); font-size:11px; }
-  & .cb-env-seal-row { position:relative; z-index:2; display:flex; align-items:center; justify-content:center; margin:26px 0 22px; }
-  & .cb-env-seal-row::before, & .cb-env-seal-row::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,#A79579); }
-  & .cb-env-seal-row::after { background:linear-gradient(90deg,#A79579,transparent); }
-  & .cb-wax-seal { position:relative; width:44px; height:44px; margin:0 18px; display:grid; place-items:center; flex:none; }
-  & .cb-wax-seal::before { content:""; position:absolute; inset:5px; transform:rotate(45deg); background:var(--em-ink); border:1px solid var(--rust); box-shadow:0 4px 10px rgba(36,28,23,.32), inset 0 0 0 2px rgba(233,223,200,.24); }
-  & .cb-wax-seal>span { position:relative; z-index:1; color:#F5ECDA; font-size:14px; }
-  & .cb-env-desc { position:relative; z-index:2; text-align:center; font-family:var(--serif); font-weight:600; font-size:16.5px; line-height:1.65; color:var(--ink); padding:0 12px; word-break:keep-all; }
-  & .cb-env-tags { position:relative; z-index:2; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:16px; padding-top:14px; border-top:1px solid rgba(138,122,98,.4); }
-  & .cb-env-tag { display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 9px; border:1px solid #9B8A6F; background:rgba(36,28,23,.05); font-size:11.5px; color:var(--ink2); }
-  & .cb-env-tag.is-em { border-color:var(--em-ink); color:var(--rust); background:rgba(var(--d3-em-pp-rgb, 194,80,15),.10); font-weight:600; }
+  /* 봉투 2안: 기록국 우표 · 띠지 앞면 콜라주. 540×338 비율을 기준으로 띠지·우표·소인을 비율로 놓는다. */
+  & .cb-env-card { --env-a:#ECE2CC; --env-b:#DFD1B2; --env-c:#CEBC97; --env-edge:#9E8B6C; --env-line:rgba(130,111,83,.42);
+    --env-band:#C9B796; --env-band-edge:#9A8664; --env-band-hi:rgba(255,248,236,.34); --env-band-ink:#4E4133; --env-cord:#8D7352; --env-cord-hi:#E5D3B3;
+    --env-ink:#241C17; --env-ink2:#4E4133; --env-ink3:#736452;
+    position:relative; display:flex; width:min(540px,100%); aspect-ratio:540/338; color:var(--env-ink);
+    background:linear-gradient(135deg,var(--env-a) 0%,var(--env-b) 56%,var(--env-c) 100%);
+    border:1px solid var(--env-edge); box-shadow:0 26px 48px rgba(0,0,0,.62), inset 0 0 0 1px rgba(255,250,240,.3); isolation:isolate; overflow:hidden;
+    transition:transform .25s ease; }
+  & .cb-env-card[data-paper="kraft"] { --env-a:#D4B98F; --env-b:#C1A173; --env-c:#AD8B5C; --env-edge:#7F633E; --env-line:rgba(95,70,40,.42);
+    --env-band:#9C7B50; --env-band-edge:#6E5230; --env-band-ink:#2E2113; --env-ink:#22170D; --env-ink2:#473421; --env-ink3:#685037; }
+  & .cb-env-card[data-paper="formal"] { --env-a:#E6E3DA; --env-b:#D8D3C6; --env-c:#C8C1B1; --env-edge:#878175; --env-line:rgba(98,93,82,.45);
+    --env-band:#3B414C; --env-band-edge:#232830; --env-band-hi:rgba(220,210,190,.22); --env-band-ink:#D6CEBD; --env-cord:#C8B48A; --env-cord-hi:#F0E3C6;
+    --env-ink:#1E2024; --env-ink2:#45484F; --env-ink3:#686B72; }
+  & .cb-env-card::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:url(../assets/d3/crumple.webp) center/cover no-repeat, url(../assets/d3/sheet.webp) center/cover no-repeat, radial-gradient(ellipse 68% 68% at 54% 48%, transparent 55%, rgba(60,43,24,.16) 100%); background-blend-mode:multiply; mix-blend-mode:multiply; opacity:.34; }
+  & .cb-env-card::after { content:""; position:absolute; inset:0; z-index:4; pointer-events:none; background:url(../assets/d3/noise-k.png) 0 0/256px 256px; opacity:.2; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="kraft"]::after { opacity:.3; }
+  & .cb-env-frame { position:absolute; inset:11px; z-index:1; border:1px solid var(--env-line); pointer-events:none; }
+  & .cb-env-card[data-paper="formal"] .cb-env-frame { outline:1px solid var(--env-line); outline-offset:-6px; }
+
+  /* 왼쪽 띠지와 세로 노끈, 그 위에 눌러 붙인 밀랍 */
+  & .cb-env-band { position:absolute; z-index:2; left:5.19%; width:12.96%; top:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:16px 0 14px;
+    background:linear-gradient(90deg,transparent 5px,var(--env-band-hi) 5px 6px,transparent 6px calc(100% - 6px),var(--env-band-hi) calc(100% - 6px) calc(100% - 5px),transparent calc(100% - 5px)), var(--env-band);
+    border-inline:1px solid var(--env-band-edge); box-shadow:3px 0 7px rgba(26,18,10,.24); }
+  & .cb-env-band::before { content:""; position:absolute; top:0; bottom:0; left:calc(50% - 1.5px); width:3px; z-index:0;
+    background:repeating-linear-gradient(180deg,var(--env-cord-hi) 0 3.5px,var(--env-cord) 3.5px 7px); box-shadow:1.5px 0 1.5px rgba(28,18,8,.28); }
+  & .cb-env-band-no, & .cb-env-band-foot { position:relative; z-index:1; padding:3px 0; background:var(--env-band); color:var(--env-band-ink); opacity:.78; font-size:9.5px; letter-spacing:.2em; line-height:1; }
+  & .cb-env-band-no { writing-mode:vertical-rl; font-family:var(--num) !important; }
+  & .cb-env-band-foot { letter-spacing:.24em; padding-left:.24em; }
+  & .cb-env-wax { position:absolute; z-index:2; left:50%; top:50%; width:106%; aspect-ratio:1; transform:translate(-50%,-50%); background:center/contain no-repeat;
+    filter:drop-shadow(0 4px 4px rgba(20,12,6,.42)) drop-shadow(0 1px 1px rgba(20,12,6,.3)); transition:transform .22s ease, filter .22s ease; }
+  & .cb-env-wax[data-wax="mail"] { background-image:url(../assets/mail/wax-mail.webp); }
+  & .cb-env-wax[data-wax="express"] { background-image:url(../assets/mail/wax-express.webp); }
+  & .cb-env-wax[data-wax="official"] { background-image:url(../assets/mail/wax-official.webp); }
+
+  /* 오른쪽 전언 칸: 괘선 주소란 · 초상 우표 · 묘사 */
+  & .cb-env-main { position:relative; z-index:3; flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:5.4% 5.2% 5.4% 23.3%; }
+  & .cb-env-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  & .cb-env-address { flex:1; min-width:0; padding-top:4px; }
+  & .cb-env-from { display:flex; align-items:center; gap:6px; margin:0; padding-bottom:7px; border-bottom:1px dashed var(--env-line); font-size:11px; letter-spacing:.04em; color:var(--env-ink3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & .cb-env-from>b { font-weight:700; color:var(--env-ink2); }
+  & .cb-env-from>span:last-child { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  & .cb-env-name { display:block; margin-top:14px; padding-bottom:9px; border-bottom:1px solid var(--env-line); font-family:var(--serif) !important; font-weight:700; font-size:23px; line-height:1.1; color:var(--env-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  & .cb-env-route { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0; padding:8px 0 7px; border-bottom:1px solid var(--env-line); border-bottom-color:color-mix(in srgb, var(--env-line) 65%, transparent); font-size:11.5px; color:var(--env-ink2); }
+  & .cb-env-route b { font-weight:700; color:var(--env-ink); }
+  & .cb-env-arrow { color:var(--env-ink3); }
+  /* 목각 분류 도장: 두 겹 테두리, 살짝 기울여 찍은 잉크 */
+  & .cb-env-chop { --chop:var(--rust); display:inline-flex; align-items:center; justify-content:center; margin:11px 0 0 1px; height:27px; padding:0 12px; border:2px solid var(--chop); outline:1px solid var(--chop); outline-offset:-5px;
+    color:var(--chop); font-family:var(--serif) !important; font-weight:700; font-size:13px; letter-spacing:.12em; line-height:1; white-space:nowrap; transform:rotate(-3.5deg); opacity:.84; mix-blend-mode:multiply; }
+  & .cb-env-chop[data-tone="express"] { --chop:#9A3324; }
+  & .cb-env-chop[data-tone="enclosed"] { --chop:#8C5B24; }
+
+  /* 톱니 우표: 바깥 테두리를 반원 구멍으로 뚫는다. 그림자는 바깥 감싸개에 줘야 구멍 모양을 따른다. */
+  & .cb-env-postage { position:relative; flex:none; width:21.8%; min-width:64px; max-width:88px; aspect-ratio:88/100; margin-top:-2px; }
+  & .cb-env-stamp-lift { position:absolute; inset:0; filter:drop-shadow(0 2px 2.2px rgba(26,18,10,.3)); }
+  & .cb-env-stamp { --hole:2.6px; --pitch:8px; position:absolute; inset:0; display:flex; flex-direction:column; gap:4%; padding:9.7% 9.7% 6%; background:#F4ECDA;
+    box-shadow:inset 0 0 0 4.4px #F4ECDA, inset 0 0 0 5.3px #9B8A6E;
+    -webkit-mask:radial-gradient(circle at center, #0000 calc(var(--hole) - .3px), #000 var(--hole)) 50% 50%/var(--pitch) var(--pitch) round, linear-gradient(#000 0 0) 50% 50%/calc(100% - 2 * var(--hole)) calc(100% - 2 * var(--hole)) no-repeat;
+    mask:radial-gradient(circle at center, #0000 calc(var(--hole) - .3px), #000 var(--hole)) 50% 50%/var(--pitch) var(--pitch) round, linear-gradient(#000 0 0) 50% 50%/calc(100% - 2 * var(--hole)) calc(100% - 2 * var(--hole)) no-repeat; }
+  & .cb-env-stamp-face { position:relative; flex:none; width:100%; aspect-ratio:1; overflow:hidden; background:#1D2127; outline:1px solid #6E5F4B; display:grid; place-items:center; }
+  & .cb-env-stamp-face>:is(img,svg) { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 16%; border:0; border-radius:0; }
+  & .cb-env-stamp-face .sb-lv-badge { display:none; }
+  & .cb-env-stamp-glyph { font-family:var(--serif) !important; font-weight:700; font-size:24px; color:#E8D7B7; }
+  & .cb-env-stamp-mark { position:absolute; inset:12%; display:block; }
+  & .cb-env-stamp-mark>svg { position:static; width:100%; height:100%; }
+  & .cb-env-stamp-mark .d3-mark-base { fill:#DDD3BE; }
+  & .cb-env-stamp-mark .d3-mark-point { fill:#C9A255; }
+  & .cb-env-stamp-foot { display:flex; align-items:baseline; justify-content:space-between; gap:4px; line-height:1; }
+  & .cb-env-stamp-foot>i { font-style:normal; font-size:7.5px; letter-spacing:.08em; color:#594C3B; white-space:nowrap; }
+  & .cb-env-stamp-foot>b { font-family:var(--num) !important; font-size:9.5px; font-weight:700; color:#3B3025; }
+  /* 우표 왼쪽 아래 모서리에 겹쳐 찍은 물결 소인(테마 잉크) */
+  & .cb-env-postmark { position:absolute; z-index:2; left:-86%; top:62%; width:155%; height:auto; transform:rotate(-7deg); overflow:visible; pointer-events:none; opacity:.84; }
+  & .cb-env-ink { stroke:var(--rust); fill:var(--rust); }
+  & .cb-env-ink text { stroke:none; text-anchor:middle; font-family:var(--d3-ui, inherit); }
+  & .cb-env-postmark-place, & .cb-env-postmark-date { font-family:var(--serif) !important; }
+
+  & .cb-env-foot { display:flex; flex-direction:column; gap:8px; padding-top:10px; border-top:1px solid var(--env-line); }
+  & .cb-env-desc { margin:0; font-family:var(--serif) !important; font-weight:600; font-size:15px; line-height:1.6; color:var(--env-ink); word-break:keep-all; }
+  & .cb-env-meta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; }
+  & .cb-env-tags { display:flex; flex-wrap:wrap; gap:6px; }
+  & .cb-env-tag { display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px; border:1px solid var(--env-ink3); background:rgba(36,28,23,.04); font-size:11px; color:var(--env-ink2); }
+  & .cb-env-tag.is-em { border-color:var(--rust); color:var(--rust); font-weight:600; }
+  & .cb-env-registered { font-size:11px; color:var(--env-ink3); }
+  & .cb-env-dispatch { margin-left:auto; font-size:10px; letter-spacing:.18em; color:var(--env-ink3); white-space:nowrap; }
+
+  /* 뜯기 직전: 뜯어 읽기에 손을 대면 봉투가 살짝 들리고 밀랍이 부푼다 */
+  & .cb-env-stage:has(.cb-env-btns .is-primary:is(:hover,:focus-visible):not(:disabled)) .cb-env-card { transform:translateY(-4px) rotate(-.35deg); }
+  & .cb-env-stage:has(.cb-env-btns .is-primary:is(:hover,:focus-visible):not(:disabled)) .cb-env-wax { transform:translate(-50%,-50%) scale(1.06); filter:drop-shadow(0 6px 7px rgba(0,0,0,.45)) drop-shadow(0 1px 1px rgba(20,12,6,.3)); }
   & .cb-env-actions { width:min(540px,100%); display:flex; flex-direction:column; align-items:center; gap:10px; }
   & .cb-env-btns { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:100%; }
   & .cb-env-btns .cb-btn { min-width:176px; }
@@ -1053,6 +1113,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-letter-meta>b { font-family:var(--serif); font-weight:600; font-size:22px; line-height:1.25; color:var(--ink); }
   & .cb-letter-meta>small { font-size:12px; color:var(--ink3); }
   & .cb-letter-stamps { display:flex; flex-direction:column; align-items:flex-end; gap:5px; flex:none; }
+  /* 편지지의 분류 도장도 봉투의 목각 도장과 같은 결(두 겹 테두리 · 기울여 찍은 잉크) */
+  & .cb-letter-stamps .cb-stamp { height:26px; padding:0 11px; border-width:2px; outline:1px solid currentColor; outline-offset:-5px; font-family:var(--serif) !important; font-weight:700; font-size:12.5px; letter-spacing:.12em; transform:rotate(-3.5deg); opacity:.86; mix-blend-mode:multiply; }
   & .cb-letter-date { font-size:11.5px; color:var(--ink3); }
   & .cb-formal-box { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 16px; margin-top:12px; padding:10px 12px; border:1px solid var(--ppl); background:rgba(36,28,23,.04); font-size:12px; }
   & .cb-formal-box>div { display:flex; gap:8px; min-width:0; }
@@ -1195,8 +1257,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     & .cb-tabs { gap:12px; }
     & .cb-tabs>button { font-size:12.5px; gap:5px; }
     & .cb-tabs>button>i { font-size:16px; }
-    & .cb-env-card { padding:20px 18px 18px; }
-    & .cb-postmark-ring { width:68px; height:68px; }
+    & .cb-env-card { aspect-ratio:auto; min-height:250px; }
+    & .cb-env-main { padding:22px 16px 16px calc(12.96% + 28px); }
+    & .cb-env-band { left:10px; }
+    & .cb-env-name { font-size:20px; }
+    & .cb-env-postmark { left:-70%; width:130%; }
     & .cb-post-modes, & .cb-extra-body, & .cb-formal-box { grid-template-columns:1fr; }
     & .cb-letter-head { flex-direction:column; }
     & .cb-letter-stamps { flex-direction:row; align-items:center; }
