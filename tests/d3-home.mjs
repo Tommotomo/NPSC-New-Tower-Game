@@ -125,12 +125,16 @@ test('the top buttons and the map buttons are one set: same backing, cream 16px 
   assert.match(css, /#game \.play-tool \.floor-map \{ gap:0 8px !important;/);
 });
 
-test('centre windows fade in and rise a little when they open; the box around the map has no blur', () => {
+test('every modal (windows, dialogs, scene popovers, shortcut help) fades in and rises the same way; the box around the map has no blur', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
-  assert.match(css, /#play-windows \.play-window \{ animation:d3-window-fade \.28s ease-out backwards, d3-window-rise \.44s cubic-bezier\(\.16,1,\.3,1\) backwards; \}/);
+  // 모달 팝업은 모두 같은 등장: 창 · 대화 상자 · 장면 팝업(일정 · 둘러보기) · 단축키 안내
+  const d3 = 'html\\[data-skin="field"\\]\\[data-visual-theme="d3"\\]';
+  assert.match(css, new RegExp(d3 + ' #play-windows \\.play-window,\\s+' + d3 + ' dialog\\[open\\],\\s+' + d3 + ' #game \\.scene-popover\\.is-open,\\s+' + d3 + ' #shortcut-help-popover:not\\(\\[hidden\\]\\) \\{ animation:d3-window-fade \\.28s ease-out backwards, d3-window-rise \\.44s cubic-bezier\\(\\.16,1,\\.3,1\\) backwards; \\}'));
+  // 뒤 어둠도 함께 옅게 깔린다
+  assert.match(css, new RegExp(d3 + ' dialog\\[open\\]::backdrop,\\s+' + d3 + ' #game \\.scene-popover\\.is-open::backdrop \\{ animation:d3-window-fade \\.28s ease-out backwards; \\}'));
   assert.match(css, /@keyframes d3-window-fade \{ from \{ opacity:0; \} \}/);
   assert.match(css, /@keyframes d3-window-rise \{ from \{ translate:0 18px; \} \}/);
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{\s+html\[data-skin="field"\]\[data-visual-theme="d3"\] #play-windows \.play-window \{ animation:none; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{\s+html[^{]+#play-windows \.play-window,[^{]+dialog\[open\]::backdrop,[^{]+#shortcut-help-popover:not\(\[hidden\]\) \{ animation:none; \}/);
   assert.match(css, /#game \.play-tool>\.pathway-panel,\s+html[^{]+:is\(\.floor-map,\.explore-board\) \{[^}]*backdrop-filter:none !important; \}/);
 });
 
@@ -149,4 +153,27 @@ test('combat dock: readable on narrower screens, single-row input only where the
   assert.match(part, new RegExp('@media \\(min-width:961px\\) \\{[^@]*' + dock + ' \\.d3-my-btn :is\\(svg,\\.scene-icon\\) \\{ display:none !important; \\}'));
   assert.match(part, new RegExp(dock + ' \\.d3-my-shared \\{ display:flex !important; flex-wrap:wrap !important; justify-content:flex-end !important; flex:1 1 0 !important; min-width:0 !important; height:18px !important;'));
   assert.match(part, new RegExp(dock + ' \\.d3-my-shared::before \\{ content:""; flex:none; width:1px; height:18px; \\}'));
+});
+
+test('the home stylesheet has balanced braces (a stray closing brace silently drops the rule after it)', () => {
+  for (const file of ['d3-home.css', 'tooltip.css', 'climber-book.css']) {
+    const css = readFileSync(new URL('../dist/ui/' + file, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    let depth = 0;
+    for (const ch of css) {
+      if (ch === '{') depth += 1;
+      else if (ch === '}') { depth -= 1; assert.ok(depth >= 0, file + ': a closing brace without an opening one'); }
+    }
+    assert.equal(depth, 0, file + ': an unclosed block');
+  }
+});
+
+test('paper menu (inn, campfire, shop, schedule, look around): orange with no backing while pressed or open', () => {
+  const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  assert.match(css, /#game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn:is\(:active,\[aria-expanded="true"\]\) \{ border-color:transparent !important; border-bottom-color:#D4560C !important; background:none !important; box-shadow:none !important; color:#D4560C !important; \}/);
+  // 대화 상자로 열리는 여관 · 모닥불은 열려 있는 동안 같은 색
+  assert.match(css, /:has\(dialog\.inn-dialog\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.inn-open,/);
+  assert.match(css, /:has\(dialog\.campfire-dialog:not\(\.inn-dialog\)\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.campfire-open \{[^}]*background:none !important;[^}]*color:#D4560C !important; \}/);
+  // 예전의 하늘색 · 옅은 주황 바탕은 남기지 않는다
+  const part = css.slice(css.indexOf('장면 종이 위의 메뉴'));
+  assert.ok(!/rgba\(150,64,10,\.12\)|rgba\(255,110,32,\.14\)|8cc2dd/i.test(part));
 });

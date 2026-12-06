@@ -294,13 +294,27 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-visi
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__wide:hover { translate:0 -2px; box-shadow:0 6px 14px rgba(0,0,0,.35); }
 }
 
-/* 가운데 창(보급 · 일지 · 뒤뜰 · 설정 등): 팍 나타나지 않고, 옅게 떠오르며 조금 위로 올라와 자리 잡는다.
-   뒤를 덮는 어둠은 창의 그림자라서 함께 옅게 깔린다. 창은 열 때 새로 만들어지므로 열릴 때 한 번만 움직인다. */
-html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { animation:d3-window-fade .28s ease-out backwards, d3-window-rise .44s cubic-bezier(.16,1,.3,1) backwards; }
+/* 모달 팝업의 등장은 모두 한 가지다: 팍 나타나지 않고, 옅게 떠오르며 18px 아래에서 올라와 자리 잡는다.
+   · 가운데 창(보급 · 일지 · 뒤뜰 · 설정 등): 뒤를 덮는 어둠이 창의 그림자라 함께 옅게 깔린다.
+   · 대화 상자(모닥불 · 여관 · 이동 · 장면 다시 받기 · 큰 지도): open이 붙는 순간 한 번. 뒤 어둠(::backdrop)도 같이 옅게 깔린다.
+   · 장면 팝업(일정 · 둘러보기): 열리며 is-open이 붙는 순간 한 번.
+   · 단축키 안내: hidden이 풀리는 순간 한 번.
+   등반자 수첩은 화면 전체를 넘기는 고유한 전환이 있어 여기에 넣지 않는다. */
+html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window,
+html[data-skin="field"][data-visual-theme="d3"] dialog[open],
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open,
+html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover:not([hidden]) { animation:d3-window-fade .28s ease-out backwards, d3-window-rise .44s cubic-bezier(.16,1,.3,1) backwards; }
+html[data-skin="field"][data-visual-theme="d3"] dialog[open]::backdrop,
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::backdrop { animation:d3-window-fade .28s ease-out backwards; }
 @keyframes d3-window-fade { from { opacity:0; } }
 @keyframes d3-window-rise { from { translate:0 18px; } }
 @media (prefers-reduced-motion:reduce) {
-  html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { animation:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window,
+  html[data-skin="field"][data-visual-theme="d3"] dialog[open],
+  html[data-skin="field"][data-visual-theme="d3"] dialog[open]::backdrop,
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open,
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::backdrop,
+  html[data-skin="field"][data-visual-theme="d3"] #shortcut-help-popover:not([hidden]) { animation:none; }
 }
 
 /* ── 전투 지휘줄(전투 시안 1안 · 종이 아래 지휘줄)을 시안과 다시 맞춘다 ──
@@ -338,8 +352,14 @@ html[data-skin="field"][data-visual-theme="d3"] #play-windows .play-window { ani
 @media (min-width:1600px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole { display:inline !important; }
 }
-}
 
-/* 장면 종이의 「일정」·「둘러보기」: 창이 열려 있는 동안 예전 화면 결의 하늘색이 남아 있었다. 리뉴얼 결의 주황 계열로 맞춘다(모든 화면 너비). */
-html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger[aria-expanded="true"] { border-color:#96400A !important; background:rgba(150,64,10,.12) !important; color:#96400A !important; }
-html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .scene-popup-trigger[aria-expanded="true"] { border-color:var(--d3-em) !important; background:rgba(255,110,32,.14) !important; color:var(--d3-em) !important; }
+/* 장면 종이 위의 메뉴(여관 · 모닥불 · 상점 · 일정 · 둘러보기): 누르는 순간과 팝업이 열려 있는 동안 글자 · 아이콘 · 밑줄이 주황으로 바뀐다.
+   단추 바탕은 깔지 않는다(예전 화면 결의 하늘색 바탕, 그 뒤의 옅은 주황 바탕 모두 없앰). 종이 위에서는 읽히도록 조금 짙은 주황을 쓴다. */
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn:is(:active,[aria-expanded="true"]) { border-color:transparent !important; border-bottom-color:#D4560C !important; background:none !important; box-shadow:none !important; color:#D4560C !important; }
+/* 여관 · 모닥불은 대화 상자라 열림 표시가 단추에 붙지 않는다. 대화 상자가 열려 있는 동안 그 단추를 같은 주황으로 둔다. */
+html[data-skin="field"][data-visual-theme="d3"]:has(dialog.inn-dialog[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.inn-open,
+html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog:not(.inn-dialog)[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn.campfire-open { border-color:transparent !important; border-bottom-color:#D4560C !important; background:none !important; box-shadow:none !important; color:#D4560C !important; }
+html[data-skin="field"][data-visual-theme="d3"]:has(dialog.campfire-dialog[open]) #game.tower-app .scene-refined .scene-banner-navigation .linked-action-btn:is(.inn-open,.campfire-open) :is(svg,.scene-icon,span) { color:inherit !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .linked-action-btn:is(:active,[aria-expanded="true"]),
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .preview-field-controls .scene-popup-trigger:is(:active,[aria-expanded="true"]) { border-color:var(--d3-em) !important; background:none !important; box-shadow:none !important; color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined :is(.scene-banner-navigation,.preview-field-controls) :is(.linked-action-btn,.scene-popup-trigger):is(:active,[aria-expanded="true"]) :is(svg,.scene-icon,span) { color:inherit !important; }
