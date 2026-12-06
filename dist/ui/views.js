@@ -715,27 +715,35 @@ export function topPurse(state) {
   return `<button type="button" class="top-purse d3-only" data-act="open-panel" data-id="field" data-field-tab="bag" aria-haspopup="dialog" aria-label="가방 열기, 소지품 ${h(quantity)}개" title="가방 (B)">${coins}<i class="top-purse-rule" aria-hidden="true"></i><span>가방<b>${h(quantity)}</b></span></button>`;
 }
 
-export function d3Left(state, {yard = false} = {}) {
-  const model = statusData(state);
-  const res = playResourceValues(state);
-  const roster = partyRoster(state);
-  const mates = roster.travellers.filter(name => name !== state.player?.name).slice(0, 4).map(name => {
+// 리뉴얼 메인 오른쪽 칸의 일행: 동행 넷까지. 누르면 그 사람의 기록이 열린다.
+export function d3PartyPanel(state) {
+  const names = partyRoster(state).travellers.filter(name => name !== state.player?.name).slice(0, 4);
+  const mates = names.map(name => {
     const hp = companionHealth(state, name);
     const pct = hp?.maximum ? Math.max(0, Math.min(100, Math.round(hp.current * 100 / hp.maximum))) : 0;
     const grow = npcProgress(state, name);
     const xpPct = grow?.nextXp ? Math.max(0, Math.min(100, Math.round(grow.xp * 100 / grow.nextXp))) : 0;
     return `<button type="button" class="d3-mate" data-act="open-panel" data-id="companion" data-person="${h(name)}" aria-label="${h(name)} 인물 기록 열기">
       <span class="d3-mate-face">${npcPortrait(name, state)}</span>
-      <span class="d3-mate-body"><strong>${h(name)}</strong>
+      <span class="d3-mate-body"><span class="d3-mate-top"><strong>${h(name)}</strong>${grow?.level ? `<span class="d3-mate-lv" aria-label="${h(grow.level)}레벨"><i aria-hidden="true">Lv</i><b>${h(grow.level)}</b></span>` : ''}</span>
       <span class="d3-mate-hp"${hp?.maximum ? ` data-number-range-for="d3:hp:${h(name)}" data-number-range-max="${h(hp.maximum)}"` : ''}><span>체력</span><span><b${Number.isFinite(hp?.current) ? ` data-game-number="d3:hp:${h(name)}" data-game-value="${h(hp.current)}" data-d3-track="hp:${h(name)}" data-d3-value="${h(hp.current)}"` : ''}>${h(hp?.current ?? '?')}</b> / ${h(hp?.maximum ?? '?')}</span></span>
       <span class="d3-meter-bar is-thin" aria-hidden="true"><i style="width:${pct}%"></i><em style="left:${pct}%"></em></span>
       <span class="d3-meter-bar is-xp" role="img" aria-label="경험치 ${xpPct}%"><i style="width:${xpPct}%"></i></span></span></button>`;
   }).join('');
-  return `<aside class="d3-left" aria-label="지금 있는 곳과 일행" data-slot="${h(state.id || '')}">
+  return `<section class="d3-party-panel d3-only" aria-label="일행">
+    <header class="d3-party-head"><h3>일행</h3><i aria-hidden="true">Party</i><span aria-label="동행 ${names.length}명, 넷까지"><b>${names.length}</b> / 4</span></header>
+    <div class="d3-mates">${mates || '<p class="d3-party-none">곁에 아무도 없다.</p>'}</div>
+    <button type="button" class="d3-party-manage" data-act="open-panel" data-id="companion" aria-haspopup="dialog"><span>만남 · 동행 관리</span><span class="d3-party-to">수첩 Ⅲ${icon('chevron-right')}</span></button>
+  </section>`;
+}
+
+export function d3Left(state, {yard = false} = {}) {
+  const model = statusData(state);
+  const res = playResourceValues(state);
+  return `<aside class="d3-left" aria-label="지금 있는 곳과 등반자" data-slot="${h(state.id || '')}">
     ${scenePoster(state)}
     ${d3Menu(state, model, {yard})}
-    <section class="d3-party" aria-label="일행">
-      <span class="d3-label">일행</span>
+    <section class="d3-party" aria-label="등반자">
       <div class="d3-hero-wrap">${heroBadges(state, model)}
       <button type="button" class="d3-hero" data-act="open-panel" data-id="character" aria-label="등반자 수첩 열기">
         <span class="d3-hero-face">${operatorPortrait(state.player)}</span>
@@ -745,9 +753,6 @@ export function d3Left(state, {yard = false} = {}) {
           ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
         </span>
       </button></div>
-      ${mates ? `<div class="d3-mates">${mates}</div>` : ''}
-      <div class="d3-party-foot"><span>${mates ? '동행 ' + roster.travellers.filter(n => n !== state.player?.name).length + '명' : '곁에 아무도 없다'}</span>
-        <button type="button" class="d3-link" data-act="open-panel" data-id="companion">만남·동행 관리</button></div>
     </section>
   </aside>`;
 }

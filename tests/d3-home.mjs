@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createGame} from '../dist/game/engine.js';
 import {placeById} from '../dist/game/data.js';
-import {d3Left, sceneView, sceneWriter, topPurse} from '../dist/ui/views.js';
+import {d3Left, d3PartyPanel, sceneView, sceneWriter, topPurse} from '../dist/ui/views.js';
 
 const renewal = run => {
   globalThis.document = {documentElement: {dataset: {visualTheme: 'd3'}}};
@@ -64,6 +64,27 @@ test('the main-screen styles load after the renewed skin and stay off narrow scr
   }
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(min-width:961px\) \{/);
-  assert.match(css, /@media \(max-width:960px\) \{\s+html\[data-visual-theme="d3"\] :is\(\.top-purse,\.d3-choices-toggle,\.d3-menu\) \{ display:none !important; \}/);
+  assert.match(css, /@media \(max-width:960px\) \{\s+html\[data-visual-theme="d3"\] :is\(\.top-purse,\.d3-choices-toggle,\.d3-menu,\.d3-party-panel\) \{ display:none !important; \}/);
   assert.ok(readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8').includes("import './ui/d3-home.js';"));
 });
+
+test('the party sits in the right column: rows for companions, a way to manage them, none in the left column', () => renewal(() => {
+  const alone = createGame({name: '시험 등반자'}, {firstMeeting: null, travelTogether: false});
+  const empty = d3PartyPanel(alone);
+  assert.match(empty, /^<section class="d3-party-panel d3-only" aria-label="일행">/);
+  assert.ok(empty.includes('<b>0</b> / 4'));
+  assert.ok(empty.includes('<p class="d3-party-none">곁에 아무도 없다.</p>'));
+  assert.match(empty, /class="d3-party-manage" data-act="open-panel" data-id="companion"/);
+
+  const pair = createGame({name: '시험 등반자'}, {firstMeeting: '사현서', travelTogether: true});
+  const panel = d3PartyPanel(pair);
+  assert.ok(panel.includes('<b>1</b> / 4'));
+  assert.match(panel, /class="d3-mate" data-act="open-panel" data-id="companion" data-person="사현서"/);
+  assert.match(panel, /<span class="d3-mate-top"><strong>사현서<\/strong><span class="d3-mate-lv"[^>]*><i aria-hidden="true">Lv<\/i><b>\d+<\/b><\/span><\/span>/);
+  assert.match(panel, /data-d3-track="hp:사현서"/);
+  // 왼쪽 칸에는 등반자만 남는다.
+  const left = d3Left(pair);
+  assert.ok(!left.includes('d3-mate'));
+  assert.ok(!left.includes('d3-party-foot'));
+  assert.ok(left.includes('class="d3-hero"'));
+}));

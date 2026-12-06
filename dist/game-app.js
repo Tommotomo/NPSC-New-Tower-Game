@@ -36,7 +36,7 @@ import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, upd
 import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel} from './ui/views.js';
 import {fieldCluesPage, focusPresenceCard, objectiveTargetRoom, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -1158,7 +1158,7 @@ function renderRightHud() {
   motion.sync();
   const mapMarkup = `<section class="dossier-panel pathway-panel" aria-label="탐색 경로도">${mapContent()}</section>`;
   const presenceMarkup = renderPresenceIntelPanel(state);
-  const markup = renewalCopy(mapMarkup + presenceMarkup);
+  const markup = renewalCopy(mapMarkup + presenceMarkup + (renewalWindows() ? d3PartyPanel(state) : ''));
   const previous = host.firstElementChild && toolRender.get(host);
   if (previous?.markup !== markup) {
     if (previous && host === mapHost()) readPan();
