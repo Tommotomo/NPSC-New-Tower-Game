@@ -120,7 +120,7 @@ test('closing the notebook: the sweeping light is dimmed to about a third', () =
 test('the top buttons and the map buttons are one set: same backing, cream 16px icons, same stroke', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   const set = '#game :is\\(\\.topbar \\.top-util-group \\.topbutton,\\.play-tool \\.floor-map__search-toggle,\\.play-tool \\.floor-map__here-btn,\\.play-tool \\.floor-map__wide\\)';
-  assert.match(css, new RegExp(set + ':not\\(\\.is-open\\) \\{ background-color:rgba\\(27,21,18,\\.55\\) !important; \\}'));
+  assert.match(css, new RegExp(set + ':not\\(\\.is-open\\) \\{ background-color:rgba\\(var\\(--d3-g0-rgb\\),\\.55\\) !important; \\}'));
   assert.match(css, new RegExp(set + ' :is\\(\\.icon,\\.sfx-toggle-icon,svg\\) \\{ display:block !important; width:16px !important; height:16px !important; color:inherit !important;'));
   assert.match(css, /#game \.play-tool \.floor-map \{ gap:0 8px !important;/);
 });

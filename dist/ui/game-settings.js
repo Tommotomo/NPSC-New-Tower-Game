@@ -123,7 +123,7 @@ function displaySettingsSection(display, visualTheme, accentTheme) {
   }).join('');
   const accentButtons = ACCENT_THEMES.map(option => {
     const selected = option.id === accentTheme;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} accent-theme-btn" data-act="set-accent-theme" data-id="${h(option.id)}" aria-pressed="${selected}" style="--accent-swatch:${h(option.swatch)};--accent-ink-swatch:${h(option.inkSwatch)}"><i class="accent-theme-swatch" aria-hidden="true"></i><span>${h(option.label)}</span></button>`;
+    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} accent-theme-btn" data-act="set-accent-theme" data-id="${h(option.id)}" aria-pressed="${selected}" style="--accent-swatch:${h(option.swatch)};--accent-ink-swatch:${h(option.inkSwatch)};--accent-bg-swatch:${h(option.bgSwatch)}"><i class="accent-theme-swatch" aria-hidden="true"></i><span>${h(option.label)}</span></button>`;
   }).join('');
   return `<section class="display-settings-section"><h3>화면 · 읽기 설정</h3>
     <p>테마, 포인트 컬러, 화면 너비와 현재 장면 본문 글자 크기를 조절할 수 있어.</p>

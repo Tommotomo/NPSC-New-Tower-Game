@@ -163,3 +163,18 @@ test('accent theme supports all 6 palettes, persists independently, and syncs be
   assert.match(d3Css, /\[data-accent-theme="sky"\][\s\S]*--d3-em:#74D4FF/i);
   assert.match(d3Css, /\[data-accent-theme="gold"\][\s\S]*--d3-em:#F7B832/i);
 });
+
+test('renewal accent themes also swap the dark backing set to the same hue', async () => {
+  const {readFileSync} = await import('node:fs');
+  const css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  for (const id of ['sky', 'jade', 'crimson', 'violet', 'gold']) {
+    const block = css.match(new RegExp(`\\[data-accent-theme="${id}"\\] \\{([^}]*)\\}`))?.[1] || '';
+    for (const name of ['g0', 'g1', 'g2', 'ls', 'ln', 't1', 't2', 't3', 'gp', 'deep', 'g0-rgb', 'deep-rgb', 't1-rgb', 'back-rgb']) {
+      assert.match(block, new RegExp(`--d3-${name}:`), `${id} 테마에 --d3-${name}이 없다`);
+    }
+  }
+  // 어두운 면은 값 대신 변수를 따라야 테마와 함께 바뀐다.
+  const body = css.slice(css.indexOf('.dossier-mono { letter-spacing'));
+  assert.ok(!/rgba\((27,21,18|18,14,11|14,10,8),/.test(body));
+  assert.ok(!/background[a-z-]*:[^;{}]*#(1B1512|1E1814)\b/i.test(body));
+});

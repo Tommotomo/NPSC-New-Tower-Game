@@ -217,7 +217,7 @@ html[data-visual-theme="d3"] #game wa-select:not(:focus-visible)::part(combobox)
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button { width:20px; height:20px; display:grid; place-items:center; padding:0; border:1px solid var(--d3-ln) !important; background:none; color:var(--d3-t1) !important; font-size:13px; line-height:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button:disabled { border-color:var(--d3-ls) !important; color:var(--d3-t3) !important; opacity:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom:has(.floor-map__key>span:nth-child(5)) .floor-map__key { flex:1 1 auto; justify-content:space-between; gap:8px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom:has(.floor-map__key>span:nth-child(5)) .floor-map__zoom { position:absolute; z-index:3; right:8px; bottom:calc(100% + 8px); height:28px; gap:2px; padding:0 3px; border:1px solid var(--d3-ln); background:rgba(27,21,18,.92); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom:has(.floor-map__key>span:nth-child(5)) .floor-map__zoom { position:absolute; z-index:3; right:8px; bottom:calc(100% + 8px); height:28px; gap:2px; padding:0 3px; border:1px solid var(--d3-ln); background:rgba(var(--d3-g0-rgb),.92); }
 }
 
 /* ── 지도 속 그림(오른쪽 지도 · 큰 지도 · 좁은 화면 공통) ──
@@ -225,30 +225,30 @@ html[data-visual-theme="d3"] #game wa-select:not(:focus-visible)::part(combobox)
    칸은 어두운 갈색 바탕에 얇은 갈색 테두리와 크림색 글씨, 지금 있는 곳만 주황 2px, 목표는 연보라 점선, 다녀온 곳은 밝은 갈색 테두리. */
 html[data-skin="field"][data-visual-theme="d3"] .floor-map { color:var(--d3-t1) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__routes text:not([fill^="rgba(237"]) { fill:var(--d3-t3) !important; font-weight:600 !important; letter-spacing:0 !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__routes :is(g,path,line)[stroke^="rgba(126"] { stroke:rgba(106,88,71,.6) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__routes :is(g,path,line)[stroke^="rgba(126"] { stroke:rgba(var(--d3-ln-rgb),.6) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__route { stroke:var(--d3-ln) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__route:is(.is-walked,.is-active-edge) { stroke:var(--d3-t3) !important; stroke-width:1.6 !important; stroke-dasharray:none !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__route.is-picked { stroke:var(--d3-em) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin { color:var(--d3-t1) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin .floor-map__node-plate { background:#2A211B !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t1) !important; box-shadow:none !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin .floor-map__node-plate { background:var(--d3-g2) !important; border:1px solid var(--d3-ln) !important; color:var(--d3-t1) !important; box-shadow:none !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin .floor-map__caption { background:none !important; color:inherit !important; font-weight:500 !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin[data-state="signposted"] .floor-map__node-plate { border-style:dashed !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin[data-state="visited"] .floor-map__node-plate { border-color:var(--d3-t3) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin:hover .floor-map__node-plate { border-color:var(--d3-t1) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin[aria-pressed="true"] .floor-map__node-plate { background:#3A2E25 !important; border-color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin[aria-pressed="true"] .floor-map__node-plate { background:var(--d3-ls) !important; border-color:var(--d3-t1) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin.is-target .floor-map__node-plate { border:1px dashed #C9AEE6 !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin[data-state="here"] .floor-map__node-plate { background:#1E1814 !important; border:2px solid var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin[data-state="here"] .floor-map__node-plate { background:var(--d3-gp) !important; border:2px solid var(--d3-em) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__pin[data-state="here"] .floor-map__caption { font-weight:700 !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map .beacon-diamond { border-color:var(--d3-em) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__target-bang { background:#C9AEE6 !important; color:#1B1512 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__target-bang { background:#C9AEE6 !important; color:var(--d3-on-em) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__districts::before { border-top-color:var(--d3-ln) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__district { border:1px dashed var(--d3-ln) !important; background:#241C17 !important; color:var(--d3-t2) !important; font-weight:500 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__district { border:1px dashed var(--d3-ln) !important; background:var(--d3-g1) !important; color:var(--d3-t2) !important; font-weight:500 !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__district.is-visited { border-style:solid !important; border-color:var(--d3-t3) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__district:hover { border-color:var(--d3-t1) !important; color:var(--d3-t1) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__district.is-picked { border:1px solid var(--d3-t1) !important; background:#3A2E25 !important; color:var(--d3-t1) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__district.is-here { border:1px solid var(--d3-em) !important; background:#1E1814 !important; color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__district.is-picked { border:1px solid var(--d3-t1) !important; background:var(--d3-ls) !important; color:var(--d3-t1) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__district.is-here { border:1px solid var(--d3-em) !important; background:var(--d3-gp) !important; color:var(--d3-t1) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__district.is-here::before { color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] .floor-map__key-district { border:1px dashed var(--d3-t3) !important; background:#241C17 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .floor-map__key-district { border:1px dashed var(--d3-t3) !important; background:var(--d3-g1) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot { width:8px !important; height:8px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-here { background:var(--d3-em) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-target { background:#C9AEE6 !important; }
@@ -266,14 +266,14 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-visi
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map::before { height:32px !important; margin-right:-8px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__title { margin:0 4px 0 0 !important; font-family:var(--d3-disp) !important; font-size:17px !important; font-weight:600 !important; line-height:1 !important; letter-spacing:0 !important; color:var(--d3-t1) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select { height:32px !important; border:0 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(combobox) { min-height:32px; height:32px; padding:0 10px; border:1px solid var(--d3-ln); background:rgba(27,21,18,.55); color:var(--d3-t1); font-size:12.5px; box-sizing:border-box; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(combobox) { min-height:32px; height:32px; padding:0 10px; border:1px solid var(--d3-ln); background:rgba(var(--d3-g0-rgb),.55); color:var(--d3-t1); font-size:12.5px; box-sizing:border-box; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select:is(:hover,[open])::part(combobox) { border-color:var(--d3-em); color:var(--d3-em); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-field { height:32px !important; padding:0 10px !important; border:1px solid var(--d3-em) !important; background:rgba(27,21,18,.55) !important; box-sizing:border-box; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-field { height:32px !important; padding:0 10px !important; border:1px solid var(--d3-em) !important; background:rgba(var(--d3-g0-rgb),.55) !important; box-sizing:border-box; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map>.floor-map__panel:not([hidden]) { margin:8px 0 0 !important; border:1px solid var(--d3-ln) !important; background:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map .floor-map__viewport { background-color:rgba(21,16,14,.82) !important; background-image:radial-gradient(var(--d3-ls) 1px,transparent 1px) !important; background-size:16px 16px !important; background-position:7px 7px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map .floor-map__bottom { flex:none; height:32px !important; min-height:0 !important; padding:0 14px !important; border:0 !important; border-top:1px solid var(--d3-ls) !important; background:rgba(27,21,18,.82) !important; color:var(--d3-t2) !important; box-sizing:border-box; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map .floor-map__viewport { background-color:rgba(var(--d3-g0-rgb),.82) !important; background-image:radial-gradient(var(--d3-ls) 1px,transparent 1px) !important; background-size:16px 16px !important; background-position:7px 7px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map .floor-map__bottom { flex:none; height:32px !important; min-height:0 !important; padding:0 14px !important; border:0 !important; border-top:1px solid var(--d3-ls) !important; background:rgba(var(--d3-g0-rgb),.82) !important; color:var(--d3-t2) !important; box-sizing:border-box; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key { font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t2) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board>.explore-dest { margin:-1px 0 0 !important; padding:12px 14px !important; gap:10px !important; border:1px solid var(--d3-ln) !important; background:rgba(27,21,18,.82) !important; box-sizing:border-box; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board>.explore-dest { margin:-1px 0 0 !important; padding:12px 14px !important; gap:10px !important; border:1px solid var(--d3-ln) !important; background:rgba(var(--d3-g0-rgb),.82) !important; box-sizing:border-box; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head { align-items:baseline !important; gap:10px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head h3 { margin:0 !important; font-family:var(--d3-disp) !important; font-size:17px !important; font-weight:600 !important; line-height:1.3 !important; letter-spacing:0 !important; color:var(--d3-t1) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-floor-tag { font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t3) !important; }
@@ -283,7 +283,7 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-visi
 /* 윗줄 단추(설정 · 안내 · 소리)와 지도 단추(찾기 · 현위치 · 넓게)를 한 벌로 맞춘다.
    바탕은 같은 반투명 먹색, 아이콘은 모두 크림색 16px에 같은 굵기(약 1.2px), 단추 사이는 8px. 올렸을 때의 주황은 그대로 물려받는다. */
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game :is(.topbar .top-util-group .topbutton,.play-tool .floor-map__search-toggle,.play-tool .floor-map__here-btn,.play-tool .floor-map__wide):not(.is-open) { background-color:rgba(27,21,18,.55) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game :is(.topbar .top-util-group .topbutton,.play-tool .floor-map__search-toggle,.play-tool .floor-map__here-btn,.play-tool .floor-map__wide):not(.is-open) { background-color:rgba(var(--d3-g0-rgb),.55) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game :is(.topbar .top-util-group .topbutton,.play-tool .floor-map__search-toggle,.play-tool .floor-map__here-btn,.play-tool .floor-map__wide) :is(.icon,.sfx-toggle-icon,svg) { display:block !important; width:16px !important; height:16px !important; color:inherit !important; opacity:1 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game :is(.topbar .top-util-group .topbutton,.play-tool .floor-map__search-toggle,.play-tool .floor-map__here-btn,.play-tool .floor-map__wide) svg[viewBox="0 0 24 24"],
   html[data-skin="field"][data-visual-theme="d3"] #game :is(.topbar .top-util-group .topbutton,.play-tool .floor-map__search-toggle,.play-tool .floor-map__here-btn,.play-tool .floor-map__wide) svg[viewBox="0 0 24 24"] * { stroke-width:1.75 !important; stroke-linecap:round !important; stroke-linejoin:round !important; }

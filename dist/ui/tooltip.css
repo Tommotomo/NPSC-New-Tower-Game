@@ -193,11 +193,11 @@ html[data-theme="day"] .npsc-tooltip {
    뼈대는 그대로 두고 색만 바꾼다. 낮 테마 규칙보다 뒤에, 더 좁게 건다. */
 html[data-visual-theme="d3"] .npsc-tooltip,
 html[data-visual-theme="d3"][data-theme="day"] .npsc-tooltip {
-  --tt-bg: #1E1814;
-  --tt-ink: #EFE6D6;
-  --tt-ink-sub: #C9BBA5;
-  --tt-kicker: #A69782;
-  --tt-border: #6A5847;
+  --tt-bg: var(--d3-gp, #1E1814);
+  --tt-ink: var(--d3-t1, #EFE6D6);
+  --tt-ink-sub: var(--d3-t2, #C9BBA5);
+  --tt-kicker: var(--d3-t3, #A69782);
+  --tt-border: var(--d3-ln, #6A5847);
   --tt-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
 }
 html[data-visual-theme="d3"] .npsc-tooltip[data-tone="warn"] {
