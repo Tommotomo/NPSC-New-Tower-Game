@@ -178,3 +178,15 @@ test('renewal accent themes also swap the dark backing set to the same hue', asy
   assert.ok(!/rgba\((27,21,18|18,14,11|14,10,8),/.test(body));
   assert.ok(!/background[a-z-]*:[^;{}]*#(1B1512|1E1814)\b/i.test(body));
 });
+
+test('renewal top-left mark is a vector that follows the accent theme', async () => {
+  const {BRAND_MARK_SVG} = await import('../dist/ui/brand-mark.js');
+  assert.match(BRAND_MARK_SVG, /class="d3-mark d3-only"/);
+  assert.match(BRAND_MARK_SVG, /class="d3-mark-point"/);
+  assert.match(BRAND_MARK_SVG, /class="d3-mark-base"/);
+  const css = await readFile(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(css, /\.d3-mark-point \{ fill:var\(--d3-em\); \}/);
+  assert.match(css, /\.d3-mark-base \{ fill:var\(--d3-t1\); \}/);
+  const home = await readFile(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  assert.ok(!home.includes('mark.png'));
+});

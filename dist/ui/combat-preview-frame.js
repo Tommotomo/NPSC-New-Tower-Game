@@ -11,6 +11,7 @@ import {sceneView} from './views.js';
 import {selectStatusTab} from './status-notebook.js';
 import {showToast} from './tactical-intel.js';
 import {actionButton} from './shared.js';
+import {BRAND_MARK_SVG} from './brand-mark.js';
 import {mapPlaces,renderMap} from './map.js';
 import {objectiveTargetRoom,renderPresenceIntelPanel} from './tactical-intel.js';
 
@@ -24,7 +25,7 @@ function topbarHTML() {
     `aria-controls="play-status-rail" aria-expanded="${notebookOpen}"`);
   return `<div class="topinner dossier-topinner" data-in-play="1">
     <div class="top-left"><div class="mastmark">
-      <img class="dossier-emblem" src="./assets/icon.png" width="28" height="28" alt="">
+      <img class="dossier-emblem d3-hide" src="./assets/icon.png" width="28" height="28" alt="">${BRAND_MARK_SVG}
       <div class="dossier-brand-copy"><div class="dossier-brand-row"><span class="wordmark dossier-mono">NPSC</span><span class="brand-title">// 탑 등반</span></div>
       <div class="dossier-brand-sub dossier-mono">COMBAT PREVIEW</div></div>
     </div></div>

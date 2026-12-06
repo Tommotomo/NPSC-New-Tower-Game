@@ -209,6 +209,10 @@ html[data-skin="field"][data-visual-theme="d3"] .top-btn-code,
 html[data-skin="field"][data-visual-theme="d3"] .dossier-brand-sub,
 html[data-skin="field"][data-visual-theme="d3"] .brand-slash { display:none !important; }
 html[data-skin="field"][data-visual-theme="d3"] .mastmark .dossier-emblem { width:30px; height:30px; filter:none; }
+/* 좌상단 문장: 벡터 두 조각이 포인트 컬러 테마를 따른다(ui/brand-mark.js). */
+html[data-skin="field"][data-visual-theme="d3"] .mastmark .d3-mark { display:block; flex:none; width:30px; height:30px; overflow:visible; }
+html[data-skin="field"][data-visual-theme="d3"] .mastmark .d3-mark-point { fill:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] .mastmark .d3-mark-base { fill:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] .mastmark .wordmark {
   font-family:"Montserrat",var(--d3-ui); font-weight:800; font-size:18px; letter-spacing:.14em; color:var(--d3-t1); font-style:normal;
 }

@@ -11,7 +11,7 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .topbar>.topinner[data-in-play="1"] { width:calc(100% - 80px) !important; margin:0 40px !important; padding:40px 0 0 !important; height:72px; box-sizing:border-box; gap:14px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-left { padding:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .mastmark { gap:12px; align-items:center; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .mastmark .dossier-emblem { content:url("../assets/d3/mark.png"); width:32px; height:32px; background:none; border:0; border-radius:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .mastmark .d3-mark { width:32px; height:32px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .mastmark :is(.wordmark,.brand-title) { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-d3-clock { height:32px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-d3-line { width:48px; }

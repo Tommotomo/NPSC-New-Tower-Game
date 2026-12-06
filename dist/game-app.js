@@ -60,6 +60,7 @@ import {gameSettingsView, GAME_SETTINGS_ICON} from './ui/game-settings.js';
 import {rememberRequestHistory} from './ui/request-history.js';
 import {bindPlayMotion} from './ui/play-motion.js';
 import {patchNode} from './ui/hud-patch.js';
+import {BRAND_MARK_SVG} from './ui/brand-mark.js';
 import {actionButton as btn, drawerCloseButton, icon, escapeHTML as h, renderTabs, setActiveTab, tabsKeydown, themeLabel, renewalCopy} from './ui/shared.js';
 import {focusControl} from './ui/select-field.js';
 import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play-windows.js';
@@ -1252,7 +1253,7 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
   const barMarkup = `<div class="topinner dossier-topinner" data-in-play="${inPlay ? '1' : '0'}">
     <div class="top-left">
       <div class="mastmark">
-        <img class="dossier-emblem" src="./assets/icon.png" width="28" height="28" alt="">
+        <img class="dossier-emblem d3-hide" src="./assets/icon.png" width="28" height="28" alt="">${BRAND_MARK_SVG}
         <div class="dossier-brand-copy">
           <div class="dossier-brand-row">
             <span class="wordmark dossier-mono">NPSC</span>
