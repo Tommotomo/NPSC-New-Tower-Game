@@ -11,7 +11,7 @@
 //   homes   분양한 동물의 전체 기록 + recipient, at. 다시 데려올 때도 같은 개체다.
 //   breeding 부모 두 마리와 미리 정한 새끼 한 마리. 기다린 뒤 직접 맞이한다.
 import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,
-  SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,coatLabel,knownSheet} from './cat-data.js';
+  SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,coatLabel,knownSheet,migrateAnimalSheet} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-data.js';
 import {elapsedWorldDays} from './world-clock.js';
@@ -87,6 +87,15 @@ export function restoreCats(tower,slotId) {
     for (const [id,floor] of Object.entries(fresh)) if (!Object.hasOwn(c.signs,id)) c.signs[id]=floor;
   }
   if (c && Number.isSafeInteger(c.adoptAt)) c.adoptAt={cat:c.adoptAt};
+  // 구 강아지 시트를 가진 떠돌이·분양·새끼 강아지는 새 24견종 시트로 옮긴다.
+  const migrateRecord = rec=>{
+    if (rec?.stray?.species==='dog' && typeof rec.stray.sheet==='string' && !knownSheet(rec.stray.sheet)) {
+      rec.stray.sheet=migrateAnimalSheet(rec.stray.sheet);
+    }
+  };
+  if (c && Array.isArray(c.owned)) for (const rec of c.owned) migrateRecord(rec);
+  if (c && Array.isArray(c.homes)) for (const rec of c.homes) migrateRecord(rec);
+  if (c?.breeding?.child) migrateRecord(c.breeding.child);
 }
 
 const whole = n=>Number.isSafeInteger(n) && n>=0;

@@ -46,6 +46,11 @@ export function catSprite(sheet,{size=32,pose='sit',dir=0,className='',label=''}
   const style=Object.entries(vars).map(([k,v])=>k+':'+v).join(';');
   return `<span class="cat-sprite is-${h(pose)}${p.frames>1 ? ' is-anim' : ''}${p.flip ? ' is-flip' : ''}${className ? ' '+h(className) : ''}" data-sheet="${h(sheet)}"${role} style="--cat-size:${size}px;${style};--cat-sheet:url('${SHEET_PATH}${h(sheet)}.png')"></span>`;
 }
+// 16px 얼굴 아이콘(*Icon.png). 상태 띠·작은 버튼 등 좁은 자리에 쓴다.
+export function animalIcon(sheet,{size=16,className='',label=''}={}) {
+  const role=label ? ` role="img" aria-label="${h(label)}"` : ' aria-hidden="true"';
+  return `<span class="cat-sprite is-icon${className ? ' '+h(className) : ''}" data-sheet="${h(sheet)}"${role} style="--cat-size:${size}px;--cat-sheet:url('${SHEET_PATH}${h(sheet)}Icon.png')"></span>`;
+}
 // 이미 그려진 동물의 자세만 바꾼다.
 export function setAnimalPose(sprite,pose,dir) {
   if (!sprite) return;
@@ -125,7 +130,7 @@ function statusStrip(state,species,options) {
   const count=species==='dog' ? nest.jerky : nest.anchovies;
   const buy=options.find(option=>actionVerb(option)===SNACK_VERB[species]);
   const limit=active ? talentLimit(state,active.id) : null;
-  const who=active ? `<button type="button" class="yard-status-who" data-act="cat-select" data-id="${h(active.id)}">${catSprite(active.sheet,{size:16,pose:'sit'})}<b>동행 · ${h(active.name)}</b></button>
+  const who=active ? `<button type="button" class="yard-status-who" data-act="cat-select" data-id="${h(active.id)}">${animalIcon(active.sheet,{size:16})}<b>동행 · ${h(active.name)}</b></button>
       ${chip(CAT_FAMILIES[active.family].label+' · '+(limit===null ? '한도 없음' : '오늘 '+talentLeft(state,active.id)+'/'+limit),'sub')}`
     : '<span class="yard-status-muted">함께 다니는 동물이 없다</span>';
   return `<div class="yard-status">

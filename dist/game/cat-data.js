@@ -2,7 +2,7 @@
 // 그 밖의 동물은 떠돌이로, 이름·외모·재주가 무작위로 정해져 이따금 나타난다(cats.js).
 // 재주는 여섯 계열로 묶어 밸런스를 한곳에서 관리한다. limit이 null이면 하루 한도가 없는 재주다.
 // skill은 재주의 효과 열쇠다. 고양이 18마리의 id가 곧 효과 열쇠이고, 강아지와 떠돌이는 그중 하나를 빌려 쓴다.
-import {CAT_SHEETS,DOG_SHEETS} from './animal-sheets.js';
+import {CAT_SHEETS,DOG_SHEETS,DOG_COAT_LABELS} from './animal-sheets.js';
 
 export const CAT_FAMILIES = Object.freeze({
   fetch:{label:'물어오기',hint:'재료를 조금 더 물어 온다'},
@@ -65,24 +65,24 @@ const finish = entry=>{
 // 강아지 18마리. 재주는 같은 계열 고양이의 효과를 빌려 쓰되, 몸짓과 말은 강아지답다.
 // home.kind starter는 0층 개집에서 첫 강아지로 고른다.
 export const DOGS = Object.freeze([
-  dog('bori','보리','금빛 리트리버','dog/Golden','cheese','느긋하다','채집할 때 1/6 확률로 재료 1개를 더 찾아 물고 온다.',food(town('smoked-jerky'),'훈제 어포'),{kind:'starter',place:'tower0',label:'0층 개집 · 첫 강아지'}),
-  dog('dubu','두부','흰 사모예드','dog/Samoyed','calico','순하다','원정 야영식을 먹을 때 옆에 붙어 앉는다. HP +2.',food(town('barley-ration'),'겨울보리 건빵'),{kind:'starter',place:'tower0',label:'0층 개집 · 첫 강아지'}),
-  dog('baekgu','백구','흰 시바','dog/ShibaWhite','mackerel','충직하다','기습 직전에 으르렁거려 알린다. 그 관찰에서는 선제공격을 받지 않는다.',food(town('warm-stew'),'보온 국병'),{kind:'starter',place:'tower0',label:'0층 개집 · 첫 강아지'}),
-  dog('momo','모모','세 빛깔 킹찰스','dog/CharlesTricolor','bell','얌전하다','곁방의 쉼터·샘에서 쉴 때 MP를 최대치의 10%만큼 더 회복한다.',food(town('chamomile-tea'),'캐모마일 찻잎'),{kind:'town',place:'bellgate',label:'종문성 맷돌골'}),
-  dog('janggun','장군','검정·갈색·흰색 셰퍼드','dog/GermanPanda','rust','고집이 세다','층을 공략할 때 쌓이는 환경 피로 −1.',food(town('smoked-jerky'),'훈제 어포'),{kind:'town',place:'redforge',label:'노을쇠 대장간 골목'}),
-  dog('pado','파도','흰 바탕 검은 점박이 달마시안','dog/DalmatianMidnight','gull','넉살 좋다','층을 공략하면 그 구역 지역 재료 1개를 물어 온다.',food('item.floor-river-fish','여울 물고기'),{kind:'town',place:'sailport',label:'돛나루 잔교'}),
-  dog('mulgae','물개','회갈색 뉴펀들랜드','dog/NewfyGrey','willow','물을 좋아한다','층을 공략할 때 쌓이는 젖음 −1.',food('item.floor-river-fish','여울 물고기'),{kind:'town',place:'floodgarden',label:'물버들뜰 수몰 정원'}),
-  dog('kongtteok','콩떡','밤색 코기','dog/CorgiRed','coal','사람을 좋아한다','안전한 곳에서 「같이 논다」(15분). 동행 동료 한 명과 현장 사건 2점.',food(town('trade-cider'),'사과울 첫물 사과즙'),{kind:'town',place:'orchardfold',label:'사과울 압착기 헛간'}),
-  dog('bangseok','방석','크림 시츄','dog/ShihTzuSolidCream','cream','다정하다','안전한 곳에서 「다 같이 쉰다」(30분). 동행 전원과 현장 사건 2점.',food(town('honey-fruit'),'꿀 절임 건과'),{kind:'town',place:'fourways',label:'네갈래 역참 마당'}),
-  dog('mongsil','몽실','크림 푸들','dog/PoodleCream','cotton','애교가 많다','「달래기」(15분). 호감도가 0 미만인 동행 동료와 현장 사건 2점.',food(town('honey-fruit'),'꿀 절임 건과'),{kind:'zone',zone:'Z02',label:'물레방앗골 · 11~20층'}),
-  dog('kingkung','킁킁','비글','dog/Beagle','pumpkin','겁 없다','수상한 방에서 상자의 겉을 1분 만에 한 번 더 냄새 맡는다.',food(town('smoked-jerky'),'훈제 어포'),{kind:'zone',zone:'Z03',label:'붉은소금 협곡 · 21~30층'}),
-  dog('beongae','번개','도베르만','dog/Doberman','ink','조용하다','「다음 층 냄새 맡기」(5분). 다음 층의 지형을 먼저 알려 준다.',food(town('warm-stew'),'보온 국병'),{kind:'zone',zone:'Z06',label:'밀물 수도원 · 51~60층'}),
-  dog('baram','바람','회색 허스키','dog/HuskyGrey','nurungji','떠돌이 기질','층을 공략할 때 쌓이는 바람 피로 −1.',food(town('barley-ration'),'겨울보리 건빵'),{kind:'zone',zone:'Z07',label:'천둥목장 · 61~70층'}),
-  dog('kkangtong','깡통','닥스훈트','dog/Dachshund','tangerine','장난꾸러기','미믹이 깨어날 때 먼저 짖어 선제 물기를 막는다.',food(town('barley-ration'),'겨울보리 건빵'),{kind:'zone',zone:'Z11',label:'천장의 바다 · 101~110층'}),
-  dog('angae','안개','은빛 와이머라너','dog/WeimaranerSilver','frost','수수께끼 같다','곁문이 있는 층에 도착하면 방 종류를 미리 알려 준다.',food('loot.Z08.1','빙심 지방'),{kind:'zone',zone:'Z12',label:'용골 초원 · 111~120층'}),
-  dog('sut','숯','검은 보더콜리','dog/BorderBlack','sumi','깔끔하다','안전한 곳에서 「물어 온 것 보기」. 지나온 구역의 지역 재료 1개.',food('item.room.crop.z14','먹이끼'),{kind:'zone',zone:'Z13',label:'비단달 궁정 · 121~130층'}),
-  dog('gunbam','군밤','밤색 시바','dog/ShibaRed','ember','추위를 탄다','다음 날까지 잠들면 환경 피로 −1.',food('item.room.crop.z05','숯불 고구마'),{kind:'zone',zone:'Z15',label:'걸어가는 화산열도 · 141~150층'}),
-  dog('baksa','박사','회색 슈나우저','dog/SchnauzerGrey','oldstar','옛날 이야기를 좋아한다','수상한 방의 상자 정밀 조사를 15분에 끝낸다.',food(town('pure-water'),'정제수'),{kind:'zone',zone:'Z16',label:'거울서리 과수원 · 151~160층'}),
+  dog('bori','보리','금빛 골든 리트리버','dog/Golden_01_medium_gold','cheese','느긋하다','채집할 때 1/6 확률로 재료 1개를 더 찾아 물고 온다.',food(town('smoked-jerky'),'훈제 어포'),{kind:'starter',place:'tower0',label:'0층 개집 · 첫 강아지'}),
+  dog('dubu','두부','흰 그레이트 피레니즈','dog/Pyrenees_02_pure_white','calico','순하다','원정 야영식을 먹을 때 옆에 붙어 앉는다. HP +2.',food(town('barley-ration'),'겨울보리 건빵'),{kind:'starter',place:'tower0',label:'0층 개집 · 첫 강아지'}),
+  dog('baekgu','백구','백시바','dog/Shiba_03_cream','mackerel','충직하다','기습 직전에 으르렁거려 알린다. 그 관찰에서는 선제공격을 받지 않는다.',food(town('warm-stew'),'보온 국병'),{kind:'starter',place:'tower0',label:'0층 개집 · 첫 강아지'}),
+  dog('momo','모모','골든 레드 코커 스파니엘','dog/Spaniel_01_golden_red','bell','얌전하다','곁방의 쉼터·샘에서 쉴 때 MP를 최대치의 10%만큼 더 회복한다.',food(town('chamomile-tea'),'캐모마일 찻잎'),{kind:'town',place:'bellgate',label:'종문성 맷돌골'}),
+  dog('janggun','장군','블랙 & 레드 저먼 셰퍼드','dog/German_02_black_red','rust','고집이 세다','층을 공략할 때 쌓이는 환경 피로 −1.',food(town('smoked-jerky'),'훈제 어포'),{kind:'town',place:'redforge',label:'노을쇠 대장간 골목'}),
+  dog('pado','파도','블랙 스팟 달마시안','dog/Dalmatian_01_black_spotted','gull','넉살 좋다','층을 공략하면 그 구역 지역 재료 1개를 물어 온다.',food('item.floor-river-fish','여울 물고기'),{kind:'town',place:'sailport',label:'돛나루 잔교'}),
+  dog('mulgae','물개','검은 버니즈 마운틴 독','dog/Bernese_06_black_white','willow','물을 좋아한다','층을 공략할 때 쌓이는 젖음 −1.',food('item.floor-river-fish','여울 물고기'),{kind:'town',place:'floodgarden',label:'물버들뜰 수몰 정원'}),
+  dog('kongtteok','콩떡','화이트 & 탄 잭 러셀 테리어','dog/JackRussel_01_white_tan','coal','사람을 좋아한다','안전한 곳에서 「같이 논다」(15분). 동행 동료 한 명과 현장 사건 2점.',food(town('trade-cider'),'사과울 첫물 사과즙'),{kind:'town',place:'orchardfold',label:'사과울 압착기 헛간'}),
+  dog('bangseok','방석','크림 차우차우','dog/Chow_05_cream','cream','다정하다','안전한 곳에서 「다 같이 쉰다」(30분). 동행 전원과 현장 사건 2점.',food(town('honey-fruit'),'꿀 절임 건과'),{kind:'town',place:'fourways',label:'네갈래 역참 마당'}),
+  dog('mongsil','몽실','크림 포메라니안','dog/Pom_03_cream','cotton','애교가 많다','「달래기」(15분). 호감도가 0 미만인 동행 동료와 현장 사건 2점.',food(town('honey-fruit'),'꿀 절임 건과'),{kind:'zone',zone:'Z02',label:'물레방앗골 · 11~20층'}),
+  dog('kingkung','킁킁','트라이컬러 비글','dog/Beagle_01_tricolor','pumpkin','겁 없다','수상한 방에서 상자의 겉을 1분 만에 한 번 더 냄새 맡는다.',food(town('smoked-jerky'),'훈제 어포'),{kind:'zone',zone:'Z03',label:'붉은소금 협곡 · 21~30층'}),
+  dog('beongae','번개','블랙탄 저먼 셰퍼드','dog/German_01_black_tan','ink','조용하다','「다음 층 냄새 맡기」(5분). 다음 층의 지형을 먼저 알려 준다.',food(town('warm-stew'),'보온 국병'),{kind:'zone',zone:'Z06',label:'밀물 수도원 · 51~60층'}),
+  dog('baram','바람','회색 시베리안 허스키','dog/Husky_02_grey_white','nurungji','떠돌이 기질','층을 공략할 때 쌓이는 바람 피로 −1.',food(town('barley-ration'),'겨울보리 건빵'),{kind:'zone',zone:'Z07',label:'천둥목장 · 61~70층'}),
+  dog('kkangtong','깡통','블랙탄 닥스훈트','dog/Dachshund_01_black_tan','tangerine','장난꾸러기','미믹이 깨어날 때 먼저 짖어 선제 물기를 막는다.',food(town('barley-ration'),'겨울보리 건빵'),{kind:'zone',zone:'Z11',label:'천장의 바다 · 101~110층'}),
+  dog('angae','안개','은빛 보르조이','dog/Borzoi_04_white_silver','frost','수수께끼 같다','곁문이 있는 층에 도착하면 방 종류를 미리 알려 준다.',food('loot.Z08.1','빙심 지방'),{kind:'zone',zone:'Z12',label:'용골 초원 · 111~120층'}),
+  dog('sut','숯','검은 보더 콜리','dog/Collie_07_solid_black','sumi','깔끔하다','안전한 곳에서 「물어 온 것 보기」. 지나온 구역의 지역 재료 1개.',food('item.room.crop.z14','먹이끼'),{kind:'zone',zone:'Z13',label:'비단달 궁정 · 121~130층'}),
+  dog('gunbam','군밤','진적시바','dog/Shiba_08_dark_red','ember','추위를 탄다','다음 날까지 잠들면 환경 피로 −1.',food('item.room.crop.z05','숯불 고구마'),{kind:'zone',zone:'Z15',label:'걸어가는 화산열도 · 141~150층'}),
+  dog('baksa','박사','블루 멀 러프 콜리','dog/RoughCollie_05_blue_merle','oldstar','옛날 이야기를 좋아한다','수상한 방의 상자 정밀 조사를 15분에 끝낸다.',food(town('pure-water'),'정제수'),{kind:'zone',zone:'Z16',label:'거울서리 과수원 · 151~160층'}),
 ].map(finish));
 
 // 이름 있는 동물 전체. 고양이 먼저.
@@ -128,16 +128,37 @@ const PATTERN = {Solid:'',Socks:'양말',Striped:'줄무늬',StripedSocks:'줄�
   Smooth:'스무스 콜리',Springer:'스프링어',Weimaraner:'와이머라너',Westie:'웨스티'};
 const WORDS = new RegExp('^('+Object.keys(PATTERN).sort((a,b)=>b.length-a.length).join('|')+')?(Bicolor|Solid|Striped|Socks)?(.*)$','u');
 export function coatLabel(sheet) {
-  const name=String(sheet).split('/').pop();
-  const [,breed='',pattern='',tone='']=WORDS.exec(name) || [];
+  const [kind,name]=String(sheet).split('/');
+  if (kind==='dog' && Object.hasOwn(DOG_COAT_LABELS,name)) return DOG_COAT_LABELS[name];
+  const [,breed='',pattern='',tone='']=WORDS.exec(name || '') || [];
   const bits=[TONE[tone] || '',PATTERN[pattern] || '',PATTERN[breed] || ''].filter(Boolean);
-  return [...new Set(bits)].join(' ') || PATTERN[breed] || name;
+  return [...new Set(bits)].join(' ') || PATTERN[breed] || name || String(sheet);
 }
 export const sheetSpecies = sheet=>String(sheet).split('/')[0];
 export const knownSheet = sheet=>{
   const [kind,name]=String(sheet).split('/');
   return Boolean(SPECIES[kind]?.sheets.includes(name));
 };
+// 구 강아지 시트 이름을 새 24견종 시트로 옮긴다(기존 세이브의 떠돌이·분양·새끼 강아지 호환용).
+const LEGACY_DOG_BREED = {
+  Australian:'Aussie',Beagle:'Beagle',Bernard:'Bernard',Bernese:'Bernese',Border:'Collie',Borzoi:'Borzoi',
+  Bulldog:'Bulldog',Bully:'BullTerrier',Charles:'Spaniel',Chow:'Chow',Cocker:'Spaniel',Corgi:'JackRussel',
+  Dachshund:'Dachshund',Dalmatian:'Dalmatian',Doberman:'German',German:'German',Golden:'Golden',
+  Greyhound:'Greyhound',Husky:'Husky',Lab:'Golden',Malamute:'Husky',Newfy:'Bernese',Pit:'BullTerrier',
+  Poodle:'Pom',Pug:'Pug',Pyrenees:'Pyrenees',Rough:'RoughCollie',Samoyed:'Pyrenees',Schnauzer:'RoughCollie',
+  Shiba:'Shiba',ShihTzu:'Chow',Smooth:'Collie',Springer:'Spaniel',Weimaraner:'Borzoi',
+};
+export function migrateAnimalSheet(sheet) {
+  if (knownSheet(sheet)) return sheet;
+  const [kind,name='']=String(sheet).split('/');
+  if (kind!=='dog' || !name) return sheet;
+  const prefix=Object.keys(LEGACY_DOG_BREED).sort((a,b)=>b.length-a.length).find(key=>name.startsWith(key));
+  const pool=prefix ? DOG_SHEETS.filter(entry=>entry.startsWith(LEGACY_DOG_BREED[prefix]+'_')) : DOG_SHEETS;
+  const list=pool.length ? pool : DOG_SHEETS;
+  let hash=2166136261;
+  for (const ch of name) hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+  return 'dog/'+list[(hash>>>0)%list.length];
+}
 
 
 export const BOND_STAGES = Object.freeze([

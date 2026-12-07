@@ -108,6 +108,7 @@ html[data-theme="day"] .yard-window {
 .yard-status-who { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .yard-status-who b { font-size: 12px; }
 .yard-status-who .cat-sprite { margin: 0 4px 0 6px; }
+.yard-status-who .cat-sprite.is-icon { margin: 0 2px 0 0; }
 .yard-status-gap { flex: 1; }
 .yard-status-muted { color: var(--ink-muted, #69737e); }
 .yard-status-muted b { color: var(--ink-primary, #161a1e); }

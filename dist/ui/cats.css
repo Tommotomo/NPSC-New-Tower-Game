@@ -25,6 +25,14 @@
   pointer-events: none;
 }
 .cat-sprite.is-flip::before { transform: scaleX(-1); }
+.cat-sprite.is-icon::before {
+  left: 0;
+  bottom: 0;
+  width: var(--cat-size);
+  height: var(--cat-size);
+  background-size: 100% 100%;
+  background-position: 0 0;
+}
 .cat-sprite.is-silhouette { filter: brightness(0); opacity: .22; }
 .cat-sprite.is-anim::before { animation: animal-frames 520ms steps(var(--cat-frames, 4)) infinite; }
 .cat-sprite.is-walk::before { animation-duration: 520ms; }

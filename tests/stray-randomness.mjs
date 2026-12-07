@@ -85,8 +85,10 @@ for (const species of SPECIES_IDS) {
       assert.ok(count > mean * 0.35 && count < mean * 1.9, `${sheet}: ${count}, mean ${mean.toFixed(1)}`);
     }
     const expectedVoid = expected.filter(sheet => sheet.endsWith('Void')).length / expected.length;
-    assert.ok(seen.voidCount > 0, 'Void can occur in this species');
-    assert.ok(Math.abs(seen.voidCount / seen.count - expectedVoid) < 0.025, 'Void shares the same appearance pool');
+    if (expectedVoid > 0) {
+      assert.ok(seen.voidCount > 0, 'Void can occur in this species');
+      assert.ok(Math.abs(seen.voidCount / seen.count - expectedVoid) < 0.025, 'Void shares the same appearance pool');
+    }
   });
 
   test(`${species}: all names, temperaments, talents and favourite foods remain available`, () => {
@@ -98,8 +100,8 @@ for (const species of SPECIES_IDS) {
   });
 
   test(`${species}: one visitor survives UI re-queries and save restoration unchanged throughout its slot`, () => {
-    const sample = census()[species].voidFirst;
-    assert.ok(sample, 'a Void visitor is available for this species');
+    const sample = census()[species].voidFirst || census()[species].first;
+    assert.ok(sample, 'a visitor is available for this species');
     let state = fixture(sample);
     const entry = strayHere(state);
     assert.deepEqual(entry, sample.entry);
@@ -116,8 +118,8 @@ for (const species of SPECIES_IDS) {
     validateRecord(state);
   });
 
-  test(`${species}: adopting a Void stray persists its full identity after the encounter expires`, () => {
-    const sample = census()[species].voidFirst;
+  test(`${species}: adopting a stray persists its full identity after the encounter expires`, () => {
+    const sample = census()[species].voidFirst || census()[species].first;
     assert.ok(sample);
     let state = fixture(sample);
     const entry = strayHere(state), expected = phenotype(entry);
@@ -141,7 +143,7 @@ for (const species of SPECIES_IDS) {
 test('existing saved stray identities are independent of the current encounter generator', () => {
   let state = fixture();
   const snapshots = SPECIES_IDS.map((species, index) => ({id:'sold' + species, points:0, fedDay:null, firsts:[], minutes:0,
-    stray:{species, sheet:species + '/' + SPECIES[species].sheets.find(sheet => sheet.endsWith('Void')),
+    stray:{species, sheet:species + '/' + (SPECIES[species].sheets.find(sheet => sheet.endsWith('Void')) || SPECIES[species].sheets[0]),
       name:STRAY_NAMES[species][index], skill:CATS[index].id, temper:STRAY_TEMPERS[index], food:STRAY_FOODS[index].id}}));
   state.tower.cats.owned.push(...structuredClone(snapshots));
   state.clock = {...state.clock, elapsedMinutes:VISIT_SLOT * 8000};

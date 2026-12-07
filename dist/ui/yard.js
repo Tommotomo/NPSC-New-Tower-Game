@@ -1,6 +1,6 @@
 // 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 연구실 탭으로 나눈다(A안: 상태 띠 + 장면 + 핵심 카드).
 import {escapeHTML as h} from './shared.js';
-import {catSprite,catWindowView} from './cats.js';
+import {animalIcon,catSprite,catWindowView} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa,nestPlayState} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {
@@ -175,7 +175,7 @@ function gardenView(state,selected) {
     <div class="yard-status">
       ${seasonal ? chip('제철 '+seasonal,'point') : ''}${ready-seasonal ? chip('다 자람 '+(ready-seasonal),'point') : ''}${growing.length-ready ? chip('자라는 중 '+(growing.length-ready),'sub') : ''}${plots.length-growing.length ? chip('빈 칸 '+(plots.length-growing.length)) : ''}
       <span class="yard-status-gap"></span>
-      ${fetch.hidden ? '' : `${catSprite(fetch.duty.sheet,{size:16,pose:'sit'})}<button type="button" class="cat-btn is-mini" data-act="yard-fetch"${fetch.ok ? '' : ` disabled title="${h(fetch.reason)}"`}><span>${h(josa(fetch.duty.name,'이','가'))} 물어 온 씨앗</span></button>`}
+      ${fetch.hidden ? '' : `${animalIcon(fetch.duty.sheet,{size:16})}<button type="button" class="cat-btn is-mini" data-act="yard-fetch"${fetch.ok ? '' : ` disabled title="${h(fetch.reason)}"`}><span>${h(josa(fetch.duty.name,'이','가'))} 물어 온 씨앗</span></button>`}
     </div>
     <div class="yard-pane">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}

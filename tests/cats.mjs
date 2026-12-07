@@ -331,7 +331,9 @@ test('18 named dogs share the six families, borrow a cat talent of their own fam
   assert.equal(new Set(DOGS.map(dog=>dog.skill)).size,18,'every cat talent has a dog twin');
   for (const cat of CATS) assert.ok(knownSheet(cat.sheet) && cat.sheet.startsWith('cat/'),cat.sheet);
   assert.equal(coatLabel('cat/FoldStripedFawn'),'살구빛 줄무늬 접힌귀');
-  assert.equal(coatLabel('dog/ShihTzuSolidCream'),'크림 시츄');
+  assert.equal(coatLabel('dog/Shiba_03_cream'),'백시바');
+  assert.equal(coatLabel('dog/Golden_01_medium_gold'),'미디엄 골든 리트리버');
+  assert.equal(coatLabel('dog/Aussie_01_blue_merle'),'블루 멀 오스트레일리안 셰퍼드');
   const state=at(0);
   state.items[DRIED_JERKY.id]=1;
   for (const dog of DOGS) state.items[dog.food.id]=1;
