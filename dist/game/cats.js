@@ -78,6 +78,9 @@ export function initialCats(slotId) {
   return {v:1,owned:[],active:null,uses:{day:-1,counts:{}},watched:{},signs:catSignFloors(slotId)};
 }
 
+const JJAJANG_SHEET = 'dog/Spaniel_04_chocolate';
+const isJjajangName = name=>name==='짜장이' || name==='짜장';
+
 export function restoreCats(tower,slotId) {
   if (tower && typeof tower==='object' && !Object.hasOwn(tower,'cats')) tower.cats=initialCats(slotId);
   // 강아지가 들어오기 전 기록에는 강아지 흔적 층이 없다. 빠진 것만 채운다.
@@ -89,7 +92,9 @@ export function restoreCats(tower,slotId) {
   if (c && Number.isSafeInteger(c.adoptAt)) c.adoptAt={cat:c.adoptAt};
   // 구 강아지 시트를 가진 떠돌이·분양·새끼 강아지는 새 24견종 시트로 옮긴다.
   const migrateRecord = rec=>{
-    if (rec?.stray?.species==='dog' && typeof rec.stray.sheet==='string' && !knownSheet(rec.stray.sheet)) {
+    if (rec?.stray?.species==='dog' && (isJjajangName(rec.nickname) || isJjajangName(rec.stray.name))) {
+      rec.stray.sheet=JJAJANG_SHEET;
+    } else if (rec?.stray?.species==='dog' && typeof rec.stray.sheet==='string' && !knownSheet(rec.stray.sheet)) {
       rec.stray.sheet=migrateAnimalSheet(rec.stray.sheet);
     }
   };
@@ -212,7 +217,13 @@ function strayEntry(id,d,label='떠돌이') {
 // 이름 있는 동물·데려온 떠돌이·지금 여기 와 있는 떠돌이를 같은 모양으로 돌려준다.
 export function animalEntry(state,id) {
   const named=catById.get(id);
-  if (named) return named;
+  if (named) {
+    const rec=collected(state,id);
+    if (named.species==='dog' && isJjajangName(rec?.nickname)) {
+      return {...named,sheet:JJAJANG_SHEET,coat:coatLabel(JJAJANG_SHEET)};
+    }
+    return named;
+  }
   const rec=collected(state,id);
   if (rec?.stray) return strayEntry(id,rec.stray,rec.bornAt!==undefined ? '둥지에서 태어난 식구' : '떠돌이');
   const here=strayHere(state);
@@ -1147,7 +1158,8 @@ function animalRosterRow(state,entry,record=collected(state,entry.id)) {
 // 이름 있는 동물 전부, 그다음 내 둥지와 다른 집의 떠돌이. 지금 와 있는 떠돌이는 extra로 붙인다.
 export function catRoster(state,{extra=[]}={}) {
   const strays=collection(state).filter(rec=>rec.stray).map(rec=>animalEntry(state,rec.id));
-  const entries=new Map([...ANIMALS,...strays,...extra.filter(entry=>entry && !collected(state,entry.id))].map(entry=>[entry.id,entry]));
+  const named=ANIMALS.map(entry=>animalEntry(state,entry.id) || entry);
+  const entries=new Map([...named,...strays,...extra.filter(entry=>entry && !collected(state,entry.id))].map(entry=>[entry.id,entry]));
   return [...entries.values()].map(entry=>animalRosterRow(state,entry));
 }
 
