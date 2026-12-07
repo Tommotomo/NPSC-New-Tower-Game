@@ -1,5 +1,6 @@
 import {catById,coatLabel} from './cat-data.js';
 import {catNestState} from './cats.js';
+import {backyardMinutes} from './world-clock.js';
 
 const familyWords = /분양|새끼|출산|짝짓|교배|번식|동물|고양이|강아지|반려|멍멍|야옹/u;
 const entry = rec=>rec?.stray || catById.get(rec?.id);
@@ -26,6 +27,6 @@ export function animalFamilyPromptContext(state,{present=[],words=''}={}) {
   return {
     ...(rehomed.length ? {rehomed,...(relevant.length>rehomed.length ? {remainingRehomed:relevant.length-rehomed.length} : {})} : {}),
     ...(showNursery ? {nursery:{parents:breeding.parents.map(id=>nameOf(cats.owned.find(rec=>rec.id===id))),
-      remainingMinutes:Math.max(0,breeding.due-(state.clock?.elapsedMinutes || 0)),child:description(breeding.child)}} : {}),
+      remainingMinutes:Math.max(0,breeding.due-backyardMinutes(state.clock)),child:description(breeding.child)}} : {}),
   };
 }

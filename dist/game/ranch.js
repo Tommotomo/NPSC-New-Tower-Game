@@ -8,7 +8,7 @@ import {
 import {RANCH_SHEETS} from './ranch-sheets.js';
 import {pickRanchName} from './ranch-names.js';
 import {animalEntry,catDuties,catDisplayName,catRoster} from './cats.js';
-import {elapsedWorldDays} from './world-clock.js';
+import {backyardDay,backyardMinutes} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {yardItems} from './yard-data.js';
 
@@ -16,8 +16,8 @@ const MAX_ANIMALS = 30;
 const MAX_EXPEDITIONS = 3;
 const whole = n=>Number.isSafeInteger(n) && n>=0;
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
-const nowMinutes = state=>state?.clock?.elapsedMinutes ?? 0;
-const today = state=>elapsedWorldDays(nowMinutes(state));
+const nowMinutes = state=>backyardMinutes(state?.clock);
+const today = state=>backyardDay(state?.clock);
 const expeditionItemNames=new Map([...RANCH_PRODUCE_ITEMS,...yardItems].map(item=>[item.id,item.name]));
 const EXPEDITION_RECEIPT_PREFIX='파견 꾸러미 · ';
 

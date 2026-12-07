@@ -9,6 +9,7 @@
 import {TOWER_FLOORS,TOWER_LOOT,TOWER_ZONES} from './tower-db-data.js';
 import {YARD_ZONE_CROPS} from './yard-data.js';
 import {cropByZone} from './special-room-data.js';
+import {backyardMinutes} from './world-clock.js';
 
 const HOUR = 60;
 const zoneById = new Map(TOWER_ZONES.map(zone=>[zone.id,zone]));
@@ -221,5 +222,5 @@ export const LAB_KIND_LABEL = Object.freeze({tool:'도구',gear:'장비',artifac
 export function labResearched(state,id) {
   const lab=state?.tower?.yard?.lab;
   if (!lab) return false;
-  return lab.done.includes(id) || (lab.task?.id===id && (state.clock?.elapsedMinutes ?? 0)>=lab.task.ready);
+  return lab.done.includes(id) || (lab.task?.id===id && backyardMinutes(state.clock)>=lab.task.ready);
 }

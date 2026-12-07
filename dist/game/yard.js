@@ -9,7 +9,7 @@
 // 창의 버튼은 턴과 게임 시간을 쓰지 않는다. 탑 밖(0층과 도시)에서만 돌본다.
 import {GARDEN_CROPS,gardenCropBySeed,SEASON_MINUTES,WATER_MINUTES,YARD_LAB_FLOOR,YARD_MAX_PLOTS,YARD_PLOTS,zoneSeed} from './yard-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
-import {elapsedWorldDays} from './world-clock.js';
+import {backyardDay,backyardMinutes} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
 import {LAB_KIND_LABEL,LAB_PROJECTS,labProjectById,labResearched} from './lab-data.js';
@@ -24,8 +24,8 @@ const MIN_GROW = 6*60;
 const floorZone = new Map(TOWER_FLOORS.map(f=>[f.floor,f.zoneId]));
 
 const yard = state=>state?.tower?.yard || null;
-const nowMinutes = state=>state?.clock?.elapsedMinutes ?? 0;
-const today = state=>elapsedWorldDays(nowMinutes(state));
+const nowMinutes = state=>backyardMinutes(state?.clock);
+const today = state=>backyardDay(state?.clock);
 const whole = n=>Number.isSafeInteger(n) && n>=0;
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
 

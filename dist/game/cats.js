@@ -14,7 +14,7 @@ import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOV
   BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,STRAY_SKILL_POOL,ranchSkillById,coatLabel,knownSheet,migrateAnimalSheet} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-data.js';
-import {elapsedWorldDays} from './world-clock.js';
+import {backyardDay,backyardMinutes} from './world-clock.js';
 import {travellingParty} from './party.js';
 import {combatEngaged} from './combat-rules.js';
 import {HOME_CITY_SET} from './home-city-data.js';
@@ -194,8 +194,8 @@ export function validCats(c) {
 // ------------------------------------------------------------------ 조회
 
 const cats = state=>state?.tower?.cats || null;
-const nowMinutes = state=>state?.clock?.elapsedMinutes ?? 0;
-const today = state=>elapsedWorldDays(nowMinutes(state));
+const nowMinutes = state=>backyardMinutes(state?.clock);
+const today = state=>backyardDay(state?.clock);
 const own = (state,id)=>cats(state)?.owned.find(rec=>rec.id===id) || null;
 const homed = (state,id)=>cats(state)?.homes?.find(rec=>rec.id===id) || null;
 const collected = (state,id)=>own(state,id) || homed(state,id);

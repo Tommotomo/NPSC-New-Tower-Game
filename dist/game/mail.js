@@ -8,7 +8,7 @@ import {towerNpcs} from './tower-npc-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
 import {partyRoster, travellingParty} from './party.js';
-import {adventureDay, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
+import {adventureDay, backyardDay, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {canaanSecretStage, canaanUnlocked} from './canaan.js';
 import {homeCitySpec, isHomeCity} from './home-city.js';
@@ -1271,7 +1271,7 @@ function processInstitutionMail(state, now) {
   const yard = state.tower?.yard;
   if (yard && state.tower?.clearedFloors?.includes(10)) {
     const lastYardDay = Math.max(0, yard.fetchDay ?? 0, ...(yard.plots || []).map(p => p.wet ?? 0));
-    const curDay = adventureDay(state.clock, now);
+    const curDay = backyardDay(state.clock);
     if (curDay - lastYardDay >= 7 && (yard.plots || []).some(p => p.seed)) {
       pushInst(
         'yard_keeper',

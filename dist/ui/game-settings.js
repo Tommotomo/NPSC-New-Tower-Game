@@ -113,6 +113,7 @@ function worldClockSettings(state, {busy,preview}) {
       <button type="submit" class="tower-btn secondary" aria-label="월드 날짜와 시간 저장"${disabled}>저장</button>
       <output data-clock-feedback aria-live="polite"></output>
     </form>
+    <p>앞으로 넘긴 시간만큼 뒤뜰의 성장과 연구도 진행돼. 날짜를 뒤로 바꿔도 이미 자란 만큼은 유지돼.</p>
     ${reason ? '<p>'+h(reason)+'</p>' : ''}
   </section>`;
 }

@@ -41,12 +41,27 @@ export function adventureDay(clock,elapsedMinutes=clock?.elapsedMinutes ?? 0) {
   return elapsedWorldDays(elapsedMinutes+(low ? corrections[low-1].offsetMinutes : 0));
 }
 
+// Backyard growth also counts forward calendar edits. Keep its extra time
+// separate from adventure receipts, stock and rewards; backwards edits never
+// take growth away. Daily care still rolls over at the displayed midnight.
+// Legacy saves start with no extra time: their timers may have been started
+// after the last calendar edit, so replaying that edit would invent growth.
+export function backyardMinutes(clock) {
+  return (clock?.elapsedMinutes ?? 0)+(clock?.backyardOffsetMinutes ?? 0);
+}
+
+export function backyardDay(clock) {
+  return adventureDay(clock)+(clock?.backyardDayOffset ?? 0);
+}
+
 function dateAt(clock) {
   return new Date(Date.parse(clock.startDate+'T00:00:00Z') + calendarDayIndex(clock) * DAY_MS);
 }
 
 export function sameClockBasis(left,right) {
   if (!left || !right || left.startDate!==right.startDate || left.calendarOffsetMinutes!==right.calendarOffsetMinutes) return false;
+  if ((left.backyardOffsetMinutes ?? 0)!==(right.backyardOffsetMinutes ?? 0) ||
+      (left.backyardDayOffset ?? 0)!==(right.backyardDayOffset ?? 0)) return false;
   const a=left.dailyClockCorrections,b=right.dailyClockCorrections;
   return a===b || Array.isArray(a) && Array.isArray(b) && a.length===b.length &&
     a.every((entry,i)=>entry.elapsedMinutes===b[i].elapsedMinutes && entry.offsetMinutes===b[i].offsetMinutes);
@@ -56,6 +71,10 @@ export function validWorldClock(clock) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(clock?.startDate) ||
       !Number.isSafeInteger(clock.elapsedMinutes) || clock.elapsedMinutes < 0) return false;
   if (Object.hasOwn(clock,'calendarOffsetMinutes') && !Number.isSafeInteger(clock.calendarOffsetMinutes)) return false;
+  for (const key of ['backyardOffsetMinutes','backyardDayOffset']) {
+    if (Object.hasOwn(clock,key) && (!Number.isSafeInteger(clock[key]) || clock[key]<0)) return false;
+  }
+  if (!Number.isSafeInteger(backyardMinutes(clock))) return false;
   if (Object.hasOwn(clock,'dailyClockCorrections')) {
     if (!Array.isArray(clock.dailyClockCorrections) || !Object.hasOwn(clock,'calendarOffsetMinutes')) return false;
     let last=-1,offset=0;
@@ -68,7 +87,7 @@ export function validWorldClock(clock) {
     if ((offset-clock.calendarOffsetMinutes)%DAY_MINUTES!==0) return false;
   } else if ((clock.calendarOffsetMinutes ?? 0)%DAY_MINUTES!==0) return false;
   const start = new Date(clock.startDate+'T00:00:00Z');
-  return Number.isFinite(start.getTime()) && start.toISOString().slice(0,10) === clock.startDate &&
+  return Number.isSafeInteger(backyardDay(clock)) && Number.isFinite(start.getTime()) && start.toISOString().slice(0,10) === clock.startDate &&
     Number.isFinite(dateAt(clock).getTime());
 }
 
@@ -85,6 +104,10 @@ export function correctWorldClock(state,{date,time}={}) {
   const offset=(target.getTime()-start)/60_000-START_MINUTE-clock.elapsedMinutes;
   if ((clock.calendarOffsetMinutes ?? 0)===offset) return false;
   const next={...clock,calendarOffsetMinutes:offset};
+  const forwardMinutes=Math.max(0,offset-(clock.calendarOffsetMinutes ?? 0));
+  const forwardDays=Math.max(0,calendarDayIndex(next)-calendarDayIndex(clock));
+  if (forwardMinutes) next.backyardOffsetMinutes=(clock.backyardOffsetMinutes ?? 0)+forwardMinutes;
+  if (forwardDays) next.backyardDayOffset=(clock.backyardDayOffset ?? 0)+forwardDays;
   const newMinute=target.getUTCHours()*60+target.getUTCMinutes();
   if (newMinute!==minuteOfDay(clock)) {
     const day=adventureDay(clock);
@@ -94,6 +117,7 @@ export function correctWorldClock(state,{date,time}={}) {
     if (history.length) next.dailyClockCorrections=history;
     else delete next.dailyClockCorrections;
   }
+  if (!validWorldClock(next)) throw Error('저장할 수 있는 등반 날짜를 넘겼어.');
   state.clock=next;
   delete state.completedScene;
   return true;

@@ -9,6 +9,7 @@ import {
 } from '../game/cats.js';
 import {CAT_TREAT_ID} from '../game/lab-data.js';
 import {petRanchStatus} from '../game/ranch.js';
+import {backyardMinutes} from '../game/world-clock.js';
 
 // 그림 주소는 CSS 변수로 넘기므로, 스타일시트 기준이 아니라 문서 기준의 완전한 주소로 만든다.
 const SHEET_PATH = new URL('../assets/animals/',import.meta.url).href;
@@ -90,7 +91,7 @@ export function catNavVisible(state) {
 // 상태 띠 → 좌측(552×336 방 장면 + 가로형 보유 카드) | 우측(다크 상세 카드 + 서브 탭 3개: 방문·가족 / 뒤뜰·목장 일 / 명부·도감).
 const SNACK_VERB = {cat:'buy',dog:'buy-jerky'};
 const leftIn = (state,slot)=>{
-  const now=state.clock?.elapsedMinutes ?? 0;
+  const now=backyardMinutes(state.clock);
   return slot-(now%slot);
 };
 function hours(minutes) {
