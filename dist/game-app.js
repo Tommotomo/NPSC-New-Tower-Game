@@ -38,7 +38,7 @@ import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, upd
 import {changeParty, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, shortcutHelpPopover, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
 import {bindPresencePopover, fieldCluesPage, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -159,23 +159,6 @@ const playWindows = createPlayWindows(windowLayer,{
 });
 const creationKey = 'npsc:tower:character-creation';
 const preview = {mapPick:'bellgate', mapView:'map', peekZoom:1};
-let shortcutHelpOpen = false;
-
-function setShortcutHelp(open, {focusTrigger = false} = {}) {
-  const next = Boolean(open);
-  if (shortcutHelpOpen === next) {
-    const pop = $('shortcut-help-popover');
-    if (pop) pop.hidden = !next;
-    return;
-  }
-  shortcutHelpOpen = next;
-  const pop = $('shortcut-help-popover');
-  const trigger = $('shortcut-help-button');
-  if (pop) pop.hidden = !next;
-  if (trigger) trigger.setAttribute('aria-expanded', String(next));
-  if (!next && focusTrigger) trigger?.focus({preventScroll: true});
-}
-
 let state, fault = '', creating = false;
 let creationDraft = {};
 let editDraft = null, editStart = null, editSurface = null, savingProfile = false;
@@ -1426,8 +1409,6 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
     `aria-controls="play-status-rail" aria-expanded="${notebookOpen}"`) : '';
   const settings = !fault ? btn('','open-panel',GAME_SETTINGS_ICON,'topbutton settings-toggle',
     'id="game-settings-button" data-id="settings" aria-label="게임 설정" title="게임 설정" aria-haspopup="dialog" aria-controls="map-dialog"') : '';
-  const shortcutHelpBtn = !fault ? btn('','toggle-shortcut-help','info-circle','topbutton settings-toggle shortcut-help-toggle',
-    `id="shortcut-help-button" aria-label="단축키 안내" title="단축키 안내 (?)" aria-haspopup="dialog" aria-controls="shortcut-help-popover" aria-expanded="${shortcutHelpOpen}"`) : '';
 
   const barMarkup = `<div class="topinner dossier-topinner" data-in-play="${inPlay ? '1' : '0'}">
     <div class="top-left">
@@ -1451,10 +1432,8 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
       ${!fault ? musicBoxHTML() : ''}
       <div class="top-util-group">
         ${settings}
-        ${shortcutHelpBtn}
         ${sfxHeaderButton()}
         ${themeButton()}
-        ${!fault ? shortcutHelpPopover({open: shortcutHelpOpen}) : ''}
       </div>
     </div>
   </div>`;
@@ -2203,7 +2182,6 @@ function closeBook(after = null) {
 }
 
 function openBook(page,trigger=null) {
-  if (shortcutHelpOpen) setShortcutHelp(false);
   const questId = trigger?.dataset?.questId;
   if (trigger?.dataset?.person) bookPerson = trigger.dataset.person;
   if (fieldTab === 'quests') fieldTab = 'shop';
@@ -2234,7 +2212,6 @@ function openPanel(id,trigger=null,fromHistory=false) {
   const bookPage = fromHistory ? null : bookPageForPanel(id,trigger);
   if (bookPage) return dialog.open ? closePanel(() => openBook(bookPage,trigger)) : openBook(bookPage,trigger);
   if (id === 'field' && renewalWindows() && fieldTab === 'quests') fieldTab = 'shop';
-  if (shortcutHelpOpen) setShortcutHelp(false);
   if (Object.hasOwn(infoPanels,id)) {
     const opener = editingBeforePanel?.isConnected ? editingBeforePanel : trigger;
     editingBeforePanel = null;
@@ -2965,9 +2942,6 @@ document.addEventListener('click',async event => {
     event.stopPropagation();
     return;
   }
-  if (shortcutHelpOpen && !event.target.closest('#shortcut-help-popover, #shortcut-help-button')) {
-    setShortcutHelp(false);
-  }
   const summary = event.target.closest('summary');
   if (summary && !event.target.closest('button')) {
     sfx.play('paper');
@@ -3040,16 +3014,6 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'toggle-sfx') {toggleSfx(button); return;}
-  if (action === 'toggle-shortcut-help') {
-    sfx.play('click');
-    setShortcutHelp(!shortcutHelpOpen);
-    return;
-  }
-  if (action === 'close-shortcut-help') {
-    sfx.play('click');
-    setShortcutHelp(false, {focusTrigger: true});
-    return;
-  }
   if (action === 'test-sfx') {
     sfx.play(id, {
       itemId: button.dataset.itemId,
@@ -4237,11 +4201,6 @@ document.addEventListener('keydown',event => {
   }
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
   const active = document.activeElement;
-  if (event.key === 'Escape' && shortcutHelpOpen) {
-    event.preventDefault();
-    setShortcutHelp(false, {focusTrigger: true});
-    return;
-  }
   if (event.key === 'Escape' && document.documentElement.classList.contains('d3-scenery')) {
     event.preventDefault();
     document.documentElement.classList.remove('d3-scenery');
@@ -4263,8 +4222,10 @@ document.addEventListener('keydown',event => {
   if (active?.closest('.play-window')) return;
   if (active?.matches('input, textarea, select, wa-select, [contenteditable="true"]')) return;
   if (event.key === '?' && !dialog.open) {
+    // 단축키 안내는 게임 설정 「단축키」 탭에 있다.
     event.preventDefault();
-    setShortcutHelp(!shortcutHelpOpen);
+    settingsTab = 'keys';
+    openPanel('settings', $('game-settings-button'));
     return;
   }
   if (!playing() || dialog.open) return;

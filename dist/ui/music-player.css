@@ -12,6 +12,14 @@
   font-family:var(--d3-ui, inherit); color:var(--mp-t1);
 }
 #game .mp-box[data-open] { border-color:var(--mp-em); }
+/* 탐색 화면 머리줄: 오른쪽 단추(32px)와 같은 높이, 단추 사이와 같은 8px 간격으로 붙이고,
+   왼쪽 끝을 오른쪽 칸(지도 · 일행) 왼쪽 끝에 맞춘다. 칸 너비 - 단추 묶음(설정 · 효과음 32×2 + 8) - 간격 8 */
+#game .topinner[data-in-play="1"] .mp-box { --mp-col:320px; width:calc(var(--mp-col) - 80px); height:32px; margin:0 -8px 0 5px; }
+#game .topinner[data-in-play="1"] .mp-box .mp-now-title { width:auto; }
+html[data-layout-width="wide"] #game .topinner[data-in-play="1"] .mp-box { --mp-col:312px; }
+html[data-layout-width="normal"] #game .topinner[data-in-play="1"] .mp-box { --mp-col:300px; }
+html[data-layout-width="narrow"] #game .topinner[data-in-play="1"] .mp-box { --mp-col:284px; }
+#game .topinner[data-in-play="1"] .top-divider-sm:has(+ .mp-box) { display:none; }
 #game .mp-box button {
   display:inline-flex; align-items:center; justify-content:center; flex:none; margin:0; padding:0;
   border:0; border-radius:0; background:none; box-shadow:none; min-width:0; min-height:0;
@@ -23,8 +31,8 @@
 #game .mp-box .mp-play { width:32px; border-left:0; color:var(--mp-em); }
 #game .mp-box .mp-caret { color:var(--mp-t3); }
 #game .mp-box[data-open] .mp-caret { color:var(--mp-em); }
-#game .mp-box .mp-now { display:flex; align-items:center; gap:8px; padding:0 10px; border-left:1px solid var(--mp-ls); min-width:0; }
-#game .mp-box .mp-now-title { width:112px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; color:var(--mp-t1); }
+#game .mp-box .mp-now { display:flex; align-items:center; gap:8px; flex:1 1 auto; padding:0 10px; border-left:1px solid var(--mp-ls); min-width:0; }
+#game .mp-box .mp-now-title { flex:1 1 auto; min-width:0; width:112px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; color:var(--mp-t1); }
 #game .mp-box[data-status="blocked"] { border-color:var(--mp-em); }
 #game .mp-box[data-status="blocked"] .mp-now-title { color:var(--mp-em-hi); }
 #game .mp-box[data-status="error"] { border-style:dashed; }

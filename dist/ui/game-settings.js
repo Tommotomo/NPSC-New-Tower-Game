@@ -10,6 +10,7 @@ import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-ma
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
+import {shortcutSettingsCards} from './shortcuts.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
 import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
 import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
@@ -159,6 +160,7 @@ const settingsTabs = [
   ['general', '일반 · 화면'],
   ['ai', '모델 · AI'],
   ['saves', '기록 관리'],
+  ['keys', '단축키'],
 ];
 
 function mailSettingsSection(state, {busy, preview, modelStatus}) {
@@ -288,6 +290,9 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
         </div>
       </section>
       <section class="settings-card"><h3>저장한 기록 이어 하기</h3>${recordList(records.filter(record => record.id !== state?.id),busy || preview)}</section>
+    </div>
+    <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-keys" aria-labelledby="settings-drawer-tab-keys" data-settings-panel="keys"${selected === 'keys' ? '' : ' hidden'}>
+      ${shortcutSettingsCards()}
     </div>
   </div>`;
 }

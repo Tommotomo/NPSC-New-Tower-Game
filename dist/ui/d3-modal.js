@@ -1,5 +1,5 @@
 // 리뉴얼(D-3) 모달 규칙.
-// 창(맨 앞 창)·등반자 수첩·단축키 안내·브라우저 모달 대화창이 열려 있으면
+// 창(맨 앞 창)·등반자 수첩·브라우저 모달 대화창이 열려 있으면
 // 딤 뒤의 버튼과 요소는 눌리지 않고, 딤을 누르면 그 창이 닫힌다. ×도 그대로 닫는다.
 const root = document.documentElement;
 const isRenewal = () => root.dataset.visualTheme === 'd3';
@@ -15,10 +15,6 @@ function shown(el) {
 
 // 맨 위에 떠 있는 모달 하나와, 그것을 닫는 방법.
 function activeModal() {
-  const help = document.getElementById('shortcut-help-popover');
-  if (shown(help)) {
-    return {el: help, allow: '#shortcut-help-button', close: () => document.getElementById('shortcut-help-button')?.click()};
-  }
   // 일정·둘러보기 같은 장면 팝오버도 다른 창과 같게: 뒤는 눌리지 않고, 바깥을 누르면 닫힌다.
   const popover = [...document.querySelectorAll('#game .scene-popover')].find(el => { try { return el.matches(':popover-open'); } catch { return false; } });
   if (popover) {

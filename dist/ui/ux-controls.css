@@ -465,6 +465,16 @@ html[data-skin="field"] .tower-app .top-actions .shortcut-help-toggle[aria-expan
   color: var(--field-muted);
 }
 
+/* 게임 설정 「단축키」 탭 (ui/shortcuts.js): 설정 줄 목록처럼 이름 왼쪽, 글쇠 오른쪽 */
+.settings-shortcuts .shortcut-help-list { gap: 0; }
+.settings-shortcuts .shortcut-help-row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--field-line);
+  font-size: 13px;
+}
+.settings-shortcuts .shortcut-help-label { text-align: left; font-size: 13px; }
+.settings-shortcuts .shortcut-help-note { margin: 10px 0 0; padding: 0; border: 0; }
+
 /* #5 Onboarding AI notice, creation presets, starter companion cards & preview */
 .creation-ai-notice {
   display: flex;

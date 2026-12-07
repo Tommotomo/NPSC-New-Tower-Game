@@ -312,10 +312,15 @@ export function createMusicPlayer({
     if (!panel || panel.hidden) return;
     const box = doc.getElementById('music-box');
     if (!box) { setOpen(false); return; }
+    // 재생 창은 머리줄 상자 왼쪽 끝부터 오른쪽 단추 묶음 끝까지(= 오른쪽 칸 너비)에 맞춘다.
     const r = box.getBoundingClientRect();
-    const width = win?.innerWidth || 0;
+    const util = box.parentElement?.querySelector('.top-util-group');
+    const right = util ? util.getBoundingClientRect().right : r.right;
+    const width = Math.max(270, Math.round(right - r.left));
     panel.style.top = `${Math.round(r.bottom + 6)}px`;
-    panel.style.right = `${Math.max(8, Math.round(width - r.right))}px`;
+    panel.style.left = `${Math.max(8, Math.round(right - width))}px`;
+    panel.style.right = 'auto';
+    panel.style.width = `${width}px`;
   }
 
   function setOpen(open) {

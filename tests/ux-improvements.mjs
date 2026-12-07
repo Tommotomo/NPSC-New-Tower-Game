@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
 import {createGame, PLACES} from '../dist/game/engine.js';
 import {createModelClient} from '../dist/game/model-client.js';
 import {fieldView, MAX_DAILY_SPECIALTY_BUY, performFieldAction} from '../dist/game/field-kit.js';
@@ -13,11 +14,12 @@ import {fieldKitPanel, filterAndSortItems} from '../dist/ui/field-kit.js';
 import {blacksmithPane} from '../dist/ui/blacksmith.js';
 import {statAllocation} from '../dist/ui/stat-allocation.js';
 import {renderStatusNotebook} from '../dist/ui/status-notebook.js';
-import {COMPOSER_STANCES, createView, formatStanceDeclaration, journalView, KEYBOARD_SHORTCUTS, sceneWriter, shortcutHelpPopover} from '../dist/ui/views.js';
+import {COMPOSER_STANCES, createView, formatStanceDeclaration, journalView, KEYBOARD_SHORTCUTS, sceneWriter} from '../dist/ui/views.js';
+import {shortcutSettingsCards} from '../dist/ui/shortcuts.js';
+import {gameSettingsView} from '../dist/ui/game-settings.js';
 import {turnAnswerDeleteButton, turnRewindControl} from '../dist/ui/scene-archive.js';
 import {applyCreationPreset, CREATION_PRESETS, playerEditor} from '../dist/ui/player-editor.js';
 import {companionPreviewMarkup, RECOMMENDED_STARTERS, startPartyControls} from '../dist/ui/party-controls.js';
-import {gameSettingsView} from '../dist/ui/game-settings.js';
 import {advanceScene} from '../dist/game/reply-turn.js';
 
 // --- UX #2: Honest AI wait telemetry & user cancel ---
@@ -247,13 +249,18 @@ test('UX #4: legacy stance formatting, free text composer, header shortcuts, and
   assert.doesNotMatch(writerHtml, /composer-shortcut-hint/);
 
   assert.ok(KEYBOARD_SHORTCUTS.length >= 2);
-  const closedPop = shortcutHelpPopover();
-  assert.match(closedPop, /id="shortcut-help-popover"[^>]*hidden/);
-  assert.match(closedPop, /<kbd[^>]*>Q<\/kbd>/);
-  assert.match(closedPop, /<kbd[^>]*>\/<\/kbd>/);
-  assert.match(closedPop, /data-act="close-shortcut-help"/);
-  const openPop = shortcutHelpPopover({open: true});
-  assert.doesNotMatch(openPop, /id="shortcut-help-popover"[^>]*hidden/);
+  // 단축키 안내는 머리줄 팝업 대신 게임 설정 「단축키」 탭에 있다.
+  const keysHtml = shortcutSettingsCards();
+  assert.match(keysHtml, /<kbd[^>]*>Q<\/kbd>/);
+  assert.match(keysHtml, /<kbd[^>]*>\/<\/kbd>/);
+  assert.equal((keysHtml.match(/class="settings-card settings-shortcuts"/g) || []).length, KEYBOARD_SHORTCUTS.length);
+  const settingsHtml = gameSettingsView({state, activeTab: 'keys'});
+  assert.match(settingsHtml, /data-settings-panel="keys"(?![^>]*hidden)/);
+  assert.match(settingsHtml, /data-settings-panel="general"[^>]*hidden/);
+  assert.match(settingsHtml, />단축키</);
+  const app = readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /shortcut-help-button|toggle-shortcut-help|shortcutHelpPopover/);
+  assert.match(app, /event\.key === '\?'[\s\S]{0,160}settingsTab = 'keys';\s*openPanel\('settings'/);
 
   advanceScene(state, {kind: 'act', text: '주변을 살펴본다.', expectedTurn: state.turn}, false);
   const rewindHtml = turnRewindControl(state, 1, {confirmingRewind: null, surface: 'scene', busy: false});

@@ -277,51 +277,8 @@ export function formatStanceDeclaration(stanceIndexOrId, rawText) {
   return text;
 }
 
-export const KEYBOARD_SHORTCUTS = Object.freeze([
-  Object.freeze({
-    group: '입력 · 진행',
-    items: Object.freeze([
-      Object.freeze({keys: ['/'], label: '행동·대사 입력창 포커스'}),
-      Object.freeze({keys: ['1', '2'], label: '행동 선택지 바로 고르기'}),
-      Object.freeze({keys: ['Enter'], label: '입력 제출 (Shift+Enter 줄바꿈)'}),
-    ]),
-  }),
-  Object.freeze({
-    group: '창 열기 · 닫기',
-    items: Object.freeze([
-      Object.freeze({keys: ['Q'], label: '의뢰창 열기'}),
-      Object.freeze({keys: ['B'], label: '가방 열기'}),
-      Object.freeze({keys: ['M'], label: '탐색 지도 열기 / 포커스'}),
-      Object.freeze({keys: ['J'], label: '일지 열기'}),
-      Object.freeze({keys: ['C'], label: '등반자 프로필 열기'}),
-      Object.freeze({keys: ['N'], label: '등반자 수첩 열기 / 닫기'}),
-      Object.freeze({keys: ['P'], label: '동반자 열기'}),
-      Object.freeze({keys: ['Y'], label: '뒤뜰 열기'}),
-      Object.freeze({keys: ['Esc'], label: '열린 팝업 · 창 닫기'}),
-      Object.freeze({keys: ['?'], label: '단축키 안내 열기 / 닫기'}),
-    ]),
-  }),
-]);
-
-export function shortcutHelpPopover({open = false} = {}) {
-  // 리뉴얼: 프로필·동반자·의뢰 창이 등반자 수첩으로 합쳐졌다. 같은 글쇠가 수첩의 해당 쪽을 연다.
-  const bookLabels = renewalLayout() ? {Q:'임무 보기 (등반자 수첩 Ⅲ)', C:'능력 · 장비 보기 (등반자 수첩 Ⅰ)', P:'인연 보기 (등반자 수첩 Ⅲ)'} : {};
-  const sections = KEYBOARD_SHORTCUTS.map(({group, items}) => {
-    const rows = items.map(({keys, label: base}) => ({keys, label: bookLabels[keys[0]] || base})).map(({keys, label}) =>
-      `<li class="shortcut-help-row"><span class="shortcut-help-keys">${keys.map(k => `<kbd class="dossier-mono">${h(k)}</kbd>`).join('<span class="shortcut-help-sep" aria-hidden="true">·</span>')}</span><span class="shortcut-help-label">${h(label)}</span></li>`
-    ).join('');
-    return `<section class="shortcut-help-group"><h4 class="dossier-mono">${h(group)}</h4><ul class="shortcut-help-list">${rows}</ul></section>`;
-  }).join('');
-  return `<div id="shortcut-help-popover" class="shortcut-help-popover" role="dialog" aria-labelledby="shortcut-help-title"${open ? '' : ' hidden'}>
-    <header class="shortcut-help-head popup-head hatch-strip">
-      <span class="popup-sigil d3-only" aria-hidden="true">${sigil('role')}</span>
-      <strong id="shortcut-help-title"><span class="window-code dossier-mono" aria-hidden="true"><span class="d3-hide">HELP // </span><span class="d3-only">손을 떼지 않고</span></span><span class="d3-hide">단축키 안내</span><span class="d3-only">단축키</span></strong>
-      ${renderButton({action:'close-shortcut-help', glyph:'x', className:'shortcut-help-close window-control popup-close', attrs:'aria-label="단축키 안내 닫기" title="닫기"'})}
-    </header>
-    <div class="shortcut-help-body">${sections}</div>
-    <p class="shortcut-help-note">입력창에 커서가 있을 때는 문자 단축키가 동작하지 않아.</p>
-  </div>`;
-}
+// 단축키 목록과 설정 창 「단축키」 탭은 ui/shortcuts.js에 있다(머리줄 단축키 단추와 팝업은 없앴다).
+export {KEYBOARD_SHORTCUTS} from './shortcuts.js';
 
 export function sceneWriter(state, pickerHTML='') {
   const pending = state.pendingReply ? ' disabled' : '';
