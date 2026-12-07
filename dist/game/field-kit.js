@@ -14,6 +14,7 @@ import {WORLD_EVENT_ACTIONS,performWorldEventAction,registerWorldEventItemNames,
 import {validMail} from './mail.js';
 import {GUILD_ACTIONS,performGuildAction,validGuild} from './guild.js';
 import {STONE_FUSE_ACTION,fuseManaStones} from './mana-stone-fuse.js';
+import {lootBasePrice} from './loot-price.js';
 import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
 import {EXPEDITION_ACTIONS,performExpeditionAction} from './guild-expedition.js';
 import {EXPEDITION_KEEPSAKE_ITEMS} from './guild-expedition-data.js';
@@ -928,16 +929,9 @@ function computeFieldView(s) {
   const itemResaleBasePrice = (item, shopBasePrice) => {
     if (shopBasePrice != null) return shopBasePrice;
     if (item.price != null) return item.price;
-    if (typeof item.zoneId === 'string' && /^Z(\d{2})$/.test(item.zoneId)) {
-      const zoneOrd = Number(item.zoneId.slice(1));
-      // 던전 전리품의 기준가(12월 7일 상향). 판매가는 이 값의 절반이다.
-      // 구역 보스 보상 60 + 구역×60, 층 완료 보상 10 + 층×1.5(같은 구역 안에서도 층을 따라 오른다), 지역 재료와 그 가공품 8 + 구역×10.
-      if (zoneOrd > 0) {
-        if (item.kind === '구역 보스 보상') return 60 + zoneOrd * 60;
-        if (item.kind === '층 완료 보상' && Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
-        return 8 + zoneOrd * 10;
-      }
-    }
+    // 던전 전리품의 기준가는 loot-price.js에 둔다(길드 수매와 같은 값을 쓴다).
+    const lootPrice = lootBasePrice(item);
+    if (lootPrice !== null) return lootPrice;
     if (Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
     return item.wearSlot ? 6 : 2;
   };

@@ -20,10 +20,11 @@ import {
 } from './guild-data.js';
 import {regularKindById, storyExpeditionById} from './guild-expedition-data.js';
 import {validGazette} from './guild-gazette-data.js';
+import {PURCHASE_ACTION, PURCHASE_LIMIT, guildPurchaseView, sellToGuild, validGuildPurchase} from './guild-purchase.js';
 
 export {GUILD_BRANCHES, RESCUE_STEP_NAMES, ROUTE_DUE_OPTIONS} from './guild-data.js';
 export const GUILD_ACTIONS = Object.freeze(['guild-register', 'guild-expedition-join', 'guild-expedition-act', 'guild-expedition-drop', 'guild-enroll', 'guild-route', 'guild-route-close',
-  'guild-rescue-accept', 'guild-rescue-step', 'guild-rescue-drop', 'guild-pin-seen', 'guild-greet', 'guild-stipend']);
+  'guild-rescue-accept', 'guild-rescue-step', 'guild-rescue-drop', 'guild-pin-seen', 'guild-greet', 'guild-stipend', PURCHASE_ACTION]);
 
 const floorRows = new Map(TOWER_FLOORS.map(row => [row.floor, row]));
 const supports = new Map(zoneRouteSupports.map(([zone, passage, preserved]) => [zone, {passage, preserved}]));
@@ -103,6 +104,7 @@ export function validGuild(g) {
     if (!record(g.stipend) || !Array.isArray(paid) || paid.length > 200 || new Set(paid).size !== paid.length
         || !paid.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 200)) return false;
   }
+  if (!validGuildPurchase(g.purchase)) return false;
   if (g.gazette !== undefined && !validGazette(g.gazette)) return false;
   return g.expedition === undefined || validExpedition(g.expedition);
 }
@@ -480,6 +482,7 @@ export function guildCounterView(state) {
     pairs:[...ledger.pairs.values()].map(pair => ({...pair, kindName:rescueKindById.get(pair.kind)?.name || ''})),
     returns:ledger.routes.slice(-8).reverse().map(entry => ({...entry, toName:placeName(entry.to)})),
     stipend:guildStipend(state),
+    purchase:guildPurchaseView(state),
     revision:state.field?.revision ?? 0,
   };
 }
@@ -518,6 +521,12 @@ export function performGuildAction(state, {type, id, choice}) {
     const span = due.floors.length === 1 ? due.from + '층' : due.from + '~' + due.to + '층 사이 ' + due.floors.length + '개 층';
     return {text:'길드 ' + branch.name + ' 창구에 귀환 장부를 내밀었다. 서기가 새로 공략한 ' + span + '의 기록을 하나씩 짚어 확인하고 공략 수당을 세어 내준다. ' + formatMoney(due.coins) + '.',
       extra:{guildStipend:{floors:due.floors.length, from:due.from, to:due.to, coins:due.coins}}};
+  }
+  if (type === PURCHASE_ACTION) {
+    const branch = requireBranch(state);
+    const {offer, quantity, coins} = sellToGuild(state, g, id, choice);
+    return {text:'길드 ' + branch.name + ' 수매 창구에 「' + offer.name + '」 ' + quantity + '개를 올렸다. 서기가 하나씩 저울에 달아 보고 수매 장부에 적는다. ' + formatMoney(coins) + '. (이번 이레 ' + (offer.sold + quantity) + '/' + PURCHASE_LIMIT + ')',
+      extra:{guildPurchase:{id:offer.id, quantity, coins}}};
   }
   if (type === 'guild-enroll') {
     const branch = requireBranch(state);

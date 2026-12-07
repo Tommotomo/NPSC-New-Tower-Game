@@ -212,7 +212,7 @@ const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
-let guildTab = 'board', guildPick = null;
+let guildTab = 'board', guildPick = null, guildQuantity = null;
 startCatNest();
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
@@ -1933,7 +1933,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     }
     case 'atlas': body = atlasWindowView(state); break;
     case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore}); break;
-    case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick}); syncGuildTitle(host); break;
+    case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
   body = renewalCopy(body);
@@ -2085,6 +2085,7 @@ async function transactField(button) {
   else if (type === 'accept' || type === 'wev-accept' || type === 'guild-rescue-accept') sfx.play('questAccept');
   else if (type === 'guild-rescue-step' || type === 'guild-expedition-act' || type === 'guild-article-submit') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
   else if (type === 'guild-expedition-join') sfx.play('questAccept');
+  else if (type === 'guild-purchase') { guildQuantity = null; sfx.play('questClaim'); }
   else if (type.startsWith('guild-')) sfx.play(type === 'guild-greet' || type === 'guild-register' ? 'questClaim' : 'click');
   else if (type === 'cancel' || type === 'wev-abandon') sfx.play('questCancel');
   else if (type.startsWith('wev-') || type.startsWith('stroll-')) sfx.play('click');
@@ -3846,14 +3847,19 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'field-action') return transactField(button);
-  if (action === 'guild-tab' || action === 'guild-pick') {
+  if (action === 'guild-tab' || action === 'guild-pick' || action === 'guild-qty') {
     if (action === 'guild-tab') guildTab = ['board','ledger','gazette','gazette-write'].includes(id) ? id : 'board';
-    else guildPick = id;
+    else if (action === 'guild-pick') { guildPick = id; guildQuantity = null; }
+    else guildQuantity = Number.isSafeInteger(Number(id)) && Number(id) >= 1 ? Number(id) : null;
     sfx.play('click');
     const host = playWindows.get('guild');
     if (host) {
       renderInfoWindow('guild',host);
-      host.querySelector(action === 'guild-tab' ? `[data-act="guild-tab"][data-id="${CSS.escape(id)}"]` : `[data-act="guild-pick"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+      // 수량 단추는 누른 쪽(줄이기·늘리기)에 초점을 돌려준다. 끝에 닿아 꺼졌으면 반대쪽 단추로 옮긴다.
+      const qtyLabel = action === 'guild-qty' ? button.getAttribute('aria-label') : '';
+      host.querySelector(action === 'guild-tab' ? `[data-act="guild-tab"][data-id="${CSS.escape(id)}"]`
+        : action === 'guild-pick' ? `[data-act="guild-pick"][data-id="${CSS.escape(id)}"]`
+          : `[data-act="guild-qty"][aria-label="${CSS.escape(qtyLabel)}"]:not(:disabled), [data-act="guild-qty"]:not(:disabled)`)?.focus({preventScroll:true});
     }
     return;
   }

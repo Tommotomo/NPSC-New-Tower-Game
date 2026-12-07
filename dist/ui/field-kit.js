@@ -645,7 +645,7 @@ function fuseInspector(model, view) {
     ? `<div class="kit-fuse-result">${pixel(view.result.icon, 'kit-item-art')}<div><strong>${h(view.result.name)}</strong><span>${h(formatFuseStat(view.result))} · 마력석 칸에 끼운다</span></div></div>`
     : `<div class="kit-fuse-result is-empty"><span>${view.tier ? h(fuseTierName[view.tier]) + ' 등급의 돌이 나온다. ' + h(view.count - view.tray.length) + '점을 더 담아 줘.' : '돌 셋을 담으면 나올 돌이 보인다.'}</span></div>`;
   const rule = view.mixed ? '셋이 모두 달라 그중 하나의 능력치가 됐다.' : '능력치는 담은 셋 중 많은 쪽을 따른다. 셋이 모두 다르면 그중 하나가 된다.';
-  const fee = view.fee ? `동화 <b>${h(view.fee)}</b>닢` : `탁한 → 맑은 <b>${h(view.fees.dim)}</b> · 맑은 → 찬란한 <b>${h(view.fees.clear)}</b>`;
+  const fee = view.fee ? renderMoney(view.fee) : `<span>탁한 → 맑은</span>${renderMoney(view.fees.dim)}<span>맑은 → 찬란한</span>${renderMoney(view.fees.clear)}`;
   const ready = view.full && !view.blocked;
   const go = actionButton('합성하기', 'field-action', '', 'tower-btn kit-action kit-fuse-go',
     `data-command="stone-fuse" data-id="${h(view.trayIds.join('|'))}" data-revision="${h(model.revision)}"${ready ? '' : ' disabled'}`);

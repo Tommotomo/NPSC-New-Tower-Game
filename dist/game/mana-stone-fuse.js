@@ -3,6 +3,7 @@
 // - 능력치는 담은 셋 중 많은 쪽. 셋이 모두 다르면 그중 하나(슬롯과 합성 횟수로 굴린 고정 난수라 되돌려도 같다).
 // - 수수료는 탁한 → 맑은 30동화, 맑은 → 찬란한 120동화. 찬란한 등급은 합성하지 않는다.
 // - 장착한 돌은 재료로 세지 않는다.
+import {formatMoney} from './currency.js';
 import {MANA_STONES, MANA_STONE_KINDS, MANA_STONE_TIERS, isManaStoneId, manaStoneById, manaStoneFor} from './mana-stones.js';
 import {atDungeonShop, dungeonSupplyBlock} from './dungeon-shop.js';
 import {isStoneSlot} from './equipment.js';
@@ -68,7 +69,7 @@ export function stoneFusePreview(state, ids = []) {
   const coins = state.field?.coins ?? 0;
   const blocked = stoneFuseBlock(state)
     || (!full ? '같은 등급의 마력석 셋을 담아 줘.'
-      : coins < fee ? '수수료 동화 ' + fee + '닢이 필요해.'
+      : coins < fee ? '수수료 ' + formatMoney(fee) + '이 필요해.'
       : !Number.isSafeInteger((state.items?.[result.id] || 0) + 1) ? '가방 수량이 한도에 도달했어.' : '');
   return {tray, tier, fee, full, result, mixed, blocked, used};
 }
@@ -103,7 +104,7 @@ export function fuseManaStones(state, id) {
   state.field.coins -= preview.fee;
   const names = preview.tray.map(stone => stone.name.replace(/의 마력석$/u, '')).join(' · ');
   return {
-    text:'떠돌이 마석상의 합성대에 ' + names + ' 세 점을 올렸다. 마석상이 돌을 맞대어 문지르자 빛이 하나로 모인다. ' + preview.result.name + ' ×1 획득 · 수수료 동화 ' + preview.fee + '닢.',
+    text:'떠돌이 마석상의 합성대에 ' + names + ' 세 점을 올렸다. 마석상이 돌을 맞대어 문지르자 빛이 하나로 모인다. ' + preview.result.name + ' ×1 획득 · 수수료 ' + formatMoney(preview.fee) + '.',
     stoneFuse:{used:preview.tray.map(stone => stone.id), result:preview.result.id, fee:preview.fee, mixed:preview.mixed},
   };
 }

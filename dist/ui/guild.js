@@ -287,7 +287,7 @@ export function rescueActions(state, active = guildRescueBoard(state).active) {
 
 // ---------------------------------------------------------------- 창구 창
 
-export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
+export function guildWindowView(state, {tab = 'board', pick = null, quantity = null} = {}) {
   const view = guildCounterView(state);
   if (!view.open) {
     const active = view.rescue.active;
@@ -298,7 +298,7 @@ export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
     `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id || (id === 'gazette' && tab === 'gazette-write')}" tabindex="${tab === id ? 0 : -1}">${label}${
       id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}${
       id === 'ledger' && view.stipend.floors.length ? '<span class="guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"></span>' : ''}</button>`).join('')}</nav>`;
-  const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteRead(state, pick) : tab === 'gazette-write' ? gazetteWrite(state) : boardTab(state, view, pick);
+  const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteRead(state, pick) : tab === 'gazette-write' ? gazetteWrite(state) : boardTab(state, view, pick, quantity);
   const register = view.stamped ? '' : `<span class="guild-bar-end">${act('guild-register', view.branch.id, view.revision, '등반패 내밀기', {className:'guild-btn is-primary'})}</span>`;
   // 갈피 줄은 다른 창과 같은 규격(scene-tabs: 44 · 14 · 사이 28)을 쓰고, 「등반패 내밀기」는 그 줄 오른쪽 끝에 얹는다.
   return `<div class="guild-window"><div class="guild-bar">${tabs}${register}</div><div class="guild-body" data-guild-tab="${h(tab)}">${body}</div></div>`;
@@ -329,6 +329,7 @@ function regularsRow(view) {
 function boardItems(state, view) {
   const items = [];
   const rescue = view.rescue;
+  for (const offer of view.purchase.offers) items.push({id:offer.pick, group:'purchase', offer});
   if (rescue.active) items.push({id:rescue.active.id, group:'pin', rescue:rescue.active});
   else if (rescue.pin) items.push({id:rescue.pin.id, group:'pin', rescue:rescue.pin});
   for (const posting of expeditionPostings(state)) items.push({id:posting.id, group:'expedition', expedition:posting});
@@ -338,9 +339,11 @@ function boardItems(state, view) {
   return items;
 }
 
-function boardTab(state, view, pick) {
+function boardTab(state, view, pick, quantity = null) {
   const items = boardItems(state, view);
-  const selected = items.find(item => item.id === pick) || items[0] || null;
+  // 고른 것이 없으면 붉은 핀을 먼저 펼치고, 핀이 없으면 맨 위 묶음(전리품 수매)의 첫 칸을 펼친다.
+  const selected = items.find(item => item.id === pick) || items.find(item => item.group === 'pin') || items[0] || null;
+  const purchase = view.purchase;
   const rescue = view.rescue;
   const pinCards = items.filter(item => item.group === 'pin').map(item => rescueCard(item, selected));
   const pinEmpty = !rescue.enrolled
@@ -351,6 +354,8 @@ function boardTab(state, view, pick) {
   return `<div class="guild-board">
     <div class="guild-list">
       ${regularsRow(view)}
+      <div class="guild-gh"><b>전리품 수매</b><span>길드 수매</span><em>${purchase.offers.length ? '세 품목 · ' + h(purchase.changes) + ' 바뀜' : '첫 층 공략 뒤'}</em></div>
+      ${items.filter(item => item.group === 'purchase').map(item => purchaseCard(item, selected)).join('') || '<p class="guild-empty">아직 길드가 사들일 전리품이 없다. 탑의 층을 하나라도 공략하면 수매 품목이 붙는다.</p>'}
       <div class="guild-gh"><b>붉은 핀</b><span>구조 의뢰</span><em>${rescue.enrolled ? '구조 명부 등록' : '명부 미등록'}</em></div>
       ${pinCards.join('') || pinEmpty}
       <div class="guild-gh"><b>원정 공고</b><span>합동 원정</span><em>${expeditions.length}건</em></div>
@@ -358,7 +363,36 @@ function boardTab(state, view, pick) {
       <div class="guild-gh"><b>일일 의뢰</b><span>${h(placeById[state.place]?.name || '')} 게시판</span><em>${daily.length}건</em></div>
       ${daily.map(item => questCard(item, selected)).join('') || '<p class="guild-empty">오늘 이 게시판에 붙은 일일 의뢰가 없다.</p>'}
     </div>
-    <aside class="guild-detail guild-parch" aria-label="고른 의뢰">${selected ? (selected.rescue ? rescueDetail(state, selected.rescue, view) : selected.expedition ? expeditionDetail(state, selected.expedition, view) : questDetail(selected)) : '<p class="guild-empty">고를 의뢰가 없다.</p>'}</aside>
+    <aside class="guild-detail guild-parch" aria-label="${selected?.offer ? '고른 수매 품목' : '고른 의뢰'}">${selected ? (selected.offer ? purchaseDetail(state, selected.offer, view, quantity) : selected.rescue ? rescueDetail(state, selected.rescue, view) : selected.expedition ? expeditionDetail(state, selected.expedition, view) : questDetail(selected)) : '<p class="guild-empty">고를 의뢰가 없다.</p>'}</aside>
+  </div>`;
+}
+
+// 전리품 수매 (시안 「전리품 활용처 화면 시안」 수매 판). 카드에는 길드 값과 상점 값을 나란히, 양피지에는 납품할 수를 고르는 칸을 둔다.
+function purchaseCard(item, selected) {
+  const o = item.offer;
+  return `<button type="button" class="guild-card is-purchase${selected?.id === item.id ? ' is-selected' : ''}${o.max ? '' : ' is-idle'}" data-act="guild-pick" data-id="${h(item.id)}" aria-pressed="${selected?.id === item.id}">
+    <span class="guild-card-top"><span class="guild-kind is-named">수매</span><span class="guild-kind">${h(o.zoneLabel)}</span><span class="guild-buy-price"><b>${h(formatMoney(o.price))}</b> <small>· 상점 ${h(formatMoney(o.shopPrice))}</small></span></span>
+    <span class="guild-card-t">${h(o.name)}</span>
+    <span class="guild-card-d">${h(o.note)}</span>
+    <span class="guild-card-foot guild-buy-foot"><span>가진 것 <b>${h(o.owned)}</b></span><em>납품 <b>${h(o.sold)}</b> / ${h(o.sold + o.left)}</em></span>
+  </button>`;
+}
+
+function purchaseDetail(state, o, view, quantity) {
+  const purchase = view.purchase;
+  const count = o.max ? Math.min(o.max, Math.max(1, Number.isSafeInteger(quantity) ? quantity : o.max)) : 0;
+  const why = o.left <= 0 ? '이번 이레 수매 한도를 채웠다. ' + purchase.changes + ' 품목이 바뀐다.'
+    : o.owned <= 0 ? '가방에 이 전리품이 없다. ' + o.zoneRange + '에서 구해 오면 받는다.'
+    : o.spare <= 0 ? '장착한 한 점뿐이라 납품할 수 없다.' : '';
+  const step = (label, target, aria) => `<button type="button" data-act="guild-qty" data-id="${h(target)}" aria-label="${aria}"${target < 1 || target > o.max ? ' disabled' : ''}>${label}</button>`;
+  return `<div class="guild-parch-in">
+    <span class="guild-ph">전리품 수매</span>
+    <h3 class="guild-ptitle">「${h(o.name)}」</h3>
+    <p class="guild-pnote">이번 이레 동안 길드가 상점 값의 세 배로 사들인다. 품목마다 다섯 개까지 받는다.</p>
+    <dl class="guild-kv guild-buy-kv"><dt>구역</dt><dd>${h(o.zoneLabel)} · ${h(o.zoneRange)}</dd><dt>길드 값</dt><dd><b>${h(formatMoney(o.price))}</b></dd><dt>상점 값</dt><dd>${h(formatMoney(o.shopPrice))}</dd><dt>가진 것</dt><dd><b>${h(o.owned)}</b>개</dd><dt>이번 수매</dt><dd><b>${h(o.sold)}</b> / ${h(purchase.limit)}</dd><dt>바뀌는 날</dt><dd>${h(purchase.changes)}</dd></dl>
+    ${why ? `<p class="guild-pnote guild-buy-why">${h(why)}</p>` : ''}
+    <div class="guild-buy-row"><span>납품할 수</span><span class="guild-buy-step">${step('−', count - 1, '하나 줄이기')}<b aria-live="polite">${h(count)}</b>${step('+', count + 1, '하나 늘리기')}</span><span class="guild-buy-sum"><b>${h(formatMoney(o.price * count))}</b></span></div>
+    <div class="guild-parch-foot guild-buy-go">${act('guild-purchase', o.id, view.revision, '납품하기', {className:'guild-btn is-primary', disabled:!count || Boolean(state.pendingReply), choice:String(count || 1)})}</div>
   </div>`;
 }
 

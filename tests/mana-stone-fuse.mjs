@@ -66,8 +66,8 @@ test('마력석 합성: 등급이 섞이거나 가장 높은 등급이거나 장
 
 test('마력석 합성: 수수료가 모자라거나 마석상이 없는 곳에서는 할 수 없다', () => {
   const poor = atEntrance({[CLEAR('vitality')]:3}, 100);
-  assert.equal(stoneFusePreview(poor, [CLEAR('vitality'), CLEAR('vitality'), CLEAR('vitality')]).blocked, '수수료 동화 120닢이 필요해.');
-  assert.throws(() => op(poor, [CLEAR('vitality'), CLEAR('vitality'), CLEAR('vitality')]), /수수료 동화 120닢/u);
+  assert.equal(stoneFusePreview(poor, [CLEAR('vitality'), CLEAR('vitality'), CLEAR('vitality')]).blocked, '수수료 은화 1닢 · 동화 20닢이 필요해.');
+  assert.throws(() => op(poor, [CLEAR('vitality'), CLEAR('vitality'), CLEAR('vitality')]), /수수료 은화 1닢 · 동화 20닢/u);
   assert.equal(poor.items[CLEAR('vitality')], 3);
   const town = createGame({name:'마을'});
   town.items[DIM('strength')] = 3; town.field.coins = 500;
