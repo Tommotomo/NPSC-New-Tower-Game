@@ -197,8 +197,42 @@ test('the lab researches tower loot into tools, armour and artifacts, then craft
   const {craftRecipesView,performCraft}=await import('../dist/game/field-crafting.js');
   const {equipmentStatBonus}=await import('../dist/game/equipment-enhance.js');
   const {startResearch,cancelResearch,labProjects,labBench,researchMinutes}=await import('../dist/game/yard.js');
-  assert.equal(LAB_PROJECTS.length,20);
-  assert.equal(new Set(labItems.map(item=>item.id)).size,20);
+  // 도구 5(1~5구역) + 장비 20 + 아티팩트 20(1~20구역) + 조리 5.
+  assert.equal(LAB_PROJECTS.length,50);
+  assert.equal(new Set(labItems.map(item=>item.id)).size,50);
+  assert.equal(new Set(LAB_PROJECTS.map(project=>project.id)).size,50);
+  const {TOWER_FLOORS,TOWER_LOOT}=await import('../dist/game/tower-db-data.js');
+  const rewardNames=new Map(TOWER_FLOORS.map(floor=>['floor-reward.'+floor.floor,floor]));
+  for (let ordinal=1; ordinal<=20; ordinal+=1) {
+    const zoneId='Z'+String(ordinal).padStart(2,'0');
+    const group=LAB_PROJECTS.filter(project=>project.zoneId===zoneId);
+    assert.deepEqual(group.map(project=>project.kind),ordinal<=5 ? ['tool','gear','artifact'] : ['gear','artifact'],zoneId);
+    const gear=group.find(project=>project.kind==='gear'), artifact=group.find(project=>project.kind==='artifact');
+    // 장비: 그 구역의 층 완료 보상 둘이 본보기, 그 구역 지역 재료 하나로 만든다.
+    assert.equal(gear.needs.length,2,zoneId);
+    for (const need of gear.needs) {
+      const floor=rewardNames.get(need.ids[0]);
+      assert.ok(floor && floor.zoneId===zoneId && !floor.isZoneBoss && floor.reward===need.name,zoneId+' '+need.ids[0]);
+    }
+    assert.ok(TOWER_LOOT.some(item=>item.id===gear.recipe.ingredients[0].ids[0] && item.zoneId===zoneId && item.acquisitionType==='지역 재료'),zoneId);
+    // 아티팩트: 구역 보스 보상이 본보기, 지역 재료 둘로 만든다.
+    assert.deepEqual(artifact.needs.map(need=>need.ids[0]),['loot.'+zoneId+'.3']);
+    assert.deepEqual(artifact.recipe.ingredients.map(spec=>spec.ids[0]),['loot.'+zoneId+'.1','loot.'+zoneId+'.2']);
+    assert.equal(gear.startFloor,(ordinal-1)*10+1);
+    if (ordinal>=6) {
+      assert.equal(gear.coins,15+ordinal*15,zoneId);
+      assert.equal(gear.recipe.coins,gear.coins);
+      assert.equal(artifact.coins,20+ordinal*20,zoneId);
+      assert.equal(artifact.recipe.coins,artifact.coins);
+    }
+    assert.match(gear.result.description,/착용 시 기본 /u);
+  }
+  // 구역이 오를수록 능력치 합이 줄지 않는다.
+  const total=project=>Object.values(project.result.baseStats).reduce((sum,value)=>sum+value,0);
+  for (const kind of ['gear','artifact']) {
+    const sums=LAB_PROJECTS.filter(project=>project.kind===kind).map(total);
+    assert.ok(sums.every((value,index)=>index===0 || value>=sums[index-1]),kind+' '+sums.join(','));
+  }
   const state=at('tower0',{cleared:20});
   state.field.coins=500;
   assert.equal(labProjects(state).filter(row=>row.project.zoneId==='Z04').length,0,'zones not yet reached stay hidden');
@@ -250,7 +284,7 @@ test('the lab opens after floor 20 and only outside the tower',async()=>{
   assert.deepEqual(loaded.tower.yard.lab,{task:null,done:[]});
   const {backyardWindowView}=await import('../dist/ui/yard.js');
   const view=backyardWindowView(loaded,{tab:'lab'});
-  assert.match(view,/완료 0 \/ 20/u);
+  assert.match(view,/완료 0 \/ 50/u);
   assert.equal((view.match(/class="yard-card"/gu) || []).length,3,"one zone at a time, three cards");
   assert.match(view,/data-act="yard-research" data-id="lab.horn-bell"/u);
 });

@@ -4,7 +4,8 @@
 //   아티팩트 구역 보스 보상을 연구하고, 그 구역 지역 재료 둘로 만드는 장신구 칸 장비. 보스 보상은 남는다.
 //   조리     텃밭 작물로 만드는 특식·고양이 간식·동료 도시락.
 // 연구는 본보기를 갖고만 있으면 되고 쓰지 않는다. 연구비와 시간만 든다.
-// 1차는 녹종의 숲~잿눈 대장간(1~50층) 다섯 구역이다.
+// 도구는 녹종의 숲~잿눈 대장간(1~50층) 다섯 구역에만 있다. 장비와 아티팩트는 스무 구역(1~200층) 모두에 있다.
+// 6구역부터의 연구비 · 제작비는 장비 15 + 구역×15, 아티팩트 20 + 구역×20(12월 7일 확장).
 import {TOWER_FLOORS,TOWER_LOOT,TOWER_ZONES} from './tower-db-data.js';
 import {YARD_ZONE_CROPS} from './yard-data.js';
 import {cropByZone} from './special-room-data.js';
@@ -60,6 +61,83 @@ const ZONES = [
       text:'담금질 어깨판과 사각 못머리를 본떠 재먹은 철편으로 두드린 내열 견갑.'},
     {key:'anvil-seal',name:'식지 않는 모루 인장',stats:{STR:2,VIT:2,LUK:1},boss:'loot.Z05.3',coins:120,
       text:'식지 않는 모루못을 녹여 찍은 인장. 손에 쥐면 늘 은근히 따뜻하다.'}],
+  // 6~20구역(51~200층): 도구 없이 장비와 아티팩트만. 본보기 층 보상은 다른 제작법의 부재(118 · 129 · 162 · 169층)와
+  // 서사 물품(97~99 · 166 · 199층)을 피해 골랐다.
+  ['Z06', null,
+    {key:'fresco-habit',name:'프레스코 잠수 수도복',stats:{VIT:3,WIS:2},refs:[53,58],material:'loot.Z06.2',coins:105,
+      text:'프레스코 가죽과 묘원의 부표추를 본떠 등잔밀랍을 먹인 잠수 수도복. 밀물에도 옷자락이 뜨지 않는다.'},
+    {key:'tide-lamp-charm',name:'파도잡이 등잔 목걸이',stats:{WIS:3,INT:2},boss:'loot.Z06.3',coins:140,
+      text:'파도잡이 등잔의 불빛을 유리알에 옮겨 담은 목걸이. 물 아래에서도 빛이 흐려지지 않는다.'}],
+  ['Z07', null,
+    {key:'storm-fleece',name:'번개양 절연 조끼',stats:{VIT:3,DEX:2},refs:[64,69],material:'loot.Z07.1',coins:120,
+      text:'은빛 옆줄과 폭풍알 껍질을 본떠 번개양 털을 누빈 절연 조끼. 낙뢰가 스쳐도 털끝만 선다.'},
+    {key:'stormfeather-brooch',name:'폭풍깃 브로치',stats:{DEX:3,LUK:2,WIS:1},boss:'loot.Z07.3',coins:160,
+      text:'폭풍깃의 깃대를 구리 테에 고정한 브로치. 벼락이 치기 전에 깃이 먼저 선다.'}],
+  ['Z08', null,
+    {key:'winterfur-coat',name:'푸른 겨울털 방한복',stats:{VIT:4,STR:2},refs:[71,78],material:'loot.Z08.1',coins:135,
+      text:'푸른 겨울털과 쌍갈기 털띠를 본떠 빙심 지방을 먹인 방한복. 빙벽에 등을 대도 온기가 남는다.'},
+    {key:'last-molar-pendant',name:'마지막 어금니 목걸이',stats:{STR:3,VIT:3},boss:'loot.Z08.3',coins:180,
+      text:'마지막 어금니를 본떠 상아 구슬과 꿴 목걸이. 쥐면 얼음 밑의 낮은 울림이 손에 전해진다.'}],
+  ['Z09', null,
+    {key:'shade-mantle',name:'그늘비단 사막 망토',stats:{DEX:3,VIT:3},refs:[83,86],material:'loot.Z09.2',coins:150,
+      text:'검은 양산날개와 모래돛 가죽을 본떠 그늘비단으로 지은 사막 망토. 정오에도 그늘이 몸을 따라온다.'},
+    {key:'noon-eye-monocle',name:'정오의 눈 외알 안경',stats:{INT:4,WIS:2,LUK:1},boss:'loot.Z09.3',coins:200,
+      text:'정오의 눈을 본떠 일광유리를 갈아 끼운 외알 안경. 닳은 글자와 숨은 금이 또렷이 보인다.'}],
+  ['Z10', null,
+    {key:'whiteiron-scale',name:'백철 비늘 근무 갑옷',stats:{VIT:4,STR:3},refs:[91,93],material:'loot.Z10.1',coins:165,
+      text:'백문 경첩과 빛살 칼코를 본떠 백철 비늘을 엮은 근무 갑옷. 백야의 빛을 받아도 눈이 부시지 않게 결을 죽였다.'},
+    {key:'returner-signet',name:'귀환자의 인장 반지',stats:{WIS:3,LUK:2,VIT:2},boss:'loot.Z10.3',coins:220,
+      text:'귀환자의 인장을 본떠 새긴 반지. 돌아올 길을 잊지 않게 한다.'}],
+  ['Z11', null,
+    {key:'bladder-suit',name:'부레막 상승 잠수복',stats:{DEX:4,VIT:3},refs:[102,109],material:'loot.Z11.1',coins:180,
+      text:'방울 허파막과 갈퀴 물갈퀴를 본떠 부레막을 덧댄 잠수복. 거꾸로 흐르는 물에서도 몸이 뒤집히지 않는다.'},
+    {key:'inverted-compass-charm',name:'뒤집힌 나침패 고리',stats:{DEX:3,WIS:3,LUK:2},boss:'loot.Z11.3',coins:240,
+      text:'뒤집힌 나침패를 본떠 바늘을 작은 고리에 띄운 장신구. 바늘은 늘 물이 솟는 쪽을 가리킨다.'}],
+  ['Z12', null,
+    {key:'dragonscale-greaves',name:'용비늘 초원 각반',stats:{STR:3,VIT:4,DEX:1},refs:[114,116],material:'loot.Z12.2',coins:195,
+      text:'용비늘 허물과 척추돌 굽편을 본떠 골수풀 수액으로 굳힌 각반. 뼈 능선을 밟아도 발목이 꺾이지 않는다.'},
+    {key:'keel-whistle-pendant',name:'용골 숨피리 목걸이',stats:{VIT:3,WIS:3,STR:2},boss:'loot.Z12.3',coins:260,
+      text:'용골의 숨피리를 본떠 속빈 골편으로 깎은 목걸이. 큰 숨이 다가오면 가슴께에서 먼저 운다.'}],
+  ['Z13', null,
+    {key:'moonsilk-doublet',name:'달그림자 비단 겹옷',stats:{DEX:4,WIS:3,LUK:1},refs:[122,126],material:'loot.Z13.2',coins:210,
+      text:'요람솜과 은실 꼬리추를 본떠 인분 은가루를 뿌려 지은 겹옷. 달빛 아래에서 옷자락 소리가 나지 않는다.'},
+    {key:'crescent-spool-ring',name:'초승 실패 가락지',stats:{DEX:4,LUK:3,WIS:2},boss:'loot.Z13.3',coins:280,
+      text:'초승 실패를 본떠 월견사 한 가닥을 감은 가락지. 허공을 디딜 때 손끝에 실의 당김이 느껴진다.'}],
+  ['Z14', null,
+    {key:'scribe-raincoat',name:'필경사의 방수 장옷',stats:{INT:4,WIS:3,VIT:2},refs:[134,137],material:'loot.Z14.2',coins:225,
+      text:'책등 기름과 딱지 책갑을 본떠 방수피지를 겹쳐 지은 장옷. 빗속에서도 품에 넣은 종이가 마른 채로 있다.'},
+    {key:'margin-bookmark',name:'물길의 여백 갈피표',stats:{INT:4,WIS:4,LUK:1},boss:'loot.Z14.3',coins:300,
+      text:'물길의 여백 한 귀퉁이를 본떠 접은 갈피표. 지워진 문장의 다음 줄이 손끝에 먼저 읽힌다.'}],
+  ['Z15', null,
+    {key:'basalt-plate',name:'현무 볏비늘 내열 갑옷',stats:{STR:4,VIT:4,DEX:1},refs:[147,149],material:'loot.Z15.2',coins:240,
+      text:'화식조 볏비늘과 불여울 뱀허물을 본떠 화산게 집게로 마디를 이은 내열 갑옷. 분기공 옆에서도 쇠가 달아오르지 않는다.'},
+    {key:'firststep-flint-charm',name:'첫걸음 부싯돌 부적',stats:{STR:4,VIT:3,LUK:3},boss:'loot.Z15.3',coins:320,
+      text:'첫걸음의 부싯돌을 본떠 부석 알에 불씨 무늬를 새긴 부적. 섬이 걸음을 옮기기 전에 먼저 따뜻해진다.'}],
+  ['Z16', null,
+    {key:'mirrorfrost-guard',name:'거울서리 접목 경갑',stats:{VIT:4,DEX:3,WIS:3},refs:[151,154],material:'loot.Z16.2',coins:255,
+      text:'흰발 털장갑과 거울 밀랍을 본떠 은빛 접수로 테를 두른 경갑. 서리가 내려도 겉이 얼어붙지 않는다.'},
+    {key:'twoseason-seed-locket',name:'두 철의 씨앗 로켓',stats:{VIT:4,WIS:4,LUK:2},boss:'loot.Z16.3',coins:340,
+      text:'두 철의 사과씨를 본떠 만든 작은 로켓. 한쪽은 차고 한쪽은 따뜻해 몸의 숨을 고르게 한다.'}],
+  ['Z17', null,
+    {key:'banquet-gauntlet',name:'은박 연회 손등 갑옷',stats:{DEX:4,STR:3,LUK:3},refs:[161,163],material:'loot.Z17.2',coins:270,
+      text:'자수기사의 골무와 밀랍통 손잡이를 본떠 식탁 은박을 입힌 손등 갑옷. 예법에 어긋나지 않게 조용히 빛난다.'},
+    {key:'guest-spoon-pin',name:'주빈의 은수저 핀',stats:{WIS:4,LUK:4,VIT:3},boss:'loot.Z17.3',coins:360,
+      text:'주빈의 은수저를 본떠 만든 옷깃 핀. 긴 식탁 앞에서도 손이 떨리지 않는다.'}],
+  ['Z18', null,
+    {key:'orbit-glidesuit',name:'식그늘 궤도 활강복',stats:{DEX:5,INT:3,WIS:3},refs:[173,176],material:'loot.Z18.2',coins:285,
+      text:'식그늘 날개막과 샘거인 추돌을 본떠 성광고래 수염으로 뼈대를 세운 활강복. 중력이 바뀌어도 자세가 무너지지 않는다.'},
+    {key:'star-anchor-earring',name:'떠돌이별 닻고리 귀걸이',stats:{DEX:4,INT:4,LUK:3},boss:'loot.Z18.3',coins:380,
+      text:'떠돌이별의 닻고리를 본떠 궤도석을 물린 귀걸이. 떨어지는 방향이 바뀌기 전에 귓가가 먼저 기운다.'}],
+  ['Z19', null,
+    {key:'tomb-warden-mail',name:'왕릉 은고름 갑주',stats:{VIT:5,WIS:4,STR:2},refs:[184,187],material:'loot.Z19.2',coins:300,
+      text:'수의 은고름과 마지막 짐틀 고리를 본떠 검은 밀랍으로 솔기를 봉한 갑주. 오래된 문 앞에서도 숨이 흐트러지지 않는다.'},
+    {key:'blank-seal-pendant',name:'왕의 빈 인장 목걸이',stats:{WIS:5,INT:4,LUK:3},boss:'loot.Z19.3',coins:400,
+      text:'왕의 빈 인장을 본떠 이름 자리를 비워 둔 목걸이. 잊힌 이름 앞에서 마음이 흔들리지 않는다.'}],
+  ['Z20', null,
+    {key:'fourseason-garb',name:'사계 종피 정원사 갑옷',stats:{VIT:5,WIS:4,DEX:3},refs:[193,198],material:'loot.Z20.2',coins:315,
+      text:'첫 종껍질과 오색 물받이를 본떠 사계 종피로 안감을 댄 정원사 갑옷. 어느 계절의 흙을 밟아도 몸이 먼저 익는다.'},
+    {key:'firstrain-dewdrop',name:'첫비 이슬 목걸이',stats:{WIS:5,VIT:4,LUK:3},boss:'loot.Z20.3',coins:420,
+      text:'첫비의 물뿌리개에서 떨어진 첫 방울을 본떠 만든 목걸이. 마른 길에서도 목이 타지 않는다.'}],
 ];
 
 const tierOf = zoneId=>Number(zoneId.slice(1));
@@ -67,19 +145,19 @@ const tierOf = zoneId=>Number(zoneId.slice(1));
 export const LAB_PROJECTS = [];
 export const labItems = [];
 for (const [zoneId,tool,gear,artifact] of ZONES) {
-  const zone=zoneById.get(zoneId), tier=tierOf(zoneId), crop=cropOf(zoneId);
-  const toolItem={id:'item.lab.'+tool.key,name:tool.name,price:4+tier*2,category:'소모품',subcategory:'응급·치료',
+  const zone=zoneById.get(zoneId), tier=tierOf(zoneId), crop=tool && cropOf(zoneId);
+  const toolItem=tool && {id:'item.lab.'+tool.key,name:tool.name,price:4+tier*2,category:'소모품',subcategory:'응급·치료',
     utility:tool.utility,description:tool.text+' 연구실에서 연 제작법으로 만든다.'};
   const gearItem={id:'item.lab.'+gear.key,name:gear.name,price:Math.round(gear.coins*1.5),category:'장비',subcategory:'방어구',
     baseStats:Object.freeze({...gear.stats}),gearTier:'연구',description:gear.text+' 착용 시 기본 '+statText(gear.stats)+'.'};
   const artifactItem={id:'item.lab.'+artifact.key,name:artifact.name,price:Math.round(artifact.coins*1.5),category:'장비',subcategory:'아티팩트',
     baseStats:Object.freeze({...artifact.stats}),gearTier:'아티팩트',description:artifact.text+' 착용 시 기본 '+statText(artifact.stats)+'.'};
-  labItems.push(toolItem,gearItem,artifactItem);
+  labItems.push(...(toolItem ? [toolItem] : []),gearItem,artifactItem);
   const materials=TOWER_LOOT.filter(item=>item.zoneId===zoneId && item.acquisitionType==='지역 재료');
   LAB_PROJECTS.push(
-    {id:'lab.'+tool.key,kind:'tool',zoneId,zoneName:zone.name,startFloor:zone.startFloor,result:toolItem,
+    ...(tool ? [{id:'lab.'+tool.key,kind:'tool',zoneId,zoneName:zone.name,startFloor:zone.startFloor,result:toolItem,
       needs:[{ids:crop.ids,name:crop.name}],coins:8+tier*2,minutes:12*HOUR,
-      recipe:{ingredients:[{...crop,qty:tool.crop},...tool.extra],coins:0}},
+      recipe:{ingredients:[{...crop,qty:tool.crop},...tool.extra],coins:0}}] : []),
     {id:'lab.'+gear.key,kind:'gear',zoneId,zoneName:zone.name,startFloor:zone.startFloor,result:gearItem,
       needs:gear.refs.map(n=>{const ref=floorReward(n);return {ids:[ref.id],name:ref.name};}),coins:gear.coins,minutes:24*HOUR,
       recipe:{ingredients:[{ids:[gear.material],label:loot(gear.material).name,qty:1}],coins:gear.coins}},

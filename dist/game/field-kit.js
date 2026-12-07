@@ -929,9 +929,15 @@ function computeFieldView(s) {
     if (item.price != null) return item.price;
     if (typeof item.zoneId === 'string' && /^Z(\d{2})$/.test(item.zoneId)) {
       const zoneOrd = Number(item.zoneId.slice(1));
-      if (zoneOrd > 0) return item.kind === '구역 보스 보상' ? 24 + zoneOrd * 10 : 6 + zoneOrd * 4;
+      // 던전 전리품의 기준가(12월 7일 상향). 판매가는 이 값의 절반이다.
+      // 구역 보스 보상 60 + 구역×60, 층 완료 보상 10 + 층×1.5(같은 구역 안에서도 층을 따라 오른다), 지역 재료와 그 가공품 8 + 구역×10.
+      if (zoneOrd > 0) {
+        if (item.kind === '구역 보스 보상') return 60 + zoneOrd * 60;
+        if (item.kind === '층 완료 보상' && Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
+        return 8 + zoneOrd * 10;
+      }
     }
-    if (Number.isInteger(item.floor) && item.floor > 0) return 6 + Math.floor(item.floor / 2);
+    if (Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
     return item.wearSlot ? 6 : 2;
   };
   const sellOffers = bag.map(item => {

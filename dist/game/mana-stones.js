@@ -17,12 +17,13 @@ const farm = file => `${ICON_ROOT}/farming/${file}`;
 const item = n => `${ICON_ROOT}/items/item${n}.png`;
 
 // 등급. 탑이 높아질수록 마력이 짙게 굳은 돌이 나온다.
+// price는 떠돌이 마석상이 파는 값이고, 되팔 때는 그 절반(15 · 60 · 180)이다. 12월 7일에 12 · 32 · 72에서 올렸다.
 export const MANA_STONE_TIERS = Object.freeze([
-  Object.freeze({id:'dim', rank:1, prefix:'탁한', gearTier:'하급', bonus:1, price:12, minFloor:1,
+  Object.freeze({id:'dim', rank:1, prefix:'탁한', gearTier:'하급', bonus:1, price:30, minFloor:1,
     note:'하층의 옅은 마력이 굳은 돌이라 속이 흐리다.'}),
-  Object.freeze({id:'clear', rank:2, prefix:'맑은', gearTier:'중급', bonus:2, price:32, minFloor:50,
+  Object.freeze({id:'clear', rank:2, prefix:'맑은', gearTier:'중급', bonus:2, price:120, minFloor:50,
     note:'중층의 마력이 고르게 맺혀 빛이 돌 안쪽까지 비친다.'}),
-  Object.freeze({id:'radiant', rank:3, prefix:'찬란한', gearTier:'상급', bonus:3, price:72, minFloor:120,
+  Object.freeze({id:'radiant', rank:3, prefix:'찬란한', gearTier:'상급', bonus:3, price:360, minFloor:120,
     note:'상층의 짙은 마력이 응축되어 어두운 곳에서도 스스로 빛난다.'}),
 ]);
 
