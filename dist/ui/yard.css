@@ -264,13 +264,15 @@ html[data-theme="day"] .yard-window {
 .yard-bench { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); }
 .yard-bench.is-empty { flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap; }
 .yard-bench-top { display: flex; align-items: center; gap: 6px; }
-.yard-bench-top b { font-size: 13px; }
+.yard-bench-name { font-size: 15px; font-weight: 800; }
+.yard-bench-help { color: var(--point-text, #a92a14); }
 .yard-bench-bar { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-secondary, #3f4750); }
 .yard-bench-bar .yard-progress { flex: 1; }
 .yard-kind { --kind: var(--yard-gear); padding: 0 5px; border: 1px solid color-mix(in srgb, var(--kind) 55%, transparent); font: 800 10px/16px var(--field-type, inherit); color: var(--kind); white-space: nowrap; }
 .yard-kind[data-kind="tool"] { --kind: var(--yard-tool); }
 .yard-kind[data-kind="artifact"] { --kind: var(--yard-art); }
 .yard-kind[data-kind="dish"] { --kind: var(--yard-dish); }
+/* 목장의 구역 · 종족 고르기 줄 */
 .yard-zones { display: flex; flex-wrap: wrap; gap: 4px; }
 .yard-zones > button {
   min-height: 28px; padding: 0 9px; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); background: var(--bg-elevated, #eef1f4);
@@ -279,25 +281,40 @@ html[data-theme="day"] .yard-window {
 .yard-zones > button span { font-weight: 500; color: var(--ink-muted, #69737e); }
 .yard-zones > button[aria-selected="true"] { background: var(--point-soft, rgba(214, 63, 36, .1)); border-color: var(--point, #d63f24); color: var(--point-text, #a92a14); }
 .yard-zones > button[aria-selected="true"] span { color: inherit; opacity: .7; }
-.yard-cards { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* 구역 탐색: 걸러 보기 단추 + 구역 타일 */
+.yard-zone-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.yard-zone-grid > button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1px 4px; min-width: 0; padding: 6px 8px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); font: 12px/1.3 var(--field-type, inherit); color: var(--ink-primary, #161a1e);
+}
+.yard-zone-grid > button > b { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yard-zone-grid > button > span { grid-column: 1 / -1; font-size: 10.5px; color: var(--ink-muted, #69737e); }
+.yard-zone-grid > button > .yard-dot { margin: 0; }
+.yard-zone-grid > button:hover { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
+.yard-zone-grid > button[aria-selected="true"] { border-color: var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .08)); }
+.yard-zone-grid > button.is-dim:not([aria-selected="true"]) { opacity: .45; }
+/* 고른 구역의 과제: 한 줄에 [그림 | 종류 · 이름 · 효과 · 재료 | 연구 / 만들기] */
+.yard-cards { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .yard-card {
-  display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px;
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: start; min-width: 0; padding: 8px;
   border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff);
 }
 .yard-card[data-state="active"] { border-color: color-mix(in srgb, var(--yard-warn) 55%, transparent); background: var(--yard-warn-bg); }
 .yard-card[data-state="done"] { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
-.yard-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 2px; }
 .yard-card-ico { width: 40px; height: 40px; padding: 4px; box-sizing: content-box; background: var(--bg-elevated, #eef1f4); image-rendering: pixelated; object-fit: contain; }
-.yard-card > b { font-size: 12.5px; line-height: 1.35; }
-.yard-card > small { font-size: 11px; line-height: 1.45; color: var(--ink-secondary, #3f4750); }
+.yard-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.yard-card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.yard-card-top > b { font-size: 12.5px; line-height: 1.35; }
+.yard-card-body > small { font-size: 11px; line-height: 1.45; color: var(--ink-secondary, #3f4750); }
 .yard-needs { display: flex; flex-wrap: wrap; gap: 1px 8px; font-size: 10.5px; line-height: 1.45; }
 .yard-needs span[data-ok="true"] { color: var(--yard-ok); }
 .yard-needs span[data-ok="false"] { color: var(--point-text, #a92a14); }
 .yard-own { font-size: 10.5px; color: var(--ink-muted, #69737e); }
-.yard-card-act { margin-top: auto; padding-top: 6px; }
-.yard-card-act .cat-btn { width: 100%; flex-direction: column; align-items: center; gap: 0; min-height: 38px; }
+.yard-card-act { align-self: center; min-width: 72px; }
+.yard-card-act .cat-btn { width: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-height: 38px; }
 .yard-card-act .cat-btn small { margin: 0; max-width: 100%; font-size: 10px; }
-.yard-card-state { display: block; padding: 10px 0; text-align: center; font-size: 11px; font-weight: 800; color: var(--yard-warn); }
+.yard-card-state { display: block; text-align: center; font-size: 11px; font-weight: 800; color: var(--yard-warn); }
+.yard-lab-list .yard-empty { padding: 14px 0; text-align: center; }
 
 /* 멍냥이 방 A안: 좌측(552×336 맵 + 보유 목록) / 우측(선택 동물 카드 + 서브 탭 패널) */
 .yard-pane.is-pet-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -335,7 +352,7 @@ html[data-theme="day"] .yard-window {
   .yard-hero-acts.yard-plot-acts { grid-column: auto; }
   .yard-hero-acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-hero-pair { grid-column: 1 / -1; }
-  .yard-cards, .yard-duties ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yard-duties ul, .yard-zone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-plotbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-visit { grid-template-columns: 40px minmax(0, 1fr); }
   .yard-visit-acts { grid-column: 1 / -1; justify-content: flex-start; }

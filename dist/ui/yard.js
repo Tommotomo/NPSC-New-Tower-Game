@@ -254,41 +254,46 @@ function gardenView(state,selected,sub='seeds') {
   </div>`;
 }
 
-// 텃밭이 이미 열려 있고 밭 칸 수와 자리에 앉은 동물이 같으면 장면(.cat-nest)을 그대로 두고 바뀐 칸만 갈아 끼운다.
-// 칸을 고르거나 서브 탭을 바꿀 때 지도가 깜빡이지 않고, 누른 단추의 초점과 창 스크롤도 그대로 남는다.
-export function patchGardenSurface(surface,html) {
+// 텃밭 · 연구실이 이미 열려 있으면 장면(.cat-nest)은 그대로 두고 바뀐 곳만 갈아 끼운다.
+// 칸 · 구역을 고르거나 서브 탭 · 걸러 보기를 바꿀 때 지도가 깜빡이지 않고, 누른 단추의 초점과 창 스크롤도 그대로 남는다.
+export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
-  const curStage=surface.querySelector('.yard-garden .yard-garden-scene .cat-nest-stage');
-  if (!curStage) return false;
+  const room=['.yard-garden','.yard-lab'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;
-  const nextStage=tpl.content.querySelector('.yard-garden .yard-garden-scene .cat-nest-stage');
-  if (!nextStage || curStage.children.length!==nextStage.children.length) return false;
-  if (Boolean(surface.querySelector('.yard-pane>.yard-notice'))!==Boolean(tpl.content.querySelector('.yard-pane>.yard-notice'))) return false;
+  const pick=root=>({
+    pane:root.querySelector(room+'>.yard-pane'),
+    left:root.querySelector(room+' .yard-pet-left'),
+    nest:root.querySelector(room+' .yard-pet-left>.cat-nest'),
+    stage:root.querySelector(room+' .yard-pet-left>.cat-nest .cat-nest-stage'),
+    right:root.querySelector(room+' .yard-pet-right'),
+  });
+  const cur=pick(surface), next=pick(tpl.content);
+  if (!cur.stage || !cur.right || !next.stage || !next.right) return false;
+  if (Boolean(cur.pane.querySelector(':scope>.yard-notice'))!==Boolean(next.pane.querySelector(':scope>.yard-notice'))) return false;
   const active=document.activeElement;
   const focusKey=active && surface.contains(active) && active.dataset?.act
     ? `[data-act="${active.dataset.act}"]`+(active.dataset.id!==undefined ? `[data-id="${CSS.escape(active.dataset.id)}"]` : '')+(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')
     : '';
-  const focusZone=active?.closest?.('.cat-nest,.yard-plotbar,.yard-pet-right,.yard-status,.yard-tabs');
-  const zoneKey=focusZone ? '.'+[...focusZone.classList].find(name=>['cat-nest','yard-plotbar','yard-pet-right','yard-status','yard-tabs'].includes(name)) : '';
-  const nextChildren=[...nextStage.children];
-  [...curStage.children].forEach((cur,index)=>{
-    const next=nextChildren[index];
-    if (cur.outerHTML!==next.outerHTML) cur.replaceWith(next);
-  });
-  const swap=sel=>{
-    const cur=surface.querySelector(sel), nxt=tpl.content.querySelector(sel);
-    if (cur && nxt) cur.replaceWith(nxt);
-    else if (cur) cur.remove();
-    else if (nxt) return false;
-    return true;
-  };
-  if (!['.yard-log','.yard-foot'].every(swap)) return false;
-  swap('.yard-tabs');
-  swap('.yard-status');
-  swap('.yard-plots');
-  swap('.yard-pet-right');
-  if (focusKey && !surface.contains(document.activeElement)) (surface.querySelector(zoneKey+' '+focusKey) || surface.querySelector(focusKey))?.focus({preventScroll:true});
+  const focusInNest=Boolean(focusKey && cur.nest.contains(active));
+  // 장면: 칸 수가 같으면 바뀐 칸만, 다르면(말풍선이 생기는 등) 무대 안쪽만 바꾼다.
+  const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
+  if (curKids.length===nextKids.length) {
+    curKids.forEach((kid,index)=>{ if (kid.outerHTML!==nextKids[index].outerHTML) kid.replaceWith(nextKids[index]); });
+  } else cur.stage.replaceChildren(...nextKids);
+  // 왼쪽 열의 나머지와 오른쪽 열, 탭 바 · 상태 띠.
+  for (const kid of [...cur.left.children]) if (kid!==cur.nest) kid.remove();
+  cur.left.append(...[...next.left.children].filter(kid=>kid!==next.nest));
+  cur.right.replaceWith(next.right);
+  for (const sel of ['.yard-tabs','.yard-status']) {
+    const a=surface.querySelector(sel), b=tpl.content.querySelector(sel);
+    if (a && b) a.replaceWith(b);
+  }
+  if (focusKey && !surface.contains(document.activeElement)) {
+    const hits=[...surface.querySelectorAll(focusKey)];
+    (hits.find(el=>cur.nest.contains(el)===focusInNest) || hits[0])?.focus({preventScroll:true});
+  }
   return true;
 }
 
@@ -302,19 +307,22 @@ function resultLine(item) {
 
 const KIND_LABEL = {tool:'도구',gear:'장비',artifact:'아티팩트',dish:'조리'};
 
+// 오른쪽 위 양피지 카드: 지금 연구대에 올린 과제.
 function benchPanel(state,block) {
   const bench=labBench(state);
   const off=block ? ` disabled title="${h(block)}"` : '';
   const curious=catDuties(state).curious;
-  if (!bench) return `<section class="yard-bench is-empty" aria-label="연구대"><span class="yard-label">연구대</span><b>비어 있다</b><span class="yard-head-note">· 본보기를 갖춘 과제를 골라 연구를 시작한다</span></section>`;
-  return `<section class="yard-bench" aria-label="연구대">
-    <div class="yard-bench-top"><span class="yard-label">연구대</span><b>${h(bench.project.result.name)}</b><span class="yard-kind" data-kind="${h(bench.project.kind)}">${h(KIND_LABEL[bench.project.kind])}</span><span class="yard-status-gap"></span>
-      ${bench.done ? chip('완료 · 아래에서 만든다','point') : `<button type="button" class="cat-btn is-mini" data-act="yard-research-cancel"${off} title="연구비를 돌려받는다"><span>취소</span></button>`}</div>
+  if (!bench) return `<section class="yard-bench is-empty" aria-label="연구대"><span class="yard-label">연구대</span><b>비어 있다</b><span class="yard-head-note">본보기를 갖춘 과제를 골라 연구를 시작한다${curious ? ' · '+h(curious.name)+' 덕에 6시간 빨라진다' : ''}</span></section>`;
+  return `<section class="yard-bench" aria-label="연구대" data-done="${bench.done}">
+    <div class="yard-bench-top"><span class="yard-label">연구대</span><span class="yard-kind" data-kind="${h(bench.project.kind)}">${h(KIND_LABEL[bench.project.kind])}</span><span class="yard-status-gap"></span>
+      ${bench.done ? chip('완료 · 아래에서 만든다','point') : `<button type="button" class="cat-btn is-mini" data-act="yard-research-cancel"${off} title="연구비를 돌려받는다"><span>연구 취소</span></button>`}</div>
+    <b class="yard-bench-name">${h(bench.project.result.name)}</b>
     <div class="yard-bench-bar"><span class="yard-progress" aria-hidden="true"><i style="width:${Math.round(bench.progress*100)}%"></i></span>
-      <span>${bench.done ? '연구가 끝났다' : h(span(bench.left))+' 남음'+(curious ? ' · '+h(curious.name)+' −6시간' : '')}</span></div>
+      <span>${bench.done ? '연구가 끝났다' : h(span(bench.left))+' 남음'}</span>${!bench.done && curious ? `<span class="yard-bench-help">${h(curious.name)} −6시간</span>` : ''}</div>
   </section>`;
 }
 
+// 과제 한 줄: [그림 | 종류 · 이름 · 효과 · 재료 | 연구 / 만들기]
 function projectCard(state,row,recipes,block) {
   const {project}=row;
   const off=block ? ` disabled title="${h(block)}"` : '';
@@ -332,16 +340,33 @@ function projectCard(state,row,recipes,block) {
   }
   const owned=state.items?.[project.result.id] || 0;
   return `<li class="yard-card" data-kind="${h(project.kind)}" data-state="${row.done ? 'done' : row.active ? 'active' : 'idle'}">
-    <div class="yard-card-top"><img class="yard-card-ico" src="${h(resolveItemIcon(project.result))}" width="40" height="40" alt="" draggable="false"><span class="yard-kind" data-kind="${h(project.kind)}">${h(row.kind)}</span></div>
-    <b>${h(project.result.name)}</b>
-    <small>${h(resultLine(project.result))}</small>
-    ${row.done ? extra : `<span class="yard-needs">${needs}</span>`}
-    ${owned ? `<span class="yard-own">보유 ${owned}</span>` : ''}
+    <img class="yard-card-ico" src="${h(resolveItemIcon(project.result))}" width="40" height="40" alt="" draggable="false">
+    <div class="yard-card-body">
+      <div class="yard-card-top"><span class="yard-kind" data-kind="${h(project.kind)}">${h(row.kind)}</span><b>${h(project.result.name)}</b>${owned ? `<span class="yard-own">보유 ${owned}</span>` : ''}</div>
+      <small>${h(resultLine(project.result))}</small>
+      ${row.done ? extra : `<span class="yard-needs">${needs}</span>`}
+    </div>
     <div class="yard-card-act">${action}</div>
   </li>`;
 }
 
-function labView(state,zonePick) {
+const LAB_FILTERS = [['all','전체'],['ready','연구 가능'],['done','완료 · 제작']];
+const labReady = row=>!row.done && !row.active && row.needs.every(need=>need.ok);
+const labMatch = (row,filter)=>filter==='ready' ? labReady(row) : filter==='done' ? row.done : true;
+// 구역을 고르지 않았을 때: 연구대에 올린 과제의 구역 → 연구할 수 있는 첫 구역 → 첫 구역.
+function labDefaultZone(state,rows) {
+  return labBench(state)?.project.zoneId || rows.find(labReady)?.project.zoneId || rows[0]?.project.zoneId || null;
+}
+// 걸러 보기를 바꿨을 때 볼 구역: 지금 구역에 맞는 과제가 있으면 그대로, 없으면 맞는 과제가 있는 첫 구역.
+export function labZoneForFilter(state,zone,filter) {
+  if (filter!=='ready' && filter!=='done') return zone;
+  const rows=labProjects(state);
+  const current=rows.some(row=>row.project.zoneId===zone) ? zone : labDefaultZone(state,rows);
+  if (rows.some(row=>row.project.zoneId===current && labMatch(row,filter))) return current;
+  return rows.find(row=>labMatch(row,filter))?.project.zoneId ?? zone;
+}
+
+function labView(state,zonePick,filterPick='all') {
   if (!labOpen(state)) {
     return `<div class="yard-room"><p class="yard-notice">물레방앗골(11~${YARD_LAB_FLOOR}층)을 공략하면 연구실이 열린다. 탑의 전리품을 연구해 아티팩트·도구·장비를 만든다.</p></div>`;
   }
@@ -350,40 +375,59 @@ function labView(state,zonePick) {
   const recipes=new Map(craftRecipesView(state).map(recipe=>[recipe.id,recipe]));
   const bench=labBench(state);
   const curious=catDuties(state).curious;
+  const filter=LAB_FILTERS.some(([id])=>id===filterPick) ? filterPick : 'all';
   const zones=[...new Set(rows.map(row=>row.project.zoneId))];
-  const ready=row=>!row.done && !row.active && row.needs.every(need=>need.ok);
-  const zone=zones.includes(zonePick) ? zonePick
-    : bench?.project.zoneId || zones.find(id=>rows.some(row=>row.project.zoneId===id && ready(row))) || zones[0];
-  const list=rows.filter(row=>row.project.zoneId===zone);
-  const done=labDoneCount(state), canStart=rows.filter(ready).length;
-  const zoneTabs=zones.map(id=>{
-    const group=rows.filter(row=>row.project.zoneId===id);
-    const n=group.filter(row=>row.done).length;
-    return `<button type="button" role="tab" data-act="yard-zone" data-id="${h(id)}" aria-selected="${id===zone}">${h(group[0].project.zoneName)} <span>${n}/${group.length}</span>${group.some(ready) ? '<i class="yard-dot" aria-label="연구 가능"></i>' : ''}</button>`;
+  const zone=zones.includes(zonePick) ? zonePick : labDefaultZone(state,rows);
+  const group=rows.filter(row=>row.project.zoneId===zone);
+  const list=group.filter(row=>labMatch(row,filter));
+  const done=labDoneCount(state), canStart=rows.filter(labReady).length;
+  const filterLabel=LAB_FILTERS.find(([id])=>id===filter)[1];
+  const filterButtons=LAB_FILTERS.map(([id,label])=>{
+    const count=id==='all' ? '' : ' '+rows.filter(row=>labMatch(row,id)).length;
+    return `<button type="button" data-act="yard-lab-filter" data-id="${id}" aria-pressed="${id===filter}">${label}${count}</button>`;
   }).join('');
+  const zoneTiles=zones.map(id=>{
+    const rowsIn=rows.filter(row=>row.project.zoneId===id);
+    const n=rowsIn.filter(row=>row.done).length;
+    const dim=filter!=='all' && !rowsIn.some(row=>labMatch(row,filter));
+    return `<button type="button" role="tab" data-act="yard-zone" data-id="${h(id)}" aria-selected="${id===zone}"${dim ? ' class="is-dim"' : ''}><b>${h(rowsIn[0].project.zoneName)}</b>${rowsIn.some(labReady) ? '<i class="yard-dot" aria-label="연구 가능"></i>' : ''}<span>${n} / ${rowsIn.length}</span></button>`;
+  }).join('');
+  const zoneName=group[0]?.project.zoneName || '';
   return `<div class="yard-room yard-lab">
     <div class="yard-status">${chip('완료 '+done+' / '+LAB_PROJECTS.length)}${canStart ? chip('연구 가능 '+canStart,'ok') : ''}<span class="yard-status-gap"></span><span class="yard-status-muted">동화 <b>${state.field?.coins ?? 0}</b>닢</span></div>
-    <div class="yard-pane">
+    <div class="yard-pane is-pet-layout is-lab-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
-      <section class="cat-nest yard-field yard-lab-scene" aria-label="연구실">
-        <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}lab.png')">
-          ${bench ? `<span class="yard-lab-bubble" data-done="${bench.done}">${h(bench.project.result.name)} · ${bench.done ? '완료' : Math.round(bench.progress*100)+'%'}</span>` : ''}
-          ${curious ? `<span class="yard-duty-cat" style="left:276px;top:148px;z-index:200" title="${h(curious.name+' · '+DUTY_TEXT.curious)}">${catSprite(curious.sheet,{size:32,pose:'sit',dir:7})}<span class="cat-nest-name">${h(curious.name)}</span></span>` : ''}
-        </div></div>
-      </section>
-      ${benchPanel(state,block)}
-      <div class="yard-zones" role="tablist" aria-label="구역">${zoneTabs}</div>
-      <ul class="yard-cards">${list.map(row=>projectCard(state,row,recipes,block)).join('')}</ul>
-      <p class="yard-foot">본보기 전리품은 갖고만 있으면 된다 · 연구를 마치면 여기와 제작 탭에서 만든다</p>
+      <div class="yard-pet-left">
+        <section class="cat-nest yard-field yard-lab-scene" aria-label="연구실">
+          <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}lab.png')">
+            ${bench ? `<span class="yard-lab-bubble" data-done="${bench.done}">${h(bench.project.result.name)} · ${bench.done ? '완료' : Math.round(bench.progress*100)+'%'}</span>` : ''}
+            ${curious ? `<span class="yard-duty-cat" style="left:276px;top:148px;z-index:200" title="${h(curious.name+' · '+DUTY_TEXT.curious)}">${catSprite(curious.sheet,{size:32,pose:'sit',dir:7})}<span class="cat-nest-name">${h(curious.name)}</span></span>` : ''}
+          </div></div>
+        </section>
+        <section class="yard-block yard-lab-zones" aria-label="구역별 과제 탐색">
+          <h3 class="yard-head">구역별 과제 ${chip(zones.length+'구역')}<span class="yard-status-gap"></span>
+            <span class="yard-seg" role="group" aria-label="과제 걸러 보기">${filterButtons}</span></h3>
+          <div class="yard-zone-grid" role="tablist" aria-label="구역">${zoneTiles}</div>
+        </section>
+        <p class="yard-foot">본보기 전리품은 갖고만 있으면 된다 · 연구를 마치면 여기와 제작 탭에서 만든다</p>
+      </div>
+      <div class="yard-pet-right">
+        ${benchPanel(state,block)}
+        <section class="yard-pet-subpanel yard-lab-list" aria-label="${h(zoneName)} 과제">
+          <h3 class="yard-head">${h(zoneName)} 과제 ${chip(group.filter(row=>row.done).length+' / '+group.length)}${filter==='all' ? '' : `<span class="yard-head-note">· ${h(filterLabel)}만 보는 중</span>`}</h3>
+          ${list.length ? `<ul class="yard-cards">${list.map(row=>projectCard(state,row,recipes,block)).join('')}</ul>`
+            : `<p class="yard-empty">이 구역에는 「${h(filterLabel)}」 과제가 없다.</p>`}
+        </section>
+      </div>
     </div>
   </div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',labFilter='all',ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const body=tab==='garden' ? gardenView(state,plot,gardenSub)
     : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked})
-      : tab==='lab' ? labView(state,zone)
+      : tab==='lab' ? labView(state,zone,labFilter)
         : catWindowView(state,{selected,tab:list,extra:dutySection(state),species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
   return `<div class="yard-window">${tabs(state,tab)}${body}</div>`;
 }

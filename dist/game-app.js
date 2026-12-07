@@ -73,7 +73,7 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, patchPetRoomSurface, startCatNest, syncPageCat} from './ui/cats.js';
-import {backyardWindowView, patchGardenSurface, yardNavBadge} from './ui/yard.js';
+import {backyardWindowView, labZoneForFilter, patchYardSurface, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, startRanchPasture} from './ui/ranch.js';
 import {guildWindowTitle,guildWindowView,setRescueActionsOpen} from './ui/guild.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
@@ -220,7 +220,7 @@ const fieldTabs = new Set(['quests','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
-let catSub = 'family', gardenSub = 'seeds', ranchSub = 'pasture', ranchCodex = 'chicken', ranchPicked = [];
+let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'pasture', ranchCodex = 'chicken', ranchPicked = [];
 startCatNest();
 startRanchPasture();
 let journalTab = 'log';
@@ -1942,7 +1942,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
@@ -1954,7 +1954,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const surface = host.querySelector('.tool-body');
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
-  const patched = id === 'cat' && (patchPetRoomSurface(surface, body) || patchGardenSurface(surface, body));
+  const patched = id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body));
   if (!patched) surface.innerHTML = body;
   toolRender.set(host,{page,markup:body});
   if (saved && !patched) restoreWindowView(host,saved);
@@ -3886,6 +3886,15 @@ document.addEventListener('click',async event => {
   if (action === 'cat-more' || action === 'yard-zone') {
     if (action === 'cat-more') catMore = catMore === id ? null : id;
     else yardZone = id;
+    sfx.play('click');
+    const host = playWindows.get('cat');
+    if (host) renderInfoWindow('cat',host);
+    return;
+  }
+  if (action === 'yard-lab-filter') {
+    labFilter = ['ready','done'].includes(id) ? id : 'all';
+    // 지금 구역에 맞는 과제가 없으면 맞는 과제가 있는 첫 구역으로 옮긴다.
+    yardZone = labZoneForFilter(state, yardZone, labFilter);
     sfx.play('click');
     const host = playWindows.get('cat');
     if (host) renderInfoWindow('cat',host);
