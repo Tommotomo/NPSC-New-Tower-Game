@@ -143,14 +143,11 @@ function callButton(state,row) {
   const check=callState(state,row.id);
   return `<button type="button" class="cat-btn cat-call is-primary" data-act="cat-call" data-id="${h(row.id)}"${check.ok ? ' title="함께 다닌다 · 턴을 쓰지 않음"' : ` disabled title="${h(check.reason)}"`}><span>화면에 부르기</span>${check.ok ? '' : `<small>${h(check.reason)}</small>`}</button>`;
 }
-// 동행 동물은 원정 행동의 먹이(5분), 방 동물은 0층에서 창 버튼으로 준다.
-function feedButton(state,row,options) {
-  if (row.active) {
-    const feed=options.find(option=>actionVerb(option)==='feed');
-    return feed ? actButton(state,feed,{label:'먹이 주기 · 정 +1',meta:feed.blocked ? '' : '5분'}) : '';
-  }
+// 동행 동물은 어디서나, 방 동물은 0층에서 창 버튼으로 먹이를 준다. 턴을 쓰지 않는다.
+function feedButton(state,row) {
   const check=nestFeedState(state,row.id);
-  return `<button type="button" class="cat-btn" data-act="cat-feed-nest" data-id="${h(row.id)}"${check.ok ? ` title="${h(check.food.name)}"` : ` disabled title="${h(check.reason)}"`}><span>먹이 주기 · 정 +1</span>${check.ok ? '' : '<small>'+h(check.reason)+'</small>'}</button>`;
+  const gain=check.ok ? check.gain : 1;
+  return `<button type="button" class="cat-btn" data-act="cat-feed-nest" data-id="${h(row.id)}"${check.ok ? ` title="${h(check.food.name)} · 턴을 쓰지 않음"` : ` disabled title="${h(check.reason)}"`}><span>먹이 주기 · 정 +${gain}</span>${check.ok ? '' : '<small>'+h(check.reason)+'</small>'}</button>`;
 }
 
 function heroCard(state,row,options,more) {
@@ -186,7 +183,7 @@ function heroCard(state,row,options,more) {
     </div>
     <div class="yard-hero-acts">
       ${callButton(state,row)}
-      ${feedButton(state,row,options)}
+      ${feedButton(state,row)}
       <div class="yard-hero-pair">
         <button type="button" class="cat-btn" data-act="cat-more" data-id="rename" aria-expanded="${more==='rename'}"><span>이름</span></button>
         <button type="button" class="cat-btn is-danger-text" data-act="cat-more" data-id="release" aria-expanded="${more==='release'}"><span>놓아주기</span></button>

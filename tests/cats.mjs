@@ -16,6 +16,7 @@ import {CATS,DOGS,STARTER_CATS,STARTER_DOGS,DRIED_ANCHOVY,DRIED_JERKY,knownSheet
 import {
   activeCat,ADOPT_GAP,catBond,catPromptContext,catRoster,catSceneMood,catSignFloors,catVisiting,initialCats,releaseCat,renameCat,
   talentLeft,validCats,VISIT_CHANCE,VISIT_SLOT,adoptWait,callAnimal,callState,sendAnimalHome,strayHere,catMealBonus,catsHere,animalEntry,
+  nestFeedState,feedNestCat,
 } from '../dist/game/cats.js';
 
 function at(floor,{cleared=floor-1,place='tower'+floor,coins=50}={}) {
@@ -112,18 +113,32 @@ test('the nest opens after floor 10, the first cat comes from the forest trio an
   assert.equal(activeCat(state).id,'mackerel','a recruited cat waits in the nest while another is out');
 });
 
-test('feeding raises bond once a day and travelling time adds one point per game day',()=>{
+test('feeding raises bond once a day without spending a turn, works anywhere for the companion, and travelling time adds one point per game day',()=>{
   let state=act(at(0,{cleared:11}),'tower0-cat-adopt-cheese').state;
-  assert.match(blocked(state,'tower0-cat-feed'),/마른 멸치/u);
+  assert.ok(!catIds(state).includes('tower0-cat-feed'),'feeding is not a turn-consuming scene action');
+  assert.match(nestFeedState(state,'cheese').reason,/마른 멸치/u);
   state=act(state,'tower0-cat-buy').state;
   assert.equal(state.items[DRIED_ANCHOVY.id],1);
   assert.equal(state.field.coins,49);
-  state=act(state,'tower0-cat-feed').state;
+  const turnBefore=state.turn, minutesBefore=state.clock.elapsedMinutes;
+  const fed=feedNestCat(state,'cheese');
+  assert.equal(fed.ok,true);
+  assert.equal(state.turn,turnBefore,'feeding does not consume an RP turn');
+  assert.equal(state.clock.elapsedMinutes,minutesBefore,'feeding does not advance the clock');
   assert.equal(catBond(state,'cheese'),1);
-  assert.match(blocked(state,'tower0-cat-feed') || '',/오늘은 이미/u);
+  assert.match(nestFeedState(state,'cheese').reason || '',/오늘은 이미/u);
   state=later(state,2*24*60);
   assert.equal(catBond(state,'cheese'),3,'two days on the road');
   assert.equal(activeCat(state).stage.label,'익숙함');
+  // 동행 동물은 0층 밖에서도 턴 없이 먹이를 줄 수 있지만, 둥지 동물은 0층에서만 줄 수 있다.
+  state.tower.cats.owned.push({id:'calico',points:0,fedDay:null,firsts:[],minutes:0});
+  state.items[DRIED_ANCHOVY.id]=2;
+  state.place='bellgate';state.tower.activeFloor=null;
+  assert.equal(nestFeedState(state,'cheese').ok,true,'companion can be fed away from floor 0');
+  assert.match(nestFeedState(state,'calico').reason || '',/0층/u,'nest pet requires floor 0');
+  assert.equal(feedNestCat(state,'cheese').ok,true);
+  assert.equal(catBond(state,'cheese'),4);
+  state.place='tower0';state.tower.activeFloor=0;
   // 둥지에 맡기면 시간 정이 쌓이지 않는다.
   state=act(state,'tower0-cat-leave').state;
   const resting=catBond(state,'cheese');
@@ -206,14 +221,15 @@ test('a bestie gets one more daily use, charm play is a field event within the a
   assert.equal(renameCat(state,'coal','열세 글자가 넘는 아주 긴 이름').ok,false);
   validateRecord(state);
   const snapshot=structuredClone(state.tower.cats);
-  const fed=act(state,'tower0-cat-buy').state;
-  const fedAgain=act(fed,'tower0-cat-feed').state;
-  assert.equal(catBond(fedAgain,'coal'),10);
-  rewindToBeforeTurn(fedAgain,turnRewindTarget(fedAgain,fedAgain.turn));
-  validateRecord(fedAgain);
-  assert.equal(fedAgain.items[DRIED_ANCHOVY.id],1,'the anchovy is back in the bag');
-  assert.deepEqual(fedAgain.tower.cats.owned.find(rec=>rec.id==='coal').fedDay,snapshot.owned.find(rec=>rec.id==='coal').fedDay);
-  assert.equal(fedAgain.tower.cats.owned.find(rec=>rec.id==='coal').nickname,'숯덩이');
+  const bought=act(state,'tower0-cat-buy').state;
+  const left=act(bought,'tower0-cat-leave').state;
+  assert.equal(activeCat(left),null);
+  rewindToBeforeTurn(left,turnRewindTarget(left,left.turn));
+  validateRecord(left);
+  assert.equal(left.items[DRIED_ANCHOVY.id],1,'the anchovy stays in the bag after rewinding leave');
+  assert.equal(activeCat(left).id,'coal');
+  assert.deepEqual(left.tower.cats.owned.find(rec=>rec.id==='coal').fedDay,snapshot.owned.find(rec=>rec.id==='coal').fedDay);
+  assert.equal(left.tower.cats.owned.find(rec=>rec.id==='coal').nickname,'숯덩이');
 });
 
 test('old saves gain a nest, invalid cat records are rejected, and the prompt gets one short line',()=>{

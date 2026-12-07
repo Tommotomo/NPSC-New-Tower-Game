@@ -562,24 +562,6 @@ function nestActions(state) {
   return out;
 }
 
-function feedAction(state,cat) {
-  const rec=own(state,cat.id);
-  const food=pickFood(state,cat);
-  const fed=rec.fedDay===today(state);
-  return act(state,'feed',{
-    label:cat.name+'에게 '+(food ? josa(food.name,'을','를') : '먹이를')+' 준다 (5분 · 정 +'+(food?.id===TREAT.id ? 2 : 1)+')',
-    aliases:[cat.name+'에게 먹이를 준다'],
-    receipt:josa(cat.name,'이','가')+' '+(food ? josa(food.name,'을','를') : '먹이를')+' 받아 먹었다.',
-    prose:josa(cat.name,'이','가')+' 먹이를 받아 물고 신이 나 웅크렸다가 폴짝 뛴다.',
-    ...(fed ? {blocked:'오늘은 이미 먹었어. 내일 다시 줄 수 있어.'}
-      : food ? {} : {blocked:snackOf(cat).name+'이나 좋아하는 먹이('+cat.food.name+')가 필요해. 0층 둥지에서 '+josa(snackOf(cat).name,'을','를')+' 판다.'}),
-    apply:s=>{
-      s.items[food.id]--;
-      own(s,cat.id).fedDay=today(s);
-      return addBond(s,cat.id,food);
-    }});
-}
-
 function playAction(state,cat,verb,label,minutes,pick,receiptOf) {
   const people=pick(state);
   const ok=safeSpot(state);
@@ -655,7 +637,7 @@ export function catActions(state) {
   if (state.place==='tower0') for (const species of Object.keys(SPECIES)) if (!ownsSpecies(state,species)) out.push(...starterActions(state,species));
   out.push(...recruitActions(state),...nestActions(state));
   const cat=activeCat(state);
-  if (cat) out.push(feedAction(state,cat),...talentActions(state,cat));
+  if (cat) out.push(...talentActions(state,cat));
   return out;
 }
 
@@ -684,16 +666,17 @@ export function catDuties(state) {
   return out;
 }
 
-// 0층 둥지에서는 둥지 고양이에게도 먹이를 준다. 창 버튼이라 턴을 쓰지 않는다.
+// 데려온 동물에게 먹이를 준다. 동행 동물은 어디서나, 둥지 동물은 0층에서 창 버튼으로 주며 턴을 쓰지 않는다.
 export function nestFeedState(state,id) {
   const rec=own(state,id), entry=animalEntry(state,id);
   if (!rec) return {ok:false,reason:'데려온 동물에게만 먹이를 줄 수 있어.'};
   if (state.pendingReply) return {ok:false,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
-  if (state.place!=='tower0') return {ok:false,reason:'둥지 동물은 0층에 있을 때 먹이를 줄 수 있어.'};
+  const isActive=cats(state)?.active?.id===id;
+  if (!isActive && state.place!=='tower0') return {ok:false,reason:'둥지 동물은 0층에 있을 때 먹이를 줄 수 있어.'};
   if (rec.fedDay===today(state)) return {ok:false,reason:'오늘은 이미 먹었어. 내일 다시 줄 수 있어.'};
   const food=pickFood(state,entry);
-  if (!food) return {ok:false,reason:snackOf(entry).name+'이나 좋아하는 먹이('+entry.food.name+')가 필요해.'};
-  return {ok:true,food};
+  if (!food) return {ok:false,reason:snackOf(entry).name+'이나 좋아하는 먹이('+entry.food.name+')가 필요해. 0층 둥지에서 '+josa(snackOf(entry).name,'을','를')+' 판다.'};
+  return {ok:true,food,gain:food.id===TREAT.id ? 2 : 1};
 }
 export function feedNestCat(state,id) {
   const check=nestFeedState(state,id);
