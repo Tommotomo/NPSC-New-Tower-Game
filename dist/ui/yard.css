@@ -162,50 +162,6 @@ html[data-theme="day"] .yard-window {
 .yard-hero-acts { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .yard-hero-acts .cat-btn { justify-content: center; }
 .yard-hero-acts .cat-btn small { display: none; }
-.yard-hero-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.yard-hero-pair .cat-btn { padding: 4px; }
-.yard-hero-pair .cat-btn[aria-expanded="true"] { border-color: var(--ink-primary, #161a1e); }
-.cat-btn.is-danger-text > span { color: var(--point-text, #a92a14); }
-.yard-hero-talents, .yard-more { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border-hair, rgba(24, 30, 36, .2)); }
-.yard-more p { margin: 0; flex: 1 1 240px; font-size: 11.5px; line-height: 1.5; color: var(--ink-secondary, #3f4750); }
-.yard-more.cat-rename input { flex: 1; min-width: 0; height: 32px; }
-
-/* 여기 온 동물 */
-.yard-visits { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.yard-visit {
-  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 10px 6px 6px;
-  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff);
-}
-.yard-visit > .cat-sprite { margin: 12px 0 0 4px; }
-.yard-visit-name { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
-.yard-visit-name b { font-size: 12.5px; }
-.yard-visit-name small { flex-basis: 100%; font-size: 10.5px; color: var(--ink-muted, #69737e); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-visit-acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-.yard-visit-acts .cat-btn { flex-direction: column; align-items: center; gap: 0; padding: 3px 9px; min-height: 34px; }
-.yard-visit-acts .cat-btn small { margin: 0; max-width: 110px; font-size: 10px; }
-
-/* 함께한 동물 줄 */
-.yard-seg { display: inline-flex; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); }
-.yard-seg button { min-height: 24px; padding: 0 9px; border: 0; background: var(--bg-elevated, #eef1f4); font: 700 11px var(--field-type, inherit); color: var(--ink-secondary, #3f4750); cursor: pointer; }
-.yard-seg button[aria-pressed="true"] { background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); box-shadow: inset 0 -2px 0 var(--point, #d63f24); }
-.yard-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
-.yard-tile {
-  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 34px 2px 5px; min-width: 0;
-  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); cursor: pointer;
-  font: 700 11px/1.3 var(--field-type, inherit); color: var(--ink-primary, #161a1e);
-}
-.yard-tile > span:not(.cat-sprite) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-tile.is-selected { border-color: var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .08)); }
-.yard-tile.is-unknown { color: var(--ink-muted, #69737e); }
-.yard-tile:hover { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
-
-/* 뒤뜰 일 요약 */
-.yard-duties ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
-.yard-duty { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 22px 6px 4px 2px; font-size: 11px; border: 1px solid var(--border-hair, rgba(24, 30, 36, .12)); background: var(--bg-input, #fff); }
-.yard-duty > .cat-sprite { margin: 0 10px 0 12px; }
-.yard-duty > span:not(.cat-sprite) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.yard-duty.is-empty { color: var(--ink-muted, #69737e); padding-top: 3px; }
-.yard-duty-empty { flex: none; width: 24px; height: 24px; margin: 0 4px; border: 1px dashed var(--border-strong, rgba(24, 30, 36, .26)); }
 
 /* 텃밭 */
 .yard-plotbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -316,44 +272,237 @@ html[data-theme="day"] .yard-window {
 .yard-card-state { display: block; text-align: center; font-size: 11px; font-weight: 800; color: var(--yard-warn); }
 .yard-lab-list .yard-empty { padding: 14px 0; text-align: center; }
 
-/* 멍냥이 방 A안: 좌측(552×336 맵 + 보유 목록) / 우측(선택 동물 카드 + 서브 탭 패널) */
-.yard-pane.is-pet-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
-.yard-pet-left, .yard-pet-right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* ================================================================ 멍냥이 방 A안 (시안 pet-room-ui-mockup.html)
+   상태 띠 → 좌측(552×336 맵 + 가로형 보유 카드) | 우측(다크 상세 카드 + 관리 팝오버 + 서브 탭 3개).
+   색은 --pet-* 로 받아 테마가 바꾼다. 2열 틀·맵 액자·서브 탭 패널은 텃밭·연구실과 함께 쓰고,
+   상태 띠·상세 카드·보유 카드·작은 단추는 멍냥이 방(.yard-room[data-species])에만 쓴다. 텃밭(.yard-plot)·연구실(.yard-bench) 양피지 카드는 그대로다. */
+.yard-window .yard-room {
+  --pet-g1: var(--bg-input, #fff); --pet-g2: var(--bg-elevated, #eef1f4); --pet-deep: var(--bg-elevated, #eef1f4);
+  --pet-ln: var(--border-strong, rgba(24, 30, 36, .26)); --pet-ls: var(--border-hair, rgba(24, 30, 36, .16));
+  --pet-t1: var(--ink-primary, #161a1e); --pet-t2: var(--ink-secondary, #3f4750); --pet-t3: var(--ink-muted, #69737e);
+  --pet-em: var(--point, #d63f24); --pet-em-hi: var(--point-text, #a92a14); --pet-em-soft: var(--point-soft, rgba(214, 63, 36, .1)); --pet-on-em: #fff;
+  --pet-sub: var(--sub, #3d6d84); --pet-ok: var(--yard-ok); --pet-ok-soft: var(--yard-ok-bg);
+  --pet-sky: var(--yard-gear); --pet-sky-soft: color-mix(in srgb, var(--yard-gear) 15%, transparent);
+  --pet-danger: #b4533f; --pet-hover: color-mix(in srgb, var(--pet-t1) 8%, transparent);
+}
+
+/* 상태 띠: 동행 동물 | 간식 수량 | [간식 사기] [놀기] */
+.yard-pet-status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 0; margin: 0 0 12px; padding: 12px 0;
+  border: 0; border-bottom: 1px solid var(--pet-ls); background: none; font-size: 12px; line-height: 16px; color: var(--pet-t2);
+}
+.yard-pet-status .yard-status-who { gap: 6px; color: var(--pet-t3); font-size: 12px; line-height: 16px; }
+.yard-pet-status .yard-status-who.is-none { display: inline-flex; }
+.yard-pet-status .yard-status-who b { font-size: 12px; font-weight: 700; color: var(--pet-t1); }
+.yard-pet-status .yard-status-who .cat-sprite.is-icon { margin: 0; }
+.yard-pet-status button.yard-status-who:hover b { color: var(--pet-em-hi); }
+.yard-status-sep { color: var(--pet-ls); }
+.yard-status-stock b { font-weight: 700; color: var(--pet-sub); }
+.yard-status-stock b[data-empty="true"] { color: var(--pet-t3); }
+.yard-status-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.yard-room[data-species] .cat-btn.is-mini { min-height: 26px; padding: 4px 10px; font-size: 12px; line-height: 16px; font-weight: 400; justify-content: center; }
+.yard-room[data-species] .cat-btn.is-mini.is-primary { font-weight: 700; }
+.yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color: color-mix(in srgb, var(--pet-em) 60%, transparent); color: var(--pet-em-hi); }
+
+/* 2열 공통 틀(멍냥이 방 · 텃밭 · 연구실): 좌측은 맵 폭(552 + 테두리)에 고정, 우측이 남은 폭을 쓴다. 창이 좁으면 한 열. */
+.yard-pane.is-pet-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; padding: 0 0 4px; }
+.yard-pet-left, .yard-pet-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .yard-pane.is-pet-layout > .yard-notice { grid-column: 1 / -1; }
-@container (min-width: 820px) {
-  .yard-pane.is-pet-layout { grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 14px 18px; }
+@container (min-width: 900px) {
+  .yard-pane.is-pet-layout { grid-template-columns: 554px minmax(0, 1fr); }
 }
-.yard-pet-subpanel { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); padding: 8px; }
-.yard-pet-subtabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.is-pet-layout .cat-nest { flex: none; align-self: center; width: 100%; max-width: 554px; box-sizing: border-box; padding: 0; border: 1px solid var(--pet-ln); }
+.is-pet-layout .cat-nest .cat-nest-scroll { border: 0; }
+.is-pet-layout .cat-nest-note {
+  left: auto; right: 8px; bottom: 8px; padding: 2px 8px; border: 1px solid rgba(106, 88, 71, .7);
+  font-size: 12px; font-weight: 400; line-height: 16px; color: #C9BBA5; background: rgba(18, 14, 11, .82);
+}
+
+/* 상태 배지: 동행 · 당번 · 파견 · 분양 · 둥지 */
+.yard-pet-badge {
+  display: inline-block; flex: none; box-sizing: border-box; padding: 2px 6px; border: 1px solid transparent;
+  font-size: 12px; line-height: 1; font-weight: 400; font-style: normal; white-space: nowrap;
+}
+.yard-pet-badge[data-kind="active"] { background: var(--pet-em); border-color: var(--pet-em); color: var(--pet-on-em); font-weight: 700; }
+.yard-pet-badge[data-kind="duty"] { background: var(--pet-ok-soft); border-color: color-mix(in srgb, var(--pet-ok) 45%, transparent); color: var(--pet-ok); }
+.yard-pet-badge[data-kind="expedition"] { background: var(--pet-sky-soft); border-color: color-mix(in srgb, var(--pet-sky) 45%, transparent); color: var(--pet-sky); }
+.yard-pet-badge[data-kind="rehomed"] { background: color-mix(in srgb, var(--pet-sub) 10%, transparent); border: 1px dashed var(--pet-ln); color: var(--pet-t3); }
+.yard-pet-badge[data-kind="nest"] { background: color-mix(in srgb, var(--pet-t1) 6%, transparent); border-color: var(--pet-ls); color: var(--pet-t2); }
+
+/* 좌측 보유 목록: 가로형 2~3열 카드 */
+.yard-pet-roster { min-width: 0; padding: 12px; border: 1px solid var(--pet-ls); background: var(--pet-g1); }
+.yard-pet-roster-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.yard-pet-roster-title { margin: 0; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--pet-t1); }
+.yard-pet-roster-title span { font-weight: 400; color: var(--pet-t3); }
+.yard-pet-filter { display: flex; gap: 4px; flex: none; }
+.yard-pet-filter button {
+  padding: 2px 8px; border: 1px solid var(--pet-ls); border-radius: 0; background: none; color: var(--pet-t3);
+  font: inherit; font-size: 12px; line-height: 16px; cursor: pointer;
+}
+.yard-pet-filter button:hover { border-color: var(--pet-ln); }
+.yard-pet-filter button[aria-pressed="true"] { border-color: var(--pet-em); color: var(--pet-em-hi); }
+.yard-pet-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@container (min-width: 640px) {
+  .yard-pet-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.yard-pet-tile, .yard-tile {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid var(--pet-ls); border-radius: 0;
+  background: var(--pet-deep); color: var(--pet-t1); font: inherit; font-size: 12px; line-height: 16px; text-align: left; cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.yard-pet-tile:hover, .yard-tile:hover { border-color: var(--pet-ln); }
+.yard-pet-tile.is-selected, .yard-tile.is-selected { border-color: var(--pet-em); background: var(--pet-em-soft); }
+.yard-pet-tile:focus-visible, .yard-tile:focus-visible, .yard-pet-subtab:focus-visible, .yard-pet-filter button:focus-visible, .yard-pet-menu button:focus-visible { outline: 2px solid var(--pet-em); outline-offset: 1px; }
+.yard-pet-tile.is-rehomed { opacity: .68; }
+.yard-pet-tile-text, .yard-tile-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.yard-pet-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
+.yard-pet-tile-top b, .yard-tile-text b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: var(--pet-t1); }
+.yard-pet-tile small, .yard-tile small { font-size: 12px; font-weight: 400; color: var(--pet-t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 우측 상세 카드: 얼굴 칸 + 이름·성향 + 정 눈금 | 재주·먹이 | 행동 한 줄 + 관리 팝오버 */
+.yard-pet-hero {
+  position: relative; display: flex; flex-direction: column; min-width: 0; padding: 14px;
+  border: 1px solid var(--pet-ln); background: var(--pet-g1); color: var(--pet-t2); font-size: 12px; line-height: 16px;
+}
+.yard-pet-hero-top { display: flex; align-items: flex-start; gap: 14px; }
+.yard-pet-face {
+  position: relative; flex: none; width: 64px; height: 64px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--pet-ln); background: var(--pet-deep);
+}
+.yard-pet-face > .yard-pet-badge { position: absolute; right: -6px; bottom: -6px; }
+.yard-pet-id { flex: 1; min-width: 0; }
+.yard-pet-nameline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.yard-pet-nameset { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.yard-pet-nameset strong { min-width: 0; font-size: 16px; line-height: 24px; font-weight: 700; color: var(--pet-t1); overflow-wrap: anywhere; }
+.yard-pet-family { flex: none; padding: 2px 6px; border: 1px solid var(--pet-ln); background: var(--pet-g2); color: var(--pet-sub); white-space: nowrap; }
+.yard-pet-state { color: var(--pet-t3); }
+.yard-pet-sub { margin: 4px 0 0; color: var(--pet-t2); overflow-wrap: anywhere; }
+.yard-pet-sub span { color: var(--pet-t3); }
+.yard-pet-bond { margin-top: 10px; }
+.yard-pet-bondline { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; color: var(--pet-t3); }
+.yard-pet-bondline b { font-weight: 700; color: var(--pet-t1); }
+.yard-pet-bondline .dossier-mono { color: var(--pet-sub); }
+.yard-pet-bond .yard-bond { display: flex; gap: 4px; margin: 0; }
+.yard-pet-bond .yard-bond i { flex: 1; height: 7px; box-sizing: border-box; border: 1px solid var(--pet-ls); background: var(--pet-deep); }
+.yard-pet-bond .yard-bond i.is-on { border-color: var(--pet-em-hi); background: var(--pet-em); }
+.yard-pet-facts { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--pet-ls); color: var(--pet-t2); }
+.yard-pet-facts p { margin: 0; overflow-wrap: anywhere; }
+.yard-pet-facts span { color: var(--pet-t3); }
+.yard-pet-facts b { font-weight: 700; color: var(--pet-t1); }
+.yard-pet-acts { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.yard-pet-acts .cat-btn { min-height: 30px; padding: 6px 12px; font-size: 12px; line-height: 16px; font-weight: 400; justify-content: center; }
+.yard-pet-acts .cat-btn:is(.cat-home, .is-primary):not(:disabled) { border-color: var(--pet-em); background: var(--pet-em); color: var(--pet-on-em); font-weight: 700; }
+.yard-pet-acts .cat-btn:is(.cat-home, .is-primary):not(:disabled) > span { color: inherit; }
+.yard-pet-acts .cat-btn:is(.cat-home, .is-primary):not(:disabled):hover { filter: brightness(1.1); }
+.yard-pet-acts > .yard-pet-hint { flex: 1 1 160px; }
+.yard-pet-managewrap { position: relative; display: inline-flex; margin-left: auto; }
+.yard-pet-acts .yard-pet-manage { padding: 6px 10px; }
+.yard-pet-acts .yard-pet-manage[aria-expanded="true"] { border-color: var(--pet-em); color: var(--pet-em-hi); }
+.yard-pet-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 176px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 6px;
+  border: 1px solid var(--pet-ln); background: var(--pet-deep); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, .3), 0 8px 10px -6px rgba(0, 0, 0, .3);
+}
+.yard-pet-menu button {
+  width: 100%; padding: 6px 8px; border: 0; border-radius: 0; background: none; color: var(--pet-t1);
+  font: inherit; font-size: 12px; line-height: 16px; text-align: left; cursor: pointer;
+}
+.yard-pet-menu button:hover, .yard-pet-menu button:focus-visible { background: var(--pet-hover); }
+.yard-pet-menu button[data-kind="sub"] { color: var(--pet-sub); }
+.yard-pet-menu button[data-kind="danger"] { color: var(--pet-danger); }
+.yard-pet-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--pet-t3); overflow-wrap: anywhere; word-break: keep-all; }
+.yard-pet-hero > .yard-pet-hint { margin-top: 8px; }
+.yard-pet-talents, .yard-pet-panel {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--pet-ls);
+}
+.yard-pet-panel p { margin: 0; flex: 1 1 220px; line-height: 1.5; color: var(--pet-t2); word-break: keep-all; }
+.yard-pet-panel.cat-rename input { flex: 1; min-width: 0; height: 32px; }
+.yard-pet-panel.yard-rehome { display: block; }
+
+/* 우측 서브 탭 패널: [방문 · 가족] [뒤뜰·목장 일 (N/12)] [명부 · 도감] */
+.yard-pet-subpanel { min-width: 0; border: 1px solid var(--pet-ln); background: var(--pet-g1); }
+/* 탭 수(멍냥이 방 3 · 텃밭 2)만큼 똑같이 나눈다. */
+.yard-pet-subtabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 6px; border-bottom: 1px solid var(--pet-ls); background: var(--pet-deep); }
 .yard-pet-subtab {
-  min-height: 30px; padding: 4px 8px; border: 1px solid var(--border-strong, rgba(24, 30, 36, .24));
-  background: var(--bg-elevated, #eef1f4); color: var(--ink-secondary, #3f4750);
-  font: 700 11.5px var(--field-type, inherit); cursor: pointer;
+  min-width: 0; padding: 6px 8px; border: 1px solid var(--pet-ls); border-radius: 0; background: var(--pet-deep); color: var(--pet-t3);
+  font: inherit; font-size: 12px; line-height: 16px; font-weight: 400; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
 }
-.yard-pet-subtab[aria-selected="true"] {
-  border-color: var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14);
-}
+.yard-pet-subtab:hover { color: var(--pet-t1); }
+.yard-pet-subtab[aria-selected="true"] { border-color: var(--pet-em); background: var(--pet-em-soft); color: var(--pet-t1); font-weight: 700; }
+.yard-pet-subbody { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; font-size: 12px; line-height: 16px; color: var(--pet-t2); }
 .yard-pet-subbody[hidden] { display: none !important; }
-.yard-pet-subbody { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.yard-tile-badge {
-  display: inline-block; padding: 0 4px; font-size: 9.5px; font-weight: 700; line-height: 14px;
-  border: 1px solid var(--border-hair, rgba(24, 30, 36, .18)); color: var(--ink-secondary, #3f4750);
+
+/* 서브 탭 없이 목록만 담는 패널(연구실 과제 줄) */
+.yard-pet-subpanel.yard-lab-list { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+/* 걸러 보기 단추 묶음(연구실 구역 탐색) · 빈 당번 칸(텃밭 도우미) */
+.yard-seg { display: inline-flex; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); }
+.yard-seg button { min-height: 24px; padding: 0 9px; border: 0; background: var(--bg-elevated, #eef1f4); font: 700 11px var(--field-type, inherit); color: var(--ink-secondary, #3f4750); cursor: pointer; }
+.yard-seg button[aria-pressed="true"] { background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); box-shadow: inset 0 -2px 0 var(--point, #d63f24); }
+.yard-duty-empty { flex: none; width: 24px; height: 24px; margin: 0 4px; border: 1px dashed var(--border-strong, rgba(24, 30, 36, .26)); }
+
+/* ① 방문 · 가족 */
+.yard-pet-box { min-width: 0; padding: 10px; border: 1px solid var(--pet-ls); background: var(--pet-deep); }
+.yard-pet-boxhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--pet-t1); }
+.yard-pet-boxhead[data-tone="sub"] { margin-bottom: 8px; color: var(--pet-sub); }
+.yard-pet-boxhead > span:last-child { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; color: var(--pet-t3); text-align: right; }
+.yard-pet-boxhead > .dossier-mono:last-child { color: var(--pet-sub); }
+.yard-pet-boxhead > .dossier-mono[data-tone="ok"] { color: var(--pet-ok); }
+.yard-pet-visits, .yard-pet-homes { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.yard-pet-visit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.yard-pet-visit-info { flex: 1 1 140px; min-width: 0; }
+.yard-pet-visit-info p, .yard-pet-newborn p { margin: 0; overflow-wrap: anywhere; }
+.yard-pet-visit-info b, .yard-pet-newborn b, .yard-pet-homewho b { font-weight: 700; color: var(--pet-t1); }
+.yard-pet-visit-info span, .yard-pet-newborn span { color: var(--pet-t3); }
+.yard-pet-visit-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.yard-pet-visit > .yard-pet-hint { flex-basis: 100%; }
+.yard-pet-breedline { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--pet-t2); }
+.yard-pet-breedline b { font-weight: 700; }
+.yard-pet-breedline .dossier-mono { color: var(--pet-t3); }
+.yard-pet-progress { height: 6px; margin-top: 8px; background: var(--pet-g1); }
+.yard-pet-progress i { display: block; height: 100%; background: var(--pet-em); }
+.yard-pet-progress[data-done="true"] i { background: var(--pet-ok); }
+.yard-pet-breedfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 8px; }
+.yard-pet-breedfoot .yard-pet-hint { flex: 1; min-width: 0; }
+.yard-pet-breedfoot .cat-btn { flex: none; }
+.yard-pet-newborn { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.yard-pet-box .yard-birth-home { margin-top: 8px; }
+.yard-pet-homerow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.yard-pet-homewho {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 0; background: none;
+  color: var(--pet-t3); font: inherit; font-size: 12px; line-height: 16px; text-align: left; cursor: pointer;
 }
-.yard-tile-badge[data-kind="active"] { border-color: var(--point, #d63f24); color: var(--point-text, #a92a14); background: var(--point-soft, rgba(214, 63, 36, .1)); }
-.yard-tile-badge[data-kind="duty"] { border-color: color-mix(in srgb, var(--yard-ok) 55%, transparent); color: var(--yard-ok); background: var(--yard-ok-bg); }
-.yard-tile-badge[data-kind="expedition"] { border-color: color-mix(in srgb, var(--yard-gear) 55%, transparent); color: var(--yard-gear); }
-.yard-duty-group { display: flex; flex-direction: column; gap: 4px; }
-.yard-duty-group-title { margin: 2px 0 0; font-size: 11px; font-weight: 700; color: var(--ink-muted, #69737e); }
-.yard-duties .yard-duty-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.yard-pet-homewho > .cat-sprite { opacity: .8; }
+.yard-pet-homewho > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-pet-homewho:hover b { color: var(--pet-em-hi); }
+
+/* ② 뒤뜰·목장 일 */
+.yard-pet-duties { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.yard-pet-duty-title { margin: 0 0 6px; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--pet-sub); }
+.yard-pet-duty-group ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.yard-pet-duty { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid var(--pet-ls); background: var(--pet-deep); }
+.yard-pet-duty.is-empty { border-style: dashed; opacity: .6; }
+.yard-pet-duty-empty { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 1px dashed var(--pet-ln); }
+.yard-pet-duty > div { flex: 1; min-width: 0; }
+.yard-pet-duty > div > p { margin: 0; color: var(--pet-t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yard-pet-duty > div > p b { font-weight: 700; color: var(--pet-t1); }
+.yard-pet-duty small { display: block; font-size: 12px; font-weight: 400; color: var(--pet-t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ③ 명부 · 도감 */
+.yard-pet-codex { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.yard-pet-codex-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--pet-t2); }
+.yard-pet-codex-head .dossier-mono { color: var(--pet-sub); }
+.yard-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.yard-tile.is-unknown { border-style: dashed; opacity: .55; }
+.yard-tile.is-unknown .yard-tile-text b { color: var(--pet-t2); }
+.yard-tile-blank { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid var(--pet-ls); background: rgba(0, 0, 0, .5); }
 
 /* 창을 좁히면 한 열로 접는다 */
 @container (max-width: 520px) {
   .yard-hero, .yard-plot-head { grid-template-columns: 64px minmax(0, 1fr); }
   .yard-hero-acts.yard-plot-acts { grid-column: auto; }
   .yard-hero-acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .yard-hero-pair { grid-column: 1 / -1; }
-  .yard-duties ul, .yard-zone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yard-zone-grid, .yard-tiles, .yard-pet-duty-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yard-tab { flex-direction: column; gap: 2px; }
+  .yard-status-acts { margin-left: 0; }
+  .yard-pet-hero-top { gap: 10px; }
   .yard-plotbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .yard-visit { grid-template-columns: 40px minmax(0, 1fr); }
-  .yard-visit-acts { grid-column: 1 / -1; justify-content: flex-start; }
 }

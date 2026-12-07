@@ -1,8 +1,8 @@
 // 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 목장 · 연구실 탭으로 나눈다.
-// A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 양피지 집중 카드와 서브 탭].
+// A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
 import {escapeHTML as h} from './shared.js';
 import {animalIcon,catSprite,catWindowView} from './cats.js';
-import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa,nestPlayState} from '../game/cats.js';
+import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {
   fetchState,gardenPlots,gardenReadyCount,labBench,labBlock,labDoneCount,labOpen,labProjects,seedBag,tendingRemotely,yardBlock,yardLog,yardOpen,
@@ -68,29 +68,6 @@ function tabs(state,tab) {
     ${item('ranch','목장',ranchChip,rOpen ? '' : ` title="${RANCH_OPEN_FLOOR}층을 공략하면 열린다"`)}
     ${item('lab','연구실',labChip,lab ? '' : ` title="${YARD_LAB_FLOOR}층을 공략하면 열린다"`)}
   </div>`;
-}
-
-// ---------------------------------------------------------------- 동물 방: 뒤뜰 일(요약)
-function dutySection(state) {
-  const duties=catDuties(state);
-  const play=nestPlayState(state);
-  const filled=Object.values(duties).filter(Boolean).length;
-  const renderCell=([family,info])=>{
-    const cat=duties[family];
-    return `<li class="yard-duty${cat ? '' : ' is-empty'}" title="${h(cat ? DUTY_TEXT[family] : '이 성향의 고양이나 강아지를 방에 두면 맡는다')}">
-      ${cat ? catSprite(cat.sheet,{size:32,pose:'sit'}) : '<span class="yard-duty-empty" aria-hidden="true"></span>'}
-      <span><b>${h(info.label)}</b> ${h(cat ? cat.name : '비어 있음')}</span>
-    </li>`;
-  };
-  const entries=Object.entries(CAT_FAMILIES);
-  const yardCells=entries.filter(([,info])=>info.area!=='ranch').map(renderCell).join('');
-  const ranchCells=entries.filter(([,info])=>info.area==='ranch').map(renderCell).join('');
-  const playButton=play.hidden ? '' : `<button type="button" class="cat-btn is-mini" data-act="cat-nest-play"${play.ok ? '' : ` disabled title="${h(play.reason)}"`}><span>${h(josa(play.duty.name,'과','와'))} 놀기 · 정 +${play.gain || 1}</span></button>`;
-  return `<section class="yard-block yard-duties" aria-label="뒤뜰 일">
-    <h3 class="yard-head">뒤뜰 일 ${chip(filled+' / '+entries.length+' 맡음')}<span class="yard-head-note">· 12성향마다 정이 가장 높은 방 동물</span><span class="yard-status-gap"></span>${playButton}</h3>
-    <div class="yard-duty-group"><p class="yard-duty-group-title">뒤뜰 6성향 (텃밭 · 연구실 · 둥지)</p><ul>${yardCells}</ul></div>
-    <div class="yard-duty-group"><p class="yard-duty-group-title">목장 6성향 (축사 · 우리 · 가공 · 마구간)</p><ul>${ranchCells}</ul></div>
-  </section>`;
 }
 
 // ---------------------------------------------------------------- 텃밭
@@ -428,6 +405,6 @@ export function backyardWindowView(state,{tab='cats',selected=null,list='owned',
   const body=tab==='garden' ? gardenView(state,plot,gardenSub)
     : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked})
       : tab==='lab' ? labView(state,zone,labFilter)
-        : catWindowView(state,{selected,tab:list,extra:dutySection(state),species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
+        : catWindowView(state,{selected,tab:list,species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
   return `<div class="yard-window">${tabs(state,tab)}${body}</div>`;
 }

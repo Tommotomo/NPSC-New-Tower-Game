@@ -1,0 +1,135 @@
+// 멍냥이 방 A안 UI(시안 pet-room-ui-mockup.html) 구조 검증.
+// 5열 탭 바 · 상태 띠(놀기) · 좌측 맵+가로형 보유 카드 · 우측 다크 상세 카드+관리 팝오버 · 서브 탭 3개.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGame, validateRecord} from '../dist/game/engine.js';
+import {initialCats, rehomeAnimal, startAnimalBreeding, catRoster} from '../dist/game/cats.js';
+import {backyardWindowView} from '../dist/ui/yard.js';
+
+const DAY = 24 * 60;
+const count = (html, pattern) => (html.match(pattern) || []).length;
+
+function fixture(ids = ['cheese', 'mackerel', 'calico', 'coal', 'bori', 'dubu']) {
+  const state = createGame({name:'멍냥이 방 검수', sheet:{level:'1'}});
+  state.id = 'pet-room-ui-test-slot';
+  state.place = 'tower0';
+  const floors = Array.from({length:11}, (_, index) => index);
+  state.visited = [...new Set([...state.visited, ...floors.map(floor => 'tower' + floor)])];
+  state.discovered = [...new Set([...state.discovered, ...state.visited])];
+  Object.assign(state.tower, {activeFloor:0, highestFloor:10, exploredFloors:floors,
+    clearedFloors:floors, observedFloors:floors.slice(1), hornObserved:true, cats:initialCats(state.id)});
+  state.tower.cats.owned = ids.map(id => ({id, points:15, fedDay:null, firsts:[], minutes:0}));
+  state.tower.cats.active = {id:'cheese', since:0};
+  state.clock = {...state.clock, elapsedMinutes:10 * DAY};
+  validateRecord(state);
+  return state;
+}
+
+test('the backyard keeps one five-column tab bar and the pet room keeps the parts the map-preserving patch swaps', () => {
+  const state = fixture();
+  for (const tab of ['cats', 'dogs']) {
+    const html = backyardWindowView(state, {tab});
+    assert.equal(count(html, /class="yard-tab" role="tab"/gu), 5);
+    for (const part of ['class="yard-tabs"', 'class="yard-status yard-pet-status"', 'class="yard-roster yard-pet-roster"',
+      'class="yard-pet-left"', 'class="yard-pet-right"', 'class="yard-pane is-pet-layout"']) assert.ok(html.includes(part), tab + ' ' + part);
+    assert.match(html, new RegExp(`class="cat-window yard-room" data-species="${tab === 'dogs' ? 'dog' : 'cat'}"`, 'u'));
+    assert.match(html, new RegExp(`class="cat-nest" data-species="${tab === 'dogs' ? 'dog' : 'cat'}"`, 'u'));
+  }
+});
+
+test('the status strip shows the companion, both snack counts, the buy button and the play button', () => {
+  const state = fixture();
+  state.items = {...state.items, 'item.lab.dish.cat-biscuit':2};
+  const html = backyardWindowView(state, {tab:'cats'});
+  const strip = html.slice(html.indexOf('yard-pet-status'), html.indexOf('yard-pane is-pet-layout'));
+  assert.match(strip, /동행 중<\/span><b>치즈<\/b>/u);
+  assert.match(strip, /수제 간식 <b data-empty="false">2<\/b>/u);
+  assert.match(strip, /data-act="discover-city" data-id="tower0-cat-buy"/u);
+  assert.match(strip, /data-act="cat-nest-play"/u);
+  assert.match(strip, /연탄과 놀기 · 정 \+\d/u, 'the charm-family room animal plays with the companion');
+  const noCharm = backyardWindowView(fixture(['cheese', 'mackerel']), {tab:'cats'});
+  assert.match(noCharm, /data-act="cat-nest-play" disabled/u, 'without a charm animal the play button stays visible but disabled');
+});
+
+test('the selected animal is a dark compact card, and rename, rehome and release sit behind the manage popover', () => {
+  const state = fixture();
+  const closed = backyardWindowView(state, {tab:'cats', selected:'mackerel'});
+  assert.ok(closed.includes('class="yard-pet-hero"'));
+  assert.ok(!/class="yard-hero[ "]/u.test(closed), 'the pet room no longer uses the parchment card');
+  assert.match(closed, /class="yard-pet-face">.*?<span class="yard-pet-badge" data-kind="nest">둥지<\/span>/su);
+  assert.match(closed, /<span class="dossier-mono">\d+ \/ 50<\/span>/u);
+  assert.equal(count(closed, /class="yard-bond"/gu), 1);
+  assert.match(closed, /data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="false"/u);
+  assert.ok(!closed.includes('yard-pet-menu'));
+  assert.ok(!closed.includes('data-act="cat-release"') && !closed.includes('data-cat-rename'));
+
+  const open = backyardWindowView(state, {tab:'cats', selected:'mackerel', more:'menu'});
+  assert.match(open, /aria-expanded="true"/u);
+  for (const id of ['rename', 'rehome', 'release']) assert.match(open, new RegExp(`role="menuitem"[^>]*data-act="cat-more" data-id="${id}"`, 'u'));
+  assert.match(backyardWindowView(state, {tab:'cats', selected:'mackerel', more:'rename'}), /data-cat-rename="mackerel"/u);
+  assert.match(backyardWindowView(state, {tab:'cats', selected:'mackerel', more:'rehome'}), /data-cat-rehome="mackerel"/u);
+  assert.match(backyardWindowView(state, {tab:'cats', selected:'mackerel', more:'release'}), /data-act="cat-release" data-id="mackerel"/u);
+
+  const active = backyardWindowView(state, {tab:'cats', selected:'cheese'});
+  assert.match(active, /<span class="yard-pet-badge" data-kind="active">동행<\/span>/u);
+  assert.match(active, /class="cat-btn cat-home" data-act="cat-home" data-id="cheese"/u);
+});
+
+test('the roster is a strip of horizontal cards with a room filter that can include rehomed animals', () => {
+  const state = fixture();
+  assert.equal(rehomeAnimal(state, 'calico', {kind:'extra', name:'뒤뜰 돌보미', place:'tower0'}).ok, true);
+  const room = backyardWindowView(state, {tab:'cats'});
+  assert.equal(count(room, /class="yard-pet-tile[ "]/gu), 3, 'cheese, mackerel and coal stay in the room list');
+  assert.match(room, /data-act="cat-tab" data-id="owned" aria-pressed="true">방·목장</u);
+  assert.match(room, /data-act="cat-tab" data-id="collection" aria-pressed="false">분양 포함</u);
+  assert.ok(!room.includes('data-kind="rehomed"'));
+  assert.match(room, /<small>[^<]+ · 정 \d+<\/small>/u);
+
+  const all = backyardWindowView(state, {tab:'cats', list:'collection', selected:'calico'});
+  assert.equal(count(all, /class="yard-pet-tile[ "]/gu), 4);
+  assert.match(all, /class="yard-pet-tile is-selected is-rehomed" data-act="cat-select" data-id="calico"/u);
+  assert.match(all, /class="yard-pet-hero is-rehomed"/u);
+  assert.match(all, /class="yard-pet-homerow">.*?data-act="cat-reclaim" data-id="calico"/su, 'the family tab lists the new home');
+});
+
+test('three sub tabs hold visitors and family, the twelve duties, and the named codex', () => {
+  const state = fixture();
+  const view = sub => backyardWindowView(state, {tab:'cats', catSub:sub});
+  const family = view('family');
+  assert.equal(count(family, /class="yard-pet-subtab" role="tab"/gu), 3);
+  assert.match(family, /data-id="family" aria-selected="true">방문 · 가족/u);
+  assert.match(family, /data-id="duties" aria-selected="false">뒤뜰·목장 일 \(\d+\/12\)</u);
+  assert.match(family, /data-id="codex" aria-selected="false">명부 · 도감</u);
+  const hidden = html => [...html.matchAll(/role="tabpanel" id="cat-subpanel-(\w+)"[^>]*?( hidden)?>/gu)].filter(match => match[2]).map(match => match[1]);
+  assert.deepEqual(hidden(family), ['duties', 'codex']);
+  assert.deepEqual(hidden(view('duties')), ['family', 'codex']);
+  assert.deepEqual(hidden(view('codex')), ['family', 'duties']);
+  assert.deepEqual(hidden(view('nonsense')), ['duties', 'codex'], 'an unknown sub tab falls back to visitors and family');
+
+  assert.ok(!family.includes('<details class="yard-animal-family"'), 'the family plan is no longer folded away');
+  assert.match(family, /새끼 맞이하기 \(가족 계획\)/u);
+  assert.match(family, /data-cat-breed-start="cat"/u);
+  assert.match(family, /분양 보낸 집/u);
+  assert.equal(count(family, /class="yard-pet-duty[ "]/gu), 12);
+  assert.match(family, /뒤뜰 6성향 \(텃밭 · 연구실 · 둥지\)/u);
+  assert.match(family, /목장 6성향 \(축사 · 우리 · 가공 · 마구간\)/u);
+  const named = catRoster(state).filter(row => row.species === 'cat' && !row.stray).length;
+  assert.equal(count(family, /class="yard-tile[ "]/gu), named);
+  assert.match(family, new RegExp(`4 / ${named} 만남`, 'u'));
+  assert.equal(count(family, /class="yard-tile is-unknown"/gu), named - 4);
+
+  assert.equal(startAnimalBreeding(state, 'cheese', 'mackerel').ok, true);
+  state.clock = {...state.clock, elapsedMinutes:state.clock.elapsedMinutes + DAY};
+  const waiting = view('family');
+  assert.match(waiting, /class="yard-pet-progress" data-done="false" role="progressbar"[^>]*aria-valuenow="33"/u);
+  state.clock = {...state.clock, elapsedMinutes:state.clock.elapsedMinutes + 2 * DAY};
+  assert.match(view('family'), /class="yard-pet-progress" data-done="true" role="progressbar"[^>]*aria-valuenow="100"/u);
+});
+
+test('the garden keeps its own parchment plot card inside the shared two-column frame', () => {
+  const state = fixture();
+  const garden = backyardWindowView(state, {tab:'garden'});
+  assert.match(garden, /class="yard-hero yard-plot[ "]/u);
+  assert.ok(!garden.includes('yard-pet-hero'), 'the dark pet card stays in the pet rooms');
+  assert.ok(garden.includes('yard-pet-left') && garden.includes('yard-pet-right'));
+});

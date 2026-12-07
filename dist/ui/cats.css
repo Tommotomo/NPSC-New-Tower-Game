@@ -322,7 +322,7 @@
 .cat-btn.is-danger { border-color: #b4533f; color: #b4533f; }
 .cat-btn.is-danger:hover:not(:disabled) { background: #b4533f; color: #fff; }
 
-/* 분양·수집기록·가족: 방의 동물 수와 기록을 구분하고, 관리 입력은 펼쳤을 때만 보인다. */
+/* 분양·가족 입력 폼: 관리 입력은 펼쳤을 때만 보인다. 카드·목록의 틀은 yard.css의 멍냥이 방 A안 구역에 있다. */
 .yard-room {
   --animal-line:var(--border-strong,rgba(24,30,36,.26)); --animal-bg:var(--bg-input,#fff);
   --animal-text:var(--ink-primary,#161a1e); --animal-muted:var(--ink-secondary,#3f4750);
@@ -332,8 +332,6 @@
 .yard-room .yard-hero-name strong { max-width:100%; white-space:normal; overflow-wrap:anywhere; line-height:1.35; }
 .yard-room .yard-hero-name > span { flex-basis:100%; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
 .yard-room .yard-hero-info p { overflow-wrap:anywhere; }
-.yard-room .yard-hero-pair > [data-id="release"] { grid-column:1 / -1; }
-.yard-room .yard-more.yard-rehome { display:block; min-width:0; }
 .yard-room .yard-rehome > p { margin-bottom:12px; }
 .yard-room .yard-recipient-form, .yard-room .yard-breed-form { display:grid; gap:10px; min-width:0; margin:0; }
 .yard-room .yard-recipient-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
@@ -349,33 +347,7 @@
 .yard-room .yard-animal-form-foot .cat-btn { min-height:38px; }
 .yard-room .yard-animal-form-foot .cat-btn > span { white-space:normal; overflow-wrap:anywhere; }
 .yard-room .yard-animal-form-foot .yard-animal-note { flex:1 1 180px; }
-.yard-room .yard-reclaim-actions { display:flex; flex-direction:column; gap:8px; min-width:0; }
-.yard-room .yard-reclaim-actions .cat-btn { justify-content:center; }
-.yard-room .yard-tiles.is-collection { grid-template-columns:repeat(auto-fill,minmax(min(100%,110px),1fr)); align-items:stretch; }
-.yard-room .yard-tiles.is-collection .yard-tile { min-width:0; gap:5px; padding:10px 7px; }
-.yard-room .yard-tiles.is-collection .yard-tile > span:not(.cat-sprite) { white-space:normal; word-break:keep-all; overflow-wrap:anywhere; }
-.yard-room .yard-tiles.is-collection .yard-tile small { display:block; min-width:0; max-width:100%; font-size:11px; line-height:1.45; color:var(--animal-muted); word-break:keep-all; overflow-wrap:anywhere; }
-.yard-room .yard-tile.is-rehomed { border-style:dashed; }
-.yard-room .yard-animal-family { grid-column:1 / -1; min-width:0; border:1px solid var(--animal-line); color:var(--animal-text); }
-.yard-room .yard-animal-family > summary { display:grid; grid-template-columns:auto minmax(0,1fr) 14px; align-items:center; gap:10px; min-height:44px; padding:10px 14px; box-sizing:border-box; list-style:none; cursor:pointer; }
-.yard-room .yard-animal-family > summary::-webkit-details-marker { display:none; }
-.yard-room .yard-animal-family > summary::marker { content:""; }
-.yard-room .yard-animal-family > summary strong { font-size:13px; font-weight:600; white-space:nowrap; }
-.yard-room .yard-animal-family > summary > span { min-width:0; font-size:12px; line-height:1.5; color:var(--animal-muted); word-break:keep-all; }
-.yard-room .yard-animal-family > summary > i { width:6px; height:6px; justify-self:center; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:rotate(45deg); }
-.yard-room .yard-animal-family[open] > summary { border-bottom:1px solid var(--animal-line); }
-.yard-room .yard-animal-family[open] > summary > i { transform:rotate(225deg); }
-.yard-room .yard-animal-family > summary:hover { background:var(--point-soft,rgba(214,63,36,.06)); }
-.yard-room .yard-animal-family > summary:focus-visible, .yard-room .yard-birth-home > summary:focus-visible { outline:2px solid var(--point,var(--d3-em,#d63f24)); outline-offset:-3px; }
-.yard-room .yard-animal-family-body { display:flex; flex-direction:column; gap:14px; min-width:0; padding:14px; }
-.yard-room .yard-family-wait { display:flex; flex-direction:column; gap:5px; min-width:0; }
-.yard-room .yard-family-wait strong { font-size:13px; font-weight:600; }
-.yard-room .yard-family-wait p { margin:0; font-size:12px; line-height:1.6; color:var(--animal-muted); }
-.yard-room .yard-family-time b { color:var(--animal-text); font-weight:600; }
-.yard-room .yard-birth-card { display:grid; grid-template-columns:64px minmax(0,1fr); align-items:center; gap:12px; min-width:0; }
-.yard-room .yard-birth-pic { display:flex; align-items:center; justify-content:center; width:64px; height:64px; border:1px solid var(--animal-line); background:var(--animal-bg); }
-.yard-room .yard-birth-card strong { font-size:16px; font-weight:600; }
-.yard-room .yard-birth-card p { margin:4px 0 0; font-size:12px; line-height:1.6; word-break:keep-all; }
+.yard-room .yard-birth-home > summary:focus-visible { outline:2px solid var(--point,var(--d3-em,#d63f24)); outline-offset:-3px; }
 .yard-room .yard-birth-home { border-top:1px solid var(--animal-line); padding-top:8px; }
 .yard-room .yard-birth-home > summary { padding:5px 0; font-size:12px; cursor:pointer; color:var(--animal-text); }
 .yard-room .yard-birth-home .yard-recipient-form { padding-top:10px; }
@@ -385,9 +357,6 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room .yard-hero {
   --animal-line:#B5A78E; --animal-bg:#F4EBD7; --animal-text:#241C17; --animal-muted:#4C4032; --d3-t1:#241C17;
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room .yard-hero > .yard-more.yard-rehome { display:block; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room .yard-hero.is-rehomed > .yard-reclaim-actions { display:flex; flex-direction:column; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane > .yard-animal-family { grid-column:1 / -1; }
 
 /* 돌려보내기 */
 .cat-hero > .cat-home { width: 100%; justify-content: space-between; }

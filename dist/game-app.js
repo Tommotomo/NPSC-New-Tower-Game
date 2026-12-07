@@ -2952,6 +2952,26 @@ async function sendCompanionHome() {
   sfx.play(ok ? (dog ? 'bark' : 'meow') : 'click');
 }
 document.addEventListener('page-cat-home',()=>{ sendCompanionHome(); });
+// 멍냥이 방 [관리 ▾] 팝오버: 바깥을 누르거나 Esc를 누르면 닫는다.
+// 뒤뜰 창 안의 다른 단추를 눌렀다면 그 단추의 처리가 창을 다시 그리므로 여기서는 상태만 내린다.
+function closeCatMenu(redraw) {
+  if (catMore !== 'menu') return false;
+  catMore = null;
+  const host = redraw ? playWindows.get('cat') : null;
+  if (host) renderInfoWindow('cat',host);
+  return true;
+}
+document.addEventListener('click',event => {
+  if (catMore !== 'menu' || event.target.closest?.('.yard-pet-managewrap')) return;
+  const inYard = event.target.closest?.('[data-act]')?.closest('.play-window[data-panel="cat"]');
+  closeCatMenu(!inYard);
+},true);
+document.addEventListener('keydown',event => {
+  if (event.key !== 'Escape' || !closeCatMenu(true)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  document.querySelector('.play-window[data-panel="cat"] .yard-pet-manage')?.focus({preventScroll:true});
+},true);
 
 document.addEventListener('click',async event => {
   if (document.documentElement.classList.contains('d3-scenery') && !event.target.closest('[data-act="d3-scenery"]')) {
@@ -3908,7 +3928,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'cat-sub') {
-    catSub = id === 'duties' ? 'duties' : 'family';
+    catSub = ['duties','codex'].includes(id) ? id : 'family';
     sfx.play('click');
     const host = playWindows.get('cat');
     if (host) renderInfoWindow('cat',host);
