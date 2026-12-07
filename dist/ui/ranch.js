@@ -50,10 +50,30 @@ const LAND_SPOTS = [[272,184],[348,204],[424,190],[494,214],[304,252],[386,272],
 const POND_SPOTS = [[82,228],[132,240],[172,224],[110,268],[142,276]];
 // 당번 강아지 · 고양이가 앉는 자리(32px 칸의 왼쪽 위). 우리 당번은 벤치 곁, 축사 당번은 축사 앞, 마구간 당번은 울타리 문 곁.
 const DUTY_SPOTS = {
-  coop:[[122,126],[22,126],[228,118]],
-  barn:[[376,128],[430,136],[484,128]],
-  stable:[[306,84],[222,88]],
+  coop:[122,126],
+  barn:[376,128],
+  stable:[306,84],
 };
+// 창을 연 동안 시설별로 한 당번만 보여 준다. 실제 배치와 효과는 저장 상태를 그대로 쓴다.
+const ranchDutyPreviews=new Map();
+export function resetRanchDutyPreview() {
+  ranchDutyPreviews.clear();
+}
+
+function pickRanchDutyPreview(state,zone,candidates) {
+  const saveKey=state.id || state;
+  let choices=ranchDutyPreviews.get(saveKey);
+  if (!choices) ranchDutyPreviews.set(saveKey,choices=new Map());
+  if (!candidates.length) {
+    choices.delete(zone);
+    return null;
+  }
+  const previous=choices.get(zone);
+  const pick=candidates.find(candidate=>candidate.pid===previous)
+    || candidates[Math.floor(Math.random()*candidates.length)];
+  choices.set(zone,pick.pid);
+  return pick;
+}
 const inZone=(zones,x,y)=>zones.some(([a,b,c,d])=>x>=a && x<=c && y>=b && y<=d);
 // 그림 칸의 왼쪽 위 좌표 ↔ 발끝(연못은 몸 가운데).
 const footOf=(x,y,size,swim)=>swim ? [x+size/2,y+size*.6] : [x+size/2,y+size-4];
@@ -232,16 +252,19 @@ function pastureScene(state,view,pickUid) {
   }).join('');
 
   let dutyCount=0;
-  const petNodes=Object.keys(DUTY_SPOTS).map(zone=>(view.duties[zone] || []).map((pid,i)=>{
-    const entry=animalEntry(state,pid);
-    if (!entry) return '';
-    dutyCount++;
-    const [x,y]=DUTY_SPOTS[zone][i%DUTY_SPOTS[zone].length];
-    return `<span class="yard-duty-cat" style="left:${x}px;top:${y}px;z-index:${y+32}" title="${h(catDisplayName(state,pid)+' · '+RANCH_FACILITIES[zone].label+' 당번 · '+CAT_FAMILIES[entry.family].label)}">
+  const petNodes=Object.keys(DUTY_SPOTS).map(zone=>{
+    const candidates=[...new Set(view.duties[zone] || [])]
+      .map(pid=>({pid,entry:animalEntry(state,pid)})).filter(candidate=>candidate.entry);
+    dutyCount+=candidates.length;
+    const chosen=pickRanchDutyPreview(state,zone,candidates);
+    if (!chosen) return '';
+    const {pid,entry}=chosen;
+    const [x,y]=DUTY_SPOTS[zone];
+    return `<span class="yard-duty-cat" data-ranch-duty="${h(pid)}" data-ranch-duty-zone="${h(zone)}" style="left:${x}px;top:${y}px;z-index:${y+32}" title="${h(catDisplayName(state,pid)+' · '+RANCH_FACILITIES[zone].label+' 당번 · '+CAT_FAMILIES[entry.family].label)}">
       ${catSprite(entry.sheet,{size:32,pose:'sit'})}
       <span class="cat-nest-name">${h(catDisplayName(state,pid))}</span>
     </span>`;
-  }).join('')).join('');
+  }).join('');
 
   return `<section class="cat-nest yard-field yard-ranch-scene" aria-label="목장 방목장">
     <div class="cat-nest-scroll">
@@ -365,6 +388,17 @@ function animalCard(state,view,a) {
         <p class="is-muted">${horse ? '효과' : '생산'} · ${h(sp.produceLabel)}${horse && view.travelReduction ? ' −'+Math.round(view.travelReduction*100)+'%' : ''}</p>
       </div>
     </div>
+    <details class="ranch-rename">
+      <summary>이름 바꾸기</summary>
+      <form data-ranch-rename="${h(a.uid)}">
+        <label for="ranch-name-${h(a.uid)}">새 이름</label>
+        <div class="ranch-rename-row">
+          <input id="ranch-name-${h(a.uid)}" type="text" name="ranch-name" maxlength="20" required value="${h(a.name)}" autocomplete="off" aria-describedby="ranch-name-help-${h(a.uid)}"${off}>
+          <button type="button" class="cat-btn is-primary" data-act="ranch-rename" data-id="${h(a.uid)}"${off}><span>이름 저장</span></button>
+        </div>
+        <p id="ranch-name-help-${h(a.uid)}" class="ranch-rename-note">${h(blocked || '1~20자 · 이름은 언제든 다시 바꿀 수 있어요.')}</p>
+      </form>
+    </details>
     <div class="yard-hero-acts yard-plot-acts">${acts}</div>
   </section>`;
 }

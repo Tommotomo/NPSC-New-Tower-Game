@@ -6,6 +6,7 @@ import {
   RANCH_RECIPES,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
 } from './ranch-data.js';
 import {RANCH_SHEETS} from './ranch-sheets.js';
+import {pickRanchName} from './ranch-names.js';
 import {animalEntry,catDuties,catDisplayName,catRoster} from './cats.js';
 import {elapsedWorldDays} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
@@ -25,6 +26,21 @@ function hashSeed(text) {
 
 const ranch = state=>state?.tower?.yard?.ranch || null;
 const yard = state=>state?.tower?.yard || null;
+const livestockNameSeed = (state,a)=>String(state?.id || '')+'/ranch-name/'+a.uid+'/'+a.species+'/'+a.breed;
+const validLivestockName = name=>typeof name==='string' && name.length>=1 && name.length<=20 && !/[\p{C}<>]/u.test(name);
+
+// 예전 자동 이름은 품종 id 자체였다. 저장·되돌리기 기록은 건드리지 않고 같은 개체에는 늘 같은 이름을 보인다.
+// 직접 붙인 이름은 품종 id와 같더라도 nameCustom으로 구분한다.
+export function livestockDisplayName(state,a) {
+  if (!a) return '';
+  if (a.nameCustom!==true && a.name===ranchBreed(a.species,a.breed)?.id) {
+    return pickRanchName('legacy/ranch-name/'+a.uid+'/'+a.species+'/'+a.breed);
+  }
+  return a.name;
+}
+function newLivestockName(state,a) {
+  return pickRanchName(livestockNameSeed(state,a),(ranch(state)?.animals || []).map(other=>livestockDisplayName(state,other)));
+}
 
 function pushLog(state,text) {
   const y=yard(state);
@@ -76,6 +92,7 @@ function validAnimal(a) {
   if (!plain(a) || typeof a.uid!=='string' || a.uid.length<2 || a.uid.length>24) return false;
   if (!ranchBreed(a.species,a.breed)) return false;
   if (typeof a.name!=='string' || a.name.length<1 || a.name.length>20) return false;
+  if (a.nameCustom!==undefined && typeof a.nameCustom!=='boolean') return false;
   if (!whole(a.bornAt) || !whole(a.lastProduceAt) || !whole(a.boost)) return false;
   if (!(Number.isSafeInteger(a.fedDay) && a.fedDay>=-1)) return false;
   if (a.shearedAt!==undefined && !whole(a.shearedAt)) return false;
@@ -189,6 +206,7 @@ export function animalStatus(state,a) {
   const sheet=isBaby ? breedInfo.baby : (sheared && breedInfo.sheared ? breedInfo.sheared : breedInfo.sheet);
   return {
     ...a,
+    name:livestockDisplayName(state,a),
     speciesLabel:sp.label,
     facility:sp.facility,
     spriteType:sp.sprite,
@@ -260,7 +278,7 @@ export function ranchPromptContext(state) {
   if (horses.length) {
     const mount=horses[0];
     const tack=(mount.tack?.bridle || mount.tack?.saddle) ? '·마구 장착' : '';
-    parts.push('마구간 말 '+mount.name+'('+mount.breed+tack+')');
+    parts.push('마구간 말 '+livestockDisplayName(state,mount)+'('+mount.breed+tack+')');
   }
   if (r.animals.length) parts.push('목장 가축 '+r.animals.length+'마리');
   if (r.incubator) parts.push('부화기에서 공룡·용 알이 자라는 중');
@@ -335,17 +353,34 @@ export function adoptLivestock(state,species,breed,name=null) {
   if (facilityAnimals(state,sp.facility).length>=cap) return {ok:false,reason:RANCH_FACILITIES[sp.facility].label+' 자리가 가득 찼어.'};
   const cost=sp.price+(b.rareFloor ? 25 : 0);
   if ((state.field?.coins || 0)<cost) return {ok:false,reason:'동화 '+cost+'닢이 필요해.'};
+  const custom=typeof name==='string' ? name.normalize('NFC').trim() : '';
+  if (custom && !validLivestockName(custom)) return {ok:false,reason:'이름은 1~20자로 적고, 제어문자와 < >는 빼 줘.'};
   state.field.coins-=cost;
   const now=nowMinutes(state);
   const uid='r'+hashSeed(species+'/'+breed+'/'+now+'/'+r.animals.length).toString(36).slice(0,7);
-  const label=(typeof name==='string' && name.trim()) ? name.trim().slice(0,16) : b.id;
-  const rec={uid,species,breed,name:label,bornAt:now,lastProduceAt:now,boost:0,fedDay:-1};
+  const label=custom || newLivestockName(state,{uid,species,breed});
+  const rec={uid,species,breed,name:label,...(custom ? {nameCustom:true} : {}),bornAt:now,lastProduceAt:now,boost:0,fedDay:-1};
   if (species==='horse') rec.tack={bridle:false,saddle:false};
   r.animals.push(rec);
   const key=species+'/'+breed;
   if (!r.codex.includes(key)) r.codex.push(key);
-  pushLog(state,RANCH_FACILITIES[sp.facility].label+'에 '+sp.label+'('+b.id+')을 들였다.');
+  pushLog(state,RANCH_FACILITIES[sp.facility].label+'에 '+label+'('+sp.label+')을 들였다.');
   return {ok:true,animal:rec};
+}
+
+export function renameLivestock(state,uid,name) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const a=ranch(state)?.animals.find(animal=>animal.uid===uid);
+  if (!a) return {ok:false,reason:'목장에 없는 동물이야.'};
+  const next=typeof name==='string' ? name.normalize('NFC').trim() : '';
+  if (!validLivestockName(next)) return {ok:false,reason:'이름은 1~20자로 적고, 제어문자와 < >는 빼 줘.'};
+  const before=livestockDisplayName(state,a);
+  a.name=next;
+  a.nameCustom=true;
+  const message=before+'의 이름을 '+next+'(으)로 바꿨다.';
+  pushLog(state,message);
+  return {ok:true,message,animal:a};
 }
 
 // ------------------------------------------------------------------ 먹이 · 수확 · 마구 · 부화 · 가공
@@ -459,7 +494,7 @@ export function equipHorseTack(state,uid,kind) {
   const itemId=kind==='bridle' ? 'item.ranch.bridle' : 'item.ranch.saddle';
   if (!useItem(state,itemId,1)) return {ok:false,reason:(kind==='bridle' ? '가죽 굴레' : '여행용 안장')+'가 필요해.'};
   a.tack[kind]=true;
-  pushLog(state,a.name+'에게 '+(kind==='bridle' ? '가죽 굴레' : '여행용 안장')+'을 채웠다.');
+  pushLog(state,livestockDisplayName(state,a)+'에게 '+(kind==='bridle' ? '가죽 굴레' : '여행용 안장')+'을 채웠다.');
   return {ok:true};
 }
 
@@ -490,12 +525,12 @@ export function claimIncubation(state) {
   if (facilityAnimals(state,'coop').length>=facilityCapacity(state,'coop')) return {ok:false,reason:'작은 우리에 빈 자리가 없어.'};
   const breed=r.incubator.breed;
   const uid='d'+hashSeed('dino/'+breed+'/'+now+'/'+r.animals.length).toString(36).slice(0,7);
-  const rec={uid,species:'dino',breed,name:breed,bornAt:now,lastProduceAt:now,boost:0,fedDay:-1};
+  const rec={uid,species:'dino',breed,name:newLivestockName(state,{uid,species:'dino',breed}),bornAt:now,lastProduceAt:now,boost:0,fedDay:-1};
   r.animals.push(rec);
   const key='dino/'+breed;
   if (!r.codex.includes(key)) r.codex.push(key);
   r.incubator=null;
-  pushLog(state,'부화기에서 공룡·용('+breed+')이 깨어났다!');
+  pushLog(state,'부화기에서 '+rec.name+'(공룡·용)이 깨어났다!');
   return {ok:true,animal:rec};
 }
 

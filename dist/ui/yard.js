@@ -21,8 +21,14 @@ const ART = './assets/yard/';
 const BEDS = [[31,96],[85,96],[31,136],[85,136],[139,96],[193,96],[139,136],[193,136]];
 // 뒤뜰 일을 맡은 고양이가 앉는 자리(2배 좌표).
 const DUTY_SPOTS = {
-  fetch:[10,212,6],lead:[512,212,2],hunter:[10,278,6],lap:[512,278,2],curious:[150,124,0],charm:[300,124,0],
+  fetch:[10,212,6],lead:[512,212,2],hunter:[10,278,6],lap:[512,278,2],
 };
+const gardenDutyPreviews = new Map();
+
+// 창을 새로 열 때만 다시 고른다. 게임의 당번 배치와 보너스는 손대지 않는 화면용 기록이다.
+export function resetGardenDutyPreview() {
+  gardenDutyPreviews.clear();
+}
 // 작물 그림: Fantasy Crops 시트(224×128). 16px 칸, 한 줄에 작물 둘(각 7칸: 자라는 5단계 · 시듦 · 거둔 모습).
 // 우리 작물(GARDEN_CROPS 순서) → 시트의 작물 번호(0~15, 줄마다 왼쪽·오른쪽).
 const CROP_ART = [9,8,0,11,2,7,14,6,13,5,15,12,3,8,4,1,10,11,12,1,14,7];
@@ -85,12 +91,32 @@ function bedMarkup(plot,selected) {
   </button>`;
 }
 
-function dutyCats(state) {
+function gardenDutyPreview(state) {
   const duties=catDuties(state);
-  return Object.entries(DUTY_SPOTS).map(([family,[x,y,dir]])=>{
-    const cat=duties[family];
-    if (!cat || (family==='curious' && !labOpen(state))) return '';
-    return `<span class="yard-duty-cat" style="left:${x}px;top:${y}px;z-index:${y}" title="${h(cat.name+' · '+DUTY_TEXT[family])}">
+  const candidates=new Map(GARDEN_HELPERS.flatMap(([family])=>duties[family] ? [[duties[family].id,{family,cat:duties[family]}]] : []));
+  const key=state?.id ?? '';
+  let preview=gardenDutyPreviews.get(key);
+  if (!candidates.size) {
+    if (preview) preview.ids=[];
+    return [];
+  }
+  if (!preview) {
+    preview={count:1+Math.floor(Math.random()*Math.min(3,candidates.size)),ids:[]};
+    gardenDutyPreviews.set(key,preview);
+  }
+  // 동행·분양·당번 교체로 빠진 아이만 보충하고, 여전히 유효한 선택은 계속 보인다.
+  const ids=preview.ids.filter(id=>candidates.has(id));
+  const pool=[...candidates.keys()].filter(id=>!ids.includes(id));
+  const count=Math.min(preview.count,candidates.size);
+  while (ids.length<count) ids.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  preview.ids=ids;
+  return ids.map(id=>candidates.get(id));
+}
+
+function dutyCats(state) {
+  return gardenDutyPreview(state).map(({family,cat})=>{
+    const [x,y,dir]=DUTY_SPOTS[family];
+    return `<span class="yard-duty-cat" data-pet-id="${h(cat.id)}" data-duty="${family}" style="left:${x}px;top:${y}px;z-index:${y}" title="${h(cat.name+' · '+DUTY_TEXT[family])}">
       ${catSprite(cat.sheet,{size:32,pose:'sit',dir})}<span class="cat-nest-name">${h(cat.name)}</span></span>`;
   }).join('');
 }
