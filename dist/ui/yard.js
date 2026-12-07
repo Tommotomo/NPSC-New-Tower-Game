@@ -12,7 +12,7 @@ import {LAB_PROJECTS} from '../game/lab-data.js';
 import {GARDEN_CROPS,WATER_MINUTES,YARD_LAB_FLOOR} from '../game/yard-data.js';
 import {RANCH_OPEN_FLOOR} from '../game/ranch-data.js';
 import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
-import {ranchView} from './ranch.js';
+import {ranchView,syncRanchStage} from './ranch.js';
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
@@ -231,11 +231,12 @@ function gardenView(state,selected,sub='seeds') {
   </div>`;
 }
 
-// 텃밭 · 연구실이 이미 열려 있으면 장면(.cat-nest)은 그대로 두고 바뀐 곳만 갈아 끼운다.
-// 칸 · 구역을 고르거나 서브 탭 · 걸러 보기를 바꿀 때 지도가 깜빡이지 않고, 누른 단추의 초점과 창 스크롤도 그대로 남는다.
+// 텃밭 · 연구실 · 목장이 이미 열려 있으면 장면(.cat-nest)은 그대로 두고 바뀐 곳만 갈아 끼운다.
+// 칸 · 구역 · 가축을 고르거나 서브 탭 · 걸러 보기를 바꿀 때 지도가 깜빡이지 않고, 누른 단추의 초점과 창 스크롤도 그대로 남는다.
+// 목장은 걸어 다니던 가축이 제자리에서 계속 걷도록 무대를 따로 맞춘다(syncRanchStage).
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
-  const room=['.yard-garden','.yard-lab'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  const room=['.yard-garden','.yard-lab','.yard-ranch'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
   if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;
@@ -251,12 +252,14 @@ export function patchYardSurface(surface,html) {
   if (Boolean(cur.pane.querySelector(':scope>.yard-notice'))!==Boolean(next.pane.querySelector(':scope>.yard-notice'))) return false;
   const active=document.activeElement;
   const focusKey=active && surface.contains(active) && active.dataset?.act
-    ? `[data-act="${active.dataset.act}"]`+(active.dataset.id!==undefined ? `[data-id="${CSS.escape(active.dataset.id)}"]` : '')+(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')
+    ? `[data-act="${active.dataset.act}"]`+(active.dataset.id!==undefined ? `[data-id="${CSS.escape(active.dataset.id)}"]` : '')
+      +(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')+(active.dataset.kind ? `[data-kind="${CSS.escape(active.dataset.kind)}"]` : '')
     : '';
   const focusInNest=Boolean(focusKey && cur.nest.contains(active));
   // 장면: 칸 수가 같으면 바뀐 칸만, 다르면(말풍선이 생기는 등) 무대 안쪽만 바꾼다.
   const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
-  if (curKids.length===nextKids.length) {
+  if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
+  else if (curKids.length===nextKids.length) {
     curKids.forEach((kid,index)=>{ if (kid.outerHTML!==nextKids[index].outerHTML) kid.replaceWith(nextKids[index]); });
   } else cur.stage.replaceChildren(...nextKids);
   // 왼쪽 열의 나머지와 오른쪽 열, 탭 바 · 상태 띠.
@@ -400,10 +403,10 @@ function labView(state,zonePick,filterPick='all') {
   </div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',labFilter='all',ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',labFilter='all',ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='all',ranchSelected=null}={}) {
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const body=tab==='garden' ? gardenView(state,plot,gardenSub)
-    : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked})
+    : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked,facility:ranchFacility,selected:ranchSelected})
       : tab==='lab' ? labView(state,zone,labFilter)
         : catWindowView(state,{selected,tab:list,species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
   return `<div class="yard-window">${tabs(state,tab)}${body}</div>`;

@@ -220,7 +220,7 @@ const fieldTabs = new Set(['quests','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
-let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'pasture', ranchCodex = 'chicken', ranchPicked = [];
+let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'all', ranchSelected = null;
 startCatNest();
 startRanchPasture();
 let journalTab = 'log';
@@ -1942,7 +1942,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
@@ -3934,13 +3934,18 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('cat',host);
     return;
   }
-  if (action === 'ranch-pet') {
-    reactRanchActor(button);
+  if (action === 'ranch-pet' || action === 'ranch-select' || action === 'ranch-facility') {
+    // 방목장의 가축을 누르면 쓰다듬으면서 그 가축을 고른다. 타일은 고르기만, 시설 단추는 걸러 보기.
+    if (action === 'ranch-pet') reactRanchActor(button);
+    if (action === 'ranch-facility') ranchFacility = ['coop','barn','stable'].includes(id) ? id : 'all';
+    else ranchSelected = id || null;
     sfx.play('click');
+    const host = playWindows.get('cat');
+    if (host) renderInfoWindow('cat',host);
     return;
   }
   if (action === 'ranch-sub' || action === 'ranch-codex-sp' || action === 'ranch-pet-toggle') {
-    if (action === 'ranch-sub') ranchSub = ['pasture','crew','process','codex'].includes(id) ? id : 'pasture';
+    if (action === 'ranch-sub') ranchSub = ['process','codex'].includes(id) ? id : 'crew';
     else if (action === 'ranch-codex-sp') ranchCodex = id || 'chicken';
     else if (action === 'ranch-pet-toggle') {
       ranchPicked = ranchPicked.includes(id) ? ranchPicked.filter(x=>x!==id) : [...ranchPicked, id].slice(-4);
@@ -3982,14 +3987,14 @@ document.addEventListener('click',async event => {
     'cat-nest-play':next=>{const result=nestPlay(next);if (!result.ok) throw new Error(result.reason);return result.note;},
     'ranch-upgrade':next=>{const r=upgradeFacility(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
     'ranch-buy-hay':next=>{const r=buyHay(next,5);if (!r.ok) throw new Error(r.reason);return '목장 건초·모이 5개를 샀다.';},
-    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);return r.animal.name+'을 목장에 들였다.';},
+    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility='all';return r.animal.name+'을 목장에 들였다.';},
     'ranch-feed':next=>{const r=feedLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '먹이를 나눠 줬다.';},
     'ranch-feed-all':next=>{const r=feedAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.fed+'마리에게 먹이를 줬다.';},
     'ranch-harvest':next=>{const r=harvestLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '생산품을 거뒀다.';},
     'ranch-harvest-all':next=>{const r=harvestAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.count+'마리의 생산품을 거뒀다.';},
     'ranch-tack':next=>{const r=equipHorseTack(next,id,button.dataset.kind);if (!r.ok) throw new Error(r.reason);return '마구를 장착했다.';},
     'ranch-incubate':next=>{const r=startIncubation(next);if (!r.ok) throw new Error(r.reason);return '부화기에 공룡·용 알을 넣었다.';},
-    'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);return '공룡·용('+r.animal.breed+')이 깨어났다!';},
+    'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility='all';return '공룡·용('+r.animal.breed+')이 깨어났다!';},
     'ranch-process':next=>{const r=processRanchRecipe(next,id);if (!r.ok) throw new Error(r.reason);return '목장 가공품 '+r.count+'개를 만들었다.';},
     'ranch-duty-add':next=>{const r=assignDutyPet(next,id,button.dataset.pet);if (!r.ok) throw new Error(r.reason);return '목장 당번을 배치했다.';},
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},

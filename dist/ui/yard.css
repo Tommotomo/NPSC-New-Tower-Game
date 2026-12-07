@@ -124,8 +124,8 @@ html[data-theme="day"] .yard-window {
 .yard-pane .yard-lab-scene .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background-size: 552px 336px; background-color: #4b3322; }
 .yard-pane .yard-garden-scene .cat-nest-scroll { height: 336px; background: #b0c25a; }
 .yard-pane .yard-garden-scene .cat-nest-stage { width: 552px; height: 368px; margin-top: -24px; background-size: 552px 368px; background-color: #b0c25a; }
-.yard-pane .yard-ranch-scene .cat-nest-scroll { height: 336px; background: #6b964d; }
-.yard-pane .yard-ranch-scene .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background: linear-gradient(180deg, #88b566 0%, #73a352 65%, #649246 100%); }
+.yard-pane .yard-ranch-scene .cat-nest-scroll { height: 336px; background: #afc259; }
+.yard-pane .yard-ranch-scene .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background-size: 552px 336px; background-color: #afc259; image-rendering: pixelated; }
 /* 고양이·강아지 방: 위에서 내려다본 방 그림(552×336)이 창 폭을 꽉 채운다. 남는 바탕은 방 테두리 나무색. */
 .yard-pane .cat-nest[data-species] .cat-nest-scroll { height: 336px; background: #9e7565; }
 .yard-pane .cat-nest[data-species] .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background-size: 552px 336px; background-color: #9e7565; }
@@ -495,12 +495,74 @@ html[data-theme="day"] .yard-window {
 .yard-tile.is-unknown .yard-tile-text b { color: var(--pet-t2); }
 .yard-tile-blank { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid var(--pet-ls); background: rgba(0, 0, 0, .5); }
 
+/* 목장 A안: 방목장을 걷는 가축 · 시설 걸러 보기와 가축 타일 · 부화기 | 가축 카드 · [당번 · 파견대 | 가공 · 분양 | 도감] */
+.ranch-actor { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; }
+.ranch-actor .ranch-sprite { display: block; }
+.ranch-actor .cat-nest-name { top: calc(100% + 1px); }
+.ranch-actor.is-selected .cat-nest-name { color: #ffb37e; }
+.ranch-actor.is-selected::after {
+  content: ""; position: absolute; left: 50%; top: -9px; width: 0; height: 0; margin-left: -6px;
+  border: 6px solid transparent; border-top: 8px solid var(--point, #d63f24); border-bottom: 0; filter: drop-shadow(0 1px 0 #1b1f22); pointer-events: none;
+}
+.ranch-actor:focus-visible { outline: 2px solid var(--point, #d63f24); outline-offset: 2px; }
+.ranch-pop { position: absolute; left: 50%; top: -16px; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); pointer-events: none; white-space: nowrap; }
+.ranch-empty-note { position: absolute; left: 330px; top: 210px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); white-space: nowrap; }
+.ranch-herd .yard-head { min-height: 26px; }
+.ranch-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ranch-tile {
+  position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); font: 12px/1.3 var(--field-type, inherit); color: var(--ink-primary, #161a1e);
+}
+.ranch-tile-pic { flex: none; width: 32px; height: 32px; overflow: hidden; }
+.ranch-tile-text { display: flex; flex-direction: column; min-width: 0; }
+.ranch-tile-text b, .ranch-tile-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ranch-tile-text small { font-size: 10.5px; color: var(--ink-muted, #69737e); }
+.ranch-tile-flag { margin-left: auto; flex: none; padding: 0 4px; font: normal 700 10px/15px var(--field-type, inherit); background: var(--point, #d63f24); color: #fff; }
+.ranch-tile:hover { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
+.ranch-tile.is-selected { border-color: var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .08)); }
+.ranch-incubator { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px dashed var(--border-hair, rgba(24, 30, 36, .2)); font-size: 11.5px; }
+.ranch-hero-pic { display: flex; align-items: center; justify-content: center; padding: 0; }
+.yard-pet-subtabs.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ranch-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ranch-group + .ranch-group { padding-top: 10px; border-top: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); }
+.ranch-group > h4 { margin: 0; }
+.ranch-picks, .ranch-sends, .ranch-chips, .ranch-synergy { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
+.ranch-pick, .ranch-chips > button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 8px; cursor: pointer;
+  border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); background: var(--bg-elevated, #eef1f4); font: 11.5px var(--field-type, inherit); color: var(--ink-primary, #161a1e);
+}
+.ranch-pick small, .ranch-chips > button span { color: var(--ink-muted, #69737e); }
+.ranch-pick[aria-pressed="true"], .ranch-chips > button[aria-selected="true"] { border-color: var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); }
+.ranch-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.ranch-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); font-size: 11.5px; }
+.ranch-row.is-ready { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
+.ranch-row-pic { flex: none; width: 32px; height: 32px; overflow: hidden; }
+.ranch-row-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+.ranch-row-main small { color: var(--ink-muted, #69737e); }
+.ranch-row-side { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 60%; }
+.ranch-badge { padding: 1px 6px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--yard-ok) 55%, transparent); background: var(--yard-ok-bg); color: var(--yard-ok); font: 700 10.5px/16px var(--field-type, inherit); }
+.ranch-badge:disabled { cursor: default; opacity: .6; }
+.ranch-recipes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.ranch-recipe {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 6px 8px; text-align: left; cursor: pointer;
+  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); font: 11.5px/1.35 var(--field-type, inherit); color: var(--ink-primary, #161a1e);
+}
+.ranch-recipe b, .ranch-recipe small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ranch-recipe small { font-size: 10.5px; color: var(--ink-muted, #69737e); }
+.ranch-recipe:hover:enabled { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
+.ranch-recipe:disabled { cursor: default; opacity: .5; }
+.ranch-breeds { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.ranch-breed { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 8px 4px 6px; text-align: center; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); }
+.ranch-breed b { max-width: 100%; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ranch-breed small { font-size: 10px; line-height: 1.3; color: var(--ink-muted, #69737e); }
+.ranch-breed.is-unknown { border-style: dashed; background: none; }
+
 /* 창을 좁히면 한 열로 접는다 */
 @container (max-width: 520px) {
   .yard-hero, .yard-plot-head { grid-template-columns: 64px minmax(0, 1fr); }
   .yard-hero-acts.yard-plot-acts { grid-column: auto; }
   .yard-hero-acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .yard-zone-grid, .yard-tiles, .yard-pet-duty-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yard-zone-grid, .yard-tiles, .yard-pet-duty-group ul, .ranch-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-tab { flex-direction: column; gap: 2px; }
   .yard-status-acts { margin-left: 0; }
   .yard-pet-hero-top { gap: 10px; }

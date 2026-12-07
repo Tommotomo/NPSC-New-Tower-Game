@@ -233,6 +233,49 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   const codexHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'codex',ranchCodex:'chicken'});
   assert.ok(codexHtml.includes('1 / 122 품종') && codexHtml.includes('Orpington') && codexHtml.includes('???'));
 
+  // 목장 A안: 왼쪽(방목장 그림 · 시설 걸러 보기 · 가축 타일 · 부화기) / 오른쪽(가축 카드 · 서브 탭 3개)
+  const left=pastureHtml.indexOf('class="yard-pet-left"'), right=pastureHtml.indexOf('class="yard-pet-right"');
+  assert.ok(pastureHtml.includes('class="yard-pane is-pet-layout is-ranch-layout"') && left>0 && right>left);
+  for (const part of ['ranch-pasture-stage','class="yard-block ranch-herd"','class="ranch-tiles"','class="ranch-incubator"']) {
+    const at=pastureHtml.indexOf(part);
+    assert.ok(at>left && at<right,part+' belongs to the left column');
+  }
+  for (const part of ['class="yard-hero yard-plot ranch-hero"','class="yard-pet-subtabs is-three"','data-act="ranch-sub" data-id="crew" aria-selected="true"']) {
+    assert.ok(pastureHtml.indexOf(part)>right,part+' belongs to the right column');
+  }
+  assert.ok(pastureHtml.includes("background-image:url('./assets/yard/ranch.png')"),'the pasture uses the pixel-art map');
+  assert.ok(fs.existsSync(path.resolve('dist/assets/yard/ranch.png')));
+  // 방목장의 가축은 눌러서 고르고, 타일과 카드가 같은 가축을 가리킨다.
+  const hen=state.tower.yard.ranch.animals[0];
+  assert.ok(pastureHtml.includes(`class="ranch-actor is-selected" data-act="ranch-pet" data-id="${hen.uid}" data-ranch-actor="${hen.uid}"`));
+  assert.ok(pastureHtml.includes(`class="ranch-tile is-selected" data-act="ranch-select" data-id="${hen.uid}"`));
+  assert.ok(pastureHtml.includes('<strong>꼬꼬</strong><span>Orpington</span>'));
+  assert.ok(pastureHtml.includes(`data-act="ranch-harvest" data-id="${hen.uid}" disabled title="아직 새끼야."`));
+  assert.ok(/data-act="ranch-feed" data-id="[^"]+" disabled title="목장 건초·모이가 부족해\."/u.test(pastureHtml));
+  // 처음 서는 자리는 풀밭 안(연못 · 축사 · 울타리 밖)이다.
+  const spot=/data-ranch-actor="[^"]+"[^>]*data-size="(\d+)" data-x="(-?\d+)" data-y="(-?\d+)"/u.exec(pastureHtml);
+  const footX=Number(spot[2])+Number(spot[1])/2, footY=Number(spot[3])+Number(spot[1])-4;
+  assert.ok(footX>=226 && footX<=522 && footY>=108 && footY<=312,`spawn foot ${footX},${footY}`);
+  // 시설 걸러 보기: 고른 시설의 가축만 타일로, 짓기 · 증축 단추는 그 시설을 골랐을 때.
+  assert.ok(pastureHtml.includes('data-act="ranch-facility" data-id="all" aria-pressed="true">전체 1<'));
+  assert.ok(pastureHtml.includes('>작은 우리 1/4<') && pastureHtml.includes('>큰 축사 미건설<'));
+  assert.ok(!pastureHtml.includes('data-act="ranch-upgrade"'));
+  const barnHtml=backyardWindowView(state,{tab:'ranch',ranchFacility:'barn'});
+  assert.ok(barnHtml.includes('data-act="ranch-upgrade" data-id="barn"><span>짓기 (100닢)</span>'));
+  assert.ok(!barnHtml.includes('class="ranch-tile') && barnHtml.includes('아직 짓지 않았다'));
+  assert.ok(barnHtml.includes('<strong>가축이 없다</strong>'),'no barn animal to show, so the card is empty');
+  assert.ok(barnHtml.includes('data-ranch-actor='),'the pasture still shows every animal');
+  // 서브 탭은 고른 것 하나만 그린다.
+  assert.ok(crewHtml.includes('목장 구역 당번') && !crewHtml.includes('오늘의 가축 분양'));
+  assert.ok(processHtml.includes('오늘의 가축 분양') && processHtml.includes('data-act="ranch-process" data-id="chicken-mayo"') && !processHtml.includes('목장 구역 당번'));
+  assert.ok(codexHtml.includes('class="ranch-breed is-unknown"') && codexHtml.includes('data-act="ranch-codex-sp" data-id="chicken" aria-selected="true"'));
+  const app=fs.readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
+  assert.ok(/action === 'ranch-pet' \|\| action === 'ranch-select' \|\| action === 'ranch-facility'/u.test(app));
+  assert.ok(app.includes("ranchSub = ['process','codex'].includes(id) ? id : 'crew'"));
+  assert.ok(app.includes('ranchPicked,ranchFacility,ranchSelected})'));
+  const yardJs=fs.readFileSync(new URL('../dist/ui/yard.js',import.meta.url),'utf8');
+  assert.ok(yardJs.includes("if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);"),'the pasture keeps walking through re-renders');
+
   // 멍냥이 방 A안 레이아웃 · 목장 당번 배지 · 뒤뜰/목장 12성향 2그룹 검증
   assert.equal(assignDutyPet(state,'coop','bori').ok,true);
   const dogHtml=backyardWindowView(state,{tab:'dogs',catSub:'duties'});
