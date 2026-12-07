@@ -78,7 +78,8 @@ import {guildWindowTitle,guildWindowView,setRescueActionsOpen} from './ui/guild.
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay} from './game/cats.js';
-import {animalEntry, callAnimal, catDisplayName, releaseCat, renameCat, sendAnimalHome} from './game/cats.js';
+import {animalEntry, callAnimal, catDisplayName, releaseCat, renameCat, sendAnimalHome,
+  rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
 import {
   buildFallbackLetter,
   cachedMailBody,
@@ -3885,7 +3886,7 @@ document.addEventListener('click',async event => {
   if (action === 'cat-select' || action === 'cat-tab' || action === 'yard-tab' || action === 'yard-plot') {
     catMore = null;
     if (action === 'cat-select') catSelected = id;
-    else if (action === 'cat-tab') catTab = id === 'all' ? 'all' : 'owned';
+    else if (action === 'cat-tab') catTab = ['all','collection'].includes(id) ? id : 'owned';
     else if (action === 'yard-tab') yardTab = ['cats','dogs','garden','lab'].includes(id) ? id : 'cats';
     else yardPlot = Number(id) || 0;
     const knownAnimal = action === 'cat-select' && !button.classList.contains('is-unknown');
@@ -3922,6 +3923,33 @@ document.addEventListener('click',async event => {
   }
   if (action === 'cat-call' || action === 'cat-home') {
     await moveCompanion(action === 'cat-call' ? id : null);
+    return;
+  }
+  if (['cat-rehome','cat-reclaim','cat-breed-start','cat-breed-cancel','cat-birth-keep','cat-birth-rehome'].includes(action)) {
+    const form = button.closest('form');
+    const value = name => form?.querySelector(`[name="${name}"]`)?.value ?? '';
+    const recipient = {kind:value('recipient-kind'),name:value('recipient-name')};
+    const parents = [value('parent-a'),value('parent-b')];
+    let result;
+    const ok = await update(next => {
+      result = action === 'cat-rehome' ? rehomeAnimal(next,id,recipient)
+        : action === 'cat-reclaim' ? reclaimAnimal(next,id)
+        : action === 'cat-breed-start' ? startAnimalBreeding(next,...parents)
+        : action === 'cat-breed-cancel' ? cancelAnimalBreeding(next)
+        : claimAnimalBirth(next,action === 'cat-birth-rehome' ? recipient : null);
+      if (!result?.ok) throw new Error(result?.reason || '동물 가족 기록을 다시 확인해 줘.');
+    });
+    if (ok) {
+      catMore = null;
+      if (['cat-rehome','cat-birth-rehome'].includes(action)) catTab = 'collection';
+      else if (['cat-reclaim','cat-birth-keep'].includes(action)) catTab = 'owned';
+      if (['cat-rehome','cat-reclaim','cat-birth-keep','cat-birth-rehome'].includes(action)) catSelected = result.id || id;
+      const animal = catSelected && animalEntry(state,catSelected);
+      if (animal) yardTab = animal.species === 'dog' ? 'dogs' : 'cats';
+      show();
+      showToast('동물 가족',result.note || '가족 기록을 갱신했어.');
+    }
+    sfx.play('click');
     return;
   }
   if (action === 'cat-release') {
@@ -4307,6 +4335,14 @@ document.addEventListener('keydown',event => {
   }
 });
 document.addEventListener('submit',async event => {
+  const animalFormAction = event.target.matches?.('[data-cat-rehome]') ? 'cat-rehome'
+    : event.target.matches?.('[data-cat-birth-rehome]') ? 'cat-birth-rehome'
+    : event.target.matches?.('[data-cat-breed-start]') ? 'cat-breed-start' : null;
+  if (animalFormAction) {
+    event.preventDefault();
+    event.target.querySelector(`[data-act="${animalFormAction}"]`)?.click();
+    return;
+  }
   if (event.target.matches?.('[data-cat-rename]')) {
     event.preventDefault();
     event.target.querySelector('[data-act="cat-rename"]')?.click();

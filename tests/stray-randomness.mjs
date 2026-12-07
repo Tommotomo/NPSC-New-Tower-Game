@@ -91,7 +91,7 @@ for (const species of SPECIES_IDS) {
 
   test(`${species}: all names, temperaments, talents and favourite foods remain available`, () => {
     const seen = census()[species];
-    assert.deepEqual(sorted(seen.names), sorted(STRAY_NAMES[species]), 'all 40 species names');
+    assert.deepEqual(sorted(seen.names), sorted(STRAY_NAMES[species]), 'all registered species names');
     assert.deepEqual(sorted(seen.tempers), sorted(STRAY_TEMPERS), 'all 10 temperaments');
     assert.deepEqual(sorted(seen.skills), sorted(CATS.map(entry => entry.id)), 'all 18 talents');
     assert.deepEqual(sorted(seen.foods), sorted(STRAY_FOODS.map(food => food.id)), 'all 6 foods');

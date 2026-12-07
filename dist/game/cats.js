@@ -8,6 +8,8 @@
 //   signs   구역 고양이의 흔적이 있는 층 {고양이 id:층}
 //   playDay 둥지 애교냥과 마지막으로 논 게임 날짜(없으면 아직 안 놀았다)
 //   adoptAt 종마다 마지막으로 새 식구를 데려온 누적 게임 분 {cat?,dog?}(없으면 제한 없음)
+//   homes   분양한 동물의 전체 기록 + recipient, at. 다시 데려올 때도 같은 개체다.
+//   breeding 부모 두 마리와 미리 정한 새끼 한 마리. 기다린 뒤 직접 맞이한다.
 import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,
   SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,coatLabel,knownSheet} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
@@ -27,6 +29,9 @@ const DAY = 24*60;
 const NAME_LIMIT = 12;
 // 새 고양이는 게임 시간으로 이틀에 한 마리만 뒤뜰에 데려온다.
 export const ADOPT_GAP = 2*DAY;
+export const ANIMAL_BIRTH_WAIT = 3*DAY;
+export const ANIMAL_GROWTH_WAIT = 3*DAY;
+export const ANIMAL_BREED_GAP = 7*DAY;
 const floorInfo = new Map(TOWER_FLOORS.map(f=>[f.floor,f]));
 const zoneFloors = new Map();
 for (const f of TOWER_FLOORS) {
@@ -89,30 +94,77 @@ export const validCatName = name=>typeof name==='string' && name===name.trim() &
 
 export const STRAY_ID = /^s[0-9a-z]{4,8}$/u;
 const MAX_OWNED = 200;
+const MAX_HOMES = 2000;
+const MAX_LINEAGE = 4000;
+const animalFoods = new Map([...STRAY_FOODS,...ANIMALS.map(entry=>entry.food)].map(food=>[food.id,food]));
+const animalId = id=>typeof id==='string' && (catById.has(id) || STRAY_ID.test(id));
+const recipientName = name=>typeof name==='string' && name===name.normalize('NFC').trim() && name.length>=1 && name.length<=40 && !/[\p{C}<>]/u.test(name);
+function validRecipient(recipient) {
+  return plain(recipient) && ['character','extra'].includes(recipient.kind) && recipientName(recipient.name) &&
+    (recipient.place===undefined || typeof recipient.place==='string' && /^[a-z0-9._-]{1,96}$/iu.test(recipient.place));
+}
 function validStray(rec) {
   const d=rec.stray;
   if (!STRAY_ID.test(rec.id)) return d===undefined;
   return plain(d) && Object.hasOwn(SPECIES,d.species) && knownSheet(d.sheet) && d.sheet.startsWith(d.species+'/') &&
     STRAY_NAMES[d.species].includes(d.name) && Object.hasOwn(SKILL_TEXT,d.skill) && STRAY_TEMPERS.includes(d.temper) &&
-    STRAY_FOODS.some(f=>f.id===d.food);
+    (rec.parents ? animalFoods.has(d.food) : STRAY_FOODS.some(f=>f.id===d.food));
+}
+function validAnimalRecord(rec) {
+  if (!plain(rec) || !animalId(rec.id) || !validStray(rec)) return false;
+  if (!whole(rec.points) || rec.points>1000 || !whole(rec.minutes)) return false;
+  if (!(rec.fedDay===null || whole(rec.fedDay))) return false;
+  if (!Array.isArray(rec.firsts) || rec.firsts.length>400 || new Set(rec.firsts).size!==rec.firsts.length ||
+      !rec.firsts.every(key=>typeof key==='string' && /^(?:room|boss):\d{1,3}$/u.test(key))) return false;
+  if (rec.nickname!==undefined && !validCatName(rec.nickname)) return false;
+  if (rec.bredAt!==undefined && !whole(rec.bredAt)) return false;
+  if (rec.bornAt!==undefined || rec.parents!==undefined || rec.lineage!==undefined) {
+    if (!rec.stray || !whole(rec.bornAt) || !Array.isArray(rec.parents) || rec.parents.length!==2 ||
+        new Set(rec.parents).size!==2 || !rec.parents.every(id=>animalId(id) && id!==rec.id)) return false;
+    if (!Array.isArray(rec.lineage) || rec.lineage.length>MAX_LINEAGE || new Set(rec.lineage).size!==rec.lineage.length ||
+        !rec.lineage.every(id=>animalId(id) && id!==rec.id) || !rec.parents.every(id=>rec.lineage.includes(id))) return false;
+    if (rec.bredAt!==undefined && rec.bredAt<rec.bornAt+ANIMAL_GROWTH_WAIT) return false;
+  }
+  return true;
 }
 export function validCats(c) {
   if (c===undefined) return true;
   if (!plain(c) || c.v!==1 || !Array.isArray(c.owned) || c.owned.length>MAX_OWNED) return false;
-  const ids=new Set();
+  if (c.homes!==undefined && (!Array.isArray(c.homes) || c.homes.length>MAX_HOMES)) return false;
+  const ids=new Set(), collectedIds=new Set(), records=[...c.owned,...(c.homes || [])];
   for (const rec of c.owned) {
-    if (!plain(rec) || !(catById.has(rec.id) || STRAY_ID.test(rec.id)) || ids.has(rec.id) || !validStray(rec)) return false;
+    if (!validAnimalRecord(rec) || ids.has(rec.id) || rec.recipient!==undefined || rec.at!==undefined) return false;
     ids.add(rec.id);
-    if (!whole(rec.points) || rec.points>1000 || !whole(rec.minutes)) return false;
-    if (!(rec.fedDay===null || whole(rec.fedDay))) return false;
-    if (!Array.isArray(rec.firsts) || rec.firsts.length>400 || new Set(rec.firsts).size!==rec.firsts.length ||
-        !rec.firsts.every(key=>typeof key==='string' && /^(?:room|boss):\d{1,3}$/u.test(key))) return false;
-    if (rec.nickname!==undefined && !validCatName(rec.nickname)) return false;
+  }
+  for (const rec of c.homes || []) if (!validAnimalRecord(rec) || !validRecipient(rec.recipient) || !whole(rec.at) ||
+      rec.bornAt!==undefined && rec.at<rec.bornAt) return false;
+  for (const rec of records) {
+    if (collectedIds.has(rec.id)) return false;
+    collectedIds.add(rec.id);
+  }
+  const recordById=new Map(records.map(rec=>[rec.id,rec]));
+  for (const rec of records) for (const id of rec.parents || []) {
+    const parent=recordById.get(id);
+    if (parent && (recordSpecies(parent)!==recordSpecies(rec) || parent.lineage?.includes(rec.id) ||
+        parent.bornAt!==undefined && parent.bornAt+ANIMAL_GROWTH_WAIT>rec.bornAt)) return false;
+  }
+  if (c.breeding!==undefined && c.breeding!==null) {
+    const b=c.breeding;
+    if (!plain(b) || !Array.isArray(b.parents) || b.parents.length!==2 || new Set(b.parents).size!==2 ||
+        !b.parents.every(id=>ids.has(id)) || !whole(b.start) || b.due!==b.start+ANIMAL_BIRTH_WAIT ||
+        !validAnimalRecord(b.child) || collectedIds.has(b.child.id) || c.owned.length>=MAX_OWNED ||
+        b.child.bornAt!==b.due || !b.child.parents?.every((id,index)=>id===b.parents[index]) ||
+        b.child.points!==0 || b.child.minutes!==0 || b.child.fedDay!==null || b.child.firsts.length!==0 ||
+        b.child.nickname!==undefined || b.child.bredAt!==undefined || b.child.recipient!==undefined || b.child.at!==undefined) return false;
+    const [left,right]=b.parents.map(id=>recordById.get(id));
+    if (recordSpecies(left)!==recordSpecies(right) || recordSpecies(left)!==recordSpecies(b.child) ||
+        left.bredAt!==b.start || right.bredAt!==b.start ||
+        [left,right].some(rec=>rec.bornAt!==undefined && rec.bornAt+ANIMAL_GROWTH_WAIT>b.start) || relatedAnimals(left,right)) return false;
   }
   if (c.active!==null && !(plain(c.active) && ids.has(c.active.id) && whole(c.active.since))) return false;
   if (!plain(c.uses) || !(Number.isSafeInteger(c.uses.day) && c.uses.day>=-1) || !plain(c.uses.counts) ||
-      !Object.entries(c.uses.counts).every(([id,n])=>ids.has(id) && whole(n) && n<=10)) return false;
-  if (!plain(c.watched) || !Object.entries(c.watched).every(([id,w])=>(catById.has(id) || STRAY_ID.test(id)) && !ids.has(id) && plain(w) &&
+      !Object.entries(c.uses.counts).every(([id,n])=>collectedIds.has(id) && whole(n) && n<=10)) return false;
+  if (!plain(c.watched) || !Object.entries(c.watched).every(([id,w])=>animalId(id) && !collectedIds.has(id) && plain(w) &&
       whole(w.count) && w.count<WATCH_GOAL && (w.allyDay===undefined || whole(w.allyDay)))) return false;
   if (c.playDay!==undefined && !whole(c.playDay)) return false;
   if (c.adoptAt!==undefined && !(plain(c.adoptAt) && Object.entries(c.adoptAt).every(([k,n])=>Object.hasOwn(SPECIES,k) && whole(n)))) return false;
@@ -130,20 +182,29 @@ const cats = state=>state?.tower?.cats || null;
 const nowMinutes = state=>state?.clock?.elapsedMinutes ?? 0;
 const today = state=>elapsedWorldDays(nowMinutes(state));
 const own = (state,id)=>cats(state)?.owned.find(rec=>rec.id===id) || null;
+const homed = (state,id)=>cats(state)?.homes?.find(rec=>rec.id===id) || null;
+const collected = (state,id)=>own(state,id) || homed(state,id);
+const collection = state=>[...(cats(state)?.owned || []),...(cats(state)?.homes || [])];
+const recordSpecies = rec=>rec?.stray?.species || catById.get(rec?.id)?.species;
+const ancestors = rec=>new Set([rec.id,...(rec.parents || []),...(rec.lineage || [])]);
+function relatedAnimals(left,right) {
+  const known=ancestors(left);
+  return [...ancestors(right)].some(id=>known.has(id));
+}
 const owns = (state,id)=>(state.items?.[id] || 0)>0;
 
 // 떠돌이 생김새를 명부 항목과 같은 모양으로 펼친다.
 function strayEntry(id,d,label='떠돌이') {
   const base=catById.get(d.skill);
   return {id,species:d.species,skill:d.skill,name:d.name,coat:coatLabel(d.sheet),sheet:d.sheet,family:base.family,temper:d.temper,
-    talent:SKILL_TEXT[d.skill],limit:base.limit,food:STRAY_FOODS.find(f=>f.id===d.food),home:{kind:'stray',label},stray:true};
+    talent:SKILL_TEXT[d.skill],limit:base.limit,food:animalFoods.get(d.food),home:{kind:'stray',label},stray:true};
 }
 // 이름 있는 동물·데려온 떠돌이·지금 여기 와 있는 떠돌이를 같은 모양으로 돌려준다.
 export function animalEntry(state,id) {
   const named=catById.get(id);
   if (named) return named;
-  const rec=own(state,id);
-  if (rec?.stray) return strayEntry(id,rec.stray);
+  const rec=collected(state,id);
+  if (rec?.stray) return strayEntry(id,rec.stray,rec.bornAt!==undefined ? '둥지에서 태어난 식구' : '떠돌이');
   const here=strayHere(state);
   return here?.id===id ? here : null;
 }
@@ -174,15 +235,16 @@ export function adoptWaitText(minutes) {
   return ((days ? days+'일 ' : '')+(rest || !days ? rest+'시간' : '')).trim();
 }
 const adoptBlock = (state,species)=>{
+  if ((cats(state)?.owned.length || 0)+(cats(state)?.breeding ? 1 : 0)>=MAX_OWNED) return '둥지가 가득 찼어. 먼저 다른 가족에게 분양해 줘.';
   const wait=adoptWait(state,species);
   return wait ? '둥지에 새 식구가 적응 중이야. 다음 '+SPECIES[species].label+'는 '+adoptWaitText(wait)+' 뒤에 데려올 수 있어.' : '';
 };
 
-export const catDisplayName = (state,id)=>own(state,id)?.nickname || animalEntry(state,id)?.name || '';
+export const catDisplayName = (state,id)=>collected(state,id)?.nickname || animalEntry(state,id)?.name || '';
 export const nestOpen = state=>Boolean(state?.tower?.clearedFloors?.includes(NEST_FLOOR));
 
 export function catBond(state,id) {
-  const rec=own(state,id), c=cats(state);
+  const rec=collected(state,id), c=cats(state);
   if (!rec) return 0;
   const running=c.active?.id===id ? Math.max(0,nowMinutes(state)-c.active.since) : 0;
   return Math.min(BOND_MAX,rec.points+Math.floor((rec.minutes+running)/DAY));
@@ -249,7 +311,7 @@ function setActive(s,id) {
 }
 function adopt(s,entry) {
   const c=cats(s), id=entry.id;
-  if (own(s,id)) return;
+  if (collected(s,id) || c.owned.length+(c.breeding ? 1 : 0)>=MAX_OWNED) return;
   c.owned.push({id,points:0,fedDay:null,firsts:[],minutes:0,
     ...(entry.stray ? {stray:{species:entry.species,sheet:entry.sheet,name:entry.name,skill:entry.skill,temper:entry.temper,food:entry.food.id}} : {})});
   c.adoptAt={...(plain(c.adoptAt) ? c.adoptAt : {}),[entry.species]:nowMinutes(s)};
@@ -308,7 +370,7 @@ export function sendAnimalHome(state) {
 // 놓아준 동물은 명부에서 빠지고 원래 살던 곳으로 돌아간다(떠돌이는 다시 떠난다). 정과 첫 기록은 사라진다.
 export function releaseCat(state,id) {
   const c=cats(state);
-  if (!own(state,id)) return false;
+  if (!own(state,id) || c.breeding?.parents.includes(id)) return false;
   if (c.active?.id===id) c.active=null;
   c.owned=c.owned.filter(rec=>rec.id!==id);
   delete c.uses.counts[id];
@@ -324,6 +386,176 @@ export function renameCat(state,id,name) {
   if (next===animalEntry(state,id).name) delete rec.nickname;
   else rec.nickname=next;
   return {ok:true};
+}
+
+// ------------------------------------------------------------------ 분양과 새 식구
+
+function familyBlock(state) {
+  const block=windowBlock(state);
+  if (block) return block;
+  if (!cats(state) || !nestOpen(state)) return '먼저 0층 동물 둥지를 열어 줘.';
+  if (!safeSpot(state) || (placeFloor(state) ?? 0)>0) return '동물 가족은 0층이나 마을의 안전한 곳에서 돌봐 줘.';
+  return '';
+}
+const animalAdult = (state,rec)=>rec.bornAt===undefined || nowMinutes(state)>=rec.bornAt+ANIMAL_GROWTH_WAIT;
+const breedWait = (state,rec)=>rec.bredAt===undefined ? 0 : Math.max(0,rec.bredAt+ANIMAL_BREED_GAP-nowMinutes(state));
+function breedingCandidate(state,rec) {
+  const block=familyBlock(state);
+  if (block) return block;
+  if (!animalAdult(state,rec)) return '새끼는 태어난 뒤 게임 시간 3일 동안 자라야 해.';
+  if (catBond(state,rec.id)<3) return '부모가 될 동물은 정이 3 이상이어야 해.';
+  const wait=breedWait(state,rec);
+  if (wait) return '부모가 충분히 쉬려면 '+adoptWaitText(wait)+' 더 필요해.';
+  return '';
+}
+function rehomeState(state,id) {
+  const block=familyBlock(state);
+  if (block) return {ok:false,reason:block};
+  if (!own(state,id)) return {ok:false,reason:'내가 돌보고 있는 동물만 분양할 수 있어.'};
+  if (cats(state).breeding?.parents.includes(id)) return {ok:false,reason:'새끼를 기다리는 부모야. 먼저 계획을 취소하거나 새끼를 맞이해 줘.'};
+  if ((cats(state).homes?.length || 0)>=MAX_HOMES) return {ok:false,reason:'분양 기록이 가득 찼어. 먼저 맡긴 동물을 다시 데려와 줘.'};
+  return {ok:true};
+}
+function reclaimState(state,id) {
+  const block=familyBlock(state);
+  if (block) return {ok:false,reason:block};
+  if (!homed(state,id)) return {ok:false,reason:'분양 기록에 없는 동물이야.'};
+  const c=cats(state);
+  if (c.owned.length+(c.breeding ? 1 : 0)>=MAX_OWNED) return {ok:false,reason:'둥지가 가득 찼어. 먼저 다른 가족에게 분양해 줘.'};
+  return {ok:true};
+}
+function readRecipient(state,input) {
+  if (!plain(input)) return null;
+  const recipient={kind:input.kind,name:typeof input.name==='string' ? input.name.normalize('NFC').trim() : ''};
+  if (input.place!==undefined) recipient.place=input.place;
+  else if (typeof state.place==='string') recipient.place=state.place;
+  if (!validRecipient(recipient) || recipient.name===state.player?.name?.normalize('NFC').trim()) return null;
+  return recipient;
+}
+function familyReceipt(state,action,id,note,extra={}) {
+  state.log.push({id:globalThis.crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,text:note,
+    animalFamily:{action,id,...extra}});
+  if (state.field) state.field.revision++;
+  return {ok:true,id,note,...(extra.name ? {name:extra.name,petName:extra.name} : {}),
+    ...(extra.recipient ? {recipient:extra.recipient,recipientName:extra.recipient.name} : {})};
+}
+export function rehomeAnimal(state,id,recipient) {
+  const check=rehomeState(state,id);
+  if (!check.ok) return check;
+  const target=readRecipient(state,recipient);
+  if (!target) return {ok:false,reason:'분양받을 다른 인물의 이름을 1~40자로 적어 줘.'};
+  const c=cats(state), name=catDisplayName(state,id);
+  if (c.active?.id===id) bank(state);
+  const rec=own(state,id);
+  c.owned=c.owned.filter(row=>row.id!==id);
+  c.homes=[...(c.homes || []),{...rec,recipient:target,at:nowMinutes(state)}];
+  delete c.watched[id];
+  return familyReceipt(state,'rehome',id,josa(name,'을','를')+' '+target.name+'에게 분양했다. 원하면 다시 데려올 수 있다.',{name,recipient:target});
+}
+export function reclaimAnimal(state,id) {
+  const check=reclaimState(state,id);
+  if (!check.ok) return check;
+  const c=cats(state), name=catDisplayName(state,id), {recipient,at,...rec}=homed(state,id);
+  c.homes=c.homes.filter(row=>row.id!==id);
+  c.owned.push(rec);
+  return familyReceipt(state,'reclaim',id,recipient.name+'에게 맡겼던 '+josa(name,'을','를')+' 다시 데려왔다. 이름과 정은 그대로 이어진다.',{name,recipient});
+}
+function startBreedingState(state) {
+  const block=familyBlock(state);
+  if (block) return {ok:false,reason:block};
+  const c=cats(state);
+  if (c.breeding) return {ok:false,reason:'이미 새끼 한 마리를 기다리고 있어.'};
+  if (c.owned.length>=MAX_OWNED) return {ok:false,reason:'새 식구가 지낼 자리가 없어. 먼저 다른 가족에게 분양해 줘.'};
+  return {ok:true};
+}
+function nextChild(state,left,right,start) {
+  const parents=[left.id,right.id], lineage=[...new Set([...ancestors(left),...ancestors(right)])];
+  if (lineage.length>MAX_LINEAGE) return null;
+  const key=String(state.id)+'/birth/'+parents.join('/')+'/'+start;
+  const occupied=new Set([...collection(state).map(rec=>rec.id),...lineage]);
+  let id;
+  for (let attempt=0;attempt<=MAX_OWNED+MAX_HOMES+MAX_LINEAGE;attempt++) {
+    id='s'+hashSeed(key+'/id/'+attempt).toString(36).padStart(6,'0');
+    if (!occupied.has(id)) break;
+    id=null;
+  }
+  if (!id) return null;
+  const entries=parents.map(parent=>animalEntry(state,parent)), species=entries[0].species;
+  const pick=(part,values)=>values[strayIndex(key,part,values.length)];
+  return {id,points:0,fedDay:null,firsts:[],minutes:0,bornAt:start+ANIMAL_BIRTH_WAIT,parents,lineage,
+    stray:{species,sheet:pick('sheet',entries).sheet,skill:pick('skill',entries).skill,food:pick('food',entries).food.id,
+      name:pick('name',STRAY_NAMES[species]),temper:pick('temper',STRAY_TEMPERS)}};
+}
+export function startAnimalBreeding(state,leftId,rightId) {
+  const check=startBreedingState(state);
+  if (!check.ok) return check;
+  const left=own(state,leftId), right=own(state,rightId);
+  if (!left || !right || leftId===rightId) return {ok:false,reason:'함께 돌보는 서로 다른 부모 두 마리를 골라 줘.'};
+  if (recordSpecies(left)!==recordSpecies(right)) return {ok:false,reason:'같은 종의 부모 두 마리를 골라 줘.'};
+  for (const rec of [left,right]) {
+    const reason=breedingCandidate(state,rec);
+    if (reason) return {ok:false,reason};
+  }
+  if (relatedAnimals(left,right)) return {ok:false,reason:'혈연관계가 없는 부모 두 마리를 골라 줘.'};
+  const start=nowMinutes(state), child=nextChild(state,left,right,start);
+  if (!child) return {ok:false,reason:'이 부모 조합의 가족 기록을 더 늘릴 수 없어.'};
+  left.bredAt=start;right.bredAt=start;
+  cats(state).breeding={parents:[leftId,rightId],start,due:start+ANIMAL_BIRTH_WAIT,child};
+  const names=[catDisplayName(state,leftId),catDisplayName(state,rightId)];
+  return familyReceipt(state,'breeding',child.id,names.join(' · ')+'의 새끼 한 마리를 기다리기로 했다. 게임 시간 3일 뒤 직접 맞이할 수 있다.',
+    {parents:[leftId,rightId],parentNames:names,due:start+ANIMAL_BIRTH_WAIT});
+}
+export function cancelAnimalBreeding(state) {
+  const block=familyBlock(state);
+  if (block) return {ok:false,reason:block};
+  const c=cats(state), breeding=c.breeding;
+  if (!breeding) return {ok:false,reason:'기다리고 있는 새끼가 없어.'};
+  c.breeding=null;
+  return familyReceipt(state,'cancel-breeding',breeding.child.id,'새끼를 기다리던 계획을 취소했다. 부모는 예정대로 충분히 쉰다.',{parents:[...breeding.parents]});
+}
+function claimBirthState(state) {
+  const block=familyBlock(state);
+  if (block) return {ok:false,reason:block};
+  const b=cats(state).breeding;
+  if (!b) return {ok:false,reason:'기다리고 있는 새끼가 없어.'};
+  const wait=Math.max(0,b.due-nowMinutes(state));
+  return wait ? {ok:false,reason:'새 식구를 맞이하려면 '+adoptWaitText(wait)+' 더 기다려 줘.'} : {ok:true};
+}
+export function claimAnimalBirth(state,recipient=null) {
+  const check=claimBirthState(state);
+  if (!check.ok) return check;
+  const target=recipient===null ? null : readRecipient(state,recipient);
+  if (recipient!==null && !target) return {ok:false,reason:'분양받을 다른 인물의 이름을 1~40자로 적어 줘.'};
+  const c=cats(state), b=c.breeding;
+  if (target && (c.homes?.length || 0)>=MAX_HOMES) return {ok:false,reason:'분양 기록이 가득 찼어. 먼저 맡긴 동물을 다시 데려와 줘.'};
+  if (!target && c.owned.length>=MAX_OWNED) return {ok:false,reason:'새 식구가 지낼 자리가 없어. 먼저 다른 가족에게 분양해 줘.'};
+  const child=structuredClone(b.child), name=child.stray.name;
+  if (collected(state,child.id)) return {ok:false,reason:'이미 맞이한 동물이야.'};
+  if (target) c.homes=[...(c.homes || []),{...child,recipient:target,at:nowMinutes(state)}];
+  else c.owned.push(child);
+  c.breeding=null;
+  const parents=[...child.parents], parentNames=parents.map(id=>catDisplayName(state,id));
+  return familyReceipt(state,'birth',child.id,parentNames.join(' · ')+'의 새끼 '+josa(name,'을','를')+' 맞이했다.'+
+    (target ? ' '+target.name+'에게 분양했으며, 원하면 다시 데려올 수 있다.' : ' 새 식구는 둥지에서 지낸다.'),
+    {name,parents,parentNames,bornAt:child.bornAt,...(target ? {recipient:target} : {})});
+}
+export function animalFamilyView(state,{species}={}) {
+  const c=cats(state), roster=catRoster(state).filter(row=>!species || row.species===species);
+  const candidates=roster.filter(row=>row.owned).map(row=>{
+    const rec=own(state,row.id), reason=breedingCandidate(state,rec);
+    return {...row,adult:animalAdult(state,rec),eligible:!reason,reason,cooldownMinutes:breedWait(state,rec)};
+  });
+  const homes=roster.filter(row=>row.recipient).map(row=>({...row,reclaim:reclaimState(state,row.id)}));
+  const b=c?.breeding;
+  let breeding=null;
+  if (b && (!species || recordSpecies(b.child)===species)) {
+    const child=animalRosterRow(state,strayEntry(b.child.id,b.child.stray,'새 식구를 기다리는 중'),b.child);
+    breeding={id:b.child.id,species:recordSpecies(b.child),parents:b.parents.map(id=>({id,name:catDisplayName(state,id)})),
+      start:b.start,due:b.due,remainingMinutes:Math.max(0,b.due-nowMinutes(state)),child,
+      canClaim:claimBirthState(state),canCancel:familyBlock(state) ? {ok:false,reason:familyBlock(state)} : {ok:true}};
+  }
+  return {homes,breeding,candidates,collectedCount:collection(state).filter(rec=>!species || recordSpecies(rec)===species).length,
+    ownedCount:candidates.length,canStart:startBreedingState(state),ownedLimit:MAX_OWNED,homeLimit:MAX_HOMES};
 }
 
 // ------------------------------------------------------------------ 장소
@@ -393,14 +625,14 @@ function strayIndex(key, part, count) {
 
 export function strayHere(state,minutes=nowMinutes(state)) {
   const c=cats(state);
-  if (!c?.owned.length || !nestOpen(state)) return null;
+  if (!c || !c.owned.length && !c.homes?.length || !nestOpen(state)) return null;
   const kind=strayKind(state);
   if (!kind) return null;
   const key=String(state.id ?? '')+'/stray/'+state.place+'/'+Math.floor(minutes/VISIT_SLOT);
   const roll=part=>hashSeed(key+'/'+part);
   if (roll('here')%100>=STRAY_CHANCE[kind]) return null;
   const id='s'+roll('id').toString(36).padStart(6,'0');
-  if (own(state,id)) return null;
+  if (collected(state,id)) return null;
   const pick=(part,values)=>values[strayIndex(key,part,values.length)];
   const species=pick('species',['cat','dog']);
   const sheets=SPECIES[species].sheets;
@@ -410,15 +642,15 @@ export function strayHere(state,minutes=nowMinutes(state)) {
     food:pick('food',STRAY_FOODS).id},strayLabel(state));
 }
 
-const ownsSpecies = (state,species)=>Boolean(cats(state)?.owned.some(rec=>animalEntry(state,rec.id)?.species===species));
+const ownsSpecies = (state,species)=>collection(state).some(rec=>recordSpecies(rec)===species);
 
 // 지금 이 장소에서 만날 수 있는, 아직 데려오지 않은 동물. 이름 있는 동물 다음에 떠돌이.
 export function catsHere(state) {
   const c=cats(state);
-  if (!c || !c.owned.length || !nestOpen(state) || insideRoom(state)) return [];
+  if (!c || !c.owned.length && !c.homes?.length || !nestOpen(state) || insideRoom(state)) return [];
   const floor=placeFloor(state);
   const named=ANIMALS.filter(entry=>{
-    if (own(state,entry.id) || !catVisiting(state,entry.id)) return false;
+    if (collected(state,entry.id) || !catVisiting(state,entry.id)) return false;
     // 첫 강아지(첫 고양이)를 고르기 전에는 0층 개집(바구니)의 세 마리를 따로 보여 준다.
     if (entry.home.kind==='starter') return state.place==='tower0' && ownsSpecies(state,entry.species);
     if (entry.home.kind==='town') return state.place===entry.home.place;
@@ -433,6 +665,8 @@ export function catsHere(state) {
 export function catWhereabouts(state,id) {
   const entry=animalEntry(state,id), c=cats(state);
   if (!entry) return '';
+  const home=homed(state,id);
+  if (home) return home.recipient.name+'의 집에서 지내는 중 · 다시 데려오기 가능';
   if (entry.home.kind==='stray') return entry.home.label;
   if (entry.home.kind!=='zone') return entry.home.label+' · 이따금 들른다';
   const boss=zoneBossFloor(entry.home.zone);
@@ -482,7 +716,7 @@ function act(state,verb,spec) {
 
 function starterActions(state,species) {
   const dog=species==='dog';
-  return (dog ? STARTER_DOGS : STARTER_CATS).map(id=>{
+  return (dog ? STARTER_DOGS : STARTER_CATS).filter(id=>!collected(state,id)).map(id=>{
     const entry=catById.get(id), family=CAT_FAMILIES[entry.family].label, kind=entry.coat+' '+speciesWord(entry);
     return act(state,'adopt-'+id,{minutes:15,adoptEvent:'cat-adopt-'+id,
       label:(dog ? '개집에서 꼬리치는 ' : '숲에서 따라온 ')+josa(entry.name,'을','를')+' 데려간다 (15분 · '+kind+' · '+family+')',
@@ -492,6 +726,7 @@ function starterActions(state,species) {
       prose:dog ? '개집 앞에 쪼그려 앉자 '+josa(entry.name,'이','가')+' 먼저 달려와 손바닥을 핥는다. 남은 두 마리는 개집 앞에서 꼬리만 흔든다.'
         : '바구니 앞에 쪼그려 앉자 '+josa(entry.name,'이','가')+' 먼저 다가와 발등에 이마를 문지른다. 남은 두 마리는 바구니에 남아 꼬리만 흔든다.',
       receipt:(dog ? '강아지 개집 · ' : '고양이 둥지 · ')+entry.name+'('+kind+' · '+family+')를 데려가기로 했다. 재주 · '+entry.talent,
+      ...(adoptBlock(state,species) ? {blocked:adoptBlock(state,species)} : {}),
       apply:s=>{adopt(s,entry);}});
   });
 }
@@ -861,23 +1096,27 @@ export function catSceneMood(state) {
   return {id:cat.id,name:cat.name,sheet:cat.sheet,species:cat.species,stage:cat.stage.key,stageIndex,mood,line:josa(cat.name,'이','가')+' '+line};
 }
 
-// 동물 창과 둥지 화면이 읽는 요약. 이름 있는 동물 전부, 그다음 데려온 떠돌이. 지금 와 있는 떠돌이는 extra로 붙인다.
+// 수집 명부는 분양한 동물도 기억하지만 둥지·재주에 참여하는 owned와 구분한다.
+function animalRosterRow(state,entry,record=collected(state,entry.id)) {
+  const c=cats(state), rec=record, home=homed(state,entry.id), owned=Boolean(own(state,entry.id));
+  const bond=collected(state,entry.id) ? catBond(state,entry.id) : 0;
+  return {
+    id:entry.id,species:entry.species,speciesLabel:speciesWord(entry),stray:Boolean(entry.stray),
+    name:rec?.nickname || entry.name,baseName:entry.name,sheet:entry.sheet,coat:entry.coat,
+    temper:entry.temper,family:entry.family,familyLabel:CAT_FAMILIES[entry.family].label,talent:entry.talent,food:entry.food,
+    owned,collected:Boolean(collected(state,entry.id)),recipient:home?.recipient || null,at:home?.at ?? null,
+    active:c?.active?.id===entry.id,bond,stage:bondStage(bond),
+    fedToday:rec?.fedDay===today(state),status:owned ? catTalentStatus(state,entry.id) : '',
+    where:catWhereabouts(state,entry.id),watched:c?.watched[entry.id]?.count || 0,
+    bornAt:rec?.bornAt ?? null,parents:[...(rec?.parents || [])],adult:rec ? animalAdult(state,rec) : true,
+    rehome:owned ? rehomeState(state,entry.id) : {ok:false,reason:'내가 돌보고 있는 동물만 분양할 수 있어.'},
+  };
+}
+// 이름 있는 동물 전부, 그다음 내 둥지와 다른 집의 떠돌이. 지금 와 있는 떠돌이는 extra로 붙인다.
 export function catRoster(state,{extra=[]}={}) {
-  const c=cats(state);
-  const activeId=c?.active?.id || null;
-  const strays=(c?.owned || []).filter(rec=>rec.stray).map(rec=>animalEntry(state,rec.id));
-  return [...ANIMALS,...strays,...extra.filter(entry=>entry && !own(state,entry.id))].map(entry=>{
-    const rec=own(state,entry.id);
-    const bond=rec ? catBond(state,entry.id) : 0;
-    return {
-      id:entry.id,species:entry.species,speciesLabel:speciesWord(entry),stray:Boolean(entry.stray),
-      name:rec ? catDisplayName(state,entry.id) : entry.name,baseName:entry.name,sheet:entry.sheet,coat:entry.coat,
-      temper:entry.temper,family:entry.family,familyLabel:CAT_FAMILIES[entry.family].label,talent:entry.talent,food:entry.food,
-      owned:Boolean(rec),active:activeId===entry.id,bond,stage:bondStage(bond),
-      fedToday:rec?.fedDay===today(state),status:rec ? catTalentStatus(state,entry.id) : '',
-      where:catWhereabouts(state,entry.id),watched:c?.watched[entry.id]?.count || 0,
-    };
-  });
+  const strays=collection(state).filter(rec=>rec.stray).map(rec=>animalEntry(state,rec.id));
+  const entries=new Map([...ANIMALS,...strays,...extra.filter(entry=>entry && !collected(state,entry.id))].map(entry=>[entry.id,entry]));
+  return [...entries.values()].map(entry=>animalRosterRow(state,entry));
 }
 
 export function catNestState(state) {

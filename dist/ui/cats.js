@@ -2,9 +2,10 @@
 import {escapeHTML as h, actionButton} from './shared.js';
 import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
+import {listPartyNames} from '../game/party.js';
 import {
   activeCat,animalEntry,BOND_STAGES,catNestState,catRoster,catSceneMood,catsHere,josa,nestFeedState,SPECIES,talentLeft,talentLimit,
-  adoptWait,adoptWaitText,callState,sendHomeState,CAT_FAMILIES,VISIT_SLOT,
+  adoptWait,adoptWaitText,callState,sendHomeState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
 } from '../game/cats.js';
 
 // 그림 주소는 CSS 변수로 넘기므로, 스타일시트 기준이 아니라 문서 기준의 완전한 주소로 만든다.
@@ -150,10 +151,57 @@ function feedButton(state,row) {
   return `<button type="button" class="cat-btn" data-act="cat-feed-nest" data-id="${h(row.id)}"${check.ok ? ` title="${h(check.food.name)} · 턴을 쓰지 않음"` : ` disabled title="${h(check.reason)}"`}><span>먹이 주기 · 정 +${gain}</span>${check.ok ? '' : '<small>'+h(check.reason)+'</small>'}</button>`;
 }
 
-function heroCard(state,row,options,more) {
+const knownAnimal = row=>Boolean(row.owned || row.collected || row.recipient);
+function familyTime(minutes) {
+  const total=Math.max(0,Math.ceil(minutes || 0)), days=Math.floor(total/1440), rest=total%1440;
+  return days ? days+'일'+(rest ? ' '+hours(rest) : '') : hours(total);
+}
+function lineageText(state,row) {
+  if (!row.parents?.length) return '';
+  const roster=catRoster(state);
+  return (row.parents || []).map(id=>{
+    const parent=roster.find(entry=>entry.id===id);
+    return parent?.name || animalEntry(state,id)?.name || '이름 미상';
+  }).join(' · ');
+}
+function recipientForm(state,{id,action='cat-rehome',check={ok:true},birth=false}) {
+  const formKey=action+'-'+id, listId=formKey+'-names';
+  const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : check.ok ? '' : check.reason;
+  return `<form class="yard-recipient-form" ${birth ? 'data-cat-birth-rehome' : 'data-cat-rehome'}="${h(id)}">
+    <div class="yard-recipient-fields">
+      <label for="${h(formKey)}-kind">받는 사람
+        <select id="${h(formKey)}-kind" name="recipient-kind"><option value="character">도시록 인물</option><option value="extra">마을 사람·엑스트라</option></select>
+      </label>
+      <label for="${h(formKey)}-name">이름 또는 역할
+        <input id="${h(formKey)}-name" name="recipient-name" list="${h(listId)}" maxlength="40" required placeholder="예: 남라온 / 종문성 제빵사" autocomplete="off">
+      </label>
+    </div>
+    <datalist id="${h(listId)}">${listPartyNames(state.player.name).map(name=>`<option value="${h(name)}"></option>`).join('')}</datalist>
+    <p class="yard-animal-note">도시록 인물은 목록에서 고르고, 마을 사람은 이름이나 역할을 적어 주세요. 분양 후에도 수집기록에 남으며 다시 데려올 수 있어요.</p>
+    <div class="yard-animal-form-foot"><button type="button" class="cat-btn is-primary" data-act="${action}" data-id="${h(id)}"${blocked ? ' disabled' : ''}><span>분양하기</span></button>${blocked ? `<p class="yard-animal-note" role="status">${h(blocked)}</p>` : ''}</div>
+  </form>`;
+}
+function rehomedHero(state,row) {
+  const check=row.reclaim || {ok:false,reason:'수집기록에서 다시 확인해 주세요.'};
+  const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : check.ok ? '' : check.reason;
+  const parents=lineageText(state,row);
+  return `<section class="yard-hero is-rehomed" aria-label="${h(row.name)}의 수집기록">
+    <div class="yard-hero-pic">${catSprite(row.sheet,{size:48,pose:'look',label:row.name+' · '+row.coat})}</div>
+    <div class="yard-hero-info">
+      <div class="yard-hero-name"><strong>${h(row.name)}</strong><span>${h(row.coat+' '+row.speciesLabel)}</span></div>
+      <div class="yard-chips">${chip('새 가족과 지내는 중')}${chip(row.familyLabel,'sub')}</div>
+      <p>받는 사람 · <b>${h(row.recipient?.name || '새 가족')}</b>${row.recipient?.kind==='extra' ? ' · 마을 사람' : ' · 도시록 인물'}</p>
+      ${parents ? `<p class="is-muted">부모 · ${h(parents)}</p>` : ''}
+      <p class="is-muted">방에 있는 동물 수에는 포함되지 않아요.</p>
+    </div>
+    <div class="yard-reclaim-actions"><button type="button" class="cat-btn is-primary" data-act="cat-reclaim" data-id="${h(row.id)}"${blocked ? ' disabled' : ''}><span>다시 데려오기</span></button>${blocked ? `<p class="yard-animal-note">${h(blocked)}</p>` : ''}</div>
+  </section>`;
+}
+function heroCard(state,row,options,more,family) {
   if (!row) return '';
-  const known=row.owned;
+  const known=knownAnimal(row);
   const word=row.speciesLabel;
+  if (!row.owned && row.recipient) return rehomedHero(state,row);
   if (!known) {
     return `<section class="yard-hero is-unknown" aria-label="아직 못 만난 ${h(word)}">
       <div class="yard-hero-pic">${catSprite(row.sheet,{size:48,pose:'sit',className:'is-silhouette'})}</div>
@@ -161,31 +209,38 @@ function heroCard(state,row,options,more) {
     </section>`;
   }
   const status=row.active ? chip('동행 중','point') : chip('방에서 쉬는 중');
+  const parents=lineageText(state,row);
+  const waitingParent=Boolean(family?.breeding?.parents.some(parent=>parent.id===row.id));
   const talents=row.active ? options.filter(option=>optionSpecies(state,option)===row.species && isTalent(actionVerb(option))) : [];
   const panel=more==='rename' ? `<form class="yard-more cat-rename" data-cat-rename="${h(row.id)}">
       <label class="sr-only" for="cat-name-${h(row.id)}">${h(row.baseName)}의 이름</label>
       <input id="cat-name-${h(row.id)}" name="cat-name" maxlength="12" value="${h(row.name)}" autocomplete="off">
       <button type="button" class="cat-btn is-primary" data-act="cat-rename" data-id="${h(row.id)}"${state.pendingReply ? ' disabled' : ''}><span>이름 바꾸기</span></button>
     </form>`
+    : more==='rehome' ? `<div class="yard-more yard-rehome"><p>${h(josa(row.name,'을','를'))} 돌봐 줄 새 가족을 정해 주세요. 이름과 정, 함께한 기록은 그대로 남아요.</p>${recipientForm(state,{id:row.id,check:row.rehome || {ok:true}})}</div>`
     : more==='release' ? `<div class="yard-more">
-      <p>${row.stray ? `${h(josa(row.name,'은','는'))} 다시 떠돌이가 되어 떠난다. 정과 첫 기록은 사라지고, 다시 만날 수 없다.`
+      <p>${waitingParent ? '새끼를 기다리는 부모는 준비를 취소하거나 새끼를 맞이한 뒤 놓아줄 수 있어요.'
+        : row.parents?.length ? `둥지에서 태어난 ${h(josa(row.name,'을','를'))} 놓아준다. 정과 첫 기록은 사라지고, 다시 만날 수 없다.`
+        : row.stray ? `${h(josa(row.name,'은','는'))} 다시 떠돌이가 되어 떠난다. 정과 첫 기록은 사라지고, 다시 만날 수 없다.`
         : `${h(josa(row.name,'은','는'))} 명부에서 빠지고 원래 살던 곳(${h(row.where.split(' · ')[0])})으로 돌아간다. 정과 첫 기록은 사라진다.`}</p>
-      <button type="button" class="cat-btn is-danger" data-act="cat-release" data-id="${h(row.id)}"${state.pendingReply ? ' disabled' : ''}><span>정말 놓아준다</span></button>
+      <button type="button" class="cat-btn is-danger" data-act="cat-release" data-id="${h(row.id)}"${state.pendingReply || waitingParent ? ' disabled' : ''}><span>정말 놓아준다</span></button>
     </div>` : '';
   return `<section class="yard-hero" aria-label="${h(row.name)}">
     <div class="yard-hero-pic">${catSprite(row.sheet,{size:48,pose:'look',label:row.name+' · '+row.coat+' '+word})}</div>
     <div class="yard-hero-info">
-      <div class="yard-hero-name"><strong>${h(row.name)}</strong><span>${h(row.coat+' '+word+' · '+row.temper+(row.stray ? ' · 떠돌이 출신' : ''))}</span></div>
+      <div class="yard-hero-name"><strong>${h(row.name)}</strong><span>${h(row.coat+' '+word+' · '+row.temper+(row.parents?.length || row.bornAt!==null && row.bornAt!==undefined ? ' · 둥지에서 태어남' : row.stray ? ' · 떠돌이 출신' : ''))}</span></div>
       <div class="yard-chips">${chip(row.familyLabel,'sub')}${chip(row.stage.label+' '+row.bond+'/'+BOND_MAX)}${status}</div>
       ${bondBar(row.bond)}
       <p>${h(row.talent)} <span class="is-muted">· ${h(row.status)}</span></p>
       <p class="is-muted">좋아하는 먹이 <b>${h(row.food.name)}</b>${row.fedToday ? ' · 오늘은 먹었다' : ''}</p>
+      ${parents ? `<p class="is-muted">부모 · ${h(parents)}${row.adult===false ? ' · 아직 어린 동물' : ''}</p>` : ''}
     </div>
     <div class="yard-hero-acts">
       ${callButton(state,row)}
       ${feedButton(state,row)}
       <div class="yard-hero-pair">
         <button type="button" class="cat-btn" data-act="cat-more" data-id="rename" aria-expanded="${more==='rename'}"><span>이름</span></button>
+        <button type="button" class="cat-btn" data-act="cat-more" data-id="rehome" aria-expanded="${more==='rehome'}"><span>분양</span></button>
         <button type="button" class="cat-btn is-danger-text" data-act="cat-more" data-id="release" aria-expanded="${more==='release'}"><span>놓아주기</span></button>
       </div>
     </div>
@@ -237,16 +292,51 @@ function rosterSection(rows,selected,tab,species) {
   const word=SPECIES[species].label;
   const owned=rows.filter(row=>row.owned);
   const named=rows.filter(row=>!row.stray);
-  const list=tab==='all' ? named : owned;
-  const tiles=list.map(row=>`<button type="button" class="yard-tile${row.id===selected ? ' is-selected' : ''}${row.owned ? '' : ' is-unknown'}" data-act="cat-select" data-id="${h(row.id)}" aria-pressed="${row.id===selected}" title="${h(row.owned ? row.name+' · '+row.familyLabel : row.where)}">
-    ${catSprite(row.sheet,{size:32,pose:'sit',className:row.owned ? '' : 'is-silhouette'})}
-    <span>${h(row.owned ? row.name : '???')}${row.active ? '<i class="yard-dot" aria-label="동행"></i>' : ''}</span>
+  const collected=rows.filter(knownAnimal);
+  const list=tab==='all' ? named : tab==='collection' ? collected : owned;
+  const tiles=list.map(row=>`<button type="button" class="yard-tile${row.id===selected ? ' is-selected' : ''}${knownAnimal(row) ? '' : ' is-unknown'}${row.recipient ? ' is-rehomed' : ''}" data-act="cat-select" data-id="${h(row.id)}" aria-pressed="${row.id===selected}" title="${h(knownAnimal(row) ? row.name+' · '+row.familyLabel : row.where)}">
+    ${catSprite(row.sheet,{size:32,pose:'sit',className:knownAnimal(row) ? '' : 'is-silhouette'})}
+    <span>${h(knownAnimal(row) ? row.name : '???')}${row.active ? '<i class="yard-dot" aria-label="동행"></i>' : ''}</span>
+    ${tab==='collection' ? `<small>${h(row.recipient ? row.recipient.name+'에게 분양' : row.active ? '동행 중' : '함께 지내는 중')}</small>` : ''}
   </button>`).join('');
   return `<section class="yard-block" aria-label="${h(word)} 목록">
-    <h3 class="yard-head">${tab==='all' ? '명부' : '함께한 '+h(word)} ${chip(tab==='all' ? named.filter(row=>row.owned).length+'/'+named.length : String(owned.length))}<span class="yard-status-gap"></span>
-      <span class="yard-seg" role="group" aria-label="목록 보기"><button type="button" data-act="cat-tab" data-id="owned" aria-pressed="${tab!=='all'}">함께한</button><button type="button" data-act="cat-tab" data-id="all" aria-pressed="${tab==='all'}">명부</button></span></h3>
-    ${list.length ? `<div class="yard-tiles">${tiles}</div>` : `<p class="yard-empty">아직 데려온 ${h(word)}가 없다.</p>`}
+    <h3 class="yard-head">${tab==='all' ? '명부' : tab==='collection' ? '수집기록' : '함께한 '+h(word)} ${chip(tab==='all' ? named.filter(knownAnimal).length+'/'+named.length : String(list.length))}<span class="yard-status-gap"></span>
+      <span class="yard-seg" role="group" aria-label="목록 보기"><button type="button" data-act="cat-tab" data-id="owned" aria-pressed="${tab==='owned'}">함께한</button><button type="button" data-act="cat-tab" data-id="all" aria-pressed="${tab==='all'}">명부</button><button type="button" data-act="cat-tab" data-id="collection" aria-pressed="${tab==='collection'}">수집기록</button></span></h3>
+    ${tab==='collection' ? '<p class="yard-animal-note">함께한 동물과 새 가족에게 분양한 동물을 모두 기억해요. 동물을 고르면 분양 정보와 다시 데려오기를 볼 수 있어요.</p>' : ''}
+    ${list.length ? `<div class="yard-tiles${tab==='collection' ? ' is-collection' : ''}">${tiles}</div>` : `<p class="yard-empty">아직 데려온 ${h(word)}가 없다.</p>`}
   </section>`;
+}
+
+function animalFamilySection(state,view,species) {
+  const word=SPECIES[species].label, breeding=view.breeding;
+  const ready=Boolean(breeding && breeding.remainingMinutes<=0);
+  const candidates=view.candidates || [], eligible=candidates.filter(row=>row.eligible);
+  const status=breeding ? ready ? '새끼가 태어났어요' : '출생까지 '+familyTime(breeding.remainingMinutes) : '준비 가능한 성체 '+eligible.length+'마리';
+  let body;
+  if (breeding) {
+    const parents=breeding.parents.map(row=>row.name).join(' · ');
+    const check=ready ? breeding.canClaim : breeding.canCancel;
+    const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : check?.ok ? '' : check?.reason || '';
+    body=ready ? `<div class="yard-birth-card">
+      <div class="yard-birth-pic">${catSprite(breeding.child.sheet,{size:32,pose:'sit',label:breeding.child.name+' · 새끼 '+word})}</div>
+      <div><strong>${h(breeding.child.name)}</strong><p>${h(breeding.child.coat)} · 새끼 ${h(word)}</p><p class="yard-animal-note">부모 · ${h(parents)}</p></div>
+    </div>
+    <div class="yard-animal-form-foot"><button type="button" class="cat-btn is-primary" data-act="cat-birth-keep" data-id="${h(breeding.id)}"${blocked ? ' disabled' : ''}><span>우리 방에서 함께 지내기</span></button>${blocked ? `<p class="yard-animal-note" role="status">${h(blocked)}</p>` : ''}</div>
+    <details class="yard-birth-home"><summary>새 가족에게 분양하기</summary>${recipientForm(state,{id:breeding.id,action:'cat-birth-rehome',check:breeding.canClaim,birth:true})}</details>`
+    : `<div class="yard-family-wait"><strong>부모 · ${h(parents)}</strong><p>새끼 ${h(word)} 한 마리를 맞이할 준비를 하고 있어요.</p><p class="yard-family-time">남은 시간 · <b>${h(familyTime(breeding.remainingMinutes))}</b></p></div>
+      <div class="yard-animal-form-foot"><button type="button" class="cat-btn" data-act="cat-breed-cancel" data-id="${h(breeding.id)}"${blocked ? ' disabled' : ''}><span>준비 취소</span></button><p class="yard-animal-note">${h(blocked || '취소해도 부모의 휴식 기간은 이어져요.')}</p></div>`;
+  } else {
+    const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : !view.canStart?.ok ? view.canStart?.reason || '지금은 새끼를 준비할 수 없어요.' : eligible.length<2 ? '조건을 갖춘 부모 두 마리가 필요해요.' : '';
+    const options=selected=>`<option value="">부모를 골라 주세요</option>${candidates.map(row=>`<option value="${h(row.id)}"${row.id===selected ? ' selected' : ''}${row.eligible ? '' : ' disabled'}>${h(row.name+' · 정 '+row.bond+(row.eligible ? '' : ' · '+(row.reason || '아직 준비되지 않음')))}</option>`).join('')}`;
+    body=`<form class="yard-breed-form" data-cat-breed-start="${species}">
+      <div class="yard-parent-fields"><label for="cat-parent-a-${species}">첫 번째 부모<select id="cat-parent-a-${species}" name="parent-a" required>${options(eligible[0]?.id)}</select></label><label for="cat-parent-b-${species}">두 번째 부모<select id="cat-parent-b-${species}" name="parent-b" required>${options(eligible[1]?.id)}</select></label></div>
+      <div class="yard-animal-form-foot"><button type="button" class="cat-btn is-primary" data-act="cat-breed-start" data-id="${species}"${blocked ? ' disabled' : ''}><span>새끼 맞이 준비</span></button>${blocked ? `<p class="yard-animal-note">${h(blocked)}</p>` : ''}</div>
+    </form>`;
+  }
+  return `<details class="yard-animal-family" data-cat-family="${species}">
+    <summary><strong>가족·새끼</strong><span>${h(status)}</span><i aria-hidden="true"></i></summary>
+    <div class="yard-animal-family-body"><p class="yard-animal-note">혈연관계가 없는 같은 종의 성체 두 마리가 각각 정 3 이상이면 준비할 수 있어요. 게임 속 3일 뒤 새끼 한 마리를 맞이하며, 직접 준비할 때만 새끼가 태어나요.</p>${body}</div>
+  </details>`;
 }
 
 // ---------------------------------------------------------------- 0층 둥지 방
@@ -382,16 +472,18 @@ export function catWindowView(state,{selected=null,tab='owned',extra='',species=
   if (!nest.open) {
     return `<div class="cat-window is-locked"><p class="cat-empty">녹종의 숲(1~10층) 원정을 마치면 0층 길드 뒤편에 뒤뜰이 열린다. 고양이 방에서는 숲에서 따라온 고양이 셋, 강아지 방에서는 개집의 강아지 셋 가운데 하나씩을 데려갈 수 있다.</p></div>`;
   }
-  const rows=catRoster(state).filter(row=>row.species===species);
+  const family=animalFamilyView(state,{species});
+  const rows=[...new Map([...catRoster(state),...(family.homes || [])].filter(row=>row.species===species).map(row=>[row.id,row])).values()];
   const pick=rows.find(row=>row.id===selected) || rows.find(row=>row.active) || rows.find(row=>row.owned) || null;
   const options=animalOptions(state);
   return `<div class="cat-window yard-room" data-species="${species}">
     ${statusStrip(state,species,options)}
     <div class="yard-pane">
       ${nestRoom(rows,nest,pick?.id,species)}
-      ${heroCard(state,pick,options,more)}
+      ${heroCard(state,pick,options,more,family)}
       ${recruitSection(state,options,species)}
       ${rosterSection(rows,pick?.id,tab,species)}
+      ${animalFamilySection(state,family,species)}
       ${extra}
     </div>
   </div>`;

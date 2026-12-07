@@ -61,6 +61,7 @@ import {advanceWorldClock, alignNarratedSceneDate, calendarDayIndex, formatWorld
 import {syncCharacterLevel,getJobView} from './job-system.js';
 import { CAMPAIGN_OPENING, campaignOpeningTitle } from './campaign-opening.js';
 import {catPromptContext} from './cats.js';
+import {animalFamilyPromptContext} from './animal-family-context.js';
 import {homePromptContext} from './home-city.js';
 
 
@@ -430,6 +431,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     })
     .filter(Boolean);
   const activePerks = partyAffinityPerks(state);
+  const animalFamily = !sheetInquiry && animalFamilyPromptContext(state,{present:roster.present,words});
   const scene = {
     adventure: expedition ? '탑 원정 · '+here.name : here.id==='bellgate' ? '탑 바깥 · '+city : city ? '탑 등반 · '+city : '선택 연습 · 연습층',
     worldTime: formatWorldClock(state),
@@ -461,6 +463,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     location: { name: here.name, region:here.region || '선택 연습 · 연습층', description: here.description, ...(inDistrict(state) ? {district: inDistrict(state).name} : {}), adjacent: travelExits(state).map(id => placeById[id].name) },
     ...(!sheetInquiry ? {floor:floorSceneContext(state),...(survey ? {discoveryAtlas:activeTowerPromptContext(state)} : {})} : {}),
     ...(!sheetInquiry && catPromptContext(state) ? {cat:catPromptContext(state)} : {}),
+    ...(animalFamily ? {animalFamily} : {}),
     ...(!sheetInquiry && homePromptContext(state) ? {homeCity:homePromptContext(state)} : {}),
     ...(mapInquiry ? {knownPlaces:state.discovered.map(id=>({name:placeById[id].name,visited:state.visited.includes(id)}))} : {}),
     progress: expedition ? {activeFloor:state.tower.activeFloor,observed:state.tower.observedFloors.includes(state.tower.activeFloor),
