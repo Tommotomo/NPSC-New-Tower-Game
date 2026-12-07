@@ -39,6 +39,7 @@ const types = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.ico': 'image/x-icon',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf',
   '.zip': 'application/zip', '.pdf': 'application/pdf', '.wasm': 'application/wasm',
+  '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.wav': 'audio/wav',
 };
 
 function encrypt(value, key, iv, path) {

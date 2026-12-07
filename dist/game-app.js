@@ -51,6 +51,7 @@ import {bindMapPanning, chartedPlace, findMapMatch, mapTravelPlan, routeButtonLa
 import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, replyTelemetry, telemetryPhase} from './ui/reply-controls.js';
 import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
+import {initMusicPlayer, musicBoxHTML} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
@@ -1447,6 +1448,7 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
       ${navButtons}
       ${notebookToggle}
       <div class="top-divider top-divider-sm" aria-hidden="true"></div>
+      ${!fault ? musicBoxHTML() : ''}
       <div class="top-util-group">
         ${settings}
         ${shortcutHelpBtn}
@@ -4432,6 +4434,8 @@ document.addEventListener('scroll',event => {
 },true);
 const headerObserver = new ResizeObserver(syncHeaderHeight);
 headerObserver.observe($('topbar'));
+// 배경 음악: 게임 페이지에 들어오면 바로 재생을 시도한다(막히면 첫 클릭에 시작). 디자인 미리보기에서는 자동으로 틀지 않는다.
+initMusicPlayer({autoplay: !designPreview});
 if (designPreview) {
   const options = document.createElement('section');
   options.id = 'design-options';
