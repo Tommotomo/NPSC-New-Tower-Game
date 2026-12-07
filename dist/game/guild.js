@@ -16,14 +16,14 @@ import {
   GUILD_BRANCHES, GUILD_VERSION, LOW_FLOOR_LINES, NAMED_RESCUES, RESCUE_BASE_CARRY_MINUTES, RESCUE_CADENCE_DAYS,
   RESCUE_ENROLL_FLOOR, RESCUE_HABITS, RESCUE_HANDOFF_MINUTES, RESCUE_JOBS, RESCUE_KINDS, RESCUE_LEDGER_MINUTES,
   RESCUE_NAMES, RESCUE_ORIGINS, RESCUE_PREFIX, RESCUE_STEP_NAMES, RESCUE_XP, ROUTE_DUE_OPTIONS, ROUTE_EFFECTS,
-  guildBranchById, guildKeepsakeFor, namedRescueById, originGift, rescueCoins, rescueKindById,
+  guildBranchById, guildKeepsakeFor, namedRescueById, originGift, rescueCoins, clearStipend, rescueKindById,
 } from './guild-data.js';
 import {regularKindById, storyExpeditionById} from './guild-expedition-data.js';
 import {validGazette} from './guild-gazette-data.js';
 
 export {GUILD_BRANCHES, RESCUE_STEP_NAMES, ROUTE_DUE_OPTIONS} from './guild-data.js';
 export const GUILD_ACTIONS = Object.freeze(['guild-register', 'guild-expedition-join', 'guild-expedition-act', 'guild-expedition-drop', 'guild-enroll', 'guild-route', 'guild-route-close',
-  'guild-rescue-accept', 'guild-rescue-step', 'guild-rescue-drop', 'guild-pin-seen', 'guild-greet']);
+  'guild-rescue-accept', 'guild-rescue-step', 'guild-rescue-drop', 'guild-pin-seen', 'guild-greet', 'guild-stipend']);
 
 const floorRows = new Map(TOWER_FLOORS.map(row => [row.floor, row]));
 const supports = new Map(zoneRouteSupports.map(([zone, passage, preserved]) => [zone, {passage, preserved}]));
@@ -98,6 +98,11 @@ export function validGuild(g) {
   if (rescue.enrolled && rescue.anchorDay === null) return false;
   if (rescue.seenPin !== null && !isRescueId(rescue.seenPin)) return false;
   if (!validActive(rescue.active)) return false;
+  if (g.stipend !== undefined) {
+    const paid = g.stipend?.paid;
+    if (!record(g.stipend) || !Array.isArray(paid) || paid.length > 200 || new Set(paid).size !== paid.length
+        || !paid.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 200)) return false;
+  }
   if (g.gazette !== undefined && !validGazette(g.gazette)) return false;
   return g.expedition === undefined || validExpedition(g.expedition);
 }
@@ -449,6 +454,16 @@ function dueLabel(state, minute) {
   return when + ' ' + String(hour).padStart(2, '0') + '시';
 }
 
+// ---------------------------------------------------------------- 공략 수당
+// 층을 처음 공략하면 귀환 장부에 수당이 쌓이고, 길드 지점 창구에서 한꺼번에 받는다. 받은 층은 guild.stipend.paid에 적는다.
+// 이 기능을 넣기 전에 공략한 층도 아직 받지 않은 층으로 센다(12월 7일, 사용자 결정: 소급).
+export function guildStipend(state) {
+  const paid = new Set(guildOf(state).stipend?.paid || []);
+  const floors = clearedFloors(state).filter(floor => !paid.has(floor));
+  const coins = floors.reduce((sum, floor) => sum + clearStipend(floor, Boolean(floorRows.get(floor)?.isZoneBoss)), 0);
+  return {floors, coins, from:floors[0] ?? null, to:floors.at(-1) ?? null, paid:paid.size};
+}
+
 // ---------------------------------------------------------------- 창구 화면 자료
 
 export function guildCounterView(state) {
@@ -464,6 +479,7 @@ export function guildCounterView(state) {
       kind:rescueKindById.get(info.kind)?.name || '', partner:info.solo ? '혼자' : info.partner, greeted:ledger.greeted.has(info.id), named:info.named || null})).reverse(),
     pairs:[...ledger.pairs.values()].map(pair => ({...pair, kindName:rescueKindById.get(pair.kind)?.name || ''})),
     returns:ledger.routes.slice(-8).reverse().map(entry => ({...entry, toName:placeName(entry.to)})),
+    stipend:guildStipend(state),
     revision:state.field?.revision ?? 0,
   };
 }
@@ -491,6 +507,17 @@ export function performGuildAction(state, {type, id, choice}) {
     g.stamps.push(branch.id);
     return {text:'길드 ' + branch.name + '에 등반패를 내밀었다. 서기가 장부에 이름을 옮겨 적고 등반패에 ' + branch.name + ' 도장을 찍는다. (등반패 도장 ' + g.stamps.length + '/' + GUILD_BRANCHES.length + ')',
       extra:{guildStamp:branch.id}};
+  }
+  if (type === 'guild-stipend') {
+    const branch = requireBranch(state);
+    const due = guildStipend(state);
+    if (!due.floors.length) throw Error('받을 공략 수당이 없어. 층을 새로 공략하면 귀환 장부에 쌓여.');
+    if (!Number.isSafeInteger(state.field.coins + due.coins)) throw Error('보유금이 저장 한도에 도달했어.');
+    state.field.coins += due.coins;
+    g.stipend = {paid:[...new Set([...(g.stipend?.paid || []), ...due.floors])].sort((a, b) => a - b)};
+    const span = due.floors.length === 1 ? due.from + '층' : due.from + '~' + due.to + '층 사이 ' + due.floors.length + '개 층';
+    return {text:'길드 ' + branch.name + ' 창구에 귀환 장부를 내밀었다. 서기가 새로 공략한 ' + span + '의 기록을 하나씩 짚어 확인하고 공략 수당을 세어 내준다. ' + formatMoney(due.coins) + '.',
+      extra:{guildStipend:{floors:due.floors.length, from:due.from, to:due.to, coins:due.coins}}};
   }
   if (type === 'guild-enroll') {
     const branch = requireBranch(state);

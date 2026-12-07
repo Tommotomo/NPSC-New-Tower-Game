@@ -11,6 +11,9 @@ export const RESCUE_HANDOFF_MINUTES = 15;
 export const RESCUE_BASE_CARRY_MINUTES = 30;
 export const RESCUE_XP = 100;
 export const rescueCoins = floor => 10 + Math.ceil(floor / 4);
+// 공략 수당: 층을 처음 공략하면 길드 귀환 장부에 쌓인다. 층 하나에 5 + 층÷2 동화, 구역 보스 층(10층마다)은 그 다섯 배.
+// 1~10층 115, 71~80층 605, 191~200층 1,445동화. 한 층에 한 번만 준다.
+export const clearStipend = (floor, zoneBoss = false) => (5 + Math.floor(floor / 2)) * (zoneBoss ? 5 : 1);
 
 // 지점. 본부는 0층 문턱도시 전체, 지부는 네 도시의 길드 구역, 출장소는 네갈래의 기존 구역이다.
 export const GUILD_BRANCHES = Object.freeze([

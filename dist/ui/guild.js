@@ -296,7 +296,8 @@ export function guildWindowView(state, {tab = 'board', pick = null} = {}) {
   }
   const tabs = `<nav class="scene-tabs guild-tabs" role="tablist" aria-label="길드 창구 갈피">${GUILD_TABS.map(([id, label]) =>
     `<button type="button" role="tab" data-act="guild-tab" data-id="${id}" aria-selected="${tab === id || (id === 'gazette' && tab === 'gazette-write')}" tabindex="${tab === id ? 0 : -1}">${label}${
-      id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}</button>`).join('')}</nav>`;
+      id === 'board' && view.rescue.pin ? `<span class="guild-tab-pin">${PIN}</span>` : ''}${
+      id === 'ledger' && view.stipend.floors.length ? '<span class="guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"></span>' : ''}</button>`).join('')}</nav>`;
   const body = tab === 'ledger' ? ledgerTab(state, view) : tab === 'gazette' ? gazetteRead(state, pick) : tab === 'gazette-write' ? gazetteWrite(state) : boardTab(state, view, pick);
   const register = view.stamped ? '' : `<span class="guild-bar-end">${act('guild-register', view.branch.id, view.revision, '등반패 내밀기', {className:'guild-btn is-primary'})}</span>`;
   // 갈피 줄은 다른 창과 같은 규격(scene-tabs: 44 · 14 · 사이 28)을 쓰고, 「등반패 내밀기」는 그 줄 오른쪽 끝에 얹는다.
@@ -474,6 +475,13 @@ function ledgerTab(state, view) {
     ? `<div class="guild-switch is-on"><span><b>구조 명부</b><small>이름이 올라 있다 · 사흘에 한 번 붉은 핀</small></span>${act('guild-enroll', 'off', revision, '명부에서 내리기')}</div>`
     : `<div class="guild-switch"><span><b>구조 명부</b><small>${rescue.canEnroll ? '이름을 올리면 공략한 층에서 사흘마다 조난 한 건이 온다' : '10층 이상 공략한 등반자만 올릴 수 있다 (지금 최고 ' + h(rescue.highest) + '층)'}</small></span>${
       act('guild-enroll', 'on', revision, '이름 올리기', {className:'guild-btn is-primary', disabled:!rescue.canEnroll})}</div>`;
+  // 공략 수당: 새로 공략한 층의 수당을 이 창구에서 한꺼번에 받는다.
+  const due = view.stipend;
+  const stipend = due.floors.length
+    ? `<div class="guild-switch is-on"><span><b>받을 수당 · ${h(formatMoney(due.coins))}</b><small>${due.floors.length === 1 ? h(due.from) + '층' : h(due.from) + '~' + h(due.to) + '층 사이 ' + h(due.floors.length) + '개 층'}의 공략 기록 · 층이 높을수록, 구역 보스 층일수록 많다</small></span>${
+      act('guild-stipend', 'claim', revision, '수당 받기', {className:'guild-btn is-primary'})}</div>`
+    : `<div class="guild-switch"><span><b>받을 수당 없음</b><small>층을 새로 공략하면 장부에 쌓인다 · 한 층에 한 번${due.paid ? ' · 지금까지 ' + h(due.paid) + '개 층분 수령' : ''}</small></span>${
+      act('guild-stipend', 'claim', revision, '수당 받기', {disabled:true})}</div>`;
   const stamps = `<div class="guild-stamps"><svg class="guild-svg-defs" width="0" height="0" aria-hidden="true">${inkFilterDefs('guild-pass-ink')}</svg>${view.stamps.map(stamp =>
     `<span class="guild-stamp${stamp.done ? ' is-done' : ''}" data-branch="${h(stamp.id)}" role="img" aria-label="${h(stamp.name)}${stamp.done ? ' · 도장 획득' : ' · 미획득'}" title="${h(stamp.grade + ' · ' + stamp.name)}${stamp.done ? ' (획득)' : ' (미획득)'}">${branchStampSVG(stamp, 'guild-pass-ink')}</span>`).join('')}</div>`;
   const returns = view.returns.length ? view.returns.map(entry => `<li><span>${h(entry.toName)}</span><em>${entry.action === 'late' ? '늦은 귀환' : '귀환 도장'}</em></li>`).join('') : '<li class="is-empty">아직 귀환 도장이 없다.</li>';
@@ -481,6 +489,7 @@ function ledgerTab(state, view) {
   const pairs = view.pairs.length ? view.pairs.map(pair => `<li>${face(pair.name, 'guild-mini')}<span>${h(pair.name)}</span><small>처음 짝 · ${h(pair.floor)}층 ${h(pair.kindName)}</small></li>`).join('') : '<li class="is-empty">아직 구조 짝 기록이 없다.</li>';
   return `<div class="guild-ledger">
     <div class="guild-ledger-left">
+      <section><h3 class="guild-sec">공략 수당</h3>${stipend}</section>
       <section><h3 class="guild-sec">행선지 적기</h3>${routeBlock}</section>
       <section><h3 class="guild-sec">구조 명부</h3>${enroll}</section>
       <section><h3 class="guild-sec">등반패 도장 <em>${view.stamps.filter(s => s.done).length}/${view.stamps.length}</em></h3>${stamps}</section>

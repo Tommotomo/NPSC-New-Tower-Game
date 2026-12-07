@@ -35,6 +35,8 @@
   display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
 .guild-tabs button[aria-selected="true"] { color:var(--gw-em); border-bottom-color:var(--gw-em); }
 .guild-tab-pin { color:var(--gw-pin); display:inline-flex; }
+/* 장부 갈피의 점: 받을 공략 수당이 있다 */
+.guild-tab-due { display:inline-block; width:6px; height:6px; margin-left:6px; border-radius:50%; background:var(--gw-em); vertical-align:middle; }
 .guild-body { flex:1; min-height:0; }
 
 .guild-btn { height:36px; padding:0 16px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--gw-ln);
