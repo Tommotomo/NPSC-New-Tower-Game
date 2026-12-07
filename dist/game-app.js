@@ -69,7 +69,7 @@ import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play
 import './ui/d3-modal.js';
 import './ui/d3-motion.js';
 import './ui/d3-home.js';
-import {openingSkeletonMarkup, replySkeletonMarkup} from './ui/skeleton.js';
+import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
 import {guildWindowTitle,guildWindowView} from './ui/guild.js';
@@ -506,38 +506,6 @@ function updateSendButton() {
   $('action-form')?.classList.toggle('is-waiting', waiting);
 }
 
-function replySkeletonLabel({cachedAnswer = false, kind = null, stage = null} = {}) {
-  if (cachedAnswer || stage === 'save') return '받은 장면을 저장하는 중…';
-  if (kind === 'regenerate') {
-    if (stage === 'streaming') return '장면을 다시 받아 적는 중…';
-    if (stage === 'receiving' || stage === 'choices') return '다시 받은 장면을 정리하는 중…';
-    return '장면을 다시 엮는 중…';
-  }
-  if (stage === 'streaming') return '장면을 받아 적는 중…';
-  if (stage === 'receiving' || stage === 'choices') return '장면을 정리하는 중…';
-  return '장면을 써 내려가는 중…';
-}
-
-function syncReplySkeleton({active = false, cachedAnswer = false, kind = null, stage = null} = {}) {
-  const reader = $('scene-reading-scroll');
-  if (!reader) return;
-  const existing = reader.querySelector('[data-reply-skeleton]');
-  if (!active) {
-    reader.classList.remove('is-regenerating');
-    existing?.remove();
-    return;
-  }
-  reader.classList.toggle('is-regenerating', kind === 'regenerate');
-  const label = replySkeletonLabel({cachedAnswer, kind, stage});
-  if (existing) {
-    const labelNode = existing.querySelector('[data-reply-skeleton-label]');
-    if (labelNode && labelNode.textContent !== label) labelNode.textContent = label;
-    return;
-  }
-  reader.insertAdjacentHTML('beforeend', replySkeletonMarkup(label));
-  reader.scrollTop = reader.scrollHeight;
-}
-
 // 장면 서술 칸을 맨 위로 올린다. 다시 그린 직후와 다음 화면 갱신 뒤에 한 번 더 맞춘다(뒤늦은 배치 변화 대비).
 // 좁은 화면처럼 페이지 자체가 스크롤되면 서술 칸의 머리가 보이게 끌어올린다.
 function scrollReaderToTop() {
@@ -556,7 +524,6 @@ function syncWaitingTelemetry(link = modelClient.status) {
   const waiting = Boolean(state && (activeReplyKind || changingModel));
   const telemetry = $('reply-telemetry');
   const badge = $('stage-receiving-badge');
-  syncReplySkeleton({active: Boolean(state && activeReplyKind), cachedAnswer, kind: activeReplyKind, stage: activeReplyStage});
   if (!waiting) {
     stopWaitingTimer();
     if (badge) badge.hidden = true;

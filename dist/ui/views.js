@@ -1,6 +1,7 @@
 import {statGrowthView} from '../game/stat-growth.js';
 import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {combatRoundView} from '../game/combat-round.js';
+import {combatEngaged} from '../game/combat-rules.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
 import {describeRpCommands,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../game/rp-commands.js';
@@ -463,8 +464,9 @@ function sceneDiscoveries(state, action) {
   const nearby = discoveries.filter(({id}) => id !== npcDoor.id && id !== door.id);
   if (Number.isInteger(placeById[state.place].towerFloor)) {
     const tools=expeditionActionPad(state,nearby,action);
-    if (state.ui.rpFocus) return {before:'',after:npcDoor.html+door.html+tools,rest:npcDoor.html+door.html,tools};
-    return {before:npcDoor.html+door.html, after:tools, rest:'', tools};
+    const doorHtml=combatEngaged(state) ? '' : npcDoor.html+door.html;
+    if (state.ui.rpFocus) return {before:'',after:doorHtml+tools,rest:doorHtml,tools};
+    return {before:doorHtml, after:tools, rest:'', tools};
   }
   // 바깥 마을의 구역 안이면 곁방처럼 장면 위에 구역 표지를 세운다.
   const district = inDistrict(state);

@@ -169,10 +169,10 @@ test('reply and opening skeleton markups render accessible status blocks with es
   assert.match(opening, /첫 장면을 준비하는 중…/);
 });
 
-test('game-app and model-settings wire content skeletons for async states', () => {
+test('game-app and model-settings wire content skeletons for async states without injecting an RP reply skeleton', () => {
   const app = readFileSync(new URL('./dist/game-app.js', root), 'utf8');
-  assert.match(app, /import \{openingSkeletonMarkup, replySkeletonMarkup\} from '\.\/ui\/skeleton\.js';/);
-  assert.match(app, /syncReplySkeleton\(/);
+  assert.match(app, /import \{openingSkeletonMarkup\} from '\.\/ui\/skeleton\.js';/);
+  assert.doesNotMatch(app, /syncReplySkeleton|replySkeletonMarkup/);
   assert.match(app, /openingSkeletonMarkup\(\)/);
 
   const modelSettings = readFileSync(new URL('./dist/ui/model-settings.js', root), 'utf8');

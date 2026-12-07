@@ -173,14 +173,25 @@ test('active combat blocks entering an NPC space, and direct map travel enters v
   assert.ok(loaded.scenePeople.includes('마고'));
   assert.ok(fieldView(loaded).mago);
 
-  // 교전 중에는 곁 공간에 들어갈 수 없다.
+  // 교전 중에는 곁 공간에 들어갈 수 없고, 롤플레잉 창에 곁방·곁 자리 안내 영역도 뜨지 않는다.
   let fighting = atFloor(55);
   fighting.tower.clearedFloors = fighting.tower.clearedFloors.filter(f => f !== 55);
+  fighting.tower.specialRooms = [{floor:55,type:'spring',found:false,usedDay:null}];
   fighting.tower.regionalNpcStops = fighting.tower.regionalNpcStops.filter(row => row.floor !== 55);
   fighting.tower.regionalNpcStops.push({floor:55,npcId:'NPC05',met:true});
   fighting.tower.enemyHp[55] = 10;
   const blockedEnter = cityActions(fighting).find(row => row.id === 'tower55-npc-enter');
   assert.match(blockedEnter?.blocked || '',/교전 중/u);
+  const fightingHtml = sceneStoryBody(fighting,null);
+  assert.doesNotMatch(fightingHtml,/side-door-stop|npc-room-stop|55층 곁문|핀의 작업대/u);
+  assert.doesNotMatch(fightingHtml,/data-id="tower55-(?:room-enter|npc-enter)"/u);
+  fighting.ui.rpFocus = true;
+  assert.doesNotMatch(sceneStoryBody(fighting,null),/side-door-stop|npc-room-stop/u);
+  fighting.ui.rpFocus = false;
+  fighting.tower.clearedFloors.push(55);
+  const afterFightHtml = sceneStoryBody(fighting,null);
+  assert.match(afterFightHtml,/55층 곁문/u);
+  assert.match(afterFightHtml,/npc-room-stop/u);
 
   // 99층 식당 ‘두 수저’는 짝수 방문 때 솥을 걸지 않아 지도 바로 이동 시 본길에 머문다.
   let kitchen = atFloor(98);
