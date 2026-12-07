@@ -41,7 +41,7 @@ function fixture(ids = ['cheese', 'mackerel', 'calico', 'bori', 'dubu']) {
   state.discovered = [...new Set([...state.discovered, ...state.visited])];
   Object.assign(state.tower, {activeFloor:0, highestFloor:10, exploredFloors:floors,
     clearedFloors:floors, observedFloors:floors.slice(1), hornObserved:true, cats:initialCats(state.id)});
-  state.tower.cats.owned = ids.map(id => ({id, points:3, fedDay:null, firsts:[], minutes:0}));
+  state.tower.cats.owned = ids.map(id => ({id, points:15, fedDay:null, firsts:[], minutes:0}));
   state.clock = {...state.clock, elapsedMinutes:10 * DAY};
   validateRecord(state);
   return state;
@@ -149,9 +149,9 @@ test('breeding requires two different owned adults of the same species with bond
   denied(state, () => startAnimalBreeding(state, 'cheese', 'cheese'));
   denied(state, () => startAnimalBreeding(state, 'cheese', 'bori'));
   denied(state, () => startAnimalBreeding(state, 'cheese', 'missing'));
-  owned(state, 'mackerel').points = 2;
+  owned(state, 'mackerel').points = 14;
   denied(state, () => startAnimalBreeding(state, 'cheese', 'mackerel'));
-  owned(state, 'mackerel').points = 3;
+  owned(state, 'mackerel').points = 15;
   ok(rehomeAnimal(state, 'mackerel', EXTRA));
   denied(state, () => startAnimalBreeding(state, 'cheese', 'mackerel'));
 });
@@ -252,7 +252,7 @@ test('parents wait seven days from the start even after a successful birth', () 
 test('offspring mature after three days and cannot pair with a parent or a sibling', () => {
   const state = ready(fixture());
   const first = ok(claimAnimalBirth(state)).id;
-  owned(state, first).points = 3;
+  owned(state, first).points = 15;
   denied(state, () => startAnimalBreeding(state, first, 'calico'));
   later(state, 3 * DAY);
   ok(startAnimalBreeding(state, first, 'calico'));
@@ -261,7 +261,7 @@ test('offspring mature after three days and cannot pair with a parent or a sibli
   denied(state, () => startAnimalBreeding(state, first, 'cheese'));
   ready(state);
   const second = ok(claimAnimalBirth(state)).id;
-  owned(state, second).points = 3;
+  owned(state, second).points = 15;
   later(state, 7 * DAY);
   denied(state, () => startAnimalBreeding(state, first, second));
   validateRecord(state);
@@ -399,7 +399,7 @@ test('releasing both parents after birth leaves a valid offspring and its ancest
   assert.deepEqual(owned(state, id), child);
   assert.deepEqual(owned(state, id).parents, ['cheese', 'mackerel']);
   assert.ok(owned(state, id).lineage.includes('cheese'));
-  owned(state, id).points = 3;
+  owned(state, id).points = 15;
   later(state, 3 * DAY);
   ok(startAnimalBreeding(state, id, 'calico'));
   validateRecord(state);

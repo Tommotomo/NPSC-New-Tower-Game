@@ -22,7 +22,7 @@ import {
 import {placeById} from './data.js';
 import {adventureDay} from './world-clock.js';
 import {travellingParty} from './party.js';
-import {activeCat, catBond} from './cats.js';
+import {activeCat, BOND_MAX, catBond, playBondGain} from './cats.js';
 import {formatMoney} from './currency.js';
 
 export {
@@ -37,7 +37,6 @@ export {
   HOMECOMING_AWAY_MINUTES,
 };
 
-const BOND_MAX = 10;
 const DAY_MINUTES = 24 * 60;
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const whole = n => Number.isSafeInteger(n) && n >= 0;
@@ -341,15 +340,17 @@ export function applyHomeRestBonuses(state, {wakeDay} = {}) {
     }
   }
 
-  // 주 1회 동행 펫 거처 휴식 정 +1
+  // 주 1회 동행 펫 거처 휴식 정 보너스 (성격별 친화 속도 적용)
   const cat = activeCat(state);
   const week = Math.floor(day / 7);
   if (cat && state.home.lastPetRestWeek !== week) {
     state.home.lastPetRestWeek = week;
     const rec = state.tower?.cats?.owned?.find(r => r.id === cat.id);
-    if (rec && catBond(state, cat.id) < BOND_MAX) {
-      rec.points += 1;
-      notes.push(`거처 휴식 · ${cat.name} 정 +1 (${catBond(state, cat.id)}/${BOND_MAX})`);
+    const before = rec ? catBond(state, cat.id) : BOND_MAX;
+    if (rec && before < BOND_MAX) {
+      const added = Math.min(playBondGain(cat), BOND_MAX - before);
+      rec.points += added;
+      notes.push(`거처 휴식 · ${cat.name} 정 +${added} (${catBond(state, cat.id)}/${BOND_MAX})`);
     }
   }
 

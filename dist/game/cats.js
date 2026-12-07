@@ -10,8 +10,8 @@
 //   adoptAt 종마다 마지막으로 새 식구를 데려온 누적 게임 분 {cat?,dog?}(없으면 제한 없음)
 //   homes   분양한 동물의 전체 기록 + recipient, at. 다시 데려올 때도 같은 개체다.
 //   breeding 부모 두 마리와 미리 정한 새끼 한 마리. 기다린 뒤 직접 맞이한다.
-import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,
-  SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,coatLabel,knownSheet,migrateAnimalSheet} from './cat-data.js';
+import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,BREED_MIN_BOND,
+  BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,coatLabel,knownSheet,migrateAnimalSheet} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-data.js';
 import {elapsedWorldDays} from './world-clock.js';
@@ -22,7 +22,7 @@ import {changePlayResource,playResource} from './play-resources.js';
 import {characterAffinities} from './affinity.js';
 import {CAT_TREAT_ID} from './lab-data.js';
 
-export {ANIMALS,CATS,DOGS,catById,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,SPECIES,coatLabel} from './cat-data.js';
+export {ANIMALS,CATS,DOGS,catById,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,BREED_MIN_BOND,BOND_PACES,temperBondPace,SPECIES,coatLabel} from './cat-data.js';
 
 export const NEST_FLOOR = 10;
 export const WATCH_GOAL = 3;
@@ -220,18 +220,28 @@ export function animalEntry(state,id) {
 }
 const speciesWord = entry=>SPECIES[entry?.species]?.label || '고양이';
 const snackOf = entry=>SPECIES[entry?.species]?.snack || DRIED_ANCHOVY;
-// 고양이 과자(연구실 조리)는 어느 고양이든 먹고 정이 2 오른다. 좋아하는 먹이·마른 멸치보다 먼저 쓴다.
-const TREAT = {id:CAT_TREAT_ID,name:'등불버섯 고양이 과자'};
+// 수제 간식(연구실 조리)은 고양이·강아지 모두 먹고 가장 많이 오른다. 좋아하는 먹이·일반 간식 순으로 우선한다.
+const TREAT = {id:CAT_TREAT_ID,name:'등불버섯 수제 간식'};
 function pickFood(state,entry) {
   const snack=snackOf(entry);
-  return entry.species==='cat' && owns(state,TREAT.id) ? TREAT : owns(state,entry.food.id) ? entry.food : owns(state,snack.id) ? snack : null;
+  return owns(state,TREAT.id) ? TREAT : owns(state,entry.food.id) ? entry.food : owns(state,snack.id) ? snack : null;
+}
+export function foodBondGain(entry,food) {
+  const pace=temperBondPace(entry?.temper);
+  if (food?.id===TREAT.id) return pace.treat;
+  if (food?.id && food.id===entry?.food?.id) return pace.favorite;
+  return pace.snack;
+}
+export function playBondGain(entry) {
+  return temperBondPace(entry?.temper).play;
 }
 function addBond(state,id,food) {
-  const rec=own(state,id), gain=food?.id===TREAT.id ? 2 : 1;
+  const rec=own(state,id), entry=animalEntry(state,id), gain=foodBondGain(entry,food);
   const before=catBond(state,id);
   if (before>=BOND_MAX) return '정은 이미 단짝이다';
-  rec.points+=Math.min(gain,BOND_MAX-before);
-  return '정 +'+Math.min(gain,BOND_MAX-before)+' ('+catBond(state,id)+'/'+BOND_MAX+')';
+  const added=Math.min(gain,BOND_MAX-before);
+  rec.points+=added;
+  return '정 +'+added+' ('+catBond(state,id)+'/'+BOND_MAX+')';
 }
 
 // 그 종의 다음 식구를 데려오기까지 남은 게임 분. 0이면 지금 데려올 수 있다. 고양이와 강아지는 따로 센다.
@@ -256,8 +266,9 @@ export const nestOpen = state=>Boolean(state?.tower?.clearedFloors?.includes(NES
 export function catBond(state,id) {
   const rec=collected(state,id), c=cats(state);
   if (!rec) return 0;
+  const entry=animalEntry(state,id), pace=temperBondPace(entry?.temper);
   const running=c.active?.id===id ? Math.max(0,nowMinutes(state)-c.active.since) : 0;
-  return Math.min(BOND_MAX,rec.points+Math.floor((rec.minutes+running)/DAY));
+  return Math.min(BOND_MAX,rec.points+Math.floor((rec.minutes+running)/pace.travelMinutes));
 }
 export function bondStage(points) {
   return [...BOND_STAGES].reverse().find(stage=>points>=stage.min);
@@ -334,7 +345,8 @@ function addFirst(s,key) {
   const c=cats(s), rec=c?.active && own(s,c.active.id);
   if (!rec || rec.firsts.includes(key)) return false;
   rec.firsts.push(key);
-  rec.points++;
+  const entry=animalEntry(s,c.active.id);
+  rec.points+=temperBondPace(entry?.temper).first;
   return true;
 }
 
@@ -413,7 +425,7 @@ function breedingCandidate(state,rec) {
   const block=familyBlock(state);
   if (block) return block;
   if (!animalAdult(state,rec)) return '새끼는 태어난 뒤 게임 시간 3일 동안 자라야 해.';
-  if (catBond(state,rec.id)<3) return '부모가 될 동물은 정이 3 이상이어야 해.';
+  if (catBond(state,rec.id)<BREED_MIN_BOND) return '부모가 될 동물은 정이 '+BREED_MIN_BOND+' 이상(익숙함)이어야 해.';
   const wait=breedWait(state,rec);
   if (wait) return '부모가 충분히 쉬려면 '+adoptWaitText(wait)+' 더 필요해.';
   return '';
@@ -942,7 +954,7 @@ export function nestFeedState(state,id) {
   if (rec.fedDay===today(state)) return {ok:false,reason:'오늘은 이미 먹었어. 내일 다시 줄 수 있어.'};
   const food=pickFood(state,entry);
   if (!food) return {ok:false,reason:snackOf(entry).name+'이나 좋아하는 먹이('+entry.food.name+')가 필요해. 0층·내 집 둥지에서 '+josa(snackOf(entry).name,'을','를')+' 판다.'};
-  return {ok:true,food,gain:food.id===TREAT.id ? 2 : 1};
+  return {ok:true,food,gain:foodBondGain(entry,food)};
 }
 export function feedNestCat(state,id) {
   const check=nestFeedState(state,id);
@@ -958,10 +970,11 @@ export function nestPlayState(state) {
   const c=cats(state), duty=catDuties(state).charm;
   if (!duty) return {ok:false,hidden:true,reason:'둥지에 애교냥 계열 동물이 있으면 동행 동물과 놀아 준다.'};
   if (!c?.active) return {ok:false,duty,reason:'함께 다니는 동물이 있어야 해.'};
-  if (state.pendingReply) return {ok:false,duty,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
-  if (!atBackyard(state)) return {ok:false,duty,reason:'0층 둥지나 내 집 뒤뜰에 있을 때만 놀 수 있어.'};
-  if (c.playDay===today(state)) return {ok:false,duty,reason:'오늘은 이미 실컷 놀았어.'};
-  return {ok:true,duty};
+  const gain=playBondGain(animalEntry(state,c.active.id));
+  if (state.pendingReply) return {ok:false,duty,gain,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
+  if (!atBackyard(state)) return {ok:false,duty,gain,reason:'0층 둥지나 내 집 뒤뜰에 있을 때만 놀 수 있어.'};
+  if (c.playDay===today(state)) return {ok:false,duty,gain,reason:'오늘은 이미 실컷 놀았어.'};
+  return {ok:true,duty,gain};
 }
 export function nestPlay(state) {
   const check=nestPlayState(state);
@@ -969,9 +982,11 @@ export function nestPlay(state) {
   const c=cats(state), rec=own(state,c.active.id), name=catDisplayName(state,c.active.id);
   c.playDay=today(state);
   const lead=josa(check.duty.name,'이','가')+' '+josa(name,'과','와')+' 둥지를 뛰어다니며 놀았다';
-  if (catBond(state,c.active.id)>=BOND_MAX) return {ok:true,note:lead+' · 정은 이미 단짝이다'};
-  rec.points++;
-  return {ok:true,note:lead+' · '+name+' 정 +1 ('+catBond(state,c.active.id)+'/'+BOND_MAX+')'};
+  const before=catBond(state,c.active.id);
+  if (before>=BOND_MAX) return {ok:true,note:lead+' · 정은 이미 단짝이다'};
+  const added=Math.min(check.gain,BOND_MAX-before);
+  rec.points+=added;
+  return {ok:true,note:lead+' · '+name+' 정 +'+added+' ('+catBond(state,c.active.id)+'/'+BOND_MAX+')'};
 }
 
 // ------------------------------------------------------------------ 다른 시스템의 재주 고리
@@ -1120,7 +1135,7 @@ function animalRosterRow(state,entry,record=collected(state,entry.id)) {
   return {
     id:entry.id,species:entry.species,speciesLabel:speciesWord(entry),stray:Boolean(entry.stray),
     name:rec?.nickname || entry.name,baseName:entry.name,sheet:entry.sheet,coat:entry.coat,
-    temper:entry.temper,family:entry.family,familyLabel:CAT_FAMILIES[entry.family].label,talent:entry.talent,food:entry.food,
+    temper:entry.temper,bondPace:temperBondPace(entry.temper),family:entry.family,familyLabel:CAT_FAMILIES[entry.family].label,talent:entry.talent,food:entry.food,
     owned,collected:Boolean(collected(state,entry.id)),recipient:home?.recipient || null,at:home?.at ?? null,
     active:c?.active?.id===entry.id,bond,stage:bondStage(bond),
     fedToday:rec?.fedDay===today(state),status:owned ? catTalentStatus(state,entry.id) : '',

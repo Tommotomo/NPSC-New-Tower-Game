@@ -4,14 +4,15 @@ import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
 import {listPartyNames} from '../game/party.js';
 import {
-  activeCat,animalEntry,BOND_STAGES,catNestState,catRoster,catSceneMood,catsHere,josa,nestFeedState,SPECIES,talentLeft,talentLimit,
+  activeCat,animalEntry,BOND_MAX,BOND_STAGES,catNestState,catRoster,catSceneMood,catsHere,josa,nestFeedState,SPECIES,talentLeft,talentLimit,
   adoptWait,adoptWaitText,callState,sendHomeState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
 } from '../game/cats.js';
 
 // 그림 주소는 CSS 변수로 넘기므로, 스타일시트 기준이 아니라 문서 기준의 완전한 주소로 만든다.
 const SHEET_PATH = new URL('../assets/animals/',import.meta.url).href;
 const ROOM_PATH = './assets/cats/';
-const BOND_MAX = 10;
+const BOND_PIPS = 10;
+const bondFilled = bond=>Math.floor(Math.max(0,Math.min(BOND_MAX,bond))*BOND_PIPS/BOND_MAX);
 
 // 시트: 32px 프레임, 가로 4칸. 0~3줄은 아래·오른쪽·위·왼쪽으로 걷기.
 // 고양이 4 앞으로 앉기 · 5 앉아 몸단장 · 6 오른쪽으로 엎드리기 · 7 웅크려 자기(0·1) + 옆으로 앉기(2·3)
@@ -66,7 +67,8 @@ export function setAnimalSheet(sprite,sheet) {
 }
 
 function bondPips(bond) {
-  return `<span class="cat-pips" aria-hidden="true">${Array.from({length:BOND_MAX},(_,n)=>`<i${n<bond ? ' class="is-on"' : ''}></i>`).join('')}</span>`;
+  const filled=bondFilled(bond);
+  return `<span class="cat-pips" aria-hidden="true">${Array.from({length:BOND_PIPS},(_,n)=>`<i${n<filled ? ' class="is-on"' : ''}></i>`).join('')}</span>`;
 }
 
 // 상단 메뉴 배지: 오늘 쓸 수 있는 재주가 남아 있으면 남은 횟수.
@@ -93,7 +95,8 @@ function hours(minutes) {
   return m>=60 ? Math.floor(m/60)+'시간'+(m%60 && m<180 ? ' '+(m%60)+'분' : '') : m+'분';
 }
 function bondBar(bond) {
-  return `<span class="yard-bond" aria-hidden="true">${Array.from({length:BOND_MAX},(_,n)=>`<i${n<bond ? ' class="is-on"' : ''}></i>`).join('')}</span>`;
+  const filled=bondFilled(bond);
+  return `<span class="yard-bond" aria-hidden="true">${Array.from({length:BOND_PIPS},(_,n)=>`<i${n<filled ? ' class="is-on"' : ''}></i>`).join('')}</span>`;
 }
 function animalOptions(state) {
   return state.pendingReply ? [] : cityActions(state).filter(option=>option.id.includes('-cat-'));
@@ -234,7 +237,7 @@ function heroCard(state,row,options,more,family) {
     <div class="yard-hero-pic">${catSprite(row.sheet,{size:48,pose:'look',label:row.name+' · '+row.coat+' '+word})}</div>
     <div class="yard-hero-info">
       <div class="yard-hero-name"><strong>${h(row.name)}</strong><span>${h(row.coat+' '+word+' · '+row.temper+(row.parents?.length || row.bornAt!==null && row.bornAt!==undefined ? ' · 둥지에서 태어남' : row.stray ? ' · 떠돌이 출신' : ''))}</span></div>
-      <div class="yard-chips">${chip(row.familyLabel,'sub')}${chip(row.stage.label+' '+row.bond+'/'+BOND_MAX)}${status}</div>
+      <div class="yard-chips">${chip(row.familyLabel,'sub')}${chip(row.stage.label+' '+row.bond+'/'+BOND_MAX)}${row.bondPace ? chip(row.bondPace.label) : ''}${status}</div>
       ${bondBar(row.bond)}
       <p>${h(row.talent)} <span class="is-muted">· ${h(row.status)}</span></p>
       <p class="is-muted">좋아하는 먹이 <b>${h(row.food.name)}</b>${row.fedToday ? ' · 오늘은 먹었다' : ''}</p>

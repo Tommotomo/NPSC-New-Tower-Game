@@ -163,7 +163,22 @@ export function migrateAnimalSheet(sheet) {
 
 export const BOND_STAGES = Object.freeze([
   {key:'shy',label:'낯가림',min:0},
-  {key:'familiar',label:'익숙함',min:3},
-  {key:'bestie',label:'단짝',min:10},
+  {key:'familiar',label:'익숙함',min:15},
+  {key:'bestie',label:'단짝',min:50},
 ]);
-export const BOND_MAX = 10;
+export const BOND_MAX = 50;
+export const BREED_MIN_BOND = 15;
+
+// 성격별 친화 속도. 먹이(일반 간식·좋아하는 먹이·고양이 과자), 놀기·첫 발견, 동행 시간(분당 1점)에 적용한다.
+export const BOND_PACES = Object.freeze({
+  fast:Object.freeze({key:'fast',label:'친화 빠름',snack:3,favorite:6,treat:8,play:2,first:2,travelMinutes:36*60}),
+  normal:Object.freeze({key:'normal',label:'친화 보통',snack:2,favorite:4,treat:6,play:1,first:1,travelMinutes:60*60}),
+  slow:Object.freeze({key:'slow',label:'친화 느림',snack:1,favorite:3,treat:4,play:1,first:1,travelMinutes:96*60}),
+});
+const FAST_TEMPERS = new Set(['사람을 좋아한다','다정하다','애교가 많다','붙임성 있다','넉살 좋다','순하다','충직하다','먹보다']);
+const SLOW_TEMPERS = new Set(['예민하다','고집이 세다','떠돌이 기질','조용하다','수수께끼 같다','깔끔하다','수줍다','새침하다','겁이 많다']);
+export function temperBondPace(temper) {
+  if (FAST_TEMPERS.has(temper)) return BOND_PACES.fast;
+  if (SLOW_TEMPERS.has(temper)) return BOND_PACES.slow;
+  return BOND_PACES.normal;
+}

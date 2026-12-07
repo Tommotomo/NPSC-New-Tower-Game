@@ -145,7 +145,7 @@ test('at floor 0 nest cats can be fed and the charm cat plays with the companion
   state.items[DRIED_ANCHOVY.id]=1;
   const fed=feedNestCat(state,'calico');
   assert.equal(fed.ok,true);
-  assert.equal(catBond(state,'calico'),1);
+  assert.equal(catBond(state,'calico'),2);
   assert.equal(feedNestCat(state,'calico').ok,false);
   const play=nestPlay(state);
   assert.match(play.note,/연탄이 치즈와 둥지를 뛰어다니며 놀았다 · 치즈 정 \+1/u);
@@ -314,10 +314,11 @@ test('cooking turns garden crops into field dishes, a cat treat and a companion 
   assert.match(used.text,/젖음 해소 · 바람 피로 해소 · 환경 피로 해소/u);
   assert.equal(state.tower.npcTrail.fatigue+state.tower.npcTrail.wet+state.tower.npcTrail.wind,0);
   assert.equal(giftBonusForItem(labItemById.get('item.lab.dish.lunchbox')),7);
-  own(state,'cheese','calico');
+  own(state,'cheese','calico','dubu');
   state.tower.cats.active={id:'cheese',since:state.clock.elapsedMinutes};
-  state.items[CAT_TREAT_ID]=1;
-  assert.match(feedNestCat(state,'calico').note,/등불버섯 고양이 과자를 먹었다 · 정 \+2/u);
+  state.items[CAT_TREAT_ID]=2;
+  assert.match(feedNestCat(state,'calico').note,/등불버섯 수제 간식을 먹었다 · 정 \+6/u);
+  assert.match(feedNestCat(state,'dubu').note,/등불버섯 수제 간식을 먹었다 · 정 \+8/u,'dogs can eat the handmade treat too');
   assert.equal(state.items[CAT_TREAT_ID],0);
   roundTrip(state);
 });

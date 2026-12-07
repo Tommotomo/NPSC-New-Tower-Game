@@ -76,7 +76,7 @@ function dutySection(state) {
       <span><b>${h(info.label)}</b> ${h(cat ? cat.name : '비어 있음')}</span>
     </li>`;
   }).join('');
-  const playButton=play.hidden ? '' : `<button type="button" class="cat-btn is-mini" data-act="cat-nest-play"${play.ok ? '' : ` disabled title="${h(play.reason)}"`}><span>${h(josa(play.duty.name,'과','와'))} 놀기 · 정 +1</span></button>`;
+  const playButton=play.hidden ? '' : `<button type="button" class="cat-btn is-mini" data-act="cat-nest-play"${play.ok ? '' : ` disabled title="${h(play.reason)}"`}><span>${h(josa(play.duty.name,'과','와'))} 놀기 · 정 +${play.gain || 1}</span></button>`;
   return `<section class="yard-block yard-duties" aria-label="뒤뜰 일">
     <h3 class="yard-head">뒤뜰 일 ${chip(filled+' / 6 맡음')}<span class="yard-head-note">· 계열마다 정이 가장 높은 방 동물</span><span class="yard-status-gap"></span>${playButton}</h3>
     <ul>${cells}</ul>

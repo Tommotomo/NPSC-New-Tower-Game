@@ -113,7 +113,7 @@ test('the nest opens after floor 10, the first cat comes from the forest trio an
   assert.equal(activeCat(state).id,'mackerel','a recruited cat waits in the nest while another is out');
 });
 
-test('feeding raises bond once a day without spending a turn, works anywhere for the companion, and travelling time adds one point per game day',()=>{
+test('feeding raises bond once a day without spending a turn, works anywhere for the companion, and scales by temperament and food quality',()=>{
   let state=act(at(0,{cleared:11}),'tower0-cat-adopt-cheese').state;
   assert.ok(!catIds(state).includes('tower0-cat-feed'),'feeding is not a turn-consuming scene action');
   assert.match(nestFeedState(state,'cheese').reason,/마른 멸치/u);
@@ -125,11 +125,11 @@ test('feeding raises bond once a day without spending a turn, works anywhere for
   assert.equal(fed.ok,true);
   assert.equal(state.turn,turnBefore,'feeding does not consume an RP turn');
   assert.equal(state.clock.elapsedMinutes,minutesBefore,'feeding does not advance the clock');
-  assert.equal(catBond(state,'cheese'),1);
+  assert.equal(catBond(state,'cheese'),2,'normal temper + regular snack gives +2');
   assert.match(nestFeedState(state,'cheese').reason || '',/오늘은 이미/u);
-  state=later(state,2*24*60);
-  assert.equal(catBond(state,'cheese'),3,'two days on the road');
-  assert.equal(activeCat(state).stage.label,'익숙함');
+  state=later(state,5*24*60);
+  assert.equal(catBond(state,'cheese'),4,'normal temper gains +1 per 60 hours on the road (120h = +2)');
+  assert.equal(activeCat(state).stage.label,'낯가림');
   // 동행 동물은 0층 밖에서도 턴 없이 먹이를 줄 수 있지만, 둥지 동물은 0층에서만 줄 수 있다.
   state.tower.cats.owned.push({id:'calico',points:0,fedDay:null,firsts:[],minutes:0});
   state.items[DRIED_ANCHOVY.id]=2;
@@ -140,12 +140,23 @@ test('feeding raises bond once a day without spending a turn, works anywhere for
   state.player.homeCity='bellgate';state.home.city='bellgate';
   assert.equal(nestFeedState(state,'calico').ok,true,'nest pet can be fed at home city');
   assert.equal(feedNestCat(state,'calico').ok,true);
-  assert.equal(catBond(state,'calico'),1);
+  assert.equal(catBond(state,'calico'),2);
   state.player.homeCity=null;state.home.city=null;
-  state.items[DRIED_ANCHOVY.id]=2;
+  // 좋아하는 먹이는 일반 간식보다 정이 더 많이 오른다.
+  state.items['item.town.honey-fruit']=1;
   assert.equal(feedNestCat(state,'cheese').ok,true);
-  assert.equal(catBond(state,'cheese'),4);
+  assert.equal(catBond(state,'cheese'),8,'favorite food gives +4 for normal temper');
+  // 성격별 친화 속도: 빠름(coal) > 보통(cheese) > 느림(mackerel)
   state.place='tower0';state.tower.activeFloor=0;
+  state.tower.cats.owned.push(
+    {id:'coal',points:0,fedDay:null,firsts:[],minutes:0},
+    {id:'mackerel',points:0,fedDay:null,firsts:[],minutes:0},
+  );
+  state.items[DRIED_ANCHOVY.id]=2;
+  assert.equal(feedNestCat(state,'coal').ok,true);
+  assert.equal(feedNestCat(state,'mackerel').ok,true);
+  assert.equal(catBond(state,'coal'),3,'fast temper snack +3');
+  assert.equal(catBond(state,'mackerel'),1,'slow temper snack +1');
   // 둥지에 맡기면 시간 정이 쌓이지 않는다.
   state=act(state,'tower0-cat-leave').state;
   const resting=catBond(state,'cheese');
@@ -206,7 +217,7 @@ test('talents help a little, respect daily limits and never change combat number
 
 test('a bestie gets one more daily use, charm play is a field event within the affinity cap, and cats survive rewinds',()=>{
   let state=act(at(0,{cleared:11}),'tower0-cat-adopt-cheese').state;
-  state.tower.cats.owned.push({id:'coal',points:10,fedDay:null,firsts:[],minutes:0});
+  state.tower.cats.owned.push({id:'coal',points:50,fedDay:null,firsts:[],minutes:0});
   state.tower.cats.active={id:'coal',since:state.clock.elapsedMinutes};
   validateRecord(state);
   assert.equal(talentLeft(state,'coal'),2,'bestie +1');
