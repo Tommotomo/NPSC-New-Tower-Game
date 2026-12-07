@@ -13,6 +13,7 @@ import {captureTurnDomain,recordTurnCheckpoint} from './turn-rewind.js';
 import {WORLD_EVENT_ACTIONS,performWorldEventAction,registerWorldEventItemNames,validWorldEvents} from './world-events.js';
 import {validMail} from './mail.js';
 import {GUILD_ACTIONS,performGuildAction,validGuild} from './guild.js';
+import {STONE_FUSE_ACTION,fuseManaStones} from './mana-stone-fuse.js';
 import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
 import {EXPEDITION_ACTIONS,performExpeditionAction} from './guild-expedition.js';
 import {EXPEDITION_KEEPSAKE_ITEMS} from './guild-expedition-data.js';
@@ -1255,6 +1256,11 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     message = chooseFirstRain(s,id);
   } else if (type === 'craft') {
     const {text, ...details} = performCraft(s, id, requestedQty);
+    message = text;
+    extra = details;
+  } else if (type === STONE_FUSE_ACTION) {
+    // 떠돌이 마석상의 합성대: 같은 등급 셋을 윗등급 하나로.
+    const {text, ...details} = fuseManaStones(s, id);
     message = text;
     extra = details;
   } else if (type === 'claim-supply') {

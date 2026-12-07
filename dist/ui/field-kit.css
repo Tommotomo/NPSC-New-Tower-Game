@@ -1404,3 +1404,24 @@ html[data-theme="day"] .kit-gift-kind { color: #a63452; }
 /* 의뢰 카드의 상세 묶음. 기본 화면 결에서는 묶음이 없는 것처럼 흐른다(리뉴얼만 양피지 칸으로 쓴다). */
 .field-kit .kit-quest-detail { display: contents; }
 .field-kit .kit-quest-detail > .d3-quest-title { display: none; }
+
+/* ---- 마력석 합성대(떠돌이 마석상) ----
+   선반의 「합성대」 칸을 고르면 가진 돌이 그 아래 펼쳐지고, 오른쪽 상세 칸이 합성대(세 칸 · 결과 · 수수료)로 바뀐다. */
+.field-kit .kit-fuse-ico { display: grid; place-items: center; color: var(--accent, currentColor); }
+.field-kit .kit-fuse-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin-top: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border-subtle, var(--console-border)); font-size: 12px; }
+.field-kit .kit-fuse-head > span { color: var(--ink-muted, var(--field-muted)); }
+.field-kit .kit-fuse-head > em { margin-inline-start: auto; font-style: normal; white-space: nowrap; }
+.field-kit .kit-fuse-empty { grid-column: 1 / -1; }
+.field-kit .kit-fuse-stone:disabled { opacity: .5; cursor: default; }
+.field-kit .kit-fuse-stone.is-selected:disabled { opacity: 1; }
+.field-kit .kit-fuse-state { font-size: 11px; color: var(--ink-muted, var(--field-muted)); }
+.field-kit .kit-fuse-state.is-in { color: var(--accent, inherit); font-weight: 700; }
+.field-kit .kit-fuse-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.field-kit .kit-fuse-slot { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 68px; margin: 0; padding: 6px; border: 1px dashed var(--border-strong, var(--console-border)); background: none; color: inherit; font: inherit; font-size: 11.5px; text-align: center; }
+.field-kit .kit-fuse-slot.is-filled { border-style: solid; cursor: pointer; }
+.field-kit .kit-fuse-slot:not(.is-filled) > span { opacity: .6; }
+.field-kit .kit-fuse-result { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; border: 1px solid var(--border-strong, var(--console-border)); }
+.field-kit .kit-fuse-result > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.field-kit .kit-fuse-result > div > span, .field-kit .kit-fuse-result.is-empty > span { font-size: 11.5px; opacity: .8; }
+.field-kit .kit-fuse-result.is-empty { border-style: dashed; }
+.field-kit .kit-fuse .kit-inspector-actions .kit-fuse-go { flex: 2 1 auto; }

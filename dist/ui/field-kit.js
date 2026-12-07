@@ -7,6 +7,7 @@ import {ICON_DB_ROOT, resolveQuestIcon} from '../game/icon-db.js';
 import {placeById} from '../game/data.js';
 import {gameNumber} from './play-motion.js';
 import {renderMoney} from './money.js';
+import {stoneFuseView} from '../game/mana-stone-fuse.js';
 import {bagEquipmentControl, itemChoiceControls} from './equipment.js';
 import {blacksmithPane} from './blacksmith.js';
 import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.js';
@@ -606,19 +607,81 @@ function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null,
     ` data-shop-id="${h(shop.id)}" data-shop-place="${h(model.shopPlace)}" data-trade-day="${h(model.tradeDay)}"`);
 }
 
-function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs) {
+// ---- 마력석 합성대(떠돌이 마석상). 선반의 「합성대」 칸을 고르면 가진 돌이 아래에 펼쳐지고, 눌러서 세 칸에 담는다.
+export const STONE_FUSE_TILE = 'stone-fuse';
+const FUSE_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l4 4-4 4-4-4zM6 13l4 4-4 4-4-4zM18 13l4 4-4 4-4-4z"/></svg>';
+const fuseShort = name => String(name).replace(/의 마력석$/u, '');
+const fuseTierName = {dim:'맑은', clear:'찬란한'};
+
+function fuseTile(active) {
+  return `<button type="button" class="kit-shop-tile kit-item kit-fuse-tile${active ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${STONE_FUSE_TILE}" aria-pressed="${active}" title="마력석 합성대 · 같은 등급 셋을 윗등급 하나로">
+    <div class="kit-tile-top"><span class="kit-tile-ico kit-fuse-ico">${FUSE_ICON}</span><span class="kit-tile-name">합성대</span></div>
+    <div class="kit-tile-bottom"><span class="kit-tile-meta"><span class="kit-tile-own">같은 등급 셋을 윗등급 하나로</span></span></div>
+  </button>`;
+}
+
+function fuseStoneTile(stone) {
+  const state = stone.inTray ? stone.inTray + '개 담음' : stone.note || stone.statWord + ' +' + stone.bonus;
+  return `<button type="button" class="kit-shop-tile kit-item kit-fuse-stone${stone.inTray ? ' is-selected' : ''}" data-act="kit-fuse-add" data-id="${h(stone.id)}" aria-pressed="${Boolean(stone.inTray)}"${stone.canAdd ? '' : ' disabled'} aria-label="${h(stone.name)} · 합성대에 담기${stone.note ? ' · ' + h(stone.note) : ''}" title="${h(stone.name)} · ${h(stone.statWord)} +${h(stone.bonus)}">
+    <div class="kit-tile-top"><span class="kit-tile-ico">${pixel(stone.icon, 'kit-tile-art', 32)}</span><span class="kit-tile-name">${h(stone.name)}</span></div>
+    <div class="kit-tile-bottom"><span class="kit-tile-own dossier-mono">가진 것 <b>${h(stone.owned)}</b></span><span class="kit-tile-meta"><span class="kit-fuse-state${stone.inTray ? ' is-in' : ''}">${h(state)}</span></span></div>
+  </button>`;
+}
+
+function fuseStones(view) {
+  const head = `<div class="kit-fuse-head"><b>가진 마력석</b><span>눌러서 합성대에 담는다 · 장착한 돌은 빼고 센다</span><em class="dossier-mono">담은 돌 <b>${h(view.tray.length)}</b> / ${h(view.count)}</em></div>`;
+  if (!view.stones.length) return head + '<p class="kit-empty kit-fuse-empty">가진 마력석이 없어. 층 보스와 구역 보스, 곁방 상자에서 나온다.</p>';
+  return head + view.stones.map(fuseStoneTile).join('');
+}
+
+function fuseInspector(model, view) {
+  const slots = Array.from({length:view.count}, (_, index) => {
+    const stone = view.tray[index];
+    return stone
+      ? `<button type="button" class="kit-fuse-slot is-filled" data-act="kit-fuse-remove" data-id="${index}" aria-label="${h(stone.name)} 빼기" title="눌러서 빼기">${pixel(stone.icon, 'kit-tile-art', 32)}<span>${h(fuseShort(stone.name))}</span></button>`
+      : '<span class="kit-fuse-slot"><span>빈 칸</span></span>';
+  }).join('');
+  const result = view.result
+    ? `<div class="kit-fuse-result">${pixel(view.result.icon, 'kit-item-art')}<div><strong>${h(view.result.name)}</strong><span>${h(formatFuseStat(view.result))} · 마력석 칸에 끼운다</span></div></div>`
+    : `<div class="kit-fuse-result is-empty"><span>${view.tier ? h(fuseTierName[view.tier]) + ' 등급의 돌이 나온다. ' + h(view.count - view.tray.length) + '점을 더 담아 줘.' : '돌 셋을 담으면 나올 돌이 보인다.'}</span></div>`;
+  const rule = view.mixed ? '셋이 모두 달라 그중 하나의 능력치가 됐다.' : '능력치는 담은 셋 중 많은 쪽을 따른다. 셋이 모두 다르면 그중 하나가 된다.';
+  const fee = view.fee ? `동화 <b>${h(view.fee)}</b>닢` : `탁한 → 맑은 <b>${h(view.fees.dim)}</b> · 맑은 → 찬란한 <b>${h(view.fees.clear)}</b>`;
+  const ready = view.full && !view.blocked;
+  const go = actionButton('합성하기', 'field-action', '', 'tower-btn kit-action kit-fuse-go',
+    `data-command="stone-fuse" data-id="${h(view.trayIds.join('|'))}" data-revision="${h(model.revision)}"${ready ? '' : ' disabled'}`);
+  const clear = actionButton('비우기', 'kit-fuse-clear', '', 'tower-btn secondary kit-action', view.tray.length ? '' : ' disabled');
+  return `<aside class="kit-shop-inspector kit-fuse" aria-label="마력석 합성대">
+    <header class="kit-inspector-head">
+      <div class="kit-inspector-title"><h4>합성대</h4><div class="kit-inspector-meta"><span>떠돌이 마석상 · 같은 등급 셋 → 윗등급 하나</span></div></div>
+    </header>
+    <div class="kit-fuse-slots" role="group" aria-label="합성대에 담은 돌">${slots}</div>
+    ${result}
+    <p class="kit-description" data-pixel-type>${rule}</p>
+    <div class="kit-inspector-foot">
+      <div class="kit-inspector-row"><span class="kit-inspector-own">수수료</span><span class="kit-inspector-price kit-fuse-fee">${fee}</span></div>
+      <div class="kit-inspector-actions">${clear}${go}</div>
+      ${view.full && view.blocked ? `<p class="kit-hint">${h(view.blocked)}</p>` : ''}
+    </div>
+  </aside>`;
+}
+
+const FUSE_STAT_WORD = {STR:'힘', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운'};
+const formatFuseStat = stone => Object.entries(stone.baseStats).map(([key, value]) => (FUSE_STAT_WORD[key] || key) + ' +' + value).join(' · ');
+
+function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs, fuse = null) {
   // 던전 상시상점 옆 떠돌이 마석상의 오늘 물건도 같은 선반에 놓는다.
   const entries = [...shop.offers, ...(shop.stoneOffers || [])];
-  if (!entries.length) {
+  if (!entries.length && !fuse) {
     return '<p class="kit-empty">오늘은 입고된 물건이 없어.</p>';
   }
   const visible = filterAndSortItems(entries, {search, sort, isShop: true});
   const searchBar = itemSearchToolbar({search, sort, isShop: true});
-  const active = (selectedShopItem && visible.find(item => item.id === selectedShopItem)) || visible[0] || null;
-  const tiles = visible.length
+  const fusing = Boolean(fuse) && selectedShopItem === STONE_FUSE_TILE;
+  const active = fusing ? null : (selectedShopItem && visible.find(item => item.id === selectedShopItem)) || visible[0] || null;
+  const tiles = (visible.length
     ? visible.map(item => shopTile(item, active?.id)).join('')
-    : '<p class="kit-empty">검색 조건과 일치하는 상품이 없어.</p>';
-  return searchBar + `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="${h(shop.name)} 상품 목록">${tiles}</div>${shopBuyInspector(model, active, {tradeAttrs})}</div>`;
+    : '<p class="kit-empty">검색 조건과 일치하는 상품이 없어.</p>') + (fuse ? fuseTile(fusing) : '') + (fusing ? fuseStones(fuse) : '');
+  return searchBar + `<div class="kit-shop-split${fusing ? ' is-fusing' : ''}"><div class="kit-shop-shelf" role="group" aria-label="${h(shop.name)} 상품 목록">${tiles}</div>${fusing ? fuseInspector(model, fuse) : shopBuyInspector(model, active, {tradeAttrs})}</div>`;
 }
 
 function bagSlot(item, selectedItemId, equippedIds, hasInjured = false) {
@@ -950,7 +1013,7 @@ function kitTabsNav(id, current, model, state) {
   return `<div class="scene-tabs kit-tabs" role="tablist" aria-label="현장 수첩">${buttons}</div>`;
 }
 
-export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default'} = {}) {
+export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = []} = {}) {
   const pages = shownTabs();
   const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'shop' : 'quests');
   const model = fieldView(state);
@@ -965,7 +1028,8 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
   const viewOpts = {search, usableOnly, sort};
   const pane = current === 'quests' ? questList(model,state.place,category)
     : current === 'craft' ? craftAndEnhancePane(model,category)
-    : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`)
+    : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`,
+      dungeonShop.stoneOffers?.length ? stoneFuseView(state,fuseTray) : null)
     : current === 'shop' && model.mago ? magoStock(model, tradeMode, category, selectedShopItem)
     : shop ? townGoods(model,shop,tradeMode,category,selectedShopItem,viewOpts)
     : itemsPane(model,current,category,current === 'bag' ? selectedItem : null, tradeMode, current === 'shop' ? selectedShopItem : null, viewOpts);
