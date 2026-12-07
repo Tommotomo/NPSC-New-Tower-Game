@@ -3874,7 +3874,7 @@ document.addEventListener('click',async event => {
   }
   if (fieldHost && action === 'kit-sort') {
     sfx.play('click');
-    const order = fieldTab === 'shop' ? ['default','name','price'] : ['default','name','qty'];
+    const order = fieldTab === 'shop' ? ['default','name','price'] : ['default','name','qty','price'];
     const cur = fieldSort[fieldTab] || 'default';
     fieldSort = {...fieldSort, [fieldTab]: order[(order.indexOf(cur) + 1) % order.length]};
     renderInfoWindow('field', fieldHost);

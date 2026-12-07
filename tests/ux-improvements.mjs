@@ -321,3 +321,14 @@ test('UX #5: creation presets, starter companion cards/preview, AI notice banner
   const previewSettings = gameSettingsView({state, preview: true});
   assert.match(previewSettings, /design-system\.html/);
 });
+
+test('가방과 되팔기의 가격순은 값나가는 것부터, 살 때는 싼 것부터 늘어놓는다', async () => {
+  const {filterAndSortItems} = await import('../dist/ui/field-kit.js');
+  const rows = [{id:'a',name:'가',price:5},{id:'b',name:'나',price:30},{id:'c',name:'다',price:12}];
+  assert.deepEqual(filterAndSortItems(rows,{sort:'price',isShop:true}).map(row => row.id),['a','c','b']);
+  assert.deepEqual(filterAndSortItems(rows,{sort:'price',priceDesc:true}).map(row => row.id),['b','c','a']);
+  const resale = new Map([['a',9],['c',2]]);
+  assert.deepEqual(filterAndSortItems(rows,{sort:'price',priceDesc:true,priceOf:row => resale.get(row.id) ?? 0}).map(row => row.id),['a','c','b']);
+  const app = await (await import('node:fs/promises')).readFile(new URL('../dist/game-app.js', import.meta.url), 'utf8');
+  assert.match(app, /: \['default','name','qty','price'\];/u, '가방 정렬 단추가 가격순까지 돈다');
+});

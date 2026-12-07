@@ -247,7 +247,7 @@ function sellTradeAttrs(model, shop) {
   return '';
 }
 
-export function filterAndSortItems(entries, {search = '', usableOnly = false, sort = 'default', hasInjured = false, isShop = false} = {}) {
+export function filterAndSortItems(entries, {search = '', usableOnly = false, sort = 'default', hasInjured = false, isShop = false, priceOf = item => item.price ?? 0, priceDesc = false} = {}) {
   const needle = String(search ?? '').normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
   let out = entries;
   if (needle) {
@@ -265,7 +265,8 @@ export function filterAndSortItems(entries, {search = '', usableOnly = false, so
   } else if (sort === 'qty') {
     out = [...out].sort((a, b) => (b.quantity ?? b.owned ?? 0) - (a.quantity ?? a.owned ?? 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
   } else if (sort === 'price') {
-    out = [...out].sort((a, b) => (a.price ?? 0) - (b.price ?? 0) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
+    // 살 때는 싼 것부터, 가방과 되팔기에서는 값나가는 것부터 늘어놓는다.
+    out = [...out].sort((a, b) => (priceDesc ? priceOf(b) - priceOf(a) : priceOf(a) - priceOf(b)) || String(a.name || '').localeCompare(String(b.name || ''), 'ko'));
   }
   return out;
 }
@@ -462,7 +463,7 @@ function sellGoodsPane(model, {shop = null, selectedCategory = 'all', selectedSh
     : '';
   const categories = summarizeItemCategories(entries);
   const {filterBar, visible: byCat} = itemFilter(entries, categories, selectedCategory, '판매');
-  const visible = filterAndSortItems(byCat, {search, sort, isShop: true});
+  const visible = filterAndSortItems(byCat, {search, sort, isShop: true, priceDesc: true});
   const searchBar = itemSearchToolbar({search, sort, isShop: true});
   const tradeAttrs = sellTradeAttrs(model, shop);
   const active = (selectedShopItem && visible.find(item => item.id === selectedShopItem))
@@ -773,7 +774,10 @@ function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tr
   const hasInjured = Boolean(model.injuredCompanions?.length);
   const usableCount = shop ? 0 : entries.filter(item => Boolean((item.action === 'use' && !item.blocked) || (hasInjured && item.companionHeal > 0))).length;
   const searchBar = itemSearchToolbar({search, usableOnly, sort, isShop: shop, usableCount});
-  const visible = filterAndSortItems(byCat, {search, usableOnly, sort, hasInjured, isShop: shop});
+  // 가방의 가격순은 한 개를 되팔 때의 값으로 매긴다(팔 수 없는 물건은 맨 뒤).
+  const resale = new Map((model.sellOffers || []).map(offer => [offer.id, offer.price ?? 0]));
+  const visible = filterAndSortItems(byCat, {search, usableOnly, sort, hasInjured, isShop: shop,
+    ...(shop ? {} : {priceOf: item => resale.get(item.id) ?? 0, priceDesc: true})});
 
   if (!shop) {
     const equippedIds = new Set((model.equipment || []).map(slot => slot.item?.id).filter(Boolean));
