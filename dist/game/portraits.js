@@ -28,19 +28,61 @@ const portraits = [
   ["미리암", "npc-26.webp", "https://i.ibb.co/nqLq8xtd/6.png"],
   ["카인", "npc-27.webp", "https://i.ibb.co/wFRCsYNX/19.png"],
 ];
+// 비공식 랜덤 NPC 10명 실루엣 초상 (흉상 l/m/s + 전신 portraits-full 보관).
+const randomNpcPortraits = [
+  ["NPC01", "마고", "npc-r01.webp", "50% 14%"],
+  ["NPC02", "울바", "npc-r02.webp", "50% 4%"],
+  ["NPC03", "보리 영감", "npc-r03.webp", "50% 8%"],
+  ["NPC04", "도톰", "npc-r04.webp", "44% 10%"],
+  ["NPC05", "핀", "npc-r05.webp", "50% 6%"],
+  ["NPC06", "소해", "npc-r06.webp", "48% 8%"],
+  ["NPC07", "모로", "npc-r07.webp", "52% 16%"],
+  ["NPC08", "오디", "npc-r08.webp", "50% 14%"],
+  ["NPC09", "도레", "npc-r09.webp", "48% 12%"],
+  ["NPC10", "티스푼 경", "npc-r10.webp", "50% 10%"],
+];
 // 도시록에 새로 올린 인물 가운데 아직 그림이 없는 사람. 그림이 오기 전까지 실루엣을 쓴다.
 export const PORTRAIT_PENDING = Object.freeze(['윤가람']);
 export const PORTRAIT_SIZES = Object.freeze(['s', 'm', 'l']);
-export const NPC_PORTRAITS = Object.freeze(Object.fromEntries(portraits.map(([name,,source])=>[name,source])));
+export const NPC_PORTRAITS = Object.freeze({
+  ...Object.fromEntries(portraits.map(([name,,source])=>[name,source])),
+  ...Object.fromEntries(randomNpcPortraits.map(([,name,file])=>[name,`./assets/portraits/${file}`])),
+});
 export const EXTRA_NPC_PORTRAIT = './assets/portraits/npc-extra-silhouette.webp';
-const localFiles = new Map(portraits.map(([,file,source])=>[source,file]));
+const localFiles = new Map(portraits.map(([,file,source])=>[source,{file,cutout:true}]));
+const randomById = new Map();
+const randomByName = new Map();
+for (const [npcId, name, file, bannerPos] of randomNpcPortraits) {
+  const source = `./assets/portraits/${file}`;
+  const meta = {npcId, name, file, bannerPos, cutout: false};
+  localFiles.set(source, meta);
+  randomById.set(npcId, meta);
+  randomByName.set(name, meta);
+}
 const sizeSubdir = size => (size === 's' || size === 'm') ? `${size}/` : '';
 
 export function localNpcPortrait(source, {size = 'l', cutout = false} = {}) {
-  const file = localFiles.get(source);
-  if (!file) return '';
-  const base = cutout ? './assets/portraits-cutout/' : './assets/portraits/';
-  return `${base}${sizeSubdir(size)}${file}`;
+  const entry = localFiles.get(source);
+  if (!entry) return '';
+  const base = (cutout && entry.cutout) ? './assets/portraits-cutout/' : './assets/portraits/';
+  return `${base}${sizeSubdir(size)}${entry.file}`;
+}
+
+export function fullNpcPortrait(nameOrId) {
+  if (typeof nameOrId !== 'string') return '';
+  const key = nameOrId.trim().replace(/^[「『"']|[」』"']$/gu, '');
+  const entry = randomById.get(key) || randomByName.get(key);
+  return entry ? `./assets/portraits-full/${entry.file}` : '';
+}
+
+export function towerNpcPortrait(npcId, {size = 'm', full = false} = {}) {
+  const entry = randomById.get(npcId);
+  if (!entry) return '';
+  return full ? `./assets/portraits-full/${entry.file}` : `./assets/portraits/${sizeSubdir(size)}${entry.file}`;
+}
+
+export function towerNpcBannerFocus(npcId) {
+  return randomById.get(npcId)?.bannerPos || '50% 12%';
 }
 
 export function extraNpcPortrait(size = 'l') {

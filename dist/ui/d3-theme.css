@@ -1017,6 +1017,19 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-su
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .exp-intent-hint { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad :is(.expedition-route,.expedition-attack,.expedition-tactic) { min-height:84px; padding:12px 14px; }
 }
+/* 곁 자리 배너(B안): 종이 배경 위에 실루엣 흉상이 버튼 왼쪽 여백에서 양쪽으로 은은하게 스며듦 */
+html[data-skin="field"][data-visual-theme="d3"] #game .npc-room-stop.has-npc-art .npc-room-stop-art {
+  opacity:.52;
+  filter:sepia(.18) contrast(1.08);
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .npc-room-stop.has-npc-art.is-unmet .npc-room-stop-art {
+  opacity:.42;
+}
+@media (max-width:720px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .npc-room-stop.has-npc-art .npc-room-stop-art {
+    opacity:.30;
+  }
+}
 
 /* -----------------------------------------------------------------------------
    17. 창 머리줄: 문양 + 작은 설명 + 명조 제목

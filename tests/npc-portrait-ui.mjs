@@ -3,9 +3,10 @@ import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createGame, PLACES, restoreRecord} from '../dist/game/engine.js';
 import {changeParty} from '../dist/game/party.js';
-import {extraNpcPortrait, localNpcPortrait, NPC_PORTRAITS, PORTRAIT_SIZES} from '../dist/game/portraits.js';
+import {extraNpcPortrait, fullNpcPortrait, localNpcPortrait, NPC_PORTRAITS, PORTRAIT_SIZES, towerNpcPortrait} from '../dist/game/portraits.js';
+import {towerNpcs} from '../dist/game/tower-npc-data.js';
 import {npcPortrait, renderPresenceIntelPanel} from '../dist/ui/tactical-intel.js';
-import {companionView} from '../dist/ui/views.js';
+import {companionView, sceneView} from '../dist/ui/views.js';
 
 function checkPortraits(state, name, expectedText, expectedLabel, {inPresence = true} = {}) {
   const cards = renderPresenceIntelPanel(state).match(/<article class="presence-card"[\s\S]*?<\/article>/g) || [];
@@ -69,4 +70,29 @@ test('all NPC portraits and cutouts have s/m/l size variants on disk and resolve
   assert.match(npcPortrait('남라온', null, {size: 'm'}), /assets\/portraits\/m\/npc-11\.webp/);
   assert.match(npcPortrait('남라온', null, {size: 'l'}), /assets\/portraits\/npc-11\.webp/);
   assert.match(npcPortrait('남라온', null, {size: 's', cutout: true}), /assets\/portraits-cutout\/s\/npc-11\.webp/);
+});
+
+test('all 10 unofficial random tower NPCs have bust (s/m/l) and full silhouette portraits on disk',()=>{
+  for (const npc of towerNpcs) {
+    for (const size of PORTRAIT_SIZES) {
+      const bust = towerNpcPortrait(npc.id, {size});
+      assert.ok(bust, `missing bust path for ${npc.id} ${size}`);
+      assert.ok(existsSync(new URL('../dist/' + bust, import.meta.url)), `missing file ${bust}`);
+    }
+    const full = fullNpcPortrait(npc.name);
+    assert.ok(full, `missing full portrait path for ${npc.name}`);
+    assert.ok(existsSync(new URL('../dist/' + full, import.meta.url)), `missing full file ${full}`);
+    assert.match(npcPortrait(npc.name, null, {size: 'm'}), /assets\/portraits\/m\/npc-r\d{2}\.webp/);
+    assert.match(npcPortrait(npc.name, null, {size: 's', cutout: true}), /assets\/portraits\/s\/npc-r\d{2}\.webp/);
+  }
+  const s = createGame({name: '단비'}, {opening: 'tower'});
+  s.place = 'tower75';
+  s.tower.activeFloor = 75;
+  s.tower.exploredFloors = [75];
+  s.tower.regionalNpcStops = [{floor: 75, npcId: 'NPC02', met: false}];
+  const html = sceneView({state: s, places: PLACES});
+  assert.match(html, /npc-room-stop side-door-stop is-unmet has-npc-art/);
+  assert.match(html, /--npc-stop-art:url\('\.\/assets\/portraits\/m\/npc-r02\.webp'\)/);
+  assert.match(html, /--npc-stop-pos:50% 4%/);
+  assert.match(html, /<i class="npc-room-stop-art" aria-hidden="true"><\/i>/);
 });

@@ -28,6 +28,7 @@ import { companionHealth } from '../game/party-health.js';
 import { floorActions, floorSceneContext } from '../game/floor-world.js';
 import { canEnterFloor, floorByNumber } from '../game/tower-db.js';
 import { metMagoHere, metTowerNpcs, npcRoomSign } from '../game/tower-npc.js';
+import { towerNpcBannerFocus, towerNpcPortrait } from '../game/portraits.js';
 import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindControl } from './scene-archive.js';
 import { playerEditor, playerAnswers } from './player-editor.js';
 import { GAME_SETTINGS_ICON } from './game-settings.js';
@@ -439,7 +440,16 @@ function npcRoomSignView(state, discoveries, action) {
     'data-id="'+h(choice.id)+'" data-turn="'+h(state.turn)+'"'+(state.pendingReply || locked ? ' disabled' : '')+(locked ? ' title="'+h(locked)+'"' : '')) : '';
   const controls = trade && move ? '<div class="side-door-actions">'+trade+move+'</div>' : trade+move;
   const kicker = (sign.inside ? sign.floor+'층 곁 공간 안' : sign.floor+'층 곁 자리')+' · '+h(sign.kind);
-  const html = '<aside class="npc-room-stop side-door-stop'+(sign.inside ? ' is-inside' : '')+'" aria-label="'+h(sign.title)+'">'
+  const art = towerNpcPortrait(sign.npcId, {size: 'm'});
+  const focus = towerNpcBannerFocus(sign.npcId);
+  const artStyle = art ? ' style="--npc-stop-art:url(\''+h(art)+'\');--npc-stop-pos:'+h(focus)+'"' : '';
+  const classes = 'npc-room-stop side-door-stop'
+    +(sign.inside ? ' is-inside' : '')
+    +(sign.met ? ' is-met' : ' is-unmet')
+    +(trade && move ? ' has-wide-actions' : '')
+    +(art ? ' has-npc-art' : '');
+  const html = '<aside class="'+classes+'"'+artStyle+' aria-label="'+h(sign.title)+'">'
+    +(art ? '<i class="npc-room-stop-art" aria-hidden="true"></i>' : '')
     +'<div><span class="side-door-kicker dossier-mono">'+kicker+'</span>'
     +'<strong>'+h(sign.title)+'</strong><p>'+h(sign.text)+'</p>'+(locked ? '<p class="side-door-lock">'+h(locked)+'</p>' : '')+'</div>'
     +controls+'</aside>';
