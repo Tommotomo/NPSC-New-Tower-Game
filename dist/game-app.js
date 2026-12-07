@@ -2060,6 +2060,8 @@ async function transactField(button) {
   if (!canAct()) return;
   const command = fieldCommand(button.dataset,button);
   const {type,id} = command;
+  // 거처 정하기·이사·정리는 되돌리기 어려우니 한 번 묻는다(단추의 data-confirm).
+  if ((type === 'home-settle' || type === 'home-leave') && button.dataset.confirm && !window.confirm(button.dataset.confirm)) return;
   if (type === 'use' && combatEngaged(state) && !usesLegacyCombatRules(state)) {
     return chooseScene('discover',state.place+'-combat-item-'+encodeURIComponent(id),state.turn);
   }

@@ -2,6 +2,8 @@ import {statGrowthView} from '../game/stat-growth.js';
 import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {combatRoundView} from '../game/combat-round.js';
 import {combatEngaged} from '../game/combat-rules.js';
+import {HOME_CITIES, HOME_CITY_SET, homeCitySpec, isAtHomeCity, settleHomeState} from '../game/home-city.js';
+import {townStanding} from '../game/town-standing.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
 import {describeRpCommands,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../game/rp-commands.js';
@@ -368,6 +370,43 @@ export function townInnButton(state) {
   });
 }
 
+// 거처: 주거 도시 후보에 머무르면 여관 옆에 정착·이사 단추, 내 거처에서는 정리 단추를 둔다.
+export function townHomeButton(state) {
+  if (!HOME_CITY_SET.has(state.place) || combatEngaged(state)) return '';
+  const pending = Boolean(state.pendingReply);
+  if (isAtHomeCity(state)) {
+    const spec = homeCitySpec(state);
+    return renderButton({
+      action:'field-action',
+      className:'tower-btn secondary linked-action-btn home-leave',
+      attrs:`data-command="home-leave" data-id="${h(spec.id)}" data-revision="${h(state.field?.revision ?? 0)}"`
+        +` data-confirm="${h(spec.cityName + ' 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.')}"`
+        +` title="${h(spec.cityName + ' 「' + spec.dwelling + '」 거처 정리 · 비용 없음')}"${pending ? ' disabled' : ''}`,
+      contentHTML:`${icon('key')}<span>거처 정리</span>`,
+    });
+  }
+  const standing = townStanding(state, state.place);
+  const check = settleHomeState(state, state.place, {standingLevel: standing.level});
+  const hasHome = Boolean(homeCitySpec(state));
+  // 이미 거처가 있는데 이 도시로 옮길 수 없으면(평판·대기 기간·비용) 단추를 세우지 않는다.
+  if (!check.ok && hasHome) return '';
+  const spec = check.spec || HOME_CITIES[state.place];
+  const label = check.ok && !check.firstSettle ? `이사 · ${check.cost}닢` : '거처 정하기 · 무료';
+  const title = check.ok
+    ? (check.firstSettle ? `${spec.cityName} 「${spec.dwelling}」을(를) 내 거처로 정한다 · 무료 · ${spec.perkTitle}` : `${spec.cityName} 「${spec.dwelling}」로 이사한다 · 동화 ${check.cost}닢 · ${spec.perkTitle}`)
+    : check.reason;
+  const confirm = check.ok
+    ? (check.firstSettle ? `${spec.cityName}의 「${spec.dwelling}」을(를) 내 거처로 정할까요?` : `${spec.cityName}의 「${spec.dwelling}」로 이사할까요? 동화 ${check.cost}닢이 들고, 14일 동안 다시 옮길 수 없습니다.`)
+    : '';
+  return renderButton({
+    action:'field-action',
+    className:'tower-btn secondary linked-action-btn home-settle',
+    attrs:`data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"`
+      +(confirm ? ` data-confirm="${h(confirm)}"` : '')+` title="${h(title)}"`+(check.ok && !pending ? '' : ' disabled'),
+    contentHTML:`${icon('key')}<span>${h(label)}</span>`,
+  });
+}
+
 // 곁문은 본길 행동 사이에 묻히지 않도록 장면 위에 따로 세운다. 곁방 안에서는 방 이름과 나가는 문을 보여 준다.
 function sideDoorSign(state, discoveries, action) {
   const sign = specialRoomSign(state);
@@ -539,8 +578,8 @@ function sceneLinkedActions(state) {
     contentHTML:`${icon('flame')}<span>모닥불</span>`,
   });
   return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${renewalLayout()
-    ? inspectBtn+guildSceneButton(state)+townInnButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
-    : inspectBtn+guildSceneButton(state)+scenePopupTriggers(state)+townInnButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
+    ? inspectBtn+guildSceneButton(state)+townInnButton(state)+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
+    : inspectBtn+guildSceneButton(state)+scenePopupTriggers(state)+townInnButton(state)+townHomeButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
 }
 
 export function sceneArtwork(state,{controls=true}={}) {
