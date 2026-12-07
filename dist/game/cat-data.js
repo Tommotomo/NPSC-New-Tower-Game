@@ -5,12 +5,18 @@
 import {CAT_SHEETS,DOG_SHEETS,DOG_COAT_LABELS} from './animal-sheets.js';
 
 export const CAT_FAMILIES = Object.freeze({
-  fetch:{label:'물어오기',hint:'재료를 조금 더 물어 온다'},
-  lap:{label:'무릎냥',hint:'휴식·야영식의 회복을 조금 늘린다'},
-  hunter:{label:'사냥꾼',hint:'위험을 먼저 알아챈다'},
-  lead:{label:'앞장냥',hint:'층을 옮길 때 쌓이는 피로를 줄인다'},
-  curious:{label:'호기심냥',hint:'곁문과 수상한 방의 정체를 좁힌다'},
-  charm:{label:'애교냥',hint:'동료와 어울려 현장 사건으로 호감도를 쌓는다'},
+  fetch:{label:'물어오기',hint:'재료를 조금 더 물어 온다',area:'yard'},
+  lap:{label:'무릎지기',hint:'휴식·야영식의 회복을 조금 늘린다',area:'yard'},
+  hunter:{label:'사냥꾼',hint:'위험을 먼저 알아챈다',area:'yard'},
+  lead:{label:'길잡이',hint:'층을 옮길 때 쌓이는 피로를 줄인다',area:'yard'},
+  curious:{label:'호기심꾼',hint:'곁문과 수상한 방의 정체를 좁힌다',area:'yard'},
+  charm:{label:'애교꾼',hint:'동료와 어울려 현장 사건으로 호감도를 쌓는다',area:'yard'},
+  herder:{label:'목양꾼',hint:'큰 축사 가축을 몰고, 들판 이동 피로를 덜어 준다',area:'ranch'},
+  brooder:{label:'보모',hint:'작은 우리와 알 부화를 돌보며 휴식을 돕는다',area:'ranch'},
+  forager:{label:'땅파기',hint:'돼지 트러플·희귀 버섯과 숨은 채집물을 찾는다',area:'ranch'},
+  artisan:{label:'솜씨꾼',hint:'목장 가공 설비와 현장 제작·조리를 거든다',area:'ranch'},
+  outrider:{label:'마부지기',hint:'마구간 말을 돌보고 바깥 도시 이동을 편하게 한다',area:'ranch'},
+  watch:{label:'파수꾼',hint:'목장 울타리를 지키고 야영·파견의 안전을 보살핀다',area:'ranch'},
 });
 
 // 마른 멸치는 0층 고양이 둥지에서 판다. 어느 고양이든 먹는다.
@@ -91,10 +97,27 @@ export const catById = new Map(ANIMALS.map(entry=>[entry.id,entry]));
 export const STARTER_CATS = CATS.filter(entry=>entry.home.kind==='starter').map(entry=>entry.id);
 export const STARTER_DOGS = DOGS.filter(entry=>entry.home.kind==='starter').map(entry=>entry.id);
 
-// ------------------------------------------------------------------ 떠돌이
+// ------------------------------------------------------------------ 떠돌이 및 신규 6성향 재주
+export const RANCH_SKILLS = Object.freeze([
+  Object.freeze({id:'herder',family:'herder',limit:1,talent:'바깥 도시·들판을 이동할 때 동행 전원의 환경 피로를 1 덜어 준다.'}),
+  Object.freeze({id:'brooder',family:'brooder',limit:1,talent:'야영이나 쉼터에서 쉴 때 체력·마력 회복을 조금 더 거든다.'}),
+  Object.freeze({id:'forager',family:'forager',limit:1,talent:'채집할 때 흙을 파헤쳐 숨은 버섯이나 씨앗을 하나 더 찾는다.'}),
+  Object.freeze({id:'artisan',family:'artisan',limit:1,talent:'현장 조리·가공을 할 때 곁을 지켜 회복이나 수확을 소폭 보탠다.'}),
+  Object.freeze({id:'outrider',family:'outrider',limit:1,talent:'바깥 17개 도시를 오갈 때 앞장서 달려 첫 구간 이동 피로를 막아 준다.'}),
+  Object.freeze({id:'watch',family:'watch',limit:1,talent:'야영과 수상한 방에서 주위를 경계해 기습과 실수를 덜어 준다.'}),
+]);
+export const ranchSkillById = new Map(RANCH_SKILLS.map(entry=>[entry.id,entry]));
+export const STRAY_SKILL_POOL = Object.freeze([
+  ...CATS.map(entry=>entry.id),
+  ...RANCH_SKILLS.flatMap(entry=>[entry.id,entry.id,entry.id]),
+]);
+
 // 재주 효과 열쇠마다 떠돌이가 받는 한 줄 설명(이름이 들어가지 않게 쓴다).
-export const SKILL_TEXT = Object.freeze(Object.fromEntries(CATS.map(entry=>[entry.id,
-  entry.id==='sumi' ? '안전한 곳에서 「물어 온 것 보기」. 지나온 구역의 지역 재료 1개.' : entry.talent])));
+export const SKILL_TEXT = Object.freeze({
+  ...Object.fromEntries(CATS.map(entry=>[entry.id,
+    entry.id==='sumi' ? '안전한 곳에서 「물어 온 것 보기」. 지나온 구역의 지역 재료 1개.' : entry.talent])),
+  ...Object.fromEntries(RANCH_SKILLS.map(entry=>[entry.id,entry.talent])),
+});
 export const STRAY_FOODS = Object.freeze([
   food(town('smoked-jerky'),'훈제 어포'),food(town('barley-ration'),'겨울보리 건빵'),food(town('warm-stew'),'보온 국병'),
   food(town('honey-fruit'),'꿀 절임 건과'),food('item.floor-river-fish','여울 물고기'),food(town('chamomile-tea'),'캐모마일 찻잎'),

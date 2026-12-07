@@ -9,6 +9,9 @@ import {
 import {craftRecipesView} from '../game/field-crafting.js';
 import {LAB_PROJECTS} from '../game/lab-data.js';
 import {GARDEN_CROPS,YARD_LAB_FLOOR} from '../game/yard-data.js';
+import {RANCH_OPEN_FLOOR} from '../game/ranch-data.js';
+import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
+import {ranchView} from './ranch.js';
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
@@ -43,7 +46,7 @@ function cropSprite(crop,stage,className='') {
 
 // 상단 메뉴 배지: 거둘 칸이 있으면 그 수.
 export function yardNavBadge(state) {
-  const ready=yardOpen(state) ? gardenReadyCount(state)+(labOpen(state) && labBench(state)?.done ? 1 : 0) : 0;
+  const ready=yardOpen(state) ? gardenReadyCount(state)+ranchReadyCount(state)+(labOpen(state) && labBench(state)?.done ? 1 : 0) : 0;
   // 의뢰·보급 버튼과 같은 네모 두 자리 배지.
   return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="yard:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="yard" data-d3-kind="roll" data-d3-value="${ready}" aria-label="뒤뜰에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
 }
@@ -51,15 +54,17 @@ export function yardNavBadge(state) {
 const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
 
 function tabs(state,tab) {
-  const ready=gardenReadyCount(state), lab=labOpen(state), bench=lab ? labBench(state) : null;
+  const ready=gardenReadyCount(state), ranchReady=ranchReadyCount(state), rOpen=ranchOpen(state), lab=labOpen(state), bench=lab ? labBench(state) : null;
   const rows=catRoster(state);
   const owned=species=>rows.filter(row=>row.owned && row.species===species).length;
+  const ranchChip=!rOpen ? chip('잠김') : ranchReady ? chip('할 일 '+ranchReady,'point') : '';
   const labChip=!lab ? chip('잠김') : bench ? (bench.done ? chip('완료','point') : chip(Math.round(bench.progress*100)+'%')) : '';
   const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}>${label}${badge}</button>`;
   return `<div class="yard-tabs" role="tablist" aria-label="뒤뜰">
     ${item('cats','고양이 방',chip(String(owned('cat'))))}
     ${item('dogs','강아지 방',chip(String(owned('dog'))))}
     ${item('garden','텃밭',ready ? chip('수확 '+ready,'point') : '')}
+    ${item('ranch','목장',ranchChip,rOpen ? '' : ` title="${RANCH_OPEN_FLOOR}층을 공략하면 열린다"`)}
     ${item('lab','연구실',labChip,lab ? '' : ` title="${YARD_LAB_FLOOR}층을 공략하면 열린다"`)}
   </div>`;
 }
@@ -78,7 +83,7 @@ function dutySection(state) {
   }).join('');
   const playButton=play.hidden ? '' : `<button type="button" class="cat-btn is-mini" data-act="cat-nest-play"${play.ok ? '' : ` disabled title="${h(play.reason)}"`}><span>${h(josa(play.duty.name,'과','와'))} 놀기 · 정 +${play.gain || 1}</span></button>`;
   return `<section class="yard-block yard-duties" aria-label="뒤뜰 일">
-    <h3 class="yard-head">뒤뜰 일 ${chip(filled+' / 6 맡음')}<span class="yard-head-note">· 계열마다 정이 가장 높은 방 동물</span><span class="yard-status-gap"></span>${playButton}</h3>
+    <h3 class="yard-head">뒤뜰·목장 일 ${chip(filled+' / '+Object.keys(CAT_FAMILIES).length+' 맡음')}<span class="yard-head-note">· 12성향마다 정이 가장 높은 방 동물</span><span class="yard-status-gap"></span>${playButton}</h3>
     <ul>${cells}</ul>
   </section>`;
 }
@@ -285,10 +290,11 @@ function labView(state,zonePick) {
   </div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null}={}) {
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const body=tab==='garden' ? gardenView(state,plot)
-    : tab==='lab' ? labView(state,zone)
-      : catWindowView(state,{selected,tab:list,extra:dutySection(state),species:tab==='dogs' ? 'dog' : 'cat',more});
+    : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked})
+      : tab==='lab' ? labView(state,zone)
+        : catWindowView(state,{selected,tab:list,extra:dutySection(state),species:tab==='dogs' ? 'dog' : 'cat',more});
   return `<div class="yard-window">${tabs(state,tab)}${body}</div>`;
 }

@@ -24,6 +24,7 @@ import {commandTravelRoute,travelExits,visitedTravelRoute} from './travel-exits.
 import {startCanaanExecutive} from './canaan.js';
 import {blockedMoveMessage,visibleExits} from './place-access.js';
 import {horseSavedMinutes,returnHiredHorse} from './windmane.js';
+import {ranchHorseSavedMinutes} from './ranch.js';
 import {departurePeople,localPeopleAtDeparture} from './travel-presence.js';
 import {createPlayerProfile, editedPlayerProfile, restorePlayerProfile, validPlayerProfile} from './player-profile.js';
 import {advanceWorldClock,initialWorldClock,pathDelayMinutes,recordedTurnMinutes,restoreWorldClock,sameClockBasis,travelMinutes,validWorldClock,validNpcActivityClock,WORLD_MINUTES,worldTime} from './world-clock.js';
@@ -581,9 +582,11 @@ export function moveTo(state, placeId, {commanded = false} = {}) {
     state.tower.activeFloor=floor;
   }
   const pathDelay = directFast ? 0 : pathDelayMinutes(place.id,placeId,visitedRoute,worldTime(state).hour);
-  // 바람말에서 빌린 말은 바깥 마을 사이 긴 길을 절반으로 줄인다. 줄어든 시간은 이동 기록에 남긴다.
+  // 바람말에서 빌린 말과 목장 마구간 말은 바깥 마을 사이 이동 시간을 줄인다(합산 최대 절반). 줄어든 시간은 이동 기록에 남긴다.
   const baseTrip = travelMinutes(place.id,placeId,visitedRoute);
-  const horseSaved = directFast ? 0 : horseSavedMinutes(state,place.id,placeId,visitedRoute);
+  const windmaneSaved = directFast ? 0 : horseSavedMinutes(state,place.id,placeId,visitedRoute);
+  const ranchSaved = directFast ? 0 : ranchHorseSavedMinutes(state,place.id,placeId,baseTrip);
+  const horseSaved = directFast ? 0 : Math.min(Math.floor(baseTrip/2), windmaneSaved + ranchSaved);
   const homeSaved = directFast ? 0 : homeTravelSavedMinutes(state,place.id,placeId,Math.max(0,baseTrip - horseSaved));
   setLocation(state,placeId,{arriving:true,via});
   const horseReturned = returnHiredHorse(state);

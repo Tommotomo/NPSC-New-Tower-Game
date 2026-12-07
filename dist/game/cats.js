@@ -11,7 +11,7 @@
 //   homes   분양한 동물의 전체 기록 + recipient, at. 다시 데려올 때도 같은 개체다.
 //   breeding 부모 두 마리와 미리 정한 새끼 한 마리. 기다린 뒤 직접 맞이한다.
 import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,BREED_MIN_BOND,
-  BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,coatLabel,knownSheet,migrateAnimalSheet} from './cat-data.js';
+  BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,STRAY_SKILL_POOL,ranchSkillById,coatLabel,knownSheet,migrateAnimalSheet} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-data.js';
 import {elapsedWorldDays} from './world-clock.js';
@@ -210,7 +210,7 @@ const owns = (state,id)=>(state.items?.[id] || 0)>0;
 
 // 떠돌이 생김새를 명부 항목과 같은 모양으로 펼친다.
 function strayEntry(id,d,label='떠돌이') {
-  const base=catById.get(d.skill);
+  const base=catById.get(d.skill) || ranchSkillById.get(d.skill);
   return {id,species:d.species,skill:d.skill,name:d.name,coat:coatLabel(d.sheet),sheet:d.sheet,family:base.family,temper:d.temper,
     talent:SKILL_TEXT[d.skill],limit:base.limit,food:animalFoods.get(d.food),home:{kind:'stray',label},stray:true};
 }
@@ -678,7 +678,7 @@ export function strayHere(state,minutes=nowMinutes(state)) {
   const sheets=SPECIES[species].sheets;
   const names=STRAY_NAMES[species];
   return strayEntry(id,{species,sheet:species+'/'+pick('sheet',sheets),name:pick('name',names),
-    skill:pick('skill',CATS).id,temper:pick('temper',STRAY_TEMPERS),
+    skill:pick('skill',STRAY_SKILL_POOL),temper:pick('temper',STRAY_TEMPERS),
     food:pick('food',STRAY_FOODS).id},strayLabel(state));
 }
 
@@ -939,6 +939,12 @@ export const DUTY_TEXT = Object.freeze({
   lead:'밭을 순찰한다 · 물을 줄 때 성장이 3시간 더 앞당겨짐',
   curious:'연구실 책상에 올라앉는다 · 연구실이 열리면 연구가 6시간 빨라진다',
   charm:'0층·내 집 뒤뜰에서 하루 한 번 동행 동물과 놀아 준다 · 동행 동물 정 +1',
+  herder:'큰 축사 양몰이 · 소·양·염소 생산 4시간 단축, 양털 복구 빨라짐',
+  brooder:'작은 우리 보모 · 닭·오리·토끼 추가 수확 +15%, 공룡/용 알 부화 6시간 단축',
+  forager:'방목장 탐색 · 돼지 트러플·희귀 버섯·변이 씨앗 발견률 +20%',
+  artisan:'가공 설비 조수 · 마요네즈·옷감·치즈 가공 시 1/4 확률로 1개 더',
+  outrider:'마구간 관리 · 말 컨디션 유지로 바깥 도시 이동 시간 5% 추가 단축',
+  watch:'목장 울타리 경비 · 목장 전체 먹이 가속 +2시간, 깃털·토끼풀 발견 보조',
 });
 
 export function catDuties(state) {
@@ -979,7 +985,7 @@ export function feedNestCat(state,id) {
 
 export function nestPlayState(state) {
   const c=cats(state), duty=catDuties(state).charm;
-  if (!duty) return {ok:false,hidden:true,reason:'둥지에 애교냥 계열 동물이 있으면 동행 동물과 놀아 준다.'};
+  if (!duty) return {ok:false,hidden:true,reason:'둥지에 애교꾼 계열 동물이 있으면 동행 동물과 놀아 준다.'};
   if (!c?.active) return {ok:false,duty,reason:'함께 다니는 동물이 있어야 해.'};
   const gain=playBondGain(animalEntry(state,c.active.id));
   if (state.pendingReply) return {ok:false,duty,gain,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
@@ -1002,44 +1008,52 @@ export function nestPlay(state) {
 
 // ------------------------------------------------------------------ 다른 시스템의 재주 고리
 
-// 치즈: 채집마다 한 번 굴린다. 같은 채집지는 다시 열어도 결과가 같다.
+// 치즈·땅파기: 채집할 때 재료를 하나 더 찾는다. 치즈는 1/6 확률, 땅파기는 하루 한 번 확정.
 export function catHarvest(state,encounter) {
-  const who=ready(state,'cheese');
-  if (!who || !encounter?.rewards?.length) return encounter;
-  if (hashSeed(String(state.id)+'/cat/'+encounter.id)%6!==0) return encounter;
+  if (!encounter?.rewards?.length) return encounter;
   const extra=encounter.rewards[0];
   if (!Number.isSafeInteger((state.items[extra.id] || 0)+encounter.rewards.length+1)) return encounter;
+  const forager=ready(state,'forager');
+  if (forager) {
+    spend(state,forager);
+    const note=catDisplayName(state,forager)+' · 흙을 파헤쳐 '+extra.name+' 1개를 더 찾아냈다';
+    return {...encounter,rewards:[...encounter.rewards,extra],receipt:encounter.receipt+' · '+note,prose:encounter.prose+' '+note+'.'};
+  }
+  const who=ready(state,'cheese');
+  if (!who || hashSeed(String(state.id)+'/cat/'+encounter.id)%6!==0) return encounter;
   const note=catDisplayName(state,who)+' · '+extra.name+' 1개를 더 찾아왔다';
   return {...encounter,rewards:[...encounter.rewards,extra],receipt:encounter.receipt+' · '+note,prose:encounter.prose+' '+note+'.'};
 }
 
-// 삼색이: 원정 야영식 회복량에 더한다.
+// 삼색이·솜씨꾼: 원정 야영식 회복량에 더한다.
 export function catMealBonus(state) {
-  return ready(state,'calico') ? 2 : 0;
+  return (ready(state,'calico') || ready(state,'artisan')) ? 2 : 0;
 }
 
-// 방울: 곁방의 쉼터·샘에서 쉴 때 MP 10% 추가.
+// 방울·보모: 곁방의 쉼터·샘에서 쉴 때 MP 10% 추가.
 export function catRestBonus(s) {
-  const who=ready(s,'bell');
+  const who=ready(s,'bell') || ready(s,'brooder');
   if (!who) return '';
   const {maximum}=playResource(s,'mp');
   if (!Number.isInteger(maximum)) return '';
+  if (animalEntry(s,who)?.skill==='brooder') spend(s,who);
   const gain=changePlayResource(s,'mp',Math.max(1,Math.ceil(maximum*0.1)));
   return gain ? josa(catDisplayName(s,who),'이','가')+' 곁에 붙어 쉰다 · MP +'+gain : '';
 }
 
-// 따끈이: 다음 날까지 잠들면 환경 피로 −1.
+// 따끈이·보모: 다음 날까지 잠들면 환경 피로 −1.
 export function catSleepRelief(s) {
   const t=s.tower?.npcTrail;
-  const who=ready(s,'ember');
+  const who=ready(s,'ember') || ready(s,'brooder');
   if (!who || !(t?.fatigue>0)) return '';
+  if (animalEntry(s,who)?.skill==='brooder') spend(s,who);
   t.fatigue--;
   return josa(catDisplayName(s,who),'을','를')+' 끌어안고 잤다 · 환경 피로 −1';
 }
 
-// 고등어: 선제공격이 있는 관찰에서 미리 알린다. 하루 한 번.
+// 고등어·파수꾼: 선제공격이 있는 관찰에서 미리 알린다. 하루 한 번.
 export function catOpeningWarning(state,trace,struck) {
-  const who=ready(state,'mackerel');
+  const who=ready(state,'mackerel') || ready(state,'watch');
   if (!struck?.enemyStrike || struck===trace || !who) return struck;
   const name=catDisplayName(state,who), dog=animalEntry(state,who)?.species==='dog';
   const previous=trace.applyField;
@@ -1050,8 +1064,11 @@ export function catOpeningWarning(state,trace,struck) {
     applyField:s=>{previous?.(s);spend(s,who);}};
 }
 
-// 녹·버들·누룽지: 층을 공략할 때 쌓일 환경 피로·젖음·바람 피로를 하나 줄인다.
-const PASSAGE = {rust:['fatigue','환경 피로'],willow:['wet','젖음'],nurungji:['wind','바람 피로']};
+// 녹·버들·누룽지·목양꾼·마부지기: 층을 공략할 때 쌓일 환경 피로·젖음·바람 피로를 하나 줄인다.
+const PASSAGE = {
+  rust:['fatigue','환경 피로'],willow:['wet','젖음'],nurungji:['wind','바람 피로'],
+  herder:['fatigue','환경 피로'],outrider:['wind','바람 피로'],
+};
 export function catPassageRelief(s,exposure) {
   const id=cats(s)?.active?.id;
   const kind=PASSAGE[animalEntry(s,id)?.skill];

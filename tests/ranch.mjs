@@ -1,0 +1,235 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {createGame,moveTo,restoreRecord,validateRecord} from '../dist/game/engine.js';
+import {changePlayResource} from '../dist/game/play-resources.js';
+import {CAT_FAMILIES} from '../dist/game/cat-data.js';
+import {catHarvest,catMealBonus,catOpeningWarning,catPassageRelief,catRestBonus,catSignFloors,DUTY_TEXT} from '../dist/game/cats.js';
+import {RANCH_ALL_BREEDS,RANCH_HAY,RANCH_OPEN_FLOOR,DAY_MIN,BABY_GROW_MIN,INCUBATE_MIN} from '../dist/game/ranch-data.js';
+import {
+  adoptLivestock,animalStatus,assignDutyPet,buyHay,claimExpedition,claimIncubation,equipHorseTack,
+  feedLivestock,harvestLivestock,processRanchRecipe,ranchBossDropOnClear,ranchHorseSavedMinutes,
+  ranchOpen,ranchPromptContext,ranchReadyCount,ranchTravelReduction,
+  removeDutyPet,startExpedition,startIncubation,upgradeFacility,validRanch,
+} from '../dist/game/ranch.js';
+import {backyardWindowView} from '../dist/ui/yard.js';
+
+function at(cleared,{place='tower0',coins=500}={}) {
+  const state=createGame({name:'목장 검수',sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},
+    resources:{hp:100,maxHp:100,mp:40,maxMp:40}}});
+  const floors=Array.from({length:cleared+2},(_,n)=>n);
+  const floor=/^tower(\d+)$/u.exec(place);
+  state.place=place;
+  state.visited=[...new Set([...state.visited,'bellgate','orchardfold',...floors.map(n=>'tower'+n)])];
+  state.discovered=[...new Set([...state.discovered,...state.visited])];
+  Object.assign(state.tower,{activeFloor:floor ? Number(floor[1]) : null,
+    highestFloor:cleared+1,exploredFloors:floors,clearedFloors:floors.filter(n=>n<=cleared),
+    observedFloors:floors.slice(1).filter(n=>n<=cleared),hornObserved:true});
+  state.field.coins=coins;
+  state.id='ranch-test-slot';
+  state.tower.cats.signs=catSignFloors(state.id);
+  validateRecord(state);
+  return state;
+}
+
+const later=(state,min)=>{state.clock={...state.clock,elapsedMinutes:state.clock.elapsedMinutes+min};return state;};
+
+test('12 animal traits use species-neutral labels and each has a distinct backyard/ranch duty',()=>{
+  const keys=Object.keys(CAT_FAMILIES);
+  assert.equal(keys.length,12);
+  for (const k of keys) {
+    assert.ok(!CAT_FAMILIES[k].label.endsWith('냥'),`neutral label expected for ${k}: ${CAT_FAMILIES[k].label}`);
+    assert.ok(typeof DUTY_TEXT[k]==='string' && DUTY_TEXT[k].length>5,`duty text missing for ${k}`);
+  }
+});
+
+test('all 122 ranch breeds and horse tack overlays map to real PNG files',()=>{
+  const root=path.resolve('dist/assets/ranch');
+  assert.equal(RANCH_ALL_BREEDS.length,122);
+  for (const b of RANCH_ALL_BREEDS) {
+    assert.ok(fs.existsSync(path.join(root,b.sheet+'.png')),'missing sheet '+b.sheet);
+    if (b.baby) assert.ok(fs.existsSync(path.join(root,b.baby+'.png')),'missing baby '+b.baby);
+    if (b.sheared) assert.ok(fs.existsSync(path.join(root,b.sheared+'.png')),'missing sheared '+b.sheared);
+    if (b.egg) assert.ok(fs.existsSync(path.join(root,b.egg+'.png')),'missing egg '+b.egg);
+  }
+  assert.ok(fs.existsSync(path.join(root,'horse/Tack/Bridle.png')));
+  assert.ok(fs.existsSync(path.join(root,'horse/Tack/Saddle.png')));
+});
+
+test('ranch opens at floor 15, grows babies, shears sheep, crafts mayo/cloth, and equips horse tack',()=>{
+  const locked=at(10);
+  assert.equal(ranchOpen(locked),false);
+  const state=at(RANCH_OPEN_FLOOR,{coins:1000});
+  assert.equal(ranchOpen(state),true);
+
+  assert.equal(upgradeFacility(state,'barn').ok,true);
+  assert.equal(upgradeFacility(state,'stable').ok,true);
+  assert.equal(buyHay(state,10).ok,true);
+
+  const c=adoptLivestock(state,'chicken','Orpington');
+  const s=adoptLivestock(state,'sheep','Balwen');
+  const h=adoptLivestock(state,'horse','DappleGrey');
+  assert.ok(c.ok && s.ok && h.ok);
+  assert.equal(animalStatus(state,c.animal).isBaby,true);
+  assert.equal(feedLivestock(state,c.animal.uid).ok,true);
+
+  // 성장 후 수확
+  later(state,BABY_GROW_MIN+2*DAY_MIN);
+  assert.equal(animalStatus(state,c.animal).produceReady,true);
+  assert.equal(animalStatus(state,s.animal).produceReady,true);
+  assert.ok(ranchReadyCount(state)>=2);
+
+  assert.equal(harvestLivestock(state,c.animal.uid).ok,true);
+  assert.equal(harvestLivestock(state,s.animal.uid).ok,true);
+  assert.equal(animalStatus(state,s.animal).sheared,true);
+  assert.ok((state.items['item.ranch.egg'] || 0)>=1);
+  assert.ok((state.items['item.ranch.wool.black'] || 0)>=1);
+
+  // 가공: 치킨 마요네즈
+  assert.equal(processRanchRecipe(state,'chicken-mayo').ok,true);
+  assert.ok((state.items['item.ranch.chicken-mayo'] || 0)>=1);
+
+  // 마구간 이동 단축 & 마구 장착
+  const baseRed=ranchTravelReduction(state);
+  assert.ok(baseRed>=0.12);
+  state.items['item.ranch.bridle']=1;
+  state.items['item.ranch.saddle']=1;
+  assert.equal(equipHorseTack(state,h.animal.uid,'bridle').ok,true);
+  assert.equal(equipHorseTack(state,h.animal.uid,'saddle').ok,true);
+  assert.ok(ranchTravelReduction(state)>baseRed);
+
+  validateRecord(state);
+  const restored=restoreRecord(structuredClone(state));
+  validateRecord(restored);
+});
+
+test('dino egg incubates into a dino, and idle pets can be assigned to ranch duties or expeditions',()=>{
+  const state=at(20,{coins:500});
+  state.items['item.ranch.dino-egg']=1;
+  assert.equal(startIncubation(state,'Dragon').ok,true);
+  later(state,INCUBATE_MIN);
+  const hatched=claimIncubation(state);
+  assert.equal(hatched.ok,true);
+  assert.equal(hatched.animal.species,'dino');
+  assert.equal(hatched.animal.breed,'Dragon');
+
+  // 강아지·고양이 4마리 보유 (1마리 동행, 1마리 당번, 2마리 파견)
+  state.tower.cats.owned=[
+    {id:'cheese',points:5,fedDay:null,firsts:[],minutes:0},
+    {id:'bori',points:5,fedDay:null,firsts:[],minutes:0},
+    {id:'coal',points:5,fedDay:null,firsts:[],minutes:0},
+    {id:'rust',points:5,fedDay:null,firsts:[],minutes:0},
+  ];
+  state.tower.cats.active={id:'cheese',since:0};
+
+  // 동행 중인 동물은 당번 배치 불가
+  assert.equal(assignDutyPet(state,'coop','cheese').ok,false);
+  assert.equal(assignDutyPet(state,'coop','bori').ok,true);
+  // 당번 중인 동물은 파견 불가
+  assert.equal(startExpedition(state,'bellgate',['bori','coal']).ok,false);
+
+  const exp=startExpedition(state,'bellgate',['coal','rust']);
+  assert.equal(exp.ok,true);
+  later(state,12*60);
+  const claimed=claimExpedition(state,exp.expedition.id);
+  assert.equal(claimed.ok,true);
+  assert.ok((state.items[RANCH_HAY.id] || 0)>=3);
+
+  assert.equal(removeDutyPet(state,'bori').ok,true);
+  assert.equal(validRanch({v:99}),false);
+
+  const html=backyardWindowView(state,{tab:'ranch'});
+  assert.ok(html.includes('목장 방목장'));
+  assert.ok(html.includes('Dragon'));
+});
+
+test('stable horse shortens outside town travel, boss clears drop dino eggs, and prompt context summarises ranch',()=>{
+  const base=at(20,{place:'bellgate',coins:500});
+  const baseBefore=base.clock.elapsedMinutes;
+  moveTo(base,'orchardfold');
+  const walkMinutes=base.clock.elapsedMinutes-baseBefore;
+
+  const mounted=at(20,{place:'bellgate',coins:500});
+  assert.equal(upgradeFacility(mounted,'stable').ok,true);
+  assert.equal(adoptLivestock(mounted,'horse','DappleGrey','번개').ok,true);
+  assert.equal(ranchHorseSavedMinutes(mounted,'tower1','tower2',60),0);
+  const before=mounted.clock.elapsedMinutes;
+  moveTo(mounted,'orchardfold');
+  const rideMinutes=mounted.clock.elapsedMinutes-before;
+  assert.ok(rideMinutes<walkMinutes,`expected mounted travel (${rideMinutes}) < walk (${walkMinutes})`);
+  validateRecord(mounted);
+
+  // 보스층 70 공략 시 공룡·용 알 드롭, 일반층은 미드롭
+  assert.equal(ranchBossDropOnClear(mounted,25),'');
+  const note=ranchBossDropOnClear(mounted,70);
+  assert.ok(note.includes('공룡·용 알'));
+  assert.equal(mounted.items['item.ranch.dino-egg'],1);
+
+  // AI 프롬프트 1줄 요약: 바깥에서는 노출, 탑 내부에서는 숨김
+  const ctx=ranchPromptContext(mounted);
+  assert.ok(ctx && ctx.includes('번개'));
+  mounted.place='tower5';
+  assert.equal(ranchPromptContext(mounted),null);
+});
+
+test('6 new ranch traits trigger their active expedition talents when accompanying the climber',()=>{
+  const makeStray=(id,skill)=>({
+    id,points:3,fedDay:null,firsts:[],minutes:0,
+    stray:{species:'dog',sheet:'dog/Collie_01_black_white',name:'뭉치',skill,temper:'씩씩하다',food:'item.town.smoked-jerky'},
+  });
+  const state=at(20,{place:'tower1',coins:100});
+  const sForager=makeStray('s00001','forager');
+  const sArtisan=makeStray('s00002','artisan');
+  const sBrooder=makeStray('s00003','brooder');
+  const sHerder=makeStray('s00004','herder');
+  const sWatch=makeStray('s00005','watch');
+  state.tower.cats.owned=[sForager,sArtisan,sBrooder,sHerder,sWatch];
+
+  // forager: 채집 시 추가 보상 1개
+  state.tower.cats.active={id:sForager.id,since:0};
+  const harvested=catHarvest(state,{id:'g1',rewards:[{id:'item.ranch.egg',name:'목장 달걀'}],receipt:'채집',prose:'채집했다.'});
+  assert.equal(harvested.rewards.length,2);
+
+  // artisan: 야영식 회복 +2
+  state.tower.cats.active={id:sArtisan.id,since:0};
+  assert.equal(catMealBonus(state),2);
+
+  // brooder: 쉼터 MP 회복 보너스
+  state.tower.cats.active={id:sBrooder.id,since:0};
+  changePlayResource(state,'mp',-10);
+  assert.ok(catRestBonus(state).includes('MP +'));
+
+  // herder: 층 이동 환경 피로 −1
+  state.tower.cats.active={id:sHerder.id,since:0};
+  const exp={fatigue:2,wet:0,wind:0};
+  assert.ok(catPassageRelief(state,exp).includes('환경 피로 −1'));
+  assert.equal(exp.fatigue,1);
+
+  // watch: 기습 경고로 선제공격 방지
+  state.tower.cats.active={id:sWatch.id,since:0};
+  const trace={label:'관찰',prose:'살핀다.',receipt:'관찰'};
+  const warned=catOpeningWarning(state,trace,{...trace,enemyStrike:true});
+  assert.equal(warned.catWarning,true);
+});
+
+test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, process, and 122-breed codex',()=>{
+  const state=at(20,{place:'tower0',coins:500});
+  assert.equal(adoptLivestock(state,'chicken','Orpington','꼬꼬').ok,true);
+  state.tower.cats.owned=[
+    {id:'cheese',points:3,fedDay:null,firsts:[],minutes:0},
+    {id:'bori',points:3,fedDay:null,firsts:[],minutes:0},
+    {id:'rust',points:3,fedDay:null,firsts:[],minutes:0},
+  ];
+  const pastureHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'pasture'});
+  assert.ok(pastureHtml.includes('ranch-pasture-stage') && pastureHtml.includes('data-ranch-actor'));
+
+  const crewHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'crew',ranchPicked:['cheese','bori','rust']});
+  assert.ok(crewHtml.includes('강아지+고양이 건초 +2') && crewHtml.includes('길잡이 시간 -20%'));
+
+  const processHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'process'});
+  assert.ok(processHtml.includes('치킨 마요네즈') && processHtml.includes('건초 5개 사기'));
+
+  const codexHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'codex',ranchCodex:'chicken'});
+  assert.ok(codexHtml.includes('1 / 122 품종') && codexHtml.includes('Orpington') && codexHtml.includes('???'));
+});
