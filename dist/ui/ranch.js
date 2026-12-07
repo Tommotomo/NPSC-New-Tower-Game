@@ -409,8 +409,7 @@ function herdSection(state,view,facility,pickUid,list) {
     const progress=animalProgress(a);
     const note=a.isBaby ? '새끼 · '+Math.round((progress || 0)*100)+'%'
       : a.breeding ? '새끼 기다리는 중'
-      : a.species==='horse' ? tackLine(a)
-        : a.produceReady ? '수확 가능' : (a.sheared ? '털 자라는 중 · ' : '')+Math.round((progress || 0)*100)+'%';
+      : a.produceReady ? '수확 가능' : (a.sheared ? '털 자라는 중 · ' : '')+Math.round((progress || 0)*100)+'%';
     return `<button type="button" class="ranch-tile${a.uid===pickUid ? ' is-selected' : ''}" data-act="ranch-select" data-id="${h(a.uid)}" aria-pressed="${a.uid===pickUid}" title="${h(a.name+' · '+a.speciesLabel+' · '+a.breed)}">
       <span class="ranch-tile-pic">${ranchSprite(a.sheet,a.spriteType,{size:32,row:1,col:0,tack:a.tack})}</span>
       <span class="ranch-tile-text"><b>${h(a.name)}</b><small>${h(a.speciesLabel+' · '+note)}</small></span>
@@ -471,19 +470,18 @@ function animalCard(state,view,a) {
   const progress=animalProgress(a);
   const picSize=Math.max(48,RANCH_SPRITE_TYPES[a.spriteType].display);
   const status=a.isBaby ? `새끼 · ${h(span(a.growLeft))} 뒤 다 자란다`
-    : horse ? (a.tack?.bridle && a.tack?.saddle ? '굴레와 안장을 갖췄다' : '마구 · '+h(tackLine(a)))
-      : a.produceReady ? `<b class="is-point">${sp.shearable ? '양털을 깎을 수 있다' : '생산품을 거둘 수 있다'}</b>`
+    : a.produceReady ? `<b class="is-point">${sp.shearable ? '양털을 깎을 수 있다' : horse ? '갈기가 다 자랐다 · 빗질할 수 있다' : '생산품을 거둘 수 있다'}</b>`
         : `${a.sheared ? '털이 자라는 중 · ' : ''}${h(span(a.produceLeft))} 뒤 수확`;
   const feedGain=span(FEED_BOOST_MIN+(catDuties(state).watch ? WATCH_FEED_BONUS_MIN : 0));
   const feedBtn=a.fedToday
     ? '<button type="button" class="cat-btn" disabled title="오늘은 이미 먹이를 줬어."><span>오늘 먹임</span></button>'
-    : `<button type="button" class="cat-btn" data-act="ranch-feed" data-id="${h(a.uid)}"${off || (view.hay<=0 ? ' disabled title="목장 건초·모이가 부족해."' : '')}><span>건초 먹이기${horse ? '' : ' · −'+h(feedGain)}</span></button>`;
+    : `<button type="button" class="cat-btn" data-act="ranch-feed" data-id="${h(a.uid)}"${off || (view.hay<=0 ? ' disabled title="목장 건초·모이가 부족해."' : '')}><span>건초 먹이기 · −${h(feedGain)}</span></button>`;
   let acts;
   if (horse) {
     const tackBtn=(kind,label,itemId,itemName)=>a.tack?.[kind] ? ''
       : `<button type="button" class="cat-btn" data-act="ranch-tack" data-id="${h(a.uid)}" data-kind="${kind}"${off || ((state.items?.[itemId] || 0)>0 ? '' : ` disabled title="${itemName} 필요해 · 「가공 · 분양」에서 만든다."`)}><span>${label}</span></button>`;
     const tack=tackBtn('bridle','굴레 채우기','item.ranch.bridle','가죽 굴레가')+tackBtn('saddle','안장 얹기','item.ranch.saddle','여행용 안장이');
-    acts=feedBtn+(tack || '<button type="button" class="cat-btn" disabled><span>굴레 · 안장 장착 완료</span></button>');
+    acts=`<button type="button" class="cat-btn is-primary" data-act="ranch-harvest" data-id="${h(a.uid)}"${off || (a.produceReady ? '' : ` disabled title="${a.isBaby ? '아직 망아지야.' : '아직 갈기가 덜 자랐어.'}"`)}><span>빗질하기</span></button>`+feedBtn+(tack || '<button type="button" class="cat-btn" disabled><span>굴레 · 안장 장착 완료</span></button>');
   } else {
     acts=`<button type="button" class="cat-btn is-primary" data-act="ranch-harvest" data-id="${h(a.uid)}"${off || (a.produceReady ? '' : ` disabled title="${a.isBaby ? '아직 새끼야.' : '아직 생산 중이야.'}"`)}><span>${sp.shearable ? '양털 깎기' : '거두기'}</span></button>${feedBtn}`;
   }
@@ -502,7 +500,7 @@ function animalCard(state,view,a) {
   const value=a.value;
   const sellNote=value.baby ? '새끼는 분양가의 절반을 받는다. 다 자라면 값이 오른다.'
     : value.max ? '값이 가장 높은 때다.'
-    : horse ? '기른 날수만큼 값이 오른다(12일까지).' : '생산품을 거둘 때마다 값이 오른다(12번까지).';
+    : horse ? '빗질하거나 하루를 기를 때마다 값이 오른다(12번까지).' : '생산품을 거둘 때마다 값이 오른다(12번까지).';
   // 둘째 채가 있으면 다른 채로 옮긴다.
   const houses=view.houses[a.facility] || [], other=houses[a.house===2 ? 0 : 1];
   const otherLabel=a.house===2 ? '첫째 채' : '둘째 채';
@@ -524,7 +522,7 @@ function animalCard(state,view,a) {
         <div class="yard-chips">${chip(a.speciesLabel)}${chip(RANCH_FACILITIES[a.facility].label+(view.houses[a.facility]?.[1]?.capacity>0 ? (a.house===2 ? ' 둘째 채' : ' 첫째 채') : ''))}${a.isBaby ? chip('새끼') : ''}</div>
         <p>${status}</p>
         ${progress===null ? '' : `<span class="yard-progress" aria-hidden="true"><i style="width:${Math.round(progress*100)}%"></i></span>`}
-        <p class="is-muted">${horse ? '효과' : '생산'} · ${h(sp.produceLabel)}${horse && view.travelReduction ? ' −'+Math.round(view.travelReduction*100)+'%' : ''}</p>
+        <p class="is-muted">생산 · ${h(sp.produceLabel)}${horse && view.travelReduction ? ' −'+Math.round(view.travelReduction*100)+'%' : ''}${horse ? ' · '+h(tackLine(a)) : ''}</p>
       </div>
     </div>
     <details class="ranch-rename">

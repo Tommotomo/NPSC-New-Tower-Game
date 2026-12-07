@@ -2,7 +2,7 @@
 // 상태는 tower.yard.ranch에 두어 되돌리기·백업·장면 재생성에 함께 들어간다.
 import {
   BABY_GROW_MIN,DAY_MIN,EXPEDITION_TARGETS,expeditionTargetById,FEED_BOOST_MIN,INCUBATE_MIN,
-  MAX_TRAVEL_REDUCTION,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,
+  EXTRA_HORSE_TRAVEL,MAX_TRAVEL_REDUCTION,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,
   RANCH_PRODUCE_ITEMS,RANCH_RECIPES,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
 } from './ranch-data.js';
 import {RANCH_SHEETS} from './ranch-sheets.js';
@@ -23,6 +23,7 @@ const BREED_HAY = 2;
 // 출하: 새끼는 분양가의 절반, 어른은 8할에서 시작해 거둔 횟수(말은 기른 날수)마다 1할씩, 2배까지 오른다.
 const SELL_GROWTH_STEPS = 12;
 const DINO_BASE_PRICE = 60;
+const HEAVY_HORSES = new Set(['Donkey','Mule','BelgianDraft','Shire','Haflinger','Fjord']);
 const MAX_EXPEDITIONS = 3;
 const whole = n=>Number.isSafeInteger(n) && n>=0;
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
@@ -324,7 +325,10 @@ export function ranchTravelReduction(state) {
   const z=zoneDutyStats(state,'stable');
   if (z.hasOutrider) rate+=0.05;
   rate+=Math.min(0.05,z.count*0.025);
-  return Math.min(MAX_TRAVEL_REDUCTION,Math.round(rate*100)/100);
+  // 말이 여러 마리면 번갈아 탈 수 있어 더 멀리 덜 쉬고 간다: 한 마리 늘 때마다 +2%, 상한도 +2%.
+  const extra=Math.max(0,horses.length-1)*EXTRA_HORSE_TRAVEL;
+  rate+=extra;
+  return Math.min(MAX_TRAVEL_REDUCTION+extra,Math.round(rate*100)/100);
 }
 
 const isTowerFloorId = id=>/^tower[1-9]\d*$/u.test(String(id || ''));
@@ -529,6 +533,14 @@ function produceFor(state,a) {
     case 'ostrich':
       items.push({id:'item.ranch.ostrich-egg',count:1});
       break;
+    case 'horse': {
+      // 말은 갈기, 짐말(당나귀 · 노새 · 짐 끄는 말)은 거름도, 희귀 말은 제 갈기를 남긴다. 마구간 당번이 있으면 갈기를 더 모은다.
+      const rare={Zebra:'item.ranch.zebra-hair',Krobus:'item.ranch.shadow-mane',Unicorn:'item.ranch.unicorn-mane'}[a.breed];
+      items.push({id:rare || 'item.ranch.horsehair',count:1});
+      if (!rare && z.count && roll%100<20+Math.round(z.score*10)) items[0].count++;
+      if (HEAVY_HORSES.has(a.breed)) items.push({id:'item.ranch.manure',count:1+(roll%3===0 ? 1 : 0)});
+      break;
+    }
     default: break;
   }
   return items;
@@ -575,7 +587,9 @@ export function livestockValue(state,a) {
   const base=(sp.price || DINO_BASE_PRICE)+(b.rareFloor ? 25 : 0);
   const st=animalStatus(state,a);
   if (st.isBaby) return {price:Math.max(1,Math.floor(base*0.5)),base,steps:0,baby:true};
-  const raised=sp.produceMin>0 ? (a.harvests || 0) : Math.floor(Math.max(0,nowMinutes(state)-a.bornAt)/DAY_MIN);
+  const days=Math.floor(Math.max(0,nowMinutes(state)-a.bornAt)/DAY_MIN);
+  // 말은 생산품이 생기기 전부터 기른 날수로 값이 올랐다. 그 값이 내려가지 않게 둘 중 큰 쪽을 쓴다.
+  const raised=a.species==='horse' ? Math.max(a.harvests || 0,days) : sp.produceMin>0 ? (a.harvests || 0) : days;
   const steps=Math.min(SELL_GROWTH_STEPS,raised);
   return {price:Math.max(1,Math.floor(base*(8+steps)/10)),base,steps,baby:false,max:steps>=SELL_GROWTH_STEPS};
 }

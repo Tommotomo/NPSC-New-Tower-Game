@@ -7,7 +7,8 @@ export const BABY_GROW_MIN = 2*DAY_MIN;
 export const INCUBATE_MIN = 3*DAY_MIN;
 export const FEED_BOOST_MIN = 6*60;
 export const WATCH_FEED_BONUS_MIN = 2*60;
-export const MAX_TRAVEL_REDUCTION = 0.25; // 마구간 단독 최대 이동 단축(25%)
+export const MAX_TRAVEL_REDUCTION = 0.25; // 마구간 단독 최대 이동 단축(25%). 말이 한 마리 늘 때마다 상한 +2%(3마리 29%)
+export const EXTRA_HORSE_TRAVEL = 0.02;
 
 // 4가지 검증된 스프라이트 시트 규격(px). 방목장에서는 원본 프레임의 정확한 2배로 그린다.
 export const RANCH_SPRITE_TYPES = Object.freeze({
@@ -72,8 +73,8 @@ export const RANCH_SPECIES = Object.freeze({
     towns:['tower0','fourways','glowmarsh'],produceLabel:'트러플 · 희귀 버섯'}),
   ostrich:Object.freeze({id:'ostrich',label:'타조류',facility:'barn',sprite:'barn',produceMin:3*DAY_MIN,price:65,
     towns:['sunveil','windmane'],produceLabel:'대형 알'}),
-  horse:Object.freeze({id:'horse',label:'말·탈것',facility:'stable',sprite:'horse',produceMin:0,price:70,
-    towns:['tower0','windmane','fourways'],produceLabel:'도시 이동 단축'}),
+  horse:Object.freeze({id:'horse',label:'말·탈것',facility:'stable',sprite:'horse',produceMin:2*DAY_MIN,price:70,
+    towns:['tower0','windmane','fourways'],produceLabel:'말갈기 · 짐말은 거름 · 도시 이동 단축'}),
 });
 
 export const RANCH_SPECIES_LIST = Object.freeze(Object.values(RANCH_SPECIES));
@@ -137,6 +138,13 @@ export const RANCH_PRODUCE_ITEMS = Object.freeze([
   item('item.ranch.goat-cheese','산양 치즈','식품','보존식·간식',10,'산양유로 만든 향긋한 치즈. 먹으면 마력을 10 회복한다.',
     {tags:['food'],effect:{resource:'mp',amount:10}}),
   ...CLOTH_ITEMS,
+// 말의 생산품. 빗질해 모은 갈기와, 짐말이 남기는 거름. 희귀 말은 제 갈기를 남긴다.
+  item('item.ranch.horsehair','윤기 나는 말갈기','재료','천·가죽',6,'마구간 말을 빗질해 모은 질긴 갈기. 말총 끈을 꼬는 데 쓴다.'),
+  item('item.ranch.manure','잘 삭은 말 거름','재료','식재료·곡물',4,'짐말이 남긴 거름을 마구간 뒤에서 삭힌 것. 뒤뜰 텃밭에 쓰면 좋다고들 한다.'),
+  item('item.ranch.zebra-hair','얼룩말 꼬리털','재료','특수 재료',18,'얼룩말이 떨군 줄무늬 꼬리털. 무늬가 고와 장식 끈으로 비싸게 팔린다.'),
+  item('item.ranch.shadow-mane','그림자 말갈기','재료','특수 재료',30,'그림자 말이 지나간 자리에 남은 검은 갈기. 해가 들어도 그늘처럼 서늘하다.'),
+  item('item.ranch.unicorn-mane','유니콘 갈기','재료','특수 재료',60,'유니콘이 스스로 떨군 무지갯빛 갈기. 쥐면 손끝이 따뜻해진다.'),
+  item('item.ranch.horsehair-cord','말총 끈','재료','장비 부속',16,'말갈기를 단단히 꼬아 만든 끈. 활시위와 마구 손질에 두루 쓴다.'),
   item('item.ranch.bridle','가죽 굴레','재료','장비 부속',20,'마구간 말에게 씌우는 튼튼한 굴레. 도시 이동 단축 +3%.'),
   item('item.ranch.saddle','여행용 안장','재료','장비 부속',28,'마구간 말에 얹는 편한 안장. 도시 이동 단축 +4%.'),
 ]);
@@ -154,7 +162,9 @@ export const RANCH_RECIPES = Object.freeze([
     id:'cloth-'+c.key,label:c.label+' 양모 옷감',
     inputs:[{id:'item.ranch.wool.'+c.key,count:2}],output:{id:'item.ranch.cloth.'+c.key,count:1},
   })),
+  {id:'horsehair-cord',label:'말총 끈',inputs:[{id:'item.ranch.horsehair',count:2}],output:{id:'item.ranch.horsehair-cord',count:1}},
   {id:'bridle',label:'가죽 굴레',inputs:[{id:'item.ranch.cloth.brown',count:1},{id:'item.ranch.duck-feather',count:1}],output:{id:'item.ranch.bridle',count:1}},
+  {id:'bridle-cord',label:'가죽 굴레 (말총 끈)',inputs:[{id:'item.ranch.cloth.brown',count:1},{id:'item.ranch.horsehair-cord',count:1}],output:{id:'item.ranch.bridle',count:1}},
   {id:'saddle',label:'여행용 안장',inputs:[{id:'item.ranch.cloth.white',count:1},{id:'item.ranch.rabbit-fur',count:2}],output:{id:'item.ranch.saddle',count:1}},
 ]);
 export const ranchRecipeById = new Map(RANCH_RECIPES.map(r=>[r.id,r]));

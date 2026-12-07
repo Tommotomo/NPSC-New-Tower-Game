@@ -183,3 +183,42 @@ test('채 옮기기: 둘째 채가 있으면 가축을 다른 채로 옮기고, 
   // 짓지 않은 둘째 채 갈피는 첫째 채로 돌아간다.
   assert.match(backyardWindowView(at(),{tab:'ranch',ranchFacility:'coop2'}),/data-ranch-facility="coop"/u);
 });
+
+test('말: 이틀마다 빗질해 갈기를 거두고, 짐말은 거름도 남기며, 여러 마리면 이동 단축이 는다', async () => {
+  const {ranchTravelReduction, processRanchRecipe} = await import('../dist/game/ranch.js');
+  const state=at();
+  for (let i=0;i<3;i++) assert.ok(upgradeFacility(state,'stable').ok);
+  const adoptHorse=breed=>{
+    const r=adoptLivestock(state,'horse',breed);
+    assert.ok(r.ok,r.reason);
+    later(state,1);
+    return r.animal;
+  };
+  const bay=adoptHorse('Bay');
+  assert.equal(ranchTravelReduction(state),0.12);
+  const donkey=adoptHorse('Donkey');
+  assert.equal(ranchTravelReduction(state),0.14,'두 마리면 +2%');
+  adoptHorse('Mustang');
+  assert.equal(ranchTravelReduction(state),0.16,'세 마리면 +4%');
+  later(state,BABY_GROW_MIN);
+  assert.equal(animalStatus(state,ranch(state).animals[0]).produceReady,true,'다 자란 말은 이틀마다 갈기가 찬다');
+  assert.ok(harvestLivestock(state,bay.uid).ok);
+  assert.equal(state.items['item.ranch.horsehair'],1);
+  assert.equal(state.items['item.ranch.manure'],undefined,'승용마는 거름을 남기지 않는다');
+  assert.ok(harvestLivestock(state,donkey.uid).ok);
+  assert.ok(state.items['item.ranch.manure']>=1,'짐말은 거름도 남긴다');
+  assert.equal(harvestLivestock(state,bay.uid).ok,false);
+  later(state,2*DAY_MIN);
+  assert.ok(harvestLivestock(state,bay.uid).ok);
+  assert.equal(state.items['item.ranch.horsehair'],3);
+  assert.ok(processRanchRecipe(state,'horsehair-cord').ok);
+  assert.ok((state.items['item.ranch.horsehair-cord'] || 0)>=1);
+  state.items['item.ranch.cloth.brown']=1;
+  assert.ok(processRanchRecipe(state,'bridle-cord').ok,'말총 끈으로도 굴레를 만든다');
+  validateRecord(state);
+  // 출하가는 기른 날수와 빗질한 횟수 가운데 큰 쪽으로 오른다(예전 말의 값이 내려가지 않게).
+  assert.ok(livestockValue(state,ranch(state).animals[2]).steps>=4);
+  const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'stable',ranchSelected:bay.uid});
+  assert.match(html,/data-act="ranch-harvest" data-id="[^"]+" disabled title="아직 갈기가 덜 자랐어\."><span>빗질하기<\/span>/u);
+  assert.match(html,/생산 · 말갈기 · 짐말은 거름 · 도시 이동 단축 −16%/u);
+});
