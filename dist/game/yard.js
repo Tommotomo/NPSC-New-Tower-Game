@@ -11,7 +11,7 @@ import {GARDEN_CROPS,gardenCropBySeed,SEASON_MINUTES,WATER_MINUTES,YARD_LAB_FLOO
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {elapsedWorldDays} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
-import {catDuties,josa,nestOpen} from './cats.js';
+import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
 import {LAB_KIND_LABEL,LAB_PROJECTS,labProjectById,labResearched} from './lab-data.js';
 
 export {GARDEN_CROPS,gardenCropBySeed,YARD_PLOTS} from './yard-data.js';
@@ -85,7 +85,7 @@ export function insideTower(state) {
   const floor=placeFloor(state);
   return floor!==null && floor>0;
 }
-export const tendingRemotely = state=>state.place!=='tower0';
+export const tendingRemotely = state=>!atBackyard(state);
 
 // 지금 돌볼 수 없는 까닭. 돌볼 수 있으면 빈 문자열.
 export function yardBlock(state) {

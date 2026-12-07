@@ -6,7 +6,7 @@ import {catBond,catDuties,feedNestCat,nestPlay} from '../dist/game/cats.js';
 import {ROOM_CROPS} from '../dist/game/special-room-data.js';
 import {GARDEN_CROPS,gardenCropBySeed,YARD_ZONE_CROPS,yardItems,zoneSeed} from '../dist/game/yard-data.js';
 import {
-  claimFetch,gardenPlots,gardenReadyCount,harvestPlot,initialYard,plantSeed,validYard,waterPlot,
+  claimFetch,gardenPlots,gardenReadyCount,harvestPlot,initialYard,plantSeed,tendingRemotely,validYard,waterPlot,
   yardBlock,yardSeedHarvest,yardSeedOnClear,
 } from '../dist/game/yard.js';
 
@@ -154,6 +154,13 @@ test('at floor 0 nest cats can be fed and the charm cat plays with the companion
   own(away,'cheese','coal');
   away.tower.cats.active={id:'cheese',since:0};
   assert.match(nestPlay(away).reason,/0층 둥지/u);
+  // 내 집(거처)에서는 뒤뜰을 직접 돌보고 둥지 동물 먹이 주기·놀기도 바로 할 수 있다.
+  away.player.homeCity='bellgate';
+  away.home.city='bellgate';
+  away.items[DRIED_ANCHOVY.id]=1;
+  assert.equal(tendingRemotely(away),false,'home city tends backyard directly');
+  assert.equal(feedNestCat(away,'coal').ok,true,'nest animal can be fed at home city');
+  assert.equal(nestPlay(away).ok,true,'nest charm animal can play at home city');
   roundTrip(state);
 });
 

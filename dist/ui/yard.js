@@ -193,7 +193,7 @@ function gardenView(state,selected) {
       </div>
       ${seedSection(state,plots[pick],block)}
       ${log.length ? `<details class="yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}
-      <p class="yard-foot">${tendingRemotely(state) ? '탑 밖이라 뒤뜰 관리인에게 맡긴다' : '0층 뒤뜰에서 직접 돌본다'} · 턴과 시간은 들지 않는다</p>
+      <p class="yard-foot">${tendingRemotely(state) ? '탑 밖이라 뒤뜰 관리인에게 맡긴다' : (state.place === 'tower0' ? '0층 뒤뜰에서 직접 돌본다' : '내 집 뒤뜰에서 직접 돌본다')} · 턴과 시간은 들지 않는다</p>
     </div>
   </div>`;
 }

@@ -135,7 +135,14 @@ test('feeding raises bond once a day without spending a turn, works anywhere for
   state.items[DRIED_ANCHOVY.id]=2;
   state.place='bellgate';state.tower.activeFloor=null;
   assert.equal(nestFeedState(state,'cheese').ok,true,'companion can be fed away from floor 0');
-  assert.match(nestFeedState(state,'calico').reason || '',/0층/u,'nest pet requires floor 0');
+  assert.match(nestFeedState(state,'calico').reason || '',/0층/u,'nest pet requires floor 0 or home city');
+  // 주거 도시(내 집)로 정한 곳의 뒤뜰에서도 둥지 동물에게 먹이를 줄 수 있다.
+  state.player.homeCity='bellgate';state.home.city='bellgate';
+  assert.equal(nestFeedState(state,'calico').ok,true,'nest pet can be fed at home city');
+  assert.equal(feedNestCat(state,'calico').ok,true);
+  assert.equal(catBond(state,'calico'),1);
+  state.player.homeCity=null;state.home.city=null;
+  state.items[DRIED_ANCHOVY.id]=2;
   assert.equal(feedNestCat(state,'cheese').ok,true);
   assert.equal(catBond(state,'cheese'),4);
   state.place='tower0';state.tower.activeFloor=0;

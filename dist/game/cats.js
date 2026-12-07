@@ -17,6 +17,7 @@ import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-da
 import {elapsedWorldDays} from './world-clock.js';
 import {travellingParty} from './party.js';
 import {combatEngaged} from './combat-rules.js';
+import {HOME_CITY_SET} from './home-city-data.js';
 import {changePlayResource,playResource} from './play-resources.js';
 import {characterAffinities} from './affinity.js';
 import {CAT_TREAT_ID} from './lab-data.js';
@@ -569,9 +570,16 @@ function insideRoom(state) {
   if (!Number.isInteger(floor) || floor!==state.tower.activeFloor || state.place!=='tower'+floor) return null;
   return state.tower.specialRooms?.find(r=>r.floor===floor) || null;
 }
-// 둥지는 0층과 연 임시 거점에 있다.
+function atHomeCity(state) {
+  const id=state?.home?.city ?? state?.player?.homeCity ?? null;
+  return Boolean(typeof id==='string' && HOME_CITY_SET.has(id) && id===state?.place);
+}
+export function atBackyard(state) {
+  return state?.place==='tower0' || atHomeCity(state);
+}
+// 둥지는 0층, 내 집(거처) 뒤뜰, 그리고 연 임시 거점에 있다.
 function atNest(state) {
-  if (state.place==='tower0') return true;
+  if (atBackyard(state)) return true;
   const room=insideRoom(state);
   return room?.type==='outpost' && Boolean(room.opened);
 }
@@ -800,7 +808,7 @@ function nestActions(state) {
       prose:animalEntry(state,c.active.id)?.species==='dog' ? josa(name,'이','가')+' 개집으로 들어가 앞발에 턱을 괸다.' : josa(name,'이','가')+' 둥지 바구니로 들어가 몸을 둥글게 만다.',
       apply:s=>{bank(s);}}));
   }
-  if (state.place==='tower0') {
+  if (atBackyard(state)) {
     for (const [verb,snack] of [['buy',DRIED_ANCHOVY],['buy-jerky',DRIED_JERKY]]) out.push(act(state,verb,{minutes:1,
       label:'둥지 관리인에게 '+josa(snack.name,'을','를')+' 산다 (동화 '+snack.price+'닢)',
       receipt:'둥지 · '+snack.name+' 1개를 샀다.',
@@ -883,7 +891,7 @@ export function catActions(state) {
   const c=cats(state);
   if (!c || !nestOpen(state) || state.pendingReply) return [];
   const out=[];
-  if (state.place==='tower0') for (const species of Object.keys(SPECIES)) if (!ownsSpecies(state,species)) out.push(...starterActions(state,species));
+  if (atBackyard(state)) for (const species of Object.keys(SPECIES)) if (!ownsSpecies(state,species)) out.push(...starterActions(state,species));
   out.push(...recruitActions(state),...nestActions(state));
   const cat=activeCat(state);
   if (cat) out.push(...talentActions(state,cat));
@@ -898,7 +906,7 @@ export const DUTY_TEXT = Object.freeze({
   lap:'작물 곁에서 볕을 쬔다 · 제철 기간 6시간 늘어남',
   lead:'밭을 순찰한다 · 물을 줄 때 성장이 3시간 더 앞당겨짐',
   curious:'연구실 책상에 올라앉는다 · 연구실이 열리면 연구가 6시간 빨라진다',
-  charm:'0층에서 하루 한 번 동행 동물과 놀아 준다 · 동행 동물 정 +1',
+  charm:'0층·내 집 뒤뜰에서 하루 한 번 동행 동물과 놀아 준다 · 동행 동물 정 +1',
 });
 
 export function catDuties(state) {
@@ -915,16 +923,16 @@ export function catDuties(state) {
   return out;
 }
 
-// 데려온 동물에게 먹이를 준다. 동행 동물은 어디서나, 둥지 동물은 0층에서 창 버튼으로 주며 턴을 쓰지 않는다.
+// 데려온 동물에게 먹이를 준다. 동행 동물은 어디서나, 둥지 동물은 0층이나 내 집(거처) 뒤뜰에서 창 버튼으로 주며 턴을 쓰지 않는다.
 export function nestFeedState(state,id) {
   const rec=own(state,id), entry=animalEntry(state,id);
   if (!rec) return {ok:false,reason:'데려온 동물에게만 먹이를 줄 수 있어.'};
   if (state.pendingReply) return {ok:false,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
   const isActive=cats(state)?.active?.id===id;
-  if (!isActive && state.place!=='tower0') return {ok:false,reason:'둥지 동물은 0층에 있을 때 먹이를 줄 수 있어.'};
+  if (!isActive && !atBackyard(state)) return {ok:false,reason:'둥지 동물은 0층이나 내 집(거처)에 있을 때 먹이를 줄 수 있어.'};
   if (rec.fedDay===today(state)) return {ok:false,reason:'오늘은 이미 먹었어. 내일 다시 줄 수 있어.'};
   const food=pickFood(state,entry);
-  if (!food) return {ok:false,reason:snackOf(entry).name+'이나 좋아하는 먹이('+entry.food.name+')가 필요해. 0층 둥지에서 '+josa(snackOf(entry).name,'을','를')+' 판다.'};
+  if (!food) return {ok:false,reason:snackOf(entry).name+'이나 좋아하는 먹이('+entry.food.name+')가 필요해. 0층·내 집 둥지에서 '+josa(snackOf(entry).name,'을','를')+' 판다.'};
   return {ok:true,food,gain:food.id===TREAT.id ? 2 : 1};
 }
 export function feedNestCat(state,id) {
@@ -942,7 +950,7 @@ export function nestPlayState(state) {
   if (!duty) return {ok:false,hidden:true,reason:'둥지에 애교냥 계열 동물이 있으면 동행 동물과 놀아 준다.'};
   if (!c?.active) return {ok:false,duty,reason:'함께 다니는 동물이 있어야 해.'};
   if (state.pendingReply) return {ok:false,duty,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
-  if (state.place!=='tower0') return {ok:false,duty,reason:'0층 둥지에 있을 때만 놀 수 있어.'};
+  if (!atBackyard(state)) return {ok:false,duty,reason:'0층 둥지나 내 집 뒤뜰에 있을 때만 놀 수 있어.'};
   if (c.playDay===today(state)) return {ok:false,duty,reason:'오늘은 이미 실컷 놀았어.'};
   return {ok:true,duty};
 }
