@@ -455,6 +455,14 @@ test('원정 공고는 창구 창 게시판에 붙고, 합류한 원정은 장�
   assert.match(scene, /합동 원정/);
   assert.match(scene, /원정 행동/);
   assert.match(scene, /data-command="guild-expedition-act"/);
+  // 합동 원정 행동도 구조 행동처럼 기본은 접고, 펼치면 선택지를 카드 격자로 보인다.
+  const fold = guildSceneBanners(s).match(/<details class="guild-acts guild-fold-acts guild-expedition-acts is-expedition" data-guild-expedition-fold( open)? aria-label="원정 행동">/);
+  assert.ok(fold);
+  assert.equal(fold[1], undefined, '처음에는 접혀 있다');
+  assert.match(guildSceneBanners(s), /<summary><span class="guild-acts-title">원정 행동<\/span><span class="guild-acts-step">1 \/ 3 · [^<]+ · 선택 \d<\/span>/);
+  assert.match(guildSceneBanners(s), /<div class="guild-acts-grid">\s*<button[^>]*class="[^"]*guild-arow/);
+  assert.match(guildSceneBanners(s), /<span class="guild-arow-meta">(?:<span class="guild-tag[^"]*">[^<]+<\/span>)*<span class="guild-tag is-time">\d+분<\/span><\/span>/);
+  assert.match(guildWindowView(s, {tab:'board', pick:'gx01'}), /data-guild-expedition-fold open aria-label="원정 행동"/, '창구 양피지 안에서는 펼쳐 둔다');
 });
 
 import {gazetteDeskView, gazetteIssue, issueAssignments, publishedIssues} from '../dist/game/guild-gazette.js';

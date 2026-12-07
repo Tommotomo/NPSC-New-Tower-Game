@@ -75,7 +75,7 @@ import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, patchPetRoomSurface, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, labZoneForFilter, patchYardSurface, resetGardenDutyPreview, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
-import {guildWindowTitle,guildWindowView,setRescueActionsOpen} from './ui/guild.js';
+import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
 import {
   adoptLivestock, assignDutyPet, buyHay, claimExpedition, claimIncubation, equipHorseTack,
@@ -4279,6 +4279,7 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-intel-clues]')) setCluesOpen(event.target.open);
   if (event.target?.matches?.('[data-d3-act-fold]') && state) setActionsOpen(event.target.open, state.turn);
   if (event.target?.matches?.('[data-guild-rescue-fold]') && state) setRescueActionsOpen(event.target.open, state);
+  if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
   if (event.target.matches?.('[data-accent-custom]')) { pickCustomAccent(event.target, true); return; }
