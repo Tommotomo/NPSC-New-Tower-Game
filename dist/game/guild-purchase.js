@@ -1,7 +1,9 @@
 // 길드 전리품 수매 (DUNGEON-LOOT-PLAN.md 4단계). 이레마다 길드가 지나온 구역의 전리품 세 가지를 상점 값의 세 배로 사들인다.
 // 품목은 저장하지 않고 슬롯 id와 이레 차례, 가장 높이 공략한 구역으로 다시 뽑는다(턴을 되돌려도 같은 품목이 붙는다).
 // 저장(field.guild.purchase)에는 이번 이레에 품목마다 납품한 수만 둔다.
-import {TOWER_ZONES, floorRangeLabel, floorsInZone, lootInZone, towerItemSpec, zoneForFloor} from './tower-db.js';
+// tower-db.js를 직접 가져오지 않는다(순환 참조). 구역 · 층 · 전리품 표는 자료 모듈에서, 물품 사양은 loot-catalog.js 창구에서 읽는다.
+import {TOWER_FLOORS, TOWER_LOOT, TOWER_ZONES} from './tower-db-data.js';
+import {lootSpecByName} from './loot-catalog.js';
 import {adventureDay} from './world-clock.js';
 import {slotsHolding} from './equipment.js';
 import {lootSellPrice} from './loot-price.js';
@@ -22,16 +24,20 @@ function hash(text) {
   return n;
 }
 
+const zoneForFloor = floor => zones.find(zone => floor >= zone.startFloor && floor <= zone.endFloor) || null;
+const floorRangeLabel = zone => zone.startFloor + '~' + zone.endFloor + '층';
+
 // 구역마다 길드가 받아 주는 것: 지역 재료 두 가지와, 재료로 쓰이는 층 완료 보상.
 const zonePools = new Map();
 function poolOf(zone) {
-  if (!zonePools.has(zone.id)) {
-    const materials = lootInZone(zone.id).filter(entry => entry.acquisitionType === '지역 재료').map(entry => towerItemSpec(entry.name)).filter(Boolean);
-    const rewards = floorsInZone(zone.id).filter(floor => !floor.isZoneBoss && !floor.isNonCombat).map(floor => towerItemSpec(floor.reward))
-      .filter(item => item && item.kind === '층 완료 보상' && item.category === '재료');
-    zonePools.set(zone.id, {materials, rewards});
-  }
-  return zonePools.get(zone.id);
+  if (zonePools.has(zone.id)) return zonePools.get(zone.id);
+  const materials = TOWER_LOOT.filter(entry => entry.zoneId === zone.id && entry.acquisitionType === '지역 재료').map(entry => lootSpecByName(entry.name));
+  const rewards = TOWER_FLOORS.filter(floor => floor.zoneId === zone.id && !floor.isZoneBoss && !floor.isNonCombat).map(floor => lootSpecByName(floor.reward));
+  // 물품 사양 창구가 아직 열리지 않았으면(탑 자료를 읽기 전) 빈 목록을 돌려주고, 기억해 두지 않는다.
+  if ([...materials, ...rewards].some(item => !item)) return {materials:[], rewards:[]};
+  const pool = {materials, rewards:rewards.filter(item => item.kind === '층 완료 보상' && item.category === '재료')};
+  zonePools.set(zone.id, pool);
+  return pool;
 }
 
 export const purchasePickId = id => PICK_PREFIX + id;

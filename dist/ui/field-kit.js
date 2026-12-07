@@ -7,6 +7,7 @@ import {ICON_DB_ROOT, resolveQuestIcon} from '../game/icon-db.js';
 import {placeById} from '../game/data.js';
 import {gameNumber} from './play-motion.js';
 import {renderMoney} from './money.js';
+import {formatMoney} from '../game/currency.js';
 import {stoneFuseView} from '../game/mana-stone-fuse.js';
 import {bagEquipmentControl, itemChoiceControls} from './equipment.js';
 import {blacksmithPane} from './blacksmith.js';
@@ -803,8 +804,67 @@ function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tr
     `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}</div>${shopBuyInspector(model, active)}</div>`;
 }
 
-function craftAndEnhancePane(model, selectedSection = 'all') {
-  const section = ['all', 'utility', 'enhance', 'recipes'].includes(selectedSection) ? selectedSection : 'all';
+// ---- 층 보상 분해 (대장간이 있는 도시의 제작·강화 갈피 「분해」 거르개). 왼쪽에 목록, 오른쪽에 고른 층 보상의 결과와 값 비교.
+function dismantleRow(row, selectedId) {
+  const selected = row.id === selectedId;
+  return `<button type="button" class="kit-dismantle-row${selected ? ' is-selected' : ''}" data-act="kit-dismantle-pick" data-id="${h(row.id)}" aria-pressed="${selected}">
+    <span class="kit-ico">${pixel(row.icon, 'kit-tile-art', 32)}</span>
+    <span class="kit-dismantle-name"><strong>${h(row.name)}</strong><small class="dossier-mono">${h(row.floor)}층 · ${h(row.zoneName)} · 가진 것 ${h(row.owned)}</small></span>
+    ${row.buying ? `<span class="kit-dismantle-tag">길드 수매 중 · ${h(formatMoney(row.buying))}</span>` : ''}
+    <span class="kit-dismantle-out">→ <b>${h(row.result.name)}</b> 1개</span>
+  </button>`;
+}
+
+function dismantleLockedRow(row) {
+  return `<div class="kit-dismantle-row is-locked">
+    <span class="kit-dismantle-name"><strong>${h(row.name)}</strong><small class="dossier-mono">${h(row.floor)}층 · ${h(row.zoneName)}</small></span>
+    ${row.buying ? `<span class="kit-dismantle-tag">길드 수매 중 · ${h(formatMoney(row.buying))}</span>` : ''}
+    <span class="kit-dismantle-why">${h(row.why.tag)}<br>${h(row.why.hint)}</span>
+  </div>`;
+}
+
+function dismantleInspector(model, row) {
+  if (!row) {
+    return `<aside class="kit-shop-inspector kit-dismantle-detail is-empty" aria-label="고른 층 보상"><p class="kit-empty">분해할 수 있는 층 보상이 없어. 구역을 두 번 넘어가면 그 구역의 층 보상을 지역 재료로 돌릴 수 있다.</p></aside>`;
+  }
+  const worth = row.resultSellPrice < row.sellPrice ? '낮다' : row.resultSellPrice > row.sellPrice ? '높다' : '같다';
+  const uses = row.uses.length
+    ? `연구실 「${h(row.uses[0].name)}」${row.uses.length > 1 ? ' 외 ' + h(row.uses.length - 1) + '종' : ''}<br><small>${h(row.uses[0].ingredients.join(' · '))}</small>`
+    : '지금은 쓰이는 제작법이 없다';
+  return `<aside class="kit-shop-inspector kit-dismantle-detail" aria-label="고른 층 보상">
+    <header class="kit-inspector-head">
+      <div class="kit-inspector-title"><h4>「${h(row.name)}」</h4><div class="kit-inspector-meta"><span>분해 · ${h(row.floor)}층 ${h(row.zoneName)} · 수수료 없음</span></div></div>
+    </header>
+    <p class="kit-description" data-pixel-type>대장간에서 층 보상을 풀어 그 구역의 지역 재료 하나로 돌린다.</p>
+    <div class="kit-dismantle-swap"><span>${h(row.name)} 1개</span><span aria-hidden="true">→</span>${pixel(row.result.icon, 'kit-tile-art', 32)}<strong>${h(row.result.name)} 1개</strong></div>
+    <dl class="kit-dismantle-kv">
+      <dt>팔 때의 값</dt><dd>층 보상 ${h(formatMoney(row.sellPrice))} · 재료 ${h(formatMoney(row.resultSellPrice))}</dd>
+      <dt>가진 재료</dt><dd>${row.materials.map(material => h(material.name) + ' ' + h(material.owned)).join(' · ')}</dd>
+      <dt>재료의 쓰임</dt><dd>${uses}</dd>
+    </dl>
+    <div class="kit-inspector-foot">
+      <p class="kit-hint">분해하면 층 보상은 사라진다. 팔 때의 값은 분해하는 쪽이 ${worth}.${row.buying ? ' 이번 이레에는 길드가 이 층 보상을 ' + h(formatMoney(row.buying)) + '에 사들인다.' : ''}</p>
+      <div class="kit-inspector-actions">${actionButton('분해하기', 'field-action', '', 'tower-btn kit-action kit-dismantle-go',
+        `data-command="floor-dismantle" data-id="${h(row.id)}" data-revision="${h(model.revision)}"${model.busy ? ' disabled' : ''}`)}</div>
+    </div>
+  </aside>`;
+}
+
+function dismantlePane(model, picked) {
+  const {ready, locked} = model.dismantle;
+  const selected = ready.find(row => row.id === picked) || ready[0] || null;
+  const list = `<div class="kit-dismantle-list">
+    <h3 class="kit-section-bar"><span>분해할 수 있는 층 보상</span><b class="dossier-mono">${h(ready.length)}종</b><span class="kit-section-line" aria-hidden="true"></span><small>이웃 구역을 벗어나 현장에서 더 쓸 수 없는 것</small></h3>
+    ${ready.map(row => dismantleRow(row, selected?.id)).join('') || '<p class="kit-empty">지금 분해할 수 있는 층 보상이 없어.</p>'}
+    ${locked.length ? `<h3 class="kit-section-bar"><span>아직 분해할 수 없는 것</span><b class="dossier-mono">${h(locked.length)}종</b><span class="kit-section-line" aria-hidden="true"></span></h3>
+    ${locked.map(dismantleLockedRow).join('')}` : ''}
+  </div>`;
+  return `<section class="kit-craft-section kit-dismantle" aria-label="층 보상 분해"><div class="kit-shop-split">${list}${dismantleInspector(model, selected)}</div></section>`;
+}
+
+function craftAndEnhancePane(model, selectedSection = 'all', dismantlePick = null) {
+  const dismantle = model.dismantle;
+  const section = ['all', 'utility', 'enhance', 'recipes', ...(dismantle ? ['dismantle'] : [])].includes(selectedSection) ? selectedSection : 'all';
   const perks = model.affinityPerks;
   const vein = model.oreVein;
   const facilities = model.guildFacilities || [];
@@ -820,6 +880,7 @@ function craftAndEnhancePane(model, selectedSection = 'all') {
     ['utility', '광맥 · 보급', utilityLabel],
     ['enhance', '장비 강화', String(targets.length)],
     ['recipes', '현장 제작', `${craftReady}/${recipes.length}`],
+    ...(dismantle ? [['dismantle', '분해', String(dismantle.ready.length)]] : []),
   ];
   const craftFilters = `<div class="kit-craft-filters" role="group" aria-label="제작·강화 섹션 필터">${filterChips.map(([key, label, count]) =>
     `<button type="button" class="kit-cat-chip" data-act="kit-category" data-id="${key}" aria-pressed="${section === key}"><span>${label}</span>${count ? `<b class="dossier-mono">${h(count)}</b>` : ''}</button>`
@@ -985,7 +1046,17 @@ function craftAndEnhancePane(model, selectedSection = 'all') {
       </section>`
     : '';
 
-  return `${craftFilters}${utilityBlock}${enhanceBlock}${recipeBlock}`;
+  // 분해는 제 거르개에서 목록과 상세를 함께 펼치고, 「전체」에서는 들어가는 줄만 둔다.
+  const dismantleBlock = !dismantle ? ''
+    : section === 'dismantle' ? dismantlePane(model, dismantlePick)
+    : section === 'all' ? `<section class="kit-craft-section" aria-label="층 보상 분해">
+        <h3 class="kit-section-bar"><span>층 보상 분해</span><b class="dossier-mono">${h(dismantle.ready.length)}종</b><span class="kit-section-line" aria-hidden="true"></span><small>대장간에서 지역 재료로 돌린다 · 수수료 없음</small></h3>
+        <button type="button" class="kit-dismantle-entry" data-act="kit-category" data-id="dismantle"><span>${dismantle.ready.length
+          ? '이웃 구역을 벗어난 층 보상 ' + h(dismantle.ready.length) + '종을 분해할 수 있다' : '지금 분해할 수 있는 층 보상은 없다'}</span><b>분해 목록 보기</b></button>
+      </section>`
+    : '';
+
+  return `${craftFilters}${utilityBlock}${enhanceBlock}${recipeBlock}${dismantleBlock}`;
 }
 
 function kitTabsNav(id, current, model, state) {
@@ -1013,7 +1084,7 @@ function kitTabsNav(id, current, model, state) {
   return `<div class="scene-tabs kit-tabs" role="tablist" aria-label="현장 수첩">${buttons}</div>`;
 }
 
-export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = []} = {}) {
+export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null} = {}) {
   const pages = shownTabs();
   const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'shop' : 'quests');
   const model = fieldView(state);
@@ -1027,7 +1098,7 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
   const nav = kitTabsNav(id, current, model, state);
   const viewOpts = {search, usableOnly, sort};
   const pane = current === 'quests' ? questList(model,state.place,category)
-    : current === 'craft' ? craftAndEnhancePane(model,category)
+    : current === 'craft' ? craftAndEnhancePane(model,category,dismantlePick)
     : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`,
       dungeonShop.stoneOffers?.length ? stoneFuseView(state,fuseTray) : null)
     : current === 'shop' && model.mago ? magoStock(model, tradeMode, category, selectedShopItem)

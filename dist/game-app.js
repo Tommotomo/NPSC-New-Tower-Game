@@ -218,6 +218,7 @@ let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
 // 마력석 합성대에 담아 둔 돌(식별자 셋까지). 화면 상태라 저장하지 않는다.
 let fuseTray = [];
+let dismantlePick = null;
 let fieldSearch = {shop:'', bag:''}, fieldUsableOnly = false, fieldSort = {shop:'default', bag:'default'}, mapSearch = '', mapSearchOpen = false;
 let fieldShopId = 'general', fieldTradeMode = 'buy';
 let editingLog = null, savingLogEdit = false;
@@ -1895,7 +1896,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   let body;
   switch (id) {
     case 'field': body = fieldKitPanel(state,fieldTab,{feedback:fieldFeedback,id:'modal-field-kit',category:fieldCategories[fieldTab] || 'all',
-      selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,fuseTray,
+      selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,fuseTray,dismantlePick,
       search:fieldSearch[fieldTab] || '',usableOnly:fieldUsableOnly,sort:fieldSort[fieldTab] || 'default'}); break;
     case 'journal': {
       // 리뉴얼: 일지 창에 갈피를 두어 지난 장면 · 주변의 단서 · 자료·도감을 한 창에서 본다.
@@ -2084,6 +2085,7 @@ async function transactField(button) {
     }
   }
   if (type === 'stone-fuse') { fuseTray = []; sfx.play('questClaim'); }
+  else if (type === 'floor-dismantle') sfx.play('questClaim');
   else if (type === 'accept' || type === 'wev-accept' || type === 'guild-rescue-accept') sfx.play('questAccept');
   else if (type === 'guild-rescue-step' || type === 'guild-expedition-act' || type === 'guild-article-submit') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
   else if (type === 'guild-expedition-join') sfx.play('questAccept');
@@ -2836,7 +2838,7 @@ function setGame(next) {
   confirmingRewind = null; clearPendingRewindUndo();
   clearTimeout(draftTimer); draftTimer=null; draftDirty=false;
   stopWaitingTimer();
-  fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = [];
+  fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null;
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy';
   statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null;
@@ -3846,6 +3848,13 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     renderInfoWindow('field',fieldHost);
     fieldHost.querySelector(action === 'kit-fuse-add' ? `[data-act="kit-fuse-add"][data-id="${CSS.escape(id)}"]` : '.kit-fuse-go')?.focus({preventScroll:true});
+    return;
+  }
+  if (fieldHost && action === 'kit-dismantle-pick') {
+    dismantlePick = id;
+    sfx.play('click');
+    renderInfoWindow('field',fieldHost);
+    fieldHost.querySelector(`[data-act="kit-dismantle-pick"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
     return;
   }
   if (action === 'field-action') return transactField(button);

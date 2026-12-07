@@ -7,6 +7,7 @@ import {
   TOWER_LOOT,
 } from './tower-db-data.js';
 import {normalizeItemCategory} from './item-categories.js';
+import {registerLootSpec} from './loot-catalog.js';
 import {componentFloors} from './floor-reward-plans.js';
 import {validNpcTrail} from './tower-npc-services.js';
 import {validEnemyHealth} from './expedition-combat.js';
@@ -166,6 +167,7 @@ export function towerItemSpec(name) {
   if (typeof name !== 'string' || !name.trim()) return null;
   return towerItemIndex.get(normKey(name)) || null;
 }
+registerLootSpec(towerItemSpec);
 
 const wholeFloor = n => Number.isSafeInteger(n) && n >= 0 && n <= TOWER_DB_META.totalFloors;
 

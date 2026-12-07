@@ -92,6 +92,8 @@ import {homePerksForState,leaveHomeCity,settleHomeCity} from './home-city.js';
 import {townStanding} from './town-standing.js';
 import {expeditionUse,useExpeditionItem,workshopItems,chooseFirstRain,firstRainItemId} from './expedition-tools.js';
 import {floorCraftItems,passiveRewardUses} from './floor-reward-actions.js';
+// 층 보상 분해는 탑 자료(tower-db.js)를 쓰므로 원정 모듈 뒤에서 가져온다.
+import {DISMANTLE_ACTION,dismantleFloorReward,dismantleView} from './floor-dismantle.js';
 import {magoBell,magoMarket,performMagoTrade} from './mago-trade.js';
 import {npcServiceItems,npcItemUse,useNpcItem,reservedNpcItem} from './tower-npc-services.js';
 import {specialRoomItems} from './special-room-data.js';
@@ -1008,9 +1010,14 @@ function computeFieldView(s) {
   const guildSupply = guildSupplyView(s);
   const blacksmith = townBlacksmithView(s,bag,equipment);
   if (blacksmith) stores.push(blacksmith);
+  // 층 보상 분해(대장간이 있는 도시). 목록에 가방과 같은 아이콘을 붙인다.
+  const lootIcon = id => bag.find(item=>item.id === id)?.icon || (towerItemsById.has(id) ? resolveItemIcon(decorateItem(towerItemsById.get(id))) : null);
+  const rawDismantle = dismantleView(s);
+  const dismantleRow = row => ({...row,icon:lootIcon(row.id),result:{...row.result,icon:lootIcon(row.result.id)}});
+  const dismantle = rawDismantle.open ? {ready:rawDismantle.ready.map(dismantleRow),locked:rawDismantle.locked.map(dismantleRow)} : null;
   return {
     revision:s.field.revision,coins:s.field.coins,currency:'동화',atShop:at(s,shopPlace),shopPlace,merchant:mago?.name || market?.merchant || stores[0]?.name || '준비실 보급 상인',
-    townShops:stores,dungeonShop,crowOffers,blacksmith,sellOffers,tradeDay:stores.length ? currentTradeDay : null,
+    townShops:stores,dungeonShop,crowOffers,blacksmith,dismantle,sellOffers,tradeDay:stores.length ? currentTradeDay : null,
     mago,magoHistory,
     quests:allQuests.map(q=>questView(s,q,records)).filter(Boolean),
     shop:mago ? mago.offers.map(item=>decorateItem({...item,action:'mago-buy',blocked:item.buyBlocked}))
@@ -1250,6 +1257,10 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     message = chooseFirstRain(s,id);
   } else if (type === 'craft') {
     const {text, ...details} = performCraft(s, id, requestedQty);
+    message = text;
+    extra = details;
+  } else if (type === DISMANTLE_ACTION) {
+    const {text, ...details} = dismantleFloorReward(s, id);
     message = text;
     extra = details;
   } else if (type === STONE_FUSE_ACTION) {
