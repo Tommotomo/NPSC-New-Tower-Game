@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,validateRecord} from '../dist/game/engine.js';
-import {advanceScene,travelFromDeclaration} from '../dist/game/reply-turn.js';
-import {readRpCommand,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../dist/game/rp-commands.js';
-import {buildSceneRequest} from '../dist/game/reply-turn.js';
-import {rpCommandBadgesHTML,rpCommandTool,sceneWriter} from '../dist/ui/views.js';
+import {advanceScene,buildSceneRequest,finishScene,travelFromDeclaration} from '../dist/game/reply-turn.js';
+import {describeRpCommands,readRpCommand,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../dist/game/rp-commands.js';
+import {fieldView} from '../dist/game/field-kit.js';
+import {rpCommandBadgesHTML,rpCommandHint,rpCommandTool,sceneWriter} from '../dist/ui/views.js';
 import {formatWorldClock} from '../dist/game/world-clock.js';
-import {rpCommandHint} from '../dist/ui/views.js';
 
 const start=()=>createGame({name:'백영원'},{firstMeeting:'사현서',travelTogether:true});
 const send=(state,text,useAI=false)=>advanceScene(state,{kind:'act',text,expectedTurn:state.turn},useAI);
@@ -62,9 +61,9 @@ test('the command works with the model on and the hint above the composer previe
   assert.match(rpCommandHint(state),/찾지 못했어/);
 });
 
-test('ten commands are offered and each one reads its argument',()=>{
+test('eleven commands are offered and each one reads its argument',()=>{
   const state=start();
-  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','상태','지시']);
+  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','상태','지시','퀘스트']);
   assert.equal(readRpCommands(state,'*차를 마신다* /대기 1시간 30분').wait,90);
   assert.equal(readRpCommands(state,'/대기 두 시간').wait,120);
   assert.match(readRpCommands(state,'/대기 30시간').error,/24시간/);
@@ -77,8 +76,16 @@ test('ten commands are offered and each one reads its argument',()=>{
   const direction=readRpCommands(state,'/지시 분위기를 차분하게 *걷는다*');
   assert.equal(direction.direction,'분위기를 차분하게');
   assert.equal(direction.text,'*걷는다*');
+  const bareQuest=readRpCommands(state,'*고개를 끄덕인다.* /퀘스트');
+  assert.deepEqual(bareQuest.quest,{note:''});
+  assert.equal(bareQuest.text,'*고개를 끄덕인다.*');
+  const notedQuest=readRpCommands(state,'/퀘스트 잃어버린 밀가루 자루 찾기 *장을 살펴본다*');
+  assert.deepEqual(notedQuest.quest,{note:'잃어버린 밀가루 자루 찾기'});
+  assert.equal(notedQuest.text,'*장을 살펴본다*');
+  assert.match(describeRpCommands(bareQuest),/지금 대화 맥락을 퀘스트로 등록한다/);
   assert.match(readRpCommands(state,'/이동 돛나루 /대기 1시간').error,/하나만/);
   assert.match(readRpCommands(state,'/휴식 /동행 사현서').error,/함께 쓸 수 없어/);
+  assert.match(readRpCommands(state,'/휴식 /퀘스트').error,/함께 쓸 수 없어/);
 });
 
 test('wait, inspect, sheet, affinity, party and direction commands drive the turn and keep a valid record',()=>{
@@ -118,7 +125,7 @@ test('the composer offers a command button and draws badges behind command words
   const state=start();
   const tool=rpCommandTool(state);
   assert.match(tool,/data-act="rp-command-menu"/);
-  assert.equal((tool.match(/data-act="rp-command-insert"/gu)||[]).length,10);
+  assert.equal((tool.match(/data-act="rp-command-insert"/gu)||[]).length,11);
   assert.match(sceneWriter(state),/class="composer-tools"[\s\S]*data-act="rp-command-menu"[\s\S]*data-composer-badges/);
   const text='*길을 나선다. /이동 돛나루* /대기';
   assert.deepEqual(rpCommandSpans(state,text).map(span=>[text.slice(span.start,span.end),span.bad]),[['/이동 돛나루',false],['/대기',true]]);
@@ -126,4 +133,66 @@ test('the composer offers a command button and draws badges behind command words
   assert.match(badges,/<mark class="rp-badge" data-command="이동">\/이동 돛나루<\/mark>/);
   assert.match(badges,/<mark class="rp-badge is-bad" data-command="대기">\/대기<\/mark>/);
   assert.equal(badges.replace(/<[^>]+>/gu,'').replace('\u200b',''),text.replace(/&/gu,'&amp;'));
+});
+
+test('/퀘스트 registers the current conversation context as an active quest in both local and AI modes',()=>{
+  // 1. 오프라인(로컬) 모드: 직전 대화 맥락에서 동적 퀘스트 자동 생성 및 수락
+  const local=start();
+  local.log.push({
+    id:'dlg-1',role:'gm',place:local.place,turn:local.turn,speaker:'사현서',
+    text:'사현서: "종문성 북쪽 창고에 두고 온 회계 장부를 오늘 안에 찾아다 줘."',
+  });
+  send(local,'/퀘스트');
+  validateRecord(local);
+  const localQuests=fieldView(local).quests.filter(q=>q.dynamic && q.status==='active');
+  assert.equal(localQuests.length,1);
+  assert.match(localQuests[0].objective,/회계 장부/);
+  assert.equal(localQuests[0].issuer,'사현서');
+  assert.match(local.log.findLast(l=>l.role==='system' && l.questEvent)?.text,/^새 의뢰 수락 · /);
+
+  // 2. AI 모드: thisTurn.questCommand와 시스템 규칙을 전달하고, 모델의 questUpdates로 실제 퀘스트 등록
+  const ai=start();
+  ai.log.push({
+    id:'dlg-2',role:'gm',place:ai.place,turn:ai.turn,speaker:'사현서',
+    text:'사현서: "밀 다리 아래 부서진 수문을 함께 점검해 보자."',
+  });
+  send(ai,'*알겠다고 답한다.* /퀘스트 수문 점검',true);
+  const req=buildSceneRequest(ai,ai.pendingReply.id);
+  const prompt=JSON.parse(req.prompt);
+  assert.deepEqual(prompt.thisTurn.questCommand,{requested:true,note:'수문 점검'});
+  assert.match(req.system,/thisTurn\.questCommand는 플레이어가 \/퀘스트 명령으로/);
+  const aiPayload=JSON.stringify({
+    gm:'두 사람은 밀 다리 아래 수문을 살피기로 뜻을 모았다.',
+    questUpdates:[{
+      action:'accept',questId:null,name:'밀 다리 수문 점검',
+      objective:'밀 다리 아래 부서진 수문을 찾아 상태를 점검한다.',
+      issuer:'사현서',description:'사현서와 함께 밀 다리 아래 수문을 점검하는 의뢰.',
+      steps:['밀 다리 아래 수문 확인','점검 결과 정리'],step:null,completed:false,
+      coins:15,returnTo:'bellgate',rewardItem:null,
+      evidence:'두 사람은 밀 다리 아래 수문을 살피기로 뜻을 모았다.',
+    }],
+  });
+  finishScene(ai,ai.pendingReply.id,{text:aiPayload});
+  validateRecord(ai);
+  const aiQuest=fieldView(ai).quests.find(q=>q.dynamic && q.name==='밀 다리 수문 점검');
+  assert.ok(aiQuest && aiQuest.status==='active');
+  assert.equal(aiQuest.rewardAmount,15);
+
+  // 3. AI가 questUpdates를 누락해도 /퀘스트 폴백으로 반드시 실제 퀘스트 등록 (companion 대사 로그 포함)
+  const fallback=start();
+  fallback.log.push({
+    id:'dlg-3',role:'companion',place:fallback.place,turn:fallback.turn,speaker:'사현서',
+    text:'지하 저장고에서 이상한 소리가 들린다던데 확인해 볼까?',
+  });
+  send(fallback,'/퀘스트',true);
+  const emptyPayload=JSON.stringify({
+    gm:'사현서는 고개를 끄덕이며 등불을 챙겼다.',
+    questUpdates:[],
+  });
+  finishScene(fallback,fallback.pendingReply.id,{text:emptyPayload});
+  validateRecord(fallback);
+  const fbQuests=fieldView(fallback).quests.filter(q=>q.dynamic && q.status==='active');
+  assert.equal(fbQuests.length,1);
+  assert.match(fbQuests[0].objective,/지하 저장고/);
+  assert.equal(fbQuests[0].issuer,'사현서');
 });

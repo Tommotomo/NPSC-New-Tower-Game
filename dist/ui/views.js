@@ -825,7 +825,7 @@ export function rpCommandHint(state) {
   const draft = String(state?.ui?.draft || '');
   if (!draft.includes('/')) return '';
   const read = readRpCommands(state, draft);
-  if (!read) return /(?:^|\s)\/[가-힣]{0,2}$/u.test(draft.trimEnd()) ? '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>명령어 · 입력줄 아래 <b>명령</b> 단추에서 고르면 서술 속에 들어간다. 예: /이동 돛나루 · /대기 1시간 · /휴식</span></div>' : '';
+  if (!read) return /(?:^|\s)\/[가-힣]{0,2}$/u.test(draft.trimEnd()) ? '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>명령어 · 입력줄 아래 <b>명령</b> 단추에서 고르면 서술 속에 들어간다. 예: /이동 돛나루 · /대기 1시간 · /휴식 · /퀘스트</span></div>' : '';
   if (read.error) return '<div class="scene-mail-banner rp-command-hint is-error" data-rp-command><span>'+h(read.error)+'</span></div>';
   return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>보내면 <b>'+h(describeRpCommands(read))+'</b> · 명령 글자는 장면 글에서 빠진다.</span></div>';
 }

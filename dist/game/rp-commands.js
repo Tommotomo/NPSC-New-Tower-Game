@@ -11,6 +11,7 @@
 //  /동행 이름   그 인물을 일행에 넣는다
 //  /작별 이름   그 인물과 동행을 마친다
 //  /지시 내용   진행자(모델)에게만 전하는 말. 장면 글에는 남지 않는다
+//  /퀘스트 [메모] 현재 대화 맥락을 실제 퀘스트(의뢰)로 등록한다
 import {PLACES,placeById} from './data.js';
 import {DISTRICTS,districtGoId,districtLeaveId,districtsOf,inDistrict} from './districts.js';
 
@@ -25,6 +26,7 @@ export const RP_COMMANDS = Object.freeze([
   {name:'호감도', arg:'이름', sample:'/호감도 ', note:'관계 단계와 호감도를 읽는다'},
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
+  {name:'퀘스트', arg:'메모', sample:'/퀘스트', note:'지금 대화 맥락을 실제 퀘스트(의뢰)로 등록한다'},
 ].map(Object.freeze));
 const NAMES = RP_COMMANDS.map(row => row.name).sort((a, b) => b.length - a.length);
 // 한 턴의 성격을 정하는 명령은 하나만 쓴다. 동행 · 작별 · 지시는 함께 쓸 수 있다.
@@ -127,6 +129,10 @@ function readCommand(state, command, body) {
     if (!direction) return {error:'「/지시」 다음에 진행자에게 전할 말을 적어 줘. 예: /지시 분위기를 더 차분하게'};
     return {used:words.length, direction};
   }
+  if (command === '퀘스트') {
+    const note = body.trim().slice(0, MAX_DIRECTION);
+    return {used:note ? words.length : 0, quest:{note}};
+  }
   const person = readName(words);
   if (!person) return {error:'「/'+command+'」 다음에 이름을 적어 줘. 예: /'+command+' 사현서'};
   if (command === '호감도') return {used:1, affinity:person.name};
@@ -142,8 +148,8 @@ export function readRpCommands(state, input) {
     const start = match.index + match[1].length;
     const head = start + 1 + command.length;
     const rest = input.slice(head);
-    // 지시는 줄 끝(또는 나레이션 끝)까지, 다른 명령은 인자만 읽는다.
-    const stop = command === '지시' ? rest.search(/[\n*]|\s\/(?=\S)/u) : rest.search(STOP);
+    // 지시·퀘스트는 줄 끝(또는 나레이션 끝)까지, 다른 명령은 인자만 읽는다.
+    const stop = command === '지시' || command === '퀘스트' ? rest.search(/[\n*]|\s\/(?=\S)/u) : rest.search(STOP);
     const body = stop < 0 ? rest : rest.slice(0, stop);
     const read = readCommand(state, command, body);
     if (read.error) return {error:read.error, text:input};
@@ -169,7 +175,7 @@ export function readRpCommands(state, input) {
     .replace(/ +\*(?=\s|$)/gu, '*').replace(/(^|\s)\* +/gu, '$1*').replace(/\n{3,}/gu, '\n\n').trim();
   // 명령 뒤에 남은 「가자」 같은 이동 말 한 마디는 서술이 아니므로 지운다.
   if (/^(?:가자|간다|갑니다|가요|이동|이동한다|이동합니다|출발|출발한다)[.!~]*$/u.test(text)) text = '';
-  if ((result.rest || result.inn) && (result.party.length || result.direction)) return {error:'휴식 · 숙박은 동행 · 작별 · 지시와 함께 쓸 수 없어. 먼저 따로 보내 줘.', text:input};
+  if ((result.rest || result.inn) && (result.party.length || result.direction || result.quest)) return {error:'휴식 · 숙박은 동행 · 작별 · 지시 · 퀘스트와 함께 쓸 수 없어. 먼저 따로 보내 줘.', text:input};
   return {...result, text};
 }
 
@@ -224,6 +230,7 @@ export function describeRpCommands(read) {
   if (read.affinity) parts.push(read.affinity+josa(read.affinity,'과')+'의 관계를 읽는다');
   for (const party of read.party || []) parts.push(party.name+(party.action === 'join' ? josa(party.name,'를')+' 일행에 넣는다' : josa(party.name,'과')+' 동행을 마친다'));
   if (read.direction) parts.push('진행자에게만 지시를 전한다');
+  if (read.quest) parts.push(read.quest.note ? '「'+read.quest.note+'」 맥락을 퀘스트로 등록한다' : '지금 대화 맥락을 퀘스트로 등록한다');
   return parts.join(' · ');
 }
 
@@ -236,7 +243,7 @@ export function rpCommandSpans(state, input) {
     const start = match.index + match[1].length;
     const head = start + 1 + command.length;
     const rest = input.slice(head);
-    const stop = command === '지시' ? rest.search(/[\n*]|\s\/(?=\S)/u) : rest.search(STOP);
+    const stop = command === '지시' || command === '퀘스트' ? rest.search(/[\n*]|\s\/(?=\S)/u) : rest.search(STOP);
     const body = stop < 0 ? rest : rest.slice(0, stop);
     const read = readCommand(state, command, body);
     if (read.error) { spans.push({start, end:head, command, bad:true}); continue; }

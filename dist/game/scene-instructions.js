@@ -83,6 +83,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (turn.action==='act') rules.push('이번 선언과 직전 응답에서 이어 쓴다. 대화 중 PC 시트는 참고 자료로만 쓰고 현장 인물의 말이나 행동으로 답한다. sceneNotes가 있으면 그 답이나 단서를 발전시킨다. 질문·침묵·거절은 이동이나 수락이 아니다.');
   else rules.push('선택한 이동·조사·만남의 sceneNotes와 확정 사건에 맞춰 무엇이 달라졌는지 보여 준다.');
   if (turn.direction) rules.push('thisTurn.direction은 플레이어가 진행자에게만 남긴 지시다. 장면 속 인물은 이 말을 듣거나 언급하지 않는다. 게임이 확정한 이동·판정·보상과 인물 정본을 넘지 않는 범위에서 이번 서술의 방향·분위기·분량에 반영한다.');
+  if (turn.questCommand?.requested) rules.push('thisTurn.questCommand는 플레이어가 /퀘스트 명령으로 현재 대화 맥락의 일을 실제 퀘스트(의뢰)로 등록하길 요청한 신호다. 명령어 자체는 장면 속 인물이 언급하지 않는다. 직전 대화와 현재 장면의 맥락'+(turn.questCommand.note ? '(메모: '+turn.questCommand.note+')' : '')+'을 정리해 questUpdates에 action:"accept" 항목 1개를 반드시 포함한다. name(간결한 의뢰명), objective(목표 한 문장), steps(구체적 단계 1~3개), issuer(의뢰인, 있으면), returnTo(보고할 장소), coins(합리적 소액 보상 또는 0), evidence(장면 속 근거 문장)를 채운다.');
   if (scene.stay && !rpFocus) rules.push('머무르기 중이다. 현재 자리에서 선택한 대화나 일을 이어 간다.');
   if (scene.journey?.selectedMove || turn.action==='move' || /입탑|연습층|문지방.{0,5}통과/u.test(words)) rules.push('종문성은 탑 바깥, 노을쇠는 하층이다. 중앙 홀 연습은 선택 사항이다. journey의 실제 이동과 이전 방문을 확인해 초행과 귀환을 구분한다.');
   if (turn.action==='start-campaign' || scene.journey?.opening?.title) rules.push(chosenOpening ? '이번에 고른 첫 만남과 동행 여부는 party와 sceneNotes대로다. 예전 연습 상대는 다시 선택됐을 때만 등장한다. 동기·배경에 맞는 구체적 사건을 제시한다.' : '기록된 첫 장면과 기존 인연을 이어 간다. 도입의 제안만으로 PC가 동의하거나 출발한 것은 아니다.');

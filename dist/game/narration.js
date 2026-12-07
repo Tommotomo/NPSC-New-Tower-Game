@@ -519,6 +519,12 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
   }
   // 「/지시」로 플레이어가 진행자에게만 남긴 말.
   if (typeof current.player.direction === 'string' && current.player.direction.trim()) scene.thisTurn.direction = clip(current.player.direction, 300);
+  // 「/퀘스트」로 플레이어가 현재 대화 맥락의 실제 퀘스트 등록을 요청한 경우.
+  if (typeof current.player.questCommand === 'string') {
+    scene.thisTurn.questCommand = current.player.questCommand.trim()
+      ? {requested:true, note:clip(current.player.questCommand, 200)}
+      : {requested:true};
+  }
   const interaction = current.aftermath.find(line=>line.affinityAction)?.affinityAction;
   if (interaction) scene.thisTurn.affinityAction = {person:interaction.person,action:interaction.label};
   if (state.encounter && state.companion && state.encounter!==state.companion) {
@@ -740,6 +746,7 @@ function commitTurnUpdates(state, current, log, source, {updates,questUpdates,it
     if (!lockedCombat) applyQuestProgress(confirmed,{
       declaration:player.text, gm:gmText, dialogue, questUpdates:questUpdates?.filter(update=>!isRescueId(update?.questId)),structured,
       turn:player.turn, id:player.id, source,
+      questCommand:typeof player.questCommand === 'string' ? player.questCommand : null,
     });
     const rescueSettled = rescueProgress.some(entry=>entry.settled);
     const coinChanges = freeAction && !lockedCombat && !rescueSettled

@@ -400,6 +400,7 @@ export function advanceScene(state, command, useAI) {
     const place = placeById[state.place];
     const inspect = command.kind === 'inspect' || Boolean(rp?.inspect);
     const fallback = rp?.wait ? durationLabel(rp.wait)+' 동안 시간을 보낸다.'
+      : rp?.quest ? (rp.quest.note ? '「'+rp.quest.note+'」 일을 의뢰로 맡기로 한다.' : '지금 나누고 있는 일을 의뢰로 맡기로 한다.')
       : rp?.party?.length ? rp.party.map(row => row.name+(row.action === 'join' ? '와 함께 가기로 한다.' : '와 여기서 헤어진다.')).join(' ')
       : '장면을 이어 간다.';
     const words = command.kind !== 'act' ? inDistrict(state)?.suggestion ?? place.suggestion
@@ -421,6 +422,8 @@ export function advanceScene(state, command, useAI) {
   const entry = next.log[start];
   // 「/지시」: 진행자에게만 전하는 말. 장면 글(text)에는 남기지 않고 따로 적어 둔다.
   if (rp?.direction) entry.direction = rp.direction;
+  // 「/퀘스트」: 현재 대화 맥락을 실제 퀘스트(의뢰)로 등록하는 요청.
+  if (rp?.quest) entry.questCommand = rp.quest.note || '';
   state.pendingReply = {
     id:entry.id, turn:next.turn,
     scene:{

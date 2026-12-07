@@ -1,4 +1,5 @@
 import {JOB_CATALOG} from './job-catalog.js';
+import {placeById} from './data.js';
 import {uncertaintyFor} from './rp-evidence.js';
 import {addDynamicQuest, cancelActiveQuest, fieldView, removeDynamicQuest} from './field-kit.js';
 import {travellingParty} from './party.js';
@@ -188,7 +189,108 @@ function dynamicKeywords(quest) {
   return [...new Set(words.filter(w => !stop.has(w)))];
 }
 
-export function applyQuestProgress(state, {declaration = '', gm = '', dialogue = '', questUpdates = [], turn = state.turn, id, source = 'local',structured=false} = {}) {
+// 「/퀘스트」 명령의 오프라인·폴백 등록기: 직전 대화 맥락(최근 장면·화자·메모)에서 실제 동적 의뢰 초안을 만든다.
+function buildContextQuestSpec(state, {declaration = '', gm = '', dialogue = '', note = '', turn = state.turn, id = null} = {}) {
+  const placeName = placeById[state.place]?.name || '현장';
+  const playerName = state.player?.name || '';
+  const allLog = Array.isArray(state.log) ? state.log : [];
+  const cutIndex = id ? allLog.findIndex(line => line && line.id === id) : -1;
+  const priorLog = cutIndex >= 0
+    ? allLog.slice(0, cutIndex)
+    : allLog.filter(line => line && (!Number.isInteger(turn) || line.turn < turn));
+  const recentAll = priorLog
+    .filter(line => line && (line.role === 'companion' || line.role === 'gm' || line.role === 'player') && typeof line.text === 'string' && line.text.trim())
+    .slice(-8);
+  const recentHere = recentAll.filter(line => line.place === state.place);
+  const recent = recentHere.length ? recentHere : recentAll;
+
+  // 가장 최근 대화 상대를 의뢰인 후보로 추정한다.
+  const speakerPrefix = text => /^([가-힣A-Za-z0-9· ]{2,20})\s*[:：]/u.exec(String(text || '').trim())?.[1] || '';
+  let issuer = '';
+  const speakerLines = [
+    ...recent
+      .filter(line => (line.role === 'companion' || line.role === 'gm'))
+      .map(line => line.speaker || speakerPrefix(line.text)),
+    ...String(dialogue || '').split('\n').map(line => speakerPrefix(line)),
+  ].filter(name => name && name !== playerName && name !== '진행자');
+  if (speakerLines.length) issuer = speakerLines.at(-1);
+  else if (state.encounter && state.encounter !== playerName) issuer = state.encounter;
+  else if (Array.isArray(state.scenePeople) && state.scenePeople.length) {
+    issuer = state.scenePeople.find(name => name && name !== playerName) || '';
+  } else if (state.companion && state.companion !== playerName) {
+    issuer = state.companion;
+  }
+
+  // 직전 대화(동료/인물 대사 → 직전 장면 서술·발화 → 이번 턴 선언 → 이번 턴 응답) 순으로 핵심 문장을 고른다.
+  const stripNoise = raw => String(raw || '')
+    .replace(/\*[^*]*\*/gu, ' ')
+    .replace(/^[가-힣A-Za-z0-9· ]{1,20}\s*[:：]\s*/u, '')
+    .replace(/[“”"「」『』]/gu, '')
+    .replace(/\s+/gu, ' ')
+    .trim();
+  const isGenericFallback = t => !t
+    || /^지금 나누고 있는 일을 의뢰로 맡기로 한다\.?$/u.test(t)
+    || /^장면을 이어 간다\.?$/u.test(t);
+  const hasSpeechQuote = t => /[“"「『][^”"」』]{4,}[”"」』]/u.test(String(t || ''));
+
+  const cleanNote = stripNoise(note);
+  const speechCandidates = [];
+  const contextCandidates = [];
+  for (const line of [...recent].reverse()) {
+    if (line.role === 'player' && isGenericFallback(line.text.trim())) continue;
+    const body = stripNoise(line.text);
+    if (body.length < 6) continue;
+    if (line.role === 'companion' || (line.role === 'gm' && (line.speaker || hasSpeechQuote(line.text)))) {
+      speechCandidates.push({role: line.role, text: body});
+    } else {
+      contextCandidates.push({role: line.role, text: body});
+    }
+  }
+  const cleanDecl = stripNoise(declaration);
+  if (!isGenericFallback(cleanDecl) && cleanDecl.length >= 6) {
+    contextCandidates.push({role: 'player', text: cleanDecl});
+  }
+  const fallbackCandidates = [];
+  const cleanDlg = stripNoise(dialogue);
+  if (cleanDlg.length >= 6) fallbackCandidates.push({role: 'companion', text: cleanDlg});
+  const cleanGm = stripNoise(gm);
+  if (cleanGm.length >= 6 && !/기본 서술/u.test(cleanGm)) fallbackCandidates.push({role: 'gm', text: cleanGm});
+
+  const candidates = [...speechCandidates, ...contextCandidates, ...fallbackCandidates];
+
+  const firstSentence = text => {
+    const parts = String(text || '').match(/[^.!?…。！？\n]+/gu) || [];
+    const pick = parts.map(p => p.trim()).find(p => p.length >= 6) || String(text || '').trim();
+    return pick;
+  };
+  const contextLine = candidates.length ? firstSentence(candidates[0].text) : '';
+  const objective = cleanNote && contextLine && !contextLine.includes(cleanNote)
+    ? (cleanNote + ' — ' + contextLine).slice(0, 200)
+    : (cleanNote || contextLine || (issuer ? issuer + '와 나눈 일을 해결한다.' : placeName + '에서 나눈 일을 해결한다.')).slice(0, 200);
+
+  let name = cleanNote ? cleanNote.slice(0, 48) : '';
+  if (!name) {
+    const base = contextLine
+      .replace(/(?:해\s*줘|해\s*주세요|부탁해|부탁해요|부탁드립니다|찾아\s*줘|알아봐\s*줘|도와줘|도와주세요)[.!?~]*$/u, '')
+      .trim();
+    if (base.length >= 4 && base.length <= 36) name = base;
+    else if (base.length > 36) name = base.slice(0, 34).trim() + '…';
+    else name = issuer ? issuer + '의 부탁' : placeName + '의 의뢰';
+  }
+  const stepLabel = objective.length <= 80 ? objective : objective.slice(0, 78).trim() + '…';
+  return {
+    name,
+    objective,
+    description: objective,
+    steps: [stepLabel],
+    place: state.place,
+    returnTo: state.place,
+    coins: 0,
+    ...(issuer ? {issuer} : {}),
+  };
+}
+
+export function applyQuestProgress(state, {declaration = '', gm = '', dialogue = '', questUpdates = [], turn = state.turn, id, source = 'local', structured = false, questCommand = null} = {}) {
   if (!id || turn !== state.turn || state.log.some(entry => entry.rpQuestOf === id)) return [];
 
   const gmLines = positiveSentences(gm);
@@ -200,6 +302,8 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
   const rejected = source === 'ai' && gmRejectsCompletion(gm);
   const recorded = [];
   const markedSteps = new Set();
+  const commandedQuest = typeof questCommand === 'string';
+  let registeredByCommand = false;
 
   function currentView() {
     const view = fieldView({...state, pendingReply: null});
@@ -405,12 +509,29 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
       }
 
       if (action === 'offer' || action === 'add' || action === 'accept') {
-        if (!hasValidEvidence(gm, gmOfferLines, update.evidence)) continue;
+        const evidenceOk = hasValidEvidence(gm, gmOfferLines, update.evidence) ||
+          (commandedQuest && typeof update.name === 'string' && update.name.trim() && typeof (update.objective || update.description) === 'string' && (update.objective || update.description).trim());
+        if (!evidenceOk) continue;
         const playerText = String(declaration || '').trim();
-        const consented = action === 'accept' && !playerDeclined.test(playerText) &&
-          (playerAgreed.test(playerText) || !/[?？]/u.test(playerText));
+        const consented = commandedQuest || (action === 'accept' && !playerDeclined.test(playerText) &&
+          (playerAgreed.test(playerText) || !/[?？]/u.test(playerText)));
         const result = addDynamicQuest(state, update, {accept: consented});
-        if (!result || (!result.created && !result.accepted)) continue;
+        if (!result || (!result.created && !result.accepted)) {
+          if (commandedQuest && result?.quest) {
+            registeredByCommand = true;
+            state.log.push({
+              id: crypto.randomUUID(),
+              role: 'system',
+              place: state.place,
+              turn,
+              text: '의뢰 등록 건너뜀 · 이미 같은 이름의 의뢰가 진행 중이다 (' + result.quest.name + ').',
+              rpQuestOf: id,
+              source,
+            });
+          }
+          continue;
+        }
+        if (commandedQuest) registeredByCommand = true;
         state.field.revision++;
         const mode = result.accepted ? 'accept' : 'offer';
         const text = result.accepted
@@ -498,6 +619,36 @@ export function applyQuestProgress(state, {declaration = '', gm = '', dialogue =
       if (!step || !(step.choose || step.choices) || jobQuestSkill(jobQuest, step) || !atJobStepPlace(state, step)) continue;
       const picked = narratedJobChoice(jobQuest, step);
       if (picked) advanceJobStep(jobQuest, step, done, picked);
+    }
+  }
+
+  // 1-3. 「/퀘스트」 명령 폴백: AI가 questUpdates를 누락했거나 오프라인 모드일 때도 직전 대화 맥락으로 실제 의뢰를 등록한다.
+  if (commandedQuest && !registeredByCommand) {
+    const spec = buildContextQuestSpec(state, {declaration, gm, dialogue, note: questCommand, turn, id});
+    const result = addDynamicQuest(state, spec, {accept: true});
+    if (result && (result.created || result.accepted)) {
+      state.field.revision++;
+      state.log.push({
+        id: crypto.randomUUID(),
+        role: 'system',
+        place: state.place,
+        turn,
+        text: '새 의뢰 수락 · ' + result.quest.name,
+        rpQuestOf: id,
+        questEvent: {action: 'accept', questId: result.quest.id, name: result.quest.name},
+        source,
+      });
+      recorded.push({questId: result.quest.id, action: 'accept', name: result.quest.name});
+    } else {
+      state.log.push({
+        id: crypto.randomUUID(),
+        role: 'system',
+        place: state.place,
+        turn,
+        text: '의뢰 등록 건너뜀 · 이미 같은 이름의 의뢰가 있거나 장면 의뢰 한도에 도달했다.',
+        rpQuestOf: id,
+        source,
+      });
     }
   }
 
