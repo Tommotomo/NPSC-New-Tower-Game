@@ -7,7 +7,9 @@ import {
   adoptLivestock,animalStatus,breedingCheck,buyHay,claimBreeding,equipHorseTack,facilityCapacity,harvestLivestock,
   livestockValue,moveLivestock,houseCapacity,nextFacilityUpgrade,ranchReadyCount,ranchViewData,sellLivestock,startBreeding,upgradeFacility,validRanch,
 } from '../dist/game/ranch.js';
+import fs from 'node:fs';
 import {backyardWindowView} from '../dist/ui/yard.js';
+import {ranchSceneOf} from '../dist/ui/ranch.js';
 
 function at(cleared=16,coins=5000) {
   const state=createGame({name:'축산 검수',sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},resources:{hp:100,maxHp:100,mp:40,maxMp:40}}});
@@ -55,7 +57,7 @@ test('작은 우리와 큰 축사는 최대 규모가 되면 둘째 채를 짓�
   assert.ok(restoreRecord(JSON.parse(JSON.stringify(state))));
   assert.equal(validRanch({...ranch(state),builds:{coop:2,barn:0,stable:0,coop2:1}}),false,'첫 채가 최대가 아니면 둘째 채는 없다');
   const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'coop'});
-  assert.match(html,/작은 우리 0\/16/u);
+  assert.match(html,/>작은 우리 1 0\/8<\/button>.*>작은 우리 2 0\/8<\/button>.*>큰 축사 1 0\/8<\/button>.*>큰 축사 2 0\/8<\/button>/su);
   const fresh=at();
   for (let i=0;i<2;i++) upgradeFacility(fresh,'coop');
   assert.match(backyardWindowView(fresh,{tab:'ranch',ranchFacility:'coop'}),/data-act="ranch-upgrade" data-id="coop"><span>둘째 채 짓기 → 12칸 \(120닢\)<\/span>/u);
@@ -167,5 +169,17 @@ test('채 옮기기: 둘째 채가 있으면 가축을 다른 채로 옮기고, 
   assert.ok(restoreRecord(JSON.parse(JSON.stringify(state))));
   const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'coop',ranchSelected:first.uid});
   assert.match(html,/data-act="ranch-move" data-id="[^"]+" disabled title="둘째 채에 빈 자리가 없어\."><span>둘째 채로 옮기기<\/span>/u);
-  assert.match(html,/첫째 채 · 닭 · /u);
+  // 둘째 채는 갈피와 맵이 따로 있다.
+  assert.match(html,/data-act="ranch-facility" data-id="coop" aria-pressed="true"[^>]*>작은 우리 1 8\/8<\/button><button type="button" data-act="ranch-facility" data-id="coop2" aria-pressed="false"[^>]*>작은 우리 2 4\/4<\/button>/u);
+  assert.match(html,/data-ranch-facility="coop"[^>]*background-image:url\('\.\/assets\/yard\/ranch\.png'\)/u);
+  assert.equal((html.match(/data-ranch-actor=/gu) || []).length,8,'첫째 채 맵에는 첫째 채 식구만');
+  const second=backyardWindowView(state,{tab:'ranch',ranchFacility:'coop2'});
+  assert.match(second,/data-ranch-facility="coop2"[^>]*aria-label="작은 우리 둘째 채 지도"[^>]*background-image:url\('\.\/assets\/yard\/ranch-2\.png'\)/u);
+  assert.equal((second.match(/data-ranch-actor=/gu) || []).length,4);
+  assert.ok(!second.includes('<b>부화기</b>'),'부화기는 첫째 채에만 있다');
+  assert.ok(fs.existsSync(new URL('../dist/assets/yard/ranch-2.png',import.meta.url)) && fs.existsSync(new URL('../dist/assets/yard/ranch-barn-2.png',import.meta.url)));
+  // 둘째 채 맵의 자리는 첫째 채를 좌우로 뒤집은 것이다.
+  assert.deepEqual(ranchSceneOf('coop2').landSpots[0],[552-ranchSceneOf('coop').landSpots[0][0],ranchSceneOf('coop').landSpots[0][1]]);
+  // 짓지 않은 둘째 채 갈피는 첫째 채로 돌아간다.
+  assert.match(backyardWindowView(at(),{tab:'ranch',ranchFacility:'coop2'}),/data-ranch-facility="coop"/u);
 });

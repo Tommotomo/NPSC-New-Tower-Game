@@ -57,7 +57,20 @@ export const RANCH_SCENES = Object.freeze({
     land:[[72,220,488,278]], pond:[],
     landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[272,160]},
 });
-const sceneKey=facility=>Object.hasOwn(RANCH_SCENES,facility) ? facility : 'coop';
+// 둘째 채의 맵: 첫째 채 그림을 좌우로 뒤집고 지붕을 푸르게 칠한 그림을 쓴다. 걸을 수 있는 자리도 같이 뒤집는다.
+const STAGE_W=552;
+const mirrorScene=(scene,image)=>({image,
+  land:scene.land.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),pond:scene.pond.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),
+  landSpots:scene.landSpots.map(([x,y])=>[STAGE_W-x,y]),pondSpots:scene.pondSpots.map(([x,y])=>[STAGE_W-x,y]),
+  dutySpot:[STAGE_W-32-scene.dutySpot[0],scene.dutySpot[1]]});
+const ALL_SCENES=Object.freeze({...RANCH_SCENES,
+  coop2:mirrorScene(RANCH_SCENES.coop,'ranch-2.png'),barn2:mirrorScene(RANCH_SCENES.barn,'ranch-barn-2.png')});
+export const ranchSceneOf=key=>ALL_SCENES[key] || null;
+const sceneKey=facility=>Object.hasOwn(ALL_SCENES,facility) ? facility : 'coop';
+// 갈피 열쇠(coop · coop2 · barn · barn2 · stable) → 시설과 채.
+const baseOf=key=>key.endsWith('2') ? key.slice(0,-1) : key;
+const houseOfKey=key=>key.endsWith('2') ? 2 : 1;
+const houseLabel=key=>RANCH_FACILITIES[baseOf(key)].label+(key.endsWith('2') ? ' 둘째 채' : '');
 // 창을 연 동안 시설별로 한 당번만 보여 준다. 실제 배치와 효과는 저장 상태를 그대로 쓴다.
 const ranchDutyPreviews=new Map();
 export function resetRanchDutyPreview() {
@@ -104,7 +117,7 @@ function setSpriteFrame(actor,row,col,flip=false) {
 }
 
 function pastureTick(stage,elapsed) {
-  const scene=RANCH_SCENES[sceneKey(stage.dataset?.ranchFacility)];
+  const scene=ALL_SCENES[sceneKey(stage.dataset?.ranchFacility)];
   for (const actor of stage.querySelectorAll('[data-ranch-actor]')) {
     let motion=pastureMotion.get(actor);
     if (!motion) {
@@ -308,10 +321,10 @@ export function syncRanchStage(cur,next) {
 // ------------------------------------------------------------------ 왼쪽: 방목장 그림
 
 function pastureScene(state,view,facility,list,pickUid) {
-  const scene=RANCH_SCENES[facility], label=RANCH_FACILITIES[facility].label;
+  const scene=ALL_SCENES[facility], label=houseLabel(facility);
   let land=0, pond=0;
   const animalNodes=list.map((a,i)=>{
-    const swim=facility==='coop' && a.species==='duck' && !a.isBaby;
+    const swim=baseOf(facility)==='coop' && a.species==='duck' && !a.isBaby;
     const size=(RANCH_SPRITE_TYPES[a.spriteType] || RANCH_SPRITE_TYPES.small).display;
     const spots=swim ? scene.pondSpots : scene.landSpots;
     const n=swim ? pond++ : land++;
@@ -332,7 +345,7 @@ function pastureScene(state,view,facility,list,pickUid) {
   }).join('');
 
   let dutyCount=0;
-  const petNodes=[facility].map(zone=>{
+  const petNodes=[baseOf(facility)].map(zone=>{
     const candidates=[...new Set(view.duties[zone] || [])]
       .map(pid=>({pid,entry:animalEntry(state,pid)})).filter(candidate=>candidate.entry);
     dutyCount+=candidates.length;
@@ -370,10 +383,13 @@ const tackLine=a=>a.tack?.bridle && a.tack?.saddle ? '굴레 · 안장' : a.tack
 
 function herdSection(state,view,facility,pickUid,list) {
   const blocked=Boolean(view.blocked);
-  const counts=id=>view.animals.filter(a=>a.facility===id).length;
+  const tabKey=facility;
+  facility=baseOf(tabKey);
+  // 둘째 채를 지으면 그 채의 갈피가 따로 생긴다.
   const filterButtons=Object.values(RANCH_FACILITIES).map(f=>{
-      const cap=facilityCapacity(state,f.id);
-      return `<button type="button" data-act="ranch-facility" data-id="${f.id}" aria-pressed="${facility===f.id}" title="${h(f.hint)}">${h(f.label)} ${cap ? counts(f.id)+'/'+cap : '미건설'}</button>`;
+      const [one,two]=view.houses[f.id];
+      const button=(key,label,row)=>`<button type="button" data-act="ranch-facility" data-id="${key}" aria-pressed="${tabKey===key}" title="${h(f.hint)}">${h(label)} ${row.capacity ? row.count+'/'+row.capacity : '미건설'}</button>`;
+      return two.capacity ? button(f.id,f.label+' 1',one)+button(f.id+'2',f.label+' 2',two) : button(f.id,f.label,one);
     }).join('');
 
   let side='<span class="yard-head-note">가축을 누르면 오른쪽에서 돌본다</span>';
@@ -389,8 +405,7 @@ function herdSection(state,view,facility,pickUid,list) {
       : chip('최대 규모','ok');
   }
 
-  const twoHouses=(view.houses[facility]?.[1]?.capacity || 0)>0;
-  const tiles=[...list].sort((x,y)=>x.house-y.house).map(a=>{
+  const tiles=list.map(a=>{
     const progress=animalProgress(a);
     const note=a.isBaby ? '새끼 · '+Math.round((progress || 0)*100)+'%'
       : a.breeding ? '새끼 기다리는 중'
@@ -398,17 +413,17 @@ function herdSection(state,view,facility,pickUid,list) {
         : a.produceReady ? '수확 가능' : (a.sheared ? '털 자라는 중 · ' : '')+Math.round((progress || 0)*100)+'%';
     return `<button type="button" class="ranch-tile${a.uid===pickUid ? ' is-selected' : ''}" data-act="ranch-select" data-id="${h(a.uid)}" aria-pressed="${a.uid===pickUid}" title="${h(a.name+' · '+a.speciesLabel+' · '+a.breed)}">
       <span class="ranch-tile-pic">${ranchSprite(a.sheet,a.spriteType,{size:32,row:1,col:0,tack:a.tack})}</span>
-      <span class="ranch-tile-text"><b>${h(a.name)}</b><small>${h((twoHouses ? (a.house===2 ? '둘째 채 · ' : '첫째 채 · ') : '')+a.speciesLabel+' · '+note)}</small></span>
+      <span class="ranch-tile-text"><b>${h(a.name)}</b><small>${h(a.speciesLabel+' · '+note)}</small></span>
       ${a.produceReady ? '<i class="ranch-tile-flag">수확</i>' : ''}
     </button>`;
   }).join('');
   const empty=f && !(view.builds[f.id] || 0) ? '아직 짓지 않았다 · 지으면 이 구역 가축을 기를 수 있다.'
-    : f ? '이 구역에는 아직 들인 가축이 없다.' : '아직 가축이 없다 · 오른쪽 「가공 · 분양」에서 첫 가축을 들인다.';
+    : f ? (tabKey.endsWith('2') ? '둘째 채는 아직 비어 있다 · 가축 카드의 「축산 · 출하」에서 옮겨 온다.' : '이 구역에는 아직 들인 가축이 없다.') : '아직 가축이 없다 · 오른쪽 「가공 · 분양」에서 첫 가축을 들인다.';
 
   const coopBuilt=(view.builds.coop || 0)>0;
   const coopFull=view.animals.filter(a=>a.facility==='coop').length>=facilityCapacity(state,'coop');
   const inc=view.incubator;
-  const incubator=facility!=='coop' || !coopBuilt ? '' : `<div class="ranch-incubator">
+  const incubator=tabKey!=='coop' || !coopBuilt ? '' : `<div class="ranch-incubator">
       <b>부화기</b>
       ${inc
         ? `<span>${inc.ready ? '부화 완료!' : '알 부화 중 · '+Math.round(Math.max(0,Math.min(1,1-inc.left/INCUBATE_MIN))*100)+'% ('+h(span(inc.left))+' 남음)'}</span>`
@@ -682,8 +697,10 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
   const blocked=Boolean(view.blocked);
   const readyHarvest=view.animals.filter(a=>a.produceReady).length;
   const subKey=RANCH_SUBS.includes(sub) ? sub : 'crew';
-  const facilityKey=sceneKey(facility);
-  const list=view.animals.filter(a=>a.facility===facilityKey);
+  // 둘째 채 갈피는 지은 뒤에만 열린다.
+  const wanted=sceneKey(facility);
+  const facilityKey=wanted.endsWith('2') && !(view.houses[baseOf(wanted)]?.[1]?.capacity>0) ? baseOf(wanted) : wanted;
+  const list=view.animals.filter(a=>a.facility===baseOf(facilityKey) && a.house===houseOfKey(facilityKey));
   // 고른 가축: 고른 것이 목록에 있으면 그것, 없으면 거둘 수 있는 첫 가축 → 목록의 첫 가축.
   const pick=list.find(a=>a.uid===selected) || list.find(a=>a.produceReady) || list[0] || null;
   const subBtn=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" data-act="ranch-sub" data-id="${id}" aria-selected="${subKey===id}">${h(label)}${dot ? '<i class="yard-dot" aria-label="받을 꾸러미 있음"></i>' : ''}</button>`;

@@ -3953,7 +3953,7 @@ document.addEventListener('click',async event => {
     // 가축은 쓰다듬거나 고르고, 시설 탭은 지도와 그곳의 가축을 함께 바꾼다.
     if (action === 'ranch-pet') reactRanchActor(button);
     if (action === 'ranch-facility') {
-      ranchFacility = ['coop','barn','stable'].includes(id) ? id : 'coop';
+      ranchFacility = ['coop','coop2','barn','barn2','stable'].includes(id) ? id : 'coop';
       ranchSelected = null;
     }
     else ranchSelected = id || null;
@@ -4028,23 +4028,23 @@ document.addEventListener('click',async event => {
     'cat-nest-play':next=>{const result=nestPlay(next);if (!result.ok) throw new Error(result.reason);return result.note;},
     'ranch-upgrade':next=>{const r=upgradeFacility(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
     'ranch-buy-hay':next=>{const r=buyHay(next,5);if (!r.ok) throw new Error(r.reason);return '목장 건초·모이 5개를 샀다.';},
-    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=RANCH_SPECIES[r.animal.species]?.facility || 'coop';return '목장에 들임 · '+r.animal.name;},
+    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=(RANCH_SPECIES[r.animal.species]?.facility || 'coop')+(r.animal.house===2 ? '2' : '');return '목장에 들임 · '+r.animal.name;},
     'ranch-feed':next=>{const r=feedLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '먹이를 나눠 줬다.';},
     'ranch-feed-all':next=>{const r=feedAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.fed+'마리에게 먹이를 줬다.';},
     'ranch-harvest':next=>{const r=harvestLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '생산품을 거뒀다.';},
     'ranch-harvest-all':next=>{const r=harvestAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.count+'마리의 생산품을 거뒀다.';},
     'ranch-tack':next=>{const r=equipHorseTack(next,id,button.dataset.kind);if (!r.ok) throw new Error(r.reason);return '마구를 장착했다.';},
     'ranch-incubate':next=>{const r=startIncubation(next);if (!r.ok) throw new Error(r.reason);return '부화기에 공룡·용 알을 넣었다.';},
-    'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility='coop';return '부화한 새 식구를 맞이했다 · '+r.animal.name;},
+    'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=r.animal.house===2 ? 'coop2' : 'coop';return '부화한 새 식구를 맞이했다 · '+r.animal.name;},
     'ranch-process':next=>{const r=processRanchRecipe(next,id);if (!r.ok) throw new Error(r.reason);return '목장 가공품 '+r.count+'개를 만들었다.';},
     'ranch-duty-add':next=>{const r=assignDutyPet(next,id,button.dataset.pet);if (!r.ok) throw new Error(r.reason);return '목장 당번을 배치했다.';},
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},
     'ranch-exp-start':next=>{const r=startExpedition(next,id,(button.dataset.pets || '').split(',').filter(Boolean));if (!r.ok) throw new Error(r.reason);return '파견대가 출발했다.';},
     'ranch-exp-claim':next=>{const r=claimExpedition(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
-    'ranch-move':next=>{const r=moveLivestock(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-move':next=>{const r=moveLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=id;ranchFacility=ranchFacility.replace(/2$/u,'')+(r.house===2 ? '2' : '');return r.message;},
     'ranch-sell':next=>{const r=sellLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=null;return r.message;},
     'ranch-breed':next=>{const r=startBreeding(next,id,button.dataset.mate);if (!r.ok) throw new Error(r.reason);return r.message;},
-    'ranch-breed-claim':next=>{const r=claimBreeding(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;return r.message;},
+    'ranch-breed-claim':next=>{const r=claimBreeding(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=id+(r.animal.house===2 ? '2' : '');return r.message;},
   }[action];
   if (yardChange) {
     let line = '';
