@@ -3277,12 +3277,13 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-pros
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .turn-rewind-confirm .turn-rewind-scope { color:#241C17 !important; font-weight:600; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .turn-rewind-confirm .turn-rewind-ok { background:var(--d3-em) !important; border-color:var(--d3-em) !important; color:var(--d3-on-em) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .turn-rewind-confirm .turn-rewind-cancel { background:none !important; border-color:#8E7F68 !important; color:#4C4032 !important; }
-/* A9 문단 수정 칸: 종이 위의 쪽지로 */
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form { background:#E2D7BE !important; border:1px solid #CBBFA6 !important; border-left:2px solid var(--d3-em-ink) !important; color:#241C17 !important; padding:12px 14px; }
+/* A9 문단 수정 칸: 겹치는 상자 없이 원래 자리에서 투명하게 바로 고쳐 쓰기 */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form { background:transparent !important; border:0 !important; color:#241C17 !important; padding:0; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .stage-gm-entry.is-editing .log-edit-form { border-left:2px solid rgba(var(--d3-em-pp-rgb),.6) !important; padding:2px 0 2px 14px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-kicker { color:var(--d3-em-ink) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form :is(.log-edit-hint,.log-edit-note,.log-edit-note *) { color:#6B5E4C !important; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input { background:#F1E9D6 !important; border:1px solid #B5A78E !important; color:#241C17 !important; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input:focus { border-color:var(--d3-em-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input { background:transparent !important; border:0 !important; border-bottom:1px solid rgba(var(--d3-em-pp-rgb),.45) !important; color:#241C17 !important; font-size:var(--scene-font-size,15px); line-height:1.85; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-input:focus { background:transparent !important; border-bottom-color:var(--d3-em-ink) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-cancel { background:none !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .stage-prose .log-edit-form .log-edit-save { background:var(--d3-em) !important; border-color:var(--d3-em) !important; color:var(--d3-on-em) !important; }
 /* A10 앞선 대화: 머리줄을 읽히게 하고, 펼쳐도 머리줄이 위에 남아 다시 접을 수 있게 */

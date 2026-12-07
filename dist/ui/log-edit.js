@@ -50,9 +50,10 @@ export function logEditForm(entry, {label = '', surface = 'scene', busy = false}
   const lineBreaks = (text.match(/\n/g) || []).length;
   const rows = Math.min(12, Math.max(3, Math.ceil(text.length / 44) + lineBreaks));
   const heading = label ? `${label} · 말투·대사 수정` : '서술·말투 수정';
+  const kicker = !label || label === '장면 서술' ? '서술 수정 중' : '수정 중';
   return `<form class="log-edit-form" data-edit-log-id="${h(entry.id)}" data-surface="${h(surface)}" aria-label="${h(heading)}">
     <div class="log-edit-head dossier-mono">
-      <span class="log-edit-kicker">[ EDIT // ${h(heading)} ]</span>
+      <span class="log-edit-kicker">${h(kicker)}</span>
       <span class="log-edit-hint">Ctrl+Enter 저장 · Esc 취소</span>
     </div>
     <textarea class="log-edit-input" name="text" rows="${rows}" maxlength="${LOG_EDIT_MAX_LENGTH}" required aria-label="수정할 내용"${busy ? ' disabled' : ''}>${h(text)}</textarea>

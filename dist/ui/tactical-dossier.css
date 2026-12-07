@@ -4281,19 +4281,24 @@ html[data-skin="field"] .stage-companion-entry blockquote {
 .log-edit-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  background: var(--bg-panel);
-  border: 1px solid var(--sub-border);
-  border-left: 3px solid var(--sub);
+  gap: 6px;
+  margin-top: 6px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+html[data-skin="field"] .stage-gm-entry.is-editing .log-edit-form {
+  margin-top: 2px;
+  padding: 2px 0 2px 14px;
+  border-left: 2px solid var(--sub);
 }
 html[data-skin="field"] .stage-companion-entry.is-editing blockquote .log-edit-form {
-  margin-top: 6px;
-  padding: 8px 10px;
+  margin-top: 4px;
+  padding: 0;
 }
 html[data-skin="field"] .stage-player-line.is-editing .log-edit-form {
   margin-top: 4px;
-  border-left-color: var(--point);
+  padding: 0;
 }
 .log-edit-head {
   display: flex;
@@ -4316,20 +4321,20 @@ html[data-skin="field"] .stage-player-line.is-editing .log-edit-form {
   box-sizing: border-box;
   width: 100%;
   min-height: 76px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-strong);
+  padding: 4px 0 6px;
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
   border-radius: 0;
-  background: var(--bg-input);
+  background: transparent;
   color: var(--ink-primary);
   font-family: var(--dossier-font);
   font-size: calc(var(--scene-font-size, 15px) - 0.5px);
-  line-height: 1.65;
+  line-height: 1.75;
   resize: vertical;
 }
 .log-edit-input:focus {
-  outline: 2px solid var(--sub);
-  outline-offset: 1px;
-  border-color: var(--sub);
+  outline: none;
+  border-bottom-color: var(--sub);
 }
 .log-edit-foot {
   display: flex;
@@ -4337,6 +4342,7 @@ html[data-skin="field"] .stage-player-line.is-editing .log-edit-form {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  padding-top: 4px;
 }
 .log-edit-note {
   font-size: 11px;
