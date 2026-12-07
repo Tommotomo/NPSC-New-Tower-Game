@@ -763,18 +763,26 @@ function openPageMenu(doc) {
   c.menuOff=()=>doc.removeEventListener('pointerdown',outside,true);
 }
 
-function pageBounds(doc) {
+export function pageBounds(doc) {
   const view=doc.defaultView;
   const width=view?.innerWidth || 1280;
-  const rail=doc.getElementById('play-status-rail')?.getBoundingClientRect();
-  const stage=doc.querySelector('.play-stage')?.getBoundingClientRect();
+  const desk=doc.querySelector('.play-desk');
+  if (!desk || desk.classList.contains('notebook-open')) return {min:0,max:0,spots:[],hidden:true};
+  if (doc.documentElement?.classList.contains('d3-scenery')) return {min:0,max:0,spots:[],hidden:true};
+  const stage=desk.querySelector('.play-stage')?.getBoundingClientRect();
+  if (!stage?.width || !stage?.height) return {min:0,max:0,spots:[],hidden:true};
+  const leftEl=desk.querySelector('.d3-left') || doc.getElementById('play-status-rail');
+  const leftRect=leftEl?.getBoundingClientRect();
+  const hasLeftRail=Boolean(leftRect?.width && leftRect.right < stage.left + 32);
   const tool=doc.getElementById('play-tool')?.getBoundingClientRect();
-  if (!rail?.width || !stage?.width) return {min:0,max:0,spots:[],hidden:true};
-  const min=rail.right-8;
-  const max=(tool && tool.width ? tool.right : width)-40;
-  // 앉는 자리: 왼쪽 패널 사이 틈, 장면 오른쪽 틈, 오른쪽 패널 아래.
-  const spots=[min,stage.right-16,max,stage.left+stage.width*.62].map(x=>Math.round(Math.max(min,Math.min(max,x))));
-  return {min,max,spots,hidden:width<900};
+  const hasTool=Boolean(tool?.width && tool.left >= stage.right - 32);
+  const min=Math.round(Math.max(16, hasLeftRail ? leftRect.right - 8 : stage.left + 8));
+  const max=Math.round(Math.min(width - 40, (hasTool ? tool.right : stage.right) - 40));
+  if (width < 900 || max - min < 64) return {min:0,max:0,spots:[],hidden:true};
+  // 앉는 자리: 왼쪽 패널 사이 틈, 장면 안쪽, 장면 오른쪽 틈, 오른쪽 패널 아래.
+  const rawSpots=[min,stage.left+stage.width*.35,stage.left+stage.width*.65,stage.right-16,max];
+  const spots=[...new Set(rawSpots.map(x=>Math.round(Math.max(min,Math.min(max,x)))))];
+  return {min,max,spots,hidden:false};
 }
 
 function pagePose(el,pose,dir) {
@@ -791,9 +799,16 @@ function pageTick(doc) {
   if (!el || !el.isConnected || el.hidden || el.classList.contains('is-held')) return;
   const bounds=pageBounds(doc);
   el.classList.toggle('is-off',bounds.hidden || c.mood==='battle');
-  if (bounds.hidden) return;
-  if (c.x===null) {
+  if (bounds.hidden) {
+    closePageMenu();
+    return;
+  }
+  const viewWidth=doc.defaultView?.innerWidth || 1280;
+  if (c.x===null || !Number.isFinite(c.x)) {
     c.x=bounds.spots[0]; c.until=0;
+    pageMove(el,c.x,0);
+  } else if (c.pose!=='walk' && (c.x<0 || c.x>viewWidth-32)) {
+    c.x=Math.round(Math.max(bounds.min,Math.min(bounds.max,c.x)));
     pageMove(el,c.x,0);
   }
   const now=performance.now();
@@ -828,8 +843,11 @@ function pageTick(doc) {
   }
   let target;
   if (roll<.85) {
-    const step=(40+Math.random()*120)*(Math.random()<.5 ? -1 : 1);
-    target=Math.round(Math.max(bounds.min,Math.min(bounds.max,c.x+step)));
+    const dist=40+Math.random()*120;
+    let sign=Math.random()<.5 ? -1 : 1;
+    if (c.x<=bounds.min+16) sign=1;
+    else if (c.x>=bounds.max-16) sign=-1;
+    target=Math.round(Math.max(bounds.min,Math.min(bounds.max,c.x+dist*sign)));
   } else {
     const options=bounds.spots.filter(x=>Math.abs(x-c.x)>40);
     target=options[Math.floor(Math.random()*options.length)] ?? c.x;

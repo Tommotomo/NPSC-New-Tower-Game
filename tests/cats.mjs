@@ -19,7 +19,7 @@ import {
   nestFeedState,feedNestCat,
 } from '../dist/game/cats.js';
 import * as catsApi from '../dist/game/cats.js';
-import {catWindowView} from '../dist/ui/cats.js';
+import {catWindowView,pageBounds} from '../dist/ui/cats.js';
 
 function at(floor,{cleared=floor-1,place='tower'+floor,coins=50}={}) {
   const state=createGame({name:'고양이 검수',sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},
@@ -466,4 +466,58 @@ test('the window picks the companion without a turn, sends it home anywhere, and
   climb.tower.cats.active={id:'cheese',since:climb.clock.elapsedMinutes};
   assert.equal(sendAnimalHome(climb).ok,true,'sending home works inside the tower too');
   assert.match(catsApi.companionState(climb,'bori').reason,/탑 안에서는 바꿀 수 없어/u);
+});
+
+test('pageBounds shows the companion on the main screen without corner-trapping and hides it in the climber notebook',()=>{
+  const rect=({left=0,right=0,width=right-left,height=600}={})=>({getBoundingClientRect:()=>({left,right,width,height})});
+  const mockDoc=({width=1280,notebookOpen=false,scenery=false,left=null,rail=null,stage=null,tool=null})=>{
+    const desk={
+      classList:{contains:cls=>cls==='notebook-open' && notebookOpen},
+      querySelector:sel=>sel==='.play-stage' ? stage : sel==='.d3-left' ? left : null,
+    };
+    return {
+      defaultView:{innerWidth:width},
+      documentElement:{classList:{contains:cls=>cls==='d3-scenery' && scenery}},
+      querySelector:sel=>sel==='.play-desk' ? desk : null,
+      getElementById:id=>id==='play-status-rail' ? rail : id==='play-tool' ? tool : null,
+    };
+  };
+
+  // D3 main screen: #play-status-rail is hidden (width 0), .d3-left + .play-stage + #play-tool are visible.
+  const d3Main=pageBounds(mockDoc({
+    width:1280,
+    left:rect({left:32,right:304}),
+    rail:rect({left:0,right:0,width:0,height:0}),
+    stage:rect({left:340,right:872}),
+    tool:rect({left:908,right:1248}),
+  }));
+  assert.equal(d3Main.hidden,false,'visible on the D3 main screen even when #play-status-rail is hidden');
+  assert.ok(d3Main.min<d3Main.max && d3Main.max-d3Main.min>500,'wide roaming span across the main screen');
+  assert.ok(d3Main.spots.length>=3 && d3Main.spots.every(x=>x>=d3Main.min && x<=d3Main.max));
+
+  // Climber notebook open: full-screen #play-status-rail.climber-book must hide the page pet instead of trapping it on the right edge.
+  const d3Notebook=pageBounds(mockDoc({
+    width:1280,
+    notebookOpen:true,
+    left:rect({left:32,right:304}),
+    rail:rect({left:0,right:1280}),
+    stage:rect({left:340,right:872}),
+    tool:rect({left:908,right:1248}),
+  }));
+  assert.equal(d3Notebook.hidden,true,'hidden while climber notebook is open');
+
+  // Classic desktop layout: #play-status-rail sits on the left of .play-stage.
+  const classic=pageBounds(mockDoc({
+    width:1280,
+    rail:rect({left:8,right:270}),
+    stage:rect({left:278,right:960}),
+    tool:rect({left:968,right:1272}),
+  }));
+  assert.equal(classic.hidden,false);
+  assert.equal(classic.min,262);
+  assert.equal(classic.max,1232);
+
+  // Scenery mode and narrow viewports hide the page pet.
+  assert.equal(pageBounds(mockDoc({width:1280,scenery:true,left:rect({left:32,right:304}),stage:rect({left:340,right:872})})).hidden,true);
+  assert.equal(pageBounds(mockDoc({width:820,stage:rect({left:8,right:812})})).hidden,true);
 });
