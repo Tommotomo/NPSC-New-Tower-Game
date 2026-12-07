@@ -86,12 +86,13 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page:focus-visible { color:var(--d3-t1); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page:hover>i { color:var(--d3-em); }
 
-/* 등반자: 체력 · 마나 · 경험치 세 줄. 초상 윗선 = 이름 윗선, 초상 아랫선 = 경험치 바 끝(마름모 아래). 초상은 정사각이 아니어도 된다(세로로 늘어난다) */
+/* 등반자: 체력 · 마나 · 경험치 세 줄. 초상 윗선 = 이름 윗선, 초상 아랫선 = 경험치 바 끝(마름모 아래). 초상은 정사각이 아니어도 된다(세로로 늘어난다).
+   초상 그림의 크기는 건드리지 않는다: 공통 규칙(d3-theme.css)이 틀 안쪽 3px을 띄우고 calc(100% - 6px)로 맞춘다. 여기서 100%로 덮으면 오른쪽 · 아래가 잘린다 */
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { margin-top:auto; padding-top:20px; gap:14px; flex:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-wrap { position:relative; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero { width:100%; height:auto; min-height:112px; gap:14px; align-items:stretch; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face { width:112px; height:auto; min-height:112px; align-self:stretch; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face :is(svg,img) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face :is(svg,img) { object-position:50% 16%; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-body { justify-content:flex-start; gap:7px; padding-bottom:4px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; height:22px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-name { order:0; font-size:22px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }

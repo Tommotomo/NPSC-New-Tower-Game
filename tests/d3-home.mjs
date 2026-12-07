@@ -157,6 +157,9 @@ test('the climber card shows experience under health and mana, and the portrait 
   assert.ok(!/\.d3-meter\[data-tone="xp"\] \{ display:none; \}/.test(css), '경험치 줄을 숨기지 않는다');
   assert.match(css, /\.d3-left \.d3-hero \{ width:100%; height:auto; min-height:112px; gap:14px; align-items:stretch; \}/);
   assert.match(css, /\.d3-left \.d3-hero-face \{ width:112px; height:auto; min-height:112px; align-self:stretch; \}/);
+  // 초상 그림은 틀 안쪽 3px을 띄운 공통 크기를 그대로 쓴다. 100%로 덮으면 오른쪽 · 아래 테두리 쪽이 잘린다.
+  assert.match(css, /\.d3-left \.d3-hero-face :is\(svg,img\) \{ object-position:50% 16%; \}/);
+  assert.match(readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8'), /:is\(\.d3-hero-face,\.d3-mate-face\) :is\(svg,img\) \{ position:absolute; inset:3px; width:calc\(100% - 6px\); height:calc\(100% - 6px\);/);
 }));
 
 test('closing the notebook: the sweeping light is dimmed to about a third', () => {
