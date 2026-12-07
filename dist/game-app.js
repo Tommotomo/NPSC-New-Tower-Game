@@ -72,7 +72,7 @@ import './ui/d3-modal.js';
 import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
-import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
+import {catNavBadge, catNavVisible, patchPetRoomSurface, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, startRanchPasture} from './ui/ranch.js';
 import {guildWindowTitle,guildWindowView,setRescueActionsOpen} from './ui/guild.js';
@@ -1954,12 +1954,13 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const surface = host.querySelector('.tool-body');
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
-  surface.innerHTML = body;
+  const patched = id === 'cat' && patchPetRoomSurface(surface, body);
+  if (!patched) surface.innerHTML = body;
   toolRender.set(host,{page,markup:body});
-  if (saved) restoreWindowView(host,saved);
+  if (saved && !patched) restoreWindowView(host,saved);
   // 새 쪽은 맨 위에서 보여 준다. 다음 프레임 직전에 맞추면 그 프레임의 배치 계산을 같이 쓴다.
-  else if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (surface.isConnected && toolRender.get(host)?.markup === body) surface.scrollTop = 0; });
-  else surface.scrollTop = 0;
+  else if (!patched && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (surface.isConnected && toolRender.get(host)?.markup === body) surface.scrollTop = 0; });
+  else if (!patched) surface.scrollTop = 0;
   if (refocusProfile) surface.querySelector('[data-act="select-companion"][aria-pressed="true"]')?.focus({preventScroll:true});
 }
 

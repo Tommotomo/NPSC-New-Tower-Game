@@ -381,11 +381,17 @@ function nestRoom(rows,nest,selected,species) {
   const list=nestRows(rows,nest);
   const word=SPECIES[species].label;
   const spots=species==='dog' ? DOG_SPOTS : NEST_SPOTS;
+  const now=typeof performance!=='undefined' ? performance.now() : 0;
   const cats=list.map((row,index)=>{
-    const [x,y]=spots[index%spots.length];
+    const [baseX,baseY]=spots[index%spots.length];
     const mover=index<NEST_MOVERS;
+    const m=mover ? nestMotion.get(row.id) : null;
+    const t=m && m.dur>0 ? Math.min(1,Math.max(0,(now-m.start)/m.dur)) : 1;
+    const x=m ? Math.round(m.fromX+(m.x-m.fromX)*t) : baseX;
+    const y=m ? Math.round(m.fromY+(m.y-m.fromY)*t) : baseY;
+    const pose=m ? m.pose : 'sit', dir=m ? m.dir : 0;
     return `<button type="button" class="cat-nest-cat${row.id===selected ? ' is-selected' : ''}" data-act="cat-select" data-id="${h(row.id)}" data-nest-cat="${h(row.id)}" data-mover="${mover ? 1 : 0}" aria-pressed="${row.id===selected}" aria-label="${h(row.name)}" style="left:${x}px;top:${y}px;z-index:${y}">
-      ${row.id===selected ? PICK_MARK : ''}${catSprite(row.sheet,{size:32,pose:'sit',dir:0,className:'cat-nest-sprite'})}<span class="cat-nest-name" aria-hidden="true">${h(row.name)}</span>
+      ${row.id===selected ? PICK_MARK : ''}${catSprite(row.sheet,{size:32,pose,dir,className:'cat-nest-sprite'})}<span class="cat-nest-name" aria-hidden="true">${h(row.name)}</span>
     </button>`;
   }).join('');
   const note=list.length ? `총 ${list.length}마리`
@@ -395,6 +401,46 @@ function nestRoom(rows,nest,selected,species) {
       ${cats}<span class="cat-nest-note dossier-mono">${h(note)}</span>
     </div></div>
   </section>`;
+}
+
+// 같은 종의 멍냥이 방이 이미 열려 있고 방 안 동물 구성이 같으면, .cat-nest DOM을 통째로 유지해
+// 타일 선택·서브 탭 전환 시 맵이 깜빡이거나 동물 위치가 초기화되지 않게 부분 갱신한다.
+export function patchPetRoomSurface(surface,html) {
+  if (!surface || typeof document==='undefined') return false;
+  const curRoom=surface.querySelector('.cat-window.yard-room[data-species]');
+  const curNest=curRoom?.querySelector('.cat-nest[data-species]');
+  if (!curRoom || !curNest) return false;
+  const tpl=document.createElement('template');
+  tpl.innerHTML=html;
+  const nextRoom=tpl.content.querySelector('.cat-window.yard-room[data-species]');
+  const nextNest=nextRoom?.querySelector('.cat-nest[data-species]');
+  if (!nextRoom || !nextNest || curRoom.dataset.species!==nextRoom.dataset.species) return false;
+
+  const curIds=[...curNest.querySelectorAll('[data-nest-cat]')].map(el=>el.dataset.nestCat).join(',');
+  const nextIds=[...nextNest.querySelectorAll('[data-nest-cat]')].map(el=>el.dataset.nestCat).join(',');
+  if (curIds!==nextIds) return false;
+
+  // 선택 표시(삼각형 마커 + is-selected)만 부드럽게 갱신하고 맵과 동물 위치는 그대로 둔다.
+  const nextSelected=nextNest.querySelector('[data-nest-cat].is-selected')?.dataset.nestCat || null;
+  for (const el of curNest.querySelectorAll('[data-nest-cat]')) {
+    const isSel=el.dataset.nestCat===nextSelected;
+    el.classList.toggle('is-selected',isSel);
+    el.setAttribute('aria-pressed',String(isSel));
+    const mark=el.querySelector('.cat-nest-pick');
+    if (isSel && !mark) el.insertAdjacentHTML('afterbegin',PICK_MARK);
+    else if (!isSel && mark) mark.remove();
+  }
+
+  // 탭 바·상태 띠·보유 목록·우측 상세/서브탭만 교체
+  const swap=(sel)=>{
+    const cur=surface.querySelector(sel), nxt=tpl.content.querySelector(sel);
+    if (cur && nxt) cur.replaceWith(nxt);
+  };
+  swap('.yard-tabs');
+  swap('.yard-status');
+  swap('.yard-roster');
+  swap('.yard-pet-right');
+  return true;
 }
 
 // 둥지 고양이의 걸음은 화면 밖 상태로 기억한다. 창이 다시 그려져도 가던 길을 이어 간다.
