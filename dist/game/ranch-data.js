@@ -9,12 +9,12 @@ export const FEED_BOOST_MIN = 6*60;
 export const WATCH_FEED_BONUS_MIN = 2*60;
 export const MAX_TRAVEL_REDUCTION = 0.25; // 마구간 단독 최대 이동 단축(25%)
 
-// 4가지 검증된 스프라이트 시트 규격(px)
+// 4가지 검증된 스프라이트 시트 규격(px). 방목장에서는 원본 프레임의 정확한 2배로 그린다.
 export const RANCH_SPRITE_TYPES = Object.freeze({
   small:Object.freeze({frame:16,cols:4,rows:7,display:32}),   // 64×112: 닭·토끼·공룡
   duck:Object.freeze({frame:16,cols:4,rows:14,display:32}),   // 64×224: 오리(7~13줄 수영)
-  barn:Object.freeze({frame:32,cols:4,rows:5,display:56}),    // 128×160: 소·양·염소·돼지·타조
-  horse:Object.freeze({frame:32,cols:7,rows:4,display:60}),   // 224×128: 말·당나귀·유니콘 등
+  barn:Object.freeze({frame:32,cols:4,rows:5,display:64}),    // 128×160: 소·양·염소·돼지·타조
+  horse:Object.freeze({frame:32,cols:7,rows:4,display:64}),   // 224×128: 말·당나귀·유니콘 등
 });
 
 // 3개 목장 시설 (작은 우리 · 큰 축사 · 마구간)

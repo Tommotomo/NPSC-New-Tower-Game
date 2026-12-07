@@ -43,7 +43,8 @@ export function ranchSprite(sheet,spriteType='small',{size=null,row=0,col=0,tack
 // ------------------------------------------------------------------ 방목장 그림의 땅과 물
 // 방목장 그림(276×168, 2배로 그려 552×336)에서 걸을 수 있는 풀밭과 헤엄칠 연못. [x1,y1,x2,y2].
 // 풀밭은 발끝, 연못은 몸 가운데가 이 안에 있어야 한다. 위쪽 울타리 · 축사 · 연못 · 오른쪽 덤불은 비켜 간다.
-const LAND = [[240,146,522,312],[226,108,366,146]];
+// 64px 프레임의 오른쪽 절반(32px)도 552px 무대 안에 남도록 발끝을 520px까지 허용한다.
+const LAND = [[240,146,520,312],[226,108,366,146]];
 const POND = [[50,206,194,252],[74,252,160,286]];
 // 처음 서는 자리(풀밭은 발끝, 연못은 몸 가운데).
 const LAND_SPOTS = [[272,184],[348,204],[424,190],[494,214],[304,252],[386,272],[462,258],[508,304],[262,304],[334,312],[300,134],[252,226]];
@@ -359,7 +360,7 @@ function animalCard(state,view,a) {
   const sp=RANCH_SPECIES[a.species];
   const horse=a.species==='horse';
   const progress=animalProgress(a);
-  const picSize=a.spriteType==='horse' ? 60 : a.spriteType==='barn' ? 56 : 48;
+  const picSize=Math.max(48,RANCH_SPRITE_TYPES[a.spriteType].display);
   const status=a.isBaby ? `새끼 · ${h(span(a.growLeft))} 뒤 다 자란다`
     : horse ? (a.tack?.bridle && a.tack?.saddle ? '굴레와 안장을 갖췄다' : '마구 · '+h(tackLine(a)))
       : a.produceReady ? `<b class="is-point">${sp.shearable ? '양털을 깎을 수 있다' : '생산품을 거둘 수 있다'}</b>`
@@ -528,7 +529,7 @@ function codexSection(view,speciesPick='chicken') {
       : b.rareFloor ? b.rareFloor+'층 보스 격퇴 뒤 분양'
         : '0층 · 바깥 도시 분양';
     return `<li class="ranch-breed${known ? '' : ' is-unknown'}" title="${h(known ? b.id+' · '+sp.produceLabel : hint)}">
-      ${ranchSprite(b.sheet,sp.sprite,{size:36,row:1,col:0,silhouette:!known})}
+      ${ranchSprite(b.sheet,sp.sprite,{size:32,row:1,col:0,silhouette:!known})}
       <b>${h(known ? b.id : '???')}</b>
       <small>${h(known ? sp.produceLabel : hint)}</small>
     </li>`;
