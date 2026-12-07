@@ -551,7 +551,10 @@ export function recordedTurnMinutes(from,lines) {
     const districtTrip=lines.some(line=>line.role==='system' && line.district?.trip===true) ? 10 : 0;
     // 바람말에서 빌린 말로 줄인 시간. 이동할 때 이동 기록에 남긴 값을 그대로 쓴다.
     const horse=lines.find(line=>Number.isSafeInteger(line?.horseSavedMinutes) && line.horseSavedMinutes>0 && line.horseSavedMinutes<=1440)?.horseSavedMinutes ?? 0;
-    return travelMinutes(from,to,lines.find(line=>line.travelRoute)?.travelRoute)+delay+roomTrip+npcRoomTrip+districtTrip-horse;
+    const base=travelMinutes(from,to,lines.find(line=>line.travelRoute)?.travelRoute);
+    // 단골길 할인도 당시 이동 기록을 따른다. 거처가 바뀌어도 지난 이동 시간은 그대로 유지한다.
+    const home=lines.find(line=>Number.isSafeInteger(line?.homeSavedMinutes) && line.homeSavedMinutes>0 && line.homeSavedMinutes<=Math.max(0,base-horse))?.homeSavedMinutes ?? 0;
+    return Math.max(1,base+delay-horse-home)+roomTrip+npcRoomTrip+districtTrip;
   }
   if (lines.some(line=>line.jobRest)) return WORLD_MINUTES.rest;
   if (lines.some(line=>line.jobSkill)) return WORLD_MINUTES.skill;
