@@ -112,6 +112,9 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (scene.worldEvents?.length) rules.push('worldEvents는 등반자가 종루 소식판에서 수락한 사건이다. here:true인 사건만 장면에 등장시키고 people의 인물을 쓴다. '+
     (rpFocus ? 'next는 흐름에 맞을 때만 언급한다. ' : 'next를 choices 하나로 제안할 수 있다. choice가 있으면 options 원문 가운데 하나를 등반자가 고르게 한다. ')+
     '수락하지 않은 사건을 새로 만들거나 결말·보상·동화를 정하지 않는다. 등반자가 이번 단계를 실제로 마치면 questUpdates에 {"action":"step","questId":"사건 id","step":"choice가 있으면 고른 option 원문","evidence":"gm 근거 문장"}을 쓴다. settle이 있으면 결말은 소식판에서 정산하므로 서술만 한다.');
+  if (scene.guild?.rescue) rules.push('guild.rescue는 수락한 길드 구조 의뢰다. nextStep·stepName·where를 따르고 here:true인 장소에서 등반자가 현재 단계를 실제로 마쳤을 때만 questUpdates에 {"action":"step","questId":"구조 id","step":"고른 choices의 key 또는 stepName","evidence":"gm에 쓴 확정 근거 문장"}을 쓴다. '+
+    'gm 근거 문장에는 person의 정확한 이름과 실제로 끝낸 행동을 명시한다. 장부를 실제로 읽고 확인해야 찾기로, 조난자를 현장에서 발견해야 데려오기로, 틈에서 빼내 안전하게 옮겨야 인계로 넘어간다. 목적지 도착·수색 계획·다른 인물의 전언만으로 완료하지 않는다. 한 턴에 현재 단계 하나만 진행한다. '+
+    '인계는 지정 구난소나 요양소에서 담당자에게 실제로 넘겼을 때만 완료한다. 동화·기념품·XP·호감 보상은 게임이 정산하므로 coinUpdates·itemUpdates·updates에 중복 보상을 넣지 않는다.');
   if (scene.worldRumors?.length) rules.push('worldRumors는 이곳에 떠도는 소문이다. 주변 인물의 잡담 한 줄 이하로만 쓰고 선택지로 제안하거나 등반자를 끌어들이지 않는다.');
   if (scene.worldChronicle?.length) rules.push('worldChronicle은 이곳에서 이미 결말이 난 사건이다. 주민이 기억하는 지난 일로만 언급하고 다시 일으키지 않는다.');
   if (scene.jobQuests?.length) rules.push('jobQuests는 등반자가 진행 중인 전직·각성 시험이며 수락 후 오직 롤플레이로만 진행한다. here:true인 시험만 현장에 등장시키고 issuer(introducedBy가 있으면 원 스승 소개 맥락, viaNote:true이면 쪽지·현장 인물 중심)를 살린다. '+

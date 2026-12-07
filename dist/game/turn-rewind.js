@@ -1,4 +1,5 @@
 import {validateRecord,restoreRecord} from './engine.js';
+import {recoverGuildRescueProgress} from './guild-rescue-progress.js';
 import {pruneChronicleAfterTurn} from './chapter-memory.js';
 
 const DOMAIN_FIELDS = [
@@ -302,6 +303,7 @@ export function rewindToBeforeTurn(state, target) {
   }
 
   if (!state.tower?.routeBook || !state.field?.scheduleBook || !state.tower?.combatRules || !state.career?.relationshipTrust) restoreRecord(state);
+  recoverGuildRescueProgress(state);
   validateRecord(state);
 
   return {

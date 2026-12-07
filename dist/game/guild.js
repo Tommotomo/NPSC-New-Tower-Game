@@ -288,9 +288,19 @@ export function rescueRouteEffect(state, floor, partner = null, solo = false) {
   return {...effect, helped:helped ? {...ROUTE_EFFECTS.helped} : null};
 }
 
+// Older active rescues kept the partner's usual branch instead of the counter
+// that accepted the request. Its acceptance receipt records the real town.
+export function rescueLedgerBranch(state, active) {
+  const receipt = (state.log || []).findLast(line => line?.role === 'system'
+    && line.fieldAction === 'guild-rescue-accept' && line.guildRescue?.id === active.id
+    && line.guildRescue.step === 0 && line.guildRescue.accepted === true);
+  return guildBranchById.get(receipt?.guildRescue.branch)
+    || townGuildBranch(receipt?.place) || guildBranchById.get(active.branch);
+}
+
 function stepLocation(state, active, step) {
   if (step === 1) {
-    const branch = guildBranchById.get(active.branch);
+    const branch = rescueLedgerBranch(state, active);
     return {ok:currentGuildBranch(state)?.id === branch.id, where:townLabel(branch)};
   }
   if (step === 2 || step === 3) return {ok:state.place === 'tower' + active.floor, where:floorName(active.floor)};
@@ -334,7 +344,8 @@ export function guildRescueBoard(state) {
 function describeRescue(state, spec, {accepted, endDay = null}) {
   const kind = rescueKindById.get(spec.kind);
   const named = spec.named ? namedRescueById.get(spec.named) : null;
-  const branch = guildBranchById.get(spec.branch);
+  const branch = accepted ? rescueLedgerBranch(state, spec)
+    : currentGuildBranch(state) || guildBranchById.get(spec.branch);
   const route = rescueRouteEffect(state, spec.floor, spec.partner, spec.solo);
   const progress = accepted ? progressOf(state, spec.id) : {steps:new Map(), next:null};
   const nextStep = progress.next;
@@ -579,17 +590,17 @@ export function performGuildAction(state, {type, id, choice}) {
     return {text:board.pin.branchName + ' 게시판의 붉은 핀을 기억해 둔다.', extra:{}, silent:true};
   }
   if (type === 'guild-rescue-accept') {
-    requireBranch(state);
+    const branch = requireBranch(state);
     if (g.rescue.active) throw Error('맡은 구조를 먼저 마쳐 줘.');
     const board = guildRescueBoard(state);
     if (!board.pin || board.pin.id !== id) throw Error('게시판의 붉은 핀이 바뀌었어. 다시 확인해 줘.');
     const spec = rescueSpec(state, board.pin.startDay);
-    g.rescue.active = {id:spec.id, kind:spec.kind, floor:spec.floor, partner:spec.partner, solo:spec.solo, branch:spec.branch,
+    g.rescue.active = {id:spec.id, kind:spec.kind, floor:spec.floor, partner:spec.partner, solo:spec.solo, branch:branch.id,
       handoff:spec.handoff, person:spec.person, acceptedDay:day(state), ...(spec.named ? {named:spec.named} : {})};
     g.rescue.seenPin = id;
-    const where = townLabel(guildBranchById.get(spec.branch));
+    const where = townLabel(branch);
     return {text:'붉은 핀을 뽑았다 · ' + floorName(spec.floor) + ' · ' + rescueKindById.get(spec.kind).name + '. ' + pairLine(spec, where),
-      extra:{guildRescue:{id:spec.id, step:0, accepted:true, floor:spec.floor, kind:spec.kind}}};
+      extra:{guildRescue:{id:spec.id, step:0, accepted:true, floor:spec.floor, kind:spec.kind, branch:branch.id}}};
   }
   if (type === 'guild-rescue-drop') {
     const active = g.rescue.active;
@@ -613,14 +624,19 @@ function pairLine(spec, where) {
     : '구조 짝 ' + subj(spec.partner) + ' ' + where + '에서 기다린다.';
 }
 
-function rescueStep(state, g, id, choice) {
+export function performNarratedRescueStep(state, {id, choice}) {
+  return rescueStep(state, ensureGuild(state), id, choice, {advanceTime:false});
+}
+
+function rescueStep(state, g, id, choice, {advanceTime = true} = {}) {
   const active = g.rescue.active;
   if (!active || active.id !== id) throw Error('맡은 구조가 아니야.');
   const view = describeRescue(state, active, {accepted:true});
   const step = view.nextStep;
   if (!step) throw Error('이미 끝난 구조야.');
   if (!view.here) throw Error(view.where + '에서 이어 갈 수 있어.');
-  const option = view.choices.find(entry => entry.key === choice);
+  const narrated = !advanceTime && (step === 2 || step === 3) && choice === 'narrated';
+  const option = narrated ? {key:'narrated', minutes:0} : view.choices.find(entry => entry.key === choice);
   if (!option) throw Error('고를 방식을 다시 확인해 줘.');
   const kind = rescueKindById.get(active.kind);
   const named = active.named ? namedRescueById.get(active.named) : null;
@@ -630,6 +646,8 @@ function rescueStep(state, g, id, choice) {
   if (step === 1) {
     const intro = named?.intro || (placeName(active.person.origin) + ' 출신 ' + active.person.job + ' ' + active.person.name + ', 귀환 예정을 넘겼다. 마지막 목격은 ' + floorName(active.floor) + '.');
     text = '장부 · 서기가 붉은 줄 하나를 짚는다. ' + intro + (partner ? ' ' + subj(partner) + ' 와 있다. 짝의 방식 — ' + kind.method : ' 짝 없이 혼자 길을 나선다.');
+  } else if (narrated) {
+    text = step === 2 ? '찾기 · 장면에서 조난자를 찾아 위치를 확인했다.' : '데려오기 · 장면에서 조난자를 위험한 자리 밖으로 데리고 나왔다.';
   } else if (step === 2) {
     const entry = kind.search.find(row => row.key === option.key);
     text = '찾기 · ' + (partner ? entry.result : soloLine(active, 2, entry.label));
@@ -670,15 +688,15 @@ function rescueStep(state, g, id, choice) {
       ...(named?.victim ? [{person:named.victim, points:5}] : []),
     ];
     g.rescue.active = null;
-    advanceWorldClock(state, minutes);
+    if (advanceTime) advanceWorldClock(state, minutes);
     return {text, settled:true, extra:{
       guildRescue:{...base, step:4, person:active.person, carry:carryChoice(state, id), minute:state.clock.elapsedMinutes, ...(named ? {named:named.id} : {})},
       ...(pairPoints ? {questAffinity:{person:partner, points:pairPoints}} : {}),
       ...(shifts.length ? {affinityShift:shifts} : {}),
     }};
   }
-  advanceWorldClock(state, minutes);
-  return {text:text + ' (' + minutes + '분)', extra:{guildRescue:base}};
+  if (advanceTime) advanceWorldClock(state, minutes);
+  return {text:text + (advanceTime ? ' (' + minutes + '분)' : ''), extra:{guildRescue:base}};
 }
 
 function carryChoice(state, id) {
@@ -690,5 +708,5 @@ export function guildPrompt(state) {
   if (!active) return '';
   const view = describeRescue(state, active, {accepted:true});
   return '길드 구조 의뢰 진행 중: ' + view.floorName + ' ' + view.kindName + ' · 조난자 ' + view.person.name + (view.solo ? ' · 혼자' : ' · 구조 짝 ' + view.partner)
-    + ' · 다음 단계 ' + (view.nextStep ? RESCUE_STEP_NAMES[view.nextStep - 1] + '(' + view.where + ')' : '없음') + '. 단계는 구조 행동 단추로만 넘어간다.';
+    + ' · 다음 단계 ' + (view.nextStep ? RESCUE_STEP_NAMES[view.nextStep - 1] + '(' + view.where + ')' : '없음') + '. 구조 행동 단추 또는 해당 장소에서 실제로 완료한 구조 행동으로 한 단계씩 진행한다. 계획·전언·도착만으로는 완료되지 않는다.';
 }

@@ -12,6 +12,7 @@ import {applyCampfireRest} from './campfire.js';
 import {formatMoney} from './currency.js';
 import {applyInnStay,townInn} from './town-inns.js';
 import {captureStagedScene,rememberCompletedScene} from './completed-scene.js';
+import {recoverGuildRescueProgress} from './guild-rescue-progress.js';
 import {captureTurnDomain,recordTurnCheckpoint} from './turn-rewind.js';
 import {catSleepRelief} from './cats.js';
 import {syncCharacterLevel,upgradeLevelCurve} from './job-system.js';
@@ -535,4 +536,7 @@ export function finishScene(state, id, result) {
   if (beforeDomain) recordTurnCheckpoint(state, beforeDomain, state.turn);
   // A v21 arrival recovered from the first answer has no staged destination to replay.
   rememberCompletedScene(state,stage?.log[0].place===state.place ? stage : null);
+  // Catch up legacy saves that loaded while a reply was still pending. Recovery
+  // runs after replay capture so its receipts cannot be erased by prose replay.
+  recoverGuildRescueProgress(state);
 }

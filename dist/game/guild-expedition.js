@@ -319,9 +319,11 @@ export function activeExpeditionView(state) {
 export function guildPromptContext(state) {
   const result = {};
   const rescue = guildRescueBoard(state).active;
-  if (rescue) result.rescue = {floor:rescue.floorName, kind:rescue.kindName, person:rescue.person.name, partner:rescue.solo ? null : rescue.partner,
+  if (rescue) result.rescue = {id:rescue.id, floor:rescue.floorName, kind:rescue.kindName, person:rescue.person.name, partner:rescue.solo ? null : rescue.partner,
+    nextStep:rescue.nextStep, stepName:rescue.nextStep ? RESCUE_STEP_NAMES[rescue.nextStep - 1] : null,
+    here:rescue.here, where:rescue.where, choices:rescue.choices.map(({key,label})=>({key,label})),
     next:rescue.nextStep ? RESCUE_STEP_NAMES[rescue.nextStep - 1] + ' · ' + rescue.where : null,
-    rule:'구조 단계는 구조 행동 단추로만 넘어간다. 서술이 구조를 끝내지 않는다.'};
+    rule:'구조 행동 단추 또는 현장에서 실제로 끝낸 롤플레이로 현재 단계 하나를 진행한다. 계획·전언·이동만으로 단계를 넘기지 않는다. 인계 보상은 게임이 정산한다.'};
   const expedition = activeExpeditionView(state);
   if (expedition) {
     const acts = expeditionLedger(state).acts.get(expedition.id) || new Map();

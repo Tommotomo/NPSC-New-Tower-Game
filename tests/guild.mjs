@@ -11,7 +11,7 @@ import {syncMailState, visibleInbox} from '../dist/game/mail.js';
 import {retreatOutcome} from '../dist/game/expedition-combat.js';
 import {districtsOf} from '../dist/game/districts.js';
 import {
-  currentGuildBranch, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard, rescueRouteEffect, validGuild,
+  currentGuildBranch, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard, performNarratedRescueStep, rescueLedgerBranch, rescueRouteEffect, rescueSpec, validGuild,
 } from '../dist/game/guild.js';
 import {GUILD_BRANCHES, RESCUE_KINDS, rescueCoins} from '../dist/game/guild-data.js';
 import {guildSceneBanners, guildSceneButton, guildWindowTitle, guildWindowView} from '../dist/ui/guild.js';
@@ -133,6 +133,77 @@ test('구조 명부는 10층 이상 공략해야 오르고, 붉은 핀을 뽑아
   assert.equal(view.saved.length, 1);
   assert.equal(view.saved[0].name, active.person.name);
   assert.equal(earnedXp(r), earnedXp(s));
+});
+
+test('다른 지점의 구조 짝이 있어도 실제 접수한 지점에서 장부를 읽는다', () => {
+  const s = climber();
+  s.id = 'guild-branch-1';
+  atBranch(s, 'sailport');
+  op(s, {type:'guild-enroll', id:'on'});
+  const pin = guildRescueBoard(s).pin;
+  assert.equal(rescueSpec(s, pin.startDay).branch, 'redforge', '구조 짝의 원래 단골 지점');
+  assert.equal(pin.branch, 'sailport', '게시판도 실제 장부를 볼 창구를 안내한다');
+  const receiptText = op(s, {type:'guild-rescue-accept', id:pin.id});
+  assert.match(receiptText, /돛나루/);
+  assert.equal(s.field.guild.rescue.active.branch, 'sailport');
+  assert.equal(s.log.at(-1).guildRescue.branch, 'sailport');
+  const r = reload(s);
+  assert.equal(guildRescueBoard(r).active.here, true);
+  const before = r.clock.elapsedMinutes;
+  op(r, {type:'guild-rescue-step', id:pin.id, choice:'ledger'});
+  assert.equal(r.clock.elapsedMinutes-before, 15, '버튼으로 장부를 읽으면 원래 시간이 든다');
+  assert.equal(guildRescueBoard(r).active.nextStep, 2);
+});
+
+test('예전 구조의 잘못된 지점은 접수 영수증으로 읽되 조회가 저장 상태를 바꾸지 않는다', () => {
+  const s = climber();
+  atBranch(s, 'sailport');
+  op(s, {type:'guild-enroll', id:'on'});
+  op(s, {type:'guild-rescue-accept', id:guildRescueBoard(s).pin.id});
+  s.field.guild.rescue.active.branch = 'redforge';
+  delete s.log.at(-1).guildRescue.branch;
+  const r = reload(s);
+  const before = structuredClone(r);
+  const active = guildRescueBoard(r).active;
+  assert.equal(active.branch, 'sailport');
+  assert.equal(rescueLedgerBranch(r, r.field.guild.rescue.active).id, 'sailport');
+  assert.equal(guildRescueBoard(r).active.here, true);
+  assert.deepEqual(r, before, '반복 조회는 장부·시간·저장 원본을 변경하지 않는다');
+  atBranch(r, 'redforge');
+  assert.equal(guildRescueBoard(r).active.here, false);
+  assert.throws(() => op(r, {type:'guild-rescue-step', id:active.id, choice:'ledger'}), /돛나루/);
+  atBranch(r, 'sailport');
+  op(r, {type:'guild-rescue-step', id:active.id, choice:'ledger'});
+  assert.equal(guildRescueBoard(reload(r)).active.nextStep, 2);
+});
+
+test('장면에서 마친 구조 단계는 같은 정산을 사용하되 시간을 두 번 쓰지 않는다', () => {
+  const s = climber();
+  atBranch(s, 'sailport');
+  op(s, {type:'guild-enroll', id:'on'});
+  op(s, {type:'guild-rescue-accept', id:guildRescueBoard(s).pin.id});
+  const active = guildRescueBoard(s).active;
+  const coins = s.field.coins;
+  for (let step = 1; step <= 4; step++) {
+    if (step === 2 || step === 3) setLocation(s, 'tower'+active.floor);
+    if (step === 4) setLocation(s, active.handoff === 'sanatorium' ? 'tower38' : 'tower0');
+    const view = guildRescueBoard(s).active;
+    const choice = step === 2 || step === 3 ? 'narrated' : view.choices[0].key;
+    if (step === 2) assert.throws(() => op(s, {type:'guild-rescue-step', id:active.id, choice}), /고를 방식/);
+    const before = s.clock.elapsedMinutes;
+    const result = performNarratedRescueStep(s, {id:active.id, choice});
+    assert.equal(s.clock.elapsedMinutes, before);
+    assert.doesNotMatch(result.text, /\(\d+분\)$/u);
+    assert.equal(result.extra.guildRescue.step, step);
+    assert.equal(result.extra.guildRescue.choice, choice);
+    assert.equal(result.extra.guildRescue.check, undefined, '자유 서술에 임의 능력 판정을 만들지 않는다');
+    s.log.push({id:crypto.randomUUID(), role:'system', place:s.place, turn:s.turn, text:result.text,
+      fieldAction:'guild-rescue-step', fieldId:active.id, ...result.extra});
+  }
+  assert.equal(guildRescueBoard(s).active, null);
+  assert.equal(s.field.coins-coins, rescueCoins(active.floor));
+  assert.equal(s.log.at(-1).guildRescue.carry, 'narrated');
+  assert.throws(() => performNarratedRescueStep(s, {id:active.id, choice:'narrated'}), /맡은 구조/);
 });
 
 test('구한 사람은 출신 마을에서 한 번 인사하며 특산품을 건네고, 사흘 뒤 편지가 온다', () => {
@@ -414,6 +485,7 @@ test('길드 회보 2안: 석판 특보 · 크롭 동판화 배너 · 배당표 
   assert.match(css, /url\(\.\.\/assets\/guild\/gazette-banner\.webp\)/u);
 
   const s = climber(40, '백영원');
+  s.id = 'guild-gaz-flake-2'; // Includes a quoted notice; HTML entities are not visible English.
   advanceWorldClock(s, 12 * 1440);
   const html = guildWindowView(s, {tab:'gazette'});
   const paper = html.match(/<article class="guild-paper guild-parch"[\s\S]*?<\/article>/u)?.[0] || '';
@@ -425,5 +497,6 @@ test('길드 회보 2안: 석판 특보 · 크롭 동판화 배너 · 배당표 
   assert.match(paper, /class="guild-paper-col guild-gaz-lost"[\s\S]*?class="guild-gaz-pin"/u);
   assert.match(paper, /class="guild-paper-col guild-gaz-returned"[\s\S]*?귀환 장부 대조/u);
   assert.match(paper, /서기 검열/u);
-  assert.doesNotMatch(paper, /[A-Za-z]{4,}(?![^<]*>)/u, '회보 표기에 영문 글자가 없다');
+  const visible = paper.replace(/<[^>]*>|&(?:quot|apos|amp|lt|gt|#\d+|#x[\da-f]+);/giu, '');
+  assert.doesNotMatch(visible, /[A-Za-z]{4,}/u, '회보 표기에 영문 글자가 없다');
 });

@@ -26,6 +26,8 @@ import {npcActivityContext} from './npc-activities.js';
 import {npcProgress} from './npc-progression.js';
 import {recordAffinityAction} from './affinity-actions.js';
 import { applyQuestProgress } from './quest-progress.js';
+import {isRescueId} from './guild.js';
+import {applyGuildRescueProgress} from './guild-rescue-progress.js';
 import { applyRpCurrency } from './rp-currency.js';
 import { applyItemUpdates } from './item-updates.js';
 import {dossierSubjects,fieldPrompt,speakerDossier} from './scene-projection.js';
@@ -726,17 +728,22 @@ function commitTurnUpdates(state, current, log, source, {updates,questUpdates,it
           reason:line.rpDiscovery.name+' 공동 발견',kind:'research'});
       }
     }
+    const rescueProgress = lockedCombat ? [] : applyGuildRescueProgress(confirmed,{
+      declaration:player.text, gm:gmText, dialogue, questUpdates, structured,
+      turn:player.turn, id:player.id, source, aftermath:current.aftermath,
+    });
     if (!lockedCombat) applyQuestProgress(confirmed,{
-      declaration:player.text, gm:gmText, dialogue, questUpdates,structured,
+      declaration:player.text, gm:gmText, dialogue, questUpdates:questUpdates?.filter(update=>!isRescueId(update?.questId)),structured,
       turn:player.turn, id:player.id, source,
     });
-    const coinChanges = freeAction && !lockedCombat
+    const rescueSettled = rescueProgress.some(entry=>entry.settled);
+    const coinChanges = freeAction && !lockedCombat && !rescueSettled
       ? applyRpCurrency(confirmed,{
           declaration:player.text, gm:gmText, coinUpdates, aftermath:current.aftermath,structured,
           turn:player.turn, id:player.id, source,
         })
       : {spent:0, gained:0, changes:[]};
-    if (!lockedCombat) applyItemUpdates(confirmed,{
+    if (!lockedCombat && !rescueSettled) applyItemUpdates(confirmed,{
       declaration:player.text, gm:gmText, itemUpdates, coinChanges, aftermath:current.aftermath, freeAction,structured,
       turn:player.turn, id:player.id, source,
     });

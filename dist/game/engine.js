@@ -39,6 +39,7 @@ import {restoreSchedules,discoverSchedules,validSchedules,validStagedSchedule} f
 import {restoreWorldEvents} from './world-events.js';
 import {restoreMail,syncMailState} from './mail.js';
 import {restoreChronicle} from './chapter-memory.js';
+import {recoverGuildRescueProgress} from './guild-rescue-progress.js';
 import {validCombatSupplyReceipt} from './combat-supplies.js';
 import {restoreFloorRoutes,validFloorRoutes,validStagedFloorRoutes} from './floor-routes.js';
 import {stageCityEncounter} from './city-exploration.js';
@@ -281,6 +282,7 @@ export function restoreRecord(state,{mutableLogStart=0}={}) {
     state=restoreCompletedSceneState(state,restoreState);
   } else state=restoreState(state);
   recoverRpCalendar(state,mutableLogStart);
+  if (!state.pendingReply) recoverGuildRescueProgress(state);
   // 예전 방식으로 불어난 턴 되돌리기 기록을 한 번 줄인다(되감기 결과는 같다).
   try { compactTurnCheckpoints(state); } catch { /* 줄이지 못해도 기록은 그대로 쓸 수 있다 */ }
   return state;
