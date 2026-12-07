@@ -4041,7 +4041,7 @@ document.addEventListener('click',async event => {
     'ranch-duty-add':next=>{const r=assignDutyPet(next,id,button.dataset.pet);if (!r.ok) throw new Error(r.reason);return '목장 당번을 배치했다.';},
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},
     'ranch-exp-start':next=>{const r=startExpedition(next,id,(button.dataset.pets || '').split(',').filter(Boolean));if (!r.ok) throw new Error(r.reason);return '파견대가 출발했다.';},
-    'ranch-exp-claim':next=>{const r=claimExpedition(next,id);if (!r.ok) throw new Error(r.reason);return '파견대가 무사히 돌아왔다.';},
+    'ranch-exp-claim':next=>{const r=claimExpedition(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
   }[action];
   if (yardChange) {
     let line = '';

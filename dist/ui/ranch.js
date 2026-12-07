@@ -555,6 +555,10 @@ function crewSection(state,view,pickedPets=[]) {
     <h4 class="yard-head">심부름 파견대 ${chip(view.expeditions.length+' / '+view.maxTeams+'팀')}<span class="yard-head-note">· 2~4마리를 도시 · 탑 저층으로</span></h4>
     ${expList ? `<ul class="ranch-rows">${expList}</ul>` : ''}
     ${targetBtns ? `<div class="ranch-sends">${targetBtns}</div>` : `<p class="yard-empty">${sendNote}</p>`}
+    ${view.recentExpeditionRewards.length ? `<h5 class="yard-head">최근 받은 꾸러미</h5>
+      <ul class="ranch-rows" aria-label="최근 받은 파견 꾸러미">${view.recentExpeditionRewards.map(line=>
+        `<li class="ranch-row"><span class="ranch-reward-text">${h(line)}</span></li>`
+      ).join('')}</ul>` : ''}
   </div>`;
 }
 

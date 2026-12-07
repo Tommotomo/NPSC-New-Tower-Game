@@ -3,13 +3,14 @@
 import {
   BABY_GROW_MIN,DAY_MIN,EXPEDITION_TARGETS,expeditionTargetById,FEED_BOOST_MIN,INCUBATE_MIN,
   MAX_TRAVEL_REDUCTION,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,
-  RANCH_RECIPES,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
+  RANCH_PRODUCE_ITEMS,RANCH_RECIPES,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
 } from './ranch-data.js';
 import {RANCH_SHEETS} from './ranch-sheets.js';
 import {pickRanchName} from './ranch-names.js';
 import {animalEntry,catDuties,catDisplayName,catRoster} from './cats.js';
 import {elapsedWorldDays} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
+import {yardItems} from './yard-data.js';
 
 const MAX_ANIMALS = 30;
 const MAX_EXPEDITIONS = 3;
@@ -17,6 +18,8 @@ const whole = n=>Number.isSafeInteger(n) && n>=0;
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
 const nowMinutes = state=>state?.clock?.elapsedMinutes ?? 0;
 const today = state=>elapsedWorldDays(nowMinutes(state));
+const expeditionItemNames=new Map([...RANCH_PRODUCE_ITEMS,...yardItems].map(item=>[item.id,item.name]));
+const EXPEDITION_RECEIPT_PREFIX='파견 꾸러미 · ';
 
 function hashSeed(text) {
   let h=2166136261;
@@ -669,10 +672,16 @@ export function claimExpedition(state,expId) {
   if (families.has('fetch')) rewards.push({id:'item.ranch.duck-feather',count:1});
   if (families.has('watch') && rewards.length<2) rewards.push({id:'item.ranch.clover',count:1});
 
-  for (const rw of rewards) addItem(state,rw.id,rw.count);
+  // 기본 보상·혼합 팀·성향 보너스에서 같은 물품을 줘도 실제 받은 합계를 한 번씩 안내한다.
+  const totals=new Map();
+  for (const rw of rewards) totals.set(rw.id,(totals.get(rw.id) || 0)+rw.count);
+  const received=[...totals].map(([id,count])=>({id,count}));
+  for (const rw of received) addItem(state,rw.id,rw.count);
   r.expeditions.splice(idx,1);
-  pushLog(state,target.label+' 파견대가 무사히 돌아와 꾸러미를 내려놓았다.');
-  return {ok:true,rewards};
+  const contents=received.map(rw=>(expeditionItemNames.get(rw.id) || rw.id)+' '+rw.count+'개').join(' · ');
+  const message=EXPEDITION_RECEIPT_PREFIX+target.label+' — '+contents;
+  pushLog(state,message);
+  return {ok:true,rewards:received,message};
 }
 
 // ------------------------------------------------------------------ UI용 요약 뷰
@@ -699,6 +708,7 @@ export function ranchViewData(state) {
       left:Math.max(0,e.readyAt-now),
       ready:now>=e.readyAt,
     })),
+    recentExpeditionRewards:(yard(state)?.log || []).filter(line=>line.startsWith(EXPEDITION_RECEIPT_PREFIX)).slice(0,3),
     maxTeams:maxExpeditionTeams(state),
     targets:availableExpeditionTargets(state),
     idlePets,

@@ -560,6 +560,7 @@ html[data-theme="day"] .yard-window {
 .ranch-row-pic { flex: none; width: 32px; height: 32px; overflow: hidden; }
 .ranch-row-main { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
 .ranch-row-main small { color: var(--ink-muted, #69737e); }
+.ranch-reward-text { display: block; flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; word-break: keep-all; line-height: 1.6; }
 .ranch-row-side { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: none; max-width: 60%; }
 .ranch-badge { padding: 1px 6px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--yard-ok) 55%, transparent); background: var(--yard-ok-bg); color: var(--yard-ok); font: 700 10.5px/16px var(--field-type, inherit); }
 .ranch-badge:disabled { cursor: default; opacity: .6; }
