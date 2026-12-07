@@ -239,6 +239,8 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   waterPlot(state,0);
   assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/data-act="yard-water" data-id="0" disabled title="오늘은 이미 물을 줬어\."><span>물 주기<\/span>/u);
   later(state,24*60);
+  // 탭 배지는 거둘 칸 수만 적는다("텃밭 1").
+  assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/data-id="garden" aria-selected="true" title="거둘 칸 1개">텃밭<span class="yard-chip" data-tone="point">1<\/span>/u);
   assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/class="cat-btn is-ripe" data-act="yard-harvest-all"><span>모두 거두기<\/span><span class="yard-chip" data-tone="point">1칸<\/span>/u);
   // 탑 안에서는 안내 글이 두 열 위에 걸친다.
   state.place='tower5';
