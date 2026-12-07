@@ -1,0 +1,18 @@
+Yard map tiles
+
+Assets from Little Dreamyland by Starmixu & Utaskuas.
+https://starmixu.itch.io/little-dreamyland-asset-pack
+
+ranch.png: existing small-livestock yard composition.
+ranch-barn.png: large barn with an open grassy yard (selected concept A).
+ranch-stable.png: three-stall stable with a sandy exercise yard (selected concept A).
+
+The two additional maps combine the supplied Little Dreamyland Free Pack tiles
+and parts of the existing yard composition at their native pixel scale.
+Buildings extend the existing panels. The stable uses the pack's green roof palette.
+Each map is 276 x 168 pixels and is displayed at exactly 2x in the game.
+
+The Free Pack permits asset modification and non-commercial project use,
+requires creator credit, and prohibits redistribution/resale of the asset pack
+and use related to NFTs or AI training. These composed game maps do not include
+the original tileset sheets. Original license: LICENSE.txt in the supplied pack.

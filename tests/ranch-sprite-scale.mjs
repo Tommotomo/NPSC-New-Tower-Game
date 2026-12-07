@@ -89,7 +89,7 @@ test('all six large species render at exactly twice native resolution on the map
   const state = fixture();
   for (const species of LARGE_SPECIES) {
     const uid = 'scale-' + species, spec = RANCH_SPRITE_TYPES[RANCH_SPECIES[species].sprite];
-    const html = ranchView(state, {selected:uid});
+    const html = ranchView(state, {selected:uid, facility:RANCH_SPECIES[species].facility});
     const map = actor(html, uid), opening = attributes(map.slice(0, map.indexOf('>') + 1));
     assert.equal(spec.frame, 32);
     assert.equal(spec.display, 64);
@@ -100,7 +100,7 @@ test('all six large species render at exactly twice native resolution on the map
 });
 
 test('horse tack overlays use the horse’s exact map, card and list crop scale', () => {
-  const state = fixture(), html = ranchView(state, {selected:'scale-horse'});
+  const state = fixture(), html = ranchView(state, {selected:'scale-horse', facility:'stable'});
   const tile = blocks(html, 'button', 'ranch-tile').find(block => block.includes('data-id="scale-horse"'));
   for (const [block, size] of [[actor(html, 'scale-horse'), 64], [card(html), 64], [tile, 32]]) {
     const base = sprites(block)[0], tack = overlays(block);
@@ -121,7 +121,7 @@ test('baby and sheared large sheets keep two-times scale while small selected ca
     const breed = RANCH_ALL_BREEDS.find(row => row.species === animal.species && row.id === animal.breed);
     if (breed.baby) animal.bornAt = state.clock.elapsedMinutes;
     const status = animalStatus(state, animal), spec = RANCH_SPRITE_TYPES[status.spriteType];
-    const html = ranchView(state, {selected:animal.uid});
+    const html = ranchView(state, {selected:animal.uid, facility:RANCH_SPECIES[animal.species].facility});
     assertFrame(sprites(actor(html, animal.uid))[0], spec, spec.frame * 2);
     assertFrame(sprites(card(html))[0], spec, spec.frame === 32 ? 64 : 48);
     if (breed.baby) assert.ok(sprites(card(html))[0].css['background-image'].includes(breed.baby + '.png'));
@@ -130,20 +130,21 @@ test('baby and sheared large sheets keep two-times scale while small selected ca
   sheep.bornAt = 0;
   sheep.shearedAt = state.clock.elapsedMinutes;
   const breed = RANCH_ALL_BREEDS.find(row => row.species === 'sheep' && row.id === sheep.breed);
-  const html = ranchView(state, {selected:sheep.uid});
+  const html = ranchView(state, {selected:sheep.uid, facility:'barn'});
   assert.equal(animalStatus(state, sheep).sheared, true);
   assert.ok(sprites(card(html))[0].css['background-image'].includes(breed.sheared + '.png'));
   assertFrame(sprites(card(html))[0], RANCH_SPRITE_TYPES.barn, 64);
 });
 
 test('every species uses integer native-pixel scaling in the list and complete breed codex', () => {
-  const state = fixture(), list = blocks(ranchView(state), 'button', 'ranch-tile');
+  const state = fixture(), list = ['coop', 'barn', 'stable']
+    .flatMap(facility => blocks(ranchView(state, {facility}), 'button', 'ranch-tile'));
   assert.equal(list.length, RANCH_SPECIES_LIST.length);
   for (const species of RANCH_SPECIES_LIST) {
     const spec = RANCH_SPRITE_TYPES[species.sprite];
     const tile = list.find(block => block.includes(`data-id="scale-${species.id}"`));
     assertFrame(sprites(tile)[0], spec, 32);
-    const html = ranchView(state, {sub:'codex', codexSpecies:species.id});
+    const html = ranchView(state, {sub:'codex', codexSpecies:species.id, facility:species.facility});
     const cards = blocks(html, 'li', 'ranch-breed');
     assert.equal(cards.length, RANCH_ALL_BREEDS.filter(breed => breed.species === species.id).length);
     for (const breedCard of cards) assertFrame(sprites(breedCard)[0], spec, 32);

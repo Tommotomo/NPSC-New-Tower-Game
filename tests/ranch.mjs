@@ -256,15 +256,16 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   const spot=/data-ranch-actor="[^"]+"[^>]*data-size="(\d+)" data-x="(-?\d+)" data-y="(-?\d+)"/u.exec(pastureHtml);
   const footX=Number(spot[2])+Number(spot[1])/2, footY=Number(spot[3])+Number(spot[1])-4;
   assert.ok(footX>=226 && footX<=522 && footY>=108 && footY<=312,`spawn foot ${footX},${footY}`);
-  // 시설 걸러 보기: 고른 시설의 가축만 타일로, 짓기 · 증축 단추는 그 시설을 골랐을 때.
-  assert.ok(pastureHtml.includes('data-act="ranch-facility" data-id="all" aria-pressed="true">전체 1<'));
+  // 시설별 지도: 기본은 작은 우리, 고른 시설의 지도와 가축만 표시한다.
+  assert.ok(pastureHtml.includes('data-act="ranch-facility" data-id="coop" aria-pressed="true"'));
+  assert.ok(!pastureHtml.includes('data-act="ranch-facility" data-id="all"'));
   assert.ok(pastureHtml.includes('>작은 우리 1/4<') && pastureHtml.includes('>큰 축사 미건설<'));
-  assert.ok(!pastureHtml.includes('data-act="ranch-upgrade"'));
+  assert.ok(pastureHtml.includes('data-act="ranch-upgrade" data-id="coop"'));
   const barnHtml=backyardWindowView(state,{tab:'ranch',ranchFacility:'barn'});
   assert.ok(barnHtml.includes('data-act="ranch-upgrade" data-id="barn"><span>짓기 (100닢)</span>'));
   assert.ok(!barnHtml.includes('class="ranch-tile') && barnHtml.includes('아직 짓지 않았다'));
   assert.ok(barnHtml.includes('<strong>가축이 없다</strong>'),'no barn animal to show, so the card is empty');
-  assert.ok(barnHtml.includes('data-ranch-actor='),'the pasture still shows every animal');
+  assert.ok(!barnHtml.includes('data-ranch-actor='),'an empty barn map never shows animals from other facilities');
   // 서브 탭은 고른 것 하나만 그린다.
   assert.ok(crewHtml.includes('목장 구역 당번') && !crewHtml.includes('오늘의 가축 분양'));
   assert.ok(processHtml.includes('오늘의 가축 분양') && processHtml.includes('data-act="ranch-process" data-id="chicken-mayo"') && !processHtml.includes('목장 구역 당번'));

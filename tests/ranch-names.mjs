@@ -75,8 +75,8 @@ test('successive animals of the same breed receive different names stored once a
   assert.equal(new Set(animals.map(animal => animal.name)).size, 3);
   assert.ok(animals.every(animal => HANGUL_NAME.test(animal.name) && RANCH_PET_NAMES.includes(animal.name)));
   const expected = structuredClone(ranch(state).animals);
-  const html = ranchView(state, {selected:animals[1].uid});
-  assert.equal(ranchView(state, {selected:animals[1].uid}), html);
+  const html = ranchView(state, {selected:animals[1].uid, facility:'coop'});
+  assert.equal(ranchView(state, {selected:animals[1].uid, facility:'coop'}), html);
   assert.deepEqual(ranch(state).animals, expected, 'rendering never rerolls a saved name');
   state = reload(state);
   assert.deepEqual(ranch(state).animals, expected);
@@ -160,7 +160,7 @@ test('the rename form targets the selected UID, escapes its current name and dis
   const name = '보리 "콩" & 달';
   ok(renameLivestock(state, second.uid, name));
   assert.deepEqual(first, originalFirst);
-  const html = ranchView(state, {selected:second.uid});
+  const html = ranchView(state, {selected:second.uid, facility:'coop'});
   const form = html.match(/<form data-ranch-rename="[^"]+">[\s\S]*?<\/form>/u)?.[0];
   assert.ok(form);
   assert.ok(form.includes(`data-ranch-rename="${second.uid}"`));
@@ -169,7 +169,7 @@ test('the rename form targets the selected UID, escapes its current name and dis
   assert.ok(form.includes('value="보리 &quot;콩&quot; &amp; 달"'));
   assert.ok(!form.includes(`value="${name}"`));
   state.pendingReply = {id:'rename-pending'};
-  const pending = ranchView(state, {selected:second.uid});
+  const pending = ranchView(state, {selected:second.uid, facility:'coop'});
   assert.match(pending, /<input[^>]*name="ranch-name"[^>]* disabled/u);
   assert.match(pending, /<button[^>]*data-act="ranch-rename"[^>]* disabled/u);
 });
@@ -184,7 +184,7 @@ test('legacy automatic breed names project Korean names without rewriting old re
   assert.ok(HANGUL_NAME.test(names[0]) && HANGUL_NAME.test(names[1]));
   assert.equal(names[2], 'White Star');
   assert.ok(ranchPromptContext(state).includes(names[1]), 'the horse’s scene description uses its projected name');
-  ranchView(state);
+  for (const facility of ['coop', 'barn', 'stable']) ranchView(state, {facility});
   assert.deepEqual(ranch(state).animals, originalAnimals);
   assert.deepEqual(state.turnCheckpoints, checkpoints);
   state = reload(state);
@@ -215,7 +215,7 @@ test('formerly valid custom save names remain intact and are escaped when displa
   const loaded = reload(state);
   assert.equal(ranch(loaded).animals[0].name, original.name);
   assert.equal(livestockDisplayName(loaded, ranch(loaded).animals[0]), original.name);
-  const html = ranchView(loaded, {selected:original.uid});
+  const html = ranchView(loaded, {selected:original.uid, facility:'coop'});
   assert.ok(html.includes('장군 &lt;&amp;&gt;'));
   assert.ok(!html.includes('<strong>장군 <&></strong>'));
   validateRecord(loaded);

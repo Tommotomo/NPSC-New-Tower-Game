@@ -1,0 +1,245 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGame, validateRecord} from '../dist/game/engine.js';
+import {initialCats} from '../dist/game/cats.js';
+import {DAY_MIN, RANCH_ALL_BREEDS, RANCH_FACILITIES, RANCH_SPECIES, RANCH_SPECIES_LIST} from '../dist/game/ranch-data.js';
+import {RANCH_SCENES, ranchView, resetRanchDutyPreview, startRanchPasture, syncRanchStage} from '../dist/ui/ranch.js';
+import {backyardWindowView} from '../dist/ui/yard.js';
+
+const FACILITIES = ['coop', 'barn', 'stable'];
+const BACKGROUNDS = {coop:'ranch.png', barn:'ranch-barn.png', stable:'ranch-stable.png'};
+const DUTIES = {coop:['cheese', 'mackerel'], barn:['coal', 'bell'], stable:['gull', 'willow']};
+const attrs = tag => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/gu)].map(match => [match[1], match[2]]));
+const tags = (html, kind) => [...html.matchAll(new RegExp('<' + kind + '\\b[^>]*>', 'gu'))].map(([tag]) => attrs(tag));
+const stageTag = html => tags(html, 'div').find(row => row.class?.split(' ').includes('ranch-pasture-stage'));
+const actorTags = html => tags(html, 'button').filter(row => row['data-ranch-actor']);
+const tileTags = html => tags(html, 'button').filter(row => row['data-act'] === 'ranch-select');
+const dutyTags = html => tags(html, 'span').filter(row => row['data-ranch-duty']);
+const herd = state => state.tower.yard.ranch;
+const expectedIds = (state, facility) => herd(state).animals
+  .filter(animal => RANCH_SPECIES[animal.species].facility === facility).map(animal => animal.uid);
+
+function fixture() {
+  const state = createGame({name:'시설 지도 검수', sheet:{level:'30'}});
+  state.id = 'ranch-facilities-slot';
+  state.place = 'tower0';
+  const floors = Array.from({length:22}, (_, index) => index);
+  state.visited = [...new Set([...state.visited, ...floors.map(floor => 'tower' + floor)])];
+  state.discovered = [...new Set([...state.discovered, ...state.visited])];
+  Object.assign(state.tower, {activeFloor:0, highestFloor:21, exploredFloors:floors,
+    clearedFloors:floors.filter(floor => floor <= 20), observedFloors:floors.slice(1).filter(floor => floor <= 20),
+    hornObserved:true, cats:initialCats(state.id)});
+  state.clock = {...state.clock, elapsedMinutes:10 * DAY_MIN};
+  herd(state).builds = {coop:3, barn:3, stable:3};
+  herd(state).animals = RANCH_SPECIES_LIST.map(species => {
+    const breed = RANCH_ALL_BREEDS.find(row => row.species === species.id);
+    return {uid:'facility-' + species.id, species:species.id, breed:breed.id, name:'지도 ' + species.label, nameCustom:true,
+      bornAt:0, lastProduceAt:state.clock.elapsedMinutes, boost:0, fedDay:-1,
+      ...(species.id === 'horse' ? {tack:{bridle:true, saddle:true}} : {})};
+  });
+  state.tower.cats.owned = Object.values(DUTIES).flat().map(id => ({id, points:5, fedDay:null, firsts:[], minutes:0}));
+  herd(state).duties = structuredClone(DUTIES);
+  validateRecord(state);
+  return state;
+}
+
+test('three facility maps replace the all tab and invalid or omitted choices open the coop', () => {
+  const state = fixture();
+  for (const facility of [undefined, 'all', 'unknown', null]) {
+    const html = ranchView(state, {facility});
+    const buttons = tags(html, 'button').filter(row => row['data-act'] === 'ranch-facility');
+    assert.deepEqual(buttons.map(row => row['data-id']), FACILITIES);
+    assert.deepEqual(buttons.filter(row => row['aria-pressed'] === 'true').map(row => row['data-id']), ['coop']);
+    assert.equal(stageTag(html)['data-ranch-facility'], 'coop');
+    assert.deepEqual(actorTags(html).map(row => row['data-ranch-actor']), expectedIds(state, 'coop'));
+  }
+  assert.equal(stageTag(backyardWindowView(state, {tab:'ranch'}))['data-ranch-facility'], 'coop');
+});
+
+test('each facility has its own real pixel map, livestock list and matching animal selection', () => {
+  const state = fixture(), backgrounds = new Set();
+  for (const facility of FACILITIES) {
+    const ids = expectedIds(state, facility), selected = ids.at(-1);
+    const html = backyardWindowView(state, {tab:'ranch', ranchFacility:facility, ranchSelected:selected});
+    const stage = stageTag(html);
+    assert.equal(stage['data-ranch-facility'], facility);
+    assert.ok(stage.style.includes(`./assets/yard/${BACKGROUNDS[facility]}`));
+    backgrounds.add(stage.style);
+    assert.deepEqual(actorTags(html).map(row => row['data-ranch-actor']), ids);
+    assert.deepEqual(tileTags(html).map(row => row['data-id']), ids);
+    assert.equal(html.includes('class="ranch-incubator"'), facility === 'coop', 'the incubator belongs to the coop');
+    assert.deepEqual(actorTags(html).filter(row => row['aria-pressed'] === 'true').map(row => row['data-ranch-actor']), [selected]);
+    assert.ok(html.includes(`data-ranch-rename="${selected}"`));
+    const png = readFileSync(new URL('../dist/assets/yard/' + BACKGROUNDS[facility], import.meta.url));
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [276, 168]);
+  }
+  assert.equal(backgrounds.size, 3);
+});
+
+test('an unavailable selection falls back inside its facility and an empty facility shows no other herd', () => {
+  const state = fixture();
+  for (const facility of FACILITIES) {
+    const foreign = herd(state).animals.find(animal => RANCH_SPECIES[animal.species].facility !== facility).uid;
+    for (const selected of ['missing-animal', foreign]) {
+      const html = ranchView(state, {facility, selected});
+      assert.ok(html.includes(`data-ranch-rename="${expectedIds(state, facility)[0]}"`));
+      assert.ok(!html.includes(`data-ranch-rename="${foreign}"`));
+    }
+  }
+  herd(state).animals = herd(state).animals.filter(animal => RANCH_SPECIES[animal.species].facility !== 'barn');
+  const html = ranchView(state, {facility:'barn', selected:'facility-horse'});
+  assert.deepEqual(actorTags(html), []);
+  assert.deepEqual(tileTags(html), []);
+  assert.ok(html.includes('<strong>가축이 없다</strong>'));
+});
+
+test('switching maps preserves the entire save and the facility-specific random duty representative', t => {
+  let roll = 0;
+  t.mock.method(Math, 'random', () => roll);
+  resetRanchDutyPreview();
+  t.after(() => resetRanchDutyPreview());
+  const state = fixture(), before = JSON.stringify(state), shown = new Map();
+  for (const facility of FACILITIES) {
+    const duties = dutyTags(ranchView(state, {facility}));
+    assert.equal(duties.length, 1);
+    assert.equal(duties[0]['data-ranch-duty-zone'], facility);
+    assert.equal(duties[0]['data-ranch-duty'], DUTIES[facility][0]);
+    shown.set(facility, duties);
+  }
+  roll = 0.999;
+  for (const facility of [...FACILITIES].reverse()) {
+    assert.deepEqual(dutyTags(ranchView(state, {facility, sub:'process'})), shown.get(facility));
+    assert.equal(JSON.stringify(state), before, 'map and display changes never alter animal records or effects');
+  }
+});
+
+const camel = value => value.replace(/-([a-z])/gu, (_, letter) => letter.toUpperCase());
+function element(attributes = {}) {
+  const node = {dataset:{}, style:{}, children:[], isConnected:true, title:attributes.title ?? '',
+    setAttribute(key, value) {
+      attributes[key] = String(value);
+      if (key.startsWith('data-')) this.dataset[camel(key.slice(5))] = String(value);
+      if (key === 'style') for (const part of String(value).split(';').filter(Boolean)) {
+        const colon = part.indexOf(':');
+        this.style[camel(part.slice(0, colon))] = part.slice(colon + 1);
+      }
+    },
+    getAttribute:key => attributes[key] ?? null,
+    hasAttribute:key => Object.hasOwn(attributes, key),
+    append(...children) { for (const child of children) { child.remove(); this.children.push(child); child.parent = this; } },
+    replaceChildren(...children) { for (const child of this.children) child.parent = null; this.children = []; this.append(...children); },
+    remove() { if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this); this.parent = null; },
+    replaceWith(next) {
+      const parent = this.parent, index = parent.children.indexOf(this);
+      next.remove(); parent.children[index] = next; next.parent = parent; this.parent = null;
+    },
+    querySelectorAll:() => node.children.filter(child => child.dataset.ranchActor),
+    querySelector:selector => selector === '.ranch-sprite' ? node.sprite : null,
+  };
+  const classes = new Set((attributes.class ?? '').split(' '));
+  node.classList = {contains:key => classes.has(key), toggle(key, on) { on ? classes.add(key) : classes.delete(key); }};
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  if (node.dataset.ranchActor) {
+    node.dataset.hold = '10000';
+    node.sprite = {dataset:{px:node.dataset.size}, style:{}, querySelectorAll:() => []};
+  }
+  return node;
+}
+function mapDOM(html) {
+  const stage = element(stageTag(html));
+  stage.append(...actorTags(html).map(element), ...dutyTags(html).map(element));
+  return stage;
+}
+const foot = actor => {
+  const {x, y, size, swim} = actor.dataset;
+  return [Number(x) + Number(size) / 2, Number(y) + Number(size) * (swim === '1' ? 0.6 : 1) - (swim === '1' ? 0 : 4)];
+};
+const within = (zones, [x, y]) => zones.some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom);
+
+test('the live map patch replaces facility backgrounds and actors, but retains motion within one facility', () => {
+  const state = fixture(), current = mapDOM(ranchView(state, {facility:'coop'}));
+  for (const facility of ['barn', 'stable', 'coop']) {
+    const previousActors = [...current.querySelectorAll('[data-ranch-actor]')];
+    previousActors[0].dataset.x = '999';
+    const fresh = mapDOM(ranchView(state, {facility}));
+    const expectedBackground = fresh.style.backgroundImage;
+    const expectedCoordinates = fresh.querySelectorAll('[data-ranch-actor]').map(actor => actor.dataset.x);
+    assert.equal(syncRanchStage(current, fresh), true);
+    assert.equal(current.dataset.ranchFacility, facility);
+    assert.equal(current.style.backgroundImage, expectedBackground);
+    assert.equal(current.getAttribute('aria-label'), RANCH_FACILITIES[facility].label + ' 지도');
+    assert.deepEqual(current.querySelectorAll('[data-ranch-actor]').map(actor => actor.dataset.ranchActor), expectedIds(state, facility));
+    assert.deepEqual(current.querySelectorAll('[data-ranch-actor]').map(actor => actor.dataset.x), expectedCoordinates);
+    assert.ok(previousActors.every(actor => !current.children.includes(actor)), 'the previous map leaves no old actor behind');
+    const retained = current.querySelectorAll('[data-ranch-actor]')[0];
+    retained.dataset.x = '321.25';
+    retained.dataset.frame = '17';
+    retained.style.transform = 'translate(15px, 0px)';
+    syncRanchStage(current, mapDOM(ranchView(state, {facility, selected:retained.dataset.ranchActor})));
+    assert.equal(current.querySelectorAll('[data-ranch-actor]')[0], retained);
+    assert.equal(retained.dataset.x, '321.25');
+    assert.equal(retained.dataset.frame, '17');
+    assert.equal(retained.style.transform, 'translate(15px, 0px)');
+  }
+});
+
+test('capacity-sized herds and eight swimming ducks spawn inside their own map’s walkable ground', () => {
+  const state = fixture(), originals = structuredClone(herd(state).animals);
+  herd(state).animals = FACILITIES.flatMap(facility => {
+    const candidates = originals.filter(animal => RANCH_SPECIES[animal.species].facility === facility);
+    return Array.from({length:RANCH_FACILITIES[facility].capacities[3]}, (_, index) => ({
+      ...structuredClone(candidates[index % candidates.length]), uid:facility + '-full-' + index,
+    }));
+  });
+  validateRecord(state);
+  const check = facility => {
+    const scene = RANCH_SCENES[facility], actors = mapDOM(ranchView(state, {facility})).querySelectorAll('[data-ranch-actor]');
+    assert.equal(actors.length, RANCH_FACILITIES[facility].capacities[3]);
+    for (const actor of actors) {
+      assert.ok(within(actor.dataset.swim === '1' ? scene.pond : scene.land, foot(actor)), actor.dataset.ranchActor + ' initial foot');
+      const {x, y, size} = actor.dataset;
+      assert.ok(Number(x) >= 0 && Number(y) >= 0 && Number(x) + Number(size) <= 552 && Number(y) + Number(size) <= 336);
+    }
+    return actors;
+  };
+  for (const facility of FACILITIES) check(facility);
+  const duck = originals.find(animal => animal.species === 'duck');
+  herd(state).animals = Array.from({length:8}, (_, index) => ({...structuredClone(duck), uid:'duck-' + index}));
+  assert.ok(check('coop').every(actor => actor.dataset.swim === '1'));
+});
+
+test('all four walking boundaries turn animals back and keep live frames inside the selected map', t => {
+  const state = fixture();
+  for (const facility of FACILITIES) {
+    const scene = RANCH_SCENES[facility], [left, top, right, bottom] = scene.land[0];
+    const stage = mapDOM(ranchView(state, {facility}));
+    const sample = actorTags(ranchView(state, {facility})).find(actor => actor['data-swim'] !== '1');
+    const edges = [[3,left+0.01,(top+bottom)/2],[1,right-0.01,(top+bottom)/2],
+      [2,(left+right)/2,top+0.01],[0,(left+right)/2,bottom-0.01]];
+    const actors = edges.map(([dir, x, y], index) => {
+      const actor = element({...sample, 'data-ranch-actor':'edge-' + index}), size = Number(actor.dataset.size);
+      Object.assign(actor.dataset, {dir:String(dir), x:String(x-size/2), y:String(y-size+4)});
+      return actor;
+    });
+    stage.replaceChildren(...actors);
+    let tick;
+    const doc = {hidden:false, querySelector:() => stage, defaultView:{
+      requestAnimationFrame:callback => { tick = callback; return 1; },
+      cancelAnimationFrame:() => {}, matchMedia:() => ({matches:false}),
+    }};
+    const stop = startRanchPasture(doc);
+    t.after(() => stop());
+    tick(0); tick(16);
+    for (let index = 0; index < actors.length; index++) assert.equal(Number(actors[index].dataset.dir), (edges[index][0]+2)%4, facility + ' boundary turns inward');
+    for (let frame = 2; frame <= 300; frame++) {
+      tick(frame * 16);
+      for (const actor of actors) {
+        assert.ok(within(scene.land, foot(actor)), facility + ' keeps feet on land');
+        const {x, y, size} = actor.dataset;
+        assert.ok(Number(x) >= 0 && Number(y) >= 0 && Number(x)+Number(size) <= 552 && Number(y)+Number(size) <= 336);
+      }
+    }
+  }
+});

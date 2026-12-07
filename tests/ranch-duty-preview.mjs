@@ -47,16 +47,21 @@ function actors(html) {
     zone:tag.match(/data-ranch-duty-zone="([^"]+)"/u)?.[1],
   }));
 }
-const preview = (state, options) => actors(ranchView(state, options));
+const preview = (state, options = {}) => (options.facility ? [options.facility] : Object.keys(ASSIGNED))
+  .flatMap(facility => actors(ranchView(state, {...options, facility})));
 
 test('the pasture shows at most one assigned pet per facility while preserving the true assignment count', t => {
   controlRandom(t);
-  const state = fixture(), html = ranchView(state), shown = actors(html);
+  const state = fixture(), shown = preview(state);
   assert.equal(shown.length, 3);
   assert.equal(new Set(shown.map(row => row.zone)).size, 3);
   for (const row of shown) assert.ok(ASSIGNED[row.zone].includes(row.id));
   assert.ok(!shown.some(row => row.id === 'cream'), 'an unassigned pet is never selected');
-  assert.ok(html.includes('당번 8마리'), 'the label still reports all assigned helpers');
+  for (const [facility, assigned] of Object.entries(ASSIGNED)) {
+    const html = ranchView(state, {facility});
+    assert.equal(actors(html).length, 1, 'only the current facility representative appears');
+    assert.ok(html.includes(`당번 ${assigned.length}마리`), 'the label reports all helpers assigned to this facility');
+  }
 });
 
 test('selection and feeding rerenders keep the same preview for the whole viewing session', t => {
@@ -66,7 +71,7 @@ test('selection and feeding rerenders keep the same preview for the whole viewin
   const chicken = ranch(state).animals[0], horse = ranch(state).animals[1];
   assert.deepEqual(preview(state, {selected:horse.uid, sub:'process'}), first);
   ok(feedLivestock(state, chicken.uid));
-  assert.deepEqual(preview(state, {selected:chicken.uid, facility:'coop'}), first);
+  assert.deepEqual(preview(state, {selected:chicken.uid, facility:'coop'}), first.filter(row => row.zone === 'coop'));
   assert.deepEqual(preview(state), first);
 });
 

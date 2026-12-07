@@ -82,6 +82,7 @@ import {
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
   removeDutyPet, renameLivestock, startExpedition, startIncubation, upgradeFacility,
 } from './game/ranch.js';
+import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay} from './game/cats.js';
 import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome,
@@ -220,7 +221,7 @@ const fieldTabs = new Set(['quests','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
-let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'all', ranchSelected = null;
+let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
 // 옛 파일이 사라져 받지 못하고, 그 글자만 기기 기본 고딕으로 보인다. 시작할 때 모든 굵기를 미리 받아 둔다.
@@ -2253,6 +2254,8 @@ function openPanel(id,trigger=null,fromHistory=false) {
       if (id === 'cat' && !playWindows.get(id)) {
         resetRanchDutyPreview();
         resetGardenDutyPreview();
+        ranchFacility = 'coop';
+        ranchSelected = null;
       }
       const host = playWindows.open(id,opener);
       if (questId) {
@@ -3948,9 +3951,12 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'ranch-pet' || action === 'ranch-select' || action === 'ranch-facility') {
-    // 방목장의 가축을 누르면 쓰다듬으면서 그 가축을 고른다. 타일은 고르기만, 시설 단추는 걸러 보기.
+    // 가축은 쓰다듬거나 고르고, 시설 탭은 지도와 그곳의 가축을 함께 바꾼다.
     if (action === 'ranch-pet') reactRanchActor(button);
-    if (action === 'ranch-facility') ranchFacility = ['coop','barn','stable'].includes(id) ? id : 'all';
+    if (action === 'ranch-facility') {
+      ranchFacility = ['coop','barn','stable'].includes(id) ? id : 'coop';
+      ranchSelected = null;
+    }
     else ranchSelected = id || null;
     sfx.play('click');
     const host = playWindows.get('cat');
@@ -3972,7 +3978,14 @@ document.addEventListener('click',async event => {
     catMore = null;
     if (action === 'cat-select') catSelected = id;
     else if (action === 'cat-tab') catTab = ['all','collection'].includes(id) ? id : 'owned';
-    else if (action === 'yard-tab') yardTab = ['cats','dogs','garden','ranch','lab'].includes(id) ? id : 'cats';
+    else if (action === 'yard-tab') {
+      const nextTab = ['cats','dogs','garden','ranch','lab'].includes(id) ? id : 'cats';
+      if (nextTab === 'ranch' && yardTab !== 'ranch') {
+        ranchFacility = 'coop';
+        ranchSelected = null;
+      }
+      yardTab = nextTab;
+    }
     else {
       yardPlot = Number(id) || 0;
       // 빈 칸을 고르면 바로 심을 수 있게 씨앗 주머니를 앞에 둔다.
@@ -4016,14 +4029,14 @@ document.addEventListener('click',async event => {
     'cat-nest-play':next=>{const result=nestPlay(next);if (!result.ok) throw new Error(result.reason);return result.note;},
     'ranch-upgrade':next=>{const r=upgradeFacility(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
     'ranch-buy-hay':next=>{const r=buyHay(next,5);if (!r.ok) throw new Error(r.reason);return '목장 건초·모이 5개를 샀다.';},
-    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility='all';return '목장에 들임 · '+r.animal.name;},
+    'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=RANCH_SPECIES[r.animal.species]?.facility || 'coop';return '목장에 들임 · '+r.animal.name;},
     'ranch-feed':next=>{const r=feedLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '먹이를 나눠 줬다.';},
     'ranch-feed-all':next=>{const r=feedAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.fed+'마리에게 먹이를 줬다.';},
     'ranch-harvest':next=>{const r=harvestLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '생산품을 거뒀다.';},
     'ranch-harvest-all':next=>{const r=harvestAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.count+'마리의 생산품을 거뒀다.';},
     'ranch-tack':next=>{const r=equipHorseTack(next,id,button.dataset.kind);if (!r.ok) throw new Error(r.reason);return '마구를 장착했다.';},
     'ranch-incubate':next=>{const r=startIncubation(next);if (!r.ok) throw new Error(r.reason);return '부화기에 공룡·용 알을 넣었다.';},
-    'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility='all';return '부화한 새 식구를 맞이했다 · '+r.animal.name;},
+    'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility='coop';return '부화한 새 식구를 맞이했다 · '+r.animal.name;},
     'ranch-process':next=>{const r=processRanchRecipe(next,id);if (!r.ok) throw new Error(r.reason);return '목장 가공품 '+r.count+'개를 만들었다.';},
     'ranch-duty-add':next=>{const r=assignDutyPet(next,id,button.dataset.pet);if (!r.ok) throw new Error(r.reason);return '목장 당번을 배치했다.';},
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},

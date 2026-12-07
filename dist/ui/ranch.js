@@ -1,5 +1,5 @@
 // 목장 창(뒤뜰의 목장 탭). 멍냥이 방 · 텃밭 · 연구실과 같은 A안 2열 틀을 쓴다.
-// 왼쪽: 552×336 방목장 그림(가축이 걸어 다닌다) + 시설 걸러 보기 · 가축 타일 · 부화기
+// 왼쪽: 시설별 552×336 방목장 그림(가축이 걸어 다닌다) + 시설 이동 · 가축 타일 · 부화기
 // 오른쪽: 고른 가축 양피지 카드 + 서브 탭 [당번 · 파견대 | 가공 · 분양 | 도감]
 import {escapeHTML as h} from './shared.js';
 import {animalIcon,catSprite} from './cats.js';
@@ -44,17 +44,20 @@ export function ranchSprite(sheet,spriteType='small',{size=null,row=0,col=0,tack
 // 방목장 그림(276×168, 2배로 그려 552×336)에서 걸을 수 있는 풀밭과 헤엄칠 연못. [x1,y1,x2,y2].
 // 풀밭은 발끝, 연못은 몸 가운데가 이 안에 있어야 한다. 위쪽 울타리 · 축사 · 연못 · 오른쪽 덤불은 비켜 간다.
 // 64px 프레임의 오른쪽 절반(32px)도 552px 무대 안에 남도록 발끝을 520px까지 허용한다.
-const LAND = [[240,146,520,312],[226,108,366,146]];
-const POND = [[50,206,194,252],[74,252,160,286]];
-// 처음 서는 자리(풀밭은 발끝, 연못은 몸 가운데).
-const LAND_SPOTS = [[272,184],[348,204],[424,190],[494,214],[304,252],[386,272],[462,258],[508,304],[262,304],[334,312],[300,134],[252,226]];
-const POND_SPOTS = [[82,228],[132,240],[172,224],[110,268],[142,276]];
-// 당번 강아지 · 고양이가 앉는 자리(32px 칸의 왼쪽 위). 우리 당번은 벤치 곁, 축사 당번은 축사 앞, 마구간 당번은 울타리 문 곁.
-const DUTY_SPOTS = {
-  coop:[122,126],
-  barn:[376,128],
-  stable:[306,84],
-};
+export const RANCH_SCENES = Object.freeze({
+  coop:{image:'ranch.png',
+    land:[[240,146,520,312],[226,108,366,146]], pond:[[50,206,194,252],[74,252,160,286]],
+    landSpots:[[272,184],[348,204],[424,190],[494,214],[304,252],[386,272],[462,258],[508,304],[262,304],[334,312],[300,134],[252,226]],
+    pondSpots:[[82,228],[132,240],[172,224],[110,268],[142,276]], dutySpot:[122,126]},
+  barn:{image:'ranch-barn.png',
+    land:[[112,216,500,278]], pond:[],
+    landSpots:[[120,218],[240,218],[360,218],[480,218],[112,274],[216,274],[336,274],[456,274]],
+    pondSpots:[], dutySpot:[24,206]},
+  stable:{image:'ranch-stable.png',
+    land:[[72,220,488,278]], pond:[],
+    landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[272,160]},
+});
+const sceneKey=facility=>Object.hasOwn(RANCH_SCENES,facility) ? facility : 'coop';
 // 창을 연 동안 시설별로 한 당번만 보여 준다. 실제 배치와 효과는 저장 상태를 그대로 쓴다.
 const ranchDutyPreviews=new Map();
 export function resetRanchDutyPreview() {
@@ -101,6 +104,7 @@ function setSpriteFrame(actor,row,col,flip=false) {
 }
 
 function pastureTick(stage,elapsed) {
+  const scene=RANCH_SCENES[sceneKey(stage.dataset?.ranchFacility)];
   for (const actor of stage.querySelectorAll('[data-ranch-actor]')) {
     let motion=pastureMotion.get(actor);
     if (!motion) {
@@ -110,7 +114,7 @@ function pastureTick(stage,elapsed) {
     const type=actor.dataset.spriteType || 'small';
     const swim=actor.dataset.swim==='1';
     const size=Number(actor.dataset.size) || 32;
-    const zones=swim ? POND : LAND;
+    const zones=swim ? scene.pond : scene.land;
     let x=Number(actor.dataset.x) || 0;
     let y=Number(actor.dataset.y) || 0;
     let frame=Number(actor.dataset.frame) || 0;
@@ -262,6 +266,14 @@ export function reactRanchActor(button) {
 // 떠난 가축은 빼고 새 가축은 넣으며, 이름 · 고른 표시와 당번 동물 · 쪽지는 새 것으로 바꾼다.
 export function syncRanchStage(cur,next) {
   if (!cur || !next) return false;
+  if (cur.dataset?.ranchFacility!==next.dataset?.ranchFacility) {
+    // 시설 이동은 배경과 무대를 함께 바꾼다. 다른 맵의 걷던 좌표를 가져오지 않는다.
+    cur.dataset.ranchFacility=next.dataset.ranchFacility;
+    cur.style.backgroundImage=next.style.backgroundImage;
+    cur.setAttribute('aria-label',next.getAttribute('aria-label'));
+    cur.replaceChildren(...next.children);
+    return true;
+  }
   const actorsOf=stage=>new Map([...stage.querySelectorAll(':scope>[data-ranch-actor]')].map(el=>[el.dataset.ranchActor,el]));
   const curActors=actorsOf(cur), nextActors=actorsOf(next);
   for (const [uid,el] of curActors) if (!nextActors.has(uid)) el.remove();
@@ -295,12 +307,13 @@ export function syncRanchStage(cur,next) {
 
 // ------------------------------------------------------------------ 왼쪽: 방목장 그림
 
-function pastureScene(state,view,pickUid) {
+function pastureScene(state,view,facility,list,pickUid) {
+  const scene=RANCH_SCENES[facility], label=RANCH_FACILITIES[facility].label;
   let land=0, pond=0;
-  const animalNodes=view.animals.map((a,i)=>{
-    const swim=a.species==='duck' && !a.isBaby;
+  const animalNodes=list.map((a,i)=>{
+    const swim=facility==='coop' && a.species==='duck' && !a.isBaby;
     const size=(RANCH_SPRITE_TYPES[a.spriteType] || RANCH_SPRITE_TYPES.small).display;
-    const spots=swim ? POND_SPOTS : LAND_SPOTS;
+    const spots=swim ? scene.pondSpots : scene.landSpots;
     const n=swim ? pond++ : land++;
     const [fx,fy]=spots[n%spots.length];
     // 자리가 모자라 같은 곳에 겹치면 조금씩 비켜 세운다.
@@ -319,14 +332,14 @@ function pastureScene(state,view,pickUid) {
   }).join('');
 
   let dutyCount=0;
-  const petNodes=Object.keys(DUTY_SPOTS).map(zone=>{
+  const petNodes=[facility].map(zone=>{
     const candidates=[...new Set(view.duties[zone] || [])]
       .map(pid=>({pid,entry:animalEntry(state,pid)})).filter(candidate=>candidate.entry);
     dutyCount+=candidates.length;
     const chosen=pickRanchDutyPreview(state,zone,candidates);
     if (!chosen) return '';
     const {pid,entry}=chosen;
-    const [x,y]=DUTY_SPOTS[zone];
+    const [x,y]=scene.dutySpot;
     return `<span class="yard-duty-cat" data-ranch-duty="${h(pid)}" data-ranch-duty-zone="${h(zone)}" style="left:${x}px;top:${y}px;z-index:${y+32}" title="${h(catDisplayName(state,pid)+' · '+RANCH_FACILITIES[zone].label+' 당번 · '+CAT_FAMILIES[entry.family].label)}">
       ${catSprite(entry.sheet,{size:32,pose:'sit'})}
       <span class="cat-nest-name">${h(catDisplayName(state,pid))}</span>
@@ -335,16 +348,16 @@ function pastureScene(state,view,pickUid) {
 
   return `<section class="cat-nest yard-field yard-ranch-scene" aria-label="목장 방목장">
     <div class="cat-nest-scroll">
-      <div class="cat-nest-stage ranch-pasture-stage" style="background-image:url('${YARD_ART}ranch.png')">
+      <div class="cat-nest-stage ranch-pasture-stage" data-ranch-facility="${facility}" role="group" aria-label="${h(label)} 지도" style="background-image:url('${YARD_ART}${scene.image}')">
         ${animalNodes || '<span class="ranch-empty-note">아직 가축이 없다</span>'}
         ${petNodes}
-        <span class="cat-nest-note dossier-mono">가축 ${view.animals.length}마리 · 당번 ${dutyCount}마리</span>
+        <span class="cat-nest-note dossier-mono">${h(label)} · 가축 ${list.length}마리 · 당번 ${dutyCount}마리</span>
       </div>
     </div>
   </section>`;
 }
 
-// ------------------------------------------------------------------ 왼쪽: 시설 걸러 보기 · 가축 타일 · 부화기
+// ------------------------------------------------------------------ 왼쪽: 시설 이동 · 가축 타일 · 부화기
 
 // 생산(새끼는 성장)이 얼마나 찼는지 0~1. 말처럼 생산이 없으면 null.
 function animalProgress(a) {
@@ -358,11 +371,10 @@ const tackLine=a=>a.tack?.bridle && a.tack?.saddle ? '굴레 · 안장' : a.tack
 function herdSection(state,view,facility,pickUid,list) {
   const blocked=Boolean(view.blocked);
   const counts=id=>view.animals.filter(a=>a.facility===id).length;
-  const filterButtons=[`<button type="button" data-act="ranch-facility" data-id="all" aria-pressed="${facility==='all'}">전체 ${view.animals.length}</button>`,
-    ...Object.values(RANCH_FACILITIES).map(f=>{
+  const filterButtons=Object.values(RANCH_FACILITIES).map(f=>{
       const cap=facilityCapacity(state,f.id);
       return `<button type="button" data-act="ranch-facility" data-id="${f.id}" aria-pressed="${facility===f.id}" title="${h(f.hint)}">${h(f.label)} ${cap ? counts(f.id)+'/'+cap : '미건설'}</button>`;
-    })].join('');
+    }).join('');
 
   let side='<span class="yard-head-note">가축을 누르면 오른쪽에서 돌본다</span>';
   const f=RANCH_FACILITIES[facility];
@@ -391,7 +403,7 @@ function herdSection(state,view,facility,pickUid,list) {
   const coopBuilt=(view.builds.coop || 0)>0;
   const coopFull=view.animals.filter(a=>a.facility==='coop').length>=facilityCapacity(state,'coop');
   const inc=view.incubator;
-  const incubator=!coopBuilt ? '' : `<div class="ranch-incubator">
+  const incubator=facility!=='coop' || !coopBuilt ? '' : `<div class="ranch-incubator">
       <b>부화기</b>
       ${inc
         ? `<span>${inc.ready ? '부화 완료!' : '알 부화 중 · '+Math.round(Math.max(0,Math.min(1,1-inc.left/INCUBATE_MIN))*100)+'% ('+h(span(inc.left))+' 남음)'}</span>`
@@ -403,7 +415,7 @@ function herdSection(state,view,facility,pickUid,list) {
     </div>`;
 
   return `<section class="yard-block ranch-herd" aria-label="가축 목록">
-    <h3 class="yard-head"><span class="yard-seg" role="group" aria-label="시설 걸러 보기">${filterButtons}</span><span class="yard-status-gap"></span>${side}</h3>
+    <h3 class="yard-head"><span class="yard-seg" role="group" aria-label="목장 시설 이동">${filterButtons}</span><span class="yard-status-gap"></span>${side}</h3>
     ${tiles ? `<div class="ranch-tiles">${tiles}</div>` : `<p class="yard-empty">${empty}</p>`}
     ${incubator}
   </section>`;
@@ -612,7 +624,7 @@ function codexSection(view,speciesPick='chicken') {
 
 const RANCH_SUBS = ['crew','process','codex'];
 
-export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[],facility='all',selected=null}={}) {
+export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[],facility='coop',selected=null}={}) {
   const view=ranchViewData(state);
   if (!view.open) {
     return `<div class="yard-room"><div class="yard-pane"><p class="yard-notice" data-kind="blocked">목장은 ${RANCH_OPEN_FLOOR}층을 공략하면 열립니다.</p></div></div>`;
@@ -620,8 +632,8 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
   const blocked=Boolean(view.blocked);
   const readyHarvest=view.animals.filter(a=>a.produceReady).length;
   const subKey=RANCH_SUBS.includes(sub) ? sub : 'crew';
-  const facilityKey=RANCH_FACILITIES[facility] ? facility : 'all';
-  const list=facilityKey==='all' ? view.animals : view.animals.filter(a=>a.facility===facilityKey);
+  const facilityKey=sceneKey(facility);
+  const list=view.animals.filter(a=>a.facility===facilityKey);
   // 고른 가축: 고른 것이 목록에 있으면 그것, 없으면 거둘 수 있는 첫 가축 → 목록의 첫 가축.
   const pick=list.find(a=>a.uid===selected) || list.find(a=>a.produceReady) || list[0] || null;
   const subBtn=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" data-act="ranch-sub" data-id="${id}" aria-selected="${subKey===id}">${h(label)}${dot ? '<i class="yard-dot" aria-label="받을 꾸러미 있음"></i>' : ''}</button>`;
@@ -645,7 +657,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
     <div class="yard-pane is-pet-layout is-ranch-layout">
       ${view.blocked ? `<p class="yard-notice" data-kind="blocked">${h(view.blocked)}</p>` : ''}
       <div class="yard-pet-left">
-        ${pastureScene(state,view,pick?.uid)}
+        ${pastureScene(state,view,facilityKey,list,pick?.uid)}
         ${herdSection(state,view,facilityKey,pick?.uid,list)}
       </div>
       <div class="yard-pet-right">
