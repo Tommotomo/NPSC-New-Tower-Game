@@ -222,11 +222,28 @@ html[data-theme="day"] .yard-window {
 .yard-plotbar > button > i > i { display: block; height: 100%; background: var(--sub, #3d6d84); }
 .yard-plotbar > button[data-tone="ready"] > i > i { background: var(--point, #d63f24); }
 .yard-plotbar > button[aria-selected="true"] { border: 1px solid var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .08)); }
-.yard-plot { grid-template-columns: 72px minmax(0, 1fr) 128px; }
-.yard-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.yard-pair .cat-btn { justify-content: center; min-height: 34px; }
-.yard-pair .cat-btn .yard-chip { margin-left: 2px; }
-.yard-seeds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* 고른 밭 칸 카드: [그림 | 정보] → [거두기 | 물 주기] → 밭 전체 [모두 물 주기 | 모두 거두기] */
+.yard-hero.yard-plot { display: flex; flex-direction: column; gap: 10px; }
+.yard-plot-head { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: start; }
+.yard-plot-plus { font: 400 30px/1 var(--dossier-font, inherit); color: rgba(255, 255, 255, .7); }
+.yard-plot-acts, .yard-plot-bulk { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.yard-plot-acts .cat-btn, .yard-plot-bulk .cat-btn { width: 100%; justify-content: center; min-height: 34px; }
+.yard-plot-bulk { padding-top: 10px; border-top: 1px dashed var(--border-hair, rgba(24, 30, 36, .2)); }
+.yard-plot-bulk .cat-btn .yard-chip { margin-left: 2px; }
+.yard-plot-bulk .cat-btn.is-ripe:enabled { border-color: var(--point-border, rgba(214, 63, 36, .45)); color: var(--point-text, #a92a14); }
+.yard-sub-note { margin: 0; font-size: 11px; color: var(--ink-muted, #69737e); }
+.yard-seeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.yard-helpers { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.yard-helper {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 8px;
+  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff);
+}
+.yard-helper > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.yard-helper b { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yard-helper b em { font-style: normal; font-weight: 500; color: var(--ink-secondary, #3f4750); }
+.yard-helper small { font-size: 10.5px; color: var(--ink-muted, #69737e); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yard-helper.is-empty { border-style: dashed; background: none; color: var(--ink-muted, #69737e); }
+.yard-helper .yard-duty-empty { margin: 0; }
 .yard-seed {
   display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 4px 4px; cursor: pointer; text-align: left;
   border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); font: inherit; color: var(--ink-primary, #161a1e);
@@ -285,6 +302,7 @@ html[data-theme="day"] .yard-window {
 /* 멍냥이 방 A안: 좌측(552×336 맵 + 보유 목록) / 우측(선택 동물 카드 + 서브 탭 패널) */
 .yard-pane.is-pet-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .yard-pet-left, .yard-pet-right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.yard-pane.is-pet-layout > .yard-notice { grid-column: 1 / -1; }
 @container (min-width: 820px) {
   .yard-pane.is-pet-layout { grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: 14px 18px; }
 }
@@ -313,10 +331,11 @@ html[data-theme="day"] .yard-window {
 
 /* 창을 좁히면 한 열로 접는다 */
 @container (max-width: 520px) {
-  .yard-hero, .yard-plot { grid-template-columns: 64px minmax(0, 1fr); }
+  .yard-hero, .yard-plot-head { grid-template-columns: 64px minmax(0, 1fr); }
+  .yard-hero-acts.yard-plot-acts { grid-column: auto; }
   .yard-hero-acts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-hero-pair { grid-column: 1 / -1; }
-  .yard-cards, .yard-seeds, .yard-duties ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yard-cards, .yard-duties ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-plotbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .yard-visit { grid-template-columns: 40px minmax(0, 1fr); }
   .yard-visit-acts { grid-column: 1 / -1; justify-content: flex-start; }

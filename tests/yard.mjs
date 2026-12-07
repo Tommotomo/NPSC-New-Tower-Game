@@ -196,6 +196,71 @@ test('the backyard window shows the tabs, four beds and the nest jobs',async()=>
   later(state,24*60);
   assert.match(yardNavBadge(state),/마무리할 일 1개/u);
   assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/data-act="yard-harvest" data-id="0"/u);
+});
+
+test('the garden follows the two-column layout: map, plot tiles and log on the left, plot card and sub tabs on the right',async()=>{
+  const {backyardWindowView}=await import('../dist/ui/yard.js');
+  const {readFileSync}=await import('node:fs');
+  const state=at('tower0');
+  own(state,'cheese','mackerel','calico');
+  state.items[YARD_ZONE_CROPS[0].seed.id]=2;
+  const garden=backyardWindowView(state,{tab:'garden',plot:0});
+  // 왼쪽: 장면 → 밭 칸 타일 → 발치 글, 오른쪽: 고른 칸 카드 → 서브 탭.
+  const left=garden.indexOf('class="yard-pet-left"'), right=garden.indexOf('class="yard-pet-right"');
+  assert.match(garden,/class="yard-pane is-pet-layout is-garden-layout"/u);
+  assert.ok(left>0 && right>left);
+  for (const part of ['yard-garden-scene','class="yard-plotbar"','class="yard-foot"']) {
+    const at=garden.indexOf(part);
+    assert.ok(at>left && at<right,part+' belongs to the left column');
+  }
+  for (const part of ['class="yard-hero yard-plot','class="yard-plot-bulk"','yard-garden-sub','class="yard-seeds"','class="yard-helpers"']) {
+    assert.ok(garden.indexOf(part)>right,part+' belongs to the right column');
+  }
+  // 빈 칸: 그 칸의 단추는 없고 밭 전체 단추만 카드 아래에 붙는다.
+  assert.doesNotMatch(garden,/data-act="yard-harvest" data-id=/u);
+  assert.match(garden,/data-act="yard-water-all" disabled/u);
+  assert.match(garden,/data-act="yard-harvest-all" disabled/u);
+  // 씨앗 주머니가 기본 서브 탭이고, 도우미 쪽은 그려 두되 숨긴다.
+  assert.match(garden,/data-act="yard-sub" data-id="seeds" aria-selected="true">씨앗 주머니 \(1종\)/u);
+  assert.match(garden,/data-act="yard-sub" data-id="helpers" aria-selected="false">텃밭 도우미 \(3\/4\)/u);
+  assert.match(garden,/aria-label="씨앗 주머니">/u);
+  assert.match(garden,/aria-label="텃밭 도우미" hidden>/u);
+  assert.match(garden,/<b>사냥꾼 <em>고등어<\/em><\/b><small>거둘 때 1\/4 확률 \+1개<\/small>/u);
+  assert.match(garden,/<li class="yard-helper is-empty"[^>]*>\s*<span class="yard-duty-empty"[^>]*><\/span>\s*<span><b>길잡이 <em>비어 있음<\/em>/u);
+  const helpers=backyardWindowView(state,{tab:'garden',plot:0,gardenSub:'helpers'});
+  assert.match(helpers,/aria-label="씨앗 주머니" hidden>/u);
+  assert.match(helpers,/aria-label="텃밭 도우미">/u);
+  assert.match(helpers,/data-act="yard-plant" data-id="0" data-seed="item.yard.seed.z01"/u);
+  // 자라는 칸: 물 주기 단추가 앞당겨지는 시간을 알려 주고, 물을 주면 잠긴다.
+  plantSeed(state,0,YARD_ZONE_CROPS[0].seed.id);
+  const growing=backyardWindowView(state,{tab:'garden',plot:0});
+  assert.match(growing,/data-act="yard-water" data-id="0"><span>물 주기 · −6시간<\/span>/u);
+  assert.match(growing,/data-act="yard-water-all"><span>모두 물 주기<\/span><span class="yard-chip">1칸<\/span>/u);
+  waterPlot(state,0);
+  assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/data-act="yard-water" data-id="0" disabled title="오늘은 이미 물을 줬어\."><span>물 주기<\/span>/u);
+  later(state,24*60);
+  assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/class="cat-btn is-ripe" data-act="yard-harvest-all"><span>모두 거두기<\/span><span class="yard-chip" data-tone="point">1칸<\/span>/u);
+  // 탑 안에서는 안내 글이 두 열 위에 걸친다.
+  state.place='tower5';
+  state.tower.activeFloor=5;
+  const blocked=backyardWindowView(state,{tab:'garden',plot:0});
+  assert.ok(blocked.indexOf('class="yard-notice" data-kind="blocked"')<blocked.indexOf('class="yard-pet-left"'));
+  // 창을 다시 그릴 때 텃밭 장면은 그대로 두고 바뀐 곳만 갈아 끼운다.
+  const app=readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
+  assert.match(app,/patchPetRoomSurface\(surface, body\) \|\| patchGardenSurface\(surface, body\)/u);
+  assert.match(app,/action === 'yard-sub'[\s\S]{0,80}gardenSub = id === 'helpers' \? 'helpers' : 'seeds'/u);
+  assert.match(app,/gardenSub,ranchSub/u);
+  const css=readFileSync(new URL('../dist/ui/yard.css',import.meta.url),'utf8');
+  assert.match(css,/\.yard-pane\.is-pet-layout > \.yard-notice \{ grid-column: 1 \/ -1; \}/u);
+  assert.match(css,/\.yard-plot-acts, \.yard-plot-bulk \{ display: grid; grid-template-columns: 1fr 1fr;/u);
+  const d3=readFileSync(new URL('../dist/ui/d3-theme.css',import.meta.url),'utf8');
+  assert.match(d3,/\.yard-pane\.is-pet-layout:has\(>\.yard-notice\)>:is\(\.yard-pet-left,\.yard-pet-right\) \{ grid-row:2 !important; \}/u);
+  assert.match(d3,/\.yard-plots \.yard-plotbar>button\[aria-selected="true"\] \{ border-color:var\(--d3-em\) !important;/u);
+});
+
+test('the lab tab opens after Z02',async()=>{
+  const {backyardWindowView}=await import('../dist/ui/yard.js');
+  const state=at('tower0');
   assert.match(backyardWindowView(state,{tab:'lab'}),/물레방앗골/u);
 });
 

@@ -1,4 +1,5 @@
-// 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 연구실 탭으로 나눈다(A안: 상태 띠 + 장면 + 핵심 카드).
+// 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 목장 · 연구실 탭으로 나눈다.
+// A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 양피지 집중 카드와 서브 탭].
 import {escapeHTML as h} from './shared.js';
 import {animalIcon,catSprite,catWindowView} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa,nestPlayState} from '../game/cats.js';
@@ -8,7 +9,7 @@ import {
 } from '../game/yard.js';
 import {craftRecipesView} from '../game/field-crafting.js';
 import {LAB_PROJECTS} from '../game/lab-data.js';
-import {GARDEN_CROPS,YARD_LAB_FLOOR} from '../game/yard-data.js';
+import {GARDEN_CROPS,WATER_MINUTES,YARD_LAB_FLOOR} from '../game/yard-data.js';
 import {RANCH_OPEN_FLOOR} from '../game/ranch-data.js';
 import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
 import {ranchView} from './ranch.js';
@@ -117,14 +118,33 @@ function dutyCats(state) {
   }).join('');
 }
 
-function plotDetail(state,plot,block) {
-  const off=block ? ` disabled title="${h(block)}"` : '';
+// 텃밭을 거드는 네 성향. 수치는 game/yard.js의 규칙과 같다(물 주기 +3시간, 제철 +6시간, 수확 1/4 덤, 하루 씨앗 1개).
+const GARDEN_HELPERS = [
+  ['fetch','심어 본 씨앗 하루 1개'],
+  ['lap','제철 기간 +6시간'],
+  ['hunter','거둘 때 1/4 확률 +1개'],
+  ['lead','물 주기 성장 +3시간'],
+];
+const LEAD_WATER_MINUTES = 3*60;
+
+// 오른쪽 위 양피지 카드: 고른 밭 칸 + 그 칸의 거두기 · 물 주기 + 밭 전체 일괄 작업.
+function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
   if (!plot) return '';
+  const off=block ? ` disabled title="${h(block)}"` : '';
+  const lead=catDuties(state).lead;
+  const waterGain=span(WATER_MINUTES+(lead ? LEAD_WATER_MINUTES : 0));
+  const bulk=`<div class="yard-plot-bulk" role="group" aria-label="밭 전체">
+      <button type="button" class="cat-btn" data-act="yard-water-all"${off || (waterable ? '' : ' disabled title="물을 줄 칸이 없어."')}><span>모두 물 주기</span>${chip(waterable+'칸')}</button>
+      <button type="button" class="cat-btn${ready ? ' is-ripe' : ''}" data-act="yard-harvest-all"${off || (ready ? '' : ' disabled title="거둘 칸이 없어."')}><span>모두 거두기</span>${chip(ready+'칸',ready ? 'point' : '')}</button>
+    </div>`;
   if (plot.empty) {
-    return `<section class="yard-hero yard-plot" aria-label="${plot.index+1}번 칸">
-      <div class="yard-hero-pic is-soil"></div>
-      <div class="yard-hero-info"><div class="yard-hero-name"><strong>빈 칸</strong><span>${plot.index+1}번 칸</span></div>
-        <p>아래 씨앗 주머니에서 골라 심는다. 물을 주면 하루 한 번 6시간 앞당겨진다.</p></div>
+    return `<section class="yard-hero yard-plot is-empty" aria-label="${plot.index+1}번 칸">
+      <div class="yard-plot-head">
+        <div class="yard-hero-pic is-soil"><span class="yard-plot-plus" aria-hidden="true">+</span></div>
+        <div class="yard-hero-info"><div class="yard-hero-name"><strong>빈 칸</strong><span>${plot.index+1}번 칸</span></div>
+          <p>아래 씨앗 주머니에서 씨앗을 누르면 바로 심는다. 물을 주면 하루 한 번 ${h(waterGain)} 앞당겨진다.</p></div>
+      </div>
+      ${bulk}
     </section>`;
   }
   const crop=plot.crop;
@@ -133,17 +153,20 @@ function plotDetail(state,plot,block) {
     : `다 자라기까지 ${h(span(plot.left))}`+(plot.wateredToday ? ' · 오늘 물 줌' : '');
   const reward=plot.ready && plot.inSeason ? '제철에 거두면 '+(crop.kind==='food' ? josa(crop.ripeName,'이','가')+' 되고' : '1개를 더 거두고')+' 씨앗도 돌아온다' : crop.origin+' · '+crop.use;
   return `<section class="yard-hero yard-plot" aria-label="${plot.index+1}번 칸">
-    <div class="yard-hero-pic is-soil">${cropSprite(crop,plot.stage,'is-big')}</div>
-    <div class="yard-hero-info">
-      <div class="yard-hero-name"><strong>${h(crop.name)}</strong><span>${plot.index+1}번 칸</span></div>
-      <p>${line}</p>
-      <span class="yard-progress" aria-hidden="true"><i style="width:${Math.round(plot.progress*100)}%"></i></span>
-      <p class="is-muted">${h(reward)}</p>
+    <div class="yard-plot-head">
+      <div class="yard-hero-pic is-soil">${cropSprite(crop,plot.stage,'is-big')}</div>
+      <div class="yard-hero-info">
+        <div class="yard-hero-name"><strong>${h(crop.name)}</strong><span>${plot.index+1}번 칸</span></div>
+        <p>${line}</p>
+        <span class="yard-progress" aria-hidden="true"><i style="width:${Math.round(plot.progress*100)}%"></i></span>
+        <p class="is-muted">${h(reward)}</p>
+      </div>
     </div>
-    <div class="yard-hero-acts">
+    <div class="yard-hero-acts yard-plot-acts">
       <button type="button" class="cat-btn is-primary" data-act="yard-harvest" data-id="${plot.index}"${off || (plot.ready ? '' : ' disabled title="아직 자라는 중이야."')}><span>거두기</span></button>
-      <button type="button" class="cat-btn" data-act="yard-water" data-id="${plot.index}"${off || (plot.canWater ? '' : ` disabled title="${plot.ready ? '다 자랐어.' : '오늘은 이미 물을 줬어.'}"`)}><span>물 주기</span></button>
+      <button type="button" class="cat-btn" data-act="yard-water" data-id="${plot.index}"${off || (plot.canWater ? '' : ` disabled title="${plot.ready ? '다 자랐어.' : '오늘은 이미 물을 줬어.'}"`)}><span>물 주기${plot.canWater ? ' · −'+h(waterGain) : ''}</span></button>
     </div>
+    ${bulk}
   </section>`;
 }
 
@@ -158,53 +181,115 @@ function plotBar(plots,pick) {
   }).join('')}</div>`;
 }
 
-function seedSection(state,plot,block) {
+// 서브 탭 1 · 씨앗 주머니. 빈 칸을 골랐을 때만 심을 수 있다.
+function seedPanel(state,plot,block) {
   const bag=seedBag(state);
   const canPlant=plot?.empty && !block;
   const hint=plot?.empty ? (plot.index+1)+'번 칸에 심는다' : '빈 칸을 고르면 심을 수 있다';
   const list=bag.length ? `<div class="yard-seeds">${bag.map(({crop,count})=>`<button type="button" class="yard-seed" data-act="yard-plant" data-id="${plot?.index ?? 0}" data-seed="${h(crop.seedId)}"${canPlant ? '' : ` disabled title="${h(block || hint)}"`}>
       ${cropSprite(crop,'item','is-small')}<span><b>${h(crop.name)} ×${count}</b><small>${h(span(crop.grow)+' · '+crop.use)}</small></span></button>`).join('')}</div>`
     : '<p class="yard-empty">씨앗이 없다 · 탑의 층 첫 공략과 채집에서 줍는다.</p>';
-  return `<section class="yard-block" aria-label="씨앗 주머니">
-    <h3 class="yard-head">씨앗 주머니 ${chip(bag.length+'종')}<span class="yard-head-note">· ${h(hint)}</span></h3>${list}
-  </section>`;
+  return {count:bag.length,html:`<p class="yard-sub-note">${h(hint)}</p>${list}`};
 }
 
-function gardenView(state,selected) {
+// 서브 탭 2 · 텃밭 도우미. 방 동물 가운데 네 성향을 맡은 아이와 그 효과.
+function helperPanel(state) {
+  const duties=catDuties(state);
+  const filled=GARDEN_HELPERS.filter(([family])=>duties[family]).length;
+  const cells=GARDEN_HELPERS.map(([family,effect])=>{
+    const cat=duties[family];
+    return `<li class="yard-helper${cat ? '' : ' is-empty'}" title="${h(cat ? DUTY_TEXT[family] : '이 성향의 고양이나 강아지를 방에 두면 맡는다')}">
+      ${cat ? animalIcon(cat.sheet,{size:24}) : '<span class="yard-duty-empty" aria-hidden="true"></span>'}
+      <span><b>${h(CAT_FAMILIES[family].label)} <em>${h(cat ? cat.name : '비어 있음')}</em></b><small>${h(effect)}</small></span>
+    </li>`;
+  }).join('');
+  return {filled,html:`<p class="yard-sub-note">성향마다 정이 가장 높은 방 동물이 맡는다</p><ul class="yard-helpers">${cells}</ul>`};
+}
+
+function gardenView(state,selected,sub='seeds') {
   const plots=gardenPlots(state);
   const pick=plots[selected] ? selected : 0;
   const block=yardBlock(state);
   const growing=plots.filter(plot=>!plot.empty);
-  const off=block ? ` disabled title="${h(block)}"` : '';
   const seasonal=growing.filter(plot=>plot.ready && plot.inSeason).length, ready=growing.filter(plot=>plot.ready).length;
   const fetch=fetchState(state);
   const log=yardLog(state).slice(0,6);
   const waterable=growing.filter(plot=>plot.canWater).length;
+  const seeds=seedPanel(state,plots[pick],block), helpers=helperPanel(state);
+  const subKey=sub==='helpers' ? 'helpers' : 'seeds';
   return `<div class="yard-room yard-garden">
     <div class="yard-status">
       ${seasonal ? chip('제철 '+seasonal,'point') : ''}${ready-seasonal ? chip('다 자람 '+(ready-seasonal),'point') : ''}${growing.length-ready ? chip('자라는 중 '+(growing.length-ready),'sub') : ''}${plots.length-growing.length ? chip('빈 칸 '+(plots.length-growing.length)) : ''}
       <span class="yard-status-gap"></span>
       ${fetch.hidden ? '' : `${animalIcon(fetch.duty.sheet,{size:16})}<button type="button" class="cat-btn is-mini" data-act="yard-fetch"${fetch.ok ? '' : ` disabled title="${h(fetch.reason)}"`}><span>${h(josa(fetch.duty.name,'이','가'))} 물어 온 씨앗</span></button>`}
     </div>
-    <div class="yard-pane">
+    <div class="yard-pane is-pet-layout is-garden-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
-      <section class="cat-nest yard-field yard-garden-scene" aria-label="텃밭">
-        <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}garden.png')">
-          ${plots.map(plot=>bedMarkup(plot,pick)).join('')}
-          ${dutyCats(state)}
-        </div></div>
-      </section>
-      ${plotBar(plots,pick)}
-      ${plotDetail(state,plots[pick],block)}
-      <div class="yard-pair">
-        <button type="button" class="cat-btn" data-act="yard-water-all"${off || (waterable ? '' : ' disabled')}><span>모두 물 주기</span>${chip(waterable+'칸')}</button>
-        <button type="button" class="cat-btn" data-act="yard-harvest-all"${off || (ready ? '' : ' disabled')}><span>모두 거두기</span>${chip(ready+'칸',ready ? 'point' : '')}</button>
+      <div class="yard-pet-left">
+        <section class="cat-nest yard-field yard-garden-scene" aria-label="텃밭">
+          <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}garden.png')">
+            ${plots.map(plot=>bedMarkup(plot,pick)).join('')}
+            ${dutyCats(state)}
+          </div></div>
+        </section>
+        <section class="yard-block yard-plots" aria-label="밭 칸 현황">
+          <h3 class="yard-head">밭 칸 현황 ${chip(plots.length+'칸')}<span class="yard-head-note">· 칸을 누르면 오른쪽에서 돌본다</span></h3>
+          ${plotBar(plots,pick)}
+        </section>
+        ${log.length ? `<details class="yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}
+        <p class="yard-foot">${tendingRemotely(state) ? '탑 밖이라 뒤뜰 관리인에게 맡긴다' : (state.place === 'tower0' ? '0층 뒤뜰에서 직접 돌본다' : '내 집 뒤뜰에서 직접 돌본다')} · 턴과 시간은 들지 않는다</p>
       </div>
-      ${seedSection(state,plots[pick],block)}
-      ${log.length ? `<details class="yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}
-      <p class="yard-foot">${tendingRemotely(state) ? '탑 밖이라 뒤뜰 관리인에게 맡긴다' : (state.place === 'tower0' ? '0층 뒤뜰에서 직접 돌본다' : '내 집 뒤뜰에서 직접 돌본다')} · 턴과 시간은 들지 않는다</p>
+      <div class="yard-pet-right">
+        ${plotDetail(state,plots[pick],block,{waterable,ready})}
+        <section class="yard-pet-subpanel yard-garden-sub" aria-label="씨앗 주머니와 텃밭 도우미">
+          <div class="yard-pet-subtabs" role="tablist" aria-label="텃밭 보조 정보">
+            <button type="button" class="yard-pet-subtab" role="tab" data-act="yard-sub" data-id="seeds" aria-selected="${subKey==='seeds'}">씨앗 주머니 (${seeds.count}종)</button>
+            <button type="button" class="yard-pet-subtab" role="tab" data-act="yard-sub" data-id="helpers" aria-selected="${subKey==='helpers'}">텃밭 도우미 (${helpers.filled}/${GARDEN_HELPERS.length})</button>
+          </div>
+          <div class="yard-pet-subbody" role="tabpanel" aria-label="씨앗 주머니"${subKey==='seeds' ? '' : ' hidden'}>${seeds.html}</div>
+          <div class="yard-pet-subbody" role="tabpanel" aria-label="텃밭 도우미"${subKey==='helpers' ? '' : ' hidden'}>${helpers.html}</div>
+        </section>
+      </div>
     </div>
   </div>`;
+}
+
+// 텃밭이 이미 열려 있고 밭 칸 수와 자리에 앉은 동물이 같으면 장면(.cat-nest)을 그대로 두고 바뀐 칸만 갈아 끼운다.
+// 칸을 고르거나 서브 탭을 바꿀 때 지도가 깜빡이지 않고, 누른 단추의 초점과 창 스크롤도 그대로 남는다.
+export function patchGardenSurface(surface,html) {
+  if (!surface || typeof document==='undefined') return false;
+  const curStage=surface.querySelector('.yard-garden .yard-garden-scene .cat-nest-stage');
+  if (!curStage) return false;
+  const tpl=document.createElement('template');
+  tpl.innerHTML=html;
+  const nextStage=tpl.content.querySelector('.yard-garden .yard-garden-scene .cat-nest-stage');
+  if (!nextStage || curStage.children.length!==nextStage.children.length) return false;
+  if (Boolean(surface.querySelector('.yard-pane>.yard-notice'))!==Boolean(tpl.content.querySelector('.yard-pane>.yard-notice'))) return false;
+  const active=document.activeElement;
+  const focusKey=active && surface.contains(active) && active.dataset?.act
+    ? `[data-act="${active.dataset.act}"]`+(active.dataset.id!==undefined ? `[data-id="${CSS.escape(active.dataset.id)}"]` : '')+(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')
+    : '';
+  const focusZone=active?.closest?.('.cat-nest,.yard-plotbar,.yard-pet-right,.yard-status,.yard-tabs');
+  const zoneKey=focusZone ? '.'+[...focusZone.classList].find(name=>['cat-nest','yard-plotbar','yard-pet-right','yard-status','yard-tabs'].includes(name)) : '';
+  const nextChildren=[...nextStage.children];
+  [...curStage.children].forEach((cur,index)=>{
+    const next=nextChildren[index];
+    if (cur.outerHTML!==next.outerHTML) cur.replaceWith(next);
+  });
+  const swap=sel=>{
+    const cur=surface.querySelector(sel), nxt=tpl.content.querySelector(sel);
+    if (cur && nxt) cur.replaceWith(nxt);
+    else if (cur) cur.remove();
+    else if (nxt) return false;
+    return true;
+  };
+  if (!['.yard-log','.yard-foot'].every(swap)) return false;
+  swap('.yard-tabs');
+  swap('.yard-status');
+  swap('.yard-plots');
+  swap('.yard-pet-right');
+  if (focusKey && !surface.contains(document.activeElement)) (surface.querySelector(zoneKey+' '+focusKey) || surface.querySelector(focusKey))?.focus({preventScroll:true});
+  return true;
 }
 
 const STAT_ORDER = ['STR','DEX','INT','VIT','WIS','LUK'];
@@ -294,9 +379,9 @@ function labView(state,zonePick) {
   </div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
-  const body=tab==='garden' ? gardenView(state,plot)
+  const body=tab==='garden' ? gardenView(state,plot,gardenSub)
     : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked})
       : tab==='lab' ? labView(state,zone)
         : catWindowView(state,{selected,tab:list,extra:dutySection(state),species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
