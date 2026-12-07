@@ -363,7 +363,7 @@ export function catVisiting(state,id,minutes=nowMinutes(state)) {
 }
 
 // 떠돌이. 안전한 곳에 때(6시간)마다 정해진 확률로 한 마리가 나타난다. 이름·생김새·재주는 그때 정해지고,
-// 데려오지 않으면 때가 바뀔 때 떠난다. 그림자(붉은 눈) 털은 드물다.
+// 데려오지 않으면 때가 바뀔 때 떠난다. 종은 반반, 외형은 그림자 털까지 전체 목록에서 균등하게 뽑는다.
 export const STRAY_CHANCE = Object.freeze({town:30,floor:10});
 function strayKind(state) {
   if (insideRoom(state)) return null;
@@ -376,6 +376,21 @@ function strayLabel(state) {
   const floor=placeFloor(state);
   return floor ? floor+'층에 잠시 들른 떠돌이' : '지나가던 떠돌이';
 }
+
+// 같은 만남은 다시 그려도 유지하되, 속성마다 비트를 섞어 독립적으로 뽑는다.
+// FNV의 하위 비트를 그대로 나머지 연산하면 종과 외형·이름 등의 홀짝이 묶인다.
+function strayIndex(key, part, count) {
+  const ceiling=0x100000000-(0x100000000%count);
+  for (let attempt=0;;attempt++) {
+    let value=hashSeed(key+'/traits-v2/'+part+'/'+attempt);
+    value=Math.imul(value^(value>>>16),0x85ebca6b);
+    value=Math.imul(value^(value>>>13),0xc2b2ae35);
+    value=(value^(value>>>16))>>>0;
+    // 나누어떨어지지 않는 끝 구간은 다시 뽑아 목록 앞쪽의 확률이 높아지는 것도 막는다.
+    if (value<ceiling) return value%count;
+  }
+}
+
 export function strayHere(state,minutes=nowMinutes(state)) {
   const c=cats(state);
   if (!c?.owned.length || !nestOpen(state)) return null;
@@ -386,14 +401,13 @@ export function strayHere(state,minutes=nowMinutes(state)) {
   if (roll('here')%100>=STRAY_CHANCE[kind]) return null;
   const id='s'+roll('id').toString(36).padStart(6,'0');
   if (own(state,id)) return null;
-  const species=roll('species')%2 ? 'dog' : 'cat';
-  const sheets=SPECIES[species].sheets, plainSheets=sheets.filter(name=>!name.endsWith('Void'));
-  const rare=roll('void')%12===0;
-  const pool=rare ? sheets.filter(name=>name.endsWith('Void')) : plainSheets;
+  const pick=(part,values)=>values[strayIndex(key,part,values.length)];
+  const species=pick('species',['cat','dog']);
+  const sheets=SPECIES[species].sheets;
   const names=STRAY_NAMES[species];
-  return strayEntry(id,{species,sheet:species+'/'+pool[roll('sheet')%pool.length],name:names[roll('name')%names.length],
-    skill:CATS[roll('skill')%CATS.length].id,temper:STRAY_TEMPERS[roll('temper')%STRAY_TEMPERS.length],
-    food:STRAY_FOODS[roll('food')%STRAY_FOODS.length].id},strayLabel(state));
+  return strayEntry(id,{species,sheet:species+'/'+pick('sheet',sheets),name:pick('name',names),
+    skill:pick('skill',CATS).id,temper:pick('temper',STRAY_TEMPERS),
+    food:pick('food',STRAY_FOODS).id},strayLabel(state));
 }
 
 const ownsSpecies = (state,species)=>Boolean(cats(state)?.owned.some(rec=>animalEntry(state,rec.id)?.species===species));
