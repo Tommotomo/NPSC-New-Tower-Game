@@ -665,11 +665,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-window :is(.atlas-do
   color:var(--d3-em); border-bottom-color:var(--d3-em); background:transparent;
 }
 
-/* 뒤뜰: 디오라마에 주황 모서리 액자 */
+/* 뒤뜰: 탭 아래 내용 전체를 감싸던 외곽선(.yard-room outline)은 없앴다. 디오라마 액자는 장면 쪽 모서리 장식이 맡는다. */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :is(.yard-tabs,.cat-tabs)[role="tablist"] { border:0; border-bottom:1px solid var(--d3-ls); background:transparent; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :is(.yard-scene,.yard-diorama,.cat-room,.yard-room) {
-  position:relative; outline:1px solid var(--d3-ln); outline-offset:5px; border-radius:0;
-}
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-list>li { margin:0; min-width:0; }
