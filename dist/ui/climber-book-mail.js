@@ -61,10 +61,10 @@ function formatDayIndex(state, dayIndex) {
 }
 
 function senderAvatar(name, kind, cls = 'cb-mail-avatar', state = null, size = 's') {
-  if (kind === 'fixed') {
+  if (kind === 'fixed' || kind === 'special') {
     return `<span class="${cls}">${npcPortrait(name, state, {size})}</span>`;
   }
-  const sealCls = kind === 'special' ? 'is-special' : 'is-seal';
+  const sealCls = 'is-seal';
   const char = String(name || '편').replace(/^0층\s*/u, '')[0] || '편';
   return `<span class="${cls} ${sealCls}">${h(char)}</span>`;
 }
@@ -251,7 +251,7 @@ export function envelopeLook(m) {
 }
 
 function envelopeStampFace(m) {
-  if (m.fromKind === 'fixed') return npcPortrait(m.from, null, {size: 'm'});
+  if (m.fromKind === 'fixed' || m.fromKind === 'special') return npcPortrait(m.from, null, {size: 'm'});
   if (m.fromKind === 'institution' || m.kind === 'notice' || m.kind === 'institution_letter') {
     return `<span class="cb-env-stamp-mark">${BRAND_MARK_SVG.replace(' d3-only', '')}</span>`;
   }

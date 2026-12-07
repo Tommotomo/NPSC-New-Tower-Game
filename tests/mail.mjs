@@ -688,4 +688,22 @@ test('10. UI renders IV 편지함 without exposing model names, keeps III 인연
   // Free-text intent detection
   const intent = detectWriteMailIntent(s, '남라온에게 편지를 쓴다');
   assert.ok(intent && intent.recipient === '남라온');
-}));
+});
+
+test('11. tower special NPCs render silhouette bust portraits in compose card, inbox list, and envelope stamp', () => {
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  meetTowerNpc(s, 'NPC02', '울바', 12);
+
+  const composeHtml = bookPageFour(s, {mailUI: {mode: 'compose', compose: {group: 'special', to: '울바'}}});
+  assert.match(composeHtml, /cb-recip-card-face[^]*?assets\/portraits\/s\/npc-r02\.webp/);
+
+  const sent = composeMail(s, {to: '울바', toKind: 'special', text: '대피소에서 마신 따뜻한 차가 아직도 기억에 남습니다.'}).entry;
+  s.clock.elapsedMinutes = sent.arriveAt + 72 * 60;
+  syncMailState(s);
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+  assert.ok(reply);
+
+  const envHtml = bookPageFour(s, {mailUI: {box: 'inbox', mode: 'read', selectedId: reply.id}});
+  assert.match(envHtml, /cb-mail-avatar[^]*?assets\/portraits\/s\/npc-r02\.webp/);
+  assert.match(envHtml, /cb-env-stamp-face[^]*?assets\/portraits\/m\/npc-r02\.webp/);
+});

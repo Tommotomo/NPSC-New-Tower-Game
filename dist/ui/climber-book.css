@@ -1273,9 +1273,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-transit-row>span { color:var(--t2); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   & .cb-transit-row>b { font-family:var(--num); font-weight:500; font-size:14px; color:var(--t1); white-space:nowrap; }
   & .cb-transit-row>b.is-em { color:var(--em); font-family:var(--ui); font-size:12px; font-weight:600; }
-  & .cb-mail-side>.cb-kraft { margin:auto 2px 4px 2px; padding:38px 20px 24px 24px; }
+  & .cb-mail-side>.cb-kraft { margin:auto 2px 4px 2px; padding:98px 22px 32px 24px; min-height:304px; }
   & .cb-mail-side>.cb-kraft h3 { font-size:15.5px; }
-  & .cb-mail-side>.cb-kraft li { font-size:11.5px; margin-top:8px; }
+  & .cb-mail-side>.cb-kraft li { font-size:11.5px; margin-top:10px; }
 }
 @media (max-width:1320px) {
   html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book .cb-page-mail { grid-template-columns:308px minmax(400px,1fr) 276px; column-gap:22px; }
