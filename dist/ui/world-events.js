@@ -33,6 +33,7 @@ function ticks(card) {
 function tags(card) {
   return '<span class="news-tag" data-category="'+h(card.category)+'">'+h(card.categoryLabel)+'</span>'+
     '<span class="news-tag is-temper" data-temper="'+h(card.temper.id)+'" title="'+h(card.temper.note)+'">'+h(card.temper.label)+'</span>'+
+    (card.isHomeCity ? '<span class="news-tag is-home">내 주거 도시</span>' : '')+
     (card.seasonal ? '<span class="news-tag is-season">절기 · '+h(card.season)+'</span>' : '')+
     (card.far ? '<span class="news-tag is-far">먼 소식</span>' : '')+
     (card.here ? '<span class="news-tag is-here">이곳</span>' : '');

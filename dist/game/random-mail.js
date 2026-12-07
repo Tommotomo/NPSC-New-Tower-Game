@@ -17,6 +17,7 @@ import {TOWER_FLOORS, TOWER_ZONES} from './tower-db-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {catById} from './cat-data.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
+import {homeCitySpec} from './home-city.js';
 
 const DAY = 24 * 60;
 const CATCH_UP_DAYS = 3;
@@ -95,6 +96,7 @@ export function randomMailFacts(state, now = state?.clock?.elapsedMinutes ?? 0) 
   if ((state?.log || []).some(line => line?.combatTactic?.crisis)) flags.add('rescued');
   if ((state?.tower?.clearedFloors || []).some(fl => ZONE_BOSS_FLOORS.has(fl))) flags.add('zoneClear');
   if ((state?.field?.mail?.outbox || []).some(o => o.fromPlace === 'fourways' && o.sentAt !== null)) flags.add('sentFourways');
+  if (homeCitySpec(state)) flags.add('home');
   return {
     floor: highest,
     visited,
@@ -157,6 +159,11 @@ export function randomMailVars(state, facts, {outpostName = '길드 우편함', 
   if (facts.jobId && JOB_NAME.has(facts.jobId)) vars.직업 = JOB_NAME.get(facts.jobId);
   const cat = ownedCatName(state);
   if (cat) vars.고양이 = cat;
+  const home = homeCitySpec(state);
+  if (home) {
+    vars.주거도시 = home.cityName;
+    vars.거처 = home.dwelling;
+  }
   return vars;
 }
 

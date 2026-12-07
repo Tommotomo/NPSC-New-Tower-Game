@@ -10,6 +10,7 @@
 // - 여파: 결말이 난 뒤 7일 동안 그곳 둘러보기에 여파 기척이 나온다. 수락하지 않은 사건도 남긴다.
 import {adventureDay, advanceWorldClock, worldTime} from './world-clock.js';
 import {placeById} from './data.js';
+import {isHomeCity} from './home-city.js';
 import {formatMoney} from './currency.js';
 import {effectiveStat} from './stat-growth.js';
 import {STAT_FIELDS} from './stat-fields.js';
@@ -541,6 +542,7 @@ function card(state, book, event, day, label, ledger) {
     rumors: Math.min(RUMORS_TO_FORESEE, progress?.rumors || 0), foreseen: (progress?.rumors || 0) >= RUMORS_TO_FORESEE,
     reward: {coins: archetype.coins, xp: WORLD_EVENT_STAGE_XP * 2 + WORLD_EVENT_RESOLVE_XP, evidenceXp: WORLD_EVENT_EVIDENCE_XP},
     overdue: event.status === 'accepted' && day > event.endDay,
+    isHomeCity: isHomeCity(state, event.place),
   };
 }
 

@@ -19,6 +19,7 @@ import {inSpecialRoom,specialRoomActions} from './special-rooms.js';
 import {districtActions,districtEventBlock,districtGoFor,EVENT_DISTRICTS,exitDistrict} from './districts.js';
 import {registerTownStories} from './town-standing.js';
 import {catActions,noteCatEncounter} from './cats.js';
+import {homeCityActions} from './home-city.js';
 import {awardNpcXp} from './npc-progression.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
 import {shareNpcExperience} from './npc-rewards.js';
@@ -566,6 +567,7 @@ function options(state) {
   for (const move of districtActions(state)) available.push([move.id,move]);
   for (const left of leftCampActions(state)) available.push([left.id,left]);
   for (const cat of catActions(state)) available.push([cat.id,cat]);
+  for (const home of homeCityActions(state)) available.push([home.id,home]);
   for (const activity of npcGrowthActions(state)) available.push([activity.id,activity]);
   for (const crossing of towerCastEncounters(state)) available.push([crossing.id,crossing]);
   for (const recovery of recoveryActions(state)) available.push([recovery.id,recovery]);

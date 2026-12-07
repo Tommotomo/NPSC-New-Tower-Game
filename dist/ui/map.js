@@ -8,6 +8,7 @@ import {travelExits,visitedTravelRoute} from '../game/travel-exits.js';
 import {hiddenPlace,visibleExits} from '../game/place-access.js';
 import {worldEventPlaces} from '../game/world-events.js';
 import {randomMailMapMarks} from '../game/random-mail.js';
+import {homeCityId} from '../game/home-city.js';
 
 const signposts = new Set(['hall','bellgate','tower0','forestEntrance']);
 const rpFocusPlaces = new Set(['bellgate','redforge','sailport','floodgarden','orchardfold','tower0','forestEntrance']);
@@ -157,28 +158,29 @@ function districtBranch(list, x, picked) {
   ).join('') + '</span>';
 }
 
-function mapPins(places, current, visited, selected, target, readonly, points, top, height = artSize.height - top, sideRooms = new Map(), roomPick = false, districtsOf = () => [], districtPick = null, npcRooms = new Map(), npcRoomPick = false, bells = new Map()) {
+function mapPins(places, current, visited, selected, target, readonly, points, top, height = artSize.height - top, sideRooms = new Map(), roomPick = false, districtsOf = () => [], districtPick = null, npcRooms = new Map(), npcRoomPick = false, bells = new Map(), homeCity = null) {
   return places.filter(place => points[place.id]).map(place => {
     const [x, y] = points[place.id];
     const regional = points !== trainingPoints;
     const { key, label } = pinState(place, current, visited, regional);
     const chosen = place.id === selected;
     const isTarget = Boolean(target && place.id === target && place.id !== current);
+    const isHome = Boolean(homeCity && place.id === homeCity);
     const region = place.region?.split(' · ')[0] || '연습층';
     const room = sideRooms.get(place.towerFloor);
     const npcRoom = npcRooms.get(place.towerFloor);
     const districts = chosen ? districtsOf(place.id) : [];
     const bell = bells.get(place.id);
-    const title = [place.name, regional ? region : '', label, room ? '곁방 · '+room.title : '', npcRoom ? '주민 자리 · '+npcRoom.title : '', districts.length ? '구역 '+districts.length+'곳' : '', bell ? (bell.kind === 'mail' ? '편지 표시 · ' : bell.kind === 'active' ? '참여 중인 소식 · ' : '새 소식 · ')+bell.title : '', isTarget ? '목표 지점' : '', chosen ? (readonly ? '열람 중' : '선택됨') : ''].filter(Boolean).join(' · ');
+    const title = [place.name, isHome ? '내 주거 도시' : '', regional ? region : '', label, room ? '곁방 · '+room.title : '', npcRoom ? '주민 자리 · '+npcRoom.title : '', districts.length ? '구역 '+districts.length+'곳' : '', bell ? (bell.kind === 'mail' ? '편지 표시 · ' : bell.kind === 'active' ? '참여 중인 소식 · ' : '새 소식 · ')+bell.title : '', isTarget ? '목표 지점' : '', chosen ? (readonly ? '열람 중' : '선택됨') : ''].filter(Boolean).join(' · ');
     const position = `left:${(x / artSize.width * 100).toFixed(3)}%;top:${((y-top) / height * 100).toFixed(3)}%`;
     return renderButton({
       action: 'pick',
-      className: 'floor-map__pin' + (isTarget ? ' is-target' : ''),
+      className: 'floor-map__pin' + (isTarget ? ' is-target' : '') + (isHome ? ' is-home' : ''),
       attrs: `data-id="${escape(place.id)}" aria-pressed="${chosen}" aria-label="${escape(title)}" title="${escape(title)}" data-state="${key}" style="${position}"`,
       contentHTML: `${key === 'here' ? '<span class="beacon-diamond" aria-hidden="true"></span>' : ''}` +
         `${isTarget ? '<span class="floor-map__target-bang dossier-mono" aria-hidden="true">!</span>' : ''}` +
         `${bell ? `<span class="floor-map__bell is-${bell.kind}" aria-hidden="true">${bell.kind === 'mail' ? '?' : icon('bell')}</span>` : ''}` +
-        `<span class="floor-map__node-plate"><i class="floor-map__node-notch" aria-hidden="true"></i><span class="floor-map__caption">${escape(place.name)}</span>${sideRoomBranch(room, place, x, roomPick && chosen && room?.known)}${npcRoomBranch(npcRoom, x, npcRoomPick && chosen && npcRoom?.known, Boolean(room))}${districtBranch(districts, x, districtPick)}</span>`,
+        `<span class="floor-map__node-plate"><i class="floor-map__node-notch" aria-hidden="true"></i><span class="floor-map__caption">${isHome ? '⌂ ' : ''}${escape(place.name)}</span>${sideRoomBranch(room, place, x, roomPick && chosen && room?.known)}${npcRoomBranch(npcRoom, x, npcRoomPick && chosen && npcRoom?.known, Boolean(room))}${districtBranch(districts, x, districtPick)}</span>`,
     });
   }).join('');
 }
@@ -287,7 +289,7 @@ export function findMapMatch(places, query) {
   }) || null;
 }
 
-function mapList(places, current, visited, selected, target, readonly, regional, search = '', sideRooms = new Map(), npcRooms = new Map(), bells = new Map()) {
+function mapList(places, current, visited, selected, target, readonly, regional, search = '', sideRooms = new Map(), npcRooms = new Map(), bells = new Map(), homeCity = null) {
   const raw = String(search ?? '').trim();
   const floorMatch = /^(\d{1,3})\s*층?$/u.exec(raw);
   const needle = raw.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
@@ -304,10 +306,11 @@ function mapList(places, current, visited, selected, target, readonly, regional,
     const chosen = place.id === selected;
     const isCur = place.id === current;
     const isTarget = Boolean(target && place.id === target && !isCur);
+    const isHome = Boolean(homeCity && place.id === homeCity);
     const room = sideRooms.get(place.towerFloor);
     const npcRoom = npcRooms.get(place.towerFloor);
     const bell = bells.get(place.id);
-    const floorTag = (place.region || '연습층') + (room ? ' · 곁방 '+room.label : '') + (npcRoom ? ' · 자리 '+npcRoom.label : '') + (bell ? ' · '+(bell.kind === 'mail' ? '편지 표시' : bell.kind === 'active' ? '참여 중인 소식' : '새 소식') : '');
+    const floorTag = (isHome ? '⌂ 내 주거 도시 · ' : '') + (place.region || '연습층') + (room ? ' · 곁방 '+room.label : '') + (npcRoom ? ' · 자리 '+npcRoom.label : '') + (bell ? ' · '+(bell.kind === 'mail' ? '편지 표시' : bell.kind === 'active' ? '참여 중인 소식' : '새 소식') : '');
     const stateCode = isCur ? 'HERE' : visited.includes(place.id) ? 'VISITED' : place.signposted ? '이정표' : 'NEW';
     return renderButton({
       action: 'pick',
@@ -403,14 +406,16 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const section = (key, content, active) => '<div class="floor-map__panel" id="' + base + '-panel-' + key +
     '" role="tabpanel" aria-labelledby="' + base + '-tab-' + key + '"' +
     (active ? '' : ' hidden') + '>' + content + '</div>';
+  const homeCity = state ? homeCityId(state) : null;
   const graphic = '<div class="floor-map__viewport" tabindex="0" aria-label="' + mapName + '. 지도를 끌어 이동하거나 지점을 눌러 선택할 수 있어.">' +
     '<div class="floor-map__world" style="--map-zoom:' + scale + ';--map-y-zoom:' + (scale * height / artSize.height) + '"><div class="floor-map__art">' +
     '<svg class="floor-map__routes" viewBox="0 '+top+' '+artSize.width+' '+height+'" preserveAspectRatio="none" aria-hidden="true">' +
     floorGuides(places, points) + routes(places, current, visited, selected, points, state && mapTravelPlan(state,places,selected).path) + '</svg>' +
-    mapPins(places, current, visited, selected, target, readonly, points, top, height, sideRooms, roomPick, districtsOf, districtPick, npcRooms, npcRoomPick, bells) +
+    mapPins(places, current, visited, selected, target, readonly, points, top, height, sideRooms, roomPick, districtsOf, districtPick, npcRooms, npcRoomPick, bells, homeCity) +
     '</div></div></div><div class="floor-map__bottom"><div class="floor-map__key dossier-mono" aria-label="지도 기호">' +
     '<span><i class="diamond key-dot is-here"></i><span class="d3-hide">현재</span><span class="d3-only">지금</span></span><span><i class="diamond key-dot is-target"></i>목표</span>' +
     '<span><i class="diamond key-dot is-visited"></i><span class="d3-hide">방문</span><span class="d3-only">다녀온 곳</span></span>' +
+    (homeCity ? '<span>⌂ 거처</span>' : '') +
     (sideRooms.size ? '<span><i class="floor-map__key-door" aria-hidden="true"></i>곁방</span>' : '') +
     (npcRooms.size ? '<span><i class="floor-map__key-npc" aria-hidden="true"></i>주민 자리</span>' : '') +
     (districtsOf(selected).length ? '<span><i class="floor-map__key-district" aria-hidden="true"></i>구역</span>' : '') + '</div>' + mapControls(scale, minZoom) + '</div>';
@@ -420,7 +425,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
     (readonly ? '' : '<button type="button" class="floor-map__wide d3-only" data-act="open-panel" data-id="map" data-map-wide="1" aria-haspopup="dialog" aria-controls="map-dialog" aria-label="지도 크게 보기" title="지도 크게 보기"><span class="floor-map__wide-text">넓게 ↗</span><svg class="floor-map__wide-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5H13.5V6.5M6.5 13.5H2.5V9.5M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>') +
     '<strong class="dossier-stamp is-sub d3-hide" data-map-zone><span class="sr-only">현재 구역 </span>'+escape(currentZone)+'</strong><div class="floor-map__head-controls">' + tabs + hereBtn + '</div></header>' +
     navBar + directions + section('map', inList ? '' : graphic, !inList) +
-    section('list', inList ? mapList(places, current, visited, selected, target, readonly, regional, search, sideRooms, npcRooms, bells) : '', inList) +
+    section('list', inList ? mapList(places, current, visited, selected, target, readonly, regional, search, sideRooms, npcRooms, bells, homeCity) : '', inList) +
     '</section>';
 }
 

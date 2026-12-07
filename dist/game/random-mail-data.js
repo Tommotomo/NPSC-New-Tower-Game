@@ -42,6 +42,7 @@ import {NEWS_MAIL} from './random-mail/news.js';
 import {BILL_MAIL} from './random-mail/bill.js';
 import {POSTCARD_MAIL} from './random-mail/postcard.js';
 import {ANIMAL_MAIL} from './random-mail/animal.js';
+import {HOME_MAIL} from './random-mail/home.js';
 
 export const RANDOM_MAIL_VERSION = 1;
 
@@ -69,6 +70,7 @@ export const RANDOM_MAIL_CATEGORIES = Object.freeze({
   bill: {id: 'bill', label: '고지서', stamp: '독촉', weight: 4, cooldownDays: 30, paper: '도장 칸이 있는 납작한 용지'},
   postcard: {id: 'postcard', label: '엽서', stamp: '엽서', weight: 9, cooldownDays: 20, paper: '한쪽에 그림이 있는 빳빳한 엽서'},
   animal: {id: 'animal', label: '동물 우편', stamp: '발자국', weight: 3, cooldownDays: 14, paper: '종이인지 잎사귀인지 모를 것'},
+  home: {id: 'home', label: '이웃 소식', stamp: '이웃', weight: 8, cooldownDays: 14, paper: '문틈에 끼워 두던 익숙한 편지지'},
 });
 
 export const RANDOM_MAIL_ALWAYS_VARS = Object.freeze(['등반자', '거점', '장소', '날씨', '요일', '계절', '날짜', '월', '번호']);
@@ -77,6 +79,8 @@ export const RANDOM_MAIL_GUARDED_VARS = Object.freeze({
   구역: 'minFloor',
   직업: 'job',
   고양이: 'cat',
+  주거도시: 'home',
+  거처: 'home',
 });
 
 // {날씨} 빈칸에 넣을 말. worldWeather(state).id → 「○○ 날」 꼴.
@@ -147,6 +151,7 @@ export const RANDOM_MAIL_TEMPLATES = Object.freeze([
   ...BILL_MAIL,
   ...POSTCARD_MAIL,
   ...ANIMAL_MAIL,
+  ...HOME_MAIL,
 ]);
 
 export const RANDOM_MAIL_BY_ID = new Map(RANDOM_MAIL_TEMPLATES.map(t => [t.id, t]));
@@ -301,6 +306,7 @@ function guardSatisfied(template, guard) {
   if (guard === 'minFloor') return Number(when.minFloor) >= 1;
   if (guard === 'job') return when.hasJob === true || (Array.isArray(when.job) && when.job.length > 0);
   if (guard === 'cat') return Array.isArray(when.flag) && when.flag.includes('cat');
+  if (guard === 'home') return Array.isArray(when.flag) && when.flag.includes('home');
   return false;
 }
 

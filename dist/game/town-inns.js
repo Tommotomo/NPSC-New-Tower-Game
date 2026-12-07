@@ -3,6 +3,7 @@ import {changePlayResource,playResource} from './play-resources.js';
 import {healAllCompanions,injuredCompanions} from './party-health.js';
 import {adventureDay,restPlan,WAKE_HOURS} from './world-clock.js';
 import {applyInnDiscount,partyAffinityPerks} from './affinity-perks.js';
+import {applyHomeRestBonuses,homeCitySpec,homeDwellingInn,isAtHomeCity} from './home-city.js';
 
 export const TOWN_INNS = Object.freeze({
   bellgate: Object.freeze({
@@ -167,7 +168,12 @@ export function townInn(placeId) {
 }
 
 // 여관이 없는 마을은 날마다 다른 집이 손님을 재운다(민박). 이름·소개·서술이 그날의 집으로 바뀐다.
+// 주거 도시에 머물 때는 자기 거처가 여관을 대신해 무료 휴식과 생활 혜택을 제공한다.
 export function innForToday(state) {
+  if (isAtHomeCity(state)) {
+    const home = homeDwellingInn(state);
+    if (home) return home;
+  }
   const inn = townInn(state?.place);
   if (!inn?.hosts?.length) return inn;
   const host = inn.hosts[adventureDay(state.clock) % inn.hosts.length];
@@ -207,11 +213,18 @@ export function innStayPreview(state, hour = 8) {
   const wind = trail?.wind || 0;
   const companions = injuredCompanions(state);
   const perks = partyAffinityPerks(state);
+  const isHome = Boolean(inn.isHome);
   const hasVipPass = Boolean(state.field?.facilities?.includes('vip-inn'));
-  const innPerks = hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
-  const pricing = applyInnDiscount(inn.price, innPerks);
+  const homeSpec = isHome ? homeCitySpec(state) : null;
+  const homeFocus = Boolean(homeSpec && ['cleanse-mp', 'tea-focus', 'underground-focus'].includes(homeSpec.perkKind));
+  const innPerks = isHome
+    ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
+    : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
+  const pricing = isHome
+    ? {price: 0, basePrice: 0, discount: 0, free: true, by: {name: '내 거처', stage: '주거 도시'}}
+    : applyInnDiscount(inn.price, innPerks);
   const slowDay = slowStayNight(state);
-  const focusBonus = Boolean(innPerks.innMorningFocus) || slowDay;
+  const focusBonus = Boolean(innPerks.innMorningFocus) || slowDay || homeFocus;
   const coins = state.field?.coins ?? 0;
   const affordable = coins >= pricing.price;
   const blocked = state.pendingReply
@@ -219,9 +232,12 @@ export function innStayPreview(state, hour = 8) {
     : !affordable
       ? `숙박비 ${formatMoney(pricing.price)}이 부족해 (보유 ${formatMoney(coins)}).`
       : '';
-  const needsRecovery = hpGain > 0 || mpGain > 0 || fatigue > 0 || wet > 0 || wind > 0 || companions.length > 0 || (focusBonus && !state.field?.focused);
+  const needsRecovery = isHome || hpGain > 0 || mpGain > 0 || fatigue > 0 || wet > 0 || wind > 0 || companions.length > 0 || (focusBonus && !state.field?.focused);
   return {
     inn,
+    isHome,
+    homePerkTitle: inn.perkTitle || '',
+    homePerkSummary: inn.perkSummary || '',
     price: pricing.price,
     basePrice: pricing.basePrice,
     free: Boolean(pricing.free),
@@ -229,7 +245,7 @@ export function innStayPreview(state, hour = 8) {
     discountBy: pricing.by,
     focusBonus,
     slowDay,
-    focusBy: innPerks.innMorningFocus ? innPerks.innBy : slowDay ? {name: '느린 하루', stage: '마을'} : null,
+    focusBy: innPerks.innMorningFocus ? innPerks.innBy : homeFocus ? {name: homeSpec.perkTitle, stage: '주거 도시'} : slowDay ? {name: '느린 하루', stage: '마을'} : null,
     hour: wakeHour,
     wake,
     plan,
@@ -250,9 +266,14 @@ export function applyInnStay(state, {hour = 8} = {}) {
   if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마쳐 줘.');
   if (!WAKE_HOURS.includes(hour)) throw Error('다음 날 일어날 시각은 04:00, 06:00, 08:00 중에서 선택해 줘.');
   const perks = partyAffinityPerks(state);
+  const isHome = Boolean(inn.isHome);
   const hasVipPass = Boolean(state.field?.facilities?.includes('vip-inn'));
-  const innPerks = hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
-  const pricing = applyInnDiscount(inn.price, innPerks);
+  const innPerks = isHome
+    ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
+    : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
+  const pricing = isHome
+    ? {price: 0, basePrice: 0, discount: 0, free: true, by: {name: '내 거처', stage: '주거 도시'}}
+    : applyInnDiscount(inn.price, innPerks);
   const coins = state.field?.coins ?? 0;
   if (coins < pricing.price) throw Error(`숙박비 ${formatMoney(pricing.price)}이 부족해.`);
   const plan = restPlan(state, {kind: 'rest-until-morning', hour});
@@ -283,6 +304,9 @@ export function applyInnStay(state, {hour = 8} = {}) {
     focusGranted = !state.field.focused;
     state.field.focused = true;
   }
+  const wakeDay = adventureDay(state.clock, (state.clock?.elapsedMinutes ?? 0) + plan.minutes);
+  const homeBonus = isHome ? applyHomeRestBonuses(state, {wakeDay}) : {notes: [], focusGranted: false, dinnerPeople: []};
+  if (homeBonus.focusGranted) focusGranted = true;
   const notes = [];
   if (hpGain > 0) notes.push(`HP +${hpGain} 완전 회복`);
   if (mpGain > 0) notes.push(`MP +${mpGain} 완전 회복`);
@@ -295,16 +319,20 @@ export function applyInnStay(state, {hour = 8} = {}) {
     notes.push(focusGranted ? `${byName} 기상 보너스 · 다음 판정 집중(+1)` : `${byName} 기상 · 집중 유지`);
   }
   if (slowDay && !innPerks.innMorningFocus) notes.push(focusGranted ? '느린 하루 · 떠나지 않고 맞은 두 번째 아침 · 다음 판정 집중(+1)' : '느린 하루 · 집중 유지');
+  for (const line of homeBonus.notes) notes.push(line);
   if (!notes.length) notes.push('컨디션 양호 · 완전 휴식');
 
   return {
     inn,
+    isHome,
+    wakeDay,
+    dinnerPeople: homeBonus.dinnerPeople,
     price: pricing.price,
     basePrice: pricing.basePrice,
     discount: pricing.discount,
     discountBy: pricing.by,
     focusGranted,
-    focusBonus: Boolean(innPerks.innMorningFocus) || slowDay,
+    focusBonus: Boolean(innPerks.innMorningFocus) || slowDay || homeBonus.focusGranted,
     slowDay,
     hour,
     wake,

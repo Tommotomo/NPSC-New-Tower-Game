@@ -3,6 +3,7 @@ import {placeById} from './data.js';
 import {adventureDay} from './world-clock.js';
 import {formatMoney} from './currency.js';
 import {applyEnhanceCoinDiscount, partyAffinityPerks} from './affinity-perks.js';
+import {homePerksForState} from './home-city.js';
 import {masterworkGearById, permanentStatBonus} from './specialty-catalog.js';
 import {weaponStockById} from './weapon-stock-catalog.js';
 import {gearBaseStats} from './gear-base-stats.js';
@@ -163,7 +164,7 @@ export function enhanceOptionsForItem(state, item) {
   if (!item?.wearSlot || item.wearSlot === 'stone') return [];
   const current = state.field?.enhancements?.[item.id]?.level || 0;
   const pending = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.' : '';
-  const perks = partyAffinityPerks(state);
+  const perks = homePerksForState(state, partyAffinityPerks(state));
   const hasBench = Boolean(state.field?.facilities?.includes('private-bench'));
   const enhancePerks = hasBench
     ? {
@@ -269,7 +270,7 @@ export function floorOreVein(state) {
   const hasHammer = (state.items?.['item.field.hammer'] || 0) > 0;
   const luckBase = (state.player?.sheet?.stats?.LUK || 0) + (state.career?.statGrowth?.allocated?.LUK || 0) + equipmentStatBonus(state, 'LUK');
   const bonusYield = hasHammer || luckBase >= 14 ? 1 : 0;
-  const perks = partyAffinityPerks(state);
+  const perks = homePerksForState(state, partyAffinityPerks(state));
   const {primary,secondary,affinitySecondaryGuaranteed,secondaryGuaranteed}=floorDeposits(floor,day,perks);
   const affinityPrimaryBonus = perks.miningPrimaryBonus || 0;
   const bonusReasons = [

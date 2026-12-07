@@ -42,6 +42,7 @@ import {restoreChronicle} from './chapter-memory.js';
 import {validCombatSupplyReceipt} from './combat-supplies.js';
 import {restoreFloorRoutes,validFloorRoutes,validStagedFloorRoutes} from './floor-routes.js';
 import {stageCityEncounter} from './city-exploration.js';
+import {homeTravelSavedMinutes,initialHomeState,noteHomeMovement,restoreHomeState,validHomeState} from './home-city.js';
 export { PRESETS, PLACES, COMPANION, PRACTICE };
 
 const VERSION = 1;
@@ -87,9 +88,11 @@ function newSlot(profile, place, discovered, explorePick=place) {
   const player = createPlayerProfile(profile,uid());
   const now = new Date().toISOString();
   const id = uid();
+  const initialDiscovered = player.homeCity && !discovered.includes(player.homeCity)
+    ? [...discovered, player.homeCity] : discovered;
   const state = {
     version: VERSION, id, revision: 0, createdAt: now, updatedAt: now, clock: initialWorldClock(now),
-    player, place, visited: [place], discovered, career:initialCareer({player}),
+    player, home: initialHomeState(player.homeCity, 0), place, visited: [place], discovered: initialDiscovered, career:initialCareer({player}),
     encounter:null, companion:null, partyMembers:[], scenePeople:[], collaborators:[], items: { [PRACTICE.rewardId]: 0 }, turn: 0, completed: false,
     practice: { id: PRACTICE.id, prepared: false, attempts: 0 }, field: initialField(), tower: initialTower(id),
     log: [], ui: {
@@ -184,7 +187,7 @@ function isValidState(s) {
     && hasPlace(s.place) && Array.isArray(s.visited) && s.visited.every(hasPlace) && s.visited.includes(s.place)
     && Array.isArray(s.discovered) && s.discovered.every(hasPlace) && s.visited.every(id => s.discovered.includes(id))
     && validPartyName(s.companion) && validPartyName(s.encounter) && validPartyRoster(s) && whole(s.items?.[PRACTICE.rewardId])
-    && validField(s) && validCareer(s) && validTower(s) && validCombatRules(s) && validRelationshipTrust(s) && validRecoveryState(s) && validSchedules(s) && validFloorRoutes(s) && s.tower.activeFloor === (placeById[s.place].towerFloor ?? null)
+    && validField(s) && validCareer(s) && validTower(s) && validHomeState(s) && validCombatRules(s) && validRelationshipTrust(s) && validRecoveryState(s) && validSchedules(s) && validFloorRoutes(s) && s.tower.activeFloor === (placeById[s.place].towerFloor ?? null)
     && PLACES.every(p => p.towerFloor == null || s.visited.includes(p.id) === s.tower.exploredFloors.includes(p.towerFloor))
     && whole(s.turn) && typeof s.completed === 'boolean' && s.practice?.id === PRACTICE.id
     && typeof s.practice.prepared === 'boolean' && whole(s.practice.attempts)
@@ -212,7 +215,7 @@ function validAffinityCheckpoint(state) {
 }
 
 const CHECKPOINT_ROOTS = new Set([
-  'player','career','place','clock','encounter','companion','partyMembers','scenePeople',
+  'player','home','career','place','clock','encounter','companion','partyMembers','scenePeople',
   'collaborators','visited','discovered','items','completed','practice','field','tower','affinityCheckpoint',
 ]);
 
@@ -290,6 +293,7 @@ function restoreState(state) {
   if (state?.version === VERSION) {
     restoreWorldClock(state);
     restorePlayerProfile(state.player);
+    restoreHomeState(state);
     if (!Object.hasOwn(state,'encounter') && state.companion === COMPANION.name) {
       state.encounter = null;
       state.partyMembers = [COMPANION.name];
@@ -517,7 +521,10 @@ export function setLocation(state, placeId, {arriving=false,via=null}={}) {
   }
   enterFieldFloor(state,floor);
   // 다른 장소로 옮기면 마을 안 구역에서 나온다. 지도에서 구역을 골랐으면 도착한 뒤 다시 들어간다.
-  if (state.place !== placeId) exitDistrict(state);
+  if (state.place !== placeId) {
+    exitDistrict(state);
+    noteHomeMovement(state, state.place, placeId);
+  }
   state.tower.activeFloor = floor;
   if (state.career?.npcGrowth?.battle && state.career.npcGrowth.battle.floor!==floor) {
     const {battle,...ledger}=state.career.npcGrowth;
@@ -573,19 +580,21 @@ export function moveTo(state, placeId, {commanded = false} = {}) {
   }
   const pathDelay = directFast ? 0 : pathDelayMinutes(place.id,placeId,visitedRoute,worldTime(state).hour);
   // 바람말에서 빌린 말은 바깥 마을 사이 긴 길을 절반으로 줄인다. 줄어든 시간은 이동 기록에 남긴다.
+  const baseTrip = travelMinutes(place.id,placeId,visitedRoute);
   const horseSaved = directFast ? 0 : horseSavedMinutes(state,place.id,placeId,visitedRoute);
+  const homeSaved = directFast ? 0 : homeTravelSavedMinutes(state,place.id,placeId,Math.max(0,baseTrip - horseSaved));
   setLocation(state,placeId,{arriving:true,via});
   const horseReturned = returnHiredHorse(state);
   state.turn += 1;
-  advanceWorldClock(state,travelMinutes(place.id,placeId,visitedRoute)+pathDelay-horseSaved);
+  advanceWorldClock(state,Math.max(1,baseTrip+pathDelay-horseSaved-homeSaved));
   state.field.revision += 1;
   const route = visitedRoute.length ? visitedRoute.map(id=>placeById[id].name) :
     [place.name,via && placeById[via].name,placeById[placeId].name].filter(Boolean);
   const ascent = placeById[placeId].towerFloor > 0 &&
     (place.ascentTo === placeId || (place.id === 'tower0' && placeId === 'tower1'));
   addLine(state, 'system', route.join(' → ') + (directFast ? ' · 빠른 이동' : '') + (pathDelay ? ` · 안개 낀 낮길 +${pathDelay}분` : '')
-    + (horseSaved ? ` · 말을 타고 -${horseSaved}분` : '') + (horseReturned ? ' · '+horseReturned : ''),
-    {departurePeople,npcParticipants:[...travellingParty(state)],...(pathDelay ? {pathDelayMinutes:pathDelay} : {}),...(horseSaved ? {horseSavedMinutes:horseSaved} : {}),...(directFast
+    + (horseSaved ? ` · 말을 타고 -${horseSaved}분` : '') + (homeSaved ? ` · 단골길 -${homeSaved}분` : '') + (horseReturned ? ' · '+horseReturned : ''),
+    {departurePeople,npcParticipants:[...travellingParty(state)],...(pathDelay ? {pathDelayMinutes:pathDelay} : {}),...(horseSaved ? {horseSavedMinutes:horseSaved} : {}),...(homeSaved ? {homeSavedMinutes:homeSaved} : {}),...(directFast
     ? {rpFastTravel:true} : visitedRoute.length
     ? {travelRoute:visitedRoute} : ascent ? {ascentParty:[...state.partyMembers]} : {})});
   finishArrival(state,firstVisits,arrival);

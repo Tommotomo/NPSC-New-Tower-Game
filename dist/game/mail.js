@@ -11,6 +11,7 @@ import {partyRoster, travellingParty} from './party.js';
 import {adventureDay, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {canaanSecretStage, canaanUnlocked} from './canaan.js';
+import {homeCitySpec, isHomeCity} from './home-city.js';
 import {giftBlockForTarget, resolveGiftPresentation} from './gift-system.js';
 import {giftBonusForItem} from './field-crafting.js';
 import {isReservedExpeditionReward} from './expedition.js';
@@ -1211,6 +1212,19 @@ function processInstitutionMail(state, now) {
         `종루 소식 「${line.worldEvent.title || line.worldEvent.id}」 결말 등재 확인`,
         [`종루 소식 결말에 참여해 주어 감사하다`, ...(bonus ? [bonus] : [])]
       );
+      if (isHomeCity(state, line.place) && !line.worldEvent.late) {
+        const home = homeCitySpec(state);
+        pushInst(
+          'council',
+          `home-world:${line.worldEvent.id}`,
+          `${home.cityName} 이웃 감사 인사 — 「${line.worldEvent.title || line.worldEvent.id}」`,
+          [`자기 주거 도시(${home.cityName})의 일에 앞장서 주어 이웃들이 감사 인사를 전한다`],
+          [
+            `${home.dwelling}에 사시는 ${playerName} 님께, 우리 ${home.cityName}의 일(「${line.worldEvent.title || line.worldEvent.id}」)에 발 벗고 나서 주셔서 이웃들을 대표해 깊이 감사드립니다.`,
+            '동네 일이 무사히 매듭지어져 골목 모두가 한숨 놓았습니다. 다음에 거처로 돌아오실 때 따뜻한 차라도 꼭 한 잔 나누고 싶습니다.',
+          ]
+        );
+      }
     }
   }
 

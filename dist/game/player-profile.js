@@ -1,6 +1,7 @@
 import {PRESETS} from './data.js';
 import {traitProfile} from './job-aptitude.js';
 import {STAT_FIELDS} from './stat-fields.js';
+import {readHomeCity} from './home-city.js';
 export {STAT_FIELDS};
 
 export const PROFILE_FIELDS = [
@@ -141,6 +142,7 @@ export function createPlayerProfile(input,id) {
   player.traits=traitProfile(player.bio);
   const affiliation=readAffiliation(input.affiliation);
   if (affiliation) player.affiliation=affiliation;
+  player.homeCity=readHomeCity(input.homeCity,{affiliation,enforceCreationRule:true});
   return player;
 }
 
@@ -153,6 +155,7 @@ export function restorePlayerProfile(player) {
   if (!Object.hasOwn(player,'presetId')) player.presetId=null;
   if (!Object.hasOwn(player,'aliases')) player.aliases=[];
   if (!Object.hasOwn(player,'avatar')) player.avatar='';
+  if (!Object.hasOwn(player,'homeCity')) player.homeCity=null;
   if (typeof player.bio==='string') player.traits=traitProfile(player.bio);
   const empty=emptyPlayerSheet();
   if (!Object.hasOwn(player,'sheet')) player.sheet=empty;
@@ -179,6 +182,9 @@ export function validPlayerProfile(player,turn) {
   if (Object.hasOwn(player,'bodyAvatar') && !validAvatar(player.bodyAvatar)) return false;
   if (Object.hasOwn(player,'affiliation')) {
     try { if (!readAffiliation(player.affiliation)) return false; } catch { return false; }
+  }
+  if (Object.hasOwn(player,'homeCity') && player.homeCity !== null) {
+    try { if (!readHomeCity(player.homeCity)) return false; } catch { return false; }
   }
   const {sheet,aliases}=player;
   return isRecord(sheet) && SHEET_FIELDS.every(({key,maxLength})=>typeof sheet[key]==='string' && sheet[key].length<=maxLength)

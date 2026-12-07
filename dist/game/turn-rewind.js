@@ -2,7 +2,7 @@ import {validateRecord,restoreRecord} from './engine.js';
 import {pruneChronicleAfterTurn} from './chapter-memory.js';
 
 const DOMAIN_FIELDS = [
-  'player', 'career', 'place', 'clock', 'encounter', 'companion',
+  'player', 'home', 'career', 'place', 'clock', 'encounter', 'companion',
   'partyMembers', 'scenePeople', 'collaborators', 'visited', 'discovered',
   'items', 'completed', 'practice', 'field', 'tower', 'affinityCheckpoint',
 ];

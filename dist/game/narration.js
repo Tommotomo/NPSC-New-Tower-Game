@@ -59,6 +59,7 @@ import {advanceWorldClock, alignNarratedSceneDate, calendarDayIndex, formatWorld
 import {syncCharacterLevel,getJobView} from './job-system.js';
 import { CAMPAIGN_OPENING, campaignOpeningTitle } from './campaign-opening.js';
 import {catPromptContext} from './cats.js';
+import {homePromptContext} from './home-city.js';
 
 
 const narrativeRole = role => role === 'gm' || role === 'companion';
@@ -458,6 +459,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     location: { name: here.name, region:here.region || '선택 연습 · 연습층', description: here.description, ...(inDistrict(state) ? {district: inDistrict(state).name} : {}), adjacent: travelExits(state).map(id => placeById[id].name) },
     ...(!sheetInquiry ? {floor:floorSceneContext(state),...(survey ? {discoveryAtlas:activeTowerPromptContext(state)} : {})} : {}),
     ...(!sheetInquiry && catPromptContext(state) ? {cat:catPromptContext(state)} : {}),
+    ...(!sheetInquiry && homePromptContext(state) ? {homeCity:homePromptContext(state)} : {}),
     ...(mapInquiry ? {knownPlaces:state.discovered.map(id=>({name:placeById[id].name,visited:state.visited.includes(id)}))} : {}),
     progress: expedition ? {activeFloor:state.tower.activeFloor,observed:state.tower.observedFloors.includes(state.tower.activeFloor),
       cleared:state.tower.clearedFloors.includes(state.tower.activeFloor),...(mapInquiry ? {observedFloors:state.tower.observedFloors,clearedFloors:state.tower.clearedFloors} : {})}

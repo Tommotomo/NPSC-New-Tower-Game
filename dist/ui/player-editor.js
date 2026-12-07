@@ -1,5 +1,6 @@
 import {selectField, selectValue} from './select-field.js';
 import {CANAAN_POSTS, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, readAvatar} from '../game/player-profile.js';
+import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
 import {openingHook} from '../game/opening-hooks.js';
 import {CAMPAIGN_OPENING} from '../game/campaign-opening.js';
 import {startPartyControls, readPartyStart} from './party-controls.js';
@@ -349,6 +350,30 @@ function affiliationField(player) {
     '<p class="affiliation-hint">가나안 간부는 눈마루 뒤 아지트와 그리로 가는 길을 알고, 모세·미리암·카인과 동료 사이(직속 윗사람과는 조금 더 가까이)로 시작해.</p></fieldset>';
 }
 
+function homeCityHintText(cityId) {
+  const spec = cityId && HOME_CITIES[cityId];
+  if (!spec) return '거처를 정하지 않고 떠돌아도 불이익은 없어. 플레이 중 원하는 도시에서 무료로 첫 거처를 정할 수도 있어.';
+  const note = spec.requiresCanaan ? ' (시작 시 가나안 간부 소속 필요)' : '';
+  return `${spec.cityName} · ${spec.dwelling}${note} — 무료 휴식·집밥의 여운·단골 우대 + 고유 혜택(${spec.perkTitle}): ${spec.perkSummary}`;
+}
+
+function homeCityField(player) {
+  const value = typeof player.homeCity === 'string' && HOME_CITIES[player.homeCity] ? player.homeCity : '';
+  const byGroup = group => HOME_CITY_LIST.filter(c => c.group === group).map(c => ({
+    value: c.id,
+    label: `${c.cityName} · ${c.dwelling}${c.requiresCanaan ? ' (가나안 전용)' : ''}`,
+  }));
+  const options = [
+    {value:'', label:'정해 둔 거처 없음 (떠돌이)'},
+    {label:'탑 인접 핵심 4도시', options:byGroup('core')},
+    {label:'바깥 10마을', options:byGroup('outer')},
+    {label:'특수 3마을', options:byGroup('special')},
+  ];
+  return '<fieldset class="party-picker affiliation-picker"><legend>주거 도시 (거처)</legend>'+
+    '<div class="vx-entry-field player-question"><span>주거 도시</span>'+selectField({name:'homeCity',label:'주거 도시',options,value})+'</div>'+
+    '<p class="affiliation-hint" data-home-city-hint>'+h(homeCityHintText(value))+'</p></fieldset>';
+}
+
 function createForm(player) {
   const fields = keys => keys.map(key=>directField(player,key)).join('');
   const section = (summary,content) => renderDisclosure({summary,className:'player-answer-group',
@@ -361,7 +386,7 @@ function createForm(player) {
       section('인물 소개와 인연',fields(['description','appearance','personality','speech','background','relationships','notes'])+avatarFields(player))+
       section('이능과 생체 형질',fields(['ability','abilityDetail','bio']))+
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
-    '</div>'+startPartyControls(player)+affiliationField(player)+
+    '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+
     '<p class="builder-feedback" role="status" aria-live="polite" hidden></p>'+
     '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn',label:'종문성에서 시작'})+'</div></form>';
 }
@@ -410,6 +435,8 @@ function playerDraft(form) {
     next.partyCustom = read('partyCustom');
     const affiliation = form.querySelector('[name="affiliation"]');
     next.affiliation = affiliation ? selectValue(affiliation) || null : null;
+    const homeCity = form.querySelector('[name="homeCity"]');
+    next.homeCity = homeCity ? selectValue(homeCity) || null : null;
   }
   return next;
 }
@@ -600,6 +627,10 @@ export function bindPlayerEditor(root,{changed}) {
         target.setCustomValidity(error.message);
       }
     }
+    if (target.name === 'homeCity') {
+      const hint = form.querySelector('[data-home-city-hint]');
+      if (hint) hint.textContent = homeCityHintText(selectValue(target));
+    }
     update(form);
   }
   root.addEventListener('input',capture);
@@ -659,7 +690,13 @@ export function playerAnswers(player, level) {
       const value = fieldValue(player,key);
       return [labelFor(basicFields.get(key) || sheetFields.get(key)),key === 'gender' && !value ? '미설정' : value];
     });
-    if (group.key === 'basic') rows.unshift(['레벨',level]);
+    if (group.key === 'basic') {
+      rows.unshift(['레벨',level]);
+      if (player.homeCity && HOME_CITIES[player.homeCity]) {
+        const home = HOME_CITIES[player.homeCity];
+        rows.push(['주거 도시', `${home.cityName} · ${home.dwelling} (${home.perkTitle})`]);
+      }
+    }
     if (group.key === 'stats') {
       for (const item of STAT_FIELDS) rows.push([item.key+' · '+item.label+' 기본값',player.sheet?.stats?.[item.key]]);
       for (const item of RESOURCE_FIELDS) rows.push([item.label,player.sheet?.resources?.[item.key]]);

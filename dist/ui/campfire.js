@@ -114,8 +114,14 @@ export function chooseInnStay(button, state) {
     const compText = info.companions.map(c => `${c.name} ${c.current}→${c.maximum}`).join(', ');
     recoveryRows.push(`<li><span>동행자 회복</span><strong class="dossier-mono is-gain">${h(compText)}</strong></li>`);
   }
+  if (info.isHome) {
+    recoveryRows.push(`<li><span>주거 도시 혜택</span><strong class="dossier-mono is-gain">집밥의 여운 (환경 피로 경감)</strong></li>`);
+    if (info.homePerkTitle) {
+      recoveryRows.push(`<li><span>${h(info.homePerkTitle)}</span><strong class="dossier-mono is-gain">${h(info.homePerkSummary)}</strong></li>`);
+    }
+  }
   if (info.focusBonus) {
-    const byName = info.focusBy?.stage === '시설'
+    const byName = info.focusBy?.stage === '시설' || info.focusBy?.stage === '주거 도시'
       ? info.focusBy.name
       : info.focusBy?.name
         ? `${info.focusBy.name} ${info.focusBy.stage || '연인'}`
@@ -135,10 +141,10 @@ export function chooseInnStay(button, state) {
       : '';
   const origPriceHTML = info.discount > 0 ? `<s class="inn-price-orig">${h(info.basePrice)}</s> ` : '';
   const priceDisplay = info.free ? '<strong class="dossier-mono">무료</strong>' : renderMoney(info.price);
-  const submitLabel = info.free ? '숙박하기 · 무료' : `숙박하기 · 동화 ${info.price}닢`;
+  const submitLabel = info.isHome ? '거처에서 쉬기 · 무료' : info.free ? '숙박하기 · 무료' : `숙박하기 · 동화 ${info.price}닢`;
 
   modal.innerHTML = `<form method="dialog">
-    ${popupHead({titleId:'inn-title',code:'INN',titleHTML:h(info.inn.name),closeLabel:'여관 닫기',closeAttrs:'data-dialog-close'})}
+    ${popupHead({titleId:'inn-title',code:info.isHome ? 'HOME' : 'INN',titleHTML:h(info.isHome ? '내 거처 · '+info.inn.name : info.inn.name),closeLabel:'휴식 창 닫기',closeAttrs:'data-dialog-close'})}
     <div class="campfire-body">
     <p class="inn-flavor">${h(info.inn.flavor)}</p>
     <div class="inn-cost-row">

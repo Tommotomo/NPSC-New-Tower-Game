@@ -6,6 +6,7 @@ import {expeditionEncounter,sideExpeditionEncounter,recordExpeditionEncounter,ne
 import {wearSlot} from './equipment.js';
 import {recoveryAction} from './item-recovery.js';
 import {catMealBonus} from './cats.js';
+import {homeCampMealBonus} from './home-city.js';
 import {gatheringSites} from './region-encounters.js';
 import {forestSideScenes} from './forest-encounters.js';
 import {worldWeather} from './world-clock.js';
@@ -132,9 +133,16 @@ export function applyFloorReward(s,item) {
   if (!a || a.blocked || !(s.items[item.id]>0)) throw Error(a?.blocked || '지금 사용할 수 없는 층 보상이야.');
   if (a.kind==='eat') {
     s.items[item.id]--;
-    const bonus=catMealBonus(s);
+    const catBonus=catMealBonus(s);
+    const homeBonus=homeCampMealBonus(s);
+    const bonus=catBonus+homeBonus;
     const gained=changePlayResource(s,'hp',a.gain+bonus);
-    return {text:campMeal.name+'을 먹었다. HP '+gained+' 회복.'+(bonus && gained>a.gain ? ' 고양이가 곁에서 골골거려 더 푹 쉬었다 (+'+(gained-a.gain)+').' : '')};
+    const extraNote=bonus && gained>a.gain
+      ? (catBonus && homeBonus ? ' 고양이와 가마 불씨 덕에 더 푹 쉬었다 (+'+(gained-a.gain)+').'
+        : homeBonus ? ' 숯메 가마 불씨 덕에 더 따뜻하게 먹었다 (+'+(gained-a.gain)+').'
+        : ' 고양이가 곁에서 골골거려 더 푹 쉬었다 (+'+(gained-a.gain)+').')
+      : '';
+    return {text:campMeal.name+'을 먹었다. HP '+gained+' 회복.'+extraNote};
   }
   if (a.kind==='craft') {
     s.items[item.id]--;

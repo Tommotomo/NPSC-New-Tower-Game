@@ -16,6 +16,8 @@ import {bagEquipmentControl, equipmentPanel, itemChoiceControls} from './equipme
 import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
 import {supplyChoiceControls} from './dungeon-supply-controls.js';
 import {bookPageFour} from './climber-book-mail.js';
+import {HOME_CITY_SET, homeCitySpec, isAtHomeCity, morningBuffSummary, settleHomeState} from '../game/home-city.js';
+import {townStanding} from '../game/town-standing.js';
 
 const TAB_SIGILS = {status:'stat', quest:'quest', bag:'bag', job:'job', gear:'gear', mail:'mail'};
 const tabs = [
@@ -320,18 +322,37 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
   const statSumHTML = statSumVal !== null ? `${themeLabel('SUM // ', '합계 ')}${gameNumber('stat:sum', statSumVal)}` : themeLabel('UNRECORDED', '미기록');
 
   const perkBuffs = model.affinityPerks?.activeSummaryLines || [];
+  const homeSpec = state ? homeCitySpec(state) : null;
+  const homeMorning = state ? morningBuffSummary(state) : '';
+  const atHome = state ? isAtHomeCity(state) : false;
   const conditions = [
     ...model.effects.map((eff, i) => `<span class="split-tag sub"><span class="split-tag-k">${themeLabel('BUFF', '효과')}</span><span class="split-tag-v" data-type-text="buff:${i}" data-type-value="${h(eff)}">${h(eff)}</span></span>`),
+    ...(homeMorning ? [`<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('HOME', '거처')}</span><span class="split-tag-v">${h(homeMorning)}</span></span>`] : []),
+    ...(atHome && homeSpec ? [`<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('HOME', '거처')}</span><span class="split-tag-v">${h(homeSpec.cityName + ' · ' + homeSpec.perkTitle)}</span></span>`] : []),
     ...perkBuffs.map((line, i) => `<span class="split-tag sub is-perk"><span class="split-tag-k">${themeLabel('BOND', '인연')}</span><span class="split-tag-v" data-type-text="bond-buff:${i}" data-type-value="${h(line)}">${h(line)}</span></span>`),
     `<span class="split-tag"><span class="split-tag-k">${themeLabel('ENV', '환경')}</span><span class="split-tag-v" data-type-text="env:condition" data-type-value="${h(model.place.environment)}">${h(model.place.environment)}</span></span>`,
   ].join('');
 
   const secondary = model.identity.fields.filter(([id]) => id !== 'bio' && id !== 'ability' && id !== 'rank').map(([, label, text]) => [label, text]);
+  if (homeSpec) secondary.unshift(['주거 도시', `${homeSpec.cityName} · ${homeSpec.dwelling}`], ['거처 혜택', `${homeSpec.perkTitle} — ${homeSpec.perkSummary}`]);
+  const homeActionParts = [];
+  if (state && HOME_CITY_SET.has(state.place) && !atHome) {
+    const standing = townStanding(state, state.place);
+    const check = settleHomeState(state, state.place, {standingLevel: standing.level});
+    const label = check.ok
+      ? (check.firstSettle ? `${check.spec.cityName}에 첫 거처 정하기 (무료)` : `${check.spec.cityName}으로 이사하기 (${check.cost}닢)`)
+      : `${check.spec?.cityName || '이곳'} 정착·이사`;
+    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
+  }
+  if (state && homeSpec) {
+    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);
+  }
+  const homeActionsHTML = homeActionParts.length ? `<div class="sb-home-actions" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">${homeActionParts.join('')}</div>` : '';
   const identityDetail = renderDisclosure({
     className: 'sb-detail',
     attrs: 'data-notebook-detail="dossier-identity"',
     summaryHTML: `<strong ${emphasis}>등반자 기록</strong><span class="dossier-mono" ${helper}>${themeLabel('PROFILE', '신상')}</span>`,
-    bodyHTML: facts(secondary) + (model.identity.description ? `<p class="sb-profile-text">${h(model.identity.description)}</p>` : ''),
+    bodyHTML: facts(secondary) + (model.identity.description ? `<p class="sb-profile-text">${h(model.identity.description)}</p>` : '') + homeActionsHTML,
   });
 
   const entries = buildRelationEntries(model);

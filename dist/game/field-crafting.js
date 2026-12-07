@@ -5,6 +5,7 @@ import {placeById} from './data.js';
 import {adventureDay} from './world-clock.js';
 import {STAT_FIELDS} from './stat-fields.js';
 import {currentPerkDay, isCraftBonusItem, partyAffinityPerks} from './affinity-perks.js';
+import {homePerksForState} from './home-city.js';
 import {
   ELIXIR_VITAL_GAIN,
   GUILD_FACILITIES,
@@ -201,7 +202,7 @@ function openRecipes(state) {
 
 export function craftRecipesView(state) {
   const pending = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.' : '';
-  const perks = partyAffinityPerks(state);
+  const perks = homePerksForState(state, partyAffinityPerks(state));
   const coins = state.field?.coins ?? 0;
   return openRecipes(state).map(recipe => {
     const result = craftedById.get(recipe.resultId);

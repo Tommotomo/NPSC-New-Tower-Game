@@ -86,6 +86,8 @@ import {travellingParty,validPartyName} from './party.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
 import {shareNpcExperience} from './npc-rewards.js';
 import {applyCompanionHealBonus,applyShopBuyDiscount,applyShopSellBonus,partyAffinityPerks} from './affinity-perks.js';
+import {homePerksForState,leaveHomeCity,settleHomeCity} from './home-city.js';
+import {townStanding} from './town-standing.js';
 import {expeditionUse,useExpeditionItem,workshopItems,chooseFirstRain,firstRainItemId} from './expedition-tools.js';
 import {floorCraftItems,passiveRewardUses} from './floor-reward-actions.js';
 import {magoBell,magoMarket,performMagoTrade} from './mago-trade.js';
@@ -793,7 +795,7 @@ function computeFieldView(s) {
     decorated.icon = resolveItemIcon(decorated);
     bag.push(decorated);
   }
-  const perks = partyAffinityPerks(s);
+  const perks = homePerksForState(s, partyAffinityPerks(s));
   const targets = giftTargets(s);
   const giftTargetStates = targets.map(name => ({
     name,
@@ -1187,7 +1189,8 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (!item || item.blocked) throw Error(item?.blocked || '가방에 없는 장비는 수리할 수 없어.');
     s.field.coins -= item.repairCost;
     s.tower.npcTrail.wear[id] = 0;
-    message = smith.name+' · '+item.name+' 수리 완료 · '+item.wearLabel+' → 상태 양호 · '+formatMoney(item.repairCost)+' 사용.';
+    const costLabel = item.repairCost > 0 ? formatMoney(item.repairCost)+' 사용' : '주거 도시 단골 공방 무료 정비';
+    message = smith.name+' · '+item.name+' 수리 완료 · '+item.wearLabel+' → 상태 양호 · '+costLabel+'.';
     extra = {townRepair:{shopId,place:s.place,wearBefore:item.wear,price:item.repairCost}};
   } else if (type === 'repair-all-gear') {
     const smith = fieldView(s).blacksmith;
@@ -1199,8 +1202,21 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (s.field.coins < totalCost) throw Error('일괄 수리에 필요한 보유금이 부족해.');
     s.field.coins -= totalCost;
     for (const row of worn) s.tower.npcTrail.wear[row.id] = 0;
-    message = smith.name+' · 손상 장비 '+worn.length+'종 일괄 수리 완료 · '+formatMoney(totalCost)+' 사용.';
+    const costLabel = totalCost > 0 ? formatMoney(totalCost)+' 사용' : '주거 도시 단골 공방 무료 정비';
+    message = smith.name+' · 손상 장비 '+worn.length+'종 일괄 수리 완료 · '+costLabel+'.';
     extra = {townRepairAll:{shopId,place:s.place,count:worn.length,price:totalCost}};
+  } else if (type === 'home-settle') {
+    const targetPlace = id || s.place;
+    const standing = townStanding(s, targetPlace);
+    const result = settleHomeCity(s, targetPlace, {standingLevel: standing.level});
+    if (!result.ok) throw Error(result.reason);
+    message = result.note;
+    extra = {homeSettle:{city:targetPlace,firstSettle:result.firstSettle,cost:result.cost}};
+  } else if (type === 'home-leave') {
+    const result = leaveHomeCity(s);
+    if (!result.ok) throw Error(result.reason);
+    message = result.note;
+    extra = {homeLeave:{city:result.spec.id}};
   } else if (type === 'sell') {
     const view = fieldView(s);
     if (!view.mago && !at(s, 'prep')) throw Error('현재 위치에 물건을 되팔 상인이 없어.');
@@ -1433,7 +1449,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       const item=byId.get(id);
       if (!item) throw Error('알 수 없는 물품이야.');
       const records=cityRecords(s);
-      const pricing = type==='buy' ? applyShopBuyDiscount(item.price, partyAffinityPerks(s)) : null;
+      const pricing = type==='buy' ? applyShopBuyDiscount(item.price, homePerksForState(s, partyAffinityPerks(s))) : null;
       const reason=type==='buy' ? buyBlock(s,item,records,pricing.price) : !quantity(s,item.key) ? '가방에 없는 물품이야.' : useBlock(s,item,records);
       if (reason) throw Error(reason);
       if (type==='buy') {
