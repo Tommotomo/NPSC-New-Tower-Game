@@ -1,6 +1,6 @@
 /* Typography now uses Montserrat + Paperlogy from tactical-dossier.css. */
 html[data-skin="field"] {
-  --field-pixel: var(--dossier-font, "Montserrat", "Paperlogy", Pretendard, "Malgun Gothic", sans-serif);
+  --field-pixel: var(--dossier-font, "Montserrat", "Paperlogy", sans-serif);
 }
 
 html[data-skin="field"] :is(

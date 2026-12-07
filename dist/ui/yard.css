@@ -437,7 +437,7 @@ html[data-theme="day"] .yard-window {
 .yard-seg { display: inline-flex; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); }
 .yard-seg button { min-height: 24px; padding: 0 9px; border: 0; background: var(--bg-elevated, #eef1f4); font: 700 11px var(--field-type, inherit); color: var(--ink-secondary, #3f4750); cursor: pointer; }
 .yard-seg button[aria-pressed="true"] { background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); box-shadow: inset 0 -2px 0 var(--point, #d63f24); }
-.yard-duty-empty { flex: none; width: 24px; height: 24px; margin: 0 4px; border: 1px dashed var(--border-strong, rgba(24, 30, 36, .26)); }
+.yard-duty-empty { flex: none; width: 32px; height: 32px; margin: 0 4px; border: 1px dashed var(--border-strong, rgba(24, 30, 36, .26)); }
 
 /* ① 방문 · 가족 */
 .yard-pet-box { min-width: 0; padding: 10px; border: 1px solid var(--pet-ls); background: var(--pet-deep); }
@@ -480,7 +480,7 @@ html[data-theme="day"] .yard-window {
 .yard-pet-duty-group ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .yard-pet-duty { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border: 1px solid var(--pet-ls); background: var(--pet-deep); }
 .yard-pet-duty.is-empty { border-style: dashed; opacity: .6; }
-.yard-pet-duty-empty { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 1px dashed var(--pet-ln); }
+.yard-pet-duty-empty { flex: none; width: 32px; height: 32px; box-sizing: border-box; border: 1px dashed var(--pet-ln); }
 .yard-pet-duty > div { flex: 1; min-width: 0; }
 .yard-pet-duty > div > p { margin: 0; color: var(--pet-t2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yard-pet-duty > div > p b { font-weight: 700; color: var(--pet-t1); }
@@ -493,7 +493,7 @@ html[data-theme="day"] .yard-window {
 .yard-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .yard-tile.is-unknown { border-style: dashed; opacity: .55; }
 .yard-tile.is-unknown .yard-tile-text b { color: var(--pet-t2); }
-.yard-tile-blank { flex: none; width: 24px; height: 24px; box-sizing: border-box; border: 1px solid var(--pet-ls); background: rgba(0, 0, 0, .5); }
+.yard-tile-blank { flex: none; width: 32px; height: 32px; box-sizing: border-box; border: 1px solid var(--pet-ls); background: rgba(0, 0, 0, .5); }
 
 /* 목장 A안: 방목장을 걷는 가축 · 시설 걸러 보기와 가축 타일 · 부화기 | 가축 카드 · [당번 · 파견대 | 가공 · 분양 | 도감] */
 .ranch-actor { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; }

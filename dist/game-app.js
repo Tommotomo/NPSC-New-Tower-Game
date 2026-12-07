@@ -222,6 +222,15 @@ let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZo
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'all', ranchSelected = null;
 startCatNest();
+// 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
+// 옛 파일이 사라져 받지 못하고, 그 글자만 기기 기본 고딕으로 보인다. 시작할 때 모든 굵기를 미리 받아 둔다.
+function preloadTypefaces() {
+  if (!document.fonts?.load) return;
+  const faces = [400,500,600,700,800,900].map(weight => [weight + ' 16px "Paperlogy"','가']);
+  faces.push(['900 16px "Paperlogy Scene Black"','가'],['400 16px "Montserrat"','A1'],['400 16px "Eulyoo1945"','가'],['600 16px "Eulyoo1945"','가']);
+  for (const [font,sample] of faces) document.fonts.load(font,sample).catch(() => {});
+}
+if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;

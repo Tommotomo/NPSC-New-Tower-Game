@@ -9,32 +9,46 @@
 
 @font-face {
   font-family: "Paperlogy";
-  src: local("Paperlogy"), local("페이퍼로지"),
-       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
+  src: local("Paperlogy"),
+       local("페이퍼로지"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Paperlogy";
-  src: local("Paperlogy Medium"), local("페이퍼로지 Medium"),
-       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2");
+  src: local("Paperlogy Medium"),
+       local("페이퍼로지 Medium"),
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Paperlogy";
-  src: local("Paperlogy SemiBold"), local("페이퍼로지 SemiBold"),
-       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2") format("woff2");
+  src: local("Paperlogy SemiBold"),
+       local("페이퍼로지 SemiBold"),
+       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Paperlogy";
-  src: local("Paperlogy Bold"), local("페이퍼로지 Bold"),
-       url("../assets/fonts/comparison/Paperlogy-7Bold.woff2") format("woff2");
+  src: local("Paperlogy Bold"),
+       local("페이퍼로지 Bold"),
+       url("../assets/fonts/comparison/Paperlogy-7Bold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-7Bold.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -62,7 +76,7 @@
   background: var(--tt-bg);
   box-shadow: var(--tt-shadow);
   color: var(--tt-ink);
-  font-family: "Paperlogy", "페이퍼로지", var(--kr-font, "Pretendard", "Malgun Gothic", sans-serif);
+  font-family: "Paperlogy", "페이퍼로지", var(--kr-font, sans-serif);
   font-style: normal;
   text-align: left;
   letter-spacing: -0.015em;

@@ -19,8 +19,11 @@
 
 @font-face {
   font-family: "Paperlogy";
-  src: local("Paperlogy"), local("페이퍼로지"),
-       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
+  src: local("Paperlogy"),
+       local("페이퍼로지"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -28,7 +31,9 @@
 @font-face {
   font-family: "Paperlogy";
   src: local("Paperlogy Medium"),
-       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2");
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -36,7 +41,10 @@
 @font-face {
   font-family: "Paperlogy";
   src: local("Paperlogy SemiBold"),
-       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2") format("woff2");
+       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-5Medium.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -44,7 +52,10 @@
 @font-face {
   font-family: "Paperlogy";
   src: local("Paperlogy Bold"),
-       url("../assets/fonts/comparison/Paperlogy-7Bold.woff2") format("woff2");
+       url("../assets/fonts/comparison/Paperlogy-7Bold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-7Bold.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-6SemiBold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -52,7 +63,10 @@
 @font-face {
   font-family: "Paperlogy";
   src: local("Paperlogy ExtraBold"),
-       url("../assets/fonts/comparison/Paperlogy-8ExtraBold.woff2") format("woff2");
+       url("../assets/fonts/comparison/Paperlogy-8ExtraBold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-8ExtraBold.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-7Bold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -60,7 +74,10 @@
 @font-face {
   font-family: "Paperlogy";
   src: local("Paperlogy Black"),
-       url("../assets/fonts/comparison/Paperlogy-9Black.woff2") format("woff2");
+       url("../assets/fonts/comparison/Paperlogy-9Black.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-9Black.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-8ExtraBold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-weight: 900;
   font-style: normal;
   font-display: swap;
@@ -100,7 +117,7 @@ html[data-skin="field"] {
   --hatch-color: rgba(255, 255, 255, 0.045);
 
   /* Typography */
-  --kr-font: "Paperlogy", "페이퍼로지", "Pretendard", "Malgun Gothic", sans-serif;
+  --kr-font: "Paperlogy", "페이퍼로지", sans-serif;
   --dossier-font: "Montserrat", var(--kr-font);
   --field-type: var(--dossier-font);
   --field-mono: var(--dossier-font);

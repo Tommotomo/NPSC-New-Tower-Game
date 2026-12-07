@@ -17,7 +17,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   --pp:#E9DFC8; --ink:#241C17; --ink2:#4C4032; --ink3:#54483A; --ppl:#CBBFA6; --rust:var(--d3-em-ink, #96400A); --em-ink:var(--d3-em-pp, #C2500F);
   --serif:var(--d3-disp, "Eulyoo1945","Noto Serif KR",serif);
   --num:var(--d3-num, "Playfair Display","Eulyoo1945",serif);
-  --ui:var(--d3-ui, Paperlogy,"Noto Sans KR",system-ui,sans-serif);
+  --ui:var(--d3-ui, Paperlogy,sans-serif);
   --cb-pad:56px; --cb-top:72px; --cb-side:max(var(--cb-pad), calc((100vw - 1500px) / 2));
   font-family:var(--ui); font-size:13px; line-height:1.5; color:var(--t1); letter-spacing:0; text-align:left;
 

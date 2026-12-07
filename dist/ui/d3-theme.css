@@ -61,7 +61,7 @@ html[data-skin="field"][data-visual-theme="d3"] {
   --d3-pp-ln:#CBBFA6;
   --d3-disp:"Eulyoo1945","Noto Serif KR","Gowun Batang",serif;
   --d3-num:"Playfair Display","Eulyoo1945","Noto Serif KR",serif;
-  --d3-ui:"Paperlogy","페이퍼로지","Pretendard","Malgun Gothic",sans-serif;
+  --d3-ui:"Paperlogy","페이퍼로지",sans-serif;
 
   --bg-canvas:var(--d3-g0);
   --bg-header:transparent;
@@ -1395,7 +1395,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-he
 .d3-chapter.is-leaving { opacity:0; transition:opacity .3s ease; pointer-events:none; }
 @keyframes d3-chapter-in { from { opacity:0; } to { opacity:1; } }
 .d3-chapter-tools { position:absolute; top:28px; right:40px; display:flex; gap:22px; }
-.d3-chapter-tools>button { background:none; border:0; border-bottom:1px solid var(--d3-ln); padding:0 2px 6px; color:var(--d3-t2); font:13px "Paperlogy","Pretendard",sans-serif; cursor:pointer; }
+.d3-chapter-tools>button { background:none; border:0; border-bottom:1px solid var(--d3-ln); padding:0 2px 6px; color:var(--d3-t2); font:13px "Paperlogy",sans-serif; cursor:pointer; }
 .d3-chapter-tools>button:hover, .d3-chapter-tools>button:focus-visible { color:var(--d3-em); border-bottom-color:var(--d3-em); outline:none; }
 .d3-chapter-tools>button[data-chapter="auto"][aria-pressed="false"] { color:#6A5847; text-decoration:line-through; }
 .d3-chapter-ring { position:absolute; left:50%; top:50%; width:520px; height:520px; margin:-260px 0 0 -260px; border:1px solid rgba(var(--d3-t1-rgb),.16); border-radius:50%; }
@@ -1410,7 +1410,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-he
 .d3-chapter-body>h2>span { font-size:28px; }
 .d3-chapter-sub { margin:0; font:italic 500 22px "Playfair Display","Eulyoo1945","Noto Serif KR",serif; color:var(--d3-t2); }
 .d3-chapter-sub.is-region { font:400 18px/1.5 "Eulyoo1945","Noto Serif KR","Gowun Batang",serif; letter-spacing:.06em; }
-.d3-chapter-desc { margin:18px 0 0; max-width:560px; font:13px/1.8 "Paperlogy","Pretendard",sans-serif; color:var(--d3-t3); }
+.d3-chapter-desc { margin:18px 0 0; max-width:560px; font:13px/1.8 "Paperlogy",sans-serif; color:var(--d3-t3); }
 @media (prefers-reduced-motion:reduce) { .d3-chapter, .d3-chapter-orbit, .d3-chapter-body { animation:none; } }
 @media (max-width:720px) {
   .d3-chapter-body>h2 { font-size:34px; gap:14px; }

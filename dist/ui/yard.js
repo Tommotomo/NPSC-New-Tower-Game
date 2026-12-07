@@ -176,7 +176,7 @@ function helperPanel(state) {
   const cells=GARDEN_HELPERS.map(([family,effect])=>{
     const cat=duties[family];
     return `<li class="yard-helper${cat ? '' : ' is-empty'}" title="${h(cat ? DUTY_TEXT[family] : '이 성향의 고양이나 강아지를 방에 두면 맡는다')}">
-      ${cat ? animalIcon(cat.sheet,{size:24}) : '<span class="yard-duty-empty" aria-hidden="true"></span>'}
+      ${cat ? animalIcon(cat.sheet,{size:32}) : '<span class="yard-duty-empty" aria-hidden="true"></span>'}
       <span><b>${h(CAT_FAMILIES[family].label)} <em>${h(cat ? cat.name : '비어 있음')}</em></b><small>${h(effect)}</small></span>
     </li>`;
   }).join('');

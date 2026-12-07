@@ -7,8 +7,8 @@ html[data-skin="field"] {
   --field-accent:#ff593f;
   --field-ink:#f1efea;
   --field-muted:#b9b6b2;
-  --field-mono:"IBM Plex Mono","SFMono-Regular",Consolas,monospace;
-  --field-type:"Archivo Black",Inter,Pretendard,"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --field-mono:"IBM Plex Mono","SFMono-Regular",Consolas,"Paperlogy","페이퍼로지",monospace;
+  --field-type:"Archivo Black","Paperlogy","페이퍼로지",sans-serif;
   --field-location-label-size:var(--ui-type-body);
   --tower-paper:var(--field-black);
   --tower-cream:var(--field-panel);

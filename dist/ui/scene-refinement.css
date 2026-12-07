@@ -1,7 +1,10 @@
 /* The scene keeps its dossier vocabulary while reducing internal panels. */
 @font-face {
   font-family: "Paperlogy Scene Black";
-  src: url("../assets/fonts/comparison/Paperlogy-9Black.woff2") format("woff2");
+  src: url("../assets/fonts/comparison/Paperlogy-9Black.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-9Black.woff2?again") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-8ExtraBold.woff2") format("woff2"),
+       url("../assets/fonts/comparison/Paperlogy-4Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 900;
   font-display: swap;

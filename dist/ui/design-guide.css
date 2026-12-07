@@ -7,7 +7,7 @@
 .guide-page a { color: var(--console-accent-text); text-underline-offset: .24em; }
 .guide-page .guide-brand { color: var(--field-ink); text-decoration: none; white-space: nowrap; }
 .guide-brand img { width: 23px; height: 23px; object-fit: contain; }
-.guide-brand strong { font: 900 1.55rem/.95 Arial,sans-serif; letter-spacing: -.055em; }
+.guide-brand strong { font: 900 1.55rem/.95 "Paperlogy","페이퍼로지",sans-serif; letter-spacing: -.055em; }
 .guide-brand span { margin-inline-start: 4px; padding-inline-start: 12px; border-inline-start: 1px solid var(--field-line); color: var(--field-muted); font-size: .8125rem; }
 .guide-mast-actions > a, .guide-notes a, .guide-original { font-size: .8125rem; font-weight: 650; }
 .guide-mast-actions > a { color: var(--field-ink); }

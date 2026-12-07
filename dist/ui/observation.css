@@ -18,7 +18,7 @@ html[data-skin="field"] {
   --console-alert: #4a2a25;
   --console-alert-ink: #fff2ec;
   --console-on-accent: #19100f;
-  --field-type: SUIT, Pretendard, "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --field-type: "Paperlogy","페이퍼로지",sans-serif;
   --vx-sage: var(--field-faint);
   --ui-scroll-thumb: #726c71;
   color-scheme: dark;
@@ -50,7 +50,7 @@ html[data-skin="field"] {
   & .topinner, & .topinner:has(.globalnav) { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); min-height: 54px; padding: 5px clamp(10px,2vw,32px); gap: 10px; }
   & .mastmark { min-width: 0; gap: 8px; }
   & .mastmark img { filter: brightness(0) invert(.9); }
-  & .wordmark { font: 900 27px/1 Arial, sans-serif; letter-spacing: -.055em; }
+  & .wordmark { font: 900 27px/1 "Paperlogy","페이퍼로지",sans-serif; letter-spacing: -.055em; }
   & .brand-title { font-size: 12px; }
   & .top-actions { justify-self: end; display: inline-flex; gap: 5px; align-items: center; grid-column: 3; }
   & .top-actions .notebook-toggle { display: none; }

@@ -50,6 +50,7 @@ export function catSprite(sheet,{size=32,pose='sit',dir=0,className='',label=''}
   return `<span class="cat-sprite is-${h(pose)}${p.frames>1 ? ' is-anim' : ''}${p.flip ? ' is-flip' : ''}${className ? ' '+h(className) : ''}" data-sheet="${h(sheet)}"${role} style="--cat-size:${size}px;${style};--cat-sheet:url('${SHEET_PATH}${h(sheet)}.png')"></span>`;
 }
 // 16px 얼굴 아이콘(*Icon.png). 상태 띠·작은 버튼 등 좁은 자리에 쓴다.
+// 픽셀 그림이라 원본(16px)의 정수배로만 쓴다. 목록은 2배(32px). 24px·28px처럼 어중간한 크기는 점이 뭉개진다.
 export function animalIcon(sheet,{size=16,className='',label=''}={}) {
   const role=label ? ` role="img" aria-label="${h(label)}"` : ' aria-hidden="true"';
   return `<span class="cat-sprite is-icon${className ? ' '+h(className) : ''}" data-sheet="${h(sheet)}"${role} style="--cat-size:${size}px;--cat-sheet:url('${SHEET_PATH}${h(sheet)}Icon.png')"></span>`;
@@ -368,7 +369,7 @@ function breedBox(state,view,species) {
         ? `<button type="button" class="cat-btn is-mini is-primary" data-act="cat-birth-keep" data-id="${h(breeding.id)}"${blocked ? ` disabled title="${h(blocked)}"` : ' title="우리 방에서 함께 지내기"'}><span>새끼 맞이하기</span></button>`
         : `<span class="dossier-mono">${percent}%</span>`}</div>
       <div class="yard-pet-progress" data-done="${ready}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="새끼 맞이 준비"><i style="width:${percent}%"></i></div>
-      ${ready ? `<div class="yard-pet-newborn">${animalIcon(breeding.child.sheet,{size:28,label:breeding.child.name+' · 새끼 '+word})}<p><b>${h(breeding.child.name)}</b> <span>${h(breeding.child.coat)} · 새끼 ${h(word)}</span></p></div>
+      ${ready ? `<div class="yard-pet-newborn">${animalIcon(breeding.child.sheet,{size:32,label:breeding.child.name+' · 새끼 '+word})}<p><b>${h(breeding.child.name)}</b> <span>${h(breeding.child.coat)} · 새끼 ${h(word)}</span></p></div>
         ${blocked ? `<p class="yard-pet-hint" role="status">${h(blocked)}</p>` : ''}
         <details class="yard-birth-home"><summary>새 가족에게 분양하기</summary>${recipientForm(state,{id:breeding.id,action:'cat-birth-rehome',check:breeding.canClaim,birth:true})}</details>`
         : `<div class="yard-pet-breedfoot"><p class="yard-pet-hint">${h(blocked || '새끼 '+word+' 한 마리를 맞이할 준비를 하고 있어요. 취소해도 부모의 휴식 기간은 이어져요.')}</p><button type="button" class="cat-btn is-mini" data-act="cat-breed-cancel" data-id="${h(breeding.id)}"${blocked ? ' disabled' : ''}><span>준비 취소</span></button></div>`}`;
@@ -393,7 +394,7 @@ function homesBox(state,view,species) {
     const check=row.reclaim || {ok:false,reason:'수집기록에서 다시 확인해 주세요.'};
     const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : check.ok ? '' : check.reason;
     return `<li class="yard-pet-homerow">
-      <button type="button" class="yard-pet-homewho" data-act="cat-select" data-id="${h(row.id)}" title="${h(row.name)} 보기">${animalIcon(row.sheet,{size:28})}<span><b>${h(row.name)}</b> <span>· ${h(row.recipient?.name || '새 가족')}${row.recipient?.kind==='extra' ? ' (마을 사람)' : ''}</span></span></button>
+      <button type="button" class="yard-pet-homewho" data-act="cat-select" data-id="${h(row.id)}" title="${h(row.name)} 보기">${animalIcon(row.sheet,{size:32})}<span><b>${h(row.name)}</b> <span>· ${h(row.recipient?.name || '새 가족')}${row.recipient?.kind==='extra' ? ' (마을 사람)' : ''}</span></span></button>
       <button type="button" class="cat-btn is-mini" data-act="cat-reclaim" data-id="${h(row.id)}"${blocked ? ` disabled title="${h(blocked)}"` : ''}><span>다시 데려오기</span></button>
     </li>`;
   }).join('');
@@ -409,7 +410,7 @@ function dutyPanel(state) {
   const cell=([family,info])=>{
     const cat=duties[family];
     return `<li class="yard-pet-duty${cat ? '' : ' is-empty'}" title="${h(info.label+' · '+DUTY_TEXT[family])}">
-      ${cat ? animalIcon(cat.sheet,{size:24,label:cat.name}) : '<span class="yard-pet-duty-empty" aria-hidden="true"></span>'}
+      ${cat ? animalIcon(cat.sheet,{size:32,label:cat.name}) : '<span class="yard-pet-duty-empty" aria-hidden="true"></span>'}
       <div><p><b>${h(info.label)}</b> ${h(cat ? cat.name : '비어 있음')}</p><small>${h(DUTY_TEXT[family])}</small></div>
     </li>`;
   };
@@ -430,7 +431,7 @@ function codexPanel(rows,selected,species) {
   const tiles=named.map(row=>{
     const known=knownAnimal(row);
     return `<button type="button" class="yard-tile${row.id===selected ? ' is-selected' : ''}${known ? '' : ' is-unknown'}${!row.owned && row.recipient ? ' is-rehomed' : ''}" data-act="cat-select" data-id="${h(row.id)}" aria-pressed="${row.id===selected}" title="${h(known ? row.name+' · '+row.familyLabel+' · '+row.where : row.where)}">
-      ${known ? animalIcon(row.sheet,{size:24}) : '<span class="yard-tile-blank" aria-hidden="true"></span>'}
+      ${known ? animalIcon(row.sheet,{size:32}) : '<span class="yard-tile-blank" aria-hidden="true"></span>'}
       <span class="yard-tile-text"><b>${h(known ? row.name : '???')}</b><small>${h(known ? row.familyLabel : row.where.split(' · ')[0])}</small></span>
     </button>`;
   }).join('');
@@ -448,7 +449,7 @@ function rosterSection(state,rows,selected,tab,species) {
   const tiles=list.map(row=>{
     const st=petState(state,row);
     return `<button type="button" class="yard-pet-tile${row.id===selected ? ' is-selected' : ''}${st.kind==='rehomed' ? ' is-rehomed' : ''}" data-act="cat-select" data-id="${h(row.id)}" aria-pressed="${row.id===selected}" title="${h(row.name+' · '+row.familyLabel+' · '+(st.kind==='rehomed' ? (row.recipient?.name || '새 가족')+'에게 분양' : st.label))}">
-      ${animalIcon(row.sheet,{size:28})}
+      ${animalIcon(row.sheet,{size:32})}
       <span class="yard-pet-tile-text"><span class="yard-pet-tile-top"><b>${h(row.name)}</b>${petBadge(st)}</span><small>${h(row.familyLabel)} · 정 ${row.bond}</small></span>
     </button>`;
   }).join('');
