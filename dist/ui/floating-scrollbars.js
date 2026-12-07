@@ -317,8 +317,15 @@ function pulseScrollReveal(target) {
 
 const resize = new ResizeObserver(() => schedule());
 const observer = new MutationObserver(records => {
+  // 고정 크기로 잘라 그리는 목장 안의 이동·그림 프레임은 스크롤 범위를 바꾸지 않는다.
+  // 이를 그대로 관찰하면 걷는 매 프레임마다 전체 스크롤 영역의 치수를 다시 읽게 된다.
+  const ranchFrame = r => {
+    if (r.type !== 'attributes' || r.attributeName !== 'style') return false;
+    const actor = r.target.closest?.('.ranch-pasture-stage > .ranch-actor[data-ranch-actor]');
+    return Boolean(actor && (r.target === actor || r.target.matches('.ranch-sprite,.ranch-tack')));
+  };
   // 막대 층 자신의 변화와, 같은 값으로 다시 쓴 속성(변화 없음)은 무시한다.
-  const external = records.filter(r => !layer.contains(r.target) &&
+  const external = records.filter(r => !layer.contains(r.target) && !ranchFrame(r) &&
     (r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName)));
   if (!external.length) return;
   const changed = [];

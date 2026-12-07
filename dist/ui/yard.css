@@ -125,7 +125,7 @@ html[data-theme="day"] .yard-window {
 .yard-pane .yard-garden-scene .cat-nest-scroll { height: 336px; background: #b0c25a; }
 .yard-pane .yard-garden-scene .cat-nest-stage { width: 552px; height: 368px; margin-top: -24px; background-size: 552px 368px; background-color: #b0c25a; }
 .yard-pane .yard-ranch-scene .cat-nest-scroll { height: 336px; background: #afc259; }
-.yard-pane .yard-ranch-scene .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background-size: 552px 336px; background-color: #afc259; image-rendering: pixelated; }
+.yard-pane .yard-ranch-scene .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background-size: 552px 336px; background-color: #afc259; image-rendering: pixelated; overflow: clip; }
 /* 고양이·강아지 방: 위에서 내려다본 방 그림(552×336)이 창 폭을 꽉 채운다. 남는 바탕은 방 테두리 나무색. */
 .yard-pane .cat-nest[data-species] .cat-nest-scroll { height: 336px; background: #9e7565; }
 .yard-pane .cat-nest[data-species] .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background-size: 552px 336px; background-color: #9e7565; }

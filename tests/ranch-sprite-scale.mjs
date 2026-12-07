@@ -161,9 +161,8 @@ test('left-facing sprites retain frame size and live 64px walkers turn back befo
     assert.deepEqual(leftGeometry, right.css);
   }
   const actors = ['barn', 'horse'].map(type => {
-    // A next rightward step reaches x=489 (right edge 553): the old 522px
-    // foot boundary allowed it, whereas the 520px boundary must turn back.
-    const x = type === 'horse' ? 484 : 486, spec = RANCH_SPRITE_TYPES[type];
+    // The next time-based step would put the frame just past the right edge.
+    const x = 487.9, spec = RANCH_SPRITE_TYPES[type];
     const tack = type === 'horse' ? [{style:{}}, {style:{}}] : [];
     const sprite = {dataset:{px:'64'}, style:{width:'64px', height:'64px', backgroundSize:`${64 * spec.cols}px ${64 * spec.rows}px`},
       querySelectorAll:() => tack};
@@ -171,24 +170,22 @@ test('left-facing sprites retain frame size and live 64px walkers turn back befo
       style:{left:x + 'px', top:'180px', width:'64px', height:'64px'}, querySelector:() => sprite, sprite, tack};
   });
   const stage = {isConnected:true, querySelectorAll:() => actors};
-  const originalInterval = globalThis.setInterval, originalMedia = globalThis.matchMedia;
   let tick;
-  globalThis.setInterval = callback => {tick = callback; return 1;};
-  globalThis.matchMedia = () => ({matches:false});
-  t.after(() => {
-    globalThis.setInterval = originalInterval;
-    if (originalMedia === undefined) delete globalThis.matchMedia;
-    else globalThis.matchMedia = originalMedia;
-  });
-  startRanchPasture({querySelector:() => stage});
+  const doc = {hidden:false, querySelector:() => stage, defaultView:{
+    requestAnimationFrame:callback => {tick = callback; return 1;},
+    cancelAnimationFrame:() => {}, matchMedia:() => ({matches:false}),
+  }};
+  const stop = startRanchPasture(doc);
+  t.after(() => stop());
   assert.equal(typeof tick, 'function');
-  tick();
+  tick(0);
+  tick(16);
   for (const actor of actors) {
     assert.equal(actor.dataset.dir, '3', 'an out-of-stage step turns left');
     assert.equal(actor.sprite.style.transform, 'scaleX(-1)');
   }
-  for (let frame = 0; frame < 12; frame++) {
-    tick();
+  for (let frame = 2; frame < 14; frame++) {
+    tick(frame * 16);
     for (const actor of actors) {
       assert.ok(Number(actor.dataset.x) + 64 <= 552, 'the whole frame stays inside the stage');
       assert.equal(actor.sprite.style.width, '64px');

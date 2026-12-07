@@ -81,53 +81,80 @@ const footOf=(x,y,size,swim)=>swim ? [x+size/2,y+size*.6] : [x+size/2,y+size-4];
 const cornerOf=(fx,fy,size,swim)=>swim ? [Math.round(fx-size/2),Math.round(fy-size*.6)] : [Math.round(fx-size/2),Math.round(fy-size+4)];
 
 // ------------------------------------------------------------------ 라이브 방목장 애니메이션
-let pastureTimer=null;
+const pastureLoops=new WeakMap();
+const pastureMotion=new WeakMap();
+// 위치는 화면 갱신마다 보간하고 걷기 그림은 8fps로 넘긴다. 행동 결정은 기존 220ms 주기를 유지한다.
+const WALK_FRAME_MS=125, REST_FRAME_MS=220, BEHAVIOUR_MS=220;
+const WALK_SPEED={small:32,duck:32,barn:24,horse:40}; // 표시 픽셀/초
 
 function setSpriteFrame(actor,row,col,flip=false) {
   const sp=actor.querySelector('.ranch-sprite');
   if (!sp) return;
   const px=Number(sp.dataset.px) || 32;
   const pos=`${-col*px}px ${-row*px}px`;
-  sp.style.backgroundPosition=pos;
-  sp.style.transform=flip ? 'scaleX(-1)' : '';
-  for (const ov of sp.querySelectorAll('.ranch-tack')) ov.style.backgroundPosition=pos;
+  if (sp.style.backgroundPosition!==pos) sp.style.backgroundPosition=pos;
+  const transform=flip ? 'scaleX(-1)' : '';
+  if (sp.style.transform!==transform) sp.style.transform=transform;
+  for (const ov of sp.querySelectorAll('.ranch-tack')) {
+    if (ov.style.backgroundPosition!==pos) ov.style.backgroundPosition=pos;
+  }
 }
 
-function pastureTick(doc) {
-  const stage=doc?.querySelector?.('.ranch-pasture-stage');
-  if (!stage || !stage.isConnected) return;
-  if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
-
+function pastureTick(stage,elapsed) {
   for (const actor of stage.querySelectorAll('[data-ranch-actor]')) {
+    let motion=pastureMotion.get(actor);
+    if (!motion) {
+      motion={frameMs:0,behaviourMs:0,pose:actor.dataset.pose || 'walk'};
+      pastureMotion.set(actor,motion);
+    }
     const type=actor.dataset.spriteType || 'small';
     const swim=actor.dataset.swim==='1';
     const size=Number(actor.dataset.size) || 32;
     const zones=swim ? POND : LAND;
     let x=Number(actor.dataset.x) || 0;
     let y=Number(actor.dataset.y) || 0;
-    let frame=(Number(actor.dataset.frame) || 0)+1;
+    let frame=Number(actor.dataset.frame) || 0;
     let pose=actor.dataset.pose || 'walk';
     let dir=Number(actor.dataset.dir) || 0; // 0:아래 1:오른쪽 2:위 3:왼쪽
     let hold=Number(actor.dataset.hold) || 0;
 
-    if (hold>0) {
-      hold--;
-    } else if (Math.random()<0.16) {
-      const r=Math.random();
-      pose=r<0.55 ? 'walk' : r<0.82 ? 'graze' : 'idle';
-      dir=Math.floor(Math.random()*4);
-      hold=pose==='walk' ? 6+Math.floor(Math.random()*8) : 5+Math.floor(Math.random()*6);
+    motion.behaviourMs+=elapsed;
+    if (motion.behaviourMs+1e-7>=BEHAVIOUR_MS) {
+      motion.behaviourMs=Math.max(0,motion.behaviourMs-BEHAVIOUR_MS);
+      if (hold>0) {
+        hold--;
+      } else if (Math.random()<0.16) {
+        const r=Math.random();
+        pose=r<0.55 ? 'walk' : r<0.82 ? 'graze' : 'idle';
+        dir=Math.floor(Math.random()*4);
+        hold=pose==='walk' ? 6+Math.floor(Math.random()*8) : 5+Math.floor(Math.random()*6);
+      }
     }
+    if (motion.pose!==pose) {
+      motion.pose=pose;
+      motion.frameMs=0;
+      frame=0;
+    }
+    motion.frameMs+=elapsed;
+    const frameMs=pose==='walk' ? WALK_FRAME_MS : REST_FRAME_MS;
+    const frames=Math.floor((motion.frameMs+1e-7)/frameMs);
+    motion.frameMs=Math.max(0,motion.frameMs-frames*frameMs);
+    frame+=frames;
 
     if (pose==='walk') {
-      const step=type==='horse' ? 5 : type==='barn' ? 3 : 4;
+      const step=(WALK_SPEED[type] || WALK_SPEED.small)*elapsed/1000;
       const nx=x+(dir===1 ? step : dir===3 ? -step : 0), ny=y+(dir===0 ? step : dir===2 ? -step : 0);
       // 풀밭(연못) 밖으로 나가려 하면 그 자리에서 돌아선다.
       if (inZone(zones,...footOf(nx,ny,size,swim))) {
         x=nx; y=ny;
-        actor.style.left=x+'px';
-        actor.style.top=y+'px';
-        actor.style.zIndex=String(Math.round(y+size));
+        // 바깥 버튼만 이동시켜 안쪽 그림의 좌우 반전 · 마구 프레임과 분리한다.
+        // 정수 픽셀로 그리되 논리 좌표는 소수로 보존해 60/120Hz에서 같은 속도로 걷는다.
+        const dx=Math.round(x)-(parseFloat(actor.style.left) || 0);
+        const dy=Math.round(y)-(parseFloat(actor.style.top) || 0);
+        const transform=`translate(${dx}px, ${dy}px)`;
+        if (actor.style.transform!==transform) actor.style.transform=transform;
+        const depth=String(Math.round(y+size));
+        if (actor.style.zIndex!==depth) actor.style.zIndex=depth;
       } else dir=(dir+2)%4;
     }
 
@@ -159,28 +186,64 @@ function pastureTick(doc) {
       else { row=dir; col=frame%4; }
     }
 
-    setSpriteFrame(actor,row,col,flip);
-    actor.dataset.x=String(x);
-    actor.dataset.y=String(y);
-    actor.dataset.frame=String(frame);
-    actor.dataset.pose=pose;
-    actor.dataset.dir=String(dir);
-    actor.dataset.hold=String(hold);
+    // 클릭한 말의 당근 그림은 다음 휴식 프레임까지 유지한다.
+    if (type==='horse' && pose==='graze' && motion.carrot && !frames) col=5;
+    else motion.carrot=false;
+    const spriteKey=`${row}|${col}|${flip}`;
+    if (motion.spriteKey!==spriteKey) {
+      setSpriteFrame(actor,row,col,flip);
+      motion.spriteKey=spriteKey;
+    }
+    for (const [key,value] of Object.entries({x,y,frame,pose,dir,hold})) {
+      const text=String(value);
+      if (actor.dataset[key]!==text) actor.dataset[key]=text;
+    }
   }
 }
 
 export function startRanchPasture(doc=globalThis.document) {
-  if (!doc || pastureTimer) return;
-  pastureTimer=setInterval(()=>pastureTick(doc),220);
+  if (!doc) return;
+  if (pastureLoops.has(doc)) return pastureLoops.get(doc);
+  const win=doc.defaultView || globalThis;
+  if (!win.requestAnimationFrame) return;
+  const reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let handle=null, previous=null, stopped=false;
+  const stop=()=>{
+    if (stopped) return;
+    stopped=true;
+    win.cancelAnimationFrame(handle);
+    pastureLoops.delete(doc);
+  };
+  const tick=now=>{
+    if (stopped) return;
+    const stage=doc.querySelector('.ranch-pasture-stage');
+    if (doc.hidden || reduced?.matches || !stage?.isConnected || stage.closest?.('[hidden]')) {
+      previous=null;
+    } else {
+      // 배경 탭이나 일시적인 지연 뒤에 밀린 거리를 한꺼번에 뛰지 않는다.
+      const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
+      previous=now;
+      pastureTick(stage,elapsed);
+    }
+    handle=win.requestAnimationFrame(tick);
+  };
+  pastureLoops.set(doc,stop);
+  handle=win.requestAnimationFrame(tick);
+  return stop;
 }
 
 // 방목장 동물 클릭 시 말풍선·행동 반응
 export function reactRanchActor(button) {
   if (!button) return;
+  const motion=pastureMotion.get(button) || {};
+  Object.assign(motion,{frameMs:0,behaviourMs:0,pose:'graze',carrot:false,spriteKey:null});
+  pastureMotion.set(button,motion);
+  button.dataset.frame='0';
   const type=button.dataset.spriteType || 'small';
   if (type==='horse') {
     button.dataset.pose='graze';
     button.dataset.hold='10';
+    motion.carrot=true;
     setSpriteFrame(button,3,5,false); // 당근 먹기!
   } else {
     button.dataset.pose='graze';
@@ -218,8 +281,11 @@ export function syncRanchStage(cur,next) {
     if (old) {
       // 모습이 바뀐 가축(새끼가 자랐거나 털을 깎았거나 마구를 얹었거나)은 서 있던 자리에서 갈아 끼운다.
       if (old.dataset.size===el.dataset.size && old.dataset.swim===el.dataset.swim) {
-        for (const key of ['x','y','dir','pose','hold']) el.dataset[key]=old.dataset[key];
+        for (const key of ['x','y','dir','pose','hold','frame']) el.dataset[key]=old.dataset[key];
         el.style.left=old.style.left; el.style.top=old.style.top; el.style.zIndex=old.style.zIndex;
+        el.style.transform=old.style.transform;
+        const motion=pastureMotion.get(old);
+        if (motion) pastureMotion.set(el,{...motion,spriteKey:null});
       }
       old.replaceWith(el);
     } else cur.append(el);
