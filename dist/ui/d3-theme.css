@@ -2285,7 +2285,24 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane>.cat-nest { grid-row:1; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane>:is(.yard-hero,.yard-bench) { grid-row:1; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane>.yard-duties { grid-row:2 / span 6; }
+  /* 멍냥이 방 A안 2열 고정: 좌측(맵+목록) / 우측(상세+서브탭) */
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane.is-pet-layout {
+    grid-template-columns:minmax(0,1fr) 390px !important; gap:14px 20px !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane.is-pet-layout>.yard-pet-left { grid-column:1 !important; grid-row:1 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane.is-pet-layout>.yard-pet-right { grid-column:2 !important; grid-row:1 !important; }
 }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-subpanel {
+  background:rgba(var(--d3-deep-rgb),.55) !important; border:1px solid var(--d3-ln) !important; padding:10px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-subtab {
+  background:var(--d3-deep); border:1px solid var(--d3-ls); color:var(--d3-t3); border-radius:0;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-subtab[aria-selected="true"] {
+  border-color:var(--d3-em); color:var(--d3-t1); background:var(--d3-em-soft);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-ranch-scene .cat-nest-scroll,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-ranch-scene { background:#6b964d !important; }
 /* 수첩 재화: "금 0 · 은 0 · 동 1" */
 html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-coin-item + .sb-coin-item::before { content:"·"; margin:0 8px 0 2px; color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] .status-notebook .sb-coins { font-family:var(--d3-ui); letter-spacing:0; }

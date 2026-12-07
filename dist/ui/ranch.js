@@ -163,10 +163,10 @@ export function reactRanchActor(button) {
 
 function pastureScene(state,view) {
   const spots=[
-    [34,42],[112,52],[196,46],[284,48],[372,44],[458,52],
-    [60,124],[152,132],[248,126],[344,134],[432,124],[492,94],
+    [42,58],[124,72],[212,62],[304,68],[392,58],[472,72],
+    [64,162],[158,176],[254,166],[336,184],[438,144],[492,126],
   ];
-  const pondSpots=[[382,144],[432,152],[476,142]];
+  const pondSpots=[[380,224],[436,242],[482,226]];
   let duckIdx=0;
   const animalNodes=view.animals.slice(0,12).map((a,i)=>{
     const swim=a.species==='duck' && !a.isBaby;
@@ -182,7 +182,7 @@ function pastureScene(state,view) {
   }).join('');
 
   const dutyPets=[...view.duties.coop,...view.duties.barn,...view.duties.stable];
-  const dutySpots=[[24,166],[92,172],[168,168],[242,174],[312,168],[354,92],[120,92],[276,88]];
+  const dutySpots=[[28,256],[98,268],[174,258],[248,266],[316,256],[354,132],[124,128],[278,122]];
   const petNodes=dutyPets.slice(0,8).map((pid,i)=>{
     const entry=animalEntry(state,pid);
     if (!entry) return '';
@@ -193,12 +193,13 @@ function pastureScene(state,view) {
     </span>`;
   }).join('');
 
-  return `<section class="cat-nest yard-field" aria-label="목장 방목장">
+  return `<section class="cat-nest yard-field yard-ranch-scene" aria-label="목장 방목장">
     <div class="cat-nest-scroll">
-      <div class="cat-nest-stage ranch-pasture-stage" style="position:relative;min-height:220px;background:linear-gradient(180deg,#88b566 0%,#73a352 65%,#649246 100%);border-radius:8px;overflow:hidden">
-        <span aria-hidden="true" style="position:absolute;right:16px;bottom:14px;width:176px;height:80px;border-radius:50%;background:radial-gradient(circle at 45% 40%,#6db6d8,#468cb2);opacity:.88;box-shadow:inset 0 0 0 3px rgba(255,255,255,.22)"></span>
-        ${animalNodes || '<span class="yard-head-note" style="position:absolute;left:24px;top:96px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)">아직 가축이 없어. 가공·분양 탭에서 첫 가축을 들여 보자.</span>'}
+      <div class="cat-nest-stage ranch-pasture-stage">
+        <span aria-hidden="true" style="position:absolute;right:18px;bottom:18px;width:186px;height:102px;border-radius:50%;background:radial-gradient(circle at 45% 40%,#6db6d8,#468cb2);opacity:.9;box-shadow:inset 0 0 0 3px rgba(255,255,255,.22)"></span>
+        ${animalNodes || '<span class="yard-head-note" style="position:absolute;left:28px;top:148px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)">아직 가축이 없어. 가공·분양 탭에서 첫 가축을 들여 보자.</span>'}
         ${petNodes}
+        <span class="cat-nest-note dossier-mono">가축 ${view.animals.length}마리 · 당번 ${dutyPets.length}마리</span>
       </div>
     </div>
   </section>`;

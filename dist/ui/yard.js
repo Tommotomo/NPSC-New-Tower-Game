@@ -74,17 +74,21 @@ function dutySection(state) {
   const duties=catDuties(state);
   const play=nestPlayState(state);
   const filled=Object.values(duties).filter(Boolean).length;
-  const cells=Object.entries(CAT_FAMILIES).map(([family,info])=>{
+  const renderCell=([family,info])=>{
     const cat=duties[family];
-    return `<li class="yard-duty${cat ? '' : ' is-empty'}" title="${h(cat ? DUTY_TEXT[family] : '이 계열 고양이나 강아지를 방에 두면 맡는다')}">
+    return `<li class="yard-duty${cat ? '' : ' is-empty'}" title="${h(cat ? DUTY_TEXT[family] : '이 성향의 고양이나 강아지를 방에 두면 맡는다')}">
       ${cat ? catSprite(cat.sheet,{size:32,pose:'sit'}) : '<span class="yard-duty-empty" aria-hidden="true"></span>'}
       <span><b>${h(info.label)}</b> ${h(cat ? cat.name : '비어 있음')}</span>
     </li>`;
-  }).join('');
+  };
+  const entries=Object.entries(CAT_FAMILIES);
+  const yardCells=entries.filter(([,info])=>info.area!=='ranch').map(renderCell).join('');
+  const ranchCells=entries.filter(([,info])=>info.area==='ranch').map(renderCell).join('');
   const playButton=play.hidden ? '' : `<button type="button" class="cat-btn is-mini" data-act="cat-nest-play"${play.ok ? '' : ` disabled title="${h(play.reason)}"`}><span>${h(josa(play.duty.name,'과','와'))} 놀기 · 정 +${play.gain || 1}</span></button>`;
   return `<section class="yard-block yard-duties" aria-label="뒤뜰 일">
-    <h3 class="yard-head">뒤뜰·목장 일 ${chip(filled+' / '+Object.keys(CAT_FAMILIES).length+' 맡음')}<span class="yard-head-note">· 12성향마다 정이 가장 높은 방 동물</span><span class="yard-status-gap"></span>${playButton}</h3>
-    <ul>${cells}</ul>
+    <h3 class="yard-head">뒤뜰 일 ${chip(filled+' / '+entries.length+' 맡음')}<span class="yard-head-note">· 12성향마다 정이 가장 높은 방 동물</span><span class="yard-status-gap"></span>${playButton}</h3>
+    <div class="yard-duty-group"><p class="yard-duty-group-title">뒤뜰 6성향 (텃밭 · 연구실 · 둥지)</p><ul>${yardCells}</ul></div>
+    <div class="yard-duty-group"><p class="yard-duty-group-title">목장 6성향 (축사 · 우리 · 가공 · 마구간)</p><ul>${ranchCells}</ul></div>
   </section>`;
 }
 
@@ -290,11 +294,11 @@ function labView(state,zonePick) {
   </div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',ranchSub='pasture',ranchCodex='chicken',ranchPicked=[]}={}) {
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const body=tab==='garden' ? gardenView(state,plot)
     : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked})
       : tab==='lab' ? labView(state,zone)
-        : catWindowView(state,{selected,tab:list,extra:dutySection(state),species:tab==='dogs' ? 'dog' : 'cat',more});
+        : catWindowView(state,{selected,tab:list,extra:dutySection(state),species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
   return `<div class="yard-window">${tabs(state,tab)}${body}</div>`;
 }

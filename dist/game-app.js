@@ -220,7 +220,7 @@ const fieldTabs = new Set(['quests','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
-let ranchSub = 'pasture', ranchCodex = 'chicken', ranchPicked = [];
+let catSub = 'family', ranchSub = 'pasture', ranchCodex = 'chicken', ranchPicked = [];
 startCatNest();
 startRanchPasture();
 let journalTab = 'log';
@@ -1942,7 +1942,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,ranchSub,ranchCodex,ranchPicked}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,ranchSub,ranchCodex,ranchPicked}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
@@ -3886,6 +3886,13 @@ document.addEventListener('click',async event => {
   if (action === 'cat-more' || action === 'yard-zone') {
     if (action === 'cat-more') catMore = catMore === id ? null : id;
     else yardZone = id;
+    sfx.play('click');
+    const host = playWindows.get('cat');
+    if (host) renderInfoWindow('cat',host);
+    return;
+  }
+  if (action === 'cat-sub') {
+    catSub = id === 'duties' ? 'duties' : 'family';
     sfx.play('click');
     const host = playWindows.get('cat');
     if (host) renderInfoWindow('cat',host);

@@ -529,6 +529,24 @@ export function busyPetIds(state) {
   return busy;
 }
 
+// 멍냥이 방 UI에서 표시할 목장 당번·파견 상태 조회
+export function petRanchStatus(state,petId) {
+  const r=ranch(state);
+  if (!r || !petId) return null;
+  for (const k of ['coop','barn','stable']) {
+    if (r.duties[k]?.includes(petId)) {
+      return {kind:'duty',short:'당번',label:'목장 '+RANCH_FACILITIES[k].label+' 당번'};
+    }
+  }
+  for (const e of (r.expeditions || [])) {
+    if (e.petIds?.includes(petId)) {
+      const target=expeditionTargetById.get(e.target)?.label || e.target;
+      return {kind:'expedition',short:'파견',label:'파견 중 ('+target+')'};
+    }
+  }
+  return null;
+}
+
 export function assignDutyPet(state,facilityId,petId) {
   const blocked=ranchBlock(state);
   if (blocked) return {ok:false,reason:blocked};

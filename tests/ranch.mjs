@@ -232,4 +232,10 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
 
   const codexHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'codex',ranchCodex:'chicken'});
   assert.ok(codexHtml.includes('1 / 122 품종') && codexHtml.includes('Orpington') && codexHtml.includes('???'));
+
+  // 멍냥이 방 A안 레이아웃 · 목장 당번 배지 · 뒤뜰/목장 12성향 2그룹 검증
+  assert.equal(assignDutyPet(state,'coop','bori').ok,true);
+  const dogHtml=backyardWindowView(state,{tab:'dogs',catSub:'duties'});
+  assert.ok(dogHtml.includes('is-pet-layout') && dogHtml.includes('yard-pet-left') && dogHtml.includes('yard-pet-right'));
+  assert.ok(dogHtml.includes('data-kind="duty">당번<') && dogHtml.includes('뒤뜰 6성향') && dogHtml.includes('목장 6성향'));
 });
