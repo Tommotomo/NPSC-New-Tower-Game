@@ -688,7 +688,7 @@ test('10. UI renders IV 편지함 without exposing model names, keeps III 인연
   // Free-text intent detection
   const intent = detectWriteMailIntent(s, '남라온에게 편지를 쓴다');
   assert.ok(intent && intent.recipient === '남라온');
-});
+}));
 
 test('11. tower special NPCs render silhouette bust portraits in compose card, inbox list, and envelope stamp', () => {
   const s = makeState({meeting: '남라온', travelTogether: false});
