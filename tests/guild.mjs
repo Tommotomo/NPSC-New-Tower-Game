@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {existsSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createGame, restoreRecord, setLocation, validateRecord} from '../dist/game/engine.js';
 import {stageCityEncounter} from '../dist/game/city-exploration.js';
@@ -13,7 +14,7 @@ import {
   currentGuildBranch, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard, rescueRouteEffect, validGuild,
 } from '../dist/game/guild.js';
 import {GUILD_BRANCHES, RESCUE_KINDS, rescueCoins} from '../dist/game/guild-data.js';
-import {guildSceneBanners, guildSceneButton, guildWindowView} from '../dist/ui/guild.js';
+import {guildSceneBanners, guildSceneButton, guildWindowTitle, guildWindowView} from '../dist/ui/guild.js';
 
 const reload = s => restoreRecord(JSON.parse(JSON.stringify(s)));
 const op = (s, params) => {
@@ -384,4 +385,45 @@ test('고정 인물이 조난된 의뢰는 의뢰인과 조난자가 호감도 +
   assert.equal(characterAffinities(s).get('하늘').score - before, 5);
   assert.equal(characterAffinities(s).get('단우주').score - client, 5);
   assert.equal(s.items['item.guild.haneul'], 1);
+});
+
+test('등반패 도장 1안: 6개 지부 이형 목판 인장과 제목줄 미니 도장을 영문 없이 그린다', () => {
+  const s = climber(40);
+  atBranch(s, 'redforge');
+  op(s, {type:'guild-register', id:'redforge'});
+  atBranch(s, 'sailport');
+  op(s, {type:'guild-register', id:'sailport'});
+
+  const title = guildWindowTitle(s);
+  assert.match(title.extra, /class="guild-seal"[^>]*><svg class="guild-seal-svg"[\s\S]*?도장/u);
+  assert.doesNotMatch(title.extra, /[A-Za-z]{4,}(?![^<]*>)/u, '제목줄 미니 도장에 영문 표기가 없다');
+
+  const ledger = guildWindowView(s, {tab:'ledger'});
+  for (const branch of GUILD_BRANCHES) {
+    assert.match(ledger, new RegExp(`data-branch="${branch.id}"`, 'u'), branch.id);
+  }
+  assert.equal((ledger.match(/class="guild-stamp is-done"/gu) || []).length, 2);
+  assert.equal((ledger.match(/class="guild-stamp-svg"/gu) || []).length, 6);
+  const stampsHTML = ledger.match(/<div class="guild-stamps">[\s\S]*?<\/div>/u)?.[0] || '';
+  assert.doesNotMatch(stampsHTML, /[A-Za-z]{4,}(?![^<]*>)/u, '등반패 도장에 영문 표기가 없다');
+});
+
+test('길드 회보 2안: 석판 특보 · 크롭 동판화 배너 · 배당표 · 핀 유실물 · 검인 도장을 그린다', () => {
+  assert.ok(existsSync(new URL('../dist/assets/guild/gazette-banner.webp', import.meta.url)), '크롭된 동판화 배너 자산이 있다');
+  const css = readFileSync(new URL('../dist/ui/guild.css', import.meta.url), 'utf8');
+  assert.match(css, /url\(\.\.\/assets\/guild\/gazette-banner\.webp\)/u);
+
+  const s = climber(40, '백영원');
+  advanceWorldClock(s, 12 * 1440);
+  const html = guildWindowView(s, {tab:'gazette'});
+  const paper = html.match(/<article class="guild-paper guild-parch"[\s\S]*?<\/article>/u)?.[0] || '';
+  assert.ok(paper, '회보 지면이 그려진다');
+  assert.match(paper, /class="guild-gaz-issue-blk"/u);
+  assert.match(paper, /본부 공식 발행/u);
+  assert.match(paper, /class="guild-gaz-engraving"/u);
+  assert.match(paper, /class="guild-gaz-odds-row"[\s\S]*?class="guild-gaz-odds-val">×[\d.]+/u);
+  assert.match(paper, /class="guild-paper-col guild-gaz-lost"[\s\S]*?class="guild-gaz-pin"/u);
+  assert.match(paper, /class="guild-paper-col guild-gaz-returned"[\s\S]*?귀환 장부 대조/u);
+  assert.match(paper, /서기 검열/u);
+  assert.doesNotMatch(paper, /[A-Za-z]{4,}(?![^<]*>)/u, '회보 표기에 영문 글자가 없다');
 });

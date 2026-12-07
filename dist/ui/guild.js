@@ -15,6 +15,164 @@ export const GUILD_TABS = Object.freeze([['board', '게시판'], ['ledger', '장
 
 const PIN = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 5 3 3H7l3-3z"/><path d="M12 11v10"/></svg>';
 const CREST = '<svg viewBox="0 0 32 32" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3 27 7v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"/><path d="M11 15l4 4 7-8"/></svg>';
+const LANTERN_ICON = '<svg class="guild-gaz-lantern" viewBox="0 0 44 28" width="24" height="16" aria-hidden="true"><path d="M16 23 L16 11 Q22 4 28 11 L28 23 Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M22 10 Q25 14 22 18 Q19 14 22 10 Z" fill="currentColor"/><line x1="12" y1="23" x2="32" y2="23" stroke="currentColor" stroke-width="1.6"/></svg>';
+
+// 등반패 지부별 도장 1안(고전 목판 이형 잉크 인장) 규격.
+const BRANCH_STAMP_SPEC = Object.freeze({
+  hq:          {shape:'scallop', tilt:-5, code:'0층 · 본부'},
+  bellgate:    {shape:'arch',    tilt:4,  code:'제1 · 지부'},
+  redforge:    {shape:'gear',    tilt:-6, code:'제2 · 지부'},
+  sailport:    {shape:'compass', tilt:5,  code:'제3 · 지부'},
+  floodgarden: {shape:'ripple',  tilt:-4, code:'제4 · 지부'},
+  fourways:    {shape:'octagon', tilt:6,  code:'바깥 · 출장'},
+});
+
+function inkFilterDefs(id) {
+  return `<defs><filter id="${id}" x="-14%" y="-14%" width="128%" height="128%">`
+    + '<feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="3" seed="5" result="t"/>'
+    + '<feDisplacementMap in="SourceGraphic" in2="t" scale="1.25" xChannelSelector="R" yChannelSelector="G" result="d"/>'
+    + '<feTurbulence type="fractalNoise" baseFrequency="0.68" numOctaves="2" seed="17" result="s"/>'
+    + '<feComponentTransfer in="s" result="a"><feFuncA type="table" tableValues="0.58 0.88 1 1 0.94 0.72"/></feComponentTransfer>'
+    + '<feComposite in="d" in2="a" operator="in"/></filter></defs>';
+}
+
+function branchEmblemPaths(id) {
+  if (id === 'hq') {
+    return '<path d="M-16 14 L-16 -2 A16 16 0 0 1 16 -2 L16 14" fill="none" stroke="currentColor" stroke-width="1.9"/>'
+      + '<path d="M-11 14 L-11 -1 A11 11 0 0 1 11 -1 L11 14" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.8"/>'
+      + '<path d="M0 -15 L2.4 -8 L9 -5.5 L2.4 -3 L0 3.5 L-2.4 -3 L-9 -5.5 L-2.4 -8 Z" fill="currentColor"/>'
+      + '<line x1="-19" y1="14" x2="19" y2="14" stroke="currentColor" stroke-width="1.8"/>'
+      + '<line x1="-14" y1="17.5" x2="14" y2="17.5" stroke="currentColor" stroke-width="1.1" opacity="0.8"/>';
+  }
+  if (id === 'bellgate') {
+    return '<line x1="-15" y1="-13" x2="15" y2="-13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      + '<path d="M0 -13 L0 -9 M-10 8 C-10 -2, -7 -9, 0 -9 C7 -9, 10 -2, 10 8 L13 11 L-13 11 Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>'
+      + '<circle cx="0" cy="14" r="2.2" fill="currentColor"/>'
+      + '<path d="M-16 1 Q-19 5 -16 9 M16 1 Q19 5 16 9" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.78"/>';
+  }
+  if (id === 'redforge') {
+    return '<path d="M-15 4 L15 4 L11 10 L-10 10 L-15 6 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'
+      + '<path d="M-7 10 L-10 16 L10 16 L7 10" fill="none" stroke="currentColor" stroke-width="1.7"/>'
+      + '<path d="M-12 -11 L10 1 M12 -11 L-10 1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
+      + '<path d="M-15 -8 L-9 -14 L-6 -11 L-12 -5 Z" fill="currentColor"/>'
+      + '<path d="M9 -13 Q14 -12 15 -7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+      + '<path d="M0 -16 Q3 -11 0 -7 Q-3 -11 0 -16 Z" fill="currentColor"/>';
+  }
+  if (id === 'sailport') {
+    return '<line x1="0" y1="-15" x2="0" y2="9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+      + '<path d="M1 -13 Q14 -4 11 6 L1 6 Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+      + '<path d="M-2 -10 Q-11 -3 -9 5 L-2 5 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'
+      + '<path d="M-15 11 Q-10 8 -5 11 T5 11 T15 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
+      + '<path d="M-11 16 Q-6 13 0 16 T11 16" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.75" stroke-linecap="round"/>';
+  }
+  if (id === 'floodgarden') {
+    return '<path d="M-17 9 L-17 1 A17 11 0 0 1 17 1 L17 9" fill="none" stroke="currentColor" stroke-width="1.7"/>'
+      + '<path d="M-9 9 A9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+      + '<path d="M-14 -12 Q-2 -15 12 -9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+      + '<path d="M-8 -12 Q-10 -5 -8 1 M0 -13 Q-1 -6 1 0 M7 -11 Q9 -5 7 1" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>'
+      + '<path d="M-16 14 Q-8 11 0 14 T16 14" fill="none" stroke="currentColor" stroke-width="1.35" opacity="0.82"/>';
+  }
+  return '<path d="M0 -16 L3 -3 L16 0 L3 3 L0 16 L-3 3 L-16 0 L-3 -3 Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>'
+    + '<path d="M-9 -9 L9 9 M9 -9 L-9 9" stroke="currentColor" stroke-width="1.1" opacity="0.7"/>'
+    + '<circle cx="0" cy="0" r="3.4" fill="currentColor"/><circle cx="0" cy="-16" r="1.4" fill="currentColor"/>';
+}
+
+function branchStampFrame(shape, done) {
+  const sw = done ? 2.1 : 1.2;
+  const dash = done ? '' : ' stroke-dasharray="3.5 3.5"';
+  if (shape === 'scallop') {
+    const pts = Array.from({length:32}, (_, i) => {
+      const a = (i / 32) * Math.PI * 2, r = i % 2 === 0 ? 54 : 50.5;
+      return `${(60 + Math.cos(a) * r).toFixed(1)},${(60 + Math.sin(a) * r).toFixed(1)}`;
+    }).join(' ');
+    return `<polygon points="${pts}" fill="none" stroke="currentColor" stroke-width="${sw}"${dash}/>`
+      + `<circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-width="1.1"${dash}/>`;
+  }
+  if (shape === 'gear') {
+    const pts = Array.from({length:24}, (_, i) => {
+      const a = (i / 24) * Math.PI * 2, r = i % 2 === 0 ? 53.5 : 49.5;
+      return `${(60 + Math.cos(a) * r).toFixed(1)},${(60 + Math.sin(a) * r).toFixed(1)}`;
+    }).join(' ');
+    return `<polygon points="${pts}" fill="none" stroke="currentColor" stroke-width="${done ? 2 : 1.2}"${dash}/>`
+      + `<circle cx="60" cy="60" r="45.5" fill="none" stroke="currentColor" stroke-width="1.1"${dash}/>`;
+  }
+  if (shape === 'octagon') {
+    const ring = radius => Array.from({length:8}, (_, i) => {
+      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      return `${(60 + Math.cos(a) * radius).toFixed(1)},${(60 + Math.sin(a) * radius).toFixed(1)}`;
+    }).join(' ');
+    return `<polygon points="${ring(54)}" fill="none" stroke="currentColor" stroke-width="${sw}"${dash}/>`
+      + `<polygon points="${ring(48)}" fill="none" stroke="currentColor" stroke-width="1" opacity="0.8"${dash}/>`;
+  }
+  if (shape === 'compass') {
+    const ticks = done ? Array.from({length:16}, (_, i) => {
+      const a = (i / 16) * Math.PI * 2, r1 = i % 4 === 0 ? 45.5 : 48, r2 = 52;
+      return `<line x1="${(60 + Math.cos(a) * r1).toFixed(1)}" y1="${(60 + Math.sin(a) * r1).toFixed(1)}" x2="${(60 + Math.cos(a) * r2).toFixed(1)}" y2="${(60 + Math.sin(a) * r2).toFixed(1)}" stroke="currentColor" stroke-width="${i % 4 === 0 ? 1.5 : 0.9}" opacity="0.8"/>`;
+    }).join('') : '';
+    return `<circle cx="60" cy="60" r="53" fill="none" stroke="currentColor" stroke-width="${sw}"${dash}/>`
+      + `<circle cx="60" cy="60" r="45.5" fill="none" stroke="currentColor" stroke-width="1"${dash}/>${ticks}`;
+  }
+  if (shape === 'ripple') {
+    return `<circle cx="60" cy="60" r="53" fill="none" stroke="currentColor" stroke-width="${done ? 2 : 1.2}"${dash}/>`
+      + '<circle cx="60" cy="60" r="47.5" fill="none" stroke="currentColor" stroke-width="0.95" stroke-dasharray="6 3" opacity="0.85"/>'
+      + '<circle cx="60" cy="60" r="43.5" fill="none" stroke="currentColor" stroke-width="0.85" opacity="0.65"/>';
+  }
+  return `<circle cx="60" cy="60" r="53" fill="none" stroke="currentColor" stroke-width="${sw}"${dash}/>`
+    + '<circle cx="60" cy="60" r="47" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="2.5 2.5" opacity="0.85"/>';
+}
+
+function branchStampSVG(stamp, filterId) {
+  const spec = BRANCH_STAMP_SPEC[stamp.id] || {shape:'arch', tilt:-5, code:'길드 · 지부'};
+  const short = stamp.name.replace(/ (본부|지부|출장소)$/u, '');
+  const codeY = spec.shape === 'octagon' ? 28.5 : 25;
+  const codeSize = spec.shape === 'octagon' ? 6.6 : 7.4;
+  const nameSize = short.length >= 4 ? 11.5 : 13;
+  const filt = stamp.done ? ` filter="url(#${filterId})"` : '';
+  return `<svg class="guild-stamp-svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">`
+    + `<g transform="rotate(${stamp.done ? spec.tilt : 0} 60 60)"${filt}>`
+    + (stamp.done ? '<circle cx="60" cy="60" r="50" fill="currentColor" opacity="0.07"/>' : '')
+    + branchStampFrame(spec.shape, stamp.done)
+    + `<text x="60" y="${codeY}" text-anchor="middle" fill="currentColor" font-size="${codeSize}" letter-spacing="0.8" opacity="0.88">${h(spec.code)}</text>`
+    + `<g transform="translate(60,53) scale(0.9)" opacity="${stamp.done ? 0.96 : 0.62}">${branchEmblemPaths(stamp.id)}</g>`
+    + '<line x1="25" y1="74" x2="95" y2="74" stroke="currentColor" stroke-width="0.9" opacity="0.72"/>'
+    + `<text class="guild-stamp-name" x="60" y="88.5" text-anchor="middle" fill="currentColor" font-size="${nameSize}" font-weight="600">${h(short)}</text>`
+    + `<text x="60" y="100" text-anchor="middle" fill="currentColor" font-size="8.5" letter-spacing="0.8" opacity="0.88">${h(stamp.grade)}</text>`
+    + '</g></svg>';
+}
+
+function headerSealSVG() {
+  const fid = 'guild-seal-ink';
+  return `<svg class="guild-seal-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${inkFilterDefs(fid)}`
+    + `<g filter="url(#${fid})" transform="rotate(-8 32 32)">`
+    + '<circle cx="32" cy="32" r="27" fill="currentColor" fill-opacity="0.06" stroke="currentColor" stroke-width="2"/>'
+    + '<circle cx="32" cy="32" r="22.5" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="2.5 2"/>'
+    + '<text x="32" y="23.5" text-anchor="middle" fill="currentColor" font-size="7" letter-spacing="1">길드</text>'
+    + '<text class="guild-stamp-name" x="32" y="38.5" text-anchor="middle" fill="currentColor" font-size="14" font-weight="600">도장</text>'
+    + '<text x="32" y="49" text-anchor="middle" fill="currentColor" font-size="6.5">✦ ✦</text>'
+    + '</g></svg>';
+}
+
+function gazetteChopSVG(text, filterId) {
+  return `<svg class="guild-gaz-chop-svg" viewBox="0 0 132 42" aria-hidden="true" focusable="false">`
+    + `<g filter="url(#${filterId})" opacity="0.88">`
+    + '<rect x="3" y="3" width="126" height="36" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2"/>'
+    + '<rect x="7" y="7" width="118" height="28" rx="1" fill="none" stroke="currentColor" stroke-width="0.85"/>'
+    + `<text class="guild-stamp-name" x="66" y="25.5" text-anchor="middle" fill="currentColor" font-size="12.5" font-weight="600" letter-spacing="1.2">${h(text)}</text>`
+    + '</g></svg>';
+}
+
+function gazetteClerkSealSVG(filterId) {
+  return `<svg class="guild-gaz-clerk-svg" viewBox="0 0 110 110" aria-hidden="true" focusable="false">`
+    + `<g filter="url(#${filterId})" transform="rotate(-10 55 55)" opacity="0.84">`
+    + '<circle cx="55" cy="55" r="46" fill="none" stroke="currentColor" stroke-width="2.1"/>'
+    + '<circle cx="55" cy="55" r="40" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 2"/>'
+    + '<line x1="17" y1="42" x2="93" y2="42" stroke="currentColor" stroke-width="0.9"/>'
+    + '<line x1="17" y1="68" x2="93" y2="68" stroke="currentColor" stroke-width="0.9"/>'
+    + '<text x="55" y="32" text-anchor="middle" fill="currentColor" font-size="8.2" letter-spacing="1">등반자 길드</text>'
+    + '<text class="guild-stamp-name" x="55" y="59" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">서기 검열</text>'
+    + '<text x="55" y="83" text-anchor="middle" fill="currentColor" font-size="8.2" letter-spacing="0.8">공식 발행</text>'
+    + '</g></svg>';
+}
 
 function face(name, className = 'guild-face') {
   const src = npcPortraitUrl(name);
@@ -156,7 +314,7 @@ export function guildWindowTitle(state) {
     kicker:'등반자 길드 창구 · ' + view.branch.note.split(/[.。]\s*/u)[0],
     title:view.branch.name,
     extra:`<span class="guild-title-extra"><span class="guild-title-stamps">${track}<small>등반패 도장 <b>${h(done)}</b> / ${h(view.stamps.length)}</small></span>${
-      view.stamped ? '<span class="guild-seal" title="이 지점 도장을 받았다">도장</span>' : ''}</span>`,
+      view.stamped ? `<span class="guild-seal" role="img" aria-label="이 지점 도장을 받았다" title="이 지점 도장을 받았다">${headerSealSVG()}</span>` : ''}</span>`,
   };
 }
 
@@ -316,7 +474,8 @@ function ledgerTab(state, view) {
     ? `<div class="guild-switch is-on"><span><b>구조 명부</b><small>이름이 올라 있다 · 사흘에 한 번 붉은 핀</small></span>${act('guild-enroll', 'off', revision, '명부에서 내리기')}</div>`
     : `<div class="guild-switch"><span><b>구조 명부</b><small>${rescue.canEnroll ? '이름을 올리면 공략한 층에서 사흘마다 조난 한 건이 온다' : '10층 이상 공략한 등반자만 올릴 수 있다 (지금 최고 ' + h(rescue.highest) + '층)'}</small></span>${
       act('guild-enroll', 'on', revision, '이름 올리기', {className:'guild-btn is-primary', disabled:!rescue.canEnroll})}</div>`;
-  const stamps = `<div class="guild-stamps">${view.stamps.map(stamp => `<span class="guild-stamp${stamp.done ? ' is-done' : ''}" title="${h(stamp.grade + ' · ' + stamp.name)}"><span>${h(stamp.name.replace(/ (본부|지부|출장소)$/u, ''))}</span><small>${h(stamp.grade)}</small></span>`).join('')}</div>`;
+  const stamps = `<div class="guild-stamps"><svg class="guild-svg-defs" width="0" height="0" aria-hidden="true">${inkFilterDefs('guild-pass-ink')}</svg>${view.stamps.map(stamp =>
+    `<span class="guild-stamp${stamp.done ? ' is-done' : ''}" data-branch="${h(stamp.id)}" role="img" aria-label="${h(stamp.name)}${stamp.done ? ' · 도장 획득' : ' · 미획득'}" title="${h(stamp.grade + ' · ' + stamp.name)}${stamp.done ? ' (획득)' : ' (미획득)'}">${branchStampSVG(stamp, 'guild-pass-ink')}</span>`).join('')}</div>`;
   const returns = view.returns.length ? view.returns.map(entry => `<li><span>${h(entry.toName)}</span><em>${entry.action === 'late' ? '늦은 귀환' : '귀환 도장'}</em></li>`).join('') : '<li class="is-empty">아직 귀환 도장이 없다.</li>';
   const saved = view.saved.length ? view.saved.map(entry => `<li><span>${h(entry.name)}</span><small>${h(entry.floor)}층 · ${h(entry.kind)} · ${h(entry.partner)}${entry.named ? '' : entry.greeted ? ' · 인사 받음' : ' · ' + h(entry.origin) + '에서 인사 예정'}</small></li>`).join('') : '<li class="is-empty">아직 구한 사람이 없다.</li>';
   const pairs = view.pairs.length ? view.pairs.map(pair => `<li>${face(pair.name, 'guild-mini')}<span>${h(pair.name)}</span><small>처음 짝 · ${h(pair.floor)}층 ${h(pair.kindName)}</small></li>`).join('') : '<li class="is-empty">아직 구조 짝 기록이 없다.</li>';
@@ -346,6 +505,42 @@ function gazetteSwitch(tab, {readable = true} = {}) {
     `<button type="button" data-act="guild-tab" data-id="${id}" aria-pressed="${tab === id}"${id === 'gazette' && !readable ? ' disabled title="아직 나온 호가 없다"' : ''}>${label}</button>`).join('')}</div>`;
 }
 
+function gazetteBetRow(line) {
+  const match = /^(.*?)\s*—\s*(?:(.*?)\s*·\s*)?(?:다음 층\s*)?배당\s*([\d.]+)$/u.exec(String(line || '').trim());
+  if (!match) return `<p>${h(line)}</p>`;
+  const [, who, detail, odds] = match;
+  return `<div class="guild-gaz-odds-row"><span class="guild-gaz-odds-who">${h(who)}${detail ? `<small>${h(detail)}</small>` : ''}</span><span class="guild-gaz-odds-dots" aria-hidden="true"></span><b class="guild-gaz-odds-val">×${h(odds)}</b></div>`;
+}
+
+function gazetteNextItem(line) {
+  const match = /^(「[^」]+」)\s*·\s*(.+)$/u.exec(String(line || '').trim());
+  if (!match) return `<p>${h(line)}</p>`;
+  return `<div class="guild-gaz-exp-card"><b>${h(match[1])}</b><span>${h(match[2])}</span></div>`;
+}
+
+function gazetteColumnHTML(col) {
+  const id = col.id || '';
+  if (id === 'bets') {
+    return `<section class="guild-paper-col guild-gaz-bet" data-col="bets"><header class="guild-gaz-bet-head"><h4>${h(col.name)}</h4><span>${h(col.by)}</span></header><div class="guild-gaz-bet-body">${col.lines.map(gazetteBetRow).join('')}</div></section>`;
+  }
+  if (id === 'lost') {
+    return `<section class="guild-paper-col guild-gaz-lost" data-col="lost"><span class="guild-gaz-pin" aria-hidden="true"></span><header class="guild-gaz-lost-head"><h4>${h(col.name)}</h4><span>${h(col.by)}</span></header>${col.lines.map(line => `<p>${h(line)}</p>`).join('')}</section>`;
+  }
+  if (id === 'omen') {
+    return `<section class="guild-paper-col guild-gaz-omen" data-col="omen"><header class="guild-gaz-omen-head"><h4>✦ ${h(col.name)}</h4><span>${h(col.by)}</span></header>${col.lines.map(line => `<p>${h(line)}</p>`).join('')}</section>`;
+  }
+  if (id === 'returned') {
+    return `<section class="guild-paper-col guild-gaz-returned" data-col="returned"><header class="guild-gaz-returned-head"><h4>「${h(col.name)}」</h4>${LANTERN_ICON}</header>${col.lines.map(line => `<p>${h(line)}</p>`).join('')}<footer class="guild-gaz-returned-foot"><span>귀환 장부 대조</span><span>${h(col.by)}</span></footer></section>`;
+  }
+  if (id === 'next') {
+    return `<section class="guild-paper-col guild-gaz-next" data-col="next"><header class="guild-gaz-bar"><h4>${h(col.name)}</h4><span>${h(col.by)}</span></header><div class="guild-gaz-exp-list">${col.lines.map(gazetteNextItem).join('')}</div></section>`;
+  }
+  if (id === 'council') {
+    return `<section class="guild-paper-col guild-gaz-council" data-col="council"><header class="guild-gaz-council-head"><h4>${h(col.name)}</h4><span>${h(col.by)}</span></header>${col.lines.map(line => `<p>${h(line)}</p>`).join('')}</section>`;
+  }
+  return `<section class="guild-paper-col guild-gaz-plain" data-col="${h(id)}"><header class="guild-gaz-bar"><h4>${h(col.name)}</h4><span>${h(col.by)}</span></header>${col.lines.map(line => `<p>${h(line)}</p>`).join('')}</section>`;
+}
+
 function gazetteRead(state, pick) {
   const issues = publishedIssues(state);
   const desk = gazetteDeskView(state);
@@ -353,13 +548,60 @@ function gazetteRead(state, pick) {
   if (!issues.length) return gazetteWrite(state, {waiting:desk});
   const chosen = Number(String(pick || '').replace(/^issue:/u, '')) || issues[0];
   const issue = gazetteIssue(state, issues.includes(chosen) ? chosen : issues[0]);
+  const byId = new Map(issue.columns.map(col => [col.id, col]));
+  const stacks = [['roads', 'omen'], ['bets', 'lost'], ['mail', 'returned'], ['next', 'council']];
+  const used = new Set(stacks.flat());
+  const extras = issue.columns.filter(col => !used.has(col.id));
+  const gridHTML = stacks.map(pair => {
+    const items = pair.map(id => byId.get(id)).filter(Boolean);
+    return items.length ? `<div class="guild-gaz-stack">${items.map(gazetteColumnHTML).join('')}</div>` : '';
+  }).join('') + (extras.length ? `<div class="guild-gaz-stack">${extras.map(gazetteColumnHTML).join('')}</div>` : '');
+
   return `<div class="guild-gazette">${gazetteSwitch('gazette')}
     <div class="guild-gazette-read">
       <nav class="guild-issues" aria-label="발행된 호">${issues.map(n => `<button type="button" class="guild-issue${n === issue.issue ? ' is-selected' : ''}" data-act="guild-pick" data-id="issue:${n}" aria-pressed="${n === issue.issue}"><b>제${h(n)}호</b><small>등반 ${h(n * 10 + 1)}일차</small></button>`).join('')}</nav>
       <article class="guild-paper guild-parch" aria-label="회보 제${h(issue.issue)}호">
-        <header class="guild-paper-head"><span>등반자 길드 회보</span><h3>「${h(issue.name)}」</h3><span>제${h(issue.issue)}호 · 등반 ${h(issue.publishDay)}일차 아침 · ${h(issue.range[0])}~${h(issue.range[1])}일차 소식</span>${issue.cover ? `<em>이번 호 표지 · 기고 ${h(issue.cover)}</em>` : ''}</header>
-        ${issue.articles.length ? `<section class="guild-paper-articles">${issue.articles.map(article => `<div class="guild-paper-article"><small>${h(article.topic)} · ${h(article.angle)}</small><h4>${h(article.title)}</h4><p>${h(article.body)}</p></div>`).join('')}</section>` : ''}
-        <section class="guild-paper-cols">${issue.columns.map(col => `<div class="guild-paper-col"><h4>${h(col.name)}<small>${h(col.by)}</small></h4>${col.lines.map(line => `<p>${h(line)}</p>`).join('')}</div>`).join('')}</section>
+        <svg class="guild-svg-defs" width="0" height="0" aria-hidden="true">${inkFilterDefs('guild-gaz-ink')}</svg>
+        <div class="guild-paper-in">
+          <header class="guild-paper-head guild-gaz-mast">
+            <div class="guild-gaz-mast-left">
+              <div class="guild-gaz-issue-blk" aria-hidden="true">
+                <small>정기</small><b>${h(issue.issue)}호</b><span>${h(issue.publishDay)}일차</span>
+              </div>
+              <div class="guild-gaz-mast-copy">
+                <span class="guild-gaz-kicker"><b>등반자 길드 회보</b> · 제${h(issue.issue)}호 · ${h(issue.range[0])}~${h(issue.range[1])}일차 정기 특보</span>
+                <h3>「${h(issue.name)}」</h3>
+              </div>
+            </div>
+            <div class="guild-gaz-chop" aria-hidden="true">${gazetteChopSVG('본부 공식 발행', 'guild-gaz-ink')}</div>
+          </header>
+
+          <section class="guild-gaz-hero" aria-label="회보 표지 판화">
+            <div class="guild-gaz-ear">
+              <div><small>0층 · 본부 발행</small><b>문턱도시 본부</b><span>마른 우물 광장 돌집</span></div>
+              <p>매 10일 아침 발행<br>각 지부 창구 비치</p>
+            </div>
+            <div class="guild-gaz-plate">
+              <div class="guild-gaz-plate-in">
+                <div class="guild-gaz-engraving" role="img" aria-label="등반자 길드 회보 탑 전경 동판화"></div>
+                <span class="guild-gaz-caption">문턱도시 본부 · 등반자 길드 정기 회보</span>
+              </div>
+            </div>
+            <div class="guild-gaz-ear">
+              <div><small>정기 회보 · 제${h(issue.issue)}호</small><b>등반 ${h(issue.publishDay)}일차</b><span>${h(issue.range[0])}~${h(issue.range[1])}일차 소식</span></div>
+              <p>기고 원고 수시 접수<br>길드원 무료 열람</p>
+            </div>
+          </section>
+
+          ${issue.cover ? `<div class="guild-gaz-cover"><span>✦ 이번 호 표지 기고</span><b>${h(issue.cover)}</b></div>` : ''}
+          ${issue.articles.length ? `<section class="guild-paper-articles">${issue.articles.map(article => `<div class="guild-paper-article"><small>${h(article.topic)} · ${h(article.angle)}</small><h4>${h(article.title)}</h4><p>${h(article.body)}</p></div>`).join('')}</section>` : ''}
+          <section class="guild-paper-cols guild-gaz-grid">${gridHTML}</section>
+
+          <footer class="guild-gaz-foot">
+            <span class="guild-gaz-foot-org">등반자 길드 정기 회보 · 문턱도시 본부 인쇄국</span>
+            <span class="guild-gaz-foot-seal"><span>본부 서기 검열 완료</span>${gazetteClerkSealSVG('guild-gaz-ink')}</span>
+          </footer>
+        </div>
       </article>
     </div>
   </div>`;
