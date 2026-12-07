@@ -361,12 +361,38 @@ function addFirst(s,key) {
   return true;
 }
 
-// 창에서 바로 돌려보낸다. 턴과 게임 시간을 쓰지 않는다. 어디서든 되지만, 교전 중이거나 장면이 진행 중이면 안 된다.
-// 창에서 화면으로 부르는 기능은 없앴다(12월 8일). 함께 다닐 동물은 둥지 장면의 「데려간다」로 바꾼다.
+// 창에서 바로 동행을 정하고 돌려보낸다. 턴과 게임 시간을 쓰지 않는다. 교전 중이거나 장면이 진행 중이면 안 된다.
+// 동행하기는 탑 밖(0층 · 도시)이나 연 임시 거점에서만, 돌려보내기는 어디서든 된다.
 function windowBlock(state) {
   if (state.pendingReply) return '진행 중인 장면을 먼저 마쳐 줘.';
   if (combatEngaged(state)) return '교전 중에는 안 돼. 먼저 전투를 마치거나 철수해 줘.';
   return '';
+}
+// 목장 당번 · 파견대를 맡은 동물은 함께 다닐 수 없다(목장 모듈을 가져오면 순환 참조라 저장 상태를 직접 본다).
+function ranchJob(state,id) {
+  const r=state?.tower?.yard?.ranch;
+  if (!plain(r)) return '';
+  if (plain(r.duties) && Object.values(r.duties).some(list=>Array.isArray(list) && list.includes(id))) return '목장 당번을 맡고 있어. 당번을 풀면 함께 다닐 수 있어.';
+  if (Array.isArray(r.expeditions) && r.expeditions.some(e=>e?.petIds?.includes(id))) return '파견대로 나가 있어. 돌아오면 함께 다닐 수 있어.';
+  return '';
+}
+export function companionState(state,id) {
+  const c=cats(state);
+  if (!own(state,id)) return {ok:false,reason:'데려온 동물만 함께 다닐 수 있어.'};
+  if (c.active?.id===id) return {ok:false,reason:'이미 함께 다니고 있어.'};
+  const block=windowBlock(state) || ranchJob(state,id);
+  if (block) return {ok:false,reason:block};
+  const floor=placeFloor(state);
+  if (floor!==null && floor>0 && !atNest(state)) return {ok:false,reason:'탑 안에서는 바꿀 수 없어. 0층 · 도시나 연 임시 거점에서 해 줘.'};
+  return {ok:true};
+}
+export function takeCompanion(state,id) {
+  const check=companionState(state,id);
+  if (!check.ok) return check;
+  const before=cats(state).active?.id;
+  setActive(state,id);
+  const name=catDisplayName(state,id);
+  return {ok:true,note:josa(name,'과','와')+' 함께 다니기로 했다'+(before ? ' · '+josa(catDisplayName(state,before),'은','는')+' 방에서 쉰다' : '')};
 }
 export function sendHomeState(state) {
   const c=cats(state);

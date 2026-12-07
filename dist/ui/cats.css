@@ -359,7 +359,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 }
 
 /* 돌려보내기 */
-.cat-hero > .cat-home { width: 100%; justify-content: space-between; }
+.cat-hero > :is(.cat-home,.cat-take) { width: 100%; justify-content: space-between; }
 
 /* 화면 동물 메뉴 — 말풍선 A와 같은 픽셀 테두리(7×7 아홉 조각을 2배로) */
 #page-cat-menu {

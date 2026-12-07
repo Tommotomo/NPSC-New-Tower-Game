@@ -430,29 +430,40 @@ test('older saves gain the dog trails and the per-kind wait',()=>{
   assert.equal(adoptWait(loaded,'dog'),0);
 });
 
-test('the window only sends the companion home: calling a pet to the screen was removed, the nest scene swaps companions',()=>{
+test('the window picks the companion without a turn, sends it home anywhere, and the nest scene still swaps companions',()=>{
   let state=act(at(0,{cleared:11}),'tower0-cat-adopt-cheese').state;
   state=act(state,'tower0-cat-adopt-bori').state;
   assert.equal(activeCat(state).id,'cheese','the first adopted pet walks along');
-  // 창에는 부르기 단추가 없다. 곁에 있는 동물에게만 돌려보내기가 뜬다.
-  const windowOf=id=>catWindowView(state,{selected:id,species:animalEntry(state,id).species});
-  assert.ok(!windowOf('bori').includes('data-act="cat-call"'));
-  assert.ok(!windowOf('bori').includes('화면에 부르기'));
-  assert.ok(!windowOf('bori').includes('data-act="cat-home"'),'a pet in the room has nothing to send home');
-  assert.match(windowOf('cheese'),/class="cat-btn cat-home" data-act="cat-home" data-id="cheese"[^>]*><span>고양이 방으로 돌려보내기<\/span>/u);
-  assert.equal(typeof catsApi.callAnimal,'undefined');
-  assert.equal(typeof catsApi.callState,'undefined');
-  // 함께 다닐 동물은 둥지 장면의 「데려간다」로 바꾼다.
-  const swapped=act(state,'tower0-cat-take-bori').state;
-  assert.equal(activeCat(swapped).id,'bori');
+  const windowOf=(s,id)=>catWindowView(s,{selected:id,species:animalEntry(s,id).species});
+  // 방에 있는 동물에게는 「○○와 동행하기」, 곁에 있는 동물에게는 돌려보내기가 뜬다.
+  assert.match(windowOf(state,'bori'),/class="cat-btn cat-take is-primary" data-act="cat-take" data-id="bori" title="함께 다닌다 · 턴을 쓰지 않음"><span>보리와 동행하기<\/span>/u);
+  assert.ok(!windowOf(state,'bori').includes('data-act="cat-home"'),'a pet in the room has nothing to send home');
+  assert.match(windowOf(state,'cheese'),/class="cat-btn cat-home" data-act="cat-home" data-id="cheese"[^>]*><span>고양이 방으로 돌려보내기<\/span>/u);
+  assert.ok(!windowOf(state,'cheese').includes('data-act="cat-take"'));
+  assert.ok(!windowOf(state,'bori').includes('화면에 부르기'));
+  const turn=state.turn, minutes=state.clock.elapsedMinutes;
+  const taken=catsApi.takeCompanion(state,'bori');
+  assert.match(taken.note,/^보리와 함께 다니기로 했다 · 치즈는 방에서 쉰다$/u);
+  assert.equal(activeCat(state).id,'bori');
+  assert.equal(state.turn,turn);assert.equal(state.clock.elapsedMinutes,minutes);
+  validateRecord(state);
+  assert.match(catsApi.companionState(state,'bori').reason,/이미 함께 다니고 있어/u);
+  // 목장 당번을 맡은 동물은 함께 다닐 수 없다.
+  state.tower.yard.ranch.duties.coop=['cheese'];
+  assert.match(catsApi.companionState(state,'cheese').reason,/목장 당번을 맡고 있어/u);
+  state.tower.yard.ranch.duties.coop=[];
+  // 둥지 장면의 「데려간다」도 그대로 쓴다.
+  const swapped=act(state,'tower0-cat-take-cheese').state;
+  assert.equal(activeCat(swapped).id,'cheese');
   validateRecord(swapped);
-  const turn=swapped.turn, minutes=swapped.clock.elapsedMinutes;
-  assert.match(sendAnimalHome(swapped).note,/보리가 강아지 방으로 돌아갔다/u);
+  const t2=swapped.turn, m2=swapped.clock.elapsedMinutes;
+  assert.match(sendAnimalHome(swapped).note,/치즈가 고양이 방으로 돌아갔다/u);
   assert.equal(activeCat(swapped),null);
-  assert.equal(swapped.turn,turn);assert.equal(swapped.clock.elapsedMinutes,minutes);
+  assert.equal(swapped.turn,t2);assert.equal(swapped.clock.elapsedMinutes,m2);
   assert.equal(sendAnimalHome(swapped).ok,false);
   const climb=at(12,{cleared:12});
   climb.tower.cats=structuredClone(state.tower.cats);
   climb.tower.cats.active={id:'cheese',since:climb.clock.elapsedMinutes};
   assert.equal(sendAnimalHome(climb).ok,true,'sending home works inside the tower too');
+  assert.match(catsApi.companionState(climb,'bori').reason,/탑 안에서는 바꿀 수 없어/u);
 });

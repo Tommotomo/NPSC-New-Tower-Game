@@ -84,7 +84,7 @@ import {
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
-import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome,
+import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome, takeCompanion,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
 import {
   buildFallbackLetter,
@@ -4059,6 +4059,19 @@ document.addEventListener('click',async event => {
   }
   if (action === 'cat-home') {
     await sendCompanionHome();
+    return;
+  }
+  if (action === 'cat-take') {
+    if (!playing()) return;
+    const dog = animalEntry(state,id)?.species === 'dog';
+    let note = '';
+    const ok = await update(next => {
+      const result = takeCompanion(next,id);
+      if (!result.ok) throw new Error(result.reason);
+      note = result.note;
+    });
+    if (ok) { show(); showToast(dog ? '강아지 방' : '고양이 방', note); }
+    sfx.play(ok ? (dog ? 'bark' : 'meow') : 'click');
     return;
   }
   if (['cat-rehome','cat-reclaim','cat-breed-start','cat-breed-cancel','cat-birth-keep','cat-birth-rehome'].includes(action)) {
