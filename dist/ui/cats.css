@@ -389,8 +389,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room .yard-hero.is-rehomed > .yard-reclaim-actions { display:flex; flex-direction:column; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane > .yard-animal-family { grid-column:1 / -1; }
 
-/* 화면에 부르기 · 돌려보내기 */
-.cat-hero > .cat-call { width: 100%; justify-content: space-between; }
+/* 돌려보내기 */
+.cat-hero > .cat-home { width: 100%; justify-content: space-between; }
 
 /* 화면 동물 메뉴 — 말풍선 A와 같은 픽셀 테두리(7×7 아홉 조각을 2배로) */
 #page-cat-menu {

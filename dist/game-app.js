@@ -84,7 +84,7 @@ import {
 } from './game/ranch.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay} from './game/cats.js';
-import {animalEntry, callAnimal, catDisplayName, releaseCat, renameCat, sendAnimalHome,
+import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
 import {
   buildFallbackLetter,
@@ -2935,14 +2935,13 @@ document.addEventListener('pointerdown',event => {
   const focused = document.activeElement;
   editingBeforePanel = event.target.closest('[data-act="open-panel"]') && focused?.matches('#create-form input, #create-form textarea, #draft') ? focused : null;
 },true);
-// 동물을 화면으로 부르거나(id) 방으로 돌려보낸다(null). 턴과 게임 시간을 쓰지 않는다.
-async function moveCompanion(id) {
+// 곁에 있는 동물을 방으로 돌려보낸다. 턴과 게임 시간을 쓰지 않는다.
+async function sendCompanionHome() {
   if (!playing()) return;
-  const who = id || state?.tower?.cats?.active?.id;
-  const dog = animalEntry(state,who)?.species === 'dog';
+  const dog = animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
   let note = '';
   const ok = await update(next => {
-    const result = id ? callAnimal(next,id) : sendAnimalHome(next);
+    const result = sendAnimalHome(next);
     if (!result.ok) throw new Error(result.reason);
     note = result.note;
   });
@@ -2952,7 +2951,7 @@ async function moveCompanion(id) {
   }
   sfx.play(ok ? (dog ? 'bark' : 'meow') : 'click');
 }
-document.addEventListener('page-cat-home',()=>{ moveCompanion(null); });
+document.addEventListener('page-cat-home',()=>{ sendCompanionHome(); });
 
 document.addEventListener('click',async event => {
   if (document.documentElement.classList.contains('d3-scenery') && !event.target.closest('[data-act="d3-scenery"]')) {
@@ -3968,8 +3967,8 @@ document.addEventListener('click',async event => {
     sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'yard-craft' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
     return;
   }
-  if (action === 'cat-call' || action === 'cat-home') {
-    await moveCompanion(action === 'cat-call' ? id : null);
+  if (action === 'cat-home') {
+    await sendCompanionHome();
     return;
   }
   if (['cat-rehome','cat-reclaim','cat-breed-start','cat-breed-cancel','cat-birth-keep','cat-birth-rehome'].includes(action)) {

@@ -15,9 +15,11 @@ import {TOWER_LOOT} from '../dist/game/tower-db-data.js';
 import {CATS,DOGS,STARTER_CATS,STARTER_DOGS,DRIED_ANCHOVY,DRIED_JERKY,knownSheet,coatLabel} from '../dist/game/cat-data.js';
 import {
   activeCat,ADOPT_GAP,catBond,catPromptContext,catRoster,catSceneMood,catSignFloors,catVisiting,initialCats,releaseCat,renameCat,
-  talentLeft,validCats,VISIT_CHANCE,VISIT_SLOT,adoptWait,callAnimal,callState,sendAnimalHome,strayHere,catMealBonus,catsHere,animalEntry,
+  talentLeft,validCats,VISIT_CHANCE,VISIT_SLOT,adoptWait,sendAnimalHome,strayHere,catMealBonus,catsHere,animalEntry,
   nestFeedState,feedNestCat,
 } from '../dist/game/cats.js';
+import * as catsApi from '../dist/game/cats.js';
+import {catWindowView} from '../dist/ui/cats.js';
 
 function at(floor,{cleared=floor-1,place='tower'+floor,coins=50}={}) {
   const state=createGame({name:'고양이 검수',sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},
@@ -414,22 +416,29 @@ test('older saves gain the dog trails and the per-kind wait',()=>{
   assert.equal(adoptWait(loaded,'dog'),0);
 });
 
-test('the window can call a pet to the screen outside the tower and send it home anywhere, without spending a turn',()=>{
+test('the window only sends the companion home: calling a pet to the screen was removed, the nest scene swaps companions',()=>{
   let state=act(at(0,{cleared:11}),'tower0-cat-adopt-cheese').state;
   state=act(state,'tower0-cat-adopt-bori').state;
-  const turn=state.turn, minutes=state.clock.elapsedMinutes;
-  assert.equal(callState(state,'cheese').ok,false,'already here');
-  assert.match(callAnimal(state,'bori').note,/보리가 곁으로 왔다 · 치즈는 둥지로 돌아갔다/u);
-  assert.equal(activeCat(state).id,'bori');
-  assert.equal(state.turn,turn);assert.equal(state.clock.elapsedMinutes,minutes);
-  validateRecord(state);
-  assert.match(sendAnimalHome(state).note,/보리가 강아지 방으로 돌아갔다/u);
-  assert.equal(activeCat(state),null);
-  assert.equal(sendAnimalHome(state).ok,false);
+  assert.equal(activeCat(state).id,'cheese','the first adopted pet walks along');
+  // 창에는 부르기 단추가 없다. 곁에 있는 동물에게만 돌려보내기가 뜬다.
+  const windowOf=id=>catWindowView(state,{selected:id,species:animalEntry(state,id).species});
+  assert.ok(!windowOf('bori').includes('data-act="cat-call"'));
+  assert.ok(!windowOf('bori').includes('화면에 부르기'));
+  assert.ok(!windowOf('bori').includes('data-act="cat-home"'),'a pet in the room has nothing to send home');
+  assert.match(windowOf('cheese'),/class="cat-btn cat-home" data-act="cat-home" data-id="cheese"[^>]*><span>고양이 방으로 돌려보내기<\/span>/u);
+  assert.equal(typeof catsApi.callAnimal,'undefined');
+  assert.equal(typeof catsApi.callState,'undefined');
+  // 함께 다닐 동물은 둥지 장면의 「데려간다」로 바꾼다.
+  const swapped=act(state,'tower0-cat-take-bori').state;
+  assert.equal(activeCat(swapped).id,'bori');
+  validateRecord(swapped);
+  const turn=swapped.turn, minutes=swapped.clock.elapsedMinutes;
+  assert.match(sendAnimalHome(swapped).note,/보리가 강아지 방으로 돌아갔다/u);
+  assert.equal(activeCat(swapped),null);
+  assert.equal(swapped.turn,turn);assert.equal(swapped.clock.elapsedMinutes,minutes);
+  assert.equal(sendAnimalHome(swapped).ok,false);
   const climb=at(12,{cleared:12});
   climb.tower.cats=structuredClone(state.tower.cats);
-  assert.match(callState(climb,'cheese').reason,/탑 안에서는 부를 수 없어/u);
   climb.tower.cats.active={id:'cheese',since:climb.clock.elapsedMinutes};
   assert.equal(sendAnimalHome(climb).ok,true,'sending home works inside the tower too');
-  assert.equal(callState(state,'calico').ok,false,'only adopted pets');
 });

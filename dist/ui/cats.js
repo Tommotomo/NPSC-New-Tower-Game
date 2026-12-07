@@ -5,7 +5,7 @@ import {cityActions} from '../game/city-exploration.js';
 import {listPartyNames} from '../game/party.js';
 import {
   activeCat,animalEntry,BOND_MAX,BOND_STAGES,catNestState,catRoster,catSceneMood,catsHere,josa,nestFeedState,SPECIES,talentLeft,talentLimit,
-  adoptWait,adoptWaitText,callState,sendHomeState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
+  adoptWait,adoptWaitText,sendHomeState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
 } from '../game/cats.js';
 import {petRanchStatus} from '../game/ranch.js';
 
@@ -144,14 +144,12 @@ function statusStrip(state,species,options) {
   </div>`;
 }
 
-// 고른 동물을 화면(페이지 바깥 바닥)으로 부르거나, 곁에 있는 동물을 방으로 돌려보낸다. 턴을 쓰지 않는다.
-function callButton(state,row) {
-  if (row.active) {
-    const check=sendHomeState(state);
-    return `<button type="button" class="cat-btn cat-call" data-act="cat-home" data-id="${h(row.id)}"${check.ok ? ` title="화면의 ${h(row.speciesLabel)}를 눌러 메뉴에서도 보낼 수 있다"` : ` disabled title="${h(check.reason)}"`}><span>${h(SPECIES[row.species].room)}으로 돌려보내기</span></button>`;
-  }
-  const check=callState(state,row.id);
-  return `<button type="button" class="cat-btn cat-call is-primary" data-act="cat-call" data-id="${h(row.id)}"${check.ok ? ' title="함께 다닌다 · 턴을 쓰지 않음"' : ` disabled title="${h(check.reason)}"`}><span>화면에 부르기</span>${check.ok ? '' : `<small>${h(check.reason)}</small>`}</button>`;
+// 곁에 있는 동물을 방으로 돌려보낸다. 턴을 쓰지 않는다. 창에서 화면으로 부르는 단추는 두지 않는다(12월 8일 삭제).
+// 함께 다닐 동물은 둥지 장면의 「데려간다」로 바꾼다.
+function homeButton(state,row) {
+  if (!row.active) return '';
+  const check=sendHomeState(state);
+  return `<button type="button" class="cat-btn cat-home" data-act="cat-home" data-id="${h(row.id)}"${check.ok ? ` title="화면의 ${h(row.speciesLabel)}를 눌러 메뉴에서도 보낼 수 있다"` : ` disabled title="${h(check.reason)}"`}><span>${h(SPECIES[row.species].room)}으로 돌려보내기</span></button>`;
 }
 // 동행 동물은 어디서나, 방 동물은 0층에서 창 버튼으로 먹이를 준다. 턴을 쓰지 않는다.
 function feedButton(state,row) {
@@ -248,7 +246,7 @@ function heroCard(state,row,options,more,family) {
       ${parents ? `<p class="is-muted">부모 · ${h(parents)}${row.adult===false ? ' · 아직 어린 동물' : ''}</p>` : ''}
     </div>
     <div class="yard-hero-acts">
-      ${callButton(state,row)}
+      ${homeButton(state,row)}
       ${feedButton(state,row)}
       <div class="yard-hero-pair">
         <button type="button" class="cat-btn" data-act="cat-more" data-id="rename" aria-expanded="${more==='rename'}"><span>이름</span></button>
