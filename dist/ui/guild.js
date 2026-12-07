@@ -271,18 +271,27 @@ function rescueStrip(active) {
   </section>`;
 }
 
+// 원정 행동처럼 기본은 접고, 같은 의뢰·턴에서 펼친 상태를 유지한다.
+let rescueActionsOpenKey = null;
+const rescueActionsKey = (state, active) => active ? JSON.stringify([state.id, state.turn, active.id]) : null;
+export function setRescueActionsOpen(open, state) {
+  rescueActionsOpenKey = open ? rescueActionsKey(state, guildRescueBoard(state).active) : null;
+}
+
 // 구조 행동 칸. 지금 단계를 할 수 있는 자리에서만 보인다.
 export function rescueActions(state, active = guildRescueBoard(state).active) {
   if (!active || !active.here || !active.choices.length) return '';
   const revision = state.field?.revision ?? 0;
   const stepName = RESCUE_STEP_NAMES[active.nextStep - 1];
-  return `<section class="guild-acts" aria-label="구조 행동">
-    <header><span class="guild-acts-title">구조 행동</span><span class="guild-acts-step">${h(active.nextStep)} / 4 · ${h(stepName)}</span>${active.route && active.nextStep === 3 ? `<span class="guild-acts-route">${h(active.route.label)}</span>` : ''}</header>
+  return `<details class="guild-acts guild-rescue-acts" data-guild-rescue-fold${rescueActionsOpenKey === rescueActionsKey(state, active) ? ' open' : ''} aria-label="구조 행동">
+    <summary><span class="guild-acts-title">구조 행동</span><span class="guild-acts-step">${h(active.nextStep)} / 4 · ${h(stepName)}</span>${active.route && active.nextStep === 3 ? `<span class="guild-acts-route">${h(active.route.label)}</span>` : ''}<span class="guild-acts-toggle" aria-hidden="true"></span></summary>
+    <div class="guild-acts-grid">
     ${active.choices.map(choice => renderButton({action:'field-action', className:'guild-arow'+(choice.talk ? ' is-talk' : ''),
       attrs:`data-command="guild-rescue-step" data-id="${h(active.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
-      contentHTML:`<span class="guild-arow-k">${choice.talk ? '짝에게' : h(stepName)}</span><span class="guild-arow-x">${h(choice.label)}</span>${choice.tags.map((tag, index) =>
-        `<span class="guild-tag${index === 0 && /−/.test(tag) ? ' is-go' : ''}">${h(tag)}</span>`).join('')}<span class="guild-tag is-time">${h(choice.minutes)}분</span>`})).join('')}
-  </section>`;
+      contentHTML:`<span class="guild-arow-k">${choice.talk ? '짝에게' : h(stepName)}</span><span class="guild-arow-x">${h(choice.label)}</span><span class="guild-arow-meta">${choice.tags.map((tag, index) =>
+        `<span class="guild-tag${index === 0 && /−/.test(tag) ? ' is-go' : ''}">${h(tag)}</span>`).join('')}<span class="guild-tag is-time">${h(choice.minutes)}분</span></span>`})).join('')}
+    </div>
+  </details>`;
 }
 
 // ---------------------------------------------------------------- 창구 창

@@ -74,7 +74,7 @@ import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, yardNavBadge} from './ui/yard.js';
-import {guildWindowTitle,guildWindowView} from './ui/guild.js';
+import {guildWindowTitle,guildWindowView,setRescueActionsOpen} from './ui/guild.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay} from './game/cats.js';
@@ -4104,6 +4104,7 @@ document.addEventListener('input',event => {
 document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-intel-clues]')) setCluesOpen(event.target.open);
   if (event.target?.matches?.('[data-d3-act-fold]') && state) setActionsOpen(event.target.open, state.turn);
+  if (event.target?.matches?.('[data-guild-rescue-fold]') && state) setRescueActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
   if (event.target.matches?.('[data-accent-custom]')) { pickCustomAccent(event.target, true); return; }
