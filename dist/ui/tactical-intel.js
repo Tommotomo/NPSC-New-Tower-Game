@@ -567,6 +567,18 @@ function presenceLocalHead(count) {
   return `<div class="presence-local-head"><span class="presence-local-title">이곳의 인물</span>${more}</div>`;
 }
 
+// 리뉴얼 오른쪽 칸(1안): 곁에 있는 이들은 얼굴 한 줄로 줄이고, 누르면 전원 팝업이 열린다.
+// 칸이 넉넉할 때만 카드 목록을 보이는 것은 스타일이 맡는다(d3-home.css).
+const PRESENCE_STRIP_FACES = 2;
+function presenceStrip(state, locals) {
+  const chips = locals.slice(0, PRESENCE_STRIP_FACES).map(person => `<button type="button" class="presence-chip" popovertarget="${PRESENCE_POP_ID}" aria-haspopup="dialog" aria-label="${h(person.name)} · 곁에 있는 이들 보기"><span class="presence-chip-face" aria-hidden="true">${npcPortrait(person.name,state,{size:'s'})}</span><span class="presence-chip-name">${h(person.name)}</span></button>`).join('');
+  const rest = locals.length - PRESENCE_STRIP_FACES;
+  const more = rest > 0
+    ? `<button type="button" class="presence-strip-more" popovertarget="${PRESENCE_POP_ID}" aria-haspopup="dialog" aria-label="곁에 있는 이들 ${locals.length}명 모두 보기">외 <b>${rest}</b>명${CHEVRON}</button>`
+    : '';
+  return `<div class="presence-strip d3-only" role="group" aria-label="곁에 있는 이들 ${locals.length}명"><span class="presence-strip-count">곁에 <b>${locals.length}</b></span>${chips}${more}</div>`;
+}
+
 function presenceLocalPopover(state, model, kit, locals) {
   const cards = locals.map((person,index) => presenceCardHTML(state,model,kit,person,'pop-'+index)).join('');
   return `<div class="presence-local-pop" id="${PRESENCE_POP_ID}" popover role="dialog" aria-labelledby="${PRESENCE_POP_ID}-title">
@@ -583,7 +595,10 @@ export function openPresencePopover(root = globalThis.document) {
 // 팝업은 최상위 층에 떠서 오른쪽 칸(넘치면 잘리는 칸)에 갇히지 않는다. 자리는 「모두 보기」 바로 아래, 폭은 칸에 맞춘다.
 export function placePresencePopover(pop) {
   const doc = pop.ownerDocument, view = doc.defaultView;
-  const trigger = doc.querySelector(`[popovertarget="${pop.id}"]:not([popovertargetaction="hide"])`);
+  // 여는 단추가 여럿이다(얼굴 한 줄의 얼굴 · 「외 N명」, 목록 머리줄의 「모두 보기」). 지금 화면에 보이는 것을 기준으로 삼는다.
+  const triggers = [...doc.querySelectorAll(`[popovertarget="${pop.id}"]:not([popovertargetaction="hide"])`)];
+  const shown = triggers.filter(node => node.getClientRects?.().length);
+  const trigger = shown.find(node => node.matches?.('.presence-strip-more, .presence-local-more')) || shown[0] || triggers[0];
   if (!trigger || !view) return;
   const anchor = trigger.getBoundingClientRect();
   const column = (trigger.closest('.play-tool') || trigger.closest('.presence-panel') || trigger).getBoundingClientRect();
@@ -650,11 +665,13 @@ export function renderPresenceIntelPanel(state) {
       </div>
     `;
   } else {
+    // 칸이 넉넉한 화면에서는 셋까지 카드로 보인다. 둘째 · 셋째에 is-near를 붙여 스타일이 고르게 한다.
     peopleHTML = nearby.map((person,index) => presenceCardHTML(state,model,kit,person,index,
-      grouped && person.kind !== 'party' && person !== locals[0] ? 'is-overflow' : '')).join('');
+      grouped && person.kind !== 'party' && person !== locals[0] ? (locals.indexOf(person) < 3 ? 'is-overflow is-near' : 'is-overflow') : '')).join('');
   }
-  const localHeadHTML = renewal && locals.length ? presenceLocalHead(locals.length) : '';
-  const localPopHTML = grouped ? presenceLocalPopover(state,model,kit,locals) : '';
+  const localHeadHTML = renewal && locals.length ? presenceStrip(state,locals) + presenceLocalHead(locals.length) : '';
+  // 얼굴 한 줄에서는 카드가 보이지 않으므로 한 명뿐이어도 팝업으로 행동을 연다.
+  const localPopHTML = renewal && locals.length ? presenceLocalPopover(state,model,kit,locals) : '';
 
   const clues = collectFieldClues(state);
   const unlockedCount = clues.filter(c => c.unlocked).length;

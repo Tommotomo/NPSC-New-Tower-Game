@@ -3,7 +3,7 @@
    - 바깥 여백은 네 변 모두 40. 윗줄 y40–72, 본문은 y96부터 아래 여백 40까지.
    - 왼쪽: 지금 있는 곳(이름 · 설명) · 갈피 줄(수첩 · 보급 · 일지 · 뒤뜰) · 등반자
    - 가운데: 뜯긴 종이 한 장 + 입력 칸. 마을에서는 행동 선택지를 접어 둔다
-   - 오른쪽: 정사각 지도 · 장소 · 곁에 있는 이들 · 일행. 아래의 문양 단추 줄은 쓰지 않는다
+   - 오른쪽: 정사각 지도(장소 카드 · 기호 · 배율은 지도 안에 겹침) · 곁에 있는 이들(얼굴 한 줄) · 일행. 아래의 문양 단추 줄은 쓰지 않는다
    d3-theme.css 뒤에 불러 그 규칙을 덮는다. 좁은 화면(960px 이하)은 건드리지 않는다.
    ============================================================================= */
 @media (min-width:961px) {
@@ -86,22 +86,21 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page:focus-visible { color:var(--d3-t1); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-menu-page:hover>i { color:var(--d3-em); }
 
-/* 등반자: 정사각 초상. 초상 윗선 = 이름 윗선, 초상 아랫선 = 마나 바 끝(마름모 아래) */
+/* 등반자: 체력 · 마나 · 경험치 세 줄. 초상 윗선 = 이름 윗선, 초상 아랫선 = 경험치 바 끝(마름모 아래). 초상은 정사각이 아니어도 된다(세로로 늘어난다) */
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { margin-top:auto; padding-top:20px; gap:14px; flex:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-wrap { position:relative; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero { width:100%; height:112px; gap:14px; align-items:stretch; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face { width:112px; height:112px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face :is(svg,img) { object-position:50% 16%; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-body { justify-content:space-between; gap:0; padding-bottom:4px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero { width:100%; height:auto; min-height:112px; gap:14px; align-items:stretch; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face { width:112px; height:auto; min-height:112px; align-self:stretch; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-face :is(svg,img) { width:100%; height:100%; object-fit:cover; object-position:50% 16%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-body { justify-content:flex-start; gap:7px; padding-bottom:4px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-top { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; height:22px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-name { order:0; font-size:22px; line-height:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-lv { order:1; display:inline-flex; align-items:baseline; gap:4px; flex:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-lv>i { font-family:var(--d3-num) !important; font-style:italic; font-size:14px; line-height:1; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-hero-lv>b { font-family:var(--d3-num) !important; font-style:italic; font-weight:500; font-size:32px; line-height:.75; color:var(--d3-em); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-job { margin:5px 0 0; font-size:11.5px; line-height:16px; color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-job { margin:-2px 0 0; font-size:11.5px; line-height:16px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter { margin:0; gap:6px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter-row { line-height:16px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter[data-tone="xp"] { display:none; }
 
 /* 가운데: 장면은 뜯긴 종이 한 장. 글을 오래 읽는 면이라 종이의 잔결을 절반으로 줄인 판(sheet-soft)을 쓴다. 종이 가장자리가 칸 선에 오도록 상자를 밖으로 민다(왼 5 · 위 8 · 오른 12 · 아래 12) */
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene { isolation:isolate; }
@@ -128,48 +127,100 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-choices-toggle b { font-family:var(--d3-num) !important; font-weight:500; font-size:15px; color:var(--d3-t1); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-choices-toggle:hover { color:var(--d3-em); }
 
-/* 오른쪽 칸: 정사각 지도 · 장소 · (곁에 있는 이들) · 일행. 일행이 남는 높이를 채우고 맨 아래 줄이 칸 끝에 온다 */
+/* 오른쪽 칸(1안, 12월 7일): 지도 한 장(정사각) → 곁에 있는 이들(얼굴 한 줄) → 일행(남는 높이를 나눠 쓰는 줄).
+   장소 카드 · 기호 · 배율은 지도 안에 겹쳐, 다른 곳을 골라도 아래 칸이 밀리지 않는다. 지도 안쪽 규칙은 아래 「오른쪽 지도 안에 겹치는 것」 절 */
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-tool { gap:0 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool>.pathway-panel { flex:none !important; min-height:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool>.pathway-panel>.explore-board { flex:none !important; height:auto !important; min-height:0; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .pathway-panel>.floor-map,
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .explore-board>.floor-map { flex:none !important; height:auto !important; min-height:0; align-content:flex-start !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .floor-map>.floor-map__panel:not([hidden]) { display:flex !important; flex-direction:column !important; flex:0 0 100% !important; width:100% !important; height:auto !important; min-height:0; box-sizing:border-box; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .floor-map .floor-map__viewport { flex:none !important; width:100% !important; aspect-ratio:1 / 1; height:auto !important; min-height:0 !important; max-height:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .explore-dest:has(.dest-current-pill) .loc-detail>p { display:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .explore-board>.explore-dest { flex:none !important; height:auto !important; min-height:0 !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .explore-dest .loc-detail { min-height:0 !important; height:auto !important; flex:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool>.presence-panel { flex:1 1 0; min-height:96px; margin-top:16px; overflow:hidden; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool>.presence-panel:not(:has(.presence-card:not([data-kind="party"]))) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool .floor-map .floor-map__viewport { flex:none !important; width:100% !important; aspect-ratio:1 / 1; height:auto !important; min-height:0 !important; max-height:var(--d3-map-cap,none) !important; }
 
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.d3-party-panel { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; margin-top:20px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool:has(>.presence-panel .presence-card:not([data-kind="party"]))>.d3-party-panel { flex:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-head { display:flex; align-items:baseline; gap:10px; flex:none; padding-bottom:10px; border-bottom:1px solid var(--d3-ln); }
+/* 곁에 있는 이들: 평소에는 얼굴 한 줄(44px). 얼굴이나 「외 N명」을 누르면 전원 팝업이 열린다. 동행이 아닌 인물이 없으면 칸째 감춘다 */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool>.presence-panel { display:flex; flex-direction:column; flex:0 1 auto; min-height:0; margin-top:12px; overflow:hidden; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool>.presence-panel:not(:has(.presence-card:not([data-kind="party"]))) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel>.presence-local-head,
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel>.presence-body { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-strip { display:flex; align-items:center; gap:8px; flex:none; height:44px; box-sizing:border-box; border-bottom:1px solid var(--d3-ls); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-strip-count { flex:none; font-size:12px; color:var(--d3-t3); white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-strip-count b { margin-left:2px; font-family:var(--d3-num) !important; font-weight:500; font-size:15px; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-chip { display:inline-flex; align-items:center; gap:6px; flex:0 1 auto; min-width:0; height:32px; margin:0; padding:0 8px 0 3px; border:1px solid var(--d3-ls); border-radius:0; background:rgba(var(--d3-g1-rgb),.86); color:var(--d3-t1); font:inherit; font-size:12.5px; cursor:pointer; transition:border-color .18s ease, color .18s ease; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-chip-face { position:relative; flex:none; width:24px; height:24px; overflow:hidden; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-chip-face :is(svg,img) { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 15%; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-chip-face .sb-lv-badge { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-chip-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-strip-more { display:inline-flex; align-items:center; flex:none; height:32px; margin:0 0 0 auto; padding:0 0 0 2px; border:0; border-bottom:1px solid var(--d3-ln); border-radius:0; background:none; color:var(--d3-t2); font:inherit; font-size:12px; white-space:nowrap; cursor:pointer; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-strip-more b { margin:0 1px 0 3px; font-family:var(--d3-num) !important; font-weight:500; font-size:14px; color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-strip-more svg { width:11px; height:11px; margin-left:3px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool :is(.presence-chip,.presence-strip-more):hover,
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel:has(.presence-local-pop:popover-open) .presence-strip-more { border-color:var(--d3-em); color:var(--d3-em); }
+
+/* 일행: 칸에 남는 높이를 모두 쓴다. 줄 높이는 44–72px 사이에서 인원수대로 나눠 가져 넷이 언제나 다 보인다.
+   한 줄은 「이름 · 레벨」과 「체력 바 · 수치」 두 단. 초상과 단 사이는 줄 높이를 따라 줄어든다(줄이 곧 크기 기준 상자) */
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.d3-party-panel { display:flex; flex-direction:column; flex:1 1 0; min-height:37px; margin-top:16px; container:d3party / size; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.d3-party-panel:has(.d3-mate) { min-height:81px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.d3-party-panel:has(.d3-mate:nth-child(2)) { min-height:125px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.d3-party-panel:has(.d3-mate:nth-child(3)) { min-height:169px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.d3-party-panel:has(.d3-mate:nth-child(4)) { min-height:213px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-head { display:flex; align-items:baseline; gap:10px; flex:none; height:37px; box-sizing:border-box; padding-bottom:10px; border-bottom:1px solid var(--d3-ln); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-head h3 { margin:0; font-family:var(--d3-disp) !important; font-weight:600; font-size:17px; line-height:1.2; color:var(--d3-t1); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-head>i { font-family:var(--d3-num) !important; font-style:italic; font-size:14px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-head>span { margin-left:auto; font-family:var(--d3-num) !important; font-size:13px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-head>span b { font-family:var(--d3-num) !important; font-weight:500; font-size:16px; color:var(--d3-t1); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mates { display:flex !important; flex-direction:column; flex:0 1 auto; min-height:0; gap:0 !important; padding:0 !important; border:0 !important; overflow:hidden auto; scrollbar-width:thin; scrollbar-color:var(--d3-ln) transparent; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate { display:flex; align-items:center; gap:12px; flex:none; width:100%; height:72px; padding:0; border:0; border-bottom:1px solid var(--d3-ls); background:none; text-align:left; cursor:pointer; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-face { width:48px; height:48px; overflow:hidden; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mates { display:flex !important; flex-direction:column; flex:1 1 0; min-height:0; gap:0 !important; padding:0 !important; border:0 !important; overflow:hidden auto; scrollbar-width:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate { display:flex; align-items:center; gap:12px; flex:1 1 0; width:100%; height:auto; min-height:44px; max-height:72px; box-sizing:border-box; padding:0; border:0; border-bottom:1px solid var(--d3-ls); background:none; text-align:left; cursor:pointer; container-type:size; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-face { position:relative; flex:none; width:min(48px, 100cqh - 16px); height:min(48px, 100cqh - 16px); overflow:hidden; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-face .sb-lv-badge { display:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-body { gap:7px; padding-top:0; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-top { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-top strong { font-size:14.5px; font-weight:600; color:var(--d3-t1); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-lv { display:inline-flex; align-items:baseline; gap:4px; flex:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-body { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:10px; row-gap:clamp(1px, 25cqh - 10px, 8px); flex:1 1 auto; min-width:0; padding:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-top { grid-column:1 / -1; display:flex; align-items:baseline; justify-content:flex-start; gap:8px; min-width:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-top strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14.5px; font-weight:600; line-height:20px; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-flag { flex:none; padding:0 5px; border:1px solid #E0876A; font-style:normal; font-size:11px; line-height:16px; color:#E0876A; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-lv { display:inline-flex; align-items:baseline; gap:4px; flex:none; margin-left:auto; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-mate-lv>i { font-family:var(--d3-num) !important; font-style:italic; font-size:12px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-lv>b { font-family:var(--d3-num) !important; font-style:italic; font-weight:500 !important; font-size:20px; line-height:1; color:var(--d3-em); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-hp { font-size:12px; line-height:14px; color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate .d3-meter-bar.is-thin { grid-column:1; grid-row:2; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-hp { grid-column:2; grid-row:2; display:block; font-size:12px; line-height:14px; color:var(--d3-t2); white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-hp>span:first-child { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-hp b { font-family:var(--d3-num) !important; font-weight:500 !important; font-size:14px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate .d3-meter-bar.is-xp { display:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate[data-hp="low"] .d3-meter-bar.is-thin>i { background:#E0876A; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate[data-hp="low"] .d3-meter-bar.is-thin>em { border-color:#E0876A; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate[data-hp="down"] :is(.d3-mate-face,.d3-mate-top strong,.d3-mate-lv,.d3-mate-hp) { opacity:.55; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate:hover .d3-mate-top strong { color:var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-none { margin:0; padding:16px 0; font-size:12.5px; color:var(--d3-t3); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-manage { display:flex; align-items:center; justify-content:space-between; flex:none; width:100%; height:44px; margin-top:auto; padding:0; border:0; border-top:1px solid var(--d3-ls); border-bottom:1px solid var(--d3-ls); background:none; color:var(--d3-t2); font:inherit; font-size:12.5px; cursor:pointer; }
+/* 「만남 · 동행 관리」 줄은 일행 줄이 모두 72px로 펴지고도 44px이 남을 때만 칸 맨 아래에 선다. 모자라면 접는다(동료 줄을 누르면 같은 창이 열린다) */
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-manage { display:none; align-items:center; justify-content:space-between; flex:none; width:100%; height:44px; margin-top:auto; padding:0; border:0; border-top:1px solid var(--d3-ls); border-bottom:1px solid var(--d3-ls); background:none; color:var(--d3-t2); font:inherit; font-size:12.5px; cursor:pointer; }
+  @container d3party (min-height:132px) { html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel:not(:has(.d3-mate)) .d3-party-manage { display:flex; } }
+  @container d3party (min-height:153px) { html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel:has(.d3-mate):not(:has(.d3-mate:nth-child(2))) .d3-party-manage { display:flex; } }
+  @container d3party (min-height:225px) { html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel:has(.d3-mate:nth-child(2)):not(:has(.d3-mate:nth-child(3))) .d3-party-manage { display:flex; } }
+  @container d3party (min-height:297px) { html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel:has(.d3-mate:nth-child(3)):not(:has(.d3-mate:nth-child(4))) .d3-party-manage { display:flex; } }
+  @container d3party (min-height:369px) { html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel:has(.d3-mate:nth-child(4)) .d3-party-manage { display:flex; } }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mates+.d3-party-manage { border-top-color:transparent; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-to { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-to svg { width:11px; height:11px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .d3-party-panel .d3-party-manage>span:first-child { color:var(--d3-t2) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .d3-party-panel .d3-party-manage:hover>span:first-child { color:var(--d3-em) !important; }
+
+/* 칸이 넉넉하면(화면 높이 1040 이상, 또는 900 이상이면서 동행이 둘 이하) 얼굴 한 줄 대신 카드 목록을 셋까지 편다. 넷째부터는 「모두 보기」 팝업 */
+  @media (min-height:1040px) {
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel>.presence-strip { display:none; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool>.presence-panel { margin-top:16px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel>.presence-local-head { display:flex !important; margin:0 0 6px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel>.presence-body { display:flex !important; flex:0 1 auto; min-height:0; overflow:hidden auto; scrollbar-width:none; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel>.presence-body>.presence-card.is-overflow.is-near:not([data-kind="party"]) { display:block !important; }
+  }
+  @media (min-height:900px) and (max-height:1039.98px) {
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool:not(:has(.d3-mate:nth-child(3))) .presence-panel>.presence-strip { display:none; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-desk .play-tool:not(:has(.d3-mate:nth-child(3)))>.presence-panel { margin-top:16px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool:not(:has(.d3-mate:nth-child(3))) .presence-panel>.presence-local-head { display:flex !important; margin:0 0 6px; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool:not(:has(.d3-mate:nth-child(3))) .presence-panel>.presence-body { display:flex !important; flex:0 1 auto; min-height:0; overflow:hidden auto; scrollbar-width:none; }
+    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool:not(:has(.d3-mate:nth-child(3))) .presence-panel>.presence-body>.presence-card.is-overflow.is-near:not([data-kind="party"]) { display:block !important; }
+  }
+/* 낮은 화면: 지도를 조금 낮춰(정사각에서 가로로 긴 꼴로) 일행 줄이 44px 아래로 내려가지 않게 한다 */
+  @media (max-height:800px) {   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool { --d3-map-cap:278px; } }
+  @media (max-height:740px) {   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool { --d3-map-cap:214px; } }
+  @media (max-height:680px) { html[data-skin="field"][data-visual-theme="d3"] #game .play-tool { --d3-map-cap:170px; } }
 
 /* 낮은 화면: 왼쪽 칸이 넘치지 않게 갈피 줄을 줄인다 */
 
@@ -183,11 +234,6 @@
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-scene-poster-desc,
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .scene-poster-desc { -webkit-line-clamp:3; }
     html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-party { padding-top:16px; gap:12px; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-manage { display:none; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate { height:56px; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-face { width:40px; height:40px; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .d3-party-panel .d3-mate-body { gap:5px; }
-    html[data-skin="field"][data-visual-theme="d3"] #game .play-tool>.d3-party-panel { margin-top:16px; }
   }
 }
 
@@ -195,6 +241,7 @@
 /* 좁은 화면에서는 예전 배치를 그대로 쓴다. 넓은 화면 전용 단추는 감춘다. */
 @media (max-width:960px) {
   html[data-visual-theme="d3"] :is(.top-purse,.d3-choices-toggle,.d3-menu,.d3-party-panel) { display:none !important; }
+  html[data-visual-theme="d3"] .presence-strip { display:none !important; }
 }
 
 /* 오른쪽 메뉴(윗줄 지갑·설정·안내·소리, 지도 도구, 장소 카드, 곁에 있는 이들): 올리면 색이 천천히 바뀌고 살짝 움직인다. */
@@ -220,19 +267,33 @@
 html[data-visual-theme="d3"] #game :is(button,a,summary,[role="button"],[tabindex]):focus:not(:focus-visible) { outline:none !important; box-shadow:none; }
 html[data-visual-theme="d3"] #game wa-select:not(:focus-visible)::part(combobox) { outline:none; box-shadow:none; }
 
-/* 오른쪽 지도 아랫줄(1-2안 시안): 기호는 왼쪽, 배율 조절은 같은 줄 오른쪽. 기호가 다섯 가지(곁방·구역이 함께)면 자리가 모자라므로
-   그때만 배율 조절을 지도 그림의 오른쪽 아래 모서리로 올린다. 기호는 어느 경우에도 한 줄에 다 보인다. */
+/* 오른쪽 지도 안에 겹치는 것(1안, 12월 7일): 기호 · 배율 · 장소 카드는 지도 그림 위에 뜬다. 지도 덩어리는 머리줄 아래 정사각 한 장.
+   - 배율: 오른쪽 위 모서리.
+   - 기호: 왼쪽 위 모서리의 「기호」 쪽지. 올리거나 눌러(초점) 있는 동안 아래로 펼쳐진다.
+   - 장소 카드: 지도 아래쪽에 겹친다. 지금 있는 곳이면 44px 한 줄(이름 · 현재 위치 · 자료·도감),
+     다른 곳을 골랐거나 곁방 · 구역으로 갈 단추가 있으면 설명과 이동 단추가 위로 펼쳐진다. */
 @media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board { position:relative; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__panel { position:relative; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom { position:relative; flex-wrap:nowrap !important; gap:8px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key { flex:0 1 auto; min-width:0; display:flex; flex-wrap:nowrap; justify-content:flex-start; gap:10px !important; white-space:nowrap; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key>span { gap:5px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom { position:static; flex:none; display:flex; align-items:center; gap:6px; height:20px; margin-left:auto; padding:0; border:0; background:none; box-shadow:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map .floor-map__bottom { position:absolute !important; inset:0; z-index:3; display:block !important; height:auto !important; min-height:0 !important; padding:0 !important; border:0 !important; background:none !important; pointer-events:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom { position:absolute; top:8px; right:8px; display:flex; align-items:center; gap:2px; height:24px; margin:0; padding:0 3px; border:1px solid var(--d3-ln); background:rgba(var(--d3-g0-rgb),.92); box-shadow:none; pointer-events:auto; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>span { min-width:34px; text-align:center; font-family:var(--d3-num) !important; font-size:13px; font-weight:500; line-height:1; letter-spacing:0; color:var(--d3-t1); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button { width:20px; height:20px; display:grid; place-items:center; padding:0; border:1px solid var(--d3-ln) !important; background:none; color:var(--d3-t1) !important; font-size:13px; line-height:1; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button:disabled { border-color:var(--d3-ls) !important; color:var(--d3-t3) !important; opacity:1; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom:has(.floor-map__key>span:nth-child(5)) .floor-map__key { flex:1 1 auto; justify-content:space-between; gap:8px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom:has(.floor-map__key>span:nth-child(5)) .floor-map__zoom { position:absolute; z-index:3; right:8px; bottom:calc(100% + 8px); height:28px; gap:2px; padding:0 3px; border:1px solid var(--d3-ln); background:rgba(var(--d3-g0-rgb),.92); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button { width:18px; height:18px; display:grid; place-items:center; padding:0; border:0 !important; background:none; color:var(--d3-t1) !important; font-size:13px; line-height:1; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zoom>button:disabled { color:var(--d3-t3) !important; opacity:.6; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key { position:absolute; top:8px; left:8px; display:flex; flex-direction:column; flex-wrap:nowrap; align-items:flex-start; gap:7px !important; box-sizing:border-box; padding:0 8px; overflow:hidden; border:1px solid var(--d3-ln); background:rgba(var(--d3-g0-rgb),.92); font-family:var(--d3-ui) !important; font-size:11.5px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t2) !important; white-space:nowrap; cursor:default; pointer-events:auto; outline:0; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key::before { content:"◆  기호"; flex:none; height:22px; line-height:22px; white-space:pre; color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key:not(:hover,:focus,:focus-within)>span { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key:is(:hover,:focus,:focus-within) { padding-bottom:9px; border-color:var(--d3-t3); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key:focus-visible { border-color:var(--d3-em); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key>span { display:flex; align-items:center; gap:6px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board>.explore-dest { position:absolute !important; left:0; right:0; bottom:0; z-index:4; display:flex !important; flex-direction:column !important; margin:0 !important; padding:12px !important; gap:8px !important; min-height:0 !important; max-height:calc(100% - 84px); overflow:hidden auto; scrollbar-width:none; border:1px solid var(--d3-ln) !important; background:rgba(var(--d3-g0-rgb),.96) !important; box-sizing:border-box; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head { align-items:baseline !important; gap:10px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head h3 { margin:0 !important; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:var(--d3-disp) !important; font-size:15px !important; font-weight:600 !important; line-height:1.3 !important; letter-spacing:0 !important; color:var(--d3-t1) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-floor-tag { flex:none; font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t3) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest:has(.dest-current-pill):not(:has(.dest-actions)) { flex-direction:row !important; align-items:center !important; height:44px !important; padding:0 12px !important; gap:10px !important; overflow:hidden; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest:has(.dest-current-pill):not(:has(.dest-actions)) .loc-detail { flex:0 1 auto !important; min-width:0 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest:has(.dest-current-pill):not(:has(.dest-actions)) :is(.loc-floor-tag,.loc-detail>p) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest:has(.dest-current-pill):not(:has(.dest-actions)) .dest-side-actions { flex:1 1 auto !important; flex-wrap:nowrap !important; justify-content:space-between !important; width:auto !important; height:24px !important; min-height:0 !important; margin:0 !important; padding:0 !important; align-items:center !important; }
 }
 
 /* ── 지도 속 그림(오른쪽 지도 · 큰 지도 · 좁은 화면 공통) ──
@@ -286,13 +347,6 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__key .key-dot.is-visi
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-field { height:32px !important; padding:0 10px !important; border:1px solid var(--d3-em) !important; background:rgba(var(--d3-g0-rgb),.55) !important; box-sizing:border-box; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map>.floor-map__panel:not([hidden]) { margin:8px 0 0 !important; border:1px solid var(--d3-ln) !important; background:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map .floor-map__viewport { background-color:rgba(var(--d3-g0-rgb),.82) !important; background-image:radial-gradient(var(--d3-ls) 1px,transparent 1px) !important; background-size:16px 16px !important; background-position:7px 7px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map .floor-map__bottom { flex:none; height:32px !important; min-height:0 !important; padding:0 14px !important; border:0 !important; border-top:1px solid var(--d3-ls) !important; background:rgba(var(--d3-g0-rgb),.82) !important; color:var(--d3-t2) !important; box-sizing:border-box; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key { font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t2) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-board>.explore-dest { margin:-1px 0 0 !important; padding:12px 14px !important; gap:10px !important; border:1px solid var(--d3-ln) !important; background:rgba(var(--d3-g0-rgb),.82) !important; box-sizing:border-box; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head { align-items:baseline !important; gap:10px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-detail-head h3 { margin:0 !important; font-family:var(--d3-disp) !important; font-size:17px !important; font-weight:600 !important; line-height:1.3 !important; letter-spacing:0 !important; color:var(--d3-t1) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .loc-floor-tag { font-family:var(--d3-ui) !important; font-size:12px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t3) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest:has(.dest-current-pill) .dest-side-actions { min-height:0 !important; height:24px !important; margin:0 !important; padding:0 !important; align-items:center !important; }
 }
 
 /* 윗줄 단추(설정 · 안내 · 소리)와 지도 단추(찾기 · 현위치 · 넓게)를 한 벌로 맞춘다.

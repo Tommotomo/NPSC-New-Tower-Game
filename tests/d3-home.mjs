@@ -89,7 +89,7 @@ test('the party sits in the right column: rows for companions, a way to manage t
   assert.ok(left.includes('class="d3-hero"'));
 }));
 
-test('the right map follows the 1-2 mock: no sky blue or teal left inside, legend and zoom share one row, the place card sits flush under it', () => {
+test('the right map: no sky blue or teal left inside; legend, zoom and the place card float over one square map', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   const d3 = 'html\\[data-skin="field"\\]\\[data-visual-theme="d3"\\]';
   // 지도 속 그림의 색: 다녀온 곳 · 목표 · 지금 · 구역 칸
@@ -99,17 +99,65 @@ test('the right map follows the 1-2 mock: no sky blue or teal left inside, legen
   assert.match(css, new RegExp(d3 + ' \\.floor-map__district \\{ border:1px dashed var\\(--d3-ln\\) !important;'));
   const mapRules = css.slice(css.indexOf('지도 속 그림'), css.indexOf('장면 종이의 「일정」'));
   assert.ok(!/126, ?168, ?190|7ea8be|6fc3b8|a8e3da/i.test(mapRules));
-  // 기호와 배율은 한 줄. 기호가 다섯 가지일 때만 배율을 지도 모서리로 올린다.
-  assert.match(css, /\.floor-map__bottom \{ position:relative; flex-wrap:nowrap !important; gap:8px !important; \}/);
-  assert.match(css, /\.floor-map__zoom \{ position:static; flex:none;[^}]*margin-left:auto;/);
-  assert.match(css, /\.floor-map__bottom:has\(\.floor-map__key>span:nth-child\(5\)\) \.floor-map__zoom \{ position:absolute;/);
-  // 지도와 장소 카드 사이에는 틈이 없고 테두리 한 줄을 함께 쓴다.
+  // 1안(12월 7일): 기호 · 배율 · 장소 카드는 지도 그림 위에 겹친다. 지도 덩어리는 정사각 한 장.
+  assert.match(css, /\.floor-map \.floor-map__bottom \{ position:absolute !important; inset:0; z-index:3;[^}]*pointer-events:none; \}/);
+  assert.match(css, /\.floor-map__zoom \{ position:absolute; top:8px; right:8px;[^}]*pointer-events:auto; \}/);
+  // 기호는 왼쪽 위의 쪽지: 접힌 동안 항목을 그리지 않고, 올리거나 초점이 있으면 펼친다.
+  assert.match(css, /\.floor-map__key \{ position:absolute; top:8px; left:8px;/);
+  assert.match(css, /\.floor-map__key:not\(:hover,:focus,:focus-within\)>span \{ display:none !important; \}/);
+  assert.ok(readFileSync(new URL('../dist/ui/map.js', import.meta.url), 'utf8').includes('<div class="floor-map__key dossier-mono" tabindex="0" aria-label="지도 기호">'), '기호 쪽지는 글쇠로도 펼친다');
+  // 장소 카드는 지도 아래쪽에 겹쳐 아래 칸을 밀지 않는다. 지금 있는 곳이면 44px 한 줄.
   assert.match(css, /#game \.play-tool \.explore-board \{ gap:0 !important; \}/);
-  assert.match(css, /\.explore-board>\.explore-dest \{ margin:-1px 0 0 !important;/);
+  assert.match(css, /\.explore-board>\.explore-dest \{ position:absolute !important; left:0; right:0; bottom:0; z-index:4;[^}]*min-height:0 !important; max-height:calc\(100% - 84px\);/);
+  assert.match(css, /\.explore-dest:has\(\.dest-current-pill\):not\(:has\(\.dest-actions\)\) \{ flex-direction:row !important; align-items:center !important; height:44px !important;/);
+  // 지도는 정사각. 낮은 화면에서만 높이에 뚜껑을 씌운다.
+  assert.match(css, /\.floor-map__viewport \{ flex:none !important; width:100% !important; aspect-ratio:1 \/ 1; height:auto !important; min-height:0 !important; max-height:var\(--d3-map-cap,none\) !important; \}/);
+  assert.match(css, /@media \(max-height:800px\) \{[^}]*\.play-tool \{ --d3-map-cap:278px; \} \}/);
   // 세리프 글꼴은 공통 글꼴 규칙에 밀리지 않게 강제한다(일행 · Party · 인원 수 · 배율).
   assert.ok(!/font-family:var\(--d3-(?:num|disp)\)(?! !important)/.test(css));
   assert.match(css, /\.d3-party-head>span \{ margin-left:auto; font-family:var\(--d3-num\) !important;/);
 });
+
+test('right column plan 1: party rows share the leftover height, nearby people fold into one row of faces', () => renewal(() => {
+  const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  // 일행 줄은 44–72px 사이에서 남는 높이를 나눠 쓴다. 고정 높이를 쓰지 않는다.
+  assert.match(css, /\.d3-party-panel \.d3-mate \{[^}]*flex:1 1 0; width:100%; height:auto; min-height:44px; max-height:72px;[^}]*container-type:size; \}/);
+  assert.ok(!/\.d3-party-panel \.d3-mate \{ height:\d+px; \}/.test(css));
+  assert.match(css, /\.play-tool>\.d3-party-panel \{ display:flex; flex-direction:column; flex:1 1 0; min-height:37px; margin-top:16px; container:d3party \/ size; \}/);
+  assert.match(css, /\.play-tool>\.d3-party-panel:has\(\.d3-mate:nth-child\(4\)\) \{ min-height:213px; \}/);
+  // 체력은 「바 · 수치」 한 단: 「체력」 글자는 접는다.
+  assert.match(css, /\.d3-party-panel \.d3-mate-hp>span:first-child \{ display:none; \}/);
+  // 관리 줄은 줄이 모두 72px로 펴지고도 남을 때만(넷이면 37 + 72×4 + 44 = 369).
+  assert.match(css, /\.d3-party-manage \{ display:none;/);
+  assert.match(css, /@container d3party \(min-height:369px\) \{ html[^{]+\.d3-party-panel:has\(\.d3-mate:nth-child\(4\)\) \.d3-party-manage \{ display:flex; \} \}/);
+  assert.match(css, /@container d3party \(min-height:132px\) \{ html[^{]+\.d3-party-panel:not\(:has\(\.d3-mate\)\) \.d3-party-manage \{ display:flex; \} \}/);
+  // 곁에 있는 이들: 평소에는 얼굴 한 줄, 넉넉한 화면에서만 카드 목록.
+  assert.match(css, /\.play-tool \.presence-panel>\.presence-local-head,\s+html[^{]+\.play-tool \.presence-panel>\.presence-body \{ display:none !important; \}/);
+  assert.match(css, /\.play-tool \.presence-strip \{ display:flex; align-items:center; gap:8px; flex:none; height:44px;/);
+  assert.match(css, /@media \(min-height:1040px\) \{[^@]*\.presence-panel>\.presence-strip \{ display:none; \}[^@]*\.presence-card\.is-overflow\.is-near:not\(\[data-kind="party"\]\) \{ display:block !important; \}/);
+  assert.match(css, /@media \(max-width:960px\) \{[^@]*html\[data-visual-theme="d3"\] \.presence-strip \{ display:none !important; \}/);
+  // 예전의 「인물이 있으면 일행 칸을 굳힌다」 규칙은 남기지 않는다(일행이 잘리던 원인).
+  assert.ok(!css.includes('>.d3-party-panel { flex:none; }'));
+
+  // 체력이 낮거나 쓰러진 동료는 이름 옆에 글자로 알린다.
+  const state = createGame({name: '시험 등반자'}, {firstMeeting: '사현서', travelTogether: true});
+  assert.ok(!d3PartyPanel(state).includes('d3-mate-flag'));
+  state.tower = {...state.tower, companionHp: {...(state.tower?.companionHp || {}), '@사현서': 1}};
+  const low = d3PartyPanel(state);
+  assert.match(low, /class="d3-mate" data-act="open-panel" data-id="companion" data-person="사현서" data-hp="low" aria-label="사현서 인물 기록 열기 · 체력 위험"/);
+  assert.match(low, /<strong>사현서<\/strong><em class="d3-mate-flag">위험<\/em><span class="d3-mate-lv"/);
+  state.tower.companionHp['@사현서'] = 0;
+  assert.match(d3PartyPanel(state), /data-hp="down"[^>]*>[\s\S]*<em class="d3-mate-flag">쓰러짐<\/em>/);
+}));
+
+test('the climber card shows experience under health and mana, and the portrait stretches down to it', () => renewal(() => {
+  const html = d3Left(createGame({name: '시험 등반자'}));
+  assert.match(html, /<div class="d3-meter" data-tone="hp"[\s\S]*<div class="d3-meter" data-tone="mp"[\s\S]*<div class="d3-meter" data-tone="xp"/);
+  const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  assert.ok(!/\.d3-meter\[data-tone="xp"\] \{ display:none; \}/.test(css), '경험치 줄을 숨기지 않는다');
+  assert.match(css, /\.d3-left \.d3-hero \{ width:100%; height:auto; min-height:112px; gap:14px; align-items:stretch; \}/);
+  assert.match(css, /\.d3-left \.d3-hero-face \{ width:112px; height:auto; min-height:112px; align-self:stretch; \}/);
+}));
 
 test('closing the notebook: the sweeping light is dimmed to about a third', () => {
   const css = readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
