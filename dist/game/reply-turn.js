@@ -7,7 +7,8 @@ import {declaredDestination, possibleArrival} from './scene-travel.js';
 import { placeById } from './data.js';
 import { applyTurnReply, buildTurnRequest, commitLocalTurnUpdates, hasRecordedTurnAnswer } from './narration.js';
 import {settleBondEvent} from './bond-events.js';
-import {advanceWorldClock,formatWorldClock,restPlan,WORLD_MINUTES} from './world-clock.js';
+import {advanceWorldClock,formatWorldClock,WORLD_MINUTES} from './world-clock.js';
+import {applyCampfireRest} from './campfire.js';
 import {formatMoney} from './currency.js';
 import {applyInnStay,townInn} from './town-inns.js';
 import {captureStagedScene,rememberCompletedScene} from './completed-scene.js';
@@ -240,19 +241,21 @@ function finishInnRest(state, command, declaration) {
 
 function finishRest(state,command,declaration) {
   const beforeDomain = captureTurnDomain(state);
-  const {minutes,label}=restPlan(state,command);
   const camp=command.kind==='camp-wait';
+  if (!camp) state.tower=structuredClone(state.tower);
+  const outcome=applyCampfireRest(state,command);
+  const {minutes,label}=outcome.plan;
   const turn=state.turn+1, place=state.place, here=placeById[place].name;
   const wake=String(command.hour ?? 8).padStart(2,'0')+':00';
-  if (!camp) state.tower=structuredClone(state.tower);
   const catNote=camp ? '' : catSleepRelief(state);
+  const extraNotes=[outcome.summary, catNote].filter(Boolean).join(' · ');
   const text=declaration || (camp ? '모닥불 곁에서 '+command.hours+'시간을 보낸다.' : '다음 날 '+wake+'까지 잠든다.');
   const log=state.log.concat(
     {id:crypto.randomUUID(),role:'player',place,turn,text,sceneAction:command.kind,restMinutes:minutes},
     {id:crypto.randomUUID(),role:'gm',place,turn,topic:'rest',text:camp
       ? here+'에 모닥불을 피웠다. 불씨를 돌보며 '+command.hours+'시간을 보낸 뒤 재를 덮었다.'
       : here+'에서 잠을 청했다. 다음 날 '+wake+'에 눈을 떴다.'},
-    {id:crypto.randomUUID(),role:'system',place,turn,text:(camp ? '모닥불 휴식' : '기상')+' · '+formatWorldClock(state)+' → '+label+(catNote ? ' · '+catNote : '')},
+    {id:crypto.randomUUID(),role:'system',place,turn,text:(camp ? '모닥불 휴식' : '기상')+' · '+formatWorldClock(state)+' → '+label+(extraNotes ? ' · '+extraNotes : '')},
   );
   advanceWorldClock(state,minutes);
   state.turn=turn;

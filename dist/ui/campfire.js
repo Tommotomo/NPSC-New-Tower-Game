@@ -1,7 +1,14 @@
 import {CAMP_WAIT_HOURS, WAKE_HOURS, restPlan} from '../game/world-clock.js';
+import {campfireRestPreview} from '../game/campfire.js';
 import {innStayPreview, townInn} from '../game/town-inns.js';
 import {renderMoney} from './money.js';
 import {escapeHTML as h, popupHead} from './shared.js';
+
+function formatRestDuration(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return mins ? `${hours}시간 ${mins}분` : `${hours}시간`;
+}
 
 export function chooseCampfireTime(button,state) {
   const doc=button.ownerDocument;
@@ -23,7 +30,8 @@ export function chooseCampfireTime(button,state) {
     <div class="campfire-body">
     <fieldset><legend>시간 보내기</legend><div class="campfire-options">${options('camp-wait',CAMP_WAIT_HOURS)}</div></fieldset>
     <fieldset><legend>잠들기 · 다음 날</legend><div class="campfire-options">${options('rest-until-morning',WAKE_HOURS)}</div></fieldset>
-    ${inn ? `<p class="campfire-inn-hint">HP·MP·피로·동료 체력 완전 회복은 <strong>${h(inn.name)}</strong>(${innInfo?.free ? '무료' : `동화 ${innInfo ? innInfo.price : inn.price}닢`})에서 숙박할 수 있어.</p>` : ''}
+    <ul class="inn-recovery-list campfire-recovery-list" aria-label="모닥불 회복 예정" aria-live="polite"></ul>
+    ${inn ? `<p class="campfire-inn-hint">완전 회복·피로 해소·동료 완전 회복은 <strong>${h(inn.name)}</strong>(${innInfo?.free ? '무료' : `동화 ${innInfo ? innInfo.price : inn.price}닢`})에서 숙박할 수 있어.</p>` : ''}
     <p class="campfire-plan" aria-live="polite">예정 시각 <strong class="campfire-arrival"></strong></p>
     <div class="campfire-actions"><button type="button" data-act="campfire-cancel">취소</button>
       <button type="submit" data-act="campfire-confirm">시간 보내기</button></div>
@@ -31,13 +39,28 @@ export function chooseCampfireTime(button,state) {
   </form>`;
   const form=modal.querySelector('form');
   const confirm=form.querySelector('[data-act="campfire-confirm"]');
+  const recoveryList=form.querySelector('.campfire-recovery-list');
   function selectedCommand() {
     const radio=form.querySelector(':checked'), value=Number(radio.value), kind=radio.dataset.kind;
     return kind==='camp-wait' ? {kind,hours:value} : {kind,hour:value};
   }
   function preview() {
     const command=selectedCommand();
-    form.querySelector('.campfire-arrival').textContent=restPlan(state,command).label;
+    const info=campfireRestPreview(state,command);
+    const rows=[];
+    if (info.hp.maximum !== null) {
+      rows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.after} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
+    }
+    if (info.mp.maximum !== null) {
+      rows.push(`<li><span>마나 (MP)</span><strong class="dossier-mono${info.mp.gain > 0 ? ' is-gain' : ''}">${info.mp.gain > 0 ? `${info.mp.current} → ${info.mp.after} (+${info.mp.gain})` : `${info.mp.current}/${info.mp.maximum} · 가득 참`}</strong></li>`);
+    }
+    if (info.companions.length) {
+      const compText=info.companions.map(c=>`${c.name} ${c.current}→${c.after} (+${c.gain})`).join(', ');
+      rows.push(`<li><span>동행자 회복</span><strong class="dossier-mono is-gain">${h(compText)}</strong></li>`);
+    }
+    rows.push(`<li><span>회복 비율</span><strong class="dossier-mono">본인 ${info.playerPercent}%${info.companions.length ? ` · 동료 ${info.companionPercent}%` : ''}${info.capped ? ' · 상한 적용' : ''}</strong></li>`);
+    recoveryList.innerHTML=rows.join('');
+    form.querySelector('.campfire-arrival').textContent=`${info.plan.label} (${formatRestDuration(info.minutes)})`;
     confirm.textContent=command.kind==='camp-wait' ? '시간 보내기' : '잠들기';
   }
   preview();

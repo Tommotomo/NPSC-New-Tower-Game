@@ -2457,7 +2457,8 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     afterLevel: resolvedHere ? getJobView(state).level : beforeLevel,
     phase: resolvedHere ? 'local' : 'dispatch',
   }));
-  if (innStay) {
+  const campedWithRecovery = camping && added.some(entry => entry.role === 'system' && /(?:HP|MP) \+|동료 회복/u.test(entry.text || ''));
+  if (innStay || campedWithRecovery) {
     sfx.play('combatHeal');
   } else if (combatSteps.length) {
     sfx.playSequence(combatSteps);
@@ -2485,6 +2486,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     if (resolvedHere) {
       announce(state.turn + '턴 · ' + placeName(state.place) + ((camping || innStay) ? ' · '+formatWorldClock(state) : ''));
       if (innStay) showToast('INN REST', state.log.at(-1)?.text || '여관 숙박으로 완전히 회복했습니다.');
+      else if (camping) showToast('CAMP REST', state.log.at(-1)?.text || '모닥불 곁에서 휴식했습니다.');
       else if (kind === 'move') showToast(`MOVE // T-${String(state.turn).padStart(2, '0')}`, `${placeName(state.place)} 구역으로 이동했습니다.`);
       else if (kind === 'inspect') showToast(`INSPECT // T-${String(state.turn).padStart(2, '0')}`, `${placeName(state.place)} 현장 조사를 진행했습니다.`);
       const latestPlayer = state.log.findLast(entry => entry.role === 'player' && entry.turn === state.turn);

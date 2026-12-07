@@ -3,8 +3,7 @@ import {useLegacyCombatFixture} from './helpers/legacy-combat.mjs';
 import test from 'node:test';
 import {createGame,createTrainingGame,loadGame,restoreRecord,saveGame,updatePlayerProfile} from '../dist/game/engine.js';
 import {advanceScene,beginReplyTurn,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
-import {restJobMana,useJobSkill} from '../dist/game/job-system.js';
-import {advanceJob} from './helpers/job-trials.mjs';
+import {advanceJob,restJobMana,useJobSkill} from '../dist/game/job-system.js';
 import {formatWorldClock,initialWorldClock,restPlan,validWorldClock,worldTime,worldWeather,worldWeekday} from '../dist/game/world-clock.js';
 
 const step=(state,command,wait=false)=>advanceScene(state,{...command,expectedTurn:state.turn},wait);
@@ -137,7 +136,7 @@ test('camp waits use fixed hours across midnight and wake times always use the n
   assert.deepEqual(restPlan(state,{kind:'rest-until-morning'}),{minutes:1440,label:'1월 1일 · 08:00'});
 });
 
-test('all six legacy camp choices retain the original fight, party, resources and quest ledger',()=>{
+test('all six legacy camp choices recover HP/MP by elapsed time while retaining the fight, party and quest ledger',()=>{
   const before=useLegacyCombatFixture(createGame({name:'샛별',sheet:{resources:{hp:4,maxHp:12,mp:2,maxMp:8}}},{firstMeeting:'남라온',travelTogether:true}));
   move(before,'tower0');discover(before,'tower0-register');
   move(before,'tower1');discover(before,'tower1-trace');discover(before,'tower1-attack-melee');
@@ -145,14 +144,20 @@ test('all six legacy camp choices retain the original fight, party, resources an
   const options=[...[1,2,4].map(hours=>({kind:'camp-wait',hours})),...[4,6,8].map(hour=>({kind:'rest-until-morning',hour}))];
   for (const command of options) {
     const s=structuredClone(before), target=restPlan(s,command);
+    const rate=Math.min(8,target.minutes/60)*0.1;
+    const startHp=before.player.sheet.resources.hp, startMp=before.player.sheet.resources.mp;
+    const expectedHp=Math.min(12,startHp+Math.max(1,Math.round(12*rate)));
+    const expectedMp=Math.min(8,startMp+Math.max(1,Math.round(8*rate)));
     step(s,command,true);
     assert.equal(s.pendingReply,undefined);
     assert.equal(s.turn,before.turn+1);
     assert.equal(formatWorldClock(s),target.label);
     assert.equal(s.place,before.place);
-    for (const key of ['tower','career','player','items','partyMembers','scenePeople','collaborators','encounter','companion']) {
+    for (const key of ['tower','career','items','partyMembers','scenePeople','collaborators','encounter','companion']) {
       assert.deepEqual(s[key],before[key]);
     }
+    assert.equal(s.player.sheet.resources.hp,expectedHp);
+    assert.equal(s.player.sheet.resources.mp,expectedMp);
     assert.deepEqual(s.field,{...before.field,revision:before.field.revision+1});
     assert.equal(s.ui.draft,before.ui.draft);
     const lines=s.log.slice(before.log.length);

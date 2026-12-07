@@ -35,7 +35,7 @@ export function recoverRpCalendar(state,mutableLogStart=0) {
   const passage=from+' → '+to;
   const following=overnight.find(line=>line.role==='system' && (
     line.rpClockMinutes===nextMinutes && line.text==='시간 경과 · '+passage ||
-    nextAction.sceneAction==='rest-until-morning' && line.text==='기상 · '+passage ||
+    nextAction.sceneAction==='rest-until-morning' && (line.text==='기상 · '+passage || line.text.startsWith('기상 · '+passage+' · ')) ||
     nextAction.sceneAction==='inn-rest' && line.innRest && line.text.includes(' · '+passage+' · ')));
   if (!following) return;
 
