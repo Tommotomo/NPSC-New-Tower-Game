@@ -23,7 +23,7 @@ const record = x => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
 const day = state => adventureDay(state.clock) + 1;
 const floorName = floor => floor + '층 ' + (floorRows.get(floor)?.dungeonName || '');
 const REGULAR_ACTS = Object.freeze(['출발 점검', '현장 일']);
-const MAX_STORY_POSTINGS = 2;
+const MAX_STORY_POSTINGS = 3; // 36편으로 늘린 뒤 한 번에 세 편까지 붙인다(12월 8일, 그전에는 두 편).
 
 function guildOf(state) {
   return state.field?.guild ?? initialGuild();
@@ -47,7 +47,13 @@ function computeLedger(state) {
     if (line?.role !== 'system' || !record(line.guildExpedition)) continue;
     const g = line.guildExpedition;
     if (typeof g.id !== 'string') continue;
-    if (g.dropped) { dropped.add(g.id); continue; }
+    if (g.dropped) {
+      // 빠진 원정은 처음부터 다시 한다. 이야기 공고는 한 번뿐인 원고라 게시판에 도로 붙고(잘못 눌러도 잃지 않는다),
+      // 정기 공고만 그 회차가 끝날 때까지 내려간다.
+      acts.delete(g.id);
+      if (!storyExpeditionById.has(g.id)) dropped.add(g.id);
+      continue;
+    }
     if (!Number.isInteger(g.act)) continue;
     if (!acts.has(g.id)) acts.set(g.id, new Map());
     acts.get(g.id).set(g.act, g.choice || null);
@@ -236,7 +242,9 @@ export function performExpeditionAction(state, {type, id, choice}) {
     const active = expedition.active;
     if (!active || active.id !== id) throw Error('합류한 원정이 아니야.');
     expedition.active = null;
-    return {text:'원정에서 빠졌다. ' + withTopic(active.leader) + ' 다른 일손을 구해 떠난다.', extra:{guildExpedition:{id, dropped:true}}};
+    const story = storyExpeditionById.get(id);
+    return {text:story ? '원정에서 빠졌다. 「' + story.title + '」 공고는 게시판에 다시 붙는다. 합류하면 출발 점검부터 다시 한다.'
+      : '원정에서 빠졌다. ' + withTopic(active.leader) + ' 다른 일손을 구해 떠난다.', extra:{guildExpedition:{id, dropped:true}}};
   }
   if (type === 'guild-expedition-act') return expeditionAct(state, expedition, id, choice);
   throw Error('알 수 없는 원정 행동이야.');

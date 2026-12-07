@@ -435,7 +435,9 @@ function expeditionDetail(state, e, view) {
     ['보상', '원정 +' + e.reward.xp + ' XP · ' + formatMoney(e.reward.coins) + (e.reward.keepsake ? ' · ' + e.reward.keepsake : ' · 재료 1') + ' · ' + e.reward.affinity],
   ];
   const button = e.accepted
-    ? act('guild-expedition-drop', e.id, revision, '원정에서 빠지기')
+    ? act('guild-expedition-drop', e.id, revision, '원정에서 빠지기', {extra:` data-confirm="${h(e.kind === 'story'
+      ? '「' + e.title + '」 원정에서 빠질까요? 공고는 게시판에 다시 붙고, 합류하면 출발 점검부터 다시 합니다.'
+      : '이 정기 공고에서 빠질까요? 이번 회차 공고는 다시 붙지 않습니다.')}"`})
     : act('guild-expedition-join', e.id, revision, '합류하기', {className:'guild-btn is-primary', disabled:Boolean(active) || Boolean(state.pendingReply)});
   return `<div class="guild-parch-in">
     <span class="guild-ph">${e.kind === 'story' ? '이야기 공고' : '정기 공고'}</span>
@@ -475,7 +477,7 @@ function rescueDetail(state, r, view) {
     ['보상', '원정 +' + r.reward.xp + ' XP · ' + formatMoney(r.reward.coins) + (r.reward.keepsake ? ' · ' + r.reward.keepsake : '') + (r.solo ? '' : ' · ' + r.partner + ' 호감도')],
   ];
   const button = r.accepted
-    ? act('guild-rescue-drop', r.id, revision, '구조 의뢰 내려놓기', {className:'guild-btn'})
+    ? act('guild-rescue-drop', r.id, revision, '구조 의뢰 내려놓기', {className:'guild-btn', extra:' data-confirm="구조 의뢰를 내려놓을까요? 이 의뢰는 다시 붙지 않습니다."'})
     : act('guild-rescue-accept', r.id, revision, '붉은 핀 뽑기', {className:'guild-btn is-primary', disabled:Boolean(view.rescue.active) || Boolean(state.pendingReply)});
   return `<div class="guild-parch-in">
     <span class="guild-ph">${r.accepted ? '맡은 구조' : '귀환 장부에서 나온 이름'}</span>

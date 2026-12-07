@@ -304,13 +304,26 @@ function walkExpedition(s, pick = view => view.choices[0].key) {
   return lines;
 }
 
-test('이야기 공고 12편은 대장·동행·세 막·결말 사이 기록과 기념품을 갖춘다', () => {
-  assert.equal(STORY_EXPEDITIONS.length, 12);
+test('이야기 공고 36편은 대장·동행·세 막·결말 사이 기록과 기념품을 갖춘다', () => {
+  assert.equal(STORY_EXPEDITIONS.length, 36);
+  const seen = {id:new Set(), title:new Set(), keepsake:new Set(), pair:new Set()};
   for (const story of STORY_EXPEDITIONS) {
     assert.ok(story.leader && story.companion && story.check && story.fork.text, story.id);
     assert.ok(story.fork.options.length >= 2 && story.camp.options.length >= 2, story.id);
-    assert.ok(story.camp.options.every(option => option.note && option.result), story.id);
+    assert.ok(story.camp.options.every(option => option.note && option.result && option.label), story.id);
     assert.ok(GUILD_BRANCHES.some(branch => branch.id === story.branch), story.id);
+    // 2차 공고의 대장은 출발 점검을 하는 지점의 단골이다.
+    if (story.no > 12) assert.ok(GUILD_BRANCHES.find(branch => branch.id === story.branch).regulars.some(([name]) => name === story.leader), story.id + ' 대장의 지점');
+    // 갈림에서 고른 쪽마다 야영의 첫 문장이 있고, 선택지 이름이 붙어 있다.
+    for (const option of story.fork.options) {
+      assert.ok(story.camp.lead[option.key], story.id + ' 야영 첫 문장 ' + option.key);
+      if (!story.fork.relay) assert.ok(option.label, story.id + ' 갈림 이름 ' + option.key);
+    }
+    assert.ok(!['모세', '카인', '명이한'].some(name => [story.leader, story.companion, ...(story.extras || [])].includes(name)), story.id + ' 원정에 나오지 않는 인물');
+    for (const [key, value] of [['id', story.id], ['title', story.title], ['keepsake', story.keepsake.name], ['pair', [story.leader, story.companion].sort().join('·')]]) {
+      assert.ok(!seen[key].has(value), '겹침 ' + key + ' ' + value);
+      seen[key].add(value);
+    }
   }
   assert.deepEqual(STORY_EXPEDITIONS.find(story => story.fork.relay).fork.options.map(option => option.key), ['same','soft','hold']);
 });
@@ -340,6 +353,80 @@ test('이야기 공고에 합류해 세 막을 마치면 사이 기록이 남고
   assert.equal(guildPromptContext(s).guild?.pairNotes, undefined);
   const r = reload(s);
   assert.equal(earnedXp(r), earnedXp(s));
+});
+
+// 100층 문을 지나 200층까지 공략한 등반자.
+function summitClimber(name) {
+  const s = climber(100, name);
+  s.tower.gate100Opened = true;
+  s.tower.exploredFloors = Array.from({length:201}, (_, i) => i);
+  s.tower.clearedFloors = Array.from({length:201}, (_, i) => i);
+  s.tower.observedFloors = Array.from({length:200}, (_, i) => i+1);
+  s.tower.highestFloor = 200;
+  for (let i = 101; i <= 200; i++) for (const list of [s.visited, s.discovered]) if (!list.includes('tower'+i)) list.push('tower'+i);
+  validateRecord(s);
+  return s;
+}
+
+test('이야기 공고 36편을 모두 끝까지 걸을 수 있고, 갈림과 결말의 모든 선택이 글로 이어진다', () => {
+  // 갈림 선택(최대 3) × 결말 선택(최대 3)을 돌려 가며 36편을 아홉 번 완주한다.
+  for (let forkIndex = 0; forkIndex < 3; forkIndex++) for (let campIndex = 0; campIndex < 3; campIndex++) {
+    const s = summitClimber('완주자 ' + forkIndex + campIndex);
+    const done = new Set();
+    for (let guard = 0; guard < 60; guard++) {
+      atBranch(s, 'hq');
+      const posting = expeditionPostings(s).find(entry => entry.kind === 'story' && !entry.accepted);
+      if (!posting) break;
+      assert.ok(!done.has(posting.id), posting.id + ' 한 번만 붙는다');
+      const story = STORY_EXPEDITIONS.find(entry => entry.id === posting.id);
+      const fork = story.fork.options[forkIndex % story.fork.options.length];
+      const camp = story.camp.options[campIndex % story.camp.options.length];
+      op(s, {type:'guild-expedition-join', id:posting.id});
+      const lines = walkExpedition(s, view => view.nextAct === 2 ? fork.key : view.nextAct === 3 ? camp.key : view.choices[0].key);
+      assert.equal(lines.length, 3, posting.id);
+      assert.ok(lines[0].includes(story.check), posting.id + ' 출발 점검');
+      assert.ok(lines[1].includes(fork.result), posting.id + ' 갈림 ' + fork.key);
+      assert.ok(lines[2].includes(story.camp.lead[fork.key]) && lines[2].includes(camp.result), posting.id + ' 결말 ' + camp.key);
+      assert.equal(pairNotes(s).find(note => note.id === posting.id).line, story.leader + (/[가-힣]$/u.test(story.leader) && (story.leader.charCodeAt(story.leader.length - 1) - 0xac00) % 28 ? '과' : '와') + ' ' + story.companion + ' · ' + camp.note);
+      assert.equal(s.items['item.guild.' + posting.id], 1, posting.id + ' 기념품');
+      done.add(posting.id);
+    }
+    assert.equal(done.size, STORY_EXPEDITIONS.length, '빠진 공고: ' + STORY_EXPEDITIONS.filter(story => !done.has(story.id)).map(story => story.id).join(', '));
+  }
+});
+
+test('잘못 눌러 빠진 이야기 공고는 게시판에 다시 붙고, 정기 공고만 그 회차에 내려간다', () => {
+  const s = climber(40, '되돌아온 사람');
+  atBranch(s, 'floodgarden');
+  assert.ok(expeditionPostings(s).some(entry => entry.id === 'gx02'));
+  // 합류하자마자 빠진 경우(같은 자리의 단추를 두 번 누른 경우)
+  op(s, {type:'guild-expedition-join', id:'gx02'});
+  assert.match(guildWindowView(s, {tab:'board', pick:'gx02'}), /data-command="guild-expedition-drop"[^>]*data-confirm="「여백의 한 줄」 원정에서 빠질까요\?/u, '빠지기 단추는 한 번 묻는다');
+  op(s, {type:'guild-expedition-drop', id:'gx02'});
+  assert.ok(expeditionPostings(s).some(entry => entry.id === 'gx02' && !entry.accepted), '합류 직후 빠져도 다시 붙는다');
+  // 출발 점검까지 하고 빠진 경우
+  const t = climber(40, '한 막만 걸은 사람');
+  atBranch(t, 'floodgarden');
+  op(t, {type:'guild-expedition-join', id:'gx02'});
+  op(t, {type:'guild-expedition-act', id:'gx02', choice:'check'});
+  assert.equal(activeExpeditionView(t).nextAct, 2);
+  assert.match(op(t, {type:'guild-expedition-drop', id:'gx02'}), /「여백의 한 줄」 공고는 게시판에 다시 붙는다/u);
+  assert.equal(activeExpeditionView(t), null);
+  const back = expeditionPostings(t).find(entry => entry.id === 'gx02');
+  assert.ok(back && !back.accepted, '빠진 이야기 공고가 다시 붙는다');
+  const r = reload(t);
+  assert.ok(expeditionPostings(r).some(entry => entry.id === 'gx02'), '다시 불러와도 붙어 있다');
+  op(t, {type:'guild-expedition-join', id:'gx02'});
+  assert.equal(activeExpeditionView(t).nextAct, 1, '다시 합류하면 출발 점검부터 한다');
+  const lines = walkExpedition(t);
+  assert.match(lines[2], /사이 기록: 사현우와 사현서/u);
+  assert.ok(!expeditionPostings(t).some(entry => entry.id === 'gx02'), '끝까지 마친 공고는 한 번');
+
+  atBranch(t, 'floodgarden');
+  const regular = expeditionPostings(t).find(entry => entry.kind === 'regular');
+  op(t, {type:'guild-expedition-join', id:regular.id});
+  assert.match(op(t, {type:'guild-expedition-drop', id:regular.id}), /다른 일손을 구해 떠난다/u);
+  assert.ok(!expeditionPostings(t).some(entry => entry.id === regular.id), '정기 공고는 그 회차에 다시 붙지 않는다');
 });
 
 test('정기 공고는 지점 단골이 대장이고, 두 막 뒤 수당과 재료를 준다', () => {
