@@ -80,11 +80,10 @@ import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed
 import {
   adoptLivestock, assignDutyPet, buyHay, claimExpedition, claimIncubation, equipHorseTack,
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
-  removeDutyPet, renameLivestock, startExpedition, startIncubation, upgradeFacility,
-} from './game/ranch.js';
+  removeDutyPet, renameLivestock, startExpedition, startIncubation, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock} from './game/ranch.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
-import {feedNestCat, nestPlay} from './game/cats.js';
+import {feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
 import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
 import {
@@ -4042,6 +4041,10 @@ document.addEventListener('click',async event => {
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},
     'ranch-exp-start':next=>{const r=startExpedition(next,id,(button.dataset.pets || '').split(',').filter(Boolean));if (!r.ok) throw new Error(r.reason);return '파견대가 출발했다.';},
     'ranch-exp-claim':next=>{const r=claimExpedition(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-move':next=>{const r=moveLivestock(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-sell':next=>{const r=sellLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=null;return r.message;},
+    'ranch-breed':next=>{const r=startBreeding(next,id,button.dataset.mate);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-breed-claim':next=>{const r=claimBreeding(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;return r.message;},
   }[action];
   if (yardChange) {
     let line = '';
@@ -4114,6 +4117,16 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'discover-city') {
+    // 간식 사기와 같이 놀기 · 쉬기 · 달래기는 턴을 넘기지 않고 그 자리에서 끝낸다(모델도 부르지 않는다).
+    if (isInstantCatAction(id)) {
+      if (!playing() || state.turn !== Number(button.dataset.turn)) return;
+      const dog = /-cat-buy-jerky$/u.test(id) || animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog' && !/-cat-buy$/u.test(id);
+      let line = '';
+      const ok = await update(next => { line = performInstantCatAction(next,id); });
+      if (ok) { show(); showToast(dog ? '강아지 방' : '고양이 방', line); }
+      sfx.play(ok ? (/-cat-buy/u.test(id) ? 'buy' : dog ? 'bark' : 'meow') : 'click');
+      return;
+    }
     // 고양이를 데려가거나 둥지에 맡기거나 처음 데려올 때 운다.
     const animalAct = /-cat-(?:take-|adopt-|treat-|watch-|ally-)(.+)$/u.exec(id || '')?.[1];
     const voiceOf = animalId => animalEntry(state,animalId)?.species === 'dog' ? 'bark' : 'meow';

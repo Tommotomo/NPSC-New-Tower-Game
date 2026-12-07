@@ -590,3 +590,9 @@ html[data-theme="day"] .yard-window {
   .yard-pet-hero-top { gap: 10px; }
   .yard-plotbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---- 목장 축산 · 출하 (가축 카드의 접는 칸) */
+.yard-ranch .ranch-husbandry > summary { display: flex; align-items: center; gap: 10px; width: auto; }
+.yard-ranch .ranch-husbandry .ranch-value { margin-left: auto; font-weight: 400; opacity: .8; }
+.yard-ranch .ranch-mates { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.yard-ranch .ranch-husbandry .ranch-rename-note { margin: 6px 0 0; }

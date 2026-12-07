@@ -39,6 +39,19 @@ function at(floor,{cleared=floor-1,place='tower'+floor,coins=50}={}) {
   return state;
 }
 
+// 턴을 쓰지 않는 동물 행동(간식 사기 · 같이 놀기). 턴과 시각이 그대로인지도 함께 본다.
+function instant(state,id) {
+  const turn=state.turn, minutes=state.clock.elapsedMinutes, pending=state.pendingReply;
+  assert.ok(catsApi.isInstantCatAction(id));
+  const text=catsApi.performInstantCatAction(state,id);
+  validateRecord(state);
+  assert.equal(state.turn,turn,'no turn');
+  assert.equal(state.clock.elapsedMinutes,minutes,'no game time');
+  assert.equal(state.pendingReply,pending,'no scene, so no model call');
+  const loaded=restoreRecord(structuredClone(state));
+  return {state:loaded,text,receipt:loaded.log.findLast(line=>line.role==='system')};
+}
+
 function act(state,id) {
   const choice=cityActions(state).find(row=>row.id===id);
   assert.ok(choice,'available '+id+' in '+cityActions(state).map(row=>row.id).join(', '));
@@ -119,9 +132,11 @@ test('feeding raises bond once a day without spending a turn, works anywhere for
   let state=act(at(0,{cleared:11}),'tower0-cat-adopt-cheese').state;
   assert.ok(!catIds(state).includes('tower0-cat-feed'),'feeding is not a turn-consuming scene action');
   assert.match(nestFeedState(state,'cheese').reason,/마른 멸치/u);
-  state=act(state,'tower0-cat-buy').state;
-  assert.equal(state.items[DRIED_ANCHOVY.id],1);
-  assert.equal(state.field.coins,49);
+  const purchase=instant(state,'tower0-cat-buy');
+  state=purchase.state;
+  assert.equal(purchase.text,'둥지 · 마른 멸치 5개를 샀다.');
+  assert.equal(state.items[DRIED_ANCHOVY.id],5,'snacks come five at a time');
+  assert.equal(state.field.coins,45);
   const turnBefore=state.turn, minutesBefore=state.clock.elapsedMinutes;
   const fed=feedNestCat(state,'cheese');
   assert.equal(fed.ok,true);
@@ -227,8 +242,7 @@ test('a bestie gets one more daily use, charm play is a field event within the a
   changeParty(state,'join','남라온');
   validateRecord(state);
   const xp=earnedXp(state);
-  const played=act(state,'tower0-cat-play');
-  assert.equal(played.minutes,15);
+  const played=instant(state,'tower0-cat-play');
   assert.deepEqual(played.receipt.people,['남라온']);
   assert.equal(earnedXp(played.state),xp,'play gives no XP');
   assert.equal(characterAffinities(played.state).get('남라온').score,2,'a field event worth two points');
@@ -241,12 +255,12 @@ test('a bestie gets one more daily use, charm play is a field event within the a
   assert.equal(renameCat(state,'coal','열세 글자가 넘는 아주 긴 이름').ok,false);
   validateRecord(state);
   const snapshot=structuredClone(state.tower.cats);
-  const bought=act(state,'tower0-cat-buy').state;
+  const bought=instant(state,'tower0-cat-buy').state;
   const left=act(bought,'tower0-cat-leave').state;
   assert.equal(activeCat(left),null);
   rewindToBeforeTurn(left,turnRewindTarget(left,left.turn));
   validateRecord(left);
-  assert.equal(left.items[DRIED_ANCHOVY.id],1,'the anchovy stays in the bag after rewinding leave');
+  assert.equal(left.items[DRIED_ANCHOVY.id],5,'the anchovies stay in the bag after rewinding leave');
   assert.equal(activeCat(left).id,'coal');
   assert.deepEqual(left.tower.cats.owned.find(rec=>rec.id==='coal').fedDay,snapshot.owned.find(rec=>rec.id==='coal').fedDay);
   assert.equal(left.tower.cats.owned.find(rec=>rec.id==='coal').nickname,'숯덩이');

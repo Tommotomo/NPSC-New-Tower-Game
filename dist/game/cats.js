@@ -823,12 +823,16 @@ function nestActions(state) {
       apply:s=>{bank(s);}}));
   }
   if (atBackyard(state)) {
-    for (const [verb,snack] of [['buy',DRIED_ANCHOVY],['buy-jerky',DRIED_JERKY]]) out.push(act(state,verb,{minutes:1,
-      label:'둥지 관리인에게 '+josa(snack.name,'을','를')+' 산다 (동화 '+snack.price+'닢)',
-      receipt:'둥지 · '+snack.name+' 1개를 샀다.',
-      rewards:[{id:snack.id,name:snack.name}],
-      ...((state.field?.coins ?? 0)<snack.price ? {blocked:'동화 '+snack.price+'닢이 필요해.'} : {}),
-      apply:s=>{s.field.coins-=snack.price;}}));
+    // 간식은 다섯 개씩 산다. 턴과 게임 시간을 쓰지 않고 장면도 만들지 않는다(performInstantCatAction).
+    for (const [verb,snack] of [['buy',DRIED_ANCHOVY],['buy-jerky',DRIED_JERKY]]) {
+      const cost=snack.price*SNACK_BUNDLE;
+      out.push(act(state,verb,{minutes:0,
+        label:'둥지 관리인에게 '+snack.name+' '+SNACK_BUNDLE+'개를 산다 (동화 '+cost+'닢 · 턴 없음)',
+        receipt:'둥지 · '+snack.name+' '+SNACK_BUNDLE+'개를 샀다.',
+        ...((state.field?.coins ?? 0)<cost ? {blocked:'동화 '+cost+'닢이 필요해.'}
+          : !Number.isSafeInteger((state.items?.[snack.id] || 0)+SNACK_BUNDLE) ? {blocked:'가방 보유 수량이 한도에 도달했어.'} : {}),
+        apply:s=>{s.field.coins-=cost;s.items[snack.id]=(s.items[snack.id] || 0)+SNACK_BUNDLE;}}));
+    }
   }
   return out;
 }
@@ -840,7 +844,8 @@ function playAction(state,cat,verb,label,minutes,pick,receiptOf) {
   return act(state,verb,{minutes,people,
     // 같은 날 같은 고양이의 놀이는 한 번의 현장 사건이다.
     resultEvent:'cat-'+verb+'-'+cat.id+'-'+today(state),
-    label:label+' ('+minutes+'분 · '+catTalentStatus(state,cat.id)+')',
+    // 같이 놀기 · 쉬기 · 달래기는 턴과 게임 시간을 쓰지 않는다(performInstantCatAction).
+    label:label+' ('+catTalentStatus(state,cat.id)+' · 턴 없음)',
     receipt:receiptOf(people),
     prose:receiptOf(people),
     ...(!ok ? {blocked:'안전한 곳에서만 할 수 있어. 조우를 마친 층이나 도시, 곁방에서 해 줘.'}
@@ -898,6 +903,24 @@ function talentActions(state,cat) {
       ...spent,apply:s=>{spend(s,cat.id);insideRoom(s).chest.known=true;}}));
   }
   return out;
+}
+
+// 턴을 쓰지 않는 동물 행동: 간식 사기와 같이 놀기 · 쉬기 · 달래기. 장면을 넘기지 않고 기록 한 줄만 남긴다.
+// 동료 호감은 일지의 사건 줄(cityEvent · people)로 세므로 그 줄은 그대로 남긴다.
+export const SNACK_BUNDLE = 5;
+const INSTANT_CAT_VERBS = new Set(['buy','buy-jerky','play','rest','soothe']);
+export const isInstantCatAction = id=>INSTANT_CAT_VERBS.has(/-cat-([a-z-]+)$/u.exec(String(id || ''))?.[1]);
+export function performInstantCatAction(state,id) {
+  if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마쳐 줘.');
+  const entry=catActions(state).find(row=>row.id===id && INSTANT_CAT_VERBS.has(row.catAction));
+  if (!entry) throw Error('지금은 할 수 없는 일이야.');
+  if (entry.blocked) throw Error(entry.blocked);
+  const participants=[...travellingParty(state)];
+  entry.applyField?.(state);
+  state.field.revision++;
+  state.log.push({place:state.place,turn:state.turn,id:crypto.randomUUID(),role:'system',text:entry.receipt,
+    cityEvent:entry.resultEvent || entry.id,people:entry.people || [],npcParticipants:participants,fieldUtility:true});
+  return entry.receipt;
 }
 
 // 원정 행동과 동네 활동에 함께 뜨는 고양이 행동.

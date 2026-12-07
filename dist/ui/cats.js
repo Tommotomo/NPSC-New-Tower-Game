@@ -6,6 +6,7 @@ import {listPartyNames} from '../game/party.js';
 import {
   activeCat,animalEntry,BOND_MAX,BOND_STAGES,catDuties,catNestState,catRoster,catSceneMood,catsHere,DUTY_TEXT,josa,nestFeedState,nestPlayState,SPECIES,talentLeft,talentLimit,
   adoptWait,adoptWaitText,sendHomeState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
+  SNACK_BUNDLE,
 } from '../game/cats.js';
 import {CAT_TREAT_ID} from '../game/lab-data.js';
 import {petRanchStatus} from '../game/ranch.js';
@@ -156,7 +157,7 @@ function statusStrip(state,species,options) {
   const play=nestPlayState(state);
   const who=active ? `<button type="button" class="yard-status-who" data-act="cat-select" data-id="${h(active.id)}" title="${h(active.name)} 보기">${animalIcon(active.sheet,{size:16})}<span>동행 중</span><b>${h(active.name)}</b><span>(${h(CAT_FAMILIES[active.family].label+(limit===null ? '' : ' · 오늘 재주 '+talentLeft(state,active.id)+'/'+limit))})</span></button>`
     : '<span class="yard-status-who is-none"><span>함께 다니는 동물이 없다</span></span>';
-  const buyLabel=snack.name+' 사기 ('+snack.price+'닢)';
+  const buyLabel=snack.name+' '+SNACK_BUNDLE+'개 사기 ('+snack.price*SNACK_BUNDLE+'닢)';
   const buyButton=buy
     ? `<button type="button" class="cat-btn is-mini" data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}"${buy.blocked ? ` disabled title="${h(buy.blocked)}"` : ` title="${h(buy.label)}"`}><span>${h(buyLabel)}</span></button>`
     : `<button type="button" class="cat-btn is-mini" disabled title="${h(state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : '둥지가 있는 곳에서 살 수 있다.')}"><span>${h(buyLabel)}</span></button>`;

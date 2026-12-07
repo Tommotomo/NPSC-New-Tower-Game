@@ -7,12 +7,22 @@ import {
 } from './ranch-data.js';
 import {RANCH_SHEETS} from './ranch-sheets.js';
 import {pickRanchName} from './ranch-names.js';
-import {animalEntry,catDuties,catDisplayName,catRoster} from './cats.js';
+import {animalEntry,catDuties,catDisplayName,catRoster,josa} from './cats.js';
 import {backyardDay,backyardMinutes} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {yardItems} from './yard-data.js';
 
-const MAX_ANIMALS = 30;
+const MAX_ANIMALS = 40;
+// 작은 우리와 큰 축사는 최대 규모가 되면 한 채를 더 짓는다(시설마다 최대 2채). 둘째 채의 단계는 builds.coop2 · builds.barn2에 둔다.
+const SECOND_BUILD = Object.freeze({coop:'coop2',barn:'barn2'});
+const SECOND_BUILD_COST = Object.freeze({coop:120,barn:200});
+// 축산: 같은 종 어른 두 마리를 짝지으면 새끼가 태어난다. 시설마다 한 쌍씩.
+const BREED_MIN = Object.freeze({coop:2*DAY_MIN,barn:3*DAY_MIN,stable:4*DAY_MIN});
+const BREED_REST_MIN = 5*DAY_MIN;
+const BREED_HAY = 2;
+// 출하: 새끼는 분양가의 절반, 어른은 8할에서 시작해 거둔 횟수(말은 기른 날수)마다 1할씩, 2배까지 오른다.
+const SELL_GROWTH_STEPS = 12;
+const DINO_BASE_PRICE = 60;
 const MAX_EXPEDITIONS = 3;
 const whole = n=>Number.isSafeInteger(n) && n>=0;
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
@@ -72,6 +82,7 @@ export function initialRanch() {
     duties:{coop:[],barn:[],stable:[]},
     expeditions:[],
     codex:[],
+    breeding:[],
   };
 }
 
@@ -89,6 +100,7 @@ export function restoreRanch(y) {
   for (const k of ['coop','barn','stable']) if (!Array.isArray(r.duties[k])) r.duties[k]=[];
   if (!Array.isArray(r.expeditions)) r.expeditions=[];
   if (!Array.isArray(r.codex)) r.codex=[];
+  if (!Array.isArray(r.breeding)) r.breeding=[];
 }
 
 function validAnimal(a) {
@@ -100,6 +112,10 @@ function validAnimal(a) {
   if (!(Number.isSafeInteger(a.fedDay) && a.fedDay>=-1)) return false;
   if (a.shearedAt!==undefined && !whole(a.shearedAt)) return false;
   if (a.tack!==undefined && !(plain(a.tack) && typeof a.tack.bridle==='boolean' && typeof a.tack.saddle==='boolean')) return false;
+  if (a.harvests!==undefined && !whole(a.harvests)) return false;
+  if (a.bredAt!==undefined && !whole(a.bredAt)) return false;
+  if (a.bornHere!==undefined && a.bornHere!==true) return false;
+  if (a.house!==undefined && a.house!==2) return false;
   return true;
 }
 
@@ -110,6 +126,20 @@ export function validRanch(r) {
   for (const k of ['coop','barn','stable']) {
     const lv=r.builds[k];
     if (!whole(lv) || lv>=RANCH_FACILITIES[k].capacities.length) return false;
+  }
+  for (const [k,key] of Object.entries(SECOND_BUILD)) {
+    const lv=r.builds[key];
+    if (lv===undefined) continue;
+    const top=RANCH_FACILITIES[k].capacities.length-1;
+    if (!whole(lv) || lv<1 || lv>top || r.builds[k]!==top) return false;
+  }
+  if (r.breeding!==undefined) {
+    if (!Array.isArray(r.breeding) || r.breeding.length>3 || new Set(r.breeding.map(b=>b?.facility)).size!==r.breeding.length) return false;
+    for (const b of r.breeding) {
+      if (!plain(b) || !Object.hasOwn(RANCH_FACILITIES,b.facility) || RANCH_SPECIES[b.species]?.facility!==b.facility || !ranchBreed(b.species,b.breed)) return false;
+      if (!Array.isArray(b.parents) || b.parents.length!==2 || b.parents[0]===b.parents[1] || !b.parents.every(id=>typeof id==='string')) return false;
+      if (!whole(b.startedAt) || !whole(b.readyAt) || b.readyAt<=b.startedAt) return false;
+    }
   }
   if (!Array.isArray(r.animals) || r.animals.length>MAX_ANIMALS || !r.animals.every(validAnimal)) return false;
   if (r.incubator!==null) {
@@ -148,7 +178,52 @@ export function ranchBlock(state) {
 export function facilityCapacity(state,facilityId) {
   const r=ranch(state), f=RANCH_FACILITIES[facilityId];
   if (!r || !f) return 0;
-  return f.capacities[r.builds[facilityId] || 0] || 0;
+  const second=SECOND_BUILD[facilityId];
+  return (f.capacities[r.builds[facilityId] || 0] || 0)+(second ? f.capacities[r.builds[second] || 0] || 0 : 0);
+}
+
+// 채(동)별 자리. 가축은 첫째 채에 살고, house가 2면 둘째 채에 산다.
+export function houseCapacity(state,facilityId,house) {
+  const r=ranch(state), f=RANCH_FACILITIES[facilityId];
+  if (!r || !f) return 0;
+  const key=house===2 ? SECOND_BUILD[facilityId] : facilityId;
+  return key ? f.capacities[r.builds[key] || 0] || 0 : 0;
+}
+export const houseOf = a=>a?.house===2 ? 2 : 1;
+export const houseAnimals = (state,facilityId,house)=>facilityAnimals(state,facilityId).filter(a=>houseOf(a)===house);
+// 새 식구가 들어갈 채. 첫째 채부터 채우고, 두 채 모두 차면 0.
+function freeHouse(state,facilityId) {
+  for (const house of [1,2]) if (houseAnimals(state,facilityId,house).length<houseCapacity(state,facilityId,house)) return house;
+  return 0;
+}
+const settle = (state,rec,facilityId)=>{ if (freeHouse(state,facilityId)===2) rec.house=2; return rec; };
+
+// 다른 채로 옮긴다(작은 우리 · 큰 축사에 둘째 채가 있을 때).
+export function moveLivestock(state,uid) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const a=ranch(state)?.animals.find(x=>x.uid===uid);
+  if (!a) return {ok:false,reason:'목장에 없는 동물이야.'};
+  const facilityId=RANCH_SPECIES[a.species].facility, f=RANCH_FACILITIES[facilityId];
+  const to=houseOf(a)===1 ? 2 : 1;
+  if (!houseCapacity(state,facilityId,2)) return {ok:false,reason:f.label+' 둘째 채를 지어야 옮길 수 있어.'};
+  if (houseAnimals(state,facilityId,to).length>=houseCapacity(state,facilityId,to)) return {ok:false,reason:f.label+' '+(to===2 ? '둘째' : '첫째')+' 채에 빈 자리가 없어.'};
+  if (to===2) a.house=2; else delete a.house;
+  const message=josa(livestockDisplayName(state,a),'을','를')+' '+f.label+' '+(to===2 ? '둘째' : '첫째')+' 채로 옮겼다.';
+  pushLog(state,message);
+  return {ok:true,house:to,message};
+}
+
+// 다음 증축 한 단계. 첫 채가 최대 규모면 둘째 채를 짓고 넓힌다. 더 넓힐 수 없으면 null.
+export function nextFacilityUpgrade(state,facilityId) {
+  const r=ranch(state), f=RANCH_FACILITIES[facilityId];
+  if (!r || !f) return null;
+  const top=f.capacities.length-1, lv=r.builds[facilityId] || 0, second=SECOND_BUILD[facilityId];
+  if (lv<top) return {key:facilityId,level:lv+1,cost:f.costs[lv+1],adds:f.capacities[lv+1]-f.capacities[lv],second:false,first:lv===0};
+  if (!second) return null;
+  const lv2=r.builds[second] || 0;
+  if (lv2>=top) return null;
+  return {key:second,level:lv2+1,cost:lv2===0 ? SECOND_BUILD_COST[facilityId] : f.costs[lv2+1],adds:f.capacities[lv2+1]-f.capacities[lv2],second:true,first:lv2===0};
 }
 
 export function facilityAnimals(state,facilityId) {
@@ -231,6 +306,7 @@ export function ranchReadyCount(state) {
   let ready=0;
   for (const a of r.animals) if (animalStatus(state,a).produceReady) ready++;
   if (r.incubator && now>=r.incubator.readyAt) ready++;
+  for (const b of (r.breeding || [])) if (now>=b.readyAt) ready++;
   for (const e of r.expeditions) if (now>=e.readyAt) ready++;
   return ready;
 }
@@ -295,15 +371,16 @@ export function upgradeFacility(state,facilityId) {
   if (blocked) return {ok:false,reason:blocked};
   const r=ranch(state), f=RANCH_FACILITIES[facilityId];
   if (!r || !f) return {ok:false,reason:'알 수 없는 목장 시설이야.'};
-  const nextLv=(r.builds[facilityId] || 0)+1;
-  if (nextLv>=f.capacities.length) return {ok:false,reason:'이미 최대 단계까지 증축했어.'};
-  const cost=f.costs[nextLv];
-  if ((state.field?.coins || 0)<cost) return {ok:false,reason:'동화 '+cost+'닢이 필요해.'};
-  state.field.coins-=cost;
-  r.builds[facilityId]=nextLv;
-  const msg=nextLv===1 ? f.label+'를 새로 지었다('+f.capacities[nextLv]+'칸).' : f.label+'를 '+f.capacities[nextLv]+'칸으로 넓혔다.';
+  const step=nextFacilityUpgrade(state,facilityId);
+  if (!step) return {ok:false,reason:SECOND_BUILD[facilityId] ? '두 채 모두 최대 규모야.' : '이미 최대 단계까지 증축했어.'};
+  if ((state.field?.coins || 0)<step.cost) return {ok:false,reason:'동화 '+step.cost+'닢이 필요해.'};
+  state.field.coins-=step.cost;
+  r.builds[step.key]=step.level;
+  const total=facilityCapacity(state,facilityId);
+  const msg=step.second && step.first ? f.label+' 둘째 채를 지었다(모두 '+total+'칸).'
+    : step.first ? f.label+'를 새로 지었다('+total+'칸).' : f.label+(step.second ? ' 둘째 채' : '')+'를 넓혔다(모두 '+total+'칸).';
   pushLog(state,msg);
-  return {ok:true,level:nextLv,message:msg};
+  return {ok:true,level:step.level,message:msg};
 }
 
 export function buyHay(state,count=5) {
@@ -364,7 +441,7 @@ export function adoptLivestock(state,species,breed,name=null) {
   const label=custom || newLivestockName(state,{uid,species,breed});
   const rec={uid,species,breed,name:label,...(custom ? {nameCustom:true} : {}),bornAt:now,lastProduceAt:now,boost:0,fedDay:-1};
   if (species==='horse') rec.tack={bridle:false,saddle:false};
-  r.animals.push(rec);
+  r.animals.push(settle(state,rec,sp.facility));
   const key=species+'/'+breed;
   if (!r.codex.includes(key)) r.codex.push(key);
   pushLog(state,RANCH_FACILITIES[sp.facility].label+'에 '+label+'('+sp.label+')을 들였다.');
@@ -469,6 +546,7 @@ export function harvestLivestock(state,uid) {
   const now=nowMinutes(state);
   a.lastProduceAt=now;
   a.boost=0;
+  a.harvests=(a.harvests || 0)+1;
   if (RANCH_SPECIES[a.species].shearable) a.shearedAt=now;
   return {ok:true,items};
 }
@@ -484,6 +562,102 @@ export function harvestAllLivestock(state) {
   if (!count) return {ok:false,reason:'지금 거둘 생산품이 없어.'};
   pushLog(state,'목장에서 가축 '+count+'마리의 생산품을 거뒀다.');
   return {ok:true,count};
+}
+
+// ------------------------------------------------------------------ 출하(되팔기) · 축산(번식)
+
+const breedingOf = (state,uid)=>(ranch(state)?.breeding || []).find(b=>b.parents.includes(uid)) || null;
+
+// 가축 한 마리를 가축 시장에 넘길 때의 값.
+export function livestockValue(state,a) {
+  const sp=RANCH_SPECIES[a.species], b=ranchBreed(a.species,a.breed);
+  if (!sp || !b) return {price:0,base:0,steps:0,baby:false};
+  const base=(sp.price || DINO_BASE_PRICE)+(b.rareFloor ? 25 : 0);
+  const st=animalStatus(state,a);
+  if (st.isBaby) return {price:Math.max(1,Math.floor(base*0.5)),base,steps:0,baby:true};
+  const raised=sp.produceMin>0 ? (a.harvests || 0) : Math.floor(Math.max(0,nowMinutes(state)-a.bornAt)/DAY_MIN);
+  const steps=Math.min(SELL_GROWTH_STEPS,raised);
+  return {price:Math.max(1,Math.floor(base*(8+steps)/10)),base,steps,baby:false,max:steps>=SELL_GROWTH_STEPS};
+}
+
+export function sellLivestock(state,uid) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const r=ranch(state), index=r?.animals.findIndex(x=>x.uid===uid) ?? -1;
+  if (index<0) return {ok:false,reason:'목장에 없는 동물이야.'};
+  const a=r.animals[index];
+  if (breedingOf(state,uid)) return {ok:false,reason:'새끼를 기다리는 어미는 출하할 수 없어. 새끼를 맞이한 뒤에 해 줘.'};
+  const {price}=livestockValue(state,a);
+  if (!Number.isSafeInteger((state.field?.coins || 0)+price)) return {ok:false,reason:'보유금이 저장 한도에 도달했어.'};
+  const name=livestockDisplayName(state,a);
+  // 채워 둔 마구는 벗겨서 가방에 돌려준다.
+  const tack=[];
+  if (a.tack?.bridle) { addItem(state,'item.ranch.bridle',1); tack.push('가죽 굴레'); }
+  if (a.tack?.saddle) { addItem(state,'item.ranch.saddle',1); tack.push('여행용 안장'); }
+  r.animals.splice(index,1);
+  state.field.coins+=price;
+  const message=josa(name,'을','를')+' 가축 시장에 출하했다 · 동화 '+price+'닢'+(tack.length ? ' · '+tack.join('·')+' 회수' : '');
+  pushLog(state,message);
+  return {ok:true,price,message};
+}
+
+// 짝지을 수 있는지와 걸리는 시간. 같은 종의 어른 두 마리, 시설마다 한 쌍, 낳은 뒤 닷새는 쉰다.
+export function breedingCheck(state,uidA,uidB) {
+  const r=ranch(state);
+  const a=r?.animals.find(x=>x.uid===uidA), b=r?.animals.find(x=>x.uid===uidB);
+  if (!a || !b || a===b) return {ok:false,reason:'짝지을 두 마리를 골라 줘.'};
+  const sp=RANCH_SPECIES[a.species];
+  if (a.species!==b.species) return {ok:false,reason:'같은 종끼리만 짝지을 수 있어.'};
+  if (sp.eggOnly) return {ok:false,reason:'공룡·용은 알을 부화기에 넣어 깨워야 해.'};
+  const now=nowMinutes(state);
+  for (const x of [a,b]) {
+    const name=livestockDisplayName(state,x);
+    if (animalStatus(state,x).isBaby) return {ok:false,reason:josa(name,'은','는')+' 아직 새끼야.'};
+    if (breedingOf(state,x.uid)) return {ok:false,reason:josa(name,'은','는')+' 이미 새끼를 기다리고 있어.'};
+    if (x.bredAt!==undefined && now-x.bredAt<BREED_REST_MIN) return {ok:false,reason:josa(name,'은','는')+' '+Math.ceil((BREED_REST_MIN-(now-x.bredAt))/DAY_MIN)+'일 더 쉬어야 해.'};
+  }
+  if ((r.breeding || []).some(row=>row.facility===sp.facility)) return {ok:false,reason:RANCH_FACILITIES[sp.facility].label+'에는 이미 새끼를 기다리는 한 쌍이 있어.'};
+  if ((state.items?.[RANCH_HAY.id] || 0)<BREED_HAY) return {ok:false,reason:'목장 건초·모이 '+BREED_HAY+'개가 필요해.'};
+  const z=zoneDutyStats(state,sp.facility);
+  const quick=(sp.facility==='coop' && z.hasBrooder) || (sp.facility==='barn' && z.hasHerder) || (sp.facility==='stable' && z.hasOutrider);
+  return {ok:true,a,b,species:sp,minutes:Math.max(DAY_MIN,BREED_MIN[sp.facility]-(quick ? 6*60 : 0)),hay:BREED_HAY};
+}
+
+export function startBreeding(state,uidA,uidB) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const check=breedingCheck(state,uidA,uidB);
+  if (!check.ok) return check;
+  const r=ranch(state), now=nowMinutes(state), {a,b,species}=check;
+  useItem(state,RANCH_HAY.id,BREED_HAY);
+  // 새끼의 품종은 어미 아비 가운데 하나를 닮는다(슬롯과 두 개체, 시작 시각으로 정한다).
+  const breed=[a.breed,b.breed][hashSeed(String(state?.id || '')+'/breed/'+a.uid+'/'+b.uid+'/'+now)%2];
+  if (!Array.isArray(r.breeding)) r.breeding=[];
+  r.breeding.push({facility:species.facility,species:species.id,breed,parents:[a.uid,b.uid],startedAt:now,readyAt:now+check.minutes});
+  const message=josa(livestockDisplayName(state,a),'과','와')+' '+josa(livestockDisplayName(state,b),'을','를')+' 짝지었다 · 새끼는 '+Math.ceil(check.minutes/DAY_MIN)+'일쯤 뒤';
+  pushLog(state,message);
+  return {ok:true,message};
+}
+
+export function claimBreeding(state,facilityId) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const r=ranch(state), index=(r?.breeding || []).findIndex(b=>b.facility===facilityId);
+  if (index<0) return {ok:false,reason:'새끼를 기다리는 한 쌍이 없어.'};
+  const row=r.breeding[index], now=nowMinutes(state);
+  if (now<row.readyAt) return {ok:false,reason:'아직 새끼가 태어날 때가 아니야.'};
+  if (facilityAnimals(state,facilityId).length>=facilityCapacity(state,facilityId)) return {ok:false,reason:RANCH_FACILITIES[facilityId].label+'에 빈 자리가 없어. 증축하거나 한 마리를 출하해 줘.'};
+  const uid='b'+hashSeed(row.species+'/'+row.breed+'/'+now+'/'+r.animals.length+'/'+row.parents.join('+')).toString(36).slice(0,7);
+  const rec={uid,species:row.species,breed:row.breed,name:newLivestockName(state,{uid,species:row.species,breed:row.breed}),bornAt:now,lastProduceAt:now,boost:0,fedDay:-1,bornHere:true};
+  if (row.species==='horse') rec.tack={bridle:false,saddle:false};
+  r.animals.push(settle(state,rec,facilityId));
+  for (const parent of row.parents) { const p=r.animals.find(x=>x.uid===parent); if (p) p.bredAt=now; }
+  const key=row.species+'/'+row.breed;
+  if (!r.codex.includes(key)) r.codex.push(key);
+  r.breeding.splice(index,1);
+  const message=RANCH_FACILITIES[facilityId].label+'에서 '+RANCH_SPECIES[row.species].label+' '+josa(rec.name,'이','가')+' 태어났다!';
+  pushLog(state,message);
+  return {ok:true,animal:rec,message};
 }
 
 export function equipHorseTack(state,uid,kind) {
@@ -529,7 +703,7 @@ export function claimIncubation(state) {
   const breed=r.incubator.breed;
   const uid='d'+hashSeed('dino/'+breed+'/'+now+'/'+r.animals.length).toString(36).slice(0,7);
   const rec={uid,species:'dino',breed,name:newLivestockName(state,{uid,species:'dino',breed}),bornAt:now,lastProduceAt:now,boost:0,fedDay:-1};
-  r.animals.push(rec);
+  r.animals.push(settle(state,rec,'coop'));
   const key='dino/'+breed;
   if (!r.codex.includes(key)) r.codex.push(key);
   r.incubator=null;
@@ -698,7 +872,14 @@ export function ranchViewData(state) {
     dinoEggs:state?.items?.['item.ranch.dino-egg'] || 0,
     travelReduction:ranchTravelReduction(state),
     builds:r.builds,
-    animals:r.animals.map(a=>animalStatus(state,a)),
+    houses:Object.fromEntries(Object.keys(RANCH_FACILITIES).map(id=>[id,[1,2].map(house=>({house,capacity:houseCapacity(state,id,house),count:houseAnimals(state,id,house).length}))])),
+    animals:r.animals.map(a=>({...animalStatus(state,a),house:houseOf(a),value:livestockValue(state,a),breeding:Boolean(breedingOf(state,a.uid)),
+      restLeft:a.bredAt===undefined ? 0 : Math.max(0,BREED_REST_MIN-(now-a.bredAt))})),
+    breeding:(r.breeding || []).map(b=>({...b,
+      names:b.parents.map(id=>{const p=r.animals.find(x=>x.uid===id);return p ? livestockDisplayName(state,p) : '떠난 짝';}),
+      left:Math.max(0,b.readyAt-now),ready:now>=b.readyAt,total:b.readyAt-b.startedAt})),
+    upgrades:Object.fromEntries(Object.keys(RANCH_FACILITIES).map(id=>[id,nextFacilityUpgrade(state,id)])),
+    breedHay:BREED_HAY,
     incubator:r.incubator ? {...r.incubator,left:Math.max(0,r.incubator.readyAt-now),ready:now>=r.incubator.readyAt} : null,
     duties:r.duties,
     expeditions:r.expeditions.map(e=>({
