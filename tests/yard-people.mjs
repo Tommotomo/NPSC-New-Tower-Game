@@ -2,24 +2,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {castEntries,facingOf,LAB_FLOOR,newPerson,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+import {castEntries,facingOf,FACES,LAB_FLOOR,layoutForSize,newPerson,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
 import {pngDataSize,readYardSprite,validPlayerProfile,editedPlayerProfile,playerEdits,validYardSprite} from '../dist/game/player-profile.js';
 import {yardCast} from '../dist/game/yard.js';
 
 const config=JSON.parse(readFileSync(new URL('../dist/assets/yard/character/characters.json',import.meta.url),'utf8'));
-const anim=config.animations;
+const L5=config.layouts.dir5, L3=config.layouts.dir3;
+const anim=L3.animations, anim5=L5.animations;
 const seq=values=>{ let i=0; return ()=>values[i++%values.length]; };
 // 자리 하나짜리 장면: near()가 돌려줄 곳을 spot.next로 정한다.
 const geo=spot=>({anchors:[{x:0,y:0}],near:()=>({...spot.next}),path:(from,to)=>[to]});
 
-test('시트 규격 파일은 모든 캐릭터가 같은 배치를 쓴다',()=>{
-  assert.equal(config.cell,64); assert.equal(config.columns,6); assert.equal(config.rows,7);
+test('시트 규격은 새 16x32 통합 시트와 예전 64px 시트 둘이다',()=>{
+  // 새 시트: 192×720, 48px 칸 4×15. 대기 · 걷기 · 액션이 다섯 방향씩 다섯 줄.
+  assert.equal(config.defaultLayout,'dir5');
+  assert.deepEqual([L5.cell,L5.columns,L5.rows,L5.width,L5.height],[48,4,15,192,720]);
+  assert.deepEqual(L5.faces,[...FACES]);
+  assert.deepEqual([anim5.idle.row,anim5.walk.row,anim5.act.row],[0,5,10]);
+  for (const set of [anim5.idle,anim5.walk,anim5.act]) { assert.equal(set.frames,4); assert.equal(set.durations.length,4); }
+  // 예전 시트: 384×448, 64px 칸 6×7.
+  assert.deepEqual([L3.cell,L3.columns,L3.rows,L3.width,L3.height],[64,6,7,384,448]);
   assert.equal(anim.idle.durations.length,anim.idle.frames);
   assert.equal(anim.walk.durations.length,anim.walk.frames);
   for (const entry of config.characters) {
     assert.match(entry.file,/^[a-z0-9-]+\.png$/u);
-    if (entry.pose) assert.equal(entry.pose.durations.length,anim.pose.frames);
+    assert.ok(config.layouts[entry.layout],entry.id);
+    if (entry.pose) assert.equal(entry.pose.durations.length,config.layouts[entry.layout].animations.pose.frames);
   }
+  assert.equal(layoutForSize(config.layouts,192,720),'dir5');
+  assert.equal(layoutForSize(config.layouts,384,448),'dir3');
+  assert.equal(layoutForSize(config.layouts,192,240),null);
   // 플레이어 그림은 저장 기록마다 프로필에서 넣는다. 공용 목록에 박아 두지 않는다.
   assert.ok(!config.characters.some(entry=>entry.id==='player'));
   assert.equal(anim.pose.durations.length,anim.pose.frames);
@@ -39,7 +51,8 @@ test('동거인 설정과 프로필 스프라이트에 따라 나타나는 사�
   assert.deepEqual(ids(null),[]);
   const [mine,mate]=castEntries({player:true,sheet,mate:'사현서'},list);
   assert.equal(mine.src,sheet); assert.equal(mine.own,true);
-  assert.equal(mate.src,'npc-02.png'); assert.equal(mate.own,false); assert.ok(mate.pose.durations.length);
+  assert.equal(mate.src,'npc-02.png'); assert.equal(mate.own,false); assert.equal(mate.pose,null);
+  assert.equal(mine.layout,null); assert.equal(mate.layout,'dir5');
 });
 
 // 규격대로의 PNG 머리만 만든다(IHDR까지). 뒤의 내용은 크기 판정에 쓰이지 않는다.
@@ -49,18 +62,21 @@ const pngHead=(w,h)=>{
   return 'data:image/png;base64,'+b.toString('base64');
 };
 
-test('뒤뜰 스프라이트는 384×448 PNG 또는 http(s) 주소만 받는다',()=>{
+test('뒤뜰 스프라이트는 192×720 통합 시트(예전 384×448 시트도) PNG 또는 http(s) 주소만 받는다',()=>{
   const real='data:image/png;base64,'+readFileSync(new URL('../dist/assets/yard/character/npc-02.png',import.meta.url)).toString('base64');
-  assert.deepEqual(pngDataSize(real),{width:384,height:448});
+  assert.deepEqual(pngDataSize(real),{width:192,height:720});
   assert.ok(validYardSprite(real));
   assert.ok(validYardSprite(pngHead(384,448)));
+  assert.ok(validYardSprite(pngHead(192,720)));
+  assert.ok(!validYardSprite(pngHead(192,240)));
+  assert.ok(!validYardSprite(pngHead(576,240)));
   assert.ok(!validYardSprite(pngHead(384,384)));
   assert.ok(!validYardSprite(pngHead(768,896)));
   assert.ok(!validYardSprite('data:image/webp;base64,AAAA'));
   assert.ok(validYardSprite('https://example.com/me.png'));
   assert.ok(!validYardSprite('javascript:alert(1)'));
   assert.equal(readYardSprite('  '),'');
-  assert.throws(()=>readYardSprite(pngHead(64,64)),/384×448/u);
+  assert.throws(()=>readYardSprite(pngHead(64,64)),/192×720/u);
 });
 
 test('프로필 편집에서 스프라이트를 넣고 빼면 저장 기록의 내 캐릭터에 반영된다',()=>{
@@ -142,11 +158,27 @@ test('두 사람은 보통 다른 맵에 있고 드물게만 같은 맵에 있�
   assert.ok(Math.abs(same/moved-TOGETHER_CHANCE)<0.03,String(same/moved));
 });
 
-test('걷는 방향이 시트의 줄과 뒤집기로 바뀐다',()=>{
+test('걷는 방향이 여덟 방위의 다섯 방향 그림과 뒤집기로 바뀐다',()=>{
   assert.deepEqual(facingOf(10,2),{face:'side',flip:false});
   assert.deepEqual(facingOf(-10,2),{face:'side',flip:true});
-  assert.deepEqual(facingOf(1,9),{face:'front',flip:false});
-  assert.deepEqual(facingOf(1,-9),{face:'back',flip:false});
+  assert.deepEqual(facingOf(1,9),{face:'down',flip:false});
+  assert.deepEqual(facingOf(1,-9),{face:'up',flip:false});
+  assert.deepEqual(facingOf(10,10),{face:'downSide',flip:false});
+  assert.deepEqual(facingOf(-10,10),{face:'downSide',flip:true});
+  assert.deepEqual(facingOf(10,-10),{face:'upSide',flip:false});
+  assert.deepEqual(facingOf(-10,-10),{face:'upSide',flip:true});
+  // 새 시트는 방향마다 제 줄을 쓰고, 예전 시트는 비스듬을 옆 줄로 접는다.
+  const p={mode:'walk',frame:2,face:'upSide',flip:true};
+  assert.deepEqual(spriteCell(p,L5),{row:anim5.walk.row+3,col:2,flip:true});
+  assert.deepEqual(spriteCell(p,L3),{row:anim.walk.rows.side,col:2,flip:true});
+  for (const [i,face] of FACES.entries()) {
+    assert.equal(spriteCell({mode:'idle',frame:0,face,flip:false},L5).row,anim5.idle.row+i);
+    assert.equal(spriteCell({mode:'act',frame:1,face,flip:false},L5).row,anim5.act.row+i);
+  }
+  // 정면 · 뒤는 뒤집지 않는다.
+  assert.equal(spriteCell({mode:'idle',frame:0,face:'down',flip:true},L5).flip,false);
+  assert.deepEqual(spriteCell({mode:'idle',frame:0,face:'down',flip:false},L3),{row:anim.idle.rows.front,col:0,flip:false});
+  assert.deepEqual(spriteCell({mode:'idle',frame:0,face:'up',flip:false},L3),{row:anim.idle.rows.back,col:0,flip:false});
 });
 
 test('쉬다가 걸어가서 도착하면 다시 쉰다',()=>{
@@ -158,7 +190,8 @@ test('쉬다가 걸어가서 도착하면 다시 쉰다',()=>{
   p.hold=0;
   stepPerson(p,16,{geo:geo(spot),anim,rand:seq([0.4])});
   assert.equal(p.mode,'walk'); assert.equal(p.face,'side'); assert.equal(p.flip,false);
-  assert.deepEqual(spriteCell(p,anim),{row:anim.walk.rows.side,col:0,flip:false});
+  assert.deepEqual(spriteCell(p,L3),{row:anim.walk.rows.side,col:0,flip:false});
+  assert.deepEqual(spriteCell(p,L5),{row:anim5.walk.row+2,col:0,flip:false});
   let frames=new Set();
   for (let i=0;i<200 && p.mode==='walk';i++) { stepPerson(p,50,{geo:geo(spot),anim,rand:()=>0.9}); frames.add(p.frame); }
   assert.equal(p.mode,'idle'); assert.equal(p.x,160); assert.ok(frames.size>=5);
@@ -174,12 +207,12 @@ test('대기는 세 프레임을 돌다가 가끔 눈을 깜빡인다',()=>{
 });
 
 test('고유 동작은 정면으로 두 바퀴 돌고 끝난다',()=>{
-  const pose=config.characters.find(entry=>entry.id==='npc-02').pose;
+  const pose={durations:anim.pose.durations};  // 예전 시트의 고유 동작
   const p=newPerson('npc-02',0,()=>0.5);
   p.x=10; p.y=10; p.anchor=0; p.hold=0; p.face='side'; p.flip=true;
   stepPerson(p,16,{geo:geo({next:{x:10,y:10}}),anim,pose,rand:seq([0.75])});
   assert.equal(p.mode,'pose');
-  assert.deepEqual(spriteCell(p,anim),{row:anim.pose.rows.front,col:0,flip:false});
+  assert.deepEqual(spriteCell(p,L3),{row:anim.pose.rows.front,col:0,flip:false});
   let ms=0; const total=pose.durations.reduce((sum,v)=>sum+v,0)*2;
   while (p.mode==='pose' && ms<total+500) { stepPerson(p,10,{geo:geo({next:{x:10,y:10}}),anim,pose,rand:()=>0.5}); ms+=10; }
   assert.equal(p.mode,'idle'); assert.ok(Math.abs(ms-total)<=20);
@@ -187,6 +220,32 @@ test('고유 동작은 정면으로 두 바퀴 돌고 끝난다',()=>{
   const q=newPerson('player',0,()=>0.5); q.x=10; q.y=10; q.anchor=0; q.hold=0;
   stepPerson(q,16,{geo:geo({next:{x:10,y:10}}),anim,pose:null,rand:seq([0.75])});
   assert.equal(q.mode,'idle');
+});
+
+test('새 시트의 대기는 네 프레임을 돌고, 가끔 보던 방향으로 몸을 숙여 액션을 한 번 한다',()=>{
+  const p=newPerson('player',0,()=>0.5);
+  p.x=10; p.y=10; p.anchor=0; p.hold=1e9; p.face='downSide'; p.flip=true;
+  const seen=[];
+  for (let i=0;i<200;i++) { stepPerson(p,20,{geo:geo({next:{x:10,y:10}}),anim:anim5,rand:()=>0.5}); if (seen.at(-1)!==p.frame) seen.push(p.frame); }
+  assert.deepEqual(seen.slice(0,6),[0,1,2,3,0,1]);
+  // 쉬는 틈의 판정값이 서성이기(0.70)와 액션(0.82) 사이면 액션이다. 방향은 그대로다.
+  p.hold=0;
+  stepPerson(p,16,{geo:geo({next:{x:10,y:10}}),anim:anim5,rand:seq([0.75])});
+  assert.equal(p.mode,'act'); assert.equal(p.face,'downSide'); assert.equal(p.flip,true);
+  assert.deepEqual(spriteCell(p,L5),{row:anim5.act.row+1,col:0,flip:true});
+  let ms=0; const total=anim5.act.durations.reduce((sum,v)=>sum+v,0);
+  const cols=new Set();
+  while (p.mode==='act' && ms<total+500) { stepPerson(p,10,{geo:geo({next:{x:10,y:10}}),anim:anim5,rand:()=>0.5}); cols.add(spriteCell(p,L5).col); ms+=10; }
+  assert.equal(p.mode,'idle'); assert.ok(Math.abs(ms-total)<=20,String(ms));
+  assert.deepEqual([...cols].sort(),[0,1,2,3]);
+  // 새 시트는 고유 동작을 쓰지 않는다. 예전 시트는 액션 차례에 쉰다.
+  const q=newPerson('npc-02',0,()=>0.5); q.x=10; q.y=10; q.anchor=0; q.hold=0;
+  stepPerson(q,16,{geo:geo({next:{x:10,y:10}}),anim:anim5,pose:{durations:anim.pose.durations},rand:seq([0.83])});
+  assert.equal(q.mode,'idle');
+  // 그림이 예전 규격으로 바뀌면 하던 액션은 멈춘다.
+  const r=newPerson('player',0,()=>0.5); r.x=10; r.y=10; r.anchor=0; r.mode='act'; r.frame=2; r.hold=1e9;
+  stepPerson(r,16,{geo:geo({next:{x:10,y:10}}),anim,rand:()=>0.5});
+  assert.equal(r.mode,'idle');
 });
 
 test('보이지 않는 동안 시간이 다 되면 다른 곳으로 옮긴다',()=>{

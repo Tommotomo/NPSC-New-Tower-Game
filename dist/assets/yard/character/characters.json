@@ -1,67 +1,137 @@
 {
-  "version": 1,
-  "cell": 64,
-  "columns": 6,
-  "rows": 7,
-  "displayScale": 2,
-  "sideFaces": "right",
-  "anchor": {
-    "x": 32,
-    "y": 64,
-    "note": "칸 안에서 발이 닿는 바닥 가운데"
-  },
-  "animations": {
-    "idle": {
-      "rows": {
-        "front": 0,
-        "side": 1,
-        "back": 2
+  "version": 2,
+  "defaultLayout": "dir5",
+  "layouts": {
+    "dir5": {
+      "note": "16x32 통합 시트. 192×720, 48px 칸 가로 4 × 세로 15. 대기 5줄 · 걷기 5줄 · 액션 5줄, 각 동작 안의 줄 순서는 faces.",
+      "width": 192,
+      "height": 720,
+      "cell": 48,
+      "columns": 4,
+      "rows": 15,
+      "displayScale": 2,
+      "sideFaces": "right",
+      "anchor": {
+        "x": 24,
+        "y": 48,
+        "note": "칸 안에서 발이 닿는 바닥 가운데"
       },
-      "frames": 5,
-      "durations": [
-        460,
-        110,
-        320,
-        90,
-        110
+      "faces": [
+        "down",
+        "downSide",
+        "side",
+        "upSide",
+        "up"
       ],
-      "blinkFrames": [
-        3,
-        4
-      ],
-      "loop": true
+      "animations": {
+        "idle": {
+          "row": 0,
+          "frames": 4,
+          "durations": [
+            420,
+            170,
+            340,
+            170
+          ],
+          "loop": true
+        },
+        "walk": {
+          "row": 5,
+          "frames": 4,
+          "durations": [
+            150,
+            150,
+            150,
+            150
+          ],
+          "loop": true
+        },
+        "act": {
+          "row": 10,
+          "frames": 4,
+          "durations": [
+            180,
+            150,
+            1100,
+            160
+          ],
+          "loop": false
+        }
+      }
     },
-    "walk": {
-      "rows": {
-        "front": 3,
-        "side": 4,
-        "back": 5
+    "dir3": {
+      "note": "예전 64px 시트. 384×448, 64px 칸 가로 6 × 세로 7. 새 16x32 시트가 생기기 전까지 쓰는 NPC용 규격.",
+      "width": 384,
+      "height": 448,
+      "cell": 64,
+      "columns": 6,
+      "rows": 7,
+      "displayScale": 2,
+      "sideFaces": "right",
+      "anchor": {
+        "x": 32,
+        "y": 64,
+        "note": "칸 안에서 발이 닿는 바닥 가운데"
       },
-      "frames": 6,
-      "durations": [
-        110,
-        110,
-        110,
-        110,
-        110,
-        110
+      "faces": [
+        "front",
+        "side",
+        "back"
       ],
-      "loop": true
-    },
-    "pose": {
-      "rows": {
-        "front": 6
-      },
-      "frames": 6,
-      "loop": true,
-      "durations": [
-        420,
-        150,
-        300,
-        300,
-        220,
-        150
-      ]
+      "animations": {
+        "idle": {
+          "rows": {
+            "front": 0,
+            "side": 1,
+            "back": 2
+          },
+          "frames": 5,
+          "durations": [
+            460,
+            110,
+            320,
+            90,
+            110
+          ],
+          "blinkFrames": [
+            3,
+            4
+          ],
+          "loop": true
+        },
+        "walk": {
+          "rows": {
+            "front": 3,
+            "side": 4,
+            "back": 5
+          },
+          "frames": 6,
+          "durations": [
+            110,
+            110,
+            110,
+            110,
+            110,
+            110
+          ],
+          "loop": true
+        },
+        "pose": {
+          "rows": {
+            "front": 6
+          },
+          "frames": 6,
+          "loop": true,
+          "durations": [
+            420,
+            150,
+            300,
+            300,
+            220,
+            150
+          ]
+        }
+      }
     }
   },
   "characters": [
@@ -69,24 +139,16 @@
       "id": "npc-02",
       "name": "사현서",
       "file": "npc-02.png",
-      "pose": {
-        "name": "팔짱 끼고 발 두드리기",
-        "durations": [
-          430,
-          150,
-          220,
-          150,
-          150,
-          130
-        ]
-      }
+      "pose": null,
+      "layout": "dir5"
     },
     {
       "id": "preset",
       "name": "기본 몸",
       "file": "preset.png",
-      "pose": null
+      "pose": null,
+      "layout": "dir3"
     }
   ],
-  "note": "플레이어 캐릭터의 그림은 여기 등록하지 않는다. 프로필 편집의 「뒤뜰 스프라이트」에 같은 규격의 PNG를 올린다. pose.durations는 그런 시트의 고유 동작 기본 재생 시간이다."
+  "note": "플레이어 캐릭터의 그림은 여기 등록하지 않는다. 프로필 편집의 「뒤뜰 스프라이트」에 192×720 통합 시트(dir5)를 올린다. 예전 384×448 시트(dir3)도 읽는다. 시트 규격은 그림 크기로 알아낸다."
 }

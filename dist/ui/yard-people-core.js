@@ -1,6 +1,8 @@
 // 뒤뜰 맵을 돌아다니는 사람 캐릭터의 순수 로직. 화면(DOM)을 모른다.
-// 시트 규격은 assets/yard/character/characters.json을 따른다:
-//   대기 5프레임(4·5번째는 눈 깜빡임) · 걷기 6프레임 · 고유 동작 6프레임(정면만).
+// 시트 규격은 assets/yard/character/characters.json의 layouts를 따른다:
+//   dir5(16x32 통합 시트) — 대기 · 걷기 · 액션 각 4프레임 × 다섯 방향(정면 · 정면 비스듬 · 옆 · 뒤 비스듬 · 뒤).
+//   dir3(예전 64px 시트) — 대기 5프레임(4·5번째는 눈 깜빡임) · 걷기 6프레임 · 고유 동작 6프레임(정면만) × 세 방향.
+// 사람의 방향(face)은 늘 다섯 방향 가운데 하나로 기억하고, 그릴 때 시트 규격에 맞춰 접는다. 비스듬·옆 그림은 오른쪽을 보고, 왼쪽은 뒤집는다.
 export const YARD_PLACES = Object.freeze(['cat','dog','ranch','lab']);
 export const WALK_SPEED = 30;                 // 표시 픽셀/초
 
@@ -79,26 +81,35 @@ export function pickPlace(rand=Math.random,except=null,others=[]) {
 
 // 누가 뒤뜰에 나타나는지와 그 사람의 그림.
 // cast = {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null}, entries = characters.json의 characters(NPC).
-// 돌려주는 값: [{id, name, src, pose}]. 내 캐릭터의 src는 프로필의 스프라이트, NPC의 src는 characters.json의 file이다.
+// 돌려주는 값: [{id, name, src, pose, layout}]. 내 캐릭터의 src는 프로필의 스프라이트, NPC의 src는 characters.json의 file이다.
+// layout은 등록된 시트 규격 이름이다(내 캐릭터는 null — 그림 크기로 알아낸다).
 export function castEntries(cast,entries=[]) {
   const list=[];
-  if (cast?.player && cast.sheet) list.push({id:'player',name:null,src:cast.sheet,pose:null,own:true});
+  if (cast?.player && cast.sheet) list.push({id:'player',name:null,src:cast.sheet,pose:null,layout:null,own:true});
   if (cast?.mate) {
     const entry=entries.find(item=>item.id!=='preset' && item.name===cast.mate);
-    if (entry) list.push({id:entry.id,name:entry.name,src:entry.file,pose:entry.pose || null,own:false});
+    if (entry) list.push({id:entry.id,name:entry.name,src:entry.file,pose:entry.pose || null,layout:entry.layout || null,own:false});
   }
   return list;
 }
 
-// 걷는 방향 → 시트의 방향 줄과 좌우 뒤집기. 옆 줄은 오른쪽을 본다.
+// 걷는 방향 → 다섯 방향(down · downSide · side · upSide · up)과 좌우 뒤집기. 화면 아래가 +y다.
+// 여덟 방위를 45°씩 나눠, 대각선은 비스듬 그림을 쓴다.
+export const FACES = Object.freeze(['down','downSide','side','upSide','up']);
 export function facingOf(dx,dy) {
-  if (Math.abs(dx)>=Math.abs(dy)) return {face:'side',flip:dx<0};
-  return {face:dy>0 ? 'front' : 'back',flip:false};
+  if (!dx && !dy) return {face:'down',flip:false};
+  const octant=((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8;  // 0 오른쪽 · 2 아래 · 4 왼쪽 · 6 위
+  return [
+    {face:'side',flip:false},{face:'downSide',flip:false},{face:'down',flip:false},{face:'downSide',flip:true},
+    {face:'side',flip:true},{face:'upSide',flip:true},{face:'up',flip:false},{face:'upSide',flip:false},
+  ][octant];
 }
+// 예전 세 방향 시트에서 쓸 줄 이름. 비스듬은 옆 그림으로 접는다.
+const FACE3 = {down:'front',downSide:'side',side:'side',upSide:'side',up:'back'};
 
 export function newPerson(id,now,rand=Math.random,others=[]) {
   return {id,place:pickPlace(rand,null,others),until:now+between(STAY_MS,rand),geo:null,x:null,y:null,anchor:-1,
-    mode:'idle',face:'front',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),
+    mode:'idle',face:'down',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),
     blinkIn:Math.round(between(BLINK_EVERY,rand)),loops:0,path:[]};
 }
 
@@ -119,7 +130,8 @@ function rest(person,rand) {
 
 export const WANDER_CHANCE = 0.55;            // 쉬다가 지금 자리 근처를 서성일 확률
 export const SHIFT_CHANCE = 0.15;             // 다른 자리로 옮겨 갈 확률
-export const POSE_CHANCE = 0.15;              // 고유 동작을 할 확률(고유 동작이 있는 사람만)
+export const POSE_CHANCE = 0.15;              // 고유 동작을 할 확률(고유 동작이 있는 예전 시트만)
+export const ACT_CHANCE = 0.12;               // 새 시트: 서 있던 방향으로 몸을 숙여 무언가를 살펴볼 확률
 
 function startWalk(person,path) {
   person.path=path.slice();
@@ -130,7 +142,8 @@ function startWalk(person,path) {
 
 // 한 틱 진행. 구역 당번 멍냥이처럼 맵마다 정해 둔 자리(anchors) 가운데 하나에 머물며 그 근처를 서성이고, 가끔 다른 자리로 옮긴다.
 // geo = {anchors:[{x,y}…], near(anchor,rand):{x,y}, path(from,to):[{x,y}…]}
-// anim = characters.json의 animations, pose = 고유 동작 {durations}|null.
+// anim = 시트 규격(layouts의 한 항목)의 animations, pose = 예전 시트의 고유 동작 {durations}|null.
+// 새 시트(anim.act가 있음)는 고유 동작 대신 지금 보는 방향으로 액션(몸 숙여 살펴보기)을 한 번 한다.
 export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,still=false}) {
   const anchors=geo.anchors;
   if (person.x===null || person.y===null || !(person.anchor>=0 && person.anchor<anchors.length)) {
@@ -138,6 +151,9 @@ export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,s
     const spot=geo.near(anchors[person.anchor],rand);
     person.x=spot.x; person.y=spot.y;
   }
+  if (!FACES.includes(person.face)) person.face='down';
+  // 그림이 다른 규격으로 바뀌었으면, 그 규격에 없는 동작은 멈춘다.
+  if ((person.mode==='act' && !anim.act) || (person.mode==='pose' && (!pose || !anim.pose))) rest(person,rand);
   if (still) { person.mode='idle'; person.frame=0; person.frameMs=0; return person; }
   if (person.mode==='walk') {
     let left=WALK_SPEED*elapsed/1000;
@@ -153,7 +169,7 @@ export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,s
     }
     if (!person.path.length) {
       rest(person,rand);
-      if (rand()<0.5) { person.face='front'; person.flip=false; }
+      if (rand()<0.5) { person.face='down'; person.flip=false; }
       return person;
     }
   } else if (person.mode==='idle') {
@@ -167,32 +183,41 @@ export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,s
         const path=geo.path({x:person.x,y:person.y},to).filter(point=>Math.hypot(point.x-person.x,point.y-person.y)>2 || point===to);
         if (path.length && Math.hypot(to.x-person.x,to.y-person.y)>=10) { startWalk(person,path); return person; }
         person.hold=between(REST_MS,rand);
-      } else if (roll<SHIFT_CHANCE+WANDER_CHANCE+POSE_CHANCE && pose) {
-        person.mode='pose'; person.face='front'; person.flip=false; person.frame=0; person.frameMs=0; person.loops=2;
+      } else if (anim.act && roll<SHIFT_CHANCE+WANDER_CHANCE+ACT_CHANCE) {
+        person.mode='act'; person.frame=0; person.frameMs=0;
+        return person;
+      } else if (!anim.act && roll<SHIFT_CHANCE+WANDER_CHANCE+POSE_CHANCE && pose) {
+        person.mode='pose'; person.face='down'; person.flip=false; person.frame=0; person.frameMs=0; person.loops=2;
         return person;
       } else {
         person.hold=between(REST_MS,rand);
-        if (rand()<0.5) { person.face='front'; person.flip=false; }
+        if (rand()<0.5) { person.face='down'; person.flip=false; }
       }
     }
   }
   // 프레임 넘기기
-  const durations=person.mode==='walk' ? anim.walk.durations : person.mode==='pose' ? pose.durations : anim.idle.durations;
+  const set=person.mode==='walk' ? anim.walk : person.mode==='act' ? anim.act : person.mode==='pose' ? null : anim.idle;
+  const durations=set ? set.durations : pose.durations;
   person.frameMs+=elapsed;
   let guard=0;
   while (person.frameMs>=durations[person.frame] && guard++<12) {
     person.frameMs-=durations[person.frame];
     if (person.mode==='walk') person.frame=(person.frame+1)%anim.walk.frames;
-    else if (person.mode==='pose') {
+    else if (person.mode==='act') {
+      person.frame++;
+      if (person.frame>=anim.act.frames) { rest(person,rand); break; }
+    } else if (person.mode==='pose') {
       person.frame++;
       if (person.frame>=anim.pose.frames) {
         person.frame=0;
         if (--person.loops<=0) { rest(person,rand); break; }
       }
     } else {
-      const blink=anim.idle.blinkFrames || [], last=blink.length ? blink[0]-1 : anim.idle.frames-1;
+      const blink=anim.idle.blinkFrames || [];
+      if (!blink.length) { person.frame=(person.frame+1)%anim.idle.frames; continue; }
+      const last=blink[0]-1;
       if (person.frame===last) {
-        if (blink.length && person.blinkIn<=0) { person.frame=blink[0]; person.blinkIn=Math.round(between(BLINK_EVERY,rand)); }
+        if (person.blinkIn<=0) { person.frame=blink[0]; person.blinkIn=Math.round(between(BLINK_EVERY,rand)); }
         else { person.frame=0; person.blinkIn--; }
       } else if (person.frame>=anim.idle.frames-1) person.frame=0;
       else person.frame++;
@@ -201,9 +226,27 @@ export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,s
   return person;
 }
 
-// 지금 그릴 시트 칸(줄·칸)과 뒤집기.
-export function spriteCell(person,anim) {
+// 지금 그릴 시트 칸(줄·칸)과 뒤집기. layout = characters.json의 layouts 한 항목.
+export function spriteCell(person,layout) {
+  const anim=layout.animations;
+  const face=FACES.includes(person.face) ? person.face : 'down';
+  const flip=face!=='down' && face!=='up' && Boolean(person.flip);
+  if (anim.act) {
+    const set=person.mode==='walk' ? anim.walk : person.mode==='act' ? anim.act : anim.idle;
+    const rows=layout.faces || FACES;
+    const col=Math.min(person.frame,set.frames-1);
+    return {row:set.row+Math.max(0,rows.indexOf(face)),col,flip};
+  }
   const set=person.mode==='walk' ? anim.walk : person.mode==='pose' ? anim.pose : anim.idle;
-  const row=set.rows[person.mode==='pose' ? 'front' : person.face] ?? set.rows.front;
-  return {row,col:person.frame,flip:person.mode!=='pose' && person.face==='side' && person.flip};
+  if (person.mode==='pose') return {row:set.rows.front,col:person.frame,flip:false};
+  const face3=FACE3[face];
+  return {row:set.rows[face3] ?? set.rows.front,col:Math.min(person.frame,set.frames-1),flip:face3==='side' && flip};
+}
+
+// 그림의 가로·세로로 시트 규격을 고른다. 맞는 규격이 없으면 null.
+export function layoutForSize(layouts,width,height) {
+  for (const [key,layout] of Object.entries(layouts || {})) {
+    if (layout.cell*layout.columns===width && layout.cell*layout.rows===height) return key;
+  }
+  return null;
 }

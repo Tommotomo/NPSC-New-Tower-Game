@@ -1,5 +1,5 @@
 import {selectField, selectValue} from './select-field.js';
-import {CANAAN_POSTS, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
+import {CANAAN_POSTS, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, pngDataSize, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
 import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
 import {openingHook} from '../game/opening-hooks.js';
 import {CAMPAIGN_OPENING} from '../game/campaign-opening.js';
@@ -260,11 +260,13 @@ function avatarField(player, kind = 'avatar') {
   '</section>';
 }
 // 뒤뜰 스프라이트: 뒤뜰 맵을 돌아다니는 내 캐릭터 그림. 규격 그대로의 PNG 한 장을 다시 압축하지 않고 저장한다.
-const SPRITE_SPEC = `${YARD_SPRITE_SIZE.width}×${YARD_SPRITE_SIZE.height} PNG · 64px 칸 가로 6 × 세로 7 (대기 정면·옆·뒤 / 걷기 정면·옆·뒤 / 고유 동작)`;
+const SPRITE_SPEC = `${YARD_SPRITE_SIZE.width}×${YARD_SPRITE_SIZE.height} PNG · 16x32 통합 시트 (48px 칸 가로 4 × 세로 15 · 대기 / 걷기 / 액션 × 정면 · 정면 비스듬 · 옆 · 뒤 비스듬 · 뒤)`;
+// 미리보기는 첫 칸(대기 정면)만 보인다. 예전 384×448 시트도 그대로 보인다.
 function yardSpritePreview(value) {
-  return value
-    ? '<span class="player-sprite-cell" style="background-image:url(\''+h(value)+'\')" role="img" aria-label="뒤뜰 스프라이트 정면"></span>'
-    : '<span class="player-sprite-empty" aria-hidden="true">없음</span>';
+  if (!value) return '<span class="player-sprite-empty" aria-hidden="true">없음</span>';
+  const size = value.startsWith('data:') ? pngDataSize(value) : null;
+  const legacy = size && size.width === 384 && size.height === 448;
+  return '<span class="player-sprite-cell'+(legacy ? ' is-legacy' : '')+'" style="background-image:url(\''+h(value)+'\')" role="img" aria-label="뒤뜰 스프라이트 정면"></span>';
 }
 function yardSpriteField(player) {
   const current = typeof player.yardSprite === 'string' ? player.yardSprite.trim() : '';
@@ -569,7 +571,7 @@ function readYardSpriteFile(file) {
       const raw = String(reader.result || '');
       if (raw.length > YARD_SPRITE_DATA_MAX) { reject(new Error('스프라이트 파일이 너무 커. 300KB 아래로 줄여 줘.')); return; }
       try { resolve(readYardSprite(raw)); }
-      catch { reject(new Error(`스프라이트는 ${YARD_SPRITE_SIZE.width}×${YARD_SPRITE_SIZE.height} 크기여야 해. (64px 칸, 가로 6 × 세로 7)`)); }
+      catch { reject(new Error(`스프라이트는 ${YARD_SPRITE_SIZE.width}×${YARD_SPRITE_SIZE.height} 크기여야 해. (48px 칸, 가로 4 × 세로 15)`)); }
     };
     reader.readAsDataURL(file);
   });

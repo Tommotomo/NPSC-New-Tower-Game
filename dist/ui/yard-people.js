@@ -2,10 +2,11 @@
 // 누가 나오는지는 뒤뜰 창의 「함께 사는 사람」 설정(tower.yard.home)이 정한다:
 // 동거인을 정했거나 「혼자서도 돌아다니기」를 켰으면 내 캐릭터가, 동거인의 뒤뜰용 그림이 등록돼 있으면 동거인도 나온다.
 // 내 캐릭터 그림은 프로필 편집에서 올린 「뒤뜰 스프라이트」 한 장이고, NPC 그림은 assets/yard/character/characters.json에 등록한다.
-// 칸 배치와 재생 시간도 characters.json 한 곳에서 읽는다. 모든 시트는 같은 규격(384×448, 64px 칸 6×7)이다.
+// 칸 배치와 재생 시간도 characters.json 한 곳에서 읽는다. 시트 규격은 둘이고(layouts) 그림 크기로 고른다:
+// 새 16x32 통합 시트 dir5(192×720, 48px 칸 4×15)와 예전 시트 dir3(384×448, 64px 칸 6×7).
 import {NEST_ROOMS,planNestPath} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
-import {castEntries,LAB_FLOOR,newPerson,planLabPath,relocate,spriteCell,stepPerson} from './yard-people-core.js';
+import {castEntries,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,stepPerson} from './yard-people-core.js';
 
 const BASE = new URL('../assets/yard/character/',import.meta.url).href;
 const CAST_EVERY_MS = 400;
@@ -90,25 +91,28 @@ export function stageGeo(stage) {
     path:(from,to)=>planNestPath(species,from.x-16,from.y-34,to.x-16,to.y-34).map(point=>({x:point.x+16,y:point.y+34}))};
 }
 
-// 시트 그림을 한 번 불러 규격을 확인하고, 일곱째 줄(고유 동작)에 그림이 있는지 본다. 결과는 주소마다 기억한다.
+// 시트 그림을 한 번 불러 크기로 규격(layout)을 고른다. 예전 시트(dir3)는 일곱째 줄(고유 동작)에 그림이 있는지도 본다.
+// 결과는 주소마다 기억한다.
 const sheets = new Map();
 function sheetInfo(win,url,config) {
   let info=sheets.get(url);
   if (info) return info;
-  info={ready:false,ok:false,hasPose:false};
+  info={ready:false,ok:false,layout:null,hasPose:false};
   sheets.set(url,info);
   if (sheets.size>16) sheets.delete(sheets.keys().next().value);
   const img=new win.Image();
   img.onload=()=>{
-    const w=config.cell*config.columns, h=config.cell*config.rows;
-    info.ok=img.naturalWidth===w && img.naturalHeight===h;
-    if (info.ok) {
+    info.layout=layoutForSize(config.layouts,img.naturalWidth,img.naturalHeight);
+    info.ok=Boolean(info.layout);
+    const layout=info.ok ? config.layouts[info.layout] : null;
+    if (layout?.animations?.pose) {
+      const w=layout.cell*layout.columns;
       try {
         const canvas=win.document.createElement('canvas');
-        canvas.width=w; canvas.height=config.cell;
+        canvas.width=w; canvas.height=layout.cell;
         const ctx=canvas.getContext('2d');
-        ctx.drawImage(img,0,(config.rows-1)*config.cell,w,config.cell,0,0,w,config.cell);
-        const data=ctx.getImageData(0,0,w,config.cell).data;
+        ctx.drawImage(img,0,(layout.rows-1)*layout.cell,w,layout.cell,0,0,w,layout.cell);
+        const data=ctx.getImageData(0,0,w,layout.cell).data;
         for (let i=3;i<data.length;i+=4) if (data[i]) { info.hasPose=true; break; }
       } catch { info.hasPose=false; } // 다른 곳의 주소라 픽셀을 읽을 수 없으면 고유 동작은 쓰지 않는다.
     }
@@ -119,22 +123,25 @@ function sheetInfo(win,url,config) {
   return info;
 }
 
-function personElement(doc,entry,config) {
-  const size=config.cell*(config.displayScale || 2);
+function personElement(doc,entry,layout) {
+  const size=layout.cell*(layout.displayScale || 2);
   const el=doc.createElement('span');
   el.className='yard-person';
   el.dataset.yardPerson=entry.id;
   el.setAttribute('aria-hidden','true');
   el.style.cssText=`position:absolute;left:0;top:0;width:${size}px;height:${size}px;pointer-events:none;image-rendering:pixelated;`+
-    `background-repeat:no-repeat;background-size:${config.columns*size}px ${config.rows*size}px`;
+    `background-repeat:no-repeat;background-size:${layout.columns*size}px ${layout.rows*size}px`;
   el.style.backgroundImage=`url("${entry.url}")`;
   return el;
 }
 
-function draw(person,el,config,geo) {
-  const size=config.cell*(config.displayScale || 2);
-  const cell=spriteCell(person,config.animations);
-  const left=Math.round(person.x-size/2)+'px', top=Math.round(person.y-size)+'px';
+function draw(person,el,layout,geo) {
+  const size=layout.cell*(layout.displayScale || 2);
+  const scale=layout.displayScale || 2;
+  const cell=spriteCell(person,layout);
+  // 발끝(anchor)이 사람 좌표에 오게 놓는다.
+  const ax=(layout.anchor?.x ?? layout.cell/2)*scale, ay=(layout.anchor?.y ?? layout.cell)*scale;
+  const left=Math.round(person.x-ax)+'px', top=Math.round(person.y-ay)+'px';
   if (el.style.left!==left) el.style.left=left;
   if (el.style.top!==top) el.style.top=top;
   const depth=String(Math.round(geo.depth(person.y)));
@@ -155,7 +162,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   const people=new Map(), elements=new Map();
   let config=null, handle=null, previous=null, stopped=false, cast=[], castAt=-Infinity;
   win.fetch(BASE+'characters.json').then(res=>res.ok ? res.json() : null).then(json=>{
-    if (json && Array.isArray(json.characters) && json.animations?.idle && json.animations?.walk) config=json;
+    if (json && Array.isArray(json.characters) && json.layouts && Object.values(json.layouts).every(layout=>layout.animations?.idle && layout.animations?.walk)) config=json;
   }).catch(()=>{});
   const drop=id=>{ elements.get(id)?.remove(); elements.delete(id); };
   const stop=()=>{
@@ -176,8 +183,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       cast=castEntries(wanted,config.characters).map(entry=>{
         const url=entry.own ? entry.src : BASE+entry.src;
         const info=sheetInfo(win,url,config);
-        const pose=entry.pose || (entry.own && info.hasPose && config.animations.pose?.durations ? {durations:config.animations.pose.durations} : null);
-        return {...entry,url,info,pose};
+        return {...entry,url,info};
       });
       for (const id of [...people.keys()]) {
         const next=cast.find(entry=>entry.id===id);
@@ -194,6 +200,9 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       const id=entry.id;
       if (!entry.info.ready) continue;
       if (!entry.info.ok) { drop(id); continue; }  // 규격이 다른 그림은 보이지 않는다.
+      const layout=config.layouts[entry.info.layout];
+      const legacyPose=layout.animations.pose?.durations ? {durations:layout.animations.pose.durations} : null;
+      const pose=layout.animations.act ? null : (entry.pose || (entry.own && entry.info.hasPose ? legacyPose : null));
       // 다른 사람이 있는 곳을 알려 주어, 보통은 서로 다른 맵에 있고 드물게만 같은 맵에서 만나게 한다.
       const elsewhere=[...people.values()].filter(other=>other.id!==id).map(other=>other.place);
       let person=people.get(id);
@@ -204,16 +213,16 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         continue;
       }
       if (person.geo!==geo.key) { person.geo=geo.key; person.x=null; person.y=null; person.path=[]; person.mode='idle'; person.frame=0; }
-      stepPerson(person,elapsed,{geo,anim:config.animations,pose:entry.pose,still:Boolean(reduced?.matches)});
+      stepPerson(person,elapsed,{geo,anim:layout.animations,pose,still:Boolean(reduced?.matches)});
       let el=elements.get(id);
       if (!el || el.parentNode!==stage) {
         el?.remove();
-        el=personElement(doc,entry,config);
+        el=personElement(doc,entry,layout);
         el.dataset.url=entry.url;
         stage.append(el);
         elements.set(id,el);
       }
-      draw(person,el,config,geo);
+      draw(person,el,layout,geo);
     }
   };
   loops.set(doc,stop);

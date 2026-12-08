@@ -51,9 +51,10 @@ export function validAvatar(value) {
 }
 
 // 뒤뜰 스프라이트: 뒤뜰 맵을 돌아다니는 내 캐릭터의 그림 한 장.
-// 규격은 assets/yard/character/README.md — 384×448 PNG, 64px 칸 가로 6 × 세로 7(대기 3줄 · 걷기 3줄 · 고유 동작 1줄).
-// 픽셀 그림이라 다시 압축하거나 크기를 바꾸지 않고 올린 파일 그대로 저장한다.
-export const YARD_SPRITE_SIZE = Object.freeze({width:384,height:448});
+// 규격은 assets/yard/character/README.md — 192×720 PNG, 48px 칸 가로 4 × 세로 15(대기 · 걷기 · 액션 각 다섯 방향)의 16x32 통합 시트.
+// 예전 규격(384×448, 64px 칸 6×7)도 계속 받는다. 픽셀 그림이라 다시 압축하거나 크기를 바꾸지 않고 올린 파일 그대로 저장한다.
+export const YARD_SPRITE_SIZE = Object.freeze({width:192,height:720});
+export const YARD_SPRITE_SIZES = Object.freeze([YARD_SPRITE_SIZE,Object.freeze({width:384,height:448})]);
 export const YARD_SPRITE_DATA_MAX = 400_000;
 const YARD_SPRITE_DATA_PATTERN = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/u;
 // PNG 머리(IHDR)에서 가로·세로를 읽는다. PNG가 아니면 null.
@@ -71,7 +72,7 @@ export function validYardSprite(value) {
   if (typeof value !== 'string') return false;
   if (YARD_SPRITE_DATA_PATTERN.test(value)) {
     const size = value.length <= YARD_SPRITE_DATA_MAX ? pngDataSize(value) : null;
-    return Boolean(size) && size.width === YARD_SPRITE_SIZE.width && size.height === YARD_SPRITE_SIZE.height;
+    return Boolean(size) && YARD_SPRITE_SIZES.some(spec => size.width === spec.width && size.height === spec.height);
   }
   if (value.length > AVATAR_URL_MAX || /[\s\u0000-\u001f\u007f]/u.test(value)) return false;
   try {
