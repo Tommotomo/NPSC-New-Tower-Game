@@ -2,12 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {castIds,facingOf,newPerson,pickPlace,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+import {castEntries,facingOf,newPerson,pickPlace,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+import {pngDataSize,readYardSprite,validPlayerProfile,editedPlayerProfile,playerEdits,validYardSprite} from '../dist/game/player-profile.js';
+import {yardCast} from '../dist/game/yard.js';
 
 const config=JSON.parse(readFileSync(new URL('../dist/assets/yard/character/characters.json',import.meta.url),'utf8'));
 const anim=config.animations;
 const seq=values=>{ let i=0; return ()=>values[i++%values.length]; };
-const geo=spot=>({pick:()=>({...spot.next}),path:(from,to)=>[to]});
+// 자리 하나짜리 장면: near()가 돌려줄 곳을 spot.next로 정한다.
+const geo=spot=>({anchors:[{x:0,y:0}],near:()=>({...spot.next}),path:(from,to)=>[to]});
 
 test('시트 규격 파일은 모든 캐릭터가 같은 배치를 쓴다',()=>{
   assert.equal(config.cell,64); assert.equal(config.columns,6); assert.equal(config.rows,7);
@@ -17,18 +20,72 @@ test('시트 규격 파일은 모든 캐릭터가 같은 배치를 쓴다',()=>{
     assert.match(entry.file,/^[a-z0-9-]+\.png$/u);
     if (entry.pose) assert.equal(entry.pose.durations.length,anim.pose.frames);
   }
-  assert.ok(config.characters.some(entry=>entry.id==='player'));
+  // 플레이어 그림은 저장 기록마다 프로필에서 넣는다. 공용 목록에 박아 두지 않는다.
+  assert.ok(!config.characters.some(entry=>entry.id==='player'));
+  assert.equal(anim.pose.durations.length,anim.pose.frames);
 });
 
-test('동거인 설정에 따라 나타나는 사람이 정해진다',()=>{
-  const list=config.characters;
-  assert.deepEqual(castIds({player:false,mate:null},list),[]);
-  assert.deepEqual(castIds({player:true,mate:null},list),['player']);
-  assert.deepEqual(castIds({player:true,mate:'사현서'},list),['player','npc-02']);
+test('동거인 설정과 프로필 스프라이트에 따라 나타나는 사람이 정해진다',()=>{
+  const list=config.characters, sheet='data:image/png;base64,AAAA';
+  const ids=cast=>castEntries(cast,list).map(entry=>entry.id);
+  assert.deepEqual(ids({player:false,sheet:null,mate:null}),[]);
+  assert.deepEqual(ids({player:true,sheet,mate:null}),['player']);
+  assert.deepEqual(ids({player:true,sheet,mate:'사현서'}),['player','npc-02']);
+  // 내 스프라이트가 없으면 내 캐릭터는 나오지 않고, 동거인은 따로 나온다.
+  assert.deepEqual(ids({player:true,sheet:null,mate:'사현서'}),['npc-02']);
   // 뒤뜰용 그림이 없는 동거인은 보이지 않는다. 기본 몸은 누구의 그림도 아니다.
-  assert.deepEqual(castIds({player:true,mate:'그림 없는 사람'},list),['player']);
-  assert.deepEqual(castIds({player:true,mate:'기본 몸'},list),['player']);
-  assert.deepEqual(castIds(null,list),[]);
+  assert.deepEqual(ids({player:true,sheet,mate:'그림 없는 사람'}),['player']);
+  assert.deepEqual(ids({player:true,sheet,mate:'기본 몸'}),['player']);
+  assert.deepEqual(ids(null),[]);
+  const [mine,mate]=castEntries({player:true,sheet,mate:'사현서'},list);
+  assert.equal(mine.src,sheet); assert.equal(mine.own,true);
+  assert.equal(mate.src,'npc-02.png'); assert.equal(mate.own,false); assert.ok(mate.pose.durations.length);
+});
+
+// 규격대로의 PNG 머리만 만든다(IHDR까지). 뒤의 내용은 크기 판정에 쓰이지 않는다.
+const pngHead=(w,h)=>{
+  const b=Buffer.alloc(33); Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]).copy(b,0);
+  b.writeUInt32BE(13,8); b.write('IHDR',12,'latin1'); b.writeUInt32BE(w,16); b.writeUInt32BE(h,20);
+  return 'data:image/png;base64,'+b.toString('base64');
+};
+
+test('뒤뜰 스프라이트는 384×448 PNG 또는 http(s) 주소만 받는다',()=>{
+  const real='data:image/png;base64,'+readFileSync(new URL('../dist/assets/yard/character/npc-02.png',import.meta.url)).toString('base64');
+  assert.deepEqual(pngDataSize(real),{width:384,height:448});
+  assert.ok(validYardSprite(real));
+  assert.ok(validYardSprite(pngHead(384,448)));
+  assert.ok(!validYardSprite(pngHead(384,384)));
+  assert.ok(!validYardSprite(pngHead(768,896)));
+  assert.ok(!validYardSprite('data:image/webp;base64,AAAA'));
+  assert.ok(validYardSprite('https://example.com/me.png'));
+  assert.ok(!validYardSprite('javascript:alert(1)'));
+  assert.equal(readYardSprite('  '),'');
+  assert.throws(()=>readYardSprite(pngHead(64,64)),/384×448/u);
+});
+
+test('프로필 편집에서 스프라이트를 넣고 빼면 저장 기록의 내 캐릭터에 반영된다',()=>{
+  const base={name:'나',presetId:null,aliases:[],avatar:'',sheet:{stats:{},resources:{}}};
+  const sprite=pngHead(384,448);
+  assert.deepEqual(playerEdits({...base},{...base,yardSprite:sprite}),{yardSprite:sprite});
+  assert.deepEqual(playerEdits({...base,yardSprite:sprite},{...base,yardSprite:sprite}),{});
+  assert.deepEqual(playerEdits({...base,yardSprite:sprite},{...base,yardSprite:''}),{yardSprite:''});
+  assert.deepEqual(playerEdits({...base},{...base}),{});
+  const added=editedPlayerProfile({...base,description:'',sheet:base.sheet},{yardSprite:sprite},0);
+  assert.equal(added.yardSprite,sprite);
+  const removed=editedPlayerProfile(added,{yardSprite:''},0);
+  assert.ok(!Object.hasOwn(removed,'yardSprite'));
+  assert.throws(()=>editedPlayerProfile(added,{yardSprite:pngHead(10,10)},0));
+});
+
+test('뒤뜰에 나올 사람은 저장 기록의 내 스프라이트를 쓴다',()=>{
+  const sprite=pngHead(384,448);
+  const state=(player,home,floors=[10])=>({player,tower:{clearedFloors:floors,yard:{v:1,home}}});
+  assert.deepEqual(yardCast(state({name:'갑',yardSprite:sprite},{mate:'사현서',solo:false})),{player:true,sheet:sprite,mate:'사현서'});
+  // 플레이어마다 저장 기록이 따로라, 스프라이트를 넣지 않은 기록의 내 캐릭터는 나오지 않는다.
+  assert.deepEqual(yardCast(state({name:'을'},{mate:'사현서',solo:false})),{player:false,sheet:null,mate:'사현서'});
+  assert.deepEqual(yardCast(state({name:'병',yardSprite:sprite},{mate:null,solo:false})),{player:false,sheet:sprite,mate:null});
+  assert.deepEqual(yardCast(state({name:'정',yardSprite:sprite},{mate:null,solo:true})),{player:true,sheet:sprite,mate:null});
+  assert.deepEqual(yardCast(state({name:'무',yardSprite:sprite},{mate:'사현서',solo:true},[])),{player:false,sheet:null,mate:null});
 });
 
 test('장소는 고양이 방·강아지 방·목장 가운데 하나다',()=>{
@@ -77,7 +134,7 @@ test('쉬다가 걸어가서 도착하면 다시 쉰다',()=>{
   assert.deepEqual([p.x,p.y,p.mode],[100,100,'idle']);
   spot.next={x:160,y:100};
   p.hold=0;
-  stepPerson(p,16,{geo:geo(spot),anim,rand:seq([0.1])});
+  stepPerson(p,16,{geo:geo(spot),anim,rand:seq([0.4])});
   assert.equal(p.mode,'walk'); assert.equal(p.face,'side'); assert.equal(p.flip,false);
   assert.deepEqual(spriteCell(p,anim),{row:anim.walk.rows.side,col:0,flip:false});
   let frames=new Set();
@@ -87,7 +144,7 @@ test('쉬다가 걸어가서 도착하면 다시 쉰다',()=>{
 
 test('대기는 세 프레임을 돌다가 가끔 눈을 깜빡인다',()=>{
   const p=newPerson('player',0,()=>0.5);
-  p.x=10; p.y=10; p.hold=1e9; p.blinkIn=1;
+  p.x=10; p.y=10; p.anchor=0; p.hold=1e9; p.blinkIn=1;
   const seen=[];
   for (let i=0;i<400;i++) { stepPerson(p,20,{geo:geo({next:{x:10,y:10}}),anim,rand:()=>0.5}); if (seen.at(-1)!==p.frame) seen.push(p.frame); }
   assert.deepEqual(seen.slice(0,9),[0,1,2,0,1,2,3,4,0]);
@@ -97,16 +154,16 @@ test('대기는 세 프레임을 돌다가 가끔 눈을 깜빡인다',()=>{
 test('고유 동작은 정면으로 두 바퀴 돌고 끝난다',()=>{
   const pose=config.characters.find(entry=>entry.id==='npc-02').pose;
   const p=newPerson('npc-02',0,()=>0.5);
-  p.x=10; p.y=10; p.hold=0; p.face='side'; p.flip=true;
-  stepPerson(p,16,{geo:geo({next:{x:10,y:10}}),anim,pose,rand:seq([0.7])});
+  p.x=10; p.y=10; p.anchor=0; p.hold=0; p.face='side'; p.flip=true;
+  stepPerson(p,16,{geo:geo({next:{x:10,y:10}}),anim,pose,rand:seq([0.75])});
   assert.equal(p.mode,'pose');
   assert.deepEqual(spriteCell(p,anim),{row:anim.pose.rows.front,col:0,flip:false});
   let ms=0; const total=pose.durations.reduce((sum,v)=>sum+v,0)*2;
   while (p.mode==='pose' && ms<total+500) { stepPerson(p,10,{geo:geo({next:{x:10,y:10}}),anim,pose,rand:()=>0.5}); ms+=10; }
   assert.equal(p.mode,'idle'); assert.ok(Math.abs(ms-total)<=20);
   // 고유 동작이 없는 캐릭터는 그 차례에 그냥 쉰다.
-  const q=newPerson('player',0,()=>0.5); q.x=10; q.y=10; q.hold=0;
-  stepPerson(q,16,{geo:geo({next:{x:10,y:10}}),anim,pose:null,rand:seq([0.7])});
+  const q=newPerson('player',0,()=>0.5); q.x=10; q.y=10; q.anchor=0; q.hold=0;
+  stepPerson(q,16,{geo:geo({next:{x:10,y:10}}),anim,pose:null,rand:seq([0.75])});
   assert.equal(q.mode,'idle');
 });
 
@@ -122,4 +179,45 @@ test('움직임 줄이기 설정에서는 서 있는 그림 하나만 쓴다',()
   const p=newPerson('player',0,()=>0.5);
   for (let i=0;i<50;i++) stepPerson(p,50,{geo:geo({next:{x:40,y:40}}),anim,rand:()=>0.1,still:true});
   assert.deepEqual([p.mode,p.frame,p.x,p.y],['idle',0,40,40]);
+});
+
+test('정해 둔 자리 근처를 서성이다가 가끔 다른 자리로 옮긴다',()=>{
+  const anchors=[{x:100,y:100},{x:400,y:200},{x:250,y:300}];
+  const g={anchors,near:(a,rand)=>({x:a.x+(rand()*2-1)*26,y:a.y+(rand()*2-1)*12}),path:(from,to)=>[to]};
+  let seed=7; const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  const p=newPerson('npc-02',0,rand);
+  let shifts=0, last=-1, far=0;
+  for (let i=0;i<40000;i++) {
+    stepPerson(p,50,{geo:g,anim,pose:{durations:anim.pose.durations},rand});
+    if (p.anchor!==last) { if (last>=0) shifts++; last=p.anchor; }
+    const a=anchors[p.anchor];
+    // 다른 자리로 걸어가는 중이 아니면 언제나 지금 자리 근처에 있다.
+    if (p.mode!=='walk' && (Math.abs(p.x-a.x)>26.5 || Math.abs(p.y-a.y)>12.5)) far++;
+  }
+  assert.equal(far,0);
+  assert.ok(shifts>=5,String(shifts));
+});
+
+test('사람이 서 있는 자리는 동물이 다니는 곳 밖에 있다',async()=>{
+  const {YARD_ANCHORS}=await import('../dist/ui/yard-people.js');
+  const {NEST_ROOMS}=await import('../dist/ui/cats.js');
+  const {RANCH_SCENES}=await import('../dist/ui/ranch.js');
+  const inside=([x,y],[x0,y0,x1,y1])=>x>=x0 && x<=x1 && y>=y0 && y<=y1;
+  for (const species of ['cat','dog']) {
+    // 멍냥이 방 바닥 구역은 32px 칸의 왼쪽 위 기준이다. 발끝으로 바꿔 비교한다.
+    const zones=NEST_ROOMS[species].zones.map(z=>[z.x0+16,z.y0+34,z.x1+16,z.y1+34]);
+    assert.equal(YARD_ANCHORS[species].length,5);
+    for (const spot of YARD_ANCHORS[species]) assert.ok(!zones.some(zone=>inside(spot,zone)),species+' '+spot);
+  }
+  for (const key of ['coop','barn','stable']) {
+    const scene=RANCH_SCENES[key], spots=YARD_ANCHORS['ranch:'+key];
+    const [dx0,dy0,dx1,dy1]=scene.dutyZone;
+    const duty=[dx0+16,dy0+34,dx1+16,dy1+34];
+    assert.equal(spots.length,5);
+    for (const spot of spots) {
+      assert.ok(!scene.land.some(zone=>inside(spot,zone)),key+' 풀밭 '+spot);
+      assert.ok(!scene.pond.some(zone=>inside(spot,zone)),key+' 연못 '+spot);
+      assert.ok(!inside(spot,duty),key+' 당번 '+spot);
+    }
+  }
 });

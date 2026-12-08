@@ -1,35 +1,112 @@
 // 뒤뜰 맵(고양이 방 · 강아지 방 · 목장)을 돌아다니는 사람 캐릭터.
 // 누가 나오는지는 뒤뜰 창의 「함께 사는 사람」 설정(tower.yard.home)이 정한다:
 // 동거인을 정했거나 「혼자서도 돌아다니기」를 켰으면 내 캐릭터가, 동거인의 뒤뜰용 그림이 등록돼 있으면 동거인도 나온다.
-// 그림과 프레임 규격은 assets/yard/character/characters.json 한 곳에서 읽는다. 새 캐릭터는 시트 한 장과 그 파일의 한 줄로 등록한다.
-import {NEST_ROOMS,pickNestTarget,planNestPath} from './cats.js';
+// 내 캐릭터 그림은 프로필 편집에서 올린 「뒤뜰 스프라이트」 한 장이고, NPC 그림은 assets/yard/character/characters.json에 등록한다.
+// 칸 배치와 재생 시간도 characters.json 한 곳에서 읽는다. 모든 시트는 같은 규격(384×448, 64px 칸 6×7)이다.
+import {NEST_ROOMS,planNestPath} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
-import {castIds,newPerson,relocate,spriteCell,stepPerson} from './yard-people-core.js';
+import {castEntries,newPerson,relocate,spriteCell,stepPerson} from './yard-people-core.js';
 
 const BASE = new URL('../assets/yard/character/',import.meta.url).href;
 const CAST_EVERY_MS = 400;
 const loops = new WeakMap();
 
-// 지금 보이는 장면이 어느 곳인지와, 그 장면에서 발을 디딜 수 있는 자리.
+// 맵마다 사람이 주로 서 있는 자리(발끝, 552×336 표시 좌표). 동물이 거의 다니지 않는 곳에 둔다:
+//   멍냥이 방은 동물 바닥 구역(NEST_ROOMS) 위쪽, 벽 앞 가구 앞의 좁은 띠.
+//   목장은 가축이 다니는 풀밭(land) · 연못 · 당번 멍냥이 구역(dutyZone) 바깥.
+// 구역 당번 멍냥이처럼 한 자리 근처를 서성이다가 가끔 다른 자리로 옮긴다.
+// 목장의 둘째 채(coop2 · barn2)는 첫째 채 그림을 좌우로 뒤집은 것이라 자리도 뒤집어 쓴다.
+const STAGE_W = 552;
+export const YARD_ANCHORS = Object.freeze({
+  cat:[[132,104],[190,104],[258,102],[436,104],[496,108]],   // 책장 앞 · 키 큰 선반 앞 · 문 앞 · 쪽방 창 아래 · 쪽방 침대 옆
+  dog:[[62,108],[118,108],[284,106],[374,106],[478,104]],    // 쪽방 침대 옆 · 쪽방 화분 옆 · 책장 앞 · 선반 앞 · 문 앞
+  'ranch:coop':[[140,120],[200,136],[212,236],[380,104],[504,106]],   // 울타리 아래 · 표지판 옆 · 연못 선착장 · 가로등 옆 · 물통 옆
+  'ranch:barn':[[100,176],[112,130],[424,172],[150,292],[432,292]],   // 게시판 앞 · 우물 옆 · 물통 앞 · 아래 울타리 왼쪽 · 아래 울타리 오른쪽
+  'ranch:stable':[[64,184],[190,176],[400,180],[508,192],[270,292]],  // 마장 위쪽 띠(말이 다니는 곳 위) 네 곳 · 아래 문 앞
+});
+// 서성이는 범위. 멍냥이 방은 벽 앞 띠 안에서만 움직인다.
+const NEST_STRIPS = Object.freeze({
+  cat:[[44,326,88,116],[384,522,88,116]],
+  dog:[[20,172,88,122],[224,522,88,122]],
+});
+// 목장에서 곧장 가로지르면 안 되는 곳(연못)과 돌아가는 길목.
+const RANCH_DETOURS = Object.freeze({
+  coop:{blocks:[[30,152,206,300]],hub:[232,140]},
+});
+const WANDER = Object.freeze({nest:[26,6],ranch:[20,8]});
+const mirrorX = x=>STAGE_W-x;
+const anchorsOf=key=>{
+  const base=YARD_ANCHORS[key.replace(/2$/u,'')];
+  return (key.endsWith('2') ? base.map(([x,y])=>[mirrorX(x),y]) : base).map(([x,y])=>({x,y}));
+};
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+// 선분이 직사각형을 지나는지(Liang–Barsky).
+function crosses(a,b,[x0,y0,x1,y1]) {
+  let t0=0, t1=1;
+  const dx=b.x-a.x, dy=b.y-a.y;
+  for (const [p,q] of [[-dx,a.x-x0],[dx,x1-a.x],[-dy,a.y-y0],[dy,y1-a.y]]) {
+    if (p===0) { if (q<0) return false; continue; }
+    const r=q/p;
+    if (p<0) { if (r>t1) return false; if (r>t0) t0=r; }
+    else { if (r<t0) return false; if (r<t1) t1=r; }
+  }
+  return t0<t1;
+}
+
+// 지금 보이는 장면이 어느 곳인지와, 그 장면에서 서 있을 자리와 걷는 길.
 function stageGeo(stage) {
   if (stage.classList.contains('ranch-pasture-stage')) {
-    const key=stage.dataset.ranchFacility || 'coop';
-    const scene=ranchSceneOf(key) || ranchSceneOf('coop');
-    const zones=scene.land, weights=zones.map(([a,b,c,d])=>(c-a)*(d-b)), total=weights.reduce((sum,w)=>sum+w,0);
-    return {place:'ranch',key:'ranch:'+key,depth:y=>y+4,
-      pick() {
-        let r=Math.random()*total, zone=zones[0];
-        for (let i=0;i<zones.length;i++) { r-=weights[i]; if (r<=0) { zone=zones[i]; break; } }
-        return {x:zone[0]+Math.random()*(zone[2]-zone[0]),y:zone[1]+Math.random()*(zone[3]-zone[1])};
-      },
-      path:(from,to)=>[to]};
+    const facility=ranchSceneOf(stage.dataset.ranchFacility) ? stage.dataset.ranchFacility : 'coop';
+    const key='ranch:'+facility, mirror=facility.endsWith('2');
+    const detour=RANCH_DETOURS[facility.replace(/2$/u,'')];
+    const blocks=detour ? detour.blocks.map(([x0,y0,x1,y1])=>mirror ? [mirrorX(x1),y0,mirrorX(x0),y1] : [x0,y0,x1,y1]) : [];
+    const hub=detour ? {x:mirror ? mirrorX(detour.hub[0]) : detour.hub[0],y:detour.hub[1]} : null;
+    const [wx,wy]=WANDER.ranch;
+    return {place:'ranch',key,depth:y=>y+4,anchors:anchorsOf(key),
+      near:(a,rand)=>({x:clamp(a.x+(rand()*2-1)*wx,24,528),y:clamp(a.y+(rand()*2-1)*wy,96,318)}),
+      path:(from,to)=>hub && blocks.some(block=>crosses(from,to,block)) ? [hub,to] : [to]};
   }
   const species=stage.closest('[data-species]')?.dataset.species;
   if (!Object.hasOwn(NEST_ROOMS,species)) return null;
-  // 멍냥이 방의 자리는 32px 칸의 왼쪽 위 기준이다. 발끝은 (x+16, y+34).
-  return {place:species,key:species,depth:y=>y-34,
-    pick() { const t=pickNestTarget(species); return {x:t.x+16,y:t.y+34}; },
+  const strips=NEST_STRIPS[species] || [];
+  const stripOf=a=>strips.find(([x0,x1,y0,y1])=>a.x>=x0 && a.x<=x1 && a.y>=y0 && a.y<=y1);
+  const [wx,wy]=WANDER.nest;
+  // 큰방과 쪽방 사이는 칸막이 문 틈으로 지난다(고양이와 같은 길). 멍냥이 방 좌표는 32px 칸의 왼쪽 위라 발끝은 (x+16, y+34).
+  return {place:species,key:species,depth:y=>y-34,anchors:anchorsOf(species),
+    near(a,rand) {
+      const [x0,x1,y0,y1]=stripOf(a) || [a.x-wx,a.x+wx,a.y-wy,a.y+wy];
+      return {x:clamp(a.x+(rand()*2-1)*wx,x0,x1),y:clamp(a.y+(rand()*2-1)*wy,y0,y1)};
+    },
     path:(from,to)=>planNestPath(species,from.x-16,from.y-34,to.x-16,to.y-34).map(point=>({x:point.x+16,y:point.y+34}))};
+}
+
+// 시트 그림을 한 번 불러 규격을 확인하고, 일곱째 줄(고유 동작)에 그림이 있는지 본다. 결과는 주소마다 기억한다.
+const sheets = new Map();
+function sheetInfo(win,url,config) {
+  let info=sheets.get(url);
+  if (info) return info;
+  info={ready:false,ok:false,hasPose:false};
+  sheets.set(url,info);
+  if (sheets.size>16) sheets.delete(sheets.keys().next().value);
+  const img=new win.Image();
+  img.onload=()=>{
+    const w=config.cell*config.columns, h=config.cell*config.rows;
+    info.ok=img.naturalWidth===w && img.naturalHeight===h;
+    if (info.ok) {
+      try {
+        const canvas=win.document.createElement('canvas');
+        canvas.width=w; canvas.height=config.cell;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,(config.rows-1)*config.cell,w,config.cell,0,0,w,config.cell);
+        const data=ctx.getImageData(0,0,w,config.cell).data;
+        for (let i=3;i<data.length;i+=4) if (data[i]) { info.hasPose=true; break; }
+      } catch { info.hasPose=false; } // 다른 곳의 주소라 픽셀을 읽을 수 없으면 고유 동작은 쓰지 않는다.
+    }
+    info.ready=true;
+  };
+  img.onerror=()=>{ info.ready=true; info.ok=false; };
+  img.src=url;
+  return info;
 }
 
 function personElement(doc,entry,config) {
@@ -39,7 +116,8 @@ function personElement(doc,entry,config) {
   el.dataset.yardPerson=entry.id;
   el.setAttribute('aria-hidden','true');
   el.style.cssText=`position:absolute;left:0;top:0;width:${size}px;height:${size}px;pointer-events:none;image-rendering:pixelated;`+
-    `background-repeat:no-repeat;background-image:url('${BASE}${entry.file}');background-size:${config.columns*size}px ${config.rows*size}px`;
+    `background-repeat:no-repeat;background-size:${config.columns*size}px ${config.rows*size}px`;
+  el.style.backgroundImage=`url("${entry.url}")`;
   return el;
 }
 
@@ -57,7 +135,7 @@ function draw(person,el,config,geo) {
   if (el.style.transform!==flip) el.style.transform=flip;
 }
 
-// 앱이 한 번 부른다. getCast()는 {player:boolean, mate:이름|null}을 돌려준다.
+// 앱이 한 번 부른다. getCast()는 {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null}을 돌려준다.
 export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   if (!doc) return;
   if (loops.has(doc)) return loops.get(doc);
@@ -65,7 +143,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   if (!win.requestAnimationFrame || !win.fetch) return;
   const reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const people=new Map(), elements=new Map();
-  let config=null, handle=null, previous=null, stopped=false, ids=[], castAt=-Infinity;
+  let config=null, handle=null, previous=null, stopped=false, cast=[], castAt=-Infinity;
   win.fetch(BASE+'characters.json').then(res=>res.ok ? res.json() : null).then(json=>{
     if (json && Array.isArray(json.characters) && json.animations?.idle && json.animations?.walk) config=json;
   }).catch(()=>{});
@@ -83,16 +161,29 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     if (!config) return;
     if (now-castAt>=CAST_EVERY_MS) {
       castAt=now;
-      let cast=null;
-      try { cast=getCast(); } catch { cast=null; }
-      ids=castIds(cast,config.characters);
-      for (const id of [...people.keys()]) if (!ids.includes(id)) { people.delete(id); drop(id); }
+      let wanted=null;
+      try { wanted=getCast(); } catch { wanted=null; }
+      cast=castEntries(wanted,config.characters).map(entry=>{
+        const url=entry.own ? entry.src : BASE+entry.src;
+        const info=sheetInfo(win,url,config);
+        const pose=entry.pose || (entry.own && info.hasPose && config.animations.pose?.durations ? {durations:config.animations.pose.durations} : null);
+        return {...entry,url,info,pose};
+      });
+      for (const id of [...people.keys()]) {
+        const next=cast.find(entry=>entry.id===id);
+        // 사람이 빠졌거나 그림이 바뀌면 그림을 새로 붙인다.
+        if (!next) { people.delete(id); drop(id); }
+        else if (elements.get(id) && elements.get(id).dataset.url!==next.url) drop(id);
+      }
     }
     const stage=doc.hidden ? null : doc.querySelector('.cat-nest-stage');
     const geo=stage?.isConnected && !stage.closest('[hidden]') ? stageGeo(stage) : null;
     const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
     previous=geo ? now : null;
-    for (const id of ids) {
+    for (const entry of cast) {
+      const id=entry.id;
+      if (!entry.info.ready) continue;
+      if (!entry.info.ok) { drop(id); continue; }  // 규격이 다른 그림은 보이지 않는다.
       // 다른 사람이 있는 곳을 알려 주어, 보통은 서로 다른 맵에 있고 드물게만 같은 맵에서 만나게 한다.
       const elsewhere=[...people.values()].filter(other=>other.id!==id).map(other=>other.place);
       let person=people.get(id);
@@ -102,14 +193,13 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         relocate(person,now,Math.random,elsewhere);
         continue;
       }
-      const entry=config.characters.find(item=>item.id===id);
-      if (!entry) continue;
       if (person.geo!==geo.key) { person.geo=geo.key; person.x=null; person.y=null; person.path=[]; person.mode='idle'; person.frame=0; }
-      stepPerson(person,elapsed,{geo,anim:config.animations,pose:entry.pose || null,still:Boolean(reduced?.matches)});
+      stepPerson(person,elapsed,{geo,anim:config.animations,pose:entry.pose,still:Boolean(reduced?.matches)});
       let el=elements.get(id);
       if (!el || el.parentNode!==stage) {
         el?.remove();
         el=personElement(doc,entry,config);
+        el.dataset.url=entry.url;
         stage.append(el);
         elements.set(id,el);
       }

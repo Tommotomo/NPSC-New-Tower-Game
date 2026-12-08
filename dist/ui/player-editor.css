@@ -218,3 +218,12 @@ html[data-skin="field"] .tower-app .player-edit-bar-actions .tower-btn {
   .player-editor { gap: 12px; }
   .player-avatar-row { flex-direction: column; }
 }
+
+/* 뒤뜰 스프라이트: 첫 칸(정면 서 있기)을 원본 크기로 보인다. */
+.player-sprite-editor { margin-top: 8px; }
+.player-sprite-preview { width: 64px; height: 64px; display: grid; place-items: center; background: #c99460; }
+.player-sprite-cell {
+  display: block; width: 64px; height: 64px; flex: none;
+  background-repeat: no-repeat; background-size: 384px 448px; background-position: 0 0; image-rendering: pixelated;
+}
+.player-sprite-empty { font-size: 11px; color: rgba(255, 255, 255, .7); }

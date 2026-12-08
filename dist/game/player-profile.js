@@ -50,6 +50,48 @@ export function validAvatar(value) {
   }
 }
 
+// 뒤뜰 스프라이트: 뒤뜰 맵을 돌아다니는 내 캐릭터의 그림 한 장.
+// 규격은 assets/yard/character/README.md — 384×448 PNG, 64px 칸 가로 6 × 세로 7(대기 3줄 · 걷기 3줄 · 고유 동작 1줄).
+// 픽셀 그림이라 다시 압축하거나 크기를 바꾸지 않고 올린 파일 그대로 저장한다.
+export const YARD_SPRITE_SIZE = Object.freeze({width:384,height:448});
+export const YARD_SPRITE_DATA_MAX = 400_000;
+const YARD_SPRITE_DATA_PATTERN = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/u;
+// PNG 머리(IHDR)에서 가로·세로를 읽는다. PNG가 아니면 null.
+export function pngDataSize(value) {
+  try {
+    const bin = atob(value.slice(value.indexOf(',')+1, value.indexOf(',')+1+44));
+    const b = i => bin.charCodeAt(i);
+    if (b(0)!==0x89 || bin.slice(1,4)!=='PNG' || bin.slice(12,16)!=='IHDR') return null;
+    const u32 = i => ((b(i)<<24)>>>0)+(b(i+1)<<16)+(b(i+2)<<8)+b(i+3);
+    return {width:u32(16),height:u32(20)};
+  } catch { return null; }
+}
+export function validYardSprite(value) {
+  if (value === '') return true;
+  if (typeof value !== 'string') return false;
+  if (YARD_SPRITE_DATA_PATTERN.test(value)) {
+    const size = value.length <= YARD_SPRITE_DATA_MAX ? pngDataSize(value) : null;
+    return Boolean(size) && size.width === YARD_SPRITE_SIZE.width && size.height === YARD_SPRITE_SIZE.height;
+  }
+  if (value.length > AVATAR_URL_MAX || /[\s\u0000-\u001f\u007f]/u.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+export function readYardSprite(value) {
+  if (value == null) return '';
+  if (typeof value !== 'string') throw Error('뒤뜰 스프라이트 형식을 확인해 줘.');
+  const trimmed = value.trim();
+  if (!trimmed) return '';
+  if (!validYardSprite(trimmed)) {
+    throw Error(`뒤뜰 스프라이트는 ${YARD_SPRITE_SIZE.width}×${YARD_SPRITE_SIZE.height} PNG 파일 또는 http(s) 주소여야 해.`);
+  }
+  return trimmed;
+}
+
 export function readAvatar(value) {
   if (value == null) return '';
   if (typeof value !== 'string') throw Error('프로필 이미지 형식을 확인해 줘.');
@@ -128,6 +170,8 @@ export function createPlayerProfile(input,id) {
   // 반신 이미지(수첩 능력 화면)는 두상(avatar)과 따로 둔다. 비어 있으면 저장하지 않는다.
   const body=readAvatar(input.bodyAvatar);
   if (body) player.bodyAvatar=body;
+  const sprite=readYardSprite(input.yardSprite);
+  if (sprite) player.yardSprite=sprite;
   for (const field of PROFILE_FIELDS) {
     // Picking a template populates the form. Supplied blanks are deliberate
     // edits; only omitted fields inherit from that template.
@@ -180,6 +224,7 @@ export function validPlayerProfile(player,turn) {
       || !(player.presetId===null || typeof player.presetId==='string')) return false;
   if (Object.hasOwn(player,'avatar') && !validAvatar(player.avatar)) return false;
   if (Object.hasOwn(player,'bodyAvatar') && !validAvatar(player.bodyAvatar)) return false;
+  if (Object.hasOwn(player,'yardSprite') && !(player.yardSprite && validYardSprite(player.yardSprite))) return false;
   if (Object.hasOwn(player,'affiliation')) {
     try { if (!readAffiliation(player.affiliation)) return false; } catch { return false; }
   }
@@ -207,6 +252,7 @@ export function playerEdits(before, form) {
   const patch = changed(PROFILE_FIELDS, before, form);
   if ((before.avatar || '') !== (form.avatar || '')) patch.avatar = form.avatar || '';
   if (Object.hasOwn(form,'bodyAvatar') && (before.bodyAvatar || '') !== (form.bodyAvatar || '')) patch.bodyAvatar = form.bodyAvatar || '';
+  if (Object.hasOwn(form,'yardSprite') && (before.yardSprite || '') !== (form.yardSprite || '')) patch.yardSprite = form.yardSprite || '';
   const sheet = changed(SHEET_FIELDS, before.sheet, form.sheet);
   for (const [key,fields] of [['stats', STAT_FIELDS], ['resources', RESOURCE_FIELDS]]) {
     const values = changed(fields, before.sheet[key], form.sheet[key]);
@@ -224,6 +270,10 @@ export function editedPlayerProfile(player,patch,turn) {
   if (Object.hasOwn(patch,'bodyAvatar')) {
     const body=readAvatar(patch.bodyAvatar);
     if (body) next.bodyAvatar=body; else delete next.bodyAvatar;
+  }
+  if (Object.hasOwn(patch,'yardSprite')) {
+    const sprite=readYardSprite(patch.yardSprite);
+    if (sprite) next.yardSprite=sprite; else delete next.yardSprite;
   }
   for (const key of ['bio','ability']) if (Object.hasOwn(patch,key) && !next[key]) next[key]='미정';
   if (!next.name) throw Error('등반자의 이름을 적어 줘.');

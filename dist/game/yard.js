@@ -106,10 +106,11 @@ export function setSoloWalk(state,on) {
 }
 
 // 뒤뜰 맵에 나타날 사람. 동거인을 정했거나 혼자 돌아다니기를 켰으면 내 캐릭터가 나온다.
+// 내 캐릭터 그림은 프로필 편집의 「뒤뜰 스프라이트」(player.yardSprite)다. 없으면 내 캐릭터는 나오지 않는다.
 export function yardCast(state) {
-  if (!yardOpen(state)) return {player:false,mate:null};
-  const home=yardHome(state);
-  return {player:Boolean(home.mate) || home.solo,mate:home.mate};
+  if (!yardOpen(state)) return {player:false,sheet:null,mate:null};
+  const home=yardHome(state), sheet=typeof state.player?.yardSprite==='string' && state.player.yardSprite ? state.player.yardSprite : null;
+  return {player:Boolean(sheet) && (Boolean(home.mate) || home.solo),sheet,mate:home.mate};
 }
 
 // ------------------------------------------------------------------ 조회

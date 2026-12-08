@@ -4,7 +4,7 @@
 export const YARD_PLACES = Object.freeze(['cat','dog','ranch']);
 export const WALK_SPEED = 30;                 // 표시 픽셀/초
 const STAY_MS = [150000,330000];              // 한 곳에 머무는 시간(실시간)
-const REST_MS = [1800,5200];
+const REST_MS = [2600,5600];
 const BLINK_EVERY = [2,4];                    // 대기 몇 바퀴마다 눈을 깜빡일지
 
 const between = ([lo,hi],rand)=>lo+rand()*(hi-lo);
@@ -23,15 +23,17 @@ export function pickPlace(rand=Math.random,except=null,others=[]) {
   return any(free);
 }
 
-// 누가 뒤뜰에 나타나는지. cast = {player:boolean, mate:이름|null}, entries = characters.json의 characters.
-export function castIds(cast,entries=[]) {
-  const ids=[];
-  if (cast?.player && entries.some(entry=>entry.id==='player')) ids.push('player');
+// 누가 뒤뜰에 나타나는지와 그 사람의 그림.
+// cast = {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null}, entries = characters.json의 characters(NPC).
+// 돌려주는 값: [{id, name, src, pose}]. 내 캐릭터의 src는 프로필의 스프라이트, NPC의 src는 characters.json의 file이다.
+export function castEntries(cast,entries=[]) {
+  const list=[];
+  if (cast?.player && cast.sheet) list.push({id:'player',name:null,src:cast.sheet,pose:null,own:true});
   if (cast?.mate) {
-    const entry=entries.find(item=>item.id!=='player' && item.id!=='preset' && item.name===cast.mate);
-    if (entry) ids.push(entry.id);
+    const entry=entries.find(item=>item.id!=='preset' && item.name===cast.mate);
+    if (entry) list.push({id:entry.id,name:entry.name,src:entry.file,pose:entry.pose || null,own:false});
   }
-  return ids;
+  return list;
 }
 
 // 걷는 방향 → 시트의 방향 줄과 좌우 뒤집기. 옆 줄은 오른쪽을 본다.
@@ -41,7 +43,7 @@ export function facingOf(dx,dy) {
 }
 
 export function newPerson(id,now,rand=Math.random,others=[]) {
-  return {id,place:pickPlace(rand,null,others),until:now+between(STAY_MS,rand),geo:null,x:null,y:null,
+  return {id,place:pickPlace(rand,null,others),until:now+between(STAY_MS,rand),geo:null,x:null,y:null,anchor:-1,
     mode:'idle',face:'front',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),
     blinkIn:Math.round(between(BLINK_EVERY,rand)),loops:0,path:[]};
 }
@@ -51,7 +53,7 @@ export function relocate(person,now,rand=Math.random,others=[]) {
   if (now<person.until) return false;
   person.place=pickPlace(rand,person.place,others);
   person.until=now+between(STAY_MS,rand);
-  person.geo=null; person.x=null; person.y=null; person.path=[];
+  person.geo=null; person.x=null; person.y=null; person.anchor=-1; person.path=[];
   rest(person,rand);
   return true;
 }
@@ -61,6 +63,10 @@ function rest(person,rand) {
   person.hold=between(REST_MS,rand);
 }
 
+export const WANDER_CHANCE = 0.55;            // 쉬다가 지금 자리 근처를 서성일 확률
+export const SHIFT_CHANCE = 0.15;             // 다른 자리로 옮겨 갈 확률
+export const POSE_CHANCE = 0.15;              // 고유 동작을 할 확률(고유 동작이 있는 사람만)
+
 function startWalk(person,path) {
   person.path=path.slice();
   person.mode='walk'; person.frame=0; person.frameMs=0;
@@ -68,10 +74,14 @@ function startWalk(person,path) {
   Object.assign(person,facingOf(next.x-person.x,next.y-person.y));
 }
 
-// 한 틱 진행. geo = {pick():{x,y}, path(from,to):[{x,y}…]}, anim = characters.json의 animations, pose = 캐릭터의 pose|null.
+// 한 틱 진행. 구역 당번 멍냥이처럼 맵마다 정해 둔 자리(anchors) 가운데 하나에 머물며 그 근처를 서성이고, 가끔 다른 자리로 옮긴다.
+// geo = {anchors:[{x,y}…], near(anchor,rand):{x,y}, path(from,to):[{x,y}…]}
+// anim = characters.json의 animations, pose = 고유 동작 {durations}|null.
 export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,still=false}) {
-  if (person.x===null || person.y===null) {
-    const spot=geo.pick();
+  const anchors=geo.anchors;
+  if (person.x===null || person.y===null || !(person.anchor>=0 && person.anchor<anchors.length)) {
+    person.anchor=Math.min(anchors.length-1,Math.floor(rand()*anchors.length));
+    const spot=geo.near(anchors[person.anchor],rand);
     person.x=spot.x; person.y=spot.y;
   }
   if (still) { person.mode='idle'; person.frame=0; person.frameMs=0; return person; }
@@ -96,12 +106,14 @@ export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,s
     person.hold-=elapsed;
     if (person.hold<=0) {
       const roll=rand();
-      if (roll<0.6) {
-        const to=geo.pick();
+      const shift=roll<SHIFT_CHANCE && anchors.length>1, wander=!shift && roll<SHIFT_CHANCE+WANDER_CHANCE;
+      if (shift || wander) {
+        if (shift) person.anchor=(person.anchor+1+Math.floor(rand()*(anchors.length-1)))%anchors.length;
+        const to=geo.near(anchors[person.anchor],rand);
         const path=geo.path({x:person.x,y:person.y},to).filter(point=>Math.hypot(point.x-person.x,point.y-person.y)>2 || point===to);
         if (path.length && Math.hypot(to.x-person.x,to.y-person.y)>=10) { startWalk(person,path); return person; }
         person.hold=between(REST_MS,rand);
-      } else if (roll<0.8 && pose) {
+      } else if (roll<SHIFT_CHANCE+WANDER_CHANCE+POSE_CHANCE && pose) {
         person.mode='pose'; person.face='front'; person.flip=false; person.frame=0; person.frameMs=0; person.loops=2;
         return person;
       } else {

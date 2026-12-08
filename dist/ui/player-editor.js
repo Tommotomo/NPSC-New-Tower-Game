@@ -1,5 +1,5 @@
 import {selectField, selectValue} from './select-field.js';
-import {CANAAN_POSTS, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, readAvatar} from '../game/player-profile.js';
+import {CANAAN_POSTS, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
 import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
 import {openingHook} from '../game/opening-hooks.js';
 import {CAMPAIGN_OPENING} from '../game/campaign-opening.js';
@@ -20,7 +20,7 @@ const sheetFields = new Map(SHEET_FIELDS.map(field => [field.key,field]));
 const statKeys = new Set(STAT_FIELDS.map(field => field.key));
 const resourceKeys = new Set(RESOURCE_FIELDS.map(field => field.key));
 const diffGroups = [
-  ['basic', ['avatar','bodyAvatar','name','gender','ability','bio','description','origin']],
+  ['basic', ['avatar','bodyAvatar','yardSprite','name','gender','ability','bio','description','origin']],
   ['person', ['appearance','personality','speech']],
   ['story', ['background','relationships','notes']],
   ['aptitude', ['job','level','rank','title','abilityDetail','limits','skills']],
@@ -34,7 +34,7 @@ function fieldValue(player,key) {
 }
 
 function diffValue(player,key) {
-  if (key === 'avatar' || key === 'bodyAvatar') return typeof player?.[key] === 'string' ? player[key].trim() : '';
+  if (key === 'avatar' || key === 'bodyAvatar' || key === 'yardSprite') return typeof player?.[key] === 'string' ? player[key].trim() : '';
   if (basicFields.has(key)) return String(player?.[key] ?? '').trim();
   if (sheetFields.has(key)) return String(player?.sheet?.[key] ?? '').trim();
   if (statKeys.has(key)) return player?.sheet?.stats?.[key] == null ? '' : String(player.sheet.stats[key]).trim();
@@ -259,8 +259,39 @@ function avatarField(player, kind = 'avatar') {
     '</div>'+
   '</section>';
 }
+// 뒤뜰 스프라이트: 뒤뜰 맵을 돌아다니는 내 캐릭터 그림. 규격 그대로의 PNG 한 장을 다시 압축하지 않고 저장한다.
+const SPRITE_SPEC = `${YARD_SPRITE_SIZE.width}×${YARD_SPRITE_SIZE.height} PNG · 64px 칸 가로 6 × 세로 7 (대기 정면·옆·뒤 / 걷기 정면·옆·뒤 / 고유 동작)`;
+function yardSpritePreview(value) {
+  return value
+    ? '<span class="player-sprite-cell" style="background-image:url(\''+h(value)+'\')" role="img" aria-label="뒤뜰 스프라이트 정면"></span>'
+    : '<span class="player-sprite-empty" aria-hidden="true">없음</span>';
+}
+function yardSpriteField(player) {
+  const current = typeof player.yardSprite === 'string' ? player.yardSprite.trim() : '';
+  const isData = current.startsWith('data:');
+  const note = isData ? '업로드한 스프라이트가 설정되어 있어. 새 파일을 올리거나 주소(URL)를 입력해 바꿀 수 있어.'
+    : current ? '스프라이트 주소(URL)가 연결되어 있어.'
+    : '스프라이트를 올리면 뒤뜰 창에서 정한 대로 고양이 방 · 강아지 방 · 목장을 돌아다녀. 없으면 뒤뜰 맵에 나오지 않아.';
+  return '<section class="player-avatar-editor player-sprite-editor" data-avatar-kind="yardSprite" aria-label="뒤뜰 스프라이트">'+
+    '<div class="player-avatar-title"><strong>뒤뜰 스프라이트</strong><small>'+h(SPRITE_SPEC)+'</small></div>'+
+    '<div class="player-avatar-row">'+
+      '<div class="player-avatar-preview player-sprite-preview" data-yard-sprite-preview>'+yardSpritePreview(current)+'</div>'+
+      '<div class="player-avatar-controls">'+
+        '<div class="player-avatar-buttons">'+
+          '<label class="tower-btn secondary player-avatar-upload"><span>스프라이트 파일 선택</span>'+
+            '<input type="file" class="sr-only" accept="image/png" data-yard-sprite-file></label>'+
+          actionButton('스프라이트 제거','clear-yard-sprite','','tower-btn secondary',current ? '' : 'hidden')+
+        '</div>'+
+        '<label class="vx-entry-field player-question"><span data-side-type="emphasis">스프라이트 주소 (URL)</span>'+
+          '<input type="url" name="yardSpriteUrl" maxlength="2048" value="'+h(isData ? '' : current)+'" placeholder="https://... PNG 주소 입력"></label>'+
+        '<input type="hidden" name="yardSprite" value="'+h(current)+'">'+
+        '<p class="player-avatar-note" data-yard-sprite-note data-side-type="helper">'+h(note)+'</p>'+
+      '</div>'+
+    '</div>'+
+  '</section>';
+}
 function avatarFields(player) {
-  return '<div class="player-avatar-pair">'+avatarField(player,'bodyAvatar')+avatarField(player,'avatar')+'</div>';
+  return '<div class="player-avatar-pair">'+avatarField(player,'bodyAvatar')+avatarField(player,'avatar')+'</div>'+yardSpriteField(player);
 }
 
 function directGroupBody(player, key, currentLevel) {
@@ -429,6 +460,7 @@ function playerDraft(form) {
   }
   next.avatar = read('avatarUrl').trim() || read('avatar');
   if (form.elements.namedItem('bodyAvatar')) next.bodyAvatar = read('bodyAvatarUrl').trim() || read('bodyAvatar');
+  if (form.elements.namedItem('yardSprite')) next.yardSprite = read('yardSpriteUrl').trim() || read('yardSprite');
   if (form.id === 'create-form') {
     Object.assign(next,readPartyStart(form));
     next.partyChoice = selectValue(form.querySelector('[name="partyChoice"]'));
@@ -447,6 +479,7 @@ export function readPlayerForm(form) {
   for (const {key} of SHEET_FIELDS) draft.sheet[key] = draft.sheet[key].trim();
   draft.avatar = readAvatar(draft.avatar);
   if (Object.hasOwn(draft,'bodyAvatar')) draft.bodyAvatar = readAvatar(draft.bodyAvatar);
+  if (Object.hasOwn(draft,'yardSprite')) draft.yardSprite = readYardSprite(draft.yardSprite);
   return draft;
 }
 
@@ -524,6 +557,33 @@ function encodeAvatarFile(file, kind = 'avatar') {
     };
     reader.readAsDataURL(file);
   });
+}
+
+// 스프라이트 파일은 크기만 확인하고 그대로 쓴다(다시 압축하면 점이 번진다).
+function readYardSpriteFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || file.type !== 'image/png') { reject(new Error('뒤뜰 스프라이트는 PNG 파일만 올릴 수 있어.')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('스프라이트 파일을 읽지 못했어.'));
+    reader.onload = () => {
+      const raw = String(reader.result || '');
+      if (raw.length > YARD_SPRITE_DATA_MAX) { reject(new Error('스프라이트 파일이 너무 커. 300KB 아래로 줄여 줘.')); return; }
+      try { resolve(readYardSprite(raw)); }
+      catch { reject(new Error(`스프라이트는 ${YARD_SPRITE_SIZE.width}×${YARD_SPRITE_SIZE.height} 크기여야 해. (64px 칸, 가로 6 × 세로 7)`)); }
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function syncYardSprite(form, value, noteText) {
+  const hidden = form.elements.namedItem('yardSprite');
+  if (hidden) hidden.value = value;
+  const preview = form.querySelector('[data-yard-sprite-preview]');
+  if (preview) preview.innerHTML = yardSpritePreview(value);
+  const clearBtn = form.querySelector('[data-act="clear-yard-sprite"]');
+  if (clearBtn) clearBtn.hidden = !value;
+  const note = form.querySelector('[data-yard-sprite-note]');
+  if (note && noteText !== undefined) note.textContent = noteText;
 }
 
 function syncAvatarPreview(form, value, noteText, kind = 'avatar') {
@@ -617,6 +677,34 @@ export function bindPlayerEditor(root,{changed}) {
       }
       return;
     }
+    if (target.matches('[data-yard-sprite-file]')) {
+      if (event.type !== 'change' || !target.files?.[0]) return;
+      const file = target.files[0];
+      try {
+        const dataUrl = await readYardSpriteFile(file);
+        if (!form.isConnected) return;
+        const url = form.elements.namedItem('yardSpriteUrl');
+        url.value = '';
+        url.setCustomValidity('');
+        syncYardSprite(form,dataUrl,'선택한 스프라이트가 등록될 거야.');
+        editorFeedback(form,'');
+        update(form);
+      } catch (error) {
+        editorFeedback(form,error.message);
+      } finally {
+        target.value = '';
+      }
+      return;
+    }
+    if (target.name === 'yardSpriteUrl') {
+      try {
+        const url = readYardSprite(target.value);
+        syncYardSprite(form,url,url ? '스프라이트 주소가 연결됐어. 규격이 맞지 않으면 뒤뜰에 나오지 않아.' : '스프라이트를 추가할 수 있어.');
+        target.setCustomValidity('');
+      } catch (error) {
+        target.setCustomValidity(error.message);
+      }
+    }
     if (target.name === 'avatarUrl' || target.name === 'bodyAvatarUrl') {
       const kind = target.name === 'bodyAvatarUrl' ? 'bodyAvatar' : 'avatar';
       try {
@@ -652,6 +740,13 @@ export function bindPlayerEditor(root,{changed}) {
       control.value = button.dataset.value;
       control.focus({preventScroll:true});
       control.dispatchEvent(new Event('input',{bubbles:true}));
+    } else if (button.dataset.act === 'clear-yard-sprite') {
+      const url = form.elements.namedItem('yardSpriteUrl');
+      url.value = '';
+      url.setCustomValidity('');
+      syncYardSprite(form,'','스프라이트를 제거했어.');
+      editorFeedback(form,'');
+      update(form);
     } else if (button.dataset.act === 'clear-avatar') {
       const kind = button.dataset.avatarKind || 'avatar';
       const url = form.elements.namedItem(kind+'Url');

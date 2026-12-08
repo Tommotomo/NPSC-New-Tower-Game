@@ -53,26 +53,18 @@
         "front": 6
       },
       "frames": 6,
-      "loop": true
+      "loop": true,
+      "durations": [
+        420,
+        150,
+        300,
+        300,
+        220,
+        150
+      ]
     }
   },
   "characters": [
-    {
-      "id": "player",
-      "name": "플레이어 캐릭터",
-      "file": "player.png",
-      "pose": {
-        "name": "고양이를 안고 웃기",
-        "durations": [
-          420,
-          140,
-          300,
-          300,
-          220,
-          140
-        ]
-      }
-    },
     {
       "id": "npc-02",
       "name": "사현서",
@@ -95,5 +87,6 @@
       "file": "preset.png",
       "pose": null
     }
-  ]
+  ],
+  "note": "플레이어 캐릭터의 그림은 여기 등록하지 않는다. 프로필 편집의 「뒤뜰 스프라이트」에 같은 규격의 PNG를 올린다. pose.durations는 그런 시트의 고유 동작 기본 재생 시간이다."
 }
