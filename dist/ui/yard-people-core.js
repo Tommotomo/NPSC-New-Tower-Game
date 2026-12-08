@@ -109,7 +109,7 @@ const FACE3 = {down:'front',downSide:'side',side:'side',upSide:'side',up:'back'}
 
 export function newPerson(id,now,rand=Math.random,others=[]) {
   return {id,place:pickPlace(rand,null,others),until:now+between(STAY_MS,rand),geo:null,x:null,y:null,anchor:-1,
-    mode:'idle',face:'down',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),intent:null,cue:null,petRest:0,
+    mode:'idle',face:'down',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),intent:null,cue:null,petRest:0,couple:null,coupleRest:0,
     blinkIn:Math.round(between(BLINK_EVERY,rand)),loops:0,path:[]};
 }
 
@@ -118,7 +118,7 @@ export function relocate(person,now,rand=Math.random,others=[]) {
   if (now<person.until) return false;
   person.place=pickPlace(rand,person.place,others);
   person.until=now+between(STAY_MS,rand);
-  person.geo=null; person.x=null; person.y=null; person.anchor=-1; person.path=[]; person.intent=null; person.cue=null;
+  person.geo=null; person.x=null; person.y=null; person.anchor=-1; person.path=[]; person.intent=null; person.cue=null; person.couple=null;
   rest(person,rand);
   return true;
 }
@@ -166,6 +166,7 @@ export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,s
     person.x=spot.x; person.y=spot.y;
   }
   if (!FACES.includes(person.face)) person.face='down';
+  if (person.coupleRest>0) person.coupleRest-=elapsed;
   // 그림이 다른 규격으로 바뀌었으면, 그 규격에 없는 동작은 멈춘다.
   if ((person.mode==='act' && !anim.act) || (person.mode==='pose' && (!pose || !anim.pose))) rest(person,rand);
   if (still) { person.mode='idle'; person.frame=0; person.frameMs=0; return person; }
@@ -275,4 +276,151 @@ export function layoutForSize(layouts,width,height) {
     if (layout.cell*layout.columns===width && layout.cell*layout.rows===height) return key;
   }
   return null;
+}
+
+// ---------------------------------------------------------------- 두 사람이 마주쳤을 때(커플)
+// 같은 맵의 두 사람이 COUPLE_RANGE 안으로 가까워지면 둘 중 하나를 한다. 그동안 두 사람은 stepPerson 대신 stepCouple로 움직인다.
+//   face   — 마주 보기: 둘이 가운데로 모여 서로를 보고 서면 둘 사이 위로 하트가 뜬다.
+//   stroll — 나란히 걷기: 한 사람이 곁으로 와서 둘이 같은 곳까지 나란히 걸어가, 함께 정면을 보고 서면 하트가 뜬다.
+export const COUPLE_RANGE = 64;               // 이만큼 가까워지면 마주친 것으로 본다(발끝 사이, 표시 픽셀)
+export const COUPLE_CHANCE = 0.7;             // 마주쳤을 때 둘이 무언가를 할 확률(안 하면 잠시 다시 보지 않는다)
+const COUPLE_GAP = 30;                        // 마주 볼 때 두 사람 발끝 사이
+const COUPLE_REST_MS = [45000,90000];         // 한 번 하고 나서 다시 하지 않는 시간
+const COUPLE_SKIP_MS = 12000;                 // 마주쳤지만 그냥 지나친 뒤 다시 보지 않는 시간
+const FACE_HOLD_MS = 2800, STROLL_HOLD_MS = 2200, HEART_AT_MS = 500;
+
+export function canCouple(a,b) {
+  const free=p=>p && p.x!==null && p.y!==null && !p.couple && !p.intent && (p.mode==='idle' || p.mode==='walk') && !(p.coupleRest>0);
+  return Boolean(free(a) && free(b) && a.geo && a.geo===b.geo && Math.hypot(a.x-b.x,a.y-b.y)<=COUPLE_RANGE);
+}
+
+const okSpot=(geo,pt,a,b)=>!geo.inside || (geo.inside(pt,a) && geo.inside(pt,b));
+const freshPath=(geo,from,to)=>{
+  const path=geo.path({x:from.x,y:from.y},to).filter(point=>Math.hypot(point.x-from.x,point.y-from.y)>2 || point===to);
+  return path.length ? path : [to];
+};
+
+// 마주친 두 사람에게 할 일을 정한다. 하지 않기로 하면 null(둘 다 잠시 다시 보지 않는다).
+export function startCouple(a,b,{geo,rand=Math.random}) {
+  if (rand()>=COUPLE_CHANCE) { a.coupleRest=b.coupleRest=COUPLE_SKIP_MS; return null; }
+  let pair=null;
+  if (rand()<0.5) pair=faceCouple(a,b,geo);
+  if (!pair) pair=strollCouple(a,b,geo,rand);
+  if (!pair) pair=faceCouple(a,b,geo);
+  if (!pair) { a.coupleRest=b.coupleRest=COUPLE_SKIP_MS; return null; }
+  for (const p of [a,b]) { p.couple=pair; p.intent=null; p.cue=null; p.frame=0; p.frameMs=0; }
+  return pair;
+}
+
+function faceCouple(a,b,geo) {
+  const [left,right]=a.x<=b.x ? [a,b] : [b,a];
+  const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  const spots=[{x:mid.x-COUPLE_GAP/2,y:mid.y},{x:mid.x+COUPLE_GAP/2,y:mid.y}];
+  if (!spots.every(pt=>okSpot(geo,pt,a,b))) return null;
+  const pair={kind:'face',a,b,phase:'gather',ms:0,cues:[],heart:false};
+  walkTo(left,spots[0],geo); walkTo(right,spots[1],geo);
+  pair.look=[[left,{face:'side',flip:false}],[right,{face:'side',flip:true}]];
+  return pair;
+}
+
+function strollCouple(a,b,geo,rand) {
+  const [lead,follow]=rand()<0.5 ? [a,b] : [b,a];
+  // 데려갈 곳: 데려가는 사람의 다른 자리 근처. 너무 가까우면 다른 자리를 본다.
+  const anchors=geo.anchors || [];
+  const order=anchors.map((anchor,i)=>i).sort(()=>rand()-0.5);
+  for (const i of order) {
+    const dest=geo.near(anchors[i],rand);
+    const dx=dest.x-lead.x, dy=dest.y-lead.y;
+    if (Math.hypot(dx,dy)<70) continue;
+    // 옆으로 가면 곁 사람은 한 발 뒤 · 아래(화면 앞), 위아래로 가면 옆에 선다.
+    const sideways=Math.abs(dx)>=Math.abs(dy);
+    for (const sign of [1,-1]) {
+      const off=sideways ? {x:-Math.sign(dx)*14,y:12*sign} : {x:26*sign,y:0};
+      const join={x:lead.x+off.x,y:lead.y+off.y}, end={x:dest.x+off.x,y:dest.y+off.y};
+      if (!okSpot(geo,join,a,b) || !okSpot(geo,end,a,b) || !okSpot(geo,dest,a,b)) continue;
+      const pair={kind:'stroll',a,b,lead,follow,phase:'gather',ms:0,cues:[],heart:false,dest,off};
+      lead.mode='idle'; lead.path=[]; Object.assign(lead,facingOf(follow.x-lead.x,follow.y-lead.y));
+      walkTo(follow,join,geo);
+      return pair;
+    }
+  }
+  return null;
+}
+
+function walkTo(p,to,geo) {
+  p.path=Math.hypot(to.x-p.x,to.y-p.y)<2 ? [] : freshPath(geo,p,to);
+  p.mode=p.path.length ? 'walk' : 'idle'; p.frame=0; p.frameMs=0;
+  if (p.path.length) Object.assign(p,facingOf(p.path[0].x-p.x,p.path[0].y-p.y));
+}
+
+function moveCouple(p,elapsed) {
+  let left=WALK_SPEED*elapsed/1000;
+  while (left>0 && p.path.length) {
+    const next=p.path[0];
+    const dx=next.x-p.x, dy=next.y-p.y, dist=Math.hypot(dx,dy);
+    if (dist<=left) {
+      p.x=next.x; p.y=next.y; left-=dist; p.path.shift();
+      if (p.path.length) Object.assign(p,facingOf(p.path[0].x-p.x,p.path[0].y-p.y));
+    } else { p.x+=dx/dist*left; p.y+=dy/dist*left; left=0; }
+  }
+  if (!p.path.length && p.mode==='walk') { p.mode='idle'; p.frame=0; p.frameMs=0; }
+}
+
+// 대기·걷기 프레임만 돌린다(눈 깜빡임 칸은 건너뛴다).
+function loopFrames(p,elapsed,anim) {
+  const set=p.mode==='walk' ? anim.walk : anim.idle;
+  const count=p.mode==='walk' ? set.frames : (set.blinkFrames?.length ? set.blinkFrames[0] : set.frames);
+  if (p.frame>=count) p.frame=0;
+  p.frameMs+=elapsed;
+  let guard=0;
+  while (p.frameMs>=set.durations[p.frame] && guard++<12) { p.frameMs-=set.durations[p.frame]; p.frame=(p.frame+1)%count; }
+}
+
+// 한 틱 진행. animOf(person) = 그 사람 시트의 animations. 끝나면 true를 돌려주고 두 사람을 놓아준다.
+// pair.cues에 하트를 띄울 자리({x,y}: 두 사람 발끝 가운데)를 남긴다(화면 쪽이 읽고 비운다).
+export function stepCouple(pair,elapsed,{animOf,geo,rand=Math.random}) {
+  const {a,b}=pair;
+  pair.ms+=elapsed;
+  if (pair.phase==='gather' || pair.phase==='stroll') {
+    moveCouple(a,elapsed); moveCouple(b,elapsed);
+    const arrived=!a.path.length && !b.path.length;
+    if (arrived && pair.phase==='gather' && pair.kind==='stroll') {
+      // 곁에 오면 둘이 함께 출발한다. 곁 사람의 길은 데려가는 사람의 길을 옆으로 옮긴 것이다.
+      const lead=pair.lead, follow=pair.follow;
+      walkTo(lead,pair.dest,geo);
+      follow.path=lead.path.map(pt=>({x:pt.x+pair.off.x,y:pt.y+pair.off.y}));
+      follow.mode=follow.path.length ? 'walk' : 'idle'; follow.frame=lead.frame; follow.frameMs=lead.frameMs;
+      if (follow.path.length) Object.assign(follow,{face:lead.face,flip:lead.flip});
+      pair.phase='stroll'; pair.ms=0;
+    } else if (arrived && pair.kind==='stroll' && !pair.settled && pair.off.y!==0) {
+      // 다 와서는 곁 사람이 데려간 사람 옆으로 한 발 옮겨, 둘이 나란히 선다.
+      pair.settled=true;
+      const side=Math.sign(pair.off.x) || 1;
+      const spots=[{x:pair.lead.x+side*28,y:pair.lead.y},{x:pair.lead.x-side*28,y:pair.lead.y}];
+      const spot=spots.find(pt=>okSpot(geo,pt,a,b));
+      if (spot) walkTo(pair.follow,spot,geo);
+    } else if (arrived) {
+      pair.phase='together'; pair.ms=0;
+      if (pair.kind==='face') for (const [p,look] of pair.look) Object.assign(p,look,{mode:'idle',frame:0,frameMs:0});
+      else for (const p of [a,b]) Object.assign(p,{face:'down',flip:false,mode:'idle',frame:0,frameMs:0});
+    } else if (pair.ms>20000) return endCouple(pair,rand);   // 길이 막혀 못 모이면 그만둔다
+  } else if (pair.phase==='together') {
+    if (!pair.heart && pair.ms>=HEART_AT_MS) {
+      pair.heart=true;
+      pair.cues.push({x:(a.x+b.x)/2,y:Math.min(a.y,b.y)});
+    }
+    if (pair.ms>=(pair.kind==='face' ? FACE_HOLD_MS : STROLL_HOLD_MS)) return endCouple(pair,rand);
+  }
+  loopFrames(a,elapsed,animOf(a)); loopFrames(b,elapsed,animOf(b));
+  return false;
+}
+
+export function endCouple(pair,rand=Math.random) {
+  for (const p of [pair.a,pair.b]) {
+    if (p.couple!==pair) continue;
+    p.couple=null; p.path=[];
+    p.coupleRest=between(COUPLE_REST_MS,rand);
+    rest(p,rand);
+  }
+  return true;
 }

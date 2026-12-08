@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {castEntries,facingOf,FACES,LAB_FLOOR,layoutForSize,newPerson,PET_CHANCE,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+import {canCouple,COUPLE_CHANCE,COUPLE_RANGE,endCouple,startCouple,stepCouple,castEntries,facingOf,FACES,LAB_FLOOR,layoutForSize,newPerson,PET_CHANCE,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
 import {pngDataSize,readYardSprite,validPlayerProfile,editedPlayerProfile,playerEdits,validYardSprite} from '../dist/game/player-profile.js';
 import {yardCast} from '../dist/game/yard.js';
 
@@ -280,6 +280,68 @@ test('곁에 멍냥이가 있으면 가끔 옆으로 걸어가 그쪽을 보고 
   const old=newPerson('npc-02',0,()=>0.5); old.x=10; old.y=10; old.anchor=0; old.hold=0;
   stepPerson(old,16,{geo:geo({next:{x:10,y:10}}),anim,rand:seq([0.2,0.9]),seek});
   assert.equal(asked,0);
+});
+
+test('두 사람이 마주치면 가운데로 모여 마주 보고 서고, 하트가 뜬 뒤 각자 쉰다',()=>{
+  assert.equal(COUPLE_RANGE,64); assert.equal(COUPLE_CHANCE,0.7);
+  const g={anchors:[{x:0,y:0}],near:()=>({x:0,y:0}),path:(from,to)=>[to],inside:()=>true};
+  const pp=(id,x,y)=>Object.assign(newPerson(id,0,()=>0.5),{x,y,anchor:0,geo:'cat'});
+  const a=pp('player',100,100), b=pp('npc-02',150,104);
+  assert.ok(canCouple(a,b));
+  assert.ok(!canCouple(a,pp('npc-02',170,100)));                 // 70px: 아직 멀다
+  assert.ok(!canCouple(a,Object.assign(pp('npc-02',150,100),{geo:'dog'})));
+  assert.ok(!canCouple(a,Object.assign(pp('npc-02',150,100),{mode:'act'})));
+  const pair=startCouple(a,b,{geo:g,rand:seq([0.1,0.1])});
+  assert.equal(pair.kind,'face'); assert.equal(a.couple,pair); assert.equal(b.couple,pair);
+  const animOf=()=>anim5;
+  let hearts=[], ms=0, done=false;
+  while (!done && ms<20000) { done=stepCouple(pair,50,{animOf,geo:g,rand:()=>0.5}); hearts.push(...pair.cues.splice(0)); ms+=50;
+    if (pair.phase==='together' && !pair.checked) {
+      pair.checked=true;
+      // 왼쪽 사람은 오른쪽을, 오른쪽 사람은 왼쪽을 본다. 발끝 사이 30px.
+      assert.deepEqual([a.face,a.flip,b.face,b.flip],['side',false,'side',true]);
+      assert.equal(Math.round(b.x-a.x),30); assert.equal(a.y,b.y);
+    } }
+  assert.ok(done); assert.equal(hearts.length,1);
+  assert.equal(Math.round(hearts[0].x),125);
+  assert.equal(a.couple,null); assert.equal(b.couple,null);
+  assert.ok(a.coupleRest>=45000 && b.coupleRest>=45000);
+  assert.ok(!canCouple(a,b));
+  // 마주쳐도 30%는 그냥 지나치고, 한동안 다시 보지 않는다.
+  const c=pp('player',0,0), d=pp('npc-02',20,0);
+  assert.equal(startCouple(c,d,{geo:g,rand:seq([0.8])}),null);
+  assert.ok(c.coupleRest>0 && !canCouple(c,d));
+});
+
+test('나란히 걷기: 한 사람이 곁으로 와서 둘이 같은 곳까지 걸어가 함께 정면을 본다',()=>{
+  const g={anchors:[{x:300,y:100},{x:120,y:100}],near:a=>({...a}),path:(from,to)=>[to],inside:()=>true};
+  const pp=(id,x,y)=>Object.assign(newPerson(id,0,()=>0.5),{x,y,anchor:0,geo:'cat'});
+  const a=pp('player',100,100), b=pp('npc-02',140,100);
+  // 판정값: 함·0.1, 마주 보기 아님·0.9, 데려가는 사람 a·0.1, 자리 섞기…
+  const pair=startCouple(a,b,{geo:g,rand:seq([0.1,0.9,0.1,0.5,0.5,0.5])});
+  assert.equal(pair.kind,'stroll'); assert.equal(pair.lead,a); assert.equal(pair.follow,b);
+  assert.deepEqual(pair.dest,{x:300,y:100});
+  let hearts=[], ms=0, done=false, together=0;
+  while (!done && ms<30000) {
+    done=stepCouple(pair,50,{animOf:()=>anim5,geo:g,rand:()=>0.5}); hearts.push(...pair.cues.splice(0)); ms+=50;
+    if (pair.phase==='stroll' && a.mode==='walk') {
+      together++;
+      // 걷는 동안 곁 사람은 늘 같은 자리(한 발 뒤 · 화면 앞)에 있고 같은 방향을 본다.
+      if (!pair.settled) { assert.equal(Math.round(b.x-a.x),pair.off.x); assert.equal(Math.round(b.y-a.y),pair.off.y); }
+      if (!pair.settled) assert.equal(b.face,a.face);
+    }
+    if (pair.phase==='together' && !pair.checked) {
+      pair.checked=true; assert.deepEqual([a.face,b.face],['down','down']); assert.deepEqual([a.x,a.y],[300,100]);
+      // 다 와서는 곁 사람이 옆으로 한 발 옮겨 나란히(28px) 선다.
+      assert.equal(Math.abs(Math.round(b.x-a.x)),28); assert.equal(Math.round(b.y),100);
+    }
+  }
+  assert.ok(done); assert.ok(together>50,String(together)); assert.equal(hearts.length,1);
+  assert.equal(a.couple,null);
+  // 중간에 한 사람이 맵을 떠나면 그만둔다.
+  const c=pp('player',100,100), d=pp('npc-02',140,100);
+  const q=startCouple(c,d,{geo:g,rand:seq([0.1,0.1])});
+  endCouple(q); assert.equal(c.couple,null); assert.equal(d.couple,null); assert.equal(c.mode,'idle');
 });
 
 test('보이지 않는 동안 시간이 다 되면 다른 곳으로 옮긴다',()=>{

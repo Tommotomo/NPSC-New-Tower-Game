@@ -6,7 +6,7 @@
 // 새 16x32 통합 시트 dir5(192×720, 48px 칸 4×15)와 예전 시트 dir3(384×448, 64px 칸 6×7).
 import {NEST_ROOMS,planNestPath,setAnimalPose} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
-import {castEntries,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,stepPerson} from './yard-people-core.js';
+import {canCouple,castEntries,endCouple,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,startCouple,stepCouple,stepPerson} from './yard-people-core.js';
 
 const BASE = new URL('../assets/yard/character/',import.meta.url).href;
 const CAST_EVERY_MS = 400;
@@ -63,7 +63,8 @@ export function stageGeo(stage) {
     const blocks=detour ? detour.blocks.map(([x0,y0,x1,y1])=>mirror ? [mirrorX(x1),y0,mirrorX(x0),y1] : [x0,y0,x1,y1]) : [];
     const hub=detour ? {x:mirror ? mirrorX(detour.hub[0]) : detour.hub[0],y:detour.hub[1]} : null;
     const [wx,wy]=WANDER.ranch;
-    return {place:'ranch',key,depth:y=>y+4,anchors:anchorsOf(key),inside:()=>false,
+    return {place:'ranch',key,depth:y=>y+4,anchors:anchorsOf(key),
+      inside:pt=>pt.x>=24 && pt.x<=528 && pt.y>=70 && pt.y<=322 && !blocks.some(([x0,y0,x1,y1])=>pt.x>=x0 && pt.x<=x1 && pt.y>=y0 && pt.y<=y1),
       near:(a,rand)=>({x:clamp(a.x+(rand()*2-1)*wx,24,528),y:clamp(a.y+(rand()*2-1)*wy,70,322)}),
       path:(from,to)=>hub && blocks.some(block=>crosses(from,to,block)) ? [hub,to] : [to]};
   }
@@ -272,7 +273,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       for (const id of [...people.keys()]) {
         const next=cast.find(entry=>entry.id===id);
         // 사람이 빠졌거나 그림이 바뀌면 그림을 새로 붙인다.
-        if (!next) { people.delete(id); drop(id); }
+        if (!next) { if (people.get(id).couple) endCouple(people.get(id).couple); people.delete(id); drop(id); }
         else if (elements.get(id) && elements.get(id).dataset.url!==next.url) drop(id);
       }
     }
@@ -280,6 +281,9 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     const geo=stage?.isConnected && !stage.closest('[hidden]') ? stageGeo(stage) : null;
     const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
     previous=geo ? now : null;
+    const still=Boolean(reduced?.matches);
+    const animById=new Map(cast.filter(entry=>entry.info.ready && entry.info.ok).map(entry=>[entry.id,config.layouts[entry.info.layout].animations]));
+    const stepped=new Set();
     for (const entry of cast) {
       const id=entry.id;
       if (!entry.info.ready) continue;
@@ -292,14 +296,28 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       let person=people.get(id);
       if (!person) people.set(id,person=newPerson(id,now,Math.random,elsewhere));
       if (!geo || geo.place!==person.place) {
+        if (person.couple) endCouple(person.couple);
         drop(id);
         relocate(person,now,Math.random,elsewhere);
         continue;
       }
-      if (person.geo!==geo.key) { person.geo=geo.key; person.x=null; person.y=null; person.path=[]; person.mode='idle'; person.frame=0; }
-      const still=Boolean(reduced?.matches);
-      stepPerson(person,elapsed,{geo,anim:layout.animations,pose,still,seek:still ? null : petSeeker(stage,geo,now)});
-      if (person.cue) { const cue=person.cue; person.cue=null; petReact(doc,stage,person,cue,win); }
+      if (person.geo!==geo.key) {
+        if (person.couple) endCouple(person.couple);
+        person.geo=geo.key; person.x=null; person.y=null; person.path=[]; person.mode='idle'; person.frame=0;
+      }
+      if (person.couple && still) endCouple(person.couple);
+      if (person.couple) {
+        // 두 사람이 함께 하는 일은 한 틱에 한 번만 진행한다.
+        const pair=person.couple;
+        if (!stepped.has(pair)) {
+          stepped.add(pair);
+          stepCouple(pair,elapsed,{animOf:p=>animById.get(p.id) || layout.animations,geo});
+          for (const cue of pair.cues.splice(0)) popHeart(doc,stage,cue.x,cue.y-62);
+        }
+      } else {
+        stepPerson(person,elapsed,{geo,anim:layout.animations,pose,still,seek:still || geo.place==='ranch' ? null : petSeeker(stage,geo,now)});
+        if (person.cue) { const cue=person.cue; person.cue=null; petReact(doc,stage,person,cue,win); }
+      }
       let el=elements.get(id);
       if (!el || el.parentNode!==stage) {
         el?.remove();
@@ -309,6 +327,11 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         elements.set(id,el);
       }
       draw(person,el,layout,geo);
+    }
+    // 같은 맵에서 두 사람이 마주치면(가까워지면) 마주 보기나 나란히 걷기를 한다.
+    if (geo && !still) {
+      const here=[...people.values()].filter(p=>p.place===geo.place && p.geo===geo.key && elements.has(p.id));
+      if (here.length>=2 && canCouple(here[0],here[1])) startCouple(here[0],here[1],{geo});
     }
   };
   loops.set(doc,stop);
