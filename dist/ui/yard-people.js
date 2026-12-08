@@ -1,11 +1,11 @@
-// 뒤뜰 맵(고양이 방 · 강아지 방 · 목장)을 돌아다니는 사람 캐릭터.
+// 뒤뜰 맵(고양이 방 · 강아지 방 · 목장 · 연구실)을 돌아다니는 사람 캐릭터.
 // 누가 나오는지는 뒤뜰 창의 「함께 사는 사람」 설정(tower.yard.home)이 정한다:
 // 동거인을 정했거나 「혼자서도 돌아다니기」를 켰으면 내 캐릭터가, 동거인의 뒤뜰용 그림이 등록돼 있으면 동거인도 나온다.
 // 내 캐릭터 그림은 프로필 편집에서 올린 「뒤뜰 스프라이트」 한 장이고, NPC 그림은 assets/yard/character/characters.json에 등록한다.
 // 칸 배치와 재생 시간도 characters.json 한 곳에서 읽는다. 모든 시트는 같은 규격(384×448, 64px 칸 6×7)이다.
 import {NEST_ROOMS,planNestPath} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
-import {castEntries,newPerson,relocate,spriteCell,stepPerson} from './yard-people-core.js';
+import {castEntries,LAB_FLOOR,newPerson,planLabPath,relocate,spriteCell,stepPerson} from './yard-people-core.js';
 
 const BASE = new URL('../assets/yard/character/',import.meta.url).href;
 const CAST_EVERY_MS = 400;
@@ -21,6 +21,7 @@ export const YARD_ANCHORS = Object.freeze({
   'ranch:coop':[[43,104],[154,121],[498,106],[197,319]],    // 울타리 왼쪽 끝 · 울타리 아래 · 물통 옆 · 연못 아래
   'ranch:barn':[[183,102],[508,155],[60,228],[317,320]],    // 외양간 왼쪽 앞 · 물통 오른쪽 · 왼쪽 풀밭 · 아래 울타리 틈
   'ranch:stable':[[147,77],[199,120],[293,110],[308,314]],  // 표지판 위 · 울타리 왼쪽 끝 · 마구간 앞 문 옆 · 아래 울타리 틈
+  lab:[[276,132],[86,206],[464,206],[276,302]],             // 벽난로·칠판 앞 러그 · 왼쪽 진열장 통로 · 오른쪽 선반 통로 · 아래 현관 매트 앞
 });
 // 멍냥이 방에서 서성일 수 있는 바닥(방마다 [x0,x1], 공통 [y0,y1]). 칸막이 벽을 넘지 않는다.
 const NEST_FLOORS = Object.freeze({
@@ -64,6 +65,16 @@ export function stageGeo(stage) {
     return {place:'ranch',key,depth:y=>y+4,anchors:anchorsOf(key),
       near:(a,rand)=>({x:clamp(a.x+(rand()*2-1)*wx,24,528),y:clamp(a.y+(rand()*2-1)*wy,70,322)}),
       path:(from,to)=>hub && blocks.some(block=>crosses(from,to,block)) ? [hub,to] : [to]};
+  }
+  if (stage.closest('.yard-lab-scene')) {
+    const [wx,wy]=WANDER.nest;
+    const zoneOf=a=>LAB_FLOOR.zones.find(z=>a.x>=z.x0 && a.x<=z.x1 && a.y>=z.y0 && a.y<=z.y1) || LAB_FLOOR.zones[0];
+    return {place:'lab',key:'lab',depth:y=>y,anchors:anchorsOf('lab'),
+      near(a,rand) {
+        const z=zoneOf(a);
+        return {x:clamp(a.x+(rand()*2-1)*wx,z.x0,z.x1),y:clamp(a.y+(rand()*2-1)*wy,z.y0,z.y1)};
+      },
+      path:(from,to)=>planLabPath(from,to)};
   }
   const species=stage.closest('[data-species]')?.dataset.species;
   if (!Object.hasOwn(NEST_ROOMS,species)) return null;

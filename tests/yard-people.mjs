@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {castEntries,facingOf,newPerson,pickPlace,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+import {castEntries,facingOf,LAB_FLOOR,newPerson,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
 import {pngDataSize,readYardSprite,validPlayerProfile,editedPlayerProfile,playerEdits,validYardSprite} from '../dist/game/player-profile.js';
 import {yardCast} from '../dist/game/yard.js';
 
@@ -88,9 +88,31 @@ test('뒤뜰에 나올 사람은 저장 기록의 내 스프라이트를 쓴다'
   assert.deepEqual(yardCast(state({name:'무',yardSprite:sprite},{mate:'사현서',solo:true},[])),{player:false,sheet:null,mate:null});
 });
 
-test('장소는 고양이 방·강아지 방·목장 가운데 하나다',()=>{
-  for (const r of [0,0.34,0.67,0.999]) assert.ok(YARD_PLACES.includes(pickPlace(()=>r)));
+test('장소는 고양이 방·강아지 방·목장·연구실 가운데 하나다',()=>{
+  assert.deepEqual(YARD_PLACES,['cat','dog','ranch','lab']);
+  for (const r of [0,0.26,0.51,0.76,0.999]) assert.ok(YARD_PLACES.includes(pickPlace(()=>r)));
   for (const place of YARD_PLACES) assert.notEqual(pickPlace(()=>0,place),place);
+});
+
+test('연구실 경로는 중앙 작업대와 의자를 가로지르지 않고 사방 통로로 우회한다',()=>{
+  const table={x0:122,x1:430,y0:154,y1:272};
+  const hitsTable=(a,b)=>{
+    for (let i=0;i<=40;i++) {
+      const t=i/40, x=a.x+(b.x-a.x)*t, y=a.y+(b.y-a.y)*t;
+      if (x>table.x0 && x<table.x1 && y>table.y0 && y<table.y1) return true;
+    }
+    return false;
+  };
+  let seed=42;
+  const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  assert.equal(LAB_FLOOR.zones.length,4);
+  for (let i=0;i<300;i++) {
+    const a=pickLabTarget(rand), b=pickLabTarget(rand);
+    const pts=[a,...planLabPath(a,b)];
+    for (let k=0;k<pts.length-1;k++) {
+      assert.equal(hitsTable(pts[k],pts[k+1]),false,`segment ${k} crossed table: ${JSON.stringify([pts[k],pts[k+1]])}`);
+    }
+  }
 });
 
 test('두 사람은 보통 다른 맵에 있고 드물게만 같은 맵에 있다',()=>{
@@ -200,7 +222,7 @@ test('정해 둔 자리 근처를 서성이다가 가끔 다른 자리로 옮긴
 
 test('사람이 서 있는 자리는 맵마다 네 곳이고 맵 안에 있다',async()=>{
   const {YARD_ANCHORS}=await import('../dist/ui/yard-people.js');
-  for (const key of ['cat','dog','ranch:coop','ranch:barn','ranch:stable']) {
+  for (const key of ['cat','dog','ranch:coop','ranch:barn','ranch:stable','lab']) {
     assert.equal(YARD_ANCHORS[key].length,4,key);
     for (const [x,y] of YARD_ANCHORS[key]) assert.ok(x>=20 && x<=532 && y>=64 && y<=324,key+' '+x+','+y);
   }

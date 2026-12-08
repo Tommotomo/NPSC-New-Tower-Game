@@ -1,8 +1,62 @@
 // 뒤뜰 맵을 돌아다니는 사람 캐릭터의 순수 로직. 화면(DOM)을 모른다.
 // 시트 규격은 assets/yard/character/characters.json을 따른다:
 //   대기 5프레임(4·5번째는 눈 깜빡임) · 걷기 6프레임 · 고유 동작 6프레임(정면만).
-export const YARD_PLACES = Object.freeze(['cat','dog','ranch']);
+export const YARD_PLACES = Object.freeze(['cat','dog','ranch','lab']);
 export const WALK_SPEED = 30;                 // 표시 픽셀/초
+
+// 연구실(552×336)의 바닥 통로 4곳과 중앙 작업대·의자 우회 모서리 경유점(발끝 좌표 기준).
+// 작업대·스툴 섬(x:120~432, y:152~276)을 피해 사방 통로를 한 바퀴 도는 고리 경로를 쓴다.
+export const LAB_FLOOR = Object.freeze({
+  zones: Object.freeze([
+    Object.freeze({id:'top',    x0:64,  x1:488, y0:120, y1:146}),
+    Object.freeze({id:'left',   x0:64,  x1:108, y0:146, y1:264}),
+    Object.freeze({id:'right',  x0:442, x1:490, y0:146, y1:264}),
+    Object.freeze({id:'bottom', x0:154, x1:434, y0:286, y1:314}),
+  ]),
+  corners: Object.freeze({
+    tl:  Object.freeze({x:88,  y:136}),
+    tr:  Object.freeze({x:464, y:136}),
+    blL: Object.freeze({x:96,  y:262}),
+    blB: Object.freeze({x:158, y:294}),
+    brR: Object.freeze({x:452, y:264}),
+    brB: Object.freeze({x:432, y:294}),
+  }),
+});
+
+export function pickLabTarget(rand=Math.random) {
+  const zones=LAB_FLOOR.zones;
+  const weights=zones.map(z=>(z.x1-z.x0)*(z.y1-z.y0));
+  const total=weights.reduce((sum,w)=>sum+w,0);
+  let r=rand()*total, zone=zones[0];
+  for (let i=0;i<zones.length;i++) { r-=weights[i]; if (r<=0) { zone=zones[i]; break; } }
+  return {x:zone.x0+rand()*(zone.x1-zone.x0),y:zone.y0+rand()*(zone.y1-zone.y0)};
+}
+
+function labZoneOf(point) {
+  const exact=LAB_FLOOR.zones.find(z=>point.x>=z.x0 && point.x<=z.x1 && point.y>=z.y0 && point.y<=z.y1);
+  if (exact) return exact.id;
+  if (point.y<=152) return 'top';
+  if (point.y>=276) return 'bottom';
+  return point.x<276 ? 'left' : 'right';
+}
+
+export function planLabPath(from,to) {
+  const a=labZoneOf(from), b=labZoneOf(to);
+  if (a===b) return [to];
+  const {tl,tr,blL,blB,brR,brB}=LAB_FLOOR.corners;
+  const pair=`${a}>${b}`;
+  if (pair==='top>left' || pair==='left>top') return [tl,to];
+  if (pair==='top>right' || pair==='right>top') return [tr,to];
+  if (pair==='left>bottom') return [blL,blB,to];
+  if (pair==='bottom>left') return [blB,blL,to];
+  if (pair==='right>bottom') return [brR,brB,to];
+  if (pair==='bottom>right') return [brB,brR,to];
+  if (pair==='top>bottom') return (from.x+to.x)<=552 ? [tl,blL,blB,to] : [tr,brR,brB,to];
+  if (pair==='bottom>top') return (from.x+to.x)<=552 ? [blB,blL,tl,to] : [brB,brR,tr,to];
+  if (pair==='left>right') return (from.y+to.y)<=424 ? [tl,tr,to] : [blL,blB,brB,brR,to];
+  if (pair==='right>left') return (from.y+to.y)<=424 ? [tr,tl,to] : [brR,brB,blB,blL,to];
+  return [to];
+}
 const STAY_MS = [150000,330000];              // 한 곳에 머무는 시간(실시간)
 const REST_MS = [2600,5600];
 const BLINK_EVERY = [2,4];                    // 대기 몇 바퀴마다 눈을 깜빡일지

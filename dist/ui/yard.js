@@ -14,6 +14,7 @@ import {GARDEN_CROPS,WATER_MINUTES,YARD_LAB_FLOOR} from '../game/yard-data.js';
 import {RANCH_OPEN_FLOOR} from '../game/ranch-data.js';
 import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
 import {ranchView,syncRanchStage} from './ranch.js';
+import {pickLabTarget,planLabPath} from './yard-people-core.js';
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
@@ -35,7 +36,10 @@ const initialGardenPose = (id,family)=>{
 };
 const gardenLoops = new WeakMap();
 const gardenMotion = new WeakMap();
+const labMotion = new WeakMap();
 const GARDEN_WALK_SPEED = 22; // 표시 픽셀/초
+const LAB_WALK_SPEED = 24;    // 연구실 호기심꾼 산책 속도(표시 픽셀/초)
+const LAB_CURIOUS_BASE = {x:142,y:102}; // 벽난로·러그 앞 시작 자리(32px 스프라이트 좌상단, 발끝 158, 132)
 const gardenDutyPreviews = new Map();
 
 // 창을 새로 열 때만 다시 고른다. 게임의 당번 배치와 보너스는 손대지 않는 화면용 기록이다.
@@ -202,6 +206,77 @@ function gardenTick(stage,elapsed) {
   }
 }
 
+function labTick(stage,elapsed) {
+  const el=stage.querySelector('.yard-duty-cat[data-duty="curious"]');
+  const sprite=el?.querySelector?.('.cat-sprite');
+  if (!el || !sprite) return;
+  const {x:baseX,y:baseY}=LAB_CURIOUS_BASE;
+  let m=labMotion.get(el);
+  if (!m) {
+    m={
+      x:baseX, y:baseY, dir:Number(el.dataset.dutyDir) || 0,
+      pose:el.dataset.dutyPose || 'sit',
+      leftMs:2000+Math.floor(Math.random()*2400),
+      path:[],
+    };
+    labMotion.set(el,m);
+  }
+  if (m.pose==='walk') {
+    let step=LAB_WALK_SPEED*elapsed/1000;
+    while (step>0 && m.path.length) {
+      const next=m.path[0];
+      const dx=next.x-m.x, dy=next.y-m.y, dist=Math.hypot(dx,dy);
+      if (dist<=step) {
+        m.x=next.x; m.y=next.y; step-=dist; m.path.shift();
+        if (m.path.length) {
+          const ndx=m.path[0].x-m.x, ndy=m.path[0].y-m.y;
+          m.dir=Math.abs(ndy)>=Math.abs(ndx) ? (ndy>0 ? 0 : 4) : (ndx>0 ? 6 : 2);
+          setAnimalPose(sprite,'walk',m.dir);
+        }
+      } else {
+        m.x+=dx/dist*step; m.y+=dy/dist*step; step=0;
+      }
+    }
+    if (!m.path.length) {
+      const r=Math.random();
+      m.pose=r<0.42 ? 'sit' : r<0.74 ? 'look' : 'sleep';
+      m.dir=m.y>220 ? 4 : 0;
+      m.leftMs=m.pose==='sleep' ? 4200+Math.floor(Math.random()*2600) : 2400+Math.floor(Math.random()*2400);
+      setAnimalPose(sprite,m.pose,m.dir);
+      el.dataset.dutyPose=m.pose;
+    }
+    const ox=Math.round(m.x)-baseX, oy=Math.round(m.y)-baseY;
+    const tr=ox || oy ? `translate(${ox}px, ${oy}px)` : '';
+    if (el.style.transform!==tr) el.style.transform=tr;
+    const z=String(Math.round(m.y+30));
+    if (el.style.zIndex!==z) el.style.zIndex=z;
+    return;
+  }
+  m.leftMs-=elapsed;
+  if (m.leftMs<=0) {
+    const r=Math.random();
+    if (r<0.62) {
+      const fromFoot={x:m.x+16,y:m.y+30};
+      const toFoot=pickLabTarget();
+      if (Math.hypot(toFoot.x-fromFoot.x,toFoot.y-fromFoot.y)>=24) {
+        m.path=planLabPath(fromFoot,toFoot).map(pt=>({x:Math.round(pt.x-16),y:Math.round(pt.y-30)}));
+        const dx=m.path[0].x-m.x, dy=m.path[0].y-m.y;
+        m.pose='walk';
+        m.dir=Math.abs(dy)>=Math.abs(dx) ? (dy>0 ? 0 : 4) : (dx>0 ? 6 : 2);
+        setAnimalPose(sprite,'walk',m.dir);
+        el.dataset.dutyPose='walk';
+        return;
+      }
+    }
+    const next=r<0.76 ? 'look' : r<0.90 ? 'sleep' : 'sit';
+    m.pose=next===m.pose ? GARDEN_IDLE_POSES[(GARDEN_IDLE_POSES.indexOf(next)+1)%GARDEN_IDLE_POSES.length] : next;
+    m.dir=m.y>220 ? 4 : 0;
+    m.leftMs=m.pose==='sleep' ? 4200+Math.floor(Math.random()*2600) : 2400+Math.floor(Math.random()*2400);
+    setAnimalPose(sprite,m.pose,m.dir);
+    el.dataset.dutyPose=m.pose;
+  }
+}
+
 export function startGardenHelpers(doc=globalThis.document) {
   if (!doc) return;
   if (gardenLoops.has(doc)) return gardenLoops.get(doc);
@@ -217,13 +292,17 @@ export function startGardenHelpers(doc=globalThis.document) {
   };
   const tick=now=>{
     if (stopped) return;
-    const stage=doc.querySelector('.yard-garden-scene .cat-nest-stage');
-    if (doc.hidden || reduced?.matches || !stage?.isConnected || stage.closest?.('[hidden]')) {
+    const gardenStage=doc.querySelector('.yard-garden-scene .cat-nest-stage');
+    const labStage=doc.querySelector('.yard-lab-scene .cat-nest-stage');
+    const live=stage=>Boolean(stage?.isConnected && !stage.closest?.('[hidden]'));
+    const hasGarden=live(gardenStage), hasLab=live(labStage);
+    if (doc.hidden || reduced?.matches || (!hasGarden && !hasLab)) {
       previous=null;
     } else {
       const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
       previous=now;
-      gardenTick(stage,elapsed);
+      if (hasGarden) gardenTick(gardenStage,elapsed);
+      if (hasLab) labTick(labStage,elapsed);
     }
     handle=win.requestAnimationFrame(tick);
   };
@@ -396,9 +475,12 @@ export function patchYardSurface(surface,html) {
   // 장면: 칸 수가 같으면 바뀐 칸만, 다르면(말풍선이 생기는 등) 무대 안쪽만 바꾼다.
   const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
   if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
-  else if (room==='.yard-garden') {
+  else if (room==='.yard-garden' || room==='.yard-lab') {
     const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
-    for (const el of curKids) if (!el.dataset?.petId || !nextKids.some(n=>n.dataset?.petId===el.dataset.petId)) el.remove();
+    for (const el of curKids) {
+      if (el.classList?.contains('yard-person')) continue;
+      if (!el.dataset?.petId || !nextKids.some(n=>n.dataset?.petId===el.dataset.petId)) el.remove();
+    }
     for (const el of nextKids) {
       const pid=el.dataset?.petId;
       const old=pid ? curPets.get(pid) : null;
@@ -526,8 +608,8 @@ function labView(state,zonePick,filterPick='all') {
       <div class="yard-pet-left">
         <section class="cat-nest yard-field yard-lab-scene" aria-label="연구실">
           <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}lab.png')">
-            ${bench ? `<span class="yard-lab-bubble" data-done="${bench.done}">${h(bench.project.result.name)} · ${bench.done ? '완료' : Math.round(bench.progress*100)+'%'}</span>` : ''}
-            ${curious ? `<span class="yard-duty-cat" style="left:276px;top:148px;z-index:200" title="${h(curious.name+' · '+DUTY_TEXT.curious)}">${catSprite(curious.sheet,{size:32,pose:'sit',dir:7})}<span class="cat-nest-name">${h(curious.name)}</span></span>` : ''}
+            ${bench ? `<span style="--lab-progress:${bench.done ? 100 : Math.round(bench.progress*100)}%" class="yard-lab-bubble" data-done="${bench.done}">${h(bench.project.result.name)} · ${bench.done ? '완료' : Math.round(bench.progress*100)+'%'}</span>` : ''}
+            ${curious ? `<span class="yard-duty-cat" data-pet-id="${h(curious.id)}" data-duty="curious" data-duty-pose="${initialGardenPose(curious.id,'curious')}" data-duty-dir="0" style="left:${LAB_CURIOUS_BASE.x}px;top:${LAB_CURIOUS_BASE.y}px;z-index:${LAB_CURIOUS_BASE.y+30}" title="${h(curious.name+' · '+DUTY_TEXT.curious)}">${catSprite(curious.sheet,{size:32,pose:initialGardenPose(curious.id,'curious'),dir:0})}<span class="cat-nest-name">${h(curious.name)}</span></span>` : ''}
           </div></div>
         </section>
         <section class="yard-block yard-lab-zones" aria-label="구역별 과제 탐색">
@@ -558,8 +640,8 @@ function homeBar(state) {
   const options=['<option value="">없음</option>',...list.map(name=>`<option value="${h(name)}"${name===home.mate ? ' selected' : ''}>${h(name)}</option>`)].join('');
   const mine=Boolean(state.player?.yardSprite);
   const missing=mine ? '' : ' 내 캐릭터는 프로필 편집에서 뒤뜰 스프라이트를 넣어야 보인다.';
-  const note=home.mate ? `나와 ${josa(home.mate,'이','가')} 고양이 방 · 강아지 방 · 목장 가운데 어딘가를 돌아다닌다. 뒤뜰용 그림이 없는 사람은 보이지 않는다.`+missing
-    : home.solo ? '내 캐릭터가 고양이 방 · 강아지 방 · 목장 가운데 어딘가를 돌아다닌다.'+missing
+  const note=home.mate ? `나와 ${josa(home.mate,'이','가')} 고양이 방 · 강아지 방 · 목장 · 연구실 가운데 어딘가를 돌아다닌다. 뒤뜰용 그림이 없는 사람은 보이지 않는다.`+missing
+    : home.solo ? '내 캐릭터가 고양이 방 · 강아지 방 · 목장 · 연구실 가운데 어딘가를 돌아다닌다.'+missing
       : '동거인을 정하면 나와 동거인이 뒤뜰 맵에 나타난다. 호감도와 상관없이 누구든 고를 수 있다.';
   return `<div class="yard-home" role="group" aria-label="함께 사는 사람">
     <label class="yard-home-field"><span>동거인</span><select data-yard-mate aria-label="동거인">${options}</select></label>
