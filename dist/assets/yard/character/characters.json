@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "cell": 64,
+  "columns": 6,
+  "rows": 7,
+  "displayScale": 2,
+  "sideFaces": "right",
+  "anchor": {
+    "x": 32,
+    "y": 64,
+    "note": "칸 안에서 발이 닿는 바닥 가운데"
+  },
+  "animations": {
+    "idle": {
+      "rows": {
+        "front": 0,
+        "side": 1,
+        "back": 2
+      },
+      "frames": 5,
+      "durations": [
+        460,
+        110,
+        320,
+        90,
+        110
+      ],
+      "blinkFrames": [
+        3,
+        4
+      ],
+      "loop": true
+    },
+    "walk": {
+      "rows": {
+        "front": 3,
+        "side": 4,
+        "back": 5
+      },
+      "frames": 6,
+      "durations": [
+        110,
+        110,
+        110,
+        110,
+        110,
+        110
+      ],
+      "loop": true
+    },
+    "pose": {
+      "rows": {
+        "front": 6
+      },
+      "frames": 6,
+      "loop": true
+    }
+  },
+  "characters": [
+    {
+      "id": "player",
+      "name": "플레이어 캐릭터",
+      "file": "player.png",
+      "pose": {
+        "name": "고양이를 안고 웃기",
+        "durations": [
+          420,
+          140,
+          300,
+          300,
+          220,
+          140
+        ]
+      }
+    },
+    {
+      "id": "npc-02",
+      "name": "사현서",
+      "file": "npc-02.png",
+      "pose": {
+        "name": "팔짱 끼고 발 두드리기",
+        "durations": [
+          430,
+          150,
+          220,
+          150,
+          150,
+          130
+        ]
+      }
+    },
+    {
+      "id": "preset",
+      "name": "기본 몸",
+      "file": "preset.png",
+      "pose": null
+    }
+  ]
+}

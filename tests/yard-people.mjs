@@ -1,0 +1,98 @@
+// 뒤뜰을 돌아다니는 사람 캐릭터의 순수 로직.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {castIds,facingOf,newPerson,pickPlace,relocate,spriteCell,stepPerson,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+
+const config=JSON.parse(readFileSync(new URL('../dist/assets/yard/character/characters.json',import.meta.url),'utf8'));
+const anim=config.animations;
+const seq=values=>{ let i=0; return ()=>values[i++%values.length]; };
+const geo=spot=>({pick:()=>({...spot.next}),path:(from,to)=>[to]});
+
+test('시트 규격 파일은 모든 캐릭터가 같은 배치를 쓴다',()=>{
+  assert.equal(config.cell,64); assert.equal(config.columns,6); assert.equal(config.rows,7);
+  assert.equal(anim.idle.durations.length,anim.idle.frames);
+  assert.equal(anim.walk.durations.length,anim.walk.frames);
+  for (const entry of config.characters) {
+    assert.match(entry.file,/^[a-z0-9-]+\.png$/u);
+    if (entry.pose) assert.equal(entry.pose.durations.length,anim.pose.frames);
+  }
+  assert.ok(config.characters.some(entry=>entry.id==='player'));
+});
+
+test('동거인 설정에 따라 나타나는 사람이 정해진다',()=>{
+  const list=config.characters;
+  assert.deepEqual(castIds({player:false,mate:null},list),[]);
+  assert.deepEqual(castIds({player:true,mate:null},list),['player']);
+  assert.deepEqual(castIds({player:true,mate:'사현서'},list),['player','npc-02']);
+  // 뒤뜰용 그림이 없는 동거인은 보이지 않는다. 기본 몸은 누구의 그림도 아니다.
+  assert.deepEqual(castIds({player:true,mate:'그림 없는 사람'},list),['player']);
+  assert.deepEqual(castIds({player:true,mate:'기본 몸'},list),['player']);
+  assert.deepEqual(castIds(null,list),[]);
+});
+
+test('장소는 고양이 방·강아지 방·목장 가운데 하나다',()=>{
+  for (const r of [0,0.34,0.67,0.999]) assert.ok(YARD_PLACES.includes(pickPlace(()=>r)));
+  for (const place of YARD_PLACES) assert.notEqual(pickPlace(()=>0,place),place);
+});
+
+test('걷는 방향이 시트의 줄과 뒤집기로 바뀐다',()=>{
+  assert.deepEqual(facingOf(10,2),{face:'side',flip:false});
+  assert.deepEqual(facingOf(-10,2),{face:'side',flip:true});
+  assert.deepEqual(facingOf(1,9),{face:'front',flip:false});
+  assert.deepEqual(facingOf(1,-9),{face:'back',flip:false});
+});
+
+test('쉬다가 걸어가서 도착하면 다시 쉰다',()=>{
+  const p=newPerson('player',0,()=>0.5);
+  const spot={next:{x:100,y:100}};
+  stepPerson(p,16,{geo:geo(spot),anim,rand:()=>0.5});
+  assert.deepEqual([p.x,p.y,p.mode],[100,100,'idle']);
+  spot.next={x:160,y:100};
+  p.hold=0;
+  stepPerson(p,16,{geo:geo(spot),anim,rand:seq([0.1])});
+  assert.equal(p.mode,'walk'); assert.equal(p.face,'side'); assert.equal(p.flip,false);
+  assert.deepEqual(spriteCell(p,anim),{row:anim.walk.rows.side,col:0,flip:false});
+  let frames=new Set();
+  for (let i=0;i<200 && p.mode==='walk';i++) { stepPerson(p,50,{geo:geo(spot),anim,rand:()=>0.9}); frames.add(p.frame); }
+  assert.equal(p.mode,'idle'); assert.equal(p.x,160); assert.ok(frames.size>=5);
+});
+
+test('대기는 세 프레임을 돌다가 가끔 눈을 깜빡인다',()=>{
+  const p=newPerson('player',0,()=>0.5);
+  p.x=10; p.y=10; p.hold=1e9; p.blinkIn=1;
+  const seen=[];
+  for (let i=0;i<400;i++) { stepPerson(p,20,{geo:geo({next:{x:10,y:10}}),anim,rand:()=>0.5}); if (seen.at(-1)!==p.frame) seen.push(p.frame); }
+  assert.deepEqual(seen.slice(0,9),[0,1,2,0,1,2,3,4,0]);
+  assert.ok(seen.every(frame=>frame>=0 && frame<anim.idle.frames));
+});
+
+test('고유 동작은 정면으로 두 바퀴 돌고 끝난다',()=>{
+  const pose=config.characters.find(entry=>entry.id==='npc-02').pose;
+  const p=newPerson('npc-02',0,()=>0.5);
+  p.x=10; p.y=10; p.hold=0; p.face='side'; p.flip=true;
+  stepPerson(p,16,{geo:geo({next:{x:10,y:10}}),anim,pose,rand:seq([0.7])});
+  assert.equal(p.mode,'pose');
+  assert.deepEqual(spriteCell(p,anim),{row:anim.pose.rows.front,col:0,flip:false});
+  let ms=0; const total=pose.durations.reduce((sum,v)=>sum+v,0)*2;
+  while (p.mode==='pose' && ms<total+500) { stepPerson(p,10,{geo:geo({next:{x:10,y:10}}),anim,pose,rand:()=>0.5}); ms+=10; }
+  assert.equal(p.mode,'idle'); assert.ok(Math.abs(ms-total)<=20);
+  // 고유 동작이 없는 캐릭터는 그 차례에 그냥 쉰다.
+  const q=newPerson('player',0,()=>0.5); q.x=10; q.y=10; q.hold=0;
+  stepPerson(q,16,{geo:geo({next:{x:10,y:10}}),anim,pose:null,rand:seq([0.7])});
+  assert.equal(q.mode,'idle');
+});
+
+test('보이지 않는 동안 시간이 다 되면 다른 곳으로 옮긴다',()=>{
+  const p=newPerson('player',0,()=>0);
+  const first=p.place;
+  assert.equal(relocate(p,p.until-1,()=>0),false);
+  assert.equal(relocate(p,p.until+1,()=>0),true);
+  assert.notEqual(p.place,first); assert.equal(p.x,null);
+});
+
+test('움직임 줄이기 설정에서는 서 있는 그림 하나만 쓴다',()=>{
+  const p=newPerson('player',0,()=>0.5);
+  for (let i=0;i<50;i++) stepPerson(p,50,{geo:geo({next:{x:40,y:40}}),anim,rand:()=>0.1,still:true});
+  assert.deepEqual([p.mode,p.frame,p.x,p.y],['idle',0,40,40]);
+});

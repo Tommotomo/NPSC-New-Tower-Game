@@ -607,6 +607,7 @@ export function patchPetRoomSurface(surface,html) {
   swap('.yard-status');
   swap('.yard-roster');
   swap('.yard-pet-right');
+  swap('.yard-home');
   return true;
 }
 

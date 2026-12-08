@@ -5,8 +5,9 @@ import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {
-  fetchState,gardenPlots,gardenReadyCount,labBench,labBlock,labDoneCount,labOpen,labProjects,seedBag,tendingRemotely,yardBlock,yardLog,yardOpen,
+  fetchState,gardenPlots,gardenReadyCount,labBench,labBlock,labDoneCount,labOpen,labProjects,seedBag,tendingRemotely,yardBlock,yardHome,yardLog,yardOpen,
 } from '../game/yard.js';
+import {listPartyNames} from '../game/party.js';
 import {craftRecipesView} from '../game/field-crafting.js';
 import {LAB_PROJECTS} from '../game/lab-data.js';
 import {GARDEN_CROPS,WATER_MINUTES,YARD_LAB_FLOOR} from '../game/yard-data.js';
@@ -411,7 +412,7 @@ export function patchYardSurface(surface,html) {
   for (const kid of [...cur.left.children]) if (kid!==cur.nest) kid.remove();
   cur.left.append(...[...next.left.children].filter(kid=>kid!==next.nest));
   cur.right.replaceWith(next.right);
-  for (const sel of ['.yard-tabs','.yard-status']) {
+  for (const sel of ['.yard-tabs','.yard-status','.yard-home']) {
     const a=surface.querySelector(sel), b=tpl.content.querySelector(sel);
     if (a && b) a.replaceWith(b);
   }
@@ -548,11 +549,28 @@ function labView(state,zonePick,filterPick='all') {
   </div>`;
 }
 
+// 함께 사는 사람: 동거인과, 동거인이 없어도 내 캐릭터가 뒤뜰 맵을 돌아다닐지를 고른다.
+// 호감도와 무관하게 누구든 고를 수 있다. 뒤뜰용 그림이 등록된 사람만 맵에 보인다(assets/yard/character/characters.json).
+function homeBar(state) {
+  const home=yardHome(state);
+  const names=listPartyNames(state.player?.name);
+  const list=home.mate && !names.includes(home.mate) ? [home.mate,...names] : names;
+  const options=['<option value="">없음</option>',...list.map(name=>`<option value="${h(name)}"${name===home.mate ? ' selected' : ''}>${h(name)}</option>`)].join('');
+  const note=home.mate ? `나와 ${josa(home.mate,'이','가')} 고양이 방 · 강아지 방 · 목장 가운데 어딘가를 돌아다닌다. 뒤뜰용 그림이 없는 사람은 보이지 않는다.`
+    : home.solo ? '내 캐릭터가 고양이 방 · 강아지 방 · 목장 가운데 어딘가를 돌아다닌다.'
+      : '동거인을 정하면 나와 동거인이 뒤뜰 맵에 나타난다. 호감도와 상관없이 누구든 고를 수 있다.';
+  return `<div class="yard-home" role="group" aria-label="함께 사는 사람">
+    <label class="yard-home-field"><span>동거인</span><select data-yard-mate aria-label="동거인">${options}</select></label>
+    <label class="yard-home-check"><input type="checkbox" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
+    <small class="yard-home-note">${h(note)}</small>
+  </div>`;
+}
+
 export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',labFilter='all',ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null}={}) {
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const body=tab==='garden' ? gardenView(state,plot,gardenSub)
     : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked,facility:ranchFacility,selected:ranchSelected})
       : tab==='lab' ? labView(state,zone,labFilter)
         : catWindowView(state,{selected,tab:list,species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
-  return `<div class="yard-window">${tabs(state,tab)}${body}</div>`;
+  return `<div class="yard-window">${tabs(state,tab)}${body}${homeBar(state)}</div>`;
 }

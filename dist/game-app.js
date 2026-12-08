@@ -75,8 +75,9 @@ import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, patchPetRoomSurface, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, labZoneForFilter, patchYardSurface, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
+import {startYardPeople} from './ui/yard-people.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
-import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
+import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
 import {
   adoptLivestock, assignDutyPet, buyHay, claimExpedition, claimIncubation, equipHorseTack,
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
@@ -232,6 +233,7 @@ function preloadTypefaces() {
 }
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
+startYardPeople(document,()=>yardCast(state));
 startGardenHelpers();
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
@@ -4297,6 +4299,16 @@ document.addEventListener('toggle', event => {
 }, true);
 document.addEventListener('change',async event => {
   if (event.target.matches?.('[data-accent-custom]')) { pickCustomAccent(event.target, true); return; }
+  if (event.target.matches?.('[data-yard-mate],[data-yard-solo]')) {
+    // 뒤뜰 창의 「함께 사는 사람」: 동거인과 혼자 돌아다니기. 턴과 게임 시간을 쓰지 않는다.
+    const field = event.target, pickMate = field.matches('[data-yard-mate]');
+    let line = '';
+    const ok = await update(next => { line = pickMate ? setHousemate(next,field.value) : setSoloWalk(next,field.checked); });
+    show();
+    if (ok && line) showToast('뒤뜰', line);
+    sfx.play('click');
+    return;
+  }
   if (event.target.matches?.('[data-map-zone-jump]')) {
     const targetId = event.target.value;
     event.target.value = '';

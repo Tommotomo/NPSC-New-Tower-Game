@@ -600,3 +600,15 @@ html[data-theme="day"] .yard-window {
 .yard-ranch .ranch-husbandry .ranch-value { margin-left: auto; font-weight: 400; opacity: .8; }
 .yard-ranch .ranch-mates { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .yard-ranch .ranch-husbandry .ranch-rename-note { margin: 6px 0 0; }
+
+/* ── 함께 사는 사람(동거인) 띠: 뒤뜰 창 맨 아래 ── */
+.yard-home {
+  display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-height: 38px; padding: 4px 10px;
+  border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); border-top: 0; background: var(--bg-input, #fff);
+  font-size: 11.5px;
+}
+.yard-home-field, .yard-home-check { display: inline-flex; align-items: center; gap: 6px; }
+.yard-home-field > span { font-weight: 700; }
+.yard-home select { min-height: 26px; max-width: 180px; font: inherit; }
+.yard-home-check input { margin: 0; }
+.yard-home-note { flex: 1 1 220px; opacity: .72; }

@@ -6,6 +6,7 @@
 //   fetchDay 물어오기 고양이가 마지막으로 씨앗을 물어 온 게임 날짜
 //   log      뒤뜰 일지(최근 20줄)
 //   lab      연구실 {task:null|{id,at,ready}, done:[연구 id]}
+//   home     함께 사는 사람 {mate:동거인 이름|null, solo:동거인이 없어도 내 캐릭터가 돌아다니는지}. 없으면 둘 다 꺼진 것으로 본다
 // 창의 버튼은 턴과 게임 시간을 쓰지 않는다. 탑 밖(0층과 도시)에서만 돌본다.
 import {GARDEN_CROPS,gardenCropBySeed,SEASON_MINUTES,WATER_MINUTES,YARD_LAB_FLOOR,YARD_MAX_PLOTS,YARD_PLOTS,zoneSeed} from './yard-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
@@ -63,6 +64,10 @@ function validLab(lab) {
     Object.keys(t).length===3 && Object.keys(lab).length===2;
 }
 
+// 동거인은 호감도나 관계 단계와 무관하게 누구든 정할 수 있다. 싫어하는 사이여도 같이 살 수는 있다.
+const validMateName = name=>typeof name==='string' && name.length>0 && name.length<=40 && name===name.trim() && !/[\u0000-\u001f\u007f]/u.test(name);
+const validHome = home=>plain(home) && Object.keys(home).length===2 && (home.mate===null || validMateName(home.mate)) && typeof home.solo==='boolean';
+
 export function validYard(y) {
   if (y===undefined) return true;
   if (!plain(y) || y.v!==1) return false;
@@ -71,7 +76,40 @@ export function validYard(y) {
   if (!(Number.isSafeInteger(y.fetchDay) && y.fetchDay>=-1)) return false;
   if (!(Array.isArray(y.log) && y.log.length<=LOG_LIMIT && y.log.every(line=>typeof line==='string' && line.length<=240))) return false;
   if (y.lab!==undefined && !validLab(y.lab)) return false;
+  if (y.home!==undefined && !validHome(y.home)) return false;
   return y.ranch===undefined || validRanch(y.ranch);
+}
+
+// ------------------------------------------------------------------ 함께 사는 사람
+// 뒤뜰 창에서 고른다. 턴과 게임 시간을 쓰지 않고, 탑 안에서도 바꿀 수 있다.
+
+export function yardHome(state) {
+  const home=state?.tower?.yard?.home;
+  return validHome(home) ? {mate:home.mate,solo:home.solo} : {mate:null,solo:false};
+}
+
+export function setHousemate(state,name) {
+  const yard=state?.tower?.yard;
+  if (!plain(yard) || !yardOpen(state)) throw new Error('뒤뜰이 열린 뒤에 정할 수 있어.');
+  const mate=typeof name==='string' && name.trim() ? name.trim() : null;
+  if (mate!==null && !validMateName(mate)) throw new Error('동거인으로 정할 수 없는 이름이야.');
+  if (mate!==null && mate===state.player?.name) throw new Error('나 자신을 동거인으로 정할 수는 없어.');
+  yard.home={...yardHome(state),mate};
+  return mate ? josa(mate,'과','와')+' 함께 살기로 했다.' : '동거인을 비워 두었다.';
+}
+
+export function setSoloWalk(state,on) {
+  const yard=state?.tower?.yard;
+  if (!plain(yard) || !yardOpen(state)) throw new Error('뒤뜰이 열린 뒤에 정할 수 있어.');
+  yard.home={...yardHome(state),solo:Boolean(on)};
+  return on ? '동거인이 없어도 뒤뜰을 돌아다니기로 했다.' : '혼자서는 뒤뜰 맵에 나타나지 않기로 했다.';
+}
+
+// 뒤뜰 맵에 나타날 사람. 동거인을 정했거나 혼자 돌아다니기를 켰으면 내 캐릭터가 나온다.
+export function yardCast(state) {
+  if (!yardOpen(state)) return {player:false,mate:null};
+  const home=yardHome(state);
+  return {player:Boolean(home.mate) || home.solo,mate:home.mate};
 }
 
 // ------------------------------------------------------------------ 조회
