@@ -11,29 +11,28 @@ const BASE = new URL('../assets/yard/character/',import.meta.url).href;
 const CAST_EVERY_MS = 400;
 const loops = new WeakMap();
 
-// 맵마다 사람이 주로 서 있는 자리(발끝, 552×336 표시 좌표). 동물이 거의 다니지 않는 곳에 둔다:
-//   멍냥이 방은 동물 바닥 구역(NEST_ROOMS) 위쪽, 벽 앞 가구 앞의 좁은 띠.
-//   목장은 가축이 다니는 풀밭(land) · 연못 · 당번 멍냥이 구역(dutyZone) 바깥.
+// 맵마다 사람이 주로 서 있는 자리(발끝, 552×336 표시 좌표). 사용자가 맵 위에 직접 찍어 준 자리다(12월 8일).
 // 구역 당번 멍냥이처럼 한 자리 근처를 서성이다가 가끔 다른 자리로 옮긴다.
 // 목장의 둘째 채(coop2 · barn2)는 첫째 채 그림을 좌우로 뒤집은 것이라 자리도 뒤집어 쓴다.
 const STAGE_W = 552;
 export const YARD_ANCHORS = Object.freeze({
-  cat:[[132,104],[190,104],[258,102],[436,104],[496,108]],   // 책장 앞 · 키 큰 선반 앞 · 문 앞 · 쪽방 창 아래 · 쪽방 침대 옆
-  dog:[[62,108],[118,108],[284,106],[374,106],[478,104]],    // 쪽방 침대 옆 · 쪽방 화분 옆 · 책장 앞 · 선반 앞 · 문 앞
-  'ranch:coop':[[140,120],[200,136],[212,236],[380,104],[504,106]],   // 울타리 아래 · 표지판 옆 · 연못 선착장 · 가로등 옆 · 물통 옆
-  'ranch:barn':[[100,176],[112,130],[424,172],[150,292],[432,292]],   // 게시판 앞 · 우물 옆 · 물통 앞 · 아래 울타리 왼쪽 · 아래 울타리 오른쪽
-  'ranch:stable':[[64,184],[190,176],[400,180],[508,192],[270,292]],  // 마장 위쪽 띠(말이 다니는 곳 위) 네 곳 · 아래 문 앞
+  cat:[[294,108],[425,105],[38,216],[239,283]],             // 큰방 화분 옆 · 쪽방 창 아래 · 큰방 왼쪽 벽 · 큰방 러그 아래
+  dog:[[259,123],[452,154],[298,225],[68,311]],             // 큰방 책상 옆 · 큰방 오른쪽 · 러그 위 탁자 앞 · 쪽방 아래
+  'ranch:coop':[[43,104],[154,121],[498,106],[197,319]],    // 울타리 왼쪽 끝 · 울타리 아래 · 물통 옆 · 연못 아래
+  'ranch:barn':[[183,102],[508,155],[60,228],[317,320]],    // 외양간 왼쪽 앞 · 물통 오른쪽 · 왼쪽 풀밭 · 아래 울타리 틈
+  'ranch:stable':[[147,77],[199,120],[293,110],[308,314]],  // 표지판 위 · 울타리 왼쪽 끝 · 마구간 앞 문 옆 · 아래 울타리 틈
 });
-// 서성이는 범위. 멍냥이 방은 벽 앞 띠 안에서만 움직인다.
-const NEST_STRIPS = Object.freeze({
-  cat:[[44,326,88,116],[384,522,88,116]],
-  dog:[[20,172,88,122],[224,522,88,122]],
+// 멍냥이 방에서 서성일 수 있는 바닥(방마다 [x0,x1], 공통 [y0,y1]). 칸막이 벽을 넘지 않는다.
+const NEST_FLOORS = Object.freeze({
+  cat:{rooms:[[20,342],[370,532]],y:[86,314]},
+  dog:{rooms:[[20,184],[208,532]],y:[86,314]},
 });
-// 목장에서 곧장 가로지르면 안 되는 곳(연못)과 돌아가는 길목.
+// 목장에서 곧장 가로지르면 안 되는 곳과 돌아가는 길목. 선분이 막힌 곳을 지나면 길목을 거쳐 간다.
 const RANCH_DETOURS = Object.freeze({
-  coop:{blocks:[[30,152,206,300]],hub:[232,140]},
+  coop:{blocks:[[30,152,206,252],[60,252,178,300]],hub:[232,140]},                         // 연못
+  stable:{blocks:[[20,124,212,150],[330,124,552,150],[20,296,212,320],[330,296,552,320]],hub:[272,132]}, // 마장 울타리(위 · 아래 문 틈은 x 212~330)
 });
-const WANDER = Object.freeze({nest:[26,6],ranch:[20,8]});
+const WANDER = Object.freeze({nest:[24,8],ranch:[20,8]});
 const mirrorX = x=>STAGE_W-x;
 const anchorsOf=key=>{
   const base=YARD_ANCHORS[key.replace(/2$/u,'')];
@@ -54,7 +53,7 @@ function crosses(a,b,[x0,y0,x1,y1]) {
 }
 
 // 지금 보이는 장면이 어느 곳인지와, 그 장면에서 서 있을 자리와 걷는 길.
-function stageGeo(stage) {
+export function stageGeo(stage) {
   if (stage.classList.contains('ranch-pasture-stage')) {
     const facility=ranchSceneOf(stage.dataset.ranchFacility) ? stage.dataset.ranchFacility : 'coop';
     const key='ranch:'+facility, mirror=facility.endsWith('2');
@@ -63,19 +62,19 @@ function stageGeo(stage) {
     const hub=detour ? {x:mirror ? mirrorX(detour.hub[0]) : detour.hub[0],y:detour.hub[1]} : null;
     const [wx,wy]=WANDER.ranch;
     return {place:'ranch',key,depth:y=>y+4,anchors:anchorsOf(key),
-      near:(a,rand)=>({x:clamp(a.x+(rand()*2-1)*wx,24,528),y:clamp(a.y+(rand()*2-1)*wy,96,318)}),
+      near:(a,rand)=>({x:clamp(a.x+(rand()*2-1)*wx,24,528),y:clamp(a.y+(rand()*2-1)*wy,70,322)}),
       path:(from,to)=>hub && blocks.some(block=>crosses(from,to,block)) ? [hub,to] : [to]};
   }
   const species=stage.closest('[data-species]')?.dataset.species;
   if (!Object.hasOwn(NEST_ROOMS,species)) return null;
-  const strips=NEST_STRIPS[species] || [];
-  const stripOf=a=>strips.find(([x0,x1,y0,y1])=>a.x>=x0 && a.x<=x1 && a.y>=y0 && a.y<=y1);
+  const floor=NEST_FLOORS[species];
+  const roomOf=a=>floor.rooms.find(([x0,x1])=>a.x>=x0 && a.x<=x1) || [a.x,a.x];
   const [wx,wy]=WANDER.nest;
   // 큰방과 쪽방 사이는 칸막이 문 틈으로 지난다(고양이와 같은 길). 멍냥이 방 좌표는 32px 칸의 왼쪽 위라 발끝은 (x+16, y+34).
   return {place:species,key:species,depth:y=>y-34,anchors:anchorsOf(species),
     near(a,rand) {
-      const [x0,x1,y0,y1]=stripOf(a) || [a.x-wx,a.x+wx,a.y-wy,a.y+wy];
-      return {x:clamp(a.x+(rand()*2-1)*wx,x0,x1),y:clamp(a.y+(rand()*2-1)*wy,y0,y1)};
+      const [x0,x1]=roomOf(a);
+      return {x:clamp(a.x+(rand()*2-1)*wx,x0,x1),y:clamp(a.y+(rand()*2-1)*wy,floor.y[0],floor.y[1])};
     },
     path:(from,to)=>planNestPath(species,from.x-16,from.y-34,to.x-16,to.y-34).map(point=>({x:point.x+16,y:point.y+34}))};
 }

@@ -198,26 +198,10 @@ test('정해 둔 자리 근처를 서성이다가 가끔 다른 자리로 옮긴
   assert.ok(shifts>=5,String(shifts));
 });
 
-test('사람이 서 있는 자리는 동물이 다니는 곳 밖에 있다',async()=>{
+test('사람이 서 있는 자리는 맵마다 네 곳이고 맵 안에 있다',async()=>{
   const {YARD_ANCHORS}=await import('../dist/ui/yard-people.js');
-  const {NEST_ROOMS}=await import('../dist/ui/cats.js');
-  const {RANCH_SCENES}=await import('../dist/ui/ranch.js');
-  const inside=([x,y],[x0,y0,x1,y1])=>x>=x0 && x<=x1 && y>=y0 && y<=y1;
-  for (const species of ['cat','dog']) {
-    // 멍냥이 방 바닥 구역은 32px 칸의 왼쪽 위 기준이다. 발끝으로 바꿔 비교한다.
-    const zones=NEST_ROOMS[species].zones.map(z=>[z.x0+16,z.y0+34,z.x1+16,z.y1+34]);
-    assert.equal(YARD_ANCHORS[species].length,5);
-    for (const spot of YARD_ANCHORS[species]) assert.ok(!zones.some(zone=>inside(spot,zone)),species+' '+spot);
-  }
-  for (const key of ['coop','barn','stable']) {
-    const scene=RANCH_SCENES[key], spots=YARD_ANCHORS['ranch:'+key];
-    const [dx0,dy0,dx1,dy1]=scene.dutyZone;
-    const duty=[dx0+16,dy0+34,dx1+16,dy1+34];
-    assert.equal(spots.length,5);
-    for (const spot of spots) {
-      assert.ok(!scene.land.some(zone=>inside(spot,zone)),key+' 풀밭 '+spot);
-      assert.ok(!scene.pond.some(zone=>inside(spot,zone)),key+' 연못 '+spot);
-      assert.ok(!inside(spot,duty),key+' 당번 '+spot);
-    }
+  for (const key of ['cat','dog','ranch:coop','ranch:barn','ranch:stable']) {
+    assert.equal(YARD_ANCHORS[key].length,4,key);
+    for (const [x,y] of YARD_ANCHORS[key]) assert.ok(x>=20 && x<=532 && y>=64 && y<=324,key+' '+x+','+y);
   }
 });
