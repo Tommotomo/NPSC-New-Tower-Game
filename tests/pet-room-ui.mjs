@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {createGame, validateRecord} from '../dist/game/engine.js';
 import {initialCats, rehomeAnimal, startAnimalBreeding, catRoster} from '../dist/game/cats.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
+import {NEST_ROOMS, pickNestTarget, planNestPath} from '../dist/ui/cats.js';
 
 const DAY = 24 * 60;
 const count = (html, pattern) => (html.match(pattern) || []).length;
@@ -132,4 +133,28 @@ test('the garden keeps its own parchment plot card inside the shared two-column 
   assert.match(garden, /class="yard-hero yard-plot[ "]/u);
   assert.ok(!garden.includes('yard-pet-hero'), 'the dark pet card stays in the pet rooms');
   assert.ok(garden.includes('yard-pet-left') && garden.includes('yard-pet-right'));
+});
+
+test('pet room pathing connects main and side rooms through the doorway without crossing the partition wall', () => {
+  for (const species of ['cat', 'dog']) {
+    const room = NEST_ROOMS[species];
+    const main = room.zones.find(z => z.id === 'main');
+    const side = room.zones.find(z => z.id === 'side');
+    // Same-room movement goes directly to destination
+    const direct = planNestPath(species, main.x0 + 20, main.y0 + 20, main.x1 - 20, main.y1 - 20, () => 0.5);
+    assert.equal(direct.length, 1);
+    assert.deepEqual(direct[0], {x: main.x1 - 20, y: main.y1 - 20});
+
+    // Cross-room movement routes through doorway y-range
+    const cross = planNestPath(species, main.x0 + 20, main.y0 + 10, side.x0 + 20, side.y1 - 10, () => 0.5);
+    assert.equal(cross.length, 3);
+    assert.equal(cross[0].y, cross[1].y, 'doorway crossing stays horizontal');
+    assert.ok(cross[0].y >= room.door.y0 && cross[0].y <= room.door.y1);
+    assert.deepEqual(cross[2], {x: side.x0 + 20, y: side.y1 - 10});
+
+    // Target picker can reach both main and side rooms
+    const seen = new Set();
+    for (let i = 0; i < 20; i++) seen.add(pickNestTarget(species, [], () => i / 20).zone);
+    assert.ok(seen.has('main') && seen.has('side'), `${species} targets both main and side rooms`);
+  }
 });

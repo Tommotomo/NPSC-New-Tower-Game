@@ -469,14 +469,72 @@ function rosterSection(state,rows,selected,tab,species) {
 // ---------------------------------------------------------------- 0층 둥지 방
 // 방 그림은 276×168 픽셀아트를 2배(552×336)로 깔아 창 폭을 꽉 채운다. 동물 그림도 2배라 픽셀 밀도가 같다.
 const NEST_W = 552, NEST_MOVERS = 6;
-// 앞의 여섯 자리는 돌아다니는 아이들의 출발점이라 큰방(걷는 구역) 안에 둔다. 나머지는 러그·소파·침대 위와 쪽방이다.
+// 앞의 여섯 자리는 돌아다니는 아이들의 출발점이라 큰방·쪽방 바닥에 고르게 둔다. 나머지는 러그·소파·침대 위와 구석이다.
 // 방 그림(276×168, 2배로 보임) 위 자리. 값은 32px 칸의 왼쪽 위이고, 발끝은 그림 좌표로 ((x+16)/2, (y+34)/2)다.
-// 고양이 방: 서재 러그·책상 옆·문 앞, 칸막이 너머 쉼터 러그·낮은 소파·침대 위.
-const NEST_SPOTS = [[192,200],[238,216],[118,152],[256,116],[298,240],[170,260],[432,192],[466,200],[506,52],[374,64],[46,212],[406,240],[234,256],[118,104],[384,160],[106,216],[462,252],[298,140]];
-// 강아지 방: 쪽방 러그·침대 옆, 큰방 러그·책장 앞·문 앞·구석.
-const DOG_SPOTS = [[302,220],[372,216],[260,112],[328,112],[402,120],[436,196],[96,196],[62,108],[126,140],[462,88],[492,160],[256,260],[320,264],[398,260],[62,260],[504,116],[208,180],[28,240]];
-// 혼자 거니는 아이들은 칸막이를 넘지 않게 큰방 바닥에서만 걷는다.
-const NEST_AREAS = {cat:{x0:106,x1:312,y0:84,y1:260},dog:{x0:234,x1:508,y0:92,y1:260}};
+// 고양이 방: 큰방 서재 러그·책상 앞·문 앞 + 쪽방 쉼터 러그·소파·침대 앞.
+const NEST_SPOTS = [[192,200],[238,216],[72,152],[426,184],[284,244],[458,236],[256,116],[466,200],[506,52],[374,64],[46,212],[406,240],[234,256],[118,104],[384,160],[106,216],[462,252],[298,140]];
+// 강아지 방: 큰방 러그·책장 앞·문 앞 + 쪽방 러그·침대 앞.
+const DOG_SPOTS = [[302,220],[372,216],[260,112],[96,196],[436,196],[72,120],[328,112],[402,120],[126,140],[462,88],[492,160],[256,260],[320,264],[398,260],[62,260],[504,116],[208,180],[28,240]];
+// 큰방과 쪽방의 걷는 바닥 구역 + 칸막이 문 틈(door). 방을 넘나들 때는 문 틈 경유점을 거쳐 칸막이를 통과하지 않는다.
+export const NEST_ROOMS = {
+  cat: {
+    wallX: 340,
+    zones: [
+      {id:'main', x0:24, x1:314, y0:84, y1:274},
+      {id:'side', x0:366, x1:506, y0:84, y1:274},
+    ],
+    door: {mainX:314, sideX:366, y0:180, y1:198},
+  },
+  dog: {
+    wallX: 180,
+    zones: [
+      {id:'side', x0:24, x1:154, y0:92, y1:274},
+      {id:'main', x0:206, x1:506, y0:92, y1:274},
+    ],
+    door: {sideX:154, mainX:206, y0:180, y1:202},
+  },
+};
+
+function nestRoomConfig(species) {
+  return NEST_ROOMS[species] || NEST_ROOMS.cat;
+}
+function nestZoneOf(room,x) {
+  return room.zones.find(z=>x>=z.x0-16 && x<=z.x1+16)?.id
+    || (room===NEST_ROOMS.dog ? (x<room.wallX ? 'side' : 'main') : (x<room.wallX ? 'main' : 'side'));
+}
+export function pickNestTarget(species,others=[],rand=Math.random) {
+  const room=nestRoomConfig(species);
+  const weights=room.zones.map(z=>(z.x1-z.x0)*(z.y1-z.y0));
+  const total=weights.reduce((s,w)=>s+w,0);
+  const sample=()=>{
+    let r=rand()*total, zone=room.zones[0];
+    for (let i=0;i<room.zones.length;i++) { r-=weights[i]; if (r<=0) { zone=room.zones[i]; break; } }
+    return {zone:zone.id, x:zone.x0+rand()*(zone.x1-zone.x0), y:zone.y0+rand()*(zone.y1-zone.y0)};
+  };
+  let best=sample(), bestClear=-1;
+  if (!others.length) return best;
+  for (let i=0;i<4;i++) {
+    const cand=i===0 ? best : sample();
+    const clear=Math.min(...others.map(o=>Math.hypot(cand.x-o.x,cand.y-o.y)));
+    if (clear>bestClear) { best=cand; bestClear=clear; }
+    if (bestClear>=56) break;
+  }
+  return best;
+}
+export function planNestPath(species,fromX,fromY,toX,toY,rand=Math.random) {
+  const room=nestRoomConfig(species);
+  const fromZone=nestZoneOf(room,fromX), toZone=nestZoneOf(room,toX);
+  if (fromZone===toZone) return [{x:toX,y:toY}];
+  const d=room.door;
+  const doorY=d.y0+rand()*(d.y1-d.y0);
+  const enterX=fromZone==='main' ? d.mainX : d.sideX;
+  const exitX=toZone==='main' ? d.mainX : d.sideX;
+  const path=[];
+  if (Math.hypot(enterX-fromX,doorY-fromY)>6) path.push({x:enterX,y:doorY});
+  path.push({x:exitX,y:doorY});
+  if (Math.hypot(toX-exitX,toY-doorY)>6) path.push({x:toX,y:toY});
+  return path;
+}
 
 // 함께 나간 고양이는 둥지에 없다. 등반자가 둥지에 있으면 같이 있다.
 function nestRows(rows,nest) {
@@ -573,6 +631,13 @@ function nestMove(el,x,y,ms) {
   el.style.zIndex=String(Math.round(y));
 }
 
+function startNestSegment(el,m,next,now) {
+  const dur=Math.max(120,Math.hypot(next.x-m.x,next.y-m.y)/48*1000);
+  Object.assign(m,{fromX:m.x,fromY:m.y,x:next.x,y:next.y,start:now,dur,dir:nestDir(next.x-m.x,next.y-m.y),pose:'walk',until:now+dur});
+  nestPose(el,'walk',m.dir);
+  nestMove(el,next.x,next.y,dur);
+}
+
 function nestTick(doc) {
   // 고양이 방·텃밭·연구실 그림은 창보다 넓다. 처음에는 가운데를 보이고, 넘겨 본 자리는 그림마다 기억한다.
   for (const scroller of doc.querySelectorAll('.cat-nest-scroll')) {
@@ -586,13 +651,16 @@ function nestTick(doc) {
   if (!stage) return;
   const now=performance.now();
   const still=doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  for (const el of stage.querySelectorAll('[data-nest-cat]')) {
+  const species=stage.closest('[data-species]')?.dataset.species || 'cat';
+  const room=nestRoomConfig(species);
+  const cats=[...stage.querySelectorAll('[data-nest-cat]')];
+  for (const el of cats) {
     const id=el.dataset.nestCat;
     let m=nestMotion.get(id);
     if (!m) {
-      const area=NEST_AREAS[el.closest('[data-species]')?.dataset.species] || NEST_AREAS.cat;
-      const x=parseFloat(el.style.left) || area.x0, y=parseFloat(el.style.top) || area.y0;
-      m={fromX:x,fromY:y,x,y,start:now,dur:0,dir:0,pose:'sit',until:now+400+Math.random()*3000};
+      const fallback=room.zones[0];
+      const x=parseFloat(el.style.left) || fallback.x0, y=parseFloat(el.style.top) || fallback.y0;
+      m={fromX:x,fromY:y,x,y,start:now,dur:0,dir:0,pose:'sit',until:now+400+Math.random()*3000,path:[]};
       nestMotion.set(id,m);
     }
     if (el.dataset.mover!=='1') {
@@ -612,17 +680,22 @@ function nestTick(doc) {
     }
     if (still || now<m.until) continue;
     if (m.pose==='walk') {
-      m.pose='sit';
-      m.until=now+2500+Math.random()*5000;
-      nestPose(el,'sit',m.dir);
-    } else if (Math.random()<.6) {
-      const area=NEST_AREAS[el.closest('[data-species]')?.dataset.species] || NEST_AREAS.cat;
-      const x=area.x0+Math.random()*(area.x1-area.x0);
-      const y=area.y0+Math.random()*(area.y1-area.y0);
-      const dur=Math.hypot(x-m.x,y-m.y)/48*1000;
-      Object.assign(m,{fromX:m.x,fromY:m.y,x,y,start:now,dur,dir:nestDir(x-m.x,y-m.y),pose:'walk',until:now+dur});
-      nestPose(el,'walk',m.dir);
-      nestMove(el,x,y,dur);
+      if (m.path?.length) {
+        startNestSegment(el,m,m.path.shift(),now);
+      } else {
+        m.pose='sit';
+        m.until=now+2500+Math.random()*5000;
+        nestPose(el,'sit',m.dir);
+      }
+    } else if (Math.random()<.65) {
+      const others=cats.filter(other=>other!==el).map(other=>{
+        const om=nestMotion.get(other.dataset.nestCat);
+        return om ? {x:om.x,y:om.y} : {x:parseFloat(other.style.left) || 0,y:parseFloat(other.style.top) || 0};
+      });
+      const dest=pickNestTarget(species,others);
+      const path=planNestPath(species,m.x,m.y,dest.x,dest.y);
+      m.path=path.slice(1);
+      startNestSegment(el,m,path[0],now);
     } else {
       // 쉬는 몸짓: 앉기·몸단장(헥헥)·잠깐 엎드려 졸기.
       m.dir=[0,0,1,7,2,6][Math.floor(Math.random()*6)];
