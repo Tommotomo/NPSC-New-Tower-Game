@@ -252,6 +252,8 @@ function labTick(stage,elapsed) {
     if (el.style.zIndex!==z) el.style.zIndex=z;
     return;
   }
+  // 뒤뜰 사람이 쓰다듬는 동안(data-pet-hold)은 자세를 바꾸지 않는다.
+  if (performance.now()<Number(el.dataset.petHold || 0)) return;
   m.leftMs-=elapsed;
   if (m.leftMs<=0) {
     const r=Math.random();

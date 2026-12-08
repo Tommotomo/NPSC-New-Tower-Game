@@ -109,7 +109,7 @@ const FACE3 = {down:'front',downSide:'side',side:'side',upSide:'side',up:'back'}
 
 export function newPerson(id,now,rand=Math.random,others=[]) {
   return {id,place:pickPlace(rand,null,others),until:now+between(STAY_MS,rand),geo:null,x:null,y:null,anchor:-1,
-    mode:'idle',face:'down',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),
+    mode:'idle',face:'down',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),intent:null,cue:null,petRest:0,
     blinkIn:Math.round(between(BLINK_EVERY,rand)),loops:0,path:[]};
 }
 
@@ -118,7 +118,7 @@ export function relocate(person,now,rand=Math.random,others=[]) {
   if (now<person.until) return false;
   person.place=pickPlace(rand,person.place,others);
   person.until=now+between(STAY_MS,rand);
-  person.geo=null; person.x=null; person.y=null; person.anchor=-1; person.path=[];
+  person.geo=null; person.x=null; person.y=null; person.anchor=-1; person.path=[]; person.intent=null; person.cue=null;
   rest(person,rand);
   return true;
 }
@@ -132,6 +132,18 @@ export const WANDER_CHANCE = 0.55;            // 쉬다가 지금 자리 근처�
 export const SHIFT_CHANCE = 0.15;             // 다른 자리로 옮겨 갈 확률
 export const POSE_CHANCE = 0.15;              // 고유 동작을 할 확률(고유 동작이 있는 예전 시트만)
 export const ACT_CHANCE = 0.12;               // 새 시트: 서 있던 방향으로 몸을 숙여 무언가를 살펴볼 확률
+export const PET_CHANCE = 0.3;                // 새 시트: 쉬다가 가까운 멍냥이에게 다가가 쓰다듬을 확률(곁에 멍냥이가 있을 때)
+const PET_REST_MS = [20000,45000];            // 한 번 쓰다듬은 뒤 다시 찾지 않는 시간
+
+// 멍냥이 쪽을 보고 액션을 시작한다. 정면·뒤로 마주하면 숙인 모습이 잘 안 보여 비스듬·옆 가운데서 고른다.
+function petAct(person,target) {
+  const dx=target.look.x-person.x, dy=target.look.y-person.y;
+  Object.assign(person,facingOf(dx,dy));
+  if (person.face==='down') Object.assign(person,{face:'downSide',flip:dx<0});
+  if (person.face==='up') Object.assign(person,{face:'upSide',flip:dx<0});
+  person.mode='act'; person.frame=0; person.frameMs=0; person.path=[];
+  person.intent=null; person.cue=target;
+}
 
 function startWalk(person,path) {
   person.path=path.slice();
@@ -144,7 +156,9 @@ function startWalk(person,path) {
 // geo = {anchors:[{x,y}…], near(anchor,rand):{x,y}, path(from,to):[{x,y}…]}
 // anim = 시트 규격(layouts의 한 항목)의 animations, pose = 예전 시트의 고유 동작 {durations}|null.
 // 새 시트(anim.act가 있음)는 고유 동작 대신 지금 보는 방향으로 액션(몸 숙여 살펴보기)을 한 번 한다.
-export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,still=false}) {
+// seek(person) → {stand:{x,y}, look:{x,y}, ...}|null: 곁의 멍냥이. 주면 쉬는 틈에 PET_CHANCE로 그 옆(stand)까지 걸어가
+// 멍냥이(look) 쪽을 보고 액션(쓰다듬기)을 한다. 액션을 시작하는 틱에 person.cue에 그 대상을 남긴다(화면 쪽이 읽고 지운다).
+export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,still=false,seek=null}) {
   const anchors=geo.anchors;
   if (person.x===null || person.y===null || !(person.anchor>=0 && person.anchor<anchors.length)) {
     person.anchor=Math.min(anchors.length-1,Math.floor(rand()*anchors.length));
@@ -168,13 +182,25 @@ export function stepPerson(person,elapsed,{geo,anim,pose=null,rand=Math.random,s
       }
     }
     if (!person.path.length) {
+      if (person.intent && anim.act) { petAct(person,person.intent); person.petRest=between(PET_REST_MS,rand); return person; }
+      person.intent=null;
       rest(person,rand);
       if (rand()<0.5) { person.face='down'; person.flip=false; }
       return person;
     }
   } else if (person.mode==='idle') {
     person.hold-=elapsed;
+    if (person.petRest>0) person.petRest-=elapsed;
     if (person.hold<=0) {
+      if (seek && anim.act && !(person.petRest>0) && rand()<PET_CHANCE) {
+        const target=seek(person);
+        if (target) {
+          const path=geo.path({x:person.x,y:person.y},target.stand).filter(point=>Math.hypot(point.x-person.x,point.y-person.y)>2 || point===target.stand);
+          if (!path.length || Math.hypot(target.stand.x-person.x,target.stand.y-person.y)<4) { petAct(person,target); person.petRest=between(PET_REST_MS,rand); return person; }
+          startWalk(person,path); person.intent=target;
+          return person;
+        }
+      }
       const roll=rand();
       const shift=roll<SHIFT_CHANCE && anchors.length>1, wander=!shift && roll<SHIFT_CHANCE+WANDER_CHANCE;
       if (shift || wander) {

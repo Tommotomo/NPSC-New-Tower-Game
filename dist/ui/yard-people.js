@@ -4,7 +4,7 @@
 // 내 캐릭터 그림은 프로필 편집에서 올린 「뒤뜰 스프라이트」 한 장이고, NPC 그림은 assets/yard/character/characters.json에 등록한다.
 // 칸 배치와 재생 시간도 characters.json 한 곳에서 읽는다. 시트 규격은 둘이고(layouts) 그림 크기로 고른다:
 // 새 16x32 통합 시트 dir5(192×720, 48px 칸 4×15)와 예전 시트 dir3(384×448, 64px 칸 6×7).
-import {NEST_ROOMS,planNestPath} from './cats.js';
+import {NEST_ROOMS,planNestPath,setAnimalPose} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
 import {castEntries,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,stepPerson} from './yard-people-core.js';
 
@@ -63,7 +63,7 @@ export function stageGeo(stage) {
     const blocks=detour ? detour.blocks.map(([x0,y0,x1,y1])=>mirror ? [mirrorX(x1),y0,mirrorX(x0),y1] : [x0,y0,x1,y1]) : [];
     const hub=detour ? {x:mirror ? mirrorX(detour.hub[0]) : detour.hub[0],y:detour.hub[1]} : null;
     const [wx,wy]=WANDER.ranch;
-    return {place:'ranch',key,depth:y=>y+4,anchors:anchorsOf(key),
+    return {place:'ranch',key,depth:y=>y+4,anchors:anchorsOf(key),inside:()=>false,
       near:(a,rand)=>({x:clamp(a.x+(rand()*2-1)*wx,24,528),y:clamp(a.y+(rand()*2-1)*wy,70,322)}),
       path:(from,to)=>hub && blocks.some(block=>crosses(from,to,block)) ? [hub,to] : [to]};
   }
@@ -71,6 +71,7 @@ export function stageGeo(stage) {
     const [wx,wy]=WANDER.nest;
     const zoneOf=a=>LAB_FLOOR.zones.find(z=>a.x>=z.x0 && a.x<=z.x1 && a.y>=z.y0 && a.y<=z.y1) || LAB_FLOOR.zones[0];
     return {place:'lab',key:'lab',depth:y=>y,anchors:anchorsOf('lab'),
+      inside:pt=>LAB_FLOOR.zones.some(z=>pt.x>=z.x0 && pt.x<=z.x1 && pt.y>=z.y0 && pt.y<=z.y1),
       near(a,rand) {
         const z=zoneOf(a);
         return {x:clamp(a.x+(rand()*2-1)*wx,z.x0,z.x1),y:clamp(a.y+(rand()*2-1)*wy,z.y0,z.y1)};
@@ -84,6 +85,10 @@ export function stageGeo(stage) {
   const [wx,wy]=WANDER.nest;
   // 큰방과 쪽방 사이는 칸막이 문 틈으로 지난다(고양이와 같은 길). 멍냥이 방 좌표는 32px 칸의 왼쪽 위라 발끝은 (x+16, y+34).
   return {place:species,key:species,depth:y=>y-34,anchors:anchorsOf(species),
+    inside:(pt,from)=>{
+      const room=floor.rooms.find(([x0,x1])=>from.x>=x0 && from.x<=x1);
+      return Boolean(room) && pt.x>=room[0] && pt.x<=room[1] && pt.y>=floor.y[0] && pt.y<=floor.y[1];
+    },
     near(a,rand) {
       const [x0,x1]=roomOf(a);
       return {x:clamp(a.x+(rand()*2-1)*wx,x0,x1),y:clamp(a.y+(rand()*2-1)*wy,floor.y[0],floor.y[1])};
@@ -152,6 +157,85 @@ function draw(person,el,layout,geo) {
   if (el.style.transform!==flip) el.style.transform=flip;
 }
 
+// ---------------------------------------------------------------- 멍냥이와 놀기
+// 같은 장면의 고양이·강아지(멍냥이 방의 동물, 연구실의 호기심 당번)를 찾아, 사람이 쉬는 틈에 곁으로 가서 쓰다듬는다.
+// 동물은 사람 쪽을 보고 고양이는 벌러덩 눕고 강아지는 옆으로 앉아 헥헥대며, 머리 위로 하트가 떠오른다.
+const PET_REACH = 150;      // 이만큼 안의 멍냥이만 찾아간다(표시 픽셀)
+const PET_GAP = 40;         // 쓰다듬을 때 사람 발끝과 동물 발끝 사이
+const PET_HOLD_MS = 3200;   // 동물이 반응 자세를 지키는 시간
+const HEART_DELAY_MS = 420; // 손이 닿은 뒤 하트가 뜨기까지
+const HEART_URL = BASE+'heart.png';
+const PET_SELECTOR = '[data-nest-cat], .yard-duty-cat';
+
+// 동물 그림 칸(.cat-sprite)의 아래 가운데 = 발끝. 장면이 확대돼 있어도 장면 좌표로 바꾼다.
+function petFoot(stage,sprite) {
+  const box=stage.getBoundingClientRect(), r=sprite.getBoundingClientRect();
+  const scale=box.width && stage.offsetWidth ? box.width/stage.offsetWidth : 1;
+  return {x:(r.left+r.width/2-box.left)/scale,y:(r.bottom-box.top)/scale};
+}
+function petsOn(stage,now) {
+  const list=[];
+  for (const el of stage.querySelectorAll(PET_SELECTOR)) {
+    const sprite=el.querySelector('.cat-sprite');
+    if (!sprite || sprite.classList.contains('is-walk') || now<Number(el.dataset.petHold || 0)) continue;
+    list.push({el,sprite,dog:String(sprite.dataset.sheet || '').startsWith('dog/'),...petFoot(stage,sprite)});
+  }
+  return list;
+}
+function petSeeker(stage,geo,now) {
+  return person=>{
+    const from={x:person.x,y:person.y};
+    const pets=petsOn(stage,now).filter(pet=>Math.hypot(pet.x-from.x,pet.y-from.y)<=PET_REACH)
+      .sort((a,b)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y));
+    for (const pet of pets) {
+      const near=from.x<=pet.x ? -1 : 1;
+      for (const side of [near,-near]) {
+        const stand={x:pet.x+side*PET_GAP,y:pet.y+1};
+        if (geo.inside(stand,from)) return {stand,look:{x:pet.x,y:pet.y},pet:pet.el};
+      }
+    }
+    return null;
+  };
+}
+function popHeart(doc,stage,x,y) {
+  const heart=doc.createElement('span');
+  heart.className='yard-pet-heart';
+  heart.setAttribute('aria-hidden','true');
+  heart.style.cssText=`position:absolute;left:${Math.round(x-8)}px;top:${Math.round(y-16)}px;width:16px;height:16px;z-index:999;`+
+    `pointer-events:none;image-rendering:pixelated;background:url("${HEART_URL}") 0 0/16px 16px no-repeat`;
+  stage.append(heart);
+  const done=()=>heart.remove();
+  if (typeof heart.animate==='function') {
+    const run=heart.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-8px)',opacity:1,offset:.75},{transform:'translateY(-12px)',opacity:0}],
+      {duration:1500,easing:'steps(12,end)',fill:'forwards'});
+    run.onfinish=done;
+  }
+  setTimeout(done,1700);
+}
+// 쓰다듬기 시작: 동물이 아직 곁에 있고 걷는 중이 아니면 반응시키고 하트를 띄운다. 끝나면 원래 자세로 되돌린다.
+function petReact(doc,stage,person,target,win) {
+  const el=target.pet;
+  const sprite=el?.isConnected ? el.querySelector('.cat-sprite') : null;
+  if (!sprite || sprite.classList.contains('is-walk')) return;
+  const foot=petFoot(stage,sprite);
+  if (Math.hypot(foot.x-person.x,foot.y-person.y)>PET_GAP+18) return;
+  const now=win.performance.now();
+  if (now<Number(el.dataset.petHold || 0)) return;
+  const until=now+PET_HOLD_MS;
+  el.dataset.petHold=String(until);
+  const saved={className:sprite.className,style:sprite.getAttribute('style') || ''};
+  const dog=String(sprite.dataset.sheet || '').startsWith('dog/');
+  const pose=dog ? 'look' : 'lie';
+  setAnimalPose(sprite,pose,person.x<foot.x ? 2 : 6);
+  win.setTimeout(()=>{ if (stage.isConnected) popHeart(doc,stage,foot.x,foot.y-(dog ? 50 : 30)); },HEART_DELAY_MS);
+  win.setTimeout(()=>{
+    if (el.dataset.petHold!==String(until)) return;
+    delete el.dataset.petHold;
+    // 다른 쪽(멍냥이 방·연구실 움직임)이 그 사이 자세를 바꾸지 않았으면 원래대로 돌린다.
+    if (sprite.isConnected && sprite.classList.contains('is-'+pose)) { sprite.className=saved.className; sprite.setAttribute('style',saved.style); }
+  },PET_HOLD_MS);
+}
+
 // 앱이 한 번 부른다. getCast()는 {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null}을 돌려준다.
 export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   if (!doc) return;
@@ -213,7 +297,9 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         continue;
       }
       if (person.geo!==geo.key) { person.geo=geo.key; person.x=null; person.y=null; person.path=[]; person.mode='idle'; person.frame=0; }
-      stepPerson(person,elapsed,{geo,anim:layout.animations,pose,still:Boolean(reduced?.matches)});
+      const still=Boolean(reduced?.matches);
+      stepPerson(person,elapsed,{geo,anim:layout.animations,pose,still,seek:still ? null : petSeeker(stage,geo,now)});
+      if (person.cue) { const cue=person.cue; person.cue=null; petReact(doc,stage,person,cue,win); }
       let el=elements.get(id);
       if (!el || el.parentNode!==stage) {
         el?.remove();

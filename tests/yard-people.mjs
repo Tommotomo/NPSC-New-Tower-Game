@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {castEntries,facingOf,FACES,LAB_FLOOR,layoutForSize,newPerson,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+import {castEntries,facingOf,FACES,LAB_FLOOR,layoutForSize,newPerson,PET_CHANCE,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
 import {pngDataSize,readYardSprite,validPlayerProfile,editedPlayerProfile,playerEdits,validYardSprite} from '../dist/game/player-profile.js';
 import {yardCast} from '../dist/game/yard.js';
 
@@ -246,6 +246,40 @@ test('새 시트의 대기는 네 프레임을 돌고, 가끔 보던 방향으�
   const r=newPerson('player',0,()=>0.5); r.x=10; r.y=10; r.anchor=0; r.mode='act'; r.frame=2; r.hold=1e9;
   stepPerson(r,16,{geo:geo({next:{x:10,y:10}}),anim,rand:()=>0.5});
   assert.equal(r.mode,'idle');
+});
+
+test('곁에 멍냥이가 있으면 가끔 옆으로 걸어가 그쪽을 보고 쓰다듬는다',()=>{
+  assert.equal(PET_CHANCE,0.3);
+  const pet={stand:{x:40,y:12},look:{x:70,y:12},pet:'고양이'};
+  const p=newPerson('player',0,()=>0.5);
+  p.x=10; p.y=10; p.anchor=0; p.hold=0;
+  let asked=0; const seek=()=>{ asked++; return pet; };
+  const g=geo({next:{x:10,y:10}});
+  stepPerson(p,16,{geo:g,anim:anim5,rand:seq([0.2]),seek});
+  assert.equal(asked,1); assert.equal(p.mode,'walk'); assert.equal(p.intent,pet);
+  for (let i=0;i<100 && p.mode==='walk';i++) stepPerson(p,50,{geo:g,anim:anim5,rand:()=>0.9,seek});
+  // 도착하면 멍냥이 쪽(오른쪽)을 보고 액션을 시작하고, 화면 쪽에 신호(cue)를 남긴다.
+  assert.deepEqual([p.x,p.y,p.mode,p.face,p.flip],[40,12,'act','side',false]);
+  assert.equal(p.cue,pet); assert.equal(p.intent,null);
+  // 한 번 쓰다듬으면 한동안(20~45초) 다시 찾지 않는다.
+  assert.ok(p.petRest>=20000 && p.petRest<=45000,String(p.petRest));
+  p.mode='idle'; p.hold=0; asked=0;
+  stepPerson(p,16,{geo:g,anim:anim5,rand:seq([0.2,0.9]),seek});
+  assert.equal(asked,0);
+  // 멍냥이가 바로 아래에 있어도 정면이 아니라 비스듬히 몸을 숙인다.
+  const q=newPerson('player',0,()=>0.5); q.x=50; q.y=10; q.anchor=0; q.hold=0;
+  stepPerson(q,16,{geo:geo({next:{x:50,y:10}}),anim:anim5,rand:seq([0.2]),seek:()=>({stand:{x:50,y:10},look:{x:44,y:40},pet:'강아지'})});
+  assert.deepEqual([q.mode,q.face,q.flip],['act','downSide',true]);
+  // 확률을 넘기거나 곁에 멍냥이가 없으면 여느 때처럼 쉰다/서성인다. 예전 시트는 찾지 않는다.
+  for (const [rand,s] of [[seq([0.5,0.9]),seek],[seq([0.2,0.9]),()=>null]]) {
+    const r=newPerson('player',0,()=>0.5); r.x=10; r.y=10; r.anchor=0; r.hold=0;
+    stepPerson(r,16,{geo:geo({next:{x:10,y:10}}),anim:anim5,rand,seek:s});
+    assert.equal(r.mode,'idle'); assert.equal(r.cue,null);
+  }
+  asked=0;
+  const old=newPerson('npc-02',0,()=>0.5); old.x=10; old.y=10; old.anchor=0; old.hold=0;
+  stepPerson(old,16,{geo:geo({next:{x:10,y:10}}),anim,rand:seq([0.2,0.9]),seek});
+  assert.equal(asked,0);
 });
 
 test('보이지 않는 동안 시간이 다 되면 다른 곳으로 옮긴다',()=>{

@@ -679,7 +679,8 @@ function nestTick(doc) {
         nestMove(el,m.x,m.y,m.dur*(1-t));
       }
     }
-    if (still || now<m.until) continue;
+    // 뒤뜰 사람이 쓰다듬는 동안(data-pet-hold)은 자세를 바꾸지 않는다.
+    if (still || now<m.until || now<Number(el.dataset.petHold || 0)) continue;
     if (m.pose==='walk') {
       if (m.path?.length) {
         startNestSegment(el,m,m.path.shift(),now);
