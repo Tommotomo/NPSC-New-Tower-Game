@@ -7,6 +7,8 @@ export const BABY_GROW_MIN = 2*DAY_MIN;
 export const INCUBATE_MIN = 3*DAY_MIN;
 export const FEED_BOOST_MIN = 6*60;
 export const WATCH_FEED_BONUS_MIN = 2*60;
+// 생산품은 거두지 않아도 세 번분까지 우리에 쌓인다(탑에 오른 동안 버려지지 않게).
+export const RANCH_STOCK_MAX = 3;
 export const MAX_TRAVEL_REDUCTION = 0.25; // 마구간 단독 최대 이동 단축(25%). 말이 한 마리 늘 때마다 상한 +2%(3마리 29%)
 export const EXTRA_HORSE_TRAVEL = 0.02;
 
@@ -92,6 +94,8 @@ export const ranchBreed = (species,breed)=>breedIndex.get(species+'/'+breed) || 
 export const RANCH_ALL_BREEDS = Object.freeze([...breedIndex.values()]);
 
 // ------------------------------------------------------------------ 아이템 정의 (가방·조리·가공 통합)
+// 값(12월 9일 밸런싱): 판매가는 정가의 절반이다. 가축값은 가공품으로 3~4일이면 되찾고, 가공품은 원재료로 팔 때의 1.5~2배다.
+// 하루 벌이(가공 · 먹이 없음): 닭 6 · 오리 7 · 토끼 6.5 · 소 10 · 염소 8 · 양 9 · 돼지 10 · 타조 14 · 공룡 14 · 말 4(이동 단축이 본업).
 const item = (id,name,category,subcategory,price,description,extra={})=>Object.freeze({
   id,name,category,subcategory,price,description,...extra,
 });
@@ -99,54 +103,54 @@ const item = (id,name,category,subcategory,price,description,extra={})=>Object.f
 export const RANCH_HAY = item('item.ranch.hay','목장 건초·모이','재료','식재료·곡물',1,
   '0층 목장에서 파는 건초와 모이. 가축에게 주면 그날 성장·생산이 6시간 앞당겨진다.');
 
-const WOOL_ITEMS = WOOL_COLORS.map(c=>item('item.ranch.wool.'+c.key,c.label+' 양털','재료','천·가죽',4,
+const WOOL_ITEMS = WOOL_COLORS.map(c=>item('item.ranch.wool.'+c.key,c.label+' 양털','재료','천·가죽',18,
   '목장 양에게서 깎은 '+c.label+' 양털. 물레로 옷감을 짤 수 있다.',{iconPath:'./assets/ranch/wool/Wool'+c.file+'.png'}));
-const CLOTH_ITEMS = WOOL_COLORS.map(c=>item('item.ranch.cloth.'+c.key,c.label+' 양모 옷감','재료','천·가죽',9,
+const CLOTH_ITEMS = WOOL_COLORS.map(c=>item('item.ranch.cloth.'+c.key,c.label+' 양모 옷감','재료','천·가죽',72,
   c.label+' 양털을 물레로 짠 부드러운 옷감. 방한 도구와 마구·가구 재료다.',{iconPath:'./assets/ranch/wool/Cloth'+c.file+'.png'}));
 
 export const RANCH_PRODUCE_ITEMS = Object.freeze([
   RANCH_HAY,
-  item('item.ranch.egg','목장 달걀','식품','식재료·곡물',3,'작은 우리 닭이 낳은 신선한 달걀. 먹으면 체력을 3 회복한다.',
+  item('item.ranch.egg','목장 달걀','식품','식재료·곡물',6,'작은 우리 닭이 낳은 신선한 달걀. 먹으면 체력을 3 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:3}}),
-  item('item.ranch.gold-egg','황금 달걀','식품','보존식·간식',12,'희귀 닭이 낳은 빛나는 달걀. 먹으면 체력을 8 회복한다.',
+  item('item.ranch.gold-egg','황금 달걀','식품','보존식·간식',20,'희귀 닭이 낳은 빛나는 달걀. 먹으면 체력을 8 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:8}}),
-  item('item.ranch.duck-egg','오리알','식품','식재료·곡물',4,'연못 오리가 낳은 알. 먹으면 마력을 3 회복한다.',
+  item('item.ranch.duck-egg','오리알','식품','식재료·곡물',8,'연못 오리가 낳은 알. 먹으면 마력을 3 회복한다.',
     {tags:['food'],effect:{resource:'mp',amount:3}}),
-  item('item.ranch.duck-feather','고운 오리 깃털','재료','특수 재료',5,'오리가 떨어뜨린 방수 깃털. 도구와 마구 손질에 쓰인다.',
+  item('item.ranch.duck-feather','고운 오리 깃털','재료','특수 재료',8,'오리가 떨어뜨린 방수 깃털. 도구와 마구 손질에 쓰인다.',
     {iconPath:'./assets/ranch/duck/items/MallardMaleFeather.png'}),
-  item('item.ranch.rabbit-fur','보드라운 토끼털','재료','천·가죽',5,'토끼에게서 빗어 모은 부드러운 털.'),
-  item('item.ranch.clover','네잎클로버','소모품','부적·보조',6,'토끼가 물어 온 네잎클로버. 원정 중 행운의 기운을 준다.'),
-  item('item.ranch.dino-egg','공룡·용 알','재료','특수 재료',15,'작은 우리 부화기에 넣으면 공룡·용이 깨어나는 신비한 알.',
+  item('item.ranch.rabbit-fur','보드라운 토끼털','재료','천·가죽',24,'토끼에게서 빗어 모은 부드러운 털.'),
+  item('item.ranch.clover','네잎클로버','소모품','부적·보조',10,'토끼가 물어 온 네잎클로버. 원정 중 행운의 기운을 준다.'),
+  item('item.ranch.dino-egg','공룡·용 알','재료','특수 재료',40,'작은 우리 부화기에 넣으면 공룡·용이 깨어나는 신비한 알.',
     {iconPath:'./assets/ranch/dino/DragonEgg.png'}),
-  item('item.ranch.milk','신선한 우유','식품','보존식·간식',4,'큰 축사 소에게서 짠 우유. 먹으면 체력을 5 회복한다.',
+  item('item.ranch.milk','신선한 우유','식품','보존식·간식',12,'큰 축사 소에게서 짠 우유. 먹으면 체력을 5 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:5}}),
-  item('item.ranch.goat-milk','산양유','식품','보존식·간식',5,'염소에게서 짠 고소한 산양유. 먹으면 마력을 5 회복한다.',
+  item('item.ranch.goat-milk','산양유','식품','보존식·간식',16,'염소에게서 짠 고소한 산양유. 먹으면 마력을 5 회복한다.',
     {tags:['food'],effect:{resource:'mp',amount:5}}),
-  item('item.ranch.truffle','향긋한 트러플','식품','식재료·곡물',9,'돼지가 흙을 파헤쳐 찾은 귀한 트러플. 먹으면 체력과 마력을 조금 회복한다.',
+  item('item.ranch.truffle','향긋한 트러플','식품','식재료·곡물',40,'돼지가 흙을 파헤쳐 찾은 귀한 트러플. 먹으면 체력과 마력을 조금 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:7}}),
-  item('item.ranch.ostrich-egg','타조 대형 알','식품','식재료·곡물',10,'타조류가 낳은 큼직한 알. 먹으면 체력을 9 회복한다.',
+  item('item.ranch.ostrich-egg','타조 대형 알','식품','식재료·곡물',84,'타조류가 낳은 큼직한 알. 먹으면 체력을 9 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:9}}),
   ...WOOL_ITEMS,
-  item('item.ranch.chicken-mayo','치킨 마요네즈','식품','보존식·간식',6,'달걀로 만든 고소한 마요네즈. 먹으면 체력을 7 회복한다.',
+  item('item.ranch.chicken-mayo','치킨 마요네즈','식품','보존식·간식',12,'달걀로 만든 고소한 마요네즈. 먹으면 체력을 7 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:7},iconPath:'./assets/ranch/chicken/ChickenMayo.png'}),
-  item('item.ranch.duck-mayo','오리 마요네즈','식품','보존식·간식',8,'오리알로 만든 진한 마요네즈. 먹으면 마력을 7 회복한다.',
+  item('item.ranch.duck-mayo','오리 마요네즈','식품','보존식·간식',24,'오리알로 만든 진한 마요네즈. 먹으면 마력을 7 회복한다.',
     {tags:['food'],effect:{resource:'mp',amount:7},iconPath:'./assets/ranch/duck/items/DuckMayo.png'}),
-  item('item.ranch.dino-mayo','공룡 마요네즈','식품','보존식·간식',16,'공룡·용 알로 만든 진귀한 마요네즈. 먹으면 체력을 12 회복한다.',
+  item('item.ranch.dino-mayo','공룡 마요네즈','식품','보존식·간식',84,'공룡·용 알로 만든 진귀한 마요네즈. 먹으면 체력을 12 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:12},iconPath:'./assets/ranch/dino/DinoMayo.png'}),
-  item('item.ranch.cheese','숙성 치즈','식품','보존식·간식',9,'우유를 치즈 틀에 굳혀 만든 보존식. 먹으면 체력을 10 회복한다.',
+  item('item.ranch.cheese','숙성 치즈','식품','보존식·간식',40,'우유를 치즈 틀에 굳혀 만든 보존식. 먹으면 체력을 10 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:10}}),
-  item('item.ranch.goat-cheese','산양 치즈','식품','보존식·간식',10,'산양유로 만든 향긋한 치즈. 먹으면 마력을 10 회복한다.',
+  item('item.ranch.goat-cheese','산양 치즈','식품','보존식·간식',64,'산양유로 만든 향긋한 치즈. 먹으면 마력을 10 회복한다.',
     {tags:['food'],effect:{resource:'mp',amount:10}}),
   ...CLOTH_ITEMS,
 // 말의 생산품. 빗질해 모은 갈기와, 짐말이 남기는 거름. 희귀 말은 제 갈기를 남긴다.
-  item('item.ranch.horsehair','윤기 나는 말갈기','재료','천·가죽',6,'마구간 말을 빗질해 모은 질긴 갈기. 말총 끈을 꼬는 데 쓴다.'),
-  item('item.ranch.manure','잘 삭은 말 거름','재료','식재료·곡물',4,'짐말이 남긴 거름을 마구간 뒤에서 삭힌 것. 뒤뜰 텃밭에 쓰면 좋다고들 한다.'),
-  item('item.ranch.zebra-hair','얼룩말 꼬리털','재료','특수 재료',18,'얼룩말이 떨군 줄무늬 꼬리털. 무늬가 고와 장식 끈으로 비싸게 팔린다.'),
-  item('item.ranch.shadow-mane','그림자 말갈기','재료','특수 재료',30,'그림자 말이 지나간 자리에 남은 검은 갈기. 해가 들어도 그늘처럼 서늘하다.'),
-  item('item.ranch.unicorn-mane','유니콘 갈기','재료','특수 재료',60,'유니콘이 스스로 떨군 무지갯빛 갈기. 쥐면 손끝이 따뜻해진다.'),
-  item('item.ranch.horsehair-cord','말총 끈','재료','장비 부속',16,'말갈기를 단단히 꼬아 만든 끈. 활시위와 마구 손질에 두루 쓴다.'),
-  item('item.ranch.bridle','가죽 굴레','재료','장비 부속',20,'마구간 말에게 씌우는 튼튼한 굴레. 도시 이동 단축 +3%.'),
-  item('item.ranch.saddle','여행용 안장','재료','장비 부속',28,'마구간 말에 얹는 편한 안장. 도시 이동 단축 +4%.'),
+  item('item.ranch.horsehair','윤기 나는 말갈기','재료','천·가죽',16,'마구간 말을 빗질해 모은 질긴 갈기. 말총 끈을 꼬는 데 쓴다.'),
+  item('item.ranch.manure','잘 삭은 말 거름','재료','식재료·곡물',8,'짐말이 남긴 거름을 마구간 뒤에서 삭힌 것. 뒤뜰 텃밭에 쓰면 좋다고들 한다.'),
+  item('item.ranch.zebra-hair','얼룩말 꼬리털','재료','특수 재료',60,'얼룩말이 떨군 줄무늬 꼬리털. 무늬가 고와 장식 끈으로 비싸게 팔린다.'),
+  item('item.ranch.shadow-mane','그림자 말갈기','재료','특수 재료',100,'그림자 말이 지나간 자리에 남은 검은 갈기. 해가 들어도 그늘처럼 서늘하다.'),
+  item('item.ranch.unicorn-mane','유니콘 갈기','재료','특수 재료',200,'유니콘이 스스로 떨군 무지갯빛 갈기. 쥐면 손끝이 따뜻해진다.'),
+  item('item.ranch.horsehair-cord','말총 끈','재료','장비 부속',40,'말갈기를 단단히 꼬아 만든 끈. 활시위와 마구 손질에 두루 쓴다.'),
+  item('item.ranch.bridle','가죽 굴레','재료','장비 부속',120,'마구간 말에게 씌우는 튼튼한 굴레. 도시 이동 단축 +3%.'),
+  item('item.ranch.saddle','여행용 안장','재료','장비 부속',160,'마구간 말에 얹는 편한 안장. 도시 이동 단축 +4%.'),
 ]);
 
 export const ranchItems = RANCH_PRODUCE_ITEMS;

@@ -240,7 +240,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
     const at=pastureHtml.indexOf(part);
     assert.ok(at>left && at<right,part+' belongs to the left column');
   }
-  for (const part of ['class="yard-hero yard-plot ranch-hero"','class="yard-pet-subtabs is-three"','data-act="ranch-sub" data-id="crew" aria-selected="true"']) {
+  for (const part of ['class="yard-hero yard-plot ranch-hero"','class="yard-pet-subtabs is-four"','data-act="ranch-sub" data-id="crew" aria-selected="true"']) {
     assert.ok(pastureHtml.indexOf(part)>right,part+' belongs to the right column');
   }
   assert.ok(pastureHtml.includes("background-image:url('./assets/yard/ranch.png')"),'the pasture uses the pixel-art map');
@@ -272,7 +272,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   assert.ok(codexHtml.includes('class="ranch-breed is-unknown"') && codexHtml.includes('data-act="ranch-codex-sp" data-id="chicken" aria-selected="true"'));
   const app=fs.readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
   assert.ok(/action === 'ranch-pet' \|\| action === 'ranch-select' \|\| action === 'ranch-facility'/u.test(app));
-  assert.ok(app.includes("ranchSub = ['process','codex'].includes(id) ? id : 'crew'"));
+  assert.ok(app.includes("ranchSub = ['process','ship','codex'].includes(id) ? id : 'crew'"));
   assert.ok(app.includes('ranchPicked,ranchFacility,ranchSelected})'));
   const yardJs=fs.readFileSync(new URL('../dist/ui/yard.js',import.meta.url),'utf8');
   assert.ok(yardJs.includes("if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);"),'the pasture keeps walking through re-renders');

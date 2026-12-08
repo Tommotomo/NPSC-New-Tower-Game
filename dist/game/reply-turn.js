@@ -25,6 +25,7 @@ import {ROOM_TRIP_MINUTES,enterRoomOnArrival,roomTripTarget} from './special-roo
 import {NPC_ROOM_TRIP_MINUTES,enterNpcRoomOnArrival,npcRoomTripTarget} from './tower-npc.js';
 import {DISTRICT_TRIP_MINUTES,districtMoveFromWords,districtTripTarget,enterDistrictOnArrival,inDistrict} from './districts.js';
 import {syncMailState} from './mail.js';
+import {settleRanchShipping} from './ranch-shipping.js';
 import {mergeChronicleForward} from './chapter-memory.js';
 import {durationLabel,readRpCommand,readRpCommands,rpCommandMove} from './rp-commands.js';
 import {changeParty} from './party.js';
@@ -46,6 +47,7 @@ export function beginReplyTurn(state, words, useAI) {
   else {
     commitLocalTurnUpdates(state,entry.id);
     syncMailState(state);
+    settleRanchShipping(state);
     recordTurnCheckpoint(state, beforeDomain, state.turn);
   }
 }
@@ -511,6 +513,7 @@ export function finishScene(state, id, result) {
   }
   settleBondEvent(state,id);
   syncMailState(state);
+  settleRanchShipping(state);
   // Finish legacy pending rewards first, then migrate both sides of a possible
   // prose replay so rewriting an old answer cannot restore the old level rule.
   if (!state.career.npcGrowth) {

@@ -3,7 +3,7 @@
 import {
   BABY_GROW_MIN,DAY_MIN,EXPEDITION_TARGETS,expeditionTargetById,FEED_BOOST_MIN,INCUBATE_MIN,
   EXTRA_HORSE_TRAVEL,MAX_TRAVEL_REDUCTION,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,
-  RANCH_PRODUCE_ITEMS,RANCH_RECIPES,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
+  RANCH_PRODUCE_ITEMS,RANCH_RECIPES,RANCH_STOCK_MAX,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
 } from './ranch-data.js';
 import {RANCH_SHEETS} from './ranch-sheets.js';
 import {pickRanchName} from './ranch-names.js';
@@ -11,6 +11,7 @@ import {animalEntry,catDuties,catDisplayName,catRoster,josa} from './cats.js';
 import {backyardDay,backyardMinutes} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {yardItems} from './yard-data.js';
+import {addToShipping,SHIP_ALL_SKIP,settleRanchShipping,shippable,shippingView,shipPrice,validShipped,validShipping} from './ranch-shipping.js';
 
 const MAX_ANIMALS = 40;
 // 작은 우리와 큰 축사는 최대 규모가 되면 한 채를 더 짓는다(시설마다 최대 2채). 둘째 채의 단계는 builds.coop2 · builds.barn2에 둔다.
@@ -159,6 +160,7 @@ export function validRanch(r) {
     if (!whole(e.startedAt) || !whole(e.readyAt) || e.readyAt<=e.startedAt) return false;
   }
   if (!Array.isArray(r.codex) || new Set(r.codex).size!==r.codex.length || !r.codex.every(k=>typeof k==='string' && k.includes('/'))) return false;
+  if (!validShipping(r.shipping) || !validShipped(r.shipped)) return false;
   return true;
 }
 
@@ -256,6 +258,16 @@ function zoneDutyStats(state,facilityId) {
   };
 }
 
+function produceCycle(state,sp) {
+  const z=zoneDutyStats(state,sp.facility);
+  let cycle=sp.produceMin;
+  if (sp.facility==='barn') {
+    if (z.hasHerder) cycle-=4*60;
+    cycle-=Math.min(6*60,Math.round(z.score*2*60));
+  }
+  return Math.max(6*60,cycle);
+}
+
 export function animalStatus(state,a) {
   const sp=RANCH_SPECIES[a.species];
   const breedInfo=ranchBreed(a.species,a.breed);
@@ -265,20 +277,19 @@ export function animalStatus(state,a) {
   const isBaby=hasBaby && growElapsed<BABY_GROW_MIN;
   const growLeft=isBaby ? Math.max(0,BABY_GROW_MIN-growElapsed) : 0;
 
-  let produceReady=false, produceLeft=0, sheared=false;
+  let produceReady=false, produceLeft=0, sheared=false, stored=0, cycle=0, remainder=0;
   if (!isBaby && sp.produceMin>0) {
-    const z=zoneDutyStats(state,sp.facility);
-    let cycle=sp.produceMin;
-    if (sp.facility==='barn') {
-      if (z.hasHerder) cycle-=4*60;
-      cycle-=Math.min(6*60,Math.round(z.score*2*60));
-    }
-    cycle=Math.max(6*60,cycle);
-    const elapsed=(now-a.lastProduceAt)+a.boost;
-    produceReady=elapsed>=cycle;
-    produceLeft=Math.max(0,cycle-elapsed);
+    cycle=produceCycle(state,sp);
+    // 탑에 오르느라 비운 사이에도 생산품은 RANCH_STOCK_MAX번분까지 우리에 쌓인다. 가득 차면 더 생기지 않는다.
+    let elapsed=(now-a.lastProduceAt)+a.boost;
+    // 새끼 때는 생산하지 않는다. 어른이 된 순간 첫 생산품 하나가 준비되던 규칙은 그대로 두고, 그 뒤부터 쌓는다.
+    if (hasBaby && a.lastProduceAt<=a.bornAt) elapsed=Math.min(elapsed,(growElapsed-BABY_GROW_MIN)+cycle);
+    stored=Math.min(RANCH_STOCK_MAX,Math.floor(Math.max(0,elapsed)/cycle));
+    remainder=stored>=RANCH_STOCK_MAX ? 0 : Math.max(0,elapsed-stored*cycle);
+    produceReady=stored>0;
+    produceLeft=stored>=RANCH_STOCK_MAX ? 0 : Math.max(0,cycle-remainder);
     if (sp.shearable && a.shearedAt!==undefined) {
-      const regrow=z.hasHerder ? Math.max(DAY_MIN,cycle-6*60) : cycle;
+      const regrow=zoneDutyStats(state,sp.facility).hasHerder ? Math.max(DAY_MIN,cycle-6*60) : cycle;
       sheared=(now-a.shearedAt)<regrow && !produceReady;
     }
   }
@@ -295,6 +306,10 @@ export function animalStatus(state,a) {
     sheared,
     produceReady,
     produceLeft,
+    stored,
+    storedFull:stored>=RANCH_STOCK_MAX,
+    cycle,
+    remainder,
     fedToday:a.fedDay===today(state),
   };
 }
@@ -497,8 +512,8 @@ export function feedAllLivestock(state) {
   return {ok:true,fed};
 }
 
-function produceFor(state,a) {
-  const roll=hashSeed(String(state?.id || '')+'/prod/'+a.uid+'/'+nowMinutes(state));
+function produceFor(state,a,batch=0) {
+  const roll=hashSeed(String(state?.id || '')+'/prod/'+a.uid+'/'+nowMinutes(state)+(batch ? '/'+batch : ''));
   const z=zoneDutyStats(state,RANCH_SPECIES[a.species].facility);
   const items=[];
   switch (a.species) {
@@ -553,14 +568,19 @@ export function harvestLivestock(state,uid) {
   if (!a) return {ok:false,reason:'목장에 없는 동물이야.'};
   const st=animalStatus(state,a);
   if (!st.produceReady) return {ok:false,reason:'아직 거둘 생산품이 없어.'};
-  const items=produceFor(state,a);
+  // 쌓인 번수만큼 한꺼번에 거둔다. 덜 찬 다음 번의 진행은 남겨 둔다.
+  const merged=new Map();
+  for (let batch=0;batch<st.stored;batch++) {
+    for (const it of produceFor(state,a,batch)) merged.set(it.id,(merged.get(it.id) || 0)+it.count);
+  }
+  const items=[...merged].map(([id,count])=>({id,count}));
   for (const it of items) addItem(state,it.id,it.count);
   const now=nowMinutes(state);
-  a.lastProduceAt=now;
+  a.lastProduceAt=Math.max(a.bornAt,now-st.remainder);
   a.boost=0;
-  a.harvests=(a.harvests || 0)+1;
+  a.harvests=(a.harvests || 0)+st.stored;
   if (RANCH_SPECIES[a.species].shearable) a.shearedAt=now;
-  return {ok:true,items};
+  return {ok:true,items,batches:st.stored};
 }
 
 export function harvestAllLivestock(state) {
@@ -574,6 +594,50 @@ export function harvestAllLivestock(state) {
   if (!count) return {ok:false,reason:'지금 거둘 생산품이 없어.'};
   pushLog(state,'목장에서 가축 '+count+'마리의 생산품을 거뒀다.');
   return {ok:true,count};
+}
+
+// ------------------------------------------------------------------ 납품 상자
+
+// 목장 물건을 상자에 넣는다. count를 빼면 가방에 있는 만큼 모두.
+export function shipRanchItem(state,id,count=null) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  if (!shippable(id)) return {ok:false,reason:'납품 상자에는 목장 생산품과 가공품만 넣을 수 있어.'};
+  const have=state.items?.[id] || 0;
+  const n=count===null ? have : Math.min(have,count);
+  if (!Number.isSafeInteger(n) || n<1) return {ok:false,reason:'가방에 넣을 물건이 없어.'};
+  settleRanchShipping(state);
+  if (!useItem(state,id,n)) return {ok:false,reason:'가방에 넣을 물건이 없어.'};
+  const box=addToShipping(state,id,n);
+  return {ok:true,count:n,coins:shipPrice(id)*n,pickupAt:box.pickupAt};
+}
+
+// 가방의 목장 물건을 한꺼번에 넣는다. 산 건초 · 부화용 알 · 마구는 남긴다.
+export function shipAllRanchItems(state) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const ids=Object.keys(state.items || {}).filter(id=>shippable(id) && !SHIP_ALL_SKIP.has(id) && state.items[id]>0);
+  if (!ids.length) return {ok:false,reason:'상자에 넣을 목장 물건이 없어.'};
+  let count=0, coins=0;
+  for (const id of ids) {
+    const r=shipRanchItem(state,id);
+    if (r.ok) { count+=r.count; coins+=r.coins; }
+  }
+  pushLog(state,'납품 상자에 목장 물건 '+count+'개를 넣었다 · 수거 때 동화 '+coins+'닢');
+  return {ok:true,count,coins};
+}
+
+// 수거 전이면 상자에서 도로 꺼낸다.
+export function unshipRanchItem(state,id) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  if (settleRanchShipping(state)) return {ok:false,reason:'방금 수거꾼이 상자를 가져갔어.'};
+  const r=ranch(state), n=r?.shipping?.items?.[id] || 0;
+  if (!n) return {ok:false,reason:'상자에 그 물건이 없어.'};
+  delete r.shipping.items[id];
+  if (!Object.keys(r.shipping.items).length) delete r.shipping;
+  addItem(state,id,n);
+  return {ok:true,count:n};
 }
 
 // ------------------------------------------------------------------ 출하(되팔기) · 축산(번식)
@@ -912,5 +976,6 @@ export function ranchViewData(state) {
     codexCount:r.codex.length,
     codexTotal:RANCH_ALL_BREEDS.length,
     codex:r.codex,
+    shipping:shippingView(state),
   };
 }

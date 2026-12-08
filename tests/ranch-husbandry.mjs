@@ -69,10 +69,15 @@ test('출하: 새끼는 분양가의 절반, 어른은 8할에서 거둘 때마�
   assert.deepEqual(livestockValue(state,hen),{price:9,base:18,steps:0,baby:true});
   later(state,BABY_GROW_MIN);
   assert.equal(livestockValue(state,hen).price,14);
-  for (let i=1;i<=13;i++) {
+  // 어른이 된 순간 하나, 그 뒤 하루에 하나가 더 쌓여 첫 수확은 2번분이다. 거둔 번분마다 1할씩 오른다.
+  let harvested=0;
+  for (let i=1;i<=12;i++) {
     later(state,DAY_MIN);
-    assert.ok(harvestLivestock(state,hen.uid).ok);
-    assert.equal(livestockValue(state,hen).price,Math.floor(18*(8+Math.min(12,i))/10));
+    const r=harvestLivestock(state,hen.uid);
+    assert.ok(r.ok);
+    assert.equal(r.batches,i===1 ? 2 : 1);
+    harvested+=r.batches;
+    assert.equal(livestockValue(state,hen).price,Math.floor(18*(8+Math.min(12,harvested))/10));
   }
   assert.equal(livestockValue(state,hen).price,36);
   const coins=state.field.coins;

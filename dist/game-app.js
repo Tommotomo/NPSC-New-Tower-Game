@@ -81,7 +81,8 @@ import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed
 import {
   adoptLivestock, assignDutyPet, buyHay, claimExpedition, claimIncubation, equipHorseTack,
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
-  removeDutyPet, renameLivestock, startExpedition, startIncubation, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock} from './game/ranch.js';
+  removeDutyPet, renameLivestock, startExpedition, startIncubation, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
+import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
@@ -745,6 +746,17 @@ function syncMailCharCountUI(textarea) {
       showMailPanel();
     }
   }
+}
+
+// 목장 탭을 열 때 수거 시각이 지난 납품 상자를 정산한다(장면이 끝날 때도 정산된다).
+async function settleShippingIfDue() {
+  if (!playing() || state.pendingReply || designPreview) return;
+  if (!shippingView(state).due) return;
+  let shipped = null;
+  const ok = await update(next => { shipped = settleRanchShipping(next); });
+  if (!ok || !shipped) return;
+  show();
+  showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
 }
 
 async function syncMailIfNeeded() {
@@ -3966,7 +3978,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'ranch-sub' || action === 'ranch-codex-sp' || action === 'ranch-pet-toggle') {
-    if (action === 'ranch-sub') ranchSub = ['process','codex'].includes(id) ? id : 'crew';
+    if (action === 'ranch-sub') ranchSub = ['process','ship','codex'].includes(id) ? id : 'crew';
     else if (action === 'ranch-codex-sp') ranchCodex = id || 'chicken';
     else if (action === 'ranch-pet-toggle') {
       ranchPicked = ranchPicked.includes(id) ? ranchPicked.filter(x=>x!==id) : [...ranchPicked, id].slice(-4);
@@ -3985,6 +3997,7 @@ document.addEventListener('click',async event => {
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
+        void settleShippingIfDue();
       }
       yardTab = nextTab;
     }
@@ -4034,7 +4047,7 @@ document.addEventListener('click',async event => {
     'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=(RANCH_SPECIES[r.animal.species]?.facility || 'coop')+(r.animal.house===2 ? '2' : '');return '목장에 들임 · '+r.animal.name;},
     'ranch-feed':next=>{const r=feedLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '먹이를 나눠 줬다.';},
     'ranch-feed-all':next=>{const r=feedAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.fed+'마리에게 먹이를 줬다.';},
-    'ranch-harvest':next=>{const r=harvestLivestock(next,id);if (!r.ok) throw new Error(r.reason);return '생산품을 거뒀다.';},
+    'ranch-harvest':next=>{const r=harvestLivestock(next,id);if (!r.ok) throw new Error(r.reason);return r.batches>1 ? '쌓인 생산품 '+r.batches+'번분을 거뒀다.' : '생산품을 거뒀다.';},
     'ranch-harvest-all':next=>{const r=harvestAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.count+'마리의 생산품을 거뒀다.';},
     'ranch-tack':next=>{const r=equipHorseTack(next,id,button.dataset.kind);if (!r.ok) throw new Error(r.reason);return '마구를 장착했다.';},
     'ranch-incubate':next=>{const r=startIncubation(next);if (!r.ok) throw new Error(r.reason);return '부화기에 공룡·용 알을 넣었다.';},
@@ -4047,16 +4060,25 @@ document.addEventListener('click',async event => {
     'ranch-move':next=>{const r=moveLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=id;ranchFacility=ranchFacility.replace(/2$/u,'')+(r.house===2 ? '2' : '');return r.message;},
     'ranch-sell':next=>{const r=sellLivestock(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=null;return r.message;},
     'ranch-breed':next=>{const r=startBreeding(next,id,button.dataset.mate);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-ship':next=>{const r=shipRanchItem(next,id,button.dataset.count ? Number(button.dataset.count) : null);if (!r.ok) throw new Error(r.reason);return '납품 상자에 '+r.count+'개를 넣었다 · 수거 때 동화 '+r.coins+'닢';},
+    'ranch-ship-all':next=>{const r=shipAllRanchItems(next);if (!r.ok) throw new Error(r.reason);return '납품 상자에 목장 물건 '+r.count+'개를 넣었다 · 수거 때 동화 '+r.coins+'닢';},
+    'ranch-unship':next=>{const r=unshipRanchItem(next,id);if (!r.ok) throw new Error(r.reason);return '납품 상자에서 '+r.count+'개를 도로 꺼냈다.';},
     'ranch-breed-claim':next=>{const r=claimBreeding(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=id+(r.animal.house===2 ? '2' : '');return r.message;},
   }[action];
   if (yardChange) {
     let line = '';
-    const ok = await update(next => { line = yardChange(next) || ''; });
+    let shipped = null;
+    const ok = await update(next => {
+      // 목장 일을 하는 김에, 수거 시각이 지난 납품 상자를 먼저 정산한다.
+      if (action.startsWith('ranch-') && action !== 'ranch-unship') shipped = settleRanchShipping(next);
+      line = yardChange(next) || '';
+    });
     // 저장만으로는 창이 다시 그려지지 않는다. 바뀐 뒤뜰을 바로 보인다.
     if (ok) show();
     const dogAct = action === 'cat-feed-nest' ? animalEntry(state,id)?.species === 'dog'
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
     if (ok && line) showToast(action.startsWith('cat-') ? (dogAct ? '강아지 방' : '고양이 방') : '뒤뜰', line);
+    if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
     sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'yard-craft' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
     return;
   }
