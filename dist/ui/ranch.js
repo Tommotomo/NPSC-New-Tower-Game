@@ -2,7 +2,7 @@
 // 왼쪽: 시설별 552×336 방목장 그림(가축이 걸어 다닌다) + 시설 이동 · 가축 타일 · 부화기
 // 오른쪽: 고른 가축 양피지 카드 + 서브 탭 [당번 · 파견대 | 가공 · 분양 | 도감]
 import {escapeHTML as h} from './shared.js';
-import {animalIcon,catSprite} from './cats.js';
+import {animalIcon,catSprite,setAnimalPose} from './cats.js';
 import {CAT_FAMILIES} from '../game/cat-data.js';
 import {animalEntry,catDisplayName,josa} from '../game/cats.js';
 import {
@@ -48,21 +48,22 @@ export const RANCH_SCENES = Object.freeze({
   coop:{image:'ranch.png',
     land:[[240,146,520,312],[226,108,366,146]], pond:[[50,206,194,252],[74,252,160,286]],
     landSpots:[[272,184],[348,204],[424,190],[494,214],[304,252],[386,272],[462,258],[508,304],[262,304],[334,312],[300,134],[252,226]],
-    pondSpots:[[82,228],[132,240],[172,224],[110,268],[142,276]], dutySpot:[122,126]},
+    pondSpots:[[82,228],[132,240],[172,224],[110,268],[142,276]], dutySpot:[452,90], dutyDir:2},
   barn:{image:'ranch-barn.png',
     land:[[112,216,500,278]], pond:[],
     landSpots:[[120,218],[240,218],[360,218],[480,218],[112,274],[216,274],[336,274],[456,274]],
-    pondSpots:[], dutySpot:[24,206]},
+    pondSpots:[], dutySpot:[194,98], dutyDir:6},
   stable:{image:'ranch-stable.png',
     land:[[72,220,488,278]], pond:[],
-    landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[272,160]},
+    landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[298,88], dutyDir:6},
 });
 // 둘째 채의 맵: 첫째 채 그림을 좌우로 뒤집고 지붕을 푸르게 칠한 그림을 쓴다. 걸을 수 있는 자리도 같이 뒤집는다.
 const STAGE_W=552;
+const flipDir=dir=>dir===2 ? 6 : dir===6 ? 2 : dir;
 const mirrorScene=(scene,image)=>({image,
   land:scene.land.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),pond:scene.pond.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),
   landSpots:scene.landSpots.map(([x,y])=>[STAGE_W-x,y]),pondSpots:scene.pondSpots.map(([x,y])=>[STAGE_W-x,y]),
-  dutySpot:[STAGE_W-32-scene.dutySpot[0],scene.dutySpot[1]]});
+  dutySpot:[STAGE_W-32-scene.dutySpot[0],scene.dutySpot[1]], dutyDir:flipDir(scene.dutyDir ?? 0)});
 const ALL_SCENES=Object.freeze({...RANCH_SCENES,
   coop2:mirrorScene(RANCH_SCENES.coop,'ranch-2.png'),barn2:mirrorScene(RANCH_SCENES.barn,'ranch-barn-2.png')});
 export const ranchSceneOf=key=>ALL_SCENES[key] || null;
@@ -99,9 +100,22 @@ const cornerOf=(fx,fy,size,swim)=>swim ? [Math.round(fx-size/2),Math.round(fy-si
 // ------------------------------------------------------------------ 라이브 방목장 애니메이션
 const pastureLoops=new WeakMap();
 const pastureMotion=new WeakMap();
+const dutyMotion=new WeakMap();
 // 위치는 화면 갱신마다 보간하고 걷기 그림은 8fps로 넘긴다. 행동 결정은 기존 220ms 주기를 유지한다.
 const WALK_FRAME_MS=125, REST_FRAME_MS=220, BEHAVIOUR_MS=220;
 const WALK_SPEED={small:32,duck:32,barn:24,horse:40}; // 표시 픽셀/초
+const DUTY_POSES=['look','sleep','sit'];
+const initialDutyPose=(pid,zone)=>{
+  let h=0;
+  for (const ch of `${zone}:${pid}`) h=(h*31+ch.charCodeAt(0))>>>0;
+  return DUTY_POSES[h%DUTY_POSES.length];
+};
+const pickDutyPose=(prev='')=>{
+  const r=Math.random();
+  let next=r<0.46 ? 'look' : r<0.80 ? 'sleep' : 'sit';
+  if (next===prev) next=DUTY_POSES[(DUTY_POSES.indexOf(next)+1)%DUTY_POSES.length];
+  return next;
+};
 
 function setSpriteFrame(actor,row,col,flip=false) {
   const sp=actor.querySelector('.ranch-sprite');
@@ -216,6 +230,24 @@ function pastureTick(stage,elapsed) {
       if (actor.dataset[key]!==text) actor.dataset[key]=text;
     }
   }
+  // 구역 당번 멍냥이: 건물 앞에서 앞발 핥기(몸단장) · 웅크려 자기 · 앉아 쉬기를 자연스럽게 번갈아 한다.
+  for (const duty of stage.querySelectorAll('[data-ranch-duty]')) {
+    const sprite=duty.querySelector?.('.cat-sprite');
+    if (!sprite) continue;
+    let state=dutyMotion.get(duty);
+    if (!state) {
+      state={leftMs:4200+Math.floor(Math.random()*3800),pose:duty.dataset.dutyPose || 'look'};
+      dutyMotion.set(duty,state);
+    }
+    state.leftMs-=elapsed;
+    if (state.leftMs<=0) {
+      state.pose=pickDutyPose(state.pose);
+      state.leftMs=state.pose==='sleep' ? 5600+Math.floor(Math.random()*3600) : 3800+Math.floor(Math.random()*3200);
+      const dir=Number(duty.dataset.dutyDir) || 0;
+      setAnimalPose(sprite,state.pose,dir);
+      duty.dataset.dutyPose=state.pose;
+    }
+  }
 }
 
 export function startRanchPasture(doc=globalThis.document) {
@@ -289,9 +321,13 @@ export function syncRanchStage(cur,next) {
   }
   const actorsOf=stage=>new Map([...stage.querySelectorAll(':scope>[data-ranch-actor]')].map(el=>[el.dataset.ranchActor,el]));
   const curActors=actorsOf(cur), nextActors=actorsOf(next);
+  const findDuty=stage=>[...(stage.children || [])].find(el=>el.hasAttribute?.('data-ranch-duty')) || null;
+  const curDuty=findDuty(cur), nextDuty=findDuty(next);
+  const keepDuty=Boolean(curDuty && nextDuty && curDuty.dataset.ranchDuty===nextDuty.dataset.ranchDuty && curDuty.dataset.ranchDutyZone===nextDuty.dataset.ranchDutyZone);
   for (const [uid,el] of curActors) if (!nextActors.has(uid)) el.remove();
-  for (const el of [...cur.children]) if (!el.hasAttribute('data-ranch-actor')) el.remove();
+  for (const el of [...cur.children]) if (!el.hasAttribute('data-ranch-actor') && !(keepDuty && el===curDuty)) el.remove();
   for (const el of [...next.children]) {
+    if (keepDuty && el===nextDuty) { curDuty.title=el.title; continue; }
     const uid=el.dataset?.ranchActor;
     const old=uid ? curActors.get(uid) : null;
     if (!uid) { cur.append(el); continue; }
@@ -353,8 +389,10 @@ function pastureScene(state,view,facility,list,pickUid) {
     if (!chosen) return '';
     const {pid,entry}=chosen;
     const [x,y]=scene.dutySpot;
-    return `<span class="yard-duty-cat" data-ranch-duty="${h(pid)}" data-ranch-duty-zone="${h(zone)}" style="left:${x}px;top:${y}px;z-index:${y+32}" title="${h(catDisplayName(state,pid)+' · '+RANCH_FACILITIES[zone].label+' 당번 · '+CAT_FAMILIES[entry.family].label)}">
-      ${catSprite(entry.sheet,{size:32,pose:'sit'})}
+    const dir=scene.dutyDir ?? 0;
+    const initialPose=initialDutyPose(pid,zone);
+    return `<span class="yard-duty-cat" data-ranch-duty="${h(pid)}" data-ranch-duty-zone="${h(zone)}" data-duty-pose="${initialPose}" data-duty-dir="${dir}" style="left:${x}px;top:${y}px;z-index:${y+32}" title="${h(catDisplayName(state,pid)+' · '+RANCH_FACILITIES[zone].label+' 당번 · '+CAT_FAMILIES[entry.family].label)}">
+      ${catSprite(entry.sheet,{size:32,pose:initialPose,dir})}
       <span class="cat-nest-name">${h(catDisplayName(state,pid))}</span>
     </span>`;
   }).join('');

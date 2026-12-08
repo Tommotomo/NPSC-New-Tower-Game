@@ -73,7 +73,7 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, patchPetRoomSurface, startCatNest, syncPageCat} from './ui/cats.js';
-import {backyardWindowView, labZoneForFilter, patchYardSurface, resetGardenDutyPreview, yardNavBadge} from './ui/yard.js';
+import {backyardWindowView, labZoneForFilter, patchYardSurface, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, startResearch, waterAll, waterPlot} from './game/yard.js';
@@ -232,6 +232,7 @@ function preloadTypefaces() {
 }
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
+startGardenHelpers();
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
 // 마력석 합성대에 담아 둔 돌(식별자 셋까지). 화면 상태라 저장하지 않는다.

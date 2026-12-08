@@ -1,7 +1,7 @@
 // 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 목장 · 연구실 탭으로 나눈다.
 // A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
 import {escapeHTML as h} from './shared.js';
-import {animalIcon,catSprite,catWindowView} from './cats.js';
+import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {
@@ -19,10 +19,22 @@ const ART = './assets/yard/';
 // 흙밭에 밭 8칸(4×2)이 들어간다. 지금은 앞의 네 칸(왼쪽 두 줄)을 쓰고, 늘어나면 오른쪽 칸이 열린다.
 // 밭 한 칸은 고랑 흙 세 칸(48×16)이고, 작물 셋이 그 위에 선다.
 const BEDS = [[31,96],[85,96],[31,136],[85,136],[139,96],[193,96],[139,136],[193,136]];
-// 뒤뜰 일을 맡은 고양이가 앉는 자리(2배 좌표).
+// 뒤뜰 일을 맡은 고양이가 앉는 자리(2배 좌표)와 자기 풀밭 가장자리 산책 범위 [x, y, 기본방향, minX, maxX, minY, maxY].
 const DUTY_SPOTS = {
-  fetch:[10,212,6],lead:[512,212,2],hunter:[10,278,6],lap:[512,278,2],
+  fetch:[10,212,6,6,18,184,232],
+  lead:[512,212,2,504,516,184,232],
+  hunter:[10,278,6,6,18,264,304],
+  lap:[512,278,2,504,516,264,304],
 };
+const GARDEN_IDLE_POSES = ['look','sleep','sit'];
+const initialGardenPose = (id,family)=>{
+  let hash=0;
+  for (const ch of `${family}:${id}`) hash=(hash*31+ch.charCodeAt(0))>>>0;
+  return GARDEN_IDLE_POSES[hash%GARDEN_IDLE_POSES.length];
+};
+const gardenLoops = new WeakMap();
+const gardenMotion = new WeakMap();
+const GARDEN_WALK_SPEED = 18; // 표시 픽셀/초 (좁은 풀밭 가장자리라 느긋하게 걷는다)
 const gardenDutyPreviews = new Map();
 
 // 창을 새로 열 때만 다시 고른다. 게임의 당번 배치와 보너스는 손대지 않는 화면용 기록이다.
@@ -116,9 +128,107 @@ function gardenDutyPreview(state) {
 function dutyCats(state) {
   return gardenDutyPreview(state).map(({family,cat})=>{
     const [x,y,dir]=DUTY_SPOTS[family];
-    return `<span class="yard-duty-cat" data-pet-id="${h(cat.id)}" data-duty="${family}" style="left:${x}px;top:${y}px;z-index:${y}" title="${h(cat.name+' · '+DUTY_TEXT[family])}">
-      ${catSprite(cat.sheet,{size:32,pose:'sit',dir})}<span class="cat-nest-name">${h(cat.name)}</span></span>`;
+    const pose=initialGardenPose(cat.id,family);
+    return `<span class="yard-duty-cat" data-pet-id="${h(cat.id)}" data-duty="${family}" data-duty-pose="${pose}" data-duty-dir="${dir}" style="left:${x}px;top:${y}px;z-index:${y}" title="${h(cat.name+' · '+DUTY_TEXT[family])}">
+      ${catSprite(cat.sheet,{size:32,pose,dir})}<span class="cat-nest-name">${h(cat.name)}</span></span>`;
   }).join('');
+}
+
+function gardenTick(stage,elapsed) {
+  for (const el of stage.querySelectorAll('.yard-duty-cat[data-duty]')) {
+    const spot=DUTY_SPOTS[el.dataset.duty];
+    const sprite=el.querySelector?.('.cat-sprite');
+    if (!spot || !sprite) continue;
+    const [baseX,baseY,baseDir,minX,maxX,minY,maxY]=spot;
+    let m=gardenMotion.get(el);
+    if (!m) {
+      m={
+        x:baseX, y:baseY, dir:baseDir,
+        pose:el.dataset.dutyPose || 'look',
+        leftMs:2800+Math.floor(Math.random()*3600),
+        tx:baseX, ty:baseY,
+      };
+      gardenMotion.set(el,m);
+    }
+    if (m.pose==='walk') {
+      const dx=m.tx-m.x, dy=m.ty-m.y;
+      const dist=Math.hypot(dx,dy);
+      const step=GARDEN_WALK_SPEED*elapsed/1000;
+      if (dist<=step || m.leftMs<=0) {
+        m.x=m.tx; m.y=m.ty;
+        const r=Math.random();
+        m.pose=r<0.45 ? 'look' : r<0.78 ? 'sleep' : 'sit';
+        m.dir=baseDir;
+        m.leftMs=m.pose==='sleep' ? 5200+Math.floor(Math.random()*3600) : 3600+Math.floor(Math.random()*3000);
+        setAnimalPose(sprite,m.pose,m.dir);
+        el.dataset.dutyPose=m.pose;
+      } else {
+        m.x+=dx/dist*step;
+        m.y+=dy/dist*step;
+        m.leftMs-=elapsed;
+      }
+      const ox=Math.round(m.x)-baseX, oy=Math.round(m.y)-baseY;
+      const tr=ox || oy ? `translate(${ox}px, ${oy}px)` : '';
+      if (el.style.transform!==tr) el.style.transform=tr;
+      const z=String(Math.round(m.y));
+      if (el.style.zIndex!==z) el.style.zIndex=z;
+      continue;
+    }
+    m.leftMs-=elapsed;
+    if (m.leftMs<=0) {
+      const r=Math.random();
+      if (r<0.36) {
+        // 자기 풀밭 가장자리 안에서 짧게 아장아장 이동한다.
+        m.tx=minX+Math.round(Math.random()*(maxX-minX));
+        m.ty=minY+Math.round(Math.random()*(maxY-minY));
+        const dx=m.tx-m.x, dy=m.ty-m.y;
+        if (Math.hypot(dx,dy)>=6) {
+          m.pose='walk';
+          m.dir=Math.abs(dy)>=Math.abs(dx) ? (dy>0 ? 0 : 4) : (dx>0 ? 6 : 2);
+          m.leftMs=3200;
+          setAnimalPose(sprite,'walk',m.dir);
+          el.dataset.dutyPose='walk';
+          continue;
+        }
+      }
+      const next=r<0.62 ? 'look' : r<0.85 ? 'sleep' : 'sit';
+      m.pose=next===m.pose ? GARDEN_IDLE_POSES[(GARDEN_IDLE_POSES.indexOf(next)+1)%GARDEN_IDLE_POSES.length] : next;
+      m.dir=baseDir;
+      m.leftMs=m.pose==='sleep' ? 5200+Math.floor(Math.random()*3600) : 3600+Math.floor(Math.random()*3000);
+      setAnimalPose(sprite,m.pose,m.dir);
+      el.dataset.dutyPose=m.pose;
+    }
+  }
+}
+
+export function startGardenHelpers(doc=globalThis.document) {
+  if (!doc) return;
+  if (gardenLoops.has(doc)) return gardenLoops.get(doc);
+  const win=doc.defaultView || globalThis;
+  if (!win.requestAnimationFrame) return;
+  const reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let handle=null, previous=null, stopped=false;
+  const stop=()=>{
+    if (stopped) return;
+    stopped=true;
+    win.cancelAnimationFrame(handle);
+    gardenLoops.delete(doc);
+  };
+  const tick=now=>{
+    if (stopped) return;
+    const stage=doc.querySelector('.yard-garden-scene .cat-nest-stage');
+    if (doc.hidden || reduced?.matches || !stage?.isConnected || stage.closest?.('[hidden]')) {
+      previous=null;
+    } else {
+      const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
+      previous=now;
+      gardenTick(stage,elapsed);
+    }
+    handle=win.requestAnimationFrame(tick);
+  };
+  gardenLoops.set(doc,stop);
+  handle=win.requestAnimationFrame(tick);
+  return stop;
 }
 
 // 텃밭을 거드는 네 성향. 수치는 game/yard.js의 규칙과 같다(물 주기 +3시간, 제철 +6시간, 수확 1/4 덤, 하루 씨앗 1개).
@@ -285,7 +395,16 @@ export function patchYardSurface(surface,html) {
   // 장면: 칸 수가 같으면 바뀐 칸만, 다르면(말풍선이 생기는 등) 무대 안쪽만 바꾼다.
   const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
   if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
-  else if (curKids.length===nextKids.length) {
+  else if (room==='.yard-garden') {
+    const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
+    for (const el of curKids) if (!el.dataset?.petId || !nextKids.some(n=>n.dataset?.petId===el.dataset.petId)) el.remove();
+    for (const el of nextKids) {
+      const pid=el.dataset?.petId;
+      const old=pid ? curPets.get(pid) : null;
+      if (old && old.dataset.duty===el.dataset.duty) { old.title=el.title; continue; }
+      cur.stage.append(el);
+    }
+  } else if (curKids.length===nextKids.length) {
     curKids.forEach((kid,index)=>{ if (kid.outerHTML!==nextKids[index].outerHTML) kid.replaceWith(nextKids[index]); });
   } else cur.stage.replaceChildren(...nextKids);
   // 왼쪽 열의 나머지와 오른쪽 열, 탭 바 · 상태 띠.

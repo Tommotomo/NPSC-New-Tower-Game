@@ -25,6 +25,10 @@
 .yard-bed-flag[data-kind="wet"] { background: #d6ecf5; color: #345e80; border-color: #345e80; animation: none; }
 .yard-duty-cat { position: absolute; width: 32px; height: 32px; }
 .yard-duty-cat .cat-sprite { display: block; }
+.yard-duty-cat[data-duty-pose="sleep"]::after {
+  content: 'z'; position: absolute; right: -4px; top: -6px; font-size: 11px; font-weight: 700; color: #5a4128;
+  text-shadow: 0 1px 0 #f3e6cc; opacity: 0; animation: yard-doze 3600ms ease-in-out infinite; pointer-events: none;
+}
 
 .yard-notice {
   margin: 0; padding: 7px 10px; font-size: 11.5px; line-height: 1.5;
