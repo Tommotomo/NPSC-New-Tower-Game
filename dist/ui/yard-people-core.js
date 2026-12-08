@@ -9,9 +9,18 @@ const BLINK_EVERY = [2,4];                    // 대기 몇 바퀴마다 눈을 
 
 const between = ([lo,hi],rand)=>lo+rand()*(hi-lo);
 
-export function pickPlace(rand=Math.random,except=null) {
+export const TOGETHER_CHANCE = 0.15;           // 다른 사람과 같은 맵에 있게 될 확률
+
+// except: 지금 있는 곳(옮길 때는 반드시 다른 곳으로 간다). others: 다른 사람들이 있는 곳.
+// 보통은 다른 사람이 없는 맵을 고르고, 드물게(TOGETHER_CHANCE) 다른 사람이 있는 맵으로 간다.
+export function pickPlace(rand=Math.random,except=null,others=[]) {
   const pool=YARD_PLACES.filter(place=>place!==except);
-  return pool[Math.min(pool.length-1,Math.floor(rand()*pool.length))];
+  const any=list=>list[Math.min(list.length-1,Math.floor(rand()*list.length))];
+  const taken=pool.filter(place=>others.includes(place));
+  if (!taken.length) return any(pool);
+  const free=pool.filter(place=>!others.includes(place));
+  if (!free.length || rand()<TOGETHER_CHANCE) return any(taken);
+  return any(free);
 }
 
 // 누가 뒤뜰에 나타나는지. cast = {player:boolean, mate:이름|null}, entries = characters.json의 characters.
@@ -31,16 +40,16 @@ export function facingOf(dx,dy) {
   return {face:dy>0 ? 'front' : 'back',flip:false};
 }
 
-export function newPerson(id,now,rand=Math.random) {
-  return {id,place:pickPlace(rand),until:now+between(STAY_MS,rand),geo:null,x:null,y:null,
+export function newPerson(id,now,rand=Math.random,others=[]) {
+  return {id,place:pickPlace(rand,null,others),until:now+between(STAY_MS,rand),geo:null,x:null,y:null,
     mode:'idle',face:'front',flip:false,frame:0,frameMs:0,hold:between([600,2200],rand),
     blinkIn:Math.round(between(BLINK_EVERY,rand)),loops:0,path:[]};
 }
 
 // 보이지 않는 동안 머무는 시간이 끝났으면 다른 곳으로 옮긴다.
-export function relocate(person,now,rand=Math.random) {
+export function relocate(person,now,rand=Math.random,others=[]) {
   if (now<person.until) return false;
-  person.place=pickPlace(rand,person.place);
+  person.place=pickPlace(rand,person.place,others);
   person.until=now+between(STAY_MS,rand);
   person.geo=null; person.x=null; person.y=null; person.path=[];
   rest(person,rand);

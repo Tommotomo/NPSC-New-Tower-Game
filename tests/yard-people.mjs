@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {castIds,facingOf,newPerson,pickPlace,relocate,spriteCell,stepPerson,YARD_PLACES} from '../dist/ui/yard-people-core.js';
+import {castIds,facingOf,newPerson,pickPlace,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
 
 const config=JSON.parse(readFileSync(new URL('../dist/assets/yard/character/characters.json',import.meta.url),'utf8'));
 const anim=config.animations;
@@ -34,6 +34,33 @@ test('동거인 설정에 따라 나타나는 사람이 정해진다',()=>{
 test('장소는 고양이 방·강아지 방·목장 가운데 하나다',()=>{
   for (const r of [0,0.34,0.67,0.999]) assert.ok(YARD_PLACES.includes(pickPlace(()=>r)));
   for (const place of YARD_PLACES) assert.notEqual(pickPlace(()=>0,place),place);
+});
+
+test('두 사람은 보통 다른 맵에 있고 드물게만 같은 맵에 있다',()=>{
+  assert.equal(TOGETHER_CHANCE,0.15);
+  // 난수를 고정해 갈림길을 확인한다: 첫 값이 확률 판정, 다음 값이 후보 고르기.
+  assert.equal(pickPlace(seq([0.14,0]),null,['dog']),'dog');
+  assert.notEqual(pickPlace(seq([0.15,0]),null,['dog']),'dog');
+  assert.notEqual(pickPlace(seq([0.99,0.99]),null,['dog']),'dog');
+  // 옮길 때는 지금 있는 곳으로 돌아가지 않는다. 남은 곳이 상대가 있는 맵뿐이면 그리로 간다.
+  assert.equal(pickPlace(seq([0.5,0]),'cat',['dog']),'ranch');
+  assert.equal(pickPlace(seq([0.1,0]),'cat',['dog']),'dog');
+  assert.notEqual(pickPlace(seq([0.5,0.5]),'cat',['cat']),'cat');
+  // 여러 번 굴리면 같은 맵에 있는 비율이 15% 언저리다.
+  let n=20000, same=0, seed=12345;
+  const rand=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
+  for (let i=0;i<n;i++) {
+    const a=newPerson('player',0,rand), b=newPerson('npc-02',0,rand,[a.place]);
+    if (a.place===b.place) same++;
+  }
+  assert.ok(Math.abs(same/n-TOGETHER_CHANCE)<0.02,String(same/n));
+  let moved=0; same=0; let a=newPerson('player',0,rand), b=newPerson('npc-02',0,rand,[a.place]);
+  for (let i=0;i<n;i++) {
+    const who=i%2 ? a : b, other=i%2 ? b : a;
+    who.until=0; relocate(who,1,rand,[other.place]); moved++;
+    if (a.place===b.place) same++;
+  }
+  assert.ok(Math.abs(same/moved-TOGETHER_CHANCE)<0.03,String(same/moved));
 });
 
 test('걷는 방향이 시트의 줄과 뒤집기로 바뀐다',()=>{

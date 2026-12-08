@@ -93,11 +93,13 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
     previous=geo ? now : null;
     for (const id of ids) {
+      // 다른 사람이 있는 곳을 알려 주어, 보통은 서로 다른 맵에 있고 드물게만 같은 맵에서 만나게 한다.
+      const elsewhere=[...people.values()].filter(other=>other.id!==id).map(other=>other.place);
       let person=people.get(id);
-      if (!person) people.set(id,person=newPerson(id,now));
+      if (!person) people.set(id,person=newPerson(id,now,Math.random,elsewhere));
       if (!geo || geo.place!==person.place) {
         drop(id);
-        relocate(person,now);
+        relocate(person,now,Math.random,elsewhere);
         continue;
       }
       const entry=config.characters.find(item=>item.id===id);
