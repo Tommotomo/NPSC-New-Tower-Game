@@ -21,10 +21,10 @@ const ART = './assets/yard/';
 const BEDS = [[31,96],[85,96],[31,136],[85,136],[139,96],[193,96],[139,136],[193,136]];
 // 뒤뜰 일을 맡은 고양이가 앉는 자리(2배 좌표)와 자기 풀밭 가장자리 산책 범위 [x, y, 기본방향, minX, maxX, minY, maxY].
 const DUTY_SPOTS = {
-  fetch:[10,212,6,6,18,184,232],
-  lead:[512,212,2,504,516,184,232],
-  hunter:[10,278,6,6,18,264,304],
-  lap:[512,278,2,504,516,264,304],
+  fetch:[10,212,6,4,34,166,242],
+  lead:[512,212,2,492,518,166,242],
+  hunter:[10,278,6,4,34,254,318],
+  lap:[512,278,2,492,518,254,318],
 };
 const GARDEN_IDLE_POSES = ['look','sleep','sit'];
 const initialGardenPose = (id,family)=>{
@@ -34,7 +34,7 @@ const initialGardenPose = (id,family)=>{
 };
 const gardenLoops = new WeakMap();
 const gardenMotion = new WeakMap();
-const GARDEN_WALK_SPEED = 18; // 표시 픽셀/초 (좁은 풀밭 가장자리라 느긋하게 걷는다)
+const GARDEN_WALK_SPEED = 22; // 표시 픽셀/초
 const gardenDutyPreviews = new Map();
 
 // 창을 새로 열 때만 다시 고른다. 게임의 당번 배치와 보너스는 손대지 않는 화면용 기록이다.
@@ -145,7 +145,7 @@ function gardenTick(stage,elapsed) {
       m={
         x:baseX, y:baseY, dir:baseDir,
         pose:el.dataset.dutyPose || 'look',
-        leftMs:2800+Math.floor(Math.random()*3600),
+        leftMs:1800+Math.floor(Math.random()*2400),
         tx:baseX, ty:baseY,
       };
       gardenMotion.set(el,m);
@@ -157,9 +157,9 @@ function gardenTick(stage,elapsed) {
       if (dist<=step || m.leftMs<=0) {
         m.x=m.tx; m.y=m.ty;
         const r=Math.random();
-        m.pose=r<0.45 ? 'look' : r<0.78 ? 'sleep' : 'sit';
+        m.pose=r<0.46 ? 'look' : r<0.78 ? 'sleep' : 'sit';
         m.dir=baseDir;
-        m.leftMs=m.pose==='sleep' ? 5200+Math.floor(Math.random()*3600) : 3600+Math.floor(Math.random()*3000);
+        m.leftMs=m.pose==='sleep' ? 4200+Math.floor(Math.random()*2400) : 2400+Math.floor(Math.random()*2400);
         setAnimalPose(sprite,m.pose,m.dir);
         el.dataset.dutyPose=m.pose;
       } else {
@@ -177,24 +177,24 @@ function gardenTick(stage,elapsed) {
     m.leftMs-=elapsed;
     if (m.leftMs<=0) {
       const r=Math.random();
-      if (r<0.36) {
-        // 자기 풀밭 가장자리 안에서 짧게 아장아장 이동한다.
+      if (r<0.58) {
+        // 자기 풀밭 가장자리 안에서 상하좌우로 여유롭게 걸어다닌다.
         m.tx=minX+Math.round(Math.random()*(maxX-minX));
         m.ty=minY+Math.round(Math.random()*(maxY-minY));
         const dx=m.tx-m.x, dy=m.ty-m.y;
-        if (Math.hypot(dx,dy)>=6) {
+        if (Math.hypot(dx,dy)>=12) {
           m.pose='walk';
           m.dir=Math.abs(dy)>=Math.abs(dx) ? (dy>0 ? 0 : 4) : (dx>0 ? 6 : 2);
-          m.leftMs=3200;
+          m.leftMs=4200;
           setAnimalPose(sprite,'walk',m.dir);
           el.dataset.dutyPose='walk';
           continue;
         }
       }
-      const next=r<0.62 ? 'look' : r<0.85 ? 'sleep' : 'sit';
+      const next=r<0.74 ? 'look' : r<0.90 ? 'sleep' : 'sit';
       m.pose=next===m.pose ? GARDEN_IDLE_POSES[(GARDEN_IDLE_POSES.indexOf(next)+1)%GARDEN_IDLE_POSES.length] : next;
       m.dir=baseDir;
-      m.leftMs=m.pose==='sleep' ? 5200+Math.floor(Math.random()*3600) : 3600+Math.floor(Math.random()*3000);
+      m.leftMs=m.pose==='sleep' ? 4200+Math.floor(Math.random()*2400) : 2400+Math.floor(Math.random()*2400);
       setAnimalPose(sprite,m.pose,m.dir);
       el.dataset.dutyPose=m.pose;
     }

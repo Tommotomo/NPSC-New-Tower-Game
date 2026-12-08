@@ -48,22 +48,23 @@ export const RANCH_SCENES = Object.freeze({
   coop:{image:'ranch.png',
     land:[[240,146,520,312],[226,108,366,146]], pond:[[50,206,194,252],[74,252,160,286]],
     landSpots:[[272,184],[348,204],[424,190],[494,214],[304,252],[386,272],[462,258],[508,304],[262,304],[334,312],[300,134],[252,226]],
-    pondSpots:[[82,228],[132,240],[172,224],[110,268],[142,276]], dutySpot:[452,90], dutyDir:2},
+    pondSpots:[[82,228],[132,240],[172,224],[110,268],[142,276]], dutySpot:[452,90], dutyDir:2, dutyZone:[376,86,474,146]},
   barn:{image:'ranch-barn.png',
     land:[[112,216,500,278]], pond:[],
     landSpots:[[120,218],[240,218],[360,218],[480,218],[112,274],[216,274],[336,274],[456,274]],
-    pondSpots:[], dutySpot:[194,98], dutyDir:6},
+    pondSpots:[], dutySpot:[194,98], dutyDir:6, dutyZone:[180,94,384,162]},
   stable:{image:'ranch-stable.png',
     land:[[72,220,488,278]], pond:[],
-    landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[298,88], dutyDir:6},
+    landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[298,88], dutyDir:6, dutyZone:[274,78,468,98]},
 });
 // 둘째 채의 맵: 첫째 채 그림을 좌우로 뒤집고 지붕을 푸르게 칠한 그림을 쓴다. 걸을 수 있는 자리도 같이 뒤집는다.
 const STAGE_W=552;
 const flipDir=dir=>dir===2 ? 6 : dir===6 ? 2 : dir;
+const mirrorZone=([a,b,c,d])=>[STAGE_W-32-c,b,STAGE_W-32-a,d];
 const mirrorScene=(scene,image)=>({image,
   land:scene.land.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),pond:scene.pond.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),
   landSpots:scene.landSpots.map(([x,y])=>[STAGE_W-x,y]),pondSpots:scene.pondSpots.map(([x,y])=>[STAGE_W-x,y]),
-  dutySpot:[STAGE_W-32-scene.dutySpot[0],scene.dutySpot[1]], dutyDir:flipDir(scene.dutyDir ?? 0)});
+  dutySpot:[STAGE_W-32-scene.dutySpot[0],scene.dutySpot[1]], dutyDir:flipDir(scene.dutyDir ?? 0), dutyZone:mirrorZone(scene.dutyZone)});
 const ALL_SCENES=Object.freeze({...RANCH_SCENES,
   coop2:mirrorScene(RANCH_SCENES.coop,'ranch-2.png'),barn2:mirrorScene(RANCH_SCENES.barn,'ranch-barn-2.png')});
 export const ranchSceneOf=key=>ALL_SCENES[key] || null;
@@ -230,22 +231,66 @@ function pastureTick(stage,elapsed) {
       if (actor.dataset[key]!==text) actor.dataset[key]=text;
     }
   }
-  // 구역 당번 멍냥이: 건물 앞에서 앞발 핥기(몸단장) · 웅크려 자기 · 앉아 쉬기를 자연스럽게 번갈아 한다.
+  // 구역 당번 멍냥이: 건물 앞마당 근방을 상하좌우로 천천히 돌아다니다가 앞발 핥기/할딱이기 · 자기 · 앉아 쉬기를 번갈아 한다.
+  const [baseX,baseY]=scene.dutySpot;
+  const [minX,minY,maxX,maxY]=scene.dutyZone || [baseX-24,baseY-12,baseX+24,baseY+18];
+  const DUTY_WALK_SPEED=24;
   for (const duty of stage.querySelectorAll('[data-ranch-duty]')) {
     const sprite=duty.querySelector?.('.cat-sprite');
     if (!sprite) continue;
-    let state=dutyMotion.get(duty);
-    if (!state) {
-      state={leftMs:4200+Math.floor(Math.random()*3800),pose:duty.dataset.dutyPose || 'look'};
-      dutyMotion.set(duty,state);
+    let st=dutyMotion.get(duty);
+    if (!st) {
+      st={
+        x:baseX, y:baseY, dir:Number(duty.dataset.dutyDir) || 6,
+        pose:duty.dataset.dutyPose || 'look',
+        leftMs:2200+Math.floor(Math.random()*2400),
+        tx:baseX, ty:baseY,
+      };
+      dutyMotion.set(duty,st);
     }
-    state.leftMs-=elapsed;
-    if (state.leftMs<=0) {
-      state.pose=pickDutyPose(state.pose);
-      state.leftMs=state.pose==='sleep' ? 5600+Math.floor(Math.random()*3600) : 3800+Math.floor(Math.random()*3200);
-      const dir=Number(duty.dataset.dutyDir) || 0;
-      setAnimalPose(sprite,state.pose,dir);
-      duty.dataset.dutyPose=state.pose;
+    if (st.pose==='walk') {
+      const dx=st.tx-st.x, dy=st.ty-st.y;
+      const dist=Math.hypot(dx,dy);
+      const step=DUTY_WALK_SPEED*elapsed/1000;
+      if (dist<=step || st.leftMs<=0) {
+        st.x=st.tx; st.y=st.ty;
+        st.pose=pickDutyPose(st.pose);
+        st.dir=st.dir===2 || st.dir===6 ? st.dir : (Number(duty.dataset.dutyDir) || 6);
+        st.leftMs=st.pose==='sleep' ? 4600+Math.floor(Math.random()*2600) : 2600+Math.floor(Math.random()*2400);
+        setAnimalPose(sprite,st.pose,st.dir);
+        duty.dataset.dutyPose=st.pose;
+      } else {
+        st.x+=dx/dist*step;
+        st.y+=dy/dist*step;
+        st.leftMs-=elapsed;
+      }
+      const ox=Math.round(st.x)-baseX, oy=Math.round(st.y)-baseY;
+      const tr=ox || oy ? `translate(${ox}px, ${oy}px)` : '';
+      if (duty.style.transform!==tr) duty.style.transform=tr;
+      const z=String(Math.round(st.y)+32);
+      if (duty.style.zIndex!==z) duty.style.zIndex=z;
+      continue;
+    }
+    st.leftMs-=elapsed;
+    if (st.leftMs<=0) {
+      if (Math.random()<0.58) {
+        st.tx=minX+Math.round(Math.random()*(maxX-minX));
+        st.ty=minY+Math.round(Math.random()*(maxY-minY));
+        const dx=st.tx-st.x, dy=st.ty-st.y;
+        if (Math.hypot(dx,dy)>=14) {
+          st.pose='walk';
+          st.dir=Math.abs(dx)>=Math.abs(dy) ? (dx>0 ? 6 : 2) : (dy>0 ? 0 : 4);
+          st.leftMs=4800;
+          setAnimalPose(sprite,'walk',st.dir);
+          duty.dataset.dutyPose='walk';
+          continue;
+        }
+      }
+      st.pose=pickDutyPose(st.pose);
+      st.dir=st.dir===2 || st.dir===6 ? st.dir : (Number(duty.dataset.dutyDir) || 6);
+      st.leftMs=st.pose==='sleep' ? 4600+Math.floor(Math.random()*2600) : 2600+Math.floor(Math.random()*2400);
+      setAnimalPose(sprite,st.pose,st.dir);
+      duty.dataset.dutyPose=st.pose;
     }
   }
 }
