@@ -65,6 +65,10 @@ html[data-layout-width="narrow"] #game .topinner[data-in-play="1"] .mp-box { --m
 }
 #game .mp-panel button:hover, #game .mp-panel button:focus-visible { color:var(--mp-em-hi); }
 #game .mp-panel button:focus-visible, #game .mp-panel .mp-line:focus-visible { outline:1px solid var(--mp-em); outline-offset:1px; }
+#game .mp-panel .mp-mode { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--mp-ls); }
+#game .mp-panel .mp-mode-btn { height:26px; padding:0 6px; font-size:11px; color:var(--mp-t2); background:transparent; }
+#game .mp-panel .mp-mode-btn + .mp-mode-btn { border-left:1px solid var(--mp-ls); }
+#game .mp-panel .mp-mode-btn.is-on, #game .mp-panel .mp-mode-btn[aria-pressed="true"] { background:rgba(255,110,32,.16); color:var(--mp-em-hi); font-weight:700; }
 #game .mp-panel .mp-row { display:flex; align-items:baseline; gap:10px; }
 #game .mp-panel .mp-title { flex:1; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #game .mp-panel .mp-time { font-size:10.5px; color:var(--mp-t3); font-variant-numeric:tabular-nums; }

@@ -52,7 +52,7 @@ import {bindMapPanning, chartedPlace, findMapMatch, mapTravelPlan, routeButtonLa
 import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, replyTelemetry, telemetryPhase} from './ui/reply-controls.js';
 import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
-import {initMusicPlayer, musicBoxHTML} from './ui/music-player.js';
+import {getMusicMode, initMusicPlayer, musicBoxHTML, setMusicMode, syncMusicPlace} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
@@ -1645,6 +1645,7 @@ function renderGame() {
   }
   if (!playing()) {
     syncPageCat(null);
+    syncMusicPlace(null);
     if (campaignPrompt && !creating) content.innerHTML = campaignStartView(state,{legacy:campaignPrompt.legacy});
     else content.innerHTML = createView({form:creationDraft,modelStatus:modelClient.status}) +
       (state ? '<div class="slots">' + btn('진행 중인 등반으로','cancel-new','arrow-left','link-btn') + '</div>' : '');
@@ -1652,6 +1653,7 @@ function renderGame() {
     return;
   }
   showPlay(sceneScroll);
+  syncMusicPlace(state.place);
   noticeMailArrivals();
   syncPageCat(state);
   if (sidebarMode()) renderRightHud();
@@ -3114,6 +3116,19 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'toggle-sfx') {toggleSfx(button); return;}
+  if (action === 'set-music-mode') {
+    const mode = setMusicMode(id);
+    sfx.play('click');
+    for (const btnEl of peek.querySelectorAll('[data-act="set-music-mode"]')) {
+      const on = btnEl.dataset.id === mode;
+      btnEl.classList.toggle('secondary', !on);
+      btnEl.setAttribute('aria-pressed', String(on));
+    }
+    const label = mode === 'town' ? '마을에 따라 틀기' : '플레이리스트 틀기';
+    showToast('BGM', `배경 음악: ${label}`);
+    announce(`배경 음악: ${label}`);
+    return;
+  }
   if (action === 'test-sfx') {
     sfx.play(id, {
       itemId: button.dataset.itemId,

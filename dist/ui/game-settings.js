@@ -10,6 +10,7 @@ import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-ma
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
+import {getMusicMode, MUSIC_MODES} from './music-player.js';
 import {shortcutSettingsCards} from './shortcuts.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
 import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
@@ -42,6 +43,18 @@ const combatSfxPreviews = [
   ['levelUp', '레벨업', 'data-milestone="true"'],
   ['jobAdvance', '전직 · 각성', 'data-stage="3"'],
 ];
+
+function bgmSettingsSection(musicMode) {
+  const mode = musicMode === 'playlist' ? 'playlist' : 'town';
+  const buttons = MUSIC_MODES.map(option => {
+    const selected = option.id === mode;
+    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} bgm-mode-btn" data-act="set-music-mode" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
+  }).join('');
+  return `<section class="bgm-settings-section"><h3>배경 음악</h3>
+    <p>기본 플레이리스트를 순서대로 들을지, 이동하는 마을과 탑 던전에 맞춰 배경 음악을 페이드인으로 바꿀지 고를 수 있어.</p>
+    <div class="settings-actions" role="group" aria-label="배경 음악 재생 방식">${buttons}</div>
+  </section>`;
+}
 
 function sfxSettingsSection(audio) {
   const enabled = Boolean(audio?.enabled);
@@ -241,7 +254,7 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
   </section>`;
 }
 
-export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
+export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
   if (editDraft && state) {
@@ -263,6 +276,7 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-general" aria-labelledby="settings-drawer-tab-general" data-settings-panel="general"${selected === 'general' ? '' : ' hidden'}>
       ${worldClockSettings(state,{busy,preview})}
       <div class="settings-card">${displaySettingsSection(displaySettings,visualTheme,accentTheme)}</div>
+      <div class="settings-card">${bgmSettingsSection(musicMode)}</div>
       <div class="settings-card">${sfxSettingsSection(sfxSettings)}</div>
       ${guideLink}
     </div>

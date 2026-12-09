@@ -9,3 +9,29 @@ export const MUSIC_TRACKS = Object.freeze([
   {id: 'the-moonlit-edge-of-the-abyss', title: 'The Moonlit Edge of the Abyss', file: './assets/music/06-the-moonlit-edge-of-the-abyss.mp3'},
   {id: 'an-old-grimoire', title: 'An Old Grimoire', file: './assets/music/07-an-old-grimoire.mp3'},
 ]);
+
+// 마을 · 던전별 배경 음악 (옵션에서 「마을에 따라 틀기」 선택 시 장소 이동에 맞춰 페이드인 재생).
+export const TOWN_BGM_TRACKS = Object.freeze({
+  bellgate: Object.freeze({id: 'town-bellgate', place: 'bellgate', title: '종문성 · Snowy Village 2', file: './assets/music/town-bellgate.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  orchardfold: Object.freeze({id: 'town-orchardfold', place: 'orchardfold', title: '사과울 · Harvest 2', file: './assets/music/town-orchardfold.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  fourways: Object.freeze({id: 'town-fourways', place: 'fourways', title: '네갈래 · 2つのヴァイオリン', file: './assets/music/town-fourways.mp3', credit: '甘茶の音楽工房'}),
+  sunveil: Object.freeze({id: 'town-sunveil', place: 'sunveil', title: '해가림 · 南十字星', file: './assets/music/town-sunveil.mp3', credit: '甘茶の音楽工房'}),
+  charwood: Object.freeze({id: 'town-charwood', place: 'charwood', title: '숯메 · 篝火', file: './assets/music/town-charwood.mp3', credit: '甘茶の音楽工房'}),
+  sumbi: Object.freeze({id: 'town-sumbi', place: 'sumbi', title: '숨비곶 · Cerulean Relics', file: './assets/music/town-sumbi.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  cloudanchor: Object.freeze({id: 'town-cloudanchor', place: 'cloudanchor', title: '구름닻 · Whistling Winds', file: './assets/music/town-cloudanchor.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  scalemere: Object.freeze({id: 'town-scalemere', place: 'scalemere', title: '비늘못 · あの日描いた夢', file: './assets/music/town-scalemere.mp3', credit: '甘茶の音楽工房'}),
+  snowcrest: Object.freeze({id: 'town-snowcrest', place: 'snowcrest', title: '눈마루 · 聖夜', file: './assets/music/town-snowcrest.mp3', credit: '甘茶の音楽工房'}),
+  glowmarsh: Object.freeze({id: 'town-glowmarsh', place: 'glowmarsh', title: '반딧늪 · 蛍舞う空', file: './assets/music/town-glowmarsh.mp3', credit: '甘茶の音楽工房'}),
+  feverbloom: Object.freeze({id: 'town-feverbloom', place: 'feverbloom', title: '열꽃성 · 星空と桜', file: './assets/music/town-feverbloom.mp3', credit: '甘茶の音楽工房'}),
+  redforge: Object.freeze({id: 'town-redforge', place: 'redforge', title: '노을쇠 · いぶし銀の酒場', file: './assets/music/town-redforge.mp3', credit: 'alaki paca / OpenTracks'}),
+  sailport: Object.freeze({id: 'town-sailport', place: 'sailport', title: '돛나루 · 届かない想い', file: './assets/music/town-sailport.mp3', credit: '甘茶の音楽工房'}),
+  floodgarden: Object.freeze({id: 'town-floodgarden', place: 'floodgarden', title: '물버들뜰 · 森を流れる川', file: './assets/music/town-floodgarden.mp3', credit: '甘茶の音楽工房'}),
+  tower: Object.freeze({id: 'town-tower', place: 'tower0', title: '문턱도시 · Dungeon Tower', file: './assets/music/town-tower.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+});
+
+export function townTrackForPlace(placeId) {
+  if (!placeId || typeof placeId !== 'string') return null;
+  if (TOWN_BGM_TRACKS[placeId]) return TOWN_BGM_TRACKS[placeId];
+  if (placeId === 'forestEntrance' || /^tower\d+$/u.test(placeId)) return TOWN_BGM_TRACKS.tower;
+  return null;
+}

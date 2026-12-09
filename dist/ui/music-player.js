@@ -6,17 +6,23 @@
 //
 // 보호된 배포(비밀번호 문)는 서비스 워커가 파일을 통째로 풀어 주고 범위 요청을 받지 않는다. 일부 브라우저는
 // 그런 응답으로 소리를 틀지 않으므로, 곡 파일을 fetch로 받아 blob 주소로 튼다(되감기·건너뛰기도 된다).
-import {MUSIC_TRACKS} from './music-tracks.js';
+import {MUSIC_TRACKS, townTrackForPlace} from './music-tracks.js';
 
 export const MUSIC_PREFS_KEY = 'npsc:tower:bgm:v1';
-const KEEP_BLOBS = 2;
+export const MUSIC_MODES = Object.freeze([
+  Object.freeze({id: 'playlist', label: '플레이리스트 틀기'}),
+  Object.freeze({id: 'town', label: '마을에 따라 틀기'}),
+]);
+const KEEP_BLOBS = 4;
+const DEFAULT_FADE_IN_MS = 1200;
+const DEFAULT_FADE_OUT_MS = 320;
 
 const h = value => String(value ?? '').replace(/[&<>"']/gu, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 // ------------------------------------------------------------------ 저장 · 계산 (DOM 없이 시험할 수 있는 부분)
 
 export function defaultMusicPrefs(tracks = MUSIC_TRACKS) {
-  return {track: tracks[0]?.id || null, volume: 60, muted: false, repeatOne: false, paused: false};
+  return {track: tracks[0]?.id || null, volume: 60, muted: false, repeatOne: false, paused: false, mode: 'town'};
 }
 
 export function readMusicPrefs(storage, tracks = MUSIC_TRACKS) {
@@ -30,6 +36,7 @@ export function readMusicPrefs(storage, tracks = MUSIC_TRACKS) {
     muted: raw.muted === true,
     repeatOne: raw.repeatOne === true,
     paused: raw.paused === true,
+    mode: raw.mode === 'playlist' || raw.mode === 'town' ? raw.mode : base.mode,
   };
 }
 
@@ -94,8 +101,10 @@ export function musicBoxHTML() {
 // ------------------------------------------------------------------ 재생 창 (한 번 만들고 부분만 고친다: 음량을 끄는 중에 다시 그리지 않도록)
 
 function panelHTML(tracks) {
+  const modes = MUSIC_MODES.map(m => `<button type="button" class="mp-mode-btn" data-music="mode" data-mode="${h(m.id)}" aria-pressed="false">${h(m.label)}</button>`).join('');
   const list = tracks.map((t, i) => `<li><button type="button" class="mp-trk" data-music="pick" data-index="${i}"><span class="mp-no">${String(i + 1).padStart(2, '0')}</span><span class="mp-name">${h(t.title)}</span><i class="mp-dot" aria-hidden="true"></i></button></li>`).join('');
-  return `<div class="mp-row"><span class="mp-title" data-mp="title"></span><span class="mp-time" data-mp="time">0:00 / 0:00</span></div>
+  return `<div class="mp-mode" role="group" aria-label="배경 음악 재생 방식">${modes}</div>
+  <div class="mp-row"><span class="mp-title" data-mp="title"></span><span class="mp-time" data-mp="time">0:00 / 0:00</span></div>
   <div class="mp-line" data-music="seek" role="slider" tabindex="0" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-mp="line"><i data-mp="progress"></i></div>
   <div class="mp-ctrl">
     <button type="button" class="mp-ib mp-rep" data-music="repeat" aria-label="한 곡 반복" aria-pressed="false" title="한 곡 반복">${ICON.repeat(15)}<b aria-hidden="true">1</b></button>
@@ -119,11 +128,15 @@ export function createMusicPlayer({
   fetchImpl = globalThis.fetch?.bind(globalThis),
   AudioCtor = globalThis.Audio,
   autoplay = true,
+  placeResolver = townTrackForPlace,
+  fadeInMs = DEFAULT_FADE_IN_MS,
+  fadeOutMs = DEFAULT_FADE_OUT_MS,
 } = {}) {
   const prefs = readMusicPrefs(storage, tracks);
   const st = {
     ...prefs,
     index: Math.max(0, tracks.findIndex(t => t.id === prefs.track)),
+    place: null,
     status: 'idle',
     open: false,
     time: 0,
@@ -139,11 +152,76 @@ export function createMusicPlayer({
   let unlockArmed = false;
   let panel = null;
   let seeking = false;
+  let fadeTimer = null;
+  let fadeResolve = null;
 
-  const save = () => writeMusicPrefs(storage, {track: tracks[st.index]?.id || null, volume: st.volume, muted: st.muted, repeatOne: st.repeatOne, paused: st.paused});
+  const currentTownTrack = () => (st.mode === 'town' ? placeResolver(st.place) : null);
+  const activeTrack = () => currentTownTrack() || tracks[st.index] || null;
+  const isTownActive = () => Boolean(currentTownTrack());
+  const targetVolume = () => st.volume / 100;
 
-  async function sourceFor(index) {
-    const track = tracks[index];
+  const save = () => writeMusicPrefs(storage, {
+    track: tracks[st.index]?.id || null,
+    volume: st.volume,
+    muted: st.muted,
+    repeatOne: st.repeatOne,
+    paused: st.paused,
+    mode: st.mode,
+  });
+
+  function cancelFade() {
+    if (fadeTimer !== null) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+    if (fadeResolve) {
+      const done = fadeResolve;
+      fadeResolve = null;
+      done();
+    }
+  }
+
+  function startFadeIn() {
+    cancelFade();
+    if (fadeInMs <= 0 || st.muted || st.volume <= 0) {
+      audio.volume = targetVolume();
+      return;
+    }
+    const start = Date.now();
+    audio.volume = 0;
+    fadeTimer = setInterval(() => {
+      const progress = Math.min(1, (Date.now() - start) / fadeInMs);
+      audio.volume = Math.max(0, Math.min(1, targetVolume() * progress));
+      if (progress >= 1) {
+        clearInterval(fadeTimer);
+        fadeTimer = null;
+      }
+    }, 30);
+  }
+
+  function fadeOut() {
+    cancelFade();
+    const from = Number.isFinite(audio.volume) ? audio.volume : targetVolume();
+    if (fadeOutMs <= 0 || st.muted || from <= 0.005 || audio.paused) {
+      return Promise.resolve();
+    }
+    return new Promise(resolve => {
+      fadeResolve = resolve;
+      const start = Date.now();
+      fadeTimer = setInterval(() => {
+        const progress = Math.min(1, (Date.now() - start) / fadeOutMs);
+        audio.volume = Math.max(0, from * (1 - progress));
+        if (progress >= 1) {
+          clearInterval(fadeTimer);
+          fadeTimer = null;
+          fadeResolve = null;
+          resolve();
+        }
+      }, 25);
+    });
+  }
+
+  async function sourceFor(track) {
     if (blobs.has(track.id)) return blobs.get(track.id);
     let url = track.file;
     if (fetchImpl && globalThis.URL?.createObjectURL) {
@@ -152,7 +230,7 @@ export function createMusicPlayer({
       url = URL.createObjectURL(await response.blob());
     }
     blobs.set(track.id, url);
-    // 최근 두 곡만 들고 있는다.
+    // 최근 몇 곡만 들고 있는다.
     while (blobs.size > KEEP_BLOBS) {
       const [oldId, oldUrl] = blobs.entries().next().value;
       if (oldId === track.id) break;
@@ -167,32 +245,43 @@ export function createMusicPlayer({
     refresh();
   }
 
-  async function play() {
-    if (!tracks.length) return;
+  async function play({fadeIn = false} = {}) {
+    const track = activeTrack();
+    if (!track) return;
     const token = ++loadToken;
-    const track = tracks[st.index];
+    cancelFade();
+    audio.loop = isTownActive() ? true : st.repeatOne;
     try {
-      if (audio.dataset?.track !== track.id || !audio.src) {
+      const changed = audio.dataset?.track !== track.id || !audio.src;
+      if (changed) {
         setStatus('loading');
-        const src = await sourceFor(st.index);
+        const src = await sourceFor(track);
         if (token !== loadToken) return;
         audio.src = src;
         if (audio.dataset) audio.dataset.track = track.id;
         st.time = 0;
         st.duration = 0;
       }
+      if (fadeIn && fadeInMs > 0 && !st.muted && st.volume > 0) {
+        audio.volume = 0;
+      } else {
+        audio.volume = targetVolume();
+      }
       await audio.play();
       if (token !== loadToken) return;
+      if (fadeIn) startFadeIn();
       setStatus('playing');
       mediaSession();
     } catch (error) {
       if (token !== loadToken) return;
       if (error?.name === 'NotAllowedError') {
+        audio.volume = targetVolume();
         setStatus('blocked');
         armUnlock();
       } else if (error?.name === 'AbortError') {
         // 곡을 빨리 넘기면 앞의 재생 약속이 끊긴다. 다음 재생이 상태를 정한다.
       } else {
+        audio.volume = targetVolume();
         blobs.delete(track.id);
         if (audio.dataset) delete audio.dataset.track;
         setStatus('error');
@@ -202,7 +291,9 @@ export function createMusicPlayer({
 
   function pause() {
     loadToken++;
+    cancelFade();
     audio.pause();
+    audio.volume = targetVolume();
     setStatus('paused');
   }
 
@@ -214,15 +305,79 @@ export function createMusicPlayer({
     } else {
       st.paused = false;
       save();
-      void play();
+      void play({fadeIn: isTownActive()});
+    }
+  }
+
+  async function transitionToActive({fadeIn = true} = {}) {
+    const token = ++loadToken;
+    const wasActive = st.status === 'playing' || st.status === 'loading';
+    if (wasActive) {
+      await fadeOut();
+      if (token !== loadToken) return;
+    }
+    audio.pause();
+    if (audio.dataset) delete audio.dataset.track;
+    st.time = 0;
+    st.duration = 0;
+    audio.loop = isTownActive() ? true : st.repeatOne;
+    if (!st.paused && (wasActive || st.status === 'idle')) {
+      void play({fadeIn});
+    } else {
+      refresh();
+    }
+  }
+
+  function setPlace(placeId) {
+    const nextPlace = placeId || null;
+    if (st.place === nextPlace) return;
+    const prevTrack = activeTrack();
+    st.place = nextPlace;
+    const nextTrack = activeTrack();
+    if (st.mode !== 'town') return;
+    if (prevTrack?.id === nextTrack?.id) return;
+    if (st.paused || st.status === 'blocked') {
+      if (audio.dataset) delete audio.dataset.track;
+      st.time = 0;
+      st.duration = 0;
+      refresh();
+      return;
+    }
+    void transitionToActive({fadeIn: true});
+  }
+
+  function setMode(mode) {
+    const nextMode = mode === 'playlist' ? 'playlist' : 'town';
+    if (st.mode === nextMode) return;
+    const prevTrack = activeTrack();
+    st.mode = nextMode;
+    save();
+    audio.loop = isTownActive() ? true : st.repeatOne;
+    const nextTrack = activeTrack();
+    if (prevTrack?.id !== nextTrack?.id) {
+      if (st.paused || st.status === 'blocked') {
+        if (audio.dataset) delete audio.dataset.track;
+        st.time = 0;
+        st.duration = 0;
+        refresh();
+      } else {
+        void transitionToActive({fadeIn: true});
+      }
+    } else {
+      refresh();
     }
   }
 
   function select(index, {start = true} = {}) {
+    if (st.mode === 'town' && isTownActive()) {
+      st.mode = 'playlist';
+    }
     st.index = nextTrackIndex(index, 0, tracks.length);
     st.time = 0;
     st.duration = 0;
+    cancelFade();
     audio.pause();
+    audio.volume = targetVolume();
     if (audio.dataset) delete audio.dataset.track;
     save();
     if (start) {
@@ -233,6 +388,12 @@ export function createMusicPlayer({
   }
 
   function step(delta) {
+    if (st.mode === 'town' && isTownActive()) {
+      st.mode = 'playlist';
+      save();
+      select(st.index);
+      return;
+    }
     if (delta < 0 && audio.currentTime > 3) {
       audio.currentTime = 0;
       return;
@@ -242,7 +403,7 @@ export function createMusicPlayer({
 
   function setVolume(value) {
     st.volume = Math.min(100, Math.max(0, Math.round(Number(value) || 0)));
-    audio.volume = st.volume / 100;
+    if (fadeTimer === null) audio.volume = st.volume / 100;
     if (st.volume > 0 && st.muted) {
       st.muted = false;
       audio.muted = false;
@@ -260,7 +421,7 @@ export function createMusicPlayer({
 
   function toggleRepeat() {
     st.repeatOne = !st.repeatOne;
-    audio.loop = st.repeatOne;
+    audio.loop = isTownActive() ? true : st.repeatOne;
     save();
     refresh();
   }
@@ -274,7 +435,7 @@ export function createMusicPlayer({
       doc.removeEventListener('pointerdown', unlock, true);
       doc.removeEventListener('keydown', unlock, true);
       unlockArmed = false;
-      if (st.status === 'blocked' && !st.paused) void play();
+      if (st.status === 'blocked' && !st.paused) void play({fadeIn: isTownActive()});
     };
     doc.addEventListener('pointerdown', unlock, true);
     doc.addEventListener('keydown', unlock, true);
@@ -282,9 +443,10 @@ export function createMusicPlayer({
 
   function mediaSession() {
     const ms = globalThis.navigator?.mediaSession;
-    if (!ms || typeof globalThis.MediaMetadata !== 'function') return;
+    const track = activeTrack();
+    if (!ms || !track || typeof globalThis.MediaMetadata !== 'function') return;
     try {
-      ms.metadata = new MediaMetadata({title: tracks[st.index].title, artist: 'NPSC 탑 등반', album: '배경 음악'});
+      ms.metadata = new MediaMetadata({title: track.title, artist: 'NPSC 탑 등반', album: '배경 음악'});
       ms.setActionHandler('play', () => { if (st.status !== 'playing') toggle(); });
       ms.setActionHandler('pause', () => { if (st.status === 'playing') toggle(); });
       ms.setActionHandler('previoustrack', () => step(-1));
@@ -358,8 +520,13 @@ export function createMusicPlayer({
     const vol = panel.querySelector('[data-mp="volume"]');
     if (!keepVolume) vol.value = String(v.volume);
     vol.style.setProperty('--mp-vol', `${v.muted ? 0 : v.volume}%`);
+    panel.querySelectorAll('[data-music="mode"]').forEach(btn => {
+      const on = btn.dataset.mode === v.mode;
+      btn.setAttribute('aria-pressed', String(on));
+      btn.classList.toggle('is-on', on);
+    });
     panel.querySelectorAll('.mp-trk').forEach((btn, i) => {
-      const current = i === st.index;
+      const current = !v.townTrack && i === st.index;
       btn.classList.toggle('is-on', current);
       btn.classList.toggle('is-playing', current && playing && !v.muted);
       if (current) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
@@ -376,11 +543,17 @@ export function createMusicPlayer({
   }
 
   function view() {
+    const active = activeTrack();
+    const townTrack = currentTownTrack();
     return {
       status: st.status,
       open: st.open,
-      title: tracks[st.index]?.title || '',
+      title: active?.title || '',
+      trackId: active?.id || null,
       index: st.index,
+      mode: st.mode,
+      place: st.place,
+      townTrack: townTrack?.id || null,
       volume: st.volume,
       muted: st.muted,
       repeatOne: st.repeatOne,
@@ -400,7 +573,14 @@ export function createMusicPlayer({
   audio.addEventListener('timeupdate', () => { if (!seeking) { st.time = audio.currentTime; updateTime(); } });
   audio.addEventListener('loadedmetadata', () => { st.duration = audio.duration; updateTime(); });
   audio.addEventListener('durationchange', () => { st.duration = audio.duration; updateTime(); });
-  audio.addEventListener('ended', () => { if (!st.repeatOne) select(nextTrackIndex(st.index, 1, tracks.length)); });
+  audio.addEventListener('ended', () => {
+    if (isTownActive()) {
+      audio.currentTime = 0;
+      void play();
+      return;
+    }
+    if (!st.repeatOne) select(nextTrackIndex(st.index, 1, tracks.length));
+  });
   audio.addEventListener('pause', () => { if (st.status === 'playing' && !audio.ended) setStatus('paused'); });
   audio.addEventListener('play', () => { if (st.status === 'paused') setStatus('playing'); });
 
@@ -418,6 +598,7 @@ export function createMusicPlayer({
       else if (act === 'open') setOpen(!st.open);
       else if (act === 'repeat') toggleRepeat();
       else if (act === 'mute') toggleMute();
+      else if (act === 'mode') setMode(target.dataset.mode);
       else if (act === 'pick') select(Number(target.dataset.index));
       else if (act === 'seek') {
         const r = target.getBoundingClientRect();
@@ -439,8 +620,24 @@ export function createMusicPlayer({
   }
   win?.addEventListener?.('resize', placePanel);
 
-  const api = {view, play, pause, toggle, next: () => step(1), prev: () => step(-1), select, setVolume, toggleMute, toggleRepeat, setOpen, refresh, audio};
-  if (autoplay && !st.paused && tracks.length) void play();
+  const api = {
+    view,
+    play,
+    pause,
+    toggle,
+    next: () => step(1),
+    prev: () => step(-1),
+    select,
+    setMode,
+    setPlace,
+    setVolume,
+    toggleMute,
+    toggleRepeat,
+    setOpen,
+    refresh,
+    audio,
+  };
+  if (autoplay && !st.paused && tracks.length) void play({fadeIn: isTownActive()});
   return api;
 }
 
@@ -448,4 +645,25 @@ export function initMusicPlayer(options = {}) {
   if (player) return player;
   player = createMusicPlayer(options);
   return player;
+}
+
+export function syncMusicPlace(placeId) {
+  player?.setPlace?.(placeId);
+}
+
+export function setMusicMode(mode) {
+  if (player) {
+    player.setMode(mode);
+    return player.view().mode;
+  }
+  const storage = (() => { try { return globalThis.localStorage; } catch { return null; } })();
+  const next = mode === 'playlist' ? 'playlist' : 'town';
+  writeMusicPrefs(storage, {...readMusicPrefs(storage), mode: next});
+  return next;
+}
+
+export function getMusicMode() {
+  if (player) return player.view().mode;
+  const storage = (() => { try { return globalThis.localStorage; } catch { return null; } })();
+  return readMusicPrefs(storage).mode;
 }
