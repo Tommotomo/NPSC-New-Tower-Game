@@ -48,15 +48,18 @@ export function ranchSprite(sheet,spriteType='small',{size=null,row=0,col=0,tack
 // 64px 프레임의 오른쪽 절반(32px)도 552px 무대 안에 남도록 발끝을 520px까지 허용한다.
 export const RANCH_SCENES = Object.freeze({
   coop:{image:'ranch.png',
-    land:[[240,146,520,312],[226,108,366,146]], pond:[[50,206,194,252],[74,252,160,286]],
+    land:[[240,146,520,312],[226,108,366,146]],
+    shore:[[186,216,240,246]],
+    pond:[[50,206,186,252],[74,252,160,286],[104,182,134,206]],
     landSpots:[[272,184],[348,204],[424,190],[494,214],[304,252],[386,272],[462,258],[508,304],[262,304],[334,312],[300,134],[252,226]],
-    pondSpots:[[82,228],[132,240],[172,224],[110,268],[142,276]], dutySpot:[452,90], dutyDir:2, dutyZone:[376,86,474,146]},
+    pondSpots:[[82,228],[132,240],[172,224],[110,268],[142,276],[118,194],[66,244],[152,216]],
+    dutySpot:[452,90], dutyDir:2, dutyZone:[376,86,474,146]},
   barn:{image:'ranch-barn.png',
-    land:[[112,216,500,278]], pond:[],
+    land:[[112,216,500,278]], shore:[], pond:[],
     landSpots:[[120,218],[240,218],[360,218],[480,218],[112,274],[216,274],[336,274],[456,274]],
     pondSpots:[], dutySpot:[194,98], dutyDir:6, dutyZone:[180,94,384,162]},
   stable:{image:'ranch-stable.png',
-    land:[[72,220,488,278]], pond:[],
+    land:[[72,220,488,278]], shore:[], pond:[],
     landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[298,88], dutyDir:6, dutyZone:[274,78,468,98]},
 });
 // 둘째 채의 맵: 첫째 채 그림을 좌우로 뒤집고 지붕을 푸르게 칠한 그림을 쓴다. 걸을 수 있는 자리도 같이 뒤집는다.
@@ -64,7 +67,9 @@ const STAGE_W=552;
 const flipDir=dir=>dir===2 ? 6 : dir===6 ? 2 : dir;
 const mirrorZone=([a,b,c,d])=>[STAGE_W-32-c,b,STAGE_W-32-a,d];
 const mirrorScene=(scene,image)=>({image,
-  land:scene.land.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),pond:scene.pond.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),
+  land:scene.land.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),
+  shore:(scene.shore || []).map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),
+  pond:scene.pond.map(([a,b,c,d])=>[STAGE_W-c,b,STAGE_W-a,d]),
   landSpots:scene.landSpots.map(([x,y])=>[STAGE_W-x,y]),pondSpots:scene.pondSpots.map(([x,y])=>[STAGE_W-x,y]),
   dutySpot:[STAGE_W-32-scene.dutySpot[0],scene.dutySpot[1]], dutyDir:flipDir(scene.dutyDir ?? 0), dutyZone:mirrorZone(scene.dutyZone)});
 const ALL_SCENES=Object.freeze({...RANCH_SCENES,
@@ -142,7 +147,8 @@ function pastureTick(stage,elapsed) {
       pastureMotion.set(actor,motion);
     }
     const type=actor.dataset.spriteType || 'small';
-    const swim=actor.dataset.swim==='1';
+    let swim=actor.dataset.swim==='1';
+    const amphibious=actor.dataset.amphibious==='1';
     const size=Number(actor.dataset.size) || 32;
     const zones=swim ? scene.pond : scene.land;
     let x=Number(actor.dataset.x) || 0;
@@ -178,9 +184,25 @@ function pastureTick(stage,elapsed) {
     if (pose==='walk') {
       const step=(WALK_SPEED[type] || WALK_SPEED.small)*elapsed/1000;
       const nx=x+(dir===1 ? step : dir===3 ? -step : 0), ny=y+(dir===0 ? step : dir===2 ? -step : 0);
+      let nextSwim=swim, canMove=false;
+      if (amphibious && scene.pond.length) {
+        const landZones=scene.shore?.length ? [...scene.land,...scene.shore] : scene.land;
+        const onPond=inZone(scene.pond,...footOf(nx,ny,size,true));
+        const onLand=inZone(landZones,...footOf(nx,ny,size,false));
+        if (swim) {
+          if (onPond) { nextSwim=true; canMove=true; }
+          else if (onLand) { nextSwim=false; canMove=true; }
+        } else {
+          if (onLand) { nextSwim=false; canMove=true; }
+          else if (onPond) { nextSwim=true; canMove=true; }
+        }
+      } else {
+        canMove=inZone(zones,...footOf(nx,ny,size,swim));
+      }
       // 풀밭(연못) 밖으로 나가려 하면 그 자리에서 돌아선다.
-      if (inZone(zones,...footOf(nx,ny,size,swim))) {
+      if (canMove) {
         x=nx; y=ny;
+        swim=nextSwim;
         // 바깥 버튼만 이동시켜 안쪽 그림의 좌우 반전 · 마구 프레임과 분리한다.
         // 정수 픽셀로 그리되 논리 좌표는 소수로 보존해 60/120Hz에서 같은 속도로 걷는다.
         const dx=Math.round(x)-(parseFloat(actor.style.left) || 0);
@@ -214,7 +236,7 @@ function pastureTick(stage,elapsed) {
       else if (pose==='graze') { row=13; col=frame%4; }
       else { row=7+dir; col=frame%4; }
     } else {
-      // small (chicken/rabbit/dino) or duck on land
+      // small (chicken/rabbit) or duck/dino on land
       if (pose==='graze') { row=6; col=frame%4; }
       else if (pose==='idle') { row=4; col=frame%2; }
       else { row=dir; col=frame%4; }
@@ -228,7 +250,7 @@ function pastureTick(stage,elapsed) {
       setSpriteFrame(actor,row,col,flip);
       motion.spriteKey=spriteKey;
     }
-    for (const [key,value] of Object.entries({x,y,frame,pose,dir,hold})) {
+    for (const [key,value] of Object.entries({x,y,frame,pose,dir,hold,swim:swim ? '1' : '0'})) {
       const text=String(value);
       if (actor.dataset[key]!==text) actor.dataset[key]=text;
     }
@@ -405,9 +427,11 @@ export function syncRanchStage(cur,next) {
 
 function pastureScene(state,view,facility,list,pickUid) {
   const scene=ALL_SCENES[facility], label=houseLabel(facility);
-  let land=0, pond=0;
+  let land=0, pond=0, dino=0;
   const animalNodes=list.map((a,i)=>{
-    const swim=baseOf(facility)==='coop' && a.species==='duck' && !a.isBaby;
+    const inCoop=baseOf(facility)==='coop';
+    const amphibious=inCoop && ((a.species==='duck' && !a.isBaby) || a.species==='dino');
+    const swim=inCoop && ((a.species==='duck' && !a.isBaby) || (a.species==='dino' && dino++%2===0));
     const size=(RANCH_SPRITE_TYPES[a.spriteType] || RANCH_SPRITE_TYPES.small).display;
     const spots=swim ? scene.pondSpots : scene.landSpots;
     const n=swim ? pond++ : land++;
@@ -415,11 +439,11 @@ function pastureScene(state,view,facility,list,pickUid) {
     // 자리가 모자라 같은 곳에 겹치면 조금씩 비켜 세운다.
     const shift=Math.floor(n/spots.length)*10;
     const [x,y]=cornerOf(fx-shift,fy-shift,size,swim);
-    const row=swim ? 7 : 1;
+    const row=swim ? 8 : 1;
     const picked=a.uid===pickUid;
     const sig=[a.sheet,a.spriteType,swim ? 1 : 0,a.tack?.bridle ? 1 : 0,a.tack?.saddle ? 1 : 0].join('|');
     return `<button type="button" class="ranch-actor${picked ? ' is-selected' : ''}" data-act="ranch-pet" data-id="${h(a.uid)}" data-ranch-actor="${h(a.uid)}" data-sig="${h(sig)}"
-      data-sprite-type="${h(a.spriteType)}" data-swim="${swim ? '1' : '0'}" data-size="${size}" data-x="${x}" data-y="${y}" data-dir="1" data-pose="walk" data-frame="${i}"
+      data-sprite-type="${h(a.spriteType)}" data-swim="${swim ? '1' : '0'}" data-amphibious="${amphibious ? '1' : '0'}" data-size="${size}" data-x="${x}" data-y="${y}" data-dir="1" data-pose="walk" data-frame="${i}"
       aria-pressed="${picked}" style="left:${x}px;top:${y}px;z-index:${y+size};width:${size}px;height:${size}px"
       title="${h(a.name+' ('+a.speciesLabel+') · 눌러서 고르고 쓰다듬기')}">
       ${ranchSprite(a.sheet,a.spriteType,{row,col:0,tack:a.tack})}

@@ -14,8 +14,8 @@ export const EXTRA_HORSE_TRAVEL = 0.02;
 
 // 4가지 검증된 스프라이트 시트 규격(px). 방목장에서는 원본 프레임의 정확한 2배로 그린다.
 export const RANCH_SPRITE_TYPES = Object.freeze({
-  small:Object.freeze({frame:16,cols:4,rows:7,display:32}),   // 64×112: 닭·토끼·공룡
-  duck:Object.freeze({frame:16,cols:4,rows:14,display:32}),   // 64×224: 오리(7~13줄 수영)
+  small:Object.freeze({frame:16,cols:4,rows:7,display:32}),   // 64×112: 닭·토끼
+  duck:Object.freeze({frame:16,cols:4,rows:14,display:32}),   // 64×224: 오리·공룡(7~13줄 수영)
   barn:Object.freeze({frame:32,cols:4,rows:5,display:64}),    // 128×160: 소·양·염소·돼지·타조
   horse:Object.freeze({frame:32,cols:7,rows:4,display:64}),   // 224×128: 말·당나귀·유니콘 등
 });
@@ -63,7 +63,7 @@ export const RANCH_SPECIES = Object.freeze({
     towns:['tower0','floodgarden','glimmercove','sailport'],produceLabel:'오리알 · 깃털'}),
   rabbit:Object.freeze({id:'rabbit',label:'토끼',facility:'coop',sprite:'small',produceMin:2*DAY_MIN,price:26,
     towns:['tower0','snowcrest','charwood','bellgate'],produceLabel:'토끼털 · 클로버'}),
-  dino:Object.freeze({id:'dino',label:'공룡·용',facility:'coop',sprite:'small',produceMin:3*DAY_MIN,price:0,
+  dino:Object.freeze({id:'dino',label:'공룡·용',facility:'coop',sprite:'duck',produceMin:3*DAY_MIN,price:0,
     towns:[],produceLabel:'공룡·용 알',eggOnly:true}),
   cow:Object.freeze({id:'cow',label:'소',facility:'barn',sprite:'barn',produceMin:DAY_MIN,price:38,
     towns:['tower0','bellgate','fourways'],produceLabel:'우유'}),

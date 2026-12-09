@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createGame, validateRecord} from '../dist/game/engine.js';
 import {initialCats} from '../dist/game/cats.js';
 import {DAY_MIN, RANCH_ALL_BREEDS, RANCH_FACILITIES, RANCH_SPECIES, RANCH_SPECIES_LIST} from '../dist/game/ranch-data.js';
-import {RANCH_SCENES, ranchView, resetRanchDutyPreview, startRanchPasture, syncRanchStage} from '../dist/ui/ranch.js';
+import {RANCH_SCENES, ranchSceneOf, ranchView, resetRanchDutyPreview, startRanchPasture, syncRanchStage} from '../dist/ui/ranch.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 
 const FACILITIES = ['coop', 'barn', 'stable'];
@@ -241,5 +241,86 @@ test('all four walking boundaries turn animals back and keep live frames inside 
         assert.ok(Number(x) >= 0 && Number(y) >= 0 && Number(x)+Number(size) <= 552 && Number(y)+Number(size) <= 336);
       }
     }
+  }
+});
+
+test('dinosaurs spawn across pond and land and swim smoothly across the dock in coop and coop2', t => {
+  const state = fixture();
+  herd(state).builds.coop2 = 3;
+  const dinoBreeds = RANCH_ALL_BREEDS.filter(row => row.species === 'dino');
+  assert.equal(dinoBreeds.length, 8);
+  herd(state).animals = [
+    ...dinoBreeds.map((breed, index) => ({
+      uid:'dino-c1-' + index, species:'dino', breed:breed.id, name:'공룡 ' + index, nameCustom:true,
+      bornAt:0, lastProduceAt:state.clock.elapsedMinutes, boost:0, fedDay:-1,
+    })),
+    ...dinoBreeds.slice(0, 4).map((breed, index) => ({
+      uid:'dino-c2-' + index, species:'dino', breed:breed.id, name:'둘째공룡 ' + index, nameCustom:true,
+      bornAt:0, lastProduceAt:state.clock.elapsedMinutes, boost:0, fedDay:-1, house:2,
+    })),
+  ];
+  validateRecord(state);
+
+  for (const facility of ['coop', 'coop2']) {
+    const scene = ranchSceneOf(facility);
+    const html = ranchView(state, {facility});
+    const actors = mapDOM(html).querySelectorAll('[data-ranch-actor]');
+    assert.ok(actors.length >= 4);
+    assert.ok(actors.every(actor => actor.dataset.spriteType === 'duck' && actor.dataset.amphibious === '1'));
+    assert.ok(actors.some(actor => actor.dataset.swim === '1'), facility + ' spawns swimming dinos');
+    assert.ok(actors.some(actor => actor.dataset.swim === '0'), facility + ' spawns land dinos');
+    for (const actor of actors) {
+      assert.ok(within(actor.dataset.swim === '1' ? scene.pond : scene.land, foot(actor)), actor.dataset.ranchActor + ' initial foot');
+    }
+
+    // Walk one dinosaur from land across the wooden dock into the pond, then swim back out onto land.
+    const toPondDir = facility === 'coop' ? 3 : 1;
+    const toLandDir = facility === 'coop' ? 1 : 3;
+    const [shoreLeft, shoreTop, shoreRight, shoreBottom] = scene.shore[0];
+    const startFootX = facility === 'coop' ? shoreRight + 4 : shoreLeft - 4;
+    const startFootY = (shoreTop + shoreBottom) / 2;
+    const stage = mapDOM(html);
+    const walker = element({...actorTags(html)[0], 'data-ranch-actor':'dino-swim-test'});
+    const size = Number(walker.dataset.size);
+    Object.assign(walker.dataset, {
+      swim:'0', amphibious:'1', pose:'walk', hold:'10000',
+      dir:String(toPondDir), x:String(startFootX - size / 2), y:String(startFootY - size + 4),
+    });
+    stage.replaceChildren(walker);
+
+    let tick;
+    const doc = {hidden:false, querySelector:() => stage, defaultView:{
+      requestAnimationFrame:callback => { tick = callback; return 1; },
+      cancelAnimationFrame:() => {}, matchMedia:() => ({matches:false}),
+    }};
+    const stop = startRanchPasture(doc);
+    t.after(() => stop());
+
+    tick(0);
+    let enteredPond = false;
+    for (let frame = 1; frame <= 160; frame++) {
+      tick(frame * 16);
+      if (walker.dataset.swim === '1') {
+        enteredPond = true;
+        assert.ok(within(scene.pond, foot(walker)), facility + ' enters pond cleanly');
+        assert.ok(walker.sprite.style.backgroundPosition.endsWith(`-${(7 + toPondDir) * size}px`), facility + ' switches to swimming sprite row');
+        break;
+      }
+    }
+    assert.equal(enteredPond, true, facility + ' dino crosses dock into pond');
+
+    // Now reverse direction and swim back out onto the dock/land.
+    walker.dataset.dir = String(toLandDir);
+    let exitedPond = false;
+    for (let frame = 161; frame <= 360; frame++) {
+      tick(frame * 16);
+      if (walker.dataset.swim === '0') {
+        exitedPond = true;
+        assert.ok(within([...scene.land, ...scene.shore], foot(walker)), facility + ' climbs back onto dock/land');
+        assert.ok(walker.sprite.style.backgroundPosition.endsWith(`-${toLandDir * size}px`), facility + ' switches back to land sprite row');
+        break;
+      }
+    }
+    assert.equal(exitedPond, true, facility + ' dino swims back onto dock/land');
   }
 });
