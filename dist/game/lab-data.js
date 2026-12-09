@@ -264,11 +264,14 @@ for (const [zoneId,tool,gear,artifact] of ZONES) {
     ...(supply.utility ? {utility:supply.utility} : {}),
     ...(supply.specialtyUtility ? {specialtyUtility:supply.specialtyUtility} : {}),
     description:supply.text+' 보스 전리품 연구로 연 소지품.'};
-  const weaponItem={id:'item.lab.'+weapon.key,name:weapon.name,price:Math.round(weaponCoins*1.5),category:'장비',subcategory:'무기',
+  const weaponSell=Math.round(weaponCoins*2.5);
+  const gearSell=Math.round(gear.coins*2.2);
+  const artifactSell=Math.round(artifact.coins*2.8);
+  const weaponItem={id:'item.lab.'+weapon.key,name:weapon.name,price:weaponSell*2,sellPrice:weaponSell,category:'장비',subcategory:'무기',
     baseStats:Object.freeze({...weapon.stats}),gearTier:'보스 연구',description:weapon.text+' 착용 시 기본 '+statText(weapon.stats)+'.'};
-  const gearItem={id:'item.lab.'+gear.key,name:gear.name,price:Math.round(gear.coins*1.5),category:'장비',subcategory:'방어구',
+  const gearItem={id:'item.lab.'+gear.key,name:gear.name,price:gearSell*2,sellPrice:gearSell,category:'장비',subcategory:'방어구',
     baseStats:Object.freeze({...gear.stats}),gearTier:'연구',description:gear.text+' 착용 시 기본 '+statText(gear.stats)+'.'};
-  const artifactItem={id:'item.lab.'+artifact.key,name:artifact.name,price:Math.round(artifact.coins*1.5),category:'장비',subcategory:'아티팩트',
+  const artifactItem={id:'item.lab.'+artifact.key,name:artifact.name,price:artifactSell*2,sellPrice:artifactSell,category:'장비',subcategory:'아티팩트',
     baseStats:Object.freeze({...artifact.stats}),gearTier:'아티팩트',description:artifact.text+' 착용 시 기본 '+statText(artifact.stats)+'.'};
   labItems.push(...(toolItem ? [toolItem] : []),supplyItem,weaponItem,gearItem,artifactItem);
   const materials=TOWER_LOOT.filter(item=>item.zoneId===zoneId && item.acquisitionType==='지역 재료');

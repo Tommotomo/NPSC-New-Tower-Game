@@ -396,6 +396,16 @@ test('the lab researches tower loot into tools, armour and artifacts, then craft
     const sums=LAB_PROJECTS.filter(project=>project.kind===kind).map(total);
     assert.ok(sums.every((value,index)=>index===0 || value>=sums[index-1]),kind+' '+sums.join(','));
   }
+  // 연구품 장비(무기·방어구·아티팩트)는 제작비보다 높은 되팔이 가격을 받는다.
+  const {fieldView}=await import('../dist/game/field-kit.js');
+  const seller=at('bellgate',{cleared:20});
+  seller.items['item.lab.hive-guard']=1;
+  seller.items['item.lab.orban-spear']=1;
+  seller.items['item.lab.horn-bell']=1;
+  const offers=new Map(fieldView(seller).sellOffers.map(row=>[row.id,row]));
+  assert.ok(offers.get('item.lab.hive-guard').price>=66,'lab armor sells at premium');
+  assert.ok(offers.get('item.lab.orban-spear').price>=95,'lab weapon sells at premium');
+  assert.ok(offers.get('item.lab.horn-bell').price>=112,'lab artifact sells at premium');
   const state=at('tower0',{cleared:20});
   state.field.coins=500;
   assert.equal(labProjects(state).filter(row=>row.project.zoneId==='Z04').length,0,'zones not yet reached stay hidden');
