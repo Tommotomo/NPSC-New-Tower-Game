@@ -545,3 +545,23 @@ test('dog room rotates wanderers and spots across openings so stray dogs beyond 
   assert.ok(movedCount>=2,'곶감 gets selected as a wandering mover across visits instead of being permanently stuck at index >= 6');
   assert.ok(positions.size>=2,'곶감 changes starting spot across visits');
 });
+
+test('pet room map hides pets out on ranch duty or expedition and renders only pets resting in the nest',()=>{
+  const state=at(0,{cleared:35});
+  for (const d of DOGS.slice(0,4)) state.tower.cats.owned.push({id:d.id,points:0,fedDay:null,firsts:[],minutes:0});
+  state.tower.yard.ranch={
+    ...(state.tower.yard.ranch || {}),
+    duties:{coop:[DOGS[0].id],barn:[],stable:[]},
+    expeditions:[{id:'exp-1',targetId:'bellgate',petIds:[DOGS[1].id,DOGS[2].id],startedAt:0,readyAt:999999}],
+  };
+  resetPetRoomPreview('dog');
+  const view=catWindowView(state,{species:'dog'});
+  assert.doesNotMatch(view,new RegExp(`data-nest-cat="${DOGS[0].id}"`,'u'),'ranch duty dog is hidden from the room map');
+  assert.doesNotMatch(view,new RegExp(`data-nest-cat="${DOGS[1].id}"`,'u'),'dispatched dog 1 is hidden from the room map');
+  assert.doesNotMatch(view,new RegExp(`data-nest-cat="${DOGS[2].id}"`,'u'),'dispatched dog 2 is hidden from the room map');
+  assert.match(view,new RegExp(`data-nest-cat="${DOGS[3].id}"`,'u'),'dog remaining in the nest is shown on the room map');
+  assert.match(view,/총 1마리/u,'map count reflects only pets currently in the room');
+  // 하단 보유 목록 타일에는 당번·파견 상태 배지와 함께 계속 표시된다.
+  assert.match(view,new RegExp(`data-id="${DOGS[0].id}"[\\s\\S]*?당번`,'u'),'duty dog remains visible in roster with duty badge');
+  assert.match(view,new RegExp(`data-id="${DOGS[1].id}"[\\s\\S]*?파견`,'u'),'expedition dog remains visible in roster with expedition badge');
+});

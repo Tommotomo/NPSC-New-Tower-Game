@@ -539,9 +539,9 @@ export function planNestPath(species,fromX,fromY,toX,toY,rand=Math.random) {
   return path;
 }
 
-// 함께 나간 고양이는 둥지에 없다. 등반자가 둥지에 있으면 같이 있다.
-function nestRows(rows,nest) {
-  return rows.filter(row=>row.owned && (!row.active || nest.atNest));
+// 동행 중(둥지 밖)이거나 목장 당번·파견대로 나가 있는 동물은 방 맵에 표시하지 않고 둥지에 있는 아이만 남긴다.
+function nestRows(state,rows,nest) {
+  return rows.filter(row=>row.owned && (!row.active || nest.atNest) && !petRanchStatus(state,row.id));
 }
 
 // 둥지 고양이·강아지의 배치와 걸음은 화면 밖 상태로 기억한다. 창이 다시 그려져도 가던 길을 이어 간다.
@@ -617,8 +617,8 @@ function getNestLayout(species,list,spots,rand=Math.random) {
 const ROOM_ART = {cat:'nest-room.png',dog:'dog-room.png'};
 // 고른 아이 머리 위 표시: 모서리를 둥글린 세모에 검은 테두리. 색은 테마의 포인트색을 따른다.
 const PICK_MARK = '<span class="cat-nest-pick" aria-hidden="true"><svg viewBox="0 0 16 13" width="16" height="13"><path d="M3 2.5h10a1.2 1.2 0 0 1 1 1.9l-5 6.6a1.2 1.2 0 0 1-2 0l-5-6.6a1.2 1.2 0 0 1 1-1.9z" fill="currentColor" stroke="#1b1f22" stroke-width="1.6" stroke-linejoin="round"/></svg></span>';
-function nestRoom(rows,nest,selected,species) {
-  const list=nestRows(rows,nest);
+function nestRoom(state,rows,nest,selected,species) {
+  const list=nestRows(state,rows,nest);
   const word=SPECIES[species].label;
   const spots=species==='dog' ? DOG_SPOTS : NEST_SPOTS;
   const layout=getNestLayout(species,list,spots);
@@ -637,7 +637,7 @@ function nestRoom(rows,nest,selected,species) {
     </button>`;
   }).join('');
   const note=list.length ? `총 ${list.length}마리`
-    : rows.some(row=>row.owned) ? `둥지 ${word}는 모두 함께 나가 있다` : `아직 ${SPECIES[species].room}이 비어 있다`;
+    : rows.some(row=>row.owned) ? `지금 방에 남아 있는 ${josa(word,'이','가')} 없다` : `아직 ${SPECIES[species].room}이 비어 있다`;
   return `<section class="cat-nest" data-species="${species}" aria-label="0층 ${h(SPECIES[species].room)}">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ROOM_PATH}${ROOM_ART[species]}')">
       ${cats}<span class="cat-nest-note dossier-mono">${h(note)}</span>
@@ -830,7 +830,7 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
     ${statusStrip(state,species,options)}
     <div class="yard-pane is-pet-layout">
       <div class="yard-pet-left">
-        ${nestRoom(rows,nest,pick?.id,species)}
+        ${nestRoom(state,rows,nest,pick?.id,species)}
         ${rosterSection(state,rows,pick?.id,tab,species)}
       </div>
       <div class="yard-pet-right">
