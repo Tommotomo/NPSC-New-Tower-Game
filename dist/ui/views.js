@@ -17,6 +17,7 @@ import { fieldView } from '../game/field-kit.js';
 import { gardenReadyCount, labBench, labOpen } from '../game/yard.js';
 import { ranchOpen, ranchReadyCount } from '../game/ranch.js';
 import { kitchenReadyCount } from '../game/kitchen.js';
+import { gateBadgeCount } from '../game/gate-notes.js';
 import { getJobView } from '../game/job-system.js';
 import { playResourceValues } from '../game/play-resources.js';
 import { equipmentPanel } from './equipment.js';
@@ -724,7 +725,7 @@ function heroBadges(state, model) {
 // 리뉴얼 메인의 갈피 줄: 등반자 수첩 · 보급 · 뒤뜰(단독 펼침 아코디언). 넓은 화면에서 윗줄 메뉴를 대신한다.
 const MENU_PAGES = [['status','Ⅰ','능력 · 장비'],['job','Ⅱ','전직 · 강화'],['quest','Ⅲ','인연 · 기록'],['mail','Ⅳ','편지함']];
 const SUPPLY_PAGES = [['bag','Ⅰ','가방'],['shop','Ⅱ','상점'],['craft','Ⅲ','제작 · 강화']];
-const YARD_PAGES = [['cats','Ⅰ','고양이 방'],['dogs','Ⅱ','강아지 방'],['garden','Ⅲ','텃밭'],['ranch','Ⅳ','목장'],['kitchen','Ⅴ','주방'],['lab','Ⅵ','연구실']];
+const YARD_PAGES = [['cats','Ⅰ','고양이 방'],['dogs','Ⅱ','강아지 방'],['garden','Ⅲ','텃밭'],['ranch','Ⅳ','목장'],['kitchen','Ⅴ','주방'],['lab','Ⅵ','연구실'],['gate','Ⅶ','평상']];
 function d3MenuOpenKey(yard) {
   const saved = globalThis.document?.documentElement?.dataset?.d3MenuOpen;
   if (saved === 'none') return 'none';
@@ -766,13 +767,15 @@ function d3Menu(state, model, {yard = false} = {}) {
     const kReady = kitchenReadyCount(state);
     const lOpen = labOpen(state);
     const bench = lOpen ? labBench(state) : null;
-    const yardHasDue = gReady > 0 || rReady > 0 || kReady > 0 || Boolean(bench?.done);
+    const gateDue = gateBadgeCount(state);
+    const yardHasDue = gReady > 0 || rReady > 0 || kReady > 0 || Boolean(bench?.done) || gateDue > 0;
     const yardPages = YARD_PAGES.map(([id,mark,label]) => {
       const locked = (id === 'ranch' && !rOpen) || (id === 'lab' && !lOpen);
       const dueText = id === 'garden' && gReady > 0 ? '수확 ' + gReady
         : id === 'ranch' && rReady > 0 ? '할 일 ' + rReady
         : id === 'kitchen' && kReady > 0 ? '완료 ' + kReady
-        : id === 'lab' && bench?.done ? '완료' : '';
+        : id === 'lab' && bench?.done ? '완료'
+        : id === 'gate' && gateDue > 0 ? '쪽지 ' + gateDue : '';
       const noteText = !dueText && id === 'lab' && bench ? Math.round(bench.progress * 100) + '%' : '';
       const suffix = locked ? ' · 잠김' : dueText ? ' · ' + dueText : noteText ? ' · ' + noteText : '';
       const right = locked ? '<span class="d3-menu-lock">잠김</span>'
@@ -780,7 +783,7 @@ function d3Menu(state, model, {yard = false} = {}) {
         : noteText ? `<span class="d3-menu-note">${h(noteText)}</span>` : '';
       return `<button type="button" class="d3-menu-page${locked ? ' is-locked' : ''}" data-act="open-panel" data-id="cat" data-yard-tab="${id}" aria-haspopup="dialog" aria-label="뒤뜰 ${label}${suffix}"><i aria-hidden="true">${mark}</i><span>${label}</span>${right}</button>`;
     }).join('');
-    yardGroup = group('cat','뒤뜰','Yard','고양이 · 강아지 · 텃밭 · 목장 · 주방 · 연구실', yardPages, yardHasDue);
+    yardGroup = group('cat','뒤뜰','Yard','고양이 · 강아지 · 텃밭 · 목장 · 주방 · 연구실 · 평상', yardPages, yardHasDue);
   }
   return `<nav class="d3-menu" aria-label="메뉴">
     ${group('book','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 편지함', bookPages, bookHasDue)}

@@ -337,6 +337,36 @@ function computeCharacterAffinities(state) {
             }
           }
         }
+        // 평상(쪽지함) 호감 영수증: 첫 부탁 +4/+6 (갈등 있는 서먹한 사이는 사과 규칙 +8), 방문 +3(1회), 또 부탁 +2. 하루 한도(자연 6 · 전체 10) 안.
+        if (line.gateAction?.person) {
+          const ga = line.gateAction;
+          const record = person(ga.person);
+          if (record) {
+            if (ga.kind === 'first') {
+              const key = 'gate-first:' + ga.person;
+              if (!record.seen.has(key)) {
+                record.seen.add(key);
+                if (ga.apology && record.repairLimit !== null) {
+                  settleInteraction(record, 'apology', 'gate-apology:' + ga.person, day);
+                } else if (Number.isInteger(ga.points) && ga.points > 0) {
+                  awardGain(record, ga.points, day, true);
+                }
+              }
+            } else if (ga.kind === 'visit') {
+              const key = ga.visitKey || ('gate-visit:' + ga.person);
+              if (!record.seen.has(key) && Number.isInteger(ga.points) && ga.points > 0) {
+                record.seen.add(key);
+                awardGain(record, ga.points, day, true);
+              }
+            } else if (ga.kind === 'again') {
+              const key = 'gate-again:' + (ga.noteId || line.id);
+              if (!record.seen.has(key) && Number.isInteger(ga.points) && ga.points > 0) {
+                record.seen.add(key);
+                awardGain(record, ga.points, day, true);
+              }
+            }
+          }
+        }
         if (line.companionHeal?.person && Number.isInteger(line.companionHeal.points) && line.companionHeal.points > 0) {
           awardOnce(person(line.companionHeal.person),'heal:'+line.id,line.companionHeal.points,day,true);
         }

@@ -37,6 +37,7 @@ import {
   towerNpcMailProfile,
 } from './mail-data.js';
 import {processRandomMail, randomLetterBody, randomMailSceneLine, randomMailSchedules, restoreRandomMail, validRandomMail} from './random-mail.js';
+import {isGateOpenBond} from './gate-notes-data.js';
 
 const DAY_MINUTES = 24 * 60;
 const FIXED_SET = new Set(ALL_FIXED_MAIL_NAMES);
@@ -705,11 +706,22 @@ export function nextGreetingDaysRemaining(state, name) {
   return greetingDaysRemaining(state, name, characterAffinities(state).get(name));
 }
 
+function effectiveGreetingTier(state, name, affinity) {
+  const tier = mailTierRules(affinity);
+  if (tier.sendsGreeting) return tier;
+  const score = affinity?.score ?? 0;
+  // 평상 「트인 사이」 예외: 아는 사이(10~29)여도 12일 간격으로 먼저 안부를 보낸다.
+  if (score >= 10 && score < 30 && isGateOpenBond(state, name)) {
+    return {band: 'open_bond', sendsGreeting: true, silentDays: 7, gapDays: 12, replyMult: 1, tone: '편함'};
+  }
+  return tier;
+}
+
 function greetingDaysRemaining(state, name, affinity) {
   const mail = mailState(state);
   const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
   if (!Number.isFinite(freq.intervalMult)) return null;
-  const tier = mailTierRules(affinity);
+  const tier = effectiveGreetingTier(state, name, affinity);
   if (!tier.sendsGreeting) return null;
   const today = state?.clock ? adventureDay(state.clock) : 0;
   const needSilent = Math.max(1, Math.round(tier.silentDays * freq.intervalMult));
@@ -1691,7 +1703,7 @@ function processGreetingLetters(state, now, today) {
   for (const name of ALL_FIXED_MAIL_NAMES) {
     if (!roster.known.includes(name) || party.has(name)) continue;
     const aff = affinities.get(name);
-    const tier = mailTierRules(aff);
+    const tier = effectiveGreetingTier(state, name, aff);
     if (!tier.sendsGreeting) continue;
     const rem = nextGreetingDaysRemaining(state, name);
     if (rem === null || rem > 0) continue;

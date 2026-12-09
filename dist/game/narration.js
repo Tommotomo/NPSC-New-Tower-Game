@@ -40,6 +40,7 @@ import {learnedScheduleIntel} from './event-schedules.js';
 import {worldEventsPrompt} from './world-events.js';
 import {jobQuestsPrompt} from './job-quests.js';
 import {mailSceneSummary} from './mail.js';
+import {gatePromptContext} from './gate-notes.js';
 import {floorRouteContext} from './floor-routes.js';
 import {travelExits} from './travel-exits.js';
 import {permitsMagoPresence} from './tower-npc.js';
@@ -481,6 +482,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     ...(!sheetInquiry && localSceneRule(state) ? {localRule:localSceneRule(state)} : {}),
     ...(!sheetInquiry && canaanSceneRule(state) ? {secretRule:canaanSceneRule(state)} : {}),
     ...(!sheetInquiry && mailSceneSummary(state) ? {mail:mailSceneSummary(state)} : {}),
+    ...(!sheetInquiry && gatePromptContext(state) ? {gateVisit:gatePromptContext(state)} : {}),
     localEncounters:recentCityEncounters(state,current.player.turn,here.id,{
       campaignStart:current.player.sceneAction==='start-campaign',recalledTurns:new Set(recalledScenes.map(record=>record.turn)),present:roster.present,
     }),

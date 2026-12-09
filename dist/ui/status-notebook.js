@@ -4,6 +4,7 @@ import {partySizeText} from './party-controls.js';
 import {sourceSceneLink} from './scene-archive.js';
 import {affinityReading} from './affinity.js';
 import {giftHistoryForPerson} from '../game/gift-system.js';
+import {gateDossierFor} from '../game/gate-notes.js';
 import {companionHealth} from '../game/party-health.js';
 import {moneyParts} from '../game/currency.js';
 import {fieldView} from '../game/field-kit.js';
@@ -261,10 +262,12 @@ function relationRowHTML(entry, state) {
   const health = isParty ? companionHealth(state, name) : null;
   const alive = !isParty || (health?.current ?? 0) > 0;
 
+  const gateInfo = gateDossierFor(state, name);
   const badges = [
     isParty && '<span class="sb-rel-badge is-sub">동행</span>',
     isParty && !alive && '<span class="sb-rel-badge is-neg">전투 불능</span>',
     isHelper && '<span class="sb-rel-badge">협력</span>',
+    gateInfo?.openBond && '<span class="sb-rel-badge">트인 사이</span>',
     !isParty && isCurrent && '<span class="sb-rel-badge is-here">현장</span>',
   ].filter(Boolean).join('');
 
@@ -275,13 +278,24 @@ function relationRowHTML(entry, state) {
       `<span class="sb-token-pill dossier-mono">★ ${h(t.label)} · ${h(t.itemName)} (${h(t.day)}일차 ${h(t.place)})</span>`
     ).join('')}</div>`
     : '';
-  const tasteChips = giftHistory.discovered.length
-    ? `<div class="sb-taste-list">${giftHistory.discovered.map(d => {
+  const discoveredChips = [
+    ...(gateInfo?.taste ? [`<span class="sb-taste-chip is-love" title="쪽지 답례로 알아낸 취향">♥ ${h(gateInfo.taste.label)} · 쪽지</span>`] : []),
+    ...giftHistory.discovered.map(d => {
       const sym = d.reaction === 'love' ? '♥' : d.reaction === 'like' ? '○' : d.reaction === 'dislike' ? '✕' : '·';
       const title = d.reaction === 'love' ? '매우 좋아함' : d.reaction === 'like' ? '좋아함' : d.reaction === 'dislike' ? '별로 좋아하지 않음' : '보통';
       return `<span class="sb-taste-chip is-${h(d.reaction)}" title="${h(title)}">${sym} ${h(d.itemName)}</span>`;
-    }).join('')}</div>`
-    : '<p class="sb-taste-empty">직접 선물을 건네며 취향을 알아가 보세요.</p>';
+    }),
+  ];
+  const tasteChips = discoveredChips.length
+    ? `<div class="sb-taste-list">${discoveredChips.join('')}</div>`
+    : '<p class="sb-taste-empty">직접 선물을 건네거나 평상 쪽지를 주고받으며 취향을 알아가 보세요.</p>';
+  const gateNoteHTML = gateInfo && (gateInfo.rel || gateInfo.replyExcerpt)
+    ? `<div class="sb-gift-block">
+        <div class="sb-taste-head dossier-mono">평상 쪽지 · 알아낸 인연</div>
+        ${gateInfo.rel ? `<p class="sb-taste-empty"><b>${h(gateInfo.rel.with)}</b> — ${h(gateInfo.rel.note)}</p>` : ''}
+        ${gateInfo.replyExcerpt ? `<p class="sb-taste-empty">“${h(gateInfo.replyExcerpt)}”</p>` : ''}
+      </div>`
+    : '';
 
   return `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}">
     <summary class="sb-rel-head">
@@ -308,6 +322,7 @@ function relationRowHTML(entry, state) {
         <div class="sb-taste-head dossier-mono">알아낸 취향</div>
         ${tasteChips}
       </div>
+      ${gateNoteHTML}
       <div class="sb-rel-meta">
         <span>${isCurrent ? '현재 같은 장소' : '이전 만남 기록'}</span>
         ${history ? `<span class="dossier-mono">${h(history)}</span>` : ''}

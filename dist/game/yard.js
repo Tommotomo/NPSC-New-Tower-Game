@@ -18,6 +18,7 @@ import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
 import {LAB_KIND_LABEL,LAB_PROJECTS,labProjectById,labResearched} from './lab-data.js';
 import {initialRanch,restoreRanch,validRanch} from './ranch.js';
 import {validKitchen} from './kitchen-meal.js';
+import {validGate} from './gate-notes-data.js';
 
 export {GARDEN_CROPS,gardenCropBySeed,YARD_PLOTS} from './yard-data.js';
 
@@ -81,6 +82,7 @@ export function validYard(y) {
   if (y.lab!==undefined && !validLab(y.lab)) return false;
   if (y.home!==undefined && !validHome(y.home)) return false;
   if (y.kitchen!==undefined && !validKitchen(y.kitchen)) return false;
+  if (y.gate!==undefined && !validGate(y.gate)) return false;
   return y.ranch===undefined || validRanch(y.ranch);
 }
 

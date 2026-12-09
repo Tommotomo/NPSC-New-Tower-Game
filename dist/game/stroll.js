@@ -25,6 +25,7 @@ import {
   EVIDENCE_LABEL,eventCueByCard,parseEventCard,RUMORS_TO_FORESEE,WORLD_EVENT_EVIDENCE_XP,
   worldAftermathCuesHere,worldEventCuesHere,worldRumorCuesHere,
 } from './world-events.js';
+import {gateOpenBondAtPlace} from './gate-notes-data.js';
 
 export const STROLL_SWEEP_MINUTES = 15;
 export const STROLL_DEEP_MINUTES = 30;
@@ -175,7 +176,10 @@ export function strollPool(state, sources) {
   }
   // 네 도시는 길드 지부 구역 하나만 있어 어귀가 곧 거리다. 어귀의 거리 기척은 장소 ID로 적는다.
   const taken = takenStreet(state, key);
-  for (const cue of streetCuesFor(zone.id, period)) if (!taken.has('st:'+cue.id)) pool.push({id:'st:'+cue.id, kind:cue.kind, weight:1});
+  const openBondHere = gateOpenBondAtPlace(state, zone.town);
+  for (const cue of streetCuesFor(zone.id, period)) {
+    if (!taken.has('st:'+cue.id)) pool.push({id:'st:'+cue.id, kind:cue.kind, weight:cue.kind==='talk' && openBondHere ? 2 : 1});
+  }
   // 소문 · 여파는 장소 단위라 어느 구역에서 돌아도 나온다.
   for (const rumor of worldRumorCuesHere(state)) if (!taken.has(rumor.card)) pool.push({id:rumor.card, kind:'rumor', weight:2});
   for (const after of worldAftermathCuesHere(state)) if (!taken.has(after.card)) pool.push({id:after.card, kind:'after', weight:2});
