@@ -248,6 +248,8 @@ html[data-theme="day"] .yard-window {
 .yard-bench-bar .yard-progress { flex: 1; }
 .yard-kind { --kind: var(--yard-gear); padding: 0 5px; border: 1px solid color-mix(in srgb, var(--kind) 55%, transparent); font: 800 10px/16px var(--field-type, inherit); color: var(--kind); white-space: nowrap; }
 .yard-kind[data-kind="tool"] { --kind: var(--yard-tool); }
+.yard-kind[data-kind="supply"] { --kind: #2b8a6e; }
+.yard-kind[data-kind="weapon"] { --kind: #b8422b; }
 .yard-kind[data-kind="artifact"] { --kind: var(--yard-art); }
 .yard-kind[data-kind="dish"] { --kind: var(--yard-dish); }
 /* 목장의 구역 · 종족 고르기 줄 */

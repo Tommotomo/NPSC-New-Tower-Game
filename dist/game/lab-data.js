@@ -1,11 +1,13 @@
-// 연구실 — 전리품 공방. 탑의 전리품을 연구해 도구·장비·아티팩트 제작법을 연다.
+// 연구실 — 전리품 공방. 탑의 전리품을 연구해 도구·소지품·무기·장비·아티팩트 제작법을 연다.
 //   도구     텃밭 작물로 만드는 소모품. 어디서나 쓰는 회복·피로 해소·집중 효과(기존 utility).
+//   소지품   구역 보스 전리품을 연구하고, 그 구역 지역 재료로 만드는 원정 보급·정비·비약 소모품.
+//   무기     구역 보스 전리품을 연구하고, 그 구역 지역 재료 둘로 만드는 무기 칸 장비. 보스 보상은 남는다.
 //   장비     층 완료 보상 둘을 본보기로 연구하고, 그 구역 지역 재료로 만드는 방어구.
 //   아티팩트 구역 보스 보상을 연구하고, 그 구역 지역 재료 둘로 만드는 장신구 칸 장비. 보스 보상은 남는다.
 //   조리     텃밭 작물로 만드는 특식·고양이 간식·동료 도시락.
 // 연구는 본보기를 갖고만 있으면 되고 쓰지 않는다. 연구비와 시간만 든다.
-// 도구는 녹종의 숲~잿눈 대장간(1~50층) 다섯 구역에만 있다. 장비와 아티팩트는 스무 구역(1~200층) 모두에 있다.
-// 6구역부터의 연구비 · 제작비는 장비 15 + 구역×15, 아티팩트 20 + 구역×20(12월 7일 확장).
+// 도구는 녹종의 숲~잿눈 대장간(1~50층) 다섯 구역에만 있다. 소지품·무기·장비·아티팩트는 스무 구역(1~200층) 모두에 있다.
+// 6구역부터의 연구비 · 제작비는 장비 15 + 구역×15, 무기 20 + 구역×18, 아티팩트 20 + 구역×20.
 import {TOWER_FLOORS,TOWER_LOOT,TOWER_ZONES} from './tower-db-data.js';
 import {YARD_ZONE_CROPS} from './yard-data.js';
 import {cropByZone} from './special-room-data.js';
@@ -141,24 +143,145 @@ const ZONES = [
       text:'첫비의 물뿌리개에서 떨어진 첫 방울을 본떠 만든 목걸이. 마른 길에서도 목이 타지 않는다.'}],
 ];
 
+// 구역 보스 전리품(loot.ZXX.3)을 본보기로 연구하는 보스 소지품(20종)과 보스 무기(20종).
+// [구역, 소지품, 무기]
+const BOSS_EXTRA = [
+  ['Z01',
+    {key:'horn-sachet',name:'종뿔 가루 향낭',sub:'부적·마도 소모품',utility:'focus',material:'loot.Z01.1',
+      text:'녹슨 종뿔을 얇게 갈아 종열매 껍질에 담은 향낭. 다음 판정에 집중(+1)을 준비한다.'},
+    {key:'orban-spear',name:'종뿔왕의 녹슨 창',stats:{STR:2,DEX:1},
+      text:'종뿔왕 오르반의 뿔 결을 본떠 송진으로 창대를 감은 가벼운 사냥창.'}],
+  ['Z02',
+    {key:'bronze-oil',name:'청동축 방수 기름',sub:'정비·윤활',utility:'dry',material:'loot.Z02.1',
+      text:'물레의 청동축에 고이던 기름을 본떠 만든 방수 기름. 젖음을 해소하고 환경 피로 −1.'},
+    {key:'cog-sawblade',name:'톱니할멈의 청동 톱날검',stats:{DEX:2,STR:1},
+      text:'물레의 청동축 톱니를 본떠 날을 세운 짧은 톱날검. 물속에서도 손잡이가 미끄러지지 않는다.'}],
+  ['Z03',
+    {key:'salt-tonic',name:'염각 결정 탄산수',sub:'물약·비약',utility:'fatigue',material:'loot.Z03.1',
+      text:'소금왕의 굽쇠에서 떨어지는 붉은 결정으로 빚은 탄산수. 환경 피로를 해소하고 HP 4 회복.'},
+    {key:'saltking-greatsword',name:'염각왕의 소금 대검',stats:{STR:3,VIT:1},
+      text:'염각왕 바르칸의 뿔 무게를 본떠 홍염석 심을 박아 넣은 묵직한 대검.'}],
+  ['Z04',
+    {key:'mother-wick',name:'어미등불 휴대 심지',sub:'조명·탐지',utility:'torch',material:'loot.Z04.1',
+      text:'어미등불의 심지 결을 본떠 등불가루를 먹인 휴대 심지. 젖음을 해소하고 다음 판정 집중(+1).'},
+    {key:'aura-staff',name:'만등모의 심지 지팡이',stats:{INT:2,WIS:2},
+      text:'만등모 아우라의 심지를 꼭대기에 본떠 매단 지팡이. 어둠 속에서도 마력의 결이 또렷하다.'}],
+  ['Z05',
+    {key:'anvil-repair-kit',name:'모루못 응급 수리 킷',sub:'정비·윤활',utility:'repair',material:'loot.Z05.1',
+      text:'식지 않는 모루못의 열처리 법을 응용한 현장 수리 꾸러미. 장착 장비 1종의 마모를 완전히 복구한다.'},
+    {key:'dorn-hammer',name:'도른의 잿불 대장망치',stats:{STR:3,VIT:2},
+      text:'잿불 대장장이 도른의 모루못을 본떠 재먹은 철편으로 벼린 전투망치.'}],
+  ['Z06',
+    {key:'tide-lamp-oil',name:'파도잡이 등잔 기름병',sub:'조명·탐지',utility:'dry',material:'loot.Z06.2',
+      text:'파도잡이 등잔의 밀랍 기름을 휴대병에 옮긴 소지품. 젖음을 해소하고 환경 피로 −1.'},
+    {key:'neria-crozier',name:'네리아의 밀물 주석 지팡이',stats:{WIS:3,INT:2},
+      text:'빈 수도복 원장 네리아의 등잔 고리를 본떠 성가 소라를 장식한 의례 지팡이.'}],
+  ['Z07',
+    {key:'storm-ward',name:'폭풍깃 방풍 부적',sub:'부적·마도 소모품',utility:'wind-fatigue',material:'loot.Z07.1',
+      text:'폭풍깃의 정전기 결을 번개양 털에 옮긴 부적. 바람·환경 피로를 해소하고 HP 4 회복.'},
+    {key:'kara-longbow',name:'카라의 폭풍깃 장궁',stats:{DEX:4,LUK:2},
+      text:'떼몰이 뇌조 카라의 깃대를 본떠 활시위를 팽팽히 꿴 장궁. 맞바람을 가르며 쏜다.'}],
+  ['Z08',
+    {key:'ivory-decoction',name:'상아어미 온기 탕약',sub:'응급·치료',utility:'emergency',material:'loot.Z08.1',
+      text:'마지막 어금니의 보온 구조를 본떠 빙심 지방으로 달인 탕약. HP 10 회복과 환경 피로 해소.'},
+    {key:'isra-battleaxe',name:'이스라의 빙하 상아 도끼',stats:{STR:4,VIT:2},
+      text:'상아어미 이스라의 어금니 곡선을 본떠 깎아 세운 양날 도끼.'}],
+  ['Z09',
+    {key:'noon-probe',name:'정오의 눈 광맥 탐침',sub:'조명·탐지',specialtyUtility:'ore-reset',material:'loot.Z09.1',
+      text:'정오의 눈 렌즈를 일광유리에 본뜬 탐침. 현재 탑 층의 숨은 광맥을 다시 찾아 채굴할 수 있게 한다.'},
+    {key:'kefra-sunblade',name:'케프라의 정오 일광검',stats:{INT:3,DEX:2,LUK:2},
+      text:'정오를 굴리는 케프라의 눈을 본떠 일광유리로 검신을 감싼 직검.'}],
+  ['Z10',
+    {key:'returner-camp-kit',name:'귀환자 원정 야영 꾸러미',sub:'응급·치료',specialtyUtility:'camp-kit',material:'loot.Z10.2',
+      text:'문지기 세온의 귀환 인장 기록을 정리한 야영 꾸러미. 파티 전원의 체력·마력과 환경 피로·젖음·바람을 함께 달랜다.'},
+    {key:'seon-halberd',name:'세온의 백야 수문장창',stats:{STR:3,VIT:2,WIS:2},
+      text:'귀환을 기다리는 문지기 세온의 인장을 창날에 새긴 백철 비늘 장창.'}],
+  ['Z11',
+    {key:'compass-lube',name:'역류 나침 기름병',sub:'정비·윤활',utility:'repair',material:'loot.Z11.1',
+      text:'뒤집힌 나침패의 윤활 부레 기름을 정제한 정비병. 장착 장비 1종의 마모를 완전히 복구한다.'},
+    {key:'nama-trident',name:'나마의 역류 산호 삼지창',stats:{DEX:4,WIS:3,STR:1},
+      text:'하늘가오리 주모 나마의 나침패를 본떠 천장산호 세 갈래를 엮은 삼지창.'}],
+  ['Z12',
+    {key:'keel-elixir',name:'용골 숨결 활력 비약',sub:'물약·비약',utility:'super-meal',material:'loot.Z12.2',
+      text:'용골의 숨피리 울림을 골수풀 수액에 녹인 비약. HP 8 · MP 5 회복과 환경 피로 해소.'},
+    {key:'bonedragon-scythe',name:'백골룡의 용골 대낫',stats:{STR:4,VIT:3,DEX:1},
+      text:'백골룡의 마지막 숨결을 본떠 속빈 골편으로 벼려 낸 거대한 대낫.'}],
+  ['Z13',
+    {key:'crescent-incense',name:'초승달 각성 향차',sub:'부적·마도 소모품',utility:'honey-tea',material:'loot.Z13.2',
+      text:'초승 실패의 은가루를 우린 맑은 향차. MP 8 회복, 다음 판정 집중(+1), 바람 피로 해소.'},
+    {key:'velua-rapier',name:'벨루아의 초승달 세검',stats:{DEX:5,LUK:3,WIS:1},
+      text:'그믐섭정 벨루아의 실패 바늘을 본떠 월견사로 손잡이를 감은 세검.'}],
+  ['Z14',
+    {key:'margin-restorer',name:'여백의 잉크 수복액',sub:'정비·윤활',utility:'repair-all',material:'loot.Z14.1',
+      text:'물길의 여백이 지워진 글자를 되살리는 원리를 응용한 수복액. 장착 장비 전체의 마모를 완전히 복구한다.'},
+    {key:'muku-brushstaff',name:'묵우의 빗글씨 붓지팡이',stats:{INT:5,WIS:4},
+      text:'큰따오기 사서 묵우의 여백 필법을 본떠 먹물깃을 묶은 긴 붓지팡이.'}],
+  ['Z15',
+    {key:'firststep-camp-kit',name:'첫걸음 화덕 야영 킷',sub:'응급·치료',specialtyUtility:'camp-kit',material:'loot.Z15.1',
+      text:'첫걸음의 부싯돌 불씨를 부석 알에 가둔 야영 킷. 파티 전원의 휴식과 모든 환경 피로 해소에 쓴다.'},
+    {key:'urda-warhammer',name:'우르다의 화산 부싯돌 망치',stats:{STR:5,VIT:4,LUK:1},
+      text:'첫섬의 어미 우르다의 부싯돌을 본떠 화산게 집게로 머리를 묶은 전투망치.'}],
+  ['Z16',
+    {key:'twoseason-remedy',name:'두 철의 치유 탕약',sub:'응급·치료',specialtyUtility:'party-heal',material:'loot.Z16.1',
+      text:'두 철의 사과씨로 냉기와 온기를 함께 달인 특효 탕약. 동행하는 동료까지 파티 전체 HP를 15 회복한다.'},
+    {key:'seola-daggers',name:'설아의 거울서리 쌍단검',stats:{DEX:5,WIS:3,LUK:2},
+      text:'백여우 과원주 설아의 사과씨 문양을 새겨 은빛 접수로 벼린 쌍단검.'}],
+  ['Z17',
+    {key:'guest-feast-box',name:'주빈의 만찬 도시락통',sub:'물약·비약',utility:'feast',material:'loot.Z17.1',
+      text:'주빈의 은수저 격식에 맞춰 설탕날개로 빚은 원정 만찬. HP 12 · MP 6 회복과 모든 피로 해소.'},
+    {key:'molt-foil',name:'몰트의 은식기 레이피어',stats:{DEX:4,LUK:4,INT:3},
+      text:'은시종 몰트의 수저 손잡이를 본떠 식탁 은박으로 날을 감싼 예법용 레이피어.'}],
+  ['Z18',
+    {key:'orbit-resonator',name:'궤도석 광맥 공명추',sub:'조명·탐지',specialtyUtility:'ore-reset',material:'loot.Z18.1',
+      text:'떠돌이별의 닻고리 진동을 궤도석에 옮긴 공명추. 현재 탑 층의 광맥을 다시 울려 채굴할 수 있게 한다.'},
+    {key:'arka-lance',name:'아르카의 별닻 중력창',stats:{STR:4,INT:4,DEX:3},
+      text:'별목동 고래 아르카의 닻고리를 본떠 성광고래 수염으로 균형을 맞춘 중력창.'}],
+  ['Z19',
+    {key:'tomb-maintenance',name:'왕릉의 만능 정비함',sub:'정비·윤활',utility:'repair-all',material:'loot.Z19.2',
+      text:'왕의 빈 인장 봉인 밀랍으로 꾸린 최고급 정비함. 장착한 모든 장비의 마모를 한 번에 완전히 복구한다.'},
+    {key:'edan-blade',name:'에단의 빈 인장 의례검',stats:{WIS:5,INT:4,STR:3},
+      text:'이름을 맡은 왕 에단의 인장을 코등이에 본떠 검은 밀랍으로 칼자루를 감은 의례검.'}],
+  ['Z20',
+    {key:'firstrain-vial',name:'첫비의 생명수 약병',sub:'물약·비약',specialtyUtility:'party-heal',material:'loot.Z20.1',
+      text:'첫비의 물뿌리개 첫 방울을 첫물 이슬과 섞은 비약. 동행하는 동료까지 파티 전체 HP를 15 회복한다.'},
+    {key:'erin-staff',name:'에린의 첫비 가지 지팡이',stats:{WIS:5,INT:4,VIT:2,LUK:2},
+      text:'첫 정원사 에린의 물뿌리개 문양을 사계 종피로 감싼 생명의 지팡이.'}],
+];
+const bossExtraByZone = new Map(BOSS_EXTRA.map(([zoneId,supply,weapon])=>[zoneId,{supply,weapon}]));
+
 const tierOf = zoneId=>Number(zoneId.slice(1));
 
 export const LAB_PROJECTS = [];
 export const labItems = [];
 for (const [zoneId,tool,gear,artifact] of ZONES) {
   const zone=zoneById.get(zoneId), tier=tierOf(zoneId), crop=tool && cropOf(zoneId);
+  const {supply,weapon}=bossExtraByZone.get(zoneId);
+  const supplyCoins=12+tier*6, supplyCraftCoins=4+tier*2;
+  const weaponCoins=20+tier*18;
   const toolItem=tool && {id:'item.lab.'+tool.key,name:tool.name,price:4+tier*2,category:'소모품',subcategory:'응급·치료',
     utility:tool.utility,description:tool.text+' 연구실에서 연 제작법으로 만든다.'};
+  const supplyItem={id:'item.lab.'+supply.key,name:supply.name,price:10+tier*4,category:'소모품',subcategory:supply.sub,
+    ...(supply.utility ? {utility:supply.utility} : {}),
+    ...(supply.specialtyUtility ? {specialtyUtility:supply.specialtyUtility} : {}),
+    description:supply.text+' 보스 전리품 연구로 연 소지품.'};
+  const weaponItem={id:'item.lab.'+weapon.key,name:weapon.name,price:Math.round(weaponCoins*1.5),category:'장비',subcategory:'무기',
+    baseStats:Object.freeze({...weapon.stats}),gearTier:'보스 연구',description:weapon.text+' 착용 시 기본 '+statText(weapon.stats)+'.'};
   const gearItem={id:'item.lab.'+gear.key,name:gear.name,price:Math.round(gear.coins*1.5),category:'장비',subcategory:'방어구',
     baseStats:Object.freeze({...gear.stats}),gearTier:'연구',description:gear.text+' 착용 시 기본 '+statText(gear.stats)+'.'};
   const artifactItem={id:'item.lab.'+artifact.key,name:artifact.name,price:Math.round(artifact.coins*1.5),category:'장비',subcategory:'아티팩트',
     baseStats:Object.freeze({...artifact.stats}),gearTier:'아티팩트',description:artifact.text+' 착용 시 기본 '+statText(artifact.stats)+'.'};
-  labItems.push(...(toolItem ? [toolItem] : []),gearItem,artifactItem);
+  labItems.push(...(toolItem ? [toolItem] : []),supplyItem,weaponItem,gearItem,artifactItem);
   const materials=TOWER_LOOT.filter(item=>item.zoneId===zoneId && item.acquisitionType==='지역 재료');
   LAB_PROJECTS.push(
     ...(tool ? [{id:'lab.'+tool.key,kind:'tool',zoneId,zoneName:zone.name,startFloor:zone.startFloor,result:toolItem,
       needs:[{ids:crop.ids,name:crop.name}],coins:8+tier*2,minutes:12*HOUR,
       recipe:{ingredients:[{...crop,qty:tool.crop},...tool.extra],coins:0}}] : []),
+    {id:'lab.'+supply.key,kind:'supply',zoneId,zoneName:zone.name,startFloor:zone.startFloor,result:supplyItem,
+      needs:[{ids:[artifact.boss],name:loot(artifact.boss).name}],coins:supplyCoins,minutes:12*HOUR,
+      recipe:{ingredients:[{ids:[supply.material],label:loot(supply.material).name,qty:1}],coins:supplyCraftCoins}},
+    {id:'lab.'+weapon.key,kind:'weapon',zoneId,zoneName:zone.name,startFloor:zone.startFloor,result:weaponItem,
+      needs:[{ids:[artifact.boss],name:loot(artifact.boss).name}],coins:weaponCoins,minutes:36*HOUR,
+      recipe:{ingredients:materials.map(item=>({ids:[item.id],label:item.name,qty:1})),coins:weaponCoins}},
     {id:'lab.'+gear.key,kind:'gear',zoneId,zoneName:zone.name,startFloor:zone.startFloor,result:gearItem,
       needs:gear.refs.map(n=>{const ref=floorReward(n);return {ids:[ref.id],name:ref.name};}),coins:gear.coins,minutes:24*HOUR,
       recipe:{ingredients:[{ids:[gear.material],label:loot(gear.material).name,qty:1}],coins:gear.coins}},
@@ -216,7 +339,7 @@ export const LAB_CRAFT_RECIPES = Object.freeze(LAB_PROJECTS.map(project=>Object.
   ingredients:project.recipe.ingredients.map(spec=>({ids:spec.ids,label:spec.label,qty:spec.qty})),
 })));
 
-export const LAB_KIND_LABEL = Object.freeze({tool:'도구',gear:'장비',artifact:'아티팩트',dish:'조리'});
+export const LAB_KIND_LABEL = Object.freeze({tool:'도구',supply:'소지품',weapon:'무기',gear:'방어구',artifact:'아티팩트',dish:'조리'});
 
 // 연구가 끝났는지. 연구대 위에서 시간이 다 된 과제도 끝난 것으로 본다.
 export function labResearched(state,id) {

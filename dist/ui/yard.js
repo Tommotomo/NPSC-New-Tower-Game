@@ -523,7 +523,7 @@ function resultLine(item) {
   return item.baseStats ? statLine(item.baseStats) : item.description.split('. ').slice(1).join('. ').replace(/ 연구실에서.*$/u,'') || item.description;
 }
 
-const KIND_LABEL = {tool:'도구',gear:'장비',artifact:'아티팩트',dish:'조리'};
+const KIND_LABEL = {tool:'도구',supply:'소지품',weapon:'무기',gear:'방어구',artifact:'아티팩트',dish:'조리'};
 
 // 오른쪽 위 양피지 카드: 지금 연구대에 올린 과제.
 function benchPanel(state,block) {
