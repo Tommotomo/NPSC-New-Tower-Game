@@ -24,7 +24,7 @@ export const GATE_PAPERS = Object.freeze({
 
 // 평상 처마 · 바닥 장식 (원본 1× 픽셀, 크기는 그림마다 다르다).
 // w×h = 그림 크기, ax·ay = 그림 안의 기준점(매다는 끈 끝 / 바닥에 닿는 점), x·y = 평상 그림(552×212)에서 그 기준점이 놓이는 자리.
-// 바닥 그림자는 그림에 반투명으로 들어 있다. 여러 개를 함께 걸 수 있다.
+// 바닥 그림자는 그림에 반투명으로 들어 있다. 한 번에 하나만 건다(12월 10일 B안).
 export const PORCH_PROPS = Object.freeze([
   {id:'porch-windbell', name:'푸른 유리 풍경', file:'porch-windbell.png', slot:'eaves', mount:'hang', w:16, h:40, ax:8, ay:0, x:422, y:16, note:'처마 끝에 매달아 두는 유리 풍경. 바람이 스칠 때마다 맑은 소리가 난다.'},
   {id:'porch-lantern', name:'종이 등불', file:'porch-lantern.png', slot:'eavesRight', mount:'hang', w:24, h:40, ax:12, ay:0, x:462, y:16, note:'해 질 녘 평상을 은은히 비추는 종이 등불.'},
@@ -460,9 +460,9 @@ export function restoreGate(yard) {
   if (!plain(g.steps)) g.steps={};
   if (!plain(g.again)) g.again={};
   if (!plain(g.tea)) g.tea={itemId:null, prop:'porch-windbell', props:['porch-windbell'], setAt:0};
-  // 장식 여러 개(12월 10일): 예전 슬롯의 prop 하나를 props 목록으로 옮긴다. prop은 첫 장식으로 남겨 둔다.
+  // 장식은 하나만 건다. props는 [id] 또는 [] (예전 슬롯의 prop 하나 · 잠깐 있던 여러 개 걸기 저장도 첫 장식 하나로 줄인다).
   if (!Array.isArray(g.tea.props)) g.tea.props=PORCH_PROP_BY_ID.has(g.tea.prop) ? [g.tea.prop] : [];
-  g.tea.props=PORCH_PROPS.map(p=>p.id).filter(id=>g.tea.props.includes(id));
+  g.tea.props=PORCH_PROPS.map(p=>p.id).filter(id=>g.tea.props.includes(id)).slice(0,1);
   g.tea.prop=g.tea.props[0] || null;
   if (!Number.isSafeInteger(g.lastMorning)) g.lastMorning=-1;
   if (!Array.isArray(g.log)) g.log=[];
