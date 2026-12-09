@@ -2,7 +2,9 @@
 // 서버(server/providers.js)와 브라우저 직접 연결(dist/game/local-model-store.js)이 함께 쓴다.
 import {appendSystemSuffix} from './prompt-cache.js';
 
-export const LETTER_MAX_OUTPUT = 1200;
+// 추론·생각 토큰이 maxOutputTokens / max_completion_tokens에 함께 잡히는 모델(Gemini 2.5, GPT-5 등)이
+// 편지 JSON을 끝까지 못 닫고 MAX_TOKENS/length로 끊기지 않도록 장면 호출과 같은 4096 상한을 둔다.
+export const LETTER_MAX_OUTPUT = 4096;
 
 const text = {type: 'string'};
 const list = items => ({type: 'array', items});
@@ -114,7 +116,7 @@ export function validateLetterResponse(rawText, {senderName = '', senderTitle = 
 
   const totalLength = greeting.length + paragraphs.reduce((sum, p) => sum + p.length, 0) +
     closing.length + signature.length + postscript.length;
-  if (totalLength < 150 || totalLength > 1200) return fail(`전체 분량(${totalLength}자)이 150~1,200자 범위를 벗어났습니다`);
+  if (totalLength < 150 || totalLength > 1600) return fail(`전체 분량(${totalLength}자)이 150~1,600자 범위를 벗어났습니다`);
   if (!signatureMatchesSender(signature, senderName, senderTitle)) return fail('서명에 보낸 이의 이름이 들어 있지 않습니다');
 
   return {ok: true, reason: '', letter: {version: 1, greeting, paragraphs, closing, signature, postscript, gist}};
