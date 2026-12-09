@@ -87,6 +87,14 @@ const subjects = {
   'inn-beds':['여관','침상','창가','숙소','환기'],
   'deck-shifts':['항차','바깥 짐칸','배의 교대','향에 민감','향에 예민'],
   'four-city-lifeways':['네 도시','네도시','해빙수','도시 사이','탑의 생활권'],
+  'ice-greeting':['빙하 깎기','쇄빙선','선원 촛불','하브비크'],
+  'trapped-merchant':['유빙','협만에 갇힌','조선소 장인'],
+  'book-for-night':['책 한 권','하룻밤','보크홀름','대도서관','책마을'],
+  'snow-silence':['눈발 소리','색 리본','원형 분지','지하 서고'],
+  'story-relay':['극야 이야기','이야기 경연','뤼스달','공동 화덕'],
+  'aurora-omen':['오로라','고래기름','등불 기름'],
+  'ice-knock':['얼음 두드리','빙로','썰매','투르나','뿔 조각'],
+  'thin-ice-mail':['얇아진','북빙해','우편길'],
 };
 
 // Two setting paragraphs also describe how a newcomer might later solve a

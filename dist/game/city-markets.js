@@ -1,4 +1,5 @@
 import {adventureDay} from './world-clock.js';
+import {continentOf} from './continents-data.js';
 import {giftShopItems} from './gift-system.js';
 import {allSpecialtyItems} from './specialty-catalog.js';
 import {upgradedWeaponItems,weaponStockItems} from './weapon-stock-catalog.js';
@@ -472,6 +473,26 @@ const tradeMap = localItem('trade-map','원정대 초행 지도집',6,'문서·�
 const tradeChalk = localItem('trade-chalk','형광 분필 묶음',5,'소모품','조사·기록용',
   '어둠 속에서도 은은히 빛나는 원정 분필. 사용하면 집중(+1) 부여, 타 마을 교역도 가능.',{originPlace:'tower0',utility:'focus'});
 
+// --- Overseas Specialties: Svalen (스발렌 · 기존 본대륙과 0% 중복) ---
+const polarParka = localItem('polar-parka','방풍 털망토',9,'도구','현장 도구',
+  '순록 가죽과 촘촘한 모피로 안을 댄 스발렌 방한 외투. 지니고 있으면 극지 한기로 환경 피로가 쌓이지 않는다.');
+const tradeBirchTar = localItem('trade-birchtar','북해 자작나무 타르통',8,'재료','연료·화공',
+  '하브비크 조선소에서 쇄빙선 선체에 바르는 짙은 자작나무 방부 진액. 먼 항구 조선공들이 비싸게 찾는다.',{originPlace:'havvik'});
+const tradeBoneShip = localItem('trade-boneship','쇄빙선 모형 뼈세공',11,'기념품','선물·기념품',
+  '고래수염과 뼈를 정교하게 깎아 만든 하브비크 장인의 미니어처 쇄빙선.',{originPlace:'havvik',giftBonus:4});
+const tradeGiltBookmark = localItem('trade-giltbookmark','양피지 금박 책갈피',10,'기념품','선물·기념품',
+  '보크홀름 제본공이 얇은 양피지에 극야 별자리를 금박으로 찍어 낸 책갈피.',{originPlace:'bokholm',giftBonus:4});
+const tradeCedarTag = localItem('trade-cedartag','서고 삼나무 제습 목패',8,'기념품','선물·기념품',
+  '대도서관 서고에서 습기와 좀벌레를 쫓으려 걸어 두는 조각 삼나무 목패.',{originPlace:'bokholm'});
+const tradeArcticCod = localItem('trade-arcticcod','극야 훈제 대구 포',7,'식료품','보존식·간식',
+  '뤼스달의 매서운 빙풍에 반년 말려 노랗게 숙성한 극지 보존식. HP 7 회복, 원양 교역 시 인기 높다.',{originPlace:'lysdal',effect:{resource:'hp',amount:7},giftBonus:2});
+const tradeAuroraHorn = localItem('trade-aurorahorn','오로라 뿔피리',10,'기념품','선물·기념품',
+  '북극 사슴 뿔에 음계를 뚫어 만든 뤼스달의 호각. 불면 눈밭에 낮고 맑은 여운이 퍼진다.',{originPlace:'lysdal',giftBonus:4});
+const tradeFeltSlippers = localItem('trade-feltslippers','순록 털 펠트 덧신',9,'기념품','선물·기념품',
+  '투르나 썰매꾼들이 빙판과 통나무집에서 신는 따뜻한 순록 털 덧신.',{originPlace:'turna',giftBonus:3});
+const tradeCloudberryJam = localItem('trade-cloudberryjam','클라우드베리 빙설 잼',8,'식료품','보존식·간식',
+  '백야의 짧은 여름에만 툰드라에서 따서 졸인 호박빛 산딸기 잼. MP 7 회복, 타 대륙 귀족들이 귀히 여긴다.',{originPlace:'turna',effect:{resource:'mp',amount:7},giftBonus:3});
+
 // --- Existing Tool Offers ---
 const bell = offer('item.field.bell',4);
 const hammer = offer('item.field.hammer',5);
@@ -924,6 +945,39 @@ const townStores = {
       catalogOffer('item.manual.LUK'),
     ]),
   ],
+  // --- 스발렌 (Svalen) ---
+  havvik:[
+    general('하브비크 조선소 보급소',
+      [polarParka,health,mana,warmStew,repairKit,waterproofWax,hempCord],
+      [windBalm,smokedJerky,bandage,tradeBirchTar]),
+    special('하브비크 뼈세공 공방',
+      [tradeBirchTar,tradeBoneShip],
+      [catalogOffer('item.gift.star-lantern'),catalogOffer('item.manual.VIT')]),
+  ],
+  bokholm:[
+    general('보크홀름 제본 골목 잡화점',
+      [polarParka,health,mana,chamomileTea,herbPack,signalFlare],
+      [warmStew,honeyFruit,tradeGiltBookmark,tradeCedarTag]),
+    special('대도서관 필사 매대',
+      [tradeGiltBookmark,tradeCedarTag],
+      [catalogOffer('item.manual.INT'),catalogOffer('item.manual.WIS')]),
+  ],
+  lysdal:[
+    general('뤼스달 화덕 광장 매대',
+      [polarParka,health,mana,warmStew,windBalm,herbPack],
+      [tradeArcticCod,barleyRation,bandage,tradeAuroraHorn]),
+    special('등불 협곡 공예점',
+      [tradeArcticCod,tradeAuroraHorn],
+      [catalogOffer('item.gift.star-lantern'),catalogOffer('item.manual.LUK')]),
+  ],
+  turna:[
+    general('투르나 빙로 우편 보급소',
+      [polarParka,health,mana,warmStew,windBalm,rope],
+      [tradeCloudberryJam,smokedJerky,bandage,tradeFeltSlippers]),
+    special('툰드라 썰매 공방',
+      [tradeFeltSlippers,tradeCloudberryJam],
+      [catalogOffer('item.manual.DEX'),catalogOffer('item.manual.STR')]),
+  ],
 };
 
 // All real weapon families and qualities are available from the first day.
@@ -975,6 +1029,10 @@ export const townLocalExtras = {
   promisehold: {merchant: cityMarkets.promisehold.merchant, offers: [tradeUndersnowHerb, tradeSilverChip]},
   windmane: {merchant: cityMarkets.windmane.merchant, offers: [tradeMareCheese, tradeManeCord]},
   tower0: {merchant: '문턱도시 원정 보급대', offers: [tradeMap, tradeChalk, barleyRation, herbBundle]},
+  havvik: {merchant: '하브비크 조선소 보급소', offers: [tradeBirchTar, tradeBoneShip]},
+  bokholm: {merchant: '보크홀름 제본 골목 잡화점', offers: [tradeGiltBookmark, tradeCedarTag]},
+  lysdal: {merchant: '뤼스달 화덕 광장 매대', offers: [tradeArcticCod, tradeAuroraHorn]},
+  turna: {merchant: '투르나 빙로 우편 보급소', offers: [tradeFeltSlippers, tradeCloudberryJam]},
 };
 
 // 텃밭 씨앗 수급처: 마을마다 서로 다른 씨앗 한 가지를 늘 판다. 탑에서 가까운 마을일수록 낮은 구역의 씨앗이다.
@@ -994,7 +1052,11 @@ const ROUTE_ORDER = ['windmane', 'feverbloom', 'glowmarsh', 'snowcrest', 'promis
 export function townSpecialtySellPrice(itemId, place) {
   const spec = specialtyOrigins.get(itemId);
   if (!spec || !hasTownShops(place) || spec.origin === place) return null;
-  const dist = Math.abs(ROUTE_ORDER.indexOf(spec.origin) - ROUTE_ORDER.indexOf(place));
+  if (continentOf(spec.origin) !== continentOf(place)) {
+    return Math.max(spec.price + 4, Math.round(spec.price * 1.75));
+  }
+  const a = ROUTE_ORDER.indexOf(spec.origin), b = ROUTE_ORDER.indexOf(place);
+  const dist = a >= 0 && b >= 0 ? Math.abs(a - b) : 2;
   const mult = dist >= 3 ? 1.45 : dist === 2 ? 1.35 : 1.25;
   return Math.max(spec.price + 2, Math.round(spec.price * mult));
 }

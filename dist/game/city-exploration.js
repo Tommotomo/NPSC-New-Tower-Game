@@ -716,6 +716,10 @@ export function cityObjective(state) {
     case 'feverbloom': return discoveredEvents(state).has('inner-well') ? '두 증거를 본 안뜰 우물' : discoveredEvents(state).has('quarantine-gate') ? '붉은 덩굴 거리의 문 목록' : '검역 관문';
     case 'windmane': return discoveredEvents(state).has('stone-cairn') ? '돌을 올린 떠난 자리 돌무더기' : '말 시장과 경주로';
     case 'promisehold': return discoveredEvents(state).has('ledger-copy') ? '명부실 안쪽 궤짝과 얼음 끝방' : '갱도 문과 집회 동굴';
+    case 'havvik': return '빙벽 협만과 쇄빙 조선소 부두';
+    case 'bokholm': return '호박빛 등불이 켜진 대도서관 섬 마을';
+    case 'lysdal': return '오로라 아래 등불 협곡과 공동 화덕';
+    case 'turna': return '최북단 툰드라와 빙로 썰매 우편 기지';
     default: return '';
   }
 }

@@ -4,6 +4,7 @@ import {healAllCompanions,injuredCompanions} from './party-health.js';
 import {adventureDay,restPlan,WAKE_HOURS} from './world-clock.js';
 import {applyInnDiscount,partyAffinityPerks} from './affinity-perks.js';
 import {applyHomeRestBonuses,homeCitySpec,homeDwellingInn,isAtHomeCity} from './home-city.js';
+import {restoreVoyageState} from './voyage-routes.js';
 
 export const TOWN_INNS = Object.freeze({
   bellgate: Object.freeze({
@@ -161,7 +162,52 @@ export const TOWN_INNS = Object.freeze({
     flavor: '길드 맞은편의 원정대 전용 숙소. 상처 처치와 장비 건조대, 따뜻한 아침 죽이 기본으로 제공된다.',
     prose: '마른 우물 등반자 합숙소에 동화를 내고 침상을 배정받았다. 원정 피로를 씻고 깊이 잠든 뒤, 다음 날 {wake}에 완전히 회복된 몸으로 일어났다.',
   }),
+  // --- 스발렌 (Svalen) ---
+  havvik: Object.freeze({
+    id: 'inn.havvik',
+    place: 'havvik',
+    name: '송진 조선소 합숙소',
+    price: 5,
+    flavor: '벽난로 옆에 젖은 털장화를 말리는 선반이 줄지어 선 조선항 숙소. 창밖으로 협만의 쇄빙선 돛대가 흔들린다.',
+    prose: '송진 조선소 합숙소에 동화를 내고 장화를 말렸다. 참나무 장작 타는 냄새 속에서 깊이 잠든 뒤, 다음 날 {wake}에 조선소 망치 소리와 함께 일어났다.',
+  }),
+  bokholm: Object.freeze({
+    id: 'inn.bokholm',
+    place: 'bokholm',
+    name: '제본공네 등불 민박',
+    price: 4,
+    bookStay: true,
+    flavor: '방마다 촛불 받침과 두꺼운 담요, 독서용 나무 받침대가 놓인 조용한 책마을 민박. 새 기행 사본을 기증하면 숙박비 대신 따뜻한 스튜를 내어 준다.',
+    prose: '제본공네 등불 민박의 고요한 방에 몸을 누였다. 눈밭 위로 번지는 대도서관의 호박빛 불빛을 바라보며 잠든 뒤, 다음 날 {wake}에 따뜻한 스튜 냄새와 함께 일어났다.',
+  }),
+  lysdal: Object.freeze({
+    id: 'inn.lysdal',
+    place: 'lysdal',
+    name: '공동 화덕 곁 다락방',
+    price: 4,
+    flavor: '바닥 아래로 광장 화덕 연통이 지나가 한겨울에도 맨발로 걷는 따뜻한 협곡 숙소.',
+    prose: '공동 화덕 곁 다락방에 동화를 내고 따뜻한 마룻바닥 위에 이불을 폈다. 밤새 이어지는 이야기 소리를 자장가 삼아 푹 잔 뒤, 다음 날 {wake}에 오로라 여운 속에서 눈을 떴다.',
+  }),
+  turna: Object.freeze({
+    id: 'inn.turna',
+    place: 'turna',
+    name: '썰매지기 통나무 쉼터',
+    price: 3,
+    flavor: '썰매개들이 현관에 웅크리고 자는 최북단 통나무 숙소. 손님에게 따뜻한 순록 젖차를 내어 준다.',
+    prose: '썰매지기 통나무 쉼터에 동화를 내고 순록 젖차로 언 손발을 녹였다. 두꺼운 모피 이불 속에서 푹 잔 뒤, 다음 날 {wake}에 썰매 방울 소리에 맞춰 일어났다.',
+  }),
 });
+
+const NON_BOOK_PLACES = new Set(['bokholm', 'prep', 'hall', 'gate']);
+export function nextDonatableTravelogue(state) {
+  const inn = townInn(state?.place);
+  if (!inn?.bookStay) return null;
+  const donated = new Set(state?.voyage?.donatedBooks || []);
+  for (const placeId of state?.visited || []) {
+    if (!NON_BOOK_PLACES.has(placeId) && !donated.has(placeId)) return placeId;
+  }
+  return null;
+}
 
 export function townInn(placeId) {
   return Object.hasOwn(TOWN_INNS, placeId) ? TOWN_INNS[placeId] : null;
@@ -214,15 +260,20 @@ export function innStayPreview(state, hour = 8) {
   const companions = injuredCompanions(state);
   const perks = partyAffinityPerks(state);
   const isHome = Boolean(inn.isHome);
+  const bookGrant = !isHome ? nextDonatableTravelogue(state) : null;
   const hasVipPass = Boolean(state.field?.facilities?.includes('vip-inn'));
   const homeSpec = isHome ? homeCitySpec(state) : null;
   const homeFocus = Boolean(homeSpec && ['cleanse-mp', 'tea-focus', 'underground-focus'].includes(homeSpec.perkKind));
   const innPerks = isHome
     ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
-    : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
+    : bookGrant
+      ? {...perks, innFree: true, innBy: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+      : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
   const pricing = isHome
     ? {price: 0, basePrice: 0, discount: 0, free: true, by: {name: '내 거처', stage: '주거 도시'}}
-    : applyInnDiscount(inn.price, innPerks);
+    : bookGrant
+      ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+      : applyInnDiscount(inn.price, innPerks);
   const slowDay = slowStayNight(state);
   const focusBonus = Boolean(innPerks.innMorningFocus) || slowDay || homeFocus;
   const coins = state.field?.coins ?? 0;
@@ -267,19 +318,28 @@ export function applyInnStay(state, {hour = 8} = {}) {
   if (!WAKE_HOURS.includes(hour)) throw Error('다음 날 일어날 시각은 04:00, 06:00, 08:00 중에서 선택해 줘.');
   const perks = partyAffinityPerks(state);
   const isHome = Boolean(inn.isHome);
+  const bookGrant = !isHome ? nextDonatableTravelogue(state) : null;
   const hasVipPass = Boolean(state.field?.facilities?.includes('vip-inn'));
   const innPerks = isHome
     ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
-    : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
+    : bookGrant
+      ? {...perks, innFree: true, innBy: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+      : hasVipPass ? {...perks, innFree: true, innMorningFocus: true, innBy: perks.innBy || {name: '길드 VIP 패스', stage: '시설'}} : perks;
   const pricing = isHome
     ? {price: 0, basePrice: 0, discount: 0, free: true, by: {name: '내 거처', stage: '주거 도시'}}
-    : applyInnDiscount(inn.price, innPerks);
+    : bookGrant
+      ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
+      : applyInnDiscount(inn.price, innPerks);
   const coins = state.field?.coins ?? 0;
   if (coins < pricing.price) throw Error(`숙박비 ${formatMoney(pricing.price)}이 부족해.`);
   const plan = restPlan(state, {kind: 'rest-until-morning', hour});
   const wake = String(hour).padStart(2, '0') + ':00';
 
   state.field.coins -= pricing.price;
+  if (bookGrant) {
+    const v = restoreVoyageState(state);
+    if (!v.donatedBooks.includes(bookGrant)) v.donatedBooks.push(bookGrant);
+  }
   const hp = playResource(state, 'hp');
   const mp = playResource(state, 'mp');
   const hpGain = hp.maximum !== null && hp.current < hp.maximum
@@ -320,6 +380,7 @@ export function applyInnStay(state, {hour = 8} = {}) {
   }
   if (slowDay && !innPerks.innMorningFocus) notes.push(focusGranted ? '느린 하루 · 떠나지 않고 맞은 두 번째 아침 · 다음 판정 집중(+1)' : '느린 하루 · 집중 유지');
   for (const line of homeBonus.notes) notes.push(line);
+  if (bookGrant) notes.push('책 한 권, 하룻밤 · 기행 사본 기증으로 무료 숙박');
   if (!notes.length) notes.push('컨디션 양호 · 완전 휴식');
 
   return {

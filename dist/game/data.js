@@ -207,6 +207,27 @@ export const PLACES = [
     art:'./assets/windmane.webp',
     description:'바람에 눕는 풀밭 위로 둥근 천막 수십 채가 둥글게 섰다. 천막 사이로 말들이 풀을 뜯고, 해가 기울면 경주로에서 아이들 고함이 난다.',
   },
+  // --- 먼 대륙: 스발렌 (Svalen · 북서 극지 빙해) ---
+  {
+    id:'havvik', name:'하브비크', continent:'svalen', region:'스발렌 · 피오르드 쇄빙 조선항', exits:['bokholm','lysdal'],
+    label:'HAVVIK',
+    description:'가파른 빙벽 사이 협만으로 참나무 톱밥과 송진 냄새가 퍼진다. 얼음을 가를 두꺼운 뱃머리를 다듬는 망치 소리가 부두 끝까지 울린다.',
+  },
+  {
+    id:'bokholm', name:'보크홀름', continent:'svalen', region:'스발렌 · 대도서관 마을', exits:['havvik'],
+    label:'BOKHOLM',
+    description:'바람이 잦아드는 피오르드 안쪽 작은 섬에 목조 집 수십 채가 모여 앉았다. 마을 한가운데 빙벽을 등진 거대한 대도서관 창마다 호박빛 등불이 눈밭 위로 번진다.',
+  },
+  {
+    id:'lysdal', name:'뤼스달', continent:'svalen', region:'스발렌 · 극야 등불 협곡', exits:['havvik','turna'],
+    label:'LYSDAL',
+    description:'양쪽 얼음 절벽을 따라 계단식 나무집들이 매달려 있고, 골목마다 고래기름 등불이 줄지어 걸렸다. 밤하늘에 초록빛 오로라가 흔들리면 광장 화덕 주위로 사람들이 모여든다.',
+  },
+  {
+    id:'turna', name:'투르나', continent:'svalen', region:'스발렌 · 최북단 빙로 썰매 기지', exits:['lysdal'],
+    label:'TURNA',
+    description:'이끼 덮인 툰드라 끝으로 얼어붙은 바다가 평원처럼 이어진다. 털북숭이 썰매개와 순록들이 방울을 울리며 우편 자루를 싣고 출발을 기다린다.',
+  },
 ];
 
 export { COMPANION } from './companion.js';

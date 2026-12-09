@@ -3,12 +3,22 @@ import {worldTime} from './world-clock.js';
 // 바깥 마을 가운데 날씨나 관습이 장면 규칙이 되는 곳.
 // 한기: 따뜻한 옷 없이 바깥일을 하면 환경 피로가 쌓인다. 여관에서 자면 풀린다.
 // 묵언 시각: 매시 정각부터 종이 울리는 동안은 말 없이 장면이 흐른다.
+const SVALEN_COLD = Object.freeze({
+  label: '극지 한기',
+  warmItems: Object.freeze(['item.town.polar-parka', 'item.town.fur-cloak', 'item.town.trade-woolshawl']),
+  warmNames: '방풍 털망토나 설산 털외투',
+});
+
 export const COLD_TOWNS = Object.freeze({
   snowcrest: Object.freeze({
     label: '한기',
     warmItems: Object.freeze(['item.town.fur-cloak', 'item.town.trade-woolshawl']),
     warmNames: '설산 털외투나 양털 숄',
   }),
+  havvik: SVALEN_COLD,
+  bokholm: SVALEN_COLD,
+  lysdal: SVALEN_COLD,
+  turna: SVALEN_COLD,
   // 열꽃성 성 안(검역 관문을 지난 뒤)에서는 마스크나 검역 외투 없이 오래 머물면 열기가 오른다.
   feverbloom: Object.freeze({
     label: '열기',
@@ -17,6 +27,16 @@ export const COLD_TOWNS = Object.freeze({
     afterEvent: 'quarantine-gate',
   }),
 });
+
+export const SVALEN_PLACES = new Set(['havvik', 'bokholm', 'lysdal', 'turna']);
+
+export function polarLight(state) {
+  if (!SVALEN_PLACES.has(state?.place) || !state?.clock) return null;
+  const {month} = worldTime(state);
+  if (month >= 5 && month <= 8) return {kind: 'midnight-sun', label: '백야'};
+  if (month >= 11 || month <= 2) return {kind: 'polar-night', label: '극야'};
+  return null;
+}
 
 export const BELL_SILENCE_TOWNS = Object.freeze({
   snowcrest: Object.freeze({minutes: 10, from: 5, to: 22}),
@@ -58,8 +78,15 @@ export function localSceneRule(state) {
   if (cold && state.place === 'feverbloom') rules.push(cold.warm
     ? '등반자는 약초 마스크나 검역 외투를 갖추고 성 안을 걷는다.'
     : '등반자는 마스크 없이 성 안에 있어 머리가 무겁고 열기가 오른다.');
+  else if (cold && SVALEN_PLACES.has(state?.place)) rules.push(cold.warm
+    ? '스발렌은 매서운 빙해 바람이 부는 극지다. 등반자는 방한 외투를 갖추어 한기를 막는다.'
+    : '스발렌은 매서운 빙해 바람이 부는 극지다. 등반자는 방한 외투가 없어 손끝이 얼고 숨이 하얗게 흩어진다.');
   else if (cold) rules.push(cold.warm
     ? '눈마루는 늘 눈이 내리는 추운 고을이다. 등반자는 따뜻한 옷을 갖추어 한기를 견딘다.'
     : '눈마루는 늘 눈이 내리는 추운 고을이다. 등반자는 따뜻한 옷이 없어 손발이 시리고 숨이 하얗게 언다.');
+  const polar = polarLight(state);
+  if (polar?.kind === 'midnight-sun') rules.push('지금 스발렌은 백야 철이다. 밤늦은 시각에도 수평선 위로 해가 완전히 지지 않아 하늘이 은빛으로 훤하다.');
+  else if (polar?.kind === 'polar-night') rules.push('지금 스발렌은 극야 철이다. 한낮에도 밤하늘에 별빛과 오로라가 흔들리며 거리마다 등불을 밝힌다.');
+  if (state?.place === 'bokholm') rules.push('보크홀름은 대도서관을 품은 조용한 책마을이다. 골목과 도서관 안뜰에서는 모두 발소리와 말소리를 낮추고, 급한 소식은 종 대신 창틀에 색 리본을 걸어 알린다.');
   return rules.length ? rules.join(' ') : null;
 }
