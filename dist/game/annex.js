@@ -1,4 +1,5 @@
-// 뒤뜰 8번째 갈피 「별채」 핵심 규칙 (B안 완전 구현).
+// 뒤뜰 8번째 갈피 「별채」 핵심 규칙 (임시 비활성화 상태: ANNEX_ENABLED = false).
+export const ANNEX_ENABLED = false;
 // 연인 · 약혼자 · 부부 관계일 때만 열리며, 미해금 시 탭 자체를 숨긴다.
 // 꾸미기 · 시간대 감상 · 오늘의 일상(3택 1) · 메모는 턴·게임 시간·모델 호출 0.
 // 「별채에서 장면 RP 이어가기」만 보통 장면 턴 + 배치 소품/일상 문맥 1줄.
@@ -105,9 +106,9 @@ export function romanticPartners(state) {
   return list;
 }
 
-// 미해금 상태에는 별채 탭이 아예 보이지 않는다.
+// 미해금 상태 또는 임시 비활성화 시 별채 탭이 아예 보이지 않는다.
 export function annexOpen(state) {
-  return yardOpen(state) && romanticPartners(state).length > 0;
+  return ANNEX_ENABLED && yardOpen(state) && romanticPartners(state).length > 0;
 }
 
 export function activeAnnexPartner(state) {
@@ -381,6 +382,7 @@ export function addAnnexMemo(state, rawText) {
 
 // narration.js용 장면 문맥: 방금 연 별채 장면 턴에만 한 줄을 넘긴다.
 export function annexPromptContext(state) {
+  if (!ANNEX_ENABLED) return null;
   const log=state?.log || [];
   const curTurn=state?.turn ?? 0;
   for (let i=log.length-1; i>=0 && i>=log.length-8; i--) {
