@@ -271,6 +271,39 @@ export const TOWN_INNS = Object.freeze({
     flavor: '고원의 피로를 푸는 화산 진흙 족욕통이 현관마다 놓인 도공들의 쉼터.',
     prose: '진흙 가마 쉼터에 동화를 내고 따뜻한 화산 진흙 족욕으로 발의 피로를 씻었다. 도기 가마의 여열 속에서 푹 잔 뒤, 다음 날 {wake}에 맑은 고원 바람과 함께 일어났다.',
   }),
+  // --- 미르자르 (Mirzar) ---
+  tarkan: Object.freeze({
+    id: 'inn.tarkan',
+    place: 'tarkan',
+    name: '돛수레 역참 중정',
+    price: 5,
+    flavor: '바람을 막는 두꺼운 흙벽 안뜰에 돛천 차양이 드리워진 육상 항구 역참.',
+    prose: '돛수레 역참 중정에 동화를 내고 소금기를 털어 냈다. 차양 너머 바람 소리를 들으며 푹 잔 뒤, 다음 날 {wake}에 첫 돛수레 출항 나팔 소리에 일어났다.',
+  }),
+  nazir: Object.freeze({
+    id: 'inn.nazir',
+    place: 'nazir',
+    name: '별빛 둑 천막 숙소',
+    price: 5,
+    flavor: '천장에 작은 관측창이 뚫려 있어 누운 채로 밤하늘과 거울호수 반사를 볼 수 있는 측량사 숙소.',
+    prose: '별빛 둑 천막 숙소에 묵으며 수면에 비친 별자리를 한참 바라보았다. 고요한 호숫가 공기 속에서 깊이 잔 뒤, 다음 날 {wake}에 맑은 수평선 빛과 함께 눈을 떴다.',
+  }),
+  kasbar: Object.freeze({
+    id: 'inn.kasbar',
+    place: 'kasbar',
+    name: '붉은 절벽 동굴 여관',
+    price: 6,
+    flavor: '붉은 사암 절벽을 파낸 서늘한 객실 발코니에서 협곡 아래 도르래 바구니가 오가는 풍경이 보인다.',
+    prose: '붉은 절벽 동굴 여관에 여장을 풀고 시원한 민트차로 목을 축였다. 서늘한 바위 방에서 푹 잔 뒤, 다음 날 {wake}에 협곡 도르래 구르는 소리에 일어났다.',
+  }),
+  durman: Object.freeze({
+    id: 'inn.durman',
+    place: 'durman',
+    name: '소금 기둥 공증원 객사',
+    price: 5,
+    flavor: '벽면 전체가 은은한 분홍빛 암염이라 공기가 맑고 호흡이 편안한 금고 도시 객사.',
+    prose: '소금 기둥 공증원 객사의 분홍빛 암염 방에서 고요히 숨을 고르며 잠들었다. 다음 날 {wake}에 건조하고 맑은 지하 공기 속에서 개운하게 일어났다.',
+  }),
 });
 
 const NON_BOOK_PLACES = new Set(['bokholm', 'prep', 'hall', 'gate']);

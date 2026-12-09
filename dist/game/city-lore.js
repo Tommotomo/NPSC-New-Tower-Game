@@ -113,6 +113,14 @@ const subjects = {
   'steam-pressure-split':['증기압','밸브 배분'],
   'sulfur-wind-flag':['바람결 깃발','유약 비밀','솔파라','유황'],
   'kiln-pause-dispute':['유황 채취','도공들'],
+  'wind-flag-schedule':['바람 깃발','돛수레','타르칸','소금 껍질'],
+  'sailcart-water-dispute':['식수 보급소','직통 노선'],
+  'mirror-stars':['별 밟지','거울호수','나지르','그림자 자','측량사'],
+  'saltpan-vs-survey':['염전 확장','항해 역법'],
+  'pulley-bargain':['바구니 흥정','도르래 바구니','협곡 그늘 종','카스바르'],
+  'upper-pulley-toll':['도르래 통행세','우회 절벽길'],
+  'salt-seal-oath':['소금 인장','열쇠 둘','두르만','암염 금고'],
+  'thirty-year-vault':['미수령 금고','대상주'],
 };
 
 // Two setting paragraphs also describe how a newcomer might later solve a

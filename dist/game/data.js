@@ -275,6 +275,27 @@ export const PLACES = [
     label:'SOLFARA',
     description:'북서쪽 활화산 봉우리 아래로 노란 유황 결정과 하얀 김이 솟는다. 고원 곳곳에 둥근 도기 가마가 엎드려 있고, 장인들은 젖은 천을 두른 채 색유약을 갠다.',
   },
+  // --- 먼 대륙: 미르자르 (Mirzar · 남쪽 소금 평원 · 붉은 대협곡) ---
+  {
+    id:'tarkan', name:'타르칸', continent:'mirzar', region:'미르자르 · 소금 돛수레 항구', exits:['nazir','kasbar'],
+    label:'TARKAN',
+    description:'북쪽 얕은 소금 해협에서 내린 짐들이 삼각 돛을 단 육상 수레에 실린다. 출항 나팔이 울리면 돛수레들이 하얀 소금 평원 위로 모래바람을 가르고 미끄러져 나간다.',
+  },
+  {
+    id:'nazir', name:'나지르', continent:'mirzar', region:'미르자르 · 거울호수 천문 측량지', exits:['tarkan','durman'],
+    label:'NAZIR',
+    description:'하얀 소금 평원 한가운데 얕은 호수가 하늘과 구름을 한 치의 어긋남도 없이 비춘다. 호숫가 둑을 따라 황동 천문 원반을 든 측량사들이 발목까지 물에 잠긴 채 서 있다.',
+  },
+  {
+    id:'kasbar', name:'카스바르', continent:'mirzar', region:'미르자르 · 붉은 협곡 절벽 시장', exits:['tarkan','durman'],
+    label:'KASBAR',
+    description:'깎아지른 붉은 사암 대협곡 양쪽 절벽을 파고들어 층층이 가게를 세웠고, 공중에는 수십 개의 나무 현수교와 도르래 바구니가 오간다.',
+  },
+  {
+    id:'durman', name:'두르만', continent:'mirzar', region:'미르자르 · 암염 금고·계약 공증 도시', exits:['nazir','kasbar'],
+    label:'DURMAN',
+    description:'남쪽 건조 분지 지하로 거대한 암염 동굴이 뚫려 있다. 서늘하고 바싹 마른 분홍빛 소금 기둥 방마다 수십 년 된 상단 계약서와 말린 식량이 썩지 않은 채 보관되어 있다.',
+  },
 ];
 
 export { COMPANION } from './companion.js';

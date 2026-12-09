@@ -9,6 +9,12 @@ const SVALEN_COLD = Object.freeze({
   warmNames: '방풍 털망토나 설산 털외투',
 });
 
+const MIRZAR_GLARE = Object.freeze({
+  label: '소금 눈부심',
+  warmItems: Object.freeze(['item.town.salt-goggles', 'item.town.shade-hood']),
+  warmNames: '소금 눈부심 색안경이나 차양 두건',
+});
+
 export const COLD_TOWNS = Object.freeze({
   snowcrest: Object.freeze({
     label: '한기',
@@ -19,6 +25,8 @@ export const COLD_TOWNS = Object.freeze({
   bokholm: SVALEN_COLD,
   lysdal: SVALEN_COLD,
   turna: SVALEN_COLD,
+  tarkan: MIRZAR_GLARE,
+  nazir: MIRZAR_GLARE,
   // 열꽃성 성 안(검역 관문을 지난 뒤)에서는 마스크나 검역 외투 없이 오래 머물면 열기가 오른다.
   feverbloom: Object.freeze({
     label: '열기',
@@ -53,6 +61,12 @@ export function blancfortNewspaper(state) {
   if (state?.place !== 'blancfort' || !state?.clock) return false;
   const {day, hour} = worldTime(state);
   return day % 3 === 1 && hour >= 12 && hour < 18;
+}
+
+export function kasbarNoonShade(state) {
+  if (state?.place !== 'kasbar' || !state?.clock) return false;
+  const {hour} = worldTime(state);
+  return hour >= 12 && hour < 14;
 }
 
 export const BELL_SILENCE_TOWNS = Object.freeze({
@@ -95,6 +109,9 @@ export function localSceneRule(state) {
   if (cold && state.place === 'feverbloom') rules.push(cold.warm
     ? '등반자는 약초 마스크나 검역 외투를 갖추고 성 안을 걷는다.'
     : '등반자는 마스크 없이 성 안에 있어 머리가 무겁고 열기가 오른다.');
+  else if (cold && (state?.place === 'tarkan' || state?.place === 'nazir')) rules.push(cold.warm
+    ? '하얀 소금 평원에 햇볕이 강하게 반사된다. 등반자는 색안경이나 차양 두건으로 눈부심을 막는다.'
+    : '하얀 소금 평원에 햇볕이 강하게 반사된다. 등반자는 눈부심을 가릴 도구가 없어 눈을 찡그리며 걷는다.');
   else if (cold && state?.place === 'solfara') rules.push(cold.warm
     ? '솔파라 고원은 유황 연기가 피어오르는 화산 지대다. 등반자는 마스크를 갖추어 매캐한 연기를 막는다.'
     : '솔파라 고원은 유황 연기가 피어오르는 화산 지대다. 등반자는 마스크가 없어 목이 칼칼하고 눈이 시리다.');
@@ -111,5 +128,7 @@ export function localSceneRule(state) {
   if (montpetraDebate(state)) rules.push('지금은 몬트페트라의 수요일 오후 공개 변론 시각이다. 가장 높은 석림 다리 한가운데서 두 학파가 논쟁을 벌이고, 행인들은 돌멩이로 찬반 표를 던진다.');
   if (blancfortNewspaper(state)) rules.push('오늘은 블랑포르 조간 항해지 발행일이다. 부두 계단마다 갓 찍어 낸 잉크 냄새 나는 원양 신문을 외치는 아이들이 뛰어다니며 동해 통신과 먼 바다 소식을 전한다.');
   if (state?.place === 'roccava') rules.push('로카바는 분화구 호수의 지열 수증기가 도시 전체를 감싸는 온천 수도다. 공화국 회의도 노천 온천탕에서 열린다.');
+  if (kasbarNoonShade(state)) rules.push('지금은 카스바르의 정오 그늘 종 시각(12:00~14:00)이다. 공중 도르래 바구니가 멈추고 모두가 절벽 동굴 찻집으로 들어가 민트차를 마시며 쉬어 간다.');
+  if (state?.place === 'nazir') rules.push('나지르 거울호수에서는 수면에 비친 하늘과 별자리가 흐트러지지 않도록 호숫가에서 돌을 던지거나 크게 걷지 않는 것이 예의다.');
   return rules.length ? rules.join(' ') : null;
 }

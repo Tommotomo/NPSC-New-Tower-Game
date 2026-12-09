@@ -535,6 +535,28 @@ const tradeObsidianKnife = localItem('trade-obsidianknife','흑요석 날 과도
 const tradeCobaltPlate = localItem('trade-cobaltplate','유황 유약 코발트 접시',11,'기념품','선물·기념품',
   '화산재와 유황을 섞어 구워 낸 깊은 청회빛의 솔파라 가문 비법 도자기.',{originPlace:'solfara',giftBonus:4});
 
+// --- Overseas Specialties: Mirzar (미르자르 · 기존 본대륙과 0% 중복) ---
+const saltGoggles = localItem('salt-goggles','소금 눈부심 색안경',6,'도구','현장 도구',
+  '짙은 호박빛 렌즈를 가죽 테에 끼운 타르칸 대상용 색안경. 소금 평원의 눈부심 피로를 막는다.');
+const shadeHood = localItem('shade-hood','차양 두건',5,'도구','현장 도구',
+  '바람과 빛을 가리는 성긴 천 두건. 소금 평원의 눈부심 피로를 막아 준다.');
+const tradeWindBrooch = localItem('trade-windbrooch','돛수레 풍향 깃발 브로치',9,'기념품','선물·기념품',
+  '바람 세기에 따라 작은 황동 혀가 다른 소리를 내는 타르칸 돛수레꾼의 장식.',{originPlace:'tarkan',giftBonus:3});
+const tradePistachioNougat = localItem('trade-pistachionougat','사막 피스타치오 꿀누가',7,'식료품','보존식·간식',
+  '볶은 피스타치오와 참깨를 쫀득하게 굳힌 타르칸 대상의 비상 과자. HP 6 회복.',{originPlace:'tarkan',effect:{resource:'hp',amount:6},giftBonus:3});
+const tradeAstrolabe = localItem('trade-astrolabe','나지르 황동 아스트롤라베',13,'기념품','신호·탐사',
+  '별의 고도로 위도와 시각을 재는 나지르 측량사 길드의 정교한 천문 원반.',{originPlace:'nazir',giftBonus:4});
+const tradeLapisPigment = localItem('trade-lapispigment','청금석 안료 가루',11,'재료','공예·수리',
+  '거울호수 남쪽 바위에서 갈아 낸 깊은 군청빛 천연 안료. 화가와 사서들이 탐낸다.',{originPlace:'nazir'});
+const tradeKasbarRug = localItem('trade-kasbarrug','카스바르 손매듭 양탄자',14,'기념품','선물·기념품',
+  '붉은 협곡 절벽 문양을 촘촘히 짠 카스바르 직공의 소형 기하학 양탄자.',{originPlace:'kasbar',giftBonus:4});
+const tradePomegranateSyrup = localItem('trade-pomegranatesyrup','석류 당밀 호리병',8,'식료품','차·음료',
+  '절벽 오아시스 석류를 진하게 졸여 담은 새콤달콤한 붉은 시럽. MP 7 회복.',{originPlace:'kasbar',effect:{resource:'mp',amount:7},giftBonus:3});
+const tradePinkSaltLamp = localItem('trade-pinksaltlamp','분홍 암염 촛대',10,'기념품','선물·기념품',
+  '초를 켜면 따뜻한 살구빛으로 은은히 투과되는 두르만 통짜 암염 조각 촛대.',{originPlace:'durman',giftBonus:4});
+const tradeSealBox = localItem('trade-sealbox','황동 이중 열쇠 인장함',12,'기념품','선물·기념품',
+  '공증인 문양이 새겨진 비밀 서신·도장 보관용 이중 자물쇠 상자.',{originPlace:'durman',giftBonus:4});
+
 // --- Existing Tool Offers ---
 const bell = offer('item.field.bell',4);
 const hammer = offer('item.field.hammer',5);
@@ -1094,6 +1116,39 @@ const townStores = {
       [tradeObsidianKnife,tradeCobaltPlate],
       [catalogOffer('item.manual.STR'),catalogOffer('item.manual.VIT')]),
   ],
+  // --- 미르자르 (Mirzar) ---
+  tarkan:[
+    general('타르칸 돛수레 역참 보급소',
+      [saltGoggles,shadeHood,health,mana,windBalm,repairKit,pureWater],
+      [tradePistachioNougat,barleyRation,hempCord,tradeWindBrooch]),
+    special('소금 평원 돛수레 공방',
+      [tradeWindBrooch,tradePistachioNougat],
+      [catalogOffer('item.manual.DEX'),catalogOffer('item.manual.LUK')]),
+  ],
+  nazir:[
+    general('나지르 측량 둑 잡화점',
+      [saltGoggles,shadeHood,health,mana,signalFlare,pureWater],
+      [tradeLapisPigment,chamomileTea,herbPack,tradeAstrolabe]),
+    special('거울호수 천문 공방',
+      [tradeAstrolabe,tradeLapisPigment],
+      [catalogOffer('item.manual.INT'),catalogOffer('item.manual.WIS')]),
+  ],
+  kasbar:[
+    general('카스바르 절벽 도르래 시장',
+      [shadeHood,health,mana,chamomileTea,honeyFruit,rope],
+      [tradePomegranateSyrup,smokedJerky,bandage,tradeKasbarRug]),
+    special('붉은 협곡 직조·상단관',
+      [tradeKasbarRug,tradePomegranateSyrup],
+      [catalogOffer('item.gift.star-lantern'),catalogOffer('item.manual.LUK')]),
+  ],
+  durman:[
+    general('두르만 공증원 앞 매대',
+      [health,mana,barleyRation,pureWater,copperWire,bandage],
+      [tradePinkSaltLamp,tradeSealBox,warmStew]),
+    special('암염 금고 공예관',
+      [tradePinkSaltLamp,tradeSealBox],
+      [catalogOffer('item.elixir.vitality'),catalogOffer('item.manual.VIT')]),
+  ],
 };
 
 // All real weapon families and qualities are available from the first day.
@@ -1158,6 +1213,10 @@ export const townLocalExtras = {
   roccava: {merchant: '로카바 온천 회랑 매대', offers: [tradePumiceSet, tradeSmokedFigs]},
   vallenera: {merchant: '발레네라 온실 협곡 장터', offers: [tradeCandiedOrange, tradeSaffronVial]},
   solfara: {merchant: '솔파라 유황 고원 보급소', offers: [tradeObsidianKnife, tradeCobaltPlate]},
+  tarkan: {merchant: '타르칸 돛수레 역참 보급소', offers: [tradeWindBrooch, tradePistachioNougat]},
+  nazir: {merchant: '나지르 측량 둑 잡화점', offers: [tradeAstrolabe, tradeLapisPigment]},
+  kasbar: {merchant: '카스바르 절벽 도르래 시장', offers: [tradeKasbarRug, tradePomegranateSyrup]},
+  durman: {merchant: '두르만 공증원 앞 매대', offers: [tradePinkSaltLamp, tradeSealBox]},
 };
 
 // 텃밭 씨앗 수급처: 마을마다 서로 다른 씨앗 한 가지를 늘 판다. 탑에서 가까운 마을일수록 낮은 구역의 씨앗이다.

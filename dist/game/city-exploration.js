@@ -729,6 +729,10 @@ export function cityObjective(state) {
     case 'roccava': return '김이 오르는 분화구 호수와 온천 수도';
     case 'vallenera': return '지열 파이프가 잇는 유리 온실 협곡';
     case 'solfara': return '유황 연기와 색유약 도기 가마 고원';
+    case 'tarkan': return '하얀 소금 평원과 돛수레 육상 항구';
+    case 'nazir': return '하늘을 비추는 거울호수와 천문 측량 둑';
+    case 'kasbar': return '붉은 사암 절벽과 공중 도르래 시장';
+    case 'durman': return '분홍빛 암염 동굴 금고와 공증원';
     default: return '';
   }
 }
