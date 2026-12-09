@@ -346,7 +346,7 @@ function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
   const line=plot.ready
     ? plot.inSeason ? `다 자랐다 · <b class="is-point">제철 ${h(span(plot.seasonLeft))} 남음</b>` : '다 자랐다 · 제철은 지났다(시들지 않는다)'
     : `다 자라기까지 ${h(span(plot.left))}`+(plot.wateredToday ? ' · 오늘 물 줌' : '');
-  const reward=plot.ready && plot.inSeason ? '제철에 거두면 '+(crop.kind==='food' ? josa(crop.ripeName,'이','가')+' 되고' : '1개를 더 거두고')+' 씨앗도 돌아온다' : crop.origin+' · '+crop.use;
+  const reward=plot.ready && plot.inSeason ? '제철에 거두면 '+(crop.kind==='food' ? josa(crop.ripeName,'이','가')+' 되고' : '1개를 더 거두고')+' 씨앗이 돌아온다(50%로 1개 더)' : crop.origin+' · '+crop.use;
   return `<section class="yard-hero yard-plot" aria-label="${plot.index+1}번 칸">
     <div class="yard-plot-head">
       <div class="yard-hero-pic is-soil">${cropSprite(crop,plot.stage,'is-big')}</div>
@@ -376,12 +376,13 @@ function plotBar(plots,pick) {
   }).join('')}</div>`;
 }
 
-// 서브 탭 1 · 씨앗 주머니. 빈 칸을 골랐을 때만 심을 수 있다.
-function seedPanel(state,plot,block) {
+// 서브 탭 1 · 씨앗 주머니. 고른 칸이 비어 있으면 그 칸에, 아니면 남은 빈 칸(1~4번 순)에 심는다.
+function seedPanel(state,plots,plot,block) {
   const bag=seedBag(state);
-  const canPlant=plot?.empty && !block;
-  const hint=plot?.empty ? (plot.index+1)+'번 칸에 심는다' : '빈 칸을 고르면 심을 수 있다';
-  const list=bag.length ? `<div class="yard-seeds">${bag.map(({crop,count})=>`<button type="button" class="yard-seed" data-act="yard-plant" data-id="${plot?.index ?? 0}" data-seed="${h(crop.seedId)}"${canPlant ? '' : ` disabled title="${h(block || hint)}"`}>
+  const target=plot?.empty ? plot : plots.find(p=>p.empty) || null;
+  const canPlant=Boolean(target) && !block;
+  const hint=target ? (target.index+1)+'번 칸에 심는다' : '빈 칸이 없다';
+  const list=bag.length ? `<div class="yard-seeds">${bag.map(({crop,count})=>`<button type="button" class="yard-seed" data-act="yard-plant" data-id="${target ? target.index : (plot?.index ?? 0)}" data-seed="${h(crop.seedId)}"${canPlant ? '' : ` disabled title="${h(block || hint)}"`}>
       ${cropSprite(crop,'item','is-small')}<span><b>${h(crop.name)} ×${count}</b><small>${h(span(crop.grow)+' · '+crop.use)}</small></span></button>`).join('')}</div>`
     : '<p class="yard-empty">씨앗이 없다 · 탑의 층 첫 공략과 채집에서 줍는다.</p>';
   return {count:bag.length,html:`<p class="yard-sub-note">${h(hint)}</p>${list}`};
@@ -410,7 +411,7 @@ function gardenView(state,selected,sub='seeds') {
   const fetch=fetchState(state);
   const log=yardLog(state).slice(0,6);
   const waterable=growing.filter(plot=>plot.canWater).length;
-  const seeds=seedPanel(state,plots[pick],block), helpers=helperPanel(state);
+  const seeds=seedPanel(state,plots,plots[pick],block), helpers=helperPanel(state);
   const subKey=sub==='helpers' ? 'helpers' : 'seeds';
   return `<div class="yard-room yard-garden">
     <div class="yard-status">

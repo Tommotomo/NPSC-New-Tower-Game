@@ -715,9 +715,14 @@ ITEM_NAME.set(RANCH_HAY.id,RANCH_HAY.name);
 function marketAndProcessSection(state,view) {
   const blocked=Boolean(view.blocked);
   const recipeItems=RANCH_RECIPES.map(r=>{
-    const ok=r.inputs.every(inp=>(state.items?.[inp.id] || 0)>=inp.count);
+    const maxTimes=Math.min(...r.inputs.map(inp=>Math.floor((state.items?.[inp.id] || 0)/inp.count)));
     const needs=r.inputs.map(inp=>(ITEM_NAME.get(inp.id) || '재료')+' '+(state.items?.[inp.id] || 0)+'/'+inp.count).join(' · ');
-    return `<button type="button" class="ranch-recipe" data-act="ranch-process" data-id="${h(r.id)}"${blocked || !ok ? ' disabled' : ''} title="${h(blocked ? view.blocked : needs)}"><b>${h(r.label)}</b><small>${h(needs)}</small></button>`;
+    const off=blocked ? view.blocked : '재료가 부족해.';
+    const btn=(count,label,ok)=>`<button type="button" class="cat-btn is-mini" data-act="ranch-process" data-id="${h(r.id)}" data-count="${count}"${blocked || !ok ? ` disabled title="${h(off)}"` : ` title="${h(r.label+' · '+label)}"`}><span>${h(label)}</span></button>`;
+    return `<div class="ranch-recipe${maxTimes<1 ? ' is-empty' : ''}" title="${h(blocked ? view.blocked : needs)}">
+      <b>${h(r.label)}</b><small>${h(needs)}</small>
+      <div class="ranch-recipe-acts">${btn(1,'1개',maxTimes>=1)}${btn(5,'5개',maxTimes>=5)}${btn('all',maxTimes>0 ? '전부 ('+maxTimes+')' : '전부',maxTimes>=1)}</div>
+    </div>`;
   }).join('');
 
   const marketItems=view.market.map(m=>`<li class="ranch-row">

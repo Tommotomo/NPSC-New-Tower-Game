@@ -4031,7 +4031,7 @@ document.addEventListener('click',async event => {
     return;
   }
   const yardChange = {
-    'yard-plant':next=>plantSeed(next,Number(id),button.dataset.seed),
+    'yard-plant':next=>{const msg=plantSeed(next,Number(id),button.dataset.seed);const nextEmpty=next.tower?.yard?.plots?.findIndex(p=>!p.seed);if (nextEmpty>=0) yardPlot=nextEmpty;return msg;},
     'yard-water':next=>waterPlot(next,Number(id)),
     'yard-harvest':next=>harvestPlot(next,Number(id)),
     'yard-water-all':next=>waterAll(next),
@@ -4052,7 +4052,7 @@ document.addEventListener('click',async event => {
     'ranch-tack':next=>{const r=equipHorseTack(next,id,button.dataset.kind);if (!r.ok) throw new Error(r.reason);return '마구를 장착했다.';},
     'ranch-incubate':next=>{const r=startIncubation(next);if (!r.ok) throw new Error(r.reason);return '부화기에 공룡·용 알을 넣었다.';},
     'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=r.animal.house===2 ? 'coop2' : 'coop';return '부화한 새 식구를 맞이했다 · '+r.animal.name;},
-    'ranch-process':next=>{const r=processRanchRecipe(next,id);if (!r.ok) throw new Error(r.reason);return '목장 가공품 '+r.count+'개를 만들었다.';},
+    'ranch-process':next=>{const cnt=button.dataset.count==='all' ? 'all' : (button.dataset.count ? Number(button.dataset.count) : 1);const r=processRanchRecipe(next,id,cnt);if (!r.ok) throw new Error(r.reason);return '목장 가공품 '+r.count+'개를 만들었다.';},
     'ranch-duty-add':next=>{const r=assignDutyPet(next,id,button.dataset.pet);if (!r.ok) throw new Error(r.reason);return '목장 당번을 배치했다.';},
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},
     'ranch-exp-start':next=>{const r=startExpedition(next,id,(button.dataset.pets || '').split(',').filter(Boolean));if (!r.ok) throw new Error(r.reason);return '파견대가 출발했다.';},

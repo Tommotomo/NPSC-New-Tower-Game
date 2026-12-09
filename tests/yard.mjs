@@ -53,9 +53,9 @@ test('a seed grows in a day, water pulls it six hours earlier, and a ripe harves
   later(state,60);
   assert.equal(gardenReadyCount(state),1);
   const done=harvestPlot(state,0);
-  assert.match(done,/제철 안개 약초 2개 · 안개 약초 씨앗 1개 · 제철/u);
+  assert.match(done,/제철 안개 약초 2개 · 안개 약초 씨앗 [12]개 · 제철/u);
   assert.equal(state.items[crop.ripeCrop.id],2);
-  assert.equal(state.items[crop.seed.id],1);
+  assert.ok(state.items[crop.seed.id]===1 || state.items[crop.seed.id]===2);
   assert.deepEqual(state.tower.yard.plots[0],{seed:null});
   roundTrip(state);
 });
@@ -74,13 +74,40 @@ test('a crop left past its season stays and gives the ordinary harvest',()=>{
   assert.ok(!state.items[room.ripeCrop.id]);
 });
 
+test('harvesting drops an extra crop seed about 50% of the time in and out of season',()=>{
+  const crop=YARD_ZONE_CROPS[0];
+  let inSeasonBonus=0, outSeasonDrops=0;
+  const trials=60;
+  for (let i=0;i<trials;i++) {
+    const s1=at('tower0');
+    s1.id='seed-in-'+i;
+    s1.items[crop.seed.id]=1;
+    plantSeed(s1,0,crop.seed.id);
+    later(s1,24*60);
+    harvestPlot(s1,0);
+    assert.ok(s1.items[crop.seed.id]===1 || s1.items[crop.seed.id]===2);
+    if (s1.items[crop.seed.id]===2) inSeasonBonus++;
+
+    const s2=at('tower0');
+    s2.id='seed-out-'+i;
+    s2.items[crop.seed.id]=1;
+    plantSeed(s2,0,crop.seed.id);
+    later(s2,24*60+13*60);
+    harvestPlot(s2,0);
+    assert.ok(s2.items[crop.seed.id]===0 || s2.items[crop.seed.id]===1);
+    if (s2.items[crop.seed.id]===1) outSeasonDrops++;
+  }
+  assert.ok(inSeasonBonus>=16 && inSeasonBonus<=44,`inSeasonBonus=${inSeasonBonus}/${trials}`);
+  assert.ok(outSeasonDrops>=16 && outSeasonDrops<=44,`outSeasonDrops=${outSeasonDrops}/${trials}`);
+});
+
 test('material seeds multiply the material itself',()=>{
   const state=at('tower0');
   state.items['loot.Z07.2']=1;
   plantSeed(state,2,'loot.Z07.2');
   later(state,2*24*60);
   harvestPlot(state,2);
-  assert.equal(state.items['loot.Z07.2'],4,'three in season plus the seed back');
+  assert.ok(state.items['loot.Z07.2']===4 || state.items['loot.Z07.2']===5,'three in season plus 1~2 seeds back');
 });
 
 test('the yard is tended from floor 0 and towns, never from inside the tower',()=>{
@@ -196,6 +223,20 @@ test('the backyard window shows the tabs, four beds and the nest jobs',async()=>
   later(state,24*60);
   assert.match(yardNavBadge(state),/마무리할 일 1개/u);
   assert.match(backyardWindowView(state,{tab:'garden',plot:0}),/data-act="yard-harvest" data-id="0"/u);
+});
+
+test('seed buttons automatically target the next empty plot 1 to 4 on repeated clicks',async()=>{
+  const {backyardWindowView}=await import('../dist/ui/yard.js');
+  const state=at('tower0');
+  const seedId=YARD_ZONE_CROPS[0].seed.id;
+  state.items[seedId]=5;
+  for (let i=0;i<4;i++) {
+    const html=backyardWindowView(state,{tab:'garden',plot:0});
+    assert.match(html,new RegExp(`data-act="yard-plant" data-id="${i}" data-seed="${seedId}"(?![^>]*disabled)`,'u'));
+    plantSeed(state,i,seedId);
+  }
+  const full=backyardWindowView(state,{tab:'garden',plot:0});
+  assert.match(full,new RegExp(`data-act="yard-plant"[^>]*data-seed="${seedId}"[^>]*disabled`,'u'));
 });
 
 test('the garden follows the two-column layout: map, plot tiles and log on the left, plot card and sub tabs on the right',async()=>{

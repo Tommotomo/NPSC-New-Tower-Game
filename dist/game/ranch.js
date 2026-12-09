@@ -789,21 +789,29 @@ export function claimIncubation(state) {
   return {ok:true,animal:rec};
 }
 
-export function processRanchRecipe(state,recipeId) {
+export function processRanchRecipe(state,recipeId,times=1) {
   const blocked=ranchBlock(state);
   if (blocked) return {ok:false,reason:blocked};
   const recipe=ranchRecipeById.get(recipeId);
   if (!recipe) return {ok:false,reason:'알 수 없는 가공법이야.'};
-  for (const inp of recipe.inputs) {
-    if ((state.items?.[inp.id] || 0)<inp.count) return {ok:false,reason:'재료가 부족해.'};
-  }
-  for (const inp of recipe.inputs) useItem(state,inp.id,inp.count);
+  const maxTimes=Math.min(...recipe.inputs.map(inp=>Math.floor((state.items?.[inp.id] || 0)/inp.count)));
+  if (maxTimes<1) return {ok:false,reason:'재료가 부족해.'};
+  const batches=times==='all' || times===null
+    ? maxTimes
+    : Math.min(maxTimes,Math.max(1,Math.floor(Number(times) || 1)));
+  for (const inp of recipe.inputs) useItem(state,inp.id,inp.count*batches);
   const hasArtisan=Boolean(catDuties(state).artisan);
-  const bonus=hasArtisan && (hashSeed(String(state?.id || '')+'/art/'+recipeId+'/'+nowMinutes(state))%4===0) ? 1 : 0;
-  const total=recipe.output.count+bonus;
+  let bonus=0;
+  if (hasArtisan) {
+    const base=String(state?.id || '')+'/art/'+recipeId+'/'+nowMinutes(state);
+    for (let i=0;i<batches;i++) {
+      if (hashSeed(i===0 ? base : base+'/'+i)%4===0) bonus++;
+    }
+  }
+  const total=recipe.output.count*batches+bonus;
   addItem(state,recipe.output.id,total);
-  pushLog(state,'목장 가공: '+recipe.label+' '+total+'개를 만들었다.'+(bonus ? ' (솜씨꾼 보너스 +1)' : ''));
-  return {ok:true,count:total,bonus};
+  pushLog(state,'목장 가공: '+recipe.label+' '+total+'개를 만들었다.'+(bonus ? ' (솜씨꾼 보너스 +'+bonus+')' : ''));
+  return {ok:true,count:total,batches,bonus};
 }
 
 // ------------------------------------------------------------------ 당번 배치 & 심부름 파견대

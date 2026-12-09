@@ -253,12 +253,13 @@ export function harvestPlot(state,index) {
   if (hunted) qty++;
   const id=view.inSeason ? crop.ripeId : crop.cropId;
   const name=view.inSeason ? crop.ripeName : crop.name;
-  const seedBack=view.inSeason || Math.floor(roll/4)%3===0;
+  const bonusSeed=hashSeed(String(state.id)+'/yard-seed-bonus/'+index+'/'+plot.at)%2===0 ? 1 : 0;
+  const seedQty=(view.inSeason ? 1 : 0)+bonusSeed;
   addItem(state,id,qty);
-  if (seedBack) addItem(state,crop.seedId,1);
+  if (seedQty>0) addItem(state,crop.seedId,seedQty);
   yard(state).plots[index]={seed:null};
   const parts=[name+' '+qty+'개'];
-  if (seedBack) parts.push(crop.seedName+' 1개');
+  if (seedQty>0) parts.push(crop.seedName+' '+seedQty+'개');
   let text=where(state)+(index+1)+'번 칸 수확 · '+parts.join(' · ');
   if (view.inSeason) text+=' · 제철';
   if (hunted) text+=' · '+josa(duties.hunter.name,'이','가')+' 해충을 쫓아 1개 더';

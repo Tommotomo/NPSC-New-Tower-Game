@@ -283,3 +283,23 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   assert.ok(dogHtml.includes('is-pet-layout') && dogHtml.includes('yard-pet-left') && dogHtml.includes('yard-pet-right'));
   assert.ok(dogHtml.includes('data-kind="duty">당번<') && dogHtml.includes('뒤뜰 6성향') && dogHtml.includes('목장 6성향'));
 });
+
+test('ranch processing supports 1, 5, and all batch buttons',async()=>{
+  const state=at(15);
+  state.items['item.ranch.egg']=8;
+  const html=backyardWindowView(state,{tab:'ranch',ranchSub:'process'});
+  assert.match(html,/data-act="ranch-process" data-id="chicken-mayo" data-count="1"[^>]*><span>1개<\/span>/u);
+  assert.match(html,/data-act="ranch-process" data-id="chicken-mayo" data-count="5"[^>]*><span>5개<\/span>/u);
+  assert.match(html,/data-act="ranch-process" data-id="chicken-mayo" data-count="all"[^>]*><span>전부 \(8\)<\/span>/u);
+  const five=processRanchRecipe(state,'chicken-mayo',5);
+  assert.equal(five.ok,true);
+  assert.equal(five.batches,5);
+  assert.equal(state.items['item.ranch.egg'],3);
+  assert.equal(state.items['item.ranch.chicken-mayo'],5);
+  const rest=processRanchRecipe(state,'chicken-mayo','all');
+  assert.equal(rest.ok,true);
+  assert.equal(rest.batches,3);
+  assert.equal(state.items['item.ranch.egg'] || 0,0);
+  assert.equal(state.items['item.ranch.chicken-mayo'],8);
+  assert.equal(processRanchRecipe(state,'chicken-mayo',1).ok,false);
+});
