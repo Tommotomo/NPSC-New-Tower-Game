@@ -201,7 +201,7 @@ html[data-skin="field"] .floor-map :is(.floor-map__pin,.floor-map__row):is(:focu
 .discovery-atlas summary { cursor: pointer; font-weight: 700; }
 .atlas-doc-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   border: 1px solid var(--border-strong, var(--field-line));
   background: var(--bg-elevated, var(--console-well));
 }
@@ -436,3 +436,180 @@ html :is(.floor-map,.preview-map,.pathway-panel,#map-dialog[data-panel="map"]) *
 .floor-map__district.is-picked { border-width:2px; background:#21413d; color:#e6fffb; }
 .floor-map__district.is-blocked { opacity:.55; }
 .floor-map__key-district { display:inline-block; width:10px; height:8px; border:1.3px solid #6fc3b8; background:#0f1c1b; }
+
+/* 원양·하늘 항로 연결선 (탐색 지도) */
+.floor-map__route.is-voyage {
+  stroke: #7ec4d8;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+  opacity: .72;
+}
+.floor-map__route.is-voyage.is-walked {
+  stroke: #a6e3f5;
+  opacity: .92;
+}
+.floor-map__route.is-voyage.is-air {
+  stroke: #c9a7f5;
+  stroke-dasharray: 4 4;
+}
+
+/* 자료·도감 창: 인터랙티브 세계지도 */
+.atlas-worldmap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.atlas-worldmap__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0;
+}
+.atlas-worldmap__canvas {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-strong, var(--field-line));
+  background: #142228;
+}
+.atlas-worldmap__canvas > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+}
+.atlas-worldmap__pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.atlas-worldmap__pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: #f3ece0;
+  font-family: inherit;
+}
+.atlas-worldmap__pin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #f7ebd2;
+  background: #233840;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, .65);
+  transition: transform 110ms ease-out, background-color 110ms ease-out;
+}
+.atlas-worldmap__pin[data-state="visited"] .atlas-worldmap__pin-dot {
+  background: #56b89a;
+}
+.atlas-worldmap__pin[data-state="here"] .atlas-worldmap__pin-dot {
+  background: #f1b84b;
+  box-shadow: 0 0 0 3px rgba(241, 184, 75, .36), 0 1px 6px rgba(0, 0, 0, .7);
+}
+.atlas-worldmap__pin[aria-pressed="true"] .atlas-worldmap__pin-dot,
+.atlas-worldmap__pin:hover .atlas-worldmap__pin-dot {
+  transform: scale(1.25);
+  border-color: #ffe299;
+}
+.atlas-worldmap__pin-tag {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(244, 226, 184, .48);
+  background: rgba(16, 26, 31, .86);
+  color: #f4efe3;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+.atlas-worldmap__pin[aria-pressed="true"] .atlas-worldmap__pin-tag {
+  border-color: #f1ce88;
+  background: rgba(31, 46, 52, .96);
+  color: #ffe7ad;
+}
+.atlas-worldmap__pin-tag small {
+  font-size: 10px;
+  color: #b7cfc8;
+}
+.atlas-worldmap__pin[data-state="here"] .atlas-worldmap__pin-tag small {
+  color: #ffd37a;
+}
+.atlas-worldmap__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-hair, var(--field-line));
+  background: var(--bg-panel, rgba(16, 26, 31, .55));
+}
+.atlas-worldmap__detail strong small {
+  font-weight: 600;
+  color: var(--ink-muted, var(--field-muted));
+  margin-left: 4px;
+}
+.atlas-worldmap__climate {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-secondary, var(--console-secondary));
+}
+.atlas-worldmap__places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.atlas-worldmap__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid var(--border-hair, var(--field-line));
+  background: var(--bg-elevated, var(--console-well));
+  color: var(--ink-secondary, var(--console-secondary));
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.atlas-worldmap__chip.is-visited {
+  border-color: #56b89a;
+  color: var(--ink-primary, var(--field-ink));
+}
+.atlas-worldmap__chip.is-here {
+  border-color: #f1ce88;
+  background: rgba(241, 206, 136, .16);
+  color: #ffe2a8;
+  font-weight: 700;
+}
+.atlas-worldmap__chip.is-unknown {
+  border-style: dashed;
+  opacity: .62;
+}
+.atlas-worldmap__routes ul {
+  display: grid;
+  gap: 4px;
+}
+.atlas-worldmap__routes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-hair, var(--field-line));
+  background: var(--bg-elevated, var(--console-well));
+  font-size: 12px;
+}
+.atlas-worldmap__routes li span {
+  font-size: 11px;
+  color: var(--ink-muted, var(--field-muted));
+}

@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {test} from 'node:test';
+import {createGame, moveTo, sailVoyage} from '../dist/game/engine.js';
+import {PLACES} from '../dist/game/data.js';
+import {CONTINENT_IDS, continentOf} from '../dist/game/continents-data.js';
+import {searchDiscovery} from '../dist/game/discovery-atlas.js';
+import {atlasWindowView, overseasAtlasRows, setAtlasDocTab, worldMapView} from '../dist/ui/discovery-atlas.js';
+import {mapPlaces, mapZonesForPlaces, outerPoints, overseasPoints, renderMap} from '../dist/ui/map.js';
+
+const ALL_OVERSEAS = PLACES.filter(p => continentOf(p.id) !== 'tower');
+
+test('world map asset exists and atlas window exposes unlocked worldmap tab and overseas section', () => {
+  assert.ok(existsSync(new URL('../dist/assets/world-map.jpg', import.meta.url)));
+  const s = createGame({name: '항해사'});
+  const defaultHtml = atlasWindowView(s);
+  assert.match(defaultHtml, /data-atlas-doc-tab="atlas"/);
+  assert.match(defaultHtml, /data-atlas-doc-tab="worldmap"/);
+  assert.doesNotMatch(defaultHtml, /data-atlas-doc-tab="worldmap"[^>]*disabled/);
+  assert.match(defaultHtml, /data-atlas-tab="overseas"/);
+  assert.match(defaultHtml, /먼 대륙/);
+
+  setAtlasDocTab(s, 'worldmap');
+  const worldHtml = atlasWindowView(s);
+  assert.match(worldHtml, /\.\/assets\/world-map\.jpg/);
+  for (const cid of CONTINENT_IDS) {
+    assert.match(worldHtml, new RegExp(`data-worldmap-continent="${cid}"`));
+  }
+  assert.match(worldHtml, /해외 방문 0 \/ 25/);
+});
+
+test('worldMapView reflects selected continent details, discovery state, and voyage routes', () => {
+  const s = createGame({name: '측량사'});
+  s.field.coins = 200;
+  moveTo(s, 'orchardfold');
+  moveTo(s, 'fourways');
+  moveTo(s, 'sumbi');
+  sailVoyage(s, 'v.sumbi-havvik');
+  assert.equal(s.place, 'havvik');
+  moveTo(s, 'bokholm');
+
+  const html = worldMapView(s, 'svalen');
+  assert.match(html, /해외 방문 2 \/ 25/);
+  assert.match(html, /data-worldmap-continent="svalen" data-state="here"/);
+  assert.match(html, /2\/4/);
+  assert.match(html, /하브비크 \(관문\)/);
+  assert.match(html, /보크홀름/);
+  assert.match(html, /숨비곶 ↔ 하브비크/);
+  assert.match(html, /북서 빙해선/);
+  // Unvisited & undiscovered interior region remains masked.
+  assert.match(html, /미답 지역/);
+});
+
+test('overseasAtlasRows avoids spoiling unvisited regions and records specialties, inns, and lore once visited', () => {
+  const s = createGame({name: '장서가'});
+  const initialRows = overseasAtlasRows(s);
+  assert.equal(initialRows.length, 6);
+  assert.ok(initialRows.every(r => r.status === '미답'));
+  assert.ok(!JSON.stringify(initialRows).includes('양피지 금박 책갈피'));
+
+  s.field.coins = 200;
+  moveTo(s, 'orchardfold');
+  moveTo(s, 'fourways');
+  moveTo(s, 'sumbi');
+  sailVoyage(s, 'v.sumbi-havvik');
+  moveTo(s, 'bokholm');
+
+  const rows = overseasAtlasRows(s);
+  const svalen = rows.find(r => r.id === 'continent.svalen');
+  assert.equal(svalen.status, '방문 2 / 4');
+  const bokholm = rows.find(r => r.id === 'overseas.bokholm');
+  assert.ok(bokholm);
+  assert.equal(bokholm.status, '현재 위치');
+  assert.match(bokholm.text, /양피지 금박 책갈피/);
+  assert.match(bokholm.text, /여관 · /);
+  assert.match(bokholm.text, /책 한 권, 하룻밤/);
+
+  const found = searchDiscovery({overseas: rows}, {tab: 'overseas', query: '양피지 금박 책갈피'});
+  assert.equal(found.length, 1);
+  assert.equal(found[0].id, 'overseas.bokholm');
+});
+
+test('exploration map plots all 25 overseas regions with continent frames, voyage links, and zone jumps', () => {
+  assert.equal(ALL_OVERSEAS.length, 25);
+  for (const place of ALL_OVERSEAS) {
+    assert.ok(overseasPoints[place.id], `missing overseasPoints for ${place.id}`);
+    assert.ok(outerPoints[place.id], `missing outerPoints for ${place.id}`);
+  }
+
+  // Without any overseas discovery, no overseas frames appear.
+  const fresh = createGame({name: '본대륙'});
+  const freshMap = renderMap({
+    places: mapPlaces(fresh),
+    current: fresh.place,
+    visited: fresh.visited,
+    selected: fresh.place,
+    view: 'map',
+    state: fresh,
+  });
+  assert.doesNotMatch(freshMap, /data-continent-frame=/);
+
+  // After sailing to Svalen, continent frame, pins, voyage link, and zone jump appear.
+  fresh.field.coins = 200;
+  moveTo(fresh, 'orchardfold');
+  moveTo(fresh, 'fourways');
+  moveTo(fresh, 'sumbi');
+  sailVoyage(fresh, 'v.sumbi-havvik');
+  moveTo(fresh, 'bokholm');
+
+  const known = mapPlaces(fresh);
+  const html = renderMap({
+    places: known,
+    current: fresh.place,
+    visited: fresh.visited,
+    selected: fresh.place,
+    view: 'map',
+    state: fresh,
+  });
+  assert.match(html, /data-continent-frame="svalen"/);
+  assert.match(html, /data-id="havvik"/);
+  assert.match(html, /data-id="bokholm"/);
+  assert.match(html, /data-voyage="v\.sumbi-havvik"/);
+
+  const zones = mapZonesForPlaces(known);
+  assert.ok(zones.some(z => z.key === 'continent:svalen' && z.targetId === 'havvik'));
+
+  // All 6 continents and 25 overseas pins render cleanly together.
+  const fullHtml = renderMap({
+    places: PLACES,
+    current: 'kaliska',
+    visited: PLACES.map(p => p.id),
+    selected: 'kaliska',
+    view: 'map',
+  });
+  for (const cid of CONTINENT_IDS.filter(id => id !== 'tower')) {
+    assert.match(fullHtml, new RegExp(`data-continent-frame="${cid}"`));
+  }
+  for (const place of ALL_OVERSEAS) {
+    assert.match(fullHtml, new RegExp(`data-id="${place.id}"`));
+  }
+});

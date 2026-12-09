@@ -1,4 +1,4 @@
-import {atlasWindowView,bindAtlas} from './ui/discovery-atlas.js';
+import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
 import {bindScenePopovers} from './ui/scene-popovers.js';
 import {confirmSceneTravel} from './ui/scene-travel.js';
 import {cityActions} from './game/city-exploration.js';
@@ -272,8 +272,14 @@ let shownPlace = null;
 const sidebarMode = () => playing() && !compact.matches;
 const mapUI = () => playing() ? state.ui : preview;
 bindAtlas(()=>playing() ? state : null);
-// 일지 창 갈피. 「자료·도감 ↗」처럼 다른 곳에서 특정 갈피로 열 때는 창이 열리기 전에 갈피를 먼저 정한다.
+// 일지 창 갈피. 「자료·도감 ↗」「세계지도 ↗」처럼 다른 곳에서 특정 갈피로 열 때는 창이 열리기 전에 갈피를 먼저 정한다.
 document.addEventListener('click',event=>{
+  const docOpener=event.target.closest?.('[data-atlas-open-doc]');
+  if (docOpener && playing()) {
+    setAtlasDocTab(state, docOpener.dataset.atlasOpenDoc);
+    const atlasHost=playWindows.get('atlas');
+    if (atlasHost) renderInfoWindow('atlas',atlasHost);
+  }
   const opener=event.target.closest?.('[data-journal-open]');
   if (opener) { journalTab=opener.dataset.journalOpen; const host=playWindows.get('journal'); if (host) renderInfoWindow('journal',host); }
 },true);
@@ -1786,9 +1792,12 @@ function mapContent(wide = false) {
   const nextStep = plan.next;
   const nextLabel = adjacent ? exitLabel(current,place.id,record) : nextStep ? routeButtonLabel(record,plan) : '';
   const atlasBtn = playing()
-    ? btn('자료·도감 ↗','open-panel','','dest-atlas-btn dossier-mono',
-      renewalWindows() ? 'data-id="journal" data-journal-open="atlas" aria-haspopup="dialog" aria-controls="window-journal" title="일지의 자료·도감 열기"'
-        : 'data-id="atlas" aria-haspopup="dialog" aria-controls="window-atlas" title="발견 도감 · 도면 · 스케치 열기"')
+    ? btn('세계지도 ↗','open-panel','','dest-atlas-btn dossier-mono',
+      renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-journal" title="일지의 세계지도 열기"'
+        : 'data-id="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-atlas" title="세계지도 열기"') +
+      btn('자료·도감 ↗','open-panel','','dest-atlas-btn dossier-mono',
+      renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="atlas" aria-haspopup="dialog" aria-controls="window-journal" title="일지의 자료·도감 열기"'
+        : 'data-id="atlas" data-atlas-open-doc="atlas" aria-haspopup="dialog" aria-controls="window-atlas" title="발견 도감 · 세계지도 · 도면 · 스케치 열기"')
     : '';
   // 한 번 들어가 본 곁방과 주민 자리는 층과 마찬가지로 한 번에 찾아간다. 곁가지 칸을 눌렀으면 그 버튼이 앞에 선다.
   const floorRoom = playing() && Number.isInteger(place.towerFloor) ? mapSideRooms(state).get(place.towerFloor) : null;

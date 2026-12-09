@@ -9,6 +9,8 @@ import {hiddenPlace,visibleExits} from '../game/place-access.js';
 import {worldEventPlaces} from '../game/world-events.js';
 import {randomMailMapMarks} from '../game/random-mail.js';
 import {homeCityId} from '../game/home-city.js';
+import {CONTINENTS, continentOf} from '../game/continents-data.js';
+import {VOYAGE_ROUTES} from '../game/voyage-routes.js';
 
 const signposts = new Set(['hall','bellgate','tower0','forestEntrance']);
 const rpFocusPlaces = new Set(['bellgate','redforge','sailport','floodgarden','orchardfold','tower0','forestEntrance']);
@@ -44,6 +46,38 @@ const trainingPoints = {
   hall: [385, 252],
   gate: [622, 252],
 };
+// 먼 6대륙의 지역 상대 좌표(각 대륙 구획 352×190 기준).
+const OVERSEAS_ORDER = Object.freeze(['svalen', 'valtera', 'ardena', 'mirzar', 'sarawa', 'nevra']);
+const OVERSEAS_BOX = Object.freeze({ width: 352, height: 190, gapY: 24, leftX: 24, rightX: 394, centerX: 209 });
+const OVERSEAS_LOCAL_OFFSETS = Object.freeze({
+  svalen: Object.freeze({ bokholm: [62, 134], havvik: [138, 86], lysdal: [226, 136], turna: [296, 86] }),
+  valtera: Object.freeze({ blancfort: [66, 86], montpetra: [176, 66], corval: [176, 126], oliveira: [76, 162], grimont: [286, 126] }),
+  ardena: Object.freeze({ vetria: [68, 114], roccava: [176, 114], vallenera: [282, 76], solfara: [282, 152] }),
+  mirzar: Object.freeze({ tarkan: [68, 114], nazir: [176, 72], kasbar: [176, 156], durman: [286, 114] }),
+  sarawa: Object.freeze({ 'bandar-kaya': [68, 114], tamarang: [176, 72], rumanga: [176, 156], 'prasat-mula': [286, 114] }),
+  nevra: Object.freeze({ kaliska: [68, 114], belgora: [176, 114], yarna: [282, 76], sorvin: [282, 152] }),
+});
+
+function buildOverseasPoints(continents, startY) {
+  const points = {};
+  const boxes = [];
+  for (let i = 0; i < continents.length; i++) {
+    const cid = continents[i];
+    const row = Math.floor(i / 2);
+    const solo = i === continents.length - 1 && continents.length % 2 === 1;
+    const x0 = solo ? OVERSEAS_BOX.centerX : (i % 2 === 0 ? OVERSEAS_BOX.leftX : OVERSEAS_BOX.rightX);
+    const y0 = startY + row * (OVERSEAS_BOX.height + OVERSEAS_BOX.gapY);
+    const info = CONTINENTS[cid];
+    boxes.push({ id: cid, name: info.name, direction: info.direction, x: x0, y: y0, width: OVERSEAS_BOX.width, height: OVERSEAS_BOX.height });
+    for (const [placeId, [dx, dy]] of Object.entries(OVERSEAS_LOCAL_OFFSETS[cid] || {})) {
+      points[placeId] = [x0 + dx, y0 + dy];
+    }
+  }
+  return { points, boxes };
+}
+
+export const overseasPoints = Object.freeze(buildOverseasPoints(OVERSEAS_ORDER, 920).points);
+
 // 탑 바깥 들녘과 먼 땅의 마을. 연습층 아래·오른쪽 빈 띠에 놓아 탑 안 경로와 선이 겹치지 않게 한다.
 export const outerPoints = Object.freeze({
   orchardfold: [700, 300], fourways: [700, 470], sumbi: [520, 470], charwood: [600, 590],
@@ -54,7 +88,22 @@ export const outerPoints = Object.freeze({
   windmane: [620, 385],
   feverbloom: [450, 830],
   promisehold: [560, 780],
+  ...overseasPoints,
 });
+
+function packOverseasLayout(places, basePoints) {
+  const active = OVERSEAS_ORDER.filter(cid => places.some(p => continentOf(p.id) === cid));
+  if (!active.length) return { points: basePoints, boxes: [] };
+  const maxBaseY = Math.max(
+    366,
+    ...places
+      .filter(p => continentOf(p.id) === 'tower' && basePoints[p.id])
+      .map(p => basePoints[p.id][1]),
+  );
+  const startY = Math.max(468, maxBaseY + 92);
+  const packed = buildOverseasPoints(active, startY);
+  return { points: { ...basePoints, ...packed.points }, boxes: packed.boxes };
+}
 const towerPoints = {
   prep: [148, 344],
   hall: [385, 344],
@@ -186,13 +235,27 @@ function mapPins(places, current, visited, selected, target, readonly, points, t
 }
 
 function outerGuide(places) {
-  if (!places.some(place => outerPoints[place.id]?.[1] > 420)) return '';
+  if (!places.some(place => continentOf(place.id) === 'tower' && outerPoints[place.id]?.[1] > 420)) return '';
   return `<g fill="rgba(180,196,208,.78)" font-size="22" font-weight="800"><text x="300" y="452">바깥 세계 // 들녘·먼 땅</text></g>` +
     `<path d="M24 420H746" stroke="rgba(126,168,190,.28)" stroke-width="2" stroke-dasharray="8 8"/>`;
 }
 
-function floorGuides(places, points) {
-  return baseGuides(places, points) + (points === trainingPoints ? '' : outerGuide(places));
+function overseasGuides(boxes) {
+  if (!boxes.length) return '';
+  const sepY = boxes[0].y - 38;
+  const header = `<path d="M24 ${sepY}H746" stroke="rgba(126,196,216,.38)" stroke-width="2" stroke-dasharray="10 6"/>` +
+    `<text x="28" y="${sepY + 26}" fill="rgba(146,214,232,.88)" font-size="20" font-weight="800" letter-spacing="1.2">OVERSEAS // 여섯 먼 대륙</text>`;
+  const frames = boxes.map(box =>
+    `<g data-continent-frame="${escape(box.id)}">` +
+    `<rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="10" fill="rgba(126,196,216,.05)" stroke="rgba(126,196,216,.34)" stroke-width="1.6" stroke-dasharray="6 5"/>` +
+    `<text x="${box.x + 14}" y="${box.y + 24}" fill="rgba(186,226,238,.9)" font-size="16" font-weight="800">${escape(box.name)} · ${escape(box.direction)}</text>` +
+    `</g>`
+  ).join('');
+  return header + frames;
+}
+
+function floorGuides(places, points, boxes = []) {
+  return baseGuides(places, points) + (points === trainingPoints ? '' : outerGuide(places) + overseasGuides(boxes));
 }
 
 function baseGuides(places, points) {
@@ -244,6 +307,22 @@ function routes(places, current, visited, selected, points, route) {
       paths.push('<path class="floor-map__route' + (walked ? ' is-walked' : '') + (touchesCurrent ? ' is-active-edge' : '') + (picked ? ' is-picked' : '') + '" data-passage="' + escape(key) + '" d="' + d + '"/>');
     }
   }
+  for (const r of VOYAGE_ROUTES) {
+    if (!visible.has(r.from) || !visible.has(r.to) || !points[r.from] || !points[r.to]) continue;
+    const [x1, y1] = points[r.from];
+    const [x2, y2] = points[r.to];
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1;
+    const dist = Math.hypot(dx, dy) || 1;
+    const bend = Math.min(48, dist * 0.14);
+    const cx = (mx - (dy / dist) * bend).toFixed(1);
+    const cy = (my + (dx / dist) * bend).toFixed(1);
+    const walked = visited.includes(r.from) && visited.includes(r.to);
+    const touchesCurrent = r.from === current || r.to === current;
+    const cls = 'floor-map__route is-voyage' + (r.kind === 'air' ? ' is-air' : '') + (walked ? ' is-walked' : '') + (touchesCurrent ? ' is-active-edge' : '');
+    paths.push(`<path class="${cls}" data-voyage="${escape(r.id)}" d="M${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}"/>`);
+  }
   return paths.join('');
 }
 
@@ -270,6 +349,13 @@ export function mapZonesForPlaces(places) {
       existing.targetId = place.id;
       existing.label = `${key} ${zoneName} (${existing.minFloor === existing.maxFloor ? existing.maxFloor + '층' : existing.minFloor + '~' + existing.maxFloor + '층'})`;
     }
+  }
+  for (const cid of OVERSEAS_ORDER) {
+    const group = places.filter(p => continentOf(p.id) === cid);
+    if (!group.length) continue;
+    const info = CONTINENTS[cid];
+    const target = group.find(p => p.id === info.gateway) || group[0];
+    zones.push({key: 'continent:' + cid, label: `해외 · ${info.name} (${group.length}곳)`, targetId: target.id});
   }
   return zones;
 }
@@ -341,7 +427,11 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const scale = Math.max(mapZoomLevels.includes(Number(zoom)) ? Number(zoom) : 1, mapZoomLevels.find(level => level >= minZoom) || 0);
   const regional = places.some(place => place.region);
   const expedition = places.some(place => Number.isInteger(place.towerFloor));
-  const {points, top} = expedition ? expeditionLayout(places) : {points:regional ? towerPoints : trainingPoints,top:0};
+  const baseLayout = expedition ? expeditionLayout(places) : {points:regional ? towerPoints : trainingPoints,top:0};
+  const packedOverseas = regional ? packOverseasLayout(places, baseLayout.points) : {points: baseLayout.points, boxes: []};
+  const points = packedOverseas.points;
+  const overseasBoxes = packedOverseas.boxes;
+  const top = baseLayout.top;
   const sideRooms = expedition && state ? mapSideRooms(state) : new Map();
   const npcRooms = expedition && state ? mapNpcRooms(state) : new Map();
   const districtsOf = id => state ? mapDistricts(state, id) : [];
@@ -349,8 +439,9 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const bells = state && regional ? worldEventPlaces(state) : new Map();
   // 잡우편 「지도에 표시한다」로 그린 물음표. 종루 소식 표식이 이미 있으면 그쪽을 둔다.
   if (state && regional) for (const [place, mark] of randomMailMapMarks(state)) if (!bells.has(place)) bells.set(place, mark);
-  // 먼 땅의 마을을 발견하면 지도 아래쪽을 그만큼 늘린다.
-  const bottom = Math.max(artSize.height, ...places.filter(place=>points[place.id]).map(place=>points[place.id][1] + 50));
+  // 먼 땅의 마을과 해외 대륙을 발견하면 지도 아래쪽을 그만큼 늘린다.
+  const boxBottom = overseasBoxes.length ? Math.max(...overseasBoxes.map(b => b.y + b.height + 24)) : 0;
+  const bottom = Math.max(artSize.height, boxBottom, ...places.filter(place=>points[place.id]).map(place=>points[place.id][1] + 50));
   const height = bottom - top;
   const mapName = regional ? '탑 안팎 경로도' : '연습층 경로도';
   const at = places.find(place=>place.id === current);
@@ -410,7 +501,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const graphic = '<div class="floor-map__viewport" tabindex="0" aria-label="' + mapName + '. 지도를 끌어 이동하거나 지점을 눌러 선택할 수 있어.">' +
     '<div class="floor-map__world" style="--map-zoom:' + scale + ';--map-y-zoom:' + (scale * height / artSize.height) + '"><div class="floor-map__art">' +
     '<svg class="floor-map__routes" viewBox="0 '+top+' '+artSize.width+' '+height+'" preserveAspectRatio="none" aria-hidden="true">' +
-    floorGuides(places, points) + routes(places, current, visited, selected, points, state && mapTravelPlan(state,places,selected).path) + '</svg>' +
+    floorGuides(places, points, overseasBoxes) + routes(places, current, visited, selected, points, state && mapTravelPlan(state,places,selected).path) + '</svg>' +
     mapPins(places, current, visited, selected, target, readonly, points, top, height, sideRooms, roomPick, districtsOf, districtPick, npcRooms, npcRoomPick, bells, homeCity) +
     '</div></div></div><div class="floor-map__bottom"><div class="floor-map__key dossier-mono" tabindex="0" aria-label="지도 기호">' +
     '<span><i class="diamond key-dot is-here"></i><span class="d3-hide">현재</span><span class="d3-only">지금</span></span><span><i class="diamond key-dot is-target"></i>목표</span>' +

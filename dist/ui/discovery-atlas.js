@@ -1,8 +1,25 @@
 import {discoveryAtlas, searchDiscovery} from '../game/discovery-atlas.js';
 import {escapeHTML as h} from './shared.js';
-import {PLACES} from '../game/data.js';
+import {PLACES, placeById} from '../game/data.js';
 import {chartedPlace} from './map.js';
 import {atlasMementos,STANDING_TOWNS,townAtlas,townStanding} from '../game/town-standing.js';
+import {CONTINENTS, CONTINENT_IDS, continentOf} from '../game/continents-data.js';
+import {VOYAGE_ROUTES} from '../game/voyage-routes.js';
+import {townShopItems} from '../game/city-markets.js';
+import {townInn} from '../game/town-inns.js';
+import {settingRecords} from '../game/city-lore-data.js';
+import {homeCityId} from '../game/home-city.js';
+
+const OVERSEAS_CONTINENTS = Object.freeze(CONTINENT_IDS.filter(id => id !== 'tower'));
+const TOWER_GATEWAYS = Object.freeze(['sumbi', 'glimmercove', 'sunveil', 'scalemere', 'cloudanchor']);
+const specialtiesByPlace = new Map();
+for (const item of townShopItems) {
+  if (!item.originPlace) continue;
+  const list = specialtiesByPlace.get(item.originPlace) || [];
+  list.push(item);
+  specialtiesByPlace.set(item.originPlace, list);
+}
+const loreByPlace = new Map(settingRecords.map(rec => [rec.id, rec]));
 
 // 마을 도감: 다녀온 마을의 구역마다 칸(이야기 · 거리 기척 · 숨은 곳)을 채운다. 다 채우면 구역 기념물.
 function townRows(state) {
@@ -21,7 +38,69 @@ function townRows(state) {
   }
   return rows;
 }
-const atlasOf = state => ({...discoveryAtlas(state), towns:townRows(state)});
+
+function continentPlaces(continentId) {
+  return PLACES.filter(place => continentOf(place.id) === continentId);
+}
+
+function routesForContinent(continentId) {
+  return VOYAGE_ROUTES.filter(route => continentOf(route.from) === continentId || continentOf(route.to) === continentId);
+}
+
+// 먼 대륙 도감: 6개 해외 대륙의 항로 개요와 방문·발견한 25개 지역의 특산물·여관·풍속을 기록한다.
+export function overseasAtlasRows(state) {
+  const visited = new Set(state?.visited || []);
+  const discovered = new Set(state?.discovered || []);
+  const home = state ? homeCityId(state) : null;
+  const rows = [];
+  for (const cid of OVERSEAS_CONTINENTS) {
+    const info = CONTINENTS[cid];
+    const places = continentPlaces(cid);
+    const visitedPlaces = places.filter(p => visited.has(p.id));
+    const directRoutes = routesForContinent(cid).filter(r => !r.ring);
+    const routeHint = directRoutes.map(r => {
+      const fromName = placeById[r.from]?.name || r.from;
+      const toName = placeById[r.to]?.name || r.to;
+      return `${fromName} ↔ ${toName} (${r.name}, ${r.hours}시간 · ${r.fare}닢${r.evenDayOnly ? ' · 짝수 날' : ''})`;
+    }).join(' / ');
+    rows.push({
+      id: 'continent.' + cid,
+      zoneId: cid,
+      title: `${info.name} 대륙 (${info.direction})`,
+      status: visitedPlaces.length ? `방문 ${visitedPlaces.length} / ${places.length}` : '미답',
+      text: [`기후 · ${info.climate}`, routeHint ? `관문 항로 · ${routeHint}` : ''].filter(Boolean).join('\n'),
+    });
+    for (const place of places) {
+      const isVisited = visited.has(place.id);
+      const isKnown = isVisited || discovered.has(place.id) || home === place.id;
+      if (!isKnown) continue;
+      const isHere = state?.place === place.id;
+      const isHome = home === place.id;
+      const status = isHere ? '현재 위치' : isHome && isVisited ? '거처 · 방문' : isHome ? '거처 · 발견' : isVisited ? '방문' : '발견';
+      const lines = [place.description];
+      if (isVisited) {
+        const specs = specialtiesByPlace.get(place.id) || [];
+        if (specs.length) lines.push('특산물 · ' + specs.map(s => `${s.name}(${s.price}닢)`).join(', '));
+        const inn = townInn(place.id);
+        if (inn) lines.push(`여관 · ${inn.name} (${inn.price}닢)`);
+        const lore = loreByPlace.get(place.id);
+        if (lore?.sections?.length) {
+          lines.push('풍속 · ' + lore.sections.map(sec => sec.title).join(' · '));
+        }
+      }
+      rows.push({
+        id: 'overseas.' + place.id,
+        zoneId: cid,
+        title: `${info.name} · ${place.name}`,
+        status,
+        text: lines.filter(Boolean).join('\n'),
+      });
+    }
+  }
+  return rows;
+}
+
+const atlasOf = state => ({...discoveryAtlas(state), towns:townRows(state), overseas:overseasAtlasRows(state)});
 
 // 리뉴얼(D-3) 도감 오른쪽: 다녀온 곳의 그림을 포스터 카드로 펼친다. 다른 화면 결에서는 숨긴다.
 function posterFan(state) {
@@ -34,16 +113,95 @@ function posterFan(state) {
   return cards.length ? `<ul class="atlas-posters d3-only" aria-label="다녀온 곳 그림">${cards.join('')}</ul>` : '';
 }
 
-const sections = {zones:'구역',floors:'층',monsters:'몬스터',loot:'전리품',towns:'마을'};
+const sections = {zones:'구역',floors:'층',monsters:'몬스터',loot:'전리품',towns:'마을',overseas:'먼 대륙'};
 const pageSize = 12;
 let owner = '', view;
 
 function current(state) {
   if (state.id !== owner || !view) {
     owner = state.id;
-    view = {open:false,docTab:'atlas',tab:'zones',query:'',page:0};
+    view = {open:false,docTab:'atlas',tab:'zones',query:'',page:0,worldContinent:continentOf(state.place)};
   }
   return view;
+}
+
+export function setAtlasDocTab(state, docTab) {
+  if (!state) return;
+  const v = current(state);
+  v.docTab = docTab;
+}
+
+export function worldMapView(state, selectedContinent = null) {
+  const visited = new Set(state?.visited || []);
+  const discovered = new Set(state?.discovered || []);
+  const home = state ? homeCityId(state) : null;
+  const currentContinent = continentOf(state?.place);
+  const picked = selectedContinent && CONTINENTS[selectedContinent] ? selectedContinent : currentContinent;
+  const allOverseas = PLACES.filter(p => continentOf(p.id) !== 'tower');
+  const visitedOverseasCount = allOverseas.filter(p => visited.has(p.id)).length;
+
+  const pins = CONTINENT_IDS.map(cid => {
+    const info = CONTINENTS[cid];
+    const [x, y] = info.mapPin;
+    const isHere = cid === currentContinent;
+    const isPicked = cid === picked;
+    let badge = '본대륙';
+    let pinState = isHere ? 'here' : 'visited';
+    if (cid !== 'tower') {
+      const places = continentPlaces(cid);
+      const count = places.filter(p => visited.has(p.id)).length;
+      badge = count ? `${count}/${places.length}` : '미답';
+      pinState = isHere ? 'here' : count ? 'visited' : 'unvisited';
+    } else if (isHere) {
+      badge = '지금';
+    }
+    const label = `${info.name} (${info.direction}) · ${isHere ? '현재 대륙' : badge}`;
+    return `<button type="button" class="atlas-worldmap__pin" data-worldmap-continent="${h(cid)}" data-state="${pinState}" aria-pressed="${isPicked}" aria-label="${h(label)}" style="left:${x}%;top:${y}%">` +
+      `<span class="atlas-worldmap__pin-dot" aria-hidden="true"></span>` +
+      `<span class="atlas-worldmap__pin-tag"><strong>${h(info.name)}</strong><small class="dossier-mono">${h(badge)}</small></span>` +
+      `</button>`;
+  }).join('');
+
+  const info = CONTINENTS[picked];
+  const isHereContinent = picked === currentContinent;
+  const placesList = picked === 'tower'
+    ? TOWER_GATEWAYS.map(id => placeById[id]).filter(Boolean)
+    : continentPlaces(picked);
+  const placeChips = placesList.map(place => {
+    const isHere = state?.place === place.id;
+    const isVisited = visited.has(place.id);
+    const isKnown = isVisited || discovered.has(place.id) || home === place.id || place.id === info.gateway;
+    const isHome = home === place.id;
+    const chipClass = isHere ? 'is-here' : isVisited ? 'is-visited' : isKnown ? 'is-known' : 'is-unknown';
+    const text = isKnown
+      ? `${isHome ? '⌂ ' : ''}${place.name}${place.id === info.gateway && picked !== 'tower' ? ' (관문)' : ''}`
+      : '미답 지역';
+    return `<span class="atlas-worldmap__chip ${chipClass}">${h(text)}</span>`;
+  }).join('');
+
+  const routes = routesForContinent(picked);
+  const routeItems = routes.map(r => {
+    const a = placeById[r.from]?.name || r.from;
+    const b = placeById[r.to]?.name || r.to;
+    const kind = r.kind === 'air' ? '하늘 항로' : r.kind === 'strait' ? '해협 항로' : r.ring ? '외곽 순환' : '직통 해로';
+    const note = r.evenDayOnly ? ' · 짝수 날' : '';
+    return `<li><strong>${h(a)} ↔ ${h(b)}</strong><span class="dossier-mono">${h(kind)} · ${h(r.name)} · ${r.hours}시간 · ${r.fare}닢${note}</span></li>`;
+  }).join('');
+
+  return `<figure class="atlas-doc-figure atlas-worldmap">` +
+    `<figcaption class="atlas-worldmap__head"><span class="dossier-mono">세계지도 · 탑 본대륙과 여섯 먼 대륙</span><span class="atlas-status-badge dossier-mono">해외 방문 ${visitedOverseasCount} / ${allOverseas.length}</span></figcaption>` +
+    `<div class="atlas-worldmap__canvas" role="group" aria-label="세계지도 대륙 선택">` +
+      `<img loading="lazy" src="./assets/world-map.jpg" alt="탑 본대륙과 여섯 먼 대륙, 원양 항로가 그려진 세계지도">` +
+      `<div class="atlas-worldmap__pins">${pins}</div>` +
+    `</div>` +
+    `<div class="atlas-worldmap__detail" data-worldmap-detail="${h(picked)}">` +
+      `<div class="atlas-row-head"><strong>${h(info.name)} <small class="dossier-mono">${h(info.direction)}</small></strong>` +
+      `<span class="atlas-status-badge dossier-mono">${isHereContinent ? '현재 대륙' : h(info.climate)}</span></div>` +
+      `<p class="atlas-worldmap__climate">${h(info.climate)}${picked === 'tower' ? ' · 다섯 관문에서 여섯 먼 대륙으로 출항할 수 있다.' : ` · 관문 ${h(placeById[info.gateway]?.name || info.gateway)}`}</p>` +
+      `<div class="atlas-worldmap__places" aria-label="${h(info.name)} 지역 목록">${placeChips}</div>` +
+      `<div class="atlas-worldmap__routes"><p class="atlas-result-count dossier-mono">연결 원양 항로 (${routes.length})</p><ul>${routeItems}</ul></div>` +
+    `</div>` +
+  `</figure>`;
 }
 
 function resultList(state,settings) {
@@ -60,7 +218,7 @@ function resultList(state,settings) {
 function contents(state,v) {
   return `<div class="atlas-tabs" role="group" aria-label="도감 분류">${Object.entries(sections).map(([id,label])=>
     `<button type="button" class="atlas-filter-btn" data-atlas-tab="${id}" aria-pressed="${id===v.tab}">${label}</button>`).join('')}</div>
-    <label class="atlas-search-field"><span class="sr-only">도감 검색</span><input type="search" maxlength="80" data-atlas-query value="${h(v.query)}" placeholder="구역·층수·몬스터·전리품·마을 검색"></label>
+    <label class="atlas-search-field"><span class="sr-only">도감 검색</span><input type="search" maxlength="80" data-atlas-query value="${h(v.query)}" placeholder="구역·층수·몬스터·전리품·마을·대륙 검색"></label>
     <div data-atlas-results>${resultList(state,v)}</div>`;
 }
 
@@ -78,6 +236,7 @@ export function atlasWindowView(state) {
   const hasSketch = Boolean(state.log?.some(line => line.place === 'hall' && line.sceneAction === 'inspect'));
   const docs = [
     ['atlas', '발견 도감', true],
+    ['worldmap', '세계지도', true],
     ['blueprint', '연습층 도면', hasBlueprint],
     ['sketch', '중앙 홀 스케치', hasSketch],
   ];
@@ -87,7 +246,9 @@ export function atlasWindowView(state) {
     `<button type="button" role="tab" class="atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}"${unlocked ? '' : ' disabled title="현장에서 조사하면 해금됩니다."'}><span>${h(label)}</span>${unlocked ? '' : '<small class="dossier-mono">잠김</small>'}</button>`
   ).join('')}</div>`;
   let body = '';
-  if (validTab === 'blueprint' && hasBlueprint) {
+  if (validTab === 'worldmap') {
+    body = worldMapView(state, v.worldContinent);
+  } else if (validTab === 'blueprint' && hasBlueprint) {
     body = `<figure class="atlas-doc-figure"><figcaption class="dossier-mono">준비실에서 펼친 연습층 도면</figcaption><img loading="lazy" src="./assets/map-floor.svg" alt="준비실과 중앙 홀, 통로 입구를 잇는 연습층 평면도"></figure>`;
   } else if (validTab === 'sketch' && hasSketch) {
     body = `<figure class="atlas-doc-figure"><figcaption class="dossier-mono">중앙 홀 조사 스케치</figcaption><img loading="lazy" src="./assets/hall.svg" alt="중앙 홀을 가로지르는 빛과 석조 회랑의 투시도"></figure>`;
@@ -115,12 +276,35 @@ export function bindAtlas(stateNow) {
     event.target.closest('[data-atlas-panel]').querySelector('[data-atlas-results]').innerHTML=resultList(state,v);
   });
   document.addEventListener('click',event=>{
+    const openDoc=event.target.closest?.('[data-atlas-open-doc]');
+    if (openDoc) {
+      const state=stateNow();
+      if (state) setAtlasDocTab(state, openDoc.dataset.atlasOpenDoc);
+    }
+  },true);
+  document.addEventListener('click',event=>{
+    const worldPin=event.target.closest('[data-worldmap-continent]');
+    if (worldPin) {
+      const state=stateNow();
+      if (!state) return;
+      const v=current(state), panel=worldPin.closest('[data-atlas-panel]');
+      v.worldContinent=worldPin.dataset.worldmapContinent;
+      if (panel) {
+        const host=panel.parentElement;
+        if (host) {
+          host.innerHTML=atlasWindowView(state);
+          host.querySelector(`[data-worldmap-continent="${CSS.escape(v.worldContinent)}"]`)?.focus({preventScroll:true});
+        }
+      }
+      return;
+    }
     const docTab=event.target.closest('[data-atlas-doc-tab]');
     if (docTab && !docTab.disabled) {
       const state=stateNow();
       if (!state) return;
       const v=current(state), panel=docTab.closest('[data-atlas-panel]');
       v.docTab=docTab.dataset.atlasDocTab;
+      if (v.docTab === 'worldmap' && !v.worldContinent) v.worldContinent = continentOf(state.place);
       if (panel) {
         const host=panel.parentElement;
         if (host) {
