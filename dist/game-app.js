@@ -86,6 +86,7 @@ import {
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {dismissGateReply,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,startPorchVisit,takeGateItem} from './game/gate-notes.js';
+import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
@@ -227,6 +228,7 @@ let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZo
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let gateUi = {sub:'now',pick:null};
+let annexUi = {sub:'today',slot:'crate',decorMode:false};
 let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
@@ -1994,7 +1996,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi,gate:gateUi}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi,gate:gateUi,annex:annexUi}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
@@ -3269,7 +3271,10 @@ document.addEventListener('click',async event => {
       if (button.dataset.fieldTab === 'bag') fieldBagItem = bagItem;
     }
     if (id === 'cat' && button.dataset.yardTab) {
-      const nextTab = ['cats','dogs','garden','ranch','kitchen','lab','gate'].includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
+      const allowed = annexOpen(state)
+        ? ['cats','dogs','garden','ranch','kitchen','lab','gate','annex']
+        : ['cats','dogs','garden','ranch','kitchen','lab','gate'];
+      const nextTab = allowed.includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
       if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
@@ -4119,12 +4124,55 @@ document.addEventListener('click',async event => {
     else runVisit();
     return;
   }
+  if (action === 'annex-sub' || action === 'annex-slot' || action === 'annex-decor-toggle') {
+    if (action === 'annex-sub') {
+      const nextSub = ['today','decor','memory'].includes(id) ? id : 'today';
+      annexUi = {...annexUi, sub:nextSub, decorMode:nextSub === 'decor' ? true : annexUi.decorMode && nextSub !== 'today'};
+    } else if (action === 'annex-slot') {
+      annexUi = {...annexUi, sub:'decor', slot:id || 'crate', decorMode:true};
+    } else {
+      const nextMode = !annexUi.decorMode;
+      annexUi = {...annexUi, decorMode:nextMode, sub:nextMode ? 'decor' : (annexUi.sub === 'decor' ? 'today' : annexUi.sub)};
+    }
+    sfx.play('click');
+    const host = playWindows.get('cat');
+    if (host) renderInfoWindow('cat',host);
+    return;
+  }
+  if (action === 'annex-scene') {
+    if (!canAct()) return;
+    let visit = null;
+    const ok = await update(next => { visit = startAnnexScene(next); });
+    if (!ok || !visit) return;
+    sfx.play('click');
+    show();
+    const runAnnex = () => { void chooseScene('act', visit.declaration, state.turn); };
+    if (playWindows.size) closePanel(runAnnex);
+    else runAnnex();
+    return;
+  }
+  if (action === 'annex-memo') {
+    const input = button.closest('[data-annex-memo-form]')?.querySelector('[name="annex-memo"]');
+    const text = input?.value ?? '';
+    let msg = '';
+    const ok = await update(next => { msg = addAnnexMemo(next, text).message; });
+    if (ok) {
+      if (input) input.value = '';
+      show();
+      if (msg) showToast('별채', msg);
+    }
+    sfx.play('click');
+    return;
+  }
   if (action === 'cat-select' || action === 'cat-tab' || action === 'yard-tab' || action === 'yard-plot') {
     catMore = null;
     if (action === 'cat-select') catSelected = id;
     else if (action === 'cat-tab') catTab = ['all','collection'].includes(id) ? id : 'owned';
     else if (action === 'yard-tab') {
-      const nextTab = ['cats','dogs','garden','ranch','kitchen','lab','gate'].includes(id) ? id : 'cats';
+      const allowed = annexOpen(state)
+        ? ['cats','dogs','garden','ranch','kitchen','lab','gate','annex']
+        : ['cats','dogs','garden','ranch','kitchen','lab','gate'];
+      const nextTab = allowed.includes(id) ? id : 'cats';
       if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
@@ -4214,6 +4262,9 @@ document.addEventListener('click',async event => {
     'gate-dismiss':next=>{const r=dismissGateReply(next,id);gateUi={...gateUi,pick:null};return r.message || '';},
     'gate-tea':next=>setPorchTea(next,id || null).message,
     'gate-prop':next=>setPorchProp(next,id || null).message,
+    'annex-partner':next=>selectAnnexPartner(next,id).message,
+    'annex-place':next=>placeAnnexProp(next,id,button.dataset.prop || null).message,
+    'annex-routine':next=>doAnnexRoutine(next,id).message,
   }[action];
   if (yardChange) {
     let line = '';
@@ -4229,7 +4280,7 @@ document.addEventListener('click',async event => {
     const dogAct = action === 'cat-feed-nest' ? animalEntry(state,id)?.species === 'dog'
       : action === 'cat-feed-all' ? id === 'dog'
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
-    if (ok && line) showToast(action.startsWith('cat-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : '뒤뜰', line);
+    if (ok && line) showToast(action.startsWith('cat-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? '별채' : '뒤뜰', line);
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
     sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'yard-craft' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
     return;

@@ -367,6 +367,18 @@ function computeCharacterAffinities(state) {
             }
           }
         }
+        // 별채 일상 호감 영수증: 하루 1회 +2, 기존 하루 한도 안.
+        if (line.annexAction?.person && Number.isInteger(line.annexAction.points) && line.annexAction.points > 0) {
+          const ax = line.annexAction;
+          const record = person(ax.person);
+          if (record) {
+            const key = 'annex:' + ax.person + ':' + (ax.day ?? day);
+            if (!record.seen.has(key)) {
+              record.seen.add(key);
+              awardGain(record, ax.points, day, true);
+            }
+          }
+        }
         if (line.companionHeal?.person && Number.isInteger(line.companionHeal.points) && line.companionHeal.points > 0) {
           awardOnce(person(line.companionHeal.person),'heal:'+line.id,line.companionHeal.points,day,true);
         }

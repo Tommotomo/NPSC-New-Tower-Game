@@ -19,6 +19,7 @@ import {LAB_KIND_LABEL,LAB_PROJECTS,labProjectById,labResearched} from './lab-da
 import {initialRanch,restoreRanch,validRanch} from './ranch.js';
 import {validKitchen} from './kitchen-meal.js';
 import {validGate} from './gate-notes-data.js';
+import {validAnnex} from './annex-data.js';
 
 export {GARDEN_CROPS,gardenCropBySeed,YARD_PLOTS} from './yard-data.js';
 
@@ -83,6 +84,7 @@ export function validYard(y) {
   if (y.home!==undefined && !validHome(y.home)) return false;
   if (y.kitchen!==undefined && !validKitchen(y.kitchen)) return false;
   if (y.gate!==undefined && !validGate(y.gate)) return false;
+  if (y.annex!==undefined && !validAnnex(y.annex)) return false;
   return y.ranch===undefined || validRanch(y.ranch);
 }
 
