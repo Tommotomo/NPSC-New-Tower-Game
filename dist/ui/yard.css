@@ -657,23 +657,24 @@ html[data-theme="day"] .yard-window {
 .kx-root .cat-btn > span, .kx-root .cat-btn > small { line-height: 14px !important; }
 .kx-root .kx-hero *, .kx-root .kx-stove-strip *, .kx-root .kx-subpanel * { line-height: 18px; }
 
-/* 클릭 가능한 부엌 맵 구역 (화덕 · 조리대 · 식탁) */
+/* 클릭 가능한 부엌 맵 구역 (화덕 · 조리대 · 식탁) — 픽셀아트를 가리지 않게 영역 상자는 투명 유지하고 표지만 강조한다. */
 .kx-spot {
-  position: absolute; box-sizing: border-box; padding: 0; border: 2px solid transparent; background: transparent;
-  cursor: pointer; z-index: 2; transition: border-color 120ms ease, background-color 120ms ease;
-}
-.kx-spot:hover, .kx-spot.is-active, .kx-spot:focus-visible {
-  border-color: var(--pet-em, #ff6e20); background: rgba(255, 110, 32, .16); outline: none;
+  position: absolute; box-sizing: border-box; padding: 0; border: 0; background: transparent;
+  cursor: pointer; z-index: 2; outline: none;
 }
 .kx-floor {
   position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%);
   display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; white-space: nowrap;
   background: rgba(18, 14, 11, .9); border: 1px solid #6a5847; color: #f3e6cc;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .45); pointer-events: none;
+  transition: border-color 120ms ease, transform 120ms ease;
 }
 .kx-floor b { font-size: 11px; line-height: 16px; font-weight: 700; color: #f3e6cc; }
 .kx-floor small { font-size: 11px; line-height: 16px; color: #d9ccb6; }
-.kx-spot:hover .kx-floor, .kx-spot.is-active .kx-floor, .kx-floor[data-tone="on"] { border-color: var(--pet-em, #ff6e20); }
+.kx-spot:hover .kx-floor, .kx-spot.is-active .kx-floor, .kx-spot:focus-visible .kx-floor, .kx-floor[data-tone="on"] { border-color: var(--pet-em, #ff6e20); }
+.kx-spot:hover .kx-floor { transform: translate(-50%, -1px); }
+.kx-spot.is-active .kx-floor b { color: #ff8a45; }
+.kx-spot:focus-visible .kx-floor { outline: 2px solid var(--pet-em, #ff6e20); outline-offset: 1px; }
 .kx-floor[data-tone="on"] small { color: #ff8a45; font-weight: 700; }
 .kx-floor[data-tone="done"] { background: #ffe49a; border-color: #b46a1a; color: #2b1a08; }
 .kx-floor[data-tone="done"] b, .kx-floor[data-tone="done"] small { color: #2b1a08; font-weight: 700; }
