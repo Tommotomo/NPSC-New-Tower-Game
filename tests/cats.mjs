@@ -116,7 +116,8 @@ test('the nest opens after floor 10, the first cat comes from the forest trio an
     state=step.state;
     assert.equal(earnedXp(state)-before,60,'watching alone gives no XP');
   }
-  // 새 고양이는 게임 시간으로 이틀에 한 마리만 데려온다. 마지막 지켜보기와 먹이 내밀기가 막힌다.
+  // 새 고양이는 게임 시간으로 하루에 한 마리만 데려온다. 마지막 지켜보기와 먹이 내밀기가 막힌다.
+  assert.equal(ADOPT_GAP, 24*60, 'adoption cooldown is one in-game day');
   const waiting=visit(structuredClone(state),['calico'],adoptedAt);
   assert.ok(waiting.clock.elapsedMinutes<adoptedAt+ADOPT_GAP,'calico drops by during the wait');
   assert.match(blocked(waiting,'tower0-cat-watch-calico'),/적응 중.*뒤에 데려올 수 있어/u);
@@ -369,7 +370,7 @@ test('18 named dogs share the six families, borrow a cat talent of their own fam
   assert.ok(bag.some(([id,name])=>id===DRIED_JERKY.id && name===DRIED_JERKY.name));
 });
 
-test('a first cat and a first dog are picked separately, each kind waits two days on its own, and dogs use their twin talent',()=>{
+test('a first cat and a first dog are picked separately, each kind waits one day on its own, and dogs use their twin talent',()=>{
   let state=act(at(0,{cleared:11}),'tower0-cat-adopt-cheese').state;
   assert.ok(catIds(state).includes('tower0-cat-adopt-dubu'),'the kennel trio waits until a dog is picked');
   assert.ok(adoptWait(state,'cat')>0);

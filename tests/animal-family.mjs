@@ -211,7 +211,7 @@ test('birth is due after three days, inherits parent traits, and can be claimed 
   assert.equal(collected(state), count + 1);
   assert.equal(child.bornAt, startedAt + 3 * DAY);
   assert.deepEqual(new Set(child.parents), new Set(['cheese', 'mackerel']));
-  assert.ok(parents.some(parent => parent.sheet === entry.sheet));
+  assert.ok(entry.sheet.startsWith('cat/'));
   assert.ok(parents.some(parent => parent.skill === entry.skill));
   assert.ok(parents.some(parent => parent.food === entry.food.id));
   assert.ok(STRAY_NAMES.cat.includes(entry.name));
@@ -222,6 +222,25 @@ test('birth is due after three days, inherits parent traits, and can be claimed 
   const regionalChild = ok(claimAnimalBirth(regional)).id;
   assert.ok(['loot.Z08.1', 'item.town.pure-water'].includes(animalEntry(regional, regionalChild).food.id));
   validateRecord(reload(regional));
+});
+
+test('offspring visual inherits a parent sheet about 50% of the time and otherwise picks a different random species sheet', () => {
+  for (const [species, pair] of [['cat', ['cheese', 'mackerel']], ['dog', ['bori', 'dubu']]]) {
+    let inherited = 0, random = 0;
+    const trials = 80;
+    for (let i = 0; i < trials; i++) {
+      const s = fixture();
+      s.id = `visual-mix-${species}-${i}`;
+      const parentSheets = new Set(pair.map(id => animalEntry(s, id).sheet));
+      ok(startAnimalBreeding(s, pair[0], pair[1]));
+      const sheet = s.tower.cats.breeding.child.stray.sheet;
+      assert.ok(sheet.startsWith(species + '/'));
+      if (parentSheets.has(sheet)) inherited++;
+      else random++;
+    }
+    assert.ok(inherited >= 24 && inherited <= 56, `${species} inherited=${inherited}/${trials}`);
+    assert.ok(random >= 24 && random <= 56, `${species} random=${random}/${trials}`);
+  }
 });
 
 test('a ready puppy can go directly to another home without entering the owned roster', () => {

@@ -28,8 +28,8 @@ export const NEST_FLOOR = 10;
 export const WATCH_GOAL = 3;
 const DAY = 24*60;
 const NAME_LIMIT = 12;
-// 새 고양이는 게임 시간으로 이틀에 한 마리만 뒤뜰에 데려온다.
-export const ADOPT_GAP = 2*DAY;
+// 새 고양이·강아지는 각각 게임 시간으로 하루에 한 마리만 뒤뜰에 데려온다.
+export const ADOPT_GAP = DAY;
 export const ANIMAL_BIRTH_WAIT = 3*DAY;
 export const ANIMAL_GROWTH_WAIT = 3*DAY;
 export const ANIMAL_BREED_GAP = 7*DAY;
@@ -523,8 +523,12 @@ function nextChild(state,left,right,start) {
   if (!id) return null;
   const entries=parents.map(parent=>animalEntry(state,parent)), species=entries[0].species;
   const pick=(part,values)=>values[strayIndex(key,part,values.length)];
+  const parentSheets=new Set(entries.map(e=>e.sheet));
+  const otherSheets=SPECIES[species].sheets.map(name=>species+'/'+name).filter(s=>!parentSheets.has(s));
+  const inheritSheet=strayIndex(key,'sheet-inherit',2)===0 || !otherSheets.length;
+  const sheet=inheritSheet ? pick('sheet',entries).sheet : pick('sheet-random',otherSheets);
   return {id,points:0,fedDay:null,firsts:[],minutes:0,bornAt:start+ANIMAL_BIRTH_WAIT,parents,lineage,
-    stray:{species,sheet:pick('sheet',entries).sheet,skill:pick('skill',entries).skill,food:pick('food',entries).food.id,
+    stray:{species,sheet,skill:pick('skill',entries).skill,food:pick('food',entries).food.id,
       name:pick('name',STRAY_NAMES[species]),temper:pick('temper',STRAY_TEMPERS)}};
 }
 export function startAnimalBreeding(state,leftId,rightId) {
