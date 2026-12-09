@@ -770,7 +770,7 @@ function marketAndProcessSection(state,view) {
 // ------------------------------------------------------------------ 서브 탭: 납품 상자
 
 const ITEM_DEF = new Map(RANCH_PRODUCE_ITEMS.map(item=>[item.id,item]));
-const shipIcon = id=>`<img class="ranch-ship-ico" src="${h(resolveItemIcon(ITEM_DEF.get(id) || {id}))}" width="28" height="28" alt="" draggable="false">`;
+const shipIcon = id=>`<img class="ranch-ship-ico" src="${h(resolveItemIcon(ITEM_DEF.get(id) || {id}))}" width="32" height="32" alt="" draggable="false">`;
 
 function shipSection(view) {
   const ship=view.shipping;

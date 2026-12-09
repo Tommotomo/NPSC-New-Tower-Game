@@ -281,7 +281,8 @@ html[data-theme="day"] .yard-window {
 }
 .yard-card[data-state="active"] { border-color: color-mix(in srgb, var(--yard-warn) 55%, transparent); background: var(--yard-warn-bg); }
 .yard-card[data-state="done"] { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
-.yard-card-ico { width: 40px; height: 40px; padding: 4px; box-sizing: content-box; background: var(--bg-elevated, #eef1f4); image-rendering: pixelated; object-fit: contain; }
+/* 16px 원본 아이콘을 2배(32px)로. 상자는 그대로 48px */
+.yard-card-ico { width: 32px; height: 32px; padding: 8px; box-sizing: content-box; background: var(--bg-elevated, #eef1f4); image-rendering: pixelated; object-fit: contain; }
 .yard-card-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .yard-card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .yard-card-top > b { font-size: 12.5px; line-height: 1.35; }
@@ -570,7 +571,8 @@ html[data-theme="day"] .yard-window {
 .yard-pet-subtabs.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .yard-pet-subtabs.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* 납품 상자 */
-.ranch-ship-ico { width: 28px; height: 28px; margin: 2px; image-rendering: pixelated; object-fit: contain; }
+/* 16px 원본을 2배(32px)로. 차지하는 칸은 그대로 32px */
+.ranch-ship-ico { width: 32px; height: 32px; margin: 0; image-rendering: pixelated; object-fit: contain; }
 .ranch-ship-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px dashed var(--border-hair, rgba(24, 30, 36, .25)); }
 .ranch-ship-box.has-items { border-style: solid; }
 .ranch-ship-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: 12px; }

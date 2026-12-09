@@ -2265,7 +2265,14 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards>li[data-state="active"] { border-color:#E9B98A !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards>li[data-state="done"] { border-color:var(--d3-ln) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-ico { width:40px; height:40px; padding:4px; box-sizing:content-box; background:var(--d3-g2); image-rendering:pixelated; object-fit:contain; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-ico { width:32px; height:32px; padding:8px; box-sizing:content-box; background:var(--d3-g2); image-rendering:pixelated; object-fit:contain; }
+/* 픽셀 아이콘 반픽셀 막기: 뒤뜰 카드의 글줄 높이를 정수 px로 둔다. 카드 높이가 정수가 되어야 아래 카드 아이콘이 정수 좌표에 놓인다. */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card :is(b,span,small,p,strong,em) { line-height:18px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-zone-grid>button>b { line-height:18px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-zone-grid>button>span { line-height:16px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-bench b { line-height:28px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :is(.yard-foot,.yard-head) { line-height:20px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card .cat-btn>:is(span,small) { line-height:14px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-body { display:flex; flex-direction:column; gap:4px; min-width:0; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-top>b { font-family:var(--d3-ui); font-size:13.5px; font-weight:700; color:var(--d3-t1); }
@@ -2385,7 +2392,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-ship-sum { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0; font-size:12.5px; color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-ship-sum .is-point { color:var(--d3-em); font-family:var(--d3-num) !important; font-size:15px; font-weight:500; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-ship-sum small { flex-basis:100%; font-size:11.5px; color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-ship-ico { width:28px; height:28px; margin:2px; image-rendering:pixelated; object-fit:contain; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-ship-ico { width:32px; height:32px; margin:0; image-rendering:pixelated; object-fit:contain; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-ship-all { align-self:stretch; justify-content:center; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-ship .yard-head { margin-top:4px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .ranch-sub .yard-pet-subbody { gap:12px; }

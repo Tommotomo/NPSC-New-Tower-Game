@@ -558,7 +558,7 @@ function projectCard(state,row,recipes,block) {
   }
   const owned=state.items?.[project.result.id] || 0;
   return `<li class="yard-card" data-kind="${h(project.kind)}" data-state="${row.done ? 'done' : row.active ? 'active' : 'idle'}">
-    <img class="yard-card-ico" src="${h(resolveItemIcon(project.result))}" width="40" height="40" alt="" draggable="false">
+    <img class="yard-card-ico" src="${h(resolveItemIcon(project.result))}" width="32" height="32" alt="" draggable="false">
     <div class="yard-card-body">
       <div class="yard-card-top"><span class="yard-kind" data-kind="${h(project.kind)}">${h(row.kind)}</span><b>${h(project.result.name)}</b>${owned ? `<span class="yard-own">보유 ${owned}</span>` : ''}</div>
       <small>${h(resultLine(project.result))}</small>
