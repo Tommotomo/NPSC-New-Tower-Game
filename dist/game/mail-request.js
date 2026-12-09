@@ -20,7 +20,7 @@ import {
   mailTierRules,
   towerNpcMailProfile,
 } from './mail-data.js';
-import {mailState} from './mail.js';
+import {adoptedPetsFor, MAIL_TOPIC_LABELS, mailState, pickProactiveTopic} from './mail.js';
 import {characterSpeechSamples} from './cast-library.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
@@ -36,15 +36,31 @@ const clip = (text, max) => {
   return s.length <= max ? s : s.slice(0, Math.max(0, max - 1)) + '…';
 };
 
-// 7.3절 고정 시스템 지침 (약 600자)
+function hash32(text) {
+  let h = 2166136261 >>> 0;
+  const s = String(text ?? '');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+const TOWER_TALK_RE = /탑|보스|등반|원정|구역|주파|클리어|\d+\s*층/u;
+
+// 7.3절 고정 시스템 지침
 export const LETTER_SYSTEM_PROMPT = [
   '너는 탑 등반 세계의 한 인물(또는 기관)이 되어 등반자에게 보내는 편지 한 통을 쓴다.',
   '- sender의 말투와 버릇, 편지 버릇을 따른다. 서술자의 목소리, 편지 밖의 지문, 해설을 쓰지 않는다.',
   '- sender의 「말씨」(반말·존댓말, 사투리, 어미)를 인사부터 추신까지 모든 문장에 지킨다. 말투 예문과 맺음말 예시의 어미를 본뜬다.',
   '- senderPastLines는 sender가 지금까지 등반자 앞에서 실제로 한 말이다. 그 말씨·호칭·성격·감정의 결과 어긋나지 않게 쓰고, 문장을 그대로 옮기지는 않는다.',
   '- letter.distance는 마음의 거리일 뿐 말씨가 아니다. 반말을 쓰는 인물이 서먹하다고 존댓말로 바꾸지 않고, 존댓말을 쓰는 인물이 가까워졌다고 반말로 바꾸지 않는다.',
-  '- shared는 함께 겪은 일이고 heard는 전해 들은 일이다. heard는 들었다고만 쓴다. 두 목록에 없는 등반자의 행적을 지어내지 않는다.',
-  '- must의 항목은 모두 본문에 넣는다.',
+  '- shared는 함께 겪은 일이고 heard는 전해 들은 일이다. heard는 들었다고만 쓰며, 두 목록에 없는 등반자의 행적을 지어내지 않는다.',
+  '- heard는 참고용 소문일 뿐 필수 항목이 아니다. 이번 편지의 화제와 자연스럽게 어울릴 때만 짧게 쓰고, 매 편지 끝에 탑 돌파 층수를 습관처럼 덧붙이지 않는다.',
+  '- pastLetters는 이전에 보낸 편지 요지다. 이미 다룬 화제·소식·인사 전개나 비슷한 맺음 패턴을 되풀이하지 말고 새로운 이야깃거리를 꺼낸다.',
+  '- must의 항목은 모두 본문에 넣는다. letter.replyHook이 있으면 등반자 편지에 답한 뒤 자연스럽게 그 화제를 이어 간다.',
+  '- 뻔한 안부 인사만 반복하지 말고, sender의 일상·관심사·생각에서 나온 구체적인 작은 사건이나 장면을 능동적으로 꺼낸다. 냉랭하거나 과묵한 성격이 아니라면 등반자가 답장하고 싶어질 구체적인 질문이나 화두를 하나 건넨다.',
+  '- adoptedPets가 있으면 등반자에게서 입양해 키우는 고양이·강아지 정보다. 화제에 어울릴 때 아이의 성장·버릇·근황을 나누거나 돌봄 질문을 건넬 수 있다.',
   '- enclosed에 없는 물건이나 돈을 넣었다고 쓰지 않는다. appointment에 없는 만남을 약속하지 않는다.',
   '- secretRule의 범위를 넘는 비밀은 쓰거나 암시하지 않는다.',
   '- senderNow에서 한 가지 이상을 구체적인 물건이나 장면으로 쓴다.',
@@ -91,8 +107,8 @@ function dateLineFor(state, elapsed) {
   return `${wt.month}월 ${wt.dayOfMonth}일`;
 }
 
-// 7.4절: 함께 있던 장면 발췌 최대 5개 (첫 만남 1 + 최근 2 + 등반자 편지 낱말 관련 2, 각 220자 이내)
-function sharedSceneExcerpts(state, personName, playerLetterText = '') {
+// 7.4절: 함께 있던 장면 발췌 (최근 장면 + 편지마다 회전하는 과거 장면 + 등반자 편지 관련 장면, 각 220자 이내)
+function sharedSceneExcerpts(state, personName, playerLetterText = '', {seedKey = '', isRecentStory = false, maxCount = 5} = {}) {
   if (!personName) return [];
   const all = recallScenes(state, personName, {limit: 40, snippetLength: 220, includeRecent: false});
   // 해당 인물이 실제로 현장에 있었던 턴만 남긴다(단순 언급 제외)
@@ -105,7 +121,7 @@ function sharedSceneExcerpts(state, personName, playerLetterText = '') {
   const chosen = [];
   const seenTurns = new Set();
   const addScene = sc => {
-    if (!sc || seenTurns.has(sc.turn) || chosen.length >= 5) return;
+    if (!sc || seenTurns.has(sc.turn) || chosen.length >= maxCount) return;
     seenTurns.add(sc.turn);
     const lines = sc.entries
       .filter(e => e.audience !== 'player') // 개인 시트 열람 제외
@@ -114,19 +130,33 @@ function sharedSceneExcerpts(state, personName, playerLetterText = '') {
     chosen.push(clip(`[${sc.turn}턴 · ${sc.placeName}] ${lines}`, 220));
   };
 
-  // 첫 만남 1
   const ordered = [...shared].sort((a, b) => a.turn - b.turn);
-  addScene(ordered[0]);
-  // 최근 2
-  addScene(ordered.at(-1));
-  addScene(ordered.at(-2));
+  if (isRecentStory) {
+    // 최근 큰 서사 편지: 가장 최근 3개 장면을 우선 담아 직전 사건의 맥락을 충분히 살린다.
+    addScene(ordered.at(-1));
+    addScene(ordered.at(-2));
+    addScene(ordered.at(-3));
+    addScene(ordered[0]);
+  } else {
+    // 가장 최근 장면 1개는 유지하되, 나머지 과거 장면은 편지마다 회전시켜 같은 기억만 되풀이하지 않게 한다.
+    addScene(ordered.at(-1));
+    const earlier = ordered.slice(0, -1);
+    if (earlier.length >= 3 && seedKey) {
+      const h = hash32(seedKey);
+      addScene(earlier[h % earlier.length]);
+      addScene(earlier[(h + Math.max(1, Math.floor(earlier.length / 2))) % earlier.length]);
+    } else {
+      addScene(ordered[0]);
+      addScene(ordered.at(-2));
+    }
+  }
   // 등반자 편지의 낱말과 가장 가까운 2
   if (playerLetterText) {
     const related = recallScenes(state, `${personName} ${playerLetterText}`, {limit: 10, snippetLength: 220, includeRecent: false})
       .filter(sc => sc.people?.includes(personName) || sc.entries.some(e => e.speaker === personName));
     for (const sc of related) {
       addScene(sc);
-      if (chosen.length >= 5) break;
+      if (chosen.length >= maxCount) break;
     }
   }
   return chosen;
@@ -152,27 +182,58 @@ export function senderPastLines(state, personName, {limit = 6, max = 120} = {}) 
   return picked.map(line => `[${line.turn ?? 0}턴] 「${clip(plain(line.text), max)}」`);
 }
 
-// 7.5절 소식이 닿는 길: 인물이 없던 자리의 일을 아는 편지를 원천 차단한다.
-export function buildHeardNews(state, entry) {
+function priorSenderLetterHistory(state, sender, currentMailId = null) {
+  const mail = state?.field?.mail;
+  if (!mail || !sender) return {causes: new Set(), bodyText: ''};
+  const causes = new Set();
+  const texts = [];
+  for (const m of mail.inbox || []) {
+    if (m.id === currentMailId || m.from !== sender) continue;
+    if (m.cause) causes.add(m.cause);
+    if (m.openedAt !== null && mail.bodies?.[m.id]) {
+      const b = mail.bodies[m.id];
+      texts.push([b.greeting, ...(b.paragraphs || []), b.closing, b.postscript, b.gist].filter(Boolean).join(' '));
+    }
+  }
+  return {causes, bodyText: texts.join('\n')};
+}
+
+// 7.5절 소식이 닿는 길: 인물이 없던 자리의 일을 아는 편지를 원천 차단하고, 이미 언급한 보스 돌파 소식 반복을 막는다.
+export function buildHeardNews(state, entry, {playerLetterText = ''} = {}) {
   const news = [];
   const now = state?.clock?.elapsedMinutes ?? 0;
   const today = state?.clock ? adventureDay(state.clock, now) : 0;
+  const prior = priorSenderLetterHistory(state, entry?.from, entry?.id);
+  const isBossEvent = Boolean(
+    (entry?.kind === 'event' && typeof entry.cause === 'string' && (entry.cause.startsWith('boss:') || entry.cause.startsWith('special_clear:'))) ||
+    entry?.instId === 'guild_clerk'
+  );
+  const playerAskedTower = TOWER_TALK_RE.test(String(playerLetterText || ''));
+  const mentionedBoss = (fl, zone, zoneName) =>
+    prior.causes.has(`boss:${zone}`) ||
+    prior.causes.has(`special_clear:${entry?.from}:${zone}`) ||
+    prior.bodyText.includes(`${fl}층`) ||
+    (zoneName ? prior.bodyText.includes(zoneName) : false);
 
   // 탑 안 특별 인물: 자기가 다니는 층 범위의 구역 보스 격퇴만 안다. 바깥 도시·마을 일은 모른다.
   if (entry.fromKind === 'special') {
     const npc = TOWER_NPC_BY_NAME.get(entry.from);
     if (!npc) return [];
-    const cleared = state.tower?.clearedFloors || [];
+    const cleared = [...(state.tower?.clearedFloors || [])].reverse();
+    const allowRoutineBoss = isBossEvent || !entry.kind || playerAskedTower || (hash32(`${entry.id || entry.from}|specialBoss`) % 4 === 0);
+    if (!allowRoutineBoss) return [];
+    const cap = (isBossEvent || !entry.kind) ? 2 : 1;
     for (const fl of cleared) {
       const zone = BOSS_FLOOR_TO_ZONE.get(fl);
       if (!zone) continue;
       const inRange = npc.floorRanges.some(([lo, hi]) => fl >= lo && fl <= hi);
-      if (inRange) {
-        const fObj = FLOOR_BY_NUM.get(fl);
-        news.push(`${fObj?.zoneName || zone} ${fl}층 보스가 격퇴되었다는 탑 안 소식`);
-      }
+      if (!inRange) continue;
+      const fObj = FLOOR_BY_NUM.get(fl);
+      if (!isBossEvent && entry.kind && mentionedBoss(fl, zone, fObj?.zoneName)) continue;
+      news.push(`${fObj?.zoneName || zone} ${fl}층 보스가 격퇴되었다는 탑 안 소식`);
+      if (news.length >= cap) break;
     }
-    return news.slice(0, 3);
+    return news;
   }
 
   // 주민의 편지: 마을 사건과 풍습만
@@ -186,21 +247,30 @@ export function buildHeardNews(state, entry) {
   const inTowerCity = prof ? TOWER_INNER_CITIES.has(prof.receivePlace) || prof.receivePlace === 'tower38' : true;
   const delayDays = inTowerCity ? 1 : 3;
 
-  // 1) 공공 소식: 구역 보스 격퇴(길드 게시), 종루 소식 결말(연대기), 위기 철수(구난소 종)
-  const cleared = [...(state.tower?.clearedFloors || [])].reverse();
-  for (const fl of cleared) {
-    const zone = BOSS_FLOOR_TO_ZONE.get(fl);
-    if (!zone) continue;
-    const fObj = FLOOR_BY_NUM.get(fl);
-    news.push(`길드 게시: ${fObj?.zoneName || zone} ${fl}층 보스를 넘었다`);
-    if (news.length >= 2) break;
+  // 보스 돌파 축하 편지·길드 서기 공문은 해당 구역 보스 기록을 우선 넣는다.
+  if (isBossEvent) {
+    const targetZone = typeof entry.cause === 'string' && entry.cause.includes(':') ? entry.cause.split(':').at(-1) : null;
+    const cleared = [...(state.tower?.clearedFloors || [])].reverse();
+    for (const fl of cleared) {
+      const zone = BOSS_FLOOR_TO_ZONE.get(fl);
+      if (!zone) continue;
+      if (targetZone && zone !== targetZone) continue;
+      const fObj = FLOOR_BY_NUM.get(fl);
+      news.push(`길드 게시: ${fObj?.zoneName || zone} ${fl}층 보스를 넘었다`);
+      break;
+    }
   }
+
+  // 1) 비보스 공공·고향·지인 소식 (이미 이 인물이 지난 편지에서 언급한 소식은 제외)
   const worldResolved = (state.log || []).findLast(l => l.role === 'system' && l.worldEvent?.resolved);
   if (worldResolved && news.length < 3) {
-    news.push(`연대기: 종루 소식 「${worldResolved.worldEvent.title || worldResolved.worldEvent.id}」의 결말이 났다`);
+    const title = worldResolved.worldEvent.title || worldResolved.worldEvent.id;
+    if (!prior.bodyText.includes(title)) {
+      news.push(`연대기: 종루 소식 「${title}」의 결말이 났다`);
+    }
   }
   const crisis = (state.log || []).findLast(l => l.combatTactic?.crisis);
-  if (crisis && news.length < 3) {
+  if (crisis && news.length < 3 && !prior.causes.has(`rescue:${crisis.id}`) && !prior.bodyText.includes('위기 철수')) {
     news.push('구난소 종 소식: 등반자가 위기 철수로 구조되었다');
   }
 
@@ -208,7 +278,7 @@ export function buildHeardNews(state, entry) {
   if (cast?.hometown?.place && news.length < 3 && today >= delayDays) {
     const resProf = RESIDENT_MAIL_PROFILES[cast.hometown.place];
     const seenEvents = new Set((state.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
-    if (resProf && resProf.triggerEvents.some(ev => seenEvents.has(ev))) {
+    if (resProf && resProf.triggerEvents.some(ev => seenEvents.has(ev)) && !prior.causes.has(`home_event:${castName}:${cast.hometown.place}`) && !prior.bodyText.includes(resProf.placeName)) {
       news.push(`고향 ${resProf.placeName}에서 등반자가 마을 일을 도왔다는 소문`);
     }
   }
@@ -220,15 +290,30 @@ export function buildHeardNews(state, entry) {
     const formerAllyLine = (state.log || []).findLast(l =>
       l.role === 'system' && l.partyAction === 'leave' && relNames.has(l.person) && !activeParty.has(l.person)
     );
-    if (formerAllyLine) {
+    if (formerAllyLine && !prior.bodyText.includes(formerAllyLine.person)) {
       news.push(`${formerAllyLine.person}에게서 ${placeById[formerAllyLine.place]?.name || formerAllyLine.place}까지 함께 다녔다는 이야기를 들었다`);
+    }
+  }
+
+  // 4) 일반 안부·답장의 구역 보스 소식: 가장 최근 돌파한 구역 보스 1건만 검사하되, 이미 언급했으면 과거 층으로 되돌아가지 않는다.
+  if (!isBossEvent && news.length < 3) {
+    const allowBoss = !entry?.kind || playerAskedTower || (hash32(`${entry.id || entry.from || ''}|bossHeard`) % 4 === 0);
+    if (allowBoss) {
+      const latestBossFloor = [...(state.tower?.clearedFloors || [])].reverse().find(fl => BOSS_FLOOR_TO_ZONE.has(fl));
+      if (latestBossFloor !== undefined) {
+        const zone = BOSS_FLOOR_TO_ZONE.get(latestBossFloor);
+        const fObj = FLOOR_BY_NUM.get(latestBossFloor);
+        if (!mentionedBoss(latestBossFloor, zone, fObj?.zoneName)) {
+          news.push(`길드 게시: ${fObj?.zoneName || zone} ${latestBossFloor}층 보스를 넘었다`);
+        }
+      }
     }
   }
 
   return news.slice(0, 3).map(line => clip(line, 100));
 }
 
-function buildSenderBlock(state, entry) {
+function buildSenderBlock(state, entry, {adoptedPets = []} = {}) {
   if (entry.fromKind === 'special') {
     const npc = TOWER_NPC_BY_NAME.get(entry.from);
     const prof = towerNpcMailProfile(entry.from);
@@ -246,6 +331,14 @@ function buildSenderBlock(state, entry) {
   if (entry.fromKind === 'resident') {
     const placeId = Object.keys(RESIDENT_MAIL_PROFILES).find(k => RESIDENT_MAIL_PROFILES[k].sender === entry.from);
     const prof = RESIDENT_MAIL_PROFILES[placeId];
+    if (adoptedPets.length) {
+      return clip([
+        `이름·역할: ${entry.from} (${entry.fromPlace} · 등반자에게서 반려동물을 입양한 집)`,
+        '말씨: 다정하고 정중한 해요체 존댓말.',
+        prof?.custom ? `마을 풍습: ${prof.custom}` : '',
+        '편지 버릇: 글씨에 익숙하지 않아도 입양한 고양이·강아지 이야기를 반갑고 세세하게 적는 따뜻한 이웃.',
+      ].filter(Boolean).join('\n'), 500);
+    }
     return clip([
       `이름·역할: ${entry.from} (${entry.fromPlace} 주민)`,
       '말씨: 투박하고 공손한 해요체 존댓말.',
@@ -320,13 +413,17 @@ function buildRecipientBlock(state) {
   ].filter(Boolean).join(' / '), 300);
 }
 
-function buildBondBlock(state, entry) {
+function buildBondBlock(state, entry, {adoptedPets = []} = {}) {
   if (entry.fromKind === 'special') {
     const npc = TOWER_NPC_BY_NAME.get(entry.from);
     const visits = state.tower?.npcVisits?.[npc?.id] || (entry.from === '마고' && state.tower?.magoMet ? 1 : 0);
     return clip(`탑 안 특별 인물 · 만난 횟수 ${visits}회 · 호감 수치 없음`, 300);
   }
-  if (entry.fromKind === 'resident') return '마을 일을 도와준 등반자에 대한 감사.';
+  if (entry.fromKind === 'resident') {
+    return adoptedPets.length
+      ? '등반자에게서 고양이·강아지를 입양해 정성껏 키우고 있는 따뜻한 이웃.'
+      : '마을 일을 도와준 등반자에 대한 감사.';
+  }
   const targetName = entry.fromKind === 'institution' ? INSTITUTION_MAIL_PROFILES[entry.instId]?.castName : entry.from;
   if (!targetName) return '기관과 등반자 사이의 공적 연락.';
   const aff = characterAffinities(state).get(targetName);
@@ -337,6 +434,20 @@ function buildBondBlock(state, entry) {
   const gifts = (state.log || []).filter(l => l.giftAction?.person === targetName).slice(-2).map(l => l.text);
   if (gifts.length) parts.push(`최근 선물: ${gifts.join(' / ')}`);
   return clip(parts.filter(Boolean).join(' · '), 300);
+}
+
+function formatAdoptedPetsBlock(pets) {
+  return pets.slice(0, 3).map(pet => {
+    const details = [
+      pet.species,
+      pet.coat,
+      pet.temper ? `성격 ${pet.temper}` : '',
+      `입양 ${pet.daysTogether}일째`,
+      pet.growthStage,
+      pet.favoriteFood ? `좋아하는 먹이: ${pet.favoriteFood}` : '',
+    ].filter(Boolean).join(' · ');
+    return clip(`「${pet.name}」(${details})`, 95);
+  });
 }
 
 export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
@@ -353,11 +464,21 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const aff = targetName && entry.fromKind !== 'special' ? characterAffinities(state).get(targetName) : null;
   const tone = entry.tone || (aff ? mailTierRules(aff).tone : '정중');
 
-  // 이 인물과 주고받은 지난 편지의 요지 최근 3개
+  // 등반자에게서 고양이·강아지를 입양한 집(고정 인물 또는 바깥 주민)의 반려동물 목록
+  const adoptedPets = (entry.fromKind === 'fixed' || entry.fromKind === 'resident')
+    ? adoptedPetsFor(state, entry.from, entry.sentAt || state?.clock?.elapsedMinutes || 0)
+    : [];
+  const adoptedPetLines = formatAdoptedPetsBlock(adoptedPets);
+
+  // 이 인물과 주고받은 지난 편지의 요지 최근 5개 (최신 순)
   const pastLetters = mail.inbox
     .filter(m => m.id !== entry.id && m.from === entry.from && m.openedAt !== null && mail.bodies[m.id]?.gist)
-    .slice(0, 3)
-    .map(m => `${dateLineFor(state, m.sentAt)}: ${mail.bodies[m.id].gist}`);
+    .sort((a, b) => (b.sentAt ?? 0) - (a.sentAt ?? 0))
+    .slice(0, 5)
+    .map(m => {
+      const label = m.topicId && MAIL_TOPIC_LABELS[m.topicId] ? ` [${MAIL_TOPIC_LABELS[m.topicId]}]` : '';
+      return clip(`${dateLineFor(state, m.sentAt)}${label}: ${mail.bodies[m.id].gist}`, 75);
+    });
 
   // 비밀 규칙: 가나안 관련 인물·기관이면 열린 단계까지만 canaanSceneRule을 넘긴다.
   let secretRule = null;
@@ -367,14 +488,29 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     secretRule = canaanSceneRule(fakeState);
   }
 
+  const isRecentStory = entry.topicId === 'recent_story' || (typeof entry.cause === 'string' && entry.cause.startsWith('story:'));
+  const maxShared = (adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5;
   const memoryNotes = targetName
     ? characterMemoryLinesForPerson(state, targetName).map(line => clip(`[기억 쪽지] ${line}`, 180))
     : [];
   const shared = targetName
-    ? [...memoryNotes, ...sharedSceneExcerpts(state, targetName, playerLetterText)]
+    ? [...memoryNotes, ...sharedSceneExcerpts(state, targetName, playerLetterText, {seedKey: entry.id, isRecentStory, maxCount: maxShared})]
     : [];
 
   const pastLines = targetName ? senderPastLines(state, targetName) : [];
+  const must = Array.isArray(entry.must) ? entry.must : [];
+
+  // 플레이어가 짧은 안부만 보낸 답장일 때는 NPC가 먼저 능동적인 화제·질문을 하나 덧붙이도록 유도한다.
+  let replyHook = null;
+  const taciturn = tone === '차갑고 짧게' || entry.from === '사공묵' || entry.from === '편도아';
+  if (entry.kind === 'reply' && entry.fromKind === 'fixed' && !taciturn && !must.length) {
+    if (playerLetterText.length < 120) {
+      const hook = pickProactiveTopic(state, entry.from, {tone, seed: hash32(entry.id), pets: adoptedPets});
+      replyHook = hook.prompt;
+    }
+  }
+
+  const topicLabel = entry.topicId && MAIL_TOPIC_LABELS[entry.topicId] ? MAIL_TOPIC_LABELS[entry.topicId] : null;
 
   const context = {
     letter: {
@@ -382,17 +518,20 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
       length: lengthGuide(entry, tone),
       distance: letterDistance(tone),
       dateLine: dateLineFor(state, entry.sentAt),
+      ...(topicLabel ? {topic: topicLabel} : {}),
+      ...(replyHook ? {replyHook} : {}),
     },
-    sender: buildSenderBlock(state, entry),
+    sender: buildSenderBlock(state, entry, {adoptedPets}),
     senderNow: buildSenderNowBlock(state, entry),
     recipient: buildRecipientBlock(state),
-    bond: buildBondBlock(state, entry),
+    bond: buildBondBlock(state, entry, {adoptedPets}),
+    ...(adoptedPetLines.length ? {adoptedPets: adoptedPetLines} : {}),
     ...(pastLines.length ? {senderPastLines: pastLines} : {}),
     shared,
-    heard: buildHeardNews(state, entry),
+    heard: buildHeardNews(state, entry, {playerLetterText}),
     ...(playerLetterText ? {playerLetter: playerLetterText} : {}),
     ...(pastLetters.length ? {pastLetters} : {}),
-    must: Array.isArray(entry.must) ? entry.must : [],
+    must,
     enclosed: entry.fromKind === 'special' ? null : (entry.enclosed ? entry.enclosed.reason || entry.enclosed.id : null),
     appointment: entry.fromKind === 'special' ? null : (entry.appointment
       ? `${dateLineFor(state, entry.appointment.day * 24 * 60)} ${entry.appointment.slot} · ${placeById[entry.appointment.place]?.name || entry.appointment.place} (${entry.appointment.status === 'confirmed' ? '확정' : '제안'})`

@@ -17,6 +17,7 @@ import {giftBonusForItem} from './field-crafting.js';
 import {isReservedExpeditionReward} from './expedition.js';
 import {reservedNpcItem} from './tower-npc-services.js';
 import {jobKeepsakeItems} from './job-quest-data.js';
+import {ANIMALS, catById, STRAY_FOODS, coatLabel} from './cat-data.js';
 import {
   ALL_FIXED_MAIL_NAMES,
   ALL_TOWER_NPC_MAIL_NAMES,
@@ -53,6 +54,232 @@ for (const f of TOWER_FLOORS) {
   ZONE_BOSS_FLOOR.set(f.zoneId, Math.max(ZONE_BOSS_FLOOR.get(f.zoneId) || 0, f.floor));
 }
 const BOSS_FLOOR_TO_ZONE = new Map([...ZONE_BOSS_FLOOR.entries()].map(([z, fl]) => [fl, z]));
+const ANIMAL_FOOD_BY_ID = new Map([...STRAY_FOODS, ...ANIMALS.map(a => a.food)].filter(Boolean).map(f => [f.id, f.name]));
+const ANIMAL_GROWTH_WAIT = 3 * DAY_MINUTES;
+
+export const MAIL_TOPIC_LABELS = Object.freeze({
+  daily_episode: '일상 해프닝',
+  small_dilemma: '작은 고민',
+  season_taste: '계절과 먹거리',
+  memory_spark: '문득 떠오른 기억',
+  town_scene: '동네 풍경',
+  curious_ask: '궁금한 질문',
+  craft_habit: '손일과 취미',
+  around_people: '주변 이야기',
+  small_wish: '다음에 해 보고 싶은 일',
+  writing_moment: '편지를 쓰게 된 순간',
+  specific_checkin: '구체적인 안부',
+  pet_growth: '반려동물 근황',
+  pet_settle: '반려동물 첫 소식',
+  pet_update: '반려동물 성장 소식',
+  recent_story: '최근 함께한 일의 여운',
+});
+
+const GREETING_TOPICS = Object.freeze([
+  {
+    id: 'daily_episode',
+    prompt: '요즘 머무는 곳에서 겪은 사소하고 구체적인 일상 해프닝 하나를 들려주고, 등반자의 최근 하루도 어땠는지 묻는다',
+  },
+  {
+    id: 'small_dilemma',
+    prompt: '일·수련·생활에서 생긴 자잘한 고민이나 선택지 하나를 털어놓고 등반자의 생각을 묻는다',
+  },
+  {
+    id: 'season_taste',
+    prompt: '요즘 날씨와 계절에 어울리는 음식·차·물건 이야기를 꺼내며 등반자의 취향이나 근황을 묻는다',
+  },
+  {
+    id: 'memory_spark',
+    requiresShared: true,
+    prompt: '예전에 등반자와 함께 겪은 장면 하나가 문득 떠오른 계기를 말하고, 그때의 소회나 못 다 한 말을 나눈다',
+  },
+  {
+    id: 'town_scene',
+    prompt: '자신이 있는 거점·마을의 요즘 분위기나 소소한 동네 소문을 전하며 등반자가 머무는 곳의 풍경을 궁금해한다',
+  },
+  {
+    id: 'curious_ask',
+    chatty: true,
+    prompt: '등반자에게 평소 궁금했던 사적인 질문이나 호기심 한 가지를 먼저 건네며 답장을 기대한다',
+  },
+  {
+    id: 'craft_habit',
+    prompt: '요즘 몰두하고 있는 일·수련·정리·취미의 구체적인 근황을 전한다',
+  },
+  {
+    id: 'around_people',
+    prompt: '주변 사람이나 아는 얼굴과 겪은 짧은 이야기를 전하다가 등반자 생각이 났다고 자연스럽게 잇는다',
+  },
+  {
+    id: 'small_wish',
+    chatty: true,
+    prompt: '다음에 틈이 나면 함께 해 보고 싶은 사소한 일(차 한 잔, 산책, 구경 등 — 구체적 날짜 약속은 appointment가 있을 때만)을 꺼낸다',
+  },
+  {
+    id: 'writing_moment',
+    prompt: '지금 편지지를 펼치게 된 구체적인 계기(바람 소리, 창밖 풍경, 문득 눈에 띈 물건 등)에서 이야기를 시작한다',
+  },
+  {
+    id: 'specific_checkin',
+    prompt: '막연하게 잘 지내냐고 묻기보다 요즘 잠자리·식사·동행 분위기 중 하나를 콕 집어 다정하게 안부를 묻는다',
+  },
+]);
+
+export function adoptedPetsFor(state, recipientName, now = null) {
+  const homes = state?.tower?.cats?.homes;
+  if (!recipientName || !Array.isArray(homes) || !homes.length) return [];
+  const cur = Number.isFinite(now) ? now : (state?.clock?.elapsedMinutes ?? 0);
+  return homes
+    .filter(rec => rec?.recipient?.name === recipientName)
+    .map(rec => {
+      const named = catById.get(rec.id);
+      const base = rec.stray || named;
+      const species = base?.species === 'dog' ? '강아지' : '고양이';
+      const name = rec.nickname || base?.name || '아이';
+      const coat = base?.sheet ? coatLabel(base.sheet) : '';
+      const temper = base?.temper || '';
+      const foodId = typeof base?.food === 'string' ? base.food : base?.food?.id;
+      const favoriteFood = (typeof base?.food === 'object' ? base?.food?.name : '') || ANIMAL_FOOD_BY_ID.get(foodId) || '';
+      const at = Number.isFinite(rec.at) ? rec.at : 0;
+      const daysTogether = Math.max(0, Math.floor((cur - at) / DAY_MINUTES));
+      const bornInNest = rec.bornAt !== undefined;
+      let growthStage;
+      if (bornInNest) {
+        if ((cur - rec.bornAt) < ANIMAL_GROWTH_WAIT) growthStage = '아직 아주 어린 새끼';
+        else if (daysTogether <= 7) growthStage = '새끼 때보다 부쩍 자라는 중';
+        else growthStage = '어엿하게 제법 자란 모습';
+      } else {
+        if (daysTogether <= 3) growthStage = '새 집에 막 적응하는 중';
+        else if (daysTogether <= 10) growthStage = '집안에 익숙해져 부쩍 편안해진 모습';
+        else growthStage = '이제 집안 식구처럼 완전히 자리 잡음';
+      }
+      return {
+        id: rec.id,
+        name,
+        species,
+        coat,
+        temper,
+        favoriteFood,
+        at,
+        daysTogether,
+        bornInNest,
+        growthStage,
+        recipient: rec.recipient,
+      };
+    })
+    .sort((a, b) => b.at - a.at);
+}
+
+function petTopicPrompt(pet, angleIndex) {
+  const label = `${pet.species} 「${pet.name}」`;
+  const stage = pet.growthStage;
+  const idx = Math.abs(angleIndex) % 3;
+  if (idx === 0) {
+    return `등반자에게서 입양한 ${label}(${stage})가 요즘 얼마나 자라고 어떻게 지내는지 구체적인 성장·근황 일화를 들려준다`;
+  }
+  if (idx === 1) {
+    return `입양한 ${label}을(를) 돌보며 생긴 사소한 궁금증(먹이·잠버릇·놀아 주기 등)을 등반자에게 물어본다`;
+  }
+  return `입양한 ${label}의 귀여운 버릇이나 집안에서 벌어진 소소한 해프닝을 자랑하듯 전한다`;
+}
+
+function hasSharedSceneFor(state, name) {
+  let count = 0;
+  for (const line of state?.log || []) {
+    if (line?.audience === 'player') continue;
+    if ((line?.role === 'companion' && line.speaker === name) || (Array.isArray(line?.people) && line.people.includes(name))) {
+      count++;
+      if (count >= 2 || (line.turn ?? 0) > 0) return true;
+    }
+  }
+  return false;
+}
+
+export function pickProactiveTopic(state, name, {tone = '편함', seed = 0, pets = null, excludeIds = null} = {}) {
+  const mail = mailState(state);
+  const recentTopics = Array.isArray(excludeIds)
+    ? excludeIds
+    : mail.inbox.filter(m => m.from === name && m.topicId).slice(0, 5).map(m => m.topicId);
+  const adopted = Array.isArray(pets) ? pets : adoptedPetsFor(state, name);
+  const priorPetCount = mail.inbox.filter(m => m.from === name && (m.topicId === 'pet_growth' || m.topicId === 'pet_settle' || m.topicId === 'pet_update')).length;
+
+  // 반려동물을 입양한 인물이라면 최근 2통에 없었을 때 주기적으로 아이 근황/질문을 화제로 올린다.
+  if (adopted.length > 0 && !recentTopics.slice(0, 2).includes('pet_growth') && !recentTopics.slice(0, 1).includes('pet_settle')) {
+    if (priorPetCount === 0 || seed % 3 === 0) {
+      const pet = adopted[priorPetCount % adopted.length];
+      return {id: 'pet_growth', prompt: petTopicPrompt(pet, priorPetCount + seed)};
+    }
+  }
+
+  const taciturn = tone === '차갑고 짧게' || name === '사공묵' || name === '편도아';
+  const hasShared = hasSharedSceneFor(state, name);
+  const eligible = GREETING_TOPICS.filter(t => (!t.chatty || !taciturn) && (!t.requiresShared || hasShared));
+  const fresh = eligible.filter(t => !recentTopics.includes(t.id));
+  const pool = fresh.length ? fresh : eligible.filter(t => !recentTopics.slice(0, 2).includes(t.id));
+  const finalPool = pool.length ? pool : eligible;
+  const chosen = finalPool[Math.abs(seed) % finalPool.length];
+  return {id: chosen.id, prompt: chosen.prompt};
+}
+
+// 최근에 만나 커다란 서사(여러 턴의 깊은 장면·전투/사건 동행 등)가 있었던 인물을 판별한다.
+function recentBigStoryFor(state, name) {
+  const curTurn = state?.turn ?? 0;
+  if (curTurn < 1 || !Array.isArray(state?.log) || !state.log.length) return null;
+  const minTurn = Math.max(1, curTurn - 20);
+  const byTurn = new Map();
+  for (const line of state.log) {
+    if (!line || line.audience === 'player') continue;
+    const t = line.turn ?? 0;
+    if (t < minTurn || t > curTurn) continue;
+    let bucket = byTurn.get(t);
+    if (!bucket) {
+      bucket = {turn: t, involved: false, chars: 0, major: false};
+      byTurn.set(t, bucket);
+    }
+    if (
+      (line.role === 'companion' && line.speaker === name) ||
+      (Array.isArray(line.people) && line.people.includes(name)) ||
+      (line.person === name && (line.partyAction || line.affinityEvent || line.cityEvent || line.worldEvent || line.rpChange))
+    ) {
+      bucket.involved = true;
+    }
+    if (['gm', 'companion', 'player'].includes(line.role) && typeof line.text === 'string') {
+      bucket.chars += line.text.trim().length;
+    }
+    if (
+      line.cityEvent ||
+      line.worldEvent ||
+      line.combatTactic ||
+      line.jobAction ||
+      line.rpChange ||
+      (line.partyAction === 'leave' && line.person === name)
+    ) {
+      bucket.major = true;
+    }
+  }
+
+  const involvedTurns = [...byTurn.values()].filter(b => b.involved).sort((a, b) => a.turn - b.turn);
+  if (involvedTurns.length < 2) return null;
+
+  // 3턴 이내로 이어진 만남을 하나의 서사 묶음으로 보고 가장 최근 묶음을 평가한다.
+  let cluster = [involvedTurns.at(-1)];
+  for (let i = involvedTurns.length - 2; i >= 0; i--) {
+    if (cluster[0].turn - involvedTurns[i].turn <= 3) cluster.unshift(involvedTurns[i]);
+    else break;
+  }
+  const turnCount = cluster.length;
+  const textChars = cluster.reduce((sum, b) => sum + b.chars, 0);
+  const major = cluster.some(b => b.major);
+  const isBig = turnCount >= 4 || (turnCount >= 3 && textChars >= 350) || (major && turnCount >= 2 && textChars >= 180);
+  if (!isBig) return null;
+  return {
+    startTurn: cluster[0].turn,
+    endTurn: cluster.at(-1).turn,
+    turnCount,
+    textChars,
+    major,
+  };
+}
 
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 const whole = n => Number.isSafeInteger(n) && n >= 0;
@@ -189,6 +416,19 @@ function collectCompletedTriggers(state) {
     if (clearedDeliveries >= milestone) keys.add(`inst:caravan:${milestone}`);
   }
   if (canaanUnlocked(state)) keys.add(`inst:canaan:${canaanSecretStage(state)}`);
+  for (const name of ALL_FIXED_MAIL_NAMES) {
+    const story = recentBigStoryFor(state, name);
+    if (story) keys.add(`story:${name}:${story.endTurn}`);
+  }
+  const now = state?.clock?.elapsedMinutes ?? 0;
+  for (const rec of state?.tower?.cats?.homes || []) {
+    const owner = rec?.recipient?.name;
+    if (!owner) continue;
+    const days = Math.max(0, Math.floor((now - (rec.at ?? 0)) / DAY_MINUTES));
+    if (days >= 2) keys.add(`pet_settle:${owner}:${rec.id}`);
+    const cycle = Math.floor(days / 10);
+    if (cycle >= 1) keys.add(`pet_update:${owner}:${rec.id}:${cycle}`);
+  }
   return [...keys];
 }
 
@@ -957,7 +1197,7 @@ function processTriggerLetters(state, now, today) {
   const party = new Set(travellingParty(state));
   const seenEvents = new Set((state.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
 
-  const trySendEvent = (key, sender, cause, must, delayMinutes = 180) => {
+  const trySendEvent = (key, sender, cause, must, delayMinutes = 180, topicId = null) => {
     if (triggerLettersToday(state, today) >= 1) return false;
     if (!FIXED_SET.has(sender) || party.has(sender)) return false;
     if (!markTrigger(mail, key)) return false;
@@ -972,6 +1212,7 @@ function processTriggerLetters(state, now, today) {
       must, enclosed: null, appointment: null, openedAt: null,
       envelopeDesc: prof.envelope,
       tone: mailTierRules(affinities.get(sender)).tone,
+      ...(topicId ? {topicId} : {}),
     });
   };
 
@@ -1022,6 +1263,146 @@ function processTriggerLetters(state, now, today) {
     const score = affinities.get(line.person)?.score ?? 0;
     if (score <= -60 || party.has(line.person)) continue;
     if (trySendEvent(key, line.person, key, ['둘 사이에 갈등이 있었다. 먼저 손을 내밀지 따질지는 인물의 성격대로 쓴다'], 3 * DAY_MINUTES)) return;
+  }
+
+  // 5) 그리 친하지 않아도 최근에 만나 커다란 서사(여러 턴의 깊은 장면·큰 사건)를 함께 겪은 인물
+  const presentNow = new Set([state.encounter, ...(state.scenePeople || []), ...party].filter(Boolean));
+  const storyCandidates = [];
+  for (const name of ALL_FIXED_MAIL_NAMES) {
+    if (!roster.known.includes(name) || presentNow.has(name)) continue;
+    const score = affinities.get(name)?.score ?? 0;
+    if (score <= -60) continue;
+    const story = recentBigStoryFor(state, name);
+    if (!story) continue;
+    const key = `story:${name}:${story.endTurn}`;
+    if (mail.meta.seededTriggers.includes(key)) continue;
+    const recentStoryMail = mail.inbox.find(m => m.from === name && typeof m.cause === 'string' && m.cause.startsWith(`story:${name}:`));
+    if (recentStoryMail) {
+      const prevTurn = Number(recentStoryMail.cause.split(':')[2] || 0);
+      const prevDay = adventureDay(state.clock, recentStoryMail.sentAt);
+      if (Math.abs(story.endTurn - prevTurn) < 8 || (today - prevDay) < 5) continue;
+    }
+    storyCandidates.push({name, score, story, key});
+  }
+  storyCandidates.sort((a, b) => (b.story.endTurn - a.story.endTurn) || (b.story.turnCount - a.story.turnCount));
+  for (const cand of storyCandidates) {
+    const must = cand.score < 30
+      ? [
+          '아직 아주 가까운 사이는 아니지만, 최근 함께 겪은 큰 일이 계속 마음에 남아 먼저 편지를 보낸다',
+          '최근 함께 겪은 그 사건이나 대화에서 남은 여운, 뒤늦게 전하고 싶은 말이나 궁금한 점 한 가지를 적는다',
+        ]
+      : [
+          '최근 함께 겪은 큰 일의 여운이 남아 먼저 편지를 보낸다',
+          '그 일 이후의 생각이나 정리된 마음, 그리고 등반자에게 묻고 싶은 말을 적는다',
+        ];
+    if (trySendEvent(cand.key, cand.name, cand.key, must, 360, 'recent_story')) return;
+  }
+}
+
+// 등반자에게서 고양이·강아지를 입양한 집(고정 인물 또는 바깥 주민)에서 아이의 적응·성장 근황이나 질문을 보낸다.
+function processPetAdoptionLetters(state, now, today) {
+  const homes = state?.tower?.cats?.homes;
+  if (!Array.isArray(homes) || !homes.length) return;
+  const mail = mailState(state);
+  const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
+  const petLettersToday = mail.inbox.filter(m =>
+    (m.topicId === 'pet_settle' || m.topicId === 'pet_update') && adventureDay(state.clock, m.sentAt) === today
+  ).length;
+  if (petLettersToday >= 1) return;
+
+  const party = new Set(travellingParty(state));
+  const affinities = characterAffinities(state);
+  const owners = [...new Set(homes.map(r => r?.recipient?.name).filter(Boolean))];
+  const unopenedPetUpdates = mail.inbox.filter(m => m.topicId === 'pet_update' && m.openedAt === null).length;
+
+  for (const owner of owners) {
+    const isFixed = FIXED_SET.has(owner);
+    const aff = isFixed ? affinities.get(owner) : null;
+    if (isFixed) {
+      if (party.has(owner) || (aff?.score ?? 0) <= -60) continue;
+    }
+    const lastFromOwner = mail.inbox.find(m => m.from === owner);
+    if (lastFromOwner) {
+      const daysSinceLast = today - adventureDay(state.clock, lastFromOwner.sentAt);
+      if (daysSinceLast < (isFixed ? 3 : 5)) continue;
+    }
+
+    const pets = adoptedPetsFor(state, owner, now);
+    if (!pets.length) continue;
+
+    const sendPetMail = (key, topicId, must, pet) => {
+      if (!markTrigger(mail, key)) return false;
+      const id = deterministicMailId(state.id, owner, key, 0);
+      if (isFixed) {
+        const prof = fixedMailProfile(owner);
+        const placeName = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
+          : prof.receivePlace === 'canaan_board' ? '가나안 게시판'
+          : `${placeById[prof.receivePlace]?.name || prof.receivePlace} · ${outpostForPlace(prof.receivePlace).name}`;
+        return pushInboxOnce(state, {
+          id,
+          kind: 'event',
+          from: owner,
+          fromKind: 'fixed',
+          fromPlace: placeName,
+          cause: key,
+          sentAt: now,
+          arriveAt: now + 240,
+          must,
+          enclosed: null,
+          appointment: null,
+          openedAt: null,
+          envelopeDesc: prof.envelope,
+          tone: mailTierRules(aff).tone,
+          topicId,
+        });
+      }
+      const placeId = pet.recipient?.place;
+      const placeName = (placeId && placeById[placeId]?.name) || '마을';
+      return pushInboxOnce(state, {
+        id,
+        kind: 'resident',
+        from: owner,
+        fromKind: 'resident',
+        fromPlace: placeName,
+        cause: key,
+        sentAt: now,
+        arriveAt: now + 360,
+        must,
+        enclosed: null,
+        appointment: null,
+        openedAt: null,
+        envelopeDesc: '작은 발자국 얼룩이 살짝 묻어 있는 소박한 편지 봉투다.',
+        tone: '소박하고 서툰 감사',
+        topicId,
+      });
+    };
+
+    // 1) 입양 후 2일 이상 지난 아이의 첫 적응 소식
+    for (const pet of pets) {
+      if (pet.daysTogether < 2) continue;
+      const settleKey = `pet_settle:${owner}:${pet.id}`;
+      if (mail.meta.seededTriggers.includes(settleKey)) continue;
+      const coatPart = pet.coat ? `${pet.coat} · ` : '';
+      const must = [
+        `등반자에게서 입양한 ${pet.species} 「${pet.name}」(${coatPart}${pet.growthStage})가 새 집에 어떻게 적응하고 있는지 근황을 전한다`,
+        `${pet.name}을(를) 돌보며 겪은 귀여운 일화 하나와, 먹이·습관·돌봄에 관해 등반자에게 묻고 싶은 질문 하나를 적는다`,
+      ];
+      if (sendPetMail(settleKey, 'pet_settle', must, pet)) return;
+    }
+
+    // 2) 일반 안부 편지가 오지 않는 집(친밀도가 낮은 고정 인물·바깥 입양 가정)의 주기적 성장·근황 소식
+    const receivesRegularGreeting = isFixed && mailTierRules(aff).sendsGreeting;
+    if (!receivesRegularGreeting && freq.dailyCap > 0 && unopenedPetUpdates < 2) {
+      for (const pet of pets) {
+        const cycle = Math.floor(pet.daysTogether / 10);
+        if (cycle < 1) continue;
+        const updateKey = `pet_update:${owner}:${pet.id}:${cycle}`;
+        if (mail.meta.seededTriggers.includes(updateKey)) continue;
+        const angle = cycle + hash32(`${owner}|${pet.id}`);
+        const must = [petTopicPrompt(pet, angle)];
+        if (sendPetMail(updateKey, 'pet_update', must, pet)) return;
+      }
+    }
   }
 }
 
@@ -1365,7 +1746,8 @@ function processGreetingLetters(state, now, today) {
 
     const cause = `greeting:${today}`;
     const id = deterministicMailId(state.id, chosen.name, cause, 0);
-    const must = ['요즘 잘 지내는지 안부를 묻는다'];
+    const topic = pickProactiveTopic(state, chosen.name, {tone: tier.tone, seed: chosen.tie});
+    const must = [topic.prompt];
     if (enclosed) must.push('작은 지역 특산품을 함께 넣었다');
     if (proposedAppt) {
       must.push(`${formatDayLabel(state, proposedAppt.day)} ${proposedAppt.slot}에 ${placeById[proposedAppt.place]?.name || proposedAppt.place}에서 만나자고 청했다`);
@@ -1385,6 +1767,7 @@ function processGreetingLetters(state, now, today) {
       openedAt: null,
       envelopeDesc: prof.envelope,
       tone: tier.tone,
+      topicId: topic.id,
     });
   }
 }
@@ -1446,6 +1829,7 @@ export function syncMailState(state, itemResolver = null) {
   processGuildRescueLetters(state, now);
   processTowerNpcCelebrations(state, now);
   processInstitutionMail(state, now);
+  processPetAdoptionLetters(state, now, today);
   processGreetingLetters(state, now, today);
   processAppointments(state, now, today);
   const post = postalContext(state);
@@ -1526,7 +1910,10 @@ export function buildFallbackLetter(state, entry) {
   if (entry.kind === 'reply') {
     paragraphs.push(`${say.received} ${mustLines.join('. ')}.`);
   } else if (entry.fromKind === 'resident') {
-    paragraphs.push(`글씨를 자주 쓰지 않아 서툴지만 꼭 고맙다고 전하고 싶었어요. ${mustLines.join('. ')}.`);
+    const intro = (entry.topicId === 'pet_settle' || entry.topicId === 'pet_update')
+      ? '잘 지내시나요? 입양한 아이 소식을 꼭 전해 드리고 싶었어요.'
+      : '글씨를 자주 쓰지 않아 서툴지만 꼭 고맙다고 전하고 싶었어요.';
+    paragraphs.push(`${intro} ${mustLines.join('. ')}.`);
   } else if (entry.fromKind === 'institution') {
     paragraphs.push(`${entry.formal?.subject || '안내'} 건으로 서한을 올립니다. ${mustLines.join('. ')}.`);
   } else {
