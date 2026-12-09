@@ -1030,6 +1030,35 @@ export function feedNestCat(state,id) {
   const name=catDisplayName(state,id);
   return {ok:true,note:josa(name,'이','가')+' '+josa(check.food.name,'을','를')+' 먹었다 · '+addBond(state,id,check.food)};
 }
+export function nestFeedAllState(state,species='cat') {
+  const word=SPECIES[species]?.label || '고양이';
+  const list=(cats(state)?.owned || []).filter(rec=>recordSpecies(rec)===species);
+  if (!list.length) return {ok:false,count:0,reason:'아직 데려온 '+word+'가 없어.'};
+  if (state.pendingReply) return {ok:false,count:0,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
+  const hungry=list.filter(rec=>rec.fedDay!==today(state));
+  if (!hungry.length) return {ok:false,count:0,reason:'오늘은 모두 먹이를 먹었어. 내일 다시 줄 수 있어.'};
+  const sim=structuredClone(state.items || {});
+  let count=0, firstReason='';
+  for (const rec of hungry) {
+    const check=nestFeedState({...state,items:sim},rec.id);
+    if (check.ok) { sim[check.food.id]--; count++; }
+    else if (!firstReason) firstReason=check.reason;
+  }
+  if (!count) return {ok:false,count:0,reason:firstReason || (SPECIES[species].snack.name+'이나 간식이 부족해.')};
+  return {ok:true,count,remaining:hungry.length-count};
+}
+export function feedAllNestCats(state,species='cat') {
+  const check=nestFeedAllState(state,species);
+  if (!check.ok) return check;
+  const word=SPECIES[species]?.label || '고양이';
+  const list=(cats(state)?.owned || []).filter(rec=>recordSpecies(rec)===species);
+  let fed=0;
+  for (const rec of list) {
+    if (feedNestCat(state,rec.id).ok) fed++;
+  }
+  const left=list.filter(rec=>rec.fedDay!==today(state)).length;
+  return {ok:true,fed,remaining:left,note:word+' '+fed+'마리에게 먹이를 줬다.'+(left ? ' (간식 부족으로 '+left+'마리 남음)' : '')};
+}
 
 export function nestPlayState(state) {
   const c=cats(state), duty=catDuties(state).charm;

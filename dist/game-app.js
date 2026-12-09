@@ -85,7 +85,7 @@ import {
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
-import {feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
+import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
 import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome, takeCompanion,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
 import {
@@ -4041,6 +4041,7 @@ document.addEventListener('click',async event => {
     'yard-research-cancel':next=>cancelResearch(next),
     'yard-craft':next=>{const block=labBlock(next);if (block) throw new Error(block);return performCraft(next,id,1).text;},
     'cat-feed-nest':next=>{const result=feedNestCat(next,id);if (!result.ok) throw new Error(result.reason);return result.note;},
+    'cat-feed-all':next=>{const result=feedAllNestCats(next,id);if (!result.ok) throw new Error(result.reason);return result.note;},
     'cat-nest-play':next=>{const result=nestPlay(next);if (!result.ok) throw new Error(result.reason);return result.note;},
     'ranch-upgrade':next=>{const r=upgradeFacility(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
     'ranch-buy-hay':next=>{const r=buyHay(next,5);if (!r.ok) throw new Error(r.reason);return '목장 건초·모이 5개를 샀다.';},
@@ -4076,6 +4077,7 @@ document.addEventListener('click',async event => {
     // 저장만으로는 창이 다시 그려지지 않는다. 바뀐 뒤뜰을 바로 보인다.
     if (ok) show();
     const dogAct = action === 'cat-feed-nest' ? animalEntry(state,id)?.species === 'dog'
+      : action === 'cat-feed-all' ? id === 'dog'
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
     if (ok && line) showToast(action.startsWith('cat-') ? (dogAct ? '강아지 방' : '고양이 방') : '뒤뜰', line);
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');

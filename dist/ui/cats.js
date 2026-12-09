@@ -4,7 +4,7 @@ import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
 import {listPartyNames} from '../game/party.js';
 import {
-  activeCat,animalEntry,BOND_MAX,BOND_STAGES,catDuties,catNestState,catRoster,catSceneMood,catsHere,DUTY_TEXT,josa,nestFeedState,nestPlayState,SPECIES,talentLeft,talentLimit,
+  activeCat,animalEntry,BOND_MAX,BOND_STAGES,catDuties,catNestState,catRoster,catSceneMood,catsHere,DUTY_TEXT,josa,nestFeedAllState,nestFeedState,nestPlayState,SPECIES,talentLeft,talentLimit,
   adoptWait,adoptWaitText,sendHomeState,companionState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
   SNACK_BUNDLE,
 } from '../game/cats.js';
@@ -161,12 +161,15 @@ function statusStrip(state,species,options) {
   const buyButton=buy
     ? `<button type="button" class="cat-btn is-mini" data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}"${buy.blocked ? ` disabled title="${h(buy.blocked)}"` : ` title="${h(buy.label)}"`}><span>${h(buyLabel)}</span></button>`
     : `<button type="button" class="cat-btn is-mini" disabled title="${h(state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : '둥지가 있는 곳에서 살 수 있다.')}"><span>${h(buyLabel)}</span></button>`;
+  const feedAll=nestFeedAllState(state,species);
+  const feedAllLabel=feedAll.ok ? `모두 먹이 (${feedAll.count})` : '모두 먹이';
+  const feedAllButton=`<button type="button" class="cat-btn is-mini" data-act="cat-feed-all" data-id="${species}"${feedAll.ok ? ` title="오늘 안 먹은 ${h(SPECIES[species].label)}에게 한 번에 먹이 주기 · 턴을 쓰지 않음"` : ` disabled title="${h(feedAll.reason)}"`}><span>${h(feedAllLabel)}</span></button>`;
   const playLabel=(play.duty ? josa(play.duty.name,'과','와')+' 놀기' : '놀기')+' · 정 +'+(play.gain || 1);
   const playButton=`<button type="button" class="cat-btn is-mini is-play" data-act="cat-nest-play"${play.ok ? ' title="하루 한 번 · 턴을 쓰지 않음"' : ` disabled title="${h(play.reason)}"`}><span>${h(playLabel)}</span></button>`;
   return `<div class="yard-status yard-pet-status">
     ${who}<span class="yard-status-sep" aria-hidden="true">|</span>
     <span class="yard-status-stock">${h(snack.name)} <b data-empty="${count===0}">${count}</b> · 수제 간식 <b data-empty="${treats===0}">${treats}</b></span>
-    <span class="yard-status-acts">${buyButton}${playButton}</span>
+    <span class="yard-status-acts">${buyButton}${feedAllButton}${playButton}</span>
   </div>`;
 }
 

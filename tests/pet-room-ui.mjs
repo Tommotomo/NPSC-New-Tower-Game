@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, validateRecord} from '../dist/game/engine.js';
-import {initialCats, rehomeAnimal, startAnimalBreeding, catRoster} from '../dist/game/cats.js';
+import {initialCats, rehomeAnimal, startAnimalBreeding, catRoster, feedAllNestCats, nestFeedAllState, DRIED_ANCHOVY, DRIED_JERKY} from '../dist/game/cats.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 import {NEST_ROOMS, pickNestTarget, planNestPath} from '../dist/ui/cats.js';
 
@@ -157,4 +157,30 @@ test('pet room pathing connects main and side rooms through the doorway without 
     for (let i = 0; i < 20; i++) seen.add(pickNestTarget(species, [], () => i / 20).zone);
     assert.ok(seen.has('main') && seen.has('side'), `${species} targets both main and side rooms`);
   }
+});
+
+test('the pet room status strip has a feed-all button that feeds all hungry pets of that species at once', () => {
+  const state = fixture(); // 4 cats (cheese, mackerel, calico, coal) + 2 dogs (bori, dubu)
+  assert.equal(nestFeedAllState(state, 'cat').ok, false, 'disabled without snacks');
+  const emptyHtml = backyardWindowView(state, {tab: 'cats'});
+  assert.match(emptyHtml, /data-act="cat-feed-all" data-id="cat" disabled/u);
+
+  state.items[DRIED_ANCHOVY.id] = 3;
+  state.items[DRIED_JERKY.id] = 5;
+  const readyCats = backyardWindowView(state, {tab: 'cats'});
+  assert.match(readyCats, /data-act="cat-feed-all" data-id="cat"(?![^>]*disabled)[^>]*><span>모두 먹이 \(3\)<\/span>/u);
+  const partial = feedAllNestCats(state, 'cat');
+  assert.equal(partial.ok, true);
+  assert.equal(partial.fed, 3);
+  assert.equal(partial.remaining, 1);
+  assert.equal(state.items[DRIED_ANCHOVY.id], 0);
+  assert.equal(state.items[DRIED_JERKY.id], 5, 'feeding cats does not touch dogs or jerky');
+
+  const dogResult = feedAllNestCats(state, 'dog');
+  assert.equal(dogResult.ok, true);
+  assert.equal(dogResult.fed, 2);
+  assert.equal(dogResult.remaining, 0);
+  assert.equal(state.items[DRIED_JERKY.id], 3);
+  assert.equal(nestFeedAllState(state, 'dog').ok, false, 'already fed today');
+  validateRecord(state);
 });
