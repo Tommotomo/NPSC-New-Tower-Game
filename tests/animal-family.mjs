@@ -224,7 +224,8 @@ test('birth is due after three days, inherits parent traits, and can be claimed 
   validateRecord(reload(regional));
 });
 
-test('offspring visual inherits a parent sheet about 50% of the time and otherwise picks a different random species sheet', () => {
+test('offspring visual inherits a parent sheet about 50% of the time and otherwise resembles a parent breed or color', async () => {
+  const {sheetTraits} = await import('../dist/game/cat-data.js');
   for (const [species, pair] of [['cat', ['cheese', 'mackerel']], ['dog', ['bori', 'dubu']]]) {
     let inherited = 0, random = 0;
     const trials = 80;
@@ -232,11 +233,21 @@ test('offspring visual inherits a parent sheet about 50% of the time and otherwi
       const s = fixture();
       s.id = `visual-mix-${species}-${i}`;
       const parentSheets = new Set(pair.map(id => animalEntry(s, id).sheet));
+      const parentTraits = [...parentSheets].map(sheetTraits);
+      const parentBreeds = new Set(parentTraits.map(t => t.breed).filter(Boolean));
+      const parentColors = new Set(parentTraits.flatMap(t => t.colors));
       ok(startAnimalBreeding(s, pair[0], pair[1]));
       const sheet = s.tower.cats.breeding.child.stray.sheet;
       assert.ok(sheet.startsWith(species + '/'));
-      if (parentSheets.has(sheet)) inherited++;
-      else random++;
+      if (parentSheets.has(sheet)) {
+        inherited++;
+      } else {
+        random++;
+        const t = sheetTraits(sheet);
+        const matchesBreed = Boolean(t.breed && parentBreeds.has(t.breed));
+        const matchesColor = t.colors.some(c => parentColors.has(c));
+        assert.ok(matchesBreed || matchesColor, `${sheet} should share breed or color with parents`);
+      }
     }
     assert.ok(inherited >= 24 && inherited <= 56, `${species} inherited=${inherited}/${trials}`);
     assert.ok(random >= 24 && random <= 56, `${species} random=${random}/${trials}`);

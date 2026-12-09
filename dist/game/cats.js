@@ -11,7 +11,7 @@
 //   homes   분양한 동물의 전체 기록 + recipient, at. 다시 데려올 때도 같은 개체다.
 //   breeding 부모 두 마리와 미리 정한 새끼 한 마리. 기다린 뒤 직접 맞이한다.
 import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,BREED_MIN_BOND,
-  BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,STRAY_SKILL_POOL,ranchSkillById,coatLabel,knownSheet,migrateAnimalSheet} from './cat-data.js';
+  BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,STRAY_SKILL_POOL,ranchSkillById,coatLabel,knownSheet,migrateAnimalSheet,sheetTraits} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-data.js';
 import {backyardDay,backyardMinutes} from './world-clock.js';
@@ -526,7 +526,20 @@ function nextChild(state,left,right,start) {
   const parentSheets=new Set(entries.map(e=>e.sheet));
   const otherSheets=SPECIES[species].sheets.map(name=>species+'/'+name).filter(s=>!parentSheets.has(s));
   const inheritSheet=strayIndex(key,'sheet-inherit',2)===0 || !otherSheets.length;
-  const sheet=inheritSheet ? pick('sheet',entries).sheet : pick('sheet-random',otherSheets);
+  let sheet;
+  if (inheritSheet) {
+    sheet=pick('sheet',entries).sheet;
+  } else {
+    const parentTraits=entries.map(e=>sheetTraits(e.sheet));
+    const parentBreeds=new Set(parentTraits.map(t=>t.breed).filter(Boolean));
+    const parentColors=new Set(parentTraits.flatMap(t=>t.colors));
+    const sameBreed=otherSheets.filter(s=>{const b=sheetTraits(s).breed;return b && parentBreeds.has(b);});
+    const sameColor=otherSheets.filter(s=>sheetTraits(s).colors.some(c=>parentColors.has(c)));
+    const pool=sameBreed.length && sameColor.length
+      ? (strayIndex(key,'sheet-resemble',2)===0 ? sameBreed : sameColor)
+      : (sameBreed.length ? sameBreed : sameColor.length ? sameColor : otherSheets);
+    sheet=pick('sheet-random',pool);
+  }
   return {id,points:0,fedDay:null,firsts:[],minutes:0,bornAt:start+ANIMAL_BIRTH_WAIT,parents,lineage,
     stray:{species,sheet,skill:pick('skill',entries).skill,food:pick('food',entries).food.id,
       name:pick('name',STRAY_NAMES[species]),temper:pick('temper',STRAY_TEMPERS)}};

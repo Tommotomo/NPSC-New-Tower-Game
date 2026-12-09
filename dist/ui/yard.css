@@ -7,6 +7,7 @@
   background-color: transparent; background-position: 0 0; background-size: 96px 64px; background-repeat: no-repeat; image-rendering: pixelated;
 }
 .yard-bed[data-wet="true"] { background-position: 0 -32px; }
+.yard-bed.is-locked { opacity: .38; pointer-events: none; cursor: default; }
 .yard-bed:hover { filter: brightness(1.08); }
 .yard-bed.is-selected, .yard-bed:focus-visible { outline: 2px solid var(--point, #d63f24); outline-offset: 2px; }
 .yard-bed-plant { position: absolute; top: -8px; width: 32px; height: 32px; pointer-events: none; }

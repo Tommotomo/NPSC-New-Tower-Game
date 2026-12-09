@@ -7,7 +7,7 @@ import {ROOM_CROPS} from '../dist/game/special-room-data.js';
 import {GARDEN_CROPS,gardenCropBySeed,YARD_ZONE_CROPS,yardItems,zoneSeed} from '../dist/game/yard-data.js';
 import {
   claimFetch,gardenPlots,gardenReadyCount,harvestPlot,initialYard,plantSeed,tendingRemotely,validYard,waterPlot,
-  yardBlock,yardSeedHarvest,yardSeedOnClear,
+  yardBlock,yardNextExpand,yardPlotCount,yardSeedHarvest,yardSeedOnClear,
 } from '../dist/game/yard.js';
 
 function at(place='tower0',{cleared=10}={}) {
@@ -217,7 +217,8 @@ test('the backyard window shows the tabs, four beds and the nest jobs',async()=>
   assert.match(cats,/<b>사냥꾼<\/b> 고등어/u);
   state.items[YARD_ZONE_CROPS[0].seed.id]=2;
   const garden=backyardWindowView(state,{tab:'garden',plot:0});
-  assert.equal((garden.match(/class="yard-bed[ "]/gu) || []).length,4);
+  assert.equal((garden.match(/<button type="button" class="yard-bed/gu) || []).length,4);
+  assert.equal((garden.match(/<span class="yard-bed is-locked"/gu) || []).length,8);
   assert.match(garden,/data-act="yard-plant" data-id="0" data-seed="item.yard.seed.z01"/u);
   plantSeed(state,0,YARD_ZONE_CROPS[0].seed.id);
   later(state,24*60);
@@ -237,6 +238,42 @@ test('seed buttons automatically target the next empty plot 1 to 4 on repeated c
   }
   const full=backyardWindowView(state,{tab:'garden',plot:0});
   assert.match(full,new RegExp(`data-act="yard-plant"[^>]*data-seed="${seedId}"[^>]*disabled`,'u'));
+});
+
+test('garden expands to 8 plots at level 100 and +1 plot every 20 levels up to 12 at level 180',async()=>{
+  const {backyardWindowView}=await import('../dist/ui/yard.js');
+  const withLevel=(level,{open=false}={})=>{
+    const state=createGame({name:'확장 검수',sheet:{level:String(level),stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},
+      resources:{hp:100,maxHp:100,mp:40,maxMp:40}}});
+    if (open) {
+      const floors=Array.from({length:12},(_,n)=>n);
+      state.place='tower0';
+      state.visited.push(...floors.map(n=>'tower'+n));
+      state.discovered=[...new Set([...state.discovered,...state.visited])];
+      Object.assign(state.tower,{activeFloor:0,highestFloor:11,exploredFloors:floors,
+        clearedFloors:floors.filter(n=>n<=10),observedFloors:floors.slice(1).filter(n=>n<=10),hornObserved:true});
+    }
+    return state;
+  };
+  for (const [lv, expected] of [[1,4],[99,4],[100,8],[119,8],[120,9],[140,10],[160,11],[180,12],[200,12]]) {
+    const s=withLevel(lv);
+    assert.equal(yardPlotCount(s),expected,`Lv.${lv}`);
+    assert.equal(gardenPlots(s).length,expected,`gardenPlots Lv.${lv}`);
+  }
+  assert.deepEqual(yardNextExpand(withLevel(99)),{level:100,plots:8});
+  assert.deepEqual(yardNextExpand(withLevel(100)),{level:120,plots:9});
+  assert.equal(yardNextExpand(withLevel(180)),null);
+
+  const lv180=withLevel(180,{open:true});
+  const seedId=YARD_ZONE_CROPS[0].seed.id;
+  lv180.items[seedId]=2;
+  plantSeed(lv180,11,seedId);
+  assert.equal(lv180.tower.yard.plots.length,12);
+  roundTrip(lv180);
+  const html=backyardWindowView(lv180,{tab:'garden',plot:11});
+  assert.equal((html.match(/<button type="button" class="yard-bed/gu) || []).length,12);
+  assert.equal((html.match(/yard-bed is-locked/gu) || []).length,0);
+  assert.match(html,/12칸/u);
 });
 
 test('the garden follows the two-column layout: map, plot tiles and log on the left, plot card and sub tabs on the right',async()=>{

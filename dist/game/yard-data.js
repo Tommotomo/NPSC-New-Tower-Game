@@ -6,8 +6,11 @@ import {TOWER_LOOT} from './tower-db-data.js';
 
 const DAY = 24*60;
 
-export const YARD_PLOTS = 4;          // 처음 밭 칸 수. 증축으로 6·8칸까지 늘린다.
-export const YARD_MAX_PLOTS = 8;
+export const YARD_PLOTS = 4;          // 처음 밭 칸 수. 레벨 100에 8칸, 이후 20레벨마다 +1칸(최대 12칸).
+export const YARD_EXPAND_LEVEL = 100;
+export const YARD_EXPAND_BASE = 8;
+export const YARD_EXPAND_STEP = 20;
+export const YARD_MAX_PLOTS = 12;
 export const WATER_MINUTES = 6*60;    // 물을 준 날 앞당겨지는 성장 시간
 export const SEASON_MINUTES = 12*60;  // 다 자란 뒤 제철로 거둘 수 있는 시간
 export const YARD_LAB_FLOOR = 20;     // 연구실이 열리는 층

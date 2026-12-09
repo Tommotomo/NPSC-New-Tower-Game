@@ -51,14 +51,14 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
     } catch { /* Keep the current session's position. */ }
   }
 
-  function bound(value, limit) {
-    const margin = Math.max(0, Math.min(inset, limit / 2));
+  function bound(value, limit, minMargin=inset) {
+    const margin = Math.max(0, Math.min(minMargin, limit / 2));
     return Math.round(Math.max(margin,Math.min(value,limit-margin)));
   }
 
   function place(win,x,y) {
     win.el.style.left = bound(x,root.clientWidth-win.el.offsetWidth)+'px';
-    win.el.style.top = bound(y,root.clientHeight-win.el.offsetHeight)+'px';
+    win.el.style.top = bound(y,root.clientHeight-win.el.offsetHeight,0)+'px';
   }
 
   function fit(win) {

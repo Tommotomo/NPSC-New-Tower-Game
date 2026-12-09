@@ -8,10 +8,11 @@
 //   lab      연구실 {task:null|{id,at,ready}, done:[연구 id]}
 //   home     함께 사는 사람 {mate:동거인 이름|null, solo:동거인이 없어도 내 캐릭터가 돌아다니는지}. 없으면 둘 다 꺼진 것으로 본다
 // 창의 버튼은 턴과 게임 시간을 쓰지 않는다. 탑 밖(0층과 도시)에서만 돌본다.
-import {GARDEN_CROPS,gardenCropBySeed,SEASON_MINUTES,WATER_MINUTES,YARD_LAB_FLOOR,YARD_MAX_PLOTS,YARD_PLOTS,zoneSeed} from './yard-data.js';
+import {GARDEN_CROPS,gardenCropBySeed,SEASON_MINUTES,WATER_MINUTES,YARD_EXPAND_BASE,YARD_EXPAND_LEVEL,YARD_EXPAND_STEP,YARD_LAB_FLOOR,YARD_MAX_PLOTS,YARD_PLOTS,zoneSeed} from './yard-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {backyardDay,backyardMinutes} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
+import {getCharacterLevel} from './character-progression.js';
 import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
 import {LAB_KIND_LABEL,LAB_PROJECTS,labProjectById,labResearched} from './lab-data.js';
 import {initialRanch,restoreRanch,validRanch} from './ranch.js';
@@ -145,12 +146,34 @@ function seasonLength(state) {
   return SEASON_MINUTES+(catDuties(state).lap ? LAP_MINUTES : 0);
 }
 
+// 레벨 100 이상이면 8칸으로 확장되고, 100에서 20레벨이 오를 때마다 1칸씩 더 열린다(최대 13칸).
+export function yardPlotCount(state) {
+  const level=state ? getCharacterLevel(state) : 1;
+  if (level<YARD_EXPAND_LEVEL) return YARD_PLOTS;
+  return Math.min(YARD_MAX_PLOTS,YARD_EXPAND_BASE+Math.floor((level-YARD_EXPAND_LEVEL)/YARD_EXPAND_STEP));
+}
+export function yardNextExpand(state) {
+  const cur=Math.max(yard(state)?.plots?.length || YARD_PLOTS,yardPlotCount(state));
+  if (cur>=YARD_MAX_PLOTS) return null;
+  if (cur<YARD_EXPAND_BASE) return {level:YARD_EXPAND_LEVEL,plots:YARD_EXPAND_BASE};
+  return {level:YARD_EXPAND_LEVEL+(cur-YARD_EXPAND_BASE+1)*YARD_EXPAND_STEP,plots:cur+1};
+}
+function ensurePlots(state) {
+  const y=yard(state);
+  if (!y) return null;
+  const target=Math.max(y.plots.length,yardPlotCount(state));
+  while (y.plots.length<target) y.plots.push({seed:null});
+  return y.plots;
+}
+
 // 창이 읽는 칸 요약. stage 0 심음 · 1 새싹 · 2 자람 · 3 다 자람
 export function gardenPlots(state) {
   const y=yard(state);
   if (!y) return [];
   const now=nowMinutes(state), day=today(state), season=seasonLength(state);
-  return y.plots.map((plot,index)=>{
+  const count=Math.max(y.plots.length,yardPlotCount(state));
+  return Array.from({length:count},(_,index)=>{
+    const plot=y.plots[index] || {seed:null};
     if (!plot.seed) return {index,empty:true};
     const crop=gardenCropBySeed.get(plot.seed);
     const ready=readyAt(plot,crop), total=Math.max(1,ready-plot.at);
@@ -191,7 +214,8 @@ function note(state,text) {
 }
 const where = state=>tendingRemotely(state) ? '관리인에게 맡겼다 · ' : '';
 function plotAt(state,index) {
-  const plot=yard(state)?.plots[index];
+  const plots=ensurePlots(state);
+  const plot=plots?.[index];
   if (!plot) throw new Error('없는 밭 칸이야.');
   return plot;
 }

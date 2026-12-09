@@ -162,6 +162,18 @@ export const knownSheet = sheet=>{
   const [kind,name]=String(sheet).split('/');
   return Boolean(SPECIES[kind]?.sheets.includes(name));
 };
+const DOG_MODIFIERS = new Set(['medium','light','dark','solid','pure','classic','jet','deep','shaded','tri','bi','merle','spotted','english','wolf','hare','pied','badger','dun','tricolor']);
+export function sheetTraits(sheet) {
+  const [kind,name='']=String(sheet).split('/');
+  if (kind==='dog') {
+    const [breed='',,...rest]=name.split('_');
+    const colors=rest.flatMap(w=>w==='redtan' ? ['red','tan'] : w==='golden' ? ['gold'] : [w]).filter(w=>w && !DOG_MODIFIERS.has(w));
+    return {kind,breed,colors};
+  }
+  const [,breed='',pattern='',tone='']=WORDS.exec(name) || [];
+  const colors=tone ? [tone.replace(/\d+$/u,'')] : [];
+  return {kind,breed:breed || pattern || '',colors};
+}
 // 구 강아지 시트 이름을 새 24견종 시트로 옮긴다(기존 세이브의 떠돌이·분양·새끼 강아지 호환용).
 const LEGACY_DOG_BREED = {
   Australian:'Aussie',Beagle:'Beagle',Bernard:'Bernard',Bernese:'Bernese',Border:'Collie',Borzoi:'Borzoi',

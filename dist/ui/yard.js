@@ -5,12 +5,12 @@ import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {
-  fetchState,gardenPlots,gardenReadyCount,labBench,labBlock,labDoneCount,labOpen,labProjects,seedBag,tendingRemotely,yardBlock,yardHome,yardLog,yardOpen,
+  fetchState,gardenPlots,gardenReadyCount,labBench,labBlock,labDoneCount,labOpen,labProjects,seedBag,tendingRemotely,yardBlock,yardHome,yardLog,yardNextExpand,yardOpen,
 } from '../game/yard.js';
 import {listPartyNames} from '../game/party.js';
 import {craftRecipesView} from '../game/field-crafting.js';
 import {LAB_PROJECTS} from '../game/lab-data.js';
-import {GARDEN_CROPS,WATER_MINUTES,YARD_LAB_FLOOR} from '../game/yard-data.js';
+import {GARDEN_CROPS,WATER_MINUTES,YARD_LAB_FLOOR,YARD_MAX_PLOTS} from '../game/yard-data.js';
 import {RANCH_OPEN_FLOOR} from '../game/ranch-data.js';
 import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
 import {ranchView,syncRanchStage} from './ranch.js';
@@ -18,9 +18,12 @@ import {pickLabTarget,planLabPath} from './yard-people-core.js';
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
-// 흙밭에 밭 8칸(4×2)이 들어간다. 지금은 앞의 네 칸(왼쪽 두 줄)을 쓰고, 늘어나면 오른쪽 칸이 열린다.
-// 밭 한 칸은 고랑 흙 세 칸(48×16)이고, 작물 셋이 그 위에 선다.
-const BEDS = [[31,96],[85,96],[31,136],[85,136],[139,96],[193,96],[139,136],[193,136]];
+// 흙밭 자리(4×3, 최대 12칸). 밭 한 칸은 고랑 흙 세 칸(48×16)이고 작물 셋이 선다. 미개방 칸도 반투명 고랑으로 보인다.
+const BEDS = [
+  [31,85],[85,85],[139,85],[193,85],
+  [31,117],[85,117],[139,117],[193,117],
+  [31,149],[85,149],[139,149],[193,149],
+];
 // 뒤뜰 일을 맡은 고양이가 앉는 자리(2배 좌표)와 자기 풀밭 가장자리 산책 범위 [x, y, 기본방향, minX, maxX, minY, maxY].
 const DUTY_SPOTS = {
   fetch:[10,212,6,4,34,166,242],
@@ -95,7 +98,7 @@ function tabs(state,tab) {
 
 // ---------------------------------------------------------------- 텃밭
 function bedMarkup(plot,selected) {
-  const [x,y]=BEDS[plot.index];
+  const [x,y]=BEDS[plot.index] || BEDS[0];
   const crops=plot.empty ? '' : [0,1,2].map(n=>`<span class="yard-bed-plant" style="left:${n*32}px">${cropSprite(plot.crop,plot.stage)}</span>`).join('');
   const label=plot.empty ? '빈 칸' : plot.crop.name+(plot.ready ? ' · 다 자람' : ' · '+Math.round(plot.progress*100)+'%');
   const flag=plot.empty ? '' : plot.ready
@@ -106,6 +109,10 @@ function bedMarkup(plot,selected) {
     style="left:${x*2}px;top:${y*2}px;z-index:${y*2};background-image:url('${ART}bed.png')">
     <span class="yard-bed-no dossier-mono" aria-hidden="true">${plot.index+1}</span>${crops}${flag}
   </button>`;
+}
+function lockedBedMarkup(index) {
+  const [x,y]=BEDS[index] || BEDS[0];
+  return `<span class="yard-bed is-locked" aria-hidden="true" style="left:${x*2}px;top:${y*2}px;z-index:${y*2};background-image:url('${ART}bed.png')"></span>`;
 }
 
 function gardenDutyPreview(state) {
@@ -424,12 +431,12 @@ function gardenView(state,selected,sub='seeds') {
       <div class="yard-pet-left">
         <section class="cat-nest yard-field yard-garden-scene" aria-label="텃밭">
           <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}garden.png')">
-            ${plots.map(plot=>bedMarkup(plot,pick)).join('')}
+            ${plots.map(plot=>bedMarkup(plot,pick)).join('')}${Array.from({length:Math.max(0,YARD_MAX_PLOTS-plots.length)},(_,i)=>lockedBedMarkup(plots.length+i)).join('')}
             ${dutyCats(state)}
           </div></div>
         </section>
         <section class="yard-block yard-plots" aria-label="밭 칸 현황">
-          <h3 class="yard-head">밭 칸 현황 ${chip(plots.length+'칸')}<span class="yard-head-note">· 칸을 누르면 오른쪽에서 돌본다</span></h3>
+          <h3 class="yard-head">밭 칸 현황 ${chip(plots.length+'칸')}<span class="yard-head-note">· ${(()=>{const nxt=yardNextExpand(state);return nxt ? `Lv.${nxt.level}에 ${nxt.plots}칸 확장` : '최대 확장';})()}</span></h3>
           ${plotBar(plots,pick)}
         </section>
         ${log.length ? `<details class="yard-block yard-log"><summary><b>뒤뜰 일지</b> <span>· ${h(log[0])}</span></summary><ul>${log.map(line=>`<li>${h(line)}</li>`).join('')}</ul></details>` : ''}

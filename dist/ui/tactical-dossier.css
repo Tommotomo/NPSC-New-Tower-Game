@@ -6141,8 +6141,8 @@ html[data-skin="field"] .play-window .field-kit .kit-page {
 
 #play-windows {
   position: fixed;
-  inset: var(--game-header-height, 46px) 0 0;
-  z-index: 115; /* Above HUD panels, below overlay scrollbars (118) and toasts (120). */
+  inset: 0;
+  z-index: 115; /* Above HUD panels & topbar, below overlay scrollbars (118) and toasts (120). */
   pointer-events: none;
 }
 .play-window {
