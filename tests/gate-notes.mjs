@@ -260,7 +260,7 @@ test('7일 만료는 벌칙이 없고, 탑 안 · 장면 진행 중에는 넣기
   validateRecord(s);
 });
 
-test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 24px 소품 · 이름만 픽셀 말풍선 · 스티커 없음', () => {
+test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 원본 장식 · 이름만 픽셀 말풍선 · 스티커 없음', () => {
   const s=makeState({cleared:22, known:['편도아']});
   delete s.tower.yard.gate;
   restoreYard(s.tower);
@@ -275,7 +275,12 @@ test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 24px 소품 · �
   const html=backyardWindowView(s, {tab:'gate'});
   assert.match(html, /data-id="gate"[^>]*>평상/);
   assert.match(html, /porch\.png/);
-  assert.match(html, /porch-props\/porch-windbell\.png" width="24" height="24"/);
+  assert.match(html, /porch-props\/porch-windbell\.png" width="16" height="40"/);
+  // 장면 칸은 평상 그림 높이(212) 그대로: 다른 탭의 336px 틀을 쓰지 않는다
+  assert.match(html, /class="gate-stage"/);
+  assert.doesNotMatch(html, /cat-nest-scroll/);
+  // 개발용 문구는 화면에 나오지 않는다
+  assert.doesNotMatch(html, /모델 호출/);
   // 말풍선 ①안: 이름만 있고 얼굴 이미지 없음
   assert.match(html, /class="gate-bubble[^"]*"[\s\S]*?>편도아<\/span>/);
   assert.doesNotMatch(html, /portraits-cutout/);
@@ -287,4 +292,53 @@ test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 24px 소품 · �
   const peopleHtml=gateView(s, {sub:'people'});
   assert.match(peopleHtml, /주고받은 이웃/);
   validateRecord(s);
+});
+
+test('평상 장식: 여러 개 걸기 · 다시 누르면 치우기 · 예전 슬롯(prop 하나)도 목록으로 옮겨진다', () => {
+  const s=makeState({cleared:22, known:['편도아']});
+  settleGateNotes(s);
+  const g=s.tower.yard.gate;
+  assert.deepEqual(g.tea.props, ['porch-windbell']);
+
+  setPorchProp(s, 'porch-brazier');
+  setPorchProp(s, 'porch-lantern');
+  assert.deepEqual(g.tea.props, ['porch-windbell','porch-lantern','porch-brazier']);
+  assert.equal(g.tea.prop, 'porch-windbell');
+  validateRecord(s);
+
+  const res=setPorchProp(s, 'porch-windbell');
+  assert.match(res.message, /치웠다/);
+  assert.deepEqual(g.tea.props, ['porch-lantern','porch-brazier']);
+  assert.equal(g.tea.prop, 'porch-lantern');
+
+  const view=gateNotesView(s);
+  assert.deepEqual(view.tea.propSpecs.map(p=>p.id), ['porch-lantern','porch-brazier']);
+  const html=gateView(s, {sub:'tea'});
+  assert.match(html, /2개 걸림/);
+  assert.match(html, /porch-props\/porch-brazier\.png" width="32" height="34"/);
+  assert.match(gateView(s), /porch-brazier\.png" width="32" height="34" style="left:206px;top:121px"/);
+
+  setPorchProp(s, null);
+  assert.deepEqual(g.tea.props, []);
+  validateRecord(s);
+
+  // 예전 슬롯: props 없이 prop 하나만 저장돼 있던 경우
+  s.tower.yard.gate.tea={itemId:null, prop:'porch-umbrella', setAt:0};
+  validateRecord(s);
+  assert.deepEqual(gateNotesView(s).tea.props, ['porch-umbrella']);
+  settleGateNotes(s);
+  assert.deepEqual(s.tower.yard.gate.tea.props, ['porch-umbrella']);
+  validateRecord(s);
+});
+
+test('평상 쪽지: 코르크판은 첫 구절만, 오른쪽에 손글씨 전문과 바로 넣기', () => {
+  const s=makeState({cleared:22, known:['단우주']});
+  settleGateNotes(s);
+  const view=gateNotesView(s);
+  assert.ok(view.notes.length >= 1);
+  const html=gateView(s);
+  assert.match(html, /class="gate-pin-card"[^>]*data-paper="/);
+  assert.match(html, /class="gate-sheet" data-paper="/);
+  assert.match(html, /class="gate-hand"/);
+  assert.match(html, /yard-pet-subtab/);
 });

@@ -3737,3 +3737,16 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-bond .yard-bond i.is-on { border-color:var(--d3-em-hi); background:var(--d3-em); }
 /* 상세 카드·서브 탭 안의 칩(적응 대기 등)은 각진 칩으로 */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-box .yard-chip { border-radius:0; background:none; border:1px solid var(--d3-ln); color:var(--d3-t2); font-size:12px; }
+
+/* 평상(쪽지함) 12월 10일 시안: 멍냥이 방과 같은 단추 치수 · 네모 칩 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .gate-acts .cat-btn:not(.is-mini) { height:30px !important; min-height:0 !important; padding:0 12px !important; font-size:12px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .cat-btn.is-mini { height:26px; min-height:0; padding:0 10px; font-family:var(--d3-ui); font-size:12px; font-weight:400; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .cat-btn.is-mini:not(.is-primary):enabled { border-color:rgba(var(--d3-em-rgb),.6); color:var(--d3-em-hi); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .cat-btn.is-primary:not(:disabled) { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); font-weight:700; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .cat-btn.is-primary:not(:disabled):hover { background:var(--d3-em-hi); border-color:var(--d3-em-hi); color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip { display:inline-flex; align-items:center; height:auto; padding:2px 6px; border:1px solid var(--d3-ls); border-radius:0; background:var(--d3-g2); color:var(--d3-t2); font-family:var(--d3-ui); font-size:12px; line-height:16px; font-weight:400; letter-spacing:0; white-space:nowrap; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip[data-tone="point"] { border-color:rgba(var(--d3-em-rgb),.5); background:rgba(var(--d3-em-rgb),.15); color:var(--d3-em-hi); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip[data-tone="ok"] { border-color:rgba(143,208,154,.5); background:rgba(143,208,154,.14); color:#8FD09A; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip[data-tone="warn"] { border-color:rgba(233,185,138,.5); background:rgba(233,185,138,.12); color:#E9B98A; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip[data-tone="sub"] { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); background:none; color:var(--d3-sub); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-empty { margin:0; padding:12px 0; font-size:12px; line-height:1.5; color:var(--d3-t3); }

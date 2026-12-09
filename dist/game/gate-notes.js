@@ -560,14 +560,17 @@ export function setPorchTea(state, itemId) {
 export function setPorchProp(state, propId) {
   guardGate(state);
   const g=ensureGate(state);
+  const current=Array.isArray(g.tea?.props) ? g.tea.props : (g.tea?.prop ? [g.tea.prop] : []);
   if (!propId) {
-    g.tea={...(g.tea || {}), prop:null};
-    return {ok:true, message:'처마 소품을 치웠다.'};
+    g.tea={...(g.tea || {}), prop:null, props:[]};
+    return {ok:true, message:'처마 장식을 모두 치웠다.'};
   }
   const prop=PORCH_PROP_BY_ID.get(propId);
   if (!prop) throw new Error('없는 처마 소품이야.');
-  g.tea={...(g.tea || {}), prop:prop.id};
-  return {ok:true, message:`평상에 ${josa(prop.name,'을','를')} 놓았다.`};
+  const on=current.includes(prop.id);
+  const next=PORCH_PROPS.map(p=>p.id).filter(id=>id===prop.id ? !on : current.includes(id));
+  g.tea={...(g.tea || {}), prop:next[0] || null, props:next};
+  return {ok:true, message:on ? `${josa(prop.name,'을','를')} 치웠다.` : `평상에 ${josa(prop.name,'을','를')} 걸어 두었다.`};
 }
 
 // ------------------------------------------------------------------ 대문 방문 맞이하기 (보통 장면 턴 + 문맥 1줄)
@@ -817,6 +820,8 @@ export function gateNotesView(state) {
       itemName:g.tea?.itemId ? gateItemName(g.tea.itemId) : '',
       prop:g.tea?.prop || null,
       propSpec:g.tea?.prop ? (PORCH_PROP_BY_ID.get(g.tea.prop) || null) : null,
+      props:(Array.isArray(g.tea?.props) ? g.tea.props : (g.tea?.prop ? [g.tea.prop] : [])).filter(id=>PORCH_PROP_BY_ID.has(id)),
+      propSpecs:PORCH_PROPS.filter(p=>(Array.isArray(g.tea?.props) ? g.tea.props : (g.tea?.prop ? [g.tea.prop] : [])).includes(p.id)),
       bag:teaTrayBagItems(state),
     },
     guide,
