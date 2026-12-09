@@ -85,6 +85,7 @@ import {
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
+import {dismissGateReply,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,startPorchVisit,takeGateItem} from './game/gate-notes.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
@@ -225,6 +226,7 @@ let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZo
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
+let gateUi = {sub:'now',pick:null};
 let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
@@ -766,6 +768,18 @@ async function settleShippingIfDue() {
   if (!ok || !shipped) return;
   show();
   showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
+}
+
+async function settleGateIfDue() {
+  if (!playing() || state.pendingReply || designPreview) return;
+  if (!gateSettlementDue(state)) return;
+  let settled = null;
+  const ok = await update(next => { settled = settleGateNotes(next); });
+  if (!ok || !settled) return;
+  show();
+  if (settled.arrivals?.length) showToast('평상', settled.arrivals[0]+'이(가) 평상 앞에 찾아왔다.');
+  else if (settled.replies?.length) showToast('평상', settled.replies[0]+'의 답례 쪽지가 도착했다.');
+  else if (settled.posted) showToast('평상', settled.posted+'의 부탁 쪽지가 코르크판에 꽂혔다.');
 }
 
 async function syncMailIfNeeded() {
@@ -1980,7 +1994,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi,gate:gateUi}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
@@ -3255,14 +3269,17 @@ document.addEventListener('click',async event => {
       if (button.dataset.fieldTab === 'bag') fieldBagItem = bagItem;
     }
     if (id === 'cat' && button.dataset.yardTab) {
-      const nextTab = ['cats','dogs','garden','ranch','kitchen','lab'].includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
+      const nextTab = ['cats','dogs','garden','ranch','kitchen','lab','gate'].includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
       if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
         void settleShippingIfDue();
       }
+      if (nextTab === 'gate') void settleGateIfDue();
       yardTab = nextTab;
+    } else if (id === 'cat' && yardTab === 'gate') {
+      void settleGateIfDue();
     }
     const opened = openPanel(id,button);
     // 뒤뜰 창을 고양이 방으로 열면 고양이가 반긴다.
@@ -4080,18 +4097,41 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('cat',host);
     return;
   }
+  if (action === 'gate-sub' || action === 'gate-pick-guest' || action === 'gate-pick-note') {
+    if (action === 'gate-sub') gateUi = {...gateUi, sub:['now','tea','people'].includes(id) ? id : 'now'};
+    else if (action === 'gate-pick-guest') gateUi = {...gateUi, sub:'now', pick:{kind:'guest', id}};
+    else gateUi = {...gateUi, sub:'now', pick:{kind:'note', id}};
+    sfx.play('click');
+    const host = playWindows.get('cat');
+    if (host) renderInfoWindow('cat',host);
+    return;
+  }
+  if (action === 'gate-visit') {
+    if (!canAct()) return;
+    let visit = null;
+    const ok = await update(next => { visit = startPorchVisit(next, id); });
+    if (!ok || !visit) return;
+    gateUi = {...gateUi, pick:null};
+    sfx.play('click');
+    show();
+    const runVisit = () => { void chooseScene('act', visit.declaration, state.turn); };
+    if (playWindows.size) closePanel(runVisit);
+    else runVisit();
+    return;
+  }
   if (action === 'cat-select' || action === 'cat-tab' || action === 'yard-tab' || action === 'yard-plot') {
     catMore = null;
     if (action === 'cat-select') catSelected = id;
     else if (action === 'cat-tab') catTab = ['all','collection'].includes(id) ? id : 'owned';
     else if (action === 'yard-tab') {
-      const nextTab = ['cats','dogs','garden','ranch','kitchen','lab'].includes(id) ? id : 'cats';
+      const nextTab = ['cats','dogs','garden','ranch','kitchen','lab','gate'].includes(id) ? id : 'cats';
       if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
         void settleShippingIfDue();
       }
+      if (nextTab === 'gate') void settleGateIfDue();
       yardTab = nextTab;
     }
     else {
@@ -4169,13 +4209,19 @@ document.addEventListener('click',async event => {
     'ranch-ship-all':next=>{const r=shipAllRanchItems(next);if (!r.ok) throw new Error(r.reason);return '납품 상자에 목장 물건 '+r.count+'개를 넣었다 · 수거 때 동화 '+r.coins+'닢';},
     'ranch-unship':next=>{const r=unshipRanchItem(next,id);if (!r.ok) throw new Error(r.reason);return '납품 상자에서 '+r.count+'개를 도로 꺼냈다.';},
     'ranch-breed-claim':next=>{const r=claimBreeding(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=id+(r.animal.house===2 ? '2' : '');return r.message;},
+    'gate-put':next=>putGateItem(next,id,button.dataset.item).message,
+    'gate-take':next=>takeGateItem(next,id).message,
+    'gate-dismiss':next=>{const r=dismissGateReply(next,id);gateUi={...gateUi,pick:null};return r.message || '';},
+    'gate-tea':next=>setPorchTea(next,id || null).message,
+    'gate-prop':next=>setPorchProp(next,id || null).message,
   }[action];
   if (yardChange) {
     let line = '';
     let shipped = null;
     const ok = await update(next => {
-      // 목장 일을 하는 김에, 수거 시각이 지난 납품 상자를 먼저 정산한다.
+      // 목장 · 뒤뜰 일을 하는 김에, 시각이 지난 납품 상자와 평상 쪽지함을 먼저 정산한다.
       if (action.startsWith('ranch-') && action !== 'ranch-unship') shipped = settleRanchShipping(next);
+      if (action !== 'gate-take') settleGateNotes(next);
       line = yardChange(next) || '';
     });
     // 저장만으로는 창이 다시 그려지지 않는다. 바뀐 뒤뜰을 바로 보인다.
@@ -4183,7 +4229,7 @@ document.addEventListener('click',async event => {
     const dogAct = action === 'cat-feed-nest' ? animalEntry(state,id)?.species === 'dog'
       : action === 'cat-feed-all' ? id === 'dog'
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
-    if (ok && line) showToast(action.startsWith('cat-') ? (dogAct ? '강아지 방' : '고양이 방') : '뒤뜰', line);
+    if (ok && line) showToast(action.startsWith('cat-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : '뒤뜰', line);
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
     sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'yard-craft' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
     return;

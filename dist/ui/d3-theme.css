@@ -3663,9 +3663,9 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster-depth-k { font-siz
        구조와 치수는 yard.css, 여기서는 D-3 색(--pet-*)과 공통 규칙이 덮는 값만 되돌린다.
        2열 틀·맵 액자·서브 탭 패널은 텃밭·연구실(36절의 A안)도 함께 쓴다.
    ----------------------------------------------------------------------------- */
-/* 5열 1줄 탭 바: 창 폭을 다섯으로 똑같이 나눈다. 고른 탭은 주황 밑줄 + 한 단계 밝은 바탕. */
+/* 1줄 탭 바: 창 폭을 열린 갈피 수대로 똑같이 나눈다. 고른 탭은 주황 밑줄 + 한 단계 밝은 바탕. */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs {
-  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; height:auto; min-height:0; margin:0 -24px; padding:0;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); gap:0; height:auto; min-height:0; margin:0 -24px; padding:0;
   border:0; border-bottom:1px solid var(--d3-ln); background:var(--d3-deep); overflow:visible;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tab {

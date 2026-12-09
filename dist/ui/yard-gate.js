@@ -287,7 +287,7 @@ export function gateView(state, {sub='now', pick=null}={}) {
     ['now','지금 보기'],
     ['tea','찻상 차리기'],
     ['people','인연 · 일지'+(view.people.length ? ` ${view.people.length}` : '')],
-  ].map(([id,label])=>`<button type="button" class="yard-subtab" role="tab" data-act="gate-sub" data-id="${id}" aria-selected="${id===activeSub}">${h(label)}</button>`).join('');
+  ].map(([id,label])=>`<button type="button" class="yard-pet-subtab" role="tab" data-act="gate-sub" data-id="${id}" aria-selected="${id===activeSub}">${h(label)}</button>`).join('');
 
   const rightBody=activeSub==='tea' ? teaPanel(view)
     : activeSub==='people' ? peoplePanel(view)
@@ -308,8 +308,8 @@ export function gateView(state, {sub='now', pick=null}={}) {
       </div>
       <div class="yard-pet-right">
         <section class="yard-pet-subpanel gate-right-panel" aria-label="평상 살피기">
-          <div class="yard-subtabs" role="tablist" aria-label="평상 보기">${subTabs}</div>
-          <div class="gate-right-body">${rightBody}</div>
+          <div class="yard-pet-subtabs is-three" role="tablist" aria-label="평상 보기">${subTabs}</div>
+          <div class="yard-pet-subbody gate-right-body">${rightBody}</div>
         </section>
       </div>
     </div>
