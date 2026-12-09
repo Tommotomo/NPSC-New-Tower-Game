@@ -66,7 +66,7 @@ function hashName(name) {
   return h >>> 0;
 }
 
-function tasteProfileFor(person) {
+export function tasteProfileFor(person) {
   if (Object.hasOwn(CHARACTER_TASTES, person)) return CHARACTER_TASTES[person];
   const h = hashName(String(person || 'npc'));
   const n = TASTE_TAGS.length;

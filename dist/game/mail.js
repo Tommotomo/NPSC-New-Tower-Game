@@ -37,7 +37,7 @@ import {
   towerNpcMailProfile,
 } from './mail-data.js';
 import {processRandomMail, randomLetterBody, randomMailSceneLine, randomMailSchedules, restoreRandomMail, validRandomMail} from './random-mail.js';
-import {isGateOpenBond} from './gate-notes-data.js';
+import {hasPorchTeaLetter, isGateOpenBond} from './gate-notes-data.js';
 
 const DAY_MINUTES = 24 * 60;
 const FIXED_SET = new Set(ALL_FIXED_MAIL_NAMES);
@@ -710,8 +710,8 @@ function effectiveGreetingTier(state, name, affinity) {
   const tier = mailTierRules(affinity);
   if (tier.sendsGreeting) return tier;
   const score = affinity?.score ?? 0;
-  // 평상 「트인 사이」 예외: 아는 사이(10~29)여도 12일 간격으로 먼저 안부를 보낸다.
-  if (score >= 10 && score < 30 && isGateOpenBond(state, name)) {
+  // 평상 「트인 사이」 · 찻자리 계기 편지 예외: 아는 사이(10~29)여도 12일 간격으로 먼저 안부를 보낸다.
+  if (score >= 10 && score < 30 && (isGateOpenBond(state, name) || hasPorchTeaLetter(state, name))) {
     return {band: 'open_bond', sendsGreeting: true, silentDays: 7, gapDays: 12, replyMult: 1, tone: '편함'};
   }
   return tier;

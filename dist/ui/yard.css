@@ -905,9 +905,57 @@ html[data-theme="day"] .yard-window {
 /* 왼쪽 위: 평상 장면 (554×214 = 그림 552×212 + 테두리) */
 .gate-scene { flex:none; width:100%; max-width:554px; height:214px; box-sizing:border-box; display:flex; justify-content:center; overflow:hidden; border:1px solid var(--pet-ln); background:var(--pet-deep); }
 .gate-stage {
-  position:relative; flex:none; width:552px; height:212px;
-  background-color:#7ea149; background-size:552px 212px; background-repeat:no-repeat; image-rendering:pixelated;
+  position:relative; flex:none; width:552px; height:212px; overflow:hidden;
+  background-color:#7ea149; image-rendering:pixelated;
 }
+/* 찻자리 2차: 맵 → 담장 너머(잘림) → 오브젝트 층(장식 · 다과 · 김 · 흔적 · 손님, 시간대 색 보정) → 불빛 → 비/눈 → 이름표 · 말풍선 */
+.gate-defs { position:absolute; width:0; height:0; overflow:hidden; }
+.gate-world, .gate-obj { position:absolute; inset:0; }
+.gate-peek { position:absolute; left:0; top:0; width:552px; height:46px; overflow:hidden; pointer-events:none; z-index:18; }
+.gate-peek .gate-mob { pointer-events:auto; }
+.gate-map { position:absolute; left:0; top:0; width:552px; height:212px; image-rendering:pixelated; }
+.gate-dish { position:absolute; image-rendering:pixelated; pointer-events:none; z-index:22; }
+.gate-dish.is-icon { width:24px; height:24px; display:flex; align-items:center; justify-content:center; color:#F6EFE0; }
+.gate-dish-qty { position:absolute; z-index:45; padding:0 3px; font-size:11px; line-height:14px; font-weight:700; color:#F6EFE0; background:#3a281d; transform:translateX(-50%); pointer-events:none; }
+.gate-steam { position:absolute; z-index:23; width:8px; height:12px; background:url('../assets/yard/porch-ui/fx-steam.png') 0 0/32px 12px no-repeat; image-rendering:pixelated; pointer-events:none; opacity:.78; animation:gate-steam 1.2s steps(4) infinite; }
+.gate-steam.is-intense { opacity:1; filter:drop-shadow(0 0 2px rgba(255,244,224,.7)); }
+@keyframes gate-steam { from { background-position:0 0; } to { background-position:-32px 0; } }
+.gate-spark { position:absolute; z-index:44; width:11px; height:11px; background:url('../assets/yard/porch-ui/fx-sparkle.png') 0 0/44px 11px no-repeat; image-rendering:pixelated; pointer-events:none; animation:gate-spark 1.4s steps(4) infinite; }
+@keyframes gate-spark { from { background-position:0 0; } to { background-position:-44px 0; } }
+.gate-trace { position:absolute; z-index:23; width:40px; height:18px; padding:0; border:0; background:none; cursor:pointer; }
+.gate-trace img { position:absolute; image-rendering:pixelated; pointer-events:none; }
+.gate-trace:hover, .gate-trace.is-selected { outline:2px dashed var(--pet-em); outline-offset:1px; }
+.gate-mob { position:absolute; width:29px; height:40px; z-index:24; padding:0; border:0; background:none; cursor:pointer; }
+.gate-mob i { position:absolute; inset:0; background:url('../assets/yard/character/porch-mob.png') 0 0/116px 160px no-repeat; image-rendering:pixelated; pointer-events:none; }
+.gate-mob.is-walk { animation:gate-walk 1.6s linear both; pointer-events:none; }
+.gate-mob.is-walk i { animation:gate-side .45s steps(3) infinite; transform:scaleX(var(--fl, 1)); }
+@keyframes gate-walk { from { transform:translate(var(--dx, 0), var(--dy, 0)); } to { transform:none; } }
+@keyframes gate-side { from { background-position:0 -40px; } to { background-position:-87px -40px; } }
+.gate-glow { position:absolute; border-radius:50%; mix-blend-mode:screen; pointer-events:none; background:radial-gradient(circle, rgba(255,207,122,.55), rgba(255,207,122,0) 68%); }
+.gate-wx { position:absolute; inset:0; pointer-events:none; image-rendering:pixelated; }
+.gate-wx.is-rain { background:url('../assets/yard/weather/rain.png') 0 0/171px 213px; animation:gate-rain .5s steps(71) infinite; }
+.gate-wx.is-splash { background:url('../assets/yard/weather/rain-splash.png') 0 0/171px 213px; animation:gate-blink .9s steps(2) infinite; }
+.gate-wx.is-snow { background:url('../assets/yard/weather/snow.png') 0 0/107px 90px; animation:gate-snow 7s steps(90) infinite; }
+@keyframes gate-rain { to { background-position:0 213px; } }
+@keyframes gate-snow { to { background-position:0 90px; } }
+@keyframes gate-blink { 50% { opacity:.25; } }
+.gate-emo { position:absolute; z-index:42; width:15px; height:16px; background-size:15px 16px; image-rendering:pixelated; pointer-events:none; }
+.gate-emo img { position:absolute; image-rendering:pixelated; }
+.gate-emo.is-late, .gate-name.is-late { animation:gate-late 1.65s step-end both; }
+@keyframes gate-late { 0%, 99% { opacity:0; pointer-events:none; } 100% { opacity:1; } }
+/* 이름표: 강아지 · 고양이 방 .cat-nest-name과 같은 흰 글씨 · 2px 검은 테두리 */
+.gate-name {
+  position:absolute; z-index:43; transform:translateX(-50%); padding:0; border:0; background:none; cursor:pointer;
+  font:inherit; font-size:11px; font-weight:700; line-height:13px; white-space:nowrap; color:#fff;
+  text-shadow:-2px -1px 0 #1b1f22,-2px 0 0 #1b1f22,-2px 1px 0 #1b1f22,-1px -2px 0 #1b1f22,-1px -1px 0 #1b1f22,-1px 0 0 #1b1f22,-1px 1px 0 #1b1f22,-1px 2px 0 #1b1f22,
+    0 -2px 0 #1b1f22,0 -1px 0 #1b1f22,0 1px 0 #1b1f22,0 2px 0 #1b1f22,1px -2px 0 #1b1f22,1px -1px 0 #1b1f22,1px 0 0 #1b1f22,1px 1px 0 #1b1f22,1px 2px 0 #1b1f22,2px -1px 0 #1b1f22,2px 0 0 #1b1f22,2px 1px 0 #1b1f22;
+}
+.gate-name small { font-size:10px; font-weight:600; color:#ffe9b0; }
+.gate-name.is-selected { color:#FFB37E; }
+.gate-name:focus-visible { outline:2px solid var(--pet-em); outline-offset:2px; }
+.gate-board-hot { position:absolute; left:167px; top:50px; width:58px; height:32px; z-index:28; padding:0; border:0; background:transparent; cursor:pointer; }
+.gate-board-hot:hover, .gate-board-hot:focus-visible { outline:2px dashed var(--pet-em); outline-offset:1px; }
+@media (prefers-reduced-motion: reduce) { .gate-wx, .gate-steam, .gate-spark, .gate-mob.is-walk, .gate-mob.is-walk i, .gate-emo.is-late, .gate-name.is-late { animation:none !important; } }
 .gate-prop { position:absolute; image-rendering:pixelated; pointer-events:none; z-index:20; }
 .gate-caption {
   position:absolute; right:8px; bottom:8px; z-index:30; padding:2px 8px; border:1px solid rgba(106, 88, 71, .7);
@@ -915,8 +963,9 @@ html[data-theme="day"] .yard-window {
 }
 
 /* 오른쪽 위: 코르크판 그림(588×214, 나무 테 포함) 위에 쪽지 세 자리 */
-.gate-cork { flex:none; height:214px; display:flex; justify-content:center; overflow:hidden; }
-.gate-cork-board { position:relative; flex:none; width:588px; height:214px; background-size:588px 214px; background-repeat:no-repeat; image-rendering:pixelated; }
+.gate-cork { flex:none; height:234px; display:flex; justify-content:center; overflow:hidden; }
+/* 코르크판 196×78을 정확히 3배. 쪽지 · 스티커도 3배 그대로(돌리거나 늘리지 않음) */
+.gate-cork-board { position:relative; flex:none; width:588px; height:234px; background-size:588px 234px; background-repeat:no-repeat; image-rendering:pixelated; }
 
 /* 쪽지 종이 무늬 (코르크판 카드 24px 줄 · 펼친 쪽지 30px 줄) */
 .yard-gate [data-paper="notebook"] { background:repeating-linear-gradient(#F6EFE0 0 23px, #D9CDB4 23px 24px); }
@@ -929,33 +978,19 @@ html[data-theme="day"] .yard-window {
 .yard-gate .gate-sheet[data-paper="patrol"] { background:repeating-linear-gradient(#E8ECDF 0 29px, #AABBA9 29px 30px); }
 
 .gate-pin-card {
-  position:absolute; top:24px; width:172px; height:168px; box-sizing:border-box; display:flex; flex-direction:column; gap:4px; padding:14px 10px 8px;
-  border:0; border-radius:0; color:#2B2118; text-align:left; font:inherit; cursor:pointer;
-  box-shadow:0 4px 10px rgba(0, 0, 0, .35); transform:rotate(-1deg);
-  transition:transform 120ms ease, box-shadow 120ms ease;
+  position:absolute; box-sizing:border-box; padding:0; border:0; border-radius:0; cursor:pointer; color:#2B1A0D; font:inherit;
+  background-color:transparent; background-size:100% 100%; background-repeat:no-repeat; image-rendering:pixelated; overflow:visible;
 }
-.gate-pin-card:nth-child(2) { transform:rotate(1.2deg); }
-.gate-pin-card:nth-child(3) { transform:rotate(-.6deg); }
-.gate-pin-card:hover { transform:translateY(-2px); box-shadow:0 6px 12px rgba(0, 0, 0, .38); z-index:2; }
-.gate-pin-card[aria-pressed="true"] { transform:translateY(-3px); box-shadow:0 8px 16px rgba(0, 0, 0, .42); z-index:3; }
+.gate-pin-card[aria-pressed="true"] { outline:2px solid var(--pet-em); outline-offset:3px; z-index:3; }
 .gate-pin-card:focus-visible { outline:2px solid var(--pet-em); outline-offset:3px; }
-.gate-pin {
-  position:absolute; top:-6px; left:50%; width:12px; height:12px; margin-left:-6px; border-radius:50%;
-  background:radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .65) 0 2px, #8f7f6a 3px); box-shadow:0 2px 3px rgba(0, 0, 0, .5);
-}
-.gate-pin.is-ready { background:radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .65) 0 2px, #C8536B 3px); }
-.gate-pin.is-reply { background:radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .65) 0 2px, #E3A73B 3px); }
-.gate-pin.is-box { background:radial-gradient(circle at 35% 35%, rgba(255, 255, 255, .65) 0 2px, #4F86A6 3px); }
-.gate-pin-from { font-size:12px; line-height:16px; font-weight:700; color:#594B3B; }
-.gate-pin-body { font-size:22px; line-height:24px; overflow-wrap:anywhere; }
-.gate-pin-meta {
-  display:flex; justify-content:space-between; gap:6px; margin-top:auto; padding-top:6px;
-  border-top:1px dashed rgba(90, 58, 34, .35); font-size:12px; line-height:16px; color:#6E5038;
-}
-.gate-pin-meta b { font-weight:700; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gate-pin-text { position:absolute; inset:12px 2px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center; }
+.gate-pin-from { font-size:14px; line-height:18px; font-weight:700; color:#2B1A0D; white-space:nowrap; }
+.gate-pin-when { font-size:11px; line-height:14px; color:#5A4030; white-space:nowrap; }
+.gate-pin-card.is-ready .gate-pin-when { color:#2F6B3A; font-weight:700; }
+.gate-sticker { position:absolute; image-rendering:pixelated; pointer-events:none; }
 .gate-pin-empty {
-  position:absolute; top:24px; width:172px; height:168px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-  border:2px dashed rgba(70, 44, 24, .5); background:rgba(255, 240, 215, .08); font-size:12px; line-height:16px; color:#3E2716;
+  position:absolute; top:48px; width:78px; height:108px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  border:2px dashed rgba(70, 44, 24, .5); font-size:11px; line-height:14px; color:#3E2716; text-align:center;
 }
 .gate-stamp {
   position:absolute; right:6px; top:14px; z-index:2; padding:0 5px; border:2px solid #B3261E; color:#B3261E;
@@ -1050,7 +1085,12 @@ html[data-theme="day"] .yard-window {
 .gate-item-text small { font-size:12px; line-height:16px; color:var(--pet-t3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 /* 처마 · 평상 장식 (하나만 건다) */
-.gate-deco-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; }
+.gate-deco-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+.gate-deco-slot { display:flex; flex-direction:column; gap:6px; }
+.gate-deco-slot + .gate-deco-slot { margin-top:8px; }
+.gate-dish-box { width:36px; height:36px; display:flex; align-items:center; justify-content:center; }
+.gate-dish-box img { image-rendering:pixelated; }
+.gate-bag { max-height:168px; overflow:auto; }
 .gate-deco {
   display:flex; flex-direction:column; align-items:stretch; gap:6px; min-width:0; padding:6px;
   border:1px solid var(--pet-ls); border-radius:0; background:var(--pet-deep); color:var(--pet-t1); font:inherit; font-size:12px; line-height:16px; cursor:pointer;
@@ -1321,3 +1361,31 @@ html[data-theme="day"] .yard-annex {
   .annex-drawer-grid { grid-template-columns: 1fr; }
   .annex-stage-grid { grid-template-columns: 1fr; }
 }
+.gate-item-ico:has(.gate-dish-box) { width:40px; height:40px; }
+.gate-panel-badges { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.gate-smells { display:flex; flex-wrap:wrap; gap:4px; }
+.gate-smell-tag { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border:1px solid var(--pet-ls); background:var(--pet-deep); font-size:11px; line-height:16px; color:var(--pet-t3); white-space:nowrap; }
+.gate-smell-tag.is-on { border-color:var(--pet-em); background:var(--pet-em-soft); color:var(--pet-t1); font-weight:700; }
+.gate-smell-tag i { font-style:normal; letter-spacing:-1px; color:var(--pet-em-hi); }
+.gate-gtabs { display:flex; flex-wrap:wrap; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--pet-ls); }
+.gate-gtab { display:flex; flex-direction:column; gap:1px; padding:5px 9px; border:1px solid var(--pet-ls); border-radius:0; background:var(--pet-deep); color:var(--pet-t2); font:inherit; text-align:left; cursor:pointer; }
+.gate-gtab:hover { border-color:var(--pet-ln); color:var(--pet-t1); }
+.gate-gtab.is-on { border-color:var(--pet-em); background:var(--pet-em-soft); color:var(--pet-t1); }
+.gate-gtab b { font-size:12px; line-height:16px; font-weight:700; }
+.gate-gtab small { font-size:10.5px; line-height:14px; color:var(--pet-t3); }
+.gate-say { margin:0; padding:8px 10px; border:1px solid var(--pet-ls); border-left:3px solid var(--pet-em); background:var(--pet-deep); font-size:12px; line-height:18px; color:var(--pet-t1); word-break:keep-all; }
+.gate-steps { display:flex; flex-direction:column; gap:8px; }
+.gate-step { display:flex; flex-direction:column; gap:6px; padding:9px 10px; border:1px solid var(--pet-ls); background:var(--pet-deep); }
+.gate-step.is-done { border-color:color-mix(in srgb, var(--pet-ok) 45%, transparent); background:color-mix(in srgb, var(--pet-ok) 8%, var(--pet-deep)); }
+.gate-step-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.gate-step-head > b { font-size:12px; line-height:16px; color:var(--pet-t1); }
+.gate-step-line { margin:0; font-size:12px; line-height:18px; color:var(--pet-t2); word-break:keep-all; }
+.gate-step-line b { color:var(--pet-t1); }
+.gate-book-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:4px; }
+.gate-book-cell { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:40px; padding:3px 4px; border:1px solid var(--pet-ls); background:var(--pet-deep); text-align:center; }
+.gate-book-cell b { font-size:11.5px; line-height:15px; font-weight:700; color:var(--pet-t1); white-space:nowrap; }
+.gate-book-cell small { font-size:10px; line-height:13px; color:var(--pet-t3); white-space:nowrap; }
+.gate-book-cell.is-met { border-color:var(--pet-em); background:var(--pet-em-soft); }
+.gate-book-cell.is-trace { border-color:var(--pet-ln); background:var(--pet-g2); opacity:.78; }
+.gate-book-cell.is-unseen { opacity:.46; }
+.gate-book-cell.is-unseen b { color:var(--pet-t3); }

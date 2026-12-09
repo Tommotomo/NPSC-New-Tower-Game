@@ -40,7 +40,7 @@ import {learnedScheduleIntel} from './event-schedules.js';
 import {worldEventsPrompt} from './world-events.js';
 import {jobQuestsPrompt} from './job-quests.js';
 import {mailSceneSummary} from './mail.js';
-import {gatePromptContext} from './gate-notes.js';
+import {gatePromptContext,gateSceneSummary} from './gate-notes.js';
 import {annexPromptContext} from './annex.js';
 import {floorRouteContext} from './floor-routes.js';
 import {travelExits} from './travel-exits.js';
@@ -483,6 +483,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     ...(!sheetInquiry && localSceneRule(state) ? {localRule:localSceneRule(state)} : {}),
     ...(!sheetInquiry && canaanSceneRule(state) ? {secretRule:canaanSceneRule(state)} : {}),
     ...(!sheetInquiry && mailSceneSummary(state) ? {mail:mailSceneSummary(state)} : {}),
+    ...(!sheetInquiry && gateSceneSummary(state, presentForMemory) ? {gateNotes:gateSceneSummary(state, presentForMemory)} : {}),
     ...(!sheetInquiry && gatePromptContext(state) ? {gateVisit:gatePromptContext(state)} : {}),
     ...(!sheetInquiry && annexPromptContext(state) ? {annexVisit:annexPromptContext(state)} : {}),
     localEncounters:recentCityEncounters(state,current.player.turn,here.id,{

@@ -364,6 +364,12 @@ function computeCharacterAffinities(state) {
                 record.seen.add(key);
                 awardGain(record, ga.points, day, true);
               }
+            } else if (ga.kind === 'tea-share' || ga.kind === 'tea-favor' || ga.kind === 'tea-trace') {
+              const key = ga.shareKey || ga.favorKey || ga.traceKey || (`gate-${ga.kind}:` + line.id);
+              if (!record.seen.has(key) && Number.isInteger(ga.points) && ga.points > 0) {
+                record.seen.add(key);
+                awardGain(record, ga.points, day, true);
+              }
             }
           }
         }

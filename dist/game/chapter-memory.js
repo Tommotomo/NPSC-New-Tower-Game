@@ -31,13 +31,13 @@ function clip(text, max) {
 }
 
 export const SUMMARY_SYSTEM_PROMPT = [
-  '너는 NPSC 정통 판타지 탑 AU 1인 TRPG의 사실 기록자다. 주어진 턴 구간(turns)과 편지 왕래(letterExchanges)를 바탕으로 장(章) 요약과 인물별 기억 쪽지를 작성한다.',
+  '너는 NPSC 정통 판타지 탑 AU 1인 TRPG의 사실 기록자다. 주어진 턴 구간(turns), 편지 왕래(letterExchanges), 평상 쪽지 왕래(gateNoteExchanges)를 바탕으로 장(章) 요약과 인물별 기억 쪽지를 작성한다.',
   '- title: 이 구간을 대표하는 짧은 장 제목(한국어 2~40자).',
   '- summary: 등반자에게 실제로 일어난 주요 사건·약속·발견·전투·갈등·층 돌파·관계 변화를 시간순 5~8줄(짧은 층 구간은 3~6줄)로 정리한다. 입력에 없는 사건·해결·감정을 지어내지 않는다.',
-  '- characterNotes: eligibleCharacters에 있는 인물에 한해, 그 인물이 등반자에 대해 기억할 핵심 사실·약속·인상·함께 겪은 일·편지로 주고받은 내용을 인물마다 2~3줄(만남이 짧으면 1~2줄)로 정리한다.',
+  '- characterNotes: eligibleCharacters에 있는 인물에 한해, 그 인물이 등반자에 대해 기억할 핵심 사실·약속·인상·함께 겪은 일·편지나 평상 쪽지로 주고받은 내용을 인물마다 2~3줄(만남이 짧으면 1~2줄)로 정리한다.',
   '- 기존 기억 쪽지(existingCharacterNotes)가 있는 인물은 이전의 중요한 약속·인연을 유지하면서 이번 구간의 새 일을 통합해 2~3줄로 갱신한다.',
-  '- 지식 경계 엄수: 각 인물의 characterNotes에는 그 인물이 직접 자리에 있었던 턴(present에 이름이 있는 턴)과 그 인물 본인과 주고받은 편지(letterExchanges에서 person이 일치하는 편지)의 내용만 쓴다. 다른 인물이 혼자 들었거나 다른 사람과 주고받은 편지·사건은 절대 섞지 않는다.',
-  '- 편지 내용 반영: letterExchanges는 등반자와 해당 인물이 실제로 주고받아 전달·열람된 편지다. 편지 속 약속·안부·고백·선물·사과·부탁을 장 요약과 해당 person의 기억 쪽지에 빠뜨리지 않고 반영한다.',
+  '- 지식 경계 엄수: 각 인물의 characterNotes에는 그 인물이 직접 자리에 있었던 턴(present에 이름이 있는 턴)과 그 인물 본인과 주고받은 편지(letterExchanges)·평상 쪽지(gateNoteExchanges에서 person이 일치하는 기록)의 내용만 쓴다. 다른 인물이 혼자 들었거나 다른 사람과 주고받은 편지·쪽지·사건은 절대 섞지 않는다.',
+  '- 편지·쪽지 내용 반영: letterExchanges와 gateNoteExchanges는 등반자와 해당 인물이 실제로 주고받아 전달·정산된 기록이다. 그 속의 약속·안부·고백·선물·사과·부탁·답례·평상 방문을 장 요약과 해당 person의 기억 쪽지에 빠뜨리지 않고 반영한다.',
   '- 제공된 JSON 형식의 객체 하나만 출력한다. 설명·HTML·코드 블록은 금지한다.',
 ].join('\n');
 
@@ -391,6 +391,35 @@ function collectChapterLetters(state, {fromTurn, toTurn}, alreadySummarizedMailI
   return {letterExchanges, mailIds, mailPeople};
 }
 
+function collectChapterGateNotes(state, {fromTurn, toTurn}) {
+  const gateNoteExchanges = [];
+  const gatePeople = new Set();
+  const playerName = state.player?.name || '';
+
+  for (const entry of state.log || []) {
+    if (entry.turn > toTurn) break;
+    if (entry.turn < fromTurn) continue;
+    if (entry.role !== 'system' || !entry.gateAction?.person) continue;
+    const ga = entry.gateAction;
+    const person = ga.person;
+    if (person && person !== playerName && validPartyName(person)) gatePeople.add(person);
+    const kind = ga.kind || 'first';
+    gateNoteExchanges.push({
+      turn: entry.turn,
+      kind,
+      person,
+      ...(ga.givenItem ? {givenItem: clip(ga.givenItem, 60)} : {}),
+      ...(ga.rewardItem ? {rewardItem: clip(ga.rewardItem, 60)} : {}),
+      ...(ga.wish ? {wish: true} : {}),
+      ...(ga.apology ? {apology: true} : {}),
+      ...(ga.reply ? {reply: clip(ga.reply, 200)} : {}),
+      summary: clip(entry.text || '', 200),
+    });
+  }
+
+  return {gateNoteExchanges, gatePeople};
+}
+
 // ------------------------------------------------------------------ 요약 요청 조립
 
 function extractSpanTranscript(state, {fromTurn, toTurn}) {
@@ -441,6 +470,7 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
     if (entry.role === 'companion') markPresent(entry.speaker || sceneSpeaker(entry, state));
     if (entry.partyAction && entry.person) markPresent(entry.person);
     if (entry.giftAction?.person) markPresent(entry.giftAction.person);
+    if (entry.gateAction?.kind === 'visit' && entry.gateAction.person) markPresent(entry.gateAction.person);
     if (entry.affinityAction?.person) markPresent(entry.affinityAction.person);
     if (entry.questAffinity?.person && entry.jobQuest) markPresent(entry.questAffinity.person);
     if (Array.isArray(entry.people)) for (const name of entry.people) markPresent(name);
@@ -453,8 +483,8 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
     } else if (entry.role === 'companion') {
       group.narrative.push({role: 'companion', speaker: entry.speaker || sceneSpeaker(entry, state), text: entry.text});
     } else if (entry.role === 'roll' || entry.role === 'system') {
-      // 편지 로그 원문은 letterExchanges에서 풍부하게 보내므로 중복 시스템 한 줄은 생략
-      if (entry.letter) continue;
+      // 편지 · 평상 쪽지 원문은 전용 교환 목록에서 풍부하게 보내므로 중복 시스템 한 줄은 생략
+      if (entry.letter || entry.gateAction) continue;
       group.events.push(entry.text);
     }
   }
@@ -503,9 +533,13 @@ export function buildChapterSummaryRequest(state, span) {
 
   const {turns, places, personCounts} = extractSpanTranscript(state, span);
   const {letterExchanges, mailIds, mailPeople} = collectChapterLetters(state, span, alreadySummarizedMailIds);
+  const {gateNoteExchanges, gatePeople} = collectChapterGateNotes(state, span);
 
-  // 편지를 주고받은 인물도 기억 쪽지 갱신 대상(eligibleCharacters)에 반드시 포함!
+  // 편지·평상 쪽지를 주고받은 인물도 기억 쪽지 갱신 대상(eligibleCharacters)에 반드시 포함!
   for (const name of mailPeople) {
+    personCounts.set(name, (personCounts.get(name) || 0) + 3);
+  }
+  for (const name of gatePeople) {
     personCounts.set(name, (personCounts.get(name) || 0) + 3);
   }
 
@@ -543,6 +577,13 @@ export function buildChapterSummaryRequest(state, span) {
       letterExchanges: letterExchanges.map(item => ({
         ...item,
         content: clip(item.content, letterCap),
+      })),
+    } : {}),
+    ...(gateNoteExchanges.length ? {
+      gateNoteExchanges: gateNoteExchanges.map(item => ({
+        ...item,
+        ...(item.reply ? {reply: clip(item.reply, Math.min(200, letterCap))} : {}),
+        summary: clip(item.summary, Math.min(200, letterCap)),
       })),
     } : {}),
     turns: packTurns(turns, narrativeCap, eventCap),

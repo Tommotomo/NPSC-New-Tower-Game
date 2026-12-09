@@ -18,7 +18,7 @@ import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
 import {LAB_KIND_LABEL,LAB_PROJECTS,labProjectById,labResearched} from './lab-data.js';
 import {initialRanch,restoreRanch,validRanch} from './ranch.js';
 import {validKitchen} from './kitchen-meal.js';
-import {validGate} from './gate-notes-data.js';
+import {restoreGate,validGate} from './gate-notes-data.js';
 import {validAnnex} from './annex-data.js';
 
 export {GARDEN_CROPS,gardenCropBySeed,YARD_PLOTS} from './yard-data.js';
@@ -50,7 +50,10 @@ export function initialYard() {
 export function restoreYard(tower) {
   if (tower && typeof tower==='object' && !Object.hasOwn(tower,'yard')) tower.yard=initialYard();
   if (plain(tower?.yard) && !Object.hasOwn(tower.yard,'lab')) tower.yard.lab={task:null,done:[]};
-  if (plain(tower?.yard)) restoreRanch(tower.yard);
+  if (plain(tower?.yard)) {
+    restoreRanch(tower.yard);
+    if (Object.hasOwn(tower.yard,'gate')) restoreGate(tower.yard);
+  }
 }
 
 function validPlot(plot) {

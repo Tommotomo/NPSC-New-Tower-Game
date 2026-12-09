@@ -7,21 +7,40 @@ import {nextGreetingDaysRemaining} from '../dist/game/mail.js';
 import {strollPool} from '../dist/game/stroll.js';
 import {restoreYard} from '../dist/game/yard.js';
 import {kitchenDishById} from '../dist/game/kitchen-data.js';
+import {GARDEN_CROPS} from '../dist/game/yard-data.js';
+import {RANCH_PRODUCE_ITEMS} from '../dist/game/ranch-data.js';
+import {LAB_PROJECTS} from '../dist/game/lab-data.js';
+import {itemMatchesCategory} from '../dist/game/gate-notes-data.js';
+import {buildChapterSummaryRequest} from '../dist/game/chapter-memory.js';
+import {buildTurnRequest} from '../dist/game/narration.js';
+import {act} from '../dist/game/engine.js';
 import {catSignFloors} from '../dist/game/cats.js';
 import {
   GATE_NOTES_28,
   GATE_PAPERS,
+  PORCH_PROPS,
+  clearPorchTraces,
   dismissGateReply,
+  doPorchFavor,
   gateBadgeCount,
   gateDossierFor,
   gateNotesView,
   gatePromptContext,
+  gateSceneSummary,
+  hasPorchTeaLetter,
   isGateOpenBond,
   nextGateMorningAt,
+  porchAttraction,
+  porchChance,
+  porchScene,
+  porchSmells,
   putGateItem,
+  setPorchDeco,
   setPorchProp,
   setPorchTea,
   settleGateNotes,
+  sharePorchTea,
+  startPorchTeaTalk,
   startPorchVisit,
   takeGateItem,
   waitingPorchGuests,
@@ -260,7 +279,7 @@ test('7일 만료는 벌칙이 없고, 탑 안 · 장면 진행 중에는 넣기
   validateRecord(s);
 });
 
-test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 원본 장식 · 이름만 픽셀 말풍선 · 스티커 없음', () => {
+test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 원본 장식 · 흰 모브와 이름표 · 초록 기분 말풍선', () => {
   const s=makeState({cleared:22, known:['편도아']});
   delete s.tower.yard.gate;
   restoreYard(s.tower);
@@ -274,72 +293,322 @@ test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 원본 장식 ·
 
   const html=backyardWindowView(s, {tab:'gate'});
   assert.match(html, /data-id="gate"[^>]*>평상/);
-  assert.match(html, /porch\.png/);
+  assert.match(html, /porch-(?:day|mist|sunset|night|rain|snow)\.png/);
   assert.match(html, /porch-props\/porch-windbell\.png" width="16" height="40"/);
   // 장면 칸은 평상 그림 높이(212) 그대로: 다른 탭의 336px 틀을 쓰지 않는다
   assert.match(html, /class="gate-stage"/);
   assert.doesNotMatch(html, /cat-nest-scroll/);
   // 개발용 문구는 화면에 나오지 않는다
   assert.doesNotMatch(html, /모델 호출/);
-  // 말풍선 ①안: 이름만 있고 얼굴 이미지 없음
-  assert.match(html, /class="gate-bubble[^"]*"[\s\S]*?>편도아<\/span>/);
+  // 2차 사람 표시: 흰 모브 + 발밑 흰 이름표 + 머리 위 초록 말풍선(쪽지 손님)
+  assert.match(html, /class="gate-mob"/);
+  assert.match(html, /class="gate-name[^"]*"[^>]*>편도아<\/button>/);
+  assert.match(html, /porch-ui\/emo-green\.png/);
   assert.doesNotMatch(html, /portraits-cutout/);
-  // 스티커(decors) 없음
-  assert.doesNotMatch(html, /decor-/);
-
-  const teaHtml=gateView(s, {sub:'tea'});
-  assert.match(teaHtml, /찻상에 올릴 차/);
-  const peopleHtml=gateView(s, {sub:'people'});
-  assert.match(peopleHtml, /주고받은 이웃/);
+  assert.match(html, /찻상 · 평상 차림/);
+  assert.match(html, /주고받은 이웃/);
+  assert.match(html, /평상 방명록/);
   validateRecord(s);
 });
 
-test('평상 장식: 하나만 건다 · 다른 것을 누르면 바꿔 걸고 같은 것을 누르면 치운다 · 예전 슬롯도 하나로', () => {
+test('평상 장식 4칸 · 다과 3자리(가방 차감 · 5개 상한 · 치우기 복원) · 예전 슬롯 마이그레이션', () => {
   const s=makeState({cleared:22, known:['편도아']});
   settleGateNotes(s);
   const g=s.tower.yard.gate;
+  assert.equal(PORCH_PROPS.length, 11);
+  assert.deepEqual(g.tea.deco, {light:null, eaves:'porch-windbell', deckL:null, deckR:null});
   assert.deepEqual(g.tea.props, ['porch-windbell']);
 
+  // 네 칸 동시 장착 가능 + 같은 칸 안에서는 교체/해제
   setPorchProp(s, 'porch-brazier');
-  assert.deepEqual(g.tea.props, ['porch-brazier']);
-  assert.equal(g.tea.prop, 'porch-brazier');
   setPorchProp(s, 'porch-lantern');
-  assert.deepEqual(g.tea.props, ['porch-lantern']);
+  setPorchProp(s, 'porch-umbrella');
+  assert.deepEqual(g.tea.deco, {
+    light:'porch-lantern', eaves:'porch-windbell', deckL:'porch-brazier', deckR:'porch-umbrella',
+  });
+  assert.equal(g.tea.props.length, 4);
+
+  // 같은 칸 다른 장식(은 촛대)으로 교체
+  setPorchDeco(s, 'light', 'porch-candle');
+  assert.equal(g.tea.deco.light, 'porch-candle');
   validateRecord(s);
 
   const html=gateView(s);
-  assert.match(html, /종이 등불 걸림 · 하나만 걸 수 있어/);
-  assert.equal((html.match(/class="gate-prop"/g) || []).length, 1);
-  assert.match(html, /porch-props\/porch-lantern\.png" width="24" height="40" style="left:450px;top:16px"/);
+  assert.equal((html.match(/class="gate-prop"/g) || []).length, 4);
+  assert.match(html, /porch-props\/porch-candle\.png" width="11" height="20"/);
 
-  const res=setPorchProp(s, 'porch-lantern');
+  // 같은 장식을 다시 누르면 그 칸만 해제
+  const res=setPorchProp(s, 'porch-candle');
   assert.match(res.message, /치웠다/);
-  assert.deepEqual(g.tea.props, []);
-  assert.doesNotMatch(gateView(s), /class="gate-prop"/);
+  assert.equal(g.tea.deco.light, null);
+  assert.equal(g.tea.props.length, 3);
+
+  // 다과 3자리: 올리면 가방에서 1개씩 차감, 한 자리 5개 상한, 치우기(clear:0)로 가방 복원
+  const teaId=kitchenDishById.get('kitchen.chamomile').itemIds[0];
+  s.items[teaId]=6;
+  for (let k=0; k<5; k++) assert.equal(setPorchTea(s, teaId).ok, true);
+  assert.equal(s.items[teaId], 1);
+  assert.equal(g.tea.tray[0].qty, 5);
+  assert.equal(g.tea.tray[0].fresh, true);
+  assert.throws(()=>setPorchTea(s, teaId), /5개까지/);
+  assert.equal(setPorchTea(s, 'clear:0').ok, true);
+  assert.equal(g.tea.tray[0], null);
+  assert.equal(s.items[teaId], 6);
   validateRecord(s);
 
-  // 예전 슬롯(prop 하나) · 잠깐 있던 여러 개 걸기 저장은 첫 장식 하나로 줄인다
+  // 예전 슬롯(prop 하나 · props 여러 개)은 칸별 deco로 자동 마이그레이션
   g.tea={itemId:null, prop:'porch-umbrella', setAt:0};
-  validateRecord(s);
+  restoreYard(s.tower);
+  assert.equal(s.tower.yard.gate.tea.deco.deckR, 'porch-umbrella');
   assert.deepEqual(gateNotesView(s).tea.props, ['porch-umbrella']);
   g.tea={itemId:null, prop:'porch-windbell', props:['porch-windbell','porch-brazier'], setAt:0};
+  restoreYard(s.tower);
+  assert.deepEqual(s.tower.yard.gate.tea.props, ['porch-windbell','porch-brazier']);
   validateRecord(s);
-  settleGateNotes(s);
-  assert.deepEqual(s.tower.yard.gate.tea.props, ['porch-windbell']);
 });
 
-test('평상 쪽지: 코르크판은 첫 구절만, 오른쪽에 손글씨 전문과 바로 넣기', () => {
+test('평상 쪽지: 새 코르크판(3배) 위 이름 · 시간만, 답례 스티커, 오른쪽 펼친 쪽지 전문', () => {
   const s=makeState({cleared:22, known:['단우주']});
   settleGateNotes(s);
   const view=gateNotesView(s);
   assert.ok(view.notes.length >= 1);
   const html=gateView(s);
-  assert.match(html, /class="gate-pin-card"[^>]*data-paper="/);
+  assert.match(html, /gate-board\.png/);
+  assert.match(html, /class="gate-pin-card[^"]*"/);
+  assert.match(html, /class="gate-pin-from">단우주<\/strong>/);
+  assert.match(html, /class="gate-pin-when">오늘 06:00<\/span>/);
   assert.match(html, /class="gate-sheet" data-paper="/);
   assert.match(html, /class="gate-hand"/);
-  // B안: 찻상(왼쪽) · 코르크판(오른쪽) · 인연 · 일지(아래)가 한 화면에, 보조 탭 없음
-  assert.match(html, /gate-cork\.png/);
-  assert.match(html, /aria-label="찻상"/);
-  assert.match(html, /aria-label="인연 · 일지"/);
+  assert.match(html, /aria-label="찻상 · 평상 차림"/);
+  assert.match(html, /aria-label="방명록 · 인연 · 일지"/);
   assert.doesNotMatch(html, /yard-pet-subtab/);
+
+  // 답례가 온 쪽지에는 스티커가 붙는다
+  const note=s.tower.yard.gate.board[0];
+  const teaId=kitchenDishById.get('kitchen.barley-tea').itemIds[0];
+  s.items[teaId]=1;
+  putGateItem(s, note.id, teaId);
+  later(s, nextGateMorningAt(s) - s.clock.elapsedMinutes);
+  settleGateNotes(s);
+  const replyHtml=gateView(s);
+  assert.match(replyHtml, /class="gate-sticker" src="\.\/assets\/yard\/gate-stickers\//);
+  validateRecord(s);
+});
+
+test('찻자리 2단계: 끌림 · 확률 · 밤 불빛 조건 · 시간대 손님 판정 · 자리 비운 사이 흔적', () => {
+  const s=makeState({cleared:22, known:['편도아','권파도','하늘','원새벽','위새봄'], id:'porch-p2-slot'});
+  settleGateNotes(s); // 초기 기준 슬롯 기록
+
+  // 다과 없음 · 풍경 1개 → T=2, 다과 없음 ×0.4
+  const tEmpty=porchAttraction(s);
+  assert.ok(tEmpty >= 2);
+  const pEmpty=porchChance(s);
+  assert.ok(pEmpty > 0 && pEmpty < 0.2);
+
+  // 다과 2자리(따뜻한 캐모마일 차 + 꿀 케이크) + 장식 2개 추가 → 끌림 상승
+  const teaId=kitchenDishById.get('kitchen.chamomile').itemIds[0];
+  const cakeId='item.gift.honey-cake';
+  s.items[teaId]=3;
+  s.items[cakeId]=2;
+  setPorchTea(s, teaId);
+  setPorchTea(s, cakeId);
+  setPorchProp(s, 'porch-books');
+  setPorchProp(s, 'porch-yarn');
+  const smells=porchSmells(s);
+  assert.equal(smells.tea, 2); // 갓 올린 따뜻한 차 = 2
+  assert.equal(smells.sweet, 1);
+  assert.equal(smells.book, 1);
+  assert.equal(smells.textile, 1);
+  assert.ok(porchAttraction(s) > tEmpty);
+  assert.ok(porchChance(s) > pEmpty);
+
+  // 밤(21시 이후): 불빛 없으면 확률 0, 등불이나 은 촛대를 걸면 > 0
+  const toNight=s.clock.elapsedMinutes + (22 - 8) * 60;
+  s.clock={...s.clock, elapsedMinutes:toNight};
+  assert.equal(porchScene(s).period, '밤');
+  assert.equal(porchChance(s), 0);
+  setPorchProp(s, 'porch-candle');
+  assert.ok(porchChance(s) > 0);
+
+  // 여러 시간대를 넘기며 찻자리 손님이 실제로 들르는지 확인(고정 시드 재현 포함)
+  let arrivedSomeone=false;
+  for (let step=0; step<12 && !arrivedSomeone; step++) {
+    later(s, 6 * 60);
+    settleGateNotes(s);
+    if (s.tower.yard.gate.guests.length > 0) arrivedSomeone=true;
+  }
+  assert.equal(arrivedSomeone, true, '시간대 전환으로 평상 찻자리 손님이 들른다');
+  validateRecord(s);
+
+  // 탑 안(자리 비운 사이)에서 시간대를 넘기면 흔적(traces)이 남고 다과가 소모되며 호감 +1 영수증이 기록된다
+  const sAway=makeState({cleared:22, known:['편도아','권파도','하늘','원새벽','위새봄'], id:'porch-away-slot'});
+  settleGateNotes(sAway);
+  sAway.items[teaId]=5;
+  sAway.items[cakeId]=5;
+  setPorchTea(sAway, teaId);
+  setPorchTea(sAway, cakeId);
+  setPorchProp(sAway, 'porch-lantern');
+  setPorchProp(sAway, 'porch-brazier');
+  setPorchProp(sAway, 'porch-yarn');
+  sAway.place='tower3';
+  for (let step=0; step<12 && sAway.tower.yard.gate.traces.length===0; step++) {
+    later(sAway, 6 * 60);
+    settleGateNotes(sAway);
+  }
+  assert.ok(sAway.tower.yard.gate.traces.length >= 1, '자리 비운 사이 다녀간 흔적이 남는다');
+  const tracedPerson=sAway.tower.yard.gate.traces[0].person;
+  assert.ok(characterAffinities(sAway).get(tracedPerson).score >= 1, '흔적 손님 호감 +1 반영');
+  sAway.place='tower0';
+  const traceHtml=gateView(sAway, {pick:{kind:'trace', id:'traces'}});
+  assert.match(traceHtml, /tea-plate-empty\.png/);
+  assert.match(traceHtml, /tea-bundle\.png/);
+  assert.match(traceHtml, /흔적 거두기/);
+  assert.equal(clearPorchTraces(sAway).ok, true);
+  assert.equal(sAway.tower.yard.gate.traces.length, 0);
+  validateRecord(sAway);
+});
+
+test('찻자리 2단계: 다과 나누기 · 짧은 부탁 · 차 마시며 대화(계기 편지) · 방명록 · 특수 연출 UI', () => {
+  const s=makeState({cleared:22, known:['편도아','권파도'], id:'porch-interact-slot'});
+  // 편도아를 아는 사이(12)로 만들어 계기 편지 해금을 검증
+  s.log.push({id:'aff-pda', role:'system', place:'bellgate', turn:0, affinityShift:{person:'편도아', points:12}, text:'호감 초기치'});
+  assert.equal(nextGreetingDaysRemaining(s, '편도아'), null, '계기 편지 전에는 아는 사이 안부 편지 없음');
+
+  settleGateNotes(s);
+  const teaId=kitchenDishById.get('kitchen.chamomile').itemIds[0];
+  s.items[teaId]=3;
+  setPorchTea(s, teaId);
+  setPorchProp(s, 'porch-brazier');
+
+  // 편도아(방석) + 채이레(담장 너머) + 마고(귀한 손님) 배치
+  s.tower.yard.gate.guests=[
+    {person:'편도아', rare:false, seat:'L', first:true, unmet:false, mood:'bang', ex:'차 향이 나서요.', done:{}, arrivedSlot:'1:1'},
+    {person:'채이레', rare:false, seat:'F', first:true, unmet:true, mood:'bang', ex:'반짝였다.', done:{}, arrivedSlot:'1:1'},
+    {person:'마고', rare:true, seat:'G', mood:'star', ex:'보따리 좀 펴고 간다?', done:{}, arrivedSlot:'1:1'},
+  ];
+  validateRecord(s);
+
+  // 장면 렌더링: 김 · 담장 너머 잘림 · 귀한 손님 금색 말풍선/반짝임 · 방명록 확인
+  const html=gateView(s, {pick:{kind:'tea', id:'편도아'}});
+  assert.match(html, /class="gate-steam is-intense"/);
+  assert.match(html, /class="gate-peek"/);
+  assert.match(html, /담장 너머 · \?/);
+  assert.match(html, /porch-ui\/emo-gold\.png/);
+  assert.match(html, /class="gate-spark"/);
+  assert.match(html, /class="gate-book-grid"/);
+
+  // ① 다과 나누기 (편도아 likes tea → +3, 취향 공개, 다과 1개 소모)
+  const shareRes=sharePorchTea(s, '편도아', 0);
+  assert.equal(shareRes.ok, true);
+  assert.equal(shareRes.reaction.points, 3);
+  assert.equal(s.tower.yard.gate.tea.tray[0], null);
+  assert.equal(characterAffinities(s).get('편도아').score, 15); // 12 + 3
+  assert.ok(s.tower.yard.gate.book['편도아'].reveals.length >= 1);
+
+  // ② 짧은 부탁 (편도아 선택형 → +2)
+  const favorRes=doPorchFavor(s, '편도아', '쪽빛');
+  assert.equal(favorRes.ok, true);
+  assert.equal(characterAffinities(s).get('편도아').score, 17); // 15 + 2
+
+  // ③ 차 마시며 대화 (장면 선언문 + 계기 편지 해금 + promptContext)
+  const talkRes=startPorchTeaTalk(s, '편도아');
+  assert.equal(talkRes.ok, true);
+  assert.match(talkRes.declaration, /편도아/);
+  assert.equal(hasPorchTeaLetter(s, '편도아'), true);
+  assert.notEqual(nextGreetingDaysRemaining(s, '편도아'), null, '계기 편지 해금 후 아는 사이도 안부 편지 대상');
+  assert.ok(gatePromptContext(s)?.note.includes('평상 찻자리에 들른 사이'));
+
+  // 시간대가 지나 편도아가 떠나면 첫 방문이므로 코르크판에 접힌 쪽지(src:'tea')를 남긴다
+  s.tower.yard.gate.board=[];
+  later(s, 6 * 60);
+  settleGateNotes(s);
+  const teaNote=s.tower.yard.gate.board.find(n=>n.from==='편도아' && n.src==='tea');
+  assert.ok(teaNote, '처음 온 찻자리 손님이 떠나며 접힌 쪽지를 남긴다');
+  const noteHtml=gateView(s, {pick:{kind:'note', id:teaNote.id}});
+  assert.match(noteHtml, /gate-papers\/paper-folded\.png/);
+  validateRecord(s);
+});
+
+test('28명 정본 정합성: 모든 wish ID가 실제 아이템이며 요구 갈래와 일치하고, relTarget이 정본 인연에 존재한다', () => {
+  const validIds=new Set([
+    ...GARDEN_CROPS.flatMap(c=>[c.cropId,c.ripeId].filter(Boolean)),
+    ...RANCH_PRODUCE_ITEMS.map(x=>x.id),
+    ...LAB_PROJECTS.map(p=>p.result.id),
+    'item.gift.wildflower','item.gift.black-tea','item.gift.caramel-box','item.gift.honey-cake','item.gift.meat-pie','item.town.barley-ration',
+  ]);
+  const canonByName=new Map(castCanon.map(c=>[c.name,c]));
+  for (const e of GATE_NOTES_28) {
+    const c=canonByName.get(e.person);
+    assert.ok(c, `정본 누락: ${e.person}`);
+    assert.ok((c.relationships || []).some(r=>r.name===e.relTarget), `정본 인연 불일치: ${e.person} -> ${e.relTarget}`);
+    assert.ok(Array.isArray(e.againCats) && e.againCats.length >= 2, `againCats 누락: ${e.person}`);
+    assert.ok(Array.isArray(e.againTemplates) && e.againTemplates.length >= 2, `againTemplates 누락: ${e.person}`);
+    for (const id of e.wish?.itemIds || []) {
+      assert.ok(validIds.has(id), `존재하지 않는 wish itemId: ${e.person} -> ${id}`);
+      assert.ok(itemMatchesCategory(id, e.category), `갈래 불일치 wish itemId: ${e.person} (${e.category}) -> ${id}`);
+    }
+    for (const did of e.wish?.dishIds || []) {
+      const dish=kitchenDishById.get(did);
+      assert.ok(dish, `존재하지 않는 wish dishId: ${e.person} -> ${did}`);
+      assert.ok(itemMatchesCategory(dish.itemId, e.category), `갈래 불일치 wish dishId: ${e.person} (${e.category}) -> ${did}`);
+    }
+  }
+});
+
+test('두 번째 이후 쪽지(또 부탁): 인물별 전용 갈래와 고유 말투 템플릿이 유지된다', () => {
+  const s=makeState({cleared:22, known:['권파도']});
+  settleGateNotes(s);
+  s.tower.yard.gate.steps['권파도']={step:4, at:0, taste:'hearty'};
+  s.tower.yard.gate.board=[];
+  later(s, 8 * DAY_MIN);
+  s.tower.yard.gate.lastMorning=-1;
+  const res=settleGateNotes(s);
+  assert.equal(res?.posted, '권파도');
+  const note=s.tower.yard.gate.board.find(n=>n.from==='권파도' && n.kind==='again');
+  assert.ok(note);
+  assert.ok(['hearty','soup','bread','tea'].includes(note.cat), '권파도 전용 againCats 안에서 선택');
+  assert.match(note.body, /주이소|아이가|괘안타/, '권파도 경상도 사투리 말투 유지');
+  assert.doesNotMatch(note.body, /지난번엔 고마웠어요\. 혹시 남는/, '공용 일괄 문구 미사용');
+});
+
+test('캐릭터 기억 보존: 쪽지 내역이 편지처럼 장 요약(gateNoteExchanges · eligibleCharacters)과 실시간 장면(gateNotes)에 반영된다', () => {
+  const s=makeState({cleared:22, known:['편도아'], place:'tower0'});
+  s.turn=2;
+  settleGateNotes(s);
+  const note=s.tower.yard.gate.board[0];
+  s.items['item.ranch.wool.white']=2;
+  putGateItem(s, note.id, 'item.ranch.wool.white');
+
+  // 아직 정산 전(step 1)에는 상대가 모른다 → gateSceneSummary 없음
+  assert.equal(gateSceneSummary(s, ['편도아']), null);
+
+  // 다음 아침 6시 정산
+  later(s, nextGateMorningAt(s) - s.clock.elapsedMinutes);
+  settleGateNotes(s);
+
+  // 1) 실시간 장면 기억: 편도아가 자리에 있을 때만 gateNotes 제공
+  assert.match(gateSceneSummary(s, ['편도아']) || '', /하얀 양털 ×2/);
+  assert.equal(gateSceneSummary(s, ['남라온']), null);
+
+  // 2) 장 요약 기억: 편도아가 물리적으로 자리에 없던 턴이더라도 eligibleCharacters와 gateNoteExchanges에 포함되고, 타인 턴의 present는 오염시키지 않는다
+  s.turn=3;
+  s.log.push({id:'t3-p', role:'player', place:'bellgate', turn:3, text:'종문성 광장을 둘러본다.'});
+  s.log.push({id:'t3-g', role:'gm', place:'bellgate', turn:3, text:'광장에 아침 종소리가 울린다.'});
+  const req=buildChapterSummaryRequest(s, {fromTurn:1, toTurn:3, trigger:'manual'});
+  const payload=JSON.parse(req.prompt);
+  assert.ok(req.eligibleCharacters.includes('편도아'), '쪽지를 주고받은 편도아가 기억 쪽지 대상에 포함됨');
+  assert.ok(Array.isArray(payload.gateNoteExchanges) && payload.gateNoteExchanges.length >= 1);
+  assert.equal(payload.gateNoteExchanges[0].person, '편도아');
+  assert.match(payload.gateNoteExchanges[0].givenItem, /하얀 양털 ×2/);
+  assert.ok(payload.gateNoteExchanges[0].reply?.length > 5);
+  const turn3=payload.turns.find(t=>t.turn===3);
+  assert.ok(!turn3?.present?.includes('편도아'), '지식 경계: 물리적으로 없던 턴의 present에 섞이지 않음');
+
+  // 3) 장면 프롬프트 주입: 편도아가 encounter일 때 scene.gateNotes가 포함된다
+  s.encounter='편도아';
+  act(s, '편도아에게 인사를 건넨다.', 'tower0');
+  const turnId=s.log.findLast(l=>l.role==='player').id;
+  const turnReq=buildTurnRequest(s, turnId);
+  const scenePacket=JSON.parse(turnReq.prompt);
+  assert.match(scenePacket.gateNotes || '', /편도아.*하얀 양털 ×2/);
 });

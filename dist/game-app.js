@@ -85,7 +85,7 @@ import {
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
-import {dismissGateReply,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,startPorchVisit,takeGateItem} from './game/gate-notes.js';
+import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem} from './game/gate-notes.js';
 import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
@@ -4105,21 +4105,29 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('cat',host);
     return;
   }
-  if (action === 'gate-sub' || action === 'gate-pick-guest' || action === 'gate-pick-note') {
+  if (action === 'gate-sub' || action === 'gate-pick-guest' || action === 'gate-pick-tea' || action === 'gate-pick-trace' || action === 'gate-pick-note') {
     if (action === 'gate-sub') gateUi = {...gateUi, sub:['now','tea','people'].includes(id) ? id : 'now'};
     else if (action === 'gate-pick-guest') gateUi = {...gateUi, sub:'now', pick:{kind:'guest', id}};
+    else if (action === 'gate-pick-tea') gateUi = {...gateUi, sub:'now', pick:{kind:'tea', id}};
+    else if (action === 'gate-pick-trace') gateUi = {...gateUi, sub:'now', pick:{kind:'trace', id:'traces'}};
     else gateUi = {...gateUi, sub:'now', pick:{kind:'note', id}};
     sfx.play('click');
     const host = playWindows.get('cat');
     if (host) renderInfoWindow('cat',host);
     return;
   }
-  if (action === 'gate-visit') {
+  if (action === 'gate-focus-cork') {
+    sfx.play('click');
+    const host = playWindows.get('cat');
+    host?.querySelector('#gate-cork')?.scrollIntoView?.({behavior:'smooth', block:'center'});
+    return;
+  }
+  if (action === 'gate-visit' || action === 'gate-talk') {
     if (!canAct()) return;
     let visit = null;
-    const ok = await update(next => { visit = startPorchVisit(next, id); });
+    const ok = await update(next => { visit = action === 'gate-talk' ? startPorchTeaTalk(next, id) : startPorchVisit(next, id); });
     if (!ok || !visit) return;
-    gateUi = {...gateUi, pick:null};
+    if (action === 'gate-visit') gateUi = {...gateUi, pick:null};
     sfx.play('click');
     show();
     const runVisit = () => { void chooseScene('act', visit.declaration, state.turn); };
@@ -4262,6 +4270,9 @@ document.addEventListener('click',async event => {
     'gate-dismiss':next=>{const r=dismissGateReply(next,id);gateUi={...gateUi,pick:null};return r.message || '';},
     'gate-tea':next=>setPorchTea(next,id || null).message,
     'gate-prop':next=>setPorchProp(next,id || null).message,
+    'gate-share':next=>sharePorchTea(next,id,Number(button.dataset.slot)).message,
+    'gate-favor':next=>doPorchFavor(next,id,button.dataset.choice || '').message,
+    'gate-clear-traces':next=>{const r=clearPorchTraces(next);gateUi={...gateUi,pick:null};return r.message || '';},
     'annex-partner':next=>selectAnnexPartner(next,id).message,
     'annex-time':next=>setAnnexTimeOverride(next,id).message,
     'annex-place':next=>placeAnnexProp(next,id,button.dataset.prop || null).message,
@@ -4942,3 +4953,13 @@ document.addEventListener('keydown',event => {
 });
 document.addEventListener('scroll',event => { if (event.target?.id === 'draft') syncComposerBadges(); },true);
 addEventListener('resize',() => syncComposerBadges());
+document.addEventListener('animationend',event => {
+  const mob = event.target;
+  if (!mob?.classList?.contains('gate-mob') || !mob.classList.contains('is-walk')) return;
+  mob.classList.remove('is-walk');
+  const spr = mob.querySelector('i');
+  if (spr) {
+    spr.style.backgroundPosition = mob.dataset.end || '';
+    spr.style.transform = '';
+  }
+});
