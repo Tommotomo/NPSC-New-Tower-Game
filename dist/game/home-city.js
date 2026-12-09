@@ -41,6 +41,9 @@ const DAY_MINUTES = 24 * 60;
 const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const whole = n => Number.isSafeInteger(n) && n >= 0;
 
+export const HOME_DWELLING_MAX = 80;
+export const HOME_DETAIL_MAX = 500;
+
 // ------------------------------------------------------------------ 검증 · 저장
 
 export function readHomeCity(value, {affiliation = null, enforceCreationRule = false} = {}) {
@@ -53,6 +56,49 @@ export function readHomeCity(value, {affiliation = null, enforceCreationRule = f
     throw Error('약속굴은 가나안 간부로 시작하거나 플레이 중 발견한 뒤에 주거 도시로 정할 수 있어.');
   }
   return id;
+}
+
+export function readHomeDwelling(value) {
+  if (value == null) return '';
+  if (typeof value !== 'string') throw Error('거처 이름 항목에는 글을 적어 줘.');
+  const text = value.trim();
+  if (text.length > HOME_DWELLING_MAX) throw Error(`거처 이름은 ${HOME_DWELLING_MAX}자 안으로 적어 줘.`);
+  return text;
+}
+
+export function readHomeDetail(value) {
+  if (value == null) return '';
+  if (typeof value !== 'string') throw Error('거처 설정 항목에는 글을 적어 줘.');
+  const text = value.trim();
+  if (text.length > HOME_DETAIL_MAX) throw Error(`거처 설정은 ${HOME_DETAIL_MAX}자 안으로 적어 줘.`);
+  return text;
+}
+
+function playerOf(stateOrPlayer) {
+  if (!plain(stateOrPlayer)) return null;
+  return plain(stateOrPlayer.player) ? stateOrPlayer.player : stateOrPlayer;
+}
+
+export function homeCustomDwelling(stateOrPlayer) {
+  const raw = playerOf(stateOrPlayer)?.homeDwelling;
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+export function homeDwellingDetail(stateOrPlayer) {
+  const raw = playerOf(stateOrPlayer)?.homeDetail;
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+export function hasCustomHomeDwelling(stateOrPlayer) {
+  return Boolean(homeCustomDwelling(stateOrPlayer) || homeDwellingDetail(stateOrPlayer));
+}
+
+export function homeDwellingName(stateOrPlayer, spec = null) {
+  const custom = homeCustomDwelling(stateOrPlayer);
+  if (custom) return custom;
+  if (homeDwellingDetail(stateOrPlayer)) return '내 거처';
+  const resolved = spec || (typeof stateOrPlayer === 'string' ? HOME_CITIES[stateOrPlayer] : homeCitySpec(stateOrPlayer));
+  return resolved?.dwelling || '';
 }
 
 export function initialHomeState(city = null, elapsedMinutes = 0) {
@@ -72,8 +118,10 @@ export function initialHomeState(city = null, elapsedMinutes = 0) {
 
 export function restoreHomeState(state) {
   if (!plain(state)) return;
-  if (plain(state.player) && !Object.hasOwn(state.player, 'homeCity')) {
-    state.player.homeCity = null;
+  if (plain(state.player)) {
+    if (!Object.hasOwn(state.player, 'homeCity')) state.player.homeCity = null;
+    if (!Object.hasOwn(state.player, 'homeDwelling')) state.player.homeDwelling = '';
+    if (!Object.hasOwn(state.player, 'homeDetail')) state.player.homeDetail = '';
   }
   const city = typeof state.player?.homeCity === 'string' && HOME_CITY_SET.has(state.player.homeCity)
     ? state.player.homeCity
@@ -171,14 +219,23 @@ export function homeDwellingInn(state) {
   if (!isAtHomeCity(state)) return null;
   const spec = homeCitySpec(state);
   if (!spec) return null;
+  const customized = hasCustomHomeDwelling(state);
+  const dwelling = homeDwellingName(state, spec);
+  const detail = homeDwellingDetail(state);
+  const flavor = customized
+    ? (detail || `${spec.cityName}에 마련한 내 거처(${dwelling}). 익숙한 공간에서 편히 쉴 수 있다.`)
+    : spec.flavor;
+  const prose = customized
+    ? `${spec.cityName}의 내 거처(${dwelling})로 돌아와 익숙한 공간에서 편히 몸을 눕혔다. 밤새 깊이 잠든 뒤, 다음 날 {wake}에 개운하게 눈을 떴다.`
+    : spec.prose;
   return {
     id: 'home.' + spec.id,
     place: spec.id,
-    name: spec.dwelling,
+    name: dwelling,
     price: 0,
     isHome: true,
-    flavor: spec.flavor,
-    prose: spec.prose,
+    flavor,
+    prose,
     perkTitle: spec.perkTitle,
     perkSummary: spec.perkSummary,
   };
@@ -209,7 +266,8 @@ export function homePerksForState(state, basePerks = {}) {
     homeCityPerk: {
       id: spec.id,
       cityName: spec.cityName,
-      dwelling: spec.dwelling,
+      dwelling: homeDwellingName(state, spec),
+      detail: homeDwellingDetail(state),
       perkTitle: spec.perkTitle,
       perkSummary: spec.perkSummary,
       freeRepair: spec.perkKind === 'free-repair',
@@ -426,10 +484,11 @@ export function settleHomeCity(state, placeId = state?.place, {standingLevel = 0
   state.home.lastAwayAt = null;
   if (!state.discovered.includes(placeId)) state.discovered.push(placeId);
   const spec = check.spec;
+  const dwelling = homeDwellingName(state, spec);
   const note = check.firstSettle
-    ? `${spec.cityName}의 「${spec.dwelling}」에 첫 거처를 정했다.`
-    : `${prevId ? HOME_CITIES[prevId].cityName + '에서 ' : ''}${spec.cityName}의 「${spec.dwelling}」로 이사했다 (${formatMoney(check.cost)} 사용).`;
-  return {ok: true, firstSettle: check.firstSettle, cost: check.cost, spec, note};
+    ? `${spec.cityName}의 「${dwelling}」에 첫 거처를 정했다.`
+    : `${prevId ? HOME_CITIES[prevId].cityName + '에서 ' : ''}${spec.cityName}의 「${dwelling}」로 이사했다 (${formatMoney(check.cost)} 사용).`;
+  return {ok: true, firstSettle: check.firstSettle, cost: check.cost, spec, dwelling, note};
 }
 
 export function leaveHomeState(state) {
@@ -466,14 +525,23 @@ export function homeCityActions(state) {
   if (!isAtHomeCity(state) || state.pendingReply) return [];
   const spec = homeCitySpec(state);
   if (!spec) return [];
+  const customized = hasCustomHomeDwelling(state);
+  const dwelling = homeDwellingName(state, spec);
   const out = [];
   const today = state.clock ? adventureDay(state.clock) : 0;
 
   // 1) 장기 부재 후 귀가 이벤트
   if (homecomingPending(state)) {
     const awayDays = Math.max(3, Math.floor(awayMinutesFromHome(state) / DAY_MINUTES));
-    const idx = pickIndex(`${state.id || 'slot'}|${spec.id}|${today}`, spec.homecomingLines.length);
-    const line = spec.homecomingLines[idx];
+    const homecomingPool = customized
+      ? [
+          `${spec.cityName} 이웃이 문 앞에 안부 쪽지와 작은 꾸러미를 남겨 두었다.`,
+          `창문을 열어 환기하자 ${spec.cityName}의 익숙한 거리 공기와 생활 소리가 안으로 들어온다.`,
+          '오래 비워 둔 집 안을 둘러보니 두고 간 물건들이 모두 제자리에 가지런히 놓여 있다.',
+        ]
+      : spec.homecomingLines;
+    const idx = pickIndex(`${state.id || 'slot'}|${spec.id}|${today}`, homecomingPool.length);
+    const line = homecomingPool[idx];
     const giftItem = spec.perkKind === 'morning-bread'
       ? {id: 'item.bellgate.halfmoon-bread', name: '반달표 빵'}
       : {id: 'item.npc.dry-fruit', name: '마른 과일'};
@@ -484,10 +552,10 @@ export function homeCityActions(state) {
       people: [],
       fieldUtility: true,
       scheduleWaitMinutes: 10,
-      label: `내 거처(${spec.dwelling})에 들러 방과 우편을 살핀다 (10분)`,
+      label: `내 거처(${dwelling})에 들러 집과 우편을 살핀다 (10분)`,
       invitation: `${awayDays}일 만에 ${spec.cityName}의 자기 거처로 돌아왔다. 문 앞에 이웃이 남긴 기척이 보인다.`,
-      prose: `${awayDays}일 만에 ${spec.dwelling} 문을 열었다. ${line}`,
-      receipt: `${spec.cityName} 귀가 · ${spec.dwelling}을 둘러보았다.${giveGift ? ` 이웃 꾸러미(${giftItem.name} 1개)` : ''}`,
+      prose: `${awayDays}일 만에 ${dwelling} 문을 열었다. ${line}`,
+      receipt: `${spec.cityName} 귀가 · ${dwelling}을 둘러보았다.${giveGift ? ` 이웃 꾸러미(${giftItem.name} 1개)` : ''}`,
       ...(giveGift ? {rewards: [giftItem]} : {}),
       homeEvent: 'homecoming',
       applyField: s => {
@@ -501,6 +569,9 @@ export function homeCityActions(state) {
   // 2) 동행 동료 집들이 (아직 내 거처에 와 보지 않은 동료)
   const invited = new Set(state.home?.invitedCompanions || []);
   const uninvited = travellingParty(state).filter(name => !invited.has(name));
+  const housewarmingLine = customized
+    ? `${dwelling}을 구경시켜 주고 따뜻한 차를 나누며 ${spec.cityName}에서 지내는 일상을 함께 이야기했다.`
+    : spec.housewarmingLine;
   for (const name of uninvited.slice(0, 2)) {
     out.push({
       id: `${spec.id}-home-housewarming-${name}`,
@@ -509,10 +580,10 @@ export function homeCityActions(state) {
       fieldUtility: true,
       scheduleWaitMinutes: 20,
       resultEvent: `home-housewarming-${spec.id}-${name}`,
-      label: `${name}에게 내 거처(${spec.dwelling})와 동네를 보여 준다 (20분)`,
+      label: `${name}에게 내 거처(${dwelling})와 동네를 보여 준다 (20분)`,
       invitation: `${name}과 함께 자기 주거 도시 ${spec.cityName}에 왔다. 잠시 거처에 들러 차를 내어 줄 수 있다.`,
-      prose: `${name}을 ${spec.dwelling}으로 안내했다. ${spec.housewarmingLine}`,
-      receipt: `${spec.cityName} 집들이 · ${name}에게 ${spec.dwelling}과 동네를 보여 주었다.`,
+      prose: `${name}을 ${dwelling}으로 안내했다. ${housewarmingLine}`,
+      receipt: `${spec.cityName} 집들이 · ${name}에게 ${dwelling}과 동네를 보여 주었다.`,
       homeEvent: 'housewarming',
       applyField: s => {
         restoreHomeState(s);
@@ -528,22 +599,31 @@ export function homeCityActions(state) {
 
 export function homePromptContext(state) {
   const spec = homeCitySpec(state);
-  if (!spec) return null;
+  const customDwelling = homeCustomDwelling(state);
+  const detail = homeDwellingDetail(state);
+  if (!spec && !customDwelling && !detail) return null;
   const here = placeById[state.place];
-  const buff = morningBuffSummary(state);
-  const invited = (state.home?.invitedCompanions || []).filter(n =>
-    state.partyMembers?.includes(n) || state.scenePeople?.includes(n)
-  );
   const parts = [];
-  if (state.place === spec.id) {
-    parts.push(`주거 도시: ${spec.cityName}(${spec.dwelling}). 지금 자기 동네에 머물고 있어 거리와 이웃이 익숙하다.`);
-    if (homecomingPending(state)) {
-      parts.push(`오랜만에(${Math.floor(awayMinutesFromHome(state) / DAY_MINUTES)}일 만에) 자기 주거 도시로 돌아왔다.`);
+  if (spec) {
+    const dwelling = homeDwellingName(state, spec);
+    const buff = morningBuffSummary(state);
+    const invited = (state.home?.invitedCompanions || []).filter(n =>
+      state.partyMembers?.includes(n) || state.scenePeople?.includes(n)
+    );
+    if (state.place === spec.id) {
+      parts.push(`주거 도시: ${spec.cityName}(${dwelling}). 지금 자기 동네에 머물고 있어 거리와 이웃이 익숙하다.`);
+      if (homecomingPending(state)) {
+        parts.push(`오랜만에(${Math.floor(awayMinutesFromHome(state) / DAY_MINUTES)}일 만에) 자기 주거 도시로 돌아왔다.`);
+      }
+    } else {
+      parts.push(`주거 도시: ${spec.cityName}(${dwelling}). 현재는 타지(${here?.name || state.place})에 머물고 있다.`);
     }
+    if (detail) parts.push(`거처 설정: ${detail}`);
+    if (buff) parts.push(`오늘 적용 중: ${buff}.`);
+    if (invited.length) parts.push(`${invited.join('·')}은(는) 이미 등반자의 거처에 들른 적이 있다.`);
   } else {
-    parts.push(`주거 도시: ${spec.cityName}(${spec.dwelling}). 현재는 타지(${here?.name || state.place})에 머물고 있다.`);
+    if (customDwelling) parts.push(`거처: ${customDwelling}.`);
+    if (detail) parts.push(`거처 설정: ${detail}`);
   }
-  if (buff) parts.push(`오늘 적용 중: ${buff}.`);
-  if (invited.length) parts.push(`${invited.join('·')}은(는) 이미 등반자의 거처에 들른 적이 있다.`);
   return parts.join(' ');
 }

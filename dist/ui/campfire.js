@@ -156,6 +156,7 @@ export function chooseInnStay(button, state) {
     <p class="campfire-plan" aria-live="polite">기상 예정 <strong class="campfire-arrival"></strong></p>
     ${info.blocked ? `<p class="inn-blocked" role="alert">${h(info.blocked)}</p>` : ''}
     <div class="campfire-actions">
+      ${info.isHome ? '<button type="button" data-act="inn-edit-home">거처 설정</button>' : ''}
       <button type="button" data-act="inn-cancel">취소</button>
       <button type="submit" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>${submitLabel}</button>
     </div>
@@ -181,6 +182,11 @@ export function chooseInnStay(button, state) {
 
   return new Promise(resolve => {
     let chosen;
+    form.querySelector('[data-act="inn-edit-home"]')?.addEventListener('click', () => {
+      if (!modal.open) return;
+      chosen = {kind: 'edit-home'};
+      modal.close();
+    });
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (!modal.open || confirm.disabled) return;

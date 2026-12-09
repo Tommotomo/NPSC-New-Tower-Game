@@ -2,7 +2,7 @@ import {statGrowthView} from '../game/stat-growth.js';
 import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {combatRoundView} from '../game/combat-round.js';
 import {combatEngaged} from '../game/combat-rules.js';
-import {HOME_CITIES, HOME_CITY_SET, homeCitySpec, isAtHomeCity, settleHomeState} from '../game/home-city.js';
+import {HOME_CITIES, HOME_CITY_SET, homeCitySpec, homeDwellingName, isAtHomeCity, settleHomeState} from '../game/home-city.js';
 import {townStanding} from '../game/town-standing.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
@@ -376,12 +376,13 @@ export function townHomeButton(state) {
   const pending = Boolean(state.pendingReply);
   if (isAtHomeCity(state)) {
     const spec = homeCitySpec(state);
+    const dwelling = homeDwellingName(state, spec);
     return renderButton({
       action:'field-action',
       className:'tower-btn secondary linked-action-btn home-leave',
       attrs:`data-command="home-leave" data-id="${h(spec.id)}" data-revision="${h(state.field?.revision ?? 0)}"`
         +` data-confirm="${h(spec.cityName + ' 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.')}"`
-        +` title="${h(spec.cityName + ' 「' + spec.dwelling + '」 거처 정리 · 비용 없음')}"${pending ? ' disabled' : ''}`,
+        +` title="${h(spec.cityName + ' 「' + dwelling + '」 거처 정리 · 비용 없음')}"${pending ? ' disabled' : ''}`,
       contentHTML:`${icon('key')}<span>거처 정리</span>`,
     });
   }
@@ -391,12 +392,13 @@ export function townHomeButton(state) {
   // 이미 거처가 있는데 이 도시로 옮길 수 없으면(평판·대기 기간·비용) 단추를 세우지 않는다.
   if (!check.ok && hasHome) return '';
   const spec = check.spec || HOME_CITIES[state.place];
+  const dwelling = homeDwellingName(state, spec);
   const label = check.ok && !check.firstSettle ? `이사 · ${check.cost}닢` : '거처 정하기 · 무료';
   const title = check.ok
-    ? (check.firstSettle ? `${spec.cityName} 「${spec.dwelling}」을(를) 내 거처로 정한다 · 무료 · ${spec.perkTitle}` : `${spec.cityName} 「${spec.dwelling}」로 이사한다 · 동화 ${check.cost}닢 · ${spec.perkTitle}`)
+    ? (check.firstSettle ? `${spec.cityName} 「${dwelling}」을(를) 내 거처로 정한다 · 무료 · ${spec.perkTitle}` : `${spec.cityName} 「${dwelling}」로 이사한다 · 동화 ${check.cost}닢 · ${spec.perkTitle}`)
     : check.reason;
   const confirm = check.ok
-    ? (check.firstSettle ? `${spec.cityName}의 「${spec.dwelling}」을(를) 내 거처로 정할까요?` : `${spec.cityName}의 「${spec.dwelling}」로 이사할까요? 동화 ${check.cost}닢이 들고, 14일 동안 다시 옮길 수 없습니다.`)
+    ? (check.firstSettle ? `${spec.cityName}의 「${dwelling}」을(를) 내 거처로 정할까요?` : `${spec.cityName}의 「${dwelling}」로 이사할까요? 동화 ${check.cost}닢이 들고, 14일 동안 다시 옮길 수 없습니다.`)
     : '';
   return renderButton({
     action:'field-action',

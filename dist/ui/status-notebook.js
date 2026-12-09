@@ -16,7 +16,7 @@ import {bagEquipmentControl, equipmentPanel, itemChoiceControls} from './equipme
 import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
 import {supplyChoiceControls} from './dungeon-supply-controls.js';
 import {bookPageFour} from './climber-book-mail.js';
-import {HOME_CITY_SET, homeCitySpec, isAtHomeCity, morningBuffSummary, settleHomeState} from '../game/home-city.js';
+import {HOME_CITY_SET, homeCitySpec, homeDwellingDetail, homeDwellingName, isAtHomeCity, morningBuffSummary, settleHomeState} from '../game/home-city.js';
 import {townStanding} from '../game/town-standing.js';
 
 const TAB_SIGILS = {status:'stat', quest:'quest', bag:'bag', job:'job', gear:'gear', mail:'mail'};
@@ -334,7 +334,20 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
   ].join('');
 
   const secondary = model.identity.fields.filter(([id]) => id !== 'bio' && id !== 'ability' && id !== 'rank').map(([, label, text]) => [label, text]);
-  if (homeSpec) secondary.unshift(['주거 도시', `${homeSpec.cityName} · ${homeSpec.dwelling}`], ['거처 혜택', `${homeSpec.perkTitle} — ${homeSpec.perkSummary}`]);
+  const homeDwelling = state ? homeDwellingName(state, homeSpec) : '';
+  const homeDetail = state ? homeDwellingDetail(state) : '';
+  if (homeSpec) {
+    secondary.unshift(
+      ['주거 도시', `${homeSpec.cityName} · ${homeDwelling}`],
+      ...(homeDetail ? [['거처 설정', homeDetail]] : []),
+      ['거처 혜택', `${homeSpec.perkTitle} — ${homeSpec.perkSummary}`]
+    );
+  } else if (homeDwelling || homeDetail) {
+    secondary.unshift(
+      ...(homeDwelling ? [['거처', homeDwelling]] : []),
+      ...(homeDetail ? [['거처 설정', homeDetail]] : [])
+    );
+  }
   const homeActionParts = [];
   if (state && HOME_CITY_SET.has(state.place) && !atHome) {
     const standing = townStanding(state, state.place);
@@ -343,6 +356,9 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
       ? (check.firstSettle ? `${check.spec.cityName}에 첫 거처 정하기 (무료)` : `${check.spec.cityName}으로 이사하기 (${check.cost}닢)`)
       : `${check.spec?.cityName || '이곳'} 정착·이사`;
     homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
+  }
+  if (state) {
+    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="book-edit-profile" data-focus="homeDwelling"${state.pendingReply ? ' disabled' : ''}>거처 설정 편집</button>`);
   }
   if (state && homeSpec) {
     homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);

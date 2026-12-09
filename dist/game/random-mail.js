@@ -17,7 +17,7 @@ import {TOWER_FLOORS, TOWER_ZONES} from './tower-db-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {catById} from './cat-data.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
-import {homeCitySpec} from './home-city.js';
+import {homeCitySpec, homeDwellingName} from './home-city.js';
 
 const DAY = 24 * 60;
 const CATCH_UP_DAYS = 3;
@@ -162,7 +162,7 @@ export function randomMailVars(state, facts, {outpostName = '길드 우편함', 
   const home = homeCitySpec(state);
   if (home) {
     vars.주거도시 = home.cityName;
-    vars.거처 = home.dwelling;
+    vars.거처 = homeDwellingName(state, home);
   }
   return vars;
 }

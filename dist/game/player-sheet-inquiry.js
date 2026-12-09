@@ -5,6 +5,7 @@ import {getJobView} from './job-system.js';
 import {effectiveStat,statGrowthView} from './stat-growth.js';
 import {combatDamageProfile} from './expedition-combat.js';
 import {playerAffinityInquiry} from './affinity-inquiry.js';
+import {homeCitySpec, homeDwellingDetail, homeDwellingName} from './home-city.js';
 
 const profileTerms = {
   gender:/성별/u,
@@ -28,6 +29,7 @@ const parameter = /판정|보정|주사위|굴림/u;
 const xp = /경험치|\bXP\b|개척기\s*숙련/iu;
 const points = /(?:능력치|스탯|스텟|스테이터스|투자|성장|남은|잔여)\s*포인트/u;
 const damage = /공격력|(?:공격|근접|정밀|마력)\s*(?:공격\s*)?(?:피해|데미지|대미지)|데미지|대미지/u;
+const homeQuery = /주거\s*도시|거처(?:\s*(?:이름|형태|설정|설명|정보))?|집\s*설정/u;
 
 // Match the entire object of a lookup. Words like '직업' or '약점' inside
 // dialogue about a different subject must not turn that dialogue into a record.
@@ -35,7 +37,7 @@ const fieldNames = [
   ...PROFILE_FIELDS.map(f=>f.label), ...SHEET_FIELDS.map(f=>f.label), ...STAT_FIELDS.map(f=>f.key),
   ...Object.values(profileTerms).map(r=>r.source), ...Object.values(aliases).map(r=>r.source),
   ...Object.values(statWords).map(r=>r.source), statList.source, xp.source, points.source, damage.source,
-  'HP|MP|마나|생명력|마력량|마력\\s*수치',
+  homeQuery.source, 'HP|MP|마나|생명력|마력량|마력\\s*수치',
 ].join('|');
 const field = '(?:(?:현재|지금|최대|남은|기타|원정|기본|전체)\\s*)*(?:'+fieldNames+')(?:\\s*(?:수치|점수|목록|정보|전체|상태))?';
 const fieldList = new RegExp('^'+field+'(?:\\s*(?:와|과|하고|이랑|랑|및|그리고|[,，·/])\\s*'+field+')*$', 'iu');
@@ -120,10 +122,11 @@ export function playerSheetInquiry(words,player,otherName,careerState) {
   const asksXp=xp.test(subject);
   const asksPoints=points.test(subject);
   const asksDamage=damage.test(subject);
+  const asksHome=homeQuery.test(subject);
   const sheetFields = SHEET_FIELDS.filter(({key,label})=>subject.includes(label) || aliases[key]?.test(subject));
   const profileFields = PROFILE_FIELDS.filter(field=>profileTerms[field.key]?.test(subject));
-  const overview = sheetTerms.test(subject) && !sheetFields.length && !profileFields.length && !stats.length && !resources.length && !statList.test(subject) && !asksPoints && !asksDamage;
-  if (!overview && !asksXp && !asksPoints && !asksDamage && !sheetFields.length && !stats.length && !statList.test(subject) && !mechanics && !resources.length &&
+  const overview = sheetTerms.test(subject) && !sheetFields.length && !profileFields.length && !stats.length && !resources.length && !statList.test(subject) && !asksPoints && !asksDamage && !asksHome;
+  if (!overview && !asksXp && !asksPoints && !asksDamage && !asksHome && !sheetFields.length && !stats.length && !statList.test(subject) && !mechanics && !resources.length &&
       !profileFields.length) return null;
 
   const rows = [];
@@ -133,6 +136,15 @@ export function playerSheetInquiry(words,player,otherName,careerState) {
     '원정 경험치 · Lv.200 · 초과 '+career.surplusXp+' XP · 개척기 숙련 위력 +'+career.masteryBonus);
   for (const {key,label} of overview ? PROFILE_FIELDS : profileFields) {
     if (!overview || (player[key] && player[key] !== '미정')) rows.push(label+' · '+shown(player[key]));
+  }
+  if (overview || asksHome) {
+    const homeSpec = homeCitySpec(careerState || player);
+    const dwelling = homeDwellingName(careerState || player, homeSpec);
+    const detail = homeDwellingDetail(careerState || player);
+    if (homeSpec) rows.push('주거 도시 · '+homeSpec.cityName+(dwelling ? ' · '+dwelling : ''));
+    else if (dwelling) rows.push('거처 · '+dwelling);
+    else if (asksHome) rows.push('거처 · 미기록');
+    if (detail) rows.push('거처 설정 · '+detail);
   }
   for (const {key,label} of overview ? SHEET_FIELDS : sheetFields) {
     const value = key === 'level' && career ? career.level : sheet[key];

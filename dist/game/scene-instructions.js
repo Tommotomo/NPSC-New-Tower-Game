@@ -101,7 +101,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (floor?.specialRoom) rules.push('지금 등반자는 본길 옆 곁방 안에 있다. floor.specialRoom.detail에 공개된 것만 묘사한다. 상자의 정체는 확정 기록이 있을 때만 밝히고, 결과·보상·피해는 이번 영수증대로만 서술한다.');
   if (scene.cat) rules.push('cat은 등반자를 따라다니는 고양이 또는 강아지다. 장면에 어울리면 몸짓 한 가지만 짧게 묘사한다. 말을 시키거나 새 동물을 등장시키지 않고, 재주 효과·보상·피해는 영수증에 있을 때만 서술한다.');
   if (scene.animalFamily) rules.push('animalFamily.rehomed는 다른 가족에게 분양한 동물의 확정 기록이다. recipient가 현재 보호자이며 등반자의 집이나 일행에 속하지 않는다. recipientPresent는 보호자의 출석만 뜻하고 동물이 곁에 있다는 뜻은 아니다. 장소 기록과 단순 언급만으로 보호자나 동물을 현장에 등장시키지 않는다. nursery는 플레이어가 정한 부모와 새끼 맞이 대기 기록이며 remainingMinutes가 0이어도 아직 맞이하지 않은 상태다. 분양·다시 데려오기·짝 지정·출산 완료는 뒤뜰의 동물 가족 메뉴로 확정한다. 지문만으로 소유 관계나 개체 수를 바꾸지 않고 동물에게 인간의 말을 시키지 않는다.');
-  if (scene.homeCity) rules.push('homeCity는 등반자의 주거 도시 정보다. 자기 동네에 있을 때는 거리·이웃에 익숙한 생활감을 자연스럽게 살리되, 혜택·보상·이사는 게임이 확정한 영수증에만 따른다.');
+  if (scene.homeCity) rules.push('homeCity는 등반자의 주거 도시와 거처 정보다. 거처의 이름·형태·설정(거처 설정)을 그대로 따르며, 기록과 다른 주거 형태(예: 다락방 등)로 임의로 바꾸지 않는다. 자기 동네에 있을 때는 거리·이웃에 익숙한 생활감을 자연스럽게 살리되, 혜택·보상·이사는 게임이 확정한 영수증에만 따른다.');
   if (floor?.roadsideTraveller) rules.push('현재 층 roadsideTraveller는 길목에 머무는 다른 등반자의 기척이다. 직접 마주쳐 통성명하기 전에는 이름을 미리 밝히지 않는다.');
   if (turn.floorInitiative) rules.push('floor의 상황·움직임에서 변화 하나를 골라 현장의 반응을 보여 준다. 조용한 대화나 휴식은 그 리듬을 지킨다.');
   if (!rpFocus && turn.invitation) rules.push('초대의 징후가 드러났을 때만 choices 하나에 invitation.label 원문을 쓰고, 다른 하나로 제안을 지나칠 수 있게 한다.');

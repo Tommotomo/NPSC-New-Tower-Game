@@ -3352,6 +3352,17 @@ document.addEventListener('click',async event => {
     if (!canAct()) return;
     const turn=Number(button.dataset.turn), slot=state.id;
     const command=await chooseInnStay(button,state);
+    if (command?.kind === 'edit-home' && state?.id===slot && canEditPlayer()) {
+      sfx.play('click');
+      editSurface = 'character';
+      editStart = state.player;
+      editDraft = structuredClone(editStart);
+      const host = playWindows.get('character');
+      if (host) renderInfoWindow('character', host);
+      openPanel('character', button);
+      focusProfileControl('#edit-player-form [name="homeDwelling"]', 'character');
+      return;
+    }
     if (command && state?.id===slot) return chooseScene(command.kind,command,turn);
     return;
   }
@@ -3566,7 +3577,8 @@ document.addEventListener('click',async event => {
     const host = playWindows.get('character');
     if (host) renderInfoWindow('character', host);
     openPanel('character', button);
-    focusProfileControl('#edit-player-form [name="name"]', 'character');
+    const focusName = button.dataset.focus || 'name';
+    focusProfileControl(`#edit-player-form [name="${CSS.escape(focusName)}"]`, 'character');
     return;
   }
   // 수첩 Ⅲ: 일행의 얼굴을 누르면 그 사람의 인물 기록을 펼치거나 접는다.

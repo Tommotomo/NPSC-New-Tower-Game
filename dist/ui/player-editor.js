@@ -1,6 +1,7 @@
 import {selectField, selectValue} from './select-field.js';
-import {CANAAN_POSTS, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, pngDataSize, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
+import {CANAAN_POSTS, HOME_DETAIL_MAX, HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, pngDataSize, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
 import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
+import {homeDwellingDetail, homeDwellingName} from '../game/home-city.js';
 import {openingHook} from '../game/opening-hooks.js';
 import {CAMPAIGN_OPENING} from '../game/campaign-opening.js';
 import {startPartyControls, readPartyStart} from './party-controls.js';
@@ -20,7 +21,7 @@ const sheetFields = new Map(SHEET_FIELDS.map(field => [field.key,field]));
 const statKeys = new Set(STAT_FIELDS.map(field => field.key));
 const resourceKeys = new Set(RESOURCE_FIELDS.map(field => field.key));
 const diffGroups = [
-  ['basic', ['avatar','bodyAvatar','yardSprite','name','gender','ability','bio','description','origin']],
+  ['basic', ['avatar','bodyAvatar','yardSprite','name','gender','ability','bio','description','origin','homeDwelling','homeDetail']],
   ['person', ['appearance','personality','speech']],
   ['story', ['background','relationships','notes']],
   ['aptitude', ['job','level','rank','title','abilityDetail','limits','skills']],
@@ -34,7 +35,9 @@ function fieldValue(player,key) {
 }
 
 function diffValue(player,key) {
-  if (key === 'avatar' || key === 'bodyAvatar' || key === 'yardSprite') return typeof player?.[key] === 'string' ? player[key].trim() : '';
+  if (key === 'avatar' || key === 'bodyAvatar' || key === 'yardSprite' || key === 'homeDwelling' || key === 'homeDetail') {
+    return typeof player?.[key] === 'string' ? player[key].trim() : '';
+  }
   if (basicFields.has(key)) return String(player?.[key] ?? '').trim();
   if (sheetFields.has(key)) return String(player?.sheet?.[key] ?? '').trim();
   if (statKeys.has(key)) return player?.sheet?.stats?.[key] == null ? '' : String(player.sheet.stats[key]).trim();
@@ -304,6 +307,7 @@ function directGroupBody(player, key, currentLevel) {
       '<div class="player-fields-row">' + f('name') + f('gender') + '</div>' +
       '<div class="player-fields-row">' + f('ability') + f('bio') + '</div>' +
       f('description') + f('origin') +
+      homeEditField(player) +
     '</div>';
   }
   if (key === 'aptitude') {
@@ -385,9 +389,37 @@ function affiliationField(player) {
 
 function homeCityHintText(cityId) {
   const spec = cityId && HOME_CITIES[cityId];
-  if (!spec) return '거처를 정하지 않고 떠돌아도 불이익은 없어. 플레이 중 원하는 도시에서 무료로 첫 거처를 정할 수도 있어.';
+  if (!spec) return '거처를 정하지 않고 떠돌아도 불이익은 없어. 플레이 중 원하는 도시에서 무료로 첫 거처를 정할 수도 있고, 아래에 롤플레이 거처 이름과 설정만 미리 적어 둘 수도 있어.';
   const note = spec.requiresCanaan ? ' (시작 시 가나안 간부 소속 필요)' : '';
-  return `${spec.cityName} · ${spec.dwelling}${note} — 무료 휴식·집밥의 여운·단골 우대 + 고유 혜택(${spec.perkTitle}): ${spec.perkSummary}`;
+  return `${spec.cityName} · 기본 거처 「${spec.dwelling}」${note} — 무료 휴식·집밥의 여운·단골 우대 + 고유 혜택(${spec.perkTitle}): ${spec.perkSummary} (거처 이름·설정을 직접 적으면 기본 거처 대신 롤플레이·휴식·우편에 반영돼.)`;
+}
+
+function homeDwellingPlaceholder(cityId) {
+  const spec = cityId && HOME_CITIES[cityId];
+  return spec
+    ? `예: 2층짜리 연립주택 (비우면 ‘${spec.dwelling}’ 사용)`
+    : '예: 2층짜리 연립주택, 강변 작은 벽돌집';
+}
+
+function homeDetailFields(player, cityId) {
+  const dwelling = typeof player.homeDwelling === 'string' ? player.homeDwelling : '';
+  const detail = typeof player.homeDetail === 'string' ? player.homeDetail : '';
+  return '<label class="vx-entry-field player-question"><span data-side-type="emphasis">거처 이름 · 형태</span>'+
+    '<input type="text" name="homeDwelling" maxlength="'+HOME_DWELLING_MAX+'" value="'+h(dwelling)+
+    '" placeholder="'+h(homeDwellingPlaceholder(cityId))+'" data-home-dwelling-input></label>'+
+    '<label class="vx-entry-field player-question"><span data-side-type="emphasis">거처 설정</span>'+
+    '<textarea name="homeDetail" rows="3" maxlength="'+HOME_DETAIL_MAX+'" placeholder="구조·층수·분위기·주변 풍경·동거인 등 롤플레이에 반영할 거처 설정을 적어 줘.">'+h(detail)+'</textarea></label>';
+}
+
+function homeEditField(player) {
+  const cityId = typeof player.homeCity === 'string' && HOME_CITIES[player.homeCity] ? player.homeCity : '';
+  const spec = cityId ? HOME_CITIES[cityId] : null;
+  const cityNote = spec
+    ? `주거 도시: ${spec.cityName} (도시 기본 거처: ${spec.dwelling}) · 도시 변경은 해당 도시에서 ‘거처 정하기·이사’로 할 수 있어. 아래에 거처 이름이나 설정을 적으면 도시 기본 거처 대신 롤플레이·휴식·우편에 반영돼.`
+    : '주거 도시: 정해 둔 도시 없음 · 플레이 중 원하는 도시에서 정착할 수 있어. 거처 이름과 설정만 적어 두어도 롤플레이에 그대로 반영돼.';
+  return '<fieldset class="party-picker affiliation-picker player-home-editor"><legend>거처 설정</legend>'+
+    '<p class="affiliation-hint">'+h(cityNote)+'</p>'+
+    homeDetailFields(player, cityId)+'</fieldset>';
 }
 
 function homeCityField(player) {
@@ -410,6 +442,7 @@ function homeCityField(player) {
   ];
   return '<fieldset class="party-picker affiliation-picker"><legend>주거 도시 (거처)</legend>'+
     '<div class="vx-entry-field player-question"><span>주거 도시</span>'+selectField({name:'homeCity',label:'주거 도시',options,value})+'</div>'+
+    homeDetailFields(player, value)+
     '<p class="affiliation-hint" data-home-city-hint>'+h(homeCityHintText(value))+'</p></fieldset>';
 }
 
@@ -469,6 +502,8 @@ function playerDraft(form) {
   next.avatar = read('avatarUrl').trim() || read('avatar');
   if (form.elements.namedItem('bodyAvatar')) next.bodyAvatar = read('bodyAvatarUrl').trim() || read('bodyAvatar');
   if (form.elements.namedItem('yardSprite')) next.yardSprite = read('yardSpriteUrl').trim() || read('yardSprite');
+  if (form.elements.namedItem('homeDwelling')) next.homeDwelling = read('homeDwelling');
+  if (form.elements.namedItem('homeDetail')) next.homeDetail = read('homeDetail');
   if (form.id === 'create-form') {
     Object.assign(next,readPartyStart(form));
     next.partyChoice = selectValue(form.querySelector('[name="partyChoice"]'));
@@ -485,6 +520,8 @@ export function readPlayerForm(form) {
   const draft = playerDraft(form);
   for (const {key} of PROFILE_FIELDS) draft[key] = draft[key].trim();
   for (const {key} of SHEET_FIELDS) draft.sheet[key] = draft.sheet[key].trim();
+  if (Object.hasOwn(draft,'homeDwelling')) draft.homeDwelling = draft.homeDwelling.trim();
+  if (Object.hasOwn(draft,'homeDetail')) draft.homeDetail = draft.homeDetail.trim();
   draft.avatar = readAvatar(draft.avatar);
   if (Object.hasOwn(draft,'bodyAvatar')) draft.bodyAvatar = readAvatar(draft.bodyAvatar);
   if (Object.hasOwn(draft,'yardSprite')) draft.yardSprite = readYardSprite(draft.yardSprite);
@@ -724,8 +761,11 @@ export function bindPlayerEditor(root,{changed}) {
       }
     }
     if (target.name === 'homeCity') {
+      const cityId = selectValue(target);
       const hint = form.querySelector('[data-home-city-hint]');
-      if (hint) hint.textContent = homeCityHintText(selectValue(target));
+      if (hint) hint.textContent = homeCityHintText(cityId);
+      const dwellingInput = form.querySelector('[data-home-dwelling-input]');
+      if (dwellingInput) dwellingInput.placeholder = homeDwellingPlaceholder(cityId);
     }
     update(form);
   }
@@ -797,8 +837,13 @@ export function playerAnswers(player, level) {
       rows.unshift(['레벨',level]);
       if (player.homeCity && HOME_CITIES[player.homeCity]) {
         const home = HOME_CITIES[player.homeCity];
-        rows.push(['주거 도시', `${home.cityName} · ${home.dwelling} (${home.perkTitle})`]);
+        const dwelling = homeDwellingName(player, home);
+        rows.push(['주거 도시', `${home.cityName} · ${dwelling} (${home.perkTitle})`]);
+      } else if (typeof player.homeDwelling === 'string' && player.homeDwelling.trim()) {
+        rows.push(['거처', player.homeDwelling.trim()]);
       }
+      const detail = homeDwellingDetail(player);
+      if (detail) rows.push(['거처 설정', detail]);
     }
     if (group.key === 'stats') {
       for (const item of STAT_FIELDS) rows.push([item.key+' · '+item.label+' 기본값',player.sheet?.stats?.[item.key]]);

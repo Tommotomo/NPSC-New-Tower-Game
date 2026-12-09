@@ -2,6 +2,7 @@ import {cityLoreForScene} from './city-lore.js';
 import {CAMPAIGN_OPENING,showOpeningPartner} from './campaign-opening.js';
 import {characterSpeechSamples} from './cast-library.js';
 import {placeById} from './data.js';
+import {homePromptContext} from './home-city.js';
 import {getJobView} from './job-system.js';
 import {characterCount,SCENE_LIMIT} from './model-limits.js';
 import {parseReply,playerContext} from './narration.js';
@@ -24,9 +25,10 @@ function requestFor(state) {
   const player = Object.fromEntries(Object.entries(playerContext(state.player,getJobView(state).level))
     .filter(([,value])=>value !== ''));
   const partner = travelPartner(state.encounter,state.player.name);
+  const homeContext = homePromptContext(state);
   const context = {responseKind:'opening',worldTime:formatWorldClock(state),location:{name:here.name,region:here.region,description:here.description},
     party:{meeting:state.encounter,travellingWith:state.companion,...(partner ? {accompaniedBy:partner} : {})},
-    ...(companion ? {companion} : {}),player};
+    ...(companion ? {companion} : {}),...(homeContext ? {homeCity:homeContext} : {}),player};
   const lore = cityLoreForScene([player.origin,player.profile,player.sheet?.background].filter(Boolean).join(' '))
     .filter(section=>section.cityId==='inhabited-tower');
   if (lore.length) context.towerLore=lore.map(section=>section.text);
@@ -42,6 +44,7 @@ function requestFor(state) {
   } else {
     rules.push('혼자 시작한다. 거리의 이름 없는 주민은 묘사할 수 있다. 기등록 인물이나 동행을 추가하지 말고 scene에는 gm 지문만 쓴다.');
   }
+  if (homeContext) rules.push('homeCity는 등반자의 주거 도시와 거처 정보다. 거처를 언급할 때는 적힌 이름·형태·설정을 그대로 따르며 임의로 바꾸지 않는다.');
   const system = rules.join('\n');
   if (system.length + prompt.length > SCENE_LIMIT) throw Error('등반자 설정이 첫 장면 요청 길이를 넘었어. 시트에서 긴 항목을 줄여 줘.');
   return {system,prompt};

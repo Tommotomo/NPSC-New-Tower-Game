@@ -210,6 +210,8 @@ html[data-skin="field"] .tower-app .player-edit-bar-actions .tower-btn {
 .player-avatar-upload { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .player-avatar-upload:focus-within { outline: 2px solid var(--console-accent-text); outline-offset: 1px; }
 .player-avatar-note { color: var(--field-muted); font-size: .82em; line-height: 1.45; }
+.player-home-editor { display: grid; gap: 8px; margin: 4px 0 0; padding: 10px 12px; border: 1px solid var(--border-hair, var(--field-line)); background: var(--bg-elevated, var(--field-faint)); }
+.player-home-editor > legend { padding: 0 4px; font-weight: 700; color: var(--console-accent-text, var(--field-ink)); }
 @container (max-width: 390px) {
   .player-fields-row { grid-template-columns: minmax(0, 1fr); }
   .vx-character .player-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }

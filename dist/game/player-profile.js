@@ -1,8 +1,8 @@
 import {PRESETS} from './data.js';
 import {traitProfile} from './job-aptitude.js';
 import {STAT_FIELDS} from './stat-fields.js';
-import {readHomeCity} from './home-city.js';
-export {STAT_FIELDS};
+import {readHomeCity, readHomeDetail, readHomeDwelling, HOME_DWELLING_MAX, HOME_DETAIL_MAX} from './home-city.js';
+export {STAT_FIELDS, HOME_DWELLING_MAX, HOME_DETAIL_MAX};
 
 export const PROFILE_FIELDS = [
   {key:'name', label:'이름', maxLength:48},
@@ -188,6 +188,8 @@ export function createPlayerProfile(input,id) {
   const affiliation=readAffiliation(input.affiliation);
   if (affiliation) player.affiliation=affiliation;
   player.homeCity=readHomeCity(input.homeCity,{affiliation,enforceCreationRule:true});
+  player.homeDwelling=readHomeDwelling(input.homeDwelling);
+  player.homeDetail=readHomeDetail(input.homeDetail);
   return player;
 }
 
@@ -201,6 +203,8 @@ export function restorePlayerProfile(player) {
   if (!Object.hasOwn(player,'aliases')) player.aliases=[];
   if (!Object.hasOwn(player,'avatar')) player.avatar='';
   if (!Object.hasOwn(player,'homeCity')) player.homeCity=null;
+  if (!Object.hasOwn(player,'homeDwelling')) player.homeDwelling='';
+  if (!Object.hasOwn(player,'homeDetail')) player.homeDetail='';
   if (typeof player.bio==='string') player.traits=traitProfile(player.bio);
   const empty=emptyPlayerSheet();
   if (!Object.hasOwn(player,'sheet')) player.sheet=empty;
@@ -232,6 +236,8 @@ export function validPlayerProfile(player,turn) {
   if (Object.hasOwn(player,'homeCity') && player.homeCity !== null) {
     try { if (!readHomeCity(player.homeCity)) return false; } catch { return false; }
   }
+  if (Object.hasOwn(player,'homeDwelling') && (typeof player.homeDwelling !== 'string' || player.homeDwelling.length > HOME_DWELLING_MAX)) return false;
+  if (Object.hasOwn(player,'homeDetail') && (typeof player.homeDetail !== 'string' || player.homeDetail.length > HOME_DETAIL_MAX)) return false;
   const {sheet,aliases}=player;
   return isRecord(sheet) && SHEET_FIELDS.every(({key,maxLength})=>typeof sheet[key]==='string' && sheet[key].length<=maxLength)
     && validNumbers(sheet.stats,STAT_FIELDS) && validNumbers(sheet.resources,RESOURCE_FIELDS) && boundedResources(sheet.resources)
@@ -254,6 +260,8 @@ export function playerEdits(before, form) {
   if ((before.avatar || '') !== (form.avatar || '')) patch.avatar = form.avatar || '';
   if (Object.hasOwn(form,'bodyAvatar') && (before.bodyAvatar || '') !== (form.bodyAvatar || '')) patch.bodyAvatar = form.bodyAvatar || '';
   if (Object.hasOwn(form,'yardSprite') && (before.yardSprite || '') !== (form.yardSprite || '')) patch.yardSprite = form.yardSprite || '';
+  if (Object.hasOwn(form,'homeDwelling') && (before.homeDwelling || '') !== (form.homeDwelling || '')) patch.homeDwelling = form.homeDwelling || '';
+  if (Object.hasOwn(form,'homeDetail') && (before.homeDetail || '') !== (form.homeDetail || '')) patch.homeDetail = form.homeDetail || '';
   const sheet = changed(SHEET_FIELDS, before.sheet, form.sheet);
   for (const [key,fields] of [['stats', STAT_FIELDS], ['resources', RESOURCE_FIELDS]]) {
     const values = changed(fields, before.sheet[key], form.sheet[key]);
@@ -276,6 +284,8 @@ export function editedPlayerProfile(player,patch,turn) {
     const sprite=readYardSprite(patch.yardSprite);
     if (sprite) next.yardSprite=sprite; else delete next.yardSprite;
   }
+  if (Object.hasOwn(patch,'homeDwelling')) next.homeDwelling=readHomeDwelling(patch.homeDwelling);
+  if (Object.hasOwn(patch,'homeDetail')) next.homeDetail=readHomeDetail(patch.homeDetail);
   for (const key of ['bio','ability']) if (Object.hasOwn(patch,key) && !next[key]) next[key]='미정';
   if (!next.name) throw Error('등반자의 이름을 적어 줘.');
   if (Object.hasOwn(patch,'sheet')) next.sheet=updatedSheet(player.sheet,patch.sheet);

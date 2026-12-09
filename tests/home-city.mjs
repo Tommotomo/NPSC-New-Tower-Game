@@ -1,17 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, moveTo, restoreRecord, setLocation, validateRecord} from '../dist/game/engine.js';
+import {createGame, moveTo, restoreRecord, setLocation, updatePlayerProfile, validateRecord} from '../dist/game/engine.js';
 import {availableVoyages} from '../dist/game/voyage-routes.js';
 import {PLACES} from '../dist/game/data.js';
 import {
   HOME_CITIES,
   HOME_CITY_IDS,
+  HOME_DETAIL_MAX,
+  HOME_DWELLING_MAX,
   HOME_MOVE_COOLDOWN_MINUTES,
   HOME_MOVE_COST,
   HOMECOMING_AWAY_MINUTES,
   activeMorningBuff,
   homeCampMealBonus,
   homeCityId,
+  homeDwellingInn,
+  homeDwellingName,
   homePromptContext,
   homeTravelSavedMinutes,
   isAtHomeCity,
@@ -20,6 +24,10 @@ import {
   settleHomeCity,
   settleHomeState,
 } from '../dist/game/home-city.js';
+import {playerEdits} from '../dist/game/player-profile.js';
+import {playerSheetInquiry} from '../dist/game/player-sheet-inquiry.js';
+import {generateProfileOpening} from '../dist/game/profile-opening.js';
+import {townHomeButton, townInnButton} from '../dist/ui/views.js';
 import {innStayPreview} from '../dist/game/town-inns.js';
 import {townStanding} from '../dist/game/town-standing.js';
 import {fieldView, performFieldAction} from '../dist/game/field-kit.js';
@@ -29,13 +37,12 @@ import {recordNpcFloorPassage} from '../dist/game/tower-npc-services.js';
 import {changeParty} from '../dist/game/party.js';
 import {characterAffinities} from '../dist/game/affinity.js';
 import {rewindToBeforeTurn, turnRewindTarget} from '../dist/game/turn-rewind.js';
-import {forceRandomMail, randomMailFacts, randomTemplateEligible} from '../dist/game/random-mail.js';
+import {forceRandomMail, randomLetterBody, randomMailFacts, randomTemplateEligible} from '../dist/game/random-mail.js';
 import {RANDOM_MAIL_BY_ID} from '../dist/game/random-mail-data.js';
 import {syncMailState} from '../dist/game/mail.js';
 import {buildTurnRequest} from '../dist/game/narration.js';
 import {buildSceneInstructions} from '../dist/game/scene-instructions.js';
 import {playerEditor, playerAnswers} from '../dist/ui/player-editor.js';
-import {townInnButton} from '../dist/ui/views.js';
 import {renderMap, mapPlaces} from '../dist/ui/map.js';
 import {renderStatusNotebook} from '../dist/ui/status-notebook.js';
 
@@ -331,4 +338,151 @@ test('overseas home cities support voyage discount, scholar focus, raft/corval s
   for (const label of ['스발렌', '발테라', '아르데나', '미르자르', '사라와', '네브라', '대도서관 곁 제본공 다락', '석림 다리 아래 학당 서재']) {
     assert.ok(editorHtml.includes(label), `player editor should list ${label}`);
   }
+});
+
+test('custom homeDwelling and homeDetail override attic defaults across AI prompts, rest, events, mail, and UI', async () => {
+  // 돛나루의 기본 거처는 '푸른 돛 잔교 다락'이지만, 커스텀 거처를 넣으면 '다락'이 절대 노출되지 않는다.
+  const detail = '1층에는 거실과 부엌, 2층에는 침실과 서재가 있는 붉은 벽돌 연립주택. 작은 마당에 빨래줄이 걸려 있다.';
+  const s = makeCharacter({
+    homeCity: 'sailport',
+    homeDwelling: '2층짜리 연립주택',
+    homeDetail: detail,
+  });
+  setLocation(s, 'sailport');
+  changeParty(s, 'join', '남라온');
+  validateRecord(s);
+
+  // 1) AI 프롬프트 문맥 및 지침에 커스텀 거처·설정이 들어가고 '다락'은 빠진다.
+  const promptCtx = homePromptContext(s);
+  assert.match(promptCtx, /주거 도시: 돛나루\(2층짜리 연립주택\)/u);
+  assert.ok(promptCtx.includes(`거처 설정: ${detail}`));
+  assert.doesNotMatch(promptCtx, /다락/u);
+
+  advanceScene(s, {kind: 'act', text: '집으로 돌아가 차를 끓인다.', expectedTurn: s.turn}, true);
+  const req = buildTurnRequest({...s, ...s.pendingReply.scene, turn: s.pendingReply.turn, log: s.log.concat(s.pendingReply.scene.log)}, s.pendingReply.id);
+  const parsed = JSON.parse(req.prompt);
+  assert.equal(parsed.homeCity, promptCtx);
+  assert.match(req.system, /거처의 이름·형태·설정/u);
+  assert.doesNotMatch(parsed.homeCity, /다락/u);
+  finishScene(s, s.pendingReply.id);
+
+  // 2) 내 거처 무료 휴식 메타데이터(제목·소개·서술)에도 '다락'이 없고 커스텀 설정을 따른다.
+  const inn = homeDwellingInn(s);
+  assert.equal(inn.name, '2층짜리 연립주택');
+  assert.equal(inn.flavor, detail);
+  assert.match(inn.prose, /2층짜리 연립주택/u);
+  assert.match(inn.prose, /\{wake\}/u);
+  assert.doesNotMatch(`${inn.name} ${inn.flavor} ${inn.prose}`, /다락/u);
+
+  // 3) 집들이·귀가 이벤트 모두 커스텀 거처를 쓰고 '다락' 문구를 쓰지 않는다.
+  const hwAction = cityActions(s).find(a => a.id === 'sailport-home-housewarming-남라온');
+  assert.ok(hwAction);
+  assert.match(hwAction.label, /2층짜리 연립주택/u);
+  assert.doesNotMatch(`${hwAction.label} ${hwAction.prose} ${hwAction.receipt}`, /다락/u);
+
+  moveTo(s, 'redforge');
+  s.clock.elapsedMinutes += HOMECOMING_AWAY_MINUTES + 60;
+  moveTo(s, 'sailport');
+  const hcAction = cityActions(s).find(a => a.id === 'sailport-home-homecoming');
+  assert.ok(hcAction);
+  assert.match(hcAction.label, /2층짜리 연립주택/u);
+  assert.doesNotMatch(`${hcAction.label} ${hcAction.prose} ${hcAction.receipt}`, /다락/u);
+
+  // 4) 이웃 우편도 커스텀 거처 이름을 사용한다.
+  syncMailState(s);
+  const mail = forceRandomMail(s, 'home.landlord.roof-check');
+  const mailBody = randomLetterBody(mail);
+  const mailText = [mail.from, mail.subject, mailBody.greeting, ...mailBody.paragraphs, mailBody.closing, mailBody.signature].join(' ');
+  assert.equal(mail.vars.거처, '2층짜리 연립주택');
+  assert.ok(mailText.includes('2층짜리 연립주택'));
+  assert.doesNotMatch(mailText, /다락/u);
+
+  // 5) UI(생성·직접편집·프로필 답변·상태 수첩·장면 버튼)에 커스텀 거처와 설정이 반영된다.
+  const editHtml = playerEditor({player: s.player, mode: 'edit'});
+  assert.match(editHtml, /name="homeDwelling"/u);
+  assert.match(editHtml, /name="homeDetail"/u);
+  assert.ok(editHtml.includes('2층짜리 연립주택'));
+  assert.ok(editHtml.includes(detail));
+
+  const answersHtml = playerAnswers(s.player, 5);
+  assert.ok(answersHtml.includes('돛나루 · 2층짜리 연립주택'));
+  assert.ok(answersHtml.includes(detail));
+  assert.doesNotMatch(answersHtml, /푸른 돛 잔교 다락/u);
+
+  const notebookHtml = renderStatusNotebook(s);
+  assert.ok(notebookHtml.includes('돛나루 · 2층짜리 연립주택'));
+  assert.ok(notebookHtml.includes(detail));
+  assert.match(notebookHtml, /거처 설정 편집/u);
+  assert.doesNotMatch(notebookHtml, /푸른 돛 잔교 다락/u);
+
+  const leaveBtn = townHomeButton(s);
+  assert.ok(leaveBtn.includes('2층짜리 연립주택'));
+  assert.doesNotMatch(leaveBtn, /푸른 돛 잔교 다락/u);
+  const innBtn = townInnButton(s);
+  assert.ok(innBtn.includes('2층짜리 연립주택'));
+  assert.doesNotMatch(innBtn, /푸른 돛 잔교 다락/u);
+
+  // 6) 시트 조회 및 0턴 프롤로그 생성 요청에도 커스텀 거처 설정이 포함된다.
+  const inquiry = playerSheetInquiry('내 거처 설정 알려줘', s.player, null, s);
+  assert.ok(inquiry && inquiry.text.includes('2층짜리 연립주택') && inquiry.text.includes(detail));
+
+  const fresh = makeCharacter({homeCity: 'sailport', homeDwelling: '2층짜리 연립주택', homeDetail: detail});
+  let openingReq;
+  const stop = Error('captured');
+  await assert.rejects(generateProfileOpening(fresh, {async generate(input) { openingReq = input; throw stop; }}), err => err === stop);
+  const openingScene = JSON.parse(openingReq.prompt);
+  assert.match(openingScene.homeCity, /2층짜리 연립주택/u);
+  assert.doesNotMatch(openingScene.homeCity, /다락/u);
+});
+
+test('detail-only residence, nomad custom residence, mid-game edits, bounds, and legacy migration work cleanly', () => {
+  // 1) 거처 이름 없이 거처 설정만 적어도 기본 '다락방' 이름이 새지 않는다.
+  const detailOnly = makeCharacter({
+    homeCity: 'sumbi',
+    homeDetail: '바닷가가 보이는 2층짜리 연립주택이다.',
+  });
+  setLocation(detailOnly, 'sumbi');
+  assert.equal(homeDwellingName(detailOnly), '내 거처');
+  const ctx1 = homePromptContext(detailOnly);
+  assert.match(ctx1, /주거 도시: 숨비곶\(내 거처\)/u);
+  assert.ok(ctx1.includes('바닷가가 보이는 2층짜리 연립주택이다.'));
+  assert.doesNotMatch(ctx1, /다락/u);
+  const inn1 = homeDwellingInn(detailOnly);
+  assert.doesNotMatch(`${inn1.name} ${inn1.flavor} ${inn1.prose}`, /다락/u);
+
+  // 2) 주거 도시 없이도(떠돌이) 롤플레이 거처 이름과 설정을 넣어 AI 문맥과 시트에 반영할 수 있다.
+  const nomad = makeCharacter({
+    homeDwelling: '2층짜리 연립주택',
+    homeDetail: '외곽 골목의 조용한 벽돌집 2층.',
+  });
+  assert.equal(homeCityId(nomad), null);
+  const nomadCtx = homePromptContext(nomad);
+  assert.match(nomadCtx, /거처: 2층짜리 연립주택/u);
+  assert.match(nomadCtx, /거처 설정: 외곽 골목의 조용한 벽돌집 2층/u);
+  assert.ok(playerAnswers(nomad.player, 5).includes('2층짜리 연립주택'));
+  assert.ok(renderStatusNotebook(nomad).includes('2층짜리 연립주택'));
+
+  // 3) 플레이 중 프로필 편집으로 거처 이름·설정을 수정할 수 있고 길이 제한을 검사한다.
+  const before = structuredClone(nomad.player);
+  const editedForm = structuredClone(nomad.player);
+  editedForm.homeDwelling = '강변 2층 연립주택';
+  editedForm.homeDetail = '1층은 작업실, 2층은 주거 공간.';
+  const patch = playerEdits(before, editedForm);
+  assert.deepEqual(patch, {homeDwelling: '강변 2층 연립주택', homeDetail: '1층은 작업실, 2층은 주거 공간.'});
+  updatePlayerProfile(nomad, patch);
+  assert.equal(nomad.player.homeDwelling, '강변 2층 연립주택');
+  assert.equal(nomad.player.homeDetail, '1층은 작업실, 2층은 주거 공간.');
+  validateRecord(nomad);
+
+  assert.throws(() => updatePlayerProfile(nomad, {homeDwelling: '가'.repeat(HOME_DWELLING_MAX + 1)}), /거처 이름/u);
+  assert.throws(() => updatePlayerProfile(nomad, {homeDetail: '가'.repeat(HOME_DETAIL_MAX + 1)}), /거처 설정/u);
+
+  // 4) 구버전 세이브 복원 시 누락된 homeDwelling/homeDetail이 빈 문자열로 채워진다.
+  const legacy = structuredClone(nomad);
+  delete legacy.player.homeDwelling;
+  delete legacy.player.homeDetail;
+  const restored = restoreRecord(legacy);
+  assert.equal(restored.player.homeDwelling, '');
+  assert.equal(restored.player.homeDetail, '');
+  validateRecord(restored);
 });

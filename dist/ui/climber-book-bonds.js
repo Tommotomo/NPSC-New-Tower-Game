@@ -10,6 +10,7 @@ import {sourceSceneLink} from './scene-archive.js';
 import {affinityReading} from './affinity.js';
 import {companionView} from './views.js';
 import {fieldView} from '../game/field-kit.js';
+import {homeCitySpec, homeDwellingName} from '../game/home-city.js';
 import {partyRoster, MAX_PARTY_SIZE} from '../game/party.js';
 import {companionHealth} from '../game/party-health.js';
 import {slices, plainWords, plainText} from './climber-book-growth.js';
@@ -19,7 +20,10 @@ import {ARROW, questSettles} from './climber-book.js';
 function profile(state, model) {
   const fields = new Map(model.identity.fields.map(([id, , value]) => [id, value]));
   const facts = [model.identity.description, model.identity.gender, fields.get('bio')].filter(Boolean).join(' · ');
-  const rows = [['등반 동기', fields.get('origin'), true], ['이능', fields.get('ability')], ['칭호', fields.get('title')]]
+  const homeSpec = state ? homeCitySpec(state) : null;
+  const homeDwelling = state ? homeDwellingName(state, homeSpec) : '';
+  const homeLabel = homeSpec ? `${homeSpec.cityName} · ${homeDwelling}` : homeDwelling;
+  const rows = [['등반 동기', fields.get('origin'), true], ['이능', fields.get('ability')], ['칭호', fields.get('title')], ['거처', homeLabel]]
     .filter(([, value]) => value).map(([label, value, serif]) => `<div><dt><i class="cb-star">✦</i>${h(label)}</dt><dd${serif ? ' class="is-serif"' : ''}>${h(value)}</dd></div>`).join('');
   const record = slices(jobRecordSection(state));
   const shelf = record.pick ? record.pick('.job-record-shelf') : '';
