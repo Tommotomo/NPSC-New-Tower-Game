@@ -337,6 +337,40 @@ export const TOWN_INNS = Object.freeze({
     flavor: '지붕 있는 옛 순례자 회랑에 모기장과 숯불 화로를 피워 묵는 밀림 유적 쉼터.',
     prose: '폭포 앞 돌회랑 야영지에 자리를 펴고 시원한 물안개를 맞으며 쉬었다. 폭포 떨어지는 우렁찬 소리를 들으며 깊이 잔 뒤, 다음 날 {wake}에 맑은 밀림 아침을 맞았다.',
   }),
+  // --- 네브라 (Nevra) ---
+  kaliska: Object.freeze({
+    id: 'inn.kaliska',
+    place: 'kaliska',
+    name: '수정 등대 부유 여관',
+    price: 6,
+    flavor: '마력 차단 벽돌로 지은 조용한 방이 따로 있어 외지인이 마력 멀미 없이 푹 잘 수 있는 부유항 여관.',
+    prose: '수정 등대 부유 여관의 마력 차단 객실에 몸을 누였다. 창밖 수정 풍경이 맑게 우는 소리를 멀리 들으며 깊이 잔 뒤, 다음 날 {wake}에 개운하게 눈을 떴다.',
+  }),
+  belgora: Object.freeze({
+    id: 'inn.belgora',
+    place: 'belgora',
+    name: '구리 돔 태엽 객관',
+    price: 7,
+    flavor: '손님이 방에 들면 작은 마도 주전자가 스스로 차를 데워 내오는 벨고라 운하 곁 객관.',
+    prose: '구리 돔 태엽 객관에 여장을 풀고 따뜻한 차를 마셨다. 자정 통금으로 운하 불빛이 가라앉은 고요 속에서 푹 잔 뒤, 다음 날 {wake}에 태엽 인형들의 아침 발소리에 일어났다.',
+  }),
+  yarna: Object.freeze({
+    id: 'inn.yarna',
+    place: 'yarna',
+    name: '숲 어귀 방진 오두막',
+    price: 5,
+    flavor: '유리나무 공명음을 막기 위해 두꺼운 펠트 천을 벽에 두른 숲 가장자리 아늑한 숙소.',
+    prose: '숲 어귀 방진 오두막에 동화를 내고 공명음이 잦아든 포근한 침상에 누웠다. 유리잎 부딪는 먼 화음 속에서 잠든 뒤, 다음 날 {wake}에 아침 포자 빛과 함께 일어났다.',
+  }),
+  sorvin: Object.freeze({
+    id: 'inn.sorvin',
+    place: 'sorvin',
+    name: '무마력 고원 요양 여관',
+    price: 5,
+    hotspringFocus: true,
+    flavor: '어떤 마법 도구도 작동하지 않는 순수 나무와 돌의 집. 푹 자고 나면 마력 피로가 말끔히 가시고 집중이 맑아진다.',
+    prose: '무마력 고원 요양 여관에서 장작불 온기만 느끼며 깊은 잠에 들었다. 마력 멀미와 피로가 깨끗이 가신 몸으로 다음 날 {wake}에 상쾌하게 눈을 떴다.',
+  }),
 });
 
 const NON_BOOK_PLACES = new Set(['bokholm', 'prep', 'hall', 'gate']);

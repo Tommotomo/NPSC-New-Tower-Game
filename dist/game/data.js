@@ -318,6 +318,27 @@ export const PLACES = [
     label:'PRASAT MULA',
     description:'하얀 물보라를 뿜는 거대한 정글 폭포 옆에 아득한 옛 석조 피라미드 신전이 서 있다. 신전 꼭대기에서 자라난 거목의 뿌리가 계단과 회랑 전체를 혈관처럼 감싸 안고 있다.',
   },
+  // --- 먼 대륙: 네브라 (Nevra · 동북 마법 · 지맥 운하 · 마도 공학) ---
+  {
+    id:'kaliska', name:'칼리스카', continent:'nevra', region:'네브라 · 수정 등대 부유 항구', exits:['belgora'],
+    label:'KALISKA',
+    description:'연보랏빛 안개 낀 바다 위로 거대한 수정 등대가 빛나고, 원형 마력 고리 위에는 바닷물에 닿지 않은 채 살짝 떠 있는 선박들이 정박해 있다.',
+  },
+  {
+    id:'belgora', name:'벨고라', continent:'nevra', region:'네브라 · 구리 돔과 지맥 운하 수도', exits:['kaliska','yarna','sorvin'],
+    label:'BELGORA',
+    description:'푸른 녹이 은은하게 슨 구리 돔 지붕들 사이로 청록빛을 띠고 빛나는 액체 마력 운하가 사방으로 흐른다. 저녁이면 작은 태엽·마도 인형들이 가로등에 불을 켜고 편지를 배달한다.',
+  },
+  {
+    id:'yarna', name:'야르나', continent:'nevra', region:'네브라 · 유리나무 변이 마력림', exits:['belgora'],
+    label:'YARNA',
+    description:'지맥이 지표에 고여 숲 전체가 반투명한 수정과 유리 질감으로 변했다. 나무 사이로 맑은 물방울이 공중에 둥둥 떠다니고, 밤이면 빛나는 포자가 흩어져 어제 걸었던 오솔길을 지워 버린다.',
+  },
+  {
+    id:'sorvin', name:'소르빈', continent:'nevra', region:'네브라 · 마력 피뢰탑과 무마력 고원', exits:['belgora'],
+    label:'SORVIN',
+    description:'북동쪽 메마른 고원 위로 뾰족한 황금·황동 피뢰탑들이 숲처럼 솟아 하늘과 땅의 과잉 마력을 빨아들인다. 피뢰탑 그늘 아래 마을에는 마법이 전혀 통하지 않는 고요한 공기가 흐른다.',
+  },
 ];
 
 export { COMPANION } from './companion.js';

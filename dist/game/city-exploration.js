@@ -737,6 +737,10 @@ export function cityObjective(state) {
     case 'tamarang': return '강 위를 오르내리는 대나무 뗏목 시장';
     case 'rumanga': return '거목 수관과 덩굴 현수교 정글 마을';
     case 'prasat-mula': return '정글 폭포와 거목 뿌리에 감긴 피라미드 신전';
+    case 'kaliska': return '수정 등대와 마력 고리 부유 항구';
+    case 'belgora': return '구리 돔과 빛나는 지맥 운하의 마도 수도';
+    case 'yarna': return '투명한 유리나무와 공중 물방울의 마력림';
+    case 'sorvin': return '황금 피뢰탑과 고요한 무마력 요양 고원';
     default: return '';
   }
 }

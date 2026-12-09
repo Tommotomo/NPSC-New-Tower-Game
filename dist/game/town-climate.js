@@ -22,6 +22,12 @@ const SARAWA_JUNGLE = Object.freeze({
   warmNames: '정글 방충 수지 연고',
 });
 
+const NEVRA_MANA = Object.freeze({
+  label: '마력 과포화',
+  warmItems: Object.freeze(['item.town.lead-coat', 'item.town.mana-umbrella']),
+  warmNames: '납실 안감 외투나 마력 차단 우산',
+});
+
 export const COLD_TOWNS = Object.freeze({
   snowcrest: Object.freeze({
     label: '한기',
@@ -36,6 +42,9 @@ export const COLD_TOWNS = Object.freeze({
   nazir: MIRZAR_GLARE,
   rumanga: SARAWA_JUNGLE,
   'prasat-mula': SARAWA_JUNGLE,
+  kaliska: NEVRA_MANA,
+  belgora: NEVRA_MANA,
+  yarna: NEVRA_MANA,
   // 열꽃성 성 안(검역 관문을 지난 뒤)에서는 마스크나 검역 외투 없이 오래 머물면 열기가 오른다.
   feverbloom: Object.freeze({
     label: '열기',
@@ -78,6 +87,16 @@ export function kasbarNoonShade(state) {
   return hour >= 12 && hour < 14;
 }
 
+export function isNullMagicZone(state) {
+  return state?.place === 'sorvin';
+}
+
+export function belgoraManaCurfew(state) {
+  if (state?.place !== 'belgora' || !state?.clock) return false;
+  const {hour} = worldTime(state);
+  return hour >= 0 && hour < 5;
+}
+
 export const BELL_SILENCE_TOWNS = Object.freeze({
   snowcrest: Object.freeze({minutes: 10, from: 5, to: 22}),
 });
@@ -118,6 +137,9 @@ export function localSceneRule(state) {
   if (cold && state.place === 'feverbloom') rules.push(cold.warm
     ? '등반자는 약초 마스크나 검역 외투를 갖추고 성 안을 걷는다.'
     : '등반자는 마스크 없이 성 안에 있어 머리가 무겁고 열기가 오른다.');
+  else if (cold && ['kaliska', 'belgora', 'yarna'].includes(state?.place)) rules.push(cold.warm
+    ? '네브라의 짙은 지맥 안개에 마력이 가득하다. 등반자는 납실 안감 외투나 마력 차단 우산으로 마력 멀미를 막는다.'
+    : '네브라의 짙은 지맥 안개에 마력이 가득하다. 등반자는 차단 장비가 없어 관자놀이가 지끈거리는 마력 멀미를 느낀다.');
   else if (cold && (state?.place === 'rumanga' || state?.place === 'prasat-mula')) rules.push(cold.warm
     ? '울창한 원시 정글의 습기와 독초 기운이 짙다. 등반자는 방충 수지 연고를 발라 숲의 피로를 막는다.'
     : '울창한 원시 정글의 습기와 독초 기운이 짙다. 등반자는 방충 연고가 없어 습기와 벌레에 금세 지친다.');
@@ -148,5 +170,7 @@ export function localSceneRule(state) {
       : '지금 사라와는 건기다. 강폭이 차분히 줄어 타마랑 뗏목 시장이 하류 포구 곁에 닻을 내리고 있다.');
   }
   if (state?.place === 'rumanga') rules.push('루망가에서는 해가 지면 땅으로 내려가는 밧줄 사다리를 모두 걷어 올리고 거목 위 현수교로만 오간다.');
+  if (belgoraManaCurfew(state)) rules.push('지금은 벨고라의 심야 운하 통금 시각(00:00~05:00)이다. 지맥 운하가 짙은 보라색으로 가라앉아 개인 마법 사용을 멈추고 조용히 밤을 보낸다.');
+  if (isNullMagicZone(state)) rules.push('소르빈은 거대 피뢰탑이 과잉 마력을 모두 빨아들이는 무마력 구역이다. 이곳에서는 마법 도구와 이능이 작동하지 않지만, 머리가 맑아지고 마력 피로가 씻긴다.');
   return rules.length ? rules.join(' ') : null;
 }

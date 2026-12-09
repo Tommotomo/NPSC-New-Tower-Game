@@ -577,6 +577,28 @@ const tradeWaterfallJade = localItem('trade-waterfalljade','폭포 비취 부적
 const tradeAgarwood = localItem('trade-agarwood','정글 침향 나무 조각',14,'재료','식물·약재',
   '수백 년 묵은 밀림 고목에 수지가 굳어 깊은 향을 내는 최고급 향목 조각.',{originPlace:'prasat-mula',giftBonus:4});
 
+// --- Overseas Specialties: Nevra (네브라 · 기존 본대륙과 0% 중복) ---
+const leadCoat = localItem('lead-coat','납실 안감 외투',8,'도구','현장 도구',
+  '안감에 얇은 납실을 엮어 넣은 칼리스카 항구 외투. 지니고 있으면 네브라의 마력 과포화 피로를 막는다.');
+const manaUmbrella = localItem('mana-umbrella','마력 차단 우산',6,'도구','현장 도구',
+  '마력 안개와 빗물을 튕겨 내는 구리살 우산. 네브라의 마력 과포화 피로를 막아 준다.');
+const tradeFloatPendulum = localItem('trade-floatpendulum','부유석 진자 목걸이',11,'기념품','선물·기념품',
+  '손바닥 위에서 미세하게 허공을 맴도는 칼리스카 부유 수정 펜던트.',{originPlace:'kaliska',giftBonus:4});
+const tradeManaBrooch = localItem('trade-manabrooch','마력 농도 변색 브로치',10,'도구','신호·탐사',
+  '주변 지맥 농도에 따라 연청색에서 자줏빛으로 색이 바뀌는 칼리스카 항구 장신구.',{originPlace:'kaliska',giftBonus:4});
+const tradeLeyHourglass = localItem('trade-leyhourglass','태엽 지맥 모래시계',13,'기념품','선물·기념품',
+  '빛나는 청록빛 액체 마력 모래가 태엽 박자에 맞춰 거꾸로도 흐르는 벨고라 구리 모래시계.',{originPlace:'belgora',giftBonus:4});
+const tradeGlowInk = localItem('trade-glowink','자체 발광 마도 잉크병',10,'재료','조사·기록용',
+  '어두운 밤에도 글씨가 은은한 청록빛을 띠는 벨고라 마도 필기용 잉크.',{originPlace:'belgora',giftBonus:3});
+const tradeGlassLeafMobile = localItem('trade-glassleafmobile','유리나무 잎 모빌',12,'기념품','선물·기념품',
+  '야르나 마력림에서 투명하게 결정화된 나뭇잎이 스칠 때마다 맑은 화음을 내는 장식.',{originPlace:'yarna',giftBonus:4});
+const tradeDewDropCandy = localItem('trade-dewdropcandy','부유 이슬 설탕구슬',8,'식료품','보존식·간식',
+  '야르나 마력림의 공중 물방울을 결정화해 입안에서 톡 터지는 사탕. MP 8 회복.',{originPlace:'yarna',effect:{resource:'mp',amount:8},giftBonus:3});
+const tradeGroundingBangle = localItem('trade-groundingbangle','접지 황동 정전기 팔찌',9,'기념품','선물·기념품',
+  '마력 멀미와 정전기를 가라앉히는 소르빈 고원 장인의 황동 세공 팔찌.',{originPlace:'sorvin',giftBonus:3});
+const tradeFulgurite = localItem('trade-fulgurite','번개 유리 조각',12,'기념품','선물·기념품',
+  '소르빈 피뢰탑 방전이 고원 모래를 녹여 만든 가지 모양의 천연 풀구라이트 결정.',{originPlace:'sorvin',giftBonus:4});
+
 // --- Existing Tool Offers ---
 const bell = offer('item.field.bell',4);
 const hammer = offer('item.field.hammer',5);
@@ -1202,6 +1224,39 @@ const townStores = {
       [tradeWaterfallJade,tradeAgarwood],
       [catalogOffer('item.elixir.astral'),catalogOffer('item.manual.WIS')]),
   ],
+  // --- 네브라 (Nevra) ---
+  kaliska:[
+    general('칼리스카 부유 부두 보급소',
+      [leadCoat,manaUmbrella,health,mana,repairKit,copperWire,signalFlare],
+      [tradeManaBrooch,waterproofWax,chamomileTea,tradeFloatPendulum]),
+    special('수정 등대 부유 공방',
+      [tradeFloatPendulum,tradeManaBrooch],
+      [catalogOffer('item.manual.INT'),catalogOffer('item.manual.LUK')]),
+  ],
+  belgora:[
+    general('벨고라 운하 태엽 잡화점',
+      [leadCoat,manaUmbrella,health,mana,pureWater,copperWire,herbPack],
+      [tradeGlowInk,chamomileTea,sugarDrop,tradeLeyHourglass]),
+    special('구리 돔 마도 공학관',
+      [tradeLeyHourglass,tradeGlowInk],
+      [catalogOffer('item.elixir.astral'),catalogOffer('item.manual.INT'),catalogOffer('item.manual.WIS')]),
+  ],
+  yarna:[
+    general('야르나 숲 어귀 채집소',
+      [leadCoat,manaUmbrella,health,mana,herbBundle,signalFlare],
+      [tradeDewDropCandy,tradeGlassLeafMobile,honeyFruit]),
+    special('유리나무 공명 공예방',
+      [tradeGlassLeafMobile,tradeDewDropCandy],
+      [catalogOffer('item.gift.star-lantern'),catalogOffer('item.manual.WIS')]),
+  ],
+  sorvin:[
+    general('소르빈 무마력 고원 장터',
+      [leadCoat,health,mana,warmStew,barleyRation,herbPack],
+      [tradeGroundingBangle,tradeFulgurite,bandage]),
+    special('피뢰탑 접지 황동 공방',
+      [tradeGroundingBangle,tradeFulgurite],
+      [catalogOffer('item.elixir.vitality'),catalogOffer('item.manual.VIT')]),
+  ],
 };
 
 // All real weapon families and qualities are available from the first day.
@@ -1274,6 +1329,10 @@ export const townLocalExtras = {
   tamarang: {merchant: '타마랑 뗏목 수상 잡화배', offers: [tradeRattanBasket, tradeDriedMango]},
   rumanga: {merchant: '루망가 거목 현수교 매대', offers: [tradeRawRubber, tradeWildCacao]},
   'prasat-mula': {merchant: '프라사트 물라 회랑 보급소', offers: [tradeWaterfallJade, tradeAgarwood]},
+  kaliska: {merchant: '칼리스카 부유 부두 보급소', offers: [tradeFloatPendulum, tradeManaBrooch]},
+  belgora: {merchant: '벨고라 운하 태엽 잡화점', offers: [tradeLeyHourglass, tradeGlowInk]},
+  yarna: {merchant: '야르나 숲 어귀 채집소', offers: [tradeGlassLeafMobile, tradeDewDropCandy]},
+  sorvin: {merchant: '소르빈 무마력 고원 장터', offers: [tradeGroundingBangle, tradeFulgurite]},
 };
 
 // 텃밭 씨앗 수급처: 마을마다 서로 다른 씨앗 한 가지를 늘 판다. 탑에서 가까운 마을일수록 낮은 구역의 씨앗이다.

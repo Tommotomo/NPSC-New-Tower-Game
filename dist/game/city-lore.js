@@ -129,6 +129,14 @@ const subjects = {
   'sacred-resin-tree':['거목 수지','오래된 나무'],
   'root-temple':['뿌리 신전','프라사트 물라','스무 갈래 부조'],
   'root-cutting-dispute':['나무뿌리','고고학자'],
+  'mana-coat-welcome':['납실 안감','차단 우산','수정 풍경','칼리스카','마력 멀미'],
+  'skyraft-dock-split':['부유력','비행 뗏목'],
+  'clockwork-names':['태엽 인형','지맥 운하','벨고라','운하 통금'],
+  'doll-retirement':['마력 전송관','우편 인형'],
+  'bell-thread-woods':['유리나무','야르나','방울 실','마력림'],
+  'crystal-overreach':['변이 범위','채굴단'],
+  'mana-rest-plateau':['피뢰탑','소르빈','무마력','번개 종','서남쪽'],
+  'discharge-dump':['방전 하치장','잉여 마력'],
 };
 
 // Two setting paragraphs also describe how a newcomer might later solve a
