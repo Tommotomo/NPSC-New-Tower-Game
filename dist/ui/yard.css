@@ -100,7 +100,7 @@ html[data-theme="day"] .yard-window {
 }
 .yard-window > .cat-window.yard-room { display: flex; flex-wrap: nowrap; gap: 0; padding: 0; }
 .yard-tabs {
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
   border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); background: var(--bg-input, #fff);
 }
 .yard-tab {
@@ -644,3 +644,73 @@ html[data-theme="day"] .yard-window {
 .yard-home select { min-height: 26px; max-width: 180px; font: inherit; }
 .yard-home-check input { margin: 0; }
 .yard-home-note { flex: 1 1 220px; opacity: .72; }
+
+/* ---------------------------------------------------------------- 주방 (ui/kitchen.js)
+   픽셀 규칙: 원본 36px 아이콘은 36px(.x1) · 72px(.x2)로만. 상자 크기는 고정 px, 가운데 맞춤은 정수 여백.
+   아이콘 위로 쌓이는 글줄은 line-height를 정수 px로 두어 아이콘이 반픽셀 좌표에 놓이지 않게 한다. */
+.kx-px { display: block; flex: none; image-rendering: pixelated; }
+.kx-px.x1 { width: 36px; height: 36px; }
+.kx-px.x2 { width: 72px; height: 72px; }
+.kx-root .yard-pane .kx-scene .cat-nest-scroll { justify-content: flex-start; padding-inline-start: round(down, calc((100% - 552px) / 2), 1px); box-sizing: border-box; }
+.kx-root .yard-pane .kx-scene .cat-nest-stage { background-color: #6b4a32; }
+.kx-root .yard-head, .kx-root .yard-head * { line-height: 20px; }
+.kx-root .yard-zone-grid > button { box-sizing: border-box; height: 46px; }
+.kx-root .yard-zone-grid > button * { line-height: 16px; }
+.kx-root .yard-card, .kx-root .yard-card * { line-height: 18px !important; }
+.kx-root .yard-needs > span { box-sizing: border-box; height: 20px; }
+.kx-root .cat-btn > span, .kx-root .cat-btn > small { line-height: 14px !important; }
+.kx-root .kx-use *, .kx-root .yard-bench * { line-height: 18px; }
+.kx-kinds { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+
+/* 바닥 표지: 화덕 · 조리대 · 식탁을 가리지 않게 그 아래 바닥에 둔다. 위쪽 세모가 가리키는 물건. */
+.kx-floor { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 2px 6px 3px; background: rgba(18, 14, 11, .8); border: 1px solid #6a5847; border-radius: 2px; color: #f3e6cc; pointer-events: none; z-index: 2; }
+.kx-floor::before { content: ""; position: absolute; left: var(--kx-arrow, 50%); top: -6px; margin-left: -5px; border: 5px solid transparent; border-top: 0; border-bottom: 5px solid #6a5847; }
+.kx-floor b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 700; color: #f3e6cc; }
+.kx-floor small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 14px; color: #d9ccb6; }
+.kx-floor[data-on="true"] { border-color: var(--d3-em, #ff6e20); }
+.kx-floor[data-on="true"]::before { border-bottom-color: var(--d3-em, #ff6e20); }
+.kx-floor[data-on="true"] b { color: var(--d3-em-hi, #ff8a45); }
+
+/* 식탁: 72px 그림 타일. 그림 · 이름 · 개수 자리를 고정해 겹치지 않는다. */
+.kx-table { display: grid; grid-template-columns: repeat(auto-fill, 84px); gap: 8px; justify-content: start; }
+.kx-tile { position: relative; box-sizing: border-box; width: 84px; height: 112px; padding: 0; border: 1px solid var(--d3-ls, #3a2e25); background: rgba(255, 255, 255, .02); color: inherit; font: inherit; cursor: pointer; }
+.kx-tile[aria-pressed="true"] { border-color: var(--d3-em, #ff6e20); background: rgba(255, 110, 32, .1); }
+.kx-tile .kx-px { position: absolute; left: 5px; top: 6px; }
+.kx-tile small { position: absolute; left: 2px; right: 2px; top: 84px; font-size: 11.5px; line-height: 13px; text-align: center; word-break: keep-all; color: #d9ccb6; }
+.kx-count { position: absolute; right: 3px; top: 3px; z-index: 1; padding: 0 4px; font-size: 11px; line-height: 14px; color: #f3e6cc; background: rgba(0, 0, 0, .55); }
+.kx-use { margin-top: 2px; padding: 10px 12px; border: 1px solid var(--d3-ls, #3a2e25); background: rgba(0, 0, 0, .18); display: grid; grid-template-columns: 72px 1fr; gap: 4px 12px; align-items: start; }
+.kx-use > .kx-px { grid-row: span 3; }
+.kx-use b { font-size: 15px; }
+.kx-line { font-size: 12.5px; color: #d9ccb6; }
+.kx-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.kx-gift { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
+.kx-gift-label { color: #d9ccb6; margin-right: 4px; }
+
+/* 장보기 */
+.kx-pantry { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.kx-pantry-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 4px 6px 4px 4px; border: 1px solid var(--d3-ls, #3a2e25); }
+.kx-pantry-name { display: flex; flex-direction: column; min-width: 0; }
+.kx-pantry-name b { font-size: 12.5px; line-height: 18px; }
+.kx-pantry-name small { font-size: 11px; line-height: 16px; color: #b9ab90; }
+
+/* 아이콘 상자 48px = 36px 아이콘 + 6px 여백 */
+.kx-cardico { display: block; flex: none; box-sizing: content-box; width: 36px; height: 36px; padding: 6px; border: 0; background: var(--d3-g2, #eef1f4); align-self: start; cursor: pointer; }
+
+/* 화덕 */
+.kx-stoves { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.kx-stove { display: grid; grid-template-columns: 74px 1fr auto; gap: 4px 12px; align-items: center; }
+.kx-pot { grid-row: span 2; box-sizing: border-box; width: 74px; height: 74px; border: 1px solid #cbbfa6; background: rgba(0, 0, 0, .06); }
+.kx-pot.is-empty { border-style: dashed; border-color: #b9ab90; background: none; }
+.kx-stove > b { font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kx-stove-sub { grid-column: 2 / 4; display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.kx-bar { flex: 1; height: 6px; background: #d6cbb3; position: relative; }
+.kx-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: #c2500f; }
+
+/* 요리 수첩 카드 */
+.kx-card-open { border-color: var(--d3-em, #ff6e20) !important; }
+.kx-effects { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 4px; font-size: 12.5px; }
+.kx-effects b { font-weight: 600; margin-right: 6px; display: inline-block; min-width: 40px; color: #e9b98a; }
+.kx-card-act { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.kx-qty { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.kx-qty button { width: 24px; height: 24px; padding: 0; border: 1px solid var(--d3-ls, #3a2e25); background: transparent; color: inherit; cursor: pointer; }
+.kx-qty button:disabled { opacity: .4; cursor: default; }

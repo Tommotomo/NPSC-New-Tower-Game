@@ -1,11 +1,11 @@
-// 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 목장 · 연구실 탭으로 나눈다.
+// 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 목장 · 주방 · 연구실 탭으로 나눈다.
 // A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
 import {escapeHTML as h} from './shared.js';
 import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
 import {catDuties,catNestState,catRoster,CAT_FAMILIES,DUTY_TEXT,josa} from '../game/cats.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {
-  fetchState,gardenPlots,gardenReadyCount,labBench,labBlock,labDoneCount,labOpen,labProjects,seedBag,tendingRemotely,yardBlock,yardHome,yardLog,yardNextExpand,yardOpen,
+  fetchState,gardenPlots,gardenReadyCount,LAB_RESEARCH_TOTAL,labBench,labBlock,labDoneCount,labOpen,labProjects,seedBag,tendingRemotely,yardBlock,yardHome,yardLog,yardNextExpand,yardOpen,
 } from '../game/yard.js';
 import {listPartyNames} from '../game/party.js';
 import {craftRecipesView} from '../game/field-crafting.js';
@@ -15,6 +15,9 @@ import {RANCH_OPEN_FLOOR} from '../game/ranch-data.js';
 import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
 import {ranchView,syncRanchStage} from './ranch.js';
 import {pickLabTarget,planLabPath} from './yard-people-core.js';
+import {kitchenView} from './kitchen.js';
+import {kitchenReadyCount} from '../game/kitchen.js';
+import {isKitchenIcon} from '../game/kitchen-data.js';
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
@@ -73,7 +76,7 @@ function cropSprite(crop,stage,className='') {
 
 // 상단 메뉴 배지: 거둘 칸이 있으면 그 수.
 export function yardNavBadge(state) {
-  const ready=yardOpen(state) ? gardenReadyCount(state)+ranchReadyCount(state)+(labOpen(state) && labBench(state)?.done ? 1 : 0) : 0;
+  const ready=yardOpen(state) ? gardenReadyCount(state)+ranchReadyCount(state)+kitchenReadyCount(state)+(labOpen(state) && labBench(state)?.done ? 1 : 0) : 0;
   // 의뢰·보급 버튼과 같은 네모 두 자리 배지.
   return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="yard:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="yard" data-d3-kind="roll" data-d3-value="${ready}" aria-label="뒤뜰에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
 }
@@ -86,12 +89,15 @@ function tabs(state,tab) {
   const owned=species=>rows.filter(row=>row.owned && row.species===species).length;
   const ranchChip=!rOpen ? chip('잠김') : ranchReady ? chip('할 일 '+ranchReady,'point') : '';
   const labChip=!lab ? chip('잠김') : bench ? (bench.done ? chip('완료','point') : chip(Math.round(bench.progress*100)+'%')) : '';
+  const kReady=kitchenReadyCount(state);
+  const kitchenChip=kReady ? chip('완료 '+kReady,'point') : '';
   const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}>${label}${badge}</button>`;
   return `<div class="yard-tabs" role="tablist" aria-label="뒤뜰">
     ${item('cats','고양이 방',chip(String(owned('cat'))))}
     ${item('dogs','강아지 방',chip(String(owned('dog'))))}
     ${item('garden','텃밭',ready ? chip(String(ready),'point') : '',ready ? ' title="거둘 칸 '+ready+'개"' : '')}
     ${item('ranch','목장',ranchChip,rOpen ? '' : ` title="${RANCH_OPEN_FLOOR}층을 공략하면 열린다"`)}
+    ${item('kitchen','주방',kitchenChip)}
     ${item('lab','연구실',labChip,lab ? '' : ` title="${YARD_LAB_FLOOR}층을 공략하면 열린다"`)}
   </div>`;
 }
@@ -523,6 +529,11 @@ function resultLine(item) {
   return item.baseStats ? statLine(item.baseStats) : item.description.split('. ').slice(1).join('. ').replace(/ 연구실에서.*$/u,'') || item.description;
 }
 
+// 원본 16px 아이콘은 32px(2배), 뒤뜰 원본 시트 36px 아이콘은 36px(1배). 상자는 둘 다 48px.
+const cardIcon = src=>isKitchenIcon(src)
+  ? `<img class="yard-card-ico is-36" src="${h(src)}" width="36" height="36" alt="" draggable="false">`
+  : `<img class="yard-card-ico" src="${h(src)}" width="32" height="32" alt="" draggable="false">`;
+
 const KIND_LABEL = {tool:'도구',supply:'소지품',weapon:'무기',gear:'방어구',artifact:'아티팩트',dish:'조리'};
 
 // 오른쪽 위 양피지 카드: 지금 연구대에 올린 과제.
@@ -558,7 +569,7 @@ function projectCard(state,row,recipes,block) {
   }
   const owned=state.items?.[project.result.id] || 0;
   return `<li class="yard-card" data-kind="${h(project.kind)}" data-state="${row.done ? 'done' : row.active ? 'active' : 'idle'}">
-    <img class="yard-card-ico" src="${h(resolveItemIcon(project.result))}" width="32" height="32" alt="" draggable="false">
+    ${cardIcon(resolveItemIcon(project.result))}
     <div class="yard-card-body">
       <div class="yard-card-top"><span class="yard-kind" data-kind="${h(project.kind)}">${h(row.kind)}</span><b>${h(project.result.name)}</b>${owned ? `<span class="yard-own">보유 ${owned}</span>` : ''}</div>
       <small>${h(resultLine(project.result))}</small>
@@ -612,7 +623,7 @@ function labView(state,zonePick,filterPick='all') {
   }).join('');
   const zoneName=group[0]?.project.zoneName || '';
   return `<div class="yard-room yard-lab">
-    <div class="yard-status">${chip('완료 '+done+' / '+LAB_PROJECTS.length)}${canStart ? chip('연구 가능 '+canStart,'ok') : ''}<span class="yard-status-gap"></span><span class="yard-status-muted">동화 <b>${state.field?.coins ?? 0}</b>닢</span></div>
+    <div class="yard-status">${chip('완료 '+done+' / '+LAB_RESEARCH_TOTAL)}${canStart ? chip('연구 가능 '+canStart,'ok') : ''}<span class="yard-status-gap"></span><span class="yard-status-muted">동화 <b>${state.field?.coins ?? 0}</b>닢</span></div>
     <div class="yard-pane is-pet-layout is-lab-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
       <div class="yard-pet-left">
@@ -660,10 +671,11 @@ function homeBar(state) {
   </div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',labFilter='all',ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null}={}) {
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',labFilter='all',ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={}}={}) {
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const body=tab==='garden' ? gardenView(state,plot,gardenSub)
     : tab==='ranch' ? ranchView(state,{sub:ranchSub,codexSpecies:ranchCodex,pickedPets:ranchPicked,facility:ranchFacility,selected:ranchSelected})
+      : tab==='kitchen' ? kitchenView(state,kitchen)
       : tab==='lab' ? labView(state,zone,labFilter)
         : catWindowView(state,{selected,tab:list,species:tab==='dogs' ? 'dog' : 'cat',more,sub:catSub});
   return `<div class="yard-window">${tabs(state,tab)}${body}${homeBar(state)}</div>`;

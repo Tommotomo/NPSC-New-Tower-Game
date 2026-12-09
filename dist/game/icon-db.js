@@ -1,6 +1,7 @@
 // Image DB folder-based icon resolver for NPSC Tower Game.
 // Every path maps to a verified PNG synced from model/02_asset_seed.sql into ./assets/icon-db/<folder>/.
 
+import {KITCHEN_ICON_BY_ITEM} from './kitchen-data.js';
 import {weaponStockIcon} from './weapon-stock-art.js';
 import {MANA_STONE_ICON_ENTRIES} from './mana-stones.js';
 
@@ -722,6 +723,9 @@ export function resolveItemIconEntry(input = {}) {
 }
 
 function computeItemIconEntry(f) {
+  // 뒤뜰 원본 시트(36px)를 쓰는 주방 · 연구실 아이템은 id로 정해 둔 칸을 쓴다.
+  const kitchenIcon = f.id && KITCHEN_ICON_BY_ITEM.get(f.id);
+  if (kitchenIcon) return {folder: 'kitchen', icon: kitchenIcon, rule: 'kitchen-id'};
   const seed = f.name || f.id || f.subcategory || f.category;
 
   // Catalog weapons carry a verified family/quality image through shops, bags,

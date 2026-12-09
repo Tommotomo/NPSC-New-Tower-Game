@@ -6,6 +6,7 @@
 //   fetchDay 물어오기 고양이가 마지막으로 씨앗을 물어 온 게임 날짜
 //   log      뒤뜰 일지(최근 20줄)
 //   lab      연구실 {task:null|{id,at,ready}, done:[연구 id]}
+//   kitchen  주방 {v,stoves,meal} (kitchen.js). 처음 주방을 쓸 때 생긴다
 //   home     함께 사는 사람 {mate:동거인 이름|null, solo:동거인이 없어도 내 캐릭터가 돌아다니는지}. 없으면 둘 다 꺼진 것으로 본다
 // 창의 버튼은 턴과 게임 시간을 쓰지 않는다. 탑 밖(0층과 도시)에서만 돌본다.
 import {GARDEN_CROPS,gardenCropBySeed,SEASON_MINUTES,WATER_MINUTES,YARD_EXPAND_BASE,YARD_EXPAND_LEVEL,YARD_EXPAND_STEP,YARD_LAB_FLOOR,YARD_MAX_PLOTS,YARD_PLOTS,zoneSeed} from './yard-data.js';
@@ -16,6 +17,7 @@ import {getCharacterLevel} from './character-progression.js';
 import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
 import {LAB_KIND_LABEL,LAB_PROJECTS,labProjectById,labResearched} from './lab-data.js';
 import {initialRanch,restoreRanch,validRanch} from './ranch.js';
+import {validKitchen} from './kitchen-meal.js';
 
 export {GARDEN_CROPS,gardenCropBySeed,YARD_PLOTS} from './yard-data.js';
 
@@ -78,6 +80,7 @@ export function validYard(y) {
   if (!(Array.isArray(y.log) && y.log.length<=LOG_LIMIT && y.log.every(line=>typeof line==='string' && line.length<=240))) return false;
   if (y.lab!==undefined && !validLab(y.lab)) return false;
   if (y.home!==undefined && !validHome(y.home)) return false;
+  if (y.kitchen!==undefined && !validKitchen(y.kitchen)) return false;
   return y.ranch===undefined || validRanch(y.ranch);
 }
 
@@ -378,7 +381,8 @@ export function labBench(state) {
 export function labProjects(state) {
   const top=state.tower?.highestFloor ?? 0, l=lab(state), coins=state.field?.coins ?? 0;
   const busy=l?.task && nowMinutes(state)<l.task.ready;
-  return LAB_PROJECTS.filter(project=>project.startFloor<=Math.max(1,top)).map(project=>{
+  // 조리 과제는 주방으로 옮겼다(KITCHEN-PLAN.md). 연구대에 이미 올린 조리 과제만 끝까지 보인다.
+  return LAB_PROJECTS.filter(project=>project.startFloor<=Math.max(1,top) && (project.kind!=='dish' || l?.task?.id===project.id)).map(project=>{
     const needs=project.needs.map(need=>({name:need.name,ok:owned(state,need.ids)}));
     const done=labResearched(state,project.id);
     const active=l?.task?.id===project.id && !done;
@@ -388,8 +392,9 @@ export function labProjects(state) {
   });
 }
 
+export const LAB_RESEARCH_TOTAL = LAB_PROJECTS.filter(project=>project.kind!=='dish').length;
 export function labDoneCount(state) {
-  return LAB_PROJECTS.filter(project=>labResearched(state,project.id)).length;
+  return LAB_PROJECTS.filter(project=>project.kind!=='dish' && labResearched(state,project.id)).length;
 }
 
 export function startResearch(state,id) {

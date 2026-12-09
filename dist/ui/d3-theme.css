@@ -2273,6 +2273,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-bench b { line-height:28px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :is(.yard-foot,.yard-head) { line-height:20px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card .cat-btn>:is(span,small) { line-height:14px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-ico.is-36 { width:36px; height:36px; padding:6px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-body { display:flex; flex-direction:column; gap:4px; min-width:0; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-top>b { font-family:var(--d3-ui); font-size:13.5px; font-weight:700; color:var(--d3-t1); }
@@ -3656,7 +3657,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster-depth-k { font-siz
    ----------------------------------------------------------------------------- */
 /* 5열 1줄 탭 바: 창 폭을 다섯으로 똑같이 나눈다. 고른 탭은 주황 밑줄 + 한 단계 밝은 바탕. */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs {
-  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; height:auto; min-height:0; margin:0 -24px; padding:0;
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; height:auto; min-height:0; margin:0 -24px; padding:0;
   border:0; border-bottom:1px solid var(--d3-ln); background:var(--d3-deep); overflow:visible;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tab {

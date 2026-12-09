@@ -5,6 +5,7 @@ import {statBand} from './expedition-stats.js';
 import {worldWeather} from './world-clock.js';
 import {catPassageRelief} from './cats.js';
 import {homePassageRelief} from './home-city.js';
+import {mealPassageRelief} from './kitchen-meal.js';
 import {isManaStoneId} from './mana-stones.js';
 
 const entry = (id,name,category,subcategory,description)=>({id:'item.npc.'+id,name,category,subcategory,description});
@@ -112,6 +113,7 @@ export function recordNpcFloorPassage(s,floor) {
   const exposure=floorExposure(s,f);
   const catNote=catPassageRelief(s,exposure);
   const homeNote=homePassageRelief(s,exposure);
+  const mealNote=mealPassageRelief(s,exposure);
   t.environmentFloor=exposure.environmentFloor;
   t.hazardFloor=exposure.hazardFloor ?? t.hazardFloor;
   t.fatigue=Math.min(5,(t.fatigue || 0)+exposure.fatigue);
@@ -122,7 +124,7 @@ export function recordNpcFloorPassage(s,floor) {
     if (t.brace === id) t.brace=null;
     else t.wear[id]=Math.min(3,(t.wear[id] || 0)+1);
   }
-  return [catNote,homeNote].filter(Boolean).join(' · ') || null;
+  return [catNote,homeNote,mealNote].filter(Boolean).join(' · ') || null;
 }
 export function npcReturnShortcut(s) {
   return seen(s,'route-home').some(line=>line.place===s.place);

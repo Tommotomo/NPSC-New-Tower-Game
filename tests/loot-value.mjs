@@ -45,7 +45,7 @@ test('a climber past floor 70 sees lab armour and an artifact for every zone rea
   state.tower.highestFloor = 71;
   const rows = labProjects(state);
   const zones = [...new Set(rows.map(row => row.project.zoneId))];
-  assert.deepEqual(zones, ['Z01', 'Z02', 'Z03', 'Z04', 'Z05', 'Z06', 'Z07', 'Z08', 'cook']);
+  assert.deepEqual(zones, ['Z01', 'Z02', 'Z03', 'Z04', 'Z05', 'Z06', 'Z07', 'Z08'], 'cooking lives in the kitchen tab');
   const z8 = rows.filter(row => row.project.zoneId === 'Z08');
   assert.deepEqual(z8.map(row => row.project.result.name), ['푸른 겨울털 방한복', '마지막 어금니 목걸이']);
   assert.match(z8[0].blocked, /푸른 겨울털 본보기가 필요해/u);

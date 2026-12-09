@@ -101,6 +101,8 @@ import {catItems} from './cat-data.js';
 import {yardItems} from './yard-data.js';
 import {ranchItems} from './ranch-data.js';
 import {labItems} from './lab-data.js';
+import {kitchenItems} from './kitchen-data.js';
+import {eatKitchenDish,kitchenDishUse} from './kitchen.js';
 import {bossCraftItems,bossItemUse,useBossItem} from './boss-relics.js';
 import {BOND_STORIES} from './bond-stories.js';
 import {BOND_CHAPTERS} from './bond-chapters.js';
@@ -119,7 +121,7 @@ const prefix = 'item.field.';
 export const MAX_DAILY_SPECIALTY_BUY = 5;
 const dungeonItems = [...dungeonGoods,dungeonKnot];
 const dungeonItemIds = new Set(dungeonItems.map(item=>item.id));
-const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS];
+const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS];
 const towerItemsById = new Map(towerBagItems.map(item=>[item.id,item]));
 function decorateItem(item) {
   const meta = itemCategoryMeta(item);
@@ -253,7 +255,7 @@ const cleanText = (value, max) => typeof value === 'string'
   ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, max)
   : '';
 const normKey = value => cleanText(value, 80).replace(/\s+/gu, '').toLowerCase();
-const reservedRewardKeys = new Set([...workshopItems,...floorCraftItems,...bossCraftItems,...dungeonItems,...specialRoomItems,...yardItems,...labItems,...MANA_STONES].flatMap(item=>[normKey(item.id),normKey(item.name)]));
+const reservedRewardKeys = new Set([...workshopItems,...floorCraftItems,...bossCraftItems,...dungeonItems,...specialRoomItems,...yardItems,...labItems,...kitchenItems,...MANA_STONES].flatMap(item=>[normKey(item.id),normKey(item.name)]));
 
 export function dynamicItemIcon(category, subcategory = '', item = null) {
   if (category && typeof category === 'object') return resolveItemIcon(category);
@@ -771,10 +773,11 @@ function computeFieldView(s) {
       bag.push(supply);
       continue;
     }
-    const specUse = specialtyItemUse(s, item);
-    const util = !specUse ? utilityItemUse(s, item) : null;
-    const potion = !specUse && !util ? (item.effect || townItemsById.get(item.id)?.effect) : null;
-    const use = specUse || util || (potion ? recoveryAction(s,potion) : expeditionUse(s,item) || npcItemUse(s,item) || bossItemUse(s,item));
+    const kitchenUse = kitchenDishUse(s, item);
+    const specUse = !kitchenUse ? specialtyItemUse(s, item) : null;
+    const util = !kitchenUse && !specUse ? utilityItemUse(s, item) : null;
+    const potion = !kitchenUse && !specUse && !util ? (item.effect || townItemsById.get(item.id)?.effect) : null;
+    const use = kitchenUse || specUse || util || (potion ? recoveryAction(s,potion) : expeditionUse(s,item) || npcItemUse(s,item) || bossItemUse(s,item));
     const decorated = decorateItem({...item,quantity:s.items[item.id],action:use && !use.choices ? 'use' : null,
       actionLabel:use?.label,choices:use?.choices,blocked:pending || use?.blocked || ''});
     decorated.icon = resolveItemIcon(decorated);
@@ -1338,10 +1341,13 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
   } else if (type === 'use' && towerItemsById.has(id)) {
     const item = towerItemsById.get(id);
     if (!(s.items[id] > 0)) throw Error('가방에 없는 물품이야.');
-    const specUse = specialtyItemUse(s, item);
-    const util = !specUse ? utilityItemUse(s, item) : null;
-    const potion = !specUse && !util ? (item.effect || townItemsById.get(id)?.effect) : null;
-    if (specUse) {
+    const kitchenUse = kitchenDishUse(s, item);
+    const specUse = !kitchenUse ? specialtyItemUse(s, item) : null;
+    const util = !kitchenUse && !specUse ? utilityItemUse(s, item) : null;
+    const potion = !kitchenUse && !specUse && !util ? (item.effect || townItemsById.get(id)?.effect) : null;
+    if (kitchenUse) {
+      message = eatKitchenDish(s, item).text;
+    } else if (specUse) {
       const {text, ...details} = useSpecialtyItem(s, item);
       message = text;
       extra = details;

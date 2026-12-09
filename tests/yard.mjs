@@ -457,7 +457,7 @@ test('the lab opens after floor 20 and only outside the tower',async()=>{
   assert.deepEqual(loaded.tower.yard.lab,{task:null,done:[]});
   const {backyardWindowView}=await import('../dist/ui/yard.js');
   const view=backyardWindowView(loaded,{tab:'lab'});
-  assert.match(view,/완료 0 \/ 90/u);
+  assert.match(view,/완료 0 \/ 85/u,'cooking moved to the kitchen tab');
   assert.equal((view.match(/class="yard-card"/gu) || []).length,5,"one zone at a time, five cards");
   assert.match(view,/data-act="yard-research" data-id="lab.horn-bell"/u);
 });
@@ -477,8 +477,9 @@ test('the lab follows the two-column layout: map and zone explorer on the left, 
     assert.ok(at>left && at<right,part+' belongs to the left column');
   }
   for (const part of ['class="yard-bench is-empty"','yard-lab-list','class="yard-cards"']) assert.ok(view.indexOf(part)>right,part+' belongs to the right column');
-  // 구역 타일: 닿은 구역 넷과 조리, 기본은 「전체」.
-  assert.equal((view.match(/data-act="yard-zone"/gu) || []).length,5);
+  // 구역 타일: 닿은 구역 넷. 조리는 주방 탭으로 옮겼다.
+  assert.equal((view.match(/data-act="yard-zone"/gu) || []).length,4);
+  assert.doesNotMatch(view,/data-act="yard-zone" data-id="cook"/u);
   assert.match(view,/data-act="yard-zone" data-id="Z01" aria-selected="true"><b>녹종의 숲<\/b><span>0 \/ 5<\/span>/u);
   assert.match(view,/data-act="yard-lab-filter" data-id="all" aria-pressed="true">전체</u);
   assert.match(view,/data-act="yard-lab-filter" data-id="ready" aria-pressed="false">연구 가능 0</u);
@@ -488,7 +489,7 @@ test('the lab follows the two-column layout: map and zone explorer on the left, 
   const none=backyardWindowView(state,{tab:'lab',labFilter:'ready'});
   assert.equal((none.match(/class="yard-card"/gu) || []).length,0);
   assert.match(none,/이 구역에는 「연구 가능」 과제가 없다\./u);
-  assert.equal((none.match(/aria-selected="false" class="is-dim"/gu) || []).length,4);
+  assert.equal((none.match(/aria-selected="false" class="is-dim"/gu) || []).length,3);
   state.items['loot.Z01.3']=1;
   const ready=backyardWindowView(state,{tab:'lab',labFilter:'ready'});
   assert.equal((ready.match(/class="yard-card"/gu) || []).length,3);
@@ -523,17 +524,21 @@ test('the lab follows the two-column layout: map and zone explorer on the left, 
   assert.match(d3,/\.yard-cards>li \{\s*display:grid; grid-template-columns:48px minmax\(0,1fr\) auto;/u);
 });
 
-test('cooking turns garden crops into field dishes, a cat treat and a companion lunchbox',async()=>{
-  const {startResearch}=await import('../dist/game/yard.js');
-  const {performCraft,useUtilityItem,utilityItemUse,giftBonusForItem}=await import('../dist/game/field-crafting.js');
+test('cooking moved to the kitchen: the same field dishes, cat treat and lunchbox come off the stove',async()=>{
+  const {cookDish,takeOutDish}=await import('../dist/game/kitchen.js');
+  const {useUtilityItem,utilityItemUse,giftBonusForItem}=await import('../dist/game/field-crafting.js');
   const {labItemById,CAT_TREAT_ID}=await import('../dist/game/lab-data.js');
+  const {labProjects,startResearch}=await import('../dist/game/yard.js');
   const state=at('tower0',{cleared:40});
   state.field.coins=200;
   state.items['item.yard.ripe.z01']=4;
-  assert.match(startResearch(state,'lab.dish.season-pickle'),/제철 모둠 절임 \(조리\)/u);
-  later(state,12*60);
-  assert.match(performCraft(state,'craft.lab.dish.season-pickle',1).text,/제철 모둠 절임 ×1/u);
+  assert.equal(labProjects(state).some(row=>row.project.kind==='dish'),false,'no cooking tasks on the lab bench');
+  assert.throws(()=>startResearch(state,'lab.dish.season-pickle'),/아직 연구할 수 없는 과제야/u);
+  assert.match(cookDish(state,'kitchen.season-pickle',1),/화덕 1에 제철 모둠 절임을 1인분 올렸다/u);
   assert.equal(state.items['item.yard.ripe.z01'],1);
+  later(state,30);
+  assert.match(takeOutDish(state,0),/제철 모둠 절임 1인분을 꺼냈다/u);
+  assert.equal(state.items['item.lab.dish.season-pickle'],1,'the kitchen makes the same item the lab used to');
   const feast=labItemById.get('item.lab.dish.season-pickle');
   state.tower.npcTrail={environmentFloor:null,fatigue:2,wet:1,wind:1,wear:{},lining:null,brace:null};
   assert.equal(utilityItemUse(state,feast).blocked,'');

@@ -26,11 +26,11 @@ function fixture(ids = ['cheese', 'mackerel', 'calico', 'coal', 'bori', 'dubu'])
   return state;
 }
 
-test('the backyard keeps one five-column tab bar and the pet room keeps the parts the map-preserving patch swaps', () => {
+test('the backyard keeps one six-column tab bar and the pet room keeps the parts the map-preserving patch swaps', () => {
   const state = fixture();
   for (const tab of ['cats', 'dogs']) {
     const html = backyardWindowView(state, {tab});
-    assert.equal(count(html, /class="yard-tab" role="tab"/gu), 5);
+    assert.equal(count(html, /class="yard-tab" role="tab"/gu), 6);
     for (const part of ['class="yard-tabs"', 'class="yard-status yard-pet-status"', 'class="yard-roster yard-pet-roster"',
       'class="yard-pet-left"', 'class="yard-pet-right"', 'class="yard-pane is-pet-layout"']) assert.ok(html.includes(part), tab + ' ' + part);
     assert.match(html, new RegExp(`class="cat-window yard-room" data-species="${tab === 'dogs' ? 'dog' : 'cat'}"`, 'u'));
