@@ -564,6 +564,9 @@ export function recordedTurnMinutes(from,lines) {
   if (lines.some(line=>line.role==='system' && line.fieldAction==='use' && line.fieldId==='item.dungeon.campcloth')) return WORLD_MINUTES.investigation;
   // 0층과 임시 거점을 잇는 승강 바구니는 층수와 관계없이 1시간이다.
   if (lines.some(line=>line.role==='system' && line.specialRoom?.basket===true)) return 60;
+  // 원양 항로 이동은 노선·계절별 소요 분(voyageMinutes)을 그대로 기록한다.
+  const voyage = lines.find(line=>line.role==='system' && Number.isSafeInteger(line?.voyageMinutes) && line.voyageMinutes>0 && line.voyageMinutes<=7200);
+  if (voyage) return voyage.voyageMinutes;
   const to = action?.place ?? lines[0]?.place;
   if (from && to && from!==to) {
     const delay=lines.find(line=>Number.isSafeInteger(line?.pathDelayMinutes) && line.pathDelayMinutes>0 && line.pathDelayMinutes<=1440)?.pathDelayMinutes ?? 0;

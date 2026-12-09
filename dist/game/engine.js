@@ -45,6 +45,7 @@ import {validCombatSupplyReceipt} from './combat-supplies.js';
 import {restoreFloorRoutes,validFloorRoutes,validStagedFloorRoutes} from './floor-routes.js';
 import {stageCityEncounter} from './city-exploration.js';
 import {homeTravelSavedMinutes,initialHomeState,noteHomeMovement,restoreHomeState,validHomeState} from './home-city.js';
+import {applyOnboardRecovery,findVoyageRoute,initialVoyageState,noteContinentVisit,restoreVoyageState,validVoyageState} from './voyage-routes.js';
 export { PRESETS, PLACES, COMPANION, PRACTICE };
 
 const VERSION = 1;
@@ -94,7 +95,7 @@ function newSlot(profile, place, discovered, explorePick=place) {
     ? [...discovered, player.homeCity] : discovered;
   const state = {
     version: VERSION, id, revision: 0, createdAt: now, updatedAt: now, clock: initialWorldClock(now),
-    player, home: initialHomeState(player.homeCity, 0), place, visited: [place], discovered: initialDiscovered, career:initialCareer({player}),
+    player, home: initialHomeState(player.homeCity, 0), voyage: initialVoyageState(), place, visited: [place], discovered: initialDiscovered, career:initialCareer({player}),
     encounter:null, companion:null, partyMembers:[], scenePeople:[], collaborators:[], items: { [PRACTICE.rewardId]: 0 }, turn: 0, completed: false,
     practice: { id: PRACTICE.id, prepared: false, attempts: 0 }, field: initialField(), tower: initialTower(id),
     log: [], ui: {
@@ -189,7 +190,7 @@ function isValidState(s) {
     && hasPlace(s.place) && Array.isArray(s.visited) && s.visited.every(hasPlace) && s.visited.includes(s.place)
     && Array.isArray(s.discovered) && s.discovered.every(hasPlace) && s.visited.every(id => s.discovered.includes(id))
     && validPartyName(s.companion) && validPartyName(s.encounter) && validPartyRoster(s) && whole(s.items?.[PRACTICE.rewardId])
-    && validField(s) && validCareer(s) && validTower(s) && validHomeState(s) && validCombatRules(s) && validRelationshipTrust(s) && validRecoveryState(s) && validSchedules(s) && validFloorRoutes(s) && s.tower.activeFloor === (placeById[s.place].towerFloor ?? null)
+    && validField(s) && validCareer(s) && validTower(s) && validHomeState(s) && validVoyageState(s.voyage) && validCombatRules(s) && validRelationshipTrust(s) && validRecoveryState(s) && validSchedules(s) && validFloorRoutes(s) && s.tower.activeFloor === (placeById[s.place].towerFloor ?? null)
     && PLACES.every(p => p.towerFloor == null || s.visited.includes(p.id) === s.tower.exploredFloors.includes(p.towerFloor))
     && whole(s.turn) && typeof s.completed === 'boolean' && s.practice?.id === PRACTICE.id
     && typeof s.practice.prepared === 'boolean' && whole(s.practice.attempts)
@@ -217,7 +218,7 @@ function validAffinityCheckpoint(state) {
 }
 
 const CHECKPOINT_ROOTS = new Set([
-  'player','home','career','place','clock','encounter','companion','partyMembers','scenePeople',
+  'player','home','voyage','career','place','clock','encounter','companion','partyMembers','scenePeople',
   'collaborators','visited','discovered','items','completed','practice','field','tower','affinityCheckpoint',
 ]);
 
@@ -297,6 +298,7 @@ function restoreState(state) {
     restoreWorldClock(state);
     restorePlayerProfile(state.player);
     restoreHomeState(state);
+    restoreVoyageState(state);
     if (!Object.hasOwn(state,'encounter') && state.companion === COMPANION.name) {
       state.encounter = null;
       state.partyMembers = [COMPANION.name];
@@ -540,6 +542,7 @@ export function setLocation(state, placeId, {arriving=false,via=null}={}) {
   state.discovered = [...new Set([...state.discovered, placeId, ...visibleExits(state,placeId)])];
   if (via && !state.visited.includes(via)) state.visited.push(via);
   if (!state.visited.includes(placeId)) state.visited.push(placeId);
+  noteContinentVisit(state, placeId);
   discoverSchedules(state);
   state.ui.target = state.ui.explorePick = state.ui.mapPick = placeId;
   if (arriving && state.field && placeById[placeId]?.region) {
@@ -619,6 +622,33 @@ export function movePartyBySupply(state,destination,itemId,actionText) {
   addLine(state,'player',actionText,{sceneAction:'move',target:destination,travelChecked:true,dungeonTravel:itemId});
   addLine(state,'system',from.name+' → '+placeById[destination].name,{departurePeople,npcParticipants:[...travellingParty(state)]});
   finishArrival(state,firstVisits,arrival);
+}
+
+// 원양 항로 출항: 배표 차감, 선상 휴식 회복, 항해 소요 시간 반영 및 대륙 도착 처리.
+export function sailVoyage(state, routeOrDestination) {
+  const quote = findVoyageRoute(state, routeOrDestination);
+  if (!quote) throw new Error('지금 있는 곳에서 바로 출항할 수 있는 항로가 없어.');
+  if (quote.blocked) throw new Error(quote.blocked);
+  const from = placeById[state.place];
+  const departurePeople = localPeopleAtDeparture(state);
+  const arrival = arrivalNarration({...state, encounter: null}, quote.to);
+  const firstVisits = state.visited.includes(quote.to) ? [] : [quote.to];
+  state.field.coins -= quote.fare;
+  applyOnboardRecovery(state);
+  const v = restoreVoyageState(state);
+  v.totalVoyages += 1;
+  setLocation(state, quote.to, {arriving: true});
+  state.turn += 1;
+  advanceWorldClock(state, quote.minutes);
+  state.field.revision += 1;
+  delete state.completedScene;
+  const noteSuffix = quote.notes.length ? ` · ${quote.notes.join(', ')}` : '';
+  addLine(state, 'player', quote.label, {sceneAction: 'move', target: quote.to, travelChecked: true});
+  addLine(state, 'system',
+    `${from.name} → ${quote.toName} (${quote.route.name} · ${quote.hours}시간 · 동화 ${quote.fare}닢${noteSuffix}) · 선상 휴식으로 체력·마력 회복`,
+    {departurePeople, npcParticipants: [...travellingParty(state)], voyageRoute: quote.route.id, voyageMinutes: quote.minutes, voyageFare: quote.fare});
+  finishArrival(state, firstVisits, `${quote.route.prose}\n\n${arrival}`);
+  return quote;
 }
 
 function finishArrival(state,firstVisits,arrival) {

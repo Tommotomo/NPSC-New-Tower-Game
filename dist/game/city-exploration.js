@@ -33,6 +33,7 @@ import {applyColdExposure} from './town-climate.js';
 import {characterAffinities} from './affinity.js';
 import {CANAAN_TOKEN,canaanInvitationReady,canaanPost,canaanUnlocked,openCanaanWay} from './canaan.js';
 import {leftCampActions} from './windmane.js';
+import {voyageActions} from './voyage-routes.js';
 import {storyBestWay,streetEncounters,strollSettlement,strollTown,sweepStroll} from './stroll.js';
 
 // The receipts in the saved log are the source of truth. Pending discoveries
@@ -566,6 +567,7 @@ function options(state) {
   for (const room of specialRoomActions(state)) available.push([room.id,room]);
   for (const move of districtActions(state)) available.push([move.id,move]);
   for (const left of leftCampActions(state)) available.push([left.id,left]);
+  for (const voyage of voyageActions(state)) available.push([voyage.id,voyage]);
   for (const cat of catActions(state)) available.push([cat.id,cat]);
   for (const home of homeCityActions(state)) available.push([home.id,home]);
   for (const activity of npcGrowthActions(state)) available.push([activity.id,activity]);
@@ -941,7 +943,8 @@ function settleCityEncounter(state,id,encounter,way) {
   if (stroll?.coins && !Number.isSafeInteger(state.field.coins + stroll.coins)) throw Error('보유금이 저장 한도에 도달했어.');
   if (stroll?.consume && !(state.items?.[stroll.consume] > 0)) throw Error('내밀 물건이 가방에 없어.');
   const beforePlace = state.place;
-  const beforeDeparture = encounter.retreatTo ? localPeopleAtDeparture(state) : null;
+  const beforeDeparture = (encounter.retreatTo || encounter.voyageTo) ? localPeopleAtDeparture(state) : null;
+  const voyageFirstVisit = encounter.voyageTo && !state.visited.includes(encounter.voyageTo);
   const beforeResources=playResourceValues(state);
   const participants=[...travellingParty(state)];
   recordTowerNpcAction(state,encounter);
@@ -964,6 +967,7 @@ function settleCityEncounter(state,id,encounter,way) {
       reason:encounter.receipt || encounter.label,turn:state.turn+1});
   }
   if (encounter.retreatTo) relocateOnRetreat(state, encounter.retreatTo);
+  if (encounter.voyageTo) relocateOnRetreat(state, encounter.voyageTo);
   encounter.afterArrival?.(state);
   const afterResources=playResourceValues(state);
   const settledResources=['hp','mp'].filter(key=>afterResources[key]!==beforeResources[key]);
@@ -1025,6 +1029,7 @@ function settleCityEncounter(state,id,encounter,way) {
       ...(encounter.longInvestigation ? {longInvestigation:true} : {}),
       ...(encounter.npcActivity ? {npcActivity:encounter.npcActivity,growthMinutes:encounter.growthMinutes} : {}),
       ...(encounter.scheduleWaitMinutes ? {scheduleWaitMinutes:encounter.scheduleWaitMinutes} : {}),
+      ...(encounter.voyageMeta ? {voyageRoute:encounter.voyageMeta.routeId, voyageMinutes:elapsed, voyageFare:encounter.voyageMeta.fare} : {}),
       ...(encounter.surveySupply ? {surveySupply:encounter.surveySupply} : {}),
       ...(settledResources.length ? {settledResources} : {}),
       ...(encounter.npcService ? {npcService:encounter.npcService} : {}),
@@ -1046,6 +1051,11 @@ function settleCityEncounter(state,id,encounter,way) {
     const side=encounter.sideFinding;
     awardNpcXp(state,{id:'city:'+side.id,names:participants,xp:60,kind:'exploration',reason:side.receipt});
     state.log.push({...base,id:crypto.randomUUID(),role:'system',text:side.receipt+' · 원정 +60 XP',cityEvent:side.id});
+  }
+  if (voyageFirstVisit) {
+    const destName = placeById[encounter.voyageTo].name;
+    state.log.push({...base, id:crypto.randomUUID(), role:'system', text:'첫 방문 · '+destName+' · 원정 +10 XP', firstVisits:[encounter.voyageTo], npcParticipants:participants});
+    shareNpcExperience(state, {id:'visit:'+encounter.voyageTo, xp:10, reason:destName+' 첫 방문'});
   }
   syncCharacterLevel(state);
 }
