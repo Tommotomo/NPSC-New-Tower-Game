@@ -515,6 +515,26 @@ const tradeCrestTapestry = localItem('trade-cresttapestry','고성 문장 태피
 const tradeBlackTruffle = localItem('trade-blacktruffle','검은 송로버섯 절임 단지',12,'식료품','보존식·간식',
   '그리몽 성채 뒤 참나무 숲 땅속에서 캔 진한 향의 검은 송로버섯 절임. HP 8 회복.',{originPlace:'grimont',effect:{resource:'hp',amount:8},giftBonus:4});
 
+// --- Overseas Specialties: Ardena (아르데나 · 기존 본대륙과 0% 중복) ---
+const sulfurMask = localItem('sulfur-mask','유황 차단 천 마스크',5,'도구','현장 도구',
+  '화산 진흙물을 들인 다겹 천 마스크. 지니고 있으면 솔파라 고원의 유황 연기로 피로가 쌓이지 않는다.');
+const tradeKaleidoscope = localItem('trade-kaleidoscope','베트리아 색유리 만화경',10,'기념품','선물·기념품',
+  '검은 현무암 모래 색유리 조각을 황동 통에 넣은 회전 만화경.',{originPlace:'vetria',giftBonus:4});
+const tradeMonocle = localItem('trade-monocle','광학 돋보기 단안경',12,'도구','조사·기록용',
+  '베트리아 장인이 기포 없이 연마한 정밀 광학 단안경. 학자와 상인들이 탐내는 명품.',{originPlace:'vetria',giftBonus:4});
+const tradePumiceSet = localItem('trade-pumiceset','화산 부석 목욕 세트',7,'기념품','선물·기념품',
+  '로카바 분화구 온천에서 쓰는 구멍 송송 뚫린 화산 부석과 거친 마포 수건 묶음.',{originPlace:'roccava',giftBonus:3});
+const tradeSmokedFigs = localItem('trade-smokedfigs','지열 훈제 무화과 과자',7,'식료품','보존식·간식',
+  '분화구 지열 가마에서 천천히 구워 낸 달콤하고 쫀득한 무화과 과자. HP 6 회복.',{originPlace:'roccava',effect:{resource:'hp',amount:6},giftBonus:3});
+const tradeCandiedOrange = localItem('trade-candiedorange','겨울 오렌지 설탕 절임',8,'식료품','보존식·간식',
+  '발레네라 지열 온실에서 한겨울에 키운 붉은 오렌지 껍질 당절임. MP 7 회복.',{originPlace:'vallenera',effect:{resource:'mp',amount:7},giftBonus:3});
+const tradeSaffronVial = localItem('trade-saffronvial','온실 사프란 암술 병',14,'재료','식재료·곡물',
+  '지열 유리 온실에서 손으로 일일이 딴 붉은 사프란 실. 금값 대우를 받는 귀한 향미료.',{originPlace:'vallenera',giftBonus:4});
+const tradeObsidianKnife = localItem('trade-obsidianknife','흑요석 날 과도',10,'도구','공예·수리',
+  '솔파라 화산 유리를 쪼개 손잡이를 감은 면도날처럼 예리한 수제 조각칼.',{originPlace:'solfara',giftBonus:3});
+const tradeCobaltPlate = localItem('trade-cobaltplate','유황 유약 코발트 접시',11,'기념품','선물·기념품',
+  '화산재와 유황을 섞어 구워 낸 깊은 청회빛의 솔파라 가문 비법 도자기.',{originPlace:'solfara',giftBonus:4});
+
 // --- Existing Tool Offers ---
 const bell = offer('item.field.bell',4);
 const hammer = offer('item.field.hammer',5);
@@ -1041,6 +1061,39 @@ const townStores = {
       [tradeCrestTapestry,tradeBlackTruffle],
       [catalogOffer('item.manual.STR'),catalogOffer('item.manual.DEX')]),
   ],
+  // --- 아르데나 (Ardena) ---
+  vetria:[
+    general('베트리아 유리 가마 잡화점',
+      [sulfurMask,health,mana,repairKit,copperWire,signalFlare],
+      [tradeKaleidoscope,warmStew,waterproofWax,tradeMonocle]),
+    special('검은 모래 광학 공방',
+      [tradeKaleidoscope,tradeMonocle],
+      [catalogOffer('item.manual.INT'),catalogOffer('item.manual.DEX')]),
+  ],
+  roccava:[
+    general('로카바 온천 회랑 매대',
+      [sulfurMask,health,mana,herbPack,chamomileTea,pureWater],
+      [tradeSmokedFigs,tradePumiceSet,honeyFruit]),
+    special('분화구 공예 조합 매대',
+      [tradePumiceSet,tradeSmokedFigs],
+      [catalogOffer('item.elixir.vitality'),catalogOffer('item.manual.VIT')]),
+  ],
+  vallenera:[
+    general('발레네라 온실 협곡 장터',
+      [health,mana,herbBundle,herbPack,chamomileTea,pureWater],
+      [tradeCandiedOrange,tradeSaffronVial,honeyFruit]),
+    special('지열 온실 향료 공방',
+      [tradeCandiedOrange,tradeSaffronVial],
+      [catalogOffer('item.manual.WIS'),catalogOffer('item.manual.LUK')]),
+  ],
+  solfara:[
+    general('솔파라 유황 고원 보급소',
+      [sulfurMask,health,mana,herbPack,repairKit,bandage],
+      [tradeObsidianKnife,tradeCobaltPlate,barleyRation]),
+    special('화산재 유약 도기 가마',
+      [tradeObsidianKnife,tradeCobaltPlate],
+      [catalogOffer('item.manual.STR'),catalogOffer('item.manual.VIT')]),
+  ],
 };
 
 // All real weapon families and qualities are available from the first day.
@@ -1101,6 +1154,10 @@ export const townLocalExtras = {
   montpetra: {merchant: '몬트페트라 활자 골목 상점', offers: [tradeMovableType, tradePaperArmillary]},
   oliveira: {merchant: '올리베라 풍차 언덕 장터', offers: [tradeGreenOliveOil, tradeLavenderSoap]},
   grimont: {merchant: '그리몽 성벽 아래 잡화점', offers: [tradeCrestTapestry, tradeBlackTruffle]},
+  vetria: {merchant: '베트리아 유리 가마 잡화점', offers: [tradeKaleidoscope, tradeMonocle]},
+  roccava: {merchant: '로카바 온천 회랑 매대', offers: [tradePumiceSet, tradeSmokedFigs]},
+  vallenera: {merchant: '발레네라 온실 협곡 장터', offers: [tradeCandiedOrange, tradeSaffronVial]},
+  solfara: {merchant: '솔파라 유황 고원 보급소', offers: [tradeObsidianKnife, tradeCobaltPlate]},
 };
 
 // 텃밭 씨앗 수급처: 마을마다 서로 다른 씨앗 한 가지를 늘 판다. 탑에서 가까운 마을일수록 낮은 구역의 씨앗이다.

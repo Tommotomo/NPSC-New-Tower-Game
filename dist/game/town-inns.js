@@ -237,6 +237,40 @@ export const TOWN_INNS = Object.freeze({
     flavor: '두꺼운 석조 벽 덕분에 한여름에도 서늘하고, 벽난로 위에 옛 가문 방패들이 걸린 변경 여관.',
     prose: '옛 보초탑 여관의 조용한 돌방에 동화를 내고 몸을 누였다. 안개 낀 성벽 너머 바람 소리를 들으며 깊이 잔 뒤, 다음 날 {wake}에 맑은 아침 공기와 함께 일어났다.',
   }),
+  // --- 아르데나 (Ardena) ---
+  vetria: Object.freeze({
+    id: 'inn.vetria',
+    place: 'vetria',
+    name: '색유리 창가 여관',
+    price: 5,
+    flavor: '아침 햇살이 스테인드글라스 창을 통과해 방바닥에 무지개 그림자를 그리는 유리항 여관.',
+    prose: '색유리 창가 여관에 여장을 풀고 유리 가마의 은은한 온기를 느끼며 잠들었다. 다음 날 {wake}에 색유리 창 너머로 쏟아지는 바닷빛 아침 햇살에 일어났다.',
+  }),
+  roccava: Object.freeze({
+    id: 'inn.roccava',
+    place: 'roccava',
+    name: '분화구 노천탕 여관',
+    price: 6,
+    hotspringFocus: true,
+    flavor: '투숙객에게 붉은 화산석 찜질 돌과 분화구 노천 온천 이용패를 주는 수도 여관. 온천욕 뒤 개운한 집중이 붙는다.',
+    prose: '분화구 노천탕 여관에 동화를 내고 김이 피어오르는 온천수에 피로를 풀었다. 화산석 온기가 남은 침상에서 푹 잔 뒤, 다음 날 {wake}에 맑은 정신으로 눈을 떴다.',
+  }),
+  vallenera: Object.freeze({
+    id: 'inn.vallenera',
+    place: 'vallenera',
+    name: '유리 지붕 꽃밭 별채',
+    price: 5,
+    flavor: '지열 온실 한쪽을 비운 객실이라 밤새 허브 향기와 유리 지붕 위로 떨어지는 빗소리가 들린다.',
+    prose: '유리 지붕 꽃밭 별채에 묵으며 사프란과 감귤꽃 향기 속에서 잠들었다. 다음 날 {wake}에 증기 파이프의 잔잔한 울림을 들으며 일어났다.',
+  }),
+  solfara: Object.freeze({
+    id: 'inn.solfara',
+    place: 'solfara',
+    name: '진흙 가마 쉼터',
+    price: 4,
+    flavor: '고원의 피로를 푸는 화산 진흙 족욕통이 현관마다 놓인 도공들의 쉼터.',
+    prose: '진흙 가마 쉼터에 동화를 내고 따뜻한 화산 진흙 족욕으로 발의 피로를 씻었다. 도기 가마의 여열 속에서 푹 잔 뒤, 다음 날 {wake}에 맑은 고원 바람과 함께 일어났다.',
+  }),
 });
 
 const NON_BOOK_PLACES = new Set(['bokholm', 'prep', 'hall', 'gate']);
@@ -316,7 +350,8 @@ export function innStayPreview(state, hour = 8) {
       ? {price: 0, basePrice: inn.price, discount: inn.price, free: true, by: {name: '책 한 권, 하룻밤', stage: '기행 사본 기증'}}
       : applyInnDiscount(inn.price, innPerks);
   const slowDay = slowStayNight(state);
-  const focusBonus = Boolean(innPerks.innMorningFocus) || slowDay || homeFocus;
+  const hotspringFocus = Boolean(inn.hotspringFocus);
+  const focusBonus = Boolean(innPerks.innMorningFocus) || slowDay || homeFocus || hotspringFocus;
   const coins = state.field?.coins ?? 0;
   const affordable = coins >= pricing.price;
   const blocked = state.pendingReply
@@ -399,9 +434,10 @@ export function applyInnStay(state, {hour = 8} = {}) {
   }
 
   const slowDay = slowStayNight(state);
+  const hotspringFocus = Boolean(inn.hotspringFocus);
   const healedCompanions = healAllCompanions(state);
   let focusGranted = false;
-  if ((innPerks.innMorningFocus || slowDay) && state.field) {
+  if ((innPerks.innMorningFocus || slowDay || hotspringFocus) && state.field) {
     focusGranted = !state.field.focused;
     state.field.focused = true;
   }
@@ -420,6 +456,7 @@ export function applyInnStay(state, {hour = 8} = {}) {
     notes.push(focusGranted ? `${byName} 기상 보너스 · 다음 판정 집중(+1)` : `${byName} 기상 · 집중 유지`);
   }
   if (slowDay && !innPerks.innMorningFocus) notes.push(focusGranted ? '느린 하루 · 떠나지 않고 맞은 두 번째 아침 · 다음 판정 집중(+1)' : '느린 하루 · 집중 유지');
+  if (hotspringFocus && !innPerks.innMorningFocus) notes.push(focusGranted ? '분화구 온천욕 · 다음 판정 집중(+1)' : '분화구 온천욕 · 집중 유지');
   for (const line of homeBonus.notes) notes.push(line);
   if (bookGrant) notes.push('책 한 권, 하룻밤 · 기행 사본 기증으로 무료 숙박');
   if (!notes.length) notes.push('컨디션 양호 · 완전 휴식');

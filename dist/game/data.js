@@ -254,6 +254,27 @@ export const PLACES = [
     label:'GRIMONT',
     description:'짙은 아침 안개 너머로 이끼 낀 회색 석조 고성이 언덕을 지킨다. 오래전 성벽을 지키던 막사는 이제 골동품 가게와 퇴역 기사들의 조용한 공방으로 쓰인다.',
   },
+  // --- 먼 대륙: 아르데나 (Ardena · 남서 화산 · 지열 · 유리 공예) ---
+  {
+    id:'vetria', name:'베트리아', continent:'ardena', region:'아르데나 · 검은 모래 유리 공예항', exits:['roccava'],
+    label:'VETRIA',
+    description:'검은 현무암 자갈 해변 뒤로 유리 가마 굴뚝 수십 개가 붉은 빛을 토한다. 부두 가게 창마다 바닷빛을 머금은 맑은 렌즈와 색유리 공예품이 햇볕에 반짝인다.',
+  },
+  {
+    id:'roccava', name:'로카바', continent:'ardena', region:'아르데나 · 분화구 온천 수도', exits:['vetria','vallenera','solfara'],
+    label:'ROCCAVA',
+    description:'거대한 사화산 분화구 호수에서 하얀 김이 피어오르고, 분화구 내벽을 따라 붉은 기와집들이 원형 극장처럼 층층이 둘러앉았다.',
+  },
+  {
+    id:'vallenera', name:'발레네라', continent:'ardena', region:'아르데나 · 지열 유리 온실 협곡', exits:['roccava'],
+    label:'VALLENERA',
+    description:'검은 현무암 협곡 바닥을 따라 하얗게 반짝이는 거대한 유리 지붕 온실들이 줄지어 들어섰다. 땅속 증기 파이프가 온실마다 이어져 사계절 열대 꽃과 향초가 만발한다.',
+  },
+  {
+    id:'solfara', name:'솔파라', continent:'ardena', region:'아르데나 · 유황 가마와 화산 진흙 고원', exits:['roccava'],
+    label:'SOLFARA',
+    description:'북서쪽 활화산 봉우리 아래로 노란 유황 결정과 하얀 김이 솟는다. 고원 곳곳에 둥근 도기 가마가 엎드려 있고, 장인들은 젖은 천을 두른 채 색유약을 갠다.',
+  },
 ];
 
 export { COMPANION } from './companion.js';

@@ -725,6 +725,10 @@ export function cityObjective(state) {
     case 'montpetra': return '석림 다리와 첨탑 학당의 학자 도시';
     case 'oliveira': return '하얀 풍차가 도는 올리브·포도 구릉';
     case 'grimont': return '안개 낀 회색 고성과 퇴역 기사의 공방';
+    case 'vetria': return '검은 자갈 해변과 유리 가마 공예항';
+    case 'roccava': return '김이 오르는 분화구 호수와 온천 수도';
+    case 'vallenera': return '지열 파이프가 잇는 유리 온실 협곡';
+    case 'solfara': return '유황 연기와 색유약 도기 가마 고원';
     default: return '';
   }
 }

@@ -26,6 +26,11 @@ export const COLD_TOWNS = Object.freeze({
     warmNames: '약초 마스크나 검역 외투',
     afterEvent: 'quarantine-gate',
   }),
+  solfara: Object.freeze({
+    label: '유황 연기',
+    warmItems: Object.freeze(['item.town.sulfur-mask', 'item.field.herb-mask', 'item.town.quarantine-coat']),
+    warmNames: '유황 차단 천 마스크나 약초 마스크',
+  }),
 });
 
 export const SVALEN_PLACES = new Set(['havvik', 'bokholm', 'lysdal', 'turna']);
@@ -90,6 +95,9 @@ export function localSceneRule(state) {
   if (cold && state.place === 'feverbloom') rules.push(cold.warm
     ? '등반자는 약초 마스크나 검역 외투를 갖추고 성 안을 걷는다.'
     : '등반자는 마스크 없이 성 안에 있어 머리가 무겁고 열기가 오른다.');
+  else if (cold && state?.place === 'solfara') rules.push(cold.warm
+    ? '솔파라 고원은 유황 연기가 피어오르는 화산 지대다. 등반자는 마스크를 갖추어 매캐한 연기를 막는다.'
+    : '솔파라 고원은 유황 연기가 피어오르는 화산 지대다. 등반자는 마스크가 없어 목이 칼칼하고 눈이 시리다.');
   else if (cold && SVALEN_PLACES.has(state?.place)) rules.push(cold.warm
     ? '스발렌은 매서운 빙해 바람이 부는 극지다. 등반자는 방한 외투를 갖추어 한기를 막는다.'
     : '스발렌은 매서운 빙해 바람이 부는 극지다. 등반자는 방한 외투가 없어 손끝이 얼고 숨이 하얗게 흩어진다.');
@@ -102,5 +110,6 @@ export function localSceneRule(state) {
   if (state?.place === 'bokholm') rules.push('보크홀름은 대도서관을 품은 조용한 책마을이다. 골목과 도서관 안뜰에서는 모두 발소리와 말소리를 낮추고, 급한 소식은 종 대신 창틀에 색 리본을 걸어 알린다.');
   if (montpetraDebate(state)) rules.push('지금은 몬트페트라의 수요일 오후 공개 변론 시각이다. 가장 높은 석림 다리 한가운데서 두 학파가 논쟁을 벌이고, 행인들은 돌멩이로 찬반 표를 던진다.');
   if (blancfortNewspaper(state)) rules.push('오늘은 블랑포르 조간 항해지 발행일이다. 부두 계단마다 갓 찍어 낸 잉크 냄새 나는 원양 신문을 외치는 아이들이 뛰어다니며 동해 통신과 먼 바다 소식을 전한다.');
+  if (state?.place === 'roccava') rules.push('로카바는 분화구 호수의 지열 수증기가 도시 전체를 감싸는 온천 수도다. 공화국 회의도 노천 온천탕에서 열린다.');
   return rules.length ? rules.join(' ') : null;
 }

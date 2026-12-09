@@ -105,6 +105,14 @@ const subjects = {
   'vineyard-buyout':['포도밭 매입','마을 자급'],
   'blunted-swords':['무딘 검','그리몽','퇴역 기사'],
   'sealed-war-archive':['전장 기록실','고성 지하'],
+  'broken-glass-return':['깨진 유리','등대 렌즈','베트리아'],
+  'lens-monopoly':['렌즈 독점','판유리'],
+  'bath-assembly':['온천 의회','수증기 빨래줄','로카바','분화구 호수'],
+  'rising-caldera-temp':['수온','지질 관측공'],
+  'steam-valve-watch':['증기 밸브','꽃가루 붓','발레네라','유리 온실'],
+  'steam-pressure-split':['증기압','밸브 배분'],
+  'sulfur-wind-flag':['바람결 깃발','유약 비밀','솔파라','유황'],
+  'kiln-pause-dispute':['유황 채취','도공들'],
 };
 
 // Two setting paragraphs also describe how a newcomer might later solve a
