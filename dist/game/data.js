@@ -228,6 +228,32 @@ export const PLACES = [
     label:'TURNA',
     description:'이끼 덮인 툰드라 끝으로 얼어붙은 바다가 평원처럼 이어진다. 털북숭이 썰매개와 순록들이 방울을 울리며 우편 자루를 싣고 출발을 기다린다.',
   },
+  // --- 먼 대륙: 발테라 (Valtera · 서쪽 구대륙 · 옛 왕실 · 학자의 도시) ---
+  {
+    id:'blancfort', name:'블랑포르', continent:'valtera', region:'발테라 · 석회암 절벽 자유항', exits:['corval','montpetra'],
+    label:'BLANCFORT',
+    description:'눈부신 하얀 석회암 절벽 위로 등대와 세관, 각국 상관이 층층이 들어섰다. 부두 계단마다 갓 찍어 낸 잉크 냄새 나는 신문을 외치는 아이들이 뛰어다닌다.',
+  },
+  {
+    id:'corval', name:'코르발', continent:'valtera', region:'발테라 · 석조 수로교의 옛 왕도', exits:['blancfort','montpetra','oliveira','grimont'],
+    label:'CORVAL',
+    description:'거대한 고대 석조 수로교가 도시 한가운데를 가로지르며 아치마다 맑은 물소리를 흘린다. 붉은 지붕의 귀족 저택과 시청 광장 시계탑이 나란히 서 있다.',
+  },
+  {
+    id:'montpetra', name:'몬트페트라', continent:'valtera', region:'발테라 · 학자의 도시 (석림 대학 자치령)', exits:['blancfort','corval'],
+    label:'MONTPETRA',
+    description:'뾰족하게 솟은 하얀 석회암 석림 봉우리마다 좁은 돌다리와 첨탑 학당이 얽혀 있다. 다리 난간에 기대어 노트를 펼친 유학생들과 활자판을 옮기는 인쇄공들이 골목을 채운다.',
+  },
+  {
+    id:'oliveira', name:'올리베라', continent:'valtera', region:'발테라 · 풍차와 올리브·포도 구릉', exits:['corval'],
+    label:'OLIVEIRA',
+    description:'완만한 초록 언덕마다 하얀 풍차 날개가 느리게 돌고, 계단식 돌담 사이로 은빛 올리브 잎과 포도덩굴이 끝없이 펼쳐진다.',
+  },
+  {
+    id:'grimont', name:'그리몽', continent:'valtera', region:'발테라 · 안개 낀 옛 국경 성채', exits:['corval'],
+    label:'GRIMONT',
+    description:'짙은 아침 안개 너머로 이끼 낀 회색 석조 고성이 언덕을 지킨다. 오래전 성벽을 지키던 막사는 이제 골동품 가게와 퇴역 기사들의 조용한 공방으로 쓰인다.',
+  },
 ];
 
 export { COMPANION } from './companion.js';

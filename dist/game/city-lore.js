@@ -95,6 +95,16 @@ const subjects = {
   'aurora-omen':['오로라','고래기름','등불 기름'],
   'ice-knock':['얼음 두드리','빙로','썰매','투르나','뿔 조각'],
   'thin-ice-mail':['얇아진','북빙해','우편길'],
+  'harbor-gazette':['조간 항해지','동해 통신','닻세','블랑포르'],
+  'free-port-tariff':['자유항 관세','항구 폐쇄','신문 인쇄 길드'],
+  'aqueduct-clock':['수로교','물시계','왕실의 심부름꾼','코르발'],
+  'cracked-pier':['수로교 교각','우회 수로'],
+  'bridge-debate':['학자의 도시','몬트페트라','공개 변론','석림 다리','잉크 손가락'],
+  'tower-origin-paper':['탑 기원','고고학파','공동 논문'],
+  'windmill-turns':['풍차','올리베라','방앗간 순번'],
+  'vineyard-buyout':['포도밭 매입','마을 자급'],
+  'blunted-swords':['무딘 검','그리몽','퇴역 기사'],
+  'sealed-war-archive':['전장 기록실','고성 지하'],
 };
 
 // Two setting paragraphs also describe how a newcomer might later solve a

@@ -720,6 +720,11 @@ export function cityObjective(state) {
     case 'bokholm': return '호박빛 등불이 켜진 대도서관 섬 마을';
     case 'lysdal': return '오로라 아래 등불 협곡과 공동 화덕';
     case 'turna': return '최북단 툰드라와 빙로 썰매 우편 기지';
+    case 'blancfort': return '하얀 석회암 절벽과 등대 자유항';
+    case 'corval': return '석조 수로교가 가로지르는 옛 왕도';
+    case 'montpetra': return '석림 다리와 첨탑 학당의 학자 도시';
+    case 'oliveira': return '하얀 풍차가 도는 올리브·포도 구릉';
+    case 'grimont': return '안개 낀 회색 고성과 퇴역 기사의 공방';
     default: return '';
   }
 }

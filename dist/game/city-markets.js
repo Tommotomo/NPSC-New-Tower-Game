@@ -493,6 +493,28 @@ const tradeFeltSlippers = localItem('trade-feltslippers','순록 털 펠트 덧�
 const tradeCloudberryJam = localItem('trade-cloudberryjam','클라우드베리 빙설 잼',8,'식료품','보존식·간식',
   '백야의 짧은 여름에만 툰드라에서 따서 졸인 호박빛 산딸기 잼. MP 7 회복, 타 대륙 귀족들이 귀히 여긴다.',{originPlace:'turna',effect:{resource:'mp',amount:7},giftBonus:3});
 
+// --- Overseas Specialties: Valtera (발테라 · 기존 본대륙과 0% 중복) ---
+const tradeCopperChart = localItem('trade-copperchart','발테라 동판 해도',11,'문서·단서','장부·서적',
+  '블랑포르 세관 공방에서 서대양 암초와 해류를 구리판으로 찍어 낸 정밀 항해도.',{originPlace:'blancfort'});
+const tradeFennelCandy = localItem('trade-fennelcandy','절벽 회향 사탕 통',6,'식료품','보존식·간식',
+  '원양 항해의 뱃멀미를 가라앉히는 박하·회향 풍미의 주석 통 사탕. MP 5 회복.',{originPlace:'blancfort',effect:{resource:'mp',amount:5},giftBonus:2});
+const tradeAgedVinegar = localItem('trade-agedvinegar','왕도 10년 적포도 식초',9,'식료품','식재료·곡물',
+  '코르발 왕실 지하 저장고 오크통에서 십 년 묵힌 짙은 발사믹 풍미의 숙성 식초.',{originPlace:'corval',giftBonus:3});
+const tradePocketSundial = localItem('trade-pocketsundial','수로교 황동 회중 해시계',12,'기념품','선물·기념품',
+  '접어서 주머니에 넣고 다니는 코르발 궁정 공방제 휴대용 황동 해시계.',{originPlace:'corval',giftBonus:4});
+const tradeMovableType = localItem('trade-movabletype','석림 이동식 납활자 인장',11,'기념품','선물·기념품',
+  '원하는 짧은 문장을 직접 조립해 찍을 수 있는 몬트페트라 활자 길드의 수제 인장 세트.',{originPlace:'montpetra',giftBonus:4});
+const tradePaperArmillary = localItem('trade-paperarmillary','학당 종이 천구의 모형',10,'기념품','선물·기념품',
+  '얇은 황동 고리와 마분지로 접어 세우는 몬트페트라 천문학당의 별자리 천구의.',{originPlace:'montpetra',giftBonus:4});
+const tradeGreenOliveOil = localItem('trade-greenoliveoil','냉압착 초록 올리브유',8,'식료품','식재료·곡물',
+  '올리베라 풍차 맷돌로 첫 수확 풋올리브를 차갑게 짜낸 향긋한 초록빛 기름.',{originPlace:'oliveira',giftBonus:3});
+const tradeLavenderSoap = localItem('trade-lavendersoap','구릉 라벤더 수제 비누',7,'기념품','선물·기념품',
+  '올리브유와 언덕 라벤더를 굳혀 풍차 문양을 찍어 낸 향기로운 수제 비누.',{originPlace:'oliveira',giftBonus:3});
+const tradeCrestTapestry = localItem('trade-cresttapestry','고성 문장 태피스트리 조각',10,'기념품','선물·기념품',
+  '그리몽의 퇴역 기사 가문 문양을 굵은 실로 수놓은 소형 벽걸이 직물.',{originPlace:'grimont',giftBonus:3});
+const tradeBlackTruffle = localItem('trade-blacktruffle','검은 송로버섯 절임 단지',12,'식료품','보존식·간식',
+  '그리몽 성채 뒤 참나무 숲 땅속에서 캔 진한 향의 검은 송로버섯 절임. HP 8 회복.',{originPlace:'grimont',effect:{resource:'hp',amount:8},giftBonus:4});
+
 // --- Existing Tool Offers ---
 const bell = offer('item.field.bell',4);
 const hammer = offer('item.field.hammer',5);
@@ -978,6 +1000,47 @@ const townStores = {
       [tradeFeltSlippers,tradeCloudberryJam],
       [catalogOffer('item.manual.DEX'),catalogOffer('item.manual.STR')]),
   ],
+  // --- 발테라 (Valtera) ---
+  blancfort:[
+    general('블랑포르 세관 앞 잡화점',
+      [health,mana,barleyRation,repairKit,waterproofWax,signalFlare],
+      [tradeFennelCandy,smokedJerky,chamomileTea,tradeCopperChart]),
+    special('자유항 해도·인쇄 상점',
+      [tradeCopperChart,tradeFennelCandy],
+      [catalogOffer('item.gift.star-lantern'),catalogOffer('item.manual.LUK')]),
+  ],
+  corval:[
+    general('코르발 수로교 시장',
+      [health,mana,warmStew,chamomileTea,honeyFruit,pureWater],
+      [tradeAgedVinegar,herbPack,bandage,tradePocketSundial]),
+    special('왕도 궁정 공예관',
+      [tradeAgedVinegar,tradePocketSundial],
+      [catalogOffer('item.elixir.vitality'),catalogOffer('item.manual.VIT')]),
+  ],
+  montpetra:[
+    general('몬트페트라 활자 골목 상점',
+      [health,mana,chamomileTea,signalFlare,pureWater,copperWire],
+      [tradePaperArmillary,sugarDrop,herbPack,tradeMovableType]),
+    special('석림 학당 출판·기구당',
+      [tradeMovableType,tradePaperArmillary],
+      [catalogOffer('item.manual.INT'),catalogOffer('item.manual.WIS'),catalogOffer('item.elixir.astral')]),
+  ],
+  oliveira:[
+    general('올리베라 풍차 언덕 장터',
+      [health,mana,barleyRation,honeyFruit,herbBundle,hempCord],
+      [tradeGreenOliveOil,tradeLavenderSoap,warmStew]),
+    special('구릉 양조·비누 공방',
+      [tradeGreenOliveOil,tradeLavenderSoap],
+      [catalogOffer('item.gift.wildflower'),catalogOffer('item.manual.VIT')]),
+  ],
+  grimont:[
+    general('그리몽 성벽 아래 잡화점',
+      [health,mana,repairKit,windBalm,bandage,rope],
+      [tradeBlackTruffle,smokedJerky,herbPack,tradeCrestTapestry]),
+    special('퇴역 기사 골동품 공방',
+      [tradeCrestTapestry,tradeBlackTruffle],
+      [catalogOffer('item.manual.STR'),catalogOffer('item.manual.DEX')]),
+  ],
 };
 
 // All real weapon families and qualities are available from the first day.
@@ -1033,6 +1096,11 @@ export const townLocalExtras = {
   bokholm: {merchant: '보크홀름 제본 골목 잡화점', offers: [tradeGiltBookmark, tradeCedarTag]},
   lysdal: {merchant: '뤼스달 화덕 광장 매대', offers: [tradeArcticCod, tradeAuroraHorn]},
   turna: {merchant: '투르나 빙로 우편 보급소', offers: [tradeFeltSlippers, tradeCloudberryJam]},
+  blancfort: {merchant: '블랑포르 세관 앞 잡화점', offers: [tradeCopperChart, tradeFennelCandy]},
+  corval: {merchant: '코르발 수로교 시장', offers: [tradeAgedVinegar, tradePocketSundial]},
+  montpetra: {merchant: '몬트페트라 활자 골목 상점', offers: [tradeMovableType, tradePaperArmillary]},
+  oliveira: {merchant: '올리베라 풍차 언덕 장터', offers: [tradeGreenOliveOil, tradeLavenderSoap]},
+  grimont: {merchant: '그리몽 성벽 아래 잡화점', offers: [tradeCrestTapestry, tradeBlackTruffle]},
 };
 
 // 텃밭 씨앗 수급처: 마을마다 서로 다른 씨앗 한 가지를 늘 판다. 탑에서 가까운 마을일수록 낮은 구역의 씨앗이다.

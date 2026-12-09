@@ -38,6 +38,18 @@ export function polarLight(state) {
   return null;
 }
 
+export function montpetraDebate(state) {
+  if (state?.place !== 'montpetra' || !state?.clock) return false;
+  const {weekday, hour} = worldTime(state);
+  return weekday === '수' && hour >= 13 && hour < 17;
+}
+
+export function blancfortNewspaper(state) {
+  if (state?.place !== 'blancfort' || !state?.clock) return false;
+  const {day, hour} = worldTime(state);
+  return day % 3 === 1 && hour >= 12 && hour < 18;
+}
+
 export const BELL_SILENCE_TOWNS = Object.freeze({
   snowcrest: Object.freeze({minutes: 10, from: 5, to: 22}),
 });
@@ -88,5 +100,7 @@ export function localSceneRule(state) {
   if (polar?.kind === 'midnight-sun') rules.push('지금 스발렌은 백야 철이다. 밤늦은 시각에도 수평선 위로 해가 완전히 지지 않아 하늘이 은빛으로 훤하다.');
   else if (polar?.kind === 'polar-night') rules.push('지금 스발렌은 극야 철이다. 한낮에도 밤하늘에 별빛과 오로라가 흔들리며 거리마다 등불을 밝힌다.');
   if (state?.place === 'bokholm') rules.push('보크홀름은 대도서관을 품은 조용한 책마을이다. 골목과 도서관 안뜰에서는 모두 발소리와 말소리를 낮추고, 급한 소식은 종 대신 창틀에 색 리본을 걸어 알린다.');
+  if (montpetraDebate(state)) rules.push('지금은 몬트페트라의 수요일 오후 공개 변론 시각이다. 가장 높은 석림 다리 한가운데서 두 학파가 논쟁을 벌이고, 행인들은 돌멩이로 찬반 표를 던진다.');
+  if (blancfortNewspaper(state)) rules.push('오늘은 블랑포르 조간 항해지 발행일이다. 부두 계단마다 갓 찍어 낸 잉크 냄새 나는 원양 신문을 외치는 아이들이 뛰어다니며 동해 통신과 먼 바다 소식을 전한다.');
   return rules.length ? rules.join(' ') : null;
 }

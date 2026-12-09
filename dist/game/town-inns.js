@@ -196,6 +196,47 @@ export const TOWN_INNS = Object.freeze({
     flavor: '썰매개들이 현관에 웅크리고 자는 최북단 통나무 숙소. 손님에게 따뜻한 순록 젖차를 내어 준다.',
     prose: '썰매지기 통나무 쉼터에 동화를 내고 순록 젖차로 언 손발을 녹였다. 두꺼운 모피 이불 속에서 푹 잔 뒤, 다음 날 {wake}에 썰매 방울 소리에 맞춰 일어났다.',
   }),
+  // --- 발테라 (Valtera) ---
+  blancfort: Object.freeze({
+    id: 'inn.blancfort',
+    place: 'blancfort',
+    name: '하얀 등대 선창 여관',
+    price: 6,
+    flavor: '창문을 열면 하얀 석회암 절벽 아래 파도와 돛대 숲이 한눈에 들어오는 자유항 여관.',
+    prose: '하얀 등대 선창 여관에 동화를 내고 바다 쪽 객실을 얻었다. 등대 불빛이 스쳐 가는 창가에서 푹 잔 뒤, 다음 날 {wake}에 신문 파는 아이들의 외침과 함께 일어났다.',
+  }),
+  corval: Object.freeze({
+    id: 'inn.corval',
+    place: 'corval',
+    name: '수로교 아치 객관',
+    price: 7,
+    flavor: '고대 석조 수로교 아치 그늘 아래 작은 정원이 딸린 단정한 왕도 객관.',
+    prose: '수로교 아치 객관에 여장을 풀고 정원의 맑은 물소리를 들으며 깊이 쉬었다. 다음 날 {wake}에 수로교 물시계 종소리와 함께 개운하게 눈을 떴다.',
+  }),
+  montpetra: Object.freeze({
+    id: 'inn.montpetra',
+    place: 'montpetra',
+    name: '활자 골목 유학생 하숙집',
+    price: 5,
+    flavor: '책상이 침대보다 크고, 밤새 복도에서 학파 토론 소리와 주전자 끓는 소리가 들리는 학자 도시의 하숙집.',
+    prose: '활자 골목 유학생 하숙집에 동화를 내고 책더미 옆 침상을 얻었다. 잉크 냄새와 종이 넘기는 소리 속에서 잠든 뒤, 다음 날 {wake}에 석림 다리 너머 학당 종소리에 일어났다.',
+  }),
+  oliveira: Object.freeze({
+    id: 'inn.oliveira',
+    place: 'oliveira',
+    name: '풍차 언덕 양조장 여관',
+    price: 4,
+    flavor: '포도덩굴 아래 야외 식탁에서 갓 짜낸 올리브유와 빵을 내어 주는 온화한 구릉 여관.',
+    prose: '풍차 언덕 양조장 여관에 묵으며 라벤더 향이 스민 이불을 덮었다. 풍차 날개 도는 소리를 들으며 푹 잔 뒤, 다음 날 {wake}에 따뜻한 햇살 속에서 일어났다.',
+  }),
+  grimont: Object.freeze({
+    id: 'inn.grimont',
+    place: 'grimont',
+    name: '옛 보초탑 여관',
+    price: 4,
+    flavor: '두꺼운 석조 벽 덕분에 한여름에도 서늘하고, 벽난로 위에 옛 가문 방패들이 걸린 변경 여관.',
+    prose: '옛 보초탑 여관의 조용한 돌방에 동화를 내고 몸을 누였다. 안개 낀 성벽 너머 바람 소리를 들으며 깊이 잔 뒤, 다음 날 {wake}에 맑은 아침 공기와 함께 일어났다.',
+  }),
 });
 
 const NON_BOOK_PLACES = new Set(['bokholm', 'prep', 'hall', 'gate']);
