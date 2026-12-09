@@ -401,6 +401,12 @@ function homeCityField(player) {
     {label:'탑 인접 핵심 4도시', options:byGroup('core')},
     {label:'바깥 10마을', options:byGroup('outer')},
     {label:'특수 3마을', options:byGroup('special')},
+    {label:'스발렌 · 북서 극지 (4곳)', options:byGroup('svalen')},
+    {label:'발테라 · 서쪽 구대륙 (5곳)', options:byGroup('valtera')},
+    {label:'아르데나 · 남서 화산 (4곳)', options:byGroup('ardena')},
+    {label:'미르자르 · 남쪽 소금고원 (4곳)', options:byGroup('mirzar')},
+    {label:'사라와 · 동남 정글 (4곳)', options:byGroup('sarawa')},
+    {label:'네브라 · 동북 마법 (4곳)', options:byGroup('nevra')},
   ];
   return '<fieldset class="party-picker affiliation-picker"><legend>주거 도시 (거처)</legend>'+
     '<div class="vx-entry-field player-question"><span>주거 도시</span>'+selectField({name:'homeCity',label:'주거 도시',options,value})+'</div>'+

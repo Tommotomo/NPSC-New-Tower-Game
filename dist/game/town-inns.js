@@ -438,7 +438,7 @@ export function innStayPreview(state, hour = 8) {
   const bookGrant = !isHome ? nextDonatableTravelogue(state) : null;
   const hasVipPass = Boolean(state.field?.facilities?.includes('vip-inn'));
   const homeSpec = isHome ? homeCitySpec(state) : null;
-  const homeFocus = Boolean(homeSpec && ['cleanse-mp', 'tea-focus', 'underground-focus'].includes(homeSpec.perkKind));
+  const homeFocus = Boolean(homeSpec && ['cleanse-mp', 'tea-focus', 'underground-focus', 'scholar-focus'].includes(homeSpec.perkKind));
   const innPerks = isHome
     ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
     : bookGrant

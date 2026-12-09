@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame, moveTo, restoreRecord, validateRecord} from '../dist/game/engine.js';
+import {createGame, moveTo, restoreRecord, setLocation, validateRecord} from '../dist/game/engine.js';
+import {availableVoyages} from '../dist/game/voyage-routes.js';
 import {PLACES} from '../dist/game/data.js';
 import {
   HOME_CITIES,
@@ -55,9 +56,9 @@ function makeCharacter(extra = {}) {
   return state;
 }
 
-test('all 17 home cities map to real places with complete dwelling metadata', () => {
+test('all 42 home cities (17 tower + 25 overseas) map to real places with complete dwelling metadata', () => {
   const placeIds = new Set(PLACES.map(p => p.id));
-  assert.equal(HOME_CITY_IDS.length, 17);
+  assert.equal(HOME_CITY_IDS.length, 42);
   for (const id of HOME_CITY_IDS) {
     assert.ok(placeIds.has(id), `place ${id} exists`);
     const spec = HOME_CITIES[id];
@@ -291,4 +292,43 @@ test('homecoming event triggers after 72h away, housewarming invites companions,
   assert.match(townInnButton(s), /내 거처 · 무료/u);
   assert.match(renderMap({places: mapPlaces(s), current: s.place, visited: s.visited, selected: s.place, state: s}), /⌂ 종문성/u);
   assert.match(renderStatusNotebook(s), /맷돌골 화덕 옆 방/u);
+});
+
+test('overseas home cities support voyage discount, scholar focus, raft/corval speed, and player editor groups', () => {
+  // 1) 칼리스카·하브비크·블랑포르 주거 시 원양 항로 배표 15% 할인
+  const kaliska = makeCharacter({homeCity: 'kaliska'});
+  setLocation(kaliska, 'sumbi');
+  const qDiscount = availableVoyages(kaliska).find(q => q.to === 'blancfort');
+  assert.equal(qDiscount.fare, Math.floor(14 * 0.85));
+  assert.ok(qDiscount.notes.some(n => n.includes('칼리스카 거처 할인')));
+
+  const havvik = makeCharacter({homeCity: 'havvik'});
+  setLocation(havvik, 'sumbi');
+  assert.equal(availableVoyages(havvik).find(q => q.to === 'blancfort').fare, Math.floor(14 * 0.85));
+
+  // 2) 보크홀름·몬트페트라·나지르 scholar-focus 거처 휴식 시 집중(+1)
+  for (const scholarCity of ['bokholm', 'montpetra', 'nazir']) {
+    const s = makeCharacter({homeCity: scholarCity});
+    setLocation(s, scholarCity);
+    const preview = innStayPreview(s, 8);
+    assert.equal(preview.isHome, true);
+    assert.equal(preview.free, true);
+    assert.equal(preview.focusBonus, true);
+    advanceScene(s, {kind: 'inn-rest', hour: 8, expectedTurn: s.turn}, false);
+    assert.equal(s.field.focused, true);
+    validateRecord(s);
+  }
+
+  // 3) 타마랑 raft-speed (-30%) 및 코르발 crossroads-speed (-15%)
+  const raftHome = makeCharacter({homeCity: 'tamarang'});
+  assert.equal(homeTravelSavedMinutes(raftHome, 'tamarang', 'rumanga', 120), 36);
+  const corvalHome = makeCharacter({homeCity: 'corval'});
+  assert.equal(homeTravelSavedMinutes(corvalHome, 'corval', 'montpetra', 100), 15);
+  assert.equal(homeTravelSavedMinutes(corvalHome, 'montpetra', 'corval', 100), 0);
+
+  // 4) 캐릭터 생성 화면에 6개 먼 대륙 그룹이 모두 표시된다.
+  const editorHtml = playerEditor({player: kaliska.player, mode: 'create'});
+  for (const label of ['스발렌', '발테라', '아르데나', '미르자르', '사라와', '네브라', '대도서관 곁 제본공 다락', '석림 다리 아래 학당 서재']) {
+    assert.ok(editorHtml.includes(label), `player editor should list ${label}`);
+  }
 });

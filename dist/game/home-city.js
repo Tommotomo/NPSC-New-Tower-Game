@@ -231,13 +231,16 @@ export function homeTravelSavedMinutes(state, from, to, baseMinutes) {
   if (spec.perkKind === 'travel-speed' && (from === 'sailport' || to === 'sailport')) {
     return Math.max(1, Math.round(baseMinutes * 0.20));
   }
-  if (spec.perkKind === 'crossroads-speed' && from === 'fourways') {
+  if (spec.perkKind === 'crossroads-speed' && from === home) {
     return Math.max(1, Math.round(baseMinutes * 0.15));
   }
   if (spec.perkKind === 'nomad-speed') {
     const pair = (from === 'windmane' && (to === 'orchardfold' || to === 'sunveil'))
       || (to === 'windmane' && (from === 'orchardfold' || from === 'sunveil'));
     if (pair) return Math.max(1, Math.round(baseMinutes * 0.30));
+  }
+  if (spec.perkKind === 'raft-speed' && (from === 'tamarang' || to === 'tamarang')) {
+    return Math.max(1, Math.round(baseMinutes * 0.30));
   }
   return 0;
 }
@@ -314,7 +317,7 @@ export function applyHomeRestBonuses(state, {wakeDay} = {}) {
       state.items[fruitId] = 1;
       notes.push('과수원 꾸러미 · 마른 과일 1개 챙김');
     }
-  } else if (['cleanse-mp', 'tea-focus', 'underground-focus'].includes(spec.perkKind)) {
+  } else if (['cleanse-mp', 'tea-focus', 'underground-focus', 'scholar-focus'].includes(spec.perkKind)) {
     if (state.field) {
       focusGranted = !state.field.focused;
       state.field.focused = true;

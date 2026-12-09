@@ -3,7 +3,7 @@ import {CONTINENTS, CONTINENT_IDS, continentInfo, continentOf} from './continent
 import {worldTime} from './world-clock.js';
 import {playResource, changePlayResource} from './play-resources.js';
 import {healAllCompanions} from './party-health.js';
-import {homeCityId} from './home-city.js';
+import {homeCitySpec} from './home-city.js';
 
 // 원양 항로 및 외곽 대륙 순환 항로 정의.
 // 각 대륙이 data.js(placeById)에 등록되는 시점에 해당 항로가 자동으로 활성화된다.
@@ -248,10 +248,11 @@ export function voyageQuote(state, route, fromPlace = state?.place) {
     notes.push('우기 순풍 단축');
   }
 
-  // 칼리스카 주거 도시 혜택: 원양 항로 배표 15% 할인
-  if (homeCityId(state) === 'kaliska') {
+  // 원양 항구 주거 도시 혜택(하브비크·블랑포르·칼리스카): 원양 항로 배표 15% 할인
+  const homeSpec = homeCitySpec(state);
+  if (homeSpec?.perkKind === 'voyage-discount') {
     fare = Math.max(1, Math.floor(fare * 0.85));
-    notes.push('칼리스카 거처 할인');
+    notes.push(`${homeSpec.cityName} 거처 할인`);
   }
 
   let blocked = null;
