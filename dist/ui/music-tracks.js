@@ -24,7 +24,7 @@ export const TOWN_BGM_TRACKS = Object.freeze({
   glowmarsh: Object.freeze({id: 'town-glowmarsh', place: 'glowmarsh', title: '반딧늪 · Sky of Fireflies', file: './assets/music/town-glowmarsh.mp3', credit: 'Amacha Music'}),
   feverbloom: Object.freeze({id: 'town-feverbloom', place: 'feverbloom', title: '열꽃성 · Starry Sky and Blossoms', file: './assets/music/town-feverbloom.mp3', credit: 'Amacha Music'}),
   redforge: Object.freeze({id: 'town-redforge', place: 'redforge', title: '노을쇠 · Burnished Silver Tavern', file: './assets/music/town-redforge.mp3', credit: 'alaki paca / OpenTracks'}),
-  sailport: Object.freeze({id: 'town-sailport', place: 'sailport', title: '돛나루 · Seaside Dusk', file: './assets/music/town-sailport.mp3', credit: 'Motoyuki / OpenTracks'}),
+  sailport: Object.freeze({id: 'town-sailport', place: 'sailport', title: '돛나루 · Seaside After School', file: './assets/music/town-sailport.mp3', credit: 'Amacha Music'}),
   floodgarden: Object.freeze({id: 'town-floodgarden', place: 'floodgarden', title: '물버들뜰 · River Through the Woods', file: './assets/music/town-floodgarden.mp3', credit: 'Amacha Music'}),
   tower: Object.freeze({id: 'town-tower', place: 'tower0', title: '문턱도시 · Dungeon Tower', file: './assets/music/town-tower.mp3', credit: 'PeriTune (CC BY 4.0)'}),
 });
