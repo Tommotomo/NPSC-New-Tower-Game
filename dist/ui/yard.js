@@ -20,8 +20,9 @@ import {kitchenReadyCount} from '../game/kitchen.js';
 import {isKitchenIcon} from '../game/kitchen-data.js';
 import {gateView} from './yard-gate.js';
 import {gateBadgeCount} from '../game/gate-notes.js';
-import {annexView} from './yard-annex.js';
+import {annexView,resetAnnexPetPreview} from './yard-annex.js';
 import {annexBadgeCount,annexOpen} from '../game/annex.js';
+export {resetAnnexPetPreview};
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
@@ -479,7 +480,7 @@ function gardenView(state,selected,sub='seeds') {
 // 목장은 같은 시설의 모션을 유지하고, 시설 이동 때는 배경과 가축을 함께 바꾼다(syncRanchStage).
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
-  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen','.yard-annex'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
   if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;
@@ -503,10 +504,14 @@ export function patchYardSurface(surface,html) {
   // 장면: 칸 수가 같으면 바뀐 칸만, 다르면(말풍선이 생기는 등) 무대 안쪽만 바꾼다.
   const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
   if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
-  else if (room==='.yard-garden' || room==='.yard-lab' || room==='.yard-kitchen') {
+  else if (room==='.yard-garden' || room==='.yard-lab' || room==='.yard-kitchen' || room==='.yard-annex') {
+    if (room==='.yard-annex') {
+      if (cur.stage.style.backgroundImage!==next.stage.style.backgroundImage) cur.stage.style.backgroundImage=next.stage.style.backgroundImage;
+      if (cur.stage.dataset.annexPartner!==next.stage.dataset.annexPartner) cur.stage.dataset.annexPartner=next.stage.dataset.annexPartner || '';
+    }
     const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
     for (const el of curKids) {
-      if (el.classList?.contains('yard-person')) continue;
+      if (el.classList?.contains('yard-person') || el.classList?.contains('yard-pet-heart')) continue;
       if (!el.dataset?.petId || !nextKids.some(n=>n.dataset?.petId===el.dataset.petId)) el.remove();
     }
     for (const el of nextKids) {

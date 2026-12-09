@@ -1091,8 +1091,13 @@ html[data-theme="day"] .yard-window {
 .annex-foot-box { margin-top: 8px; }
 .annex-token-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
 
-/* 우측 단일 카드 (얼굴 썸네일 없음 · 이름 + 배지만) */
-.annex-right-panel { display: flex; flex-direction: column; gap: 10px; }
+/* 우측 단일 카드 (얼굴 썸네일 없음 · 이름 + 배지만 · 바깥 보더 제거) */
+.yard-pet-subpanel.annex-right-panel {
+  display: flex; flex-direction: column; gap: 10px;
+  border: 0; background: transparent; padding: 0;
+}
+.annex-right-panel .yard-pet-subtabs { padding: 0; border-bottom: 0; background: transparent; }
+.annex-right-panel .yard-pet-subbody { padding: 4px 0 0; }
 .annex-partner-head {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
   padding-bottom: 8px; border-bottom: 1px solid var(--pet-ls, rgba(120, 96, 72, .25));

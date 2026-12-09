@@ -23,7 +23,15 @@ export const YARD_ANCHORS = Object.freeze({
   'ranch:barn':[[183,102],[508,155],[60,228],[317,320]],    // 외양간 왼쪽 앞 · 물통 오른쪽 · 왼쪽 풀밭 · 아래 울타리 틈
   'ranch:stable':[[147,77],[199,120],[293,110],[308,314]],  // 표지판 위 · 울타리 왼쪽 끝 · 마구간 앞 문 옆 · 아래 울타리 틈
   lab:[[276,132],[86,206],[464,206],[276,302]],             // 벽난로·칠판 앞 러그 · 왼쪽 진열장 통로 · 오른쪽 선반 통로 · 아래 현관 매트 앞
+  annex:[[328,266],[386,268],[266,154],[146,150],[416,232],[274,292]], // 러그 앞 둘 · 벽난로 앞 · 창가 · 멍냥이 방석 옆 · 중앙 통로
 });
+// 별채(552×336) 가구 장애물(탁자+스툴 · 소파+바구니 · 멍냥이 방석)과 중앙 회랑 경유점.
+const ANNEX_BLOCKS = Object.freeze([
+  [64,174,234,248],   // 왼쪽 찻상 · 스툴
+  [292,158,448,224],  // 소파 · 털실 바구니
+  [448,184,506,228],  // 멍냥이 방석
+]);
+const ANNEX_HUBS = Object.freeze({top:{x:266,y:154}, mid:{x:266,y:252}});
 // 멍냥이 방에서 서성일 수 있는 바닥(방마다 [x0,x1], 공통 [y0,y1]). 칸막이 벽을 넘지 않는다.
 const NEST_FLOORS = Object.freeze({
   cat:{rooms:[[20,342],[370,532]],y:[86,314]},
@@ -78,6 +86,31 @@ export function stageGeo(stage) {
         return {x:clamp(a.x+(rand()*2-1)*wx,z.x0,z.x1),y:clamp(a.y+(rand()*2-1)*wy,z.y0,z.y1)};
       },
       path:(from,to)=>planLabPath(from,to)};
+  }
+  if (stage.classList.contains('annex-stage')) {
+    const inside=pt=>{
+      if (pt.x<46 || pt.x>508 || pt.y<138 || pt.y>304) return false;
+      if (pt.y>274 && (pt.x<188 || pt.x>446)) return false; // 아래 나무 상자·화분
+      return !ANNEX_BLOCKS.some(([x0,y0,x1,y1])=>pt.x>=x0 && pt.x<=x1 && pt.y>=y0 && pt.y<=y1);
+    };
+    const [wx,wy]=WANDER.nest;
+    return {place:'annex',key:'annex:'+(stage.dataset.annexPartner || ''),depth:y=>y,anchors:anchorsOf('annex'),
+      inside,
+      near(a,rand) {
+        for (let i=0;i<8;i++) {
+          const cand={x:clamp(a.x+(rand()*2-1)*wx,48,504),y:clamp(a.y+(rand()*2-1)*wy,140,300)};
+          if (inside(cand)) return cand;
+        }
+        return {x:a.x,y:a.y};
+      },
+      path(from,to) {
+        if (!ANNEX_BLOCKS.some(b=>crosses(from,to,b))) return [to];
+        const via=Math.abs(from.y-ANNEX_HUBS.mid.y)+Math.abs(to.y-ANNEX_HUBS.mid.y) <= Math.abs(from.y-ANNEX_HUBS.top.y)+Math.abs(to.y-ANNEX_HUBS.top.y)
+          ? ANNEX_HUBS.mid : ANNEX_HUBS.top;
+        if (!ANNEX_BLOCKS.some(b=>crosses(from,via,b) || crosses(via,to,b))) return [via,to];
+        const other=via===ANNEX_HUBS.mid ? ANNEX_HUBS.top : ANNEX_HUBS.mid;
+        return [via,other,to];
+      }};
   }
   const species=stage.closest('[data-species]')?.dataset.species;
   if (!Object.hasOwn(NEST_ROOMS,species)) return null;
@@ -245,7 +278,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   if (!win.requestAnimationFrame || !win.fetch) return;
   const reduced=win.matchMedia?.('(prefers-reduced-motion: reduce)');
   const people=new Map(), elements=new Map();
-  let config=null, handle=null, previous=null, stopped=false, cast=[], castAt=-Infinity;
+  let config=null, handle=null, previous=null, stopped=false, cast=[], castAt=-Infinity, lastGeoKey=null;
   win.fetch(BASE+'characters.json').then(res=>res.ok ? res.json() : null).then(json=>{
     if (json && Array.isArray(json.characters) && json.layouts && Object.values(json.layouts).every(layout=>layout.animations?.idle && layout.animations?.walk)) config=json;
   }).catch(()=>{});
@@ -261,11 +294,21 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     if (stopped) return;
     handle=win.requestAnimationFrame(tick);
     if (!config) return;
-    if (now-castAt>=CAST_EVERY_MS) {
+    const stage=doc.hidden ? null : doc.querySelector('.cat-nest-stage');
+    const geo=stage?.isConnected && !stage.closest('[hidden]') ? stageGeo(stage) : null;
+    const isAnnex=geo?.place==='annex';
+    const annexPartner=isAnnex ? (stage.dataset.annexPartner || null) : null;
+    const geoChanged=(geo?.key || null) !== lastGeoKey;
+    if (now-castAt>=CAST_EVERY_MS || geoChanged) {
       castAt=now;
+      lastGeoKey=geo?.key || null;
       let wanted=null;
       try { wanted=getCast(); } catch { wanted=null; }
-      cast=castEntries(wanted,config.characters).map(entry=>{
+      // 별채에서는 내 캐릭터(스프라이트가 있으면)와 현재 별채 연인이 늘 함께 나타난다.
+      const effective=isAnnex
+        ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner}
+        : wanted;
+      cast=castEntries(effective,config.characters).map(entry=>{
         const url=entry.own ? entry.src : BASE+entry.src;
         const info=sheetInfo(win,url,config);
         return {...entry,url,info};
@@ -277,13 +320,12 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         else if (elements.get(id) && elements.get(id).dataset.url!==next.url) drop(id);
       }
     }
-    const stage=doc.hidden ? null : doc.querySelector('.cat-nest-stage');
-    const geo=stage?.isConnected && !stage.closest('[hidden]') ? stageGeo(stage) : null;
     const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
     previous=geo ? now : null;
     const still=Boolean(reduced?.matches);
     const animById=new Map(cast.filter(entry=>entry.info.ready && entry.info.ok).map(entry=>[entry.id,config.layouts[entry.info.layout].animations]));
     const stepped=new Set();
+    let annexSpawnIndex=0;
     for (const entry of cast) {
       const id=entry.id;
       if (!entry.info.ready) continue;
@@ -295,6 +337,11 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       const elsewhere=[...people.values()].filter(other=>other.id!==id).map(other=>other.place);
       let person=people.get(id);
       if (!person) people.set(id,person=newPerson(id,now,Math.random,elsewhere));
+      if (isAnnex) {
+        person.place='annex';
+      } else if (person.place==='annex') {
+        person.place='cat';
+      }
       if (!geo || geo.place!==person.place) {
         if (person.couple) endCouple(person.couple);
         drop(id);
@@ -303,7 +350,17 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       }
       if (person.geo!==geo.key) {
         if (person.couple) endCouple(person.couple);
-        person.geo=geo.key; person.x=null; person.y=null; person.path=[]; person.mode='idle'; person.frame=0;
+        person.geo=geo.key; person.path=[]; person.mode='idle'; person.frame=0;
+        if (isAnnex) {
+          // 별채에 들어오면 둘이 소파·러그 앞에서 자연스럽게 나란히 시작한다.
+          const startIdx=annexSpawnIndex++ % geo.anchors.length;
+          person.anchor=startIdx;
+          person.x=geo.anchors[startIdx].x;
+          person.y=geo.anchors[startIdx].y;
+          person.hold=700 + Math.random()*1200;
+        } else {
+          person.x=null; person.y=null;
+        }
       }
       if (person.couple && still) endCouple(person.couple);
       if (person.couple) {

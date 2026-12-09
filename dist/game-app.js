@@ -74,7 +74,7 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
-import {backyardWindowView, labZoneForFilter, patchYardSurface, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
+import {backyardWindowView, labZoneForFilter, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
@@ -3282,9 +3282,12 @@ document.addEventListener('click',async event => {
         void settleShippingIfDue();
       }
       if (nextTab === 'gate') void settleGateIfDue();
+      if (nextTab === 'annex') resetAnnexPetPreview();
       yardTab = nextTab;
     } else if (id === 'cat' && yardTab === 'gate') {
       void settleGateIfDue();
+    } else if (id === 'cat' && yardTab === 'annex') {
+      resetAnnexPetPreview();
     }
     const opened = openPanel(id,button);
     // 뒤뜰 창을 고양이 방으로 열면 고양이가 반긴다.
@@ -4180,6 +4183,7 @@ document.addEventListener('click',async event => {
         void settleShippingIfDue();
       }
       if (nextTab === 'gate') void settleGateIfDue();
+      if (nextTab === 'annex' && yardTab !== 'annex') resetAnnexPetPreview();
       yardTab = nextTab;
     }
     else {

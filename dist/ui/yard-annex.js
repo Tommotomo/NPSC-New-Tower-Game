@@ -3,12 +3,36 @@
 // 맵(552×336) 1× 원본 · 소품 5슬롯 1×(24×24px) · 멍냥이 방석 2×(64×64px) · 뒤뜰 스프라이트 2×(96×96px) 또는 이름 말풍선.
 import {escapeHTML as h} from './shared.js';
 import {catSprite} from './cats.js';
+import {catRoster} from '../game/cats.js';
 import {ANNEX_MEMO_MAX_LEN,ANNEX_ROUTINES,annexViewData} from '../game/annex.js';
 
 const ART = './assets/yard/';
 const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
 
-function annexStage(view, {decorMode, activeSlot}) {
+// 별채를 열 때마다 보유 고양이(없으면 강아지) 중 한 마리를 무작위로 골라 방석에 눕힌다.
+let annexPetPick = {slot:null, id:null, lastId:null};
+export function resetAnnexPetPreview() {
+  annexPetPick = {slot:null, id:null, lastId:annexPetPick.id || annexPetPick.lastId};
+}
+function pickAnnexPet(state, fallbackPet) {
+  const owned=catRoster(state).filter(r=>r.owned);
+  if (!owned.length) return fallbackPet || null;
+  const cats=owned.filter(r=>r.species==='cat');
+  const pool=cats.length ? cats : owned;
+  const slot=state?.id ?? '';
+  if (annexPetPick.slot===slot && annexPetPick.id) {
+    const kept=pool.find(p=>p.id===annexPetPick.id);
+    if (kept) return kept;
+  }
+  const choices=pool.length > 1 && annexPetPick.lastId
+    ? pool.filter(p=>p.id!==annexPetPick.lastId)
+    : pool;
+  const picked=choices[Math.floor(Math.random()*choices.length)] || pool[0];
+  annexPetPick={slot, id:picked.id, lastId:picked.id};
+  return picked;
+}
+
+function annexStage(state, view, {decorMode, activeSlot}) {
   const propsHtml=view.slots.map(slot=>{
     if (!slot.prop) return '';
     return `<img class="annex-prop${slot.shadow ? ' has-shadow' : ''}" src="${ART}annex-decor/${h(slot.prop.file)}" width="24" height="24" style="left:${slot.x-12}px;top:${slot.y-24}px" alt="${h(slot.prop.name)}" title="${h(slot.label+' · '+slot.prop.name)}" draggable="false">`;
@@ -21,25 +45,23 @@ function annexStage(view, {decorMode, activeSlot}) {
     </button>`;
   }).join('') : '';
 
-  // 연인 표현: 뒤뜰 스프라이트(dir5)가 있으면 2×(96×96), 없으면 얼굴 이미지 없이 픽셀 이름 말풍선.
-  const partnerHtml=view.partner.sprite
-    ? `<span class="annex-actor" style="left:332px;top:138px;background-image:url('${h(view.partner.sprite)}')" aria-label="${h(view.partner.name)}" title="${h(view.partner.name)}"></span>`
-    : `<span class="gate-bubble annex-name-bubble" style="left:380px;top:186px" aria-label="${h(view.partner.name)}"><span class="gate-bubble-name">${h(view.partner.name)}</span><span class="gate-bubble-heart" aria-hidden="true">♥</span></span>`;
-
-  const playerHtml=view.playerSprite
-    ? `<span class="annex-actor is-player" style="left:282px;top:140px;background-image:url('${h(view.playerSprite)}')" aria-hidden="true"></span>`
+  // 스프라이트가 등록된 연인과 내 캐릭터는 yard-people.js가 직접 걷고 상호작용하도록 그린다.
+  // 스프라이트가 없는 연인만 얼굴 이미지 없이 픽셀 이름 말풍선으로 표시한다.
+  const partnerBubbleHtml=!view.partner.sprite
+    ? `<span class="gate-bubble annex-name-bubble" style="left:380px;top:186px" aria-label="${h(view.partner.name)}"><span class="gate-bubble-name">${h(view.partner.name)}</span><span class="gate-bubble-heart" aria-hidden="true">♥</span></span>`
     : '';
 
-  const petHtml=view.pet
-    ? `<span class="annex-pet" style="left:458px;top:198px" title="${h(view.pet.name)}">${catSprite(view.pet.sheet,{size:32,pose:'sleep',dir:0})}</span>`
+  const pet=pickAnnexPet(state, view.pet);
+  // 방석 정중앙(y:192..222)에 쏙 들어가도록 top:178px로 배치. yard-duty-cat 클래스로 캐릭터가 다가가 쓰다듬기 상호작용도 한다.
+  const petHtml=pet
+    ? `<span class="annex-pet yard-duty-cat" data-pet-id="${h(pet.id)}" data-duty="annex" style="left:458px;top:178px" title="${h(pet.name)}">${catSprite(pet.sheet,{size:32,pose:'sleep',dir:0})}</span>`
     : '';
 
   return `<section class="cat-nest yard-field annex-scene" aria-label="별채">
     <div class="cat-nest-scroll">
-      <div class="cat-nest-stage annex-stage" style="background-image:url('${ART}${h(view.tod.file)}')">
+      <div class="cat-nest-stage annex-stage" data-annex-partner="${h(view.partner.name)}" style="background-image:url('${ART}${h(view.tod.file)}')">
         ${propsHtml}
-        ${playerHtml}
-        ${partnerHtml}
+        ${partnerBubbleHtml}
         ${petHtml}
         ${pinsHtml}
         <span class="cat-nest-note" aria-hidden="true">${h(decorMode ? '자리 핀을 눌러 소품을 고르세요' : view.tod.label)}</span>
@@ -181,7 +203,7 @@ export function annexView(state, {sub='today', slot='crate', decorMode=false}={}
     <div class="yard-pane is-pet-layout is-annex-layout">
       ${view.block ? `<p class="yard-notice" data-kind="blocked">${h(view.block)}</p>` : ''}
       <div class="yard-pet-left">
-        ${annexStage(view, {decorMode:showPins, activeSlot})}
+        ${annexStage(state, view, {decorMode:showPins, activeSlot})}
         ${footprintBox(view)}
       </div>
       <div class="yard-pet-right">
