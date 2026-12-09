@@ -19,7 +19,7 @@ import {
   nestFeedState,feedNestCat,
 } from '../dist/game/cats.js';
 import * as catsApi from '../dist/game/cats.js';
-import {catWindowView,pageBounds} from '../dist/ui/cats.js';
+import {catWindowView,pageBounds,resetPetRoomPreview} from '../dist/ui/cats.js';
 
 function at(floor,{cleared=floor-1,place='tower'+floor,coins=50}={}) {
   const state=createGame({name:'고양이 검수',sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},
@@ -521,4 +521,27 @@ test('pageBounds shows the companion on the main screen without corner-trapping 
   // Scenery mode and narrow viewports hide the page pet.
   assert.equal(pageBounds(mockDoc({width:1280,scenery:true,left:rect({left:32,right:304}),stage:rect({left:340,right:872})})).hidden,true);
   assert.equal(pageBounds(mockDoc({width:820,stage:rect({left:8,right:812})})).hidden,true);
+});
+
+test('dog room rotates wanderers and spots across openings so stray dogs beyond index 6 never stay frozen',()=>{
+  const state=at(0,{cleared:11});
+  for (const d of DOGS.slice(0,7)) state.tower.cats.owned.push({id:d.id,points:0,fedDay:null,firsts:[],minutes:0});
+  state.tower.cats.owned.push({
+    id:'stray-gotgam',points:0,fedDay:null,firsts:[],minutes:0,
+    stray:{species:'dog',sheet:'dog/Shiba_01_red',name:'곶감',skill:'cheese',temper:'느긋하다',food:DOGS[0].food.id},
+  });
+  resetPetRoomPreview('dog');
+  const positions=new Set();
+  let movedCount=0;
+  for (let visit=0;visit<6;visit++) {
+    const view=catWindowView(state,{species:'dog'});
+    assert.equal((view.match(/data-mover="1"/gu) || []).length,6,'at most six dogs wander simultaneously');
+    const match=view.match(/data-nest-cat="stray-gotgam" data-mover="([01])"[^>]*style="([^"]+)"/u);
+    assert.ok(match,'곶감 renders in the dog room');
+    if (match[1]==='1') movedCount++;
+    positions.add(match[2]);
+    resetPetRoomPreview('dog');
+  }
+  assert.ok(movedCount>=2,'곶감 gets selected as a wandering mover across visits instead of being permanently stuck at index >= 6');
+  assert.ok(positions.size>=2,'곶감 changes starting spot across visits');
 });

@@ -72,7 +72,7 @@ import './ui/d3-modal.js';
 import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
-import {catNavBadge, catNavVisible, patchPetRoomSurface, startCatNest, syncPageCat} from './ui/cats.js';
+import {catNavBadge, catNavVisible, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
 import {backyardWindowView, labZoneForFilter, patchYardSurface, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
@@ -2277,6 +2277,7 @@ function openPanel(id,trigger=null,fromHistory=false) {
         fieldCategories.quests = 'all';
       }
       if (id === 'cat' && !playWindows.get(id)) {
+        resetPetRoomPreview();
         resetRanchDutyPreview();
         resetGardenDutyPreview();
         ranchFacility = 'coop';
@@ -3220,6 +3221,7 @@ document.addEventListener('click',async event => {
     }
     if (id === 'cat' && button.dataset.yardTab) {
       const nextTab = ['cats','dogs','garden','ranch','kitchen','lab'].includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
+      if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
@@ -4041,6 +4043,7 @@ document.addEventListener('click',async event => {
     else if (action === 'cat-tab') catTab = ['all','collection'].includes(id) ? id : 'owned';
     else if (action === 'yard-tab') {
       const nextTab = ['cats','dogs','garden','ranch','kitchen','lab'].includes(id) ? id : 'cats';
+      if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
         ranchFacility = 'coop';
         ranchSelected = null;
