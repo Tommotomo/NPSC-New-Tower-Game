@@ -296,6 +296,28 @@ export const PLACES = [
     label:'DURMAN',
     description:'남쪽 건조 분지 지하로 거대한 암염 동굴이 뚫려 있다. 서늘하고 바싹 마른 분홍빛 소금 기둥 방마다 수십 년 된 상단 계약서와 말린 식량이 썩지 않은 채 보관되어 있다.',
   },
+  // --- 먼 대륙: 사라와 (Sarawa · 동남 원시 정글 · 열대 대하) ---
+  {
+    id:'bandar-kaya', name:'반다르 카야', continent:'sarawa', region:'사라와 · 맹그로브 정글 하구항', exits:['tamarang','rumanga'],
+    label:'BANDAR KAYA',
+    description:'거대한 강줄기가 수십 갈래로 갈라져 맹그로브 뿌리 숲 사이로 바다와 만난다. 물 위 기둥집 항구마다 열대 야자당과 쪽빛 염료, 젖은 정글 꽃내음이 뒤섞인다.',
+  },
+  {
+    // 우기(6~9월)에는 상류(루망가·프라사트 물라), 건기(10~5월)에는 하류(반다르 카야·루망가)에 정박한다.
+    id:'tamarang', name:'타마랑', continent:'sarawa', region:'사라와 · 계절 이동 뗏목 시장', exits:['bandar-kaya','rumanga','prasat-mula'],
+    label:'TAMARANG',
+    description:'대나무와 통나무를 엮은 수백 척의 뗏목이 하나의 도시처럼 이어져 강 위에 떠 있다. 뗏목 사이로 작은 조각배들이 과일과 국수, 약초를 싣고 골목처럼 누빈다.',
+  },
+  {
+    id:'rumanga', name:'루망가', continent:'sarawa', region:'사라와 · 심층 정글 거목 현수교 마을', exits:['bandar-kaya','tamarang','prasat-mula'],
+    label:'RUMANGA',
+    description:'햇빛이 거의 닿지 않는 습윤한 정글 바닥 위로 수십 미터 높이의 거목들이 솟아 있다. 나무 허리와 가지마다 오두막이 매달려 있고, 덩굴과 대나무 현수교가 공중 마을을 잇는다.',
+  },
+  {
+    id:'prasat-mula', name:'프라사트 물라', continent:'sarawa', region:'사라와 · 밀림 뿌리 신전 폭포 유적', exits:['tamarang','rumanga'],
+    label:'PRASAT MULA',
+    description:'하얀 물보라를 뿜는 거대한 정글 폭포 옆에 아득한 옛 석조 피라미드 신전이 서 있다. 신전 꼭대기에서 자라난 거목의 뿌리가 계단과 회랑 전체를 혈관처럼 감싸 안고 있다.',
+  },
 ];
 
 export { COMPANION } from './companion.js';

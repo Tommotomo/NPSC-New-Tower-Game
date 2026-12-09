@@ -121,6 +121,14 @@ const subjects = {
   'upper-pulley-toll':['도르래 통행세','우회 절벽길'],
   'salt-seal-oath':['소금 인장','열쇠 둘','두르만','암염 금고'],
   'thirty-year-vault':['미수령 금고','대상주'],
+  'river-greeting':['강물 인사','염료 깃발','반다르 카야','맹그로브'],
+  'mangrove-logging':['붉은 목재','해일을 막'],
+  'rope-neighbors':['밧줄 이웃','타마랑','뗏목 시장','우기 상행'],
+  'early-monsoon-move':['이동 날짜','약초꾼들을 사흘'],
+  'canopy-ladders':['밧줄 사다리','새 울음','루망가','현수교 마을'],
+  'sacred-resin-tree':['거목 수지','오래된 나무'],
+  'root-temple':['뿌리 신전','프라사트 물라','스무 갈래 부조'],
+  'root-cutting-dispute':['나무뿌리','고고학자'],
 };
 
 // Two setting paragraphs also describe how a newcomer might later solve a

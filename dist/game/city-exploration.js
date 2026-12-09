@@ -733,6 +733,10 @@ export function cityObjective(state) {
     case 'nazir': return '하늘을 비추는 거울호수와 천문 측량 둑';
     case 'kasbar': return '붉은 사암 절벽과 공중 도르래 시장';
     case 'durman': return '분홍빛 암염 동굴 금고와 공증원';
+    case 'bandar-kaya': return '맹그로브 뿌리 숲과 삼각주 수상 항구';
+    case 'tamarang': return '강 위를 오르내리는 대나무 뗏목 시장';
+    case 'rumanga': return '거목 수관과 덩굴 현수교 정글 마을';
+    case 'prasat-mula': return '정글 폭포와 거목 뿌리에 감긴 피라미드 신전';
     default: return '';
   }
 }

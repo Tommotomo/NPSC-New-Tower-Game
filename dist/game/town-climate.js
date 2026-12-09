@@ -1,4 +1,5 @@
 import {worldTime} from './world-clock.js';
+import {isSarawaMonsoon} from './sarawa-river.js';
 
 // 바깥 마을 가운데 날씨나 관습이 장면 규칙이 되는 곳.
 // 한기: 따뜻한 옷 없이 바깥일을 하면 환경 피로가 쌓인다. 여관에서 자면 풀린다.
@@ -15,6 +16,12 @@ const MIRZAR_GLARE = Object.freeze({
   warmNames: '소금 눈부심 색안경이나 차양 두건',
 });
 
+const SARAWA_JUNGLE = Object.freeze({
+  label: '정글 습기·독초',
+  warmItems: Object.freeze(['item.town.jungle-balm']),
+  warmNames: '정글 방충 수지 연고',
+});
+
 export const COLD_TOWNS = Object.freeze({
   snowcrest: Object.freeze({
     label: '한기',
@@ -27,6 +34,8 @@ export const COLD_TOWNS = Object.freeze({
   turna: SVALEN_COLD,
   tarkan: MIRZAR_GLARE,
   nazir: MIRZAR_GLARE,
+  rumanga: SARAWA_JUNGLE,
+  'prasat-mula': SARAWA_JUNGLE,
   // 열꽃성 성 안(검역 관문을 지난 뒤)에서는 마스크나 검역 외투 없이 오래 머물면 열기가 오른다.
   feverbloom: Object.freeze({
     label: '열기',
@@ -109,6 +118,9 @@ export function localSceneRule(state) {
   if (cold && state.place === 'feverbloom') rules.push(cold.warm
     ? '등반자는 약초 마스크나 검역 외투를 갖추고 성 안을 걷는다.'
     : '등반자는 마스크 없이 성 안에 있어 머리가 무겁고 열기가 오른다.');
+  else if (cold && (state?.place === 'rumanga' || state?.place === 'prasat-mula')) rules.push(cold.warm
+    ? '울창한 원시 정글의 습기와 독초 기운이 짙다. 등반자는 방충 수지 연고를 발라 숲의 피로를 막는다.'
+    : '울창한 원시 정글의 습기와 독초 기운이 짙다. 등반자는 방충 연고가 없어 습기와 벌레에 금세 지친다.');
   else if (cold && (state?.place === 'tarkan' || state?.place === 'nazir')) rules.push(cold.warm
     ? '하얀 소금 평원에 햇볕이 강하게 반사된다. 등반자는 색안경이나 차양 두건으로 눈부심을 막는다.'
     : '하얀 소금 평원에 햇볕이 강하게 반사된다. 등반자는 눈부심을 가릴 도구가 없어 눈을 찡그리며 걷는다.');
@@ -130,5 +142,11 @@ export function localSceneRule(state) {
   if (state?.place === 'roccava') rules.push('로카바는 분화구 호수의 지열 수증기가 도시 전체를 감싸는 온천 수도다. 공화국 회의도 노천 온천탕에서 열린다.');
   if (kasbarNoonShade(state)) rules.push('지금은 카스바르의 정오 그늘 종 시각(12:00~14:00)이다. 공중 도르래 바구니가 멈추고 모두가 절벽 동굴 찻집으로 들어가 민트차를 마시며 쉬어 간다.');
   if (state?.place === 'nazir') rules.push('나지르 거울호수에서는 수면에 비친 하늘과 별자리가 흐트러지지 않도록 호숫가에서 돌을 던지거나 크게 걷지 않는 것이 예의다.');
+  if (['bandar-kaya', 'tamarang', 'rumanga', 'prasat-mula'].includes(state?.place)) {
+    rules.push(isSarawaMonsoon(state)
+      ? '지금 사라와는 우기다. 큰 강물이 불어 타마랑 뗏목 시장이 상류 만으로 올라가 있고, 열대 소나기가 수시로 쏟아진다.'
+      : '지금 사라와는 건기다. 강폭이 차분히 줄어 타마랑 뗏목 시장이 하류 포구 곁에 닻을 내리고 있다.');
+  }
+  if (state?.place === 'rumanga') rules.push('루망가에서는 해가 지면 땅으로 내려가는 밧줄 사다리를 모두 걷어 올리고 거목 위 현수교로만 오간다.');
   return rules.length ? rules.join(' ') : null;
 }

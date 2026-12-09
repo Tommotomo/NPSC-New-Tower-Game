@@ -304,6 +304,39 @@ export const TOWN_INNS = Object.freeze({
     flavor: '벽면 전체가 은은한 분홍빛 암염이라 공기가 맑고 호흡이 편안한 금고 도시 객사.',
     prose: '소금 기둥 공증원 객사의 분홍빛 암염 방에서 고요히 숨을 고르며 잠들었다. 다음 날 {wake}에 건조하고 맑은 지하 공기 속에서 개운하게 일어났다.',
   }),
+  // --- 사라와 (Sarawa) ---
+  'bandar-kaya': Object.freeze({
+    id: 'inn.bandar-kaya',
+    place: 'bandar-kaya',
+    name: '맹그로브 수상 객잔',
+    price: 5,
+    flavor: '모기장이 드리워진 바람 잘 통하는 대나무 수상 객실. 밤이면 개구리와 강물 소리가 들린다.',
+    prose: '맹그로브 수상 객잔에 여장을 풀고 모기장을 내렸다. 강물결과 정글 풀벌레 소리를 베고 잠든 뒤, 다음 날 {wake}에 진한 열대 과일 향기와 함께 일어났다.',
+  }),
+  tamarang: Object.freeze({
+    id: 'inn.tamarang',
+    place: 'tamarang',
+    name: '흔들리는 대나무 뗏목 숙소',
+    price: 4,
+    flavor: '강물결에 부드럽게 흔들리는 해먹과 대나무 마루가 깔린 수상 장터 숙소.',
+    prose: '흔들리는 대나무 뗏목 숙소에 동화를 내고 해먹에 몸을 실었다. 이웃 뗏목과 부딪는 잔잔한 물결 소리에 잠든 뒤, 다음 날 {wake}에 국수 삶는 김과 함께 눈을 떴다.',
+  }),
+  rumanga: Object.freeze({
+    id: 'inn.rumanga',
+    place: 'rumanga',
+    name: '거목 가지 위 공중 오두막',
+    price: 4,
+    flavor: '수십 미터 높이 거목 가지에 매달린 오두막. 아침이면 안개 낀 정글 수관 위로 새들이 날아다닌다.',
+    prose: '거목 가지 위 공중 오두막에 올라 야간 사다리가 걷히는 소리를 들으며 잠들었다. 다음 날 {wake}에 정글 새 울음소리와 수관 안개 속에서 일어났다.',
+  }),
+  'prasat-mula': Object.freeze({
+    id: 'inn.prasat-mula',
+    place: 'prasat-mula',
+    name: '폭포 앞 돌회랑 야영지',
+    price: 3,
+    flavor: '지붕 있는 옛 순례자 회랑에 모기장과 숯불 화로를 피워 묵는 밀림 유적 쉼터.',
+    prose: '폭포 앞 돌회랑 야영지에 자리를 펴고 시원한 물안개를 맞으며 쉬었다. 폭포 떨어지는 우렁찬 소리를 들으며 깊이 잔 뒤, 다음 날 {wake}에 맑은 밀림 아침을 맞았다.',
+  }),
 });
 
 const NON_BOOK_PLACES = new Set(['bokholm', 'prep', 'hall', 'gate']);

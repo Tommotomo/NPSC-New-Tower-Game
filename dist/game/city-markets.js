@@ -557,6 +557,26 @@ const tradePinkSaltLamp = localItem('trade-pinksaltlamp','분홍 암염 촛대',
 const tradeSealBox = localItem('trade-sealbox','황동 이중 열쇠 인장함',12,'기념품','선물·기념품',
   '공증인 문양이 새겨진 비밀 서신·도장 보관용 이중 자물쇠 상자.',{originPlace:'durman',giftBonus:4});
 
+// --- Overseas Specialties: Sarawa (사라와 · 기존 본대륙과 0% 중복) ---
+const jungleBalm = localItem('jungle-balm','정글 방충 수지 연고',5,'도구','현장 도구',
+  '정글 나무 수지와 시트로넬라 잎을 섞은 연고. 지니고 있으면 루망가·프라사트 물라의 습기·독초 피로를 막는다.');
+const tradePalmSugar = localItem('trade-palmsugar','코코넛 야자당 덩이',7,'식료품','보존식·간식',
+  '야자 꽃즙을 대나무 통에 졸여 굳힌 구수한 흑설탕 덩이. HP 6 회복.',{originPlace:'bandar-kaya',effect:{resource:'hp',amount:6},giftBonus:3});
+const tradeBatikCloth = localItem('trade-batikcloth','쪽빛 바틱 납염 손수건',9,'기념품','선물·기념품',
+  '정글 식물 염료로 강물결 무늬를 물들인 반다르 카야 장인의 얇은 면 손수건.',{originPlace:'bandar-kaya',giftBonus:3});
+const tradeRattanBasket = localItem('trade-rattanbasket','등나무 세공 차거름 바구니',8,'기념품','공예·수리',
+  '물에 젖어도 썩지 않게 촘촘히 엮은 타마랑 뗏목 장인의 정글 등나무 공예품.',{originPlace:'tamarang',giftBonus:3});
+const tradeDriedMango = localItem('trade-driedmango','말린 망고·파파야 편',7,'식료품','보존식·간식',
+  '열대 햇볕에 쫀득하게 말린 샛노란 건과일 묶음. MP 6 회복.',{originPlace:'tamarang',effect:{resource:'mp',amount:6},giftBonus:3});
+const tradeRawRubber = localItem('trade-rawrubber','천연 탄성 고무 덩이',9,'재료','섬유·부자재',
+  '루망가 거목 수액을 훈연해 굳힌 탄력 좋은 천연 고무. 방수·공구 제작에 쓰인다.',{originPlace:'rumanga'});
+const tradeWildCacao = localItem('trade-wildcacao','정글 카카오 원두 주머니',10,'재료','식재료·곡물',
+  '쌉싸름하고 깊은 향이 나는 볶은 야생 카카오 콩. 먼 대륙 제과점과 학자들이 비싸게 산다.',{originPlace:'rumanga',giftBonus:4});
+const tradeWaterfallJade = localItem('trade-waterfalljade','폭포 비취 부적',13,'기념품','선물·기념품',
+  '프라사트 물라 폭포 바닥에서 건진 짙은 녹색 옥에 신전 소용돌이를 새긴 장신구.',{originPlace:'prasat-mula',giftBonus:4});
+const tradeAgarwood = localItem('trade-agarwood','정글 침향 나무 조각',14,'재료','식물·약재',
+  '수백 년 묵은 밀림 고목에 수지가 굳어 깊은 향을 내는 최고급 향목 조각.',{originPlace:'prasat-mula',giftBonus:4});
+
 // --- Existing Tool Offers ---
 const bell = offer('item.field.bell',4);
 const hammer = offer('item.field.hammer',5);
@@ -1149,6 +1169,39 @@ const townStores = {
       [tradePinkSaltLamp,tradeSealBox],
       [catalogOffer('item.elixir.vitality'),catalogOffer('item.manual.VIT')]),
   ],
+  // --- 사라와 (Sarawa) ---
+  'bandar-kaya':[
+    general('반다르 카야 맹그로브 장터',
+      [jungleBalm,health,mana,waterproofWax,herbPack,hempCord],
+      [tradePalmSugar,smokedJerky,bandage,tradeBatikCloth]),
+    special('삼각주 염색·야자당 공방',
+      [tradePalmSugar,tradeBatikCloth],
+      [catalogOffer('item.gift.wildflower'),catalogOffer('item.manual.LUK')]),
+  ],
+  tamarang:[
+    general('타마랑 뗏목 수상 잡화배',
+      [jungleBalm,health,mana,warmStew,waterproofWax,rope],
+      [tradeDriedMango,tradeRattanBasket,barleyRation]),
+    special('등나무 세공 뗏목 공방',
+      [tradeRattanBasket,tradeDriedMango],
+      [catalogOffer('item.manual.DEX'),catalogOffer('item.manual.WIS')]),
+  ],
+  rumanga:[
+    general('루망가 거목 현수교 매대',
+      [jungleBalm,health,mana,herbBundle,herbPack,rope],
+      [tradeWildCacao,tradeRawRubber,honeyFruit]),
+    special('수관 수지·카카오 채집소',
+      [tradeRawRubber,tradeWildCacao],
+      [catalogOffer('item.manual.DEX'),catalogOffer('item.manual.STR')]),
+  ],
+  'prasat-mula':[
+    general('프라사트 물라 회랑 보급소',
+      [jungleBalm,health,mana,signalFlare,herbPack,bandage],
+      [tradeWaterfallJade,tradeAgarwood,pureWater]),
+    special('뿌리 신전 비취·침향 매대',
+      [tradeWaterfallJade,tradeAgarwood],
+      [catalogOffer('item.elixir.astral'),catalogOffer('item.manual.WIS')]),
+  ],
 };
 
 // All real weapon families and qualities are available from the first day.
@@ -1217,6 +1270,10 @@ export const townLocalExtras = {
   nazir: {merchant: '나지르 측량 둑 잡화점', offers: [tradeAstrolabe, tradeLapisPigment]},
   kasbar: {merchant: '카스바르 절벽 도르래 시장', offers: [tradeKasbarRug, tradePomegranateSyrup]},
   durman: {merchant: '두르만 공증원 앞 매대', offers: [tradePinkSaltLamp, tradeSealBox]},
+  'bandar-kaya': {merchant: '반다르 카야 맹그로브 장터', offers: [tradePalmSugar, tradeBatikCloth]},
+  tamarang: {merchant: '타마랑 뗏목 수상 잡화배', offers: [tradeRattanBasket, tradeDriedMango]},
+  rumanga: {merchant: '루망가 거목 현수교 매대', offers: [tradeRawRubber, tradeWildCacao]},
+  'prasat-mula': {merchant: '프라사트 물라 회랑 보급소', offers: [tradeWaterfallJade, tradeAgarwood]},
 };
 
 // 텃밭 씨앗 수급처: 마을마다 서로 다른 씨앗 한 가지를 늘 판다. 탑에서 가까운 마을일수록 낮은 구역의 씨앗이다.
