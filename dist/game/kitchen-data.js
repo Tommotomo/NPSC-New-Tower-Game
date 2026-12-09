@@ -1,6 +1,8 @@
 // 뒤뜰 주방 데이터. 기본 식재 · 요리 · 아이콘 칸 (KITCHEN-PLAN.md 1단계: 탑 텃밭 · 목장 · 0층 요리).
 // 아이콘은 assets/icon-db/kitchen/시트-줄-칸.png (원본 36×36, 크기 변환 없음). 화면에서는 36px · 72px로만 쓴다.
-// 이 모듈은 다른 게임 모듈을 불러오지 않는다(아이템 목록 · 아이콘 표가 가져다 쓴다).
+// 이 모듈은 도감 데이터(kitchen-catalog.js) 말고는 게임 모듈을 불러오지 않는다(아이템 목록 · 아이콘 표가 가져다 쓴다).
+import {KITCHEN_CONTINENTS,KITCHEN_REGIONS,REGION_DISHES,REGION_INGREDIENTS} from './kitchen-catalog.js';
+export {KITCHEN_CONTINENTS,KITCHEN_REGIONS};
 
 export const KITCHEN_ICON_ROOT = './assets/icon-db/kitchen';
 export const kitchenIconPath = cell=>`${KITCHEN_ICON_ROOT}/${cell}.png`;
@@ -11,6 +13,7 @@ export const KITCHEN_STOVE_COST = 120;
 export const KITCHEN_MAX_SERVINGS = 3;
 export const KITCHEN_MEAL_MINUTES = 12*60;
 export const KITCHEN_MEAL_CHARGES = 2;
+export const KITCHEN_MEAL_CHARGES_MAX = 3; // ★★★ 요리는 한 번 더
 
 // ------------------------------------------------------------------ 기본 식재
 // 0층과 모든 도시에서 주방 장보기로 산다. 탑 안에서는 살 수 없다.
@@ -73,13 +76,27 @@ export const KITCHEN_KINDS = Object.freeze([
 ]);
 export const kitchenKindById = new Map(KITCHEN_KINDS.map(kind=>[kind.id,kind]));
 
-// 식사 효과. 1단계에서 쓰는 것은 층을 지날 때 환경 피로를 막는 셋과 맑은 머리(집중 +1)다.
+// 식사 효과. 한 번에 하나만 남고 12시간 지나면 끝난다. charges는 쓰는 횟수(★★★ 요리는 +1).
+//   passage 층을 지날 때 쌓이는 피로를 막는다 · instant 먹을 때 바로 · gift 선물 호감 +1
+//   guard 전투 첫 라운드 받는 피해 −15% · ember 전투 1~3라운드 등반자 피해 +10% · mana 전투 라운드마다 MP +2(횟수 대신 시간)
 export const MEAL_BUFFS = Object.freeze({
-  hearty:{label:'든든함',text:'층을 지날 때 쌓이는 환경 피로를 2회 막는다',key:'fatigue'},
-  warm:{label:'따뜻함',text:'층을 지날 때 쌓이는 젖음을 2회 막는다',key:'wet'},
-  fresh:{label:'상쾌함',text:'층을 지날 때 쌓이는 바람 피로를 2회 막는다',key:'wind'},
-  clear:{label:'맑은 머리',text:'먹으면 바로 집중(+1)을 준비한다'},
+  hearty:{label:'든든함',kind:'passage',key:'fatigue',text:'층을 지날 때 쌓이는 환경 피로를 막는다'},
+  warm:{label:'따뜻함',kind:'passage',key:'wet',text:'층을 지날 때 쌓이는 젖음을 막는다'},
+  fresh:{label:'상쾌함',kind:'passage',key:'wind',text:'층을 지날 때 쌓이는 바람 피로를 막는다'},
+  clear:{label:'맑은 머리',kind:'instant',text:'먹으면 바로 집중(+1)을 준비한다'},
+  generous:{label:'넉넉한 마음',kind:'gift',text:'선물할 때 호감도가 1 더 오른다'},
+  might:{label:'뱃심',kind:'guard',text:'전투 첫 라운드에 받는 피해가 15% 줄어든다'},
+  ember:{label:'불씨',kind:'ember',text:'전투 1~3라운드에 등반자가 주는 피해가 10% 오른다'},
+  mana:{label:'마력 순환',kind:'mana',text:'12시간 동안 전투 라운드가 끝날 때마다 MP +2'},
 });
+export const mealUses = (buff,quality=1)=>MEAL_BUFFS[buff]?.kind==='instant' ? 0 : MEAL_BUFFS[buff]?.kind==='mana' ? 1 : KITCHEN_MEAL_CHARGES+(quality>=3 ? 1 : 0);
+
+// 품질: ★ 기본 · ★★ 제철 작물이나 목장 가공품을 인분마다 하나 · ★★★ 둘 이상.
+// 회복 ×1 · ×1.25 · ×1.5, 선물 정성 +0 · +1 · +2, ★★★은 식사 효과 횟수 +1. 연구실에서 옮겨 온 요리는 품질이 없다.
+export const QUALITY_STARS = ['','★','★★','★★★'];
+export const QUALITY_MULT = [0,1,1.25,1.5];
+const PREMIUM = new Set(['item.ranch.cheese','item.ranch.goat-cheese','item.ranch.truffle','item.ranch.chicken-mayo','item.ranch.duck-mayo','item.ranch.dino-mayo']);
+export const isPremiumIngredient = id=>typeof id==='string' && (id.includes('.ripe.') || PREMIUM.has(id));
 
 // ------------------------------------------------------------------ 요리
 // [키, 이름, 갈래, 아이콘, 재료[[묶음,수]], 식사 효과, 맛, 설명, 기존 아이템 id(연구실에서 옮겨 온 요리)]
@@ -103,7 +120,7 @@ const DISH_ROWS = [
   ['milk-pudding','우유 푸딩','dessert','5-07-09',[[I.milk,1],[I.egg,1],[I.sugar,1]],'','달콤','우유와 달걀로 찐 부드러운 푸딩.'],
   ['honey-cake','꿀 케이크','dessert','5-08-13',[[I.flour,2],[I.egg,2],[I.milk,1],[I.honeyFruit,1]],'','달콤','꿀 절임 건과를 켜켜이 넣은 케이크.'],
   ['moon-braise','달조각 버섯 조림','snack','2-03-06',[[I.moon,2],[I.oil,1]],'','든든','달조각 버섯을 들기름에 조렸다.'],
-  ['mirror-slice','거울 사과 꿀 조각','snack','1-08-12',[[I.mirror,1],[I.honeyFruit,1]],'','달콤','거울 사과를 썰어 꿀 절임을 얹었다.'],
+  ['mirror-slice','거울 사과 꿀 조각','snack','2-04-12',[[I.mirror,1],[I.honeyFruit,1]],'','달콤','거울 사과를 썰어 꿀 절임을 얹었다.'],
   ['warm-milk','따뜻한 우유','drink','4-02-01',[[I.milk,1],[I.sugar,1]],'','달콤','데운 우유에 황설탕을 녹였다.'],
   // 0층 문턱도시 · 원정 보급식
   ['hearth-bread','화덕 보리빵','bread','5-05-08',[[I.flour,2],[I.water,1]],'','든든','화덕에서 구운 투박한 빵. 도시락 감으로 좋다.'],
@@ -115,32 +132,66 @@ const DISH_ROWS = [
   ['chamomile','캐모마일 차','tea','4-07-05',[[I.chamomile,1],[I.water,1]],'clear','차','캐모마일을 우린 차. 머리가 맑아진다.'],
 ];
 
-const TIER = 1;
 const pct = n=>Math.round(n);
-export const KITCHEN_DISHES = Object.freeze(DISH_ROWS.map(([key,name,kindId,icon,ings,buff,taste,text,legacyId])=>{
+const ANY = {ANY_CROP:I.anyCrop.ids,ANY_RIPE:I.anyRipe.ids};
+const STARTER_REGIONS = new Set(['tower','tower0']);
+const STARTER_ZERO = new Set(['hearth-bread','meat-pie','guild-stew','guild-roast','toast-ale','barley-tea','chamomile']);
+const REGION_ROWS = REGION_DISHES.map(([key,name,kindId,icon,region,ings,buff,taste])=>
+  [key,name,kindId,icon,ings.map(([ids,label,qty])=>[{ids:typeof ids==='string' ? ANY[ids] : ids,label},qty]),buff || '',taste,'',null,region]);
+const TASTE_BY_ID = {hearty:'hearty',sweet:'sweet',tea:'tea',spice_drink:'spice_drink',luxury:'luxury',flora:'flora'};
+const TASTE_LABEL = {hearty:'든든한 맛',sweet:'달콤한 맛',tea:'차',spice_drink:'향신 · 술',luxury:'고급스러운 맛',flora:'꽃 향'};
+export const kitchenTasteLabel = tag=>TASTE_LABEL[tag] || '';
+
+function dishItem(base,{name,kind,quality,tasteTag,hp,mp,party,buff,text,region}) {
+  const stars=QUALITY_STARS[quality];
+  const mult=QUALITY_MULT[quality];
+  const vals=[hp && 'HP를 최대치의 '+pct(hp*mult)+'%만큼',mp && 'MP를 최대치의 '+pct(mp*mult)+'%만큼',party && '나와 일행의 HP를 최대치의 '+pct(party*mult)+'%만큼'].filter(Boolean).join(' · ');
+  const buffText=buff ? ' 효과 · '+MEAL_BUFFS[buff].label+'('+MEAL_BUFFS[buff].text+').' : '';
+  const place=KITCHEN_REGIONS[region]?.[0];
+  return Object.freeze({
+    id:base+(quality>1 ? '.q'+quality : ''),name:name+(quality>1 ? ' '+stars : ''),price:kind.price,category:'식료품',subcategory:kind.sub,
+    ...(tasteTag ? {tasteTag,giftBonus:kind.gift+(tasteTag==='luxury' ? 2 : 0)+1+(quality-1)} : {}),
+    kitchen:true,quality,
+    description:(text ? text+' ' : '')+(place && !STARTER_REGIONS.has(region) ? place+' 향토 요리. ' : '')+vals+' 채운다.'+buffText+' 뒤뜰 주방에서 손수 만든 '+(stars ? stars+' ' : '')+'요리.',
+  });
+}
+
+export const KITCHEN_DISHES = Object.freeze([...DISH_ROWS.map(([key,name,kind,icon,ings,buff,taste,text,legacyId])=>[key,name,kind,icon,ings,buff,taste,text || '',legacyId || null,STARTER_ZERO.has(key) ? 'tower0' : 'tower']),...REGION_ROWS].map(([key,name,kindId,icon,ings,buff,taste,text,legacyId,region])=>{
   const kind=kitchenKindById.get(kindId);
+  const tier=KITCHEN_REGIONS[region]?.[2] || 1;
   // 연구실에서 옮겨 온 요리는 원래 아이템의 효과(고정 회복 · 피로 해소)를 그대로 쓴다.
   const own=!legacyId;
-  const hp=own && kind.hp ? pct(kind.hp(TIER)) : 0, mp=own && kind.mp ? pct(kind.mp(TIER)) : 0, party=own && kind.party ? pct(kind.party(TIER)) : 0;
-  const effectText=[hp && 'HP를 최대치의 '+hp+'%만큼',mp && 'MP를 최대치의 '+mp+'%만큼',party && '나와 일행의 HP를 최대치의 '+party+'%만큼'].filter(Boolean).join(' · ');
-  const buffText=buff ? ' 효과 · '+MEAL_BUFFS[buff].label+'('+MEAL_BUFFS[buff].text+').' : '';
-  const tasteTag=TASTE[taste] || null;
+  const hp=own && kind.hp ? pct(kind.hp(tier)) : 0, mp=own && kind.mp ? pct(kind.mp(tier)) : 0, party=own && kind.party ? pct(kind.party(tier)) : 0;
+  const tasteTag=TASTE[taste] || TASTE_BY_ID[taste] || null;
+  const base=legacyId || 'item.kitchen.dish.'+key;
+  const items=own ? [1,2,3].map(quality=>dishItem(base,{name,kind,quality,tasteTag,hp,mp,party,buff:buff || null,text,region})) : [];
   return Object.freeze({
-    key,id:'kitchen.'+key,name,kind:kindId,icon,legacyId:legacyId || null,
-    itemId:legacyId || 'item.kitchen.dish.'+key,
+    key,id:'kitchen.'+key,name,kind:kindId,icon,legacyId:legacyId || null,region,tier,starter:STARTER_REGIONS.has(region),continent:KITCHEN_REGIONS[region]?.[1] || '본대륙',
+    itemId:base,itemIds:Object.freeze(own ? items.map(item=>item.id) : [base]),
     minutes:kind.minutes,hp,mp,party,buff:buff || null,tasteTag,
     ingredients:Object.freeze(ings.map(([spec,qty])=>Object.freeze({ids:Object.freeze([...spec.ids]),label:spec.label,qty}))),
-    item:legacyId ? null : Object.freeze({
-      id:'item.kitchen.dish.'+key,name,price:kind.price,category:'식료품',subcategory:kind.sub,
-      ...(tasteTag ? {tasteTag,giftBonus:kind.gift+(tasteTag==='luxury' ? 2 : 0)+1} : {}),
-      kitchen:true,
-      description:text+' '+effectText+' 채운다.'+buffText+' 뒤뜰 주방에서 손수 만든 요리.',
-    }),
+    item:own ? items[0] : null,items:Object.freeze(items),
   });
 }));
 export const kitchenDishById = new Map(KITCHEN_DISHES.map(dish=>[dish.id,dish]));
-export const kitchenDishByItem = new Map(KITCHEN_DISHES.map(dish=>[dish.itemId,dish]));
-export const kitchenItems = Object.freeze([...PANTRY.map(({icon,...item})=>Object.freeze(item)),...KITCHEN_DISHES.filter(dish=>dish.item).map(dish=>dish.item)]);
+// 아이템 id → {dish, quality}
+export const kitchenDishByItem = new Map(KITCHEN_DISHES.flatMap(dish=>dish.itemIds.map((id,index)=>[id,dish])));
+export const kitchenQualityOf = id=>/\.q([23])$/u.exec(id || '')?.[1] ? Number(/\.q([23])$/u.exec(id)[1]) : 1;
+
+// 지역 재료: 그 도시 주방 장보기에서만 판다.
+export const REGION_PANTRY = Object.freeze(REGION_INGREDIENTS.map(([key,name,cat,region,price,icon])=>Object.freeze({
+  id:'item.kitchen.'+key,name,icon,price,region,category:'재료',subcategory:'식재료·곡물',
+  description:(KITCHEN_REGIONS[region]?.[0] || '')+' 특산 '+cat+'. 그 도시에서만 판다. 뒤뜰 주방에서 요리 재료로 쓴다.',
+})));
+export const regionPantryById = new Map(REGION_PANTRY.map(item=>[item.id,item]));
+
+// 향토 요리책: 그 도시에 가서 산다. 산 도시의 요리가 수첩에 모두 적힌다.
+const BOOK_PRICE = [0,30,45,60,90,120];
+export const KITCHEN_BOOKS = Object.freeze(Object.entries(KITCHEN_REGIONS).filter(([code])=>!STARTER_REGIONS.has(code) && KITCHEN_DISHES.some(dish=>dish.region===code))
+  .map(([code,[name,continent,tier]])=>Object.freeze({region:code,name:name+' 향토 요리책',city:name,continent,tier,price:BOOK_PRICE[tier],dishes:KITCHEN_DISHES.filter(dish=>dish.region===code).length})));
+export const kitchenBookByRegion = new Map(KITCHEN_BOOKS.map(book=>[book.region,book]));
+
+export const kitchenItems = Object.freeze([...PANTRY.map(({icon,...item})=>Object.freeze(item)),...REGION_PANTRY.map(({icon,region,...item})=>Object.freeze(item)),...KITCHEN_DISHES.flatMap(dish=>dish.items)]);
 
 // ------------------------------------------------------------------ 아이콘 표 (아이템 id → 원본 칸)
 // 주방 아이템, 연구실에서 옮겨 온 요리, 연구실 제작품. 표에 없는 아이템은 기존 아이콘 규칙을 따른다.
@@ -160,11 +211,13 @@ const LAB_ICON_CELLS = {
   'inverted-compass-charm':'2-08-14','keel-whistle-pendant':'3-05-10','crescent-spool-ring':'2-08-11','margin-bookmark':'2-07-06','firststep-flint-charm':'3-08-04',
   'twoseason-seed-locket':'2-08-09','guest-spoon-pin':'2-06-13','star-anchor-earring':'2-08-13','blank-seal-pendant':'3-08-09','firstrain-dewdrop':'3-08-06',
 };
+// 이미 있는 상점 · 특산 · 목장 아이템은 아이콘을 바꾸지 않는다. 의뢰 칸(32px) · 목장 납품(32px)이 16px 그림을 2배로 쓰므로
+// 36px 칸을 붙이면 정수배가 깨진다. 원본 칸 표는 도감(kitchen-catalog.js REGION_INGREDIENTS_EXISTING)에만 남긴다.
 export const KITCHEN_ICON_BY_ITEM = new Map([
   ...PANTRY.map(item=>[item.id,kitchenIconPath(item.icon)]),
-  ...KITCHEN_DISHES.map(dish=>[dish.itemId,kitchenIconPath(dish.icon)]),
+  ...KITCHEN_DISHES.flatMap(dish=>dish.itemIds.map(id=>[id,kitchenIconPath(dish.icon)])),
+  ...REGION_PANTRY.map(item=>[item.id,kitchenIconPath(item.icon)]),
   ...Object.entries(LAB_ICON_CELLS).map(([key,cell])=>['item.lab.'+key,kitchenIconPath(cell)]),
-  ['item.ranch.cheese',kitchenIconPath('4-03-12')],['item.ranch.goat-cheese',kitchenIconPath('4-04-11')],
 ]);
 // 이 표의 그림은 원본 36px이다. 화면은 36 · 72로 쓴다.
 export const isKitchenIcon = src=>typeof src==='string' && src.startsWith(KITCHEN_ICON_ROOT+'/');

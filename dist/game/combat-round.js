@@ -3,6 +3,7 @@
 // companion acts (auto recommendation unless the player overrides it), and the
 // enemy acts according to the intent revealed before the round. Everything is
 // deterministic so a staged round can be rebuilt and compared exactly.
+import {mealCombatEffects,spendMealOnRound} from './kitchen-meal.js';
 import {travellingParty} from './party.js';
 import {companionHealth,changeCompanionHp} from './party-health.js';
 import {playResource,changePlayResource} from './play-resources.js';
@@ -370,9 +371,12 @@ export function roundContext(state,{floor=state.tower?.activeFloor}={}) {
   const party=partyMembers(state,record);
   const statuses=cloneStatuses(record.statuses);
   if (round===1 && roomPrep(state,floor)==='guard' && !statuses.party.shield) statuses.party.shield={pct:30,until:2};
+  // 주방 식사 효과(KITCHEN-PLAN.md 3.2): 뱃심은 첫 라운드 받는 피해 −15%, 불씨는 1~3라운드 등반자 피해 +10%.
+  const meal=mealCombatEffects(state,round);
+  if (meal.guard && !statuses.party.shield) statuses.party.shield={pct:meal.guard,until:1};
   const intent=roundIntent(state,{floor,round,enemyHp,maxHp,statuses,party});
   const order=[...party].sort((a,b)=>b.speed-a.speed || (a.kind==='player' ? -1 : b.kind==='player' ? 1 : 0)).map(row=>row.name);
-  const ctx={state,floor,foe,record,round,enemyHp,maxHp,party,statuses,intent,order,
+  const ctx={state,floor,foe,record,round,enemyHp,maxHp,party,statuses,intent,order,meal,
     env:environmentalCombatModifiers(state),affinities:characterAffinities(state)};
   return ctx;
 }
@@ -412,6 +416,8 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   const gain=(amount,reason)=>{const before=gauge;gauge=Math.min(100,gauge+amount);if(gauge>before) events.push({stage:0,actor:'party',kind:'gauge',amount:gauge-before,reason});};
 
   if (round===1 && roomPrep(state,floor)==='vanguard') gain(25,'준비실 · 선제 진형');
+  if (ctx.meal?.guard && round===1 && statuses.party.shield?.pct===ctx.meal.guard) events.push({stage:0,actor:'식사 효과',kind:'meal',label:'뱃심 · 받는 피해 −'+ctx.meal.guard+'%'});
+  if (ctx.meal?.ember) {playerBuff+=ctx.meal.ember;events.push({stage:0,actor:'식사 효과',kind:'meal',label:'불씨 · 등반자 피해 +'+ctx.meal.ember+'%'});}
   if (intent.kind==='stunned') gain(20,'기절로 적 행동 무효');
 
   // Personal guard of the player chosen this round.
@@ -841,6 +847,10 @@ export function checkCombatRound(state,round) {
 // HP effects of the round. Enemy HP and completion follow the action receipt.
 export function applyCombatRoundEffects(state,round) {
   if (!round) return;
+  // 마력 순환: 라운드가 끝날 때 MP +2. 뱃심 · 불씨는 전투 첫 라운드에 한 번 쓴다.
+  const meal=mealCombatEffects(state,round.round);
+  if (meal.mana) changePlayResource(state,'mp',meal.mana);
+  spendMealOnRound(state,round.round);
   const pool=playResource(state,'hp');
   const delta=round.hp.after[NAME_PLAYER]-round.hp.before[NAME_PLAYER];
   if (delta && pool.current!=null) changePlayResource(state,'hp',delta);

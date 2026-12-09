@@ -103,6 +103,7 @@ import {ranchItems} from './ranch-data.js';
 import {labItems} from './lab-data.js';
 import {kitchenItems} from './kitchen-data.js';
 import {eatKitchenDish,kitchenDishUse} from './kitchen.js';
+import {mealGiftBonus} from './kitchen-meal.js';
 import {bossCraftItems,bossItemUse,useBossItem} from './boss-relics.js';
 import {BOND_STORIES} from './bond-stories.js';
 import {BOND_CHAPTERS} from './bond-chapters.js';
@@ -1294,13 +1295,14 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (!points) throw Error('선물할 수 있는 물품이 아니야.');
     if (!person || !view.giftTargets.includes(person)) throw Error('지금 곁에 있는 인물에게만 선물할 수 있어.');
     if (!item.dynamic && !(s.items[id] > 0)) throw Error('가방에 없는 물품이야.');
-    const outcome = resolveGiftPresentation(s, item, person, points);
+    const generous = mealGiftBonus(s, {spendCharge: true});
+    const outcome = resolveGiftPresentation(s, item, person, points + generous);
     if (item.dynamic) {
       if (takeDynamicItem(s, id, 1)?.removed !== 1) throw Error('가방에 없는 물품이야.');
     } else {
       s.items[id]--;
     }
-    message = outcome.message;
+    message = outcome.message + (generous ? ' (넉넉한 마음 · 호감도 +1)' : '');
     extra = outcome.extra;
   } else if (type === 'heal-companion') {
     const view = fieldView(s);
