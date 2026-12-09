@@ -133,14 +133,43 @@ export const RANCH_PRODUCE_ITEMS = Object.freeze([
   ...WOOL_ITEMS,
   item('item.ranch.chicken-mayo','치킨 마요네즈','식품','보존식·간식',12,'달걀로 만든 고소한 마요네즈. 먹으면 체력을 7 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:7},iconPath:'./assets/ranch/chicken/ChickenMayo.png'}),
+  item('item.ranch.gold-mayo','황금 마요네즈','식품','보존식·간식',36,'황금 달걀로 만든 진하고 고운 마요네즈. 먹으면 체력을 11 회복한다.',
+    {tags:['food'],effect:{resource:'hp',amount:11},iconPath:'./assets/ranch/chicken/ChickenMayo.png'}),
   item('item.ranch.duck-mayo','오리 마요네즈','식품','보존식·간식',24,'오리알로 만든 진한 마요네즈. 먹으면 마력을 7 회복한다.',
     {tags:['food'],effect:{resource:'mp',amount:7},iconPath:'./assets/ranch/duck/items/DuckMayo.png'}),
+  item('item.ranch.ostrich-mayo','타조 마요네즈','식품','보존식·간식',140,'타조 대형 알을 통째로 휘저어 만든 묵직한 마요네즈. 먹으면 체력을 15 회복한다.',
+    {tags:['food'],effect:{resource:'hp',amount:15},iconPath:'./assets/ranch/chicken/ChickenMayo.png'}),
   item('item.ranch.dino-mayo','공룡 마요네즈','식품','보존식·간식',84,'공룡·용 알로 만든 진귀한 마요네즈. 먹으면 체력을 12 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:12},iconPath:'./assets/ranch/dino/DinoMayo.png'}),
   item('item.ranch.cheese','숙성 치즈','식품','보존식·간식',40,'우유를 치즈 틀에 굳혀 만든 보존식. 먹으면 체력을 10 회복한다.',
     {tags:['food'],effect:{resource:'hp',amount:10}}),
   item('item.ranch.goat-cheese','산양 치즈','식품','보존식·간식',64,'산양유로 만든 향긋한 치즈. 먹으면 마력을 10 회복한다.',
     {tags:['food'],effect:{resource:'mp',amount:10}}),
+  item('item.ranch.rabbit-felt','토끼털 펠트','재료','천·가죽',76,'보드라운 토끼털을 꾹꾹 눌러 다진 고급 펠트 원단.'),
+  item('item.ranch.duck-down','오리털 솜','재료','천·가죽',40,'고운 오리 깃털만 추려 만든 가볍고 따뜻한 충전 솜.'),
+  item('item.ranch.truffle-oil','트러플 오일','식품','보존식·간식',76,'향긋한 트러플을 반나절 동안 천천히 압착해 낸 황금빛 기름. 먹으면 체력을 10 회복한다.',
+    {tags:['food'],effect:{resource:'hp',amount:10}}),
+  item('item.ranch.truffle-cheese','트러플 숙성 치즈','식품','보존식·간식',160,'숙성 치즈에 트러플을 박아 하루 동안 오크통에서 재운 최고급 치즈. 먹으면 체력을 16 회복한다.',
+    {tags:['food'],effect:{resource:'hp',amount:16}}),
+  item('item.ranch.dried-lamp-mushroom','건조 등불버섯','식품','보존식·간식',36,'등불버섯을 은은한 불에 말려 향을 농축한 보존식. 먹으면 마력을 9 회복한다.',
+    {tags:['food'],effect:{resource:'mp',amount:9}}),
+  item('item.ranch.truffle-mushroom-paste','트러플 버섯 페이스트','식품','보존식·간식',116,'트러플과 등불버섯을 반나절 동안 뭉근히 졸인 진한 소스. 먹으면 마력을 14 회복한다.',
+    {tags:['food'],effect:{resource:'mp',amount:14}}),
+  item('item.ranch.smoked-dino-egg','훈제 공룡알 절임','식품','보존식·간식',144,'공룡·용 알을 참나무 연기로 18시간 훈연해 절인 별미. 먹으면 체력을 16 회복한다.',
+    {tags:['food'],effect:{resource:'hp',amount:16}}),
+  item('item.ranch.dino-amber-craft','용알 호박 공예품','재료','특수 재료',180,'공룡·용 알 껍질과 오리 깃털을 하루 동안 연마해 빚은 희귀 공예품.'),
+  item('item.ranch.unicorn-thread','유니콘 실타래','재료','특수 재료',360,'유니콘 갈기를 하루 동안 정성껏 뽑아낸 무지갯빛 비단 실타래.'),
+  item('item.ranch.rich-compost','고급 발효 퇴비','재료','식재료·곡물',44,'잘 삭은 말 거름을 다시 발효시켜 농축한 기름진 거름 포대.'),
+  item('item.ranch.wool-yarn','고운 양모 털실','재료','천·가죽',36,'양털을 물레로 천천히 자아낸 포근한 털실 타래.',{iconPath:'./assets/ranch/wool/WoolWhite.png'}),
+  item('item.ranch.rabbit-yarn','토끼털 실타래','재료','천·가죽',48,'보드라운 토끼털을 가늘게 뽑아 꼬아 만든 고급 털실.'),
+  item('item.ranch.wool-blanket','무늬 양모 담요','재료','천·가죽',260,'양모 털실과 옷감을 베틀로 촘촘히 짜낸 두툼한 무늬 담요.',{iconPath:'./assets/ranch/wool/ClothLightBrown.png'}),
+  item('item.ranch.rabbit-shawl','토끼털 숄','재료','천·가죽',230,'토끼털 펠트와 실타래를 엮어 짠 가볍고 따뜻한 숄.',{iconPath:'./assets/ranch/wool/ClothWhite.png'}),
+  item('item.ranch.duck-quilt','오리털 누비 이불','재료','천·가죽',270,'오리털 솜을 하얀 양모 옷감 사이에 고르게 넣어 누빈 고급 이불.',{iconPath:'./assets/ranch/wool/ClothWhite.png'}),
+  item('item.ranch.zebra-tapestry','얼룩말 무늬 직물','재료','특수 재료',250,'얼룩말 꼬리털과 검은 옷감을 엮어 흑백 무늬를 살린 장식 직물.',{iconPath:'./assets/ranch/wool/ClothGrey.png'}),
+  item('item.ranch.shadow-silk','그림자 비단 망토감','재료','특수 재료',340,'그림자 말갈기를 검은 옷감과 직조해 빛을 머금는 고급 망토 원단.',{iconPath:'./assets/ranch/wool/ClothBlack.png'}),
+  item('item.ranch.unicorn-brocade','유니콘 무지개 직물','재료','특수 재료',760,'유니콘 실타래와 하얀 옷감을 장시간 직조한 최고급 비단 직물.',{iconPath:'./assets/ranch/wool/ClothWhite.png'}),
+  item('item.ranch.herb-goat-cheese','산양 허브 치즈','식품','보존식·간식',140,'산양 치즈에 안개 약초를 발라 18시간 숙성한 향긋한 치즈. 먹으면 마력을 15 회복한다.',
+    {tags:['food'],effect:{resource:'mp',amount:15}}),
   ...CLOTH_ITEMS,
 // 말의 생산품. 빗질해 모은 갈기와, 짐말이 남기는 거름. 희귀 말은 제 갈기를 남긴다.
   item('item.ranch.horsehair','윤기 나는 말갈기','재료','천·가죽',16,'마구간 말을 빗질해 모은 질긴 갈기. 말총 끈을 꼬는 데 쓴다.'),
@@ -155,13 +184,17 @@ export const RANCH_PRODUCE_ITEMS = Object.freeze([
 
 export const ranchItems = RANCH_PRODUCE_ITEMS;
 
-// 목장 가공 제작법 (솜씨꾼 당번/전담이 있으면 1/4 확률로 1개 더 완성)
+// 목장 즉시 가공 제작법 (솜씨꾼 당번/전담이 있으면 1/4 확률로 1개 더 완성)
 export const RANCH_RECIPES = Object.freeze([
   {id:'chicken-mayo',label:'치킨 마요네즈',inputs:[{id:'item.ranch.egg',count:1}],output:{id:'item.ranch.chicken-mayo',count:1}},
+  {id:'gold-mayo',label:'황금 마요네즈',inputs:[{id:'item.ranch.gold-egg',count:1}],output:{id:'item.ranch.gold-mayo',count:1}},
   {id:'duck-mayo',label:'오리 마요네즈',inputs:[{id:'item.ranch.duck-egg',count:1}],output:{id:'item.ranch.duck-mayo',count:1}},
+  {id:'ostrich-mayo',label:'타조 마요네즈',inputs:[{id:'item.ranch.ostrich-egg',count:1}],output:{id:'item.ranch.ostrich-mayo',count:1}},
   {id:'dino-mayo',label:'공룡 마요네즈',inputs:[{id:'item.ranch.dino-egg',count:1}],output:{id:'item.ranch.dino-mayo',count:1}},
   {id:'cheese',label:'숙성 치즈',inputs:[{id:'item.ranch.milk',count:2}],output:{id:'item.ranch.cheese',count:1}},
   {id:'goat-cheese',label:'산양 치즈',inputs:[{id:'item.ranch.goat-milk',count:2}],output:{id:'item.ranch.goat-cheese',count:1}},
+  {id:'rabbit-felt',label:'토끼털 펠트',inputs:[{id:'item.ranch.rabbit-fur',count:2}],output:{id:'item.ranch.rabbit-felt',count:1}},
+  {id:'duck-down',label:'오리털 솜',inputs:[{id:'item.ranch.duck-feather',count:3}],output:{id:'item.ranch.duck-down',count:1}},
   ...WOOL_COLORS.map(c=>({
     id:'cloth-'+c.key,label:c.label+' 양모 옷감',
     inputs:[{id:'item.ranch.wool.'+c.key,count:2}],output:{id:'item.ranch.cloth.'+c.key,count:1},
@@ -172,6 +205,48 @@ export const RANCH_RECIPES = Object.freeze([
   {id:'saddle',label:'여행용 안장',inputs:[{id:'item.ranch.cloth.white',count:1},{id:'item.ranch.rabbit-fur',count:2}],output:{id:'item.ranch.saddle',count:1}},
 ]);
 export const ranchRecipeById = new Map(RANCH_RECIPES.map(r=>[r.id,r]));
+
+// 숙성 · 압착 · 직조대 (시간이 걸리는 대신 값이 높은 장인 가공품 · 최대 6칸 동시 진행)
+const ALL_WOOL_IDS = WOOL_COLORS.map(c=>'item.ranch.wool.'+c.key);
+const ALL_CLOTH_IDS = WOOL_COLORS.map(c=>'item.ranch.cloth.'+c.key);
+export const RANCH_AGING_SLOTS = 6;
+export const RANCH_AGING_RECIPES = Object.freeze([
+  {id:'truffle-oil',label:'트러플 오일',method:'압착',minutes:12*60,
+    inputs:[{id:'item.ranch.truffle',count:1}],output:{id:'item.ranch.truffle-oil',count:1}},
+  {id:'truffle-cheese',label:'트러플 숙성 치즈',method:'숙성',minutes:24*60,
+    inputs:[{id:'item.ranch.cheese',count:1},{id:'item.ranch.truffle',count:1}],output:{id:'item.ranch.truffle-cheese',count:1}},
+  {id:'herb-goat-cheese',label:'산양 허브 치즈',method:'숙성',minutes:18*60,
+    inputs:[{id:'item.ranch.goat-cheese',count:1},{id:'item.yard.crop.z01',altIds:['item.yard.ripe.z01'],count:2}],output:{id:'item.ranch.herb-goat-cheese',count:1}},
+  {id:'dried-lamp-mushroom',label:'건조 등불버섯',method:'건조',minutes:6*60,
+    inputs:[{id:'item.yard.crop.z04',altIds:['item.yard.ripe.z04'],count:2}],output:{id:'item.ranch.dried-lamp-mushroom',count:1}},
+  {id:'truffle-mushroom-paste',label:'트러플 버섯 페이스트',method:'졸임',minutes:12*60,
+    inputs:[{id:'item.ranch.truffle',count:1},{id:'item.yard.crop.z04',altIds:['item.yard.ripe.z04'],count:2}],output:{id:'item.ranch.truffle-mushroom-paste',count:1}},
+  {id:'smoked-dino-egg',label:'훈제 공룡알 절임',method:'훈연',minutes:18*60,
+    inputs:[{id:'item.ranch.dino-egg',count:1}],output:{id:'item.ranch.smoked-dino-egg',count:1}},
+  {id:'dino-amber-craft',label:'용알 호박 공예품',method:'연마',minutes:24*60,
+    inputs:[{id:'item.ranch.dino-egg',count:1},{id:'item.ranch.duck-feather',count:2}],output:{id:'item.ranch.dino-amber-craft',count:1}},
+  {id:'wool-yarn',label:'고운 양모 털실',method:'방적',minutes:6*60,
+    inputs:[{id:ALL_WOOL_IDS[0],altIds:ALL_WOOL_IDS.slice(1),label:'양털(아무 색)',count:1}],output:{id:'item.ranch.wool-yarn',count:1}},
+  {id:'rabbit-yarn',label:'토끼털 실타래',method:'방적',minutes:8*60,
+    inputs:[{id:'item.ranch.rabbit-fur',count:1}],output:{id:'item.ranch.rabbit-yarn',count:1}},
+  {id:'wool-blanket',label:'무늬 양모 담요',method:'직조',minutes:18*60,
+    inputs:[{id:'item.ranch.wool-yarn',count:2},{id:ALL_CLOTH_IDS[0],altIds:ALL_CLOTH_IDS.slice(1),label:'양모 옷감(아무 색)',count:1}],output:{id:'item.ranch.wool-blanket',count:1}},
+  {id:'rabbit-shawl',label:'토끼털 숄',method:'직조',minutes:18*60,
+    inputs:[{id:'item.ranch.rabbit-felt',count:1},{id:'item.ranch.rabbit-yarn',count:1}],output:{id:'item.ranch.rabbit-shawl',count:1}},
+  {id:'duck-quilt',label:'오리털 누비 이불',method:'누빔',minutes:18*60,
+    inputs:[{id:'item.ranch.duck-down',count:2},{id:'item.ranch.cloth.white',count:1}],output:{id:'item.ranch.duck-quilt',count:1}},
+  {id:'zebra-tapestry',label:'얼룩말 무늬 직물',method:'직조',minutes:20*60,
+    inputs:[{id:'item.ranch.zebra-hair',count:1},{id:'item.ranch.cloth.black',count:1}],output:{id:'item.ranch.zebra-tapestry',count:1}},
+  {id:'shadow-silk',label:'그림자 비단 망토감',method:'직조',minutes:24*60,
+    inputs:[{id:'item.ranch.shadow-mane',count:1},{id:'item.ranch.cloth.black',count:1}],output:{id:'item.ranch.shadow-silk',count:1}},
+  {id:'unicorn-thread',label:'유니콘 실타래',method:'정련',minutes:24*60,
+    inputs:[{id:'item.ranch.unicorn-mane',count:1}],output:{id:'item.ranch.unicorn-thread',count:1}},
+  {id:'unicorn-brocade',label:'유니콘 무지개 직물',method:'직조',minutes:30*60,
+    inputs:[{id:'item.ranch.unicorn-thread',count:1},{id:'item.ranch.cloth.white',count:1}],output:{id:'item.ranch.unicorn-brocade',count:1}},
+  {id:'rich-compost',label:'고급 발효 퇴비',method:'발효',minutes:6*60,
+    inputs:[{id:'item.ranch.manure',count:3}],output:{id:'item.ranch.rich-compost',count:1}},
+]);
+export const ranchAgingRecipeById = new Map(RANCH_AGING_RECIPES.map(r=>[r.id,r]));
 
 // 파견지 (방문한 도시 또는 보스 격퇴 구역)
 export const EXPEDITION_TARGETS = Object.freeze([

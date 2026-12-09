@@ -612,6 +612,7 @@ html[data-theme="day"] .yard-window {
 .ranch-recipe.is-empty { opacity: .65; }
 .ranch-recipe-acts { display: flex; gap: 4px; margin-top: 4px; }
 .ranch-recipe-acts .cat-btn.is-mini { flex: 1 1 0; justify-content: center; min-height: 24px; padding: 2px 4px; font-size: 10.5px; }
+.ranch-aging-claim-all { width: 100%; justify-content: center; margin-bottom: 6px; }
 .ranch-breeds { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .ranch-breed { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 8px 4px 6px; text-align: center; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); }
 .ranch-breed b { max-width: 100%; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

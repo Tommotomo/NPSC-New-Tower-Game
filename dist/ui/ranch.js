@@ -13,6 +13,7 @@ import {
 } from '../game/ranch-data.js';
 import {catDuties} from '../game/cats.js';
 import {facilityCapacity,ranchViewData,breedingCheck} from '../game/ranch.js';
+import {yardItems} from '../game/yard-data.js';
 
 const RANCH_ART = './assets/ranch/';
 const YARD_ART = './assets/yard/';
@@ -733,14 +734,43 @@ function crewSection(state,view,pickedPets=[]) {
 
 // ------------------------------------------------------------------ 서브 탭 2: 가공 · 분양
 
-const ITEM_NAME = new Map(RANCH_PRODUCE_ITEMS.map(item=>[item.id,item.name]));
+const ITEM_NAME = new Map([...RANCH_PRODUCE_ITEMS,...yardItems].map(item=>[item.id,item.name]));
 ITEM_NAME.set(RANCH_HAY.id,RANCH_HAY.name);
+const haveInput = (state,inp)=>(state.items?.[inp.id] || 0)+(inp.altIds || []).reduce((s,id)=>s+(state.items?.[id] || 0),0);
 
 function marketAndProcessSection(state,view) {
   const blocked=Boolean(view.blocked);
+  const agingFull=view.aging.length>=view.agingSlots;
+  const agingReadyCount=view.aging.filter(j=>j.ready).length;
+  const agingJobs=view.aging.map(job=>{
+    const price=shipPrice(job.outputId);
+    const pct=job.total>0 ? Math.min(100,Math.round((job.total-job.left)*100/job.total)) : 100;
+    return `<li class="ranch-row">
+      <span class="ranch-row-main"><b>${h(job.label)}</b><small>${job.ready ? '완성!' : `${h(job.method)} 중 · 남은 ${span(job.left)} (${pct}%)`}${price ? ` · 개당 ${price}닢` : ''}</small></span>
+      <span class="ranch-row-side">${job.ready
+        ? `<button type="button" class="cat-btn is-mini is-primary" data-act="ranch-age-claim" data-id="${h(job.id)}"${blocked ? ' disabled' : ''}><span>꺼내기</span></button>`
+        : chip(pct+'%')}</span>
+    </li>`;
+  }).join('');
+  const agingRecipeItems=view.agingRecipes.map(r=>{
+    const canMake=r.inputs.every(inp=>haveInput(state,inp)>=inp.count);
+    const needs=r.inputs.map(inp=>(inp.label || ITEM_NAME.get(inp.id) || '재료')+' '+haveInput(state,inp)+'/'+inp.count).join(' · ');
+    const unitPrice=shipPrice(r.output.id);
+    const timeLabel=span(r.duration);
+    const off=blocked ? view.blocked : agingFull ? `숙성·압착·직조대(${view.agingSlots}칸)가 가득 찼어.` : '재료가 부족해.';
+    const disabled=blocked || agingFull || !canMake;
+    return `<div class="ranch-recipe${!canMake ? ' is-empty' : ''}" title="${h(disabled ? off : `${r.label} · ${timeLabel} ${r.method}`)}">
+      <span class="ranch-recipe-head"><b>${h(r.label)}</b>${unitPrice ? `<span class="ranch-recipe-price">개당 ${unitPrice}닢</span>` : ''}</span>
+      <small>${h(needs)} · ${h(timeLabel)}</small>
+      <div class="ranch-recipe-acts">
+        <button type="button" class="cat-btn is-mini" data-act="ranch-age-start" data-id="${h(r.id)}"${disabled ? ` disabled title="${h(off)}"` : ''}><span>${h(r.method)} 시작 (${h(timeLabel)})</span></button>
+      </div>
+    </div>`;
+  }).join('');
+
   const recipeItems=RANCH_RECIPES.map(r=>{
-    const maxTimes=Math.min(...r.inputs.map(inp=>Math.floor((state.items?.[inp.id] || 0)/inp.count)));
-    const needs=r.inputs.map(inp=>(ITEM_NAME.get(inp.id) || '재료')+' '+(state.items?.[inp.id] || 0)+'/'+inp.count).join(' · ');
+    const maxTimes=Math.min(...r.inputs.map(inp=>Math.floor(haveInput(state,inp)/inp.count)));
+    const needs=r.inputs.map(inp=>(ITEM_NAME.get(inp.id) || '재료')+' '+haveInput(state,inp)+'/'+inp.count).join(' · ');
     const off=blocked ? view.blocked : '재료가 부족해.';
     const unitPrice=shipPrice(r.output.id);
     const btn=(count,label,ok)=>`<button type="button" class="cat-btn is-mini" data-act="ranch-process" data-id="${h(r.id)}" data-count="${count}"${blocked || !ok ? ` disabled title="${h(off)}"` : ` title="${h(r.label+' · '+label)}"`}><span>${h(label)}</span></button>`;
@@ -756,8 +786,14 @@ function marketAndProcessSection(state,view) {
     <span class="ranch-row-side"><button type="button" class="cat-btn is-mini" data-act="ranch-adopt" data-species="${h(m.species)}" data-id="${h(m.breed)}"${blocked ? ' disabled' : ''}><span>들이기 (${m.price}닢)</span></button></span>
   </li>`).join('');
 
+  const aging=`<div class="ranch-group" aria-label="숙성 · 압착 · 직조대">
+    <h4 class="yard-head">숙성 · 압착 · 직조대 ${chip(view.aging.length+' / '+view.agingSlots+'칸',agingReadyCount ? 'point' : '')}<span class="yard-head-note">· 시간이 걸리는 대신 고가 · 솜씨꾼 당번 시 25% 단축</span></h4>
+    ${agingReadyCount>=2 ? `<button type="button" class="cat-btn is-mini is-primary ranch-aging-claim-all" data-act="ranch-age-claim-all"${blocked ? ' disabled' : ''}><span>완성품 ${agingReadyCount}개 모두 꺼내기</span></button>` : ''}
+    ${agingJobs ? `<ul class="ranch-rows">${agingJobs}</ul>` : ''}
+    <div class="ranch-recipes">${agingRecipeItems}</div>
+  </div>`;
   const process=`<div class="ranch-group" aria-label="목장 가공">
-    <h4 class="yard-head">목장 가공<span class="yard-head-note">· 솜씨꾼이 당번이면 1/4 확률로 1개 더</span></h4>
+    <h4 class="yard-head">목장 즉시 가공<span class="yard-head-note">· 솜씨꾼이 당번이면 1/4 확률로 1개 더</span></h4>
     <div class="ranch-recipes">${recipeItems}</div>
   </div>`;
   const market=`<div class="ranch-group" aria-label="가축 분양">
@@ -765,7 +801,7 @@ function marketAndProcessSection(state,view) {
     ${marketItems ? `<ul class="ranch-rows">${marketItems}</ul>` : '<p class="yard-empty">시설을 지으면 오늘의 분양 품종이 나타난다.</p>'}
   </div>`;
   // 가축이 한 마리도 없을 때는 먼저 들일 수 있게 분양을 위에 둔다.
-  return view.animals.length ? process+market : market+process;
+  return view.animals.length ? aging+process+market : market+aging+process;
 }
 
 // ------------------------------------------------------------------ 서브 탭: 납품 상자
@@ -864,6 +900,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
     : subKey==='codex' ? codexSection(view,codexSpecies)
       : crewSection(state,view,pickedPets);
   const expReady=view.expeditions.some(e=>e.ready);
+  const agingReady=view.aging.some(j=>j.ready);
 
   return `<div class="yard-room yard-ranch">
     <div class="yard-status">
@@ -889,7 +926,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
         <section class="yard-pet-subpanel ranch-sub" aria-label="당번 · 가공 · 납품 · 도감">
           <div class="yard-pet-subtabs is-four" role="tablist" aria-label="목장 보조 정보">
             ${subBtn('crew','당번 · 파견대',expReady)}
-            ${subBtn('process','가공 · 분양')}
+            ${subBtn('process','가공 · 분양',agingReady)}
             ${subBtn('ship','납품 상자'+(view.shipping.count ? ' '+view.shipping.count : ''))}
             ${subBtn('codex','도감 ('+view.codexCount+'/'+view.codexTotal+')')}
           </div>

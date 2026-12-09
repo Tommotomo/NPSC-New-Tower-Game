@@ -8,10 +8,10 @@ import {CAT_FAMILIES} from '../dist/game/cat-data.js';
 import {catHarvest,catMealBonus,catOpeningWarning,catPassageRelief,catRestBonus,catSignFloors,DUTY_TEXT} from '../dist/game/cats.js';
 import {RANCH_ALL_BREEDS,RANCH_HAY,RANCH_OPEN_FLOOR,DAY_MIN,BABY_GROW_MIN,INCUBATE_MIN,sheepWoolColor} from '../dist/game/ranch-data.js';
 import {
-  adoptLivestock,animalStatus,assignDutyPet,buyHay,claimExpedition,claimIncubation,equipHorseTack,
+  adoptLivestock,animalStatus,assignDutyPet,buyHay,claimAllRanchAging,claimExpedition,claimIncubation,claimRanchAging,equipHorseTack,
   feedLivestock,harvestLivestock,processRanchRecipe,ranchBossDropOnClear,ranchHorseSavedMinutes,
   ranchOpen,ranchPromptContext,ranchReadyCount,ranchTravelReduction,
-  removeDutyPet,startExpedition,startIncubation,upgradeFacility,validRanch,
+  removeDutyPet,startExpedition,startIncubation,startRanchAging,upgradeFacility,validRanch,
 } from '../dist/game/ranch.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 
@@ -305,4 +305,60 @@ test('ranch processing supports 1, 5, and all batch buttons',async()=>{
   assert.equal(state.items['item.ranch.egg'] || 0,0);
   assert.equal(state.items['item.ranch.chicken-mayo'],8);
   assert.equal(processRanchRecipe(state,'chicken-mayo',1).ok,false);
+});
+
+test('timed aging/pressing processes truffles, mushrooms (including ripe), and dino eggs for higher payout',()=>{
+  const state=at(20);
+  state.items['item.ranch.truffle']=2;
+  state.items['item.yard.ripe.z04']=2;
+  state.items['item.ranch.dino-egg']=1;
+  state.items['item.ranch.ostrich-egg']=1;
+
+  // 신규 즉시 가공: 타조 마요네즈
+  assert.equal(processRanchRecipe(state,'ostrich-mayo',1).ok,true);
+  assert.equal(state.items['item.ranch.ostrich-mayo'],1);
+
+  // 숙성·압착 시작: 트러플 오일(12h), 건조 등불버섯(6h, 제철 작물 허용), 훈제 공룡알 절임(18h)
+  const oil=startRanchAging(state,'truffle-oil');
+  assert.equal(oil.ok,true);
+  const mush=startRanchAging(state,'dried-lamp-mushroom');
+  assert.equal(mush.ok,true);
+  const dino=startRanchAging(state,'smoked-dino-egg');
+  assert.equal(dino.ok,true);
+  assert.equal(state.items['item.ranch.truffle'],1);
+  assert.equal(state.items['item.yard.ripe.z04'] || 0,0);
+  assert.equal(validRanch(state.tower.yard.ranch),true);
+  assert.equal(ranchReadyCount(state),0);
+
+  // 6시간 경과: 건조 등불버섯만 완성
+  state.clock.elapsedMinutes+=6*60;
+  assert.equal(ranchReadyCount(state),1);
+  assert.equal(claimRanchAging(state,oil.job.id).ok,false,'not ready yet');
+  assert.equal(claimRanchAging(state,mush.job.id).ok,true);
+  assert.equal(state.items['item.ranch.dried-lamp-mushroom'],1);
+
+  // 추가 12시간 경과(총 18시간): 트러플 오일 + 훈제 공룡알 모두 완성 → 일괄 수령
+  state.clock.elapsedMinutes+=12*60;
+  assert.equal(ranchReadyCount(state),2);
+  const ui=backyardWindowView(state,{tab:'ranch',ranchSub:'process'});
+  assert.ok(ui.includes('숙성 · 압착 · 직조대') && ui.includes('트러플 오일') && ui.includes('고운 양모 털실') && ui.includes('무늬 양모 담요') && ui.includes('모두 꺼내기'));
+  const claimed=claimAllRanchAging(state);
+  assert.equal(claimed.ok,true);
+  assert.equal(state.items['item.ranch.truffle-oil'],1);
+  assert.equal(state.items['item.ranch.smoked-dino-egg'],1);
+  assert.equal(state.tower.yard.ranch.aging,undefined);
+
+  // 방적(아무 색 양털 → 고운 양모 털실) → 직조(무늬 양모 담요)
+  state.items['item.ranch.wool.brown']=2;
+  state.items['item.ranch.cloth.grey']=1;
+  assert.equal(startRanchAging(state,'wool-yarn').ok,true);
+  assert.equal(startRanchAging(state,'wool-yarn').ok,true);
+  state.clock.elapsedMinutes+=6*60;
+  assert.equal(claimAllRanchAging(state).ok,true);
+  assert.equal(state.items['item.ranch.wool-yarn'],2);
+  assert.equal(startRanchAging(state,'wool-blanket').ok,true);
+  state.clock.elapsedMinutes+=18*60;
+  assert.equal(claimAllRanchAging(state).ok,true);
+  assert.equal(state.items['item.ranch.wool-blanket'],1);
+  assert.equal(validRanch(state.tower.yard.ranch),true);
 });

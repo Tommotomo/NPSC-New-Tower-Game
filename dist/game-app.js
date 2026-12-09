@@ -81,9 +81,9 @@ import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActio
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, takeOutAll, takeOutDish} from './game/kitchen.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
 import {
-  adoptLivestock, assignDutyPet, buyHay, claimExpedition, claimIncubation, equipHorseTack,
+  adoptLivestock, assignDutyPet, buyHay, claimAllRanchAging, claimExpedition, claimIncubation, claimRanchAging, equipHorseTack,
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
-  removeDutyPet, renameLivestock, startExpedition, startIncubation, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
+  removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
@@ -4140,6 +4140,9 @@ document.addEventListener('click',async event => {
     'ranch-incubate':next=>{const r=startIncubation(next);if (!r.ok) throw new Error(r.reason);return '부화기에 공룡·용 알을 넣었다.';},
     'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=r.animal.house===2 ? 'coop2' : 'coop';return '부화한 새 식구를 맞이했다 · '+r.animal.name;},
     'ranch-process':next=>{const cnt=button.dataset.count==='all' ? 'all' : (button.dataset.count ? Number(button.dataset.count) : 1);const r=processRanchRecipe(next,id,cnt);if (!r.ok) throw new Error(r.reason);return '목장 가공품 '+r.count+'개를 만들었다.';},
+    'ranch-age-start':next=>{const r=startRanchAging(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-age-claim':next=>{const r=claimRanchAging(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
+    'ranch-age-claim-all':next=>{const r=claimAllRanchAging(next);if (!r.ok) throw new Error(r.reason);return r.message;},
     'ranch-duty-add':next=>{const r=assignDutyPet(next,id,button.dataset.pet);if (!r.ok) throw new Error(r.reason);return '목장 당번을 배치했다.';},
     'ranch-duty-remove':next=>{const r=removeDutyPet(next,id);if (!r.ok) throw new Error(r.reason);return '목장 당번을 해제했다.';},
     'ranch-exp-start':next=>{const r=startExpedition(next,id,(button.dataset.pets || '').split(',').filter(Boolean));if (!r.ok) throw new Error(r.reason);return '파견대가 출발했다.';},

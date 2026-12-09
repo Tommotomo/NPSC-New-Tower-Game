@@ -2,8 +2,8 @@
 // 상태는 tower.yard.ranch에 두어 되돌리기·백업·장면 재생성에 함께 들어간다.
 import {
   BABY_GROW_MIN,DAY_MIN,EXPEDITION_TARGETS,expeditionTargetById,FEED_BOOST_MIN,INCUBATE_MIN,
-  EXTRA_HORSE_TRAVEL,MAX_TRAVEL_REDUCTION,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,
-  RANCH_PRODUCE_ITEMS,RANCH_RECIPES,RANCH_STOCK_MAX,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
+  EXTRA_HORSE_TRAVEL,MAX_TRAVEL_REDUCTION,RANCH_AGING_RECIPES,RANCH_AGING_SLOTS,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,
+  RANCH_PRODUCE_ITEMS,RANCH_RECIPES,RANCH_STOCK_MAX,ranchAgingRecipeById,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
 } from './ranch-data.js';
 import {RANCH_SHEETS} from './ranch-sheets.js';
 import {pickRanchName} from './ranch-names.js';
@@ -160,6 +160,13 @@ export function validRanch(r) {
     if (!whole(e.startedAt) || !whole(e.readyAt) || e.readyAt<=e.startedAt) return false;
   }
   if (!Array.isArray(r.codex) || new Set(r.codex).size!==r.codex.length || !r.codex.every(k=>typeof k==='string' && k.includes('/'))) return false;
+  if (r.aging!==undefined) {
+    if (!Array.isArray(r.aging) || r.aging.length>RANCH_AGING_SLOTS) return false;
+    for (const job of r.aging) {
+      if (!plain(job) || typeof job.id!=='string' || !ranchAgingRecipeById.has(job.recipeId)) return false;
+      if (!whole(job.startedAt) || !whole(job.readyAt) || job.readyAt<=job.startedAt) return false;
+    }
+  }
   if (!validShipping(r.shipping) || !validShipped(r.shipped)) return false;
   return true;
 }
@@ -324,6 +331,7 @@ export function ranchReadyCount(state) {
   if (r.incubator && now>=r.incubator.readyAt) ready++;
   for (const b of (r.breeding || [])) if (now>=b.readyAt) ready++;
   for (const e of r.expeditions) if (now>=e.readyAt) ready++;
+  for (const job of (r.aging || [])) if (now>=job.readyAt) ready++;
   return ready;
 }
 
@@ -789,17 +797,33 @@ export function claimIncubation(state) {
   return {ok:true,animal:rec};
 }
 
+function inputHave(state,inp) {
+  let sum=state.items?.[inp.id] || 0;
+  for (const alt of (inp.altIds || [])) sum+=state.items?.[alt] || 0;
+  return sum;
+}
+function consumeInput(state,inp,need) {
+  let left=need;
+  for (const id of [inp.id,...(inp.altIds || [])]) {
+    const have=state.items?.[id] || 0;
+    if (!have || left<=0) continue;
+    const take=Math.min(have,left);
+    useItem(state,id,take);
+    left-=take;
+  }
+}
+
 export function processRanchRecipe(state,recipeId,times=1) {
   const blocked=ranchBlock(state);
   if (blocked) return {ok:false,reason:blocked};
   const recipe=ranchRecipeById.get(recipeId);
   if (!recipe) return {ok:false,reason:'알 수 없는 가공법이야.'};
-  const maxTimes=Math.min(...recipe.inputs.map(inp=>Math.floor((state.items?.[inp.id] || 0)/inp.count)));
+  const maxTimes=Math.min(...recipe.inputs.map(inp=>Math.floor(inputHave(state,inp)/inp.count)));
   if (maxTimes<1) return {ok:false,reason:'재료가 부족해.'};
   const batches=times==='all' || times===null
     ? maxTimes
     : Math.min(maxTimes,Math.max(1,Math.floor(Number(times) || 1)));
-  for (const inp of recipe.inputs) useItem(state,inp.id,inp.count*batches);
+  for (const inp of recipe.inputs) consumeInput(state,inp,inp.count*batches);
   const hasArtisan=Boolean(catDuties(state).artisan);
   let bonus=0;
   if (hasArtisan) {
@@ -812,6 +836,68 @@ export function processRanchRecipe(state,recipeId,times=1) {
   addItem(state,recipe.output.id,total);
   pushLog(state,'목장 가공: '+recipe.label+' '+total+'개를 만들었다.'+(bonus ? ' (솜씨꾼 보너스 +'+bonus+')' : ''));
   return {ok:true,count:total,batches,bonus};
+}
+
+export function agingDuration(state,recipe) {
+  const hasArtisan=Boolean(catDuties(state).artisan);
+  return hasArtisan ? Math.max(120,Math.round(recipe.minutes*0.75)) : recipe.minutes;
+}
+
+export function startRanchAging(state,recipeId) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const r=ranch(state), recipe=ranchAgingRecipeById.get(recipeId);
+  if (!r || !recipe) return {ok:false,reason:'알 수 없는 숙성·압착 가공법이야.'};
+  if (!Array.isArray(r.aging)) r.aging=[];
+  if (r.aging.length>=RANCH_AGING_SLOTS) return {ok:false,reason:'숙성·압착대('+RANCH_AGING_SLOTS+'칸)가 가득 찼어.'};
+  for (const inp of recipe.inputs) {
+    if (inputHave(state,inp)<inp.count) return {ok:false,reason:'재료가 부족해.'};
+  }
+  for (const inp of recipe.inputs) consumeInput(state,inp,inp.count);
+  const now=nowMinutes(state);
+  const dur=agingDuration(state,recipe);
+  const id='ag'+hashSeed(String(state?.id || '')+'/age/'+recipeId+'/'+now+'/'+r.aging.length).toString(36).slice(0,7);
+  const job={id,recipeId,startedAt:now,readyAt:now+dur};
+  r.aging.push(job);
+  const hr=Math.round(dur/60);
+  const message=`숙성·압착대: ${recipe.label} ${recipe.method} 시작 (${hr}시간)`;
+  pushLog(state,message);
+  return {ok:true,job,message};
+}
+
+export function claimRanchAging(state,jobId) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const r=ranch(state);
+  const list=r?.aging || [];
+  const idx=list.findIndex(j=>j.id===jobId);
+  if (idx<0) return {ok:false,reason:'진행 중인 숙성·압착 작업을 찾지 못했어.'};
+  const job=list[idx], now=nowMinutes(state);
+  if (now<job.readyAt) return {ok:false,reason:'아직 숙성·압착이 끝나지 않았어.'};
+  const recipe=ranchAgingRecipeById.get(job.recipeId);
+  const hasArtisan=Boolean(catDuties(state).artisan);
+  const bonus=hasArtisan && hashSeed(String(state?.id || '')+'/age-claim/'+job.id+'/'+job.readyAt)%4===0 ? 1 : 0;
+  const count=(recipe?.output.count || 1)+bonus;
+  if (recipe) addItem(state,recipe.output.id,count);
+  list.splice(idx,1);
+  if (!list.length) delete r.aging;
+  const message=`숙성·압착 완료: ${recipe?.label || job.recipeId} ${count}개`+(bonus ? ` (솜씨꾼 보너스 +${bonus})` : '');
+  pushLog(state,message);
+  return {ok:true,count,bonus,message};
+}
+
+export function claimAllRanchAging(state) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const r=ranch(state), now=nowMinutes(state);
+  const ready=(r?.aging || []).filter(j=>now>=j.readyAt).map(j=>j.id);
+  if (!ready.length) return {ok:false,reason:'꺼낼 수 있는 완성품이 없어.'};
+  let total=0;
+  for (const id of ready) {
+    const res=claimRanchAging(state,id);
+    if (res.ok) total+=res.count;
+  }
+  return {ok:true,count:total,message:`숙성·압착 완성품 ${total}개를 모두 꺼냈다.`};
 }
 
 // ------------------------------------------------------------------ 당번 배치 & 심부름 파견대
@@ -981,6 +1067,21 @@ export function ranchViewData(state) {
     idlePets,
     market:ranchMarket(state),
     recipes:RANCH_RECIPES,
+    agingSlots:RANCH_AGING_SLOTS,
+    agingRecipes:RANCH_AGING_RECIPES.map(rec=>({...rec,duration:agingDuration(state,rec)})),
+    aging:(r.aging || []).map(job=>{
+      const rec=ranchAgingRecipeById.get(job.recipeId);
+      return {
+        ...job,
+        label:rec?.label || job.recipeId,
+        method:rec?.method || '가공',
+        outputId:rec?.output.id || '',
+        left:Math.max(0,job.readyAt-now),
+        total:job.readyAt-job.startedAt,
+        ready:now>=job.readyAt,
+      };
+    }),
+    hasArtisan:Boolean(catDuties(state).artisan),
     codexCount:r.codex.length,
     codexTotal:RANCH_ALL_BREEDS.length,
     codex:r.codex,
