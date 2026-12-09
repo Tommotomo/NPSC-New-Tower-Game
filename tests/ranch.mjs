@@ -6,7 +6,7 @@ import {createGame,moveTo,restoreRecord,validateRecord} from '../dist/game/engin
 import {changePlayResource} from '../dist/game/play-resources.js';
 import {CAT_FAMILIES} from '../dist/game/cat-data.js';
 import {catHarvest,catMealBonus,catOpeningWarning,catPassageRelief,catRestBonus,catSignFloors,DUTY_TEXT} from '../dist/game/cats.js';
-import {RANCH_ALL_BREEDS,RANCH_HAY,RANCH_OPEN_FLOOR,DAY_MIN,BABY_GROW_MIN,INCUBATE_MIN} from '../dist/game/ranch-data.js';
+import {RANCH_ALL_BREEDS,RANCH_HAY,RANCH_OPEN_FLOOR,DAY_MIN,BABY_GROW_MIN,INCUBATE_MIN,sheepWoolColor} from '../dist/game/ranch-data.js';
 import {
   adoptLivestock,animalStatus,assignDutyPet,buyHay,claimExpedition,claimIncubation,equipHorseTack,
   feedLivestock,harvestLivestock,processRanchRecipe,ranchBossDropOnClear,ranchHorseSavedMinutes,
@@ -229,6 +229,9 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
 
   const processHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'process'});
   assert.ok(processHtml.includes('치킨 마요네즈') && processHtml.includes('건초 5개 사기'));
+  assert.match(processHtml, /<b>치킨 마요네즈<\/b><span class="ranch-recipe-price">개당 \d+닢<\/span>/);
+  assert.equal(sheepWoolColor('Gute'), 'grey');
+  assert.equal(sheepWoolColor('Dutch'), 'brown');
 
   const codexHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'codex',ranchCodex:'chicken'});
   assert.ok(codexHtml.includes('1 / 122 품종') && codexHtml.includes('Orpington') && codexHtml.includes('???'));

@@ -41,7 +41,7 @@ export const WOOL_COLORS = Object.freeze([
 
 const SHEEP_WOOL_COLOR = Object.freeze({
   Balwen:'black',Coburg:'lightbrown',Corriedale:'lightbrown',Dutch:'brown',DutchBrown:'brown',
-  Gutz:'grey',Hampshire:'white',HampshireBlack:'black',Suffolk:'white',Welsh:'white',WelshBrown:'brown',Zwartbles:'black',
+  Gute:'grey',HampshireWhite:'white',HampshireBlack:'black',Suffolk:'white',Welsh:'white',WelshBrown:'brown',Zwartbles:'black',
 });
 export const sheepWoolColor = breed=>SHEEP_WOOL_COLOR[breed] || 'white';
 

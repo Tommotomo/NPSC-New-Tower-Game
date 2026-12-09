@@ -604,6 +604,9 @@ html[data-theme="day"] .yard-window {
   display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px 8px; text-align: left;
   border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); font: 11.5px/1.35 var(--field-type, inherit); color: var(--ink-primary, #161a1e);
 }
+.ranch-recipe-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+.ranch-recipe-head b { min-width: 0; }
+.ranch-recipe-price { flex: none; font-size: 10.5px; color: var(--point, var(--yard-warn)); white-space: nowrap; }
 .ranch-recipe b, .ranch-recipe small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ranch-recipe small { font-size: 10.5px; color: var(--ink-muted, #69737e); }
 .ranch-recipe.is-empty { opacity: .65; }

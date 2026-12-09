@@ -3,7 +3,7 @@
 // 오른쪽: 고른 가축 양피지 카드 + 서브 탭 [당번 · 파견대 | 가공 · 분양 | 도감]
 import {escapeHTML as h} from './shared.js';
 import {resolveItemIcon} from '../game/icon-db.js';
-import {SHIP_HOUR} from '../game/ranch-shipping.js';
+import {SHIP_HOUR,shipPrice} from '../game/ranch-shipping.js';
 import {animalIcon,catSprite,setAnimalPose} from './cats.js';
 import {CAT_FAMILIES} from '../game/cat-data.js';
 import {animalEntry,catDisplayName,josa} from '../game/cats.js';
@@ -742,9 +742,10 @@ function marketAndProcessSection(state,view) {
     const maxTimes=Math.min(...r.inputs.map(inp=>Math.floor((state.items?.[inp.id] || 0)/inp.count)));
     const needs=r.inputs.map(inp=>(ITEM_NAME.get(inp.id) || '재료')+' '+(state.items?.[inp.id] || 0)+'/'+inp.count).join(' · ');
     const off=blocked ? view.blocked : '재료가 부족해.';
+    const unitPrice=shipPrice(r.output.id);
     const btn=(count,label,ok)=>`<button type="button" class="cat-btn is-mini" data-act="ranch-process" data-id="${h(r.id)}" data-count="${count}"${blocked || !ok ? ` disabled title="${h(off)}"` : ` title="${h(r.label+' · '+label)}"`}><span>${h(label)}</span></button>`;
     return `<div class="ranch-recipe${maxTimes<1 ? ' is-empty' : ''}" title="${h(blocked ? view.blocked : needs)}">
-      <b>${h(r.label)}</b><small>${h(needs)}</small>
+      <span class="ranch-recipe-head"><b>${h(r.label)}</b>${unitPrice ? `<span class="ranch-recipe-price">개당 ${unitPrice}닢</span>` : ''}</span><small>${h(needs)}</small>
       <div class="ranch-recipe-acts">${btn(1,'1개',maxTimes>=1)}${btn(5,'5개',maxTimes>=5)}${btn('all',maxTimes>0 ? '전부 ('+maxTimes+')' : '전부',maxTimes>=1)}</div>
     </div>`;
   }).join('');
