@@ -654,6 +654,24 @@ html[data-skin="field"] dialog.scene-travel-dialog form {
   margin: 0;
 }
 
+html[data-skin="field"] dialog.app-confirm-dialog {
+  width: min(420px, calc(100% - 32px));
+}
+
+html[data-skin="field"] dialog.app-confirm-dialog .app-confirm-body {
+  padding: 14px 16px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+html[data-skin="field"] dialog.app-confirm-dialog .app-confirm-body p {
+  margin: 0;
+}
+
 
 html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions {
   display: flex;

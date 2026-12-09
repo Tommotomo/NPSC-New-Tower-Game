@@ -28,7 +28,7 @@ import {createView, characterView, companionView, journalView, stayButton, townS
 import {bindScenePopovers} from './scene-popovers.js';
 import {confirmSceneTravel} from './scene-travel.js';
 import {bindPlayMotion} from './play-motion.js';
-import {bindJournalSearch, confirmTurnAnswerDeletion, refreshOpenJournal, resolveTurnRewindTarget} from './scene-archive.js';
+import {bindJournalSearch, confirmTurnAnswerDeletionModal, refreshOpenJournal, resolveTurnRewindTarget} from './scene-archive.js';
 import {bindMapPanning, chartedPlace, mapPlaces, mapTravelPlan, routeButtonLabel, mapZoomLevels, readMapPosition, renderMap, restoredRouteNote, restoreMapPosition, revealMapSelection} from './map.js';
 import {actionButton, escapeHTML as h, tabsKeydown} from './shared.js';
 import {chooseCampfireTime} from './campfire.js';
@@ -471,13 +471,14 @@ async function onClick(event) {
       return;
     }
     if (act==='delete-turn-answer') {
-      const target=confirmTurnAnswerDeletion(state,button.dataset);
-      if (!target) return;
-      deleteTurnAnswer(state,target);
-      announcement.textContent=target.turn+'턴의 답변을 삭제했어.';
-      renderScene();
-      renderKit();
-      renderNotebook();
+      void confirmTurnAnswerDeletionModal(state,button.dataset,button).then(target=>{
+        if (!target) return;
+        deleteTurnAnswer(state,target);
+        announcement.textContent=target.turn+'턴의 답변을 삭제했어.';
+        renderScene();
+        renderKit();
+        renderNotebook();
+      });
       return;
     }
     if (act==='combat-plan'||act==='combat-tactic'||act==='combat-combo') {

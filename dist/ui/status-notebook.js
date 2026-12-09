@@ -355,13 +355,18 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
     const label = check.ok
       ? (check.firstSettle ? `${check.spec.cityName}에 첫 거처 정하기 (무료)` : `${check.spec.cityName}으로 이사하기 (${check.cost}닢)`)
       : `${check.spec?.cityName || '이곳'} 정착·이사`;
-    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
+    const confirmText = check.ok
+      ? (check.firstSettle
+        ? `${check.spec.cityName}을(를) 내 거처로 정할까요?`
+        : `${check.spec.cityName}으로 이사할까요? (${check.cost}닢 · 이사 후 14일간 재이사 불가)`)
+      : '';
+    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${confirmText ? ` data-confirm="${h(confirmText)}"` : ''}${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
   }
   if (state) {
     homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="book-edit-profile" data-focus="homeDwelling"${state.pendingReply ? ' disabled' : ''}>거처 설정 편집</button>`);
   }
   if (state && homeSpec) {
-    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);
+    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(homeSpec.cityName + ' 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.')}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);
   }
   const homeActionsHTML = homeActionParts.length ? `<div class="sb-home-actions" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">${homeActionParts.join('')}</div>` : '';
   const identityDetail = renderDisclosure({

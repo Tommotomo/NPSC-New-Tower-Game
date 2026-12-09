@@ -2816,6 +2816,10 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .popup-head
 /* 목적지 이름(곁방·구역까지 붙는 긴 이름)은 자르지 않고 줄을 바꿔 다 보여 준다. */
 html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .popup-head>h2 { padding-block:10px; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
 html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .scene-travel-actions { margin:0; padding:20px 22px; border-top:0; }
+html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog[open] { width:min(440px,calc(100vw - 48px)) !important; }
+html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-body { padding:18px 22px 2px; display:flex; flex-direction:column; gap:8px; font-size:13.5px; line-height:1.7; color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-body p { margin:0; }
+html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-actions { padding:18px 22px 20px; }
 /* 장면 다시 받기 창도 모닥불 창과 같은 몸체 여백을 써야 바닥줄이 창 폭에 맞는다. */
 html[data-skin="field"][data-visual-theme="d3"] .regeneration-dialog .regeneration-body { padding:18px 22px 0; gap:14px; }
 html[data-skin="field"][data-visual-theme="d3"] #game ~ dialog.campfire-dialog .campfire-options>label:has(input:checked),

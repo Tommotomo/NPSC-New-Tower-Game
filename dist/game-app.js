@@ -45,7 +45,8 @@ import {selectStatusTab} from './ui/status-notebook.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
 import {applyNotebookJobAction} from './ui/job-notebook.js';
 import {applyStatInvestment,applyStatReset,focusInvestedStat} from './ui/stat-allocation.js';
-import {bindJournalSearch,confirmTurnAnswerDeletion,refreshOpenJournal,resolveTurnRewindTarget} from './ui/scene-archive.js';
+import {bindJournalSearch,confirmTurnAnswerDeletionModal,refreshOpenJournal,resolveTurnRewindTarget} from './ui/scene-archive.js';
+import {confirmDialog} from './ui/confirm-dialog.js';
 import {logParagraphRange} from './ui/log-edit.js';
 import {bindMapPanning, chartedPlace, findMapMatch, mapTravelPlan, routeButtonLabel, mapPlaces, mapZoomLevels, readMapPosition, renderMap, restoredRouteNote, restoreMapPosition, revealMapSelection} from './ui/map.js';
 import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, replyTelemetry, telemetryPhase} from './ui/reply-controls.js';
@@ -2106,8 +2107,18 @@ async function transactField(button) {
   if (!canAct()) return;
   const command = fieldCommand(button.dataset,button);
   const {type,id} = command;
-  // 거처 정하기·이사·정리, 원정·구조에서 빠지기는 잘못 누르면 곤란하니 한 번 묻는다(단추의 data-confirm).
-  if (['home-settle','home-leave','guild-expedition-drop','guild-rescue-drop'].includes(type) && button.dataset.confirm && !window.confirm(button.dataset.confirm)) return;
+  // 거처 정하기·이사·정리, 원정·구조에서 빠지기는 잘못 누르면 곤란하니 페이지 내 모달로 한 번 묻는다(단추의 data-confirm).
+  if (['home-settle','home-leave','guild-expedition-drop','guild-rescue-drop'].includes(type) && button.dataset.confirm) {
+    const confirmLabel = type === 'home-leave' ? '거처 정리' : type === 'home-settle' ? '정착 · 이사' : type === 'guild-expedition-drop' ? '빠지기' : '내려놓기';
+    const ok = await confirmDialog({
+      message: button.dataset.confirm,
+      code: type.startsWith('home-') ? 'HOME' : 'GUILD',
+      confirmLabel,
+      danger: type !== 'home-settle',
+      trigger: button,
+    });
+    if (!ok || !canAct()) return;
+  }
   if (type === 'use' && combatEngaged(state) && !usesLegacyCombatRules(state)) {
     return chooseScene('discover',state.place+'-combat-item-'+encodeURIComponent(id),state.turn);
   }
@@ -2776,8 +2787,8 @@ async function undoTurnRewind() {
 async function removeTurnAnswer(button) {
   if (!canAct() || editingLog) return;
   const slot=state.id;
-  const target=confirmTurnAnswerDeletion(state,button.dataset);
-  if (!target) return;
+  const target=await confirmTurnAnswerDeletionModal(state,button.dataset,button);
+  if (!target || !canAct() || editingLog || state?.id!==slot) return;
   const fromJournal=Boolean(button.closest('.scene-archive'));
   sending=true;
   let saved;
@@ -3078,7 +3089,16 @@ document.addEventListener('click',async event => {
         announce('JSON 백업 파일을 내려받았어.');
       } else {
         const record = store.list().find(record => record.id === id);
-        if (!record || !window.confirm(`${record.name} · ${record.turn}턴 기록을 삭제할까요?\n복구하려면 먼저 JSON 백업을 내려받아 주세요. 이 기기의 슬롯과 기록이 삭제됩니다.`)) return;
+        if (!record) return;
+        const ok = await confirmDialog({
+          title: `${record.name} · ${record.turn}턴 기록을 삭제할까요?`,
+          message: '복구하려면 먼저 JSON 백업을 내려받아 주세요.\n이 기기의 슬롯과 기록이 삭제됩니다.',
+          code: 'DELETE',
+          confirmLabel: '삭제',
+          danger: true,
+          trigger: button,
+        });
+        if (!ok) return;
         await store.deleteSlot(id,{expectedRevision:id === state?.id ? state.revision : undefined});
         try { tabStorage()?.removeItem(draftKey(id)); } catch {}
         if (id === state?.id) {
@@ -3404,7 +3424,15 @@ document.addEventListener('click',async event => {
   }
   if (action === 'stat-reset') {
     if (!canAct()) return;
-    if (!window.confirm('투자한 능력치 포인트를 모두 돌려받을까요?\n체력·지혜 투자로 늘었던 최대 HP·MP도 함께 줄어듭니다. 무료 초기화는 한 번뿐입니다.')) return;
+    const ok = await confirmDialog({
+      title: '투자한 능력치 포인트를 모두 돌려받을까요?',
+      message: '체력·지혜 투자로 늘었던 최대 HP·MP도 함께 줄어듭니다.\n무료 초기화는 한 번뿐입니다.',
+      code: 'RESET',
+      confirmLabel: '초기화',
+      danger: true,
+      trigger: button,
+    });
+    if (!ok || !canAct()) return;
     rememberDraft($('draft'));
     sending = true;
     let receipt, committed;

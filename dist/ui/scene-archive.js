@@ -3,6 +3,7 @@ import {searchMailForJournal} from '../game/mail.js';
 import {turnAnswerTarget} from '../game/turn-answer.js';
 import {exactRewindStart, turnRewindTarget} from '../game/turn-rewind.js';
 import {escapeHTML as h, actionButton, renderDisclosure} from './shared.js';
+import {confirmDialog} from './confirm-dialog.js';
 import {editableLogParagraphs, isEditableLogEntry, logEditForm} from './log-edit.js';
 
 const pageSize = 10;
@@ -23,10 +24,37 @@ export function turnAnswerDeleteButton(state,turn) {
     `data-slot="${h(state.id)}" data-turn="${h(turn)}" data-id="${h(target.id)}" data-answer-token="${h(target.token)}" aria-label="${label}" title="${label}"`);
 }
 
-export function confirmTurnAnswerDeletion(state,dataset,confirm = message => window.confirm(message)) {
-  const target=turnAnswerTarget(state,Number(dataset.turn));
-  if (dataset.slot!==state.id || !target || target.id!==dataset.id || target.token!==dataset.answerToken) return null;
-  return confirm(target.turn+'턴의 답변을 삭제할까요?\n장면 서술과 인물 대사가 일지와 이후 대화의 기억에서 지워집니다. 내가 입력한 내용과 확정된 게임 결과는 유지됩니다. 삭제 후에는 복구할 수 없습니다.') ? target : null;
+const TURN_ANSWER_DELETE_BODY = '장면 서술과 인물 대사가 일지와 이후 대화의 기억에서 지워집니다. 내가 입력한 내용과 확정된 게임 결과는 유지됩니다. 삭제 후에는 복구할 수 없습니다.';
+
+export function resolveTurnAnswerDeletion(state, dataset) {
+  const target = turnAnswerTarget(state, Number(dataset?.turn));
+  if (dataset?.slot !== state?.id || !target || target.id !== dataset?.id || target.token !== dataset?.answerToken) return null;
+  return {
+    target,
+    title: `${target.turn}턴의 답변을 삭제할까요?`,
+    body: TURN_ANSWER_DELETE_BODY,
+    message: `${target.turn}턴의 답변을 삭제할까요?\n${TURN_ANSWER_DELETE_BODY}`,
+  };
+}
+
+export function confirmTurnAnswerDeletion(state, dataset, confirm = () => false) {
+  const resolved = resolveTurnAnswerDeletion(state, dataset);
+  if (!resolved) return null;
+  return confirm(resolved.message) ? resolved.target : null;
+}
+
+export async function confirmTurnAnswerDeletionModal(state, dataset, trigger = null) {
+  const resolved = resolveTurnAnswerDeletion(state, dataset);
+  if (!resolved) return null;
+  const ok = await confirmDialog({
+    title: resolved.title,
+    message: resolved.body,
+    code: 'DELETE',
+    confirmLabel: '삭제',
+    danger: true,
+    trigger,
+  });
+  return ok ? resolved.target : null;
 }
 
 export function resolveTurnRewindTarget(state, dataset) {
