@@ -2270,7 +2270,11 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card :is(b,span,small,p,strong,em) { line-height:18px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-zone-grid>button>b { line-height:18px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-zone-grid>button>span { line-height:16px !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-bench b { line-height:28px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-bench:not(.kx-hero) b { line-height:28px !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn { border-color:#8E7F68; color:#241C17; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn.is-primary:not(:disabled) { border-color:#C2500F; background:#C2500F; color:#FFF8EE; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn.is-primary:not(:disabled) > span { color:#FFF8EE; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn:disabled { border-color:#CBBFA6; color:#8E7F68; background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] :is(.yard-foot,.yard-head) { line-height:20px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card .cat-btn>:is(span,small) { line-height:14px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-cards .yard-card-ico.is-36 { width:36px; height:36px; padding:6px; }

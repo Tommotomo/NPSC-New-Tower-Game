@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {KITCHEN_DISHES,KITCHEN_ICON_BY_ITEM,PANTRY,kitchenItems} from '../dist/game/kitchen-data.js';
 import {
-  buyCookbook,kitchenLocal,addStove,buyPantry,cancelCook,cookDish,eatKitchenDish,kitchenDishUse,kitchenReadyCount,kitchenRecipes,kitchenStoves,takeOutAll,takeOutDish,
+  buyCookbook,buyMissingPantry,kitchenLocal,addStove,buyPantry,cancelCook,cookDish,eatKitchenDish,kitchenDishUse,kitchenReadyCount,kitchenRecipes,kitchenStoves,takeOutAll,takeOutDish,
 } from '../dist/game/kitchen.js';
 import {activeMeal,mealCombatEffects,mealGiftBonus,mealPassageRelief,spendMealOnRound} from '../dist/game/kitchen-meal.js';
 import {KITCHEN_BOOKS,KITCHEN_REGIONS,REGION_PANTRY,kitchenDishById,kitchenDishByItem} from '../dist/game/kitchen-data.js';
@@ -114,21 +114,40 @@ test('kitchen dishes are giftable with their taste and a handmade bonus',async()
   assert.equal(recipes.filter(row=>row.known).length,26);
 });
 
-test('kitchen tab renders the map with floor labels, table, pantry, stoves and the recipe book with exact pixel sizes',async()=>{
+test('kitchen tab renders Proposal 1 unified layout with clickable map zones, stove strip, parchment hero, 3 sub-tabs, and exact pixel sizes',async()=>{
   const {backyardWindowView}=await import('../dist/ui/yard.js');
   const state=at('tower0');
   state.items['item.kitchen.dish.berry-tart']=1;
-  const view=backyardWindowView(state,{tab:'kitchen'});
+  state.items['item.yard.crop.z03']=2;
+  const view=backyardWindowView(state,{tab:'kitchen',kitchen:{sub:'cook',pick:'kitchen.turnip-stew'}});
   assert.match(view,/data-act="yard-tab" data-id="kitchen" aria-selected="true">주방/u);
   assert.match(view,/background-image:url\('\.\/assets\/yard\/kitchen\.png'\)/u);
-  assert.equal((view.match(/class="kx-floor"/gu) || []).length,4,'two stoves, the counter and the table');
+  assert.equal((view.match(/data-act="kitchen-map"/gu) || []).length,3,'stove, counter, and table clickable map zones');
+  assert.equal((view.match(/class="kx-floor"/gu) || []).length,3,'stove, counter, and table floor pills');
+  assert.equal((view.match(/role="tab" data-act="kitchen-sub"/gu) || []).length,3,'cook, table, and pantry sub-tabs');
   assert.match(view,/data-act="kitchen-buy" data-id="item\.kitchen\.flour" data-count="5"/u);
-  assert.match(view,/data-act="kitchen-cook" data-id="kitchen\.forest-soup"/u);
-  for (const m of view.matchAll(/<img class="kx-px x(\d)[^"]*" src="[^"]+" width="(\d+)" height="(\d+)"/gu)) {
-    assert.equal(Number(m[2]),m[1]==='2' ? 72 : 36);
-    assert.equal(m[2],m[3]);
+  assert.match(view,/data-act="kitchen-buy-missing" data-id="kitchen\.turnip-stew"/u);
+  assert.match(view,/data-act="kitchen-cook" data-id="kitchen\.turnip-stew"/u);
+  const tableView=backyardWindowView(state,{tab:'kitchen',kitchen:{sub:'table'}});
+  assert.match(tableView,/data-act="field-action" data-command="use" data-id="item\.kitchen\.dish\.berry-tart"/u);
+  for (const html of [view,tableView]) {
+    for (const m of html.matchAll(/<img class="kx-px x(\d)[^"]*" src="[^"]+" width="(\d+)" height="(\d+)"/gu)) {
+      assert.equal(Number(m[2]),m[1]==='2' ? 72 : 36);
+      assert.equal(m[2],m[3]);
+    }
   }
   assert.ok(fs.existsSync(new URL('../dist/assets/yard/kitchen.png',import.meta.url)));
+});
+
+test('buyMissingPantry buys all missing pantry ingredients for a dish in one action',()=>{
+  const state=at('tower0');
+  state.items['item.yard.crop.z03']=2;
+  const before=state.field.coins;
+  assert.match(buyMissingPantry(state,'kitchen.turnip-stew',1),/정육 1 · 소금 1.*4닢/u);
+  assert.equal(state.items['item.kitchen.meat'],1);
+  assert.equal(state.items['item.kitchen.salt'],1);
+  assert.equal(state.field.coins,before-4);
+  assert.throws(()=>buyMissingPantry(state,'kitchen.turnip-stew',1),/부족 재료가 없어/u);
 });
 
 test('a city cookbook writes its dishes into the book, and its local ingredients are sold only there',()=>{

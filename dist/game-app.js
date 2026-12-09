@@ -77,7 +77,7 @@ import {backyardWindowView, labZoneForFilter, patchYardSurface, resetGardenDutyP
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
-import {addStove, buyCookbook, buyPantry, cancelCook, cookDish, takeOutAll, takeOutDish} from './game/kitchen.js';
+import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, takeOutAll, takeOutDish} from './game/kitchen.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
 import {
   adoptLivestock, assignDutyPet, buyHay, claimExpedition, claimIncubation, equipHorseTack,
@@ -223,7 +223,7 @@ const fieldTabs = new Set(['quests','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
-let kitchenUi = {kind:'all',filter:'all',pick:null,qty:1,tablePick:null,continent:'본대륙'};
+let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
@@ -3961,11 +3961,13 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('cat',host);
     return;
   }
-  if (action === 'kitchen-kind' || action === 'kitchen-filter' || action === 'kitchen-pick' || action === 'kitchen-qty' || action === 'kitchen-table' || action === 'kitchen-cont') {
+  if (action === 'kitchen-sub' || action === 'kitchen-map' || action === 'kitchen-kind' || action === 'kitchen-filter' || action === 'kitchen-pick' || action === 'kitchen-qty' || action === 'kitchen-table' || action === 'kitchen-cont') {
     // 주방 화면에서 고르는 것들. 게임 상태는 바꾸지 않는다.
-    if (action === 'kitchen-kind') kitchenUi = {...kitchenUi, kind:id || 'all', pick:null};
-    else if (action === 'kitchen-filter') kitchenUi = {...kitchenUi, filter:['ready','learn'].includes(id) ? id : 'all', pick:null};
-    else if (action === 'kitchen-cont') kitchenUi = {...kitchenUi, continent:id || '본대륙', kind:'all', pick:null};
+    if (action === 'kitchen-sub') kitchenUi = {...kitchenUi, sub:['cook','table','pantry'].includes(id) ? id : 'cook'};
+    else if (action === 'kitchen-map') kitchenUi = {...kitchenUi, sub:id === 'counter' ? 'pantry' : id === 'table' ? 'table' : 'cook'};
+    else if (action === 'kitchen-kind') kitchenUi = {...kitchenUi, kind:id || 'all', pick:null};
+    else if (action === 'kitchen-filter') kitchenUi = {...kitchenUi, filter:['ready','known','learn'].includes(id) ? id : 'known', pick:null};
+    else if (action === 'kitchen-cont') kitchenUi = {...kitchenUi, continent:id || '전체', kind:'all', pick:null};
     else if (action === 'kitchen-pick') kitchenUi = {...kitchenUi, pick:id, qty:kitchenUi.pick === id ? kitchenUi.qty : 1};
     else if (action === 'kitchen-qty') kitchenUi = {...kitchenUi, qty:Math.max(1, Math.min(3, (kitchenUi.qty || 1) + (Number(id) || 0)))};
     else kitchenUi = {...kitchenUi, tablePick:id};
@@ -4067,6 +4069,7 @@ document.addEventListener('click',async event => {
     'kitchen-take-all':next=>takeOutAll(next),
     'kitchen-cancel':next=>cancelCook(next,Number(id)),
     'kitchen-buy':next=>buyPantry(next,id,Number(button.dataset.count) || 1),
+    'kitchen-buy-missing':next=>buyMissingPantry(next,id,Number(button.dataset.count) || 1),
     'kitchen-stove':next=>addStove(next),
     'kitchen-book':next=>buyCookbook(next,id),
     'yard-research-cancel':next=>cancelResearch(next),
@@ -4354,6 +4357,14 @@ document.addEventListener('toggle', event => {
 }, true);
 document.addEventListener('change',async event => {
   if (event.target.matches?.('[data-accent-custom]')) { pickCustomAccent(event.target, true); return; }
+  if (event.target.matches?.('[data-kitchen-cont],[data-kitchen-kind]')) {
+    if (event.target.matches('[data-kitchen-cont]')) kitchenUi = {...kitchenUi, continent:event.target.value || '전체', kind:'all', pick:null};
+    else kitchenUi = {...kitchenUi, kind:event.target.value || 'all', pick:null};
+    sfx.play('click');
+    const host = playWindows.get('cat');
+    if (host) renderInfoWindow('cat',host);
+    return;
+  }
   if (event.target.matches?.('[data-yard-mate],[data-yard-solo]')) {
     // 뒤뜰 창의 「함께 사는 사람」: 동거인과 혼자 돌아다니기. 턴과 게임 시간을 쓰지 않는다.
     const field = event.target, pickMate = field.matches('[data-yard-mate]');

@@ -468,7 +468,7 @@ function gardenView(state,selected,sub='seeds') {
 // 목장은 같은 시설의 모션을 유지하고, 시설 이동 때는 배경과 가축을 함께 바꾼다(syncRanchStage).
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
-  const room=['.yard-garden','.yard-lab','.yard-ranch'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
   if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;
@@ -488,10 +488,11 @@ export function patchYardSurface(surface,html) {
       +(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')+(active.dataset.kind ? `[data-kind="${CSS.escape(active.dataset.kind)}"]` : '')
     : '';
   const focusInNest=Boolean(focusKey && cur.nest.contains(active));
+  const listScroll=cur.right.querySelector('.kx-list')?.scrollTop || 0;
   // 장면: 칸 수가 같으면 바뀐 칸만, 다르면(말풍선이 생기는 등) 무대 안쪽만 바꾼다.
   const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
   if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
-  else if (room==='.yard-garden' || room==='.yard-lab') {
+  else if (room==='.yard-garden' || room==='.yard-lab' || room==='.yard-kitchen') {
     const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
     for (const el of curKids) {
       if (el.classList?.contains('yard-person')) continue;
@@ -510,6 +511,8 @@ export function patchYardSurface(surface,html) {
   for (const kid of [...cur.left.children]) if (kid!==cur.nest) kid.remove();
   cur.left.append(...[...next.left.children].filter(kid=>kid!==next.nest));
   cur.right.replaceWith(next.right);
+  const nextList=surface.querySelector(room+' .kx-list');
+  if (nextList && listScroll>0) nextList.scrollTop=listScroll;
   for (const sel of ['.yard-tabs','.yard-status','.yard-home']) {
     const a=surface.querySelector(sel), b=tpl.content.querySelector(sel);
     if (a && b) a.replaceWith(b);

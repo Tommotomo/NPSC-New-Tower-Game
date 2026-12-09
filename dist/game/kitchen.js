@@ -205,6 +205,36 @@ export function buyPantry(state,id,qty=1) {
   return note(state,where(state)+item.name+' '+n+'개를 샀다 · '+cost+'닢');
 }
 
+// 요리에 모자라는 식재 가운데 지금 있는 곳의 장보기에서 살 수 있는 것을 한 번에 산다.
+export function buyMissingPantry(state,dishId,qty=1) {
+  guard(state);
+  const dish=kitchenDishById.get(dishId);
+  if (!dish) throw new Error('수첩에 없는 요리야.');
+  const servings=Number(qty);
+  if (!Number.isSafeInteger(servings) || servings<1 || servings>KITCHEN_MAX_SERVINGS) throw new Error('한 번에 1~'+KITCHEN_MAX_SERVINGS+'인분까지 살 수 있어.');
+  const plan=planIngredients(state,dish,servings);
+  const basket=new Map();
+  dish.ingredients.forEach((spec,index)=>{
+    const row=plan.rows[index];
+    if (row.ok) return;
+    const item=spec.ids.map(id=>pantryById.get(id) || regionPantryById.get(id)).find(it=>it && (!it.region || it.region===state.place));
+    if (!item) return;
+    const deficit=Math.max(0,row.qty-row.owned);
+    if (deficit>0) basket.set(item.id,{item,qty:(basket.get(item.id)?.qty || 0)+deficit});
+  });
+  if (!basket.size) throw new Error('지금 여기서 장보기로 살 수 있는 부족 재료가 없어.');
+  let cost=0;
+  for (const {item,qty:n} of basket.values()) cost+=item.price*n;
+  if ((state.field?.coins ?? 0)<cost) throw new Error('동화 '+cost+'닢이 필요해.');
+  state.field.coins-=cost;
+  const parts=[];
+  for (const {item,qty:n} of basket.values()) {
+    addItem(state,item.id,n);
+    parts.push(item.name+' '+n);
+  }
+  return note(state,where(state)+'부족한 재료를 샀다 ('+parts.join(' · ')+') · '+cost+'닢');
+}
+
 export function buyCookbook(state,region) {
   guard(state);
   const book=kitchenBookByRegion.get(region);
