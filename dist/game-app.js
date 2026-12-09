@@ -86,7 +86,7 @@ import {
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {dismissGateReply,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,startPorchVisit,takeGateItem} from './game/gate-notes.js';
-import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,startAnnexScene} from './game/annex.js';
+import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
@@ -228,7 +228,7 @@ let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZo
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let gateUi = {sub:'now',pick:null};
-let annexUi = {sub:'today',slot:'crate',decorMode:false};
+let annexUi = {slot:'table',decorMode:false};
 let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
@@ -4127,15 +4127,11 @@ document.addEventListener('click',async event => {
     else runVisit();
     return;
   }
-  if (action === 'annex-sub' || action === 'annex-slot' || action === 'annex-decor-toggle') {
-    if (action === 'annex-sub') {
-      const nextSub = ['today','decor','memory'].includes(id) ? id : 'today';
-      annexUi = {...annexUi, sub:nextSub, decorMode:nextSub === 'decor' ? true : annexUi.decorMode && nextSub !== 'today'};
-    } else if (action === 'annex-slot') {
-      annexUi = {...annexUi, sub:'decor', slot:id || 'crate', decorMode:true};
+  if (action === 'annex-slot' || action === 'annex-decor-toggle') {
+    if (action === 'annex-slot') {
+      annexUi = {...annexUi, slot:id || 'table'};
     } else {
-      const nextMode = !annexUi.decorMode;
-      annexUi = {...annexUi, decorMode:nextMode, sub:nextMode ? 'decor' : (annexUi.sub === 'decor' ? 'today' : annexUi.sub)};
+      annexUi = {...annexUi, decorMode:!annexUi.decorMode};
     }
     sfx.play('click');
     const host = playWindows.get('cat');
@@ -4267,6 +4263,7 @@ document.addEventListener('click',async event => {
     'gate-tea':next=>setPorchTea(next,id || null).message,
     'gate-prop':next=>setPorchProp(next,id || null).message,
     'annex-partner':next=>selectAnnexPartner(next,id).message,
+    'annex-time':next=>setAnnexTimeOverride(next,id).message,
     'annex-place':next=>placeAnnexProp(next,id,button.dataset.prop || null).message,
     'annex-routine':next=>doAnnexRoutine(next,id).message,
   }[action];

@@ -3679,12 +3679,18 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tab[aria-selected="true"] {
   color:var(--d3-t1); border-bottom-color:var(--d3-em); background:var(--d3-g2); font-weight:700;
 }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tab[data-tone="rose"][aria-selected="true"] {
+  border-bottom-color:#F08DA5;
+}
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs .yard-tab .yard-chip {
   padding:2px 6px; border:1px solid transparent; border-radius:0; background:rgba(var(--d3-t1-rgb),.08);
   font-family:var(--d3-ui); font-size:12px; line-height:1; font-weight:400; color:var(--d3-t2);
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs .yard-tab .yard-chip[data-tone="point"] {
   border-color:rgba(var(--d3-em-rgb),.5); background:rgba(var(--d3-em-rgb),.15); color:var(--d3-em-hi);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs .yard-tab .yard-chip[data-tone="rose"] {
+  border-color:rgba(240,141,165,.48); background:rgba(240,141,165,.15); color:#F08DA5;
 }
 /* 텃밭·목장·연구실은 탭 바 아래에 예전만큼 숨을 둔다(멍냥이 방은 상태 띠가 그 자리를 맡는다). */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs + :not(.yard-room:has(.yard-pet-status)) { margin-top:14px; }

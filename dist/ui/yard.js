@@ -21,7 +21,7 @@ import {isKitchenIcon} from '../game/kitchen-data.js';
 import {gateView} from './yard-gate.js';
 import {gateBadgeCount} from '../game/gate-notes.js';
 import {annexView,resetAnnexPetPreview} from './yard-annex.js';
-import {annexBadgeCount,annexOpen} from '../game/annex.js';
+import {activeAnnexPartner,annexBadgeCount,annexOpen} from '../game/annex.js';
 export {resetAnnexPetPreview};
 
 const ART = './assets/yard/';
@@ -99,8 +99,8 @@ function tabs(state,tab) {
   const gBadge=gateBadgeCount(state);
   const gateChip=gBadge ? chip(String(gBadge),'point') : '';
   const aOpen=annexOpen(state);
-  const aBadge=aOpen ? annexBadgeCount(state) : 0;
-  const annexChip=aBadge ? chip('오늘','point') : '';
+  const aStage=aOpen ? (activeAnnexPartner(state)?.stage || '연인') : '';
+  const annexChip=aOpen ? chip('♥ '+aStage,'rose') : '';
   const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}>${label}${badge}</button>`;
   return `<div class="yard-tabs" role="tablist" aria-label="뒤뜰">
     ${item('cats','고양이 방',chip(String(owned('cat'))))}
@@ -110,7 +110,7 @@ function tabs(state,tab) {
     ${item('kitchen','주방',kitchenChip)}
     ${item('lab','연구실',labChip,lab ? '' : ` title="${YARD_LAB_FLOOR}층을 공략하면 열린다"`)}
     ${item('gate','평상',gateChip,gBadge ? ` title="새 쪽지·손님 ${gBadge}"` : '')}
-    ${aOpen ? item('annex','별채',annexChip,' title="연인과 함께하는 별채"') : ''}
+    ${aOpen ? item('annex','별채',annexChip,' data-tone="rose" title="연인과 함께하는 별채"') : ''}
   </div>`;
 }
 
@@ -480,7 +480,34 @@ function gardenView(state,selected,sub='seeds') {
 // 목장은 같은 시설의 모션을 유지하고, 시설 이동 때는 배경과 가축을 함께 바꾼다(syncRanchStage).
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
-  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen','.yard-annex'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  // 별채(B안): 2단 그리드(.annex-top-grid + .annex-bottom-grid)에서 라이브 룸(.annex-stage)과 걷는 캐릭터를 그대로 유지한다.
+  if (surface.querySelector('.yard-annex .annex-stage')) {
+    const tpl=document.createElement('template');
+    tpl.innerHTML=html;
+    const curStage=surface.querySelector('.yard-annex .annex-stage');
+    const nextStage=tpl.content.querySelector('.yard-annex .annex-stage');
+    if (!curStage || !nextStage) return false;
+    if (curStage.style.backgroundImage!==nextStage.style.backgroundImage) curStage.style.backgroundImage=nextStage.style.backgroundImage;
+    if (curStage.dataset.annexPartner!==nextStage.dataset.annexPartner) curStage.dataset.annexPartner=nextStage.dataset.annexPartner || '';
+    const curKids=[...curStage.children], nextKids=[...nextStage.children];
+    const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
+    for (const el of curKids) {
+      if (el.classList?.contains('yard-person') || el.classList?.contains('yard-pet-heart')) continue;
+      if (!el.dataset?.petId || !nextKids.some(n=>n.dataset?.petId===el.dataset.petId)) el.remove();
+    }
+    for (const el of nextKids) {
+      const pid=el.dataset?.petId;
+      const old=pid ? curPets.get(pid) : null;
+      if (old && old.dataset.duty===el.dataset.duty) { old.title=el.title; continue; }
+      curStage.append(el);
+    }
+    for (const sel of ['.yard-tabs','.yard-status','.annex-hero-col','.annex-bottom-grid','.yard-home']) {
+      const a=surface.querySelector(sel), b=tpl.content.querySelector(sel);
+      if (a && b) a.replaceWith(b);
+    }
+    return true;
+  }
+  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
   if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;
