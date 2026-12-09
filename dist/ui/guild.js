@@ -230,7 +230,7 @@ function expeditionStrip(view) {
   const crew = [view.leader, view.companion].filter(Boolean);
   return `<section class="guild-strip is-expedition" aria-label="길드 합동 원정 진행">
     <div class="guild-strip-main">
-      <span class="guild-strip-kicker">${CREST} 합동 원정 · ${h(view.floorName)}</span>
+      <span class="guild-strip-kicker">${CREST} ${view.kind === 'overseas' ? '해외 원정' : '합동 원정'} · ${h(view.floorName)}</span>
       <strong>「${h(view.title)}」</strong>
       ${diamonds(view.acts, true)}
     </div>
@@ -433,9 +433,11 @@ function rescueCard(item, selected) {
 function expeditionCard(item, selected) {
   const e = item.expedition;
   const crew = [e.leader, e.companion].filter(Boolean);
+  const badge = e.accepted ? '합류한 원정' : e.kind === 'overseas' ? '해외 원정' : e.kind === 'story' ? '이야기 공고' : '정기 공고';
+  const quoted = e.kind === 'story' || e.kind === 'overseas';
   return `<button type="button" class="guild-card is-expedition${selected?.id === item.id ? ' is-selected' : ''}" data-act="guild-pick" data-id="${h(item.id)}" aria-pressed="${selected?.id === item.id}">
-    <span class="guild-card-top"><span class="guild-kind${e.accepted ? ' is-named' : ''}">${e.accepted ? '합류한 원정' : e.kind === 'story' ? '이야기 공고' : '정기 공고'}</span><span class="guild-kind">${h(e.floorName)}</span></span>
-    <span class="guild-card-t">${e.kind === 'story' ? '「' + h(e.title) + '」' : h(e.title)}</span>
+    <span class="guild-card-top"><span class="guild-kind${e.accepted || e.kind === 'overseas' ? ' is-named' : ''}">${badge}</span><span class="guild-kind">${h(e.floorName)}</span></span>
+    <span class="guild-card-t">${quoted ? '「' + h(e.title) + '」' : h(e.title)}</span>
     <span class="guild-card-d">${h(e.purpose)}</span>
     <span class="guild-card-foot">${crew.map(name => face(name, 'guild-mini')).join('')}${h(crew.join(' · '))}<em>${e.accepted ? h(e.acts.filter(act => act.done).length) + '/' + h(e.acts.length) : h(e.branchName)}</em></span>
   </button>`;
@@ -444,19 +446,20 @@ function expeditionCard(item, selected) {
 function expeditionDetail(state, e, view) {
   const revision = view.revision;
   const active = activeExpeditionView(state);
+  const quoted = e.kind === 'story' || e.kind === 'overseas';
   const rows = [
     ['대장', e.leader], ...(e.companion ? [['동행', e.companion]] : []), ...(e.extras.length ? [['함께', e.extras.join(' · ')]] : []),
     ['목적지', e.floorName], ['출발 점검', e.branchName],
     ['보상', '원정 +' + e.reward.xp + ' XP · ' + formatMoney(e.reward.coins) + (e.reward.keepsake ? ' · ' + e.reward.keepsake : ' · 재료 1') + ' · ' + e.reward.affinity],
   ];
   const button = e.accepted
-    ? act('guild-expedition-drop', e.id, revision, '원정에서 빠지기', {extra:` data-confirm="${h(e.kind === 'story'
+    ? act('guild-expedition-drop', e.id, revision, '원정에서 빠지기', {extra:` data-confirm="${h(quoted
       ? '「' + e.title + '」 원정에서 빠질까요? 공고는 게시판에 다시 붙고, 합류하면 출발 점검부터 다시 합니다.'
       : '이 정기 공고에서 빠질까요? 이번 회차 공고는 다시 붙지 않습니다.')}"`})
     : act('guild-expedition-join', e.id, revision, '합류하기', {className:'guild-btn is-primary', disabled:Boolean(active) || Boolean(state.pendingReply)});
   return `<div class="guild-parch-in">
-    <span class="guild-ph">${e.kind === 'story' ? '이야기 공고' : '정기 공고'}</span>
-    <h3 class="guild-ptitle">${e.kind === 'story' ? '「' + h(e.title) + '」' : h(e.title)}</h3>
+    <span class="guild-ph">${e.kind === 'overseas' ? '해외 원정 공고' : e.kind === 'story' ? '이야기 공고' : '정기 공고'}</span>
+    <h3 class="guild-ptitle">${quoted ? '「' + h(e.title) + '」' : h(e.title)}</h3>
     <div class="guild-crew">${[e.leader, e.companion].filter(Boolean).map((name, index) => `<span>${face(name, 'guild-face')}<span><b>${h(name)}</b><small>${index ? '동행' : '대장'}</small></span></span>`).join('')}</div>
     <p class="guild-pnote">${h(e.purpose)}</p>
     ${e.accepted ? diamonds(e.acts) : ''}

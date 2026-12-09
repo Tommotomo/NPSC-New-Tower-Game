@@ -5,11 +5,14 @@
 
 export const EXPEDITION_PREFIX = 'gx';
 export const EXPEDITION_ACT_NAMES = Object.freeze(['출발 점검', '길 위의 갈림', '목적과 야영']);
+export const OVERSEAS_ACT_NAMES = Object.freeze(['출발 점검', '현지 조사', '현지 결말']);
 export const EXPEDITION_CHECK_MINUTES = 15;
 export const EXPEDITION_FORK_MINUTES = 30;
 export const EXPEDITION_CAMP_MINUTES = 240;
+export const OVERSEAS_CAMP_MINUTES = 60;
 export const EXPEDITION_XP = 100;
 export const STORY_REWARD = Object.freeze({coins:20, leader:5, companion:3});
+export const OVERSEAS_REWARD = Object.freeze({coins:45, xp:150, leader:5, companion:3});
 export const REGULAR_CADENCE_DAYS = 3;
 const ga = word => { const c = word.charCodeAt(word.length - 1) - 0xac00; return word + (c < 0 || c > 11171 ? '이(가)' : c % 28 ? '이' : '가'); };
 export const RELAY_OPTIONS = Object.freeze([
@@ -606,6 +609,179 @@ export const STORY_EXPEDITIONS = Object.freeze([
 ]);
 export const storyExpeditionById = new Map(STORY_EXPEDITIONS.map(story => [story.id, story]));
 
+// 해외 원정 공고 6편: 6개 먼 대륙마다 한 편씩, 고정 인물 대장·동행과 함께 바다를 건너 수행하는 3막 합동 원정.
+export const OVERSEAS_EXPEDITIONS = Object.freeze([
+  {
+    id:'gxo01', no:1, title:'눈밭 위 해안 지도', continent:'svalen',
+    leader:'단우주', companion:'위새봄', branch:'fourways',
+    targetPlace:'bokholm', campPlace:'bokholm',
+    purpose:'스발렌 보크홀름 대도서관 지하 서고에 종문성이 세워지기 전 시대의 해안 지도가 남았다는 소식이 왔다. 우주는 옛 지형을 대조하러, 새봄은 열람·복사 협약서를 쓰러 북서 빙해를 건넌다.',
+    check:'우주가 네갈래 출장소 지도함에서 종문성 기단 도면을 꺼내 말아 쥔다. 새봄은 밀랍 봉투에 길드 공식 협약서 초안을 넣고, 방한 외투를 잊지 말라고 챙긴다.',
+    fork:{
+      text:'보크홀름 대도서관 지하 서고. 원로 제본공은 옛 지도를 책상 밖으로 못 낸다 하고, 젊은 사서는 창가 자연광 아래로 옮겨야 흐린 해안선이 보인다고 맞선다.',
+      options:[
+        {key:'leader', label:'우주와 어두운 서고에서 손끝으로 선을 더듬어 대조한다', result:'촛불을 멀찍이 두고 우주가 종이 결을 따라 손끝으로 옛 해안선을 짚어 간다. 원로 제본공이 말없이 얇은 모사지를 한 장 밀어 준다.'},
+        {key:'companion', label:'새봄이 복사 협약서부터 써서 창가 열람 허가를 받는다', minutes:30, result:'새봄이 섬 밖 반출 금지 조항을 조목조목 적어 도장을 찍는다. 원로가 고개를 끄덕이고, 창가 눈빛 아래서 옛 해안선이 또렷이 드러난다.'},
+        {key:'both', label:'거울 반사판으로 창가 빛을 서고 책상까지 끌어온다', check:'WIS', result:'서고 밖 복도 창가에 반사판을 세워 원본을 옮기지 않고도 책상을 밝힌다. 원로와 젊은 사서가 동시에 감탄하며 도면을 들여다본다.'},
+      ],
+    },
+    camp:{
+      lead:{
+        leader:'우주가 모사지 구석에 작은 둥근 분지를 그려 넣는다.',
+        companion:'새봄이 협약서 사본 두 통을 나란히 말려 둔다.',
+        both:'서고 책상 위로 반사된 눈빛이 천천히 주황빛으로 물든다.',
+      },
+      text:'대조를 마친 옛 지도에서 종문성 자리는 평지가 아니라 거대한 원형 분지로 그려져 있다. 대도서관에 보답으로 남길 길드 기행 사본 첫 줄에 무엇을 적을까.',
+      options:[
+        {key:'basin', label:'「종문성 아래에는 옛 원형 분지가 있었다」고 적는다', result:'새봄이 단정한 글씨로 첫 줄을 옮기고 우주가 도면을 덧붙인다. 사서는 그 사본을 서고 가장 따뜻한 칸에 꽂는다.', note:'보크홀름 대도서관에 종문성 옛 분지 기록을 남겼다'},
+        {key:'road', label:'「네갈래에서 보크홀름까지 닿은 바닷길 날짜」를 먼저 적는다', result:'우주가 항해 날짜와 빙해 물때를 먼저 적는다. "길이 먼저 있어야 다음 사람도 와서 보죠." 새봄이 웃으며 길드 도장을 찍는다.', note:'보크홀름 대도서관에 첫 바닷길 날짜를 기록했다'},
+      ],
+    },
+    keepsake:{name:'보크홀름 제본 실표', description:'대도서관 원로 제본공이 건넨 양피지 실표. 구석에 작은 원형 분지 그림이 찍혔다.'},
+  },
+  {
+    id:'gxo02', no:2, title:'다리 위의 반론', continent:'valtera',
+    leader:'남궁헌', companion:'연혜성', branch:'hq',
+    targetPlace:'montpetra', campPlace:'corval',
+    purpose:'발테라 학자의 도시 몬트페트라가 탑의 기원 공동 논문을 펴내기 전에 길드 본부의 실측 자료를 요청했다. 헌은 원정 기록 원본을 지키러, 혜성은 학파 간 합의를 중재하러 서대양을 건넌다.',
+    check:'헌이 문턱도시 본부 서고에서 1~100층 실측 요약부를 가죽 가방에 묶는다. 혜성은 찻통을 챙기며 "학자들도 차가 있으면 덜 싸워요" 하고 웃는다.',
+    fork:{
+      text:'몬트페트라 석림 다리 위 공개 변론장. 고고학파는 "탑은 고대 피난처", 마도 공학파는 "자연 지맥의 결정체"라며 길드 쪽에 한 편을 들어 달라고 몰아세운다.',
+      options:[
+        {key:'leader', label:'헌의 방식대로 실측 수치만 읽고 해석은 거부한다', result:'헌이 층별 높이와 환경 기록만 차분히 읽어 내려간다. 양쪽 학파 모두 반박할 수 없어 잠깐 다리 위가 조용해진다.'},
+        {key:'companion', label:'혜성의 제안대로 두 주장을 나란히 싣는 공동 서문을 쓴다', minutes:30, result:'혜성이 찻잔을 사이에 두고 두 학파 대표의 말을 한 문단씩 정리한다. 격앙되었던 다리 위 공기가 누그러진다.'},
+        {key:'both', label:'100층 너머가 미답지임을 들어 결론을 열어 두자고 제안한다', check:'WIS', result:'"아직 절반도 못 오른 기둥의 끝을 단정할 수는 없습니다." 방청석 유학생들이 돌멩이 표를 쏟아 내며 절충안에 손을 든다.'},
+      ],
+    },
+    camp:{
+      lead:{
+        leader:'헌이 인쇄본의 수치 오탈자부터 꼼꼼히 짚는다.',
+        companion:'혜성이 두 학파 대표에게 보낼 답례 차를 따로 묶는다.',
+        both:'코르발 수로교 아래로 맑은 물소리가 흐른다.',
+      },
+      text:'왕도 코르발 수로교 아래서 궁정 외무국 연락관이 갓 찍어 낸 논문 인쇄본을 받아 든다. 등반자 길드의 확인 도장을 어디에 찍을까.',
+      options:[
+        {key:'front', label:'두 학파의 주장이 나란히 실린 첫 장에 찍는다', result:'헌이 첫 장 가운데에 길드 도장을 누른다. 연락관이 "왕실도 이 균형을 높이 살 겁니다" 하며 고개를 숙인다.', note:'발테라 공동 논문의 첫 장에 길드 도장을 나란히 찍었다'},
+        {key:'margin', label:'「탑 본대륙 등반자 길드 실측 확인」만 뒤표지 여백에 남긴다', result:'혜성이 뒤표지 여백을 가리키고 헌이 조용히 도장을 찍는다. 해석은 학자들의 몫으로, 사실은 길드의 몫으로 남는다.', note:'발테라 논문 뒤표지에 실측 확인만 담백하게 남겼다'},
+      ],
+    },
+    keepsake:{name:'석림 활자 납조각', description:'몬트페트라 인쇄 길드가 기념으로 찍어 준 작은 납활자. 「미답(未踏)」 두 글자가 거꾸로 새겨졌다.'},
+  },
+  {
+    id:'gxo03', no:3, title:'온천탕 속의 설계도', continent:'ardena',
+    leader:'백해든', companion:'남라온', branch:'redforge',
+    targetPlace:'roccava', campPlace:'vetria',
+    purpose:'노을쇠 광차 등불에 쓸 내열 유리를 구하러 아르데나로 향한다. 해든은 불에 깨지지 않는 유리를 찾으려 하고, 라온은 베트리아 광학 렌즈를 태엽새 눈에 맞춰 보고 싶어 한다.',
+    check:'해든이 노을쇠 공방의 열충격 시험표를 접어 앞주머니에 넣는다. 라온은 습기를 막을 가죽 주머니에 태엽새를 넣었다 뺐다 하며 들뜬 얼굴을 감추지 못한다.',
+    fork:{
+      text:'로카바 분화구 노천 온천 의회. 조합 대표는 "물속에 들어와야 거래 이야기를 듣는다"고 한다. 해든은 쇠 냄새를 씻기 싫어 버티고, 라온은 태엽새가 습기를 먹을까 봐 안절부절한다.',
+      options:[
+        {key:'leader', label:'해든처럼 온천 턱에 발만 담그고 공방 시험표부터 내민다', result:'해든이 바짓단을 걷고 탕 끝에 걸터앉아 시험표를 펼친다. 대표가 웃으며 "고집 센 대장장이로군" 하고 내열 유리 배합을 꺼낸다.'},
+        {key:'companion', label:'태엽새를 마른 유리함에 맡기고 셋이 나란히 탕에 들어간다', minutes:30, result:'라온이 유리함 뚜껑을 세 번 확인하고 탕에 들어간다. 따뜻한 김 속에서 해든의 어깨도 슬그머니 풀리며 거래가 술술 풀린다.'},
+        {key:'both', label:'김이 덜 오르는 바깥 족욕탕을 의회 자리로 청한다', check:'WIS', result:'족욕탕 돌턱에 시험표와 태엽새를 나란히 두고 거래를 마친다. 양쪽 체면과 태엽새의 건조함을 모두 지켰다.'},
+      ],
+    },
+    camp:{
+      lead:{
+        leader:'해든이 식어 가는 유리판 두께를 손톱으로 톡톡 두드린다.',
+        companion:'라온이 갓 연마된 작은 렌즈를 빛에 비춰 보며 눈을 반짝인다.',
+        both:'베트리아 유리 가마 굴뚝 위로 저녁 바닷바람이 스친다.',
+      },
+      text:'베트리아 유리 가마에서 푸른빛 내열 유리판과 작은 광학 렌즈가 함께 구워져 나온다. 첫 시험을 어느 쪽부터 해 볼까.',
+      options:[
+        {key:'lantern', label:'노을쇠 광차 등불 크기에 맞춰 불꽃 앞에 대 본다', result:'유리판이 붉은 불꽃 앞에서도 금 하나 없이 맑게 버틴다. 해든이 처음으로 시원하게 웃는다.', note:'베트리아 가마에서 노을쇠 광차용 내열 유리를 얻었다'},
+        {key:'clockbird', label:'라온의 태엽새 눈앞에 작은 렌즈를 먼저 대 본다', result:'렌즈 너머로 바닷빛이 번지자 태엽새가 고개를 갸웃한다. 해든도 "나쁘지 않네" 하며 턱을 긁적인다.', note:'베트리아 광학 렌즈를 태엽새 눈앞에 처음 비춰 보았다'},
+      ],
+    },
+    keepsake:{name:'검은 모래 내열 유리편', description:'베트리아 유리 가마에서 식혀 낸 푸른빛 내열 유리 조각. 불빛에 비추면 기포 하나 없다.'},
+  },
+  {
+    id:'gxo04', no:4, title:'수평선의 저울추', continent:'mirzar',
+    leader:'차무연', companion:'사현서', branch:'sailport',
+    targetPlace:'nazir', campPlace:'durman',
+    purpose:'돛나루와 원양 항로의 저울·역법을 맞추러 미르자르로 건너간다. 무연은 항해 시각표를 교정하려 하고, 현서는 30년 전 탑으로 떠난 미르자르 대상주의 암염 금고 기록을 확인한다.',
+    check:'무연이 승선 인원과 돛나루 표준 저울추를 두 번 세고 또 센다. 현서는 30년 전 길드 귀환 장부 사본을 방수 천에 꼭 싼다.',
+    fork:{
+      text:'나지르 거울호수에 별이 뜬 밤. 측량사들은 "수면이 흔들리면 재측정해야 한다"며 장화부터 벗으라 한다. 무연은 발이 젖으면 출항 점검이 늦어진다 하고, 현서는 남의 땅 법도를 따르자 한다.',
+      options:[
+        {key:'leader', label:'무연 말대로 호숫가 마른 돌둑 위에서만 각도를 잰다', result:'돌둑 끝에서 수면 반사각을 조심스레 읽는다. 조금 멀었지만 물결을 건드리지 않고 교정치를 적었다.'},
+        {key:'companion', label:'현서 말대로 셋이 장화를 벗고 소금물 가장자리에 선다', minutes:30, result:'차가운 소금물이 발목을 감싼다. 측량사 장로가 고개를 끄덕이며 가장 정확한 황동 기준석을 내어 준다.'},
+        {key:'both', label:'바람이 멎는 자정 전 십 분만 물가에 들어가 한 번에 마친다', check:'WIS', result:'완벽히 잔잔해진 순간 짧게 들어가 교정을 끝낸다. 무연은 인원도, 시각도 한 치 어긋나지 않았다며 만족한다.'},
+      ],
+    },
+    camp:{
+      lead:{
+        leader:'무연이 교정된 황동 저울추를 손바닥에 올려 무게를 가늠한다.',
+        companion:'현서가 30년 전 장부 날짜와 금고 기록을 손가락으로 대조한다.',
+        both:'두르만 분홍빛 암염 벽에 촛불이 따뜻하게 어른거린다.',
+      },
+      text:'두르만 암염 금고 앞에서 30년 묵은 대상주의 지도 사본이 열린다. 길드 귀환 장부의 날짜와 정확히 맞물리는 기록이다. 이 사본을 어떻게 처리할까.',
+      options:[
+        {key:'family', label:'유족에게 먼저 사본을 전하자고 한다', result:'공증인이 소금 인장을 찍어 유족에게 보낼 봉투를 봉한다. 현서가 장부 끝에 "전달 완료"를 적는다.', note:'두르만 암염 금고의 30년 묵은 지도를 유족에게 돌렸다'},
+        {key:'split', label:'돛나루 기록실과 두르만 공증원이 절반씩 보관하자고 한다', result:'양쪽 장부에 같은 날짜 도장이 나란히 찍힌다. 무연은 새 항로 시각표 첫 줄에 두르만 이름을 올린다.', note:'돛나루와 두르만이 30년 전 항해 기록을 함께 보관하기로 했다'},
+      ],
+    },
+    keepsake:{name:'나지르 기준 황동 추', description:'거울호수 기준석에 맞춰 눈금을 새긴 작은 황동 저울추.'},
+  },
+  {
+    id:'gxo05', no:5, title:'뿌리 아래 스무 갈래', continent:'sarawa',
+    leader:'채이레', companion:'하늘', branch:'floodgarden',
+    targetPlace:'prasat-mula', campPlace:'rumanga',
+    purpose:'사라와 밀림 신전 폭포 뒤에 문턱도시·숨비곶과 닮은 스무 갈래 물길 부조가 있다는 소문이 돌았다. 이레는 문양을 대조하러, 하늘은 징조를 확인하러 정글 대하를 거슬러 오른다.',
+    check:'이레가 문턱도시 마른 우물의 스케치와 밀랍 본판을 챙긴다. 하늘은 물안개 너머를 보듯 창밖을 잠깐 바라보더니 정글 방충 연고를 넉넉히 넣는다.',
+    fork:{
+      text:'프라사트 물라 폭포 뒤 회랑. 외지 고고학자는 부조를 덮은 나무뿌리 한 가닥만 베어 내자 하고, 밀림 수호자는 뿌리에 칼을 대면 회랑 전체가 무너진다고 막아선다.',
+      options:[
+        {key:'leader', label:'이레와 함께 칼을 대지 않고 뿌리 틈새로 부분 탁본만 뜬다', result:'이레가 가는 손가락으로 뿌리 틈에 밀랍을 눌러 스무 갈래의 분기 각도만 정확히 떠 낸다.'},
+        {key:'companion', label:'하늘 말대로 폭포 안개가 걷히는 새벽빛 그림자로 읽는다', minutes:30, result:'새벽 햇살이 비스듬히 꽂히자 뿌리 그림자 사이로 가려졌던 곡선들이 한눈에 드러난다.'},
+        {key:'both', label:'젖은 칡종이를 뿌리 위로 둘러 햇살과 손끝 감각을 합친다', check:'WIS', result:'뿌리를 건드리지 않고도 회랑 전체의 문양 비율을 한 장에 옮긴다. 수호자가 고개를 숙여 예를 표한다.'},
+      ],
+    },
+    camp:{
+      lead:{
+        leader:'이레가 칡종이 탁본과 문턱도시 우물 그림을 나란히 겹쳐 본다.',
+        companion:'하늘이 거목 현수교 아래로 깔리는 정글 밤안개를 내려다본다.',
+        both:'루망가 거목 위 오두막에 사다리가 걷히고 조용한 밤이 찾아온다.',
+      },
+      text:'루망가 거목 위 공중 오두막에서 탁본을 펼쳐 보니 문턱도시 마른 우물 문양과 열아홉 갈래까지 겹친다. 마지막 한 갈래가 향하는 곳은 아직 알 수 없다. 이 도면을 어떻게 남길까.',
+      options:[
+        {key:'share', label:'밀림 수호자에게도 사본 한 장을 남겨 둔다', result:'하늘이 칡종이에 사본을 옮겨 수호자에게 건넨다. 이레는 "서로 가진 반쪽을 아는 편이 낫죠" 하고 미소 짓는다.', note:'사라와 밀림 수호자와 스무 갈래 도면 사본을 나눴다'},
+        {key:'seal', label:'섣부른 소문을 막기 위해 길드 본부 기록함에만 봉인한다', result:'이레가 봉인 문양을 찍어 통에 넣는다. 하늘은 "아직 스무 번째 물길이 열릴 때가 아니니까요" 하고 고개를 끄덕인다.', note:'스무 갈래 폭포 탁본을 길드 본부 기록함에 봉인했다'},
+      ],
+    },
+    keepsake:{name:'폭포 탁본 칡종이 조각', description:'프라사트 물라 폭포 뒤 부조의 스무 갈래 곡선 일부가 찍힌 칡종이.'},
+  },
+  {
+    id:'gxo06', no:6, title:'서남쪽으로 휜 바늘', continent:'nevra',
+    leader:'주연호', companion:'도의현', branch:'bellgate',
+    targetPlace:'sorvin', campPlace:'belgora',
+    purpose:'탑에서 큰 이변이 있는 밤마다 네브라 소르빈의 피뢰탑 침 끝이 서남쪽(탑 방향)으로 휜다는 관측일지가 길드에 도착했다. 연호는 사고 기록과 날짜를 맞추러, 의현은 마력 과포화 구간에서 짐을 지키러 동북 바다를 건넌다.',
+    check:'연호가 종문성 지부에서 최근 3년 치 탑 이변 날짜표를 정리한다. 의현은 납실 안감 외투 단추를 목 끝까지 채우며 "무, 무마력 구역이라니 조금 떨리네요⋯" 하고 중얼거린다.',
+    fork:{
+      text:'소르빈 무마력 고원에 들어서자 의현의 염동력이 완전히 멎는다. 피뢰탑 관측공은 방전 종이 울리기 전에 탑 꼭대기 눈금을 읽자 하고, 연호는 종이 그친 뒤에 올라가자고 말린다.',
+      options:[
+        {key:'leader', label:'연호 말대로 방전 종이 그칠 때까지 관측일지 날짜부터 대조한다', minutes:30, result:'나무 의자에 앉아 종소리가 멎기를 기다리는 사이, 연호가 탑 이변 날짜 셋이 정확히 일치하는 줄을 찾아낸다.'},
+        {key:'companion', label:'의현이 맨손으로 사다리를 잡아 주는 사이 종 직전 눈금을 읽는다', result:'이능 없이도 의현은 흔들림 없이 사다리를 붙든다. 꼭대기에서 서남쪽으로 2도 휜 바늘 끝을 직접 확인한다.'},
+        {key:'both', label:'고원 아래에서 단안경으로 각도만 먼저 잰 뒤 종이 그치고 올라간다', check:'WIS', result:'방전 전후의 각도 차이를 둘 다 기록하는 데 성공한다. 연호와 의현 모두 안전하게 정확한 수치를 얻었다.'},
+      ],
+    },
+    camp:{
+      lead:{
+        leader:'연호가 두 장부의 날짜 줄을 빨간 펜으로 나란히 잇는다.',
+        companion:'의현이 벨고라 지맥 운하의 청록빛 수면을 신기한 듯 바라본다.',
+        both:'구리 돔 아래 자정 통금 종이 울리며 운하가 고요해진다.',
+      },
+      text:'벨고라 지맥 운하 곁 객관에서 관측일지와 길드 사고 기록이 세 번이나 같은 밤을 가리킨다는 사실을 확인했다. 이 결과를 어떻게 남길까.',
+      options:[
+        {key:'exchange', label:'벨고라 마도 의회와 정기 관측 서신을 교환하자고 제안한다', result:'연호가 정식 서신 교환안을 작성한다. 의현은 "다, 다음엔 제가 우편 꾸러미를 들게요" 하고 작게 웃는다.', note:'벨고라 마도 의회와 탑 이변 정기 관측 서신을 열었다'},
+        {key:'quiet', label:'아직 원인이 불명이니 길드 본부 장부에만 조용히 합철한다', result:'연호가 일지를 봉투에 넣고 날짜 도장을 찍는다. "확인되지 않은 추측은 공포만 키우니까요." 의현이 고개를 끄덕인다.', note:'소르빈 피뢰탑 관측일지를 길드 본부 장부에 조용히 합철했다'},
+      ],
+    },
+    keepsake:{name:'소르빈 황동 눈금편', description:'피뢰탑 관측대 귀퉁이에서 떼어 준 작은 황동 눈금자. 서남쪽 눈금만 살짝 그을렸다.'},
+  },
+]);
+export const overseasExpeditionById = new Map(OVERSEAS_EXPEDITIONS.map(entry => [entry.id, entry]));
+
 // 정기 공고: 지점 단골이 자기 직업 일로 내는 짧은 원정. 대장 한 명과 등반자.
 export const REGULAR_KINDS = Object.freeze([
   {id:'escort', name:'채집 호위', material:'item.town.herb-bundle',
@@ -636,8 +812,14 @@ export const REGULAR_KINDS = Object.freeze([
 export const regularKindById = new Map(REGULAR_KINDS.map(kind => [kind.id, kind]));
 export const regularCoins = floor => Math.min(16, 8 + Math.floor(floor / 10));
 
-export const EXPEDITION_KEEPSAKE_ITEMS = Object.freeze(STORY_EXPEDITIONS.map(story => Object.freeze({
-  id:'item.guild.' + story.id, name:story.keepsake.name, category:'기념품', subcategory:'선물·기념품',
-  description:story.keepsake.description + ' (길드 합동 원정 「' + story.title + '」 기념품 · 팔거나 건넬 수 없다)', bound:true, guildExpedition:story.id,
-})));
+export const EXPEDITION_KEEPSAKE_ITEMS = Object.freeze([
+  ...STORY_EXPEDITIONS.map(story => Object.freeze({
+    id:'item.guild.' + story.id, name:story.keepsake.name, category:'기념품', subcategory:'선물·기념품',
+    description:story.keepsake.description + ' (길드 합동 원정 「' + story.title + '」 기념품 · 팔거나 건넬 수 없다)', bound:true, guildExpedition:story.id,
+  })),
+  ...OVERSEAS_EXPEDITIONS.map(story => Object.freeze({
+    id:'item.guild.' + story.id, name:story.keepsake.name, category:'기념품', subcategory:'선물·기념품',
+    description:story.keepsake.description + ' (길드 해외 원정 「' + story.title + '」 기념품 · 팔거나 건넬 수 없다)', bound:true, guildExpedition:story.id,
+  })),
+]);
 export const expeditionKeepsakeFor = id => EXPEDITION_KEEPSAKE_ITEMS.find(item => item.guildExpedition === id) || null;

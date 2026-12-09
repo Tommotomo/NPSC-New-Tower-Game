@@ -18,7 +18,7 @@ import {
   RESCUE_NAMES, RESCUE_ORIGINS, RESCUE_PREFIX, RESCUE_STEP_NAMES, RESCUE_XP, ROUTE_DUE_OPTIONS, ROUTE_EFFECTS,
   guildBranchById, guildKeepsakeFor, namedRescueById, originGift, rescueCoins, clearStipend, rescueKindById,
 } from './guild-data.js';
-import {regularKindById, storyExpeditionById} from './guild-expedition-data.js';
+import {overseasExpeditionById, regularKindById, storyExpeditionById} from './guild-expedition-data.js';
 import {validGazette} from './guild-gazette-data.js';
 import {PURCHASE_ACTION, PURCHASE_LIMIT, guildPurchaseView, sellToGuild, validGuildPurchase} from './guild-purchase.js';
 
@@ -109,20 +109,28 @@ export function validGuild(g) {
   return g.expedition === undefined || validExpedition(g.expedition);
 }
 
-const EXPEDITION_ID = /^(?:gx\d{2}|gxr\.(?:hq|bellgate|redforge|sailport|floodgarden|fourways)\.[1-9]\d{0,6})$/u;
+const EXPEDITION_ID = /^(?:gx\d{2}|gxo\d{2}|gxr\.(?:hq|bellgate|redforge|sailport|floodgarden|fourways)\.[1-9]\d{0,6})$/u;
 export const isExpeditionId = id => typeof id === 'string' && EXPEDITION_ID.test(id)
-  && (!/^gx\d{2}$/u.test(id) || storyExpeditionById.has(id));
+  && (!/^gx\d{2}$/u.test(id) || storyExpeditionById.has(id))
+  && (!/^gxo\d{2}$/u.test(id) || overseasExpeditionById.has(id));
 
 function validExpedition(e) {
   if (!record(e)) return false;
   const a = e.active;
   if (a === null) return true;
-  if (!record(a) || !isExpeditionId(a.id) || !['story', 'regular'].includes(a.kind)) return false;
-  if (!Number.isSafeInteger(a.floor) || !floorRows.has(a.floor) || a.floor < 1) return false;
+  if (!record(a) || !isExpeditionId(a.id) || !['story', 'overseas', 'regular'].includes(a.kind)) return false;
+  if (a.kind === 'overseas') {
+    if (a.floor !== null) return false;
+    if (typeof a.targetPlace !== 'string' || !Object.hasOwn(placeById, a.targetPlace)) return false;
+  } else if (!Number.isSafeInteger(a.floor) || !floorRows.has(a.floor) || a.floor < 1) {
+    return false;
+  }
   if (typeof a.leader !== 'string' || !a.leader || a.leader.length > 20) return false;
   if (a.companion !== null && (typeof a.companion !== 'string' || a.companion.length > 20)) return false;
   if (!guildBranchById.has(a.branch) || !Number.isSafeInteger(a.acceptedDay) || a.acceptedDay < 1) return false;
-  return a.kind === 'story' ? storyExpeditionById.has(a.id) : regularKindById.has(a.regularKind);
+  return a.kind === 'story' ? storyExpeditionById.has(a.id)
+    : a.kind === 'overseas' ? overseasExpeditionById.has(a.id)
+    : regularKindById.has(a.regularKind);
 }
 
 export const isRescueId = id => typeof id === 'string' && ID_PATTERN.test(id);
