@@ -3218,6 +3218,15 @@ document.addEventListener('click',async event => {
       }
       if (button.dataset.fieldTab === 'bag') fieldBagItem = bagItem;
     }
+    if (id === 'cat' && button.dataset.yardTab) {
+      const nextTab = ['cats','dogs','garden','ranch','kitchen','lab'].includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
+      if (nextTab === 'ranch' && yardTab !== 'ranch') {
+        ranchFacility = 'coop';
+        ranchSelected = null;
+        void settleShippingIfDue();
+      }
+      yardTab = nextTab;
+    }
     const opened = openPanel(id,button);
     // 뒤뜰 창을 고양이 방으로 열면 고양이가 반긴다.
     if (id === 'cat' && (yardTab === 'cats' || yardTab === 'dogs')) setTimeout(()=>sfx.play(yardTab === 'dogs' ? 'bark' : 'meow'),120);

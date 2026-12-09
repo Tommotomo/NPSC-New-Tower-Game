@@ -16,12 +16,29 @@ test('the renewed left column names the place, describes it and carries the menu
   const here = placeById[state.place];
   assert.ok(html.includes('<h2 class="scene-poster-title">' + here.name + '</h2>'));
   assert.ok(html.includes('<p class="scene-poster-desc">' + here.description + '</p>'), '이름 아래에 지역 설명');
-  // 갈피 줄: 수첩과 쪽 바로가기 셋, 보급, 일지. 예전 단추와 같은 처리기를 쓴다.
-  assert.match(html, /class="d3-menu-item" data-act="open-panel" data-id="character" data-menu="book"/);
-  for (const id of ['status', 'job', 'quest']) assert.ok(html.includes(`class="d3-menu-page" data-act="d3-sheet" data-id="${id}"`), id);
-  for (const id of ['field', 'journal']) assert.ok(html.includes(`class="d3-menu-item" data-act="open-panel" data-id="${id}"`), id);
-  assert.ok(!html.includes('data-id="cat"'), '뒤뜰은 열렸을 때만');
-  assert.ok(d3Left(state, {yard: true}).includes('class="d3-menu-item" data-act="open-panel" data-id="cat"'));
+  // 갈피 줄: 등반자 수첩 · 보급 · 뒤뜰(단독 펼침 아코디언). 일지는 제외, 단축키 kbd 대신 화살표만 둔다.
+  assert.match(html, /class="d3-menu-group is-open" data-menu-group="book"/);
+  assert.match(html, /class="d3-menu-item" data-d3-menu-toggle="book" data-menu="book" aria-expanded="true"/);
+  assert.match(html, /class="d3-menu-group" data-menu-group="field"/);
+  assert.match(html, /class="d3-menu-item" data-d3-menu-toggle="field" data-menu="field" aria-expanded="false"/);
+  for (const id of ['status', 'job', 'quest', 'mail']) assert.ok(html.includes(`class="d3-menu-page" data-act="d3-sheet" data-id="${id}"`), id);
+  for (const tab of ['bag', 'shop', 'craft']) assert.ok(html.includes(`data-act="open-panel" data-id="field" data-field-tab="${tab}"`), tab);
+  assert.ok(!html.includes('data-id="journal"'), '좌측 메뉴에서 일지 제거');
+  assert.ok(!html.includes('<kbd'), '아코디언 옆 단축키 표기 없음');
+  assert.ok(html.includes('class="d3-menu-chev"'), '아코디언 화살표 표기');
+  assert.ok(!html.includes('data-menu-group="cat"'), '뒤뜰은 열렸을 때만');
+
+  const withYard = d3Left(state, {yard: true});
+  assert.match(withYard, /class="d3-menu-group" data-menu-group="cat"/);
+  for (const tab of ['cats', 'dogs', 'garden', 'ranch', 'kitchen', 'lab']) assert.ok(withYard.includes(`data-act="open-panel" data-id="cat" data-yard-tab="${tab}"`), tab);
+
+  // 다른 아코디언(뒤뜰)이 열리면 등반자 수첩도 접힌다.
+  globalThis.document.documentElement.dataset.d3MenuOpen = 'cat';
+  const yardOpen = d3Left(state, {yard: true});
+  assert.match(yardOpen, /class="d3-menu-group" data-menu-group="book"/);
+  assert.match(yardOpen, /class="d3-menu-group is-open" data-menu-group="cat"/);
+  delete globalThis.document.documentElement.dataset.d3MenuOpen;
+
   // 등반자: 이름과 레벨이 한 줄, 직업은 그 아래.
   assert.match(html, /<span class="d3-hero-top"><strong class="d3-hero-name">[^<]+<\/strong><span class="d3-hero-lv"[^>]*><i aria-hidden="true">Lv<\/i><b data-d3-track="level"/);
 }));
@@ -29,8 +46,10 @@ test('the renewed left column names the place, describes it and carries the menu
 test('the menu marks the notebook page that has something to do', () => renewal(() => {
   const state = createGame({name: '시험 등반자'});
   assert.ok(!d3Left(state).includes('d3-menu-due'));
+  assert.ok(!d3Left(state).includes('d3-menu-head-dot'));
   state.career = {...state.career, statGrowth: {...(state.career?.statGrowth || {}), earned: (state.career?.statGrowth?.earned ?? 0) + 3}};
   const html = d3Left(state);
+  assert.match(html, /<em>Note<\/em><i class="d3-menu-dot d3-menu-head-dot" aria-hidden="true"><\/i>/);
   assert.match(html, /data-id="job" aria-label="등반자 수첩 전직 · 강화 · 남은 포인트 3"/);
   assert.match(html, /<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"><\/i>남은 포인트 3<\/span>/);
 }));
@@ -40,8 +59,8 @@ test('the purse opens the bag and the scene passes the yard flag through', () =>
   const purse = topPurse(state);
   assert.match(purse, /^<button type="button" class="top-purse d3-only" data-act="open-panel" data-id="field" data-field-tab="bag"/);
   assert.match(purse, /<span>가방<b>\d+<\/b><\/span><\/button>$/);
-  assert.ok(sceneView({state, yard: true}).includes('data-id="cat"'));
-  assert.ok(!sceneView({state}).includes('class="d3-menu-item" data-act="open-panel" data-id="cat"'));
+  assert.ok(sceneView({state, yard: true}).includes('data-menu-group="cat"'));
+  assert.ok(!sceneView({state}).includes('data-menu-group="cat"'));
 }));
 
 test('the composer offers a fold for the choices and remembers that it is open', () => {

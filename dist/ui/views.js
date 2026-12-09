@@ -14,6 +14,9 @@ import { formatMoney, moneyParts } from '../game/currency.js';
 import { formatWorldClock, worldWeather, worldWeekday } from '../game/world-clock.js';
 import { renderMoney } from './money.js';
 import { fieldView } from '../game/field-kit.js';
+import { gardenReadyCount, labBench, labOpen } from '../game/yard.js';
+import { ranchOpen, ranchReadyCount } from '../game/ranch.js';
+import { kitchenReadyCount } from '../game/kitchen.js';
 import { getJobView } from '../game/job-system.js';
 import { playResourceValues } from '../game/play-resources.js';
 import { equipmentPanel } from './equipment.js';
@@ -718,9 +721,18 @@ function heroBadges(state, model) {
     </details>${points > 0 ? `<button type="button" class="d3-hero-points" data-act="d3-sheet" data-id="status" aria-label="투자할 수 있는 능력치 ${points}점 · 수첩 열기" data-tooltip="투자할 수 있는 능력치 ${points}점">능력치 +${h(points)}</button>` : ''}`;
 }
 
-// 리뉴얼 메인의 갈피 줄: 등반자 수첩(쪽 바로가기) · 보급 · 일지 · 뒤뜰. 넓은 화면에서 윗줄 메뉴를 대신한다.
+// 리뉴얼 메인의 갈피 줄: 등반자 수첩 · 보급 · 뒤뜰(단독 펼침 아코디언). 넓은 화면에서 윗줄 메뉴를 대신한다.
 const MENU_PAGES = [['status','Ⅰ','능력 · 장비'],['job','Ⅱ','전직 · 강화'],['quest','Ⅲ','인연 · 기록'],['mail','Ⅳ','편지함']];
+const SUPPLY_PAGES = [['bag','Ⅰ','가방'],['shop','Ⅱ','상점'],['craft','Ⅲ','제작 · 강화']];
+const YARD_PAGES = [['cats','Ⅰ','고양이 방'],['dogs','Ⅱ','강아지 방'],['garden','Ⅲ','텃밭'],['ranch','Ⅳ','목장'],['kitchen','Ⅴ','주방'],['lab','Ⅵ','연구실']];
+function d3MenuOpenKey(yard) {
+  const saved = globalThis.document?.documentElement?.dataset?.d3MenuOpen;
+  if (saved === 'none') return 'none';
+  if (saved === 'book' || saved === 'field' || (saved === 'cat' && yard)) return saved;
+  return 'book';
+}
 function d3Menu(state, model, {yard = false} = {}) {
+  const openKey = d3MenuOpenKey(yard);
   const due = bookDue(state, model);
   const points = statGrowthView(state).available;
   const settle = fieldView(state).quests.filter(quest => quest.status === 'ready').length;
@@ -732,16 +744,48 @@ function d3Menu(state, model, {yard = false} = {}) {
     quest: due.quest ? (settle > 0 ? '끝낼 임무 ' + settle : '할 일 있음') : '',
     mail: mailHint,
   };
-  const item = (id, label, en, sub, key, extra = '') => `<button type="button" class="d3-menu-item" data-act="open-panel" data-id="${id}"${extra} aria-haspopup="dialog">
-      <i class="d3-menu-mark" aria-hidden="true"></i>
-      <span class="d3-menu-body"><span class="d3-menu-name"><b>${label}</b><em>${en}</em></span><span class="d3-menu-sub">${sub}</span></span>
-      <kbd aria-hidden="true">${key}</kbd></button>`;
+  const group = (key, label, en, sub, pagesHtml, hasDue = false) => {
+    const open = openKey === key;
+    return `<div class="d3-menu-group${open ? ' is-open' : ''}" data-menu-group="${key}">
+      <button type="button" class="d3-menu-item" data-d3-menu-toggle="${key}" data-menu="${key}" aria-expanded="${open}" aria-controls="d3-menu-panel-${key}">
+        <i class="d3-menu-mark" aria-hidden="true"></i>
+        <span class="d3-menu-body"><span class="d3-menu-name"><b>${label}</b><em>${en}</em>${hasDue ? '<i class="d3-menu-dot d3-menu-head-dot" aria-hidden="true"></i>' : ''}</span><span class="d3-menu-sub">${sub}</span></span>
+        <span class="d3-menu-chev" aria-hidden="true">${icon('chevron-down')}</span>
+      </button>
+      <div class="d3-menu-acc" id="d3-menu-panel-${key}"${open ? '' : ' inert'}><div class="d3-menu-acc-inner"><div class="d3-menu-pages">${pagesHtml}</div></div></div>
+    </div>`;
+  };
+  const bookHasDue = Boolean(hint.job || hint.quest || hint.mail);
+  const bookPages = MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('');
+  const supplyPages = SUPPLY_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="open-panel" data-id="field" data-field-tab="${id}" aria-haspopup="dialog" aria-label="보급 ${label}"><i aria-hidden="true">${mark}</i><span>${label}</span></button>`).join('');
+  let yardGroup = '';
+  if (yard) {
+    const gReady = gardenReadyCount(state);
+    const rOpen = ranchOpen(state);
+    const rReady = rOpen ? ranchReadyCount(state) : 0;
+    const kReady = kitchenReadyCount(state);
+    const lOpen = labOpen(state);
+    const bench = lOpen ? labBench(state) : null;
+    const yardHasDue = gReady > 0 || rReady > 0 || kReady > 0 || Boolean(bench?.done);
+    const yardPages = YARD_PAGES.map(([id,mark,label]) => {
+      const locked = (id === 'ranch' && !rOpen) || (id === 'lab' && !lOpen);
+      const dueText = id === 'garden' && gReady > 0 ? '수확 ' + gReady
+        : id === 'ranch' && rReady > 0 ? '할 일 ' + rReady
+        : id === 'kitchen' && kReady > 0 ? '완료 ' + kReady
+        : id === 'lab' && bench?.done ? '완료' : '';
+      const noteText = !dueText && id === 'lab' && bench ? Math.round(bench.progress * 100) + '%' : '';
+      const suffix = locked ? ' · 잠김' : dueText ? ' · ' + dueText : noteText ? ' · ' + noteText : '';
+      const right = locked ? '<span class="d3-menu-lock">잠김</span>'
+        : dueText ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(dueText)}</span>`
+        : noteText ? `<span class="d3-menu-note">${h(noteText)}</span>` : '';
+      return `<button type="button" class="d3-menu-page${locked ? ' is-locked' : ''}" data-act="open-panel" data-id="cat" data-yard-tab="${id}" aria-haspopup="dialog" aria-label="뒤뜰 ${label}${suffix}"><i aria-hidden="true">${mark}</i><span>${label}</span>${right}</button>`;
+    }).join('');
+    yardGroup = group('cat','뒤뜰','Yard','고양이 · 강아지 · 텃밭 · 목장 · 주방 · 연구실', yardPages, yardHasDue);
+  }
   return `<nav class="d3-menu" aria-label="메뉴">
-    ${item('character','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 편지함','C',' data-menu="book"')}
-    <div class="d3-menu-pages">${MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('')}</div>
-    ${item('field','보급','Supply','가방 · 상점 · 제작','B')}
-    ${item('journal','일지','Journal','지난 장면 · 단서 · 자료 · 도감','J')}
-    ${yard ? item('cat','뒤뜰','Yard','고양이 방 · 텃밭 · 연구실','Y') : ''}
+    ${group('book','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 편지함', bookPages, bookHasDue)}
+    ${group('field','보급','Supply','가방 · 상점 · 제작', supplyPages)}
+    ${yardGroup}
   </nav>`;
 }
 
