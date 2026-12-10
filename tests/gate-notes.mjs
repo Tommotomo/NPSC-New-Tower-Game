@@ -65,6 +65,8 @@ function makeState({cleared=22, known=['편도아','사현서','단우주','권�
     hornObserved:true,
   });
   state.id=id;
+  // 실제 실행 날짜에 따라 날씨와 손님 확률이 바뀌지 않게 고정한다.
+  state.clock={startDate:'2026-12-11',elapsedMinutes:0};
   state.tower.cats.signs=catSignFloors(state.id);
   known.forEach((name,idx)=>{
     state.log.push({id:`meet-${idx}`, role:'companion', place:'bellgate', turn:0, speaker:name, text:`안녕, ${name}입니다.`});
@@ -399,7 +401,7 @@ test('평상 쪽지: 새 코르크판(3배) 위 이름 · 시간만, 답례 스�
   validateRecord(s);
 });
 
-test('찻자리 2단계: 끌림 · 확률 · 밤 불빛 조건 · 시간대 손님 판정 · 자리 비운 사이 흔적', () => {
+test('찻자리 끌림: 다과 · 장식 · 밤 불빛에 따라 방문 확률이 달라진다', () => {
   const s=makeState({cleared:22, known:['편도아','권파도','하늘','원새벽','위새봄'], id:'porch-p2-slot'});
   settleGateNotes(s); // 초기 기준 슬롯 기록
 
@@ -434,18 +436,67 @@ test('찻자리 2단계: 끌림 · 확률 · 밤 불빛 조건 · 시간대 손�
   setPorchProp(s, 'porch-candle');
   assert.ok(porchChance(s) > 0);
 
-  // 여러 시간대를 넘기며 찻자리 손님이 실제로 들르는지 확인(고정 시드 재현 포함)
-  let arrivedSomeone=false;
-  for (let step=0; step<12 && !arrivedSomeone; step++) {
-    later(s, 6 * 60);
-    settleGateNotes(s);
-    if (s.tower.yard.gate.guests.length > 0) arrivedSomeone=true;
-  }
-  assert.equal(arrivedSomeone, true, '시간대 전환으로 평상 찻자리 손님이 들른다');
   validateRecord(s);
+});
 
-  // 탑 안(자리 비운 사이)에서 시간대를 넘기면 흔적(traces)이 남고 다과가 소모되며 호감 +1 영수증이 기록된다
+function makeTeaState() {
+  const s=makeState({cleared:22, known:['편도아','권파도','하늘','원새벽','위새봄'], id:'porch-p2-slot'});
+  settleGateNotes(s);
+  const teaId=kitchenDishById.get('kitchen.chamomile').itemIds[0];
+  const cakeId='item.gift.honey-cake';
+  s.items[teaId]=3;
+  s.items[cakeId]=2;
+  setPorchTea(s, teaId);
+  setPorchTea(s, cakeId);
+  setPorchProp(s, 'porch-books');
+  setPorchProp(s, 'porch-yarn');
+  setPorchProp(s, 'porch-candle');
+  return s;
+}
+
+test('평상 손님: 다음 시간대에 직접 맞이하며 같은 저장은 같은 손님을 재현한다', () => {
+  const s=makeTeaState();
+  // 08:00 → 09:00: 중간 시간대를 건너뛰지 않아 방문 흔적이 다과를 먼저 소모하지 않는다.
+  later(s, 60);
+  const replay=structuredClone(s);
+  const result=settleGateNotes(s);
+  const replayResult=settleGateNotes(replay);
+  const g=s.tower.yard.gate;
+  assert.ok(result?.teaArrivals.length > 0, '시간대 전환으로 평상 찻자리 손님이 들른다');
+  assert.deepEqual(g.guests.map(guest=>guest.person), result.teaArrivals);
+  assert.deepEqual(g.traces, []);
+  assert.equal(g.tea.tray.reduce((sum,item)=>sum+(item?.qty || 0),0), 2);
+  assert.deepEqual(result, replayResult);
+  assert.deepEqual(g.guests, replay.tower.yard.gate.guests);
+  assert.equal(gateSettlementDue(s), false);
+  assert.equal(settleGateNotes(s), null, '같은 시각에 다시 열어도 추가 방문을 만들지 않는다');
+  validateRecord(s);
+  validateRecord(replay);
+});
+
+test('평상 방문 흔적: 건너뛴 시간대의 손님은 다과를 소모하고 현재 손님과 구분된다', () => {
+  const s=makeTeaState();
+  const initialChance=porchChance(s);
+  const g=s.tower.yard.gate;
+  // 08:00 → 다음 날 04:00 → 10:00: 지나간 저녁과 아침의 흔적 손님이 한 개씩 먹고 간다.
+  for (const [minutes,remaining] of [[20 * 60,1],[6 * 60,0]]) {
+    later(s, minutes);
+    const result=settleGateNotes(s);
+    assert.equal(result?.teaTraces.length, 1);
+    assert.deepEqual(result.teaArrivals, []);
+    assert.deepEqual(g.guests, []);
+    assert.equal(g.traces.length, 2 - remaining);
+    assert.equal(g.tea.tray.reduce((sum,item)=>sum+(item?.qty || 0),0), remaining);
+    assert.equal(settleGateNotes(s), null, '같은 시각에는 흔적과 다과 소모를 중복 정산하지 않는다');
+    validateRecord(s);
+  }
+  assert.ok(porchChance(s) < initialChance, '다과가 소진되면 이후 방문 확률도 내려간다');
+});
+
+test('평상 외출: 탑 안에서는 방문 흔적 · 다과 소모 · 호감이 남고 돌아와 흔적을 거둔다', () => {
   const sAway=makeState({cleared:22, known:['편도아','권파도','하늘','원새벽','위새봄'], id:'porch-away-slot'});
+  const teaId=kitchenDishById.get('kitchen.chamomile').itemIds[0];
+  const cakeId='item.gift.honey-cake';
   settleGateNotes(sAway);
   sAway.items[teaId]=5;
   sAway.items[cakeId]=5;
@@ -455,11 +506,11 @@ test('찻자리 2단계: 끌림 · 확률 · 밤 불빛 조건 · 시간대 손�
   setPorchProp(sAway, 'porch-brazier');
   setPorchProp(sAway, 'porch-yarn');
   sAway.place='tower3';
-  for (let step=0; step<12 && sAway.tower.yard.gate.traces.length===0; step++) {
-    later(sAway, 6 * 60);
-    settleGateNotes(sAway);
-  }
-  assert.ok(sAway.tower.yard.gate.traces.length >= 1, '자리 비운 사이 다녀간 흔적이 남는다');
+  later(sAway, 60);
+  const result=settleGateNotes(sAway);
+  assert.ok(result?.teaTraces.length >= 1, '자리 비운 사이 다녀간 흔적이 남는다');
+  assert.deepEqual(sAway.tower.yard.gate.guests, []);
+  assert.equal(sAway.tower.yard.gate.tea.tray.reduce((sum,item)=>sum+(item?.qty || 0),0), 1);
   const tracedPerson=sAway.tower.yard.gate.traces[0].person;
   assert.ok(characterAffinities(sAway).get(tracedPerson).score >= 1, '흔적 손님 호감 +1 반영');
   sAway.place='tower0';
