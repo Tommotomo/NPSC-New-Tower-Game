@@ -78,6 +78,7 @@ import {catNavBadge, catNavVisible, patchPetRoomSurface, resetPetRoomPreview, st
 import {backyardWindowView, labZoneForFilter, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
+import {startPorchPeople} from './ui/porch-people.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, takeOutAll, takeOutDish} from './game/kitchen.js';
 import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
@@ -243,6 +244,7 @@ function preloadTypefaces() {
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
 startYardPeople(document,()=>yardCast(state));
+startPorchPeople(document);
 startGardenHelpers();
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;

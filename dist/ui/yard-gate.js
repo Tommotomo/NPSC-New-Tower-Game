@@ -13,22 +13,17 @@ import {
 import {KITCHEN_ICON_BY_ITEM} from '../game/kitchen-data.js';
 import {josa} from '../game/cats.js';
 import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
+import {PORCH_SEATS as SEATS} from './porch-people-core.js';
+import {backyardMinutes} from '../game/world-clock.js';
 
 const ART = './assets/yard/';
 // 평상 552×212 1배 좌표(바닥 가운데). F(담장 너머)는 y=46 아래를 잘라 상반신만 보인다.
-const SEATS = Object.freeze({
-  L: {x:302, y:152, sit:true},
-  R: {x:414, y:152, sit:true},
-  G: {x:100, y:90, sit:false},
-  F: {x:236, y:60, sit:false, clip:46},
-});
-const GATE_POS = {x:100, y:90};
 const NOTE_GUEST_SLOTS = ['G', 'L', 'R'];
 const MOB = {w:29, h:40};
 // 뒤뜰 통합 시트가 있는 손님(yard-sheets.js)은 그 시트를 2배로 쓴다(멍냥이 방 · 목장과 같은 배율): 48px 칸 → 96px, 발끝 = 칸 아래 가운데.
 // 줄: 대기 0~4 · 걷기 5~9(정면 · 정면 비스듬 · 옆 · 뒤 비스듬 · 뒤), 비스듬 · 옆은 오른쪽을 본다.
 // 앉은 그림이 없어 방석 자리에서는 찻상 쪽을 보고 정면 비스듬 대기를 한다(왼쪽 방석은 오른쪽, 오른쪽 방석은 왼쪽).
-const SHEET = {cell:96, idleRow:{down:0, downSide:1}, walkRow:7};
+const SHEET = {cell:96, idleRow:{down:0, downSide:1}};
 // 기분 → 말풍선 아이콘 [파일, w, h] · 앉은 표정 칸(row 3)
 const MOOD_IC = Object.freeze({
   heart:['icon-love', 9, 8],
@@ -64,9 +59,6 @@ const gradeFilters = ()=>`<svg class="gate-defs" width="0" height="0" aria-hidde
   `<filter id="gate-g-${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m.map(r=>`${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(' ')} 0 0 0 1 0"/></filter>`).join('')}</svg>`;
 const gradeStyle = k=>k ? ` style="filter:url(#gate-g-${k})"` : '';
 function hashNum(text) { let x=2166136261; for (const ch of String(text)) x=Math.imul(x ^ ch.codePointAt(0), 16777619); return x>>>0; }
-
-// 세션 내 이미 등장 애니메이션을 본 손님(arrivedSlot|person)을 기록해 재렌더 시 중복 걷기를 막는다.
-const seenArrivals = new Set();
 
 const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
 
@@ -146,7 +138,7 @@ function statusBar(view) {
 
 // ------------------------------------------------------------------ 왼쪽 위: 평상 장면
 
-function porchStage(view, sel) {
+function porchStage(view, sel, state) {
   const sc=view.scene;
   const deco=(view.tea.propSpecs || []).filter(Boolean).map(p=>
     `<img class="gate-prop" src="${ART}porch-props/${h(p.file)}" width="${p.w}" height="${p.h}" style="left:${p.x-p.ax}px;top:${p.y-p.ay}px" alt="${h(p.name)}" title="${h(p.name)}" draggable="false">`).join('');
@@ -180,13 +172,13 @@ function porchStage(view, sel) {
     const seatKey=NOTE_GUEST_SLOTS[idx];
     actorList.push({
       kind:'note',
+      key:JSON.stringify(['note',g.person,state.tower?.yard?.gate?.steps?.[g.person]?.at ?? null]),
       person:g.person,
       seatKey,
       pos:SEATS[seatKey],
       mood:'bang',
       rare:false,
       unmet:false,
-      walk:false,
       act:'gate-pick-guest',
       active:sel.kind==='guest' && sel.id===g.person,
     });
@@ -194,18 +186,15 @@ function porchStage(view, sel) {
   view.teaGuests.forEach(g=>{
     const seatKey=SEATS[g.seat] ? g.seat : 'L';
     const pos=SEATS[seatKey];
-    const arriveKey=g.arrivedSlot ? `${g.arrivedSlot}|${g.person}` : '';
-    const shouldWalk=Boolean(arriveKey) && pos.sit && !seenArrivals.has(arriveKey);
-    if (arriveKey) seenArrivals.add(arriveKey);
     actorList.push({
       kind:'tea',
+      key:JSON.stringify(['tea',g.person,g.arrivedSlot || null]),
       person:g.person,
       seatKey,
       pos,
       mood:g.rare ? 'star' : (g.mood || 'note'),
       rare:Boolean(g.rare),
       unmet:Boolean(g.unmet) && seatKey==='F',
-      walk:shouldWalk,
       act:'gate-pick-tea',
       active:sel.kind==='tea' && sel.id===g.person,
     });
@@ -216,30 +205,22 @@ function porchStage(view, sel) {
   for (const a of actorList) {
     const p=a.pos;
     const sheet=yardSheetOf(a.person);
+    const actorData=`data-porch-actor="${h(a.key)}" data-porch-seat="${a.seatKey}" data-porch-head="${sheet ? sheet.head*2 : p.sit ? 34 : 40}"`;
+    const relatedData=`data-porch-for="${h(a.key)}"`;
     let mobHtml, head;
     if (sheet) {
       // 시트 손님: 방석에서는 찻상 쪽을 보고, 대문 앞 · 담장 너머에서는 정면을 본다.
       const row=p.sit ? SHEET.idleRow.downSide : SHEET.idleRow.down;
       const flip=p.sit && p.x>358 ? -1 : 1;
-      let style=`left:${p.x-SHEET.cell/2}px;top:${p.y-SHEET.cell}px;--iy:${-row*SHEET.cell}px;--wy:${-SHEET.walkRow*SHEET.cell}px;--fl:${flip}`;
-      if (a.walk) {
-        const dx=GATE_POS.x - p.x;
-        const dy=GATE_POS.y - p.y;
-        style+=`;--dx:${dx}px;--dy:${dy}px;--wf:${dx<0 ? 1 : -1}`;
-      }
-      mobHtml=`<button type="button" class="gate-npc${a.walk ? ' is-walk' : ''}" data-act="${a.act}" data-id="${h(a.person)}" style="${style}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-image:url('${YARD_SHEET_DIR}${h(sheet.file)}')"></i></button>`;
+      const style=`left:${p.x-SHEET.cell/2}px;top:${p.y-SHEET.cell}px;--iy:${-row*SHEET.cell}px;--fl:${flip}`;
+      mobHtml=`<button type="button" class="gate-npc" ${actorData} data-act="${a.act}" data-id="${h(a.person)}" style="${style}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-image:url('${YARD_SHEET_DIR}${h(sheet.file)}')"></i></button>`;
       head=p.y-sheet.head*2;
     } else {
       const col=p.sit ? (MOOD_SIT[a.mood] ?? 1) : 0;
       const row=p.sit ? 3 : 0;
       const endPos=`${-col*MOB.w}px ${-row*MOB.h}px`;
-      let mobStyle=`left:${p.x-14}px;top:${p.y-MOB.h}px`;
-      if (a.walk) {
-        const dx=GATE_POS.x - p.x;
-        const dy=GATE_POS.y - p.y;
-        mobStyle+=`;--dx:${dx}px;--dy:${dy}px;--fl:${dx<0 ? -1 : 1}`;
-      }
-      mobHtml=`<button type="button" class="gate-mob${a.walk ? ' is-walk' : ''}" data-act="${a.act}" data-id="${h(a.person)}" data-end="${endPos}" style="${mobStyle}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-position:${endPos}"></i></button>`;
+      const mobStyle=`left:${p.x-14}px;top:${p.y-MOB.h}px`;
+      mobHtml=`<button type="button" class="gate-mob" ${actorData} data-act="${a.act}" data-id="${h(a.person)}" data-end="${endPos}" style="${mobStyle}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-position:${endPos}"></i></button>`;
       head=p.sit ? p.y-34 : p.y-40;
     }
     if (p.clip) peek+=mobHtml;
@@ -250,21 +231,21 @@ function porchStage(view, sel) {
     const [icFile, iw, ih]=MOOD_IC[a.mood] || MOOD_IC.talk;
     const icLeft=Math.floor((15 - iw) / 2);
     const icTop=2 + Math.floor((9 - ih) / 2);
-    ui+=`<span class="gate-emo${a.walk ? ' is-late' : ''}" style="left:${p.x-7}px;top:${by}px;background-image:url('${ART}porch-ui/${bub}')" aria-hidden="true"><img src="${ART}porch-ui/${icFile}.png" width="${iw}" height="${ih}" style="left:${icLeft}px;top:${icTop}px" alt=""></span>`;
+    ui+=`<span class="gate-emo" ${relatedData} style="left:${p.x-7}px;top:${by}px;background-image:url('${ART}porch-ui/${bub}')" aria-hidden="true"><img src="${ART}porch-ui/${icFile}.png" width="${iw}" height="${ih}" style="left:${icLeft}px;top:${icTop}px" alt=""></span>`;
     if (a.rare) {
-      ui+=`<i class="gate-spark" style="left:${p.x+8}px;top:${head-4}px" aria-hidden="true"></i>`;
+      ui+=`<i class="gate-spark" ${relatedData} style="left:${p.x+8}px;top:${head-4}px" aria-hidden="true"></i>`;
     }
 
     const ny=p.clip ? p.clip+2 : p.y+1;
     const nameLabel=a.unmet ? '담장 너머 · ?' : (a.seatKey==='F' ? `${h(a.person)}<small> · 담장 너머</small>` : h(a.person));
-    ui+=`<button type="button" class="gate-name${a.active ? ' is-selected' : ''}${a.walk ? ' is-late' : ''}" data-act="${a.act}" data-id="${h(a.person)}" style="left:${p.x}px;top:${ny}px" aria-pressed="${a.active}" aria-label="${h(a.person)} · 평상 손님">${nameLabel}</button>`;
+    ui+=`<button type="button" class="gate-name${a.active ? ' is-selected' : ''}" ${relatedData} data-act="${a.act}" data-id="${h(a.person)}" style="left:${p.x}px;top:${ny}px" aria-pressed="${a.active}" aria-label="${h(a.person)} · 평상 손님">${nameLabel}</button>`;
   }
 
   const light=view.tea.propSpecs.find(p=>p?.glow);
   const glow=sc.period==='밤' && light ? `<span class="gate-glow" style="left:${light.glow[0]-light.glow[2]/2}px;top:${light.glow[1]-light.glow[2]/2}px;width:${light.glow[2]}px;height:${light.glow[2]}px" aria-hidden="true"></span>` : '';
   const wx=sc.weather==='rain' ? `<span class="gate-wx is-splash" aria-hidden="true"></span><span class="gate-wx is-rain"${sc.period==='밤' ? gradeStyle('night') : ''} aria-hidden="true"></span>`
     : sc.weather==='snow' ? '<span class="gate-wx is-snow" aria-hidden="true"></span>' : '';
-  const peekBox=peek ? `<div class="gate-peek"${gradeStyle(sc.grade)}>${peek}</div>` : '';
+  const peekBox=`<div class="gate-peek"${gradeStyle(sc.grade)}>${peek}</div>`;
   const caption=view.guests.length
     ? `${josa(view.guests[0].person,'이','가')} 대문 앞에서 기다려`
     : view.teaGuests.length
@@ -273,7 +254,7 @@ function porchStage(view, sel) {
 
   return `<section class="gate-scene" aria-label="평상">
     ${gradeFilters()}
-    <div class="gate-stage" data-map="${h(sc.map)}">
+    <div class="gate-stage" data-map="${h(sc.map)}" data-porch-save="${h(state.id)}" data-porch-turn="${state.turn}" data-porch-time="${backyardMinutes(state.clock)}">
       <div class="gate-world"${gradeStyle(sc.world)}>
         <img class="gate-map" src="${ART}porch-${h(sc.map)}.png" width="552" height="212" alt="" draggable="false">
         ${peekBox}
@@ -711,7 +692,7 @@ export function gateView(state, {pick=null}={}) {
     ${view.block ? `<p class="yard-notice" data-kind="blocked">${h(view.block)}</p>` : ''}
     <div class="gate-layout">
       <div class="gate-col">
-        ${porchStage(view, sel)}
+        ${porchStage(view, sel, state)}
         ${teaPanel(view)}
       </div>
       <div class="gate-col">

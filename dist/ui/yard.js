@@ -19,6 +19,7 @@ import {kitchenView} from './kitchen.js';
 import {kitchenReadyCount} from '../game/kitchen.js';
 import {isKitchenIcon} from '../game/kitchen-data.js';
 import {gateView} from './yard-gate.js';
+import {patchPorchSurface} from './porch-people.js';
 import {gateBadgeCount} from '../game/gate-notes.js';
 import {annexView,resetAnnexPetPreview} from './yard-annex.js';
 import {activeAnnexPartner,annexBadgeCount,annexOpen} from '../game/annex.js';
@@ -480,6 +481,7 @@ function gardenView(state,selected,sub='seeds') {
 // 목장은 같은 시설의 모션을 유지하고, 시설 이동 때는 배경과 가축을 함께 바꾼다(syncRanchStage).
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
+  if (surface.querySelector('.gate-stage')) return patchPorchSurface(surface,html);
   // 별채(B안): 2단 그리드(.annex-top-grid + .annex-bottom-grid)에서 라이브 룸(.annex-stage)과 걷는 캐릭터를 그대로 유지한다.
   if (surface.querySelector('.yard-annex .annex-stage')) {
     const tpl=document.createElement('template');
