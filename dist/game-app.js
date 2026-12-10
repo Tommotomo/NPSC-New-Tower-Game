@@ -11,16 +11,18 @@ import {worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './g
 // model's <wa-option> paint as plain stacked text until the chunk arrived.
 import './ui/scene/vendor/components/select.js';
 import {derivedView, withDerivedCache} from './game/derived-cache.js';
-import {createAnswerCache} from './game/answer-cache.js';
+import {createAccountAnswerCache} from './game/account-answer-cache.js';
 import {withRegenerationGuidance} from './game/regeneration-guidance.js';
 import {promptRegeneration,dismissRegenerationDialog} from './ui/regeneration-dialog.js';
 import {deleteTurnAnswer} from './game/turn-answer.js';
 import {applyRewindUndoSnapshot, captureRewindUndoSnapshot, turnDomainChanges, mergeTurnCheckpoint, rewindToBeforeTurn} from './game/turn-rewind.js';
 import {createCharacterStart} from './game/character-start.js';
 import {openGameStore} from './game/game-store.js';
+import {accountConfig} from './game/account-config.js';
+import {createAccountFlow} from './ui/account-flow.js';
+import {createAccountModelClient} from './game/account-model-client.js';
+import {createAccountHistory} from './game/account-history.js';
 import {MAX_BACKUP_BYTES} from './game/save-backup.js';
-import {createModelClient} from './game/model-client.js';
-import {createModelRequestHistory} from './game/model-request-history.js';
 import {createDemoModelClient, mountModelSettings, unmountModelSettings} from './ui/model-settings.js';
 import {advanceScene, buildSceneRequest, discardPendingScene, finishScene, needsSceneModel, campaignEntry, travelFromDeclaration, needsOpeningChoice, forkOpeningChoice, completedSceneTarget, buildCompletedSceneRequest, replaceCompletedScene} from './game/reply-turn.js';
 import {openingRegenerationToken,buildRegenerateOpeningRequest,applyRegeneratedOpening} from './game/profile-opening.js';
@@ -177,6 +179,7 @@ const playWindows = createPlayWindows(windowLayer,{
 const creationKey = 'npsc:tower:character-creation';
 const preview = {mapPick:'bellgate', mapView:'map', peekZoom:1};
 let state, fault = '', creating = false;
+let accounts=null;
 let creationDraft = {};
 let editDraft = null, editStart = null, editSurface = null, savingProfile = false;
 let changingParty = false, campaignPrompt = null;
@@ -223,7 +226,7 @@ const summaryBackoff = new Map();
 let regenerationDraft = null, regenerationSubmitPending = false;
 let waitStartedAt = 0, waitTimer = null;
 let shownSlot = null, draftTimer = null, draftDirty = false;
-const answerCache = createAnswerCache();
+const answerCache = createAccountAnswerCache(()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null);
 const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','shop','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
@@ -259,7 +262,8 @@ let confirmingRewind = null, pendingRewindUndo = null;
 const REWIND_UNDO_MS = 15000;
 let store, saving=Promise.resolve(true), draftVersion=0, switching=false, sending=false;
 let recoveryBackup = null;
-const draftKey=id=>'npsc:tower:draft:'+id;
+const draftKey=id=>(accounts?.scopeId ? 'npsc:account:'+accounts.scopeId+':' : '')+'npsc:tower:draft:'+id;
+const scopedCreationKey=()=>accounts?.scopeId ? creationKey+':'+accounts.scopeId : creationKey;
 function draftStamp(s) {
   return [s.revision,s.turn,s.log.at(-1)?.id,s.pendingReply?.id || ''].join('/');
 }
@@ -270,7 +274,7 @@ function cacheDraft() {
 }
 
 
-const playing = () => Boolean(state && !creating && !campaignPrompt && !fault);
+const playing = () => Boolean(state && !accounts?.screen && !creating && !campaignPrompt && !fault);
 const motion = bindPlayMotion(document, () => playing() ? state.id : null);
 const sceneSections = ['.d3-left','.play-rail','.vx-scene-art','.scene-popovers','.stage-reading','[data-d3-actions]','[data-composer-choices]','.composer-tools','.scene-dock'];
 const sourceMarkup = new WeakMap();
@@ -312,10 +316,10 @@ const canMove = id => canAct() && id !== state.place && Object.hasOwn(places,id)
   && (isRpFocusMode(state) || travelExits(state).includes(id) || visitedTravelRoute(state,id).length>2)
   && (!Number.isInteger(places[id].towerFloor) || canEnterFloor(state,places[id].towerFloor).ok);
 const panelHost = () => dialog.open ? peek : $('play-tool');
-const requestHistory = createModelRequestHistory({storage:tabStorage, onChange() {
+const requestHistory = createAccountHistory({owner:()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null,storage:tabStorage, onChange() {
   if (dialog.open && activePanel === 'settings' && !(editDraft && editSurface === 'settings') && !modelOpen) renderPanel(peek);
 }});
-const modelClient = designPreview ? createDemoModelClient() : createModelClient({onChange:paintReplyControls, localFallback:true, history:requestHistory});
+const modelClient = designPreview ? createDemoModelClient() : createAccountModelClient({owner:()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null,onChange:paintReplyControls,history:requestHistory});
 
 function refreshModelSettings() {
   if (!designPreview) return modelClient.getSettings().catch(() => null);
@@ -444,9 +448,9 @@ function announce(message) { $('announcement').textContent = message; }
 
 // Keep the on-screen state and its durable revision together, including pending scenes.
 function update(change, onError=notice, {uiOnly=false}={}) {
-  const slot = state?.id;
+  const slot = state?.id, sourceStore=store;
   saving = saving.then(async () => {
-    if (!slot || state?.id !== slot) return false;
+    if (!slot || state?.id !== slot || store!==sourceStore) return false;
     const version = draftVersion;
     try {
       // Commands that change past entries replace their objects and report the
@@ -465,7 +469,7 @@ function update(change, onError=notice, {uiOnly=false}={}) {
       }
       if (uiOnly) await store.saveUI(next,next.ui);
       else await store.save(next, Number.isInteger(outcome?.changedLogIndex) ? {changedLogIndex:outcome.changedLogIndex} : undefined);
-      if (state?.id !== slot) return false;
+      if (state?.id !== slot || store!==sourceStore) return false;
       if (draftVersion !== version) next.ui.draft = state.ui.draft;
       state = next;
       if (pendingRewindUndo && !outcome?.preserveRewindUndo &&
@@ -477,7 +481,7 @@ function update(change, onError=notice, {uiOnly=false}={}) {
         try { tabStorage()?.removeItem(draftKey(slot)); } catch {}
       } else cacheDraft();
       return true;
-    } catch (error) { saveFailure(error,onError); return false; }
+    } catch (error) { if (store===sourceStore && state?.id===slot) saveFailure(error,onError); return false; }
   });
   return saving;
 }
@@ -1476,7 +1480,7 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
 
   const notebookToggle = inPlay ? btn(notebookOpen ? '장면으로' : '상태창','toggle-notebook','notebook','topbutton notebook-toggle',
     `aria-controls="play-status-rail" aria-expanded="${notebookOpen}"`) : '';
-  const settings = !fault ? btn('','open-panel',GAME_SETTINGS_ICON,'topbutton settings-toggle',
+  const settings = !fault && !accounts?.screen ? btn('','open-panel',GAME_SETTINGS_ICON,'topbutton settings-toggle',
     'id="game-settings-button" data-id="settings" aria-label="게임 설정" title="게임 설정" aria-haspopup="dialog" aria-controls="map-dialog"') : '';
 
   const barMarkup = `<div class="topinner dossier-topinner" data-in-play="${inPlay ? '1' : '0'}">
@@ -1500,6 +1504,7 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
       <div class="top-divider top-divider-sm" aria-hidden="true"></div>
       ${!fault ? musicBoxHTML() : ''}
       <div class="top-util-group">
+        ${accounts?.configured ? '<button type="button" class="topbutton" data-act="account-open" aria-label="내 계정과 캐릭터"><span class="account-nav-label" data-account-label>내 계정</span></button>' : ''}
         ${settings}
         ${sfxHeaderButton()}
         ${themeButton()}
@@ -1662,6 +1667,11 @@ function renderGame() {
   windowLayer.hidden = !playing();
   header();
   if (!playing()) motion.sync();
+  if (accounts?.screen) {
+    content.innerHTML=accounts.markup;
+    syncPageCat(null);syncMusicPlace(null);
+    return;
+  }
   if (fault) {
     content.innerHTML = '<section class="fatal"><h1>등반 기록 확인</h1><p>' + h(fault) + '</p>' + btn('다시 열기','retry','','tower-btn') + '</section>';
     return;
@@ -2595,7 +2605,7 @@ async function confirmCampaignChoice(form) {
 
 function rememberCreation() {
   try {
-    tabStorage()?.setItem(creationKey,JSON.stringify({
+    tabStorage()?.setItem(scopedCreationKey(),JSON.stringify({
       version:3,from:state?.id ?? null,draft:creationDraft,
     }));
   } catch { /* Keep the open draft usable if tab storage is full. */ }
@@ -2605,7 +2615,7 @@ function startCreation(resume) {
   creationDraft = {};
   if (!resume) return;
   try {
-    const saved=JSON.parse(tabStorage()?.getItem(creationKey));
+    const saved=JSON.parse(tabStorage()?.getItem(scopedCreationKey()));
     if (!saved || saved.from !== (state?.id ?? null)) return;
     let draft;
     if (saved.version === 3) draft=saved.draft;
@@ -2622,7 +2632,7 @@ function startCreation(resume) {
 
 function clearCreation() {
   characterStart.clear();
-  try { tabStorage()?.removeItem(creationKey); } catch {}
+  try { tabStorage()?.removeItem(scopedCreationKey()); } catch {}
 }
 
 // 리뉴얼: 편집 창은 편집할 때만 떠 있다. 닫으면 수첩의 「프로필 편집」 단추로 돌아간다.
@@ -3005,6 +3015,9 @@ document.addEventListener('toggle',event => {
 },true);
 document.addEventListener('input',syncPartyPicker);
 document.addEventListener('input',updateCargoSelection);
+document.addEventListener('change',event=>{
+  if (event.target.matches?.('[data-account-import]')) {const file=event.target.files?.[0];if(file) void accounts?.importFile(file);}
+});
 document.addEventListener('change',syncPartyPicker);
 document.addEventListener('input',onPlayerResourceInput);
 bindPlayerEditor(document,{
@@ -3080,6 +3093,7 @@ document.addEventListener('click',async event => {
   }
   if (button.disabled) return;
   const {act:action,id} = button.dataset;
+  if (action?.startsWith('account-')) {event.preventDefault();await accounts?.action(button);return;}
   if (action === 'rp-command-menu') {
     sfx.play('click');
     setRpCommandMenu(content.querySelector('#rp-command-menu')?.hidden ?? false);
@@ -4785,6 +4799,7 @@ document.addEventListener('keydown',event => {
   }
 });
 document.addEventListener('submit',async event => {
+  if (event.target.id==='account-form') {event.preventDefault();await accounts?.submit(event.target);return;}
   if (event.target.matches?.('[data-ranch-rename]')) {
     event.preventDefault();
     event.target.querySelector('[data-act="ranch-rename"]')?.click();
@@ -4970,11 +4985,24 @@ if (designPreview) {
   setGame(example);
   show();
 } else {
-  void refreshModelSettings();
-  await start();
+  accounts=createAccountFlow({config:accountConfig,getState:()=>state,getStore:()=>store,
+    setStore:next=>{store=next;},setGame,show,
+    closePanels:()=>{if(dialog.open) dialog.close();playWindows.clear();},
+    blocked:()=>Boolean(switching || sending || activeReplyKind || savingProfile || changingParty || changingModel),
+    beforeSwitch:async(readOnly=false)=>{
+      if(draftDirty && !await saveDraft()) {
+        if(readOnly)return true;
+        if(!recoveryBackup || !await confirmDialog({title:'저장되지 않은 기록',message:'현재 내용을 JSON 백업으로 내려받고 이동할까요? 계정에는 마지막으로 저장에 성공한 기록이 남아 있어요.',confirmLabel:'백업 후 이동',cancelLabel:'계속 머물기'}))return false;
+        downloadBackup(recoveryBackup,'저장실패_복구');draftDirty=false;
+      }
+      await saving;return true;
+    },
+    onIdentity:()=>{modelClient.cancelGeneration('pagehide');recoveryBackup=null;fault='';void refreshModelSettings();},onError:saveFailure});
+  if (!await accounts.initialize()) {void refreshModelSettings();await start();}
 }
+
 const historyPanel = panelFromHistory(history.state);
-if (historyPanel) openPanel(historyPanel,null,true);
+if (historyPanel && !accounts?.screen) openPanel(historyPanel,null,true);
 
 // 명령 목록: Esc로 닫고 단추로 돌아간다. 입력칸이 스크롤되거나 창 크기가 바뀌면 뱃지 층을 따라 맞춘다.
 document.addEventListener('keydown',event => {

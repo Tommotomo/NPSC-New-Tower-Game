@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {createGame} from '../dist/game/engine.js';
+import {openCloudGameStore} from '../dist/game/cloud-game-store.js';
+import {exportGameBackup} from '../dist/game/save-backup.js';
+import {advanceScene} from '../dist/game/reply-turn.js';
+import {checkAccountConfig} from '../dist/game/account-config-check.js';
+import {accountView} from '../dist/ui/account.js';
+import {scopedAccountStorage} from '../dist/game/account-storage.js';
+import {createAccountHistory} from '../dist/game/account-history.js';
+
+const alice='11111111-1111-4111-8111-111111111111',bob='22222222-2222-4222-8222-222222222222';
+const memory=()=>{const values=new Map();return {getItem:key=>values.get(key) ?? null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};};
+const migrations=await readFile(new URL('../supabase/migrations/202612110001_player_characters.sql',import.meta.url),'utf8');
+
+test('PostgreSQL: account ownership, cloud revisions, paged logs and device locks',async t=>{
+  const db=new PGlite();t.after(()=>db.close());
+  await db.exec(`create role anon;create role authenticated;create schema auth;
+    create table auth.users(id uuid primary key);
+    insert into auth.users values('${alice}'),('${bob}');
+    create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+    grant usage on schema auth to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;`);
+  await db.exec(migrations);
+  async function asUser(id,work){return db.transaction(async tx=>{await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[id || '']);await tx.exec('set local role '+(id ? 'authenticated' : 'anon'));return work(tx);});}
+  function account(id) {
+    const calls=[];
+    const value={user:{id},calls,client:{async rpc(name,args){
+      assert.match(name,/^npsc_[a-z_]+$/);calls.push({name,args:structuredClone(args)});
+      try {return {data:await asUser(value.user.id,async tx=>{
+        const keys=Object.keys(args),sql=`select public.${name}(${keys.map((key,i)=>key+'=> $'+(i+1)).join(',')}) as value`;
+        return (await tx.query(sql,Object.values(args).map(item=>typeof item==='object' && item!==null ? JSON.stringify(item) : item))).rows[0].value;
+      }),error:null};} catch(error){return {data:null,error};}
+    }}};
+    return value;
+  }
+  const a=account(alice),b=account(bob);
+  const first=await openCloudGameStore(a,{storage:memory()}),second=await openCloudGameStore(a,{storage:memory()}),other=await openCloudGameStore(b,{storage:memory()});
+  const state=createGame({name:'민하'}),another=createGame({name:'유리'});
+
+  await t.test('each account owns several characters; another device loads the same full record',async()=>{
+    await first.save(state);await first.save(another);
+    assert.equal(state.revision,1);
+    assert.equal((await second.refresh()).length,2);
+    const loaded=await second.select(state.id);
+    assert.deepEqual(loaded.player,state.player);assert.deepEqual(loaded.log,state.log);assert.equal(loaded.id,state.id);
+    assert.equal((await other.refresh()).length,0);
+    await assert.rejects(other.select(state.id));
+    assert.equal(await asUser(bob,async tx=>(await tx.query('select count(*)::int n from public.npsc_log_pages')).rows[0].n),0);
+  });
+  await t.test('anonymous reads and direct writes cannot bypass account authorization',async()=>{
+    await assert.rejects(asUser(null,tx=>tx.query('select public.npsc_list_characters()')),/permission denied/);
+    await assert.rejects(asUser(alice,tx=>tx.query("update public.npsc_characters set head='{}'")),/permission denied/);
+    await assert.rejects(asUser(bob,tx=>tx.query('select public.npsc_delete_character($1,1,$2)',[state.id,crypto.randomUUID()])),/save_conflict/);
+    assert.equal((await second.select(state.id)).player.name,'민하');
+  });
+  await t.test('a stale device cannot overwrite a newer save, and gets an exact recovery backup',async()=>{
+    const stale=await second.select(state.id);
+    state.ui.draft='첫 기기에서 저장';await first.saveUI(state,state.ui);
+    stale.ui.draft='다른 기기의 초안';
+    await assert.rejects(second.saveUI(stale,stale.ui),failure=>{
+      assert.equal(failure.code,'cloud_conflict');assert.equal(JSON.parse(failure.recoveryBackup).state.ui.draft,'다른 기기의 초안');return true;
+    });
+    assert.equal((await second.select(state.id)).ui.draft,'첫 기기에서 저장');
+  });
+  await t.test('sealed log pages are reused, UI saves upload none, and historical edits rewrite the right pages',async()=>{
+    for(let i=0;i<110;i++)state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,text:'지난 모험 '+i});
+    state.turn++;await first.save(state);
+    const original=state.log.map(line=>line.text);
+    state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,text:'새 모험'});
+    await first.save(state);
+    const append=a.calls.findLast(call=>call.name==='npsc_save_character');
+    assert.ok(append.args.p_from_page>=2);assert.equal(append.args.p_pages.length,1);
+    state.ui.draft='UI만 변경';await first.saveUI(state,state.ui);
+    const ui=a.calls.findLast(call=>call.name==='npsc_save_character');assert.equal(ui.args.p_ui_only,true);assert.deepEqual(ui.args.p_pages,[]);
+    state.log[3]={...state.log[3],text:'수정한 지난 기록'};await first.save(state,{changedLogIndex:3});
+    const loaded=await second.select(state.id);
+    assert.equal(loaded.log[3].text,'수정한 지난 기록');assert.equal(loaded.log.at(-1).text,'새 모험');assert.equal(loaded.log[50].text,original[50]);
+  });
+  await t.test('the original slot ID and world seed survive a device-to-account migration',async()=>{
+    const local=createGame({name:'기존 등반자'});local.revision=82;
+    const migrated=await first.migrateSlot(exportGameBackup(local));
+    assert.equal(migrated.id,local.id);assert.equal(migrated.revision,1);assert.equal(local.revision,82);
+    assert.deepEqual(migrated.tower,local.tower);
+    await assert.rejects(first.migrateSlot(exportGameBackup(local)),/이미 계정/);
+    const imported=await first.importSlot(exportGameBackup(local));assert.notEqual(imported.id,local.id);
+  });
+  await t.test('only one device may request a paid reply for a character',async()=>{
+    const pending=createGame({name:'장면 잠금'});
+    advanceScene(pending,{kind:'act',text:'주변을 살핀다.',expectedTurn:pending.turn},true);
+    await first.save(pending);const stale=await second.select(pending.id);
+    let entered,finish;const started=new Promise(resolve=>entered=resolve),waiting=new Promise(resolve=>finish=resolve);
+    const work=first.reply(pending.id,pending.pendingReply.id,async()=>{entered();await waiting;pending.ui.draft='잠금 주인 초안';await first.saveUI(pending,pending.ui);});
+    await started;
+    await assert.rejects(second.reply(stale.id,stale.pendingReply.id,()=>assert.fail('duplicate model call')),/다른 기기/);
+    await assert.rejects(second.saveUI(stale,{...stale.ui,draft:'경쟁 초안'}),/다른 기기/);
+    finish();await work;
+    const loaded=await second.select(pending.id);assert.equal(loaded.ui.draft,'잠금 주인 초안');
+    await second.reply(loaded.id,loaded.pendingReply.id,async()=>{});
+  });
+  await t.test('deletion leaves a tombstone so an offline device cannot resurrect a character',async()=>{
+    const stale=await second.select(another.id);
+    await first.deleteSlot(another.id,{expectedRevision:another.revision});
+    await assert.rejects(second.save(stale),/다른 기기/);
+    stale.revision=0;
+    await assert.rejects(other.select(another.id));
+    const fresh=await openCloudGameStore(a,{storage:memory()});await assert.rejects(fresh.save(stale),/다른 기기/);
+    assert.ok(!(await first.refresh()).some(record=>record.id===another.id));
+  });
+  await t.test('an in-memory stale revision keeps a recovery backup without sending a request',async()=>{
+    const current=await first.select(state.id),stale=structuredClone(current);
+    await first.saveUI(current,{...current.ui,draft:'최신 초안'});
+    stale.ui.draft='아직 보관할 초안';const sent=a.calls.length;
+    await assert.rejects(first.save(stale),failure=>JSON.parse(failure.recoveryBackup).state.ui.draft==='아직 보관할 초안');
+    assert.equal(a.calls.length,sent);
+  });
+  await t.test('malformed pages and nullable flags roll back; retried mutation receipts do not write twice',async()=>{
+    const fresh=createGame({name:'원자성 검증'}),{log,...head}=fresh;
+    const args={p_id:fresh.id,p_expected:0,p_head:head,p_log_count:log.length,p_from_page:0,p_pages:[log],p_mutation:crypto.randomUUID()};
+    const bad=await a.client.rpc('npsc_save_character',{...args,p_pages:[]});assert.equal(bad.error.code,'22023');
+    assert.equal((await a.client.rpc('npsc_load_character',{p_id:fresh.id})).data,null);
+    const first=await a.client.rpc('npsc_save_character',args),retry=await a.client.rpc('npsc_save_character',args);
+    assert.equal(first.error,null);assert.deepEqual(retry.data,first.data);
+    const invalid=await a.client.rpc('npsc_save_character',{...args,p_expected:1,p_mutation:crypto.randomUUID(),p_ui_only:null});
+    assert.equal(invalid.error.code,'22023');assert.equal((await a.client.rpc('npsc_load_character',{p_id:fresh.id})).data.revision,1);
+  });
+  await t.test('a switched account invalidates every old store before another write',async()=>{
+    const scoped=account(alice),store=await openCloudGameStore(scoped,{storage:memory()}),record=await store.select(state.id);
+    scoped.user={id:bob};await assert.rejects(store.save(record),/계정이 바뀌었어/);await assert.rejects(store.exportSlot(record.id),/계정이 바뀌었어/);
+    assert.equal((await other.refresh()).length,0);
+  });
+  await t.test('lost network responses preserve a backup and can be recovered from the committed server revision',async()=>{
+    const target=account(alice),store=await openCloudGameStore(target,{storage:memory()}),record=await store.select(state.id);
+    const send=target.client.rpc;target.client.rpc=async(name,args)=>{const result=await send(name,args);if(name==='npsc_save_character' && !result.error)throw new TypeError('connection dropped');return result;};
+    const revision=record.revision;record.ui.draft='응답을 못 받은 저장';
+    await assert.rejects(store.saveUI(record,record.ui),failure=>Boolean(failure.recoveryBackup));assert.equal(record.revision,revision);
+    target.client.rpc=send;const committed=await store.select(record.id);assert.equal(committed.revision,revision+1);assert.equal(committed.ui.draft,'응답을 못 받은 저장');
+  });
+});
+
+test('public configuration refuses secret keys, malformed URLs and partially configured deployments',()=>{
+  assert.equal(checkAccountConfig({}),null);
+  assert.equal(checkAccountConfig({url:'https://game.supabase.co',publishableKey:'sb_publishable_1234567890'}).url,'https://game.supabase.co');
+  for(const value of [{url:'https://game.supabase.co'},{url:'http://game.supabase.co',publishableKey:'sb_publishable_1234567890'},
+    {url:'https://game.supabase.co',publishableKey:'sb_secret_1234567890'},
+    {url:'https://evil.example',publishableKey:'sb_publishable_1234567890'}])assert.throws(()=>checkAccountConfig(value));
+});
+
+test('shared browsers keep model keys and private request histories separate by account',()=>{
+  const local=memory(),one=scopedAccountStorage(local,alice),two=scopedAccountStorage(local,bob);
+  one.setItem('api-key','test-only-key');assert.equal(two.getItem('api-key'),null);assert.equal(one.getItem('api-key'),'test-only-key');
+  let owner=alice;const history=createAccountHistory({owner:()=>owner,storage:()=>local});
+  history.begin({turn:1,kind:'scene',playerName:'첫 계정'},{system:'개인 설정',prompt:'개인 이야기'},{provider:'openai',model:'test'});
+  owner=bob;assert.deepEqual(history.list(),[]);owner=alice;assert.equal(history.list().length,1);
+});
+
+test('account screens escape player content and expose usable sign-in, recovery and character controls',()=>{
+  const auth=accountView({mode:'signup',email:'<script>alert(1)</script>'});
+  assert.ok(auth.includes('autocomplete="new-password"'));assert.ok(auth.includes('minlength="12"'));assert.ok(!auth.includes('<script>'));
+  const view=accountView({user:{id:alice,email:'one@example.test'},records:[{id:'one',name:'<민하>',place:'town',turn:5,revision:1,updatedAt:new Date().toISOString()}],localRecords:[]});
+  assert.ok(view.includes('&lt;민하&gt;'));assert.ok(view.includes('data-act="account-select"'));assert.ok(view.includes('data-account-import'));
+  assert.ok(accountView({user:{email:'one@example.test'},recovery:true}).includes('data-mode="password"'));
+  const disconnected=accountView({user:{email:'one@example.test'},connected:false});
+  assert.match(disconnected,/data-act="account-create" disabled/);assert.match(disconnected,/data-account-import[^>]+disabled/);
+});

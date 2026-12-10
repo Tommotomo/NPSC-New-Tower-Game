@@ -8,6 +8,7 @@
     "dev": "node scripts/preview.mjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "esbuild": "0.27.3",
     "fake-indexeddb": "6.2.8",
     "wrangler": "4.92.0"
@@ -16,5 +17,8 @@
     "miniflare": {
       "sharp": "0.35.4"
     }
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
   }
 }

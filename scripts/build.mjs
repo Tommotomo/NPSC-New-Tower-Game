@@ -2,6 +2,8 @@ import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {versionClient} from './version-client.mjs';
+import {buildAccountConfig} from './account-build-config.mjs';
+const account=buildAccountConfig();
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const dist = join(root,'dist');
@@ -10,7 +12,7 @@ const server = join(dist,'server');
 const metadata = join(dist,'.openai');
 const publicEntries = [
   'index.html','field-preview.html','design-system.html','combat-preview.html','combat-preview-frame.html','game-app.js',
-  'game','ui','assets','downloads',
+  'game','ui','assets','downloads',...(account ? ['access-worker.js'] : []),
 ];
 const manifest = JSON.parse(await readFile(join(root,'.openai/hosting.json'),'utf8'));
 if (manifest.static || manifest.d1 !== 'DB') throw new Error('The game Worker requires the DB binding.');
@@ -20,6 +22,7 @@ for (const target of [client,server,metadata]) {
   await mkdir(target,{recursive:true});
 }
 for (const name of publicEntries) await cp(join(dist,name),join(client,name),{recursive:true});
+await writeFile(join(client,'game/account-config.js'),'export const accountConfig=Object.freeze('+JSON.stringify(account || {url:'',publishableKey:''})+');\n');
 await versionClient(client);
 for (const file of await readdir(join(root,'server'),{withFileTypes:true})) {
   if (file.isFile() && /\.m?js$/u.test(file.name)) {

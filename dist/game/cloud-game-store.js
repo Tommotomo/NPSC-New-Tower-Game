@@ -1,0 +1,123 @@
+import {restoreRecord,validateRecord,validateUI} from './engine.js';
+import {exportGameBackup,importGameBackup} from './save-backup.js';
+
+const PAGE_SIZE=48;
+const summary=state=>({id:state.id,name:state.player.name,place:state.place,turn:state.turn,revision:state.revision,updatedAt:state.updatedAt});
+const conflict=()=>Object.assign(Error('다른 기기에서 더 최근 기록을 저장했어. 현재 내용을 JSON으로 보관한 뒤 계정에서 최신 기록을 열어 줘.'),{code:'cloud_conflict'});
+function cloudError(error) {
+  if (error?.code==='40001') return conflict();
+  if (error?.code==='55P03') return Object.assign(Error('다른 기기에서 이 장면을 진행하고 있어. 장면이 끝난 뒤 최신 기록을 열어 줘.'),{code:'cloud_reply_busy'});
+  if (error?.code==='28000' || error?.code==='PGRST301' || error?.status===401) return Object.assign(Error('로그인이 만료됐어. 다시 로그인해 줘.'),{code:'login_required'});
+  if (error?.code==='PGRST202' || error?.code==='42P01') return Error('계정 저장소가 아직 준비되지 않았어. 운영자에게 알려 줘.');
+  if (error?.code==='22023') return Error('이 기록을 계정에 저장할 수 없어. JSON 백업으로 보관해 줘.');
+  return Object.assign(Error('계정에 저장하지 못했어. 연결을 확인해 줘. 이전 저장은 보존되어 있고, 현재 내용은 JSON으로 내려받을 수 있어.'),{code:'cloud_unavailable'});
+}
+
+// One store belongs to one signed-in account for its entire lifetime.
+export async function openCloudGameStore(account,{onStatus=()=>{},storage=globalThis.localStorage}={}) {
+  const owner=account.user?.id,client=account.client;
+  if (!owner) throw Error('먼저 로그인해 줘.');
+  const activeKey='npsc:account:active:'+owner;
+  const records=new Map(),snapshots=new Map(),leases=new Map();
+  let closed=false,status={phase:'saved',message:'계정에 저장됨'};
+  function guard() {if (closed || account.user?.id!==owner) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required'});}
+  const announce=(phase,message)=>{status={phase,message};onStatus(status);};
+  async function rpc(name,args) {
+    guard();
+    let result;
+    try {result=await client.rpc(name,args);} catch (error) {throw cloudError(error);}
+    guard();
+    if (result.error) throw cloudError(result.error);
+    return result.data;
+  }
+  function remember(state) {
+    records.set(state.id,summary(state));
+    const sealed=Math.floor(state.log.findIndex(entry=>entry.turn>=state.turn)/PAGE_SIZE);
+    const end=sealed<0 ? Math.floor(state.log.length/PAGE_SIZE) : sealed;
+    snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null});
+  }
+  async function read(id) {
+    const data=await rpc('npsc_load_character',{p_id:id});
+    if (!data) throw conflict();
+    const state=restoreRecord(data);
+    remember(state);return state;
+  }
+  const store={
+    cloud:true,owner,get status(){return status;},
+    list:()=>[...records.values()].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),
+    async refresh() {
+      const data=await rpc('npsc_list_characters',{});
+      if (!Array.isArray(data)) throw cloudError();
+      records.clear();for (const entry of data) records.set(entry.id,entry);
+      return store.list();
+    },
+    async load() {
+      let id;try {id=storage?.getItem(activeKey);} catch {}
+      return id && records.has(id) ? read(id) : null;
+    },
+    async select(id) {const state=await read(id);try {storage?.setItem(activeKey,id);} catch {}return state;},
+    async save(state,{changedLogIndex,uiOnly=false}={}) {
+      guard();validateRecord(state);
+      const stale=()=>{const error=conflict();error.recoveryBackup=exportGameBackup(state);announce('error',error.message);return error;};
+      const old=snapshots.get(state.id);
+      if (old && old.revision!==state.revision) throw stale();
+      if (!old && state.revision!==0) throw stale();
+      if (changedLogIndex!==undefined && (!Number.isSafeInteger(changedLogIndex) || changedLogIndex<0 || changedLogIndex>state.log.length || old && changedLogIndex>old.count)) throw stale();
+      const from=old ? changedLogIndex===undefined ? old.sealed : Math.min(old.sealed,Math.floor(changedLogIndex/PAGE_SIZE)) : 0;
+      if (from && old?.anchor!==state.log[from*PAGE_SIZE-1]?.id && from===old.sealed) throw stale();
+      const {log,...head}=state,pages=[];
+      if (!uiOnly) for (let i=from;i<Math.ceil(log.length/PAGE_SIZE);i++) pages.push(log.slice(i*PAGE_SIZE,(i+1)*PAGE_SIZE));
+      const args={p_id:state.id,p_expected:state.revision,p_head:uiOnly ? {ui:state.ui} : head,p_log_count:log.length,p_from_page:from,
+        p_pages:pages,p_mutation:crypto.randomUUID(),p_lease:leases.get(state.id) || null,p_ui_only:uiOnly};
+      announce('saving','계정에 저장 중…');
+      try {
+        const result=await rpc('npsc_save_character',args);
+        if (result?.revision!==state.revision+1 || typeof result.updatedAt!=='string') throw cloudError();
+        state.revision=result.revision;state.updatedAt=result.updatedAt;
+        remember(state);
+        try {storage?.setItem(activeKey,state.id);} catch {}
+        announce('saved','계정에 저장됨');
+      } catch (error) {
+        error.recoveryBackup=exportGameBackup(state);
+        announce('error',error.message);throw error;
+      }
+    },
+    async saveUI(state,ui) {
+      validateUI(ui);
+      const next={...state,ui};await store.save(next,{uiOnly:true});
+      Object.assign(state,{ui,revision:next.revision,updatedAt:next.updatedAt});
+    },
+    async exportSlot(id,{state}={}) {
+      guard();if (state && state.id!==id) throw conflict();
+      return exportGameBackup(state || await read(id));
+    },
+    async exportMigrationBackup(){return null;},
+    async importSlot(text) {const state=importGameBackup(text);await store.save(state);return state;},
+    async migrateSlot(text) {
+      const backup=JSON.parse(text);
+      if (backup.format!=='npsc-tower-save' || backup.version!==1) throw Error('게임에서 내보낸 백업을 골라 줘.');
+      const state=restoreRecord(backup.state);
+      // Preserve the original ID: it seeds world generation and visit schedules.
+      if (records.has(state.id) || snapshots.has(state.id)) throw Error('이미 계정으로 가져온 캐릭터야. 계정의 기록을 열어 줘.');
+      state.revision=0;
+      await store.save(state);return state;
+    },
+    async deleteSlot(id,{expectedRevision}={}) {
+      const revision=expectedRevision ?? records.get(id)?.revision;
+      if (!Number.isSafeInteger(revision)) throw conflict();
+      await rpc('npsc_delete_character',{p_id:id,p_expected:revision,p_mutation:crypto.randomUUID()});
+      records.delete(id);snapshots.delete(id);
+      try {if (storage?.getItem(activeKey)===id) storage.removeItem(activeKey);} catch {}
+    },
+    async reply(slot,id,work,completedRevision) {
+      if (leases.has(slot)) throw cloudError({code:'55P03'});
+      const old=snapshots.get(slot),lease=crypto.randomUUID();
+      await rpc('npsc_claim_reply',{p_id:slot,p_expected:completedRevision ?? old?.revision,p_reply_id:id,p_lease:lease,p_completed:completedRevision!==undefined});
+      leases.set(slot,lease);
+      try {return await work();}
+      finally {leases.delete(slot);await rpc('npsc_release_reply',{p_id:slot,p_lease:lease}).catch(()=>{});}
+    },
+    close(){closed=true;records.clear();snapshots.clear();leases.clear();},
+  };
+  await store.refresh();return store;
+}
