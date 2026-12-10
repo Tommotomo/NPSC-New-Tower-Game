@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {canCouple,COUPLE_CHANCE,COUPLE_RANGE,endCouple,startCouple,stepCouple,castEntries,facingOf,FACES,LAB_FLOOR,layoutForSize,newPerson,PET_CHANCE,pickLabTarget,pickPlace,planLabPath,relocate,spriteCell,stepPerson,TOGETHER_CHANCE,YARD_PLACES} from '../dist/ui/yard-people-core.js';
 import {pngDataSize,readYardSprite,validPlayerProfile,editedPlayerProfile,playerEdits,validYardSprite} from '../dist/game/player-profile.js';
-import {yardCast} from '../dist/game/yard.js';
+import {YARD_DROP_INS,yardCast,yardDropIns} from '../dist/game/yard.js';
+import {initialWorldClock} from '../dist/game/world-clock.js';
 
 const config=JSON.parse(readFileSync(new URL('../dist/assets/yard/character/characters.json',import.meta.url),'utf8'));
 const L5=config.layouts.dir5, L3=config.layouts.dir3;
@@ -25,7 +26,9 @@ test('NPC 통합 시트 목록: characters.json과 평상용 yard-sheets.js가 �
   }
   for (const sheet of Object.values(YARD_SHEETS)) assert.ok(sheet.head>=24 && sheet.head<=34,String(sheet.head));
   assert.equal(yardSheetOf('사현서').file,'npc-02.png');
-  assert.equal(yardSheetOf('마고'),null);
+  assert.equal(yardSheetOf('마고').file,'npc-r01.png');
+  assert.equal(yardSheetOf('도톰').file,'npc-r04.png');
+  assert.equal(yardSheetOf('윤가람'),null);
 });
 
 test('시트 규격은 새 16x32 통합 시트와 예전 64px 시트 둘이다',()=>{
@@ -68,6 +71,41 @@ test('동거인 설정과 프로필 스프라이트에 따라 나타나는 사�
   assert.equal(mine.src,sheet); assert.equal(mine.own,true);
   assert.equal(mate.src,'npc-02.png'); assert.equal(mate.own,false); assert.equal(mate.pose,null);
   assert.equal(mine.layout,null); assert.equal(mate.layout,'dir5');
+  // 잠시 들른 마고 · 도톰은 동거인 뒤에 나오고, 손님 표시가 붙는다. 동거인과 겹치면 한 번만.
+  assert.deepEqual(ids({player:true,sheet,mate:'사현서',visitors:['마고','도톰']}),['player','npc-02','npc-r01','npc-r04']);
+  assert.deepEqual(ids({player:false,sheet:null,mate:'마고',visitors:['마고']}),['npc-r01']);
+  assert.deepEqual(ids({player:false,sheet:null,mate:null,visitors:['그림 없는 사람']}),[]);
+  const guest=castEntries({visitors:['도톰']},list)[0];
+  assert.equal(guest.visitor,true); assert.equal(guest.src,'npc-r04.png');
+});
+
+test('마고와 도톰은 게임 날마다 정해진 시간에 가끔 뒤뜰에 들른다',()=>{
+  const clock=initialWorldClock(Date.parse('2026-03-01T00:00:00Z'));
+  const at=(id,day,hour,gate)=>({id,clock:{...clock,elapsedMinutes:(day+1)*1440+hour*60-8*60},player:{name:'갑'},
+    tower:{clearedFloors:[10],yard:{v:1,home:{mate:null,solo:false},...(gate ? {gate} : {})}}});
+  // 저장 기록 여러 개 × 날 여러 날 동안: 들르는 시간은 정해진 범위 안이고, 머무는 시간만큼 이어진다.
+  const seen={마고:0,도톰:0};
+  for (let id=1; id<=20; id++) for (let day=0; day<10; day++) {
+    const hours=Object.fromEntries(YARD_DROP_INS.map(v=>[v.name,[]]));
+    for (let hour=0; hour<24; hour++) for (const name of yardDropIns(at('s'+id,day,hour))) hours[name].push(hour);
+    for (const v of YARD_DROP_INS) {
+      const list=hours[v.name];
+      if (!list.length) continue;
+      seen[v.name]++;
+      assert.equal(list.length,v.stay);
+      assert.ok(list[0]>=v.hours[0] && list[0]<v.hours[1]);
+      assert.deepEqual(list,Array.from({length:v.stay},(_,i)=>list[0]+i));
+    }
+  }
+  assert.ok(seen.마고>20 && seen.마고<140,'마고가 들르는 날 '+seen.마고);
+  assert.ok(seen.도톰>20 && seen.도톰<140,'도톰이 들르는 날 '+seen.도톰);
+  // 평상 손님으로 와 있으면 뒤뜰에는 나오지 않는다.
+  let hit=null;
+  for (let id=1; id<=40 && !hit; id++) for (let hour=8; hour<20 && !hit; hour++) if (yardDropIns(at('p'+id,0,hour)).includes('마고')) hit=[id,hour];
+  assert.ok(hit);
+  assert.ok(!yardDropIns(at('p'+hit[0],0,hit[1],{guests:[{person:'마고',rare:true}]})).includes('마고'));
+  // 뒤뜰이 열리기 전에는 아무도 오지 않는다.
+  assert.deepEqual(yardDropIns({...at('s1',0,12),tower:{clearedFloors:[],yard:{v:1}}}),[]);
 });
 
 // 규격대로의 PNG 머리만 만든다(IHDR까지). 뒤의 내용은 크기 판정에 쓰이지 않는다.
@@ -111,12 +149,12 @@ test('프로필 편집에서 스프라이트를 넣고 빼면 저장 기록의 �
 test('뒤뜰에 나올 사람은 저장 기록의 내 스프라이트를 쓴다',()=>{
   const sprite=pngHead(384,448);
   const state=(player,home,floors=[10])=>({player,tower:{clearedFloors:floors,yard:{v:1,home}}});
-  assert.deepEqual(yardCast(state({name:'갑',yardSprite:sprite},{mate:'사현서',solo:false})),{player:true,sheet:sprite,mate:'사현서'});
+  assert.deepEqual(yardCast(state({name:'갑',yardSprite:sprite},{mate:'사현서',solo:false})),{player:true,sheet:sprite,mate:'사현서',visitors:[]});
   // 플레이어마다 저장 기록이 따로라, 스프라이트를 넣지 않은 기록의 내 캐릭터는 나오지 않는다.
-  assert.deepEqual(yardCast(state({name:'을'},{mate:'사현서',solo:false})),{player:false,sheet:null,mate:'사현서'});
-  assert.deepEqual(yardCast(state({name:'병',yardSprite:sprite},{mate:null,solo:false})),{player:false,sheet:sprite,mate:null});
-  assert.deepEqual(yardCast(state({name:'정',yardSprite:sprite},{mate:null,solo:true})),{player:true,sheet:sprite,mate:null});
-  assert.deepEqual(yardCast(state({name:'무',yardSprite:sprite},{mate:'사현서',solo:true},[])),{player:false,sheet:null,mate:null});
+  assert.deepEqual(yardCast(state({name:'을'},{mate:'사현서',solo:false})),{player:false,sheet:null,mate:'사현서',visitors:[]});
+  assert.deepEqual(yardCast(state({name:'병',yardSprite:sprite},{mate:null,solo:false})),{player:false,sheet:sprite,mate:null,visitors:[]});
+  assert.deepEqual(yardCast(state({name:'정',yardSprite:sprite},{mate:null,solo:true})),{player:true,sheet:sprite,mate:null,visitors:[]});
+  assert.deepEqual(yardCast(state({name:'무',yardSprite:sprite},{mate:'사현서',solo:true},[])),{player:false,sheet:null,mate:null,visitors:[]});
 });
 
 test('장소는 고양이 방·강아지 방·목장·연구실 가운데 하나다',()=>{

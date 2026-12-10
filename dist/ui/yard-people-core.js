@@ -80,7 +80,7 @@ export function pickPlace(rand=Math.random,except=null,others=[]) {
 }
 
 // 누가 뒤뜰에 나타나는지와 그 사람의 그림.
-// cast = {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null}, entries = characters.json의 characters(NPC).
+// cast = {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null, visitors:[이름]}, entries = characters.json의 characters(NPC).
 // 돌려주는 값: [{id, name, src, pose, layout}]. 내 캐릭터의 src는 프로필의 스프라이트, NPC의 src는 characters.json의 file이다.
 // layout은 등록된 시트 규격 이름이다(내 캐릭터는 null — 그림 크기로 알아낸다).
 export function castEntries(cast,entries=[]) {
@@ -89,6 +89,11 @@ export function castEntries(cast,entries=[]) {
   if (cast?.mate) {
     const entry=entries.find(item=>item.id!=='preset' && item.name===cast.mate);
     if (entry) list.push({id:entry.id,name:entry.name,src:entry.file,pose:entry.pose || null,layout:entry.layout || null,own:false});
+  }
+  // 잠시 들른 비고정 NPC(마고 · 도톰). 동거인과 같은 사람이면 한 번만 나온다.
+  for (const name of Array.isArray(cast?.visitors) ? cast.visitors : []) {
+    const entry=entries.find(item=>item.id!=='preset' && item.name===name);
+    if (entry && !list.some(item=>item.id===entry.id)) list.push({id:entry.id,name:entry.name,src:entry.file,pose:entry.pose || null,layout:entry.layout || null,own:false,visitor:true});
   }
   return list;
 }

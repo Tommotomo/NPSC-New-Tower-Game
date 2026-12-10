@@ -325,6 +325,20 @@
       "layout": "dir5"
     },
     {
+      "id": "npc-r01",
+      "name": "마고",
+      "file": "npc-r01.png",
+      "pose": null,
+      "layout": "dir5"
+    },
+    {
+      "id": "npc-r04",
+      "name": "도톰",
+      "file": "npc-r04.png",
+      "pose": null,
+      "layout": "dir5"
+    },
+    {
       "id": "preset",
       "name": "기본 몸",
       "file": "preset.png",

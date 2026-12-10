@@ -30,6 +30,8 @@ export const YARD_SHEETS = Object.freeze({
   '모세':{file:'npc-25.png',head:27},
   '미리암':{file:'npc-26.png',head:27},
   '카인':{file:'npc-27.png',head:29},
+  '마고':{file:'npc-r01.png',head:28},
+  '도톰':{file:'npc-r04.png',head:27},
 });
 export function yardSheetOf(name) {
   return Object.hasOwn(YARD_SHEETS, name) ? YARD_SHEETS[name] : null;

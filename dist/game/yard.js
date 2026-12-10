@@ -11,7 +11,7 @@
 // 창의 버튼은 턴과 게임 시간을 쓰지 않는다. 탑 밖(0층과 도시)에서만 돌본다.
 import {GARDEN_CROPS,gardenCropBySeed,SEASON_MINUTES,WATER_MINUTES,YARD_EXPAND_BASE,YARD_EXPAND_LEVEL,YARD_EXPAND_STEP,YARD_LAB_FLOOR,YARD_MAX_PLOTS,YARD_PLOTS,zoneSeed} from './yard-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
-import {backyardDay,backyardMinutes} from './world-clock.js';
+import {backyardDay,backyardMinutes,worldTime} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {getCharacterLevel} from './character-progression.js';
 import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
@@ -119,9 +119,30 @@ export function setSoloWalk(state,on) {
 // 뒤뜰 맵에 나타날 사람. 동거인을 정했거나 혼자 돌아다니기를 켰으면 내 캐릭터가 나온다.
 // 내 캐릭터 그림은 프로필 편집의 「뒤뜰 스프라이트」(player.yardSprite)다. 없으면 내 캐릭터는 나오지 않는다.
 export function yardCast(state) {
-  if (!yardOpen(state)) return {player:false,sheet:null,mate:null};
+  if (!yardOpen(state)) return {player:false,sheet:null,mate:null,visitors:[]};
   const home=yardHome(state), sheet=typeof state.player?.yardSprite==='string' && state.player.yardSprite ? state.player.yardSprite : null;
-  return {player:Boolean(sheet) && (Boolean(home.mate) || home.solo),sheet,mate:home.mate};
+  return {player:Boolean(sheet) && (Boolean(home.mate) || home.solo),sheet,mate:home.mate,visitors:yardDropIns(state).filter(name=>name!==home.mate)};
+}
+
+// 비고정 NPC: 탑을 떠도는 상인 마고(고양이 수인)와 도톰(햄스터)이 가끔 뒤뜰에 들러 잠시 돌아다닌다.
+// 게임 날마다 저장 기록별로 정해진다(다시 열어도 같다). 들르는 날이면 hours 범위 안 어느 정시에 와서 stay시간 머문다.
+// 같은 시간에 평상 손님으로 와 있으면 뒤뜰에는 나오지 않는다(한 사람이 두 곳에 있지 않게).
+export const YARD_DROP_INS = Object.freeze([
+  Object.freeze({name:'마고',rate:0.4,hours:[9,17],stay:3}),
+  Object.freeze({name:'도톰',rate:0.4,hours:[8,16],stay:3}),
+]);
+export function yardDropIns(state) {
+  if (!yardOpen(state) || !state?.clock) return [];
+  let now;
+  try { now=worldTime(state); } catch { return []; }
+  if (!Number.isFinite(now?.day) || !Number.isFinite(now?.hour)) return [];
+  const atPorch=new Set((state.tower?.yard?.gate?.guests || []).map(guest=>guest?.person));
+  return YARD_DROP_INS.filter(({name,rate,hours:[from,to],stay})=>{
+    const seed=String(state.id)+'/yard-drop-in/'+now.day+'/'+name;
+    if (hashSeed(seed)/4294967296>=rate) return false;
+    const start=from+hashSeed(seed+'/hour')%(to-from);
+    return now.hour>=start && now.hour<start+stay && !atPorch.has(name);
+  }).map(({name})=>name);
 }
 
 // ------------------------------------------------------------------ 조회

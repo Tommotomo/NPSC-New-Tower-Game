@@ -387,7 +387,9 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     }
     // 같은 맵에서 두 사람이 마주치면(가까워지면) 마주 보기나 나란히 걷기를 한다.
     if (geo && !still) {
-      const here=[...people.values()].filter(p=>p.place===geo.place && p.geo===geo.key && elements.has(p.id));
+      // 잠시 들른 손님(마고 · 도톰)은 마주 보기·나란히 걷기를 하지 않는다.
+      const guests=new Set(cast.filter(entry=>entry.visitor).map(entry=>entry.id));
+      const here=[...people.values()].filter(p=>p.place===geo.place && p.geo===geo.key && elements.has(p.id) && !guests.has(p.id));
       if (here.length>=2 && canCouple(here[0],here[1])) startCouple(here[0],here[1],{geo});
     }
   };
