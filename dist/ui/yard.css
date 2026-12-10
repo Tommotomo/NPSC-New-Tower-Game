@@ -931,10 +931,10 @@ html[data-theme="day"] .yard-window {
 .gate-mob.is-walk i { animation:gate-side .45s steps(3) infinite; transform:scaleX(var(--fl, 1)); }
 @keyframes gate-walk { from { transform:translate(var(--dx, 0), var(--dy, 0)); } to { transform:none; } }
 @keyframes gate-side { from { background-position:0 -40px; } to { background-position:-87px -40px; } }
-/* 뒤뜰 통합 시트가 있는 손님(16x32, 48px 칸 1배): 대기 0.42/0.17/0.34/0.17초, 걸어 들어올 때는 옆 걷기 0.15초씩 */
-.gate-npc { position:absolute; width:48px; height:48px; z-index:24; padding:0; border:0; background:none; cursor:pointer; }
+/* 뒤뜰 통합 시트가 있는 손님(16x32 시트를 2배, 96px 칸): 대기 0.42/0.17/0.34/0.17초, 걸어 들어올 때는 옆 걷기 0.15초씩 */
+.gate-npc { position:absolute; width:96px; height:96px; z-index:24; padding:0; border:0; background:none; cursor:pointer; }
 .gate-npc i {
-  position:absolute; inset:0; background-repeat:no-repeat; background-size:192px 720px; background-position:0 var(--iy, 0);
+  position:absolute; inset:0; background-repeat:no-repeat; background-size:384px 1440px; background-position:0 var(--iy, 0);
   image-rendering:pixelated; pointer-events:none; transform:scaleX(var(--fl, 1));
   animation:gate-npc-idle 1.1s step-end infinite;
 }
@@ -942,14 +942,15 @@ html[data-theme="day"] .yard-window {
 .gate-npc.is-walk i { animation:gate-npc-walk .6s steps(4) 0s 2.67, gate-npc-idle 1.1s step-end 1.6s infinite; }
 @keyframes gate-npc-idle {
   0% { background-position:0 var(--iy, 0); }
-  38.2% { background-position:-48px var(--iy, 0); }
-  53.6% { background-position:-96px var(--iy, 0); }
-  84.5%, 100% { background-position:-144px var(--iy, 0); }
+  38.2% { background-position:-96px var(--iy, 0); }
+  53.6% { background-position:-192px var(--iy, 0); }
+  84.5%, 100% { background-position:-288px var(--iy, 0); }
 }
 @keyframes gate-npc-walk {
   from { background-position:0 var(--wy, 0); transform:scaleX(var(--wf, 1)); }
-  to { background-position:-192px var(--wy, 0); transform:scaleX(var(--wf, 1)); }
+  to { background-position:-384px var(--wy, 0); transform:scaleX(var(--wf, 1)); }
 }
+
 .gate-glow { position:absolute; border-radius:50%; mix-blend-mode:screen; pointer-events:none; background:radial-gradient(circle, rgba(255,207,122,.55), rgba(255,207,122,0) 68%); }
 .gate-wx { position:absolute; inset:0; pointer-events:none; image-rendering:pixelated; }
 .gate-wx.is-rain { background:url('../assets/yard/weather/rain.png') 0 0/171px 213px; animation:gate-rain .5s steps(71) infinite; }

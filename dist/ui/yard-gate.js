@@ -25,10 +25,10 @@ const SEATS = Object.freeze({
 const GATE_POS = {x:100, y:90};
 const NOTE_GUEST_SLOTS = ['G', 'L', 'R'];
 const MOB = {w:29, h:40};
-// 뒤뜰 통합 시트가 있는 손님(yard-sheets.js)은 그 시트를 1배로 쓴다: 48px 칸, 발끝 = 칸 아래 가운데.
+// 뒤뜰 통합 시트가 있는 손님(yard-sheets.js)은 그 시트를 2배로 쓴다(멍냥이 방 · 목장과 같은 배율): 48px 칸 → 96px, 발끝 = 칸 아래 가운데.
 // 줄: 대기 0~4 · 걷기 5~9(정면 · 정면 비스듬 · 옆 · 뒤 비스듬 · 뒤), 비스듬 · 옆은 오른쪽을 본다.
 // 앉은 그림이 없어 방석 자리에서는 찻상 쪽을 보고 정면 비스듬 대기를 한다(왼쪽 방석은 오른쪽, 오른쪽 방석은 왼쪽).
-const SHEET = {cell:48, idleRow:{down:0, downSide:1}, walkRow:7};
+const SHEET = {cell:96, idleRow:{down:0, downSide:1}, walkRow:7};
 // 기분 → 말풍선 아이콘 [파일, w, h] · 앉은 표정 칸(row 3)
 const MOOD_IC = Object.freeze({
   heart:['icon-love', 9, 8],
@@ -228,7 +228,7 @@ function porchStage(view, sel) {
         style+=`;--dx:${dx}px;--dy:${dy}px;--wf:${dx<0 ? 1 : -1}`;
       }
       mobHtml=`<button type="button" class="gate-npc${a.walk ? ' is-walk' : ''}" data-act="${a.act}" data-id="${h(a.person)}" style="${style}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-image:url('${YARD_SHEET_DIR}${h(sheet.file)}')"></i></button>`;
-      head=p.y-sheet.head;
+      head=p.y-sheet.head*2;
     } else {
       const col=p.sit ? (MOOD_SIT[a.mood] ?? 1) : 0;
       const row=p.sit ? 3 : 0;
