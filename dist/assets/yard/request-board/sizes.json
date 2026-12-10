@@ -1,0 +1,66 @@
+{
+  "board": {
+    "width": 588,
+    "height": 214
+  },
+  "paper-lined": {
+    "width": 112,
+    "height": 129
+  },
+  "paper-floral": {
+    "width": 112,
+    "height": 129
+  },
+  "paper-sticky": {
+    "width": 102,
+    "height": 96
+  },
+  "paper-postcard": {
+    "width": 124,
+    "height": 99
+  },
+  "paper-torn": {
+    "width": 110,
+    "height": 112
+  },
+  "paper-folded": {
+    "width": 116,
+    "height": 120
+  },
+  "book": {
+    "width": 48,
+    "height": 32
+  },
+  "leaf": {
+    "width": 26,
+    "height": 28
+  },
+  "cup": {
+    "width": 30,
+    "height": 33
+  },
+  "bird": {
+    "width": 32,
+    "height": 26
+  },
+  "star": {
+    "width": 24,
+    "height": 23
+  },
+  "paw": {
+    "width": 28,
+    "height": 25
+  },
+  "clover": {
+    "width": 26,
+    "height": 31
+  },
+  "moon": {
+    "width": 28,
+    "height": 29
+  },
+  "ribbon": {
+    "width": 28,
+    "height": 24
+  }
+}

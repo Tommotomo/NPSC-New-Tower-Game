@@ -894,16 +894,16 @@ html[data-theme="day"] .yard-window {
 
 /* 틀: 2열(554 | 588) + 아래 한 줄. 창이 좁으면 한 열 */
 .yard-gate { gap:0; }
-.gate-layout { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px 16px; align-items:stretch; }
+.gate-layout { --gate-top-height:214px; display:grid; grid-template-columns:minmax(0, 1fr); gap:12px 16px; align-items:stretch; }
 .gate-col { display:flex; flex-direction:column; gap:12px; min-width:0; }
 .gate-bonds-grid { display:grid; grid-template-columns:minmax(0, 1fr); gap:16px; }
-@container (min-width: 900px) {
+@container (min-width: 1158px) {
   .gate-layout { grid-template-columns:554px minmax(0, 1fr); }
   .gate-bonds-grid { grid-template-columns:541px minmax(0, 1fr); }
 }
 
 /* 왼쪽 위: 평상 장면 (554×214 = 그림 552×212 + 테두리) */
-.gate-scene { flex:none; width:100%; max-width:554px; height:214px; box-sizing:border-box; display:flex; justify-content:center; overflow:hidden; border:1px solid var(--pet-ln); background:var(--pet-deep); }
+.gate-scene { flex:none; width:100%; max-width:554px; height:var(--gate-top-height, 214px); box-sizing:border-box; display:flex; justify-content:center; overflow:hidden; border:1px solid var(--pet-ln); background:var(--pet-deep); }
 .gate-stage {
   position:relative; flex:none; width:552px; height:212px; overflow:hidden;
   background-color:#7ea149; image-rendering:pixelated;
@@ -972,10 +972,15 @@ html[data-theme="day"] .yard-window {
   font-size:12px; line-height:16px; color:#C9BBA5; background:rgba(18, 14, 11, .82); pointer-events:none;
 }
 
-/* 오른쪽 위: 코르크판 그림(588×214, 나무 테 포함) 위에 쪽지 세 자리 */
-.gate-cork { flex:none; height:234px; display:flex; justify-content:center; overflow:hidden; }
-/* 코르크판 196×78을 정확히 3배. 쪽지 · 스티커도 3배 그대로(돌리거나 늘리지 않음) */
-.gate-cork-board { position:relative; flex:none; width:588px; height:234px; background-size:588px 234px; background-repeat:no-repeat; image-rendering:pixelated; }
+/* 원본을 최종 표시 크기로 재추출한 요청함. 맵과 같은 214px 높이, 그림은 1:1. */
+.gate-cork { flex:none; min-height:var(--gate-top-height, 214px); overflow-x:auto; overflow-y:hidden; }
+.gate-cork-board { position:relative; width:588px; height:var(--gate-top-height, 214px); margin-inline:auto; background:url('../assets/yard/request-board/board.png') 0 0/588px 214px no-repeat; image-rendering:pixelated; }
+.gate-cork-title { position:absolute; top:5px; left:234px; width:120px; margin:0; color:#2B1A0D !important; font:700 15px/18px var(--d3-ui, sans-serif) !important; text-align:center; }
+.gate-cork-count { position:absolute; right:25px; bottom:17px; color:#472e1a; font-size:11px; line-height:14px; font-weight:700; }
+.gate-board-decor { position:absolute; image-rendering:pixelated; pointer-events:none; }
+.gate-board-decor.is-bird { top:9px; right:35px; }
+.gate-board-decor.is-star { top:29px; left:378px; }
+.gate-board-decor.is-book { bottom:22px; left:35px; }
 
 /* 쪽지 종이 무늬 (코르크판 카드 24px 줄 · 펼친 쪽지 30px 줄) */
 .yard-gate [data-paper="notebook"] { background:repeating-linear-gradient(#F6EFE0 0 23px, #D9CDB4 23px 24px); }
@@ -993,15 +998,19 @@ html[data-theme="day"] .yard-window {
 }
 .gate-pin-card[aria-pressed="true"] { outline:2px solid var(--pet-em); outline-offset:3px; z-index:3; }
 .gate-pin-card:focus-visible { outline:2px solid var(--pet-em); outline-offset:3px; }
-.gate-pin-text { position:absolute; inset:12px 2px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center; }
-.gate-pin-from { font-size:14px; line-height:18px; font-weight:700; color:#2B1A0D; white-space:nowrap; }
+.gate-pin-card:hover { filter:brightness(1.03); }
+.gate-pin-text { position:absolute; inset:18px 7px 13px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; text-align:center; pointer-events:none; }
+.gate-pin-from { font-size:16px; line-height:21px; font-weight:700; color:#2B1A0D; white-space:nowrap; }
 .gate-pin-when { font-size:11px; line-height:14px; color:#5A4030; white-space:nowrap; }
 .gate-pin-card.is-ready .gate-pin-when { color:#2F6B3A; font-weight:700; }
+.gate-pin-badge { padding:1px 4px; background:#f7f0d9; color:#375238; border:1px solid #657957; font-size:10px; line-height:12px; }
 .gate-sticker { position:absolute; image-rendering:pixelated; pointer-events:none; }
 .gate-pin-empty {
-  position:absolute; top:48px; width:78px; height:108px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-  border:2px dashed rgba(70, 44, 24, .5); font-size:11px; line-height:14px; color:#3E2716; text-align:center;
+  position:absolute; width:102px; height:96px; box-sizing:border-box; padding-top:9px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  background:url('../assets/yard/request-board/paper-sticky.png') 0 0/102px 96px no-repeat; font-size:11px; line-height:14px; color:#3E2716; text-align:center;
 }
+.gate-pin-empty b { font-size:14px; line-height:18px; }
+.gate-pin-empty .gate-sticker { right:-5px; bottom:-3px; }
 .gate-stamp {
   position:absolute; right:6px; top:14px; z-index:2; padding:0 5px; border:2px solid #B3261E; color:#B3261E;
   background:rgba(255, 250, 240, .85); font-size:12px; line-height:16px; font-weight:700; transform:rotate(-11deg); pointer-events:none;

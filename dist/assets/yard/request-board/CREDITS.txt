@@ -1,0 +1,16 @@
+요청함 UI 에셋
+
+사용자가 제공한 원본:
+- Gemini_Generated_Image_u7b56iu7b56iu7b5.png (2336x1752)
+- Gemini_Generated_Image_ttgh0lttgh0lttgh.png (2336x1752)
+
+원본 시트에서 직접 재단, 마젠타 배경 제거 후 최종 표시 크기로 한 번만 축소.
+기존 196x78 보드나 26x36 종이를 확대하지 않는다.
+생성 절차: scripts/prepare-request-board.ps1 -BoardSheet <원본1> -NoteSheet <원본2>
+sizes.json의 크기와 CSS 표시 크기를 동일하게 유지한다.
+종이의 기울기는 원본 그림에 포함되어 있으며 CSS 회전을 사용하지 않는다.
+
+인물별 종이는 기존 GATE_NOTES_28의 paper 설정을 따른다.
+notebook: 줄노트 / minutes: 꽃무늬 / timetable: 노란 메모
+patrol: 엽서 / kraft: 낡은 메모 / cloth: 접힌 종이
+출처가 찻자리(src=tea)여도 이 설정을 유지한다.

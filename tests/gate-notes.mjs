@@ -375,13 +375,13 @@ test('평상 장식 4칸 · 다과 3자리(가방 차감 · 5개 상한 · 치�
   validateRecord(s);
 });
 
-test('평상 쪽지: 새 코르크판(3배) 위 이름 · 시간만, 답례 스티커, 오른쪽 펼친 쪽지 전문', () => {
+test('평상 요청함: 이름 · 시간 · 답례 표시, 오른쪽 펼친 쪽지 전문', () => {
   const s=makeState({cleared:22, known:['단우주']});
   settleGateNotes(s);
   const view=gateNotesView(s);
   assert.ok(view.notes.length >= 1);
   const html=gateView(s);
-  assert.match(html, /gate-board\.png/);
+  assert.match(html, /class="gate-cork-title">요청함<\/h3>/);
   assert.match(html, /class="gate-pin-card[^"]*"/);
   assert.match(html, /class="gate-pin-from">단우주<\/strong>/);
   assert.match(html, /class="gate-pin-when">오늘 06:00<\/span>/);
@@ -391,7 +391,7 @@ test('평상 쪽지: 새 코르크판(3배) 위 이름 · 시간만, 답례 스�
   assert.match(html, /aria-label="방명록 · 인연 · 일지"/);
   assert.doesNotMatch(html, /yard-pet-subtab/);
 
-  // 답례가 온 쪽지에는 스티커가 붙는다
+  // 모든 종이에 장식이 있어도 답례 상태를 글자로 구분할 수 있다.
   const note=s.tower.yard.gate.board[0];
   const teaId=kitchenDishById.get('kitchen.barley-tea').itemIds[0];
   s.items[teaId]=1;
@@ -399,8 +399,31 @@ test('평상 쪽지: 새 코르크판(3배) 위 이름 · 시간만, 답례 스�
   later(s, nextGateMorningAt(s) - s.clock.elapsedMinutes);
   settleGateNotes(s);
   const replyHtml=gateView(s);
-  assert.match(replyHtml, /class="gate-sticker" src="\.\/assets\/yard\/gate-stickers\//);
+  assert.match(replyHtml, /class="gate-sticker" src="\.\/assets\/yard\/request-board\//);
+  assert.match(replyHtml, /class="gate-pin-badge">답례 도착<\/span>/);
   validateRecord(s);
+});
+
+test('인물별 종이는 찻자리에서 남긴 부탁과 답례에도 동일하고, 여섯 성격별 종이를 유지한다', () => {
+  const s=makeState();
+  settleGateNotes(s);
+  const papers=new Set();
+  for (const entry of GATE_NOTES_28) {
+    const note={id:'paper-check', from:entry.person, kind:'first', paper:entry.paper,
+      cat:entry.category, qty:entry.qty, postedAt:0, postedSlot:0, cold:false};
+    s.tower.yard.gate.board=[note];
+    const image=html=>html.match(/class="gate-pin-card[\s\S]*?background-image:url\('([^']+)'\)/)?.[1];
+    const ordinary=image(gateView(s));
+    assert.ok(ordinary, entry.person);
+    papers.add(ordinary);
+    note.src='tea';
+    const teaHtml=gateView(s);
+    assert.equal(image(teaHtml), ordinary, `${entry.person}: 찻자리 출처가 종이를 덮어쓰면 안 됨`);
+    assert.ok(teaHtml.includes(`data-note-paper="${entry.paper}"`));
+    note.kind='reply';
+    assert.equal(image(gateView(s)), ordinary, `${entry.person}: 답례에도 같은 종이`);
+  }
+  assert.equal(papers.size, 6);
 });
 
 test('찻자리 끌림: 다과 · 장식 · 밤 불빛에 따라 방문 확률이 달라진다', () => {
@@ -582,7 +605,8 @@ test('찻자리 2단계: 다과 나누기 · 짧은 부탁 · 차 마시며 대�
   const teaNote=s.tower.yard.gate.board.find(n=>n.from==='편도아' && n.src==='tea');
   assert.ok(teaNote, '처음 온 찻자리 손님이 떠나며 접힌 쪽지를 남긴다');
   const noteHtml=gateView(s, {pick:{kind:'note', id:teaNote.id}});
-  assert.match(noteHtml, /gate-papers\/paper-folded\.png/);
+  assert.match(noteHtml, /data-note-paper="cloth"/);
+  assert.match(noteHtml, /request-board\/paper-folded\.png/);
   validateRecord(s);
 });
 

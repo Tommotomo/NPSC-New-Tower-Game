@@ -1,6 +1,6 @@
 // 뒤뜰 7번째 갈피 「평상」 화면 (찻자리 2차 · 12월 10일).
-// [상태 띠] → [왼쪽: 평상 552×212 + 찻상 · 평상 차림 패널 | 오른쪽: 코르크판 588×234 + 손님/흔적/펼친 쪽지 패널] → [아래: 방명록 · 인연 · 일지]
-// 평상 장면은 1배(552×212), 코르크판은 3배(588×234). 픽셀 그림은 비정수 배율 확대/축소 · 회전을 하지 않는다.
+// [상태 띠] → [왼쪽: 평상 552×212 + 찻상 · 평상 차림 패널 | 오른쪽: 요청함 588×214 + 손님/흔적/펼친 쪽지 패널] → [아래: 방명록 · 인연 · 일지]
+// 요청함은 제공 원본에서 최종 표시 크기로 추출한 그림을 1배로 쓴다. 종이의 기울기는 원본에 포함되어 있다.
 // 화면 글자는 페이퍼로지, 인물이 쓴 쪽지 글만 손글씨(강원교육현옥샘).
 import {escapeHTML as h} from './shared.js';
 import {
@@ -17,6 +17,7 @@ import {PORCH_SEATS as SEATS} from './porch-people-core.js';
 import {backyardMinutes} from '../game/world-clock.js';
 
 const ART = './assets/yard/';
+const BOARD_ART = `${ART}request-board/`;
 // 평상 552×212 1배 좌표(바닥 가운데). F(담장 너머)는 y=46 아래를 잘라 상반신만 보인다.
 const NOTE_GUEST_SLOTS = ['G', 'L', 'R'];
 const MOB = {w:29, h:40};
@@ -36,16 +37,18 @@ const MOOD_IC = Object.freeze({
 const MOOD_SIT = Object.freeze({heart:0, note:1, dots:2, drop:3, bang:1, star:1});
 const SLOT_TIMES = ['06:00', '11:00', '17:00', '21:00'];
 
-// 코르크판 위 쪽지 세 자리: 판 1칸 기준 가운데 x, 위 y = 16 (화면은 정확히 3배)
-const PIN_SLOTS = [38, 98, 158];
-const BOARD_SCALE = 3;
-// 쪽지 종이(인물별 GATE_PAPERS) → 새 메모 그림 [파일, 폭, 높이] (그림에 압정이 그려져 있다)
+// 최종 화면 픽셀 좌표. 종이마다 원본 비율과 압정을 보존한다.
+const PIN_SLOTS = [{x:132,y:38}, {x:300,y:45}, {x:466,y:48}];
+// 인물별 GATE_PAPERS 설정 → [그림, 원본 표시 폭, 높이, 스티커, 폭, 높이].
+// 부탁/답례/찻자리 등 출처가 달라도 같은 인물은 같은 종이를 사용한다.
 const PAPER_ART = {
-  notebook:['paper-lined',26,36], minutes:['paper-floral',26,37], timetable:['paper-sticky',22,23],
-  patrol:['paper-postcard',28,23], kraft:['paper-torn',26,36], cloth:['paper-folded',26,36],
+  notebook:['paper-lined',112,129,'cup',30,33],
+  minutes:['paper-floral',112,129,'ribbon',28,24],
+  timetable:['paper-sticky',102,96,'star',24,23],
+  patrol:['paper-postcard',124,99,'leaf',26,28],
+  kraft:['paper-torn',110,112,'cup',30,33],
+  cloth:['paper-folded',116,120,'paw',28,25],
 };
-const FOLDED_PAPER = ['paper-folded', 26, 36];
-const STICKERS = [['leaf',11,13],['cup',13,10],['bird',13,11],['star',12,12],['paw',12,11],['clover',10,12],['moon',11,12],['ribbon',12,11]];
 
 // 시간대 · 날씨 색 보정 (오브젝트 층) — 행: R G B 계수 · 더할 값
 const GRADES = {
@@ -58,7 +61,6 @@ const GRADES = {
 const gradeFilters = ()=>`<svg class="gate-defs" width="0" height="0" aria-hidden="true" focusable="false">${Object.entries(GRADES).map(([k,m])=>
   `<filter id="gate-g-${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m.map(r=>`${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(' ')} 0 0 0 1 0"/></filter>`).join('')}</svg>`;
 const gradeStyle = k=>k ? ` style="filter:url(#gate-g-${k})"` : '';
-function hashNum(text) { let x=2166136261; for (const ch of String(text)) x=Math.imul(x ^ ch.codePointAt(0), 16777619); return x>>>0; }
 
 const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
 
@@ -276,21 +278,16 @@ function noteWhen(note, mDay) {
   return `${ago===0 ? '오늘' : ago===1 ? '어제' : ago+'일 전'} ${time}`;
 }
 
-// 판 위에는 이름과 시간만. 내용은 눌러서 펼친 쪽지에서 본다. 그림은 돌리거나 늘리지 않는다(3배 고정).
-function noteCard(note, sel, cx, mDay) {
+// 판 위에는 이름·시간과 답례 상태만. 내용은 기존 선택 동작으로 펼쳐 본다.
+function noteCard(note, sel, slot, mDay) {
   const active=sel.kind==='note' && sel.id===note.id;
-  const [file,pw,ph]=note.src==='tea' ? FOLDED_PAPER : (PAPER_ART[note.paper] || PAPER_ART.notebook);
-  const S=BOARD_SCALE;
-  let sticker='';
-  if (note.kind==='reply') {
-    const [name,sw,sh]=STICKERS[hashNum(note.from) % STICKERS.length];
-    const sx=pw<24 ? pw-3 : pw-sw+3;
-    sticker=`<img class="gate-sticker" src="${ART}gate-stickers/${name}.png" width="${sw*S}" height="${sh*S}" style="left:${sx*S}px;top:${(ph-sh+3)*S}px" alt="" draggable="false">`;
-  }
+  const paper=Object.hasOwn(PAPER_ART,note.paper) ? note.paper : 'notebook';
+  const [file,pw,ph,name,sw,sh]=PAPER_ART[paper];
+  const sticker=`<img class="gate-sticker" src="${BOARD_ART}${name}.png" width="${sw}" height="${sh}" style="left:${pw-sw+4}px;top:${ph-sh+4}px" alt="" draggable="false">`;
   const state=note.kind==='reply' ? '답례 도착' : note.boxed ? '쪽지함 접수' : note.canGive ? '지금 들어줄 수 있음' : '부탁';
-  return `<button type="button" class="gate-pin-card${note.canGive ? ' is-ready' : ''}" data-act="gate-pick-note" data-id="${h(note.id)}" aria-pressed="${active}" aria-label="${h(note.from)}의 쪽지 · ${h(state)}"
-    style="left:${(cx-Math.floor(pw/2))*S}px;top:${16*S}px;width:${pw*S}px;height:${ph*S}px;background-image:url('${ART}gate-papers/${file}.png')">
-    <span class="gate-pin-text"><strong class="gate-pin-from">${h(note.from)}</strong><span class="gate-pin-when">${h(noteWhen(note, mDay))}</span></span>
+  return `<button type="button" class="gate-pin-card${note.canGive ? ' is-ready' : ''}" data-note-paper="${paper}" data-act="gate-pick-note" data-id="${h(note.id)}" aria-pressed="${active}" aria-label="${h(note.from)}의 쪽지 · ${h(state)}"
+    style="left:${slot.x-Math.floor(pw/2)}px;top:${slot.y}px;width:${pw}px;height:${ph}px;background-image:url('${BOARD_ART}${file}.png')">
+    <span class="gate-pin-text"><strong class="gate-pin-from">${h(note.from)}</strong><span class="gate-pin-when">${h(noteWhen(note, mDay))}</span>${note.kind==='reply' ? '<span class="gate-pin-badge">답례 도착</span>' : ''}</span>
     ${sticker}
   </button>`;
 }
@@ -298,10 +295,17 @@ function noteCard(note, sel, cx, mDay) {
 function corkboard(view, sel) {
   const cards=view.notes.slice(0,3).map((note,i)=>noteCard(note, sel, PIN_SLOTS[i], view.morningDay));
   for (let i=cards.length; i<3; i++) {
-    cards.push(`<div class="gate-pin-empty" style="left:${(PIN_SLOTS[i]-13)*BOARD_SCALE}px" aria-hidden="true"><b>빈 자리</b><span>찻자리<br>손님 몫</span></div>`);
+    cards.push(`<div class="gate-pin-empty" style="left:${PIN_SLOTS[i].x-51}px;top:${PIN_SLOTS[i].y+7}px" aria-hidden="true"><b>빈 자리</b><span>손님 몫</span><img class="gate-sticker" src="${BOARD_ART}clover.png" width="26" height="31" alt="" draggable="false"></div>`);
   }
-  return `<section class="gate-cork" id="gate-cork" aria-label="코르크판">
-    <div class="gate-cork-board" style="background-image:url('${ART}gate-board.png')">${cards.join('')}</div>
+  return `<section class="gate-cork" id="gate-cork" aria-label="요청함">
+    <div class="gate-cork-board">
+      <h3 class="gate-cork-title">요청함</h3>
+      <img class="gate-board-decor is-bird" src="${BOARD_ART}bird.png" width="32" height="26" alt="" draggable="false">
+      <img class="gate-board-decor is-star" src="${BOARD_ART}star.png" width="24" height="23" alt="" draggable="false">
+      <img class="gate-board-decor is-book" src="${BOARD_ART}book.png" width="48" height="32" alt="" draggable="false">
+      ${cards.join('')}
+      <span class="gate-cork-count" aria-label="쪽지 ${Math.min(view.notes.length,3)}개, 최대 3개">${Math.min(view.notes.length,3)} / 3</span>
+    </div>
   </section>`;
 }
 
