@@ -1371,6 +1371,23 @@ html[data-theme="day"] .kit-gift-kind { color: #a63452; }
 .supply-choice :is(input,select) { min-height: 32px; color: inherit; background: var(--bg-input, var(--console-well)); border: 1px solid var(--field-line); font: inherit; }
 .supply-choice input:disabled { opacity: .5; }
 
+/* 평상 짐수레는 작은 상점 창에서도 물품과 구매 칸을 함께 보여 준다. */
+@container (max-width: 640px) {
+  html[data-skin="field"] .field-kit .kit-shop-split.kit-porch-market,
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-shop-split.kit-porch-market {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-skin="field"] .field-kit .kit-porch-market .kit-shop-shelf,
+  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-porch-market .kit-shop-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none;
+  }
+  html[data-skin="field"] .field-kit .kit-porch-market .kit-tile-bottom {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
 /* Responsive container queries */
 @container (max-width: 450px) {
   .field-kit .kit-page { padding: 10px; }

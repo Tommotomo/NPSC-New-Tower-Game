@@ -485,16 +485,16 @@ function fieldInquiry(state,words) {
   if (Object.values(placeById).some(place=>place.id!==state.place && words.includes(place.name))) return null;
   if (/(?:내|제|지금|현재).{0,9}(?:보유금|소지금|잔액|돈.{0,3}얼마)|(?:보유금|소지금|잔액).{0,6}얼마/u.test(words)) return '장부에 적힌 보유금은 '+formatMoney(state.field.coins)+'이다.';
   const local=/이\s*(?:층|곳|구역)|여기|현장/u.test(words);
-  if (placeById[state.place].towerFloor != null && /마고|방랑\s*상인|짐수레|물물교환/u.test(words)) {
-    const cart = magoScene(state);
+  if (/마고|방랑\s*상인|짐수레|물물교환/u.test(words) && (placeById[state.place].towerFloor != null || fieldView(state).mago?.porch)) {
+    const {mago} = fieldView(state);
+    const cart = mago?.porch ? {name:'마고',situation:'마고가 평상 대문 앞에 희귀 물품을 펼쳐 놓고 있다. 상점의 「마고의 짐수레」에서 구경할 수 있다.'} : magoScene(state);
     if (!cart?.name) return cart?.situation || '이 층에는 쐐기를 받친 상인의 짐수레가 보이지 않는다.';
     if (/교환|재료|재고|품목|가격|팔|파는|매물|얼마/u.test(words)) {
-      const {mago} = fieldView(state);
       const offers = mago.offers.map(item=>{
-        const barter = item.id === mago.requested.id ? '' : ' 또는 '+mago.requested.name+' '+item.barterCost+'개';
+        const barter = !mago.requested || item.id === mago.requested.id ? '' : ' 또는 '+mago.requested.name+' '+item.barterCost+'개';
         return item.name+' · 재고 '+item.stock+'개 · '+formatMoney(item.price)+barter;
       });
-      return '마고가 오늘 받는 재료는 '+mago.requested.name+'이다.\n'+offers.join('\n');
+      return (mago.porch ? '평상 방문 한정 물품이다. 상점의 「마고의 짐수레」에서 동화로 구매할 수 있다.' : '마고가 오늘 받는 재료는 '+mago.requested.name+'이다.')+'\n'+offers.join('\n');
     }
     return cart.situation;
   }

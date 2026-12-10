@@ -61,8 +61,12 @@ export function fieldPrompt(field,current,previousTurn,privateLookup) {
     shop:!privateLookup && field.atShop ? {merchant:field.merchant,...(localTrade ? {
       items:field.shop.map(item=>({name:item.name,price:item.price,category:item.category,subcategory:item.subcategory,
         ...(item.blocked ? {blocked:item.blocked} : {}),
-        ...(field.mago ? {stock:item.stock,barterCost:item.id===field.mago.requested.id ? null : item.barterCost} : {})})),
-      ...(field.mago ? {day:field.mago.day,requestedMaterial:field.mago.requested.name} : {}),
+        ...(field.mago ? {stock:item.stock,
+          ...(field.mago.requested ? {barterCost:item.id===field.mago.requested.id ? null : item.barterCost} : {}),
+          ...(item.gearTier ? {gearTier:item.gearTier,baseStats:item.baseStats} : {})} : {})})),
+      ...(field.mago ? {day:field.mago.dayLabel || field.mago.day,
+        ...(field.mago.requested ? {requestedMaterial:field.mago.requested.name} : {visitLimited:true,
+          instruction:'평상에 마고가 머무는 현재 시간대에만 살 수 있다. 각 물품 1개 한정이며 상점의 마고의 짐수레 탭에서 구매한다.'})} : {}),
       ...(townShops.length ? {gameDay:field.tradeDay,stores:townShops.filter(shop=>!shop.service && shop.name!==field.merchant).map(shop=>({
         name:shop.name,items:shop.offers.map(item=>({name:item.name,price:item.price,subcategory:item.subcategory,
           ...(item.daily ? {daily:true} : {})})),

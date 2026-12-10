@@ -457,7 +457,8 @@ function teaGuestPanel(view, gst, sel) {
       ${guestSwitcher(view, sel)}
       ${panelHead(`${h(gst.person)} · 귀한 손님`, '다과와 장식이 풍성할 때 가끔 들르는 떠돌이 상인', chip('귀한 손님','warn'))}
       <p class="gate-say">“${h(gst.ex)}”</p>
-      <p class="gate-text">마고는 호감 수치 없이 한 시간대 동안 대문 앞에 보따리를 펴 두고 쉬다 가. 다음 시간대가 되면 조용히 길을 떠나.</p>
+      <p class="gate-text">상점의 「마고의 짐수레」에서 명품·특주 장비와 상급 마력석을 살 수 있어. 각 물품은 1개 한정이고, 다음 시간대가 되면 마고가 길을 떠나.</p>
+      <div class="gate-acts"><button type="button" class="cat-btn is-primary" data-act="open-panel" data-id="field" data-field-tab="shop" data-shop-id="mago"${off}><span>마고의 짐수레 구경하기</span></button></div>
     </section>`;
   }
 
