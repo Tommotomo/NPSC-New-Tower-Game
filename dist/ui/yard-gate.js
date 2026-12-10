@@ -140,7 +140,7 @@ function statusBar(view) {
   return `<div class="yard-status yard-pet-status gate-status">
     <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${lead}</span></span>
     <span class="yard-status-gap"></span>
-    ${count('오늘 손님', `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="시간대가 바뀔 때 한 번 판정해. 판정 뒤 차림을 더 좋게 하면 이번 시간대에 차이만큼 한 번 더 판정해.">${view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
+    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="시간대가 바뀔 때 한 번 판정해. 판정 뒤 차림을 더 좋게 하면 이번 시간대에 차이만큼 한 번 더 판정해.">${view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
   </div>`;
 }
 

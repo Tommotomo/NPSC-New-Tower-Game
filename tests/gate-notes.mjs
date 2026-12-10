@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,validateRecord} from '../dist/game/engine.js';
+import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {castCanon} from '../dist/game/cast-canon-data.js';
 import {characterAffinities} from '../dist/game/affinity.js';
 import {nextGreetingDaysRemaining} from '../dist/game/mail.js';
@@ -10,7 +10,7 @@ import {kitchenDishById} from '../dist/game/kitchen-data.js';
 import {GARDEN_CROPS} from '../dist/game/yard-data.js';
 import {RANCH_PRODUCE_ITEMS} from '../dist/game/ranch-data.js';
 import {LAB_PROJECTS} from '../dist/game/lab-data.js';
-import {itemMatchesCategory} from '../dist/game/gate-notes-data.js';
+import {itemMatchesCategory,PORCH_FREQUENCIES,porchFrequency,validGate} from '../dist/game/gate-notes-data.js';
 import {buildChapterSummaryRequest} from '../dist/game/chapter-memory.js';
 import {buildTurnRequest} from '../dist/game/narration.js';
 import {act} from '../dist/game/engine.js';
@@ -46,9 +46,11 @@ import {
   takeGateItem,
   waitingPorchGuests,
   gateSettlementDue,
+  updatePorchSettings,
 } from '../dist/game/gate-notes.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 import {gateView} from '../dist/ui/yard-gate.js';
+import {gameSettingsView} from '../dist/ui/game-settings.js';
 
 const DAY_MIN = 24 * 60;
 
@@ -666,6 +668,144 @@ test('캐릭터 기억 보존: 쪽지 내역이 편지처럼 장 요약(gateNote
   const turnReq=buildTurnRequest(s, turnId);
   const scenePacket=JSON.parse(turnReq.prompt);
   assert.match(scenePacket.gateNotes || '', /편도아.*하얀 양털 ×2/);
+});
+
+test('평상 빈도: 기존 기록은 보통으로 복구하고 다섯 설정을 기록별로 저장한다', () => {
+  let legacy=makeState();
+  settleGateNotes(legacy);
+  delete legacy.tower.yard.gate.settings;
+  assert.equal(validGate(legacy.tower.yard.gate), true, '이전 저장 형식도 허용');
+  assert.equal(porchFrequency(legacy), '보통');
+  legacy=restoreRecord(legacy);
+  assert.deepEqual(legacy.tower.yard.gate.settings, {frequency:'보통'});
+  assert.deepEqual(Object.keys(PORCH_FREQUENCIES), ['끔','적게','보통','많이','아주 많이']);
+  for (const frequency of Object.keys(PORCH_FREQUENCIES)) {
+    const s=makeState();
+    updatePorchSettings(s, {frequency});
+    const saved=restoreRecord(JSON.parse(JSON.stringify(s)));
+    assert.equal(porchFrequency(saved), frequency);
+    validateRecord(saved);
+  }
+  assert.equal(porchFrequency(makeState()), '보통', '다른 등반 기록의 설정은 바뀌지 않음');
+  legacy.tower.yard.gate.settings.frequency='잘못된 값';
+  assert.equal(validGate(legacy.tower.yard.gate), false);
+  legacy=restoreRecord(legacy);
+  assert.equal(porchFrequency(legacy), '보통');
+});
+
+test('평상 빈도: 확률과 일일 한도가 함께 바뀌고 밤 불빛 조건은 유지된다', () => {
+  const s=makeState();
+  const chances=[];
+  const caps=[];
+  for (const frequency of Object.keys(PORCH_FREQUENCIES)) {
+    updatePorchSettings(s, {frequency});
+    chances.push(porchChance(s));
+    caps.push(gateNotesView(s).todayCap);
+  }
+  assert.equal(chances[0], 0);
+  for (let i=1;i<chances.length;i++) assert.ok(chances[i] > chances[i-1], `${chances}`);
+  assert.ok(chances.at(-1) <= 0.95);
+  assert.deepEqual(caps, [0,2,6,10,14]);
+  s.tower.yard.gate.tea.deco.light=null;
+  assert.equal(porchChance(s, 3), 0, '아주 많이도 불빛 없는 밤에는 방문하지 않음');
+});
+
+test('평상 빈도: 실제 하루 방문 수가 단계에 따라 늘고 일일 한도를 넘지 않는다', () => {
+  const totals=[];
+  for (const [frequency,spec] of Object.entries(PORCH_FREQUENCIES)) {
+    let total=0;
+    for (let seed=0;seed<24;seed++) {
+      const s=makeTeaState();
+      s.id=`frequency-day-${seed}`;
+      updatePorchSettings(s, {frequency});
+      for (let hour=0;hour<15;hour++) {
+        later(s, 60);
+        settleGateNotes(s);
+        assert.ok(s.tower.yard.gate.todayCount <= spec.dailyCap, `${frequency}: 하루 한도`);
+        assert.ok((s.tower.yard.gate.dropSlot?.n || 0) <= spec.dropIns, `${frequency}: 시간대별 들락날락 한도`);
+      }
+      total += s.tower.yard.gate.todayCount;
+    }
+    totals.push(total);
+  }
+  assert.equal(totals[0], 0);
+  for (let i=1;i<totals.length;i++) assert.ok(totals[i] > totals[i-1], `하루 방문 합계 ${totals}`);
+});
+
+test('평상 빈도: 설정 변경은 시간·턴·방문 이력을 보존하고 낮춘 한도를 적용한다', () => {
+  const s=makeTeaState();
+  later(s, 60);
+  settleGateNotes(s);
+  const g=s.tower.yard.gate;
+  g.todayCount=6;
+  const before=structuredClone(s);
+  for (const frequency of ['많이','끔','아주 많이','적게']) updatePorchSettings(s, {frequency});
+  before.tower.yard.gate.settings.frequency='적게';
+  assert.deepEqual(s, before, '빈도 이외의 상태는 그대로');
+  for (const frequency of ['없는 값','__proto__',null,{}]) {
+    assert.equal(updatePorchSettings(s, {frequency}), null);
+    assert.deepEqual(s, before, '잘못된 값은 상태를 바꾸지 않음');
+  }
+  s.pendingReply={id:'frequency-pending',turn:1};
+  assert.equal(updatePorchSettings(s, {frequency:'많이'}), null);
+  delete s.pendingReply;
+  later(s, 480);
+  const result=settleGateNotes(s);
+  assert.equal(g.todayCount, 6, '빈도를 낮춰도 오늘 온 손님 수는 보존');
+  assert.equal(result?.teaArrivals.length || 0, 0, '새 한도를 이미 채웠다면 더 오지 않음');
+  assert.equal(result?.teaTraces.length || 0, 0);
+});
+
+test('평상 빈도 끔: 손님은 자연스럽게 떠나고 새 방문·흔적 없이 쪽지 답례와 약속은 이어진다', () => {
+  const s=makeTeaState();
+  later(s, 60);
+  settleGateNotes(s);
+  const present=structuredClone(s.tower.yard.gate.guests);
+  assert.ok(present.length);
+  updatePorchSettings(s, {frequency:'끔'});
+  assert.deepEqual(s.tower.yard.gate.guests, present, '이미 와 있는 손님을 내보내지 않음');
+  const count=s.tower.yard.gate.todayCount;
+  for (let hour=0;hour<14;hour++) {
+    later(s, 60);
+    const result=settleGateNotes(s);
+    assert.equal(result?.teaArrivals.length || 0, 0);
+  }
+  assert.equal(s.tower.yard.gate.todayCount, count);
+  assert.equal(s.tower.yard.gate.guests.length, 0);
+  s.place='tower3';
+  later(s, 2 * DAY_MIN);
+  assert.equal(settleGateNotes(s)?.teaTraces.length || 0, 0, '부재 중 보충 방문도 꺼짐');
+
+  const notes=makeState({known:['편도아']});
+  updatePorchSettings(notes, {frequency:'끔'});
+  assert.equal(settleGateNotes(notes).posted, '편도아');
+  notes.items['item.ranch.wool.white']=2;
+  const note=notes.tower.yard.gate.board[0];
+  assert.equal(putGateItem(notes, note.id, 'item.ranch.wool.white').ok, true);
+  later(notes, nextGateMorningAt(notes) - notes.clock.elapsedMinutes);
+  assert.deepEqual(settleGateNotes(notes).replies, ['편도아']);
+  later(notes, DAY_MIN);
+  assert.deepEqual(settleGateNotes(notes).arrivals, ['편도아']);
+  assert.equal(waitingPorchGuests(notes)[0].person, '편도아');
+  validateRecord(notes);
+});
+
+test('평상 빈도 화면: 일반 설정에 다섯 옵션·일일 한도·선택 상태를 표시한다', () => {
+  const s=makeState();
+  updatePorchSettings(s, {frequency:'아주 많이'});
+  const html=gameSettingsView({state:s});
+  const general=html.split('id="settings-drawer-panel-ai"')[0];
+  const buttons=[...general.matchAll(/<button[^>]*data-act="porch-setting-freq"[^>]*>[\s\S]*?<\/button>/g)].map(m=>m[0]);
+  assert.equal(buttons.length, 5);
+  assert.equal(buttons.filter(b=>b.includes('aria-pressed="true"')).length, 1);
+  assert.match(buttons.at(-1), /data-id="아주 많이" aria-pressed="true"/);
+  assert.match(buttons.at(-1), /하루 최대 14명/);
+  for (const options of [{busy:true},{preview:true},{state:{...s,pendingReply:{id:'pending'}}}]) {
+    const disabledHtml=gameSettingsView({state:s,...options});
+    assert.equal([...disabledHtml.matchAll(/data-act="porch-setting-freq"[^>]*disabled/g)].length, 5);
+  }
+  updatePorchSettings(s, {frequency:'끔'});
+  assert.match(gateView(s), /방문 끔/);
 });
 
 test('평상 날짜는 뒤뜰 날짜를 따른다: 설정에서 날짜를 앞으로 바꾸면 쪽지 아침 · 시간대 판정이 함께 넘어가고, 뒤로 바꿔도 되감기지 않는다', () => {

@@ -62,6 +62,13 @@ export const PORCH_GUEST_REST_DAYS = 3;
 export const PORCH_CLOSE_REST_DAYS = 1;
 // 들락날락: 시간대 판정과 별개로 1시간마다 잠깐 들르는 손님(시간대당 최대 2명, 2시간 머묾).
 export const PORCH_DROPIN_PER_SLOT = 2;
+export const PORCH_FREQUENCIES = Object.freeze({
+  '끔': Object.freeze({chance:0, dailyCap:0, dropIns:0}),
+  '적게': Object.freeze({chance:0.5, dailyCap:2, dropIns:1}),
+  '보통': Object.freeze({chance:1, dailyCap:PORCH_DAILY_GUEST_CAP, dropIns:PORCH_DROPIN_PER_SLOT}),
+  '많이': Object.freeze({chance:1.5, dailyCap:10, dropIns:3}),
+  '아주 많이': Object.freeze({chance:2, dailyCap:14, dropIns:4}),
+});
 export const PORCH_DROPIN_STAY_MIN = 120;
 export const PORCH_CATCHUP_SLOTS = 1;
 export const PORCH_RARE_GUEST = Object.freeze({
@@ -752,9 +759,15 @@ export function porchGuestProfile(person) {
 const plain = v=>Boolean(v) && typeof v==='object' && !Array.isArray(v);
 const whole = n=>Number.isSafeInteger(n) && n>=0;
 
+export function porchFrequency(state) {
+  const frequency=state?.tower?.yard?.gate?.settings?.frequency;
+  return typeof frequency==='string' && Object.hasOwn(PORCH_FREQUENCIES, frequency) ? frequency : '보통';
+}
+
 export function initialGate() {
   return {
     v:1,
+    settings:{frequency:'보통'},
     board:[],
     box:[],
     steps:{},
@@ -784,6 +797,8 @@ export function restoreGate(yard) {
   if (!plain(yard)) return;
   if (!Object.hasOwn(yard,'gate') || !plain(yard.gate)) yard.gate=initialGate();
   const g=yard.gate;
+  if (!plain(g.settings)) g.settings={};
+  if (typeof g.settings.frequency!=='string' || !Object.hasOwn(PORCH_FREQUENCIES, g.settings.frequency)) g.settings.frequency='보통';
   if (!Array.isArray(g.board)) g.board=[];
   if (!Array.isArray(g.box)) g.box=[];
   if (!plain(g.steps)) g.steps={};
@@ -872,6 +887,7 @@ function validTrace(tr) {
 export function validGate(g) {
   if (g===undefined) return true;
   if (!plain(g) || g.v!==1) return false;
+  if (g.settings!==undefined && (!plain(g.settings) || typeof g.settings.frequency!=='string' || !Object.hasOwn(PORCH_FREQUENCIES, g.settings.frequency))) return false;
   if (!Array.isArray(g.board) || g.board.length>12 || !g.board.every(validBoardNote)) return false;
   if (!Array.isArray(g.box) || g.box.length>6 || !g.box.every(validBoxItem)) return false;
   if (!plain(g.steps)) return false;

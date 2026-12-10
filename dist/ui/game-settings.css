@@ -245,6 +245,10 @@ html[data-skin="field"] .top-actions .settings-toggle {
 
 .display-setting-group { display: grid; gap: 6px; min-width: 0; }
 .visual-theme-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.porch-frequency-setting { display: grid; gap: 8px; min-width: 0; }
+.porch-frequency-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(100px,1fr)); gap: 6px; }
+.game-settings .porch-frequency-grid .tower-btn { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 52px; padding: 8px; }
+.porch-frequency-grid small { font-size: .72rem; font-weight: 400; }
 .game-settings .visual-theme-btn { justify-content: center; min-height: 40px; }
 .accent-theme-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .game-settings .accent-theme-btn { display: inline-flex; align-items: center; justify-content: flex-start; gap: 7px; min-height: 36px; padding: 6px 9px; font-size: .82rem; }

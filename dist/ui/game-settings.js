@@ -6,6 +6,7 @@ import {playerEditor} from './player-editor.js';
 import {modelSettingsPanel, PROVIDER_NAMES} from './model-settings.js';
 import {mailState} from '../game/mail.js';
 import {MAIL_FREQUENCIES} from '../game/mail-data.js';
+import {PORCH_FREQUENCIES, porchFrequency} from '../game/gate-notes-data.js';
 import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-mail-data.js';
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
 import {requestHistorySection} from './request-history.js';
@@ -177,6 +178,25 @@ const settingsTabs = [
   ['keys', '단축키'],
 ];
 
+function porchSettingsSection(state, {busy, preview}) {
+  if (!state) return '';
+  const frequency=porchFrequency(state);
+  const disabled=state.pendingReply || busy || preview ? ' disabled' : '';
+  const buttons=Object.entries(PORCH_FREQUENCIES).map(([key, spec])=>{
+    const on=frequency===key;
+    const limit=spec.dailyCap ? `하루 최대 ${spec.dailyCap}명` : '새 방문 없음';
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="porch-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}<small>${h(limit)}</small></button>`;
+  }).join('');
+  return `<section class="settings-card porch-settings-section"><h3>평상 손님</h3>
+    <p>평상에 들르는 손님의 빈도를 정해. 다과·장식·시간대와 손님이 쉬는 날에 따라 실제 방문 수는 달라져.</p>
+    <div class="porch-frequency-setting">
+      <span class="display-setting-label">손님 방문 빈도 <small>(게임 속 하루 기준)</small></span>
+      <div class="porch-frequency-grid" role="group" aria-label="평상 손님 방문 빈도">${buttons}</div>
+    </div>
+    <p><small>현재 등반 기록에 저장돼. 끔이어도 이미 온 손님과 쪽지 교환·답례 뒤 약속된 방문은 이어져.</small></p>
+  </section>`;
+}
+
 function mailSettingsSection(state, {busy, preview, modelStatus}) {
   if (!state) return '';
   const settings = mailState(state).settings;
@@ -276,6 +296,7 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-general" aria-labelledby="settings-drawer-tab-general" data-settings-panel="general"${selected === 'general' ? '' : ' hidden'}>
       ${worldClockSettings(state,{busy,preview})}
       <div class="settings-card">${displaySettingsSection(displaySettings,visualTheme,accentTheme)}</div>
+      ${porchSettingsSection(state,{busy,preview})}
       <div class="settings-card">${bgmSettingsSection(musicMode)}</div>
       <div class="settings-card">${sfxSettingsSection(sfxSettings)}</div>
       ${guideLink}

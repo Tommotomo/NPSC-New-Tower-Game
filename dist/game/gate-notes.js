@@ -19,7 +19,7 @@ import {
   PORCH_CLOSE_REST_DAYS,
   PORCH_DAILY_GUEST_CAP,
   PORCH_DECO_SLOTS,
-  PORCH_DROPIN_PER_SLOT,
+  PORCH_FREQUENCIES,
   PORCH_DROPIN_STAY_MIN,
   PORCH_GUEST_REST_DAYS,
   PORCH_PROP_BY_ID,
@@ -41,6 +41,7 @@ import {
   itemMatchesCategory,
   itemMatchesWish,
   porchDecoIds,
+  porchFrequency,
   porchGuestProfile,
   restoreGate,
   teaItemQuality,
@@ -101,6 +102,15 @@ function ensureGate(state) {
   if (!plain(yard)) return null;
   restoreGate(yard);
   return yard.gate;
+}
+
+export function updatePorchSettings(state, patch={}) {
+  if (!state || state.pendingReply || typeof patch.frequency!=='string' || !Object.hasOwn(PORCH_FREQUENCIES, patch.frequency)) return null;
+  const g=ensureGate(state);
+  if (!g) return null;
+  // 설정을 바꿔도 오늘 방문 수 · 손님 쉼 · 이미 한 판정은 초기화하지 않는다.
+  g.settings.frequency=patch.frequency;
+  return {...g.settings};
 }
 
 function pushGateLog(state, text) {
@@ -411,7 +421,7 @@ export function porchChance(state, slotIdx=porchSlotIndex(state)) {
   let p=Math.min(0.75, 0.10 + 0.04 * T);
   const hasTray=(g.tea?.tray || []).some(Boolean);
   if (!hasTray) p *= 0.4;
-  return p;
+  return Math.min(0.95, p * PORCH_FREQUENCIES[porchFrequency(state)].chance);
 }
 
 function hashUnit(text) {
@@ -511,7 +521,7 @@ function leavePorchGuests(state, g, day, prevSlotIdx) {
 }
 
 // 들락날락 한 박자: 머문 시간이 다 된 손님은 일어나고, 자리가 비어 있으면 끌림만큼 새 손님이 잠깐 들른다.
-// 시간대 판정과 별개라 끌림이 높으면 창을 열 때마다 누군가 오가는 모습을 보게 된다(시간대당 최대 2명).
+// 시간대 판정과 별개로, 방문 빈도 설정의 시간대별 한도 안에서 오간다(보통 최대 2명).
 function porchBeat(state, g, day, slotIdx, slotKey, now, summary) {
   const staying=[];
   for (const gst of g.guests || []) {
@@ -525,7 +535,7 @@ function porchBeat(state, g, day, slotIdx, slotKey, now, summary) {
   if (g.beatKey === beatKey) return;
   g.beatKey=beatKey;
   if (!g.dropSlot || g.dropSlot.key !== slotKey) g.dropSlot={key:slotKey, n:0};
-  if (g.dropSlot.n >= PORCH_DROPIN_PER_SLOT) return;
+  if (g.dropSlot.n >= PORCH_FREQUENCIES[porchFrequency(state)].dropIns) return;
   if (!canReceivePorchVisitHere(state)) return;
   const seated=g.guests.filter(x=>!x.rare).length;
   if (seated >= 2) return;
@@ -597,7 +607,8 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
   const p=porchChance(state, slotIdx);
   const gateP=Number.isFinite(opts.gate) ? opts.gate : p;
   const r1=hashUnit(key + '|a' + (opts.salt || ''));
-  if (gateP <= 0 || r1 >= gateP || g.todayCount >= PORCH_DAILY_GUEST_CAP) {
+  const dailyCap=PORCH_FREQUENCIES[porchFrequency(state)].dailyCap;
+  if (gateP <= 0 || r1 >= gateP || g.todayCount >= dailyCap) {
     return {arrived, traced};
   }
 
@@ -696,7 +707,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
   }
 
   // 둘째 손님: p * 0.35
-  if (!opts.dropIn && g.todayCount + picked.filter(n=>n!==PORCH_RARE_GUEST.name).length < PORCH_DAILY_GUEST_CAP
+  if (!opts.dropIn && g.todayCount + picked.filter(n=>n!==PORCH_RARE_GUEST.name).length < dailyCap
       && hashUnit(key + '|b') < p * 0.35) {
     const secondPick=pickWeighted('|p2');
     if (secondPick) picked.push(secondPick.name);
@@ -1708,9 +1719,10 @@ export function gateNotesView(state) {
   const chance=porchChance(state);
   const smells=porchSmells(state);
   const todayCount=g.todayDay===curDay ? (g.todayCount || 0) : 0;
+  const frequency=porchFrequency(state);
 
   // 지금 할 일 한 줄 안내
-  let guide='다과와 장식을 차려 두면 시간대가 바뀔 때마다 이웃이 평상에 들러.';
+  let guide=frequency==='끔' ? '평상 손님 방문이 꺼져 있어 · 설정의 일반 · 화면에서 빈도를 바꿀 수 있어.' : '다과와 장식을 차려 두면 시간대가 바뀔 때마다 이웃이 평상에 들러.';
   if (guests.length) {
     guide=`${josa(guests[0].person,'이','가')} 평상에서 기다리고 있어 · 맞이하기를 눌러 첫 인사를 나눠 봐.`;
   } else if (teaGuests.length) {
@@ -1773,7 +1785,8 @@ export function gateNotesView(state) {
     chance,
     smells,
     todayCount,
-    todayCap:PORCH_DAILY_GUEST_CAP,
+    frequency,
+    todayCap:PORCH_FREQUENCIES[frequency].dailyCap,
     slotIdx,
     slotKey:porchSlotKey(state),
     nextSlotLabel:NEXT_SLOT_TIMES[slotIdx] || '아침 05:00',

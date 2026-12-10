@@ -85,7 +85,7 @@ import {
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
-import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem} from './game/gate-notes.js';
+import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
 import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {performCraft} from './game/field-crafting.js';
@@ -3191,6 +3191,21 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     announce(`포인트 컬러: ${info.label}`);
     showToast('THEME', `포인트 컬러: ${info.label}`);
+    return;
+  }
+  if (action === 'porch-setting-freq') {
+    if (!state || state.pendingReply || designPreview) return;
+    let nextSettings=null;
+    const ok=await update(next=>{
+      nextSettings=updatePorchSettings(next, {frequency:id});
+    });
+    if (ok && nextSettings) {
+      sfx.play('click');
+      show();
+      const msg=`평상 손님 방문 빈도를 「${nextSettings.frequency}」으로 바꿨습니다.`;
+      showToast('평상 설정', msg);
+      announce(msg);
+    }
     return;
   }
   if (action === 'mail-setting-random' || action === 'mail-setting-random-cat') {
