@@ -4799,7 +4799,6 @@ document.addEventListener('keydown',event => {
   }
 });
 document.addEventListener('submit',async event => {
-  if (event.target.id==='account-form') {event.preventDefault();await accounts?.submit(event.target);return;}
   if (event.target.matches?.('[data-ranch-rename]')) {
     event.preventDefault();
     event.target.querySelector('[data-act="ranch-rename"]')?.click();

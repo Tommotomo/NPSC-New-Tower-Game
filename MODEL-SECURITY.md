@@ -2,7 +2,7 @@
 
 ## 플레이어 로그인과 저장
 
-GitHub Pages의 플레이어 로그인·캐릭터 저장은 Supabase Auth와 소유자별 RLS/RPC를 사용한다. 공개 클라이언트 키에는 데이터 수정 권한이 없으며, 인증된 사용자만 자신의 기록을 읽고 revision을 확인하는 RPC로 저장한다. API 키와 모델 요청 기록은 브라우저 안에서 계정별로 분리한다. [계정 서버 설정과 복구](ACCOUNT-SETUP.md)를 참고한다. 아래 Worker 인증은 모델 중계 서버의 별도 인증이다. Supabase 로그인만으로 Worker의 서명 검증을 건너뛰지 않는다.
+GitHub Pages의 플레이어 로그인·캐릭터 저장은 Supabase Auth의 Google OAuth(PKCE)와 소유자별 RLS/RPC를 사용한다. 이메일·비밀번호 입력은 게임에서 받지 않으며 Google 계정 선택 후 인증 코드 교환은 공식 SDK가 처리한다. Google Client Secret은 Supabase 제공자 설정에만 보관한다. 공개 클라이언트 키에는 데이터 수정 권한이 없으며, 인증된 사용자만 자신의 기록을 읽고 revision을 확인하는 RPC로 저장한다. API 키와 모델 요청 기록은 브라우저 안에서 계정별로 분리한다. [계정 서버 설정과 복구](ACCOUNT-SETUP.md)를 참고한다. 아래 Worker 인증은 모델 중계 서버의 별도 인증이다. Supabase 로그인만으로 Worker의 서명 검증을 건너뛰지 않는다.
 
 ## 배포 설정
 

@@ -4,12 +4,12 @@ import {openGameStore} from '../game/game-store.js';
 import {MAX_BACKUP_BYTES} from '../game/save-backup.js';
 import {accountView} from './account.js';
 
-export function createAccountFlow({config,preview=false,getState,getStore,setStore,setGame,show,closePanels,beforeSwitch,blocked,onIdentity=()=>{},onError=()=>{}}) {
-  let screen=false,busy=false,error='',message='',email='',mode='signin',local=null,localRecords=[],epoch=0,initialized=false;
-  let scopeId=null,lastRecovery=false;
-  const client=preview ? null : createAccountClient(config,{onChange:change=>{
-    if (!initialized) return;
-    if (change.user?.id!==scopeId || change.recovery!==lastRecovery) void changeAccount(change.user,change.recovery);
+export function createAccountFlow({config,preview=false,getState,getStore,setStore,setGame,show,closePanels,beforeSwitch,blocked,onIdentity=()=>{},onError=()=>{},accountFactory=createAccountClient}) {
+  let screen=false,busy=false,error='',message='',local=null,localRecords=[],epoch=0,initialized=false,authReady=false;
+  let scopeId=null;
+  const client=preview ? null : accountFactory(config,{onChange:change=>{
+    if (!authReady) return;
+    if ((change.user?.id || null)!==scopeId) void changeAccount(change.user);
   }});
   const paint=()=>{if (initialized) show();};
   const recordList=()=>getStore()?.cloud ? getStore().list() : [];
@@ -29,12 +29,12 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
     if (token!==epoch) {store.close();return;}
     setStore(store);await readLocal();
   }
-  async function changeAccount(user,recovery=false) {
+  async function changeAccount(user) {
     const token=++epoch;
-    scopeId=user?.id || null;lastRecovery=recovery;screen=true;busy=true;error='';message='';
+    scopeId=user?.id || null;screen=true;busy=true;error='';message='';
     getStore()?.close();setStore(null);setGame(null);closePanels();onIdentity(scopeId);
     paint();
-    try {if (user && !recovery) await connect(token);}
+    try {if (user) await connect(token);}
     catch (failure) {if (token===epoch) error=failure.message;}
     finally {if (token===epoch) {busy=false;paint();}}
   }
@@ -44,33 +44,34 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
   }
   async function operation(work) {
     if (busy) return;
-    busy=true;error='';message='';paint();
+    const token=epoch;busy=true;error='';message='';paint();
     try {await work();}
-    catch (failure) {error=failure.message;if (failure.recoveryBackup) onError(failure);}
-    finally {busy=false;paint();}
+    catch (failure) {if (token===epoch) {error=failure.message;if (failure.recoveryBackup) onError(failure);}}
+    finally {if (token===epoch) {busy=false;paint();}}
   }
   return {
     configured:Boolean(client),get scopeId(){return scopeId;},get user(){return client?.user;},
     get screen(){return screen;},get busy(){return busy;},
     get markup() {
       const state=getState(),records=recordList();
-      return accountView({user:client?.user,mode,busy,error,message,email,records,localRecords,
+      return accountView({user:client?.user,busy,error,message,records,localRecords,
         canBack:Boolean(state && records.some(record=>record.id===state.id && record.revision===state.revision)),
-        status:getStore()?.status,recovery:client?.recovery,connected:Boolean(getStore()?.cloud)});
+        status:getStore()?.status,connected:Boolean(getStore()?.cloud)});
     },
     async initialize() {
       if (!client) return false;
       initialized=true;screen=true;busy=true;
-      try {await client.initialize();await changeAccount(client.user,client.recovery);}
-      catch (failure) {error=failure.message;busy=false;paint();}
+      try {await client.initialize();authReady=true;await changeAccount(client.user);}
+      catch (failure) {authReady=true;error=failure.message;busy=false;paint();}
       return true;
     },
     async action(button) {
       const action=button.dataset.act?.replace(/^account-/,'');
       if (!client || !button.dataset.act?.startsWith('account-')) return false;
-      if (action==='mode') {if (!busy) {mode=button.dataset.id;error='';message='';paint();}return true;}
       if (!await ready(action==='open' || action==='refresh')) return true;
-      if (action==='open') {
+      if (action==='google') {
+        await operation(()=>client.signIn());
+      } else if (action==='open') {
         closePanels();screen=true;paint();
         await operation(async()=>{if (client.user) {if (!getStore()) await connect(epoch);else await getStore().refresh();await readLocal();}});
       } else if (action==='back') {
@@ -88,32 +89,10 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
           await getStore().migrateSlot(await local.exportSlot(button.dataset.id));
           message='캐릭터와 전체 일지를 계정으로 가져왔어요. 이 기기의 원본도 보관돼 있어요.';
         });
-      } else if (action==='resend') {
-        await operation(async()=>{await client.resend(email);message='가입 확인 메일을 요청했어요. 받은편지함을 확인해 주세요.';});
+
       } else if (action==='logout') {
-        await operation(async()=>{await client.signOut();await changeAccount(null);mode='signin';});
+        await operation(async()=>{await client.signOut();await changeAccount(null);});
       }
-      return true;
-    },
-    async submit(form) {
-      if (form.id!=='account-form' || !client) return false;
-      if (busy) return true;
-      const data=new FormData(form),kind=form.dataset.mode;
-      email=String(data.get('email') || email);
-      const password=String(data.get('password') || ''),confirmation=String(data.get('confirmation') || '');
-      await operation(async()=>{
-        if (kind==='signin') {
-          await client.signIn(email,password);await changeAccount(client.user,client.recovery);
-        } else if (kind==='signup') {
-          const result=await client.signUp(email,password,confirmation);
-          if (result.session) await changeAccount(client.user);
-          else message='가입 확인 메일을 요청했어요. 메일의 링크를 누른 뒤 로그인해 주세요.';
-        } else if (kind==='reset') {
-          await client.reset(email);message='재설정 메일을 요청했어요. 가입한 주소라면 메일이 도착합니다.';
-        } else if (kind==='password') {
-          await client.password(password,confirmation);await changeAccount(client.user);message='비밀번호를 바꿨어요.';
-        }
-      });
       return true;
     },
     async importFile(file) {

@@ -155,12 +155,12 @@ test('shared browsers keep model keys and private request histories separate by 
   owner=bob;assert.deepEqual(history.list(),[]);owner=alice;assert.equal(history.list().length,1);
 });
 
-test('account screens escape player content and expose usable sign-in, recovery and character controls',()=>{
-  const auth=accountView({mode:'signup',email:'<script>alert(1)</script>'});
-  assert.ok(auth.includes('autocomplete="new-password"'));assert.ok(auth.includes('minlength="12"'));assert.ok(!auth.includes('<script>'));
+test('account screens escape player content and expose Google sign-in and character controls',()=>{
+  const auth=accountView({error:'<script>alert(1)</script>'});
+  assert.ok(auth.includes('data-act="account-google"'));assert.ok(!auth.includes('type="password"'));assert.ok(!auth.includes('<script>'));
+  assert.ok(!auth.includes('가입 확인 메일'));assert.ok(auth.includes('계정이 자동으로 만들어져요.'));
   const view=accountView({user:{id:alice,email:'one@example.test'},records:[{id:'one',name:'<민하>',place:'town',turn:5,revision:1,updatedAt:new Date().toISOString()}],localRecords:[]});
   assert.ok(view.includes('&lt;민하&gt;'));assert.ok(view.includes('data-act="account-select"'));assert.ok(view.includes('data-account-import'));
-  assert.ok(accountView({user:{email:'one@example.test'},recovery:true}).includes('data-mode="password"'));
   const disconnected=accountView({user:{email:'one@example.test'},connected:false});
   assert.match(disconnected,/data-act="account-create" disabled/);assert.match(disconnected,/data-account-import[^>]+disabled/);
 });

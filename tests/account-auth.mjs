@@ -1,47 +1,76 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createAccountClient,checkPassword,accountError} from '../dist/game/account-client.js';
+import {createAccountClient,accountError} from '../dist/game/account-client.js';
 import {createAccountModelClient} from '../dist/game/account-model-client.js';
 import {createAccountAnswerCache} from '../dist/game/account-answer-cache.js';
+import {createAccountFlow} from '../dist/ui/account-flow.js';
 
 const config={url:'https://account-test.supabase.co',publishableKey:'sb_publishable_1234567890'};
-const location={origin:'https://example.test',pathname:'/NPSC-New-Tower-Game/'};
 const pause=()=>new Promise(resolve=>setTimeout(resolve,5));
-function mockSdk() {
-  let session=null,callback;
-  const calls=[],emit=(event,value=session)=>{session=value;callback?.(event,session);};
+function mockSdk({initialError=null,session=null,google=true}={}) {
+  let callback;
+  const calls=[],redirects=[],replaced=[],emit=(event,value=session)=>{session=value;callback?.(event,session);};
+  const location={origin:'https://tommotomo.github.io',pathname:'/NPSC-New-Tower-Game/',search:'',hash:'',assign:url=>redirects.push(url)};
+  const history={state:{panel:'map'},replaceState:(state,title,url)=>replaced.push({state,url})};
   const auth={onAuthStateChange:fn=>{callback=fn;return {data:{subscription:{unsubscribe(){callback=null;}}}};},
-    getSession:async()=>({data:{session}}),
-    signInWithPassword:async data=>{calls.push(['signin',data]);emit('SIGNED_IN',{user:{id:'alice',email:data.email},access_token:'test-token'});return {data:{session}};},
-    signUp:async data=>{calls.push(['signup',data]);return {data:{session:null,user:{id:'alice'}}};},
-    resetPasswordForEmail:async(...args)=>{calls.push(['reset',...args]);return {data:{}};},
-    resend:async data=>{calls.push(['resend',data]);return {data:{}};},
-    updateUser:async data=>{calls.push(['password',data]);return {data:{user:session.user}};},
+    initialize:async()=>({error:initialError}),getSession:async()=>({data:{session}}),
+    signInWithOAuth:async data=>{calls.push(['oauth',data]);return {data:{provider:'google',url:config.url+'/auth/v1/authorize?provider=google&code_challenge=fixture&code_challenge_method=s256'}};},
     signOut:async data=>{calls.push(['signout',data]);emit('SIGNED_OUT',null);return {data:{}};},
   };
-  return {client:{auth},calls,emit};
+  let options;
+  const deps={factory:(_url,_key,value)=>{options=value;return {auth};},location,history,
+    fetch:async(url,init)=>{calls.push(['settings',url,init]);return {ok:true,status:200,json:async()=>({external:{google}})};}};
+  return {deps,auth,calls,redirects,replaced,emit,get options(){return options;}};
 }
-test('email signup, confirmation, login, reset and logout use the managed auth SDK',async()=>{
+
+test('Google sign-in uses PKCE, an explicit account chooser and the real GitHub return URL',async()=>{
   const mock=mockSdk(),events=[];
-  const account=createAccountClient(config,{factory:()=>mock.client,location,onChange:event=>events.push(event)});
-  assert.equal(await account.initialize(),null);
-  assert.equal((await account.signUp(' player@example.test ','a-test-password-12','a-test-password-12')).session,null);
-  assert.equal(mock.calls[0][1].options.emailRedirectTo,'https://example.test/NPSC-New-Tower-Game/');
-  await account.resend('player@example.test');await account.reset('player@example.test');
-  assert.equal(mock.calls.find(call=>call[0]==='reset')[2].redirectTo,'https://example.test/NPSC-New-Tower-Game/');
-  await account.signIn('player@example.test','a-test-password-12');assert.equal(account.user.id,'alice');
-  mock.emit('PASSWORD_RECOVERY',{user:{id:'alice',email:'player@example.test'}});assert.equal(account.recovery,true);
-  await account.password('a-new-test-password','a-new-test-password');assert.equal(account.recovery,false);
-  await account.signOut();assert.equal(account.user,null);assert.deepEqual(mock.calls.at(-1),['signout',{scope:'local'}]);
-  await pause();assert.ok(events.length>0);account.close();
+  const account=createAccountClient(config,{...mock.deps,onChange:event=>events.push(event)});
+  assert.equal(await account.initialize(),null);await account.signIn();
+  assert.equal(mock.options.auth.flowType,'pkce');assert.equal(mock.options.auth.detectSessionInUrl,true);
+  assert.deepEqual(mock.calls.find(c=>c[0]==='oauth')[1],{provider:'google',options:{redirectTo:'https://tommotomo.github.io/NPSC-New-Tower-Game/',queryParams:{prompt:'select_account'},skipBrowserRedirect:true}});
+  assert.equal(mock.redirects.length,1);assert.equal(new URL(mock.redirects[0]).searchParams.get('code_challenge_method'),'s256');
+  mock.emit('SIGNED_IN',{user:{id:'alice',email:'player@example.test'},access_token:'private-token',provider_token:'private-google-token'});
+  await pause();assert.deepEqual(account.user,{id:'alice',email:'player@example.test'});assert.ok(!JSON.stringify(events).includes('private-token'));assert.ok(!JSON.stringify(events).includes('private-google-token'));
+  await account.signOut();assert.equal(account.user,null);assert.deepEqual(mock.calls.at(-1),['signout',{scope:'local'}]);account.close();
 });
-test('password validation and error messages do not expose raw provider responses',()=>{
-  assert.throws(()=>checkPassword('short','short'));
-  assert.throws(()=>checkPassword('a-test-password-12','different'));
-  assert.equal(accountError({code:'invalid_credentials',message:'private upstream contents'}).message,'이메일이나 비밀번호를 확인해 줘.');
-  assert.ok(!accountError({message:'private key: example'}).message.includes('private key'));
-  assert.equal(createAccountClient({}),null);
+
+test('OAuth cancellation and expired callbacks show safe errors and clear failed callback URLs',async()=>{
+  const cancelled=mockSdk({initialError:{details:{error:'access_denied',code:'unspecified_code'},message:'private upstream contents'}});
+  cancelled.deps.location.hash='#error=access_denied&error_description=private-value';
+  const account=createAccountClient(config,cancelled.deps);
+  await assert.rejects(account.initialize(),e=>e.code==='access_denied'&&!e.message.includes('private-value'));
+  assert.deepEqual(cancelled.replaced.at(-1),{state:{panel:'map'},url:'/NPSC-New-Tower-Game/'});
+  await account.signIn();assert.equal(cancelled.redirects.length,1);account.close();
+  const expired=mockSdk();expired.deps.location.search='?code=used-auth-code&sb_flow_id=old-flow';
+  const missing=createAccountClient(config,expired.deps);await assert.rejects(missing.initialize(),e=>e.code==='flow_state_not_found');
+  assert.equal(expired.replaced.at(-1).url,'/NPSC-New-Tower-Game/');missing.close();
 });
+
+test('a disabled Google provider and network failures stay in the game with a useful message',async()=>{
+  const disabled=mockSdk({google:false}),account=createAccountClient(config,disabled.deps);
+  await account.initialize();await assert.rejects(account.signIn(),e=>e.code==='provider_disabled');
+  assert.equal(disabled.redirects.length,0);assert.ok(!disabled.calls.some(c=>c[0]==='oauth'));account.close();
+  const broken=mockSdk();broken.deps.fetch=async()=>{throw Error('private upstream response');};
+  const offline=createAccountClient(config,broken.deps);await assert.rejects(offline.signIn(),e=>!e.message.includes('private'));offline.close();
+  assert.ok(!accountError({message:'private key: example'}).message.includes('private key'));assert.equal(createAccountClient({}),null);
+});
+
+test('the late signed-out SDK event cannot erase a failed OAuth callback message',async()=>{
+  let notify;
+  const flow=createAccountFlow({config,getState:()=>null,getStore:()=>null,setStore:()=>{},setGame:()=>{},show:()=>{},closePanels:()=>{},beforeSwitch:async()=>true,blocked:()=>false,
+    accountFactory:(_config,{onChange})=>{notify=onChange;return {user:null,initialize:async()=>{throw accountError({code:'access_denied'});}};}});
+  await flow.initialize();assert.ok(flow.markup.includes('Google 로그인을 취소했어요.'));
+  notify({event:'INITIAL_SESSION',user:null});await pause();assert.ok(flow.markup.includes('Google 로그인을 취소했어요.'));
+});
+
+test('existing sessions keep the same account ID and cannot redirect to an unrelated host',async()=>{
+  const mock=mockSdk({session:{user:{id:'existing-owner',email:'player@example.test'}}});
+  const account=createAccountClient(config,mock.deps);assert.equal((await account.initialize()).id,'existing-owner');
+  mock.auth.signInWithOAuth=async()=>({data:{url:'https://unrelated.example/auth/v1/authorize?provider=google'}});
+  await assert.rejects(account.signIn());assert.equal(mock.redirects.length,0);account.close();
+});
+
 test('model clients cancel old generations and use separate key stores across accounts',()=>{
   let owner='alice';const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)},cancelled=[];
   const client=createAccountModelClient({owner:()=>owner,onChange:()=>{},storage,factory:({storage})=>({
@@ -50,6 +79,7 @@ test('model clients cancel old generations and use separate key stores across ac
   client.setKey('alice-test-only');owner='bob';assert.equal(client.getKey(),null);client.setKey('bob-test-only');
   owner='alice';assert.equal(client.getKey(),'alice-test-only');assert.equal(cancelled.length,2);
 });
+
 test('failed model answers stay isolated even when accounts have the same imported slot ID',()=>{
   let owner='alice';const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
   const cache=createAccountAnswerCache(()=>owner,()=>storage),state={id:'same-slot'};

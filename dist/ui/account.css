@@ -4,3 +4,9 @@
 .app.tower-app .account-page .tower-btn{min-height:44px;height:auto;font-size:.9375rem;padding:10px 16px}
 .app.tower-app .account-form input{font-size:1rem}
 @media(max-width:600px){.account-page{width:calc(100% - 32px);margin-top:28px}.account-heading,.account-toolbar{flex-direction:column;gap:14px}.account-character{gap:12px}.app.tower-app .account-character>button{padding:10px}.account-local-record{align-items:flex-start;flex-direction:column}.account-nav-label{max-width:90px}.account-heading h1{margin-bottom:8px}}
+
+/* Google brand icon from the official Sign in with Google asset pack. */
+.app.tower-app .account-google{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:12px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:4px;font:500 14px/20px "Google Sans",Arial,sans-serif;letter-spacing:.1px;cursor:pointer;box-shadow:none}
+.app.tower-app .account-google:hover:not(:disabled){background:#f8faff;color:#1f1f1f;border-color:#747775;filter:none}
+.app.tower-app .account-google:disabled{cursor:wait;opacity:.7}.account-google-icon{position:relative;display:block;flex:0 0 20px;width:20px;height:20px;overflow:hidden;background:#fff}.account-google-icon img{position:absolute;left:-10px;top:-10px;max-width:none;width:40px;height:40px}
+.account-google-help{font-size:.875rem;color:var(--ink-secondary,var(--field-muted,#aaa69d));margin-top:14px!important}.account-auth .account-feedback:not(:empty){margin-bottom:20px}

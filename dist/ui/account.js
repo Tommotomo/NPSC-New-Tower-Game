@@ -4,25 +4,14 @@ const placeName=id=>placeById[id]?.name || id;
 
 const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="button" class="tower-btn${secondary ? ' secondary' : ''}" data-act="account-${act}"${id ? ` data-id="${h(id)}"` : ''}${disabled ? ' disabled' : ''}>${h(label)}</button>`;
 const when=value=>{const time=new Date(value);return Number.isNaN(time.getTime()) ? '' : time.toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
-export function accountView({user=null,mode='signin',busy=false,error='',message='',email='',records=[],localRecords=[],canBack=false,status=null,recovery=false,connected=true}={}) {
+export function accountView({user=null,busy=false,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
   const feedback=`<div class="account-feedback" aria-live="polite">${error ? `<p role="alert" class="account-error">${h(error)}</p>` : ''}${message ? `<p>${h(message)}</p>` : ''}</div>`;
-  if (!user || recovery) {
-    if (recovery) mode='password';
-    const title=({signin:'등반 기록에 로그인',signup:'나의 계정 만들기',reset:'비밀번호 다시 정하기',password:'새 비밀번호 설정'})[mode] || '등반 기록에 로그인';
-    const hasPassword=['signin','signup','password'].includes(mode),confirm=['signup','password'].includes(mode);
-    const submit=({signin:'로그인',signup:'가입 확인 메일 받기',reset:'재설정 메일 받기',password:'새 비밀번호 저장'})[mode];
+  if (!user) {
     return `<section class="account-page account-auth" aria-labelledby="account-title">
-      <div class="account-intro"><p class="account-kicker">나의 등반 기록</p><h1 id="account-title">${title}</h1><p>한 계정에서 여러 등반자를 기르고,<br>다른 기기에서도 모험을 이어 가세요.</p></div>
-      <form id="account-form" data-mode="${h(mode)}" class="account-form"${busy ? ' aria-busy="true"' : ''}>
-        <fieldset${busy ? ' disabled' : ''}><legend class="sr-only">${title}</legend>
-          ${mode!=='password' ? `<label>이메일<input name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" value="${h(email)}"></label>` : `<p>${h(user.email)}</p>`}
-          ${hasPassword ? `<label>${mode==='password' ? '새 비밀번호' : '비밀번호'}<input name="password" type="password" autocomplete="${mode==='signin' ? 'current-password' : 'new-password'}" required${confirm ? ' minlength="12" maxlength="128"' : ''}></label>` : ''}
-          ${confirm ? '<p class="account-help">비밀번호는 12자 이상으로 정해 주세요.</p><label>비밀번호 확인<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>' : ''}
-          ${feedback}<button type="submit" class="tower-btn">${busy ? '처리 중…' : submit}</button>
-        </fieldset>
-      </form>
-      <div class="account-links">${mode==='signin' ? action('회원가입','mode','signup',true,busy)+action('비밀번호를 잊었나요?','mode','reset',true,busy) : mode==='password' ? action('로그아웃','logout','',true,busy) : action('로그인으로 돌아가기','mode','signin',true,busy)}
-        ${mode==='signup' && message ? action('확인 메일 다시 받기','resend','',true,busy) : ''}</div>
+      <div class="account-intro"><p class="account-kicker">나의 등반 기록</p><h1 id="account-title">등반 기록에 로그인</h1><p>한 계정에서 여러 등반자를 기르고,<br>다른 기기에서도 모험을 이어 가세요.</p></div>
+      ${feedback}
+      <button type="button" class="account-google" data-act="account-google"${busy ? ' disabled aria-busy="true"' : ''}><span class="account-google-icon" aria-hidden="true"><img src="./assets/google-signin-icon.png" alt="" width="40" height="40"></span><span>${busy ? 'Google 로그인 연결 중…' : 'Google 계정으로 로그인'}</span></button>
+      <p class="account-google-help">처음 로그인하면 계정이 자동으로 만들어져요.</p>
       <p class="account-footnote">이 기기에 있던 캐릭터는 로그인 후 가져올 수 있어요.</p>
     </section>`;
   }

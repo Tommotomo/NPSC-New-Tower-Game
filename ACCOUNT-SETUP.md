@@ -1,34 +1,30 @@
 # 플레이어 계정과 저장 서버
 
-GitHub Pages의 게임은 Supabase Auth의 이메일·비밀번호 로그인을 사용한다. 가입 메일 확인 후 한 계정에 여러 캐릭터를 만들고 다른 기기에서 같은 기록을 불러온다. 상단 **내 계정**에서 캐릭터 선택·생성·기존 기기 기록 가져오기·로그아웃을 한다. 기존 IndexedDB 저장은 가져온 뒤에도 남는다.
+GitHub Pages의 게임은 **Google 계정으로 로그인**을 사용한다. 첫 로그인에서 플레이어 계정이 자동으로 생성되고, 한 계정에 여러 캐릭터를 만들거나 다른 기기에서 같은 기록을 불러온다. 상단 **내 계정**에서 캐릭터 선택·생성·기존 기기 기록 가져오기·로그아웃을 한다. 기존 IndexedDB 저장과 Supabase 플레이어 데이터는 유지된다.
 
-## 서버 준비
+## 서버와 Google 로그인 설정
 
-1. Supabase 프로젝트의 SQL Editor 또는 migration CLI에서 `supabase/migrations/202612110001_player_characters.sql`을 한 번 적용한다. 기존 `auth.users`를 사용하며 플레이어 테이블 두 개와 소유자 확인 RPC를 만든다.
-2. Data API를 켜고 이메일 가입 및 이메일 확인을 활성화한다. Auth의 Site URL을 `https://tommotomo.github.io/NPSC-New-Tower-Game/`로 설정한다. 다른 호스트를 배포할 경우 정확한 주소만 Redirect URLs에 추가한다.
-3. **Authentication → Emails → SMTP Settings**에서 실제 발신 계정을 연결한다. 기본 SMTP는 조직 구성원에게만 발송하므로 일반 플레이어 가입용으로 사용할 수 없다.
-4. `dist/game/account-config.js`에 프로젝트 URL과 **publishable key**만 넣는다. 빌드 환경의 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`를 함께 지정해 덮어쓸 수도 있다. 비밀 키·service_role·SMTP 비밀번호는 소스나 Pages 변수에 넣지 않는다. 잘못된 호스트, 비밀 키, 반쪽 설정은 빌드가 거부한다.
-5. 빌드 후 가입 확인 메일, 로그인, 비밀번호 재설정 메일, 두 계정의 저장 분리와 두 기기의 같은 캐릭터 불러오기를 확인한다. 가입 메일 발송이 준비된 다음 로그인 필수 화면을 공개한다.
+1. Supabase SQL migration `supabase/migrations/202612110001_player_characters.sql`을 한 번 적용하고 Data API를 켠다. 이미 계정 저장을 설정한 프로젝트는 다시 적용하지 않는다.
+2. Auth의 Site URL은 `https://tommotomo.github.io/NPSC-New-Tower-Game/`이다. 다른 호스트에서 운영할 때만 정확한 주소를 Redirect URLs에 추가한다.
+3. Google Cloud 프로젝트의 **Google 인증 플랫폼**에서 앱 이름, 지원 이메일, 외부 사용자 대상을 설정한다. 데이터 액세스는 `openid`, `userinfo.email`, `userinfo.profile`만 사용한다. 일반 플레이어를 받을 때는 테스트 사용자 제한이 없는 게시 상태를 사용한다.
+4. **클라이언트 → 웹 애플리케이션**에 다음 주소를 등록한다.
 
-### 게임용 Gmail
-
-Google 계정의 2단계 인증을 켜고 `NPSC 가입 메일` 같은 이름의 앱 비밀번호를 만든다. Supabase SMTP에 다음 값을 직접 입력한다. Gmail 일반 로그인 비밀번호를 사용하지 않는다.
-
-| 항목 | 값 |
+| Google 항목 | 값 |
 | --- | --- |
-| Sender email | 게임용 Gmail 전체 주소 |
-| Sender name | NPSC 탑 등반 |
-| Host | smtp.gmail.com |
-| Port | 465 |
-| Username | 같은 Gmail 전체 주소 |
-| Password | Google에서 만든 앱 비밀번호 |
-| Minimum interval per user | 60초 이상 |
+| 승인된 JavaScript 원본 | https://tommotomo.github.io |
+| 승인된 리디렉션 URI | https://rxnkywsjiispkjtizpdk.supabase.co/auth/v1/callback |
 
-앱 비밀번호는 Supabase 설정에만 저장하고 채팅·커밋·배포 로그에 남기지 않는다. Gmail의 발송 한도에 도달하면 가입·재설정 메일이 지연될 수 있다. 이용자가 늘면 전용 트랜잭션 메일 서비스로 SMTP를 바꿀 수 있으며 게임 코드는 그대로 쓴다.
+5. 생성한 Client ID와 Client Secret을 **Supabase → Authentication → Sign In / Providers → Google**에 직접 입력하고 활성화한다. nonce 검사 생략과 이메일 없는 사용자 허용은 끈 상태로 둔다. Client Secret을 소스·채팅·Pages 환경 변수에 넣지 않는다.
+6. 실제 GitHub 게임에서 Google 로그인 → 계정 선택 → 캐릭터 목록 복귀를 확인한다. 이후 Email 제공자를 끄면 예전 캐시의 이메일 가입 요청도 받지 않는다. Google 로그인에는 SMTP나 가입 확인 메일이 필요하지 않다.
 
-- [Google 앱 비밀번호 안내](https://support.google.com/accounts/answer/185833?hl=ko)
-- [Google SMTP 연결 설정](https://developers.google.com/workspace/gmail/imap/imap-smtp)
-- [Supabase SMTP 안내](https://supabase.com/docs/guides/auth/auth-smtp)
+프로젝트 공개 URL과 publishable key만 `dist/game/account-config.js`에 넣는다. 빌드 환경의 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`를 함께 지정해 덮어쓸 수도 있다. 비밀 키·service_role·Google Client Secret은 클라이언트에 포함하지 않는다.
+
+로그인은 공식 Supabase SDK의 PKCE 흐름으로 처리한다. 인증 코드를 시작한 브라우저의 검증값과 교환하며, Google 계정 선택 화면을 항상 보여준다. 취소·만료 시 게임에 오류를 표시하고 실패한 콜백 주소를 정리해 다시 로그인할 수 있게 한다. Google 제공자가 아직 비활성 상태이면 게임에서 준비 중 안내를 표시한다.
+
+기존 이메일 계정이 있으면 같은 이메일의 Google 계정으로 접속해 기존 계정에 연결되는지 확인한다. Google 전환을 위해 사용자나 캐릭터 행을 삭제하지 않는다.
+
+- [Supabase Google 로그인 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+- [Google 로그인 버튼 가이드와 공식 자산](https://developers.google.com/identity/branding-guidelines)
 
 ## 저장과 복구
 
@@ -46,4 +42,4 @@ Google 계정의 2단계 인증을 켜고 `NPSC 가입 메일` 같은 이름의 
 
 두 계정 설정 값을 모두 빈 문자열로 두면 기존 기기 저장과 공유 비밀번호 빌드로 돌아간다. 이 모드는 계정 저장을 내려받거나 변환하지 않는다. 기존 계정 이용자가 생긴 이후에는 운영 중인 계정 설정을 유지한다.
 
-`node --test tests/account-auth.mjs tests/cloud-accounts.mjs tests/account-release.mjs`는 실제 PostgreSQL 엔진(PGlite)의 RLS·트랜잭션·revision 충돌·장면 잠금·이전·복구, 인증 호출, 계정별 로컬 데이터 분리와 배포 전환을 검증한다. 실제 메일 발송은 운영 SMTP 설정을 마친 뒤 별도로 확인한다.
+`node --test tests/account-auth.mjs tests/cloud-accounts.mjs tests/account-release.mjs`는 실제 PostgreSQL 엔진(PGlite)의 RLS·트랜잭션·revision 충돌·장면 잠금·이전·복구, 인증 호출, 계정별 로컬 데이터 분리와 배포 전환을 검증한다. 실제 Google 왕복 로그인은 운영 제공자 설정을 마친 뒤 GitHub 게임 주소에서 별도로 확인한다.
