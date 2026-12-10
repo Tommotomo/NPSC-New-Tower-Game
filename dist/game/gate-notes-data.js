@@ -759,6 +759,13 @@ export function porchGuestProfile(person) {
 const plain = v=>Boolean(v) && typeof v==='object' && !Array.isArray(v);
 const whole = n=>Number.isSafeInteger(n) && n>=0;
 
+export function gateNoteBody(note) {
+  const entry=GATE_NOTE_BY_PERSON.get(note?.from);
+  if (note?.kind==='reply') return note.replyText || entry?.reply || '';
+  if (note?.kind==='again') return note.body || '';
+  return note?.cold ? (entry?.coldBody || entry?.body || '') : (entry?.body || '');
+}
+
 export function porchFrequency(state) {
   const frequency=state?.tower?.yard?.gate?.settings?.frequency;
   return typeof frequency==='string' && Object.hasOwn(PORCH_FREQUENCIES, frequency) ? frequency : '보통';

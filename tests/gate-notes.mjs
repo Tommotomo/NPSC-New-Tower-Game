@@ -655,9 +655,9 @@ test('캐릭터 기억 보존: 쪽지 내역이 편지처럼 장 요약(gateNote
   const payload=JSON.parse(req.prompt);
   assert.ok(req.eligibleCharacters.includes('편도아'), '쪽지를 주고받은 편도아가 기억 쪽지 대상에 포함됨');
   assert.ok(Array.isArray(payload.gateNoteExchanges) && payload.gateNoteExchanges.length >= 1);
-  assert.equal(payload.gateNoteExchanges[0].person, '편도아');
-  assert.match(payload.gateNoteExchanges[0].givenItem, /하얀 양털 ×2/);
-  assert.ok(payload.gateNoteExchanges[0].reply?.length > 5);
+  const delivered=payload.gateNoteExchanges.find(event=>event.person==='편도아' && event.kind==='first');
+  assert.match(delivered.givenItem, /하얀 양털 ×2/);
+  assert.ok(delivered.reply?.length > 5);
   const turn3=payload.turns.find(t=>t.turn===3);
   assert.ok(!turn3?.present?.includes('편도아'), '지식 경계: 물리적으로 없던 턴의 present에 섞이지 않음');
 

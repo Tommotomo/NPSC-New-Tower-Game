@@ -8,6 +8,7 @@ import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
 import {recallScenes} from './scene-memory.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
+import {porchMemoryLinesForPerson} from './porch-memory.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
 import {canaanSceneRule, CANAAN_EXECUTIVES} from './canaan.js';
 import {getJobView} from './job-system.js';
@@ -56,6 +57,7 @@ export const LETTER_SYSTEM_PROMPT = [
   '- senderPastLines는 sender가 지금까지 등반자 앞에서 실제로 한 말이다. 그 말씨·호칭·성격·감정의 결과 어긋나지 않게 쓰고, 문장을 그대로 옮기지는 않는다.',
   '- letter.distance는 마음의 거리일 뿐 말씨가 아니다. 반말을 쓰는 인물이 서먹하다고 존댓말로 바꾸지 않고, 존댓말을 쓰는 인물이 가까워졌다고 반말로 바꾸지 않는다.',
   '- shared는 함께 겪은 일이고 heard는 전해 들은 일이다. heard는 들었다고만 쓰며, 두 목록에 없는 등반자의 행적을 지어내지 않는다.',
+  '- shared의 [평상] 기억은 sender 본인이 먹은 다과와 반응, 실제 나눈 대화, 남긴 부탁 쪽지, 받은 물건과 건넨 답례다. 이번 화제나 답장에 관련된 경험을 구체적으로 자연스럽게 반영하되 매 편지에 모두 나열하지 않는다. 등반자 부재 중 방문은 함께 겪은 대화로 바꾸지 않고, 과거의 답례를 이번 편지의 새 동봉품으로 쓰지 않는다.',
   '- heard는 참고용 소문일 뿐 필수 항목이 아니다. 이번 편지의 화제와 자연스럽게 어울릴 때만 짧게 쓰고, 매 편지 끝에 탑 돌파 층수를 습관처럼 덧붙이지 않는다.',
   '- pastLetters는 이전에 보낸 편지 요지다. 이미 다룬 화제·소식·인사 전개나 비슷한 맺음 패턴을 되풀이하지 말고 새로운 이야깃거리를 꺼낸다.',
   '- must의 항목은 모두 본문에 넣는다. letter.replyHook이 있으면 등반자 편지에 답한 뒤 자연스럽게 그 화제를 이어 간다.',
@@ -110,6 +112,8 @@ function dateLineFor(state, elapsed) {
 // 7.4절: 함께 있던 장면 발췌 (최근 장면 + 편지마다 회전하는 과거 장면 + 등반자 편지 관련 장면, 각 220자 이내)
 function sharedSceneExcerpts(state, personName, playerLetterText = '', {seedKey = '', isRecentStory = false, maxCount = 5} = {}) {
   if (!personName) return [];
+  // 같은 턴에 다른 사람의 편지나 평상 정산이 있어도, 그 장면의 목격 지식으로 섞지 않는다.
+  const privateEvents=new Set((state.log || []).filter(entry=>entry.gateAction || entry.letter).map(entry=>entry.id));
   const all = recallScenes(state, personName, {limit: 40, snippetLength: 220, includeRecent: false});
   // 해당 인물이 실제로 현장에 있었던 턴만 남긴다(단순 언급 제외)
   const shared = all.filter(sc =>
@@ -124,7 +128,7 @@ function sharedSceneExcerpts(state, personName, playerLetterText = '', {seedKey 
     if (!sc || seenTurns.has(sc.turn) || chosen.length >= maxCount) return;
     seenTurns.add(sc.turn);
     const lines = sc.entries
-      .filter(e => e.audience !== 'player') // 개인 시트 열람 제외
+      .filter(e => e.audience !== 'player' && !privateEvents.has(e.id))
       .map(e => `${e.speaker}: ${e.text}`)
       .join(' / ');
     chosen.push(clip(`[${sc.turn}턴 · ${sc.placeName}] ${lines}`, 220));
@@ -493,8 +497,9 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const memoryNotes = targetName
     ? characterMemoryLinesForPerson(state, targetName).map(line => clip(`[기억 쪽지] ${line}`, 180))
     : [];
+  const porchMemories=targetName ? porchMemoryLinesForPerson(state,targetName,{limit:4,max:260,query:playerLetterText}) : [];
   const shared = targetName
-    ? [...memoryNotes, ...sharedSceneExcerpts(state, targetName, playerLetterText, {seedKey: entry.id, isRecentStory, maxCount: maxShared})]
+    ? [...memoryNotes, ...porchMemories, ...sharedSceneExcerpts(state, targetName, playerLetterText, {seedKey: entry.id, isRecentStory, maxCount: Math.max(1,maxShared-porchMemories.length)})]
     : [];
 
   const pastLines = targetName ? senderPastLines(state, targetName) : [];

@@ -11,6 +11,7 @@ import {validStagedCombat} from './expedition-combat.js';
 import {recoverSavedTravel} from './recover-travel.js';
 import {recoverRpCalendar} from './recover-rp-calendar.js';
 import {leavesLocalSite} from './scene-travel.js';
+import {porchConversationForDeclaration} from './porch-memory.js';
 import {rpAbilityCost} from './rp-resources.js';
 import {playResource} from './play-resources.js';
 import { arrivalNarration, companionGesture, interpret } from './narrative.js';
@@ -716,11 +717,14 @@ export function act(state, text, target = state.ui.target, {inspect=false}={}) {
     state.scenePeople = [];
     state.collaborators = [];
   }
+  const porchConversation=!inspect ? porchConversationForDeclaration(state,words) : null;
+  if (porchConversation) includeScenePeople(state,[porchConversation.person]);
   state.turn += 1;
   state.field.revision += 1;
   state.ui.draft = '';
   state.ui.target = target;
-  addLine(state, 'player', words, {target,npcParticipants:[...travellingParty(state)],...departure});
+  addLine(state, 'player', words, {target,npcParticipants:[...new Set([...travellingParty(state), ...(porchConversation ? [porchConversation.person] : [])])],
+    ...(porchConversation ? {porchConversation} : {}),...departure});
 
   const stay = state.ui.stay === true && !inspect;
   const reply = interpret(state, words, target, {stay});

@@ -1236,6 +1236,7 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
         model: result.model || '',
         places: req.places,
         mailIds: req.mailIds,
+        gateLogIds: req.gateLogIds,
         source: 'model',
       });
       if (next.pendingReply?.scene?.field && next.field?.chronicle) {

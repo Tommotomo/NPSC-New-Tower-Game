@@ -33,6 +33,7 @@ import {
   TASTE_LABELS,
   TASTE_SHORT_LABELS,
   gateItemName,
+  gateNoteBody,
   hasPorchTeaLetter,
   initialGate,
   isGateOpenBond,
@@ -58,6 +59,7 @@ import {atBackyard,catRoster,josa} from './cats.js';
 import {labOpen,yardBlock,yardOpen} from './yard.js';
 import {ranchOpen} from './ranch.js';
 import {backyardDay,backyardMinutes,worldTime,worldWeather} from './world-clock.js';
+import {porchMemoryLinesForPerson} from './porch-memory.js';
 
 export {
   GATE_BOARD_LIMIT,
@@ -320,6 +322,11 @@ function appendGateSystemLog(state, text, gateAction=null) {
   state.log.push(entry);
 }
 
+function rememberGateNote(state, note) {
+  appendGateSystemLog(state, `평상 부탁 쪽지 · ${note.from}: ${gateNoteBody(note)}`,
+    {person:note.from,kind:'note',noteId:note.id,noteText:gateNoteBody(note)});
+}
+
 // 정산 대상이 있는지(열 때 불필요한 저장을 피하기 위한 확인).
 export function gateSettlementDue(state) {
   if (!yardOpen(state) || !state?.clock) return false;
@@ -489,6 +496,7 @@ function postTeaNoteIfRoom(state, g, person, day, slotIdx) {
     paper:entry.paper,
   });
   if (!g.steps[person]) g.steps[person]={step:0, at:now};
+  rememberGateNote(state, g.board.at(-1));
   return true;
 }
 
@@ -568,13 +576,11 @@ function arriveCloseGuest(state, g, name, day, slotIdx, atPorch) {
   const k=!tag ? 'ok' : prof.loves.includes(tag) ? 'love' : prof.likes.includes(tag) ? 'like' : prof.dislikes.includes(tag) ? 'dis' : 'ok';
   const react=PORCH_REACT[k];
   const points=itemName && k!=='dis' ? 1 : 0;
-  if (points) {
-    appendGateSystemLog(
-      state,
-      `평상 단골 · ${josa(name,'이','가')} 들러 ${josa(itemName,'을','를')} 먹고 갔다 (${react.label} · 호감 +1).`,
-      {person:name, kind:'tea-trace', traceKey:`tea-regular:${day}:${slotIdx}:${name}`, points:1, item:itemName}
-    );
-  }
+  appendGateSystemLog(
+    state,
+    `평상 단골 · ${josa(name,'이','가')} 들러 ${itemName ? `${josa(itemName,'을','를')} 먹었다 (${react.label}${points ? ' · 호감 +1' : ''})` : '쉬었다'}.`,
+    {person:name, kind:'tea-trace', traceKey:`tea-regular:${day}:${slotIdx}:${name}`, points, item:itemName, reaction:itemName ? react.label : '', absent:!atPorch}
+  );
   if (!atPorch) {
     g.traces.push({person:name, ate:itemName, day, slot:slotIdx});
     if (g.traces.length > 12) g.traces.shift();
@@ -741,7 +747,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
       appendGateSystemLog(
         state,
         `평상 흔적 · 자리를 비운 사이 ${josa(name,'이','가')} 다녀갔다.${trayItemName ? ` (${trayItemName} 나눔)` : ''}`,
-        {person:name, kind:'tea-trace', traceKey:`tea-trace:${day}:${slotIdx}:${name}`, points:1, item:trayItemName || ''}
+        {person:name, kind:'tea-trace', traceKey:`tea-trace:${day}:${slotIdx}:${name}`, points:1, item:trayItemName || '', absent:true}
       );
       pushGateLog(state, `(자리 비운 사이) ${josa(name,'이','가')} 다녀갔다${trayItemName ? ` · ${trayItemName}` : ''}`);
       traced.push(name);
@@ -842,6 +848,7 @@ export function settleGateNotes(state) {
             person:item.from,
             kind:'first',
             noteId:item.noteId,
+            noteText:orig ? gateNoteBody(orig) : '',
             points,
             apology:useApology,
             wish:Boolean(item.isWish),
@@ -893,6 +900,8 @@ export function settleGateNotes(state) {
             kind:'again',
             noteId:item.noteId,
             points:2,
+            noteText:orig ? gateNoteBody(orig) : '',
+            replySummary:'고맙다는 짧은 답장을 남겼다.',
             givenItem:givenLabel,
             qty:item.qty,
           }
@@ -962,6 +971,7 @@ export function settleGateNotes(state) {
           paper:entry.paper,
         };
         g.board.push(note);
+        rememberGateNote(state, note);
         if (!g.steps[cand.person]) g.steps[cand.person]={step:0, at:now};
         summary.posted=cand.person;
         pushGateLog(state, `${josa(cand.person,'이','가')} 코르크판에 쪽지를 꽂았다`);
@@ -981,6 +991,7 @@ export function settleGateNotes(state) {
           body:spec.body,
         };
         g.board.push(note);
+        rememberGateNote(state, note);
         g.again[cand.person]=mDay;
         summary.posted=cand.person;
         pushGateLog(state, `${josa(cand.person,'이','가')} 짧은 부탁 쪽지를 남겼다`);
@@ -1279,13 +1290,11 @@ export function sharePorchTea(state, person, trayIdx) {
 
   const t=porchTime(state);
   const sIdx=porchSlotIndex(state);
-  if (react.points > 0) {
-    appendGateSystemLog(
-      state,
-      `평상 다과 나눔 · ${josa(person,'과','와')} ${josa(itemName,'을','를')} 나눴다 (${react.label} · 호감 +${react.points}).`,
-      {person, kind:'tea-share', shareKey:`tea-share:${t.day}:${sIdx}:${person}`, points:react.points, item:itemName, reaction:react.label}
-    );
-  }
+  appendGateSystemLog(
+    state,
+    `평상 다과 나눔 · ${josa(person,'과','와')} ${josa(itemName,'을','를')} 나눴다 (${react.label}${react.points ? ` · 호감 +${react.points}` : ''}).`,
+    {person, kind:'tea-share', shareKey:`tea-share:${t.day}:${sIdx}:${person}`, points:react.points, item:itemName, reaction:react.label, line}
+  );
   const msg=`${josa(person,'과','와')} ${itemName} 나눔 · ${react.label}${react.points ? ` · 호감 +${react.points}` : ''}${revText ? ` · 취향 공개(${revText})` : ''}`;
   pushGateLog(state, msg);
   return {ok:true, message:msg, reaction:react, line, rev:revText};
@@ -1302,6 +1311,7 @@ export function doPorchFavor(state, person, choice='') {
 
   const favor=porchGuestProfile(person).favor;
   let line='';
+  let givenItem='', pickedChoice='';
   if (favor.needCat) {
     let itemId=choice;
     if (!itemId || !itemMatchesCategory(itemId, favor.needCat) || (state.items?.[itemId] || 0) < 1) {
@@ -1312,8 +1322,10 @@ export function doPorchFavor(state, person, choice='') {
     state.items[itemId]-=1;
     if (state.items[itemId] <= 0) delete state.items[itemId];
     line=`${gateItemName(itemId)} 1개를 건넸다.`;
+    givenItem=`${gateItemName(itemId)} ×1`;
   } else {
     const picked=favor.pick?.includes(choice) ? choice : (favor.pick?.[0] || '고른다');
+    pickedChoice=picked;
     line=`「${picked}」${josa(picked,'을','를')} 골라 주었다.`;
   }
 
@@ -1325,7 +1337,8 @@ export function doPorchFavor(state, person, choice='') {
   appendGateSystemLog(
     state,
     `평상 짧은 부탁 · ${person}의 부탁을 들어줬다 (호감 +2 · ${favor.gift}).`,
-    {person, kind:'tea-favor', favorKey:`tea-favor:${t.day}:${sIdx}:${person}`, points:2, gift:favor.gift}
+    {person, kind:'tea-favor', favorKey:`tea-favor:${t.day}:${sIdx}:${person}`, points:2, gift:favor.gift,
+      request:favor.q, ...(givenItem ? {givenItem,qty:1} : {choice:pickedChoice})}
   );
   const msg=`${person}의 부탁을 들어줬다 · 호감 +2 · ${favor.gift}`;
   pushGateLog(state, msg);
@@ -1346,18 +1359,14 @@ export function startPorchTeaTalk(state, person) {
 
   const t=porchTime(state);
   const sIdx=porchSlotIndex(state);
-  appendGateSystemLog(
-    state,
-    `평상 찻자리 대화 · ${josa(person,'과','와')} 처마 아래서 차를 마시며 이야기를 나눴다. (계기 편지 열림)`,
-    {person, kind:'tea-talk', talkKey:`tea-talk:${t.day}:${sIdx}:${person}`}
-  );
-  pushGateLog(state, `${josa(person,'과','와')} 처마 아래서 차를 마시며 이야기를 나눴다 · 계기 편지 열림`);
-
   const trayItem=g.tea?.tray?.find(Boolean)?.itemId;
   const teaName=trayItem ? gateItemName(trayItem) : '';
   const declaration=teaName
     ? `평상 처마 아래 앉아 있는 ${josa(person,'과','와')} ${josa(teaName,'을','를')} 사이에 두고 느긋하게 이야기를 나눈다.`
     : `평상 처마 아래 들른 ${josa(person,'과','와')} 나란히 앉아 한가롭게 이야기를 나눈다.`;
+  appendGateSystemLog(state, `평상 찻자리 대화 시작 · ${josa(person,'과','와')} 처마 아래 마주 앉았다. (계기 편지 열림)`,
+    {person, kind:'tea-talk', talkKey:`tea-talk:${t.day}:${sIdx}:${person}`, declaration});
+  pushGateLog(state, `${josa(person,'과','와')} 처마 아래서 이야기를 나누려고 마주 앉았다 · 계기 편지 열림`);
   return {
     ok:true,
     person,
@@ -1432,18 +1441,17 @@ export function startPorchVisit(state, person) {
   rec.at=now;
   delete rec.visitUntil;
 
+  const declaration=teaName
+    ? `뒤뜰 대문 앞으로 나가 기다리고 있던 ${josa(person,'을','를')} 평상으로 맞이해, 차려 둔 ${teaName} 한 잔을 건네며 인사를 나눈다.`
+    : `뒤뜰 대문 앞으로 나가 기다리고 있던 ${josa(person,'을','를')} 평상으로 맞이해, 쪽지 부탁을 계기로 첫 사적인 인사를 나눈다.`;
   appendGateSystemLog(
     state,
     `평상 방문 · 대문 앞에 찾아온 ${josa(person,'을','를')} 평상으로 맞이했다. 이제 트인 사이다.`,
-    {person, kind:'visit', points:3, visitKey:'gate-visit:'+person}
+    {person, kind:'visit', points:3, visitKey:'gate-visit:'+person, item:teaName, declaration}
   );
   pushGateLog(state, `${josa(person,'과','와')} 평상에서 이야기를 나누며 트인 사이가 되었다`);
 
   // narration.js가 이 한 턴에만 문맥 1줄을 실어 보내도록 최근 방문 기록을 남긴다.
-  const declaration=teaName
-    ? `뒤뜰 대문 앞으로 나가 기다리고 있던 ${josa(person,'을','를')} 평상으로 맞이해, 차려 둔 ${teaName} 한 잔을 건네며 인사를 나눈다.`
-    : `뒤뜰 대문 앞으로 나가 기다리고 있던 ${josa(person,'을','를')} 평상으로 맞이해, 쪽지 부탁을 계기로 첫 사적인 인사를 나눈다.`;
-
   return {
     ok:true,
     person,
@@ -1485,7 +1493,6 @@ export function gatePromptContext(state) {
 // 현재 장면에 있는 인물 중 평상 쪽지를 주고받아 정산이 끝난 사람(step >= 2)의 쪽지 인연을 한 줄로 전한다.
 export function gateSceneSummary(state, presentNames=null) {
   const steps=state?.tower?.yard?.gate?.steps;
-  if (!plain(steps)) return null;
   const present=new Set(
     (Array.isArray(presentNames)
       ? presentNames
@@ -1495,8 +1502,10 @@ export function gateSceneSummary(state, presentNames=null) {
   if (!present.size) return null;
   const lines=[];
   for (const name of present) {
-    const rec=steps[name];
-    if (!rec || (rec.step ?? 0) < 2) continue;
+    const memories=porchMemoryLinesForPerson(state,name,{limit:3,max:240,beforeTurn:state.turn});
+    if (memories.length) lines.push(`${name}: ${memories.join(' / ')}`);
+    const rec=steps?.[name];
+    if (!rec || (rec.step ?? 0) < 2) { if (lines.length>=3) break; continue; }
     const given=rec.givenItem ? `(${rec.givenItem})` : '';
     const extra=rec.lastAgainItem ? ` · 최근 ${rec.lastAgainItem} 부탁도 들어줌` : '';
     if (rec.step >= 4) {
@@ -1654,10 +1663,7 @@ export function gateNotesView(state) {
     const cat=GATE_CATEGORIES[n.cat] || {label:n.cat};
     const bag=n.kind==='reply' || n.kind==='expired' ? [] : matchingBagItems(state, n.cat, n.kind==='first' ? entry?.wish : null);
     const canGive=!boxed && bag.some(it=>it.count >= n.qty);
-    const body=n.kind==='reply' ? (n.replyText || entry?.reply || '')
-      : n.kind==='again' ? (n.body || '')
-      : n.cold ? (entry?.coldBody || entry?.body || '')
-      : (entry?.body || '');
+    const body=gateNoteBody(n);
     return {
       ...n,
       paperSpec:GATE_PAPERS[n.paper] || GATE_PAPERS.notebook,

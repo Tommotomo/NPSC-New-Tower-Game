@@ -3,6 +3,7 @@
 import {placeById} from './data.js';
 import {validPartyName} from './party.js';
 import {sceneSpeaker} from './scene-memory.js';
+import {porchMemoryEvents} from './porch-memory.js';
 
 export const CHAPTER_TURN_INTERVAL = 25;
 export const CHAPTER_MIN_FLOOR_TURNS = 4;
@@ -31,13 +32,14 @@ function clip(text, max) {
 }
 
 export const SUMMARY_SYSTEM_PROMPT = [
-  '너는 NPSC 정통 판타지 탑 AU 1인 TRPG의 사실 기록자다. 주어진 턴 구간(turns), 편지 왕래(letterExchanges), 평상 쪽지 왕래(gateNoteExchanges)를 바탕으로 장(章) 요약과 인물별 기억 쪽지를 작성한다.',
+  '너는 NPSC 정통 판타지 탑 AU 1인 TRPG의 사실 기록자다. 주어진 턴 구간(turns), 편지 왕래(letterExchanges), 평상 경험(gateNoteExchanges: 다과·대화·쪽지·부탁·물건·답례)을 바탕으로 장(章) 요약과 인물별 기억 쪽지를 작성한다.',
   '- title: 이 구간을 대표하는 짧은 장 제목(한국어 2~40자).',
   '- summary: 등반자에게 실제로 일어난 주요 사건·약속·발견·전투·갈등·층 돌파·관계 변화를 시간순 5~8줄(짧은 층 구간은 3~6줄)로 정리한다. 입력에 없는 사건·해결·감정을 지어내지 않는다.',
   '- characterNotes: eligibleCharacters에 있는 인물에 한해, 그 인물이 등반자에 대해 기억할 핵심 사실·약속·인상·함께 겪은 일·편지나 평상 쪽지로 주고받은 내용을 인물마다 2~3줄(만남이 짧으면 1~2줄)로 정리한다.',
   '- 기존 기억 쪽지(existingCharacterNotes)가 있는 인물은 이전의 중요한 약속·인연을 유지하면서 이번 구간의 새 일을 통합해 2~3줄로 갱신한다.',
   '- 지식 경계 엄수: 각 인물의 characterNotes에는 그 인물이 직접 자리에 있었던 턴(present에 이름이 있는 턴)과 그 인물 본인과 주고받은 편지(letterExchanges)·평상 쪽지(gateNoteExchanges에서 person이 일치하는 기록)의 내용만 쓴다. 다른 인물이 혼자 들었거나 다른 사람과 주고받은 편지·쪽지·사건은 절대 섞지 않는다.',
   '- 편지·쪽지 내용 반영: letterExchanges와 gateNoteExchanges는 등반자와 해당 인물이 실제로 주고받아 전달·정산된 기록이다. 그 속의 약속·안부·고백·선물·사과·부탁·답례·평상 방문을 장 요약과 해당 person의 기억 쪽지에 빠뜨리지 않고 반영한다.',
+  '- 평상 경험 반영: gateNoteExchanges의 item·reaction은 먹은 다과와 반응, noteText는 본인이 쓴 부탁 쪽지, givenItem은 건네받은 물건, rewardItem·gift·reply는 본인이 남긴 답례, request·choice는 짧은 부탁과 선택, conversation은 완료된 실제 대화다. 호감이 오르지 않은 경험도 기억한다. absent는 등반자 부재 중 혼자 들른 일이므로 함께 대화했다고 쓰지 않는다. 이 목록의 person을 같은 턴의 다른 장면까지 목격한 사람으로 간주하지 않는다.',
   '- 제공된 JSON 형식의 객체 하나만 출력한다. 설명·HTML·코드 블록은 금지한다.',
 ].join('\n');
 
@@ -76,6 +78,7 @@ function validChapterEntry(chapter) {
   if (!validStringList(chapter.lines, 1, 8, 260)) return false;
   if (chapter.characterNotes !== undefined && !validChapterCharacterNotes(chapter.characterNotes)) return false;
   if (chapter.mailIds !== undefined && (!Array.isArray(chapter.mailIds) || chapter.mailIds.length > 64 || !chapter.mailIds.every(id => nonEmpty(id) && id.length <= 96))) return false;
+  if (chapter.gateLogIds !== undefined && (!Array.isArray(chapter.gateLogIds) || chapter.gateLogIds.length > 64 || !chapter.gateLogIds.every(id => nonEmpty(id) && id.length <= 160))) return false;
   if (chapter.source !== undefined && !['model', 'manual'].includes(chapter.source)) return false;
   if (chapter.provider !== undefined && (typeof chapter.provider !== 'string' || chapter.provider.length > 40)) return false;
   if (chapter.model !== undefined && (typeof chapter.model !== 'string' || chapter.model.length > 160)) return false;
@@ -391,32 +394,15 @@ function collectChapterLetters(state, {fromTurn, toTurn}, alreadySummarizedMailI
   return {letterExchanges, mailIds, mailPeople};
 }
 
-function collectChapterGateNotes(state, {fromTurn, toTurn}) {
-  const gateNoteExchanges = [];
+function collectChapterGateNotes(state, {toTurn}, alreadySummarizedIds) {
+  // 0턴 행동이나 직전 장 요약 이후 같은 턴에 생긴 0턴 경험도 놓치지 않는다.
+  const gateNoteExchanges = porchMemoryEvents(state,{beforeTurn:toTurn+1})
+    .filter(event=>!alreadySummarizedIds.has(event.id)).slice(-48);
   const gatePeople = new Set();
   const playerName = state.player?.name || '';
-
-  for (const entry of state.log || []) {
-    if (entry.turn > toTurn) break;
-    if (entry.turn < fromTurn) continue;
-    if (entry.role !== 'system' || !entry.gateAction?.person) continue;
-    const ga = entry.gateAction;
-    const person = ga.person;
+  for (const {person} of gateNoteExchanges) {
     if (person && person !== playerName && validPartyName(person)) gatePeople.add(person);
-    const kind = ga.kind || 'first';
-    gateNoteExchanges.push({
-      turn: entry.turn,
-      kind,
-      person,
-      ...(ga.givenItem ? {givenItem: clip(ga.givenItem, 60)} : {}),
-      ...(ga.rewardItem ? {rewardItem: clip(ga.rewardItem, 60)} : {}),
-      ...(ga.wish ? {wish: true} : {}),
-      ...(ga.apology ? {apology: true} : {}),
-      ...(ga.reply ? {reply: clip(ga.reply, 200)} : {}),
-      summary: clip(entry.text || '', 200),
-    });
   }
-
   return {gateNoteExchanges, gatePeople};
 }
 
@@ -429,6 +415,8 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
   const placesOrdered = [];
   const seenPlaces = new Set();
   const personCounts = new Map();
+  const porchConversations=new Map(porchMemoryEvents(state,{beforeTurn:toTurn+1})
+    .filter(event=>event.kind==='tea-conversation').map(event=>[event.turn,event.person]));
 
   // 0턴 초기 동행자(연습층 라온 등) 복원
   const firstPlace = state.log?.[0]?.place;
@@ -470,7 +458,7 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
     if (entry.role === 'companion') markPresent(entry.speaker || sceneSpeaker(entry, state));
     if (entry.partyAction && entry.person) markPresent(entry.person);
     if (entry.giftAction?.person) markPresent(entry.giftAction.person);
-    if (entry.gateAction?.kind === 'visit' && entry.gateAction.person) markPresent(entry.gateAction.person);
+    if (entry.role==='player' && porchConversations.has(entry.turn)) markPresent(porchConversations.get(entry.turn));
     if (entry.affinityAction?.person) markPresent(entry.affinityAction.person);
     if (entry.questAffinity?.person && entry.jobQuest) markPresent(entry.questAffinity.person);
     if (Array.isArray(entry.people)) for (const name of entry.people) markPresent(name);
@@ -530,10 +518,11 @@ export function buildChapterSummaryRequest(state, span) {
   const chronicle = state.field?.chronicle;
   const priorChapters = (chronicle?.chapters || []).filter(ch => ch.toTurn < span.fromTurn);
   const alreadySummarizedMailIds = new Set(priorChapters.flatMap(ch => ch.mailIds || []));
+  const alreadySummarizedGateIds = new Set(priorChapters.flatMap(ch => ch.gateLogIds || []));
 
   const {turns, places, personCounts} = extractSpanTranscript(state, span);
   const {letterExchanges, mailIds, mailPeople} = collectChapterLetters(state, span, alreadySummarizedMailIds);
-  const {gateNoteExchanges, gatePeople} = collectChapterGateNotes(state, span);
+  const {gateNoteExchanges, gatePeople} = collectChapterGateNotes(state, span, alreadySummarizedGateIds);
 
   // 편지·평상 쪽지를 주고받은 인물도 기억 쪽지 갱신 대상(eligibleCharacters)에 반드시 포함!
   for (const name of mailPeople) {
@@ -582,8 +571,10 @@ export function buildChapterSummaryRequest(state, span) {
     ...(gateNoteExchanges.length ? {
       gateNoteExchanges: gateNoteExchanges.map(item => ({
         ...item,
+        ...(item.noteText ? {noteText: clip(item.noteText, Math.min(240, letterCap))} : {}),
         ...(item.reply ? {reply: clip(item.reply, Math.min(200, letterCap))} : {}),
-        summary: clip(item.summary, Math.min(200, letterCap)),
+        ...(item.conversation ? {conversation: clip(item.conversation, narrativeCap)} : {}),
+        ...(item.summary ? {summary: clip(item.summary, Math.min(200, letterCap))} : {}),
       })),
     } : {}),
     turns: packTurns(turns, narrativeCap, eventCap),
@@ -608,6 +599,9 @@ export function buildChapterSummaryRequest(state, span) {
     while (minimal.turns.length > 4 && system.length + JSON.stringify(minimal).length > 31_500) {
       minimal.turns.shift();
     }
+    while (minimal.gateNoteExchanges?.length > 1 && system.length + JSON.stringify(minimal).length > 31_500) {
+      minimal.gateNoteExchanges.shift();
+    }
     prompt = JSON.stringify(minimal);
   }
 
@@ -618,13 +612,14 @@ export function buildChapterSummaryRequest(state, span) {
     places: places.length ? places : [placeById[state.place]?.name || state.place],
     eligibleCharacters,
     mailIds,
+    gateLogIds: (JSON.parse(prompt).gateNoteExchanges || []).filter(event=>eligibleCharacters.includes(event.person)).map(event=>event.id),
     letterCount: letterExchanges.length,
   };
 }
 
 // ------------------------------------------------------------------ 저장 커밋
 
-export function commitChapterSummary(state, span, validated, {provider = '', model = '', places = [], mailIds = [], source = 'model'} = {}) {
+export function commitChapterSummary(state, span, validated, {provider = '', model = '', places = [], mailIds = [], gateLogIds = [], source = 'model'} = {}) {
   const chronicle = chronicleState(state);
   const existingLast = chronicle.chapters.at(-1)?.toTurn ?? 0;
   if (span.toTurn <= existingLast) {
@@ -643,6 +638,7 @@ export function commitChapterSummary(state, span, validated, {provider = '', mod
     lines: validated.lines.slice(0, 8),
     characterNotes: validated.characterNotes || {},
     ...(mailIds.length ? {mailIds: mailIds.slice(0, 64)} : {}),
+    ...(gateLogIds.length ? {gateLogIds: gateLogIds.slice(0, 64)} : {}),
     createdAt: new Date().toISOString(),
     source,
     ...(provider ? {provider} : {}),

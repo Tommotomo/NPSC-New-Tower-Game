@@ -38,6 +38,7 @@ import {
 } from './mail-data.js';
 import {processRandomMail, randomLetterBody, randomMailSceneLine, randomMailSchedules, restoreRandomMail, validRandomMail} from './random-mail.js';
 import {hasPorchTeaLetter, isGateOpenBond} from './gate-notes-data.js';
+import {porchFallbackMemory} from './porch-memory.js';
 
 const DAY_MINUTES = 24 * 60;
 const FIXED_SET = new Set(ALL_FIXED_MAIL_NAMES);
@@ -1931,6 +1932,8 @@ export function buildFallbackLetter(state, entry) {
   } else {
     paragraphs.push(`${entry.fromPlace}${say.news} ${mustLines.join('. ')}.`);
   }
+  const porchMemory=isFixed ? porchFallbackMemory(state,entry.from,register) : '';
+  if (porchMemory) paragraphs.push(porchMemory);
   if (speechSample) {
     paragraphs.push(`“${speechSample}” ${say.farewell}`);
   } else {
