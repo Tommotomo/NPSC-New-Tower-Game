@@ -177,7 +177,7 @@ test('건네기 · 꺼내기 · 탑 안 아침 6시 정산 · 방문 · 트인 �
   const chamomileItem=kitchenDishById.get('kitchen.chamomile').itemIds[0];
   s.items[chamomileItem]=1;
   assert.equal(setPorchTea(s, chamomileItem).ok, true);
-  assert.equal(setPorchProp(s, 'porch-brazier').ok, true);
+  assert.equal(setPorchProp(s, 'porch-books').ok, true);
 
   // 맞이하기: +3(1회) · 트인 사이(step 4) · 장면 문맥 1줄
   const visit=startPorchVisit(s, '편도아');
@@ -285,7 +285,7 @@ test('7일 만료는 벌칙이 없고, 탑 안 · 장면 진행 중에는 넣기
   validateRecord(s);
 });
 
-test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 원본 장식 · 흰 모브와 이름표 · 초록 기분 말풍선', () => {
+test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 2배 장식 · 흰 모브와 이름표 · 초록 기분 말풍선', () => {
   const s=makeState({cleared:22, known:['편도아']});
   delete s.tower.yard.gate;
   restoreYard(s.tower);
@@ -299,8 +299,8 @@ test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 원본 장식 ·
 
   const html=backyardWindowView(s, {tab:'gate'});
   assert.match(html, /data-id="gate"[^>]*>평상/);
-  assert.match(html, /porch-(?:day|mist|sunset|night|rain|snow)\.png/);
-  assert.match(html, /porch-props\/porch-windbell\.png" width="16" height="40"/);
+  assert.match(html, /porch-garden\.png" width="552" height="212"/);
+  assert.match(html, /porch-props\/porch-hanging-shared\.png" width="44" height="40"/);
   // 장면 칸은 평상 그림 높이(212) 그대로: 다른 탭의 336px 틀을 쓰지 않는다
   assert.match(html, /class="gate-stage"/);
   assert.doesNotMatch(html, /cat-nest-scroll/);
@@ -323,30 +323,31 @@ test('평상 장식 4칸 · 다과 3자리(가방 차감 · 5개 상한 · 치�
   const s=makeState({cleared:22, known:['편도아']});
   settleGateNotes(s);
   const g=s.tower.yard.gate;
-  assert.equal(PORCH_PROPS.length, 11);
-  assert.deepEqual(g.tea.deco, {light:null, eaves:'porch-windbell', deckL:null, deckR:null});
-  assert.deepEqual(g.tea.props, ['porch-windbell']);
+  assert.equal(PORCH_PROPS.length, 4);
+  assert.deepEqual(g.tea.deco, {light:null, eaves:'porch-spice', deckL:null, deckR:null});
+  assert.deepEqual(g.tea.props, ['porch-spice']);
 
-  // 네 칸 동시 장착 가능 + 같은 칸 안에서는 교체/해제
-  setPorchProp(s, 'porch-brazier');
+  // 네 종류를 동시에 장착하고 각각 해제할 수 있다.
+  setPorchProp(s, 'porch-books');
   setPorchProp(s, 'porch-lantern');
-  setPorchProp(s, 'porch-umbrella');
+  setPorchProp(s, 'porch-flower');
   assert.deepEqual(g.tea.deco, {
-    light:'porch-lantern', eaves:'porch-windbell', deckL:'porch-brazier', deckR:'porch-umbrella',
+    light:'porch-lantern', eaves:'porch-spice', deckL:'porch-books', deckR:'porch-flower',
   });
   assert.equal(g.tea.props.length, 4);
 
-  // 같은 칸 다른 장식(은 촛대)으로 교체
-  setPorchDeco(s, 'light', 'porch-candle');
-  assert.equal(g.tea.deco.light, 'porch-candle');
+  assert.throws(()=>setPorchDeco(s, 'light', 'porch-books'), /그 자리에 놓을 수 없는/);
   validateRecord(s);
 
   const html=gateView(s);
   assert.equal((html.match(/class="gate-prop"/g) || []).length, 4);
-  assert.match(html, /porch-props\/porch-candle\.png" width="11" height="20"/);
+  assert.equal((html.match(/class="gate-deco"/g) || []).length, 4);
+  assert.match(html, /porch-props\/porch-light-shared\.png" width="24" height="40"/);
+  assert.match(html, /꾸미기 4종/);
+  assert.doesNotMatch(html, /종이 등불|은 촛대|유리 풍경|공구 걸이|숯화로|광석 진열|털실 바구니|우산꽂이/);
 
   // 같은 장식을 다시 누르면 그 칸만 해제
-  const res=setPorchProp(s, 'porch-candle');
+  const res=setPorchProp(s, 'porch-lantern');
   assert.match(res.message, /치웠다/);
   assert.equal(g.tea.deco.light, null);
   assert.equal(g.tea.props.length, 3);
@@ -367,11 +368,11 @@ test('평상 장식 4칸 · 다과 3자리(가방 차감 · 5개 상한 · 치�
   // 예전 슬롯(prop 하나 · props 여러 개)은 칸별 deco로 자동 마이그레이션
   g.tea={itemId:null, prop:'porch-umbrella', setAt:0};
   restoreYard(s.tower);
-  assert.equal(s.tower.yard.gate.tea.deco.deckR, 'porch-umbrella');
-  assert.deepEqual(gateNotesView(s).tea.props, ['porch-umbrella']);
+  assert.equal(s.tower.yard.gate.tea.deco.deckR, 'porch-flower');
+  assert.deepEqual(gateNotesView(s).tea.props, ['porch-flower']);
   g.tea={itemId:null, prop:'porch-windbell', props:['porch-windbell','porch-brazier'], setAt:0};
   restoreYard(s.tower);
-  assert.deepEqual(s.tower.yard.gate.tea.props, ['porch-windbell','porch-brazier']);
+  assert.deepEqual(s.tower.yard.gate.tea.props, ['porch-spice','porch-books']);
   validateRecord(s);
 });
 
@@ -430,7 +431,7 @@ test('찻자리 끌림: 다과 · 장식 · 밤 불빛에 따라 방문 확률�
   const s=makeState({cleared:22, known:['편도아','권파도','하늘','원새벽','위새봄'], id:'porch-p2-slot'});
   settleGateNotes(s); // 초기 기준 슬롯 기록
 
-  // 다과 없음 · 풍경 1개 → T=2, 다과 없음 ×0.4
+  // 다과 없음 · 허브 선반 1개 → T=2, 다과 없음 ×0.4
   const tEmpty=porchAttraction(s);
   assert.ok(tEmpty >= 2);
   const pEmpty=porchChance(s);
@@ -444,21 +445,23 @@ test('찻자리 끌림: 다과 · 장식 · 밤 불빛에 따라 방문 확률�
   setPorchTea(s, teaId);
   setPorchTea(s, cakeId);
   setPorchProp(s, 'porch-books');
-  setPorchProp(s, 'porch-yarn');
+  setPorchProp(s, 'porch-flower');
   const smells=porchSmells(s);
   assert.equal(smells.tea, 2); // 갓 올린 따뜻한 차 = 2
   assert.equal(smells.sweet, 1);
   assert.equal(smells.book, 1);
-  assert.equal(smells.textile, 1);
+  assert.equal(smells.flora, 1);
+  assert.equal(smells.spice_drink, 1);
+  assert.equal(smells.textile, undefined);
   assert.ok(porchAttraction(s) > tEmpty);
   assert.ok(porchChance(s) > pEmpty);
 
-  // 밤(21시 이후): 불빛 없으면 확률 0, 등불이나 은 촛대를 걸면 > 0
+  // 밤(21시 이후): 불빛 없으면 확률 0, 야외 랜턴을 걸면 > 0
   const toNight=s.clock.elapsedMinutes + (22 - 8) * 60;
   s.clock={...s.clock, elapsedMinutes:toNight};
   assert.equal(porchScene(s).period, '밤');
   assert.equal(porchChance(s), 0);
-  setPorchProp(s, 'porch-candle');
+  setPorchProp(s, 'porch-lantern');
   assert.ok(porchChance(s) > 0);
 
   validateRecord(s);
@@ -474,8 +477,8 @@ function makeTeaState() {
   setPorchTea(s, teaId);
   setPorchTea(s, cakeId);
   setPorchProp(s, 'porch-books');
-  setPorchProp(s, 'porch-yarn');
-  setPorchProp(s, 'porch-candle');
+  setPorchProp(s, 'porch-flower');
+  setPorchProp(s, 'porch-lantern');
   return s;
 }
 
@@ -528,8 +531,8 @@ test('평상 외출: 탑 안에서는 방문 흔적 · 다과 소모 · 호감�
   setPorchTea(sAway, teaId);
   setPorchTea(sAway, cakeId);
   setPorchProp(sAway, 'porch-lantern');
-  setPorchProp(sAway, 'porch-brazier');
-  setPorchProp(sAway, 'porch-yarn');
+  setPorchProp(sAway, 'porch-books');
+  setPorchProp(sAway, 'porch-flower');
   sAway.place='tower3';
   later(sAway, 60);
   const result=settleGateNotes(sAway);
@@ -540,8 +543,8 @@ test('평상 외출: 탑 안에서는 방문 흔적 · 다과 소모 · 호감�
   assert.ok(characterAffinities(sAway).get(tracedPerson).score >= 1, '흔적 손님 호감 +1 반영');
   sAway.place='tower0';
   const traceHtml=gateView(sAway, {pick:{kind:'trace', id:'traces'}});
-  assert.match(traceHtml, /tea-plate-empty\.png/);
-  assert.match(traceHtml, /tea-bundle\.png/);
+  assert.match(traceHtml, /porch-empty-shared\.png/);
+  assert.match(traceHtml, /porch-gift-shared\.png/);
   assert.match(traceHtml, /흔적 거두기/);
   assert.equal(clearPorchTraces(sAway).ok, true);
   assert.equal(sAway.tower.yard.gate.traces.length, 0);
@@ -558,7 +561,7 @@ test('찻자리 2단계: 다과 나누기 · 짧은 부탁 · 차 마시며 대�
   const teaId=kitchenDishById.get('kitchen.chamomile').itemIds[0];
   s.items[teaId]=3;
   setPorchTea(s, teaId);
-  setPorchProp(s, 'porch-brazier');
+  setPorchProp(s, 'porch-books');
 
   // 편도아(방석) + 채이레(담장 너머) + 마고(귀한 손님) 배치
   s.tower.yard.gate.guests=[
@@ -570,7 +573,8 @@ test('찻자리 2단계: 다과 나누기 · 짧은 부탁 · 차 마시며 대�
 
   // 장면 렌더링: 김 · 담장 너머 잘림 · 귀한 손님 금색 말풍선/반짝임 · 방명록 확인
   const html=gateView(s, {pick:{kind:'tea', id:'편도아'}});
-  assert.match(html, /class="gate-steam is-intense"/);
+  assert.match(html, /class="gate-steam"/);
+  assert.doesNotMatch(html, /gate-steam is-intense/);
   assert.match(html, /class="gate-peek"/);
   assert.match(html, /담장 너머 · \?/);
   assert.match(html, /porch-ui\/emo-gold\.png/);

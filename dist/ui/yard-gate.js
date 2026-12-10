@@ -10,10 +10,10 @@ import {
   PORCH_PROPS,
   TASTE_SHORT_LABELS,
 } from '../game/gate-notes.js';
-import {KITCHEN_ICON_BY_ITEM} from '../game/kitchen-data.js';
+import {KITCHEN_ICON_BY_ITEM, kitchenDishByItem} from '../game/kitchen-data.js';
 import {josa} from '../game/cats.js';
 import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
-import {PORCH_SEATS as SEATS} from './porch-people-core.js';
+import {assignPorchSeats, PORCH_SEATS as SEATS} from './porch-people-core.js';
 import {backyardMinutes} from '../game/world-clock.js';
 import {PORCH_SLOT_HOURS} from '../game/gate-notes-data.js';
 import {porchSpecialView} from '../game/porch-special.js';
@@ -21,12 +21,11 @@ import {porchSpecialControls} from './porch-special.js';
 
 const ART = './assets/yard/';
 const BOARD_ART = `${ART}request-board/`;
-// 평상 552×212 1배 좌표(바닥 가운데). F(담장 너머)는 y=46 아래를 잘라 상반신만 보인다.
-const NOTE_GUEST_SLOTS = ['G', 'L', 'R'];
+// 정원 원본 276×106 → 화면 552×212. 인물·음식·장식은 표시 좌표를 사용한다.
 const MOB = {w:29, h:40};
 // 뒤뜰 통합 시트가 있는 손님(yard-sheets.js)은 그 시트를 2배로 쓴다(멍냥이 방 · 목장과 같은 배율): 48px 칸 → 96px, 발끝 = 칸 아래 가운데.
 // 줄: 대기 0~4 · 걷기 5~9(정면 · 정면 비스듬 · 옆 · 뒤 비스듬 · 뒤), 비스듬 · 옆은 오른쪽을 본다.
-// 앉은 그림이 없어 방석 자리에서는 찻상 쪽을 보고 정면 비스듬 대기를 한다(왼쪽 방석은 오른쪽, 오른쪽 방석은 왼쪽).
+// 아직 앉은 그림이 없어 의자에서는 오른쪽 테이블을 향한 정면 비스듬 대기를 쓴다.
 const SHEET = {cell:96, idleRow:{down:0, downSide:1}};
 // 기분 → 말풍선 아이콘 [파일, w, h] · 앉은 표정 칸(row 3)
 const MOOD_IC = Object.freeze({
@@ -143,6 +142,24 @@ function statusBar(view) {
 
 // ------------------------------------------------------------------ 왼쪽 위: 평상 장면
 
+function porchActors(view, sel, state) {
+  return assignPorchSeats([
+    ...view.guests.map(g=>({
+      kind:'note', key:JSON.stringify(['note',g.person,state.tower?.yard?.gate?.steps?.[g.person]?.at ?? null]),
+      person:g.person, preferredSeat:'G', mood:'bang', rare:false, unmet:false,
+      act:'gate-pick-guest', active:sel.kind==='guest' && sel.id===g.person,
+    })),
+    ...view.teaGuests.map(g=>({
+      kind:'tea', key:JSON.stringify(['tea',g.person,g.arrivedSlot || null]),
+      // 예전 세 번째 단골 자리 G는 가운데 의자로 표시한다. 첫 인사·귀한 손님은 대문에 둔다.
+      person:g.person, preferredSeat:g.seat==='G' && !g.first && !g.rare ? 'C' : g.seat,
+      mood:g.rare ? 'star' : (g.mood || 'note'),
+      rare:Boolean(g.rare), unmet:Boolean(g.unmet), act:'gate-pick-tea',
+      active:sel.kind==='tea' && sel.id===g.person,
+    })),
+  ]);
+}
+
 function porchStage(view, sel, state) {
   const sc=view.scene;
   const deco=(view.tea.propSpecs || []).filter(Boolean).map(p=>
@@ -150,60 +167,32 @@ function porchStage(view, sel, state) {
 
   let trayObj='', ui='';
   view.tea.tray.filter(t=>t.itemId).forEach(t=>{
-    const icon=KITCHEN_ICON_BY_ITEM.get(t.itemId);
-    trayObj+=icon
-      ? `<img class="gate-dish" src="${h(icon)}" width="36" height="36" style="left:${t.x-18}px;top:${t.y-36}px" alt="${h(t.name)}" title="${h(t.label)} · ${h(t.name)}" draggable="false">`
-      : `<span class="gate-dish is-icon" style="left:${t.x-12}px;top:${t.y-24}px" title="${h(t.label)} · ${h(t.name)}">${ICON_CUP}</span>`;
+    // 정원 위에서는 18×18 공용 그림을 2배로 쓴다. 목록·가방은 품목별 아이콘을 유지한다.
+    const kind=kitchenDishByItem.get(t.itemId)?.kind;
+    const picture=['tea','drink','brew'].includes(kind) ? 'tea' : 'food';
+    trayObj+=`<img class="gate-dish" src="${ART}porch-props/porch-${picture}-shared.png" width="36" height="36" style="left:${t.x-18}px;top:${t.y-36}px" alt="${h(t.name)}" title="${h(t.label)} · ${h(t.name)}" draggable="false">`;
     if (t.fresh && t.warm) {
-      trayObj+=`<i class="gate-steam${view.tea.intenseSteam ? ' is-intense' : ''}" style="left:${t.x-4}px;top:${t.y-48}px" aria-hidden="true"></i>`;
+      trayObj+=`<i class="gate-steam" style="left:${t.x-4}px;top:${t.y-48}px" aria-hidden="true"></i>`;
     }
     if (t.qty > 1) {
       ui+=`<span class="gate-dish-qty" style="left:${t.x+14}px;top:${t.y-10}px">×${t.qty}</span>`;
     }
   });
 
-  // 자리 비운 사이 다녀간 흔적: 빈 접시(18×11) + 꾸러미(16×15)
+  // 방문 흔적도 통일된 18×18 원본을 36×36으로 표시한다.
   if (view.traces.length) {
     const activeTrace=sel.kind==='trace';
-    trayObj+=`<button type="button" class="gate-trace${activeTrace ? ' is-selected' : ''}" data-act="gate-pick-trace" data-id="traces" style="left:332px;top:130px" title="다녀간 흔적 ${view.traces.length}명 · 눌러 보기" aria-label="다녀간 흔적 보기">
-      <img src="${ART}porch-props/tea-plate-empty.png" width="18" height="11" style="left:0;top:7px" alt="" draggable="false">
-      <img src="${ART}porch-props/tea-bundle.png" width="16" height="15" style="left:22px;top:0" alt="" draggable="false">
+    const emptyTable=view.tea.tray.find(t=>!t.itemId);
+    // 비어 있는 상판에 접시를 둔다. 세 음식이 모두 있으면 왼쪽 돌 받침에 꾸러미만 둔다.
+    const traceX=emptyTable ? emptyTable.x-32 : 178, traceY=emptyTable ? emptyTable.y-36 : 24;
+    trayObj+=`<button type="button" class="gate-trace${activeTrace ? ' is-selected' : ''}" data-act="gate-pick-trace" data-id="traces" style="left:${traceX}px;top:${traceY}px;width:${emptyTable ? 64 : 36}px" title="다녀간 흔적 ${view.traces.length}명 · 눌러 보기" aria-label="다녀간 흔적 보기">
+      ${emptyTable ? `<img src="${ART}porch-props/porch-empty-shared.png" width="36" height="36" style="left:0;top:0" alt="" draggable="false">` : ''}
+      <img src="${ART}porch-props/porch-gift-shared.png" width="36" height="36" style="left:${emptyTable ? 32 : 0}px;top:0" alt="" draggable="false">
     </button>`;
   }
 
   // 모든 손님(쪽지 손님 + 찻자리 손님)을 y좌표 오름차순으로 정렬(아래쪽일수록 앞)
-  const actorList=[];
-  view.guests.slice(0, NOTE_GUEST_SLOTS.length).forEach((g, idx)=>{
-    const seatKey=NOTE_GUEST_SLOTS[idx];
-    actorList.push({
-      kind:'note',
-      key:JSON.stringify(['note',g.person,state.tower?.yard?.gate?.steps?.[g.person]?.at ?? null]),
-      person:g.person,
-      seatKey,
-      pos:SEATS[seatKey],
-      mood:'bang',
-      rare:false,
-      unmet:false,
-      act:'gate-pick-guest',
-      active:sel.kind==='guest' && sel.id===g.person,
-    });
-  });
-  view.teaGuests.forEach(g=>{
-    const seatKey=SEATS[g.seat] ? g.seat : 'L';
-    const pos=SEATS[seatKey];
-    actorList.push({
-      kind:'tea',
-      key:JSON.stringify(['tea',g.person,g.arrivedSlot || null]),
-      person:g.person,
-      seatKey,
-      pos,
-      mood:g.rare ? 'star' : (g.mood || 'note'),
-      rare:Boolean(g.rare),
-      unmet:Boolean(g.unmet) && seatKey==='F',
-      act:'gate-pick-tea',
-      active:sel.kind==='tea' && sel.id===g.person,
-    });
-  });
+  const actorList=view.porchActors.filter(a=>a.seatKey).map(a=>({...a,pos:SEATS[a.seatKey]}));
   actorList.sort((a,b)=>a.pos.y - b.pos.y);
 
   let mobs='', peek='';
@@ -214,10 +203,9 @@ function porchStage(view, sel, state) {
     const relatedData=`data-porch-for="${h(a.key)}"`;
     let mobHtml, head;
     if (sheet) {
-      // 시트 손님: 방석에서는 찻상 쪽을 보고, 대문 앞 · 담장 너머에서는 정면을 본다.
+      // 세 의자 모두 오른쪽에 테이블이 있다. 저장 좌석 R도 좌우 반전하지 않는다.
       const row=p.sit ? SHEET.idleRow.downSide : SHEET.idleRow.down;
-      const flip=p.sit && p.x>358 ? -1 : 1;
-      const style=`left:${p.x-SHEET.cell/2}px;top:${p.y-SHEET.cell}px;--iy:${-row*SHEET.cell}px;--fl:${flip}`;
+      const style=`left:${p.x-18}px;top:${p.y-64}px;z-index:${p.y+24};--iy:${-row*SHEET.cell}px;--fl:1`;
       mobHtml=`<button type="button" class="gate-npc" ${actorData} data-act="${a.act}" data-id="${h(a.person)}" style="${style}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-image:url('${YARD_SHEET_DIR}${h(sheet.file)}')"></i></button>`;
       head=p.y-sheet.head*2;
     } else {
@@ -228,22 +216,23 @@ function porchStage(view, sel, state) {
       mobHtml=`<button type="button" class="gate-mob" ${actorData} data-act="${a.act}" data-id="${h(a.person)}" data-end="${endPos}" style="${mobStyle}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-position:${endPos}"></i></button>`;
       head=p.sit ? p.y-34 : p.y-40;
     }
-    if (p.clip) peek+=mobHtml;
+    if (a.seatKey==='F') peek+=mobHtml;
     else mobs+=mobHtml;
 
-    const by=(p.clip ? Math.min(head, p.clip-18) : head) - 17;
+    const by=head-34;
     const bub=a.rare ? 'emo-gold.png' : a.kind==='note' ? 'emo-green.png' : 'emo-cream.png';
-    const [icFile, iw, ih]=MOOD_IC[a.mood] || MOOD_IC.talk;
-    const icLeft=Math.floor((15 - iw) / 2);
-    const icTop=2 + Math.floor((9 - ih) / 2);
-    ui+=`<span class="gate-emo" ${relatedData} style="left:${p.x-7}px;top:${by}px;background-image:url('${ART}porch-ui/${bub}')" aria-hidden="true"><img src="${ART}porch-ui/${icFile}.png" width="${iw}" height="${ih}" style="left:${icLeft}px;top:${icTop}px" alt=""></span>`;
+    const [icFile, iw, ih]=MOOD_IC[a.mood] || MOOD_IC.dots;
+    const icLeft=Math.floor((15 - iw) / 2)*2;
+    const icTop=(2 + Math.floor((9 - ih) / 2))*2;
+    ui+=`<span class="gate-emo" ${relatedData} style="left:${p.x-14}px;top:${by}px;background-image:url('${ART}porch-ui/${bub}')" aria-hidden="true"><img src="${ART}porch-ui/${icFile}.png" width="${iw*2}" height="${ih*2}" style="left:${icLeft}px;top:${icTop}px" alt=""></span>`;
     if (a.rare) {
       ui+=`<i class="gate-spark" ${relatedData} style="left:${p.x+8}px;top:${head-4}px" aria-hidden="true"></i>`;
     }
 
-    const ny=p.clip ? p.clip+2 : p.y+1;
-    const nameLabel=a.unmet ? '담장 너머 · ?' : (a.seatKey==='F' ? `${h(a.person)}<small> · 담장 너머</small>` : h(a.person));
-    ui+=`<button type="button" class="gate-name${a.active ? ' is-selected' : ''}" ${relatedData} data-act="${a.act}" data-id="${h(a.person)}" style="left:${p.x}px;top:${ny}px" aria-pressed="${a.active}" aria-label="${h(a.person)} · 평상 손님">${nameLabel}</button>`;
+    const ny=p.clip ? p.clip+2 : p.y+2;
+    const nameLabel=a.unmet ? '?' : h(a.person);
+    const nameTitle=a.seatKey==='F' ? `담장 너머 · ${nameLabel}` : `${h(a.person)} · 평상 손님`;
+    ui+=`<button type="button" class="gate-name${a.active ? ' is-selected' : ''}" ${relatedData} data-act="${a.act}" data-id="${h(a.person)}" style="left:${p.x}px;top:${ny}px" aria-pressed="${a.active}" aria-label="${nameTitle}" title="${nameTitle}">${nameLabel}</button>`;
   }
 
   const light=view.tea.propSpecs.find(p=>p?.glow);
@@ -261,7 +250,7 @@ function porchStage(view, sel, state) {
     ${gradeFilters()}
     <div class="gate-stage" data-map="${h(sc.map)}" data-porch-save="${h(state.id)}" data-porch-turn="${state.turn}" data-porch-time="${backyardMinutes(state.clock)}">
       <div class="gate-world"${gradeStyle(sc.world)}>
-        <img class="gate-map" src="${ART}porch-${h(sc.map)}.png" width="552" height="212" alt="" draggable="false">
+        <img class="gate-map" src="${ART}porch-garden.png" width="552" height="212"${gradeStyle(sc.grade)} alt="" draggable="false">
         ${peekBox}
         <div class="gate-obj"${gradeStyle(sc.grade)}>${deco}${trayObj}${mobs}</div>
         ${glow}${wx}
@@ -351,20 +340,17 @@ function teaPanel(view) {
       `<button type="button" class="cat-btn is-mini" data-act="gate-tea" data-id="${h(it.id)}"${off}><span>올리기</span></button>`)).join('')}</ul>`
     : '<p class="yard-empty">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
 
-  const decoSlots=PORCH_DECO_SLOTS.map(slot=>{
-    const hung=view.tea.deco?.[slot.id] || null;
-    const tiles=PORCH_PROPS.filter(p=>p.slot===slot.id).map(p=>{
-      const on=hung===p.id;
-      return `<button type="button" class="gate-deco" data-act="gate-prop" data-id="${h(p.id)}" aria-pressed="${on}" title="${h(p.note)}"${off}>
-        <span class="gate-deco-view" data-mount="${h(p.mount)}"><img src="${ART}porch-props/${h(p.file)}" width="${p.w}" height="${p.h}" alt="" draggable="false"></span>
-        <span class="gate-deco-label"><b>${h(p.name)}</b><small>${on ? '걸림' : h(p.fx || '걸기')}</small></span>
-      </button>`;
-    }).join('');
-    return `<div class="gate-deco-slot">${label(slot.label, slot.note)}<div class="gate-deco-grid">${tiles}</div></div>`;
+  const decoItems=PORCH_PROPS.map(p=>{
+    const slot=PORCH_DECO_SLOTS.find(s=>s.id===p.slot),on=view.tea.deco?.[p.slot]===p.id;
+    return `<button type="button" class="gate-deco" data-act="gate-prop" data-id="${h(p.id)}" aria-pressed="${on}" aria-label="${h(p.name)} · ${on ? '치우기' : '놓기'}" title="${h(p.note)}"${off}>
+      <span class="gate-deco-view" data-mount="${h(p.mount)}"><img src="${ART}porch-props/${h(p.file)}" width="${p.w}" height="${p.h}" alt="" draggable="false"></span>
+      <span class="gate-deco-label"><b>${h(p.name)}</b><small>${on ? '배치됨' : '놓기'}</small></span>
+      <span class="gate-deco-detail">${h(slot.label)}<br>${h(p.fx)}</span>
+    </button>`;
   }).join('');
 
   return `<section class="gate-panel gate-tea" aria-label="찻상 · 평상 차림">
-    ${panelHead('찻상 · 평상 차림', '다과는 손님에게 내면 줄어 · 장식은 칸마다 하나', badges)}
+    ${panelHead('찻상 · 평상 차림', '다과는 손님에게 내면 줄어 · 장식 네 종류는 자유롭게 놓기', badges)}
     <div class="gate-block">
       ${label('다과 세 자리', '한 자리 5개까지 · 치우면 가방으로')}
       <ul class="gate-item-list">${trayRows}</ul>
@@ -377,7 +363,7 @@ function teaPanel(view) {
       ${label('가방 · 올릴 수 있는 다과', view.tea.bag.length ? `${view.tea.bag.length}종` : '')}
       ${bag}
     </div>
-    <div class="gate-block is-foot">${decoSlots}</div>
+    <div class="gate-block is-foot">${label(`꾸미기 ${PORCH_PROPS.length}종`, '한 번 누르면 놓기 · 다시 누르면 치우기')}<div class="gate-deco-grid">${decoItems}</div></div>
   </section>`;
 }
 
@@ -703,6 +689,9 @@ function bondsPanel(view) {
 export function gateView(state, {pick=null}={}) {
   const view=gateNotesView(state);
   const sel=resolveSelection(view, pick);
+  view.porchActors=porchActors(view,sel,state);
+  const seats=new Map(view.porchActors.filter(a=>a.kind==='tea').map(a=>[a.person,a.seatKey]));
+  view.teaGuests=view.teaGuests.map(g=>({...g,seatLabel:SEATS[seats.get(g.person)]?.label || '대문 대기'}));
   return `<div class="yard-room yard-gate">
     ${statusBar(view)}
     ${view.block ? `<p class="yard-notice" data-kind="blocked">${h(view.block)}</p>` : ''}

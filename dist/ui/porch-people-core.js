@@ -1,22 +1,44 @@
 import {facingOf} from './yard-people-core.js';
 
 export const PORCH_SEATS = Object.freeze({
-  L: {x:302, y:152, sit:true},
-  R: {x:414, y:152, sit:true},
-  G: {x:100, y:90, sit:false},
-  F: {x:236, y:60, sit:false, clip:46},
+  L: {x:134, y:152, sit:true, label:'테이블 1 · 왼쪽'},
+  C: {x:258, y:130, sit:true, label:'테이블 2 · 가운데'},
+  R: {x:384, y:152, sit:true, label:'테이블 3 · 오른쪽'},
+  G: {x:80, y:196, sit:false, label:'대문 앞'},
+  F: {x:46, y:100, sit:false, label:'담장 너머'},
 });
-const ROAD = [[100,-12],[100,65],[142,85],[150,120],[232,152]];
+// 원본 276×106의 좌표를 2배로 표시한다. 아래 돌길에서 각 의자로 접근한다.
+const ROAD = [[64,228],[64,192],[114,192]];
 const ROUTES = {
-  L:[...ROAD,[266,160],[302,152]],
-  R:[...ROAD,[266,174],[414,174],[414,152]],
-  G:[...ROAD.slice(0,2),[100,90]],
-  F:[[-32,60],[236,60]], // 오른쪽 지붕 아래를 가로지르지 않고 담장 바깥 왼쪽 길로 온다.
+  L:[...ROAD,[134,192],[134,152]],
+  C:[...ROAD,[258,192],[258,130]],
+  R:[...ROAD,[384,192],[384,152]],
+  G:[...ROAD.slice(0,2),[80,196]],
+  F:[[46,-12],[46,44],[46,100]],
 };
+
+// C는 화면 전용 자리다. 기존 저장의 L/R/G/F, 방문 횟수와 확률은 바꾸지 않는다.
+// 쪽지·찻자리 손님을 함께 배정하여 의자 중복을 막는다. 넘친 손님은 상세 목록에 남긴다.
+export function assignPorchSeats(actors) {
+  const result=actors.map(actor=>({...actor,seatKey:null})), taken=new Set();
+  const priority=a=>a.rare ? 0 : a.unmet || a.preferredSeat==='F' ? 1 : a.kind==='note' ? 2 : 3;
+  const order=result.slice().sort((a,b)=>priority(a)-priority(b) || Number(b.active)-Number(a.active));
+  for (const actor of order) {
+    const preferred=actor.rare ? 'G' : actor.unmet || actor.preferredSeat==='F' ? 'F'
+      : actor.kind==='note' ? 'G' : actor.preferredSeat;
+    if (PORCH_SEATS[preferred] && !taken.has(preferred)) { actor.seatKey=preferred; taken.add(preferred); }
+  }
+  for (const actor of order) {
+    if (actor.seatKey || actor.rare || actor.unmet || actor.preferredSeat==='F') continue;
+    const seat=['L','C','R','G'].find(key=>!taken.has(key));
+    if (seat) { actor.seatKey=seat; taken.add(seat); }
+  }
+  return result;
+}
 export const PORCH_WALK_SPEED = 42;
 export const porchRoute = seat => (ROUTES[seat] || ROUTES.G).map(([x,y]) => ({x,y}));
 const wait = rand => 3500 + rand()*4500;
-const faceSeat = actor => Object.assign(actor, {face:PORCH_SEATS[actor.seat].sit ? 'downSide' : 'down', flip:actor.seat==='R'});
+const faceSeat = actor => Object.assign(actor, {face:PORCH_SEATS[actor.seat].sit ? 'downSide' : 'down', flip:false});
 const mode = (actor, value) => { actor.mode=value; actor.frame=0; actor.frameMs=0; };
 
 export function newPorchActor(key, seat, {delay=0, rand=Math.random}={}) {
@@ -88,14 +110,16 @@ export function stepPorchActor(actor, elapsed, {animations, still=false, rand=Ma
     actor.hold-=elapsed;
     if (actor.hold<=0) {
       const seat=PORCH_SEATS[actor.seat], choice=rand();
-      if (choice<0.3) {
-        // 방석·대문·담장 주변만 잠깐 서성인다. 찻상이나 다른 손님 자리로 들어가지 않는다.
-        actor.path=[{x:seat.x+(rand()<0.5 ? -1 : 1)*(8+rand()*6), y:seat.y+(seat.clip ? 0 : (rand()*2-1)*4)}];
+      if (choice<0.3 && !seat.sit) {
+        // 앉은 손님은 의자에서 미끄러지지 않는다. 대문·담장 손님만 주변을 서성인다.
+        // 두 대기 손님은 서로 바깥쪽으로 서성여 확대된 말풍선·이름표 사이 간격을 유지한다.
+        actor.path=[{x:seat.x+(actor.seat==='F' ? -1 : 1)*(8+rand()*6), y:seat.y+(rand()*2-1)*4}];
         mode(actor,'walk');
       } else if (choice<0.55 && animations.act) {
         faceSeat(actor); mode(actor,'act');
       } else {
-        actor.face=rand()<0.6 ? 'downSide' : 'side'; actor.flip=rand()<0.5;
+        if (seat.sit) faceSeat(actor);
+        else { actor.face=rand()<0.6 ? 'downSide' : 'side'; actor.flip=rand()<0.5; }
         actor.hold=wait(rand);
       }
     }

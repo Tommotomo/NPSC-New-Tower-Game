@@ -142,7 +142,7 @@ test('실제 특별 방문 판정으로 도톰이 오며 노크·안내·시간�
     const tea=kitchenDishById.get('kitchen.chamomile').itemIds[0];
     s.items[tea]=5;s.items['item.gift.honey-cake']=5;
     setPorchTea(s,tea);setPorchTea(s,'item.gift.honey-cake');
-    setPorchProp(s,'porch-books');setPorchProp(s,'porch-candle');updatePorchSettings(s,{frequency:'아주 많이'});
+    setPorchProp(s,'porch-books');setPorchProp(s,'porch-lantern');updatePorchSettings(s,{frequency:'아주 많이'});
     const knock=createPorchArrivalTracker();assert.equal(knock(s),false);
     advanceWorldClock(s,60);const result=settleGateNotes(s);
     if(!s.tower.yard.gate.guests.some(x=>x.person==='도톰')) continue;
