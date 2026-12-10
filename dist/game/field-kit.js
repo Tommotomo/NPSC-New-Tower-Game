@@ -95,6 +95,7 @@ import {floorCraftItems,passiveRewardUses} from './floor-reward-actions.js';
 // 층 보상 분해는 탑 자료(tower-db.js)를 쓰므로 원정 모듈 뒤에서 가져온다.
 import {DISMANTLE_ACTION,dismantleFloorReward,dismantleView} from './floor-dismantle.js';
 import {magoBell,magoMarket,performMagoTrade} from './mago-trade.js';
+import {dotomMarket,performDotomTrade} from './porch-dotom.js';
 import {npcServiceItems,npcItemUse,useNpcItem,reservedNpcItem} from './tower-npc-services.js';
 import {specialRoomItems} from './special-room-data.js';
 import {catItems} from './cat-data.js';
@@ -755,9 +756,10 @@ export function fieldView(s) {
 function computeFieldView(s) {
   const records=cityRecords(s);
   const {mago,magoHistory} = magoMarket(s,records.magoJournal);
+  const {dotom,dotomHistory} = dotomMarket(s);
   const market=cityMarkets[s.place];
   const catalogs=townShops(s);
-  const shopPlace=catalogs.length || mago ? s.place : 'prep';
+  const shopPlace=catalogs.length || mago || dotom ? s.place : 'prep';
   const pending=s.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.' : '';
   const bag=items.filter(item=>quantity(s,item.key)>0).map(item=>({
     ...item,quantity:quantity(s,item.key),action:'use',blocked:pending || useBlock(s,item,records),
@@ -1021,11 +1023,12 @@ function computeFieldView(s) {
   const dismantleRow = row => ({...row,icon:lootIcon(row.id),result:{...row.result,icon:lootIcon(row.result.id)}});
   const dismantle = rawDismantle.open ? {ready:rawDismantle.ready.map(dismantleRow),locked:rawDismantle.locked.map(dismantleRow)} : null;
   return {
-    revision:s.field.revision,coins:s.field.coins,currency:'동화',atShop:at(s,shopPlace),shopPlace,merchant:mago?.name || market?.merchant || stores[0]?.name || '준비실 보급 상인',
+    revision:s.field.revision,coins:s.field.coins,currency:'동화',atShop:at(s,shopPlace),shopPlace,merchant:mago?.name || dotom?.name || market?.merchant || stores[0]?.name || '준비실 보급 상인',
     townShops:stores,dungeonShop,crowOffers,blacksmith,dismantle,sellOffers,tradeDay:stores.length ? currentTradeDay : null,
-    mago,magoHistory,
+    mago,magoHistory,dotom,dotomHistory,
     quests:allQuests.map(q=>questView(s,q,records)).filter(Boolean),
     shop:mago ? mago.offers.map(item=>decorateItem({...item,action:'mago-buy',blocked:item.buyBlocked}))
+      : dotom ? dotom.offers.map(item=>decorateItem(item))
       : fieldStock.length ? fieldStock : stores[0]?.offers || [],
     bag,equipment,recipes,oreVein,enhanceTargets,giftTargets:targets,giftTargetStates,guildFacilities,guildSupply,injuredCompanions:injuredCompanions(s),affinityPerks:perks,busy:Boolean(s.pendingReply),
     effects:[...(at(s,'gate') && !s.completed && found(s,'wick') ? ['통풍구 위치 기록 · 문지방 판정 +1'] : []),
@@ -1135,6 +1138,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
   // 둘러보기 「한 바퀴」 · 「더 깊이」. 턴은 쓰지 않고 게임 시간만 흐른다.
   if (STROLL_ACTIONS.includes(type)) return performStrollAction(s,{type,expectedRevision});
   if (combatEngaged(s) && !usesLegacyCombatRules(s)) throw Error('교전 중 물품 사용은 전투 행동에서 골라 줘. 보급과 장비 변경은 전투를 마치거나 철수한 뒤 할 수 있어.');
+  if (type==='dotom-buy') return performDotomTrade(s,{id,expectedRevision,tradeDay,quantity:requestedQty});
   if (['mago-buy','mago-barter','mago-reserve','mago-collect'].includes(type)) return performMagoTrade(s,{type,id,expectedRevision,tradeDay});
   if (s.pendingReply) throw Error('진행 중인 장면을 먼저 마쳐 줘.');
   if (expectedRevision!==s.field.revision) throw Error('현장 상황이 바뀌었어. 다시 확인해 줘.');

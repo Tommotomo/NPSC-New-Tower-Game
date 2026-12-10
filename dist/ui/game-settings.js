@@ -189,7 +189,7 @@ function porchSettingsSection(state, {busy, preview}) {
     return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="porch-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}<small>${h(limit)}</small></button>`;
   }).join('');
   return `<section class="settings-card porch-settings-section"><h3>평상 손님</h3>
-    <p>평상에 들르는 손님의 빈도를 정해. 빈도가 높을수록 방문 확률이 올라가지만, 약속 손님과 마고를 합쳐 같은 시간대에는 새 손님이 한 명만 와.</p>
+    <p>평상에 들르는 손님의 빈도를 정해. 빈도가 높을수록 방문 확률이 올라가지만, 약속 손님과 특별 상인을 합쳐 같은 시간대에는 새 손님이 한 명만 와.</p>
     <div class="porch-frequency-setting">
       <span class="display-setting-label">손님 방문 빈도 <small>(게임 속 하루 기준)</small></span>
       <div class="porch-frequency-grid" role="group" aria-label="평상 손님 방문 빈도">${buttons}</div>

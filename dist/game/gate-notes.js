@@ -26,6 +26,7 @@ import {
   PORCH_PROPS,
   PORCH_RARE_GUEST,
   PORCH_REACT,
+  PORCH_SPECIAL_GUESTS,
   PORCH_SLOTS,
   PORCH_SLOT_HOURS,
   PORCH_TONE_LINES,
@@ -695,7 +696,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
   // 친한 손님(호감 30 이상): 쪽지 없이 단골로 들러 차려 둔 다과를 먹고 간다. 한 시간대에 한 명까지, 2일 쉼.
   const playerName=state.player?.name;
   for (const [name,aff] of affinities) {
-    if (!name || name===playerName || name===PORCH_RARE_GUEST.name) continue;
+    if (!name || name===playerName || PORCH_SPECIAL_GUESTS.some(guest=>guest.name===name)) continue;
     if ((aff?.score ?? 0) < 30) continue;
     if (party.has(name) || npcOnActivity(state, name)) continue;
     if ((g.restClose?.[name] ?? -999) > day || (g.rest?.[name] ?? -999) > day) continue;
@@ -728,24 +729,32 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
     return pool[pool.length - 1];
   };
 
-  // 귀한 손님 마고: 다과 2자리 이상 + 장식 2개 이상일 때 12%
-  const rareOk=atPorch && !opts.trace && !opts.dropIn && trayCount >= PORCH_RARE_GUEST.needTray && decoCount >= PORCH_RARE_GUEST.needDeco
-    && (day - (g.rareSeenDay ?? -999)) >= PORCH_GUEST_REST_DAYS && hashUnit(key + '|rare') < PORCH_RARE_GUEST.rate;
+  // 특별 상인은 서로 겹치지 않는 확률 구간에서 한 명만 고른다. 모든 손님의 시간대 한도를 공유한다.
+  let specialRoll=hashUnit(key + '|rare');
+  const special=PORCH_SPECIAL_GUESTS.find(guest=>{
+    const selected=specialRoll<guest.rate;
+    specialRoll-=guest.rate;
+    return selected;
+  });
+  const rareOk=special && atPorch && !opts.trace && !opts.dropIn && trayCount >= special.needTray && decoCount >= special.needDeco
+    && !party.has(special.name) && !npcOnActivity(state,special.name)
+    && (day - (g.rareSeenDay ?? -999)) >= PORCH_GUEST_REST_DAYS;
   if (rareOk) {
-    picked.push(PORCH_RARE_GUEST.name);
+    picked.push(special.name);
     g.rareSeenDay=day;
     g.todayCount += 1;
     g.guests.push({
-      person:PORCH_RARE_GUEST.name,
+      person:special.name,
       rare:true,
       seat:'G',
       mood:'star',
-      ex:PORCH_RARE_GUEST.ex,
+      ex:special.ex,
+      marketPlace:state.place,
       done:{},
       arrivedSlot:slotKey,
     });
-    arrived.push(PORCH_RARE_GUEST.name);
-    pushGateLog(state, '귀한 손님 · 마고가 평상 대문 앞에 보따리를 폈다');
+    arrived.push(special.name);
+    pushGateLog(state, special.name==='도톰' ? '귀한 손님 · 도톰이 평상 대문 앞에 식재료 좌판을 폈다' : '귀한 손님 · 마고가 평상 대문 앞에 보따리를 폈다');
   } else {
     const firstPick=pickWeighted('|p1');
     if (firstPick) picked.push(firstPick.name);
@@ -753,7 +762,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
 
   const candByName=new Map(candidates.map(c=>[c.name,c]));
   for (const name of picked) {
-    if (name===PORCH_RARE_GUEST.name) continue;
+    if (PORCH_SPECIAL_GUESTS.some(guest=>guest.name===name)) continue;
     const info=candByName.get(name);
     if (!info) continue;
     g.todayCount += 1;
@@ -1651,7 +1660,7 @@ export function gateNotesView(state) {
         rare:true,
         seatLabel:SEAT_LABELS[gst.seat] || '대문 앞',
         badge:'귀한 손님',
-        ex:gst.ex || PORCH_RARE_GUEST.ex,
+        ex:gst.ex || PORCH_SPECIAL_GUESTS.find(guest=>guest.name===gst.person)?.ex || PORCH_RARE_GUEST.ex,
         done:gst.done || {},
       };
     }
@@ -1765,7 +1774,7 @@ export function gateNotesView(state) {
   } else if (teaGuests.length) {
     const firstTea=teaGuests[0];
     guide=firstTea.rare
-      ? '귀한 손님 마고가 대문 앞에 보따리를 폈어 · 잠시 들러 구경해 봐.'
+      ? `귀한 손님 ${josa(firstTea.person,'이','가')} 대문 앞에 ${firstTea.person==='도톰' ? '식재료 좌판을' : '보따리를'} 폈어 · 잠시 들러 구경해 봐.`
       : `${josa(firstTea.person,'이','가')} 평상 찻자리에 들렀어 · 다과를 나누거나 이야기를 걸어 봐.`;
   } else if (traces.length) {
     guide=`자리를 비운 사이 ${traces.length}명이 다녀간 흔적이 찻상에 있어 · 눌러 확인해 봐.`;

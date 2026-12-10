@@ -135,7 +135,7 @@ function statusBar(view) {
   return `<div class="yard-status yard-pet-status gate-status">
     <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${lead}</span></span>
     <span class="yard-status-gap"></span>
-    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="약속 손님과 마고를 합쳐 시간대당 새 손님은 한 명만 와. 아직 아무도 오지 않았을 때만 추가 방문을 판정해.">${view.slotVisitorArrived ? '이번 시간대 방문 완료 · ' : view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
+    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="약속 손님과 특별 상인을 합쳐 시간대당 새 손님은 한 명만 와. 아직 아무도 오지 않았을 때만 추가 방문을 판정해.">${view.slotVisitorArrived ? '이번 시간대 방문 완료 · ' : view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
   </div>`;
 }
 
@@ -439,12 +439,15 @@ function guestPanel(view, guest, sel) {
 function teaGuestPanel(view, gst, sel) {
   const off=view.block ? ` disabled title="${h(view.block)}"` : '';
   if (gst.rare) {
+    const dotom=gst.person==='도톰', shopId=dotom ? 'dotom' : 'mago';
+    const shopName=dotom ? '도톰의 식재료 좌판' : '마고의 짐수레';
+    const stockText=dotom ? '다른 마을의 요리 식재료 12종을 랜덤으로 가져와. 품목마다 10개씩 현지 정가로 팔아.' : '명품·특주 장비와 상급 마력석을 살 수 있어. 각 물품은 1개 한정이야.';
     return `<section class="gate-panel gate-letter" aria-label="평상 손님">
       ${guestSwitcher(view, sel)}
       ${panelHead(`${h(gst.person)} · 귀한 손님`, '다과와 장식이 풍성할 때 가끔 들르는 떠돌이 상인', chip('귀한 손님','warn'))}
       <p class="gate-say">“${h(gst.ex)}”</p>
-      <p class="gate-text">상점의 「마고의 짐수레」에서 명품·특주 장비와 상급 마력석을 살 수 있어. 각 물품은 1개 한정이고, 다음 시간대가 되면 마고가 길을 떠나.</p>
-      <div class="gate-acts"><button type="button" class="cat-btn is-primary" data-act="open-panel" data-id="field" data-field-tab="shop" data-shop-id="mago"${off}><span>마고의 짐수레 구경하기</span></button></div>
+      <p class="gate-text">상점의 「${h(shopName)}」에서 구경해 봐. ${stockText} 다음 시간대가 되면 ${h(gst.person)}${dotom ? '이' : '가'} 길을 떠나.</p>
+      <div class="gate-acts"><button type="button" class="cat-btn is-primary" data-act="open-panel" data-id="field" data-field-tab="shop" data-shop-id="${shopId}"${off}><span>${h(shopName)} 구경하기</span></button></div>
     </section>`;
   }
 

@@ -61,9 +61,12 @@ export function fieldPrompt(field,current,previousTurn,privateLookup) {
     shop:!privateLookup && field.atShop ? {merchant:field.merchant,...(localTrade ? {
       items:field.shop.map(item=>({name:item.name,price:item.price,category:item.category,subcategory:item.subcategory,
         ...(item.blocked ? {blocked:item.blocked} : {}),
+        ...(field.dotom ? {stock:item.stock,source:item.sourcePlaceName,recipes:item.recipeNames} : {}),
         ...(field.mago ? {stock:item.stock,
           ...(field.mago.requested ? {barterCost:item.id===field.mago.requested.id ? null : item.barterCost} : {}),
           ...(item.gearTier ? {gearTier:item.gearTier,baseStats:item.baseStats} : {})} : {})})),
+      ...(field.dotom ? {visitLimited:true,day:field.dotom.day,
+        instruction:'도톰이 평상에 머무는 현재 시간대에만 상점의 도톰의 식재료 좌판에서 구매한다. 다른 마을의 실제 요리 재료 12종이며 다음 방문에 목록이 바뀐다. 구매 완료는 구매 버튼의 영수증으로만 확정한다.'} : {}),
       ...(field.mago ? {day:field.mago.dayLabel || field.mago.day,
         ...(field.mago.requested ? {requestedMaterial:field.mago.requested.name} : {visitLimited:true,
           instruction:'평상에 마고가 머무는 현재 시간대에만 살 수 있다. 각 물품 1개 한정이며 상점의 마고의 짐수레 탭에서 구매한다.'})} : {}),

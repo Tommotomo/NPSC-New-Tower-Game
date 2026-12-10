@@ -80,6 +80,11 @@ export const PORCH_RARE_GUEST = Object.freeze({
   needDeco:2,
   rate:0.12,
 });
+export const PORCH_SPECIAL_GUESTS = Object.freeze([
+  PORCH_RARE_GUEST,
+  Object.freeze({name:'도톰',tag:'귀한 손님',needTray:2,needDeco:2,rate:0.12,
+    ex:'다른 마을에서 식재료를 열두 가지 골라 왔어요. 가격표는 하나씩, 영수증은 크게 써 드릴게요.'}),
+]);
 export const PORCH_REACT = Object.freeze({
   love: Object.freeze({key:'love', label:'정말 좋아함', points:4, mood:'heart'}),
   like: Object.freeze({key:'like', label:'좋아함', points:3, mood:'note'}),

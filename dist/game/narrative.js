@@ -485,6 +485,11 @@ function fieldInquiry(state,words) {
   if (Object.values(placeById).some(place=>place.id!==state.place && words.includes(place.name))) return null;
   if (/(?:내|제|지금|현재).{0,9}(?:보유금|소지금|잔액|돈.{0,3}얼마)|(?:보유금|소지금|잔액).{0,6}얼마/u.test(words)) return '장부에 적힌 보유금은 '+formatMoney(state.field.coins)+'이다.';
   const local=/이\s*(?:층|곳|구역)|여기|현장/u.test(words);
+  if (/도톰/u.test(words) && fieldView(state).dotom) {
+    const {dotom}=fieldView(state);
+    const offers=dotom.offers.map(item=>item.name+' · '+item.sourcePlaceName+' · 재고 '+item.stock+'개 · '+formatMoney(item.price));
+    return '도톰이 평상에 머무는 동안 상점의 「도톰의 식재료 좌판」에서 타지 요리 재료 12종을 살 수 있다.\n'+offers.join('\n');
+  }
   if (/마고|방랑\s*상인|짐수레|물물교환/u.test(words) && (placeById[state.place].towerFloor != null || fieldView(state).mago?.porch)) {
     const {mago} = fieldView(state);
     const cart = mago?.porch ? {name:'마고',situation:'마고가 평상 대문 앞에 희귀 물품을 펼쳐 놓고 있다. 상점의 「마고의 짐수레」에서 구경할 수 있다.'} : magoScene(state);
