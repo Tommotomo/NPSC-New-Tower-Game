@@ -56,7 +56,7 @@ import {homeCitySpec,isAtHomeCity} from './home-city.js';
 import {atBackyard,catRoster,josa} from './cats.js';
 import {labOpen,yardBlock,yardOpen} from './yard.js';
 import {ranchOpen} from './ranch.js';
-import {backyardMinutes,worldTime,worldWeather} from './world-clock.js';
+import {backyardDay,backyardMinutes,worldTime,worldWeather} from './world-clock.js';
 
 export {
   GATE_BOARD_LIMIT,
@@ -120,15 +120,23 @@ function pushGateLog(state, text) {
 
 // ------------------------------------------------------------------ 시각 · 시설 판정
 
+// 평상의 날짜(쪽지 · 손님 쉼 · 하루 손님 수 · 시간대 판정)는 텃밭 · 주방 · 목장과 같은 뒤뜰 날짜를 쓴다.
+// 설정에서 날짜를 앞으로 바꾸면 함께 넘어가고, 뒤로 바꿔도 되감기지 않는다. 시각 · 시간대는 화면 시계를 따른다.
+// (기록 줄의 day · 최근 만남 판정은 다른 기록과 맞추려고 모험 날짜 그대로 둔다.)
+function porchTime(state) {
+  const t=worldTime(state);
+  return {...t, day:backyardDay(state.clock) + 1};
+}
+
 // 현재 화면 시계 기준 가장 최근에 지난 아침 6시의 날짜 인덱스.
 export function gateMorningDay(state) {
-  const t=worldTime(state);
+  const t=porchTime(state);
   return t.hour < GATE_MORNING_HOUR ? t.day - 1 : t.day;
 }
 
 // 다음 아침 6시까지의 뒤뜰 분 (ranch-shipping.js nextPickupAt과 동일 규칙).
 export function nextGateMorningAt(state) {
-  const {hour,minute}=worldTime(state);
+  const {hour,minute}=porchTime(state);
   let until=(GATE_MORNING_HOUR*60-(hour*60+minute)+DAY_MINUTES)%DAY_MINUTES;
   if (until===0) until=DAY_MINUTES;
   return backyardMinutes(state.clock)+until;
@@ -327,7 +335,7 @@ function porchRerollDue(state, g, curKey) {
   const roll=g.slotRoll;
   if (!roll || roll.key!==curKey || !Number.isFinite(roll.p)) return false;
   const [d,i]=curKey.split(':');
-  if ((g.guests || []).some(x=>x.arrivedSlot===`${d}:${i}` || x.arrivedSlot===`${worldTime(state).day}:${i}`)) return false;
+  if ((g.guests || []).some(x=>x.arrivedSlot===`${d}:${i}` || x.arrivedSlot===`${porchTime(state).day}:${i}`)) return false;
   return porchChance(state) > roll.p + 0.01;
 }
 
@@ -335,7 +343,7 @@ function porchRerollDue(state, g, curKey) {
 
 export function porchSlotIndex(state) {
   if (!state?.clock) return 1;
-  const p=worldTime(state).period;
+  const p=porchTime(state).period;
   const idx=PORCH_SLOTS.indexOf(p);
   return idx>=0 ? idx : 1;
 }
@@ -343,7 +351,7 @@ export function porchSlotIndex(state) {
 // 새벽(0~5시)의 밤은 전날 밤과 같은 시간대로 친다.
 export function porchSlotKey(state) {
   if (!state?.clock) return '';
-  const t=worldTime(state);
+  const t=porchTime(state);
   const idx=porchSlotIndex(state);
   return `${idx===3 && t.hour<5 ? t.day-1 : t.day}:${idx}`;
 }
@@ -355,7 +363,7 @@ function slotOrdinal(key) {
 
 function porchWeatherKey(state) {
   if (!state?.clock) return 'clear';
-  const t=worldTime(state);
+  const t=porchTime(state);
   const w=worldWeather(state);
   const winter=t.month===12 || t.month<=2;
   if (w.id==='rain') return winter ? 'snow' : 'rain';
@@ -772,7 +780,7 @@ export function settleGateNotes(state) {
   const g=ensureGate(state);
   if (!g) return null;
   const now=backyardMinutes(state.clock);
-  const t=worldTime(state);
+  const t=porchTime(state);
   const mDay=gateMorningDay(state);
   const curSlotIdx=porchSlotIndex(state);
   const curSlotKey=porchSlotKey(state);
@@ -1191,7 +1199,7 @@ export function setPorchProp(state, propId) {
 // 시간대 아침 · 낮 · 저녁 · 밤(worldTime.period), 날씨 가랑비 → 비(겨울 12~2월은 눈), 안개 → 아침 맵.
 export function porchScene(state) {
   if (!state?.clock) return {period:'낮', weather:'clear', map:'day', grade:'', world:'', label:'낮'};
-  const t=worldTime(state);
+  const t=porchTime(state);
   const w=worldWeather(state);
   const winter=t.month===12 || t.month<=2;
   const weather=w.id==='rain' ? (winter ? 'snow' : 'rain') : w.id==='windy' ? 'wind' : w.id==='mist' ? 'mist' : 'clear';
@@ -1234,7 +1242,7 @@ export function sharePorchTea(state, person, trayIdx) {
 
   // 취향 하나 공개 (나눈 다과 태그 우선, 이미 공개됐으면 미공개 태그 중 하나)
   const inBook=GATE_PEOPLE_SET.has(person);
-  const book=inBook ? (g.book[person] || (g.book[person]={firstDay:worldTime(state).day, visits:1, met:true, liked:[], slots:[], reveals:[]}))
+  const book=inBook ? (g.book[person] || (g.book[person]={firstDay:porchTime(state).day, visits:1, met:true, liked:[], slots:[], reveals:[]}))
     : {reveals:[], liked:[]};
   if (!Array.isArray(book.reveals)) book.reveals=[];
   if (!Array.isArray(book.liked)) book.liked=[];
@@ -1258,7 +1266,7 @@ export function sharePorchTea(state, person, trayIdx) {
   gst.mood=react.mood;
   gst.done={...(gst.done || {}), share:{item:itemName, label:react.label, points:react.points, line, rev:revText, bad:k==='dis'}};
 
-  const t=worldTime(state);
+  const t=porchTime(state);
   const sIdx=porchSlotIndex(state);
   if (react.points > 0) {
     appendGateSystemLog(
@@ -1301,7 +1309,7 @@ export function doPorchFavor(state, person, choice='') {
   gst.mood='note';
   gst.done={...(gst.done || {}), favor:{line, gift:favor.gift}};
 
-  const t=worldTime(state);
+  const t=porchTime(state);
   const sIdx=porchSlotIndex(state);
   appendGateSystemLog(
     state,
@@ -1325,7 +1333,7 @@ export function startPorchTeaTalk(state, person) {
   gst.mood='heart';
   gst.done={...(gst.done || {}), talk:true};
 
-  const t=worldTime(state);
+  const t=porchTime(state);
   const sIdx=porchSlotIndex(state);
   appendGateSystemLog(
     state,
@@ -1578,7 +1586,7 @@ export function gateNotesView(state) {
   const g=gateOf(state) || initialGate();
   const now=state?.clock ? backyardMinutes(state.clock) : 0;
   const mDay=state?.clock ? gateMorningDay(state) : 0;
-  const curDay=state?.clock ? worldTime(state).day : 1;
+  const curDay=state?.clock ? porchTime(state).day : 1;
   const slotIdx=porchSlotIndex(state);
   const affinities=characterAffinities(state);
   const boxByNote=new Map(g.box.map(b=>[b.noteId,b]));

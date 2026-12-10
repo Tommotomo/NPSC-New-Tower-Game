@@ -15,6 +15,7 @@ import {buildChapterSummaryRequest} from '../dist/game/chapter-memory.js';
 import {buildTurnRequest} from '../dist/game/narration.js';
 import {act} from '../dist/game/engine.js';
 import {catSignFloors} from '../dist/game/cats.js';
+import {correctWorldClock,worldTime} from '../dist/game/world-clock.js';
 import {
   GATE_NOTES_28,
   GATE_PAPERS,
@@ -44,6 +45,7 @@ import {
   startPorchVisit,
   takeGateItem,
   waitingPorchGuests,
+  gateSettlementDue,
 } from '../dist/game/gate-notes.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 import {gateView} from '../dist/ui/yard-gate.js';
@@ -613,4 +615,24 @@ test('캐릭터 기억 보존: 쪽지 내역이 편지처럼 장 요약(gateNote
   const turnReq=buildTurnRequest(s, turnId);
   const scenePacket=JSON.parse(turnReq.prompt);
   assert.match(scenePacket.gateNotes || '', /편도아.*하얀 양털 ×2/);
+});
+
+test('평상 날짜는 뒤뜰 날짜를 따른다: 설정에서 날짜를 앞으로 바꾸면 쪽지 아침 · 시간대 판정이 함께 넘어가고, 뒤로 바꿔도 되감기지 않는다', () => {
+  const s=makeState({id:'porch-date-jump'});
+  settleGateNotes(s);
+  const g=s.tower.yard.gate;
+  const morning0=g.lastMorning;
+  const slot0=g.lastSlotKey;
+  const t0=worldTime(s);
+  const dateAt=(n)=>new Date(Date.UTC(t0.year,t0.month-1,t0.dayOfMonth+n)).toISOString().slice(0,10);
+  assert.equal(correctWorldClock(s,{date:dateAt(2),time:t0.time}), true);
+  assert.equal(gateSettlementDue(s), true, '날짜를 넘기면 평상 정산이 다시 돈다');
+  settleGateNotes(s);
+  assert.equal(g.lastMorning, morning0 + 2, '쪽지 아침도 이틀 넘어간다');
+  assert.notEqual(g.lastSlotKey, slot0, '같은 시간대라도 날짜가 바뀌면 새 시간대로 판정한다');
+  // 날짜를 뒤로 돌려도 평상 날짜는 되감기지 않는다.
+  correctWorldClock(s,{date:dateAt(0),time:t0.time});
+  settleGateNotes(s);
+  assert.equal(g.lastMorning, morning0 + 2);
+  validateRecord(s);
 });
