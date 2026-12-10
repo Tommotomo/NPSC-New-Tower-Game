@@ -56,6 +56,34 @@ test('a disabled Google provider and network failures stay in the game with a us
   assert.ok(!accountError({message:'private key: example'}).message.includes('private key'));assert.equal(createAccountClient({}),null);
 });
 
+test('large-record transfers can outlast 30 seconds while login, deadlines and cancellation still work',async t=>{
+  const timers=[];
+  let now=0,transferTime=45000;
+  t.mock.method(AbortSignal,'timeout',ms=>{
+    const controller=new AbortController();timers.push({at:now+ms,controller});return controller.signal;
+  });
+  const mock=mockSdk();
+  mock.deps.fetch=async(_input,init)=>{
+    now+=transferTime;
+    for(const timer of timers)if(timer.at<=now)timer.controller.abort(new DOMException('Transfer timed out','TimeoutError'));
+    init.signal.throwIfAborted();return {ok:true};
+  };
+  const account=createAccountClient(config,mock.deps),fetch=mock.options.global.fetch;
+  try {
+    for(const input of [config.url+'/rest/v1/rpc/npsc_save_character',new URL(config.url+'/rest/v1/rpc/npsc_load_character'),new Request(config.url+'/rest/v1/rpc/npsc_load_character')]) {
+      assert.equal((await fetch(input)).ok,true);
+    }
+    transferTime=31000;
+    for(const path of ['/auth/v1/token','/rest/v1/rpc/npsc_list_characters'])await assert.rejects(fetch(config.url+path),{name:'TimeoutError'});
+    transferTime=120001;
+    await assert.rejects(fetch(config.url+'/rest/v1/rpc/npsc_save_character'),{name:'TimeoutError'});
+    transferTime=0;
+    const cancelled=new AbortController();cancelled.abort(new DOMException('Account changed','AbortError'));
+    await assert.rejects(fetch(config.url+'/rest/v1/rpc/npsc_load_character',{signal:cancelled.signal}),{name:'AbortError'});
+    await assert.rejects(fetch(new Request(config.url+'/rest/v1/rpc/npsc_load_character',{signal:cancelled.signal})),{name:'AbortError'});
+  } finally {account.close();}
+});
+
 test('the late signed-out SDK event cannot erase a failed OAuth callback message',async()=>{
   let notify;
   const flow=createAccountFlow({config,getState:()=>null,getStore:()=>null,setStore:()=>{},setGame:()=>{},show:()=>{},closePanels:()=>{},beforeSwitch:async()=>true,blocked:()=>false,

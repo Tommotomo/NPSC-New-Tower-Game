@@ -13,7 +13,7 @@ import {createAccountHistory} from '../dist/game/account-history.js';
 
 const alice='11111111-1111-4111-8111-111111111111',bob='22222222-2222-4222-8222-222222222222';
 const memory=()=>{const values=new Map();return {getItem:key=>values.get(key) ?? null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};};
-const migrations=await readFile(new URL('../supabase/migrations/202612110001_player_characters.sql',import.meta.url),'utf8');
+const migrations=(await Promise.all(['202612110001_player_characters.sql','202612110002_large_player_records.sql'].map(name=>readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8')))).join('\n');
 
 test('PostgreSQL: account ownership, cloud revisions, paged logs and device locks',async t=>{
   const db=new PGlite();t.after(()=>db.close());
@@ -86,6 +86,20 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     await assert.rejects(first.migrateSlot(exportGameBackup(local)),/이미 계정/);
     const imported=await first.importSlot(exportGameBackup(local));assert.notEqual(imported.id,local.id);
   });
+  await t.test('long rewind history above the former 8 MiB head limit survives a complete cloud round trip',async()=>{
+    const long=createGame({name:'긴 모험'});long.turn=1000;
+    long.turnCheckpoints=Array.from({length:1000},(_,i)=>({turn:i+1,undo:[[['field','savedNote'],'지난 모험의 기록 '.repeat(450)+i]]}));
+    const {log,...head}=long;
+    assert.ok(Buffer.byteLength(JSON.stringify(head))>8*1024*1024);
+    for(let i=0;i<1500;i++)long.log.push({id:crypto.randomUUID(),role:'system',place:long.place,turn:long.turn,text:'긴 모험의 일지 '+i});
+    await first.save(long);
+    const restored=await second.select(long.id);
+    assert.deepEqual(restored.turnCheckpoints,long.turnCheckpoints);
+    assert.deepEqual(restored.log,long.log);
+    assert.deepEqual(restored.player,long.player);
+    const config=(await db.query("select proname,proconfig from pg_proc where proname in ('npsc_save_character','npsc_load_character','npsc_list_characters')")).rows;
+    for(const fn of config)assert.equal(fn.proconfig?.includes('statement_timeout=60s') ?? false,fn.proname!=='npsc_list_characters');
+  });
   await t.test('only one device may request a paid reply for a character',async()=>{
     const pending=createGame({name:'장면 잠금'});
     advanceScene(pending,{kind:'act',text:'주변을 살핀다.',expectedTurn:pending.turn},true);
@@ -136,6 +150,15 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     const revision=record.revision;record.ui.draft='응답을 못 받은 저장';
     await assert.rejects(store.saveUI(record,record.ui),failure=>Boolean(failure.recoveryBackup));assert.equal(record.revision,revision);
     target.client.rpc=send;const committed=await store.select(record.id);assert.equal(committed.revision,revision+1);assert.equal(committed.ui.draft,'응답을 못 받은 저장');
+  });
+});
+
+test('database timeouts explain the actual failure and retain the exact recovery backup',async()=>{
+  const store=await openCloudGameStore({user:{id:alice},client:{rpc:async name=>name==='npsc_list_characters' ? {data:[],error:null} : {data:null,error:{code:'57014',message:'private database details'}}}},{storage:memory()});
+  const state=createGame({name:'시간 초과 복구'});
+  await assert.rejects(store.save(state),error=>{
+    assert.equal(error.code,'cloud_timeout');assert.match(error.message,/서버 처리 시간/);assert.doesNotMatch(error.message,/private database/);
+    assert.deepEqual(JSON.parse(error.recoveryBackup).state,state);return true;
   });
 });
 

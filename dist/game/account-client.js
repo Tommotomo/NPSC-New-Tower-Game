@@ -27,10 +27,17 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
   const callbackValue=key=>initialUrl.searchParams.get(key) || fragment.get(key);
   const callbackError=callbackValue('error') || callbackValue('error_code') || callbackValue('error_description')
     ? {code:callbackValue('error')==='access_denied' ? 'access_denied' : callbackValue('error_code') || callbackValue('error') || 'callback_error'} : null;
-  const fetchAuth=(input,init={})=>fetcher(input,{...init,signal:init.signal ? AbortSignal.any([init.signal,AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000)});
+  const fetchAccount=(input,init={})=>{
+    const url=new URL(typeof input==='string' ? input : input.url || input.href);
+    const fullRecord=url.origin===settings.url && ['/rest/v1/rpc/npsc_save_character','/rest/v1/rpc/npsc_load_character'].includes(url.pathname);
+    // Allow upload/download time in addition to the database's 60-second budget.
+    const deadline=AbortSignal.timeout(fullRecord ? 120000 : 30000);
+    const callerSignal=init.signal || input.signal;
+    return fetcher(input,{...init,signal:callerSignal ? AbortSignal.any([callerSignal,deadline]) : deadline});
+  };
   const client=factory(settings.url,settings.publishableKey,{
     auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storageKey:'npsc:account:'+new URL(settings.url).hostname},
-    global:{fetch:fetchAuth},
+    global:{fetch:fetchAccount},
   });
   let user=null,closed=false;
   const publicUser=session=>session?.user ? {id:session.user.id,email:session.user.email || ''} : null;
@@ -63,7 +70,7 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
     },
     async signIn() {
       try {
-        const response=await fetchAuth(settings.url+'/auth/v1/settings',{headers:{apikey:settings.publishableKey}});
+        const response=await fetchAccount(settings.url+'/auth/v1/settings',{headers:{apikey:settings.publishableKey}});
         if (!response.ok) throw {status:response.status};
         if (!(await response.json()).external?.google) throw {code:'provider_disabled'};
       } catch (error) {throw accountError(error);}

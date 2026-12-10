@@ -6,6 +6,7 @@ const summary=state=>({id:state.id,name:state.player.name,place:state.place,turn
 const conflict=()=>Object.assign(Error('다른 기기에서 더 최근 기록을 저장했어. 현재 내용을 JSON으로 보관한 뒤 계정에서 최신 기록을 열어 줘.'),{code:'cloud_conflict'});
 function cloudError(error) {
   if (error?.code==='40001') return conflict();
+  if (error?.code==='57014') return Object.assign(Error('긴 기록을 저장하거나 불러오는 중 서버 처리 시간이 초과됐어. 이전 저장은 보존되어 있어. 잠시 뒤 다시 시도해 줘.'),{code:'cloud_timeout'});
   if (error?.code==='55P03') return Object.assign(Error('다른 기기에서 이 장면을 진행하고 있어. 장면이 끝난 뒤 최신 기록을 열어 줘.'),{code:'cloud_reply_busy'});
   if (error?.code==='28000' || error?.code==='PGRST301' || error?.status===401) return Object.assign(Error('로그인이 만료됐어. 다시 로그인해 줘.'),{code:'login_required'});
   if (error?.code==='PGRST202' || error?.code==='42P01') return Error('계정 저장소가 아직 준비되지 않았어. 운영자에게 알려 줘.');
