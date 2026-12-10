@@ -13,6 +13,21 @@ const seq=values=>{ let i=0; return ()=>values[i++%values.length]; };
 // 자리 하나짜리 장면: near()가 돌려줄 곳을 spot.next로 정한다.
 const geo=spot=>({anchors:[{x:0,y:0}],near:()=>({...spot.next}),path:(from,to)=>[to]});
 
+test('NPC 통합 시트 목록: characters.json과 평상용 yard-sheets.js가 같고, 그림은 모두 192×720 PNG다',async()=>{
+  const {YARD_SHEETS,yardSheetOf}=await import('../dist/ui/yard-sheets.js');
+  const listed=config.characters.filter(entry=>entry.id!=='preset');
+  assert.deepEqual(Object.keys(YARD_SHEETS).sort(),listed.map(entry=>entry.name).sort());
+  for (const entry of config.characters) {
+    assert.equal(entry.layout,'dir5',entry.name);
+    if (entry.id!=='preset') assert.equal(YARD_SHEETS[entry.name].file,entry.file);
+    const head=readFileSync(new URL('../dist/assets/yard/character/'+entry.file,import.meta.url));
+    assert.equal(head.readUInt32BE(16),192,entry.file); assert.equal(head.readUInt32BE(20),720,entry.file);
+  }
+  for (const sheet of Object.values(YARD_SHEETS)) assert.ok(sheet.head>=24 && sheet.head<=34,String(sheet.head));
+  assert.equal(yardSheetOf('사현서').file,'npc-02.png');
+  assert.equal(yardSheetOf('마고'),null);
+});
+
 test('시트 규격은 새 16x32 통합 시트와 예전 64px 시트 둘이다',()=>{
   // 새 시트: 192×720, 48px 칸 4×15. 대기 · 걷기 · 액션이 다섯 방향씩 다섯 줄.
   assert.equal(config.defaultLayout,'dir5');

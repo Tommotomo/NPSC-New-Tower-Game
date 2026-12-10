@@ -300,8 +300,10 @@ test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 1× 원본 장식 ·
   assert.doesNotMatch(html, /cat-nest-scroll/);
   // 개발용 문구는 화면에 나오지 않는다
   assert.doesNotMatch(html, /모델 호출/);
-  // 2차 사람 표시: 흰 모브 + 발밑 흰 이름표 + 머리 위 초록 말풍선(쪽지 손님)
-  assert.match(html, /class="gate-mob"/);
+  // 2차 사람 표시: 뒤뜰 통합 시트가 있는 손님은 그 시트(없으면 흰 모브) + 발밑 흰 이름표 + 머리 위 초록 말풍선(쪽지 손님)
+  assert.match(html, /class="gate-npc"[^>]*data-id="편도아"/);
+  assert.match(html, /character\/npc-08\.png/);
+  assert.doesNotMatch(html, /class="gate-mob/);
   assert.match(html, /class="gate-name[^"]*"[^>]*>편도아<\/button>/);
   assert.match(html, /porch-ui\/emo-green\.png/);
   assert.doesNotMatch(html, /portraits-cutout/);

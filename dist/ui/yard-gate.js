@@ -12,6 +12,7 @@ import {
 } from '../game/gate-notes.js';
 import {KITCHEN_ICON_BY_ITEM} from '../game/kitchen-data.js';
 import {josa} from '../game/cats.js';
+import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
 
 const ART = './assets/yard/';
 // 평상 552×212 1배 좌표(바닥 가운데). F(담장 너머)는 y=46 아래를 잘라 상반신만 보인다.
@@ -24,6 +25,10 @@ const SEATS = Object.freeze({
 const GATE_POS = {x:100, y:90};
 const NOTE_GUEST_SLOTS = ['G', 'L', 'R'];
 const MOB = {w:29, h:40};
+// 뒤뜰 통합 시트가 있는 손님(yard-sheets.js)은 그 시트를 1배로 쓴다: 48px 칸, 발끝 = 칸 아래 가운데.
+// 줄: 대기 0~4 · 걷기 5~9(정면 · 정면 비스듬 · 옆 · 뒤 비스듬 · 뒤), 비스듬 · 옆은 오른쪽을 본다.
+// 앉은 그림이 없어 방석 자리에서는 찻상 쪽을 보고 정면 비스듬 대기를 한다(왼쪽 방석은 오른쪽, 오른쪽 방석은 왼쪽).
+const SHEET = {cell:48, idleRow:{down:0, downSide:1}, walkRow:7};
 // 기분 → 말풍선 아이콘 [파일, w, h] · 앉은 표정 칸(row 3)
 const MOOD_IC = Object.freeze({
   heart:['icon-love', 9, 8],
@@ -210,20 +215,36 @@ function porchStage(view, sel) {
   let mobs='', peek='';
   for (const a of actorList) {
     const p=a.pos;
-    const col=p.sit ? (MOOD_SIT[a.mood] ?? 1) : 0;
-    const row=p.sit ? 3 : 0;
-    const endPos=`${-col*MOB.w}px ${-row*MOB.h}px`;
-    let mobStyle=`left:${p.x-14}px;top:${p.y-MOB.h}px`;
-    if (a.walk) {
-      const dx=GATE_POS.x - p.x;
-      const dy=GATE_POS.y - p.y;
-      mobStyle+=`;--dx:${dx}px;--dy:${dy}px;--fl:${dx<0 ? -1 : 1}`;
+    const sheet=yardSheetOf(a.person);
+    let mobHtml, head;
+    if (sheet) {
+      // 시트 손님: 방석에서는 찻상 쪽을 보고, 대문 앞 · 담장 너머에서는 정면을 본다.
+      const row=p.sit ? SHEET.idleRow.downSide : SHEET.idleRow.down;
+      const flip=p.sit && p.x>358 ? -1 : 1;
+      let style=`left:${p.x-SHEET.cell/2}px;top:${p.y-SHEET.cell}px;--iy:${-row*SHEET.cell}px;--wy:${-SHEET.walkRow*SHEET.cell}px;--fl:${flip}`;
+      if (a.walk) {
+        const dx=GATE_POS.x - p.x;
+        const dy=GATE_POS.y - p.y;
+        style+=`;--dx:${dx}px;--dy:${dy}px;--wf:${dx<0 ? 1 : -1}`;
+      }
+      mobHtml=`<button type="button" class="gate-npc${a.walk ? ' is-walk' : ''}" data-act="${a.act}" data-id="${h(a.person)}" style="${style}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-image:url('${YARD_SHEET_DIR}${h(sheet.file)}')"></i></button>`;
+      head=p.y-sheet.head;
+    } else {
+      const col=p.sit ? (MOOD_SIT[a.mood] ?? 1) : 0;
+      const row=p.sit ? 3 : 0;
+      const endPos=`${-col*MOB.w}px ${-row*MOB.h}px`;
+      let mobStyle=`left:${p.x-14}px;top:${p.y-MOB.h}px`;
+      if (a.walk) {
+        const dx=GATE_POS.x - p.x;
+        const dy=GATE_POS.y - p.y;
+        mobStyle+=`;--dx:${dx}px;--dy:${dy}px;--fl:${dx<0 ? -1 : 1}`;
+      }
+      mobHtml=`<button type="button" class="gate-mob${a.walk ? ' is-walk' : ''}" data-act="${a.act}" data-id="${h(a.person)}" data-end="${endPos}" style="${mobStyle}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-position:${endPos}"></i></button>`;
+      head=p.sit ? p.y-34 : p.y-40;
     }
-    const mobHtml=`<button type="button" class="gate-mob${a.walk ? ' is-walk' : ''}" data-act="${a.act}" data-id="${h(a.person)}" data-end="${endPos}" style="${mobStyle}" title="${h(a.person)}" aria-label="${h(a.person)}"><i style="background-position:${endPos}"></i></button>`;
     if (p.clip) peek+=mobHtml;
     else mobs+=mobHtml;
 
-    const head=p.sit ? p.y-34 : p.y-40;
     const by=(p.clip ? Math.min(head, p.clip-18) : head) - 17;
     const bub=a.rare ? 'emo-gold.png' : a.kind==='note' ? 'emo-green.png' : 'emo-cream.png';
     const [icFile, iw, ih]=MOOD_IC[a.mood] || MOOD_IC.talk;
