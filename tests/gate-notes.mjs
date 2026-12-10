@@ -729,7 +729,7 @@ test('평상 빈도: 확률과 일일 한도가 함께 바뀌고 밤 불빛 조�
   assert.equal(chances[0], 0);
   for (let i=1;i<chances.length;i++) assert.ok(chances[i] > chances[i-1], `${chances}`);
   assert.ok(chances.at(-1) <= 0.95);
-  assert.deepEqual(caps, [0,2,6,10,14]);
+  assert.deepEqual(caps, [0,2,4,4,4]);
   s.tower.yard.gate.tea.deco.light=null;
   assert.equal(porchChance(s, 3), 0, '아주 많이도 불빛 없는 밤에는 방문하지 않음');
 });
@@ -753,7 +753,8 @@ test('평상 빈도: 실제 하루 방문 수가 단계에 따라 늘고 일일 
     totals.push(total);
   }
   assert.equal(totals[0], 0);
-  for (let i=1;i<totals.length;i++) assert.ok(totals[i] > totals[i-1], `하루 방문 합계 ${totals}`);
+  for (let i=1;i<totals.length;i++) assert.ok(totals[i] >= totals[i-1], `시간대 한도 안의 하루 방문 합계 ${totals}`);
+  assert.ok(totals.at(-1)>totals[1], '같은 시간대 한도 안에서도 높은 빈도는 더 자주 방문한다');
 });
 
 test('평상 빈도: 설정 변경은 시간·턴·방문 이력을 보존하고 낮춘 한도를 적용한다', () => {
@@ -823,7 +824,8 @@ test('평상 빈도 화면: 일반 설정에 다섯 옵션·일일 한도·선�
   assert.equal(buttons.length, 5);
   assert.equal(buttons.filter(b=>b.includes('aria-pressed="true"')).length, 1);
   assert.match(buttons.at(-1), /data-id="아주 많이" aria-pressed="true"/);
-  assert.match(buttons.at(-1), /하루 최대 14명/);
+  assert.match(buttons.at(-1), /하루 최대 4명/);
+  assert.match(html, /같은 시간대에는 새 손님이 한 명만/);
   for (const options of [{busy:true},{preview:true},{state:{...s,pendingReply:{id:'pending'}}}]) {
     const disabledHtml=gameSettingsView({state:s,...options});
     assert.equal([...disabledHtml.matchAll(/data-act="porch-setting-freq"[^>]*disabled/g)].length, 5);

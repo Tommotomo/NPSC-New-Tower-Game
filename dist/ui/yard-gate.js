@@ -15,6 +15,7 @@ import {josa} from '../game/cats.js';
 import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
 import {PORCH_SEATS as SEATS} from './porch-people-core.js';
 import {backyardMinutes} from '../game/world-clock.js';
+import {PORCH_SLOT_HOURS} from '../game/gate-notes-data.js';
 
 const ART = './assets/yard/';
 const BOARD_ART = `${ART}request-board/`;
@@ -35,7 +36,7 @@ const MOOD_IC = Object.freeze({
   star:['icon-found', 9, 9],
 });
 const MOOD_SIT = Object.freeze({heart:0, note:1, dots:2, drop:3, bang:1, star:1});
-const SLOT_TIMES = ['06:00', '11:00', '17:00', '21:00'];
+const SLOT_TIMES = PORCH_SLOT_HOURS.map(hour=>String(hour).padStart(2,'0')+':00');
 
 // 최종 화면 픽셀 좌표. 종이마다 원본 비율과 압정을 보존한다.
 const PIN_SLOTS = [{x:132,y:38}, {x:300,y:45}, {x:466,y:48}];
@@ -134,7 +135,7 @@ function statusBar(view) {
   return `<div class="yard-status yard-pet-status gate-status">
     <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${lead}</span></span>
     <span class="yard-status-gap"></span>
-    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="시간대가 바뀔 때 한 번 판정해. 판정 뒤 차림을 더 좋게 하면 이번 시간대에 차이만큼 한 번 더 판정해.">${view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
+    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="약속 손님과 마고를 합쳐 시간대당 새 손님은 한 명만 와. 아직 아무도 오지 않았을 때만 추가 방문을 판정해.">${view.slotVisitorArrived ? '이번 시간대 방문 완료 · ' : view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
   </div>`;
 }
 
@@ -274,7 +275,7 @@ function porchStage(view, sel, state) {
 
 function noteWhen(note, mDay) {
   const ago=Math.max(0, (mDay ?? note.postedAt) - (note.postedAt ?? 0));
-  const time=SLOT_TIMES[note.postedSlot ?? 0] || '06:00';
+  const time=note.kind==='reply' || note.src!=='tea' ? '06:00' : SLOT_TIMES[note.postedSlot ?? 0];
   return `${ago===0 ? '오늘' : ago===1 ? '어제' : ago+'일 전'} ${time}`;
 }
 

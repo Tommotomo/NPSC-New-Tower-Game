@@ -56,18 +56,19 @@ export const PORCH_DECO_DEFAULT = Object.freeze({light:null, eaves:'porch-windbe
 export const PORCH_PROP_BY_ID = new Map(PORCH_PROPS.map(p=>[p.id,p]));
 
 export const PORCH_SLOTS = Object.freeze(['아침','낮','저녁','밤']);
-export const PORCH_DAILY_GUEST_CAP = 6;
+export const PORCH_SLOT_HOURS = Object.freeze([5,9,17,21]);
+export const PORCH_DAILY_GUEST_CAP = 4;
 export const PORCH_GUEST_REST_DAYS = 3;
 // 친한 손님(호감 30 이상) 단골: 들른 뒤 2일 쉼. 평상 탭을 안 연 사이 지나간 시간대는 2개까지 흔적으로 보충.
 export const PORCH_CLOSE_REST_DAYS = 1;
-// 들락날락: 시간대 판정과 별개로 1시간마다 잠깐 들르는 손님(시간대당 최대 2명, 2시간 머묾).
-export const PORCH_DROPIN_PER_SLOT = 2;
+// 시간대 첫 판정에 손님이 없었을 때만 1시간마다 다시 시도한다. 모든 방문 경로를 합쳐 시간대당 한 명.
+export const PORCH_DROPIN_PER_SLOT = 1;
 export const PORCH_FREQUENCIES = Object.freeze({
   '끔': Object.freeze({chance:0, dailyCap:0, dropIns:0}),
   '적게': Object.freeze({chance:0.5, dailyCap:2, dropIns:1}),
   '보통': Object.freeze({chance:1, dailyCap:PORCH_DAILY_GUEST_CAP, dropIns:PORCH_DROPIN_PER_SLOT}),
-  '많이': Object.freeze({chance:1.5, dailyCap:10, dropIns:3}),
-  '아주 많이': Object.freeze({chance:2, dailyCap:14, dropIns:4}),
+  '많이': Object.freeze({chance:1.5, dailyCap:4, dropIns:1}),
+  '아주 많이': Object.freeze({chance:2, dailyCap:4, dropIns:1}),
 });
 export const PORCH_DROPIN_STAY_MIN = 120;
 export const PORCH_CATCHUP_SLOTS = 1;
@@ -758,6 +759,8 @@ export function porchGuestProfile(person) {
 
 const plain = v=>Boolean(v) && typeof v==='object' && !Array.isArray(v);
 const whole = n=>Number.isSafeInteger(n) && n>=0;
+const validArrivalSlots = slots=>plain(slots) && Object.keys(slots).length<=12
+  && Object.entries(slots).every(([key,value])=>/^\d+:[0-3]$/u.test(key) && whole(Number(key.split(':')[0])) && value===true);
 
 export function gateNoteBody(note) {
   const entry=GATE_NOTE_BY_PERSON.get(note?.from);
@@ -782,6 +785,7 @@ export function initialGate() {
     tea:{itemId:null, prop:'porch-windbell', props:['porch-windbell'], deco:{...PORCH_DECO_DEFAULT}, tray:[null,null,null], setAt:0},
     lastMorning:-1,
     lastSlotKey:'',
+    arrivalSlots:{},
     todayDay:-1,
     todayCount:0,
     guests:[],
@@ -833,6 +837,8 @@ export function restoreGate(yard) {
   });
   if (!Number.isSafeInteger(g.lastMorning)) g.lastMorning=-1;
   if (typeof g.lastSlotKey!=='string') g.lastSlotKey='';
+  // 예전 기록은 정산 시 현재 손님·들른 이력으로 한도 사용 여부를 복구한다.
+  if (g.arrivalSlots!==undefined && !validArrivalSlots(g.arrivalSlots)) g.arrivalSlots={};
   if (!Number.isSafeInteger(g.todayDay)) g.todayDay=-1;
   if (!whole(g.todayCount)) g.todayCount=0;
   if (!Array.isArray(g.guests)) g.guests=[];
@@ -934,6 +940,7 @@ export function validGate(g) {
   }
   if (!Number.isSafeInteger(g.lastMorning) || g.lastMorning<-1) return false;
   if (g.lastSlotKey!==undefined && (typeof g.lastSlotKey!=='string' || g.lastSlotKey.length>40)) return false;
+  if (g.arrivalSlots!==undefined && !validArrivalSlots(g.arrivalSlots)) return false;
   if (g.todayDay!==undefined && !Number.isSafeInteger(g.todayDay)) return false;
   if (g.todayCount!==undefined && (!whole(g.todayCount) || g.todayCount>20)) return false;
   if (g.guests!==undefined && (!Array.isArray(g.guests) || g.guests.length>6 || !g.guests.every(validTeaGuest))) return false;
