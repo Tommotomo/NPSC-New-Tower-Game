@@ -129,11 +129,10 @@ const TOD_META = Object.freeze({
 export function annexTimeOfDay(state) {
   const override=annexOf(state)?.timeOverride;
   if (override && TOD_META[override]) return {...TOD_META[override], isOverride:true};
-  const time=state?.clock ? worldTime(state) : {hour:18, period:'저녁'};
-  const weather=state?.clock ? worldWeather(state) : '';
-  const rainy=/비|소나기|폭우|뇌우/u.test(String(weather || ''));
-  if (rainy || time.hour >= 21 || time.hour < 6) return {...TOD_META['night-rain'], isOverride:false};
-  if (time.hour >= 17 && time.hour < 21) return {...TOD_META.sunset, isOverride:false};
+  const time=state?.clock ? worldTime(state) : {period:'저녁'};
+  const weather=state?.clock ? worldWeather(state) : null;
+  if (weather?.id==='rain' || time.period==='밤') return {...TOD_META['night-rain'], isOverride:false};
+  if (time.period==='저녁') return {...TOD_META.sunset, isOverride:false};
   return {...TOD_META.morning, isOverride:false};
 }
 
