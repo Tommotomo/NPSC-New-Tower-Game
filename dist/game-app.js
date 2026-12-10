@@ -20,6 +20,7 @@ import {createCharacterStart} from './game/character-start.js';
 import {openGameStore} from './game/game-store.js';
 import {accountConfig} from './game/account-config.js';
 import {createAccountFlow} from './ui/account-flow.js';
+import {accountStatusIndicator} from './ui/account.js';
 import {createAccountModelClient} from './game/account-model-client.js';
 import {createAccountHistory} from './game/account-history.js';
 import {MAX_BACKUP_BYTES} from './game/save-backup.js';
@@ -1504,7 +1505,7 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
       <div class="top-divider top-divider-sm" aria-hidden="true"></div>
       ${!fault ? musicBoxHTML() : ''}
       <div class="top-util-group">
-        ${accounts?.configured ? '<button type="button" class="topbutton" data-act="account-open" aria-label="내 계정과 캐릭터"><span class="account-nav-label" data-account-label>내 계정</span></button>' : ''}
+        ${accounts?.configured && inPlay ? accountStatusIndicator(store?.status) : ''}
         ${settings}
         ${sfxHeaderButton()}
         ${themeButton()}
@@ -2060,7 +2061,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
         if (submit) submit.disabled = !canEditPlayer();
         return;
       }
-      body = gameSettingsView({state,records:store?.list() || [],requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
+      body = gameSettingsView({state,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
       break;
     }
     default: return;

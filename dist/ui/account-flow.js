@@ -2,10 +2,10 @@ import {createAccountClient} from '../game/account-client.js';
 import {openCloudGameStore} from '../game/cloud-game-store.js';
 import {openGameStore} from '../game/game-store.js';
 import {MAX_BACKUP_BYTES} from '../game/save-backup.js';
-import {accountView} from './account.js';
+import {accountView,accountStatusLabel} from './account.js';
 
-export function createAccountFlow({config,preview=false,getState,getStore,setStore,setGame,show,closePanels,beforeSwitch,blocked,onIdentity=()=>{},onError=()=>{},accountFactory=createAccountClient}) {
-  let screen=false,busy=false,error='',message='',local=null,localRecords=[],epoch=0,initialized=false,authReady=false;
+export function createAccountFlow({config,preview=false,getState,getStore,setStore,setGame,show,closePanels,beforeSwitch,blocked,onIdentity=()=>{},onError=()=>{},accountFactory=createAccountClient,cloudStoreFactory=openCloudGameStore,localStoreFactory=openGameStore}) {
+  let screen=false,busy=false,resuming=false,error='',message='',local=null,localRecords=[],epoch=0,initialized=false,authReady=false;
   let scopeId=null;
   const client=preview ? null : accountFactory(config,{onChange:change=>{
     if (!authReady) return;
@@ -16,27 +16,35 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
   function savedStatus(status) {
     for (const node of document.querySelectorAll('[data-account-status]')) node.textContent=status.message;
     for (const node of document.querySelectorAll('[data-account-label]')) {
-      node.textContent=status.phase==='saving' ? '저장 중…' : status.phase==='error' ? '저장 확인' : '내 계정';
+      node.textContent=accountStatusLabel(status);
       node.title=status.message;
     }
   }
   async function readLocal() {
-    try {local ??= await openGameStore();await local.refresh();localRecords=local.list();}
+    try {local ??= await localStoreFactory();await local.refresh();localRecords=local.list();}
     catch {localRecords=[];message='이 기기의 기존 기록을 열지 못했어요. 브라우저 저장 권한을 확인해 주세요.';}
   }
-  async function connect(token) {
-    const store=await openCloudGameStore(client,{onStatus:savedStatus});
+  async function connect(token,{resume=false}={}) {
+    const store=await cloudStoreFactory(client,{onStatus:savedStatus});
     if (token!==epoch) {store.close();return;}
-    setStore(store);await readLocal();
+    setStore(store);
+    if (resume) {
+      let state=await store.load();
+      if (token!==epoch) return;
+      if (!state && store.list().length) state=await store.select(store.list()[0].id);
+      if (token!==epoch) return;
+      if (state) {setGame(state);screen=false;}
+    }
+    await readLocal();
   }
   async function changeAccount(user) {
     const token=++epoch;
-    scopeId=user?.id || null;screen=true;busy=true;error='';message='';
+    scopeId=user?.id || null;screen=true;busy=true;resuming=Boolean(user);error='';message='';
     getStore()?.close();setStore(null);setGame(null);closePanels();onIdentity(scopeId);
     paint();
-    try {if (user) await connect(token);}
+    try {if (user) await connect(token,{resume:true});}
     catch (failure) {if (token===epoch) error=failure.message;}
-    finally {if (token===epoch) {busy=false;paint();}}
+    finally {if (token===epoch) {busy=false;resuming=false;paint();}}
   }
   async function ready(readOnly=false) {
     if (busy || blocked()) return false;
@@ -46,7 +54,7 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
     if (busy) return;
     const token=epoch;busy=true;error='';message='';paint();
     try {await work();}
-    catch (failure) {if (token===epoch) {error=failure.message;if (failure.recoveryBackup) onError(failure);}}
+    catch (failure) {if (token===epoch) {error=failure.message;if (failure.recoveryBackup || !screen) onError(failure);}}
     finally {if (token===epoch) {busy=false;paint();}}
   }
   return {
@@ -54,7 +62,7 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
     get screen(){return screen;},get busy(){return busy;},
     get markup() {
       const state=getState(),records=recordList();
-      return accountView({user:client?.user,busy,error,message,records,localRecords,
+      return accountView({user:client?.user,busy,resuming,error,message,records,localRecords,
         canBack:Boolean(state && records.some(record=>record.id===state.id && record.revision===state.revision)),
         status:getStore()?.status,connected:Boolean(getStore()?.cloud)});
     },

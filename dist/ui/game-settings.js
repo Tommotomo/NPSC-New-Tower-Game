@@ -16,6 +16,7 @@ import {shortcutSettingsCards} from './shortcuts.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
 import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
 import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
+import {accountSettingsView} from './account.js';
 
 export const GAME_SETTINGS_ICON = 'settings';
 const savedAt = new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short'});
@@ -275,7 +276,7 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
   </section>`;
 }
 
-export function gameSettingsView({state,records=[],requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
+export function gameSettingsView({state,records=[],account=null,requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
   if (editDraft && state) {
@@ -312,7 +313,9 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
       <div class="settings-card">${requestHistorySection(requestHistory)}</div>
     </div>
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-saves" aria-labelledby="settings-drawer-tab-saves" data-settings-panel="saves"${selected === 'saves' ? '' : ' hidden'}>
+      ${account ? accountSettingsView({...account,busy}) : ''}
       ${current}
+      <section class="settings-card"><h3>캐릭터 전환</h3>${recordList(records.filter(record => record.id !== state?.id),busy || preview)}</section>
       <section class="settings-card"><h3>백업과 기기 이전</h3>
         <p>JSON 백업에는 전체 모험과 기록이 담겨. API 키는 포함되지 않아. 가져온 백업은 별도 슬롯으로 복원돼.</p>
         <div class="settings-actions">${actionButton('JSON 백업 가져오기','save-import','upload','tower-btn secondary',busy || preview ? ' disabled' : '')}</div>
@@ -326,7 +329,6 @@ export function gameSettingsView({state,records=[],requestHistory=[],editDraft=n
           ${state ? actionButton('현재 등반자로 새로 시작','restart-profile','book','tower-btn secondary',busy ? ' disabled' : '') : ''}
         </div>
       </section>
-      <section class="settings-card"><h3>저장한 기록 이어 하기</h3>${recordList(records.filter(record => record.id !== state?.id),busy || preview)}</section>
     </div>
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-keys" aria-labelledby="settings-drawer-tab-keys" data-settings-panel="keys"${selected === 'keys' ? '' : ' hidden'}>
       ${shortcutSettingsCards()}

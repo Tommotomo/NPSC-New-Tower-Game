@@ -119,3 +119,15 @@ test('settings show import and per-slot backup/deletion controls with escaped na
   assert.match(html,/data-save-import/);assert.doesNotMatch(html,/<img src=x>/);
   assert.match(gameSettingsView({state,records:[other],busy:true}),/data-act="save-delete"[^>]*disabled/);
 });
+
+test('settings keep character switching and account controls available during play',()=>{
+  const state=createGame({name:'단비'}),other={...state,id:'other',name:'별이'};
+  const account={user:{email:'player@example.test'},status:{phase:'saved',message:'계정에 저장됨'}};
+  const html=gameSettingsView({state,records:[state,other],account,activeTab:'saves'});
+  assert.match(html,/<h3>캐릭터 전환<\/h3>/);
+  assert.match(html,/data-act="slot"[^>]*data-id="other"/);
+  assert.doesNotMatch(html,new RegExp('data-act="slot"[^>]*data-id="'+state.id+'"'));
+  for(const action of ['account-refresh','account-open','account-logout'])assert.match(html,new RegExp('data-act="'+action+'"'));
+  const busy=gameSettingsView({state,records:[state,other],account,activeTab:'saves',busy:true});
+  for(const action of ['slot','account-refresh','account-open','account-logout'])assert.match(busy,new RegExp('data-act="'+action+'"[^>]*disabled'));
+});

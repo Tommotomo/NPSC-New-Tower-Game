@@ -4,7 +4,18 @@ const placeName=id=>placeById[id]?.name || id;
 
 const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="button" class="tower-btn${secondary ? ' secondary' : ''}" data-act="account-${act}"${id ? ` data-id="${h(id)}"` : ''}${disabled ? ' disabled' : ''}>${h(label)}</button>`;
 const when=value=>{const time=new Date(value);return Number.isNaN(time.getTime()) ? '' : time.toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
-export function accountView({user=null,busy=false,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
+export const accountStatusLabel=status=>status?.phase==='saving' ? '저장 중…' : status?.phase==='error' ? '저장 확인' : '저장됨';
+export function accountStatusIndicator(status) {
+  return `<span class="account-nav-label" data-account-label role="status" aria-label="계정 저장 상태" title="${h(status?.message || '계정에 저장됨')}">${h(accountStatusLabel(status))}</span>`;
+}
+export function accountSettingsView({user,status,busy=false}={}) {
+  if (!user) return '';
+  return `<section class="settings-card"><h3>계정</h3><p class="account-kicker">${h(user.email)}</p>
+    <p role="status" data-account-status>${h(status?.message || '계정에 저장됨')}</p>
+    <div class="settings-actions">${action('최신 기록 확인','refresh','',true,busy)}${action('이 기기의 캐릭터 가져오기','open','',true,busy)}${action('로그아웃','logout','',true,busy)}</div>
+  </section>`;
+}
+export function accountView({user=null,busy=false,resuming=false,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
   const feedback=`<div class="account-feedback" aria-live="polite">${error ? `<p role="alert" class="account-error">${h(error)}</p>` : ''}${message ? `<p>${h(message)}</p>` : ''}</div>`;
   if (!user) {
     return `<section class="account-page account-auth" aria-labelledby="account-title">
@@ -15,6 +26,9 @@ export function accountView({user=null,busy=false,error='',message='',records=[]
       <p class="account-footnote">이 기기에 있던 캐릭터는 로그인 후 가져올 수 있어요.</p>
     </section>`;
   }
+  if (resuming) return `<section class="account-page account-auth" aria-labelledby="account-title" aria-busy="true">
+    <h1 id="account-title">마지막 모험을 불러오는 중…</h1><p role="status">저장한 장면을 준비하고 있어요.</p>
+  </section>`;
   const imported=new Set(records.map(record=>record.id));
   return `<section class="account-page" aria-labelledby="account-title">
     <header class="account-heading"><div><p class="account-kicker">${h(user.email)}</p><h1 id="account-title">나의 등반자</h1><p>이 계정의 캐릭터와 모험은 기기 간에 이어집니다.</p></div>
