@@ -16,6 +16,8 @@ import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
 import {PORCH_SEATS as SEATS} from './porch-people-core.js';
 import {backyardMinutes} from '../game/world-clock.js';
 import {PORCH_SLOT_HOURS} from '../game/gate-notes-data.js';
+import {porchSpecialView} from '../game/porch-special.js';
+import {porchSpecialControls} from './porch-special.js';
 
 const ART = './assets/yard/';
 const BOARD_ART = `${ART}request-board/`;
@@ -436,9 +438,15 @@ function guestPanel(view, guest, sel) {
   </section>`;
 }
 
-function teaGuestPanel(view, gst, sel) {
+function teaGuestPanel(view, gst, sel, state) {
   const off=view.block ? ` disabled title="${h(view.block)}"` : '';
   if (gst.rare) {
+    const special=porchSpecialView(state,gst.person);
+    if (['보리 영감','소해'].includes(gst.person)) return `<section class="gate-panel gate-letter" aria-label="평상 특별 손님">
+      ${guestSwitcher(view,sel)}
+      ${panelHead(h(gst.person),h(special?.title || '이번 시간대 방문이 끝났어'),chip('귀한 손님','warn'))}
+      ${special ? `<p class="gate-say">“${h(special.greeting)}”</p>${porchSpecialControls(special,view.block)}` : ''}
+    </section>`;
     const dotom=gst.person==='도톰', shopId=dotom ? 'dotom' : 'mago';
     const shopName=dotom ? '도톰의 식재료 좌판' : '마고의 짐수레';
     const stockText=dotom ? '다른 마을의 요리 식재료 12종을 랜덤으로 가져와. 품목마다 10개씩 현지 정가로 팔아.' : '명품·특주 장비와 상급 마력석을 살 수 있어. 각 물품은 1개 한정이야.';
@@ -627,14 +635,14 @@ function requestPanel(view, note) {
   </section>`;
 }
 
-function letterPanel(view, sel) {
+function letterPanel(view, sel, state) {
   if (sel.kind==='guest') {
     const guest=view.guests.find(g=>g.person===sel.id);
     if (guest) return guestPanel(view, guest, sel);
   }
   if (sel.kind==='tea') {
     const gst=view.teaGuests.find(g=>g.person===sel.id);
-    if (gst) return teaGuestPanel(view, gst, sel);
+    if (gst) return teaGuestPanel(view, gst, sel, state);
   }
   if (sel.kind==='trace' && view.traces.length) {
     return tracePanel(view, sel);
@@ -705,7 +713,7 @@ export function gateView(state, {pick=null}={}) {
       </div>
       <div class="gate-col">
         ${corkboard(view, sel)}
-        ${letterPanel(view, sel)}
+        ${letterPanel(view, sel, state)}
       </div>
     </div>
     ${bondsPanel(view)}

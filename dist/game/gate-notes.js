@@ -37,6 +37,7 @@ import {
   gateItemName,
   gateNoteBody,
   hasPorchTeaLetter,
+  hasMetPorchSpecial,
   initialGate,
   isGateOpenBond,
   isTeaTrayItem,
@@ -117,7 +118,7 @@ export function updatePorchSettings(state, patch={}) {
   return {...g.settings};
 }
 
-function pushGateLog(state, text) {
+export function pushGateLog(state, text) {
   const g=ensureGate(state);
   if (!g) return text;
   const line=String(text || '').slice(0,240);
@@ -729,11 +730,13 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
     return pool[pool.length - 1];
   };
 
-  // 특별 상인은 서로 겹치지 않는 확률 구간에서 한 명만 고른다. 모든 손님의 시간대 한도를 공유한다.
+  // 특별 손님은 서로 겹치지 않는 확률 구간에서 한 명만 고른다. 모든 손님의 시간대 한도를 공유한다.
   let specialRoll=hashUnit(key + '|rare');
   const special=PORCH_SPECIAL_GUESTS.find(guest=>{
-    const selected=specialRoll<guest.rate;
-    specialRoll-=guest.rate;
+    if (guest.requiresMeeting && !hasMetPorchSpecial(state,guest.npcId)) return false;
+    const rate=wx==='rain' && guest.rainRate ? guest.rainRate : guest.rate;
+    const selected=specialRoll<rate;
+    specialRoll-=rate;
     return selected;
   });
   const rareOk=special && atPorch && !opts.trace && !opts.dropIn && trayCount >= special.needTray && decoCount >= special.needDeco
@@ -754,7 +757,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
       arrivedSlot:slotKey,
     });
     arrived.push(special.name);
-    pushGateLog(state, special.name==='도톰' ? '귀한 손님 · 도톰이 평상 대문 앞에 식재료 좌판을 폈다' : '귀한 손님 · 마고가 평상 대문 앞에 보따리를 폈다');
+    pushGateLog(state, special.arrival ? '귀한 손님 · '+special.arrival : special.name==='도톰' ? '귀한 손님 · 도톰이 평상 대문 앞에 식재료 좌판을 폈다' : '귀한 손님 · 마고가 평상 대문 앞에 보따리를 폈다');
   } else {
     const firstPick=pickWeighted('|p1');
     if (firstPick) picked.push(firstPick.name);
@@ -1773,7 +1776,8 @@ export function gateNotesView(state) {
     guide=`${josa(guests[0].person,'이','가')} 평상에서 기다리고 있어 · 맞이하기를 눌러 첫 인사를 나눠 봐.`;
   } else if (teaGuests.length) {
     const firstTea=teaGuests[0];
-    guide=firstTea.rare
+    const specialActivity=PORCH_SPECIAL_GUESTS.find(guest=>guest.name===firstTea.person)?.activity;
+    guide=firstTea.rare && specialActivity ? `${josa(firstTea.person,'이','가')} 평상에 찾아왔어 · ${specialActivity} 이야기를 들어 봐.` : firstTea.rare
       ? `귀한 손님 ${josa(firstTea.person,'이','가')} 대문 앞에 ${firstTea.person==='도톰' ? '식재료 좌판을' : '보따리를'} 폈어 · 잠시 들러 구경해 봐.`
       : `${josa(firstTea.person,'이','가')} 평상 찻자리에 들렀어 · 다과를 나누거나 이야기를 걸어 봐.`;
   } else if (traces.length) {

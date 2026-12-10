@@ -84,7 +84,19 @@ export const PORCH_SPECIAL_GUESTS = Object.freeze([
   PORCH_RARE_GUEST,
   Object.freeze({name:'도톰',tag:'귀한 손님',needTray:2,needDeco:2,rate:0.12,
     ex:'다른 마을에서 식재료를 열두 가지 골라 왔어요. 가격표는 하나씩, 영수증은 크게 써 드릴게요.'}),
+  Object.freeze({name:'보리 영감',npcId:'NPC03',tag:'귀한 손님',needTray:0,needDeco:0,rate:0.12,
+    requiresMeeting:true,activity:'간보기와 도시락',
+    arrival:'보리 영감이 평상에 작은 냄비와 두 번째 숟가락을 가져왔다',
+    ex:'딱 한 술만 먹어 봐. 네 입맛대로 간을 맞춰 주려고 작은 냄비를 들고 왔지.'}),
+  Object.freeze({name:'소해',npcId:'NPC06',tag:'귀한 손님',needTray:0,needDeco:0,rate:0.10,rainRate:0.24,
+    requiresMeeting:true,activity:'유실물의 빗소리',
+    arrival:'소해가 작은 우산과 유실물 장부를 들고 평상에 찾아왔다',
+    ex:'잠깐 처마를 빌려도 될까요? 오늘은 물건에 남은 빗소리를 들려드리고 싶어서요.'}),
 ]);
+export function hasMetPorchSpecial(state,npcId) {
+  return [state?.tower?.npcPlacements,state?.tower?.regionalNpcStops]
+    .some(stops=>stops?.some(stop=>stop.met && stop.npcId===npcId));
+}
 export const PORCH_REACT = Object.freeze({
   love: Object.freeze({key:'love', label:'정말 좋아함', points:4, mood:'heart'}),
   like: Object.freeze({key:'like', label:'좋아함', points:3, mood:'note'}),

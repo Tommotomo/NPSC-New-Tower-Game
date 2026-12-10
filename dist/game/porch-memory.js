@@ -50,7 +50,7 @@ export function porchMemoryEvents(state, {person=null, beforeTurn=Infinity}={}) 
     if (ga?.person) {
       if (startKind(ga.kind)) previousStart=entry;
       if (ga.kind==='tea-talk' || person && ga.person!==person) continue;
-      if (!['note','first','again','visit','tea-share','tea-trace','tea-favor'].includes(ga.kind)) continue;
+      if (!['note','first','again','visit','tea-share','tea-trace','tea-favor','special-visit'].includes(ga.kind)) continue;
       const event={id:entry.id, turn:entry.turn, person:ga.person, kind:ga.kind};
       for (const [key,max] of Object.entries({item:80,reaction:40,line:160,noteText:240,givenItem:100,rewardItem:100,reply:240,replySummary:100,request:200,choice:100,gift:180})) {
         if (ga[key]) event[key]=clip(ga[key],max);
@@ -93,13 +93,13 @@ export function porchMemoryText(event) {
   if (event.givenItem) detail.push(`등반자에게 받은 물건: ${event.givenItem}`);
   if (event.choice) detail.push(`등반자가 골라 준 것: ${event.choice}`);
   if (event.rewardItem || event.gift) detail.push(`본인이 남긴 답례: ${event.rewardItem || event.gift}`);
-  if (event.reply) detail.push(`답례 쪽지: 「${event.reply}」`);
+  if (event.reply) detail.push(`${event.kind==='special-visit' ? '손님이 들려준 이야기' : '답례 쪽지'}: 「${event.reply}」`);
   if (event.replySummary) detail.push(`답례 내용: ${event.replySummary}`);
   if (!detail.length) detail.push(event.summary || '평상에서 만남');
   return detail.join(' · ');
 }
 
-const category=event=>event.kind==='tea-conversation' ? 'talk' : event.kind==='tea-favor' ? 'favor'
+const category=event=>event.kind==='tea-conversation' ? 'talk' : ['tea-favor','special-visit'].includes(event.kind) ? 'favor'
   : ['note','first','again'].includes(event.kind) ? 'note' : 'food';
 
 export function porchMemoryLinesForPerson(state, person, {limit=4,max=260,beforeTurn=Infinity,query=''}={}) {

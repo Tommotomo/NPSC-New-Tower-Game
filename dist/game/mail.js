@@ -1932,7 +1932,7 @@ export function buildFallbackLetter(state, entry) {
   } else {
     paragraphs.push(`${entry.fromPlace}${say.news} ${mustLines.join('. ')}.`);
   }
-  const porchMemory=isFixed ? porchFallbackMemory(state,entry.from,register) : '';
+  const porchMemory=(isFixed || isSpecial) ? porchFallbackMemory(state,entry.from,register) : '';
   if (porchMemory) paragraphs.push(porchMemory);
   if (speechSample) {
     paragraphs.push(`“${speechSample}” ${say.farewell}`);

@@ -53,6 +53,7 @@ import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, rep
 import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
 import {createPorchArrivalTracker} from './ui/porch-sfx.js';
+import {performPorchSpecial,startPorchSpecialTalk} from './game/porch-special.js';
 import {getMusicMode, initMusicPlayer, musicBoxHTML, setMusicMode, syncMusicPlace} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
@@ -4152,10 +4153,10 @@ document.addEventListener('click',async event => {
     host?.querySelector('#gate-cork')?.scrollIntoView?.({behavior:'smooth', block:'center'});
     return;
   }
-  if (action === 'gate-visit' || action === 'gate-talk') {
+  if (action === 'gate-visit' || action === 'gate-talk' || action === 'gate-special-talk') {
     if (!canAct()) return;
     let visit = null;
-    const ok = await update(next => { visit = action === 'gate-talk' ? startPorchTeaTalk(next, id) : startPorchVisit(next, id); });
+    const ok = await update(next => { visit = action === 'gate-special-talk' ? startPorchSpecialTalk(next,{person:id,visitKey:button.dataset.visit,expectedRevision:Number(button.dataset.revision)}) : action === 'gate-talk' ? startPorchTeaTalk(next, id) : startPorchVisit(next, id); });
     if (!ok || !visit) return;
     if (action === 'gate-visit') gateUi = {...gateUi, pick:null};
     sfx.play('click');
@@ -4295,6 +4296,7 @@ document.addEventListener('click',async event => {
     'ranch-ship-all':next=>{const r=shipAllRanchItems(next);if (!r.ok) throw new Error(r.reason);return '납품 상자에 목장 물건 '+r.count+'개를 넣었다 · 수거 때 동화 '+r.coins+'닢';},
     'ranch-unship':next=>{const r=unshipRanchItem(next,id);if (!r.ok) throw new Error(r.reason);return '납품 상자에서 '+r.count+'개를 도로 꺼냈다.';},
     'ranch-breed-claim':next=>{const r=claimBreeding(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=id+(r.animal.house===2 ? '2' : '');return r.message;},
+    'gate-special':next=>performPorchSpecial(next,{person:id,kind:button.dataset.kind,choice:button.dataset.choice || '',visitKey:button.dataset.visit,expectedRevision:Number(button.dataset.revision)}).message,
     'gate-put':next=>putGateItem(next,id,button.dataset.item).message,
     'gate-take':next=>takeGateItem(next,id).message,
     'gate-dismiss':next=>{const r=dismissGateReply(next,id);gateUi={...gateUi,pick:null};return r.message || '';},
