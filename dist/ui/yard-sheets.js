@@ -23,9 +23,13 @@ export const YARD_SHEETS = Object.freeze({
   '연혜성':{file:'npc-18.png',head:27},
   '주연호':{file:'npc-19.png',head:28},
   '태사랑':{file:'npc-20.png',head:27},
+  '명이한':{file:'npc-21.png',head:28},
+  '탁나비':{file:'npc-22.png',head:27},
+  '남궁헌':{file:'npc-23.png',head:30},
+  '강서하':{file:'npc-24.png',head:27},
   '모세':{file:'npc-25.png',head:27},
   '미리암':{file:'npc-26.png',head:27},
-  '카인':{file:'npc-27.png',head:30},
+  '카인':{file:'npc-27.png',head:29},
 });
 export function yardSheetOf(name) {
   return Object.hasOwn(YARD_SHEETS, name) ? YARD_SHEETS[name] : null;

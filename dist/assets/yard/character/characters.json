@@ -276,6 +276,34 @@
       "layout": "dir5"
     },
     {
+      "id": "npc-21",
+      "name": "명이한",
+      "file": "npc-21.png",
+      "pose": null,
+      "layout": "dir5"
+    },
+    {
+      "id": "npc-22",
+      "name": "탁나비",
+      "file": "npc-22.png",
+      "pose": null,
+      "layout": "dir5"
+    },
+    {
+      "id": "npc-23",
+      "name": "남궁헌",
+      "file": "npc-23.png",
+      "pose": null,
+      "layout": "dir5"
+    },
+    {
+      "id": "npc-24",
+      "name": "강서하",
+      "file": "npc-24.png",
+      "pose": null,
+      "layout": "dir5"
+    },
+    {
       "id": "npc-25",
       "name": "모세",
       "file": "npc-25.png",
