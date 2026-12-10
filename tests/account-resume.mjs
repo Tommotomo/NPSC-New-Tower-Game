@@ -52,10 +52,13 @@ test('an empty account stays on the create/import screen',async()=>{
   assert.match(app.flow.markup,/첫 등반자를 기다리고/);assert.match(app.flow.markup,/data-act="account-create"/);
 });
 
-test('slow loading shows only the resume message and never a character chooser',async()=>{
+test('slow loading keeps the map-style splash until the saved scene is ready',async()=>{
   const pending=deferred(),app=harness({alice:cloud([older],{load:()=>pending.promise})});
   const initializing=app.flow.initialize();await tick();
-  assert.equal(app.flow.busy,true);assert.match(app.flow.markup,/마지막 모험을 불러오는 중/);
+  assert.equal(app.flow.busy,true);assert.match(app.flow.markup,/모험의 기록/);
+  assert.match(app.flow.markup,/class="d3-chapter is-town account-loading"/);
+  assert.match(app.flow.markup,/마지막으로 머물렀던 장면과 기록을 불러오고 있어요/);
+  assert.doesNotMatch(app.flow.markup,/data-chapter=|<button/);
   assert.doesNotMatch(app.flow.markup,/data-act="account-(select|create|logout)"/);
   pending.resolve(older);await initializing;assert.equal(app.state,older);assert.equal(app.flow.screen,false);
 });

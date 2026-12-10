@@ -1,5 +1,6 @@
 import {escapeHTML as h} from './shared.js';
 import {placeById} from '../game/data.js';
+import {chapterContent} from './d3-chapter.js';
 const placeName=id=>placeById[id]?.name || id;
 
 const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="button" class="tower-btn${secondary ? ' secondary' : ''}" data-act="account-${act}"${id ? ` data-id="${h(id)}"` : ''}${disabled ? ' disabled' : ''}>${h(label)}</button>`;
@@ -33,8 +34,8 @@ export function accountView({user=null,busy=false,resuming=false,rememberLogin=t
       <p class="account-footnote">이 기기에 있던 캐릭터는 로그인 후 가져올 수 있어요.</p>
     </section>`;
   }
-  if (resuming) return `<section class="account-page account-auth" aria-labelledby="account-title" aria-busy="true">
-    <h1 id="account-title">마지막 모험을 불러오는 중…</h1><p role="status">저장한 장면을 준비하고 있어요.</p>
+  if (resuming) return `<section class="d3-chapter is-town account-loading" role="status" aria-labelledby="account-title" aria-describedby="account-title-description" aria-busy="true">
+    ${chapterContent({zone:'모험의 기록',description:'마지막으로 머물렀던 장면과 기록을 불러오고 있어요.',titleId:'account-title'})}
   </section>`;
   const imported=new Set(records.map(record=>record.id));
   return `<section class="account-page" aria-labelledby="account-title">

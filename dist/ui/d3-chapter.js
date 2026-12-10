@@ -6,6 +6,17 @@ const HOLD_MS = 2800;
 
 const esc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
+// The same artwork frames map arrivals and account loading; only copy changes.
+export function chapterContent({zone,sub='',description='',isFloor=false,titleId=''}) {
+  return `<span class="d3-chapter-ring" aria-hidden="true"></span><span class="d3-chapter-orbit" aria-hidden="true"></span>
+    <div class="d3-chapter-body">
+      <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h2${titleId ? ` id="${esc(titleId)}"` : ''}><span aria-hidden="true">·</span> ${esc(zone)} <span aria-hidden="true">·</span></h2>
+      ${sub ? `<p class="d3-chapter-sub${isFloor ? '' : ' is-region'}">${esc(sub)}</p>` : ''}
+      ${description ? `<p class="d3-chapter-desc"${titleId ? ` id="${esc(titleId)}-description"` : ''}>${esc(description)}</p>` : ''}
+    </div>`;
+}
+
 function read(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -48,13 +59,7 @@ export function showChapter(host, {kind = 'floor', zone, floor = null, subtitle 
       <button type="button" data-chapter="auto" aria-pressed="${auto}" title="잠시 뒤 저절로 넘어가기">자동 →</button>
       <button type="button" data-chapter="skip">넘기기</button>
     </div>
-    <span class="d3-chapter-ring" aria-hidden="true"></span><span class="d3-chapter-orbit" aria-hidden="true"></span>
-    <div class="d3-chapter-body">
-      <span class="d3-chapter-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-      <h2><span aria-hidden="true">·</span> ${esc(zone)} <span aria-hidden="true">·</span></h2>
-      ${sub ? `<p class="d3-chapter-sub${isFloor ? '' : ' is-region'}">${esc(sub)}</p>` : ''}
-      ${description ? `<p class="d3-chapter-desc">${esc(description)}</p>` : ''}
-    </div>`;
+    ${chapterContent({zone,sub,description,isFloor})}`;
   const state = {el, timer: 0, focusBack: document.activeElement};
   const arm = on => { clearTimeout(state.timer); state.timer = on ? setTimeout(closeChapter, HOLD_MS) : 0; };
   state.onKey = event => {
