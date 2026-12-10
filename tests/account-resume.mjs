@@ -16,11 +16,11 @@ function cloud(records,{active=records[0]?.id,load}={}) {
   };
 }
 function harness(stores,{signedIn=true}={}) {
-  let user=signedIn ? {id:'alice',email:'alice@example.test'} : null,notify,store=null,state=null,flow;
+  let user=signedIn ? {id:'alice',email:'alice@example.test'} : null,notify,store=null,state=null,flow,rememberLogin=true;
   const opened=[],errors=[],frames=[];
   flow=createAccountFlow({config:{},getState:()=>state,getStore:()=>store,setStore:next=>{store=next;},setGame:next=>{state=next;if(next)opened.push(next);},
     show:()=>frames.push(flow.markup),closePanels:()=>{},beforeSwitch:async()=>true,blocked:()=>false,onError:error=>errors.push(error),
-    accountFactory:(_config,{onChange})=>{notify=onChange;return {get user(){return user;},initialize:async()=>user};},
+    accountFactory:(_config,{onChange})=>{notify=onChange;return {get user(){return user;},initialize:async()=>user,get rememberLogin(){return rememberLogin;},setRememberLogin:async value=>{rememberLogin=value;}};},
     cloudStoreFactory:async account=>stores[account.user.id],localStoreFactory:async()=>({refresh:async()=>{},list:()=>[]}),
   });
   return {flow,opened,errors,frames,get state(){return state;},get store(){return store;},
@@ -89,4 +89,13 @@ test('settings refresh failures are reported without abandoning the current scen
   await app.flow.action({dataset:{act:'account-refresh'}});
   assert.equal(app.state,older);assert.equal(app.flow.screen,false);
   assert.equal(app.errors[0].message,'연결 실패');assert.equal(app.flow.busy,false);
+});
+
+test('retention changes on the login screen and in settings preserve the current scene',async()=>{
+  const app=harness({alice:cloud([older])},{signedIn:false});await app.flow.initialize();
+  assert.equal(app.flow.rememberLogin,true);await app.flow.setRememberLogin(false);
+  assert.equal(app.flow.rememberLogin,false);assert.doesNotMatch(app.flow.markup,/data-account-remember[^>]* checked/);
+  app.signIn('alice');await tick();const opened=app.opened.length;
+  await app.flow.setRememberLogin(true);assert.equal(app.flow.rememberLogin,true);
+  assert.equal(app.state,older);assert.equal(app.flow.screen,false);assert.equal(app.opened.length,opened);
 });

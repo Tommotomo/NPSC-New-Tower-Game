@@ -99,6 +99,19 @@ test('existing sessions keep the same account ID and cannot redirect to an unrel
   await assert.rejects(account.signIn());assert.equal(mock.redirects.length,0);account.close();
 });
 
+test('session-only tabs ignore sign-in and sign-out broadcasts for another tab',async()=>{
+  const memory=()=>{const values=new Map();return {get length(){return values.size;},key:index=>[...values.keys()][index],getItem:key=>values.get(key) ?? null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};};
+  const mock=mockSdk(),account=createAccountClient(config,{...mock.deps,storageOptions:{persistent:memory(),session:memory()}});
+  await account.initialize();await account.setRememberLogin(false);
+  mock.emit('SIGNED_IN',{user:{id:'another-tab'}});assert.equal(account.user,null);
+  mock.options.auth.storage.setItem(mock.options.auth.storageKey,JSON.stringify({user:{id:'this-tab'}}));
+  mock.emit('SIGNED_IN',{user:{id:'this-tab'}});assert.equal(account.user.id,'this-tab');
+  mock.emit('SIGNED_IN',{user:{id:'another-tab'}});assert.equal(account.user.id,'this-tab');
+  mock.emit('SIGNED_OUT',null);assert.equal(account.user.id,'this-tab');
+  mock.options.auth.storage.removeItem(mock.options.auth.storageKey);mock.emit('SIGNED_OUT',null);assert.equal(account.user,null);
+  account.close();
+});
+
 test('model clients cancel old generations and use separate key stores across accounts',()=>{
   let owner='alice';const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)},cancelled=[];
   const client=createAccountModelClient({owner:()=>owner,onChange:()=>{},storage,factory:({storage})=>({

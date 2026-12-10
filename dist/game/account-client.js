@@ -1,5 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import {checkAccountConfig} from './account-config-check.js';
+import {createAccountSessionStorage} from './account-session-storage.js';
 
 export function accountError(error) {
   const code=error?.details?.error==='access_denied' ? 'access_denied' : error?.code || error?.details?.code || '';
@@ -15,13 +16,16 @@ export function accountError(error) {
     over_request_rate_limit:'요청이 많아 잠시 쉬고 있어요. 조금 뒤 다시 시도해 주세요.',
     session_not_found:'로그인이 만료됐어요. 다시 로그인해 주세요.',
     refresh_token_not_found:'로그인이 만료됐어요. 다시 로그인해 주세요.',
+    auth_storage_unavailable:'로그인 상태를 저장하지 못했어요. 브라우저의 사이트 데이터 허용 설정을 확인해 주세요.',
   };
   return Object.assign(Error(messages[code] || (error?.status===429 ? messages.over_request_rate_limit : 'Google 계정으로 로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요.')),{code});
 }
 
-export function createAccountClient(config,{factory=createClient,onChange=()=>{},location=globalThis.location,history=globalThis.history,fetch:fetcher=globalThis.fetch}={}) {
+export function createAccountClient(config,{factory=createClient,onChange=()=>{},location=globalThis.location,history=globalThis.history,fetch:fetcher=globalThis.fetch,storageOptions}={}) {
   const settings=checkAccountConfig(config);
   if (!settings) return null;
+  const storageKey='npsc:account:'+new URL(settings.url).hostname;
+  const sessionStorage=createAccountSessionStorage(storageKey,storageOptions);
   const initialUrl=new URL((location?.origin || 'https://localhost')+(location?.pathname || '/')+(location?.search || '')+(location?.hash || ''));
   const fragment=new URLSearchParams(initialUrl.hash.slice(1));
   const callbackValue=key=>initialUrl.searchParams.get(key) || fragment.get(key);
@@ -36,7 +40,7 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
     return fetcher(input,{...init,signal:callerSignal ? AbortSignal.any([callerSignal,deadline]) : deadline});
   };
   const client=factory(settings.url,settings.publishableKey,{
-    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storageKey:'npsc:account:'+new URL(settings.url).hostname},
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce',storageKey,storage:sessionStorage},
     global:{fetch:fetchAccount},
   });
   let user=null,closed=false;
@@ -48,6 +52,9 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
     try {history?.replaceState(history.state,'',url.pathname+url.search+url.hash);} catch {}
   }
   const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
+    // A session-only tab must not adopt a login broadcast by another tab.
+    if(session && !sessionStorage.rememberLogin && !sessionStorage.hasSession(session.user?.id))return;
+    if(event==='SIGNED_OUT' && !sessionStorage.rememberLogin && sessionStorage.hasSession(user?.id))return;
     user=publicUser(session);
     // Notify outside the SDK lock and expose no provider/access tokens to UI.
     const change={event,user};
@@ -59,7 +66,8 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
     return value.data;
   }
   return {
-    client,get user(){return user;},
+    client,get user(){return user;},get rememberLogin(){return sessionStorage.rememberLogin;},
+    async setRememberLogin(value) {await client.auth.initialize();sessionStorage.setRememberLogin(value);},
     async initialize() {
       const initialized=await client.auth.initialize();
       if (callbackError || initialized.error) {clearFailedCallback();throw accountError(callbackError || initialized.error);}
@@ -82,7 +90,7 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
       if (destination.origin!==settings.url || destination.pathname!=='/auth/v1/authorize' || destination.searchParams.get('provider')!=='google') throw accountError();
       location.assign(destination.href);
     },
-    async signOut() {await checked(client.auth.signOut({scope:'local'}));user=null;},
+    async signOut() {await checked(client.auth.signOut({scope:'local'}));sessionStorage.clear();user=null;},
     close(){closed=true;subscription.unsubscribe();},
   };
 }

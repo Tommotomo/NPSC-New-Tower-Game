@@ -8,19 +8,26 @@ export const accountStatusLabel=status=>status?.phase==='saving' ? '저장 중�
 export function accountStatusIndicator(status) {
   return `<span class="account-nav-label" data-account-label role="status" aria-label="계정 저장 상태" title="${h(status?.message || '계정에 저장됨')}">${h(accountStatusLabel(status))}</span>`;
 }
-export function accountSettingsView({user,status,busy=false}={}) {
+function rememberLoginOption(rememberLogin,busy,context) {
+  const help='account-remember-help-'+context;
+  return `<div class="account-remember"><label><input type="checkbox" data-account-remember aria-describedby="${help}"${rememberLogin ? ' checked' : ''}${busy ? ' disabled' : ''}><span>로그인 상태 유지</span></label>
+    <p id="${help}">${rememberLogin ? '이 브라우저에 로그인을 기억해요. 로그아웃하거나 사이트 데이터를 지우면 해제돼요.' : '이 탭에서만 로그인을 유지해요.'}</p></div>`;
+}
+export function accountSettingsView({user,status,rememberLogin=true,busy=false}={}) {
   if (!user) return '';
   return `<section class="settings-card"><h3>계정</h3><p class="account-kicker">${h(user.email)}</p>
     <p role="status" data-account-status>${h(status?.message || '계정에 저장됨')}</p>
+    ${rememberLoginOption(rememberLogin,busy,'settings')}
     <div class="settings-actions">${action('최신 기록 확인','refresh','',true,busy)}${action('이 기기의 캐릭터 가져오기','open','',true,busy)}${action('로그아웃','logout','',true,busy)}</div>
   </section>`;
 }
-export function accountView({user=null,busy=false,resuming=false,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
+export function accountView({user=null,busy=false,resuming=false,rememberLogin=true,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
   const feedback=`<div class="account-feedback" aria-live="polite">${error ? `<p role="alert" class="account-error">${h(error)}</p>` : ''}${message ? `<p>${h(message)}</p>` : ''}</div>`;
   if (!user) {
     return `<section class="account-page account-auth" aria-labelledby="account-title">
       <div class="account-intro"><p class="account-kicker">나의 등반 기록</p><h1 id="account-title">등반 기록에 로그인</h1><p>한 계정에서 여러 등반자를 기르고,<br>다른 기기에서도 모험을 이어 가세요.</p></div>
       ${feedback}
+      ${rememberLoginOption(rememberLogin,busy,'login')}
       <button type="button" class="account-google" data-act="account-google"${busy ? ' disabled aria-busy="true"' : ''}><span class="account-google-icon" aria-hidden="true"><img src="./assets/google-signin-icon.png" alt="" width="40" height="40"></span><span>${busy ? 'Google 로그인 연결 중…' : 'Google 계정으로 로그인'}</span></button>
       <p class="account-google-help">처음 로그인하면 계정이 자동으로 만들어져요.</p>
       <p class="account-footnote">이 기기에 있던 캐릭터는 로그인 후 가져올 수 있어요.</p>

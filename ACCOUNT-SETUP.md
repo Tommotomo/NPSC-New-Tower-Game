@@ -4,6 +4,8 @@ GitHub Pages의 게임은 **Google 계정으로 로그인**을 사용한다. 첫
 
 ## 서버와 Google 로그인 설정
 
+로그인 화면과 **설정 → 기록 관리 → 계정**의 **로그인 상태 유지**는 같은 브라우저 설정을 사용하며 기본값은 켜짐이다. 켜면 기존과 같은 localStorage 키에 로그인 세션을 유지하고, 끄면 현재 탭의 sessionStorage로 옮긴다. Google 로그인 왕복에 필요한 PKCE 정보도 함께 보관한다. 로그인 중에 바꿔도 현재 캐릭터와 로그인은 유지되며, 꺼진 상태에서는 새 탭으로 로그인 정보를 이어받지 않는다. 로그아웃은 두 저장소의 인증 정보를 지우고 게임 기록과 API 키는 건드리지 않는다. 일반 파일 캐시 삭제와 별개로, 이 사이트의 저장 데이터를 지우면 기억된 로그인도 사라진다.
+
 1. Supabase SQL migration `supabase/migrations/202612110001_player_characters.sql`을 한 번 적용하고 Data API를 켠다. 이미 계정 저장을 설정한 프로젝트는 다시 적용하지 않는다.
 2. Auth의 Site URL은 `https://tommotomo.github.io/NPSC-New-Tower-Game/`이다. 다른 호스트에서 운영할 때만 정확한 주소를 Redirect URLs에 추가한다.
 3. Google Cloud 프로젝트의 **Google 인증 플랫폼**에서 앱 이름, 지원 이메일, 외부 사용자 대상을 설정한다. 데이터 액세스는 `openid`, `userinfo.email`, `userinfo.profile`만 사용한다. Google의 [기본 로그인 예외](https://support.google.com/cloud/answer/15549945?hl=en)에 따라 이 세 범위만 요청하는 로그인은 게시 상태가 Testing이어도 테스트 사용자 등록, 미검증 앱 경고와 7일 인증 만료가 적용되지 않는다. 다른 Google API 범위를 추가할 때는 해당 예외가 사라지므로 게시·검증 요건을 다시 확인한다.

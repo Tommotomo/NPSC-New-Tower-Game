@@ -58,11 +58,11 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
     finally {if (token===epoch) {busy=false;paint();}}
   }
   return {
-    configured:Boolean(client),get scopeId(){return scopeId;},get user(){return client?.user;},
+    configured:Boolean(client),get scopeId(){return scopeId;},get user(){return client?.user;},get rememberLogin(){return client?.rememberLogin ?? true;},
     get screen(){return screen;},get busy(){return busy;},
     get markup() {
       const state=getState(),records=recordList();
-      return accountView({user:client?.user,busy,resuming,error,message,records,localRecords,
+      return accountView({user:client?.user,busy,resuming,rememberLogin:client?.rememberLogin ?? true,error,message,records,localRecords,
         canBack:Boolean(state && records.some(record=>record.id===state.id && record.revision===state.revision)),
         status:getStore()?.status,connected:Boolean(getStore()?.cloud)});
     },
@@ -72,6 +72,11 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
       try {await client.initialize();authReady=true;await changeAccount(client.user);}
       catch (failure) {authReady=true;error=failure.message;busy=false;paint();}
       return true;
+    },
+    async setRememberLogin(value) {
+      if (!client) return;
+      if (!await ready(true)) {paint();return;}
+      await operation(()=>client.setRememberLogin(Boolean(value)));
     },
     async action(button) {
       const action=button.dataset.act?.replace(/^account-/,'');

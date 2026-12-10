@@ -2061,7 +2061,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
         if (submit) submit.disabled = !canEditPlayer();
         return;
       }
-      body = gameSettingsView({state,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
+      body = gameSettingsView({state,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status,rememberLogin:accounts.rememberLogin} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
       break;
     }
     default: return;
@@ -3017,6 +3017,7 @@ document.addEventListener('toggle',event => {
 document.addEventListener('input',syncPartyPicker);
 document.addEventListener('input',updateCargoSelection);
 document.addEventListener('change',event=>{
+  if (event.target.matches?.('[data-account-remember]')) {void accounts?.setRememberLogin(event.target.checked);}
   if (event.target.matches?.('[data-account-import]')) {const file=event.target.files?.[0];if(file) void accounts?.importFile(file);}
 });
 document.addEventListener('change',syncPartyPicker);
