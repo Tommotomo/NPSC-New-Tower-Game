@@ -52,6 +52,7 @@ import {bindMapPanning, chartedPlace, findMapMatch, mapTravelPlan, routeButtonLa
 import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, replyTelemetry, telemetryPhase} from './ui/reply-controls.js';
 import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
+import {createPorchArrivalTracker} from './ui/porch-sfx.js';
 import {getMusicMode, initMusicPlayer, musicBoxHTML, setMusicMode, syncMusicPlace} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
@@ -1674,6 +1675,7 @@ function renderGame() {
   showPlay(sceneScroll);
   syncMusicPlace(state.place);
   noticeMailArrivals();
+  noticePorchArrivals();
   syncPageCat(state);
   if (sidebarMode()) renderRightHud();
   else $('play-tool')?.replaceChildren();
@@ -1700,6 +1702,13 @@ function noticeMailArrivals() {
   const fresh = ids.some(id => !mailSeen.ids.has(id));
   mailSeen.ids = new Set(ids);
   if (fresh) sfx.playSequence([{id: 'letterArrive', delay: 420}]);
+}
+
+const porchArrived = createPorchArrivalTracker();
+function noticePorchArrivals() {
+  if (!playing() || designPreview) return;
+  // 장면 마침 소리보다 조금 늦게, 한 번에 여러 손님이 와도 노크는 한 차례만.
+  if (porchArrived(state)) sfx.playSequence([{id: 'porchKnock', delay: 180}]);
 }
 
 function mapHost() {

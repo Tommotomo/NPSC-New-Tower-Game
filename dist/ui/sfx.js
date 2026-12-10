@@ -21,6 +21,7 @@ export const SFX_CATALOG = [
   {id: 'ping', label: '지도 · 단서'},
   {id: 'letterArrive', label: '편지 도착'},
   {id: 'letterOpen', label: '편지 펼침'},
+  {id: 'porchKnock', label: '평상 손님 노크'},
   {id: 'combatEncounter', label: '보스 · 적 조우'},
   {id: 'hitMelee', label: '근접 타격'},
   {id: 'hitPrecision', label: '정밀 타격'},
@@ -752,6 +753,18 @@ function synthesize(ctx, dest, fx, id, options = {}) {
       noiseBurst(ctx, dest, noiseBuffer, {start: 0.0, duration: 0.026, gain: 0.22, attack: 0.002, freq: 1950, q: 1.8});
       tone(ctx, dest, {type: 'triangle', start: 0.015, duration: 0.075, freq: 880, endFreq: 620, gain: 0.14, attack: 0.003});
       noiseBurst(ctx, dest, noiseBuffer, {start: 0.04, duration: 0.09, gain: 0.16, attack: 0.015, freq: 920, endFreq: 1620, q: 1.4});
+      return;
+    }
+    case 'porchKnock': {
+      // 나무 대문을 똑, 똑, 똑: 짧은 손마디 타격과 낮고 둔한 목재 울림.
+      [0, 0.16, 0.35].forEach((start, index) => {
+        const strength = [0.9, 1, 0.82][index];
+        const pitch = jitter(1, 0.035);
+        noiseBurst(ctx, dest, noiseBuffer, {start, duration: 0.065, gain: 0.28 * strength, attack: 0.001, freq: 780 * pitch, endFreq: 540, q: 2.8, room: 0.08, fx});
+        noiseBurst(ctx, dest, whiteNoise, {start, duration: 0.009, gain: 0.055 * strength, attack: 0.001, freq: 2200 * pitch, q: 1.2});
+        tone(ctx, dest, {type: 'triangle', start, duration: 0.12, freq: 190 * pitch, endFreq: 178 * pitch, gain: 0.23 * strength, attack: 0.001, filterFreq: 680, room: 0.12, fx});
+        tone(ctx, dest, {type: 'sine', start, duration: 0.075, freq: 460 * pitch, endFreq: 445 * pitch, gain: 0.095 * strength, attack: 0.001});
+      });
       return;
     }
     case 'letterArrive': {

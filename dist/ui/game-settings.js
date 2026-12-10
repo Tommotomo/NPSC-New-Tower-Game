@@ -27,6 +27,7 @@ const sfxPreviews = [
   ['use', '물약'],
   ['letterArrive', '편지 도착'],
   ['letterOpen', '편지 펼침'],
+  ['porchKnock', '평상 손님 노크'],
   ['meow', '고양이'],
   ['bark', '강아지'],
 ];
