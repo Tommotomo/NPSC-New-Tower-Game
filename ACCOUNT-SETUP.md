@@ -6,7 +6,7 @@ GitHub Pages의 게임은 **Google 계정으로 로그인**을 사용한다. 첫
 
 1. Supabase SQL migration `supabase/migrations/202612110001_player_characters.sql`을 한 번 적용하고 Data API를 켠다. 이미 계정 저장을 설정한 프로젝트는 다시 적용하지 않는다.
 2. Auth의 Site URL은 `https://tommotomo.github.io/NPSC-New-Tower-Game/`이다. 다른 호스트에서 운영할 때만 정확한 주소를 Redirect URLs에 추가한다.
-3. Google Cloud 프로젝트의 **Google 인증 플랫폼**에서 앱 이름, 지원 이메일, 외부 사용자 대상을 설정한다. 데이터 액세스는 `openid`, `userinfo.email`, `userinfo.profile`만 사용한다. 일반 플레이어를 받을 때는 테스트 사용자 제한이 없는 게시 상태를 사용한다.
+3. Google Cloud 프로젝트의 **Google 인증 플랫폼**에서 앱 이름, 지원 이메일, 외부 사용자 대상을 설정한다. 데이터 액세스는 `openid`, `userinfo.email`, `userinfo.profile`만 사용한다. Google의 [기본 로그인 예외](https://support.google.com/cloud/answer/15549945?hl=en)에 따라 이 세 범위만 요청하는 로그인은 게시 상태가 Testing이어도 테스트 사용자 등록, 미검증 앱 경고와 7일 인증 만료가 적용되지 않는다. 다른 Google API 범위를 추가할 때는 해당 예외가 사라지므로 게시·검증 요건을 다시 확인한다.
 4. **클라이언트 → 웹 애플리케이션**에 다음 주소를 등록한다.
 
 | Google 항목 | 값 |
