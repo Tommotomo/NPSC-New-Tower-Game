@@ -15,8 +15,12 @@ import {
   GATE_PAPERS,
   GATE_PEOPLE_SET,
   GATE_VISIT_WAIT_DAYS,
+  PORCH_CATCHUP_SLOTS,
+  PORCH_CLOSE_REST_DAYS,
   PORCH_DAILY_GUEST_CAP,
   PORCH_DECO_SLOTS,
+  PORCH_DROPIN_PER_SLOT,
+  PORCH_DROPIN_STAY_MIN,
   PORCH_GUEST_REST_DAYS,
   PORCH_PROP_BY_ID,
   PORCH_PROPS,
@@ -306,7 +310,25 @@ export function gateSettlementDue(state) {
   const now=backyardMinutes(state.clock);
   if (g.box.some(b=>b.settleAt <= now)) return true;
   if (gateMorningDay(state) > g.lastMorning) return true;
-  return g.lastSlotKey !== porchSlotKey(state);
+  if (g.lastSlotKey !== porchSlotKey(state)) return true;
+  if (porchBeatDue(g, now)) return true;
+  return porchRerollDue(state, g, porchSlotKey(state));
+}
+
+// 들락날락: 게임 시간 1시간마다 한 번 · 머물던 손님이 일어날 때가 됐을 때.
+function porchBeatKey(now) { return String(Math.floor(now / 60)); }
+function porchBeatDue(g, now) {
+  if (g.beatKey !== porchBeatKey(now)) return true;
+  return (g.guests || []).some(x=>Number.isSafeInteger(x.leaveAt) && x.leaveAt <= now);
+}
+
+// 이번 시간대 판정 뒤 차림이 좋아졌는지(확률이 1%p 넘게 올랐고, 이번 시간대에 온 손님이 아직 없음).
+function porchRerollDue(state, g, curKey) {
+  const roll=g.slotRoll;
+  if (!roll || roll.key!==curKey || !Number.isFinite(roll.p)) return false;
+  const [d,i]=curKey.split(':');
+  if ((g.guests || []).some(x=>x.arrivedSlot===`${d}:${i}` || x.arrivedSlot===`${worldTime(state).day}:${i}`)) return false;
+  return porchChance(state) > roll.p + 0.01;
 }
 
 // ------------------------------------------------------------------ 찻자리 시간대 판정 · 끌림 · 손님
@@ -318,10 +340,17 @@ export function porchSlotIndex(state) {
   return idx>=0 ? idx : 1;
 }
 
+// 새벽(0~5시)의 밤은 전날 밤과 같은 시간대로 친다.
 export function porchSlotKey(state) {
   if (!state?.clock) return '';
   const t=worldTime(state);
-  return `${t.day}:${porchSlotIndex(state)}`;
+  const idx=porchSlotIndex(state);
+  return `${idx===3 && t.hour<5 ? t.day-1 : t.day}:${idx}`;
+}
+
+function slotOrdinal(key) {
+  const [d,i]=String(key || '').split(':').map(Number);
+  return Number.isSafeInteger(d) && Number.isSafeInteger(i) ? d*4+i : null;
 }
 
 function porchWeatherKey(state) {
@@ -367,9 +396,8 @@ export function porchAttraction(state) {
   return T;
 }
 
-export function porchChance(state) {
+export function porchChance(state, slotIdx=porchSlotIndex(state)) {
   const g=gateOf(state) || initialGate();
-  const slotIdx=porchSlotIndex(state);
   if (slotIdx===3 && !g.tea?.deco?.light) return 0;
   const T=porchAttraction(state);
   let p=Math.min(0.75, 0.10 + 0.04 * T);
@@ -446,29 +474,122 @@ function postTeaNoteIfRoom(state, g, person, day, slotIdx) {
   return true;
 }
 
-function leavePorchGuests(state, g, day, prevSlotIdx) {
-  if (!Array.isArray(g.guests) || !g.guests.length) return;
-  for (const gst of g.guests) {
-    if (gst.rare) continue;
-    g.rest[gst.person]=day + PORCH_GUEST_REST_DAYS;
-    const bookRec=g.book[gst.person];
-    const isFirstVisit=Boolean(gst.first) || (bookRec?.visits ?? 0) <= 1;
-    if (isFirstVisit && postTeaNoteIfRoom(state, g, gst.person, day, prevSlotIdx)) {
-      pushGateLog(state, `${josa(gst.person,'이','가')} 평상을 떠나며 코르크판에 첫 부탁 쪽지를 남겼다`);
-    } else {
-      pushGateLog(state, `${josa(gst.person,'이','가')} 평상에서 조용히 일어났다`);
-    }
+function leaveOnePorchGuest(state, g, gst, day, slotIdx) {
+  if (gst.close || !GATE_PEOPLE_SET.has(gst.person)) {
+    g.restClose={...(g.restClose || {}), [gst.person]:day + PORCH_CLOSE_REST_DAYS};
+    pushGateLog(state, `단골 ${josa(gst.person,'이','가')} 잘 먹었다며 일어났다`);
+    return;
   }
-  g.guests=[];
+  g.rest[gst.person]=day + PORCH_GUEST_REST_DAYS;
+  const bookRec=g.book[gst.person];
+  const isFirstVisit=Boolean(gst.first) || (bookRec?.visits ?? 0) <= 1;
+  if (isFirstVisit && postTeaNoteIfRoom(state, g, gst.person, day, slotIdx)) {
+    pushGateLog(state, `${josa(gst.person,'이','가')} 평상을 떠나며 코르크판에 첫 부탁 쪽지를 남겼다`);
+  } else {
+    pushGateLog(state, `${josa(gst.person,'이','가')} 평상에서 조용히 일어났다`);
+  }
 }
 
-function rollPorchSlot(state, g, day, slotIdx) {
+function leavePorchGuests(state, g, day, prevSlotIdx) {
+  if (!Array.isArray(g.guests) || !g.guests.length) return [];
+  const left=[];
+  for (const gst of g.guests) {
+    if (gst.rare) continue;
+    leaveOnePorchGuest(state, g, gst, day, prevSlotIdx);
+    left.push(gst.person);
+  }
+  g.guests=[];
+  return left;
+}
+
+// 들락날락 한 박자: 머문 시간이 다 된 손님은 일어나고, 자리가 비어 있으면 끌림만큼 새 손님이 잠깐 들른다.
+// 시간대 판정과 별개라 끌림이 높으면 창을 열 때마다 누군가 오가는 모습을 보게 된다(시간대당 최대 2명).
+function porchBeat(state, g, day, slotIdx, slotKey, now, summary) {
+  const staying=[];
+  for (const gst of g.guests || []) {
+    if (Number.isSafeInteger(gst.leaveAt) && gst.leaveAt <= now && !gst.rare) {
+      leaveOnePorchGuest(state, g, gst, day, slotIdx);
+      summary.teaLeft.push(gst.person);
+    } else staying.push(gst);
+  }
+  g.guests=staying;
+  const beatKey=porchBeatKey(now);
+  if (g.beatKey === beatKey) return;
+  g.beatKey=beatKey;
+  if (!g.dropSlot || g.dropSlot.key !== slotKey) g.dropSlot={key:slotKey, n:0};
+  if (g.dropSlot.n >= PORCH_DROPIN_PER_SLOT) return;
+  if (!canReceivePorchVisitHere(state)) return;
+  const seated=g.guests.filter(x=>!x.rare).length;
+  if (seated >= 2) return;
+  const p=porchChance(state, slotIdx);
+  const gate=seated ? p * 0.4 : p;
+  const before=new Set(g.guests.map(x=>x.person));
+  const res=rollPorchSlot(state, g, day, slotIdx, {gate, salt:'|d' + beatKey, dropIn:true});
+  const stay=PORCH_DROPIN_STAY_MIN + Math.floor(hashUnit(`stay|${state.id || ''}|${beatKey}`) * 61);
+  let n=0;
+  for (const gst of g.guests) {
+    if (before.has(gst.person) || gst.rare) continue;
+    gst.dropIn=true;
+    gst.leaveAt=now + stay;
+    n += 1;
+  }
+  if (n) g.dropSlot={key:slotKey, n:g.dropSlot.n + n};
+  summary.teaArrivals.push(...res.arrived);
+  summary.teaTraces.push(...res.traced);
+}
+
+// 친한 손님: 자리에 앉아 입에 맞는 다과를 스스로 하나 먹는다(+1, 하루 한도 안). 자리를 비웠으면 흔적만.
+function arriveCloseGuest(state, g, name, day, slotIdx, atPorch) {
+  const rc=Object.fromEntries(Object.entries(g.restClose || {}).filter(([,v])=>v > day));
+  g.restClose={...rc, [name]:day + PORCH_CLOSE_REST_DAYS};
+  const bi=bestTrayIndexFor(g, name);
+  const itemId=bi >= 0 ? consumeTraySlot(g, bi) : null;
+  const itemName=itemId ? gateItemName(itemId) : null;
+  const prof=tasteProfileFor(name);
+  const tag=itemId ? teaItemTasteTag(itemId) : null;
+  const k=!tag ? 'ok' : prof.loves.includes(tag) ? 'love' : prof.likes.includes(tag) ? 'like' : prof.dislikes.includes(tag) ? 'dis' : 'ok';
+  const react=PORCH_REACT[k];
+  const points=itemName && k!=='dis' ? 1 : 0;
+  if (points) {
+    appendGateSystemLog(
+      state,
+      `평상 단골 · ${josa(name,'이','가')} 들러 ${josa(itemName,'을','를')} 먹고 갔다 (${react.label} · 호감 +1).`,
+      {person:name, kind:'tea-trace', traceKey:`tea-regular:${day}:${slotIdx}:${name}`, points:1, item:itemName}
+    );
+  }
+  if (!atPorch) {
+    g.traces.push({person:name, ate:itemName, day, slot:slotIdx});
+    if (g.traces.length > 12) g.traces.shift();
+    pushGateLog(state, `(자리 비운 사이) 단골 ${josa(name,'이','가')} 다녀갔다${itemName ? ` · ${itemName}` : ''}`);
+    return 'trace';
+  }
+  const taken=new Set(g.guests.map(x=>x.seat));
+  if (waitingPorchGuests(state).length) taken.add('G');
+  const seat=['L','R','G'].find(s=>!taken.has(s)) || 'L';
+  const toneLines=PORCH_TONE_LINES[prof.tone] || PORCH_TONE_LINES.warm;
+  g.guests.push({
+    person:name,
+    rare:false,
+    close:true,
+    seat,
+    first:false,
+    mood:react.mood,
+    ex:itemName ? `${itemName}, 하나 집어 갈게.` : '지나가다 얼굴 보러 들렀어.',
+    done:itemName ? {share:{item:itemName, label:react.label, points, line:toneLines[k], rev:'', bad:k==='dis', self:true}} : {},
+    arrivedSlot:`${day}:${slotIdx}`,
+  });
+  pushGateLog(state, `단골 ${josa(name,'이','가')} 평상에 들러 ${itemName ? josa(itemName,'을','를')+' 먹었다' : '쉬어 갔다'}`);
+  return 'arrived';
+}
+
+function rollPorchSlot(state, g, day, slotIdx, opts={}) {
   const arrived=[];
   const traced=[];
   const key=`slot|${state.id || 'slot'}|${day}|${slotIdx}`;
-  const p=porchChance(state);
-  const r1=hashUnit(key + '|a');
-  if (p <= 0 || r1 >= p || g.todayCount >= PORCH_DAILY_GUEST_CAP) {
+  const p=porchChance(state, slotIdx);
+  const gateP=Number.isFinite(opts.gate) ? opts.gate : p;
+  const r1=hashUnit(key + '|a' + (opts.salt || ''));
+  if (gateP <= 0 || r1 >= gateP || g.todayCount >= PORCH_DAILY_GUEST_CAP) {
     return {arrived, traced};
   }
 
@@ -482,7 +603,7 @@ function rollPorchSlot(state, g, day, slotIdx) {
   const decoCount=porchDecoIds(g.tea?.deco).length;
   const trayCount=(g.tea?.tray || []).filter(Boolean).length;
   const wx=porchWeatherKey(state);
-  const atPorch=canReceivePorchVisitHere(state);
+  const atPorch=!opts.trace && canReceivePorchVisitHere(state);
 
   const candidates=[];
   for (const entry of GATE_NOTES_28) {
@@ -507,10 +628,32 @@ function rollPorchSlot(state, g, day, slotIdx) {
     candidates.push({name, w, met});
   }
 
+  // 친한 손님(호감 30 이상): 쪽지 없이 단골로 들러 차려 둔 다과를 먹고 간다. 한 시간대에 한 명까지, 2일 쉼.
+  const playerName=state.player?.name;
+  for (const [name,aff] of affinities) {
+    if (!name || name===playerName || name===PORCH_RARE_GUEST.name) continue;
+    if ((aff?.score ?? 0) < 30) continue;
+    if (party.has(name) || npcOnActivity(state, name)) continue;
+    if ((g.restClose?.[name] ?? -999) > day || (g.rest?.[name] ?? -999) > day) continue;
+    if (g.guests.some(x=>x.person===name)) continue;
+    const st=g.steps[name];
+    if (st?.step===2 || st?.step===3) continue;
+    const prof=tasteProfileFor(name);
+    let w=0.8;
+    for (const tag of smellTags) {
+      if (prof.loves.includes(tag)) w += 2;
+      else if (prof.likes.includes(tag)) w += 1;
+    }
+    if (trayTags.some(tag=>prof.dislikes.includes(tag))) w *= 0.3;
+    if (!trayCount) w *= 0.3;
+    candidates.push({name, w, met:true, close:true});
+  }
+
   candidates.sort((a,b)=>(b.w - a.w) || a.name.localeCompare(b.name,'ko'));
   const picked=[];
   const pickWeighted=(salt)=>{
-    const pool=candidates.filter(c=>!picked.includes(c.name));
+    const closeTaken=picked.some(n=>candidates.find(c=>c.name===n)?.close);
+    const pool=candidates.filter(c=>!picked.includes(c.name) && !(closeTaken && c.close));
     if (!pool.length) return null;
     const sum=pool.reduce((acc,c)=>acc+c.w, 0);
     let x=hashUnit(key + salt) * sum;
@@ -522,7 +665,7 @@ function rollPorchSlot(state, g, day, slotIdx) {
   };
 
   // 귀한 손님 마고: 다과 2자리 이상 + 장식 2개 이상일 때 12%
-  const rareOk=atPorch && trayCount >= PORCH_RARE_GUEST.needTray && decoCount >= PORCH_RARE_GUEST.needDeco
+  const rareOk=atPorch && !opts.trace && !opts.dropIn && trayCount >= PORCH_RARE_GUEST.needTray && decoCount >= PORCH_RARE_GUEST.needDeco
     && (day - (g.rareSeenDay ?? -999)) >= PORCH_GUEST_REST_DAYS && hashUnit(key + '|rare') < PORCH_RARE_GUEST.rate;
   if (rareOk) {
     picked.push(PORCH_RARE_GUEST.name);
@@ -545,7 +688,7 @@ function rollPorchSlot(state, g, day, slotIdx) {
   }
 
   // 둘째 손님: p * 0.35
-  if (g.todayCount + picked.filter(n=>n!==PORCH_RARE_GUEST.name).length < PORCH_DAILY_GUEST_CAP
+  if (!opts.dropIn && g.todayCount + picked.filter(n=>n!==PORCH_RARE_GUEST.name).length < PORCH_DAILY_GUEST_CAP
       && hashUnit(key + '|b') < p * 0.35) {
     const secondPick=pickWeighted('|p2');
     if (secondPick) picked.push(secondPick.name);
@@ -557,6 +700,11 @@ function rollPorchSlot(state, g, day, slotIdx) {
     const info=candByName.get(name);
     if (!info) continue;
     g.todayCount += 1;
+    if (info.close) {
+      const res=arriveCloseGuest(state, g, name, day, slotIdx, atPorch);
+      (res==='trace' ? traced : arrived).push(name);
+      continue;
+    }
     const bi=bestTrayIndexFor(g, name);
     const trayItemId=bi >= 0 ? g.tea.tray[bi]?.itemId : null;
     const trayItemName=trayItemId ? gateItemName(trayItemId) : null;
@@ -632,9 +780,11 @@ export function settleGateNotes(state) {
   const morningAdvanced=mDay > g.lastMorning;
   const slotInit=!g.lastSlotKey;
   const slotChanged=!slotInit && g.lastSlotKey !== curSlotKey;
-  if (!dueBox.length && !morningAdvanced && !slotChanged && !slotInit) return null;
+  const reroll=!slotInit && !slotChanged && porchRerollDue(state, g, curSlotKey);
+  const beat=!slotInit && porchBeatDue(g, now);
+  if (!dueBox.length && !morningAdvanced && !slotChanged && !slotInit && !reroll && !beat) return null;
 
-  const summary={replies:[], posted:null, arrivals:[], expired:[], teaArrivals:[], teaTraces:[]};
+  const summary={replies:[], posted:null, arrivals:[], expired:[], teaArrivals:[], teaTraces:[], teaLeft:[]};
   const affinities=characterAffinities(state);
 
   // 1) 쪽지함에 넣어 둔 물건 정산 (아침 6시 지남)
@@ -833,15 +983,40 @@ export function settleGateNotes(state) {
       g.todayCount=0;
       for (const tr of g.tea?.tray || []) if (tr) tr.fresh=false;
     }
-    leavePorchGuests(state, g, t.day, prevSlotIdx);
+    summary.teaLeft.push(...leavePorchGuests(state, g, t.day, prevSlotIdx));
+    // 평상 탭을 안 연 사이 지나간 바로 앞 시간대 하나는 절반 확률로 「자리 비운 사이」 흔적으로 보충한다.
+    const from=slotOrdinal(g.lastSlotKey), to=slotOrdinal(curSlotKey);
+    if (from!==null && to!==null && to - from > 1) {
+      for (let o=Math.max(from + 1, to - PORCH_CATCHUP_SLOTS); o < to; o++) {
+        const d=Math.floor(o / 4), si=o % 4;
+        const keep=g.todayCount;
+        if (d!==t.day) g.todayCount=0;
+        const miss=rollPorchSlot(state, g, d, si, {trace:true, salt:'|miss', gate:porchChance(state, si) * 0.5});
+        if (d!==t.day) g.todayCount=keep;
+        summary.teaTraces.push(...miss.traced, ...miss.arrived);
+      }
+    }
+    const pNow=porchChance(state, curSlotIdx);
     const slotRes=rollPorchSlot(state, g, t.day, curSlotIdx);
     summary.teaArrivals=slotRes.arrived;
-    summary.teaTraces=slotRes.traced;
+    summary.teaTraces.push(...slotRes.traced);
+    g.slotRoll={key:curSlotKey, p:Math.round(pNow * 1000) / 1000};
     g.lastSlotKey=curSlotKey;
+  } else if (reroll) {
+    // 차림이 좋아졌으면 이번 시간대를 한 번 더: 이번 시간대 전체 확률이 지금 확률과 같아지도록 (p-p0)/(1-p0).
+    const p0=g.slotRoll.p, pNow=porchChance(state, curSlotIdx);
+    const gate=(pNow - p0) / Math.max(0.0001, 1 - p0);
+    const slotRes=rollPorchSlot(state, g, t.day, curSlotIdx, {gate, salt:'|re' + Math.round(pNow * 100)});
+    summary.teaArrivals=slotRes.arrived;
+    summary.teaTraces.push(...slotRes.traced);
+    g.slotRoll={key:curSlotKey, p:Math.round(pNow * 1000) / 1000};
   }
+  // 4) 들락날락: 시간대 판정 뒤에도 1시간마다 손님이 오가게 한다.
+  if (!slotInit) porchBeat(state, g, t.day, curSlotIdx, curSlotKey, now, summary);
+  else g.beatKey=porchBeatKey(now);
 
   if (!summary.replies.length && !summary.posted && !summary.arrivals.length && !summary.expired.length
-      && !summary.teaArrivals.length && !summary.teaTraces.length) return null;
+      && !summary.teaArrivals.length && !summary.teaTraces.length && !summary.teaLeft.length) return null;
   return summary;
 }
 
@@ -1058,7 +1233,9 @@ export function sharePorchTea(state, person, trayIdx) {
   const line=toneLines[k];
 
   // 취향 하나 공개 (나눈 다과 태그 우선, 이미 공개됐으면 미공개 태그 중 하나)
-  const book=g.book[person] || (g.book[person]={firstDay:worldTime(state).day, visits:1, met:true, liked:[], slots:[], reveals:[]});
+  const inBook=GATE_PEOPLE_SET.has(person);
+  const book=inBook ? (g.book[person] || (g.book[person]={firstDay:worldTime(state).day, visits:1, met:true, liked:[], slots:[], reveals:[]}))
+    : {reveals:[], liked:[]};
   if (!Array.isArray(book.reveals)) book.reveals=[];
   if (!Array.isArray(book.liked)) book.liked=[];
   const pool=[
@@ -1072,7 +1249,7 @@ export function sharePorchTea(state, person, trayIdx) {
   if (reveal) {
     book.reveals.push(reveal);
     revText=`${reveal.tier} · ${TASTE_SHORT_LABELS[reveal.tag] || reveal.tag}`;
-    if (reveal.tier==='좋아함' && !g.steps[person]?.taste) {
+    if (inBook && reveal.tier==='좋아함' && !g.steps[person]?.taste) {
       g.steps[person]={...(g.steps[person] || {step:0, at:backyardMinutes(state.clock)}), taste:reveal.tag};
     }
   }
@@ -1144,7 +1321,7 @@ export function startPorchTeaTalk(state, person) {
   const gst=(g.guests || []).find(x=>x.person===person && !x.rare);
   if (!gst) throw new Error('지금 평상에 앉아 있는 손님이 아니야.');
 
-  g.teaLetter={...(g.teaLetter || {}), [person]:true};
+  if (GATE_PEOPLE_SET.has(person)) g.teaLetter={...(g.teaLetter || {}), [person]:true};
   gst.mood='heart';
   gst.done={...(gst.done || {}), talk:true};
 
@@ -1395,7 +1572,7 @@ export function teaTrayBagItems(state) {
 }
 
 const SEAT_LABELS = Object.freeze({L:'마루 왼쪽', R:'마루 오른쪽', G:'대문 앞', F:'담장 너머'});
-const NEXT_SLOT_TIMES = Object.freeze(['낮 11:00', '저녁 17:00', '밤 21:00', '아침 06:00']);
+const NEXT_SLOT_TIMES = Object.freeze(['낮 09:00', '저녁 17:00', '밤 21:00', '아침 05:00']);
 
 export function gateNotesView(state) {
   const g=gateOf(state) || initialGate();
@@ -1427,7 +1604,10 @@ export function gateNotesView(state) {
       ...gst,
       rare:false,
       seatLabel:SEAT_LABELS[gst.seat] || '마루',
-      badge:gst.seat==='F' ? '처음 보는 얼굴' : gst.first ? '처음 온 손님' : '또 온 손님',
+      badge:gst.close ? '단골 · 친한 사이' : gst.seat==='F' ? '처음 보는 얼굴' : gst.first ? '처음 온 손님' : '또 온 손님',
+      stayLabel:Number.isSafeInteger(gst.leaveAt) && state?.clock
+        ? (()=>{ const m=Math.max(0, gst.leaveAt - backyardMinutes(state.clock)); return m >= 60 ? `잠깐 들름 · ${Math.round(m/60)}시간쯤 머묾` : '잠깐 들름 · 곧 일어남'; })()
+        : '',
       favoriteSlotLabel:PORCH_SLOTS[gp.slot] || '낮',
       affinity:aff,
       hasLetter:hasPorchTeaLetter(state, gst.person) || isGateOpenBond(state, gst.person),
@@ -1588,7 +1768,9 @@ export function gateNotesView(state) {
     todayCap:PORCH_DAILY_GUEST_CAP,
     slotIdx,
     slotKey:porchSlotKey(state),
-    nextSlotLabel:NEXT_SLOT_TIMES[slotIdx] || '아침 06:00',
+    nextSlotLabel:NEXT_SLOT_TIMES[slotIdx] || '아침 05:00',
+    slotRolled:g.slotRoll?.key===porchSlotKey(state),
+    slotRollPct:g.slotRoll?.key===porchSlotKey(state) ? Math.round((g.slotRoll.p || 0) * 100) : null,
     scene:porchScene(state),
     morningDay:mDay,
     guide,

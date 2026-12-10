@@ -140,7 +140,7 @@ function statusBar(view) {
   return `<div class="yard-status yard-pet-status gate-status">
     <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${lead}</span></span>
     <span class="yard-status-gap"></span>
-    ${count('오늘 손님', `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', `${view.attraction} (${pct}%)`, pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count">다음 판정 · ${h(view.nextSlotLabel)}</span>
+    ${count('오늘 손님', `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="시간대가 바뀔 때 한 번 판정해. 판정 뒤 차림을 더 좋게 하면 이번 시간대에 차이만큼 한 번 더 판정해.">${view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
   </div>`;
 }
 
@@ -336,7 +336,7 @@ function teaPanel(view) {
   const pct=Math.round(view.chance * 100);
   const nightNoLight=view.slotIdx===3 && !view.tea.deco?.light;
   const badges=chip(`끌림 ${view.attraction}`, view.attraction >= 10 ? 'ok' : '')
-    + chip(nightNoLight ? '밤 · 불빛 필요' : `이번 시간대 ${pct}%`, nightNoLight ? 'warn' : 'point');
+    + chip(nightNoLight ? '밤 · 불빛 필요' : `손님 올 확률 ${pct}%`, nightNoLight ? 'warn' : 'point');
 
   const trayRows=view.tea.tray.map((t,i)=>{
     const meta=t.itemId
@@ -464,7 +464,8 @@ function teaGuestPanel(view, gst, sel) {
   const aff=gst.affinity || {stage:'얼굴만 아는 사이', score:0};
   const badges=chip(gst.badge, gst.first ? 'warn' : 'point')
     + chip(`${aff.stage} · ${aff.score}`)
-    + (gst.hasLetter ? chip('계기 편지','ok') : '');
+    + (gst.hasLetter ? chip('계기 편지','ok') : '')
+    + (gst.stayLabel ? chip(h(gst.stayLabel)) : '');
 
   // ① 다과 나누기
   const trayAvail=view.tea.tray.map((t,i)=>t.itemId ? {...t, idx:i} : null).filter(Boolean);
@@ -472,7 +473,7 @@ function teaGuestPanel(view, gst, sel) {
   if (gst.done?.share) {
     const sh=gst.done.share;
     step1=`<div class="gate-step is-done">
-      <div class="gate-step-head"><b>① 다과 나누기</b>${chip(sh.label, sh.bad ? 'sub' : 'ok')}${sh.points ? chip(`호감 +${sh.points}`,'ok') : ''}${sh.rev ? chip(`취향 · ${sh.rev}`,'warn') : ''}</div>
+      <div class="gate-step-head"><b>① 다과 나누기${sh.self ? ' · 스스로 집어 먹음' : ''}</b>${chip(sh.label, sh.bad ? 'sub' : 'ok')}${sh.points ? chip(`호감 +${sh.points}`,'ok') : ''}${sh.rev ? chip(`취향 · ${sh.rev}`,'warn') : ''}</div>
       <p class="gate-step-line">${h(sh.item)} — “${h(sh.line)}”</p>
     </div>`;
   } else {

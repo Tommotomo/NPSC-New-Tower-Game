@@ -780,6 +780,8 @@ async function settleGateIfDue() {
   if (!ok || !settled) return;
   show();
   if (settled.arrivals?.length) showToast('평상', settled.arrivals[0]+'이(가) 평상 앞에 찾아왔다.');
+  else if (settled.teaArrivals?.length) showToast('평상', settled.teaArrivals.join(' · ')+'이(가) 찻자리에 들렀다.');
+  else if (settled.teaLeft?.length) showToast('평상', settled.teaLeft.join(' · ')+'이(가) 잘 먹고 일어났다.');
   else if (settled.replies?.length) showToast('평상', settled.replies[0]+'의 답례 쪽지가 도착했다.');
   else if (settled.posted) showToast('평상', settled.posted+'의 부탁 쪽지가 코르크판에 꽂혔다.');
 }

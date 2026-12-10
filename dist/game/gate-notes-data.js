@@ -56,8 +56,14 @@ export const PORCH_DECO_DEFAULT = Object.freeze({light:null, eaves:'porch-windbe
 export const PORCH_PROP_BY_ID = new Map(PORCH_PROPS.map(p=>[p.id,p]));
 
 export const PORCH_SLOTS = Object.freeze(['아침','낮','저녁','밤']);
-export const PORCH_DAILY_GUEST_CAP = 4;
+export const PORCH_DAILY_GUEST_CAP = 6;
 export const PORCH_GUEST_REST_DAYS = 3;
+// 친한 손님(호감 30 이상) 단골: 들른 뒤 2일 쉼. 평상 탭을 안 연 사이 지나간 시간대는 2개까지 흔적으로 보충.
+export const PORCH_CLOSE_REST_DAYS = 1;
+// 들락날락: 시간대 판정과 별개로 1시간마다 잠깐 들르는 손님(시간대당 최대 2명, 2시간 머묾).
+export const PORCH_DROPIN_PER_SLOT = 2;
+export const PORCH_DROPIN_STAY_MIN = 120;
+export const PORCH_CATCHUP_SLOTS = 1;
 export const PORCH_RARE_GUEST = Object.freeze({
   name:'마고',
   tag:'귀한 손님',
@@ -810,6 +816,10 @@ export function restoreGate(yard) {
   if (!Array.isArray(g.guests)) g.guests=[];
   if (!Array.isArray(g.traces)) g.traces=[];
   if (!plain(g.rest)) g.rest={};
+  if (!plain(g.restClose)) g.restClose={};
+  if (g.slotRoll!==undefined && !(plain(g.slotRoll) && typeof g.slotRoll.key==='string' && Number.isFinite(g.slotRoll.p))) delete g.slotRoll;
+  if (g.beatKey!==undefined && typeof g.beatKey!=='string') delete g.beatKey;
+  if (g.dropSlot!==undefined && !(plain(g.dropSlot) && typeof g.dropSlot.key==='string' && Number.isSafeInteger(g.dropSlot.n))) delete g.dropSlot;
   if (!plain(g.book)) g.book={};
   if (!Number.isSafeInteger(g.rareSeenDay)) g.rareSeenDay=-999;
   if (!plain(g.teaLetter)) g.teaLetter={};
@@ -846,6 +856,9 @@ function validTeaGuest(gst) {
   if (!['heart','note','dots','drop','bang','star'].includes(gst.mood)) return false;
   if (gst.rare!==undefined && typeof gst.rare!=='boolean') return false;
   if (gst.first!==undefined && typeof gst.first!=='boolean') return false;
+  if (gst.close!==undefined && typeof gst.close!=='boolean') return false;
+  if (gst.dropIn!==undefined && typeof gst.dropIn!=='boolean') return false;
+  if (gst.leaveAt!==undefined && !Number.isSafeInteger(gst.leaveAt)) return false;
   if (gst.done!==undefined && !plain(gst.done)) return false;
   return true;
 }
@@ -915,6 +928,18 @@ export function validGate(g) {
     }
   }
   if (g.rareSeenDay!==undefined && !Number.isSafeInteger(g.rareSeenDay)) return false;
+  if (g.restClose!==undefined) {
+    if (!plain(g.restClose) || Object.keys(g.restClose).length>80) return false;
+    for (const [k,v] of Object.entries(g.restClose)) {
+      if (!k || k.length>40 || !Number.isSafeInteger(v)) return false;
+    }
+  }
+  if (g.beatKey!==undefined && (typeof g.beatKey!=='string' || g.beatKey.length>40)) return false;
+  if (g.dropSlot!==undefined && (!plain(g.dropSlot) || typeof g.dropSlot.key!=='string' || g.dropSlot.key.length>40 || !Number.isSafeInteger(g.dropSlot.n) || g.dropSlot.n<0 || g.dropSlot.n>9)) return false;
+  if (g.slotRoll!==undefined) {
+    if (!plain(g.slotRoll) || typeof g.slotRoll.key!=='string' || g.slotRoll.key.length>40) return false;
+    if (!Number.isFinite(g.slotRoll.p) || g.slotRoll.p<0 || g.slotRoll.p>1) return false;
+  }
   if (g.teaLetter!==undefined) {
     if (!plain(g.teaLetter)) return false;
     for (const [k,v] of Object.entries(g.teaLetter)) {
