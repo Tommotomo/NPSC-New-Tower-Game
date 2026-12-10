@@ -3,6 +3,7 @@ import {characterAffinities} from './affinity.js';
 import {changeCompanionHp, companionHealth} from './party-health.js';
 import {changePlayResource} from './play-resources.js';
 import {placeById} from './data.js';
+import {derivedView} from './derived-cache.js';
 
 export const MAX_GIFTS_PER_DAY = 2;
 export const COMPANION_HP_CHARM_STEP = 15;
@@ -343,14 +344,18 @@ export function giftKindLabel(item) {
 
 export function giftsGivenToday(state, person) {
   if (!state || !person) return 0;
+  return derivedView(state,'gifts-today',countGiftsToday).get(person) || 0;
+}
+
+function countGiftsToday(state) {
   const today = adventureDay(state.clock);
-  let count = 0;
+  const counts = new Map();
   for (const line of state.log || []) {
-    if (line?.role !== 'system' || !line.giftAction || line.giftAction.person !== person) continue;
+    if (line?.role !== 'system' || !line.giftAction) continue;
     const day = Number.isInteger(line.giftAction.day) ? line.giftAction.day : null;
-    if (day === today) count++;
+    if (day === today) counts.set(line.giftAction.person,(counts.get(line.giftAction.person) || 0)+1);
   }
-  return count;
+  return counts;
 }
 
 export function giftBlockForTarget(state, item, person) {

@@ -30,6 +30,7 @@ import {settleGateNotes} from './gate-notes.js';
 import {mergeChronicleForward} from './chapter-memory.js';
 import {durationLabel,readRpCommand,readRpCommands,rpCommandMove} from './rp-commands.js';
 import {changeParty} from './party.js';
+import {withDerivedCache} from './derived-cache.js';
 
 export { needsOpeningChoice };
 export {completedSceneTarget,buildCompletedSceneRequest,replaceCompletedScene} from './completed-scene.js';
@@ -471,7 +472,7 @@ export function discardPendingScene(state, id) {
 }
 
 export function buildSceneRequest(state, id) {
-  return buildTurnRequest(pendingState(state,id),id);
+  return withDerivedCache(()=>buildTurnRequest(pendingState(state,id),id));
 }
 
 export function needsSceneModel(state,id) {

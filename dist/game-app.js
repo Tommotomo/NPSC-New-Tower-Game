@@ -26,6 +26,7 @@ import {createAccountHistory} from './game/account-history.js';
 import {MAX_BACKUP_BYTES} from './game/save-backup.js';
 import {createDemoModelClient, mountModelSettings, unmountModelSettings} from './ui/model-settings.js';
 import {advanceScene, buildSceneRequest, discardPendingScene, finishScene, needsSceneModel, campaignEntry, travelFromDeclaration, needsOpeningChoice, forkOpeningChoice, completedSceneTarget, buildCompletedSceneRequest, replaceCompletedScene} from './game/reply-turn.js';
+import {createReplyTiming} from './game/reply-timing.js';
 import {openingRegenerationToken,buildRegenerateOpeningRequest,applyRegeneratedOpening} from './game/profile-opening.js';
 import {getComposerChoices} from './game/choices.js';
 import {fieldView, performFieldAction} from './game/field-kit.js';
@@ -448,11 +449,15 @@ function syncDisplayPrefsUI() {
 function announce(message) { $('announcement').textContent = message; }
 
 // Keep the on-screen state and its durable revision together, including pending scenes.
-function update(change, onError=notice, {uiOnly=false}={}) {
+function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='apply',saveStage='saveAfter'}={}) {
   const slot = state?.id, sourceStore=store;
+  const queuedAt=timing?.now();
   saving = saving.then(async () => {
     if (!slot || state?.id !== slot || store!==sourceStore) return false;
+    if (timing) timing.add('queue',timing.now()-queuedAt);
     const version = draftVersion;
+    const computeStarted=timing?.now();
+    let computed=false;
     try {
       // Commands that change past entries replace their objects and report the
       // first changed index so the store can rewrite the affected pages.
@@ -468,8 +473,12 @@ function update(change, onError=notice, {uiOnly=false}={}) {
       if (beforeDomain && beforeTurn > 0 && !next.pendingReply && next.turn === beforeTurn && !outcome?.skipCheckpointMerge && domainChanged) {
         mergeTurnCheckpoint(next, beforeDomain, domainDelta);
       }
-      if (uiOnly) await store.saveUI(next,next.ui);
-      else await store.save(next, Number.isInteger(outcome?.changedLogIndex) ? {changedLogIndex:outcome.changedLogIndex} : undefined);
+      if (timing) timing.add(computeStage,timing.now()-computeStarted);
+      computed=true;
+      const saveOptions={...(Number.isInteger(outcome?.changedLogIndex) ? {changedLogIndex:outcome.changedLogIndex} : {}),
+        ...(timing ? {onMetrics:({bytes})=>timing.transfer(saveStage,bytes)} : {})};
+      const persist=()=>uiOnly ? store.saveUI(next,next.ui,saveOptions) : store.save(next,saveOptions);
+      if (timing) await timing.measure(saveStage,persist); else await persist();
       if (state?.id !== slot || store!==sourceStore) return false;
       if (draftVersion !== version) next.ui.draft = state.ui.draft;
       state = next;
@@ -482,7 +491,11 @@ function update(change, onError=notice, {uiOnly=false}={}) {
         try { tabStorage()?.removeItem(draftKey(slot)); } catch {}
       } else cacheDraft();
       return true;
-    } catch (error) { if (store===sourceStore && state?.id===slot) saveFailure(error,onError); return false; }
+    } catch (error) {
+      if (timing && !computed) timing.add(computeStage,timing.now()-computeStarted);
+      if (store===sourceStore && state?.id===slot) saveFailure(error,onError);
+      return false;
+    }
   });
   return saving;
 }
@@ -1273,11 +1286,13 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
   }
 }
 
-async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = {}) {
+async function fetchSceneReply({basic=false,regenerate=false,instructions='',timing=null} = {}) {
   if (!playing() || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty || designPreview) return;
   const pending=state.pendingReply;
   const target=regenerate && !pending ? currentRegenerationTarget(state) : null;
   if (!pending && !target) return;
+  timing ??= createReplyTiming();
+  let claimStarted=null,claimed=false,displayed=false;
   const refocusRegenerate=regenerate && document.activeElement===$('regenerate-scene');
   const slot = state.id;
   const id=pending?.id ?? regenerationKey(target);
@@ -1323,12 +1338,15 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
       await saving;
     }
     if (!sameTarget()) return;
+    claimStarted=timing.now();
     await store.reply(slot,id,async()=>{
+      claimed=true;timing.add('lock',timing.now()-claimStarted);
       let reply = cached;
-      const opening=target?.mode==='opening' ? buildRegenerateOpeningRequest(state) : null;
+      const opening=target?.mode==='opening' ? timing.measure('prompt',()=>buildRegenerateOpeningRequest(state)) : null;
       if (requestModel && !localReplacement) {
-        const request=opening || (target ? buildCompletedSceneRequest(state,target) : buildSceneRequest(state,id));
-        reply=await modelClient.generate(withRegenerationGuidance(request,instructions),{
+        const request=opening || timing.measure('prompt',()=>withDerivedCache(()=>target ? buildCompletedSceneRequest(state,target) : buildSceneRequest(state,id)));
+        reply=await timing.measure('model',()=>modelClient.generate(withRegenerationGuidance(request,instructions),{
+          timing,
           context:{...(opening ? {kind:'opening'} : {}),turn,playerName:state.player.name},
           onStage(stage) {
             if (!activeReplyKind) return;
@@ -1344,7 +1362,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
             }
             syncWaitingTelemetry();
           },
-        });
+        }));
         if (opening) reply={...reply,openingRequest:opening};
       }
       if (!sameTarget()) return;
@@ -1362,8 +1380,8 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
         // Valid prose survives a storage failure. Rejected prose leaves the paid retry to the player.
         if (localReplacement || answerCache.read(slot,id)) notice(message);
         else { replyError = message; sfx.play('fail'); }
-      });
-      if (saved) withDerivedCache(() => {
+      },{timing,computeStage:'apply',saveStage:'saveAfter'});
+      if (saved) timing.measure('render',()=>withDerivedCache(() => {
         answerCache.clear(slot);
         if (regenerationDraft?.slot===slot && regenerationDraft.key===id) regenerationDraft=null;
         announce(state.turn + (target ? '턴 장면을 다시 받았어.' : basic ? '턴 장면을 기본 서술로 마쳤어.' : '턴 장면이 도착했어.'));
@@ -1394,7 +1412,8 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
           else if (state.place !== beforePlace && pending.scene?.place === beforePlace) sfx.play('footstep');
           else sfx.play('arrive');
         }
-      });
+      }));
+      if (saved) {displayed=true;timing.finish('shown');}
       if (saved && !target && !basic) {
         void runChapterSummary({beforePlace, afterPlace: state.place});
       }
@@ -1408,6 +1427,8 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions=''} = 
       else showToast('요청 중단', replyError);
     } else sfx.play('fail');
   } finally {
+    if (claimStarted!==null && !claimed) timing.add('lock',timing.now()-claimStarted);
+    if (!displayed) timing.finish(userCancelledReply===id ? 'interrupted' : 'failed');
     if (userCancelledReply===id) userCancelledReply = null;
     if (basic) sending = false;
     else {
@@ -2473,6 +2494,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   const camping = kind === 'camp-wait' || kind === 'rest-until-morning';
   const innStay = kind === 'inn-rest';
   const useAI = !camping && !innStay && !designPreview && state.ui.replyMode === 'ai';
+  const timing=useAI ? createReplyTiming() : null;
   const command = (camping || innStay) ? {...destination,expectedTurn:renderedTurn} : {kind,expectedTurn:renderedTurn};
   if (kind === 'move') {
     command.place = destination;
@@ -2504,10 +2526,10 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
       advanceScene(next,command,useAI);
       const pending = next.pendingReply;
       if (pending && !needsSceneModel(next,pending.id)) finishScene(next,pending.id);
-    });
+    },notice,{timing,computeStage:'prepare',saveStage:'saveBefore'});
   }
   finally { sending = false; }
-  if (!committed) return;
+  if (!committed) {timing?.finish('failed');return;}
   const resolvedHere = !state.pendingReply;
   const added = state.pendingReply?.scene?.log || state.log.slice(prevLogLen);
   const roll = added.find(entry => entry.role === 'roll');
@@ -2559,7 +2581,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
       }
     }
   });
-  if (useAI && state.pendingReply) void fetchSceneReply();
+  if (useAI && state.pendingReply) void fetchSceneReply({timing});
   if (dialog.open) closePanel(refresh); else refresh();
 }
 

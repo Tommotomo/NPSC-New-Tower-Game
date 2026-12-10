@@ -33,7 +33,7 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
     ? {code:callbackValue('error')==='access_denied' ? 'access_denied' : callbackValue('error_code') || callbackValue('error') || 'callback_error'} : null;
   const fetchAccount=(input,init={})=>{
     const url=new URL(typeof input==='string' ? input : input.url || input.href);
-    const fullRecord=url.origin===settings.url && ['/rest/v1/rpc/npsc_save_character','/rest/v1/rpc/npsc_load_character'].includes(url.pathname);
+    const fullRecord=url.origin===settings.url && ['/rest/v1/rpc/npsc_save_character','/rest/v1/rpc/npsc_patch_character','/rest/v1/rpc/npsc_load_character'].includes(url.pathname);
     // Allow upload/download time in addition to the database's 60-second budget.
     const deadline=AbortSignal.timeout(fullRecord ? 120000 : 30000);
     const callerSignal=init.signal || input.signal;

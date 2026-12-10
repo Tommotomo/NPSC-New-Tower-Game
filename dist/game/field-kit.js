@@ -1,5 +1,5 @@
 import {placeById, PRACTICE} from './data.js';
-import {derivedView} from './derived-cache.js';
+import {derivedView,withDerivedCache} from './derived-cache.js';
 import {combatEngaged,usesLegacyCombatRules} from './combat-rules.js';
 import {changePlayResource} from './play-resources.js';
 import {formatMoney} from './currency.js';
@@ -754,6 +754,12 @@ export function fieldView(s) {
 }
 
 function computeFieldView(s) {
+  // Item menus are a read-only query. Share relationship/XP replays across all
+  // items even when called outside a render, never across a mutating command.
+  return withDerivedCache(()=>buildFieldView(s));
+}
+
+function buildFieldView(s) {
   const records=cityRecords(s);
   const {mago,magoHistory} = magoMarket(s,records.magoJournal);
   const {dotom,dotomHistory} = dotomMarket(s);

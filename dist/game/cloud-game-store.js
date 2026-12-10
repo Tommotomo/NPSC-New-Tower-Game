@@ -1,5 +1,6 @@
 import {restoreRecord,validateRecord,validateUI} from './engine.js';
 import {exportGameBackup,importGameBackup} from './save-backup.js';
+import {snapshotHead,diffHead} from './cloud-save-delta.js';
 
 const PAGE_SIZE=48;
 const summary=state=>({id:state.id,name:state.player.name,place:state.place,turn:state.turn,revision:state.revision,updatedAt:state.updatedAt});
@@ -20,7 +21,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
   if (!owner) throw Error('먼저 로그인해 줘.');
   const activeKey='npsc:account:active:'+owner;
   const records=new Map(),snapshots=new Map(),leases=new Map();
-  let closed=false,status={phase:'saved',message:'계정에 저장됨'};
+  let closed=false,patchSupported=true,status={phase:'saved',message:'계정에 저장됨'};
   function guard() {if (closed || account.user?.id!==owner) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required'});}
   const announce=(phase,message)=>{status={phase,message};onStatus(status);};
   async function rpc(name,args) {
@@ -28,14 +29,17 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
     let result;
     try {result=await client.rpc(name,args);} catch (error) {throw cloudError(error);}
     guard();
-    if (result.error) throw cloudError(result.error);
+    if (result.error) {
+      if (name==='npsc_patch_character' && result.error.code==='PGRST202') throw Object.assign(Error('변경분 저장 준비 중'),{code:'cloud_patch_missing'});
+      throw cloudError(result.error);
+    }
     return result.data;
   }
-  function remember(state) {
+  function remember(state,head=snapshotHead(state)) {
     records.set(state.id,summary(state));
     const sealed=Math.floor(state.log.findIndex(entry=>entry.turn>=state.turn)/PAGE_SIZE);
     const end=sealed<0 ? Math.floor(state.log.length/PAGE_SIZE) : sealed;
-    snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null});
+    snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null,head});
   }
   async function read(id) {
     const data=await rpc('npsc_load_character',{p_id:id});
@@ -57,7 +61,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
       return id && records.has(id) ? read(id) : null;
     },
     async select(id) {const state=await read(id);try {storage?.setItem(activeKey,id);} catch {}return state;},
-    async save(state,{changedLogIndex,uiOnly=false}={}) {
+    async save(state,{changedLogIndex,uiOnly=false,onMetrics}={}) {
       guard();validateRecord(state);
       const stale=()=>{const error=conflict();error.recoveryBackup=exportGameBackup(state);announce('error',error.message);return error;};
       const old=snapshots.get(state.id);
@@ -70,12 +74,27 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
       if (!uiOnly) for (let i=from;i<Math.ceil(log.length/PAGE_SIZE);i++) pages.push(log.slice(i*PAGE_SIZE,(i+1)*PAGE_SIZE));
       const args={p_id:state.id,p_expected:state.revision,p_head:uiOnly ? {ui:state.ui} : head,p_log_count:log.length,p_from_page:from,
         p_pages:pages,p_mutation:crypto.randomUUID(),p_lease:leases.get(state.id) || null,p_ui_only:uiOnly};
+      const nextHead=uiOnly && old ? {fields:new Map(old.head.fields),checkpoints:old.head.checkpoints} : snapshotHead(state);
+      if (uiOnly) nextHead.fields.set('ui',JSON.stringify(state.ui));
+      const sendSave=(name,payload,mode)=>{
+        try {onMetrics?.({mode,bytes:new TextEncoder().encode(JSON.stringify(payload)).byteLength});} catch {}
+        return rpc(name,payload);
+      };
       announce('saving','계정에 저장 중…');
       try {
-        const result=await rpc('npsc_save_character',args);
+        let result;
+        if (old && !uiOnly && patchSupported) {
+          const {p_head,p_ui_only,...base}=args;
+          try {result=await sendSave('npsc_patch_character',{...base,...diffHead(old.head,nextHead)},'delta');}
+          catch (error) {
+            if (error.code!=='cloud_patch_missing') throw error;
+            patchSupported=false;
+            result=await sendSave('npsc_save_character',args,'full');
+          }
+        } else result=await sendSave('npsc_save_character',args,uiOnly ? 'ui' : 'full');
         if (result?.revision!==state.revision+1 || typeof result.updatedAt!=='string') throw cloudError();
         state.revision=result.revision;state.updatedAt=result.updatedAt;
-        remember(state);
+        remember(state,nextHead);
         try {storage?.setItem(activeKey,state.id);} catch {}
         announce('saved','계정에 저장됨');
       } catch (error) {
@@ -83,9 +102,9 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
         announce('error',error.message);throw error;
       }
     },
-    async saveUI(state,ui) {
+    async saveUI(state,ui,options={}) {
       validateUI(ui);
-      const next={...state,ui};await store.save(next,{uiOnly:true});
+      const next={...state,ui};await store.save(next,{...options,uiOnly:true});
       Object.assign(state,{ui,revision:next.revision,updatedAt:next.updatedAt});
     },
     async exportSlot(id,{state}={}) {

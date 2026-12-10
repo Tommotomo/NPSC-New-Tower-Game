@@ -1,4 +1,5 @@
 import {providerErrorMessage} from './provider-errors.js';
+import {cleanReplyTiming} from './reply-timing.js';
 
 const storageKey = 'npsc:tower:model-requests:v1';
 const limit = 12;
@@ -19,6 +20,10 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
       typeof row.system === 'string' && typeof row.prompt === 'string');
     for (const row of entries) {
       if (row.status === 'pending') row.status = 'interrupted';
+      if (row.timing) {
+        row.timing=cleanReplyTiming(row.timing);
+        if (row.timing && !row.timing.complete) row.timing.outcome='interrupted';
+      }
     }
   } catch { /* A tab without storage still shows its requests in memory. */ }
 
@@ -47,6 +52,10 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
     entries.length = Math.min(entries.length, limit);
     changed();
     return {
+      updateTiming(value) {
+        const timing=cleanReplyTiming(value);
+        if (timing) {row.timing=timing;changed();}
+      },
       observe(frame) {
         if (typeof frame?.system !== 'string' || typeof frame.prompt !== 'string' ||
             typeof frame.provider !== 'string' || typeof frame.model !== 'string') return;

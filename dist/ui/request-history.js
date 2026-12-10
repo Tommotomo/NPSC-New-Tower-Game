@@ -1,6 +1,7 @@
 import {escapeHTML as h} from './shared.js';
 import {PROVIDER_NAMES} from './model-settings.js';
 import {providerErrorMessage} from '../game/provider-errors.js';
+import {REPLY_PHASES,cleanReplyTiming} from '../game/reply-timing.js';
 
 const tokenFormat=new Intl.NumberFormat('ko-KR');
 const encoder=new TextEncoder();
@@ -35,6 +36,19 @@ function tokenBreakdown(rows) {
   ).join('')+'</dl>';
 }
 
+function timingBreakdown(value) {
+  const timing=cleanReplyTiming(value);
+  if (!timing) return '<p class="request-summary-meta">이 요청에는 단계별 시간 기록이 없어.</p>';
+  const seconds=ms=>(ms/1000).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1})+'초';
+  const rows=Object.entries(REPLY_PHASES).filter(([key])=>Object.hasOwn(timing.phases,key));
+  const bytes=Object.values(timing.transfers).reduce((a,b)=>a+b,0);
+  const transferText=bytes ? ` · 저장 전송량 ${(bytes/1024).toLocaleString('ko-KR',{maximumFractionDigits:1})} KB` : '';
+  const label=timing.complete ? timing.outcome==='shown' ? '화면 표시까지' : '중단까지' : timing.outcome==='interrupted' ? '마지막 측정까지' : '현재까지';
+  return `<div class="request-timing"><p><strong>${label} ${seconds(timing.totalMs)}</strong>${transferText}</p>
+    <dl class="request-tokens">${rows.map(([key,label])=>`<div><dt>${h(label)}</dt><dd>${seconds(timing.phases[key])}</dd></div>`).join('')}</dl>
+    <p class="request-summary-meta">모델 응답에는 제공사 처리와 통신 시간이 포함돼. 저장 전송량은 요청 본문 기준이야.</p></div>`;
+}
+
 function requestRow(record) {
   const {id,turn,kind,playerName,provider,model,status,estimatedInput,usage,maxOutput}=record;
   const context=[Number.isSafeInteger(turn) ? turn+'턴' : '',kinds[kind] || '모델 요청',playerName].filter(Boolean).join(' · ');
@@ -57,6 +71,7 @@ function requestRow(record) {
       <span class="request-summary-meta">${h(modelName)} · ${h(tokenLabel)}</span></summary>
     ${record.responseModel && record.responseModel!==model ? `<p>응답 모델 · ${h(record.responseModel)}</p>` : ''}
     ${failure ? `<p><strong>실패 이유</strong> · ${h(failure)}</p>` : ''}
+    ${timingBreakdown(record.timing)}
     ${tokenBreakdown(rows)}
     ${maxOutput==null ? '' : `<p>요청한 최대 출력 · ${tokenValue(maxOutput)} 토큰</p>`}
     <p class="request-source">${record.confirmed ? '제공사에 전송한 원문' : '게임 요청 원문 · 제공사에 전송된 최종 내용 미확인'}</p>

@@ -196,10 +196,12 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
       ? {provider: input.targetProvider, model: input.targetModel}
       : status;
     const start = () => {
+      if (attempt) return;
       attempt ??= history.begin({
         kind:path === 'guide' ? 'guide' : path === 'letter' ? 'letter' : path === 'summary' ? 'summary' : context.kind === 'opening' ? 'opening' : 'scene',
         turn:context.turn, playerName:context.playerName,
       },input,modelMeta);
+      options.timing?.subscribe(value=>attempt.updateTiming(value));
     };
     try {
       const result = await sendGeneration({...options, onStart:start, onTelemetry(frame) {

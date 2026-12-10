@@ -13,7 +13,7 @@ import {createAccountHistory} from '../dist/game/account-history.js';
 
 const alice='11111111-1111-4111-8111-111111111111',bob='22222222-2222-4222-8222-222222222222';
 const memory=()=>{const values=new Map();return {getItem:key=>values.get(key) ?? null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};};
-const migrations=(await Promise.all(['202612110001_player_characters.sql','202612110002_large_player_records.sql'].map(name=>readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8')))).join('\n');
+const migrations=(await Promise.all(['202612110001_player_characters.sql','202612110002_large_player_records.sql','202612110003_character_delta_saves.sql'].map(name=>readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8')))).join('\n');
 
 test('PostgreSQL: account ownership, cloud revisions, paged logs and device locks',async t=>{
   const db=new PGlite();t.after(()=>db.close());
@@ -30,7 +30,7 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
       assert.match(name,/^npsc_[a-z_]+$/);calls.push({name,args:structuredClone(args)});
       try {return {data:await asUser(value.user.id,async tx=>{
         const keys=Object.keys(args),sql=`select public.${name}(${keys.map((key,i)=>key+'=> $'+(i+1)).join(',')}) as value`;
-        return (await tx.query(sql,Object.values(args).map(item=>typeof item==='object' && item!==null ? JSON.stringify(item) : item))).rows[0].value;
+        return (await tx.query(sql,Object.values(args).map((item,i)=>keys[i]==='p_remove' ? item : typeof item==='object' && item!==null ? JSON.stringify(item) : item))).rows[0].value;
       }),error:null};} catch(error){return {data:null,error};}
     }}};
     return value;
@@ -70,7 +70,7 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     const original=state.log.map(line=>line.text);
     state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,text:'새 모험'});
     await first.save(state);
-    const append=a.calls.findLast(call=>call.name==='npsc_save_character');
+    const append=a.calls.findLast(call=>call.name==='npsc_patch_character');
     assert.ok(append.args.p_from_page>=2);assert.equal(append.args.p_pages.length,1);
     state.ui.draft='UI만 변경';await first.saveUI(state,state.ui);
     const ui=a.calls.findLast(call=>call.name==='npsc_save_character');assert.equal(ui.args.p_ui_only,true);assert.deepEqual(ui.args.p_pages,[]);
@@ -97,6 +97,31 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     assert.deepEqual(restored.turnCheckpoints,long.turnCheckpoints);
     assert.deepEqual(restored.log,long.log);
     assert.deepEqual(restored.player,long.player);
+    long.turn++;
+    long.turnCheckpoints.push({turn:long.turn,undo:[[['clock','elapsedMinutes'],long.clock.elapsedMinutes]]});
+    long.field.savedNote='기억은 그대로 보존';
+    const originalHistory=structuredClone(long.turnCheckpoints);
+    await first.save(long);
+    const patch=a.calls.findLast(call=>call.name==='npsc_patch_character');
+    assert.equal(patch.args.p_checkpoint_from,1000);
+    assert.equal(patch.args.p_checkpoints.length,1);
+    assert.ok(Buffer.byteLength(JSON.stringify(patch.args))<Buffer.byteLength(JSON.stringify(head))/10);
+    assert.deepEqual((await second.select(long.id)).turnCheckpoints,originalHistory);
+    long.turnCheckpoints[600].undo[0][1]='예전 기억 직접 수정';
+    await first.save(long);
+    assert.equal(a.calls.findLast(call=>call.name==='npsc_patch_character').args.p_checkpoint_from,600);
+    assert.deepEqual((await second.select(long.id)).turnCheckpoints,long.turnCheckpoints);
+    long.turnCheckpoints=long.turnCheckpoints.slice(0,700);
+    await first.save(long);
+    assert.deepEqual((await second.select(long.id)).turnCheckpoints,long.turnCheckpoints);
+    delete long.field.savedNote;
+    delete long.turnCheckpoints;
+    await first.save(long);
+    const final=await second.select(long.id);
+    assert.equal(final.turnCheckpoints,undefined);
+    assert.equal(final.field.savedNote,undefined);
+    assert.deepEqual(final.log,long.log);
+    assert.deepEqual(final.player,long.player);
     const config=(await db.query("select proname,proconfig from pg_proc where proname in ('npsc_save_character','npsc_load_character','npsc_list_characters')")).rows;
     for(const fn of config)assert.equal(fn.proconfig?.includes('statement_timeout=60s') ?? false,fn.proname!=='npsc_list_characters');
   });
@@ -143,6 +168,19 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     const scoped=account(alice),store=await openCloudGameStore(scoped,{storage:memory()}),record=await store.select(state.id);
     scoped.user={id:bob};await assert.rejects(store.save(record),/계정이 바뀌었어/);await assert.rejects(store.exportSlot(record.id),/계정이 바뀌었어/);
     assert.equal((await other.refresh()).length,0);
+  });
+  await t.test('delta saves enforce ownership, revisions, leases and atomic validation',async()=>{
+    const source=await first.select(state.id);
+    source.ui.draft='변경분 원자성';await first.save(source);
+    const call=a.calls.findLast(call=>call.name==='npsc_patch_character'),args=call.args;
+    const receipt=await a.client.rpc(call.name,args);
+    assert.equal(receipt.error,null);assert.equal(receipt.data.revision,source.revision);
+    assert.equal((await b.client.rpc(call.name,{...args,p_mutation:crypto.randomUUID()})).error.code,'40001');
+    assert.equal((await a.client.rpc(call.name,{...args,p_mutation:crypto.randomUUID()})).error.code,'40001');
+    const invalid=await a.client.rpc(call.name,{...args,p_expected:source.revision,p_mutation:crypto.randomUUID(),p_checkpoint_from:999999,p_checkpoints:[]});
+    assert.equal(invalid.error.code,'22023');
+    assert.equal((await second.select(source.id)).revision,source.revision);
+    await assert.rejects(asUser(null,tx=>tx.query('select public.npsc_patch_character($1,1,$2,$3,null,$4,1,0,$5,$6)',[source.id,{},[],[],[],crypto.randomUUID()])),/permission denied/);
   });
   await t.test('lost network responses preserve a backup and can be recovered from the committed server revision',async()=>{
     const target=account(alice),store=await openCloudGameStore(target,{storage:memory()}),record=await store.select(state.id);
