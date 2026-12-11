@@ -4,7 +4,7 @@ import {historyList} from './history-pages.js';
 import {escapeHTML as h} from './shared.js';
 import {npcPortrait, operatorPortrait} from './tactical-intel.js';
 import {partyControls} from './party-controls.js';
-import {buildRelationEntries, relationRowHTML} from './status-notebook.js';
+import {buildRelationEntries, relationRowHTML, wrapRemovableRelationRow} from './status-notebook.js';
 import {jobRecordSection} from './job-record.js';
 import {playerAnswers} from './player-editor.js';
 import {sourceSceneLink} from './scene-archive.js';
@@ -128,7 +128,11 @@ function bonds(state, model, {relationFilter, relationSort, person}) {
   }).join('');
   // 신뢰 기록이 아직 없는 현장 인물도 빠뜨리지 않는다.
   const strangers = roster.present.filter(name => !roster.travellers.includes(name) && !listed.has(name))
-    .map(name => `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}"><summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(name, null, {size: 's'})}</span><b class="cb-rel-num">–</b><span class="sb-rel-name">${h(name)}</span><span class="sb-rel-stage">처음 보는 사람 · ${h(model.place.location)}에 있음</span></summary><div class="sb-rel-body"><div class="party-actions">${actionsOf.get(name) || ''}</div></div></details>`).join('');
+    .map(name => wrapRemovableRelationRow(
+      `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}"><summary class="sb-rel-head"><span class="cb-rel-face" aria-hidden="true">${npcPortrait(name, null, {size: 's'})}</span><b class="cb-rel-num">–</b><span class="sb-rel-name">${h(name)}</span><span class="sb-rel-stage">처음 보는 사람 · ${h(model.place.location)}에 있음</span></summary><div class="sb-rel-body"><div class="party-actions">${actionsOf.get(name) || ''}</div></div></details>`,
+      name,
+      state,
+    )).join('');
   const notes = [
     ...model.reportedRelationships.map(r => `<li><b>${h(r.name)}</b>${h(r.value)}</li>`),
     model.relationships ? `<li class="is-note">${h(model.relationships)}</li>` : '',

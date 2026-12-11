@@ -3,6 +3,7 @@ import {historyList} from './history-pages.js';
 import {itemPage, setItemPageScope} from './item-pages.js';
 import {actionButton, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
 import {statusData} from './status-data.js';
+import {canRemoveMetPerson} from '../game/party.js';
 import {partySizeText} from './party-controls.js';
 import {sourceSceneLink} from './scene-archive.js';
 import {affinityReading} from './affinity.js';
@@ -241,6 +242,13 @@ function buildRelationEntries(model) {
   });
 }
 
+function wrapRemovableRelationRow(rowHTML, name, state) {
+  if (!canRemoveMetPerson(name)) return rowHTML;
+  const locked = Boolean(state?.pendingReply);
+  const title = locked ? '진행 중인 장면을 마친 뒤 삭제할 수 있다.' : '엑스트라·오류 항목을 만난 사람 목록에서 삭제';
+  return `<div class="sb-rel-item is-removable">${rowHTML}<button type="button" class="sb-rel-remove" data-act="remove-met-person" data-name="${h(name)}" aria-label="${h(name)} 만난 사람 목록에서 삭제" title="${h(title)}"${locked ? ' disabled' : ''}>삭제</button></div>`;
+}
+
 function relationRowHTML(entry, state) {
   const {name, record, score, hasAffinity, isCurrent, isParty, isHelper, history} = entry;
   const isSpecial = Boolean(record && record.nextScore === null && record.stage !== '절친');
@@ -300,7 +308,7 @@ function relationRowHTML(entry, state) {
       </div>`
     : '';
 
-  return `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}">
+  const row = `<details class="sb-rel-row" data-notebook-detail="rel:${h(name)}" data-rel-person="${h(name)}">
     <summary class="sb-rel-head">
       <div class="sb-rel-top">
         <div class="sb-rel-who">
@@ -332,6 +340,7 @@ function relationRowHTML(entry, state) {
       </div>
     </div>
   </details>`;
+  return wrapRemovableRelationRow(row, name, state);
 }
 
 function statusSheet(state, model, {relationFilter = 'all', relationSort = 'score'} = {}) {
@@ -753,7 +762,7 @@ function currencyBar(model) {
 }
 
 // 리뉴얼 수첩(climber-book)이 「만난 사람」 줄을 같은 자료와 마크업으로 그린다.
-export {buildRelationEntries, relationRowHTML};
+export {buildRelationEntries, relationRowHTML, wrapRemovableRelationRow};
 
 /** The notebook is a projection of the current slot. Switching a sheet never mutates a save. */
 export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', mailUI = null, modelReady = false, posterHTML = '', activeOnly = false} = {}) {

@@ -154,6 +154,13 @@ export function restorePartyRoster(state, actor=state.player?.name, turn=state.t
     state.companion=state.partyMembers[0] || null;
     state.scenePeople=withTravelPartners([...state.scenePeople,...original.filter(name=>!keep.has(name))],actor).filter(name=>!keep.has(name));
   }
+  if (Array.isArray(state.removedPeople)) {
+    const present = new Set([...(Array.isArray(state.partyMembers) ? state.partyMembers : []), ...(Array.isArray(state.scenePeople) ? state.scenePeople : []), ...(Array.isArray(state.collaborators) ? state.collaborators : [])]);
+    if (state.encounter) present.add(state.encounter);
+    const clean = [...new Set(state.removedPeople.filter(name => typeof name === 'string' && validPartyName(name) && !storyPerson(name) && name !== actor && !present.has(name)))];
+    if (clean.length) state.removedPeople = clean;
+    else delete state.removedPeople;
+  }
 }
 
 function nameList(value) {
@@ -169,8 +176,17 @@ function validRosterShape(state) {
     (state.encounter === null || present.has(state.encounter)) && collaborators.every(name => present.has(name));
 }
 
+function validRemovedPeople(state) {
+  const removed = state.removedPeople;
+  if (removed === undefined) return true;
+  if (!nameList(removed)) return false;
+  const present = new Set([...state.partyMembers, ...state.scenePeople, ...state.collaborators]);
+  if (state.encounter) present.add(state.encounter);
+  return removed.every(name => !storyPerson(name) && name !== state.player?.name && !present.has(name));
+}
+
 export function validPartyRoster(state) {
-  return validRosterShape(state) && state.partyMembers.length<=companionLimit &&
+  return validRosterShape(state) && validRemovedPeople(state) && state.partyMembers.length<=companionLimit &&
     state.partyMembers.every(name=>{
       const partner=travelPartner(name,state.player?.name);
       return !partner || state.partyMembers.includes(partner);
@@ -196,6 +212,22 @@ export function storyPerson(name) {
   return typeof name === 'string' && STORY_PEOPLE.has(name);
 }
 
+// 고정 인물·탑 안 특별 인물을 제외한 엑스트라·오류 항목만 「만난 사람」 목록에서 지울 수 있다.
+export function canRemoveMetPerson(name) {
+  return typeof name === 'string' && validPartyName(name) && !storyPerson(name);
+}
+
+export function removedPeopleSet(state) {
+  return new Set(Array.isArray(state?.removedPeople) ? state.removedPeople : []);
+}
+
+function unremovePerson(state, name) {
+  if (!Array.isArray(state?.removedPeople) || !state.removedPeople.includes(name)) return;
+  const next = state.removedPeople.filter(entry => entry !== name);
+  if (next.length) state.removedPeople = next;
+  else delete state.removedPeople;
+}
+
 // 플레이어가 메뉴(인물 등록·첫 만남 고르기)로 직접 들인 인물은 엑스트라가 아니다.
 function registeredPeople(state) {
   const names = new Set();
@@ -205,11 +237,16 @@ function registeredPeople(state) {
   return names;
 }
 
-// 장면·「만난 사람」 명단에 오를 수 있는지: 고정 인물·탑 안 특별 인물·직접 들인 인물·지금 일행.
+// 장면·「만난 사람」 명단에 오를 수 있는지: 고정 인물·탑 안 특별 인물·직접 들인 인물·지금 일행(목록에서 삭제한 항목 제외).
 export function rosterPersonCheck(state) {
+  const removed = removedPeopleSet(state);
   const registered = registeredPeople(state);
   const travellers = new Set(travellingParty(state));
-  return name => storyPerson(name) || registered.has(name) || travellers.has(name);
+  return name => {
+    if (storyPerson(name)) return true;
+    if (removed.has(name)) return false;
+    return registered.has(name) || travellers.has(name);
+  };
 }
 
 export function partyRoster(state) {
@@ -356,10 +393,12 @@ function applyAction(state,action,person,meta) {
     }
     for (const name of group) {
       applyToPerson(state,'join',name,name===person ? meta : {source:meta.source,replyTo:meta.replyTo});
+      if (meta.source==='menu') unremovePerson(state,name);
     }
     return true;
   }
   const changed = applyToPerson(state,action,person,meta);
+  if (changed && meta.source==='menu' && ['meet','cooperate'].includes(action)) unremovePerson(state,person);
   const partner = travelPartner(person,state.player.name);
   if (!changed || !partner || !['meet','leave','dismiss'].includes(action)) return changed;
   // Talking to one person or asking them to help remains an individual choice.
@@ -389,6 +428,35 @@ export function changeParty(state,action,name) {
   if (name == null && !fallback && (action==='leave' || action==='dismiss')) return false;
   const person=readPartyName(name ?? fallback,state.player.name);
   return applyAction(state,action,person,{source:'menu'});
+}
+
+// 장면에서 엑스트라로 붙었거나 오류로 들어온 비고정 항목을 「만난 사람」 목록과 현재 자리에서 지운다.
+export function removeMetPerson(state,name) {
+  if (state.pendingReply) throw Error('진행 중인 장면이 끝나면 만난 사람 목록을 정리할 수 있어.');
+  const person=readPartyName(name,state.player?.name);
+  if (storyPerson(person)) throw Error('고정 인물과 탑 안 특별 인물은 만난 사람 목록에서 삭제할 수 없어.');
+  const partyMembers=Array.isArray(state.partyMembers) ? state.partyMembers : [];
+  const scenePeople=Array.isArray(state.scenePeople) ? state.scenePeople : [];
+  const collaborators=Array.isArray(state.collaborators) ? state.collaborators : [];
+  const travelling=partyMembers.includes(person);
+  if (travelling) blocksBattlePartyChange(state,'leave',person,{source:'menu'});
+  const removed=Array.isArray(state.removedPeople) ? state.removedPeople : [];
+  const wasRemoved=removed.includes(person);
+  const wasPresent=travelling || scenePeople.includes(person) || collaborators.includes(person) || state.encounter===person;
+  if (wasRemoved && !wasPresent) return false;
+  if (travelling) {
+    state.partyMembers=partyMembers.filter(entry=>entry!==person);
+    state.companion=state.partyMembers[0] || null;
+  }
+  if (scenePeople.includes(person)) {
+    state.scenePeople=scenePeople.filter(entry=>entry!==person);
+  }
+  if (collaborators.includes(person)) {
+    state.collaborators=collaborators.filter(entry=>entry!==person);
+  }
+  if (state.encounter===person) state.encounter=null;
+  if (!wasRemoved) state.removedPeople=[...removed,person];
+  return true;
 }
 
 // Model and local actions come from the resolver for the exact staged player turn.

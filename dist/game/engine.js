@@ -220,7 +220,7 @@ function validAffinityCheckpoint(state) {
 
 const CHECKPOINT_ROOTS = new Set([
   'player','home','voyage','career','place','clock','encounter','companion','partyMembers','scenePeople',
-  'collaborators','visited','discovered','items','completed','practice','field','tower','affinityCheckpoint',
+  'collaborators','removedPeople','visited','discovered','items','completed','practice','field','tower','affinityCheckpoint',
 ]);
 
 function validTurnCheckpoints(state) {

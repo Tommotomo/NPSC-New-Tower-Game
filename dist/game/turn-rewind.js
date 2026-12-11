@@ -4,7 +4,7 @@ import {pruneChronicleAfterTurn} from './chapter-memory.js';
 
 const DOMAIN_FIELDS = [
   'player', 'home', 'career', 'place', 'clock', 'encounter', 'companion',
-  'partyMembers', 'scenePeople', 'collaborators', 'visited', 'discovered',
+  'partyMembers', 'scenePeople', 'collaborators', 'removedPeople', 'visited', 'discovered',
   'items', 'completed', 'practice', 'field', 'tower', 'affinityCheckpoint',
 ];
 const ALLOWED_ROOTS = new Set(DOMAIN_FIELDS);
@@ -38,7 +38,7 @@ const isPlain = value => value !== null && typeof value === 'object' && !Array.i
 export function captureTurnDomain(state) {
   const out = {};
   for (const key of DOMAIN_FIELDS) {
-    if (key === 'affinityCheckpoint' && state[key] === undefined) continue;
+    if ((key === 'affinityCheckpoint' || key === 'removedPeople') && state[key] === undefined) continue;
     if (key === 'player' && state.player) {
       out.player = structuredClone(withoutPortraits(state.player));
     } else if (key === 'field' && state.field) {

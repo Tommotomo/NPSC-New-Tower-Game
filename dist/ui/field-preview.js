@@ -7,7 +7,8 @@ import {applyRewindUndoSnapshot, captureRewindUndoSnapshot, rewindToBeforeTurn} 
 import {placeById, PLACES} from '../game/data.js';
 import {getComposerChoices} from '../game/choices.js';
 import {advanceScene, campaignEntry, finishScene, sceneAction} from '../game/reply-turn.js';
-import {changeParty, scenePerson} from '../game/party.js';
+import {changeParty, removeMetPerson, scenePerson} from '../game/party.js';
+import {confirmDialog} from './confirm-dialog.js';
 import {campaignStartView, focusPartyMember, readPartyAction, readPartyStart, selectedCompanionName, syncPartyPicker} from './party-controls.js';
 import {playerEdits} from '../game/player-profile.js';
 import {fieldView, performFieldAction} from '../game/field-kit.js';
@@ -387,6 +388,35 @@ async function onClick(event) {
       renderKit();
       renderNotebook();
       focusPartyMember(kit,name);
+    } catch (error) {
+      errorBox.hidden = false;
+      errorBox.textContent = error.message;
+    }
+    return;
+  }
+  if (act === 'remove-met-person') {
+    const name = button.dataset.name;
+    if (!name || state.pendingReply) return;
+    const slot = state.id;
+    const travelling = Array.isArray(state.partyMembers) && state.partyMembers.includes(name);
+    const ok = await confirmDialog({
+      title: `「${name}」 항목을 만난 사람 목록에서 삭제할까요?`,
+      message: travelling
+        ? '엑스트라나 오류로 추가된 항목을 목록과 현재 동행에서 정리합니다. 기존 일지 기록은 그대로 남습니다.'
+        : '엑스트라나 오류로 추가된 항목을 만난 사람 목록에서 숨깁니다. 기존 일지 기록은 그대로 남습니다.',
+      code: 'BONDS',
+      confirmLabel: '삭제',
+      danger: true,
+      trigger: button,
+    });
+    if (!ok || state.id !== slot || state.pendingReply) return;
+    try {
+      removeMetPerson(state, name);
+      errorBox.hidden = true;
+      renderScene();
+      renderKit();
+      renderNotebook();
+      announcement.textContent = `${name} 항목을 만난 사람 목록에서 삭제했어.`;
     } catch (error) {
       errorBox.hidden = false;
       errorBox.textContent = error.message;

@@ -41,7 +41,7 @@ import {canEnterFloor} from './game/tower-db.js';
 import {seasonalFloorForZone} from './game/expedition.js';
 import {travelExits,visitedTravelRoute} from './game/travel-exits.js';
 import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, updatePlayerProfile} from './game/engine.js';
-import {changeParty, scenePerson} from './game/party.js';
+import {changeParty, removeMetPerson, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
 import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
@@ -1116,6 +1116,9 @@ function paintReplyControls() {
   }
   for (const button of content.querySelectorAll('.presence-person [data-act="presence-confirm"], .presence-person [data-act="party-change"]')) {
     button.disabled = button.hasAttribute('data-presence-locked') || !canAct();
+  }
+  for (const button of document.querySelectorAll('[data-act="remove-met-person"]')) {
+    button.disabled = !canAct();
   }
 }
 
@@ -3785,6 +3788,46 @@ document.addEventListener('click',async event => {
         announce(state.log.at(-1)?.text || '만남과 동행을 갱신했어.');
         const host = playWindows.get('companion');
         if (host && host.dataset.folded !== 'true' && !dialog.open) focusPartyMember(host,name);
+      }
+    } catch (error) {
+      notice(error.message);
+    } finally {
+      changingParty = false;
+      paintReplyControls();
+    }
+    return;
+  }
+  if (action === 'remove-met-person') {
+    if (!canAct()) return;
+    const name = button.dataset.name;
+    if (!name) return;
+    const slot = state.id;
+    const travelling = Array.isArray(state.partyMembers) && state.partyMembers.includes(name);
+    const ok = await confirmDialog({
+      title: `「${name}」 항목을 만난 사람 목록에서 삭제할까요?`,
+      message: travelling
+        ? '엑스트라나 오류로 추가된 항목을 목록과 현재 동행에서 정리합니다. 기존 일지 기록은 그대로 남습니다.'
+        : '엑스트라나 오류로 추가된 항목을 만난 사람 목록에서 숨깁니다. 기존 일지 기록은 그대로 남습니다.',
+      code: 'BONDS',
+      confirmLabel: '삭제',
+      danger: true,
+      trigger: button,
+    });
+    if (!ok || !playing() || state.id !== slot || !canAct()) return;
+    changingParty = true;
+    paintReplyControls();
+    try {
+      const committed = await update(next => {
+        removeMetPerson(next, name);
+      });
+      if (committed) {
+        sfx.play('click');
+        if (bookPerson === name) bookPerson = null;
+        show();
+        showToast('만난 사람', `「${name}」 항목을 목록에서 삭제했습니다.`);
+        announce(`${name} 항목을 만난 사람 목록에서 삭제했어.`);
+        const rail = $('play-status-rail');
+        (rail?.querySelector('[data-act="remove-met-person"]') || rail?.querySelector('[data-act="relation-filter"]'))?.focus({preventScroll:true});
       }
     } catch (error) {
       notice(error.message);
