@@ -26,6 +26,7 @@ test('an older backend falls back once without losing fields or advancing snapsh
     calls.push({name,args});
     if(name==='npsc_list_characters')return {data:[{id:state.id,revision:1,updatedAt:state.updatedAt}]};
     if(name==='npsc_load_character')return {data:structuredClone(state)};
+    if(name==='npsc_character_manifest')return {error:{code:'PGRST202'}};
     if(name==='npsc_patch_character' || name==='npsc_patch_character_v2')return {error:{code:'PGRST202'}};
     if(fail)return {error:{code:'57014'}};
     return {data:{revision:args.p_expected+1,updatedAt:new Date().toISOString()}};
@@ -82,6 +83,7 @@ test('loaded account UI saves do not traverse history and load diagnostics canno
     calls.push({name,args});
     if(name==='npsc_list_characters')return {data:[{id:state.id,revision:1,updatedAt:state.updatedAt}]};
     if(name==='npsc_load_character')return {data:structuredClone(state)};
+    if(name==='npsc_character_manifest')return {error:{code:'PGRST202'}};
     return {data:{revision:args.p_expected+1,updatedAt:new Date().toISOString()}};
   }}},{storage:null,immutableCheckpoints:true,onLoadMetrics(){throw Error('diagnostics failure');}});
   const loaded=await store.select(state.id),entry=loaded.log[0];
@@ -89,6 +91,7 @@ test('loaded account UI saves do not traverse history and load diagnostics canno
   await store.saveUI(loaded,{...loaded.ui,draft:'새 초안'});
   assert.equal(loaded.revision,2);
   assert.equal(calls.at(-1).args.p_ui_only,true);assert.deepEqual(calls.at(-1).args.p_pages,[]);
-  assert.deepEqual(Object.keys(store.loadMetrics).sort(),['restore','rpc','snapshot','source','total']);
+  assert.ok(['restore','rpc','snapshot','source','total','cacheRead','syncRequests','downloadBytes'].every(key=>Object.hasOwn(store.loadMetrics,key)));
+  assert.equal(store.loadMetrics.source,'cloud');
   assert.ok(store.loadMetrics.total>=0);store.close();
 });

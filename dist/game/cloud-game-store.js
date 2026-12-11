@@ -1,6 +1,7 @@
 import {restoreRecord,validateRecord,validateUI} from './engine.js';
 import {exportGameBackup,importGameBackup} from './save-backup.js';
 import {snapshotHead,diffHead} from './cloud-save-delta.js';
+import {createCloudCharacterSync,assembleCloudRecord} from './cloud-character-sync.js';
 
 const PAGE_SIZE=48;
 const summary=state=>({id:state.id,name:state.player.name,place:state.place,turn:state.turn,revision:state.revision,updatedAt:state.updatedAt});
@@ -16,7 +17,7 @@ function cloudError(error) {
 }
 
 // One store belongs to one signed-in account for its entire lifetime.
-export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=()=>{},immutableCheckpoints=false,storage=globalThis.localStorage}={}) {
+export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=()=>{},immutableCheckpoints=false,storage=globalThis.localStorage,cacheFactory,onPreview=()=>{},onLoadProgress=()=>{}}={}) {
   const owner=account.user?.id,client=account.client;
   if (!owner) throw Error('먼저 로그인해 줘.');
   const activeKey='npsc:account:active:'+owner;
@@ -32,6 +33,10 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
     try {result=await client.rpc(name,args);} catch (error) {throw cloudError(error);}
     guard();
     if (result.error) {
+      if (['npsc_character_manifest','npsc_character_parts'].includes(name)) {
+        if (['PGRST202','42883'].includes(result.error.code)) throw Object.assign(Error('기록 동기화 준비 중'),{code:'cloud_sync_missing'});
+        if (result.error.code==='54000') throw Object.assign(Error('기록 조각 나누기'),{code:'cloud_sync_parts_too_large'});
+      }
       if (name==='npsc_patch_character_v2' && result.error.code==='PGRST202') throw Object.assign(Error('세부 변경분 저장 준비 중'),{code:'cloud_patch_v2_missing'});
       if (name==='npsc_patch_character' && result.error.code==='PGRST202') throw Object.assign(Error('변경분 저장 준비 중'),{code:'cloud_patch_missing'});
       throw cloudError(result.error);
@@ -44,13 +49,21 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
     const end=sealed<0 ? Math.floor(state.log.length/PAGE_SIZE) : sealed;
     snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null,head});
   }
+  const sync=createCloudCharacterSync({rpc,guard,scope:JSON.stringify([account.projectUrl || client.supabaseUrl || 'default',owner]),cacheFactory,onPreview,onLoadProgress});
   async function read(id) {
-    const started=now(),data=await rpc('npsc_load_character',{p_id:id}),received=now();
-    if (!data) throw conflict();
-    const state=restoreRecord(data),restored=now();
+    const started=now();let loaded=await sync.read(id),state,restored,received=now();
+    try {state=restoreRecord(assembleCloudRecord(loaded.record));}
+    catch (error) {
+      // A damaged/incompatible mirror is dispensable; retry the authoritative server.
+      if (loaded.metrics.source!=='cache' && loaded.metrics.source!=='delta') throw error;
+      loaded=await sync.read(id,{ignoreCache:true});received=now();
+      state=restoreRecord(assembleCloudRecord(loaded.record));
+    }
+    restored=now();guard();
     remember(state);
     const finished=now();
-    loadMetrics=Object.freeze({source:'cloud',rpc:received-started,restore:restored-received,snapshot:finished-restored,total:finished-started});
+    sync.accept(id,loaded.record);
+    loadMetrics=Object.freeze({...loaded.metrics,restore:restored-received,snapshot:finished-restored,total:finished-started});
     try {onLoadMetrics(loadMetrics);} catch { /* Diagnostics cannot interrupt loading. */ }
     return state;
   }
@@ -87,9 +100,12 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
         p_pages:pages,p_mutation:crypto.randomUUID(),p_lease:leases.get(state.id) || preparedLeases.get(state.id)?.lease || null,p_ui_only:uiOnly};
       const nextHead=uiOnly && old ? {fields:new Map(old.head.fields),checkpoints:old.head.checkpoints} : snapshotHead(state,{immutableCheckpoints});
       if (uiOnly) nextHead.fields.set('ui',JSON.stringify(state.ui));
-      const sendSave=(name,payload,mode)=>{
-        try {onMetrics?.({mode,bytes:new TextEncoder().encode(JSON.stringify(payload)).byteLength});} catch {}
-        return rpc(name,payload);
+      let acknowledged=null;
+      const sendSave=async(name,payload,mode)=>{
+        // Cache exactly the JSON accepted by the server, including omitted undefined fields.
+        const text=JSON.stringify(payload),wire=JSON.parse(text);
+        try {onMetrics?.({mode,bytes:new TextEncoder().encode(text).byteLength});} catch {}
+        const result=await rpc(name,wire);acknowledged={name,payload:wire};return result;
       };
       announce('saving','계정에 저장 중…');
       try {
@@ -122,6 +138,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
           snapshots.set(state.id,{...old,revision:state.revision,head:nextHead});
         } else remember(state,nextHead);
         try {storage?.setItem(activeKey,state.id);} catch {}
+        sync.acknowledge(acknowledged.name,acknowledged.payload,result);
         announce('saved','계정에 저장됨');
       } catch (error) {
         error.recoveryBackup=exportGameBackup(state);
@@ -152,7 +169,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
       const revision=expectedRevision ?? records.get(id)?.revision;
       if (!Number.isSafeInteger(revision)) throw conflict();
       await rpc('npsc_delete_character',{p_id:id,p_expected:revision,p_mutation:crypto.randomUUID()});
-      records.delete(id);snapshots.delete(id);
+      records.delete(id);snapshots.delete(id);void sync.forget(id);
       try {if (storage?.getItem(activeKey)===id) storage.removeItem(activeKey);} catch {}
     },
     async reply(slot,id,work,completedRevision) {
@@ -173,7 +190,8 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
       preparedLeases.delete(slot);
       await rpc('npsc_release_reply',{p_id:slot,p_lease:prepared.lease}).catch(()=>{});
     },
-    close(){closed=true;records.clear();snapshots.clear();leases.clear();preparedLeases.clear();},
+    flushCache:()=>sync.flush(),
+    close(){closed=true;sync.close();records.clear();snapshots.clear();leases.clear();preparedLeases.clear();},
   };
   await store.refresh();return store;
 }

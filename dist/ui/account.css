@@ -13,3 +13,22 @@ html:not([data-visual-theme="d3"]) .account-loading{--d3-gb:#0C0A08;--d3-t1:#EFE
 .app.tower-app .account-google:disabled{cursor:wait;opacity:.7}.account-google-icon{position:relative;display:block;flex:0 0 20px;width:20px;height:20px;overflow:hidden;background:#fff}.account-google-icon img{position:absolute;left:-10px;top:-10px;max-width:none;width:40px;height:40px}
 .account-google-help{font-size:.875rem;color:var(--ink-secondary,var(--field-muted,#aaa69d));margin-top:14px!important}.account-auth .account-feedback:not(:empty){margin-bottom:20px}
 .account-remember{margin:12px 0 20px}.account-remember label{display:flex;align-items:center;gap:10px;min-height:44px;width:fit-content;cursor:pointer;font-size:.9375rem;font-weight:600}.account-remember input[type="checkbox"]{appearance:auto;flex:0 0 18px;width:18px;height:18px;margin:0;padding:0;accent-color:var(--point,var(--field-accent,#85b3d5))}.account-remember p{font-size:.875rem;line-height:1.6;color:var(--ink-secondary,var(--field-muted,#aaa69d));margin:0!important}.account-remember input:focus-visible{outline:2px solid var(--point,var(--field-accent,#85b3d5));outline-offset:3px}
+
+/* A saved scene can be read while the complete history is verified. */
+.account-resume{display:flex;flex-direction:column;max-width:860px;min-height:min(560px,calc(100dvh - 150px));margin-top:clamp(20px,4vh,48px);border:1px solid var(--border-hair,var(--field-line,#49443e));background:var(--bg-panel,var(--field-panel,#24211e));border-radius:4px;overflow:hidden}
+.account-resume-heading{padding:22px clamp(20px,4vw,40px) 18px;border-bottom:1px solid var(--border-hair,var(--field-line,#49443e))}.account-resume-heading h1{margin-bottom:0;font-size:clamp(1.45rem,3vw,1.9rem)}
+html[data-skin="field"] #game .account-resume.scene-refined .stage-prose.account-resume-prose{flex:1;min-height:120px;max-height:calc(100dvh - 330px);overflow:auto;overscroll-behavior:contain;padding:24px clamp(20px,4vw,40px)!important;font-size:var(--scene-font-size,1rem);line-height:1.9;overflow-wrap:anywhere;scrollbar-gutter:stable}
+.account-resume-prose p{white-space:pre-line;margin:0 0 1em}.account-resume-prose .stage-gm-block>p:last-child{margin-bottom:0}.account-resume-prose:focus-visible{outline:2px solid var(--point,var(--field-accent,#85b3d5));outline-offset:-4px}
+.account-resume-footer{padding:15px clamp(20px,4vw,40px) 19px;border-top:1px solid var(--border-hair,var(--field-line,#49443e));color:var(--ink-secondary,var(--field-muted,#aaa69d));font-size:.875rem}.account-resume-footer p{margin:0 0 9px}.account-resume-footer progress{display:block;width:100%;height:3px;border:0;border-radius:0;accent-color:var(--point,var(--field-accent,#85b3d5));opacity:.7}
+html[data-visual-theme="d3"] .account-resume{border-color:var(--d3-pp-border,#B5A78E);background:var(--d3-pp,#F5F0E5);color:var(--d3-pp-ink,#241C17)}
+html[data-visual-theme="d3"] .account-resume-heading,html[data-visual-theme="d3"] .account-resume-footer{border-color:var(--d3-pp-border,#B5A78E)}
+html[data-visual-theme="d3"] .account-resume .account-kicker{color:var(--d3-em-ink,#8D3D18)}
+html[data-visual-theme="d3"] .account-resume-footer{color:#625445}
+@media(max-width:600px){.account-resume{width:calc(100% - 24px);margin-top:16px}html[data-skin="field"] #game .account-resume.scene-refined .stage-prose.account-resume-prose{max-height:calc(100dvh - 290px);padding:20px!important}.account-resume-heading{padding:20px}.account-resume-footer{padding:14px 20px 18px}}
+
+html[data-skin="field"][data-visual-theme="d3"] #game .account-resume.scene-refined .stage-player-line{background:transparent!important;border:0!important;border-left:2px solid var(--d3-em-pp,#A7491C)!important;padding:4px 0 4px 14px;color:var(--d3-pp-ink,#241C17)}
+html[data-skin="field"][data-visual-theme="d3"] #game .account-resume.scene-refined .stage-player-line p{color:var(--d3-pp-ink,#241C17)!important}
+html[data-skin="field"][data-visual-theme="d3"] #game .account-resume.scene-refined .stage-player-head{color:var(--d3-em-ink,#8D3D18)!important}
+.account-resume-footer progress::-webkit-progress-bar{background:var(--border-hair,var(--field-line,#49443e))}.account-resume-footer progress::-webkit-progress-value{background:var(--d3-em-pp,var(--point,var(--field-accent,#85b3d5)))}.account-resume-footer progress::-moz-progress-bar{background:var(--d3-em-pp,var(--point,var(--field-accent,#85b3d5)))}
+
+html[data-skin="field"][data-visual-theme="d3"] #game .account-resume.scene-refined .stage-player-head strong{color:var(--d3-em-ink,#8D3D18)!important}

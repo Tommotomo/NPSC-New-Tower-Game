@@ -33,7 +33,7 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
     ? {code:callbackValue('error')==='access_denied' ? 'access_denied' : callbackValue('error_code') || callbackValue('error') || 'callback_error'} : null;
   const fetchAccount=(input,init={})=>{
     const url=new URL(typeof input==='string' ? input : input.url || input.href);
-    const fullRecord=url.origin===settings.url && ['/rest/v1/rpc/npsc_save_character','/rest/v1/rpc/npsc_patch_character','/rest/v1/rpc/npsc_patch_character_v2','/rest/v1/rpc/npsc_load_character'].includes(url.pathname);
+    const fullRecord=url.origin===settings.url && ['/rest/v1/rpc/npsc_save_character','/rest/v1/rpc/npsc_patch_character','/rest/v1/rpc/npsc_patch_character_v2','/rest/v1/rpc/npsc_load_character','/rest/v1/rpc/npsc_character_manifest','/rest/v1/rpc/npsc_character_parts'].includes(url.pathname);
     // Allow upload/download time in addition to the database's 60-second budget.
     const deadline=AbortSignal.timeout(fullRecord ? 120000 : 30000);
     const callerSignal=init.signal || input.signal;
@@ -66,7 +66,7 @@ export function createAccountClient(config,{factory=createClient,onChange=()=>{}
     return value.data;
   }
   return {
-    client,get user(){return user;},get rememberLogin(){return sessionStorage.rememberLogin;},
+    client,projectUrl:settings.url,get user(){return user;},get rememberLogin(){return sessionStorage.rememberLogin;},
     async setRememberLogin(value) {await client.auth.initialize();sessionStorage.setRememberLogin(value);},
     async initialize() {
       const initialized=await client.auth.initialize();

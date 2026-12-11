@@ -278,10 +278,13 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
 
 function loadTimingDetails(metrics) {
   if (!metrics || !Number.isFinite(metrics.total)) return '';
-  const labels={rpc:'서버 응답·다운로드·해석',read:'기기 기록 읽기',assemble:'기록 조립',restore:'기록 복원·검증',snapshot:'저장 준비',total:'전체'};
+  const labels={cacheRead:'보관된 기록 읽기',preview:'최근 장면 표시',rpc:'서버 응답·다운로드·해석',read:'기기 기록 읽기',assemble:'기록 조립',restore:'기록 복원·검증',snapshot:'저장 준비',total:'전체'};
   const rows=Object.entries(labels).filter(([key])=>Number.isFinite(metrics[key]) && metrics[key]>=0)
     .map(([key,label])=>`<div><dt>${label}</dt><dd>${Math.round(metrics[key]).toLocaleString('ko-KR')} ms</dd></div>`).join('');
-  return `<details class="settings-card"><summary>최근 불러오기 시간</summary><p>${metrics.source==='cloud' ? '계정' : '이 기기'}에서 마지막으로 기록을 불러온 시간이에요.</p><dl>${rows}</dl></details>`;
+  const source={cloud:'계정에서 전체 기록을 불러왔어요.',delta:'이 기기의 기록에 계정의 새 내용을 이어 붙였어요.',cache:'이 기기의 기록이 최신인지 확인한 뒤 열었어요.',local:'이 기기에서 기록을 불러왔어요.'}[metrics.source] || '마지막으로 기록을 불러온 시간이에요.';
+  const count=Number.isFinite(metrics.syncRequests) && metrics.syncRequests>=0 ? `<div><dt>기록 연결 요청</dt><dd>${Math.round(metrics.syncRequests).toLocaleString('ko-KR')}회</dd></div>` : '';
+  const bytes=Number.isFinite(metrics.downloadBytes) && metrics.downloadBytes>=0 ? `<div><dt>받은 기록 크기 (압축 전)</dt><dd>${Math.round(metrics.downloadBytes).toLocaleString('ko-KR')} 바이트</dd></div>` : '';
+  return `<details class="settings-card"><summary>최근 불러오기 시간</summary><p>${source}</p><dl>${rows}${count}${bytes}</dl></details>`;
 }
 
 export function gameSettingsView({state,loadMetrics=null,records=[],account=null,requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {

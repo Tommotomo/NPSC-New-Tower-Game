@@ -18,7 +18,29 @@ export function accountSettingsView({user,status,rememberLogin=true,busy=false}=
     <div class="settings-actions">${action('최신 기록 확인','refresh','',true,busy)}${action('이 기기의 캐릭터 가져오기','open','',true,busy)}${action('로그아웃','logout','',true,busy)}</div>
   </section>`;
 }
-export function accountView({user=null,busy=false,resuming=false,rememberLogin=true,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
+// Render the current scene without deriving gameplay from an incomplete save.
+function resumeScene({head,log},progress) {
+  const entries=log.filter(entry=>entry && !entry.answerDeleted && typeof entry.text==='string' && entry.text.trim() && ['gm','player','companion'].includes(entry.role));
+  const latest=entries.findLastIndex(entry=>entry.role==='gm');
+  let first=latest<0 ? Math.max(0,entries.length-1) : latest;
+  if (first>0 && entries[first-1].role==='player' && entries[first-1].turn===entries[first].turn) first--;
+  const scene=entries.slice(first);
+  const paragraphs=text=>text.trim().split(/\n\s*\n/u).map(paragraph=>`<p>${h(paragraph)}</p>`).join('');
+  const body=scene.map(entry=>{
+    const prose=paragraphs(entry.text);
+    if (entry.role==='player') return `<div class="stage-player-line"><div class="stage-player-head"><strong>${h(head.player?.name || '등반자')}</strong></div>${prose}</div>`;
+    if (entry.role==='companion') return `<div class="stage-companion-entry"><blockquote>${typeof entry.speaker==='string' ? `<span>${h(entry.speaker)}</span>` : ''}${prose}</blockquote></div>`;
+    return `<div class="stage-gm-entry"><div class="stage-gm-block">${prose}</div></div>`;
+  }).join('');
+  const value=Number.isFinite(progress?.completed) && Number.isFinite(progress?.total) && progress.total>0
+    ? ` value="${Math.max(0,Math.min(1,progress.completed/progress.total))}"` : '';
+  return `<section class="account-page account-resume scene-refined" aria-labelledby="account-title" aria-describedby="account-resume-status">
+    <header class="account-resume-heading"><p class="account-kicker">${h(head.player?.name || '나의 등반자')}</p><h1 id="account-title">${h(placeName(head.place) || '마지막 장면')}</h1></header>
+    <div class="stage-prose account-resume-prose" tabindex="0" aria-label="마지막 장면">${body || '<p>마지막으로 머물렀던 장면을 불러오고 있어요.</p>'}</div>
+    <footer class="account-resume-footer"><p id="account-resume-status" role="status">지난 기록을 연결하고 있어요.</p><progress data-account-load-progress max="1"${value} aria-label="지난 기록 연결"></progress></footer>
+  </section>`;
+}
+export function accountView({user=null,busy=false,resuming=false,resumePreview=null,loadProgress=null,rememberLogin=true,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
   const feedback=`<div class="account-feedback" aria-live="polite">${error ? `<p role="alert" class="account-error">${h(error)}</p>` : ''}${message ? `<p>${h(message)}</p>` : ''}</div>`;
   if (!user) {
     return `<section class="account-page account-auth" aria-labelledby="account-title">
@@ -30,6 +52,7 @@ export function accountView({user=null,busy=false,resuming=false,rememberLogin=t
       <p class="account-footnote">이 기기에 있던 캐릭터는 로그인 후 가져올 수 있어요.</p>
     </section>`;
   }
+  if (resuming && resumePreview) return resumeScene(resumePreview,loadProgress);
   if (resuming) return `<section class="d3-chapter is-town account-loading" role="status" aria-labelledby="account-title" aria-describedby="account-title-description" aria-busy="true">
     ${chapterContent({zone:'모험의 기록',description:'마지막으로 머물렀던 장면과 기록을 불러오고 있어요.',titleId:'account-title'})}
   </section>`;
