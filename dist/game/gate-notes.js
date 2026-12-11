@@ -1219,7 +1219,7 @@ export function setPorchTea(state, itemId, slot=null) {
   return {ok:true, message:`${PORCH_TRAY_SLOTS[i].label}에 ${josa(name,'을','를')} 올렸다 (${tea.tray[i].qty}/${PORCH_TRAY_MAX}).`};
 }
 
-// 장식 네 종류: 각각 지정된 자리에서 켜고 끈다.
+// 장식 여덟 종류: 네 자리 중 같은 자리의 장식은 교체하고, 다시 누르면 치운다.
 export function setPorchDeco(state, slotId, propId) {
   guardGate(state);
   const g=ensureGate(state);
