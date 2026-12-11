@@ -2,6 +2,7 @@ import {growingCurve,MAX_LEVEL,xpToNextLevel} from './level-xp.js';
 import {STAT_FIELDS} from './stat-fields.js';
 import {NPC_GROWTH_PROFILES,npcGrowthProfile} from './npc-growth-data.js';
 import {companionGrowthBonus,companionGrowthPlan} from './companion-growth.js';
+import {companionEquipmentBonuses} from './gear-stats.js';
 
 export const NPC_GROWTH_VERSION = 1;
 export const NPC_TRAINING_EVIDENCE = 3;
@@ -71,11 +72,20 @@ export function npcProgress(state,name) {
   return {...memberProgress(name,memberFor(state,name),{legacy:state?.legacyCompanionGrowth===true}),training:npcTrainingReadiness(state,name)};
 }
 
-// 늘어난 능력치에서 나오는 전투 성능. 예전 대기 교환 검증 중이면 성장 몫이 없다.
+// 늘어난 능력치(성장 + 장착 장비)에서 나오는 전투 성능. 예전 대기 교환 검증 중이면 성장·장비 몫이 없다.
 export function npcGrowthPower(state,name) {
   if (state?.legacyCompanionGrowth===true) return companionGrowthBonus(null);
   const progress=npcProgress(state,name);
-  return companionGrowthBonus(name,progress?.stats,progress?.baseStats);
+  const equip=companionEquipmentBonuses(state,name);
+  return companionGrowthBonus(name,progress?.stats,progress?.baseStats,equip);
+}
+
+export function npcEffectiveStats(state,name) {
+  const base=state?.career?.npcGrowth ? npcProgress(state,name)?.stats : npcGrowthProfile(name).stats;
+  const equip=companionEquipmentBonuses(state,name);
+  const stats={};
+  for (const key of statKeys) stats[key]=(base?.[key] ?? 10)+(equip[key] || 0);
+  return {stats,base:{...(base || {})},equip};
 }
 
 // Reads never create a ledger. Calls from portraits or prompts cannot award XP.

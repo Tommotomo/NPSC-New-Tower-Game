@@ -658,6 +658,7 @@ html[data-theme="day"] .expedition-action-pad {
 .prc-rhead { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .prc-rhead b { font-size: 15px; letter-spacing: -.01em; color: var(--ink-primary); }
 .prc-speed { margin-left: auto; font-size: 9px; color: var(--ink-muted); letter-spacing: .06em; }
+.prc-gear { display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--expedition-accent); color: var(--expedition-accent); font-size: 9.5px; white-space: nowrap; }
 .prc-rhead { justify-content: flex-start; align-items: center; }
 .prc-creset { flex: none; width: 20px; height: 20px; padding: 0; border: 1px solid var(--border-hair); background: transparent; color: var(--ink-muted); cursor: pointer; font-size: 12px; line-height: 1; }
 .prc-creset:hover { color: var(--ink-primary); border-color: var(--border-strong); }

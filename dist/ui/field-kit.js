@@ -732,15 +732,19 @@ function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs, fuse
 
 function bagSlot(item, selectedItemId, equippedIds, hasInjured = false) {
   const isEquipped = equippedIds.has(item.id);
+  const companionWearers = (item.equippedHolders || []).map(entry => entry.owner).filter(Boolean);
+  const isCompanionWorn = !isEquipped && companionWearers.length > 0;
   const canUseNow = Boolean((item.action === 'use' && !item.blocked) || (hasInjured && item.companionHeal > 0));
   const isSelected = selectedItemId === item.id;
   const enhTag = item.enhancement ? ` +${item.enhancement.level}` : '';
-  const label = `${item.name}${enhTag} (${item.category} · ${item.subcategory}, ${item.quantity}개${isEquipped ? ', 장착 중' : ''})`;
+  const wearNote = isEquipped ? ', 장착 중' : isCompanionWorn ? `, ${[...new Set(companionWearers)].join('·')} 장착 중` : '';
+  const label = `${item.name}${enhTag} (${item.category} · ${item.subcategory}, ${item.quantity}개${wearNote})`;
   return '<button type="button" class="kit-bag-slot" data-act="kit-item" data-id="' + h(item.id) +
     '" data-cat-id="' + h(item.categoryId) + '" data-cat-tone="' + h(item.categoryTone) +
     '" aria-pressed="' + isSelected + '" aria-label="' + h(label) +
-    '" title="' + h(`${item.name}${enhTag} — ${item.category} · ${item.subcategory}`) + '">' +
+    '" title="' + h(`${item.name}${enhTag} — ${item.category} · ${item.subcategory}${wearNote}`) + '">' +
     (isEquipped ? '<span class="kit-slot-eq dossier-mono" aria-hidden="true">E</span>'
+      : isCompanionWorn ? '<span class="kit-slot-eq is-ally dossier-mono" aria-hidden="true">동료</span>'
       : canUseNow ? '<span class="kit-slot-dot" aria-hidden="true"></span>' : '') +
     (item.enhancement ? '<span class="kit-slot-enh dossier-mono" aria-hidden="true">+' + h(item.enhancement.level) + '</span>' : '') +
     pixel(item.icon, 'kit-slot-art') +

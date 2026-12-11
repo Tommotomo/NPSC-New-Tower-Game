@@ -45,28 +45,68 @@ export function companionGrowthPlan(name) {
 }
 
 const NEUTRAL=Object.freeze({damagePct:100,healPct:100,pct:0,rally:0,gaugePct:100,hp:0,
-  growth:Object.freeze({attack:0,WIS:0,VIT:0,role:0})});
+  flatDamage:0,flatHeal:0,armor:0,hasGrowth:false,hasEquip:false,
+  growth:Object.freeze({attack:0,WIS:0,VIT:0,role:0}),
+  equip:Object.freeze({attack:0,otherOff:0,WIS:0,VIT:0,role:0,DEX:0,LUK:0})});
 
-// 늘어난 능력치를 전투 성능으로 바꾼다. 값은 모두 정수(백분율·점)로 둔다.
-export function companionGrowthBonus(name,stats,baseStats) {
+// 늘어난 능력치(성장 + 장착 장비)를 전투 성능으로 바꾼다. 값은 모두 정수(백분율·점)로 둔다.
+export function companionGrowthBonus(name,stats,baseStats,equipStats=null) {
   const plan=companionGrowthPlan(name);
-  if (!plan || !stats || !baseStats) return NEUTRAL;
-  const gain=key=>Math.min(GROWTH_CAP,Math.max(0,(stats[key]??0)-(baseStats[key]??0)));
+  if (!plan) return NEUTRAL;
+  const eq=key=>Math.max(0,Math.floor(Number(equipStats?.[key]) || 0));
+  const hasStats=Boolean(stats && baseStats);
+  const gain=key=>hasStats ? Math.min(GROWTH_CAP,Math.max(0,(stats[key]??0)-(baseStats[key]??0))) : 0;
   const growth={attack:gain(plan.attack),WIS:gain('WIS'),VIT:gain('VIT'),role:gain(plan.roleStat)};
-  return {damagePct:100+2*growth.attack,healPct:100+2*growth.WIS,pct:Math.floor(growth.role/2),
-    rally:growth.role/100,gaugePct:100+2*growth.role,hp:3*growth.VIT,growth};
+  const equipOtherOff=['STR','DEX','INT'].filter(k=>k!==plan.attack).reduce((sum,k)=>sum+eq(k),0);
+  const equip={attack:eq(plan.attack),otherOff:equipOtherOff,WIS:eq('WIS'),VIT:eq('VIT'),role:eq(plan.roleStat),DEX:eq('DEX'),LUK:eq('LUK')};
+  const hasEquip=Object.values(equip).some(v=>v>0);
+  const hasGrowth=Object.values(growth).some(v=>v>0);
+  if (!hasStats && !hasEquip) return NEUTRAL;
+  const totalAttack=growth.attack+equip.attack;
+  const totalWIS=growth.WIS+equip.WIS;
+  const totalVIT=growth.VIT+equip.VIT;
+  const totalRole=growth.role+equip.role;
+  return {
+    damagePct:100+2*totalAttack,
+    healPct:100+2*totalWIS,
+    pct:Math.floor(totalRole/2),
+    rally:totalRole/100,
+    gaugePct:100+2*totalRole,
+    hp:3*totalVIT,
+    flatDamage:equip.attack+Math.floor(equip.otherOff/2),
+    flatHeal:Math.floor(equip.WIS/2),
+    armor:Math.ceil(equip.VIT/2),
+    hasGrowth,
+    hasEquip,
+    growth,
+    equip,
+  };
 }
 
 export const scalePct=(value,pct)=>pct===100 ? value : value*pct/100;
 
-// 동료 기술 칸 설명 뒤에 붙는 성장 몫 한 줄.
+function sourceTag(hasGrowth,hasEquip) {
+  return hasGrowth && hasEquip ? '성장·장비' : hasEquip ? '장비' : '성장';
+}
+
+// 동료 기술 칸 설명 뒤에 붙는 성장·장비 몫 한 줄.
 export function growthNote(effect,bonus,slot) {
   if (!bonus) return '';
   const dmg=bonus.damagePct-100,heal=bonus.healPct-100;
-  if (slot==='attack' || ['damage','bomb','dot'].includes(effect?.type)) return dmg ? '성장 · 피해 +'+dmg+'%' : '';
-  if (['heal','react','regen'].includes(effect?.type)) return heal ? '성장 · 회복 +'+heal+'%' : '';
-  if (['guard','shield','buff'].includes(effect?.type) || effect?.type==='status' && effect.pct) return bonus.pct ? '성장 · 효과 +'+bonus.pct+'%p' : '';
-  if (effect?.type==='rally') return bonus.rally ? '성장 · 배율 +'+bonus.rally.toFixed(2) : '';
-  if (effect?.type==='gauge') return bonus.gaugePct>100 ? '성장 · 게이지 +'+(bonus.gaugePct-100)+'%' : '';
+  const flatDmg=bonus.flatDamage || 0,flatHeal=bonus.flatHeal || 0;
+  const g=bonus.growth || {},e=bonus.equip || {};
+  if (slot==='attack' || ['damage','bomb','dot'].includes(effect?.type)) {
+    const bits=[dmg ? '피해 +'+dmg+'%' : '',flatDmg ? '직접 +'+flatDmg : ''].filter(Boolean);
+    return bits.length ? sourceTag(g.attack>0,e.attack>0 || e.otherOff>0)+' · '+bits.join(' · ') : '';
+  }
+  if (['heal','react','regen'].includes(effect?.type)) {
+    const bits=[heal ? '회복 +'+heal+'%' : '',flatHeal ? '+'+flatHeal : ''].filter(Boolean);
+    return bits.length ? sourceTag(g.WIS>0,e.WIS>0)+' · '+bits.join(' ') : '';
+  }
+  if (['guard','shield','buff'].includes(effect?.type) || effect?.type==='status' && effect.pct) {
+    return bonus.pct ? sourceTag(g.role>0,e.role>0)+' · 효과 +'+bonus.pct+'%p' : '';
+  }
+  if (effect?.type==='rally') return bonus.rally ? sourceTag(g.role>0,e.role>0)+' · 배율 +'+bonus.rally.toFixed(2) : '';
+  if (effect?.type==='gauge') return bonus.gaugePct>100 ? sourceTag(g.role>0,e.role>0)+' · 게이지 +'+(bonus.gaugePct-100)+'%' : '';
   return '';
 }

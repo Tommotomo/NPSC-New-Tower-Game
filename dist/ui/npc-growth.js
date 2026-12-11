@@ -1,10 +1,10 @@
 import {escapeHTML as h,actionButton,renderDisclosure} from './shared.js';
 import {travellingParty} from '../game/party.js';
-import {npcProgress} from '../game/npc-progression.js';
+import {npcEffectiveStats,npcGrowthPower,npcProgress} from '../game/npc-progression.js';
+import {companionCombatEffectSummary} from '../game/companion-equipment.js';
 import {npcActivityContext,npcGrowthActions,npcTrainingRequirements} from '../game/npc-activities.js';
 import {STAT_FIELDS} from '../game/stat-fields.js';
 import {GROWTH_CAP,companionGrowthPlan} from '../game/companion-growth.js';
-import {npcGrowthPower} from '../game/npc-progression.js';
 
 const row=(label,value)=>'<div><dt>'+h(label)+'</dt><dd>'+h(value)+'</dd></div>';
 
@@ -15,15 +15,19 @@ export function npcGrowthPanel(state,name) {
   const {ready,profile,requirements}=npcTrainingRequirements(state,name);
   const activity=npcActivityContext(state,name);
   const actions=npcGrowthActions(state).filter(action=>action.npcActivity?.kind==='training' && action.people.includes(name));
-  const stats=STAT_FIELDS.map(({key,label})=>label+' '+progress.stats[key]).join(' · ');
+  const eff=npcEffectiveStats(state,name);
+  const gearSummary=companionCombatEffectSummary(state,name);
+  const stats=STAT_FIELDS.map(({key,label})=>label+' '+eff.stats[key]+(eff.equip[key]>0 ? ' (+'+eff.equip[key]+')' : '')).join(' · ');
   const plan=companionGrowthPlan(name),power=npcGrowthPower(state,name);
   const label=key=>STAT_FIELDS.find(field=>field.key===key)?.label || key;
   const gained=STAT_FIELDS.map(({key,label})=>progress.stats[key]>progress.baseStats[key] ? label+' +'+(progress.stats[key]-progress.baseStats[key]) : '').filter(Boolean).join(' · ');
-  const effects=[power.damagePct>100 ? '피해 +'+(power.damagePct-100)+'%' : '',power.healPct>100 ? '회복 +'+(power.healPct-100)+'%' : '',
-    power.pct ? '효과 +'+power.pct+'%p' : '',power.hp ? '최대 HP +'+power.hp : ''].filter(Boolean).join(' · ');
+  const effects=[power.damagePct>100 ? '피해 +'+(power.damagePct-100)+'%'+(power.flatDamage ? ' (직접 +'+power.flatDamage+')' : '') : (power.flatDamage ? '피해 직접 +'+power.flatDamage : ''),
+    power.healPct>100 ? '회복 +'+(power.healPct-100)+'%'+(power.flatHeal ? ' (+'+power.flatHeal+')' : '') : '',
+    power.pct ? '효과 +'+power.pct+'%p' : '',power.hp ? '최대 HP +'+power.hp : '',power.armor ? '피격 방어 +'+power.armor : ''].filter(Boolean).join(' · ');
   const planRows=plan ? row('자동 투자',plan.roleLabel+' · '+label(plan.roleStat)+' 중심 · '+plan.order.map(label).join(' → '))+
-    row('투자 결과',(gained || '아직 없음')+(effects ? ' → '+effects : ''))+
-    row('성장 규칙','오른 1점마다 '+label(plan.attack)+' 피해 +2% · '+label('WIS')+' 회복 +2% · '+label('VIT')+' 최대 HP +3 · '+label(plan.roleStat)+' 기술 효과 +0.5%p (각 '+GROWTH_CAP+'점까지)') : '';
+    row('투자·장비 결과',(gained || (gearSummary.statSummary ? '장비 보정' : '아직 없음'))+(effects ? ' → '+effects : ''))+
+    (gearSummary.statSummary ? row('장착 장비 보정',gearSummary.statSummary+(gearSummary.effectsSummary ? ' → '+gearSummary.effectsSummary : '')) : '')+
+    row('성장 규칙','오른 1점마다 '+label(plan.attack)+' 피해 +2% · '+label('WIS')+' 회복 +2% · '+label('VIT')+' 최대 HP +3 · '+label(plan.roleStat)+' 기술 효과 +0.5%p (성장 각 '+GROWTH_CAP+'점까지 · 장비 능력치 별도 합산)') : '';
   const buttons=actions.map(action=>actionButton(action.label,'discover-city','','tower-btn secondary',
     'data-id="'+h(action.id)+'" data-turn="'+h(state.turn)+'"'+(state.pendingReply ? ' disabled' : ''))).join('');
   const reason=progress.lastGrowth?.reason || '아직 확인된 성장 활동이 없어.';

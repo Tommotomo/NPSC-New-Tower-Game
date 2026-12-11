@@ -1,3 +1,4 @@
+import {pruneExcessEquipped} from './equipment.js';
 import {guildRouteCovers} from './guild-route.js';
 import {MANA_RECOVERY_VERSION,manaRecovery,usesManaRecoverySlots} from './mana-recovery.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
@@ -10,7 +11,7 @@ import {spendJobPreparation} from './job-preparation.js';
 import {travellingParty} from './party.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {changeCompanionHp,clampCompanionHealth,companionHealth,restCompanions,sameCompanionHealth} from './party-health.js';
-import {npcGrowthBonus,npcStatCombatBonus,awardNpcXp} from './npc-progression.js';
+import {npcGrowthBonus,npcGrowthPower,npcStatCombatBonus,awardNpcXp} from './npc-progression.js';
 import {COMPANION_GROWTH_VERSION} from './companion-growth.js';
 import {worldTime,worldWeather} from './world-clock.js';
 import {getJobView,weaponEffectSlot} from './job-system.js';
@@ -130,7 +131,8 @@ export function applyCombatRetreat(state,tactic) {
 
 export function partyCombatSupport(state) {
   const perks=partyAffinityPerks(state);
-  let assistGrowth=0,guardGrowth=0;
+  const roundMode=usesRoundCombat(state);
+  let assistGrowth=0,guardGrowth=0,equipAssistTotal=0,equipGuardTotal=0;
   const details=perks.members.map(m=>{
     const growth=m.active ? npcGrowthBonus(state,m.name) : 0;
     const statBonus=m.active ? npcStatCombatBonus(state,m.name) : {assist:0,guard:0};
@@ -139,18 +141,25 @@ export function partyCombatSupport(state) {
     const assist=Math.min(growth+statBonus.assist,10-assistGrowth);
     const guard=Math.min(growth+statBonus.guard,6-guardGrowth);
     assistGrowth+=assist;guardGrowth+=guard;
+    // 라운드 전투(v5)는 동료 본인이 직접 공격·방어할 때 장비 스펙을 반영하고,
+    // 구 전술·레거시 전투에서는 파티 지원(협공·엄호) 수치에 동료 장비 몫을 합산한다.
+    const eqPower=!roundMode && m.active ? npcGrowthPower(state,m.name) : null;
+    const eqAssist=eqPower ? Math.min(8,eqPower.flatDamage || 0) : 0;
+    const eqGuard=eqPower ? Math.min(5,eqPower.armor || 0) : 0;
+    equipAssistTotal+=eqAssist;equipGuardTotal+=eqGuard;
     return {
       name:m.name,hp:m.hp,maximum:m.maxHp,score:m.rawScore,stage:m.stage,isRomantic:m.isRomantic,
-      assist:m.active ? m.assist+assist : 0,guard:m.active ? m.guard+guard : 0,active:m.active,
+      assist:m.active ? m.assist+assist+eqAssist : 0,guard:m.active ? m.guard+guard+eqGuard : 0,active:m.active,
       ...(assist || guard ? {growthAssist:assist,growthGuard:guard} : {}),
+      ...(eqAssist || eqGuard ? {equipAssist:eqAssist,equipGuard:eqGuard} : {}),
     };
   });
   const directive=selectedCombatDirective(state);
   const commanded=directive&&!directive.blocked?details.find(row=>row.name===directive.name):null;
   const activeDetails=details.map(row=>row===commanded?{...row,assist:0,guard:0,commanded:true}:row);
   return {
-    assistDamage:Math.max(0,perks.assistDamage+assistGrowth-(commanded?.assist||0)),
-    guard:Math.max(0,perks.guard+guardGrowth-(commanded?.guard||0)),
+    assistDamage:Math.max(0,perks.assistDamage+assistGrowth+equipAssistTotal-(commanded?.assist||0)),
+    guard:Math.max(0,perks.guard+guardGrowth+equipGuardTotal-(commanded?.guard||0)),
     attackers:activeDetails.filter(member=>member.active && member.assist>0),
     defenders:activeDetails.filter(member=>member.active && member.guard>0),
     downed:perks.downed,
@@ -985,7 +994,8 @@ export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=fals
         const owned=s.field.dynamicItems?.find(entry=>entry.id===id);
         if(!(owned?.quantity>0)) throw Error('회복 물품이 부족합니다.');
         s.field.dynamicItems=s.field.dynamicItems.flatMap(entry=>entry.id!==id?[entry]:entry.quantity>1?[{...entry,quantity:entry.quantity-1}]:[]);
-        if(owned.quantity===1) for(const [slot,equipped] of Object.entries(s.field.equipped||{})) if(equipped===id) s.field.equipped[slot]=null;
+        pruneExcessEquipped(s,id,owned.quantity-1);
+        clampCompanionHealth(s);
       } else {
         if(!(s.items[id]>0)) throw Error('회복 물품이 부족합니다.');s.items[id]--;
       }

@@ -279,7 +279,7 @@ function computeStatusData(state) {
       })),
     },
     ...peopleRecord(state,field,log), relationships:sheet.relationships || null,
-    equipment:field.equipment, fieldRevision:field.revision, skills:sheet.skills || null,
+    equipment:field.equipment, companionEquipment:field.companionEquipment, fieldRevision:field.revision, skills:sheet.skills || null,
     abilityDetails:extraFields(['abilityDetail','limits']),
     inventory:field.bag.map(item => ({
       id:item.id, name:item.name, category:item.category, categoryId:item.categoryId,

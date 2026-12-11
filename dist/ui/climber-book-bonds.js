@@ -59,6 +59,14 @@ function mateCard(state, model, name, actions, selected) {
   // 함께 걷는 동안 받는 혜택을 한 줄로.
   const perks = slices(affinityReading(model.affinities.get(name), {showNext: true, travelling: true, alive: !down}));
   const perkLine = perks.nodes ? perks.nodes('.affinity-perk-chip').map(node => plainText(node.textContent.trim())).join(' · ') : '';
+  const gearEntry = (model.companionEquipment || []).find(entry => entry.name === name) || null;
+  const gearTag = gearEntry
+    ? (gearEntry.canEquip
+      ? `<span class="cb-mate-gear dossier-mono" title="${h(name)} 착용 장비 ${gearEntry.equippedCount}/${gearEntry.slots.length}">장비 ${h(gearEntry.equippedCount)}/${h(gearEntry.slots.length)}</span>`
+      : gearEntry.equippedCount > 0
+        ? `<span class="cb-mate-gear is-muted dossier-mono" title="${h(gearEntry.reason)}">장비 ${h(gearEntry.equippedCount)}</span>`
+        : `<span class="cb-mate-gear is-muted dossier-mono" title="${h(gearEntry.reason)}">장비 60+</span>`)
+    : '';
   return `<article class="cb-mate${selected ? ' is-selected' : ''}" data-party-member="${h(name)}">
     <button type="button" class="cb-mate-face" data-act="book-person" data-id="${h(name)}" aria-pressed="${selected}" aria-label="${h(name)} 인물 기록 ${selected ? '접기' : '보기'}">
       ${npcPortrait(name, state, {size: 'm'})}
@@ -66,7 +74,7 @@ function mateCard(state, model, name, actions, selected) {
       <span class="cb-mate-name"><b>${h(name)}</b>${health ? `<small>${down ? '전투 불능' : `체력 ${h(health.current)} / ${h(health.maximum)}`}</small>` : ''}</span>
     </button>
     <div class="cb-mate-body">
-      ${trust ? `<p class="cb-mate-trust"><small>${trust.label}</small><b>${h(trust.value)}</b><i> / 100</i>${trust.stage ? `<em>${h(trust.stage)}</em>` : ''}</p><span class="cb-bar"><i style="width:${pct}%"></i></span>` : '<p class="cb-mate-trust"><small>아직 쌓인 신뢰 기록이 없다</small></p>'}
+      ${trust ? `<p class="cb-mate-trust"><small>${trust.label}</small><b>${h(trust.value)}</b><i> / 100</i>${trust.stage ? `<em>${h(trust.stage)}</em>` : ''}${gearTag}</p><span class="cb-bar"><i style="width:${pct}%"></i></span>` : `<p class="cb-mate-trust"><small>아직 쌓인 신뢰 기록이 없다</small>${gearTag}</p>`}
       ${perkLine ? `<p class="cb-mate-perks">${h(perkLine)}</p>` : ''}
       <div class="cb-mate-acts">${actions}</div>
     </div>

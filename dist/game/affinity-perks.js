@@ -70,8 +70,8 @@ export const AFFINITY_PERK_TIERS = Object.freeze([
     shopBuyDiscountRate: 0.10,
     shopSellBonusRate: 0.10,
     innDiscount: 1,
-    shortLabel: '협공 +3 · 제작 추가(1일 1회) · 상점 -10%/매각 +10% · 강화 -20%',
-    summary: '전투 협공 +3 · 방어 엄호 +2 · 소모품·식료품 제작 1일 1회 추가 산출(×2) · 상점 구매 10% 할인 · 매각 +10% · 강화 공임 20% 할인 · 여관 1동화 할인',
+    shortLabel: '협공 +3 · 장비 장착 해금 · 제작 추가(1일 1회) · 상점 -10%/매각 +10% · 강화 -20%',
+    summary: '전투 협공 +3 · 방어 엄호 +2 · 고정 동료 5파츠 장비 장착 해금 · 소모품·식료품 제작 1일 1회 추가 산출(×2) · 상점 구매 10% 할인 · 매각 +10% · 강화 공임 20% 할인 · 여관 1동화 할인',
   }),
   Object.freeze({
     id: 'best_friend',
@@ -111,7 +111,7 @@ export const TRUST_PERK_TIERS=Object.freeze([
   {...AFFINITY_PERK_TIERS[1],stage:'신뢰 30'},
   {...AFFINITY_PERK_TIERS[2],id:'trust60',stage:'신뢰 60',assist:5,guard:3,combatSkillMpDiscount:1,
     companionHealBonusRate:0.25,innDiscount:2,innMorningFocus:true,
-    summary:'협공 +5 · 방어 +3 · 스킬 MP -1 · 치료 +25% · 제작 추가 1일 1회 · 상점 -10%/매각 +10% · 강화 -20% · 여관 -2닢+집중'},
+    summary:'협공 +5 · 방어 +3 · 장비 장착 해금 · 스킬 MP -1 · 치료 +25% · 제작 추가 1일 1회 · 상점 -10%/매각 +10% · 강화 -20% · 여관 -2닢+집중'},
   {...AFFINITY_PERK_TIERS[2],id:'trust80',stage:'신뢰 80',minScore:80,assist:5,guard:4,combatSkillMpDiscount:1,
     companionHealBonusRate:0.30,innDiscount:2,innMorningFocus:true,shopBuyDiscountRate:0.18,shopSellBonusRate:0.18,enhanceDiscountRate:0.28,
     summary:'협공 +5 · 방어 +4 · 스킬 MP -1 · 치료 +30% · 제작 추가 1일 1회 · 상점 -18%/매각 +18% · 강화 -28% · 여관 -2닢+집중'},
@@ -137,6 +137,7 @@ function buildActiveBadges(spec) {
   const badges = [];
   if (spec.assist > 0) badges.push(`협공 +${spec.assist}`);
   if (spec.guard > 0) badges.push(`방어 +${spec.guard}`);
+  if (spec.effectiveScore >= 60) badges.push('장비 장착');
   if (spec.combatSkillMpDiscount > 0) badges.push(`스킬 MP -${spec.combatSkillMpDiscount}`);
   if (spec.miningPrimaryBonus > 0) badges.push(`채굴 주광석 +${spec.miningPrimaryBonus}`);
   else if (spec.miningSecondaryGuaranteed) badges.push('보조 원석 확정');

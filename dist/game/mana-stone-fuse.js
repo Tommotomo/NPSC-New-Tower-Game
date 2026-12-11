@@ -6,7 +6,7 @@
 import {formatMoney} from './currency.js';
 import {MANA_STONES, MANA_STONE_KINDS, MANA_STONE_TIERS, isManaStoneId, manaStoneById, manaStoneFor} from './mana-stones.js';
 import {atDungeonShop, dungeonSupplyBlock} from './dungeon-shop.js';
-import {isStoneSlot} from './equipment.js';
+import {totalEquippedCount} from './equipment.js';
 
 export const STONE_FUSE_COUNT = 3;
 export const STONE_FUSE_FEES = Object.freeze({dim:30, clear:120});
@@ -19,7 +19,7 @@ function hashSeed(text) {
   return hash >>> 0;
 }
 
-const equippedCount = (state, id) => Object.entries(state.field?.equipped || {}).filter(([slot, worn]) => isStoneSlot(slot) && worn === id).length;
+const equippedCount = (state, id) => totalEquippedCount(state, id);
 const fusesDone = state => (state.log || []).filter(line => line?.role === 'system' && line.fieldAction === STONE_FUSE_ACTION).length;
 
 // 합성대에 올릴 수 있는 돌: 가진 수에서 장착한 수를 뺀 것.

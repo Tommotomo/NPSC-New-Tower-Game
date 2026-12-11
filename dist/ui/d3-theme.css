@@ -3045,6 +3045,7 @@ html[data-visual-theme="d3"] svg tspan.d3-hide { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-name { display:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-art { width:58% !important; height:58% !important; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-eq { position:absolute; right:3px; top:3px; left:auto; padding:0 4px; font-size:10px; background:var(--d3-em); color:var(--d3-on-em); font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-eq.is-ally { background:var(--d3-g2, #3A2F26); color:var(--d3-em); border:1px solid var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-slot .kit-slot-enh { position:absolute; left:4px; top:2px; font-size:11px; color:var(--d3-em); font-weight:600; background:none; font-family:var(--d3-ui); }
   /* 상세: 양피지 */
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock {
@@ -4444,6 +4445,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   border-top:1px solid #CBBFA6 !important;
   font-size:12px !important;
 }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .bag-equipment-group { margin:0 !important; padding:4px 0 0 !important; border:0 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .bag-equip-stock { padding:4px 0 2px; font-size:11px; color:#6B5E4C; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-action-group>:first-child {
   border-top:0 !important;
   padding-top:2px !important;

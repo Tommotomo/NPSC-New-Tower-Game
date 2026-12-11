@@ -11,6 +11,8 @@ import {moneyParts} from '../game/currency.js';
 import {statGrowthView} from '../game/stat-growth.js';
 import {statEffectRows} from '../game/stat-effects.js';
 import {combatDamageProfile} from '../game/expedition-combat.js';
+import {npcEffectiveStats, npcProgress} from '../game/npc-progression.js';
+import {companionHealth} from '../game/party-health.js';
 import {bookPageTwo, plainText} from './climber-book-growth.js';
 import {bookPageThree} from './climber-book-bonds.js';
 import {bookPageFour} from './climber-book-mail.js';
@@ -92,7 +94,48 @@ function effectRows(model) {
 }
 
 // ---------------------------------------------------------------- Ⅰ 능력 · 장비
-function pageOne(state, model) {
+function gearWearerSwitcher(model, activeWearer) {
+  const companions = model.companionEquipment || [];
+  if (!companions.length) return '';
+  const playerCount = model.equipment.filter(slot => Boolean(slot.item)).length;
+  const chips = [
+    `<button type="button" class="cb-gear-chip" data-act="book-gear-wearer" data-id="" aria-pressed="${!activeWearer}"><span>등반자</span><b class="dossier-mono">${playerCount}/${model.equipment.length}</b></button>`,
+    ...companions.map(entry => {
+      const pressed = activeWearer === entry.name;
+      const status = !entry.travelling
+        ? `보관 ${entry.equippedCount}`
+        : entry.canEquip
+          ? `${entry.equippedCount}/${entry.slots.length}`
+          : `${entry.score}/${entry.minScore}`;
+      return `<button type="button" class="cb-gear-chip${!entry.canEquip ? ' is-locked' : ''}" data-act="book-gear-wearer" data-id="${h(entry.name)}" aria-pressed="${pressed}" title="${h(entry.canEquip ? entry.name + ' 착용 장비' : entry.reason)}"><span>${h(entry.name)}</span><b class="dossier-mono">${h(status)}</b></button>`;
+    }),
+  ].join('');
+  return `<div class="cb-gear-switch" role="group" aria-label="장비 착용자 전환">${chips}</div>`;
+}
+
+function companionGearMeta(state, entry) {
+  const eff = npcEffectiveStats(state, entry.name);
+  const progress = npcProgress(state, entry.name);
+  const health = companionHealth(state, entry.name);
+  const roleLabel = entry.summary?.plan?.roleLabel || '';
+  const statLine = Object.entries(STAT_KO)
+    .map(([code, label]) => {
+      const eq = eff.equip?.[code] || 0;
+      return `<span>${h(label)} <b>${h(eff.stats[code])}</b>${eq > 0 ? `<em class="dossier-mono">+${eq}</em>` : ''}</span>`;
+    }).join('');
+  const metaParts = [
+    progress && `Lv.${progress.level}`,
+    roleLabel,
+    health && `HP ${health.current}/${health.maximum}`,
+    `${entry.scoreLabel} ${entry.score}/100`,
+  ].filter(Boolean).join(' · ');
+  return `<div class="cb-gear-ally-meta">
+    <p class="cb-gear-ally-head"><strong>${h(entry.name)}</strong><span class="dossier-mono">${h(metaParts)}</span></p>
+    <div class="cb-gear-ally-stats">${statLine}</div>
+  </div>`;
+}
+
+function pageOne(state, model, gearWearer = null) {
   const career = model.career;
   const fields = new Map(model.identity.fields.map(([id, , value]) => [id, value]));
   const lineage = [career.job?.name, career.branch?.name].filter(Boolean).join(' › ');
@@ -113,8 +156,22 @@ function pageOne(state, model) {
   const points = statGrowthView(state).available;
   const ability = fields.get('ability');
   const quote = String(model.skills || '').split(/\n+/)[0].split(/(?<=[.。!?])\s/)[0].trim();
+  const activeCompanion = gearWearer ? (model.companionEquipment || []).find(entry => entry.name === gearWearer) || null : null;
+  const switcher = gearWearerSwitcher(model, activeCompanion?.name || null);
   const totals = gearTotals(model.equipment);
   const rows = effectRows(model);
+  const rightGear = activeCompanion
+    ? `${switcher}${companionGearMeta(state, activeCompanion)}<div class="cb-gear">${equipmentPanel(activeCompanion.slots, model.fieldRevision, state.pendingReply, {
+        person: activeCompanion.name,
+        title: `${activeCompanion.name} 착용 장비`,
+        canEquip: activeCompanion.canEquip,
+        lockReason: activeCompanion.reason,
+        summary: activeCompanion.summary,
+        detailPrefix: `cb-ceq-${activeCompanion.name}`,
+      })}</div>`
+    : `${switcher}<div class="cb-gear">${equipmentPanel(model.equipment, model.fieldRevision, state.pendingReply)}</div>
+      ${totals ? `<p class="cb-gear-sum"><span>장비로 얻는 능력</span><b>${h(totals)}</b></p>` : ''}
+      ${rows.length ? `<aside class="cb-kraft" aria-label="지금 걸린 효과"><h3>지금 걸린 효과</h3><ul>${rows.join('')}</ul></aside>` : ''}`;
   return `<section class="cb-col cb-left" aria-label="등반자 능력">
       <p class="cb-kicker"><i class="cb-star">✦</i>${h(kicker)}</p>
       <h2 class="cb-name">${h(model.identity.name)}</h2>
@@ -129,10 +186,8 @@ function pageOne(state, model) {
     <div class="cb-center">
       ${quote ? `<p class="cb-strip"><span>${h(quote.replace(/[.。]$/u, ''))}</span>${ability ? `<small>이능 · ${h(ability)}</small>` : ''}</p>` : ''}
     </div>
-    <section class="cb-col cb-right" aria-label="착용 장비">
-      <div class="cb-gear">${equipmentPanel(model.equipment, model.fieldRevision, state.pendingReply)}</div>
-      ${totals ? `<p class="cb-gear-sum"><span>장비로 얻는 능력</span><b>${h(totals)}</b></p>` : ''}
-      ${rows.length ? `<aside class="cb-kraft" aria-label="지금 걸린 효과"><h3>지금 걸린 효과</h3><ul>${rows.join('')}</ul></aside>` : ''}
+    <section class="cb-col cb-right" aria-label="${h(activeCompanion ? activeCompanion.name + ' 착용 장비' : '착용 장비')}">
+      ${rightGear}
     </section>`;
 }
 
@@ -150,7 +205,7 @@ export function bookDue(state, model = hudStatusData(state)) {
   };
 }
 
-export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, mailUI = null, modelReady = false, open = true} = {}) {
+export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, gearWearer = null, mailUI = null, modelReady = false, open = true} = {}) {
   if (!open) return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩"></aside>`;
   const selected = bookTab(activeTab);
   const model = statusData(state);
@@ -163,7 +218,7 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
   const money = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
     .map(unit => `<span>${h(String(unit.label).replace(/화$/u, ''))}<b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
   const pages = {
-    status: () => pageOne(state, model),
+    status: () => pageOne(state, model, gearWearer),
     job: () => bookPageTwo(state, model),
     quest: () => bookPageThree(state, model, {relationFilter, relationSort, person}),
     mail: () => bookPageFour(state, {mailUI, modelReady}),

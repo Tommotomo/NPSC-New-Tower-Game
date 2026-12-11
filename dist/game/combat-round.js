@@ -9,6 +9,8 @@ import {companionHealth,changeCompanionHp} from './party-health.js';
 import {playResource,changePlayResource} from './play-resources.js';
 import {effectiveStat} from './stat-growth.js';
 import {npcGrowthBonus,npcGrowthPower,npcProgress} from './npc-progression.js';
+import {companionEquipmentBonuses} from './gear-stats.js';
+import {companionEquippedMap} from './equipment.js';
 import {growthNote,scalePct} from './companion-growth.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
 import {companionPerkProfile} from './affinity-perks.js';
@@ -100,7 +102,8 @@ function cloneStatuses(statuses) {
 function speedOf(state,name) {
   if (name===NAME_PLAYER) return (effectiveStat(state,'DEX') ?? 10)+Math.floor((effectiveStat(state,'LUK') ?? 10)/2);
   const stats=state.career?.npcGrowth ? npcProgress(state,name)?.stats : npcGrowthProfile(name).stats;
-  return (stats?.DEX ?? 10)+Math.floor((stats?.LUK ?? 10)/2);
+  const equip=state.legacyCompanionGrowth===true ? null : companionEquipmentBonuses(state,name);
+  return (stats?.DEX ?? 10)+(equip?.DEX || 0)+Math.floor(((stats?.LUK ?? 10)+(equip?.LUK || 0))/2);
 }
 
 function relationBlocks(state,name,affinities) {
@@ -154,18 +157,20 @@ function companionBase(state) {
   return {best,assist};
 }
 
-// 동료 피해는 등반자 최고 피해 × 역할 계수에, 동료 자신의 공격 능력치 성장(+2%/점)을 곱한다.
+// 동료 피해는 등반자 최고 피해 × 역할 계수에, 동료 자신의 공격 능력치 성장·장비(+2%/점 + 장비 직접 피해)를 반영한다.
 function companionDamage(state,name,base) {
   const kit=companionKit(name),coefficient=COMPANION_ROLES[kit.role]?.coefficient ?? 0.14;
-  return Math.max(1,Math.floor(scalePct(base.best*coefficient,npcGrowthPower(state,name).damagePct))+(base.assist.get(name) || 0));
+  const power=npcGrowthPower(state,name);
+  return Math.max(1,Math.floor(scalePct(base.best*coefficient,power.damagePct))+(power.flatDamage || 0)+(base.assist.get(name) || 0));
 }
 
-// 회복은 치유하는 동료의 WIS 성장(+2%/점)을 곱한다.
+// 회복은 치유하는 동료의 WIS 성장·장비(+2%/점 + 장비 고정 회복)를 반영한다.
 function healAmount(member,effect,grower,state) {
   if (!(member?.maximum>0)) return 0;
+  const power=npcGrowthPower(state,grower);
   const amount=Math.max(1,Math.round(member.maximum*effect.pct/100)+(effect.step||0)*npcGrowthBonus(state,grower));
-  const pct=npcGrowthPower(state,grower).healPct;
-  return pct===100 ? amount : Math.max(1,Math.round(amount*pct/100));
+  const scaled=power.healPct===100 ? amount : Math.max(1,Math.round(amount*power.healPct/100));
+  return scaled+(power.flatHeal || 0);
 }
 
 // ---------------------------------------------------------------- availability
@@ -390,7 +395,7 @@ export function roundContext(state,{floor=state.tower?.activeFloor}={}) {
 function strikeRaw(ctx,member,terrain) {
   const foe=ctx.foe,env=ctx.env;
   const armor=member.kind==='player' ? Math.floor((effectiveStat(ctx.state,'VIT') ?? 0)/4) :
-    (companionPerkProfile(ctx.state,member.name,ctx.affinities).guard || 0);
+    (companionPerkProfile(ctx.state,member.name,ctx.affinities).guard || 0)+(npcGrowthPower(ctx.state,member.name).armor || 0);
   const power=foe.power+(terrain ? 0 : env.enemyPowerBonus);
   const effective=Math.max(Math.ceil(power/2),power-armor);
   const hpCap=ctx.floor<=10 ? 100 : 100+Math.floor((ctx.floor-1)/10)*12;
@@ -1062,7 +1067,16 @@ export function combatRoundView(state) {
       return {slot,label:skill?.name || SLOT_LABEL[slot],slotLabel:SLOT_LABEL[slot],text:(skill?.text || (slot==='attack' ? '적에게 공격한다.' : slot==='defend' ? '이번 라운드 자신이 받는 피해 −50%.' : ''))+(note ? ' ('+note+')' : ''),
         blocked,...(status.remaining?{remaining:status.remaining}:{}),...(target?{target}:{}),...(skill?.target?{targetKind:skill.target}:{})};
     }).filter(row=>row.slot==='attack' || row.slot==='defend' || kit[row.slot==='role'?'roleSkill':'ability']);
+    const eqMap=companionEquippedMap(state,name);
+    const equippedCount=eqMap ? Object.values(eqMap).filter(Boolean).length : 0;
+    const gearNotes=[
+      grown.equip?.VIT ? 'HP +'+(3*grown.equip.VIT)+' · 방어 +'+grown.armor : '',
+      grown.flatDamage ? '공격 +'+(2*(grown.equip?.attack || 0))+'% (직접 +'+grown.flatDamage+')' : '',
+      grown.equip?.WIS ? '회복 +'+(2*grown.equip.WIS)+'%'+(grown.flatHeal ? ' (+'+grown.flatHeal+')' : '') : '',
+      grown.equip?.DEX || grown.equip?.LUK ? '속도 반영' : '',
+    ].filter(Boolean).join(' · ');
     return {name,role:kit.role,roleLabel:COMPANION_ROLES[kit.role]?.label,hp:member.current,maxHp:member.maximum,alive:member.alive,unwilling,
+      equippedCount,gearNotes,
       chosen:chosen ? {slot:chosen.slot,label:chosen.slot==='combo' ? COMBO_SKILLS.find(row=>row.id===chosen.combo)?.name : chosen.slot==='down' ? '행동 불능' :
         (chosen.slot==='role' ? kit.roleSkill?.name : chosen.slot==='ability' ? kit.ability?.name : SLOT_LABEL[chosen.slot]),auto:Boolean(chosen.auto),...(chosen.target?{target:chosen.target}:{})} : null,
       slots,manual:Boolean(state.ui?.combatPlan?.[name])};

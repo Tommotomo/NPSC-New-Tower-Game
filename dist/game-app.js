@@ -268,6 +268,7 @@ let changingParty = false, campaignPrompt = null;
 let toolBeforeSettings = 'map', modelOpen = false, settingsTab = 'general';
 let statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = defaultRelationFilter(), relationSort = 'score';
 let bookPerson = null; // 수첩 Ⅲ에서 인물 기록을 펼쳐 둔 사람
+let bookGearWearer = null; // 수첩 Ⅰ에서 장비 착용자로 고른 동료(null이면 등반자)
 function freshMailUI() {
   return {
     box: 'inbox',
@@ -1678,7 +1679,7 @@ function showPlay(snapshot = null) {
   setNoticeStoreContext(state);
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
-  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
+  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,bookGearWearer,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
   const form = $('action-form');
   motion.sync();
   if (!form || shownSlot !== state.id) {
@@ -2370,7 +2371,9 @@ async function transactFieldNow(button) {
     motion.sync();
   });
   else show();
-  const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
+  const actionLabel = (type === 'equip' || type === 'unequip') && command.person
+    ? `${command.person} · 장비 ${type === 'equip' ? '장착' : '해제'}`
+    : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : dotomTrade ? '도톰 식재료 구매' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
   // 둘러보기 팝업은 다시 그려진 뒤에도 열려 있다. 펼쳐진 기척으로 초점을 옮긴다.
   if (type.startsWith('stroll-')) {
@@ -2431,7 +2434,7 @@ function showBook() {
     const rail = $('play-status-rail');
     if (!rail) { show(); return; }
     const template = document.createElement('template');
-    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,mailUI,modelReady:mailModelReady(state)}));
+    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,gearWearer:bookGearWearer,mailUI,modelReady:mailModelReady(state)}));
     const markup = template.content.firstElementChild.outerHTML;
     preserveBookMotion(rail,template.content.firstElementChild);
     patchNode(rail,template.content.firstElementChild);
@@ -3163,7 +3166,7 @@ function setGame(next) {
   fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy';
-  statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null;
+  statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null; bookGearWearer = null;
   mailUI = freshMailUI();
   journalSearch.reset();
   resetItemPages();
@@ -4016,6 +4019,13 @@ document.addEventListener('click',async event => {
     openPanel('character', button);
     const focusName = button.dataset.focus || 'name';
     focusProfileControl(`#edit-player-form [name="${CSS.escape(focusName)}"]`, 'character');
+    return;
+  }
+  if (action === 'book-gear-wearer') {
+    sfx.play('click');
+    bookGearWearer = id || null;
+    showBook();
+    $('play-status-rail')?.querySelector(`.cb-gear-chip[data-id="${CSS.escape(id || '')}"]`)?.focus({preventScroll:true});
     return;
   }
   // 수첩 Ⅲ: 일행의 얼굴을 누르면 그 사람의 인물 기록을 펼치거나 접는다.

@@ -5,7 +5,7 @@
 import {TOWER_FLOORS, TOWER_LOOT, TOWER_ZONES} from './tower-db-data.js';
 import {lootSpecByName} from './loot-catalog.js';
 import {hasTownBlacksmith} from './town-blacksmith.js';
-import {slotsHolding} from './equipment.js';
+import {totalEquippedCount} from './equipment.js';
 import {LAB_PROJECTS, labResearched} from './lab-data.js';
 import {passiveRewardUses} from './floor-reward-actions.js';
 import {guildPurchaseView} from './guild-purchase.js';
@@ -62,7 +62,7 @@ export function dismantleView(state) {
     if (!found) continue;
     const {item, floor, material, materials} = found;
     const zone = TOWER_ZONES.find(entry => entry.id === item.zoneId);
-    const spare = count - (slotsHolding(state, id).length ? 1 : 0);
+    const spare = count - totalEquippedCount(state, id);
     const specimen = specimenOf(state, id);
     const far = zoneByOrdinal.get(zone.ordinal + DISMANTLE_ZONE_GAP);
     const why = passiveRewardUses[id] ? {tag:'쓰임이 정해진 것', hint:'분해하지 않고 간직한다'}

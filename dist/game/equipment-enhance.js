@@ -8,6 +8,9 @@ import {masterworkGearById, permanentStatBonus} from './specialty-catalog.js';
 import {weaponStockById} from './weapon-stock-catalog.js';
 import {gearBaseStats} from './gear-base-stats.js';
 import {labGearById} from './lab-data.js';
+import {equippedMapStatBonus, ownsItem, wearStatMultiplier} from './gear-stats.js';
+
+export {wearStatMultiplier};
 
 const validStatKeys = new Set(STAT_FIELDS.map(f => f.key));
 const statLabel = new Map(STAT_FIELDS.map(f => [f.key, f.label]));
@@ -97,40 +100,9 @@ export function validMinedFloors(minedFloors) {
   );
 }
 
-function ownsItem(state, id) {
-  if (!id) return false;
-  if ((state.items?.[id] || 0) > 0) return true;
-  return Boolean(state.field?.dynamicItems?.some(item => item.id === id && item.quantity > 0));
-}
-
-export function wearStatMultiplier(wear = 0) {
-  const level = Math.floor(Number(wear) || 0);
-  if (level >= 3) return 0;
-  if (level === 2) return 0.5;
-  return 1;
-}
-
 export function equipmentStatBonus(state, key) {
   if (!validStatKeys.has(key)) return 0;
-  let total = permanentStatBonus(state, key);
-  const enhancements = state?.field?.enhancements;
-  const equipped = state?.field?.equipped;
-  const wearMap = state?.tower?.npcTrail?.wear;
-  if (!equipped) return total;
-  const seen = new Set();
-  for (const itemId of Object.values(equipped)) {
-    if (!itemId || seen.has(itemId) || !ownsItem(state, itemId)) continue;
-    seen.add(itemId);
-    const mult = wearStatMultiplier(wearMap?.[itemId]);
-    if (mult <= 0) continue;
-    let itemTotal = 0;
-    const innate = (masterworkGearById.get(itemId) || weaponStockById.get(itemId) || labGearById.get(itemId))?.baseStats?.[key] ?? gearBaseStats(itemId)?.[key];
-    if (Number.isInteger(innate) && innate > 0) itemTotal += innate;
-    const bonus = enhancements?.[itemId]?.stats?.[key];
-    if (Number.isInteger(bonus) && bonus > 0) itemTotal += bonus;
-    if (itemTotal > 0) total += Math.floor(itemTotal * mult);
-  }
-  return total;
+  return permanentStatBonus(state, key) + equippedMapStatBonus(state, state?.field?.equipped, key);
 }
 
 export function equipmentTotalBonuses(state) {

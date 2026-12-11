@@ -80,12 +80,13 @@ import {hasBorrowedBottle,performStrollAction} from './city-exploration.js';
 import {STROLL_ACTIONS,validStroll} from './stroll.js';
 import {expeditionItems,isReservedExpeditionReward} from './expedition.js';
 import {JOB_WEAPONS,getJobView,promoteAfterJobQuest,syncCharacterLevel} from './job-system.js';
-import {wearSlot,validEquipment,equippedSlots,changeEquipment,slotKind} from './equipment.js';
+import {wearSlot,validEquipment,equippedSlots,changeEquipment,slotKind,equipmentHolders,pruneExcessEquipped,totalEquippedCount} from './equipment.js';
+import {changeCompanionEquipment,companionEquipmentRoster} from './companion-equipment.js';
 import {MANA_STONES} from './mana-stones.js';
 import {equipmentIcon} from './equipment-art.js';
 import {resolveItemIcon, resolveQuestIcon} from './icon-db.js';
 import {companionHealAmount,itemRecovery,recoveryAction} from './item-recovery.js';
-import {changeCompanionHp,companionHealth,injuredCompanions} from './party-health.js';
+import {changeCompanionHp,clampCompanionHealth,companionHealth,injuredCompanions} from './party-health.js';
 import {travellingParty,validPartyName} from './party.js';
 import {npcGrowthProfile} from './npc-growth-data.js';
 import {shareNpcExperience} from './npc-rewards.js';
@@ -540,8 +541,8 @@ export function grantDynamicItem(s, spec = {}) {
       if (effect) existing.effect=effect;
       else delete existing.effect;
     }
-    const changedSlot = Object.entries(s.field.equipped || {}).find(([,id]) => id === existing.id)?.[0];
-    if (changedSlot && wearSlot({...existing,...existingMeta}) !== slotKind(changedSlot)) s.field.equipped[changedSlot] = null;
+    pruneExcessEquipped(s, existing.id, nextQty, wearSlot({...existing,...existingMeta}));
+    clampCompanionHealth(s);
     return {
       id: existing.id, name: existing.name, quantity: qty, total: nextQty, dynamic: true,
       category: existingMeta.category, subcategory: existingMeta.subcategory, categoryLabel: existingMeta.categoryLabel,
@@ -569,8 +570,9 @@ export function takeDynamicItem(s, nameOrId, qty = 1) {
   if (fixed && (s.items[fixed.id] || 0) > 0) {
     const removed = Math.min(amount, s.items[fixed.id]);
     s.items[fixed.id] -= removed;
-    if (!s.items[fixed.id] && wearSlot(fixed)) {
-      for (const [slot,worn] of Object.entries(s.field.equipped || {})) if (worn===fixed.id) s.field.equipped[slot]=null;
+    if (wearSlot(fixed)) {
+      pruneExcessEquipped(s, fixed.id, s.items[fixed.id]);
+      clampCompanionHealth(s);
     }
     return {
       id: fixed.id, name: fixed.name, removed, remaining: s.items[fixed.id], dynamic: false,
@@ -592,12 +594,12 @@ function takeSceneItem(s,nameOrId,amount) {
   const remaining = target.quantity - removed;
   if (remaining > 0) {
     target.quantity = remaining;
+    pruneExcessEquipped(s, target.id, remaining);
   } else {
     s.field.dynamicItems = list.filter((_, i) => i !== index);
-    for (const [slot,id] of Object.entries(s.field.equipped || {})) {
-      if (id === target.id) s.field.equipped[slot] = null;
-    }
+    pruneExcessEquipped(s, target.id, 0);
   }
+  clampCompanionHealth(s);
   return {
     id: target.id, name: target.name, removed, remaining, dynamic: true,
     category: meta.category, subcategory: meta.subcategory, categoryLabel: meta.categoryLabel,
@@ -924,6 +926,15 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   }
   const career = mode!=='buy' && s.career && s.player?.sheet ? getJobView(s) : null;
   const equipment = mode==='buy' ? [] : equippedSlots(s,bag,career?.equippedWeapon);
+  const playerFallbackId = equipment[0]?.playerFallbackId || null;
+  const companionEquipment = mode==='buy' ? [] : companionEquipmentRoster(s,bag,career?.equippedWeapon);
+  if (full) {
+    for (const item of bag) {
+      if (!item.wearSlot) continue;
+      item.equippedHolders = equipmentHolders(s, item.id, {playerFallbackWeaponId: playerFallbackId});
+      item.spareQuantity = Math.max(0, item.quantity - item.equippedHolders.length);
+    }
+  }
   const trail = s.tower?.npcTrail;
   const fieldStock=items.filter(item=>item.place===shopPlace)
     .map(item=>{
@@ -1029,13 +1040,16 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const soldInShop = shopBasePrice != null || byId.has(item.id) || dungeonItemIds.has(item.id);
     const sellPricing = applyShopSellBonus(baseSellPrice, basePrice, perks, {isSpecialty: specialtyBonus, soldInShop});
     const price = sellPricing.price;
-    const isEquipped = equipment.some(slot => slot.item?.id === item.id);
-    const reserveOne = isEquipped || (item.id === firstRainItemId && !s.tower?.firstRainZone);
-    const sellableQuantity = item.categoryId === 'quest' || item.bound ? 0 : Math.max(0, item.quantity - (reserveOne ? 1 : 0));
+    const holders = equipmentHolders(s, item.id, {playerFallbackWeaponId: playerFallbackId});
+    const equippedCount = holders.length;
+    const companionOwners = [...new Set(holders.map(h => h.owner).filter(Boolean))];
+    const playerWears = holders.some(h => h.owner === null);
+    const reserveCount = Math.max(equippedCount, (item.id === firstRainItemId && !s.tower?.firstRainZone) ? 1 : 0);
+    const sellableQuantity = item.categoryId === 'quest' || item.bound ? 0 : Math.max(0, item.quantity - reserveCount);
     const locationBlocked = !atMerchant ? placeById[shopPlace].name + ' 또는 마을 상점에서 되팔 수 있어.' : '';
     const blocked = pending || locationBlocked || (item.categoryId === 'quest' ? '맡은 의뢰품은 판매할 수 없어.'
       : item.bound ? '스승에게 받은 기념품은 팔 수 없어.'
-      : isEquipped && item.quantity === 1 ? '장착 중인 장비는 해제한 뒤 판매할 수 있어.'
+      : equippedCount > 0 && item.quantity <= equippedCount ? (playerWears ? '장착 중인 장비는 해제한 뒤 판매할 수 있어.' : `동료가 장착 중인 장비는 해제한 뒤 판매할 수 있어 (${companionOwners.join('·')}).`)
       : item.id === firstRainItemId && item.quantity === 1 && !s.tower?.firstRainZone ? '첫비를 내릴 구역을 선택할 때까지 간직해 줘.'
       : !whole(s.field.coins + price) ? '보유금이 저장 한도에 도달했어.' : '');
     const allPrice = price * sellableQuantity;
@@ -1087,7 +1101,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     wearSlot: item.wearSlot,
     gearTier: item.gearTier || '',
     baseStatsSummary: item.baseStatsSummary || '',
-    equipped: equipment.some(slot => slot.item?.id === item.id),
+    equipped: totalEquippedCount(s, item.id, {playerFallbackWeaponId: playerFallbackId}) > 0,
     enhancement: item.enhancement,
     options: enhanceOptionsForItem(s, item),
   }));
@@ -1108,7 +1122,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     shop:mago ? mago.offers.map(item=>decorateViewItem({...item,action:'mago-buy',blocked:item.buyBlocked}))
       : dotom ? dotom.offers.map(item=>decorateViewItem(item))
       : fieldStock.length ? fieldStock : stores[0]?.offers || [],
-    bag,equipment,recipes,oreVein,enhanceTargets,giftTargets:targets,giftTargetStates,guildFacilities,guildSupply,injuredCompanions:injuredCompanions(s),affinityPerks:perks,busy:Boolean(s.pendingReply),
+    bag,equipment,companionEquipment,recipes,oreVein,enhanceTargets,giftTargets:targets,giftTargetStates,guildFacilities,guildSupply,injuredCompanions:injuredCompanions(s),affinityPerks:perks,busy:Boolean(s.pendingReply),
     effects:fieldEffects(s),
   };
 }
@@ -1278,6 +1292,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (!item || item.blocked) throw Error(item?.blocked || '가방에 없는 장비는 수리할 수 없어.');
     s.field.coins -= item.repairCost;
     s.tower.npcTrail.wear[id] = 0;
+    clampCompanionHealth(s);
     const costLabel = item.repairCost > 0 ? formatMoney(item.repairCost)+' 사용' : '주거 도시 단골 공방 무료 정비';
     message = smith.name+' · '+item.name+' 수리 완료 · '+item.wearLabel+' → 상태 양호 · '+costLabel+'.';
     extra = {townRepair:{shopId,place:s.place,wearBefore:item.wear,price:item.repairCost}};
@@ -1291,6 +1306,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (s.field.coins < totalCost) throw Error('일괄 수리에 필요한 보유금이 부족해.');
     s.field.coins -= totalCost;
     for (const row of worn) s.tower.npcTrail.wear[row.id] = 0;
+    clampCompanionHealth(s);
     const costLabel = totalCost > 0 ? formatMoney(totalCost)+' 사용' : '주거 도시 단골 공방 무료 정비';
     message = smith.name+' · 손상 장비 '+worn.length+'종 일괄 수리 완료 · '+costLabel+'.';
     extra = {townRepairAll:{shopId,place:s.place,count:worn.length,price:totalCost}};
@@ -1328,11 +1344,19 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     message = merchantName + ' · ' + item.name + ' ×' + qty + ' 판매 · ' + formatMoney(total) + ' 획득' + bonusNote + '.';
     extra = {sale: {merchant: merchantName, price: total, quantity: qty}};
   } else if (type === 'equip' || type === 'unequip') {
-    const {equipment} = fieldView(s);
-    message = changeEquipment(s,equipment,type,id,typeof slot === 'string' && slot ? slot : undefined);
-    if (type === 'equip' && s.field.equipped.weapon === id && s.career) {
-      const career = getJobView(s);
-      if (career.activeWeaponSlot) s.career.weaponSlot = career.activeWeaponSlot;
+    const requestedSlot = typeof slot === 'string' && slot ? slot : undefined;
+    if (typeof person === 'string' && person) {
+      const {bag} = fieldView(s);
+      const career = s.career && s.player?.sheet ? getJobView(s) : null;
+      message = changeCompanionEquipment(s, person, bag, career?.equippedWeapon, type, id, requestedSlot);
+      extra = {companionEquipment: {person, action: type, ...(requestedSlot ? {slot: requestedSlot} : {})}};
+    } else {
+      const {equipment} = fieldView(s);
+      message = changeEquipment(s,equipment,type,id,requestedSlot);
+      if (type === 'equip' && s.field.equipped.weapon === id && s.career) {
+        const career = getJobView(s);
+        if (career.activeWeaponSlot) s.career.weaponSlot = career.activeWeaponSlot;
+      }
     }
   } else if (type === 'rain-zone') {
     message = chooseFirstRain(s,id);
@@ -1361,6 +1385,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     const target = fieldView(s).bag.find(item => item.id === id);
     if (!target) throw Error('가방에 없는 장비야.');
     const {text, ...details} = enhanceEquipment(s, target, tierId);
+    clampCompanionHealth(s);
     message = text;
     extra = details;
   } else if (type === 'gift') {
@@ -1371,6 +1396,10 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (!points) throw Error('선물할 수 있는 물품이 아니야.');
     if (!person || !view.giftTargets.includes(person)) throw Error('지금 곁에 있는 인물에게만 선물할 수 있어.');
     if (!item.dynamic && !(s.items[id] > 0)) throw Error('가방에 없는 물품이야.');
+    if (item.wearSlot) {
+      const used = totalEquippedCount(s, item.id, {playerFallbackWeaponId: view.equipment[0]?.playerFallbackId || null});
+      if (item.quantity <= used) throw Error('장착 중인 장비는 해제한 뒤 선물할 수 있어.');
+    }
     const generous = mealGiftBonus(s, {spendCharge: true});
     const outcome = resolveGiftPresentation(s, item, person, points + generous);
     if (item.dynamic) {

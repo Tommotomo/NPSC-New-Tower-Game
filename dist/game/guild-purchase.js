@@ -5,7 +5,7 @@
 import {TOWER_FLOORS, TOWER_LOOT, TOWER_ZONES} from './tower-db-data.js';
 import {lootSpecByName} from './loot-catalog.js';
 import {adventureDay} from './world-clock.js';
-import {slotsHolding} from './equipment.js';
+import {totalEquippedCount} from './equipment.js';
 import {lootSellPrice} from './loot-price.js';
 
 export const PURCHASE_DAYS = 7;
@@ -95,8 +95,8 @@ export function guildPurchaseView(state) {
     const zone = zones.find(entry => entry.id === item.zoneId);
     const shopPrice = lootSellPrice(item);
     const owned = Math.max(0, Number(state.items?.[item.id]) || 0);
-    // 장착한 것 한 점은 남긴다.
-    const spare = Math.max(0, owned - (slotsHolding(state, item.id).length ? 1 : 0));
+    // 등반자·동료가 장착한 수량은 남긴다.
+    const spare = Math.max(0, owned - totalEquippedCount(state, item.id));
     const done = Math.min(PURCHASE_LIMIT, Math.max(0, Number(sold[item.id]) || 0));
     const left = PURCHASE_LIMIT - done;
     return {

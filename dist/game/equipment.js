@@ -1,15 +1,22 @@
 import {MANA_STONE_SLOTS,MANA_STONE_SUBCATEGORY,isManaStoneId} from './mana-stones.js';
+import {castCanon} from './cast-canon-data.js';
 
-const slots = [
-  ['weapon','무기'],
-  ['accessory','액세서리'],
-  ['armor','방어구'],
+export const EQUIPMENT_SLOTS = Object.freeze([
+  Object.freeze(['weapon','무기']),
+  Object.freeze(['accessory','액세서리']),
+  Object.freeze(['armor','방어구']),
   ...MANA_STONE_SLOTS,
-];
+]);
+
+const slots = EQUIPMENT_SLOTS;
+const slotLabels = new Map(slots);
+const FIXED_NPC_NAMES = new Set(castCanon.map(person => person.name));
 
 // 마력석 칸은 둘이지만 받는 장비의 종류는 같다.
 export const slotKind = slot => /^stone\d$/.test(slot) ? 'stone' : slot;
 export const isStoneSlot = slot => slotKind(slot) === 'stone';
+export const slotLabel = slot => slotLabels.get(slot) || slot;
+export const isFixedNpcName = name => typeof name === 'string' && FIXED_NPC_NAMES.has(name);
 
 export function wearSlot(item) {
   if (item?.category !== '장비') return null;
@@ -22,9 +29,68 @@ export function wearSlot(item) {
   return null;
 }
 
-export function validEquipment(state, findItem) {
-  const saved = state.field.equipped;
-  if (saved === undefined) return true;
+export function companionEquippedMap(state, name) {
+  const all = state?.field?.companionEquipped;
+  if (!all || typeof all !== 'object' || Array.isArray(all) || !isFixedNpcName(name) || !Object.hasOwn(all, name)) return null;
+  const map = all[name];
+  return map && typeof map === 'object' && !Array.isArray(map) ? map : null;
+}
+
+export function allCompanionEquippedEntries(state) {
+  const all = state?.field?.companionEquipped;
+  if (!all || typeof all !== 'object' || Array.isArray(all)) return [];
+  const entries = [];
+  for (const [person, map] of Object.entries(all)) {
+    if (!isFixedNpcName(person) || !map || typeof map !== 'object' || Array.isArray(map)) continue;
+    for (const [slot, id] of Object.entries(map)) {
+      if (id && slotLabels.has(slot)) entries.push({person, slot, label: slotLabels.get(slot), id});
+    }
+  }
+  return entries;
+}
+
+export function companionEquippedCount(state, id) {
+  if (!id) return 0;
+  let count = 0;
+  for (const entry of allCompanionEquippedEntries(state)) {
+    if (entry.id === id) count++;
+  }
+  return count;
+}
+
+export function equipmentHolders(state, id, {playerFallbackWeaponId = null} = {}) {
+  if (!id) return [];
+  const holders = [];
+  const saved = state?.field?.equipped;
+  for (const [slot, worn] of Object.entries(saved || {})) {
+    if (worn === id && slotLabels.has(slot)) holders.push({owner: null, slot, label: slotLabels.get(slot)});
+  }
+  if (playerFallbackWeaponId && playerFallbackWeaponId === id && (!saved || !Object.hasOwn(saved, 'weapon'))) {
+    holders.push({owner: null, slot: 'weapon', label: slotLabels.get('weapon')});
+  }
+  for (const entry of allCompanionEquippedEntries(state)) {
+    if (entry.id === id) holders.push({owner: entry.person, slot: entry.slot, label: entry.label});
+  }
+  return holders;
+}
+
+export function totalEquippedCount(state, id, options) {
+  return equipmentHolders(state, id, options).length;
+}
+
+export function spareEquipmentCount(state, id, owned, options) {
+  return Math.max(0, (Number(owned) || 0) - totalEquippedCount(state, id, options));
+}
+
+function ownedQuantityForValidation(state, id) {
+  if (!id) return 0;
+  const fixed = state?.items?.[id];
+  if (Number.isSafeInteger(fixed) && fixed > 0) return fixed;
+  const dynamic = state?.field?.dynamicItems?.find(item => item.id === id);
+  return Number.isSafeInteger(dynamic?.quantity) && dynamic.quantity > 0 ? dynamic.quantity : 0;
+}
+
+function validSlotMap(saved, findItem) {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return false;
   // 같은 마력석 한 점을 두 칸에 동시에 끼울 수 없다.
   const stones = Object.entries(saved).filter(([slot,id]) => isStoneSlot(slot) && id).map(([,id]) => id);
@@ -33,24 +99,130 @@ export function validEquipment(state, findItem) {
     && (id === null || (typeof id === 'string' && wearSlot(findItem(id)) === slotKind(slot))));
 }
 
+export function validEquipment(state, findItem) {
+  const saved = state.field.equipped;
+  if (saved !== undefined && !validSlotMap(saved, findItem)) return false;
+  const companions = state.field.companionEquipped;
+  if (companions === undefined) return true;
+  if (!companions || typeof companions !== 'object' || Array.isArray(companions)) return false;
+  const usage = new Map();
+  const track = id => {
+    if (!id) return true;
+    const next = (usage.get(id) || 0) + 1;
+    usage.set(id, next);
+    return next <= ownedQuantityForValidation(state, id);
+  };
+  for (const id of Object.values(saved || {})) {
+    if (!track(id)) return false;
+  }
+  for (const [person, map] of Object.entries(companions)) {
+    if (!isFixedNpcName(person) || person === state.player?.name) return false;
+    if (!validSlotMap(map, findItem)) return false;
+    for (const id of Object.values(map)) {
+      if (!track(id)) return false;
+    }
+  }
+  return true;
+}
+
+export function cleanupCompanionEquipped(state) {
+  const all = state?.field?.companionEquipped;
+  if (!all || typeof all !== 'object' || Array.isArray(all)) return;
+  for (const [person, map] of Object.entries(all)) {
+    if (!map || typeof map !== 'object' || Array.isArray(map)) {
+      delete all[person];
+      continue;
+    }
+    for (const [slot, id] of Object.entries(map)) {
+      if (!id) delete map[slot];
+    }
+    if (!Object.keys(map).length) delete all[person];
+  }
+  if (!Object.keys(all).length) delete state.field.companionEquipped;
+}
+
+// 아이템 수량이 줄거나 착용 가능 부위가 바뀌었을 때 초과 장착분을 정리한다.
+export function pruneExcessEquipped(state, id, remainingQty = 0, allowedKind = undefined) {
+  if (!id || !state?.field) return;
+  const qty = Math.max(0, Number(remainingQty) || 0);
+  if (allowedKind !== undefined) {
+    for (const [slot, worn] of Object.entries(state.field.equipped || {})) {
+      if (worn === id && slotKind(slot) !== allowedKind) state.field.equipped[slot] = null;
+    }
+    for (const map of Object.values(state.field.companionEquipped || {})) {
+      if (!map || typeof map !== 'object') continue;
+      for (const [slot, worn] of Object.entries(map)) {
+        if (worn === id && slotKind(slot) !== allowedKind) delete map[slot];
+      }
+    }
+    cleanupCompanionEquipped(state);
+  }
+  if (qty <= 0) {
+    for (const [slot, worn] of Object.entries(state.field.equipped || {})) {
+      if (worn === id) state.field.equipped[slot] = null;
+    }
+    for (const map of Object.values(state.field.companionEquipped || {})) {
+      if (!map || typeof map !== 'object') continue;
+      for (const [slot, worn] of Object.entries(map)) {
+        if (worn === id) delete map[slot];
+      }
+    }
+    cleanupCompanionEquipped(state);
+    return;
+  }
+  let excess = totalEquippedCount(state, id) - qty;
+  if (excess <= 0) return;
+  const all = state.field.companionEquipped;
+  if (all && typeof all === 'object') {
+    for (const person of Object.keys(all).reverse()) {
+      const map = all[person];
+      if (!map || typeof map !== 'object') continue;
+      for (const slot of Object.keys(map).reverse()) {
+        if (map[slot] === id && excess > 0) {
+          delete map[slot];
+          excess--;
+        }
+      }
+    }
+    cleanupCompanionEquipped(state);
+  }
+  if (excess > 0 && state.field.equipped) {
+    for (const [slot, worn] of Object.entries(state.field.equipped)) {
+      if (worn === id && excess > 0) {
+        state.field.equipped[slot] = null;
+        excess--;
+      }
+    }
+  }
+}
+
+export function playerFallbackWeaponId(state, bag, careerWeapon) {
+  const saved = state?.field?.equipped;
+  if (!careerWeapon || (saved && Object.hasOwn(saved, 'weapon'))) return null;
+  const found = bag.find(item => item.wearSlot === 'weapon' && item.name === careerWeapon
+    && companionEquippedCount(state, item.id) < item.quantity);
+  return found?.id || null;
+}
+
 export function equippedSlots(state, bag, careerWeapon) {
+  const saved = state.field.equipped;
+  const fallbackId = playerFallbackWeaponId(state, bag, careerWeapon);
   return slots.map(([id,label])=>{
     const kind = slotKind(id);
     const candidates = bag.filter(item=>item.wearSlot === kind);
-    const saved = state.field.equipped;
     const item = saved && Object.hasOwn(saved,id)
-      ? candidates.find(item=>item.id === saved[id])
-      : id === 'weapon' && candidates.find(item=>item.name === careerWeapon);
-    return {id,label,kind,item:item || null,candidates};
+      ? candidates.find(entry=>entry.id === saved[id])
+      : id === 'weapon' && fallbackId && candidates.find(entry=>entry.id === fallbackId);
+    return {id,label,kind,item:item || null,candidates,playerFallbackId:fallbackId};
   });
 }
 
-// 장비가 끼워진 칸들. 마력석이 아닌 장비는 한 칸에만 놓인다.
+// 등반자 장비가 끼워진 칸들. 마력석이 아닌 장비는 한 칸에만 놓인다.
 export function slotsHolding(state, id) {
   return Object.entries(state.field?.equipped || {}).filter(([,worn]) => worn === id).map(([slot]) => slot);
 }
 
-function pickSlot(view, id, type, requested) {
+export function pickEquipmentSlot(view, id, type, requested) {
   const fitting = view.filter(s=>s.candidates.some(item=>item.id === id));
   if (!fitting.length) return null;
   if (requested) return fitting.find(s=>s.id === requested) || null;
@@ -61,7 +233,7 @@ function pickSlot(view, id, type, requested) {
 }
 
 export function changeEquipment(state, view, type, id, requestedSlot) {
-  const slot = pickSlot(view, id, type, requestedSlot);
+  const slot = pickEquipmentSlot(view, id, type, requestedSlot);
   if (!slot) throw Error(requestedSlot ? '그 칸에는 끼울 수 없는 장비야.' : '가방에 있는 착용 가능한 장비를 선택해 줘.');
   const selected = slot.candidates.find(item=>item.id === id);
   const alreadyWorn = slot.item?.id === id;
@@ -70,6 +242,15 @@ export function changeEquipment(state, view, type, id, requestedSlot) {
   if (type === 'equip' && slot.kind === 'stone') {
     const other = view.find(s=>s.kind === 'stone' && s.id !== slot.id && s.item?.id === id);
     if (other) throw Error('같은 마력석은 한 칸에만 끼울 수 있어. '+other.label+'에서 먼저 빼 줘.');
+  }
+  if (type === 'equip') {
+    const fallbackId = view[0]?.playerFallbackId || null;
+    const used = totalEquippedCount(state, id, {playerFallbackWeaponId: fallbackId});
+    if (used >= selected.quantity) {
+      const holders = equipmentHolders(state, id, {playerFallbackWeaponId: fallbackId});
+      const who = holders.map(h => (h.owner || '등반자') + '(' + h.label + ')').join('·');
+      throw Error('가방에 남은 여분이 없어. ' + (who ? who + '에서 먼저 해제해 줘.' : '먼저 해제해 줘.'));
+    }
   }
   state.field.equipped ??= {};
   state.field.equipped[slot.id] = type === 'equip' ? id : null;

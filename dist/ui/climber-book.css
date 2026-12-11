@@ -200,60 +200,85 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
   /* 오른쪽: 착용 장비 (옛 장비 칸 마크업을 줄 단위로 다시 짠다) */
   & .cb-right { padding:0 14px 6px 0; margin-right:-14px; }
-  & .cb-gear .equipment-panel { margin:0; padding:0; border:0; background:none; box-shadow:none; }
-  & .cb-gear .equip-panel-head { display:flex; align-items:baseline; gap:10px; margin:0; padding:0 0 10px; border:0; border-bottom:1px solid var(--ls); background:none; }
-  & .cb-gear .equip-panel-head h4 { font-family:var(--serif); font-weight:600; font-size:21px; line-height:1.2; color:var(--t1); }
-  & .cb-gear .equip-panel-head h4::after { content:"Equipment"; font-family:"Playfair Display",serif; font-style:italic; font-weight:400; font-size:15px; color:var(--t3); margin-left:10px; }
-  & .cb-gear .equip-panel-head>span { margin-left:auto; font-size:12px; font-weight:400; color:var(--t3); }
-  & .cb-gear .equip-rack { display:block; margin:0; padding:0; gap:0; }
-  & .cb-gear .equip-slot-card { position:relative; display:grid; grid-template-columns:60px minmax(0,1fr); column-gap:14px; margin:0; padding:13px 0; border:0; border-bottom:1px solid var(--ls); border-radius:0; background:none; box-shadow:none; min-height:0; }
-  & .cb-gear :is(.equip-slot-head,.equip-slot-top,.equip-slot-info) { display:contents; }
-  & .cb-gear .equip-ico-frame { grid-column:1; grid-row:1 / span 4; align-self:start; position:relative; width:60px; height:60px; display:grid; place-items:center; margin:0; padding:0; background:var(--d3-g1, #241C17); border:1px solid var(--ln); border-radius:0; }
-  & .cb-gear .equip-ico-frame>img { width:40px; height:40px; image-rendering:pixelated; }
-  & .cb-gear .equip-slot-kicker { grid-column:2; display:flex; align-items:center; gap:6px; padding-right:76px; min-height:18px; font-size:11.5px; color:var(--t3); }
-  & .cb-gear .equip-slot-kicker h5 { font-size:11.5px; color:var(--t3); font-weight:400; }
-  & .cb-gear .cond-dot { font-size:11px; font-weight:400; color:var(--t3); border:0; background:none; padding:0; height:auto; }
-  & .cb-gear .cond-dot::before { content:"· "; }
-  & .cb-gear .equipment-current { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding-right:76px; margin:1px 0 0; }
-  & .cb-gear .equip-slot-name { font-family:var(--serif); font-weight:600; font-size:17px; line-height:1.3; color:var(--t1); }
-  & .cb-gear .kit-gear-tier { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid var(--em); color:var(--em); font-size:11px; font-style:normal; background:none; border-radius:0; }
-  & .cb-gear .equip-enh-badge { position:absolute; left:0; top:14px; height:16px; padding:0 4px; background:var(--em); color:var(--d3-on-em, #1B1512); font-size:11px; font-weight:600; line-height:16px; border:0; border-radius:0; font-style:normal; }
-  & .cb-gear .equip-stat-pills { grid-column:2; margin-top:3px; font-size:12.5px; font-weight:400; color:var(--em); background:none; border:0; padding:0; }
-  & .cb-gear .equip-slot-sub { grid-column:2; margin-top:4px; font-size:12px; line-height:1.5; color:var(--t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  & .cb-gear .equip-slot-card.is-equipped:not(:first-child):not(:has(details[open])) .equip-slot-sub { display:none; }
-  & .cb-gear .equip-slot-card:has(details[open]) .equip-slot-sub { white-space:normal; }
-  & .cb-gear .equip-slot-btns { grid-column:1 / -1; grid-row:7; justify-self:end; display:none; margin:8px 0 0; }
-  & .cb-gear .equip-slot-card:has(details[open]) .equip-slot-btns { display:flex; }
-  & .cb-gear .equip-slot-card:not(:has(.equip-drawer-details)) .equip-slot-btns { display:flex; position:absolute; right:0; top:14px; margin:0; }
-  & .cb-gear .eq-mini-btn { height:32px; min-width:52px; padding:0 10px; border:1px solid var(--ln); color:var(--t2); font-size:12px; background:none; border-radius:0; white-space:nowrap; }
-  & .cb-gear .eq-mini-btn:enabled:hover { border-color:var(--em); color:var(--em); }
-  & .cb-gear .eq-mini-btn.is-primary { background:var(--em); border-color:var(--em); color:var(--d3-on-em, #1B1512); font-weight:600; }
-  & .cb-gear .eq-mini-btn.is-primary:enabled:hover { color:var(--d3-on-em, #1B1512); filter:brightness(1.08); }
-  & .cb-gear .eq-mini-btn:disabled { color:var(--t3); border-color:var(--ls); background:none; }
-  & .cb-gear .equip-drawer-details { grid-column:1 / -1; grid-row:6; margin:0; padding:0; border:0; background:none; }
-  & .cb-gear .equip-drawer-summary { position:absolute; right:0; top:14px; height:32px; min-width:62px; padding:0 10px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--ln); color:var(--t1); font-size:12px; white-space:nowrap; background:none; }
-  & .cb-gear .equip-drawer-summary::after, & .cb-gear .equip-drawer-summary::before { content:none; }
-  & .cb-gear .equip-drawer-summary:hover, & .cb-gear details[open]>.equip-drawer-summary { border-color:var(--em); color:var(--em); }
-  & .cb-gear .equip-drawer { margin-top:12px; padding:2px 12px; border:1px solid var(--ls); background:rgba(0,0,0,.28); }
-  & .cb-gear .equip-cand-list { display:block; margin:0; padding:0; }
-  & .cb-gear .equip-cand-row { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:10px; padding:8px 0; border:0; border-bottom:1px solid var(--ls); background:none; }
-  & .cb-gear .equip-cand-row:last-child { border-bottom:0; }
-  & .cb-gear .equip-cand-row>img { width:24px; height:24px; image-rendering:pixelated; }
-  & .cb-gear .equip-cand-meta { display:flex; flex-direction:column; min-width:0; }
-  & .cb-gear .equip-cand-meta strong { font-size:13px; font-weight:600; color:var(--t1); display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  & .cb-gear .equip-cand-meta .equip-enh-badge { position:static; }
-  & .cb-gear .equip-cand-meta small { font-size:11.5px; color:var(--t3); }
-  & .cb-gear .equip-cand-meta small.equip-stat-inline { color:var(--em); }
+  & .cb-gear-switch { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  & .cb-gear-chip { height:28px; padding:0 10px; display:inline-flex; align-items:center; gap:6px; border:1px solid var(--ln); background:none; color:var(--t2); font-size:12px; white-space:nowrap; }
+  & .cb-gear-chip:hover { border-color:var(--t3); color:var(--t1); }
+  & .cb-gear-chip[aria-pressed="true"] { border-color:var(--em); background:var(--em); color:var(--d3-on-em, #1B1512); font-weight:600; }
+  & .cb-gear-chip[aria-pressed="true"]>b { color:inherit; }
+  & .cb-gear-chip>b { font-size:11px; color:var(--t3); font-weight:500; }
+  & .cb-gear-chip.is-locked:not([aria-pressed="true"]) { opacity:.75; }
+  & .cb-gear-ally-meta { margin:0 0 12px; padding:10px 12px; border:1px solid var(--ls); background:rgba(0,0,0,.22); }
+  & .cb-gear-ally-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px; }
+  & .cb-gear-ally-head>strong { font-family:var(--serif); font-size:16px; color:var(--t1); }
+  & .cb-gear-ally-head>span { font-size:11.5px; color:var(--t3); }
+  & .cb-gear-ally-stats { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:6px; font-size:11.5px; color:var(--t2); }
+  & .cb-gear-ally-stats b { font-family:var(--num); font-weight:500; color:var(--t1); }
+  & .cb-gear-ally-stats em { margin-left:2px; font-style:normal; color:var(--em); font-size:11px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equipment-panel { margin:0; padding:0; border:0; background:none; box-shadow:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-panel-head { display:flex; align-items:baseline; gap:10px; margin:0; padding:0 0 10px; border:0; border-bottom:1px solid var(--ls); background:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-panel-head h4 { font-family:var(--serif); font-weight:600; font-size:21px; line-height:1.2; color:var(--t1); }
+  & .companion-gear-wrap .equip-panel-head h4 { font-size:17px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-panel-head h4::after { content:"Equipment"; font-family:"Playfair Display",serif; font-style:italic; font-weight:400; font-size:15px; color:var(--t3); margin-left:10px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-panel-head>span { margin-left:auto; font-size:12px; font-weight:400; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-lock-note { margin:10px 0 6px; padding:8px 10px; border-left:2px solid var(--em); background:rgba(0,0,0,.22); font-size:12px; line-height:1.55; color:var(--t2); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-combat-summary { margin-top:12px; padding-top:10px; border-top:1px solid var(--ls); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-combat-stats { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px; font-size:12px; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-combat-stats>b { font-size:12.5px; font-weight:500; color:var(--em); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-combat-chips { display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:6px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-combat-chip { padding:2px 7px; border:1px solid var(--ls); font-size:11px; color:var(--t2); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-rack { display:block; margin:0; padding:0; gap:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card { position:relative; display:grid; grid-template-columns:60px minmax(0,1fr); column-gap:14px; margin:0; padding:13px 0; border:0; border-bottom:1px solid var(--ls); border-radius:0; background:none; box-shadow:none; min-height:0; }
+  & :is(.cb-gear,.companion-gear-wrap) :is(.equip-slot-head,.equip-slot-top,.equip-slot-info) { display:contents; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-ico-frame { grid-column:1; grid-row:1 / span 4; align-self:start; position:relative; width:60px; height:60px; display:grid; place-items:center; margin:0; padding:0; background:var(--d3-g1, #241C17); border:1px solid var(--ln); border-radius:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-ico-frame>img { width:40px; height:40px; image-rendering:pixelated; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-kicker { grid-column:2; display:flex; align-items:center; gap:6px; padding-right:76px; min-height:18px; font-size:11.5px; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-kicker h5 { font-size:11.5px; color:var(--t3); font-weight:400; }
+  & :is(.cb-gear,.companion-gear-wrap) .cond-dot { font-size:11px; font-weight:400; color:var(--t3); border:0; background:none; padding:0; height:auto; }
+  & :is(.cb-gear,.companion-gear-wrap) .cond-dot::before { content:"· "; }
+  & :is(.cb-gear,.companion-gear-wrap) .equipment-current { grid-column:2; display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding-right:76px; margin:1px 0 0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-name { font-family:var(--serif); font-weight:600; font-size:17px; line-height:1.3; color:var(--t1); }
+  & :is(.cb-gear,.companion-gear-wrap) .kit-gear-tier { display:inline-flex; align-items:center; height:18px; padding:0 6px; border:1px solid var(--em); color:var(--em); font-size:11px; font-style:normal; background:none; border-radius:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-enh-badge { position:absolute; left:0; top:14px; height:16px; padding:0 4px; background:var(--em); color:var(--d3-on-em, #1B1512); font-size:11px; font-weight:600; line-height:16px; border:0; border-radius:0; font-style:normal; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-stat-pills { grid-column:2; margin-top:3px; font-size:12.5px; font-weight:400; color:var(--em); background:none; border:0; padding:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-sub { grid-column:2; margin-top:4px; font-size:12px; line-height:1.5; color:var(--t3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card.is-equipped:not(:first-child):not(:has(details[open])) .equip-slot-sub { display:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:has(details[open]) .equip-slot-sub { white-space:normal; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-btns { grid-column:1 / -1; grid-row:7; justify-self:end; display:none; margin:8px 0 0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:has(details[open]) .equip-slot-btns { display:flex; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(:has(.equip-drawer-details)) .equip-slot-btns { display:flex; position:absolute; right:0; top:14px; margin:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .eq-mini-btn { height:32px; min-width:52px; padding:0 10px; border:1px solid var(--ln); color:var(--t2); font-size:12px; background:none; border-radius:0; white-space:nowrap; }
+  & :is(.cb-gear,.companion-gear-wrap) .eq-mini-btn:enabled:hover { border-color:var(--em); color:var(--em); }
+  & :is(.cb-gear,.companion-gear-wrap) .eq-mini-btn.is-primary { background:var(--em); border-color:var(--em); color:var(--d3-on-em, #1B1512); font-weight:600; }
+  & :is(.cb-gear,.companion-gear-wrap) .eq-mini-btn.is-primary:enabled:hover { color:var(--d3-on-em, #1B1512); filter:brightness(1.08); }
+  & :is(.cb-gear,.companion-gear-wrap) .eq-mini-btn:disabled { color:var(--t3); border-color:var(--ls); background:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-drawer-details { grid-column:1 / -1; grid-row:6; margin:0; padding:0; border:0; background:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-drawer-summary { position:absolute; right:0; top:14px; height:32px; min-width:62px; padding:0 10px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--ln); color:var(--t1); font-size:12px; white-space:nowrap; background:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-drawer-summary::after, & :is(.cb-gear,.companion-gear-wrap) .equip-drawer-summary::before { content:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-drawer-summary:hover, & :is(.cb-gear,.companion-gear-wrap) details[open]>.equip-drawer-summary { border-color:var(--em); color:var(--em); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-drawer { margin-top:12px; padding:2px 12px; border:1px solid var(--ls); background:rgba(0,0,0,.28); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-list { display:block; margin:0; padding:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-row { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:10px; padding:8px 0; border:0; border-bottom:1px solid var(--ls); background:none; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-row.is-occupied { opacity:.58; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-row:last-child { border-bottom:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-row>img { width:24px; height:24px; image-rendering:pixelated; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta { display:flex; flex-direction:column; min-width:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta strong { font-size:13px; font-weight:600; color:var(--t1); display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta .equip-enh-badge { position:static; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta small { font-size:11.5px; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-cand-meta small.equip-stat-inline { color:var(--em); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-holder-tag { font-style:normal; font-size:11px; font-weight:400; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-no-spare { font-size:11px; color:var(--t3); white-space:nowrap; }
   /* 빈 칸: 빗금은 아주 옅게 */
-  & .cb-gear .equip-slot-card:not(.is-equipped) .equip-ico-frame { background:transparent; border-color:var(--d3-dash, #4A3C30); }
-  & .cb-gear .equip-slot-card:not(.is-equipped) .equip-ico-frame::before { content:""; position:absolute; inset:0; background:url(../assets/d3/hatch-w.png) 0 0/256px 256px; opacity:.22; }
-  & .cb-gear .equip-slot-card:not(.is-equipped) .equip-ico-frame>img { opacity:.35; }
-  & .cb-gear .equip-slot-card:not(.is-equipped) .equip-slot-name { font-family:var(--ui); font-weight:400; font-size:13px; color:var(--t3); }
-  & .cb-gear .equip-slot-card:not(.is-equipped) { grid-template-columns:44px minmax(0,1fr); padding:10px 0; }
-  & .cb-gear .equip-slot-card:not(.is-equipped) .equip-ico-frame { width:44px; height:44px; }
-  & .cb-gear .equip-slot-card:not(.is-equipped) .equip-ico-frame>img { width:24px; height:24px; }
-  & .cb-gear .equip-slot-card:not(.is-equipped) .equip-slot-sub { position:absolute; right:0; top:50%; transform:translateY(-50%); margin:0; max-width:52%; font-size:11.5px; }
-  & .cb-gear .equip-slot-card:not(.is-equipped) :is(.equip-slot-kicker,.equipment-current) { padding-right:0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-ico-frame { background:transparent; border-color:var(--d3-dash, #4A3C30); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-ico-frame::before { content:""; position:absolute; inset:0; background:url(../assets/d3/hatch-w.png) 0 0/256px 256px; opacity:.22; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-ico-frame>img { opacity:.35; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-slot-name { font-family:var(--ui); font-weight:400; font-size:13px; color:var(--t3); }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) { grid-template-columns:44px minmax(0,1fr); padding:10px 0; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-ico-frame { width:44px; height:44px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-ico-frame>img { width:24px; height:24px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) .equip-slot-sub { position:absolute; right:0; top:50%; transform:translateY(-50%); margin:0; max-width:52%; font-size:11.5px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped):has(.equip-drawer-details) .equip-slot-sub { position:static; transform:none; max-width:none; padding-right:76px; }
+  & :is(.cb-gear,.companion-gear-wrap) .equip-slot-card:not(.is-equipped) :is(.equip-slot-kicker,.equipment-current) { padding-right:0; }
   & .cb-gear-sum { margin-top:14px; }
   & .cb-gear-sum>span { display:block; font-size:12px; color:var(--t3); }
   & .cb-gear-sum>b { display:block; margin-top:3px; font-size:12.5px; font-weight:400; color:var(--em); }
@@ -623,6 +648,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-mate-trust>small { font-size:12px; color:var(--t3); margin-right:2px; }
   & .cb-mate-trust>b { font-family:"Playfair Display",serif; font-style:italic; font-weight:500; font-size:34px; line-height:1; color:var(--em); }
   & .cb-mate-trust>i { font-size:12px; color:var(--t3); }
+  & .cb-mate-gear { margin-left:auto; padding:1px 6px; border:1px solid var(--em); color:var(--em); font-size:11px; white-space:nowrap; }
+  & .cb-mate-gear.is-muted { border-color:var(--ln); color:var(--t3); }
   & .cb-mates.is-solo .cb-mate-trust { flex-wrap:wrap; }
   & .cb-mates.is-solo .cb-mate-trust>small { flex-basis:100%; }
   & .cb-mates.is-solo .cb-mate-trust>b { font-size:72px; line-height:.95; }
@@ -668,7 +695,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-person { margin-top:14px; padding:2px 16px 14px; border:1px solid var(--ln); background:rgba(0,0,0,.28); font-size:12.5px; color:var(--t2); }
   & .cb-person>.cb-sec { margin-top:12px; }
   & .cb-person>.cb-sec .cb-link { align-self:center; }
-  & .cb-person :is(.companion-profile,.vx-affinity,.npc-growth,.companion-record,.vx-last-words) { margin:10px 0 0; padding:0; border:0; background:none; }
+  & .cb-person :is(.companion-profile,.vx-affinity,.npc-growth,.companion-record,.vx-last-words,.companion-gear-wrap) { margin:10px 0 0; padding:0; border:0; background:none; }
+  & .cb-person .companion-gear-wrap details { border-top:0; }
+  & .sb-rel-gear-hold { margin-top:10px; padding-top:8px; border-top:1px solid var(--ls); }
+  & .sb-rel-gear-list { display:flex; flex-direction:column; gap:6px; margin:6px 0 0; padding:0; list-style:none; }
+  & .sb-rel-gear-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; }
+  & .sb-rel-gear-info { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 6px; min-width:0; }
+  & .sb-rel-gear-info>em { font-style:normal; font-size:11px; color:var(--t3); }
+  & .sb-rel-gear-info>strong { font-weight:600; color:var(--t1); }
+  & .sb-rel-gear-info>small { font-size:11px; color:var(--em); }
+  & .sb-rel-gear-row .eq-mini-btn { height:26px; padding:0 9px; border:1px solid var(--ln); color:var(--t2); font-size:11.5px; background:none; white-space:nowrap; }
+  & .sb-rel-gear-row .eq-mini-btn:enabled:hover { border-color:var(--em); color:var(--em); }
   & .cb-person h4 { display:flex; align-items:center; gap:6px; margin-top:12px; font-size:13px; font-weight:600; color:var(--t1); }
   & .cb-person h4 .icon { display:none; }
   & .cb-person blockquote { margin:6px 0 0; padding:0 0 0 12px; border-left:2px solid var(--ln); font-family:var(--serif); font-size:13.5px; line-height:1.7; color:var(--t1); }

@@ -1,4 +1,4 @@
-import {wearSlot} from './equipment.js';
+import {allCompanionEquippedEntries, wearSlot} from './equipment.js';
 import {isHomeFreeRepair} from './home-city.js';
 
 export const BLACKSMITH_PRICE_PER_WEAR = 2;
@@ -22,8 +22,10 @@ export function hasTownBlacksmith(place) {
 export function townBlacksmithView(state,bag = [],equipment) {
   if (!hasTownBlacksmith(state.place)) return null;
   const wearById = state.tower?.npcTrail?.wear || {};
-  const equippedIds = new Set(equipment ? equipment.map(slot=>slot.item?.id).filter(Boolean)
-    : Object.values(state.field?.equipped || {}).filter(Boolean));
+  const equippedIds = new Set([
+    ...(equipment ? equipment.map(slot=>slot.item?.id).filter(Boolean) : Object.values(state.field?.equipped || {}).filter(Boolean)),
+    ...allCompanionEquippedEntries(state).map(entry => entry.id),
+  ]);
   const freeRepair = isHomeFreeRepair(state);
   // 마력석은 닳지 않으므로 수리 목록에 올리지 않는다.
   const offers = bag.filter(item => item.quantity > 0 && wearSlot(item) && wearSlot(item) !== 'stone').map(item => {

@@ -7,6 +7,7 @@ import {catPassageRelief} from './cats.js';
 import {homePassageRelief} from './home-city.js';
 import {mealPassageRelief} from './kitchen-meal.js';
 import {isManaStoneId} from './mana-stones.js';
+import {clampCompanionHealth} from './party-health.js';
 
 const entry = (id,name,category,subcategory,description)=>({id:'item.npc.'+id,name,category,subcategory,description});
 const fruit = entry('dry-fruit','마른 과일','식품','보존식·간식','대피소의 앞선 손님이 남긴 간식. 먹으면 체력을 2 회복한다.');
@@ -124,6 +125,7 @@ export function recordNpcFloorPassage(s,floor) {
     if (t.brace === id) t.brace=null;
     else t.wear[id]=Math.min(3,(t.wear[id] || 0)+1);
   }
+  clampCompanionHealth(s);
   return [catNote,homeNote,mealNote].filter(Boolean).join(' · ') || null;
 }
 export function npcReturnShortcut(s) {

@@ -14,6 +14,7 @@ import {riverFish} from './floor-reward-plans.js';
 import {catDoorHint,catRestBonus,catStopsMimicBite} from './cats.js';
 import {chestManaStone} from './mana-stone-loot.js';
 import {isManaStoneId} from './mana-stones.js';
+import {clampCompanionHealth} from './party-health.js';
 import {
   BOXNOSE,CAMP_STORIES,CHEST_OUTCOME_LABEL,CHEST_SIGNS,CROP_GROW_MINUTES,CROP_SEASON_MINUTES,DOOR_SIGNS,MEMENTO,
   LOW_ROOM_TYPES,MIMIC_HINGE,ROOM_CROPS,ROOM_DESCRIPTIONS,ROOM_TYPE_LABEL,ROOM_TYPES,SPRING_MEMORIES,TRAP_PART,ZONE_ROOM_NAMES,cropByZone,
@@ -552,7 +553,7 @@ function chestActions(state,room) {
         apply:(s,r)=>{
           const lost=hurtAtLeastOne(s,pct(s,'hp',0.2));
           const id=leastWorn(s);
-          if (id) {const wear=(s.tower.npcTrail ||= {environmentFloor:null,fatigue:0,wet:0,wind:0,wear:{},lining:null,brace:null}).wear;wear[id]=(wear[id] || 0)+1;}
+          if (id) {const wear=(s.tower.npcTrail ||= {environmentFloor:null,fatigue:0,wet:0,wind:0,wear:{},lining:null,brace:null}).wear;wear[id]=(wear[id] || 0)+1;clampCompanionHealth(s);}
           addCoins(s,Math.floor(base/2));r.chest.status='done';
           return '함정 · HP −'+lost+(id ? ' · 착용 장비 마모 +1' : '');
         }},

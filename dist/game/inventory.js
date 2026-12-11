@@ -126,15 +126,27 @@ export function inventoryAcquisitions(log=[]) {
 }
 
 export function inventoryEntries(state,model) {
-  const equipped=new Set(model.equipment.map(s=>s.item?.id).filter(Boolean));
+  const playerEquipped=new Set(model.equipment.map(s=>s.item?.id).filter(Boolean));
+  const companionEquippedBy=new Map();
+  for(const row of model.companionEquipment || []) {
+    for(const slot of row.slots || []) {
+      if(!slot.item?.id) continue;
+      const list=companionEquippedBy.get(slot.item.id) || [];
+      if(!list.includes(row.name)) list.push(row.name);
+      companionEquippedBy.set(slot.item.id,list);
+    }
+  }
   const offers=new Map(model.sellOffers.map(i=>[i.id,i]));
   const craftInputs=new Set((model.recipes || []).flatMap(r=>(r.ingredients || []).flatMap(i=>i.ids || (i.id ? [i.id] : []))));
   const recent=inventoryAcquisitions(state.log);
   return model.bag.map(item=>{
     const base=profile(item),offer=offers.get(item.id),purposes=new Set(base.purposes);
+    const companionWearers=companionEquippedBy.get(item.id) || [];
+    const wornByPlayer=playerEquipped.has(item.id);
+    const wornAny=wornByPlayer || companionWearers.length>0;
     if(item.giftBonus>0 && !item.bound) purposes.add('gift');
     if(craftInputs.has(item.id)) purposes.add('crafting');
-    if(equipped.has(item.id)) purposes.add('equipped');
+    if(wornAny) purposes.add('equipped');
     const sellable=Boolean(offer?.sellableQuantity>0);
     if(sellable) purposes.add('sellable');
     const inspection=item.dynamic && !item.consumable && !item.effect;
@@ -145,11 +157,11 @@ export function inventoryEntries(state,model) {
       : item.effect?.resource==='hp' ? '체력 '+item.effect.amount+' 회복' : '';
     const useSummary=effect || (item.actionLabel || '').replace(/^먹기 · /u,'').replace(/HP/gu,'체력');
     const summary=useSummary && !inspection ? useSummary : base.distinction || base.subcategory;
-    const browse={...base,purposes:[...purposes],available,equipped:equipped.has(item.id),sellable,
+    const browse={...base,purposes:[...purposes],available,equipped:wornAny,playerEquipped:wornByPlayer,companionWearers,sellable,
       price:offer?.price ?? 0,recent:Number.isSafeInteger(state.field.inventoryAcquired?.[item.id]) ? 1e12+state.field.inventoryAcquired[item.id] : recent.get(item.id)?.sequence ?? -1,summary,
       enhancement:item.wearSlot ? item.enhancement?.level || 0 : -1};
     browse.searchText=inventorySearchText([item.name,item.description,item.category,item.subcategory,base.categoryLabel,base.subcategory,base.distinction,summary,
-      ...browse.purposes.map(p=>purposeById.get(p)?.label || '')].join(' '));
+      ...companionWearers,...browse.purposes.map(p=>purposeById.get(p)?.label || '')].join(' '));
     return {...item,browse};
   });
 }

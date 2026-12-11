@@ -1,4 +1,5 @@
 import {JOB_CATALOG} from './job-catalog.js';
+import {companionEquippedCount} from './equipment.js';
 import {basicWeaponItems,weaponStockById} from './weapon-stock-catalog.js';
 export {spendJobPreparation} from './job-preparation.js';
 import {changePlayResource,growPlayResources,playResource} from './play-resources.js';
@@ -29,7 +30,7 @@ const masteryStep = 1000;
 
 function currentWeapon(state, defaultWeapon) {
   const worn = state.field?.equipped;
-  if (!worn || !Object.hasOwn(worn,'weapon')) return state.items?.[defaultWeapon.id] > 0 ? defaultWeapon : null;
+  if (!worn || !Object.hasOwn(worn,'weapon')) return (state.items?.[defaultWeapon.id] || 0) > companionEquippedCount(state, defaultWeapon.id) ? defaultWeapon : null;
   const id = worn.weapon;
   if (!id) return null;
   return (state.items?.[id] > 0 && weaponStockById.get(id))
@@ -285,10 +286,16 @@ export function weaponEffectSlot(state) {
   return record && record.weaponSwapAt===record.round ? null : slot;
 }
 
-// 가방에 있는 그 무기 종류 가운데 가장 좋은 것. 기본형보다 강화형·특수형을 먼저 든다.
+// 가방에 있는 그 무기 종류 가운데 여분이 있는 가장 좋은 것. 기본형보다 강화형·특수형을 먼저 든다.
 function bestOwnedWeapon(state,typeName) {
+  const current=state.field?.equipped?.weapon;
   const owned=[...weaponStockItems,...(state.field?.dynamicItems || [])]
-    .filter(item=>item.weaponType===typeName && (state.items?.[item.id]>0 || item.quantity>0 && state.field?.dynamicItems?.includes(item)));
+    .filter(item=>{
+      if (item.weaponType!==typeName) return false;
+      const qty=state.field?.dynamicItems?.includes(item) ? item.quantity : (state.items?.[item.id] || 0);
+      if (!(qty>0)) return false;
+      return current===item.id || qty>companionEquippedCount(state,item.id);
+    });
   return owned.sort((a,b)=>(b.price || 0)-(a.price || 0))[0] || null;
 }
 
@@ -445,7 +452,7 @@ export function restJobMana(state) {
 function grantJobWeapons(next,option) {
   for (const name of [option.weapon,option.sidearm]) {
     const key = arms.get(name).id;
-    next.items[key] = Math.max(1,next.items[key] || 0);
+    next.items[key] = Math.max(1 + companionEquippedCount(next, key), next.items[key] || 0);
   }
 }
 
@@ -616,7 +623,10 @@ export function equipJobWeapon(state,slot) {
   const next = structuredClone(state);
   const typeName = slot === 'main' ? view.weapon : view.sidearm;
   if (view.canClaimWeapons) {
-    for (const name of [view.weapon,view.sidearm]) next.items[arms.get(name).id] = Math.max(1,next.items[arms.get(name).id] || 0);
+    for (const name of [view.weapon,view.sidearm]) {
+      const key = arms.get(name).id;
+      next.items[key] = Math.max(1 + companionEquippedCount(next, key), next.items[key] || 0);
+    }
   }
   const item = bestOwnedWeapon(next,typeName);
   if (!item) return rejected(state,'가방에 해당 무기가 없습니다.');

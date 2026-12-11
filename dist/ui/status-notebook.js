@@ -17,7 +17,8 @@ import {gameNumber} from './play-motion.js';
 import {operatorPortrait} from './tactical-intel.js';
 import {renderJobNotebook} from './job-notebook.js';
 import {statAllocation} from './stat-allocation.js';
-import {bagEquipmentControl, equipmentPanel, itemChoiceControls} from './equipment.js';
+import {bagEquipmentControl, companionEquipmentRetrievalBlock, equipmentPanel, itemChoiceControls} from './equipment.js';
+import {hasCompanionEquipment} from '../game/gear-stats.js';
 import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
 import {supplyChoiceControls} from './dungeon-supply-controls.js';
 import {bookPageFour} from './climber-book-mail.js';
@@ -274,11 +275,18 @@ function relationRowHTML(entry, state) {
   const alive = !isParty || (health?.current ?? 0) > 0;
 
   const gateInfo = gateDossierFor(state, name);
+  const heldGearEntry = !isParty && hasCompanionEquipment(state, name)
+    ? fieldView(state).companionEquipment?.find(row => row.name === name) || null
+    : null;
+  const heldGearHTML = heldGearEntry
+    ? companionEquipmentRetrievalBlock(heldGearEntry, state.field?.revision ?? 0, Boolean(state.pendingReply))
+    : '';
   const badges = [
     isParty && '<span class="sb-rel-badge is-sub">동행</span>',
     isParty && !alive && '<span class="sb-rel-badge is-neg">전투 불능</span>',
     isHelper && '<span class="sb-rel-badge">협력</span>',
     gateInfo?.openBond && '<span class="sb-rel-badge">트인 사이</span>',
+    heldGearEntry && `<span class="sb-rel-badge">장비 보관 ${heldGearEntry.equippedCount}</span>`,
     !isParty && isCurrent && '<span class="sb-rel-badge is-here">현장</span>',
   ].filter(Boolean).join('');
 
@@ -334,6 +342,7 @@ function relationRowHTML(entry, state) {
         ${tasteChips}
       </div>
       ${gateNoteHTML}
+      ${heldGearHTML}
       <div class="sb-rel-meta">
         <span>${isCurrent ? '현재 같은 장소' : '이전 만남 기록'}</span>
         ${history ? `<span class="dossier-mono">${h(history)}</span>` : ''}
@@ -621,13 +630,17 @@ function questSheet(state, model) {
 function bagSlot(item, bagById, selectedItemId, equippedIds, hasInjured = false) {
   const live = bagById.get(item.id);
   const isEquipped = equippedIds.has(item.id);
+  const companionWearers = (live?.equippedHolders || []).map(entry => entry.owner).filter(Boolean);
+  const isCompanionWorn = !isEquipped && companionWearers.length > 0;
   const canUseNow = Boolean((live?.action === 'use' && !live?.blocked) || (hasInjured && live?.companionHeal > 0));
   const isSelected = selectedItemId === item.id;
   const enh = live?.enhancement;
   const enhTag = enh ? ` +${enh.level}` : '';
-  const label = `${item.name}${enhTag} (${item.category} · ${item.subcategory}, ${item.quantity}개${isEquipped ? ', 장착 중' : ''})`;
-  return `<button type="button" class="sb-bag-slot" data-act="bag-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" aria-pressed="${isSelected}" aria-label="${h(label)}" title="${h(`${item.name}${enhTag} — ${item.category} · ${item.subcategory}`)}">
+  const wearNote = isEquipped ? ', 장착 중' : isCompanionWorn ? `, ${[...new Set(companionWearers)].join('·')} 장착 중` : '';
+  const label = `${item.name}${enhTag} (${item.category} · ${item.subcategory}, ${item.quantity}개${wearNote})`;
+  return `<button type="button" class="sb-bag-slot" data-act="bag-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" aria-pressed="${isSelected}" aria-label="${h(label)}" title="${h(`${item.name}${enhTag} — ${item.category} · ${item.subcategory}${wearNote}`)}">
     ${isEquipped ? '<span class="sb-slot-eq dossier-mono" aria-hidden="true">E</span>'
+      : isCompanionWorn ? '<span class="sb-slot-eq is-ally dossier-mono" aria-hidden="true">동</span>'
       : canUseNow ? '<span class="sb-slot-dot" aria-hidden="true"></span>' : ''}
     ${enh ? `<span class="sb-slot-enh dossier-mono" aria-hidden="true">+${h(enh.level)}</span>` : ''}
     <img src="${h(item.icon)}" width="32" height="32" alt="" draggable="false">
@@ -738,8 +751,25 @@ function gearSheet(state, model) {
        ).join('')}</dl></section>`
     : '';
 
+  const companionGearSections = (model.companionEquipment || []).map(entry =>
+    renderDisclosure({
+      className: 'sb-detail sb-companion-gear',
+      attrs: `data-notebook-detail="dossier-cgear-${h(entry.name)}"`,
+      summaryHTML: `<strong ${emphasis}>${h(entry.name)} · 착용 장비</strong><span class="dossier-mono" ${helper}>${entry.canEquip ? `${entry.equippedCount}/${entry.slots.length}` : entry.equippedCount > 0 ? `보관 ${entry.equippedCount}` : `${entry.score}/${entry.minScore}`}</span>`,
+      bodyHTML: equipmentPanel(entry.slots, model.fieldRevision, state.pendingReply, {
+        person: entry.name,
+        title: `${entry.name} 착용 장비`,
+        canEquip: entry.canEquip,
+        lockReason: entry.reason,
+        summary: entry.summary,
+        detailPrefix: `sb-ceq-${entry.name}`,
+      }),
+    })
+  ).join('');
+
   return `
     ${equipmentPanel(model.equipment,model.fieldRevision,state.pendingReply)}
+    ${companionGearSections ? `<div class="sb-block-label dossier-mono">동료 착용 장비</div><div class="sb-collapsible-stack">${companionGearSections}</div>` : ''}
     <div class="sb-block-label dossier-mono">특기와 숙련</div>
     ${skillsHTML}
     ${abilityHTML}`;

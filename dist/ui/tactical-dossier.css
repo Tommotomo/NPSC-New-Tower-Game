@@ -2504,6 +2504,83 @@ html[data-skin="field"] .tower-app .eq-mini-btn.is-primary:enabled:hover {
   gap: 6px;
   margin-top: 8px;
 }
+.bag-equipment-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-hair);
+}
+.bag-equipment-group .bag-equipment { margin-top: 2px; }
+.bag-equip-stock { font-size: 10.5px; color: var(--ink-secondary); }
+.equip-lock-note {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-inline-start: 2px solid var(--sub);
+  background: var(--bg-elevated);
+  font-size: 11px;
+  color: var(--ink-secondary);
+}
+.equip-combat-summary {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--border-hair);
+  background: var(--bg-elevated);
+  font-size: 11px;
+}
+.equip-combat-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--ink-secondary);
+}
+.equip-combat-stats > b { color: var(--sub); }
+.equip-combat-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.equip-combat-chip {
+  padding: 1px 6px;
+  border: 1px solid var(--border-hair);
+  font-size: 10px;
+  color: var(--ink-primary);
+}
+.equip-cand-row.is-occupied { opacity: .6; }
+.equip-holder-tag { font-style: normal; font-size: 10px; color: var(--ink-secondary); }
+.equip-no-spare { font-size: 10px; color: var(--ink-secondary); white-space: nowrap; }
+.sb-rel-gear-hold {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-hair);
+}
+.sb-rel-gear-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-rel-gear-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+.sb-rel-gear-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+  min-width: 0;
+}
+.sb-rel-gear-info > em { font-style: normal; color: var(--ink-secondary); font-size: 10px; }
+.sb-rel-gear-info > small { color: var(--sub); font-size: 10px; }
+.sb-slot-eq.is-ally, .kit-slot-eq.is-ally {
+  background: var(--sub);
+  color: var(--sub-ink, #17191e);
+}
 .bag-equipment > span, .equipment-options small { font-size: 11px; }
 .rain-options .equipment-button { text-align: start; width: 100%; }
 .equipment-button:focus-visible, .equipment-options summary:focus-visible, [data-equipment-heading]:focus-visible {
