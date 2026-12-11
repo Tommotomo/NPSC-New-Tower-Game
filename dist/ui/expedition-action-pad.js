@@ -338,16 +338,41 @@ export function expeditionActionPad(state, choices, action) {
       const badgeHTML = meta.badge
         ? `<span class="ds-badge ds-badge--status exp-route-badge dossier-mono${meta.tone === 'risk' ? ' is-risk' : ''}" data-tone="${meta.tone === 'risk' ? 'danger' : 'success'}">${h(meta.badge)}</span>`
         : '';
-      // 문장 끝 괄호의 효과(HP −5, 원새벽 HP +7)는 리뉴얼 카드에서 태그로 떼어 보여 준다.
-      const effect = String(label).match(/^(.*\S)\s*\(([^()]*(?:HP|MP)[^()]*)\)\s*$/u);
-      const effectTone = effect ? (/[−-]\s*\d/u.test(effect[2]) ? 'risk' : 'good') : '';
-      const effectHTML = effect ? `<span class="exp-route-effect d3-only dossier-mono" data-tone="${effectTone}">${h(effect[2])}</span>` : '';
-      const labelHTML = effect ? `${h(effect[1])}<span class="d3-hide"> (${h(effect[2])})</span>` : h(label);
+      // 문장 끝 괄호의 부가 정보(환경 피로 해소 · 구역당 1회, HP −5 등)는 리뉴얼 행에서 오른쪽 메타로 분리한다.
+      const parenMatch = String(label).match(/^(.*\S)\s*\(([^()]+)\)\s*$/u);
+      const cleanLabel = parenMatch ? parenMatch[1] : String(label);
+      const parenText = parenMatch ? parenMatch[2] : '';
+      const hpEffect = parenText && /(?:HP|MP)/u.test(parenText) ? parenText : '';
+      const effectTone = hpEffect ? (/[−-]\s*\d/u.test(hpEffect) ? 'risk' : 'good') : '';
+      const effectHTML = hpEffect ? `<span class="exp-route-effect d3-only dossier-mono" data-tone="${effectTone}">${h(hpEffect)}</span>` : '';
+      const labelHTML = parenMatch ? `${h(cleanLabel)}<span class="d3-hide"> (${h(parenText)})</span>` : h(label);
+      const rawMetaParts = [
+        ...(parenText ? parenText.split(/\s*·\s*/u) : []),
+        ...(meta.badge ? meta.badge.split(/\s*·\s*/u) : []),
+      ].map(s => s.trim()).filter(Boolean);
+      const seenMeta = new Set([meta.kind.replace(/^선택 조우 · /u, '').trim()]);
+      const d3MetaParts = [];
+      for (const part of rawMetaParts) {
+        if (seenMeta.has(part)) continue;
+        seenMeta.add(part);
+        const tone = /선제공격(?!\s*없음)|[−-]\s*\d.*(?:HP|MP)|(?:HP|MP)\s*[−-]\s*\d|피해|위험/u.test(part)
+          ? 'risk'
+          : /해소|회복|확보|없음|보상|\+\s*\d|원형 보존/u.test(part)
+          ? 'good'
+          : /지형 활용|필수 준비|판정|다른 해법/u.test(part)
+          ? 'accent'
+          : '';
+        d3MetaParts.push({ text: part, tone });
+      }
+      const d3MetaInner = d3MetaParts.map((item, idx) =>
+        `${idx > 0 ? '<span class="d3-act-meta-sep" aria-hidden="true">·</span>' : ''}<span class="d3-act-meta-item${item.tone ? ' is-' + item.tone : ''}">${h(item.text)}</span>`
+      ).join('');
       const contentHTML = `<span class="expedition-route-ico" aria-hidden="true">${meta.iconHTML}</span>
         <span class="expedition-route-label">
           <span class="expedition-route-kicker"><small class="dossier-mono">${h(meta.kind)}</small>${badgeHTML}${effectHTML}</span>
-          <strong>${labelHTML}</strong>${blocked ? `<small>${h(blocked)}</small>` : ''}
-        </span>${meta.hero ? '<span class="expedition-route-exec dossier-mono" aria-hidden="true">실행</span>' : ''}`;
+          <span class="expedition-route-copy"><strong>${labelHTML}</strong>${blocked ? `<small class="expedition-route-blocked">${h(blocked)}</small>` : ''}</span>
+        </span>
+        <span class="expedition-route-meta d3-only">${d3MetaInner}<span class="d3-act-row-go" aria-hidden="true">›</span></span>${meta.hero ? '<span class="expedition-route-exec dossier-mono" aria-hidden="true">실행</span>' : ''}`;
       const btn = renderButton({
         action,
         attrs: `${baseAttrs} data-tone="${h(meta.tone)}"`,

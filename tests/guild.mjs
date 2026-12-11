@@ -14,8 +14,8 @@ import {
   currentGuildBranch, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard, performNarratedRescueStep, rescueLedgerBranch, rescueRouteEffect, rescueSpec, validGuild,
 } from '../dist/game/guild.js';
 import {GUILD_BRANCHES, RESCUE_KINDS, rescueCoins} from '../dist/game/guild-data.js';
-import {guildSceneBanners, guildSceneButton, guildWindowTitle, guildWindowView} from '../dist/ui/guild.js';
-import {sceneArtwork} from '../dist/ui/views.js';
+import {guildSceneBanners, guildSceneButton, guildUnifiedActions, guildWindowTitle, guildWindowView, rescueActions} from '../dist/ui/guild.js';
+import {sceneActionCards, sceneArtwork} from '../dist/ui/views.js';
 
 const reload = s => restoreRecord(JSON.parse(JSON.stringify(s)));
 const op = (s, params) => {
@@ -602,4 +602,44 @@ test('길드 회보 2안: 석판 특보 · 크롭 동판화 배너 · 배당표 
   assert.match(paper, /서기 검열/u);
   const visible = paper.replace(/<[^>]*>|&(?:quot|apos|amp|lt|gt|#\d+|#x[\da-f]+);/giu, '');
   assert.doesNotMatch(visible, /[A-Za-z]{4,}/u, '회보 표기에 영문 글자가 없다');
+});
+
+test('통합 원정 행동(A안): 구조 행동을 단일 원정 행동 칸에 합치고 중복 시간·부가 태그를 제거한다', () => {
+  const s = climber(50, '백영원');
+  atBranch(s, 'sailport');
+  op(s, {type:'guild-enroll', id:'on'});
+  const pin = guildRescueBoard(s).pin;
+  assert.ok(pin, '붉은 핀이 있다');
+  op(s, {type:'guild-rescue-accept', id:pin.id});
+  const branch = rescueLedgerBranch(s, guildRescueBoard(s).active);
+  atBranch(s, branch.id);
+  // 1단계(장부): 마을에서도 단일 원정 행동 칸에 구조 행동이 들어가며 15분이 한 번만 표기된다.
+  const step1Guild = guildUnifiedActions(s);
+  assert.equal(step1Guild.count, 1);
+  assert.match(step1Guild.html, /<span class="d3-act-pill">구조<\/span>/u);
+  assert.equal((step1Guild.html.match(/15분/gu) || []).length, 1, '통합 행에 15분이 중복되지 않는다');
+  const legacyStep1 = rescueActions(s);
+  assert.equal((legacyStep1.match(/15분/gu) || []).length, 1, '레거시 구조 카드에도 15분이 중복되지 않는다');
+  const townFold = sceneActionCards(s);
+  assert.match(townFold, /<details class="d3-act-fold"/u);
+  assert.doesNotMatch(townFold, /guild-rescue-acts/u);
+  assert.match(townFold, /구조 1\/4 · 장부/u);
+
+  // 2단계(찾기)로 진행해 해당 층 + 구역 후속 지원 행동이 한 칸에 통합되는지 확인한다.
+  op(s, {type:'guild-rescue-step', id:pin.id, choice:'ledger'});
+  const active = guildRescueBoard(s).active;
+  setLocation(s, 'tower' + active.floor);
+  s.tower.activeFloor = active.floor;
+  const zoneId = 'Z0' + Math.min(9, Math.ceil(active.floor / 10));
+  s.tower.routeBook = {zoneEffects: {[zoneId]: {passage: {floor: active.floor, used: false}}}};
+  const floorFold = sceneActionCards(s);
+  assert.equal((floorFold.match(/<details class="d3-act-fold"/gu) || []).length, 1, '단일 원정 행동 접기 칸만 그려진다');
+  assert.doesNotMatch(floorFold, /guild-rescue-acts/u, '별도 구조 행동 칸이 따로 생기지 않는다');
+  assert.match(floorFold, /<span class="d3-act-fold-flag">구조 2\/4 · 찾기<\/span>/u);
+  assert.match(floorFold, /<span class="d3-act-pill">구조<\/span>/u);
+  assert.match(floorFold, /class="expedition-route\b/u);
+  assert.match(floorFold, /class="expedition-route-meta d3-only"[\s\S]*?환경 피로 해소[\s\S]*?구역당 1회/u);
+  const metaMatches = floorFold.match(/class="expedition-route-meta d3-only">[\s\S]*?<\/span><\/button>/gu) || [];
+  assert.ok(metaMatches.length >= 1);
+  assert.equal((metaMatches[0].match(/구역당 1회/gu) || []).length, 1, '구역당 1회가 중복 표기되지 않는다');
 });

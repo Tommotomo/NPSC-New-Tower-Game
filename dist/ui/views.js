@@ -45,7 +45,7 @@ import { GAME_SETTINGS_ICON } from './game-settings.js';
 import {scenePopupTriggers,scenePopovers} from './scene-popovers.js';
 import {isSceneInlineSystemEntry,noticeCenterPopover,noticeCenterTrigger} from './notice-center.js';
 import {newsBellBanner} from './world-events.js';
-import {guildSceneActions,guildSceneBanners,guildSceneButton} from './guild.js';
+import {guildSceneBanners,guildSceneButton,guildUnifiedActions} from './guild.js';
 import { companionProfilePicker, partyControls, partySizeText } from './party-controls.js';
 import { castIdentityKnown, partyPerson, partyRoster, storyIntroduction } from '../game/party.js';
 import { castCareerLabel, cleanSpeechSample } from '../game/cast-library.js';
@@ -480,16 +480,27 @@ export function setActionsOpen(open, turn) { actionsOpenTurn = open ? turn : nul
 
 export function sceneActionCards(state, discoveryAction='discover-city') {
   const here = placeById[state.place];
-  if (!Number.isInteger(here?.towerFloor)) return '';
-  const tools = sceneDiscoveries(state,discoveryAction).tools || '';
-  if (!tools) return '';
-  if (/class="(?:expedition-attack|expedition-tactic|exp-round-panel|expedition-crisis-banner)\b/.test(tools)) return tools;
-  const count = (tools.match(/<button[^>]*class="expedition-route\b/g) || []).length;
-  const kinds = [...new Set([...tools.matchAll(/expedition-route-kicker"><small class="dossier-mono">([^<]+)</g)].map(m => m[1].replace(/^선택 조우 · /u,'')))];
-  const preview = kinds.slice(0,4).join(' · ')+(kinds.length > 4 ? ' 외' : '');
+  const tools = Number.isInteger(here?.towerFloor) ? (sceneDiscoveries(state,discoveryAction).tools || '') : '';
+  const guild = guildUnifiedActions(state);
+  const isCombat = Boolean(tools && /class="(?:expedition-attack|expedition-tactic|exp-round-panel|expedition-crisis-banner)\b/.test(tools));
+  if (isCombat) {
+    if (!guild.count) return tools;
+    const guildFold = `<details class="d3-act-fold" data-d3-act-fold${actionsOpenTurn === state.turn ? ' open' : ''}>
+      <summary><span class="d3-act-fold-title">원정 행동</span><span class="d3-act-fold-count">${guild.count}</span>${guild.headerTags.map(tag => `<span class="d3-act-fold-flag">${h(tag)}</span>`).join('')}<span class="d3-act-fold-kinds">${h(guild.previewParts.join(' · '))}</span><span class="d3-act-fold-toggle" aria-hidden="true"></span></summary>
+      <div class="d3-act-body">${guild.html}</div>
+    </details>`;
+    return guildFold + tools;
+  }
+  const routeCount = tools ? (tools.match(/<button[^>]*class="expedition-route\b/g) || []).length : 0;
+  const totalCount = guild.count + routeCount;
+  if (!totalCount && !tools) return '';
+  const kinds = tools ? [...new Set([...tools.matchAll(/expedition-route-kicker"><small class="dossier-mono">([^<]+)</g)].map(m => m[1].replace(/^선택 조우 · /u,'')))] : [];
+  const allPreview = [...guild.previewParts, ...kinds];
+  const preview = allPreview.slice(0,4).join(' · ')+(allPreview.length > 4 ? ' 외' : '');
+  const flagsHTML = guild.headerTags.map(tag => `<span class="d3-act-fold-flag">${h(tag)}</span>`).join('');
   return `<details class="d3-act-fold" data-d3-act-fold${actionsOpenTurn === state.turn ? ' open' : ''}>
-    <summary><span class="d3-act-fold-title">원정 행동</span><span class="d3-act-fold-count">${count}</span><span class="d3-act-fold-kinds">${preview}</span><span class="d3-act-fold-toggle" aria-hidden="true"></span></summary>
-    ${tools}
+    <summary><span class="d3-act-fold-title">원정 행동</span><span class="d3-act-fold-count">${totalCount}</span>${flagsHTML}${preview ? `<span class="d3-act-fold-kinds">${h(preview)}</span>` : ''}<span class="d3-act-fold-toggle" aria-hidden="true"></span></summary>
+    <div class="d3-act-body">${guild.html}${tools}</div>
   </details>`;
 }
 
@@ -907,7 +918,7 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
         ${sceneEncounterBars(state)}
         <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
       </article>
-      <div class="d3-actions" data-d3-actions>${renewalLayout() ? guildSceneActions(state)+sceneActionCards(state) : ''}</div>
+      <div class="d3-actions" data-d3-actions>${renewalLayout() ? sceneActionCards(state) : ''}</div>
       <div id="reply-telemetry" class="reply-telemetry" aria-live="polite" hidden></div>
       <div data-mail-intent-host>${mailDraftSuggestion(state)}</div>
       ${sceneWriter(state)}

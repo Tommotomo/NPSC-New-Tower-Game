@@ -219,9 +219,77 @@ export function guildSceneBanners(state, {actions = true} = {}) {
   return parts.join('');
 }
 
-// 리뉴얼 결의 장면 아래 행동 칸: 구조 행동과 원정 행동.
+// 리뉴얼 결의 장면 아래 행동 칸: 구조 행동과 합동 원정 행동.
 export function guildSceneActions(state) {
   return rescueActions(state) + expeditionActions(state);
+}
+
+function classifyGuildMetaTone(tag) {
+  if (/선제공격(?!\s*없음)|[−-]\s*\d.*(?:HP|MP)|(?:HP|MP)\s*[−-]\s*\d|피해|위험|\+\s*\d+분/u.test(tag)) return 'risk';
+  if (/[−-]\s*\d+분|해소|회복|확보|보상/u.test(tag)) return 'good';
+  if (/판정|절충|말 전하기/u.test(tag)) return 'accent';
+  return '';
+}
+
+function renderInlineMeta(tags) {
+  return tags.map((tag, index) => {
+    const tone = classifyGuildMetaTone(tag);
+    return `${index > 0 ? '<span class="d3-act-meta-sep" aria-hidden="true">·</span>' : ''}<span class="d3-act-meta-item${tone ? ' is-' + tone : ''}">${h(tag)}</span>`;
+  }).join('');
+}
+
+// 리뉴얼(D-3) 통합 「원정 행동」 칸에 넣을 구조·합동 원정 행 데이터.
+export function guildUnifiedActions(state) {
+  const revision = state.field?.revision ?? 0;
+  const headerTags = [];
+  const previewParts = [];
+  const chunks = [];
+  let count = 0;
+
+  const active = guildRescueBoard(state).active;
+  if (active && active.here && active.choices.length) {
+    const stepName = RESCUE_STEP_NAMES[active.nextStep - 1];
+    headerTags.push(`구조 ${active.nextStep}/4 · ${stepName}`);
+    previewParts.push(`구조 ${active.choices.length}`);
+    count += active.choices.length;
+    chunks.push(active.choices.map(choice => {
+      const minuteTag = `${choice.minutes}분`;
+      const meta = [...choice.tags.filter(tag => tag !== minuteTag), minuteTag];
+      return renderButton({
+        action: 'field-action',
+        className: 'd3-act-row is-rescue' + (choice.talk ? ' is-talk' : ''),
+        attrs: `data-command="guild-rescue-step" data-id="${h(active.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
+        contentHTML: `<span class="d3-act-row-kind"><span class="d3-act-pill">구조</span><span class="d3-act-step">${choice.talk ? '짝에게' : h(stepName)}</span></span>`
+          + `<span class="d3-act-row-label">${h(choice.label)}</span>`
+          + `<span class="d3-act-row-meta">${renderInlineMeta(meta)}<span class="d3-act-row-go" aria-hidden="true">›</span></span>`,
+      });
+    }).join(''));
+  }
+
+  const expedition = activeExpeditionView(state);
+  if (expedition && expedition.here && expedition.choices.length) {
+    const actName = expedition.acts[expedition.nextAct - 1].name;
+    headerTags.push(`합동 ${expedition.nextAct}/${expedition.acts.length} · ${actName}`);
+    previewParts.push(`합동 ${expedition.choices.length}`);
+    count += expedition.choices.length;
+    if (expedition.sceneText) chunks.push(`<p class="d3-act-note">${h(expedition.sceneText)}</p>`);
+    chunks.push(expedition.choices.map(choice => {
+      const talk = choice.side === '절충' || choice.side === '말 전하기';
+      const time = choice.tags.filter(tag => /분$/u.test(tag));
+      const rest = choice.tags.filter(tag => !/분$/u.test(tag));
+      const meta = [...rest, ...time];
+      return renderButton({
+        action: 'field-action',
+        className: 'd3-act-row is-rescue is-expedition' + (talk ? ' is-talk' : ''),
+        attrs: `data-command="guild-expedition-act" data-id="${h(expedition.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
+        contentHTML: `<span class="d3-act-row-kind"><span class="d3-act-pill">합동</span><span class="d3-act-step">${h(choice.side || actName)}</span></span>`
+          + `<span class="d3-act-row-label">${h(choice.label)}</span>`
+          + `<span class="d3-act-row-meta">${renderInlineMeta(meta)}<span class="d3-act-row-go" aria-hidden="true">›</span></span>`,
+      });
+    }).join(''));
+  }
+
+  return { count, headerTags, previewParts, html: chunks.join('') };
 }
 
 function expeditionStrip(view) {
@@ -300,10 +368,14 @@ export function rescueActions(state, active = guildRescueBoard(state).active) {
   return `<details class="guild-acts guild-fold-acts guild-rescue-acts" data-guild-rescue-fold${rescueActionsOpenKey === rescueActionsKey(state, active) ? ' open' : ''} aria-label="구조 행동">
     <summary><span class="guild-acts-title">구조 행동</span><span class="guild-acts-step">${h(active.nextStep)} / 4 · ${h(stepName)}</span>${active.route && active.nextStep === 3 ? `<span class="guild-acts-route">${h(active.route.label)}</span>` : ''}<span class="guild-acts-toggle" aria-hidden="true"></span></summary>
     <div class="guild-acts-grid">
-    ${active.choices.map(choice => renderButton({action:'field-action', className:'guild-arow'+(choice.talk ? ' is-talk' : ''),
-      attrs:`data-command="guild-rescue-step" data-id="${h(active.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
-      contentHTML:`<span class="guild-arow-k">${choice.talk ? '짝에게' : h(stepName)}</span><span class="guild-arow-x">${h(choice.label)}</span><span class="guild-arow-meta">${choice.tags.map((tag, index) =>
-        `<span class="guild-tag${index === 0 && /−/.test(tag) ? ' is-go' : ''}">${h(tag)}</span>`).join('')}<span class="guild-tag is-time">${h(choice.minutes)}분</span></span>`})).join('')}
+    ${active.choices.map(choice => {
+      const minuteTag = `${choice.minutes}분`;
+      const extraTags = choice.tags.filter(tag => tag !== minuteTag);
+      return renderButton({action:'field-action', className:'guild-arow'+(choice.talk ? ' is-talk' : ''),
+        attrs:`data-command="guild-rescue-step" data-id="${h(active.id)}" data-choice="${h(choice.key)}" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`,
+        contentHTML:`<span class="guild-arow-k">${choice.talk ? '짝에게' : h(stepName)}</span><span class="guild-arow-x">${h(choice.label)}</span><span class="guild-arow-meta">${extraTags.map((tag, index) =>
+          `<span class="guild-tag${index === 0 && /−/.test(tag) ? ' is-go' : ''}">${h(tag)}</span>`).join('')}<span class="guild-tag is-time">${h(minuteTag)}</span></span>`});
+    }).join('')}
     </div>
   </details>`;
 }
