@@ -177,7 +177,7 @@ test('실제 시간대 정산과 아침 약속 방문을 도착 감지에 연결
   state.items['item.gift.honey-cake'] = 2;
   setPorchTea(state, tea);
   setPorchTea(state, 'item.gift.honey-cake');
-  for (const prop of ['porch-books', 'porch-yarn', 'porch-candle']) setPorchProp(state, prop);
+  for (const prop of ['porch-books', 'porch-flower', 'porch-lantern']) setPorchProp(state, prop);
   assert.equal(arrived(state), false);
   state.clock.elapsedMinutes += 60;
   const result = settleGateNotes(state);

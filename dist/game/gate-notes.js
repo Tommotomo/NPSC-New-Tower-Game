@@ -454,8 +454,7 @@ export function porchAttraction(state) {
   }
   T += porchDecoIds(deco).length * 2;
   const wx=porchWeatherKey(state);
-  if (wx==='rain' && deco.deckR==='porch-umbrella') T += 2;
-  if (wx==='snow' && deco.deckL!=='porch-brazier') T = Math.round(T * 0.7);
+  if (wx==='snow') T = Math.round(T * 0.7);
   return T;
 }
 
@@ -809,11 +808,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
     let seat=!info.met ? 'F' : (isFirst ? 'G' : (!taken.has('L') ? 'L' : !taken.has('R') ? 'R' : 'G'));
     if (taken.has(seat)) seat=['L','R','G','F'].find(s=>!taken.has(s)) || 'L';
 
-    let mood=isFirst ? 'bang' : 'note';
-    // 푸른 유리 풍경: 바람 부는 날 손님 기분 한 칸 위
-    if (wx==='wind' && g.tea?.deco?.eaves==='porch-windbell') {
-      mood=mood==='note' ? 'heart' : 'note';
-    }
+    const mood=isFirst ? 'bang' : 'note';
 
     g.guests.push({
       person:name,
@@ -1224,7 +1219,7 @@ export function setPorchTea(state, itemId, slot=null) {
   return {ok:true, message:`${PORCH_TRAY_SLOTS[i].label}에 ${josa(name,'을','를')} 올렸다 (${tea.tray[i].qty}/${PORCH_TRAY_MAX}).`};
 }
 
-// 장식 네 칸: 칸마다 하나. 같은 것을 다시 누르면 치우고, 다른 것을 누르면 그 칸만 바꿔 건다.
+// 장식 네 종류: 각각 지정된 자리에서 켜고 끈다.
 export function setPorchDeco(state, slotId, propId) {
   guardGate(state);
   const g=ensureGate(state);
@@ -1234,14 +1229,14 @@ export function setPorchDeco(state, slotId, propId) {
     tea.deco={...tea.deco, [slotId]:null};
   } else {
     const prop=PORCH_PROP_BY_ID.get(propId);
-    if (!prop || prop.slot!==slotId) throw new Error('그 칸에 걸 수 없는 장식이야.');
+    if (!prop || prop.slot!==slotId) throw new Error('그 자리에 놓을 수 없는 장식이야.');
     tea.deco={...tea.deco, [slotId]:tea.deco[slotId]===prop.id ? null : prop.id};
   }
   tea.props=porchDecoIds(tea.deco);
   tea.prop=tea.props[0] || null;
   const now=tea.deco[slotId] ? PORCH_PROP_BY_ID.get(tea.deco[slotId]) : null;
   const label=PORCH_DECO_SLOTS.find(s=>s.id===slotId).label;
-  return {ok:true, message:now ? `${label}에 ${josa(now.name,'을','를')} 걸어 두었다.` : `${label} 장식을 치웠다.`};
+  return {ok:true, message:now ? `${label}에 ${josa(now.name,'을','를')} ${now.mount==='hang' ? '걸어' : '놓아'} 두었다.` : `${label} 장식을 치웠다.`};
 }
 
 // 예전 「gate-prop」 버튼 호환: 그 장식의 칸에서 켜고 끈다.
@@ -1639,7 +1634,7 @@ export function teaTrayBagItems(state) {
   return list;
 }
 
-const SEAT_LABELS = Object.freeze({L:'마루 왼쪽', R:'마루 오른쪽', G:'대문 앞', F:'담장 너머'});
+const SEAT_LABELS = Object.freeze({L:'테이블 1 · 왼쪽', R:'테이블 3 · 오른쪽', G:'대문 앞', F:'담장 너머'});
 const NEXT_SLOT_TIMES = Object.freeze(PORCH_SLOTS.map((_,i)=>{
   const next=(i+1)%PORCH_SLOTS.length;
   return `${PORCH_SLOTS[next]} ${String(PORCH_SLOT_HOURS[next]).padStart(2,'0')}:00`;
@@ -1647,6 +1642,7 @@ const NEXT_SLOT_TIMES = Object.freeze(PORCH_SLOTS.map((_,i)=>{
 
 export function gateNotesView(state) {
   const g=gateOf(state) || initialGate();
+  const decoIds=porchDecoIds(g.tea?.deco);
   const now=state?.clock ? backyardMinutes(state.clock) : 0;
   const mDay=state?.clock ? gateMorningDay(state) : 0;
   const curDay=state?.clock ? porchTime(state).day : 1;
@@ -1810,9 +1806,9 @@ export function gateNotesView(state) {
     tea:{
       itemId:g.tea?.itemId || null,
       itemName:g.tea?.itemId ? gateItemName(g.tea.itemId) : '',
-      deco:{...(g.tea?.deco || {})},
-      props:porchDecoIds(g.tea?.deco),
-      propSpecs:porchDecoIds(g.tea?.deco).map(id=>PORCH_PROP_BY_ID.get(id)),
+      deco:Object.fromEntries(PORCH_DECO_SLOTS.map(s=>[s.id,decoIds.find(id=>PORCH_PROP_BY_ID.get(id).slot===s.id) || null])),
+      props:decoIds,
+      propSpecs:decoIds.map(id=>PORCH_PROP_BY_ID.get(id)),
       tray:PORCH_TRAY_SLOTS.map((slot,i)=>{
         const t=Array.isArray(g.tea?.tray) ? g.tea.tray[i] : null;
         const tag=t ? teaItemTasteTag(t.itemId) : null;
@@ -1829,7 +1825,6 @@ export function gateNotesView(state) {
         };
       }),
       bag:teaTrayBagItems(state),
-      intenseSteam:g.tea?.deco?.deckL==='porch-brazier',
     },
     attraction,
     chance,

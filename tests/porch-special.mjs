@@ -30,7 +30,7 @@ function prepared(id='porch-special-test',{met=true,date='2026-06-11'}={}) {
   const tea=kitchenDishById.get('kitchen.chamomile').itemIds[0];
   s.items[tea]=5;s.items['item.gift.honey-cake']=5;
   setPorchTea(s,tea);setPorchTea(s,'item.gift.honey-cake');
-  setPorchProp(s,'porch-books');setPorchProp(s,'porch-candle');
+  setPorchProp(s,'porch-books');setPorchProp(s,'porch-lantern');
   updatePorchSettings(s,{frequency:'아주 많이'});
   validateRecord(s);
   return s;
