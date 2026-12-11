@@ -424,6 +424,12 @@
     font-weight: var(--ds-weight-bold);
   }
 
+  .ds-tabs--segmented > .ds-tab:disabled,
+  .ds-segmented > button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
   .ds-segmented--sm {
     height: var(--ds-btn-h-sm);
   }

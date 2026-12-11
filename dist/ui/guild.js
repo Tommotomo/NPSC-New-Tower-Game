@@ -180,9 +180,9 @@ function face(name, className = 'guild-face') {
   return `<img class="${className}" src="${h(local)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
 }
 
-function act(command, id, revision, label, {extra = '', className = 'guild-btn', disabled = false, choice = ''} = {}) {
+function act(command, id, revision, label, {extra = '', className = 'guild-btn', size = 'md', disabled = false, choice = ''} = {}) {
   const isPrimary = /\bis-primary\b/u.test(className);
-  const dsCls = `ds-btn ${isPrimary ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--md ${className}`;
+  const dsCls = `ds-btn ${isPrimary ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--${size} ${className}`;
   return renderButton({action:'field-action', className:dsCls,
     attrs:`data-command="${h(command)}" data-id="${h(id)}" data-revision="${h(revision)}"${choice ? ` data-choice="${h(choice)}"` : ''}${extra}${disabled ? ' disabled' : ''}`,
     contentHTML:`<span>${h(label)}</span>`});
@@ -420,7 +420,7 @@ function purchaseDetail(state, o, view, quantity) {
     <dl class="guild-kv guild-buy-kv"><dt>구역</dt><dd>${h(o.zoneLabel)} · ${h(o.zoneRange)}</dd><dt>길드 값</dt><dd>${renderMoney(o.price)}</dd><dt>상점 값</dt><dd>${renderMoney(o.shopPrice)}</dd><dt>가진 것</dt><dd><b>${h(o.owned)}</b>개</dd><dt>이번 수매</dt><dd><b>${h(o.sold)}</b> / ${h(purchase.limit)}</dd><dt>바뀌는 날</dt><dd>${h(purchase.changes)}</dd></dl>
     ${why ? `<p class="guild-pnote guild-buy-why">${h(why)}</p>` : ''}
     <div class="guild-buy-row"><span>납품할 수</span><span class="guild-buy-step">${step('−', count - 1, '하나 줄이기')}<b aria-live="polite">${h(count)}</b>${step('+', count + 1, '하나 늘리기')}</span><span class="guild-buy-sum">${renderMoney(o.price * count)}</span></div>
-    <div class="guild-parch-foot guild-buy-go">${act('guild-purchase', o.id, view.revision, '납품하기', {className:'guild-btn is-primary', disabled:!count || Boolean(state.pendingReply), choice:String(count || 1)})}</div>
+    <div class="ds-btn-group guild-parch-foot guild-buy-go" data-layout="equal" style="--ds-btn-cols:1">${act('guild-purchase', o.id, view.revision, '납품하기', {className:'guild-btn is-primary', disabled:!count || Boolean(state.pendingReply), choice:String(count || 1)})}</div>
   </div>`;
 }
 
@@ -471,7 +471,7 @@ function expeditionDetail(state, e, view) {
     ${e.accepted && e.nextAct ? `<p class="guild-pnote">다음 · ${h(e.acts[e.nextAct - 1].name)} — ${h(e.where)}${e.here ? ' (지금 여기서 할 수 있다)' : ''}</p>` : ''}
     ${e.accepted && e.here ? expeditionActions(state, e, {open:true}) : ''}
     ${!e.accepted && active ? '<p class="guild-pnote">합류한 원정을 먼저 마쳐야 새 공고에 합류할 수 있다.</p>' : ''}
-    <div class="guild-parch-foot">${button}</div>
+    <div class="ds-btn-group guild-parch-foot" data-layout="equal" style="--ds-btn-cols:1">${button}</div>
   </div>`;
 }
 
@@ -487,8 +487,11 @@ function questCard(item, selected) {
 
 function rescueDetail(state, r, view) {
   const revision = view.revision;
+  const originName = placeById[r.person.origin]?.name || '';
+  const rawJob = String(r.person.job || '').trim();
+  const roleLabel = originName && !rawJob.startsWith(originName) ? `${originName} ${rawJob}`.trim() : (rawJob || originName);
   const rows = [
-    ['조난자', r.person.name + (r.victim ? '' : ' · ' + (placeById[r.person.origin]?.name || '') + ' ' + r.person.job)],
+    ['조난자', r.person.name + (r.victim || !roleLabel ? '' : ' · ' + roleLabel)],
     ...(r.client ? [['의뢰인', r.client]] : []),
     ['층', r.floorName],
     ['조난', r.kindName + ' — ' + r.cause],
@@ -508,7 +511,7 @@ function rescueDetail(state, r, view) {
     <dl class="guild-kv">${rows.map(([k, v]) => `<dt>${h(k)}</dt><dd>${h(v)}</dd>`).join('')}</dl>
     ${r.accepted && r.nextStep ? `<p class="guild-pnote">다음 · ${h(RESCUE_STEP_NAMES[r.nextStep - 1])} — ${h(r.where)}${r.here ? ' (지금 여기서 할 수 있다)' : ''}</p>` : ''}
     ${r.accepted && r.here ? rescueActions(state, r) : ''}
-    <div class="guild-parch-foot">${button}</div>
+    <div class="ds-btn-group guild-parch-foot" data-layout="equal" style="--ds-btn-cols:1">${button}</div>
   </div>`;
 }
 
@@ -519,7 +522,7 @@ function questDetail(item) {
     <h3 class="guild-ptitle">${h(q.name)}</h3>
     <p class="guild-pnote">${h(q.description || '')}</p>
     <dl class="guild-kv"><dt>의뢰인</dt><dd>${h(q.issuer || '')}</dd><dt>할 일</dt><dd>${h(q.objective || '')}</dd><dt>보수</dt><dd>${renderMoney(q.coins || 0)}</dd></dl>
-    <div class="guild-parch-foot">${renderButton({action:'open-panel', className:'ds-btn ds-btn--secondary ds-btn--md guild-btn',
+    <div class="ds-btn-group guild-parch-foot" data-layout="equal" style="--ds-btn-cols:1">${renderButton({action:'open-panel', className:'ds-btn ds-btn--secondary ds-btn--md guild-btn',
       attrs:`data-id="field" data-field-tab="quests" data-quest-id="${h(q.id)}"`, contentHTML:'<span>의뢰 수첩에서 보기</span>'})}</div>
   </div>`;
 }
@@ -577,8 +580,8 @@ function ledgerTab(state, view) {
 const TIER_LABEL = {refuse:'취재 거절', anon:'익명 한 줄', name:'이름과 한 마디', more:'한 마디 더'};
 
 function gazetteSwitch(tab, {readable = true} = {}) {
-  return `<div class="ds-chip-group guild-seg" role="group" aria-label="회보 보기">${[['gazette', '읽기'], ['gazette-write', '기고하기']].map(([id, label]) =>
-    `<button type="button" class="ds-chip ds-chip--sm" data-act="guild-tab" data-id="${id}" aria-pressed="${tab === id}"${id === 'gazette' && !readable ? ' disabled title="아직 나온 호가 없다"' : ''}>${label}</button>`).join('')}</div>`;
+  return `<div class="ds-segmented ds-segmented--sm guild-seg" role="group" aria-label="회보 보기">${[['gazette', '읽기'], ['gazette-write', '기고하기']].map(([id, label]) =>
+    `<button type="button" class="ds-segmented__item" data-act="guild-tab" data-id="${id}" aria-pressed="${tab === id}"${id === 'gazette' && !readable ? ' disabled title="아직 나온 호가 없다"' : ''}>${label}</button>`).join('')}</div>`;
 }
 
 function gazetteBetRow(line) {
@@ -701,7 +704,7 @@ function deskCard(state, desk, assignment) {
   if (article) return draftForm(state, desk, assignment, article);
   const people = assignment.people.length ? assignment.people.map(person => `<div class="guild-desk-person">
       ${person.generated ? '' : face(person.name, 'guild-mini')}<span><b>${h(person.name)}</b><small>${h(TIER_LABEL[person.tier])} · ${person.ok ? '지금 취재할 수 있다' : h(person.where) + '에서'}</small></span>
-      ${act('guild-interview', assignment.id, revision, '취재하기', {choice:person.name, disabled:!person.ok || person.tier === 'refuse' || Boolean(state.pendingReply)})}
+      ${act('guild-interview', assignment.id, revision, '취재하기', {size:'sm', choice:person.name, disabled:!person.ok || person.tier === 'refuse' || Boolean(state.pendingReply)})}
     </div>`).join('') : '<p class="guild-empty">말해 줄 사람이 아직 없다.</p>';
   return `<section class="guild-desk-card"><span class="guild-kind">${assignment.review ? '사고·구조 기사 · 검토' : '취재 과제'}</span><h4>${h(assignment.name)}</h4>${people}</section>`;
 }
