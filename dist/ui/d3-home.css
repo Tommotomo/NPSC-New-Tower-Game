@@ -113,6 +113,7 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero-job { margin:-2px 0 0; font-size:11.5px; line-height:16px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter { margin:0; gap:6px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter-row { line-height:16px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .mana-slot-meter { gap:3px; }
 /* 경험치 바는 포인트 컬러를 따르지 않고 흰색(사용자 결정). 체력 초록 · 마나 파랑과 겹치지 않고, 레벨 숫자의 포인트 컬러와도 구분된다 */
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter[data-tone="xp"] .d3-meter-bar>i,
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-left .d3-hero .d3-meter[data-tone="xp"] .d3-meter-bar>em { background:#FFFFFF; }

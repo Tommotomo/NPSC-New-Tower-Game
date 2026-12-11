@@ -13,6 +13,7 @@ import {backyardMinutes} from './world-clock.js';
 import {tendingRemotely,yardBlock,yardOpen} from './yard.js';
 import {josa} from './cats.js';
 import {changePlayResource,playResource} from './play-resources.js';
+import {manaRecovery} from './mana-recovery.js';
 import {changeCompanionHp,injuredCompanions} from './party-health.js';
 import {travellingParty} from './party.js';
 
@@ -279,7 +280,7 @@ export function kitchenDishUse(state,item) {
   const mpRoom=dish.mp && Number.isInteger(mp.current) && Number.isInteger(mp.maximum) && mp.current<mp.maximum;
   const partyRoom=dish.party && injuredCompanions(state).length>0;
   const buff=Boolean(dish.buff);
-  const parts=[dish.hp && 'HP '+dish.hp+'%',dish.mp && 'MP '+dish.mp+'%',dish.party && '일행 HP '+dish.party+'%',buff && MEAL_BUFFS[dish.buff].label].filter(Boolean);
+  const parts=[dish.hp && 'HP '+dish.hp+'%',dish.mp && manaRecovery(state,dish.mp,{percent:true}).label,dish.party && '일행 HP '+dish.party+'%',buff && MEAL_BUFFS[dish.buff].label].filter(Boolean);
   return {label:'먹기 · '+parts.join(' · '),blocked:hpRoom || mpRoom || partyRoom || buff ? '' : '배도 부르고 기운도 가득 찼어.'};
 }
 
@@ -300,9 +301,9 @@ export function eatKitchenDish(state,item) {
     if (gain>0) notes.push('HP +'+gain);
   }
   if (dish.mp) {
-    const {maximum}=playResource(state,'mp');
-    const gain=Number.isInteger(maximum) ? changePlayResource(state,'mp',percentOf(maximum,dish.mp)) : 0;
-    if (gain>0) notes.push('MP +'+gain);
+    const recovery=manaRecovery(state,dish.mp,{percent:true});
+    const gain=changePlayResource(state,'mp',recovery.gain);
+    if (gain>0) notes.push(recovery.slots===null ? 'MP +'+gain : '마나 +'+recovery.slotGain+'칸');
   }
   if (dish.party) {
     for (const row of injuredCompanions(state)) {

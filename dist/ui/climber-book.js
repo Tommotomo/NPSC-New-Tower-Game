@@ -120,7 +120,7 @@ function pageOne(state, model) {
       <h2 class="cb-name">${h(model.identity.name)}</h2>
       <div class="cb-tags">${tags}</div>
       ${bookLevel(career, {note: stageNote(career)})}
-      <div class="cb-meters">${model.vitals.map(v => (v.key==='mp' && manaSlotMeter(state)) || bookMeter(v.label, v.current, v.max, v.key)).join('')}</div>
+      <div class="cb-meters">${model.vitals.map(v => (v.key==='mp' && manaSlotMeter(state,{className:'cb-meter'})) || bookMeter(v.label, v.current, v.max, v.key)).join('')}</div>
       <div class="cb-sec"><h3>능력</h3><span class="cb-en">Parameter</span><span class="cb-cnt">합계 <b>${h(total)}</b></span></div>
       <ul class="cb-stats">${stats}</ul>
       <div class="cb-atks">${attacks}</div>

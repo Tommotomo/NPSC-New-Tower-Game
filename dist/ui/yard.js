@@ -1,3 +1,4 @@
+import {manaRecoveryDescription} from '../game/mana-recovery.js';
 // 뒤뜰 창. 고양이 방 · 강아지 방 · 텃밭 · 목장 · 주방 · 연구실 탭으로 나눈다.
 // A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
 import {escapeHTML as h} from './shared.js';
@@ -573,8 +574,8 @@ const STAT_ORDER = ['STR','DEX','INT','VIT','WIS','LUK'];
 function statLine(stats) {
   return STAT_ORDER.filter(key=>stats[key]).map(key=>key+' +'+stats[key]).join(' · ');
 }
-function resultLine(item) {
-  return item.baseStats ? statLine(item.baseStats) : item.description.split('. ').slice(1).join('. ').replace(/ 연구실에서.*$/u,'') || item.description;
+function resultLine(state,item) {
+  return item.baseStats ? statLine(item.baseStats) : manaRecoveryDescription(state,item.description.split('. ').slice(1).join('. ').replace(/ 연구실에서.*$/u,'') || item.description);
 }
 
 // 원본 16px 아이콘은 32px(2배), 뒤뜰 원본 시트 36px 아이콘은 36px(1배). 상자는 둘 다 48px.
@@ -620,7 +621,7 @@ function projectCard(state,row,recipes,block) {
     ${cardIcon(resolveItemIcon(project.result))}
     <div class="yard-card-body">
       <div class="yard-card-top"><span class="yard-kind" data-kind="${h(project.kind)}">${h(row.kind)}</span><b>${h(project.result.name)}</b>${owned ? `<span class="yard-own">보유 ${owned}</span>` : ''}</div>
-      <small>${h(resultLine(project.result))}</small>
+      <small>${h(resultLine(state,project.result))}</small>
       ${row.done ? extra : `<span class="yard-needs">${needs}</span>`}
     </div>
     <div class="yard-card-act">${action}</div>

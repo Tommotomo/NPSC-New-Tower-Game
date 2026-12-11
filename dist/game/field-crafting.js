@@ -1,3 +1,4 @@
+import {manaRecovery} from './mana-recovery.js';
 import {changePlayResource, growPlayResources, playResourceValues} from './play-resources.js';
 import {partyRoster, travellingParty} from './party.js';
 import {changeCompanionHp, companionHealth} from './party-health.js';
@@ -278,9 +279,12 @@ function wornEquippedIds(state) {
     .sort((a, b) => (wear[b] || 0) - (wear[a] || 0));
 }
 
+const utilityManaAmount=kind=>({'honey-tea':8,feast:6,'tea-set':6,'super-meal':5,meal:4}[kind] || 0);
+
 export function utilityItemUse(state, item) {
   const kind = item?.utility;
   if (!kind) return null;
+  const mana=manaRecovery(state,utilityManaAmount(kind)).label;
   const r = playResourceValues(state);
   const trail = state.tower?.npcTrail;
   const canHealHp = Number.isInteger(r?.hp) && Number.isInteger(r?.maxHp) && r.hp < r.maxHp;
@@ -319,10 +323,10 @@ export function utilityItemUse(state, item) {
     return {label: '먹고 HP·피로 회복', blocked: canHealHp || hasFatigue ? '' : '체력이 가득 찼고 피로도 없어.'};
   }
   if (kind === 'meal' || kind === 'super-meal') {
-    return {label: '식사 · HP/MP·피로 회복', blocked: canHealHp || canHealMp || hasFatigue ? '' : '체력·마나가 가득 찼고 피로도 없어.'};
+    return {label: '식사 · HP·'+mana+'·피로 회복', blocked: canHealHp || canHealMp || hasFatigue ? '' : '체력·마나가 가득 찼고 피로도 없어.'};
   }
   if (kind === 'tea-set') {
-    return {label: '차 마시기 · MP+집중', blocked: canHealMp || canFocus ? '' : '마나가 가득 찼고 집중도 이미 준비됐어.'};
+    return {label: '차 마시기 · '+mana+' 회복·집중', blocked: canHealMp || canFocus ? '' : '마나가 가득 찼고 집중도 이미 준비됐어.'};
   }
   if (kind === 'emergency') {
     return {label: '응급 처치 · HP+피로 회복', blocked: canHealHp || hasFatigue ? '' : '체력이 가득 찼고 피로도 없어.'};
@@ -332,10 +336,10 @@ export function utilityItemUse(state, item) {
     return {label: '수프 · HP+피로·젖음 해소', blocked: canHealHp || hasFatigue || hasWet ? '' : '체력이 가득 찼고 피로도 젖음도 없어.'};
   }
   if (kind === 'honey-tea') {
-    return {label: '꿀차 · MP+집중+바람 해소', blocked: canHealMp || canFocus || hasWind ? '' : '마나가 가득 찼고 집중도 준비됐고 바람 피로도 없어.'};
+    return {label: '꿀차 · '+mana+' 회복·집중·바람 해소', blocked: canHealMp || canFocus || hasWind ? '' : '마나가 가득 찼고 집중도 준비됐고 바람 피로도 없어.'};
   }
   if (kind === 'feast') {
-    return {label: '특식 · HP/MP+모든 피로 해소', blocked: canHealHp || canHealMp || hasFatigue || hasWet || hasWind ? '' : '회복할 것도 해소할 피로도 없어.'};
+    return {label: '특식 · HP·'+mana+' 회복·모든 피로 해소', blocked: canHealHp || canHealMp || hasFatigue || hasWet || hasWind ? '' : '회복할 것도 해소할 피로도 없어.'};
   }
   return null;
 }
@@ -383,14 +387,15 @@ export function useUtilityItem(state, item) {
   }
 
   const hpAmt = kind === 'feast' ? 12 : kind === 'broth' ? 10 : kind === 'super-meal' ? 8 : kind === 'emergency' ? 10 : kind === 'meal' ? 6 : kind === 'snack' ? 5 : (kind === 'fatigue' || kind === 'wind-fatigue') ? 4 : 0;
-  const mpAmt = kind === 'honey-tea' ? 8 : kind === 'feast' ? 6 : kind === 'tea-set' ? 6 : kind === 'super-meal' ? 5 : kind === 'meal' ? 4 : 0;
+  const mpAmt = utilityManaAmount(kind);
   if (hpAmt > 0) {
     const gained = changePlayResource(state, 'hp', hpAmt);
     if (gained > 0) notes.push(`HP +${gained}`);
   }
   if (mpAmt > 0) {
-    const gained = changePlayResource(state, 'mp', mpAmt);
-    if (gained > 0) notes.push(`MP +${gained}`);
+    const recovery=manaRecovery(state,mpAmt);
+    const gained = changePlayResource(state, 'mp', recovery.gain);
+    if (gained > 0) notes.push(recovery.slots===null ? `MP +${gained}` : `마나 +${recovery.slotGain}칸`);
   }
 
   return {text: `${item.name} 1개 사용 · ${notes.join(' · ') || '효과 적용'}.`};

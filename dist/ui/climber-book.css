@@ -135,6 +135,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-bar>i { position:absolute; left:0; top:0; bottom:0; display:block; background:var(--em); }
   & .cb-bar>i::after { content:""; position:absolute; right:-3px; top:50%; width:7px; height:7px; transform:translateY(-50%) rotate(45deg); background:inherit; }
   & .cb-meter-top { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; color:var(--t2); margin-bottom:8px; }
+  & .cb-meter-top.mana-slot-heading { margin-bottom:3px; }
   & .cb-meter-top b { font-family:var(--num); font-weight:500; font-size:17px; color:var(--t1); }
   & .cb-meter-top i { font-size:12px; color:var(--t3); }
   & .cb-meter[data-tone="hp"] .cb-bar>i { background:#8FBF9A; }

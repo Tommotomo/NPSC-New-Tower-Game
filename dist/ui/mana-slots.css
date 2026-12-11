@@ -1,9 +1,11 @@
 .mana-slot-meter { min-width:0; width:100%; color:inherit; }
-.mana-slot-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px; font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; }
+.mana-slot-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:3px; font-size:12px; line-height:1.5; font-variant-numeric:tabular-nums; }
+.mana-slot-heading.d3-meter-row { margin-bottom:0; }
+.mana-slot-heading i { font:inherit; font-style:normal; }
 .mana-slot-heading b { font:inherit; font-weight:700; }
 .mana-slot-pips { display:flex; flex-wrap:wrap; gap:3px; width:100%; min-width:0; }
-.mana-slot-pips>.mana-slot { position:relative; display:block; flex:1 1 7px; height:8px; min-width:5px; border:1px solid #607588; background:transparent; overflow:hidden; border-radius:1px; }
+.mana-slot-pips>.mana-slot { position:relative; display:block; flex:1 1 7px; height:8px; min-width:5px; border:0; background:rgba(96,117,136,.25); overflow:hidden; border-radius:1px; }
 .mana-slot-pips>.mana-slot>i,.mana-slot-overflow>i { display:block; height:100%; background:#4f8aac; }
-.mana-slot-overflow { display:block; width:100%; height:8px; border:1px solid #607588; }
+.mana-slot-overflow { display:block; width:100%; height:8px; border:0; background:rgba(96,117,136,.25); }
 .job-mana-meta>.mana-slot-pips { margin-top:7px; }
 .climber-reading>.mana-slot-meter { grid-column:1/-1; }

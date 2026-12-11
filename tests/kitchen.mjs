@@ -97,7 +97,7 @@ test('eating restores a share of the maximum and sets one meal effect that block
   assert.deepEqual(exposure,{fatigue:0,wet:1,wind:0});
   assert.equal(activeMeal(state).charges,1);
   const tea=kitchenItems.find(item=>item.id==='item.kitchen.dish.chamomile');
-  assert.match(eatKitchenDish(state,tea).text,/MP \+\d+ · 집중\(\+1\) 준비/u);
+  assert.match(eatKitchenDish(state,tea).text,/마나 \+1칸 · 집중\(\+1\) 준비/u);
   assert.equal(state.field.focused,true);
   later(state,12*60);
   assert.equal(activeMeal(state),null,'the meal effect wears off after twelve hours');
@@ -215,7 +215,9 @@ test('the remaining meal effects: generous gifts, a guard, an ember and a mana f
   assert.equal(mealCombatEffects(state,3).ember,10);
   assert.equal(mealCombatEffects(state,4).ember,0);
   kitchen().meal={buff:'mana',until:t+600,charges:1};
-  assert.equal(mealCombatEffects(state,7).mana,2);
+  state.player.sheet.resources.mp=0;
+  assert.equal(mealCombatEffects(state,7).mana,0);
+  assert.equal(mealCombatEffects(state,9).mana,10);
   spendMealOnRound(state,1);
   assert.equal(kitchen().meal.charges,1,'mana flow lasts by time');
   roundTrip(state);

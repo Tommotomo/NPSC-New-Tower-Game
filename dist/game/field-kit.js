@@ -2,6 +2,7 @@ import {placeById, PRACTICE} from './data.js';
 import {derivedView,withDerivedCache} from './derived-cache.js';
 import {combatEngaged,usesLegacyCombatRules} from './combat-rules.js';
 import {changePlayResource} from './play-resources.js';
+import {manaRecoveryDescription} from './mana-recovery.js';
 import {formatMoney} from './currency.js';
 import {spendMailCoupon,usableMailCoupon} from './random-mail.js';
 import {cityMarkets,isSpecialtyItem,townLocalExtras,townShops,townShopItems,townShopPrice,townSpecialtySellPrice} from './city-markets.js';
@@ -816,6 +817,7 @@ export function fieldTradeView(s, {type,id}={}) {
 }
 
 function buildFieldView(s, {mode='full',itemId=null}={}) {
+  const decorateViewItem=item=>decorateItem({...item,description:manaRecoveryDescription(s,item.description)});
   const full=mode==='full';
   const records=cityRecords(s);
   const {mago,magoHistory} = magoMarket(s,records.magoJournal);
@@ -829,10 +831,10 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   }));
   for (const item of mode==='buy' ? [] : towerBagItems) {
     if (!(s.items[item.id] > 0)) continue;
-    if (!full) {bag.push(decorateItem({...item,quantity:s.items[item.id]}));continue;}
+    if (!full) {bag.push(decorateViewItem({...item,quantity:s.items[item.id]}));continue;}
     if (dungeonItemIds.has(item.id)) {
       const use=dungeonTravelItemUse(s,item.id) || dungeonExplorationItemUse(s,item.id) || {label:'까마귀 보내기'};
-      const supply=decorateItem({...item,quantity:s.items[item.id],action:'use',actionLabel:use.label,
+      const supply=decorateViewItem({...item,quantity:s.items[item.id],action:'use',actionLabel:use.label,
         blocked:dungeonSupplyBlock(s) || use.blocked || '',
         ...(use.oreChoices ? {supplyChoice:'ore',oreChoices:use.oreChoices} : {}),
         ...(item.id==='item.dungeon.crow' ? {supplyChoice:'crow'} : {})});
@@ -845,25 +847,25 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const util = !kitchenUse && !specUse ? utilityItemUse(s, item) : null;
     const potion = !kitchenUse && !specUse && !util ? (item.effect || townItemsById.get(item.id)?.effect) : null;
     const use = kitchenUse || specUse || util || (potion ? recoveryAction(s,potion) : expeditionUse(s,item) || npcItemUse(s,item) || bossItemUse(s,item));
-    const decorated = decorateItem({...item,quantity:s.items[item.id],action:use && !use.choices ? 'use' : null,
+    const decorated = decorateViewItem({...item,quantity:s.items[item.id],action:use && !use.choices ? 'use' : null,
       actionLabel:use?.label,choices:use?.choices,blocked:pending || use?.blocked || ''});
     decorated.icon = resolveItemIcon(decorated);
     bag.push(decorated);
   }
   if (mode!=='buy' && hasBorrowedBottle(s,records.events)) {
-    bag.push(decorateItem({id:'item.city.soup-bottle', name:'푸른 끈 국병', category:'의뢰품', subcategory:'맡은 물건', quantity:1,
+    bag.push(decorateViewItem({id:'item.city.soup-bottle', name:'푸른 끈 국병', category:'의뢰품', subcategory:'맡은 물건', quantity:1,
       description:'맷돌골 제분공이 맡긴 병. 돛나루 푸른 돛 아래 식당에서 딸에게 돌려줄 수 있다.',
       icon:resolveItemIcon({id:'item.city.soup-bottle', name:'푸른 끈 국병', category:'의뢰품', subcategory:'맡은 물건'}), action:null, blocked:''}));
   }
   for (const item of mode==='buy' ? [] : dynamicItemList(s)) {
     if (!full) {
       const {id,name,category,subcategory,quantity,description}=item;
-      bag.push(decorateItem({id,name,category,subcategory,quantity,description,dynamic:true}));continue;
+      bag.push(decorateViewItem({id,name,category,subcategory,quantity,description,dynamic:true}));continue;
     }
     const meta=itemCategoryMeta(item);
     const effect=itemRecovery(item,meta.consumable);
     const recovery=effect && recoveryAction(s,effect);
-    const decorated = decorateItem({
+    const decorated = decorateViewItem({
       id: item.id, name: item.name, category: item.category, subcategory: item.subcategory, quantity: item.quantity,
       description: item.description,
       sourcePlaceName:placeById[item.sourcePlace]?.name, sourceTurn:item.sourceTurn ??
@@ -939,7 +941,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
         || (s.field.coins<pricing.price ? '보유금이 부족해.'
           : !whole(owned+1) ? '가방 보유 수량이 한도에 도달했어.' : '');
       const maxBuyable = blocked ? 0 : item.facilityId ? 1 : Math.min(20, pricing.price > 0 ? Math.floor(s.field.coins / pricing.price) : 1);
-      return decorateItem({
+      return decorateViewItem({
         ...item,
         ...row,
         price: pricing.price,
@@ -974,7 +976,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
         || (s.field.coins < pricing.price ? '보유금이 부족해.'
           : !whole(owned + 1) ? '가방 보유 수량이 한도에 도달했어.' : '');
       const maxBuyable = blocked ? 0 : Math.min(20, pricing.price > 0 ? Math.floor(s.field.coins / pricing.price) : 1, specialtyCap ? Math.max(0, specialtyCap - boughtToday) : 20);
-      return decorateItem({
+      return decorateViewItem({
         ...item,
         ...row,
         price: pricing.price,
@@ -1000,7 +1002,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     });
   }
   if (mode==='buy') return {townShops:stores,tradeDay:stores.length ? currentTradeDay : null,
-    dungeonShop:dungeonShopView(s,perks,row=>decorateItem({...row,icon:resolveItemIcon(row)}))};
+    dungeonShop:dungeonShopView(s,perks,row=>decorateViewItem({...row,icon:resolveItemIcon(row)}))};
   const atTownShop = stores.length > 0;
   const atMerchant = atTownShop || Boolean(mago) || at(s, 'prep');
   const sellAction = atTownShop ? 'town-sell' : 'sell';
@@ -1044,7 +1046,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   });
   if (mode==='sell') return {townShops:stores,tradeDay:stores.length ? currentTradeDay : null,mago,sellOffers,
     merchant:mago?.name || dotom?.name || market?.merchant || stores[0]?.name || '준비실 보급 상인'};
-  const dungeonShop=dungeonShopView(s,perks,row=>decorateItem({...row,icon:resolveItemIcon(row)}));
+  const dungeonShop=dungeonShopView(s,perks,row=>decorateViewItem({...row,icon:resolveItemIcon(row)}));
   // The entrance and the dungeon floors share the ordinary (non-town) resale tariff.
   const crowOffers=dungeonShop && s.items['item.dungeon.crow']>0
     ? sellOffers.filter(row=>row.sellableQuantity>0 && row.id!=='item.dungeon.crow' && whole(s.field.coins+row.price))
@@ -1053,13 +1055,13 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   const crowTicket=bag.find(item=>item.supplyChoice==='crow');
   if (crowTicket && !crowTicket.blocked && !crowOffers.length) crowTicket.blocked='까마귀에게 맡겨 팔 수 있는 물품이 없어.';
   const recipes = craftRecipesView(s).map(recipe => {
-    const res = decorateItem(recipe.result);
+    const res = decorateViewItem(recipe.result);
     res.icon = resolveItemIcon(res);
     return {...recipe, result: res};
   });
   const rawVein = floorOreVein(s);
   const oreVein = rawVein ? (() => {
-    const p = decorateItem(rawVein.primary);
+    const p = decorateViewItem(rawVein.primary);
     p.icon = resolveItemIcon(p);
     return {...rawVein, primary: p};
   })() : null;
@@ -1080,7 +1082,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   const blacksmith = townBlacksmithView(s,bag,equipment);
   if (blacksmith) stores.push(blacksmith);
   // 층 보상 분해(대장간이 있는 도시). 목록에 가방과 같은 아이콘을 붙인다.
-  const lootIcon = id => bag.find(item=>item.id === id)?.icon || (towerItemsById.has(id) ? resolveItemIcon(decorateItem(towerItemsById.get(id))) : null);
+  const lootIcon = id => bag.find(item=>item.id === id)?.icon || (towerItemsById.has(id) ? resolveItemIcon(decorateViewItem(towerItemsById.get(id))) : null);
   const rawDismantle = dismantleView(s);
   const dismantleRow = row => ({...row,icon:lootIcon(row.id),result:{...row.result,icon:lootIcon(row.result.id)}});
   const dismantle = rawDismantle.open ? {ready:rawDismantle.ready.map(dismantleRow),locked:rawDismantle.locked.map(dismantleRow)} : null;
@@ -1089,8 +1091,8 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     townShops:stores,dungeonShop,crowOffers,blacksmith,dismantle,sellOffers,tradeDay:stores.length ? currentTradeDay : null,
     mago,magoHistory,dotom,dotomHistory,
     quests:fieldQuestView(s),
-    shop:mago ? mago.offers.map(item=>decorateItem({...item,action:'mago-buy',blocked:item.buyBlocked}))
-      : dotom ? dotom.offers.map(item=>decorateItem(item))
+    shop:mago ? mago.offers.map(item=>decorateViewItem({...item,action:'mago-buy',blocked:item.buyBlocked}))
+      : dotom ? dotom.offers.map(item=>decorateViewItem(item))
       : fieldStock.length ? fieldStock : stores[0]?.offers || [],
     bag,equipment,recipes,oreVein,enhanceTargets,giftTargets:targets,giftTargetStates,guildFacilities,guildSupply,injuredCompanions:injuredCompanions(s),affinityPerks:perks,busy:Boolean(s.pendingReply),
     effects:fieldEffects(s),
@@ -1418,11 +1420,11 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       message = text;
       extra = details;
     } else if (potion) {
-      const {blocked,gain}=recoveryAction(s,potion);
+      const {blocked,gain,gainedLabel}=recoveryAction(s,potion);
       if (blocked) throw Error(blocked);
       changePlayResource(s,potion.resource,gain);
       s.items[id]--;
-      message=item.name+' 1개 사용 · '+potion.resource.toUpperCase()+' '+gain+' 회복.';
+      message=item.name+' 1개 사용 · '+gainedLabel+' 회복.';
     } else {
       const handler = npcItemUse(s,item) ? useNpcItem : bossItemUse(s,item) ? useBossItem : useExpeditionItem;
       const {text,...details} = handler(s,item);
@@ -1515,10 +1517,10 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       const effect=itemRecovery(dyn,meta.consumable);
       if (meta.consumable) {
         if (effect) {
-          const {gain,blocked}=recoveryAction(s,effect);
+          const {gain,blocked,gainedLabel}=recoveryAction(s,effect);
           if (blocked) throw Error(blocked);
           changePlayResource(s,effect.resource,gain);
-          message=dyn.name+' 1개 사용 · '+effect.resource.toUpperCase()+' '+gain+' 회복.';
+          message=dyn.name+' 1개 사용 · '+gainedLabel+' 회복.';
         }
         takeDynamicItem(s, dyn.id, 1);
         message ??= meta.categoryId === 'food'

@@ -22,7 +22,7 @@ test('legacy explicit recovery, caps, incomplete resources and blocking survive 
   assert.throws(()=>operate(restored,'use',mp.id),/가득/);
   restored.player.sheet.resources.mp=0;
   operate(restored,'use',mp.id);
-  assert.equal(restored.player.sheet.resources.mp,3);
+  assert.equal(restored.player.sheet.resources.mp,4); // One complete slot of the existing 10 MP pool.
 });
 
 test('structured awards and quest supplies retain a validated spell and nonconsumables retain their normal use',()=>{

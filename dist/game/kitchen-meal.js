@@ -5,6 +5,8 @@
 //   books  산 향토 요리책의 지역 코드
 import {KITCHEN_MAX_SERVINGS,KITCHEN_MEAL_CHARGES_MAX,KITCHEN_STOVES,KITCHEN_STOVES_MAX,MEAL_BUFFS,kitchenBookByRegion,kitchenDishById} from './kitchen-data.js';
 import {backyardMinutes} from './world-clock.js';
+import {usesManaRecoverySlots} from './mana-recovery.js';
+import {manaSlotMpGain} from './mana-slots.js';
 
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
 const whole = n=>Number.isSafeInteger(n) && n>=0;
@@ -86,7 +88,7 @@ export function mealCombatEffects(state,round) {
   return {
     guard:kind==='guard' && round===1 ? 15 : 0,
     ember:kind==='ember' && round<=3 ? 10 : 0,
-    mana:kind==='mana' ? 2 : 0,
+    mana:kind==='mana' ? usesManaRecoverySlots(state) ? (round%3===0 ? manaSlotMpGain(state,1) : 0) : 2 : 0,
   };
 }
 // 뱃심 · 불씨는 전투 한 번(첫 라운드)마다 한 번씩 쓴다. 마력 순환은 시간으로만 끝난다.

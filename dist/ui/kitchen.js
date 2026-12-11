@@ -10,6 +10,7 @@ import {
   kitchenBlock,kitchenBooks,kitchenLocal,kitchenOpen,kitchenPantry,kitchenRecipes,kitchenStoves,kitchenStoveUpgrade,kitchenTable,
 } from '../game/kitchen.js';
 import {mealSummary} from '../game/kitchen-meal.js';
+import {manaRecovery,manaRecoveryDescription} from '../game/mana-recovery.js';
 import {labItemById} from '../game/lab-data.js';
 import {fieldView} from '../game/field-kit.js';
 
@@ -28,13 +29,13 @@ function span(minutes) {
 }
 
 // 회복 문구. 품질이 있으면 그 배율을 쓴다. 연구실에서 옮겨 온 요리는 원래 설명을 쓴다.
-function dishEffect(dish,quality=1) {
+function dishEffect(state,dish,quality=1) {
   if (dish.legacyId) {
     const desc=labItemById.get(dish.legacyId)?.description || '';
-    return desc.split('. ').slice(1).join('. ') || desc;
+    return manaRecoveryDescription(state,desc.split('. ').slice(1).join('. ') || desc);
   }
   const m=QUALITY_MULT[quality] || 1, r=n=>Math.round(n*m);
-  return [dish.hp && 'HP '+r(dish.hp)+'%',dish.mp && 'MP '+r(dish.mp)+'%',dish.party && '나와 일행 HP '+r(dish.party)+'%'].filter(Boolean).join(' · ');
+  return [dish.hp && 'HP '+r(dish.hp)+'%',dish.mp && manaRecovery(state,r(dish.mp),{percent:true}).label,dish.party && '나와 일행 HP '+r(dish.party)+'%'].filter(Boolean).join(' · ');
 }
 
 // 각 재료 칸에 지금 있는 곳의 장보기 구매 정보를 붙인다.
@@ -122,12 +123,12 @@ function stoveStrip(state,stoves,block) {
   </section>`;
 }
 
-function mealBanner(meal,hasTable) {
+function mealBanner(state,meal,hasTable) {
   if (meal) {
     const info=MEAL_BUFFS[meal.buff];
     const rest=(meal.charges ? meal.charges+'회 · ' : '')+span(meal.left)+' 남음';
     return `<div class="kx-meal-bar is-active" role="status">
-      <span class="kx-meal-text"><b>식사 효과 · ${h(meal.label)}</b><small>${h(info?.text || '')}</small></span>
+      <span class="kx-meal-text"><b>식사 효과 · ${h(meal.label)}</b><small>${h(manaRecoveryDescription(state,info?.text))}</small></span>
       <span class="kx-meal-time dossier-mono">${h(rest)}</span>
     </div>`;
   }
@@ -159,7 +160,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
         <div class="kx-hero-info">
           <div class="kx-hero-title"><strong>${h(dish.name)}</strong><span class="yard-kind" data-kind="gear">${h(kind.label)} · 미습득</span></div>
           <p class="kx-hero-line"><em>배우는 곳</em> ${h(book ? book.continent+' · '+book.city+'에서 「'+book.name+'」('+book.price+'닢) 구매' : '아직 배울 곳을 모른다')}</p>
-          <p class="kx-hero-line"><em>예상 효과</em> ${h([dishEffect(dish,1),buff && buff.label+' ('+buff.text+')'].filter(Boolean).join(' · ') || '—')}</p>
+          <p class="kx-hero-line"><em>예상 효과</em> ${h([dishEffect(state,dish,1),buff && buff.label+' ('+manaRecoveryDescription(state,buff.text)+')'].filter(Boolean).join(' · ') || '—')}</p>
           ${here ? `<div class="kx-hero-inline-act"><button type="button" class="cat-btn is-primary is-mini" data-act="kitchen-book" data-id="${h(book.region)}"${off || (coins>=book.price ? '' : ' disabled title="동화가 모자라."')}><span>지금 여기서 요리책 사기 · ${book.price}닢</span></button></div>`
             : `<p class="kx-hero-note">${h(book ? book.city+'에 머물 때 주방 장보기에서 살 수 있다.' : '')}</p>`}
         </div>
@@ -195,8 +196,8 @@ function cookHero(state,row,qty,freeStove,block,local) {
           <span class="yard-status-gap"></span>
           <span class="kx-hero-meta dossier-mono">보유 ${row.owned}</span>
         </div>
-        <p class="kx-hero-line"><em>회복</em> ${h([dishEffect(dish,q) || '—',taste,giftText].filter(Boolean).join(' · '))}</p>
-        ${buff ? `<p class="kx-hero-line"><em>식사 효과</em> <strong class="kx-hero-accent">${h(buff.label)}</strong> · ${h(buff.text)}${q>=3 && buff.kind!=='instant' && buff.kind!=='mana' ? ' <strong>(+1회)</strong>' : ''}</p>` : ''}
+        <p class="kx-hero-line"><em>회복</em> ${h([dishEffect(state,dish,q) || '—',taste,giftText].filter(Boolean).join(' · '))}</p>
+        ${buff ? `<p class="kx-hero-line"><em>식사 효과</em> <strong class="kx-hero-accent">${h(buff.label)}</strong> · ${h(manaRecoveryDescription(state,buff.text))}${q>=3 && buff.kind!=='instant' && buff.kind!=='mana' ? ' <strong>(+1회)</strong>' : ''}</p>` : ''}
         ${qualityLine}
       </div>
     </div>
@@ -245,8 +246,8 @@ function tableHero(state,table,sel,model) {
           <span class="yard-status-gap"></span>
           <span class="kx-hero-meta dossier-mono">보유 ${sel.owned}개 · 가방 연동</span>
         </div>
-        <p class="kx-hero-line"><em>회복</em> ${h([dishEffect(sel.dish,sel.quality || 1) || '—',taste].filter(Boolean).join(' · '))}</p>
-        ${buff ? `<p class="kx-hero-line"><em>식사 효과</em> <strong class="kx-hero-accent">${h(buff.label)}</strong> · ${h(buff.text)}${sel.quality>=3 && buff.kind!=='instant' && buff.kind!=='mana' ? ' <strong>(+1회)</strong>' : ''}</p>` : ''}
+        <p class="kx-hero-line"><em>회복</em> ${h([dishEffect(state,sel.dish,sel.quality || 1) || '—',taste].filter(Boolean).join(' · '))}</p>
+        ${buff ? `<p class="kx-hero-line"><em>식사 효과</em> <strong class="kx-hero-accent">${h(buff.label)}</strong> · ${h(manaRecoveryDescription(state,buff.text))}${sel.quality>=3 && buff.kind!=='instant' && buff.kind!=='mana' ? ' <strong>(+1회)</strong>' : ''}</p>` : ''}
         <div class="kx-hero-inline-act">${eat}</div>
       </div>
     </div>
@@ -305,7 +306,7 @@ function recipeRow(state,row,selected) {
         <span class="kx-row-tag">${h(kind.label)}</span>
         ${buff ? `<span class="kx-row-buff">${h(buff.label)}</span>` : ''}
       </span>
-      <small>${h([dishEffect(dish,row.ok ? row.quality : 1),span(dish.minutes),row.owned ? '보유 '+row.owned : ''].filter(Boolean).join(' · '))}</small>
+      <small>${h([dishEffect(state,dish,row.ok ? row.quality : 1),span(dish.minutes),row.owned ? '보유 '+row.owned : ''].filter(Boolean).join(' · '))}</small>
     </span>
     ${stateTag}
   </button></li>`;
@@ -416,7 +417,7 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
       <div class="yard-pet-left">
         ${sceneView(stoves,table,local,subId)}
         ${stoveStrip(state,stoves,block)}
-        ${mealBanner(meal,table.length>0)}
+        ${mealBanner(state,meal,table.length>0)}
       </div>
       <div class="yard-pet-right">
         ${hero}

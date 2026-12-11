@@ -1,4 +1,5 @@
 import {guildRouteCovers} from './guild-route.js';
+import {MANA_RECOVERY_VERSION,manaRecovery,usesManaRecoverySlots} from './mana-recovery.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {effectiveStat,trainingMpDiscount,VITAL_GAIN_PER_MILESTONE} from './stat-growth.js';
@@ -864,7 +865,8 @@ function exchangeMetadata(state,actionId,extra={}) {
   const floor=state.tower.activeFloor,record=encounterRules(state,floor),directive=selectedCombatDirective(state);
   const growth=state.legacyCompanionGrowth===true?{}:{companionGrowth:COMPANION_GROWTH_VERSION};
   if(usesRoundCombat(state,floor)) return {version:5,actionId,floor,round:(record?.round||0)+1,...extra,
-    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),...(usesManaSlots(state)?{manaSlots:MANA_SLOT_VERSION}:{}),...growth,
+    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),...(usesManaSlots(state)?{manaSlots:MANA_SLOT_VERSION}:{}),
+    ...(usesManaRecoverySlots(state)?{manaRecovery:MANA_RECOVERY_VERSION}:{}),...growth,
     ...(encounterBalanceVersion(state,floor)===2?{balanceVersion:2}:{}),
     plan:state.ui?.combatPlan&&typeof state.ui.combatPlan==='object'?structuredClone(state.ui.combatPlan):{},
     ...(state.ui?.combatTactic?{tactic:state.ui.combatTactic}:{}),...(state.ui?.combatCombo?{combo:state.ui.combatCombo}:{})};
@@ -969,12 +971,15 @@ export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=fals
   const quantity=dynamic?state.field.dynamicItems?.find(item=>item.id===id)?.quantity:state.items[id];
   const blocked=playResource(state,'hp').current<=0?'행동 불능 상태에서는 먼저 긴급 철수해 주세요.':selectedCombatDirective(state)?'회복 물품을 사용하려면 이번 동료 지시를 자동 지원으로 바꿔 주세요.':!(quantity>0)?'소지하지 않은 물품입니다.':
     pool.maximum==null?'최대 '+resource.toUpperCase()+'가 기록되지 않았습니다.':pool.current>=pool.maximum?'이미 '+resource.toUpperCase()+'가 가득 찼습니다.':'';
-  const item={id,name,resource,amount,dynamic:Boolean(dynamic)},gain=blocked?0:Math.min(amount,pool.maximum-pool.current);
+  const mana=resource==='mp' ? manaRecovery(state,amount) : null;
+  const item={id,name,resource,amount,dynamic:Boolean(dynamic)},gain=blocked?0:mana?.gain ?? Math.min(amount,pool.maximum-pool.current);
+  const slotGain=mana?.slots!=null ? (blocked?0:mana.slotGain) : null;
+  const gainLabel=slotGain!=null ? '마나 +'+slotGain+'칸' : resource.toUpperCase()+' +'+gain;
   const action={id:state.place+'-combat-item-'+encodeURIComponent(id),fieldUtility:true,people:[],blocked,
-    combatTactic:{kind:'item',floor:target.floor,item,gain},label:name+' 사용 ('+resource.toUpperCase()+' +'+gain+' · 1공방)',
+    combatTactic:{kind:'item',floor:target.floor,item,gain,...(slotGain!=null?{manaSlotGain:slotGain}:{})},label:name+' 사용 ('+gainLabel+' · 1공방)',
     aliases:[name+'을 사용한다',name+'를 사용한다',name+'을 마신다',name+'를 마신다'],
-    invitation:'물품 1개로 '+resource.toUpperCase()+' '+gain+' 회복 후 적의 반격을 받는다.',
-    receipt:name+' 1개 사용 · '+resource.toUpperCase()+' +'+gain,prose:name+'을 사용해 '+resource.toUpperCase()+'를 '+gain+' 회복했다.',
+    invitation:'물품 1개로 '+gainLabel+' 회복 후 적의 반격을 받는다.',
+    receipt:name+' 1개 사용 · '+gainLabel,prose:name+'을 사용해 '+gainLabel+' 회복했다.',
     applyField(s){
       if(dynamic) {
         const owned=s.field.dynamicItems?.find(entry=>entry.id===id);
@@ -1264,7 +1269,8 @@ function validRoundStagedCombat(state,scene) {
     if(exchange.combo) ui.combatCombo=exchange.combo; else delete ui.combatCombo;
     const original={...state,ui,pendingReply:undefined,
       ...(exchange.skillRoles!==SKILL_ROLE_VERSION&&!encounterRules(state,exchange.floor)?{legacySkillRoles:true}:{}),
-      ...(exchange.manaSlots!==MANA_SLOT_VERSION?{legacyManaSlots:true}:{})};
+      ...(exchange.manaSlots!==MANA_SLOT_VERSION?{legacyManaSlots:true}:{}),
+      ...(exchange.manaRecovery!==MANA_RECOVERY_VERSION?{legacyManaRecovery:true}:{})};
     if(!usesRoundCombat(original,exchange.floor)) return false;
     const rescue=row.combatTactic?.afterVictory===true?victoryCrisisRetreatAction(original):null;
     const target=activeCombatTarget(original)||(rescue?{floor:rescue.combatTactic.floor}:null);

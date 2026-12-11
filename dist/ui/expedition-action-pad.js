@@ -310,7 +310,7 @@ export function expeditionActionPad(state, choices, action) {
       const item=combatTactic.item;
       const note=blocked||(combatRound?roundNote:incomingTarget?`사용 후 반격 · ${incomingTarget.name} HP −${incomingDamage}`:'');
       const itemCard=renderButton({action,attrs:`${baseAttrs} data-tactic="item"`,className:'expedition-tactic is-defend',
-        contentHTML:`<span class="expedition-tactic-head"><span class="expedition-tactic-title">${EXTRA_ICONS.heart}<strong>${h(item.name)}</strong></span><span class="exp-guard-pill dossier-mono">${h(item.resource.toUpperCase())} +${h(combatTactic.gain)}</span></span><span class="expedition-tactic-meta">물품 1개 · ${combatRound?'1라운드':'1공방'}</span>${note?`<span class="expedition-tactic-foot dossier-mono${blocked?' is-blocked':''}">${h(note)}</span>`:''}`});
+        contentHTML:`<span class="expedition-tactic-head"><span class="expedition-tactic-title">${EXTRA_ICONS.heart}<strong>${h(item.name)}</strong></span><span class="exp-guard-pill dossier-mono">${h(combatTactic.manaSlotGain!=null ? '마나 +'+combatTactic.manaSlotGain+'칸' : item.resource.toUpperCase()+' +'+combatTactic.gain)}</span></span><span class="expedition-tactic-meta">물품 1개 · ${combatRound?'1라운드':'1공방'}</span>${note?`<span class="expedition-tactic-foot dossier-mono${blocked?' is-blocked':''}">${h(note)}</span>`:''}`});
       tactics.push(itemCard);
       if (renewal) { dock.items.push({html:itemCard, usable:!blocked}); if (!blocked) dock.usableItems += 1; }
     } else if (combatTactic?.kind === 'retreat') {

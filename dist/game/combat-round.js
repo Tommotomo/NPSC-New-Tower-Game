@@ -847,7 +847,7 @@ export function checkCombatRound(state,round) {
 // HP effects of the round. Enemy HP and completion follow the action receipt.
 export function applyCombatRoundEffects(state,round) {
   if (!round) return;
-  // 마력 순환: 라운드가 끝날 때 MP +2. 뱃심 · 불씨는 전투 첫 라운드에 한 번 쓴다.
+  // 마력 순환: 3라운드마다 1칸. 이전 대기 응답은 당시의 MP +2를 유지한다.
   const meal=mealCombatEffects(state,round.round);
   if (meal.mana) changePlayResource(state,'mp',meal.mana);
   spendMealOnRound(state,round.round);

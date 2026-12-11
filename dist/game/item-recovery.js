@@ -1,4 +1,5 @@
 import {playResource} from './play-resources.js';
+import {manaRecovery} from './mana-recovery.js';
 
 // Older RP items only saved a description. Infer from an explicit, single
 // recovery statement so that percentages, future effects and flavor stay prose.
@@ -50,10 +51,12 @@ export function companionHealAmount(item, consumable = true) {
 
 export function recoveryAction(state,effect) {
   const {resource,amount}=effect;
-  const label=resource.toUpperCase()+' '+amount+' 회복';
+  const mana=resource==='mp' ? manaRecovery(state,amount) : null;
+  const label=(mana?.label || resource.toUpperCase()+' '+amount)+' 회복';
   const {current,maximum}=playResource(state,resource);
   const blocked = !Number.isInteger(current) || !Number.isInteger(maximum)
     ? '캐릭터 시트에 현재·최대 '+resource.toUpperCase()+'를 기록해 줘.'
     : current >= maximum ? resource.toUpperCase()+'가 가득 찼어.' : '';
-  return {label,blocked,gain:blocked ? 0 : Math.min(amount,maximum-current)};
+  const gain=blocked ? 0 : mana?.gain ?? Math.min(amount,maximum-current);
+  return {label,blocked,gain,gainedLabel:mana?.gainedLabel || resource.toUpperCase()+' '+gain};
 }
