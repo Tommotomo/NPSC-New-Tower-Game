@@ -270,6 +270,13 @@
     --ds-field-h-md: var(--ds-btn-h-md);
     --ds-field-h-lg: var(--ds-btn-h-lg);
 
+    --ds-check-size-sm: 16px;
+    --ds-check-size-md: 18px;
+    --ds-switch-w-sm: 30px;
+    --ds-switch-h-sm: 16px;
+    --ds-switch-w-md: 36px;
+    --ds-switch-h-md: 20px;
+
     --ds-modal-w-sm: 400px;
     --ds-modal-w-md: 560px;
     --ds-modal-w-lg: 840px;
@@ -282,8 +289,34 @@
 
   /* ---------------------------------------------------------------------------
      Dual Surface Context: Parchment (--d3-pp) Auto-Rebinding (WCAG AA >= 4.5:1)
+     Covers explicit [data-surface="parchment"] AND all D-3 parchment sheets so
+     any DS control rendered inside a paper panel inherits dark ink automatically.
      --------------------------------------------------------------------------- */
-  [data-surface="parchment"] {
+  [data-surface="parchment"],
+  html[data-skin="field"][data-visual-theme="d3"] :is(
+    .cb-sheet,
+    .cb-patron-body,
+    .kit-bag-dock,
+    .kit-shop-inspector:not(.is-empty),
+    .kit-bag-inspector:not(.is-empty),
+    .kit-item-inspector:not(.is-empty),
+    .kit-blacksmith-head,
+    .kit-supply-summary,
+    .kit-quest-detail,
+    .explore-dest,
+    .yard-hero,
+    .yard-bench,
+    .vx-partner,
+    .stage-prose,
+    .vx-scene-exits,
+    .stage-reading-toolbar,
+    .wev-card.is-picked,
+    .guild-strip,
+    .wsched-detail,
+    .news-card[open],
+    .stroll-cue[open]
+  ),
+  html[data-skin="field"][data-visual-theme="d3"] .notebook-open > .status-notebook:not(:has([data-sb-page="bag"]:not([hidden]))) .sb-sheets {
     --ds-bg-canvas: var(--ds-p-parchment-100);
     --ds-bg-surface: var(--ds-p-parchment-100);
     --ds-bg-elevated: var(--ds-p-parchment-200);

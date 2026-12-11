@@ -1,5 +1,6 @@
 import {discoveryAtlas, searchDiscovery} from '../game/discovery-atlas.js';
 import {escapeHTML as h} from './shared.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {PLACES, placeById} from '../game/data.js';
 import {chartedPlace} from './map.js';
 import {atlasMementos,STANDING_TOWNS,townAtlas,townStanding} from '../game/town-standing.js';
@@ -61,7 +62,7 @@ export function overseasAtlasRows(state) {
     const routeHint = directRoutes.map(r => {
       const fromName = placeById[r.from]?.name || r.from;
       const toName = placeById[r.to]?.name || r.to;
-      return `${fromName} ↔ ${toName} (${r.name}, ${r.hours}시간 · ${r.fare}닢${r.evenDayOnly ? ' · 짝수 날' : ''})`;
+      return `${fromName} ↔ ${toName} (${r.name}, ${r.hours}시간 · ${formatCompactMoney(r.fare)}${r.evenDayOnly ? ' · 짝수 날' : ''})`;
     }).join(' / ');
     rows.push({
       id: 'continent.' + cid,
@@ -80,9 +81,9 @@ export function overseasAtlasRows(state) {
       const lines = [place.description];
       if (isVisited) {
         const specs = specialtiesByPlace.get(place.id) || [];
-        if (specs.length) lines.push('특산물 · ' + specs.map(s => `${s.name}(${s.price}닢)`).join(', '));
+        if (specs.length) lines.push('특산물 · ' + specs.map(s => `${s.name}(${formatCompactMoney(s.price)})`).join(', '));
         const inn = townInn(place.id);
-        if (inn) lines.push(`여관 · ${inn.name} (${inn.price}닢)`);
+        if (inn) lines.push(`여관 · ${inn.name} (${formatCompactMoney(inn.price)})`);
         const lore = loreByPlace.get(place.id);
         if (lore?.sections?.length) {
           lines.push('풍속 · ' + lore.sections.map(sec => sec.title).join(' · '));
@@ -186,7 +187,7 @@ export function worldMapView(state, selectedContinent = null) {
     const b = placeById[r.to]?.name || r.to;
     const kind = r.kind === 'air' ? '하늘 항로' : r.kind === 'strait' ? '해협 항로' : r.ring ? '외곽 순환' : '직통 해로';
     const note = r.evenDayOnly ? ' · 짝수 날' : '';
-    return `<li><strong>${h(a)} ↔ ${h(b)}</strong><span class="dossier-mono">${h(kind)} · ${h(r.name)} · ${r.hours}시간 · ${r.fare}닢${note}</span></li>`;
+    return `<li><strong>${h(a)} ↔ ${h(b)}</strong><span class="dossier-mono">${h(kind)} · ${h(r.name)} · ${r.hours}시간 · ${renderMoney(r.fare)}${note}</span></li>`;
   }).join('');
 
   return `<figure class="atlas-doc-figure atlas-worldmap">` +

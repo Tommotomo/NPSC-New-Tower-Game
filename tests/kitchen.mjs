@@ -120,7 +120,7 @@ test('kitchen tab renders Proposal 1 unified layout with clickable map zones, st
   state.items['item.kitchen.dish.berry-tart']=1;
   state.items['item.yard.crop.z03']=2;
   const view=backyardWindowView(state,{tab:'kitchen',kitchen:{sub:'cook',pick:'kitchen.turnip-stew'}});
-  assert.match(view,/data-act="yard-tab" data-id="kitchen" aria-selected="true">주방/u);
+  assert.match(view,/data-act="yard-tab" data-id="kitchen" aria-selected="true">(?:<span class="ds-tab__label">)?주방/u);
   assert.match(view,/background-image:url\('\.\/assets\/yard\/kitchen\.png'\)/u);
   assert.equal((view.match(/data-act="kitchen-map"/gu) || []).length,3,'stove, counter, and table clickable map zones');
   assert.equal((view.match(/class="kx-floor"/gu) || []).length,3,'stove, counter, and table floor pills');

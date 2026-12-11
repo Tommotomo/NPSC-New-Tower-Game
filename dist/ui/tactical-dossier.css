@@ -5623,7 +5623,12 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   flex-wrap: wrap;
   gap: 6px;
 }
-.presence-action-row[hidden] { display: none; }
+.presence-action-row[hidden], .presence-confirmation[hidden] { display: none; }
+.presence-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .presence-action:not(.ds-btn) {
   flex: 1 1 auto;
   min-height: 36px;

@@ -1,5 +1,5 @@
 import {actionButton, escapeHTML as h} from './shared.js';
-import {renderMoney} from './money.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 
 const SLOT_LABELS = {weapon:'무기', armor:'방어구', accessory:'장신구'};
 const WEAR_LABELS = ['상태 양호', '가벼운 마모', '마모됨', '수리 필요'];
@@ -53,7 +53,7 @@ export function blacksmithPane(smith, revision) {
   const repairAllBar = worn.length >= 2
     ? `<div class="kit-blacksmith-bulk">
         <span class="kit-blacksmith-bulk-info">손상 장비 <b>${worn.length}종</b> 일괄 수리 · 총 ${renderMoney(repairAllCost)}</span>
-        ${actionButton(`모두 수리 (${repairAllCost}닢)`, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-blacksmith-repair-all',
+        ${actionButton(`모두 수리 (${formatCompactMoney(repairAllCost)})`, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-blacksmith-repair-all',
           `data-command="repair-all-gear" data-id="all" data-revision="${h(revision)}" data-shop-place="${h(smith.place)}" data-shop-id="blacksmith" aria-label="손상 장비 ${worn.length}종 ${repairAllCost}동화로 일괄 수리"${repairAllReason ? ` disabled title="${h(repairAllReason)}"` : ''}`)}
       </div>`
     : '';

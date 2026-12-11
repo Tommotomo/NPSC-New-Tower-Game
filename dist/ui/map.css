@@ -17,14 +17,6 @@
 .floor-map__head { min-height: 3.6rem; border-bottom: 1px solid #29464b; }
 .floor-map__head > strong { display: inline-flex; align-items: center; gap: .55rem; font-size: 1rem; font-weight: 650; color: #eaf0df; }
 .floor-map__head .scene-icon { width: 1rem; height: 1rem; color: #cece9f; }
-.floor-map__tabs[role="tablist"]:not(.ds-tabs) { display:inline-flex; flex:none; width:auto; gap:0; padding:0; background: none; border:0; border-radius:0; }
-.floor-map__tabs:not(.ds-tabs) button[role="tab"] { position:relative; display:inline-grid;place-items:center; isolation:isolate; min-width:3rem; min-height:44px; padding:0 .75rem; border:0; border-radius:0; background:none; color:#bccfc7; font-size:.875rem; font-weight:550; }
-.floor-map__tabs:not(.ds-tabs) button[role="tab"]::before { content:""; position:absolute; inset:7px 0; background:#203f45; border-radius:0; z-index:-1; }
-.floor-map__tabs:not(.ds-tabs) button:first-child::before { border-radius:18px 0 0 18px; }
-.floor-map__tabs:not(.ds-tabs) button:last-child::before { border-radius:0 18px 18px 0; }
-.floor-map__tabs:not(.ds-tabs) button[aria-selected="true"] { color:#193633; }
-.floor-map__tabs:not(.ds-tabs) button[aria-selected="true"]::before { border-radius:18px; background:#dce7d3; }
-.floor-map__tabs:not(.ds-tabs) button[aria-selected="true"]::after {display:none}
 .floor-map__here-btn .floor-map__here-ico,
 .floor-map__wide .floor-map__wide-ico { display:none; }
 .floor-map__panel[hidden] { display:none; }

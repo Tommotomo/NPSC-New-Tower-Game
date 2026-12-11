@@ -1,8 +1,7 @@
-import {escapeHTML as h} from './shared.js';
+import {dsIcon, escapeHTML as h} from './shared.js';
 import {itemPage} from './item-pages.js';
 import {gameNumber} from './play-motion.js';
-import {formatMoney} from '../game/currency.js';
-import {renderMoney} from './money.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {INVENTORY_CATEGORIES,INVENTORY_PURPOSES,INVENTORY_SORTS,inventoryEntries,filterInventory,defaultInventoryDirection} from '../game/inventory.js';
 
 export const freshInventoryOptions=()=>({subcategory:'all',purposes:[],direction:null,layout:'grid',filterOpen:false});
@@ -48,7 +47,7 @@ export function restoreInventoryScroll(root) {
 function inventoryRow(item,selectedId,layout) {
   const b=item.browse,enh=item.enhancement?.level ? '+'+item.enhancement.level : '';
   const detail=[b.distinction,b.summary!==b.distinction && b.summary].filter(Boolean).join(' · ');
-  const priceText=b.sellable ? formatMoney(b.price) : '판매 불가';
+  const priceText=b.sellable ? formatCompactMoney(b.price) : '판매 불가';
   const priceHTML=b.sellable && b.price>0
     ? `<span class="kit-price">${renderMoney(b.price)}</span>`
     : `<span class="kit-price is-blocked">판매 불가</span>`;
@@ -88,22 +87,22 @@ export function inventoryPane(state,model,{category='all',selectedItem=null,sear
   const extraCount=(opts.subcategory!=='all' ? 1 : 0)+opts.purposes.length;
   const active=category!=='all' || extraCount>0 || Boolean(search) || Boolean(usableOnly);
 
-  // Row 1: Category chips + List/Grid segmented switch
-  const categoryButton=(key,label,n)=>`<button type="button" class="ds-chip ds-chip--sm kit-cat-chip" data-act="kit-category" data-id="${key}" aria-pressed="${category===key}"><span>${h(label)}</span><b class="ds-chip__count dossier-mono">${n}</b></button>`;
-  const topRow=`<div class="kit-inventory-top">
+  // Row 1: Category chips (30px) + List/Grid segmented switch (30px)
+  const categoryButton=(key,label,n)=>`<button type="button" class="ds-chip kit-cat-chip" data-act="kit-category" data-id="${key}" aria-pressed="${category===key}"><span>${h(label)}</span><b class="ds-chip__count dossier-mono">${n}</b></button>`;
+  const topRow=`<div class="ds-toolbar kit-inventory-top">
     <div class="ds-chip-group kit-cat-filters kit-inventory-categories" role="group" aria-label="가방 분류">${categoryButton('all','전체',categoryRows.length)}${INVENTORY_CATEGORIES.map(c=>categoryButton(c.id,c.label,count(categoryRows,'category',c.id))).join('')}</div>
-    <div class="kit-inventory-layout kit-seg-group" role="group" aria-label="가방 보기 방식">${[['list','목록'],['grid','격자']].map(([key,label])=>`<button type="button" class="kit-seg-btn" data-act="kit-inventory-layout" data-id="${key}" aria-pressed="${opts.layout===key}">${label}</button>`).join('')}</div>
+    <div class="ds-segmented ds-segmented--sm kit-inventory-layout kit-seg-group" role="group" aria-label="가방 보기 방식">${[['list','목록'],['grid','격자']].map(([key,label])=>`<button type="button" class="kit-seg-btn" data-act="kit-inventory-layout" data-id="${key}" aria-pressed="${opts.layout===key}">${label}</button>`).join('')}</div>
   </div>`;
 
-  // Row 2: Search + Usable toggle + Sort select & 1-click direction toggle + Filter tray trigger
+  // Row 2: All 5 toolbar controls locked to exact 30px height (sm input/select/btn + md 30px chips)
   const sortSelect=`<select class="ds-select ds-select--sm kit-inventory-sort-select" data-inventory-control="sort" aria-label="정렬 기준">${INVENTORY_SORTS.map(([key,label])=>option(key,'정렬 · '+label,sort)).join('')}</select>`;
   const dirBtn=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm kit-inventory-dir-btn dossier-mono" data-act="kit-inventory-direction" data-inventory-control="direction" data-id="${direction==='asc' ? 'desc' : 'asc'}" aria-label="정렬 순서 전환 · 현재 ${direction==='asc' ? '오름차순' : '내림차순'}" title="${direction==='asc' ? '오름차순 (클릭해 내림차순으로 전환)' : '내림차순 (클릭해 오름차순으로 전환)'}">${direction==='asc' ? '↑ 오름' : '↓ 내림'}</button>`;
-  const filterTrigger=`<button type="button" class="ds-chip ds-chip--sm kit-cat-chip kit-inventory-filter-btn" data-act="kit-inventory-filter-toggle" aria-expanded="${Boolean(opts.filterOpen)}" aria-pressed="${Boolean(opts.filterOpen || extraCount)}"><span>세부·용도 필터</span>${extraCount ? `<em class="ds-badge ds-badge--count kit-filter-badge dossier-mono" data-tone="accent">${extraCount}</em>` : ''}<span class="kit-filter-caret" aria-hidden="true">${opts.filterOpen ? '▴' : '▾'}</span></button>`;
-  const searchBar=`<div class="kit-search-bar kit-inventory-search" role="search" aria-label="가방 검색">
+  const filterTrigger=`<button type="button" class="ds-chip kit-cat-chip kit-inventory-filter-btn" data-act="kit-inventory-filter-toggle" aria-expanded="${Boolean(opts.filterOpen)}" aria-pressed="${Boolean(opts.filterOpen || extraCount)}"><span>세부·용도 필터</span>${extraCount ? `<em class="ds-badge ds-badge--count kit-filter-badge dossier-mono" data-tone="accent">${extraCount}</em>` : ''}<span class="kit-filter-caret" aria-hidden="true">${dsIcon(opts.filterOpen ? 'chevron-up' : 'chevron-down', {size: 'xs'})}</span></button>`;
+  const searchBar=`<div class="ds-toolbar kit-search-bar kit-inventory-search" role="search" aria-label="가방 검색">
     <input type="search" class="ds-input ds-input--sm kit-search-input" data-kit-search value="${h(search)}" placeholder="이름·용도 검색 · 예: 마나 회복" aria-label="가방 이름·용도 검색">
     <div class="kit-inventory-tools">
-      <button type="button" class="ds-chip ds-chip--sm kit-cat-chip kit-usable-toggle" data-act="kit-usable-only" aria-pressed="${Boolean(usableOnly)}"><span>사용 가능</span><b class="ds-chip__count dossier-mono">${usableCount}</b></button>
-      <div class="kit-inventory-sort-group">${sortSelect}${dirBtn}</div>
+      <button type="button" class="ds-chip kit-cat-chip kit-usable-toggle" data-act="kit-usable-only" aria-pressed="${Boolean(usableOnly)}"><span>사용 가능</span><b class="ds-chip__count dossier-mono">${usableCount}</b></button>
+      <div class="ds-control-group kit-inventory-sort-group">${sortSelect}${dirBtn}</div>
       ${filterTrigger}
     </div>
   </div>`;

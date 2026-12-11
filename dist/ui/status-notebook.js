@@ -11,6 +11,7 @@ import {giftHistoryForPerson} from '../game/gift-system.js';
 import {gateDossierFor} from '../game/gate-notes.js';
 import {companionHealth} from '../game/party-health.js';
 import {moneyParts} from '../game/currency.js';
+import {formatCompactMoney} from './money.js';
 import {fieldView} from '../game/field-kit.js';
 import {summarizeItemCategories} from '../game/item-categories.js';
 import {gameNumber} from './play-motion.js';
@@ -283,12 +284,12 @@ function relationRowHTML(entry, state) {
     ? companionEquipmentRetrievalBlock(heldGearEntry, state.field?.revision ?? 0, Boolean(state.pendingReply))
     : '';
   const badges = [
-    isParty && '<span class="ds-badge ds-badge--status sb-rel-badge is-sub" data-tone="info">동행</span>',
-    isParty && !alive && '<span class="ds-badge ds-badge--status sb-rel-badge is-neg" data-tone="danger">전투 불능</span>',
-    isHelper && '<span class="ds-badge ds-badge--status sb-rel-badge" data-tone="success">협력</span>',
-    gateInfo?.openBond && '<span class="ds-badge ds-badge--status sb-rel-badge" data-tone="info">트인 사이</span>',
-    heldGearEntry && `<span class="ds-badge ds-badge--status sb-rel-badge" data-tone="warning">장비 보관 ${heldGearEntry.equippedCount}</span>`,
-    !isParty && isCurrent && '<span class="ds-badge ds-badge--status sb-rel-badge is-here" data-tone="success">현장</span>',
+    isParty && '<span data-ds-badge="status" data-tone="info" class="sb-rel-badge is-sub">동행</span>',
+    isParty && !alive && '<span data-ds-badge="status" data-tone="danger" class="sb-rel-badge is-neg">전투 불능</span>',
+    isHelper && '<span data-ds-badge="status" data-tone="success" class="sb-rel-badge">협력</span>',
+    gateInfo?.openBond && '<span data-ds-badge="status" data-tone="info" class="sb-rel-badge">트인 사이</span>',
+    heldGearEntry && `<span data-ds-badge="status" data-tone="warning" class="sb-rel-badge">장비 보관 ${heldGearEntry.equippedCount}</span>`,
+    !isParty && isCurrent && '<span data-ds-badge="status" data-tone="success" class="sb-rel-badge is-here">현장</span>',
   ].filter(Boolean).join('');
 
   const giftHistory = giftHistoryForPerson(state, name);
@@ -392,12 +393,12 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
     const standing = townStanding(state, state.place);
     const check = settleHomeState(state, state.place, {standingLevel: standing.level});
     const label = check.ok
-      ? (check.firstSettle ? `${check.spec.cityName}에 첫 거처 정하기 (무료)` : `${check.spec.cityName}으로 이사하기 (${check.cost}닢)`)
+      ? (check.firstSettle ? `${check.spec.cityName}에 첫 거처 정하기 (무료)` : `${check.spec.cityName}으로 이사하기 (${formatCompactMoney(check.cost)})`)
       : `${check.spec?.cityName || '이곳'} 정착·이사`;
     const confirmText = check.ok
       ? (check.firstSettle
         ? `${check.spec.cityName}을(를) 내 거처로 정할까요?`
-        : `${check.spec.cityName}으로 이사할까요? (${check.cost}닢 · 이사 후 14일간 재이사 불가)`)
+        : `${check.spec.cityName}으로 이사할까요? (${formatCompactMoney(check.cost)} · 이사 후 14일간 재이사 불가)`)
       : '';
     homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${confirmText ? ` data-confirm="${h(confirmText)}"` : ''}${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
   }
@@ -785,7 +786,7 @@ function currencyBar(model) {
   const visible = parts.filter(u => u.id !== 'gem' || u.amount > 0);
   const coinsHTML = visible.map(unit => {
     const key = unit.id === 'copper' ? 'coin' : 'wallet:' + unit.id;
-    return `<span class="sb-coin-item" title="${h(unit.label)}"><span class="sb-coin-k"><span class="d3-hide">${codes[unit.id]}</span><span class="d3-only">${koreanCoin[unit.id]}</span></span> <strong class="sb-coin-v">${gameNumber(key, unit.amount)}</strong></span>`;
+    return `<span class="sb-coin-item ds-currency__unit" data-unit="${h(unit.id)}" title="${h(unit.label)}"><span class="sb-coin-k ds-currency__label"><span class="d3-hide">${codes[unit.id]}</span><span class="d3-only">${koreanCoin[unit.id]}</span></span> <strong class="sb-coin-v">${gameNumber(key, unit.amount)}</strong></span>`;
   }).join('');
 
   return `<footer class="sb-currency-bar">

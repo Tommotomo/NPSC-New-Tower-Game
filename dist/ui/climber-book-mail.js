@@ -1,6 +1,7 @@
 // 등반자 수첩 Ⅳ 편지함: 받은 편지 · 보낸 편지 · 새 편지 쓰기 · 약속 · 우편 거점 현황.
 // 편지함 화면에는 서신 모델 이름을 노출하지 않는다(서신 받을 모델은 게임 설정에서 따로 지정).
 import {dsIcon, escapeHTML as h} from './shared.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
 import {placeById} from '../game/data.js';
@@ -432,9 +433,9 @@ function randomReactionFacts(state, mail, m) {
     const c = (mail.random?.coupons || []).find(x => x.id === m.id);
     const placeName = placeById[c?.shop]?.name || c?.shop || '';
     detail = !c ? '할인 쪽지를 챙겼다.'
-      : c.used ? `${placeName} 가게에서 할인 쪽지를 썼다 (-${c.off}닢).`
+      : c.used ? `${placeName} 가게에서 할인 쪽지를 썼다 (−${formatCompactMoney(c.off)}).`
       : c.until < now ? '할인 쪽지 기한이 지났다.'
-      : `${placeName} 가게에서 물건을 사면 한 번 ${c.off}닢을 깎는다 · ${Math.max(1, Math.ceil((c.until - now) / 1440))}일 남음`;
+      : `${placeName} 가게에서 물건을 사면 한 번 ${formatCompactMoney(c.off)} 할인 · ${Math.max(1, Math.ceil((c.until - now) / 1440))}일 남음`;
   } else if (m.reaction === 'schedule') {
     const sc = (mail.random?.schedules || []).find(x => x.id === m.id);
     detail = sc ? `「알아둔 일정」에 올라 있다 · ${formatDayIndex(state, sc.day)} 낮 · ${placeById[sc.place]?.name || sc.place}` : '적어 둔 날이 지났다.';
@@ -591,7 +592,7 @@ function renderOutboxLetter(state, mail, ctx, o) {
     : state.pendingReply ? '진행 중인 장면을 마친 뒤 부칠 수 있다.'
     : combatEngaged(state) ? '교전 중에는 부칠 수 없다.'
     : sentCountToday(state) >= MAIL_LIMITS.maxDailySend ? `하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠다.`
-    : (state.field.coins || 0) < deliv.fee ? `우편 삯(동화 ${deliv.fee}닢)이 부족하다.` : '';
+    : (state.field.coins || 0) < deliv.fee ? `우편 삯(${formatCompactMoney(deliv.fee)})이 부족하다.` : '';
 
   const replyMail = mail.inbox.find(m => m.replyToOutboxId === o.id && m.arriveAt <= state.clock.elapsedMinutes);
 
@@ -618,7 +619,7 @@ function renderOutboxLetter(state, mail, ctx, o) {
     <aside class="cb-mail-facts">
       <div class="cb-mail-facts-head"><span>✦ 배달 · 곁들임 기록</span><span>${h(statusText)}</span></div>
       <div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>배달 현황</b><small>${h(
-        o.returnedReason || (o.status === 'draft' ? `부칠 때 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정`
+        o.returnedReason || (o.status === 'draft' ? `부칠 때 삯 ${formatCompactMoney(deliv.fee)} · ${deliv.etaLabel} 도착 예정`
           : `${o.express ? '원새벽 특급 · ' : ''}${formatShortDate(state, o.arriveAt)} 도착${o.status === 'replied' ? ' · 답장 도착함' : ''}`)
       )}</small></div></div></div>
       ${o.extras?.item ? `<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>동봉 물건</b><small>${h(o.extras.item.name)} · 도착 시 선물 규칙 정산</small></div></div></div>` : ''}
@@ -631,7 +632,7 @@ function renderOutboxLetter(state, mail, ctx, o) {
         <div class="ds-btn-group cb-letter-acts" data-layout="hug">
           ${o.status === 'draft'
             ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="mail-delete-draft" data-id="${h(o.id)}">보관 지우기</button>
-               <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-send-draft" data-id="${h(o.id)}"${canSend ? '' : ` disabled title="${h(draftBlock)}"`}>지금 부치기 · ${deliv.fee}닢</button>`
+               <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-send-draft" data-id="${h(o.id)}"${canSend ? '' : ` disabled title="${h(draftBlock)}"`}>지금 부치기 · ${h(formatCompactMoney(deliv.fee))}</button>`
             : replyMail
               ? `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cb-btn is-sm is-primary" data-act="mail-select" data-box="inbox" data-id="${h(replyMail.id)}">도착한 답장 보기</button>`
               : ''}
@@ -679,7 +680,7 @@ function renderCompose(state, mail, ctx, ui, bagItems) {
   else if (combatEngaged(state)) blockReason = '교전 중에는 편지를 부칠 수 없다.';
   else if (recip.awaitingReply) blockReason = `${recip.name}의 답장이 오기 전에는 한 통 더 보낼 수 없다.`;
   else if (ctx.canSend && sentToday >= MAIL_LIMITS.maxDailySend) blockReason = `하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠다.`;
-  else if (ctx.canSend && (state.field.coins || 0) < deliv.fee) blockReason = `우편 삯(동화 ${deliv.fee}닢)이 부족하다.`;
+  else if (ctx.canSend && (state.field.coins || 0) < deliv.fee) blockReason = `우편 삯(${formatCompactMoney(deliv.fee)})이 부족하다.`;
   else if (tooShort) blockReason = `본문을 ${MAIL_LIMITS.minBody}자 이상 적어 줘 (현재 ${charLen}자).`;
   else if (tooLong) blockReason = `본문은 ${MAIL_LIMITS.maxBody}자 안으로 적어 줘 (현재 ${charLen}자).`;
   else if (isFixed && c.useItem && !giftables.length) blockReason = '가방에 동봉할 수 있는 물건이 없다.';
@@ -747,7 +748,7 @@ function renderCompose(state, mail, ctx, ui, bagItems) {
         </button>
         ${isFixed && c.useItem ? `<div class="cb-extra-body is-one">
           ${giftables.length
-            ? `<label>가방에서 고르기<select data-mail-field="item">${giftables.map(g => `<option value="${h(g.id)}"${g.id === selItem?.id ? ' selected' : ''}>${h(g.name)} (보유 ${g.quantity})</option>`).join('')}</select></label>`
+            ? `<label>가방에서 고르기<select class="ds-select ds-select--sm" data-mail-field="item">${giftables.map(g => `<option value="${h(g.id)}"${g.id === selItem?.id ? ' selected' : ''}>${h(g.name)} (보유 ${g.quantity})</option>`).join('')}</select></label>`
             : '<span class="cb-extra-note">가방에 동봉할 수 있는 물건이 없다.</span>'}
           <span class="cb-extra-note">편지가 닿을 때 기존 선물 규칙의 취향 점수로 정산한다. 의뢰품과 팔 수 없는 기념품은 넣지 못한다.</span>
         </div>` : ''}
@@ -759,9 +760,9 @@ function renderCompose(state, mail, ctx, ui, bagItems) {
           <small>${hasExistingAppt ? '이미 잡힌 약속이 있음' : isFixed && c.useAppt && selDay && selPlace ? `${h(selDay.shortLabel)} ${h(selSlot)} · ${h(selPlace.name)}` : '장소 · 날짜(2~14일 뒤) · 시간대'}</small>
         </button>
         ${isFixed && c.useAppt && !hasExistingAppt ? `<div class="cb-extra-body">
-          <label>장소<select data-mail-field="apptPlace">${apptPlaces.map(p => `<option value="${h(p.id)}"${p.id === selPlace?.id ? ' selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
-          <label>날짜<select data-mail-field="apptDay">${apptDays.map(d => `<option value="${d.day}"${d.day === selDay?.day ? ' selected' : ''}>${h(d.label)}</option>`).join('')}</select></label>
-          <label>시간대<select data-mail-field="apptSlot">${MAIL_SLOTS.map(s => `<option value="${h(s.id)}"${s.id === selSlot ? ' selected' : ''}>${h(s.label)} (${h(s.hours)})</option>`).join('')}</select></label>
+          <label>장소<select class="ds-select ds-select--sm" data-mail-field="apptPlace">${apptPlaces.map(p => `<option value="${h(p.id)}"${p.id === selPlace?.id ? ' selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
+          <label>날짜<select class="ds-select ds-select--sm" data-mail-field="apptDay">${apptDays.map(d => `<option value="${d.day}"${d.day === selDay?.day ? ' selected' : ''}>${h(d.label)}</option>`).join('')}</select></label>
+          <label>시간대<select class="ds-select ds-select--sm" data-mail-field="apptSlot">${MAIL_SLOTS.map(s => `<option value="${h(s.id)}"${s.id === selSlot ? ' selected' : ''}>${h(s.label)} (${h(s.hours)})</option>`).join('')}</select></label>
           <span class="cb-extra-note">호감 30 이상 출몰지, 60 이상이면 타지도 수락한다(38층 세 사람은 38층만 · 인물당 약속 1건).</span>
         </div>` : ''}
       </div>
@@ -777,22 +778,22 @@ function renderCompose(state, mail, ctx, ui, bagItems) {
     <div class="cb-dispatch">
       <div class="cb-post-modes">
         <button type="button" class="cb-post-mode" data-act="mail-compose-mode" data-id="normal" aria-pressed="${!useExpress}">
-          <span><span>보통 편</span><b>${normalDeliv.fee}닢</b></span>
+          <span><span>보통 편</span><b>${renderMoney(normalDeliv.fee)}</b></span>
           <small>${h(normalDeliv.etaLabel)}</small>
         </button>
         <button type="button" class="cb-post-mode" data-act="mail-compose-mode" data-id="express" aria-pressed="${useExpress}"${exp.available ? '' : ` disabled title="${h(exp.reason)}"`}>
-          <span><span>원새벽 특급</span><b>${exp.fee}닢</b></span>
+          <span><span>원새벽 특급</span><b>${renderMoney(exp.fee)}</b></span>
           <small>${h(exp.available ? '2시간 · 답장도 특급 · 하루 1통' : exp.reason)}</small>
         </button>
       </div>
 
       <div class="cb-dispatch-bar">
         <div class="cb-dispatch-eta">
-          <span><b>${ctx.canSend ? `삯 동화 ${deliv.fee}닢` : '부칠 편지 보관'}</b> · ${h(deliv.etaLabel)}</span>
+          <span><b>${ctx.canSend ? `삯 ${renderMoney(deliv.fee)}` : '부칠 편지 보관'}</b> · ${h(deliv.etaLabel)}</span>
           <small>${ctx.canSend ? `발신 거점 · ${h(ctx.placeLabel)} (턴·시간 소모 없음)` : '탑 밖이나 우편 거점에 가면 바로 부칠 수 있다.'}</small>
         </div>
         <button type="button" class="ds-btn ds-btn--primary ds-btn--md cb-btn is-primary" data-act="mail-compose-submit"${blockReason ? ` disabled title="${h(blockReason)}"` : ''}>
-          ${ctx.canSend ? `부치기 · ${deliv.fee}닢` : '부칠 편지로 보관'}
+          ${ctx.canSend ? `부치기 · ${h(formatCompactMoney(deliv.fee))}` : '부칠 편지로 보관'}
         </button>
       </div>
       ${blockReason ? `<p class="cb-letter-hint">${h(blockReason)}</p>` : ''}
@@ -867,12 +868,12 @@ function renderRightColumn(state, mail, ctx) {
     <div class="cb-sec is-sm"><h3>오가는 우편</h3><span class="cb-en">Transit</span></div>
     <div class="cb-transit-rows">
       <div class="cb-transit-row"><span>오늘 부친 편지</span><b>${sentCountToday(state)} / ${MAIL_LIMITS.maxDailySend}</b></div>
-      <div class="cb-transit-row"><span>원새벽 특급 (1일 1통)</span><b${exp.available ? ' class="is-em"' : ''}>${!exp.unlocked ? '미해금' : exp.usedToday ? '사용함' : `가능 · ${exp.fee}닢`}</b></div>
+      <div class="cb-transit-row"><span>원새벽 특급 (1일 1통)</span><b${exp.available ? ' class="is-em"' : ''}>${!exp.unlocked ? '미해금' : exp.usedToday ? '사용함' : `가능 · ${renderMoney(exp.fee)}`}</b></div>
       <div class="cb-transit-row"><span>배달 중인 편지</span><b>${transitCount}통</b></div>
       <div class="cb-transit-row"><span>부칠 편지 (보관 중)</span><b${draftCount ? ' class="is-em"' : ''}>${draftCount}통</b></div>
       ${waitingGuild ? `<div class="cb-transit-row"><span>0층 길드 우편함 대기</span><b class="is-em">${waitingGuild}통</b></div>` : ''}
       <div class="cb-transit-row"><span>잡우편 빈도</span><b>${h(mail.settings.random || '보통')}</b></div>
-      ${coupons.map(c => `<div class="cb-transit-row"><span>할인 쪽지 · ${h(placeById[c.shop]?.name || c.shop)}</span><b class="is-em">${c.off}닢 · ${Math.max(1, Math.ceil((c.until - (state.clock?.elapsedMinutes ?? 0)) / 1440))}일</b></div>`).join('')}
+      ${coupons.map(c => `<div class="cb-transit-row"><span>할인 쪽지 · ${h(placeById[c.shop]?.name || c.shop)}</span><b class="is-em">${renderMoney(c.off)} · ${Math.max(1, Math.ceil((c.until - (state.clock?.elapsedMinutes ?? 0)) / 1440))}일</b></div>`).join('')}
     </div>
 
     <aside class="cb-kraft" aria-label="우편 거점 안내">

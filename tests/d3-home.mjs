@@ -152,11 +152,11 @@ test('right column plan 1: party rows share the leftover height, nearby people f
   assert.match(css, /\.d3-party-manage \{ display:none;/);
   assert.match(css, /@container d3party \(min-height:369px\) \{ html[^{]+\.d3-party-panel:has\(\.d3-mate:nth-child\(4\)\) \.d3-party-manage \{ display:flex; \} \}/);
   assert.match(css, /@container d3party \(min-height:132px\) \{ html[^{]+\.d3-party-panel:not\(:has\(\.d3-mate\)\) \.d3-party-manage \{ display:flex; \} \}/);
-  // 곁에 있는 이들: 평소에는 얼굴 한 줄, 넉넉한 화면에서만 카드 목록.
-  assert.match(css, /\.play-tool \.presence-panel>\.presence-local-head,\s+html[^{]+\.play-tool \.presence-panel>\.presence-body \{ display:none !important; \}/);
+  // 곁에 있는 이들: 평소에는 얼굴 한 줄, 넉넉한 화면에서만 2안(초상 선택 줄 + 고른 1명의 상세·행동).
+  assert.match(css, /\.play-tool \.presence-panel>\.presence-local-head,\s+html[^{]+\.play-tool \.presence-panel>\.presence-picker,\s+html[^{]+\.play-tool \.presence-panel>\.presence-body \{ display:none !important; \}/);
   assert.match(css, /\.play-tool \.presence-strip \{ display:flex; align-items:center; gap:8px; flex:none; height:44px;/);
-  assert.match(css, /@media \(min-height:1040px\) \{[^@]*\.presence-panel>\.presence-strip \{ display:none; \}[^@]*\.presence-card\.is-overflow\.is-near:not\(\[data-kind="party"\]\) \{ display:block !important; \}/);
-  assert.match(css, /@media \(max-width:960px\) \{[^@]*html\[data-visual-theme="d3"\] \.presence-strip \{ display:none !important; \}/);
+  assert.match(css, /@media \(min-height:1040px\) \{[^@]*\.presence-panel>\.presence-strip \{ display:none; \}[^@]*\.presence-panel>\.presence-picker \{ display:grid !important; \}/);
+  assert.match(css, /@media \(max-width:960px\) \{[^@]*html\[data-visual-theme="d3"\] :is\(\.presence-strip,\.presence-picker\) \{ display:none !important; \}/);
   // 예전의 「인물이 있으면 일행 칸을 굳힌다」 규칙은 남기지 않는다(일행이 잘리던 원인).
   assert.ok(!css.includes('>.d3-party-panel { flex:none; }'));
 
@@ -173,7 +173,7 @@ test('right column plan 1: party rows share the leftover height, nearby people f
 
 test('the climber card shows experience under health and mana, and the portrait stretches down to it', () => renewal(() => {
   const html = d3Left(createGame({name: '시험 등반자'}));
-  assert.match(html, /<div class="d3-meter" data-tone="hp"[\s\S]*<div class="d3-meter" data-tone="mp"[\s\S]*<div class="d3-meter" data-tone="xp"/);
+  assert.match(html, /<div class="[^"]*d3-meter" data-tone="hp"[\s\S]*<div class="[^"]*d3-meter" data-tone="mp"[\s\S]*<div class="[^"]*d3-meter" data-tone="xp"/);
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   assert.ok(!/\.d3-meter\[data-tone="xp"\] \{ display:none; \}/.test(css), '경험치 줄을 숨기지 않는다');
   assert.match(css, /\.d3-left \.d3-hero \{ width:100%; height:auto; min-height:112px; gap:14px; align-items:stretch; \}/);
@@ -194,7 +194,7 @@ test('closing the notebook: the sweeping light is dimmed to about a third', () =
 test('the top buttons and the map buttons are one set: same backing, cream 16px icons, same stroke', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   const set = '#game :is\\(\\.topbar \\.top-util-group \\.topbutton,\\.play-tool \\.floor-map__search-toggle,\\.play-tool \\.floor-map__here-btn,\\.play-tool \\.floor-map__wide\\)';
-  assert.match(css, new RegExp(set + ':not\\(\\.is-open\\) \\{ background-color:rgba\\(var\\(--d3-g0-rgb\\),\\.55\\) !important; \\}'));
+  assert.match(css, new RegExp(set + ':not\\(\\.is-open\\) \\{ background-color:rgba\\(var\\(--d3-g0-rgb\\),\\.78\\) !important; \\}'));
   assert.match(css, new RegExp(set + ' :is\\(\\.icon,\\.sfx-toggle-icon,svg\\) \\{ display:block !important; width:16px !important; height:16px !important; color:inherit !important;'));
   assert.match(css, /#game \.play-tool \.floor-map \{ gap:0 8px !important;/);
 });

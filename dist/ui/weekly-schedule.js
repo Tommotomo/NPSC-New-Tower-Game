@@ -22,12 +22,12 @@ function detailCardHTML(state, item, days, action, hidden) {
   const actions = [];
 
   if (item.kind === 'climax' || item.kind === 'open') {
-    actions.push('<button type="button" class="wsched-btn is-primary" data-jump-tab="news" data-today-goto="' + h(item.eventId) + '">' + icon('bell') + '소식 탭에서 보기</button>');
+    actions.push('<button type="button" class="ds-btn ds-btn--primary ds-btn--sm wsched-btn is-primary" data-jump-tab="news" data-today-goto="' + h(item.eventId) + '">' + icon('bell') + '소식 탭에서 보기</button>');
     if (!item.here && item.place) {
-      actions.push('<button type="button" class="wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
+      actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
     } else if (item.here) {
       const mode = item.kind === 'climax' && item.openNow ? 'climax' : 'enter';
-      actions.push('<button type="button" class="wsched-btn" data-act="news-rp" data-id="' + h(item.eventId) + '" data-mode="' + mode + '" data-turn="' + h(state.turn) + '"' + (busy ? ' disabled' : '') + '>' + icon('chat') + (mode === 'climax' ? '절정 현장으로 (RP)' : '현장에 끼어들기 (RP)') + '</button>');
+      actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="news-rp" data-id="' + h(item.eventId) + '" data-mode="' + mode + '" data-turn="' + h(state.turn) + '"' + (busy ? ' disabled' : '') + '>' + icon('chat') + (mode === 'climax' ? '절정 현장으로 (RP)' : '현장에 끼어들기 (RP)') + '</button>');
     }
   } else if (item.kind === 'schedule') {
     const ref = item.ref;
@@ -35,25 +35,26 @@ function detailCardHTML(state, item, days, action, hidden) {
       const choices = busy ? [] : scheduleActions(state).filter(option => option.scheduleEvent?.id === ref.id && option.scheduleEvent.branch !== 'wait');
       if (choices.length) {
         for (const option of choices) {
-          actions.push('<button type="button" class="wsched-btn is-primary" data-act="' + h(action) + '" data-id="' + h(option.id) + '" data-turn="' + h(state.turn) + '">' + h(option.aliases?.[0] || option.label) + '</button>');
+          actions.push('<button type="button" class="ds-btn ds-btn--primary ds-btn--sm wsched-btn is-primary" data-act="' + h(action) + '" data-id="' + h(option.id) + '" data-turn="' + h(state.turn) + '">' + h(option.aliases?.[0] || option.label) + '</button>');
         }
       } else if (ref.canWait && !ref.received) {
-        actions.push('<button type="button" class="wsched-btn is-primary" data-act="' + h(action) + '" data-id="' + h(ref.waitId) + '" data-turn="' + h(state.turn) + '"' + (busy ? ' disabled' : '') + '>시작까지 기다리기 · ' + h(ref.nextMinutes) + '분</button>');
+        actions.push('<button type="button" class="ds-btn ds-btn--primary ds-btn--sm wsched-btn is-primary" data-act="' + h(action) + '" data-id="' + h(ref.waitId) + '" data-turn="' + h(state.turn) + '"' + (busy ? ' disabled' : '') + '>시작까지 기다리기 · ' + h(ref.nextMinutes) + '분</button>');
       }
     } else if (!item.here && item.place) {
-      actions.push('<button type="button" class="wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
+      actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
     }
   } else if (item.kind === 'mail') {
     if (!item.here && item.place) {
-      actions.push('<button type="button" class="wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
+      actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
     }
   } else if (item.kind === 'npc') {
     if (!item.here && item.place) {
-      actions.push('<button type="button" class="wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
+      actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
     }
   }
 
-  return '<article class="wsched-detail is-' + h(item.kind) + '" data-sched-detail="' + h(item.id) + '"' + (hidden ? ' hidden' : '') + '>' +
+  const parchmentAttr = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? ' data-surface="parchment"' : '';
+  return '<article class="wsched-detail is-' + h(item.kind) + '"' + parchmentAttr + ' data-sched-detail="' + h(item.id) + '"' + (hidden ? ' hidden' : '') + '>' +
     '<div class="wsched-detail-media">' +
       '<img src="' + h(item.thumb) + '" alt="' + h(item.placeName) + '" loading="lazy">' +
       (item.wax ? '<img class="wsched-detail-wax" src="' + h(item.wax) + '" alt="" aria-hidden="true">' : '') +
@@ -71,7 +72,7 @@ function detailCardHTML(state, item, days, action, hidden) {
         '<span>' + icon('pin') + h(item.placeName) + '</span>' +
         '<span>' + h(item.note) + '</span>' +
       '</div>' +
-      (actions.length ? '<div class="wsched-detail-acts">' + actions.join('') + '</div>' : '') +
+      (actions.length ? '<div class="ds-btn-group wsched-detail-acts" data-layout="hug">' + actions.join('') + '</div>' : '') +
     '</div></article>';
 }
 
@@ -81,12 +82,12 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
   const firstId = model.items[0]?.id || '';
 
   const filterBar = '<div class="wsched-bar">' +
-    '<div class="wsched-filters" role="group" aria-label="일정 종류 거르기">' +
+    '<div class="ds-chip-group wsched-filters" role="group" aria-label="일정 종류 거르기">' +
       FILTERS.map(([key, label]) =>
-        '<button type="button" class="wsched-filter' + (key === 'all' ? ' is-active' : '') + '" data-sched-filter="' + key + '" aria-pressed="' + (key === 'all' ? 'true' : 'false') + '">' + h(label) + '</button>'
+        '<button type="button" class="ds-chip ds-chip--sm wsched-filter' + (key === 'all' ? ' is-active' : '') + '" data-sched-filter="' + key + '" aria-pressed="' + (key === 'all' ? 'true' : 'false') + '">' + h(label) + '</button>'
       ).join('') +
     '</div>' +
-    '<label class="wsched-daily"><input type="checkbox" data-sched-daily checked><span>매일 반복 일정</span></label>' +
+    '<label class="wsched-daily"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-sched-daily checked><span>매일 반복 일정</span></label>' +
   '</div>';
 
   const legend = '<div class="wsched-legend" aria-hidden="true">' +

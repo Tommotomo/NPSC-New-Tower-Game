@@ -129,7 +129,7 @@ test('calendar keeps learned schedules, accurate remote travel and the actual lo
   assert.deepEqual(buttonIds(html),scheduleActions(state).map(option=>option.id));
   assert.match(html,/data-id="sailport-dispatch-boat-wait"/);
   assert.doesNotMatch(html,/data-id="bellgate-night-hearth(?:-news)?"/);
-  assert.match(html,/보리 건빵 1개 · 동화 \+4닢/);
+  assert.match(html,/보리 건빵 1개 · \+동 4/);
   assert.match(html,/HP 최대 4 회복/);
   assert.match(html,/MP 최대 4 회복/);
   assert.doesNotMatch(html,/[HM]P 최대 \+4/);

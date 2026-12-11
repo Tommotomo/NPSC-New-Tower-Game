@@ -298,7 +298,7 @@ test('기존 슬롯 복구 및 화면 렌더링: 7갈피 · 2배 장식 · 흰 �
   assert.ok(gateBadgeCount(s) >= 1);
 
   const html=backyardWindowView(s, {tab:'gate'});
-  assert.match(html, /data-id="gate"[^>]*>평상/);
+  assert.match(html, /data-id="gate"[^>]*>(?:<span class="ds-tab__label">)?평상/);
   assert.match(html, /porch-garden\.png" width="552" height="212"/);
   assert.match(html, /porch-props\/porch-hanging-shared\.png" width="44" height="40"/);
   // 장면 칸은 평상 그림 높이(212) 그대로: 다른 탭의 336px 틀을 쓰지 않는다

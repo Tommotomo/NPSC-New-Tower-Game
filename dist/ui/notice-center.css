@@ -121,23 +121,6 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .notic
 .notice-center-popover .nc-read-all {
   margin-left: auto;
 }
-.notice-center-popover .nc-read-all:not(.ds-btn) {
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--border-strong, var(--sub-border));
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.notice-center-popover .nc-read-all:not(.ds-btn):hover,
-.notice-center-popover .nc-read-all:not(.ds-btn):focus-visible {
-  border-color: var(--point, var(--sub));
-  color: var(--point-text, var(--sub));
-}
 .notice-center-popover .nc-read-all + .popup-close {
   margin-left: 0 !important;
 }
@@ -149,60 +132,15 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .notic
   padding: 0 !important;
   overflow: hidden;
 }
-.notice-center-popover .nc-cats:not(.ds-tabs) {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border-hair, var(--sub-border));
-  background: rgba(0, 0, 0, .06);
-}
 .notice-center-popover .nc-cats.ds-tabs {
   flex: none;
-  padding: 0 8px;
-}
-.notice-center-popover .nc-cat-chip:not(.ds-tab) {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 9px;
-  border: 1px solid var(--border-hair, var(--sub-border));
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: border-color .14s ease, color .14s ease, background-color .14s ease;
-}
-.notice-center-popover .nc-cat-chip:not(.ds-tab):hover {
-  border-color: var(--border-strong, var(--sub-border));
-  color: var(--ink-primary);
-}
-.notice-center-popover .nc-cat-chip:not(.ds-tab).is-active {
-  border-color: var(--point, var(--sub));
-  background: var(--point-soft, var(--sub-soft));
-  color: var(--point-text, var(--sub));
-  font-weight: 700;
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
 }
 .notice-center-popover .nc-cat-chip.is-empty:not(.is-active) {
   opacity: .52;
-}
-.notice-center-popover .nc-cat-dot:not(.ds-badge) {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--point, var(--sub));
-  flex: none;
-}
-.notice-center-popover .nc-cat-count:not(.ds-badge) {
-  font-style: normal;
-  font-size: 11px;
-  opacity: .8;
-  font-variant-numeric: tabular-nums;
 }
 
 .notice-center-popover .nc-search-bar {
@@ -222,13 +160,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .notic
 .notice-center-popover .nc-search-input {
   flex: 1 1 auto;
   min-width: 0;
-  height: 28px;
-  padding: 0;
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--ink-primary);
-  font-size: 12.5px;
-  outline: none;
+  height: 30px;
 }
 .notice-center-popover .nc-count {
   flex: none;
@@ -353,7 +285,7 @@ html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .nc-read-
   color: var(--d3-em);
 }
 html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .nc-cats {
-  background: rgba(0, 0, 0, .18);
+  background: transparent;
   border-bottom-color: var(--d3-ls);
 }
 html[data-skin="field"][data-visual-theme="d3"] .notice-center-popover .nc-cat-chip {

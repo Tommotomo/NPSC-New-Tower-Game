@@ -14,7 +14,7 @@ import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
 import { formatMoney, moneyParts } from '../game/currency.js';
 import { formatWorldClock, worldWeather, worldWeekday } from '../game/world-clock.js';
-import { renderMoney } from './money.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import { fieldView, fieldQuestView, fieldBagCount } from '../game/field-kit.js';
 import { gardenReadyCount, labBenches, labReadyCount } from '../game/yard.js';
 import { ranchOpen, ranchReadyCount } from '../game/ranch.js';
@@ -342,16 +342,16 @@ export function townInnButton(state) {
   const disabled = state.pendingReply ? ' disabled' : '';
   const bonusParts = [
     isHome && homePerkTitle ? `${homePerkTitle} · ${homePerkSummary}` : '',
-    !isHome && free && discountBy ? `${discountBy.name} 무료` : (!isHome && discount > 0 && discountBy ? `${discountBy.name} 할인 −${discount}닢` : ''),
+    !isHome && free && discountBy ? `${discountBy.name} 무료` : (!isHome && discount > 0 && discountBy ? `${discountBy.name} 할인 −${formatCompactMoney(discount)}` : ''),
     focusBonus ? '기상 집중(+1)' : '',
   ].filter(Boolean);
-  const pricePhrase = isHome ? '내 거처 무료 휴식' : free ? '무료 숙박' : `동화 ${price}닢`;
+  const pricePhrase = isHome ? '내 거처 무료 휴식' : free ? '무료 숙박' : formatCompactMoney(price);
   const titleText = `${inn.name} · ${pricePhrase}으로 다음 날 아침까지 완전 회복${bonusParts.length ? ` (${bonusParts.join(' · ')})` : ''}`;
   return renderButton({
     action:'inn-open',
     className:'tower-btn secondary linked-action-btn inn-open' + (isHome ? ' is-home' : ''),
     attrs:`data-turn="${state.turn}" aria-haspopup="dialog" data-town-inn title="${h(titleText)}"${disabled}`,
-    contentHTML:`${icon('moon')}<span>${isHome ? '내 거처 · 무료' : `여관 · ${free ? '무료' : `${price}닢`}`}</span>`,
+    contentHTML:`${icon('moon')}<span>${isHome ? '내 거처 · 무료' : `여관 · ${free ? '무료' : h(formatCompactMoney(price))}`}</span>`,
   });
 }
 
@@ -366,12 +366,12 @@ export function townHomeButton(state) {
   if (!check.ok && hasHome) return '';
   const spec = check.spec || HOME_CITIES[state.place];
   const dwelling = homeDwellingName(state, spec);
-  const label = check.ok && !check.firstSettle ? `이사 · ${check.cost}닢` : '거처 정하기 · 무료';
+  const label = check.ok && !check.firstSettle ? `이사 · ${formatCompactMoney(check.cost)}` : '거처 정하기 · 무료';
   const title = check.ok
-    ? (check.firstSettle ? `${spec.cityName} 「${dwelling}」을(를) 내 거처로 정한다 · 무료 · ${spec.perkTitle}` : `${spec.cityName} 「${dwelling}」로 이사한다 · 동화 ${check.cost}닢 · ${spec.perkTitle}`)
+    ? (check.firstSettle ? `${spec.cityName} 「${dwelling}」을(를) 내 거처로 정한다 · 무료 · ${spec.perkTitle}` : `${spec.cityName} 「${dwelling}」로 이사한다 · ${formatCompactMoney(check.cost)} · ${spec.perkTitle}`)
     : check.reason;
   const confirm = check.ok
-    ? (check.firstSettle ? `${spec.cityName}의 「${dwelling}」을(를) 내 거처로 정할까요?` : `${spec.cityName}의 「${dwelling}」로 이사할까요? 동화 ${check.cost}닢이 들고, 14일 동안 다시 옮길 수 없습니다.`)
+    ? (check.firstSettle ? `${spec.cityName}의 「${dwelling}」을(를) 내 거처로 정할까요?` : `${spec.cityName}의 「${dwelling}」로 이사할까요? ${formatCompactMoney(check.cost)}이 들고, 14일 동안 다시 옮길 수 없습니다.`)
     : '';
   return renderButton({
     action:'field-action',
@@ -770,7 +770,7 @@ function d3Menu(state, model, {yard = false} = {}) {
 /** 리뉴얼 윗줄의 지갑: 가진 돈과 가방. 누르면 보급 창의 가방을 연다. */
 export function topPurse(state) {
   const coins = moneyParts(state.field.coins, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
-    .map(unit => `<span>${h(String(unit.label).replace(/화$/u,''))}<b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
+    .map(unit => `<span class="ds-currency__unit money-part" data-unit="${unit.id}"><span class="ds-currency__label money-name">${h(String(unit.label).replace(/화$/u,''))}</span><b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
   const quantity = fieldBagCount(state);
   return `<button type="button" class="top-purse d3-only" data-act="open-panel" data-id="field" data-field-tab="bag" aria-haspopup="dialog" aria-label="가방 열기, 소지품 ${h(quantity)}개" title="가방 (B)">${coins}<i class="top-purse-rule" aria-hidden="true"></i><span>가방<b>${h(quantity)}</b></span></button>`;
 }
@@ -831,12 +831,11 @@ export function d3SheetHead(statusTab = 'status') {
 
 const DOCK = [['status','stat','능력 · 장비'],['job','job','전직 · 강화'],['quest','quest','인연 · 기록'],['mail','mail','편지함'],['bag','bag','가방']];
 export function sceneDock(statusTab = 'status', notebookOpen = false, state = null) {
-  const money = state ? moneyParts(state.field.coins, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
-    .map(unit => String(unit.label).replace(/화$/u,'')+' '+unit.amount.toLocaleString('ko-KR')).join(' · ') : '';
+  const money = state ? renderMoney(state.field.coins, {all: true}) : '';
   // 할 일이 있는 쪽에는 점을 찍는다(나눌 능력치 포인트·전직 가능, 보상을 받을 수 있는 임무).
   const model = state && renewalLayout() ? hudStatusData(state) : null;
   const due = model ? bookDue(state, model) : {};
-  return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${h(money)}</span>` : ''}${DOCK.map(([id,mark,label]) =>
+  return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${money}</span>` : ''}${DOCK.map(([id,mark,label]) =>
     // 가방은 수첩이 아니라 의뢰·보급 창의 가방 갈피를 연다.
     id === 'bag'
       ? `<button type="button" class="scene-dock-btn" data-act="open-panel" data-id="field" data-field-tab="bag" aria-haspopup="dialog" aria-label="가방" title="가방 (의뢰·보급)">${sigil(mark)}</button>`

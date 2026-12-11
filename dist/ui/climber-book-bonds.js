@@ -202,6 +202,11 @@ function questHint(quest) {
   return (quest.action && quest.blocked) || (!quest.action && quest.canCancel && quest.cancelBlocked) || (quest.status === 'active' && !quest.action && (quest.rpHint || quest.skillHint)) || '';
 }
 
+const rewardText = label => plainText(label)
+  .replace(/금화\s*(\d+)닢/gu, '금 $1')
+  .replace(/은화\s*(\d+)닢/gu, '은 $1')
+  .replace(/동화\s*(\d+)닢/gu, '동 $1');
+
 // 맡은 일: 한 장씩 펼쳐 보인다.
 function heldQuest(quest, revision) {
   const [kind, extra] = questKind(quest);
@@ -220,7 +225,7 @@ function heldQuest(quest, revision) {
     <p class="cb-quest-next"><i class="cb-dia"></i><span>${h(next)}</span><b>${h(quest.completedSteps ?? 0)} / ${h(quest.totalSteps ?? 1)}</b></p>
     ${steps}
     ${rpChoices}
-    <p class="cb-quest-foot"><span>보상 · ${h(plainText(quest.rewardLabel))}</span><span class="ds-btn-group cb-quest-acts" data-layout="hug">${cancel}${main || (quest.status === 'active' ? '<i>현장 롤플레이 진행 중</i>' : '')}</span></p>
+    <p class="cb-quest-foot"><span>보상 · ${h(rewardText(quest.rewardLabel))}</span><span class="ds-btn-group cb-quest-acts" data-layout="hug">${cancel}${main || (quest.status === 'active' ? '<i>현장 롤플레이 진행 중</i>' : '')}</span></p>
     ${hint ? `<p class="cb-quest-hint">${h(hint)}</p>` : ''}
     ${source ? `<p class="cb-quest-source">${source}</p>` : ''}
   </article>`;
@@ -234,7 +239,7 @@ function offeredQuest(quest, revision) {
   const source = sourceSceneLink('제안받은 장면', quest.createdTurn);
   return `<article class="cb-offer" data-quest-id="${h(quest.id)}"${quest.bond ? ' tabindex="-1"' : ''}>
     <details data-notebook-detail="book-quest-${h(quest.id)}">
-      <summary><span class="cb-offer-kick"><i class="ds-badge ds-badge--status cb-tag${kind === '긴급' ? ' is-urgent' : ''}" data-tone="${kind === '긴급' ? 'danger' : 'neutral'}">${h(kind)}</i>${h([extra, quest.location].filter(Boolean).join(' · '))}</span><b>${h(quest.name)}</b><small>${h(plainText(quest.rewardLabel))}</small>${quest.quotaFull ? '<small class="cb-offer-quota">오늘은 받을 수 없다 · 오늘 현장 의뢰 할당량을 모두 채웠다</small>' : ''}</summary>
+      <summary><span class="cb-offer-kick"><i class="ds-badge ds-badge--status cb-tag${kind === '긴급' ? ' is-urgent' : ''}" data-tone="${kind === '긴급' ? 'danger' : 'neutral'}">${h(kind)}</i>${h([extra, quest.location].filter(Boolean).join(' · '))}</span><b>${h(quest.name)}</b><small>${h(rewardText(quest.rewardLabel))}</small>${quest.quotaFull ? '<small class="cb-offer-quota">오늘은 받을 수 없다 · 오늘 현장 의뢰 할당량을 모두 채웠다</small>' : ''}</summary>
       <div class="cb-offer-body">${quest.description ? `<p>${h(quest.description)}</p>` : ''}<p class="cb-quest-next"><i class="cb-dia"></i><span>${h(quest.objective)}</span></p>${hint ? `<p class="cb-quest-hint">${h(hint)}</p>` : ''}${source ? `<p class="cb-quest-source">${source}</p>` : ''}</div>
     </details>
     ${main}
@@ -253,7 +258,7 @@ function quests(state, model) {
     <p class="cb-quest-kick"><span><i class="cb-star">✦</i>${mission.status === 'opening' ? '등반 경로' : '조사 목표'} · ${h(model.place.location)}</span><span class="ds-badge ds-badge--status cb-stamp" data-tone="${cleared ? 'success' : 'info'}">${cleared ? '완료' : '진행 중'}</span></p>
     <h4 class="is-lg">${h(mission.name)}</h4>
     <p class="cb-quest-desc">${h(mission.text)}</p>
-    <p class="cb-quest-foot"><span>${mission.reward ? '보상 · ' + h(plainText(mission.reward)) : h(mission.statusLabel || '')}</span><span class="cb-quest-acts"><button type="button" class="cb-link" data-act="focus-objective">지도에서 보기</button></span></p>
+    <p class="cb-quest-foot"><span>${mission.reward ? '보상 · ' + h(rewardText(mission.reward)) : h(mission.statusLabel || '')}</span><span class="cb-quest-acts"><button type="button" class="cb-link" data-act="focus-objective">지도에서 보기</button></span></p>
   </article>`;
   const stage = {signs: '징후', sighted: '목격', responded: '대응 기록'};
   const threats = [mission.boss, mission.sideEncounter].map((encounter, index) => encounter ? `<details class="cb-threat" data-notebook-detail="${index === 1 ? 'forest-monster' : 'floor-threat'}"><summary><b>${h(index === 1 ? '선택 조우 · ' + (encounter.name || '샛길의 흔적') : (encounter.name || '현장의 징후'))}</b><small>${h(stage[encounter.stage] || '')}</small></summary><p>${h(encounter.evidence)}</p></details>` : '').join('');
@@ -263,7 +268,7 @@ function quests(state, model) {
     ${held.map(quest => heldQuest(quest, kit.revision)).join('')}
     <div class="cb-sec is-sm"><h3>이곳에서 받을 수 있는 일</h3><span class="cb-cnt">${h(model.place.location)} · <b>${offered.length}</b></span></div>
     ${offered.length ? offered.map(quest => offeredQuest(quest, kit.revision)).join('') : '<p class="cb-empty">지금 이곳에 새로 들어온 일은 없다.</p>'}
-    ${done.length ? `<details class="cb-done" data-notebook-detail="book-quests-done"><summary>끝낸 일 <b>${done.length}</b>${ARROW}</summary>${historyList('book-quests', state.id, done, quest => `<li><details><summary><b>${h(quest.name)}</b><small>${h([questKind(quest)[0], quest.location].filter(Boolean).join(' · '))}</small></summary><div class="cb-done-body">${quest.description ? `<p>${h(quest.description)}</p>` : ''}<p class="cb-quest-next"><i class="cb-dia is-on"></i><span>${h(quest.objective)}</span></p><p class="cb-done-reward">보상 · ${h(plainText(quest.rewardLabel))}</p>${sourceSceneLink('제안받은 장면', quest.createdTurn) ? `<p class="cb-quest-source">${sourceSceneLink('제안받은 장면', quest.createdTurn)}</p>` : ''}</div></details></li>`, {tag:'ol'})}</details>` : ''}
+    ${done.length ? `<details class="cb-done" data-notebook-detail="book-quests-done"><summary>끝낸 일 <b>${done.length}</b>${ARROW}</summary>${historyList('book-quests', state.id, done, quest => `<li><details><summary><b>${h(quest.name)}</b><small>${h([questKind(quest)[0], quest.location].filter(Boolean).join(' · '))}</small></summary><div class="cb-done-body">${quest.description ? `<p>${h(quest.description)}</p>` : ''}<p class="cb-quest-next"><i class="cb-dia is-on"></i><span>${h(quest.objective)}</span></p><p class="cb-done-reward">보상 · ${h(rewardText(quest.rewardLabel))}</p>${sourceSceneLink('제안받은 장면', quest.createdTurn) ? `<p class="cb-quest-source">${sourceSceneLink('제안받은 장면', quest.createdTurn)}</p>` : ''}</div></details></li>`, {tag:'ol'})}</details>` : ''}
   </div></section>`;
 }
 

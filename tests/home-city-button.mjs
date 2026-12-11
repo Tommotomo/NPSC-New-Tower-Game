@@ -83,7 +83,7 @@ test('다른 도시는 이사할 수 있을 때만 「이사 · 20닢」을 보�
   for (let i = 0; i < 6; i++) s.log.push({id: crypto.randomUUID(), role: 'system', place: 'redforge', turn: s.turn, text: '의뢰 완료', fieldAction: 'claim', fieldId: 'standing-' + i});
   const move = townHomeButton(s);
   if (move) {
-    assert.match(move, /이사 · 20닢/);
+    assert.match(move, /이사 · 동 20/);
     assert.match(attr(move, 'data-confirm'), /14일/);
   }
   const fresh = climber();

@@ -7,7 +7,7 @@ const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="bu
 const when=value=>{const time=new Date(value);return Number.isNaN(time.getTime()) ? '' : time.toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
 function rememberLoginOption(rememberLogin,busy,context) {
   const help='account-remember-help-'+context;
-  return `<div class="account-remember"><label><input type="checkbox" data-account-remember aria-describedby="${help}"${rememberLogin ? ' checked' : ''}${busy ? ' disabled' : ''}><span>로그인 상태 유지</span></label>
+  return `<div class="account-remember"><label><input type="checkbox" class="ds-checkbox-native" data-account-remember aria-describedby="${help}"${rememberLogin ? ' checked' : ''}${busy ? ' disabled' : ''}><span>로그인 상태 유지</span></label>
     <p id="${help}">${rememberLogin ? '이 브라우저에 로그인을 기억해요. 로그아웃하거나 사이트 데이터를 지우면 해제돼요.' : '이 탭에서만 로그인을 유지해요.'}</p></div>`;
 }
 export function accountSettingsView({user,status,rememberLogin=true,busy=false}={}) {

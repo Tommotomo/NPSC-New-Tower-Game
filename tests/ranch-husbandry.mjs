@@ -60,7 +60,7 @@ test('작은 우리와 큰 축사는 최대 규모가 되면 둘째 채를 짓�
   assert.match(html,/>작은 우리 1 0\/8<\/button>.*>작은 우리 2 0\/8<\/button>.*>큰 축사 1 0\/8<\/button>.*>큰 축사 2 0\/8<\/button>/su);
   const fresh=at();
   for (let i=0;i<2;i++) upgradeFacility(fresh,'coop');
-  assert.match(backyardWindowView(fresh,{tab:'ranch',ranchFacility:'coop'}),/data-act="ranch-upgrade" data-id="coop"><span>둘째 채 짓기 → 12칸 \(120닢\)<\/span>/u);
+  assert.match(backyardWindowView(fresh,{tab:'ranch',ranchFacility:'coop'}),/data-act="ranch-upgrade" data-id="coop"><span>둘째 채 짓기 → 12칸 \(은 1 · 동 20\)<\/span>/u);
 });
 
 test('출하: 새끼는 분양가의 절반, 어른은 8할에서 거둘 때마다 1할씩 2배까지', () => {
@@ -149,8 +149,8 @@ test('축산: 같은 종 어른 두 마리를 짝지으면 새끼가 태어나�
   const html=backyardWindowView(state,{tab:'ranch',ranchFacility:'barn',ranchSelected:born.animal.uid});
   assert.match(html,/<b>새끼 맞이<\/b>/u);
   assert.match(html,/data-act="ranch-breed-claim" data-id="barn" disabled/u);
-  assert.match(html,/<summary>축산 · 출하 <span class="ranch-value">출하가 \d+닢<\/span><\/summary>/u);
-  assert.match(html,/data-act="ranch-sell" data-id="[^"]+"><span>가축 시장에 출하 · 동화 \d+닢<\/span>/u);
+  assert.match(html,/<summary>축산 · 출하 <span class="ranch-value">출하가 <span class="ds-currency tower-money">.*<\/span><\/span><\/summary>/u);
+  assert.match(html,/data-act="ranch-sell" data-id="[^"]+"><span>가축 시장에 출하 · (?:금 |은 |동 )\d+/u);
 });
 
 test('채 옮기기: 둘째 채가 있으면 가축을 다른 채로 옮기고, 새 식구는 빈 채에 든다', () => {

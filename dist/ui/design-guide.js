@@ -11,9 +11,12 @@ import {
   dsButton,
   dsButtonGroup,
   dsCard,
+  dsCheckbox,
   dsChip,
   dsChipGroup,
   dsCurrency,
+  dsDropdown,
+  dsDropdownKeydown,
   dsEmpty,
   dsEntity,
   dsField,
@@ -22,12 +25,17 @@ import {
   dsListRow,
   dsMetric,
   dsModal,
+  dsRadio,
+  dsRadioGroup,
+  dsSelect,
   dsSetActiveTab,
   dsSigil,
   dsSkeleton,
+  dsSwitch,
   dsTabs,
   dsTabsKeydown,
   dsThumb,
+  dsToggleDropdown,
   escapeHTML as h,
   SIGIL_NAMES,
 } from './shared.js';
@@ -59,6 +67,17 @@ const state = {
   hpValue: 72,
   selectedCardId: 'card-1',
   popoverOpen: false,
+  checkA: true,
+  checkB: false,
+  radioMode: 'balanced',
+  radioCard: 'scout',
+  switchSfx: true,
+  switchAuto: false,
+  dropdownOpen: false,
+  dropdownValue: 'category',
+  toolbarUsable: false,
+  toolbarView: 'grid',
+  toolbarSortDir: 'asc',
 };
 
 let toastTimer = 0;
@@ -212,19 +231,19 @@ function renderOverviewSection() {
 
     <div class="guide-grid-4">
       <div class="guide-kpi">
+        <span class="guide-kpi__num">0 / 0</span>
+        <span class="guide-kpi__label">감사 위반 잠금 (Zero-Lock)</span>
+        <span class="guide-kpi__desc">인라인 UI &lt;svg&gt; 0건 · 비표준 tablist 0건. Batch 1~5 전 화면 마이그레이션 완료.</span>
+      </div>
+      <div class="guide-kpi">
         <span class="guide-kpi__num">3 Tiers</span>
         <span class="guide-kpi__label">토큰 계층 구조</span>
         <span class="guide-kpi__desc">Primitive → Semantic → Component. 이중 표면 × 7종 포인트 자동 WCAG AA 대비.</span>
       </div>
       <div class="guide-kpi">
-        <span class="guide-kpi__num">3 Levels</span>
-        <span class="guide-kpi__label">탭 통일 계층</span>
-        <span class="guide-kpi__desc">기존 21개 파편화 탭리스트를 Primary(48) · Panel(40) · Segmented(32) 3종으로 통합.</span>
-      </div>
-      <div class="guide-kpi">
-        <span class="guide-kpi__num">4 Sizes</span>
-        <span class="guide-kpi__label">버튼 높이 &amp; 그룹 계약</span>
-        <span class="guide-kpi__desc">기존 13종 높이를 lg(44)/md(36)/sm(30)/xs(24)로 고정. equal · primary-wide · hug 3배치.</span>
+        <span class="guide-kpi__num">3 × 4</span>
+        <span class="guide-kpi__label">탭 3계층 · 버튼 4크기</span>
+        <span class="guide-kpi__desc">탭(48/40/32px) · 버튼(44/36/30/24px) + equal · primary-wide · hug 3배치 통일.</span>
       </div>
       <div class="guide-kpi">
         <span class="guide-kpi__num">${ICON_NAMES.length} + ${SIGIL_NAMES.length}</span>
@@ -243,7 +262,7 @@ function renderOverviewSection() {
             <td><strong>Tier 1 · Foundation</strong></td>
             <td>3계층 색상·타이포·4px 간격·반경·레이어·아이콘 레지스트리</td>
             <td><code class="guide-code-inline">dist/ui/ds/tokens.css</code> · <code class="guide-code-inline">dist/ui/scene/icons.mjs</code></td>
-            <td>기능/컴포넌트 CSS 내 raw hex 하드코딩 금지, <code class="guide-code-inline">@layer ds-tokens</code> 선언</td>
+            <td>DS 레이어 raw hex / !important 0건, <code class="guide-code-inline">@layer ds-tokens</code> 선언</td>
           </tr>
           <tr>
             <td><strong>Tier 2A · Primitives</strong></td>
@@ -253,9 +272,49 @@ function renderOverviewSection() {
           </tr>
           <tr>
             <td><strong>Tier 2B · Domain</strong></td>
-            <td>장면 포스터, 전투 인카운터 바, 등반자 수첩, 뒤뜰 디오라마, 길드 신문</td>
+            <td>전역 셸·장면·전투·지도·수첩·보급·뒤뜰·길드·소식/안내·음악 (Batch 1~5 완료)</td>
             <td><code class="guide-code-inline">dist/ui/*.css</code> · <code class="guide-code-inline">dist/ui/*.js</code></td>
-            <td>내부 UI 조작부는 반드시 Tier 2A 프리미티브 조립. 자동 감사 테스트(<code class="guide-code-inline">tests/design-system-audit.mjs</code>) 통과 필수</td>
+            <td><code class="guide-code-inline">tests/design-system-audit.mjs</code> Zero-Lock 상시 검증 (인라인 UI SVG 0 · 비표준 탭 0 · 중괄호 균형)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="guide-table-wrap">
+      <table class="guide-table">
+        <thead>
+          <tr><th>리팩토링 배치</th><th>적용 화면 및 모듈</th><th>핵심 통일 성과</th><th>상태</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Batch 1 · 전역 셸</strong></td>
+            <td>상단바, 모달·드로어, 확인·재생성 다이얼로그, 설정, 계정, 프로필 편집</td>
+            <td>팝업 헤더/닫기 통일, <code class="guide-code-inline">equal</code> 푸터 좌(취소)·우(확인), 편집 5탭 DS화</td>
+            <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
+          </tr>
+          <tr>
+            <td><strong>Batch 2 · 핵심 플레이</strong></td>
+            <td>메인 장면, 입력기·선택지, 조우 띠, 원정 행동 패드, 파티, 세계 지도·도감</td>
+            <td>인라인 SVG 제거, 지도/목록 L3 세그먼트, 도감 L2 패널 탭 + 필터 칩 분리</td>
+            <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
+          </tr>
+          <tr>
+            <td><strong>Batch 3 · 캐릭터·보급</strong></td>
+            <td>등반자 수첩 4쪽, 상태창, 보급·가방·상점·대장간, 장비, 현장 인물, 동료 후원</td>
+            <td>L1 수첩 탭(48px), 3열 보급 탭(40px), 양피지 인스펙터 50:50 버튼 및 대비 보정</td>
+            <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
+          </tr>
+          <tr>
+            <td><strong>Batch 4 · 확장·부가</strong></td>
+            <td>음악 플레이어, 모닥불·여관, 뒤뜰 8종·별채·목장·주방·연구실, 길드, 소식·안내, 산책</td>
+            <td>전역 UI 인라인 SVG 0건 달성, 비표준 tablist 0건 달성, 모바일 상단/양피지 정렬 보정</td>
+            <td>${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}</td>
+          </tr>
+          <tr>
+            <td><strong>Batch 5 · 대청소·잠금</strong></td>
+            <td><code class="guide-code-inline">d3-theme.css</code> 및 기능 CSS 데드 코드 삭제, 감사 테스트 0-잠금, 리빙 가이드 갱신</td>
+            <td>중복 레거시 CSS ~560줄 제거, 신규 위반 즉시 실패 잠금, 리빙 포털 최신화</td>
+            <td>${dsBadge({variant: 'status', tone: 'success', label: '잠금됨', icon: 'lock'})}</td>
           </tr>
         </tbody>
       </table>
@@ -346,7 +405,8 @@ function renderFoundationSection() {
     ['Display', '--ds-font-display', '32px / 600 / 1.2', '종문성 · 탑 바깥의 도시', 'font-family:var(--ds-font-display);font-size:var(--ds-text-display);font-weight:600;line-height:1.2;'],
     ['Page Title', '--ds-font-display', '24px / 600 / 1.3', '등반자 수첩과 여정 기록', 'font-family:var(--ds-font-display);font-size:var(--ds-text-page);font-weight:600;line-height:1.3;'],
     ['Panel Title', '--ds-font-display', '18px / 600 / 1.35', '현장 수첩 · 준비실 상점', 'font-family:var(--ds-font-display);font-size:var(--ds-text-panel);font-weight:600;line-height:1.35;'],
-    ['Section Title', '--ds-font-ui', '14px / 700 / 1.4', '진행 중인 의뢰 및 길드 공지', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-section);font-weight:700;line-height:1.4;'],
+    ['Section Title', '--ds-font-display', '15px / 600 / 1.35', '진행 중인 의뢰 및 길드 공지', 'font-family:var(--ds-font-display);font-size:15px;font-weight:600;line-height:1.35;'],
+    ['Card / Item Title', '--ds-font-display', '13.5px / 600 / 1.35', '바다 생선 · 호위 검사의 회중시계', 'font-family:var(--ds-font-display);font-size:13.5px;font-weight:600;line-height:1.35;'],
     ['Body', '--ds-font-ui', '13px / 400 / 1.6', '오래된 종루 너머로 붉은 노을이 깔리며 탑문이 천천히 열린다.', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-body);font-weight:400;line-height:1.6;'],
     ['UI Label', '--ds-font-ui', '12px / 600 / 1.35', '가방 열기 · 동행 수락 · 전체 보기', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-label);font-weight:600;line-height:1.35;'],
     ['Meta', '--ds-font-ui', '11px / 500 / 1.4', '14일차 (수) · 저녁 · 안개 · 미확인 3건', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-meta);font-weight:500;line-height:1.4;color:var(--ds-ink-muted);'],
@@ -409,6 +469,19 @@ function renderFoundationSection() {
           </div>
         </div>
       </div>
+    </div>
+
+    <h3 class="guide-subhead">박스 &amp; 보더 계층 규칙 (Container Depth 0–3 · 최대 2단 보더)</h3>
+    <div class="guide-table-wrap">
+      <table class="guide-table">
+        <thead><tr><th>깊이 (Depth)</th><th>대상 컨테이너</th><th>보더 규칙</th><th>최소 내부 패딩</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Depth 0 · Shell</strong></td><td>모달 창(<code class="guide-code-inline">.play-window</code>, <code class="guide-code-inline">#map-dialog</code>), 등반자 수첩</td><td>외곽 1px + 상단 2px 포인트 바</td><td>본문 <code class="guide-code-inline">0 24px 24px</code> (최상단 L2 탭 <code class="guide-code-inline">-24px</code> 풀폭)</td></tr>
+          <tr><td><strong>Depth 1 · Section</strong></td><td>서브탭 패널(<code class="guide-code-inline">.yard-pet-subpanel</code>), 섹션 묶음</td><td><strong>4면 외곽 보더 금지</strong> (1px 구분선과 여백만 사용)</td><td>좌우 <code class="guide-code-inline">0</code>, 상단 <code class="guide-code-inline">12~16px</code></td></tr>
+          <tr><td><strong>Depth 2 · Card / Row</strong></td><td>개별 카드·목록 행(<code class="guide-code-inline">.ds-card</code>, <code class="guide-code-inline">.kx-pantry-row</code>, <code class="guide-code-inline">.affinity-roadmap-row</code>)</td><td>단일 1px 보더 허용 (선택 시 포인트 보더)</td><td>행 최소 <strong>8px 12px</strong>, 카드 최소 <strong>12px 16px</strong> (<code class="guide-code-inline">0px</code> 금지)</td></tr>
+          <tr><td><strong>Depth 3 · Atomic</strong></td><td>카드 내부 버튼·배지·입력창·아이콘</td><td>컨트롤만 1px 보더 (장식 아이콘 박스 중복 보더 금지)</td><td>각 프리미티브 고정 높이·패딩 준수</td></tr>
+        </tbody>
+      </table>
     </div>
   `;
 }
@@ -667,11 +740,12 @@ function renderTabsSection() {
 
     <div class="guide-table-wrap">
       <table class="guide-table">
-        <thead><tr><th>계층</th><th>높이</th><th>폭 정책</th><th>활성 표현</th><th>허용 슬롯</th></tr></thead>
+        <thead><tr><th>계층</th><th>높이</th><th>폭 정책</th><th>활성 표현</th><th>실제 적용 화면</th></tr></thead>
         <tbody>
-          <tr><td><code class="guide-code-inline">ds-tabs--primary</code> (L1)</td><td class="ds-num"><strong>48px</strong></td><td>5+ scrollable / 2~4 fixed</td><td>1차 텍스트(700) + 하단 2px <code class="guide-code-inline">--ds-accent-default</code></td><td>icon(16) + label + count/dot</td></tr>
-          <tr><td><code class="guide-code-inline">ds-tabs--panel</code> (L2)</td><td class="ds-num"><strong>40px</strong></td><td>2~4 fixed(1fr) / 5+ scrollable</td><td><code class="guide-code-inline">--ds-accent-ink</code>(700) + soft 배경 + 2px 밑줄</td><td>icon(16) + label + count/dot</td></tr>
-          <tr><td><code class="guide-code-inline">ds-tabs--segmented</code> (L3)</td><td class="ds-num"><strong>32px</strong></td><td>2~4 fixed(1fr)</td><td><code class="guide-code-inline">--ds-accent-solid</code> 채움 + <code class="guide-code-inline">--ds-ink-on-accent</code></td><td>icon(14~16) + label</td></tr>
+          <tr><td><code class="guide-code-inline">ds-tabs--primary</code> (L1)</td><td class="ds-num"><strong>48px</strong></td><td>좌측 정렬 (비활성 밑선 없음, 로마숫자 전용)</td><td>1차 텍스트(700) + 하단 2px <code class="guide-code-inline">--ds-accent-default</code></td><td>등반자 수첩 4쪽 (<code class="guide-code-inline">.cb-tabs</code>)</td></tr>
+          <tr><td><code class="guide-code-inline">ds-tabs--panel</code> (L2 Fixed)</td><td class="ds-num"><strong>40px</strong></td><td>2~4 fixed(1fr) · 모달 최상단 풀폭(<code class="guide-code-inline">-24px</code>) · 로마숫자 금지</td><td>비활성 <code class="guide-code-inline">transparent</code> / 활성 <code class="guide-code-inline">--ds-accent-ink</code> + soft + 2px 밑줄</td><td>보급(<code class="guide-code-inline">.kit-tabs</code>), 길드(<code class="guide-code-inline">.guild-tabs</code>), 일지, 소식, 설정, 서브탭</td></tr>
+          <tr><td><code class="guide-code-inline">ds-tabs--panel</code> (L2 Scroll)</td><td class="ds-num"><strong>40px</strong></td><td>5+ scrollable · 모달 최상단 풀폭(<code class="guide-code-inline">-24px</code>) · 18px <code class="guide-code-inline">.ds-badge--count</code></td><td>비활성 <code class="guide-code-inline">transparent</code> / 활성 <code class="guide-code-inline">--ds-accent-ink</code> + soft + 2px 밑줄</td><td>뒤뜰 8탭(<code class="guide-code-inline">.yard-tabs</code>), 안내 센터(<code class="guide-code-inline">.nc-cats</code>), 목장 10종, 편집 5탭</td></tr>
+          <tr><td><code class="guide-code-inline">ds-tabs--segmented</code> (L3)</td><td class="ds-num"><strong>32px</strong></td><td>2~4 fixed(1fr)</td><td><code class="guide-code-inline">--ds-accent-solid</code> 채움 + <code class="guide-code-inline">--ds-ink-on-accent</code></td><td>지도/목록(<code class="guide-code-inline">.floor-map__tabs</code>), 대장간 모드, 가방 보기 전환</td></tr>
         </tbody>
       </table>
     </div>
@@ -932,7 +1006,7 @@ function renderDataMatrixSection() {
   `;
 
   const domainRows = [
-    ['1. 보유 재화 (금/은/동)', '<code class="guide-code-inline">.ds-currency</code>', dsCurrency({gold: 1, silver: 24, copper: 50, originalText: '1금 30은', discountLabel: '−10%'}), '캡슐 금지, 코인 아이콘 + tabular-nums'],
+    ['1. 보유 재화 (금/은/동)', '<code class="guide-code-inline">.ds-currency</code>', dsCurrency({gold: 1, silver: 24, copper: 50, originalText: '금 1 · 은 30', discountLabel: '−10%'}), '단위색 텍스트(금/은/동) + tabular-nums 전용, 코인 이미지·캡슐·N닢 금지'],
     ['2. HP / MP / 스태미나', '<code class="guide-code-inline">.ds-metric</code>', dsMetric({label: 'HP', value: 72, max: 100, tone: 'hp'}), '6px 바 + 수치, ≤25% 자동 danger 전환'],
     ['3. 기본 능력치 (6스탯)', '<code class="guide-code-inline">.ds-kv--grid-3</code>', dsKv({layout: 'grid-3', items: [{label: '근력', value: 14}, {label: '민첩', value: 18}, {label: '지혜', value: 16}]}), '보조색 한글 라벨 + 강조색 tabular-nums, 캡슐 금지'],
     ['4. 아이템·스킬 등급', '<code class="guide-code-inline">.ds-badge--rarity</code>', `${dsBadge({variant: 'rarity', rarity: 'rare'})} ${dsBadge({variant: 'rarity', rarity: 'legendary'})}`, '5단계 고정 시맨틱 색, ★ 평문 금지'],
@@ -987,12 +1061,31 @@ function renderOverlaysFormsSection() {
       <div class="guide-grid-2">
         <div class="ds-card">
           <div class="ds-card__header">
-            <span class="ds-card__kicker">FORM FIELDS · .ds-field</span>
-            <h3 class="ds-card__title">입력 · 선택 · 서술창</h3>
+            <span class="ds-card__kicker">FORM FIELDS · .ds-field / .ds-select / .ds-dropdown</span>
+            <h3 class="ds-card__title">입력 · 커스텀 셀렉트 · 커스텀 드롭다운</h3>
           </div>
           <div class="ds-card__body guide-stack">
-            ${dsField({id: 'demo-name', label: '등반자 이름', value: '단비', required: true, hint: '높이 36px — md 버튼과 1:1 정렬됩니다.'})}
-            ${dsField({id: 'demo-job', label: '원정 직업', kind: 'select', value: 'scout', options: [{value: 'scout', label: '정찰병'}, {value: 'warden', label: '수호자'}, {value: 'scribe', label: '기록관'}]})}
+            ${dsField({id: 'demo-name', label: '등반자 이름', value: '백영원', required: true, hint: '높이 36px — md 버튼과 1:1 정렬됩니다.'})}
+            ${dsField({id: 'demo-job', label: '원정 직업 (Native Custom Select)', kind: 'select', value: 'scout', options: [{value: 'scout', label: '정찰병'}, {value: 'warden', label: '수호자'}, {value: 'scribe', label: '기록관'}]})}
+            <div class="ds-field">
+              <span class="ds-field__label">커스텀 드롭다운 (.ds-dropdown · 키보드 ↑↓/Home/End/Esc)</span>
+              ${dsDropdown({
+                id: 'demo-custom-dd',
+                label: '정렬 기준 선택',
+                placeholder: '정렬 기준 선택',
+                value: state.dropdownValue,
+                open: state.dropdownOpen,
+                size: 'md',
+                optionAction: 'demo-dd-select',
+                options: [
+                  {value: 'category', label: '분류순', icon: 'list-details', meta: '기본'},
+                  {value: 'rarity', label: '등급 높은 순', icon: 'crown', meta: '레어리티'},
+                  {value: 'name', label: '이름순 (가나다)', icon: 'arrows-sort'},
+                  {value: 'price', label: '거래가 높은 순', icon: 'coins', meta: '은화'},
+                  {value: 'locked', label: '잠긴 정렬 (비활성 예시)', icon: 'lock', disabled: true},
+                ],
+              })}
+            </div>
             ${dsField({id: 'demo-err', label: '약속 시간 입력 (오류 상태)', value: '25:99', error: '00:00 ~ 23:59 형식으로 입력해 주세요.'})}
             ${dsField({id: 'demo-note', label: '행동 선언 (Textarea)', kind: 'textarea', placeholder: '등불을 들어 어두운 회랑 끝을 살핀다.'})}
           </div>
@@ -1001,60 +1094,150 @@ function renderOverlaysFormsSection() {
         <div class="guide-stack">
           <div class="ds-card">
             <div class="ds-card__header">
-              <span class="ds-card__kicker">OVERLAYS · Modal / Popover / Tooltip</span>
-              <h3 class="ds-card__title">모달 · 팝오버 · 툴팁</h3>
+              <span class="ds-card__kicker">SELECTION CONTROLS · Checkbox / Radio / Switch</span>
+              <h3 class="ds-card__title">체크박스 · 라디오 · 토글 스위치</h3>
             </div>
             <div class="ds-card__body guide-stack">
-              <div class="guide-row">
-                ${dsButton({label: '표준 모달 열기', variant: 'primary', size: 'md', icon: 'maximize', action: 'open-demo-modal'})}
-                ${dsButton({
-                  label: '팝오버 토글',
-                  variant: 'secondary',
-                  size: 'md',
-                  icon: 'bell',
-                  action: 'toggle-demo-popover',
-                  pressed: state.popoverOpen,
+              <div class="guide-stack" style="gap:8px">
+                <strong style="font-size:12px;color:var(--ds-ink-secondary)">커스텀 체크박스 (.ds-checkbox)</strong>
+                ${dsCheckbox({id: 'demo-chk-a', name: 'demo-chk-a', label: '매일 반복 일정 함께 표시', hint: '체크 시 시맨틱 포인트 채움 + 먹색 체크 마크', checked: state.checkA, attrs: 'data-guide-check="checkA"'})}
+                ${dsCheckbox({id: 'demo-chk-b', name: 'demo-chk-b', label: '동거인이 없어도 뒤뜰 돌아다니기', checked: state.checkB, size: 'sm', attrs: 'data-guide-check="checkB"'})}
+                ${dsCheckbox({id: 'demo-chk-ind', name: 'demo-chk-ind', label: '일부 선택 상태 (Indeterminate)', indeterminate: true})}
+                ${dsCheckbox({id: 'demo-chk-dis', name: 'demo-chk-dis', label: '비활성 체크됨 (Disabled)', checked: true, disabled: true})}
+              </div>
+
+              <div class="guide-stack" style="gap:8px">
+                <strong style="font-size:12px;color:var(--ds-ink-secondary)">커스텀 라디오 그룹 (.ds-radio-group)</strong>
+                ${dsRadioGroup({
+                  name: 'demo-radio-mode',
+                  legend: '기사 각도 선택 (Inline)',
+                  layout: 'inline',
+                  value: state.radioMode,
+                  size: 'sm',
+                  options: [
+                    {value: 'fact', label: '사실 중심'},
+                    {value: 'balanced', label: '균형 보도'},
+                    {value: 'human', label: '사람 이야기'},
+                  ],
                 })}
-                ${dsButton({
-                  label: '툴팁 확인',
-                  variant: 'ghost',
-                  size: 'md',
-                  icon: 'info-circle',
-                  attrs: 'data-tooltip="따뜻한 먹물 메모 규격 · 0px 직각 · Paperlogy" data-tooltip-kicker="TOOLTIP"',
+                ${dsRadioGroup({
+                  name: 'demo-radio-card',
+                  legend: '탐험 역할 (Card 타일)',
+                  layout: 'cards',
+                  value: state.radioCard,
+                  options: [
+                    {value: 'scout', label: '선봉 정찰', hint: '선제 발견 · 함정 감지'},
+                    {value: 'warden', label: '후방 호위', hint: '일행 방어 · 위기 철수'},
+                  ],
                 })}
               </div>
-              <div class="ds-popover guide-popover-box" id="guide-demo-popover"${state.popoverOpen ? '' : ' hidden'}>
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                  <strong style="font-size:13px">안내 팝오버 (.ds-popover)</strong>
-                  ${dsBadge({variant: 'status', tone: 'info', label: '2건'})}
-                </div>
-                <p style="margin:0;color:var(--ds-ink-secondary);font-size:12px">상단 2px 포인트 바와 강한 테두리, 그림자 토큰으로 배경과 명확히 분리됩니다.</p>
+
+              <div class="guide-stack" style="gap:8px">
+                <strong style="font-size:12px;color:var(--ds-ink-secondary)">토글 스위치 (.ds-switch · role="switch")</strong>
+                ${dsSwitch({id: 'demo-sw-sfx', label: '효과음 재생', hint: '클릭·발걸음·우편 도착음 포함', checked: state.switchSfx, attrs: 'data-guide-switch="switchSfx"'})}
+                ${dsSwitch({id: 'demo-sw-auto', label: '소식 시계 자동 멈춤 (sm)', checked: state.switchAuto, size: 'sm', attrs: 'data-guide-switch="switchAuto"'})}
+                ${dsSwitch({id: 'demo-sw-dis', label: '비활성 스위치', checked: true, disabled: true})}
               </div>
             </div>
           </div>
 
-          <div class="guide-grid-2">
-            ${dsCard({
-              kicker: 'SELECTABLE CARD',
-              title: '종문성 여관',
-              accentBar: true,
-              interactive: true,
-              selected: state.selectedCardId === 'card-1',
-              attrs: 'data-act="select-demo-card" data-id="card-1" tabindex="0"',
-              bodyHTML: '<p style="margin:0">클릭해 선택 상태를 전환할 수 있습니다.</p>',
-              footerHTML: dsCurrency({copper: 3}),
-            })}
-            ${dsCard({
-              kicker: 'PARCHMENT NESTED',
-              title: '양피지 상세 메모',
-              surface: 'parchment',
-              interactive: true,
-              selected: state.selectedCardId === 'card-2',
-              attrs: 'data-act="select-demo-card" data-id="card-2" tabindex="0"',
-              bodyHTML: '<p style="margin:0">내부에 <code class="guide-code-inline">data-surface="parchment"</code>를 선언하면 다크 크롬 안에서도 양피지 대비가 자동 적용됩니다.</p>',
-              footerHTML: dsBadge({variant: 'status', tone: 'success', label: 'AA 자동 대비'}),
-            })}
+          <div class="ds-card">
+            <div class="ds-card__header">
+              <span class="ds-card__kicker">TOOLBAR UNIFORM HEIGHT · .ds-toolbar + .ds-control-group</span>
+              <h3 class="ds-card__title">툴바 혼합 컨트롤 30px 높이 통일 규격</h3>
+            </div>
+            <div class="ds-card__body guide-stack">
+              <div class="ds-toolbar">
+                <input type="search" class="ds-input ds-input--sm" style="flex:1 1 150px;min-width:130px" placeholder="이름·용도 검색 · 예: 마나 회복" aria-label="예시 검색">
+                ${dsChip({label: '사용 가능', count: 26, pressed: state.toolbarUsable, action: 'demo-tb-usable'})}
+                <div class="ds-control-group">
+                  ${dsSelect({
+                    size: 'sm',
+                    ariaLabel: '정렬 기준',
+                    value: 'category',
+                    options: [
+                      {value: 'category', label: '정렬 · 분류순'},
+                      {value: 'name', label: '정렬 · 이름순'},
+                      {value: 'qty', label: '정렬 · 수량순'},
+                    ],
+                  })}
+                  ${dsButton({
+                    label: state.toolbarSortDir === 'asc' ? '오름' : '내림',
+                    icon: 'arrows-sort',
+                    variant: 'secondary',
+                    size: 'sm',
+                    action: 'demo-tb-dir',
+                  })}
+                </div>
+                <div class="ds-segmented ds-segmented--sm" role="group" aria-label="보기 방식">
+                  <button type="button" class="ds-segmented__item" data-act="demo-tb-view" data-id="list" aria-pressed="${state.toolbarView === 'list'}">목록</button>
+                  <button type="button" class="ds-segmented__item" data-act="demo-tb-view" data-id="grid" aria-pressed="${state.toolbarView === 'grid'}">격자</button>
+                </div>
+              </div>
+              <p style="margin:0;font-size:12px;color:var(--ds-ink-muted)">
+                같은 행의 입력창(<code class="guide-code-inline">.ds-input--sm</code>) · 필터 칩(<code class="guide-code-inline">.ds-chip</code>) · 셀렉트(<code class="guide-code-inline">.ds-select--sm</code>) · 버튼(<code class="guide-code-inline">.ds-btn--sm</code>) · 세그먼트(<code class="guide-code-inline">.ds-segmented--sm</code>)가 모두 정확히 <strong>30px</strong>로 수평 정렬됩니다.
+              </p>
+            </div>
           </div>
+        </div>
+      </div>
+
+      <div class="guide-grid-2">
+        <div class="ds-card">
+          <div class="ds-card__header">
+            <span class="ds-card__kicker">OVERLAYS · Modal / Popover / Tooltip</span>
+            <h3 class="ds-card__title">모달 · 팝오버 · 툴팁</h3>
+          </div>
+          <div class="ds-card__body guide-stack">
+            <div class="guide-row">
+              ${dsButton({label: '표준 모달 열기', variant: 'primary', size: 'md', icon: 'maximize', action: 'open-demo-modal'})}
+              ${dsButton({
+                label: '팝오버 토글',
+                variant: 'secondary',
+                size: 'md',
+                icon: 'bell',
+                action: 'toggle-demo-popover',
+                pressed: state.popoverOpen,
+              })}
+              ${dsButton({
+                label: '툴팁 확인',
+                variant: 'ghost',
+                size: 'md',
+                icon: 'info-circle',
+                attrs: 'data-tooltip="따뜻한 먹물 메모 규격 · 0px 직각 · Paperlogy" data-tooltip-kicker="TOOLTIP"',
+              })}
+            </div>
+            <div class="ds-popover guide-popover-box" id="guide-demo-popover"${state.popoverOpen ? '' : ' hidden'}>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                <strong style="font-size:13px">안내 팝오버 (.ds-popover)</strong>
+                ${dsBadge({variant: 'status', tone: 'info', label: '2건'})}
+              </div>
+              <p style="margin:0;color:var(--ds-ink-secondary);font-size:12px">상단 2px 포인트 바와 강한 테두리, 그림자 토큰으로 배경과 명확히 분리됩니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-grid-2">
+          ${dsCard({
+            kicker: 'SELECTABLE CARD',
+            title: '종문성 여관',
+            accentBar: true,
+            interactive: true,
+            selected: state.selectedCardId === 'card-1',
+            attrs: 'data-act="select-demo-card" data-id="card-1" tabindex="0"',
+            bodyHTML: '<p style="margin:0">클릭해 선택 상태를 전환할 수 있습니다.</p>',
+            footerHTML: dsCurrency({copper: 3}),
+          })}
+          ${dsCard({
+            kicker: 'PARCHMENT NESTED',
+            title: '양피지 상세 메모',
+            surface: 'parchment',
+            interactive: true,
+            selected: state.selectedCardId === 'card-2',
+            attrs: 'data-act="select-demo-card" data-id="card-2" tabindex="0"',
+            bodyHTML: '<p style="margin:0">내부에 <code class="guide-code-inline">data-surface="parchment"</code>를 선언하면 다크 크롬 안에서도 양피지 대비가 자동 적용됩니다.</p>',
+            footerHTML: dsBadge({variant: 'status', tone: 'success', label: 'AA 자동 대비'}),
+          })}
         </div>
       </div>
 
@@ -1085,34 +1268,34 @@ function renderOverlaysFormsSection() {
   el.innerHTML = `
     <header class="guide-sec-head">
       <span class="guide-sec-kicker">07 · Overlays &amp; Forms</span>
-      <h2 id="sec-overlays">폼 · 카드 · 리스트 · 모달 · 빈 상태 &amp; 스켈레톤</h2>
+      <h2 id="sec-overlays">폼 컨트롤(체크박스·라디오·스위치·드롭다운) · 툴바 · 모달 · 카드</h2>
       <p class="guide-sec-desc">
-        입력창 높이는 버튼 높이(<code class="guide-code-inline">30 / 36 / 44px</code>)와 1:1 일치하며,
-        모달은 <strong>헤더(문양+제목+닫기) · 스크롤 본문 · 푸터(equal 버튼 그룹)</strong> 3슬롯을 고정합니다.
+        모든 폼 컨트롤(입력창·셀렉트·드롭다운·체크박스·라디오·스위치)은 시맨틱 토큰과 버튼 높이(<code class="guide-code-inline">30 / 36 / 44px</code>)에 1:1 정렬되며,
+        양피지 표면(<code class="guide-code-inline">data-surface="parchment"</code>)에서도 자동으로 WCAG AA 대비를 유지합니다.
       </p>
     </header>
 
-    ${stageWrap('오버레이 · 폼 · 카드 · 스켈레톤 라이브 데모', '표준 모달 열기 / 팝오버 토글 / 카드 선택 클릭 가능', body)}
+    ${stageWrap('커스텀 폼 컨트롤 · 툴바 30px 정렬 · 오버레이 · 카드 라이브 데모', '체크박스·라디오·스위치·드롭다운·툴바·모달 모두 직접 조작 가능', body)}
 
-    ${snippetBox('Modal & Field 호출 스니펫 (JS)', `import {dsModal, dsButtonGroup, dsField} from './shared.js';
+    ${snippetBox('Custom Form Controls & Toolbar 호출 스니펫 (JS)', `import {dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsModal, dsButtonGroup} from './shared.js';
 
-const modalHTML = dsModal({
-  id: 'rest-dialog',
-  kicker: '내 거처 · 휴식',
-  title: '하룻밤을 보내고 기력을 회복할까?',
-  sigilName: 'home',
-  size: 'sm',
-  bodyHTML: dsField({id: 'rest-memo', label: '휴식 메모', placeholder: '선택 입력'}),
-  footerHTML: dsButtonGroup({
-    layout: 'equal',
-    size: 'md',
-    buttons: [
-      {label: '취소', variant: 'secondary', action: 'close-modal'},
-      {label: '거처에서 쉬기', variant: 'primary', icon: 'moon', action: 'confirm-rest'},
-    ],
-  }),
-});`)}
+const controls = [
+  dsCheckbox({id: 'opt-daily', label: '매일 반복 일정', checked: true, size: 'sm'}),
+  dsRadioGroup({name: 'angle', legend: '보도 각도', layout: 'inline', value: 'balanced', options: [
+    {value: 'fact', label: '사실'}, {value: 'balanced', label: '균형'},
+  ]}),
+  dsSwitch({id: 'opt-sfx', label: '효과음 재생', checked: true}),
+  dsSelect({size: 'sm', ariaLabel: '정렬', value: 'category', options: [{value: 'category', label: '정렬 · 분류순'}]}),
+  dsDropdown({id: 'sort-dd', label: '정렬 기준', value: 'category', options: [
+    {value: 'category', label: '분류순', icon: 'list-details', meta: '기본'},
+  ]}),
+].join('');`)}
   `;
+
+  // Sync DOM indeterminate property for visual demo
+  for (const inp of el.querySelectorAll('input[data-indeterminate="true"]')) {
+    inp.indeterminate = true;
+  }
 }
 
 function openLiveModal() {
@@ -1197,6 +1380,34 @@ function renderDoDontSection() {
       dontHTML: `<div class="guide-row"><span style="padding:4px 10px;border:1px solid var(--ds-accent-default);font-size:12px">♥ 기분 최고 (클릭 불가)</span><span style="padding:4px 10px;border:1px solid var(--ds-border-strong);font-size:12px">🔒 잠김</span><span style="font-size:12px">★★ 고급</span></div>`,
       dontNote: 'OS 이모지(♥, 🔒)와 별표 텍스트(★★)를 버튼처럼 보이는 테두리 박스에 넣으면 클릭 가능 여부가 혼란스럽습니다.',
     },
+    {
+      title: '5. 툴바 혼합 컨트롤: 동일 행 30px 높이 & 연결 그룹 통일',
+      doHTML: `<div class="ds-toolbar"><input type="search" class="ds-input ds-input--sm" style="flex:1 1 110px;min-width:90px" placeholder="검색" aria-label="정렬 예시 검색">${dsChip({label: '사용 가능', count: 26})}<div class="ds-control-group">${dsSelect({size: 'sm', ariaLabel: '정렬', value: 'category', options: [{value: 'category', label: '정렬 · 분류순'}]})}${dsButton({label: '오름', icon: 'arrows-sort', variant: 'secondary', size: 'sm'})}</div></div>`,
+      doNote: '같은 툴바 행의 검색창(.ds-input--sm), 칩(.ds-chip), 셀렉트(.ds-select--sm), 버튼(.ds-btn--sm)을 전부 30px로 통일하고 .ds-control-group으로 맞물린 테두리를 1px로 정리합니다.',
+      dontHTML: `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="search" style="height:34px;padding:0 8px;border:1px solid var(--ds-border-strong);background:var(--ds-bg-deep);color:var(--ds-ink-primary);width:100px" placeholder="34px"><button type="button" style="height:24px;padding:0 6px;border:1px solid var(--ds-border-default);background:transparent;color:var(--ds-ink-secondary);font-size:11px">24px 칩</button><select style="height:28px;font-size:12px"><option>28px OS셀렉트</option></select><button type="button" style="height:32px;padding:0 10px;border:1px solid var(--ds-border-strong);background:transparent;color:var(--ds-ink-primary)">32px</button></div>`,
+      dontNote: '입력창(34px)·칩(24px)·OS 기본 셀렉트(28px)·버튼(32px)의 높이가 제각각이면 툴바 기준선이 들쭉날쭉해지고 조작감이 깨집니다.',
+    },
+    {
+      title: '6. 타이포 분리: 모든 제목은 을유1945(600) · 설명은 페이퍼로지',
+      doHTML: `<div class="guide-stack" style="gap:4px"><strong style="font-family:var(--ds-font-display);font-size:15px;font-weight:600;color:var(--ds-ink-primary)">돛나루 전용 지역 식재</strong><span style="font-family:var(--ds-font-ui);font-size:12px;color:var(--ds-ink-muted)">여기서만 판다 · 바다 생선(동 4)</span></div>`,
+      doNote: '창·섹션·카드·아이템 제목은 을유1945(weight 600, faux-bold 700 금지)로, 설명·메타·컨트롤은 페이퍼로지(400~600)로 엄격 분리합니다.',
+      dontHTML: `<div class="guide-stack" style="gap:4px"><strong style="font-family:var(--ds-font-ui);font-size:15px;font-weight:700;color:var(--ds-ink-primary)">돛나루 전용 지역 식재</strong><span style="font-family:var(--ds-font-display);font-size:12px;color:var(--ds-ink-muted)">여기서만 판다 · 4닢</span></div>`,
+      dontNote: '제목에 고딕(페이퍼로지)을 쓰거나 반대로 설명 문구에 세리프가 상속되면 시각적 위계와 판독성이 흐려집니다.',
+    },
+    {
+      title: '7. 박스 & 보더 중첩: 최대 2단 보더 · 최소 패딩 8×12px',
+      doHTML: `<div style="padding:10px 14px;border:1px solid var(--ds-border-default);display:flex;align-items:center;justify-content:space-between;gap:12px"><div><strong style="font-family:var(--ds-font-display);font-size:13.5px;font-weight:600;display:block">신뢰 30 · +30점+</strong><small style="font-size:12px;color:var(--ds-ink-secondary)">전투 협공 +2 · 상점 구매 10% 할인</small></div>${dsBadge({variant: 'status', tone: 'success', label: '활성'})}</div>`,
+      doNote: 'Depth 1 섹션은 외곽 보더를 빼고, Depth 2 카드/행만 단일 1px 보더와 충분한 내부 패딩(≥ 8px 12px)을 유지합니다.',
+      dontHTML: `<div style="border:1px solid var(--ds-border-strong);padding:4px"><div style="border:1px solid var(--ds-border-strong);padding:0;display:flex;justify-content:space-between"><div><strong style="display:block;font-size:12px">신뢰 30</strong><small style="font-size:11px;color:var(--ds-ink-secondary)">전투 협공 +2 · 패딩 0px 밀착</small></div><span style="border:1px solid var(--ds-border-strong);padding:0 2px;font-size:11px">활성</span></div></div>`,
+      dontNote: '보더가 3중 이상 중첩되거나 padding:0 리셋이 카드에 덮이면 텍스트와 배지가 테두리에 달라붙어 답답해집니다.',
+    },
+    {
+      title: '8. 재화 표기 통일: 단위색 텍스트 전용 (코인 이미지 · 닢 금지)',
+      doHTML: `<div class="guide-row" style="gap:18px">${dsCurrency({gold: 0, silver: 18, copper: 50})}${dsCurrency({silver: 2, copper: 50})}${dsCurrency({copper: 4})}</div>`,
+      doNote: '상단바·수첩·상점·주방·길드·목장 전 화면에서 코인 이미지 없이 단위색 텍스트(금/은/동 + tabular-nums) 하나로 통일합니다.',
+      dontHTML: `<div class="guide-row" style="gap:14px;font-size:12px;color:var(--ds-ink-secondary)"><span>🟡0 ⚪18 🟠50</span><span>4닢</span><span>동화 1850닢</span><span>은화 2닢 · 동화 50닢</span></div>`,
+      dontNote: '한 화면은 코인 그림, 다른 화면은 "4닢", 또 다른 화면은 "은화 2닢"으로 섞어 쓰면 가격 감각과 일관성이 깨집니다.',
+    },
   ];
 
   const cardsHTML = pairs.map(p => `
@@ -1247,10 +1458,29 @@ function renderAll() {
 
 renderAll();
 
-// Keyboard support for ALL .ds-tabs
+// Keyboard support for ALL .ds-tabs & .ds-dropdown
 document.addEventListener('keydown', dsTabsKeydown);
+document.addEventListener('keydown', dsDropdownKeydown);
 
 document.addEventListener('click', async event => {
+  // Handle custom .ds-dropdown trigger click & outside-click close
+  const ddTrigger = event.target.closest('[data-ds-dropdown-trigger]');
+  if (ddTrigger) {
+    const host = ddTrigger.closest('[data-ds-dropdown]');
+    if (host?.id === 'demo-custom-dd') {
+      state.dropdownOpen = !state.dropdownOpen;
+      renderOverlaysFormsSection();
+      if (state.dropdownOpen) document.querySelector('#demo-custom-dd [role="option"][aria-selected="true"]')?.focus({preventScroll: true});
+    } else if (host) {
+      dsToggleDropdown(host);
+    }
+    return;
+  }
+  if (state.dropdownOpen && !event.target.closest('#demo-custom-dd')) {
+    state.dropdownOpen = false;
+    renderOverlaysFormsSection();
+  }
+
   const btn = event.target.closest('[data-act]');
   if (!btn || btn.disabled) return;
   const {act, id} = btn.dataset;
@@ -1318,6 +1548,37 @@ document.addEventListener('click', async event => {
     renderOverlaysFormsSection();
   } else if (act === 'select-demo-card') {
     state.selectedCardId = id;
+    renderOverlaysFormsSection();
+  } else if (act === 'demo-dd-select') {
+    state.dropdownValue = id;
+    state.dropdownOpen = false;
+    renderOverlaysFormsSection();
+    announce(`드롭다운 선택됨: ${btn.querySelector('.ds-dropdown__opt-label')?.textContent || id}`);
+  } else if (act === 'demo-tb-usable') {
+    state.toolbarUsable = !state.toolbarUsable;
+    renderOverlaysFormsSection();
+  } else if (act === 'demo-tb-dir') {
+    state.toolbarSortDir = state.toolbarSortDir === 'asc' ? 'desc' : 'asc';
+    renderOverlaysFormsSection();
+  } else if (act === 'demo-tb-view') {
+    state.toolbarView = id;
+    renderOverlaysFormsSection();
+  }
+});
+
+document.addEventListener('change', event => {
+  const target = event.target;
+  if (target.dataset?.guideCheck) {
+    state[target.dataset.guideCheck] = Boolean(target.checked);
+    renderOverlaysFormsSection();
+  } else if (target.dataset?.guideSwitch) {
+    state[target.dataset.guideSwitch] = Boolean(target.checked);
+    renderOverlaysFormsSection();
+  } else if (target.name === 'demo-radio-mode') {
+    state.radioMode = target.value;
+    renderOverlaysFormsSection();
+  } else if (target.name === 'demo-radio-card') {
+    state.radioCard = target.value;
     renderOverlaysFormsSection();
   }
 });

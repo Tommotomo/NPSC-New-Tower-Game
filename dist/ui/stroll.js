@@ -161,7 +161,7 @@ function cueHTML(state, model, {open, action, busy, sweep, zone, moment, sources
       : model.kind === 'event' ? '근거 ' + model.evidenceLabel + ' 1 (잘 해내면 2) · 원정 +25 XP' + (model.item ? ' · ' + model.itemName + ' 1개를 건넨다' : '')
       : model.cue || model.kind === 'after'
         ? (capped ? '오늘 이 구역에서 받을 몫은 다 받았다. 다가가도 보상은 없다.'
-          : (model.kind === 'after' ? '여파 · ' : '') + KIND_LABEL[streetKind] + ' · 원정 ' + (streetKind === 'hand' ? '8~25' : '5~15') + ' XP' + (streetKind === 'hand' && (model.cue?.coins ?? true) ? ' · 동화 1~5닢' : ''))
+          : (model.kind === 'after' ? '여파 · ' : '') + KIND_LABEL[streetKind] + ' · 원정 ' + (streetKind === 'hand' ? '8~25' : '5~15') + ' XP' + (streetKind === 'hand' && (model.cue?.coins ?? true) ? ' · 동 1~5' : ''))
       : '이야기 · 원정 60 XP 기준 · 잘 해내면 +' + storyBonus('best') + ' · 에두르면 −' + Math.abs(storyBonus('low'));
     body += '<p class="stroll-reward">' + h(reward) + '</p>';
   }

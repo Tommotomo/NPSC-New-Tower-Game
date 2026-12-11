@@ -202,7 +202,7 @@ test('System 3A: town inns across all 5 towns restore HP, MP, environmental fati
 
   // Town view shows inn button; dungeon floor does not.
   assert.match(townInnButton(s), /data-town-inn/);
-  assert.match(sceneView({state: s, companion: null}), /여관 · 5닢/);
+  assert.match(sceneView({state: s, companion: null}), /여관 · 동 5/);
 
   // Insufficient coins -> preview blocked and execution rejected.
   const poorPreview = innStayPreview(s, 8);

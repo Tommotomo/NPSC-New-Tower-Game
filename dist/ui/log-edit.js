@@ -54,9 +54,9 @@ export function logEditForm(entry, {label = '', surface = 'scene', busy = false}
     <textarea class="log-edit-input" name="text" rows="${rows}" maxlength="${LOG_EDIT_MAX_LENGTH}" required aria-label="수정할 내용"${busy ? ' disabled' : ''}>${h(text)}</textarea>
     <div class="log-edit-foot">
       <span class="log-edit-note">저장하면 이후 AI 응답 문맥에 수정된 말투가 바로 반영돼.</span>
-      <div class="log-edit-actions">
-        <button type="button" class="tower-btn secondary log-edit-cancel" data-act="cancel-log-edit" data-id="${h(entry.id)}" data-surface="${h(surface)}">취소</button>
-        <button type="submit" class="tower-btn log-edit-save"${busy ? ' disabled' : ''}>저장</button>
+      <div class="ds-btn-group log-edit-actions" data-layout="hug"${surface === 'scene' && globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? ' data-surface="parchment"' : ''}>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary log-edit-cancel" data-act="cancel-log-edit" data-id="${h(entry.id)}" data-surface="${h(surface)}">취소</button>
+        <button type="submit" class="ds-btn ds-btn--primary ds-btn--sm tower-btn log-edit-save"${busy ? ' disabled' : ''}>저장</button>
       </div>
     </div>
   </form>`;

@@ -274,20 +274,23 @@ function presencePartyActions(state, person, members, index) {
     const note = locked ? waiting : blocked || (group.length > 1 ? `함께 합류하는 인물 · ${group.slice(1).join(', ')}` : '');
     const join = actionButton('파티 맺기','party-change','','ds-btn ds-btn--primary ds-btn--xs presence-action is-join',
       `${name} data-command="join"${blocked ? ' data-presence-locked' : ''}${locked || blocked ? ' disabled' : ''}${note ? ` aria-describedby="${hintId}"` : ''}`);
-    return `<div class="ds-btn-group presence-action-row" data-layout="hug" data-presence-actions>${join}${hint(note)}</div>`;
+    const dismiss = actionButton('동행 끝내기','party-change','','ds-btn ds-btn--secondary ds-btn--xs presence-action is-dismiss',
+      `${name} data-command="dismiss"${locked ? ' disabled' : ''}${locked ? ` aria-describedby="${hintId}"` : ''}`);
+    return `<div class="ds-btn-group presence-action-row" data-layout="equal" data-presence-actions>${join}${dismiss}</div>${hint(note)}`;
   }
 
   const disabled = locked ? ` disabled aria-describedby="${hintId}"` : '';
   const promptId = `presence-action-prompt-${index}`;
-  return `<div class="ds-btn-group presence-action-row" data-layout="hug" data-presence-actions>
+  return `<div class="ds-btn-group presence-action-row" data-layout="equal" data-presence-actions>
       ${actionButton('추방하기','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="leave"${disabled}`)}
       ${actionButton('파티 해산','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="disband"${disabled}`)}
-      ${hint(locked ? waiting : '')}
-    </div>
-    <div class="ds-btn-group presence-action-row" data-layout="hug" data-presence-confirmation hidden>
+    </div>${hint(locked ? waiting : '')}
+    <div class="presence-confirmation" data-presence-confirmation hidden>
       <p class="presence-action-note" id="${promptId}" data-presence-prompt></p>
-      ${actionButton('취소','presence-cancel','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} aria-describedby="${promptId}"`)}
-      ${actionButton('확인','party-change','','ds-btn ds-btn--danger ds-btn--xs presence-action is-destructive',`${name} data-command="" aria-describedby="${promptId}"${locked ? ' disabled' : ''}`)}
+      <div class="ds-btn-group presence-action-row" data-layout="equal">
+        ${actionButton('취소','presence-cancel','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} aria-describedby="${promptId}"`)}
+        ${actionButton('확인','party-change','','ds-btn ds-btn--danger ds-btn--xs presence-action is-destructive',`${name} data-command="" aria-describedby="${promptId}"${locked ? ' disabled' : ''}`)}
+      </div>
     </div>`;
 }
 
@@ -432,14 +435,50 @@ function presenceCardHTML(state, model, kit, person, index, extraClass = '') {
 }
 
 const PRESENCE_POP_ID = 'presence-local-pop';
+const PRESENCE_PICKER_VISIBLE = 5;
 const CHEVRON = dsIcon('chevron-right', {size: 'xs'});
 const CROSS = dsIcon('x', {size: 'xs'});
 
 function presenceLocalHead(count) {
-  const more = count > 1
+  const right = count > PRESENCE_PICKER_VISIBLE
     ? `<button type="button" class="presence-local-more" popovertarget="${PRESENCE_POP_ID}" aria-haspopup="dialog" aria-label="이곳의 인물 ${count}명 모두 보기"><b>${count}</b>명 · 모두 보기${CHEVRON}</button>`
-    : '';
-  return `<div class="presence-local-head"><span class="presence-local-title">이곳의 인물</span>${more}</div>`;
+    : `<span class="presence-local-count"><b>${count}</b>명</span>`;
+  return `<div class="presence-local-head"><span class="presence-local-title">이곳의 인물</span>${right}</div>`;
+}
+
+// 리뉴얼 2안: 현장 인물이 2명 이상이면 초상+이름을 가로로 나열하고, 누른 인물의 정보와 행동을 아래 고정 자리에 펼친다.
+function presencePicker(state, locals, activeName) {
+  const items = locals.map(person => {
+    const picked = person.name === activeName;
+    return `<button type="button" class="presence-pick" data-act="presence-pick" data-person="${h(person.name)}" aria-pressed="${picked}" aria-label="${h(person.name)} 선택"><span class="presence-pick-face" aria-hidden="true">${npcPortrait(person.name, state, {size: 's'})}</span><span class="presence-pick-name">${h(person.name)}</span></button>`;
+  }).join('');
+  return `<div class="presence-picker d3-only" role="group" aria-label="이곳의 인물 선택">${items}</div>`;
+}
+
+export function selectPresencePickerPerson(panel, name) {
+  if (!panel || !name) return null;
+  const body = panel.querySelector('.presence-body');
+  if (!body) return null;
+  const cards = [...body.querySelectorAll(':scope > .presence-card:not([data-kind="party"])')];
+  const target = cards.find(card => card.querySelector('.presence-person')?.dataset?.presencePerson === name);
+  if (!target) return null;
+  const details = target.querySelector('.presence-person');
+  const alreadyPicked = target.classList.contains('is-picked');
+  if (alreadyPicked) {
+    if (details) details.open = !details.open;
+    return {name, open: Boolean(details?.open)};
+  }
+  for (const card of cards) {
+    const isTarget = card === target;
+    card.classList.toggle('is-picked', isTarget);
+    card.classList.toggle('is-overflow', !isTarget);
+    const personDetails = card.querySelector('.presence-person');
+    if (personDetails) personDetails.open = isTarget;
+  }
+  for (const btn of panel.querySelectorAll('.presence-pick')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.person === name));
+  }
+  return {name, open: Boolean(details?.open)};
 }
 
 // 리뉴얼 오른쪽 칸(1안): 곁에 있는 이들은 얼굴 한 줄로 줄이고, 누르면 전원 팝업이 열린다.
@@ -512,7 +551,7 @@ export function bindPresencePopover(doc = globalThis.document) {
   });
 }
 
-export function renderPresenceIntelPanel(state) {
+export function renderPresenceIntelPanel(state, {pickedName = null} = {}) {
   const model = presenceStatusData(state);
   const kit = {get bag(){return fieldView(state).bag;},get revision(){return state.field.revision;}};
   const nearby = model.nearby
@@ -524,12 +563,12 @@ export function renderPresenceIntelPanel(state) {
     ? `<span class="dossier-mono presence-count is-active">● ${activeCount}${themeLabel(' ACTIVE', '명')}</span>`
     : `<span class="dossier-mono presence-count">○ 0${themeLabel(' ACTIVE', '명')}</span>`;
 
-  // 리뉴얼 오른쪽 칸은 남는 높이만 쓰므로 현장 인물이 여럿이면 한 명만 보이고 나머지는 잘렸다.
-  // 넓은 화면에서는 첫 인물(대화 중인 인물) 카드와 인원수를 두고, 전원은 작은 팝업에서 본다.
+  // 리뉴얼 오른쪽 칸(2안): 1명이면 단일 행, 2명 이상이면 초상 선택 줄 + 고른 1명의 상세·행동을 고정 자리에 둔다.
   const renewal = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
   const locals = nearby.filter(person => person.kind !== 'party')
     .sort((left,right) => (right.name === state.encounter) - (left.name === state.encounter));
-  const grouped = renewal && locals.length > 1;
+  const activeLocal = (pickedName && locals.find(person => person.name === pickedName)?.name) || locals[0]?.name || null;
+  const multiLocal = renewal && locals.length > 1;
   let peopleHTML;
   if (!activeCount) {
     peopleHTML = `
@@ -540,11 +579,18 @@ export function renderPresenceIntelPanel(state) {
       </div>
     `;
   } else {
-    // 칸이 넉넉한 화면에서는 셋까지 카드로 보인다. 둘째 · 셋째에 is-near를 붙여 스타일이 고르게 한다.
-    peopleHTML = nearby.map((person,index) => presenceCardHTML(state,model,kit,person,index,
-      grouped && person.kind !== 'party' && person !== locals[0] ? (locals.indexOf(person) < 3 ? 'is-overflow is-near' : 'is-overflow') : '')).join('');
+    peopleHTML = nearby.map((person,index) => {
+      let extraClass = '';
+      if (renewal && person.kind !== 'party') {
+        if (multiLocal) extraClass = person.name === activeLocal ? 'is-picked' : 'is-overflow';
+        else extraClass = 'is-picked';
+      }
+      return presenceCardHTML(state,model,kit,person,index,extraClass);
+    }).join('');
   }
-  const localHeadHTML = renewal && locals.length ? presenceStrip(state,locals) + presenceLocalHead(locals.length) : '';
+  const localHeadHTML = renewal && locals.length
+    ? presenceStrip(state,locals) + presenceLocalHead(locals.length) + (multiLocal ? presencePicker(state,locals,activeLocal) : '')
+    : '';
   // 얼굴 한 줄에서는 카드가 보이지 않으므로 한 명뿐이어도 팝업으로 행동을 연다.
   const localPopHTML = renewal && locals.length ? presenceLocalPopover(state,model,kit,locals) : '';
 

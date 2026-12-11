@@ -100,9 +100,9 @@ function recordList(records, busy) {
     const timestamp = Date.parse(record.updatedAt);
     const location = slotLocation(record);
     const updated = Number.isFinite(timestamp) ? ' · ' + savedAt.format(timestamp) + ' 저장' : '';
-    return '<li>' + actionButton(record.name, 'slot', 'book', 'tower-btn secondary',
+    return '<li>' + actionButton(record.name, 'slot', 'book', 'ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
       `data-id="${h(record.id)}" aria-label="${h(record.name + ' · ' + location + updated + ' 이어 하기')}"${busy ? ' disabled' : ''}`) +
-      `<small>${h(location + updated)}</small><div class="settings-actions">${saveActions(record,busy)}</div></li>`;
+      `<small>${h(location + updated)}</small><div class="ds-btn-group settings-actions" data-layout="hug">${saveActions(record,busy)}</div></li>`;
   }).join('') + '</ul>';
 }
 

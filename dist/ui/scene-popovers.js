@@ -75,7 +75,7 @@ export function scenePopovers(state, action = 'discover-city') {
     const active = id === initialTab;
     const count = badges[id];
     return `<button type="button" class="ds-tab hub-tab${active ? ' is-active' : ''}" role="tab" id="hub-tab-${id}" data-hub-tab="${id}" aria-selected="${active}" tabindex="${active ? 0 : -1}" aria-controls="hub-panel-${id}">` +
-      `${dsIcon(glyph, {size: 'xs'})}<span class="ds-tab__label">${h(label)}</span>${count ? `<span class="ds-badge ds-badge--count hub-tab-badge">${h(count)}</span>` : ''}</button>`;
+      `${dsIcon(glyph, {size: 'xs'})}<span class="ds-tab__label">${h(label)}</span>${count ? `<span class="ds-badge ds-badge--count hub-tab-badge" data-tone="${active ? 'accent' : 'neutral'}">${h(count)}</span>` : ''}</button>`;
   }).join('')}</nav>`;
   const panelsHTML =
     `<div id="hub-panel-schedule" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-schedule" data-hub-panel="schedule"${initialTab === 'schedule' ? '' : ' hidden'}>${weeklyScheduleTabContents(state, action, view)}</div>` +

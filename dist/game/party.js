@@ -339,7 +339,7 @@ function applyToPerson(state,action,person,meta) {
       break;
     case 'leave':
     case 'dismiss':
-      if (action==='leave' ? !travelling : !visiting) return false;
+      if (action==='leave' ? !travelling : (!visiting && state.encounter !== person && !helping)) return false;
       if (helping) applyAction(state,'end-cooperation',person,meta);
       if (action==='leave') {
         state.partyMembers=state.partyMembers.filter(name=>name!==person);

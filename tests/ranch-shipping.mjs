@@ -140,11 +140,11 @@ test('납품 상자: 저장 검사와 목장 창 갈피', () => {
   assert.equal(validRanch({...ranch(state),shipped:{at:1,coins:-1,count:1}}),false);
 
   const html=ranchView(state,{sub:'ship'});
-  assert.match(html,/data-act="ranch-sub" data-id="ship" aria-selected="true">납품 상자 1</u);
-  assert.match(html,/<b>상자 안 1개<\/b><span>수거 때 동화 <b class="is-point">31<\/b>닢<\/span>/u);
+  assert.match(html,/data-act="ranch-sub" data-id="ship" aria-selected="true"><span class="ds-tab__label">납품 상자<\/span><span class="ds-badge ds-badge--count"[^>]*>1<\/span>/u);
+  assert.match(html,/<b>상자 안 1개<\/b><span>수거 때 <span class="ds-currency tower-money">.*동<\/span><b>31<\/b>.*<\/span>/u);
   assert.match(html,/data-act="ranch-unship" data-id="item\.ranch\.cheese"/u);
   assert.match(html,/data-act="ranch-ship" data-id="item\.ranch\.cheese" data-count="1"/u);
   assert.match(html,/data-act="ranch-ship-all"/u);
-  assert.match(html,/납품 1개 · 31닢/u, '윗줄에 상자 요약');
+  assert.match(html,/납품 1개 · 동 31/u, '윗줄에 상자 요약');
   assert.equal(shipPrice('item.ranch.cheese'),31);
 });

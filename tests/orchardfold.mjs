@@ -63,7 +63,7 @@ test('사과울 sells its own goods, rents a loft and pays for its field quests'
   assert.equal(hasTownInn('orchardfold'),true);
   assert.equal(townInn('orchardfold').price,3);
   assert.equal(innStayPreview(s,8).blocked,'');
-  assert.match(sceneView({state:s,companion:null}),/여관 · 3닢/);
+  assert.match(sceneView({state:s,companion:null}),/여관 · 동 3/);
 
   // Specialties sell for more in 종문성 than at home, and more again farther up.
   assert.equal(townSpecialtySellPrice('item.town.trade-cider','orchardfold'),null);

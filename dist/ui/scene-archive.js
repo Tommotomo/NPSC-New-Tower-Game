@@ -13,7 +13,7 @@ export function sourceSceneLink(label,turn,place='') {
   if (!Number.isSafeInteger(turn) && !place) return '';
   const query = Number.isSafeInteger(turn) ? turn+'턴' : place;
   const origin = [place,Number.isSafeInteger(turn) && turn+'턴'].filter(Boolean).join(' · ');
-  return actionButton(label+' · '+origin,'open-panel','','tower-btn secondary','data-id="journal" data-journal-query="'+h(query)+'"');
+  return actionButton(label+' · '+origin,'open-panel','','ds-btn ds-btn--secondary ds-btn--xs source-scene-link','data-id="journal" data-journal-query="'+h(query)+'"');
 }
 const clean = text => text.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g,'');
 

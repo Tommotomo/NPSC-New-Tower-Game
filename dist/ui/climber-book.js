@@ -216,7 +216,7 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
   const tabs = BOOK_TABS.map(([key, numeral, label]) =>
     `<button type="button" class="ds-tab" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i><span class="ds-tab__label">${label}</span>${due[key] ? '<span class="ds-badge ds-badge--dot cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
   const money = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
-    .map(unit => `<span>${h(String(unit.label).replace(/화$/u, ''))}<b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
+    .map(unit => `<span class="ds-currency__unit money-part" data-unit="${unit.id}"><span class="ds-currency__label money-name">${h(String(unit.label).replace(/화$/u, ''))}</span><b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
   const pages = {
     status: () => pageOne(state, model, gearWearer),
     job: () => bookPageTwo(state, model),

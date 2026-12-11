@@ -11,9 +11,9 @@ export function confirmSceneTravel(button,destinationName) {
   modal.setAttribute('aria-labelledby','scene-travel-title');
   modal.innerHTML=`<form method="dialog">
     ${popupHead({titleId:'scene-travel-title',code:'MOVE',titleHTML:`${h(name)}${direction} 이동할까요?`,closeLabel:'이동 취소',closeAttrs:'data-dialog-close'})}
-    <div class="scene-travel-actions">
-      <button type="button" data-travel-cancel autofocus>취소</button>
-      <button type="submit" data-travel-confirm>이동</button>
+    <div class="ds-btn-group scene-travel-actions" data-layout="equal">
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-travel-cancel autofocus>취소</button>
+      <button type="submit" class="ds-btn ds-btn--primary ds-btn--md" data-travel-confirm>이동</button>
     </div>
   </form>`;
   return new Promise(resolve=>{

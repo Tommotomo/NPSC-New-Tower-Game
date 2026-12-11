@@ -2,7 +2,7 @@ import {CAMP_WAIT_HOURS, NAP_HOURS, WAKE_HOURS, restPlan} from '../game/world-cl
 import {campfireRestPreview,CAMPFIRE_MANA_SLOTS_PER_HOUR,CAMPFIRE_MAX_EFFECTIVE_HOURS} from '../game/campfire.js';
 import {innStayPreview, townInn} from '../game/town-inns.js';
 import {placeById} from '../game/data.js';
-import {renderMoney} from './money.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {dsIcon, escapeHTML as h, icon, popupHead, sigil} from './shared.js';
 
 function formatRestDuration(minutes) {
@@ -42,7 +42,7 @@ export function chooseCampfireTime(button,state) {
     <fieldset><legend>시간 보내기</legend><div class="campfire-options">${options('camp-wait',CAMP_WAIT_HOURS)}</div></fieldset>
     <fieldset><legend>잠들기 · 다음 날</legend><div class="campfire-options">${options('rest-until-morning',WAKE_HOURS)}</div></fieldset>
     <ul class="inn-recovery-list campfire-recovery-list" aria-label="모닥불 회복 예정" aria-live="polite"></ul>
-    ${inn ? `<p class="campfire-inn-hint">완전 회복·피로 해소·동료 완전 회복은 <strong>${h(inn.name)}</strong>(${innInfo?.free ? '무료' : `동화 ${innInfo ? innInfo.price : inn.price}닢`})에서 숙박할 수 있어.</p>` : ''}
+    ${inn ? `<p class="campfire-inn-hint">완전 회복·피로 해소·동료 완전 회복은 <strong>${h(inn.name)}</strong>(${innInfo?.free ? '무료' : renderMoney(innInfo ? innInfo.price : inn.price)})에서 숙박할 수 있어.</p>` : ''}
     <p class="campfire-plan" aria-live="polite">예정 시각 <strong class="campfire-arrival"></strong></p>
     <div class="ds-btn-group campfire-actions" data-layout="primary-wide"><button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-act="campfire-cancel">취소</button>
       <button type="submit" class="ds-btn ds-btn--primary ds-btn--md" data-act="campfire-confirm">시간 보내기</button></div>
@@ -273,7 +273,7 @@ export function homeDwellingDialogHTML(state, info) {
         <button type="submit" class="ds-btn ds-btn--primary ds-btn--md" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>거처에서 쉬기 · 무료</button>
       </div>
     </div>
-    <footer class="ds-btn-group home-manage-bar" data-layout="hug" aria-label="거처 관리">
+    <footer class="home-manage-bar" data-ds-btn-group data-layout="hug" aria-label="거처 관리">
       <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm home-util-btn" data-act="inn-edit-home">${dsIcon('edit', {size: 'xs'})}<span>거처 설정</span></button>
       <button type="button" class="ds-btn ds-btn--danger ds-btn--sm home-util-btn is-danger" data-act="inn-leave-home" data-id="${h(info.homeCityId)}" data-revision="${h(state.field?.revision ?? 0)}" title="${h(cityName + ' 「' + info.inn.name + '」 거처 정리 · 비용 없음')}"${state.pendingReply ? ' disabled' : ''}>${dsIcon('key', {size: 'xs'})}<span>거처 정리</span></button>
     </footer>
@@ -327,14 +327,14 @@ export function chooseInnStay(button, state) {
   modal.className = info.isHome ? 'campfire-dialog inn-dialog is-home-dialog' : 'campfire-dialog inn-dialog';
   modal.setAttribute('aria-labelledby', 'inn-title');
 
-  const overnightLabel = info.isHome ? '거처에서 쉬기 · 무료' : info.free ? '숙박하기 · 무료' : `숙박하기 · 동화 ${info.price}닢`;
+  const overnightLabel = info.isHome ? '거처에서 쉬기 · 무료' : info.free ? '숙박하기 · 무료' : `숙박하기 · ${formatCompactMoney(info.price)}`;
   if (info.isHome) {
     modal.innerHTML = homeDwellingDialogHTML(state, info);
   } else {
     const discountTag = info.free && info.discountBy
       ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 무료</em>`
       : info.discount > 0 && info.discountBy
-        ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 할인 −${h(info.discount)}닢</em>`
+        ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 할인 −${h(formatCompactMoney(info.discount))}</em>`
         : '';
     const origPriceHTML = info.discount > 0 ? `<s class="inn-price-orig">${h(info.basePrice)}</s> ` : '';
     const priceDisplay = info.free ? '<strong class="dossier-mono">무료</strong>' : renderMoney(info.price);

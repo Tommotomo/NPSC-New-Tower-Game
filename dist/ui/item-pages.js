@@ -36,7 +36,7 @@ export function itemPage(key, items, {filter='', selectedId=null, label='물품'
   entry.last=Math.max(0,Math.ceil(items.length/ITEM_PAGE_SIZE)-1);
   entry.page=Math.min(entry.page,entry.last);
   const start=entry.page*ITEM_PAGE_SIZE, end=Math.min(items.length,start+ITEM_PAGE_SIZE);
-  const button=(step,text,disabled)=>`<button type="button" class="tower-btn secondary" data-act="item-page" data-item-page="${h(key)}" data-item-page-step="${step}" aria-label="${h(label)} ${text} 페이지"${disabled ? ' disabled' : ''}>${text}</button>`;
+  const button=(step,text,disabled)=>`<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs tower-btn secondary" data-act="item-page" data-item-page="${h(key)}" data-item-page-step="${step}" aria-label="${h(label)} ${text} 페이지"${disabled ? ' disabled' : ''}>${text}</button>`;
   const controls=entry.last ? `<nav class="item-page-controls" data-item-page-controls="${h(key)}" aria-label="${h(label)} 페이지">${button(-1,'이전',entry.page===0)}<span aria-live="polite">${start+1}–${end} / ${items.length}<small>${entry.page+1} / ${entry.last+1}쪽</small></span>${button(1,'다음',entry.page===entry.last)}</nav>` : '';
   return {items:items.slice(start,end),controls,page:entry.page,start,end,total:items.length};
 }

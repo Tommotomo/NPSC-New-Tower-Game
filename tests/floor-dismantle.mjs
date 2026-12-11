@@ -109,7 +109,7 @@ test('층 보상 분해 화면: 대장간 상점에 수리와 층 보상 분해�
   assert.match(pane, /<span>아직 분해할 수 없는 것<\/span><b class="dossier-mono">1종<\/b>/u);
   assert.match(pane, /<span class="kit-dismantle-why">이웃 구역에서 아직 쓴다<br>81층에 오르면 분해할 수 있다<\/span>/u);
   assert.match(pane, new RegExp('<h4>「' + top.name + '」</h4>', 'u'));
-  assert.match(pane, /<dt>팔 때의 값<\/dt><dd>층 보상 동화 \d+닢 · 재료 동화 34닢<\/dd>/u);
+  assert.match(pane, /<dt>팔 때의 값<\/dt><dd>층 보상 <span class="ds-currency tower-money">.*<\/span> · 재료 <span class="ds-currency tower-money">.*동<\/span><b>34<\/b>.*<\/dd>/u);
   assert.match(pane, /<span>분해 · \d+층 .+ · 수수료 없음<\/span>/u);
   assert.match(pane, /분해하면 층 보상은 사라진다\. 팔 때의 값은 분해하는 쪽이 낮다\./u);
   assert.match(pane, new RegExp('data-command="floor-dismantle" data-id="' + R(far).replace('.', '\\.') + '" data-revision="\\d+">', 'u'));

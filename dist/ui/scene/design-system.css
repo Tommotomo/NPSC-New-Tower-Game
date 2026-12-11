@@ -72,7 +72,7 @@
 }
 .app .scene-icon>svg { display:block;width:100%;height:100%;overflow:visible; }
 .app .scene-icon svg :is(path,circle,rect,line,polyline,polygon,ellipse) {
-  stroke-width:var(--ui-icon-stroke);vector-effect:non-scaling-stroke;
+  stroke-width:var(--ds-icon-stroke, 1.75);
   stroke-linecap:round;stroke-linejoin:round;
 }
 .app :is(.turn-tools,.room-actions,.text-action,.model-pill,.memory-head-actions,.extra-character-enabled,.extra-delete) .scene-icon,

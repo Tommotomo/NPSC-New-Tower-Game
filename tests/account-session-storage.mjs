@@ -70,7 +70,7 @@ test('login and settings expose the same checked, unchecked and busy controls',(
   for(const rememberLogin of [true,false]) {
     for(const render of [options=>accountView(options),options=>accountSettingsView({...options,user:{email:'player@example.test'}})]) {
       const html=render({rememberLogin});
-      assert.match(html,/type="checkbox" data-account-remember/);assert.match(html,/로그인 상태 유지/);
+      assert.match(html,/type="checkbox"[^>]*data-account-remember/);assert.match(html,/로그인 상태 유지/);
       assert.equal(/data-account-remember[^>]* checked/.test(html),rememberLogin);
       assert.match(render({rememberLogin,busy:true}),/data-account-remember[^>]* disabled/);
     }

@@ -1,5 +1,5 @@
 import {escapeHTML as h} from './shared.js';
-import {formatMoney} from '../game/currency.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {KEEPSAKE_STAGE_LABELS} from '../game/companion-patronage-data.js';
 import {canUnlockKeepsakeTier, patronageSouvenirs, patronageStatus} from '../game/companion-patronage.js';
 
@@ -23,13 +23,13 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
   const keepsakeTitle = busyReason || status.keepsakeBlock;
   const keepsakeAction = keepsakeTier >= 3
     ? '<span class="cb-patron-done dossier-mono">★ 생활 명품 완성</span>'
-    : `<button type="button" class="cb-btn is-sm${status.canBuyKeepsake && !busy ? ' is-primary' : ''}" data-act="field-action" data-command="patron-keepsake" data-id="keepsake:${who}" data-person="${who}" data-revision="${rev}"${keepsakeDisabled ? ` disabled title="${h(keepsakeTitle)}"` : ''}>${status.keepsakeUnlocked ? `${keepsakeTier + 1}단계 맞추기 · ${h(formatMoney(status.nextKeepsakeCost))}` : `${h(status.nextKeepsakeStageLabel)} 필요`}</button>`;
+    : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyKeepsake && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-keepsake" data-id="keepsake:${who}" data-person="${who}" data-revision="${rev}"${keepsakeDisabled ? ` disabled title="${h(keepsakeTitle)}"` : ''}>${status.keepsakeUnlocked ? `${keepsakeTier + 1}단계 맞추기 · ${h(formatCompactMoney(status.nextKeepsakeCost))}` : `${h(status.nextKeepsakeStageLabel)} 필요`}</button>`;
 
   const projectDisabled = busy || !status.canBuyProject;
   const projectTitle = busyReason || status.projectBlock;
   const projectAction = projectDone
     ? '<span class="cb-patron-done dossier-mono">✓ 후원 완료</span>'
-    : `<button type="button" class="cb-btn is-sm${status.canBuyProject && !busy ? ' is-primary' : ''}" data-act="field-action" data-command="patron-project" data-id="${h(spec.project.id)}" data-person="${who}" data-revision="${rev}"${projectDisabled ? ` disabled title="${h(projectTitle)}"` : ''}>${status.projectUnlocked ? `숙원 후원 · ${h(formatMoney(spec.project.cost))}` : '동료 30+ 필요'}</button>`;
+    : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyProject && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-project" data-id="${h(spec.project.id)}" data-person="${who}" data-revision="${rev}"${projectDisabled ? ` disabled title="${h(projectTitle)}"` : ''}>${status.projectUnlocked ? `숙원 후원 · ${h(formatCompactMoney(spec.project.cost))}` : '동료 30+ 필요'}</button>`;
 
   const engraveDisabled = busy || !status.canEngrave;
   const engraveTitle = busyReason || status.engraveBlock;
@@ -38,14 +38,14 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
   const albumTitle = busyReason || status.albumBlock;
   const albumAction = album
     ? '<span class="cb-patron-done dossier-mono">✓ 양장 화첩 제본 완료</span>'
-    : `<button type="button" class="cb-btn is-sm${status.canBuyAlbum && !busy ? ' is-primary' : ''}" data-act="field-action" data-command="patron-album" data-id="album:${who}" data-person="${who}" data-revision="${rev}"${albumDisabled ? ` disabled title="${h(albumTitle)}"` : ''}>${status.albumUnlocked ? `화첩 제본 · ${h(formatMoney(status.albumCost))}` : '아는 사이 10+ 필요'}</button>`;
+    : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyAlbum && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-album" data-id="album:${who}" data-person="${who}" data-revision="${rev}"${albumDisabled ? ` disabled title="${h(albumTitle)}"` : ''}>${status.albumUnlocked ? `화첩 제본 · ${h(formatCompactMoney(status.albumCost))}` : '아는 사이 10+ 필요'}</button>`;
 
   return `<details class="cb-patron" data-notebook-detail="patron:${h(scope)}:${who}" data-patron-person="${who}">
     <summary class="cb-patron-head">
       <span class="cb-patron-title"><i class="cb-star" aria-hidden="true">✦</i>동료 후원 · 생활 애장품 &amp; 숙원</span>
       <span class="cb-patron-sum dossier-mono">${h(status.summaryLine)}</span>
     </summary>
-    <div class="cb-patron-body">
+    <div class="cb-patron-body" data-surface="parchment">
       <section class="cb-patron-sec" aria-label="${who} 생활 애장품">
         <div class="cb-patron-row">
           <div class="cb-patron-info">
@@ -76,19 +76,19 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
         <section class="cb-patron-box" data-patron-form-host aria-label="${who} 맞춤 각인">
           <div class="cb-patron-box-head">
             <strong>맞춤 각인 증표</strong>
-            <span class="dossier-mono">${h(formatMoney(status.engravingCost))}</span>
+            <span class="dossier-mono">${renderMoney(status.engravingCost)}</span>
           </div>
           <p class="cb-patron-desc">${engraved ? `새긴 문구: <b>“${h(engraved.text)}”</b>` : '직접 적은 한 줄(최대 60자)을 동료가 AI 장면에서 기억하고 꺼냅니다.'}</p>
           <div class="cb-patron-engrave-row">
-            <input type="text" class="cb-patron-input" maxlength="60" value="${h(engraved?.text || '')}" placeholder="예: 언제든 무사히 돌아와" data-patron-field="text" aria-label="${who}에게 새길 각인 문구"${engraveDisabled ? ' disabled' : ''}>
-            <button type="button" class="cb-btn is-sm" data-act="field-action" data-command="patron-engrave" data-id="engrave:${who}" data-person="${who}" data-patron-form="engrave" data-revision="${rev}"${engraveDisabled ? ` disabled title="${h(engraveTitle)}"` : ''}>${engraved ? '문구 변경' : '각인 주문'}</button>
+            <input type="text" class="ds-input ds-input--sm cb-patron-input" maxlength="60" value="${h(engraved?.text || '')}" placeholder="예: 언제든 무사히 돌아와" data-patron-field="text" aria-label="${who}에게 새길 각인 문구"${engraveDisabled ? ' disabled' : ''}>
+            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="field-action" data-command="patron-engrave" data-id="engrave:${who}" data-person="${who}" data-patron-form="engrave" data-revision="${rev}"${engraveDisabled ? ` disabled title="${h(engraveTitle)}"` : ''}>${engraved ? '문구 변경' : '각인 주문'}</button>
           </div>
         </section>
 
         <section class="cb-patron-box" aria-label="${who} 여정 화첩">
           <div class="cb-patron-box-head">
             <strong>「우리의 여정」 양장 화첩</strong>
-            <span class="dossier-mono">${h(formatMoney(status.albumCost))}</span>
+            <span class="dossier-mono">${renderMoney(status.albumCost)}</span>
           </div>
           <p class="cb-patron-desc">${album ? `「${h(album.title)}」 (${h(album.summary || journey.summary)})` : `실제 동행 기록(${h(journey.summary)})을 양장본으로 묶어 프로필 진열과 AI 회상 문맥을 남깁니다.`}</p>
           <div class="cb-patron-box-foot">${albumAction}</div>

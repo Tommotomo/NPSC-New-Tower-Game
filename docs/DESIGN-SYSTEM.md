@@ -1,6 +1,6 @@
 # NPSC-New-Tower-Game 공식 디자인 시스템 명세서 (DESIGN-SYSTEM)
 
-> **버전**: v1.0 (Foundation + Common Primitives)
+> **버전**: v2.1 (Foundation + Common Primitives + Real-Save Full Audit)
 > **적용 범위**: `dist/ui/ds/`, `dist/ui/scene/icons.mjs`, `dist/design-system.html` 및 향후 모든 신규·리팩토링 UI 화면
 > **벤치마크 원칙**: LINE Design System (LDSM — 2단 계층 구조, Anatomy/Variants/Sizes/States 규격, LAICON 광학 아이콘 체계, Fixed vs Scrollable Tabs) + Gmarket Design System (GDS — 3계층 토큰 체계, Button/Chip/Badge/KV 정보 경계, Do/Don't 가이드)
 > **기술 제약**: 순수 HTML / CSS / Vanilla ES Modules (외부 UI 프레임워크 없음). D-3 리뉴얼(`data-visual-theme="d3"`) 최우선 설계 + `original` / `rpg` 격리 호환.
@@ -121,11 +121,14 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 | **Display** (`--ds-text-display`) | `--ds-font-display` | `32px` (장소 포스터 확장 `56px`) | `600` | `1.2` | `-0.02em` | 페이지 히어로, 장소명 포스터 |
 | **Page Title** (`--ds-text-page`) | `--ds-font-display` | `24px` | `600` | `1.3` | `-0.015em` | 가이드 대제목, 전체 화면 헤더 |
 | **Panel Title** (`--ds-text-panel`) | `--ds-font-display` | `18px` | `600` | `1.35` | `0` | 모달·드로어·수첩 상단 제목 |
-| **Section Title** (`--ds-text-section`) | `--ds-font-ui` | `14px` | `700` | `1.4` | `0` | 패널 내부 구획 제목, 카드 헤더 |
-| **Body** (`--ds-text-body`) | `--ds-font-ui` | `13px` (서사 본문은 `--scene-font-size`, 기본 `15px`) | `400` | `1.6` | `0` | 설명 텍스트, 다이얼로그 본문 |
+| **Section Title** (`--ds-text-section`) | `--ds-font-display` | `15px` | `600` | `1.35` | `0` | 패널 내부 구획 제목, 소제목 (**을유1945 600 고정, faux-bold 700 금지**) |
+| **Card / Item Title** (`--ds-text-card`) | `--ds-font-display` | `13.5px` | `600` | `1.35` | `0` | 카드 제목, 아이템·요리·의뢰·단계명 (**모든 제목은 을유1945 600**) |
+| **Body** (`--ds-text-body`) | `--ds-font-ui` | `13px` (서사 본문은 `--scene-font-size`, 기본 `15px`) | `400` | `1.6` | `0` | 설명 텍스트, 다이얼로그 본문 (**모든 설명·본문은 페이퍼로지**) |
 | **UI Label** (`--ds-text-label`) | `--ds-font-ui` | `12px` | `600` | `1.35` | `0.01em` | 버튼, 탭, 칩, 폼 라벨 |
 | **Meta** (`--ds-text-meta`) | `--ds-font-ui` | `11px` | `500` | `1.4` | `0.02em` | 보조 설명, 날짜·시간, 배지, 카운터 |
 | **Numeric** (`--ds-text-numeric-*`) | UI 수치 `--ds-font-ui` / 대형 장식 `--ds-font-numeric` | `12px` / `16px` / `24px` | `600` (세리프 `500`) | `1.1` | `0` | **모든 변동 수치(재화, HP/MP, 스탯, 카운트, 타이머)에 `font-variant-numeric: tabular-nums` 강제** |
+
+> **제목/설명 서체 분리 원칙 (엄격 준수)**: 화면의 **모든 제목**(창 제목, 섹션 제목, 카드 제목, 품목·단계 이름)은 **`--ds-font-display` (을유1945, `font-weight: 600` 고정 — `700` 가짜 굵기 금지)**를 사용하고, **모든 설명·본문·메타·컨트롤**은 **`--ds-font-ui` (페이퍼로지)**를 사용한다. 제목 `<h4 class="kx-subhead">` 안에 설명 `<span>`이 같이 들어갈 때는 반드시 설명 요소에 `font-family: var(--ds-font-ui); font-weight: 400;`을 명시한다.
 
 ---
 
@@ -157,6 +160,19 @@ D-3 리뉴얼의 시각 언어는 **정교한 직각(`0px`) 크롬**이다. 둥�
 - **그림자**: `--ds-shadow-sm` (`0 2px 8px rgba(0,0,0,.22)`), `--ds-shadow-md` (`0 10px 28px rgba(0,0,0,.38)`), `--ds-shadow-lg` (`0 20px 52px rgba(0,0,0,.55)`).
 - **Z-Index 레이어**:
   - `--ds-z-base: 0` · `--ds-z-sticky: 100` · `--ds-z-topbar: 200` · `--ds-z-dropdown: 400` · `--ds-z-drawer: 600` · `--ds-z-modal: 800` · `--ds-z-popover: 1000` · `--ds-z-toast: 1200` · `--ds-z-tooltip: 1400`.
+
+### 2-4. 박스 & 보더 계층 규칙 (Container Depth & Padding Contract)
+모달 내부에서 상자 안에 또 상자, 그 안에 또 보더가 중첩되는 "박스 지옥(Box-in-Box-in-Box)"과 `padding: 0`으로 글자가 테두리에 들러붙는 현상을 원천 금지한다.
+
+| 깊이 (Depth) | 대상 컨테이너 | 보더 허용 규칙 | 내부 패딩 최소치 |
+|---|---|---|---|
+| **Depth 0 · Shell** | 모달 창(`.play-window`, `#map-dialog`), 전체 화면 수첩(`.climber-book`) | 외곽 `1px solid --ds-border-strong` + 상단 `2px` 포인트 바 | 본문 `0 24px 24px` (최상단 L2 탭 바는 `margin-inline: -24px` 풀폭) |
+| **Depth 1 · Section / TabPanel** | 서브탭 패널(`.yard-pet-subpanel`), 섹션 그룹(`.settings-card`, `.yard-block`) | **4면 외곽 보더 금지** — 상·하 `1px solid --ds-border-subtle` 구분선과 여백(`16px~24px`)으로만 구획 | 좌우 `0`, 상단 `12px~16px` |
+| **Depth 2 · Card / Row** | 개별 아이템·의뢰·단계 카드(`.ds-card`, `.kx-pantry-row`, `.affinity-roadmap-row`, `.guild-card`) | **단일 `1px solid --ds-border-default` 보더 허용** (선택 시 `--ds-border-accent`) | 컴팩트 행 최소 **`8px 12px`**, 일반 카드 최소 **`12px 16px`** (**`padding: 0` 보더 박스 절대 금지**) |
+| **Depth 3 · Atomic Control** | 카드 내부 아이콘 썸네일, 버튼(`.ds-btn`), 배지(`.ds-badge`), 입력창(`.ds-input`) | 버튼·입력·배지만 자체 `1px` 보더 허용. **장식용 아이콘 래퍼(`.kx-cardico` 등)에 별도 4면 보더·배경 박스 중복 금지** | 컴포넌트 고정 규격 준수 |
+
+- **최대 중첩 한도**: Shell 내부에서 사면 보더(`border: 1px solid`)는 **최대 2단계(Card → 내부 Button/Badge)**까지만 허용한다.
+- **리셋 격리 규칙**: 특정 화면의 CSS 리셋(`margin:0; padding:0`)은 반드시 `:where(...)`로 0-명시도 격리해, 임베드된 공통 컴포넌트의 패딩을 짓누르지 않도록 한다.
 
 ---
 
@@ -233,9 +249,11 @@ LINE의 LAICON 원칙에 따라 모든 그래픽 심볼을 **3개 계층으로 �
 #### 3계층 Variants & Size Scale
 | 계층 클래스 | 용도 | 고정 높이 | 레이아웃 정책 (`data-layout`) | 비활성 색 | 활성 스타일 (전역 통일) |
 |---|---|---|---|---|---|
-| **`.ds-tabs--primary`** (L1) | 전역·최상위 화면 영역 전환 (등반자 수첩 L1, 뒤뜰 최상위 등) | **`48px`** | `scrollable` (5개 이상 기본) 또는 `fixed` (2~4개) | `--ds-ink-muted` | 텍스트 `--ds-ink-primary` (`700`) + 하단 `2px` **`--ds-accent-default`** 언더라인 |
-| **`.ds-tabs--panel`** (L2) | 모달·드로어·수첩 내부 섹션 전환 (의뢰/상점/가방, 설정, 도감, 길드, 편지 보관함, 허브 팝업) | **`40px`** | **2~4개: `data-layout="fixed"` (`repeat(N, minmax(0, 1fr))` 균등 폭)** / **5개 이상: `data-layout="scrollable"` (`flex` 가로 스크롤)** | `--ds-ink-secondary` | 텍스트 **`--ds-accent-ink`** (`700`) + 하단 `2px` **`--ds-accent-default`** 언더라인 + 미세 배경 `--ds-accent-soft` |
+| **`.ds-tabs--primary`** (L1) | 전역·최상위 전체 화면 전환 (**등반자 수첩 4쪽 `.cb-tabs` 전용**, 로마숫자 `Ⅰ–Ⅳ` 허용) | **`48px`** | 좌측 정렬 `flex-start` (비활성 하단 보더 없음) | `--ds-ink-muted` | 텍스트 `--ds-ink-primary` (`700`) + 하단 `2px` **`--ds-accent-default`** 언더라인 |
+| **`.ds-tabs--panel`** (L2) | 모든 모달 최상단 및 내부 섹션 전환 (보급·뒤뜰·길드·일지·설정·소식·안내·서브탭) | **`40px`** | **모달 최상단은 `margin-inline: -24px` 풀폭(좌우 여백 0), 로마숫자 금지**. 2~4개 `fixed(1fr)` / 5+ `scrollable` | `--ds-ink-secondary`, **`background: transparent`** | 텍스트 **`--ds-accent-ink`** (`700`) + 하단 `2px` **`--ds-accent-default`** 언더라인 + 은은한 `--ds-accent-soft` |
 | **`.ds-tabs--segmented`** (L3) | 좁은 영역의 뷰 모드 전환 (지도/목록, 수리/분해, 서술/대사) | **`32px`** | `fixed` (2~4개, `1fr` 균등 폭, 컨테이너 `2px` 패딩 + `1px` 외곽선) | `--ds-ink-secondary` | 배경 **`--ds-accent-solid`** + 텍스트 **`--ds-ink-on-accent`** (`700`) (높은 대비의 스위치 형태) |
+
+> **탭 카운트 배지 단일 규격**: 모든 탭 옆 숫자는 괄호 `(53)`이나 평문 숫자 대신 반드시 **`<span class="ds-badge ds-badge--count">`** (`18px` 높이, `1px` 테두리, `0 5px` 패딩, `tabular-nums`) 하나로 통일한다.
 
 #### Interactive States & Keyboard Contract
 - **States**: `Default` → `Hover` (텍스트 `--ds-ink-primary`, 미세 호버 표면) → `Active` (배경 미세 진해짐) → `Focus-visible` (`outline: 2px solid var(--ds-accent-default); outline-offset: -2px`) → `Selected` (`aria-selected="true"`) → `Disabled` (`opacity: 0.42; cursor: not-allowed`).
@@ -314,7 +332,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 
 | 게임 도메인 정보 | 공식 표준 컴포넌트 | 구체적 렌더링 규칙 | 금지 표현 (Don't) |
 |---|---|---|---|
-| **1. 보유 재화 (금화·은화·동화)** | **`.ds-currency`** (`renderMoney` 규격 통합) | `16px` 코인 심볼(또는 `dsIcon('coins', {size:'sm'})`) + `tabular-nums` 수치 + 단위색(`--ds-currency-{gold,silver,copper}`). 할인 시 원가는 `<del>` muted + 할인율 `ds-badge--status[data-tone="success"]` | ❌ 캡슐/배지로 감싸기, ❌ 화면마다 코인 이미지와 `N닢` 평문 혼용 |
+| **1. 보유 재화 (금·은·동)** | **`.ds-currency`** (`renderMoney` / `formatCompactMoney` 전역 통일) | **단위색 텍스트 + `tabular-nums` 수치 전용** (`금 0 · 은 18 · 동 50` / `은 2 · 동 50` / `동 4`). 단위 색은 `--ds-currency-{gold,silver,copper}` 자동 적용(보석 `0`은 숨김). 할인 시 원가 `<del>` + `ds-badge--status[data-tone="success"]` | ❌ **코인 `<img>` 스프라이트 혼용 금지**, ❌ `120닢`/`동화 4닢` 원시 문자열, ❌ 캡슐/배지로 감싸기 |
 | **2. HP / MP / 스태미나** | **`.ds-metric`** (프로그레스 바 + 수치) | 1줄 헤더(라벨 + `현재/최대` `tabular-nums`) + 고정 높이 `6px` 트랙(`--ds-vital-{hp,mp,stamina}`). 위험 임계치(`≤25%`)는 `--ds-status-danger` 전환 | ❌ 바 없이 캡슐 숫자만 나열, ❌ 임의 색상 하드코딩 |
 | **3. 기본 능력치 (근력·민첩·지능·체력·지혜·행운)** | **`.ds-kv`** 그리드 (`2열` 또는 `3열`) | 라벨(`--ds-ink-muted`, 12px 한글 고정) + 수치(`--ds-ink-primary`, 15px `600` `tabular-nums`). 투자 가능 시 우측 `ds-btn--icon ds-btn--xs` `+` 결합 | ❌ 각 스탯을 알약/칩으로 감싸기, ❌ D-3에서 `STR/DEX` 영문 약어 노출 |
 | **4. 아이템·스킬 등급 (레어리티)** | **`.ds-badge--rarity`** | `data-rarity="common|uncommon|rare|epic|legendary"` 5단계 고정 시맨틱 토큰. 강화 수치(`+3`)는 인접 `.ds-badge--count` 또는 `tabular-nums` 접미 | ❌ `★★` 유니코드 별표 텍스트, ❌ 임의 색 캡슐 |
@@ -329,10 +347,28 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 
 ### 4-4. 기타 필수 공통 컴포넌트 계약
 
-#### 1. Form Fields (`.ds-field`, `.ds-input`, `.ds-select`, `.ds-textarea`)
-- **Anatomy**: `.ds-field` 래퍼 > `.ds-field__label` (`12px`, `600`, 필수 표식 `*`) + 컨트롤(`.ds-input` / `.ds-select` / `.ds-textarea`) + `.ds-field__hint` 또는 `.ds-field__error` (`11px`).
+#### 1. Form Fields & Selection Controls (`.ds-field`, `.ds-input`, `.ds-select`, `.ds-textarea`, `.ds-checkbox`, `.ds-radio`, `.ds-switch`, `.ds-dropdown`)
+- **Anatomy (`.ds-field`)**: `.ds-field` 래퍼 > `.ds-field__label` (`12px`, `600`, 필수 표식 `*`) + 컨트롤(`.ds-input` / `.ds-select` / `.ds-textarea` / `.ds-dropdown`) + `.ds-field__hint` 또는 `.ds-field__error` (`11px`).
 - **높이**: 버튼과 1:1 정렬되도록 `sm: 30px`, `md: 36px`(기본), `lg: 44px` 고정 (`textarea`는 `min-height: 88px`).
 - **States**: `Default` (`--ds-border-default`), `Hover` (`--ds-border-strong`), `Focus-visible` (`--ds-border-accent` + `outline: 2px solid var(--ds-accent-default)`), `Error` (`aria-invalid="true"`, `--ds-status-danger`), `Disabled` (`opacity: 0.48`).
+- **Custom Select (`.ds-select` / `dsSelect()`)**: `appearance: none` + 시맨틱 토큰(`--ds-ink-secondary`) 기반 순수 CSS 기하 쉐브론(또는 `.ds-select-wrap` + LAICON `chevron-down`). 다크/양피지 양쪽 `<option>` 배경·글자색 자동 전환.
+- **Custom Accessible Dropdown (`.ds-dropdown` / `dsDropdown()` / `dsToggleDropdown()` / `dsDropdownKeydown()`)**: 아이콘·보조 메타·선택 체크마크·비활성 옵션을 지원하는 커스텀 리스트박스(`role="listbox"`, `role="option"`, `aria-expanded`, `aria-selected`). 키보드 `ArrowDown/Up`, `Home/End`, `Escape` 탐색 필수.
+- **Custom Checkbox (`.ds-checkbox` / `dsCheckbox()` / `.ds-checkbox-native`)**: `md: 18px` / `sm: 16px` 직각(`0px`) 상자, `Default / Hover / Checked / Indeterminate / Focus-visible / Disabled` 6상태 지원. 체크 시 `--ds-accent-solid` 채움 + `--ds-ink-on-accent` 체크 마크.
+- **Custom Radio & Radio Group (`.ds-radio`, `.ds-radio-group`, `dsRadio()`, `dsRadioGroup()`, `.ds-radio-native`)**: `md: 18px` / `sm: 16px` 원형 링 + 중앙 도트. 그룹 레이아웃 3종(`stack` 기본 / `inline` 가로 / `cards` 선택 타일).
+- **Custom Toggle Switch (`.ds-switch` / `dsSwitch()`)**: `role="switch"`, `md: 36×20px` / `sm: 30×16px` 트랙 + 직각 노브. `OFF(--ds-bg-deep + --ds-border-strong)` vs `ON(--ds-accent-solid + --ds-ink-on-accent)`.
+
+#### 1-B. Toolbar Uniform-Height & Segmented Controls (`.ds-toolbar`, `.ds-control-group`, `.ds-segmented`)
+- **같은 툴바 행의 모든 컨트롤은 반드시 동일 높이 사용**:
+  - `sm` 툴바(`30px`): `.ds-input--sm` (`30px`) + `.ds-chip` (기본 `30px`) + `.ds-select--sm` (`30px`) + `.ds-btn--sm` (`30px`) + `.ds-segmented--sm` (`30px`).
+  - `md` 툴바(`36px`): `.ds-input` (`36px`) + `.ds-select` (`36px`) + `.ds-btn--md` (`36px`).
+- **연결 컨트롤 그룹 (`.ds-control-group`)**: `[정렬 셀렉트][오름/내림 버튼]`처럼 맞물린 쌍은 `margin-inline-start: -1px`로 경계선을 `1px` 단일 선으로 정리하고 호버/포커스 요소를 `z-index: 1`로 올린다.
+- **비탭 세그먼트 토글 (`.ds-segmented`)**: `목록 | 격자`, `물건 구매 | 내 물건 되팔기`처럼 `role="group"` + `aria-pressed` 토글에 사용 (`sm: 30px` / `md: 32px`).
+- **패널 탭 배경 & 카운트 배지 통일 규칙**:
+  - 비선택 L2 패널 탭(`.ds-tabs--panel`)은 **어두운 별도 배경색을 깔지 않고 `transparent`를 유지**해 본문 표면과 자연스럽게 이어지도록 한다(활성 탭만 포인트 언더라인 + 은은한 `--ds-accent-soft`).
+  - 모든 탭 안의 숫자/건수 배지는 예외 없이 **`.ds-badge--count` (`18px` 높이, `1px` 테두리, `0 5px` 패딩, `tabular-nums`)** 단일 규격으로 통일한다(비활성 중립 = `--ds-bg-elevated` + `--ds-border-default`, 활성/할 일 강조 = `--ds-accent-soft` + `--ds-border-accent` + `--ds-accent-ink`).
+- **양피지 표면 자동 리바인딩 & 메인 우상단 크롬 통일**:
+  - `tokens.css`는 `[data-surface="parchment"]`와 D-3 모든 양피지 패널(`.cb-sheet`, `.cb-patron-body`, `.kit-bag-dock`, `.news-card[open]`, `.stroll-cue[open]` 등)의 시맨틱 토큰을 자동으로 먹색 잉크(`#241C17`)로 전환한다. 단, 양피지 카드 안의 어두운 사진 히어로 배너(`.news-hero-pill`)는 다크 스크림 전용 밝은 글자색(`--d3-em-hi`)을 사용한다.
+  - 메인 우상단 크롬 컨트롤(뮤직플레이어 `.mp-box`, 설정/소리 아이콘 버튼, 지도 `구역 바로가기` 드롭다운, 지도 도구 아이콘 버튼)은 모두 동일 높이(`32px`), 동일 표면(`rgba(var(--d3-g0-rgb), .78)`), 동일 `1px solid var(--d3-ln)` 테두리, 동일 `var(--d3-t1)` 텍스트/아이콘 색, 동일 비례 `1.75` LAICON 선 굵기(`vector-effect: none`)를 사용한다.
 
 #### 2. Modal / Dialog / Drawer (`.ds-modal`)
 - **Anatomy (3-슬롯 고정)**:
@@ -360,4 +396,4 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 `tests/design-system-audit.mjs`가 `npm test` 실행 시 다음 항목을 자동 검증한다.
 1. **`dist/ui/ds/` 무결성**: `components.css` 내 원시 `#hex`/`rgba(...)` 하드코딩 `0건` (토큰 선언부 `tokens.css`의 Primitive 섹션 제외), 금지 폰트 `0건`, `!important` 남용 금지.
 2. **아이콘 레지스트리 규격**: `dist/ui/scene/icons.mjs` 내 모든 SVG가 `viewBox="0 0 24 24"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, `--ds-icon-stroke` 연동 규칙과 허용 Solid 목록을 준수하는지 검증.
-3. **레거시 Baseline 상한선**: 1단계 기준 기존 화면의 인라인 `<svg>` 수와 원시 hex 수를 Baseline 상한선으로 고정해 **신규 위반 추가 시 즉시 테스트 실패(fail)**. 2단계 화면 리팩토링이 끝나는 시점에 상한선을 `0`으로 잠근다.
+3. **Zero-Lock 자동 잠금 (Phase 2 Batch 5 완료)**: 미등록 인라인 UI `<svg>` `0건`, 비표준 `role="tablist"` `0건`, 전 CSS 파일 중괄호 균형 검사, `scene/design-system.css`의 `non-scaling-stroke` 금지, 레거시 CSS 원시 hex 상한선(래칫 잠금)을 `npm test`에서 매 실행 시 자동 강제한다.

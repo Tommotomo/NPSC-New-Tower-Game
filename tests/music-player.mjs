@@ -164,7 +164,7 @@ test('머리줄 상자와 연결 지점', () => {
   const pages = readFileSync(new URL('../scripts/build-pages.mjs', root), 'utf8');
   assert.match(pages, /'\.mp3': 'audio\/mpeg'/u);
   const css = readFileSync(new URL('ui/music-player.css', root), 'utf8');
-  assert.match(css, /#game \.mp-box \{[^}]*border-radius:0;[^}]*background:rgba\(var\(--mp-g0\),\.55\)/u);
+  assert.match(css, /#game \.mp-box \{[^}]*border-radius:0;[^}]*background:rgba\(var\(--mp-g0\),\.78\)/u);
 });
 
 test('마을 · 던전 BGM 파일 15개가 모두 있고 장소 매핑이 동작한다', () => {

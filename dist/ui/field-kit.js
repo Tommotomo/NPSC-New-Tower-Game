@@ -9,8 +9,7 @@ import {gameNumber} from './play-motion.js';
 import {itemPage, setItemPageScope} from './item-pages.js';
 import {inventoryPane} from './inventory.js';
 import {matchesInventorySearch} from '../game/inventory.js';
-import {renderMoney} from './money.js';
-import {formatMoney} from '../game/currency.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {stoneFuseView} from '../game/mana-stone-fuse.js';
 import {bagEquipmentControl, itemChoiceControls} from './equipment.js';
 import {blacksmithPane} from './blacksmith.js';
@@ -193,7 +192,7 @@ function questCard(quest, revision) {
   const rewardHTML=money+item+affinity+'<strong>'+(money || item || affinity ? '· ' : '')+h(quest.rewardXp || 100)+' XP</strong>';
   const cardAttrs = ' data-quest-id="' + h(quest.id) + '"' + (quest.bond ? ' tabindex="-1"' : '');
   const typeName = quest.followup ? '후속 인연 의뢰' : kind === 'rp' ? 'RP 의뢰' : kind === 'job' ? '직업 이야기 '+quest.part+'편' : questKinds[kind]+' 의뢰';
-  const badges = '<span class="ds-badge ds-badge--status kit-quest-type" data-kind="'+kind+'" data-tone="info" aria-label="'+typeName+'">'+questKinds[kind]+'</span>'+
+  const badges = '<span class="kit-quest-type" data-ds-badge="status" data-kind="'+kind+'" data-tone="info" aria-label="'+typeName+'">'+questKinds[kind]+'</span>'+
     (urgent ? '<span class="ds-badge ds-badge--status kit-quest-urgent" data-tone="danger">긴급</span>' : '');
   const meta = h(quest.location) + (quest.reasonTag ? ' · '+h(quest.reasonTag) : '') + (quest.followup ? ' · 후속 의뢰' : '') +
     (quest.job ? ' · '+h(quest.branchName || quest.jobName)+' '+h(quest.part)+'편' : '');
@@ -221,7 +220,7 @@ function questList(model, place, category) {
   if (selected === 'job' || model.quests.some(q => q.job)) filterKinds.push(['job','직업']);
   if (selected === 'general' || model.quests.some(q => questKind(q) === 'general')) filterKinds.push(['general','일반']);
   const filters = '<div class="ds-chip-group kit-quest-filters" role="group" aria-label="의뢰 유형 필터">'+filterKinds.map(([kind,label]) =>
-    '<button type="button" class="ds-chip ds-chip--sm" data-act="kit-category" data-id="'+kind+'" aria-pressed="'+(selected === kind)+'"><span>'+label+'</span><b class="ds-chip__count">'+unclaimed.filter(q => matches(q,kind)).length+'</b></button>'
+    '<button type="button" class="ds-chip ds-chip--sm" data-act="kit-category" data-id="'+kind+'" aria-pressed="'+(selected === kind)+'"><span>'+label+'</span><b>'+unclaimed.filter(q => matches(q,kind)).length+'</b></button>'
   ).join('')+'</div>';
   // 직업 이야기는 스승이 부르는 것이라 어디서든 위에 둔다.
   const isLocal = q => q.job || q.origin === place || ((q.status === 'ready' || ['bond-task','deliver-quest','work-quest'].includes(q.action)) && q.returnTo === place);
@@ -243,9 +242,9 @@ function tradeModeSwitch(mode, sellOffers = [], buyLabel = '물건 구매') {
   const sellableCount = sellOffers.filter(item => !item.blocked && item.sellableQuantity > 0).length;
   const totalCount = sellOffers.length;
   const countBadge = totalCount ? `<b class="kit-trade-count dossier-mono">${sellableCount || totalCount}</b>` : '';
-  return `<div class="kit-trade-modes" role="group" aria-label="거래 방식">
-    <button type="button" class="kit-trade-switch" data-act="kit-trade-mode" data-id="buy" aria-pressed="${mode !== 'sell'}"><span>${h(buyLabel)}</span></button>
-    <button type="button" class="kit-trade-switch is-sell" data-act="kit-trade-mode" data-id="sell" aria-pressed="${mode === 'sell'}"><span>내 물건 되팔기</span>${countBadge}</button>
+  return `<div class="ds-segmented ds-segmented--sm kit-trade-modes" role="group" aria-label="거래 방식">
+    <button type="button" class="ds-segmented__item kit-trade-switch" data-act="kit-trade-mode" data-id="buy" aria-pressed="${mode !== 'sell'}"><span>${h(buyLabel)}</span></button>
+    <button type="button" class="ds-segmented__item kit-trade-switch is-sell" data-act="kit-trade-mode" data-id="sell" aria-pressed="${mode === 'sell'}"><span>내 물건 되팔기</span>${countBadge}</button>
   </div>`;
 }
 
@@ -281,22 +280,22 @@ const SORT_LABELS = {default:'기본순', name:'이름순', qty:'수량순', pri
 function itemSearchToolbar({search = '', usableOnly = false, sort = 'default', isShop = false, usableCount = 0} = {}) {
   const sortLabel = SORT_LABELS[sort] || SORT_LABELS.default;
   const usableToggle = !isShop
-    ? `<button type="button" class="ds-chip ds-chip--sm kit-cat-chip kit-usable-toggle" data-act="kit-usable-only" aria-pressed="${Boolean(usableOnly)}" title="현재 층/상태에서 바로 쓸 수 있는 물품만 보기"><span>사용 가능</span><b class="ds-chip__count dossier-mono">${h(usableCount)}</b></button>`
+    ? `<button type="button" class="ds-chip kit-cat-chip kit-usable-toggle" data-act="kit-usable-only" aria-pressed="${Boolean(usableOnly)}" title="현재 층/상태에서 바로 쓸 수 있는 물품만 보기"><span>사용 가능</span><b class="ds-chip__count dossier-mono">${h(usableCount)}</b></button>`
     : '';
-  const sortToggle = `<button type="button" class="ds-chip ds-chip--sm kit-cat-chip kit-sort-btn dossier-mono" data-act="kit-sort" data-id="${h(sort)}" title="정렬 방식 전환">정렬 · ${h(sortLabel)}</button>`;
-  return `<div class="kit-search-bar" role="search" aria-label="${isShop ? '상점 물품 검색' : '가방 물품 검색'}">
+  const sortToggle = `<button type="button" class="ds-chip kit-cat-chip kit-sort-btn dossier-mono" data-act="kit-sort" data-id="${h(sort)}" title="정렬 방식 전환">정렬 · ${h(sortLabel)}</button>`;
+  return `<div class="ds-toolbar kit-search-bar" role="search" aria-label="${isShop ? '상점 물품 검색' : '가방 물품 검색'}">
     <input type="search" class="ds-input ds-input--sm kit-search-input" data-kit-search placeholder="${isShop ? '상품명·설명 검색' : '아이템명·분류 검색'}" value="${h(search)}" aria-label="${isShop ? '상품 검색' : '가방 검색'}">
-    <div class="kit-search-controls">${usableToggle}${sortToggle}</div>
+    <div class="ds-toolbar__group kit-search-controls">${usableToggle}${sortToggle}</div>
   </div>`;
 }
 
 function itemFilter(entries, categories, selectedCategory, label) {
   const activeCat = selectedCategory !== 'all' && categories.some(cat => cat.id === selectedCategory) ? selectedCategory : 'all';
   const filterBar = '<div class="ds-chip-group kit-cat-filters" role="group" aria-label="' + label + ' 카테고리 필터">' +
-    '<button type="button" class="ds-chip ds-chip--sm kit-cat-chip" data-act="kit-category" data-id="all" aria-pressed="' + (activeCat === 'all') + '">' +
+    '<button type="button" class="ds-chip kit-cat-chip" data-act="kit-category" data-id="all" aria-pressed="' + (activeCat === 'all') + '">' +
     '<span>전체</span><b class="ds-chip__count dossier-mono">' + entries.length + '</b></button>' +
     categories.map(cat =>
-      '<button type="button" class="ds-chip ds-chip--sm kit-cat-chip" data-act="kit-category" data-id="' + h(cat.id) + '" data-cat-tone="' + h(cat.tone) +
+      '<button type="button" class="ds-chip kit-cat-chip" data-act="kit-category" data-id="' + h(cat.id) + '" data-cat-tone="' + h(cat.tone) +
       '" aria-pressed="' + (activeCat === cat.id) + '" title="' + h(cat.summary) + '">' +
       '<span>' + h(cat.label) + '</span><b class="ds-chip__count dossier-mono">' + cat.count + '</b></button>'
     ).join('') + '</div>';
@@ -586,9 +585,9 @@ function magoStock(model, mode = 'buy', selectedCategory = 'all', selectedShopIt
 function magoHistory(entries = [], merchant = '마고') {
   if (!entries.length) return '';
   const rows = entries.map(receipt => {
-    const detail = receipt.mode === 'reserve' ? '다음 만남에 수령 · 수령가 동화 '+receipt.price+'닢'
-      : receipt.mode === 'collect' ? '예약 수령 · 동화 '+receipt.coinsPaid+'닢 지급'
-      : receipt.mode === 'buy' ? '구매 · 동화 '+receipt.coinsPaid+'닢 지급'
+    const detail = receipt.mode === 'reserve' ? '다음 만남에 수령 · 수령가 '+formatCompactMoney(receipt.price)
+      : receipt.mode === 'collect' ? '예약 수령 · '+formatCompactMoney(receipt.coinsPaid)+' 지급'
+      : receipt.mode === 'buy' ? '구매 · '+formatCompactMoney(receipt.coinsPaid)+' 지급'
       : '교환 · '+receipt.materialName+' ×'+receipt.materialQuantity+' 지급';
     const location = receipt.market === 'porch' ? '평상' : receipt.floor+'층';
     return '<li data-mago-receipt="'+h(receipt.id)+'"><span>'+h(receipt.dayLabel || receipt.day)+' · '+h(location)+' · '+h(receipt.turn)+'턴</span>'+
@@ -605,14 +604,14 @@ function townStoreTabs(model, selectedId) {
       : 0;
     return renderButton({
       action: 'kit-shop',
-      className: 'ds-chip ds-chip--sm kit-store',
+      className: 'ds-chip kit-store',
       attrs: `data-id="${h(store.id)}" aria-pressed="${store.id === selectedId}"`,
       contentHTML: `<span>${h(shopLabels[store.id])}</span>${damaged ? `<span class="ds-badge ds-badge--count kit-chip-alert dossier-mono" data-tone="danger">${damaged}</span>` : ''}`,
     });
   }).join('');
-  const mago = model.mago?.porch ? renderButton({action:'kit-shop',className:'ds-chip ds-chip--sm kit-store',
+  const mago = model.mago?.porch ? renderButton({action:'kit-shop',className:'ds-chip kit-store',
     attrs:`data-id="mago" aria-pressed="${selectedId === 'mago'}"`,label:'마고의 짐수레'}) : '';
-  const dotom = model.dotom ? renderButton({action:'kit-shop',className:'ds-chip ds-chip--sm kit-store',
+  const dotom = model.dotom ? renderButton({action:'kit-shop',className:'ds-chip kit-store',
     attrs:`data-id="dotom" aria-pressed="${selectedId === 'dotom'}"`,label:'도톰의 식재료 좌판'}) : '';
   return `<div class="ds-chip-group kit-stores" role="group" aria-label="마을 상점">${mago}${dotom}${stores}</div>`;
 }
@@ -875,7 +874,7 @@ function dismantleRow(row, selectedId) {
   return `<button type="button" class="kit-dismantle-row${selected ? ' is-selected' : ''}" data-act="kit-dismantle-pick" data-id="${h(row.id)}" aria-pressed="${selected}">
     <span class="kit-ico">${pixel(row.icon, 'kit-tile-art', 32)}</span>
     <span class="kit-dismantle-name"><strong>${h(row.name)}</strong><small class="dossier-mono">${h(row.floor)}층 · ${h(row.zoneName)} · 가진 것 ${h(row.owned)}</small></span>
-    ${row.buying ? `<span class="kit-dismantle-tag">길드 수매 중 · ${h(formatMoney(row.buying))}</span>` : ''}
+    ${row.buying ? `<span class="kit-dismantle-tag">길드 수매 중 · ${renderMoney(row.buying)}</span>` : ''}
     <span class="kit-dismantle-out">→ <b>${h(row.result.name)}</b> 1개</span>
   </button>`;
 }
@@ -883,7 +882,7 @@ function dismantleRow(row, selectedId) {
 function dismantleLockedRow(row) {
   return `<div class="kit-dismantle-row is-locked">
     <span class="kit-dismantle-name"><strong>${h(row.name)}</strong><small class="dossier-mono">${h(row.floor)}층 · ${h(row.zoneName)}</small></span>
-    ${row.buying ? `<span class="kit-dismantle-tag">길드 수매 중 · ${h(formatMoney(row.buying))}</span>` : ''}
+    ${row.buying ? `<span class="kit-dismantle-tag">길드 수매 중 · ${renderMoney(row.buying)}</span>` : ''}
     <span class="kit-dismantle-why">${h(row.why.tag)}<br>${h(row.why.hint)}</span>
   </div>`;
 }
@@ -903,12 +902,12 @@ function dismantleInspector(model, row) {
     <p class="kit-description" data-pixel-type>대장간에서 층 보상을 풀어 그 구역의 지역 재료 하나로 돌린다.</p>
     <div class="kit-dismantle-swap"><span>${h(row.name)} 1개</span><span aria-hidden="true">→</span>${pixel(row.result.icon, 'kit-tile-art', 32)}<strong>${h(row.result.name)} 1개</strong></div>
     <dl class="kit-dismantle-kv">
-      <dt>팔 때의 값</dt><dd>층 보상 ${h(formatMoney(row.sellPrice))} · 재료 ${h(formatMoney(row.resultSellPrice))}</dd>
+      <dt>팔 때의 값</dt><dd>층 보상 ${renderMoney(row.sellPrice)} · 재료 ${renderMoney(row.resultSellPrice)}</dd>
       <dt>가진 재료</dt><dd>${row.materials.map(material => h(material.name) + ' ' + h(material.owned)).join(' · ')}</dd>
       <dt>재료의 쓰임</dt><dd>${uses}</dd>
     </dl>
     <div class="kit-inspector-foot">
-      <p class="kit-hint">분해하면 층 보상은 사라진다. 팔 때의 값은 분해하는 쪽이 ${worth}.${row.buying ? ' 이번 이레에는 길드가 이 층 보상을 ' + h(formatMoney(row.buying)) + '에 사들인다.' : ''}</p>
+      <p class="kit-hint">분해하면 층 보상은 사라진다. 팔 때의 값은 분해하는 쪽이 ${worth}.${row.buying ? ' 이번 이레에는 길드가 이 층 보상을 ' + h(formatCompactMoney(row.buying)) + '에 사들인다.' : ''}</p>
       <div class="ds-btn-group kit-inspector-actions" data-layout="hug">${actionButton('분해하기', 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-dismantle-go',
         `data-command="floor-dismantle" data-id="${h(row.id)}" data-revision="${h(model.revision)}"${model.busy ? ' disabled' : ''}`)}</div>
     </div>
@@ -1066,7 +1065,7 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
   const showDotom = current === 'shop' && model.dotom && !showDungeonShop && (shopId === 'dotom' || !shop);
   const showMago = current === 'shop' && model.mago && !showDungeonShop && !showDotom && (!model.mago.porch || shopId === 'mago' || !shop);
   const switchShop = dungeonShop && model.mago ? `<div class="ds-chip-group kit-stores" role="group" aria-label="던전 상점 선택">
-    ${[['dungeon',dungeonShop.name],['mago',model.mago.name]].map(([key,name]) => renderButton({action:'kit-shop',className:'ds-chip ds-chip--sm kit-store',
+    ${[['dungeon',dungeonShop.name],['mago',model.mago.name]].map(([key,name]) => renderButton({action:'kit-shop',className:'ds-chip kit-store',
       attrs:`data-id="${key}" aria-pressed="${(key === 'dungeon') === Boolean(showDungeonShop)}"`,label:name})).join('')}</div>` : '';
   model.busy = Boolean(state.pendingReply);
   const nav = kitTabsNav(id, current, model, state);

@@ -213,10 +213,10 @@ function recipientForm(state,{id,action='cat-rehome',check={ok:true},birth=false
   return `<form class="yard-recipient-form" ${birth ? 'data-cat-birth-rehome' : 'data-cat-rehome'}="${h(id)}">
     <div class="yard-recipient-fields">
       <label for="${h(formKey)}-kind">받는 사람
-        <select id="${h(formKey)}-kind" name="recipient-kind"><option value="character">도시록 인물</option><option value="extra">마을 사람·엑스트라</option></select>
+        <select class="ds-select ds-select--sm" id="${h(formKey)}-kind" name="recipient-kind"><option value="character">도시록 인물</option><option value="extra">마을 사람·엑스트라</option></select>
       </label>
       <label for="${h(formKey)}-name">이름 또는 역할
-        <input id="${h(formKey)}-name" name="recipient-name" list="${h(listId)}" maxlength="40" required placeholder="예: 남라온 / 종문성 제빵사" autocomplete="off">
+        <input class="ds-input ds-input--sm" id="${h(formKey)}-name" name="recipient-name" list="${h(listId)}" maxlength="40" required placeholder="예: 남라온 / 종문성 제빵사" autocomplete="off">
       </label>
     </div>
     <datalist id="${h(listId)}">${listPartyNames(state.player.name).map(name=>`<option value="${h(name)}"></option>`).join('')}</datalist>
@@ -411,7 +411,7 @@ function breedBox(state,view,species) {
     const opts=selected=>`<option value="">부모를 골라 주세요</option>${candidates.map(row=>`<option value="${h(row.id)}"${row.id===selected ? ' selected' : ''}${row.eligible ? '' : ' disabled'}>${h(row.name+' · 정 '+row.bond+(row.eligible ? '' : ' · '+(row.reason || '아직 준비되지 않음')))}</option>`).join('')}`;
     status='준비 가능한 성체 '+eligible.length+'마리';
     body=`<form class="yard-breed-form" data-cat-breed-start="${species}">
-      <div class="yard-parent-fields"><label for="cat-parent-a-${species}">첫 번째 부모<select id="cat-parent-a-${species}" name="parent-a" required>${opts(eligible[0]?.id)}</select></label><label for="cat-parent-b-${species}">두 번째 부모<select id="cat-parent-b-${species}" name="parent-b" required>${opts(eligible[1]?.id)}</select></label></div>
+      <div class="yard-parent-fields"><label for="cat-parent-a-${species}">첫 번째 부모<select class="ds-select ds-select--sm" id="cat-parent-a-${species}" name="parent-a" required>${opts(eligible[0]?.id)}</select></label><label for="cat-parent-b-${species}">두 번째 부모<select class="ds-select ds-select--sm" id="cat-parent-b-${species}" name="parent-b" required>${opts(eligible[1]?.id)}</select></label></div>
       <div class="yard-pet-breedfoot"><p class="yard-pet-hint"${blocked ? ' role="status"' : ''}>${h(blocked || rule)}</p><button type="button" class="cat-btn is-mini is-primary" data-act="cat-breed-start" data-id="${species}"${blocked ? ' disabled' : ''} title="${h(rule)}"><span>새끼 맞이 준비</span></button></div>
     </form>`;
   }
@@ -962,7 +962,7 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
   const visitors=options.filter(option=>RECRUIT.test(actionVerb(option)) && optionSpecies(state,option)===species).length;
   const birthReady=Boolean(family?.breeding && family.breeding.remainingMinutes<=0);
   const duties=Object.values(catDuties(state)).filter(Boolean).length;
-  const subTab=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" id="cat-subtab-${id}" aria-controls="cat-subpanel-${id}" tabindex="${subKey===id ? 0 : -1}" data-act="cat-sub" data-id="${id}" aria-selected="${subKey===id}">${label}${dot ? '<i class="ds-badge ds-badge--dot yard-dot" aria-label="알림"></i>' : ''}</button>`;
+  const subTab=(id,label,{dot=false,count=''}={})=>`<button type="button" class="yard-pet-subtab" role="tab" id="cat-subtab-${id}" aria-controls="cat-subpanel-${id}" tabindex="${subKey===id ? 0 : -1}" data-act="cat-sub" data-id="${id}" aria-selected="${subKey===id}"><span class="ds-tab__label">${h(label)}</span>${count ? `<span class="ds-badge ds-badge--count" data-tone="${subKey===id ? 'accent' : 'neutral'}">${h(count)}</span>` : ''}${dot ? '<i class="ds-badge ds-badge--dot yard-dot" aria-label="알림"></i>' : ''}</button>`;
   const subBody=(id,html)=>`<div class="yard-pet-subbody" role="tabpanel" id="cat-subpanel-${id}" aria-labelledby="cat-subtab-${id}"${subKey===id ? '' : ' hidden'}>${html}</div>`;
   return `<div class="cat-window yard-room" data-species="${species}">
     ${statusStrip(state,species,options,decor)}
@@ -975,9 +975,9 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
         ${heroCard(state,pick,options,more,family)}
         <section class="yard-pet-subpanel" aria-label="방문·가족, 방 꾸미기, 뒤뜰·목장 일, 명부">
           <div class="yard-pet-subtabs" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="멍냥이 방 보조 정보">
-            ${subTab('family','방문 · 가족',Boolean(visitors || birthReady))}
-            ${subTab('decor','방 꾸미기 ('+decor.placedCount+'/'+decor.slotCount+')')}
-            ${subTab('duties','뒤뜰·목장 일 ('+duties+'/'+Object.keys(CAT_FAMILIES).length+')')}
+            ${subTab('family','방문 · 가족',{dot:Boolean(visitors || birthReady)})}
+            ${subTab('decor','방 꾸미기',{count:`${decor.placedCount}/${decor.slotCount}`})}
+            ${subTab('duties','뒤뜰·목장 일',{count:`${duties}/${Object.keys(CAT_FAMILIES).length}`})}
             ${subTab('codex','명부 · 도감')}
           </div>
           ${subBody('family',visitBox(state,options,species)+breedBox(state,family,species)+homesBox(state,family,species))}

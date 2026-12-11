@@ -229,7 +229,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
 
   const processHtml=backyardWindowView(state,{tab:'ranch',ranchSub:'process'});
   assert.ok(processHtml.includes('치킨 마요네즈') && processHtml.includes('건초 5개 사기'));
-  assert.match(processHtml, /<b>치킨 마요네즈<\/b><span class="ranch-recipe-price">개당 \d+닢<\/span>/);
+  assert.match(processHtml, /<b>치킨 마요네즈<\/b><span class="ranch-recipe-price">개당 <span class="ds-currency tower-money">/);
   assert.equal(sheepWoolColor('Gute'), 'grey');
   assert.equal(sheepWoolColor('Dutch'), 'brown');
 
@@ -265,7 +265,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   assert.ok(pastureHtml.includes('>작은 우리 1/4<') && pastureHtml.includes('>큰 축사 미건설<'));
   assert.ok(pastureHtml.includes('data-act="ranch-upgrade" data-id="coop"'));
   const barnHtml=backyardWindowView(state,{tab:'ranch',ranchFacility:'barn'});
-  assert.ok(barnHtml.includes('data-act="ranch-upgrade" data-id="barn"><span>짓기 (100닢)</span>'));
+  assert.ok(barnHtml.includes('data-act="ranch-upgrade" data-id="barn"><span>짓기 (은 1)</span>'));
   assert.ok(!barnHtml.includes('class="ranch-tile') && barnHtml.includes('아직 짓지 않았다'));
   assert.ok(barnHtml.includes('<strong>가축이 없다</strong>'),'no barn animal to show, so the card is empty');
   assert.ok(!barnHtml.includes('data-ranch-actor='),'an empty barn map never shows animals from other facilities');

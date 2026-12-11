@@ -148,7 +148,7 @@ export function tabsKeydown(event) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   const tab = event.target.closest?.('[role="tab"]');
   const list = tab?.parentElement;
-  if (!list?.matches(':is(.scene-tabs, .ds-tabs)[role="tablist"]')) return;
+  if (!list?.matches(':is(.scene-tabs, .ds-tabs, [data-ds-tabs])[role="tablist"]')) return;
   const buttons = [...list.querySelectorAll(':scope > [role="tab"]:not(:disabled)')];
   const current = buttons.indexOf(tab);
   if (current === -1 || buttons.length < 2) return;
@@ -170,9 +170,12 @@ export {
   dsButton,
   dsButtonGroup,
   dsCard,
+  dsCheckbox,
   dsChip,
   dsChipGroup,
   dsCurrency,
+  dsDropdown,
+  dsDropdownKeydown,
   dsEmpty,
   dsEntity,
   dsField,
@@ -181,10 +184,15 @@ export {
   dsListRow,
   dsMetric,
   dsModal,
+  dsRadio,
+  dsRadioGroup,
+  dsSelect,
   dsSetActiveTab,
   dsSigil,
   dsSkeleton,
+  dsSwitch,
   dsTabs,
   dsTabsKeydown,
   dsThumb,
+  dsToggleDropdown,
 } from './ds/primitives.js';

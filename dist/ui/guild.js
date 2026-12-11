@@ -2,7 +2,7 @@
 // 구조 단계 띠와 구조 행동 칸. 상태를 바꾸는 단추는 모두 field-action으로 보낸다.
 import {dsIcon, escapeHTML as h, renderButton} from './shared.js';
 import {placeById} from '../game/data.js';
-import {formatMoney} from '../game/currency.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {extraNpcPortrait, localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
 import {
   RESCUE_STEP_NAMES, currentGuildBranch, withSubject, guildBadge, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard,
@@ -399,7 +399,7 @@ function boardTab(state, view, pick, quantity = null) {
 function purchaseCard(item, selected) {
   const o = item.offer;
   return `<button type="button" class="guild-card is-purchase${selected?.id === item.id ? ' is-selected' : ''}${o.max ? '' : ' is-idle'}" data-act="guild-pick" data-id="${h(item.id)}" aria-pressed="${selected?.id === item.id}">
-    <span class="guild-card-top"><span class="guild-kind is-named">수매</span><span class="guild-kind">${h(o.zoneLabel)}</span><span class="guild-buy-price"><b>${h(formatMoney(o.price))}</b> <small>· 상점 ${h(formatMoney(o.shopPrice))}</small></span></span>
+    <span class="guild-card-top"><span class="guild-kind is-named">수매</span><span class="guild-kind">${h(o.zoneLabel)}</span><span class="guild-buy-price">${renderMoney(o.price)} <small>· 상점 ${renderMoney(o.shopPrice)}</small></span></span>
     <span class="guild-card-t">${h(o.name)}</span>
     <span class="guild-card-d">${h(o.note)}</span>
     <span class="guild-card-foot guild-buy-foot"><span>가진 것 <b>${h(o.owned)}</b></span><em>납품 <b>${h(o.sold)}</b> / ${h(o.sold + o.left)}</em></span>
@@ -417,9 +417,9 @@ function purchaseDetail(state, o, view, quantity) {
     <span class="guild-ph">전리품 수매</span>
     <h3 class="guild-ptitle">「${h(o.name)}」</h3>
     <p class="guild-pnote">이번 이레 동안 길드가 상점 값의 세 배로 사들인다. 품목마다 다섯 개까지 받는다.</p>
-    <dl class="guild-kv guild-buy-kv"><dt>구역</dt><dd>${h(o.zoneLabel)} · ${h(o.zoneRange)}</dd><dt>길드 값</dt><dd><b>${h(formatMoney(o.price))}</b></dd><dt>상점 값</dt><dd>${h(formatMoney(o.shopPrice))}</dd><dt>가진 것</dt><dd><b>${h(o.owned)}</b>개</dd><dt>이번 수매</dt><dd><b>${h(o.sold)}</b> / ${h(purchase.limit)}</dd><dt>바뀌는 날</dt><dd>${h(purchase.changes)}</dd></dl>
+    <dl class="guild-kv guild-buy-kv"><dt>구역</dt><dd>${h(o.zoneLabel)} · ${h(o.zoneRange)}</dd><dt>길드 값</dt><dd>${renderMoney(o.price)}</dd><dt>상점 값</dt><dd>${renderMoney(o.shopPrice)}</dd><dt>가진 것</dt><dd><b>${h(o.owned)}</b>개</dd><dt>이번 수매</dt><dd><b>${h(o.sold)}</b> / ${h(purchase.limit)}</dd><dt>바뀌는 날</dt><dd>${h(purchase.changes)}</dd></dl>
     ${why ? `<p class="guild-pnote guild-buy-why">${h(why)}</p>` : ''}
-    <div class="guild-buy-row"><span>납품할 수</span><span class="guild-buy-step">${step('−', count - 1, '하나 줄이기')}<b aria-live="polite">${h(count)}</b>${step('+', count + 1, '하나 늘리기')}</span><span class="guild-buy-sum"><b>${h(formatMoney(o.price * count))}</b></span></div>
+    <div class="guild-buy-row"><span>납품할 수</span><span class="guild-buy-step">${step('−', count - 1, '하나 줄이기')}<b aria-live="polite">${h(count)}</b>${step('+', count + 1, '하나 늘리기')}</span><span class="guild-buy-sum">${renderMoney(o.price * count)}</span></div>
     <div class="guild-parch-foot guild-buy-go">${act('guild-purchase', o.id, view.revision, '납품하기', {className:'guild-btn is-primary', disabled:!count || Boolean(state.pendingReply), choice:String(count || 1)})}</div>
   </div>`;
 }
@@ -454,7 +454,7 @@ function expeditionDetail(state, e, view) {
   const rows = [
     ['대장', e.leader], ...(e.companion ? [['동행', e.companion]] : []), ...(e.extras.length ? [['함께', e.extras.join(' · ')]] : []),
     ['목적지', e.floorName], ['출발 점검', e.branchName],
-    ['보상', '원정 +' + e.reward.xp + ' XP · ' + formatMoney(e.reward.coins) + (e.reward.keepsake ? ' · ' + e.reward.keepsake : ' · 재료 1') + ' · ' + e.reward.affinity],
+    ['보상', '원정 +' + e.reward.xp + ' XP · ' + formatCompactMoney(e.reward.coins) + (e.reward.keepsake ? ' · ' + e.reward.keepsake : ' · 재료 1') + ' · ' + e.reward.affinity],
   ];
   const button = e.accepted
     ? act('guild-expedition-drop', e.id, revision, '원정에서 빠지기', {extra:` data-confirm="${h(quoted
@@ -481,7 +481,7 @@ function questCard(item, selected) {
   return `<button type="button" class="guild-card is-daily${selected?.id === item.id ? ' is-selected' : ''}" data-act="guild-pick" data-id="${h(item.id)}" aria-pressed="${selected?.id === item.id}">
     <span class="guild-card-top"><span class="guild-kind">${h(q.reasonTag || '의뢰')}</span>${status ? `<span class="guild-kind is-status">${h(status)}</span>` : ''}</span>
     <span class="guild-card-t">${h(q.name)}</span>
-    <span class="guild-card-foot">${h(q.issuer || '')}<em>${h(formatMoney(q.coins || 0))}</em></span>
+    <span class="guild-card-foot">${h(q.issuer || '')}<em>${renderMoney(q.coins || 0)}</em></span>
   </button>`;
 }
 
@@ -496,7 +496,7 @@ function rescueDetail(state, r, view) {
     ['장부', r.branchName],
     ['받는 곳', r.handoffName],
     ['경로', r.route.label + ' ' + (r.route.minutes > 0 ? '+' : '−') + Math.abs(r.route.minutes) + '분' + (r.route.helped ? ' · 동료 도움 −15분' : '')],
-    ['보상', '원정 +' + r.reward.xp + ' XP · ' + formatMoney(r.reward.coins) + (r.reward.keepsake ? ' · ' + r.reward.keepsake : '') + (r.solo ? '' : ' · ' + r.partner + ' 호감도')],
+    ['보상', '원정 +' + r.reward.xp + ' XP · ' + formatCompactMoney(r.reward.coins) + (r.reward.keepsake ? ' · ' + r.reward.keepsake : '') + (r.solo ? '' : ' · ' + r.partner + ' 호감도')],
   ];
   const button = r.accepted
     ? act('guild-rescue-drop', r.id, revision, '구조 의뢰 내려놓기', {className:'guild-btn', extra:' data-confirm="구조 의뢰를 내려놓을까요? 이 의뢰는 다시 붙지 않습니다."'})
@@ -518,7 +518,7 @@ function questDetail(item) {
     <span class="guild-ph">${h(q.reasonTag || '게시판 의뢰')}</span>
     <h3 class="guild-ptitle">${h(q.name)}</h3>
     <p class="guild-pnote">${h(q.description || '')}</p>
-    <dl class="guild-kv"><dt>의뢰인</dt><dd>${h(q.issuer || '')}</dd><dt>할 일</dt><dd>${h(q.objective || '')}</dd><dt>보수</dt><dd>${h(formatMoney(q.coins || 0))}</dd></dl>
+    <dl class="guild-kv"><dt>의뢰인</dt><dd>${h(q.issuer || '')}</dd><dt>할 일</dt><dd>${h(q.objective || '')}</dd><dt>보수</dt><dd>${renderMoney(q.coins || 0)}</dd></dl>
     <div class="guild-parch-foot">${renderButton({action:'open-panel', className:'ds-btn ds-btn--secondary ds-btn--md guild-btn',
       attrs:`data-id="field" data-field-tab="quests" data-quest-id="${h(q.id)}"`, contentHTML:'<span>의뢰 수첩에서 보기</span>'})}</div>
   </div>`;
@@ -533,8 +533,8 @@ function ledgerTab(state, view) {
       <div class="ds-btn-group guild-row" data-layout="equal">${act('guild-route-close', 'clear', revision, '행선지 지우기')}${act('guild-route-close', 'stamp', revision, '귀환 도장 받기', {className:'guild-btn is-primary', disabled:!route.reached})}</div>
       ${route.reached ? '' : '<p class="guild-help">행선지에 다녀오면 귀환 도장을 받을 수 있다.</p>'}`
     : `<div class="guild-form" data-guild-form-host>
-        <label><span>행선지</span><select data-guild-field="to">${view.destinations.map(entry => `<option value="${h(entry.id)}">${h(entry.name)}</option>`).join('')}</select></label>
-        <label><span>귀환 예정</span><select data-guild-field="due">${view.dueOptions.map(entry => `<option value="${h(entry.id)}">${h(entry.label)}</option>`).join('')}</select></label>
+        <label><span>행선지</span><select class="ds-select" data-guild-field="to">${view.destinations.map(entry => `<option value="${h(entry.id)}">${h(entry.name)}</option>`).join('')}</select></label>
+        <label><span>귀환 예정</span><select class="ds-select" data-guild-field="due">${view.dueOptions.map(entry => `<option value="${h(entry.id)}">${h(entry.label)}</option>`).join('')}</select></label>
         ${renderButton({action:'field-action', className:'ds-btn ds-btn--primary ds-btn--md guild-btn is-primary', attrs:`data-command="guild-route" data-id="" data-guild-form="true" data-revision="${h(revision)}"${state.pendingReply ? ' disabled' : ''}`, contentHTML:'<span>적고 떠나기</span>'})}
       </div>
       <p class="guild-help">적고 떠난 길에서 위기 철수하면 구조비가 절반이다. 길드가 어디로 찾으러 갈지 알기 때문이다. "안 적으면 아무도 찾으러 안 가요."</p>`;
@@ -545,7 +545,7 @@ function ledgerTab(state, view) {
   // 공략 수당: 새로 공략한 층의 수당을 이 창구에서 한꺼번에 받는다.
   const due = view.stipend;
   const stipend = due.floors.length
-    ? `<div class="guild-switch is-on"><span><b>받을 수당 · ${h(formatMoney(due.coins))}</b><small>${due.floors.length === 1 ? h(due.from) + '층' : h(due.from) + '~' + h(due.to) + '층 사이 ' + h(due.floors.length) + '개 층'}의 공략 기록 · 층이 높을수록, 구역 보스 층일수록 많다</small></span>${
+    ? `<div class="guild-switch is-on"><span><b>받을 수당 · ${renderMoney(due.coins)}</b><small>${due.floors.length === 1 ? h(due.from) + '층' : h(due.from) + '~' + h(due.to) + '층 사이 ' + h(due.floors.length) + '개 층'}의 공략 기록 · 층이 높을수록, 구역 보스 층일수록 많다</small></span>${
       act('guild-stipend', 'claim', revision, '수당 받기', {className:'guild-btn is-primary'})}</div>`
     : `<div class="guild-switch"><span><b>받을 수당 없음</b><small>층을 새로 공략하면 장부에 쌓인다 · 한 층에 한 번${due.paid ? ' · 지금까지 ' + h(due.paid) + '개 층분 수령' : ''}</small></span>${
       act('guild-stipend', 'claim', revision, '수당 받기', {disabled:true})}</div>`;
@@ -714,11 +714,11 @@ function draftForm(state, desk, assignment, article) {
     <div class="guild-parch-in">
       <span class="guild-ph">원고 · ${h(assignment.name)}</span>
       <p class="guild-memo"><b>취재 메모</b> ${named ? h(article.person) : '이름을 밝히지 말아 달라는 한 사람'} — "${h(article.say)}"${article.more ? ` "${h(article.more)}"` : ''}</p>
-      <fieldset class="guild-radio"><legend>각도</legend>${ANGLES.map((angle, index) => `<label><input type="radio" name="angle-${h(assignment.id)}" value="${h(angle.id)}" data-guild-field="angle"${index === 1 ? ' checked' : ''}> ${h(angle.label)}</label>`).join('')}</fieldset>
-      <label class="guild-title-field"><span>제목</span><input type="text" maxlength="${TITLE_MAX}" data-guild-field="title" placeholder="${h(assignment.name)}, ${named ? h(article.person) : '이름 없는 한 사람'}의 말" autocomplete="off"></label>
-      ${assignment.review ? `<fieldset class="guild-radio"><legend>검토 · 주연호가 고르게 한 문장</legend>${REVIEW_WORDINGS.map((row, index) => `<label><input type="radio" name="wording-${h(assignment.id)}" value="${h(row.id)}" data-guild-field="wording"${index === 1 ? ' checked' : ''}> ${h(row.label)} <small>${h(row.note)}</small></label>`).join('')}</fieldset>
+      <fieldset class="guild-radio"><legend>각도</legend>${ANGLES.map((angle, index) => `<label><input type="radio" class="ds-radio-native ds-radio--sm" name="angle-${h(assignment.id)}" value="${h(angle.id)}" data-guild-field="angle"${index === 1 ? ' checked' : ''}> ${h(angle.label)}</label>`).join('')}</fieldset>
+      <label class="guild-title-field"><span>제목</span><input type="text" class="ds-input ds-input--sm" maxlength="${TITLE_MAX}" data-guild-field="title" placeholder="${h(assignment.name)}, ${named ? h(article.person) : '이름 없는 한 사람'}의 말" autocomplete="off"></label>
+      ${assignment.review ? `<fieldset class="guild-radio"><legend>검토 · 주연호가 고르게 한 문장</legend>${REVIEW_WORDINGS.map((row, index) => `<label><input type="radio" class="ds-radio-native ds-radio--sm" name="wording-${h(assignment.id)}" value="${h(row.id)}" data-guild-field="wording"${index === 1 ? ' checked' : ''}> ${h(row.label)} <small>${h(row.note)}</small></label>`).join('')}</fieldset>
         <p class="guild-pnote">태사랑이 다녀와 전한다. "${consent === 'nod' ? '고개를 끄덕였어요.' : '좋다고 했어요.'}"</p>
-        ${consent === 'nod' ? `<label class="guild-title-field"><span>이름</span><select data-guild-field="anon"><option value="name">이름을 싣는다</option><option value="anon">이름을 뺀다</option></select></label>` : ''}` : ''}
+        ${consent === 'nod' ? `<label class="guild-title-field"><span>이름</span><select class="ds-select ds-select--sm" data-guild-field="anon"><option value="name">이름을 싣는다</option><option value="anon">이름을 뺀다</option></select></label>` : ''}` : ''}
       <div class="ds-btn-group guild-parch-foot" data-layout="equal">${act('guild-article-drop', assignment.id, revision, '메모 버리기')}${renderButton({action:'field-action', className:'ds-btn ds-btn--primary ds-btn--md guild-btn is-primary',
         attrs:`data-command="guild-article-submit" data-id="${h(assignment.id)}" data-guild-form="true" data-revision="${h(revision)}"${!desk.atBranch || state.pendingReply ? ' disabled' : ''}`,
         contentHTML:`<span>원고 넘기기${assignment.review ? ' · 15분' : ''}</span>`})}</div>

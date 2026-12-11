@@ -726,7 +726,7 @@ function renderCategoryBarHTML(items, activeCategory = 'all') {
     return `<button type="button" role="tab" class="${classes}" data-nc-cat="${h(cat.id)}" aria-selected="${active}" tabindex="${active ? 0 : -1}">` +
       `${hasUnread ? '<i class="ds-badge ds-badge--dot nc-cat-dot" aria-hidden="true"></i>' : ''}` +
       `<span class="ds-tab__label">${h(cat.label)}</span>` +
-      `<em class="ds-badge ds-badge--count nc-cat-count dossier-mono">${rows.length}</em>` +
+      `<em class="ds-badge ds-badge--count nc-cat-count dossier-mono" data-tone="${active ? 'accent' : 'neutral'}">${rows.length}</em>` +
       `</button>`;
   }).join('');
 }
@@ -738,7 +738,7 @@ export function noticeCenterBodyHTML(state, {category = 'all', query = '', highl
   return `<div class="ds-tabs ds-tabs--panel nc-cats" data-layout="scrollable" role="tablist" aria-label="안내 카테고리">${catBar}</div>` +
     `<div class="nc-search-bar">` +
       `${dsIcon('search', {size: 'xs'})}` +
-      `<input type="search" class="nc-search-input" data-nc-search value="${h(query)}" placeholder="인물명 · 아이템 · 키워드 검색" aria-label="안내 검색">` +
+      `<input type="search" class="ds-input ds-input--sm nc-search-input" data-nc-search value="${h(query)}" placeholder="인물명 · 아이템 · 키워드 검색" aria-label="안내 검색">` +
       `<span class="nc-count dossier-mono" data-nc-count>${count}건</span>` +
     `</div>` +
     `<div class="nc-scroll" data-nc-list>${listHTML}</div>`;

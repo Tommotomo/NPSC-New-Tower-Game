@@ -8,7 +8,7 @@
   --mp-t1:var(--d3-t1, #EFE6D6); --mp-t2:var(--d3-t2, #C9BBA5); --mp-t3:var(--d3-t3, #A69782);
   --mp-ln:var(--d3-ln, #6A5847); --mp-ls:var(--d3-ls, #3A2E25); --mp-g0:var(--d3-g0-rgb, 27,21,18);
   display:flex; align-items:stretch; flex:none; height:34px; box-sizing:border-box; margin:0 8px 0 4px;
-  border:1px solid var(--mp-ln); border-radius:0; background:rgba(var(--mp-g0),.55);
+  border:1px solid var(--mp-ln); border-radius:0; background:rgba(var(--mp-g0),.78);
   font-family:var(--d3-ui, inherit); color:var(--mp-t1);
 }
 #game .mp-box[data-open] { border-color:var(--mp-em); }

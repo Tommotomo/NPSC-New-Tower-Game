@@ -70,10 +70,8 @@ test('unified supply renewal renders Quest A without details accordion, fixed 4-
   assert.doesNotMatch(kitCss, /\.kit-bag-dock\.is-open\[data-cat-tone/);
   assert.doesNotMatch(kitCss, /\.kit-shop-inspector\[data-cat-tone/);
 
-  // 6) Pixel-art sprites in Supply window must strictly use 16px multiples
+  // 6) Pixel-art sprites in Supply window must strictly use 16px multiples (currency is text-only)
   const spriteRules = [
-    [kitCss, /\.money-part img\s*\{[^}]*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
-    [kitCss, /\.kit-shop-tile \.kit-price \.money-part img\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
     [kitCss, /\.kit-ico img\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
     [kitCss, /\.kit-ico \.kit-quest-marker\.is-emblem\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],
     [kitCss, /\.kit-ico \.kit-quest-marker\.is-check\s*\{\s*width:\s*(\d+)px;\s*height:\s*(\d+)px/],

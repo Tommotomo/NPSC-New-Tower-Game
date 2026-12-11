@@ -32,12 +32,13 @@ export function affinityPerkRoadmap(record, {travelling = false, alive = true} =
     const active = unlocked && travelling && alive;
     const stateLabel = active ? '활성' : unlocked ? (travelling && !alive ? '치료 필요' : '동행 시 활성') : '미해금';
     const stateClass = active ? 'is-active' : unlocked ? 'is-unlocked' : 'is-locked';
+    const stateTone = active ? 'success' : unlocked ? (travelling && !alive ? 'warning' : 'info') : 'neutral';
     const reqText = tier.romantic ? '확정 관계' : `${signed(tier.minScore)}점+`;
     return `<li class="affinity-roadmap-row ${stateClass}" data-perk-tier="${h(tier.id)}">
       <div class="affinity-roadmap-head">
         <b class="affinity-roadmap-stage">${h(tier.stage)}</b>
         <span class="affinity-roadmap-req dossier-mono">${h(reqText)}</span>
-        <span class="affinity-roadmap-state dossier-mono">${h(stateLabel)}</span>
+        <span class="ds-badge ds-badge--status affinity-roadmap-state dossier-mono" data-tone="${stateTone}">${h(stateLabel)}</span>
       </div>
       <p class="affinity-roadmap-desc">${h(tier.summary)}</p>
     </li>`;

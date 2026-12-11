@@ -10,30 +10,30 @@ export function scheduleActionMetadata(option) {
   if (event.branch==='wait') return {category:'대기',minutes,effects:['다음 시작까지 시간 진행','참여·보상은 이후 선택']};
   const intel=event.intelFloor?event.intelFloor+'층 단서':'원정 단서';
   if (event.id==='bellgate-night-hearth') return event.branch==='supply'
-    ? {category:'보급',minutes,effects:['HP 최대 4 회복','환경 피로 해소','동화 +3닢']}
+    ? {category:'보급',minutes,effects:['HP 최대 4 회복','환경 피로 해소','+동 3']}
     : event.branch==='news'?{category:'정보',minutes,effects:[intel,'집중 +1 준비']}:null;
   if (event.id==='sailport-dispatch-boat') return event.branch==='supply'
-    ? {category:'보급',minutes,effects:['보리 건빵 1개','동화 +4닢']}
+    ? {category:'보급',minutes,effects:['보리 건빵 1개','+동 4']}
     : event.branch==='news'?{category:'정보',minutes,effects:[intel,'집중 +1 준비','MP 최대 4 회복']}:null;
   if (/^tower(?:8[1-9]|90)-sundial-noon$/u.test(event.id) && ['noon','survey'].includes(event.branch)) {
-    return {category:'조사',minutes,effects:['해시계 증거 확보','집중 +1 준비','MP 최대 4 회복','동화 +6닢','기본 +60 XP']};
+    return {category:'조사',minutes,effects:['해시계 증거 확보','집중 +1 준비','MP 최대 4 회복','+동 6','기본 +60 XP']};
   }
   return null;
 }
 
 function scheduleBenefits(schedule) {
   if (schedule.id==='bellgate-night-hearth') return [
-    '생활 · HP 최대 4 회복 · 환경 피로 해소 · 동화 +3닢',
+    '생활 · HP 최대 4 회복 · 환경 피로 해소 · +동 3',
     '소식 · 원정 단서 · 집중 +1 준비',
     '각 15분 · 회차당 하나 선택',
   ];
   if (schedule.id==='sailport-dispatch-boat') return [
-    '보급 · 보리 건빵 1개 · 동화 +4닢',
+    '보급 · 보리 건빵 1개 · +동 4',
     '정보 · 원정 단서 · 집중 +1 준비 · MP 최대 4 회복',
     '각 15분 · 회차당 하나 선택',
   ];
   if (schedule.floor) return [
-    '해시계 증거 · 집중 +1 준비 · MP 최대 4 회복 · 동화 +6닢 · 기본 +60 XP',
+    '해시계 증거 · 집중 +1 준비 · MP 최대 4 회복 · +동 6 · 기본 +60 XP',
     '정오 15분 · 시간 밖 잔흔 조사 45분 · 층마다 한 번',
   ];
   return [];

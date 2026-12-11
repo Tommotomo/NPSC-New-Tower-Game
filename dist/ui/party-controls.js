@@ -88,7 +88,7 @@ export function startPartyControls(player) {
     ${quickStartCards(player.name, choice)}
     ${picker({playerName:player.name, choice, customName:player.partyCustom || (choice===custom ? player.firstMeeting || '' : ''),start:true})}
     <div class="party-start-preview" data-party-preview aria-live="polite">${companionPreviewMarkup(previewChoice, player.name)}</div>
-    <label class="party-follow"><input type="checkbox" name="travelTogether"${choice ? '' : ' disabled'}${choice && player.travelTogether ? ' checked' : ''}>처음부터 함께 이동 · 등반자 포함 최대 ${MAX_PARTY_SIZE}명</label>
+    <label class="party-follow"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" name="travelTogether"${choice ? '' : ' disabled'}${choice && player.travelTogether ? ' checked' : ''}>처음부터 함께 이동 · 등반자 포함 최대 ${MAX_PARTY_SIZE}명</label>
     </fieldset>`;
 }
 

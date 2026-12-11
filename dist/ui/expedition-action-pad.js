@@ -6,6 +6,7 @@ import {combatEngaged} from '../game/combat-rules.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
 import {jobGlyph} from './job-marks.js';
 import {escapeHTML as h, icon, dsIcon, renderButton} from './shared.js';
+import {formatCompactMoney} from './money.js';
 import {combatDirectiveChoices,selectedCombatDirective,usesLegacyCombatRules} from '../game/combat-rules.js';
 import {enemyCombatTrait} from '../game/combat-traits.js';
 import {inNpcRoom} from '../game/tower-npc.js';
@@ -317,7 +318,7 @@ export function expeditionActionPad(state, choices, action) {
       const crisis = Boolean(combatTactic.crisis);
       if (crisis) crisisRetreat = true;
       const retreatMeta = crisis
-        ? `0층 문턱도시로 구조 철수 · ${state.tower.clearedFloors.includes(combatTactic.floor)?'격퇴 보상 유지':'적 HP 초기화'}${combatTactic.coinLoss > 0 ? ` · 구조비 −${combatTactic.coinLoss}닢` : ''}${combatTactic.recoveryHp > 0 ? ` · 응급 HP +${combatTactic.recoveryHp}` : ''}`
+        ? `0층 문턱도시로 구조 철수 · ${state.tower.clearedFloors.includes(combatTactic.floor)?'격퇴 보상 유지':'적 HP 초기화'}${combatTactic.coinLoss > 0 ? ` · 구조비 −${formatCompactMoney(combatTactic.coinLoss)}` : ''}${combatTactic.recoveryHp > 0 ? ` · 응급 HP +${combatTactic.recoveryHp}` : ''}`
         : `전투 이탈 → 0층 문턱도시 귀환${Number.isInteger(combatTactic.recoveredHp) ? ` (적 HP 회복 → ${combatTactic.recoveredHp})` : ''}`;
       const contentHTML = `<span class="expedition-tactic-head">
           <span class="expedition-tactic-title">${EXTRA_ICONS.retreat}<strong>긴급 철수</strong></span>
@@ -381,7 +382,7 @@ export function expeditionActionPad(state, choices, action) {
 
   const victoryBonus = target ? combatVictoryBonus(target.floor) : null;
   const victoryBonusNote = victoryBonus && (victoryBonus.xp > 0 || victoryBonus.coins > 0)
-    ? `격퇴 보너스 +${victoryBonus.xp} XP · +${victoryBonus.coins}닢`
+    ? `격퇴 보너스 +${victoryBonus.xp} XP · +${formatCompactMoney(victoryBonus.coins)}`
     : '';
   // 어느 공격으로도 이번 라운드에 쓰러지는 적이면 결과가 같은 카드 세 장을 나란히 두지 않는다.
   // 가장 강한 공격 하나를 앞에 두고, 나머지는 접어서 그대로 고를 수 있게 남긴다.

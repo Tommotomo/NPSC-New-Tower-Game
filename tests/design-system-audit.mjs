@@ -5,6 +5,7 @@ import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {ICON_CATEGORIES, ICON_NAMES, sceneIcons, SOLID_ICON_NAMES} from '../dist/ui/scene/icons.mjs';
 import * as shared from '../dist/ui/shared.js';
+import * as money from '../dist/ui/money.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const uiDir = join(root, 'dist', 'ui');
@@ -13,14 +14,18 @@ const dsDir = join(uiDir, 'ds');
 const stripCssComments = css => css.replace(/\/\*[\s\S]*?\*\//gu, '');
 
 /**
- * Legacy Baseline Ratchet Ceilings (Phase 1 snapshot from docs/UI-AUDIT.md).
- * Any NEW violation above these ceilings fails `npm test` immediately.
- * As Phase 2 migrates existing screens to dist/ui/ds/, lower each ceiling until locked at 0.
+ * Design System Enforcement Locks (Phase 2 Batch 5 — Zero-Lock).
+ * - UI inline <svg> violations: LOCKED AT 0 (every non-icon SVG must declare data-ds-svg="artwork|chart|brand|defs").
+ * - Non-standard tablist violations: LOCKED AT 0 (every role="tablist" must use .ds-tabs or data-ds-tabs="...").
+ * - Annotated permanent artwork/chart/brand/defs SVGs: bounded at 19.
+ * - Legacy theme/artwork CSS raw hex ceiling: ratcheted down to 2123 (isolated original/rpg themes & D-3 palette definitions).
  */
-const BASELINE_MAX = Object.freeze({
-  legacyInlineSvg: 19,
-  legacyCssRawHex: 2166,
-  legacyNonStandardTablists: 0,
+const ALLOWED_SVG_ROLES = new Set(['artwork', 'chart', 'brand', 'defs']);
+const ENFORCEMENT_LOCKS = Object.freeze({
+  untaggedInlineUiSvg: 0,
+  nonStandardTablists: 0,
+  annotatedNonIconSvgMax: 19,
+  legacyCssRawHexMax: 2123,
 });
 
 test('dist/ui/ds/ forbids raw #hex literals, !important overrides, and banned system fonts', () => {
@@ -71,6 +76,10 @@ test('dist/ui/ds/ forbids raw #hex literals, !important overrides, and banned sy
   for (const match of guideCss.matchAll(/(?:--[\w-]+|font-family|font)\s*:\s*([^;{}]+)/gu)) {
     assert.ok(!bannedFonts.test(match[1]), `dist/ui/design-guide.css contains banned font: ${match[0]}`);
   }
+
+  // 8. scene/design-system.css must not re-enable non-scaling-stroke on .scene-icon (causes uneven icon stroke weights)
+  const sceneDsCss = stripCssComments(readFileSync(join(uiDir, 'scene', 'design-system.css'), 'utf8'));
+  assert.doesNotMatch(sceneDsCss, /vector-effect\s*:\s*non-scaling-stroke/iu, 'scene/design-system.css must not use non-scaling-stroke (diverges from LAICON proportional 1.75 stroke)');
 });
 
 test('icons.mjs enforces LAICON 24x24 viewBox, unified stroke-width 1.75, and solid allowlist', () => {
@@ -119,16 +128,53 @@ test('icons.mjs enforces LAICON 24x24 viewBox, unified stroke-width 1.75, and so
   assert.equal(categorized.size, ICON_NAMES.length, 'Every icon in icons.mjs must be listed in ICON_CATEGORIES');
 });
 
-test('shared.js re-exports DS primitives with enforced button group sizing, tab auto-layout, and XSS escaping', () => {
+test('shared.js re-exports DS primitives with enforced button group sizing, tab auto-layout, custom form controls, and XSS escaping', () => {
   const expectedExports = [
-    'dsBadge', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsChip', 'dsChipGroup',
-    'dsCurrency', 'dsEmpty', 'dsEntity', 'dsField', 'dsIcon', 'dsKv',
-    'dsListRow', 'dsMetric', 'dsModal', 'dsSetActiveTab', 'dsSigil',
-    'dsSkeleton', 'dsTabs', 'dsTabsKeydown', 'dsThumb',
+    'dsBadge', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
+    'dsCurrency', 'dsDropdown', 'dsDropdownKeydown', 'dsEmpty', 'dsEntity', 'dsField', 'dsIcon',
+    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsRadio', 'dsRadioGroup', 'dsSelect',
+    'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsSwitch', 'dsTabs', 'dsTabsKeydown',
+    'dsThumb', 'dsToggleDropdown',
   ];
   for (const fn of expectedExports) {
     assert.equal(typeof shared[fn], 'function', `shared.js must export ${fn}()`);
   }
+
+  // Custom form primitives: Checkbox, RadioGroup, Switch, Select, Dropdown
+  const chk = shared.dsCheckbox({id: 'c1', label: '<b>반복</b>', checked: true, indeterminate: true, size: 'sm'});
+  assert.match(chk, /class="ds-checkbox ds-checkbox--sm"/u);
+  assert.match(chk, /data-indeterminate="true"/u);
+  assert.match(chk, /&lt;b&gt;반복&lt;\/b&gt;/u);
+
+  const rg = shared.dsRadioGroup({
+    name: 'mode',
+    legend: '각도',
+    layout: 'inline',
+    value: 'b',
+    options: [{value: 'a', label: 'A'}, {value: 'b', label: 'B'}],
+  });
+  assert.match(rg, /role="radiogroup"/u);
+  assert.match(rg, /ds-radio-group--inline/u);
+  assert.match(rg, /value="b"[^>]*checked/u);
+
+  const sw = shared.dsSwitch({id: 'sw1', label: '효과음', checked: true});
+  assert.match(sw, /role="switch"/u);
+  assert.match(sw, /class="ds-switch"/u);
+
+  const sel = shared.dsSelect({size: 'sm', ariaLabel: '정렬', value: 'name', options: [{value: 'name', label: '이름순'}]});
+  assert.match(sel, /class="ds-select ds-select--sm"/u);
+  assert.match(sel, /<option value="name" selected>이름순<\/option>/u);
+
+  const dd = shared.dsDropdown({
+    id: 'dd1',
+    label: '정렬',
+    value: 'a',
+    open: true,
+    options: [{value: 'a', label: '분류순', icon: 'list-details'}, {value: 'b', label: '이름순'}],
+  });
+  assert.match(dd, /data-ds-dropdown/u);
+  assert.match(dd, /role="listbox"/u);
+  assert.match(dd, /role="option"[^>]*aria-selected="true"/u);
 
   // Button group forces uniform size across adjacent buttons
   const group = shared.dsButtonGroup({
@@ -172,6 +218,18 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   // Metric marks <= 25% HP as is-low
   assert.match(shared.dsMetric({label: 'HP', value: 20, max: 100, tone: 'hp'}), /class="ds-metric is-low"/u);
   assert.doesNotMatch(shared.dsMetric({label: 'HP', value: 80, max: 100, tone: 'hp'}), /is-low/u);
+
+  // Unified text-only unit-colored currency (0 coin images, 0 coin SVGs)
+  const renderedWallet = money.renderMoney(1850, {all: true});
+  assert.doesNotMatch(renderedWallet, /<img\b|<svg\b/iu, 'renderMoney must be text-only without coin images');
+  assert.match(renderedWallet, /data-unit="gold"[^>]*><span class="ds-currency__label money-name"[^>]*>금<\/span><b>0<\/b>/u);
+  assert.match(renderedWallet, /data-unit="silver"[^>]*><span class="ds-currency__label money-name"[^>]*>은<\/span><b>18<\/b>/u);
+  assert.match(renderedWallet, /data-unit="copper"[^>]*><span class="ds-currency__label money-name"[^>]*>동<\/span><b>50<\/b>/u);
+  assert.equal(money.formatCompactMoney(250), '은 2 · 동 50');
+  assert.equal(money.formatCompactMoney(4), '동 4');
+  const dsCur = shared.dsCurrency({gold: 0, silver: 18, copper: 50});
+  assert.doesNotMatch(dsCur, /<img\b|<svg\b/iu, 'dsCurrency must be text-only without coin icons');
+  assert.match(dsCur, /data-unit="silver"/u);
 });
 
 test('HTML entrypoints wire dist/ui/ds/tokens.css and components.css safely', () => {
@@ -184,40 +242,74 @@ test('HTML entrypoints wire dist/ui/ds/tokens.css and components.css safely', ()
   }
 });
 
-test('legacy codebase respects Baseline ratchet ceilings (blocks any NEW design system violations)', () => {
+test('all feature UI screens respect zero-locked DS enforcement (0 UI inline SVGs, 0 non-standard tablists, balanced CSS)', () => {
   const jsFiles = readdirSync(uiDir)
     .filter(f => /\.(js|mjs)$/u.test(f) && f !== 'shared.js' && f !== 'design-guide.js')
     .sort();
 
-  let legacyInlineSvg = 0;
-  let legacyNonStandardTablists = 0;
+  const untaggedSvgs = [];
+  const invalidRoleSvgs = [];
+  let annotatedSvgCount = 0;
+  const badTablists = [];
+
   for (const file of jsFiles) {
     const src = readFileSync(join(uiDir, file), 'utf8');
-    legacyInlineSvg += (src.match(/<svg\b/giu) || []).length;
-    for (const line of src.split(/\r?\n/u)) {
-      if (/role=["']tablist["']/u.test(line) && !/(?:ds-tabs|data-ds-tabs=|scene-tabs)/u.test(line)) {
-        legacyNonStandardTablists += 1;
+    for (const match of src.matchAll(/<svg\b[^>]*>/giu)) {
+      const tag = match[0];
+      const roleMatch = tag.match(/\bdata-ds-svg=["']([^"']+)["']/u);
+      if (!roleMatch) {
+        untaggedSvgs.push(`${file}: ${tag.slice(0, 80)}`);
+      } else if (!ALLOWED_SVG_ROLES.has(roleMatch[1])) {
+        invalidRoleSvgs.push(`${file}: data-ds-svg="${roleMatch[1]}"`);
+      } else {
+        annotatedSvgCount += 1;
       }
     }
+    const lines = src.split(/\r?\n/u);
+    lines.forEach((line, idx) => {
+      if (/role=["']tablist["']/u.test(line) && !/(?:ds-tabs|data-ds-tabs=)/u.test(line)) {
+        badTablists.push(`${file}:${idx + 1}`);
+      }
+    });
   }
 
   const cssFiles = readdirSync(uiDir).filter(f => f.endsWith('.css')).sort();
   let legacyCssRawHex = 0;
+  const unbalancedCss = [];
   for (const file of cssFiles) {
     const cleaned = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
     legacyCssRawHex += (cleaned.match(/#[0-9a-fA-F]{3,8}\b/gu) || []).length;
+    const opens = (cleaned.match(/\{/gu) || []).length;
+    const closes = (cleaned.match(/\}/gu) || []).length;
+    if (opens !== closes) unbalancedCss.push(`${file} (${opens}/{ vs ${closes}/})`);
   }
 
-  assert.ok(
-    legacyInlineSvg <= BASELINE_MAX.legacyInlineSvg,
-    `Inline <svg> count (${legacyInlineSvg}) exceeded baseline ceiling (${BASELINE_MAX.legacyInlineSvg}). Register icons in dist/ui/scene/icons.mjs and use dsIcon().`
+  assert.equal(
+    untaggedSvgs.length,
+    ENFORCEMENT_LOCKS.untaggedInlineUiSvg,
+    `Untagged inline UI <svg> forbidden (found ${untaggedSvgs.length}): ${untaggedSvgs.join('; ')}. Use dsIcon()/sigil() or tag permanent non-icon SVGs with data-ds-svg="artwork|chart|brand|defs".`
+  );
+  assert.deepEqual(
+    invalidRoleSvgs,
+    [],
+    `Invalid data-ds-svg roles (allowed: artwork, chart, brand, defs): ${invalidRoleSvgs.join(', ')}`
   );
   assert.ok(
-    legacyNonStandardTablists <= BASELINE_MAX.legacyNonStandardTablists,
-    `Non-standard tablist count (${legacyNonStandardTablists}) exceeded baseline ceiling (${BASELINE_MAX.legacyNonStandardTablists}). Use dsTabs() / .ds-tabs.`
+    annotatedSvgCount <= ENFORCEMENT_LOCKS.annotatedNonIconSvgMax,
+    `Annotated non-icon <svg> count (${annotatedSvgCount}) exceeded ceiling (${ENFORCEMENT_LOCKS.annotatedNonIconSvgMax}).`
+  );
+  assert.equal(
+    badTablists.length,
+    ENFORCEMENT_LOCKS.nonStandardTablists,
+    `Non-standard role="tablist" forbidden (found ${badTablists.length}): ${badTablists.join(', ')}. Use dsTabs() / .ds-tabs / data-ds-tabs="panel".`
+  );
+  assert.deepEqual(
+    unbalancedCss,
+    [],
+    `Every stylesheet under dist/ui/ must have balanced braces: ${unbalancedCss.join(', ')}`
   );
   assert.ok(
-    legacyCssRawHex <= BASELINE_MAX.legacyCssRawHex,
-    `Legacy CSS raw hex count (${legacyCssRawHex}) exceeded baseline ceiling (${BASELINE_MAX.legacyCssRawHex}). Use --ds-* semantic tokens.`
+    legacyCssRawHex <= ENFORCEMENT_LOCKS.legacyCssRawHexMax,
+    `Legacy CSS raw hex count (${legacyCssRawHex}) exceeded ceiling (${ENFORCEMENT_LOCKS.legacyCssRawHexMax}). Use --ds-* semantic tokens.`
   );
 });

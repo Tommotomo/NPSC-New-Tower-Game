@@ -43,7 +43,7 @@ export function modelSettingsForm(preview=false) {
     </fieldset>
     <p class="model-settings-message" data-model-status role="status" aria-live="polite"></p>
     <p class="model-settings-message" data-model-error role="alert" hidden></p>
-    <div class="settings-actions">${formButton('설정 다시 불러오기','reload','hidden')}</div>
+    <div class="ds-btn-group settings-actions" data-layout="hug">${formButton('설정 다시 불러오기','reload','hidden')}</div>
   </form>
   <form class="model-settings-form model-instructions" aria-label="롤플레이 지침" autocomplete="off">
     <fieldset class="model-settings-fields" disabled>

@@ -30,8 +30,9 @@
 }
 .settings-card h3 {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 800;
+  font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif));
+  font-size: 14px;
+  font-weight: 600;
   color: var(--ink-primary, var(--field-ink));
 }
 .game-settings p, .game-settings ul { margin: 0; }

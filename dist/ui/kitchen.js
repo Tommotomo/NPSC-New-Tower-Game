@@ -2,6 +2,7 @@
 // [왼쪽: 클릭 가능한 부엌 맵(552×336) · 화덕 현황 바 · 식사 효과 1줄 | 오른쪽: 양피지 집중 카드 · 3 서브탭(요리하기 · 식탁 · 장보기)]
 // 픽셀 규칙: 원본 36px 아이콘은 36px(.x1) · 72px(.x2)로만 쓴다. 글줄 높이는 정수 px로 둔다(yard.css 주방 절).
 import {escapeHTML as h} from './shared.js';
+import {formatCompactMoney,renderMoney} from './money.js';
 import {
   KITCHEN_CONTINENTS,KITCHEN_KINDS,MEAL_BUFFS,QUALITY_MULT,QUALITY_STARS,
   kitchenIconPath,kitchenTasteLabel,pantryById,regionPantryById,
@@ -118,7 +119,7 @@ function stoveStrip(state,stoves,block) {
       <h3 class="yard-head">화덕 현황 ${chip(used+' / '+stoves.length+'칸')}</h3>
       <span class="yard-status-gap"></span>
       ${ready>0 ? `<button type="button" class="cat-btn is-mini is-primary" data-act="kitchen-take-all"${off}><span>모두 꺼내기 (${ready})</span></button>` : ''}
-      ${up ? `<button type="button" class="cat-btn is-mini" data-act="kitchen-stove"${off || (coins<up.cost ? ' disabled title="동화가 모자라."' : '')} title="화덕 ${up.next}칸으로 늘린다"><span>+ 화덕 늘리기 · ${up.cost}닢</span></button>` : ''}
+      ${up ? `<button type="button" class="cat-btn is-mini" data-act="kitchen-stove"${off || (coins<up.cost ? ' disabled title="동화가 모자라."' : '')} title="화덕 ${up.next}칸으로 늘린다"><span>+ 화덕 늘리기 · ${h(formatCompactMoney(up.cost))}</span></button>` : ''}
     </div>
     <div class="kx-stove-grid" data-cols="${stoves.length>=3 ? 3 : 2}">${cards}</div>
   </section>`;
@@ -160,9 +161,9 @@ function cookHero(state,row,qty,freeStove,block,local) {
         <div class="kx-hero-pic is-locked">${px(dish.icon,72)}</div>
         <div class="kx-hero-info">
           <div class="kx-hero-title"><strong>${h(dish.name)}</strong><span class="yard-kind" data-kind="gear">${h(kind.label)} · 미습득</span></div>
-          <p class="kx-hero-line"><em>배우는 곳</em> ${h(book ? book.continent+' · '+book.city+'에서 「'+book.name+'」('+book.price+'닢) 구매' : '아직 배울 곳을 모른다')}</p>
+          <p class="kx-hero-line"><em>배우는 곳</em> ${h(book ? book.continent+' · '+book.city+'에서 「'+book.name+'」('+formatCompactMoney(book.price)+') 구매' : '아직 배울 곳을 모른다')}</p>
           <p class="kx-hero-line"><em>예상 효과</em> ${h([dishEffect(state,dish,1),buff && buff.label+' ('+manaRecoveryDescription(state,buff.text)+')'].filter(Boolean).join(' · ') || '—')}</p>
-          ${here ? `<div class="kx-hero-inline-act"><button type="button" class="cat-btn is-primary is-mini" data-act="kitchen-book" data-id="${h(book.region)}"${off || (coins>=book.price ? '' : ' disabled title="동화가 모자라."')}><span>지금 여기서 요리책 사기 · ${book.price}닢</span></button></div>`
+          ${here ? `<div class="kx-hero-inline-act"><button type="button" class="cat-btn is-primary is-mini" data-act="kitchen-book" data-id="${h(book.region)}"${off || (coins>=book.price ? '' : ' disabled title="동화가 모자라."')}><span>지금 여기서 요리책 사기 · ${h(formatCompactMoney(book.price))}</span></button></div>`
             : `<p class="kx-hero-note">${h(book ? book.city+'에 머물 때 주방 장보기에서 살 수 있다.' : '')}</p>`}
         </div>
       </div>
@@ -177,7 +178,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
     const canBuy=!n.ok && n.buyItem && n.deficit>0 && !block;
     const cost=n.buyItem ? n.buyItem.price*n.deficit : 0;
     const buyBtn=canBuy
-      ? `<button type="button" class="kx-need-buy" data-act="kitchen-buy" data-id="${h(n.buyItem.id)}" data-count="${n.deficit}"${coins<cost ? ' disabled title="동화가 모자라."' : ''}>+${n.deficit} 사기 (${cost}닢)</button>`
+      ? `<button type="button" class="kx-need-buy" data-act="kitchen-buy" data-id="${h(n.buyItem.id)}" data-count="${n.deficit}"${coins<cost ? ' disabled title="동화가 모자라."' : ''}>+${n.deficit} 사기 (${h(formatCompactMoney(cost))})</button>`
       : '';
     return `<span class="kx-need" data-ok="${n.ok}"><span>${n.ok ? '✓' : '✕'} ${h(n.label)} ${n.owned}/${n.qty}</span>${buyBtn}</span>`;
   }).join('');
@@ -210,7 +211,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
         <button type="button" data-act="kitchen-qty" data-id="1"${qty>=kitchenMaxServings(state) ? ' disabled' : ''} aria-label="한 인분 늘리기">+</button>
       </span>
       <span class="yard-status-gap"></span>
-      ${quickBuyCost>0 && !block ? `<button type="button" class="cat-btn is-mini" data-act="kitchen-buy-missing" data-id="${h(dish.id)}" data-count="${qty}"${coins<quickBuyCost ? ' disabled title="동화가 모자라."' : ''}><span>부족 재료 한 번에 사기 · ${quickBuyCost}닢</span></button>` : ''}
+      ${quickBuyCost>0 && !block ? `<button type="button" class="cat-btn is-mini" data-act="kitchen-buy-missing" data-id="${h(dish.id)}" data-count="${qty}"${coins<quickBuyCost ? ' disabled title="동화가 모자라."' : ''}><span>부족 재료 한 번에 사기 · ${h(formatCompactMoney(quickBuyCost))}</span></button>` : ''}
       <button type="button" class="cat-btn is-primary" data-act="kitchen-cook" data-id="${h(dish.id)}" data-count="${qty}"${cookLock ? ` disabled title="${h(cookLock)}"` : ''}><span>${h(cookLabel)}</span></button>
     </div>
   </section>`;
@@ -264,14 +265,14 @@ function pantryHero(state,local,block) {
   const bookBox=book
     ? `<div class="kx-hero-book">
         <span class="kx-book-name"><strong>${h(book.name)}</strong><small>${h(local.name)} 향토 요리 ${book.dishes}가지가 수첩에 바로 적힌다</small></span>
-        ${local.bought ? chip('소장 중','ok') : `<button type="button" class="cat-btn is-primary is-mini" data-act="kitchen-book" data-id="${h(book.region)}"${off || (coins>=book.price ? '' : ' disabled title="동화가 모자라."')}><span>요리책 사기 · ${book.price}닢</span></button>`}
+        ${local.bought ? chip('소장 중','ok') : `<button type="button" class="cat-btn is-primary is-mini" data-act="kitchen-book" data-id="${h(book.region)}"${off || (coins>=book.price ? '' : ' disabled title="동화가 모자라."')}><span>요리책 사기 · ${h(formatCompactMoney(book.price))}</span></button>`}
       </div>`
     : `<p class="kx-hero-note">0층과 모든 도시에서 기본 식재 11종을 살 수 있다. 다른 도시에 머물면 그 도시의 향토 요리책과 지역 식재가 여기 열린다.</p>`;
   return `<section class="yard-bench kx-hero" aria-label="장터 특산">
     <div class="kx-hero-title">
       <strong>${h(placeName)} 장터</strong>
       <span class="yard-status-gap"></span>
-      <span class="kx-hero-meta dossier-mono">동화 ${coins}닢</span>
+      <span class="kx-hero-meta">${renderMoney(coins,{all:true})}</span>
     </div>
     ${bookBox}
   </section>`;
@@ -288,7 +289,7 @@ function recipeRow(state,row,selected) {
       <span class="kx-row-ico">${px(dish.icon,36)}</span>
       <span class="kx-row-body">
         <span class="kx-row-top"><b>${h(dish.name)}</b><span class="kx-row-tag">${h(kind.label)}</span></span>
-        <small>${h(book ? book.continent+' · '+book.city+' ('+book.price+'닢)' : '미습득 향토 요리')}</small>
+        <small>${h(book ? book.continent+' · '+book.city+' ('+formatCompactMoney(book.price)+')' : '미습득 향토 요리')}</small>
       </span>
       <span class="kx-row-state is-lock">미습득</span>
     </button></li>`;
@@ -297,7 +298,7 @@ function recipeRow(state,row,selected) {
   const stateTag=row.ok
     ? `<span class="kx-row-state is-ok">조리 가능${row.quality>1 ? ' '+stars(row.quality) : ''}</span>`
     : quickBuyCost>0
-      ? `<span class="kx-row-state is-buy">장보기 ${quickBuyCost}닢</span>`
+      ? `<span class="kx-row-state is-buy">장보기 ${h(formatCompactMoney(quickBuyCost))}</span>`
       : `<span class="kx-row-state is-short">재료 부족</span>`;
   return `<li class="kx-list-item"><button type="button" class="kx-row${selected ? ' is-selected' : ''}" data-act="kitchen-pick" data-id="${h(dish.id)}" aria-pressed="${selected}">
     <span class="kx-row-ico">${px(dish.icon,36)}</span>
@@ -325,9 +326,11 @@ function pantryRow(item,owned,coins,off) {
   const can=n=>coins>=item.price*n;
   return `<li class="kx-pantry-row">
     <span class="kx-cardico">${px(item.icon,36)}</span>
-    <span class="kx-pantry-name"><b>${h(item.name)}</b><small>${item.price}닢 · 보유 ${owned}</small></span>
-    <button type="button" class="cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="1"${off || (can(1) ? '' : ' disabled title="동화가 모자라."')}><span>1개</span></button>
-    <button type="button" class="cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="5"${off || (can(5) ? '' : ' disabled title="동화가 모자라."')}><span>5개</span></button>
+    <span class="kx-pantry-name"><b>${h(item.name)}</b><small>${renderMoney(item.price)} · 보유 ${owned}</small></span>
+    <span class="ds-btn-group" data-layout="hug">
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="1"${off || (can(1) ? '' : ' disabled title="동화가 모자라."')}><span>1개</span></button>
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="5"${off || (can(5) ? '' : ' disabled title="동화가 모자라."')}><span>5개</span></button>
+    </span>
   </li>`;
 }
 
@@ -395,14 +398,14 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
     ['ready','만들 수 있음 '+readyAll.length],
     ['known','보유 수첩 '+knownAll.length],
     ['learn','미습득 도감 '+learnAll.length],
-  ].map(([id,label])=>`<button type="button" data-act="kitchen-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
+  ].map(([id,label])=>`<button type="button" class="ds-chip" data-act="kitchen-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
 
   const contSelect=showCont
-    ? `<select class="kx-select" data-kitchen-cont aria-label="대륙 고르기">
+    ? `<select class="ds-select ds-select--sm kx-select" data-kitchen-cont aria-label="대륙 고르기">
         ${[CONT_ALL,...KITCHEN_CONTINENTS].map(c=>`<option value="${h(c)}"${c===contId ? ' selected' : ''}>대륙: ${h(c)}</option>`).join('')}
       </select>`
     : '';
-  const kindSelect=`<select class="kx-select" data-kitchen-kind aria-label="갈래 고르기">
+  const kindSelect=`<select class="ds-select ds-select--sm kx-select" data-kitchen-kind aria-label="갈래 고르기">
       <option value="all"${kindId==='all' ? ' selected' : ''}>갈래: 전체</option>
       ${KITCHEN_KINDS.map(k=>`<option value="${h(k.id)}"${k.id===kindId ? ' selected' : ''}>${h(k.label)}</option>`).join('')}
     </select>`;
@@ -416,7 +419,7 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
       : `<p class="yard-empty">${filterId==='ready' ? '지금 재료로 만들 수 있는 요리가 없다. 보유 수첩에서 부족한 기본 식재를 바로 사거나 텃밭 · 목장에서 재료를 모은다.' : filterId==='learn' ? '이 조건에는 더 배울 요리가 없다.' : '조건에 맞는 요리가 없다.'}</p>`}`;
 
   return `<div class="yard-room yard-kitchen kx-root">
-    <div class="yard-status">${chip('요리 수첩 '+knownAll.length+' / '+all.length)}${chip('요리책 '+kitchenBooks(state).length)}${chip('화덕 '+used+' / '+stoves.length)}${mealChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${local ? h(local.name)+' · ' : ''}동화 <b>${state.field?.coins ?? 0}</b>닢</span></div>
+    <div class="yard-status">${chip('요리 수첩 '+knownAll.length+' / '+all.length)}${chip('요리책 '+kitchenBooks(state).length)}${chip('화덕 '+used+' / '+stoves.length)}${mealChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${local ? h(local.name)+' · ' : ''}${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
     <div class="yard-pane is-pet-layout is-kitchen-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
       <div class="yard-pet-left">
@@ -428,8 +431,8 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel" aria-label="주방 작업">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="주방 메뉴">
-            <button type="button" tabindex="${subId==='cook' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}">요리하기 (${readyAll.length})</button>
-            <button type="button" tabindex="${subId==='table' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}">식탁 (${tableTotal})</button>
+            <button type="button" tabindex="${subId==='cook' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}">요리하기<span class="ds-badge ds-badge--count">${readyAll.length}</span></button>
+            <button type="button" tabindex="${subId==='table' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}">식탁<span class="ds-badge ds-badge--count">${tableTotal}</span></button>
             <button type="button" tabindex="${subId==='pantry' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="pantry" aria-selected="${subId==='pantry'}">장보기${hasNewBook ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="새 요리책 있음"></span>' : ''}</button>
           </div>
           <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="요리하기"${subId==='cook' ? '' : ' hidden'}>${cookBody}</div>

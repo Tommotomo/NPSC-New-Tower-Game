@@ -69,7 +69,7 @@ test('까마귀 발송 수량을 편집하면 매입가와 남은 선택지가 �
   const event={target:{matches:()=>true,closest:()=>group}};
   updateCargoSelection(event);
   assert.equal(inputs[3].disabled,true);
-  assert.equal(output.textContent,'3종 선택 · 매입가 18닢');
+  assert.equal(output.textContent,'3종 선택 · 매입가 동 18');
   inputs[1].value='0';
   updateCargoSelection(event);
   assert.equal(inputs[3].disabled,false);

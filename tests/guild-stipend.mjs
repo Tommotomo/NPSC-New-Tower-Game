@@ -86,9 +86,9 @@ test('공략 수당: 잘못된 장부는 저장 검사에서 걸린다', () => {
 test('공략 수당: 장부 갈피 맨 위에 받을 수당과 단추가 있고, 받을 것이 있으면 갈피에 점이 붙는다', () => {
   const s = climber(20);
   const view = guildWindowView(s, {tab:'ledger'});
-  assert.match(view, /<h3 class="guild-sec">공략 수당<\/h3><div class="guild-switch is-on"><span><b>받을 수당 · 은화 3닢<\/b><small>1~20층 사이 20개 층의 공략 기록/u);
+  assert.match(view, /<h3 class="guild-sec">공략 수당<\/h3><div class="guild-switch is-on"><span><b>받을 수당 · <span class="ds-currency tower-money">.*은<\/span><b>3<\/b>.*<\/b><small>1~20층 사이 20개 층의 공략 기록/u);
   assert.match(view, /data-command="guild-stipend" data-id="claim"/u);
-  assert.match(view, /data-id="ledger"[^>]*>장부<span class="guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"><\/span><\/button>/u);
+  assert.match(view, /data-id="ledger"[^>]*><span class="ds-tab__label">장부<\/span><span class="ds-badge ds-badge--dot guild-tab-due" role="img" aria-label="받을 공략 수당이 있다"><\/span><\/button>/u);
   assert.ok(view.indexOf('공략 수당') < view.indexOf('행선지 적기'));
   op(s, {type:'guild-stipend', id:'claim'});
   const after = guildWindowView(s, {tab:'ledger'});

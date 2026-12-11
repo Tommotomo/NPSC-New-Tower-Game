@@ -299,8 +299,8 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   assert.match(garden,/data-act="yard-water-all" disabled/u);
   assert.match(garden,/data-act="yard-harvest-all" disabled/u);
   // 씨앗 주머니가 기본 서브 탭이고, 도우미 쪽은 그려 두되 숨긴다.
-  assert.match(garden,/data-act="yard-sub" data-id="seeds" aria-selected="true">씨앗 주머니 \(1종\)/u);
-  assert.match(garden,/data-act="yard-sub" data-id="helpers" aria-selected="false">텃밭 도우미 \(3\/4\)/u);
+  assert.match(garden,/data-act="yard-sub" data-id="seeds" aria-selected="true"><span class="ds-tab__label">씨앗 주머니<\/span><span class="ds-badge ds-badge--count"[^>]*>1<\/span>/u);
+  assert.match(garden,/data-act="yard-sub" data-id="helpers" aria-selected="false"><span class="ds-tab__label">텃밭 도우미<\/span><span class="ds-badge ds-badge--count"[^>]*>3\/4<\/span>/u);
   assert.match(garden,/aria-label="씨앗 주머니">/u);
   assert.match(garden,/aria-label="텃밭 도우미" hidden>/u);
   assert.match(garden,/<b>사냥꾼 <em>고등어<\/em><\/b><small>거둘 때 1\/4 확률 \+1개<\/small>/u);

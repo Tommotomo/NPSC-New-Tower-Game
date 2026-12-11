@@ -1,7 +1,7 @@
 // 뒤뜰 연구실 탭 (뒤뜰 A안 · 주방 탭 통일 집중형).
 // [왼쪽: 클릭 가능한 연구실 맵(552×336) · 작업대 3칸 현황 바 · 도우미/안내 1줄 | 오른쪽: 양피지 집중 카드 · 작업 모드 서브탭(제작 · 연구 · 강화)]
 import {escapeHTML as h} from './shared.js';
-import {renderMoney} from './money.js';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {fieldView} from '../game/field-kit.js';
 import {LAB_WORKBENCHES,labWorkbenchForItem} from '../game/lab-data.js';
 import {labBenches,labBlock,labOpen,labProjects,labDoneCount,LAB_RESEARCH_TOTAL} from '../game/yard.js';
@@ -344,7 +344,7 @@ export function laboratoryView(state,ui={},scene='') {
   const allEntries=sel.mode==='craft' ? benchCrafts.map(recipe=>{
     const ready=!block && !recipe.blocked;
     const summary=shortLine(manaRecoveryDescription(state,recipe.result.description || ''));
-    const meta=[summary,recipe.coins ? recipe.coins+'닢' : '',recipe.ownedResult ? '보유 '+recipe.ownedResult : ''].filter(Boolean).join(' · ');
+    const meta=[summary,recipe.coins ? formatCompactMoney(recipe.coins) : '',recipe.ownedResult ? '보유 '+recipe.ownedResult : ''].filter(Boolean).join(' · ');
     return {
       id:recipe.id,item:recipe.result,source:recipe,kind:category(recipe.result),ready,
       search:words(recipe.result,recipe.ingredients.map(i=>i.label).join(' ')),
@@ -353,7 +353,7 @@ export function laboratoryView(state,ui={},scene='') {
     };
   }) : sel.mode==='research' ? benchResearches.map(row=>{
     const ready=!researchBlock && !row.done && !row.active && !row.blocked;
-    const meta=[row.project.zoneName,duration(row.minutes),row.project.coins+'닢'].filter(Boolean).join(' · ');
+    const meta=[row.project.zoneName,duration(row.minutes),formatCompactMoney(row.project.coins)].filter(Boolean).join(' · ');
     return {
       id:row.project.id,item:row.project.result,source:row,kind:category(row.project.result),
       zone:row.project.zoneId,zoneName:row.project.zoneName,
@@ -403,9 +403,9 @@ export function laboratoryView(state,ui={},scene='') {
 
   const modeCounts={craft:benchCrafts.length,research:benchResearches.length,enhance:benchEnhances.length};
   const modeEntries=Object.entries(modes).filter(([id])=>id!=='enhance' || sel.bench==='equipment');
-  const subtabs=modeEntries.map(([id,label])=>`<button type="button" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}">${h(label)} (${modeCounts[id]})</button>`).join('');
+  const subtabs=modeEntries.map(([id,label])=>`<button type="button" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}">${h(label)}<span class="ds-badge ds-badge--count">${modeCounts[id]}</span></button>`).join('');
 
-  const filterButtons=filterDefs.map(([id,label])=>`<button type="button" class="ds-chip ds-chip--sm" data-act="lab-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
+  const filterButtons=filterDefs.map(([id,label])=>`<button type="button" class="ds-chip" data-act="lab-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
   const kindSelect=kinds.length>1
     ? `<select class="ds-select ds-select--sm kx-select" data-lab-control="kind" aria-label="종류"><option value="all"${sel.kind==='all' ? ' selected' : ''}>종류: 전체</option>${kinds.map(k=>`<option value="${h(k)}"${k===sel.kind ? ' selected' : ''}>${h(k)}</option>`).join('')}</select>` : '';
   const zoneSelect=sel.mode==='research' && zones.length>1

@@ -485,9 +485,9 @@ function gardenView(state,selected,sub='seeds') {
         ${plotDetail(state,plots[pick],block,{waterable,ready})}
         <section class="yard-pet-subpanel yard-garden-sub" aria-label="씨앗 주머니와 텃밭 도우미와 증축">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="텃밭 보조 정보">
-            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='seeds' ? 0 : -1}" data-act="yard-sub" data-id="seeds" aria-selected="${subKey==='seeds'}">씨앗 주머니 (${seeds.count}종)</button>
-            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='helpers' ? 0 : -1}" data-act="yard-sub" data-id="helpers" aria-selected="${subKey==='helpers'}">텃밭 도우미 (${helpers.filled}/${GARDEN_HELPERS.length})</button>
-            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='upgrades' ? 0 : -1}" data-act="yard-sub" data-id="upgrades" aria-selected="${subKey==='upgrades'}">증축 (${upgs.ownedCount}/${upgs.totalCount})</button>
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='seeds' ? 0 : -1}" data-act="yard-sub" data-id="seeds" aria-selected="${subKey==='seeds'}"><span class="ds-tab__label">씨앗 주머니</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='seeds' ? 'accent' : 'neutral'}">${seeds.count}</span></button>
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='helpers' ? 0 : -1}" data-act="yard-sub" data-id="helpers" aria-selected="${subKey==='helpers'}"><span class="ds-tab__label">텃밭 도우미</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='helpers' ? 'accent' : 'neutral'}">${helpers.filled}/${GARDEN_HELPERS.length}</span></button>
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='upgrades' ? 0 : -1}" data-act="yard-sub" data-id="upgrades" aria-selected="${subKey==='upgrades'}"><span class="ds-tab__label">증축</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='upgrades' ? 'accent' : 'neutral'}">${upgs.ownedCount}/${upgs.totalCount}</span></button>
           </div>
           <div class="yard-pet-subbody" role="tabpanel" aria-label="씨앗 주머니"${subKey==='seeds' ? '' : ' hidden'}>${seeds.html}</div>
           <div class="yard-pet-subbody" role="tabpanel" aria-label="텃밭 도우미"${subKey==='helpers' ? '' : ' hidden'}>${helpers.html}</div>
@@ -616,8 +616,8 @@ function homeBar(state) {
     : home.solo ? '내 캐릭터가 고양이 방 · 강아지 방 · 목장 · 연구실 가운데 어딘가를 돌아다닌다.'+missing
       : '동거인을 정하면 나와 동거인이 뒤뜰 맵에 나타난다. 호감도와 상관없이 누구든 고를 수 있다.';
   return `<div class="yard-home" role="group" aria-label="함께 사는 사람">
-    <label class="yard-home-field"><span>동거인</span><select data-yard-mate aria-label="동거인">${options}</select></label>
-    <label class="yard-home-check"><input type="checkbox" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
+    <label class="yard-home-field"><span>동거인</span><select class="ds-select ds-select--sm" data-yard-mate aria-label="동거인">${options}</select></label>
+    <label class="yard-home-check"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
     <small class="yard-home-note">${h(note)}</small>
   </div>`;
 }

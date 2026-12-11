@@ -326,18 +326,11 @@ function directEditForm(player, currentLevel, {origin = player, activeTab = 'bas
   const current = groups.some(g => g.key === activeTab) ? activeTab : 'basic';
   const originSnap = diffSnapshot(origin);
   const {dirtyTabs, count} = computeEditDiff(originSnap, player);
-  const tabsBar = renderTabs({
-    id: 'player-edit',
-    label: '등반자 편집 항목',
-    items: groups.map(group => [group.key, group.label]),
-    value: current,
-    action: 'player-edit-tab',
-    className: 'player-edit-tabs',
-    tabClass: 'player-edit-tab',
-    tier: 'panel',
-  }).replace(/data-id="([^"]+)"/g, (match, tabKey) =>
-    match + ' data-dirty="' + dirtyTabs.has(tabKey) + '"'
-  );
+  const tabsBar = '<div class="player-edit-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="등반자 편집 항목">' +
+    groups.map(group => {
+      const active = group.key === current;
+      return `<button type="button" class="player-edit-tab" role="tab" id="player-edit-tab-${group.key}" aria-controls="player-edit-panel-${group.key}" aria-selected="${active}" tabindex="${active ? 0 : -1}" data-act="player-edit-tab" data-id="${group.key}" data-dirty="${dirtyTabs.has(group.key)}">${h(group.label)}</button>`;
+    }).join('') + '</div>';
   const panels = groups.map(group =>
     '<div id="player-edit-panel-' + group.key + '" class="player-edit-panel" role="tabpanel" aria-labelledby="player-edit-tab-' +
     group.key + '" data-edit-panel="' + group.key + '"' + (group.key === current ? '' : ' hidden') + '>' +

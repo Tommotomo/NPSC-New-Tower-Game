@@ -102,5 +102,5 @@ export function sceneFontSelectHTML(currentSize = displayPrefs.get().sceneFontSi
     const label = size === DEFAULT_SCENE_FONT_SIZE ? `${size}px (기본)` : `${size}px`;
     return `<option value="${size}"${size === active ? ' selected' : ''}>${h(label)}</option>`;
   }).join('');
-  return `<select${idAttr} class="settings-font-select" name="sceneFontSize" data-scene-font-size aria-label="현재 장면 글자 크기" title="현재 장면 글자 크기">${options}</select>`;
+  return `<select${idAttr} class="ds-select ds-select--sm settings-font-select" name="sceneFontSize" data-scene-font-size aria-label="현재 장면 글자 크기" title="현재 장면 글자 크기">${options}</select>`;
 }

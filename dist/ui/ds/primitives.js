@@ -236,7 +236,7 @@ export function dsTabsKeydown(event) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   const tab = event.target?.closest?.('[role="tab"]');
   const list = tab?.parentElement;
-  if (!list?.matches?.(':is(.ds-tabs, .scene-tabs)[role="tablist"]')) return;
+  if (!list?.matches?.(':is(.ds-tabs, .scene-tabs, [data-ds-tabs])[role="tablist"]')) return;
   const buttons = [...list.querySelectorAll(':scope > [role="tab"]:not(:disabled)')];
   const current = buttons.indexOf(tab);
   if (current === -1 || buttons.length < 2) return;
@@ -327,25 +327,30 @@ export function dsMetric({
 }
 
 export function dsCurrency({
+  gem = 0,
   gold = 0,
   silver = 0,
   copper = 0,
+  showAll = false,
   originalText = '',
   discountLabel = '',
   className = '',
 } = {}) {
-  const cls = joinClasses('ds-currency', className);
-  const units = [
-    ['gold', '금화', gold],
-    ['silver', '은화', silver],
-    ['copper', '동화', copper],
-  ].filter(([, , amount]) => Number(amount) > 0);
-  if (!units.length) units.push(['copper', '동화', 0]);
+  const cls = joinClasses('ds-currency', 'tower-money', className);
+  const allUnits = [
+    ['gem', '보석', gem],
+    ['gold', '금', gold],
+    ['silver', '은', silver],
+    ['copper', '동', copper],
+  ];
+  const units = showAll
+    ? allUnits.filter(([u, , amount]) => u !== 'gem' || Number(amount) > 0)
+    : allUnits.filter(([, , amount]) => Number(amount) > 0);
+  if (!units.length) units.push(['copper', '동', 0]);
 
   const parts = units.map(([unit, unitLabel, amount]) =>
-    `<span class="ds-currency__unit" data-unit="${unit}">` +
-    `<span class="ds-currency__icon">${dsIcon('coins', {size: 'sm'})}</span>` +
-    `<span class="ds-currency__label">${unitLabel}</span>` +
+    `<span class="ds-currency__unit money-part" data-unit="${unit}">` +
+    `<span class="ds-currency__label money-name">${unitLabel}</span>` +
     `<b>${h(Number(amount).toLocaleString('ko-KR'))}</b>` +
     '</span>'
   ).join('');
@@ -397,12 +402,7 @@ export function dsField({
   if (kind === 'textarea') {
     control = `<textarea class="ds-textarea" rows="${Number(rows) || 3}"${placeholder ? ` placeholder="${h(placeholder)}"` : ''} ${commonAttrs}>${h(value)}</textarea>`;
   } else if (kind === 'select') {
-    const opts = options.map(opt => {
-      const val = typeof opt === 'string' ? opt : opt.value;
-      const text = typeof opt === 'string' ? opt : opt.label;
-      return `<option value="${h(val)}"${String(val) === String(value) ? ' selected' : ''}>${h(text)}</option>`;
-    }).join('');
-    control = `<select class="${h(joinClasses('ds-select', sizeCls ? `ds-select${sizeCls}` : ''))}" ${commonAttrs}>${opts}</select>`;
+    control = dsSelect({id, size, value, options, disabled, required, error: Boolean(error), describedBy, attrs});
   } else {
     control = `<input class="${h(joinClasses('ds-input', sizeCls ? `ds-input${sizeCls}` : ''))}" type="${h(type)}" value="${h(value)}"${placeholder ? ` placeholder="${h(placeholder)}"` : ''} ${commonAttrs}>`;
   }
@@ -509,4 +509,270 @@ export function dsSkeleton({kind = 'line', width = '', height = '', className = 
   const styleParts = [width ? `width:${h(width)}` : '', height ? `height:${h(height)}` : ''].filter(Boolean);
   const styleAttr = styleParts.length ? ` style="${styleParts.join(';')}"` : '';
   return `<span class="${h(cls)}" aria-hidden="true"${styleAttr}></span>`;
+}
+
+export function dsSelect({
+  id = '',
+  name = '',
+  size = 'md',
+  value = '',
+  options = [],
+  ariaLabel = '',
+  disabled = false,
+  required = false,
+  error = false,
+  describedBy = '',
+  className = '',
+  attrs = '',
+} = {}) {
+  const sizeCls = size === 'sm' ? 'ds-select--sm' : size === 'lg' ? 'ds-select--lg' : '';
+  const selectCls = joinClasses('ds-select', sizeCls, className);
+  const attrList = [
+    id ? `id="${h(id)}"` : '',
+    name ? `name="${h(name)}"` : '',
+    `class="${h(selectCls)}"`,
+    ariaLabel ? `aria-label="${h(ariaLabel)}"` : '',
+    disabled ? 'disabled' : '',
+    required ? 'required' : '',
+    error ? 'aria-invalid="true"' : '',
+    describedBy ? `aria-describedby="${h(describedBy)}"` : '',
+    attrs,
+  ].filter(Boolean).join(' ');
+  const opts = options.map(opt => {
+    const val = typeof opt === 'string' ? opt : opt.value;
+    const text = typeof opt === 'string' ? opt : opt.label;
+    const optDisabled = typeof opt === 'object' && opt?.disabled ? ' disabled' : '';
+    return `<option value="${h(val)}"${String(val) === String(value) ? ' selected' : ''}${optDisabled}>${h(text)}</option>`;
+  }).join('');
+  return `<span class="ds-select-wrap"><select ${attrList}>${opts}</select><span class="ds-select-wrap__caret" aria-hidden="true">${dsIcon('chevron-down', {size: 'xs'})}</span></span>`;
+}
+
+export function dsCheckbox({
+  id = '',
+  name = '',
+  value = '',
+  label = '',
+  description = '',
+  checked = false,
+  indeterminate = false,
+  size = 'md',
+  disabled = false,
+  className = '',
+  attrs = '',
+} = {}) {
+  const cls = joinClasses('ds-checkbox', size === 'sm' ? 'ds-checkbox--sm' : '', className);
+  const inputAttrs = [
+    'type="checkbox"',
+    'class="ds-checkbox__input"',
+    id ? `id="${h(id)}"` : '',
+    name ? `name="${h(name)}"` : '',
+    value ? `value="${h(value)}"` : '',
+    checked ? 'checked' : '',
+    indeterminate ? 'data-indeterminate="true"' : '',
+    disabled ? 'disabled' : '',
+    attrs,
+  ].filter(Boolean).join(' ');
+  return `<label class="${h(cls)}">` +
+    `<input ${inputAttrs}>` +
+    `<span class="ds-checkbox__box" aria-hidden="true"></span>` +
+    (label || description
+      ? `<span class="ds-checkbox__text">${label ? `<span class="ds-checkbox__label">${h(label)}</span>` : ''}${description ? `<span class="ds-checkbox__desc">${h(description)}</span>` : ''}</span>`
+      : '') +
+    `</label>`;
+}
+
+export function dsRadio({
+  id = '',
+  name = '',
+  value = '',
+  label = '',
+  description = '',
+  checked = false,
+  size = 'md',
+  disabled = false,
+  className = '',
+  attrs = '',
+} = {}) {
+  const cls = joinClasses('ds-radio', size === 'sm' ? 'ds-radio--sm' : '', className);
+  const inputAttrs = [
+    'type="radio"',
+    'class="ds-radio__input"',
+    id ? `id="${h(id)}"` : '',
+    name ? `name="${h(name)}"` : '',
+    `value="${h(value)}"`,
+    checked ? 'checked' : '',
+    disabled ? 'disabled' : '',
+    attrs,
+  ].filter(Boolean).join(' ');
+  return `<label class="${h(cls)}">` +
+    `<input ${inputAttrs}>` +
+    `<span class="ds-radio__dot" aria-hidden="true"></span>` +
+    `<span class="ds-radio__text">${label ? `<span class="ds-radio__label">${h(label)}</span>` : ''}${description ? `<span class="ds-radio__desc">${h(description)}</span>` : ''}</span>` +
+    `</label>`;
+}
+
+export function dsRadioGroup({
+  name = '',
+  label = '',
+  value = '',
+  options = [],
+  layout = 'stack',
+  size = 'md',
+  className = '',
+  attrs = '',
+} = {}) {
+  const layoutCls = layout === 'inline' ? 'ds-radio-group--inline' : layout === 'cards' ? 'ds-radio-group--cards' : '';
+  const cls = joinClasses('ds-radio-group', layoutCls, className);
+  const itemsHTML = options.map(opt => dsRadio({
+    ...opt,
+    name: opt.name || name,
+    size: opt.size || size,
+    checked: opt.checked !== undefined ? opt.checked : String(opt.value) === String(value),
+  })).join('');
+  return `<div class="${h(cls)}" role="radiogroup"${label ? ` aria-label="${h(label)}"` : ''}${attrs ? ' ' + attrs : ''}>${itemsHTML}</div>`;
+}
+
+export function dsSwitch({
+  id = '',
+  name = '',
+  label = '',
+  description = '',
+  checked = false,
+  size = 'md',
+  disabled = false,
+  className = '',
+  attrs = '',
+} = {}) {
+  const cls = joinClasses('ds-switch', size === 'sm' ? 'ds-switch--sm' : '', className);
+  const inputAttrs = [
+    'type="checkbox"',
+    'role="switch"',
+    'class="ds-switch__input"',
+    id ? `id="${h(id)}"` : '',
+    name ? `name="${h(name)}"` : '',
+    checked ? 'checked' : '',
+    disabled ? 'disabled' : '',
+    attrs,
+  ].filter(Boolean).join(' ');
+  return `<label class="${h(cls)}">` +
+    `<input ${inputAttrs}>` +
+    `<span class="ds-switch__track" aria-hidden="true"><span class="ds-switch__thumb"></span></span>` +
+    (label || description
+      ? `<span class="ds-switch__text">${label ? `<span class="ds-switch__label">${h(label)}</span>` : ''}${description ? `<span class="ds-switch__desc">${h(description)}</span>` : ''}</span>`
+      : '') +
+    `</label>`;
+}
+
+export function dsDropdown({
+  id = 'ds-dropdown',
+  label = '',
+  placeholder = '선택하세요',
+  value = '',
+  options = [],
+  size = 'md',
+  open = false,
+  disabled = false,
+  action = '',
+  optionAction = '',
+  className = '',
+  attrs = '',
+} = {}) {
+  const sizeCls = size === 'sm' ? 'ds-dropdown--sm' : size === 'lg' ? 'ds-dropdown--lg' : '';
+  const cls = joinClasses('ds-dropdown', sizeCls, open ? 'is-open' : '', className);
+  const menuId = `${h(id)}-menu`;
+  const normalized = options.map(opt => (typeof opt === 'string' ? {value: opt, label: opt} : opt));
+  const selected = normalized.find(opt => String(opt.value) === String(value));
+  const triggerAttrs = [
+    'type="button"',
+    'class="ds-dropdown__trigger"',
+    `id="${h(id)}"`,
+    'aria-haspopup="listbox"',
+    `aria-expanded="${Boolean(open)}"`,
+    `aria-controls="${menuId}"`,
+    label ? `aria-label="${h(label)}"` : '',
+    action ? `data-act="${h(action)}"` : '',
+    action ? `data-id="${h(id)}"` : '',
+    disabled ? 'disabled' : '',
+  ].filter(Boolean).join(' ');
+
+  const itemsHTML = normalized.map(opt => {
+    const isSelected = String(opt.value) === String(value);
+    const optAttrs = [
+      'type="button"',
+      'class="ds-dropdown__option"',
+      'role="option"',
+      `aria-selected="${isSelected}"`,
+      `data-value="${h(opt.value)}"`,
+      optionAction ? `data-act="${h(optionAction)}"` : '',
+      optionAction ? `data-id="${h(opt.value)}"` : '',
+      opt.disabled ? 'disabled' : '',
+    ].filter(Boolean).join(' ');
+    return `<li role="presentation"><button ${optAttrs}>` +
+      `<span class="ds-dropdown__option-main">${opt.icon ? dsIcon(opt.icon, {size: 'xs'}) : ''}<span class="ds-dropdown__option-copy"><span class="ds-dropdown__option-label">${h(opt.label)}</span>${opt.meta ? `<span class="ds-dropdown__option-meta">${h(opt.meta)}</span>` : ''}</span></span>` +
+      `<span class="ds-dropdown__check" aria-hidden="true">${dsIcon('check', {size: 'xs'})}</span>` +
+      `</button></li>`;
+  }).join('');
+
+  return `<div class="${h(cls)}" data-ds-dropdown${attrs ? ' ' + attrs : ''}>` +
+    `<button ${triggerAttrs}>` +
+      `<span class="ds-dropdown__value${selected ? '' : ' is-placeholder'}">${selected?.icon ? dsIcon(selected.icon, {size: 'xs'}) : ''}${h(selected ? selected.label : placeholder)}</span>` +
+      `<span class="ds-dropdown__caret" aria-hidden="true">${dsIcon('chevron-down', {size: 'xs'})}</span>` +
+    `</button>` +
+    `<ul class="ds-dropdown__menu" id="${menuId}" role="listbox" tabindex="-1"${label ? ` aria-label="${h(label)}"` : ''}${open ? '' : ' hidden'}>${itemsHTML}</ul>` +
+    `</div>`;
+}
+
+export function dsToggleDropdown(dropdown, open) {
+  if (!dropdown) return false;
+  const trigger = dropdown.querySelector('.ds-dropdown__trigger');
+  const menu = dropdown.querySelector('.ds-dropdown__menu');
+  if (!trigger || !menu) return false;
+  const next = open === undefined ? menu.hidden : Boolean(open);
+  menu.hidden = !next;
+  trigger.setAttribute('aria-expanded', String(next));
+  dropdown.classList.toggle('is-open', next);
+  return next;
+}
+
+export function dsDropdownKeydown(event) {
+  const dropdown = event.target?.closest?.('[data-ds-dropdown]');
+  if (!dropdown) return;
+  const trigger = dropdown.querySelector('.ds-dropdown__trigger');
+  const menu = dropdown.querySelector('.ds-dropdown__menu');
+  if (!trigger || !menu) return;
+  const options = [...menu.querySelectorAll('.ds-dropdown__option:not(:disabled)')];
+  if (!options.length) return;
+
+  if (event.key === 'Escape' && !menu.hidden) {
+    event.preventDefault();
+    dsToggleDropdown(dropdown, false);
+    trigger.focus({preventScroll: true});
+    return;
+  }
+
+  if (event.target === trigger && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault();
+    dsToggleDropdown(dropdown, true);
+    const active = options.find(el => el.getAttribute('aria-selected') === 'true') || options[0];
+    active.focus({preventScroll: true});
+    return;
+  }
+
+  if (!menu.hidden && event.target.closest?.('.ds-dropdown__option')) {
+    const idx = options.indexOf(event.target.closest('.ds-dropdown__option'));
+    if (idx === -1) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      options[(idx + 1) % options.length].focus({preventScroll: true});
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      options[(idx - 1 + options.length) % options.length].focus({preventScroll: true});
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      options[0].focus({preventScroll: true});
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      options.at(-1).focus({preventScroll: true});
+    }
+  }
 }

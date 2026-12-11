@@ -183,16 +183,19 @@ test('wallet decomposes every supported balance into exact denominations in desc
   assert.equal(formatMoney(1_020_304),'보석 1개 · 금화 2닢 · 은화 3닢 · 동화 4닢');
 });
 
-test('wallet counts sit next to named images while prices and rewards retain visible coin names', () => {
+test('wallet and price readouts use unified unit-colored text currency without coin images', () => {
   const wallet=renderMoney(1_020_304,{all:true,balance:true});
   const printed=renderMoney(1_020_304);
-  assert.doesNotMatch(wallet,/class="money-name"/);
-  for (const [label,key,amount] of [['보석','wallet:gem',1],['금화','wallet:gold',2],['은화','wallet:silver',3],['동화','coin',4]]) {
-    assert.ok(wallet.includes('alt="'+label+'"'));
+  for (const [unit,label,key,amount] of [['gem','보석','wallet:gem',1],['gold','금','wallet:gold',2],['silver','은','wallet:silver',3],['copper','동','coin',4]]) {
+    assert.ok(wallet.includes('data-unit="'+unit+'"'));
+    assert.ok(wallet.includes('>'+label+'</span>'));
     assert.ok(wallet.includes('<b>'+gameNumber(key,amount)+'</b>'));
-    assert.ok(printed.includes('<span class="money-name">'+label+'</span>'));
+    assert.ok(printed.includes('data-unit="'+unit+'"'));
+    assert.ok(printed.includes('>'+label+'</span>'));
   }
-  assert.equal((renderMoney(11,{all:true,balance:true}).match(/<img /g)||[]).length,4);
+  assert.equal((wallet.match(/<img /g)||[]).length,0,'text-only currency must not emit coin images');
+  assert.equal((renderMoney(11,{all:true,balance:true}).match(/<img /g)||[]).length,0);
+  assert.doesNotMatch(renderMoney(11,{all:true,balance:true}),/data-unit="gem"/,'zero gem unit is hidden in wallet');
 });
 
 test('a legacy copper balance survives reload, makes change in the shop and carries a quest payout', () => {

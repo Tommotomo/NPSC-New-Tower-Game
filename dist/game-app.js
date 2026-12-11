@@ -46,7 +46,7 @@ import {changeParty, removeMetPerson, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
 import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
-import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
+import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, selectPresencePickerPerson, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
@@ -2204,8 +2204,11 @@ function renderRightHudNow() {
   const host = $('play-tool');
   if (!host || !playing()) return;
   motion.sync();
+  const prevPickedEl = host.querySelector('.presence-body > .presence-card.is-picked .presence-person');
+  const prevPickedName = prevPickedEl?.dataset?.presencePerson || null;
+  const prevPickedOpen = Boolean(prevPickedEl?.open);
   const mapMarkup = `<section class="dossier-panel pathway-panel" aria-label="탐색 경로도">${mapContent()}</section>`;
-  const presenceMarkup = renderPresenceIntelPanel(state);
+  const presenceMarkup = renderPresenceIntelPanel(state, {pickedName: prevPickedName});
   const markup = renewalCopy(mapMarkup + presenceMarkup + (renewalWindows() ? d3PartyPanel(state) : ''));
   const previous = host.firstElementChild && toolRender.get(host);
   if (previous?.markup !== markup) {
@@ -2218,6 +2221,10 @@ function renderRightHudNow() {
     toolRender.set(host, {view:'right-hud', markup});
     const nextPresence = host.querySelector('.presence-body');
     if (nextPresence) nextPresence.scrollTop = prevPresenceScroll;
+    if (prevPickedName && prevPickedOpen) {
+      const nextPicked = host.querySelector('.presence-body > .presence-card.is-picked .presence-person');
+      if (nextPicked?.dataset?.presencePerson === prevPickedName) nextPicked.open = true;
+    }
     const nextPop = presencePop && host.querySelector('.presence-local-pop');
     if (nextPop?.showPopover) {
       nextPop.showPopover();
@@ -4015,6 +4022,12 @@ document.addEventListener('click',async event => {
     }
     return;
   }
+  if (action === 'presence-pick') {
+    sfx.play('click');
+    const panel = button.closest('.presence-panel');
+    if (panel) selectPresencePickerPerson(panel, button.dataset.person);
+    return;
+  }
   if (action === 'presence-confirm' || action === 'presence-cancel') {
     if (action === 'presence-confirm' && !canAct()) return;
     sfx.play('click');
@@ -4046,8 +4059,10 @@ document.addEventListener('click',async event => {
         sfx.play('click');
         show();
         if (card) {
-          const message = operation === 'disband' ? '파티를 해산했습니다.' :
-            (operation === 'join' ? '파티 합류 · ' : '파티원 추방 · ') + name;
+          const message = operation === 'disband' ? '파티를 해산했습니다.'
+            : operation === 'join' ? '파티 합류 · ' + name
+            : operation === 'dismiss' ? '동행 끝내기 · ' + name
+            : '파티원 추방 · ' + name;
           showToast('파티',message);
           announce(message);
           focusPresenceCard($('play-tool'),name,cardIndex);
