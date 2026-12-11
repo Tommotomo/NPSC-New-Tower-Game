@@ -326,7 +326,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 /* 지도의 종 표식 */
 .floor-map__bell { position:absolute; top:-9px; left:-9px; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--bg-canvas, #fff); color:var(--ink-secondary); border:1px solid currentColor; pointer-events:none; }
 .floor-map__bell .icon, .floor-map__bell svg { width:11px; height:11px; }
-.floor-map__bell.is-active { color:#B5452B; }
+.floor-map__bell.is-active { color:var(--point-text, var(--point, #B5452B)); }
 .floor-map__bell.is-mail { color:#8A6A2F; font-size:11px; font-weight:800; line-height:1; }
 
 /* ── 리뉴얼(d3) 결: 테마 바탕색 팝업 위 양피지 면(펼친 소식 · 상세 카드) ── */
@@ -359,13 +359,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-npc { b
 
 /* 양피지 일정 상세 카드 (d3) */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail {
+  --ink-primary:var(--d3-pp-ink); --ink-secondary:var(--d3-pp-ink2); --console-secondary:var(--d3-pp-ink2); --field-ink:var(--d3-pp-ink);
+  --border-hair:var(--d3-pp-ln); --border-strong:#8E7F68; --point:var(--d3-em-ink); --point-text:var(--d3-em-ink); --sub:var(--d3-em-ink);
   background-color:var(--d3-pp);
   background-image:linear-gradient(180deg, rgba(233,223,200,.88), rgba(226,214,187,.95)), url('../assets/d3/sheet-soft.webp');
   background-size:cover; color:var(--d3-pp-ink); border-color:var(--d3-pp-ln);
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail-kicker { color:var(--d3-em-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail-head h4 { color:var(--d3-pp-ink); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.wsched-detail-travel, .wsched-detail-meta) { color:#54483A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.wsched-detail-travel, .wsched-detail-meta) { color:#4C4032; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail-travel { border-color:#8E7F68; background:rgba(36,28,23,.05); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail-meta > span { background:rgba(36,28,23,.08); color:var(--d3-pp-ink2); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail-acts { border-top-color:var(--d3-pp-ln); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-btn { border-color:#8E7F68; color:var(--d3-pp-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-btn.is-primary { background:var(--d3-em-ink); border-color:var(--d3-em-ink); color:var(--d3-pp); }
@@ -379,7 +383,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-m
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card { background:var(--d3-g1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-title { color:var(--d3-t1); font-weight:600; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tag { border-color:var(--d3-ln); color:var(--d3-t2); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tag.is-temper[data-temper="urgent"] { border-color:#E08A6E; color:#E08A6E; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tag.is-temper[data-temper="urgent"] { border-color:#F08080; color:#F08080; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-tag.is-here { border-color:var(--d3-em); color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-ticks.is-now { color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-chip, .news-switch, .news-btn) { border-color:var(--d3-ln); color:var(--d3-t1); }
@@ -389,6 +393,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-invol
 
 /* 펼친 소식 카드: 양피지 첩보지 질감 (d3) — 모든 태그·글자·재화를 어두운 먹색으로 대비 보장 */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] {
+  --ink-primary:var(--d3-pp-ink); --ink-secondary:var(--d3-pp-ink2); --console-secondary:var(--d3-pp-ink2); --field-ink:var(--d3-pp-ink);
+  --border-hair:var(--d3-pp-ln); --border-strong:#8E7F68; --point:var(--d3-em-ink); --point-text:var(--d3-em-ink); --sub:var(--d3-em-ink);
   border-color:var(--d3-pp-ln);
   background-color:var(--d3-pp);
   background-image:linear-gradient(180deg, rgba(233,223,200,.88), rgba(226,214,187,.95)), url('../assets/d3/sheet-soft.webp');
@@ -403,7 +409,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[
   border-color:var(--d3-em-ink); background:rgba(var(--d3-em-ink-rgb),.12); color:var(--d3-em-ink); font-weight:700;
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] .news-tag.is-temper[data-temper="urgent"] {
-  border-color:#9B2C1B; background:rgba(155,44,27,.10); color:#9B2C1B; font-weight:700;
+  border-color:#9B2226; background:rgba(155,34,38,.10); color:#9B2226; font-weight:700;
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-title, .news-notice, .news-goal, .news-route-text, .news-climax, .news-quote-line, .news-side strong, .news-stamp b, .money-part, .money-part b) { color:var(--d3-pp-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-sub, .news-k, .news-ticks, .news-hint, .news-route-kind, .news-route-note, .news-route-text small, .news-foot, .news-quote-scene, .news-side small, .news-pal-body p, .news-pal-head span, .news-stamp small,

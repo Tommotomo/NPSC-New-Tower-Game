@@ -160,8 +160,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-fla
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag.is-pal { color:var(--d3-em); border-color:rgba(var(--d3-em-rgb),.45); background:rgba(var(--d3-em-rgb),.10); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag.is-rumor { color:#C9AEE6; }
 
-/* 고른 기척: 양피지 면 (d3) — 모든 글자·메달을 어두운 종이용 색으로 대비 보장 */
+/* 고른 기척: 양피지 면 (d3) — 모든 글자·메달·재화를 어두운 종이용 색으로 대비 보장 */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] {
+  --ink-primary:var(--d3-pp-ink); --ink-secondary:var(--d3-pp-ink2); --console-secondary:var(--d3-pp-ink2); --field-ink:var(--d3-pp-ink);
+  --border-hair:var(--d3-pp-ln); --border-strong:#8E7F68; --point:var(--d3-em-ink); --point-text:var(--d3-em-ink); --sub:var(--d3-em-ink);
   border-color:var(--d3-pp-ln);
   background-color:var(--d3-pp);
   background-image:linear-gradient(180deg, rgba(233,223,200,.88), rgba(226,214,187,.95)), url('../assets/d3/sheet-soft.webp');
@@ -170,6 +172,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-cue-medal { border-color:#8E7F68; color:var(--d3-pp-ink2); background:rgba(36,28,23,.07); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-cue-medal.is-event { border-color:var(--d3-em-ink); color:var(--d3-em-ink); background:rgba(var(--d3-em-ink-rgb),.12); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-cue-medal.is-rumor { border-color:#5E4A7A; color:#5E4A7A; background:rgba(94,74,122,.11); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-cue-medal.is-after { border-color:#1F6B4E; color:#1F6B4E; background:rgba(31,107,78,.11); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-cue-medal.is-hidden { border-color:#8A6108; color:#8A6108; background:rgba(138,97,8,.12); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] :is(.money-part, .money-part b) { color:var(--d3-pp-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .money-part .money-name { color:#4C4032; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-see { color:var(--d3-pp-ink); font-weight:700; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-kind { border-color:#8E7F68; background:rgba(36,28,23,.06); color:var(--d3-pp-ink2); font-weight:600; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-kind.is-event { border-color:var(--d3-em-ink); background:rgba(var(--d3-em-ink-rgb),.12); color:var(--d3-em-ink); font-weight:700; }
