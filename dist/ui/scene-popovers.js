@@ -83,13 +83,44 @@ export function scenePopovers(state, action = 'discover-city') {
     `<div id="hub-panel-schedule" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-schedule" data-hub-panel="schedule"${initialTab === 'schedule' ? '' : ' hidden'}>${weeklyScheduleTabContents(state, action, view)}</div>` +
     `<div id="hub-panel-news" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-news" data-hub-panel="news"${initialTab === 'news' ? '' : ' hidden'}>${newsPopupContents(state, action)}</div>` +
     `<div id="hub-panel-explore" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-explore" data-hub-panel="explore"${initialTab === 'explore' ? '' : ' hidden'}>${strollPopupContents(state, action)}</div>`;
-  const titleHTML = `소식 · 둘러보기${clock ? `<span class="hub-head-clock">${h(clock)}</span>` : ''}`;
+  const headTools = '<div class="hub-head-tools">' +
+    (clock ? '<span class="hub-head-clock">' + h(clock) + '</span>' : '') +
+    '<button type="button" class="hub-width-btn" data-hub-width title="팝업 폭 바꾸기 · 좌우 테두리를 끌어도 조절할 수 있다" aria-label="팝업 폭 바꾸기">' +
+    '<span class="hub-width-icon" aria-hidden="true">↔</span><span class="hub-width-val">560px</span></button></div>';
+  const headHTML = popupHead({titleId: 'scene-hub-title', code: 'HUB', titleHTML: '소식 · 둘러보기', closeLabel: '소식 · 둘러보기 닫기', closeAttrs: 'data-scene-popup-close'})
+    .replace('<button type="button" class="window-control popup-close"', headTools + '<button type="button" class="window-control popup-close"');
+  const resizeEdges =
+    '<span class="hub-resize-edge is-left" data-popup-resize="left" role="separator" aria-orientation="vertical" tabindex="0" aria-label="팝업 왼쪽 테두리 폭 조절, 끌거나 좌우 방향키로 조절하고 Home으로 기본 폭" aria-keyshortcuts="ArrowLeft ArrowRight Home" title="끌어서 폭 조절 · 두 번 누르면 기본 폭(560px)"></span>' +
+    '<span class="hub-resize-edge is-right" data-popup-resize="right" role="separator" aria-orientation="vertical" tabindex="0" aria-label="팝업 오른쪽 테두리 폭 조절, 끌거나 좌우 방향키로 조절하고 Home으로 기본 폭" aria-keyshortcuts="ArrowLeft ArrowRight Home" title="끌어서 폭 조절 · 두 번 누르면 기본 폭(560px)"></span>';
   return `<div class="scene-popovers" data-scene-popup-context="${h(context)}">` +
     `<section id="scene-hub-popup" class="scene-popover scene-hub-popover" data-scene-popover="hub" popover="manual" role="dialog" aria-modal="false" aria-labelledby="scene-hub-title" tabindex="-1">` +
-      `${popupHead({titleId: 'scene-hub-title', code: 'BELL & STREET', titleHTML, closeLabel: '소식 · 둘러보기 닫기', closeAttrs: 'data-scene-popup-close'})}` +
+      `${headHTML}` +
       `${nav}` +
       `<div class="scene-popover-body">${panelsHTML}</div>` +
+      `${resizeEdges}` +
     `</section></div>`;
+}
+
+export const POPUP_MIN_WIDTH = 400;
+export const POPUP_DEFAULT_WIDTH = 560;
+export const POPUP_MAX_WIDTH = 920;
+export const POPUP_WIDTH_PRESETS = Object.freeze([474, 560, 680, 820]);
+
+// 화면 폭에 맞춰 팝업 폭을 안전한 범위 안으로 줄여 쓴다.
+export function clampPopupWidth(width, {leftEdge, rightEdge}) {
+  const avail = Math.max(0, rightEdge - leftEdge);
+  const max = Math.min(POPUP_MAX_WIDTH, avail);
+  const min = Math.min(POPUP_MIN_WIDTH, max);
+  const target = Number.isFinite(width) ? width : POPUP_DEFAULT_WIDTH;
+  return Math.round(Math.max(min, Math.min(target, max)));
+}
+
+export function nextPopupWidth(currentWidth, {leftEdge, rightEdge}) {
+  const avail = Math.max(0, rightEdge - leftEdge);
+  const presets = POPUP_WIDTH_PRESETS.filter(w => w <= Math.min(POPUP_MAX_WIDTH, avail));
+  const list = presets.length ? presets : [clampPopupWidth(POPUP_DEFAULT_WIDTH, {leftEdge, rightEdge})];
+  const next = list.find(w => w > currentWidth + 12);
+  return next ?? list[0];
 }
 
 // 옮겨 둔 자리는 화면 크기가 바뀌어도 머리줄이 화면 안에 남도록 줄여 쓴다.
@@ -101,16 +132,17 @@ export function clampPopupPlace(place, {leftEdge, topEdge, rightEdge, bottomEdge
 }
 
 const validPlace = place => Boolean(place) && Number.isFinite(place.left) && Number.isFinite(place.top);
+const validWidth = value => Number.isFinite(value) && value >= 200;
 const VALID_TABS = new Set(['schedule', 'news', 'explore']);
 
 // These controls only expose current game commands. They never mutate a save.
-// 통합 팝업은 머리줄을 끌어 옮긴다. 마지막 자리는 기기에 남기고(저장 기록과 무관), 다음에 열 때 그 자리에 연다.
+// 통합 팝업은 머리줄을 끌어 옮기고, 좌우 테두리를 끌거나 폭 단추로 폭을 조절한다. 마지막 자리·폭은 기기에 남긴다.
 export function bindScenePopovers(root) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
   const events = new win.AbortController();
   const opts = {signal: events.signal};
-  let active = null, drag = null, rememberedTab = 'news';
+  let active = null, drag = null, resize = null, rememberedTab = 'news';
   let schedFilter = 'all', schedDaily = true, schedSelectedId = null;
 
   const storeKey = () => (doc.documentElement.dataset.preview === 'design' ? 'npsc:tower:preview-scene-popups' : 'npsc:tower:scene-popups')
@@ -127,13 +159,34 @@ export function bindScenePopovers(root) {
     const place = all[kind] || all.news || all.explore;
     return validPlace(place) ? place : null;
   }
+  function savedWidth(kind) {
+    const all = savedPlaces();
+    const w = all[kind]?.width;
+    return validWidth(w) ? w : null;
+  }
   function savePlace(kind, place) {
     try {
       const all = savedPlaces();
-      if (place) all[kind] = {left: Math.round(place.left), top: Math.round(place.top)};
+      const prev = all[kind] && typeof all[kind] === 'object' ? all[kind] : {};
+      if (place) all[kind] = {...prev, left: Math.round(place.left), top: Math.round(place.top)};
+      else if (validWidth(prev.width)) all[kind] = {width: Math.round(prev.width)};
       else delete all[kind];
       win.localStorage?.setItem(storeKey(), JSON.stringify(all));
     } catch { /* 저장소가 막혀도 이번에 옮긴 자리는 열려 있는 동안 그대로 쓴다. */ }
+  }
+  function saveWidth(kind, width) {
+    try {
+      const all = savedPlaces();
+      const prev = all[kind] && typeof all[kind] === 'object' ? all[kind] : {};
+      if (validWidth(width)) all[kind] = {...prev, width: Math.round(width)};
+      else {
+        const next = {...prev};
+        delete next.width;
+        if (validPlace(next)) all[kind] = next;
+        else delete all[kind];
+      }
+      win.localStorage?.setItem(storeKey(), JSON.stringify(all));
+    } catch { /* 저장소가 막혀도 이번 폭은 열려 있는 동안 그대로 쓴다. */ }
   }
 
   const headOf = panel => panel?.querySelector('.popup-head');
@@ -213,12 +266,31 @@ export function bindScenePopovers(root) {
     const {panel} = active;
     active = null;
     drag = null;
-    panel.classList.remove('is-dragging');
+    resize = null;
+    panel.classList.remove('is-dragging', 'is-resizing');
     if (panel.hidePopover && panel.matches(':popover-open')) panel.hidePopover();
     panel.classList.remove('is-open', 'is-kept');
     if (!panel.showPopover) panel.hidden = true;
     for (const trigger of triggers()) trigger.setAttribute('aria-expanded', 'false');
     if (restoreFocus) hubTrigger()?.focus({preventScroll: true});
+  }
+
+  function viewportEdges() {
+    const viewport = win.visualViewport;
+    const leftEdge = (viewport?.offsetLeft || 0) + 12;
+    const topEdge = (viewport?.offsetTop || 0) + 12;
+    const rightEdge = leftEdge + (viewport?.width || win.innerWidth) - 24;
+    const bottomEdge = topEdge + (viewport?.height || win.innerHeight) - 24;
+    return {leftEdge, topEdge, rightEdge, bottomEdge};
+  }
+
+  function syncWidthLabel(panel, width) {
+    const btn = panel?.querySelector('[data-hub-width]');
+    if (!btn) return;
+    const span = btn.querySelector('.hub-width-val');
+    if (span) span.textContent = width + 'px';
+    btn.title = '팝업 폭 바꾸기 · 현재 ' + width + 'px · 좌우 테두리를 끌어도 조절할 수 있다';
+    btn.setAttribute('aria-label', '팝업 폭 바꾸기, 현재 ' + width + '픽셀');
   }
 
   function position() {
@@ -230,14 +302,12 @@ export function bindScenePopovers(root) {
     const banner = stage?.querySelector('.scene-integrated-banner');
     const bannerRect = banner?.getBoundingClientRect();
     const anchor = bannerRect?.width ? bannerRect : trigger.getBoundingClientRect();
-    const viewport = win.visualViewport;
-    const leftEdge = (viewport?.offsetLeft || 0) + 12;
-    const topEdge = (viewport?.offsetTop || 0) + 12;
-    const rightEdge = leftEdge + (viewport?.width || win.innerWidth) - 24;
-    const bottomEdge = topEdge + (viewport?.height || win.innerHeight) - 24;
-    const width = Math.max(0, Math.min(560, rightEdge - leftEdge));
+    const {leftEdge, topEdge, rightEdge, bottomEdge} = viewportEdges();
+    const rawWidth = resize?.kind === kind ? resize.width : (savedWidth(kind) ?? POPUP_DEFAULT_WIDTH);
+    const width = clampPopupWidth(rawWidth, {leftEdge, rightEdge});
     markHead(panel);
-    const moved = drag?.kind === kind ? drag.place : savedPlace(kind);
+    syncWidthLabel(panel, width);
+    const moved = resize?.kind === kind ? resize.place : drag?.kind === kind ? drag.place : savedPlace(kind);
     if (moved) {
       const place = clampPopupPlace(moved, {leftEdge, topEdge, rightEdge, bottomEdge, width});
       Object.assign(panel.style, {width: width + 'px', left: place.left + 'px', top: place.top + 'px', maxHeight: Math.max(0, bottomEdge - place.top) + 'px'});
@@ -303,16 +373,48 @@ export function bindScenePopovers(root) {
     position();
   }
 
-  // 머리줄 끌기.
+  // 머리줄 끌기 · 좌우 테두리 폭 조절.
   root.addEventListener('pointerdown', event => {
+    if (!active || event.button !== 0) return;
+    const edge = event.target.closest?.('[data-popup-resize]');
+    if (edge && active.panel.contains(edge)) {
+      const box = active.panel.getBoundingClientRect();
+      resize = {
+        kind: active.kind, side: edge.dataset.popupResize, pointer: event.pointerId,
+        startX: event.clientX, startLeft: box.left, startRight: box.right, startTop: box.top, startWidth: box.width,
+        width: box.width, place: {left: box.left, top: box.top}, moved: false, edge,
+      };
+      edge.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+      return;
+    }
     const head = event.target.closest?.('.popup-head');
-    if (!active || event.button !== 0 || !head || !active.panel.contains(head) || event.target.closest('button, a, input, select, textarea')) return;
+    if (!head || !active.panel.contains(head) || event.target.closest('button, a, input, select, textarea')) return;
     const box = active.panel.getBoundingClientRect();
     drag = {kind: active.kind, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, left: box.left, top: box.top, place: {left: box.left, top: box.top}, moved: false, head};
     head.setPointerCapture?.(event.pointerId);
     event.preventDefault();
   }, opts);
   root.addEventListener('pointermove', event => {
+    if (resize && event.pointerId === resize.pointer) {
+      const dx = event.clientX - resize.startX;
+      if (!resize.moved && Math.abs(dx) < 3) return;
+      resize.moved = true;
+      active?.panel.classList.add('is-resizing');
+      const {leftEdge, rightEdge} = viewportEdges();
+      if (resize.side === 'left') {
+        const maxLeftWidth = Math.min(POPUP_MAX_WIDTH, resize.startRight - leftEdge);
+        const w = clampPopupWidth(resize.startWidth - dx, {leftEdge, rightEdge: leftEdge + maxLeftWidth});
+        resize.width = w;
+        resize.place = {left: Math.max(leftEdge, resize.startRight - w), top: resize.startTop};
+      } else {
+        const w = clampPopupWidth(resize.startWidth + dx, {leftEdge, rightEdge});
+        resize.width = w;
+        resize.place = {left: Math.min(resize.startLeft, rightEdge - w), top: resize.startTop};
+      }
+      position();
+      return;
+    }
     if (!drag || event.pointerId !== drag.pointer) return;
     const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
@@ -321,7 +423,20 @@ export function bindScenePopovers(root) {
     drag.place = {left: drag.left + dx, top: drag.top + dy};
     position();
   }, opts);
-  function endDrag(event) {
+  function endPointer(event) {
+    if (resize && event.pointerId === resize.pointer) {
+      const {kind, moved, edge} = resize;
+      edge.releasePointerCapture?.(event.pointerId);
+      active?.panel.classList.remove('is-resizing');
+      if (moved && active?.kind === kind) {
+        const box = active.panel.getBoundingClientRect();
+        saveWidth(kind, box.width);
+        if (savedPlace(kind) || resize.side === 'left') savePlace(kind, {left: box.left, top: box.top});
+      }
+      resize = null;
+      position();
+      return;
+    }
     if (!drag || event.pointerId !== drag.pointer) return;
     const {kind, moved, head} = drag;
     head.releasePointerCapture?.(event.pointerId);
@@ -333,17 +448,43 @@ export function bindScenePopovers(root) {
     drag = null;
     position();
   }
-  root.addEventListener('pointerup', endDrag, opts);
-  root.addEventListener('pointercancel', endDrag, opts);
+  root.addEventListener('pointerup', endPointer, opts);
+  root.addEventListener('pointercancel', endPointer, opts);
   root.addEventListener('dblclick', event => {
+    const edge = event.target.closest?.('[data-popup-resize]');
+    if (active && edge && active.panel.contains(edge)) {
+      saveWidth(active.kind, null);
+      position();
+      return;
+    }
     const head = event.target.closest?.('.popup-head');
     if (!active || !head || !active.panel.contains(head) || event.target.closest('button')) return;
     savePlace(active.kind, null);
     position();
   }, opts);
   root.addEventListener('keydown', event => {
+    if (!active) return;
+    const edge = event.target.closest?.('[data-popup-resize]');
+    if (edge && event.target === edge && active.panel.contains(edge)) {
+      const {leftEdge, rightEdge} = viewportEdges();
+      if (event.key === 'Home') { event.preventDefault(); saveWidth(active.kind, null); position(); return; }
+      const step = event.shiftKey ? 64 : 24;
+      const dir = edge.dataset.popupResize === 'left' ? -1 : 1;
+      const delta = event.key === 'ArrowRight' ? step * dir : event.key === 'ArrowLeft' ? -step * dir : 0;
+      if (!delta) return;
+      event.preventDefault();
+      const box = active.panel.getBoundingClientRect();
+      const nextW = clampPopupWidth(box.width + delta, {leftEdge, rightEdge});
+      saveWidth(active.kind, nextW);
+      if (savedPlace(active.kind) || edge.dataset.popupResize === 'left') {
+        const nextLeft = edge.dataset.popupResize === 'left' ? Math.max(leftEdge, box.right - nextW) : box.left;
+        savePlace(active.kind, {left: nextLeft, top: box.top});
+      }
+      position();
+      return;
+    }
     const head = event.target.closest?.('.popup-head');
-    if (!active || !head || event.target !== head || !active.panel.contains(head)) return;
+    if (!head || event.target !== head || !active.panel.contains(head)) return;
     const step = event.shiftKey ? 64 : 16;
     const delta = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[event.key];
     if (event.key==='Home') { event.preventDefault(); savePlace(active.kind, null); position(); return; }
@@ -370,6 +511,17 @@ export function bindScenePopovers(root) {
     const trigger = event.target.closest('[data-scene-popup]');
     if (trigger && !trigger.disabled) { event.preventDefault(); open(trigger); return; }
     if (!active?.panel.contains(event.target)) return;
+
+    // 팝업 폭 프리셋 순환 단추
+    const widthBtn = event.target.closest('[data-hub-width]');
+    if (widthBtn) {
+      event.preventDefault();
+      const {leftEdge, rightEdge} = viewportEdges();
+      const cur = active.panel.getBoundingClientRect().width || savedWidth(active.kind) || POPUP_DEFAULT_WIDTH;
+      saveWidth(active.kind, nextPopupWidth(cur, {leftEdge, rightEdge}));
+      position();
+      return;
+    }
 
     // 3탭 전환
     const tabBtn = event.target.closest('[data-hub-tab]');

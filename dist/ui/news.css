@@ -1,9 +1,34 @@
 /* 통합 팝업(일정표 · 소식 · 둘러보기) · C안 7일×4시간대 일정표 · 시각 몰입형 종루 첩보지
    기본 규칙은 모든 화면 결에서 쓰고, 리뉴얼(d3) 결은 아래에서 먹색 팝업과 양피지 면으로 덮는다. */
 
-/* ── 통합 팝업 3탭 머리줄과 탭 바 ── */
-.scene-hub-popover .popup-head h2 { display:inline-flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
-.scene-hub-popover .hub-head-clock { font-size:11.5px; font-weight:400; color:var(--ink-secondary); font-variant-numeric:tabular-nums; }
+/* ── 통합 팝업 3탭 머리줄 · 폭 조절 · 탭 바 ── */
+.scene-hub-popover { box-sizing:border-box; }
+.scene-hub-popover.is-resizing { user-select:none; }
+.scene-hub-popover .hub-head-tools { margin-left:auto; display:inline-flex; align-items:center; gap:8px; flex:none; }
+.scene-hub-popover .popup-head .popup-close { margin-left:0 !important; }
+.scene-hub-popover .hub-head-clock { font-size:11.5px; font-weight:400; color:var(--ink-secondary); font-variant-numeric:tabular-nums; white-space:nowrap; }
+:is(#game, .kit-preview) .scene-hub-popover .hub-width-btn {
+  display:inline-flex; align-items:center; gap:4px; height:34px; padding:0 9px;
+  border:1px solid var(--border-strong, var(--sub-border)); border-radius:0; background:transparent; box-shadow:none;
+  font-size:11.5px; font-weight:600; color:var(--ink-secondary); font-variant-numeric:tabular-nums; white-space:nowrap; cursor:pointer;
+}
+:is(#game, .kit-preview) .scene-hub-popover .hub-width-btn:hover,
+:is(#game, .kit-preview) .scene-hub-popover .hub-width-btn:focus-visible { border-color:var(--sub); color:var(--point-text, var(--sub)); }
+.scene-hub-popover .hub-width-icon { font-size:12px; line-height:1; }
+.scene-hub-popover .hub-resize-edge {
+  position:absolute; top:0; bottom:0; width:9px; z-index:8; cursor:ew-resize; touch-action:none;
+}
+.scene-hub-popover .hub-resize-edge.is-left { left:0; }
+.scene-hub-popover .hub-resize-edge.is-right { right:0; }
+.scene-hub-popover .hub-resize-edge::after {
+  content:''; position:absolute; top:50%; transform:translateY(-50%); width:2px; height:44px;
+  background:var(--sub); opacity:0; transition:opacity .15s ease;
+}
+.scene-hub-popover .hub-resize-edge.is-left::after { left:2px; }
+.scene-hub-popover .hub-resize-edge.is-right::after { right:2px; }
+.scene-hub-popover .hub-resize-edge:is(:hover,:focus-visible)::after,
+.scene-hub-popover.is-resizing .hub-resize-edge::after { opacity:.85; }
+.scene-hub-popover .hub-resize-edge:focus-visible { outline:none; }
 .scene-hub-popover .hub-tabs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); border-bottom:1px solid var(--border-strong, var(--sub-border)); background:rgba(0,0,0,.04); }
 :is(#game, .kit-preview) .scene-hub-popover .hub-tab {
   display:flex; align-items:center; justify-content:center; gap:6px; min-height:38px; padding:6px 8px;
@@ -315,6 +340,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover .hub-ta
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover .hub-tab.is-active { color:var(--d3-t1); border-bottom-color:var(--d3-em); background:rgba(var(--d3-em-rgb),.10); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover .hub-tab-badge { background:var(--d3-g2); color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover .hub-head-clock { color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover .hub-width-btn { border-color:var(--d3-ln); color:var(--d3-t2); font-family:var(--d3-ui); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover .hub-width-btn:is(:hover,:focus-visible) { border-color:var(--d3-em); color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover .hub-resize-edge::after { background:var(--d3-em); }
 
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.wsched, .news) { font-family:var(--d3-ui); color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.wsched-grid, .news-today, .news-card) { border-color:var(--d3-ln); }
@@ -395,6 +423,7 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popu
 html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label > .scene-popup-dot { top:-1px; right:-8px; width:6px; height:6px; }
 
 @media (max-width: 520px) {
+  .scene-hub-popover .hub-head-clock { display:none; }
   .scene-popover .news-week-grid { grid-template-columns:1fr; }
   .scene-popover .news-scales { grid-template-columns:1fr; }
   .scene-popover .news-scales-mid { display:none; }
