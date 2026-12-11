@@ -1024,26 +1024,50 @@ function stayPose(c,now) {
   return [pose,dir];
 }
 
-function closePageMenu() {
+function freezePageCat(el, view) {
   const c=pageCat;
+  if (!el) return;
+  const curX=parseFloat(view?.getComputedStyle?.(el)?.left);
+  if (Number.isFinite(curX)) {
+    c.x=Math.round(curX);
+    pageMove(el,c.x,0);
+  } else if (Number.isFinite(c.x)) {
+    pageMove(el,c.x,0);
+  }
+  if (c.pose==='walk' || c.pose==='pounce') {
+    c.pose='sit';
+    pagePose(el,'sit',0);
+  }
+}
+
+function closePageMenu({resumeDelay=900}={}) {
+  const c=pageCat;
+  const wasOpen=Boolean(c.menu);
   c.menu?.remove();
   c.menu=null;
+  c.el?.classList.remove('is-menu-open');
   if (c.menuOff) { c.menuOff(); c.menuOff=null; }
+  if (wasOpen && resumeDelay>0) {
+    c.until=Math.max(c.until || 0, performance.now()+resumeDelay);
+  }
 }
-// 누른 동물 위에 픽셀 말풍선 메뉴를 띄운다. 다른 곳을 누르거나 고르면 닫힌다.
+// 누른 동물 위에 픽셀 말풍선 메뉴를 띄운다. 열려 있는 동안에는 동작을 멈추고, 다른 곳을 누르거나 고르면 닫힌다.
 function openPageMenu(doc) {
   const c=pageCat, el=c.el;
-  closePageMenu();
+  closePageMenu({resumeDelay:0});
+  const view=doc.defaultView;
+  freezePageCat(el,view);
+  el.classList.add('is-menu-open');
   const word=c.species==='dog' ? '강아지' : '고양이';
   const menu=doc.createElement('div');
   menu.id='page-cat-menu';
   menu.setAttribute('role','menu');
   menu.setAttribute('aria-label',c.name || word);
-  const items=PAGE_MODES.map(mode=>`<button type="button" role="menuitemradio" aria-checked="${c.mode===mode.id}" data-mode="${mode.id}">${pageIcon(mode.id)}<span>${c.species==='dog' && mode.dog ? mode.dog : mode.label}</span>${c.mode===mode.id ? '<i>지금</i>' : ''}</button>`).join('');
-  menu.innerHTML=`<div class="page-cat-menu-head"><b></b><span>${word}</span></div>${items}<hr><button type="button" role="menuitem" data-mode="home" class="is-home">${pageIcon('home')}<span>${word} 방으로 보내기</span></button>`;
+  const items=PAGE_MODES.map(mode=>`<button type="button" role="menuitemradio" aria-checked="${c.mode===mode.id}" data-mode="${mode.id}">${pageIcon(mode.id)}<span class="page-cat-menu-label">${c.species==='dog' && mode.dog ? mode.dog : mode.label}</span>${c.mode===mode.id ? '<i>지금</i>' : ''}</button>`).join('');
+  menu.innerHTML=`<div class="page-cat-menu-head"><b></b><span>${word}</span></div>${items}<hr><button type="button" role="menuitem" data-mode="home" class="is-home">${pageIcon('home')}<span class="page-cat-menu-label">${word} 방으로 보내기</span></button>`;
   menu.querySelector('.page-cat-menu-head b').textContent=c.name || word;
   doc.body.appendChild(menu);
-  const view=doc.defaultView, rect=el.getBoundingClientRect();
+  const rect=el.getBoundingClientRect();
   const width=menu.offsetWidth;
   const left=Math.max(8,Math.min(view.innerWidth-width-8,rect.left+rect.width/2-width/2));
   menu.style.left=left+'px';
@@ -1054,15 +1078,11 @@ function openPageMenu(doc) {
     const button=event.target.closest('button[data-mode]');
     if (!button) return;
     const mode=button.dataset.mode;
-    closePageMenu();
+    closePageMenu({resumeDelay:0});
     if (mode==='home') { doc.dispatchEvent(new CustomEvent('page-cat-home')); return; }
     c.mode=mode;
     c.until=0;
-    if (c.pose==='walk') {
-      // 걷던 자리에서 멈춘다.
-      const now=parseFloat(view.getComputedStyle(el).left);
-      if (Number.isFinite(now)) { c.x=Math.round(now); pageMove(el,c.x,0); }
-    }
+    freezePageCat(el,view);
     c.pose='sit';
     pageTick(doc);
   });
@@ -1070,8 +1090,15 @@ function openPageMenu(doc) {
     if (menu.contains(event.target) || el.contains(event.target)) return;
     closePageMenu();
   };
+  const onKey=event=>{
+    if (event.key==='Escape') closePageMenu();
+  };
   doc.addEventListener('pointerdown',outside,true);
-  c.menuOff=()=>doc.removeEventListener('pointerdown',outside,true);
+  doc.addEventListener('keydown',onKey,true);
+  c.menuOff=()=>{
+    doc.removeEventListener('pointerdown',outside,true);
+    doc.removeEventListener('keydown',onKey,true);
+  };
 }
 
 export function pageBounds(doc) {
@@ -1111,9 +1138,11 @@ function pageTick(doc) {
   const bounds=pageBounds(doc);
   el.classList.toggle('is-off',bounds.hidden);
   if (bounds.hidden) {
-    closePageMenu();
+    closePageMenu({resumeDelay:0});
     return;
   }
+  // 팝업이 열려 있는 동안에는 이동·자세 전환을 모두 멈춘다.
+  if (c.menu && c.menu.isConnected) return;
   const viewWidth=doc.defaultView?.innerWidth || 1280;
   if (c.x===null || !Number.isFinite(c.x)) {
     c.x=bounds.spots[0]; c.until=0;
@@ -1251,7 +1280,8 @@ export function syncPageCat(state,doc=globalThis.document) {
   const c=pageCat;
   if (!mood) {
     if (c.el) c.el.hidden=true;
-    closePageMenu();
+    if (c.timer) { clearInterval(c.timer); c.timer=null; }
+    closePageMenu({resumeDelay:0});
     return;
   }
   if (!c.el || !c.el.isConnected) {
@@ -1285,10 +1315,12 @@ export function syncPageCat(state,doc=globalThis.document) {
     el.dataset.glyph=glyph;
     el.querySelector('.page-cat-bubble').textContent=glyph;
     if (fresh && glyph) c.glyphUntil=performance.now()+5000;
-    // 반응이 생기면 그 자리에서 바로 자세를 바꾼다.
-    if (mood.mood==='victory') { c.pose='pounce'; c.until=performance.now()+1200; pagePose(el,'pounce',6); }
-    else if (mood.mood==='door' || mood.mood==='battle') { c.pose='crouch'; c.until=performance.now()+(mood.mood==='battle' ? 2400 : 6000); pagePose(el,'crouch',6); }
-    else if (['travel','arrive','talent'].includes(mood.mood)) c.until=0;
+    // 반응이 생기면 그 자리에서 바로 자세를 바꾼다(메뉴가 열려 있으면 동작을 멈춘 채 유지).
+    if (!c.menu || !c.menu.isConnected) {
+      if (mood.mood==='victory') { c.pose='pounce'; c.until=performance.now()+1200; pagePose(el,'pounce',6); }
+      else if (mood.mood==='door' || mood.mood==='battle') { c.pose='crouch'; c.until=performance.now()+(mood.mood==='battle' ? 2400 : 6000); pagePose(el,'crouch',6); }
+      else if (['travel','arrive','talent'].includes(mood.mood)) c.until=0;
+    }
   }
   if (!c.timer) c.timer=setInterval(()=>pageTick(doc),300);
   pageTick(doc);

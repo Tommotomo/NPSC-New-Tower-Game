@@ -2270,8 +2270,8 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       // 리뉴얼: 일지 창에 갈피를 두어 지난 장면 · 자료·도감을 한 창에서 본다.
       const tabbed = renewalWindows();
       if (journalTab !== 'log' && journalTab !== 'atlas') journalTab = 'log';
-      const tabBar = tabbed ? `<div class="scene-tabs journal-tabs" role="tablist" aria-label="일지 분류">${[['log','지난 장면'],['atlas','자료·도감']].map(([key,label]) =>
-        `<button type="button" role="tab" data-journal-tab="${key}" aria-selected="${journalTab === key}" tabindex="${journalTab === key ? 0 : -1}"><span>${label}</span></button>`).join('')}</div>` : '';
+      const tabBar = tabbed ? `<div class="ds-tabs ds-tabs--panel scene-tabs journal-tabs" data-layout="fixed" role="tablist" aria-label="일지 분류">${[['log','지난 장면'],['atlas','자료·도감']].map(([key,label]) =>
+        `<button type="button" class="ds-tab" role="tab" data-journal-tab="${key}" aria-selected="${journalTab === key}" tabindex="${journalTab === key ? 0 : -1}"><span class="ds-tab__label">${label}</span></button>`).join('')}</div>` : '';
       if (tabbed && journalTab === 'atlas') { body = tabBar + `<div class="journal-atlas">${atlasWindowView(state)}</div>`; break; }
       // The journal lists the whole chronicle. Reuse it while the record and search are unchanged.
       const summaryBusy = Boolean(summaryBusySlot && summaryBusySlot === state?.id);

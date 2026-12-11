@@ -12,8 +12,8 @@
 .guild-away { margin:0; color:var(--gw-t2); }
 
 /* 갈피 줄: 왼쪽 갈피, 도장을 받기 전이면 오른쪽에 「등반패 내밀기」 */
-.guild-bar { display:flex; align-items:center; gap:12px; position:relative; }
-.guild-bar > .ds-tabs { flex:1 1 auto; }
+.guild-bar { display:flex; align-items:center; gap:12px; position:relative; border-bottom:1px solid var(--ds-border-subtle, var(--gw-ls)); }
+.guild-bar > .ds-tabs { flex:1 1 auto; border-bottom:0; }
 .guild-bar-end { flex:none; }
 .guild-bar-end .guild-btn:not(.ds-btn) { height:32px; padding:0 12px; }
 

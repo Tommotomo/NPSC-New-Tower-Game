@@ -2208,7 +2208,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-pa
 /* -----------------------------------------------------------------------------
    36. 뒤뜰 (D3-WYardCats·Garden·Lab): 왼쪽 디오라마와 목록 | 오른쪽 양피지 상세·뒤뜰 일·씨앗
    ----------------------------------------------------------------------------- */
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-chip { background:var(--d3-g2); border:0; border-radius:999px; color:var(--d3-t2); padding:0 7px; font-size:11px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-chip:not(.ds-badge) { background:var(--d3-g2); border:0; border-radius:999px; color:var(--d3-t2); padding:0 7px; font-size:11px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-window>:nth-child(2) { border:0 !important; background:none !important; padding:0 !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-status { background:none; border:0; padding:0 0 12px; font-size:12.5px; color:var(--d3-t2); }
@@ -2730,8 +2730,8 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window .window-control
 html[data-skin="field"][data-visual-theme="d3"] :is(.window-sigil,.d3-sheet-sigil) { width:28px; height:28px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body,
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { padding:0 24px 24px !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body>:first-child:not(.field-kit,.yard-window,.atlas-window,.guild-window),
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body>:first-child { margin-top:20px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window .tool-body>:first-child:not(.field-kit,.yard-window,.atlas-window,.discovery-atlas-window,.guild-window,.journal-tabs,.nc-cats),
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body>:first-child:not(.game-settings) { margin-top:20px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="map"][open] { width:min(1180px,calc(100vw - 48px)) !important; height:min(760px,calc(100dvh - 48px)) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"][open] { width:min(860px,calc(100vw - 48px)) !important; height:min(640px,calc(100dvh - 48px)) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.notebook-open>.status-notebook { width:min(1180px,calc(100vw - 48px)) !important; height:min(760px,calc(100dvh - 48px)) !important; }
@@ -3406,10 +3406,8 @@ html[data-visual-theme="d3"] #game .topbar .top-sup-badge>.d3-roll { position:ab
 html[data-visual-theme="d3"] #game .topbar .top-sup-badge>.d3-roll>span { flex:1; display:block; }
 @media (prefers-reduced-motion:reduce) { html[data-visual-theme="d3"] #game :is(.d3-meter,.d3-levelup,.d3-hero-face,.d3-meter-bar>*) { animation:none !important; } }
 
-/* ---- 57. 일지 창 갈피: 지난 장면 · 자료·도감 ---- */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs { display:flex; gap:var(--g-s6,24px); margin:0 0 var(--g-s4,16px); padding:0; border-bottom:1px solid var(--d3-ls); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs>[role="tab"] { display:inline-flex; align-items:center; gap:6px; height:var(--g-tab,44px); padding:0 2px; background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--d3-t2); font:inherit; font-size:var(--g-fs-tab,14px); cursor:pointer; white-space:nowrap; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs>[role="tab"][aria-selected="true"] { color:var(--d3-em); border-bottom-color:var(--d3-em); }
+/* ---- 57. 일지 창 갈피: 지난 장면 · 자료·도감 (전역 L2 모달 탭 풀폭 통일) ---- */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs { margin:0 -24px var(--g-s4,16px); }
 
 /* ---- 58. 긴 목록은 화면에 들어올 때 그린다(기록이 긴 저장에서 수첩·일지 여는 시간 단축) ---- */
 html[data-visual-theme="d3"] #game .status-notebook :is(.sb-rel-row,.sb-quest-done) { content-visibility:auto; contain-intrinsic-size:auto 46px; }
@@ -3686,9 +3684,24 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-poster-depth-k { font-siz
        구조와 치수는 yard.css, 여기서는 D-3 색(--pet-*)과 공통 규칙이 덮는 값만 되돌린다.
        2열 틀·맵 액자·서브 탭 패널은 텃밭·연구실(36절의 A안)도 함께 쓴다.
    ----------------------------------------------------------------------------- */
-/* 1줄 탭 바: DS Panel Tabs(40px)와 연결하되 창 전체 폭으로 맞춘다. */
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs[data-ds-tabs] {
+/* 1줄 탭 바: 모든 모달 L2 최상단 탭(뒤뜰·보급·길드·도감·설정·안내)을 창 양끝(여백 0)으로 통일한다. */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs[data-ds-tabs],
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit > .kit-tabs,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="guild"] .guild-window > .guild-bar,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="atlas"] .discovery-atlas-window > .atlas-doc-tabs,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="notice"] .nc-cats,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] .game-settings > .settings-tabs {
   margin:0 -24px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit {
+  background:transparent;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="notice"] .nc-cats,
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="settings"] .game-settings > .settings-tabs {
+  margin-bottom:16px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="guild"] .guild-window > .guild-bar .guild-bar-end {
+  padding-right:16px;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs[data-ds-tabs] > .yard-tab {
   flex:1 0 auto;
@@ -3710,13 +3723,6 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tab[data-tone="rose"][aria-selected="true"] {
   border-bottom-color:#F08DA5;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs .yard-tab .yard-chip {
-  padding:2px 6px; border:1px solid transparent; border-radius:0; background:rgba(var(--d3-t1-rgb),.08);
-  font-family:var(--d3-ui); font-size:12px; line-height:1; font-weight:400; color:var(--d3-t2);
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs .yard-tab .yard-chip[data-tone="point"] {
-  border-color:rgba(var(--d3-em-rgb),.5); background:rgba(var(--d3-em-rgb),.15); color:var(--d3-em-hi);
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-tabs .yard-tab .yard-chip[data-tone="rose"] {
   border-color:rgba(240,141,165,.48); background:rgba(240,141,165,.15); color:#F08DA5;
@@ -3841,16 +3847,6 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   background:var(--d3-g2) !important;
   border-bottom-color:var(--d3-em) !important;
   font-weight:700 !important;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tab-num {
-  font-family:var(--d3-disp);
-  font-size:12px;
-  color:var(--d3-t3);
-  opacity:.8;
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tabs [aria-selected="true"] .kit-tab-num {
-  color:var(--d3-em-hi);
-  opacity:1;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tab-count:not(.ds-badge) {
   padding:1px 6px !important;

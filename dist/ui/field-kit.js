@@ -20,7 +20,6 @@ import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.j
 const tabs = [['quests','의뢰'], ['shop','상점'], ['bag','가방'], ['craft','광맥·보급']];
 // 리뉴얼: 의뢰는 수첩, 제작·강화는 연구실에서 담당한다. 좌측 갈피 순서(가방 · 상점 · 광맥·보급)와 맞춘다.
 const renewalTabs = [['bag','가방'], ['shop','상점'], ['craft','광맥·보급']];
-const TAB_NUMS = {bag:'Ⅰ', shop:'Ⅱ', craft:'Ⅲ'};
 const renewal = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
 const shownTabs = () => renewal() ? renewalTabs : tabs;
 const statusNames = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료'};
@@ -1046,12 +1045,11 @@ function kitTabsNav(id, current, model, state) {
   const buttons = shownTabs().map(([key, text]) => {
     const active = key === current;
     const badge = badges[key];
-    const num = TAB_NUMS[key] ? `<span class="kit-tab-num d3-only" aria-hidden="true">${TAB_NUMS[key]}</span>` : '';
     return renderButton({
       action: 'field-tab',
       className: 'ds-tab',
       attrs: `role="tab" id="${prefix}-tab-${h(key)}" aria-controls="${prefix}-panel-${h(key)}" aria-selected="${active}" tabindex="${active ? 0 : -1}" data-id="${h(key)}"`,
-      contentHTML: `${num}<span class="ds-tab__label">${h(text)}</span>${badge ? `<span class="ds-badge ds-badge--count kit-tab-count dossier-mono${badge.ready ? ' is-ready' : ''}" data-tone="${badge.ready ? 'success' : 'neutral'}">${h(badge.text)}</span>` : ''}`,
+      contentHTML: `<span class="ds-tab__label">${h(text)}</span>${badge ? `<span class="ds-badge ds-badge--count kit-tab-count dossier-mono${badge.ready ? ' is-ready' : ''}" data-tone="${badge.ready ? 'accent' : 'neutral'}">${h(badge.text)}</span>` : ''}`,
     });
   }).join('');
   return `<div class="ds-tabs ds-tabs--panel scene-tabs kit-tabs" role="tablist" aria-label="현장 수첩" data-layout="fixed">${buttons}</div>`;

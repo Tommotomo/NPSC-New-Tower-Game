@@ -2,10 +2,11 @@
 // 5열 탭 바 · 상태 띠(놀기) · 좌측 맵+가로형 보유 카드 · 우측 다크 상세 카드+관리 팝오버 · 서브 탭 3개.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createGame, validateRecord} from '../dist/game/engine.js';
 import {initialCats, rehomeAnimal, startAnimalBreeding, catRoster, feedAllNestCats, nestFeedAllState, DRIED_ANCHOVY, DRIED_JERKY} from '../dist/game/cats.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
-import {NEST_ROOMS, pickNestTarget, planNestPath} from '../dist/ui/cats.js';
+import {NEST_ROOMS, pickNestTarget, planNestPath, syncPageCat} from '../dist/ui/cats.js';
 
 const DAY = 24 * 60;
 const count = (html, pattern) => (html.match(pattern) || []).length;
@@ -185,4 +186,153 @@ test('the pet room status strip has a feed-all button that feeds all hungry pets
   assert.equal(state.items[DRIED_JERKY.id], 3);
   assert.equal(nestFeedAllState(state, 'dog').ok, false, 'already fed today');
   validateRecord(state);
+});
+
+test('page companion popup keeps icon/label layout intact and freezes pet movement while open', () => {
+  const catsCss = readFileSync(new URL('../dist/ui/cats.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(catsCss, /#page-cat-menu button span\s*\{\s*flex:\s*1/u, 'must not stretch .ds-icon spans inside #page-cat-menu buttons');
+  assert.match(catsCss, /#page-cat-menu button > \.ds-icon\s*\{[^}]*flex:\s*none/u);
+  assert.match(catsCss, /#page-cat\.is-menu-open \.cat-sprite,\s*#page-cat\.is-menu-open \.cat-sprite::before\s*\{\s*animation-play-state:\s*paused;\s*\}/u);
+
+  // Build a minimal DOM harness to verify live freeze/unfreeze of #page-cat when #page-cat-menu opens and closes.
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...names) => names.forEach(n => set.add(n)),
+      remove: (...names) => names.forEach(n => set.delete(n)),
+      contains: name => set.has(name),
+      toggle: (name, force) => {
+        if (force === undefined) return set.has(name) ? (set.delete(name), false) : (set.add(name), true);
+        if (force) set.add(name); else set.delete(name);
+        return Boolean(force);
+      },
+      [Symbol.iterator]: () => set[Symbol.iterator](),
+    };
+  };
+  const makeEl = tag => {
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      id: '',
+      hidden: false,
+      isConnected: false,
+      offsetWidth: 212,
+      dataset: {},
+      classList: makeClassList(),
+      children: [],
+      style: {
+        left: '0px',
+        bottom: '0px',
+        transition: '',
+        setProperty(k, v) { this[k] = v; },
+      },
+      _innerHTML: '',
+      get innerHTML() { return this._innerHTML; },
+      set innerHTML(val) {
+        this._innerHTML = val;
+        this._bubble = makeEl('span');
+        this._sprite = makeEl('span');
+        this._headB = makeEl('b');
+      },
+      textContent: '',
+      setAttribute(k, v) { this[k] = v; },
+      getBoundingClientRect() {
+        const x = parseFloat(this.style.left) || 0;
+        return {left: x, top: 680, right: x + 32, bottom: 712, width: 32, height: 32};
+      },
+      querySelector(sel) {
+        if (sel === '.cat-sprite') return this._sprite;
+        if (sel === '.page-cat-bubble') return this._bubble;
+        if (sel === '.page-cat-menu-head b') return this._headB;
+        return null;
+      },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type).add(fn);
+      },
+      removeEventListener(type, fn) { listeners.get(type)?.delete(fn); },
+      dispatch(type, evt) { for (const fn of [...(listeners.get(type) || [])]) fn(evt); },
+      contains(target) { return target === this; },
+      remove() { this.isConnected = false; },
+    };
+    return el;
+  };
+  const docListeners = new Map();
+  const bodyChildren = [];
+  const doc = {
+    documentElement: {classList: makeClassList()},
+    body: {
+      appendChild(node) { node.isConnected = true; bodyChildren.push(node); return node; },
+    },
+    defaultView: {
+      innerWidth: 1280,
+      innerHeight: 720,
+      getComputedStyle: el => ({left: el.style.left}),
+      matchMedia: () => ({matches: false}),
+    },
+    createElement: tag => makeEl(tag),
+    querySelector(sel) {
+      if (sel === '.play-desk') {
+        return {
+          classList: makeClassList(),
+          querySelector(sub) {
+            if (sub === '.play-stage') return {getBoundingClientRect: () => ({left: 340, right: 872, width: 532, height: 640})};
+            if (sub === '.d3-left') return {getBoundingClientRect: () => ({left: 32, right: 304, width: 272, height: 640})};
+            return null;
+          },
+        };
+      }
+      return null;
+    },
+    getElementById(id) {
+      if (id === 'play-tool') return {getBoundingClientRect: () => ({left: 908, right: 1248, width: 340, height: 640})};
+      return null;
+    },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, new Set());
+      docListeners.get(type).add(fn);
+    },
+    removeEventListener(type, fn) { docListeners.get(type)?.delete(fn); },
+    dispatchEvent() {},
+  };
+
+  const state = fixture();
+  state.place = 'tower1';
+  syncPageCat(state, doc);
+  const petEl = bodyChildren.find(el => el.id === 'page-cat');
+  assert.ok(petEl, '#page-cat mounts on play screen');
+
+  // Open menu via contextmenu on sprite: pet must freeze immediately and mark is-menu-open.
+  petEl.style.left = '512px';
+  petEl.style.transition = 'left 2400ms linear, opacity 300ms';
+  petEl._sprite.dispatch('contextmenu', {preventDefault() {}});
+
+  const menuEl = bodyChildren.find(el => el.id === 'page-cat-menu');
+  assert.ok(menuEl && menuEl.isConnected, '#page-cat-menu opens');
+  assert.match(menuEl.innerHTML, /class="page-cat-menu-label"/u);
+  assert.equal(petEl.classList.contains('is-menu-open'), true, '#page-cat pauses animation while menu is open');
+  assert.equal(petEl.style.left, '512px', 'pet stops at its live horizontal coordinate');
+  assert.equal(petEl.style.transition, 'opacity 300ms', 'walking transition is cancelled immediately');
+
+  // Subsequent syncPageCat / mood updates must not move or re-pose the pet while menu is open.
+  state.log = [...(state.log || []), {role: 'gm', text: '전투 승리!'}];
+  syncPageCat(state, doc);
+  assert.equal(petEl.style.left, '512px', 'pet stays frozen while menu remains open');
+  assert.equal(petEl.classList.contains('is-menu-open'), true);
+
+  // Pressing Escape closes the menu and releases the freeze.
+  for (const fn of [...(docListeners.get('keydown') || [])]) fn({key: 'Escape'});
+  assert.equal(menuEl.isConnected, false, 'Escape closes #page-cat-menu');
+  assert.equal(petEl.classList.contains('is-menu-open'), false, 'closing menu removes is-menu-open');
+
+  // Clean up hidden companion so background interval is a no-op during test teardown.
+  syncPageCat(null, doc);
+});
+
+test('modal top tab bars share full-bleed alignment and unified ds-badge--count styling in D-3', () => {
+  const d3Css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(d3Css, /\.play-window\[data-panel="cat"\] \.yard-chip:not\(\.ds-badge\)/u, 'yard tab count badges inherit unified .ds-badge--count borders');
+  assert.match(d3Css, /\.play-window\[data-panel="atlas"\] \.discovery-atlas-window > \.atlas-doc-tabs/u, 'atlas modal tab bar aligns edge-to-edge');
+  assert.match(d3Css, /\.play-window\[data-panel="field"\] \.field-kit\s*\{\s*background:\s*transparent;/u, 'supply modal has no inset darker background seam');
+  assert.doesNotMatch(d3Css, /\.kit-tab-num/u, 'legacy Roman numeral tab rules removed from supply modal');
 });

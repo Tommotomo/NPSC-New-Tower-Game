@@ -282,7 +282,7 @@
     padding: 0;
     border: 0;
     border-bottom: 1px solid var(--ds-border-subtle);
-    background: var(--ds-bg-deep);
+    background: transparent;
     font-family: var(--ds-font-ui);
   }
 
@@ -683,6 +683,36 @@
     border-color: var(--ds-border-default);
     background: var(--ds-bg-elevated);
     color: var(--ds-ink-secondary);
+  }
+
+  .ds-badge--count[data-tone="accent"] {
+    border-color: var(--ds-border-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-ink);
+  }
+
+  /* Unified Tab Count Slot Contract: every tab count across all screens shares
+     identical 18px height, 1px border, 5px horizontal padding, tabular-nums,
+     neutral fill on inactive tabs, and accent tint on active / actionable tabs. */
+  :is(.ds-tabs, [data-ds-tabs]) > [role="tab"] :is(.ds-badge--count, [data-ds-badge="count"]) {
+    height: var(--ds-badge-h-count);
+    min-width: var(--ds-badge-h-count);
+    padding: 0 5px;
+    border: 1px solid var(--ds-border-default);
+    background: var(--ds-bg-elevated);
+    color: var(--ds-ink-secondary);
+    font-style: normal;
+    font-size: var(--ds-text-meta);
+    font-weight: var(--ds-weight-semibold);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(.ds-tabs, [data-ds-tabs]) > [role="tab"][aria-selected="true"] :is(.ds-badge--count, [data-ds-badge="count"]):not([data-tone="rose"]),
+  :is(.ds-tabs, [data-ds-tabs]) > [role="tab"] :is(.ds-badge--count, [data-ds-badge="count"]):is([data-tone="accent"], [data-tone="point"], [data-tone="success"]) {
+    border-color: var(--ds-border-accent);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-ink);
   }
 
   .ds-badge--status {

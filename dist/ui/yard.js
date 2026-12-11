@@ -89,26 +89,27 @@ export function yardNavBadge(state) {
 }
 
 const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
+const tabBadge = (text,tone='')=>`<span class="ds-badge ds-badge--count yard-chip" data-tone="${tone === 'point' ? 'accent' : (tone || 'neutral')}">${h(text)}</span>`;
 
 function tabs(state,tab) {
   const ready=gardenReadyCount(state), ranchReady=ranchReadyCount(state), rOpen=ranchOpen(state);
   const rows=catRoster(state);
   const owned=species=>rows.filter(row=>row.owned && row.species===species).length;
-  const ranchChip=!rOpen ? chip('잠김') : ranchReady ? chip('할 일 '+ranchReady,'point') : '';
+  const ranchChip=!rOpen ? tabBadge('잠김') : ranchReady ? tabBadge('할 일 '+ranchReady,'point') : '';
   const labReady=labReadyCount(state), labBusy=labBenches(state).filter(row=>row.project && !row.done).length;
-  const labChip=labReady ? chip('완료 '+labReady,'point') : labBusy ? chip('연구 '+labBusy+'/3') : '';
+  const labChip=labReady ? tabBadge('완료 '+labReady,'point') : labBusy ? tabBadge('연구 '+labBusy+'/3') : '';
   const kReady=kitchenReadyCount(state);
-  const kitchenChip=kReady ? chip('완료 '+kReady,'point') : '';
+  const kitchenChip=kReady ? tabBadge('완료 '+kReady,'point') : '';
   const gBadge=gateBadgeCount(state);
-  const gateChip=gBadge ? chip(String(gBadge),'point') : '';
+  const gateChip=gBadge ? tabBadge(String(gBadge),'point') : '';
   const aOpen=annexOpen(state);
   const aStage=aOpen ? (activeAnnexPartner(state)?.stage || '연인') : '';
-  const annexChip=aOpen ? chip('♥ '+aStage,'rose') : '';
-  const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}>${label}${badge}</button>`;
+  const annexChip=aOpen ? tabBadge('♥ '+aStage,'rose') : '';
+  const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}><span class="ds-tab__label">${label}</span>${badge}</button>`;
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="뒤뜰">
-    ${item('cats','고양이 방',chip(String(owned('cat'))))}
-    ${item('dogs','강아지 방',chip(String(owned('dog'))))}
-    ${item('garden','텃밭',ready ? chip(String(ready),'point') : '',ready ? ' title="거둘 칸 '+ready+'개"' : '')}
+    ${item('cats','고양이 방',tabBadge(String(owned('cat'))))}
+    ${item('dogs','강아지 방',tabBadge(String(owned('dog'))))}
+    ${item('garden','텃밭',ready ? tabBadge(String(ready),'point') : '',ready ? ' title="거둘 칸 '+ready+'개"' : '')}
     ${item('ranch','목장',ranchChip,rOpen ? '' : ` title="${RANCH_OPEN_FLOOR}층을 공략하면 열린다"`)}
     ${item('kitchen','주방',kitchenChip)}
     ${item('lab','연구실',labChip)}

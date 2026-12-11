@@ -312,6 +312,9 @@ body:has(#game .play-desk.notebook-open) #page-cat-menu { opacity: 0; pointer-ev
 #page-cat .cat-sprite.is-walk { animation-duration: 760ms; }
 #page-cat .cat-sprite { pointer-events: auto; cursor: grab; touch-action: none; }
 #page-cat.is-held .cat-sprite { cursor: grabbing; filter: drop-shadow(0 6px 2px rgba(0, 0, 0, .3)); }
+#page-cat.is-menu-open .cat-sprite,
+#page-cat.is-menu-open .cat-sprite::before { animation-play-state: paused; }
+#page-cat.is-menu-open .page-cat-bubble { opacity: 0; }
 #page-cat.is-off .cat-sprite, #page-cat[hidden] .cat-sprite { pointer-events: none; }
 
 /* 새 고양이 적응 기간(이틀에 한 마리) 안내 */
@@ -339,7 +342,7 @@ body:has(#game .play-desk.notebook-open) #page-cat-menu { opacity: 0; pointer-ev
 .yard-room .yard-recipient-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
 .yard-room .yard-parent-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:10px; min-width:0; }
 .yard-room :is(.yard-recipient-fields,.yard-parent-fields) label { display:flex; flex-direction:column; gap:5px; min-width:0; font-size:12px; font-weight:600; line-height:1.5; color:var(--animal-text); }
-.yard-room :is(.yard-recipient-fields,.yard-parent-fields) :is(input,select) {
+.yard-room :is(.yard-recipient-fields,.yard-parent-fields) :is(input,select):not(.ds-input):not(.ds-select) {
   width:100%; min-width:0; min-height:38px; box-sizing:border-box; padding:8px 10px; border:1px solid var(--animal-line); border-radius:0;
   background:var(--animal-bg); color:var(--animal-text); font:inherit; font-size:13px;
 }
@@ -365,7 +368,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 
 /* 화면 동물 메뉴 — 말풍선 A와 같은 픽셀 테두리(7×7 아홉 조각을 2배로) */
 #page-cat-menu {
-  position: fixed; z-index: 58; width: 188px; padding: 2px;
+  position: fixed; z-index: 58; box-sizing: border-box;
+  width: max-content; min-width: 196px; max-width: min(260px, calc(100vw - 16px)); padding: 2px;
   border: 6px solid transparent;
   border-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAAO0lEQVR4XmNkgIIoK6X/MPayY/cYYWywxO/3l+EYppARxFi4dSNcIQzEe/szMGGIIgG8kmCA0058rgUALX4p+QPaEj8AAAAASUVORK5CYII=") 3 fill / 6px / 0 stretch;
   image-rendering: pixelated; color: #3b2f22; font: 700 12px/1.3 var(--field-type, inherit);
@@ -376,16 +380,19 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
   background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAADCAYAAABbNsX4AAAAHUlEQVR4XmOIslL6//v9ZTgG8RlAACYBF4ABZAEA7nMXelrTwrsAAAAASUVORK5CYII=") 0 0 / 10px 6px no-repeat; image-rendering: pixelated;
 }
 #page-cat-menu .page-cat-menu-head { display: flex; align-items: baseline; gap: 6px; padding: 2px 6px 6px; margin-bottom: 2px; border-bottom: 2px dotted #c7ae82; }
-#page-cat-menu .page-cat-menu-head b { font-size: 13px; font-weight: 800; }
-#page-cat-menu .page-cat-menu-head span { font-size: 10.5px; font-weight: 500; color: #7a6446; }
+#page-cat-menu .page-cat-menu-head b { font-size: 13px; font-weight: 800; white-space: nowrap; }
+#page-cat-menu .page-cat-menu-head span { font-size: 10.5px; font-weight: 500; color: #7a6446; white-space: nowrap; }
 #page-cat-menu button {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 6px; border: 0; border-radius: 0;
-  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  display: flex; align-items: center; justify-content: flex-start; gap: 8px; box-sizing: border-box;
+  width: 100%; min-height: 28px; padding: 0 6px; border: 0; border-radius: 0;
+  background: none; color: inherit; font: inherit; text-align: left; white-space: nowrap; cursor: pointer;
 }
-#page-cat-menu button span { flex: 1; }
+#page-cat-menu button > .ds-icon { flex: none; width: 16px; height: 16px; }
+#page-cat-menu button > .page-cat-menu-label,
+#page-cat-menu button > span:not(.ds-icon) { flex: 1 1 auto; white-space: nowrap; }
 #page-cat-menu button:hover, #page-cat-menu button:focus-visible { background: #f0dcb4; outline: none; }
 #page-cat-menu button[aria-checked="true"] { background: #ead2a4; }
-#page-cat-menu button i { padding: 0 4px; border: 1px solid #b39a6e; font: 700 9px/14px var(--dossier-font, inherit); font-style: normal; color: #7a6446; }
+#page-cat-menu button i { flex: none; margin-left: auto; padding: 0 4px; border: 1px solid #b39a6e; font: 700 9px/14px var(--dossier-font, inherit); font-style: normal; color: #7a6446; white-space: nowrap; }
 #page-cat-menu button.is-home { color: #a92a14; }
 #page-cat-menu hr { height: 2px; margin: 3px 4px; border: 0; background: repeating-linear-gradient(90deg, #c7ae82 0 2px, transparent 2px 4px); }
 @keyframes page-cat-menu-in { from { opacity: 0; transform: translateY(4px); } }
