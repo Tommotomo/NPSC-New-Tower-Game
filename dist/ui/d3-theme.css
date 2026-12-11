@@ -2304,6 +2304,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-zone-grid>button>span { line-height:16px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-bench:not(.kx-hero) b { line-height:28px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn { border-color:#8E7F68; color:#241C17; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn:enabled:hover:not(.is-primary) { border-color:var(--d3-em-pp); color:var(--d3-em-ink); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn.is-primary:not(:disabled) { border-color:var(--d3-em-pp); background:var(--d3-em-pp); color:#FFF8EE; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn.is-primary:not(:disabled) > span { color:#FFF8EE; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .kx-hero .cat-btn:disabled { border-color:#CBBFA6; color:#8E7F68; background:transparent; }
@@ -3754,6 +3755,15 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip[data-tone="warn"] { border-color:rgba(var(--d3-sub-rgb),.5); background:rgba(var(--d3-sub-rgb),.12); color:var(--d3-sub); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip[data-tone="sub"] { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); background:none; color:var(--d3-sub); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-empty { margin:0; padding:12px 0; font-size:12px; line-height:1.5; color:var(--d3-t3); }
+/* 연구실 검색칸: 주방·목록 카드와 어울리는 28px 각진 다크 입력칸(42-6 밑줄형 예외) */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .lab-workshop .lab-search-input {
+  height:28px !important; min-height:0 !important; padding:0 10px !important;
+  background:var(--d3-deep) !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important;
+  font-size:12px !important; color:var(--d3-t1) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .lab-workshop .lab-search-input:focus {
+  border-color:var(--d3-em) !important;
+}
 
 /* =============================================================================
    46. 보급 창 통합 리뉴얼 (가방 · 상점 · 광맥/보급)

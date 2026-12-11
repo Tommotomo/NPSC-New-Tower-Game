@@ -4349,6 +4349,7 @@ document.addEventListener('click',async event => {
     let patch={};
     if (action==='lab-bench') patch={bench:id};
     else if (action==='lab-mode') patch={mode:id};
+    else if (action==='lab-filter') patch={filter:id,pick:null,page:0};
     else if (action==='lab-pick') patch={pick:id,qty:1,tier:null};
     else if (action==='lab-quantity') patch={qty:Number(id)};
     else if (action==='lab-tier') patch={tier:id};

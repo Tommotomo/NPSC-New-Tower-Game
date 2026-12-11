@@ -213,3 +213,34 @@ test('research, craft and enhance shortcuts select the requested item and preser
   assert.ok(laboratorySelection(ui).page>0);
   assert.ok(view.includes(`data-id="${last}" data-command="enhance"`));
 });
+
+test('laboratory tab shares the kitchen unified layout: 3-bench strip, parchment hero, dark sub-tabs, and integer pixel icon sizes',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const s=prepared();
+  s.tower.yard.lab.done=['lab.mist-salve','lab.hive-guard'];
+  s.items['item.lab.hive-guard']=1;
+  startResearch(s,'lab.horn-bell');
+  const craftView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'medicine',mode:'craft'}});
+  const enhanceView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'equipment',mode:'enhance'}});
+  for (const html of [craftView,enhanceView]) {
+    assert.match(html,/class="kx-stove-strip lab-bench-strip"/);
+    assert.equal((html.match(/class="kx-stove-card lab-bench-card/gu) || []).length,3,'all three benches appear below the map');
+    assert.match(html,/class="kx-meal-bar lab-helper-bar/);
+    assert.match(html,/class="yard-bench kx-hero lab-hero"/);
+    assert.match(html,/class="yard-pet-subpanel kx-subpanel lab-subpanel"/);
+    assert.match(html,/class="yard-seg"/);
+    assert.match(html,/class="kx-list lab-list"/);
+    assert.ok(html.indexOf('class="yard-bench kx-hero lab-hero"')<html.indexOf('class="yard-pet-subpanel kx-subpanel lab-subpanel"'),'parchment hero sits above the subpanel like kitchen');
+    for (const m of html.matchAll(/<img class="lab-px x(\d+)" src="([^"]+)" width="(\d+)" height="(\d+)"/gu)) {
+      const size=Number(m[1]);
+      assert.equal(size,Number(m[3]));
+      assert.equal(size,Number(m[4]));
+      if (m[2].includes('/icon-db/kitchen/')) assert.ok(size===36 || size===72,m[0]);
+      else assert.ok(size===32 || size===64,m[0]);
+    }
+  }
+  assert.equal((craftView.match(/class="yard-pet-subtab" role="tab" data-act="lab-mode"/gu) || []).length,2);
+  assert.equal((enhanceView.match(/class="yard-pet-subtab" role="tab" data-act="lab-mode"/gu) || []).length,3);
+  const app=readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
+  assert.match(app,/action==='lab-filter'/);
+});

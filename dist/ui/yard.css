@@ -1,68 +1,103 @@
 /* 뒤뜰 창 — 고양이 방 · 강아지 방 · 텃밭 · 연구실. 의뢰·보급 창과 같은 탭·버튼·패널 규칙을 쓴다. */
 
-/* 연구실의 세 작업대. 다른 뒤뜰 방의 배치와 모션에는 적용하지 않는다. */
-.lab-workshop { --lab-ink:var(--d3-t1,var(--ink-primary,#272d34)); --lab-muted:var(--d3-t2,var(--ink-secondary,#4c5866)); --lab-line:var(--d3-ln,var(--border-strong,#929b9c)); --lab-accent:var(--d3-em,#356880); color:var(--lab-ink); }
-.lab-workshop .lab-map-spot { z-index:600; }
-.lab-workshop .lab-map-spot .kx-floor { pointer-events:auto; }
-.lab-workshop .lab-map-spot[data-id="equipment"] .kx-floor { left:100%; }
-.lab-workshop .lab-map-spot .kx-floor[data-tone="done"] :is(b,small) { color:#2b1a08; }
-.lab-workshop .lab-map-spot:focus-visible { outline:none; }
-.lab-workshop .yard-lab-scene .cat-nest-note { left:50%; right:auto; transform:translateX(-50%); }
-.lab-workshop progress { width:100%; height:5px; border:0; appearance:none; accent-color:var(--lab-accent); background:var(--lab-line); }
-.lab-workshop progress::-webkit-progress-bar { background:var(--lab-line); }
-.lab-workshop progress::-webkit-progress-value { background:var(--lab-accent); }
-.lab-workshop progress::-moz-progress-bar { background:var(--lab-accent); }
-.lab-workshop .lab-bench-detail { display:flex; flex-direction:column; align-items:stretch; gap:10px; padding:12px; border:1px solid var(--lab-line); }
-.lab-workshop .lab-bench-detail p,.lab-workshop .lab-bench-detail small { margin:0; color:var(--lab-muted); line-height:20px; }
-.lab-workshop .lab-bench-detail .cat-btn { align-self:flex-start; }
-.lab-workshop .yard-pet-right { display:flex; flex-direction:column; min-width:0; gap:10px; }
-.lab-workshop .lab-mode-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; border-bottom:1px solid var(--lab-line); padding-bottom:10px; }
-.lab-workshop .lab-mode-tabs>b { margin-right:auto; font-size:13px; line-height:20px; }
-.lab-workshop :is(.lab-mode-tabs,.lab-ores) [aria-pressed="true"] { border-color:var(--lab-accent); color:var(--lab-ink); box-shadow:inset 0 -2px var(--lab-accent); }
-.lab-workshop .lab-toolbar { display:flex; flex-direction:column; gap:8px; }
-.lab-workshop :is(input,select) { min-width:0; max-width:100%; min-height:32px; box-sizing:border-box; font:inherit; color:var(--lab-ink); background:var(--d3-g1,var(--bg-input,#f8f5ec)); border:1px solid var(--lab-line); border-radius:0; padding:5px 8px; }
-.lab-workshop .lab-search input { width:100%; }
-.lab-workshop .lab-filters { display:flex; flex-wrap:wrap; gap:8px; }
-.lab-workshop .lab-select { display:flex; flex:1 1 100px; flex-direction:column; gap:4px; min-width:0; font-size:12px; color:var(--lab-muted); }
-.lab-workshop .lab-list { max-height:236px; overflow:auto; overscroll-behavior:contain; overflow-anchor:none; border-block:1px solid var(--lab-line); }
-.lab-workshop .lab-item { display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; padding:9px 8px; border:0; border-bottom:1px solid var(--lab-line); font:inherit; color:var(--lab-ink); background:transparent; text-align:left; cursor:pointer; }
-.lab-workshop .lab-item:last-child { border-bottom:0; }
-.lab-workshop .lab-item[aria-pressed="true"] { box-shadow:inset 3px 0 var(--lab-accent); background:color-mix(in srgb,var(--lab-accent) 12%,transparent); }
-.lab-workshop .lab-item>span { display:flex; flex-direction:column; gap:4px; min-width:0; }
-.lab-workshop .lab-item b { font-size:13px; line-height:19px; overflow-wrap:anywhere; }
-.lab-workshop .lab-item small,.lab-workshop .lab-item em { font-size:12px; line-height:17px; color:var(--lab-muted); font-style:normal; }
-.lab-workshop .lab-item-icon { display:block; width:32px; height:32px; object-fit:contain; image-rendering:pixelated; }
-.lab-workshop .lab-list-footer { display:flex; justify-content:flex-end; align-items:center; gap:8px; font-size:12px; color:var(--lab-muted); }
-.lab-workshop .lab-list-footer>span:first-child { margin-right:auto; }
-.lab-workshop .lab-inspector { display:flex; flex-direction:column; gap:12px; padding:14px; border:1px solid var(--lab-line); min-width:0; }
-.lab-workshop .lab-inspector header { display:flex; align-items:center; gap:10px; }
-.lab-workshop .lab-inspector h3 { margin:0; padding:0; font-size:16px; line-height:23px; color:var(--lab-ink); }
-.lab-workshop :is(.lab-description,.lab-note,.lab-empty,.lab-blocked) { margin:0; font-size:13px; line-height:21px; overflow-wrap:anywhere; }
-.lab-workshop :is(.lab-note,.lab-description,.lab-empty) { color:var(--lab-muted); }
-.lab-workshop .lab-empty { padding:14px; }
-.lab-workshop .lab-blocked { color:var(--lab-ink); padding-left:9px; border-left:2px solid var(--lab-accent); }
-.lab-workshop .lab-materials { display:flex; flex-direction:column; gap:6px; list-style:none; padding:0; margin:0; font-size:13px; }
-.lab-workshop .lab-materials li { display:flex; justify-content:space-between; gap:12px; line-height:20px; }
-.lab-workshop .lab-materials b { white-space:nowrap; font-variant-numeric:tabular-nums; }
-.lab-workshop .lab-ingredient-source { display:block; font-size:12px; color:var(--lab-muted); }
-.lab-workshop .lab-materials [data-ok="false"] b { text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; }
-.lab-workshop :is(.lab-actions,.lab-quantity,.lab-ores) { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.lab-workshop .lab-quantity input { width:64px; }
-.lab-workshop .lab-quantity label { display:flex; align-items:center; gap:6px; font-size:13px; }
-.lab-workshop .lab-quantity small { color:var(--lab-muted); }
-.lab-workshop .lab-cost { margin:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:13px; }
-.lab-workshop .lab-cost>span:last-child { margin-left:auto; }
-.lab-workshop .lab-stat-preview { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
-.lab-workshop .lab-stat-preview caption { text-align:left; margin-bottom:6px; color:var(--lab-muted); }
-.lab-workshop .lab-stat-preview :is(th,td) { padding:6px; border-bottom:1px solid var(--lab-line); text-align:right; }
-.lab-workshop .lab-stat-preview th:first-child { text-align:left; }
-.lab-workshop :is(button,input,select):focus-visible { outline:2px solid var(--lab-accent); outline-offset:2px; }
-@media (max-width:600px) {
-  .lab-workshop .lab-item { grid-template-columns:32px minmax(0,1fr); }
-  .lab-workshop .lab-item em { grid-column:2; }
-  .lab-workshop .lab-item>img { grid-row:1 / 3; }
-  .lab-workshop .lab-list { max-height:250px; }
+/* 연구실 (ui/laboratory.js · 뒤뜰 A안 주방 통일형). 주방(.kx-*) · 멍냥이 방(--pet-*) 규칙을 그대로 이어받는다. */
+.lab-px { display: block; flex: none; image-rendering: pixelated; }
+.lab-px.x32 { width: 32px; height: 32px; }
+.lab-px.x36 { width: 36px; height: 36px; }
+.lab-px.x64 { width: 64px; height: 64px; }
+.lab-px.x72 { width: 72px; height: 72px; }
+.lab-workshop .yard-pane .yard-lab-scene .cat-nest-scroll { justify-content: flex-start; padding-inline-start: round(down, calc((100% - 552px) / 2), 1px); box-sizing: border-box; }
+.lab-workshop .yard-head, .lab-workshop .yard-head * { line-height: 20px; }
+.lab-workshop .cat-btn > span, .lab-workshop .cat-btn > small { line-height: 14px !important; }
+.lab-workshop .kx-hero *, .lab-workshop .kx-stove-strip *, .lab-workshop .kx-subpanel * { line-height: 18px; }
+.lab-workshop .lab-map-spot { z-index: 600; }
+.lab-workshop .lab-map-spot .kx-floor { pointer-events: auto; }
+.lab-workshop .lab-map-spot[data-id="equipment"] .kx-floor { left: 100%; }
+.lab-workshop .lab-map-spot .kx-floor[data-tone="done"] :is(b,small) { color: #2b1a08; }
+.lab-workshop .lab-map-spot:focus-visible { outline: none; }
+
+/* 상태 띠 · 집중 카드 재화 정렬 */
+.lab-status-money .tower-money, .lab-hero .tower-money { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.lab-status-money .money-part, .lab-hero .money-part { display: inline-flex; align-items: center; gap: 3px; }
+.lab-status-money .money-part img, .lab-hero .money-part img { display: block; image-rendering: pixelated; }
+
+/* 좌측 하단: 작업대 3칸 현황 카드 (주방 화덕 현황과 동일 규격 + 클릭 전환) */
+.lab-strip-hint { font-size: 11px; color: var(--pet-t3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-bench-card { transition: border-color 120ms ease, background-color 120ms ease; }
+button.lab-bench-card.is-empty { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.lab-bench-card.is-empty:hover { border-color: var(--pet-ln); }
+.lab-bench-card.is-done:not(.is-selected) { border-color: color-mix(in srgb, var(--pet-ok) 58%, transparent); background: var(--pet-ok-soft); }
+.lab-bench-card.is-done:not(.is-selected) .kx-stove-info small { color: var(--pet-ok); }
+.lab-bench-card.is-selected { border-style: solid; border-color: var(--pet-em); background: var(--pet-em-soft); box-shadow: inset 3px 0 0 var(--pet-em); }
+.lab-bench-card.is-selected .kx-stove-plus { border-color: var(--pet-em); color: var(--pet-em-hi); }
+.lab-bench-card.is-empty.is-selected .kx-stove-info b { color: var(--pet-t1); font-weight: 700; }
+.lab-bench-card.is-empty.is-selected .kx-stove-info small { color: var(--pet-em-hi); }
+.lab-bench-pick {
+  display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; padding: 0; border: 0;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
 }
+.lab-bench-pick:hover .kx-stove-info b { color: var(--pet-em-hi); }
+.lab-bench-ico { width: 42px; height: 42px; box-sizing: border-box; padding: 0; display: flex; align-items: center; justify-content: center; }
+.lab-bench-card .kx-stove-foot .cat-btn.is-mini { flex: none; white-space: nowrap; }
+
+/* 우측 상단: 양피지 집중 카드 세부 요소 (제작 · 연구 · 강화) */
+.lab-cost-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.lab-dot-sep { color: var(--ink-muted, #6b5e4c); margin: 0 2px; }
+.lab-sources em { font-style: normal; font-weight: 700; color: var(--ink-secondary, #4c4032); margin-right: 4px; }
+.lab-hero-cost { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-primary, #241c17); }
+.lab-hero-cost em { font-style: normal; font-weight: 700; color: var(--ink-secondary, #4c4032); }
+.lab-orig-cost { opacity: .65; text-decoration: line-through; }
+.lab-orig-cost .money-name, .lab-orig-cost b { text-decoration: line-through; }
+.lab-hero-block { color: var(--d3-em-ink, var(--point-text, #962b0e)) !important; font-weight: 600; }
+.lab-enh-badge { left: 3px; top: 3px; padding: 0 4px; background: rgba(36, 28, 23, .84); color: #fff8ee !important; letter-spacing: 0; font-size: 10.5px; }
+.lab-stat-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+.lab-stat-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; font-size: 11.5px;
+  border: 1px solid var(--border-hair, #cbbfa6); background: rgba(36, 28, 23, .05); color: var(--ink-secondary, #4c4032);
+}
+.lab-stat-pill b { font-size: 11px; color: var(--ink-primary, #241c17); }
+.lab-stat-pill.is-up {
+  border-color: color-mix(in srgb, var(--d3-em-pp, var(--point, #a92a14)) 45%, #cbbfa6);
+  background: color-mix(in srgb, var(--d3-em-pp, var(--point, #a92a14)) 10%, transparent);
+}
+.lab-stat-pill.is-up strong, .lab-stat-pill.is-up em { font-style: normal; font-weight: 700; color: var(--d3-em-ink, var(--point-text, #a92a14)) !important; }
+.lab-enhance-bar { align-items: center; justify-content: space-between; }
+.lab-ore-seg {
+  display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong, #8e7f68);
+  background: rgba(255, 255, 255, .28);
+}
+.lab-ore-seg button {
+  min-height: 24px; padding: 0 9px; border: 0; background: transparent; color: var(--ink-secondary, #4c4032);
+  font: 600 11.5px/22px var(--field-type, inherit); cursor: pointer;
+}
+.lab-ore-seg button + button { border-left: 1px solid var(--border-hair, #cbbfa6); }
+.lab-ore-seg button:hover { color: var(--ink-primary, #241c17); background: rgba(36, 28, 23, .06); }
+.lab-ore-seg button[aria-pressed="true"] { background: var(--d3-em-pp, var(--point, #a92a14)); color: #fff8ee !important; font-weight: 700; }
+.lab-qty-quick[aria-pressed="true"] { border-color: var(--d3-em-pp, var(--point, #a92a14)) !important; color: var(--d3-em-ink, var(--point-text, #a92a14)) !important; font-weight: 700; }
+
+/* 우측 하단: 어두운 서브탭 패널 · 검색 · 목록 */
+.lab-subhead {
+  display: flex; align-items: baseline; gap: 8px; padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--pet-ls); background: var(--pet-deep);
+}
+.lab-subhead b { font-size: 12.5px; font-weight: 700; color: var(--pet-t1); white-space: nowrap; }
+.lab-subhead small { font-size: 11px; color: var(--pet-t3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-subhead-count { flex: none; font-size: 11px; color: var(--pet-sub); white-space: nowrap; }
+.lab-sub-warn { padding: 6px 8px; border: 1px dashed var(--pet-ln); background: var(--pet-deep); color: var(--pet-t2); }
+.lab-search-bar { display: flex; align-items: center; }
+.lab-search-input {
+  width: 100%; height: 28px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--pet-ln); border-radius: 0;
+  background: var(--pet-deep); color: var(--pet-t1); font: 400 12px/26px var(--field-type, inherit);
+}
+.lab-search-input::placeholder { color: var(--pet-t3); }
+.lab-search-input:focus { outline: none; border-color: var(--pet-em); }
+.lab-list { max-height: 312px; }
+.lab-empty { padding: 14px 4px; text-align: center; }
+.lab-pager {
+  display: flex; align-items: center; gap: 8px; padding-top: 6px;
+  border-top: 1px solid var(--pet-ls); font-size: 11.5px; color: var(--pet-t3);
+}
+.lab-workshop :is(.lab-bench-card,.lab-bench-pick,.kx-row,.lab-ore-seg button,.lab-search-input):focus-visible { outline: 2px solid var(--pet-em); outline-offset: 1px; }
 
 /* 텃밭 */
 .yard-field .cat-nest-stage { background-color: #94bf5c; }
