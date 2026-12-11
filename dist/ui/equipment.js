@@ -9,10 +9,10 @@ function emptySlotSvg(id) {
   return dsIcon('ring', {size: 'lg', className: 'equip-empty-glyph'});
 }
 
-function wearButton(item, slot, revision, worn, busy, extraClass = '', {person = '', disabledReason = ''} = {}) {
+function wearButton(item, slot, revision, worn, busy, extraClass = '', {person = '', disabledReason = '', size = 'xs'} = {}) {
   const label = worn ? '해제' : '장착';
   const variant = worn ? 'ds-btn--secondary' : 'ds-btn--primary';
-  const cls = ['ds-btn', variant, 'ds-btn--xs', 'equipment-button', extraClass].filter(Boolean).join(' ');
+  const cls = ['ds-btn', variant, `ds-btn--${size}`, 'equipment-button', extraClass].filter(Boolean).join(' ');
   const targetLabel = (person ? person + ' · ' : '') + item.name + ' · ' + slot.label + ' ' + label;
   const personAttr = person ? ` data-person="${h(person)}"` : '';
   const disabled = busy || Boolean(disabledReason);
@@ -174,7 +174,7 @@ export function bagEquipmentControl(item, field) {
     entry.canEquip || entry.slots.some(s => s.item?.id === item.id)
   );
   const playerDisabled = !worn && spare <= 0 ? '남은 여분이 없어 다른 착용자에서 먼저 해제해 주세요.' : '';
-  const playerRow = `<div class="bag-equipment"><span>${companionRows.length ? '등반자 · ' : ''}${h(slot.label)} · ${worn ? '착용 중' : (spare <= 0 ? '여분 없음' : '미착용')}</span>${wearButton(item, slot, field.revision, worn, field.busy, '', {disabledReason: playerDisabled})}</div>`;
+  const playerRow = `<div class="bag-equipment"><span>${companionRows.length ? '등반자 · ' : ''}${h(slot.label)} · ${worn ? '착용 중' : (spare <= 0 ? '여분 없음' : '미착용')}</span>${wearButton(item, slot, field.revision, worn, field.busy, '', {disabledReason: playerDisabled, size: 'sm'})}</div>`;
   if (!companionRows.length) return playerRow;
   const stockLine = `<div class="bag-equip-stock dossier-mono">보유 ${h(item.quantity)} · 여분 ${h(spare)}</div>`;
   const allyHtml = companionRows.map(entry => {
@@ -187,7 +187,7 @@ export function bagEquipmentControl(item, field) {
       : spare <= 0 ? '여분 없음' : '미착용';
     const disabledReason = !allyWorn && spare <= 0 ? '남은 여분이 없어 다른 착용자에서 먼저 해제해 주세요.'
       : !allyWorn && !entry.canEquip ? (entry.reason || '장착할 수 없습니다.') : '';
-    return `<div class="bag-equipment is-companion"><span>${h(entry.name)} · ${h(allySlot.label)} · ${h(statusText)}</span>${wearButton(item, allySlot, field.revision, allyWorn, field.busy, '', {person: entry.name, disabledReason})}</div>`;
+    return `<div class="bag-equipment is-companion"><span>${h(entry.name)} · ${h(allySlot.label)} · ${h(statusText)}</span>${wearButton(item, allySlot, field.revision, allyWorn, field.busy, '', {person: entry.name, disabledReason, size: 'sm'})}</div>`;
   }).join('');
   return `<div class="bag-equipment-group">${stockLine}${playerRow}${allyHtml}</div>`;
 }

@@ -91,7 +91,7 @@ export function inventoryPane(state,model,{category='all',selectedItem=null,sear
   const categoryButton=(key,label,n)=>`<button type="button" class="ds-chip kit-cat-chip" data-act="kit-category" data-id="${key}" aria-pressed="${category===key}"><span>${h(label)}</span><b class="ds-chip__count dossier-mono">${n}</b></button>`;
   const topRow=`<div class="ds-toolbar kit-inventory-top">
     <div class="ds-chip-group kit-cat-filters kit-inventory-categories" role="group" aria-label="가방 분류">${categoryButton('all','전체',categoryRows.length)}${INVENTORY_CATEGORIES.map(c=>categoryButton(c.id,c.label,count(categoryRows,'category',c.id))).join('')}</div>
-    <div class="ds-segmented ds-segmented--sm kit-inventory-layout kit-seg-group" role="group" aria-label="가방 보기 방식">${[['list','목록'],['grid','격자']].map(([key,label])=>`<button type="button" class="kit-seg-btn" data-act="kit-inventory-layout" data-id="${key}" aria-pressed="${opts.layout===key}">${label}</button>`).join('')}</div>
+    <div class="ds-segmented ds-segmented--sm kit-inventory-layout kit-seg-group" role="group" aria-label="가방 보기 방식">${[['list','목록'],['grid','격자']].map(([key,label])=>`<button type="button" class="ds-segmented__item kit-seg-btn" data-act="kit-inventory-layout" data-id="${key}" aria-pressed="${opts.layout===key}">${label}</button>`).join('')}</div>
   </div>`;
 
   // Row 2: All 5 toolbar controls locked to exact 30px height (sm input/select/btn + md 30px chips)

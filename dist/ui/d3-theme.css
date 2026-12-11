@@ -575,7 +575,7 @@ html[data-skin="field"][data-visual-theme="d3"] .field-kit :is(.kit-card-head h4
 }
 html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-story { color:var(--d3-t2); line-height:1.75; }
 html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-quest-box { background:transparent; border:0; border-left:2px solid var(--d3-ln); padding:6px 0 6px 12px; }
-html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-status { background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t2); border-radius:0; }
+html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-status:not(.ds-badge) { background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t2); border-radius:0; }
 html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-settle { border-top:1px solid var(--d3-ls); padding-top:12px; }
 html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-settle-actions .tower-btn:not(.secondary):not(.ds-btn),
 html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-inspector-actions .tower-btn:not(.secondary):not(.ds-btn),
@@ -2790,7 +2790,7 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dia
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .scene-wa-select:not(.floor-map__zone-select)::part(combobox) { min-height:var(--g-input); height:var(--g-input); padding:0 2px; background:transparent; border:0; border-bottom:1px solid var(--d3-ln); font-size:var(--g-fs-body); }
 
 /* ---- 42-7. 태그 · 단계 게이지 · 양피지 상세 폭 ---------------------------------- */
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.kit-status,.item-cat-tag,.sb-cond-tag,.yard-hero .yard-chip,.kit-tag) { height:22px; min-height:0; padding:0 8px; display:inline-flex; align-items:center; gap:4px; font-size:11.5px; border-radius:0; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.kit-status,.item-cat-tag,.sb-cond-tag,.yard-hero .yard-chip,.kit-tag):not(.ds-badge) { height:22px; min-height:0; padding:0 8px; display:inline-flex; align-items:center; gap:4px; font-size:11.5px; border-radius:0; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.yard-bond,.cat-pips) { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:2px; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.yard-bond,.cat-pips) i { height:5px; }
 
@@ -3043,21 +3043,21 @@ html[data-visual-theme="d3"] svg tspan.d3-hide { display:none; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-title :is(strong,h3,h4) { font-family:var(--d3-ui); font-size:19px; font-weight:700; color:#241C17; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(.kit-dock-status,.kit-settle) { background:none !important; border:0 !important; border-top:1px solid #CBBFA6 !important; padding:10px 0 0 !important; margin:0; display:flex; align-items:center; justify-content:space-between; gap:10px; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status { margin-top:auto; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn:not(.secondary) { background:var(--d3-em) !important; border:1px solid var(--d3-em) !important; color:var(--d3-on-em) !important; font-weight:600; }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn.secondary { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn:not(.secondary):not(.ds-btn) { background:var(--d3-em) !important; border:1px solid var(--d3-em) !important; color:var(--d3-on-em) !important; font-weight:600; }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn.secondary:not(.ds-btn) { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock [data-act="kit-item-close"] { display:none; }
 }
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(.kit-settle,.kit-dock-status,.kit-dock-stats) { background:none !important; border-left:0 !important; border-right:0 !important; border-bottom:0 !important; box-shadow:none !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-settle .tower-btn,
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn.secondary { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; font-weight:400; height:var(--g-btn-sm) !important; padding:0 12px !important; font-size:12px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status .tower-btn:not(.secondary) { background:var(--d3-em) !important; border-color:var(--d3-em) !important; color:var(--d3-on-em) !important; height:var(--g-btn) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status .tower-btn:disabled { opacity:.45; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-settle .tower-btn:not(.ds-btn),
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .tower-btn.secondary:not(.ds-btn) { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; font-weight:400; height:var(--g-btn-sm) !important; padding:0 12px !important; font-size:12px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status .tower-btn:not(.secondary):not(.ds-btn) { background:var(--d3-em) !important; border-color:var(--d3-em) !important; color:var(--d3-on-em) !important; height:var(--g-btn) !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-dock-status .tower-btn:not(.ds-btn):disabled { opacity:.45; }
 }
 
 /* ---- 42-11. 다시 재서 남은 차이 맞추기 ---------------------------------------- */
 html[data-skin="field"][data-visual-theme="d3"] .play-window .wev-card .kit-settle-actions .tower-btn { height:var(--g-btn-sm) !important; padding:0 12px !important; font-size:var(--g-fs-label) !important; font-family:var(--d3-ui) !important; letter-spacing:0 !important; }
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.bag-resale-btn,.equipment-button) { height:var(--g-btn-sm) !important; min-height:0 !important; padding:0 12px !important; font-size:var(--g-fs-label) !important; font-family:var(--d3-ui) !important; letter-spacing:0 !important; border-radius:0 !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-notebook) :is(.bag-resale-btn,.equipment-button):not(.ds-btn) { height:var(--g-btn-sm) !important; min-height:0 !important; padding:0 12px !important; font-size:var(--g-fs-label) !important; font-family:var(--d3-ui) !important; letter-spacing:0 !important; border-radius:0 !important; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog) :is(.turn-rewind-trigger,.floor-map__here-btn:not(#play-tool *)) {
   height:var(--g-btn-text) !important; min-height:0 !important; padding:0 2px !important; background:none !important; border:0 !important; border-bottom:1px solid var(--d3-ln) !important; border-radius:0 !important;
   font-family:var(--d3-ui) !important; font-size:var(--g-fs-label) !important; letter-spacing:0 !important; color:var(--d3-t2) !important;
@@ -3893,9 +3893,10 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   display:flex;
   flex-direction:column;
   gap:8px;
-  padding:10px 12px;
-  border:1px solid var(--d3-ln,var(--border-strong));
-  background:var(--d3-g1,var(--bg-elevated));
+  padding:8px 0 10px;
+  border:0;
+  border-bottom:1px solid var(--d3-ls,var(--border-hair));
+  background:transparent;
 }
 .field-kit .kit-tray-row { display:flex; align-items:flex-start; gap:10px; }
 .field-kit .kit-tray-label {
@@ -3965,7 +3966,7 @@ html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll {
   flex:none;
   display:grid;
   place-items:center;
-  background:var(--d3-g1,var(--bg-elevated));
+  background:transparent;
   border:1px solid var(--d3-ls,var(--border-hair));
 }
 .field-kit .kit-inventory-art { width:32px; height:32px; object-fit:contain; image-rendering:pixelated; display:block; }
@@ -4207,18 +4208,22 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
 .field-kit .kit-ore-guide {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:6px;
-  margin-top:10px;
+  gap:0;
+  margin-top:12px;
   padding-top:10px;
   border-top:1px solid var(--d3-ls,var(--border-hair));
 }
 .field-kit .kit-ore-guide>div {
-  padding:6px 8px;
-  border:1px solid var(--d3-ls,var(--border-hair));
-  background:var(--d3-g1,var(--bg-elevated));
+  padding:2px 12px 2px 0;
+  border:0;
+  background:transparent;
   display:flex;
   flex-direction:column;
   gap:2px;
+}
+.field-kit .kit-ore-guide>div+div {
+  padding-inline-start:12px;
+  border-inline-start:1px solid var(--d3-ls,var(--border-hair));
 }
 .field-kit .kit-ore-guide small { font-size:11px; color:var(--d3-t3,var(--ink-muted)); }
 .field-kit .kit-ore-guide strong { font-size:12px; font-weight:600; color:var(--d3-t1,var(--ink-primary)); }
@@ -4227,7 +4232,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
 .field-kit .kit-supply-summary { display:flex; flex-direction:column; gap:12px; min-width:0; }
 .field-kit .kit-summary-head small { display:block; font-size:11px; letter-spacing:.06em; color:var(--d3-t3,var(--ink-muted)); }
 .field-kit .kit-summary-head h4 { font-family:var(--d3-ui,var(--field-type)); font-size:18px; font-weight:700; margin:2px 0 0; }
-.field-kit .kit-summary-kv { display:flex; flex-direction:column; gap:6px; margin:0; padding:10px 12px; border:1px solid var(--border-hair); background:var(--bg-elevated); }
+.field-kit .kit-summary-kv { display:flex; flex-direction:column; gap:6px; margin:0; padding:10px 0; border:0; border-block:1px solid var(--border-hair); background:transparent; }
 .field-kit .kit-summary-kv>div { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; }
 .field-kit .kit-summary-kv>div+div { padding-top:6px; border-top:1px solid var(--border-hair); }
 .field-kit .kit-summary-kv dt { margin:0; }
@@ -4367,6 +4372,16 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   color:var(--d3-t1) !important;
   padding:14px 16px !important;
 }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-blacksmith-icon,.kit-dismantle-row .kit-ico) {
+  background:transparent !important;
+  border-color:var(--d3-ls) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-sell-summary {
+  background:transparent !important;
+  border:0 !important;
+  border-bottom:1px solid var(--d3-ls) !important;
+  padding:2px 0 8px !important;
+}
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-ore-tip>p {
   margin:0;
   font-size:12.5px;
@@ -4397,7 +4412,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll { max-height:43dvh !important; }
   .field-kit .kit-tray-row { flex-direction:column; gap:5px; }
   .field-kit .kit-tray-label { width:auto; padding-top:0; }
-  .field-kit .kit-ore-guide { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .field-kit .kit-ore-guide { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 0; }
+  .field-kit .kit-ore-guide>div:nth-child(odd) { padding-inline-start:0; border-inline-start:0; }
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector:not(.is-empty),.kit-blacksmith-head,.kit-supply-summary) {
     min-height:0;
   }

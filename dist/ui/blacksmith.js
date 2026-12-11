@@ -36,7 +36,7 @@ function repairRow(item, smith, revision) {
     </header>
     <footer class="kit-blacksmith-settle">
       ${wear ? `<div class="kit-blacksmith-cost"><span>수리비</span>${renderMoney(cost)}</div>` : '<div class="kit-blacksmith-cost"><span>정비 상태</span><strong class="kit-blacksmith-ok">완벽함</strong></div>'}
-      <div class="kit-blacksmith-actions">${actionButton(label, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-blacksmith-repair', attrs)}</div>
+      <div class="kit-blacksmith-actions">${actionButton(label, 'field-action', '', `ds-btn ${wear ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--sm tower-btn${wear ? '' : ' secondary'} kit-action kit-blacksmith-repair`, attrs)}</div>
       ${reason ? `<p class="kit-blacksmith-blocked">${h(reason)}</p>` : ''}
     </footer>
   </li>`;
@@ -57,21 +57,25 @@ export function blacksmithPane(smith, revision) {
           `data-command="repair-all-gear" data-id="all" data-revision="${h(revision)}" data-shop-place="${h(smith.place)}" data-shop-id="blacksmith" aria-label="손상 장비 ${worn.length}종 ${repairAllCost}동화로 일괄 수리"${repairAllReason ? ` disabled title="${h(repairAllReason)}"` : ''}`)}
       </div>`
     : '';
-  const groupHTML = (title, items, note = '') => items.length
-    ? `<section class="kit-blacksmith-group">
-        <h3 class="kit-section-bar"><span>${title}</span><b class="dossier-mono">${items.length}종</b><span class="kit-section-line" aria-hidden="true"></span>${note ? `<small>${note}</small>` : ''}</h3>
-        <ul class="kit-blacksmith-list" aria-label="${title}">${items.map(item => repairRow(item, smith, revision)).join('')}</ul>
-      </section>`
-    : '';
+  const barHTML = (title, count, note = '') => `<h3 class="kit-section-bar"><span>${title}</span><b class="dossier-mono">${count}종</b><span class="kit-section-line" aria-hidden="true"></span>${note ? `<small>${note}</small>` : ''}</h3>`;
+  const listHTML = (title, items) => `<ul class="kit-blacksmith-list" aria-label="${title}">${items.map(item => repairRow(item, smith, revision)).join('')}</ul>`;
+  const topHeading = worn.length
+    ? barHTML('수리 필요한 장비', worn.length, '마모 심한 순')
+    : healthy.length ? barHTML('상태 양호', healthy.length) : '';
+  const mainBody = !offers.length
+    ? '<p class="kit-blacksmith-empty">수리할 장비가 가방에 없어. 무기·방어구·장신구를 얻으면 이곳에서 상태를 확인할 수 있어.</p>'
+    : worn.length
+      ? `<section class="kit-blacksmith-group">${listHTML('수리 필요한 장비', worn)}</section>` +
+        (healthy.length ? `<section class="kit-blacksmith-group">${barHTML('상태 양호', healthy.length)}${listHTML('상태 양호', healthy)}</section>` : '')
+      : `<section class="kit-blacksmith-group">${listHTML('상태 양호', healthy)}</section>`;
   return `<section class="kit-blacksmith" aria-label="장비 수리">
+    ${topHeading}
     <div class="kit-blacksmith-split">
       <div class="kit-blacksmith-main">
-        ${offers.length
-          ? groupHTML('수리 필요한 장비', worn, '마모 심한 순') + groupHTML('상태 양호', healthy)
-          : '<p class="kit-blacksmith-empty">수리할 장비가 가방에 없어. 무기·방어구·장신구를 얻으면 이곳에서 상태를 확인할 수 있어.</p>'}
+        ${mainBody}
       </div>
       <header class="kit-blacksmith-head"${globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? ' data-surface="parchment"' : ''}>
-        <div class="kit-summary-head d3-only"><small class="dossier-mono">BLACKSMITH</small><h4>장비 정비 요약</h4></div>
+        <div class="kit-summary-head d3-only"><small class="dossier-mono">대장간 정비</small><h4>장비 정비 요약</h4></div>
         <dl class="kit-summary-kv d3-only">
           <div><dt>수리 필요</dt><dd class="${worn.length ? 'is-warn' : 'is-ok'}">${worn.length}종</dd></div>
           <div><dt>상태 양호</dt><dd class="is-ok">${healthy.length}종</dd></div>

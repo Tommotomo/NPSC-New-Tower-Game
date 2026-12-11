@@ -241,7 +241,7 @@ function questList(model, place, category) {
 function tradeModeSwitch(mode, sellOffers = [], buyLabel = '물건 구매') {
   const sellableCount = sellOffers.filter(item => !item.blocked && item.sellableQuantity > 0).length;
   const totalCount = sellOffers.length;
-  const countBadge = totalCount ? `<b class="kit-trade-count dossier-mono">${sellableCount || totalCount}</b>` : '';
+  const countBadge = totalCount ? `<b class="ds-badge ds-badge--count kit-trade-count dossier-mono" data-tone="${mode === 'sell' ? 'accent' : 'neutral'}">${sellableCount || totalCount}</b>` : '';
   return `<div class="ds-segmented ds-segmented--sm kit-trade-modes" role="group" aria-label="거래 방식">
     <button type="button" class="ds-segmented__item kit-trade-switch" data-act="kit-trade-mode" data-id="buy" aria-pressed="${mode !== 'sell'}"><span>${h(buyLabel)}</span></button>
     <button type="button" class="ds-segmented__item kit-trade-switch is-sell" data-act="kit-trade-mode" data-id="sell" aria-pressed="${mode === 'sell'}"><span>내 물건 되팔기</span>${countBadge}</button>
@@ -278,11 +278,13 @@ export function filterAndSortItems(entries, {search = '', usableOnly = false, so
 const SORT_LABELS = {default:'기본순', name:'이름순', qty:'수량순', price:'가격순'};
 
 function itemSearchToolbar({search = '', usableOnly = false, sort = 'default', isShop = false, usableCount = 0} = {}) {
-  const sortLabel = SORT_LABELS[sort] || SORT_LABELS.default;
+  const sortOrder = isShop ? ['default', 'name', 'price'] : ['default', 'name', 'qty', 'price'];
+  const activeSort = sortOrder.includes(sort) ? sort : 'default';
   const usableToggle = !isShop
     ? `<button type="button" class="ds-chip kit-cat-chip kit-usable-toggle" data-act="kit-usable-only" aria-pressed="${Boolean(usableOnly)}" title="현재 층/상태에서 바로 쓸 수 있는 물품만 보기"><span>사용 가능</span><b class="ds-chip__count dossier-mono">${h(usableCount)}</b></button>`
     : '';
-  const sortToggle = `<button type="button" class="ds-chip kit-cat-chip kit-sort-btn dossier-mono" data-act="kit-sort" data-id="${h(sort)}" title="정렬 방식 전환">정렬 · ${h(sortLabel)}</button>`;
+  const sortOptions = sortOrder.map(key => `<option value="${key}"${key === activeSort ? ' selected' : ''}>정렬 · ${h(SORT_LABELS[key] || key)}</option>`).join('');
+  const sortToggle = `<select class="ds-select ds-select--sm kit-sort-select" data-kit-sort aria-label="정렬 기준">${sortOptions}</select>`;
   return `<div class="ds-toolbar kit-search-bar" role="search" aria-label="${isShop ? '상점 물품 검색' : '가방 물품 검색'}">
     <input type="search" class="ds-input ds-input--sm kit-search-input" data-kit-search placeholder="${isShop ? '상품명·설명 검색' : '아이템명·분류 검색'}" value="${h(search)}" aria-label="${isShop ? '상품 검색' : '가방 검색'}">
     <div class="ds-toolbar__group kit-search-controls">${usableToggle}${sortToggle}</div>
@@ -306,7 +308,7 @@ function itemFilter(entries, categories, selectedCategory, label) {
 function shopTile(item, selectedId, {selling = false, mago = false, stocked = false} = {}) {
   const isSelected = selectedId === item.id;
   const origPriceHTML = !selling && !mago && !stocked && item.priceDiscount > 0
-    ? `<s class="kit-price-orig dossier-mono">${h(item.basePrice)}</s>`
+    ? `<s class="kit-price-orig dossier-mono">${h(formatCompactMoney(item.basePrice))}</s>`
     : '';
   const priceHTML = item.price > 0
     ? `<div class="kit-price">${origPriceHTML}${renderMoney(item.price)}</div>`
@@ -361,7 +363,7 @@ function shopBuyInspector(model, item, {tradeAttrs = '', actionLabel = null} = {
   const discTag = item.priceDiscount > 0 && item.discountBy
     ? `<em class="ds-badge ds-badge--status kit-perk-tag dossier-mono" data-tone="success">${h(item.discountBy.name)} 흥정 −${h(Math.round(item.discountRate * 100))}%</em>`
     : '';
-  const origPriceHTML = item.priceDiscount > 0 ? `<s class="kit-price-orig dossier-mono">${h(item.basePrice)}</s> ` : '';
+  const origPriceHTML = item.priceDiscount > 0 ? `<s class="kit-price-orig dossier-mono">${h(formatCompactMoney(item.basePrice))}</s> ` : '';
   const tierBadge = item.gearTier ? ` <em class="ds-badge ds-badge--status kit-gear-tier dossier-mono" data-tone="info">${h(item.gearTier)}</em>` : '';
   const statsBar = item.baseStatsSummary
     ? `<div class="kit-gear-stats dossier-mono">기본 능력치 · ${h(item.baseStatsSummary)}</div>`
@@ -466,9 +468,10 @@ function sellGoodsPane(model, {shop = null, selectedCategory = 'all', selectedSh
     return routeBanner + '<p class="kit-empty">지금 가방에는 되팔 물건이 없어.</p>';
   }
   const sellable = entries.filter(item => !item.blocked && item.sellableQuantity > 0);
+  const blockedCount = Math.max(0, entries.length - sellable.length);
   const totalValue = sellable.reduce((sum, item) => sum + item.allPrice, 0);
   const summary = model.atShop
-    ? `<div class="kit-sell-summary"><span>되팔 수 있는 물품 <b>${sellable.length}</b>종</span>${totalValue > 0 ? `<span class="kit-sell-total"><small>예상 총 매입가</small>${renderMoney(totalValue)}</span>` : ''}</div>`
+    ? `<div class="kit-sell-summary"><span>되팔 수 있는 물품 <b>${sellable.length}</b>종${blockedCount ? ` · 판매 불가 ${blockedCount}종` : ''}</span>${totalValue > 0 ? `<span class="kit-sell-total"><small>예상 총 매입가</small>${renderMoney(totalValue)}</span>` : ''}</div>`
     : '';
   const categories = summarizeItemCategories(entries);
   const {filterBar, visible: byCat} = itemFilter(entries, categories, selectedCategory, '판매');
@@ -484,7 +487,7 @@ function sellGoodsPane(model, {shop = null, selectedCategory = 'all', selectedSh
   const tiles = visible.length
     ? page.items.map(item => shopTile(item, active?.id, {selling: true})).join('')
     : '<p class="kit-empty">검색 조건과 일치하는 물품이 없어.</p>';
-  return routeBanner + summary + searchBar + (categories.length > 1 ? filterBar : '') +
+  return routeBanner + searchBar + (categories.length > 1 ? filterBar : '') + summary +
     `<div class="kit-shop-split"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="되팔 물품 목록">${tiles}${page.controls}</div></div>${sellInspector(model, active, tradeAttrs)}</div>`;
 }
 
@@ -538,7 +541,7 @@ export function bagGiftControl(item, model) {
     : `<span class="bag-gift-label">선물 · 기본 호감도 <b>+${h(item.giftBonus)}</b> <small>(인물당 1일 ${MAX_GIFTS_PER_DAY}회 · 취향에 따라 반응 변화)</small></span>`;
   return `<div class="bag-gift">
     ${labelHTML}
-    <span class="bag-gift-actions">${targets}</span>
+    <span class="ds-btn-group bag-gift-actions" data-layout="hug">${targets}</span>
   </div>`;
 }
 
@@ -556,7 +559,7 @@ export function bagCompanionHealControl(item, model) {
     : '';
   return `<div class="bag-heal">
     <span class="bag-heal-label">동료 치료 · HP <b>+${h(item.companionHeal)}</b>${bonusTag} · 호감도 <b>+1</b></span>
-    <span class="bag-heal-actions">${targets}</span>
+    <span class="ds-btn-group bag-heal-actions" data-layout="hug">${targets}</span>
   </div>`;
 }
 
@@ -640,7 +643,7 @@ function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null,
     const readyCount = model.dismantle.ready.length;
     const activeSmith = smithMode === 'dismantle' ? 'dismantle' : 'repair';
     const smithSwitch = `<div class="kit-smith-toolbar">
-      <div class="ds-tabs ds-tabs--segmented kit-seg-group kit-smith-modes" role="tablist" aria-label="대장간 기능" data-layout="fixed">
+      <div class="ds-tabs ds-tabs--segmented ds-segmented--sm kit-seg-group kit-smith-modes" role="tablist" aria-label="대장간 기능" data-layout="fixed">
         <button type="button" role="tab" class="ds-tab kit-seg-btn" data-act="kit-smith-mode" data-id="repair" aria-selected="${activeSmith === 'repair'}" tabindex="${activeSmith === 'repair' ? 0 : -1}"><span class="ds-tab__label">장비 수리</span><b class="ds-badge ds-badge--count dossier-mono" data-tone="${activeSmith === 'repair' ? 'accent' : 'neutral'}">${wornCount}</b></button>
         <button type="button" role="tab" class="ds-tab kit-seg-btn" data-act="kit-smith-mode" data-id="dismantle" aria-selected="${activeSmith === 'dismantle'}" tabindex="${activeSmith === 'dismantle' ? 0 : -1}"><span class="ds-tab__label">층 보상 분해</span><b class="ds-badge ds-badge--count dossier-mono" data-tone="${activeSmith === 'dismantle' ? 'accent' : 'neutral'}">${readyCount}</b></button>
       </div>
@@ -917,13 +920,13 @@ function dismantleInspector(model, row) {
 function dismantlePane(model, picked) {
   const {ready, locked} = model.dismantle;
   const selected = ready.find(row => row.id === picked) || ready[0] || null;
+  const topHeading = `<h3 class="kit-section-bar"><span>분해할 수 있는 층 보상</span><b class="dossier-mono">${h(ready.length)}종</b><span class="kit-section-line" aria-hidden="true"></span><small>이웃 구역을 벗어나 현장에서 더 쓸 수 없는 것</small></h3>`;
   const list = `<div class="kit-dismantle-list">
-    <h3 class="kit-section-bar"><span>분해할 수 있는 층 보상</span><b class="dossier-mono">${h(ready.length)}종</b><span class="kit-section-line" aria-hidden="true"></span><small>이웃 구역을 벗어나 현장에서 더 쓸 수 없는 것</small></h3>
     ${ready.map(row => dismantleRow(row, selected?.id)).join('') || '<p class="kit-empty">지금 분해할 수 있는 층 보상이 없어.</p>'}
     ${locked.length ? `<h3 class="kit-section-bar"><span>아직 분해할 수 없는 것</span><b class="dossier-mono">${h(locked.length)}종</b><span class="kit-section-line" aria-hidden="true"></span></h3>
     ${locked.map(dismantleLockedRow).join('')}` : ''}
   </div>`;
-  return `<section class="kit-craft-section kit-dismantle" aria-label="층 보상 분해"><div class="kit-shop-split">${list}${dismantleInspector(model, selected)}</div></section>`;
+  return `<section class="kit-craft-section kit-dismantle" aria-label="층 보상 분해">${topHeading}<div class="kit-shop-split">${list}${dismantleInspector(model, selected)}</div></section>`;
 }
 
 function supplyPane(model) {
@@ -945,7 +948,7 @@ function supplyPane(model) {
             </div>
             <span class="kit-card-meta dossier-mono">${h(vein.floor)}층 암벽 광맥 · 등반 ${h(vein.day)}일차</span>
           </div>
-          <span class="kit-status${vein.alreadyMined ? '' : ' is-ready'}">${vein.alreadyMined ? '채굴 완료' : '채굴 가능'}</span>
+          <span class="ds-badge ds-badge--status kit-status${vein.alreadyMined ? '' : ' is-ready'}" data-tone="${vein.alreadyMined ? 'neutral' : 'success'}">${vein.alreadyMined ? '채굴 완료' : '채굴 가능'}</span>
         </header>
         <p class="kit-ore-sub">${h(oreSubText)}</p>
         <footer class="kit-settle">
@@ -957,7 +960,7 @@ function supplyPane(model) {
         </footer>
       </article>`
     : `<article class="kit-ore-tip" aria-label="광맥 채굴 안내">
-        <div class="kit-ore-tip-head"><b>광맥 채굴<span class="d3-hide"> ·</span></b><span class="kit-status d3-only">마을 대기</span></div>
+        <div class="kit-ore-tip-head"><b>광맥 채굴<span class="d3-hide"> ·</span></b><span class="ds-badge ds-badge--status kit-status d3-only" data-tone="neutral">마을 대기</span></div>
         <p>탑 1층 이상 던전에 진입하면 이곳에서 층별 광석(구리·청철·은·성운석)을 채굴해 장비 강화에 쓸 수 있어.</p>
         <div class="kit-ore-guide d3-only">
           <div><small class="dossier-mono">1~3층</small><strong>구리 원석</strong></div>
@@ -978,7 +981,7 @@ function supplyPane(model) {
             </div>
             ${supply ? `<span class="kit-card-meta">오늘의 무료 보급 · ${h(supply.contents)}</span>` : ''}
           </div>
-          ${supply ? `<span class="kit-status${supply.claimed ? '' : ' is-ready'}">${supply.claimed ? '수령 완료' : '수령 가능'}</span>` : ''}
+          ${supply ? `<span class="ds-badge ds-badge--status kit-status${supply.claimed ? '' : ' is-ready'}" data-tone="${supply.claimed ? 'neutral' : 'success'}">${supply.claimed ? '수령 완료' : '수령 가능'}</span>` : ''}
         </header>
         ${facilities.length ? `<div class="kit-facility-chips">${facilities.map(fac =>
           `<span class="kit-facility-pill" title="${h(fac.summary)}"><strong>${h(fac.name)}</strong><small>${h(fac.summary)}</small></span>`
@@ -1003,7 +1006,7 @@ function supplyPane(model) {
   const supplyStatusCls = supply ? (supply.claimed ? 'is-ok' : 'is-em') : '';
 
   const summaryAside = `<aside class="kit-supply-summary"${renewal() ? ' data-surface="parchment"' : ''} aria-label="오늘의 보급 현황">
-    <div class="kit-summary-head"><small class="dossier-mono">DAILY SUPPLY BRIEF</small><h4>오늘의 보급 현황</h4></div>
+    <div class="kit-summary-head"><small class="dossier-mono">오늘의 보급</small><h4>오늘의 보급 현황</h4></div>
     <dl class="kit-summary-kv">
       <div><dt>현장 광맥 채굴</dt><dd class="${oreStatusCls}">${oreStatusText}</dd></div>
       <div><dt>길드 일일 보급</dt><dd class="${supplyStatusCls}">${supplyStatusText}</dd></div>
@@ -1021,7 +1024,6 @@ function supplyPane(model) {
 
   return `<div class="kit-supply-split">
     <section class="kit-craft-section kit-supply-main" aria-label="광맥 및 길드 보급">
-      <h3 class="kit-section-bar"><span>광맥 · 길드 보급</span><span class="kit-section-line" aria-hidden="true"></span>${vein ? `<small class="dossier-mono">등반 ${h(vein.day)}일차</small>` : ''}</h3>
       ${oreBanner}${facilityBanner}
     </section>
     ${summaryAside}

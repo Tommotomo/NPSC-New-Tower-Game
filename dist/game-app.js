@@ -5149,6 +5149,16 @@ document.addEventListener(ACCENT_THEME_EVENT, syncDisplayPrefsUI);
 // 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
 document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
 document.addEventListener('change',event => {
+  const sortControl=event.target.closest?.('[data-kit-sort]');
+  if (sortControl) {
+    const fieldHost=sortControl.closest('#window-field');
+    if (fieldHost) {
+      fieldSort={...fieldSort,[fieldTab]:sortControl.value || 'default'};
+      renderInfoWindow('field',fieldHost);
+      fieldHost.querySelector('[data-kit-sort]')?.focus({preventScroll:true});
+    }
+    return;
+  }
   const control=event.target.closest?.('[data-inventory-control]');
   const fieldHost=control?.closest('#window-field');
   if (!fieldHost || fieldTab!=='bag') return;

@@ -16,7 +16,7 @@ const PARCHMENT_SELECTOR = [
 ].join(',');
 
 const AUTO_WIDTH_SELECTOR = '.ds-control-group, .kx-selects, .yard-home-field, .supply-choice, .display-font-row';
-const AUTO_WIDTH_CLASSES = ['kit-inventory-sort-select', 'kx-select'];
+const AUTO_WIDTH_CLASSES = ['kit-inventory-sort-select', 'kit-sort-select', 'kx-select'];
 
 let uid = 0;
 let activeEntry = null;
