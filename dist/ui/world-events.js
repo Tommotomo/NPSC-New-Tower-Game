@@ -365,14 +365,16 @@ export function newsBellBanner(state) {
   const parts = [];
   for (const card of bells.climax) {
     parts.push('<div class="scene-mail-banner news-bell is-climax" role="status"><span>' + icon('bell') + ' 종루에서 종이 길게 울린다 — 「' + h(card.title) + '」 절정, ' + h(card.climax.relative) + '. 결말을 고를 때다.</span>' +
-      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button>' +
-      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="schedule" aria-haspopup="dialog">일정표</button></div>');
+      '<div class="ds-btn-group scene-mail-banner-actions" data-layout="hug">' +
+      '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm scene-mail-banner-btn" data-scene-popup="schedule" aria-haspopup="dialog">일정표</button>' +
+      '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button></div></div>');
   }
   if (bells.fresh) {
     const off = state.pendingReply ? ' disabled' : '';
     parts.push('<div class="scene-mail-banner news-bell" role="status"><span>' + icon('bell') + ' 종루에서 종이 세 번 울린다 — 「' + h(bells.fresh.title) + '」</span>' +
-      '<button type="button" class="scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button>' +
-      '<button type="button" class="scene-mail-banner-btn" data-act="field-action" data-command="wev-heard" data-id="' + h(bells.fresh.id) + '" data-revision="' + h(bells.revision) + '"' + off + '>알겠다</button></div>');
+      '<div class="ds-btn-group scene-mail-banner-actions" data-layout="hug">' +
+      '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm scene-mail-banner-btn" data-act="field-action" data-command="wev-heard" data-id="' + h(bells.fresh.id) + '" data-revision="' + h(bells.revision) + '"' + off + '>알겠다</button>' +
+      '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm scene-mail-banner-btn" data-scene-popup="news" aria-haspopup="dialog">소식 보기</button></div></div>');
   }
   return parts.join('');
 }

@@ -5,7 +5,7 @@ import {placeById} from '../game/data.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {extraNpcPortrait, localNpcPortrait, npcPortraitUrl} from '../game/portraits.js';
 import {
-  RESCUE_STEP_NAMES, currentGuildBranch, withSubject, guildBadge, guildCounterView, guildGreeting, guildPinNotice, guildRescueBoard,
+  RESCUE_STEP_NAMES, currentGuildBranch, withSubject, guildBadge, guildCounterView, guildGreeting, guildRescueBoard,
 } from '../game/guild.js';
 import {visibleBoardQuests} from '../game/board-quests.js';
 import {activeExpeditionView, expeditionPostings} from '../game/guild-expedition.js';
@@ -204,17 +204,14 @@ export function guildSceneButton(state) {
     contentHTML:`${CREST}<span>길드 게시판</span>${badge ? `<span class="guild-pin-badge" aria-label="붉은 핀">${PIN}</span>` : ''}`});
 }
 
-// 장면 위의 길드 알림: 새 붉은 핀, 구한 사람의 인사, 맡은 구조의 단계 띠.
+// 장면 위의 길드 알림: 구한 사람의 인사, 맡은 구조의 단계 띠, 합동 원정 진행 띠.
+// (붉은 핀 여부는 길드 게시판 버튼·게시판 탭 배지로 표시하고, 장면 위 배너는 띄우지 않는다.)
 export function guildSceneBanners(state, {actions = true} = {}) {
   const revision = state.field?.revision ?? 0;
   const parts = [];
-  const notice = guildPinNotice(state);
-  if (notice) parts.push(`<div class="scene-mail-banner guild-banner" role="status"><span>${PIN} ${h(notice.text)}</span>${
-    currentGuildBranch(state) ? renderButton({action:'open-panel', className:'scene-mail-banner-btn', attrs:'data-id="guild"', contentHTML:'게시판 보기'}) : ''}${
-    act('guild-pin-seen', notice.id, revision, '알겠다', {className:'scene-mail-banner-btn'})}</div>`);
   const greeting = guildGreeting(state);
-  if (greeting) parts.push(`<div class="scene-mail-banner guild-banner is-greeting" role="status"><span>✦ ${h(withSubject(greeting.name))} 길에서 손을 흔든다. ${h(greeting.floor)}층에서 데려온 사람이다.</span>${
-    act('guild-greet', greeting.id, revision, '인사를 받는다', {className:'scene-mail-banner-btn'})}</div>`);
+  if (greeting) parts.push(`<div class="scene-mail-banner guild-banner is-greeting" role="status"><span>✦ ${h(withSubject(greeting.name))} 길에서 손을 흔든다. ${h(greeting.floor)}층에서 데려온 사람이다.</span><div class="ds-btn-group scene-mail-banner-actions" data-layout="hug">${
+    act('guild-greet', greeting.id, revision, '인사를 받는다', {className:'is-primary scene-mail-banner-btn', size:'sm'})}</div></div>`);
   const active = guildRescueBoard(state).active;
   if (active) parts.push(rescueStrip(active) + (actions && active.here && active.choices.length ? rescueActions(state, active) : ''));
   const expedition = activeExpeditionView(state);
