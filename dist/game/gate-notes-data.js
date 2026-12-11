@@ -22,38 +22,42 @@ export const GATE_PAPERS = Object.freeze({
   cloth: Object.freeze({id:'cloth', file:'paper-cloth.png', label:'천 꼬리표'}),
 });
 
-// 평상 장식 (찻자리 2차 · 12월 10일). 원본 1× 픽셀, 크기는 그림마다 다르다.
-// 네 칸(불빛 · 처마 밑 · 마루 왼쪽 · 마루 오른쪽)에 칸마다 하나씩, 네 칸 동시에 건다.
-// w×h = 그림 크기, ax·ay = 그림 안의 기준점(매다는 끈 끝 / 바닥 가운데), x·y = 평상 그림(552×212)에서 그 기준점이 놓이는 자리.
+// 정원 배경 원본 276×106 → 표시 552×212(2배). 아래 좌표는 표시 좌표다.
+// 장식 네 종류는 선택 목록과 정원 장면에서 같은 그림·크기를 사용한다.
+// w×h = 표시 크기, ax·ay = 그림 안 기준점(매다는 끈 끝 / 바닥 가운데).
+// 저장된 슬롯 ID는 유지하고, 통합 전 장식 ID는 복구할 때 같은 자리의 새 장식으로 옮긴다.
 // tag = 손님 취향 태그(gift-system 11태그), glow = 밤 불빛 [x, y, 지름].
 export const PORCH_DECO_SLOTS = Object.freeze([
   {id:'light', label:'불빛', note:'밤 손님은 불빛이 있어야 와'},
-  {id:'eaves', label:'처마 밑', note:'처마 끝 · 벽에 거는 볼거리'},
-  {id:'deckL', label:'마루 왼쪽', note:'마루 왼쪽 끝에 두는 것'},
-  {id:'deckR', label:'마루 오른쪽', note:'마루 오른쪽 끝에 두는 것'},
+  {id:'eaves', label:'울타리 걸이', note:'격자 걸이 · 벽선반에 거는 볼거리'},
+  {id:'deckL', label:'왼쪽 진열대', note:'선반 맨 위에 얹는 책바구니'},
+  {id:'deckR', label:'오른쪽 울타리', note:'울타리 바로 앞에 두는 화분과 소품'},
 ]);
 export const PORCH_PROPS = Object.freeze([
-  {id:'porch-lantern', name:'종이 등불', file:'porch-lantern.png', slot:'light', mount:'hang', w:24, h:40, ax:12, ay:0, x:345, y:28, tag:'practical', glow:[345,54,150], fx:'밤 손님 · 넓게 밝힘', note:'해 질 녘 평상을 은은히 비추는 종이 등불.'},
-  {id:'porch-candle', name:'은 촛대', file:'porch-candle.png', slot:'light', mount:'floor', w:11, h:20, ax:5, ay:20, x:388, y:128, tag:'luxury', glow:[388,112,90], fx:'밤 손님 · 찻상만 밝힘', note:'찻상 모서리에 세우는 작은 은 촛대.'},
-  {id:'porch-windbell', name:'푸른 유리 풍경', file:'porch-windbell.png', slot:'eaves', mount:'hang', w:16, h:40, ax:8, ay:0, x:306, y:30, tag:'luxury', fx:'바람 부는 날 기분 +1', note:'처마 끝에 매달아 두는 유리 풍경. 바람이 스칠 때마다 맑은 소리가 난다.'},
-  {id:'porch-tools', name:'공구 걸이', file:'porch-tools.png', slot:'eaves', mount:'floor', w:34, h:39, ax:17, ay:39, x:382, y:78, tag:'craft', fx:'벽 볼거리', note:'망치 · 끌 · 자를 걸어 둔 나무판.'},
-  {id:'porch-spice', name:'향신 술병 선반', file:'porch-spice.png', slot:'eaves', mount:'floor', w:44, h:30, ax:22, ay:30, x:436, y:72, tag:'spice_drink', fx:'벽 볼거리', note:'색 다른 유리병 셋을 올린 작은 벽 선반.'},
-  {id:'porch-brazier', name:'무쇠 숯화로', file:'porch-brazier.png', slot:'deckL', mount:'floor', w:32, h:34, ax:16, ay:34, x:262, y:132, tag:'hearty', fx:'겨울 끌림 그대로 · 김 진하게', note:'찻주전자를 데우거나 손을 녹이기 좋은 작은 무쇠 화로.'},
-  {id:'porch-books', name:'책 바구니', file:'porch-books.png', slot:'deckL', mount:'floor', w:38, h:37, ax:19, ay:37, x:262, y:132, tag:'book', fx:'마루 볼거리', note:'낡은 책이 꽂힌 등나무 바구니.'},
-  {id:'porch-ore', name:'광석 진열 접시', file:'porch-ore.png', slot:'deckL', mount:'floor', w:39, h:26, ax:19, ay:26, x:262, y:130, tag:'mineral', fx:'마루 볼거리', note:'색색 원석 셋을 올린 얕은 나무 접시.'},
-  {id:'porch-yarn', name:'털실 바구니', file:'porch-yarn.png', slot:'deckR', mount:'floor', w:37, h:39, ax:18, ay:39, x:458, y:132, tag:'textile', fx:'마루 볼거리', note:'털실 뭉치와 대바늘이 든 바구니.'},
-  {id:'porch-flower', name:'들꽃 화분', file:'porch-flower.png', slot:'deckR', mount:'floor', w:27, h:40, ax:13, ay:40, x:458, y:132, tag:'flora', fx:'마루 볼거리', note:'노랑 · 보라 들꽃이 핀 투박한 옹기 화분.'},
-  {id:'porch-umbrella', name:'대나무 우산꽂이', file:'porch-umbrella.png', slot:'deckR', mount:'floor', w:24, h:50, ax:12, ay:50, x:458, y:134, tag:'practical', fx:'비 오는 날 끌림 +2', note:'비 오는 날 찾아온 손님이 우산을 세워 둘 수 있는 우산꽂이.'},
+  {id:'porch-lantern', name:'야외 랜턴', file:'porch-light-shared.png', slot:'light', mount:'hang', w:24, h:40, ax:12, ay:0, x:450, y:16, tag:'practical', glow:[450,42,150], fx:'끌림 +2 · 밤 손님', note:'오른쪽 기둥에 거는 따뜻한 불빛의 랜턴. 밤에도 손님을 맞이할 수 있다.'},
+  {id:'porch-spice', name:'허브 선반', file:'porch-hanging-shared.png', slot:'eaves', mount:'hang', w:44, h:40, ax:22, ay:0, x:322, y:20, tag:'spice_drink', fx:'끌림 +2 · 향신·술 취향', note:'향신 술병과 말린 허브를 놓은 작은 선반. 가운데 울타리 격자에 건다.'},
+  {id:'porch-books', name:'책바구니', file:'porch-display-shared.png', slot:'deckL', mount:'floor', w:40, h:40, ax:20, ay:40, x:148, y:34, tag:'book', fx:'끌림 +2 · 책 취향', note:'여러 권의 책을 꽂은 등나무 바구니. 왼쪽 선반 맨 위에 얹어 둔다.'},
+  {id:'porch-flower', name:'꽃 화분', file:'porch-planter-shared.png', slot:'deckR', mount:'floor', w:40, h:40, ax:20, ay:40, x:510, y:68, tag:'flora', fx:'끌림 +2 · 꽃 취향', note:'흰 꽃과 노란 꽃이 핀 작은 화분. 오른쪽 울타리 바로 앞에 놓는다.'},
 ]);
 // 다과 세 자리(바닥 가운데 기준). 한 자리에 같은 다과 5개까지, 올리면 가방에서 빠진다.
 export const PORCH_TRAY_SLOTS = Object.freeze([
-  {id:0, label:'찻상 가운데', x:358, y:148},
-  {id:1, label:'마루 왼쪽 자리', x:262, y:172},
-  {id:2, label:'마루 오른쪽 자리', x:456, y:172},
+  {id:0, label:'테이블 1 · 왼쪽', x:200, y:144},
+  {id:1, label:'테이블 2 · 가운데', x:322, y:122},
+  {id:2, label:'테이블 3 · 오른쪽', x:446, y:144},
 ]);
 export const PORCH_TRAY_MAX = 5;
-export const PORCH_DECO_DEFAULT = Object.freeze({light:null, eaves:'porch-windbell', deckL:null, deckR:null});
+export const PORCH_DECO_DEFAULT = Object.freeze({light:null, eaves:'porch-spice', deckL:null, deckR:null});
 export const PORCH_PROP_BY_ID = new Map(PORCH_PROPS.map(p=>[p.id,p]));
+const LEGACY_PORCH_PROPS = Object.freeze({
+  'porch-candle':'porch-lantern',
+  'porch-windbell':'porch-spice', 'porch-tools':'porch-spice',
+  'porch-brazier':'porch-books', 'porch-ore':'porch-books',
+  'porch-yarn':'porch-flower', 'porch-umbrella':'porch-flower',
+});
+function porchPropId(id) {
+  if (typeof id!=='string') return null;
+  return PORCH_PROP_BY_ID.has(id) ? id : Object.hasOwn(LEGACY_PORCH_PROPS,id) ? LEGACY_PORCH_PROPS[id] : null;
+}
 
 export const PORCH_SLOTS = Object.freeze(['아침','낮','저녁','밤']);
 export const PORCH_SLOT_HOURS = Object.freeze([5,9,17,21]);
@@ -799,7 +803,7 @@ export function initialGate() {
     box:[],
     steps:{},
     again:{},
-    tea:{itemId:null, prop:'porch-windbell', props:['porch-windbell'], deco:{...PORCH_DECO_DEFAULT}, tray:[null,null,null], setAt:0},
+    tea:{itemId:null, prop:'porch-spice', props:['porch-spice'], deco:{...PORCH_DECO_DEFAULT}, tray:[null,null,null], setAt:0},
     lastMorning:-1,
     lastSlotKey:'',
     arrivalSlots:{},
@@ -818,7 +822,10 @@ export function initialGate() {
 // 걸린 장식 id 목록(칸 순서).
 export function porchDecoIds(deco) {
   if (!plain(deco)) return [];
-  return PORCH_DECO_SLOTS.map(s=>deco[s.id]).filter(id=>PORCH_PROP_BY_ID.has(id));
+  return PORCH_DECO_SLOTS.map(s=>{
+    const id=porchPropId(deco[s.id]);
+    return PORCH_PROP_BY_ID.get(id)?.slot===s.id ? id : null;
+  }).filter(Boolean);
 }
 
 export function restoreGate(yard) {
@@ -831,17 +838,16 @@ export function restoreGate(yard) {
   if (!Array.isArray(g.box)) g.box=[];
   if (!plain(g.steps)) g.steps={};
   if (!plain(g.again)) g.again={};
-  if (!plain(g.tea)) g.tea={itemId:null, prop:'porch-windbell', props:['porch-windbell'], setAt:0};
-  // 장식 네 칸: 예전 저장(props 하나 · prop)은 그 장식의 칸으로 옮긴다.
+  if (!plain(g.tea)) g.tea={itemId:null, prop:'porch-spice', props:['porch-spice'], setAt:0};
+  // 단일 prop·복수 props·슬롯별 deco 모두 4종으로 통합한다. 명시적으로 빈 칸은 그대로 둔다.
   if (!plain(g.tea.deco)) {
     const old=Array.isArray(g.tea.props) ? g.tea.props : (g.tea.prop ? [g.tea.prop] : []);
     g.tea.deco={light:null, eaves:null, deckL:null, deckR:null};
-    for (const id of old) { const p=PORCH_PROP_BY_ID.get(id); if (p && !g.tea.deco[p.slot]) g.tea.deco[p.slot]=p.id; }
+    for (const id of old) { const p=PORCH_PROP_BY_ID.get(porchPropId(id)); if (p && !g.tea.deco[p.slot]) g.tea.deco[p.slot]=p.id; }
   }
   for (const slot of PORCH_DECO_SLOTS) {
-    const id=g.tea.deco[slot.id];
-    if (id!==null && PORCH_PROP_BY_ID.get(id)?.slot!==slot.id) g.tea.deco[slot.id]=null;
-    if (g.tea.deco[slot.id]===undefined) g.tea.deco[slot.id]=null;
+    const id=porchPropId(g.tea.deco[slot.id]);
+    g.tea.deco[slot.id]=PORCH_PROP_BY_ID.get(id)?.slot===slot.id ? id : null;
   }
   for (const k of Object.keys(g.tea.deco)) if (!PORCH_DECO_SLOTS.some(s=>s.id===k)) delete g.tea.deco[k];
   g.tea.props=porchDecoIds(g.tea.deco);
@@ -931,17 +937,18 @@ export function validGate(g) {
   if (g.tea!==undefined) {
     if (!plain(g.tea)) return false;
     if (g.tea.itemId!==null && (typeof g.tea.itemId!=='string' || g.tea.itemId.length>120)) return false;
-    if (g.tea.prop!==null && !PORCH_PROP_BY_ID.has(g.tea.prop)) return false;
+    if (g.tea.prop!==null && !porchPropId(g.tea.prop)) return false;
     if (g.tea.props!==undefined) {
-      if (!Array.isArray(g.tea.props) || g.tea.props.length>PORCH_PROPS.length) return false;
-      if (!g.tea.props.every(id=>PORCH_PROP_BY_ID.has(id)) || new Set(g.tea.props).size!==g.tea.props.length) return false;
+      // 과거 최대 11종 목록은 읽기를 허용하고, restoreGate에서 슬롯별 한 종류로 합친다.
+      if (!Array.isArray(g.tea.props) || g.tea.props.length>PORCH_PROPS.length+Object.keys(LEGACY_PORCH_PROPS).length) return false;
+      if (!g.tea.props.every(id=>porchPropId(id)) || new Set(g.tea.props).size!==g.tea.props.length) return false;
     }
     if (!whole(g.tea.setAt ?? 0)) return false;
     if (g.tea.deco!==undefined) {
       if (!plain(g.tea.deco)) return false;
       for (const [k,v] of Object.entries(g.tea.deco)) {
         if (!PORCH_DECO_SLOTS.some(s=>s.id===k)) return false;
-        if (v!==null && PORCH_PROP_BY_ID.get(v)?.slot!==k) return false;
+        if (v!==null && PORCH_PROP_BY_ID.get(porchPropId(v))?.slot!==k) return false;
       }
     }
     if (g.tea.tray!==undefined) {

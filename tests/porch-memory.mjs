@@ -233,7 +233,7 @@ test('단골이 혼자 먹은 음식은 호감 0이어도 남고 부재 중 경�
   s.items[CAKE]=3;
   setPorchTea(s,CAKE);
   setPorchProp(s,'porch-books');
-  setPorchProp(s,'porch-yarn');
+  setPorchProp(s,'porch-flower');
   updatePorchSettings(s,{frequency:'아주 많이'});
   s.place='tower3';
   for (let i=0;i<12 && !porchMemoryEvents(s,{person:'명이한'}).some(e=>e.kind==='tea-trace');i++) {

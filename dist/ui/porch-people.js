@@ -59,13 +59,15 @@ export function patchPorchSurface(surface, html) {
 function drawActor(actor, nodes, layout) {
   const button=nodes.find(el=>el.hasAttribute('data-porch-actor'));
   if (!button) return;
-  const sheet=button.classList.contains('gate-npc'), size=sheet ? 96 : 40;
+  const sheet=button.classList.contains('gate-npc'), size=sheet ? 64 : 40;
+  // 이동 계산의 정밀도는 유지하되 원본 한 픽셀(화면 2px) 단위로 그린다.
+  const x=Math.round(actor.x/2)*2, y=Math.round(actor.y/2)*2;
   button.dataset.porchAnimated='true';
   button.dataset.porchPhase=actor.phase;
   button.dataset.porchMotion=actor.mode;
   button.dataset.porchFace=actor.face;
-  button.style.left=Math.round(actor.x-(sheet ? 48 : 14))+'px';
-  button.style.top=Math.round(actor.y-size)+'px';
+  button.style.left=(x-(sheet ? 18 : 14))+'px';
+  button.style.top=(y-size)+'px';
   button.style.zIndex=String(Math.round(actor.y)+24);
   button.style.visibility=actor.delay>0 ? 'hidden' : '';
   const sprite=button.querySelector('i');
@@ -78,14 +80,14 @@ function drawActor(actor, nodes, layout) {
     sprite.style.backgroundPosition=`${-actor.frame*29}px ${-row*40}px`;
     sprite.style.transform=actor.flip ? 'scaleX(-1)' : '';
   } else { sprite.style.backgroundPosition=button.dataset.end; sprite.style.transform=''; }
-  const clip=PORCH_SEATS[actor.seat].clip, head=actor.y-Number(button.dataset.porchHead);
+  const clip=PORCH_SEATS[actor.seat].clip, head=y-Number(button.dataset.porchHead);
   for (const el of nodes) {
     if (el===button) continue;
     // 대문 앞에서 이름표가 겹치지 않게 도착 후 표시하며, 서성임과 퇴장 때는 인물을 따라간다.
     el.style.visibility=actor.phase==='enter' || actor.delay>0 || actor.y<35 || actor.x<0 || actor.x>552 ? 'hidden' : '';
     const name=el.classList.contains('gate-name'), spark=el.classList.contains('gate-spark');
-    el.style.left=Math.round(actor.x+(name ? 0 : spark ? 8 : -7))+'px';
-    el.style.top=Math.round(name ? (clip ? clip+2 : actor.y+1) : spark ? head-4 : (clip ? Math.min(head,clip-18) : head)-17)+'px';
+    el.style.left=(x+(name ? 0 : spark ? 8 : -14))+'px';
+    el.style.top=Math.round(name ? (clip ? clip+2 : Math.min(198,y+2)) : spark ? head-4 : head-34)+'px';
   }
 }
 

@@ -24,7 +24,7 @@ function prepared(id='porch-limit') {
   const tea=kitchenDishById.get('kitchen.chamomile').itemIds[0];
   state.items[tea]=5;state.items['item.gift.honey-cake']=5;
   setPorchTea(state,tea);setPorchTea(state,'item.gift.honey-cake');
-  for(const prop of ['porch-books','porch-yarn','porch-candle']) setPorchProp(state,prop);
+  for(const prop of ['porch-books','porch-flower','porch-lantern']) setPorchProp(state,prop);
   updatePorchSettings(state,{frequency:'아주 많이'});
   validateRecord(state);
   return state;
@@ -103,7 +103,7 @@ test('손님이 떠나고 차림·빈도를 바꾸거나 저장을 다시 열어
   g.guests=[];
   state=restoreRecord(structuredClone(state));g=gate(state);
   for(const frequency of ['끔','적게','많이','아주 많이']) {
-    updatePorchSettings(state,{frequency});setPorchProp(state,'porch-brazier');
+    updatePorchSettings(state,{frequency});setPorchProp(state,'porch-books');
     state.clock.elapsedMinutes+=10;
     assert.equal(porchSlotKey(state),key);
     assert.equal(newGuests(settleGateNotes(state)),0);
