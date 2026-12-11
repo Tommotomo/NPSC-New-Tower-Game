@@ -1,5 +1,5 @@
 import {CAMP_WAIT_HOURS, WAKE_HOURS, restPlan} from '../game/world-clock.js';
-import {campfireRestPreview} from '../game/campfire.js';
+import {campfireRestPreview,CAMPFIRE_MANA_SLOTS_PER_HOUR,CAMPFIRE_MAX_EFFECTIVE_HOURS} from '../game/campfire.js';
 import {innStayPreview, townInn} from '../game/town-inns.js';
 import {renderMoney} from './money.js';
 import {escapeHTML as h, popupHead} from './shared.js';
@@ -8,6 +8,16 @@ function formatRestDuration(minutes) {
   const hours = Math.floor(minutes / 60);
   const mins = minutes % 60;
   return mins ? `${hours}시간 ${mins}분` : `${hours}시간`;
+}
+
+function manaRecoveryRow(info,{full=false}={}) {
+  if(info.mp.maximum===null) return '';
+  const pool=info.mana || info.mp,unit=info.mana ? '칸' : '';
+  const after=pool.after ?? pool.maximum;
+  const text=pool.gain>0
+    ? `${pool.current} → ${after}/${pool.maximum}${unit} (+${pool.gain}${unit})${full ? ' · 완전 회복' : ''}`
+    : `${pool.current}/${pool.maximum}${unit} · 가득 참`;
+  return `<li><span>${info.mana ? '마나' : '마나 (MP)'}</span><strong class="dossier-mono${pool.gain>0 ? ' is-gain' : ''}">${text}</strong></li>`;
 }
 
 export function chooseCampfireTime(button,state) {
@@ -51,14 +61,13 @@ export function chooseCampfireTime(button,state) {
     if (info.hp.maximum !== null) {
       rows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.after} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
     }
-    if (info.mp.maximum !== null) {
-      rows.push(`<li><span>마나 (MP)</span><strong class="dossier-mono${info.mp.gain > 0 ? ' is-gain' : ''}">${info.mp.gain > 0 ? `${info.mp.current} → ${info.mp.after} (+${info.mp.gain})` : `${info.mp.current}/${info.mp.maximum} · 가득 참`}</strong></li>`);
-    }
+    rows.push(manaRecoveryRow(info));
     if (info.companions.length) {
       const compText=info.companions.map(c=>`${c.name} ${c.current}→${c.after} (+${c.gain})`).join(', ');
       rows.push(`<li><span>동행자 회복</span><strong class="dossier-mono is-gain">${h(compText)}</strong></li>`);
     }
-    rows.push(`<li><span>회복 비율</span><strong class="dossier-mono">본인 ${info.playerPercent}%${info.companions.length ? ` · 동료 ${info.companionPercent}%` : ''}${info.capped ? ' · 상한 적용' : ''}</strong></li>`);
+    rows.push(`<li><span>${info.mana ? '체력 회복 비율' : '회복 비율'}</span><strong class="dossier-mono">본인 ${info.playerPercent}%${info.companions.length ? ` · 동료 ${info.companionPercent}%` : ''}${info.capped ? ' · 상한 적용' : ''}</strong></li>`);
+    if(info.mana) rows.push(`<li><span>마나 회복 기준</span><strong class="dossier-mono">1시간당 ${CAMPFIRE_MANA_SLOTS_PER_HOUR}칸 · 한 번에 최대 ${CAMPFIRE_MAX_EFFECTIVE_HOURS*CAMPFIRE_MANA_SLOTS_PER_HOUR}칸</strong></li>`);
     recoveryList.innerHTML=rows.join('');
     form.querySelector('.campfire-arrival').textContent=`${info.plan.label} (${formatRestDuration(info.minutes)})`;
     confirm.textContent=command.kind==='camp-wait' ? '시간 보내기' : '잠들기';
@@ -101,9 +110,7 @@ export function chooseInnStay(button, state) {
   if (info.hp.maximum !== null) {
     recoveryRows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.maximum} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
   }
-  if (info.mp.maximum !== null) {
-    recoveryRows.push(`<li><span>마나 (MP)</span><strong class="dossier-mono${info.mp.gain > 0 ? ' is-gain' : ''}">${info.mp.gain > 0 ? `${info.mp.current} → ${info.mp.maximum} (+${info.mp.gain})` : `${info.mp.current}/${info.mp.maximum} · 가득 참`}</strong></li>`);
-  }
+  recoveryRows.push(manaRecoveryRow(info,{full:true}));
   const exposures = [
     info.exposure.fatigue > 0 && `환경 피로 ${info.exposure.fatigue}`,
     info.exposure.wet > 0 && `젖음 ${info.exposure.wet}`,

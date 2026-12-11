@@ -9,11 +9,11 @@ import {rewindToBeforeTurn, turnRewindTarget} from '../dist/game/turn-rewind.js'
 
 const step = (state, command) => advanceScene(state, {...command, expectedTurn: state.turn}, false);
 
-test('campfire wait recovers 10% player HP/MP per hour and 5% companion HP per hour', () => {
+test('campfire wait recovers one mana slot, 10% player HP and 5% companion HP per hour', () => {
   for (const [hours, hpGain, mpGain] of [
-    [1, 10, 5],
-    [2, 20, 10],
-    [4, 40, 20],
+    [1, 10, 10],
+    [2, 20, 20],
+    [4, 40, 40],
   ]) {
     const s = createGame(
       {name: '한별', sheet: {resources: {hp: 10, maxHp: 100, mp: 5, maxMp: 50}}},
@@ -40,15 +40,15 @@ test('campfire wait recovers 10% player HP/MP per hour and 5% companion HP per h
 
     const receipt = s.log.at(-1).text;
     assert.match(receipt, new RegExp(`HP \\+${hpGain}`, 'u'));
-    assert.match(receipt, new RegExp(`MP \\+${mpGain}`, 'u'));
+    assert.match(receipt, new RegExp(`마나 \\+${hours}칸`, 'u'));
     assert.match(receipt, new RegExp(`남라온 \\+${compGain}`, 'u'));
     assert.deepEqual(restoreRecord(structuredClone(s)), s);
   }
 });
 
-test('sleeping until morning caps single-rest recovery at 80% for player and 40% for companions', () => {
+test('sleeping until morning caps recovery at eight mana slots, 80% player HP and 40% companion HP', () => {
   const s = createGame(
-    {name: '한별', sheet: {resources: {hp: 10, maxHp: 100, mp: 5, maxMp: 100}}},
+    {name: '한별', sheet: {resources: {hp: 10, maxHp: 100, mp: 5, maxMp: 175}}},
     {firstMeeting: '남라온', travelTogether: true},
   );
   // Start at 08:00 -> next day 08:00 is 24 hours (well over the 8h cap)
@@ -62,12 +62,13 @@ test('sleeping until morning caps single-rest recovery at 80% for player and 40%
   assert.equal(preview.playerPercent, 80);
   assert.equal(preview.companionPercent, 40);
   assert.equal(preview.hp.gain, 80);
-  assert.equal(preview.mp.gain, 80);
+  assert.equal(preview.mp.gain, 140);
+  assert.equal(preview.mana.gain,8);
   assert.equal(preview.companions[0].gain, expectedCompGain);
 
   step(s, {kind: 'rest-until-morning', hour: 8});
   assert.equal(playResource(s, 'hp').current, 90);
-  assert.equal(playResource(s, 'mp').current, 85);
+  assert.equal(playResource(s, 'mp').current, 145);
   assert.equal(companionHealth(s, '남라온').current, injuredComp + expectedCompGain);
 });
 
@@ -77,7 +78,7 @@ test('campfire recovery handles full pools, small pools minimum +1, declarations
   const fullPreview = campfireRestPreview(full, {kind: 'camp-wait', hours: 2});
   assert.equal(fullPreview.hasRecovery, false);
   step(full, {kind: 'camp-wait', hours: 2});
-  assert.doesNotMatch(full.log.at(-1).text, /HP \+|MP \+/u);
+  assert.doesNotMatch(full.log.at(-1).text, /HP \+|MP \+|마나 \+/u);
 
   // Small pool: 1h on maxHp 4 -> round(0.4)=0, minimum +1
   const small = createGame({name: '한별', sheet: {resources: {hp: 1, maxHp: 4, mp: 1, maxMp: 4}}});

@@ -1,5 +1,6 @@
 import {formatMoney} from './currency.js';
 import {changePlayResource,playResource} from './play-resources.js';
+import {manaSlots,usesManaSlots} from './mana-slots.js';
 import {healAllCompanions,injuredCompanions} from './party-health.js';
 import {adventureDay,restPlan,WAKE_HOURS} from './world-clock.js';
 import {applyInnDiscount,partyAffinityPerks} from './affinity-perks.js';
@@ -426,6 +427,8 @@ export function innStayPreview(state, hour = 8) {
   const plan = restPlan(state, {kind: 'rest-until-morning', hour: wakeHour});
   const hp = playResource(state, 'hp');
   const mp = playResource(state, 'mp');
+  const slots=usesManaSlots(state) ? manaSlots(state) : null;
+  const mana=slots ? {current:slots.current,maximum:slots.maximum,gain:slots.maximum-slots.current,after:slots.maximum} : null;
   const hpGain = hp.maximum !== null && hp.current < hp.maximum ? hp.maximum - hp.current : 0;
   const mpGain = mp.maximum !== null && mp.current < mp.maximum ? mp.maximum - mp.current : 0;
   const trail = state.tower?.npcTrail;
@@ -482,6 +485,7 @@ export function innStayPreview(state, hour = 8) {
     needsRecovery,
     hp: {current: hp.current, maximum: hp.maximum, gain: hpGain},
     mp: {current: mp.current, maximum: mp.maximum, gain: mpGain},
+    mana,
     exposure: {fatigue, wet, wind},
     companions,
   };
@@ -518,6 +522,8 @@ export function applyInnStay(state, {hour = 8} = {}) {
   }
   const hp = playResource(state, 'hp');
   const mp = playResource(state, 'mp');
+  const slots=usesManaSlots(state) ? manaSlots(state) : null;
+  const mana=slots ? {current:slots.current,maximum:slots.maximum,gain:slots.maximum-slots.current,after:slots.maximum} : null;
   const hpGain = hp.maximum !== null && hp.current < hp.maximum
     ? changePlayResource(state, 'hp', hp.maximum - hp.current)
     : 0;
@@ -546,7 +552,7 @@ export function applyInnStay(state, {hour = 8} = {}) {
   if (homeBonus.focusGranted) focusGranted = true;
   const notes = [];
   if (hpGain > 0) notes.push(`HP +${hpGain} 완전 회복`);
-  if (mpGain > 0) notes.push(`MP +${mpGain} 완전 회복`);
+  if (mpGain > 0) notes.push(mana ? `마나 +${mana.gain}칸 완전 회복` : `MP +${mpGain} 완전 회복`);
   if (clearedExposure.length) notes.push(clearedExposure.join('·') + ' 해소');
   if (healedCompanions.length) {
     notes.push(`동료 완전 회복 (${healedCompanions.map(c => `${c.name} +${c.amount}`).join(', ')})`);
@@ -578,6 +584,7 @@ export function applyInnStay(state, {hour = 8} = {}) {
     plan,
     hpGain,
     mpGain,
+    mana,
     clearedExposure,
     healedCompanions,
     notes,

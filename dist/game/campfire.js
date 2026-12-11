@@ -1,10 +1,12 @@
 import {changePlayResource, playResource} from './play-resources.js';
 import {changeCompanionHp, injuredCompanions} from './party-health.js';
 import {restPlan} from './world-clock.js';
+import {manaSlots,manaSlotMpGain,usesManaSlots} from './mana-slots.js';
 
 export const CAMPFIRE_PLAYER_RATE_PER_HOUR = 0.1;
 export const CAMPFIRE_COMPANION_RATE_PER_HOUR = 0.05;
 export const CAMPFIRE_MAX_EFFECTIVE_HOURS = 8;
+export const CAMPFIRE_MANA_SLOTS_PER_HOUR = 1;
 
 function plannedGain(current, maximum, rate) {
   if (maximum === null || !Number.isInteger(maximum) || maximum <= 0 || current >= maximum || rate <= 0) return 0;
@@ -23,7 +25,10 @@ export function campfireRestPreview(state, command) {
   const hp = playResource(state, 'hp');
   const mp = playResource(state, 'mp');
   const hpGain = plannedGain(hp.current, hp.maximum, playerRate);
-  const mpGain = plannedGain(mp.current, mp.maximum, playerRate);
+  const slots=usesManaSlots(state) ? manaSlots(state) : null;
+  // Only completed hours restore slots. The existing partial MP charge remains.
+  const slotGain=slots ? Math.min(slots.maximum-slots.current,Math.floor(effectiveHours)*CAMPFIRE_MANA_SLOTS_PER_HOUR) : 0;
+  const mpGain = slots ? manaSlotMpGain(state,slotGain) : plannedGain(mp.current, mp.maximum, playerRate);
 
   const companions = injuredCompanions(state).map(({name, current, maximum}) => {
     const gain = plannedGain(current, maximum, companionRate);
@@ -38,6 +43,7 @@ export function campfireRestPreview(state, command) {
     capped: hours > CAMPFIRE_MAX_EFFECTIVE_HOURS,
     playerPercent: Math.round(playerRate * 100),
     companionPercent: Math.round(companionRate * 100),
+    mana:slots ? {current:slots.current,maximum:slots.maximum,gain:slotGain,after:slots.current+slotGain} : null,
     hp: {
       current: hp.current,
       maximum: hp.maximum,
@@ -67,7 +73,7 @@ export function applyCampfireRest(state, command) {
   }
   const notes = [];
   if (hpGain > 0) notes.push(`HP +${hpGain}`);
-  if (mpGain > 0) notes.push(`MP +${mpGain}`);
+  if (mpGain > 0) notes.push(preview.mana ? `마나 +${preview.mana.gain}칸` : `MP +${mpGain}`);
   if (healedCompanions.length) {
     notes.push(`동료 회복 (${healedCompanions.map(c => `${c.name} +${c.amount}`).join(', ')})`);
   }
