@@ -164,7 +164,7 @@ function mailMatchesHTML(state,query,{visible=pageSize,from=0,lazy=false}={}) {
     summaryHTML: '<strong>' + h(letter.direction) + ' · ' + h(letter.person) + ' (' + h(letter.dateLabel) + ')</strong>' +
       '<span>' + h(letter.gist.length > 75 ? letter.gist.slice(0, 75) + '…' : letter.gist) + '</span>',
     bodyHTML: lazy ? '<div data-journal-body></div>' : mailBody(letter),
-  })).join('') + (visible < letters.length ? actionButton('편지 10통 더 보기','journal-mail-more','','tower-btn secondary') : '');
+  })).join('') + (visible < letters.length ? actionButton('편지 10통 더 보기','journal-mail-more','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary') : '');
   return from ? rows : '<section class="journal-mail-results" aria-label="편지함 기록">' +
     '<p class="journal-count" data-side-type="helper">편지함 기록 ' + letters.length + '통</p>' +rows+'</section>';
 }
@@ -177,12 +177,12 @@ function results(state, query, visible, {editingLogId = null, confirmingRewind =
   return (from ? '' : '<p class="journal-count" role="status" data-side-type="helper">'+label+count+'장면</p>')+
     (count ? scenes.map(scene => exchange(state,scene,query,{byId,editingLogId,confirmingRewind,busy,lazy})).join('') :
       (mailBlock ? '' : '<p class="vx-empty">다른 단어나 장소 이름으로 찾아봐.</p>'))+
-    (visible < count ? actionButton('장면 더 보기','journal-more','','tower-btn secondary') : '')+mailBlock;
+    (visible < count ? actionButton('장면 더 보기','journal-more','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary') : '')+mailBlock;
 }
 
 export function journalArchive(state,{query='',visible=pageSize,editingLogId=null,confirmingRewind=null,lazy=false,mailVisible=pageSize}={}) {
   return '<section class="scene-archive" aria-label="지난 장면" data-journal-slot="'+h(state?.id)+'"'+(lazy ? ' data-journal-deferred' : '')+'>'+
-    '<label class="journal-search"><strong>지난 장면 검색</strong><input type="search" data-journal-search placeholder="대사, 이름, 장소" value="'+h(query)+'"'+(editingLogId ? ' disabled title="기록 수정을 저장하거나 취소한 뒤 검색할 수 있어요."' : '')+'></label>'+
+    '<label class="journal-search"><strong>지난 장면 검색</strong><input type="search" class="ds-input ds-input--sm" data-journal-search placeholder="대사, 이름, 장소" value="'+h(query)+'"'+(editingLogId ? ' disabled title="기록 수정을 저장하거나 취소한 뒤 검색할 수 있어요."' : '')+'></label>'+
     '<div data-journal-results>'+results(state,query,visible,{editingLogId,confirmingRewind,lazy,mailVisible})+'</div></section>';
 }
 

@@ -45,7 +45,7 @@ html[data-skin="field"] {
   & .globalnav {gap:0;}
   & .topbutton {position:relative;border-radius:0;color:#c6c3c1;padding-inline:clamp(10px,1.2vw,20px);font-size:14px;min-height:44px;}
   & .globalnav .topbutton.selected {background:transparent;box-shadow:inset 0 -3px var(--field-accent);color:white;}
-  & .globalnav .topbutton:hover, & .link-btn:hover {background:#272729;}
+  & .globalnav .topbutton:hover, & .link-btn:not(.ds-btn):hover {background:#272729;}
   & .globalmap, & .close-map {min-height:40px;border:1px solid #a19c98;color:#efede8;background:transparent;border-radius:0;}
   & .globalmap:hover, & .close-map:hover {background:var(--field-ink);color:var(--field-black);}
   & .page-frame {max-width:1660px;padding:clamp(18px,3.1vh,38px) clamp(16px,3vw,58px) 30px;}
@@ -130,7 +130,7 @@ html[data-skin="field"] {
   & .vx-sheet h2 {font-family:var(--field-type);font-weight:750;}
   & .vx-visited small, & .vx-item-sprite {border-radius:0;background:#353335;color:var(--field-ink);}
   & .slots {max-width:1500px;margin-inline:auto;padding-inline:clamp(18px,6vw,90px);}
-  & .slots summary, & .link-btn {color:var(--field-ink);border-radius:0;}
+  & .slots summary, & .link-btn:not(.ds-btn) {color:var(--field-ink);border-radius:0;}
   & .transition-note {color:var(--field-muted);}
   & .vx-entry-art, & .vx-scene-art {background:#222124;}
   & .vx-entry-art img, & .vx-scene-art img, & .field-visual img, & .floor-map__art {

@@ -6,7 +6,7 @@ const lists = new Map();
 let version = 0;
 export const historyPageVersion = () => version;
 const more = (key, entry) => entry.visible < entry.items.length
-  ? `<button type="button" class="tower-btn secondary cb-link" data-act="history-more" data-history-key="${h(key)}">기록 10개 더 보기</button>` : '';
+  ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary cb-link" data-act="history-more" data-history-key="${h(key)}">기록 10개 더 보기</button>` : '';
 
 export function historyList(key, owner, items, render, {tag = 'div', className = ''} = {}) {
   const previous = lists.get(key);

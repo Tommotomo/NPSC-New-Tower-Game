@@ -1099,7 +1099,7 @@ function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {})
   const actionBtn = manualSpan && modelReady
     ? `<div class="settings-actions">${actionButton(
       summaryBusy ? '장 요약 작성 중…' : `지금까지의 구간 요약하기 (${manualSpan.fromTurn}~${manualSpan.toTurn}턴)`,
-      'summarize-chapter', 'book', 'tower-btn secondary',
+      'summarize-chapter', 'book', 'ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
       canManual ? '' : ' disabled',
     )}</div>`
     : '';
@@ -1122,14 +1122,16 @@ export function journalView({ state, places, search, summaryBusy = false, modelR
   },{tag:'ol',className:'vx-records'}) : '';
   const route = places.filter(p => visited.has(p.id)).map(p => `<li>${h(chartedPlace(state,p).name)}${p.id === state.place ? '<small>현재 위치</small>' : ''}</li>`).join('');
   return `<section class="vx-sheet vx-journal">
-    ${journalArchive(state,search)}
-    ${chronicleArchive(state,{summaryBusy,modelReady})}
-    ${bondArchive(expeditionBonds(state))}
-    <div data-journal-facts><div class="vx-sheet-columns"><section><h3>조사 기록</h3><dl class="vx-facts">${statRow('목표', objective(state))}${statRow('동행',(travellers.join(', ') || '혼자 이동')+' · '+partySizeText(travellers))}${helpers.length ? statRow('현장 협력',helpers.join(', ')) : ''}${statRow('준비실 도면', state.practice?.prepared ? '확인함' : '미확인')}</dl><h3 class="vx-sub-heading">방문한 지점</h3><ul class="vx-visited">${route}</ul></section>
+    <div class="journal-log-rail">
+      ${journalArchive(state,search)}
+      ${chronicleArchive(state,{summaryBusy,modelReady})}
+      ${bondArchive(expeditionBonds(state))}
+    </div>
+    <div data-journal-facts data-surface="parchment"><div class="vx-sheet-columns"><section><h3>조사 기록</h3><dl class="vx-facts">${statRow('목표', objective(state))}${statRow('동행',(travellers.join(', ') || '혼자 이동')+' · '+partySizeText(travellers))}${helpers.length ? statRow('현장 협력',helpers.join(', ')) : ''}${statRow('준비실 도면', state.practice?.prepared ? '확인함' : '미확인')}</dl><h3 class="vx-sub-heading">방문한 지점</h3><ul class="vx-visited">${route}</ul></section>
     <section><h3>판정과 사건</h3>${records ? records : '<p class="vx-empty">조사 결과와 획득한 보상이 여기에 기록돼.</p>'}</section></div>
     <nav class="field-journal-links" aria-label="일지 바로가기">
-      ${actionButton('현재 의뢰','open-panel','book','link-btn','data-id="field" data-field-tab="quests"')}
-      ${actionLink('탑의 도시록 열기','https://tommotomo.github.io/NPSC-Tower-Atlas/',{newTab:true})}
+      ${actionButton('현재 의뢰','open-panel','book','ds-btn ds-btn--secondary ds-btn--sm link-btn','data-id="field" data-field-tab="quests"')}
+      ${actionLink('탑의 도시록 열기','https://tommotomo.github.io/NPSC-Tower-Atlas/',{newTab:true,className:'ds-btn ds-btn--secondary ds-btn--sm link-btn'})}
     </nav>
     </div>
   </section>`;
