@@ -23,11 +23,11 @@ function prices(s) {return new Map(fieldTradeView(s,{type:'town-sell'}).sellOffe
 const ingredients=new Map([...townShopItems,...ranchItems,...yardItems,...specialRoomItems,...kitchenItems].map(item=>[item.id,item]));
 const ingredientValue=id=>townShopPrice(id) ?? ingredients.get(id)?.price ?? lootBasePrice(ingredients.get(id)) ?? 2;
 
-test('all 219 kitchen recipes sell above their reference ingredients, and every quality level is worth more',()=>{
+test('all 227 kitchen recipes sell above their reference ingredients, and every quality level is worth more',()=>{
   const s=stateAt();
   for(const dish of KITCHEN_DISHES)for(const id of dish.itemIds)s.items[id]=2;
   const before=structuredClone(s.items),offers=prices(s);
-  assert.equal(KITCHEN_DISHES.length,219);
+  assert.equal(KITCHEN_DISHES.length,227);
   for(const dish of KITCHEN_DISHES) {
     const cost=dish.ingredients.reduce((sum,spec)=>sum+Math.min(...spec.ids.map(ingredientValue))*spec.qty,0);
     const rows=dish.itemIds.map(id=>offers.get(id));

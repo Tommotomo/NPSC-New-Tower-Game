@@ -102,6 +102,15 @@ export const isPremiumIngredient = id=>typeof id==='string' && (id.includes('.ri
 // [키, 이름, 갈래, 아이콘, 재료[[묶음,수]], 식사 효과, 맛, 설명, 기존 아이템 id(연구실에서 옮겨 온 요리)]
 const TASTE = {든든:'hearty',달콤:'sweet',차:'tea',향신:'spice_drink',고급:'luxury'};
 const DISH_ROWS = [
+  // 연구실에서 옮긴 음식. 기존 아이템 ID·재료·고정 회복 효과를 유지한다.
+  ['field-meal','원정 비상식','snack','1-06-13',[[{ids:['item.town.barley-ration','item.field.halfmoon-bread'],label:'겨울보리 건빵 / 반달표 빵'},1],[{ids:['item.town.honey-fruit','item.npc.dry-fruit'],label:'꿀 절임 건과 / 마른 과일'},1]],'','든든','HP 8 · MP 5 회복, 환경 피로 해소.','item.craft.field-meal'],
+  ['expedition-tea','향기로운 원정 차 세트','tea','4-07-14',[[{ids:['item.town.chamomile-tea','item.town.trade-lotus'],label:'캐모마일 / 연꽃 찻잎'},1],[I.water,1]],'','차','MP 6 회복 + 집중(+1), 선물 시 호감도 +4.','item.craft.tea-set'],
+  ['awakening-cress-tea','물냉이 각성차','tea','1-01-07',[[I.cress,2],[I.water,1]],'','차','','item.lab.cress-tea'],
+  ['turnip-pickle','붉은 순무 소금 절임','snack','3-05-08',[[I.turnip,3]],'','든든','','item.lab.turnip-pickle'],
+  ['ember-yam','숯불 고구마 찜','snack','3-05-05',[[I.yam,3]],'','든든','','item.lab.ember-yam'],
+  ['salt-tonic','염각 결정 탄산수','drink','1-01-13',[[one('loot.Z03.1','홍염석'),1]],'','','','item.lab.salt-tonic'],
+  ['crescent-incense','초승달 각성 향차','tea','3-03-07',[[one('loot.Z13.2','인분 은가루'),1]],'','차','','item.lab.crescent-incense'],
+  ['guest-feast-box','주빈의 만찬 도시락통','snack','3-04-10',[[one('loot.Z17.1','설탕날개'),1]],'','든든','','item.lab.guest-feast-box'],
   // 탑 텃밭 · 목장
   ['forest-soup','안개 순무 수프','soup','5-04-06',[[I.mist,1],[I.turnip,1],[I.water,1]],'','든든','','item.lab.dish.forest-soup'],
   ['cress-tea','물냉이 꿀차','tea','4-07-06',[[I.cress,2],[I.honeyFruit,1]],'','차','','item.lab.dish.cress-tea'],
@@ -168,7 +177,7 @@ export const KITCHEN_DISHES = Object.freeze([...DISH_ROWS.map(([key,name,kind,ic
   return Object.freeze({
     key,id:'kitchen.'+key,name,kind:kindId,icon,legacyId:legacyId || null,region,tier,starter:STARTER_REGIONS.has(region),continent:KITCHEN_REGIONS[region]?.[1] || '본대륙',
     itemId:base,itemIds:Object.freeze(own ? items.map(item=>item.id) : [base]),
-    minutes:kind.minutes,hp,mp,party,buff:buff || null,tasteTag,
+    minutes:kind.minutes,hp,mp,party,buff:buff || null,tasteTag,description:text,
     ingredients:Object.freeze(ings.map(([spec,qty])=>Object.freeze({ids:Object.freeze([...spec.ids]),label:spec.label,qty}))),
     item:own ? items[0] : null,items:Object.freeze(items),
   });

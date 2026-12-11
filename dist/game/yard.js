@@ -18,6 +18,7 @@ import {atBackyard,catDuties,josa,nestOpen} from './cats.js';
 import {LAB_KIND_LABEL,LAB_PROJECTS,LAB_WORKBENCHES,labProjectById,labResearched,labTasks,labWorkbenchForProject} from './lab-data.js';
 import {initialRanch,restoreRanch,validRanch} from './ranch.js';
 import {validKitchen} from './kitchen-meal.js';
+import {kitchenDishByItem} from './kitchen-data.js';
 import {restoreGate,validGate} from './gate-notes-data.js';
 import {validAnnex} from './annex-data.js';
 
@@ -427,8 +428,8 @@ export const labReadyCount=state=>labBenches(state).filter(row=>row.done).length
 export function labProjects(state) {
   const top=state.tower?.highestFloor ?? 0, coins=state.field?.coins ?? 0;
   const activeTasks=labTasks(state);
-  // 조리 과제는 주방으로 옮겼다(KITCHEN-PLAN.md). 연구대에 이미 올린 조리 과제만 끝까지 보인다.
-  return LAB_PROJECTS.filter(project=>project.startFloor<=Math.max(1,top) && (project.kind!=='dish' || activeTasks.some(({task})=>task?.id===project.id))).map(project=>{
+  // 음식은 주방에서 만든다. 이미 진행 중인 연구의 시간·취소·완료 기록만 그대로 유지한다.
+  return LAB_PROJECTS.filter(project=>project.startFloor<=Math.max(1,top) && (!kitchenDishByItem.has(project.result.id) || activeTasks.some(({task})=>task?.id===project.id))).map(project=>{
     const needs=project.needs.map(need=>({name:need.name,ok:owned(state,need.ids)}));
     const done=labResearched(state,project.id);
     const bench=labWorkbenchForProject(project);
@@ -441,9 +442,9 @@ export function labProjects(state) {
   });
 }
 
-export const LAB_RESEARCH_TOTAL = LAB_PROJECTS.filter(project=>project.kind!=='dish').length;
+export const LAB_RESEARCH_TOTAL = LAB_PROJECTS.filter(project=>!kitchenDishByItem.has(project.result.id)).length;
 export function labDoneCount(state) {
-  return LAB_PROJECTS.filter(project=>project.kind!=='dish' && labResearched(state,project.id)).length;
+  return LAB_PROJECTS.filter(project=>!kitchenDishByItem.has(project.result.id) && labResearched(state,project.id)).length;
 }
 
 export function startResearch(state,id) {

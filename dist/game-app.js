@@ -4237,6 +4237,10 @@ document.addEventListener('click',async event => {
   }
   if (action.startsWith('lab-')) {
     if (!playing()) return;
+    if (action==='lab-kitchen') {
+      kitchenUi={...kitchenUi,sub:'cook',pick:id,kind:'all',filter:'known',continent:'전체',qty:1};
+      yardTab='kitchen';openPanel('cat',button);sfx.play('click');return;
+    }
     let patch={};
     if (action==='lab-bench') patch={bench:id};
     else if (action==='lab-mode') patch={mode:id};

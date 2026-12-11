@@ -32,8 +32,8 @@ test('kitchen data: every dish and pantry item has a unique id and a native 36px
   const ids=[...kitchenItems.map(item=>item.id)];
   assert.equal(new Set(ids).size,ids.length);
   assert.equal(new Set(KITCHEN_DISHES.map(dish=>dish.id)).size,KITCHEN_DISHES.length);
-  assert.equal(KITCHEN_DISHES.length,219);
-  assert.equal(KITCHEN_DISHES.filter(dish=>dish.starter).length,26);
+  assert.equal(KITCHEN_DISHES.length,227);
+  assert.equal(KITCHEN_DISHES.filter(dish=>dish.starter).length,34);
   assert.equal(new Set(KITCHEN_DISHES.map(dish=>dish.icon)).size,KITCHEN_DISHES.length,'every dish has its own picture');
   for (const dish of KITCHEN_DISHES) for (const spec of dish.ingredients) assert.ok(spec.ids.length>0,dish.name+' '+spec.label);
   for (const book of KITCHEN_BOOKS) assert.ok(KITCHEN_REGIONS[book.region],book.name);
@@ -110,8 +110,8 @@ test('kitchen dishes are giftable with their taste and a handmade bonus',async()
   assert.equal(tart.tasteTag,'sweet');
   assert.equal(giftBonusForItem(tart),8);
   const recipes=kitchenRecipes(at('tower0'));
-  assert.equal(recipes.length,219);
-  assert.equal(recipes.filter(row=>row.known).length,26);
+  assert.equal(recipes.length,227);
+  assert.equal(recipes.filter(row=>row.known).length,34);
 });
 
 test('kitchen tab renders Proposal 1 unified layout with clickable map zones, stove strip, parchment hero, 3 sub-tabs, and exact pixel sizes',async()=>{

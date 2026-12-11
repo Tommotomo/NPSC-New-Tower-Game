@@ -11,6 +11,7 @@ import {gearBaseStats} from '../game/gear-base-stats.js';
 import {wearSlot} from '../game/equipment.js';
 import {TOWER_ZONES} from '../game/tower-db-data.js';
 import {GARDEN_CROPS} from '../game/yard-data.js';
+import {kitchenDishByItem} from '../game/kitchen-data.js';
 
 const modes={craft:'제작',research:'연구',enhance:'강화'};
 const slots={weapon:'무기',armor:'방어구',accessory:'장신구'};
@@ -21,6 +22,10 @@ const art=item=>`<img class="lab-item-icon" src="${h(resolveItemIcon(item))}" wi
 const progress=row=>`<progress max="1" value="${row.progress}" aria-label="${h(row.project?.result.name || '연구')} 진행률">${Math.round(row.progress*100)}%</progress>`;
 const button=(label,act,id='',attrs='',primary=false)=>`<button type="button" class="cat-btn${primary ? ' is-primary' : ''}" data-act="${act}" data-id="${h(id)}"${attrs}>${h(label)}</button>`;
 const disabled=why=>why ? ` disabled title="${h(why)}"` : '';
+const projectCraftButton=project=>{
+  const dish=kitchenDishByItem.get(project.result.id);
+  return dish ? button('주방에서 만들기','lab-kitchen',dish.id,'',true) : button('제작하기','lab-recipe','craft.'+project.id,'',true);
+};
 const category=item=>slots[item.wearSlot || wearSlot(item)] || item.subcategory || '기타';
 const words=(item,extra='')=>`${item.name} ${item.description || ''} ${category(item)} ${extra}`.toLocaleLowerCase('ko').replace(/마력|\bmp\b/gu,'마나');
 const matches=(text,search)=>search.trim().toLocaleLowerCase('ko').replace(/마력|\bmp\b/gu,'마나').split(/\s+/u).every(word=>text.includes(word));
@@ -47,15 +52,19 @@ export function laboratoryTarget(state,mode,id) {
   return {bench,mode,pick:id,search:'',kind:'all',filter:'all',zone:'all',qty:1,tier:null,page:Math.max(0,Math.floor(entries.findIndex(row=>row.id===id)/20))};
 }
 
-function benchStrip(state,selected,benches) {
-  return `<div class="lab-workbenches" role="group" aria-label="연구실 작업대">${LAB_WORKBENCHES.map(bench=>{
+export function laboratoryMapZones(state,ui={}) {
+  const selected=laboratorySelection(ui).bench,benches=labBenches(state);
+  const zones={medicine:[164,150,98,80],equipment:[132,30,104,82],other:[286,150,106,80]};
+  return LAB_WORKBENCHES.map(bench=>{
     const task=benches.find(row=>row.bench===bench.id);
-    return `<button type="button" class="lab-workbench" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${selected===bench.id}">
-      <span class="lab-bench-title"><b>${bench.name}</b><small>${task.project ? task.done ? '연구 완료' : '연구 중' : labOpen(state) ? '연구대 비어 있음' : '연구 20층 해금'}</small></span>
-      <span class="lab-bench-project">${h(task.project?.result.name || bench.description)}</span>
-      ${task.project ? progress(task)+`<span class="lab-bench-time">${task.done ? '제작법을 사용할 수 있어' : duration(task.left)+' 남음'}</span>` : ''}
+    const status=task.project ? task.done ? '연구 완료' : '연구 중' : labOpen(state) ? '비어 있음' : '20층 해금';
+    const tone=task.project ? task.done ? 'done' : 'on' : '';
+    const label=`${bench.name} · ${status} · ${task.project ? task.project.result.name+(task.done ? '' : ' · '+duration(task.left)+' 남음') : bench.description}`;
+    const [x,y,width,height]=zones[bench.id];
+    return `<button type="button" class="kx-spot lab-map-spot${selected===bench.id ? ' is-active' : ''}" data-act="lab-bench" data-id="${bench.id}" aria-pressed="${selected===bench.id}" aria-controls="lab-workbench-panel" aria-label="${h(label)}" title="${h(label)}" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px">
+      <span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>${h(bench.name.replace(' 작업대',''))}</b><small>${status}</small></span>
     </button>`;
-  }).join('')}</div>`;
+  }).join('');
 }
 
 function benchPanel(state,bench,task) {
@@ -63,7 +72,7 @@ function benchPanel(state,bench,task) {
   return `<section class="lab-bench-detail" aria-label="${bench.name} 연구 현황">
     <b>${bench.name} · 연구</b>
     ${task.project ? `<strong>${h(task.project.result.name)}</strong>${progress(task)}<p>${task.done ? '연구 완료 · 제작법 해금' : duration(task.left)+' 남음'}</p>
-      ${task.done ? button('제작하기','lab-recipe','craft.'+task.project.id,'',true)
+      ${task.done ? projectCraftButton(task.project)
         : button('연구 취소','yard-research-cancel',bench.id,` data-project="${h(task.project.id)}"${disabled(block)}`)}`
       : `<p>${labOpen(state) ? '이 작업대에서 연구할 과제를 골라 줘.' : '20층을 공략하면 연구할 수 있어. 제작·강화는 지금 이용할 수 있어.'}</p>`}
     ${curious && labOpen(state) ? `<small>${h(curious.name)} · 각 연구 6시간 단축, 최소 6시간</small>` : ''}
@@ -119,7 +128,7 @@ function researchDetail(state,row,block) {
   return `<ul class="lab-materials" aria-label="연구 본보기">${source.needs.map(need=>`<li data-ok="${need.ok}"><span>${h(need.name)}</span><b>${need.ok ? '보유' : '필요'}</b></li>`).join('')}</ul>
     <p class="lab-note">본보기는 갖고만 있으면 돼. 연구해도 소모되지 않아.</p>
     <p class="lab-cost">연구비 ${renderMoney(project.coins)}<span>${duration(source.minutes)}</span></p>
-    ${source.done ? button('제작하기','lab-recipe','craft.'+project.id,'',true)
+    ${source.done ? projectCraftButton(project)
       : source.active ? '<p class="lab-note">이 작업대에서 연구하고 있어. 남은 시간은 연구 현황에서 확인해 줘.</p>'
       : button('연구 시작','yard-research',project.id,disabled(block || source.blocked),true)}
     ${!source.done && !source.active && (block || source.blocked) ? `<p class="lab-blocked">${h(block || source.blocked)}</p>` : ''}`;
@@ -170,9 +179,8 @@ export function laboratoryView(state,ui={},scene='') {
     ${sel.mode==='craft' ? craftDetail(state,model,selected,sel,block) : sel.mode==='research' ? researchDetail(state,selected,researchBlock) : enhanceDetail(state,model,selected,sel,block)}</section>`;
   return `<div class="yard-room yard-lab lab-workshop">
     <div class="yard-status"><span>연구 완료 ${labDoneCount(state)} / ${LAB_RESEARCH_TOTAL}</span><span class="yard-status-gap"></span>${renderMoney(model.coins)}</div>
-    ${benchStrip(state,sel.bench,benches)}
     <div class="yard-pane is-pet-layout is-lab-layout"><div class="yard-pet-left">${scene}${benchPanel(state,bench,benches.find(row=>row.bench===sel.bench))}</div>
-      <div class="yard-pet-right"><div class="lab-mode-tabs" role="group" aria-label="${bench.name} 작업">${Object.entries(modes).filter(([id])=>id!=='enhance' || sel.bench==='equipment').map(([id,label])=>button(label,'lab-mode',id,` aria-pressed="${sel.mode===id}"`)).join('')}</div>
+      <div class="yard-pet-right" id="lab-workbench-panel" role="region" aria-label="${bench.name}"><div class="lab-mode-tabs" role="group" aria-label="${bench.name} 작업"><b>${bench.name}</b>${Object.entries(modes).filter(([id])=>id!=='enhance' || sel.bench==='equipment').map(([id,label])=>button(label,'lab-mode',id,` aria-pressed="${sel.mode===id}"`)).join('')}</div>
         ${sel.mode==='research' && researchBlock ? `<p class="lab-blocked">${h(researchBlock)}</p>` : ''}${controls}
         <div class="lab-list" data-list-key="${h([sel.bench,sel.mode,sel.search,sel.kind,sel.filter,sel.zone,page].join('|'))}" aria-label="${modes[sel.mode]} 목록">${list || empty}</div>
         <div class="lab-list-footer"><span>${entries.length}종</span>${pages>1 ? button('이전','lab-page',String(page-1),disabled(page===0 ? '첫 페이지' : ''))+`<span>${page+1} / ${pages}</span>`+button('다음','lab-page',String(page+1),disabled(page===pages-1 ? '마지막 페이지' : '')) : ''}</div>${detail}

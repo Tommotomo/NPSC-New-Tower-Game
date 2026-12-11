@@ -14,6 +14,7 @@ import {
   MAX_MANUAL_PER_STAT,
 } from './specialty-catalog.js';
 import {LAB_CRAFT_RECIPES,labItems,labResearched} from './lab-data.js';
+import {kitchenDishByItem} from './kitchen-data.js';
 
 export const craftedSupplyItems = [
   {
@@ -198,7 +199,8 @@ function consumeIngredient(state, spec) {
 
 // 연구실에서 연 제작법은 연구가 끝난 뒤에만 보인다.
 function openRecipes(state) {
-  return [...CRAFT_RECIPES,...LAB_CRAFT_RECIPES.filter(recipe => labResearched(state, recipe.research))];
+  return [...CRAFT_RECIPES,...LAB_CRAFT_RECIPES.filter(recipe => labResearched(state, recipe.research))]
+    .filter(recipe=>!kitchenDishByItem.has(recipe.resultId));
 }
 
 export function craftRecipesView(state) {

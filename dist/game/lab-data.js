@@ -13,6 +13,7 @@ import {YARD_ZONE_CROPS} from './yard-data.js';
 import {cropByZone} from './special-room-data.js';
 import {backyardMinutes} from './world-clock.js';
 import {wearSlot} from './equipment.js';
+import {kitchenDishByItem} from './kitchen-data.js';
 
 const HOUR = 60;
 const zoneById = new Map(TOWER_ZONES.map(zone=>[zone.id,zone]));
@@ -260,11 +261,11 @@ for (const [zoneId,tool,gear,artifact] of ZONES) {
   const supplyCoins=12+tier*6, supplyCraftCoins=4+tier*2;
   const weaponCoins=20+tier*18;
   const toolItem=tool && {id:'item.lab.'+tool.key,name:tool.name,price:4+tier*2,category:'소모품',subcategory:'응급·치료',
-    utility:tool.utility,description:tool.text+' 연구실에서 연 제작법으로 만든다.'};
+    utility:tool.utility,description:tool.text+(kitchenDishByItem.has('item.lab.'+tool.key) ? ' 뒤뜰 주방에서 만든다.' : ' 연구실에서 연 제작법으로 만든다.')};
   const supplyItem={id:'item.lab.'+supply.key,name:supply.name,price:10+tier*4,category:'소모품',subcategory:supply.sub,
     ...(supply.utility ? {utility:supply.utility} : {}),
     ...(supply.specialtyUtility ? {specialtyUtility:supply.specialtyUtility} : {}),
-    description:supply.text+' 보스 전리품 연구로 연 소지품.'};
+    description:supply.text+(kitchenDishByItem.has('item.lab.'+supply.key) ? ' 뒤뜰 주방에서 만든다.' : ' 보스 전리품 연구로 연 소지품.')};
   const weaponSell=Math.round(weaponCoins*2.5);
   const gearSell=Math.round(gear.coins*2.2);
   const artifactSell=Math.round(artifact.coins*2.8);

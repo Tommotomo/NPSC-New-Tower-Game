@@ -8,7 +8,7 @@ import {
   fetchState,gardenPlots,gardenReadyCount,labBenches,labReadyCount,seedBag,tendingRemotely,yardBlock,yardHome,yardLog,yardNextExpand,yardOpen,
 } from '../game/yard.js';
 import {listPartyNames} from '../game/party.js';
-import {laboratoryView} from './laboratory.js';
+import {laboratoryMapZones,laboratoryView} from './laboratory.js';
 import {GARDEN_CROPS,WATER_MINUTES,YARD_MAX_PLOTS} from '../game/yard-data.js';
 import {RANCH_OPEN_FLOOR} from '../game/ranch-data.js';
 import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
@@ -558,7 +558,7 @@ export function patchYardSurface(surface,html) {
   cur.right.replaceWith(next.right);
   const nextList=surface.querySelector(room+' .kx-list,'+room+' .lab-list');
   if (nextList && oldList?.dataset.listKey===nextList.dataset.listKey && listScroll>0) nextList.scrollTop=listScroll;
-  for (const sel of ['.yard-tabs','.yard-status','.lab-workbenches','.yard-home']) {
+  for (const sel of ['.yard-tabs','.yard-status','.yard-home']) {
     const a=surface.querySelector(sel), b=tpl.content.querySelector(sel);
     if (a && b) a.replaceWith(b);
   }
@@ -571,11 +571,11 @@ export function patchYardSurface(surface,html) {
 
 function labView(state,ui) {
   const curious=catDuties(state).curious;
-  const benches=labBenches(state),busy=benches.filter(row=>row.project && !row.done).length,ready=benches.filter(row=>row.done).length;
   const scene=`<section class="cat-nest yard-field yard-lab-scene" aria-label="연구실">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ART}lab.png')">
-      ${busy || ready ? `<span class="yard-lab-bubble" data-done="${ready>0}">${ready ? '연구 완료 '+ready+'건' : '연구 중 '+busy+' / 3'}</span>` : ''}
+      ${laboratoryMapZones(state,ui)}
       ${curious ? `<span class="yard-duty-cat" data-pet-id="${h(curious.id)}" data-duty="curious" data-duty-pose="${initialGardenPose(curious.id,'curious')}" data-duty-dir="0" style="left:${LAB_CURIOUS_BASE.x}px;top:${LAB_CURIOUS_BASE.y}px;z-index:${LAB_CURIOUS_BASE.y+30}" title="${h(curious.name+' · '+DUTY_TEXT.curious)}">${catSprite(curious.sheet,{size:32,pose:initialGardenPose(curious.id,'curious'),dir:0})}<span class="cat-nest-name">${h(curious.name)}</span></span>` : ''}
+      <span class="cat-nest-note" aria-hidden="true">작업대를 눌러 이동</span>
     </div></div></section>`;
   return laboratoryView(state,ui,scene);
 }

@@ -31,7 +31,7 @@ function span(minutes) {
 // 회복 문구. 품질이 있으면 그 배율을 쓴다. 연구실에서 옮겨 온 요리는 원래 설명을 쓴다.
 function dishEffect(state,dish,quality=1) {
   if (dish.legacyId) {
-    const desc=labItemById.get(dish.legacyId)?.description || '';
+    const desc=(dish.description || labItemById.get(dish.legacyId)?.description || '').replace(/ (연구실에서 연 제작법으로 만든다|보스 전리품 연구로 연 소지품|뒤뜰 주방에서 만든다)\.$/u,'');
     return manaRecoveryDescription(state,desc.split('. ').slice(1).join('. ') || desc);
   }
   const m=QUALITY_MULT[quality] || 1, r=n=>Math.round(n*m);

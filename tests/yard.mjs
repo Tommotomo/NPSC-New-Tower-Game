@@ -459,7 +459,7 @@ test('the lab opens after floor 20 and only outside the tower',async()=>{
   assert.deepEqual(loaded.tower.yard.lab,{task:null,done:[]});
   const {backyardWindowView}=await import('../dist/ui/yard.js');
   const view=backyardWindowView(loaded,{tab:'lab'});
-  assert.match(view,/완료 0 \/ 85/u,'cooking moved to the kitchen tab');
+  assert.match(view,/완료 0 \/ 79/u,'all food and drinks moved to the kitchen tab');
   assert.match(view,/약품 작업대/);
   assert.match(view,/장비 작업대/);
   assert.match(view,/기타 작업대/);

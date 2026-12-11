@@ -4,7 +4,10 @@ import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {LAB_PROJECTS,LAB_WORKBENCHES,labProjectById,labResearched,labWorkbenchForItem,labWorkbenchForProject} from '../dist/game/lab-data.js';
 import {startResearch,cancelResearch,labBenches,labProjects,labReadyCount,validYard} from '../dist/game/yard.js';
 import {backyardMinutes} from '../dist/game/world-clock.js';
-import {craftRecipesView} from '../dist/game/field-crafting.js';
+import {CRAFT_RECIPES,craftRecipesView} from '../dist/game/field-crafting.js';
+import {LAB_CRAFT_RECIPES} from '../dist/game/lab-data.js';
+import {KITCHEN_DISHES,kitchenDishByItem} from '../dist/game/kitchen-data.js';
+import {cookDish,takeOutDish,kitchenRecipes,kitchenDishUse} from '../dist/game/kitchen.js';
 import {performFieldAction,fieldView} from '../dist/game/field-kit.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 import {laboratoryTarget,changeLaboratorySelection,laboratorySelection} from '../dist/ui/laboratory.js';
@@ -22,6 +25,51 @@ function prepared() {
 }
 const tick=(s,m)=>{s.clock.elapsedMinutes+=m;};
 const transact=(s,type,id,rest={})=>performFieldAction(s,{type,id,expectedRevision:s.field.revision,...rest});
+
+test('all workshop foods cook in the kitchen with their original ingredients, IDs and effects',()=>{
+  const foods=KITCHEN_DISHES.filter(dish=>dish.legacyId);
+  assert.equal(foods.length,13);
+  const recipes=new Map([...CRAFT_RECIPES,...LAB_CRAFT_RECIPES].map(row=>[row.resultId,row]));
+  for(const dish of foods) {
+    const s=prepared(),recipe=recipes.get(dish.itemId);
+    const ingredients=rows=>rows.map(row=>({ids:[...row.ids].sort(),qty:row.qty}));
+    assert.deepEqual(ingredients(dish.ingredients),ingredients(recipe.ingredients),dish.name);
+    s.items[dish.itemId]=2;
+    for(const spec of dish.ingredients)s.items[spec.ids[0]]=(s.items[spec.ids[0]] || 0)+spec.qty;
+    assert.ok(kitchenRecipes(s).find(row=>row.dish.id===dish.id).known);
+    const prior=structuredClone(s.tower.yard.lab);
+    cookDish(s,dish.id);tick(s,dish.minutes);takeOutDish(s,0);
+    assert.equal(s.items[dish.itemId],3,dish.name+' keeps the original stack');
+    assert.equal(kitchenDishUse(s,{id:dish.itemId}),null,'original utility handles the food effect');
+    assert.deepEqual(s.tower.yard.lab,prior);
+    validateRecord(restoreRecord(structuredClone(s)));
+  }
+});
+
+test('unlocked food recipes disappear from laboratory crafting and new research without deleting research records',()=>{
+  const s=prepared();s.tower.highestFloor=200;s.tower.yard.lab.done=LAB_PROJECTS.map(p=>p.id);
+  const before=structuredClone(s);
+  assert.ok(craftRecipesView(s).every(row=>!kitchenDishByItem.has(row.result.id)));
+  assert.ok(labProjects(s).every(row=>!kitchenDishByItem.has(row.project.result.id)));
+  for(const bench of LAB_WORKBENCHES)backyardWindowView(s,{tab:'lab',laboratory:{bench:bench.id}});
+  assert.deepEqual(s,before);
+});
+
+test('ongoing food research keeps its timer and directs completed recipes to the kitchen',()=>{
+  for(const project of LAB_PROJECTS.filter(p=>kitchenDishByItem.has(p.result.id))) {
+    const s=prepared();
+    const task={id:project.id,at:backyardMinutes(s.clock),ready:backyardMinutes(s.clock)+60};
+    s.tower.yard.lab={task,done:[]};
+    const restored=restoreRecord(structuredClone(s)),bench=labWorkbenchForProject(project);
+    backyardWindowView(restored,{tab:'lab',laboratory:{bench,mode:'research'}});
+    assert.deepEqual(restored.tower.yard.lab,{task,done:[]});
+    tick(restored,60);
+    const view=backyardWindowView(restored,{tab:'lab',laboratory:{bench,mode:'research'}});
+    assert.ok(view.includes('data-act="lab-kitchen" data-id="'+kitchenDishByItem.get(project.result.id).id+'"'));
+    assert.deepEqual(restored.tower.yard.lab,{task,done:[]});
+    assert.equal(craftRecipesView(restored).some(row=>row.result.id===project.result.id),false);
+  }
+});
 
 test('legacy single research retains every timestamp and domain while being viewed and restored',()=>{
   for(const id of [...ids,'lab.dish.cat-biscuit']) {
