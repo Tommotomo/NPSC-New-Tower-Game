@@ -5624,7 +5624,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   gap: 6px;
 }
 .presence-action-row[hidden] { display: none; }
-.presence-action {
+.presence-action:not(.ds-btn) {
   flex: 1 1 auto;
   min-height: 36px;
   padding: 5px 9px;
@@ -5634,11 +5634,11 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   font: 400 12px/1.4 var(--dossier-font);
   cursor: pointer;
 }
-.presence-action.is-join { color: var(--sub); border-color: var(--sub-border); }
-.presence-action.is-destructive { color: var(--point-text); border-color: var(--point-border); }
-.presence-action:enabled:hover { background: var(--sub-soft); border-color: var(--sub); }
-.presence-action.is-destructive:enabled:hover { background: var(--point-soft); border-color: var(--point); }
-.presence-action:disabled { opacity: .55; cursor: default; }
+.presence-action:not(.ds-btn).is-join { color: var(--sub); border-color: var(--sub-border); }
+.presence-action:not(.ds-btn).is-destructive { color: var(--point-text); border-color: var(--point-border); }
+.presence-action:not(.ds-btn):enabled:hover { background: var(--sub-soft); border-color: var(--sub); }
+.presence-action:not(.ds-btn).is-destructive:enabled:hover { background: var(--point-soft); border-color: var(--point); }
+.presence-action:not(.ds-btn):disabled { opacity: .55; cursor: default; }
 .presence-action-note {
   flex: 1 1 100%;
   margin: 0;

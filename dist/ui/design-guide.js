@@ -1,197 +1,1367 @@
-import './scene/vendor/components/select.js';
-import {createGame, createTrainingGame} from '../game/engine.js';
-import {performFieldAction} from '../game/field-kit.js';
-import {advanceScene} from '../game/reply-turn.js';
-import {placeById} from '../game/data.js';
-import {getComposerChoices} from '../game/choices.js';
-import {fieldKitPanel} from './field-kit.js';
-import {themeButton} from './theme.js';
-import {actionButton, escapeHTML as h, renderDisclosure, tabsKeydown} from './shared.js';
-import {renderStatusNotebook} from './status-notebook.js';
-import {bindModelPicker, modelPicker} from './reply-controls.js';
-import {createDemoModelClient} from './model-settings.js';
-import {sceneWriter, stayButton} from './views.js';
+/**
+ * NPSC Living Design System Portal Controller (dist/design-system.html)
+ * Isolated from saved game preferences (data-design-guide).
+ */
+import {BRAND_MARK_SVG} from './brand-mark.js';
+import {ACCENT_THEMES} from './visual-theme.js';
+import {applyCustomAccent, DEFAULT_CUSTOM_ACCENT} from './accent-custom.js';
+import {ICON_CATEGORIES, ICON_NAMES, SOLID_ICON_NAMES} from './scene/icons.mjs';
+import {
+  dsBadge,
+  dsButton,
+  dsButtonGroup,
+  dsCard,
+  dsChip,
+  dsChipGroup,
+  dsCurrency,
+  dsEmpty,
+  dsEntity,
+  dsField,
+  dsIcon,
+  dsKv,
+  dsListRow,
+  dsMetric,
+  dsModal,
+  dsSetActiveTab,
+  dsSigil,
+  dsSkeleton,
+  dsTabs,
+  dsTabsKeydown,
+  dsThumb,
+  escapeHTML as h,
+  SIGIL_NAMES,
+} from './shared.js';
 
-const byId = id => document.getElementById(id);
-const guide = document.querySelector('.guide-page');
-const theme = getComputedStyle(guide);
-const token = key => theme.getPropertyValue(key).trim();
-const profile = {name:'예시 등반자', sheet:{stats:{STR:12, DEX:16, VIT:11, WIS:15},resources:{hp:72,maxHp:100,mp:24,maxMp:40}}};
-let scene, kit, kitTab, kitCategories = {shop:'all', bag:'all'}, kitBagItem = null, changed, guideModel;
+const rootEl = document.documentElement;
+const shell = document.getElementById('guide-root');
+const statusToast = document.getElementById('guide-toast-status');
+const liveModal = document.getElementById('guide-live-modal');
 
-function renderKit() {
-  byId('guide-kit').innerHTML = fieldKitPanel(kit,kitTab,{id:'guide-field-kit',category:kitCategories[kitTab] || 'all',selectedItem:kitTab === 'bag' ? kitBagItem : null});
+// Force D-3 renewal theme in this isolated living portal
+rootEl.dataset.visualTheme = 'd3';
+if (!rootEl.dataset.accentTheme) rootEl.dataset.accentTheme = 'ember';
+
+const state = {
+  accent: rootEl.dataset.accentTheme || 'ember',
+  customHex: DEFAULT_CUSTOM_ACCENT,
+  surface: 'dark',
+  viewport: 'desktop',
+  iconQuery: '',
+  iconCategory: 'all',
+  iconSize: 'md',
+  primaryTab: 'status',
+  panelFixedTab: 'shop',
+  panelScrollTab: 'garden',
+  segmentedTab: 'map',
+  btnGroupLayout: 'equal',
+  btnGroupSize: 'md',
+  chipFilter: 'all',
+  hpValue: 72,
+  selectedCardId: 'card-1',
+  popoverOpen: false,
+};
+
+let toastTimer = 0;
+function announce(message) {
+  if (!statusToast) return;
+  statusToast.textContent = message;
+  statusToast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => statusToast.classList.remove('is-visible'), 2200);
 }
 
-function renderSceneControls() {
-  byId('guide-stay').innerHTML = stayButton(scene);
-  const picker = modelPicker(guideModel.status,{practice:scene.ui.replyMode!=='ai'});
-  const writer = byId('guide-writer');
-  writer.innerHTML = sceneWriter(scene,picker);
-  bindModelPicker(writer.querySelector('[data-composer-model]'),guideModel,async pair=>{
-    if (pair) await guideModel.selectModel(pair.provider,pair.model);
-    scene.ui.replyMode = pair ? 'ai' : 'practice';
-    markChanged();
-  });
+function snippetBox(title, code) {
+  const id = 'snip-' + Math.random().toString(36).slice(2, 8);
+  return `<div class="guide-snippet">` +
+    `<div class="guide-snippet__head"><span>${h(title)}</span>` +
+    dsButton({
+      label: '복사',
+      variant: 'ghost',
+      size: 'xs',
+      icon: 'copy',
+      action: 'copy-snippet',
+      id,
+      attrs: `data-snippet-target="${id}"`,
+    }) +
+    `</div><pre id="${id}"><code>${h(code)}</code></pre></div>`;
 }
 
-function markChanged() {
-  changed = true;
-  guide.querySelector('[data-act="guide-reset"]').disabled = false;
+function stageWrap(title, subtitle, bodyHTML, extraClass = '') {
+  const surfaceLabel = state.surface === 'parchment' ? '양피지 표면 (parchment)' : '다크 크롬 (dark)';
+  return `<div class="guide-canvas-wrap">` +
+    `<div class="guide-canvas-bar"><strong>${h(title)}</strong><span>${h(subtitle)} · ${h(surfaceLabel)}</span></div>` +
+    `<div class="guide-stage ds-surface${extraClass ? ' ' + extraClass : ''}" data-preview-stage data-surface="${h(state.surface)}">${bodyHTML}</div>` +
+    `</div>`;
 }
 
-function startExamples() {
-  guideModel = createDemoModelClient();
-  scene = createGame(profile);
-  scene.ui.replyMode = 'ai';
-  kit = createTrainingGame(profile);
-  kit.field.coins = 1_020_100; // Example wallet with no loose copper before the first purchase.
-  advanceScene(kit,{kind:'move',place:'prep',expectedTurn:kit.turn},false);
-  kitTab = 'shop';
-  kitCategories = {shop:'all', bag:'all'};
-  kitBagItem = null;
-  changed = false;
-  renderKit();
-  renderSceneControls();
-  guide.querySelector('[data-act="guide-reset"]').disabled = true;
-  const notebook = document.createElement('template');
-  notebook.innerHTML = renderStatusNotebook(scene);
-  byId('guide-stats').replaceChildren(notebook.content.querySelector('.sb-attributes'));
-  byId('guide-input-result').textContent = '아직 보낸 행동이 없어.';
+// =============================================================================
+// Top Toolbar Renderers
+// =============================================================================
+function renderBrandMark() {
+  const slot = document.getElementById('guide-brand-mark');
+  if (slot) slot.innerHTML = BRAND_MARK_SVG;
 }
 
-function sendWords(text) {
-  const words = text.trim();
-  if (!words) return;
-  try {
-    advanceScene(scene,{kind:'act',text:words,expectedTurn:scene.turn},false);
-  } catch (error) {
-    byId('guide-input-result').textContent = error.message;
-    return;
+function renderToolbar() {
+  const accentHost = document.getElementById('guide-accent-switcher');
+  if (accentHost) {
+    accentHost.innerHTML = ACCENT_THEMES.map(item => {
+      const swatch = item.id === 'custom' ? state.customHex : item.swatch;
+      return `<button type="button" class="guide-accent-btn" data-act="set-accent" data-id="${item.id}" aria-pressed="${state.accent === item.id}" title="${h(item.label)}">` +
+        `<span class="guide-accent-swatch" style="--swatch-color:${h(swatch)}" aria-hidden="true"></span>` +
+        `<span>${h(item.id === 'custom' ? '직접' : item.label.split(' ').at(-1))}</span>` +
+        `</button>`;
+    }).join('') +
+      `<input type="color" class="guide-custom-picker" id="guide-custom-color" value="${h(state.customHex)}" aria-label="직접 고르기 포인트 컬러 선택" title="직접 포인트 컬러 고르기">`;
   }
-  scene.ui.draft = '';
-  renderSceneControls();
-  byId('guide-input-result').textContent = scene.turn+'턴 · '+placeById[scene.place].name+' · '+words;
-  markChanged();
-  byId('draft').focus({preventScroll:true});
+
+  const surfaceHost = document.getElementById('guide-surface-switcher');
+  if (surfaceHost) {
+    surfaceHost.innerHTML =
+      dsButton({
+        label: '다크 크롬',
+        variant: state.surface === 'dark' ? 'primary' : 'secondary',
+        size: 'sm',
+        icon: 'moon',
+        action: 'set-surface',
+        id: 'dark',
+        pressed: state.surface === 'dark',
+      }) +
+      dsButton({
+        label: '양피지',
+        variant: state.surface === 'parchment' ? 'primary' : 'secondary',
+        size: 'sm',
+        icon: 'sun',
+        action: 'set-surface',
+        id: 'parchment',
+        pressed: state.surface === 'parchment',
+      });
+  }
+
+  const vpHost = document.getElementById('guide-viewport-switcher');
+  if (vpHost) {
+    vpHost.innerHTML = [
+      ['desktop', 'Desktop', 'device-desktop'],
+      ['tablet', '768px', 'layout-outside'],
+      ['mobile', '390px', 'layout-inside'],
+    ].map(([id, label, icon]) =>
+      dsButton({
+        label,
+        variant: state.viewport === id ? 'primary' : 'ghost',
+        size: 'sm',
+        icon,
+        action: 'set-viewport',
+        id,
+        pressed: state.viewport === id,
+      })
+    ).join('');
+  }
 }
 
-byId('guide-theme').innerHTML = themeButton();
-byId('guide-actions').innerHTML = actionButton('가방 열기','guide-open-bag','book','tower-btn') +
-  actionButton('예시 초기화','guide-reset','','tower-btn secondary','disabled');
-startExamples();
+function applyAccent(id, customHex = state.customHex) {
+  state.accent = id;
+  state.customHex = customHex;
+  if (id === 'custom') {
+    applyCustomAccent(customHex, {persist: false});
+  }
+  rootEl.dataset.accentTheme = id;
+  document.dispatchEvent(new Event('npsc:accent-theme-change'));
+  renderToolbar();
+  renderFoundationSection();
+}
 
-const dimensions = [
-  ['기본 버튼','--game-action-height','등록 · 수락 · 보내기'],
-  ['작은 버튼','--game-compact-height','장면 도구 · 지도 확대'],
-  ['탭','--game-tab-height','플레이 메뉴 · 현장 수첩'],
-  ['아이콘 버튼','--game-icon-size','설정 · 테마 전환'],
-];
-byId('guide-dimensions').innerHTML = dimensions.map(([label,key,usage]) => {
-  const size = token(key);
-  return '<div class="guide-dimension" style="--sample-height:var('+key+')"><h3>'+label+'</h3>'+
-    '<div class="guide-ruler"><b>'+h(size.replace(/px$/,''))+'</b><small>px</small></div><p>'+usage+'</p></div>';
-}).join('');
-const swatches = [['기본 표면','--field-panel'],['능력치 이름','--stat-label'],['능력치 수치','--stat-value'],['선택 강조','--field-accent']];
-byId('guide-swatches').innerHTML = swatches.map(([label,key]) =>
-  '<span class="guide-swatch"><i style="--sample-color:var('+key+')" aria-hidden="true"></i>'+label+'</span>').join('');
-const typeRoles = [['패널 제목','--ui-type-title'],['섹션 제목','--ui-type-section'],['기본 UI 본문','--ui-type-body'],['레이블','--ui-type-label']];
-const type = typeRoles.map(([label,key]) => '<div><dt>'+label+'</dt><dd>'+h(token(key))+'</dd></div>').join('');
-const spacing = Array.from({length:6},(_,i) => {
-  const key = '--ui-space-'+(i+1);
-  return '<span style="--sample-space:var('+key+')"><i aria-hidden="true"></i><b>'+h(token(key))+'</b></span>';
-}).join('');
-byId('guide-spec').innerHTML = renderDisclosure({summary:'서체 크기와 간격',className:'guide-spec',
-  bodyHTML:'<dl>'+type+'</dl><div class="guide-spacing" role="group" aria-label="단계별 간격">'+spacing+'</div>'});
+function applySurface(surface) {
+  state.surface = surface;
+  shell.dataset.previewSurface = surface;
+  for (const el of document.querySelectorAll('[data-preview-stage]')) {
+    el.dataset.surface = surface;
+  }
+  renderToolbar();
+  renderFoundationSection();
+  // Update stage bar surface labels
+  for (const bar of document.querySelectorAll('.guide-canvas-bar span')) {
+    bar.textContent = bar.textContent.replace(
+      /(다크 크롬 \(dark\)|양피지 표면 \(parchment\))$/,
+      surface === 'parchment' ? '양피지 표면 (parchment)' : '다크 크롬 (dark)'
+    );
+  }
+}
 
-const sources = [
-  ['기본 버튼·탭·펼침', './ui/shared.js'],
-  ['조작 크기·배치', './ui/game-controls.css'],
-  ['장면 입력·머무르기', './ui/views.js'],
-  ['현장 수첩', './ui/field-kit.js'],
-  ['등반자 등록과 프로필 편집', './ui/player-editor.js'],
-  ['능력치와 상태', './ui/status-notebook.js'],
-  ['색과 대비', './ui/play-details.css'],
-];
-byId('guide-sources').innerHTML = renderDisclosure({summary:'공통 원본 코드',className:'guide-spec',
-  bodyHTML:'<nav class="guide-source-links" aria-label="게임 컴포넌트 원본">'+sources.map(([label,url]) =>
-    '<a href="'+url+'">'+label+'</a>').join('')+'</nav>'});
+function applyViewport(vp) {
+  state.viewport = vp;
+  shell.dataset.previewViewport = vp;
+  renderToolbar();
+}
 
-guide.addEventListener('keydown',tabsKeydown);
-guide.addEventListener('input',event => {
-  if (event.target.id !== 'draft') return;
-  scene.ui.draft = event.target.value;
-  byId('scene-send').disabled = !scene.ui.draft.trim();
-  markChanged();
+// =============================================================================
+// 1. Overview Section
+// =============================================================================
+function renderOverviewSection() {
+  const el = document.getElementById('overview');
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">01 · Overview</span>
+      <h1 id="sec-overview">NPSC 공식 디자인 시스템</h1>
+      <p class="guide-sec-desc">
+        LINE Design System(LDSM)의 <strong>2단 계층 구조 · 광학 아이콘 규격</strong>과
+        Gmarket Design System(GDS)의 <strong>3계층 토큰 · 정보 표현 경계 · Do/Don't</strong> 원칙을
+        순수 Vanilla ES Modules + CSS 아키텍처로 구현한 리빙 가이드입니다.
+        상단 툴바에서 <strong>7종 포인트 컬러</strong>와 <strong>다크 크롬 / 양피지 표면</strong>을 실시간으로 전환하며 모든 컴포넌트를 검증할 수 있습니다.
+      </p>
+    </header>
+
+    <div class="guide-grid-4">
+      <div class="guide-kpi">
+        <span class="guide-kpi__num">3 Tiers</span>
+        <span class="guide-kpi__label">토큰 계층 구조</span>
+        <span class="guide-kpi__desc">Primitive → Semantic → Component. 이중 표면 × 7종 포인트 자동 WCAG AA 대비.</span>
+      </div>
+      <div class="guide-kpi">
+        <span class="guide-kpi__num">3 Levels</span>
+        <span class="guide-kpi__label">탭 통일 계층</span>
+        <span class="guide-kpi__desc">기존 21개 파편화 탭리스트를 Primary(48) · Panel(40) · Segmented(32) 3종으로 통합.</span>
+      </div>
+      <div class="guide-kpi">
+        <span class="guide-kpi__num">4 Sizes</span>
+        <span class="guide-kpi__label">버튼 높이 &amp; 그룹 계약</span>
+        <span class="guide-kpi__desc">기존 13종 높이를 lg(44)/md(36)/sm(30)/xs(24)로 고정. equal · primary-wide · hug 3배치.</span>
+      </div>
+      <div class="guide-kpi">
+        <span class="guide-kpi__num">${ICON_NAMES.length} + ${SIGIL_NAMES.length}</span>
+        <span class="guide-kpi__label">LAICON 아이콘 레지스트리</span>
+        <span class="guide-kpi__desc">Tabler 24×24 단일 스트로크(1.75) UI 아이콘과 D-3 32×32 기하학 문양의 엄격한 분리.</span>
+      </div>
+    </div>
+
+    <div class="guide-table-wrap">
+      <table class="guide-table">
+        <thead>
+          <tr><th>계층</th><th>책임 영역</th><th>원본 파일</th><th>거버넌스 규칙</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Tier 1 · Foundation</strong></td>
+            <td>3계층 색상·타이포·4px 간격·반경·레이어·아이콘 레지스트리</td>
+            <td><code class="guide-code-inline">dist/ui/ds/tokens.css</code> · <code class="guide-code-inline">dist/ui/scene/icons.mjs</code></td>
+            <td>기능/컴포넌트 CSS 내 raw hex 하드코딩 금지, <code class="guide-code-inline">@layer ds-tokens</code> 선언</td>
+          </tr>
+          <tr>
+            <td><strong>Tier 2A · Primitives</strong></td>
+            <td>Tabs, Button, ButtonGroup, Badge, Chip, KV, Metric, Currency, Field, Card, ListRow, Modal</td>
+            <td><code class="guide-code-inline">dist/ui/ds/components.css</code> · <code class="guide-code-inline">dist/ui/ds/primitives.js</code></td>
+            <td>전역 높이·색·상태·키보드 계약 강제, <code class="guide-code-inline">shared.js</code>에서 재export</td>
+          </tr>
+          <tr>
+            <td><strong>Tier 2B · Domain</strong></td>
+            <td>장면 포스터, 전투 인카운터 바, 등반자 수첩, 뒤뜰 디오라마, 길드 신문</td>
+            <td><code class="guide-code-inline">dist/ui/*.css</code> · <code class="guide-code-inline">dist/ui/*.js</code></td>
+            <td>내부 UI 조작부는 반드시 Tier 2A 프리미티브 조립. 자동 감사 테스트(<code class="guide-code-inline">tests/design-system-audit.mjs</code>) 통과 필수</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// =============================================================================
+// 2. Foundation Section (Dynamic Live Token Readout)
+// =============================================================================
+function formatComputedColor(raw) {
+  const text = String(raw || '').trim();
+  const srgb = text.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)$/iu);
+  if (srgb) {
+    const hex = '#' + srgb.slice(1, 4).map(v => Math.max(0, Math.min(255, Math.round(Number(v) * 255))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const alpha = srgb[4] !== undefined ? Number(srgb[4]) : 1;
+    return alpha < 0.995 ? `${hex} · ${Math.round(alpha * 100)}%` : hex;
+  }
+  const rgb = text.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/iu);
+  if (rgb) {
+    const hex = '#' + rgb.slice(1, 4).map(v => Math.max(0, Math.min(255, Math.round(Number(v)))).toString(16).padStart(2, '0')).join('').toUpperCase();
+    const alpha = rgb[4] !== undefined ? Number(rgb[4]) : 1;
+    return alpha < 0.995 ? `${hex} · ${Math.round(alpha * 100)}%` : hex;
+  }
+  return text || '-';
+}
+
+function readTokenHex(probeEl, prop) {
+  probeEl.style.color = `var(${prop})`;
+  return formatComputedColor(getComputedStyle(probeEl).color);
+}
+
+function renderFoundationSection() {
+  const el = document.getElementById('foundation');
+  const semanticGroups = [
+    {
+      title: 'Surface & Border Tokens',
+      tokens: ['--ds-bg-canvas', '--ds-bg-surface', '--ds-bg-elevated', '--ds-bg-deep', '--ds-border-subtle', '--ds-border-default', '--ds-border-strong', '--ds-border-accent'],
+    },
+    {
+      title: 'Ink & Accent Tokens (7종 포인트 연동)',
+      tokens: ['--ds-ink-primary', '--ds-ink-secondary', '--ds-ink-muted', '--ds-ink-on-accent', '--ds-accent-default', '--ds-accent-solid', '--ds-accent-hover', '--ds-accent-ink'],
+    },
+    {
+      title: 'Status · Vitals · Currency · Rarity Tokens',
+      tokens: [
+        '--ds-status-success', '--ds-status-warning', '--ds-status-danger', '--ds-status-info',
+        '--ds-vital-hp', '--ds-vital-mp', '--ds-vital-stamina', '--ds-currency-gold',
+        '--ds-rarity-common', '--ds-rarity-uncommon', '--ds-rarity-rare', '--ds-rarity-epic', '--ds-rarity-legendary',
+      ],
+    },
+  ];
+
+  // Probe live computed values for the currently selected surface + accent
+  const probe = document.createElement('div');
+  probe.dataset.surface = state.surface;
+  probe.style.cssText = 'position:fixed;left:-9999px;visibility:hidden;';
+  document.body.append(probe);
+
+  const tokenBlocksHTML = semanticGroups.map(group => {
+    const cards = group.tokens.map(tok => {
+      const hex = readTokenHex(probe, tok);
+      return `<div class="guide-token-card">` +
+        `<span class="guide-token-chip" style="--token-preview:var(${tok})" aria-hidden="true"></span>` +
+        `<div class="guide-token-info"><span class="guide-token-name">${tok}</span><span class="guide-token-val">${h(hex)}</span></div>` +
+        `</div>`;
+    }).join('');
+    return `<div class="guide-stack"><h3 class="guide-subhead">${h(group.title)}</h3><div class="guide-swatch-grid">${cards}</div></div>`;
+  }).join('');
+
+  probe.remove();
+
+  const accentRows = [
+    ['ember', '노을 주황', '#1B1512', '#FF6E20', '5.99:1 (AA)', '6.45:1 (AA)', '6.49:1 (AA)'],
+    ['sky', '구름 하늘', '#141619', '#74D4FF', '10.15:1 (AAA)', '10.47:1 (AAA)', '5.09:1 (AA)'],
+    ['jade', '숲이끼 비취', '#141917', '#3CC49A', '7.46:1 (AAA)', '7.83:1 (AAA)', '6.48:1 (AA)'],
+    ['crimson', '연지 다홍', '#191415', '#E85468 / #C93B50', '4.80:1 (AA)', '4.74:1 (AA)', '7.55:1 (AAA)'],
+    ['violet', '별빛 제비꽃', '#161419', '#A67BF5', '5.54:1 (AA)', '5.94:1 (AA)', '7.94:1 (AAA)'],
+    ['gold', '꿀빛 노랑', '#191714', '#F7B832', '9.30:1 (AAA)', '10.20:1 (AAA)', '5.02:1 (AA)'],
+    ['custom', '직접 고르기', '동적 HSL', state.customHex, '≥ 4.5:1 (AA)', '≥ 4.5:1 (AA)', '≥ 5.0:1 (AA)'],
+  ].map(([id, name, bg, em, c1, c2, c3]) =>
+    `<tr><td><strong>${h(name)}</strong> <code class="guide-code-inline">${id}</code>${state.accent === id ? ' ' + dsBadge({variant: 'status', tone: 'accent', label: '적용 중'}) : ''}</td>` +
+    `<td><code class="guide-code-inline">${h(bg)}</code></td><td><code class="guide-code-inline">${h(em)}</code></td>` +
+    `<td class="ds-num">${h(c1)}</td><td class="ds-num">${h(c2)}</td><td class="ds-num">${h(c3)}</td></tr>`
+  ).join('');
+
+  const typeSpecs = [
+    ['Display', '--ds-font-display', '32px / 600 / 1.2', '종문성 · 탑 바깥의 도시', 'font-family:var(--ds-font-display);font-size:var(--ds-text-display);font-weight:600;line-height:1.2;'],
+    ['Page Title', '--ds-font-display', '24px / 600 / 1.3', '등반자 수첩과 여정 기록', 'font-family:var(--ds-font-display);font-size:var(--ds-text-page);font-weight:600;line-height:1.3;'],
+    ['Panel Title', '--ds-font-display', '18px / 600 / 1.35', '현장 수첩 · 준비실 상점', 'font-family:var(--ds-font-display);font-size:var(--ds-text-panel);font-weight:600;line-height:1.35;'],
+    ['Section Title', '--ds-font-ui', '14px / 700 / 1.4', '진행 중인 의뢰 및 길드 공지', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-section);font-weight:700;line-height:1.4;'],
+    ['Body', '--ds-font-ui', '13px / 400 / 1.6', '오래된 종루 너머로 붉은 노을이 깔리며 탑문이 천천히 열린다.', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-body);font-weight:400;line-height:1.6;'],
+    ['UI Label', '--ds-font-ui', '12px / 600 / 1.35', '가방 열기 · 동행 수락 · 전체 보기', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-label);font-weight:600;line-height:1.35;'],
+    ['Meta', '--ds-font-ui', '11px / 500 / 1.4', '14일차 (수) · 저녁 · 안개 · 미확인 3건', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-meta);font-weight:500;line-height:1.4;color:var(--ds-ink-muted);'],
+    ['Numeric (Tabular)', '--ds-font-numeric / ui', '24px · 13px / tabular-nums', '14F · 01,250 · HP 72/100', 'font-family:var(--ds-font-numeric);font-size:24px;font-variant-numeric:tabular-nums;line-height:1.1;'],
+  ].map(([role, family, spec, sample, style]) =>
+    `<tr><td><strong>${h(role)}</strong><br><code class="guide-code-inline">${h(family)}</code></td><td class="ds-num">${h(spec)}</td><td><span style="${style}">${h(sample)}</span></td></tr>`
+  ).join('');
+
+  const spacingHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+    const px = n * 4;
+    return `<div class="guide-space-row"><code class="guide-code-inline">--ds-space-${n}</code><span class="ds-num">${px}px</span><div class="guide-space-bar" style="--bar-w:${px * 4}px"></div></div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">02 · Foundation</span>
+      <h2 id="sec-foundation">3계층 디자인 토큰 · 타이포 · 간격</h2>
+      <p class="guide-sec-desc">
+        모든 색상은 <strong>Primitive → Semantic → Component</strong> 3단계를 거칩니다.
+        컨테이너에 <code class="guide-code-inline">data-surface="parchment"</code>를 선언하면 하위 모든 텍스트·테두리·포인트·상태·레어리티 색상이 WCAG AA(≥ 4.5:1)로 자동 전환됩니다.
+      </p>
+    </header>
+
+    ${stageWrap('실시간 시맨틱 토큰 팔레트', `현재 포인트: ${state.accent}`, `<div class="guide-stack">${tokenBlocksHTML}</div>`)}
+
+    <h3 class="guide-subhead">7종 포인트 컬러 × 이중 표면 WCAG AA 명도 대비 매핑표</h3>
+    <div class="guide-table-wrap">
+      <table class="guide-table">
+        <thead><tr><th>포인트 테마</th><th>다크 바탕</th><th>다크 포인트</th><th>다크 대비 (em/g1)</th><th>버튼 대비 (on/solid)</th><th>양피지 대비 (ink/pp)</th></tr></thead>
+        <tbody>${accentRows}</tbody>
+      </table>
+    </div>
+
+    <div class="guide-grid-2">
+      <div>
+        <h3 class="guide-subhead">Typography Scale (Paperlogy · Eulyoo1945 · Playfair Display)</h3>
+        <div class="guide-table-wrap" style="margin-top:8px">
+          <table class="guide-table">
+            <thead><tr><th>역할</th><th>크기 / 굵기 / 행간</th><th>실제 렌더링</th></tr></thead>
+            <tbody>${typeSpecs}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="guide-stack">
+        <div>
+          <h3 class="guide-subhead">4px 기반 간격 스케일 (--ds-space-1 ~ 8)</h3>
+          <div class="ds-card" style="margin-top:8px"><div class="guide-space-list">${spacingHTML}</div></div>
+        </div>
+        <div>
+          <h3 class="guide-subhead">Radius &amp; Z-Index 레이어 규격</h3>
+          <div class="guide-table-wrap" style="margin-top:8px">
+            <table class="guide-table">
+              <thead><tr><th>구분</th><th>토큰 및 수치</th><th>적용 규칙</th></tr></thead>
+              <tbody>
+                <tr><td><strong>D-3 직각 크롬</strong></td><td><code class="guide-code-inline">--ds-radius-none: 0px</code></td><td>버튼, 탭, 입력창, 카드, 모달, 배지, 칩 기본값</td></tr>
+                <tr><td><strong>원형 예외</strong></td><td><code class="guide-code-inline">--ds-radius-pill: 999px</code></td><td>오직 <code class="guide-code-inline">ds-badge--dot</code> 및 원형 아바타 옵션만 허용</td></tr>
+                <tr><td><strong>Z-Index</strong></td><td class="ds-num">base 0 · topbar 200 · drawer 600 · modal 800 · popover 1000 · toast 1200 · tooltip 1400</td><td>임의 숫자(9999 등) 선언 금지</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// =============================================================================
+// 3. Iconography Section (LAICON 3-Category Separation)
+// =============================================================================
+function renderIconographySection() {
+  const el = document.getElementById('iconography');
+  const categoryLabels = [
+    ['all', '전체'],
+    ['navigation', '탐색'],
+    ['actions', '액션'],
+    ['status', '상태'],
+    ['media', '미디어'],
+    ['editor', '편집'],
+    ['world', '세계·날씨'],
+    ['rpg', 'RPG 도메인'],
+  ];
+
+  const pool = state.iconCategory === 'all' ? ICON_NAMES : (ICON_CATEGORIES[state.iconCategory] || []);
+  const q = state.iconQuery.trim().toLowerCase();
+  const filtered = q ? pool.filter(name => name.includes(q)) : pool;
+
+  const iconGrid = filtered.length
+    ? `<div class="guide-icon-grid">${filtered.map(name => {
+        const isSolid = SOLID_ICON_NAMES.includes(name);
+        return `<button type="button" class="guide-icon-tile" data-act="copy-icon" data-id="${h(name)}" title="클릭해 dsIcon('${h(name)}') 복사">` +
+          dsIcon(name, {size: state.iconSize}) +
+          `<span class="guide-icon-tile__name">${h(name)}${isSolid ? ' ●' : ''}</span>` +
+          `</button>`;
+      }).join('')}</div>`
+    : dsEmpty({iconName: 'search', title: '일치하는 시스템 아이콘이 없어', description: `"${state.iconQuery}" 검색어와 맞는 등록 아이콘이 없습니다.`});
+
+  const sigilGrid = `<div class="guide-icon-grid">${SIGIL_NAMES.map(name =>
+    `<div class="guide-icon-tile" style="cursor:default">${dsSigil(name, {size: 'lg'})}<span class="guide-icon-tile__name">sigil('${h(name)}')</span></div>`
+  ).join('')}</div>`;
+
+  const thumbDemo = `
+    <div class="guide-stack">
+      <div class="guide-row">
+        ${['xs', 'sm', 'md', 'lg', 'xl'].map(size =>
+          `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">` +
+          dsThumb({src: './assets/portraits/npc-01.webp', alt: '인물 초상화', size, variant: 'portrait'}) +
+          `<code class="guide-code-inline">${size}</code></div>`
+        ).join('')}
+      </div>
+      <div class="guide-row">
+        ${dsEntity({name: '단비 (인물 초상화)', meta: 'portrait · object-position 50% 18%', thumb: {src: './assets/portraits/npc-02.webp', alt: '단비', size: 'md', variant: 'portrait'}})}
+        ${dsEntity({name: '노을쇠 장검 (아이템)', meta: 'item · contain + 3px padding', thumb: {src: './assets/equipment/item102.png', alt: '장검', size: 'md', variant: 'item'}})}
+        ${dsEntity({name: '고양이 밥그릇 (픽셀아트)', meta: 'pixel · pixelated 32px (16×2)', thumb: {src: './assets/cats/props/cat-bowl.png', alt: '밥그릇', size: 'sm', variant: 'pixel'}})}
+      </div>
+    </div>
+  `;
+
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">03 · Iconography (LAICON)</span>
+      <h2 id="sec-iconography">3분류 아이콘 규격 · System / Sigil / Artwork</h2>
+      <p class="guide-sec-desc">
+        모든 UI 아이콘은 <code class="guide-code-inline">dist/ui/scene/icons.mjs</code> 단일 레지스트리(Tabler 24×24, 패딩 2px, <code class="guide-code-inline">--ds-icon-stroke: 1.75</code>)를 통해 <code class="guide-code-inline">dsIcon()</code>으로만 렌더링합니다.
+        기능 JS/HTML 내 인라인 <code class="guide-code-inline">&lt;svg&gt;</code> 직접 작성 및 OS 이모지(<code class="guide-code-inline">🔒📍⚖♥★</code>) 혼용을 금지합니다.
+      </p>
+    </header>
+
+    ${stageWrap(
+      `분류 ① · System UI Icons (${filtered.length} / ${ICON_NAMES.length}종)`,
+      `24×24 · stroke-width 1.75 · ● = Solid 허용 예외 9종 · 클릭 시 호출 코드 복사`,
+      `<div class="guide-stack">
+        <div class="guide-icon-controls">
+          ${dsChipGroup({
+            label: '아이콘 분류 필터',
+            size: 'sm',
+            chips: categoryLabels.map(([id, label]) => ({
+              label,
+              id,
+              action: 'icon-cat',
+              pressed: state.iconCategory === id,
+              count: id === 'all' ? ICON_NAMES.length : (ICON_CATEGORIES[id]?.length || 0),
+            })),
+          })}
+          <div class="guide-row">
+            <input type="search" class="ds-input ds-input--sm" id="guide-icon-search" value="${h(state.iconQuery)}" placeholder="아이콘 이름 검색 (예: sword, lock)" style="width:210px" aria-label="아이콘 검색">
+            ${dsTabs({
+              id: 'icon-size-tabs',
+              label: '아이콘 크기 미리보기',
+              tier: 'segmented',
+              action: 'icon-size',
+              value: state.iconSize,
+              items: [['xs', '14'], ['sm', '16'], ['md', '18'], ['lg', '20'], ['xl', '24']],
+            })}
+          </div>
+        </div>
+        ${iconGrid}
+      </div>`
+    )}
+
+    ${stageWrap(
+      `분류 ② · D-3 Geometric Sigils (${SIGIL_NAMES.length}종)`,
+      '32×32 · stroke-width 1.25 · 장면 선택지 / 팝업 헤더 / 메뉴 레일 전용 (System Icon과 혼용 금지)',
+      sigilGrid
+    )}
+
+    ${stageWrap(
+      '분류 ③ · Domain Artwork & Sprites (.ds-thumb)',
+      'xs(24) / sm(32) / md(44) / lg(64) / xl(96) · 픽셀아트는 16px 정수배 + pixelated 고정',
+      thumbDemo
+    )}
+
+    ${snippetBox('Iconography 호출 스니펫 (JS)', `import {dsIcon, dsSigil, dsThumb} from './shared.js';
+
+// 1. System UI Icon (xs:14 / sm:16 / md:18 / lg:20 / xl:24)
+const btnIcon = dsIcon('sword', {size: 'sm'});
+
+// 2. D-3 Geometric Sigil (장면 선택지 · 팝업 헤더 · 메뉴 레일 한정)
+const headerMark = dsSigil('quest', {size: 'sm'});
+
+// 3. Domain Artwork Thumbnail (portrait / item / pixel)
+const avatar = dsThumb({src: './assets/portraits/npc-01.webp', alt: '단비', size: 'md', variant: 'portrait'});`)}
+  `;
+}
+
+// =============================================================================
+// 4. Tabs Section (3 Tiers + Keyboard Nav + Spec)
+// =============================================================================
+function renderTabsSection() {
+  const el = document.getElementById('tabs');
+
+  const primaryCopy = {
+    status: 'L1 Primary 탭(48px) — 등반자 수첩·뒤뜰 등 최상위 영역을 전환합니다. 활성 시 1차 텍스트와 하단 2px 포인트 언더라인으로 명확한 위치를 표시합니다.',
+    bonds: '인연과 동행 목록 영역입니다. 키보드 ← / → / Home / End 키로 탭을 이동할 수 있습니다.',
+    quests: '수락한 의뢰와 완료된 여정 기록을 모아 봅니다.',
+    mail: '미확인 편지 유무는 ds-badge--dot(6px 원형)으로 표시합니다.',
+    gear: '장착한 무기와 방어구, 마력석 슬롯을 관리합니다.',
+  };
+
+  const panelFixedCopy = {
+    quest: '2~4개 패널 탭은 data-layout="fixed"(1fr 균등 폭)를 강제해 항목 길이에 관계없이 안정된 격자를 유지합니다.',
+    shop: '준비실 상점 탭입니다. 카운트 배지(ds-badge--count)는 18px 직각 숫자 표식을 사용합니다.',
+    bag: '가방 탭입니다. 다크 크롬과 양피지 표면 어디에서나 동일한 40px 높이와 활성 규칙이 유지됩니다.',
+  };
+
+  const panelScrollCopy = {
+    garden: '5개 이상 탭은 data-layout="scrollable"로 전환되어 2줄 꺾임 없이 한 줄 가로 스크롤을 유지합니다.',
+    pets: '멍냥이 방 영역입니다. 새 알림이 있을 때 dot 배지가 붙습니다.',
+    ranch: '목장 영역입니다.',
+    kitchen: '주방 요리 영역입니다.',
+    lab: '공방 연구 영역입니다.',
+    annex: '별채 꾸미기 영역입니다.',
+  };
+
+  const segCopy = {
+    map: 'L3 Segmented 탭(32px) — 지도/목록, 수리/분해 등 2~4개 컴팩트 뷰 모드 전환에 사용합니다.',
+    list: '목록 보기 모드로 전환되었습니다. 활성 항목은 --ds-accent-solid 채움 + --ds-ink-on-accent로 높은 대비를 제공합니다.',
+  };
+
+  const body = `
+    <div class="guide-stack">
+      <div>
+        <h3 class="guide-subhead" style="margin-top:0">L1 · Primary Tabs (<code class="guide-code-inline">.ds-tabs--primary</code> · 48px)</h3>
+        <div style="margin-top:8px">
+          ${dsTabs({
+            id: 'demo-tabs-l1',
+            label: 'L1 기본 탭 예시',
+            tier: 'primary',
+            action: 'demo-tab-l1',
+            value: state.primaryTab,
+            items: [
+              {id: 'status', label: '상태', icon: 'notebook'},
+              {id: 'bonds', label: '인연', icon: 'users', count: 4},
+              {id: 'quests', label: '의뢰', icon: 'bookmarks'},
+              {id: 'mail', label: '편지함', icon: 'chat', dot: true},
+              {id: 'gear', label: '장비', icon: 'shield'},
+            ],
+          })}
+          <div class="guide-demo-tabpanel" role="tabpanel" id="demo-tabs-l1-panel-${h(state.primaryTab)}">${h(primaryCopy[state.primaryTab])}</div>
+        </div>
+      </div>
+
+      <div class="guide-grid-2">
+        <div>
+          <h3 class="guide-subhead" style="margin-top:0">L2 · Panel Fixed (2~4개 균등 폭 · 40px)</h3>
+          <div style="margin-top:8px">
+            ${dsTabs({
+              id: 'demo-tabs-l2-fixed',
+              label: 'L2 고정 패널 탭 예시',
+              tier: 'panel',
+              layout: 'fixed',
+              action: 'demo-tab-l2-fixed',
+              value: state.panelFixedTab,
+              items: [
+                {id: 'quest', label: '의뢰', icon: 'bookmarks', count: 2},
+                {id: 'shop', label: '상점', icon: 'coins'},
+                {id: 'bag', label: '가방', icon: 'package', count: 14},
+              ],
+            })}
+            <div class="guide-demo-tabpanel" role="tabpanel">${h(panelFixedCopy[state.panelFixedTab])}</div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="guide-subhead" style="margin-top:0">L2 · Panel Scrollable (5개 이상 · 40px)</h3>
+          <div style="margin-top:8px">
+            ${dsTabs({
+              id: 'demo-tabs-l2-scroll',
+              label: 'L2 스크롤 패널 탭 예시',
+              tier: 'panel',
+              layout: 'scrollable',
+              action: 'demo-tab-l2-scroll',
+              value: state.panelScrollTab,
+              items: [
+                {id: 'garden', label: '텃밭'},
+                {id: 'pets', label: '멍냥이', dot: true},
+                {id: 'ranch', label: '목장'},
+                {id: 'kitchen', label: '주방', count: 3},
+                {id: 'lab', label: '공방'},
+                {id: 'annex', label: '별채', disabled: true},
+              ],
+            })}
+            <div class="guide-demo-tabpanel" role="tabpanel">${h(panelScrollCopy[state.panelScrollTab])}</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3 class="guide-subhead" style="margin-top:0">L3 · Segmented Control (<code class="guide-code-inline">.ds-tabs--segmented</code> · 32px)</h3>
+        <div class="guide-row" style="margin-top:8px">
+          ${dsTabs({
+            id: 'demo-tabs-l3',
+            label: '뷰 모드 전환',
+            tier: 'segmented',
+            action: 'demo-tab-l3',
+            value: state.segmentedTab,
+            items: [
+              {id: 'map', label: '지도 보기', icon: 'compass'},
+              {id: 'list', label: '목록 보기', icon: 'list-details'},
+            ],
+          })}
+          <span style="color:var(--ds-ink-secondary);font-size:12px">${h(segCopy[state.segmentedTab])}</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">04 · Tabs</span>
+      <h2 id="sec-tabs">탭 (Tabs) — 3계층 전역 통일 계약</h2>
+      <p class="guide-sec-desc">
+        같은 계층의 탭은 사이트 전역 어느 창에서나 100% 동일한 높이·표면·활성 인디케이터 색상을 사용합니다.
+        탭에 초점을 두고 <kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd> 키로 탐색을 테스트해 보세요 (비활성 탭 자동 건너뜀).
+      </p>
+    </header>
+
+    ${stageWrap('인터랙티브 탭 3계층 라이브 데모', 'role="tablist" / aria-selected / roving tabindex', body)}
+
+    <div class="guide-table-wrap">
+      <table class="guide-table">
+        <thead><tr><th>계층</th><th>높이</th><th>폭 정책</th><th>활성 표현</th><th>허용 슬롯</th></tr></thead>
+        <tbody>
+          <tr><td><code class="guide-code-inline">ds-tabs--primary</code> (L1)</td><td class="ds-num"><strong>48px</strong></td><td>5+ scrollable / 2~4 fixed</td><td>1차 텍스트(700) + 하단 2px <code class="guide-code-inline">--ds-accent-default</code></td><td>icon(16) + label + count/dot</td></tr>
+          <tr><td><code class="guide-code-inline">ds-tabs--panel</code> (L2)</td><td class="ds-num"><strong>40px</strong></td><td>2~4 fixed(1fr) / 5+ scrollable</td><td><code class="guide-code-inline">--ds-accent-ink</code>(700) + soft 배경 + 2px 밑줄</td><td>icon(16) + label + count/dot</td></tr>
+          <tr><td><code class="guide-code-inline">ds-tabs--segmented</code> (L3)</td><td class="ds-num"><strong>32px</strong></td><td>2~4 fixed(1fr)</td><td><code class="guide-code-inline">--ds-accent-solid</code> 채움 + <code class="guide-code-inline">--ds-ink-on-accent</code></td><td>icon(14~16) + label</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    ${snippetBox('Tabs 호출 스니펫 (JS)', `import {dsTabs, dsTabsKeydown} from './shared.js';
+
+// L2 패널 탭 (2~4개는 자동 fixed 균등 폭, 5개 이상은 자동 scrollable)
+container.innerHTML = dsTabs({
+  id: 'field-kit',
+  label: '현장 수첩',
+  tier: 'panel', // 'primary' | 'panel' | 'segmented'
+  action: 'field-tab',
+  value: 'shop',
+  items: [
+    {id: 'quest', label: '의뢰', icon: 'bookmarks', count: 2},
+    {id: 'shop', label: '상점', icon: 'coins'},
+    {id: 'bag', label: '가방', icon: 'package', dot: true},
+  ],
 });
-guide.addEventListener('submit',event => {
-  if (event.target.id !== 'action-form') return;
-  event.preventDefault();
-  sendWords(byId('draft').value);
+container.addEventListener('keydown', dsTabsKeydown);`)}
+  `;
+}
+
+// =============================================================================
+// 5. Buttons & Button Groups Section
+// =============================================================================
+function renderButtonsSection() {
+  const el = document.getElementById('buttons');
+
+  const variants = [
+    ['primary', '주 행동 (Primary)', 'check'],
+    ['secondary', '보조 (Secondary)', 'book'],
+    ['ghost', '고스트 (Ghost)', 'refresh'],
+    ['danger', '파괴적 (Danger)', 'trash'],
+    ['icon', '아이콘 (Icon)', 'settings'],
+  ];
+
+  const matrixRows = ['lg', 'md', 'sm', 'xs'].map(size => {
+    const px = {lg: '44px', md: '36px', sm: '30px', xs: '24px'}[size];
+    return `<div class="guide-row">` +
+      `<span style="width:68px;color:var(--ds-ink-muted);font-size:11px" class="ds-num"><strong>${size}</strong> (${px})</span>` +
+      variants.map(([variant, label, icon]) =>
+        dsButton({
+          label: variant === 'icon' ? '' : label.split(' ')[0],
+          ariaLabel: variant === 'icon' ? `${size} 설정 버튼` : '',
+          variant,
+          size,
+          icon,
+          action: 'demo-btn-click',
+          id: `${variant}-${size}`,
+        })
+      ).join('') +
+      `</div>`;
+  }).join('');
+
+  const statesHTML = `
+    <div class="guide-state-matrix">
+      <div class="guide-state-cell">${dsButton({label: '기본', variant: 'primary', size: 'md'})}<small>Default</small></div>
+      <div class="guide-state-cell">${dsButton({label: '호버', variant: 'primary', size: 'md', className: 'is-sim-hover'})}<small>Hover</small></div>
+      <div class="guide-state-cell">${dsButton({label: '누름', variant: 'primary', size: 'md', className: 'is-sim-active'})}<small>Active</small></div>
+      <div class="guide-state-cell">${dsButton({label: '초점', variant: 'secondary', size: 'md', className: 'is-sim-focus'})}<small>Focus-visible</small></div>
+      <div class="guide-state-cell">${dsButton({label: '선택됨', variant: 'secondary', size: 'md', pressed: true, icon: 'check'})}<small>Selected</small></div>
+      <div class="guide-state-cell">${dsButton({label: '비활성', variant: 'primary', size: 'md', disabled: true})}<small>Disabled</small></div>
+    </div>
+  `;
+
+  const groupButtons = state.btnGroupLayout === 'hug'
+    ? [
+        {label: '초기화', variant: 'ghost', icon: 'refresh', action: 'demo-btn-click', id: 'hug-reset'},
+        {label: '취소', variant: 'secondary', action: 'demo-btn-click', id: 'hug-cancel'},
+        {label: '저장하기', variant: 'primary', icon: 'check', action: 'demo-btn-click', id: 'hug-save'},
+      ]
+    : [
+        {label: '취소', variant: 'secondary', action: 'demo-btn-click', id: 'pair-cancel'},
+        {label: '거처에서 하룻밤 쉬기 · 무료', variant: 'primary', icon: 'moon', action: 'demo-btn-click', id: 'pair-confirm'},
+      ];
+
+  const playground = `
+    <div class="guide-stack">
+      <div class="guide-row" style="justify-content:space-between">
+        <div class="guide-row">
+          <span style="font-size:12px;color:var(--ds-ink-muted)">그룹 레이아웃:</span>
+          ${dsTabs({
+            id: 'btn-group-layout-tabs',
+            label: '버튼 그룹 레이아웃',
+            tier: 'segmented',
+            action: 'btn-group-layout',
+            value: state.btnGroupLayout,
+            items: [['equal', 'equal (1:1)'], ['primary-wide', 'primary-wide (1:2)'], ['hug', 'hug (인라인)']],
+          })}
+        </div>
+        <div class="guide-row">
+          <span style="font-size:12px;color:var(--ds-ink-muted)">크기 통일:</span>
+          ${dsTabs({
+            id: 'btn-group-size-tabs',
+            label: '버튼 그룹 크기',
+            tier: 'segmented',
+            action: 'btn-group-size',
+            value: state.btnGroupSize,
+            items: [['lg', 'lg 44'], ['md', 'md 36'], ['sm', 'sm 30'], ['xs', 'xs 24']],
+          })}
+        </div>
+      </div>
+
+      <div class="ds-card">
+        <div class="ds-card__header">
+          <span class="ds-card__kicker">인접 버튼 페어링 미리보기 · 좌(보조/취소) ↔ 우(주 행동)</span>
+        </div>
+        <div class="ds-card__body">
+          텍스트 길이가 크게 달라도 <code class="guide-code-inline">ds-btn-group</code> 안에서 높이와 폭 배분이 계약대로 정렬됩니다.
+        </div>
+        <div class="ds-card__footer">
+          ${dsButtonGroup({
+            layout: state.btnGroupLayout,
+            size: state.btnGroupSize,
+            align: state.btnGroupLayout === 'hug' ? 'end' : '',
+            label: '확인 및 취소',
+            buttons: groupButtons,
+          })}
+        </div>
+      </div>
+    </div>
+  `;
+
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">05 · Buttons &amp; Groups</span>
+      <h2 id="sec-buttons">버튼 &amp; 인접 버튼 그룹 계약</h2>
+      <p class="guide-sec-desc">
+        5종 강조 계층(<code class="guide-code-inline">primary / secondary / ghost / danger / icon</code>)과
+        4단계 고정 높이(<code class="guide-code-inline">lg 44 / md 36 / sm 30 / xs 24</code>)를 사용합니다.
+        같은 행에 붙은 버튼은 반드시 동일한 <code class="guide-code-inline">size</code>를 쓰며, 모달 하단은 항상 <strong>좌: 취소/보조 · 우: 확인/실행</strong> 순서를 고정합니다.
+      </p>
+    </header>
+
+    ${stageWrap('5 Variants × 4 Fixed Heights', '텍스트 길이·아이콘 유무와 무관한 고정 높이 & 자동 아이콘 매칭', `<div class="guide-stack">${matrixRows}</div>`)}
+    ${stageWrap('6 Interactive States', 'Default / Hover / Active / Focus-visible / Selected / Disabled', statesHTML)}
+    ${stageWrap('Button Group Playground (.ds-btn-group)', 'equal · primary-wide · hug 3종 정책 실시간 전환', playground)}
+
+    <div class="guide-table-wrap">
+      <table class="guide-table">
+        <thead><tr><th>Size</th><th>고정 높이</th><th>좌우 패딩</th><th>최소 폭</th><th>글꼴</th><th>자동 매칭 아이콘</th></tr></thead>
+        <tbody>
+          <tr><td><code class="guide-code-inline">lg</code></td><td class="ds-num"><strong>44px</strong></td><td class="ds-num">20px</td><td class="ds-num">96px</td><td>14px / 700</td><td><code class="guide-code-inline">lg (20px)</code></td></tr>
+          <tr><td><code class="guide-code-inline">md</code> (기본)</td><td class="ds-num"><strong>36px</strong></td><td class="ds-num">14px</td><td class="ds-num">76px</td><td>13px / 600</td><td><code class="guide-code-inline">sm (16px)</code></td></tr>
+          <tr><td><code class="guide-code-inline">sm</code></td><td class="ds-num"><strong>30px</strong></td><td class="ds-num">10px</td><td class="ds-num">60px</td><td>12px / 600</td><td><code class="guide-code-inline">xs (14px)</code></td></tr>
+          <tr><td><code class="guide-code-inline">xs</code></td><td class="ds-num"><strong>24px</strong></td><td class="ds-num">8px</td><td class="ds-num">44px</td><td>11px / 600</td><td><code class="guide-code-inline">xs (14px)</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    ${snippetBox('Button Group 호출 스니펫 (JS)', `import {dsButtonGroup} from './shared.js';
+
+// 모달 하단 확인/취소 쌍: 항상 equal + 좌(secondary) · 우(primary/danger)
+const footer = dsButtonGroup({
+  layout: 'equal', // 'equal' | 'primary-wide' | 'hug'
+  size: 'md',      // 그룹 내 모든 버튼에 동일 size 강제
+  buttons: [
+    {label: '취소', variant: 'secondary', action: 'dialog-cancel'},
+    {label: '거처에서 쉬기', variant: 'primary', icon: 'moon', action: 'dialog-confirm'},
+  ],
+});`)}
+  `;
+}
+
+// =============================================================================
+// 6. Data Representation Matrix Section
+// =============================================================================
+function renderDataMatrixSection() {
+  const el = document.getElementById('data-matrix');
+
+  const sampleItems = [
+    {id: 'i1', cat: 'weapon', name: '노을쇠 장검 +3', rarity: 'epic', price: {silver: 4, copper: 50}, img: './assets/equipment/item102.png'},
+    {id: 'i2', cat: 'consumable', name: '반달 빵', rarity: 'common', price: {copper: 18}, img: './assets/field-kit/halfmoon-bread.png'},
+    {id: 'i3', cat: 'weapon', name: '성채 수호 방패', rarity: 'rare', price: {silver: 2, copper: 20}, img: './assets/equipment/item103.png'},
+    {id: 'i4', cat: 'relic', name: '별빛 공명석', rarity: 'legendary', price: {gold: 1, silver: 2}, img: './assets/equipment/item126.png'},
+  ];
+
+  const visibleItems = state.chipFilter === 'all'
+    ? sampleItems
+    : sampleItems.filter(it => it.cat === state.chipFilter);
+
+  const interactivePrimitives = `
+    <div class="guide-stack">
+      <div class="guide-grid-2">
+        <div class="ds-card">
+          <div class="ds-card__header">
+            <span class="ds-card__kicker">INTERACTIVE · .ds-chip (클릭 필터/토글)</span>
+          </div>
+          <div class="ds-card__body guide-stack">
+            ${dsChipGroup({
+              label: '품목 필터',
+              chips: [
+                {id: 'all', label: '전체', count: sampleItems.length, action: 'demo-chip', pressed: state.chipFilter === 'all'},
+                {id: 'weapon', label: '장비', count: 2, icon: 'sword', action: 'demo-chip', pressed: state.chipFilter === 'weapon'},
+                {id: 'consumable', label: '식량', count: 1, icon: 'cup', action: 'demo-chip', pressed: state.chipFilter === 'consumable'},
+                {id: 'relic', label: '유물', count: 1, icon: 'diamond', action: 'demo-chip', pressed: state.chipFilter === 'relic'},
+              ],
+            })}
+            <ul class="ds-list">
+              ${visibleItems.map(it =>
+                dsListRow({
+                  leadingHTML: dsThumb({src: it.img, alt: it.name, size: 'sm', variant: 'item'}),
+                  title: it.name,
+                  meta: it.cat === 'weapon' ? '장착 가능' : it.cat === 'relic' ? '고유 유물' : '소모품',
+                  trailingHTML: dsBadge({variant: 'rarity', rarity: it.rarity}) + dsCurrency(it.price),
+                })
+              ).join('')}
+            </ul>
+          </div>
+        </div>
+
+        <div class="ds-card">
+          <div class="ds-card__header">
+            <span class="ds-card__kicker">NON-INTERACTIVE · .ds-badge (클릭 불가 상태/등급/수)</span>
+          </div>
+          <div class="ds-card__body guide-stack">
+            <div>
+              <small style="color:var(--ds-ink-muted)">Status (5톤 고정)</small>
+              <div class="guide-row" style="margin-top:6px">
+                ${dsBadge({variant: 'status', tone: 'neutral', label: '대기 중'})}
+                ${dsBadge({variant: 'status', tone: 'info', label: '진행 중', icon: 'clock'})}
+                ${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}
+                ${dsBadge({variant: 'status', tone: 'warning', label: '피로 누적', icon: 'alert-triangle'})}
+                ${dsBadge({variant: 'status', tone: 'danger', label: '잠김', icon: 'lock'})}
+              </div>
+            </div>
+            <div>
+              <small style="color:var(--ds-ink-muted)">Rarity (5단계 고정 레어리티)</small>
+              <div class="guide-row" style="margin-top:6px">
+                ${['common', 'uncommon', 'rare', 'epic', 'legendary'].map(r => dsBadge({variant: 'rarity', rarity: r})).join('')}
+              </div>
+            </div>
+            <div>
+              <small style="color:var(--ds-ink-muted)">Count (18px 직각) &amp; Dot (6px 원형)</small>
+              <div class="guide-row" style="margin-top:6px">
+                ${dsBadge({variant: 'count', count: 3})}
+                ${dsBadge({variant: 'count', count: 128, max: 99})}
+                ${dsBadge({variant: 'count', count: 14, tone: 'neutral'})}
+                ${dsBadge({variant: 'dot', ariaLabel: '새 알림'})}
+                ${dsBadge({variant: 'dot', tone: 'success', ariaLabel: '완료'})}
+                ${dsBadge({variant: 'dot', tone: 'danger', ariaLabel: '경고'})}
+              </div>
+            </div>
+            <div>
+              <small style="color:var(--ds-ink-muted)">Vital Progress Bar (HP 슬라이더로 ≤25% 위험 전환 확인)</small>
+              <div class="guide-stack" style="margin-top:6px;gap:10px">
+                ${dsMetric({label: 'HP · 체력', value: state.hpValue, max: 100, tone: 'hp'})}
+                <input type="range" id="guide-hp-slider" min="0" max="100" value="${state.hpValue}" aria-label="HP 수치 조절">
+                ${dsMetric({label: 'MP · 마력', value: 28, max: 40, tone: 'mp'})}
+                ${dsMetric({label: '스태미나', value: 64, max: 80, tone: 'stamina'})}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const domainRows = [
+    ['1. 보유 재화 (금/은/동)', '<code class="guide-code-inline">.ds-currency</code>', dsCurrency({gold: 1, silver: 24, copper: 50, originalText: '1금 30은', discountLabel: '−10%'}), '캡슐 금지, 코인 아이콘 + tabular-nums'],
+    ['2. HP / MP / 스태미나', '<code class="guide-code-inline">.ds-metric</code>', dsMetric({label: 'HP', value: 72, max: 100, tone: 'hp'}), '6px 바 + 수치, ≤25% 자동 danger 전환'],
+    ['3. 기본 능력치 (6스탯)', '<code class="guide-code-inline">.ds-kv--grid-3</code>', dsKv({layout: 'grid-3', items: [{label: '근력', value: 14}, {label: '민첩', value: 18}, {label: '지혜', value: 16}]}), '보조색 한글 라벨 + 강조색 tabular-nums, 캡슐 금지'],
+    ['4. 아이템·스킬 등급', '<code class="guide-code-inline">.ds-badge--rarity</code>', `${dsBadge({variant: 'rarity', rarity: 'rare'})} ${dsBadge({variant: 'rarity', rarity: 'legendary'})}`, '5단계 고정 시맨틱 색, ★ 평문 금지'],
+    ['5. 상태이상·버프·진행', '<code class="guide-code-inline">.ds-badge--status</code>', `${dsBadge({variant: 'status', tone: 'success', label: '기분 최고', icon: 'heart-filled'})} ${dsBadge({variant: 'status', tone: 'info', label: '반격 태세 +30%'})}`, '클릭 불가 배지, 이모지 평문 금지'],
+    ['6. 현재 위치 · 층수', '<code class="guide-code-inline">.ds-kv--inline</code>', dsKv({layout: 'inline', items: [{label: '위치', value: '탑 4층 · 종루 회랑', icon: 'map-pin'}]}), '메타 바 단일 포맷, 캡슐 금지'],
+    ['7. 시간 · 요일 · 날씨', '<code class="guide-code-inline">.ds-kv--inline</code>', dsKv({layout: 'inline', items: [{label: '시각', value: '14일차 (수) · 저녁 · 안개', icon: 'mist'}]}), '날씨 아이콘 + 단일 인라인 텍스트'],
+    ['8. 목록 필터·카테고리', '<code class="guide-code-inline">.ds-chip</code>', dsChipGroup({size: 'sm', chips: [{label: '전체', pressed: true, count: 12}, {label: '장비', pressed: false, count: 5}]}), '클릭 가능 aria-pressed 토글 전용'],
+    ['9. NPC·동행·고양이·아이템', '<code class="guide-code-inline">.ds-entity</code> + <code class="guide-code-inline">.ds-thumb</code>', dsEntity({name: '세린', meta: '신뢰 · 호감도 +42', thumb: {src: './assets/portraits/npc-03.webp', alt: '세린', size: 'sm', variant: 'portrait'}, badge: dsBadge({variant: 'status', tone: 'accent', label: '동행 중'})}), '표준 썸네일 프레임 + 이름 + 메타'],
+    ['10. 미확인 알림 수', '<code class="guide-code-inline">.ds-badge--count / dot</code>', `${dsBadge({variant: 'count', count: 5})} ${dsBadge({variant: 'dot', ariaLabel: '새 알림'})}`, '직각 count(99+ 상한) 또는 6px 원형 dot'],
+  ].map(([domain, comp, live, rule]) =>
+    `<tr><td><strong>${domain}</strong></td><td>${comp}</td><td>${live}</td><td>${h(rule)}</td></tr>`
+  ).join('');
+
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">06 · Data Representation Matrix</span>
+      <h2 id="sec-data">정보 표현 경계 &amp; 1:1 게임 도메인 매트릭스</h2>
+      <p class="guide-sec-desc">
+        GDS 원칙에 따라 <strong>클릭 가능한 필터(.ds-chip)</strong>와 <strong>읽기 전용 상태/등급(.ds-badge)</strong>,
+        <strong>구조화 수치(.ds-kv / .ds-metric / .ds-currency)</strong>를 엄격히 분리해 캡슐 남발과 혼재를 종식합니다.
+      </p>
+    </header>
+
+    ${stageWrap('인터랙티브 칩 · 비인터랙션 배지 · 바이탈 바 라이브 데모', '칩을 눌러 목록을 필터링하고 HP 슬라이더를 움직여 보세요', interactivePrimitives)}
+
+    <h3 class="guide-subhead">게임 도메인 정보 1:1 공식 매핑표 (라이브 렌더링)</h3>
+    <div class="guide-table-wrap">
+      <table class="guide-table">
+        <thead><tr><th>게임 도메인 정보</th><th>공식 컴포넌트</th><th>라이브 예시</th><th>고정 규칙</th></tr></thead>
+        <tbody>${domainRows}</tbody>
+      </table>
+    </div>
+
+    ${snippetBox('Data Representation 호출 스니펫 (JS)', `import {dsCurrency, dsMetric, dsKv, dsBadge, dsChipGroup} from './shared.js';
+
+const wallet = dsCurrency({gold: 1, silver: 24, copper: 50});
+const hpBar = dsMetric({label: 'HP · 체력', value: 72, max: 100, tone: 'hp'});
+const stats = dsKv({layout: 'grid-3', items: [{label: '근력', value: 14}, {label: '민첩', value: 18}, {label: '지혜', value: 16}]});
+const grade = dsBadge({variant: 'rarity', rarity: 'epic'});
+const filters = dsChipGroup({label: '분류', chips: [{id: 'all', label: '전체', pressed: true, count: 12}]});`)}
+  `;
+}
+
+// =============================================================================
+// 7. Overlays, Forms, Cards, Empty & Skeleton Section
+// =============================================================================
+function renderOverlaysFormsSection() {
+  const el = document.getElementById('overlays-forms');
+
+  const body = `
+    <div class="guide-stack">
+      <div class="guide-grid-2">
+        <div class="ds-card">
+          <div class="ds-card__header">
+            <span class="ds-card__kicker">FORM FIELDS · .ds-field</span>
+            <h3 class="ds-card__title">입력 · 선택 · 서술창</h3>
+          </div>
+          <div class="ds-card__body guide-stack">
+            ${dsField({id: 'demo-name', label: '등반자 이름', value: '단비', required: true, hint: '높이 36px — md 버튼과 1:1 정렬됩니다.'})}
+            ${dsField({id: 'demo-job', label: '원정 직업', kind: 'select', value: 'scout', options: [{value: 'scout', label: '정찰병'}, {value: 'warden', label: '수호자'}, {value: 'scribe', label: '기록관'}]})}
+            ${dsField({id: 'demo-err', label: '약속 시간 입력 (오류 상태)', value: '25:99', error: '00:00 ~ 23:59 형식으로 입력해 주세요.'})}
+            ${dsField({id: 'demo-note', label: '행동 선언 (Textarea)', kind: 'textarea', placeholder: '등불을 들어 어두운 회랑 끝을 살핀다.'})}
+          </div>
+        </div>
+
+        <div class="guide-stack">
+          <div class="ds-card">
+            <div class="ds-card__header">
+              <span class="ds-card__kicker">OVERLAYS · Modal / Popover / Tooltip</span>
+              <h3 class="ds-card__title">모달 · 팝오버 · 툴팁</h3>
+            </div>
+            <div class="ds-card__body guide-stack">
+              <div class="guide-row">
+                ${dsButton({label: '표준 모달 열기', variant: 'primary', size: 'md', icon: 'maximize', action: 'open-demo-modal'})}
+                ${dsButton({
+                  label: '팝오버 토글',
+                  variant: 'secondary',
+                  size: 'md',
+                  icon: 'bell',
+                  action: 'toggle-demo-popover',
+                  pressed: state.popoverOpen,
+                })}
+                ${dsButton({
+                  label: '툴팁 확인',
+                  variant: 'ghost',
+                  size: 'md',
+                  icon: 'info-circle',
+                  attrs: 'data-tooltip="따뜻한 먹물 메모 규격 · 0px 직각 · Paperlogy" data-tooltip-kicker="TOOLTIP"',
+                })}
+              </div>
+              <div class="ds-popover guide-popover-box" id="guide-demo-popover"${state.popoverOpen ? '' : ' hidden'}>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                  <strong style="font-size:13px">안내 팝오버 (.ds-popover)</strong>
+                  ${dsBadge({variant: 'status', tone: 'info', label: '2건'})}
+                </div>
+                <p style="margin:0;color:var(--ds-ink-secondary);font-size:12px">상단 2px 포인트 바와 강한 테두리, 그림자 토큰으로 배경과 명확히 분리됩니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="guide-grid-2">
+            ${dsCard({
+              kicker: 'SELECTABLE CARD',
+              title: '종문성 여관',
+              accentBar: true,
+              interactive: true,
+              selected: state.selectedCardId === 'card-1',
+              attrs: 'data-act="select-demo-card" data-id="card-1" tabindex="0"',
+              bodyHTML: '<p style="margin:0">클릭해 선택 상태를 전환할 수 있습니다.</p>',
+              footerHTML: dsCurrency({copper: 3}),
+            })}
+            ${dsCard({
+              kicker: 'PARCHMENT NESTED',
+              title: '양피지 상세 메모',
+              surface: 'parchment',
+              interactive: true,
+              selected: state.selectedCardId === 'card-2',
+              attrs: 'data-act="select-demo-card" data-id="card-2" tabindex="0"',
+              bodyHTML: '<p style="margin:0">내부에 <code class="guide-code-inline">data-surface="parchment"</code>를 선언하면 다크 크롬 안에서도 양피지 대비가 자동 적용됩니다.</p>',
+              footerHTML: dsBadge({variant: 'status', tone: 'success', label: 'AA 자동 대비'}),
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div class="guide-grid-2">
+        ${dsEmpty({
+          iconName: 'bookmarks',
+          title: '아직 수락한 의뢰가 없어',
+          description: '종문성 길드 창구나 현장 수첩에서 새로운 의뢰를 살펴볼 수 있어.',
+          actionHTML: dsButton({label: '길드 창구 살펴보기', variant: 'secondary', size: 'sm', icon: 'compass'}),
+        })}
+        <div class="ds-card">
+          <div class="ds-card__header"><span class="ds-card__kicker">SKELETON · .ds-skeleton</span></div>
+          <div class="ds-card__body guide-stack" style="gap:10px">
+            <div class="guide-row">
+              ${dsSkeleton({kind: 'circle'})}
+              <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+                ${dsSkeleton({kind: 'line', width: '58%'})}
+                ${dsSkeleton({kind: 'line', width: '86%'})}
+              </div>
+            </div>
+            ${dsSkeleton({kind: 'rect', height: '44px'})}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">07 · Overlays &amp; Forms</span>
+      <h2 id="sec-overlays">폼 · 카드 · 리스트 · 모달 · 빈 상태 &amp; 스켈레톤</h2>
+      <p class="guide-sec-desc">
+        입력창 높이는 버튼 높이(<code class="guide-code-inline">30 / 36 / 44px</code>)와 1:1 일치하며,
+        모달은 <strong>헤더(문양+제목+닫기) · 스크롤 본문 · 푸터(equal 버튼 그룹)</strong> 3슬롯을 고정합니다.
+      </p>
+    </header>
+
+    ${stageWrap('오버레이 · 폼 · 카드 · 스켈레톤 라이브 데모', '표준 모달 열기 / 팝오버 토글 / 카드 선택 클릭 가능', body)}
+
+    ${snippetBox('Modal & Field 호출 스니펫 (JS)', `import {dsModal, dsButtonGroup, dsField} from './shared.js';
+
+const modalHTML = dsModal({
+  id: 'rest-dialog',
+  kicker: '내 거처 · 휴식',
+  title: '하룻밤을 보내고 기력을 회복할까?',
+  sigilName: 'home',
+  size: 'sm',
+  bodyHTML: dsField({id: 'rest-memo', label: '휴식 메모', placeholder: '선택 입력'}),
+  footerHTML: dsButtonGroup({
+    layout: 'equal',
+    size: 'md',
+    buttons: [
+      {label: '취소', variant: 'secondary', action: 'close-modal'},
+      {label: '거처에서 쉬기', variant: 'primary', icon: 'moon', action: 'confirm-rest'},
+    ],
+  }),
+});`)}
+  `;
+}
+
+function openLiveModal() {
+  if (!liveModal) return;
+  liveModal.dataset.surface = state.surface;
+  liveModal.innerHTML = `
+    <header class="ds-modal__header">
+      <div class="ds-modal__heading">
+        ${dsSigil('home', {size: 'sm'})}
+        <div class="ds-modal__heading-copy">
+          <span class="ds-modal__kicker">내 거처 · 휴식</span>
+          <h2 class="ds-modal__title" id="guide-live-modal-title">표준 3-슬롯 모달 미리보기</h2>
+        </div>
+      </div>
+      ${dsButton({variant: 'icon', size: 'sm', icon: 'x', ariaLabel: '모달 닫기', action: 'close-demo-modal'})}
+    </header>
+    <div class="ds-modal__body">
+      <p style="margin:0 0 12px">모든 다이얼로그는 <strong>헤더(선택적 문양 + 키커 + 제목 + 닫기)</strong>, <strong>본문</strong>, <strong>푸터(equal 버튼 그룹)</strong> 구조를 공유합니다.</p>
+      ${dsKv({layout: 'grid-2', items: [{label: '회복 예정 HP', value: '+100%'}, {label: '비용', value: '무료'}]})}
+    </div>
+    <footer class="ds-modal__footer">
+      ${dsButtonGroup({
+        layout: 'equal',
+        size: 'md',
+        buttons: [
+          {label: '취소', variant: 'secondary', action: 'close-demo-modal'},
+          {label: '거처에서 쉬기', variant: 'primary', icon: 'moon', action: 'confirm-demo-modal'},
+        ],
+      })}
+    </footer>
+  `;
+  if (typeof liveModal.showModal === 'function') liveModal.showModal();
+  else liveModal.setAttribute('open', '');
+}
+
+// =============================================================================
+// 8. Do & Don't Visual Comparison Section
+// =============================================================================
+function renderDoDontSection() {
+  const el = document.getElementById('do-dont');
+
+  const pairs = [
+    {
+      title: '1. 인접 좌우 버튼: 높이·폭·배치 일치',
+      doHTML: dsButtonGroup({
+        layout: 'equal',
+        size: 'md',
+        buttons: [
+          {label: '취소', variant: 'secondary'},
+          {label: '거처에서 쉬기 · 무료', variant: 'primary', icon: 'moon'},
+        ],
+      }),
+      doNote: '같은 ds-btn-group 안에서 동일한 size(md 36px)와 equal 1:1 폭, 좌(취소) · 우(확인) 순서를 유지하고 --ds-ink-on-accent로 대비를 보장합니다.',
+      dontHTML: `<div class="dont-bad-btns"><button type="button" class="bad-cancel">취소</button><button type="button" class="bad-ok">거처에서 쉬기 · 무료</button></div>`,
+      dontNote: '취소(28px 좁은 폭)와 확인(40px 모따기 + #fff 고정 텍스트)을 섞어 두면 좌우 정렬과 노랑/하늘 포인트 대비가 무너집니다.',
+    },
+    {
+      title: '2. 패널 탭: 같은 계층은 전역 동일 스타일',
+      doHTML: dsTabs({
+        id: 'dodont-tabs',
+        label: '통일 패널 탭',
+        tier: 'panel',
+        layout: 'fixed',
+        value: 'shop',
+        items: [{id: 'quest', label: '의뢰', count: 2}, {id: 'shop', label: '상점'}, {id: 'bag', label: '가방'}],
+      }),
+      doNote: 'L2 패널 탭은 어느 창이든 동일한 40px 높이, 1fr 균등 폭, --ds-accent-default 밑줄을 사용합니다.',
+      dontHTML: `<div class="dont-bad-tabs"><span class="t-pill">의뢰 (24px 알약)</span><span class="t-box">상점 (36px 파란 박스)</span><span class="t-line">가방 (44px 노란 밑줄)</span></div>`,
+      dontNote: '모듈마다 별도 탭 CSS(--pet-em, --gw-em, 캡슐, 박스)를 만들면 사용자가 현재 위치를 직관적으로 파악하기 어렵습니다.',
+    },
+    {
+      title: '3. 정보 표현: 캡슐 남발 금지 & 1:1 규칙 매핑',
+      doHTML: `<div class="guide-stack" style="gap:10px">${dsCurrency({gold: 1, silver: 12, copper: 50})}${dsKv({layout: 'inline', items: [{label: '시각', value: '14일차 (수) · 맑음', icon: 'sun'}, {label: '근력', value: 16}]})}</div>`,
+      doNote: '재화는 .ds-currency, 시각·능력치는 .ds-kv로 구조화해 정보 위계를 선명하게 유지합니다.',
+      dontHTML: `<div class="dont-bad-pills"><span>💰 11,250닢</span><span>☀️ 14일차 맑음</span><span>근력 16</span><span>종문성</span><span>진행 중</span></div>`,
+      dontNote: '서로 다른 성격의 정보(재화, 날씨, 능력치, 위치, 상태)를 전부 둥근 캡슐로 감싸면 클릭 가능한 버튼/필터와 구별되지 않습니다.',
+    },
+    {
+      title: '4. 상태 표시(Badge) vs 인터랙션 필터(Chip)',
+      doHTML: `<div class="guide-row">${dsChip({label: '장비 필터', pressed: true, count: 8})}${dsBadge({variant: 'status', tone: 'success', label: '완료', icon: 'check'})}${dsBadge({variant: 'rarity', rarity: 'epic'})}</div>`,
+      doNote: '클릭 가능한 필터만 <button class="ds-chip" aria-pressed>, 클릭 불가 상태/등급은 <span class="ds-badge">로 명확히 분리합니다.',
+      dontHTML: `<div class="guide-row"><span style="padding:4px 10px;border:1px solid var(--ds-accent-default);font-size:12px">♥ 기분 최고 (클릭 불가)</span><span style="padding:4px 10px;border:1px solid var(--ds-border-strong);font-size:12px">🔒 잠김</span><span style="font-size:12px">★★ 고급</span></div>`,
+      dontNote: 'OS 이모지(♥, 🔒)와 별표 텍스트(★★)를 버튼처럼 보이는 테두리 박스에 넣으면 클릭 가능 여부가 혼란스럽습니다.',
+    },
+  ];
+
+  const cardsHTML = pairs.map(p => `
+    <div class="guide-stack" style="gap:8px">
+      <h3 class="guide-subhead" style="margin-top:0">${h(p.title)}</h3>
+      <div class="guide-dodont-pair">
+        <article class="guide-dodont-card is-do">
+          <header class="guide-dodont-card__head">${dsIcon('circle-check', {size: 'sm'})}<span>DO · 공식 규칙</span></header>
+          <div class="guide-dodont-card__demo ds-surface" data-preview-stage data-surface="${h(state.surface)}">${p.doHTML}</div>
+          <p class="guide-dodont-card__note">${h(p.doNote)}</p>
+        </article>
+        <article class="guide-dodont-card is-dont">
+          <header class="guide-dodont-card__head">${dsIcon('circle-x', {size: 'sm'})}<span>DON'T · 금지 오용</span></header>
+          <div class="guide-dodont-card__demo ds-surface" data-preview-stage data-surface="${h(state.surface)}">${p.dontHTML}</div>
+          <p class="guide-dodont-card__note">${h(p.dontNote)}</p>
+        </article>
+      </div>
+    </div>
+  `).join('');
+
+  el.innerHTML = `
+    <header class="guide-sec-head">
+      <span class="guide-sec-kicker">08 · Do &amp; Don't</span>
+      <h2 id="sec-dodont">Do / Don't 시각 비교 가이드</h2>
+      <p class="guide-sec-desc">
+        <code class="guide-code-inline">docs/UI-AUDIT.md</code>에서 발견된 대표 오용 사례와 공식 디자인 시스템 해법을 나란히 비교합니다.
+      </p>
+    </header>
+    <div class="guide-stack" style="gap:24px">${cardsHTML}</div>
+  `;
+}
+
+// =============================================================================
+// Render All + Event Delegation + Scrollspy
+// =============================================================================
+function renderAll() {
+  renderBrandMark();
+  renderToolbar();
+  renderOverviewSection();
+  renderFoundationSection();
+  renderIconographySection();
+  renderTabsSection();
+  renderButtonsSection();
+  renderDataMatrixSection();
+  renderOverlaysFormsSection();
+  renderDoDontSection();
+}
+
+renderAll();
+
+// Keyboard support for ALL .ds-tabs
+document.addEventListener('keydown', dsTabsKeydown);
+
+document.addEventListener('click', async event => {
+  const btn = event.target.closest('[data-act]');
+  if (!btn || btn.disabled) return;
+  const {act, id} = btn.dataset;
+
+  if (act === 'set-accent') {
+    applyAccent(id);
+    announce(`포인트 컬러를 "${id}"로 전환했어.`);
+  } else if (act === 'set-surface') {
+    applySurface(id);
+    announce(`미리보기 표면을 "${id === 'parchment' ? '양피지' : '다크 크롬'}"으로 전환했어.`);
+  } else if (act === 'set-viewport') {
+    applyViewport(id);
+    announce(`뷰포트 미리보기를 "${id}" 크기로 바꿨어.`);
+  } else if (act === 'icon-cat') {
+    state.iconCategory = id;
+    renderIconographySection();
+  } else if (act === 'icon-size') {
+    state.iconSize = id;
+    renderIconographySection();
+  } else if (act === 'copy-icon') {
+    const code = `dsIcon('${id}', {size: '${state.iconSize}'})`;
+    try { await navigator.clipboard?.writeText(code); } catch {}
+    announce(`복사됨: ${code}`);
+  } else if (act === 'copy-snippet') {
+    const pre = document.getElementById(btn.dataset.snippetTarget);
+    const text = pre?.textContent || '';
+    try { await navigator.clipboard?.writeText(text); } catch {}
+    announce('코드 스니펫을 클립보드에 복사했어.');
+  } else if (act === 'demo-tab-l1') {
+    state.primaryTab = id;
+    renderTabsSection();
+    dsSetActiveTab(document.querySelector('#demo-tabs-l1-tab-' + CSS.escape(id))?.parentElement, id, {focus: true});
+  } else if (act === 'demo-tab-l2-fixed') {
+    state.panelFixedTab = id;
+    renderTabsSection();
+    document.getElementById('demo-tabs-l2-fixed-tab-' + id)?.focus({preventScroll: true});
+  } else if (act === 'demo-tab-l2-scroll') {
+    state.panelScrollTab = id;
+    renderTabsSection();
+    document.getElementById('demo-tabs-l2-scroll-tab-' + id)?.focus({preventScroll: true});
+  } else if (act === 'demo-tab-l3') {
+    state.segmentedTab = id;
+    renderTabsSection();
+    document.getElementById('demo-tabs-l3-tab-' + id)?.focus({preventScroll: true});
+  } else if (act === 'btn-group-layout') {
+    state.btnGroupLayout = id;
+    renderButtonsSection();
+  } else if (act === 'btn-group-size') {
+    state.btnGroupSize = id;
+    renderButtonsSection();
+  } else if (act === 'demo-btn-click') {
+    announce(`버튼 동작 확인: ${id}`);
+  } else if (act === 'demo-chip') {
+    state.chipFilter = id;
+    renderDataMatrixSection();
+  } else if (act === 'open-demo-modal') {
+    openLiveModal();
+  } else if (act === 'close-demo-modal') {
+    liveModal?.close?.();
+  } else if (act === 'confirm-demo-modal') {
+    liveModal?.close?.();
+    announce('표준 모달 확인 액션이 실행되었어.');
+  } else if (act === 'toggle-demo-popover') {
+    state.popoverOpen = !state.popoverOpen;
+    renderOverlaysFormsSection();
+  } else if (act === 'select-demo-card') {
+    state.selectedCardId = id;
+    renderOverlaysFormsSection();
+  }
 });
-guide.addEventListener('click',event => {
-  const button = event.target.closest('button[data-act]');
-  if (!button || button.disabled) return;
-  const {act,id,command,revision} = button.dataset;
-  if (act === 'guide-reset') {
-    if (!changed) return;
-    startExamples();
-    byId('guide-action-result').textContent = '입력한 행동과 수첩을 처음 상태로 되돌렸어.';
-    guide.querySelector('[data-act="guide-open-bag"]').focus({preventScroll:true});
-  } else if (act === 'guide-open-bag' || act === 'field-tab') {
-    kitTab = act === 'guide-open-bag' ? 'bag' : id;
-    renderKit();
-    const selected = byId('guide-field-kit-tab-'+kitTab);
-    selected.focus({preventScroll:true});
-    if (act === 'guide-open-bag') selected.scrollIntoView({block:'nearest'});
-    markChanged();
-  } else if (act === 'kit-category' && (kitTab === 'shop' || kitTab === 'bag')) {
-    const next = id || 'all';
-    kitCategories = {...kitCategories, [kitTab]: next};
-    if (kitTab === 'bag') kitBagItem = null;
-    renderKit();
-    byId('guide-kit').querySelector(`[data-act="kit-category"][data-id="${CSS.escape(next)}"]`)?.focus({preventScroll:true});
-    markChanged();
-  } else if ((act === 'kit-item' || act === 'kit-item-close') && kitTab === 'bag') {
-    kitBagItem = act === 'kit-item' && id && kitBagItem !== id ? id : null;
-    renderKit();
-    if (act === 'kit-item' && id) {
-      byId('guide-kit').querySelector(`[data-act="kit-item"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+
+document.addEventListener('input', event => {
+  if (event.target.id === 'guide-custom-color') {
+    applyAccent('custom', event.target.value);
+  } else if (event.target.id === 'guide-icon-search') {
+    state.iconQuery = event.target.value;
+    const caret = event.target.selectionStart;
+    renderIconographySection();
+    const input = document.getElementById('guide-icon-search');
+    if (input) {
+      input.focus({preventScroll: true});
+      if (typeof caret === 'number') input.setSelectionRange(caret, caret);
     }
-    markChanged();
-  } else if (act === 'field-action') {
-    const result = performFieldAction(kit,{type:command,id,expectedRevision:Number(revision)});
-    byId('guide-kit').innerHTML = fieldKitPanel(kit,kitTab,{feedback:result,id:'guide-field-kit',category:kitCategories[kitTab] || 'all',selectedItem:kitTab === 'bag' ? kitBagItem : null});
-    const same = [...byId('guide-kit').querySelectorAll('[data-act="field-action"]:enabled')].find(node => node.dataset.id === id);
-    (same || byId('guide-field-kit-tab-'+kitTab)).focus({preventScroll:true});
-    markChanged();
-  } else if (act === 'toggle-rp-focus' || act === 'toggle-stay') {
-    scene.ui.rpFocus = !scene.ui.rpFocus;
-    renderSceneControls();
-    byId('guide-stay').querySelector('button').focus({preventScroll:true});
-    byId('guide-action-result').textContent = scene.ui.rpFocus ? '롤플레잉 집중 모드를 켰어.' : '롤플레잉 집중 모드를 껐어.';
-    markChanged();
-  } else if (act === 'choose') {
-    const words = getComposerChoices(scene)[Number(id)];
-    if (words) sendWords(words);
+  } else if (event.target.id === 'guide-hp-slider') {
+    state.hpValue = Number(event.target.value);
+    renderDataMatrixSection();
+    document.getElementById('guide-hp-slider')?.focus({preventScroll: true});
   }
 });
 
-const sections = [...guide.querySelectorAll('.guide-section')];
-const links = [...guide.querySelectorAll('.guide-rail nav a')];
-function currentSection() {
-  const visible = sections.filter(node => node.getBoundingClientRect().top <= innerHeight * .35);
-  const id = (visible.at(-1) || sections[0]).id;
-  for (const link of links) {
-    if (link.hash === '#'+id) link.setAttribute('aria-current','location');
+// Close live modal on backdrop click
+liveModal?.addEventListener('click', event => {
+  if (event.target === liveModal) liveModal.close();
+});
+
+// Left Rail Scrollspy
+const sections = [...document.querySelectorAll('.guide-section')];
+const navLinks = [...document.querySelectorAll('#guide-nav a')];
+function syncScrollSpy() {
+  const passed = sections.filter(sec => sec.getBoundingClientRect().top <= innerHeight * 0.28);
+  const currentId = (passed.at(-1) || sections[0])?.id;
+  for (const link of navLinks) {
+    if (link.hash === '#' + currentId) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
 }
-let frame = 0;
-function scheduleSection() {
-  if (frame) return;
-  frame = requestAnimationFrame(() => {frame = 0; currentSection();});
+let spyFrame = 0;
+function onScroll() {
+  if (spyFrame) return;
+  spyFrame = requestAnimationFrame(() => { spyFrame = 0; syncScrollSpy(); });
 }
-window.addEventListener('scroll',scheduleSection,{passive:true});
-window.addEventListener('resize',scheduleSection);
-currentSection();
+window.addEventListener('scroll', onScroll, {passive: true});
+window.addEventListener('resize', onScroll);
+syncScrollSpy();

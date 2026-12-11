@@ -2,7 +2,7 @@ import {manaSlotMeter} from './mana-slots.js';
 // 등반자 수첩(리뉴얼): 화면 전체를 쓰는 책. 등반자에 관한 정보는 모두 이 세 쪽에 모은다.
 //   Ⅰ 능력 · 장비   Ⅱ 전직 · 강화   Ⅲ 인연 · 기록
 // 쪽을 넘겨도 저장 기록은 바뀌지 않는다. 행동 단추는 기존 처리기(data-act)를 그대로 쓴다.
-import {escapeHTML as h} from './shared.js';
+import {dsIcon, escapeHTML as h} from './shared.js';
 import {statusData, hudStatusData} from './status-data.js';
 import {operatorPortrait} from './tactical-intel.js';
 import {fieldView,fieldQuestView} from '../game/field-kit.js';
@@ -28,8 +28,8 @@ export function bookTab(key) {
 
 const STAT_KO = {STR:'근력', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운'};
 export const STAT_TIERS = [15, 30, 50, 80];
-const BACK = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10.5 2.5L5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
-export const ARROW = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 6h8M7 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+const BACK = dsIcon('chevron-left', {size: 'sm'});
+export const ARROW = dsIcon('arrow-right', {size: 'xs'});
 
 export function bookMeter(label, current, max, tone) {
   const pct = max ? Math.max(0, Math.min(100, current / max * 100)) : 0;
@@ -59,7 +59,7 @@ function orbits() {
       `<circle r="${r}" fill="${fill}"><animateMotion dur="${dur}s" begin="-${off}s" repeatCount="indefinite" calcMode="linear"${rev ? ' keyPoints="1;0" keyTimes="0;1"' : ''}><mpath href="#cb-orb${i}"/></animateMotion></circle>`).join('');
     return `<g class="cb-orb cb-orb${i}"><g transform="rotate(${tilt} 310 310)"><path id="cb-orb${i}" d="${d}" fill="none" stroke="${stroke}" stroke-width="1"/>${marks}</g></g>`;
   };
-  return `<svg class="cb-orbits" viewBox="0 0 620 620" aria-hidden="true">${
+  return `<svg class="cb-orbits" data-ds-svg="artwork" viewBox="0 0 620 620" aria-hidden="true">${
     ring(1, 290, 96, -12, 'rgba(var(--d3-em-rgb,255,110,32),.7)', [[9, 'var(--d3-em,#FF6E20)', 150, 26, false]])}${
     ring(2, 276, 78, 14, 'rgba(239,230,214,.46)', [[6, '#EFE6D6', 210, 58, true], [3.5, '#EFE6D6', 210, 160, true]])}${
     ring(3, 214, 168, -30, 'rgba(239,230,214,.22)', [[4.5, 'rgba(239,230,214,.7)', 260, 100, false]])}</svg>`;
@@ -70,7 +70,7 @@ function cornerArc() {
   const cx = -200, cy = 1120, r = 620;
   const at = deg => [cx + r * Math.cos(deg * Math.PI / 180), cy + r * Math.sin(deg * Math.PI / 180)];
   const [x0, y0] = at(-92), [x1, y1] = at(-4);
-  return `<svg class="cb-corner" viewBox="0 0 1400 900" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1"/><path id="cb-corner-path" d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none"/><circle r="3.5" fill="rgba(255,255,255,.5)"><animateMotion dur="84s" begin="-30s" repeatCount="indefinite" calcMode="linear"><mpath href="#cb-corner-path"/></animateMotion></circle></svg>`;
+  return `<svg class="cb-corner" data-ds-svg="artwork" viewBox="0 0 1400 900" preserveAspectRatio="xMinYMax meet" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1"/><path id="cb-corner-path" d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none"/><circle r="3.5" fill="rgba(255,255,255,.5)"><animateMotion dur="84s" begin="-30s" repeatCount="indefinite" calcMode="linear"><mpath href="#cb-corner-path"/></animateMotion></circle></svg>`;
 }
 
 function gearTotals(equipment) {
@@ -99,7 +99,7 @@ function gearWearerSwitcher(model, activeWearer) {
   if (!companions.length) return '';
   const playerCount = model.equipment.filter(slot => Boolean(slot.item)).length;
   const chips = [
-    `<button type="button" class="cb-gear-chip" data-act="book-gear-wearer" data-id="" aria-pressed="${!activeWearer}"><span>등반자</span><b class="dossier-mono">${playerCount}/${model.equipment.length}</b></button>`,
+    `<button type="button" class="ds-chip ds-chip--sm cb-gear-chip" data-act="book-gear-wearer" data-id="" aria-pressed="${!activeWearer}"><span>등반자</span><b class="ds-chip__count dossier-mono">${playerCount}/${model.equipment.length}</b></button>`,
     ...companions.map(entry => {
       const pressed = activeWearer === entry.name;
       const status = !entry.travelling
@@ -107,10 +107,10 @@ function gearWearerSwitcher(model, activeWearer) {
         : entry.canEquip
           ? `${entry.equippedCount}/${entry.slots.length}`
           : `${entry.score}/${entry.minScore}`;
-      return `<button type="button" class="cb-gear-chip${!entry.canEquip ? ' is-locked' : ''}" data-act="book-gear-wearer" data-id="${h(entry.name)}" aria-pressed="${pressed}" title="${h(entry.canEquip ? entry.name + ' 착용 장비' : entry.reason)}"><span>${h(entry.name)}</span><b class="dossier-mono">${h(status)}</b></button>`;
+      return `<button type="button" class="ds-chip ds-chip--sm cb-gear-chip${!entry.canEquip ? ' is-locked' : ''}" data-act="book-gear-wearer" data-id="${h(entry.name)}" aria-pressed="${pressed}" title="${h(entry.canEquip ? entry.name + ' 착용 장비' : entry.reason)}"><span>${h(entry.name)}</span><b class="ds-chip__count dossier-mono">${h(status)}</b></button>`;
     }),
   ].join('');
-  return `<div class="cb-gear-switch" role="group" aria-label="장비 착용자 전환">${chips}</div>`;
+  return `<div class="ds-chip-group cb-gear-switch" role="group" aria-label="장비 착용자 전환">${chips}</div>`;
 }
 
 function companionGearMeta(state, entry) {
@@ -141,7 +141,7 @@ function pageOne(state, model, gearWearer = null) {
   const lineage = [career.job?.name, career.branch?.name].filter(Boolean).join(' › ');
   const kicker = [career.title || career.branch?.name || career.job?.name || '견습 등반자', lineage].filter(Boolean).join(' · ');
   const tags = [model.identity.gender, fields.get('bio'), fields.get('rank') && fields.get('rank') + '급'].filter(Boolean)
-    .map(text => `<span class="cb-tag">${h(text)}</span>`).join('');
+    .map(text => `<span class="ds-badge ds-badge--status cb-tag" data-tone="neutral">${h(text)}</span>`).join('');
   const effects = new Map(statEffectRows(state, career.training?.stat || null).map(row => [row.key, row]));
   const scores = model.attributes.map(([, , score]) => Number.isFinite(score) ? score : 0);
   const top = Math.max(...scores), total = scores.reduce((a, b) => a + b, 0);
@@ -214,7 +214,7 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
   // 갈피의 점: 할 일이 있는 쪽을 알린다(나눌 포인트·전직 가능, 보상을 받을 수 있는 임무, 안 뜯은 편지·약속 제안).
   const due = bookDue(state, model);
   const tabs = BOOK_TABS.map(([key, numeral, label]) =>
-    `<button type="button" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i>${label}${due[key] ? '<span class="cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
+    `<button type="button" class="ds-tab" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i><span class="ds-tab__label">${label}</span>${due[key] ? '<span class="ds-badge ds-badge--dot cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
   const money = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
     .map(unit => `<span>${h(String(unit.label).replace(/화$/u, ''))}<b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
   const pages = {
@@ -230,9 +230,9 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
     <div class="cb-hero" aria-hidden="true"><div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div></div>
     ${state?.player?.avatar || state?.player?.bodyAvatar ? '' : '<p class="cb-art-hint">등반자 그림이 아직 없다 · III 인연 · 기록의 「프로필 편집」에서 넣을 수 있다</p>'}
     <header class="cb-top">
-      <button type="button" class="cb-back d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${BACK}</button>
+      <button type="button" class="ds-btn ds-btn--icon ds-btn--md cb-back d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${BACK}</button>
       <span class="cb-title"><small>CLIMBER'S NOTE</small><b>등반자 수첩</b></span>
-      <nav class="cb-tabs sb-tabs" role="tablist" aria-label="수첩 쪽">${tabs}</nav>
+      <nav class="ds-tabs ds-tabs--primary cb-tabs sb-tabs" role="tablist" aria-label="수첩 쪽">${tabs}</nav>
       <span class="cb-purse">${money}</span>
     </header>
     <div class="cb-pages sb-sheets">${body}</div>

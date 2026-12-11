@@ -4,37 +4,8 @@
   align-content: start;
   min-width: 0;
 }
-.settings-delete-slot { color: var(--status-danger, #b85050); }
+.settings-delete-slot { color: var(--ds-status-danger); }
 .settings-records .settings-actions { flex-wrap: wrap; }
-.settings-tabs[role="tablist"] {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  border: 1px solid var(--border-strong, var(--field-line));
-  background: var(--bg-elevated, var(--console-well));
-}
-.settings-tabs > button[role="tab"] {
-  min-height: 34px;
-  padding: 6px 8px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--ink-muted, var(--console-secondary));
-  font: 700 12.5px/1.25 var(--dossier-font, var(--field-type));
-  cursor: pointer;
-}
-.settings-tabs > button[role="tab"] + button[role="tab"] {
-  border-left: 1px solid var(--border-hair, var(--field-line));
-}
-.settings-tabs > button[role="tab"]:hover {
-  color: var(--ink-primary, var(--field-ink));
-  background: var(--bg-panel, var(--field-faint));
-}
-.settings-tabs > button[role="tab"][aria-selected="true"] {
-  color: var(--ink-primary, var(--field-ink));
-  background: var(--bg-panel, var(--console-selected));
-  border-bottom-color: var(--point, var(--field-accent));
-}
 .settings-panel {
   display: grid;
   gap: 10px;
@@ -235,13 +206,8 @@ html[data-skin="field"] .top-actions .settings-toggle {
   align-items: stretch;
   gap: 6px;
 }
-.sfx-preview-row .settings-actions {
-  display: flex !important;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.sfx-preview-row small { color: var(--field-muted); font-size: .78rem; }
-.sfx-preview-btn { min-height: 28px !important; padding: 3px 10px !important; font-size: 12px !important; flex: none; }
+.sfx-preview-row small { color: var(--ds-ink-muted); font-size: .78rem; }
+.sfx-preview-btn { flex: none; }
 
 .display-setting-group { display: grid; gap: 6px; min-width: 0; }
 .visual-theme-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }

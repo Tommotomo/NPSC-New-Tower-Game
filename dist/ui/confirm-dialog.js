@@ -41,14 +41,15 @@ function openChoiceDialog({
     ? `<div class="app-confirm-body" id="${descId}">${paragraphs.map(p => `<p>${h(p)}</p>`).join('')}</div>`
     : '';
   const cancelBtn = showCancel
-    ? `<button type="button" data-confirm-cancel autofocus>${h(cancelLabel)}</button>`
+    ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-confirm-cancel autofocus>${h(cancelLabel)}</button>`
     : '';
-  const confirmBtn = `<button type="submit" data-travel-confirm data-confirm-ok${showCancel ? '' : ' autofocus'}>${h(confirmLabel)}</button>`;
+  const confirmVariant = danger ? 'danger' : 'primary';
+  const confirmBtn = `<button type="submit" class="ds-btn ds-btn--${confirmVariant} ds-btn--md" data-travel-confirm data-confirm-ok${showCancel ? '' : ' autofocus'}>${h(confirmLabel)}</button>`;
 
   modal.innerHTML = `<form method="dialog">
     ${popupHead({titleId, code, titleHTML: h(heading), closeLabel: showCancel ? `${cancelLabel}` : '닫기', closeAttrs: 'data-dialog-close'})}
     ${bodyHTML}
-    <div class="scene-travel-actions app-confirm-actions">
+    <div class="scene-travel-actions app-confirm-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:${showCancel ? 2 : 1}">
       ${cancelBtn}
       ${confirmBtn}
     </div>

@@ -1,4 +1,4 @@
-import { actionButton, escapeHTML as escape, icon, renderButton, renderTabs } from './shared.js';
+import { actionButton, dsIcon, escapeHTML as escape, icon, renderButton, renderTabs } from './shared.js';
 import {mapSideRooms} from '../game/special-rooms.js';
 import {mapNpcRooms} from '../game/tower-npc.js';
 import {mapDistricts} from '../game/districts.js';
@@ -454,14 +454,14 @@ export function renderMap({ places, current, visited, selected, target = null, v
     : '';
   const tabs = renderTabs({
     id: base, label: mapName + ' 표시 방식', items: [['map', '지도'], ['list', '목록']],
-    value: inList ? 'list' : 'map', action: 'map-view', className: 'floor-map__tabs'
+    value: inList ? 'list' : 'map', action: 'map-view', className: 'floor-map__tabs', tier: 'segmented'
   });
   const showQuickNav = regional && places.length >= 4;
   const hereBtn = showQuickNav
     ? '<span class="floor-map__head-sep" aria-hidden="true"></span>' +
       renderButton({label:'현위치', action:'map-focus-here', className:'floor-map__here-btn dossier-mono', attrs:
         `data-id="${escape(current)}" aria-label="현재 위치(${escape(at?.name || current)})로 지도 이동" title="현재 위치(${escape(at?.name || current)})로 지도 이동"`, contentHTML:
-        '<span class="floor-map__here-text">현위치</span><svg class="floor-map__here-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3" stroke="currentColor" stroke-width="1.4"/></svg>'})
+        '<span class="floor-map__here-text">현위치</span>' + dsIcon('target', {size: 'sm', className: 'floor-map__here-ico'})})
     : '';
   const zones = regional ? mapZonesForPlaces(places) : [];
   const searchExpanded = Boolean(searchOpen || String(search ?? '').trim());
@@ -500,7 +500,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
   const homeCity = state ? homeCityId(state) : null;
   const graphic = '<div class="floor-map__viewport" tabindex="0" aria-label="' + mapName + '. 지도를 끌어 이동하거나 지점을 눌러 선택할 수 있어.">' +
     '<div class="floor-map__world" style="--map-zoom:' + scale + ';--map-y-zoom:' + (scale * height / artSize.height) + '"><div class="floor-map__art">' +
-    '<svg class="floor-map__routes" viewBox="0 '+top+' '+artSize.width+' '+height+'" preserveAspectRatio="none" aria-hidden="true">' +
+    '<svg class="floor-map__routes" data-ds-svg="chart" viewBox="0 '+top+' '+artSize.width+' '+height+'" preserveAspectRatio="none" aria-hidden="true">' +
     floorGuides(places, points, overseasBoxes) + routes(places, current, visited, selected, points, state && mapTravelPlan(state,places,selected).path) + '</svg>' +
     mapPins(places, current, visited, selected, target, readonly, points, top, height, sideRooms, roomPick, districtsOf, districtPick, npcRooms, npcRoomPick, bells, homeCity) +
     '</div></div></div><div class="floor-map__bottom"><div class="floor-map__key dossier-mono" tabindex="0" aria-label="지도 기호">' +
@@ -513,7 +513,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
 
   return '<section class="floor-map' + (regional ? ' floor-map--tower' : '') + '" aria-label="' + mapName + '">' +
     '<header class="floor-map__head hatch-strip"><span class="floor-map__title d3-only">지도</span>' +
-    (readonly ? '' : '<button type="button" class="floor-map__wide d3-only" data-act="open-panel" data-id="map" data-map-wide="1" aria-haspopup="dialog" aria-controls="map-dialog" aria-label="지도 크게 보기" title="지도 크게 보기"><span class="floor-map__wide-text">넓게 ↗</span><svg class="floor-map__wide-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5H13.5V6.5M6.5 13.5H2.5V9.5M13.5 2.5L9 7M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>') +
+    (readonly ? '' : '<button type="button" class="floor-map__wide d3-only" data-act="open-panel" data-id="map" data-map-wide="1" aria-haspopup="dialog" aria-controls="map-dialog" aria-label="지도 크게 보기" title="지도 크게 보기"><span class="floor-map__wide-text">넓게 ↗</span>' + dsIcon('maximize', {size: 'sm', className: 'floor-map__wide-ico'}) + '</button>') +
     '<strong class="dossier-stamp is-sub d3-hide" data-map-zone><span class="sr-only">현재 구역 </span>'+escape(currentZone)+'</strong><div class="floor-map__head-controls">' + tabs + hereBtn + '</div></header>' +
     navBar + directions + section('map', inList ? '' : graphic, !inList) +
     section('list', inList ? mapList(places, current, visited, selected, target, readonly, regional, search, sideRooms, npcRooms, bells, homeCity) : '', inList) +

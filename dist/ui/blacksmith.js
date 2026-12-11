@@ -25,18 +25,18 @@ function repairRow(item, smith, revision) {
       <span class="kit-blacksmith-icon" aria-hidden="true">${item.icon ? `<img src="${h(item.icon)}" alt="" width="32" height="32" draggable="false" loading="lazy">` : ''}</span>
       <div class="kit-blacksmith-info">
         <div class="kit-blacksmith-title">
-          ${item.gearTier ? `<span class="kit-gear-tier dossier-mono">${h(item.gearTier)}</span>` : ''}
+          ${item.gearTier ? `<span class="ds-badge ds-badge--status kit-gear-tier dossier-mono" data-tone="info">${h(item.gearTier)}</span>` : ''}
           <h4>${h(item.name)}</h4>
-          ${level > 0 ? `<span class="kit-blacksmith-enhance dossier-mono">+${h(level)}</span>` : ''}
-          ${item.equipped ? '<span class="kit-blacksmith-equipped">장착 중</span>' : ''}
+          ${level > 0 ? `<span class="ds-badge ds-badge--status kit-blacksmith-enhance dossier-mono" data-tone="warning">+${h(level)}</span>` : ''}
+          ${item.equipped ? '<span class="ds-badge ds-badge--status kit-blacksmith-equipped" data-tone="info">장착 중</span>' : ''}
         </div>
         <p class="kit-blacksmith-kind">${h(kindMeta)}${wear ? ` · <span class="kit-blacksmith-wear">${h(wearText)}</span> <span class="kit-blacksmith-arrow" aria-hidden="true">→</span><span class="sr-only">수리 후 </span>상태 양호` : ' · 상태 양호'}</p>
       </div>
-      <span class="kit-status${stampCls}">${h(wearText)}</span>
+      <span class="ds-badge ds-badge--status kit-status${stampCls}" data-tone="${wear >= 2 ? 'danger' : wear === 1 ? 'warning' : 'success'}">${h(wearText)}</span>
     </header>
     <footer class="kit-blacksmith-settle">
       ${wear ? `<div class="kit-blacksmith-cost"><span>수리비</span>${renderMoney(cost)}</div>` : '<div class="kit-blacksmith-cost"><span>정비 상태</span><strong class="kit-blacksmith-ok">완벽함</strong></div>'}
-      <div class="kit-blacksmith-actions">${actionButton(label, 'field-action', '', 'tower-btn kit-action kit-blacksmith-repair', attrs)}</div>
+      <div class="kit-blacksmith-actions">${actionButton(label, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-blacksmith-repair', attrs)}</div>
       ${reason ? `<p class="kit-blacksmith-blocked">${h(reason)}</p>` : ''}
     </footer>
   </li>`;
@@ -53,7 +53,7 @@ export function blacksmithPane(smith, revision) {
   const repairAllBar = worn.length >= 2
     ? `<div class="kit-blacksmith-bulk">
         <span class="kit-blacksmith-bulk-info">손상 장비 <b>${worn.length}종</b> 일괄 수리 · 총 ${renderMoney(repairAllCost)}</span>
-        ${actionButton(`모두 수리 (${repairAllCost}닢)`, 'field-action', '', 'tower-btn kit-action kit-blacksmith-repair-all',
+        ${actionButton(`모두 수리 (${repairAllCost}닢)`, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-blacksmith-repair-all',
           `data-command="repair-all-gear" data-id="all" data-revision="${h(revision)}" data-shop-place="${h(smith.place)}" data-shop-id="blacksmith" aria-label="손상 장비 ${worn.length}종 ${repairAllCost}동화로 일괄 수리"${repairAllReason ? ` disabled title="${h(repairAllReason)}"` : ''}`)}
       </div>`
     : '';
@@ -70,7 +70,7 @@ export function blacksmithPane(smith, revision) {
           ? groupHTML('수리 필요한 장비', worn, '마모 심한 순') + groupHTML('상태 양호', healthy)
           : '<p class="kit-blacksmith-empty">수리할 장비가 가방에 없어. 무기·방어구·장신구를 얻으면 이곳에서 상태를 확인할 수 있어.</p>'}
       </div>
-      <header class="kit-blacksmith-head">
+      <header class="kit-blacksmith-head"${globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? ' data-surface="parchment"' : ''}>
         <div class="kit-summary-head d3-only"><small class="dossier-mono">BLACKSMITH</small><h4>장비 정비 요약</h4></div>
         <dl class="kit-summary-kv d3-only">
           <div><dt>수리 필요</dt><dd class="${worn.length ? 'is-warn' : 'is-ok'}">${worn.length}종</dd></div>

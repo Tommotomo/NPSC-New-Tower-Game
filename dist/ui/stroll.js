@@ -52,18 +52,18 @@ function vistaHeaderHTML(state, {zone, moment, standing, atlasZone, sweep, busy}
     : '';
   const revision = h(state.field.revision);
   const cmd = (type, label, sub, {primary = false, disabled = false} = {}) =>
-    '<button type="button" class="stroll-walk-btn' + (primary ? ' is-primary' : '') + '" data-act="field-action" data-command="' + type + '" data-id="stroll"' +
+    '<button type="button" class="ds-btn ' + (primary ? 'ds-btn--primary is-primary' : 'ds-btn--secondary') + ' ds-btn--sm stroll-walk-btn" data-act="field-action" data-command="' + type + '" data-id="stroll"' +
     ' data-revision="' + revision + '" data-popover-stay' + disabledAttr(disabled || busy) + '>' + icon('compass') + '<span>' + h(label) + '</span><small>' + h(sub) + '</small></button>';
   const walkControls = !sweep
-    ? '<div class="stroll-walk">' + cmd('stroll-sweep', '한 바퀴 돈다', STROLL_SWEEP_MINUTES + '분', {primary: true}) + '</div>'
-    : '<div class="stroll-walk">' + cmd('stroll-sweep', '한 바퀴 돌았다', moment.until + '부터 다시', {disabled: true}) +
+    ? '<div class="ds-btn-group stroll-walk" data-layout="hug">' + cmd('stroll-sweep', '한 바퀴 돈다', STROLL_SWEEP_MINUTES + '분', {primary: true}) + '</div>'
+    : '<div class="ds-btn-group stroll-walk" data-layout="hug">' + cmd('stroll-sweep', '한 바퀴 돌았다', moment.until + '부터 다시', {disabled: true}) +
       cmd('stroll-deep', '더 깊이 돈다', sweep.deep ? '이미 돌았다' : STROLL_DEEP_MINUTES + '분 · 한 장 더', {primary: !sweep.deep, disabled: sweep.deep}) + '</div>';
 
   return '<section class="stroll-vista ' + todClass + '" aria-label="현재 구역 전경">' +
     '<img class="stroll-vista-img" src="' + h(art) + '" alt="' + h(zone.name) + '" loading="lazy">' +
     '<div class="stroll-vista-scrim" aria-hidden="true"></div>' +
     '<div class="stroll-vista-top">' +
-      '<span class="stroll-vista-pill">' + icon(WEATHER_ICON[weather.id] || 'sun') + h(moment.period + ' · ' + weather.label) + (sweep ? ' · ' + h(moment.until) + '까지' : '') + '</span>' +
+      '<span class="ds-badge ds-badge--status stroll-vista-pill">' + icon(WEATHER_ICON[weather.id] || 'sun') + h(moment.period + ' · ' + weather.label) + (sweep ? ' · ' + h(moment.until) + '까지' : '') + '</span>' +
       atlasBar +
     '</div>' +
     '<div class="stroll-vista-bottom">' +

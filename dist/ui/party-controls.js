@@ -77,7 +77,7 @@ function picker({playerName,choice='',customName='',start=false,disabled=false,k
   return `<div class="vx-entry-field player-question"><span>${label}</span>
     ${selectField({name:'partyChoice',label,options:personOptions(playerName,start,known),value:choice,disabled})}</div>
     <label class="vx-entry-field player-question" data-custom-person${manual ? '' : ' hidden'}><span>인물 이름</span>
-    <input type="text" name="partyCustom" maxlength="40" value="${h(customName)}" placeholder="만날 인물의 이름" autocomplete="off"${!manual || disabled ? ' disabled' : ''}${manual ? ' required' : ''}></label>`;
+    <input type="text" class="ds-input" name="partyCustom" maxlength="40" value="${h(customName)}" placeholder="만날 인물의 이름" autocomplete="off"${!manual || disabled ? ' disabled' : ''}${manual ? ' required' : ''}></label>`;
 }
 
 export function startPartyControls(player) {
@@ -98,20 +98,21 @@ export function campaignStartView(state, {canCancel=true,legacy=false}={}) {
     ? '기존 등반 기록을 보관하고, 지금의 프로필과 소지품으로 종문성의 첫 장면부터 다시 이어가.'
     : '혼자 밀 다리를 건너거나 이곳에서 만날 인물을 골라 줘. 처음부터 동행할지도 정할 수 있어.';
   const cancel = canCancel ? actionButton(legacy ? '기존 기록 이어하기' : '이전 화면으로',
-    'cancel-campaign-start','','tower-btn secondary') : '';
+    'cancel-campaign-start','','ds-btn ds-btn--secondary ds-btn--md tower-btn secondary') : '';
   return `<section class="campaign-start vx-entry-form" aria-labelledby="campaign-start-title">
     <header class="vx-form-heading"><h2 id="campaign-start-title" tabindex="-1">${title}</h2><p id="campaign-start-description">${introduction}</p></header>
     <form id="campaign-start-form" class="player-editor" aria-labelledby="campaign-start-title" aria-describedby="campaign-start-description">
       ${startPartyControls({name:state.player.name})}
-      <div class="player-editor-actions">${cancel}${renderButton({type:'submit',className:'tower-btn',attrs:'aria-describedby="campaign-start-description"',label:'종문성에서 시작하기'})}</div>
+      <div class="ds-btn-group player-editor-actions" data-layout="${cancel ? 'equal' : 'hug'}">${cancel}${renderButton({type:'submit',className:'ds-btn ds-btn--primary ds-btn--md tower-btn',attrs:'aria-describedby="campaign-start-description"',label:'종문성에서 시작하기'})}</div>
     </form>
   </section>`;
 }
 
 function partyButton(action,name,disabled=false,label=labels[action]) {
   const primary=action==='join' || action==='meet' && !name;
+  const size = action==='meet' && !name ? 'ds-btn--md' : 'ds-btn--sm';
   const who = name ? ' data-name="'+h(name)+'" aria-label="'+h(name+' · '+label)+'"' : '';
-  return actionButton(label,'party-change','','tower-btn'+(primary ? '' : ' secondary'),`data-command="${action}"${who}${disabled ? ' disabled' : ''}`);
+  return actionButton(label,'party-change','','ds-btn '+(primary ? 'ds-btn--primary' : 'ds-btn--secondary')+' '+size+' tower-btn'+(primary ? '' : ' secondary'),`data-command="${action}"${who}${disabled ? ' disabled' : ''}`);
 }
 
 function memberRow(state,name,roster,focus,locked,inspectable) {
@@ -124,7 +125,7 @@ function memberRow(state,name,roster,focus,locked,inspectable) {
   const context = [name===focus && '대화 상대', helping && '현장 협력 중',
     health && 'HP '+health.current+'/'+health.maximum].filter(Boolean).join(' · ');
   const actions = [];
-  if (inspectable) actions.push(actionButton('상세 보기','select-companion','','tower-btn secondary',
+  if (inspectable) actions.push(actionButton('상세 보기','select-companion','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
     `data-id="${h(name)}" aria-label="${h(name)} 상세 보기"`));
   if (name !== focus) actions.push(partyButton('meet',name,locked,'말 걸기'));
   const travelAction=travelling ? 'leave' : 'join';
@@ -136,8 +137,8 @@ function memberRow(state,name,roster,focus,locked,inspectable) {
     className:'party-member',attrs:`data-party-member="${h(name)}" data-travelling="${travelling}"`,open:name===focus,
     summaryHTML:`<span class="party-roster-portrait" aria-hidden="true">${npcPortrait(name)}</span>
       <span class="party-roster-person"><strong>${h(name)}</strong>${context ? '<span>'+h(context)+'</span>' : ''}</span>
-      <span class="party-roster-role">${role}</span>`,
-    bodyHTML:'<div class="party-actions">'+actions.join('')+'</div>',
+      <span class="ds-badge ds-badge--status party-roster-role" data-tone="${travelling ? 'success' : 'neutral'}">${role}</span>`,
+    bodyHTML:'<div class="ds-btn-group party-actions" data-layout="hug">'+actions.join('')+'</div>',
   });
 }
 

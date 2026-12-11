@@ -79,7 +79,7 @@ export function replyTelemetry({busy = false, changingModel = false, cachedAnswe
       '<span class="rt-step is-pending">' + finalStep + '</span>';
   }
   const cancelBtn = busy && !changingModel && phase !== 'save' && canCancel
-    ? actionButton('요청 중단', 'cancel-ai', '', 'tower-btn secondary rt-cancel-btn', 'aria-label="진행 중인 AI 장면 요청 중단"')
+    ? actionButton('요청 중단', 'cancel-ai', '', 'ds-btn ds-btn--secondary ds-btn--xs tower-btn secondary rt-cancel-btn', 'aria-label="진행 중인 AI 장면 요청 중단"')
     : '';
   return '<div class="rt-inner">' +
     '<div class="rt-left">' +
@@ -104,17 +104,17 @@ export function replyControls({practice, pending, busy, link, failure, cachedAns
     text = '모델을 바꾸는 중…';
   } else if (busy) {
     text = cachedAnswer ? '받은 장면 저장 중…' : link.model+' · 장면 작성 중…';
-    if (!cachedAnswer) actions = actionButton('요청 중단','cancel-ai','','tower-btn secondary','aria-label="진행 중인 AI 장면 요청 중단"');
+    if (!cachedAnswer) actions = actionButton('요청 중단','cancel-ai','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary','aria-label="진행 중인 AI 장면 요청 중단"');
   } else if (pending && cachedAnswer) {
     text = '받은 답변이 이 탭에 남아 있어.';
-    actions = actionButton('받은 장면 저장','retry-ai');
+    actions = actionButton('받은 장면 저장','retry-ai','','ds-btn ds-btn--primary ds-btn--sm tower-btn');
   } else if (!practice || pending) {
     if (link.phase==='ready') {
       text = failure || '';
-      if (pending) actions = actionButton('장면 다시 받기','retry-ai');
+      if (pending) actions = actionButton('장면 다시 받기','retry-ai','','ds-btn ds-btn--primary ds-btn--sm tower-btn');
     } else {
       text = failure || link.message || (link.phase==='connecting' ? '모델 연결을 확인하는 중…' : '게임 설정에서 모델과 API 키를 등록해 줘.');
-      if (link.phase==='error') actions = actionButton('연결 다시 확인','connect-ai');
+      if (link.phase==='error') actions = actionButton('연결 다시 확인','connect-ai','','ds-btn ds-btn--primary ds-btn--sm tower-btn');
     }
   }
   if (pending && !busy && !changingModel) {
@@ -122,10 +122,10 @@ export function replyControls({practice, pending, busy, link, failure, cachedAns
       const turn = Number.isInteger(pending.turn) ? pending.turn+'턴' : '이 턴';
       text = [text, turn+' 행동은 저장돼 있어. 같은 행동으로 장면을 다시 받거나, 추가 모델 요청 없이 기본 서술로 마치거나, 행동을 지우고 새로 적을 수 있어.'].filter(Boolean).join(' ');
     }
-    actions += actionButton('기본 서술로 마치기','finish-practice');
+    actions += actionButton('기본 서술로 마치기','finish-practice','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary');
     // 보내려다 그만둔 행동은 지우고 새로 적는다. 받은 답변이 남아 있으면 먼저 저장하거나 지울 수 있다.
-    if (pending.scene) actions += actionButton('행동 지우기','discard-pending','','tower-btn secondary','aria-label="보낸 행동을 지우고 새로 적기"');
+    if (pending.scene) actions += actionButton('행동 지우기','discard-pending','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary','aria-label="보낸 행동을 지우고 새로 적기"');
   }
   if (!text && !actions) return '';
-  return '<span role="status">'+escapeHTML(text)+'</span>'+(actions ? '<div class="reply-actions">'+actions+'</div>' : '');
+  return '<span role="status">'+escapeHTML(text)+'</span>'+(actions ? '<div class="ds-btn-group reply-actions" data-layout="hug">'+actions+'</div>' : '');
 }

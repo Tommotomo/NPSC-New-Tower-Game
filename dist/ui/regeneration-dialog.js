@@ -20,14 +20,14 @@ export async function promptRegeneration({turn, initialInstructions = '', onDraf
     ${popupHead({titleId:'regeneration-title',code:'REROLL · <span class="regeneration-turn"></span>',titleHTML:title,closeLabel:`${title} 닫기`,closeAttrs:'data-regeneration-cancel'})}
     <div class="regeneration-body">
     <p id="regeneration-description">${description}</p>
-    <div class="regeneration-field">
-      <label for="regeneration-instructions">추가 지침 <span>(선택)</span></label>
-      <textarea id="regeneration-instructions" name="regenerationInstructions" rows="5" maxlength="${MAX_REGENERATION_INSTRUCTIONS}" aria-describedby="regeneration-counter"></textarea>
+    <div class="regeneration-field ds-field">
+      <label class="ds-field__label" for="regeneration-instructions">추가 지침 <span>(선택)</span></label>
+      <textarea class="ds-textarea" id="regeneration-instructions" name="regenerationInstructions" rows="5" maxlength="${MAX_REGENERATION_INSTRUCTIONS}" aria-describedby="regeneration-counter"></textarea>
       <p id="regeneration-counter" class="regeneration-counter dossier-mono"></p>
     </div>
-    <footer class="regeneration-actions">
-      <button type="button" data-regeneration-cancel>취소</button>
-      <button type="submit" data-regeneration-submit>${submitLabel}</button>
+    <footer class="regeneration-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:2">
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-regeneration-cancel>취소</button>
+      <button type="submit" class="ds-btn ds-btn--primary ds-btn--md" data-regeneration-submit>${submitLabel}</button>
     </footer>
     </div>
   </form>`;

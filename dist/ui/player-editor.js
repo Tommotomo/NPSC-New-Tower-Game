@@ -334,6 +334,7 @@ function directEditForm(player, currentLevel, {origin = player, activeTab = 'bas
     action: 'player-edit-tab',
     className: 'player-edit-tabs',
     tabClass: 'player-edit-tab',
+    tier: 'panel',
   }).replace(/data-id="([^"]+)"/g, (match, tabKey) =>
     match + ' data-dirty="' + dirtyTabs.has(tabKey) + '"'
   );
@@ -347,12 +348,12 @@ function directEditForm(player, currentLevel, {origin = player, activeTab = 'bas
     '<header class="player-edit-bar">' +
       '<div class="player-edit-bar-copy">' +
         '<strong class="player-edit-title">등반자 정보 편집</strong>' +
-        '<span class="player-edit-status dossier-mono' + (count ? ' is-dirty' : '') + '" data-edit-status>' +
+        '<span class="player-edit-status ds-badge ds-badge--status dossier-mono' + (count ? ' is-dirty' : '') + '" data-tone="' + (count ? 'accent' : 'neutral') + '" data-edit-status>' +
           (count ? count + '건 수정됨' : '턴 미소모') + '</span>' +
       '</div>' +
-      '<div class="player-edit-bar-actions">' +
-        actionButton('취소', 'cancel-player-edit', '', 'tower-btn secondary player-edit-cancel', 'aria-label="편집 취소"') +
-        renderButton({type:'submit', className:'tower-btn player-edit-submit', label:'변경 사항 저장'}) +
+      '<div class="player-edit-bar-actions ds-btn-group" data-layout="hug">' +
+        actionButton('취소', 'cancel-player-edit', '', 'tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm player-edit-cancel', 'aria-label="편집 취소"') +
+        renderButton({type:'submit', className:'tower-btn ds-btn ds-btn--primary ds-btn--sm player-edit-submit', label:'변경 사항 저장'}) +
       '</div>' +
     '</header>' +
     tabsBar +
@@ -364,10 +365,10 @@ function directEditForm(player, currentLevel, {origin = player, activeTab = 'bas
 function ideaField(player, key) {
   const label = key === 'job' ? '탑에 오르기 전 생업' : sheetFields.get(key)?.label || basicFields.get(key).label;
   const value = fieldValue(player,key) || '';
-  const choices = ideas[key].map(([caption,text]) => actionButton(caption,'use-idea','','tower-btn secondary',
+  const choices = ideas[key].map(([caption,text]) => actionButton(caption,'use-idea','','tower-btn secondary ds-chip ds-chip--sm',
     'data-field="'+key+'" data-value="'+h(text)+'" aria-pressed="'+(value === text)+'"')).join('');
   return '<div class="creation-idea">'+directField(player,key)+
-    '<div class="creation-options" role="group" aria-label="'+h(label)+' 소재">'+choices+'</div></div>';
+    '<div class="creation-options ds-chip-group" role="group" aria-label="'+h(label)+' 소재">'+choices+'</div></div>';
 }
 
 function openingPreview(player) {
@@ -460,7 +461,7 @@ function createForm(player) {
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
     '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+
     '<p class="builder-feedback" role="status" aria-live="polite" hidden></p>'+
-    '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn',label:'종문성에서 시작'})+'</div></form>';
+    '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn ds-btn ds-btn--primary ds-btn--lg',label:'종문성에서 시작'})+'</div></form>';
 }
 
 export function playerEditor({player={},mode='create',currentLevel,origin,activeTab='basic'}={}) {

@@ -422,6 +422,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover.is-open::ba
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow { gap:4px !important; padding:0 6px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>small,
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>svg { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>.ds-icon { display:none !important; }
 }
 /* 시안 1안 그대로(사용자 결정):
    · 동료 칸의 역할 색 띠(빨강 · 파랑 · 보라 · 초록)를 없앤다. 역할은 이름 옆 글자로 보이고, 자리가 없는 1600px 미만에서는 생략한다.
@@ -463,6 +464,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined :
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-hp>small>span,
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>small,
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>svg,
+  html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rnow>.ds-icon,
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="narrow"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole,
   html[data-skin="field"][data-visual-theme="d3"][data-layout-width="normal"] #game .d3-actions .expedition-action-pad.is-dock .prc-rrole { display:none !important; }
 }

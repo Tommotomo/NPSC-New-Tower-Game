@@ -1,5 +1,5 @@
 // 고양이·강아지 화면. 동물 방 창과 페이지 바깥 동행을 그린다. 그림은 32px 프레임 시트를 CSS로 잘라 쓴다.
-import {escapeHTML as h, actionButton} from './shared.js';
+import {escapeHTML as h, actionButton, dsIcon} from './shared.js';
 import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
 import {listPartyNames} from '../game/party.js';
@@ -705,8 +705,8 @@ function getNestLayout(species,list,spots,rand=Math.random) {
 }
 
 const ROOM_ART = {cat:'nest-room.png',dog:'dog-room.png'};
-// 고른 아이 머리 위 표시: 모서리를 둥글린 세모에 검은 테두리. 색은 테마의 포인트색을 따른다.
-const PICK_MARK = '<span class="cat-nest-pick" aria-hidden="true"><svg viewBox="0 0 16 13" width="16" height="13"><path d="M3 2.5h10a1.2 1.2 0 0 1 1 1.9l-5 6.6a1.2 1.2 0 0 1-2 0l-5-6.6a1.2 1.2 0 0 1 1-1.9z" fill="currentColor" stroke="#1b1f22" stroke-width="1.6" stroke-linejoin="round"/></svg></span>';
+// 고른 아이 머리 위 표시: 모서리를 둥글린 세모. 색은 테마의 포인트색을 따른다.
+const PICK_MARK = `<span class="cat-nest-pick" aria-hidden="true">${dsIcon('caret-down-filled', {size: 'sm'})}</span>`;
 function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
   const list=nestRows(state,rows,nest);
   const word=SPECIES[species].label;
@@ -962,7 +962,7 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
   const visitors=options.filter(option=>RECRUIT.test(actionVerb(option)) && optionSpecies(state,option)===species).length;
   const birthReady=Boolean(family?.breeding && family.breeding.remainingMinutes<=0);
   const duties=Object.values(catDuties(state)).filter(Boolean).length;
-  const subTab=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" id="cat-subtab-${id}" aria-controls="cat-subpanel-${id}" data-act="cat-sub" data-id="${id}" aria-selected="${subKey===id}">${label}${dot ? '<i class="yard-dot" aria-label="알림"></i>' : ''}</button>`;
+  const subTab=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" id="cat-subtab-${id}" aria-controls="cat-subpanel-${id}" tabindex="${subKey===id ? 0 : -1}" data-act="cat-sub" data-id="${id}" aria-selected="${subKey===id}">${label}${dot ? '<i class="ds-badge ds-badge--dot yard-dot" aria-label="알림"></i>' : ''}</button>`;
   const subBody=(id,html)=>`<div class="yard-pet-subbody" role="tabpanel" id="cat-subpanel-${id}" aria-labelledby="cat-subtab-${id}"${subKey===id ? '' : ' hidden'}>${html}</div>`;
   return `<div class="cat-window yard-room" data-species="${species}">
     ${statusStrip(state,species,options,decor)}
@@ -974,7 +974,7 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
       <div class="yard-pet-right">
         ${heroCard(state,pick,options,more,family)}
         <section class="yard-pet-subpanel" aria-label="방문·가족, 방 꾸미기, 뒤뜰·목장 일, 명부">
-          <div class="yard-pet-subtabs" role="tablist" aria-label="멍냥이 방 보조 정보">
+          <div class="yard-pet-subtabs" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="멍냥이 방 보조 정보">
             ${subTab('family','방문 · 가족',Boolean(visitors || birthReady))}
             ${subTab('decor','방 꾸미기 ('+decor.placedCount+'/'+decor.slotCount+')')}
             ${subTab('duties','뒤뜰·목장 일 ('+duties+'/'+Object.keys(CAT_FAMILIES).length+')')}
@@ -1004,14 +1004,14 @@ const PAGE_MODES = [
   {id:'free',label:'앉아서 자유롭게'},
   {id:'roam',label:'다시 돌아다니기'},
 ];
-const PAGE_ICONS = {
-  sleep:'<path d="M3 4h5L3 10h5M9 7h4l-4 5h4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-  groom:'<circle cx="5" cy="5" r="1.6" fill="currentColor"/><circle cx="11" cy="5" r="1.6" fill="currentColor"/><circle cx="3" cy="9" r="1.4" fill="currentColor"/><circle cx="13" cy="9" r="1.4" fill="currentColor"/><path d="M5 13c0-3 6-3 6 0z" fill="currentColor"/>',
-  free:'<circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v3l2 2" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-  roam:'<path d="M2 8h12M10 4l4 4-4 4M6 4L2 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6"/>',
-  home:'<path d="M2 8l6-5 6 5M4 7v6h8V7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 13v-3h2v3" fill="currentColor"/>',
+const PAGE_ICON_NAMES = {
+  sleep: 'zzz',
+  groom: 'paw',
+  free: 'clock',
+  roam: 'arrows-horizontal',
+  home: 'home',
 };
-const pageIcon = id=>`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${PAGE_ICONS[id]}</svg>`;
+const pageIcon = id => dsIcon(PAGE_ICON_NAMES[id] || 'paw', {size: 'sm'});
 
 // 그 자리에 머무는 모드의 자세. free는 앉기·몸단장·졸기를 번갈아 한다.
 function stayPose(c,now) {

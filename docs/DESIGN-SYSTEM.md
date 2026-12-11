@@ -1,0 +1,363 @@
+# NPSC-New-Tower-Game 공식 디자인 시스템 명세서 (DESIGN-SYSTEM)
+
+> **버전**: v1.0 (Foundation + Common Primitives)
+> **적용 범위**: `dist/ui/ds/`, `dist/ui/scene/icons.mjs`, `dist/design-system.html` 및 향후 모든 신규·리팩토링 UI 화면
+> **벤치마크 원칙**: LINE Design System (LDSM — 2단 계층 구조, Anatomy/Variants/Sizes/States 규격, LAICON 광학 아이콘 체계, Fixed vs Scrollable Tabs) + Gmarket Design System (GDS — 3계층 토큰 체계, Button/Chip/Badge/KV 정보 경계, Do/Don't 가이드)
+> **기술 제약**: 순수 HTML / CSS / Vanilla ES Modules (외부 UI 프레임워크 없음). D-3 리뉴얼(`data-visual-theme="d3"`) 최우선 설계 + `original` / `rpg` 격리 호환.
+
+---
+
+## 1. 아키텍처 & 거버넌스 (2-Tier Architecture)
+
+LDSM의 2단 계층 구조를 NPSC 게임 UI에 적용한다.
+
+| 계층 | 구성 요소 | 파일 위치 | 거버넌스 규칙 |
+|---|---|---|---|
+| **Tier 1 · Foundation** | 3계층 디자인 토큰(Color, Typography, Spacing, Radius, Elevation, Z-Index) · 아이콘 규격(System / Sigil / Artwork) | `dist/ui/ds/tokens.css`, `dist/ui/scene/icons.mjs` | 모든 기능 CSS와 컴포넌트는 **시맨틱 토큰만 참조**. 임의 hex/rgba 하드코딩 금지 |
+| **Tier 2A · Common Primitives** | `ds-tabs`, `ds-btn`, `ds-btn-group`, `ds-badge`, `ds-chip`, `ds-kv`, `ds-metric`, `ds-card`, `ds-list-row`, `ds-modal`, `ds-field`, `ds-icon`, `ds-thumb`, `ds-empty`, `ds-skeleton` | `dist/ui/ds/components.css`, `dist/ui/ds/primitives.js` | 전역에서 동일한 높이·색·상태·키보드 계약을 강제. 기능별 덮어쓰기(`!important` 등) 금지 |
+| **Tier 2B · Domain Extensions** | 장면 포스터, 전투 인카운터 바, 등반자 수첩, 마당 디오라마, 길드 신문, 6각 레이더 차트 등 게임 고유 위젯 | `dist/ui/*.css`, `dist/ui/*.js` | 내부 버튼·탭·배지·칩·입력창·수치는 **반드시 Tier 2A 프리미티브를 조립**해서 구성 |
+
+### CSS Cascade 계층 전략
+`dist/ui/ds/tokens.css`와 `dist/ui/ds/components.css`는 CSS Cascade Layers를 선언해 우선순위 충돌과 `!important` 남용을 원천 차단한다.
+
+```css
+@layer ds-tokens, ds-base, ds-components, feature;
+```
+
+- `ds-tokens`: 원시/시맨틱/컴포넌트 토큰 선언 (`tokens.css`)
+- `ds-base`: `.ds-*` 공통 리셋 및 접근성 포커스/모션 기반
+- `ds-components`: 모든 `.ds-*` 컴포넌트 스타일 (`components.css`)
+- 기존 레거시 CSS(레이어 미지정)는 기존 게임 화면을 건드리지 않으면서, `.ds-*` 클래스를 적용한 신규/리팩토링 영역은 컴포넌트 토큰으로 일관 동작한다.
+
+---
+
+## 2. Foundation · 3계층 디자인 토큰 (Color, Type, Space, Radius, Elevation)
+
+GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
+
+### 2-1. Color Tokens
+
+#### Tier 1: Primitive Palette (`--ds-p-*`)
+원시 색상 값은 `dist/ui/ds/tokens.css`의 `:root` 내부에만 존재하며, 컴포넌트 CSS나 기능 CSS에서 직접 참조하지 않는다.
+- **Parchment Neutrals**: `--ds-p-parchment-50` (`#F3ECDC`), `--ds-p-parchment-100` (`#E9DFC8`), `--ds-p-parchment-200` (`#E2D7BE`), `--ds-p-parchment-300` (`#CBBFA6`), `--ds-p-parchment-400` (`#B5A78E`), `--ds-p-ink-900` (`#241C17`), `--ds-p-ink-700` (`#4C4032`), `--ds-p-ink-500` (`#615443`)
+- **Status Spectrum (Dark / Parchment 쌍)**:
+  - Success: `#8CC08A` (dark) / `#2B6A37` (parchment)
+  - Warning: `#E5B567` (dark) / `#87570B` (parchment)
+  - Danger: `#EB7A72` (dark) / `#A32D2A` (parchment)
+  - Info: `#7FC2DE` (dark) / `#1B5E82` (parchment)
+- **Domain Vitals & Currency**:
+  - HP `#8CC08A` / `#2B6A37`, MP `#7FB6C9` / `#1B5E82`, Stamina `#E2B86B` / `#87570B`
+  - Gold `#F0BC5E` / `#8A5707`, Silver `#CBD4DC` / `#4E5A65`, Copper `#D98D5F` / `#8A4519`
+- **Rarity Spectrum (5단계 고정)**:
+  - Common (`일반`): `#C9BBA5` / `#4C4032`
+  - Uncommon (`고급`): `#7CC48A` / `#246636`
+  - Rare (`희귀`): `#73B8EC` / `#1B5A8C`
+  - Epic (`영웅`): `#B894F6` / `#5B359E`
+  - Legendary (`전설`): `#F0BC5E` / `#8A5707`
+
+#### Tier 2: Semantic Tokens (`--ds-*`)
+모든 UI 표면은 **다크 크롬(`data-surface="dark"`, 기본값)** 또는 **양피지 본문(`data-surface="parchment"`)** 중 하나에 속한다. 컨테이너에 `data-surface="parchment"`만 선언하면 하위 모든 `.ds-*` 컴포넌트의 텍스트·테두리·포인트·상태·레어리티 색상이 WCAG AA(≥ 4.5:1) 기준으로 자동 전환된다.
+
+| 역할 그룹 | 시맨틱 토큰 | 다크 크롬 (`data-surface="dark"`, D-3) | 양피지 표면 (`data-surface="parchment"`) |
+|---|---|---|---|
+| **Surface** | `--ds-bg-canvas` | `var(--d3-g0)` | `var(--ds-p-parchment-100)` (`#E9DFC8`) |
+| | `--ds-bg-surface` | `var(--d3-g1)` | `var(--ds-p-parchment-100)` (`#E9DFC8`) |
+| | `--ds-bg-elevated` | `var(--d3-g2)` | `var(--ds-p-parchment-200)` (`#E2D7BE`) |
+| | `--ds-bg-deep` | `var(--d3-deep)` | `var(--ds-p-parchment-50)` (`#F3ECDC`) |
+| | `--ds-bg-parchment` | `var(--d3-pp)` | `var(--ds-p-parchment-100)` |
+| **Ink** | `--ds-ink-primary` | `var(--d3-t1)` (~13:1) | `var(--ds-p-ink-900)` (12.65:1) |
+| | `--ds-ink-secondary` | `var(--d3-t2)` (~8.4:1) | `var(--ds-p-ink-700)` (7.60:1) |
+| | `--ds-ink-muted` | `var(--d3-t3)` (~5.5:1) | `var(--ds-p-ink-500)` (5.55:1) |
+| | `--ds-ink-on-accent` | `var(--d3-on-em)` | `var(--d3-on-em)` (단, 양피지 버튼에도 동일 대비 보장) |
+| | `--ds-ink-on-parchment` | `var(--ds-p-ink-900)` | `var(--ds-p-ink-900)` |
+| **Border** | `--ds-border-subtle` | `var(--d3-ls)` | `var(--ds-p-parchment-300)` |
+| | `--ds-border-default` | `color-mix(in srgb, var(--d3-ln) 72%, var(--d3-ls))` | `var(--ds-p-parchment-400)` |
+| | `--ds-border-strong` | `var(--d3-ln)` | `color-mix(in srgb, var(--ds-p-ink-700) 58%, var(--ds-p-parchment-400))` |
+| | `--ds-border-accent` | `rgba(var(--d3-em-rgb), .65)` | `color-mix(in srgb, var(--ds-accent-ink) 68%, transparent)` |
+| **Accent** | `--ds-accent-default` | `var(--d3-em)` | `var(--ds-accent-on-parchment)` |
+| | `--ds-accent-solid` | `var(--d3-em)` (`crimson`은 `#C93B50`로 AA 4.74:1 보정) | `var(--ds-accent-on-parchment)` |
+| | `--ds-accent-hover` | `var(--d3-em-hi)` | `color-mix(in srgb, var(--ds-accent-on-parchment) 84%, var(--ds-p-ink-900))` |
+| | `--ds-accent-soft` | `rgba(var(--d3-em-rgb), .14)` | `color-mix(in srgb, var(--ds-accent-on-parchment) 13%, transparent)` |
+| | `--ds-accent-ink` | `var(--d3-em)` (4.80~10.15:1) | `color-mix(in srgb, var(--d3-em-ink) 78%, var(--ds-p-ink-900))` (5.02~7.94:1) |
+| **Status** | `--ds-status-{success,warning,danger,info}` | Dark spectrum (6.03~8.88:1) | Parchment spectrum (4.67~5.35:1) |
+| | `--ds-status-*-soft` / `*-border` | `color-mix(..., 14% / 48%, transparent)` | `color-mix(..., 13% / 44%, transparent)` |
+| **Vitals** | `--ds-vital-{hp,mp,stamina}` | `#8CC08A` / `#7FB6C9` / `#E2B86B` | `#2B6A37` / `#1B5E82` / `#87570B` |
+| **Currency** | `--ds-currency-{gold,silver,copper}` | `#F0BC5E` / `#CBD4DC` / `#D98D5F` | `#8A5707` / `#4E5A65` / `#8A4519` |
+| **Rarity** | `--ds-rarity-{common,uncommon,rare,epic,legendary}` | Dark 5단계 (6.86~9.62:1) | Parchment 5단계 (4.60~7.60:1) |
+
+#### 7종 포인트 컬러 × 이중 표면(다크/양피지) WCAG AA 매핑표
+
+| 포인트 테마 (`data-accent-theme`) | 한국어 명칭 | 다크 캔버스 (`--d3-g0`) | 다크 표면 (`--d3-g1`) | 다크 포인트 (`--ds-accent-default`) | 다크 대비 (`em / g1`) | 버튼 전경 (`--ds-ink-on-accent`) | 버튼 대비 (`on / solid`) | 양피지 잉크 (`--ds-accent-on-parchment`) | 양피지 대비 (`ink / #E9DFC8`) |
+|---|---|---|---|---|---|---|---|---|---|
+| `ember` (기본) | 노을 주황 | `#1B1512` | `#241C17` | `#FF6E20` | **5.99:1** (AA) | `#1B1512` | **6.45:1** (AA) | `mix(#96400A, 78%)` ≈ `#7D380D` | **6.49:1** (AA) |
+| `sky` | 구름 하늘 | `#141619` | `#1A1D21` | `#74D4FF` | **10.15:1** (AAA) | `#101B24` | **10.47:1** (AAA) | `mix(#1874A8, 78%)` ≈ `#1B6188` | **5.09:1** (AA) |
+| `jade` | 숲이끼 비취 | `#141917` | `#1A211F` | `#3CC49A` | **7.46:1** (AAA) | `#0F1E19` | **7.83:1** (AAA) | `mix(#14664D, 78%)` ≈ `#185641` | **6.48:1** (AA) |
+| `crimson` | 연지 다홍 | `#191415` | `#211A1B` | `#E85468` (Solid `#C93B50`) | **4.80:1** (AA) | `#FFF8F6` | **4.74:1** (AA) | `mix(#942336, 78%)` ≈ `#7B212F` | **7.55:1** (AAA) |
+| `violet` | 별빛 제비꽃 | `#161419` | `#1D1A21` | `#A67BF5` | **5.54:1** (AA) | `#161124` | **5.94:1** (AA) | `mix(#59329C, 78%)` ≈ `#4D2D7F` | **7.94:1** (AAA) |
+| `gold` | 꿀빛 노랑 | `#191714` | `#211F1A` | `#F7B832` | **9.30:1** (AAA) | `#1B1512` | **10.20:1** (AAA) | `mix(#9A6204, 78%)` ≈ `#805308` | **5.02:1** (AA) |
+| `custom` | 직접 고르기 | 동적 HSL (`accent-custom.js`) | 동적 HSL | 동적 `L∈[0.50,0.74]` | **≥ 4.5:1** | 휘도 분기(`>0.32` 암색) | **≥ 4.5:1** | `mix(--d3-em-ink, 78%)` | **≥ 5.0:1** (AA) |
+
+> **Original / RPG 테마 격리**: `html[data-visual-theme="original"]` 및 `html[data-visual-theme="rpg"]`에서는 `--ds-*` 시맨틱 토큰이 기존의 `--bg-canvas`, `--bg-panel`, `--ink-primary`, `--point`, `--border-strong` 변수를 자동 매핑하므로 기존 테마 화면을 손상시키지 않는다.
+
+#### Tier 3: Component Tokens
+컴포넌트 내부 치수·상태는 전용 변수로만 제어한다:
+- `--ds-btn-h-{xs,sm,md,lg}`, `--ds-btn-px-{xs,sm,md,lg}`, `--ds-btn-radius`
+- `--ds-tab-h-{primary,panel,segmented}`, `--ds-tab-indicator-h: 2px`
+- `--ds-badge-h-{sm,md}`, `--ds-chip-h-{sm,md}`
+- `--ds-field-h-{sm,md,lg}`, `--ds-modal-max-w-{sm,md,lg}`
+
+---
+
+### 2-2. Typography Scale
+
+**허용 폰트 패밀리** (`tests/typeface.mjs` 규칙 준수 — 기기 기본 고딕 `Inter`/`Arial`/`Pretendard`/`Malgun Gothic`/`system-ui` 선언 금지):
+- `--ds-font-ui`: `"Paperlogy", "페이퍼로지", sans-serif` (모든 UI 컨트롤·본문·라벨)
+- `--ds-font-display`: `"Eulyoo1945", "Noto Serif KR", "Gowun Batang", serif` (장소 제목·패널 제목·서사 강조)
+- `--ds-font-numeric`: `"Playfair Display", "Eulyoo1945", "Noto Serif KR", serif` (대형 층수·연번·강조 세리프 숫자)
+- `--ds-font-code`: `ui-monospace, monospace` (디자인 가이드 스니펫·토큰명 전용, 게임 화면 비사용)
+
+| 역할 (Token) | 폰트 패밀리 | 크기 (`font-size`) | 굵기 (`weight`) | 행간 (`line-height`) | 자간 (`letter-spacing`) | 용도 |
+|---|---|---|---|---|---|---|
+| **Display** (`--ds-text-display`) | `--ds-font-display` | `32px` (장소 포스터 확장 `56px`) | `600` | `1.2` | `-0.02em` | 페이지 히어로, 장소명 포스터 |
+| **Page Title** (`--ds-text-page`) | `--ds-font-display` | `24px` | `600` | `1.3` | `-0.015em` | 가이드 대제목, 전체 화면 헤더 |
+| **Panel Title** (`--ds-text-panel`) | `--ds-font-display` | `18px` | `600` | `1.35` | `0` | 모달·드로어·수첩 상단 제목 |
+| **Section Title** (`--ds-text-section`) | `--ds-font-ui` | `14px` | `700` | `1.4` | `0` | 패널 내부 구획 제목, 카드 헤더 |
+| **Body** (`--ds-text-body`) | `--ds-font-ui` | `13px` (서사 본문은 `--scene-font-size`, 기본 `15px`) | `400` | `1.6` | `0` | 설명 텍스트, 다이얼로그 본문 |
+| **UI Label** (`--ds-text-label`) | `--ds-font-ui` | `12px` | `600` | `1.35` | `0.01em` | 버튼, 탭, 칩, 폼 라벨 |
+| **Meta** (`--ds-text-meta`) | `--ds-font-ui` | `11px` | `500` | `1.4` | `0.02em` | 보조 설명, 날짜·시간, 배지, 카운터 |
+| **Numeric** (`--ds-text-numeric-*`) | UI 수치 `--ds-font-ui` / 대형 장식 `--ds-font-numeric` | `12px` / `16px` / `24px` | `600` (세리프 `500`) | `1.1` | `0` | **모든 변동 수치(재화, HP/MP, 스탯, 카운트, 타이머)에 `font-variant-numeric: tabular-nums` 강제** |
+
+---
+
+### 2-3. Spacing, Radius & Elevation
+
+#### Spacing Scale (`4px` 기반)
+| 토큰 | 값 | 주요 용도 |
+|---|---|---|
+| `--ds-space-1` | `4px` | 아이콘-텍스트 최소 간격, 배지 내부 패딩 |
+| `--ds-space-2` | `8px` | **인접 버튼 그룹 기본 간격**, 칩 간격, 폼 라벨-필드 간격 |
+| `--ds-space-3` | `12px` | 카드/행 내부 기본 패딩, 섹션 소단위 간격 |
+| `--ds-space-4` | `16px` | 패널 본문 패딩, 카드 그리드 간격 |
+| `--ds-space-5` | `20px` | 모달 헤더·푸터 좌우 패딩, 양피지 인스펙터 패딩 |
+| `--ds-space-6` | `24px` | 섹션 간 간격, 탭바 항목 간격(L1) |
+| `--ds-space-7` | `28px` | 3단 레이아웃 컬럼 간격 |
+| `--ds-space-8` | `32px` | 페이지 최상위 좌우 여백, 대섹션 분리 |
+
+#### Radius Scale
+D-3 리뉴얼의 시각 언어는 **정교한 직각(`0px`) 크롬**이다. 둥근 모서리의 임의 혼용(예: `.kit-tab-count`의 `999px` vs `.notice-trigger-badge`의 `0px`)을 금지한다.
+- `--ds-radius-none`: `0px` — **D-3 기본값** (버튼, 탭, 입력창, 카드, 모달, 사각 배지, 필터 칩)
+- `--ds-radius-xs`: `2px` — 미세 완화가 필요한 프로그레스 트랙 등 예외
+- `--ds-radius-sm`: `4px` — Original/RPG 호환 보조 컨트롤
+- `--ds-radius-md`: `8px` — 툴팁/플로팅 카드(Original)
+- `--ds-radius-lg`: `12px` — 대형 패널(Original)
+- `--ds-radius-pill`: `999px` — **오직 `ds-badge--dot`(알림 점) 및 원형 초상화 옵션(`.ds-thumb--circle`)에만 허용**
+
+#### Borders, Elevation & Z-Index
+- **테두리**: `1px solid` (`--ds-border-subtle` 구획선, `--ds-border-default` 카드/입력, `--ds-border-strong` 상호작용 컨트롤), `2px solid` (활성 탭 언더라인, 강조 좌측 스트라이프, 포커스 링).
+- **그림자**: `--ds-shadow-sm` (`0 2px 8px rgba(0,0,0,.22)`), `--ds-shadow-md` (`0 10px 28px rgba(0,0,0,.38)`), `--ds-shadow-lg` (`0 20px 52px rgba(0,0,0,.55)`).
+- **Z-Index 레이어**:
+  - `--ds-z-base: 0` · `--ds-z-sticky: 100` · `--ds-z-topbar: 200` · `--ds-z-dropdown: 400` · `--ds-z-drawer: 600` · `--ds-z-modal: 800` · `--ds-z-popover: 1000` · `--ds-z-toast: 1200` · `--ds-z-tooltip: 1400`.
+
+---
+
+## 3. Iconography 규격 (LAICON 방식 — 3분류 엄격 분리)
+
+LINE의 LAICON 원칙에 따라 모든 그래픽 심볼을 **3개 계층으로 엄격 분리**하고, 서로의 위치와 크기를 침범하지 않는다.
+
+### 분류 ① · System UI Icon (`dsIcon(name, {size})`)
+- **원천**: `dist/ui/scene/icons.mjs` 단일 레지스트리 (Tabler Icons 규격, MIT).
+- **광학 그리드**: `viewBox="0 0 24 24"`, 외곽 광학 패딩 **`2px`** (실제 그려지는 Live Area `20×20`, 키라인: 원 지름 `18px`, 정사각형 `16×16`, 가로/세로 직사각형 `18×14`).
+- **선 굵기 및 끝처리**:
+  - 단일 토큰 **`--ds-icon-stroke: 1.75`** (`stroke-linecap="round"`, `stroke-linejoin="round"`).
+  - 비례 스케일 기준: `24×24` viewBox 기준 `1.75`를 유지하여 `14px~24px`에서 자연스럽게 광학 비례(약 `1.02px~1.75px` 물리 선폭)되도록 하고, `vector-effect="non-scaling-stroke"`는 작은 `14px` 아이콘에서 선이 뭉개지므로 사용하지 않는다.
+- **5단계 고정 크기 스케일**:
+  - `xs`: `14px` (배지, 메타 라벨, `xs`/`sm` 버튼, 인라인 보조)
+  - `sm`: `16px` (**기본값** — `md` 버튼, 탭, 칩, 리스트 행)
+  - `md`: `18px` (상단 바, 입력창 선행 아이콘, `lg` 버튼 보조)
+  - `lg`: `20px` (`lg` 버튼 주 아이콘, 패널 헤더 액션)
+  - `xl`: `24px` (빈 상태 일러스트 보조, 피처 카드 아이콘)
+- **Outline vs Solid 규칙**:
+  - **기본은 100% Outline** (`fill="none"`, `stroke="currentColor"`).
+  - **Solid 예외 허용 목록 (총 9종만 허용)**: 미디어 조작(`play`, `pause`, `next`, `prev`, `stop`), 활성 토글 상태(`star-filled`, `heart-filled`), 방향/위치 지시(`location-filled`, `caret-down-filled`). 이 목록 외 Solid 아이콘 추가 금지.
+  - Solid 아이콘은 `fill="currentColor" stroke="none"`으로 통일해 이중 스트로크 비대화를 방지한다.
+
+### 분류 ② · D-3 Geometric Sigil (`sigil(name)`)
+- **원천**: `dist/ui/shared.js`의 `sigil()` (`SIGIL_MARKS` 21종).
+- **광학 그리드**: `viewBox="0 0 32 32"`, `stroke-width="1.25"`, `stroke-linecap="round"`, `stroke-linejoin="round"`.
+- **외곽 프레임 의미 고정**:
+  - 마름모(`d`) = 전투 (`attack`, `guard`, `role`, `arcane`)
+  - 원(`o`) = 탐색·이동·휴식 (`clue`, `search`, `move`, `gather`, `rest`)
+  - 네모(`q`) = 교류·동행 (`talk`, `ally`, `retreat`)
+  - 육각형(`h`) = 등반자 메뉴·시스템 (`stat`, `quest`, `job`, `gear`, `bag`, `mail`, `bell`, `guild`, `home`)
+- **사용 가능 위치**: **장면 선택지 카드 · 팝업 헤더(`popupHead`) · D-3 좌측 메뉴 레일** 3곳으로만 한정. 일반 버튼·탭·배지·입력창에 System UI Icon 대신 혼용 금지.
+- **크기 고정**: `sm: 20px` (팝업 헤더), `md: 24px` (메뉴 레일), `lg: 32px` (장면 선택지/피처).
+
+### 분류 ③ · Domain Artwork / Sprites (`.ds-thumb`)
+- **대상**: 아이템·장비 아이콘(`assets/icon-db`, `assets/equipment`), 인물 초상화(`assets/portraits*`), 반려동물·가축·마당 스프라이트(`assets/animals`, `cats`, `ranch`, `yard`), 브랜드 마크(`brand-mark.js`), 길드 도장/우편 소인 등.
+- **표준 프레임 크기 (`.ds-thumb`, 항상 `aspect-ratio: 1 / 1`)**:
+  - `xs`: `24px` (인라인 인물 참조, 재화 옆 소형 썸네일)
+  - `sm`: `32px` (목록 행, 반려동물 2× 픽셀 아이콘)
+  - `md`: `44px` (장비 슬롯, 상점 타일, 동행자 카드)
+  - `lg`: `64px` (프로필 헤더, 인스펙터 상세)
+  - `xl`: `96px` (캐릭터 시트 대표 초상화)
+- **맞춤 규칙**:
+  - 초상화(`.ds-thumb--portrait`): `object-fit: cover; object-position: 50% 18%` (얼굴 상단 보존).
+  - 아이템(`.ds-thumb--item`): `object-fit: contain; padding: 3px`.
+  - 픽셀아트 스프라이트(`.ds-thumb--pixel`): `image-rendering: pixelated; image-rendering: crisp-edges;` 및 **원본 `16px`의 정수배(`16 / 32 / 48 / 64px`) 강제** (`tests/typeface.mjs` 규칙 연동).
+
+### 금지 규칙 (Hard Governance)
+- **인라인 `<svg>` 직접 작성 금지**: 기능 JS/HTML에서 UI 아이콘용 `<svg>`를 하드코딩하지 않는다. 필요한 아이콘은 반드시 `dist/ui/scene/icons.mjs`에 Tabler `24×24` 규격으로 등록한 뒤 `dsIcon(name, {size})`로만 렌더링한다.
+- **OS 이모지 UI 삽입 금지**: `🔒`, `📍`, `⚖`, `♥`, `★`, `✓`, `✕` 등을 버튼·배지·상태 라벨에 직접 쓰지 않고 `dsIcon()` 또는 `dsBadge()`로 대체한다 (`✦`는 D-3 섹션 키커 장식용으로만 허용).
+
+---
+
+## 4. 핵심 컴포넌트 계약 (Anatomy · Variants · Sizes · States · Do/Don't)
+
+모든 인터랙티브 컴포넌트는 6가지 표준 상태(`Default`, `Hover`, `Active`, `Focus-visible`, `Selected/Pressed`, `Disabled`)를 명시적으로 지원하며, 키보드 포커스는 `2px solid var(--ds-accent-default); outline-offset: 2px;`를 통일 사용한다.
+
+---
+
+### 4-1. Tabs (`.ds-tabs`) — 역할별 3계층 통일 계약
+
+**핵심 원칙**: 사이트 전역에서 탭은 **정확히 3개 계층만 허용**하며, 같은 계층은 어느 화면(수첩·현장 도구·길드·뒤뜰·설정·도감·허브)에 있더라도 **100% 동일한 높이·표면·활성 인디케이터 색상**을 사용한다.
+
+#### Anatomy (구성 슬롯)
+```
+[ .ds-tabs (role="tablist") ]
+  └─ [ .ds-tab (role="tab", aria-selected, tabindex) ]
+       ├─ [ .ds-tab__icon (선택, 16px) ]
+       ├─ [ .ds-tab__label (필수, 1줄 유지) ]
+       └─ [ .ds-tab__badge (선택, ds-badge--count 또는 ds-badge--dot) ]
+```
+
+#### 3계층 Variants & Size Scale
+| 계층 클래스 | 용도 | 고정 높이 | 레이아웃 정책 (`data-layout`) | 비활성 색 | 활성 스타일 (전역 통일) |
+|---|---|---|---|---|---|
+| **`.ds-tabs--primary`** (L1) | 전역·최상위 화면 영역 전환 (등반자 수첩 L1, 뒤뜰 최상위 등) | **`48px`** | `scrollable` (5개 이상 기본) 또는 `fixed` (2~4개) | `--ds-ink-muted` | 텍스트 `--ds-ink-primary` (`700`) + 하단 `2px` **`--ds-accent-default`** 언더라인 |
+| **`.ds-tabs--panel`** (L2) | 모달·드로어·수첩 내부 섹션 전환 (의뢰/상점/가방, 설정, 도감, 길드, 편지 보관함, 허브 팝업) | **`40px`** | **2~4개: `data-layout="fixed"` (`repeat(N, minmax(0, 1fr))` 균등 폭)** / **5개 이상: `data-layout="scrollable"` (`flex` 가로 스크롤)** | `--ds-ink-secondary` | 텍스트 **`--ds-accent-ink`** (`700`) + 하단 `2px` **`--ds-accent-default`** 언더라인 + 미세 배경 `--ds-accent-soft` |
+| **`.ds-tabs--segmented`** (L3) | 좁은 영역의 뷰 모드 전환 (지도/목록, 수리/분해, 서술/대사) | **`32px`** | `fixed` (2~4개, `1fr` 균등 폭, 컨테이너 `2px` 패딩 + `1px` 외곽선) | `--ds-ink-secondary` | 배경 **`--ds-accent-solid`** + 텍스트 **`--ds-ink-on-accent`** (`700`) (높은 대비의 스위치 형태) |
+
+#### Interactive States & Keyboard Contract
+- **States**: `Default` → `Hover` (텍스트 `--ds-ink-primary`, 미세 호버 표면) → `Active` (배경 미세 진해짐) → `Focus-visible` (`outline: 2px solid var(--ds-accent-default); outline-offset: -2px`) → `Selected` (`aria-selected="true"`) → `Disabled` (`opacity: 0.42; cursor: not-allowed`).
+- **Keyboard**: `dsTabsKeydown` (및 확장된 `tabsKeydown`)이 `.ds-tabs[role="tablist"]`와 `.scene-tabs[role="tablist"]` 모두 지원.
+  - `ArrowRight` / `ArrowLeft`: 활성 가능 탭 순환 이동 (비활성 탭 자동 건너뜀)
+  - `Home` / `End`: 첫 번째 / 마지막 탭 이동
+  - `aria-controls` / `id` / `tabindex="0|-1"` 로빙 탭인덱스 자동 관리.
+
+#### Do / Don't
+- **Do**: 2~4개 패널 탭은 `ds-tabs--panel` + `data-layout="fixed"`로 균등 폭을 쓰고, 5개 이상이면 `data-layout="scrollable"`로 한 줄 스크롤 처리한다.
+- **Don't**: 같은 L2 패널 탭인데 한 화면은 박스 테두리, 다른 화면은 밑줄, 다른 화면은 캡슐로 색과 모양을 바꾸지 않는다.
+- **Don't**: 목록 필터(다중 선택/조건 좁히기)에 `role="tablist"`를 쓰지 않는다 → 반드시 `ds-chip` 그룹을 사용한다.
+
+---
+
+### 4-2. Buttons & Button Groups (`.ds-btn`, `.ds-btn-group`)
+
+#### Anatomy
+```
+[ button.ds-btn.ds-btn--{variant}.ds-btn--{size} ]
+  ├─ [ .ds-btn__icon (선택, 크기 자동 매칭) ]
+  └─ [ .ds-btn__label (텍스트, 1줄 기본 / 긴 문구는 그룹 내 동일 높이 유지) ]
+```
+
+#### Variants (5종)
+| Variant | 용도 | 배경 | 테두리 | 텍스트 | 화면당 권장 수 |
+|---|---|---|---|---|---|
+| **`primary`** | 핵심 주 행동 (확인, 구매, 저장, 전송, 휴식 실행) | `--ds-accent-solid` | `--ds-accent-solid` | `--ds-ink-on-accent` | **화면·모달당 1개** |
+| **`secondary`** | 보조 행동 (취소, 닫기, 모두 팔기, 비교 액션) | `--ds-bg-elevated` | `--ds-border-strong` | `--ds-ink-primary` | 제한 없음 |
+| **`ghost`** | 낮은 강조 툴바·인라인 액션 (상세 보기, 초기화, 보조 링크형) | `transparent` | `transparent` (호버 시 `--ds-border-default`) | `--ds-ink-secondary` | 툴바/보조 |
+| **`danger`** | 파괴적·되돌릴 수 없는 행동 (삭제, 거처 해지, 포기, 로그아웃) | `--ds-status-danger-soft` (호버 시 `--ds-status-danger` 채움) | `--ds-status-danger-border` | `--ds-status-danger` (호버 시 반전) | 필요 시 1개 |
+| **`icon`** | 정사각형 아이콘 전용 버튼 (닫기 ×, 설정, 음소거, 확대) | `transparent` 또는 `--ds-bg-elevated` | `--ds-border-default` | `--ds-ink-secondary` | 반드시 `aria-label` 필수 |
+
+> **D-3 모따기 규칙**: 주 버튼의 우상단 모따기(`clip-path`)는 단독 대형 히어로 CTA가 아닌 **인접 버튼 그룹(`.ds-btn-group`) 내부에서는 금지**하여 좌우 버튼 외곽선과 시각적 무게가 완벽히 대칭을 이루도록 한다.
+
+#### Fixed Height Scale (4단계 — 텍스트/아이콘 유무 무관 고정)
+| Size | 고정 높이 (`height`) | 좌우 패딩 (`padding-inline`) | 글꼴 크기 | 매칭 아이콘 크기 | `icon` 정사각 크기 | 최소 폭 (`min-width`) |
+|---|---|---|---|---|---|---|
+| **`lg`** | **`44px`** | `20px` | `14px` (`700`) | `lg` (`20px`) | `44 × 44px` | `96px` |
+| **`md`** (기본) | **`36px`** | `14px` | `13px` (`600`) | `sm` (`16px`) | `36 × 36px` | `76px` |
+| **`sm`** | **`30px`** | `10px` | `12px` (`600`) | `xs` (`14px`) | `30 × 30px` | `60px` |
+| **`xs`** | **`24px`** | `8px` | `11px` (`600`) | `xs` (`14px`) | `24 × 24px` | `44px` |
+
+#### Adjacent Button Pairing Contract (`.ds-btn-group`)
+인접 버튼의 크기·높이·정렬 불일치를 근절하기 위해 아래 4개 규칙을 **예외 없이 강제**한다.
+
+1. **동일 `size` 강제**: 같은 `.ds-btn-group` 안의 모든 버튼은 **반드시 동일한 `size` 클래스**(`md`면 전부 `md`, `sm`이면 전부 `sm`)를 사용한다.
+2. **폭 배분 정책은 정확히 3종만 허용**:
+   - `data-layout="equal"`: 2개 이상 동일 중요도 또는 확인/취소 쌍 → `display: grid; grid-template-columns: repeat(var(--ds-btn-cols, 2), minmax(0, 1fr)); gap: var(--ds-space-2);`로 **좌우 폭 100% 일치**.
+   - `data-layout="primary-wide"`: 보조(1) + 주 행동(2)의 비대칭이 의도된 경우에만 명시적 비율 `grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);` 적용.
+   - `data-layout="hug"`: 툴바·인라인 액션 → `display: inline-flex; align-items: center; gap: var(--ds-space-2);` + 그룹 내 모든 버튼에 동일한 `height`, `min-width`, `padding-inline` 강제.
+3. **모달·다이얼로그 하단 배치 순서 고정**:
+   - **왼쪽: 취소 / 보조 (`secondary`)** · **오른쪽: 확인 / 실행 (`primary` 또는 `danger`)**.
+   - 3개 이상일 경우 파괴적 보조 액션은 좌측 끝(`margin-inline-end: auto`)으로 분리하고, 우측에 `[취소][확인]` 쌍을 고정한다.
+4. **대비 강제**: `primary` 버튼 텍스트는 `#fff` 하드코딩 금지, 반드시 `var(--ds-ink-on-accent)` 사용.
+
+#### Do / Don't
+- **Do**: 확인/취소 모달 푸터에 `dsButtonGroup({layout:'equal', size:'md', buttons:[{label:'취소', variant:'secondary'}, {label:'거처에서 쉬기', variant:'primary'}]})`를 사용해 좌우 높이와 폭을 일치시킨다.
+- **Don't**: 같은 행에 `sm(30px)` 버튼과 `md(36px)` 버튼을 나란히 두거나, `취소`(54px)와 `긴 확인 문구`(180px)를 `flex-end`로 방치하지 않는다.
+- **Don't**: 길드 경로 마감처럼 주 버튼을 왼쪽, 포기 버튼을 오른쪽에 뒤집어 놓지 않는다.
+
+---
+
+### 4-3. 정보 표현 컴포넌트 경계 & 1:1 게임 도메인 매트릭스
+
+GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미티브의 경계를 칼같이 분리한다.
+
+| 프리미티브 | 클릭 가능? | ARIA / 태그 | 역할 | 크기 / 형태 규격 |
+|---|---|---|---|---|
+| **`.ds-badge`** | ❌ **불가** | `<span>` | 상태, 등급(레어리티), 미확인 카운트, 알림 닷 | `dot`(6px 원형), `count`(높이 18px, `tabular-nums`, 직각), `status`(높이 20px, 4색 시맨틱), `rarity`(높이 20px, 5단계 고정색) |
+| **`.ds-chip`** | ✅ **가능** | `<button aria-pressed>` | 목록 필터, 카테고리 선택, 조건 토글 | 높이 `md: 30px` / `sm: 26px`, `1px` 테두리, 비선택(`--ds-bg-deep` + `--ds-ink-secondary`) vs 선택(`--ds-accent-soft` + `--ds-border-accent` + `--ds-accent-ink` + 하단 2px 강조) |
+| **`.ds-kv` / `.ds-metric`** | ❌ **불가** | `<dl>` / `<div>` | 구조화된 키-값 쌍(능력치, 비용, 소요 시간), 프로그레스 바(HP/MP/호감도) | 라벨(`--ds-ink-muted`, 11~12px) + 값(`--ds-ink-primary`, 13~14px `tabular-nums`). **불필요한 캡슐/테두리 남발 금지** |
+| **`.ds-thumb`** | 컨테이너에 위임 | `<span>` + `<img>` | 시각 식별이 핵심인 도메인 개체 (초상화, 아이템, 반려동물) | 정사각 5단계 (`xs:24 / sm:32 / md:44 / lg:64 / xl:96px`) |
+
+#### 게임 도메인 정보 1:1 고정 매핑표 (캡슐/이미지/텍스트 혼재 종식)
+
+| 게임 도메인 정보 | 공식 표준 컴포넌트 | 구체적 렌더링 규칙 | 금지 표현 (Don't) |
+|---|---|---|---|
+| **1. 보유 재화 (금화·은화·동화)** | **`.ds-currency`** (`renderMoney` 규격 통합) | `16px` 코인 심볼(또는 `dsIcon('coins', {size:'sm'})`) + `tabular-nums` 수치 + 단위색(`--ds-currency-{gold,silver,copper}`). 할인 시 원가는 `<del>` muted + 할인율 `ds-badge--status[data-tone="success"]` | ❌ 캡슐/배지로 감싸기, ❌ 화면마다 코인 이미지와 `N닢` 평문 혼용 |
+| **2. HP / MP / 스태미나** | **`.ds-metric`** (프로그레스 바 + 수치) | 1줄 헤더(라벨 + `현재/최대` `tabular-nums`) + 고정 높이 `6px` 트랙(`--ds-vital-{hp,mp,stamina}`). 위험 임계치(`≤25%`)는 `--ds-status-danger` 전환 | ❌ 바 없이 캡슐 숫자만 나열, ❌ 임의 색상 하드코딩 |
+| **3. 기본 능력치 (근력·민첩·지능·체력·지혜·행운)** | **`.ds-kv`** 그리드 (`2열` 또는 `3열`) | 라벨(`--ds-ink-muted`, 12px 한글 고정) + 수치(`--ds-ink-primary`, 15px `600` `tabular-nums`). 투자 가능 시 우측 `ds-btn--icon ds-btn--xs` `+` 결합 | ❌ 각 스탯을 알약/칩으로 감싸기, ❌ D-3에서 `STR/DEX` 영문 약어 노출 |
+| **4. 아이템·스킬 등급 (레어리티)** | **`.ds-badge--rarity`** | `data-rarity="common|uncommon|rare|epic|legendary"` 5단계 고정 시맨틱 토큰. 강화 수치(`+3`)는 인접 `.ds-badge--count` 또는 `tabular-nums` 접미 | ❌ `★★` 유니코드 별표 텍스트, ❌ 임의 색 캡슐 |
+| **5. 상태이상 / 버프 / 진행 상태** | **`.ds-badge--status`** | `data-tone="info|success|warning|danger|neutral"` 5톤 고정. 예: 완료(`success`), 진행중(`info`), 주의/피로(`warning`), 위험/잠김(`danger`) | ❌ 클릭 불가 상태에 `.chip` 사용, ❌ `✓ 완료`·`● 가능`·`♥ 기분 최고` 평문 이모지 |
+| **6. 현재 위치 · 층수** | **`.ds-kv--inline`** (메타 바) / 대형 포스터(메인 좌측 한정) | 메타 바·팝업 헤더: `dsIcon('map-pin', {size:'xs'})` + `구역 · 장소명` (또는 `N층 · 구역명`) 구조화 텍스트. 메인 좌측만 대형 포스터 허용 | ❌ 캡슐(`.dest-current-pill`) 남발 |
+| **7. 시간 · 요일 · 날씨** | **`.ds-kv--inline`** | `dsIcon(weatherIcon, {size:'xs'})` + `N일차 (요) · 시간대 · 날씨` 단일 인라인 메타 (`tabular-nums`). 팝업 헤더·포스터 메타 동일 포맷 | ❌ 반투명 캡슐(`stroll-vista-pill`)과 평문 혼용 |
+| **8. 목록 필터 · 카테고리 (상점/가방/일지/길드/편지)** | **`.ds-chip-group` > `.ds-chip`** | `<button type="button" class="ds-chip" aria-pressed="true|false">` + 선택적 항목 수(`tabular-nums`). 1행 가로 나열 또는 `flex-wrap` | ❌ 필터에 `role="tablist"` 사용, ❌ D-3에서 밑줄 탭으로 변형 |
+| **9. NPC · 동행자 · 고양이 · 아이템 슬롯** | **`.ds-thumb`** + 이름 텍스트 (`.ds-entity`) | `.ds-thumb` (`sm:32` 목록 / `md:44` 카드 / `lg:64` 상세) + 이름(`--ds-ink-primary`) + 보조 메타(호감도 단계 `ds-badge--status` 또는 1줄 설명). 고양이는 `16px` 정수배 `.ds-thumb--pixel` | ❌ 초상화 원형/직각 무작위 혼용, ❌ 픽셀아트 비정수(`24px`/`28px`) 축소 |
+| **10. 미확인 알림 수 / 새 항목 표식** | **`.ds-badge--count`** 또는 **`.ds-badge--dot`** | 숫자 노출 필요 시 `.ds-badge--count` (`18px` 직각, `99+` 상한, `tabular-nums`). 유무만 알릴 때(탭 우상단 등) `.ds-badge--dot` (`6px` 원형, `--ds-accent-default`) | ❌ 어떤 탭은 `999px` 알약, 어떤 탭은 직각, 어떤 탭은 무배경 숫자로 혼재 |
+
+---
+
+### 4-4. 기타 필수 공통 컴포넌트 계약
+
+#### 1. Form Fields (`.ds-field`, `.ds-input`, `.ds-select`, `.ds-textarea`)
+- **Anatomy**: `.ds-field` 래퍼 > `.ds-field__label` (`12px`, `600`, 필수 표식 `*`) + 컨트롤(`.ds-input` / `.ds-select` / `.ds-textarea`) + `.ds-field__hint` 또는 `.ds-field__error` (`11px`).
+- **높이**: 버튼과 1:1 정렬되도록 `sm: 30px`, `md: 36px`(기본), `lg: 44px` 고정 (`textarea`는 `min-height: 88px`).
+- **States**: `Default` (`--ds-border-default`), `Hover` (`--ds-border-strong`), `Focus-visible` (`--ds-border-accent` + `outline: 2px solid var(--ds-accent-default)`), `Error` (`aria-invalid="true"`, `--ds-status-danger`), `Disabled` (`opacity: 0.48`).
+
+#### 2. Modal / Dialog / Drawer (`.ds-modal`)
+- **Anatomy (3-슬롯 고정)**:
+  1. `.ds-modal__header`: 좌측 선택적 `sigil()` (`20px`) + `.ds-modal__kicker` (`11px`, `--ds-ink-muted`) + `.ds-modal__title` (`18px`, `--ds-font-display`) / 우측 닫기 버튼(`.ds-btn--icon.ds-btn--sm` `dsIcon('x')`, `30×30px` 또는 `md: 36×36px`).
+  2. `.ds-modal__body`: 독립 스크롤 영역 (`padding: var(--ds-space-4) var(--ds-space-5)`).
+  3. `.ds-modal__footer`: 상단 `1px solid var(--ds-border-subtle)` + `.ds-btn-group` (좌: 취소/보조, 우: 확인/실행).
+- **너비 규격**: `sm: 400px` (확인 다이얼로그), `md: 560px` (휴식·재생성·설정 폼), `lg: 840px` (수첩·도감·길드).
+
+#### 3. Card & List Row (`.ds-card`, `.ds-list-row`)
+- **`.ds-card`**: 표면 `--ds-bg-surface` (양피지 확장 시 `data-surface="parchment"`), 테두리 `1px solid var(--ds-border-subtle)`, 패딩 `var(--ds-space-4)`. 선택/강조 상태는 `border-color: var(--ds-border-accent)` 또는 좌측 `3px solid var(--ds-accent-default)`.
+- **`.ds-list-row`**: `[ .ds-thumb / .ds-icon ]` + `[ .ds-list-row__body (제목 + 보조 메타) ]` + `[ .ds-list-row__trail (수치·배지·액션 버튼) ]`. 최소 높이 `48px`, `gap: var(--ds-space-3)`, 하단 `1px solid var(--ds-border-subtle)` 구분선.
+
+#### 4. Tooltip & Popover
+- **Tooltip**: 기존 `dist/ui/tooltip.css` + `tooltip.js`의 Warm Ink Note(`--d3-gp`, 직각 `0px`, Paperlogy) 규격을 공식 표준으로 채택한다. 단축키·보조 설명 전용이며 내부에 클릭 가능한 버튼을 두지 않는다.
+- **Popover**: 클릭으로 열리는 보조 패널(`.ds-popover`)은 `--ds-shadow-lg`, `1px solid var(--ds-border-strong)`, 상단 `2px solid var(--ds-accent-default)` 바를 공통 적용한다.
+
+#### 5. Empty State & Skeleton (`.ds-empty`, `.ds-skeleton`)
+- **`.ds-empty`**: 중앙 정렬, 상단 `dsIcon(..., {size:'xl'})` (`--ds-ink-muted`) + 1줄 제목(`14px`, `--ds-ink-secondary`) + 1~2줄 안내(`12px`, `--ds-ink-muted`) + 선택적 단일 CTA(`.ds-btn--secondary.ds-btn--sm`).
+- **`.ds-skeleton`**: 기존 `dist/ui/skeleton.css`의 쉬머 애니메이션 + `prefers-reduced-motion: reduce` 대응을 `.ds-skeleton` 유틸리티(`--line`, `--rect`, `--circle`)로 확장.
+
+---
+
+## 5. 자동 규칙 감사 & 마이그레이션 거버넌스
+
+`tests/design-system-audit.mjs`가 `npm test` 실행 시 다음 항목을 자동 검증한다.
+1. **`dist/ui/ds/` 무결성**: `components.css` 내 원시 `#hex`/`rgba(...)` 하드코딩 `0건` (토큰 선언부 `tokens.css`의 Primitive 섹션 제외), 금지 폰트 `0건`, `!important` 남용 금지.
+2. **아이콘 레지스트리 규격**: `dist/ui/scene/icons.mjs` 내 모든 SVG가 `viewBox="0 0 24 24"`, `stroke-linecap="round"`, `stroke-linejoin="round"`, `--ds-icon-stroke` 연동 규칙과 허용 Solid 목록을 준수하는지 검증.
+3. **레거시 Baseline 상한선**: 1단계 기준 기존 화면의 인라인 `<svg>` 수와 원시 hex 수를 Baseline 상한선으로 고정해 **신규 위반 추가 시 즉시 테스트 실패(fail)**. 2단계 화면 리팩토링이 끝나는 시점에 상한선을 `0`으로 잠근다.

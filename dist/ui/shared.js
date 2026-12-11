@@ -94,16 +94,16 @@ export function actionButton(label, action, glyph, className = '', attrs = '', r
 // 리뉴얼(D-3)에서는 영문 코드 대신 한국어 머리글과 문양을 보여 준다.
 const POPUP_KICKERS = {CAMP:['시간 보내기','rest'], INN:['여관 · 하룻밤','rest'], HOME:['내 거처 · 휴식','home'], REROLL:['이 장면만 다시','move'], MOVE:['길 떠나기','move'],
   SCHEDULE:['이번 주 일정','quest'], EXPLORE:['이 거리에서','search'], NEWS:['종루와 일정','bell'], HUB:['일정 · 소식 · 둘러보기','bell'], NOTICES:['안내 · 기록','bell']};
-export function popupHead({titleId, code, titleHTML, closeLabel, closeAttrs = ''}) {
+export function popupHead({titleId, code, titleHTML, closeLabel, closeAttrs = '', extraHTML = ''}) {
   const key = String(code).split(/\s/u)[0];
   const [kicker, mark] = POPUP_KICKERS[key] || ['', ''];
-  return `<header class="popup-head hatch-strip">${mark ? `<span class="popup-sigil d3-only" aria-hidden="true">${sigil(mark)}</span>` : ''}<h2 id="${escapeHTML(titleId)}"><span class="window-code dossier-mono" aria-hidden="true"><span class="d3-hide">${code} // </span>${kicker ? `<span class="d3-only">${escapeHTML(kicker)}</span>` : ''}</span>${titleHTML}</h2>`
-    + renderButton({glyph:'x', className:'window-control popup-close', attrs:`aria-label="${escapeHTML(closeLabel)}" title="닫기"${closeAttrs ? ' '+closeAttrs : ''}`})
+  return `<header class="popup-head hatch-strip">${mark ? `<span class="popup-sigil d3-only" aria-hidden="true">${sigil(mark)}</span>` : ''}<h2 id="${escapeHTML(titleId)}"><span class="window-code dossier-mono" aria-hidden="true"><span class="d3-hide">${code} // </span>${kicker ? `<span class="d3-only">${escapeHTML(kicker)}</span>` : ''}</span>${titleHTML}</h2>${extraHTML}`
+    + renderButton({glyph:'x', className:'window-control popup-close ds-btn ds-btn--icon ds-btn--sm', attrs:`aria-label="${escapeHTML(closeLabel)}" title="닫기"${closeAttrs ? ' '+closeAttrs : ''}`})
     + '</header>';
 }
 
 export function drawerCloseButton(title,action='close-panel') {
-  return actionButton('',action,'x','window-control popup-close',`aria-label="${escapeHTML(title)} 닫기" title="닫기"`);
+  return actionButton('',action,'x','window-control popup-close ds-btn ds-btn--icon ds-btn--sm',`aria-label="${escapeHTML(title)} 닫기" title="닫기"`);
 }
 
 export function actionLink(label,href,{className='link-btn',glyph='',newTab=false}={}) {
@@ -119,15 +119,18 @@ export function renderDisclosure({summary='', summaryHTML, bodyHTML='', classNam
 
 // The static renderer follows components/scene-tabs.tsx. Actions are dispatched
 // by the game's delegate so both the exploration and lookup maps share one UI.
-export function renderTabs({id, label, items, value, action, className = '', tabClass = ''}) {
+export function renderTabs({id, label, items, value, action, className = '', tabClass = '', tier = '', layout = ''}) {
+  const dsTier = tier ? ` ds-tabs ds-tabs--${escapeHTML(tier)}` : '';
+  const dsLayout = tier ? ` data-layout="${escapeHTML(layout || (tier === 'segmented' ? 'fixed' : items.length >= 5 ? 'scrollable' : 'fixed'))}"` : '';
+  const mergedTabClass = tier ? `ds-tab${tabClass ? ' ' + tabClass : ''}` : tabClass;
   const tabs = items.map(([key, text, glyph]) => {
     const prefix = escapeHTML(id);
     const name = escapeHTML(key);
     const active = key === value;
-    return renderButton({label:text,action,glyph,className:tabClass,
+    return renderButton({label:text,action,glyph,className:mergedTabClass,
       attrs:`role="tab" id="${prefix}-tab-${name}" aria-controls="${prefix}-panel-${name}" aria-selected="${active}" tabindex="${active ? 0 : -1}" data-id="${name}"`});
   }).join('');
-  return `<div class="scene-tabs ${escapeHTML(className)}" role="tablist" aria-label="${escapeHTML(label)}">${tabs}</div>`;
+  return `<div class="scene-tabs${dsTier}${className ? ' ' + escapeHTML(className) : ''}" role="tablist" aria-label="${escapeHTML(label)}"${dsLayout}>${tabs}</div>`;
 }
 
 export function setActiveTab(list,key,{focus=false}={}) {
@@ -145,10 +148,10 @@ export function tabsKeydown(event) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   const tab = event.target.closest?.('[role="tab"]');
   const list = tab?.parentElement;
-  if (!list?.matches('.scene-tabs[role="tablist"]')) return;
-  const buttons = [...list.querySelectorAll(':scope > [role="tab"]')];
+  if (!list?.matches(':is(.scene-tabs, .ds-tabs)[role="tablist"]')) return;
+  const buttons = [...list.querySelectorAll(':scope > [role="tab"]:not(:disabled)')];
   const current = buttons.indexOf(tab);
-  if (current === -1) return;
+  if (current === -1 || buttons.length < 2) return;
   let next;
   if (event.key === 'Home') next = 0;
   else if (event.key === 'End') next = buttons.length - 1;
@@ -161,3 +164,27 @@ export function tabsKeydown(event) {
   // A delegated change can replace the entire tablist synchronously.
   if (!destination.isConnected) document.getElementById(destination.id)?.focus({preventScroll: true});
 }
+
+export {
+  dsBadge,
+  dsButton,
+  dsButtonGroup,
+  dsCard,
+  dsChip,
+  dsChipGroup,
+  dsCurrency,
+  dsEmpty,
+  dsEntity,
+  dsField,
+  dsIcon,
+  dsKv,
+  dsListRow,
+  dsMetric,
+  dsModal,
+  dsSetActiveTab,
+  dsSigil,
+  dsSkeleton,
+  dsTabs,
+  dsTabsKeydown,
+  dsThumb,
+} from './ds/primitives.js';

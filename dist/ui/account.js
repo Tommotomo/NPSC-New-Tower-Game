@@ -3,7 +3,7 @@ import {placeById} from '../game/data.js';
 import {chapterContent} from './d3-chapter.js';
 const placeName=id=>placeById[id]?.name || id;
 
-const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="button" class="tower-btn${secondary ? ' secondary' : ''}" data-act="account-${act}"${id ? ` data-id="${h(id)}"` : ''}${disabled ? ' disabled' : ''}>${h(label)}</button>`;
+const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="button" class="tower-btn${secondary ? ' secondary' : ''} ds-btn ds-btn--${secondary ? 'secondary' : 'primary'} ds-btn--md" data-act="account-${act}"${id ? ` data-id="${h(id)}"` : ''}${disabled ? ' disabled' : ''}>${h(label)}</button>`;
 const when=value=>{const time=new Date(value);return Number.isNaN(time.getTime()) ? '' : time.toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
 function rememberLoginOption(rememberLogin,busy,context) {
   const help='account-remember-help-'+context;
@@ -15,7 +15,7 @@ export function accountSettingsView({user,status,rememberLogin=true,busy=false}=
   return `<section class="settings-card"><h3>계정</h3><p class="account-kicker">${h(user.email)}</p>
     <p role="status" data-account-status>${h(status?.message || '계정에 저장됨')}</p>
     ${rememberLoginOption(rememberLogin,busy,'settings')}
-    <div class="settings-actions">${action('최신 기록 확인','refresh','',true,busy)}${action('이 기기의 캐릭터 가져오기','open','',true,busy)}${action('로그아웃','logout','',true,busy)}</div>
+    <div class="settings-actions ds-btn-group" data-layout="hug">${action('최신 기록 확인','refresh','',true,busy)}${action('이 기기의 캐릭터 가져오기','open','',true,busy)}${action('로그아웃','logout','',true,busy)}</div>
   </section>`;
 }
 // Render the current scene without deriving gameplay from an incomplete save.
@@ -59,9 +59,9 @@ export function accountView({user=null,busy=false,resuming=false,resumePreview=n
   const imported=new Set(records.map(record=>record.id));
   return `<section class="account-page" aria-labelledby="account-title">
     <header class="account-heading"><div><p class="account-kicker">${h(user.email)}</p><h1 id="account-title">나의 등반자</h1><p>이 계정의 캐릭터와 모험은 기기 간에 이어집니다.</p></div>
-      <div class="account-actions">${canBack ? action('진행 중인 모험으로','back','',true,busy) : ''}${action('로그아웃','logout','',true,busy)}</div></header>
+      <div class="account-actions ds-btn-group" data-layout="hug">${canBack ? action('진행 중인 모험으로','back','',true,busy) : ''}${action('로그아웃','logout','',true,busy)}</div></header>
     ${feedback}
-    <div class="account-toolbar"><p role="status" data-account-status>${h(status?.message || (connected ? '계정의 기록을 불러왔어요.' : '저장소 연결을 기다리고 있어요.'))}</p><div class="account-actions">${action('최신 기록 확인','refresh','',true,busy)}${action('새 캐릭터 만들기','create','',false,busy || !connected)}</div></div>
+    <div class="account-toolbar"><p role="status" data-account-status>${h(status?.message || (connected ? '계정의 기록을 불러왔어요.' : '저장소 연결을 기다리고 있어요.'))}</p><div class="account-actions ds-btn-group" data-layout="hug">${action('최신 기록 확인','refresh','',true,busy)}${action('새 캐릭터 만들기','create','',false,busy || !connected)}</div></div>
     <div class="account-characters">${records.length ? records.map(record=>`<article class="account-character"><div><h2>${h(record.name)}</h2><p>${h(placeName(record.place) || record.place)} · ${record.turn}턴</p><p class="account-help">마지막 저장 ${h(when(record.updatedAt))}</p></div>${action('이어서 플레이','select',record.id,false,busy)}</article>`).join('') : '<div class="account-empty"><h2>첫 등반자를 기다리고 있어요.</h2><p>새 캐릭터를 만들거나 아래에서 이 기기의 기록을 가져오세요.</p></div>'}</div>
     <details class="account-local"${!records.length && localRecords.length ? ' open' : ''}><summary>이 기기의 캐릭터 가져오기${localRecords.length ? ` · ${localRecords.length}명` : ''}</summary><p>캐릭터와 전체 일지를 계정에 복사해요. 이 기기의 원본은 그대로 남아요.</p>
       ${localRecords.length ? localRecords.map(record=>`<div class="account-local-record"><div><strong>${h(record.name)}</strong><span>${record.turn}턴 · ${h(when(record.updatedAt))}</span></div>${action(imported.has(record.id) ? '가져옴' : '계정으로 가져오기','migrate',record.id,true,busy || !connected || imported.has(record.id))}</div>`).join('') : '<p>이 브라우저에 저장된 캐릭터가 없어요.</p>'}

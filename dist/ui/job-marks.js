@@ -276,7 +276,7 @@ const JOB_EMBLEMS = {
 export function jobEmblemHTML(id, size = 28, className = '') {
   const body = Object.hasOwn(JOB_EMBLEMS, id) ? JOB_EMBLEMS[id] : JOB_EMBLEMS.scout;
   const cls = className ? `job-emblem-svg ${className}` : 'job-emblem-svg';
-  return `<span class="${cls}" style="width:${size}px;height:${size}px" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-linecap="square" stroke-linejoin="miter" focusable="false">${body}</svg></span>`;
+  return `<span class="${cls}" style="width:${size}px;height:${size}px" aria-hidden="true"><svg data-ds-svg="artwork" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke-linecap="square" stroke-linejoin="miter" focusable="false">${body}</svg></span>`;
 }
 
 // Auxiliary 24x24 geometric SVG glyphs matching the 2-color Tactical Dossier design.
@@ -300,5 +300,5 @@ const GLYPHS = {
 export function jobGlyph(name, size = 13) {
   const body = Object.hasOwn(GLYPHS, name) ? GLYPHS[name] : '';
   if (!body) return '';
-  return `<span class="job-glyph" style="width:${size}px;height:${size}px" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" stroke-linejoin="miter" focusable="false">${body}</svg></span>`;
+  return `<span class="job-glyph" style="width:${size}px;height:${size}px" aria-hidden="true"><svg data-ds-svg="artwork" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" stroke-linejoin="miter" focusable="false">${body}</svg></span>`;
 }

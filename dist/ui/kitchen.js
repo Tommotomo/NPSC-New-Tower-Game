@@ -427,10 +427,10 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
       <div class="yard-pet-right">
         ${hero}
         <section class="yard-pet-subpanel kx-subpanel" aria-label="주방 작업">
-          <div class="yard-pet-subtabs is-three" role="tablist" aria-label="주방 메뉴">
-            <button type="button" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}">요리하기 (${readyAll.length})</button>
-            <button type="button" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}">식탁 (${tableTotal})</button>
-            <button type="button" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="pantry" aria-selected="${subId==='pantry'}">장보기${hasNewBook ? '<span class="yard-dot" aria-label="새 요리책 있음"></span>' : ''}</button>
+          <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="주방 메뉴">
+            <button type="button" tabindex="${subId==='cook' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="cook" aria-selected="${subId==='cook'}">요리하기 (${readyAll.length})</button>
+            <button type="button" tabindex="${subId==='table' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="table" aria-selected="${subId==='table'}">식탁 (${tableTotal})</button>
+            <button type="button" tabindex="${subId==='pantry' ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="kitchen-sub" data-id="pantry" aria-selected="${subId==='pantry'}">장보기${hasNewBook ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="새 요리책 있음"></span>' : ''}</button>
           </div>
           <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="요리하기"${subId==='cook' ? '' : ' hidden'}>${cookBody}</div>
           <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="식탁"${subId==='table' ? '' : ' hidden'}>${tableGrid(table,tableSel)}</div>

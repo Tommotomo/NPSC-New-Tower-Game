@@ -1,5 +1,5 @@
 import {placeById} from '../game/data.js';
-import {escapeHTML as h, icon, popupHead, renderButton} from './shared.js';
+import {dsIcon, escapeHTML as h, icon, popupHead, renderButton} from './shared.js';
 import {renderSystemReceipt} from './combat-log.js';
 import {clampPopupHeight, clampPopupPlace, clampPopupWidth} from './scene-popovers.js';
 
@@ -722,11 +722,11 @@ function renderCategoryBarHTML(items, activeCategory = 'all') {
     const rows = cat.id === 'all' ? items : items.filter(item => item.category === cat.id);
     const hasUnread = rows.some(item => item.unread);
     const active = activeCategory === cat.id;
-    const classes = ['nc-cat-chip', active ? 'is-active' : '', rows.length === 0 ? 'is-empty' : ''].filter(Boolean).join(' ');
-    return `<button type="button" role="tab" class="${classes}" data-nc-cat="${h(cat.id)}" aria-selected="${active}">` +
-      `${hasUnread ? '<i class="nc-cat-dot" aria-hidden="true"></i>' : ''}` +
-      `<span>${h(cat.label)}</span>` +
-      `<em class="nc-cat-count dossier-mono">${rows.length}</em>` +
+    const classes = ['ds-tab', 'nc-cat-chip', active ? 'is-active' : '', rows.length === 0 ? 'is-empty' : ''].filter(Boolean).join(' ');
+    return `<button type="button" role="tab" class="${classes}" data-nc-cat="${h(cat.id)}" aria-selected="${active}" tabindex="${active ? 0 : -1}">` +
+      `${hasUnread ? '<i class="ds-badge ds-badge--dot nc-cat-dot" aria-hidden="true"></i>' : ''}` +
+      `<span class="ds-tab__label">${h(cat.label)}</span>` +
+      `<em class="ds-badge ds-badge--count nc-cat-count dossier-mono">${rows.length}</em>` +
       `</button>`;
   }).join('');
 }
@@ -735,9 +735,9 @@ export function noticeCenterBodyHTML(state, {category = 'all', query = '', highl
   const items = collectNotices(state);
   const catBar = renderCategoryBarHTML(items, category);
   const {count, html: listHTML} = renderNoticeListHTML(items, {category, query, highlightId});
-  return `<div class="nc-cats" role="tablist" aria-label="안내 카테고리">${catBar}</div>` +
+  return `<div class="ds-tabs ds-tabs--panel nc-cats" data-layout="scrollable" role="tablist" aria-label="안내 카테고리">${catBar}</div>` +
     `<div class="nc-search-bar">` +
-      `${icon('search')}` +
+      `${dsIcon('search', {size: 'xs'})}` +
       `<input type="search" class="nc-search-input" data-nc-search value="${h(query)}" placeholder="인물명 · 아이템 · 키워드 검색" aria-label="안내 검색">` +
       `<span class="nc-count dossier-mono" data-nc-count>${count}건</span>` +
     `</div>` +
@@ -752,15 +752,13 @@ export function noticeCenterPopover(state) {
     titleHTML: '안내 모아보기',
     closeLabel: '안내 모아보기 닫기',
     closeAttrs: 'data-scene-popup-close data-notice-popup-close',
-  }).replace(
-    '<button type="button" class="window-control popup-close"',
-    '<button type="button" class="nc-read-all" data-nc-read-all title="모든 새 안내를 읽음으로 표시">모두 읽음</button><button type="button" class="window-control popup-close"',
-  );
+    extraHTML: '<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs nc-read-all" data-nc-read-all title="모든 새 안내를 읽음으로 표시">모두 읽음</button>',
+  });
   const resizeCorner =
     '<span class="hub-resize-corner" data-nc-resize="corner" role="separator" aria-orientation="horizontal" tabindex="0" ' +
     'aria-label="안내 모아보기 우측 하단 크기 조절, 끌거나 방향키로 크기를 바꾸고 Home으로 기본 크기" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home" ' +
     'title="끌어서 크기 조절 · 두 번 누르면 기본 크기">' +
-    '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M12 4L4 12M12 8L8 12M12 11.5L11.5 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>';
+    `${dsIcon('resize-handle', {size: 'xs'})}</span>`;
 
   return `<div class="notice-center-host" data-notice-context="${h(context)}">` +
     `<section id="notice-center-popup" class="scene-popover notice-center-popover" data-notice-popover popover="manual" role="dialog" aria-modal="false" aria-labelledby="notice-center-title" tabindex="-1">` +

@@ -1,7 +1,7 @@
 import {manaSlotMeter} from './mana-slots.js';
 import {historyList} from './history-pages.js';
 import {itemPage, setItemPageScope} from './item-pages.js';
-import {actionButton, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
+import {actionButton, dsIcon, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
 import {statusData} from './status-data.js';
 import {canRemoveMetPerson} from '../game/party.js';
 import {partySizeText} from './party-controls.js';
@@ -82,7 +82,7 @@ function vital({key, label, current, max}) {
     ? 'M0 6H6L9 1.5L12 9L15 4L18 6H28'
     : 'M0 6H5Q8 2 11 6T17 6Q20 2 23 6H28';
   const miniWave = measurable
-    ? `<svg class="sb-mini-ecg" width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" focusable="false">
+    ? `<svg class="sb-mini-ecg" data-ds-svg="chart" width="28" height="10" viewBox="0 0 28 10" aria-hidden="true" focusable="false">
         <path class="sb-ecg-base" d="${ecgTrace}"/>
         ${current > 0 ? `<path class="sb-vital-tip" d="${ecgTrace}" pathLength="100"/>` : ''}
       </svg>`
@@ -138,7 +138,7 @@ function renderStatRadar(attributes) {
   const centerPoly = pts.map(() => `${cx.toFixed(1)},${cy.toFixed(1)}`).join(' ');
   const targetPoly = hasAny ? poly : centerPoly;
 
-  return `<svg viewBox="0 0 220 156" class="sb-radar-svg" role="img" aria-label="6능력치 레이더 차트">
+  return `<svg viewBox="0 0 220 156" class="sb-radar-svg" data-ds-svg="chart" role="img" aria-label="6능력치 레이더 차트">
     <line x1="10" y1="${cy}" x2="210" y2="${cy}" stroke="var(--border-hair)" stroke-dasharray="2 3"/>
     <line x1="${cx}" y1="8" x2="${cx}" y2="148" stroke="var(--border-hair)" stroke-dasharray="2 3"/>
     <polygon points="${outer}" fill="rgba(126,168,190,0.04)" stroke="var(--border-strong)" stroke-width="1"/>
@@ -283,27 +283,28 @@ function relationRowHTML(entry, state) {
     ? companionEquipmentRetrievalBlock(heldGearEntry, state.field?.revision ?? 0, Boolean(state.pendingReply))
     : '';
   const badges = [
-    isParty && '<span class="sb-rel-badge is-sub">동행</span>',
-    isParty && !alive && '<span class="sb-rel-badge is-neg">전투 불능</span>',
-    isHelper && '<span class="sb-rel-badge">협력</span>',
-    gateInfo?.openBond && '<span class="sb-rel-badge">트인 사이</span>',
-    heldGearEntry && `<span class="sb-rel-badge">장비 보관 ${heldGearEntry.equippedCount}</span>`,
-    !isParty && isCurrent && '<span class="sb-rel-badge is-here">현장</span>',
+    isParty && '<span class="ds-badge ds-badge--status sb-rel-badge is-sub" data-tone="info">동행</span>',
+    isParty && !alive && '<span class="ds-badge ds-badge--status sb-rel-badge is-neg" data-tone="danger">전투 불능</span>',
+    isHelper && '<span class="ds-badge ds-badge--status sb-rel-badge" data-tone="success">협력</span>',
+    gateInfo?.openBond && '<span class="ds-badge ds-badge--status sb-rel-badge" data-tone="info">트인 사이</span>',
+    heldGearEntry && `<span class="ds-badge ds-badge--status sb-rel-badge" data-tone="warning">장비 보관 ${heldGearEntry.equippedCount}</span>`,
+    !isParty && isCurrent && '<span class="ds-badge ds-badge--status sb-rel-badge is-here" data-tone="success">현장</span>',
   ].filter(Boolean).join('');
 
   const giftHistory = giftHistoryForPerson(state, name);
   const giftQuotaHTML = `<div class="sb-gift-quota dossier-mono${giftHistory.canGiftToday ? '' : ' is-done'}">오늘 선물 · ${h(giftHistory.giftedToday)}/${h(giftHistory.limit)} (${giftHistory.canGiftToday ? '선물 가능' : '완료'})</div>`;
   const tokensHTML = giftHistory.tokens.length
     ? `<div class="sb-token-list">${giftHistory.tokens.map(t =>
-      `<span class="sb-token-pill dossier-mono">★ ${h(t.label)} · ${h(t.itemName)} (${h(t.day)}일차 ${h(t.place)})</span>`
+      `<span class="ds-badge ds-badge--status sb-token-pill dossier-mono" data-tone="warning">${dsIcon('star-filled', {size: 'xs'})}${h(t.label)} · ${h(t.itemName)} (${h(t.day)}일차 ${h(t.place)})</span>`
     ).join('')}</div>`
     : '';
   const discoveredChips = [
-    ...(gateInfo?.taste ? [`<span class="sb-taste-chip is-love" title="쪽지 답례로 알아낸 취향">♥ ${h(gateInfo.taste.label)} · 쪽지</span>`] : []),
+    ...(gateInfo?.taste ? [`<span class="ds-badge ds-badge--status sb-taste-chip is-love" data-tone="success" title="쪽지 답례로 알아낸 취향">${dsIcon('heart-filled', {size: 'xs'})}${h(gateInfo.taste.label)} · 쪽지</span>`] : []),
     ...giftHistory.discovered.map(d => {
-      const sym = d.reaction === 'love' ? '♥' : d.reaction === 'like' ? '○' : d.reaction === 'dislike' ? '✕' : '·';
+      const ico = d.reaction === 'love' ? dsIcon('heart-filled', {size: 'xs'}) : d.reaction === 'like' ? dsIcon('check', {size: 'xs'}) : d.reaction === 'dislike' ? dsIcon('x', {size: 'xs'}) : '';
+      const tone = d.reaction === 'love' ? 'success' : d.reaction === 'like' ? 'info' : d.reaction === 'dislike' ? 'danger' : 'neutral';
       const title = d.reaction === 'love' ? '매우 좋아함' : d.reaction === 'like' ? '좋아함' : d.reaction === 'dislike' ? '별로 좋아하지 않음' : '보통';
-      return `<span class="sb-taste-chip is-${h(d.reaction)}" title="${h(title)}">${sym} ${h(d.itemName)}</span>`;
+      return `<span class="ds-badge ds-badge--status sb-taste-chip is-${h(d.reaction)}" data-tone="${tone}" title="${h(title)}">${ico}${h(d.itemName)}</span>`;
     }),
   ];
   const tasteChips = discoveredChips.length
@@ -398,15 +399,15 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
         ? `${check.spec.cityName}을(를) 내 거처로 정할까요?`
         : `${check.spec.cityName}으로 이사할까요? (${check.cost}닢 · 이사 후 14일간 재이사 불가)`)
       : '';
-    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${confirmText ? ` data-confirm="${h(confirmText)}"` : ''}${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
+    homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${confirmText ? ` data-confirm="${h(confirmText)}"` : ''}${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
   }
   if (state) {
-    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="book-edit-profile" data-focus="homeDwelling"${state.pendingReply ? ' disabled' : ''}>거처 설정 편집</button>`);
+    homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="book-edit-profile" data-focus="homeDwelling"${state.pendingReply ? ' disabled' : ''}>거처 설정 편집</button>`);
   }
   if (state && homeSpec) {
-    homeActionParts.push(`<button type="button" class="tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(homeSpec.cityName + ' 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.')}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);
+    homeActionParts.push(`<button type="button" class="ds-btn ds-btn--danger ds-btn--sm tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(homeSpec.cityName + ' 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.')}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);
   }
-  const homeActionsHTML = homeActionParts.length ? `<div class="sb-home-actions" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px">${homeActionParts.join('')}</div>` : '';
+  const homeActionsHTML = homeActionParts.length ? `<div class="ds-btn-group sb-home-actions" data-layout="hug" style="margin-top:8px">${homeActionParts.join('')}</div>` : '';
   const identityDetail = renderDisclosure({
     className: 'sb-detail',
     attrs: 'data-notebook-detail="dossier-identity"',
@@ -433,11 +434,11 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
     ['current', `현재 ${currentCount}`, `현재 만난 인물 ${currentCount}명`],
     ['past', `이전 ${pastCount}`, `이전에 만난 인물 ${pastCount}명`],
   ].map(([key, label, ariaLabel]) =>
-    `<button type="button" class="sb-rel-filter dossier-mono${activeFilter === key ? ' is-active' : ''}" data-act="relation-filter" data-id="${key}" aria-pressed="${activeFilter === key}" aria-label="${h(ariaLabel)}" title="${h(ariaLabel)}">${h(label)}</button>`
+    `<button type="button" class="ds-chip ds-chip--sm sb-rel-filter dossier-mono${activeFilter === key ? ' is-active' : ''}" data-act="relation-filter" data-id="${key}" aria-pressed="${activeFilter === key}" aria-label="${h(ariaLabel)}" title="${h(ariaLabel)}">${h(label)}</button>`
   ).join('');
 
   const scoreLabel=entries.some(entry=>entry.record?.trust!==undefined) ? '신뢰' : '호감도';
-  const sortButton = `<button type="button" class="sb-rel-sort dossier-mono" data-act="relation-sort" data-id="${activeSort === 'score' ? 'recent' : 'score'}" aria-label="${scoreLabel} 정렬 기준 전환">${activeSort === 'score' ? scoreLabel+'순 ↓' : '최근순 ↓'}</button>`;
+  const sortButton = `<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs sb-rel-sort dossier-mono" data-act="relation-sort" data-id="${activeSort === 'score' ? 'recent' : 'score'}" aria-label="${scoreLabel} 정렬 기준 전환">${activeSort === 'score' ? scoreLabel+'순 ↓' : '최근순 ↓'}</button>`;
 
   const filtered = entries
     .filter(entry => activeFilter === 'all' ? true : activeFilter === 'current' ? entry.isCurrent : !entry.isCurrent)
@@ -450,7 +451,7 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
 
   const listHTML = entries.length
     ? `<div class="sb-rel-toolbar">
-        <div class="sb-rel-filters" role="group" aria-label="인연 목록 필터">${filterButtons}</div>
+        <div class="ds-chip-group sb-rel-filters" role="group" aria-label="인연 목록 필터">${filterButtons}</div>
         ${sortButton}
       </div>
       ${filtered.length
@@ -548,12 +549,12 @@ function questSheet(state, model) {
       const highlightClaim = live?.action === 'claim' || (Boolean(live?.settlesQuest) && !live?.blocked);
       const actionLabel = live?.actionLabel || {claim:'완료 처리', accept:'수락', 'deliver-quest':'납품 · 보상 받기', 'work-quest':'현장 수행 · 보상 받기'}[live?.action];
       const actionBtn = live?.action && actionLabel
-        ? `<button type="button" class="sb-quest-action-btn${highlightClaim ? ' is-claim' : ''} dossier-mono" data-act="field-action" data-command="${h(live.action)}" data-id="${h(quest.id)}" data-revision="${h(kit.revision)}"${live.blocked ? ` disabled title="${h(live.blocked)}"` : ''}>${h(actionLabel)}</button>`
+        ? `<button type="button" class="ds-btn ${highlightClaim ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--xs sb-quest-action-btn${highlightClaim ? ' is-claim' : ''} dossier-mono" data-act="field-action" data-command="${h(live.action)}" data-id="${h(quest.id)}" data-revision="${h(kit.revision)}"${live.blocked ? ` disabled title="${h(live.blocked)}"` : ''}>${h(actionLabel)}</button>`
         : (live?.job && live.status === 'active'
-          ? `<button type="button" class="sb-quest-action-btn dossier-mono" data-act="${live.currentStepSkill ? 'open-job-tab' : 'focus-job-rp'}">${live.currentStepSkill ? '직업 수첩' : '장면으로'}</button>`
+          ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs sb-quest-action-btn dossier-mono" data-act="${live.currentStepSkill ? 'open-job-tab' : 'focus-job-rp'}">${live.currentStepSkill ? '직업 수첩' : '장면으로'}</button>`
           : '');
       const cancelBtn = live?.canCancel
-        ? `<button type="button" class="sb-quest-action-btn is-cancel dossier-mono" data-act="field-action" data-command="cancel" data-id="${h(quest.id)}" data-revision="${h(kit.revision)}" aria-label="${h(quest.name + ' · 의뢰 중단')}"${live.cancelBlocked ? ` disabled title="${h(live.cancelBlocked)}"` : ''}>중단</button>`
+        ? `<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs sb-quest-action-btn is-cancel dossier-mono" data-act="field-action" data-command="cancel" data-id="${h(quest.id)}" data-revision="${h(kit.revision)}" aria-label="${h(quest.name + ' · 의뢰 중단')}"${live.cancelBlocked ? ` disabled title="${h(live.cancelBlocked)}"` : ''}>중단</button>`
         : '';
       const hint = (live?.action && live.blocked) || (!live?.action && live?.canCancel && live.cancelBlocked) ||
         (!live?.action && (live?.rpHint || live?.skillHint)) || '';
@@ -678,7 +679,7 @@ function bagDetailDock(item, kit, bagById) {
           <span class="item-cat-sub">${h(item.subcategory)}</span>
         </span>
       </div>
-      <button type="button" class="sb-dock-close dossier-mono" data-act="bag-item-close" aria-label="아이템 상세 닫기" title="닫기">×</button>
+      <button type="button" class="ds-btn ds-btn--icon ds-btn--xs sb-dock-close dossier-mono" data-act="bag-item-close" aria-label="아이템 상세 닫기" title="닫기">${dsIcon('x', {size: 'xs'})}</button>
     </header>
     ${baseStatsPill}${enhPill}${giftKindPill}
     <p class="sb-dock-desc">${h(item.description)}</p>
@@ -704,12 +705,12 @@ function bagSheet(state, model, bagCategory = 'all', bagItem = null) {
   const activeItemId = activeItem?.id || null;
 
   const filterBar = categories.length > 1
-    ? `<div class="sb-bag-filters" role="group" aria-label="가방 카테고리 필터">
-        <button type="button" class="sb-bag-chip" data-act="bag-category" data-id="all" aria-pressed="${selectedCat === 'all'}">
-          <span>전체</span><b class="dossier-mono">${model.inventory.length}</b>
+    ? `<div class="ds-chip-group sb-bag-filters" role="group" aria-label="가방 카테고리 필터">
+        <button type="button" class="ds-chip ds-chip--sm sb-bag-chip" data-act="bag-category" data-id="all" aria-pressed="${selectedCat === 'all'}">
+          <span>전체</span><b class="ds-chip__count dossier-mono">${model.inventory.length}</b>
         </button>
-        ${categories.map(cat => `<button type="button" class="sb-bag-chip" data-act="bag-category" data-id="${h(cat.id)}" data-cat-tone="${h(cat.tone)}" aria-pressed="${selectedCat === cat.id}" title="${h(cat.summary)}">
-          <span>${h(cat.label)}</span><b class="dossier-mono">${cat.count}</b>
+        ${categories.map(cat => `<button type="button" class="ds-chip ds-chip--sm sb-bag-chip" data-act="bag-category" data-id="${h(cat.id)}" data-cat-tone="${h(cat.tone)}" aria-pressed="${selectedCat === cat.id}" title="${h(cat.summary)}">
+          <span>${h(cat.label)}</span><b class="ds-chip__count dossier-mono">${cat.count}</b>
         </button>`).join('')}
       </div>`
     : '';
@@ -803,7 +804,7 @@ export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-st
   const model = statusData(state);
   const prefix = id + '-notebook';
   // 리뉴얼(D-3)에서는 갈피마다 기하학 문양을 앞에 붙인다(다른 화면 결에서는 숨김).
-  const index = renderTabs({id: prefix, label: '오퍼레이터 도시에 탭', items: tabs, value: selected, action: 'status-tab', className: 'sb-tabs' + (model.career?.canAdvance ? ' has-job-ready' : '')})
+  const index = renderTabs({id: prefix, label: '오퍼레이터 도시에 탭', items: tabs, value: selected, action: 'status-tab', tier: 'panel', className: 'sb-tabs' + (model.career?.canAdvance ? ' has-job-ready' : '')})
     .replace(/(data-id="(status|quest|bag|job|gear|mail)">)/gu, (all, head, key) => head + `<span class="tab-sigil d3-only" aria-hidden="true">${sigil(TAB_SIGILS[key])}</span>`);
 
   const renderByKey = {

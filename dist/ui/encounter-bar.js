@@ -2,7 +2,7 @@ import {activeEncounterDetails} from '../game/floor-world.js';
 import {combatRoundView} from '../game/combat-round.js';
 import {usesLegacyCombatRules} from '../game/combat-rules.js';
 import {enemyCombatTrait} from '../game/combat-traits.js';
-import {escapeHTML as h, icon} from './shared.js';
+import {escapeHTML as h, icon, dsIcon} from './shared.js';
 
 // 리뉴얼 전투 지휘줄: 적 한 줄 끝에 라운드와 적 의도를 붙이고, 나머지 설명은 「자세히」로 접는다.
 function roundInfo(view, trait, clue) {
@@ -22,9 +22,9 @@ function roundInfo(view, trait, clue) {
 }
 
 const SIGILS = {
-  zoneBoss: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/><path d="M5 21h14"/></svg>',
-  floorBoss: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
-  side: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7a5 5 0 1 0 5 5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 12l6-6"/></svg>',
+  zoneBoss: dsIcon('crown', {size: 'md'}),
+  floorBoss: dsIcon('target', {size: 'md'}),
+  side: dsIcon('radar', {size: 'sm'}),
 };
 
 function encounterTier(kind, hasHealth) {
@@ -51,10 +51,10 @@ function encounterBar({name,kind,appearance,appearanceLabel='외관',clue,hp,max
       <div class="encounter-bar-main">
         <header class="encounter-bar-head">
           <div class="encounter-name-group">
-            <span class="encounter-kind dossier-mono">${h(kind)}</span>
+            <span class="ds-badge ds-badge--status encounter-kind dossier-mono" data-tone="${cls === 'is-zone-boss' ? 'danger' : cls === 'is-floor-boss' ? 'warning' : 'info'}">${h(kind)}</span>
             <h3>${h(name)}</h3>
           </div>
-          ${hasHealth ? `<span class="encounter-hp dossier-mono"><small>HP</small> <strong data-game-number="${h(key)}" data-game-value="${hp}">${hp}</strong><span class="encounter-hp-max"> / ${maxHp}</span><span class="encounter-hp-pct${pct <= 35 ? ' is-low' : ''}" data-game-number="${h(key)}:pct" data-game-value="${pct}" data-game-suffix="%">${pct}%</span></span>` : '<span class="encounter-state dossier-mono">비전투 조우</span>'}
+          ${hasHealth ? `<span class="encounter-hp dossier-mono"><small>HP</small> <strong data-game-number="${h(key)}" data-game-value="${hp}">${hp}</strong><span class="encounter-hp-max"> / ${maxHp}</span><span class="ds-badge ds-badge--status encounter-hp-pct${pct <= 35 ? ' is-low' : ''}" data-tone="${pct <= 35 ? 'danger' : 'warning'}" data-game-number="${h(key)}:pct" data-game-value="${pct}" data-game-suffix="%">${pct}%</span></span>` : '<span class="ds-badge ds-badge--status encounter-state dossier-mono" data-tone="info">비전투 조우</span>'}
         </header>
         ${hasHealth ? `<div class="encounter-health" role="meter" aria-label="${h(name)} 체력" aria-valuemin="0" aria-valuemax="${maxHp}" aria-valuenow="${hp}">
           <i class="encounter-health-fill" style="width:var(--play-number-level, ${pct}%)"></i><span class="encounter-health-grid" aria-hidden="true"></span></div>` : ''}

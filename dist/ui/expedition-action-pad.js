@@ -5,7 +5,7 @@ import {getJobView, weaponEffectSlot, weaponSwapUsed} from '../game/job-system.j
 import {combatEngaged} from '../game/combat-rules.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
 import {jobGlyph} from './job-marks.js';
-import {escapeHTML as h, icon, renderButton} from './shared.js';
+import {escapeHTML as h, icon, dsIcon, renderButton} from './shared.js';
 import {combatDirectiveChoices,selectedCombatDirective,usesLegacyCombatRules} from '../game/combat-rules.js';
 import {enemyCombatTrait} from '../game/combat-traits.js';
 import {inNpcRoom} from '../game/tower-npc.js';
@@ -21,13 +21,13 @@ const combatSkillEffects = new Map(JOB_CATALOG.flatMap(job => [job.skill, ...job
   .map(skill => [skill.name, skill.effect]));
 
 const EXTRA_ICONS = {
-  sword: '<span class="scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg></span>',
-  target: '<span class="scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>',
-  spark: '<span class="scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/></svg></span>',
-  heart: '<span class="scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.5-9-8.5C1.5 8.5 3.5 5 7 5c2 0 3.6 1 5 2.7C13.4 6 15 5 17 5c3.5 0 5.5 3.5 4 6.5-2 4-9 8.5-9 8.5z"/></svg></span>',
-  bolt: '<span class="scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg></span>',
-  shield: '<span class="scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/></svg></span>',
-  retreat: '<span class="scene-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-3"/></svg></span>',
+  sword: dsIcon('sword', {size: 'sm', className: 'scene-icon'}),
+  target: dsIcon('target', {size: 'sm', className: 'scene-icon'}),
+  spark: dsIcon('spark', {size: 'sm', className: 'scene-icon'}),
+  heart: dsIcon('heart', {size: 'sm', className: 'scene-icon'}),
+  bolt: dsIcon('bolt', {size: 'sm', className: 'scene-icon'}),
+  shield: dsIcon('shield', {size: 'sm', className: 'scene-icon'}),
+  retreat: dsIcon('arrow-back-up', {size: 'sm', className: 'scene-icon'}),
 };
 
 const ATTACK_ICON = {
@@ -224,14 +224,14 @@ export function expeditionActionPad(state, choices, action) {
       const remHp = target ? Math.max(0, target.hp - damage) : null;
       const statBadge = `${attack.stat}${Number.isFinite(attack.primary) ? ' ' + attack.primary : ''}`;
       const bonusBadges = [
-        attack.affinityNote && `<span class="exp-charge-pill dossier-mono">${h(attack.affinityNote)}</span>`,
-        assistDamage > 0 && `<span class="exp-assist-pill dossier-mono">협공 +${h(assistDamage)}</span>`,
-        combatRound?.partyDamage > 0 && `<span class="exp-assist-pill dossier-mono">등반자 ${h(combatRound.playerDamage)} · 동료 +${h(combatRound.partyDamage)}</span>`,
-        guardBonus > 0 && `<span class="exp-charge-pill dossier-mono">반격 +${h(guardBonus)}</span>`,
+        attack.affinityNote && `<span class="ds-badge ds-badge--status exp-charge-pill dossier-mono" data-tone="warning">${h(attack.affinityNote)}</span>`,
+        assistDamage > 0 && `<span class="ds-badge ds-badge--status exp-assist-pill dossier-mono" data-tone="success">협공 +${h(assistDamage)}</span>`,
+        combatRound?.partyDamage > 0 && `<span class="ds-badge ds-badge--status exp-assist-pill dossier-mono" data-tone="success">등반자 ${h(combatRound.playerDamage)} · 동료 +${h(combatRound.partyDamage)}</span>`,
+        guardBonus > 0 && `<span class="ds-badge ds-badge--status exp-charge-pill dossier-mono" data-tone="warning">반격 +${h(guardBonus)}</span>`,
       ].filter(Boolean).join('');
       const statusPill = defeatsTarget
-        ? '<span class="exp-lethal-pill dossier-mono">격퇴 가능</span>'
-        : (remHp !== null ? `<span class="exp-rem-pill dossier-mono">잔여 HP ${h(remHp)}</span>` : '');
+        ? '<span class="ds-badge ds-badge--status exp-lethal-pill dossier-mono" data-tone="danger">격퇴 가능</span>'
+        : (remHp !== null ? `<span class="ds-badge ds-badge--status exp-rem-pill dossier-mono" data-tone="neutral">잔여 HP ${h(remHp)}</span>` : '');
       const contentHTML = `<span class="expedition-attack-name">
           <span class="expedition-attack-title">${ATTACK_ICON[attack.id] || ''}<strong>${h(attack.label)}</strong></span>
           <small class="dossier-mono">${h(statBadge)}</small>
@@ -263,11 +263,11 @@ export function expeditionActionPad(state, choices, action) {
       const tierBadge = combatSkill.tierLabel ? ` <small class="exp-tier-tag">${h(combatSkill.tierLabel)}</small>` : '';
       const contentHTML = `<span class="expedition-tactic-head">
           <span class="expedition-tactic-title">${jobGlyph('ef-' + (combatSkill.effect || combatSkillEffects.get(combatSkill.name)), 16) || EXTRA_ICONS.bolt}<strong>${h(combatSkill.name)}${combatSkill.mode==='ability'?' · 이능':combatSkill.mode==='trait'?' · 형질':''}</strong>${tierBadge}</span>
-          <span class="exp-mp-pill${combatSkill.mpDiscount > 0 ? ' is-discounted' : ''} dossier-mono">${h(combatSkill.manaSlots!=null?skillManaLabel(combatSkill):'MP −'+combatSkill.mpCost)}${mpDiscountBadge}</span>
+          <span class="ds-badge ds-badge--status exp-mp-pill${combatSkill.mpDiscount > 0 ? ' is-discounted' : ''} dossier-mono" data-tone="info">${h(combatSkill.manaSlots!=null?skillManaLabel(combatSkill):'MP −'+combatSkill.mpCost)}${mpDiscountBadge}</span>
         </span>
         <span class="expedition-tactic-body">
           <span class="expedition-attack-dmg dossier-mono"><b>${h(damage)}</b><span>${combatRound ? '파티 합계' : '스킬 피해'}</span></span>
-          ${defeatsTarget ? '<span class="exp-lethal-pill dossier-mono">격퇴 가능</span>' : (remHp !== null ? `<span class="exp-rem-pill dossier-mono">잔여 HP ${h(remHp)}</span>` : '')}
+          ${defeatsTarget ? '<span class="ds-badge ds-badge--status exp-lethal-pill dossier-mono" data-tone="danger">격퇴 가능</span>' : (remHp !== null ? `<span class="ds-badge ds-badge--status exp-rem-pill dossier-mono" data-tone="neutral">잔여 HP ${h(remHp)}</span>` : '')}
         </span>
         ${footNote ? `<span class="expedition-tactic-foot dossier-mono${blocked ? ' is-blocked' : ''}">${h(footNote)}</span>` : ''}`;
       if (defeatsTarget && !blocked) tacticLethal = true;
@@ -294,7 +294,7 @@ export function expeditionActionPad(state, choices, action) {
         : '';
       const contentHTML = `<span class="expedition-tactic-head">
           <span class="expedition-tactic-title">${EXTRA_ICONS.shield}<strong>방어 태세</strong></span>
-          <span class="exp-guard-pill dossier-mono">방어</span>
+          <span class="ds-badge ds-badge--status exp-guard-pill dossier-mono" data-tone="success">방어</span>
         </span>
         <span class="expedition-tactic-meta">${h(perks)}</span>
         ${counterNote ? `<span class="expedition-tactic-foot dossier-mono">${h(counterNote)}</span>` : ''}`;
@@ -310,7 +310,7 @@ export function expeditionActionPad(state, choices, action) {
       const item=combatTactic.item;
       const note=blocked||(combatRound?roundNote:incomingTarget?`사용 후 반격 · ${incomingTarget.name} HP −${incomingDamage}`:'');
       const itemCard=renderButton({action,attrs:`${baseAttrs} data-tactic="item"`,className:'expedition-tactic is-defend',
-        contentHTML:`<span class="expedition-tactic-head"><span class="expedition-tactic-title">${EXTRA_ICONS.heart}<strong>${h(item.name)}</strong></span><span class="exp-guard-pill dossier-mono">${h(combatTactic.manaSlotGain!=null ? '마나 +'+combatTactic.manaSlotGain+'칸' : item.resource.toUpperCase()+' +'+combatTactic.gain)}</span></span><span class="expedition-tactic-meta">물품 1개 · ${combatRound?'1라운드':'1공방'}</span>${note?`<span class="expedition-tactic-foot dossier-mono${blocked?' is-blocked':''}">${h(note)}</span>`:''}`});
+        contentHTML:`<span class="expedition-tactic-head"><span class="expedition-tactic-title">${EXTRA_ICONS.heart}<strong>${h(item.name)}</strong></span><span class="ds-badge ds-badge--status exp-guard-pill dossier-mono" data-tone="success">${h(combatTactic.manaSlotGain!=null ? '마나 +'+combatTactic.manaSlotGain+'칸' : item.resource.toUpperCase()+' +'+combatTactic.gain)}</span></span><span class="expedition-tactic-meta">물품 1개 · ${combatRound?'1라운드':'1공방'}</span>${note?`<span class="expedition-tactic-foot dossier-mono${blocked?' is-blocked':''}">${h(note)}</span>`:''}`});
       tactics.push(itemCard);
       if (renewal) { dock.items.push({html:itemCard, usable:!blocked}); if (!blocked) dock.usableItems += 1; }
     } else if (combatTactic?.kind === 'retreat') {
@@ -321,7 +321,7 @@ export function expeditionActionPad(state, choices, action) {
         : `전투 이탈 → 0층 문턱도시 귀환${Number.isInteger(combatTactic.recoveredHp) ? ` (적 HP 회복 → ${combatTactic.recoveredHp})` : ''}`;
       const contentHTML = `<span class="expedition-tactic-head">
           <span class="expedition-tactic-title">${EXTRA_ICONS.retreat}<strong>긴급 철수</strong></span>
-          <span class="exp-retreat-pill dossier-mono${crisis ? ' is-crisis' : ''}">${crisis ? '위기 탈출' : '물러나기'}</span>
+          <span class="ds-badge ds-badge--status exp-retreat-pill dossier-mono${crisis ? ' is-crisis' : ''}" data-tone="${crisis ? 'danger' : 'neutral'}">${crisis ? '위기 탈출' : '물러나기'}</span>
         </span>
         <span class="expedition-tactic-meta">${h(retreatMeta)}</span>`;
       tactics.push(renderButton({
@@ -335,7 +335,7 @@ export function expeditionActionPad(state, choices, action) {
     } else {
       const meta = classifyRoute(state.place, id, label, hasAttacks, Boolean(inNpcRoom(state)));
       const badgeHTML = meta.badge
-        ? `<span class="exp-route-badge dossier-mono${meta.tone === 'risk' ? ' is-risk' : ''}">${h(meta.badge)}</span>`
+        ? `<span class="ds-badge ds-badge--status exp-route-badge dossier-mono${meta.tone === 'risk' ? ' is-risk' : ''}" data-tone="${meta.tone === 'risk' ? 'danger' : 'success'}">${h(meta.badge)}</span>`
         : '';
       // 문장 끝 괄호의 효과(HP −5, 원새벽 HP +7)는 리뉴얼 카드에서 태그로 떼어 보여 준다.
       const effect = String(label).match(/^(.*\S)\s*\(([^()]*(?:HP|MP)[^()]*)\)\s*$/u);
@@ -371,7 +371,7 @@ export function expeditionActionPad(state, choices, action) {
     if (envMods?.notes?.length) bits.push(`환경 페널티: ${envMods.notes.join(' · ')}`);
     supportBanner = `<div class="expedition-support-bar dossier-mono">
       <span class="exp-support-copy">${bits.length ? h(bits.join(' · ')) : '전술 태세 활성'}</span>
-      ${charged ? '<span class="exp-charge-pill">반격 태세 +30% 활성</span>' : ''}
+      ${charged ? '<span class="ds-badge ds-badge--status exp-charge-pill" data-tone="warning">반격 태세 +30% 활성</span>' : ''}
     </div>`;
   }
 
@@ -437,8 +437,8 @@ export function expeditionActionPad(state, choices, action) {
   const directiveOptions=target?combatDirectiveChoices(state):[],selected=selectedCombatDirective(state);
   const directivePanel=directiveOptions.length?`<details class="sb-detail" data-notebook-detail="combat-directives"><summary>동료 전술 · ${h(selected?.label||'자동 지원')} · 공방당 1명</summary>
     <p>지시를 고른 뒤 공격·기술·방어를 실행하면 함께 적용됩니다. 지시받은 동료의 자동 협공·엄호는 이번 지시로 대체됩니다.</p>
-    <div class="sb-job-actions" role="group" aria-label="이번 공방 동료 지시"><button type="button" class="sb-job-button" data-act="combat-directive" data-kind="clear"${state.pendingReply?' disabled':''}>자동 지원으로 돌아가기</button>
-    ${directiveOptions.map(row=>`<button type="button" class="sb-job-button" data-act="combat-directive" data-kind="${h(row.kind)}" data-name="${h(row.name)}"${row.target?` data-target="${h(row.target)}"`:''} aria-pressed="${Boolean(selected&&selected.name===row.name&&selected.kind===row.kind&&(selected.target||'')===(row.target||''))}"${row.blocked?' disabled title="'+h(row.blocked)+'"':''}>${h(row.label)}${row.remaining?' · '+h(row.remaining)+'공방 대기':''}${row.blocked?' · '+h(row.blocked):''}</button>`).join('')}</div></details>`:'';
+    <div class="ds-chip-group sb-job-actions" role="group" aria-label="이번 공방 동료 지시"><button type="button" class="ds-chip ds-chip--sm sb-job-button" data-act="combat-directive" data-kind="clear" aria-pressed="${!selected}"${state.pendingReply?' disabled':''}>자동 지원으로 돌아가기</button>
+    ${directiveOptions.map(row=>`<button type="button" class="ds-chip ds-chip--sm sb-job-button" data-act="combat-directive" data-kind="${h(row.kind)}" data-name="${h(row.name)}"${row.target?` data-target="${h(row.target)}"`:''} aria-pressed="${Boolean(selected&&selected.name===row.name&&selected.kind===row.kind&&(selected.target||'')===(row.target||''))}"${row.blocked?' disabled title="'+h(row.blocked)+'"':''}>${h(row.label)}${row.remaining?' · '+h(row.remaining)+'공방 대기':''}${row.blocked?' · '+h(row.blocked):''}</button>`).join('')}</div></details>`:'';
   // 리뉴얼 · 라운드 전투: 종이 아래 지휘줄(동료 한 줄 · 내 행동 한 줄 · 협공/순서 한 줄). 적 한 줄은 장면의 조우 막대가 맡는다.
   if (renewal && roundMode) {
     const routes = [...heroRoutes, ...utilRoutes];
@@ -465,7 +465,7 @@ export function expeditionActionPad(state, choices, action) {
   return `<section class="expedition-action-pad" aria-label="원정 행동">
     <div class="expedition-pad-head">
       <h3 class="dossier-mono">${icon('compass')}<span>원정 행동</span></h3>
-      <span class="expedition-pad-count dossier-mono">${choices.length}가지</span>
+      <span class="ds-badge ds-badge--count expedition-pad-count dossier-mono" data-tone="neutral">${choices.length}가지</span>
     </div>
     ${trait?`<div class="expedition-support-bar"><strong>${h(trait.name)}</strong><span>${h(trait.hint)}</span><small>${h(trait.evidence)}</small></div>`:''}
     ${directivePanel}
@@ -487,5 +487,5 @@ function weaponSwapControl(state) {
   const effect = weaponEffectSlot(state);
   const state1 = !now ? '직업 무기 아님' : used ? '무기 효과 다음 라운드부터' : effect === 'main' ? '주무기 · 직접 공격 +10%' : (usesManaSlots(state)?'보조 무기 · 절약 +1':'보조 무기 · 기술 MP −1');
   const reason = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : used ? '이번 라운드에는 이미 무기를 바꿨습니다.' : !owned ? '가방에 ' + targetName + '이(가) 없습니다.' : '';
-  return `<span class="expedition-weapon-swap"><small>${h(state1)}</small><button type="button" class="expedition-weapon-swap-btn" data-act="job-equip" data-id="${h(target)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${reason ? ' data-job-locked disabled' : ''} title="${h(reason || '행동 칸을 쓰지 않는다 · 라운드당 1번 · 효과는 다음 라운드부터')}">${h(targetName)}(으)로 교체</button></span>`;
+  return `<span class="expedition-weapon-swap"><small>${h(state1)}</small><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm expedition-weapon-swap-btn" data-act="job-equip" data-id="${h(target)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${reason ? ' data-job-locked disabled' : ''} title="${h(reason || '행동 칸을 쓰지 않는다 · 라운드당 1번 · 효과는 다음 라운드부터')}">${h(targetName)}(으)로 교체</button></span>`;
 }

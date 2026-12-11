@@ -8,13 +8,14 @@
   --gw-disp:var(--d3-disp,"Eulyoo1945","Noto Serif KR",serif); --gw-num:var(--d3-num,"Playfair Display",serif);
   display:flex; flex-direction:column; min-height:100%; color:var(--gw-t1); font-size:13px; line-height:1.55;
 }
-.guild-window button { font:inherit; color:inherit; }
+.guild-window button:not(.ds-btn):not(.ds-tab):not(.ds-chip) { font:inherit; color:inherit; }
 .guild-away { margin:0; color:var(--gw-t2); }
 
 /* 갈피 줄: 왼쪽 갈피, 도장을 받기 전이면 오른쪽에 「등반패 내밀기」 */
-.guild-bar { position:relative; }
-.guild-bar-end { position:absolute; right:0; top:6px; }
-.guild-bar-end .guild-btn { height:32px; padding:0 12px; }
+.guild-bar { display:flex; align-items:center; gap:12px; position:relative; }
+.guild-bar > .ds-tabs { flex:1 1 auto; }
+.guild-bar-end { flex:none; }
+.guild-bar-end .guild-btn:not(.ds-btn) { height:32px; padding:0 12px; }
 
 /* 창 제목줄 (시안 GW-B): 지점 이름 · 등반패 도장 칸 · 이 지점 도장. 제목줄 끌기를 막지 않게 눌림은 받지 않는다. */
 .window-titlebar.is-guild-branch h2 { font-size:22px; }
@@ -30,20 +31,20 @@
 .guild-stamp-name { font-family:var(--gw-disp,var(--d3-disp,"Eulyoo1945","Noto Serif KR",serif)); }
 .guild-svg-defs { position:absolute; width:0; height:0; overflow:hidden; pointer-events:none; }
 
-.guild-tabs { display:flex; gap:26px; align-self:stretch; align-items:stretch; }
-.guild-tabs button { height:auto; margin-bottom:-1px; padding:0 2px; border:0; border-bottom:2px solid transparent; background:none; color:var(--gw-t2); font-size:14px;
+.guild-tabs:not(.ds-tabs) { display:flex; gap:26px; align-self:stretch; align-items:stretch; }
+.guild-tabs:not(.ds-tabs) button { height:auto; margin-bottom:-1px; padding:0 2px; border:0; border-bottom:2px solid transparent; background:none; color:var(--gw-t2); font-size:14px;
   display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
-.guild-tabs button[aria-selected="true"] { color:var(--gw-em); border-bottom-color:var(--gw-em); }
+.guild-tabs:not(.ds-tabs) button[aria-selected="true"] { color:var(--gw-em); border-bottom-color:var(--gw-em); }
 .guild-tab-pin { color:var(--gw-pin); display:inline-flex; }
 /* 장부 갈피의 점: 받을 공략 수당이 있다 */
-.guild-tab-due { display:inline-block; width:6px; height:6px; margin-left:6px; border-radius:50%; background:var(--gw-em); vertical-align:middle; }
+.guild-tab-due:not(.ds-badge) { display:inline-block; width:6px; height:6px; margin-left:6px; border-radius:50%; background:var(--gw-em); vertical-align:middle; }
 .guild-body { flex:1; min-height:0; }
 
-.guild-btn { height:36px; padding:0 16px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--gw-ln);
+.guild-btn:not(.ds-btn) { height:36px; padding:0 16px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--gw-ln);
   background:transparent; color:var(--gw-t1); font-size:13px; white-space:nowrap; cursor:pointer; }
-.guild-btn:hover:not(:disabled) { border-color:var(--gw-em); }
-.guild-btn.is-primary { background:var(--gw-em); border-color:var(--gw-em); color:var(--gw-on-em); font-weight:600; }
-.guild-btn:disabled { opacity:.45; cursor:not-allowed; }
+.guild-btn:not(.ds-btn):hover:not(:disabled) { border-color:var(--gw-em); }
+.guild-btn.is-primary:not(.ds-btn) { background:var(--gw-em); border-color:var(--gw-em); color:var(--gw-on-em); font-weight:600; }
+.guild-btn:not(.ds-btn):disabled { opacity:.45; cursor:not-allowed; }
 
 /* 게시판 */
 .guild-board { display:grid; grid-template-columns:minmax(0,1fr) 390px; gap:20px; min-height:100%; }
@@ -84,9 +85,10 @@
 .guild-kv { display:grid; grid-template-columns:62px 1fr; column-gap:12px; margin:0; font-size:12.5px; }
 .guild-kv dt { color:#6B5E4C; padding:6px 0; border-top:1px solid var(--gw-ppl); font-size:12px; }
 .guild-kv dd { margin:0; padding:6px 0; border-top:1px solid var(--gw-ppl); color:var(--gw-ink); }
-.guild-parch-foot { display:flex; gap:8px; justify-content:flex-end; margin-top:4px; }
-.guild-parch .guild-btn { border-color:#8E7F68; color:var(--gw-ink); }
-.guild-parch .guild-btn.is-primary { color:var(--gw-on-em); border-color:var(--gw-em); }
+.guild-parch-foot:not(.ds-btn-group) { display:flex; gap:8px; justify-content:flex-end; margin-top:4px; }
+.guild-parch-foot.ds-btn-group { margin-top:4px; }
+.guild-parch .guild-btn:not(.ds-btn) { border-color:#8E7F68; color:var(--gw-ink); }
+.guild-parch .guild-btn.is-primary:not(.ds-btn) { color:var(--gw-on-em); border-color:var(--gw-em); }
 .guild-detail { min-height:100%; }
 
 .guild-steps { display:flex; align-items:center; flex-wrap:wrap; margin:0; padding:0; list-style:none; }
@@ -107,7 +109,8 @@
 .guild-form label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--gw-t3); }
 .guild-form select { height:36px; padding:0 8px; border:1px solid var(--gw-ln); background:rgba(var(--d3-g0-rgb,27,21,18),.6); color:var(--gw-t1); font:inherit; font-size:13px; }
 .guild-help { margin:8px 0 0; font-size:12px; color:var(--gw-t3); }
-.guild-row { display:flex; gap:8px; margin-top:10px; }
+.guild-row:not(.ds-btn-group) { display:flex; gap:8px; margin-top:10px; }
+.guild-row.ds-btn-group { margin-top:10px; }
 .guild-route-now { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--gw-ln); background:rgba(var(--d3-g1-rgb,36,28,23),.55); }
 .guild-route-now span { font-size:12px; color:var(--gw-t3); }
 .guild-route-now b { font-size:15px; }

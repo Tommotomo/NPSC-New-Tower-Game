@@ -864,7 +864,7 @@ function codexSection(view,speciesPick='chicken') {
   const spTabs=RANCH_SPECIES_LIST.map(sp=>{
     const all=RANCH_ALL_BREEDS.filter(b=>b.species===sp.id);
     const have=all.filter(b=>owned.has(sp.id+'/'+b.id)).length;
-    return `<button type="button" role="tab" data-act="ranch-codex-sp" data-id="${sp.id}" aria-selected="${sp.id===spId}">${h(sp.label)} <span>${have}/${all.length}</span></button>`;
+    return `<button type="button" class="ds-tab" role="tab" data-act="ranch-codex-sp" data-id="${sp.id}" aria-selected="${sp.id===spId}" tabindex="${sp.id===spId ? 0 : -1}"><span class="ds-tab__label">${h(sp.label)}</span> <span class="ds-badge ds-badge--count">${have}/${all.length}</span></button>`;
   }).join('');
 
   const sp=RANCH_SPECIES[spId];
@@ -882,7 +882,7 @@ function codexSection(view,speciesPick='chicken') {
 
   return `<div class="ranch-group" aria-label="목장 품종 도감">
     <h4 class="yard-head">품종 도감 ${chip(view.codexCount+' / '+view.codexTotal+' 품종')}<span class="yard-head-note">· 10종 가축 ${view.codexTotal}품종</span></h4>
-    <div class="ranch-chips" role="tablist" aria-label="가축 종족">${spTabs}</div>
+    <div class="ds-tabs ds-tabs--panel ranch-chips" data-layout="scrollable" role="tablist" aria-label="가축 종족">${spTabs}</div>
     <ul class="ranch-breeds">${cards}</ul>
   </div>`;
 }
@@ -905,7 +905,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
   const list=view.animals.filter(a=>a.facility===baseOf(facilityKey) && a.house===houseOfKey(facilityKey));
   // 고른 가축: 고른 것이 목록에 있으면 그것, 없으면 거둘 수 있는 첫 가축 → 목록의 첫 가축.
   const pick=list.find(a=>a.uid===selected) || list.find(a=>a.produceReady) || list[0] || null;
-  const subBtn=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" data-act="ranch-sub" data-id="${id}" aria-selected="${subKey===id}">${h(label)}${dot ? '<i class="yard-dot" aria-label="받을 꾸러미 있음"></i>' : ''}</button>`;
+  const subBtn=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey===id ? 0 : -1}" data-act="ranch-sub" data-id="${id}" aria-selected="${subKey===id}">${h(label)}${dot ? '<i class="ds-badge ds-badge--dot yard-dot" aria-label="받을 꾸러미 있음"></i>' : ''}</button>`;
   const body=subKey==='process' ? marketAndProcessSection(state,view)
     : subKey==='ship' ? shipSection(view)
     : subKey==='codex' ? codexSection(view,codexSpecies)
@@ -937,7 +937,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
       <div class="yard-pet-right">
         ${animalCard(state,view,pick)}
         <section class="yard-pet-subpanel ranch-sub" aria-label="당번 · 가공 · 납품 · 도감">
-          <div class="yard-pet-subtabs is-four" role="tablist" aria-label="목장 보조 정보">
+          <div class="yard-pet-subtabs is-four" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="목장 보조 정보">
             ${subBtn('crew','당번 · 파견대',expReady)}
             ${subBtn('process','가공 · 분양',agingReady)}
             ${subBtn('ship','납품 상자'+(view.shipping.count ? ' '+view.shipping.count : ''))}

@@ -1,17 +1,18 @@
-import {actionButton, escapeHTML as h} from './shared.js';
+import {actionButton, dsIcon, escapeHTML as h} from './shared.js';
 
 const SLOT_CODES = {weapon:'WPN', armor:'ARM', accessory:'ACC', stone1:'GEM', stone2:'GEM'};
 
 function emptySlotSvg(id) {
-  if (id === 'weapon') return '<svg class="equip-empty-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>';
-  if (id === 'armor') return '<svg class="equip-empty-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/></svg>';
-  if (/^stone\d$/.test(id)) return '<svg class="equip-empty-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12l3 6-9 12L3 9l3-6z"/><path d="M3 9h18M9 3l3 6 3-6M12 9v12"/></svg>';
-  return '<svg class="equip-empty-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M9 5l3-2 3 2-1.5 3h-3L9 5z"/></svg>';
+  if (id === 'weapon') return dsIcon('sword', {size: 'lg', className: 'equip-empty-glyph'});
+  if (id === 'armor') return dsIcon('shield', {size: 'lg', className: 'equip-empty-glyph'});
+  if (/^stone\d$/.test(id)) return dsIcon('diamond', {size: 'lg', className: 'equip-empty-glyph'});
+  return dsIcon('ring', {size: 'lg', className: 'equip-empty-glyph'});
 }
 
 function wearButton(item, slot, revision, worn, busy, extraClass = '', {person = '', disabledReason = ''} = {}) {
   const label = worn ? '해제' : '장착';
-  const cls = ['equipment-button', extraClass].filter(Boolean).join(' ');
+  const variant = worn ? 'ds-btn--secondary' : 'ds-btn--primary';
+  const cls = ['ds-btn', variant, 'ds-btn--xs', 'equipment-button', extraClass].filter(Boolean).join(' ');
   const targetLabel = (person ? person + ' · ' : '') + item.name + ' · ' + slot.label + ' ' + label;
   const personAttr = person ? ` data-person="${h(person)}"` : '';
   const disabled = busy || Boolean(disabledReason);
@@ -61,7 +62,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
       <li class="equip-cand-row">
         <img src="${h(candidate.icon)}" width="16" height="16" alt="" loading="lazy" draggable="false">
         <div class="equip-cand-meta">
-          <strong>${h(candidate.name)}${candidate.gearTier ? ` <em class="kit-gear-tier dossier-mono">${h(candidate.gearTier)}</em>` : ''}${candidate.enhancement ? ` <em class="equip-enh-badge dossier-mono">+${h(candidate.enhancement.level)}</em>` : ''}${qtyTag}</strong>
+          <strong>${h(candidate.name)}${candidate.gearTier ? ` <em class="ds-badge ds-badge--status kit-gear-tier dossier-mono" data-tone="info">${h(candidate.gearTier)}</em>` : ''}${candidate.enhancement ? ` <em class="ds-badge ds-badge--status equip-enh-badge dossier-mono" data-tone="warning">+${h(candidate.enhancement.level)}</em>` : ''}${qtyTag}</strong>
           ${candStats ? `<small class="equip-stat-inline dossier-mono">${h(candStats)}</small>` : (candidate.condition || candidate.description ? `<small>${h(candidate.condition || candidate.description)}</small>` : '')}
         </div>
         ${wearButton(candidate, slot, revision, false, busy, 'eq-mini-btn is-primary', {person})}
@@ -80,7 +81,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
           <strong>${h(candidate.name)}${who ? ` <em class="equip-holder-tag">${h(who)} 착용 중</em>` : ''}</strong>
           ${candStats ? `<small class="equip-stat-inline dossier-mono">${h(candStats)}</small>` : ''}
         </div>
-        <span class="equip-no-spare dossier-mono">여분 없음</span>
+        <span class="ds-badge ds-badge--status equip-no-spare dossier-mono" data-tone="neutral">여분 없음</span>
       </li>`;
       }),
     ].join('');
@@ -96,7 +97,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
       <div class="equip-slot-head">
         <div class="equip-slot-kicker dossier-mono">
           <h5 tabindex="-1" data-equipment-heading class="slot-code"><span class="d3-hide">${h(code)} · </span>${h(slot.label)}</h5>
-          ${item?.condition ? `<span class="cond-dot${isWarn ? ' is-warn' : ''}" aria-hidden="true">${h(item.condition)}</span><span class="sr-only">장비 상태 · ${h(item.condition)}</span>` : ''}
+          ${item?.condition ? `<span class="ds-badge ds-badge--status cond-dot${isWarn ? ' is-warn' : ''}" data-tone="${isWarn ? 'warning' : 'success'}" aria-hidden="true">${h(item.condition)}</span><span class="sr-only">장비 상태 · ${h(item.condition)}</span>` : ''}
         </div>
         ${item ? `<div class="equip-slot-btns">${wearButton(item, slot, revision, true, busy, 'eq-mini-btn is-unequip', {person})}</div>` : ''}
       </div>
@@ -106,7 +107,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
         </div>
         <div class="equip-slot-info">
           <div class="equipment-current">
-            ${item ? `<strong class="equip-slot-name">${h(item.name)}</strong>${item.gearTier ? `<span class="kit-gear-tier dossier-mono">${h(item.gearTier)}</span>` : ''}${item.enhancement ? `<span class="equip-enh-badge dossier-mono">+${h(item.enhancement.level)}</span>` : ''}` : '<span class="equipment-empty equip-slot-name is-empty">비어 있음 · 미착용</span>'}
+            ${item ? `<strong class="equip-slot-name">${h(item.name)}</strong>${item.gearTier ? `<span class="ds-badge ds-badge--status kit-gear-tier dossier-mono" data-tone="info">${h(item.gearTier)}</span>` : ''}${item.enhancement ? `<span class="ds-badge ds-badge--status equip-enh-badge dossier-mono" data-tone="warning">+${h(item.enhancement.level)}</span>` : ''}` : '<span class="equipment-empty equip-slot-name is-empty">비어 있음 · 미착용</span>'}
           </div>
           ${itemStats ? `<div class="equip-stat-pills dossier-mono">${h(itemStats)}</div>` : ''}
           <div class="equip-slot-sub${item?.description ? ' equipment-description' : ''}">${item ? h(item.description || '장착 중인 장비') : (!canEquip ? '장착 조건 미충족' : available.length ? `가방에 장착 가능 ${available.length}종` : occupied.length ? '모든 보유 장비가 착용 중' : '장착 가능한 보유 장비 없음')}</div>
@@ -126,7 +127,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
   const summaryFooter = summary && (summary.statSummary || summary.effectsSummary)
     ? `<div class="equip-combat-summary">
         ${summary.statSummary ? `<p class="equip-combat-stats"><span>장비 능력치</span><b class="dossier-mono">${h(summary.statSummary)}</b></p>` : ''}
-        ${summary.effects?.length ? `<div class="equip-combat-chips">${summary.effects.map(eff => `<span class="equip-combat-chip dossier-mono">${h(eff)}</span>`).join('')}</div>` : ''}
+        ${summary.effects?.length ? `<div class="equip-combat-chips">${summary.effects.map(eff => `<span class="ds-badge ds-badge--status equip-combat-chip dossier-mono" data-tone="info">${h(eff)}</span>`).join('')}</div>` : ''}
       </div>`
     : '';
   const personAttr = person ? ` data-companion-equipment="${h(person)}"` : '';
@@ -196,7 +197,7 @@ export function itemChoiceControls(item, revision) {
   if (!item.choices.length) return item.blocked ? `<p class="equipment-description">${h(item.blocked)}</p>` : '';
   const choices = item.choices.map(choice => {
     const attrs = `data-command="rain-zone" data-id="${h(choice.id)}" data-revision="${h(revision)}"${choice.blocked ? ' disabled' : ''}`;
-    return `<li>${actionButton(choice.label,'field-action','','equipment-button',attrs)}${choice.blocked ? `<small>${h(choice.blocked)}</small>` : ''}</li>`;
+    return `<li>${actionButton(choice.label,'field-action','','ds-btn ds-btn--secondary ds-btn--xs equipment-button',attrs)}${choice.blocked ? `<small>${h(choice.blocked)}</small>` : ''}</li>`;
   }).join('');
   return `<details class="equipment-options rain-options"><summary>첫비를 내릴 구역 선택</summary><ul>${choices}</ul></details>`;
 }

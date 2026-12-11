@@ -1,0 +1,391 @@
+/* =============================================================================
+   NPSC Design System — Layer 1: Tokens (3-Tier GDS Architecture)
+   Tier 1: Primitive Palette & Scales (--ds-p-*, --ds-space-*, --ds-radius-*)
+   Tier 2: Semantic Roles (--ds-bg-*, --ds-ink-*, --ds-border-*, --ds-accent-*,
+           --ds-status-*, --ds-vital-*, --ds-currency-*, --ds-rarity-*)
+   Tier 3: Component Tokens (--ds-btn-*, --ds-tab-*, --ds-badge-*, --ds-chip-*,
+           --ds-field-*, --ds-modal-*)
+   ============================================================================= */
+
+@layer ds-tokens, ds-base, ds-components, feature;
+
+@layer ds-tokens {
+  :root {
+    /* -------------------------------------------------------------------------
+       Tier 1: Primitive Palette (ONLY place raw color values are defined)
+       ------------------------------------------------------------------------- */
+    /* Dark fallback primitives (used only when d3-theme.css is absent) */
+    --ds-p-dark-0: rgb(27 21 18);
+    --ds-p-dark-1: rgb(36 28 23);
+    --ds-p-dark-2: rgb(46 36 29);
+    --ds-p-dark-deep: rgb(18 14 11);
+    --ds-p-dark-line-subtle: rgb(58 46 37);
+    --ds-p-dark-line-strong: rgb(106 88 71);
+    --ds-p-dark-ink-1: rgb(239 230 214);
+    --ds-p-dark-ink-2: rgb(201 187 165);
+    --ds-p-dark-ink-3: rgb(166 151 130);
+    --ds-p-accent-ember: rgb(255 110 32);
+    --ds-p-accent-ember-hi: rgb(255 138 69);
+    --ds-p-accent-ember-ink: rgb(150 64 10);
+    --ds-p-accent-ember-sub: rgb(233 185 138);
+    --ds-p-accent-crimson-solid: rgb(201 59 80);
+    --ds-p-white-warm: rgb(255 248 246);
+    --ds-p-black-shadow: rgb(0 0 0);
+
+    /* Parchment surface primitives */
+    --ds-p-parchment-50: rgb(243 236 220);
+    --ds-p-parchment-100: rgb(233 223 200);
+    --ds-p-parchment-200: rgb(226 215 190);
+    --ds-p-parchment-300: rgb(203 191 166);
+    --ds-p-parchment-400: rgb(181 167 142);
+    --ds-p-ink-900: rgb(36 28 23);
+    --ds-p-ink-700: rgb(76 64 50);
+    --ds-p-ink-500: rgb(97 84 67);
+
+    /* Status spectrum primitives (WCAG AA verified on Dark g1 & Parchment) */
+    --ds-p-success-dark: rgb(140 192 138);
+    --ds-p-warning-dark: rgb(229 181 103);
+    --ds-p-danger-dark: rgb(235 122 114);
+    --ds-p-info-dark: rgb(127 194 222);
+
+    --ds-p-success-paper: rgb(43 106 55);
+    --ds-p-warning-paper: rgb(135 87 11);
+    --ds-p-danger-paper: rgb(163 45 42);
+    --ds-p-info-paper: rgb(27 94 130);
+
+    /* Domain vitals & currency primitives */
+    --ds-p-hp-dark: rgb(140 192 138);
+    --ds-p-mp-dark: rgb(127 182 201);
+    --ds-p-stamina-dark: rgb(226 184 107);
+
+    --ds-p-hp-paper: rgb(43 106 55);
+    --ds-p-mp-paper: rgb(27 94 130);
+    --ds-p-stamina-paper: rgb(135 87 11);
+
+    --ds-p-gold-dark: rgb(240 188 94);
+    --ds-p-silver-dark: rgb(203 212 220);
+    --ds-p-copper-dark: rgb(217 141 95);
+
+    --ds-p-gold-paper: rgb(138 87 7);
+    --ds-p-silver-paper: rgb(78 90 101);
+    --ds-p-copper-paper: rgb(138 69 25);
+
+    /* Rarity 5-tier primitives (WCAG AA verified on both surfaces) */
+    --ds-p-rarity-common-dark: rgb(201 187 165);
+    --ds-p-rarity-uncommon-dark: rgb(124 196 138);
+    --ds-p-rarity-rare-dark: rgb(115 184 236);
+    --ds-p-rarity-epic-dark: rgb(184 148 246);
+    --ds-p-rarity-legendary-dark: rgb(240 188 94);
+
+    --ds-p-rarity-common-paper: rgb(76 64 50);
+    --ds-p-rarity-uncommon-paper: rgb(36 102 54);
+    --ds-p-rarity-rare-paper: rgb(27 90 140);
+    --ds-p-rarity-epic-paper: rgb(91 53 158);
+    --ds-p-rarity-legendary-paper: rgb(138 87 7);
+
+    /* -------------------------------------------------------------------------
+       Tier 1: Typography, Spacing (4px base), Radius, Elevation, Z-Index, Icons
+       ------------------------------------------------------------------------- */
+    --ds-font-ui: var(--d3-ui, "Paperlogy", "페이퍼로지", sans-serif);
+    --ds-font-display: var(--d3-disp, "Eulyoo1945", "Noto Serif KR", "Gowun Batang", serif);
+    --ds-font-numeric: var(--d3-num, "Playfair Display", "Eulyoo1945", "Noto Serif KR", serif);
+    --ds-font-code: ui-monospace, monospace;
+
+    --ds-text-display: 32px;
+    --ds-text-page: 24px;
+    --ds-text-panel: 18px;
+    --ds-text-section: 14px;
+    --ds-text-body: 13px;
+    --ds-text-label: 12px;
+    --ds-text-meta: 11px;
+
+    --ds-weight-regular: 400;
+    --ds-weight-medium: 500;
+    --ds-weight-semibold: 600;
+    --ds-weight-bold: 700;
+
+    --ds-leading-tight: 1.2;
+    --ds-leading-title: 1.35;
+    --ds-leading-control: 1.35;
+    --ds-leading-body: 1.6;
+    --ds-leading-meta: 1.4;
+
+    --ds-tracking-display: -0.02em;
+    --ds-tracking-title: -0.015em;
+    --ds-tracking-label: 0.01em;
+    --ds-tracking-meta: 0.02em;
+
+    --ds-space-1: 4px;
+    --ds-space-2: 8px;
+    --ds-space-3: 12px;
+    --ds-space-4: 16px;
+    --ds-space-5: 20px;
+    --ds-space-6: 24px;
+    --ds-space-7: 28px;
+    --ds-space-8: 32px;
+    --ds-space-10: 40px;
+    --ds-space-12: 48px;
+
+    --ds-radius-none: 0px;
+    --ds-radius-xs: 2px;
+    --ds-radius-sm: 4px;
+    --ds-radius-md: 8px;
+    --ds-radius-lg: 12px;
+    --ds-radius-pill: 999px;
+
+    --ds-shadow-sm: 0 2px 8px color-mix(in srgb, var(--ds-p-black-shadow) 22%, transparent);
+    --ds-shadow-md: 0 10px 28px color-mix(in srgb, var(--ds-p-black-shadow) 38%, transparent);
+    --ds-shadow-lg: 0 20px 52px color-mix(in srgb, var(--ds-p-black-shadow) 55%, transparent);
+
+    --ds-z-base: 0;
+    --ds-z-sticky: 100;
+    --ds-z-topbar: 200;
+    --ds-z-dropdown: 400;
+    --ds-z-drawer: 600;
+    --ds-z-modal: 800;
+    --ds-z-popover: 1000;
+    --ds-z-toast: 1200;
+    --ds-z-tooltip: 1400;
+
+    /* LAICON Iconography tokens */
+    --ds-icon-stroke: 1.75;
+    --ds-icon-xs: 14px;
+    --ds-icon-sm: 16px;
+    --ds-icon-md: 18px;
+    --ds-icon-lg: 20px;
+    --ds-icon-xl: 24px;
+
+    --ds-sigil-stroke: 1.25;
+    --ds-sigil-sm: 20px;
+    --ds-sigil-md: 24px;
+    --ds-sigil-lg: 32px;
+
+    --ds-thumb-xs: 24px;
+    --ds-thumb-sm: 32px;
+    --ds-thumb-md: 44px;
+    --ds-thumb-lg: 64px;
+    --ds-thumb-xl: 96px;
+
+    --ds-motion-fast: 140ms;
+    --ds-motion-base: 220ms;
+    --ds-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    /* -------------------------------------------------------------------------
+       Tier 2: Semantic Tokens — D-3 Dark Chrome Default
+       ------------------------------------------------------------------------- */
+    --ds-bg-canvas: var(--d3-g0, var(--ds-p-dark-0));
+    --ds-bg-surface: var(--d3-g1, var(--ds-p-dark-1));
+    --ds-bg-elevated: var(--d3-g2, var(--ds-p-dark-2));
+    --ds-bg-deep: var(--d3-deep, var(--ds-p-dark-deep));
+    --ds-bg-parchment: var(--d3-pp, var(--ds-p-parchment-100));
+    --ds-bg-parchment-elevated: var(--ds-p-parchment-200);
+    --ds-bg-scrim: color-mix(in srgb, var(--ds-p-black-shadow) 66%, transparent);
+
+    --ds-ink-primary: var(--d3-t1, var(--ds-p-dark-ink-1));
+    --ds-ink-secondary: var(--d3-t2, var(--ds-p-dark-ink-2));
+    --ds-ink-muted: var(--d3-t3, var(--ds-p-dark-ink-3));
+    --ds-ink-on-accent: var(--d3-on-em, var(--ds-p-dark-0));
+    --ds-ink-on-parchment: var(--d3-pp-ink, var(--ds-p-ink-900));
+
+    --ds-border-subtle: var(--d3-ls, var(--ds-p-dark-line-subtle));
+    --ds-border-default: color-mix(in srgb, var(--d3-ln, var(--ds-p-dark-line-strong)) 72%, var(--d3-ls, var(--ds-p-dark-line-subtle)));
+    --ds-border-strong: var(--d3-ln, var(--ds-p-dark-line-strong));
+    --ds-border-accent: color-mix(in srgb, var(--ds-accent-default) 65%, transparent);
+
+    --ds-accent-default: var(--d3-em, var(--ds-p-accent-ember));
+    --ds-accent-solid: var(--d3-em, var(--ds-p-accent-ember));
+    --ds-accent-hover: var(--d3-em-hi, var(--ds-p-accent-ember-hi));
+    --ds-accent-soft: color-mix(in srgb, var(--ds-accent-default) 14%, transparent);
+    --ds-accent-ink: var(--d3-em, var(--ds-p-accent-ember));
+    --ds-accent-sub: var(--d3-sub, var(--ds-p-accent-ember-sub));
+    --ds-accent-on-parchment: color-mix(in srgb, var(--d3-em-ink, var(--ds-p-accent-ember-ink)) 78%, var(--ds-p-ink-900));
+
+    /* Status semantic tokens (dark surface) */
+    --ds-status-success: var(--ds-p-success-dark);
+    --ds-status-success-soft: color-mix(in srgb, var(--ds-status-success) 14%, transparent);
+    --ds-status-success-border: color-mix(in srgb, var(--ds-status-success) 48%, transparent);
+
+    --ds-status-warning: var(--ds-p-warning-dark);
+    --ds-status-warning-soft: color-mix(in srgb, var(--ds-status-warning) 14%, transparent);
+    --ds-status-warning-border: color-mix(in srgb, var(--ds-status-warning) 48%, transparent);
+
+    --ds-status-danger: var(--ds-p-danger-dark);
+    --ds-status-danger-soft: color-mix(in srgb, var(--ds-status-danger) 14%, transparent);
+    --ds-status-danger-border: color-mix(in srgb, var(--ds-status-danger) 48%, transparent);
+    --ds-status-danger-ink: var(--ds-p-dark-0);
+
+    --ds-status-info: var(--ds-p-info-dark);
+    --ds-status-info-soft: color-mix(in srgb, var(--ds-status-info) 14%, transparent);
+    --ds-status-info-border: color-mix(in srgb, var(--ds-status-info) 48%, transparent);
+
+    /* Vitals & Currency semantic tokens (dark surface) */
+    --ds-vital-hp: var(--ds-p-hp-dark);
+    --ds-vital-mp: var(--ds-p-mp-dark);
+    --ds-vital-stamina: var(--ds-p-stamina-dark);
+
+    --ds-currency-gold: var(--ds-p-gold-dark);
+    --ds-currency-silver: var(--ds-p-silver-dark);
+    --ds-currency-copper: var(--ds-p-copper-dark);
+
+    /* Rarity semantic tokens (dark surface) */
+    --ds-rarity-common: var(--ds-p-rarity-common-dark);
+    --ds-rarity-uncommon: var(--ds-p-rarity-uncommon-dark);
+    --ds-rarity-rare: var(--ds-p-rarity-rare-dark);
+    --ds-rarity-epic: var(--ds-p-rarity-epic-dark);
+    --ds-rarity-legendary: var(--ds-p-rarity-legendary-dark);
+
+    /* -------------------------------------------------------------------------
+       Tier 3: Component Tokens
+       ------------------------------------------------------------------------- */
+    --ds-control-radius: var(--ds-radius-none);
+
+    --ds-btn-h-xs: 24px;
+    --ds-btn-h-sm: 30px;
+    --ds-btn-h-md: 36px;
+    --ds-btn-h-lg: 44px;
+
+    --ds-btn-px-xs: 8px;
+    --ds-btn-px-sm: 10px;
+    --ds-btn-px-md: 14px;
+    --ds-btn-px-lg: 20px;
+
+    --ds-btn-min-w-xs: 44px;
+    --ds-btn-min-w-sm: 60px;
+    --ds-btn-min-w-md: 76px;
+    --ds-btn-min-w-lg: 96px;
+
+    --ds-tab-h-primary: 48px;
+    --ds-tab-h-panel: 40px;
+    --ds-tab-h-segmented: 32px;
+    --ds-tab-indicator-h: 2px;
+
+    --ds-chip-h-sm: 26px;
+    --ds-chip-h-md: 30px;
+
+    --ds-badge-h-count: 18px;
+    --ds-badge-h-status: 20px;
+    --ds-badge-dot-size: 6px;
+
+    --ds-field-h-sm: var(--ds-btn-h-sm);
+    --ds-field-h-md: var(--ds-btn-h-md);
+    --ds-field-h-lg: var(--ds-btn-h-lg);
+
+    --ds-modal-w-sm: 400px;
+    --ds-modal-w-md: 560px;
+    --ds-modal-w-lg: 840px;
+  }
+
+  /* Crimson solid primary fill WCAG AA boost (4.74:1 with warm white ink) */
+  html[data-visual-theme="d3"][data-accent-theme="crimson"] {
+    --ds-accent-solid: var(--ds-p-accent-crimson-solid);
+  }
+
+  /* ---------------------------------------------------------------------------
+     Dual Surface Context: Parchment (--d3-pp) Auto-Rebinding (WCAG AA >= 4.5:1)
+     --------------------------------------------------------------------------- */
+  [data-surface="parchment"] {
+    --ds-bg-canvas: var(--ds-p-parchment-100);
+    --ds-bg-surface: var(--ds-p-parchment-100);
+    --ds-bg-elevated: var(--ds-p-parchment-200);
+    --ds-bg-deep: var(--ds-p-parchment-50);
+
+    --ds-ink-primary: var(--ds-p-ink-900);
+    --ds-ink-secondary: var(--ds-p-ink-700);
+    --ds-ink-muted: var(--ds-p-ink-500);
+    --ds-ink-on-accent: var(--ds-p-parchment-50);
+
+    --ds-border-subtle: var(--ds-p-parchment-300);
+    --ds-border-default: var(--ds-p-parchment-400);
+    --ds-border-strong: color-mix(in srgb, var(--ds-p-ink-700) 58%, var(--ds-p-parchment-400));
+
+    --ds-accent-default: var(--ds-accent-on-parchment);
+    --ds-accent-solid: var(--ds-accent-on-parchment);
+    --ds-accent-hover: color-mix(in srgb, var(--ds-accent-on-parchment) 84%, var(--ds-p-ink-900));
+    --ds-accent-soft: color-mix(in srgb, var(--ds-accent-on-parchment) 13%, transparent);
+    --ds-accent-ink: var(--ds-accent-on-parchment);
+    --ds-border-accent: color-mix(in srgb, var(--ds-accent-on-parchment) 68%, transparent);
+
+    --ds-status-success: var(--ds-p-success-paper);
+    --ds-status-warning: var(--ds-p-warning-paper);
+    --ds-status-danger: var(--ds-p-danger-paper);
+    --ds-status-danger-ink: var(--ds-p-parchment-50);
+    --ds-status-info: var(--ds-p-info-paper);
+
+    --ds-vital-hp: var(--ds-p-hp-paper);
+    --ds-vital-mp: var(--ds-p-mp-paper);
+    --ds-vital-stamina: var(--ds-p-stamina-paper);
+
+    --ds-currency-gold: var(--ds-p-gold-paper);
+    --ds-currency-silver: var(--ds-p-silver-paper);
+    --ds-currency-copper: var(--ds-p-copper-paper);
+
+    --ds-rarity-common: var(--ds-p-rarity-common-paper);
+    --ds-rarity-uncommon: var(--ds-p-rarity-uncommon-paper);
+    --ds-rarity-rare: var(--ds-p-rarity-rare-paper);
+    --ds-rarity-epic: var(--ds-p-rarity-epic-paper);
+    --ds-rarity-legendary: var(--ds-p-rarity-legendary-paper);
+
+    --ds-shadow-sm: 0 2px 8px color-mix(in srgb, var(--ds-p-ink-900) 12%, transparent);
+    --ds-shadow-md: 0 10px 28px color-mix(in srgb, var(--ds-p-ink-900) 18%, transparent);
+    color-scheme: light;
+  }
+
+  /* ---------------------------------------------------------------------------
+     Legacy Theme Isolation: Original & RPG map cleanly to their native tokens
+     --------------------------------------------------------------------------- */
+  html[data-visual-theme="original"] {
+    --ds-bg-canvas: var(--bg-canvas, var(--ds-p-dark-0));
+    --ds-bg-surface: var(--bg-panel, var(--ds-p-dark-1));
+    --ds-bg-elevated: var(--bg-elevated, var(--ds-p-dark-2));
+    --ds-bg-deep: var(--bg-input, var(--ds-p-dark-deep));
+    --ds-ink-primary: var(--ink-primary, var(--ds-p-dark-ink-1));
+    --ds-ink-secondary: var(--ink-secondary, var(--ds-p-dark-ink-2));
+    --ds-ink-muted: var(--ink-muted, var(--ds-p-dark-ink-3));
+    --ds-ink-on-accent: var(--console-on-accent, var(--ds-p-white-warm));
+    --ds-border-subtle: var(--border-hair, var(--ds-p-dark-line-subtle));
+    --ds-border-default: var(--border-strong, var(--ds-p-dark-line-strong));
+    --ds-border-strong: var(--border-strong, var(--ds-p-dark-line-strong));
+    --ds-accent-default: var(--point, var(--ds-p-accent-ember));
+    --ds-accent-solid: var(--point, var(--ds-p-accent-ember));
+    --ds-accent-hover: var(--point-text, var(--ds-p-accent-ember-hi));
+    --ds-accent-soft: var(--point-soft, color-mix(in srgb, var(--ds-accent-default) 14%, transparent));
+    --ds-accent-ink: var(--point-text, var(--point, var(--ds-p-accent-ember)));
+  }
+
+  html[data-visual-theme="original"][data-theme="day"] {
+    --ds-status-success: var(--ds-p-success-paper);
+    --ds-status-warning: var(--ds-p-warning-paper);
+    --ds-status-danger: var(--ds-p-danger-paper);
+    --ds-status-danger-ink: var(--ds-p-white-warm);
+    --ds-status-info: var(--ds-p-info-paper);
+    --ds-vital-hp: var(--ds-p-hp-paper);
+    --ds-vital-mp: var(--ds-p-mp-paper);
+    --ds-vital-stamina: var(--ds-p-stamina-paper);
+    --ds-rarity-common: var(--ds-p-rarity-common-paper);
+    --ds-rarity-uncommon: var(--ds-p-rarity-uncommon-paper);
+    --ds-rarity-rare: var(--ds-p-rarity-rare-paper);
+    --ds-rarity-epic: var(--ds-p-rarity-epic-paper);
+    --ds-rarity-legendary: var(--ds-p-rarity-legendary-paper);
+  }
+
+  html[data-visual-theme="rpg"] {
+    --ds-bg-canvas: var(--bg-canvas, var(--ds-p-parchment-200));
+    --ds-bg-surface: var(--bg-panel, var(--ds-p-parchment-100));
+    --ds-bg-elevated: var(--bg-elevated, var(--ds-p-parchment-50));
+    --ds-bg-deep: var(--bg-input, var(--ds-p-parchment-200));
+    --ds-ink-primary: var(--ink-primary, var(--ds-p-ink-900));
+    --ds-ink-secondary: var(--ink-secondary, var(--ds-p-ink-700));
+    --ds-ink-muted: var(--ink-muted, var(--ds-p-ink-500));
+    --ds-ink-on-accent: var(--ds-p-parchment-50);
+    --ds-border-subtle: var(--border-hair, var(--ds-p-parchment-300));
+    --ds-border-default: var(--border-strong, var(--ds-p-parchment-400));
+    --ds-border-strong: var(--border-strong, var(--ds-p-parchment-400));
+    --ds-accent-default: var(--point, var(--ds-p-accent-ember-ink));
+    --ds-accent-solid: var(--point, var(--ds-p-accent-ember-ink));
+    --ds-accent-ink: var(--point, var(--ds-p-accent-ember-ink));
+    --ds-status-success: var(--ds-p-success-paper);
+    --ds-status-warning: var(--ds-p-warning-paper);
+    --ds-status-danger: var(--ds-p-danger-paper);
+    --ds-status-info: var(--ds-p-info-paper);
+  }
+}

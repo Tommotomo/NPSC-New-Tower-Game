@@ -35,7 +35,7 @@ html[data-visual-theme="rpg"] {
 
 html[data-skin="field"][data-visual-theme="d3"] {
   --sk-bg: rgba(239, 230, 214, 0.08);
-  --sk-shine: rgba(255, 168, 114, 0.17);
+  --sk-shine: color-mix(in srgb, var(--ds-accent-default, var(--d3-em, #FF6E20)) 18%, transparent);
   --sk-border: var(--d3-ls, #3A2E25);
   --sk-surface: rgba(30, 24, 20, 0.78);
   --sk-paper-bg: rgba(36, 28, 23, 0.10);

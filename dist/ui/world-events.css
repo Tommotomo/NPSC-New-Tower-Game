@@ -1,6 +1,6 @@
 /* 현장 수첩 · 종루 소식 탭. 의뢰 카드(field-kit.css)의 토큰과 구조를 그대로 쓴다. */
 
-.field-kit .kit-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.field-kit .kit-tabs:not(.ds-tabs) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .field-kit .wev-board { display: flex; flex-direction: column; gap: var(--kit-gap, 10px); }
 .field-kit .kit-quest .wev-head { grid-template-columns: minmax(0, 1fr) auto; }

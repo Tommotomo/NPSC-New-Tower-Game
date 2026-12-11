@@ -2,7 +2,7 @@
 // [상태 띠] → [왼쪽: 평상 552×212 + 찻상 · 평상 차림 패널 | 오른쪽: 요청함 588×214 + 손님/흔적/펼친 쪽지 패널] → [아래: 방명록 · 인연 · 일지]
 // 요청함은 제공 원본에서 최종 표시 크기로 추출한 그림을 1배로 쓴다. 종이의 기울기는 원본에 포함되어 있다.
 // 화면 글자는 페이퍼로지, 인물이 쓴 쪽지 글만 손글씨(강원교육현옥샘).
-import {escapeHTML as h} from './shared.js';
+import {dsIcon, escapeHTML as h} from './shared.js';
 import {
   gateItemName,
   gateNotesView,
@@ -61,14 +61,14 @@ const GRADES = {
   night:[[0.627,0,0,-0.1],[0,0.654,0,-0.076],[0,0,0.795,-0.06]],
   snow:[[0.96,0,0.02,0.03],[0,0.98,0.02,0.04],[0,0.02,1.0,0.07]],
 };
-const gradeFilters = ()=>`<svg class="gate-defs" width="0" height="0" aria-hidden="true" focusable="false">${Object.entries(GRADES).map(([k,m])=>
+const gradeFilters = ()=>`<svg class="gate-defs" data-ds-svg="defs" width="0" height="0" aria-hidden="true" focusable="false">${Object.entries(GRADES).map(([k,m])=>
   `<filter id="gate-g-${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m.map(r=>`${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(' ')} 0 0 0 1 0"/></filter>`).join('')}</svg>`;
 const gradeStyle = k=>k ? ` style="filter:url(#gate-g-${k})"` : '';
 
 const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
 
-const ICON_CUP = '<svg class="gate-ico" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h11v4a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z M14 8.5h1.5a2 2 0 0 1 0 4H14 M6 2.5c0 1.2 1 1.2 1 2.4 M9.5 2.5c0 1.2 1 1.2 1 2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
-const ICON_PARCEL = '<svg class="gate-ico" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z M3 6.5 10 10l7-3.5 M10 10v7 M6.5 4.8l7 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+const ICON_CUP = dsIcon('cup', {size: 'lg', className: 'gate-ico'});
+const ICON_PARCEL = dsIcon('package', {size: 'lg', className: 'gate-ico'});
 const catIcon = cat=>cat==='tea' ? ICON_CUP : ICON_PARCEL;
 
 function span(minutes) {
@@ -396,7 +396,7 @@ function guestSwitcher(view, sel) {
     tabs.push(`<button type="button" class="gate-gtab${on ? ' is-on' : ''}" data-act="gate-pick-trace" data-id="traces" aria-pressed="${on}"><b>다녀간 흔적</b><small>${view.traces.length}명</small></button>`);
   }
   if (tabs.length <= 1) return '';
-  return `<div class="gate-gtabs" role="tablist">${tabs.join('')}</div>`;
+  return `<div class="gate-gtabs" role="group" aria-label="평상 손님 선택">${tabs.join('')}</div>`;
 }
 
 function guestPanel(view, guest, sel) {

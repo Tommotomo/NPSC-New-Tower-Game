@@ -104,8 +104,8 @@ function tabs(state,tab) {
   const aOpen=annexOpen(state);
   const aStage=aOpen ? (activeAnnexPartner(state)?.stage || '연인') : '';
   const annexChip=aOpen ? chip('♥ '+aStage,'rose') : '';
-  const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}>${label}${badge}</button>`;
-  return `<div class="yard-tabs" role="tablist" aria-label="뒤뜰">
+  const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="yard-tab" data-id="${id}" aria-selected="${tab===id}"${extra}>${label}${badge}</button>`;
+  return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="뒤뜰">
     ${item('cats','고양이 방',chip(String(owned('cat'))))}
     ${item('dogs','강아지 방',chip(String(owned('dog'))))}
     ${item('garden','텃밭',ready ? chip(String(ready),'point') : '',ready ? ' title="거둘 칸 '+ready+'개"' : '')}
@@ -404,10 +404,10 @@ function plotDetail(state,plot,block,{waterable=0,ready=0}={}) {
 }
 
 function plotBar(plots,pick) {
-  return `<div class="yard-plotbar" role="tablist" aria-label="밭 칸">${plots.map(plot=>{
+  return `<div class="yard-plotbar" role="listbox" aria-label="밭 칸">${plots.map(plot=>{
     const tone=plot.empty ? 'empty' : plot.ready ? 'ready' : plot.wateredToday ? 'wet' : 'grow';
     const note=plot.empty ? '씨앗 심기' : plot.ready ? (plot.inSeason ? '제철 · '+span(plot.seasonLeft) : '다 자람') : (plot.wateredToday ? '물 줌 · ' : '')+Math.round(plot.progress*100)+'%';
-    return `<button type="button" role="tab" data-act="yard-plot" data-id="${plot.index}" data-tone="${tone}" aria-selected="${plot.index===pick}">
+    return `<button type="button" role="option" data-act="yard-plot" data-id="${plot.index}" data-tone="${tone}" aria-selected="${plot.index===pick}">
       <b>${plot.index+1} ${h(plot.empty ? '빈 칸' : plot.crop.name)}</b><small>${h(note)}</small>
       <i aria-hidden="true"><i style="width:${plot.empty ? 0 : Math.round(plot.progress*100)}%"></i></i>
     </button>`;
@@ -483,10 +483,10 @@ function gardenView(state,selected,sub='seeds') {
       <div class="yard-pet-right">
         ${plotDetail(state,plots[pick],block,{waterable,ready})}
         <section class="yard-pet-subpanel yard-garden-sub" aria-label="씨앗 주머니와 텃밭 도우미와 증축">
-          <div class="yard-pet-subtabs is-three" role="tablist" aria-label="텃밭 보조 정보">
-            <button type="button" class="yard-pet-subtab" role="tab" data-act="yard-sub" data-id="seeds" aria-selected="${subKey==='seeds'}">씨앗 주머니 (${seeds.count}종)</button>
-            <button type="button" class="yard-pet-subtab" role="tab" data-act="yard-sub" data-id="helpers" aria-selected="${subKey==='helpers'}">텃밭 도우미 (${helpers.filled}/${GARDEN_HELPERS.length})</button>
-            <button type="button" class="yard-pet-subtab" role="tab" data-act="yard-sub" data-id="upgrades" aria-selected="${subKey==='upgrades'}">증축 (${upgs.ownedCount}/${upgs.totalCount})</button>
+          <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="텃밭 보조 정보">
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='seeds' ? 0 : -1}" data-act="yard-sub" data-id="seeds" aria-selected="${subKey==='seeds'}">씨앗 주머니 (${seeds.count}종)</button>
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='helpers' ? 0 : -1}" data-act="yard-sub" data-id="helpers" aria-selected="${subKey==='helpers'}">텃밭 도우미 (${helpers.filled}/${GARDEN_HELPERS.length})</button>
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='upgrades' ? 0 : -1}" data-act="yard-sub" data-id="upgrades" aria-selected="${subKey==='upgrades'}">증축 (${upgs.ownedCount}/${upgs.totalCount})</button>
           </div>
           <div class="yard-pet-subbody" role="tabpanel" aria-label="씨앗 주머니"${subKey==='seeds' ? '' : ' hidden'}>${seeds.html}</div>
           <div class="yard-pet-subbody" role="tabpanel" aria-label="텃밭 도우미"${subKey==='helpers' ? '' : ' hidden'}>${helpers.html}</div>

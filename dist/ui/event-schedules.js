@@ -52,7 +52,7 @@ export function schedulePopupContents(state,action='discover-city') {
   const notes=intel.length?'<section class="scene-schedule-intel"><h3>이곳에 관해 들은 소식</h3>'+intel.map(row=>'<p>'+h(row.text)+'</p>').join('')+'</section>':'';
   const mailList=mailAppts.map(row=>
     '<article class="scene-schedule-item'+(row.open?' is-open':'')+'">'+
-    '<div class="scene-schedule-heading"><h3>'+(row.kind==='random'?'편지로 안 일 · ':'편지 약속 · ')+h(row.with)+'</h3><span class="scene-schedule-status">'+(row.open?(row.kind==='random'?'지금 그곳에서':'지금 만날 수 있음'):h(row.dDay))+'</span></div>'+
+    '<div class="scene-schedule-heading"><h3>'+(row.kind==='random'?'편지로 안 일 · ':'편지 약속 · ')+h(row.with)+'</h3><span class="ds-badge ds-badge--status scene-schedule-status" data-tone="'+(row.open?'success':'neutral')+'">'+(row.open?(row.kind==='random'?'지금 그곳에서':'지금 만날 수 있음'):h(row.dDay))+'</span></div>'+
     '<p class="scene-schedule-hours">'+h(row.hours)+'</p><p class="scene-schedule-location">'+h(row.placeName)+(row.kind==='random'?' · 잡우편에서 알게 된 날이다. 가 보면 장면에서 이야기할 수 있다':' · 그 시간대에 방문하면 반드시 만난다')+'</p></article>'
   ).join('');
   if (!schedules.length && !mailList) return notes+'<p class="scene-popup-empty">방문한 장소에서 알게 된 일정이 아직 없습니다.</p>';
@@ -72,7 +72,7 @@ export function schedulePopupContents(state,action='discover-city') {
     }).join('');
     const benefits=scheduleBenefits(row);
     return '<article class="scene-schedule-item'+(row.open&&!row.received?' is-open':'')+(row.complete?' is-complete':'')+'">'+
-      '<div class="scene-schedule-heading"><h3>'+h(row.name)+'</h3><span class="scene-schedule-status">'+h(scheduleStatus(row))+'</span></div>'+
+      '<div class="scene-schedule-heading"><h3>'+h(row.name)+'</h3><span class="ds-badge ds-badge--status scene-schedule-status" data-tone="'+(row.complete||row.received?'neutral':row.open?'success':'info')+'">'+h(scheduleStatus(row))+'</span></div>'+
       '<p class="scene-schedule-hours">'+h(row.hours)+'</p><p class="scene-schedule-location">'+h(row.placeName)+' · '+h(journey)+'</p>'+
       (upcoming?'<p class="scene-schedule-next">'+h(upcoming)+'</p>':'')+
       (benefits.length?'<details class="scene-schedule-details" data-notebook-detail="schedule-benefits-'+h(row.id)+'"><summary>참여 후 얻는 변화</summary><ul class="scene-schedule-benefits">'+benefits.map(text=>'<li>'+h(text)+'</li>').join('')+'</ul></details>':'')+
@@ -96,10 +96,10 @@ export function scheduleNotebook(state,action='discover-city') {
       const status=row.complete?'증거 확보 완료':row.received?'이번 회차 수령 완료':row.open?'지금 참여 가능':'다음 '+row.nextTime;
       const journey=row.travelMinutes===0?'현재 장소':row.travelMinutes===null?'방문한 이동 경로 없음':
         '이동 '+row.travelMinutes+'분 · '+row.arrivalTime+' 도착 · '+(row.canArrive?'도착 후 참여 가능':'도착 후 다음 기회 확인');
-      const wait=row.canWait?renderButton({action,label:'시작까지 기다리기 · '+row.nextMinutes+'분',className:'tower-btn secondary',
+      const wait=row.canWait?renderButton({action,label:'시작까지 기다리기 · '+row.nextMinutes+'분',className:'ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
         attrs:`data-id="${h(row.waitId)}" data-turn="${state.turn}"${state.pendingReply?' disabled':''}`}):'';
       const choices=available.filter(option=>option.scheduleEvent.id===row.id&&option.scheduleEvent.branch!=='wait');
-      const participate=choices.length?`<div class="schedule-choices">${choices.map(option=>renderButton({action,label:option.label,className:'tower-btn secondary',
+      const participate=choices.length?`<div class="ds-btn-group schedule-choices" data-layout="hug">${choices.map(option=>renderButton({action,label:option.label,className:'ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
         attrs:`data-id="${h(option.id)}" data-turn="${state.turn}"`})).join('')}</div>`:'';
       return `<li><div class="schedule-heading"><strong>${h(row.name)}</strong><span>${h(status)}</span></div>
         <p>${h(row.placeName)} · ${h(row.hours)}</p><p>${h(journey)}</p>

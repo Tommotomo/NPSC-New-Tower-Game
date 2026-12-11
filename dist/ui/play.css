@@ -97,7 +97,7 @@ html[data-skin="field"] {
 .reply-controls {display:flex;align-items:center;justify-content:space-between;gap:3px 9px;flex-wrap:wrap;margin:0 0 5px;color:var(--field-muted);font-size:.8rem;line-height:1.45}
 .reply-controls [role=status] {overflow-wrap:anywhere}
 .reply-actions {display:inline-flex;gap:4px 10px;align-items:center;flex-wrap:wrap}
-.reply-actions button {border:0;background:none;color:#f5c1ae;font-size:.82rem;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.reply-actions button:not(.ds-btn) {border:0;background:none;color:var(--ds-accent-ink);font-size:.82rem;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
 html[data-skin="field"] .vx-send:disabled {background:#393638;color:#c4bab5;cursor:default}
 @media(max-width:720px){.reply-controls {margin-bottom:2px}}
 

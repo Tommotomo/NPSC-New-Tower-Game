@@ -4,7 +4,7 @@
 :is(#game, .kit-preview) .scene-popover .stroll :is(h3, p) { margin:0; }
 :is(#game, .kit-preview) .scene-popover .stroll .icon { display:inline-grid; place-items:center; width:15px; height:15px; flex:none; }
 :is(#game, .kit-preview) .scene-popover .stroll .icon svg { width:100%; height:100%; }
-:is(#game, .kit-preview) .scene-popover .stroll button { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
+:is(#game, .kit-preview) .scene-popover .stroll button:not(.ds-btn) { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
 :is(#game, .kit-preview) .scene-popover .stroll button:disabled { cursor:default; }
 
 /* ── 시네마틱 거리 비스타 헤더 ── */
@@ -29,13 +29,13 @@
 .scene-popover .stroll-vista-id .stroll-standing { font-size:11px; color:var(--d3-em, var(--point-text, var(--sub))); font-weight:600; }
 .scene-popover .stroll-vista-id .stroll-where { font-size:16px; font-weight:700; color:#F3F0EA; line-height:1.25; text-shadow:0 1px 4px rgba(0,0,0,.7); }
 
-.scene-popover .stroll-walk { display:flex; flex-wrap:wrap; gap:6px; }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn {
+.scene-popover .stroll-walk:not(.ds-btn-group) { display:flex; flex-wrap:wrap; gap:6px; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn:not(.ds-btn) {
   display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 11px;
   border:1px solid rgba(255,255,255,.32); background:rgba(var(--d3-deep-rgb, 16,16,20),.68); color:#F3F0EA; font-size:12px; white-space:nowrap; cursor:pointer;
 }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn small { font-size:10.5px; color:var(--d3-t2, #D0D0D0); }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary { background:var(--d3-em, var(--point, var(--sub))); border-color:var(--d3-em, var(--point, var(--sub))); color:var(--d3-on-em, var(--bg-canvas, #111)); font-weight:700; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn small { font-size:10.5px; opacity:.82; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary:not(.ds-btn) { background:var(--d3-em, var(--point, var(--sub))); border-color:var(--d3-em, var(--point, var(--sub))); color:var(--d3-on-em, var(--bg-canvas, #111)); font-weight:700; }
 :is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary small { color:var(--d3-on-em, var(--bg-canvas, #111)); opacity:.82; }
 :is(#game, .kit-preview) .scene-popover .stroll-walk-btn:disabled { opacity:.55; }
 

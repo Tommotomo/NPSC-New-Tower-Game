@@ -5,21 +5,21 @@ import {combatRoundView} from '../game/combat-round.js';
 import {COMBO_SKILLS,companionKit} from '../game/companion-kits.js';
 import {localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
 import {animalIcon} from './cats.js';
-import {escapeHTML as h} from './shared.js';
+import {escapeHTML as h, dsIcon, dsBadge} from './shared.js';
 
 const STAGES=['즉발','선제 의도','준비','공격','일반 의도','회복·종료'];
 const SLOT_CODE={attack:'ATK',defend:'DEF',role:'ROLE',ability:'SKILL'};
-const GLYPH={
-  attack:'<path d="M5 19 15.5 8.5"/><path d="M14 4h6v6"/><path d="M20 4 13 11"/><path d="M4 16l4 4"/>',
-  defend:'<path d="M12 3 19 6v6c0 4.4-2.9 7.5-7 9-4.1-1.5-7-4.6-7-9V6z"/>',
-  role:'<path d="M12 3l2.6 5.6L20.5 9l-4.4 4.1 1.1 6L12 16.2 6.8 19.1l1.1-6L3.5 9l5.9-.4z"/>',
-  ability:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
-  combo:'<path d="M9 15 15 9"/><path d="M11 6l1.5-1.5a4 4 0 0 1 5.7 5.7L16.6 11.8"/><path d="M13 18l-1.5 1.5a4 4 0 0 1-5.7-5.7L7.4 12.2"/>',
-  down:'<path d="M6 6l12 12M18 6 6 18"/>',
-  check:'<path d="M5 12.5 10 17 19 7"/>',
-  cross:'<path d="M7 7l10 10M17 7 7 17"/>',
+const GLYPH_ICON={
+  attack:'sword',
+  defend:'shield',
+  role:'star',
+  ability:'bolt',
+  combo:'link',
+  down:'x',
+  check:'check',
+  cross:'x',
 };
-const glyph=(name,cls='')=>`<svg class="prc-glyph${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${GLYPH[name] || ''}</svg>`;
+const glyph=(name,cls='')=>GLYPH_ICON[name] ? dsIcon(GLYPH_ICON[name],{size:'xs',className:cls ? 'prc-glyph '+cls : 'prc-glyph'}) : '';
 
 function cutoutPortrait(name, size = 'm') {
   const src=npcPortraitUrl(name);
@@ -107,10 +107,10 @@ function targetPicker(view,member,playerName,locked) {
 // so the roster has no action line; only states the grid cannot show sit beside the name.
 function rosterTags(member,locked) {
   const chosen=member.chosen;
-  if (!member.alive) return '<em class="prc-rtag is-down">행동 불능</em>';
-  if (member.unwilling) return '<em class="prc-rtag" data-tooltip="협력을 받아들이지 않는 관계 · 자기 판단으로 행동">자기 판단</em>';
-  if (chosen?.slot==='combo') return `<em class="prc-rtag is-combo">${glyph('combo')}${h(chosen.label || '협동')}</em>`;
-  if (member.manual) return `<button type="button" class="prc-creset" data-act="combat-plan" data-name="${h(member.name)}" data-slot="auto" data-tooltip="자동 추천으로 되돌리기" aria-label="${h(member.name)} 자동으로"${locked}>↺</button>`;
+  if (!member.alive) return '<em class="ds-badge ds-badge--status prc-rtag is-down" data-tone="danger">행동 불능</em>';
+  if (member.unwilling) return '<em class="ds-badge ds-badge--status prc-rtag" data-tone="neutral" data-tooltip="협력을 받아들이지 않는 관계 · 자기 판단으로 행동">자기 판단</em>';
+  if (chosen?.slot==='combo') return `<em class="ds-badge ds-badge--status prc-rtag is-combo" data-tone="warning">${glyph('combo')}${h(chosen.label || '협동')}</em>`;
+  if (member.manual) return `<button type="button" class="ds-btn ds-btn--icon ds-btn--xs prc-creset" data-act="combat-plan" data-name="${h(member.name)}" data-slot="auto" data-tooltip="자동 추천으로 되돌리기" aria-label="${h(member.name)} 자동으로"${locked}>${dsIcon('arrow-back-up',{size:'xs'})}</button>`;
   return '';
 }
 
@@ -134,7 +134,7 @@ globalThis.document?.addEventListener('click',event=>{
 function nowButton(member,locked) {
   const chosen=member.chosen,down=!member.alive;
   const label=down ? '행동 불능' : chosen?.label || '대기';
-  const slot=chosen?.slot && GLYPH[chosen.slot] ? chosen.slot : down ? 'down' : 'attack';
+  const slot=chosen?.slot && GLYPH_ICON[chosen.slot] ? chosen.slot : down ? 'down' : 'attack';
   return `<button type="button" class="prc-rnow d3-only${member.manual?' is-manual':''}" data-prc-open="${h(member.name)}" aria-expanded="${openMember===member.name}" aria-label="${h(member.name+' 행동 고르기 · 지금 '+label)}"${down?' disabled':''}>
     ${glyph(slot)}<span>${h(label)}${chosen?.target?' → '+h(chosen.target):''}</span>${chosen?.auto && !down?'<small>자동</small>':''}<i aria-hidden="true">▾</i></button>`;
 }
@@ -196,7 +196,7 @@ function queueStrip(view,playerName,locked) {
     <div class="prc-qhead">
       ${party?`<span class="prc-ring" style="--prc-fill:${ring}" role="img" aria-label="연계 게이지 ${h(view.gauge)}/100" data-tooltip="연계 게이지 ${h(view.gauge)}/100 · 100이면 협동 기술"><b class="dossier-mono">${h(view.gauge)}</b></span>`:''}
       ${combos?`<span class="prc-qcombos" role="group" aria-label="협동 기술">${combos}</span>`:''}
-      ${view.shield?`<span class="prc-qshield dossier-mono">결계 −${h(view.shield)}%</span>`:''}
+      ${view.shield?`<span class="ds-badge ds-badge--status prc-qshield dossier-mono" data-tone="info">결계 −${h(view.shield)}%</span>`:''}
       ${party?`<span class="prc-qtactics" role="group" aria-label="파티 작전">${tactics}</span>`:''}
     </div>
     <ol class="prc-qrow" aria-label="이번 라운드 해결 순서">${groups.map(group=>
@@ -208,7 +208,7 @@ function intentCard(view) {
   const intent = view.intent;
   const target = intent.aoe ? '파티 전원' : intent.target?.name || '';
   const secondary = intent.secondary ? `<span class="exp-intent-extra">추격 · ${h(intent.secondary.target?.name || '')} (위력 60%)</span>` : '';
-  const statuses = view.enemyStatuses.length ? `<span class="exp-intent-status">${view.enemyStatuses.map(label => `<span class="exp-charge-pill dossier-mono">${h(label)}</span>`).join('')}</span>` : '';
+  const statuses = view.enemyStatuses.length ? `<span class="exp-intent-status">${view.enemyStatuses.map(label => `<span class="ds-badge ds-badge--status exp-charge-pill dossier-mono" data-tone="warning">${h(label)}</span>`).join('')}</span>` : '';
   return `<div class="exp-intent-card${intent.preemptive ? ' is-preemptive' : ''}${intent.mult > 0 ? '' : ' is-passive'}" role="status">
     <span class="exp-intent-round d3-only" aria-hidden="true">Round ${h(view.round)}</span>
     <span class="exp-intent-kicker dossier-mono"><span class="d3-hide">${h(view.round)}라운드 · </span>${view.phase === 2 ? '2페이즈 · ' : ''}적 의도</span>
@@ -222,10 +222,10 @@ function petCombatBar(view) {
   const pet = view.pet;
   if (!pet) return '';
   const chips = [
-    `<span class="prc-pet-chip">${h(pet.bondStage)}</span>`,
-    pet.cozyBonusPct ? `<span class="prc-pet-chip">포근함 +${h(pet.cozyBonusPct)}%</span>` : '',
-    pet.happy ? '<span class="prc-pet-chip is-happy">♥ 기분 최고</span>' : '',
-    `<span class="prc-pet-chip dossier-mono">×${h(pet.scale.toFixed(2))}</span>`,
+    `<span class="ds-badge ds-badge--status prc-pet-chip" data-tone="neutral">${h(pet.bondStage)}</span>`,
+    pet.cozyBonusPct ? `<span class="ds-badge ds-badge--status prc-pet-chip" data-tone="info">포근함 +${h(pet.cozyBonusPct)}%</span>` : '',
+    pet.happy ? dsBadge({variant: 'status', tone: 'success', icon: 'heart-filled', label: '기분 최고', className: 'prc-pet-chip is-happy'}) : '',
+    `<span class="ds-badge ds-badge--status prc-pet-chip dossier-mono" data-tone="neutral">×${h(pet.scale.toFixed(2))}</span>`,
   ].filter(Boolean).join('');
   return `<div class="prc-pet-bar" role="status" aria-label="동행 동물 자동 참전">
     <span class="prc-pet-face">${animalIcon(pet.sheet, {size: 32, label: pet.name})}</span>
@@ -233,7 +233,7 @@ function petCombatBar(view) {
       <div class="prc-pet-head"><b>${h(pet.name)}</b><span class="prc-pet-role">${h(pet.familyLabel)} · ${h(pet.role)}</span><span class="prc-pet-chips">${chips}</span></div>
       <p class="prc-pet-desc">${h(pet.summary)}</p>
     </div>
-    <span class="prc-pet-auto dossier-mono">자동 합산 · 무적</span>
+    <span class="ds-badge ds-badge--status prc-pet-auto dossier-mono" data-tone="info">자동 합산 · 무적</span>
   </div>`;
 }
 

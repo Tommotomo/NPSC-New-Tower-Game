@@ -7,6 +7,7 @@
 // 보호된 배포(비밀번호 문)는 서비스 워커가 파일을 통째로 풀어 주고 범위 요청을 받지 않는다. 일부 브라우저는
 // 그런 응답으로 소리를 틀지 않으므로, 곡 파일을 fetch로 받아 blob 주소로 튼다(되감기·건너뛰기도 된다).
 import {MUSIC_TRACKS, townTrackForPlace} from './music-tracks.js';
+import {dsIcon} from './shared.js';
 
 export const MUSIC_PREFS_KEY = 'npsc:tower:bgm:v1';
 export const MUSIC_MODES = Object.freeze([
@@ -54,19 +55,19 @@ export function formatMusicTime(seconds) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-// ------------------------------------------------------------------ 아이콘 (직각 · 채움)
+// ------------------------------------------------------------------ 아이콘 (LAICON 24x24 통일)
 
 const ICON = {
-  play: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5 L13.5 8 L4.5 13.5 Z" fill="currentColor"/></svg>`,
-  pause: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="3.5" y="2.5" width="3" height="11" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" fill="currentColor"/></svg>`,
-  next: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 3 L10.5 8 L3 13 Z" fill="currentColor"/><rect x="11.5" y="3" width="1.8" height="10" fill="currentColor"/></svg>`,
-  prev: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2.7" y="3" width="1.8" height="10" fill="currentColor"/><path d="M13 3 L5.5 8 L13 13 Z" fill="currentColor"/></svg>`,
-  repeat: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"><path d="M2.5 7.5 V4.5 H12"/><path d="M10 2.5 L12 4.5 L10 6.5"/><path d="M13.5 8.5 V11.5 H4"/><path d="M6 13.5 L4 11.5 L6 9.5"/></svg>`,
-  sound: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 6 H5 L9 3 V13 L5 10 H2 Z"/><path d="M11.5 5.5 Q13.5 8 11.5 10.5"/></svg>`,
-  muted: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 6 H5 L9 3 V13 L5 10 H2 Z"/><path d="M11 6 L14.5 9.5 M14.5 6 L11 9.5"/></svg>`,
-  caret: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 6 L8 10.5 L12.5 6" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>`,
-  caretUp: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 10 L8 5.5 L12.5 10" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>`,
-  alert: s => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 3 V9.5 M8 11.5 V13" stroke="currentColor" stroke-width="1.8"/></svg>`,
+  play: () => dsIcon('play', {size: 'xs'}),
+  pause: () => dsIcon('pause', {size: 'xs'}),
+  next: () => dsIcon('next', {size: 'xs'}),
+  prev: () => dsIcon('prev', {size: 'xs'}),
+  repeat: () => dsIcon('repeat', {size: 'sm'}),
+  sound: () => dsIcon('vol', {size: 'xs'}),
+  muted: () => dsIcon('mute', {size: 'xs'}),
+  caret: () => dsIcon('chevron-down', {size: 'xs'}),
+  caretUp: () => dsIcon('chevron-up', {size: 'xs'}),
+  alert: () => dsIcon('alert-triangle', {size: 'xs'}),
 };
 
 // ------------------------------------------------------------------ 머리줄 상자 (header()가 그릴 때마다 지금 상태로 만든다)

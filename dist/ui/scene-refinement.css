@@ -259,8 +259,8 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   outline-offset: 3px;
 }
 
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger,
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger {
+html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger,
+html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger {
   flex: 0 0 28px;
   width: 28px;
   min-width: 28px;
@@ -1258,8 +1258,8 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
     min-height: 44px;
   }
 
-  html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger,
-html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger {
+  html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .scene-banner-navigation .scene-popup-trigger,
+html[data-skin="field"]:not([data-visual-theme="d3"]) :is(#game, .kit-preview).tower-app .scene-refined .preview-field-controls .scene-popup-trigger {
     flex-basis: 44px;
     width: 44px;
     min-width: 44px;

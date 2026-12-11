@@ -1,6 +1,6 @@
 // 등반자 수첩 Ⅱ 전직 · 강화: 전직 단계 길, 직업과 무기 태세, 능력치 나누기(강화), 직업 기술.
 // 직업 쪽 행동(무기 바꿔 들기·호흡 정비·기술 사용·전직)은 기존 전직 수첩이 그린 것을 조각으로 옮겨 쓴다.
-import {escapeHTML as h} from './shared.js';
+import {dsIcon, escapeHTML as h} from './shared.js';
 import {renderJobNotebook, JOB_MILESTONES} from './job-notebook.js';
 import {jobEmblemHTML} from './job-marks.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
@@ -10,7 +10,7 @@ import {statEffectRows} from '../game/stat-effects.js';
 import {combatDamageProfile, partyCombatSupport} from '../game/expedition-combat.js';
 import {bookLevel, stageNote, STAT_TIERS} from './climber-book.js';
 
-const PLUS = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.6"/></svg>';
+const PLUS = dsIcon('plus', {size: 'xs'});
 
 // 옛 수첩이 그린 마크업에서 필요한 조각만 꺼낸다. (문서가 없는 환경에서는 통째로 돌려준다)
 export function slices(html) {
@@ -128,7 +128,7 @@ function growth(state, model) {
     </li>`;
   }).join('');
   const damage = damageNow.map(mode => `<span>${h(mode.label)} <b>${h(mode.damage)}</b></span>`).join('');
-  return `<section class="cb-sheet cb-growth" aria-label="능력치 강화"><div class="cb-sheet-in">
+  return `<section class="cb-sheet cb-growth" data-surface="parchment" aria-label="능력치 강화"><div class="cb-sheet-in">
     <div class="cb-growth-head"><span><i class="cb-en">Growth</i><h3 tabindex="-1" data-growth-heading>강화</h3><small>레벨이 오를 때마다 포인트 1을 얻는다</small></span><span class="cb-growth-points${view.available > 0 ? ' has-points' : ''}"><small>남은 포인트</small><b data-growth-points>${h(view.available)}</b><small>지금까지 ${h(view.spent)} 사용</small></span></div>
     <ul class="cb-grows">${rows}</ul>
     <div class="cb-growth-preview" aria-live="off"><span class="cb-prev-h">1 올리면 바뀌는 것</span>${previews.join('')}</div>

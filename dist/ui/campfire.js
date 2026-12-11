@@ -3,7 +3,7 @@ import {campfireRestPreview,CAMPFIRE_MANA_SLOTS_PER_HOUR,CAMPFIRE_MAX_EFFECTIVE_
 import {innStayPreview, townInn} from '../game/town-inns.js';
 import {placeById} from '../game/data.js';
 import {renderMoney} from './money.js';
-import {escapeHTML as h, icon, popupHead, sigil} from './shared.js';
+import {dsIcon, escapeHTML as h, icon, popupHead, sigil} from './shared.js';
 
 function formatRestDuration(minutes) {
   const hours = Math.floor(minutes / 60);
@@ -44,8 +44,8 @@ export function chooseCampfireTime(button,state) {
     <ul class="inn-recovery-list campfire-recovery-list" aria-label="모닥불 회복 예정" aria-live="polite"></ul>
     ${inn ? `<p class="campfire-inn-hint">완전 회복·피로 해소·동료 완전 회복은 <strong>${h(inn.name)}</strong>(${innInfo?.free ? '무료' : `동화 ${innInfo ? innInfo.price : inn.price}닢`})에서 숙박할 수 있어.</p>` : ''}
     <p class="campfire-plan" aria-live="polite">예정 시각 <strong class="campfire-arrival"></strong></p>
-    <div class="campfire-actions"><button type="button" data-act="campfire-cancel">취소</button>
-      <button type="submit" data-act="campfire-confirm">시간 보내기</button></div>
+    <div class="ds-btn-group campfire-actions" data-layout="primary-wide"><button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-act="campfire-cancel">취소</button>
+      <button type="submit" class="ds-btn ds-btn--primary ds-btn--md" data-act="campfire-confirm">시간 보내기</button></div>
     </div>
   </form>`;
   const form=modal.querySelector('form');
@@ -231,12 +231,12 @@ export function homeDwellingDialogHTML(state, info) {
           <div class="home-hero-titles">
             <div class="home-hero-kicker-row">
               <span class="home-hero-kicker">내 거처 · ${h(cityName)}</span>
-              <span class="home-free-badge dossier-mono">무료 휴식</span>
+              <span class="ds-badge ds-badge--status home-free-badge dossier-mono" data-tone="success">무료 휴식</span>
             </div>
             <h2 id="inn-title">${h(info.inn.name)}</h2>
           </div>
         </div>
-        <button type="button" class="window-control popup-close" aria-label="내 거처 창 닫기" title="닫기" data-dialog-close>${icon('x')}</button>
+        <button type="button" class="ds-btn ds-btn--icon ds-btn--sm window-control popup-close" aria-label="내 거처 창 닫기" title="닫기" data-dialog-close>${dsIcon('x', {size: 'sm'})}</button>
       </div>
       <p class="home-hero-flavor">${h(info.inn.flavor)}</p>
     </header>
@@ -268,14 +268,14 @@ export function homeDwellingDialogHTML(state, info) {
         <div class="campfire-options">${wakeOptionsHTML()}</div>
       </fieldset>
       ${info.blocked ? `<p class="inn-blocked" role="alert">${h(info.blocked)}</p>` : ''}
-      <div class="campfire-actions home-primary-actions">
-        <button type="button" data-act="inn-cancel">취소</button>
-        <button type="submit" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>거처에서 쉬기 · 무료</button>
+      <div class="ds-btn-group campfire-actions home-primary-actions" data-layout="primary-wide">
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-act="inn-cancel">취소</button>
+        <button type="submit" class="ds-btn ds-btn--primary ds-btn--md" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>거처에서 쉬기 · 무료</button>
       </div>
     </div>
-    <footer class="home-manage-bar" aria-label="거처 관리">
-      <button type="button" class="home-util-btn" data-act="inn-edit-home">${icon('edit')}<span>거처 설정</span></button>
-      <button type="button" class="home-util-btn is-danger" data-act="inn-leave-home" data-id="${h(info.homeCityId)}" data-revision="${h(state.field?.revision ?? 0)}" title="${h(cityName + ' 「' + info.inn.name + '」 거처 정리 · 비용 없음')}"${state.pendingReply ? ' disabled' : ''}>${icon('key')}<span>거처 정리</span></button>
+    <footer class="ds-btn-group home-manage-bar" data-layout="hug" aria-label="거처 관리">
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm home-util-btn" data-act="inn-edit-home">${dsIcon('edit', {size: 'xs'})}<span>거처 설정</span></button>
+      <button type="button" class="ds-btn ds-btn--danger ds-btn--sm home-util-btn is-danger" data-act="inn-leave-home" data-id="${h(info.homeCityId)}" data-revision="${h(state.field?.revision ?? 0)}" title="${h(cityName + ' 「' + info.inn.name + '」 거처 정리 · 비용 없음')}"${state.pendingReply ? ' disabled' : ''}>${dsIcon('key', {size: 'xs'})}<span>거처 정리</span></button>
     </footer>
   </form>`;
 }
@@ -352,9 +352,9 @@ export function chooseInnStay(button, state) {
       <fieldset><legend>기상 시각 · 다음 날 아침</legend><div class="campfire-options">${wakeOptionsHTML()}</div></fieldset>
       <p class="campfire-plan" aria-live="polite">기상 예정 <strong class="campfire-arrival"></strong></p>
       ${info.blocked ? `<p class="inn-blocked" role="alert">${h(info.blocked)}</p>` : ''}
-      <div class="campfire-actions">
-        <button type="button" data-act="inn-cancel">취소</button>
-        <button type="submit" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>${overnightLabel}</button>
+      <div class="ds-btn-group campfire-actions" data-layout="primary-wide">
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-act="inn-cancel">취소</button>
+        <button type="submit" class="ds-btn ds-btn--primary ds-btn--md" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>${overnightLabel}</button>
       </div>
       </div>
     </form>`;

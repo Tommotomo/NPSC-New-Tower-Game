@@ -96,7 +96,7 @@ export function createView({form = {}, modelStatus = null} = {}) {
       <strong>현재 ‘기본 서술’ 모드로 시작돼</strong>
       <p>API 키나 모델을 등록하지 않아도 바로 탐사를 시작할 수 있어. AI 롤플레잉을 쓰려면 모델과 API 키를 연결해 줘.</p>
     </div>
-    ${actionButton('모델·AI 설정 열기','open-model-onboarding','adjustments','tower-btn secondary')}
+    ${actionButton('모델·AI 설정 열기','open-model-onboarding','adjustments','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary')}
   </aside>`;
   return `<div class="vx-create dossier-panel">
     <section class="vx-entry-art campaign-entry-art" aria-label="프롤로그 배경">
@@ -167,16 +167,16 @@ function displayLine(entry, state, {editingLogId = null, confirmingRewind = null
     return `<div class="stage-companion-entry${editable ? ' is-editable' : ''}" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${editableLogParagraphs(entry,{label:speaker,busy})}</blockquote></div>`;
   }
   if (entry.bondOffer) {
-    const openQuest = actionButton('의뢰 보기', 'open-panel', '', 'sb-map-link',
+    const openQuest = actionButton('의뢰 보기', 'open-panel', '', 'ds-btn ds-btn--ghost ds-btn--xs sb-map-link',
       `data-id="field" data-field-tab="quests" data-quest-id="${h(entry.bondOffer)}"`);
-    return `<p class="scene-result"><span class="scene-result-badge dossier-mono">인연 의뢰</span><span>${h(entry.text)}</span> ${openQuest}</p>`;
+    return `<p class="scene-result"><span class="ds-badge ds-badge--status scene-result-badge dossier-mono" data-tone="info">인연 의뢰</span><span>${h(entry.text)}</span> ${openQuest}</p>`;
   }
   const badge = entry.role === 'roll' ? 'CHECK' : 'SYSTEM';
   if (entry.role === 'system') {
     const receipt = renderSystemReceipt(entry);
     if (receipt) return receipt;
   }
-  return `<p class="scene-result"${entry.itemId ? ` data-item-id="${h(entry.itemId)}"` : ''}><span class="scene-result-badge dossier-mono">${badge}</span><span>${h(entry.text)}</span></p>`;
+  return `<p class="scene-result"${entry.itemId ? ` data-item-id="${h(entry.itemId)}"` : ''}><span class="ds-badge ds-badge--status scene-result-badge dossier-mono" data-tone="${entry.role === 'roll' ? 'warning' : 'neutral'}">${badge}</span><span>${h(entry.text)}</span></p>`;
 }
 
 function sceneGroups(state) {
@@ -388,7 +388,7 @@ function sideDoorSign(state, discoveries, action) {
   if (!sign) return {id:'',html:''};
   const choice = discoveries.find(({id}) => id === sign.actionId);
   const locked = choice?.blocked || '';
-  const control = choice ? actionButton(sign.inside ? '본길로 돌아가기 (10분)' : '곁문 열기 (10분)',action,'','tower-btn'+(sign.inside ? ' secondary' : ''),
+  const control = choice ? actionButton(sign.inside ? '본길로 돌아가기 (10분)' : '곁문 열기 (10분)',action,'','ds-btn '+(sign.inside ? 'ds-btn--secondary' : 'ds-btn--primary')+' ds-btn--sm tower-btn'+(sign.inside ? ' secondary' : ''),
     'data-id="'+h(choice.id)+'" data-turn="'+h(state.turn)+'"'+(state.pendingReply || locked ? ' disabled' : '')+(locked ? ' title="'+h(locked)+'"' : '')) : '';
   const html = '<aside class="side-door-stop'+(sign.inside ? ' is-inside' : '')+'" aria-label="곁방">'
     +'<div><span class="side-door-kicker dossier-mono">'+(sign.inside ? sign.floor+'층 곁방 안' : sign.floor+'층 곁문')+' · '+h(sign.kind)+'</span>'
@@ -406,11 +406,11 @@ function npcRoomSignView(state, discoveries, action) {
   const locked = choice?.blocked || '';
   const disabled = state.pendingReply ? ' disabled' : '';
   const trade = sign.inside && sign.npcId === 'NPC01' && metMagoHere(state)
-    ? actionButton('마고와 거래','open-panel','stack','tower-btn','data-id="field" data-field-tab="shop" data-shop-id="mago" data-mago-shop'+disabled)
+    ? actionButton('마고와 거래','open-panel','stack','ds-btn ds-btn--primary ds-btn--sm tower-btn','data-id="field" data-field-tab="shop" data-shop-id="mago" data-mago-shop'+disabled)
     : '';
-  const move = choice ? actionButton(sign.buttonLabel,action,'','tower-btn'+(sign.inside ? ' secondary' : ''),
+  const move = choice ? actionButton(sign.buttonLabel,action,'','ds-btn '+(sign.inside ? 'ds-btn--secondary' : 'ds-btn--primary')+' ds-btn--sm tower-btn'+(sign.inside ? ' secondary' : ''),
     'data-id="'+h(choice.id)+'" data-turn="'+h(state.turn)+'"'+(state.pendingReply || locked ? ' disabled' : '')+(locked ? ' title="'+h(locked)+'"' : '')) : '';
-  const controls = trade && move ? '<div class="side-door-actions">'+trade+move+'</div>' : trade+move;
+  const controls = trade && move ? '<div class="ds-btn-group side-door-actions" data-layout="hug">'+move+trade+'</div>' : trade+move;
   const kicker = (sign.inside ? sign.floor+'층 곁 공간 안' : sign.floor+'층 곁 자리')+' · '+h(sign.kind);
   const art = towerNpcPortrait(sign.npcId, {size: 'm'});
   const focus = towerNpcBannerFocus(sign.npcId);
@@ -445,7 +445,7 @@ function sceneDiscoveries(state, action) {
   const districtSign = district ? '<aside class="side-door-stop district-stop is-inside" aria-label="마을 구역">'
     +'<div><span class="side-door-kicker dossier-mono">'+h(placeById[state.place].name)+' 구역 · '+h(district.label)+'</span>'
     +'<strong>'+h(district.name)+'</strong><p>'+h(district.description)+'</p></div>'
-    +(leave ? actionButton('어귀로 나오기 (10분)',action,'','tower-btn secondary',
+    +(leave ? actionButton('어귀로 나오기 (10분)',action,'','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
       'data-id="'+h(leave.id)+'" data-turn="'+h(state.turn)+'"'+(state.pendingReply ? ' disabled' : '')) : '')+'</aside>' : '';
   const choices = nearby.filter(({id}) => id !== leave?.id);
   if (!choices.length) return {before:districtSign,after:''};
@@ -826,7 +826,7 @@ export function d3SheetKicker(statusTab = 'status') { return '등반자 수첩 �
 
 export function d3SheetHead(statusTab = 'status') {
   return `<header class="d3-sheet-head"><span class="d3-sheet-sigil" aria-hidden="true">${sigil('stat')}</span><div class="d3-sheet-title"><span class="d3-sheet-kicker">${h(d3SheetKicker(statusTab))}</span><h2>등반자</h2></div>
-    <button type="button" class="d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
+    <button type="button" class="ds-btn ds-btn--icon ds-btn--sm d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
 }
 
 const DOCK = [['status','stat','능력 · 장비'],['job','job','전직 · 강화'],['quest','quest','인연 · 기록'],['mail','mail','편지함'],['bag','bag','가방']];
@@ -882,7 +882,7 @@ export function mailDraftSuggestion(state) {
   const intent = detectWriteMailIntent(state, state?.ui?.draft);
   if (!intent) return '';
   const extra = intent.recipient ? ` data-to="${h(intent.recipient)}"` : '';
-  return `<div class="scene-mail-banner" data-mail-intent><span>✦ 편지함에서 바로 쓸 수 있다.</span><button type="button" class="scene-mail-banner-btn" data-act="mail-open-intent"${extra}>${h(intent.label)}</button></div>`;
+  return `<div class="scene-mail-banner" data-mail-intent><span>✦ 편지함에서 바로 쓸 수 있다.</span><button type="button" class="ds-btn ds-btn--primary ds-btn--sm scene-mail-banner-btn" data-act="mail-open-intent"${extra}>${h(intent.label)}</button></div>`;
 }
 
 export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, bookGearWearer = null, mailUI = null, modelReady = false, editingLogId = null, confirmingRewind = null}) {
@@ -987,7 +987,7 @@ export function companionView({state, places, selectedCompanion=null}) {
         <p class="vx-person-role">${[person.gender,introduced ? '장면에서 만난 인물' : person.role,person.progression && castCareerLabel(person.progression)].filter(Boolean).map(h).join(' · ')}</p>
         <p class="companion-where">${icon('location-filled')}${h(here.name)}</p>
       </div>
-      <span class="companion-status">${travelling ? '동행 중' : '대화 중'}</span></div>
+      <span class="ds-badge ds-badge--status companion-status" data-tone="${travelling ? 'success' : 'info'}">${travelling ? '동행 중' : '대화 중'}</span></div>
       ${affinity ? `<section class="vx-affinity" aria-label="등반자와의 관계">${affinityReading(affinity,{showNext:true,travelling,alive})}</section>` : ''}
     </header>
     ${controls}

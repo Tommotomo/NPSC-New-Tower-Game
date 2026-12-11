@@ -51,11 +51,11 @@ function bgmSettingsSection(musicMode) {
   const mode = musicMode === 'playlist' ? 'playlist' : 'town';
   const buttons = MUSIC_MODES.map(option => {
     const selected = option.id === mode;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} bgm-mode-btn" data-act="set-music-mode" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
+    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--sm bgm-mode-btn" data-act="set-music-mode" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
   }).join('');
   return `<section class="bgm-settings-section"><h3>배경 음악</h3>
     <p>기본 플레이리스트를 순서대로 들을지, 이동하는 마을과 탑 던전에 맞춰 배경 음악을 페이드인으로 바꿀지 고를 수 있어.</p>
-    <div class="settings-actions" role="group" aria-label="배경 음악 재생 방식">${buttons}</div>
+    <div class="settings-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:${MUSIC_MODES.length}" role="group" aria-label="배경 음악 재생 방식">${buttons}</div>
   </section>`;
 }
 
@@ -64,15 +64,15 @@ function sfxSettingsSection(audio) {
   const pct = Math.round(Math.max(0, Math.min(1, Number(audio?.volume ?? 0.7))) * 100);
   const on = enabled && pct > 0;
   const previews = sfxPreviews.map(([id, label]) =>
-    `<button type="button" class="tower-btn secondary sfx-preview-btn" data-act="test-sfx" data-id="${h(id)}"${id === 'use' ? ' data-item-id="item.potion.01"' : ''}${on ? '' : ' disabled'}>${h(label)}</button>`
+    `<button type="button" class="tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm sfx-preview-btn" data-act="test-sfx" data-id="${h(id)}"${id === 'use' ? ' data-item-id="item.potion.01"' : ''}${on ? '' : ' disabled'}>${h(label)}</button>`
   ).join('');
   const combatPreviews = combatSfxPreviews.map(([id, label, extra]) =>
-    `<button type="button" class="tower-btn secondary sfx-preview-btn" data-act="test-sfx" data-id="${h(id)}"${extra ? ' ' + extra : ''}${on ? '' : ' disabled'}>${h(label)}</button>`
+    `<button type="button" class="tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm sfx-preview-btn" data-act="test-sfx" data-id="${h(id)}"${extra ? ' ' + extra : ''}${on ? '' : ' disabled'}>${h(label)}</button>`
   ).join('');
   return `<section class="sfx-settings-section"><h3>효과음</h3>
     <p>클릭, 주사위 판정, 이동 발걸음, 편지 도착·펼침, 전투 타격·피격·조우 효과음을 켜거나 볼륨을 조절할 수 있어.</p>
     <div class="sfx-settings-controls">
-      <button type="button" class="tower-btn ${on ? '' : 'secondary'} sfx-power-btn" data-act="toggle-sfx" aria-pressed="${on}">${on ? '효과음 켜짐' : '효과음 꺼짐'}</button>
+      <button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--md sfx-power-btn" data-act="toggle-sfx" aria-pressed="${on}">${on ? '효과음 켜짐' : '효과음 꺼짐'}</button>
       <label class="sfx-volume-row">
         <span class="sfx-volume-label">볼륨</span>
         <input type="range" class="sfx-volume-slider" name="sfxVolume" min="0" max="100" step="5" value="${pct}" data-sfx-volume aria-label="효과음 볼륨">
@@ -81,11 +81,11 @@ function sfxSettingsSection(audio) {
     </div>
     <div class="sfx-preview-row" role="group" aria-label="효과음 미리듣기">
       <small>기본 미리듣기</small>
-      <div class="settings-actions">${previews}</div>
+      <div class="settings-actions ds-btn-group" data-layout="hug">${previews}</div>
     </div>
     <div class="sfx-preview-row" role="group" aria-label="전투 효과음 미리듣기">
       <small>전투 미리듣기</small>
-      <div class="settings-actions">${combatPreviews}</div>
+      <div class="settings-actions ds-btn-group" data-layout="hug">${combatPreviews}</div>
     </div>
   </section>`;
 }
@@ -108,9 +108,9 @@ function recordList(records, busy) {
 
 function saveActions(record,busy) {
   const attrs=`data-id="${h(record.id)}"${busy ? ' disabled' : ''}`;
-  return actionButton('JSON 백업','save-export','download','tower-btn secondary',attrs)+
-    actionButton('업데이트 전 원본','save-original','download','tower-btn secondary',attrs)+
-    actionButton('슬롯 삭제','save-delete','trash','tower-btn secondary settings-delete-slot',attrs);
+  return actionButton('JSON 백업','save-export','download','tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm',attrs)+
+    actionButton('업데이트 전 원본','save-original','download','tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm',attrs)+
+    actionButton('슬롯 삭제','save-delete','trash','tower-btn secondary ds-btn ds-btn--danger ds-btn--sm settings-delete-slot',attrs);
 }
 
 function worldClockSettings(state, {busy,preview}) {
@@ -123,10 +123,10 @@ function worldClockSettings(state, {busy,preview}) {
   return `<section class="settings-card"><h3 id="world-clock-heading">월드 날짜와 시간</h3>
     <form id="world-clock-form" class="settings-world-clock" data-slot="${h(state.id)}" aria-labelledby="world-clock-heading">
       <label><span class="display-setting-label">날짜</span>
-        <input type="date" name="worldDate" value="${h(date)}" min="0001-01-01" max="9999-12-31" required${disabled}></label>
+        <input type="date" class="ds-input" name="worldDate" value="${h(date)}" min="0001-01-01" max="9999-12-31" required${disabled}></label>
       <label><span class="display-setting-label">시간</span>
-        <input type="time" name="worldTime" value="${h(time)}" step="60" required${disabled}></label>
-      <button type="submit" class="tower-btn secondary" aria-label="월드 날짜와 시간 저장"${disabled}>저장</button>
+        <input type="time" class="ds-input" name="worldTime" value="${h(time)}" step="60" required${disabled}></label>
+      <button type="submit" class="tower-btn secondary ds-btn ds-btn--primary ds-btn--md" aria-label="월드 날짜와 시간 저장"${disabled}>저장</button>
       <output data-clock-feedback aria-live="polite"></output>
     </form>
     <p>앞으로 넘긴 시간만큼 뒤뜰의 성장과 연구도 진행돼. 날짜를 뒤로 바꿔도 이미 자란 만큼은 유지돼.</p>
@@ -138,18 +138,18 @@ function displaySettingsSection(display, visualTheme, accentTheme) {
   const activeWidth = display?.layoutWidth || 'full';
   const buttons = LAYOUT_WIDTHS.map(option => {
     const selected = option.id === activeWidth;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} layout-width-btn" data-act="set-layout-width" data-id="${h(option.id)}" aria-pressed="${selected}"><strong>${h(option.label)}</strong><small class="dossier-mono">${h(option.caption)}</small></button>`;
+    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--md ds-btn--multiline layout-width-btn" data-act="set-layout-width" data-id="${h(option.id)}" aria-pressed="${selected}"><strong>${h(option.label)}</strong><small class="dossier-mono">${h(option.caption)}</small></button>`;
   }).join('');
   const themeButtons = VISUAL_THEMES.map(option => {
     const selected = option.id === visualTheme;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} visual-theme-btn" data-act="set-visual-theme" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
+    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--md visual-theme-btn" data-act="set-visual-theme" data-id="${h(option.id)}" aria-pressed="${selected}">${h(option.label)}</button>`;
   }).join('');
   const customHex = savedCustomAccent();
   const customPal = customAccentPalette(customHex);
   const accentButtons = ACCENT_THEMES.map(base => {
     const option = base.custom ? {...base, swatch: customPal.em, inkSwatch: customPal.emInk, bgSwatch: customPal.dark.g0} : base;
     const selected = option.id === accentTheme;
-    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} accent-theme-btn" data-act="set-accent-theme" data-id="${h(option.id)}" aria-pressed="${selected}" style="--accent-swatch:${h(option.swatch)};--accent-ink-swatch:${h(option.inkSwatch)};--accent-bg-swatch:${h(option.bgSwatch)}"><i class="accent-theme-swatch" aria-hidden="true"></i><span>${h(option.label)}</span></button>`;
+    return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--secondary ds-btn--md accent-theme-btn" data-act="set-accent-theme" data-id="${h(option.id)}" aria-pressed="${selected}" style="--accent-swatch:${h(option.swatch)};--accent-ink-swatch:${h(option.inkSwatch)};--accent-bg-swatch:${h(option.bgSwatch)}"><i class="accent-theme-swatch" aria-hidden="true"></i><span>${h(option.label)}</span></button>`;
   }).join('');
   return `<section class="display-settings-section"><h3>화면 · 읽기 설정</h3>
     <p>테마, 포인트 컬러, 화면 너비와 현재 장면 본문 글자 크기를 조절할 수 있어.</p>
@@ -187,7 +187,7 @@ function porchSettingsSection(state, {busy, preview}) {
   const buttons=Object.entries(PORCH_FREQUENCIES).map(([key, spec])=>{
     const on=frequency===key;
     const limit=spec.dailyCap ? `하루 최대 ${spec.dailyCap}명` : '새 방문 없음';
-    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="porch-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}<small>${h(limit)}</small></button>`;
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--md ds-btn--multiline" data-act="porch-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}<small>${h(limit)}</small></button>`;
   }).join('');
   return `<section class="settings-card porch-settings-section"><h3>평상 손님</h3>
     <p>평상에 들르는 손님의 빈도를 정해. 빈도가 높을수록 방문 확률이 올라가지만, 약속 손님과 특별 상인을 합쳐 같은 시간대에는 새 손님이 한 명만 와.</p>
@@ -218,31 +218,31 @@ function mailSettingsSection(state, {busy, preview, modelStatus}) {
   ].join('');
   const freqButtons = Object.keys(MAIL_FREQUENCIES).map(key => {
     const on = settings.frequency === key;
-    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="mail-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--sm" data-act="mail-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
   }).join('');
   const randomFreq = settings.random || '보통';
   const randomOff = new Set(settings.randomOff || []);
   const randomButtons = Object.keys(RANDOM_MAIL_FREQUENCIES).map(key => {
     const on = randomFreq === key;
-    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="mail-setting-random" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--sm" data-act="mail-setting-random" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
   }).join('');
   const randomCats = Object.values(RANDOM_MAIL_CATEGORIES).map(cat => {
     const on = !randomOff.has(cat.id);
-    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'}" data-act="mail-setting-random-cat" data-id="${h(cat.id)}" aria-pressed="${on}"${disabled}>${h(cat.label)}</button>`;
+    return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-chip" data-act="mail-setting-random-cat" data-id="${h(cat.id)}" aria-pressed="${on}"${disabled}>${h(cat.label)}</button>`;
   }).join('');
   return `<section class="settings-card mail-settings-section"><h3>편지 · 서신 설정</h3>
     <p>서신 받을 모델을 장면 모델과 따로 고를 수 있어. 편지함 화면에는 모델 이름이 표시되지 않아.</p>
     <label class="display-font-row">
       <span class="display-setting-label">서신 받을 모델</span>
-      <select class="scene-font-select" data-mail-setting="letterModel" aria-label="서신 받을 모델"${disabled}>${modelOptions}</select>
+      <select class="scene-font-select ds-select" data-mail-setting="letterModel" aria-label="서신 받을 모델"${disabled}>${modelOptions}</select>
     </label>
     <div class="display-setting-group">
       <span class="display-setting-label">편지 빈도 <small>(끔이어도 답장·계기 편지는 옴)</small></span>
       <div class="visual-theme-grid" role="group" aria-label="편지 빈도">${freqButtons}</div>
     </div>
-    <div class="settings-actions">
-      <button type="button" class="tower-btn ${settings.institutions ? '' : 'secondary'}" data-act="mail-setting-toggle" data-id="institutions" aria-pressed="${settings.institutions}"${disabled}>기관 우편 받기 · ${settings.institutions ? '켜짐' : '꺼짐'}</button>
-      <button type="button" class="tower-btn ${settings.useGuide ? '' : 'secondary'}" data-act="mail-setting-toggle" data-id="useGuide" aria-pressed="${settings.useGuide}"${disabled}>개인 지침(RP 지침) 적용 · ${settings.useGuide ? '켜짐' : '꺼짐'}</button>
+    <div class="settings-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:2">
+      <button type="button" class="tower-btn ${settings.institutions ? '' : 'secondary'} ds-btn ds-btn--${settings.institutions ? 'primary' : 'secondary'} ds-btn--sm" data-act="mail-setting-toggle" data-id="institutions" aria-pressed="${settings.institutions}"${disabled}>기관 우편 받기 · ${settings.institutions ? '켜짐' : '꺼짐'}</button>
+      <button type="button" class="tower-btn ${settings.useGuide ? '' : 'secondary'} ds-btn ds-btn--${settings.useGuide ? 'primary' : 'secondary'} ds-btn--sm" data-act="mail-setting-toggle" data-id="useGuide" aria-pressed="${settings.useGuide}"${disabled}>개인 지침(RP 지침) 적용 · ${settings.useGuide ? '켜짐' : '꺼짐'}</button>
     </div>
     <p><small>개인 지침 기본값은 끔이야. 켜면 편지 모델 요청 지침 앞에 붙고, 지침 길이만큼 요청이 커져.</small></p>
     <div class="display-setting-group">
@@ -251,7 +251,7 @@ function mailSettingsSection(state, {busy, preview, modelStatus}) {
     </div>
     <div class="display-setting-group">
       <span class="display-setting-label">받을 잡우편 갈래 <small>(누르면 켜고 끔)</small></span>
-      <div class="settings-actions" role="group" aria-label="잡우편 갈래">${randomCats}</div>
+      <div class="settings-actions ds-chip-group" role="group" aria-label="잡우편 갈래">${randomCats}</div>
     </div>
   </section>`;
 }
@@ -269,9 +269,9 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
   return `<section class="settings-card chronicle-settings-section"><h3>장기 기억 · 프롬프트 캐시</h3>
     <p>약 ${CHAPTER_TURN_INTERVAL}턴마다 또는 층을 넘을 때 장면 모델과 같은 모델로 장(章) 요약(5~8줄)과 인물별 기억 쪽지(2~3줄 · 편지 왕래 포함)를 정리해 저장해.</p>
     <p><small>저장된 장 요약 ${chapterCount}장 · 인물 기억 쪽지 ${noteCount}명 · 규칙 글과 개인 RP 지침은 제공사 방식에 맞춰 프롬프트 캐시 구간으로 자동 전송돼.</small></p>
-    <div class="settings-actions">
-      <button type="button" class="tower-btn ${enabled ? '' : 'secondary'}" data-act="chronicle-setting-toggle" data-id="enabled" aria-pressed="${enabled}"${disabled}>자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}</button>
-      <button type="button" class="tower-btn secondary" data-act="summarize-chapter"${canManual ? '' : ' disabled'}>${h(manualLabel)}</button>
+    <div class="settings-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:2">
+      <button type="button" class="tower-btn ${enabled ? '' : 'secondary'} ds-btn ds-btn--${enabled ? 'primary' : 'secondary'} ds-btn--sm" data-act="chronicle-setting-toggle" data-id="enabled" aria-pressed="${enabled}"${disabled}>자동 장 요약 · ${enabled ? '켜짐' : '꺼짐'}</button>
+      <button type="button" class="tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm" data-act="summarize-chapter"${canManual ? '' : ' disabled'}>${h(manualLabel)}</button>
     </div>
   </section>`;
 }
@@ -295,13 +295,13 @@ export function gameSettingsView({state,loadMetrics=null,records=[],account=null
       ${playerEditor({player:editDraft,origin:state.player,mode:'edit',currentLevel:getJobView(state).level})}${guideLink}</section>`;
   }
   const selected = settingsTabs.some(([id]) => id === activeTab) ? activeTab : 'general';
-  const tabsHtml = renderTabs({id:'settings-drawer', label:'게임 설정 분류', items:settingsTabs, value:selected, action:'settings-tab', className:'settings-tabs'});
+  const tabsHtml = renderTabs({id:'settings-drawer', label:'게임 설정 분류', items:settingsTabs, value:selected, action:'settings-tab', className:'settings-tabs', tier:'panel', layout:'fixed'});
   let current = '';
   if (state) {
     const disabled = state.pendingReply || busy ? ' disabled title="현재 작업을 마친 뒤 편집할 수 있어."' : '';
     current = `<section class="settings-card"><h3>현재 등반 기록</h3>
       <p class="settings-current"><strong>${h(state.player.name)}</strong><span>${h(slotLocation(state))}</span></p>
-      <div class="settings-actions">${actionButton('프로필 편집','edit-player','adjustments','tower-btn secondary',disabled)}${saveActions(state,busy || preview)}</div>
+      <div class="settings-actions ds-btn-group" data-layout="hug">${actionButton('프로필 편집','edit-player','adjustments','tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm',disabled)}${saveActions(state,busy || preview)}</div>
     </section>`;
   }
   return `<div class="vx-sheet game-settings">
@@ -317,7 +317,7 @@ export function gameSettingsView({state,loadMetrics=null,records=[],account=null
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-ai" aria-labelledby="settings-drawer-tab-ai" data-settings-panel="ai"${selected === 'ai' ? '' : ' hidden'}>
       <section class="settings-card"><h3>모델 연결과 롤플레이 지침</h3>
         <p>제공자 API 키와 등록 모델, 롤플레이 지침을 관리할 수 있어.</p>
-        <div class="settings-actions">${actionButton('모델·API 키 설정','model-settings','adjustments','tower-btn secondary')}</div>
+        <div class="settings-actions ds-btn-group" data-layout="hug">${actionButton('모델·API 키 설정','model-settings','adjustments','tower-btn secondary ds-btn ds-btn--secondary ds-btn--md')}</div>
       </section>
       ${mailSettingsSection(state,{busy,preview,modelStatus})}
       ${chronicleSettingsSection(state,{busy,preview,modelStatus,summaryBusy})}
@@ -330,15 +330,15 @@ export function gameSettingsView({state,loadMetrics=null,records=[],account=null
       <section class="settings-card"><h3>캐릭터 전환</h3>${recordList(records.filter(record => record.id !== state?.id),busy || preview)}</section>
       <section class="settings-card"><h3>백업과 기기 이전</h3>
         <p>JSON 백업에는 전체 모험과 기록이 담겨. API 키는 포함되지 않아. 가져온 백업은 별도 슬롯으로 복원돼.</p>
-        <div class="settings-actions">${actionButton('JSON 백업 가져오기','save-import','upload','tower-btn secondary',busy || preview ? ' disabled' : '')}</div>
+        <div class="settings-actions ds-btn-group" data-layout="hug">${actionButton('JSON 백업 가져오기','save-import','upload','tower-btn secondary ds-btn ds-btn--secondary ds-btn--md',busy || preview ? ' disabled' : '')}</div>
         <input type="file" accept=".json,application/json" data-save-import hidden aria-label="모험 JSON 백업 선택">
         <output data-save-feedback aria-live="polite"></output>
       </section>
       <section class="settings-card"><h3>새 등반 기록</h3>
         ${state ? '<p>새 기록은 별도 슬롯에 저장돼. 지금 기록은 언제든 이어 할 수 있어.</p>' : ''}
-        <div class="settings-actions">
-          ${actionButton('새 캐릭터 생성','new','plus','tower-btn',busy ? ' disabled' : '')}
-          ${state ? actionButton('현재 등반자로 새로 시작','restart-profile','book','tower-btn secondary',busy ? ' disabled' : '') : ''}
+        <div class="settings-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:${state ? 2 : 1}">
+          ${actionButton('새 캐릭터 생성','new','plus','tower-btn ds-btn ds-btn--primary ds-btn--md',busy ? ' disabled' : '')}
+          ${state ? actionButton('현재 등반자로 새로 시작','restart-profile','book','tower-btn secondary ds-btn ds-btn--secondary ds-btn--md',busy ? ' disabled' : '') : ''}
         </div>
       </section>
     </div>

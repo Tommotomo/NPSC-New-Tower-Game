@@ -31,12 +31,12 @@ function ticks(card) {
 }
 
 function tags(card) {
-  return '<span class="news-tag" data-category="' + h(card.category) + '">' + h(card.categoryLabel) + '</span>' +
-    '<span class="news-tag is-temper" data-temper="' + h(card.temper.id) + '" title="' + h(card.temper.note) + '">' + h(card.temper.label) + '</span>' +
-    (card.isHomeCity ? '<span class="news-tag is-home">내 주거 도시</span>' : '') +
-    (card.seasonal ? '<span class="news-tag is-season">절기 · ' + h(card.season) + '</span>' : '') +
-    (card.far ? '<span class="news-tag is-far">먼 소식</span>' : '') +
-    (card.here ? '<span class="news-tag is-here">이곳</span>' : '');
+  return '<span class="ds-badge ds-badge--status news-tag" data-category="' + h(card.category) + '">' + h(card.categoryLabel) + '</span>' +
+    '<span class="ds-badge ds-badge--status news-tag is-temper" data-temper="' + h(card.temper.id) + '" title="' + h(card.temper.note) + '">' + h(card.temper.label) + '</span>' +
+    (card.isHomeCity ? '<span class="ds-badge ds-badge--status news-tag is-home" data-tone="info">내 주거 도시</span>' : '') +
+    (card.seasonal ? '<span class="ds-badge ds-badge--status news-tag is-season" data-tone="warning">절기 · ' + h(card.season) + '</span>' : '') +
+    (card.far ? '<span class="ds-badge ds-badge--status news-tag is-far">먼 소식</span>' : '') +
+    (card.here ? '<span class="ds-badge ds-badge--status news-tag is-here" data-tone="success">이곳</span>' : '');
 }
 
 // 펼친 카드 상단의 시네마틱 마을 파노라마 + 밀랍 봉인 헤더
@@ -91,25 +91,25 @@ function rpActionsRow(state, card, {mode = 'active'} = {}) {
   const pal = worldEventCompanionNote(state, card);
   const talkLabel = pal ? pal.name + '과 화제 꺼내기 (RP)' : '이 소식으로 대화 꺼내기 (RP)';
   if (mode === 'climax') {
-    return '<div class="news-rp-row">' +
-      '<button type="button" class="news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="climax" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
+    return '<div class="ds-btn-group news-rp-row" data-layout="hug">' +
+      '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="climax" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
         icon('star') + '<span>절정 현장에서 롤플레이로 결말 짓기 (RP)</span></button>' +
     '</div>';
   }
   if (mode === 'open') {
-    return '<div class="news-rp-row">' +
+    return '<div class="ds-btn-group news-rp-row" data-layout="' + (card.here ? 'equal' : 'hug') + '">' +
       (card.here
-        ? '<button type="button" class="news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="enter" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' + icon('chat') + '<span>현장에 가 보기 (RP)</span></button>'
+        ? '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="enter" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' + icon('chat') + '<span>현장에 가 보기 (RP)</span></button>'
         : '') +
-      '<button type="button" class="news-rp-btn' + (card.here ? '' : ' is-primary') + '" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
+      '<button type="button" class="ds-btn ' + (card.here ? 'ds-btn--secondary' : 'ds-btn--primary is-primary') + ' ds-btn--sm news-rp-btn" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
         icon('chat') + '<span>' + h(talkLabel) + '</span></button>' +
     '</div>';
   }
-  return '<div class="news-rp-row">' +
+  return '<div class="ds-btn-group news-rp-row" data-layout="equal">' +
     (card.here
-      ? '<button type="button" class="news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="enter" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' + icon('chat') + '<span>현장에 끼어들기 (RP)</span></button>'
-      : '<button type="button" class="news-rp-btn" data-act="map-focus-here" data-id="' + h(card.place) + '">' + icon('pin') + '<span>' + h(card.placeName) + ' 길 보기</span></button>') +
-    '<button type="button" class="news-rp-btn' + (card.here ? '' : ' is-primary') + '" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
+      ? '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm news-rp-btn is-primary" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="enter" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' + icon('chat') + '<span>현장에 끼어들기 (RP)</span></button>'
+      : '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm news-rp-btn" data-act="map-focus-here" data-id="' + h(card.place) + '">' + icon('pin') + '<span>' + h(card.placeName) + ' 길 보기</span></button>') +
+    '<button type="button" class="ds-btn ' + (card.here ? 'ds-btn--secondary' : 'ds-btn--primary is-primary') + ' ds-btn--sm news-rp-btn" data-act="news-rp" data-id="' + h(card.id) + '" data-mode="talk" data-turn="' + h(state.turn) + '"' + disabledAttr(busy) + '>' +
       icon('chat') + '<span>' + h(talkLabel) + '</span></button>' +
   '</div>';
 }

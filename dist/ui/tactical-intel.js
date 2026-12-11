@@ -9,7 +9,7 @@ import {npcProgress} from '../game/npc-progression.js';
 import {presenceStatusData} from './status-data.js';
 import {affinityReading} from './affinity.js';
 import {castCurrentJobLabel, castPerson} from '../game/cast-library.js';
-import {actionButton, escapeHTML as h, themeLabel} from './shared.js';
+import {actionButton, dsIcon, escapeHTML as h, themeLabel} from './shared.js';
 import {classifyNotice, NOTICE_CATEGORY_LABELS, normalizeNoticeBadge, openNoticeCenterFromToast, recordRuntimeNotice} from './notice-center.js';
 
 const presenceLabels = {party:'파티원', npc:'현장 NPC', extra:'엑스트라'};
@@ -19,7 +19,7 @@ const isPresenceCharacter = person => person.kind === 'party' || Boolean(castPer
 
 const activeToasts = new Map();
 
-const TOAST_CLOSE_ICON = '<svg viewBox="0 0 14 14" width="12" height="12" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const TOAST_CLOSE_ICON = dsIcon('x', {size: 'xs'});
 
 // A modal <dialog> sits in the browser's top layer, so page-level toasts would hide behind it.
 // While one is open, toasts go into a stack inside that dialog instead.
@@ -101,10 +101,10 @@ export function showToast(badge, text, options = {}) {
   const moreHTML = openable && isLong ? '<span class="dossier-toast-more">전체 보기</span>' : '';
 
   item.innerHTML = progressHTML
-    + `<div class="dossier-toast-main"><div class="dossier-toast-head"><span class="dossier-toast-cat dossier-mono">${h(catLabel)}</span><span class="dossier-toast-badge">${h(normalizedBadge)}</span>${moreHTML}</div>`
+    + `<div class="dossier-toast-main"><div class="dossier-toast-head"><span class="ds-badge ds-badge--status dossier-toast-cat dossier-mono" data-tone="${tone === 'error' ? 'danger' : 'info'}">${h(catLabel)}</span><span class="dossier-toast-badge">${h(normalizedBadge)}</span>${moreHTML}</div>`
     + `<span class="dossier-toast-text">${h(text)}${detail ? `<small class="dossier-toast-detail">${h(detail)}</small>` : ''}</span></div>`
     + `<div class="dossier-toast-tools">${actionHTML}`
-    + `<button type="button" class="dossier-toast-close" data-toast-close aria-label="알림 닫기" title="닫기">${TOAST_CLOSE_ICON}</button></div>`;
+    + `<button type="button" class="ds-btn ds-btn--icon ds-btn--xs dossier-toast-close" data-toast-close aria-label="알림 닫기" title="닫기">${TOAST_CLOSE_ICON}</button></div>`;
 
   let closed = false;
   let expireTimer = 0;
@@ -188,7 +188,7 @@ export function operatorPortraitSVG(presetId = '') {
   const hair = presetId === 'baek-eunjae' ? '#d4d8de' : presetId === 'yeon-woojin' ? '#2c313a' : '#181a1f';
   const coat = presetId === 'yeon-woojin' ? '#cfd4dc' : '#262930';
   const eyes = presetId === 'baek-youngwon' ? '#7ea8be' : presetId === 'baek-eunjae' ? '#eef0f3' : '#181a1f';
-  return `<svg viewBox="0 0 64 64" class="dossier-portrait-svg" aria-hidden="true">
+  return `<svg data-ds-svg="artwork" viewBox="0 0 64 64" class="dossier-portrait-svg" aria-hidden="true">
     <rect width="64" height="64" fill="#171a1f"/>
     <line x1="0" y1="16" x2="64" y2="16" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
     <line x1="16" y1="0" x2="16" y2="64" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
@@ -204,7 +204,7 @@ export function operatorPortraitSVG(presetId = '') {
 export function npcPortraitSVG(name = '') {
   const hash = [...String(name)].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
   const hair = hash % 3 === 0 ? '#232830' : hash % 3 === 1 ? '#3b424c' : '#1c2128';
-  return `<svg viewBox="0 0 64 64" class="dossier-portrait-svg" aria-hidden="true">
+  return `<svg data-ds-svg="artwork" viewBox="0 0 64 64" class="dossier-portrait-svg" aria-hidden="true">
     <rect width="64" height="64" fill="#171c22"/>
     <line x1="0" y1="20" x2="64" y2="20" stroke="rgba(126,168,190,0.08)" stroke-width="1"/>
     <circle cx="32" cy="23" r="10" fill="#d4d0cc"/>
@@ -272,22 +272,22 @@ function presencePartyActions(state, person, members, index) {
   if (person.kind !== 'party') {
     const {group,blocked} = partyAdmission(members,person.name,state.player.name);
     const note = locked ? waiting : blocked || (group.length > 1 ? `함께 합류하는 인물 · ${group.slice(1).join(', ')}` : '');
-    const join = actionButton('파티 맺기','party-change','','presence-action is-join',
+    const join = actionButton('파티 맺기','party-change','','ds-btn ds-btn--primary ds-btn--xs presence-action is-join',
       `${name} data-command="join"${blocked ? ' data-presence-locked' : ''}${locked || blocked ? ' disabled' : ''}${note ? ` aria-describedby="${hintId}"` : ''}`);
-    return `<div class="presence-action-row" data-presence-actions>${join}${hint(note)}</div>`;
+    return `<div class="ds-btn-group presence-action-row" data-layout="hug" data-presence-actions>${join}${hint(note)}</div>`;
   }
 
   const disabled = locked ? ` disabled aria-describedby="${hintId}"` : '';
   const promptId = `presence-action-prompt-${index}`;
-  return `<div class="presence-action-row" data-presence-actions>
-      ${actionButton('추방하기','presence-confirm','','presence-action',`${name} data-command="leave"${disabled}`)}
-      ${actionButton('파티 해산','presence-confirm','','presence-action',`${name} data-command="disband"${disabled}`)}
+  return `<div class="ds-btn-group presence-action-row" data-layout="hug" data-presence-actions>
+      ${actionButton('추방하기','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="leave"${disabled}`)}
+      ${actionButton('파티 해산','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="disband"${disabled}`)}
       ${hint(locked ? waiting : '')}
     </div>
-    <div class="presence-action-row" data-presence-confirmation hidden>
+    <div class="ds-btn-group presence-action-row" data-layout="hug" data-presence-confirmation hidden>
       <p class="presence-action-note" id="${promptId}" data-presence-prompt></p>
-      ${actionButton('취소','presence-cancel','','presence-action',`${name} aria-describedby="${promptId}"`)}
-      ${actionButton('확인','party-change','','presence-action is-destructive',`${name} data-command="" aria-describedby="${promptId}"${locked ? ' disabled' : ''}`)}
+      ${actionButton('취소','presence-cancel','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} aria-describedby="${promptId}"`)}
+      ${actionButton('확인','party-change','','ds-btn ds-btn--danger ds-btn--xs presence-action is-destructive',`${name} data-command="" aria-describedby="${promptId}"${locked ? ' disabled' : ''}`)}
     </div>`;
 }
 
@@ -336,7 +336,7 @@ function presenceCompanionHeal(state, person, health, kit) {
     `${item.name} +${item.companionHeal} (×${item.quantity})`,
     'field-action',
     '',
-    'presence-action is-heal',
+    'ds-btn ds-btn--secondary ds-btn--xs presence-action is-heal',
     `data-command="heal-companion" data-id="${h(item.id)}" data-person="${h(person.name)}" data-revision="${h(kit.revision)}" aria-label="${h(`${person.name}에게 ${item.name} 사용 · HP +${item.companionHeal}`)}"${locked ? ' disabled' : ''}`,
   )).join('');
   return `<div class="presence-heal-row" data-presence-heal>
@@ -412,7 +412,7 @@ function presenceCardHTML(state, model, kit, person, index, extraClass = '') {
                     <strong class="presence-name">${h(person.name)}</strong>
                     ${isParty && currentJob ? `<span class="presence-job">${h(currentJob)}</span>` : ''}
                   </div>
-                  <span class="dossier-mono presence-status">${presenceLabels[person.kind]}</span>
+                  <span class="ds-badge ds-badge--status dossier-mono presence-status" data-tone="${isParty ? 'success' : 'neutral'}">${presenceLabels[person.kind]}</span>
                 </div>
                 ${description ? `<div class="dossier-mono presence-role">${h(description)}</div>` : ''}
               </div>
@@ -432,8 +432,8 @@ function presenceCardHTML(state, model, kit, person, index, extraClass = '') {
 }
 
 const PRESENCE_POP_ID = 'presence-local-pop';
-const CHEVRON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
-const CROSS = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+const CHEVRON = dsIcon('chevron-right', {size: 'xs'});
+const CROSS = dsIcon('x', {size: 'xs'});
 
 function presenceLocalHead(count) {
   const more = count > 1
@@ -457,7 +457,7 @@ function presenceStrip(state, locals) {
 function presenceLocalPopover(state, model, kit, locals) {
   const cards = locals.map((person,index) => presenceCardHTML(state,model,kit,person,'pop-'+index)).join('');
   return `<div class="presence-local-pop" id="${PRESENCE_POP_ID}" popover role="dialog" aria-labelledby="${PRESENCE_POP_ID}-title">
-    <header class="presence-local-pop-head"><h3 id="${PRESENCE_POP_ID}-title">이곳의 인물 <b>${locals.length}</b>명</h3><button type="button" class="presence-local-pop-close" popovertarget="${PRESENCE_POP_ID}" popovertargetaction="hide" aria-label="이곳의 인물 닫기" title="닫기">${CROSS}</button></header>
+    <header class="presence-local-pop-head"><h3 id="${PRESENCE_POP_ID}-title">이곳의 인물 <b>${locals.length}</b>명</h3><button type="button" class="ds-btn ds-btn--icon ds-btn--xs presence-local-pop-close" popovertarget="${PRESENCE_POP_ID}" popovertargetaction="hide" aria-label="이곳의 인물 닫기" title="닫기">${CROSS}</button></header>
     <div class="presence-local-pop-list">${cards}</div>
   </div>`;
 }

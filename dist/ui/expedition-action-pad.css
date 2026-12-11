@@ -1,11 +1,11 @@
 .expedition-action-pad {
-  --expedition-accent: var(--point, #ed5135);
-  --exp-ok: #68b684;
-  --exp-ok-soft: rgba(104, 182, 132, 0.12);
-  --exp-ok-border: rgba(104, 182, 132, 0.42);
-  --exp-warn: #e0a94f;
-  --exp-warn-soft: rgba(224, 169, 79, 0.13);
-  --exp-warn-border: rgba(224, 169, 79, 0.45);
+  --expedition-accent: var(--point, var(--ds-accent-default));
+  --exp-ok: var(--ds-status-success);
+  --exp-ok-soft: var(--ds-status-success-soft);
+  --exp-ok-border: var(--ds-status-success-border);
+  --exp-warn: var(--ds-status-warning);
+  --exp-warn-soft: var(--ds-status-warning-soft);
+  --exp-warn-border: var(--ds-status-warning-border);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -18,12 +18,12 @@
   font-family: var(--dossier-font);
 }
 html[data-theme="day"] .expedition-action-pad {
-  --exp-ok: #2e8450;
-  --exp-ok-soft: rgba(46, 132, 80, 0.10);
-  --exp-ok-border: rgba(46, 132, 80, 0.36);
-  --exp-warn: #b57b1d;
-  --exp-warn-soft: rgba(181, 123, 29, 0.10);
-  --exp-warn-border: rgba(181, 123, 29, 0.38);
+  --exp-ok: var(--ds-status-success);
+  --exp-ok-soft: var(--ds-status-success-soft);
+  --exp-ok-border: var(--ds-status-success-border);
+  --exp-warn: var(--ds-status-warning);
+  --exp-warn-soft: var(--ds-status-warning-soft);
+  --exp-warn-border: var(--ds-status-warning-border);
 }
 
 .expedition-pad-head {
@@ -273,7 +273,8 @@ html[data-theme="day"] .expedition-action-pad {
 .exp-lethal-pill {
   padding: 2px 6px;
   background: var(--expedition-accent);
-  color: #ffffff;
+  border-color: var(--expedition-accent);
+  color: var(--ds-ink-on-accent);
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -436,7 +437,7 @@ html[data-theme="day"] .expedition-action-pad {
 .exp-retreat-pill.is-crisis {
   background: var(--expedition-accent);
   border-color: var(--expedition-accent);
-  color: #ffffff;
+  color: var(--ds-ink-on-accent);
 }
 
 .expedition-crisis-banner {
@@ -588,15 +589,16 @@ html[data-theme="day"] .expedition-action-pad {
 .exp-intent-status { display: flex; flex-wrap: wrap; gap: 4px; }
 .exp-round-panel { container-type: inline-size; }
 
-[data-role] { --prc-role: #8a94a3; }
-[data-role="dealer"] { --prc-role: #e5533d; }
-[data-role="tank"] { --prc-role: #4f7ec9; }
-[data-role="control"] { --prc-role: #9a6bd6; }
-[data-role="healer"] { --prc-role: #3fae76; }
-[data-role="info"] { --prc-role: #d9a23a; }
-[data-role="support"] { --prc-role: #3aa6a6; }
+[data-role] { --prc-role: var(--ds-ink-muted); }
+[data-role="dealer"] { --prc-role: var(--ds-status-danger); }
+[data-role="tank"] { --prc-role: var(--ds-status-info); }
+[data-role="control"] { --prc-role: var(--ds-rarity-epic); }
+[data-role="healer"] { --prc-role: var(--ds-status-success); }
+[data-role="info"] { --prc-role: var(--ds-status-warning); }
+[data-role="support"] { --prc-role: var(--ds-status-info); }
 
-.prc-glyph { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.prc-glyph { width: 14px; height: 14px; flex: none; }
+.prc-glyph svg { width: 100%; height: 100%; stroke-width: var(--ds-icon-stroke, 1.75); }
 
 
 .prc-avatar { --prc-size: 26px; position: relative; display: inline-grid; place-items: center; flex: none; width: var(--prc-size); height: var(--prc-size);
@@ -604,12 +606,12 @@ html[data-theme="day"] .expedition-action-pad {
 .prc-avatar img { position: absolute; left: 50%; top: -58%; width: 205%; max-width: none; transform: translateX(-50%); }
 .prc-avatar b { font-size: 11px; color: var(--ink-primary); }
 .prc-avatar.is-player { background: color-mix(in srgb, var(--expedition-accent) 18%, var(--bg-elevated)); border-color: var(--expedition-accent); }
-.prc-avatar.is-enemy { background: var(--expedition-accent); border-color: var(--expedition-accent); color: #fff; border-radius: 4px; }
+.prc-avatar.is-enemy { background: var(--expedition-accent); border-color: var(--expedition-accent); color: var(--ds-ink-on-accent); border-radius: 4px; }
 
 .prc-hp { display: flex; align-items: center; gap: 6px; }
 .prc-hp-bar { position: relative; flex: 1; height: 5px; background: color-mix(in srgb, var(--ink-muted) 22%, transparent); overflow: hidden; }
-.prc-hp-bar i { position: absolute; inset: 0 auto 0 0; background: var(--exp-ok, #3fae76); }
-.prc-hp.is-mid .prc-hp-bar i { background: var(--exp-warn, #d9a23a); }
+.prc-hp-bar i { position: absolute; inset: 0 auto 0 0; background: var(--exp-ok); }
+.prc-hp.is-mid .prc-hp-bar i { background: var(--exp-warn); }
 .prc-hp.is-low .prc-hp-bar i { background: var(--expedition-accent); }
 .prc-hp small { font-size: 10px; color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 .prc-hp small span { color: var(--ink-muted); }
@@ -628,7 +630,7 @@ html[data-theme="day"] .expedition-action-pad {
 .prc-slot[aria-pressed="true"] { border-color: var(--expedition-accent); box-shadow: inset 3px 0 0 var(--expedition-accent); }
 .prc-slot[aria-pressed="true"] .prc-glyph, .prc-slot[aria-pressed="true"] .prc-slot-text span { color: var(--expedition-accent); }
 .prc-slot:disabled { opacity: .42; cursor: not-allowed; }
-.prc-cool { position: absolute; top: -6px; right: -4px; padding: 0 4px; font-size: 9px; font-style: normal; background: var(--ink-primary); color: var(--bg-panel, #111); }
+.prc-cool { position: absolute; top: -6px; right: -4px; padding: 0 4px; font-size: 9px; font-style: normal; background: var(--ink-primary); color: var(--bg-panel, var(--ds-bg-canvas)); }
 
 .prc-targets { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .prc-targets > small { font-size: 9px; color: var(--ink-muted); margin-right: 2px; }
@@ -638,7 +640,7 @@ html[data-theme="day"] .expedition-action-pad {
 .prc-target[aria-pressed="true"] { border-color: var(--expedition-accent); color: var(--expedition-accent); background: color-mix(in srgb, var(--expedition-accent) 10%, transparent); }
 .prc-target[aria-pressed="true"] .prc-avatar { border-color: var(--expedition-accent); }
 
-.prc-role { font-size: 9px; letter-spacing: .08em; color: #fff; background: var(--prc-role); padding: 1px 6px; }
+.prc-role { font-size: 9px; letter-spacing: .08em; color: var(--ds-ink-on-accent); background: var(--prc-role); padding: 1px 6px; }
 
 /* Roster: one card per companion. The slot grid marks the chosen action
    (dashed = auto pick, accent = order), so the card has no separate action line. */
@@ -697,8 +699,8 @@ html[data-theme="day"] .expedition-action-pad {
 .prc-qcombo:disabled { cursor: not-allowed; }
 .prc-qcombo:disabled > * { opacity: .5; }
 .prc-qcombo.is-ready { border-color: var(--expedition-accent); }
-.prc-qcombo[aria-pressed="true"] { background: var(--expedition-accent); border-color: var(--expedition-accent); color: #fff; }
-.prc-qcombo[aria-pressed="true"] small { color: #fff; }
+.prc-qcombo[aria-pressed="true"] { background: var(--expedition-accent); border-color: var(--expedition-accent); color: var(--ds-ink-on-accent); }
+.prc-qcombo[aria-pressed="true"] small { color: var(--ds-ink-on-accent); }
 .prc-pair { position: relative; display: inline-flex; }
 .prc-pair .prc-avatar + .prc-avatar { margin-left: -6px; }
 .prc-pair.is-mini .prc-avatar { --prc-size: 20px; }
@@ -708,7 +710,7 @@ html[data-theme="day"] .expedition-action-pad {
 .prc-qtactics { display: inline-flex; margin-left: auto; border: 1px solid var(--border-hair); }
 .prc-qtactic { height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: 11.5px; cursor: pointer; }
 .prc-qtactic + .prc-qtactic { border-left: 1px solid var(--border-hair); }
-.prc-qtactic[aria-pressed="true"] { background: var(--expedition-accent); color: #fff; }
+.prc-qtactic[aria-pressed="true"] { background: var(--expedition-accent); color: var(--ds-ink-on-accent); }
 .prc-qtactic:disabled { opacity: .5; cursor: not-allowed; }
 
 .prc-qrow { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 0; padding: 0; list-style: none; }
@@ -825,9 +827,9 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border: 1px solid color-mix(in srgb, var(--sub, #3d6d84) 45%, var(--border-strong, rgba(24, 30, 36, .26)));
-  border-left: 3px solid var(--sub, #3d6d84);
-  background: color-mix(in srgb, var(--sub, #3d6d84) 8%, var(--bg-panel, #fff));
+  border: 1px solid color-mix(in srgb, var(--sub, var(--ds-status-info)) 45%, var(--border-strong, var(--ds-border-strong)));
+  border-left: 3px solid var(--sub, var(--ds-status-info));
+  background: color-mix(in srgb, var(--sub, var(--ds-status-info)) 8%, var(--bg-panel, var(--ds-bg-surface)));
   min-width: 0;
 }
 .prc-pet-face {
@@ -837,8 +839,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16));
-  background: var(--bg-elevated, #eef1f4);
+  border: 1px solid var(--border-hair, var(--ds-border-subtle));
+  background: var(--bg-elevated, var(--ds-bg-elevated));
 }
 .prc-pet-copy {
   flex: 1;
@@ -862,7 +864,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
 .prc-pet-role {
   font-size: 11px;
   font-weight: 700;
-  color: var(--sub, #3d6d84);
+  color: var(--sub, var(--ds-status-info));
 }
 .prc-pet-chips {
   display: inline-flex;
@@ -870,18 +872,16 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
   align-items: center;
   gap: 4px;
 }
-.prc-pet-chip {
+.prc-pet-chip:not(.ds-badge) {
   padding: 0 5px;
-  border: 1px solid var(--border-hair, rgba(24, 30, 36, .16));
-  background: var(--bg-input, #fff);
+  border: 1px solid var(--border-hair, var(--ds-border-subtle));
+  background: var(--bg-input, var(--ds-bg-surface));
   font-size: 10px;
   line-height: 16px;
   color: var(--ink-secondary);
   white-space: nowrap;
 }
 .prc-pet-chip.is-happy {
-  border-color: color-mix(in srgb, #e06c88 55%, transparent);
-  color: #c94b6b;
   font-weight: 700;
 }
 .prc-pet-desc {
@@ -893,23 +893,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .expedition-ac
 }
 .prc-pet-auto {
   flex: none;
-  padding: 2px 7px;
-  border: 1px solid color-mix(in srgb, var(--sub, #3d6d84) 40%, transparent);
-  background: color-mix(in srgb, var(--sub, #3d6d84) 10%, transparent);
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--sub, #3d6d84);
   white-space: nowrap;
 }
 .prc-qtoken.is-pet {
-  border-color: color-mix(in srgb, var(--sub, #3d6d84) 60%, var(--border-hair));
-  background: color-mix(in srgb, var(--sub, #3d6d84) 10%, var(--bg-panel, transparent));
+  border-color: color-mix(in srgb, var(--sub, var(--ds-status-info)) 60%, var(--border-hair));
+  background: color-mix(in srgb, var(--sub, var(--ds-status-info)) 10%, var(--bg-panel, transparent));
 }
 .prc-qtoken.is-pet .prc-avatar.is-pet {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-elevated, #eef1f4);
+  background: var(--bg-elevated, var(--ds-bg-elevated));
 }
 @media (max-width: 600px) {
   .prc-pet-bar { flex-wrap: wrap; }

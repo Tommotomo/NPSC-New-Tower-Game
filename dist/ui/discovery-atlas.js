@@ -176,7 +176,8 @@ export function worldMapView(state, selectedContinent = null) {
     const text = isKnown
       ? `${isHome ? '⌂ ' : ''}${place.name}${place.id === info.gateway && picked !== 'tower' ? ' (관문)' : ''}`
       : '미답 지역';
-    return `<span class="atlas-worldmap__chip ${chipClass}">${h(text)}</span>`;
+    const chipTone = isHere ? 'warning' : isVisited ? 'success' : 'neutral';
+    return `<span class="ds-badge ds-badge--status atlas-worldmap__chip ${chipClass}" data-tone="${chipTone}">${h(text)}</span>`;
   }).join('');
 
   const routes = routesForContinent(picked);
@@ -189,14 +190,14 @@ export function worldMapView(state, selectedContinent = null) {
   }).join('');
 
   return `<figure class="atlas-doc-figure atlas-worldmap">` +
-    `<figcaption class="atlas-worldmap__head"><span class="dossier-mono">세계지도 · 탑 본대륙과 여섯 먼 대륙</span><span class="atlas-status-badge dossier-mono">해외 방문 ${visitedOverseasCount} / ${allOverseas.length}</span></figcaption>` +
+    `<figcaption class="atlas-worldmap__head"><span class="dossier-mono">세계지도 · 탑 본대륙과 여섯 먼 대륙</span><span class="ds-badge ds-badge--status atlas-status-badge dossier-mono" data-tone="info">해외 방문 ${visitedOverseasCount} / ${allOverseas.length}</span></figcaption>` +
     `<div class="atlas-worldmap__canvas" role="group" aria-label="세계지도 대륙 선택">` +
       `<img loading="lazy" src="./assets/world-map.jpg" alt="탑 본대륙과 여섯 먼 대륙, 원양 항로가 그려진 세계지도">` +
       `<div class="atlas-worldmap__pins">${pins}</div>` +
     `</div>` +
     `<div class="atlas-worldmap__detail" data-worldmap-detail="${h(picked)}">` +
       `<div class="atlas-row-head"><strong>${h(info.name)} <small class="dossier-mono">${h(info.direction)}</small></strong>` +
-      `<span class="atlas-status-badge dossier-mono">${isHereContinent ? '현재 대륙' : h(info.climate)}</span></div>` +
+      `<span class="ds-badge ds-badge--status atlas-status-badge dossier-mono" data-tone="${isHereContinent ? 'success' : 'info'}">${isHereContinent ? '현재 대륙' : h(info.climate)}</span></div>` +
       `<p class="atlas-worldmap__climate">${h(info.climate)}${picked === 'tower' ? ' · 다섯 관문에서 여섯 먼 대륙으로 출항할 수 있다.' : ` · 관문 ${h(placeById[info.gateway]?.name || info.gateway)}`}</p>` +
       `<div class="atlas-worldmap__places" aria-label="${h(info.name)} 지역 목록">${placeChips}</div>` +
       `<div class="atlas-worldmap__routes"><p class="atlas-result-count dossier-mono">연결 원양 항로 (${routes.length})</p><ul>${routeItems}</ul></div>` +
@@ -209,16 +210,16 @@ function resultList(state,settings) {
   const last = Math.max(0,Math.ceil(all.length/pageSize)-1);
   settings.page = Math.min(last,Math.max(0,settings.page));
   const rows = all.slice(settings.page*pageSize,(settings.page+1)*pageSize);
-  const pages = last ? `<nav class="atlas-pager" aria-label="도감 결과 페이지"><button type="button" class="tower-btn secondary" data-atlas-page="-1" ${!settings.page ? 'disabled' : ''}>이전</button>
-    <span class="dossier-mono">${settings.page+1} / ${last+1}</span><button type="button" class="tower-btn secondary" data-atlas-page="1" ${settings.page===last ? 'disabled' : ''}>다음</button></nav>` : '';
-  return `<p class="atlas-result-count dossier-mono" role="status">${all.length}건 기록됨</p><ul class="atlas-list">${rows.map(r=>`<li><div class="atlas-row-head"><strong>${h(r.title)}</strong>${r.title.includes(r.status) ? '' : '<span class="atlas-status-badge dossier-mono">'+h(r.status)+'</span>'}</div>${r.text ? '<p>'+h(r.text)+'</p>' : ''}</li>`).join('')}</ul>
+  const pages = last ? `<nav class="atlas-pager" aria-label="도감 결과 페이지"><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-atlas-page="-1" ${!settings.page ? 'disabled' : ''}>이전</button>
+    <span class="dossier-mono">${settings.page+1} / ${last+1}</span><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-atlas-page="1" ${settings.page===last ? 'disabled' : ''}>다음</button></nav>` : '';
+  return `<p class="atlas-result-count dossier-mono" role="status">${all.length}건 기록됨</p><ul class="atlas-list">${rows.map(r=>{const stTone=/완성|현재 위치|거처/.test(r.status)?'success':/미답/.test(r.status)?'neutral':'info';return `<li><div class="atlas-row-head"><strong>${h(r.title)}</strong>${r.title.includes(r.status) ? '' : `<span class="ds-badge ds-badge--status atlas-status-badge dossier-mono" data-tone="${stTone}">${h(r.status)}</span>`}</div>${r.text ? '<p>'+h(r.text)+'</p>' : ''}</li>`;}).join('')}</ul>
     ${rows.length ? '' : '<p class="vx-empty">일치하는 발견 기록이 없습니다.</p>'}${pages}`;
 }
 
 function contents(state,v) {
-  return `<div class="atlas-tabs" role="group" aria-label="도감 분류">${Object.entries(sections).map(([id,label])=>
-    `<button type="button" class="atlas-filter-btn" data-atlas-tab="${id}" aria-pressed="${id===v.tab}">${label}</button>`).join('')}</div>
-    <label class="atlas-search-field"><span class="sr-only">도감 검색</span><input type="search" maxlength="80" data-atlas-query value="${h(v.query)}" placeholder="구역·층수·몬스터·전리품·마을·대륙 검색"></label>
+  return `<div class="ds-chip-group atlas-tabs" role="group" aria-label="도감 분류">${Object.entries(sections).map(([id,label])=>
+    `<button type="button" class="ds-chip ds-chip--sm atlas-filter-btn" data-atlas-tab="${id}" aria-pressed="${id===v.tab}">${label}</button>`).join('')}</div>
+    <label class="atlas-search-field"><span class="sr-only">도감 검색</span><input type="search" class="ds-input ds-input--sm" maxlength="80" data-atlas-query value="${h(v.query)}" placeholder="구역·층수·몬스터·전리품·마을·대륙 검색"></label>
     <div data-atlas-results>${resultList(state,v)}</div>`;
 }
 
@@ -238,8 +239,8 @@ export function atlasWindowView(state) {
   ];
   const validTab = docs.some(([id]) => id === v.docTab) ? v.docTab : 'atlas';
   v.docTab = validTab;
-  const tabBar = `<div class="atlas-doc-tabs" role="tablist" aria-label="자료 분류">${docs.map(([id, label]) =>
-    `<button type="button" role="tab" class="atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}"><span>${h(label)}</span></button>`
+  const tabBar = `<div class="ds-tabs ds-tabs--panel atlas-doc-tabs" role="tablist" aria-label="자료 분류" data-layout="fixed">${docs.map(([id, label]) =>
+    `<button type="button" role="tab" class="ds-tab atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}" tabindex="${id === validTab ? 0 : -1}"><span class="ds-tab__label">${h(label)}</span></button>`
   ).join('')}</div>`;
   const body = validTab === 'worldmap' ? worldMapView(state, v.worldContinent) : contents(state, v);
   const fan = validTab === 'atlas' ? posterFan(state) : '';

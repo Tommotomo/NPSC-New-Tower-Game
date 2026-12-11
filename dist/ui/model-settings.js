@@ -9,17 +9,17 @@ export const PROVIDER_NAMES = Object.freeze({
 const manual = '@enter-model';
 const mounts = new WeakMap();
 
-function formButton(label,command,attrs='') {
-  return renderButton({label,className:'tower-btn secondary',attrs:`data-model-command="${command}" ${attrs}`});
+function formButton(label,command,attrs='',{variant='secondary',size='sm'}={}) {
+  return renderButton({label,className:`tower-btn${variant === 'primary' ? '' : ' secondary'} ds-btn ds-btn--${variant} ds-btn--${size}`,attrs:`data-model-command="${command}" ${attrs}`});
 }
 
 function keyRow(provider, label, preview) {
   return `<div class="provider-key-row" data-key-provider="${provider}">
-    <label class="vx-entry-field player-question"><span>${label}<small data-key-state></small></span>
-      <input name="key-${provider}" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="4096" aria-label="${label} API 키"${preview ? ' readonly' : ''}></label>
-    <div class="settings-actions">${preview ? formButton('예시 키 입력','demo-key') : ''}${formButton('키 저장','save-key')}${formButton('삭제','remove-key','hidden')}</div>
+    <label class="vx-entry-field player-question"><span>${label}<small class="ds-badge ds-badge--status" data-tone="neutral" data-key-state></small></span>
+      <input class="ds-input" name="key-${provider}" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" maxlength="4096" aria-label="${label} API 키"${preview ? ' readonly' : ''}></label>
+    <div class="settings-actions ds-btn-group" data-layout="hug">${preview ? formButton('예시 키 입력','demo-key') : ''}${formButton('키 저장','save-key')}${formButton('삭제','remove-key','hidden',{variant:'danger'})}</div>
     <div class="key-confirm" data-key-confirm hidden><p>${label} 키를 삭제할까? 등록한 모델은 키를 다시 저장하면 사용할 수 있어.</p>
-      <div class="settings-actions">${formButton('취소','cancel-key')}${formButton('키 삭제','confirm-key')}</div></div>
+      <div class="settings-actions ds-btn-group" data-layout="equal" style="--ds-btn-cols:2">${formButton('취소','cancel-key')}${formButton('키 삭제','confirm-key','',{variant:'danger'})}</div></div>
   </div>`;
 }
 
@@ -33,11 +33,11 @@ export function modelSettingsForm(preview=false) {
       </section>
       <section class="model-config-section"><h4>플레이 모델</h4>
         <div class="vx-entry-field player-question"><span>제공사</span>${selectField({name:'provider',label:'모델 제공사',options:providers,value:'openai'})}</div>
-        <div class="settings-actions">${formButton('모델 목록 불러오기','list')}</div>
+        <div class="settings-actions ds-btn-group" data-layout="hug">${formButton('모델 목록 불러오기','list','',{size:'md'})}</div>
         <div class="vx-entry-field player-question" data-model-select hidden><span>모델 선택</span>${selectField({name:'modelChoice',label:'등록할 모델',options:[]})}</div>
         <label class="vx-entry-field player-question" data-model-manual><span>모델 ID</span>
-          <input name="modelId" type="text" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="모델 ID 직접 입력"></label>
-        <div class="settings-actions">${renderButton({label:'모델 등록',className:'tower-btn',type:'submit'})}</div>
+          <input class="ds-input" name="modelId" type="text" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="모델 ID 직접 입력"></label>
+        <div class="settings-actions ds-btn-group" data-layout="hug">${renderButton({label:'모델 등록',className:'tower-btn ds-btn ds-btn--primary ds-btn--md',type:'submit'})}</div>
         <ul class="registered-models" data-registered-models aria-label="등록한 모델"></ul>
       </section>
     </fieldset>
@@ -48,11 +48,11 @@ export function modelSettingsForm(preview=false) {
   <form class="model-settings-form model-instructions" aria-label="롤플레이 지침" autocomplete="off">
     <fieldset class="model-settings-fields" disabled>
       <label class="vx-entry-field player-question"><span>롤플레이 지침</span>
-        <textarea name="instructions" rows="7" aria-describedby="tower-instructions-note tower-instructions-count"></textarea></label>
+        <textarea class="ds-textarea" name="instructions" rows="7" aria-describedby="tower-instructions-note tower-instructions-count"></textarea></label>
       <p class="vx-field-note" id="tower-instructions-note">문체·시점·대사 방식을 ${INSTRUCTION_LIMIT_TEXT}자까지 적어 줘. 이 게임의 모든 등반 기록에 적용돼.</p>
       <div class="model-instructions-actions">
         <small id="tower-instructions-count" data-instructions-count></small>
-        <div class="settings-actions">${formButton('내용 비우기','clear-instructions')}${renderButton({label:'지침 저장',className:'tower-btn',type:'submit'})}</div>
+        <div class="settings-actions ds-btn-group" data-layout="hug">${formButton('내용 비우기','clear-instructions','',{size:'md'})}${renderButton({label:'지침 저장',className:'tower-btn ds-btn ds-btn--primary ds-btn--md',type:'submit'})}</div>
       </div>
     </fieldset>
     <p class="model-settings-message" data-instructions-status role="status" aria-live="polite"></p>
@@ -63,7 +63,7 @@ export function modelSettingsForm(preview=false) {
 export function modelSettingsPanel(preview=false) {
   return `<div class="vx-sheet game-settings"><section><h3>모델 연결</h3>
     <div id="tower-model-settings" data-model-settings>${modelSettingsForm(preview)}</div>
-  </section><div class="settings-actions">${actionButton('게임 설정으로','close-model-settings','','tower-btn secondary')}</div></div>`;
+  </section><div class="settings-actions ds-btn-group" data-layout="hug">${actionButton('게임 설정으로','close-model-settings','arrow-left','tower-btn secondary ds-btn ds-btn--secondary ds-btn--md')}</div></div>`;
 }
 
 export function mountModelSettings(container,client,{preview=false,onSaved}={}) {
@@ -116,7 +116,9 @@ export function mountModelSettings(container,client,{preview=false,onSaved}={}) 
     settings=value;
     for (const row of keyRows) {
       const known=hasKey(row.dataset.keyProvider);
-      row.querySelector('[data-key-state]').textContent=known ? '저장됨' : '미등록';
+      const badge=row.querySelector('[data-key-state]');
+      badge.textContent=known ? '저장됨' : '미등록';
+      badge.dataset.tone=known ? 'success' : 'neutral';
       row.querySelector('input').placeholder=known ? '새 키로 교체' : 'API 키 입력';
       row.querySelector('[data-model-command="remove-key"]').hidden=!known;
     }

@@ -403,13 +403,13 @@ export function laboratoryView(state,ui={},scene='') {
 
   const modeCounts={craft:benchCrafts.length,research:benchResearches.length,enhance:benchEnhances.length};
   const modeEntries=Object.entries(modes).filter(([id])=>id!=='enhance' || sel.bench==='equipment');
-  const subtabs=modeEntries.map(([id,label])=>`<button type="button" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}">${h(label)} (${modeCounts[id]})</button>`).join('');
+  const subtabs=modeEntries.map(([id,label])=>`<button type="button" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}">${h(label)} (${modeCounts[id]})</button>`).join('');
 
-  const filterButtons=filterDefs.map(([id,label])=>`<button type="button" data-act="lab-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
+  const filterButtons=filterDefs.map(([id,label])=>`<button type="button" class="ds-chip ds-chip--sm" data-act="lab-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
   const kindSelect=kinds.length>1
-    ? `<select class="kx-select" data-lab-control="kind" aria-label="종류"><option value="all"${sel.kind==='all' ? ' selected' : ''}>종류: 전체</option>${kinds.map(k=>`<option value="${h(k)}"${k===sel.kind ? ' selected' : ''}>${h(k)}</option>`).join('')}</select>` : '';
+    ? `<select class="ds-select ds-select--sm kx-select" data-lab-control="kind" aria-label="종류"><option value="all"${sel.kind==='all' ? ' selected' : ''}>종류: 전체</option>${kinds.map(k=>`<option value="${h(k)}"${k===sel.kind ? ' selected' : ''}>${h(k)}</option>`).join('')}</select>` : '';
   const zoneSelect=sel.mode==='research' && zones.length>1
-    ? `<select class="kx-select" data-lab-control="zone" aria-label="구역"><option value="all"${sel.zone==='all' ? ' selected' : ''}>구역: 전체</option>${zones.map(([id,name])=>`<option value="${h(id)}"${id===sel.zone ? ' selected' : ''}>${h(name)}</option>`).join('')}</select>` : '';
+    ? `<select class="ds-select ds-select--sm kx-select" data-lab-control="zone" aria-label="구역"><option value="all"${sel.zone==='all' ? ' selected' : ''}>구역: 전체</option>${zones.map(([id,name])=>`<option value="${h(id)}"${id===sel.zone ? ' selected' : ''}>${h(name)}</option>`).join('')}</select>` : '';
 
   const listHtml=visible.length
     ? `<ul class="kx-list lab-list" data-list-key="${h([sel.bench,sel.mode,sel.search,sel.kind,filterId,sel.zone,page].join('|'))}" aria-label="${modes[sel.mode]} 목록">${visible.map(row=>listRow(row,row===selected)).join('')}</ul>`
@@ -448,7 +448,7 @@ export function laboratoryView(state,ui={},scene='') {
             <span class="yard-status-gap"></span>
             <span class="lab-subhead-count dossier-mono">${entries.length}종</span>
           </div>
-          <div class="yard-pet-subtabs${modeEntries.length===3 ? ' is-three' : ''}" role="tablist" aria-label="${h(bench.name)} 메뉴">${subtabs}</div>
+          <div class="yard-pet-subtabs${modeEntries.length===3 ? ' is-three' : ''}" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="${h(bench.name)} 메뉴">${subtabs}</div>
           <div class="yard-pet-subbody kx-subbody" role="tabpanel" aria-label="${h(modes[sel.mode])}">
             ${sel.mode==='research' && researchBlock ? `<p class="yard-sub-note lab-sub-warn" role="status">${h(researchBlock)}</p>` : ''}
             <div class="kx-controls lab-controls">
@@ -456,7 +456,7 @@ export function laboratoryView(state,ui={},scene='') {
               ${kindSelect || zoneSelect ? `<span class="kx-selects">${kindSelect}${zoneSelect}</span>` : ''}
             </div>
             <div class="lab-search-bar">
-              <input type="search" class="lab-search-input" data-lab-search value="${h(sel.search)}" placeholder="이름 · 재료 · 효과 검색" aria-label="연구실 검색">
+              <input type="search" class="ds-input ds-input--sm lab-search-input" data-lab-search value="${h(sel.search)}" placeholder="이름 · 재료 · 효과 검색" aria-label="연구실 검색">
             </div>
             ${listHtml}
             ${pager}

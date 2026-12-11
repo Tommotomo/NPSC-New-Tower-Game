@@ -1,4 +1,4 @@
-import {escapeHTML as h, icon, popupHead, renderButton} from './shared.js';
+import {dsIcon, escapeHTML as h, icon, popupHead, renderButton} from './shared.js';
 import {scheduleOpenCount} from './event-schedules.js';
 import {strollPopupContents} from './stroll.js';
 import {newsPopupContents, newsTriggerBadge} from './world-events.js';
@@ -71,24 +71,23 @@ export function scenePopovers(state, action = 'discover-city') {
   const initialTab = defaultTabFor(state);
   const badges = tabBadges(state, view);
   const clock = hubClockLabel(state);
-  const nav = `<nav class="hub-tabs" role="tablist" aria-label="소식과 둘러보기 갈피">${TABS.map(([id, label, glyph]) => {
+  const nav = `<nav class="ds-tabs ds-tabs--panel hub-tabs" data-layout="fixed" role="tablist" aria-label="소식과 둘러보기 갈피">${TABS.map(([id, label, glyph]) => {
     const active = id === initialTab;
     const count = badges[id];
-    return `<button type="button" class="hub-tab${active ? ' is-active' : ''}" role="tab" id="hub-tab-${id}" data-hub-tab="${id}" aria-selected="${active}" aria-controls="hub-panel-${id}">` +
-      `${icon(glyph)}<span>${h(label)}</span>${count ? `<span class="hub-tab-badge">${h(count)}</span>` : ''}</button>`;
+    return `<button type="button" class="ds-tab hub-tab${active ? ' is-active' : ''}" role="tab" id="hub-tab-${id}" data-hub-tab="${id}" aria-selected="${active}" tabindex="${active ? 0 : -1}" aria-controls="hub-panel-${id}">` +
+      `${dsIcon(glyph, {size: 'xs'})}<span class="ds-tab__label">${h(label)}</span>${count ? `<span class="ds-badge ds-badge--count hub-tab-badge">${h(count)}</span>` : ''}</button>`;
   }).join('')}</nav>`;
   const panelsHTML =
     `<div id="hub-panel-schedule" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-schedule" data-hub-panel="schedule"${initialTab === 'schedule' ? '' : ' hidden'}>${weeklyScheduleTabContents(state, action, view)}</div>` +
     `<div id="hub-panel-news" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-news" data-hub-panel="news"${initialTab === 'news' ? '' : ' hidden'}>${newsPopupContents(state, action)}</div>` +
     `<div id="hub-panel-explore" class="hub-panel" role="tabpanel" aria-labelledby="hub-tab-explore" data-hub-panel="explore"${initialTab === 'explore' ? '' : ' hidden'}>${strollPopupContents(state, action)}</div>`;
   const headTools = clock ? '<span class="hub-head-clock">' + h(clock) + '</span>' : '';
-  const headHTML = popupHead({titleId: 'scene-hub-title', code: 'HUB', titleHTML: '소식 · 둘러보기', closeLabel: '소식 · 둘러보기 닫기', closeAttrs: 'data-scene-popup-close'})
-    .replace('<button type="button" class="window-control popup-close"', headTools + '<button type="button" class="window-control popup-close"');
+  const headHTML = popupHead({titleId: 'scene-hub-title', code: 'HUB', titleHTML: '소식 · 둘러보기', closeLabel: '소식 · 둘러보기 닫기', closeAttrs: 'data-scene-popup-close', extraHTML: headTools});
   const resizeCorner =
     '<span class="hub-resize-corner" data-popup-resize="corner" role="separator" aria-orientation="horizontal" tabindex="0" ' +
     'aria-label="팝업 우측 하단 크기 조절, 끌거나 방향키로 크기를 바꾸고 Home으로 기본 크기" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home" ' +
     'title="끌어서 크기 조절 · 두 번 누르면 기본 크기">' +
-    '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M12 4L4 12M12 8L8 12M12 11.5L11.5 12" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>';
+    `${dsIcon('resize-handle', {size: 'xs'})}</span>`;
   return `<div class="scene-popovers" data-scene-popup-context="${h(context)}">` +
     `<section id="scene-hub-popup" class="scene-popover scene-hub-popover" data-scene-popover="hub" popover="manual" role="dialog" aria-modal="false" aria-labelledby="scene-hub-title" tabindex="-1">` +
       `${headHTML}` +

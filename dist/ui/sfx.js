@@ -1,3 +1,5 @@
+import {dsIcon} from './shared.js';
+
 const STORAGE_KEY = 'npsc:tower:sfx:v1';
 const DEFAULT_SETTINGS = {enabled: true, volume: 0.7};
 
@@ -1420,10 +1422,8 @@ export function sfxHeaderButton(settings = sfx.getSettings()) {
   const on = Boolean(settings.enabled && settings.volume > 0);
   const pct = Math.round(clampVolume(settings.volume) * 100);
   const title = on ? `효과음 켜짐 (${pct}%) — 클릭해 끄기` : '효과음 꺼짐 — 클릭해 켜기';
-  const icon = on
-    ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/></svg>'
-    : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></svg>';
-  return `<button type="button" id="sfx-toggle" class="topbutton sfx-toggle dossier-mono${on ? ' is-on' : ' is-muted'}" data-act="toggle-sfx" aria-pressed="${on}" aria-label="${title}" title="${title}"><span class="sfx-toggle-icon" aria-hidden="true">${icon}</span><span class="sfx-toggle-label">${on ? 'SFX' : 'MUTE'}</span></button>`;
+  const glyph = dsIcon(on ? 'vol' : 'mute', {size: 'sm'});
+  return `<button type="button" id="sfx-toggle" class="topbutton sfx-toggle dossier-mono${on ? ' is-on' : ' is-muted'}" data-act="toggle-sfx" aria-pressed="${on}" aria-label="${title}" title="${title}"><span class="sfx-toggle-icon" aria-hidden="true">${glyph}</span><span class="sfx-toggle-label">${on ? 'SFX' : 'MUTE'}</span></button>`;
 }
 
 export function looksLikeDiceDeclaration(text) {

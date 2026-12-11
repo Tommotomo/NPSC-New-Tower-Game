@@ -2,7 +2,7 @@
 // 상단 상태 띠(로즈 관계 배지 · 상대 전환 · 아침/노을/밤·비 · 꾸미기 모드)
 // + 상단 2열(좌: 552×336 라이브 룸 | 우: 양피지 집중 카드 · 한마디 대사 · 오늘의 둘만의 시간 3택 · 로즈 RP 버튼)
 // + 하단 2열(좌: 우리의 연대기 & 공간 진화 · 기념일/서약 준비 · 기억 한 줄 | 우: 별채 꾸미기 서랍 5슬롯).
-import {escapeHTML as h} from './shared.js';
+import {dsIcon, escapeHTML as h} from './shared.js';
 import {catSprite} from './cats.js';
 import {catRoster} from '../game/cats.js';
 import {kitchenIconPath} from '../game/kitchen-data.js';
@@ -170,8 +170,8 @@ function decorDrawerCard(view, activeSlot) {
   const slot=view.slots.find(s=>s.id===activeSlot) || view.slots[0];
   const off=view.block ? ` disabled title="${h(view.block)}"` : '';
 
-  const slotTabs=view.slots.map(s=>`<button type="button" class="annex-drawer-tab${s.id===slot.id ? ' is-selected' : ''}${s.locked ? ' is-locked' : ''}" data-act="annex-slot" data-id="${h(s.id)}" aria-pressed="${s.id===slot.id}">
-    ${s.locked ? '🔒 ' : ''}${h(s.short)}
+  const slotTabs=view.slots.map(s=>`<button type="button" class="ds-chip ds-chip--sm annex-drawer-tab${s.id===slot.id ? ' is-selected' : ''}${s.locked ? ' is-locked' : ''}" data-act="annex-slot" data-id="${h(s.id)}" aria-pressed="${s.id===slot.id}">
+    ${s.locked ? dsIcon('lock', {size: 'xs'}) : ''}<span>${h(s.short)}</span>
   </button>`).join('');
 
   let bodyHtml='';
@@ -201,7 +201,7 @@ function decorDrawerCard(view, activeSlot) {
   return `<section class="annex-panel annex-drawer" aria-label="별채 꾸미기 서랍">
     <div class="annex-panel-head">
       <h3>별채 꾸미기 서랍 · <em>${h(slot.label)}</em></h3>
-      <div class="annex-drawer-tabs" role="tablist" aria-label="꾸미기 자리">${slotTabs}</div>
+      <div class="ds-chip-group annex-drawer-tabs" role="group" aria-label="꾸미기 자리">${slotTabs}</div>
     </div>
     ${bodyHtml}
     ${!slot.locked && slot.itemId ? `<div class="annex-drawer-foot"><span>현재 배치: <b>${h(slot.itemName)}</b></span><button type="button" class="cat-btn is-mini" data-act="annex-place" data-id="${h(slot.id)}" data-prop=""${off}><span>자리 비우기</span></button></div>` : ''}

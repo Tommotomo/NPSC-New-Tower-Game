@@ -40,7 +40,7 @@ function profile(state, model) {
     <dl class="cb-facts">${rows}</dl>
     ${shelf ? `<div class="cb-keepsakes"><p class="cb-kicker"><i class="cb-star">✦</i>스승의 기념품${count ? ` <b>${h(count)}</b>` : ''}</p>${shelf}</div>` : ''}
     ${patronageSouvenirShelf(state)}
-    <div class="cb-profile-acts"><button type="button" class="cb-btn is-sm" data-act="book-edit-profile"${locked}>프로필 편집</button></div>
+    <div class="cb-profile-acts"><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="book-edit-profile"${locked}>프로필 편집</button></div>
     <details class="cb-backstory" data-notebook-detail="book-backstory"><summary>인물상 · 배경 전문${ARROW}</summary><div class="cb-answers">${playerAnswers(state.player, model.career.level)}</div></details>
     </div>
   </section>`;
@@ -64,10 +64,10 @@ function mateCard(state, model, name, actions, selected) {
   const gearEntry = (model.companionEquipment || []).find(entry => entry.name === name) || null;
   const gearTag = gearEntry
     ? (gearEntry.canEquip
-      ? `<span class="cb-mate-gear dossier-mono" title="${h(name)} 착용 장비 ${gearEntry.equippedCount}/${gearEntry.slots.length}">장비 ${h(gearEntry.equippedCount)}/${h(gearEntry.slots.length)}</span>`
+      ? `<span class="ds-badge ds-badge--status cb-mate-gear dossier-mono" data-tone="info" title="${h(name)} 착용 장비 ${gearEntry.equippedCount}/${gearEntry.slots.length}">장비 ${h(gearEntry.equippedCount)}/${h(gearEntry.slots.length)}</span>`
       : gearEntry.equippedCount > 0
-        ? `<span class="cb-mate-gear is-muted dossier-mono" title="${h(gearEntry.reason)}">장비 ${h(gearEntry.equippedCount)}</span>`
-        : `<span class="cb-mate-gear is-muted dossier-mono" title="${h(gearEntry.reason)}">장비 60+</span>`)
+        ? `<span class="ds-badge ds-badge--status cb-mate-gear is-muted dossier-mono" data-tone="neutral" title="${h(gearEntry.reason)}">장비 ${h(gearEntry.equippedCount)}</span>`
+        : `<span class="ds-badge ds-badge--status cb-mate-gear is-muted dossier-mono" data-tone="neutral" title="${h(gearEntry.reason)}">장비 60+</span>`)
     : '';
   return `<article class="cb-mate${selected ? ' is-selected' : ''}" data-party-member="${h(name)}">
     <button type="button" class="cb-mate-face" data-act="book-person" data-id="${h(name)}" aria-pressed="${selected}" aria-label="${h(name)} 인물 기록 ${selected ? '접기' : '보기'}">
@@ -78,7 +78,7 @@ function mateCard(state, model, name, actions, selected) {
     <div class="cb-mate-body">
       ${trust ? `<p class="cb-mate-trust"><small>${trust.label}</small><b>${h(trust.value)}</b><i> / 100</i>${trust.stage ? `<em>${h(trust.stage)}</em>` : ''}${gearTag}</p><span class="cb-bar"><i style="width:${pct}%"></i></span>` : `<p class="cb-mate-trust"><small>아직 쌓인 신뢰 기록이 없다</small>${gearTag}</p>`}
       ${perkLine ? `<p class="cb-mate-perks">${h(perkLine)}</p>` : ''}
-      <div class="cb-mate-acts">${actions}</div>
+      <div class="ds-btn-group cb-mate-acts" data-layout="hug">${actions}</div>
     </div>
   </article>`;
 }
@@ -124,7 +124,7 @@ function bonds(state, model, {relationFilter, relationSort, person}) {
     .sort((a, b) => sort === 'score'
       ? (b.score - a.score) || (Number(b.isCurrent) - Number(a.isCurrent)) || (Number(b.isParty) - Number(a.isParty)) || (b.recency - a.recency) || (a.index - b.index)
       : (Number(b.isCurrent) - Number(a.isCurrent)) || (b.recency - a.recency) || (b.score - a.score) || (a.index - b.index));
-  const chip = (key, label) => `<button type="button" class="cb-chip" data-act="relation-filter" data-id="${key}" aria-pressed="${filter === key}">${label}</button>`;
+  const chip = (key, label) => `<button type="button" class="ds-chip ds-chip--sm cb-chip" data-act="relation-filter" data-id="${key}" aria-pressed="${filter === key}">${label}</button>`;
   const listed = new Set(entries.map(entry => entry.name));
   // 어디서 만났는지(지금 곁에 있으면 이곳, 아니면 마지막으로 본 곳)를 단계 옆에 붙인다.
   const lastSeen = new Map(model.pastPeople.map(person => [person.name, person]));
@@ -161,7 +161,7 @@ function bonds(state, model, {relationFilter, relationSort, person}) {
     ${slots}
     ${selected ? personRecord(state, model, selected) : ''}
     <div class="cb-meet">${party.pick ? party.pick('.party-picker') : ''}${state.pendingReply ? '<p class="cb-empty">진행 중인 장면이 끝나면 만남과 동행을 바꿀 수 있다.</p>' : ''}</div>
-    <p class="cb-kicker cb-sub"><span><i class="cb-star">✦</i>만난 사람</span><span class="cb-chips">${chip('current', `지금 곁에 ${here}`)}${chip('all', `전체 ${entries.length}`)}${chip('past', `이전 ${entries.filter(entry => !entry.isCurrent).length}`)}<button type="button" class="cb-chip" data-act="relation-sort" data-id="${sort === 'score' ? 'recent' : 'score'}" aria-label="정렬 기준 바꾸기">${sort === 'score' ? '신뢰순' : '최근순'} ↓</button></span></p>
+    <p class="cb-kicker cb-sub"><span><i class="cb-star">✦</i>만난 사람</span><span class="ds-chip-group cb-chips">${chip('current', `지금 곁에 ${here}`)}${chip('all', `전체 ${entries.length}`)}${chip('past', `이전 ${entries.filter(entry => !entry.isCurrent).length}`)}<button type="button" class="ds-chip ds-chip--sm cb-chip" data-act="relation-sort" data-id="${sort === 'score' ? 'recent' : 'score'}" aria-label="정렬 기준 바꾸기">${sort === 'score' ? '신뢰순' : '최근순'} ↓</button></span></p>
     ${rows || (filter !== 'past' && strangers) ? `<div class="cb-rels">${rows}${filter !== 'past' ? strangers : ''}</div>` : `<p class="cb-empty">${filter === 'current' ? '지금 곁에 있는 사람이 없다.' : filter === 'past' ? '이전에 만난 사람이 없다.' : '아직 만난 사람이 없다.'}</p>`}
     ${filter === 'current' && entries.length > here ? `<p class="cb-more"><button type="button" class="cb-link" data-act="relation-filter" data-id="all">원정에서 만난 사람 ${entries.length}명 모두 보기 ${ARROW}</button></p>` : ''}
     ${notes ? `<div class="cb-relnotes"><p class="cb-kicker"><i class="cb-star">✦</i>등반자가 적어 둔 관계</p><ul>${notes}</ul></div>` : ''}
@@ -188,11 +188,11 @@ function questButtons(quest, revision) {
   const settle = quest.action === 'claim' || (quest.settlesQuest && !quest.blocked);
   let main = '';
   if (quest.action) {
-    main = `<button type="button" class="cb-btn is-sm${settle ? ' is-primary' : ''}" ${base} data-command="${h(quest.action)}" aria-label="${h(quest.name + ' · ' + (quest.actionLabel || ACTION[quest.action] || ''))}"${blocked}>${h(quest.actionLabel || ACTION[quest.action] || '진행')}</button>`;
+    main = `<button type="button" class="ds-btn ${settle ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--sm cb-btn is-sm${settle ? ' is-primary' : ''}" ${base} data-command="${h(quest.action)}" aria-label="${h(quest.name + ' · ' + (quest.actionLabel || ACTION[quest.action] || ''))}"${blocked}>${h(quest.actionLabel || ACTION[quest.action] || '진행')}</button>`;
   } else if (quest.job && quest.status === 'active') {
     main = quest.currentStepSkill
-      ? `<button type="button" class="cb-btn is-sm" data-act="open-job-tab">직업 수첩 열기</button>`
-      : `<button type="button" class="cb-btn is-sm" data-act="focus-job-rp">장면으로 돌아가기</button>`;
+      ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="open-job-tab">직업 수첩 열기</button>`
+      : `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="focus-job-rp">장면으로 돌아가기</button>`;
   }
   const cancel = quest.canCancel ? `<button type="button" class="cb-link" ${base} data-command="cancel" aria-label="${h(quest.name + ' · 의뢰 중단')}"${quest.cancelBlocked ? ` disabled title="${h(quest.cancelBlocked)}"` : ''}>의뢰 중단</button>` : '';
   return {main, cancel};
@@ -214,13 +214,13 @@ function heldQuest(quest, revision) {
   const hint = questHint(quest);
   const source = sourceSceneLink('제안받은 장면', quest.createdTurn);
   return `<article class="cb-quest is-${h(quest.status)}${questSettles(quest) ? ' is-due' : ''}" data-quest-id="${h(quest.id)}"${quest.bond ? ' tabindex="-1"' : ''}>
-    <p class="cb-quest-kick"><span><i class="cb-star">✦</i>${h([kind, extra, quest.location].filter(Boolean).join(' · '))}</span><span class="cb-stamp">${stampOf(quest)}</span></p>
+    <p class="cb-quest-kick"><span><i class="cb-star">✦</i>${h([kind, extra, quest.location].filter(Boolean).join(' · '))}</span><span class="ds-badge ds-badge--status cb-stamp" data-tone="${questSettles(quest) || quest.status === 'claimed' ? 'success' : 'info'}">${stampOf(quest)}</span></p>
     <h4>${h(quest.name)}</h4>
     ${quest.description ? `<p class="cb-quest-desc">${h(quest.description)}</p>` : ''}
     <p class="cb-quest-next"><i class="cb-dia"></i><span>${h(next)}</span><b>${h(quest.completedSteps ?? 0)} / ${h(quest.totalSteps ?? 1)}</b></p>
     ${steps}
     ${rpChoices}
-    <p class="cb-quest-foot"><span>보상 · ${h(plainText(quest.rewardLabel))}</span><span class="cb-quest-acts">${cancel}${main || (quest.status === 'active' ? '<i>현장 롤플레이 진행 중</i>' : '')}</span></p>
+    <p class="cb-quest-foot"><span>보상 · ${h(plainText(quest.rewardLabel))}</span><span class="ds-btn-group cb-quest-acts" data-layout="hug">${cancel}${main || (quest.status === 'active' ? '<i>현장 롤플레이 진행 중</i>' : '')}</span></p>
     ${hint ? `<p class="cb-quest-hint">${h(hint)}</p>` : ''}
     ${source ? `<p class="cb-quest-source">${source}</p>` : ''}
   </article>`;
@@ -234,7 +234,7 @@ function offeredQuest(quest, revision) {
   const source = sourceSceneLink('제안받은 장면', quest.createdTurn);
   return `<article class="cb-offer" data-quest-id="${h(quest.id)}"${quest.bond ? ' tabindex="-1"' : ''}>
     <details data-notebook-detail="book-quest-${h(quest.id)}">
-      <summary><span class="cb-offer-kick"><i class="cb-tag${kind === '긴급' ? ' is-urgent' : ''}">${h(kind)}</i>${h([extra, quest.location].filter(Boolean).join(' · '))}</span><b>${h(quest.name)}</b><small>${h(plainText(quest.rewardLabel))}</small>${quest.quotaFull ? '<small class="cb-offer-quota">오늘은 받을 수 없다 · 오늘 현장 의뢰 할당량을 모두 채웠다</small>' : ''}</summary>
+      <summary><span class="cb-offer-kick"><i class="ds-badge ds-badge--status cb-tag${kind === '긴급' ? ' is-urgent' : ''}" data-tone="${kind === '긴급' ? 'danger' : 'neutral'}">${h(kind)}</i>${h([extra, quest.location].filter(Boolean).join(' · '))}</span><b>${h(quest.name)}</b><small>${h(plainText(quest.rewardLabel))}</small>${quest.quotaFull ? '<small class="cb-offer-quota">오늘은 받을 수 없다 · 오늘 현장 의뢰 할당량을 모두 채웠다</small>' : ''}</summary>
       <div class="cb-offer-body">${quest.description ? `<p>${h(quest.description)}</p>` : ''}<p class="cb-quest-next"><i class="cb-dia"></i><span>${h(quest.objective)}</span></p>${hint ? `<p class="cb-quest-hint">${h(hint)}</p>` : ''}${source ? `<p class="cb-quest-source">${source}</p>` : ''}</div>
     </details>
     ${main}
@@ -250,14 +250,14 @@ function quests(state, model) {
   const done = kit.quests.filter(q => q.status === 'claimed');
   const cleared = mission.status === 'completed';
   const goal = `<article class="cb-quest is-goal${cleared ? ' is-claimed' : ''}">
-    <p class="cb-quest-kick"><span><i class="cb-star">✦</i>${mission.status === 'opening' ? '등반 경로' : '조사 목표'} · ${h(model.place.location)}</span><span class="cb-stamp">${cleared ? '완료' : '진행 중'}</span></p>
+    <p class="cb-quest-kick"><span><i class="cb-star">✦</i>${mission.status === 'opening' ? '등반 경로' : '조사 목표'} · ${h(model.place.location)}</span><span class="ds-badge ds-badge--status cb-stamp" data-tone="${cleared ? 'success' : 'info'}">${cleared ? '완료' : '진행 중'}</span></p>
     <h4 class="is-lg">${h(mission.name)}</h4>
     <p class="cb-quest-desc">${h(mission.text)}</p>
     <p class="cb-quest-foot"><span>${mission.reward ? '보상 · ' + h(plainText(mission.reward)) : h(mission.statusLabel || '')}</span><span class="cb-quest-acts"><button type="button" class="cb-link" data-act="focus-objective">지도에서 보기</button></span></p>
   </article>`;
   const stage = {signs: '징후', sighted: '목격', responded: '대응 기록'};
   const threats = [mission.boss, mission.sideEncounter].map((encounter, index) => encounter ? `<details class="cb-threat" data-notebook-detail="${index === 1 ? 'forest-monster' : 'floor-threat'}"><summary><b>${h(index === 1 ? '선택 조우 · ' + (encounter.name || '샛길의 흔적') : (encounter.name || '현장의 징후'))}</b><small>${h(stage[encounter.stage] || '')}</small></summary><p>${h(encounter.evidence)}</p></details>` : '').join('');
-  return `<section class="cb-sheet cb-quests" aria-label="임무"><div class="cb-sheet-in">
+  return `<section class="cb-sheet cb-quests" data-surface="parchment" aria-label="임무"><div class="cb-sheet-in">
     <div class="cb-sec"><h3>임무</h3><span class="cb-en">Commission</span><span class="cb-cnt">맡은 일 <b>${held.length}</b></span></div>
     ${goal}${threats}
     ${held.map(quest => heldQuest(quest, kit.revision)).join('')}

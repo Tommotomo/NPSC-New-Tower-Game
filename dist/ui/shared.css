@@ -20,3 +20,7 @@
   width: 100%;
   height: 100%;
 }
+
+:where(.scene-icon) > svg:not([stroke="none"]) {
+  stroke-width: var(--ds-icon-stroke, 1.75);
+}

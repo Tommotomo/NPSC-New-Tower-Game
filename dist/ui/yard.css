@@ -198,18 +198,18 @@ html[data-theme="day"] .yard-window {
   --yard-tool: #2f6b3a; --yard-gear: #3d6d84; --yard-art: #8a5a12; --yard-dish: #6a4c93;
 }
 .yard-window > .cat-window.yard-room { display: flex; flex-wrap: nowrap; gap: 0; padding: 0; }
-.yard-tabs {
+.yard-tabs:not([data-ds-tabs]) {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); background: var(--bg-input, #fff);
 }
-.yard-tab {
+.yard-tabs:not([data-ds-tabs]) .yard-tab {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px; padding: 4px;
   border: 0; border-radius: 0; background: transparent; color: var(--ink-secondary, #3f4750);
   font: 700 var(--ui-type-label, 12px)/1.25 var(--field-type, inherit); cursor: pointer; white-space: nowrap;
 }
-.yard-tab + .yard-tab { border-left: 1px solid var(--border-hair, rgba(24, 30, 36, .12)); }
-.yard-tab:hover { color: var(--ink-primary, #161a1e); background: var(--bg-elevated, #eef1f4); }
-.yard-tab[aria-selected="true"] { background: var(--point-soft, rgba(214, 63, 36, .08)); color: var(--point-text, #a92a14); box-shadow: inset 0 -2px 0 var(--point, #d63f24); }
+.yard-tabs:not([data-ds-tabs]) .yard-tab + .yard-tab { border-left: 1px solid var(--border-hair, rgba(24, 30, 36, .12)); }
+.yard-tabs:not([data-ds-tabs]) .yard-tab:hover { color: var(--ink-primary, #161a1e); background: var(--bg-elevated, #eef1f4); }
+.yard-tabs:not([data-ds-tabs]) .yard-tab[aria-selected="true"] { background: var(--point-soft, rgba(214, 63, 36, .08)); color: var(--point-text, #a92a14); box-shadow: inset 0 -2px 0 var(--point, #d63f24); }
 
 .yard-chip {
   display: inline-block; padding: 0 5px; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); background: var(--bg-input, #fff);
@@ -545,22 +545,23 @@ html[data-theme="day"] .yard-window {
 /* 우측 서브 탭 패널: [방문 · 가족] [뒤뜰·목장 일 (N/12)] [명부 · 도감] */
 .yard-pet-subpanel { min-width: 0; border: 1px solid var(--pet-ln); background: var(--pet-g1); }
 /* 탭 수(멍냥이 방 3 · 텃밭 2)만큼 똑같이 나눈다. */
-.yard-pet-subtabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 6px; border-bottom: 1px solid var(--pet-ls); background: var(--pet-deep); }
-.yard-pet-subtab {
+.yard-pet-subtabs:not([data-ds-tabs]) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 6px; border-bottom: 1px solid var(--pet-ls); background: var(--pet-deep); }
+.yard-pet-subtabs:not([data-ds-tabs]) .yard-pet-subtab {
   min-width: 0; padding: 6px 8px; border: 1px solid var(--pet-ls); border-radius: 0; background: var(--pet-deep); color: var(--pet-t3);
   font: inherit; font-size: 12px; line-height: 16px; font-weight: 400; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
 }
-.yard-pet-subtab:hover { color: var(--pet-t1); }
-.yard-pet-subtab[aria-selected="true"] { border-color: var(--pet-em); background: var(--pet-em-soft); color: var(--pet-t1); font-weight: 700; }
+.yard-pet-subtabs:not([data-ds-tabs]) .yard-pet-subtab:hover { color: var(--pet-t1); }
+.yard-pet-subtabs:not([data-ds-tabs]) .yard-pet-subtab[aria-selected="true"] { border-color: var(--pet-em); background: var(--pet-em-soft); color: var(--pet-t1); font-weight: 700; }
 .yard-pet-subbody { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; font-size: 12px; line-height: 16px; color: var(--pet-t2); }
 .yard-pet-subbody[hidden] { display: none !important; }
 
 /* 서브 탭 없이 목록만 담는 패널(연구실 과제 줄) */
 .yard-pet-subpanel.yard-lab-list { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
 /* 걸러 보기 단추 묶음(연구실 구역 탐색) · 빈 당번 칸(텃밭 도우미) */
-.yard-seg { display: inline-flex; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); }
-.yard-seg button { min-height: 24px; padding: 0 9px; border: 0; background: var(--bg-elevated, #eef1f4); font: 700 11px var(--field-type, inherit); color: var(--ink-secondary, #3f4750); cursor: pointer; }
-.yard-seg button[aria-pressed="true"] { background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); box-shadow: inset 0 -2px 0 var(--point, #d63f24); }
+.yard-seg:not(:has(.ds-chip)) { display: inline-flex; border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); }
+.yard-seg:has(.ds-chip) { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.yard-seg button:not(.ds-chip) { min-height: 24px; padding: 0 9px; border: 0; background: var(--bg-elevated, #eef1f4); font: 700 11px var(--field-type, inherit); color: var(--ink-secondary, #3f4750); cursor: pointer; }
+.yard-seg button:not(.ds-chip)[aria-pressed="true"] { background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); box-shadow: inset 0 -2px 0 var(--point, #d63f24); }
 .yard-duty-empty { flex: none; width: 32px; height: 32px; margin: 0 4px; border: 1px dashed var(--border-strong, rgba(24, 30, 36, .26)); }
 
 /* ① 방문 · 가족 */
@@ -667,8 +668,8 @@ html[data-theme="day"] .yard-window {
   .yard-ranch .ranch-rename-row { grid-template-columns: minmax(0, 1fr); }
   .yard-ranch .ranch-rename-row > .cat-btn { justify-self: start; }
 }
-.yard-pet-subtabs.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.yard-pet-subtabs.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.yard-pet-subtabs:not([data-ds-tabs]).is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.yard-pet-subtabs:not([data-ds-tabs]).is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* 납품 상자 */
 /* 16px 원본을 2배(32px)로. 차지하는 칸은 그대로 32px */
 .ranch-ship-ico { width: 32px; height: 32px; margin: 0; image-rendering: pixelated; object-fit: contain; }
@@ -681,13 +682,13 @@ html[data-theme="day"] .yard-window {
 .ranch-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ranch-group + .ranch-group { padding-top: 10px; border-top: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); }
 .ranch-group > h4 { margin: 0; }
-.ranch-picks, .ranch-sends, .ranch-chips, .ranch-synergy { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
-.ranch-pick, .ranch-chips > button {
+.ranch-picks, .ranch-sends, .ranch-chips:not(.ds-tabs), .ranch-synergy { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
+.ranch-pick, .ranch-chips:not(.ds-tabs) > button {
   display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 2px 8px; cursor: pointer;
   border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); background: var(--bg-elevated, #eef1f4); font: 11.5px var(--field-type, inherit); color: var(--ink-primary, #161a1e);
 }
-.ranch-pick small, .ranch-chips > button span { color: var(--ink-muted, #69737e); }
-.ranch-pick[aria-pressed="true"], .ranch-chips > button[aria-selected="true"] { border-color: var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); }
+.ranch-pick small, .ranch-chips:not(.ds-tabs) > button span { color: var(--ink-muted, #69737e); }
+.ranch-pick[aria-pressed="true"], .ranch-chips:not(.ds-tabs) > button[aria-selected="true"] { border-color: var(--point, #d63f24); background: var(--point-soft, rgba(214, 63, 36, .1)); color: var(--point-text, #a92a14); }
 .ranch-rows { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
 .ranch-row { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border: 1px solid var(--border-hair, rgba(24, 30, 36, .16)); background: var(--bg-input, #fff); font-size: 11.5px; }
 .ranch-row.is-ready { border-color: var(--point-border, rgba(214, 63, 36, .45)); }
@@ -967,9 +968,9 @@ html[data-theme="day"] .yard-window {
 .kx-pantry-name small { font-size: 11px; color: var(--pet-t3); }
 
 @container (max-width: 520px) {
-  .yard-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .yard-tab:nth-child(n+5) { border-top: 1px solid var(--border-hair, rgba(24, 30, 36, .12)); }
-  .yard-tab:nth-child(5) { border-left: 0; }
+  .yard-tabs:not([data-ds-tabs]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .yard-tabs:not([data-ds-tabs]) .yard-tab:nth-child(n+5) { border-top: 1px solid var(--border-hair, rgba(24, 30, 36, .12)); }
+  .yard-tabs:not([data-ds-tabs]) .yard-tab:nth-child(5) { border-left: 0; }
   .kx-stove-grid[data-cols="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kx-pantry { grid-template-columns: 1fr; }
   .gate-deco-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

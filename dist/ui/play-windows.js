@@ -152,8 +152,8 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
       title="드래그하거나 방향키로 이동 · Ctrl과 방향키로 크기 조절">
       <span class="window-sigil" aria-hidden="true">${sigil(WINDOW_SIGILS[id] || 'stat')}</span>
       <h2 id="${titleId}">${code ? '<span class="window-code dossier-mono" aria-hidden="true">'+h(code)+'</span>' : ''}${h(label)}</h2>
-      <div class="window-actions"><button type="button" class="window-control" aria-controls="${bodyId}"></button>
-      <button type="button" class="window-control popup-close" data-window-action="close" aria-label="${h(label)} 닫기" title="${h(label)} 닫기">${icon('x')}</button></div>
+      <div class="window-actions"><button type="button" class="window-control ds-btn ds-btn--icon ds-btn--sm" aria-controls="${bodyId}"></button>
+      <button type="button" class="window-control popup-close ds-btn ds-btn--icon ds-btn--sm" data-window-action="close" aria-label="${h(label)} 닫기" title="${h(label)} 닫기">${icon('x')}</button></div>
       </header><div class="tool-body" id="${bodyId}"></div>
       ${corners.map(corner => `<span class="window-resize-handle" aria-hidden="true" data-window-resize="${corner}"></span>`).join('')}`;
     const win = {id,label,el,opener:trigger,layout:{},bar:el.firstElementChild,body:el.querySelector('.tool-body'),toggle:el.querySelector('button')};

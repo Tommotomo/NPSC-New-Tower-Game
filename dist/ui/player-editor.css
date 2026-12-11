@@ -5,10 +5,10 @@
 .player-editor [hidden] { display: none !important; }
 .player-number-set, .creation-idea { display: grid; gap: 7px; min-width: 0; }
 .creation-options { display: flex; flex-wrap: wrap; gap: 5px; }
-html[data-skin="field"] .tower-app .creation-options button {
+html[data-skin="field"] .tower-app .creation-options button:not(.ds-chip) {
   min-height: var(--game-compact-height); padding: 3px 8px; font-size: var(--ui-type-label);
 }
-html[data-skin="field"] .tower-app .creation-options button[aria-pressed="true"] {
+html[data-skin="field"] .tower-app .creation-options button:not(.ds-chip)[aria-pressed="true"] {
   color: var(--console-accent-text); border-color: currentColor; box-shadow: inset 0 -2px currentColor;
 }
 .creation-opening { display: grid; gap: 4px; padding: 10px 14px; border-inline-start: 2px solid var(--field-accent); background: var(--field-faint); }
@@ -97,72 +97,22 @@ html[data-theme="day"] .player-edit-bar {
   font-weight: 800;
   color: var(--ink-primary, var(--field-ink));
 }
-.player-edit-status {
-  padding: 1px 6px;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.4;
-  background: var(--sub-soft, var(--field-faint));
-  border: 1px solid var(--sub-border, var(--field-line));
-  color: var(--sub, var(--console-secondary));
-}
-.player-edit-status.is-dirty {
-  background: var(--point-soft, var(--console-selected));
-  border-color: var(--point-border, var(--field-accent));
-  color: var(--point-text, var(--console-accent-text));
-}
 .player-edit-bar-actions {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--ds-space-2);
   margin-inline-start: auto;
   flex: none;
-}
-html[data-skin="field"] .tower-app .player-edit-bar-actions .tower-btn {
-  min-height: 28px;
-  padding: 4px 10px;
-  font-size: 11.5px;
-}
-.player-edit-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 3px;
-  border: 1px solid var(--border-hair, var(--field-line));
-  background: var(--bg-input, var(--console-well));
-}
-.player-edit-tab {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 28px;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-secondary, var(--console-secondary));
-  font: 700 11.5px/1.25 var(--field-type, inherit);
-  cursor: pointer;
-  text-align: center;
-  white-space: nowrap;
-}
-.player-edit-tab:hover {
-  color: var(--ink-primary, var(--field-ink));
-  background: var(--bg-elevated, var(--field-faint));
-}
-.player-edit-tab[aria-selected="true"] {
-  color: var(--ink-primary, var(--field-ink));
-  background: var(--bg-elevated, var(--field-panel));
-  border-color: var(--point-border, var(--field-accent));
-  box-shadow: inset 0 -2px 0 var(--point, var(--field-accent));
 }
 .player-edit-tab[data-dirty="true"]::after {
   content: "";
   display: inline-block;
-  width: 5px;
-  height: 5px;
+  width: var(--ds-badge-dot-size);
+  height: var(--ds-badge-dot-size);
+  border-radius: var(--ds-radius-pill);
   margin-left: 4px;
   vertical-align: middle;
-  background: var(--point, var(--field-accent));
+  background: var(--ds-accent-default);
 }
 .player-edit-panels { min-width: 0; }
 .player-edit-panel[hidden] { display: none !important; }
