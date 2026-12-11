@@ -118,6 +118,13 @@ test('unified D-3 supply renewal aligns tab order, 2-row bag filter tray, 4-col 
     assert.match(bagHtml, /data-act="kit-inventory-direction"/);
     assert.match(bagHtml, /data-layout="grid"/);
 
+    const shopHtml = fieldKitPanel(state, 'shop', {shopId: 'general'});
+    assert.match(shopHtml, /class="kit-shop-shelf-wrap"/);
+    assert.match(shopHtml, /class="kit-tile-head"/);
+    assert.match(shopHtml, /class="kit-tile-copy"/);
+    assert.match(shopHtml, /class="kit-tile-sub"/);
+    assert.match(shopHtml, /<span class="sr-only">보유 <\/span>×<b>/);
+
     const supplyHtml = fieldKitPanel(state, 'craft');
     assert.match(supplyHtml, /class="kit-supply-split"/);
     assert.match(supplyHtml, /class="kit-supply-summary"/);
@@ -130,8 +137,7 @@ test('unified D-3 supply renewal aligns tab order, 2-row bag filter tray, 4-col 
 
   const d3Css = fs.readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
   assert.match(d3Css, /\.kit-bar-wallet\s*\{\s*background:transparent !important;\s*border:0 !important;/);
-  assert.match(d3Css, /\.kit-inventory-items\[data-layout="grid"\]\s*\{\s*grid-template-columns:repeat\(4,minmax\(0,1fr\)\);/);
-  assert.match(d3Css, /\.kit-shop-shelf\s*\{\s*grid-template-columns:repeat\(4,minmax\(0,1fr\)\) !important;/);
+  assert.match(d3Css, /@container \(min-width:560px\)\s*\{\s*\.field-kit \.kit-inventory-items\[data-layout="grid"\],\s*html\[data-skin="field"\]\[data-visual-theme="d3"\] \.play-window\[data-panel="field"\] \.field-kit \.kit-shop-shelf\s*\{\s*grid-template-columns:repeat\(4,minmax\(0,1fr\)\) !important;/);
   assert.doesNotMatch(d3Css, /var\(--d3-bg/);
   const opens = (d3Css.match(/\{/g) || []).length;
   const closes = (d3Css.match(/\}/g) || []).length;

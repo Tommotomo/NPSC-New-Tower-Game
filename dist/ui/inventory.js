@@ -2,6 +2,7 @@ import {escapeHTML as h} from './shared.js';
 import {itemPage} from './item-pages.js';
 import {gameNumber} from './play-motion.js';
 import {formatMoney} from '../game/currency.js';
+import {renderMoney} from './money.js';
 import {INVENTORY_CATEGORIES,INVENTORY_PURPOSES,INVENTORY_SORTS,inventoryEntries,filterInventory,defaultInventoryDirection} from '../game/inventory.js';
 
 export const freshInventoryOptions=()=>({subcategory:'all',purposes:[],direction:null,layout:'grid',filterOpen:false});
@@ -47,9 +48,12 @@ export function restoreInventoryScroll(root) {
 function inventoryRow(item,selectedId,layout) {
   const b=item.browse,enh=item.enhancement?.level ? '+'+item.enhancement.level : '';
   const detail=[b.distinction,b.summary!==b.distinction && b.summary].filter(Boolean).join(' · ');
-  const price=b.sellable ? formatMoney(b.price) : '판매 불가';
+  const priceText=b.sellable ? formatMoney(b.price) : '판매 불가';
+  const priceHTML=b.sellable && b.price>0
+    ? `<span class="kit-price">${renderMoney(b.price)}</span>`
+    : `<span class="kit-price is-blocked">판매 불가</span>`;
   const badgeText=[b.equipped && '장착 중',item.gearTier,enh].filter(Boolean).join(' · ');
-  const label=[item.name,detail,badgeText,item.quantity+'개','개당 '+price].filter(Boolean).join(' · ');
+  const label=[item.name,detail,badgeText,item.quantity+'개','개당 '+priceText].filter(Boolean).join(' · ');
   const badgeHTML=[
     b.equipped ? '<span class="kit-inv-badge is-eq"><em>장착 중</em></span>' : '',
     item.gearTier ? `<span class="kit-inv-badge is-tier">${h(item.gearTier)}</span>` : '',
@@ -62,7 +66,7 @@ function inventoryRow(item,selectedId,layout) {
       ${badgeHTML ? `<span class="kit-inventory-badges">${badgeHTML}</span>` : ''}
     </span>
     <span class="kit-inventory-copy"><span class="kit-inventory-title"><strong>${h(item.name)}</strong>${badgeHTML ? `<span class="kit-inventory-inline-badges">${badgeHTML}</span>` : ''}</span><small>${h(detail)}</small></span>
-    <span class="kit-inventory-amount"><small>${h(price)}</small><b class="dossier-mono">×${gameNumber('item:'+item.id,item.quantity)}</b></span>
+    <span class="kit-inventory-amount">${priceHTML}<b class="kit-tile-own dossier-mono"><span class="sr-only">보유 </span>×${gameNumber('item:'+item.id,item.quantity)}</b></span>
   </button>`;
 }
 

@@ -4136,68 +4136,177 @@ html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll {
 }
 .field-kit .kit-inv-badge.is-eq { background:var(--d3-em,var(--kit-act-bg)); border-color:var(--d3-em,var(--kit-act-bg)); color:var(--d3-on-em,#1B1512); }
 .field-kit .kit-inv-badge em { font-style:normal; }
-.field-kit .kit-inv-badge.is-tier { border-color:rgba(var(--d3-sub-rgb,233,185,138),.5); color:var(--d3-sub,var(--kit-gold)); }
-.field-kit .kit-inv-badge.is-enh { border-color:var(--d3-ln,var(--border-strong)); color:var(--d3-em-hi,var(--ink-primary)); }
+.field-kit .kit-inv-badge.is-tier { border-color:rgba(var(--d3-sub-rgb,233,185,138),.5); color:var(--d3-sub,var(--kit-gold)); background:transparent; }
+.field-kit .kit-inv-badge.is-enh { border-color:var(--d3-ln,var(--border-strong)); color:var(--d3-em-hi,var(--ink-primary)); background:transparent; }
+.field-kit .kit-inv-badge.is-daily { border-color:var(--d3-em,var(--kit-act-bd)); color:var(--d3-em-hi,var(--kit-act-bg)); background:transparent; }
 .field-kit .kit-inv-badge.is-ready { border-color:rgba(143,208,154,.5); color:#8FD09A; background:rgba(143,208,154,.12); }
 .field-kit .kit-inventory-copy { display:flex; flex-direction:column; gap:3px; min-width:0; }
 .field-kit .kit-inventory-title { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; }
 .field-kit .kit-inventory-copy strong { font-size:13px; font-weight:600; line-height:1.35; color:var(--d3-t1,var(--ink-primary)); overflow-wrap:anywhere; }
 .field-kit .kit-inventory-copy small { color:var(--d3-t3,var(--ink-muted)); font-size:11.5px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .field-kit .kit-inventory-amount { display:flex; flex-direction:column-reverse; align-items:flex-end; gap:3px; flex:none; font-size:12px; font-variant-numeric:tabular-nums; }
-.field-kit .kit-inventory-amount b { color:var(--d3-t1,var(--ink-primary)); font-weight:700; }
-.field-kit .kit-inventory-amount small { font-size:11px; color:var(--d3-t3,var(--ink-muted)); line-height:1.3; }
+.field-kit .kit-inventory-amount .kit-tile-own,
+.field-kit .kit-inventory-amount b { color:var(--d3-t1,var(--ink-primary)); font-weight:700; font-size:12px; white-space:nowrap; }
+.field-kit .kit-inventory-amount .kit-price { font-size:11.5px; color:var(--d3-t2,var(--ink-secondary)); white-space:nowrap; min-width:0; }
+.field-kit .kit-inventory-amount .kit-price.is-blocked { color:var(--d3-t3,var(--ink-muted)); font-weight:600; font-size:11px; }
+.field-kit .kit-inventory-amount .kit-price .tower-money { flex-wrap:nowrap; gap:4px; }
+.field-kit .kit-inventory-amount .kit-price .money-part { gap:2px; font-size:11.5px; color:var(--d3-t2,var(--ink-secondary)); }
+.field-kit .kit-inventory-amount .kit-price .money-part b { font-size:11.5px; font-weight:700; color:var(--d3-t2,var(--ink-secondary)); }
+.field-kit .kit-inventory-amount .kit-price .money-name {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0;
+}
 
-/* 가방 4열 컴팩트 격자 */
-.field-kit .kit-inventory-items[data-layout="grid"] {
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
+/* 가방 격자 · 상점 매대 100% 동일 4열 컴팩트 타일 규격 */
+.field-kit .kit-shop-shelf-wrap { min-width:0; container-type:inline-size; }
+.field-kit .kit-inventory-items[data-layout="grid"],
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:8px !important;
+  align-content:start !important;
 }
 @container (min-width:420px) {
-  .field-kit .kit-inventory-items[data-layout="grid"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .field-kit .kit-inventory-items[data-layout="grid"],
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  }
 }
 @container (min-width:560px) {
-  .field-kit .kit-inventory-items[data-layout="grid"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .field-kit .kit-inventory-items[data-layout="grid"],
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  }
 }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-row {
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  align-items:stretch;
-  gap:8px;
-  min-height:118px;
-  padding:10px;
-  text-align:left;
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
+  max-height:min(56dvh,520px) !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  scrollbar-gutter:stable;
+  padding-inline-end:2px !important;
 }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-head {
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:6px;
+/* 가방 격자 카드 & 상점 타일: 높이·패딩·간격·아이콘·우상단 뱃지·하단 가격/보유갯수 100% 동일 */
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-row,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile {
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:space-between !important;
+  align-items:stretch !important;
+  gap:8px !important;
+  min-height:122px !important;
+  height:auto !important;
+  padding:10px !important;
+  text-align:left !important;
+  background:rgba(var(--d3-deep-rgb,18,14,11),.6) !important;
+  border:1px solid var(--d3-ls,var(--border-hair)) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
 }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-ico { width:38px; height:38px; }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-badges { display:flex; flex-direction:column; align-items:flex-end; gap:3px; min-width:0; }
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-row:hover,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile:hover {
+  border-color:var(--d3-ln,var(--border-strong)) !important;
+  background:var(--d3-g1,var(--bg-elevated)) !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-row[aria-pressed="true"],
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile.is-selected,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile[aria-pressed="true"] {
+  border-color:var(--d3-em,var(--kit-act-bd)) !important;
+  background:rgba(var(--d3-em-rgb,255,110,32),.09) !important;
+  box-shadow:inset 0 0 0 1px var(--d3-em,var(--kit-act-bd)) !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-head,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-head {
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:flex-start !important;
+  justify-content:space-between !important;
+  gap:6px !important;
+  width:100% !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-ico,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-ico {
+  width:38px !important;
+  height:38px !important;
+  flex:none !important;
+  display:grid !important;
+  place-items:center !important;
+  background:var(--d3-g1,var(--bg-elevated)) !important;
+  border:1px solid var(--d3-ls,var(--border-hair)) !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-badges,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-badges {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:flex-end !important;
+  gap:3px !important;
+  min-width:0 !important;
+}
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-inline-badges { display:none; }
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-title { display:block; }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy strong {
-  display:block;
-  font-size:12.5px;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-copy {
+  display:flex !important;
+  flex-direction:column !important;
+  gap:2px !important;
+  min-width:0 !important;
+  width:100% !important;
 }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount {
-  flex-direction:row;
-  align-items:center;
-  justify-content:space-between;
-  gap:4px;
-  padding-top:6px;
-  border-top:1px solid var(--d3-ls,var(--border-hair));
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy strong,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-name {
+  display:block !important;
+  -webkit-line-clamp:unset !important;
+  font-size:12.5px !important;
+  font-weight:600 !important;
+  line-height:1.35 !important;
+  color:var(--d3-t1,var(--ink-primary)) !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
 }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount small {
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  min-width:0;
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy small,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-sub {
+  display:block !important;
+  font-size:11.5px !important;
+  line-height:1.35 !important;
+  color:var(--d3-t3,var(--ink-muted)) !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-bottom {
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:4px !important;
+  width:100% !important;
+  margin-top:auto !important;
+  padding-top:6px !important;
+  border-top:1px solid var(--d3-ls,var(--border-hair)) !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount .kit-price,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-price {
+  font-size:11.5px !important;
+  color:var(--d3-t2,var(--ink-secondary)) !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+  min-width:0 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-price .money-part,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-price .money-part b {
+  font-size:11.5px !important;
+  font-weight:700 !important;
+  color:var(--d3-t2,var(--ink-secondary)) !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount .kit-tile-own,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-own,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-own b {
+  font-size:12px !important;
+  font-weight:700 !important;
+  color:var(--d3-t1,var(--ink-primary)) !important;
+  white-space:nowrap !important;
 }
 .field-kit .kit-inventory-detail-note { margin:0; font-size:12px; color:#4C4032; }
 
@@ -4248,62 +4357,13 @@ html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll {
 .field-kit .kit-supply-links p { margin:0; line-height:1.5; }
 .field-kit .kit-supply-links .tower-btn { width:100%; margin:0; }
 
-/* 46-5. D-3 전 탭 공통 1fr + 340px 양피지 2열 분할 & 4열 상점 매대 */
+/* 46-5. D-3 전 탭 공통 1fr + 340px 양피지 2열 분할 */
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-inventory .kit-bag-split,.kit-shop-split,.kit-blacksmith-split,.kit-supply-split) {
     display:grid !important;
     grid-template-columns:minmax(0,1fr) 340px !important;
     gap:18px !important;
     align-items:start !important;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
-    display:grid !important;
-    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-    gap:8px !important;
-    max-height:min(56dvh,520px) !important;
-    overflow-y:auto !important;
-    align-content:start !important;
-    padding-inline-end:2px !important;
-  }
-  @container (min-width:740px) {
-    html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
-      grid-template-columns:repeat(3,minmax(0,1fr)) !important;
-    }
-  }
-  @container (min-width:860px) {
-    html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
-      grid-template-columns:repeat(4,minmax(0,1fr)) !important;
-    }
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile {
-    padding:10px !important;
-    min-height:116px !important;
-    gap:8px !important;
-    background:rgba(var(--d3-deep-rgb),.6) !important;
-    border:1px solid var(--d3-ls) !important;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile:hover {
-    border-color:var(--d3-ln) !important;
-    background:var(--d3-g1) !important;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile.is-selected {
-    border-color:var(--d3-em) !important;
-    background:rgba(var(--d3-em-rgb),.09) !important;
-    box-shadow:inset 0 0 0 1px var(--d3-em) !important;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-ico {
-    width:38px !important;
-    height:38px !important;
-    border:1px solid var(--d3-ls) !important;
-    background:var(--d3-g1) !important;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-name {
-    font-size:12.5px !important;
-    line-height:1.3 !important;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-bottom {
-    padding-top:6px !important;
-    border-top:1px solid var(--d3-ls) !important;
   }
 }
 

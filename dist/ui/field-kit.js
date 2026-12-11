@@ -302,29 +302,30 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
     : '';
   const priceHTML = item.price > 0
     ? `<div class="kit-price">${origPriceHTML}${renderMoney(item.price)}</div>`
-    : `<div class="kit-price is-blocked">불가</div>`;
-  let metaHTML = '';
-  if (mago || stocked) {
-    const tierTag = item.gearTier ? `<span class="kit-gear-tier dossier-mono">${h(item.gearTier)}</span>` : '';
-    metaHTML = `${tierTag}<span class="kit-tile-own dossier-mono">${item.stock > 0 ? '재고 <b>' + h(item.stock) + '</b>' : '품절'}${item.owned ? ' · ×' + h(item.owned) : ''}</span>`;
-  } else if (selling) {
-    const specTag = item.specialtyBonus ? '<span class="kit-specialty-tag dossier-mono">특산 ↑</span>' : '';
-    const perkTag = item.sellBonus > 0 ? `<span class="kit-perk-tag dossier-mono">흥정 +${h(Math.round(item.sellBonusRate * 100))}%</span>` : '';
-    metaHTML = `${specTag}${perkTag}<span class="kit-tile-own dossier-mono">×${gameNumber('item:' + item.id, item.owned)}</span>`;
-  } else {
-    const tierTag = item.gearTier ? `<span class="kit-gear-tier dossier-mono">${h(item.gearTier)}</span>` : '';
-    const daily = item.daily ? '<span class="kit-tile-daily">입고</span>' : '';
-    const discTag = item.priceDiscount > 0 ? `<span class="kit-perk-tag dossier-mono">−${h(Math.round(item.discountRate * 100))}%</span>` : '';
-    metaHTML = `${tierTag}${daily}${discTag}<span class="kit-tile-own dossier-mono">보유 <b>${gameNumber('item:' + item.id, item.owned)}</b></span>`;
-  }
+    : `<div class="kit-price is-blocked">판매 불가</div>`;
+  const badges = [];
+  if (item.gearTier) badges.push(`<span class="kit-inv-badge is-tier kit-gear-tier dossier-mono">${h(item.gearTier)}</span>`);
+  if (!selling && !mago && !stocked && item.daily) badges.push('<span class="kit-inv-badge is-daily kit-tile-daily">입고</span>');
+  if (!selling && !mago && !stocked && item.priceDiscount > 0) badges.push(`<span class="kit-inv-badge is-ready kit-perk-tag dossier-mono">−${h(Math.round(item.discountRate * 100))}%</span>`);
+  if (selling && item.specialtyBonus) badges.push('<span class="kit-inv-badge is-tier kit-specialty-tag dossier-mono">특산 ↑</span>');
+  if (selling && item.sellBonus > 0) badges.push(`<span class="kit-inv-badge is-ready kit-perk-tag dossier-mono">흥정 +${h(Math.round(item.sellBonusRate * 100))}%</span>`);
+  const badgeHTML = badges.length ? `<span class="kit-tile-badges">${badges.join('')}</span>` : '';
+  const ownHTML = (mago || stocked)
+    ? `<span class="kit-tile-own dossier-mono">${item.stock > 0 ? '재고 <b>' + h(item.stock) + '</b>' : '품절'} · ×<b>${h(item.owned || 0)}</b></span>`
+    : `<span class="kit-tile-own dossier-mono"><span class="sr-only">보유 </span>×<b>${gameNumber('item:' + item.id, item.owned)}</b></span>`;
+  const sub = item.subcategory || item.category || item.usageLabel || '';
   return `<button type="button" class="kit-shop-tile kit-item${isSelected ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-pressed="${isSelected}" title="${h(item.name)}">
-    <div class="kit-tile-top">
+    <div class="kit-tile-head">
       <span class="kit-tile-ico">${pixel(item.icon, 'kit-tile-art', 32)}</span>
+      ${badgeHTML}
+    </div>
+    <div class="kit-tile-copy">
       <span class="kit-tile-name">${h(item.name)}</span>
+      <span class="kit-tile-sub">${h(sub)}</span>
     </div>
     <div class="kit-tile-bottom">
       ${priceHTML}
-      <span class="kit-tile-meta">${metaHTML}</span>
+      <span class="kit-tile-meta">${ownHTML}</span>
     </div>
   </button>`;
 }
@@ -474,7 +475,7 @@ function sellGoodsPane(model, {shop = null, selectedCategory = 'all', selectedSh
     ? page.items.map(item => shopTile(item, active?.id, {selling: true})).join('')
     : '<p class="kit-empty">검색 조건과 일치하는 물품이 없어.</p>';
   return routeBanner + summary + searchBar + (categories.length > 1 ? filterBar : '') +
-    `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="되팔 물품 목록">${tiles}${page.controls}</div>${sellInspector(model, active, tradeAttrs)}</div>`;
+    `<div class="kit-shop-split"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="되팔 물품 목록">${tiles}${page.controls}</div></div>${sellInspector(model, active, tradeAttrs)}</div>`;
 }
 
 export function bagResaleControl(item, model) {
@@ -568,7 +569,7 @@ function magoStock(model, mode = 'buy', selectedCategory = 'all', selectedShopIt
   const tiles = page.items.map(item => shopTile(item, active?.id, {mago: true})).join('') + page.controls;
   const visitNote = porch ? '<p class="kit-hint">명품·특주 장비 3점과 상급 마력석 2점 · 각 1개 한정. 물품은 다음 방문에 새로 골라 와.</p>' : '';
   return toolbar + visitNote + reserved +
-    `<div class="kit-shop-split${porch ? ' kit-porch-market' : ''}" aria-label="마고의 거래 물품"><div class="kit-shop-shelf">${tiles}</div>${magoInspector(model, active)}</div>`;
+    `<div class="kit-shop-split${porch ? ' kit-porch-market' : ''}" aria-label="마고의 거래 물품"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf">${tiles}</div></div>${magoInspector(model, active)}</div>`;
 }
 
 function magoHistory(entries = [], merchant = '마고') {
@@ -614,7 +615,7 @@ function dotomStock(model, selectedShopItem, {search = '', sort = 'default'} = {
   return `<div class="kit-shop-toolbar">${townStoreTabs(model,'dotom')}</div>
     <p class="kit-hint">다른 마을에서 가져온 요리 재료 12종 · 품목마다 10개 · 현지 정가로 팔아. 다음 방문에는 새로운 재료를 골라 와.</p>`+
     itemSearchToolbar({search,sort,isShop:true})+
-    `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf">${tiles}${page.controls}</div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매'})}</div>`;
+    `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf">${tiles}${page.controls}</div></div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매'})}</div>`;
 }
 
 function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default', dismantlePick = null, smithMode = 'repair'} = {}) {
@@ -654,16 +655,18 @@ const fuseTierName = {dim:'맑은', clear:'찬란한'};
 
 function fuseTile(active) {
   return `<button type="button" class="kit-shop-tile kit-item kit-fuse-tile${active ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${STONE_FUSE_TILE}" aria-pressed="${active}" title="마력석 합성대 · 같은 등급 셋을 윗등급 하나로">
-    <div class="kit-tile-top"><span class="kit-tile-ico kit-fuse-ico">${FUSE_ICON}</span><span class="kit-tile-name">합성대</span></div>
-    <div class="kit-tile-bottom"><span class="kit-tile-meta"><span class="kit-tile-own">같은 등급 셋을 윗등급 하나로</span></span></div>
+    <div class="kit-tile-head"><span class="kit-tile-ico kit-fuse-ico">${FUSE_ICON}</span><span class="kit-tile-badges"><span class="kit-inv-badge is-daily">합성</span></span></div>
+    <div class="kit-tile-copy"><span class="kit-tile-name">합성대</span><span class="kit-tile-sub">같은 등급 셋 → 윗등급 하나</span></div>
+    <div class="kit-tile-bottom"><span class="kit-tile-meta"><span class="kit-tile-own">마력석 합성</span></span></div>
   </button>`;
 }
 
 function fuseStoneTile(stone) {
   const state = stone.inTray ? stone.inTray + '개 담음' : stone.note || stone.statWord + ' +' + stone.bonus;
   return `<button type="button" class="kit-shop-tile kit-item kit-fuse-stone${stone.inTray ? ' is-selected' : ''}" data-act="kit-fuse-add" data-id="${h(stone.id)}" aria-pressed="${Boolean(stone.inTray)}"${stone.canAdd ? '' : ' disabled'} aria-label="${h(stone.name)} · 합성대에 담기${stone.note ? ' · ' + h(stone.note) : ''}" title="${h(stone.name)} · ${h(stone.statWord)} +${h(stone.bonus)}">
-    <div class="kit-tile-top"><span class="kit-tile-ico">${pixel(stone.icon, 'kit-tile-art', 32)}</span><span class="kit-tile-name">${h(stone.name)}</span></div>
-    <div class="kit-tile-bottom"><span class="kit-tile-own dossier-mono">가진 것 <b>${h(stone.owned)}</b></span><span class="kit-tile-meta"><span class="kit-fuse-state${stone.inTray ? ' is-in' : ''}">${h(state)}</span></span></div>
+    <div class="kit-tile-head"><span class="kit-tile-ico">${pixel(stone.icon, 'kit-tile-art', 32)}</span>${stone.inTray ? `<span class="kit-tile-badges"><span class="kit-inv-badge is-eq">${h(stone.inTray)}개</span></span>` : ''}</div>
+    <div class="kit-tile-copy"><span class="kit-tile-name">${h(stone.name)}</span><span class="kit-tile-sub">${h(state)}</span></div>
+    <div class="kit-tile-bottom"><span class="kit-fuse-state${stone.inTray ? ' is-in' : ''}">${h(stone.statWord)} +${h(stone.bonus)}</span><span class="kit-tile-meta"><span class="kit-tile-own dossier-mono">×<b>${h(stone.owned)}</b></span></span></div>
   </button>`;
 }
 
@@ -722,7 +725,7 @@ function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs, fuse
   const tiles = (page.items.length
     ? page.items.map(item => item.id===STONE_FUSE_TILE ? fuseTile(fusing) : shopTile(item, active?.id)).join('')
     : '<p class="kit-empty">검색 조건과 일치하는 상품이 없어.</p>') + page.controls + (fusing ? fuseStones(fuse) : '');
-  return searchBar + `<div class="kit-shop-split${fusing ? ' is-fusing' : ''}"><div class="kit-shop-shelf" role="group" aria-label="${h(shop.name)} 상품 목록">${tiles}</div>${fusing ? fuseInspector(model, fuse) : shopBuyInspector(model, active, {tradeAttrs})}</div>`;
+  return searchBar + `<div class="kit-shop-split${fusing ? ' is-fusing' : ''}"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="${h(shop.name)} 상품 목록">${tiles}</div></div>${fusing ? fuseInspector(model, fuse) : shopBuyInspector(model, active, {tradeAttrs})}</div>`;
 }
 
 function bagSlot(item, selectedItemId, equippedIds, hasInjured = false) {
@@ -848,7 +851,7 @@ function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tr
     ? page.items.map(item => shopTile(item, active?.id)).join('')
     : '<p class="kit-empty">조건에 맞는 상품이 없어.</p>';
   return toolbar + mapLink + searchBar + (categories.length > 1 ? filterBar : '') +
-    `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}${page.controls}</div>${shopBuyInspector(model, active)}</div>`;
+    `<div class="kit-shop-split"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}${page.controls}</div></div>${shopBuyInspector(model, active)}</div>`;
 }
 
 // ---- 층 보상 분해 (대장간 상점). 왼쪽에 목록, 오른쪽에 고른 층 보상의 결과와 값 비교.
