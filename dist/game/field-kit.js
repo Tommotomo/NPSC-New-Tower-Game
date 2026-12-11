@@ -103,6 +103,7 @@ import {yardItems} from './yard-data.js';
 import {ranchItems} from './ranch-data.js';
 import {labItems} from './lab-data.js';
 import {kitchenItems} from './kitchen-data.js';
+import {createKitchenSellPrice} from './kitchen-price.js';
 import {eatKitchenDish,kitchenDishUse} from './kitchen.js';
 import {mealGiftBonus} from './kitchen-meal.js';
 import {bossCraftItems,bossItemUse,useBossItem} from './boss-relics.js';
@@ -125,6 +126,17 @@ const dungeonItems = [...dungeonGoods,dungeonKnot];
 const dungeonItemIds = new Set(dungeonItems.map(item=>item.id));
 const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS];
 const towerItemsById = new Map(towerBagItems.map(item=>[item.id,item]));
+function itemResaleBasePrice(item, shopBasePrice) {
+  if (shopBasePrice != null) return shopBasePrice;
+  if (item.price != null) return item.price;
+  // 던전 전리품의 기준가는 loot-price.js에 둔다(길드 수매와 같은 값을 쓴다).
+  const lootPrice = lootBasePrice(item);
+  if (lootPrice !== null) return lootPrice;
+  if (Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
+  return item.wearSlot ? 6 : 2;
+}
+
+const kitchenSellPrice = createKitchenSellPrice(id => itemResaleBasePrice(towerItemsById.get(id) || {}, townShopPrice(id)));
 function decorateItem(item) {
   const meta = itemCategoryMeta(item);
   return {
@@ -988,20 +1000,11 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   const atTownShop = stores.length > 0;
   const atMerchant = atTownShop || Boolean(mago) || at(s, 'prep');
   const sellAction = atTownShop ? 'town-sell' : 'sell';
-  const itemResaleBasePrice = (item, shopBasePrice) => {
-    if (shopBasePrice != null) return shopBasePrice;
-    if (item.price != null) return item.price;
-    // 던전 전리품의 기준가는 loot-price.js에 둔다(길드 수매와 같은 값을 쓴다).
-    const lootPrice = lootBasePrice(item);
-    if (lootPrice !== null) return lootPrice;
-    if (Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
-    return item.wearSlot ? 6 : 2;
-  };
   const sellOffers = (full || !itemId ? bag : bag.filter(item=>item.id===itemId)).map(item => {
     const shopBasePrice = townShopPrice(item.id);
     const basePrice = itemResaleBasePrice(item, shopBasePrice);
     const specialtyPrice = townSpecialtySellPrice(item.id, s.place);
-    const baseSellPrice = specialtyPrice ?? (Number.isInteger(item.sellPrice) ? item.sellPrice : Math.max(1, Math.floor(basePrice / 2)));
+    const baseSellPrice = specialtyPrice ?? kitchenSellPrice(item.id) ?? (Number.isInteger(item.sellPrice) ? item.sellPrice : Math.max(1, Math.floor(basePrice / 2)));
     const specialtyBonus = specialtyPrice != null;
     const soldInShop = shopBasePrice != null || byId.has(item.id) || dungeonItemIds.has(item.id);
     const sellPricing = applyShopSellBonus(baseSellPrice, basePrice, perks, {isSpecialty: specialtyBonus, soldInShop});
