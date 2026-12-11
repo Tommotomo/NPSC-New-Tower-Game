@@ -128,6 +128,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-btn:enabled:hover { border-color:var(--em); color:var(--em); }
   & .cb-btn.is-primary:enabled:hover { color:var(--d3-on-em, #1B1512); filter:brightness(1.08); }
   & .cb-btn:disabled { color:var(--t3); border-color:var(--ls); }
+  & .cb-btn.is-primary:disabled { background:rgba(var(--d3-em-rgb, 255,110,32),.16); border-color:var(--ls); color:var(--t3); }
   & .cb-link { font-size:12px; color:var(--t2); border-bottom:1px solid var(--ln); padding-bottom:1px; }
   & .cb-link:hover { color:var(--em); border-color:var(--em); }
 
@@ -536,6 +537,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.
 @keyframes cb-orb-a { from { transform:rotate(-2.5deg); } to { transform:rotate(3deg); } }
 @keyframes cb-orb-b { from { transform:rotate(3deg); } to { transform:rotate(-2.5deg); } }
 @keyframes cb-orb-c { from { transform:rotate(-4deg) scale(.98); } to { transform:rotate(4deg) scale(1.02); } }
+@keyframes cb-env-wave-bar { 0%, 100% { transform:scaleY(.3); } 50% { transform:scaleY(1); } }
+@keyframes cb-env-scan-sweep { 0% { transform:translateX(-100%); } 100% { transform:translateX(300%); } }
+@keyframes cb-env-seal-pulse { 0%, 100% { transform:scale(.96); opacity:.52; } 50% { transform:scale(1.07); opacity:1; } }
+@keyframes cb-env-band-sheen { 0% { background-position:0 -120%; opacity:0; } 35% { opacity:1; } 100% { background-position:0 220%; opacity:0; } }
 @media (prefers-reduced-motion:reduce) {
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book:is(.cb-entering,.cb-leaving),
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book:is(.cb-entering,.cb-leaving) * { animation:none; }
@@ -1150,13 +1155,72 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-dispatch { margin-left:auto; font-size:10px; letter-spacing:.18em; color:var(--env-ink3); white-space:nowrap; }
 
   /* 뜯기 직전: 뜯어 읽기에 손을 대면 봉투가 살짝 들리고 밀랍이 부푼다 */
-  & .cb-env-stage:has(.cb-env-btns .is-primary:is(:hover,:focus-visible):not(:disabled)) .cb-env-card { transform:translateY(-4px) rotate(-.35deg); }
-  & .cb-env-stage:has(.cb-env-btns .is-primary:is(:hover,:focus-visible):not(:disabled)) .cb-env-wax { transform:translate(-50%,-50%) scale(1.06); filter:drop-shadow(0 6px 7px rgba(0,0,0,.45)) drop-shadow(0 1px 1px rgba(20,12,6,.3)); }
-  & .cb-env-actions { width:min(540px,100%); display:flex; flex-direction:column; align-items:center; gap:10px; }
-  & .cb-env-btns { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; width:100%; }
-  & .cb-env-btns .cb-btn { min-width:176px; }
-  & .cb-env-note { font-size:12px; color:var(--t3); text-align:center; line-height:1.55; max-width:460px; }
-  & .cb-env-block { width:100%; padding:9px 14px; border:1px solid rgba(var(--d3-sub-rgb, 233,185,138),.45); background:rgba(var(--d3-sub-rgb, 233,185,138),.08); font-size:12px; color:var(--d3-sub, #E9B98A); text-align:center; }
+  & .cb-env-stage:has(.cb-env-dock .is-primary:is(:hover,:focus-visible):not(:disabled)) .cb-env-card { transform:translateY(-4px) rotate(-.35deg); }
+  & .cb-env-stage:has(.cb-env-dock .is-primary:is(:hover,:focus-visible):not(:disabled)) .cb-env-wax { transform:translate(-50%,-50%) scale(1.06); filter:drop-shadow(0 6px 7px rgba(0,0,0,.45)) drop-shadow(0 1px 1px rgba(20,12,6,.3)); }
+  /* 모델 통신 중: 봉투 원형은 유지하면서 띠지 빛결과 밀랍 호흡광으로 생동감을 준다 */
+  & .cb-env-stage.is-busy .cb-env-band::after { content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+    background:linear-gradient(180deg,transparent 0%,rgba(var(--d3-em-rgb, 255,110,32),.3) 50%,transparent 100%) 0 -120%/100% 60% no-repeat; }
+  & .cb-env-stage.is-busy .cb-env-wax::before { content:""; position:absolute; inset:-6px; border-radius:50%; pointer-events:none;
+    border:1.5px solid rgba(var(--d3-em-rgb, 255,110,32),.74); box-shadow:0 0 18px rgba(var(--d3-em-rgb, 255,110,32),.42); }
+  @media (prefers-reduced-motion: no-preference) {
+    & .cb-env-stage.is-busy .cb-env-band::after { animation:cb-env-band-sheen 2.1s ease-in-out infinite; }
+    & .cb-env-stage.is-busy .cb-env-wax::before { animation:cb-env-seal-pulse 1.65s ease-in-out infinite; }
+    & .cb-env-scan::after { animation:cb-env-scan-sweep 1.45s cubic-bezier(.4,0,.2,1) infinite; }
+    & .cb-env-scan.is-fast::after { animation-duration:1s; }
+    & .cb-env-wave i { animation:cb-env-wave-bar .92s ease-in-out infinite; }
+    & .cb-env-wave i:nth-child(2) { animation-delay:.15s; }
+    & .cb-env-wave i:nth-child(3) { animation-delay:.3s; }
+    & .cb-env-wave i:nth-child(4) { animation-delay:.45s; }
+  }
+
+  /* 1안: 봉투 폭에 딱 맞춘 단일 액션 도크 & 제자리 전환 실시간 통신 계기판 */
+  & .cb-env-actions { width:min(540px,100%); display:flex; flex-direction:column; align-items:stretch; gap:8px; }
+  & .cb-env-dock { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; width:100%; }
+  & .cb-env-dock.is-single { grid-template-columns:minmax(0,1fr); }
+  & .cb-env-dock .cb-btn { height:42px; }
+  & .cb-env-dock .cb-btn.is-primary { font-weight:700; letter-spacing:.02em; }
+  & .cb-env-dock .cb-env-fallback { padding:0 16px; border-color:var(--ls); background:rgba(0,0,0,.18); color:var(--t2); }
+  & .cb-env-dock .cb-env-fallback:enabled:hover { border-color:var(--em); color:var(--em); }
+  & .cb-env-telemetry { width:100%; border:1px solid rgba(var(--d3-em-rgb, 255,110,32),.42); background:linear-gradient(180deg,rgba(var(--d3-em-rgb, 255,110,32),.09),rgba(0,0,0,.32)); overflow:hidden; }
+  & .cb-env-telemetry.is-muted { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.38); background:rgba(var(--d3-sub-rgb, 233,185,138),.07); }
+  & .cb-env-telemetry.is-error { border-color:rgba(232,112,124,.45); background:rgba(232,112,124,.09); }
+  & .cb-env-scan { position:relative; height:2px; background:rgba(var(--d3-em-rgb, 255,110,32),.16); overflow:hidden; }
+  & .cb-env-scan::after { content:""; position:absolute; inset:0 auto 0 0; width:38%; background:linear-gradient(90deg,transparent,var(--em),transparent); }
+  & .cb-env-scan.is-fast::after { width:48%; }
+  & .cb-env-tel-body { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:9px 13px; min-height:40px; }
+  & .cb-env-tel-left { display:inline-flex; align-items:center; gap:9px; min-width:0; font-size:12.5px; color:var(--t1); }
+  & .cb-env-tel-left>b { font-weight:600; color:var(--t1); }
+  & .cb-env-telemetry.is-muted .cb-env-tel-left { color:var(--d3-sub, #E9B98A); font-size:12px; }
+  & .cb-env-telemetry.is-error .cb-env-tel-left { color:#F5B7BD; font-size:12px; }
+  & .cb-env-wave { display:inline-flex; align-items:center; gap:2.5px; height:13px; flex:none; }
+  & .cb-env-wave i { display:block; width:2px; height:11px; background:var(--em); transform-origin:center; }
+  & .cb-env-wave i:nth-child(2) { height:13px; }
+  & .cb-env-wave i:nth-child(3) { height:8px; }
+  & .cb-env-wave i:nth-child(4) { height:11px; }
+  & .cb-env-tel-right { display:inline-flex; flex-wrap:wrap; align-items:center; gap:7px; margin-left:auto; font-size:11px; font-variant-numeric:tabular-nums; }
+  & .cb-env-steps { display:inline-flex; align-items:center; gap:4px; }
+  & .cb-env-step { color:var(--t3); }
+  & .cb-env-step.is-done { color:var(--d3-sub, #E9B98A); }
+  & .cb-env-step.is-active { color:var(--em); font-weight:700; }
+  & .cb-env-sep { color:var(--t3); opacity:.65; }
+  & .cb-env-tok { padding:1px 6px; border:1px solid rgba(var(--d3-em-rgb, 255,110,32),.4); background:rgba(var(--d3-em-rgb, 255,110,32),.11); color:var(--d3-em-hi, var(--em)); font-weight:600; }
+  & .cb-env-tok[hidden] { display:none; }
+  & .cb-env-timer { padding:1px 6px; border:1px solid var(--ls); background:rgba(0,0,0,.3); color:var(--t1); font-weight:600; }
+  & .cb-env-cancel { height:25px; padding:0 9px; border:1px solid var(--ln); background:rgba(0,0,0,.22); color:var(--t2); font-size:11.5px; }
+  & .cb-env-cancel:hover { border-color:#E8707C; color:#F5B7BD; background:rgba(232,112,124,.12); }
+  /* 읽은 편지(양피지 위)에서 다시 쓰기 중 표시되는 통신 계기판 보정 */
+  & .cb-sheet .cb-env-telemetry { border-color:rgba(var(--d3-em-pp-rgb, 194,80,15),.45); background:rgba(var(--d3-em-pp-rgb, 194,80,15),.08); }
+  & .cb-sheet .cb-env-scan { background:rgba(var(--d3-em-pp-rgb, 194,80,15),.18); }
+  & .cb-sheet .cb-env-scan::after { background:linear-gradient(90deg,transparent,var(--em-ink),transparent); }
+  & .cb-sheet .cb-env-wave i { background:var(--em-ink); }
+  & .cb-sheet .cb-env-tel-left, & .cb-sheet .cb-env-tel-left>b { color:var(--ink); }
+  & .cb-sheet .cb-env-step { color:var(--ink3); }
+  & .cb-sheet .cb-env-step.is-done { color:var(--ink2); }
+  & .cb-sheet .cb-env-step.is-active { color:var(--rust); }
+  & .cb-sheet .cb-env-tok { border-color:rgba(var(--d3-em-pp-rgb, 194,80,15),.45); background:rgba(var(--d3-em-pp-rgb, 194,80,15),.12); color:var(--rust); }
+  & .cb-sheet .cb-env-timer { border-color:#B5A78E; background:rgba(255,252,244,.55); color:var(--ink); }
+  & .cb-sheet .cb-env-cancel { border-color:#8E7F68; background:transparent; color:var(--ink2); }
+  & .cb-sheet .cb-env-cancel:hover { border-color:#9A3324; color:#9A3324; background:rgba(154,51,36,.08); }
 
   /* 읽은 편지 · 보낸 편지 */
   & .cb-letter-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding-bottom:14px; border-bottom:1px solid var(--ppl); }
@@ -1326,6 +1390,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     & .cb-env-band { left:10px; }
     & .cb-env-name { font-size:20px; }
     & .cb-env-postmark { left:-70%; width:130%; }
+    & .cb-env-dock { grid-template-columns:minmax(0,1fr); }
     & .cb-post-modes, & .cb-extra-body, & .cb-formal-box { grid-template-columns:1fr; }
     & .cb-letter-head { flex-direction:column; }
     & .cb-letter-stamps { flex-direction:row; align-items:center; }

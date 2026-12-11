@@ -227,11 +227,12 @@ test('모두 읽기와 편지함·설정 화면', () => {
   const letterHTML = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'random', mode: 'read', selectedId: coupon.id}});
   assert.match(letterHTML, /data-act="mail-random-react"[^>]*data-reaction="coupon"/u);
   assert.match(letterHTML, /data-act="mail-keep" data-id="[^"]+" aria-pressed="false"/u);
-  // 목록 줄마다 별표 간직 단추가 있다.
+  // 목록 줄마다 별표 간직 단추가 있고, 안 뜯은 봉투 하단에는 간직 단추·설명문을 두지 않는다.
   const listKeeps = letterHTML.match(/class="cb-mail-keep[^"]*" data-act="mail-keep"/gu) || [];
   assert.ok(listKeeps.length >= 4, `목록 간직 단추 ${listKeeps.length}개`);
-  // 안 뜯은 봉투에도 간직 단추가 있다.
-  assert.ok(envelopeHTML.includes(`data-act="mail-keep" data-id="${unread.id}"`), '봉투에 간직 단추가 없다');
+  assert.ok(envelopeHTML.includes(`class="cb-mail-keep" data-act="mail-keep" data-id="${unread.id}"`), '목록 줄에 간직 단추가 있다');
+  const envActions = envelopeHTML.match(/<div class="cb-env-actions">[\s\S]*?<\/div>\s*<\/div><\/div>/u)?.[0] || '';
+  assert.doesNotMatch(envActions, /data-act="mail-keep"|cb-env-note/u, '봉투 하단에 간직 단추와 설명문이 없다');
   assert.doesNotMatch(letterHTML, /data-act="mail-rewrite"/u);
 
   const settings = gameSettingsView({state: s});
@@ -252,7 +253,7 @@ test('인물·기관 편지도 간직할 수 있고, 간직함 거름에 모인�
   validateRecord(s);
   const html = bookPageFour(s, {mailUI: {box: 'inbox', filter: 'kept', mode: 'read', selectedId: person.id}});
   assert.match(html, /남라온/u);
-  assert.match(html, /★ 간직함/u);
+  assert.match(html, new RegExp(`class="cb-mail-keep is-on" data-act="mail-keep" data-id="${person.id}" aria-pressed="true"`, 'u'));
   assert.equal(toggleMailKept(s, person.id).kept, false);
   s.pendingReply = {id: 'x'};
   assert.throws(() => toggleMailKept(s, random.id), /장면/u);

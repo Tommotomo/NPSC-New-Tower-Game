@@ -91,6 +91,12 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
       return data;
     } catch (error) {
       if (controller.signal.aborted) {
+        if (controller.signal.reason === 'cancel-letter' || (path === 'letter' && controller.signal.reason === 'pagehide')) {
+          throw Object.assign(new Error('편지 요청을 중단했어. 봉투는 닫힌 채 남았어.'),{code:'cancelled'});
+        }
+        if (controller.signal.reason === 'cancel-summary' || (path === 'summary' && controller.signal.reason === 'pagehide')) {
+          throw Object.assign(new Error('장 요약 요청을 중단했어.'),{code:'cancelled'});
+        }
         if (controller.signal.reason === 'cancel-guide' || (path === 'guide' && controller.signal.reason === 'pagehide')) {
           throw Object.assign(new Error('캐릭터 가이드 요청을 중단했어.'),{code:'cancelled'});
         }
@@ -156,8 +162,8 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
         : {expectedProvider, expectedModel}),
     };
     const controller = new AbortController();
-    const stop = () => controller.abort('cancel-guide');
-    if (signal?.aborted) throw new Error(isLetter ? '편지 요청을 중단했어.' : isSummary ? '장 요약 요청을 중단했어.' : '캐릭터 가이드 요청을 중단했어.');
+    const stop = () => controller.abort(isLetter ? 'cancel-letter' : isSummary ? 'cancel-summary' : 'cancel-guide');
+    if (signal?.aborted) throw Object.assign(new Error(isLetter ? '편지 요청을 중단했어. 봉투는 닫힌 채 남았어.' : isSummary ? '장 요약 요청을 중단했어.' : '캐릭터 가이드 요청을 중단했어.'),{code:'cancelled'});
     signal?.addEventListener('abort',stop,{once:true});
     generations.set(path,controller);
     try {

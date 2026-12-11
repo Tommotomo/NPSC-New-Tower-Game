@@ -144,3 +144,24 @@ test('slow model responses accept keepalives and a single final result or provid
   await assert.rejects(h.client.generate(input),e=>e.status===429 && e.code==='rate_limited' && /한도/.test(e.message));
   assert.deepEqual(h.calls.map(c=>c.path),['settings','scene','scene']);
 });
+
+test('letter requests report stage/telemetry and cancel cleanly with letter-specific message',async()=>{
+  const stages=[];
+  const h=withHost((path,_body,options)=>{
+    if(path==='settings') return json(initial);
+    return new Promise((_resolve,reject)=>{
+      options.signal.addEventListener('abort',()=>{
+        reject(new DOMException('Aborted','AbortError'));
+      },{once:true});
+    });
+  });
+  await h.client.getSettings();
+  const abortController=new AbortController();
+  const pending=h.client.letter({system:'서신 규칙',prompt:'편지 요청'},{
+    signal:abortController.signal,
+    onStage(stage){ stages.push(stage); },
+  });
+  abortController.abort('cancel-letter');
+  await assert.rejects(pending,e=>e.code==='cancelled' && /편지 요청을 중단/.test(e.message));
+  assert.deepEqual(stages,['requesting']);
+});

@@ -277,6 +277,11 @@ function freshMailUI() {
     mode: 'read',
     selectedId: null,
     busyMailId: null,
+    busyStage: null,
+    busyStartedAt: 0,
+    busyTokens: 0,
+    busyCanCancel: false,
+    mailError: null,
     compose: {
       group: 'fixed',
       to: '',
@@ -294,6 +299,8 @@ function freshMailUI() {
   };
 }
 let mailUI = freshMailUI();
+let mailAbortController = null;
+let mailWaitTimer = null;
 let mailBodyComposing = null;
 let mailPanelRefreshPending = false;
 let activePanel = 'map', returnFocus = null, editingBeforePanel = null;
@@ -779,6 +786,43 @@ function showMailPanel() {
   motion.sync();
 }
 
+function syncMailTelemetryNodes() {
+  if (!mailUI.busyMailId) return;
+  const page = $('play-status-rail')?.querySelector('[data-sb-page="mail"]');
+  if (!page) return;
+  const elapsedMs = mailUI.busyStartedAt ? Math.max(0, Date.now() - mailUI.busyStartedAt) : 0;
+  for (const node of page.querySelectorAll('[data-mail-timer]')) {
+    node.textContent = formatTelemetryElapsed(elapsedMs);
+  }
+  for (const node of page.querySelectorAll('[data-mail-tok]')) {
+    if (mailUI.busyTokens > 0) {
+      node.hidden = false;
+      node.textContent = `${mailUI.busyTokens} tok`;
+    } else {
+      node.hidden = true;
+      node.textContent = '';
+    }
+  }
+}
+
+function stopMailWaitTimer() {
+  if (mailWaitTimer) { clearInterval(mailWaitTimer); mailWaitTimer = null; }
+}
+
+function startMailWaitTimer() {
+  stopMailWaitTimer();
+  mailWaitTimer = setInterval(() => {
+    if (!mailUI.busyMailId || !playing()) { stopMailWaitTimer(); return; }
+    syncMailTelemetryNodes();
+  }, 100);
+}
+
+function resetMailRequestState() {
+  stopMailWaitTimer();
+  mailAbortController = null;
+  mailUI = {...mailUI, busyMailId: null, busyStage: null, busyStartedAt: 0, busyTokens: 0, busyCanCancel: false};
+}
+
 // 입력칸 뒤 뱃지 층: 명령 자리에만 뱃지 바탕을 그린다. 글자는 입력칸이 그대로 그리고, 층은 입력칸과 같은 자리 · 글꼴 · 스크롤을 따른다.
 const BADGE_STYLE = ['fontFamily','fontSize','fontWeight','fontStyle','letterSpacing','lineHeight','wordSpacing','textIndent','textTransform',
   'paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','tabSize'];
@@ -964,6 +1008,7 @@ async function handleMailUnseal(id, mode) {
       opened = openMailEntry(next, id, buildFallbackLetter(next, target));
     });
     if (ok && opened) {
+      if (mailUI.mailError?.id === id) mailUI = {...mailUI, mailError: null};
       sfx.play('letterOpen');
       show();
       if (entry.enclosed) showToast('동봉품 수령', `${entry.from}의 편지에서 동봉품을 꺼내 가방에 넣었습니다.`);
@@ -976,14 +1021,31 @@ async function handleMailUnseal(id, mode) {
   if (modelClient.status.phase === 'connecting') await refreshModelSettings();
   const resolved = resolveLetterModelSelection(state);
   if (!resolved.ready) {
-    notice(resolved.missingSelected
+    const msg = resolved.missingSelected
       ? '설정한 서신 모델의 연결 상태를 확인해 줘. 게임 설정에서 다른 모델을 고르거나 「기본 서술로 읽기」를 이용할 수 있어.'
-      : '서신 받을 모델이 연결되어 있지 않아. 게임 설정에서 모델·API 키를 확인하거나 「기본 서술로 읽기」를 눌러 줘.');
+      : '서신 받을 모델이 연결되어 있지 않아. 게임 설정에서 모델·API 키를 확인하거나 「기본 서술로 읽기」를 눌러 줘.';
+    mailUI = {...mailUI, mailError: {id, message: msg}};
+    showMailPanel();
+    notice(msg);
     return;
   }
 
-  mailUI = {...mailUI, busyMailId: id};
+  const controller = new AbortController();
+  mailAbortController = controller;
+  mailUI = {
+    ...mailUI,
+    busyMailId: id,
+    busyStage: 'requesting',
+    busyStartedAt: Date.now(),
+    busyTokens: 0,
+    busyCanCancel: !designPreview,
+    mailError: null,
+  };
   showMailPanel();
+  startMailWaitTimer();
+  const refreshIfVisible = () => {
+    if (playing() && state.id === slot && notebookOpen && statusTab === 'mail') showMailPanel();
+  };
   try {
     const req = buildMailRequest(state, id);
     const result = await modelClient.letter({
@@ -991,11 +1053,40 @@ async function handleMailUnseal(id, mode) {
       prompt: req.prompt,
       useGuide: req.useGuide,
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
-    }, {context: {turn: state.turn, playerName: state.player.name}});
+    }, {
+      context: {turn: state.turn, playerName: state.player.name},
+      signal: controller.signal,
+      onStage(stage) {
+        if (mailUI.busyMailId !== id || mailUI.busyStage === stage) return;
+        mailUI = {...mailUI, busyStage: stage};
+        refreshIfVisible();
+      },
+      onTelemetry(frame) {
+        if (mailUI.busyMailId !== id || !frame) return;
+        let stageChanged = false;
+        if (frame.phase === 'usage') {
+          const nextStage = frame.usageFinal ? 'receiving' : 'streaming';
+          if (mailUI.busyStage !== nextStage) {
+            mailUI = {...mailUI, busyStage: nextStage};
+            stageChanged = true;
+          }
+        }
+        const outTok = frame.usage?.output ?? frame.outputTokens;
+        if (Number.isFinite(outTok) && outTok > 0 && outTok !== mailUI.busyTokens) {
+          mailUI = {...mailUI, busyTokens: outTok};
+        }
+        if (stageChanged) refreshIfVisible();
+        else syncMailTelemetryNodes();
+      },
+    });
     if (!playing() || state.id !== slot) return;
     const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender, repairSignature: true});
     if (!check.ok) {
       throw new Error(`편지 형식을 확인하지 못했어(${check.reason}). 봉투는 뜯지 않은 채 두었으니 다시 시도하거나 기본 서술로 읽어 줘.`);
+    }
+    if (mailUI.busyMailId === id) {
+      mailUI = {...mailUI, busyStage: 'save', busyCanCancel: false};
+      refreshIfVisible();
     }
     const ok = await update(next => {
       openMailEntry(next, id, {
@@ -1012,10 +1103,19 @@ async function handleMailUnseal(id, mode) {
       announce(`${entry.from}의 편지를 뜯어 읽었어.`);
     }
   } catch (error) {
-    notice(error.message || '편지를 받아오지 못했어. 봉투는 그대로 두었으니 다시 시도하거나 기본 서술로 읽어 줘.');
+    if (error?.code === 'cancelled' || controller.signal.aborted) {
+      showToast('편지함', '편지 요청을 중단했습니다. 봉투는 봉인된 채 남았습니다.');
+      announce('편지 요청을 중단했어.');
+    } else {
+      const msg = error.message || '편지를 받아오지 못했어. 봉투는 그대로 두었으니 다시 시도하거나 기본 서술로 읽어 줘.';
+      mailUI = {...mailUI, mailError: {id, message: msg}};
+      notice(msg);
+    }
   } finally {
-    mailUI = {...mailUI, busyMailId: null};
-    if (playing() && state.id === slot) show();
+    if (mailAbortController === controller) {
+      resetMailRequestState();
+      if (playing() && state.id === slot) show();
+    }
   }
 }
 
@@ -1042,8 +1142,22 @@ async function handleMailRewrite(id, trigger) {
   if (extraGuidance === null) return;
   if (!playing() || state.id !== slot) return;
 
-  mailUI = {...mailUI, busyMailId: id};
+  const controller = new AbortController();
+  mailAbortController = controller;
+  mailUI = {
+    ...mailUI,
+    busyMailId: id,
+    busyStage: 'requesting',
+    busyStartedAt: Date.now(),
+    busyTokens: 0,
+    busyCanCancel: !designPreview,
+    mailError: null,
+  };
   showMailPanel();
+  startMailWaitTimer();
+  const refreshIfVisible = () => {
+    if (playing() && state.id === slot && notebookOpen && statusTab === 'mail') showMailPanel();
+  };
   try {
     const req = buildMailRequest(state, id, {extraGuidance});
     const result = await modelClient.letter({
@@ -1051,11 +1165,40 @@ async function handleMailRewrite(id, trigger) {
       prompt: req.prompt,
       useGuide: req.useGuide,
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
-    }, {context: {turn: state.turn, playerName: state.player.name}});
+    }, {
+      context: {turn: state.turn, playerName: state.player.name},
+      signal: controller.signal,
+      onStage(stage) {
+        if (mailUI.busyMailId !== id || mailUI.busyStage === stage) return;
+        mailUI = {...mailUI, busyStage: stage};
+        refreshIfVisible();
+      },
+      onTelemetry(frame) {
+        if (mailUI.busyMailId !== id || !frame) return;
+        let stageChanged = false;
+        if (frame.phase === 'usage') {
+          const nextStage = frame.usageFinal ? 'receiving' : 'streaming';
+          if (mailUI.busyStage !== nextStage) {
+            mailUI = {...mailUI, busyStage: nextStage};
+            stageChanged = true;
+          }
+        }
+        const outTok = frame.usage?.output ?? frame.outputTokens;
+        if (Number.isFinite(outTok) && outTok > 0 && outTok !== mailUI.busyTokens) {
+          mailUI = {...mailUI, busyTokens: outTok};
+        }
+        if (stageChanged) refreshIfVisible();
+        else syncMailTelemetryNodes();
+      },
+    });
     if (!playing() || state.id !== slot) return;
     const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender, repairSignature: true});
     if (!check.ok) {
       throw new Error(`다시 쓴 편지 형식을 확인하지 못했어(${check.reason}). 이전 편지는 그대로 보관되어 있어.`);
+    }
+    if (mailUI.busyMailId === id) {
+      mailUI = {...mailUI, busyStage: 'save', busyCanCancel: false};
+      refreshIfVisible();
     }
     const ok = await update(next => {
       openMailEntry(next, id, {
@@ -1071,10 +1214,17 @@ async function handleMailRewrite(id, trigger) {
       announce(`${entry.from}의 편지를 다시 썼어.`);
     }
   } catch (error) {
-    notice(error.message || '편지를 다시 받지 못했어. 이전 편지는 그대로 보관되어 있어.');
+    if (error?.code === 'cancelled' || controller.signal.aborted) {
+      showToast('편지함', '편지 다시 쓰기 요청을 중단했습니다.');
+      announce('편지 다시 쓰기 요청을 중단했어.');
+    } else {
+      notice(error.message || '편지를 다시 받지 못했어. 이전 편지는 그대로 보관되어 있어.');
+    }
   } finally {
-    mailUI = {...mailUI, busyMailId: null};
-    if (playing() && state.id === slot) show();
+    if (mailAbortController === controller) {
+      resetMailRequestState();
+      if (playing() && state.id === slot) show();
+    }
   }
 }
 
@@ -3161,6 +3311,9 @@ function setGame(next) {
   confirmingRewind = null; clearPendingRewindUndo();
   clearTimeout(draftTimer); draftTimer=null; draftDirty=false;
   stopWaitingTimer();
+  stopMailWaitTimer();
+  mailAbortController?.abort('cancel-letter');
+  mailAbortController = null;
   fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null; fieldSmithMode = 'repair';
   laboratoryUi = {};
   fieldInventory = freshInventoryOptions();
@@ -4117,7 +4270,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-select') {
     sfx.play('click');
-    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null};
+    mailUI = {...mailUI, box: button.dataset.box === 'outbox' ? 'outbox' : 'inbox', mode: 'read', selectedId: id || null, mailError: null};
     showMailPanel();
     return;
   }
@@ -4209,6 +4362,13 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-unseal') {
     await handleMailUnseal(id, button.dataset.mode || 'model');
+    return;
+  }
+  if (action === 'mail-cancel') {
+    if (mailAbortController && !mailAbortController.signal.aborted) {
+      sfx.play('click');
+      mailAbortController.abort('cancel-letter');
+    }
     return;
   }
   if (action === 'mail-keep') {
@@ -5359,6 +5519,9 @@ window.addEventListener('pageshow',event => {
 window.addEventListener('pagehide',() => {
   dismissRegenerationDialog();
   stopWaitingTimer();
+  stopMailWaitTimer();
+  mailAbortController?.abort('cancel-letter');
+  mailAbortController = null;
   if (!designPreview) modelClient.cancelGeneration('pagehide');
   saveDraft();
   // The sidebar map lives outside the dialog, so record it before the panel check below.

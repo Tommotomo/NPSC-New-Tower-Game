@@ -58,6 +58,62 @@ test('봉투 2안: 띠지 밀랍 · 초상 우표 · 물결 소인 · 괘선 주
   assert.match(card, /class="cb-env-chop" data-tone="ink">답장 편지</u);
   assert.doesNotMatch(card, /[A-Za-z]{4,}(?![^<]*>)/u, '봉투 표기에 영어 글자가 없다');
   assert.match(html, /data-act="mail-unseal"[^>]*data-mode="model"[^>]*>뜯어 읽기/u);
+  assert.match(html, /class="cb-env-dock"/u);
+  assert.doesNotMatch(html, /class="cb-env-note"/u, '봉투 하단 설명문을 제거했다');
+  const stage = html.match(/<div class="cb-mail-stage">[\s\S]*?<\/div><section class="cb-col cb-mail-side"/u)?.[0] || '';
+  assert.doesNotMatch(stage, /data-act="mail-keep"/u, '봉투 하단에 간직(별) 단추를 두지 않는다');
+});
+
+test('봉투 하단 1안: 모델 통신 중에는 중복 안내 없이 실시간 계기판과 중단 단추를 표시한다', () => {
+  const state = createGame({name:'서연'}, {firstMeeting:'남라온', travelTogether:false});
+  state.field.coins = 500;
+  state.partyMembers = [];
+  state.companion = null;
+  if (!state.scenePeople.includes('남라온')) state.scenePeople.push('남라온');
+  const sent = composeMail(state, {to:'남라온', toKind:'fixed', text:'실시간 통신 계기판을 확인하기 위한 편지입니다.'}).entry;
+  state.clock.elapsedMinutes = sent.arriveAt + 36 * 60;
+  syncMailState(state);
+  const mailId = state.field.mail.inbox[0].id;
+
+  const busyHtml = bookPageFour(state, {
+    modelReady: true,
+    mailUI: {
+      box: 'inbox',
+      mode: 'read',
+      selectedId: mailId,
+      busyMailId: mailId,
+      busyStage: 'streaming',
+      busyStartedAt: Date.now() - 3400,
+      busyTokens: 184,
+      busyCanCancel: true,
+    },
+  });
+  assert.match(busyHtml, /class="cb-env-stage is-busy"/u);
+  assert.match(busyHtml, /class="cb-env-telemetry"/u);
+  assert.match(busyHtml, /편지 본문 수신 중/u);
+  assert.match(busyHtml, /184 tok/u);
+  assert.match(busyHtml, /data-mail-timer/u);
+  assert.match(busyHtml, /data-act="mail-cancel"/u);
+  assert.doesNotMatch(busyHtml, /다른 편지를 여는 동안/u, '현재 여는 편지에 중복 안내가 뜨지 않는다');
+  assert.doesNotMatch(busyHtml, /class="cb-env-dock"/u, '통신 중에는 하단 버튼 도크가 계기판으로 제자리 전환된다');
+
+  const otherBusyHtml = bookPageFour(state, {
+    modelReady: true,
+    mailUI: {
+      box: 'inbox',
+      mode: 'read',
+      selectedId: mailId,
+      busyMailId: 'mail-other-id',
+      busyStage: 'requesting',
+      busyStartedAt: Date.now() - 2100,
+    },
+  });
+  assert.doesNotMatch(otherBusyHtml, /class="cb-env-stage is-busy"/u);
+  assert.match(otherBusyHtml, /다른 편지를 여는 중…/u);
+  assert.match(otherBusyHtml, /data-mail-timer/u);
+
+  const outboxHtml = bookPageFour(state, {mailUI: {box: 'outbox', mode: 'read', selectedId: sent.id}});
+  assert.match(outboxHtml, /보낸 편지 원문은 일지에도 남는다/u);
 });
 
 test('봉투 2안: 밀랍 그림 세 장이 자료에 있고 화면 규칙이 그것을 쓴다', () => {

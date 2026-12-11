@@ -24,6 +24,7 @@ import {MAIL_LIMITS, MAIL_SLOTS} from '../game/mail-data.js';
 import {RANDOM_MAIL_BY_ID, RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_REACTIONS} from '../game/random-mail-data.js';
 import {activeMailCoupons, randomMailReactions} from '../game/random-mail.js';
 import {ARROW} from './climber-book.js';
+import {formatTelemetryElapsed} from './reply-controls.js';
 
 const KIND_LABELS = Object.freeze({
   reply: '답장',
@@ -77,6 +78,11 @@ function defaultMailUI() {
     mode: 'read',
     selectedId: null,
     busyMailId: null,
+    busyStage: null,
+    busyStartedAt: 0,
+    busyTokens: 0,
+    busyCanCancel: false,
+    mailError: null,
     compose: {
       group: 'fixed',
       to: '',
@@ -282,12 +288,48 @@ function envelopePostmark(place, date) {
   </svg>`;
 }
 
+function renderMailTelemetryBar(ui, {labelPrefix = ''} = {}) {
+  const stage = ui.busyStage || 'requesting';
+  const elapsedMs = ui.busyStartedAt ? Math.max(0, Date.now() - ui.busyStartedAt) : 0;
+  const tokens = Number.isFinite(ui.busyTokens) && ui.busyTokens > 0 ? ui.busyTokens : 0;
+  const statusText = stage === 'save'
+    ? (labelPrefix ? `${labelPrefix} · 보관 중` : '형식 확인 · 보관 중')
+    : stage === 'receiving'
+      ? (labelPrefix ? `${labelPrefix} · 정리 중` : '편지 정리 중')
+      : stage === 'streaming'
+        ? (labelPrefix ? `${labelPrefix} · 수신 중` : '편지 본문 수신 중')
+        : (labelPrefix ? `${labelPrefix} · 연결 중` : '서신 모델 연결 중');
+  const stepHtml = stage === 'save' || stage === 'receiving'
+    ? '<span class="cb-env-step is-done">연결 ✓</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-done">수신 ✓</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-active">보관 ●</span>'
+    : stage === 'streaming'
+      ? '<span class="cb-env-step is-done">연결 ✓</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step is-active">수신 ●</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">보관</span>'
+      : '<span class="cb-env-step is-active">연결 ●</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">수신</span><span class="cb-env-sep" aria-hidden="true">›</span><span class="cb-env-step">보관</span>';
+  const cancelBtn = ui.busyCanCancel && stage !== 'save'
+    ? '<button type="button" class="cb-env-cancel" data-act="mail-cancel" aria-label="진행 중인 편지 요청 중단">중단</button>'
+    : '';
+  return `<div class="cb-env-telemetry" role="status" aria-live="polite">
+    <div class="cb-env-scan${stage === 'streaming' ? ' is-fast' : ''}" aria-hidden="true"></div>
+    <div class="cb-env-tel-body">
+      <div class="cb-env-tel-left">
+        <span class="cb-env-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <b>${h(statusText)}</b>
+      </div>
+      <div class="cb-env-tel-right">
+        <span class="cb-env-steps">${stepHtml}</span>
+        <span class="cb-env-tok" data-mail-tok${tokens > 0 ? '' : ' hidden'}>${tokens > 0 ? `${tokens} tok` : ''}</span>
+        <span class="cb-env-timer" data-mail-timer>${h(formatTelemetryElapsed(elapsedMs))}</span>
+        ${cancelBtn}
+      </div>
+    </div>
+  </div>`;
+}
+
 function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
   const isRandom = m.kind === 'random';
   const isNotice = m.kind === 'notice' || isRandom;
   const busy = ui.busyMailId === m.id;
-  const blocked = state.pendingReply ? '장면 응답을 기다리는 동안에는 봉투를 뜯을 수 없다.'
-    : ui.busyMailId ? '다른 편지를 여는 동안 기다려 줘.' : '';
+  const otherBusy = Boolean(ui.busyMailId && ui.busyMailId !== m.id);
+  const sceneBlocked = Boolean(state.pendingReply);
   const useFallbackOnly = isNotice || mail.settings.letterModel === 'fallback' || !modelReady;
   const look = envelopeLook(m);
   const tags = [];
@@ -301,8 +343,38 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
   const sentStr = formatShortDate(state, m.sentAt);
   const arrStr = formatShortDate(state, m.arriveAt);
   const registered = `<span class="cb-env-registered">우편 등록 · ${h(postmarkPlace)}</span>`;
+  const otherMail = otherBusy ? mail.inbox.find(x => x.id === ui.busyMailId) : null;
+  const otherElapsedMs = otherBusy && ui.busyStartedAt ? Math.max(0, Date.now() - ui.busyStartedAt) : 0;
+  const errMsg = !busy && !otherBusy && ui.mailError?.id === m.id ? ui.mailError.message : '';
 
-  return `<div class="cb-env-stage">
+  let controlsHTML = '';
+  if (busy) {
+    controlsHTML = renderMailTelemetryBar(ui);
+  } else if (otherBusy) {
+    const who = otherMail ? `「${h(otherMail.from)}」의 편지를 여는 중…` : '다른 편지를 여는 중…';
+    controlsHTML = `<div class="cb-env-telemetry is-muted" role="status">
+      <div class="cb-env-tel-body">
+        <div class="cb-env-tel-left"><i class="cb-dia is-on" aria-hidden="true"></i><span>${who}</span></div>
+        <div class="cb-env-tel-right">
+          ${ui.busyStartedAt ? `<span class="cb-env-timer" data-mail-timer>${h(formatTelemetryElapsed(otherElapsedMs))}</span>` : ''}
+          ${otherMail ? `<button type="button" class="cb-link" data-act="mail-select" data-box="inbox" data-id="${h(otherMail.id)}">그 편지로 이동</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  } else {
+    const singleDock = isNotice || useFallbackOnly;
+    const dockBtns = isNotice
+      ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${sceneBlocked ? ' disabled' : ''}>${isRandom ? '바로 읽기' : '통지 뜯어 보기'}</button>`
+      : useFallbackOnly
+        ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${sceneBlocked ? ' disabled' : ''}>뜯어 읽기</button>`
+        : `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="model"${sceneBlocked ? ' disabled' : ''}>뜯어 읽기</button>
+           <button type="button" class="cb-btn cb-env-fallback" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${sceneBlocked ? ' disabled' : ''}>기본 서술로 읽기</button>`;
+    controlsHTML = `${sceneBlocked ? '<div class="cb-env-telemetry is-muted" role="status"><div class="cb-env-tel-body"><div class="cb-env-tel-left">장면 응답을 기다리는 동안에는 봉투를 뜯을 수 없다.</div></div></div>' : ''}
+      ${errMsg ? `<div class="cb-env-telemetry is-error" role="alert"><div class="cb-env-tel-body"><div class="cb-env-tel-left">${h(errMsg)}</div></div></div>` : ''}
+      <div class="cb-env-dock${singleDock ? ' is-single' : ''}">${dockBtns}</div>`;
+  }
+
+  return `<div class="cb-env-stage${busy ? ' is-busy' : ''}">
     <article class="cb-env-card" data-paper="${look.paper}" aria-label="안 뜯은 봉투 · ${h(look.chop)} · ${h(m.from)}">
       <i class="cb-env-frame" aria-hidden="true"></i>
       <div class="cb-env-band" aria-hidden="true">
@@ -336,24 +408,7 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
       </div>
     </article>
 
-    <div class="cb-env-actions">
-      ${blocked ? `<p class="cb-env-block">${h(blocked)}</p>` : ''}
-      ${busy ? '<p class="cb-env-block">봉투를 뜯어 편지를 받아 적는 중…</p>' : ''}
-      <div class="cb-env-btns">
-        ${isNotice
-          ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>${isRandom ? '바로 읽기' : '통지 뜯어 보기'}</button>`
-          : useFallbackOnly
-            ? `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>뜯어 읽기</button>`
-            : `<button type="button" class="cb-btn is-primary" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="model"${blocked ? ' disabled' : ''}>뜯어 읽기</button>
-               <button type="button" class="cb-btn" data-act="mail-unseal" data-id="${h(m.id)}" data-mode="fallback"${blocked ? ' disabled' : ''}>기본 서술로 읽기</button>`}
-        ${keepToggle(state, m, 'cb-btn')}
-      </div>
-      <p class="cb-env-note">${isRandom
-        ? '잡우편은 원고로 바로 읽는다. 모델을 부르지 않는다.'
-        : isNotice
-        ? '기관 통지는 원고 서식으로 바로 확인할 수 있다.'
-        : '봉투를 뜯으면 편지를 받아 보관한다. 서신 받을 모델은 게임 설정에서 따로 고를 수 있다.'}</p>
-    </div>
+    <div class="cb-env-actions">${controlsHTML}</div>
   </div>`;
 }
 
@@ -466,7 +521,9 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
     : combatEngaged(state) ? '교전 중에는 답장을 쓸 수 없다.'
     : !recip ? `${m.from}은(는) 지금 함께 다니는 중이라 편지를 보내지 않는다.`
     : recip.awaitingReply ? `${m.from}의 답장이 오기 전에는 한 통 더 보낼 수 없다.` : '';
+  const rewriting = ui.busyMailId === m.id;
   const rewriteBlocked = state.pendingReply ? '장면 응답 대기 중에는 다시 쓰기를 할 수 없다.'
+    : rewriting ? '편지를 다시 쓰는 중…'
     : ui.busyMailId ? '다른 편지를 여는 동안 기다려 줘.' : '';
 
   const srcText = isRandom ? '원고 · 잡우편 (모델 호출 없음)'
@@ -507,6 +564,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
     </aside>` : ''}
 
     <footer class="cb-letter-foot">
+      ${rewriting ? renderMailTelemetryBar(ui, {labelPrefix: '다시 쓰기'}) : ''}
       <div class="cb-letter-foot-row">
         <div class="cb-letter-acts">
           ${canReply ? `<button type="button" class="cb-btn is-sm is-primary" data-act="mail-compose-open" data-reply-to="${h(m.id)}" data-to="${h(m.from)}"${replyBlocked ? ` disabled title="${h(replyBlocked)}"` : ''}>답장</button>` : ''}

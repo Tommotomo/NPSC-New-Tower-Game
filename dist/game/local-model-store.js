@@ -267,8 +267,8 @@ export function createLocalModelClient({
     }
 
     const controller = new AbortController();
-    const stop = () => controller.abort('cancel-guide');
-    if (signal?.aborted) throw Object.assign(new Error('모델 요청을 중단했어.'),{code:'cancelled'});
+    const stop = () => controller.abort(isLetter ? 'cancel-letter' : isSummary ? 'cancel-summary' : 'cancel-guide');
+    if (signal?.aborted) throw Object.assign(new Error(isLetter ? '편지 요청을 중단했어. 봉투는 닫힌 채 남았어.' : isSummary ? '장 요약 요청을 중단했어.' : guide ? '캐릭터 가이드 요청을 중단했어.' : '모델 요청을 중단했어.'),{code:'cancelled'});
     signal?.addEventListener('abort', stop, {once: true});
     const timer = setTimeout(() => controller.abort('timeout'), 180_000);
     generations.set(path, controller);
@@ -353,6 +353,7 @@ export function createLocalModelClient({
         const userCancel=controller.signal.reason==='user-cancel';
         const message=timeout ? '모델 응답 시간이 지났어. 사용 내역을 확인한 뒤 다시 받아 줘.' :
           guide ? '캐릭터 가이드 요청을 중단했어.' :
+          isLetter ? '편지 요청을 중단했어. 봉투는 닫힌 채 남았어.' :
           isSummary ? '장 요약 요청을 중단했어.' :
           userCancel ? '장면 생성 요청을 중단했어. 같은 턴을 다시 받거나 기본 서술로 마칠 수 있어.' :
           '장면 요청이 중단됐어. 기록에서 같은 턴을 다시 받을 수 있어.';
