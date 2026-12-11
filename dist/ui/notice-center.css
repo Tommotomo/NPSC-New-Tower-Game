@@ -9,25 +9,20 @@
   gap: 5px;
 }
 .scene-banner-navigation .linked-actions .notice-center-trigger .notice-trigger-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 5px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  background: var(--point, var(--sub));
-  color: var(--d3-on-em, var(--bg-canvas, #ffffff));
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  padding: 0;
+  border-radius: var(--ds-radius-pill, 999px);
+  background: var(--ds-accent-default, var(--point, var(--sub)));
 }
 .scene-banner-navigation .linked-actions .notice-center-trigger .notice-trigger-badge[hidden] {
   display: none !important;
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation .linked-actions .notice-center-trigger .notice-trigger-badge {
-  background: var(--d3-em-pp);
-  color: #ffffff !important;
+  background: var(--ds-accent-on-parchment, var(--d3-em-pp));
 }
 
 /* ── 2. 단일 통합 알림 배너 (.dossier-toast 확장) ── */

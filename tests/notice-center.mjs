@@ -130,13 +130,16 @@ test('new system log notices and runtime toasts merge without duplicates and tra
   assert.equal(unreadNoticeCount(state), 3);
 
   const trig = noticeCenterTrigger(state);
-  assert.match(trig, /data-notice-unread-badge[^>]*>3<\/span>/);
+  assert.match(trig, /class="ds-badge ds-badge--dot notice-trigger-badge" data-notice-unread-badge aria-hidden="true"><\/span>/);
+  assert.match(trig, /aria-label="안내 모아보기 · 새 안내 3건"/);
   const pop = noticeCenterPopover(state);
   assert.match(pop, /탁나비/);
   assert.match(pop, /평상 열기/);
 
   markAllNoticesRead(state);
   assert.equal(unreadNoticeCount(state), 0);
+  const readTrig = noticeCenterTrigger(state);
+  assert.match(readTrig, /data-notice-unread-badge hidden aria-hidden="true"><\/span>/);
 });
 
 test('deriveBadgeForSystemEntry and inferNoticeAction produce intuitive Korean labels and jump targets', () => {

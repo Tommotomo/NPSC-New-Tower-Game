@@ -3690,16 +3690,55 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-status.yard-pet-status {
   margin:0 0 12px; padding:12px 0; border-bottom:1px solid var(--d3-ls); font-size:12px; line-height:16px; color:var(--d3-t2);
 }
-/* 작은 단추(26) · 카드 행동 단추(30): 공통 단추 높이(32) 대신 시안 치수 */
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room[data-species] .cat-btn.is-mini { height:auto; min-height:26px; padding:4px 10px; font-family:var(--d3-ui); font-size:12px; }
+/* 멍냥이 방 A안 리뉴얼: 좌측 보더리스 다크 방 + 우측 양피지 집중 카드(.yard-pet-hero, data-surface="parchment" 토큰 상속) */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room[data-species] .yard-pet-hero {
+  background:var(--ds-bg-surface);
+  border:1px solid var(--ds-border-subtle);
+  color:var(--ds-ink-primary);
+  --pet-g1:var(--ds-bg-elevated); --pet-g2:var(--ds-bg-elevated); --pet-deep:var(--ds-bg-elevated);
+  --pet-ln:var(--ds-border-default); --pet-ls:var(--ds-border-subtle);
+  --pet-t1:var(--ds-ink-primary); --pet-t2:var(--ds-ink-secondary); --pet-t3:var(--ds-ink-muted);
+  --pet-em:var(--ds-accent-on-parchment, var(--d3-em-pp));
+  --pet-em-hi:var(--ds-accent-on-parchment, var(--d3-em-pp));
+  --pet-on-em:var(--ds-ink-on-accent);
+  --pet-sub:var(--ds-ink-secondary);
+  --pet-hover:rgba(36,28,23,.06);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room[data-species] .cat-btn.is-mini:not(.yard-pet-care-btn) { height:30px; min-height:30px; padding:0 10px; font-family:var(--d3-ui); font-size:12px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color:rgba(var(--d3-em-rgb),.6); color:var(--d3-em-hi); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room[data-species] .cat-btn:disabled { border-color:var(--d3-ls); color:var(--d3-t3); background:transparent; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room[data-species] .cat-btn:disabled { border-color:var(--pet-ls); color:var(--pet-t3); background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-acts .cat-btn:not(.is-mini) { height:30px !important; min-height:0 !important; padding:0 12px !important; font-size:12px !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-acts .cat-btn.yard-pet-manage { padding:0 10px !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-acts .cat-btn:is(.cat-home,.is-primary):not(:disabled) { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); font-weight:700; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-acts .cat-btn:is(.cat-home,.is-primary):not(:disabled):hover { color:var(--d3-on-em); background:var(--d3-em-hi); border-color:var(--d3-em-hi); filter:none; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-acts .cat-btn:not(.cat-home):not(.is-primary) {
+  background:transparent; border:1px solid var(--ds-border-default); color:var(--ds-ink-primary); font-weight:500;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-acts .cat-btn:not(.cat-home):not(.is-primary):hover:not(:disabled) {
+  border-color:var(--ds-accent-on-parchment, var(--d3-em-pp)); color:var(--ds-accent-on-parchment, var(--d3-em-pp));
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-acts .cat-btn.yard-pet-manage {
+  padding:0 8px !important; border-color:transparent; color:var(--ds-ink-secondary); gap:4px;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-acts .cat-btn:is(.cat-home,.is-primary):not(:disabled) {
+  background:var(--ds-accent-on-parchment, var(--d3-em-pp)); border-color:var(--ds-accent-on-parchment, var(--d3-em-pp)); color:var(--ds-ink-on-accent); font-weight:600;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-acts .cat-btn:is(.cat-home,.is-primary):not(:disabled):hover {
+  filter:brightness(1.08); color:var(--ds-ink-on-accent);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-care-btn {
+  height:30px !important; min-height:30px !important; padding:0 8px !important;
+  border:1px solid var(--ds-border-default); background:transparent; color:var(--ds-ink-primary); font-size:12px; font-weight:600;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-care-btn:hover:not(:disabled) {
+  border-color:var(--ds-accent-on-parchment, var(--d3-em-pp)); color:var(--ds-accent-on-parchment, var(--d3-em-pp)); background:var(--pet-hover);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-care-btn:disabled {
+  border-color:var(--ds-border-subtle); color:var(--ds-ink-muted); background:transparent; opacity:.62;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-care-btn small { color:var(--ds-ink-muted); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-hero .yard-pet-menu {
+  background:var(--ds-bg-surface); border-color:var(--ds-border-default); color:var(--ds-ink-primary);
+}
 /* 2열 공통 틀(멍냥이 방 · 텃밭 · 연구실): 좌측은 맵 폭, 우측이 남은 폭. 창을 좁히면(컨테이너 900 미만) 한 열. */
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane.is-pet-layout { display:grid !important; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane.is-pet-layout { display:grid !important; grid-template-columns:minmax(0,1fr); gap:20px; align-items:start; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane.is-pet-layout>:is(.yard-pet-left,.yard-pet-right) { grid-column:auto; grid-row:auto; }
 /* 안내문(.yard-notice)이 첫 줄을 차지할 때: 한 열이면 좌 → 우 순서로 쌓고, 두 열이면 둘 다 둘째 줄 */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pane.is-pet-layout:has(>.yard-notice)>.yard-pet-right { grid-row:3 !important; }
@@ -3711,10 +3750,10 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .is-pet-layout .cat-nest { padding:0; border:1px solid var(--d3-ln) !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .is-pet-layout .cat-nest::before,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .is-pet-layout .cat-nest::after { content:none; }
-/* 정 눈금 10칸: 7px 칸 + 테두리 */
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-bond .yard-bond { display:flex; gap:4px; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-bond .yard-bond i { height:7px; border:1px solid var(--d3-ls); background:var(--d3-deep); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-bond .yard-bond i.is-on { border-color:var(--d3-em-hi); background:var(--d3-em); }
+/* 정 게이지: 개별 보더 없는 단일 연속 5px 바 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-bond .yard-bond { display:flex; gap:0; height:5px; background:var(--pet-ls); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-bond .yard-bond i { height:5px; border:0; background:transparent; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-bond .yard-bond i.is-on { border:0; background:var(--pet-em); }
 /* 상세 카드·서브 탭 안의 칩(적응 대기 등)은 각진 칩으로 */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-pet-box .yard-chip { border-radius:0; background:none; border:1px solid var(--d3-ln); color:var(--d3-t2); font-size:12px; }
 
@@ -3953,9 +3992,9 @@ html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll {
 .field-kit .kit-inventory-amount .kit-price { font-size:11.5px; color:var(--d3-t2,var(--ink-secondary)); white-space:nowrap; min-width:0; }
 .field-kit .kit-inventory-amount .kit-price.is-blocked { color:var(--d3-t3,var(--ink-muted)); font-weight:600; font-size:11px; }
 .field-kit .kit-inventory-amount .kit-price .tower-money { flex-wrap:nowrap; gap:6px; }
-.field-kit .kit-inventory-amount .kit-price .money-part { gap:3px; font-size:11.5px; }
-.field-kit .kit-inventory-amount .kit-price .money-part b { font-size:11.5px; font-weight:700; color:var(--d3-t1,var(--ink-primary)); }
-.field-kit .kit-inventory-amount .kit-price .money-name { font-size:11px; font-weight:600; }
+.field-kit .kit-inventory-amount .kit-price .money-part { gap:4px; font-size:11.5px; }
+.field-kit .kit-inventory-amount .kit-price .money-part b { font-family:var(--d3-num,var(--ds-font-numeric)); font-size:13px; font-weight:500; color:var(--d3-t1,var(--ink-primary)); }
+.field-kit .kit-inventory-amount .kit-price .money-name { font-size:11px; font-weight:400; color:var(--d3-t3,var(--ink-muted)); }
 
 /* 가방 격자 · 상점 매대 100% 동일 4열 컴팩트 타일 규격 */
 .field-kit .kit-shop-shelf-wrap { min-width:0; container-type:inline-size; }
@@ -4127,12 +4166,13 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   min-width:0 !important;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-price .money-part {
-  font-size:11.5px !important;
-  font-weight:600 !important;
+  font-size:11px !important;
+  font-weight:400 !important;
 }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-price .money-part b {
-  font-size:11.5px !important;
-  font-weight:700 !important;
+  font-family:var(--d3-num) !important;
+  font-size:13px !important;
+  font-weight:500 !important;
   color:var(--d3-t1,var(--ink-primary)) !important;
 }
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount .kit-tile-own,

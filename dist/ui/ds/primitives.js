@@ -735,7 +735,7 @@ export function dsToggleDropdown(dropdown, open) {
 }
 
 export function dsDropdownKeydown(event) {
-  const dropdown = event.target?.closest?.('[data-ds-dropdown]');
+  const dropdown = event.target?.closest?.('[data-ds-dropdown]:not([data-ds-select-host])');
   if (!dropdown) return;
   const trigger = dropdown.querySelector('.ds-dropdown__trigger');
   const menu = dropdown.querySelector('.ds-dropdown__menu');

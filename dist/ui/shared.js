@@ -196,3 +196,8 @@ export {
   dsThumb,
   dsToggleDropdown,
 } from './ds/primitives.js';
+export {
+  enhanceCustomSelect,
+  enhanceAllCustomSelects,
+  initCustomSelects,
+} from './ds/custom-select.js';

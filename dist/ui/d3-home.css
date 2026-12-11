@@ -25,10 +25,7 @@
   html[data-skin="field"][data-visual-theme="d3"] #game .topbar .topinner[data-in-play="1"] .top-actions { gap:16px; height:32px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .top-purse { display:flex; align-items:baseline; gap:16px; height:32px; padding:0; border:0; background:none; color:var(--d3-t3); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap; }
   html[data-skin="field"][data-visual-theme="d3"] #game .top-purse b { margin-left:4px; font-family:var(--d3-num) !important; font-weight:500; font-size:16px; color:var(--d3-t1); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .top-purse [data-unit="gold"] .ds-currency__label { color:var(--ds-currency-gold); font-weight:600; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .top-purse [data-unit="silver"] .ds-currency__label { color:var(--ds-currency-silver); font-weight:600; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .top-purse [data-unit="copper"] .ds-currency__label { color:var(--ds-currency-copper); font-weight:600; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .top-purse [data-unit="gem"] .ds-currency__label { color:var(--ds-status-info); font-weight:600; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .top-purse .ds-currency__label { color:var(--d3-t3); font-weight:400; }
   html[data-skin="field"][data-visual-theme="d3"] #game .top-purse .top-purse-rule { width:1px; height:16px; background:var(--d3-ln); }
   html[data-skin="field"][data-visual-theme="d3"] #game .top-purse:hover b { color:var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topbar .topinner[data-in-play="1"] .top-util-group .topbutton { width:32px; height:32px; min-width:0; min-height:0; }

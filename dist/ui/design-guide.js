@@ -1006,7 +1006,7 @@ function renderDataMatrixSection() {
   `;
 
   const domainRows = [
-    ['1. 보유 재화 (금/은/동)', '<code class="guide-code-inline">.ds-currency</code>', dsCurrency({gold: 1, silver: 24, copper: 50, originalText: '금 1 · 은 30', discountLabel: '−10%'}), '단위색 텍스트(금/은/동) + tabular-nums 전용, 코인 이미지·캡슐·N닢 금지'],
+    ['1. 보유 재화 (금/은/동)', '<code class="guide-code-inline">.ds-currency</code>', dsCurrency({gold: 1, silver: 24, copper: 50, originalText: '금 1 · 은 30', discountLabel: '−10%'}), '색상 구분 없는 중립 텍스트(보조색 단위 + 세리프 숫자), 코인 이미지·단위별 색상·캡슐·N닢 금지'],
     ['2. HP / MP / 스태미나', '<code class="guide-code-inline">.ds-metric</code>', dsMetric({label: 'HP', value: 72, max: 100, tone: 'hp'}), '6px 바 + 수치, ≤25% 자동 danger 전환'],
     ['3. 기본 능력치 (6스탯)', '<code class="guide-code-inline">.ds-kv--grid-3</code>', dsKv({layout: 'grid-3', items: [{label: '근력', value: 14}, {label: '민첩', value: 18}, {label: '지혜', value: 16}]}), '보조색 한글 라벨 + 강조색 tabular-nums, 캡슐 금지'],
     ['4. 아이템·스킬 등급', '<code class="guide-code-inline">.ds-badge--rarity</code>', `${dsBadge({variant: 'rarity', rarity: 'rare'})} ${dsBadge({variant: 'rarity', rarity: 'legendary'})}`, '5단계 고정 시맨틱 색, ★ 평문 금지'],
@@ -1015,7 +1015,7 @@ function renderDataMatrixSection() {
     ['7. 시간 · 요일 · 날씨', '<code class="guide-code-inline">.ds-kv--inline</code>', dsKv({layout: 'inline', items: [{label: '시각', value: '14일차 (수) · 저녁 · 안개', icon: 'mist'}]}), '날씨 아이콘 + 단일 인라인 텍스트'],
     ['8. 목록 필터·카테고리', '<code class="guide-code-inline">.ds-chip</code>', dsChipGroup({size: 'sm', chips: [{label: '전체', pressed: true, count: 12}, {label: '장비', pressed: false, count: 5}]}), '클릭 가능 aria-pressed 토글 전용'],
     ['9. NPC·동행·고양이·아이템', '<code class="guide-code-inline">.ds-entity</code> + <code class="guide-code-inline">.ds-thumb</code>', dsEntity({name: '세린', meta: '신뢰 · 호감도 +42', thumb: {src: './assets/portraits/npc-03.webp', alt: '세린', size: 'sm', variant: 'portrait'}, badge: dsBadge({variant: 'status', tone: 'accent', label: '동행 중'})}), '표준 썸네일 프레임 + 이름 + 메타'],
-    ['10. 미확인 알림 수', '<code class="guide-code-inline">.ds-badge--count / dot</code>', `${dsBadge({variant: 'count', count: 5})} ${dsBadge({variant: 'dot', ariaLabel: '새 알림'})}`, '직각 count(99+ 상한) 또는 6px 원형 dot'],
+    ['10. 미확인 알림 · 새 안내', '<code class="guide-code-inline">.ds-badge--count / dot</code>', `${dsBadge({variant: 'count', count: 5})} ${dsBadge({variant: 'dot', ariaLabel: '새 안내'})}`, '탭 건수는 18px 직각 count, 새 안내 트리거는 숫자 없이 6px 포인트 dot 전용'],
   ].map(([domain, comp, live, rule]) =>
     `<tr><td><strong>${domain}</strong></td><td>${comp}</td><td>${live}</td><td>${h(rule)}</td></tr>`
   ).join('');
@@ -1384,7 +1384,7 @@ function renderDoDontSection() {
       title: '5. 툴바 혼합 컨트롤: 동일 행 30px 높이 & 연결 그룹 통일',
       doHTML: `<div class="ds-toolbar"><input type="search" class="ds-input ds-input--sm" style="flex:1 1 110px;min-width:90px" placeholder="검색" aria-label="정렬 예시 검색">${dsChip({label: '사용 가능', count: 26})}<div class="ds-control-group">${dsSelect({size: 'sm', ariaLabel: '정렬', value: 'category', options: [{value: 'category', label: '정렬 · 분류순'}]})}${dsButton({label: '오름', icon: 'arrows-sort', variant: 'secondary', size: 'sm'})}</div></div>`,
       doNote: '같은 툴바 행의 검색창(.ds-input--sm), 칩(.ds-chip), 셀렉트(.ds-select--sm), 버튼(.ds-btn--sm)을 전부 30px로 통일하고 .ds-control-group으로 맞물린 테두리를 1px로 정리합니다.',
-      dontHTML: `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="search" style="height:34px;padding:0 8px;border:1px solid var(--ds-border-strong);background:var(--ds-bg-deep);color:var(--ds-ink-primary);width:100px" placeholder="34px"><button type="button" style="height:24px;padding:0 6px;border:1px solid var(--ds-border-default);background:transparent;color:var(--ds-ink-secondary);font-size:11px">24px 칩</button><select style="height:28px;font-size:12px"><option>28px OS셀렉트</option></select><button type="button" style="height:32px;padding:0 10px;border:1px solid var(--ds-border-strong);background:transparent;color:var(--ds-ink-primary)">32px</button></div>`,
+      dontHTML: `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><input type="search" style="height:34px;padding:0 8px;border:1px solid var(--ds-border-strong);background:var(--ds-bg-deep);color:var(--ds-ink-primary);width:100px" placeholder="34px"><button type="button" style="height:24px;padding:0 6px;border:1px solid var(--ds-border-default);background:transparent;color:var(--ds-ink-secondary);font-size:11px">24px 칩</button><select data-ds-custom-select="skip" style="height:28px;font-size:12px"><option>28px OS셀렉트</option></select><button type="button" style="height:32px;padding:0 10px;border:1px solid var(--ds-border-strong);background:transparent;color:var(--ds-ink-primary)">32px</button></div>`,
       dontNote: '입력창(34px)·칩(24px)·OS 기본 셀렉트(28px)·버튼(32px)의 높이가 제각각이면 툴바 기준선이 들쭉날쭉해지고 조작감이 깨집니다.',
     },
     {
@@ -1402,11 +1402,11 @@ function renderDoDontSection() {
       dontNote: '보더가 3중 이상 중첩되거나 padding:0 리셋이 카드에 덮이면 텍스트와 배지가 테두리에 달라붙어 답답해집니다.',
     },
     {
-      title: '8. 재화 표기 통일: 단위색 텍스트 전용 (코인 이미지 · 닢 금지)',
+      title: '8. 재화 표기 통일: 색상 구분 없는 중립 텍스트 (코인 이미지 · 단위색 · 닢 금지)',
       doHTML: `<div class="guide-row" style="gap:18px">${dsCurrency({gold: 0, silver: 18, copper: 50})}${dsCurrency({silver: 2, copper: 50})}${dsCurrency({copper: 4})}</div>`,
-      doNote: '상단바·수첩·상점·주방·길드·목장 전 화면에서 코인 이미지 없이 단위색 텍스트(금/은/동 + tabular-nums) 하나로 통일합니다.',
+      doNote: '상단바·수첩·상점·주방·길드·목장 전 화면에서 코인 이미지나 단위별 색상 구분 없이 중립 보조색 단위(금/은/동) + 세리프 숫자로 통일합니다.',
       dontHTML: `<div class="guide-row" style="gap:14px;font-size:12px;color:var(--ds-ink-secondary)"><span>🟡0 ⚪18 🟠50</span><span>4닢</span><span>동화 1850닢</span><span>은화 2닢 · 동화 50닢</span></div>`,
-      dontNote: '한 화면은 코인 그림, 다른 화면은 "4닢", 또 다른 화면은 "은화 2닢"으로 섞어 쓰면 가격 감각과 일관성이 깨집니다.',
+      dontNote: '한 화면은 코인 그림, 다른 화면은 단위별 색상이나 "4닢"/"은화 2닢"으로 섞어 쓰면 시각적 노이즈가 커지고 일관성이 깨집니다.',
     },
   ];
 

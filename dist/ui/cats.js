@@ -1,5 +1,6 @@
 // 고양이·강아지 화면. 동물 방 창과 페이지 바깥 동행을 그린다. 그림은 32px 프레임 시트를 CSS로 잘라 쓴다.
 import {escapeHTML as h, actionButton, dsIcon} from './shared.js';
+import {formatCompactMoney} from './money.js';
 import {sfx} from './sfx.js';
 import {cityActions} from '../game/city-exploration.js';
 import {listPartyNames} from '../game/party.js';
@@ -162,7 +163,7 @@ function statusStrip(state,species,options,decor) {
   const who=active ? `<button type="button" class="yard-status-who" data-act="cat-select" data-id="${h(active.id)}" title="${h(active.name)} 보기">${animalIcon(active.sheet,{size:16})}<span>동행 중</span><b>${h(active.name)}</b><span>(${h(CAT_FAMILIES[active.family].label+(limit===null ? '' : ' · 오늘 재주 '+talentLeft(state,active.id)+'/'+limit))})</span></button>`
     : '<span class="yard-status-who is-none"><span>함께 다니는 동물이 없다</span></span>';
   const cozyPill=decor ? `<button type="button" class="yard-pet-cozy-pill" data-act="cat-sub" data-id="decor" title="${h(SPECIES[species].room+' 포근함 '+decor.cozy.score+'/'+PET_ROOM_COZY_MAX+' ('+decor.cozy.label+') · 방 꾸미기 열기')}"><span>포근함</span><b class="dossier-mono">${decor.cozy.score}/${PET_ROOM_COZY_MAX}</b>${decor.cozy.combatBonusPct ? `<i>전투 +${decor.cozy.combatBonusPct}%</i>` : ''}</button>` : '';
-  const buyLabel=snack.name+' '+SNACK_BUNDLE+'개 사기 ('+snack.price*SNACK_BUNDLE+'닢)';
+  const buyLabel=snack.name+' '+SNACK_BUNDLE+'개 사기 · '+formatCompactMoney(snack.price*SNACK_BUNDLE);
   const buyButton=buy
     ? `<button type="button" class="cat-btn is-mini" data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}"${buy.blocked ? ` disabled title="${h(buy.blocked)}"` : ` title="${h(buy.label)}"`}><span>${h(buyLabel)}</span></button>`
     : `<button type="button" class="cat-btn is-mini" disabled title="${h(state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : '둥지가 있는 곳에서 살 수 있다.')}"><span>${h(buyLabel)}</span></button>`;
@@ -250,24 +251,24 @@ function rehomedHero(state,row) {
   const check=row.reclaim || {ok:false,reason:'수집기록에서 다시 확인해 주세요.'};
   const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : check.ok ? '' : check.reason;
   const parents=lineageText(state,row);
-  return `<section class="yard-pet-hero is-rehomed" aria-label="${h(row.name)}의 수집기록">
+  return `<section class="yard-pet-hero is-rehomed" data-surface="parchment" aria-label="${h(row.name)}의 수집기록">
     ${heroTop(row,petState(state,row),{sub:h(row.coat+' '+row.speciesLabel+' · '+row.temper)})}
-    <div class="yard-pet-facts">
-      <p><span>받는 사람 ·</span> <b>${h(row.recipient?.name || '새 가족')}</b> <span>(${row.recipient?.kind==='extra' ? '마을 사람' : '도시록 인물'})</span></p>
-      ${parents ? `<p><span>부모 ·</span> ${h(parents)}</p>` : ''}
-      <p><span>방에 있는 동물 수에는 포함되지 않아요.</span></p>
-    </div>
+    <dl class="yard-pet-facts">
+      <dt>받는 사람</dt><dd><b>${h(row.recipient?.name || '새 가족')}</b> <span>(${row.recipient?.kind==='extra' ? '마을 사람' : '도시록 인물'})</span></dd>
+      ${parents ? `<dt>부모</dt><dd>${h(parents)}</dd>` : ''}
+      <dt>상태</dt><dd><span>방에 있는 동물 수에는 포함되지 않아요.</span></dd>
+    </dl>
     <div class="yard-pet-acts"><button type="button" class="cat-btn is-primary" data-act="cat-reclaim" data-id="${h(row.id)}"${blocked ? ` disabled title="${h(blocked)}"` : ''}><span>다시 데려오기</span></button>${blocked ? `<span class="yard-pet-hint" role="status">${h(blocked)}</span>` : ''}</div>
   </section>`;
 }
-// 고른 동물 상세 카드(다크 컴팩트). 이름 바꾸기·분양·놓아주기는 [관리 ▾] 팝오버 뒤에 둔다.
+// 고른 동물 상세 카드(양피지 집중 카드 A안). 이름 바꾸기·분양·놓아주기는 [관리] 팝오버 뒤에 둔다.
 function heroCard(state,row,options,more,family) {
-  if (!row) return `<section class="yard-pet-hero is-empty" aria-label="고른 동물"><p class="yard-pet-hint">아직 데려온 동물이 없다. 방에 들른 동물을 「방문 · 가족」에서 만나 보자.</p></section>`;
+  if (!row) return `<section class="yard-pet-hero is-empty" data-surface="parchment" aria-label="고른 동물"><p class="yard-pet-hint">아직 데려온 동물이 없다. 방에 들른 동물을 「방문 · 가족」에서 만나 보자.</p></section>`;
   const known=knownAnimal(row);
   const word=row.speciesLabel;
   if (!row.owned && row.recipient) return rehomedHero(state,row);
   if (!known) {
-    return `<section class="yard-pet-hero is-unknown" aria-label="아직 못 만난 ${h(word)}">
+    return `<section class="yard-pet-hero is-unknown" data-surface="parchment" aria-label="아직 못 만난 ${h(word)}">
       <div class="yard-pet-hero-top">
         <div class="yard-pet-face is-unknown">${animalIcon(row.sheet,{size:48,className:'is-silhouette'})}</div>
         <div class="yard-pet-id">
@@ -275,7 +276,7 @@ function heroCard(state,row,options,more,family) {
           <p class="yard-pet-sub">${h(row.where)}</p>
         </div>
       </div>
-      <div class="yard-pet-facts"><p><span>선호 먹이 ·</span> <b>${h(row.food.name)}</b></p></div>
+      <dl class="yard-pet-facts"><dt>선호 먹이</dt><dd><b>${h(row.food.name)}</b></dd></dl>
     </section>`;
   }
   const st=petState(state,row);
@@ -311,26 +312,25 @@ function heroCard(state,row,options,more,family) {
     {kind:'play',label:row.species==='dog' ? '공 던지기' : '낚싯대 놀이',done:row.playToday},
   ] : [];
   const careBar=careKinds.length ? `<div class="yard-pet-care" role="group" aria-label="직접 돌봄">
-    <span class="yard-pet-care-label">직접 돌봄</span>
     <div class="yard-pet-care-btns">${careKinds.map(c=>{
       const check=petCareActionState(state,row.id,c.kind);
-      const badge=c.done ? '오늘 완료' : (check.ok ? '정 +'+check.gain+(check.grantsHappy ? ' · ♥' : '') : '');
+      const badge=c.done ? '완료' : (check.ok ? '정 +'+check.gain+(check.grantsHappy ? ' ♥' : '') : '');
       const tip=check.ok ? `${c.label} · 정 +${check.gain}${check.grantsHappy ? ' · 기분 최고 24시간' : ''} · 턴을 쓰지 않음` : check.reason;
       return `<button type="button" class="cat-btn is-mini yard-pet-care-btn${c.done ? ' is-done' : ''}" data-act="cat-care" data-id="${h(row.id)}" data-kind="${c.kind}"${check.ok ? ` title="${h(tip)}"` : ` disabled title="${h(tip)}"`}><span>${h(c.label)}</span>${badge ? `<small>${h(badge)}</small>` : ''}</button>`;
     }).join('')}</div>
   </div>` : '';
-  return `<section class="yard-pet-hero" aria-label="${h(row.name)}">
+  return `<section class="yard-pet-hero" data-surface="parchment" aria-label="${h(row.name)}">
     ${heroTop(row,st,{sub:h(row.coat+' '+word+' · '+row.temper)+(row.bondPace ? ` <span>(${h(row.bondPace.label)})</span>` : '')+(origin ? ' · '+h(origin) : '')})}
-    <div class="yard-pet-facts">
-      <p><span>재주 ·</span> ${h(row.talent)}${row.status ? ` <span>· ${h(row.status)}</span>` : ''}</p>
-      ${combat ? `<p class="yard-pet-combat"><span>전투 자동 참전 ·</span> <b>${h(combat.role)}</b> <span>(×${combat.scale.toFixed(2)}) · ${h(combatSummary)}</span></p>` : ''}
-      <p><span>선호 먹이 ·</span> <b>${h(row.food.name)}</b> <span>(수제 간식 공용 · 선호/수제 급여 시 기분 최고)${row.fedToday ? ' · 오늘은 먹었다' : ''}</span></p>
-      ${parents ? `<p><span>부모 ·</span> ${h(parents)}${row.adult===false ? ' <span>· 아직 어린 동물</span>' : ''}</p>` : ''}
-    </div>
+    <dl class="yard-pet-facts">
+      <dt>재주</dt><dd>${h(row.talent)}${row.status ? ` <span>· ${h(row.status)}</span>` : ''}</dd>
+      ${combat ? `<dt>전투 참전</dt><dd class="yard-pet-combat"><b>${h(combat.role)}</b> <span>(×${combat.scale.toFixed(2)}) · ${h(combatSummary)}</span></dd>` : ''}
+      <dt>선호 먹이</dt><dd><b>${h(row.food.name)}</b> <span>(수제 간식 공용 · 기분 최고)${row.fedToday ? ' · 오늘 급여' : ''}</span></dd>
+      ${parents ? `<dt>부모</dt><dd>${h(parents)}${row.adult===false ? ' <span>· 아직 어린 동물</span>' : ''}</dd>` : ''}
+    </dl>
     <div class="yard-pet-acts">
       ${homeButton(state,row)}
       ${feedButton(state,row)}
-      <span class="yard-pet-managewrap"><button type="button" class="cat-btn yard-pet-manage" data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="${menuOpen}"><span>관리 ▾</span></button>${menu}</span>
+      <span class="yard-pet-managewrap"><button type="button" class="cat-btn yard-pet-manage" data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="${menuOpen}"><span>관리</span>${dsIcon('chevron-down', {size: 'xs'})}</button>${menu}</span>
     </div>
     ${careBar}
     ${feed.ok || row.fedToday ? '' : `<p class="yard-pet-hint" role="note">${h(feed.reason)}</p>`}
@@ -553,7 +553,7 @@ function rosterSection(state,rows,selected,tab,species) {
   return `<section class="yard-roster yard-pet-roster" aria-label="${h(word)} 목록">
     <div class="yard-pet-roster-head">
       <p class="yard-pet-roster-title" role="heading" aria-level="3">함께하는 ${h(word)} <span class="dossier-mono">${list.length}마리</span></p>
-      <span class="yard-pet-filter" role="group" aria-label="목록 보기"><button type="button" data-act="cat-tab" data-id="owned" aria-pressed="${!withHomes}">방·목장</button><button type="button" data-act="cat-tab" data-id="collection" aria-pressed="${withHomes}">분양 포함</button></span>
+      <span class="ds-segmented ds-segmented--sm yard-pet-filter" role="group" aria-label="목록 보기"><button type="button" class="ds-segmented__item" data-act="cat-tab" data-id="owned" aria-pressed="${!withHomes}">방·목장</button><button type="button" class="ds-segmented__item" data-act="cat-tab" data-id="collection" aria-pressed="${withHomes}">분양 포함</button></span>
     </div>
     ${list.length ? `<div class="yard-pet-tiles">${tiles}</div>` : `<p class="yard-pet-hint">아직 데려온 ${h(word)}가 없다.</p>`}
   </section>`;

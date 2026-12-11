@@ -686,7 +686,8 @@
   }
 
   .ds-control-group > .ds-select,
-  .ds-control-group > .ds-select-wrap {
+  .ds-control-group > .ds-select-wrap,
+  .ds-control-group > .ds-dropdown {
     width: auto;
   }
 
@@ -1043,13 +1044,13 @@
   .ds-metric.is-low { --ds-metric-color: var(--ds-status-danger); }
   .ds-metric.is-low .ds-metric__value { color: var(--ds-status-danger); }
 
-  /* Currency display (.ds-currency / .tower-money) — unified unit-colored text + tabular-nums, NO coin images or pills */
+  /* Currency display (.ds-currency / .tower-money) — neutral muted unit label + serif primary numeric, NO coin images or per-unit colors */
   .ds-currency,
   .tower-money {
     display: inline-flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 2px 10px;
+    gap: 2px 12px;
     font-family: var(--ds-font-ui);
     font-size: var(--ds-text-body);
     line-height: 1.3;
@@ -1061,32 +1062,25 @@
   .money-part {
     display: inline-flex;
     align-items: baseline;
-    gap: 3px;
+    gap: 4px;
     white-space: nowrap;
   }
 
   .ds-currency__unit > b,
   .money-part > b {
     color: var(--ds-ink-primary);
-    font-weight: var(--ds-weight-bold);
+    font-family: var(--ds-font-numeric);
+    font-size: 1.15em;
+    font-weight: var(--ds-weight-medium);
     font-variant-numeric: tabular-nums;
   }
 
   .ds-currency__label,
   .money-name {
     color: var(--ds-ink-muted);
-    font-size: 0.9em;
-    font-weight: var(--ds-weight-semibold);
+    font-size: 0.92em;
+    font-weight: var(--ds-weight-regular);
   }
-
-  .ds-currency__unit[data-unit="gem"] .ds-currency__label,
-  .money-part[data-unit="gem"] .money-name { color: var(--ds-status-info); }
-  .ds-currency__unit[data-unit="gold"] .ds-currency__label,
-  .money-part[data-unit="gold"] .money-name { color: var(--ds-currency-gold); }
-  .ds-currency__unit[data-unit="silver"] .ds-currency__label,
-  .money-part[data-unit="silver"] .money-name { color: var(--ds-currency-silver); }
-  .ds-currency__unit[data-unit="copper"] .ds-currency__label,
-  .money-part[data-unit="copper"] .money-name { color: var(--ds-currency-copper); }
 
   .ds-currency__orig {
     color: var(--ds-ink-muted);
@@ -1811,6 +1805,48 @@
     opacity: 0;
   }
 
+  .ds-dropdown--auto {
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .ds-dropdown--auto > .ds-dropdown__trigger {
+    width: auto;
+    min-width: 112px;
+  }
+
+  .ds-select-native {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .ds-dropdown__menu--floating {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    z-index: var(--ds-z-tooltip);
+  }
+
+  .ds-dropdown__menu--floating:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ds-dropdown__group-label {
+    padding: 6px var(--ds-space-2) 2px;
+    color: var(--ds-ink-muted);
+    font-size: var(--ds-text-meta);
+    font-weight: var(--ds-weight-semibold);
+    letter-spacing: var(--ds-tracking-meta);
+  }
+
   .ds-dropdown__option[aria-selected="true"] .ds-dropdown__check {
     opacity: 1;
   }
@@ -2020,7 +2056,7 @@
     flex: none;
     padding: var(--ds-space-3) var(--ds-space-5);
     border-top: 1px solid var(--ds-border-subtle);
-    background: var(--ds-bg-deep);
+    background: transparent;
   }
 
   .ds-popover {

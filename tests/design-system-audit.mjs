@@ -30,7 +30,7 @@ const ENFORCEMENT_LOCKS = Object.freeze({
 
 test('dist/ui/ds/ forbids raw #hex literals, !important overrides, and banned system fonts', () => {
   const dsFiles = readdirSync(dsDir).filter(f => /\.(css|js|mjs)$/u.test(f)).sort();
-  assert.deepEqual(dsFiles, ['components.css', 'primitives.js', 'tokens.css']);
+  assert.deepEqual(dsFiles, ['components.css', 'custom-select.js', 'primitives.js', 'tokens.css']);
 
   const bannedFonts = /(?:^|[\s,(])(?:"?SUIT"?|"?Pretendard"?|"Noto Sans CJK KR"|"Noto Sans KR"|"Apple SD Gothic Neo"|"Malgun Gothic"|system-ui|Inter|Arial|Helvetica)\s*(?:,|\)|$|!)/u;
 
@@ -219,7 +219,7 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   assert.match(shared.dsMetric({label: 'HP', value: 20, max: 100, tone: 'hp'}), /class="ds-metric is-low"/u);
   assert.doesNotMatch(shared.dsMetric({label: 'HP', value: 80, max: 100, tone: 'hp'}), /is-low/u);
 
-  // Unified text-only unit-colored currency (0 coin images, 0 coin SVGs)
+  // Unified monochrome text-only currency (0 coin images, 0 coin SVGs, 0 per-unit color styling)
   const renderedWallet = money.renderMoney(1850, {all: true});
   assert.doesNotMatch(renderedWallet, /<img\b|<svg\b/iu, 'renderMoney must be text-only without coin images');
   assert.match(renderedWallet, /data-unit="gold"[^>]*><span class="ds-currency__label money-name"[^>]*>금<\/span><b>0<\/b>/u);
@@ -230,15 +230,21 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   const dsCur = shared.dsCurrency({gold: 0, silver: 18, copper: 50});
   assert.doesNotMatch(dsCur, /<img\b|<svg\b/iu, 'dsCurrency must be text-only without coin icons');
   assert.match(dsCur, /data-unit="silver"/u);
+
+  const compCss = readFileSync(join(root, 'dist/ui/ds/components.css'), 'utf8');
+  assert.match(compCss, /\.ds-modal__footer\s*\{[^}]*background:\s*transparent;/u, 'modal footer must match modal background');
+  assert.doesNotMatch(compCss, /--ds-currency-(?:gold|silver|copper)/u, 'currency labels must not use per-unit color differentiation');
 });
 
-test('HTML entrypoints wire dist/ui/ds/tokens.css and components.css safely', () => {
-  for (const file of ['index.html', 'design-system.html', 'combat-preview-frame.html', 'field-preview.html']) {
+test('HTML entrypoints wire dist/ui/ds/tokens.css, components.css, and custom-select.js safely', () => {
+  for (const file of ['index.html', 'design-system.html', 'combat-preview.html', 'combat-preview-frame.html', 'field-preview.html']) {
     const html = readFileSync(join(root, 'dist', file), 'utf8');
     const tokensIdx = html.indexOf('./ui/ds/tokens.css');
     const componentsIdx = html.indexOf('./ui/ds/components.css');
+    const customSelectIdx = html.indexOf('./ui/ds/custom-select.js');
     assert.ok(tokensIdx > 0, `${file} must link ./ui/ds/tokens.css`);
     assert.ok(componentsIdx > tokensIdx, `${file} must link ./ui/ds/components.css after tokens.css`);
+    assert.ok(customSelectIdx > 0, `${file} must load ./ui/ds/custom-select.js for universal custom dropdowns`);
   }
 });
 

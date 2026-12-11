@@ -669,11 +669,10 @@ export function markNoticeRead(state, noticeId) {
 
 export function noticeCenterTrigger(state = null) {
   const unread = state ? unreadNoticeCount(state) : 0;
-  const badgeText = unread > 99 ? '99+' : String(unread);
   const title = unread > 0 ? `안내 모아보기 · 새 안내 ${unread}건` : '안내 모아보기';
   const badgeHTML = unread > 0
-    ? `<span class="notice-trigger-badge" data-notice-unread-badge aria-hidden="true">${h(badgeText)}</span>`
-    : '<span class="notice-trigger-badge" data-notice-unread-badge hidden aria-hidden="true">0</span>';
+    ? '<span class="ds-badge ds-badge--dot notice-trigger-badge" data-notice-unread-badge aria-hidden="true"></span>'
+    : '<span class="ds-badge ds-badge--dot notice-trigger-badge" data-notice-unread-badge hidden aria-hidden="true"></span>';
   return renderButton({
     glyph: 'bell',
     contentHTML: `<span class="notice-trigger-label">안내</span>${badgeHTML}`,
@@ -879,7 +878,7 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
     trigger.title = title;
     trigger.setAttribute('aria-expanded', String(open));
     if (badge) {
-      badge.textContent = unread > 99 ? '99+' : String(unread);
+      badge.textContent = '';
       badge.hidden = unread <= 0;
     }
   }

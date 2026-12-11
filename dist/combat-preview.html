@@ -6,7 +6,10 @@
 <title>전투 화면 미리보기 · NPSC 탑 등반</title>
 <meta name="description" content="파티 라운드 전투 화면을 실제 게임 규칙으로 눌러 보며 디자인을 검토하는 미리보기.">
 <link rel="icon" href="./assets/favicon.png" type="image/png" sizes="100x100">
+<link rel="stylesheet" href="./ui/ds/tokens.css">
+<link rel="stylesheet" href="./ui/ds/components.css">
 <link rel="stylesheet" href="./ui/combat-preview.css">
+<script type="module" src="./ui/ds/custom-select.js"></script>
 </head>
 <body>
 <div class="cp-shell">
@@ -47,11 +50,11 @@
         <label class="cp-check"><input type="checkbox" name="trust" value="1"> 동료 신뢰 70 (협동 기술 조건)</label>
         <div class="cp-row">
           <label>자동 진행 <input type="number" name="auto" min="0" max="12" value="0"> 라운드</label>
-          <label>작전 <select name="tactic"><option value="">기본</option><option value="aggressive">공세</option><option value="balanced">균형</option><option value="defensive">수비</option></select></label>
+          <label>작전 <select class="ds-select ds-select--sm" name="tactic"><option value="">기본</option><option value="aggressive">공세</option><option value="balanced">균형</option><option value="defensive">수비</option></select></label>
         </div>
         <label class="cp-range">등반자 HP <output name="hpOut">100%</output>
           <input type="range" name="hp" min="5" max="100" step="5" value="100"></label>
-        <label>쓰러진 동료 <select name="down"><option value="">없음</option></select></label>
+        <label>쓰러진 동료 <select class="ds-select ds-select--sm" name="down"><option value="">없음</option></select></label>
         <button type="submit" class="cp-btn cp-primary">이 구성으로 시작</button>
       </form>
     </details>

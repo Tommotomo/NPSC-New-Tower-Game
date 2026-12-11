@@ -332,7 +332,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 
 | 게임 도메인 정보 | 공식 표준 컴포넌트 | 구체적 렌더링 규칙 | 금지 표현 (Don't) |
 |---|---|---|---|
-| **1. 보유 재화 (금·은·동)** | **`.ds-currency`** (`renderMoney` / `formatCompactMoney` 전역 통일) | **단위색 텍스트 + `tabular-nums` 수치 전용** (`금 0 · 은 18 · 동 50` / `은 2 · 동 50` / `동 4`). 단위 색은 `--ds-currency-{gold,silver,copper}` 자동 적용(보석 `0`은 숨김). 할인 시 원가 `<del>` + `ds-badge--status[data-tone="success"]` | ❌ **코인 `<img>` 스프라이트 혼용 금지**, ❌ `120닢`/`동화 4닢` 원시 문자열, ❌ 캡슐/배지로 감싸기 |
+| **1. 보유 재화 (금·은·동)** | **`.ds-currency`** (`renderMoney` / `formatCompactMoney` 전역 통일) | **색상 구분 없는 중립 텍스트 + 세리프 `tabular-nums` 수치 전용** (`금 0 · 은 18 · 동 50` / `은 2 · 동 50` / `동 4`). 단위 라벨은 `--ds-ink-muted`(보조색), 숫자는 `--ds-font-numeric` + `--ds-ink-primary`(기본 잉크)로 통일(보석 `0`은 숨김). 할인 시 원가 `<del>` + `ds-badge--status[data-tone="success"]` | ❌ **코인 `<img>` 스프라이트 혼용 금지**, ❌ 단위별 금/은/동 색상 구분 금지, ❌ `120닢`/`동화 4닢` 원시 문자열, ❌ 캡슐/배지로 감싸기 |
 | **2. HP / MP / 스태미나** | **`.ds-metric`** (프로그레스 바 + 수치) | 1줄 헤더(라벨 + `현재/최대` `tabular-nums`) + 고정 높이 `6px` 트랙(`--ds-vital-{hp,mp,stamina}`). 위험 임계치(`≤25%`)는 `--ds-status-danger` 전환 | ❌ 바 없이 캡슐 숫자만 나열, ❌ 임의 색상 하드코딩 |
 | **3. 기본 능력치 (근력·민첩·지능·체력·지혜·행운)** | **`.ds-kv`** 그리드 (`2열` 또는 `3열`) | 라벨(`--ds-ink-muted`, 12px 한글 고정) + 수치(`--ds-ink-primary`, 15px `600` `tabular-nums`). 투자 가능 시 우측 `ds-btn--icon ds-btn--xs` `+` 결합 | ❌ 각 스탯을 알약/칩으로 감싸기, ❌ D-3에서 `STR/DEX` 영문 약어 노출 |
 | **4. 아이템·스킬 등급 (레어리티)** | **`.ds-badge--rarity`** | `data-rarity="common|uncommon|rare|epic|legendary"` 5단계 고정 시맨틱 토큰. 강화 수치(`+3`)는 인접 `.ds-badge--count` 또는 `tabular-nums` 접미 | ❌ `★★` 유니코드 별표 텍스트, ❌ 임의 색 캡슐 |
@@ -341,7 +341,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 | **7. 시간 · 요일 · 날씨** | **`.ds-kv--inline`** | `dsIcon(weatherIcon, {size:'xs'})` + `N일차 (요) · 시간대 · 날씨` 단일 인라인 메타 (`tabular-nums`). 팝업 헤더·포스터 메타 동일 포맷 | ❌ 반투명 캡슐(`stroll-vista-pill`)과 평문 혼용 |
 | **8. 목록 필터 · 카테고리 (상점/가방/일지/길드/편지)** | **`.ds-chip-group` > `.ds-chip`** | `<button type="button" class="ds-chip" aria-pressed="true|false">` + 선택적 항목 수(`tabular-nums`). 1행 가로 나열 또는 `flex-wrap` | ❌ 필터에 `role="tablist"` 사용, ❌ D-3에서 밑줄 탭으로 변형 |
 | **9. NPC · 동행자 · 고양이 · 아이템 슬롯** | **`.ds-thumb`** + 이름 텍스트 (`.ds-entity`) | `.ds-thumb` (`sm:32` 목록 / `md:44` 카드 / `lg:64` 상세) + 이름(`--ds-ink-primary`) + 보조 메타(호감도 단계 `ds-badge--status` 또는 1줄 설명). 고양이는 `16px` 정수배 `.ds-thumb--pixel` | ❌ 초상화 원형/직각 무작위 혼용, ❌ 픽셀아트 비정수(`24px`/`28px`) 축소 |
-| **10. 미확인 알림 수 / 새 항목 표식** | **`.ds-badge--count`** 또는 **`.ds-badge--dot`** | 숫자 노출 필요 시 `.ds-badge--count` (`18px` 직각, `99+` 상한, `tabular-nums`). 유무만 알릴 때(탭 우상단 등) `.ds-badge--dot` (`6px` 원형, `--ds-accent-default`) | ❌ 어떤 탭은 `999px` 알약, 어떤 탭은 직각, 어떤 탭은 무배경 숫자로 혼재 |
+| **10. 미확인 알림 수 / 새 항목 표식** | **`.ds-badge--count`** 또는 **`.ds-badge--dot`** | 탭 내부 건수 노출 시 `.ds-badge--count` (`18px` 직각, `99+` 상한, `tabular-nums`). 새 안내·새 항목 유무만 알릴 때(장면 우상단 `안내` 버튼, 탭 알림 등)는 **숫자 없이 포인트 컬러 `.ds-badge--dot` (`6px` 원형)**만 표시 (`aria-label`로 건수 전달) | ❌ `안내` 버튼 옆에 숫자 사각 배지 부착 금지, ❌ 어떤 탭은 `999px` 알약, 어떤 탭은 무배경 숫자로 혼재 |
 
 ---
 
@@ -352,7 +352,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **높이**: 버튼과 1:1 정렬되도록 `sm: 30px`, `md: 36px`(기본), `lg: 44px` 고정 (`textarea`는 `min-height: 88px`).
 - **States**: `Default` (`--ds-border-default`), `Hover` (`--ds-border-strong`), `Focus-visible` (`--ds-border-accent` + `outline: 2px solid var(--ds-accent-default)`), `Error` (`aria-invalid="true"`, `--ds-status-danger`), `Disabled` (`opacity: 0.48`).
 - **Custom Select (`.ds-select` / `dsSelect()`)**: `appearance: none` + 시맨틱 토큰(`--ds-ink-secondary`) 기반 순수 CSS 기하 쉐브론(또는 `.ds-select-wrap` + LAICON `chevron-down`). 다크/양피지 양쪽 `<option>` 배경·글자색 자동 전환.
-- **Custom Accessible Dropdown (`.ds-dropdown` / `dsDropdown()` / `dsToggleDropdown()` / `dsDropdownKeydown()`)**: 아이콘·보조 메타·선택 체크마크·비활성 옵션을 지원하는 커스텀 리스트박스(`role="listbox"`, `role="option"`, `aria-expanded`, `aria-selected`). 키보드 `ArrowDown/Up`, `Home/End`, `Escape` 탐색 필수.
+- **Custom Accessible Dropdown (`.ds-dropdown` / `dsDropdown()` / `custom-select.js` 전역 자동 전환)**: 사이트 내 모든 `<select>`는 [custom-select.js](file:///D:/NPSC-Tower-Game/NPSC-New-Tower-Game/dist/ui/ds/custom-select.js)에 의해 자동으로 커스텀 `.ds-dropdown` 트리거 + Top-Layer(`popover="manual"`) 리스트박스 메뉴로 렌더링된다(네이티브 OS 팝업 메뉴 사용 안 함). 원본 `<select>`는 숨김 상태로 2-way 동기화되어 폼 제출·`change` 위임과 100% 호환되며, 키보드 `ArrowDown/Up`, `Home/End`, `Escape`, 글자 타이핑 점프 및 양피지 표면 자동 상속을 지원한다.
 - **Custom Checkbox (`.ds-checkbox` / `dsCheckbox()` / `.ds-checkbox-native`)**: `md: 18px` / `sm: 16px` 직각(`0px`) 상자, `Default / Hover / Checked / Indeterminate / Focus-visible / Disabled` 6상태 지원. 체크 시 `--ds-accent-solid` 채움 + `--ds-ink-on-accent` 체크 마크.
 - **Custom Radio & Radio Group (`.ds-radio`, `.ds-radio-group`, `dsRadio()`, `dsRadioGroup()`, `.ds-radio-native`)**: `md: 18px` / `sm: 16px` 원형 링 + 중앙 도트. 그룹 레이아웃 3종(`stack` 기본 / `inline` 가로 / `cards` 선택 타일).
 - **Custom Toggle Switch (`.ds-switch` / `dsSwitch()`)**: `role="switch"`, `md: 36×20px` / `sm: 30×16px` 트랙 + 직각 노브. `OFF(--ds-bg-deep + --ds-border-strong)` vs `ON(--ds-accent-solid + --ds-ink-on-accent)`.
@@ -374,7 +374,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **Anatomy (3-슬롯 고정)**:
   1. `.ds-modal__header`: 좌측 선택적 `sigil()` (`20px`) + `.ds-modal__kicker` (`11px`, `--ds-ink-muted`) + `.ds-modal__title` (`18px`, `--ds-font-display`) / 우측 닫기 버튼(`.ds-btn--icon.ds-btn--sm` `dsIcon('x')`, `30×30px` 또는 `md: 36×36px`).
   2. `.ds-modal__body`: 독립 스크롤 영역 (`padding: var(--ds-space-4) var(--ds-space-5)`).
-  3. `.ds-modal__footer`: 상단 `1px solid var(--ds-border-subtle)` + `.ds-btn-group` (좌: 취소/보조, 우: 확인/실행).
+  3. `.ds-modal__footer`: 모달 본체와 **동일한 배경색(`background: transparent`)** + 상단 `1px solid var(--ds-border-subtle)` 구분선 + `.ds-btn-group` (좌: 취소/보조, 우: 확인/실행). 하단 버튼 영역만 별도 어두운 배경색을 칠하지 않는다.
 - **너비 규격**: `sm: 400px` (확인 다이얼로그), `md: 560px` (휴식·재생성·설정 폼), `lg: 840px` (수첩·도감·길드).
 
 #### 3. Card & List Row (`.ds-card`, `.ds-list-row`)
