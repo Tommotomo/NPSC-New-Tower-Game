@@ -23,21 +23,25 @@ export const GATE_PAPERS = Object.freeze({
 });
 
 // 정원 배경 원본 276×106 → 표시 552×212(2배). 아래 좌표는 표시 좌표다.
-// 장식 네 종류는 선택 목록과 정원 장면에서 같은 그림·크기를 사용한다.
+// 장식 여덟 종류를 네 자리에 배치한다. 선택 목록과 장면은 같은 그림·크기를 사용한다.
 // w×h = 표시 크기, ax·ay = 그림 안 기준점(매다는 끈 끝 / 바닥 가운데).
 // 저장된 슬롯 ID는 유지하고, 통합 전 장식 ID는 복구할 때 같은 자리의 새 장식으로 옮긴다.
 // tag = 손님 취향 태그(gift-system 11태그), glow = 밤 불빛 [x, y, 지름].
 export const PORCH_DECO_SLOTS = Object.freeze([
   {id:'light', label:'불빛', note:'밤 손님은 불빛이 있어야 와'},
   {id:'eaves', label:'울타리 걸이', note:'격자 걸이 · 벽선반에 거는 볼거리'},
-  {id:'deckL', label:'왼쪽 진열대', note:'선반 맨 위에 얹는 책바구니'},
-  {id:'deckR', label:'오른쪽 울타리', note:'울타리 바로 앞에 두는 화분과 소품'},
+  {id:'deckL', label:'왼쪽 진열대', note:'선반 맨 위에 얹는 책바구니 · 보석 접시 · 탁상시계'},
+  {id:'deckR', label:'오른쪽 울타리', note:'울타리 바로 앞에 두는 꽃 화분 · 털실 바구니'},
 ]);
 export const PORCH_PROPS = Object.freeze([
   {id:'porch-lantern', name:'야외 랜턴', file:'porch-light-shared.png', slot:'light', mount:'hang', w:24, h:40, ax:12, ay:0, x:450, y:16, tag:'practical', glow:[450,42,150], fx:'끌림 +2 · 밤 손님', note:'오른쪽 기둥에 거는 따뜻한 불빛의 랜턴. 밤에도 손님을 맞이할 수 있다.'},
   {id:'porch-spice', name:'허브 선반', file:'porch-hanging-shared.png', slot:'eaves', mount:'hang', w:44, h:40, ax:22, ay:0, x:322, y:20, tag:'spice_drink', fx:'끌림 +2 · 향신·술 취향', note:'향신 술병과 말린 허브를 놓은 작은 선반. 가운데 울타리 격자에 건다.'},
+  {id:'porch-tools', name:'공구 걸이', file:'porch-tools-shared.png', slot:'eaves', mount:'hang', w:36, h:36, ax:18, ay:6, x:322, y:20, tag:'craft', fx:'끌림 +2 · 공예 취향', note:'손에 익은 작은 공구를 정리한 걸이. 가운데 울타리 격자에서 허브 선반과 바꿔 건다.'},
   {id:'porch-books', name:'책바구니', file:'porch-display-shared.png', slot:'deckL', mount:'floor', w:40, h:40, ax:20, ay:40, x:148, y:34, tag:'book', fx:'끌림 +2 · 책 취향', note:'여러 권의 책을 꽂은 등나무 바구니. 왼쪽 선반 맨 위에 얹어 둔다.'},
+  {id:'porch-ore', name:'보석 접시', file:'porch-gems-shared.png', slot:'deckL', mount:'floor', w:36, h:36, ax:18, ay:30, x:148, y:34, tag:'mineral', fx:'끌림 +2 · 광석 취향', note:'여러 빛깔의 보석을 담은 작은 접시. 왼쪽 선반 맨 위에 얹어 둔다.'},
+  {id:'porch-clock', name:'탁상시계', file:'porch-clock-shared.png', slot:'deckL', mount:'floor', w:36, h:36, ax:18, ay:34, x:148, y:34, tag:'luxury', fx:'끌림 +2 · 품격 취향', note:'나무 틀과 금빛 장식이 있는 앤티크 탁상시계. 왼쪽 선반 맨 위에 얹어 둔다.'},
   {id:'porch-flower', name:'꽃 화분', file:'porch-planter-shared.png', slot:'deckR', mount:'floor', w:40, h:40, ax:20, ay:40, x:510, y:68, tag:'flora', fx:'끌림 +2 · 꽃 취향', note:'흰 꽃과 노란 꽃이 핀 작은 화분. 오른쪽 울타리 바로 앞에 놓는다.'},
+  {id:'porch-yarn', name:'털실 바구니', file:'porch-yarn-shared.png', slot:'deckR', mount:'floor', w:36, h:36, ax:18, ay:34, x:510, y:68, tag:'textile', fx:'끌림 +2 · 털실·천 취향', note:'알록달록한 털실을 담은 바구니. 오른쪽 울타리 앞에서 꽃 화분과 바꿔 놓는다.'},
 ]);
 // 다과 세 자리(바닥 가운데 기준). 한 자리에 같은 다과 5개까지, 올리면 가방에서 빠진다.
 export const PORCH_TRAY_SLOTS = Object.freeze([
@@ -50,9 +54,9 @@ export const PORCH_DECO_DEFAULT = Object.freeze({light:null, eaves:'porch-spice'
 export const PORCH_PROP_BY_ID = new Map(PORCH_PROPS.map(p=>[p.id,p]));
 const LEGACY_PORCH_PROPS = Object.freeze({
   'porch-candle':'porch-lantern',
-  'porch-windbell':'porch-spice', 'porch-tools':'porch-spice',
-  'porch-brazier':'porch-books', 'porch-ore':'porch-books',
-  'porch-yarn':'porch-flower', 'porch-umbrella':'porch-flower',
+  'porch-windbell':'porch-spice',
+  'porch-brazier':'porch-books',
+  'porch-umbrella':'porch-flower',
 });
 function porchPropId(id) {
   if (typeof id!=='string') return null;

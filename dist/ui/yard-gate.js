@@ -341,16 +341,17 @@ function teaPanel(view) {
     : '<p class="yard-empty">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
 
   const decoItems=PORCH_PROPS.map(p=>{
-    const slot=PORCH_DECO_SLOTS.find(s=>s.id===p.slot),on=view.tea.deco?.[p.slot]===p.id;
-    return `<button type="button" class="gate-deco" data-act="gate-prop" data-id="${h(p.id)}" aria-pressed="${on}" aria-label="${h(p.name)} · ${on ? '치우기' : '놓기'}" title="${h(p.note)}"${off}>
+    const slot=PORCH_DECO_SLOTS.find(s=>s.id===p.slot),current=view.tea.deco?.[p.slot],on=current===p.id;
+    const action=on ? '치우기' : current ? '바꾸기' : '놓기';
+    return `<button type="button" class="gate-deco" data-act="gate-prop" data-id="${h(p.id)}" aria-pressed="${on}" aria-label="${h(p.name)} · ${action}" title="${h(p.note)}"${off}>
       <span class="gate-deco-view" data-mount="${h(p.mount)}"><img src="${ART}porch-props/${h(p.file)}" width="${p.w}" height="${p.h}" alt="" draggable="false"></span>
-      <span class="gate-deco-label"><b>${h(p.name)}</b><small>${on ? '배치됨' : '놓기'}</small></span>
+      <span class="gate-deco-label"><b>${h(p.name)}</b><small>${on ? '배치됨' : action}</small></span>
       <span class="gate-deco-detail">${h(slot.label)}<br>${h(p.fx)}</span>
     </button>`;
   }).join('');
 
   return `<section class="gate-panel gate-tea" aria-label="찻상 · 평상 차림">
-    ${panelHead('찻상 · 평상 차림', '다과는 손님에게 내면 줄어 · 장식 네 종류는 자유롭게 놓기', badges)}
+    ${panelHead('찻상 · 평상 차림', `다과는 손님에게 내면 줄어 · 장식 ${PORCH_PROPS.length}종을 ${PORCH_DECO_SLOTS.length}자리에`, badges)}
     <div class="gate-block">
       ${label('다과 세 자리', '한 자리 5개까지 · 치우면 가방으로')}
       <ul class="gate-item-list">${trayRows}</ul>
@@ -363,7 +364,7 @@ function teaPanel(view) {
       ${label('가방 · 올릴 수 있는 다과', view.tea.bag.length ? `${view.tea.bag.length}종` : '')}
       ${bag}
     </div>
-    <div class="gate-block is-foot">${label(`꾸미기 ${PORCH_PROPS.length}종`, '한 번 누르면 놓기 · 다시 누르면 치우기')}<div class="gate-deco-grid">${decoItems}</div></div>
+    <div class="gate-block is-foot">${label(`꾸미기 ${PORCH_PROPS.length}종`, '같은 자리는 교체 · 배치된 장식을 누르면 치우기')}<div class="gate-deco-grid">${decoItems}</div></div>
   </section>`;
 }
 

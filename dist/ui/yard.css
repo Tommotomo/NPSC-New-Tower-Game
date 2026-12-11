@@ -1104,7 +1104,7 @@ html[data-theme="day"] .yard-window {
 .gate-item-text b { font-size:12px; line-height:16px; font-weight:700; color:var(--pet-t1); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gate-item-text small { font-size:12px; line-height:16px; color:var(--pet-t3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-/* 정원 장식 네 종류를 각각 놓거나 치운다. */
+/* 정원 장식 여덟 종류를 네 자리에 놓거나 교체한다. */
 .gate-deco-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
 .gate-dish-box { width:36px; height:36px; display:flex; align-items:center; justify-content:center; }
 .gate-dish-box img { image-rendering:pixelated; }
