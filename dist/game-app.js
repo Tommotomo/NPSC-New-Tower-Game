@@ -60,7 +60,7 @@ import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
 import {createPorchArrivalTracker} from './ui/porch-sfx.js';
 import {performPorchSpecial,startPorchSpecialTalk} from './game/porch-special.js';
-import {getMusicMode, initMusicPlayer, musicBoxHTML, setMusicMode, syncMusicPlace} from './ui/music-player.js';
+import {getMusicMode, initMusicPlayer, musicBoxHTML, setMusicMode, syncMusicLoading, syncMusicPlace} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
@@ -184,6 +184,7 @@ const creationKey = 'npsc:tower:character-creation';
 const preview = {mapPick:'bellgate', mapView:'map', peekZoom:1};
 let state, fault = '', creating = false;
 let accounts=null;
+let startupLoading=true;
 let creationDraft = {};
 let editDraft = null, editStart = null, editSurface = null, savingProfile = false;
 let changingParty = false, campaignPrompt = null;
@@ -1692,7 +1693,11 @@ function showPlay(snapshot = null) {
 }
 
 function show() {
-  return withDerivedCache(renderGame);
+  const loading = startupLoading || Boolean(fault) || Boolean(accounts?.screen && accounts.busy);
+  if (loading) syncMusicLoading(true);
+  const result = withDerivedCache(renderGame);
+  if (!loading) syncMusicLoading(false);
+  return result;
 }
 
 function renderGame() {
@@ -5079,8 +5084,8 @@ document.addEventListener('scroll',event => {
 },true);
 const headerObserver = new ResizeObserver(syncHeaderHeight);
 headerObserver.observe($('topbar'));
-// 배경 음악: 게임 페이지에 들어오면 바로 재생을 시도한다(막히면 첫 클릭에 시작). 디자인 미리보기에서는 자동으로 틀지 않는다.
-initMusicPlayer({autoplay: !designPreview});
+// 계정·캐릭터를 불러오는 동안 음악은 보류한다. 준비된 화면이 그려진 뒤 재생한다.
+initMusicPlayer({autoplay: !designPreview, suspended: true});
 if (designPreview) {
   const options = document.createElement('section');
   options.id = 'design-options';
@@ -5147,6 +5152,9 @@ if (designPreview) {
     onIdentity:()=>{modelClient.cancelGeneration('pagehide');recoveryBackup=null;fault='';void refreshModelSettings();},onError:saveFailure});
   if (!await accounts.initialize()) {void refreshModelSettings();await start();}
 }
+
+startupLoading=false;
+syncMusicLoading(Boolean(fault) || Boolean(accounts?.screen && accounts.busy));
 
 const historyPanel = panelFromHistory(history.state);
 if (historyPanel && !accounts?.screen) openPanel(historyPanel,null,true);

@@ -128,6 +128,7 @@ export function createMusicPlayer({
   fetchImpl = globalThis.fetch?.bind(globalThis),
   AudioCtor = globalThis.Audio,
   autoplay = true,
+  suspended = false,
   placeResolver = townTrackForPlace,
   fadeInMs = DEFAULT_FADE_IN_MS,
   fadeOutMs = DEFAULT_FADE_OUT_MS,
@@ -138,6 +139,7 @@ export function createMusicPlayer({
     index: Math.max(0, tracks.findIndex(t => t.id === prefs.track)),
     place: null,
     status: 'idle',
+    suspended: Boolean(suspended),
     open: false,
     time: 0,
     duration: 0,
@@ -154,6 +156,7 @@ export function createMusicPlayer({
   let seeking = false;
   let fadeTimer = null;
   let fadeResolve = null;
+  let resumeFrame = null;
 
   const currentTownTrack = () => (st.mode === 'town' ? placeResolver(st.place) : null);
   const activeTrack = () => currentTownTrack() || tracks[st.index] || null;
@@ -246,6 +249,7 @@ export function createMusicPlayer({
   }
 
   async function play({fadeIn = false} = {}) {
+    if (st.suspended) return;
     const track = activeTrack();
     if (!track) return;
     const token = ++loadToken;
@@ -295,6 +299,32 @@ export function createMusicPlayer({
     audio.pause();
     audio.volume = targetVolume();
     setStatus('paused');
+  }
+
+  // 화면 로딩으로 멈추는 것은 사용자가 저장한 일시정지 설정과 별개다.
+  function setSuspended(value) {
+    if (value) {
+      if (resumeFrame !== null) {
+        win?.cancelAnimationFrame?.(resumeFrame);
+        resumeFrame = null;
+      }
+      if (st.suspended) return;
+      st.suspended = true;
+      pause();
+      return;
+    }
+    if (!st.suspended || resumeFrame !== null) return;
+    const resume = () => {
+      resumeFrame = null;
+      st.suspended = false;
+      if (autoplay && !st.paused) void play({fadeIn: isTownActive()});
+    };
+    // 로딩 화면을 치우고 완성된 화면이 한 번 그려진 다음 음악을 시작한다.
+    if (win?.requestAnimationFrame) {
+      resumeFrame = win.requestAnimationFrame(() => {
+        resumeFrame = win.requestAnimationFrame(resume);
+      });
+    } else resume();
   }
 
   function toggle() {
@@ -430,6 +460,7 @@ export function createMusicPlayer({
     if (unlockArmed || !doc) return;
     unlockArmed = true;
     const unlock = event => {
+      if (st.suspended) return;
       // 플레이어 단추를 누른 경우는 그 단추가 처리한다(바로 다시 멈추지 않도록).
       if (event.target?.closest?.('[data-music]')) return;
       doc.removeEventListener('pointerdown', unlock, true);
@@ -630,6 +661,7 @@ export function createMusicPlayer({
     select,
     setMode,
     setPlace,
+    setSuspended,
     setVolume,
     toggleMute,
     toggleRepeat,
@@ -645,6 +677,10 @@ export function initMusicPlayer(options = {}) {
   if (player) return player;
   player = createMusicPlayer(options);
   return player;
+}
+
+export function syncMusicLoading(loading) {
+  player?.setSuspended?.(loading);
 }
 
 export function syncMusicPlace(placeId) {

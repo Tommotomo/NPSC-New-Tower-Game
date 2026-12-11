@@ -158,7 +158,7 @@ test('머리줄 상자와 연결 지점', () => {
   assert.match(box, /aria-controls="music-panel"/u);
   const app = readFileSync(new URL('game-app.js', root), 'utf8');
   assert.match(app, /\$\{!fault \? musicBoxHTML\(\) : ''\}\s*<div class="top-util-group">/u);
-  assert.match(app, /initMusicPlayer\(\{autoplay: !designPreview\}\)/u);
+  assert.match(app, /initMusicPlayer\(\{autoplay: !designPreview, suspended: true\}\)/u);
   const html = readFileSync(new URL('index.html', root), 'utf8');
   assert.match(html, /<link rel="stylesheet" href="\.\/ui\/music-player\.css">/u);
   const pages = readFileSync(new URL('../scripts/build-pages.mjs', root), 'utf8');
@@ -236,4 +236,118 @@ test('마을에 따라 틀기 모드에서 마을 이동 시 페이드인으로 
   assert.match(settingsHtml, /data-act="set-music-mode" data-id="town"/u);
   assert.match(settingsHtml, /플레이리스트 틀기/u);
   assert.match(settingsHtml, /마을에 따라 틀기/u);
+});
+
+function animationFrames() {
+  const pending = new Map();
+  let id = 0;
+  return {
+    addEventListener() {},
+    requestAnimationFrame(fn) { pending.set(++id, fn); return id; },
+    cancelAnimationFrame(key) { pending.delete(key); },
+    frame() { const callbacks = [...pending.values()]; pending.clear(); callbacks.forEach(fn => fn()); },
+  };
+}
+
+test('로딩 중 클릭·장소 변경은 음악을 시작하지 않고 완성된 화면 다음 프레임에 최종 장소 곡을 한 번만 시작한다', async () => {
+  FakeAudio.block = false;
+  const doc = fakeDoc(), win = animationFrames(), requested = [], storage = memoryStorage();
+  const p = createMusicPlayer({doc, win, storage, AudioCtor: FakeAudio, suspended: true, fadeInMs: 0, fadeOutMs: 0,
+    fetchImpl: async file => { requested.push(file); return fetchOk(); }});
+  p.setPlace('bellgate'); p.setPlace('snowcrest');
+  doc.fire('pointerdown', {target: {closest: () => null}});
+  doc.fire('keydown', {target: {closest: () => null}});
+  await tick(); await tick();
+  assert.deepEqual(requested, []); assert.equal(p.audio.paused, true);
+  p.setSuspended(false); p.setSuspended(false);
+  win.frame(); await tick();
+  assert.deepEqual(requested, [], '화면을 그리는 첫 프레임에는 음원도 요청하지 않는다');
+  win.frame(); await tick(); await tick();
+  assert.deepEqual(requested, [TOWN_BGM_TRACKS.snowcrest.file]);
+  assert.equal(p.view().status, 'playing'); assert.equal(p.audio.dataset.track, 'town-snowcrest');
+  assert.equal(readMusicPrefs(storage).paused, false);
+  p.setSuspended(false); win.frame(); win.frame(); await tick();
+  assert.equal(requested.length, 1);
+  p.pause();
+});
+
+test('다시 로딩하면 즉시 멈추고 예약된 재생도 취소하며 사용자 일시정지 설정은 바꾸지 않는다', async () => {
+  FakeAudio.block = false;
+  const win = animationFrames(), storage = memoryStorage(), requested = [];
+  const p = createMusicPlayer({doc: fakeDoc(), win, storage, AudioCtor: FakeAudio, fadeInMs: 0, fadeOutMs: 0,
+    fetchImpl: async file => { requested.push(file); return fetchOk(); }});
+  await tick(); await tick(); assert.equal(p.audio.paused, false);
+  const prefsBefore = storage.getItem(MUSIC_PREFS_KEY);
+  p.setSuspended(true); assert.equal(p.audio.paused, true);
+  assert.equal(storage.getItem(MUSIC_PREFS_KEY), prefsBefore);
+  p.setPlace('redforge');
+  p.setSuspended(false); win.frame();
+  p.setSuspended(true); win.frame(); win.frame(); await tick();
+  assert.equal(p.audio.paused, true); assert.equal(requested.length, 1);
+  p.setSuspended(false); win.frame(); win.frame(); await tick(); await tick();
+  assert.equal(p.audio.dataset.track, 'town-redforge'); assert.equal(p.audio.paused, false);
+  assert.equal(requested.length, 2); assert.equal(storage.getItem(MUSIC_PREFS_KEY), prefsBefore);
+  p.pause();
+});
+
+test('로딩 시작 전에 요청한 음원이 늦게 도착해도 로딩 화면에서 재생하지 않는다', async () => {
+  FakeAudio.block = false;
+  let deliver;
+  const pending = new Promise(resolve => { deliver = resolve; }), win = animationFrames();
+  const p = createMusicPlayer({doc: fakeDoc(), win, storage: memoryStorage(), AudioCtor: FakeAudio, fadeInMs: 0, fadeOutMs: 0,
+    fetchImpl: () => pending});
+  assert.equal(p.view().status, 'loading');
+  p.setSuspended(true);
+  deliver(await fetchOk()); await tick(); await tick();
+  assert.equal(p.audio.src, ''); assert.equal(p.audio.paused, true);
+  p.setPlace('bellgate');
+  p.setSuspended(false); win.frame(); win.frame(); await tick(); await tick();
+  assert.equal(p.audio.dataset.track, 'town-bellgate'); assert.equal(p.audio.paused, false);
+  p.pause();
+});
+
+test('로딩 보류는 저장된 정지·음소거·음량을 유지하고 수동 재생으로도 우회되지 않는다', async () => {
+  FakeAudio.block = false;
+  const win = animationFrames(), storage = memoryStorage();
+  writeMusicPrefs(storage, {track: MUSIC_TRACKS[2].id, mode: 'playlist', paused: true, muted: true, volume: 24, repeatOne: true});
+  const requested = [], prefsBefore = storage.getItem(MUSIC_PREFS_KEY);
+  const p = createMusicPlayer({doc: fakeDoc(), win, storage, AudioCtor: FakeAudio, suspended: true, fadeInMs: 0,
+    fetchImpl: async file => { requested.push(file); return fetchOk(); }});
+  p.setSuspended(false); win.frame(); win.frame(); await tick();
+  assert.deepEqual(requested, []); assert.equal(p.audio.paused, true);
+  assert.equal(storage.getItem(MUSIC_PREFS_KEY), prefsBefore);
+  assert.equal(p.audio.muted, true); assert.equal(p.audio.volume, 0.24);
+  p.setSuspended(true); p.toggle(); await p.play(); p.next(); await tick();
+  assert.deepEqual(requested, []); assert.equal(p.audio.paused, true);
+  p.setSuspended(false); win.frame(); win.frame(); await tick(); await tick();
+  assert.equal(requested.length, 1); assert.equal(p.audio.paused, false);
+  assert.equal(p.audio.muted, true); assert.equal(p.audio.volume, 0.24);
+  p.pause();
+});
+
+test('자동재생이 막혔어도 로딩 중 입력은 음악을 켜지 않고 완료 후 입력으로만 재개한다', async () => {
+  FakeAudio.block = true;
+  const doc = fakeDoc(), win = animationFrames();
+  const p = createMusicPlayer({doc, win, storage: memoryStorage(), AudioCtor: FakeAudio, fetchImpl: fetchOk, fadeInMs: 0});
+  await tick(); await tick(); assert.equal(p.view().status, 'blocked');
+  p.setSuspended(true); FakeAudio.block = false;
+  doc.fire('pointerdown', {target: {closest: () => null}}); await tick();
+  assert.equal(p.audio.paused, true);
+  FakeAudio.block = true;
+  p.setSuspended(false); win.frame(); win.frame(); await tick(); await tick();
+  assert.equal(p.view().status, 'blocked');
+  FakeAudio.block = false;
+  doc.fire('pointerdown', {target: {closest: () => null}}); await tick(); await tick();
+  assert.equal(p.audio.paused, false); assert.equal(p.view().status, 'playing');
+  p.pause();
+});
+
+test('디자인 미리보기의 자동재생 비활성화는 로딩 완료 후에도 유지한다', async () => {
+  FakeAudio.block = false;
+  const win = animationFrames(), requested = [];
+  const p = createMusicPlayer({doc: fakeDoc(), win, storage: memoryStorage(), AudioCtor: FakeAudio,
+    autoplay: false, suspended: true, fadeInMs: 0,
+    fetchImpl: async file => { requested.push(file); return fetchOk(); }});
+  p.setPlace('bellgate'); p.setSuspended(false); win.frame(); win.frame(); await tick();
+  assert.deepEqual(requested, []); assert.equal(p.audio.paused, true);
 });
