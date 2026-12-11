@@ -913,7 +913,7 @@ async function handleMailUnseal(id, mode) {
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
     }, {context: {turn: state.turn, playerName: state.player.name}});
     if (!playing() || state.id !== slot) return;
-    const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender});
+    const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender, repairSignature: true});
     if (!check.ok) {
       throw new Error(`편지 형식을 확인하지 못했어(${check.reason}). 봉투는 뜯지 않은 채 두었으니 다시 시도하거나 기본 서술로 읽어 줘.`);
     }
@@ -973,7 +973,7 @@ async function handleMailRewrite(id, trigger) {
       ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
     }, {context: {turn: state.turn, playerName: state.player.name}});
     if (!playing() || state.id !== slot) return;
-    const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender});
+    const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender, repairSignature: true});
     if (!check.ok) {
       throw new Error(`다시 쓴 편지 형식을 확인하지 못했어(${check.reason}). 이전 편지는 그대로 보관되어 있어.`);
     }

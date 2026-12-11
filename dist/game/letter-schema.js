@@ -67,8 +67,11 @@ function extractSingleJsonObject(raw) {
   return parsed;
 }
 
+// 조합형 한글과 눈에 보이지 않는 서식 문자는 이름 비교에 영향을 주지 않는다.
+const signatureKey = value => String(value || '').replace(/[\s\p{Cf}]+/gu, '').normalize('NFC');
+
 function signatureMatchesSender(signature, senderName, senderTitle) {
-  const sig = String(signature || '').replace(/\s+/gu, '');
+  const sig = signatureKey(signature);
   if (!sig) return false;
   const candidates = [];
   for (const raw of [senderName, senderTitle]) {
@@ -80,19 +83,21 @@ function signatureMatchesSender(signature, senderName, senderTitle) {
     }
   }
   if (!candidates.length) return true;
-  return candidates.some(token => sig.includes(token.replace(/\s+/gu, '')));
+  return candidates.some(token => signatureKey(token) && sig.includes(signatureKey(token)));
 }
 
 /**
  * 7.6절 검사 규칙:
  * - 필수 키와 타입, 모르는 키 없음
  * - paragraphs 1~6개, 빈 문단 없음
- * - 전체 150~1,200자 (인사+본문+맺음+서명+추신)
+ * - 전체 150~1,600자 (인사+본문+맺음+서명+추신)
  * - 서명에 보낸 이의 이름이나 직함이 있음
  * - gist 1~60자
- * 통과하지 못하면 {ok: false, reason}을 돌려주어 봉투가 닫힌 채 남게 한다.
+ * repairSignature는 발신자가 확정된 봉투를 열거나 다시 쓸 때만 사용한다.
+ * 이름을 생략한 서명은 봉투의 발신자로 보완하며, 본문·타입·분량 검사는 그대로 지킨다.
+ * 통과하지 못하면 {ok: false, reason}을 돌려주어 기존 편지를 보존한다.
  */
-export function validateLetterResponse(rawText, {senderName = '', senderTitle = ''} = {}) {
+export function validateLetterResponse(rawText, {senderName = '', senderTitle = '', repairSignature = false} = {}) {
   const fail = reason => ({ok: false, reason, letter: null});
   const obj = typeof rawText === 'string' ? extractSingleJsonObject(rawText) : rawText;
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return fail('JSON 객체 형식이 아닙니다');
@@ -104,13 +109,18 @@ export function validateLetterResponse(rawText, {senderName = '', senderTitle = 
   const paragraphs = obj.paragraphs.map(p => (typeof p === 'string' ? p.trim() : ''));
   if (paragraphs.some(p => !p)) return fail('빈 문단이 들어 있습니다');
   if (typeof obj.closing !== 'string' || !obj.closing.trim()) return fail('맺음말이 비어 있습니다');
-  if (typeof obj.signature !== 'string' || !obj.signature.trim()) return fail('서명이 비어 있습니다');
+  if (typeof obj.signature !== 'string') return fail('서명 형식이 맞지 않습니다');
   if (typeof obj.postscript !== 'string') return fail('추신 형식이 맞지 않습니다');
   if (typeof obj.gist !== 'string' || !obj.gist.trim()) return fail('요지가 비어 있습니다');
 
   const greeting = obj.greeting.trim();
   const closing = obj.closing.trim();
-  const signature = obj.signature.trim();
+  let signature = obj.signature.trim();
+  if (repairSignature && !signatureMatchesSender(signature, senderName, senderTitle)) {
+    // 봉투가 발신자를 결정한다. 서명만 바로잡고 유효한 원고를 재호출 없이 살린다.
+    signature = [senderName, senderTitle].find(name => typeof name === 'string' && signatureKey(name))?.trim() || signature;
+  }
+  if (!signatureKey(signature)) return fail('서명이 비어 있습니다');
   const postscript = obj.postscript.trim();
   const gist = obj.gist.trim().slice(0, 60);
 
