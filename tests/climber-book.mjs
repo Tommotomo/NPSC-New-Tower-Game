@@ -36,8 +36,9 @@ test('the book gathers the climber on one screen and every action keeps its exis
   assert.match(html, /cb-page-status"[^>]*data-sb-page="status" hidden>/);
   assert.match(html, /cb-page-mail"[^>]*data-sb-page="mail" hidden>/);
   // Ⅰ 장비, Ⅱ 능력치 나누기, Ⅲ 프로필 편집·일행·임무
-  assert.ok(html.includes('data-equipment-slot="weapon"'));
-  assert.equal(html.match(/class="cb-grow-plus" data-act="stat-invest"/g).length, 6);
+  assert.ok(!html.includes('data-equipment-slot="weapon"'), 'inactive pages are not rendered');
+  assert.ok(renderClimberBook(state,'status').includes('data-equipment-slot="weapon"'));
+  assert.equal(renderClimberBook(state,'job').match(/class="cb-grow-plus" data-act="stat-invest"/g).length, 6);
   assert.ok(html.includes('data-act="book-edit-profile"'));
   assert.ok(html.includes('data-act="book-person" data-id="남라온"'));
   assert.ok(html.includes('data-act="relation-filter" data-id="current"'));
@@ -64,6 +65,7 @@ test('the scene mounts the book only for the renewed theme', () => {
   renewal(() => {
     const html = sceneView({state, companion: null});
     assert.ok(html.includes('climber-book') && !html.includes('class="play-rail status-notebook'));
+    assert.ok(!html.includes('cb-profile') && !html.includes('cb-pages'), 'closed book contains no hidden pages');
     assert.match(html, /data-act="d3-sheet" data-id="quest" aria-label="인연 · 기록/);
   });
 });

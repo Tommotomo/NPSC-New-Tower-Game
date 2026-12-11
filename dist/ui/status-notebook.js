@@ -1,3 +1,4 @@
+import {historyList} from './history-pages.js';
 import {actionButton, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
 import {statusData} from './status-data.js';
 import {partySizeText} from './party-controls.js';
@@ -564,7 +565,7 @@ function questSheet(state, model) {
 
   const completedSection = completedQuests.length
     ? `<div class="sb-block-label dossier-mono">COMPLETED · ${completedQuests.length}</div>
-       <div class="sb-quest-done-list">${completedQuests.map(quest => {
+       <div class="sb-quest-done-list">${historyList('notebook-quests', state.id, completedQuests, quest => {
          const live = liveById.get(quest.id);
          const kind = live?.followup ? '후속 인연 의뢰'
            : live?.bond ? '인연 의뢰'
@@ -588,7 +589,7 @@ function questSheet(state, model) {
              ${sourceSceneLink('제안받은 장면',quest.createdTurn)}
            </div>
          </details>`;
-       }).join('')}</div>`
+       })}</div>`
     : '';
 
   const recentLogs = model.log.slice(0, 5);
@@ -751,7 +752,7 @@ function currencyBar(model) {
 export {buildRelationEntries, relationRowHTML};
 
 /** The notebook is a projection of the current slot. Switching a sheet never mutates a save. */
-export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', mailUI = null, modelReady = false, posterHTML = ''} = {}) {
+export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', mailUI = null, modelReady = false, posterHTML = '', activeOnly = false} = {}) {
   const selected = normalizeTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-notebook';
@@ -769,7 +770,7 @@ export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-st
   };
 
   const sheets = tabs.map(([key]) =>
-    `<div role="tabpanel" tabindex="0" class="sb-page" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${renderByKey[key]()}</div>`
+    `<div role="tabpanel" tabindex="0" class="sb-page" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${!activeOnly || key === selected ? renderByKey[key]() : ''}</div>`
   ).join('');
 
   return `<aside id="${h(id)}" class="play-rail status-notebook dossier-panel" aria-label="오퍼레이터 도시에 HUD"><div class="sb-book">

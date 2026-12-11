@@ -149,7 +149,8 @@ export function bookDue(state, model = statusData(state)) {
   };
 }
 
-export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, mailUI = null, modelReady = false} = {}) {
+export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, mailUI = null, modelReady = false, open = true} = {}) {
+  if (!open) return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩"></aside>`;
   const selected = bookTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-book';
@@ -167,7 +168,7 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
     mail: () => bookPageFour(state, {mailUI, modelReady}),
   };
   const body = BOOK_TABS.map(([key]) =>
-    `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${pages[key]()}</div>`).join('');
+    `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${key === selected ? pages[key]() : ''}</div>`).join('');
   return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩">
     <div class="cb-bg" aria-hidden="true"></div><div class="cb-crumple" aria-hidden="true"></div>${cornerArc()}
     <div class="cb-hero" aria-hidden="true"><div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div></div>

@@ -186,6 +186,7 @@ export function patchNode(cur, next) {
     return cur;
   }
   if (cur.nodeType !== 1) return cur;
+  if (cur.isEqualNode?.(next)) return cur;
 
   if (cur.hasAttribute('data-game-number') && next.hasAttribute('data-game-number')) {
     patchNumberBox(cur, next);
@@ -212,6 +213,7 @@ export function patchNode(cur, next) {
   }
 
   if (cur.tagName === 'INPUT' || cur.tagName === 'TEXTAREA' || cur.tagName === 'SELECT') {
+    if (cur.tagName === 'SELECT') patchChildren(cur,next);
     if (cur !== cur.ownerDocument?.activeElement && cur.value !== next.value) {
       cur.value = next.value;
     }

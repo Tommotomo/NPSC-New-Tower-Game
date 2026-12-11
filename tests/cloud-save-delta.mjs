@@ -26,7 +26,7 @@ test('an older backend falls back once without losing fields or advancing snapsh
     calls.push({name,args});
     if(name==='npsc_list_characters')return {data:[{id:state.id,revision:1,updatedAt:state.updatedAt}]};
     if(name==='npsc_load_character')return {data:structuredClone(state)};
-    if(name==='npsc_patch_character')return {error:{code:'PGRST202'}};
+    if(name==='npsc_patch_character' || name==='npsc_patch_character_v2')return {error:{code:'PGRST202'}};
     if(fail)return {error:{code:'57014'}};
     return {data:{revision:args.p_expected+1,updatedAt:new Date().toISOString()}};
   }}},{storage:null});
@@ -38,4 +38,18 @@ test('an older backend falls back once without losing fields or advancing snapsh
   fail=true;const rev=loaded.revision;
   await assert.rejects(store.save(loaded),e=>JSON.parse(e.recoveryBackup).state.ui.draft==='살아 있는 기억');
   assert.equal(loaded.revision,rev);
+});
+
+test('nested deltas preserve untouched memories, distinguish deletion from null and replace arrays exactly',()=>{
+  const state={field:{coins:90,chronicle:{notes:'기억'.repeat(10000)},mail:{draft:'남길 초안',old:'삭제할 값'},rows:[1,2]},items:{a:2},log:[]};
+  const original=structuredClone(state),before=snapshotHead(state);
+  state.field.coins=80;state.items.a=3;delete state.field.mail.old;state.field.mail.empty=null;state.field.rows=[2];
+  const patch=diffHead(before,snapshotHead(state),{nested:true});
+  assert.ok(!Object.hasOwn(patch.p_set,'field'));
+  assert.ok(JSON.stringify(patch).length<1000);
+  const applied=structuredClone(original);
+  Object.assign(applied,patch.p_set);
+  for(const change of patch.p_paths){let parent=applied;for(const key of change.path.slice(0,-1))parent=parent[key];if(change.remove)delete parent[change.path.at(-1)];else parent[change.path.at(-1)]=change.value;}
+  assert.deepEqual(applied,state);
+  assert.equal(applied.field.chronicle.notes,original.field.chronicle.notes);
 });

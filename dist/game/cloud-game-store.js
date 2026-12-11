@@ -20,8 +20,8 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
   const owner=account.user?.id,client=account.client;
   if (!owner) throw Error('먼저 로그인해 줘.');
   const activeKey='npsc:account:active:'+owner;
-  const records=new Map(),snapshots=new Map(),leases=new Map();
-  let closed=false,patchSupported=true,status={phase:'saved',message:'계정에 저장됨'};
+  const records=new Map(),snapshots=new Map(),leases=new Map(),preparedLeases=new Map();
+  let closed=false,patchSupported=true,patchV2Supported=true,status={phase:'saved',message:'계정에 저장됨'};
   function guard() {if (closed || account.user?.id!==owner) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required'});}
   const announce=(phase,message)=>{status={phase,message};onStatus(status);};
   async function rpc(name,args) {
@@ -30,6 +30,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
     try {result=await client.rpc(name,args);} catch (error) {throw cloudError(error);}
     guard();
     if (result.error) {
+      if (name==='npsc_patch_character_v2' && result.error.code==='PGRST202') throw Object.assign(Error('세부 변경분 저장 준비 중'),{code:'cloud_patch_v2_missing'});
       if (name==='npsc_patch_character' && result.error.code==='PGRST202') throw Object.assign(Error('변경분 저장 준비 중'),{code:'cloud_patch_missing'});
       throw cloudError(result.error);
     }
@@ -61,7 +62,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
       return id && records.has(id) ? read(id) : null;
     },
     async select(id) {const state=await read(id);try {storage?.setItem(activeKey,id);} catch {}return state;},
-    async save(state,{changedLogIndex,uiOnly=false,onMetrics}={}) {
+    async save(state,{changedLogIndex,uiOnly=false,onMetrics,claimReply=false}={}) {
       guard();validateRecord(state);
       const stale=()=>{const error=conflict();error.recoveryBackup=exportGameBackup(state);announce('error',error.message);return error;};
       const old=snapshots.get(state.id);
@@ -73,7 +74,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
       const {log,...head}=state,pages=[];
       if (!uiOnly) for (let i=from;i<Math.ceil(log.length/PAGE_SIZE);i++) pages.push(log.slice(i*PAGE_SIZE,(i+1)*PAGE_SIZE));
       const args={p_id:state.id,p_expected:state.revision,p_head:uiOnly ? {ui:state.ui} : head,p_log_count:log.length,p_from_page:from,
-        p_pages:pages,p_mutation:crypto.randomUUID(),p_lease:leases.get(state.id) || null,p_ui_only:uiOnly};
+        p_pages:pages,p_mutation:crypto.randomUUID(),p_lease:leases.get(state.id) || preparedLeases.get(state.id)?.lease || null,p_ui_only:uiOnly};
       const nextHead=uiOnly && old ? {fields:new Map(old.head.fields),checkpoints:old.head.checkpoints} : snapshotHead(state);
       if (uiOnly) nextHead.fields.set('ui',JSON.stringify(state.ui));
       const sendSave=(name,payload,mode)=>{
@@ -83,7 +84,19 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
       announce('saving','계정에 저장 중…');
       try {
         let result;
-        if (old && !uiOnly && patchSupported) {
+        const claim=claimReply && state.pendingReply ? {lease:crypto.randomUUID(),id:state.pendingReply.id} : null;
+        if (old && !uiOnly && patchV2Supported) {
+          const {p_head,p_ui_only,...base}=args;
+          try {
+            result=await sendSave('npsc_patch_character_v2',{...base,...diffHead(old.head,nextHead,{nested:true}),
+              p_claim:claim?.lease || null,p_reply_id:claim?.id || null},'delta-v2');
+            if (claim) preparedLeases.set(state.id,claim);
+          } catch (error) {
+            if (error.code!=='cloud_patch_v2_missing') throw error;
+            patchV2Supported=false;
+          }
+        }
+        if (!result && old && !uiOnly && patchSupported) {
           const {p_head,p_ui_only,...base}=args;
           try {result=await sendSave('npsc_patch_character',{...base,...diffHead(old.head,nextHead)},'delta');}
           catch (error) {
@@ -91,7 +104,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
             patchSupported=false;
             result=await sendSave('npsc_save_character',args,'full');
           }
-        } else result=await sendSave('npsc_save_character',args,uiOnly ? 'ui' : 'full');
+        } else if (!result) result=await sendSave('npsc_save_character',args,uiOnly ? 'ui' : 'full');
         if (result?.revision!==state.revision+1 || typeof result.updatedAt!=='string') throw cloudError();
         state.revision=result.revision;state.updatedAt=result.updatedAt;
         remember(state,nextHead);
@@ -131,13 +144,23 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
     },
     async reply(slot,id,work,completedRevision) {
       if (leases.has(slot)) throw cloudError({code:'55P03'});
-      const old=snapshots.get(slot),lease=crypto.randomUUID();
-      await rpc('npsc_claim_reply',{p_id:slot,p_expected:completedRevision ?? old?.revision,p_reply_id:id,p_lease:lease,p_completed:completedRevision!==undefined});
+      const prepared=preparedLeases.get(slot);
+      if (prepared && (prepared.id!==id || completedRevision!==undefined)) await store.releasePreparedReply(slot);
+      const reserved=preparedLeases.get(slot);
+      const old=snapshots.get(slot),lease=reserved?.lease || crypto.randomUUID();
+      if (!reserved) await rpc('npsc_claim_reply',{p_id:slot,p_expected:completedRevision ?? old?.revision,p_reply_id:id,p_lease:lease,p_completed:completedRevision!==undefined});
+      preparedLeases.delete(slot);
       leases.set(slot,lease);
       try {return await work();}
       finally {leases.delete(slot);await rpc('npsc_release_reply',{p_id:slot,p_lease:lease}).catch(()=>{});}
     },
-    close(){closed=true;records.clear();snapshots.clear();leases.clear();},
+    async releasePreparedReply(slot) {
+      const prepared=preparedLeases.get(slot);
+      if (!prepared) return;
+      preparedLeases.delete(slot);
+      await rpc('npsc_release_reply',{p_id:slot,p_lease:prepared.lease}).catch(()=>{});
+    },
+    close(){closed=true;records.clear();snapshots.clear();leases.clear();preparedLeases.clear();},
   };
   await store.refresh();return store;
 }

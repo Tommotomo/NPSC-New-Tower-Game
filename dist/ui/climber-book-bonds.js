@@ -1,3 +1,4 @@
+import {historyList} from './history-pages.js';
 // 등반자 수첩 Ⅲ 인연 · 기록: 내력(프로필), 일행과 만난 사람, 임무.
 // 일행 조작·인물 기록·인연 행은 기존 화면이 그린 것을 조각으로 옮겨 쓰고, 임무는 현장 수첩과 같은 자료로 새로 그린다.
 import {escapeHTML as h} from './shared.js';
@@ -242,7 +243,7 @@ function quests(state, model) {
     ${held.map(quest => heldQuest(quest, kit.revision)).join('')}
     <div class="cb-sec is-sm"><h3>이곳에서 받을 수 있는 일</h3><span class="cb-cnt">${h(model.place.location)} · <b>${offered.length}</b></span></div>
     ${offered.length ? offered.map(quest => offeredQuest(quest, kit.revision)).join('') : '<p class="cb-empty">지금 이곳에 새로 들어온 일은 없다.</p>'}
-    ${done.length ? `<details class="cb-done" data-notebook-detail="book-quests-done"><summary>끝낸 일 <b>${done.length}</b>${ARROW}</summary><ol>${done.map(quest => `<li><details><summary><b>${h(quest.name)}</b><small>${h([questKind(quest)[0], quest.location].filter(Boolean).join(' · '))}</small></summary><div class="cb-done-body">${quest.description ? `<p>${h(quest.description)}</p>` : ''}<p class="cb-quest-next"><i class="cb-dia is-on"></i><span>${h(quest.objective)}</span></p><p class="cb-done-reward">보상 · ${h(plainText(quest.rewardLabel))}</p>${sourceSceneLink('제안받은 장면', quest.createdTurn) ? `<p class="cb-quest-source">${sourceSceneLink('제안받은 장면', quest.createdTurn)}</p>` : ''}</div></details></li>`).join('')}</ol></details>` : ''}
+    ${done.length ? `<details class="cb-done" data-notebook-detail="book-quests-done"><summary>끝낸 일 <b>${done.length}</b>${ARROW}</summary>${historyList('book-quests', state.id, done, quest => `<li><details><summary><b>${h(quest.name)}</b><small>${h([questKind(quest)[0], quest.location].filter(Boolean).join(' · '))}</small></summary><div class="cb-done-body">${quest.description ? `<p>${h(quest.description)}</p>` : ''}<p class="cb-quest-next"><i class="cb-dia is-on"></i><span>${h(quest.objective)}</span></p><p class="cb-done-reward">보상 · ${h(plainText(quest.rewardLabel))}</p>${sourceSceneLink('제안받은 장면', quest.createdTurn) ? `<p class="cb-quest-source">${sourceSceneLink('제안받은 장면', quest.createdTurn)}</p>` : ''}</div></details></li>`, {tag:'ol'})}</details>` : ''}
   </div></section>`;
 }
 

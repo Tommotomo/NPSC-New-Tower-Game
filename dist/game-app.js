@@ -1,3 +1,5 @@
+import {renderClimberBook} from './ui/climber-book.js';
+import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
 import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
 import {bindScenePopovers} from './ui/scene-popovers.js';
 import {confirmSceneTravel} from './ui/scene-travel.js';
@@ -306,8 +308,10 @@ document.addEventListener('click',event=>{
   if (host) { renderInfoWindow('journal',host); host.querySelector(`[data-journal-tab="${journalTab}"]`)?.focus({preventScroll:true}); }
 });
 const placeName = id => chartedPlace(state,places[id]).name;
-const canEditPlayer = () => Boolean(state && !fault && !switching && !changingParty && !savingProfile && !savingLogEdit && !sending && !changingModel && !state.pendingReply && !activeReplyKind);
+let fieldTransactionPending = false;
+const canEditPlayer = () => Boolean(state && !fault && !switching && !changingParty && !savingProfile && !savingLogEdit && !sending && !fieldTransactionPending && !changingModel && !state.pendingReply && !activeReplyKind);
 const canAct = () => playing() && canEditPlayer();
+bindHistoryPages(document);
 const journalSearch = bindJournalSearch(
   document,
   () => playing() ? state : null,
@@ -449,7 +453,7 @@ function syncDisplayPrefsUI() {
 function announce(message) { $('announcement').textContent = message; }
 
 // Keep the on-screen state and its durable revision together, including pending scenes.
-function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='apply',saveStage='saveAfter'}={}) {
+function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='apply',saveStage='saveAfter',claimReply=false}={}) {
   const slot = state?.id, sourceStore=store;
   const queuedAt=timing?.now();
   saving = saving.then(async () => {
@@ -475,7 +479,7 @@ function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='
       }
       if (timing) timing.add(computeStage,timing.now()-computeStarted);
       computed=true;
-      const saveOptions={...(Number.isInteger(outcome?.changedLogIndex) ? {changedLogIndex:outcome.changedLogIndex} : {}),
+      const saveOptions={claimReply,...(Number.isInteger(outcome?.changedLogIndex) ? {changedLogIndex:outcome.changedLogIndex} : {}),
         ...(timing ? {onMetrics:({bytes})=>timing.transfer(saveStage,bytes)} : {})};
       const persist=()=>uiOnly ? store.saveUI(next,next.ui,saveOptions) : store.save(next,saveOptions);
       if (timing) await timing.measure(saveStage,persist); else await persist();
@@ -537,7 +541,7 @@ function stopWaitingTimer() {
 function updateSendButton() {
   const send = $('scene-send');
   if (!send) return;
-  const waiting = Boolean(activeReplyKind || changingModel);
+  const waiting = Boolean(activeReplyKind || changingModel || sending);
   send.disabled = !canAct() || !$('draft')?.value.trim();
   send.classList.toggle('is-waiting', waiting);
   const nextHtml = waiting
@@ -1286,7 +1290,7 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
   }
 }
 
-async function fetchSceneReply({basic=false,regenerate=false,instructions='',timing=null} = {}) {
+async function fetchSceneReply({basic=false,regenerate=false,instructions='',timing=null,onDispatch=null} = {}) {
   if (!playing() || activeReplyKind || sending || changingModel || switching || savingProfile || changingParty || designPreview) return;
   const pending=state.pendingReply;
   const target=regenerate && !pending ? currentRegenerationTarget(state) : null;
@@ -1296,6 +1300,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
   const refocusRegenerate=regenerate && document.activeElement===$('regenerate-scene');
   const slot = state.id;
   const id=pending?.id ?? regenerationKey(target);
+  const replyStore = store;
   const turn=pending?.turn ?? target.turn;
   const sameTarget=()=>state?.id===slot && (pending ? state.pendingReply?.id===id :
     !state.pendingReply && currentRegenerationTarget(state)?.token===target.token);
@@ -1341,6 +1346,8 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
     claimStarted=timing.now();
     await store.reply(slot,id,async()=>{
       claimed=true;timing.add('lock',timing.now()-claimStarted);
+      // Let the request start before rendering the staged scene and other panels.
+      if (onDispatch) setTimeout(() => { if (sameTarget()) onDispatch(); },0);
       let reply = cached;
       const opening=target?.mode==='opening' ? timing.measure('prompt',()=>buildRegenerateOpeningRequest(state)) : null;
       if (requestModel && !localReplacement) {
@@ -1428,6 +1435,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
     } else sfx.play('fail');
   } finally {
     if (claimStarted!==null && !claimed) timing.add('lock',timing.now()-claimStarted);
+    await replyStore.releasePreparedReply?.(slot);
     if (!displayed) timing.finish(userCancelledReply===id ? 'interrupted' : 'failed');
     if (userCancelledReply===id) userCancelledReply = null;
     if (basic) sending = false;
@@ -1942,7 +1950,8 @@ function mapContent(wide = false) {
     </div><div class="dest-side-actions">${move}${atlasBtn}</div></div></section>`;
 }
 
-function renderRightHud() {
+function renderRightHud() { return withDerivedCache(renderRightHudNow); }
+function renderRightHudNow() {
   const host = $('play-tool');
   if (!host || !playing()) return;
   motion.sync();
@@ -2019,7 +2028,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       // The journal lists the whole chronicle. Reuse it while the record and search are unchanged.
       const summaryBusy = Boolean(summaryBusySlot && summaryBusySlot === state?.id);
       const modelReady = !designPreview && modelClient.status?.phase === 'ready';
-      body = tabBar + derivedView(state,'journal:'+JSON.stringify({...ctx.search,summaryBusy,modelReady}),()=>journalView({...ctx,summaryBusy,modelReady}));
+      body = tabBar + derivedView(state,'journal:'+JSON.stringify({...ctx.search,summaryBusy,modelReady,historyPage:historyPageVersion()}),()=>journalView({...ctx,summaryBusy,modelReady}));
       if (refreshOpenJournal(host,body)) return;
       break;
     }
@@ -2055,7 +2064,13 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const surface = host.querySelector('.tool-body');
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
-  const patched = id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body));
+  let patched = id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body));
+  if (id === 'field' && previous?.page === page && surface.firstElementChild) {
+    const template = document.createElement('template');
+    template.innerHTML = body;
+    patchNode(surface.firstElementChild,template.content.firstElementChild);
+    patched = true;
+  }
   if (!patched) surface.innerHTML = body;
   toolRender.set(host,{page,markup:body});
   if (saved && !patched) restoreWindowView(host,saved);
@@ -2170,6 +2185,20 @@ function selectFieldShopItem(id,host) {
 
 async function transactField(button) {
   if (!canAct()) return;
+  fieldTransactionPending = true;
+  const renderedRevision = button.dataset.revision;
+  button.disabled = true;
+  button.setAttribute('aria-busy','true');
+  try { return await transactFieldNow(button); }
+  finally {
+    fieldTransactionPending = false;
+    button.removeAttribute('aria-busy');
+    if (button.isConnected && button.dataset.revision === renderedRevision) button.disabled = false;
+    paintReplyControls();
+  }
+}
+
+async function transactFieldNow(button) {
   const command = fieldCommand(button.dataset,button);
   const {type,id} = command;
   // 거처 정하기·이사·정리, 원정·구조에서 빠지기는 잘못 누르면 곤란하니 페이지 내 모달로 한 번 묻는다(단추의 data-confirm).
@@ -2182,9 +2211,10 @@ async function transactField(button) {
       danger: type !== 'home-settle',
       trigger: button,
     });
-    if (!ok || !canAct()) return;
+    if (!ok || !playing() || state.pendingReply) return;
   }
   if (type === 'use' && combatEngaged(state) && !usesLegacyCombatRules(state)) {
+    fieldTransactionPending = false;
     return chooseScene('discover',state.place+'-combat-item-'+encodeURIComponent(id),state.turn);
   }
   const magoTrade = type.startsWith('mago-');
@@ -2192,14 +2222,15 @@ async function transactField(button) {
   const townTrade = type === 'town-buy' || type === 'town-sell' || type === 'dungeon-buy';
   const resaleTrade = type === 'sell' || type === 'town-sell';
   const host = button.closest('.play-window');
-  const beforeLevel = getJobView(state).level;
+  const beforeLevel = withDerivedCache(() => getJobView(state).level);
+  await new Promise(resolve => setTimeout(resolve,0));
   let receipt;
   if (!await update(next => { receipt = performFieldAction(next,command); })) {
     if ((magoTrade || dotomTrade || townTrade || resaleTrade || type === 'repair-gear' || type === 'repair-all-gear') && host?.isConnected) renderInfoWindow(host.dataset.panel,host);
     return;
   }
   if (type === 'use' || type === 'town-sell' || type === 'sell' || type === 'gift' || type === 'heal-companion') {
-    const stillOwned = fieldView(state).bag.some(item => item.id === id);
+    const stillOwned = withDerivedCache(() => fieldView(state).bag.some(item => item.id === id));
     if (!stillOwned) {
       if (bagItem === id) bagItem = null;
       if (fieldBagItem === id) fieldBagItem = null;
@@ -2221,14 +2252,27 @@ async function transactField(button) {
   else if (type === 'heal-companion') sfx.play('combatHeal');
   else if (type === 'use' || type === 'gift') sfx.play('use', {itemId: id});
   else if (type === 'equip' || type === 'unequip') sfx.play('combatGuard', {swap: true});
-  const afterLevel = getJobView(state).level;
+  const afterLevel = withDerivedCache(() => getJobView(state).level);
   if (afterLevel > beforeLevel) {
     const milestone = Math.floor(afterLevel / 5) > Math.floor(beforeLevel / 5);
     sfx.playSequence([{id: 'levelUp', delay: 260, options: {milestone}}]);
   }
   const retainFocus = host ? host.contains(document.activeElement) : !windowLayer.contains(document.activeElement);
   fieldFeedback = receipt;
-  show();
+  const simpleTrade = ['buy','sell','town-buy','town-sell','dungeon-buy','mago-buy','dotom-buy'].includes(type);
+  if (simpleTrade && renewalWindows() && afterLevel === beforeLevel) withDerivedCache(() => {
+    const purse = $('topbar').querySelector('.top-purse');
+    if (purse) {
+      const template = document.createElement('template');
+      template.innerHTML = topPurse(state);
+      patchNode(purse,template.content.firstElementChild);
+    }
+    showPlay();
+    playWindows.refresh();
+    if (dialog.open) renderPanel(peek);
+    motion.sync();
+  });
+  else show();
   const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'현장 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : dotomTrade ? '도톰 식재료 구매' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
   // 둘러보기 팝업은 다시 그려진 뒤에도 열려 있다. 펼쳐진 기척으로 초점을 옮긴다.
@@ -2277,6 +2321,25 @@ document.addEventListener('focusin', event => {
   requestAnimationFrame(() => { if (pointerModality && document.activeElement === el && el.matches(':focus-visible')) el.blur(); });
 });
 
+// Refresh only the notebook; opening a page does not rebuild the scene or map.
+function showBook() {
+  if (!renewalWindows()) { show(); return; }
+  withDerivedCache(() => {
+    const rail = $('play-status-rail');
+    if (!rail) { show(); return; }
+    const template = document.createElement('template');
+    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,mailUI,modelReady:mailModelReady(state)}));
+    const markup = template.content.firstElementChild.outerHTML;
+    patchNode(rail,template.content.firstElementChild);
+    sourceMarkup.set(rail,markup);
+    content.querySelector('.play-desk')?.classList.toggle('notebook-open',notebookOpen);
+    for (const button of content.querySelectorAll('[data-act="d3-sheet"]')) button.setAttribute('aria-pressed',String(notebookOpen && button.dataset.id === statusTab));
+    const toggle = $('topbar').querySelector('[data-act="toggle-notebook"]');
+    if (toggle) { toggle.setAttribute('aria-expanded',String(notebookOpen)); toggle.textContent=notebookOpen ? '장면으로' : '상태창'; }
+    motion.sync();
+  });
+}
+
 // 수첩이 닫혀 있다가 열릴 때만, 책이 오른쪽에서 사선으로 베어 들어온다. (쪽을 넘길 때는 움직이지 않는다)
 let bookLeaving = null;
 const bookMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2298,7 +2361,7 @@ function closeBook(after = null) {
   const finish = () => {
     bookLeaving = null;
     notebookOpen = false;
-    show();
+    showBook();
     after?.();
   };
   if (!notebookOpen || !book?.classList.contains('climber-book') || !bookMotion()) { finish(); return; }
@@ -2309,7 +2372,7 @@ function closeBook(after = null) {
   const once = () => { if (closed) return; closed = true; clearTimeout(bookLeaving); book.removeEventListener('animationend', onEnd); finish(); };
   const onEnd = event => { if (event.target === book && event.animationName === 'cb-out') once(); };
   book.addEventListener('animationend', onEnd);
-  bookLeaving = setTimeout(once, 900);
+  bookLeaving = setTimeout(once, 250);
 }
 
 function openBook(page,trigger=null) {
@@ -2321,7 +2384,7 @@ function openBook(page,trigger=null) {
   notebookOpen = true;
   if (!wasOpen) sfx.play('click');
   if (page === 'mail') void syncMailIfNeeded();
-  show();
+  showBook();
   if (!wasShown) slideBookIn();
   const rail = $('play-status-rail');
   const card = questId ? rail?.querySelector(`[data-quest-id="${CSS.escape(questId)}"]`) : null;
@@ -2413,6 +2476,7 @@ function openPanel(id,trigger=null,fromHistory=false) {
 
 function finishClose() {
   if (!dialog.open) return;
+  const wasMap = activePanel === 'map';
   if (activePanel === 'map') readPan();
   if (activePanel === 'settings' && editSurface === 'settings') {editDraft=null; editStart=null; editSurface=null;}
   const restore = returnFocus;
@@ -2426,7 +2490,7 @@ function finishClose() {
   closing = false; afterClose = null; returnFocus = null;
   document.documentElement.style.overflow = '';
   if (then) {then(); return;}
-  if (sidebarMode()) renderRightHud();
+  if (wasMap && sidebarMode()) renderRightHud();
   if (restore?.isConnected && restore !== document.body) restore.focus({preventScroll:true});
   else $('topbar').querySelector(`[data-id="${activePanel}"]`)?.focus({preventScroll:true});
 }
@@ -2511,6 +2575,14 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   editingLog = null;
   confirmingRewind = null;
   clearPendingRewindUndo();
+  // Paint the acknowledgement before synchronous preparation or durable saves.
+  // The pending flag also rejects a second submit during this frame.
+  sending = true;
+  clearTimeout(draftTimer);
+  draftTimer = null;
+  paintReplyControls();
+  announce('입력을 처리하고 있어.');
+  await new Promise(resolve => setTimeout(resolve,0));
   const prevPlace = state.place;
   const prevLogLen = state.log.length;
   // The last render already derived these views for the current record.
@@ -2526,10 +2598,10 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
       advanceScene(next,command,useAI);
       const pending = next.pendingReply;
       if (pending && !needsSceneModel(next,pending.id)) finishScene(next,pending.id);
-    },notice,{timing,computeStage:'prepare',saveStage:'saveBefore'});
+    },notice,{timing,computeStage:'prepare',saveStage:'saveBefore',claimReply:useAI});
   }
   finally { sending = false; }
-  if (!committed) {timing?.finish('failed');return;}
+  if (!committed) {timing?.finish('failed');paintReplyControls();return;}
   const resolvedHere = !state.pendingReply;
   const added = state.pendingReply?.scene?.log || state.log.slice(prevLogLen);
   const roll = added.find(entry => entry.role === 'roll');
@@ -2581,8 +2653,13 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
       }
     }
   });
-  if (useAI && state.pendingReply) void fetchSceneReply({timing});
-  if (dialog.open) closePanel(refresh); else refresh();
+  const paint = () => { if (dialog.open) closePanel(refresh); else refresh(); };
+  if (useAI && state.pendingReply) {
+    paintReplyControls();
+    void fetchSceneReply({timing,onDispatch:paint}).finally(() => {
+      if (state.pendingReply && !activeReplyKind) paint();
+    });
+  } else paint();
 }
 
 function openCampaignChoice(legacy,declaration) {
@@ -3710,7 +3787,7 @@ document.addEventListener('click',async event => {
     if (notebookOpen && statusTab === id) { closeBook(); return; }
     statusTab = id || 'status'; notebookOpen = true;
     if (statusTab === 'mail') void syncMailIfNeeded();
-    show();
+    showBook();
     if (!wasOpen) slideBookIn();
     if (notebookOpen) { const rail = $('play-status-rail'); (rail?.querySelector('.cb-tabs [aria-selected="true"]') || rail?.querySelector('.d3-sheet-close'))?.focus({preventScroll:true}); }
     return;
@@ -3733,7 +3810,7 @@ document.addEventListener('click',async event => {
   if (action === 'book-person') {
     sfx.play('click');
     bookPerson = bookPerson === id ? null : id;
-    show();
+    showBook();
     const rail = $('play-status-rail');
     (rail?.querySelector('.cb-person') || rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`))?.scrollIntoView({block:'nearest'});
     rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
@@ -3754,11 +3831,11 @@ document.addEventListener('click',async event => {
     if (document.documentElement.dataset.visualTheme === 'd3') {
       const wasOpen = notebookOpen;
       notebookOpen = true;
-      show();
+      showBook();
       if (!wasOpen) slideBookIn();
     } else {
       selectStatusTab($('play-status-rail'), 'job');
-      show();
+      showBook();
     }
     return;
   }
@@ -3779,6 +3856,7 @@ document.addEventListener('click',async event => {
     if (id !== statusTab && selectStatusTab($('play-status-rail'),id)) {
       sfx.play('click');
       statusTab = id;
+      showBook();
       if (statusTab === 'mail') void syncMailIfNeeded();
       const kicker = $('play-status-rail').querySelector('.d3-sheet-kicker');
       if (kicker) kicker.textContent = d3SheetKicker(id);

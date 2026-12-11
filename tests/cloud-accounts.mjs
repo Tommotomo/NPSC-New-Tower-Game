@@ -13,7 +13,7 @@ import {createAccountHistory} from '../dist/game/account-history.js';
 
 const alice='11111111-1111-4111-8111-111111111111',bob='22222222-2222-4222-8222-222222222222';
 const memory=()=>{const values=new Map();return {getItem:key=>values.get(key) ?? null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};};
-const migrations=(await Promise.all(['202612110001_player_characters.sql','202612110002_large_player_records.sql','202612110003_character_delta_saves.sql'].map(name=>readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8')))).join('\n');
+const migrations=(await Promise.all(['202612110001_player_characters.sql','202612110002_large_player_records.sql','202612110003_character_delta_saves.sql','202612110004_interaction_saves.sql'].map(name=>readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8')))).join('\n');
 
 test('PostgreSQL: account ownership, cloud revisions, paged logs and device locks',async t=>{
   const db=new PGlite();t.after(()=>db.close());
@@ -27,7 +27,7 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
   function account(id) {
     const calls=[];
     const value={user:{id},calls,client:{async rpc(name,args){
-      assert.match(name,/^npsc_[a-z_]+$/);calls.push({name,args:structuredClone(args)});
+      assert.match(name,/^npsc_[a-z_0-9]+$/);calls.push({name,args:structuredClone(args)});
       try {return {data:await asUser(value.user.id,async tx=>{
         const keys=Object.keys(args),sql=`select public.${name}(${keys.map((key,i)=>key+'=> $'+(i+1)).join(',')}) as value`;
         return (await tx.query(sql,Object.values(args).map((item,i)=>keys[i]==='p_remove' ? item : typeof item==='object' && item!==null ? JSON.stringify(item) : item))).rows[0].value;
@@ -70,7 +70,7 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     const original=state.log.map(line=>line.text);
     state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,text:'새 모험'});
     await first.save(state);
-    const append=a.calls.findLast(call=>call.name==='npsc_patch_character');
+    const append=a.calls.findLast(call=>call.name==='npsc_patch_character_v2');
     assert.ok(append.args.p_from_page>=2);assert.equal(append.args.p_pages.length,1);
     state.ui.draft='UI만 변경';await first.saveUI(state,state.ui);
     const ui=a.calls.findLast(call=>call.name==='npsc_save_character');assert.equal(ui.args.p_ui_only,true);assert.deepEqual(ui.args.p_pages,[]);
@@ -102,14 +102,14 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     long.field.savedNote='기억은 그대로 보존';
     const originalHistory=structuredClone(long.turnCheckpoints);
     await first.save(long);
-    const patch=a.calls.findLast(call=>call.name==='npsc_patch_character');
+    const patch=a.calls.findLast(call=>call.name==='npsc_patch_character_v2');
     assert.equal(patch.args.p_checkpoint_from,1000);
     assert.equal(patch.args.p_checkpoints.length,1);
     assert.ok(Buffer.byteLength(JSON.stringify(patch.args))<Buffer.byteLength(JSON.stringify(head))/10);
     assert.deepEqual((await second.select(long.id)).turnCheckpoints,originalHistory);
     long.turnCheckpoints[600].undo[0][1]='예전 기억 직접 수정';
     await first.save(long);
-    assert.equal(a.calls.findLast(call=>call.name==='npsc_patch_character').args.p_checkpoint_from,600);
+    assert.equal(a.calls.findLast(call=>call.name==='npsc_patch_character_v2').args.p_checkpoint_from,600);
     assert.deepEqual((await second.select(long.id)).turnCheckpoints,long.turnCheckpoints);
     long.turnCheckpoints=long.turnCheckpoints.slice(0,700);
     await first.save(long);
@@ -172,7 +172,7 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
   await t.test('delta saves enforce ownership, revisions, leases and atomic validation',async()=>{
     const source=await first.select(state.id);
     source.ui.draft='변경분 원자성';await first.save(source);
-    const call=a.calls.findLast(call=>call.name==='npsc_patch_character'),args=call.args;
+    const call=a.calls.findLast(call=>call.name==='npsc_patch_character_v2'),args=call.args;
     const receipt=await a.client.rpc(call.name,args);
     assert.equal(receipt.error,null);assert.equal(receipt.data.revision,source.revision);
     assert.equal((await b.client.rpc(call.name,{...args,p_mutation:crypto.randomUUID()})).error.code,'40001');
@@ -182,6 +182,41 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     assert.equal((await second.select(source.id)).revision,source.revision);
     await assert.rejects(asUser(null,tx=>tx.query('select public.npsc_patch_character($1,1,$2,$3,null,$4,1,0,$5,$6)',[source.id,{},[],[],[],crypto.randomUUID()])),/permission denied/);
   });
+  await t.test('saving a new pending scene also claims its lease atomically without another claim request',async()=>{
+    const scene=createGame({name:'즉시 전송'});await first.save(scene);
+    advanceScene(scene,{kind:'act',text:'주변을 살핀다.',expectedTurn:scene.turn},true);
+    const start=a.calls.length;await first.save(scene,{claimReply:true});
+    const call=a.calls.at(-1);assert.equal(call.name,'npsc_patch_character_v2');assert.ok(call.args.p_claim);
+    assert.equal((await a.client.rpc(call.name,call.args)).error,null,'a lost-response retry retains the same lease');
+    const competing=await second.select(scene.id);
+    await assert.rejects(second.reply(competing.id,competing.pendingReply.id,()=>assert.fail('duplicate reply')),/다른 기기/);
+    const claimsBefore=a.calls.filter(call=>call.name==='npsc_claim_reply').length;
+    await first.reply(scene.id,scene.pendingReply.id,async()=>{
+      scene.ui.draft='입력 보존';await first.saveUI(scene,scene.ui);
+    });
+    assert.equal(a.calls.filter(call=>call.name==='npsc_claim_reply').length,claimsBefore);
+    const loaded=await second.select(scene.id);await second.reply(loaded.id,loaded.pendingReply.id,async()=>{});
+    const before=await first.select(scene.id);
+    const invalid=await a.client.rpc(call.name,{...call.args,p_expected:before.revision,p_mutation:crypto.randomUUID(),p_claim:crypto.randomUUID(),p_reply_id:'wrong-reply'});
+    assert.equal(invalid.error.code,'40001');
+    assert.deepEqual(await first.select(scene.id),before,'failed claim rolls back the staged save too');
+  });
+  await t.test('ordinary edits leave archived checkpoint rows untouched and legacy full saves still work',async()=>{
+    const record=createGame({name:'분리 보관'});record.turn=30;
+    record.turnCheckpoints=Array.from({length:30},(_,i)=>({turn:i+1,undo:[[['field','coins'],i]]}));
+    await first.save(record);
+    const archived=async()=> (await db.query('select position,ctid::text,entry from public.npsc_checkpoint_entries where character_id=$1 order by position',[record.id])).rows;
+    const original=await archived();
+    record.field.coins+=1;await first.save(record);
+    assert.deepEqual(await archived(),original);
+    assert.equal((await db.query("select head ? 'turnCheckpoints' contained from public.npsc_characters where id=$1",[record.id])).rows[0].contained,false);
+    assert.equal(await asUser(bob,async tx=>(await tx.query('select count(*)::int n from public.npsc_checkpoint_entries')).rows[0].n),0);
+    await assert.rejects(asUser(alice,tx=>tx.query('delete from public.npsc_checkpoint_entries')),/permission denied/);
+    const {log,...head}=record;
+    const legacy=await a.client.rpc('npsc_save_character',{p_id:record.id,p_expected:record.revision,p_head:head,p_log_count:log.length,p_from_page:0,p_pages:[log],p_mutation:crypto.randomUUID()});
+    assert.equal(legacy.error,null);assert.deepEqual((await second.select(record.id)).turnCheckpoints,record.turnCheckpoints);
+    await first.deleteSlot(record.id,{expectedRevision:legacy.data.revision});assert.equal((await archived()).length,0);
+  });
   await t.test('lost network responses preserve a backup and can be recovered from the committed server revision',async()=>{
     const target=account(alice),store=await openCloudGameStore(target,{storage:memory()}),record=await store.select(state.id);
     const send=target.client.rpc;target.client.rpc=async(name,args)=>{const result=await send(name,args);if(name==='npsc_save_character' && !result.error)throw new TypeError('connection dropped');return result;};
@@ -189,6 +224,24 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     await assert.rejects(store.saveUI(record,record.ui),failure=>Boolean(failure.recoveryBackup));assert.equal(record.revision,revision);
     target.client.rpc=send;const committed=await store.select(record.id);assert.equal(committed.revision,revision+1);assert.equal(committed.ui.draft,'응답을 못 받은 저장');
   });
+});
+
+test('checkpoint migration reconstructs existing production-format records exactly',async t=>{
+  const db=new PGlite();t.after(()=>db.close());
+  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);
+    insert into auth.users values('${alice}');create function auth.uid() returns uuid language sql stable as $$select '${alice}'::uuid$$;`);
+  for(const name of ['202612110001_player_characters.sql','202612110002_large_player_records.sql','202612110003_character_delta_saves.sql'])
+    await db.exec(await readFile(new URL('../supabase/migrations/'+name,import.meta.url),'utf8'));
+  const record=createGame({name:'기존 기록'});record.turn=3;record.revision=1;
+  record.turnCheckpoints=[{turn:1,undo:[[['field','coins'],42]]},{turn:3,undo:[[['field','savedNote'],'기억을 유지한다']]}];
+  const {log,...head}=record;
+  await db.query('insert into public.npsc_characters(owner_id,id,head,revision,log_count) values($1,$2,$3,1,$4)',[alice,record.id,JSON.stringify(head),log.length]);
+  await db.query('insert into public.npsc_log_pages values($1,$2,0,$3)',[alice,record.id,JSON.stringify(log)]);
+  const before=(await db.query('select public.npsc_load_character($1) data',[record.id])).rows[0].data;
+  await db.exec(await readFile(new URL('../supabase/migrations/202612110004_interaction_saves.sql',import.meta.url),'utf8'));
+  const after=(await db.query('select public.npsc_load_character($1) data',[record.id])).rows[0].data;
+  assert.deepEqual(after,before);
+  assert.equal((await db.query('select count(*)::int n from public.npsc_checkpoint_entries')).rows[0].n,2);
 });
 
 test('database timeouts explain the actual failure and retain the exact recovery backup',async()=>{

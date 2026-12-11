@@ -1,3 +1,4 @@
+import {historyList} from './history-pages.js';
 import {statGrowthView} from '../game/stat-growth.js';
 import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {combatRoundView} from '../game/combat-round.js';
@@ -927,7 +928,7 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
     <div class="d3-grain" hidden aria-hidden="true"></div>
     ${d3Left(state, {yard})}
-    ${renewalLayout() ? renderClimberBook(state,statusTab,{relationFilter,relationSort,person:bookPerson,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{bagCategory,bagItem,relationFilter,relationSort,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
+    ${renewalLayout() ? renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{activeOnly:true,bagCategory,bagItem,relationFilter,relationSort,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
       ${scenePopovers(state)}
@@ -1134,17 +1135,17 @@ export function journalView({ state, places, search, summaryBusy = false, modelR
   const {travellers,helpers}=partyRoster(state);
   const visited = new Set(state.visited);
   const milestones = state.log.filter(entry => entry.role === 'roll' || entry.role === 'system').slice().reverse();
-  const records = milestones.map(entry => {
+  const records = milestones.length ? historyList('journal-events',state.id,milestones,entry => {
     const at = places.find(place => place.id === entry.place);
     return `<li${entry.itemId ? ` data-item-id="${h(entry.itemId)}"` : ''}><div><small>${h(at?.name || '연습층')} · ${h(entry.turn ?? 0)}턴</small><b>${entry.role === 'roll' ? '주사위 판정' : '등반 기록'}</b></div><p>${h(entry.text)}</p></li>`;
-  }).join('');
+  },{tag:'ol',className:'vx-records'}) : '';
   const route = places.filter(p => visited.has(p.id)).map(p => `<li>${h(chartedPlace(state,p).name)}${p.id === state.place ? '<small>현재 위치</small>' : ''}</li>`).join('');
   return `<section class="vx-sheet vx-journal">
     ${journalArchive(state,search)}
     ${chronicleArchive(state,{summaryBusy,modelReady})}
     ${bondArchive(expeditionBonds(state))}
     <div data-journal-facts><div class="vx-sheet-columns"><section><h3>조사 기록</h3><dl class="vx-facts">${statRow('목표', objective(state))}${statRow('동행',(travellers.join(', ') || '혼자 이동')+' · '+partySizeText(travellers))}${helpers.length ? statRow('현장 협력',helpers.join(', ')) : ''}${statRow('준비실 도면', state.practice?.prepared ? '확인함' : '미확인')}</dl><h3 class="vx-sub-heading">방문한 지점</h3><ul class="vx-visited">${route}</ul></section>
-    <section><h3>판정과 사건</h3>${records ? `<ol class="vx-records">${records}</ol>` : '<p class="vx-empty">조사 결과와 획득한 보상이 여기에 기록돼.</p>'}</section></div>
+    <section><h3>판정과 사건</h3>${records ? records : '<p class="vx-empty">조사 결과와 획득한 보상이 여기에 기록돼.</p>'}</section></div>
     <nav class="field-journal-links" aria-label="일지 바로가기">
       ${actionButton('현재 의뢰','open-panel','book','link-btn','data-id="field" data-field-tab="quests"')}
       ${actionLink('탑의 도시록 열기','https://tommotomo.github.io/NPSC-Tower-Atlas/',{newTab:true})}

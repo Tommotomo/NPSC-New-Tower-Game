@@ -1,4 +1,5 @@
 import {recallScenes} from '../game/scene-memory.js';
+import {derivedView,withDerivedCache} from '../game/derived-cache.js';
 import {searchMailForJournal} from '../game/mail.js';
 import {turnAnswerTarget} from '../game/turn-answer.js';
 import {exactRewindStart, turnRewindTarget} from '../game/turn-rewind.js';
@@ -137,19 +138,19 @@ function mailMatchesHTML(state, query) {
     })).join('') + '</section>';
 }
 
-function results(state, query, visible, {editingLogId = null, confirmingRewind = null} = {}) {
-  const scenes = recallScenes(state,query,{match:'literal',includeRecent:!query.trim(),limit:Infinity,snippetLength:Infinity});
+function results(state, query, visible, {editingLogId = null, confirmingRewind = null, from = 0} = {}) {
+  const scenes = withDerivedCache(() => derivedView(state,'archive:'+query,() => recallScenes(state,query,{match:'literal',includeRecent:!query.trim(),limit:Infinity,snippetLength:Infinity})));
   const mailBlock = query.trim() ? mailMatchesHTML(state, query) : '';
   const byId = new Map((state?.log || []).map(entry => [entry.id, entry]));
   const busy = Boolean(state?.pendingReply);
   const count = scenes.length;
   const label = query.trim() ? '검색 결과 ' : '전체 ';
-  return '<p class="journal-count" role="status" data-side-type="helper">'+label+count+'장면</p>'+
-    (count ? scenes.slice(0,visible).map(scene => exchange(state,scene,query,{byId,editingLogId,confirmingRewind,busy,
+  return (from ? '' : '<p class="journal-count" role="status" data-side-type="helper">'+label+count+'장면</p>')+
+    (count ? scenes.slice(from,visible).map(scene => exchange(state,scene,query,{byId,editingLogId,confirmingRewind,busy,
       deleteButton:turnAnswerDeleteButton(state,scene.turn)})).join('') :
       (mailBlock ? '' : '<p class="vx-empty">다른 단어나 장소 이름으로 찾아봐.</p>'))+
     (visible < count ? actionButton('장면 더 보기','journal-more','','tower-btn secondary') : '')+
-    mailBlock;
+    (from ? '' : mailBlock);
 }
 
 export function journalArchive(state,{query='',visible=pageSize,editingLogId=null,confirmingRewind=null}={}) {
@@ -180,13 +181,12 @@ export function bindJournalSearch(root,getState,getEditingId = () => null,getCon
     const button = event.target.closest?.('[data-act="journal-more"]');
     if (!button) return;
     const archive = button.closest('.scene-archive');
-    const open = new Set([...archive.querySelectorAll('details[open]')].map(node => node.dataset.exchange));
     const previous = visible;
     visible += pageSize;
-    paint(archive);
-    const details = [...archive.querySelectorAll('details')];
-    for (const node of details) if (open.has(node.dataset.exchange)) node.open = true;
-    details[previous]?.querySelector('summary')?.focus();
+    button.insertAdjacentHTML('beforebegin', results(getState(),query,visible,{from:previous,editingLogId:getEditingId(),confirmingRewind:getConfirmingRewind()}));
+    const automatic = button.dataset.historyAuto;
+    queueMicrotask(() => button.remove());
+    if (!automatic) archive.querySelectorAll('[data-exchange]')[previous]?.querySelector('summary')?.focus({preventScroll:true});
   });
   return {
     options:() => ({query,visible}),
