@@ -1644,6 +1644,7 @@ function showPlay(snapshot = null) {
     const markup = replacement.outerHTML;
     if (sourceMarkup.get(current) === markup) continue;
     if (livePatchSections.has(selector)) {
+      preserveBookMotion(current,replacement);
       const patched = patchNode(current, replacement);
       sourceMarkup.set(patched, markup);
       if (selector === '.vx-scene-art' && shownPlace !== state.place) motion.reveal(patched);
@@ -2324,6 +2325,12 @@ document.addEventListener('focusin', event => {
   requestAnimationFrame(() => { if (pointerModality && document.activeElement === el && el.matches(':focus-visible')) el.blur(); });
 });
 
+// Content updates must not interrupt the book's current entrance or exit.
+function preserveBookMotion(current,replacement) {
+  if (!notebookOpen || !current.classList.contains('climber-book') || !replacement.classList.contains('climber-book')) return;
+  for (const name of ['cb-entering','cb-leaving']) if (current.classList.contains(name)) replacement.classList.add(name);
+}
+
 // Refresh only the notebook; opening a page does not rebuild the scene or map.
 function showBook() {
   if (!renewalWindows()) { show(); return; }
@@ -2333,6 +2340,7 @@ function showBook() {
     const template = document.createElement('template');
     template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,mailUI,modelReady:mailModelReady(state)}));
     const markup = template.content.firstElementChild.outerHTML;
+    preserveBookMotion(rail,template.content.firstElementChild);
     patchNode(rail,template.content.firstElementChild);
     sourceMarkup.set(rail,markup);
     content.querySelector('.play-desk')?.classList.toggle('notebook-open',notebookOpen);
@@ -2343,10 +2351,11 @@ function showBook() {
   });
 }
 
-// 수첩이 닫혀 있다가 열릴 때만, 책이 오른쪽에서 사선으로 베어 들어온다. (쪽을 넘길 때는 움직이지 않는다)
-let bookLeaving = null;
+// 닫힌 수첩을 펼칠 때만 부드럽게 나타난다. 쪽을 넘길 때는 움직이지 않는다.
+let bookLeaving = null, bookEntranceCleanup = null;
 const bookMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
 function slideBookIn() {
+  bookEntranceCleanup?.();
   const book = $('play-status-rail');
   if (!book?.classList.contains('climber-book') || !bookMotion()) return;
   // 움직임 class가 이미 붙어 있을 때만 배치를 한 번 강제해 처음부터 다시 돌린다.
@@ -2355,11 +2364,16 @@ function slideBookIn() {
   book.classList.remove('cb-entering', 'cb-leaving');
   if (restart) void book.offsetWidth;
   book.classList.add('cb-entering');
-  const done = event => { if (event.target === book) { book.classList.remove('cb-entering'); book.removeEventListener('animationend', done); } };
+  const done = event => {
+    if (event.target === book && event.animationName === 'cb-in') { book.classList.remove('cb-entering'); bookEntranceCleanup?.(); }
+  };
+  bookEntranceCleanup = () => { book.removeEventListener('animationend', done); bookEntranceCleanup = null; };
   book.addEventListener('animationend', done);
 }
-// 닫을 때는 내용이 먼저 흩어지고 책이 오른쪽으로 베여 나간 뒤에 실제로 닫는다.
+// 닫는 페이드가 끝난 뒤에만 실제 내용을 접는다.
 function closeBook(after = null) {
+  if (bookLeaving) return;
+  bookEntranceCleanup?.();
   const book = $('play-status-rail');
   const finish = () => {
     bookLeaving = null;
@@ -2375,10 +2389,11 @@ function closeBook(after = null) {
   const once = () => { if (closed) return; closed = true; clearTimeout(bookLeaving); book.removeEventListener('animationend', onEnd); finish(); };
   const onEnd = event => { if (event.target === book && event.animationName === 'cb-out') once(); };
   book.addEventListener('animationend', onEnd);
-  bookLeaving = setTimeout(once, 250);
+  bookLeaving = setTimeout(once, 450);
 }
 
 function openBook(page,trigger=null) {
+  if (bookLeaving) return false;
   const questId = trigger?.dataset?.questId;
   if (trigger?.dataset?.person) bookPerson = trigger.dataset.person;
   if (fieldTab === 'quests') fieldTab = 'shop';
@@ -3774,6 +3789,12 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'toggle-notebook') {
+    if (renewalWindows()) {
+      if (bookLeaving) return;
+      if (notebookOpen) { sfx.play('click'); closeBook(); }
+      else openBook(statusTab,button);
+      return;
+    }
     sfx.play('click');
     notebookOpen = !notebookOpen;
     show();
@@ -3849,6 +3870,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'open-job-tab') {
+    if (bookLeaving) return;
     sfx.play('click');
     if (playWindows.size) closePanel();
     statusTab = 'job';

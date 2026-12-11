@@ -478,56 +478,41 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-rule-drawer b { font-weight:400; color:var(--t2); }
 }
 
-/* 수첩 열고 닫기: 사선으로 베어 들어오고 나가는 막(페르소나식 전환).
-   열 때 — 책이 오른쪽에서 사선으로 드러나며 떠오르고(페이드), 주황 빛줄기가 경계를 따라 지나간다.
-           머리줄 → 왼쪽 단 → 가운데 → 오른쪽 단 순서로 조금씩 늦게 미끄러져 자리 잡는다.
-   닫을 때 — 반대로 내용이 먼저 흩어지고, 책이 사선으로 베이며 오른쪽으로 빠진다. */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book:is(.cb-entering,.cb-leaving)::after {
-  content:""; position:absolute; z-index:95; top:-10%; bottom:-10%; left:0; width:min(260px,18vw); pointer-events:none;
-  background:linear-gradient(90deg, rgba(var(--d3-em-rgb, 255,110,32),0), rgba(var(--d3-em-rgb, 255,110,32),.55) 38%, rgba(var(--d3-sub-rgb, 233,185,138),.9) 50%, rgba(var(--d3-em-rgb, 255,110,32),.55) 62%, rgba(var(--d3-em-rgb, 255,110,32),0));
-  transform:skewX(-16deg); mix-blend-mode:screen;
-}
+/* 수첩 열고 닫기: 짧은 이동과 페이드로 부드럽게 펼치고 접는다.
+   안쪽 내용은 책의 움직임이 끝나기 전에 모두 자리를 잡는다. */
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book.cb-entering {
-  animation:cb-in .22s cubic-bezier(.16,1,.3,1) both;
-  &::after { animation:cb-sweep-in .22s cubic-bezier(.16,1,.3,1) both; }
-  & .cb-top { animation:cb-piece-in .22s cubic-bezier(.16,1,.3,1) both; }
-  & .cb-page:not([hidden])>* { animation:cb-piece-in .22s cubic-bezier(.16,1,.3,1) .02s both; }
-  & .cb-page:not([hidden])>:nth-child(2) { animation-delay:.03s; }
-  & .cb-page:not([hidden])>:nth-child(3) { animation-delay:.04s; }
-  & .cb-page:not([hidden])>:nth-child(4) { animation-delay:.05s; }
-  & .cb-hero { animation:cb-hero-in .26s cubic-bezier(.16,1,.3,1) .02s both; }
-}
-/* 닫을 때의 빛줄기는 화면 전체를 가로질러 눈에 세게 들어온다. 짙기를 3분의 1쯤으로 낮추고 가운데의 흰 빛도 뺀다. */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book.cb-leaving::after {
-  background:linear-gradient(90deg, rgba(var(--d3-em-rgb, 255,110,32),0), rgba(var(--d3-em-rgb, 255,110,32),.16) 38%, rgba(var(--d3-sub-rgb, 233,185,138),.26) 50%, rgba(var(--d3-em-rgb, 255,110,32),.16) 62%, rgba(var(--d3-em-rgb, 255,110,32),0));
+  animation:cb-in .44s cubic-bezier(.22,.68,.25,1) both;
+  & .cb-top { animation:cb-piece-in .34s cubic-bezier(.22,.68,.25,1) .02s both; }
+  & .cb-page:not([hidden])>* { animation:cb-piece-in .34s cubic-bezier(.22,.68,.25,1) .04s both; }
+  & .cb-page:not([hidden])>:nth-child(2) { animation-delay:.055s; }
+  & .cb-page:not([hidden])>:nth-child(3) { animation-delay:.07s; }
+  & .cb-page:not([hidden])>:nth-child(4) { animation-delay:.085s; }
+  & .cb-hero { animation:cb-hero-in .4s cubic-bezier(.22,.68,.25,1) .02s both; }
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book.cb-leaving {
   pointer-events:none;
-  animation:cb-out .16s cubic-bezier(.55,0,.75,.2) both;
-  &::after { animation:cb-sweep-out .16s cubic-bezier(.55,0,.75,.2) both; }
-  & :is(.cb-top,.cb-page:not([hidden])>*) { animation:cb-piece-out .12s cubic-bezier(.55,0,.75,.2) both; }
-  & .cb-page:not([hidden])>:nth-child(1) { animation-delay:.04s; }
-  & .cb-hero { animation:cb-piece-out .16s cubic-bezier(.55,0,.75,.2) .03s both; }
+  animation:cb-out .32s cubic-bezier(.4,0,.6,1) both;
+  & :is(.cb-top,.cb-page:not([hidden])>*) { animation:cb-piece-out .26s cubic-bezier(.4,0,.6,1) both; }
+  & .cb-hero { animation:cb-piece-out .28s cubic-bezier(.4,0,.6,1) both; }
 }
 @keyframes cb-in {
-  from { opacity:0; translate:5% 0; clip-path:polygon(118% 0,100% 0,100% 100%,100% 100%); }
-  45% { opacity:1; }
-  to { opacity:1; translate:0 0; clip-path:polygon(-18% 0,100% 0,100% 100%,-36% 100%); }
+  from { opacity:0; translate:min(36px,4vw) 8px; }
+  to { opacity:1; translate:0 0; }
 }
 @keyframes cb-out {
-  from { opacity:1; translate:0 0; clip-path:polygon(-18% 0,100% 0,100% 100%,-36% 100%); }
-  to { opacity:0; translate:4% 0; clip-path:polygon(118% 0,100% 0,100% 100%,100% 100%); }
+  from { opacity:1; translate:0 0; }
+  to { opacity:0; translate:min(28px,3vw) 6px; }
 }
-@keyframes cb-sweep-in { from { translate:105vw 0; opacity:1; } 70% { opacity:1; } to { translate:-30vw 0; opacity:0; } }
-@keyframes cb-sweep-out { from { translate:-30vw 0; opacity:0; } 30% { opacity:1; } to { translate:105vw 0; opacity:.5; } }
-@keyframes cb-piece-in { from { opacity:0; translate:56px 0; } to { opacity:1; translate:0 0; } }
-@keyframes cb-piece-out { from { opacity:1; translate:0 0; } to { opacity:0; translate:36px 0; } }
-@keyframes cb-hero-in { from { translate:9% 0; } to { translate:0 0; } }
+@keyframes cb-piece-in { from { opacity:0; translate:14px 0; } to { opacity:1; translate:0 0; } }
+@keyframes cb-piece-out { from { opacity:1; translate:0 0; } to { opacity:0; translate:10px 0; } }
+@keyframes cb-hero-in { from { translate:18px 0; } to { translate:0 0; } }
 
 @keyframes cb-orb-a { from { transform:rotate(-2.5deg); } to { transform:rotate(3deg); } }
 @keyframes cb-orb-b { from { transform:rotate(3deg); } to { transform:rotate(-2.5deg); } }
 @keyframes cb-orb-c { from { transform:rotate(-4deg) scale(.98); } to { transform:rotate(4deg) scale(1.02); } }
 @media (prefers-reduced-motion:reduce) {
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book:is(.cb-entering,.cb-leaving),
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.notebook-open>.climber-book:is(.cb-entering,.cb-leaving) * { animation:none; }
   html[data-visual-theme="d3"] #game .climber-book .cb-orb { animation:none; }
   html[data-visual-theme="d3"] #game .climber-book :is(.cb-env-card,.cb-env-wax) { transition:none; }
   html[data-visual-theme="d3"] #game .climber-book .cb-env-stage:has(.cb-env-btns .is-primary:is(:hover,:focus-visible)) .cb-env-card { transform:none; }
