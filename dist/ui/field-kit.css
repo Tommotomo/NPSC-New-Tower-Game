@@ -704,6 +704,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:disabled,
 .field-kit .kit-tile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; }
 .field-kit .kit-tile-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; min-width: 0; }
 .field-kit .kit-tile-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 100%; }
+.field-kit .kit-tile-title { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 4px; min-width: 0; width: 100%; }
 .field-kit .kit-tile-sub { font-size: 11px; line-height: 1.35; color: var(--ink-muted, var(--field-muted)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field-kit .kit-tile-ico {
   width: 38px;

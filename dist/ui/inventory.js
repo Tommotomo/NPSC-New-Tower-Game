@@ -54,18 +54,18 @@ function inventoryRow(item,selectedId,layout) {
     : `<span class="kit-price is-blocked">판매 불가</span>`;
   const badgeText=[b.equipped && '장착 중',item.gearTier,enh].filter(Boolean).join(' · ');
   const label=[item.name,detail,badgeText,item.quantity+'개','개당 '+priceText].filter(Boolean).join(' · ');
-  const badgeHTML=[
-    b.equipped ? '<span class="kit-inv-badge is-eq"><em>장착 중</em></span>' : '',
-    item.gearTier ? `<span class="kit-inv-badge is-tier">${h(item.gearTier)}</span>` : '',
-    enh ? `<span class="kit-inv-badge is-enh dossier-mono">${h(enh)}</span>` : '',
-    !b.equipped && b.available ? '<span class="kit-inv-badge is-ready">사용</span>' : '',
-  ].filter(Boolean).join('');
+  // 우상단 뱃지는 상태 1개(장착 중 / 사용)만 두고, 등급과 강화(+N)는 이름 앞뒤로 인라인 배치해 셀 높이를 고정한다.
+  const statusBadge=b.equipped
+    ? '<span class="kit-inv-badge is-eq"><em>장착 중</em></span>'
+    : b.available ? '<span class="kit-inv-badge is-ready">사용</span>' : '';
+  const tierPrefix=item.gearTier ? `<span class="kit-name-tier">${h(item.gearTier)}</span>` : '';
+  const enhSuffix=enh ? `<span class="kit-name-enh dossier-mono">${h(enh)}</span>` : '';
   return `<button type="button" class="kit-inventory-row" data-act="kit-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" aria-pressed="${item.id===selectedId}" aria-label="${h(label)}" title="${h(label)}">
     <span class="kit-inventory-head">
       <span class="kit-inventory-ico"><img class="kit-inventory-art" src="${h(item.icon)}" width="32" height="32" alt="" draggable="false"></span>
-      ${badgeHTML ? `<span class="kit-inventory-badges">${badgeHTML}</span>` : ''}
+      ${statusBadge ? `<span class="kit-inventory-badges">${statusBadge}</span>` : ''}
     </span>
-    <span class="kit-inventory-copy"><span class="kit-inventory-title"><strong>${h(item.name)}</strong>${badgeHTML ? `<span class="kit-inventory-inline-badges">${badgeHTML}</span>` : ''}</span><small>${h(detail)}</small></span>
+    <span class="kit-inventory-copy"><span class="kit-inventory-title">${tierPrefix}<strong>${h(item.name)}</strong>${enhSuffix}${statusBadge ? `<span class="kit-inventory-inline-badges">${statusBadge}</span>` : ''}</span><small>${h(detail)}</small></span>
     <span class="kit-inventory-amount">${priceHTML}<b class="kit-tile-own dossier-mono"><span class="sr-only">보유 </span>×${gameNumber('item:'+item.id,item.quantity)}</b></span>
   </button>`;
 }

@@ -303,13 +303,15 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
   const priceHTML = item.price > 0
     ? `<div class="kit-price">${origPriceHTML}${renderMoney(item.price)}</div>`
     : `<div class="kit-price is-blocked">판매 불가</div>`;
+  // 우상단은 1줄 상태 뱃지만(할인/입고/특산/흥정), 등급·강화는 이름 앞뒤에 인라인 배치해 가방과 높이를 맞춘다.
   const badges = [];
-  if (item.gearTier) badges.push(`<span class="kit-inv-badge is-tier kit-gear-tier dossier-mono">${h(item.gearTier)}</span>`);
-  if (!selling && !mago && !stocked && item.daily) badges.push('<span class="kit-inv-badge is-daily kit-tile-daily">입고</span>');
   if (!selling && !mago && !stocked && item.priceDiscount > 0) badges.push(`<span class="kit-inv-badge is-ready kit-perk-tag dossier-mono">−${h(Math.round(item.discountRate * 100))}%</span>`);
+  else if (!selling && !mago && !stocked && item.daily) badges.push('<span class="kit-inv-badge is-daily kit-tile-daily">입고</span>');
   if (selling && item.specialtyBonus) badges.push('<span class="kit-inv-badge is-tier kit-specialty-tag dossier-mono">특산 ↑</span>');
-  if (selling && item.sellBonus > 0) badges.push(`<span class="kit-inv-badge is-ready kit-perk-tag dossier-mono">흥정 +${h(Math.round(item.sellBonusRate * 100))}%</span>`);
+  else if (selling && item.sellBonus > 0) badges.push(`<span class="kit-inv-badge is-ready kit-perk-tag dossier-mono">흥정 +${h(Math.round(item.sellBonusRate * 100))}%</span>`);
   const badgeHTML = badges.length ? `<span class="kit-tile-badges">${badges.join('')}</span>` : '';
+  const tierPrefix = item.gearTier ? `<span class="kit-name-tier">${h(item.gearTier)}</span>` : '';
+  const enhSuffix = item.enhancement?.level ? `<span class="kit-name-enh dossier-mono">+${h(item.enhancement.level)}</span>` : '';
   const ownHTML = (mago || stocked)
     ? `<span class="kit-tile-own dossier-mono">${item.stock > 0 ? '재고 <b>' + h(item.stock) + '</b>' : '품절'} · ×<b>${h(item.owned || 0)}</b></span>`
     : `<span class="kit-tile-own dossier-mono"><span class="sr-only">보유 </span>×<b>${gameNumber('item:' + item.id, item.owned)}</b></span>`;
@@ -320,7 +322,7 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
       ${badgeHTML}
     </div>
     <div class="kit-tile-copy">
-      <span class="kit-tile-name">${h(item.name)}</span>
+      <span class="kit-tile-title">${tierPrefix}<span class="kit-tile-name">${h(item.name)}</span>${enhSuffix}</span>
       <span class="kit-tile-sub">${h(sub)}</span>
     </div>
     <div class="kit-tile-bottom">
