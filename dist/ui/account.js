@@ -5,10 +5,6 @@ const placeName=id=>placeById[id]?.name || id;
 
 const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="button" class="tower-btn${secondary ? ' secondary' : ''}" data-act="account-${act}"${id ? ` data-id="${h(id)}"` : ''}${disabled ? ' disabled' : ''}>${h(label)}</button>`;
 const when=value=>{const time=new Date(value);return Number.isNaN(time.getTime()) ? '' : time.toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
-export const accountStatusLabel=status=>status?.phase==='saving' ? '저장 중…' : status?.phase==='error' ? '저장 확인' : '저장됨';
-export function accountStatusIndicator(status) {
-  return `<span class="account-nav-label" data-account-label role="status" aria-label="계정 저장 상태" title="${h(status?.message || '계정에 저장됨')}">${h(accountStatusLabel(status))}</span>`;
-}
 function rememberLoginOption(rememberLogin,busy,context) {
   const help='account-remember-help-'+context;
   return `<div class="account-remember"><label><input type="checkbox" data-account-remember aria-describedby="${help}"${rememberLogin ? ' checked' : ''}${busy ? ' disabled' : ''}><span>로그인 상태 유지</span></label>

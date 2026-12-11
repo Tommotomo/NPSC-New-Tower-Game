@@ -2,7 +2,7 @@ import {createAccountClient} from '../game/account-client.js';
 import {openCloudGameStore} from '../game/cloud-game-store.js';
 import {openGameStore} from '../game/game-store.js';
 import {MAX_BACKUP_BYTES} from '../game/save-backup.js';
-import {accountView,accountStatusLabel} from './account.js';
+import {accountView} from './account.js';
 
 export function createAccountFlow({config,preview=false,getState,getStore,setStore,setGame,show,closePanels,beforeSwitch,blocked,onIdentity=()=>{},onError=()=>{},accountFactory=createAccountClient,cloudStoreFactory=openCloudGameStore,localStoreFactory=openGameStore}) {
   let screen=false,busy=false,resuming=false,error='',message='',local=null,localRecords=[],epoch=0,initialized=false,authReady=false;
@@ -15,10 +15,7 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
   const recordList=()=>getStore()?.cloud ? getStore().list() : [];
   function savedStatus(status) {
     for (const node of document.querySelectorAll('[data-account-status]')) node.textContent=status.message;
-    for (const node of document.querySelectorAll('[data-account-label]')) {
-      node.textContent=accountStatusLabel(status);
-      node.title=status.message;
-    }
+
   }
   async function readLocal() {
     try {local ??= await localStoreFactory();await local.refresh();localRecords=local.list();}

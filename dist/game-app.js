@@ -22,7 +22,6 @@ import {createCharacterStart} from './game/character-start.js';
 import {openGameStore} from './game/game-store.js';
 import {accountConfig} from './game/account-config.js';
 import {createAccountFlow} from './ui/account-flow.js';
-import {accountStatusIndicator} from './ui/account.js';
 import {createAccountModelClient} from './game/account-model-client.js';
 import {createAccountHistory} from './game/account-history.js';
 import {MAX_BACKUP_BYTES} from './game/save-backup.js';
@@ -344,7 +343,12 @@ function notice(message, {recovery = false} = {}) {
 }
 
 function saveFailure(error, onError=notice) {
-  if (!error.recoveryBackup) return onError(error.message);
+  if (!error.recoveryBackup) {
+    if (onError !== notice) onError(error.message);
+    sfx.play('fail');
+    showToast('저장 실패',error.message,{id:'save-failure',tone:'error',duration:9000});
+    return;
+  }
   recoveryBackup = error.recoveryBackup;
   if (onError !== notice) onError(error.message);
   notice(error.message,{recovery:true});
@@ -1534,7 +1538,6 @@ ${book ? '' : `<button type="button" class="topbutton top-drawer-btn" data-act="
       <div class="top-divider top-divider-sm" aria-hidden="true"></div>
       ${!fault ? musicBoxHTML() : ''}
       <div class="top-util-group">
-        ${accounts?.configured && inPlay ? accountStatusIndicator(store?.status) : ''}
         ${settings}
         ${sfxHeaderButton()}
         ${themeButton()}
