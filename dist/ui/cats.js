@@ -18,6 +18,7 @@ import {backyardMinutes} from '../game/world-clock.js';
 // 그림 주소는 CSS 변수로 넘기므로, 스타일시트 기준이 아니라 문서 기준의 완전한 주소로 만든다.
 const SHEET_PATH = new URL('../assets/animals/',import.meta.url).href;
 const ROOM_PATH = './assets/cats/';
+const PROP_ART_VER = '?v=2';
 const BOND_PIPS = 10;
 const bondFilled = bond=>Math.floor(Math.max(0,Math.min(BOND_MAX,bond))*BOND_PIPS/BOND_MAX);
 
@@ -451,7 +452,7 @@ function decorPanel(state,species,decor) {
       const tone=!item.placed && item.ok ? ' is-primary' : '';
       return `<div class="yard-pet-prop-card${item.placed ? ' is-placed' : ''}${item.owned ? ' is-owned' : ''}">
         <div class="yard-pet-prop-top">
-          <span class="yard-pet-prop-ico"><img src="${ROOM_PATH}props/${h(item.file)}" alt="${h(item.name)}" width="${item.w}" height="${item.h}"></span>
+          <span class="yard-pet-prop-ico"><img src="${ROOM_PATH}props/${h(item.file)}${PROP_ART_VER}" alt="${h(item.name)}" width="${item.w}" height="${item.h}"></span>
           <div class="yard-pet-prop-info">
             <p class="yard-pet-prop-name"><b>${h(item.name)}</b><span class="dossier-mono">포근 +${item.cozy}</span></p>
             <p class="yard-pet-prop-desc">${h(item.desc)}</p>
@@ -716,8 +717,8 @@ function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
   const now=typeof performance!=='undefined' ? performance.now() : 0;
   const theme=decor?.theme || {wallpaper:'cream',accent:'sage'};
   const themeLayers=[
-    theme.wallpaper && theme.wallpaper!=='cream' ? `<img class="cat-nest-layer is-wall" src="${ROOM_PATH}themes/${species}-wall-${h(theme.wallpaper)}.png" alt="" width="552" height="336">` : '',
-    theme.accent && theme.accent!=='sage' ? `<img class="cat-nest-layer is-accent" src="${ROOM_PATH}themes/${species}-accent-${h(theme.accent)}.png" alt="" width="552" height="336">` : '',
+    theme.wallpaper && theme.wallpaper!=='cream' ? `<img class="cat-nest-layer is-wall" src="${ROOM_PATH}themes/${species}-wall-${h(theme.wallpaper)}.png${PROP_ART_VER}" alt="" width="552" height="336">` : '',
+    theme.accent && theme.accent!=='sage' ? `<img class="cat-nest-layer is-accent" src="${ROOM_PATH}themes/${species}-accent-${h(theme.accent)}.png${PROP_ART_VER}" alt="" width="552" height="336">` : '',
   ].join('');
   const themeHtml=`<div class="cat-nest-theme" aria-hidden="true">${themeLayers}</div>`;
   const propsHtml=`<div class="cat-nest-props">${(decor?.slots || []).map(slot=>{
@@ -726,7 +727,7 @@ function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
       const left=Math.round(slot.x-p.w/2);
       const top=Math.round(slot.wall ? slot.y-p.h/2 : slot.y-p.h);
       const z=slot.wall ? 6 : Math.max(8,Math.round(slot.y-16));
-      return `<img class="cat-nest-prop${slot.wall ? ' is-wall' : ''}" src="${ROOM_PATH}props/${h(p.file)}" alt="${h(p.name)}" width="${p.w}" height="${p.h}" style="left:${left}px;top:${top}px;width:${p.w}px;height:${p.h}px;z-index:${z}">`;
+      return `<img class="cat-nest-prop${slot.wall ? ' is-wall' : ''}" src="${ROOM_PATH}props/${h(p.file)}${PROP_ART_VER}" alt="${h(p.name)}" width="${p.w}" height="${p.h}" style="left:${left}px;top:${top}px;width:${p.w}px;height:${p.h}px;z-index:${z}">`;
     }
     if (decorMode) {
       return `<button type="button" class="cat-nest-slot-empty" data-act="cat-sub" data-id="decor" style="left:${Math.round(slot.x-13)}px;top:${Math.round(slot.y-13)}px" title="${h(slot.label)} 꾸미기">+</button>`;
