@@ -2134,32 +2134,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-pa
 }
 
 /* -----------------------------------------------------------------------------
-   35. 제작·강화 (D3-WCraft): 왼쪽 현장 제작 카드 | 오른쪽 광맥(양피지)·장비 강화
+   35. 광맥·보급 (구 제작·강화 그리드 제거 — 통합 보급 창 규칙은 파일 하단 46절에서 일괄 관리)
    ----------------------------------------------------------------------------- */
-@media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit [id$="panel-craft"]:not([hidden]) {
-    display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:14px 22px; align-items:start;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit [id$="panel-craft"]>:is(.kit-bar,.kit-craft-filters,.kit-empty:not(section *)) { grid-column:1 / -1; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit [id$="panel-craft"]>.kit-craft-section { grid-column:2; margin:0; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit [id$="panel-craft"]>.kit-craft-section:has(.kit-craft-grid) { grid-column:1; grid-row:3 / span 4; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit [id$="panel-craft"]>.kit-craft-section:only-of-type,
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit [id$="panel-craft"]:not(:has(.kit-craft-grid))>.kit-craft-section { grid-column:1 / -1; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-section .kit-section-bar { font-family:var(--d3-ui); font-size:12px; font-weight:400; color:var(--d3-t3); letter-spacing:.02em; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-section .kit-section-bar :is(b,small) { color:var(--d3-t3); font-family:var(--d3-ui); font-weight:400; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-ore-tip {
-    background:var(--d3-pp) !important; color:#4C4032 !important; border:0 !important; padding:22px !important; font-size:13.5px; line-height:1.75;
-  }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-ore-tip>b { display:block; font-family:var(--d3-disp); font-size:21px; font-weight:600; color:#241C17; margin-bottom:8px; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-section .kit-empty { border:1px dashed var(--d3-ln); background:none; color:var(--d3-t2); padding:22px 16px; text-align:center; font-size:12.5px; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-card { padding:16px !important; display:flex; flex-direction:column; gap:10px; border:1px solid var(--d3-ln) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-card:hover { border-color:var(--d3-em) !important; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-card .kit-craft-desc { font-size:12.5px; line-height:1.65; color:var(--d3-t2); margin:0; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-foot { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; border:0; padding:0; margin-top:auto; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-foot .tower-btn { height:32px; min-height:32px; padding:0 14px; }
-  html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-craft-foot .tower-btn:disabled { background:transparent !important; color:var(--d3-t3) !important; border:1px solid var(--d3-ls) !important; }
-}
 
 /* -----------------------------------------------------------------------------
    36. 뒤뜰 (D3-WYardCats·Garden·Lab): 왼쪽 디오라마와 목록 | 오른쪽 양피지 상세·뒤뜰 일·씨앗
@@ -3761,64 +3737,661 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-chip[data-tone="sub"] { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); background:none; color:var(--d3-sub); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-gate .yard-empty { margin:0; padding:12px 0; font-size:12px; line-height:1.5; color:var(--d3-t3); }
 
-/* Inventory browsing: readable names, purpose facets and bounded result pages. */
-.field-kit .kit-inventory { min-width:0; color:var(--d3-t1,var(--ink-primary)); }
-.field-kit .kit-inventory-search { margin-bottom:10px; }
-.field-kit .kit-inventory-search .kit-search-input { min-width:160px; }
-.field-kit .kit-inventory-categories { flex-wrap:wrap; gap:5px; margin:0 0 12px; }
-.field-kit .kit-inventory-categories b { margin-left:5px; font-variant-numeric:tabular-nums; }
-.field-kit .kit-inventory-filters { display:grid; grid-template-columns:1fr 1.3fr 1fr .9fr; gap:8px; }
-.field-kit .kit-inventory-select { display:flex; flex-direction:column; gap:5px; min-width:0; font-size:12px; }
-.field-kit .kit-inventory-select>span { color:var(--d3-t2,var(--ink-secondary)); }
-.field-kit .kit-inventory-select select { width:100%; min-width:0; min-height:34px; border:1px solid var(--d3-ln,var(--border-strong)); border-radius:0; padding:5px 8px; background:var(--d3-g1,var(--bg-input)); color:var(--d3-t1,var(--ink-primary)); font:inherit; }
-.field-kit .kit-inventory-select option { background:var(--d3-bg,var(--bg-input)); color:var(--d3-t1,var(--ink-primary)); }
-.field-kit .kit-inventory-results { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:12px 0 8px; font-size:12px; }
-.field-kit .kit-inventory-layout { display:flex; gap:4px; margin-left:auto; }
-.field-kit .kit-inventory-reset { padding:4px 0; border:0; background:transparent; color:var(--d3-em,var(--ink-primary)); font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.field-kit .kit-inventory-purposes { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:0 0 10px; }
-.field-kit .kit-inventory-purposes small,.field-kit .kit-inventory-note { font-size:12px; color:var(--d3-t2,var(--ink-secondary)); }
-.field-kit .kit-inventory-note { margin:0 0 10px; }
-.field-kit .kit-inventory-shelf { min-width:0; }
-html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll { max-height:min(62dvh,640px) !important; min-height:160px; overflow:auto !important; scrollbar-gutter:stable; }
-.field-kit .kit-inventory-items { display:grid; gap:0; min-width:0; }
-.field-kit .kit-inventory-row { display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; min-height:65px; padding:10px 8px; text-align:left; border:0; border-bottom:1px solid var(--d3-ln,var(--border-hair)); border-radius:0; background:transparent; color:inherit; font:inherit; cursor:pointer; }
-.field-kit .kit-inventory-row:hover { background:var(--d3-g1,var(--bg-elevated)); }
-.field-kit .kit-inventory-row[aria-pressed="true"] { background:var(--d3-g1,var(--bg-elevated)); box-shadow:inset 0 0 0 1px var(--d3-em,var(--border-strong)); }
-.field-kit .kit-inventory :is(button,select,input):focus-visible { outline:2px solid var(--d3-em,var(--ink-primary)); outline-offset:2px; }
-.field-kit .kit-inventory-art { width:32px; height:32px; object-fit:contain; image-rendering:pixelated; }
-.field-kit .kit-inventory-copy { display:flex; flex-direction:column; gap:4px; min-width:0; }
-.field-kit .kit-inventory-copy strong { font-size:13px; font-weight:600; line-height:1.5; overflow-wrap:anywhere; }
-.field-kit .kit-inventory-copy small { color:var(--d3-t2,var(--ink-secondary)); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
-.field-kit .kit-inventory-copy em { font-size:11px; line-height:1.4; font-style:normal; color:var(--d3-em,var(--ink-primary)); }
-.field-kit .kit-inventory-amount { display:flex; flex-direction:column; align-items:flex-end; gap:5px; max-width:110px; font-size:12px; font-variant-numeric:tabular-nums; }
-.field-kit .kit-inventory-amount small { font-size:11px; color:var(--d3-t2,var(--ink-secondary)); line-height:1.4; }
-.field-kit .kit-inventory-items[data-layout="grid"] { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:6px; }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-row { grid-template-columns:1fr; align-content:start; justify-items:center; border:1px solid var(--d3-ln,var(--border-hair)); text-align:center; min-height:145px; gap:7px; }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy { width:100%; }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:center; max-width:none; gap:8px; }
-.field-kit .kit-inventory-detail-note { margin:0; font-size:12px; }
-@media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-inventory .kit-bag-split { grid-template-columns:minmax(0,1fr) minmax(280px,34%) !important; }
+/* =============================================================================
+   46. 보급 창 통합 리뉴얼 (가방 · 상점 · 광맥/보급)
+       - 3열 균등 메인 탭 바 (좌측 갈피 순서: Ⅰ 가방 · Ⅱ 상점 · Ⅲ 광맥·보급)
+       - 전 탭 공통 1fr + 340px 양피지 2열 분할
+       - 가방 격자 & 상점 매대 4열 컴팩트 타일 (컨테이너 쿼리 반응형 2/3/4열)
+       - 가방 2줄 툴바 + 접이식 세부·용도 필터 트레이
+       - 보유금(금은동) 배경색·테두리 없음
+   ============================================================================= */
+
+/* 46-1. 3열 균등 메인 탭 바 & 1줄 컨텍스트 헤더 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tabs[role="tablist"] {
+  display:grid !important;
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:0 !important;
+  background:var(--d3-deep) !important;
+  border:0 !important;
+  border-bottom:1px solid var(--d3-ln) !important;
+  padding:0 !important;
+  margin:0 !important;
 }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tabs[role="tablist"]>[role="tab"] {
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:7px !important;
+  width:100% !important;
+  height:40px !important;
+  min-height:40px !important;
+  padding:0 10px !important;
+  margin:0 !important;
+  border:0 !important;
+  border-bottom:2px solid transparent !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  color:var(--d3-t2) !important;
+  font-family:var(--d3-ui) !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  box-shadow:none !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tabs[role="tablist"]>[role="tab"]+[role="tab"] {
+  border-inline-start:1px solid var(--d3-ls) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tabs[role="tablist"]>[role="tab"]:hover {
+  color:var(--d3-t1) !important;
+  background:rgba(var(--d3-t1-rgb),.04) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tabs[role="tablist"]>[role="tab"][aria-selected="true"] {
+  color:var(--d3-t1) !important;
+  background:var(--d3-g2) !important;
+  border-bottom-color:var(--d3-em) !important;
+  font-weight:700 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tab-num {
+  font-family:var(--d3-disp);
+  font-size:12px;
+  color:var(--d3-t3);
+  opacity:.8;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tabs [aria-selected="true"] .kit-tab-num {
+  color:var(--d3-em-hi);
+  opacity:1;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tab-count {
+  padding:1px 6px !important;
+  border:1px solid var(--d3-ls) !important;
+  border-radius:0 !important;
+  background:var(--d3-g1) !important;
+  color:var(--d3-t2) !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  line-height:1.3 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-tab-count.is-ready {
+  border-color:rgba(143,208,154,.5) !important;
+  background:rgba(143,208,154,.14) !important;
+  color:#8FD09A !important;
+}
+
+/* 1줄 압축 컨텍스트 바 + 배경색/테두리 없는 보유금 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-page {
+  padding:12px 0 4px !important;
+  gap:10px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bar {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  flex-wrap:wrap !important;
+  gap:6px 14px !important;
+  padding:6px 0 10px !important;
+  margin:0 !important;
+  border:0 !important;
+  border-bottom:1px solid var(--d3-ls) !important;
+  background:transparent !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bar-copy {
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:wrap !important;
+  align-items:baseline !important;
+  gap:4px 10px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bar h3 {
+  font-family:var(--d3-disp) !important;
+  font-size:16px !important;
+  font-weight:600 !important;
+  margin:0 !important;
+  color:var(--d3-t1) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bar-sub {
+  font-size:12px !important;
+  color:var(--d3-t3) !important;
+}
+/* 보유금(금은동): 배경색·테두리 없음 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bar-wallet {
+  background:transparent !important;
+  border:0 !important;
+  padding:0 !important;
+  box-shadow:none !important;
+}
+
+/* 공통 세그먼트 스위치 (목록/격자, 구매/되팔기, 수리/분해) */
+.field-kit .kit-seg-group {
+  display:inline-flex;
+  align-items:stretch;
+  border:1px solid var(--d3-ln,var(--border-strong));
+  background:var(--d3-deep,var(--bg-input));
+  flex:none;
+}
+.field-kit .kit-seg-btn {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  min-height:30px;
+  padding:0 11px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--d3-t2,var(--ink-secondary));
+  font:600 12px/1 var(--d3-ui,var(--field-type));
+  white-space:nowrap;
+  cursor:pointer;
+}
+.field-kit .kit-seg-btn+.kit-seg-btn { border-inline-start:1px solid var(--d3-ls,var(--border-hair)); }
+.field-kit .kit-seg-btn:hover { color:var(--d3-t1,var(--ink-primary)); background:rgba(255,255,255,.04); }
+.field-kit .kit-seg-btn:is([aria-pressed="true"],[aria-selected="true"]) {
+  background:var(--d3-pp,var(--bg-elevated));
+  color:var(--d3-pp-ink,var(--ink-primary));
+  font-weight:700;
+}
+.field-kit .kit-seg-btn b { font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; }
+
+/* 46-2. 가방 2줄 툴바 + 접이식 세부·용도 필터 트레이 */
+.field-kit .kit-inventory { display:flex; flex-direction:column; gap:10px; min-width:0; color:var(--d3-t1,var(--ink-primary)); }
+.field-kit .kit-inventory-top {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--d3-ls,var(--border-hair));
+}
+.field-kit .kit-inventory-categories { display:flex; flex-wrap:wrap; gap:5px; margin:0; flex:1 1 auto; }
+.field-kit .kit-inventory-categories b { margin-left:4px; font-variant-numeric:tabular-nums; }
+.field-kit .kit-inventory-search {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin:0;
+}
+.field-kit .kit-inventory-search .kit-search-input { flex:1 1 180px; min-width:150px; min-height:32px; }
+.field-kit .kit-inventory-tools { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.field-kit .kit-inventory-sort-group { display:inline-flex; align-items:stretch; }
+.field-kit .kit-inventory-sort-select {
+  min-height:30px;
+  padding:0 8px;
+  border:1px solid var(--d3-ln,var(--border-strong));
+  border-radius:0;
+  background:var(--d3-deep,var(--bg-input));
+  color:var(--d3-t1,var(--ink-primary));
+  font:500 12px/1.2 var(--d3-ui,var(--field-type));
+  cursor:pointer;
+}
+.field-kit .kit-inventory-sort-select option { background:var(--d3-g0,#1B1512); color:var(--d3-t1,#EFE6D6); }
+.field-kit .kit-inventory-dir-btn {
+  min-height:30px;
+  padding:0 9px;
+  border:1px solid var(--d3-ln,var(--border-strong));
+  border-inline-start:0;
+  border-radius:0;
+  background:var(--d3-deep,var(--bg-input));
+  color:var(--d3-t2,var(--ink-secondary));
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.field-kit .kit-inventory-dir-btn:hover { color:var(--d3-t1,var(--ink-primary)); border-color:var(--d3-em,var(--kit-act-bd)); }
+.field-kit .kit-filter-badge {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:16px;
+  height:16px;
+  padding:0 4px;
+  font-style:normal;
+  font-size:10.5px;
+  font-weight:800;
+  background:var(--d3-em,var(--kit-act-bg));
+  color:var(--d3-on-em,#1B1512);
+}
+.field-kit .kit-filter-caret { font-size:10px; opacity:.8; }
+
+.field-kit .kit-inventory-tray {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:10px 12px;
+  border:1px solid var(--d3-ln,var(--border-strong));
+  background:var(--d3-g1,var(--bg-elevated));
+}
+.field-kit .kit-tray-row { display:flex; align-items:flex-start; gap:10px; }
+.field-kit .kit-tray-label {
+  flex:none;
+  width:56px;
+  padding-top:5px;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--d3-t3,var(--ink-muted));
+}
+.field-kit .kit-tray-chips { display:flex; flex-wrap:wrap; gap:5px; flex:1 1 auto; }
+.field-kit .kit-tray-chips .kit-cat-chip { min-height:26px; padding:2px 8px; font-size:11.5px; }
+
+.field-kit .kit-inventory-results {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:0;
+  font-size:12px;
+}
+.field-kit .kit-inventory-results-left { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.field-kit .kit-inventory-count { color:var(--d3-t2,var(--ink-secondary)); font-variant-numeric:tabular-nums; }
+.field-kit .kit-active-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:2px 7px;
+  border:1px solid var(--d3-em,var(--kit-act-bd));
+  background:var(--d3-em-soft,var(--kit-act-soft));
+  color:var(--d3-em-hi,var(--ink-primary));
+  font:600 11.5px/1.3 var(--d3-ui,var(--field-type));
+  cursor:pointer;
+}
+.field-kit .kit-inventory-reset {
+  padding:2px 0;
+  border:0;
+  background:transparent;
+  color:var(--d3-em-hi,var(--ink-primary));
+  font:600 12px/1.3 var(--d3-ui,var(--field-type));
+  text-decoration:underline;
+  text-underline-offset:3px;
+  cursor:pointer;
+}
+.field-kit .kit-inventory-note { margin:0; font-size:12px; color:var(--d3-t3,var(--ink-muted)); }
+.field-kit .kit-inventory :is(button,select,input):focus-visible { outline:2px solid var(--d3-em,var(--ink-primary)); outline-offset:1px; }
+
+/* 46-3. 가방 목록 & 4열 컴팩트 격자 (컨테이너 쿼리 반응형) */
+.field-kit .kit-inventory-shelf { min-width:0; container-type:inline-size; }
+html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll {
+  max-height:min(56dvh,520px) !important;
+  min-height:180px;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  scrollbar-gutter:stable;
+  overflow-anchor:none;
+  scroll-behavior:auto;
+  padding-inline-end:2px;
+}
+.field-kit .kit-inventory-items { display:grid; gap:6px; min-width:0; }
+.field-kit .kit-inventory-row {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:58px;
+  padding:8px 10px;
+  text-align:left;
+  border:1px solid var(--d3-ls,var(--border-hair));
+  border-radius:0;
+  background:rgba(var(--d3-deep-rgb,18,14,11),.6);
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+  transition:border-color 110ms ease, background-color 110ms ease;
+}
+.field-kit .kit-inventory-row:hover { border-color:var(--d3-ln,var(--border-strong)); background:var(--d3-g1,var(--bg-elevated)); }
+.field-kit .kit-inventory-row[aria-pressed="true"] {
+  border-color:var(--d3-em,var(--kit-act-bd)) !important;
+  background:rgba(var(--d3-em-rgb,255,110,32),.09) !important;
+  box-shadow:inset 0 0 0 1px var(--d3-em,var(--kit-act-bd)) !important;
+}
+.field-kit .kit-inventory-head { display:contents; }
+.field-kit .kit-inventory-ico {
+  width:40px;
+  height:40px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  background:var(--d3-g1,var(--bg-elevated));
+  border:1px solid var(--d3-ls,var(--border-hair));
+}
+.field-kit .kit-inventory-art { width:32px; height:32px; object-fit:contain; image-rendering:pixelated; display:block; }
+.field-kit .kit-inventory-badges { display:none; }
+.field-kit .kit-inventory-inline-badges { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; }
+.field-kit .kit-inv-badge {
+  display:inline-flex;
+  align-items:center;
+  padding:1px 5px;
+  font-size:10px;
+  font-weight:700;
+  line-height:1.3;
+  white-space:nowrap;
+  border:1px solid var(--d3-ln,var(--border-strong));
+  color:var(--d3-t1,var(--ink-primary));
+}
+.field-kit .kit-inv-badge.is-eq { background:var(--d3-em,var(--kit-act-bg)); border-color:var(--d3-em,var(--kit-act-bg)); color:var(--d3-on-em,#1B1512); }
+.field-kit .kit-inv-badge em { font-style:normal; }
+.field-kit .kit-inv-badge.is-tier { border-color:rgba(var(--d3-sub-rgb,233,185,138),.5); color:var(--d3-sub,var(--kit-gold)); }
+.field-kit .kit-inv-badge.is-enh { border-color:var(--d3-ln,var(--border-strong)); color:var(--d3-em-hi,var(--ink-primary)); }
+.field-kit .kit-inv-badge.is-ready { border-color:rgba(143,208,154,.5); color:#8FD09A; background:rgba(143,208,154,.12); }
+.field-kit .kit-inventory-copy { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.field-kit .kit-inventory-title { display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; min-width:0; }
+.field-kit .kit-inventory-copy strong { font-size:13px; font-weight:600; line-height:1.35; color:var(--d3-t1,var(--ink-primary)); overflow-wrap:anywhere; }
+.field-kit .kit-inventory-copy small { color:var(--d3-t3,var(--ink-muted)); font-size:11.5px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.field-kit .kit-inventory-amount { display:flex; flex-direction:column-reverse; align-items:flex-end; gap:3px; flex:none; font-size:12px; font-variant-numeric:tabular-nums; }
+.field-kit .kit-inventory-amount b { color:var(--d3-t1,var(--ink-primary)); font-weight:700; }
+.field-kit .kit-inventory-amount small { font-size:11px; color:var(--d3-t3,var(--ink-muted)); line-height:1.3; }
+
+/* 가방 4열 컴팩트 격자 */
+.field-kit .kit-inventory-items[data-layout="grid"] {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+}
+@container (min-width:420px) {
+  .field-kit .kit-inventory-items[data-layout="grid"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@container (min-width:560px) {
+  .field-kit .kit-inventory-items[data-layout="grid"] { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-row {
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  align-items:stretch;
+  gap:8px;
+  min-height:118px;
+  padding:10px;
+  text-align:left;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-head {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:6px;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-ico { width:38px; height:38px; }
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-badges { display:flex; flex-direction:column; align-items:flex-end; gap:3px; min-width:0; }
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-inline-badges { display:none; }
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-title { display:block; }
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy strong {
+  display:block;
+  font-size:12.5px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount {
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:4px;
+  padding-top:6px;
+  border-top:1px solid var(--d3-ls,var(--border-hair));
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-amount small {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  min-width:0;
+}
+.field-kit .kit-inventory-detail-note { margin:0; font-size:12px; color:#4C4032; }
+
+/* 46-4. 대장간 서브 스위치 & 광맥·보급 2열 구조 */
+.field-kit .kit-smith-toolbar {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 12px;
+}
+.field-kit .kit-smith-hint { font-size:12px; color:var(--d3-t3,var(--ink-muted)); }
+.field-kit .kit-smith-panel[hidden] { display:none !important; }
+.field-kit .kit-ore-tip-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+.field-kit .kit-ore-guide {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid var(--d3-ls,var(--border-hair));
+}
+.field-kit .kit-ore-guide>div {
+  padding:6px 8px;
+  border:1px solid var(--d3-ls,var(--border-hair));
+  background:var(--d3-g1,var(--bg-elevated));
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.field-kit .kit-ore-guide small { font-size:11px; color:var(--d3-t3,var(--ink-muted)); }
+.field-kit .kit-ore-guide strong { font-size:12px; font-weight:600; color:var(--d3-t1,var(--ink-primary)); }
+.field-kit .kit-supply-split { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.field-kit .kit-supply-main { min-width:0; }
+.field-kit .kit-supply-summary { display:flex; flex-direction:column; gap:12px; min-width:0; }
+.field-kit .kit-summary-head small { display:block; font-size:11px; letter-spacing:.06em; color:var(--d3-t3,var(--ink-muted)); }
+.field-kit .kit-summary-head h4 { font-family:var(--d3-disp,var(--field-type)); font-size:19px; font-weight:600; margin:2px 0 0; }
+.field-kit .kit-summary-kv { display:flex; flex-direction:column; gap:6px; margin:0; padding:10px 12px; border:1px solid var(--border-hair); background:var(--bg-elevated); }
+.field-kit .kit-summary-kv>div { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; }
+.field-kit .kit-summary-kv>div+div { padding-top:6px; border-top:1px solid var(--border-hair); }
+.field-kit .kit-summary-kv dt { margin:0; }
+.field-kit .kit-summary-kv dd { margin:0; font-weight:700; }
+.field-kit .kit-supply-ores { display:flex; flex-direction:column; gap:5px; font-size:12px; }
+.field-kit .kit-supply-ores h5 { margin:0 0 2px; font-size:12px; font-weight:700; }
+.field-kit .kit-supply-ore-row { display:flex; align-items:center; justify-content:space-between; padding:4px 0; border-bottom:1px solid var(--border-hair); }
+.field-kit .kit-supply-ore-empty { margin:0; font-size:12px; opacity:.75; }
+.field-kit .kit-supply-links { margin-top:auto; padding-top:10px; border-top:1px solid var(--border-hair); display:flex; flex-direction:column; gap:7px; font-size:12px; }
+.field-kit .kit-supply-links p { margin:0; line-height:1.5; }
+.field-kit .kit-supply-links .tower-btn { width:100%; margin:0; }
+
+/* 46-5. D-3 전 탭 공통 1fr + 340px 양피지 2열 분할 & 4열 상점 매대 */
+@media (min-width:961px) {
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-inventory .kit-bag-split,.kit-shop-split,.kit-blacksmith-split,.kit-supply-split) {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) 340px !important;
+    gap:18px !important;
+    align-items:start !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
+    display:grid !important;
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    gap:8px !important;
+    max-height:min(56dvh,520px) !important;
+    overflow-y:auto !important;
+    align-content:start !important;
+    padding-inline-end:2px !important;
+  }
+  @container (min-width:740px) {
+    html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
+      grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    }
+  }
+  @container (min-width:860px) {
+    html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-shelf {
+      grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    }
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile {
+    padding:10px !important;
+    min-height:116px !important;
+    gap:8px !important;
+    background:rgba(var(--d3-deep-rgb),.6) !important;
+    border:1px solid var(--d3-ls) !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile:hover {
+    border-color:var(--d3-ln) !important;
+    background:var(--d3-g1) !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile.is-selected {
+    border-color:var(--d3-em) !important;
+    background:rgba(var(--d3-em-rgb),.09) !important;
+    box-shadow:inset 0 0 0 1px var(--d3-em) !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-ico {
+    width:38px !important;
+    height:38px !important;
+    border:1px solid var(--d3-ls) !important;
+    background:var(--d3-g1) !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-name {
+    font-size:12.5px !important;
+    line-height:1.3 !important;
+  }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-bottom {
+    padding-top:6px !important;
+    border-top:1px solid var(--d3-ls) !important;
+  }
+}
+
+/* 46-6. D-3 통일 양피지 상세/요약 카드 (가방 · 상점 · 대장간 · 광맥/보급 100% 동일 규격) */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector:not(.is-empty),.kit-blacksmith-head,.kit-supply-summary) {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:12px !important;
+  padding:20px !important;
+  margin:0 !important;
+  min-height:360px;
+  background:var(--d3-pp) !important;
+  color:#241C17 !important;
+  border:1px solid var(--d3-pp-ln) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  --ink-primary:#241C17;
+  --ink-secondary:#4C4032;
+  --ink-muted:#6B5E4C;
+  --border-strong:#9E8F77;
+  --border-hair:#CBBFA6;
+  --bg-input:transparent;
+  --bg-elevated:#E2D7BE;
+  --bg-panel:var(--d3-pp);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector:not(.is-empty),.kit-blacksmith-head,.kit-supply-summary) :is(h3,h4,h5,strong,b) {
+  color:#241C17 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector:not(.is-empty),.kit-blacksmith-head,.kit-supply-summary) :is(.kit-dock-ico,.kit-inspector-ico) {
+  width:56px !important;
+  height:56px !important;
+  background:#E2D7BE !important;
+  border:1px solid #9E8F77 !important;
+  display:grid;
+  place-items:center;
+  flex:none;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector:not(.is-empty)) :is(.kit-dock-ico,.kit-inspector-ico) img {
+  width:32px !important;
+  height:32px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock .kit-dock-head,.kit-shop-inspector .kit-inspector-head) {
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  gap:12px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock .kit-dock-title h4,.kit-shop-inspector .kit-inspector-title h4,.kit-summary-head h4) {
+  font-family:var(--d3-disp) !important;
+  font-size:19px !important;
+  font-weight:600 !important;
+  line-height:1.3 !important;
+  color:#241C17 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-action-group {
+  margin-top:auto !important;
+  gap:0 !important;
+  padding-top:10px !important;
+  border-top:1px solid #CBBFA6 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock :is(.kit-settle,.bag-equipment,.bag-enhance-row,.bag-heal,.bag-gift,.bag-resale) {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  flex-wrap:wrap !important;
+  gap:6px 10px !important;
+  margin:0 !important;
+  padding:8px 0 !important;
+  background:transparent !important;
+  border:0 !important;
+  border-top:1px solid #CBBFA6 !important;
+  font-size:12px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-action-group>:first-child {
+  border-top:0 !important;
+  padding-top:2px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .bag-heal-label b { color:#2C6A36 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .bag-gift-label.is-special,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-bag-dock .kit-gift-kind { color:#9E3450 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-summary-kv dd.is-ok { color:#2C6A36 !important; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-summary-kv dd.is-warn,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-summary-kv dd.is-em { color:#C2500F !important; }
+
+/* 양피지 위 버튼 위계 통일: 주 행동(주황 솔리드) / 보조 행동(투명 양피지 테두리) */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector,.kit-blacksmith-head,.kit-supply-summary) .tower-btn:not(.secondary):enabled,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .equipment-button[data-command="equip"]:enabled {
+  background:var(--d3-em) !important;
+  border:1px solid var(--d3-em) !important;
+  color:var(--d3-on-em) !important;
+  font-weight:700 !important;
+  clip-path:none !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector,.kit-blacksmith-head,.kit-supply-summary) .tower-btn:not(.secondary):enabled:hover,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .equipment-button[data-command="equip"]:enabled:hover {
+  background:var(--d3-em-hi) !important;
+  border-color:var(--d3-em-hi) !important;
+  color:var(--d3-on-em) !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector,.kit-blacksmith-head,.kit-supply-summary) .tower-btn.secondary,
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit .kit-bag-dock .equipment-button:not([data-command="equip"]) {
+  background:transparent !important;
+  border:1px solid #9E8F77 !important;
+  color:#241C17 !important;
+  font-weight:600 !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector,.kit-blacksmith-head,.kit-supply-summary) :is(.tower-btn,.equipment-button):disabled {
+  background:rgba(36,28,23,.06) !important;
+  border:1px solid #CBBFA6 !important;
+  color:#8E7F68 !important;
+  opacity:1 !important;
+}
+
+/* 대장간 & 광맥/길드 카드 D-3 다크 표면 통일 */
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-blacksmith-row,.kit-ore-banner,.kit-ore-tip,.kit-facility-banner) {
+  background:rgba(var(--d3-deep-rgb),.6) !important;
+  border:1px solid var(--d3-ls) !important;
+  color:var(--d3-t1) !important;
+  padding:14px 16px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-ore-tip>p {
+  margin:0;
+  font-size:12.5px;
+  line-height:1.55;
+  color:var(--d3-t2);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-ore-tip-head>b {
+  font-family:var(--d3-disp);
+  font-size:16px;
+  font-weight:600;
+  color:var(--d3-t1);
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-blacksmith-bulk {
+  margin-top:auto !important;
+  padding:10px 0 0 !important;
+  border:0 !important;
+  border-top:1px solid #CBBFA6 !important;
+  background:transparent !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:8px !important;
+}
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-blacksmith-bulk .tower-btn { width:100%; }
+
+/* 46-7. 좁은 창/모바일 대응 */
 @media (max-width:960px) {
-  .field-kit .kit-inventory-filters { grid-template-columns:1fr 1fr; }
   .field-kit .kit-inventory .kit-bag-split { grid-template-columns:minmax(0,1fr); }
   html[data-skin="field"] .field-kit .kit-inventory .kit-bag-grid-scroll { max-height:43dvh !important; }
-  .field-kit .kit-inventory-row { gap:8px; padding:9px 6px; }
-  .field-kit .kit-inventory-amount { max-width:85px; }
+  .field-kit .kit-tray-row { flex-direction:column; gap:5px; }
+  .field-kit .kit-tray-label { width:auto; padding-top:0; }
+  .field-kit .kit-ore-guide { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit :is(.kit-bag-dock,.kit-shop-inspector:not(.is-empty),.kit-blacksmith-head,.kit-supply-summary) {
+    min-height:0;
+  }
 }
-
-.field-kit .kit-inventory-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px; }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-title { justify-content:center; }
-
-@media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-inventory .kit-bag-grid-scroll { max-height:clamp(160px,calc(72dvh - 460px),440px) !important; overflow:auto !important; }
-}
-@media (max-width:960px) {
-  html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-inventory .kit-bag-grid-scroll { max-height:min(38dvh,320px) !important; overflow:auto !important; }
-}
-
-.field-kit .kit-inventory .kit-bag-grid-scroll { overflow-anchor:none; scroll-behavior:auto; }
-
-html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-bar[data-section="bag"] { padding:10px 0; }
-html[data-skin="field"][data-visual-theme="d3"] .field-kit .kit-bar[data-section="bag"] h3 { margin:0; }

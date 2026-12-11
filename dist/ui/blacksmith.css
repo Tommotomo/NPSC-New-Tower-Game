@@ -5,6 +5,18 @@
   gap: 10px;
   min-width: 0;
 }
+.field-kit .kit-blacksmith-split {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  min-width: 0;
+}
+.field-kit .kit-blacksmith-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
 .field-kit .kit-blacksmith-head {
   display: flex;
   align-items: center;

@@ -64,15 +64,25 @@ export function blacksmithPane(smith, revision) {
       </section>`
     : '';
   return `<section class="kit-blacksmith" aria-label="장비 수리">
-    <header class="kit-blacksmith-head">
-      <div class="kit-blacksmith-rate">
-        <span>마모 1단계당</span>${renderMoney(rate)}<span>· <b>재료 없이 한 번에 완전 수리</b></span>
+    <div class="kit-blacksmith-split">
+      <div class="kit-blacksmith-main">
+        ${offers.length
+          ? groupHTML('수리 필요한 장비', worn, '마모 심한 순') + groupHTML('상태 양호', healthy)
+          : '<p class="kit-blacksmith-empty">수리할 장비가 가방에 없어. 무기·방어구·장신구를 얻으면 이곳에서 상태를 확인할 수 있어.</p>'}
       </div>
-      <span class="kit-blacksmith-note">${h(smith.description || '강화와 장비 효과는 그대로 유지돼.')}</span>
-      ${repairAllBar}
-    </header>
-    ${offers.length
-      ? groupHTML('수리 필요한 장비', worn, '마모 심한 순') + groupHTML('상태 양호', healthy)
-      : '<p class="kit-blacksmith-empty">수리할 장비가 가방에 없어. 무기·방어구·장신구를 얻으면 이곳에서 상태를 확인할 수 있어.</p>'}
+      <header class="kit-blacksmith-head">
+        <div class="kit-summary-head d3-only"><small class="dossier-mono">BLACKSMITH</small><h4>장비 정비 요약</h4></div>
+        <dl class="kit-summary-kv d3-only">
+          <div><dt>수리 필요</dt><dd class="${worn.length ? 'is-warn' : 'is-ok'}">${worn.length}종</dd></div>
+          <div><dt>상태 양호</dt><dd class="is-ok">${healthy.length}종</dd></div>
+          <div><dt>예상 총 수리비</dt><dd>${worn.length ? renderMoney(repairAllCost) : '불필요'}</dd></div>
+        </dl>
+        <div class="kit-blacksmith-rate">
+          <span>마모 1단계당</span>${renderMoney(rate)}<span>· <b>재료 없이 한 번에 완전 수리</b></span>
+        </div>
+        <span class="kit-blacksmith-note">${h(smith.description || '강화와 장비 효과는 그대로 유지돼.')}</span>
+        ${repairAllBar}
+      </header>
+    </div>
   </section>`;
 }

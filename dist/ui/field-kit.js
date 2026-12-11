@@ -18,9 +18,11 @@ import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.j
 
 // 종루 소식은 장면 팝업 「소식」으로 옮겼다(EXPLORE-NEWS-PLAN.md 결정 6).
 const tabs = [['quests','의뢰'], ['shop','상점'], ['bag','가방'], ['craft','광맥·보급']];
-// 리뉴얼: 의뢰는 수첩, 제작·강화는 연구실에서 담당한다. 보급 창에는 상점·가방·광맥과 길드 보급이 남는다.
+// 리뉴얼: 의뢰는 수첩, 제작·강화는 연구실에서 담당한다. 좌측 갈피 순서(가방 · 상점 · 광맥·보급)와 맞춘다.
+const renewalTabs = [['bag','가방'], ['shop','상점'], ['craft','광맥·보급']];
+const TAB_NUMS = {bag:'Ⅰ', shop:'Ⅱ', craft:'Ⅲ'};
 const renewal = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
-const shownTabs = () => renewal() ? tabs.filter(([key]) => key !== 'quests') : tabs;
+const shownTabs = () => renewal() ? renewalTabs : tabs;
 const statusNames = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료'};
 const commandNames = {accept:'의뢰 수락', claim:'완료 처리 · 보상 받기', cancel:'의뢰 중단', buy:'1개 구매', use:'사용',
   sell:'1개 되팔기', 'town-buy':'1개 구매', 'town-sell':'1개 되팔기', 'repair-gear':'수리하기', 'repair-all-gear':'손상 장비 일괄 수리',
@@ -615,13 +617,28 @@ function dotomStock(model, selectedShopItem, {search = '', sort = 'default'} = {
     `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf">${tiles}${page.controls}</div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매'})}</div>`;
 }
 
-function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default', dismantlePick = null} = {}) {
+function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default', dismantlePick = null, smithMode = 'repair'} = {}) {
   const selling = mode === 'sell';
   const toolbar = `<div class="kit-shop-toolbar">
     ${townStoreTabs(model,shop.id)}
     ${shop.service === 'repair' ? '' : tradeModeSwitch(mode, model.sellOffers, '물건 구매')}
   </div>`;
-  if (shop.service === 'repair') return toolbar + blacksmithPane(shop,model.revision) + (model.dismantle ? dismantlePane(model,dismantlePick) : '');
+  if (shop.service === 'repair') {
+    if (!model.dismantle) return toolbar + blacksmithPane(shop, model.revision);
+    const wornCount = (shop.offers || []).filter(item => Math.floor(Number(item.wear) || 0) > 0).length;
+    const readyCount = model.dismantle.ready.length;
+    const activeSmith = smithMode === 'dismantle' ? 'dismantle' : 'repair';
+    const smithSwitch = `<div class="kit-smith-toolbar">
+      <div class="kit-seg-group kit-smith-modes" role="tablist" aria-label="대장간 기능">
+        <button type="button" role="tab" class="kit-seg-btn" data-act="kit-smith-mode" data-id="repair" aria-selected="${activeSmith === 'repair'}"><span>장비 수리</span><b class="dossier-mono">${wornCount}</b></button>
+        <button type="button" role="tab" class="kit-seg-btn" data-act="kit-smith-mode" data-id="dismantle" aria-selected="${activeSmith === 'dismantle'}"><span>층 보상 분해</span><b class="dossier-mono">${readyCount}</b></button>
+      </div>
+      <span class="kit-smith-hint">${activeSmith === 'repair' ? '강화와 장비 효과를 유지한 채 한 번에 완전 수리' : '지난 구역의 층 보상을 지역 재료로 수수료 없이 분해'}</span>
+    </div>`;
+    return toolbar + smithSwitch +
+      `<div class="kit-smith-panel" data-smith-panel="repair" role="tabpanel"${activeSmith !== 'repair' ? ' hidden' : ''}>${blacksmithPane(shop, model.revision)}</div>` +
+      `<div class="kit-smith-panel" data-smith-panel="dismantle" role="tabpanel"${activeSmith !== 'dismantle' ? ' hidden' : ''}>${dismantlePane(model, dismantlePick)}</div>`;
+  }
   if (selling) {
     return toolbar + sellGoodsPane(model, {shop, selectedCategory, selectedShopItem, search, sort});
   }
@@ -750,7 +767,7 @@ function bagDetailDock(model, item) {
     supplyChoiceControls(item,model),
     bagCompanionHealControl(item,model),
     bagEquipmentControl(item,model),
-    item.wearSlot && item.wearSlot!=='stone' ? actionButton('연구실에서 강화','lab-enhance','','equipment-button',`data-id="${h(item.id)}"`) : '',
+    item.wearSlot && item.wearSlot!=='stone' ? `<div class="bag-enhance-row"><span>장비 강화 · 뒤뜰 연구실</span>${actionButton('연구실에서 강화','lab-enhance','','equipment-button',`data-id="${h(item.id)}"`)}</div>` : '',
     bagGiftControl(item,model),
     bagResaleControl(item,model),
     itemChoiceControls(item,model.revision),
@@ -893,7 +910,7 @@ function dismantlePane(model, picked) {
 }
 
 function supplyPane(model) {
-  const vein=model.oreVein,facilities=model.guildFacilities || [],supply=model.guildSupply,section='utility';
+  const vein=model.oreVein,facilities=model.guildFacilities || [],supply=model.guildSupply;
   const oreSubText = vein?.secondary
     ? (vein.secondaryReason
       ? `${vein.secondary.name} 추가 확정 (${vein.secondaryReason}) · 하루 층당 1회`
@@ -922,7 +939,16 @@ function supplyPane(model) {
           </div>
         </footer>
       </article>`
-    : `<div class="kit-ore-tip"><b>광맥 채굴<span class="d3-hide"> ·</span></b> 탑 1층 이상 던전에 진입하면 이곳에서 층별 광석(구리·청철·은·성운석)을 채굴해 장비 강화에 쓸 수 있어.</div>`;
+    : `<article class="kit-ore-tip" aria-label="광맥 채굴 안내">
+        <div class="kit-ore-tip-head"><b>광맥 채굴<span class="d3-hide"> ·</span></b><span class="kit-status d3-only">마을 대기</span></div>
+        <p>탑 1층 이상 던전에 진입하면 이곳에서 층별 광석(구리·청철·은·성운석)을 채굴해 장비 강화에 쓸 수 있어.</p>
+        <div class="kit-ore-guide d3-only">
+          <div><small class="dossier-mono">1~3층</small><strong>구리 원석</strong></div>
+          <div><small class="dossier-mono">4~6층</small><strong>청철 원석</strong></div>
+          <div><small class="dossier-mono">7~9층</small><strong>은 원석</strong></div>
+          <div><small class="dossier-mono">10층+</small><strong>성운석</strong></div>
+        </div>
+      </article>`;
 
   const facilityBanner = (facilities.length || supply)
     ? `<article class="kit-facility-banner" aria-label="개설된 길드 시설">
@@ -950,15 +976,39 @@ function supplyPane(model) {
       </article>`
     : '';
 
-  const utilityBlock = (section === 'all' || section === 'utility')
-    ? `<section class="kit-craft-section" aria-label="광맥 및 길드 보급">
-        <h3 class="kit-section-bar"><span>광맥 · 길드 보급</span><span class="kit-section-line" aria-hidden="true"></span>${vein ? `<small class="dossier-mono">등반 ${h(vein.day)}일차</small>` : ''}</h3>
-        ${oreBanner}${facilityBanner}
-      </section>`
-    : '';
+  const ores = (model.bag || []).filter(item => /원석|주괴|성운석|광석|광물/u.test((item.name || '') + ' ' + (item.subcategory || ''))).slice(0, 4);
+  const oreStockHTML = ores.length
+    ? ores.map(ore => `<div class="kit-supply-ore-row"><span>${h(ore.name)}</span><b class="dossier-mono">${h(ore.quantity)}개</b></div>`).join('')
+    : '<p class="kit-supply-ore-empty">보유한 강화용 광석이 아직 없어.</p>';
+  const oreStatusText = vein ? (vein.alreadyMined ? '✓ 완료' : '● 채굴 가능') : '던전 진입 필요';
+  const oreStatusCls = vein ? (vein.alreadyMined ? 'is-ok' : 'is-em') : '';
+  const supplyStatusText = supply ? (supply.claimed ? '✓ 수령 완료' : '● 수령 가능') : '지원 시설 미개설';
+  const supplyStatusCls = supply ? (supply.claimed ? 'is-ok' : 'is-em') : '';
 
+  const summaryAside = `<aside class="kit-supply-summary" aria-label="오늘의 보급 현황">
+    <div class="kit-summary-head"><small class="dossier-mono">DAILY SUPPLY BRIEF</small><h4>오늘의 보급 현황</h4></div>
+    <dl class="kit-summary-kv">
+      <div><dt>현장 광맥 채굴</dt><dd class="${oreStatusCls}">${oreStatusText}</dd></div>
+      <div><dt>길드 일일 보급</dt><dd class="${supplyStatusCls}">${supplyStatusText}</dd></div>
+    </dl>
+    <div class="kit-supply-ores">
+      <h5>보유 강화 · 제작 광석</h5>
+      ${oreStockHTML}
+    </div>
+    <div class="kit-supply-links">
+      <p>제작과 장비 강화는 연구실 작업대에서 할 수 있어.</p>
+      ${actionButton('연구실 열기','lab-open','','tower-btn kit-action')}
+      ${model.blacksmith ? actionButton('대장간 바로가기 (수리 · 분해)','kit-jump-blacksmith','','tower-btn secondary kit-action') : ''}
+    </div>
+  </aside>`;
 
-  return utilityBlock+'<div class="kit-shop-route"><p>제작과 장비 강화는 연구실 작업대에서 할 수 있어.</p>'+actionButton('연구실 열기','lab-open','','tower-btn secondary')+'</div>';
+  return `<div class="kit-supply-split">
+    <section class="kit-craft-section kit-supply-main" aria-label="광맥 및 길드 보급">
+      <h3 class="kit-section-bar"><span>광맥 · 길드 보급</span><span class="kit-section-line" aria-hidden="true"></span>${vein ? `<small class="dossier-mono">등반 ${h(vein.day)}일차</small>` : ''}</h3>
+      ${oreBanner}${facilityBanner}
+    </section>
+    ${summaryAside}
+  </div>`;
 }
 
 function kitTabsNav(id, current, model, state) {
@@ -977,19 +1027,20 @@ function kitTabsNav(id, current, model, state) {
   const buttons = shownTabs().map(([key, text]) => {
     const active = key === current;
     const badge = badges[key];
+    const num = TAB_NUMS[key] ? `<span class="kit-tab-num d3-only" aria-hidden="true">${TAB_NUMS[key]}</span>` : '';
     return renderButton({
       action: 'field-tab',
       attrs: `role="tab" id="${prefix}-tab-${h(key)}" aria-controls="${prefix}-panel-${h(key)}" aria-selected="${active}" tabindex="${active ? 0 : -1}" data-id="${h(key)}"`,
-      contentHTML: `<span>${h(text)}</span>${badge ? `<span class="kit-tab-count dossier-mono${badge.ready ? ' is-ready' : ''}">${h(badge.text)}</span>` : ''}`,
+      contentHTML: `${num}<span>${h(text)}</span>${badge ? `<span class="kit-tab-count dossier-mono${badge.ready ? ' is-ready' : ''}">${h(badge.text)}</span>` : ''}`,
     });
   }).join('');
   return `<div class="scene-tabs kit-tabs" role="tablist" aria-label="현장 수첩">${buttons}</div>`;
 }
 
-export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null, inventory = {}} = {}) {
+export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null, smithMode = 'repair', inventory = {}} = {}) {
   setItemPageScope(state.id);
   const pages = shownTabs();
-  const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'shop' : 'quests');
+  const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'bag' : 'quests');
   const model = fieldView(state);
   const shop = current === 'shop' && (model.townShops?.find(store => store.id === shopId) || model.townShops?.[0]);
   const dungeonShop = current === 'shop' && model.dungeonShop;
@@ -1001,7 +1052,7 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
       attrs:`data-id="${key}" aria-pressed="${(key === 'dungeon') === Boolean(showDungeonShop)}"`,label:name})).join('')}</div>` : '';
   model.busy = Boolean(state.pendingReply);
   const nav = kitTabsNav(id, current, model, state);
-  const viewOpts = {search, usableOnly, sort, dismantlePick};
+  const viewOpts = {search, usableOnly, sort, dismantlePick, smithMode};
   const pane = current === 'bag' ? inventoryPane(state,model,{category,selectedItem,search,usableOnly,sort,inventory},bagDetailDock)
     : current === 'quests' ? questList(model,state.place,category)
     : current === 'craft' ? supplyPane(model)

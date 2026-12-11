@@ -100,3 +100,39 @@ test('unified supply renewal renders Quest A without details accordion, fixed 4-
   assert.doesNotMatch(linkedActions, /data-town-shops|마을 상점/);
   assert.match(linkedActions, /campfire-open/);
 });
+
+test('unified D-3 supply renewal aligns tab order, 2-row bag filter tray, 4-col grids, borderless wallet, blacksmith sub-switch, and supply summary', () => {
+  const prevDoc = globalThis.document;
+  globalThis.document = {documentElement: {dataset: {visualTheme: 'd3'}}};
+  try {
+    const state = equipJobWeapon(createGame({name: '보급 통일 검증'}), 'main').state;
+    state.field.coins = 250;
+    const bagHtml = fieldKitPanel(state, 'bag', {inventory: {filterOpen: true, layout: 'grid'}});
+    const tabIds = [...bagHtml.matchAll(/role="tab"[^>]*data-id="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(tabIds, ['bag', 'shop', 'craft']);
+    assert.match(bagHtml, /kit-tab-num d3-only[^>]*>Ⅰ</);
+    assert.match(bagHtml, /data-act="kit-inventory-filter-toggle"[^>]*aria-expanded="true"/);
+    assert.match(bagHtml, /class="kit-inventory-tray"/);
+    assert.match(bagHtml, /data-act="kit-purpose-toggle"/);
+    assert.match(bagHtml, /data-act="kit-inventory-direction"/);
+    assert.match(bagHtml, /data-layout="grid"/);
+
+    const supplyHtml = fieldKitPanel(state, 'craft');
+    assert.match(supplyHtml, /class="kit-supply-split"/);
+    assert.match(supplyHtml, /class="kit-supply-summary"/);
+    assert.match(supplyHtml, /class="kit-ore-guide d3-only"/);
+    assert.match(supplyHtml, /data-act="lab-open"/);
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
+
+  const d3Css = fs.readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(d3Css, /\.kit-bar-wallet\s*\{\s*background:transparent !important;\s*border:0 !important;/);
+  assert.match(d3Css, /\.kit-inventory-items\[data-layout="grid"\]\s*\{\s*grid-template-columns:repeat\(4,minmax\(0,1fr\)\);/);
+  assert.match(d3Css, /\.kit-shop-shelf\s*\{\s*grid-template-columns:repeat\(4,minmax\(0,1fr\)\) !important;/);
+  assert.doesNotMatch(d3Css, /var\(--d3-bg/);
+  const opens = (d3Css.match(/\{/g) || []).length;
+  const closes = (d3Css.match(/\}/g) || []).length;
+  assert.equal(opens, closes, 'd3-theme.css braces must stay balanced');
+});

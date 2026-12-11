@@ -263,6 +263,7 @@ let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', sh
 // 마력석 합성대에 담아 둔 돌(식별자 셋까지). 화면 상태라 저장하지 않는다.
 let fuseTray = [];
 let dismantlePick = null;
+let fieldSmithMode = 'repair';
 let fieldInventory = freshInventoryOptions();
 let fieldSearch = {shop:'', bag:''}, fieldUsableOnly = false, fieldSort = {shop:'default', bag:'default'}, mapSearch = '', mapSearchOpen = false;
 let fieldShopId = 'general', fieldTradeMode = 'buy';
@@ -2034,15 +2035,14 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   let body;
   switch (id) {
     case 'field': body = fieldKitPanel(state,fieldTab,{feedback:fieldFeedback,id:'modal-field-kit',category:fieldCategories[fieldTab] || 'all',
-      selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,fuseTray,dismantlePick,
+      selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,fuseTray,dismantlePick,smithMode:fieldSmithMode,
       search:fieldSearch[fieldTab] || '',usableOnly:fieldUsableOnly,sort:fieldSort[fieldTab] || 'default',inventory:fieldInventory}); break;
     case 'journal': {
-      // 리뉴얼: 일지 창에 갈피를 두어 지난 장면 · 주변의 단서 · 자료·도감을 한 창에서 본다.
+      // 리뉴얼: 일지 창에 갈피를 두어 지난 장면 · 자료·도감을 한 창에서 본다.
       const tabbed = renewalWindows();
-      const cluesPage = tabbed ? fieldCluesPage(state) : null;
-      const tabBar = tabbed ? `<div class="scene-tabs journal-tabs" role="tablist" aria-label="일지 분류">${[['log','지난 장면',''],['clues','주변의 단서',cluesPage.count],['atlas','자료·도감','']].map(([key,label,count]) =>
-        `<button type="button" role="tab" data-journal-tab="${key}" aria-selected="${journalTab === key}" tabindex="${journalTab === key ? 0 : -1}"><span>${label}</span>${count ? `<span class="tab-count">${h(count)}</span>` : ''}</button>`).join('')}</div>` : '';
-      if (tabbed && journalTab === 'clues') { body = tabBar + cluesPage.html; break; }
+      if (journalTab !== 'log' && journalTab !== 'atlas') journalTab = 'log';
+      const tabBar = tabbed ? `<div class="scene-tabs journal-tabs" role="tablist" aria-label="일지 분류">${[['log','지난 장면'],['atlas','자료·도감']].map(([key,label]) =>
+        `<button type="button" role="tab" data-journal-tab="${key}" aria-selected="${journalTab === key}" tabindex="${journalTab === key ? 0 : -1}"><span>${label}</span></button>`).join('')}</div>` : '';
       if (tabbed && journalTab === 'atlas') { body = tabBar + `<div class="journal-atlas">${atlasWindowView(state)}</div>`; break; }
       // The journal lists the whole chronicle. Reuse it while the record and search are unchanged.
       const summaryBusy = Boolean(summaryBusySlot && summaryBusySlot === state?.id);
@@ -2439,7 +2439,7 @@ function openPanel(id,trigger=null,fromHistory=false) {
   if (closing || !Object.hasOwn(panels,id) || (id !== 'map' && id !== 'settings' && !playing())) return;
   const bookPage = fromHistory ? null : bookPageForPanel(id,trigger);
   if (bookPage) return dialog.open ? closePanel(() => openBook(bookPage,trigger)) : openBook(bookPage,trigger);
-  if (id === 'field' && renewalWindows() && fieldTab === 'quests') fieldTab = 'shop';
+  if (id === 'field' && renewalWindows() && fieldTab === 'quests') fieldTab = 'bag';
   if (Object.hasOwn(infoPanels,id)) {
     const opener = editingBeforePanel?.isConnected ? editingBeforePanel : trigger;
     editingBeforePanel = null;
@@ -3079,7 +3079,7 @@ function setGame(next) {
   confirmingRewind = null; clearPendingRewindUndo();
   clearTimeout(draftTimer); draftTimer=null; draftDirty=false;
   stopWaitingTimer();
-  fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null;
+  fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null; fieldSmithMode = 'repair';
   laboratoryUi = {};
   fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
@@ -4232,15 +4232,48 @@ document.addEventListener('click',async event => {
   if (fieldHost && action === 'field-tab') return changeFieldTab(id,fieldHost);
   if (fieldHost && (action === 'kit-shop' || action === 'kit-trade-mode')) return changeShopControl(action,id,fieldHost);
   if (fieldHost && action === 'kit-category') return changeFieldCategory(id,fieldHost);
-  if (fieldHost && fieldTab==='bag' && ['kit-purpose-remove','kit-inventory-layout','kit-inventory-reset'].includes(action)) {
+  if (fieldHost && fieldTab==='bag' && ['kit-purpose-remove','kit-purpose-toggle','kit-inventory-sub','kit-inventory-direction','kit-inventory-filter-toggle','kit-inventory-layout','kit-inventory-reset'].includes(action)) {
+    sfx.play('click');
     if (action==='kit-inventory-reset') {
-      fieldInventory = {...freshInventoryOptions(),layout:fieldInventory.layout,direction:fieldInventory.direction};
+      fieldInventory = {...freshInventoryOptions(),layout:fieldInventory.layout,direction:fieldInventory.direction,filterOpen:fieldInventory.filterOpen};
       fieldCategories.bag='all';fieldSearch.bag='';fieldUsableOnly=false;
-    } else fieldInventory=inventoryControl(fieldInventory,action==='kit-purpose-remove' ? 'remove-purpose' : 'layout',id);
-    fieldBagItem=null;
+    } else if (action==='kit-purpose-remove') {
+      fieldInventory=inventoryControl(fieldInventory,'remove-purpose',id);
+    } else if (action==='kit-purpose-toggle') {
+      fieldInventory=inventoryControl(fieldInventory,'toggle-purpose',id);
+    } else if (action==='kit-inventory-sub') {
+      fieldInventory=inventoryControl(fieldInventory,'subcategory',id);
+    } else if (action==='kit-inventory-direction') {
+      fieldInventory=inventoryControl(fieldInventory,'direction',id);
+    } else if (action==='kit-inventory-filter-toggle') {
+      fieldInventory=inventoryControl(fieldInventory,'toggle-filter');
+    } else {
+      fieldInventory=inventoryControl(fieldInventory,'layout',id);
+    }
+    if (!['kit-inventory-filter-toggle','kit-inventory-layout','kit-inventory-direction'].includes(action)) fieldBagItem=null;
     renderInfoWindow('field',fieldHost);
     if (action==='kit-inventory-reset') { const input=fieldHost.querySelector('[data-kit-search]'); if(input) input.value=''; }
-    fieldHost.querySelector(action==='kit-inventory-layout' ? '[data-act="kit-inventory-layout"][aria-pressed="true"]' : '[data-kit-search]')?.focus({preventScroll:true});
+    const focusSel = action==='kit-inventory-layout' ? '[data-act="kit-inventory-layout"][aria-pressed="true"]'
+      : action==='kit-inventory-filter-toggle' ? '[data-act="kit-inventory-filter-toggle"]'
+      : action==='kit-inventory-direction' ? '[data-act="kit-inventory-direction"]'
+      : action==='kit-purpose-toggle' ? `[data-act="kit-purpose-toggle"][data-id="${CSS.escape(id)}"]`
+      : action==='kit-inventory-sub' ? `[data-act="kit-inventory-sub"][data-id="${CSS.escape(id)}"]`
+      : '[data-kit-search]';
+    fieldHost.querySelector(focusSel)?.focus({preventScroll:true});
+    return;
+  }
+  if (fieldHost && action === 'kit-smith-mode') {
+    fieldSmithMode = id === 'dismantle' ? 'dismantle' : 'repair';
+    sfx.play('click');
+    renderInfoWindow('field',fieldHost);
+    fieldHost.querySelector(`[data-act="kit-smith-mode"][data-id="${fieldSmithMode}"]`)?.focus({preventScroll:true});
+    return;
+  }
+  if (fieldHost && action === 'kit-jump-blacksmith') {
+    fieldTab = 'shop'; fieldShopId = 'blacksmith'; fieldTradeMode = 'buy'; fieldSmithMode = 'repair';
+    sfx.play('click');
+    renderInfoWindow('field',fieldHost);
+    fieldHost.querySelector('[data-act="kit-shop"][data-id="blacksmith"]')?.focus({preventScroll:true});
     return;
   }
   if (fieldHost && action === 'kit-usable-only') {
@@ -4274,6 +4307,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (fieldHost && action === 'kit-dismantle-pick') {
+    fieldSmithMode = 'dismantle';
     dismantlePick = id;
     sfx.play('click');
     renderInfoWindow('field',fieldHost);
