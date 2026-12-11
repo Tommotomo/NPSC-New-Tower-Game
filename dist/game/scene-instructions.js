@@ -137,6 +137,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (scene.player?.statGrowth) rules.push('sheet.stats는 기본값, statGrowth.effective·effectiveStats는 투자와 장비 강화를 합한 실효 판정값이다. 포인트 투자는 상태창에서 확정한다.');
   else if (scene.player?.effectiveStats) rules.push('player.effectiveStats는 기본값과 장비 강화 보너스를 합한 실효 능력치다.');
   if (scene.player?.equipped?.length) rules.push('player.equipped는 현재 착용 장비와 강화 단계(+1~+5)다. 강화된 무기·방수 외투 등 장비와 날씨(weather)를 장면에 자연스럽게 반영한다.');
+  if (scene.companionPatronage?.length) rules.push('companionPatronage는 등반자가 현장의 동료에게 맞춰 준 생활 애장품, 후원 완료한 숙원, 직접 새겨 준 각인 문구, 함께 묶은 여정 화첩이다. 대화가 자연스럽게 닿을 때만 소중히 기억하고 있음을 한두 마디로 녹이고, 반복 나열하거나 없던 전투 효과를 붙이지 않는다.');
   if (scene.player?.sheet?.stats || scene.player?.sheet?.resources) rules.push('능력치는 기록된 수치를 쓴다. 현재 HP·MP는 player.vitals가 있으면 그 값을 쓰고, 미기록된 상한은 추정하지 않는다.');
   if (scene.player?.career) rules.push('player.career의 직업·장비·기술과 확정 발동 기록을 따른다. 전직으로 생체 형질·이능을 바꾸지 않는다.');
   partyRules(scene,rules);

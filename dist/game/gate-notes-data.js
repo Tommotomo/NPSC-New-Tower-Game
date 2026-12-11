@@ -5,6 +5,7 @@ import {RANCH_PRODUCE_ITEMS} from './ranch-data.js';
 import {KITCHEN_DISHES,kitchenDishByItem,kitchenQualityOf} from './kitchen-data.js';
 import {LAB_PROJECTS} from './lab-data.js';
 import {TOWN_SPECIALTY_GIFT_BY_PLACE,fixedMailProfile} from './mail-data.js';
+import {PORCH_TRAY_UPGRADED_MAX} from './yard-upgrades-data.js';
 
 export const GATE_BOARD_LIMIT = 3;
 export const GATE_EXPIRE_DAYS = 7;
@@ -857,10 +858,11 @@ export function restoreGate(yard) {
   g.tea.props=porchDecoIds(g.tea.deco);
   g.tea.prop=g.tea.props[0] || null;
   if (!Array.isArray(g.tea.tray)) g.tea.tray=[null,null,null];
+  const trayCap=yard.upgrades?.owned?.includes('porch-cupboard') ? PORCH_TRAY_UPGRADED_MAX : PORCH_TRAY_MAX;
   g.tea.tray=[0,1,2].map(i=>{
     const t=g.tea.tray[i];
     return plain(t) && typeof t.itemId==='string' && t.itemId && Number.isSafeInteger(t.qty) && t.qty>=1
-      ? {itemId:t.itemId, qty:Math.min(PORCH_TRAY_MAX,t.qty), at:whole(t.at) ? t.at : 0, ...(t.fresh ? {fresh:true} : {})} : null;
+      ? {itemId:t.itemId, qty:Math.min(trayCap,t.qty), at:whole(t.at) ? t.at : 0, ...(t.fresh ? {fresh:true} : {})} : null;
   });
   if (!Number.isSafeInteger(g.lastMorning)) g.lastMorning=-1;
   if (typeof g.lastSlotKey!=='string') g.lastSlotKey='';
@@ -960,7 +962,7 @@ export function validGate(g) {
       for (const t of g.tea.tray) {
         if (t===null) continue;
         if (!plain(t) || typeof t.itemId!=='string' || !t.itemId || t.itemId.length>120) return false;
-        if (!Number.isSafeInteger(t.qty) || t.qty<1 || t.qty>PORCH_TRAY_MAX) return false;
+        if (!Number.isSafeInteger(t.qty) || t.qty<1 || t.qty>PORCH_TRAY_UPGRADED_MAX) return false;
         if (t.at!==undefined && !whole(t.at)) return false;
         if (t.fresh!==undefined && typeof t.fresh!=='boolean') return false;
       }

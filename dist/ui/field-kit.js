@@ -74,6 +74,14 @@ function guildFormSelection(button) {
   return {...(to ? {id:to} : {}), ...(due ? {choice:due} : {}), ...(Object.keys(rest).length ? {form:rest} : {})};
 }
 
+// 동료 맞춤 각인 입력란: 단추가 속한 각인 상자에서 직접 적은 문구를 함께 보낸다.
+function patronageFormSelection(button) {
+  const host = button?.dataset?.patronForm ? button.closest('[data-patron-form-host]') : null;
+  if (!host) return {};
+  const input = host.querySelector('[data-patron-field="text"]');
+  return input ? {text: input.value} : {};
+}
+
 export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot,choice}, button) {
   return {
     type, id, expectedRevision: Number(revision), tradeDay, shopPlace, shopId,
@@ -84,6 +92,7 @@ export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId
     ...(person ? {person} : {}),
     ...(choice ? {choice} : {}),
     ...guildFormSelection(button),
+    ...patronageFormSelection(button),
     ...supplySelection(button),
   };
 }

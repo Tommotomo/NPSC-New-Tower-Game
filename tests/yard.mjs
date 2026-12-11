@@ -328,7 +328,7 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   // 창을 다시 그릴 때 텃밭 장면은 그대로 두고 바뀐 곳만 갈아 끼운다.
   const app=readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
   assert.match(app,/patchPetRoomSurface\(surface, body\) \|\| patchYardSurface\(surface, body\)/u);
-  assert.match(app,/action === 'yard-sub'[\s\S]{0,80}gardenSub = id === 'helpers' \? 'helpers' : 'seeds'/u);
+  assert.match(app,/action === 'yard-sub'[\s\S]{0,80}gardenSub = \['helpers','upgrades'\]\.includes\(id\) \? id : 'seeds'/u);
   assert.match(app,/catSub,gardenSub,/u);
   const css=readFileSync(new URL('../dist/ui/yard.css',import.meta.url),'utf8');
   assert.match(css,/\.yard-pane\.is-pet-layout > \.yard-notice \{ grid-column: 1 \/ -1; \}/u);

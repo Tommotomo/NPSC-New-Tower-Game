@@ -92,8 +92,9 @@ import {startPorchPeople} from './ui/porch-people.js';
 import {worldEventsView} from './game/world-events.js';
 import {worldEventRpDeclaration} from './game/world-event-rp.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
-import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, takeOutAll, takeOutDish} from './game/kitchen.js';
-import {cancelResearch, claimFetch, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
+import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, kitchenMaxServings, takeOutAll, takeOutDish} from './game/kitchen.js';
+import {cancelResearch, claimFetch, compostPlot, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
+import {buyYardUpgrade, deliverPantrySub, harvestApiary, togglePantrySubTown} from './game/yard-upgrades.js';
 import {
   adoptLivestock, assignDutyPet, buyHay, claimAllRanchAging, claimExpedition, claimIncubation, claimRanchAging, equipHorseTack,
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
@@ -2495,7 +2496,7 @@ async function transactFieldNow(button) {
   else if (type === 'cancel' || type === 'wev-abandon') sfx.play('questCancel');
   else if (type.startsWith('wev-') || type.startsWith('stroll-')) sfx.play('click');
   else if (type === 'job-step') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
-  else if (type === 'claim' || type === 'deliver-quest' || type === 'work-quest' || type === 'bond-task' || type === 'enhance' || type === 'repair-gear' || type === 'repair-all-gear') sfx.play('questClaim');
+  else if (type === 'claim' || type === 'deliver-quest' || type === 'work-quest' || type === 'bond-task' || type === 'enhance' || type === 'repair-gear' || type === 'repair-all-gear' || type.startsWith('patron-')) sfx.play('questClaim');
   else if (type === 'buy' || magoTrade || dotomTrade || townTrade || type === 'sell' || type === 'craft' || type === 'mine-ore' || type === 'claim-supply') sfx.play('buy');
   else if (type === 'heal-companion') sfx.play('combatHeal');
   else if (type === 'use' || type === 'gift') sfx.play('use', {itemId: id});
@@ -2523,7 +2524,7 @@ async function transactFieldNow(button) {
   else show();
   const actionLabel = (type === 'equip' || type === 'unequip') && command.person
     ? `${command.person} · 장비 ${type === 'equip' ? '장착' : '해제'}`
-    : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
+    : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','patron-keepsake':'동료 생활 애장품','patron-project':'동료 숙원 후원','patron-engrave':'맞춤 각인 증표','patron-album':'여정 화첩 제본','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : dotomTrade ? '도톰 식재료 구매' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
   // 둘러보기 팝업은 다시 그려진 뒤에도 열려 있다. 펼쳐진 기척으로 초점을 옮긴다.
   if (type.startsWith('stroll-')) {
@@ -4641,7 +4642,7 @@ document.addEventListener('click',async event => {
     else if (action === 'kitchen-filter') kitchenUi = {...kitchenUi, filter:['ready','known','learn'].includes(id) ? id : 'known', pick:null};
     else if (action === 'kitchen-cont') kitchenUi = {...kitchenUi, continent:id || '전체', kind:'all', pick:null};
     else if (action === 'kitchen-pick') kitchenUi = {...kitchenUi, pick:id, qty:kitchenUi.pick === id ? kitchenUi.qty : 1};
-    else if (action === 'kitchen-qty') kitchenUi = {...kitchenUi, qty:Math.max(1, Math.min(3, (kitchenUi.qty || 1) + (Number(id) || 0)))};
+    else if (action === 'kitchen-qty') kitchenUi = {...kitchenUi, qty:Math.max(1, Math.min(kitchenMaxServings(state), (kitchenUi.qty || 1) + (Number(id) || 0)))};
     else kitchenUi = {...kitchenUi, tablePick:id};
     sfx.play('click');
     const host = playWindows.get('cat');
@@ -4649,7 +4650,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'yard-sub') {
-    gardenSub = id === 'helpers' ? 'helpers' : 'seeds';
+    gardenSub = ['helpers','upgrades'].includes(id) ? id : 'seeds';
     sfx.play('click');
     const host = playWindows.get('cat');
     if (host) renderInfoWindow('cat',host);
@@ -4823,6 +4824,11 @@ document.addEventListener('click',async event => {
   const yardChange = {
     'yard-plant':next=>{const msg=plantSeed(next,Number(id),button.dataset.seed);const nextEmpty=next.tower?.yard?.plots?.findIndex(p=>!p.seed);if (nextEmpty>=0) yardPlot=nextEmpty;return msg;},
     'yard-water':next=>waterPlot(next,Number(id)),
+    'yard-compost':next=>compostPlot(next,Number(id),button.dataset.kind || 'auto'),
+    'yard-apiary':next=>harvestApiary(next),
+    'yard-upgrade-buy':next=>buyYardUpgrade(next,id),
+    'kitchen-pantry-town':next=>togglePantrySubTown(next,id),
+    'kitchen-pantry-deliver':next=>deliverPantrySub(next),
     'yard-harvest':next=>harvestPlot(next,Number(id)),
     'yard-water-all':next=>waterAll(next),
     'yard-harvest-all':next=>harvestAll(next),
@@ -4901,7 +4907,7 @@ document.addEventListener('click',async event => {
     if (ok && action === 'cat-care') flashNestPetHeart(playWindows.get('cat'), id);
     if (ok && line) showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? '별채' : '뒤뜰', line);
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
-    sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'pet-room-prop' || action === 'yard-craft' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
+    sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'pet-room-prop' || action === 'yard-craft' || action === 'yard-upgrade-buy' || action === 'kitchen-pantry-deliver' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
     return;
   }
   if (action === 'cat-home') {

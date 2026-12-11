@@ -4,6 +4,7 @@
 //   meal   null | {buff,until,charges}  한 번에 하나. 12시간이 지나거나 횟수를 다 쓰면 끝난다
 //   books  산 향토 요리책의 지역 코드
 import {KITCHEN_MAX_SERVINGS,KITCHEN_MEAL_CHARGES_MAX,KITCHEN_STOVES,KITCHEN_STOVES_MAX,MEAL_BUFFS,kitchenBookByRegion,kitchenDishById} from './kitchen-data.js';
+import {KITCHEN_SERVINGS_UPGRADED_MAX,KITCHEN_STOVES_UPGRADED_MAX} from './yard-upgrades-data.js';
 import {backyardMinutes} from './world-clock.js';
 import {usesManaRecoverySlots} from './mana-recovery.js';
 import {manaSlotMpGain} from './mana-slots.js';
@@ -20,7 +21,7 @@ function validStove(stove) {
   if (!plain(stove)) return false;
   const keys=Object.keys(stove).length;
   return (keys===5 || keys===6 && [1,2,3].includes(stove.q)) && kitchenDishById.has(stove.dish) &&
-    Number.isSafeInteger(stove.qty) && stove.qty>=1 && stove.qty<=KITCHEN_MAX_SERVINGS && whole(stove.at) && whole(stove.ready) && stove.ready>stove.at &&
+    Number.isSafeInteger(stove.qty) && stove.qty>=1 && stove.qty<=KITCHEN_SERVINGS_UPGRADED_MAX && whole(stove.at) && whole(stove.ready) && stove.ready>stove.at &&
     Array.isArray(stove.used) && stove.used.length<=40 &&
     stove.used.every(row=>Array.isArray(row) && row.length===2 && typeof row[0]==='string' && row[0].length<=80 && Number.isSafeInteger(row[1]) && row[1]>0);
 }
@@ -34,7 +35,7 @@ export function validKitchen(k) {
   if (!plain(k) || k.v!==1 || !Array.isArray(k.stoves)) return false;
   const keys=Object.keys(k).length;
   if (!(keys===3 || keys===4 && validBooks(k.books))) return false;
-  return k.stoves.length>=KITCHEN_STOVES && k.stoves.length<=KITCHEN_STOVES_MAX && k.stoves.every(validStove) && validMeal(k.meal);
+  return k.stoves.length>=KITCHEN_STOVES && k.stoves.length<=KITCHEN_STOVES_UPGRADED_MAX && k.stoves.every(validStove) && validMeal(k.meal);
 }
 
 export function activeMeal(state) {

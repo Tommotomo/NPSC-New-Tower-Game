@@ -3,6 +3,7 @@
 // 쪽지함에 물건을 넣으면 다음 아침 6시 답례 쪽지(답례품 · 숨은 취향 1 · 정본 인연 1),
 // 그다음 아침 평상(대문 앞) 방문 → 「트인 사이」로 이어진다.
 // 창 행동은 턴 · 게임 시간 · 모델 호출 0. 방문 맞이하기만 보통 장면 턴 + 문맥 한 줄.
+import {porchTrayCap} from './yard-upgrades-data.js';
 import {
   GATE_AGAIN_COOLDOWN_DAYS,
   GATE_BOARD_LIMIT,
@@ -1207,7 +1208,8 @@ export function setPorchTea(state, itemId, slot=null) {
   if (i<0) throw new Error('다과 세 자리가 모두 찼어 · 하나를 먼저 치워 줘.');
   const cur=tea.tray[i];
   if (cur && cur.itemId!==itemId) throw new Error('그 자리에는 다른 다과가 있어.');
-  if (cur && cur.qty>=PORCH_TRAY_MAX) throw new Error(`한 자리에 ${PORCH_TRAY_MAX}개까지 올릴 수 있어.`);
+  const trayCap=porchTrayCap(state);
+  if (cur && cur.qty>=trayCap) throw new Error(`한 자리에 ${trayCap}개까지 올릴 수 있어.`);
   state.items[itemId]-=1;
   if (state.items[itemId] <= 0) delete state.items[itemId];
   const now=backyardMinutes(state.clock);
@@ -1216,7 +1218,7 @@ export function setPorchTea(state, itemId, slot=null) {
   tea.itemId=tea.tray.find(Boolean)?.itemId || null;
   tea.setAt=now;
   const name=gateItemName(itemId);
-  return {ok:true, message:`${PORCH_TRAY_SLOTS[i].label}에 ${josa(name,'을','를')} 올렸다 (${tea.tray[i].qty}/${PORCH_TRAY_MAX}).`};
+  return {ok:true, message:`${PORCH_TRAY_SLOTS[i].label}에 ${josa(name,'을','를')} 올렸다 (${tea.tray[i].qty}/${trayCap}).`};
 }
 
 // 장식 여덟 종류: 네 자리 중 같은 자리의 장식은 교체하고, 다시 누르면 치운다.

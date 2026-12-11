@@ -7,8 +7,9 @@ import {
   kitchenIconPath,kitchenTasteLabel,pantryById,regionPantryById,
 } from '../game/kitchen-data.js';
 import {
-  kitchenBlock,kitchenBooks,kitchenLocal,kitchenOpen,kitchenPantry,kitchenRecipes,kitchenStoves,kitchenStoveUpgrade,kitchenTable,
+  kitchenBlock,kitchenBooks,kitchenLocal,kitchenMaxServings,kitchenOpen,kitchenPantry,kitchenRecipes,kitchenStoves,kitchenStoveUpgrade,kitchenTable,
 } from '../game/kitchen.js';
+import {pantrySubSection,yardUpgradeCards} from './yard-upgrades.js';
 import {mealSummary} from '../game/kitchen-meal.js';
 import {manaRecovery,manaRecoveryDescription} from '../game/mana-recovery.js';
 import {labItemById} from '../game/lab-data.js';
@@ -206,7 +207,7 @@ function cookHero(state,row,qty,freeStove,block,local) {
       <span class="kx-qty" role="group" aria-label="인분 선택">
         <button type="button" data-act="kitchen-qty" data-id="-1"${qty<=1 ? ' disabled' : ''} aria-label="한 인분 줄이기">−</button>
         <span>${qty}인분</span>
-        <button type="button" data-act="kitchen-qty" data-id="1"${qty>=3 ? ' disabled' : ''} aria-label="한 인분 늘리기">+</button>
+        <button type="button" data-act="kitchen-qty" data-id="1"${qty>=kitchenMaxServings(state) ? ' disabled' : ''} aria-label="한 인분 늘리기">+</button>
       </span>
       <span class="yard-status-gap"></span>
       ${quickBuyCost>0 && !block ? `<button type="button" class="cat-btn is-mini" data-act="kitchen-buy-missing" data-id="${h(dish.id)}" data-count="${qty}"${coins<quickBuyCost ? ' disabled title="동화가 모자라."' : ''}><span>부족 재료 한 번에 사기 · ${quickBuyCost}닢</span></button>` : ''}
@@ -337,7 +338,10 @@ function pantryBody(state,local,block) {
   const localSection=local?.pantry?.length
     ? `<div class="kx-pantry-group"><h4 class="kx-subhead">${h(local.name)} 전용 지역 식재<span>여기서만 판다</span></h4><ul class="kx-pantry">${local.pantry.map(({item,owned})=>pantryRow(item,owned,coins,off)).join('')}</ul></div>`
     : '';
-  return `${localSection}<div class="kx-pantry-group"><h4 class="kx-subhead">기본 식재 11종<span>0층과 모든 도시</span></h4><ul class="kx-pantry">${rows}</ul></div>`;
+  const subSection=pantrySubSection(state);
+  const upgs=yardUpgradeCards(state,'kitchen');
+  const upgradeSection=`<div class="kx-pantry-group"><h4 class="kx-subhead">주방 · 평상 편의 증축<span>완공 ${upgs.ownedCount} / ${upgs.totalCount}</span></h4>${upgs.html}</div>`;
+  return `${subSection}${localSection}<div class="kx-pantry-group"><h4 class="kx-subhead">기본 식재 11종<span>0층과 모든 도시</span></h4><ul class="kx-pantry">${rows}</ul></div>${upgradeSection}`;
 }
 
 // ------------------------------------------------------------------ 메인 뷰
@@ -352,7 +356,8 @@ export function kitchenView(state,{sub='cook',kind='all',filter='known',pick=nul
   const table=kitchenTable(state);
   const model=table.length ? fieldView(state) : null;
   const subId=['cook','table','pantry'].includes(sub) ? sub : 'cook';
-  const servings=Math.max(1,Math.min(3,Number(qty) || 1));
+  const maxServings=kitchenMaxServings(state);
+  const servings=Math.max(1,Math.min(maxServings,Number(qty) || 1));
 
   const all=kitchenRecipes(state,1);
   const rowsQty=servings>1 ? new Map(kitchenRecipes(state,servings).map(row=>[row.dish.id,row])) : null;

@@ -22,6 +22,7 @@ import {kitchenDishByItem} from './kitchen-data.js';
 import {restoreGate,validGate} from './gate-notes-data.js';
 import {validAnnex} from './annex-data.js';
 import {validPetRoom} from './pet-room-data.js';
+import {COMPOST_SPEC,hasYardUpgrade,validYardUpgrades} from './yard-upgrades-data.js';
 
 export {GARDEN_CROPS,gardenCropBySeed,YARD_PLOTS} from './yard-data.js';
 
@@ -62,8 +63,10 @@ function validPlot(plot) {
   if (!plain(plot)) return false;
   if (plot.seed===null) return Object.keys(plot).length===1;
   const crop=gardenCropBySeed.get(plot.seed);
+  const len=Object.keys(plot).length;
+  const validLen=len===4 || (len===5 && (plot.compost===1 || plot.compost===2));
   return Boolean(crop) && whole(plot.at) && whole(plot.boost) && plot.boost<=crop.grow-MIN_GROW &&
-    Number.isSafeInteger(plot.wet) && plot.wet>=-1 && Object.keys(plot).length===4;
+    Number.isSafeInteger(plot.wet) && plot.wet>=-1 && validLen;
 }
 
 function validLab(lab) {
@@ -92,6 +95,7 @@ export function validYard(y) {
   if (y.gate!==undefined && !validGate(y.gate)) return false;
   if (y.annex!==undefined && !validAnnex(y.annex)) return false;
   if (y.petRoom!==undefined && !validPetRoom(y.petRoom)) return false;
+  if (y.upgrades!==undefined && !validYardUpgrades(y.upgrades)) return false;
   return y.ranch===undefined || validRanch(y.ranch);
 }
 
@@ -174,11 +178,20 @@ export function yardBlock(state) {
   return '';
 }
 
-function readyAt(plot,crop) {
-  return plot.at+Math.max(MIN_GROW,crop.grow-plot.boost);
+function effectivePlotBoost(state,plot,crop,now) {
+  if (!hasYardUpgrade(state,'garden-well')) return plot.boost;
+  const compostBoost=plot.compost ? (COMPOST_SPEC[plot.compost]?.boostMin || 0) : 0;
+  const manualWater=Math.max(0,plot.boost-compostBoost);
+  const perDay=WATER_MINUTES+(catDuties(state).lead ? LEAD_MINUTES : 0);
+  const days=Math.max(1,Math.floor(Math.max(0,now-plot.at)/(24*60))+1);
+  return Math.min(crop.grow-MIN_GROW,compostBoost+Math.max(manualWater,days*perDay));
+}
+function readyAt(state,plot,crop,now) {
+  return plot.at+Math.max(MIN_GROW,crop.grow-effectivePlotBoost(state,plot,crop,now));
 }
 function seasonLength(state) {
-  return SEASON_MINUTES+(catDuties(state).lap ? LAP_MINUTES : 0);
+  const base=SEASON_MINUTES*(hasYardUpgrade(state,'garden-greenhouse') ? 2 : 1);
+  return base+(catDuties(state).lap ? LAP_MINUTES : 0);
 }
 
 // 레벨 100 이상이면 8칸으로 확장되고, 100에서 20레벨이 오를 때마다 1칸씩 더 열린다(최대 13칸).
@@ -206,22 +219,28 @@ export function gardenPlots(state) {
   const y=yard(state);
   if (!y) return [];
   const now=nowMinutes(state), day=today(state), season=seasonLength(state);
+  const autoWell=hasYardUpgrade(state,'garden-well');
+  const hasCompostUpgrade=hasYardUpgrade(state,'garden-compost');
   const count=Math.max(y.plots.length,yardPlotCount(state));
   return Array.from({length:count},(_,index)=>{
     const plot=y.plots[index] || {seed:null};
     if (!plot.seed) return {index,empty:true};
     const crop=gardenCropBySeed.get(plot.seed);
-    const ready=readyAt(plot,crop), total=Math.max(1,ready-plot.at);
+    const ready=readyAt(state,plot,crop,now), total=Math.max(1,ready-plot.at);
     const progress=Math.max(0,Math.min(1,(now-plot.at)/total));
     const done=now>=ready;
+    const watered=autoWell || plot.wet===day;
     return {
       index,empty:false,crop,readyAt:ready,ready:done,progress,
       stage:done ? 3 : progress>=.5 ? 2 : progress>=.15 ? 1 : 0,
       left:Math.max(0,ready-now),
       inSeason:done && now<=ready+season,
       seasonLeft:done ? Math.max(0,ready+season-now) : season,
-      wateredToday:plot.wet===day,
-      canWater:!done && plot.wet!==day,
+      wateredToday:watered,
+      autoWatered:autoWell,
+      canWater:!done && !watered,
+      compost:plot.compost || 0,
+      canCompost:hasCompostUpgrade && !done && !plot.compost,
     };
   });
 }
@@ -299,6 +318,31 @@ export function waterAll(state) {
   return plots.length+'칸에 물을 줬다';
 }
 
+// 발효 퇴비 화단: 목장의 말 거름(1단계 · −12h) 또는 고급 발효 퇴비(2단계 · −18h)를 투입해 성장 단축 + 수확 +1개.
+export function compostPlot(state,index,kind='auto') {
+  guard(state);
+  if (!hasYardUpgrade(state,'garden-compost')) throw new Error('먼저 발효 퇴비 화단을 지어야 해.');
+  const plot=plotAt(state,index);
+  const view=gardenPlots(state)[index];
+  if (!plot.seed) throw new Error('빈 칸이야.');
+  if (view.ready) throw new Error('다 자란 칸에는 퇴비를 줄 필요가 없어.');
+  if (plot.compost) throw new Error('이 칸에는 이미 발효 퇴비를 뿌렸어.');
+  const rich=COMPOST_SPEC[2], manure=COMPOST_SPEC[1];
+  const haveRich=(state.items?.[rich.id] || 0)>0;
+  const haveManure=(state.items?.[manure.id] || 0)>0;
+  let chosen=null;
+  if (kind==='rich' || kind===2) chosen=haveRich ? rich : null;
+  else if (kind==='manure' || kind===1) chosen=haveManure ? manure : null;
+  else chosen=haveRich ? rich : haveManure ? manure : null;
+  if (!chosen) throw new Error('가방에 목장 말 거름이나 고급 발효 퇴비가 없어.');
+  state.items[chosen.id]--;
+  if (state.items[chosen.id]<=0) delete state.items[chosen.id];
+  const crop=view.crop;
+  plot.boost=Math.min(crop.grow-MIN_GROW,plot.boost+chosen.boostMin);
+  plot.compost=chosen.tier;
+  return note(state,where(state)+(index+1)+'번 칸 '+crop.name+'에 '+josa(chosen.name,'을','를')+' 뿌렸다 · 성장 단축 & 수확 +1');
+}
+
 export function harvestPlot(state,index) {
   guard(state);
   const plot=plotAt(state,index);
@@ -310,6 +354,8 @@ export function harvestPlot(state,index) {
   let qty=crop.kind==='material' && view.inSeason ? 3 : 2;
   const hunted=Boolean(duties.hunter) && roll%4===0;
   if (hunted) qty++;
+  const composted=plot.compost===1 || plot.compost===2;
+  if (composted) qty+=COMPOST_SPEC[plot.compost].bonusQty;
   const id=view.inSeason ? crop.ripeId : crop.cropId;
   const name=view.inSeason ? crop.ripeName : crop.name;
   const bonusSeed=hashSeed(String(state.id)+'/yard-seed-bonus/'+index+'/'+plot.at)%2===0 ? 1 : 0;
@@ -321,6 +367,7 @@ export function harvestPlot(state,index) {
   if (seedQty>0) parts.push(crop.seedName+' '+seedQty+'개');
   let text=where(state)+(index+1)+'번 칸 수확 · '+parts.join(' · ');
   if (view.inSeason) text+=' · 제철';
+  if (composted) text+=' · 발효 퇴비 +1';
   if (hunted) text+=' · '+josa(duties.hunter.name,'이','가')+' 해충을 쫓아 1개 더';
   return note(state,text);
 }

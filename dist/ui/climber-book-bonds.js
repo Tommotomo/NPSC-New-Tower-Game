@@ -10,6 +10,7 @@ import {playerAnswers} from './player-editor.js';
 import {sourceSceneLink} from './scene-archive.js';
 import {affinityReading} from './affinity.js';
 import {companionView} from './views.js';
+import {companionPatronageBlock, patronageSouvenirShelf} from './companion-patronage.js';
 import {fieldView} from '../game/field-kit.js';
 import {homeCitySpec, homeDwellingName} from '../game/home-city.js';
 import {partyRoster, MAX_PARTY_SIZE} from '../game/party.js';
@@ -38,6 +39,7 @@ function profile(state, model) {
     ${facts ? `<p class="cb-profile-facts">${h(facts)}</p>` : ''}
     <dl class="cb-facts">${rows}</dl>
     ${shelf ? `<div class="cb-keepsakes"><p class="cb-kicker"><i class="cb-star">✦</i>스승의 기념품${count ? ` <b>${h(count)}</b>` : ''}</p>${shelf}</div>` : ''}
+    ${patronageSouvenirShelf(state)}
     <div class="cb-profile-acts"><button type="button" class="cb-btn is-sm" data-act="book-edit-profile"${locked}>프로필 편집</button></div>
     <details class="cb-backstory" data-notebook-detail="book-backstory"><summary>인물상 · 배경 전문${ARROW}</summary><div class="cb-answers">${playerAnswers(state.player, model.career.level)}</div></details>
     </div>
@@ -91,7 +93,13 @@ function personRecord(state, model, name) {
   // 선물과 취향 기록은 「만난 사람」 줄에 있던 것을 여기로 가져온다.
   const entry = buildRelationEntries(model).find(row => row.name === name);
   const gifts = entry ? slices(relationRowHTML(entry, state)).pick?.('.sb-gift-block') || '' : '';
-  return `<section class="cb-person" aria-label="${h(name)} 인물 기록"><div class="cb-sec is-sm"><h3>${h(name)}</h3><span class="cb-en">Record</span><button type="button" class="cb-link cb-cnt" data-act="book-person" data-id="${h(name)}">접기</button></div>${sheet.innerHTML}${gifts}</section>`;
+  const patronage = companionPatronageBlock(state, name, {
+    affinities: model.affinities,
+    revision: model.fieldRevision,
+    busy: Boolean(state.pendingReply),
+    scope: 'person',
+  });
+  return `<section class="cb-person" aria-label="${h(name)} 인물 기록"><div class="cb-sec is-sm"><h3>${h(name)}</h3><span class="cb-en">Record</span><button type="button" class="cb-link cb-cnt" data-act="book-person" data-id="${h(name)}">접기</button></div>${sheet.innerHTML}${gifts}${patronage}</section>`;
 }
 
 function bonds(state, model, {relationFilter, relationSort, person}) {

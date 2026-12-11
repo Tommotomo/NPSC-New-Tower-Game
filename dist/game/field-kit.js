@@ -53,6 +53,8 @@ import {
   resolveGiftPresentation,
   validCompanionBonuses,
 } from './gift-system.js';
+import {validPatronage} from './companion-patronage-data.js';
+import {PATRONAGE_ACTIONS, performPatronageAction} from './companion-patronage.js';
 import {
   formatGearStats,
   GUILD_FACILITIES,
@@ -642,7 +644,8 @@ export function validField(state) {
   if (f.chronicle !== undefined && !validChronicle(f.chronicle)) return false;
   if (!validEnhancements(f.enhancements) || !validMinedFloors(f.minedFloors)) return false;
   if (!validTraining(f.training) || !validElixirs(f.elixirs) || !validFacilities(f.facilities)
-      || !validSupplyDay(f.lastSupplyDay) || !validCompanionBonuses(f.companionBonuses)) return false;
+      || !validSupplyDay(f.lastSupplyDay) || !validCompanionBonuses(f.companionBonuses)
+      || !validPatronage(f.patronage)) return false;
   if (f.boardQuests !== undefined) {
     if (!Array.isArray(f.boardQuests)) return false;
     const seenB = new Set();
@@ -1213,7 +1216,7 @@ function dispatchDungeonCrow(s,cargo) {
     sale:{merchant:'던전 입구',price:total,cargo:delivery.map(({id,quantity,price})=>({id,quantity,price}))}};
 }
 
-export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice,form}={}) {
+export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice,form,text}={}) {
   // 종루 소식판은 전투 중에도 읽고 고를 수 있다. 턴과 게임 시간을 쓰지 않는다.
   if (WORLD_EVENT_ACTIONS.includes(type)) {
     const result=performWorldEventAction(s,{type,id,role,expectedRevision});
@@ -1432,6 +1435,8 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       : '';
     message = `${person} 치료 · ${item.name} ×1 사용 · ${person} HP +${gained}${healPerkNote} (${after.current}/${after.maximum}) · 호감도 +1.`;
     extra = {companionHeal: {person, itemId: item.id, itemName: item.name, amount: gained, hp: after.current, maxHp: after.maximum, points: 1}};
+  } else if (PATRONAGE_ACTIONS.includes(type)) {
+    message = performPatronageAction(s, {type, person, text});
   } else if (type==='use' && dungeonItemIds.has(id)) {
     if (!(s.items[id]>0)) throw Error('가방에 없는 물품이야.');
     const blocked=dungeonSupplyBlock(s);

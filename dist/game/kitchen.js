@@ -9,6 +9,7 @@ import {
   mealUses,pantryById,regionPantryById,
 } from './kitchen-data.js';
 import {activeMeal,initialKitchen,validKitchen} from './kitchen-meal.js';
+import {kitchenMaxServings} from './yard-upgrades-data.js';
 import {backyardMinutes} from './world-clock.js';
 import {tendingRemotely,yardBlock,yardOpen} from './yard.js';
 import {josa} from './cats.js';
@@ -142,7 +143,8 @@ export function cookDish(state,dishId,qty=1,stoveIndex=null) {
   const dish=kitchenDishById.get(dishId);
   if (!dish) throw new Error('수첩에 없는 요리야.');
   const servings=Number(qty);
-  if (!Number.isSafeInteger(servings) || servings<1 || servings>KITCHEN_MAX_SERVINGS) throw new Error('한 번에 1~'+KITCHEN_MAX_SERVINGS+'인분까지 만들 수 있어.');
+  const maxServings=kitchenMaxServings(state);
+  if (!Number.isSafeInteger(servings) || servings<1 || servings>maxServings) throw new Error('한 번에 1~'+maxServings+'인분까지 만들 수 있어.');
   const k=ensureKitchen(state);
   const index=stoveIndex===null || stoveIndex===undefined || stoveIndex==='' ? k.stoves.findIndex(stove=>stove===null) : Number(stoveIndex);
   if (index<0) throw new Error('빈 화덕이 없어. 다 된 요리를 먼저 꺼내 줘.');
@@ -212,7 +214,8 @@ export function buyMissingPantry(state,dishId,qty=1) {
   const dish=kitchenDishById.get(dishId);
   if (!dish) throw new Error('수첩에 없는 요리야.');
   const servings=Number(qty);
-  if (!Number.isSafeInteger(servings) || servings<1 || servings>KITCHEN_MAX_SERVINGS) throw new Error('한 번에 1~'+KITCHEN_MAX_SERVINGS+'인분까지 살 수 있어.');
+  const maxServings=kitchenMaxServings(state);
+  if (!Number.isSafeInteger(servings) || servings<1 || servings>maxServings) throw new Error('한 번에 1~'+maxServings+'인분까지 살 수 있어.');
   const plan=planIngredients(state,dish,servings);
   const basket=new Map();
   dish.ingredients.forEach((spec,index)=>{
@@ -325,5 +328,5 @@ export function eatKitchenDish(state,item) {
   return {text:item.name+' 1개를 먹었다 · '+(notes.join(' · ') || '잘 먹었다')+'.'};
 }
 
-export {activeMeal,initialKitchen,validKitchen};
+export {activeMeal,initialKitchen,kitchenMaxServings,validKitchen};
 export const kitchenParty = state=>travellingParty(state);

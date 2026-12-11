@@ -12,6 +12,7 @@ import {backyardDay,backyardMinutes} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {yardItems} from './yard-data.js';
 import {addToShipping,SHIP_ALL_SKIP,settleRanchShipping,shippable,shippingView,shipPrice,validShipped,validShipping} from './ranch-shipping.js';
+import {RANCH_AGING_SLOTS_MAX,hasYardUpgrade,ranchAgingSlotCap} from './yard-upgrades-data.js';
 
 const MAX_ANIMALS = 40;
 // 작은 우리와 큰 축사는 최대 규모가 되면 한 채를 더 짓는다(시설마다 최대 2채). 둘째 채의 단계는 builds.coop2 · builds.barn2에 둔다.
@@ -161,7 +162,7 @@ export function validRanch(r) {
   }
   if (!Array.isArray(r.codex) || new Set(r.codex).size!==r.codex.length || !r.codex.every(k=>typeof k==='string' && k.includes('/'))) return false;
   if (r.aging!==undefined) {
-    if (!Array.isArray(r.aging) || r.aging.length>RANCH_AGING_SLOTS) return false;
+    if (!Array.isArray(r.aging) || r.aging.length>RANCH_AGING_SLOTS_MAX) return false;
     for (const job of r.aging) {
       if (!plain(job) || typeof job.id!=='string' || !ranchAgingRecipeById.has(job.recipeId)) return false;
       if (!whole(job.startedAt) || !whole(job.readyAt) || job.readyAt<=job.startedAt) return false;
@@ -275,14 +276,19 @@ function produceCycle(state,sp) {
   return Math.max(6*60,cycle);
 }
 
+export function babyGrowMinutes(state) {
+  return hasYardUpgrade(state,'ranch-incubator') ? Math.round(BABY_GROW_MIN*0.75) : BABY_GROW_MIN;
+}
+
 export function animalStatus(state,a) {
   const sp=RANCH_SPECIES[a.species];
   const breedInfo=ranchBreed(a.species,a.breed);
   const now=nowMinutes(state);
   const hasBaby=Boolean(breedInfo?.baby);
+  const growMin=babyGrowMinutes(state);
   const growElapsed=(now-a.bornAt)+a.boost;
-  const isBaby=hasBaby && growElapsed<BABY_GROW_MIN;
-  const growLeft=isBaby ? Math.max(0,BABY_GROW_MIN-growElapsed) : 0;
+  const isBaby=hasBaby && growElapsed<growMin;
+  const growLeft=isBaby ? Math.max(0,growMin-growElapsed) : 0;
 
   let produceReady=false, produceLeft=0, sheared=false, stored=0, cycle=0, remainder=0;
   if (!isBaby && sp.produceMin>0) {
@@ -290,7 +296,7 @@ export function animalStatus(state,a) {
     // 탑에 오르느라 비운 사이에도 생산품은 RANCH_STOCK_MAX번분까지 우리에 쌓인다. 가득 차면 더 생기지 않는다.
     let elapsed=(now-a.lastProduceAt)+a.boost;
     // 새끼 때는 생산하지 않는다. 어른이 된 순간 첫 생산품 하나가 준비되던 규칙은 그대로 두고, 그 뒤부터 쌓는다.
-    if (hasBaby && a.lastProduceAt<=a.bornAt) elapsed=Math.min(elapsed,(growElapsed-BABY_GROW_MIN)+cycle);
+    if (hasBaby && a.lastProduceAt<=a.bornAt) elapsed=Math.min(elapsed,(growElapsed-growMin)+cycle);
     stored=Math.min(RANCH_STOCK_MAX,Math.floor(Math.max(0,elapsed)/cycle));
     remainder=stored>=RANCH_STOCK_MAX ? 0 : Math.max(0,elapsed-stored*cycle);
     produceReady=stored>0;
@@ -418,7 +424,8 @@ export function buyHay(state,count=5) {
   if ((state.field?.coins || 0)<cost) return {ok:false,reason:'동화 '+cost+'닢이 필요해.'};
   state.field.coins-=cost;
   addItem(state,RANCH_HAY.id,qty);
-  return {ok:true,count:qty};
+  const autoFed=autoFeedRanch(state);
+  return {ok:true,count:qty,autoFed};
 }
 
 export function ranchMarket(state) {
@@ -505,6 +512,24 @@ export function feedLivestock(state,uid) {
   return {ok:true};
 }
 
+export function autoFeedRanch(state) {
+  if (!hasYardUpgrade(state,'ranch-autofeed')) return 0;
+  const r=ranch(state);
+  if (!r?.animals?.length) return 0;
+  const d=today(state);
+  const hasWatch=Boolean(catDuties(state).watch);
+  let fed=0;
+  for (const a of r.animals) {
+    if (a.fedDay===d) continue;
+    if (!useItem(state,RANCH_HAY.id,1)) break;
+    a.fedDay=d;
+    a.boost+=FEED_BOOST_MIN+(hasWatch ? WATCH_FEED_BONUS_MIN : 0);
+    fed++;
+  }
+  if (fed>0) pushLog(state,`자동 여물통: 가축 ${fed}마리에게 건초·모이를 자동 급이했다.`);
+  return fed;
+}
+
 export function feedAllLivestock(state) {
   const blocked=ranchBlock(state);
   if (blocked) return {ok:false,reason:blocked};
@@ -588,6 +613,7 @@ export function harvestLivestock(state,uid) {
   a.boost=0;
   a.harvests=(a.harvests || 0)+st.stored;
   if (RANCH_SPECIES[a.species].shearable) a.shearedAt=now;
+  autoFeedRanch(state);
   return {ok:true,items,batches:st.stored};
 }
 
@@ -599,9 +625,13 @@ export function harvestAllLivestock(state) {
   for (const a of (r?.animals || [])) {
     if (animalStatus(state,a).produceReady && harvestLivestock(state,a.uid).ok) count++;
   }
-  if (!count) return {ok:false,reason:'지금 거둘 생산품이 없어.'};
+  const autoFed=autoFeedRanch(state);
+  if (!count) {
+    if (autoFed>0) return {ok:true,count:0,autoFed};
+    return {ok:false,reason:'지금 거둘 생산품이 없어.'};
+  }
   pushLog(state,'목장에서 가축 '+count+'마리의 생산품을 거뒀다.');
-  return {ok:true,count};
+  return {ok:true,count,autoFed};
 }
 
 // ------------------------------------------------------------------ 납품 상자
@@ -771,7 +801,8 @@ export function startIncubation(state,breed=null) {
   const pool=RANCH_SHEETS.dino.breeds.map(b=>b.id);
   const picked=breed && pool.includes(breed) ? breed : pool[hashSeed(String(state?.id || '')+'/inc/'+nowMinutes(state))%pool.length];
   const z=zoneDutyStats(state,'coop');
-  const duration=Math.max(DAY_MIN,INCUBATE_MIN-(z.hasBrooder ? 6*60 : 0)-Math.round(z.score*3*60));
+  const baseInc=hasYardUpgrade(state,'ranch-incubator') ? Math.round(INCUBATE_MIN*0.75) : INCUBATE_MIN;
+  const duration=Math.max(DAY_MIN,baseInc-(z.hasBrooder ? 6*60 : 0)-Math.round(z.score*3*60));
   const now=nowMinutes(state);
   r.incubator={breed:picked,startedAt:now,readyAt:now+duration};
   pushLog(state,'작은 우리 부화기에 공룡·용 알을 넣었다.');
@@ -849,7 +880,8 @@ export function startRanchAging(state,recipeId) {
   const r=ranch(state), recipe=ranchAgingRecipeById.get(recipeId);
   if (!r || !recipe) return {ok:false,reason:'알 수 없는 숙성·압착 가공법이야.'};
   if (!Array.isArray(r.aging)) r.aging=[];
-  if (r.aging.length>=RANCH_AGING_SLOTS) return {ok:false,reason:'숙성·압착대('+RANCH_AGING_SLOTS+'칸)가 가득 찼어.'};
+  const slotCap=ranchAgingSlotCap(state);
+  if (r.aging.length>=slotCap) return {ok:false,reason:'숙성·압착대('+slotCap+'칸)가 가득 찼어.'};
   for (const inp of recipe.inputs) {
     if (inputHave(state,inp)<inp.count) return {ok:false,reason:'재료가 부족해.'};
   }
@@ -1067,7 +1099,9 @@ export function ranchViewData(state) {
     idlePets,
     market:ranchMarket(state),
     recipes:RANCH_RECIPES,
-    agingSlots:RANCH_AGING_SLOTS,
+    agingSlots:ranchAgingSlotCap(state),
+    hasAutofeed:hasYardUpgrade(state,'ranch-autofeed'),
+    hasIncubatorLamp:hasYardUpgrade(state,'ranch-incubator'),
     agingRecipes:RANCH_AGING_RECIPES.map(rec=>({...rec,duration:agingDuration(state,rec)})),
     aging:(r.aging || []).map(job=>{
       const rec=ranchAgingRecipeById.get(job.recipeId);

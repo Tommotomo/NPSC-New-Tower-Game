@@ -16,6 +16,7 @@ import {YARD_SHEET_DIR, yardSheetOf} from './yard-sheets.js';
 import {assignPorchSeats, PORCH_SEATS as SEATS} from './porch-people-core.js';
 import {backyardMinutes} from '../game/world-clock.js';
 import {PORCH_SLOT_HOURS} from '../game/gate-notes-data.js';
+import {porchTrayCap} from '../game/yard-upgrades-data.js';
 import {porchSpecialView} from '../game/porch-special.js';
 import {porchSpecialControls} from './porch-special.js';
 
@@ -308,7 +309,7 @@ function dishIcon(itemId) {
   return icon ? `<img src="${h(icon)}" width="36" height="36" alt="" draggable="false">` : ICON_CUP;
 }
 
-function teaPanel(view) {
+function teaPanel(state, view) {
   const off=view.block ? ` disabled title="${h(view.block)}"` : '';
   const pct=Math.round(view.chance * 100);
   const nightNoLight=view.slotIdx===3 && !view.tea.deco?.light;
@@ -353,7 +354,7 @@ function teaPanel(view) {
   return `<section class="gate-panel gate-tea" aria-label="찻상 · 평상 차림">
     ${panelHead('찻상 · 평상 차림', `다과는 손님에게 내면 줄어 · 장식 ${PORCH_PROPS.length}종을 ${PORCH_DECO_SLOTS.length}자리에`, badges)}
     <div class="gate-block">
-      ${label('다과 세 자리', '한 자리 5개까지 · 치우면 가방으로')}
+      ${label('다과 세 자리', `한 자리 ${porchTrayCap(state)}개까지 · 치우면 가방으로`)}
       <ul class="gate-item-list">${trayRows}</ul>
     </div>
     <div class="gate-block">
@@ -699,7 +700,7 @@ export function gateView(state, {pick=null}={}) {
     <div class="gate-layout">
       <div class="gate-col">
         ${porchStage(view, sel, state)}
-        ${teaPanel(view)}
+        ${teaPanel(state, view)}
       </div>
       <div class="gate-col">
         ${corkboard(view, sel)}

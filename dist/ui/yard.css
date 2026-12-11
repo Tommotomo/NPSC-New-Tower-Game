@@ -1639,3 +1639,54 @@ html[data-theme="day"] .yard-annex {
   border: 1px solid rgba(47, 59, 61, .7);
   background: linear-gradient(135deg, var(--sw-a) 55%, var(--sw-b) 55%);
 }
+
+/* 뒤뜰 편의 증축 (2순위 · 13종 설비 + 정기 장보기 · 원색/하드코딩 금지) */
+.yard-upg-list {
+  margin: 0; padding: 0; list-style: none;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.yard-upg-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--pet-ls, var(--border-hair));
+  background: var(--pet-g1, var(--bg-panel));
+}
+.yard-upg-row.is-owned {
+  border-color: var(--ds-p-success-dark, rgb(140 192 138));
+  background: var(--pet-g0, var(--bg-panel));
+}
+.yard-upg-info { min-width: 0; flex: 1 1 200px; }
+.yard-upg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--pet-t1, var(--ink-primary)); }
+.yard-upg-tag {
+  padding: 1px 6px; font-size: 10.5px;
+  border: 1px solid var(--pet-ln, var(--border-strong));
+  color: var(--pet-em, var(--point));
+}
+.yard-upg-desc { margin: 3px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--pet-t2, var(--ink-secondary)); }
+.yard-upg-req { display: block; margin-top: 2px; font-size: 11px; color: var(--pet-t3, var(--ink-muted)); }
+.yard-upg-act { flex: none; }
+.yard-upg-done {
+  display: inline-block; padding: 2px 7px; font-size: 11px; font-weight: 700;
+  border: 1px solid var(--ds-p-success-dark, rgb(140 192 138)); color: var(--ds-p-success-dark, rgb(140 192 138));
+}
+.yard-upg-pantry {
+  margin-bottom: 10px; padding: 9px 10px;
+  border: 1px solid var(--pet-ln, var(--border-strong));
+  background: var(--pet-g1, var(--bg-panel));
+  display: flex; flex-direction: column; gap: 6px;
+}
+.yard-upg-pantry-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
+  font-size: 12px; color: var(--pet-t1, var(--ink-primary));
+}
+.yard-upg-towns { display: flex; flex-wrap: wrap; gap: 5px; }
+.yard-upg-town {
+  padding: 3px 8px; font-size: 11px; font-family: inherit; cursor: pointer;
+  border: 1px solid var(--pet-ls, var(--border-hair));
+  background: var(--pet-g0, var(--bg-panel)); color: var(--pet-t2, var(--ink-secondary));
+}
+.yard-upg-town.is-active {
+  border-color: var(--pet-em, var(--point));
+  background: var(--pet-em-soft, var(--point-soft));
+  color: var(--pet-t1, var(--ink-primary)); font-weight: 700;
+}

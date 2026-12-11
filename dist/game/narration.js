@@ -9,6 +9,7 @@ import {expeditionBonds} from './bond-records.js';
 import {characterAffinities} from './affinity.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {relationshipTokensForPrompt} from './gift-system.js';
+import {patronagePromptContext} from './companion-patronage.js';
 import { extendLocalScene } from './local-prose.js';
 import { PLACES, PRACTICE, PRESETS, placeById } from './data.js';
 import { isRpFocusMode, setLocation } from './engine.js';
@@ -507,6 +508,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
   if (equippedGear.length) scene.player.equipped = equippedGear;
   const relTokens = relationshipTokensForPrompt(state, roster.present);
   if (relTokens.length) scene.relationshipTokens = relTokens;
+  const patronageNotes = patronagePromptContext(state, roster.present);
+  if (patronageNotes.length) scene.companionPatronage = patronageNotes;
   const effectiveStats = Object.fromEntries(
     STAT_FIELDS.map(({key}) => [key, effectiveStat(state, key)]).filter(([, value]) => value !== null)
   );

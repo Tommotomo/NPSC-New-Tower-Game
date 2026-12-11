@@ -18,6 +18,7 @@ import {operatorPortrait} from './tactical-intel.js';
 import {renderJobNotebook} from './job-notebook.js';
 import {statAllocation} from './stat-allocation.js';
 import {bagEquipmentControl, companionEquipmentRetrievalBlock, equipmentPanel, itemChoiceControls} from './equipment.js';
+import {companionPatronageBlock} from './companion-patronage.js';
 import {hasCompanionEquipment} from '../game/gear-stats.js';
 import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
 import {supplyChoiceControls} from './dungeon-supply-controls.js';
@@ -343,6 +344,7 @@ function relationRowHTML(entry, state) {
       </div>
       ${gateNoteHTML}
       ${heldGearHTML}
+      ${companionPatronageBlock(state, name, {revision: state?.field?.revision ?? 0, busy: Boolean(state?.pendingReply), scope: 'rel'})}
       <div class="sb-rel-meta">
         <span>${isCurrent ? '현재 같은 장소' : '이전 만남 기록'}</span>
         ${history ? `<span class="dossier-mono">${h(history)}</span>` : ''}

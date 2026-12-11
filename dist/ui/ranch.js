@@ -4,6 +4,7 @@
 import {escapeHTML as h} from './shared.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {SHIP_HOUR,shipPrice} from '../game/ranch-shipping.js';
+import {yardUpgradeCards} from './yard-upgrades.js';
 import {animalIcon,catSprite,setAnimalPose} from './cats.js';
 import {CAT_FAMILIES} from '../game/cat-data.js';
 import {animalEntry,catDisplayName,josa} from '../game/cats.js';
@@ -800,8 +801,13 @@ function marketAndProcessSection(state,view) {
     <h4 class="yard-head">오늘의 가축 분양<span class="yard-head-note">· 날마다 품종이 바뀐다</span></h4>
     ${marketItems ? `<ul class="ranch-rows">${marketItems}</ul>` : '<p class="yard-empty">시설을 지으면 오늘의 분양 품종이 나타난다.</p>'}
   </div>`;
+  const upgs=yardUpgradeCards(state,'ranch');
+  const upgradeGroup=`<div class="ranch-group" aria-label="목장 편의 증축">
+    <h4 class="yard-head">목장 편의 증축 ${chip(upgs.ownedCount+' / '+upgs.totalCount)}<span class="yard-head-note">· 자동 급이 · 보온등 · 숙성고 12칸 · 전속 수거인</span></h4>
+    ${upgs.html}
+  </div>`;
   // 가축이 한 마리도 없을 때는 먼저 들일 수 있게 분양을 위에 둔다.
-  return view.animals.length ? aging+process+market : market+aging+process;
+  return (view.animals.length ? aging+process+market : market+aging+process)+upgradeGroup;
 }
 
 // ------------------------------------------------------------------ 서브 탭: 납품 상자
@@ -829,13 +835,18 @@ function shipSection(view) {
       ${row.count>1 ? `<button type="button" class="cat-btn is-mini" data-act="ranch-ship" data-id="${h(row.id)}"${off}><span>모두 ${row.total}닢</span></button>` : ''}
     </span>
   </li>`).join('');
+  const broker=ship.broker;
+  const brokerPct=broker?.active ? Math.round(broker.totalRate*100) : 0;
+  const brokerNote=broker?.active
+    ? ` · 전속 수거인 +${brokerPct}%${broker.perkBy ? ' ('+broker.perkBy.name+' 흥정 포함)' : ''}`
+    : '';
   const shipAllOff=blocked || !ship.allCoins;
   return `<div class="ranch-group ranch-ship" aria-label="납품 상자">
-    <h4 class="yard-head">납품 상자<span class="yard-head-note">· 아침 ${SHIP_HOUR}시에 수거꾼이 가져가고 값을 치른다</span></h4>
+    <h4 class="yard-head">납품 상자<span class="yard-head-note">· 아침 ${SHIP_HOUR}시에 수거꾼이 가져가고 값을 치른다${h(brokerNote)}</span></h4>
     <div class="ranch-ship-box${ship.count ? ' has-items' : ''}">
       <p class="ranch-ship-sum">${ship.count
-        ? `<b>상자 안 ${ship.count}개</b><span>수거 때 동화 <b class="is-point">${ship.coins}</b>닢</span><small>${h(when)}</small>`
-        : '<b>상자가 비어 있다</b><small>목장 생산품 · 가공품만 넣을 수 있다. 상점과 같은 값(정가의 절반)을 받는다.</small>'}</p>
+        ? `<b>상자 안 ${ship.count}개</b><span>수거 때 동화 <b class="is-point">${ship.coins}</b>닢${ship.bonus ? ` <small>(+${ship.bonus}닢 보너스)</small>` : ''}</span><small>${h(when)}</small>`
+        : `<b>상자가 비어 있다</b><small>목장 생산품 · 가공품만 넣을 수 있다. ${broker?.active ? `전속 수거인 계약으로 기본가 대비 +${brokerPct}% 정산된다.` : '상점과 같은 값(정가의 절반)을 받는다.'}</small>`}</p>
       ${boxRows ? `<ul class="ranch-rows">${boxRows}</ul>` : ''}
     </div>
     <button type="button" class="cat-btn is-primary ranch-ship-all" data-act="ranch-ship-all"${shipAllOff ? (blocked ? off : ' disabled title="상자에 넣을 목장 물건이 없어."') : ''}><span>목장 물건 모두 넣기${ship.allCoins ? ' · 동화 '+ship.allCoins+'닢' : ''}</span></button>
@@ -907,6 +918,8 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
       ${chip('가축 '+view.animals.length+'마리')}
       ${chip('건초 '+view.hay+'개')}
       ${view.travelReduction ? chip('도시 이동 -'+Math.round(view.travelReduction*100)+'%','ok') : ''}
+      ${view.hasAutofeed ? chip('자동 여물통','sub') : ''}
+      ${view.hasIncubatorLamp ? chip('보온등 −25%','sub') : ''}
       ${readyHarvest ? chip('수확 '+readyHarvest,'point') : ''}
       ${view.shipping.count ? chip('납품 '+view.shipping.count+'개 · '+view.shipping.coins+'닢','ok') : ''}
       <span class="yard-status-gap"></span>

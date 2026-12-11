@@ -5,6 +5,8 @@
 import {RANCH_HAY,RANCH_PRODUCE_ITEMS} from './ranch-data.js';
 import {ranchSellPrice} from './ranch-price.js';
 import {backyardMinutes,worldTime} from './world-clock.js';
+import {BROKER_PREMIUM_RATE,hasYardUpgrade} from './yard-upgrades-data.js';
+import {partyAffinityPerks} from './affinity-perks.js';
 
 export const SHIP_HOUR = 6;
 const DAY = 24*60;
@@ -50,11 +52,35 @@ export function shippingTotal(box) {
   return {coins,count};
 }
 
-// 수거 시각이 지났으면 값을 치르고 상자를 비운다. 정산했으면 {coins,count}, 아니면 null.
+export function shippingBrokerInfo(state) {
+  if (!hasYardUpgrade(state,'ranch-ship-broker')) {
+    return {active:false,premiumRate:0,perkRate:0,totalRate:0,perkBy:null};
+  }
+  const perks=partyAffinityPerks(state);
+  const perkRate=perks?.shopSellBonusRate || 0;
+  return {
+    active:true,
+    premiumRate:BROKER_PREMIUM_RATE,
+    perkRate,
+    totalRate:BROKER_PREMIUM_RATE+perkRate,
+    perkBy:perkRate>0 ? (perks.shopSellBy || null) : null,
+  };
+}
+
+export function applyShippingBroker(baseCoins,state) {
+  const info=shippingBrokerInfo(state);
+  if (!info.active || !(baseCoins>0)) return {coins:baseCoins,baseCoins,bonus:0,...info};
+  const bonus=Math.max(1,Math.round(baseCoins*info.totalRate));
+  return {coins:baseCoins+bonus,baseCoins,bonus,...info};
+}
+
+// 수거 시각이 지났으면 값을 치르고 상자를 비운다. 정산했으면 {coins,count,bonus}, 아니면 null.
 export function settleRanchShipping(state) {
   const r=ranchOf(state), box=r?.shipping;
   if (!box || backyardMinutes(state.clock)<box.pickupAt) return null;
-  const {coins,count}=shippingTotal(box);
+  const {coins:baseCoins,count}=shippingTotal(box);
+  const payout=applyShippingBroker(baseCoins,state);
+  const coins=payout.coins;
   if (!state.field) return null;
   const have=state.field.coins || 0;
   if (!Number.isSafeInteger(have+coins)) return null;
@@ -62,8 +88,10 @@ export function settleRanchShipping(state) {
   r.shipped={at:box.pickupAt,coins,count};
   delete r.shipping;
   const y=state.tower.yard;
-  if (Array.isArray(y.log)) y.log=[('납품 상자: 수거꾼이 '+count+'개를 가져갔다 · 동화 '+coins+'닢').slice(0,240),...y.log].slice(0,20);
-  return {coins,count};
+  const pct=Math.round(payout.totalRate*100);
+  const brokerNote=payout.bonus>0 ? ` (전속 수거인 +${pct}%${payout.perkBy ? ' · '+payout.perkBy.name+' 흥정' : ''})` : '';
+  if (Array.isArray(y.log)) y.log=[('납품 상자: 수거꾼이 '+count+'개를 가져갔다 · 동화 '+coins+'닢'+brokerNote).slice(0,240),...y.log].slice(0,20);
+  return payout.bonus>0 ? {coins,baseCoins,bonus:payout.bonus,count} : {coins,count};
 }
 
 export function addToShipping(state,id,count) {
@@ -81,13 +109,21 @@ export function shippingView(state) {
   const bag=Object.entries(state?.items || {}).filter(([id,n])=>shippable(id) && n>0)
     .map(([id,count])=>({id,name:shipItemName(id),count,price:shipPrice(id),total:shipPrice(id)*count,skipAll:SHIP_ALL_SKIP.has(id)}));
   const total=shippingTotal(box);
+  const boxPayout=applyShippingBroker(total.coins,state);
+  const baseAllCoins=bag.filter(row=>!row.skipAll).reduce((sum,row)=>sum+row.total,0);
+  const allPayout=applyShippingBroker(baseAllCoins,state);
   return {
     lines,bag,
-    coins:total.coins,count:total.count,
+    baseCoins:total.coins,
+    coins:boxPayout.coins,
+    bonus:boxPayout.bonus,
+    broker:shippingBrokerInfo(state),
+    count:total.count,
     pickupAt:box?.pickupAt ?? null,
     pickupLeft:box ? Math.max(0,box.pickupAt-now) : null,
     due:Boolean(box && now>=box.pickupAt),
-    allCoins:bag.filter(row=>!row.skipAll).reduce((sum,row)=>sum+row.total,0),
+    allCoins:allPayout.coins,
+    allBaseCoins:baseAllCoins,
     last:r?.shipped || null,
   };
 }
