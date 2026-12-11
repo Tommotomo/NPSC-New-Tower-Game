@@ -18,6 +18,17 @@ export const NOTICE_CATEGORY_LABELS = Object.freeze(
   Object.fromEntries(NOTICE_CATEGORIES.map(row => [row.id, row.label])),
 );
 
+const SHORT_CATEGORY_LABELS = Object.freeze({
+  all: '전체',
+  news: '소식',
+  quest: '의뢰',
+  social: '인물',
+  supply: '보급',
+  yard: '뒤뜰',
+  travel: '탐사',
+  system: '시스템',
+});
+
 const VALID_CATEGORIES = new Set(NOTICE_CATEGORIES.map(row => row.id).filter(id => id !== 'all'));
 
 const NORMALIZED_BADGES = Object.freeze({
@@ -696,62 +707,73 @@ function renderNoticeListHTML(items, {category = 'all', query = '', highlightId 
   }
 
   const html = `<ul class="nc-list">${filtered.map(item => {
-    const catLabel = NOTICE_CATEGORY_LABELS[item.category] || '안내';
+    const shortCat = SHORT_CATEGORY_LABELS[item.category] || '안내';
+    const showCat = category === 'all' && shortCat && shortCat !== item.badge;
     const meta = [item.place, `${item.turn}턴`].filter(Boolean).join(' · ');
     const action = inferNoticeAction(item);
     const ctaHTML = action
-      ? `<div class="nc-card-foot"><button type="button" class="nc-cta" data-notice-jump="${h(action.panel || '')}" data-notice-jump-tab="${h(action.tab || '')}" data-notice-jump-popup="${h(action.popup || '')}" data-notice-jump-quest="${h(action.questId || '')}">${h(action.label)} ↗</button></div>`
+      ? `<button type="button" class="nc-cta" data-notice-jump="${h(action.panel || '')}" data-notice-jump-tab="${h(action.tab || '')}" data-notice-jump-popup="${h(action.popup || '')}" data-notice-jump-quest="${h(action.questId || '')}" aria-label="${h(action.label)}" title="${h(action.label)}">↗</button>`
       : '';
     return `<li class="nc-card${item.unread ? ' is-unread' : ''}${highlightId === item.id ? ' is-highlight' : ''}" data-tone="${h(item.tone || 'info')}" data-notice-id="${h(item.id)}" data-notice-cat="${h(item.category)}">
       <div class="nc-card-head">
-        <span class="nc-cat-tag dossier-mono">${h(catLabel)}</span>
+        ${item.unread ? '<i class="nc-unread-dot" aria-hidden="true"></i>' : ''}
         <strong class="nc-badge">${h(item.badge)}</strong>
+        ${showCat ? `<span class="nc-cat-label">${h(shortCat)}</span>` : ''}
         <span class="nc-meta dossier-mono">${h(meta)}</span>
+        ${ctaHTML}
       </div>
       <p class="nc-text">${h(item.text)}</p>
-      ${ctaHTML}
     </li>`;
   }).join('')}</ul>`;
 
   return {count: filtered.length, html};
 }
 
-function renderCategoryBarHTML(items, activeCategory = 'all') {
-  return NOTICE_CATEGORIES.map(cat => {
+function renderCategoryDropdownHTML(items, activeCategory = 'all', {open = false} = {}) {
+  const curLabel = SHORT_CATEGORY_LABELS[activeCategory] || '전체';
+  const curCount = activeCategory === 'all' ? items.length : items.filter(row => row.category === activeCategory).length;
+  const options = NOTICE_CATEGORIES.map(cat => {
     const rows = cat.id === 'all' ? items : items.filter(item => item.category === cat.id);
     const hasUnread = rows.some(item => item.unread);
     const active = activeCategory === cat.id;
-    const classes = ['ds-tab', 'nc-cat-chip', active ? 'is-active' : '', rows.length === 0 ? 'is-empty' : ''].filter(Boolean).join(' ');
-    return `<button type="button" role="tab" class="${classes}" data-nc-cat="${h(cat.id)}" aria-selected="${active}" tabindex="${active ? 0 : -1}">` +
-      `${hasUnread ? '<i class="ds-badge ds-badge--dot nc-cat-dot" aria-hidden="true"></i>' : ''}` +
-      `<span class="ds-tab__label">${h(cat.label)}</span>` +
-      `<em class="ds-badge ds-badge--count nc-cat-count dossier-mono" data-tone="${active ? 'accent' : 'neutral'}">${rows.length}</em>` +
+    const classes = ['nc-filter-opt', active ? 'is-active' : '', rows.length === 0 ? 'is-empty' : ''].filter(Boolean).join(' ');
+    return `<button type="button" role="option" class="${classes}" data-nc-cat="${h(cat.id)}" aria-selected="${active}">` +
+      `<span class="nc-filter-opt-label">${hasUnread ? '<i class="nc-cat-dot" aria-hidden="true"></i>' : ''}${h(cat.label)}</span>` +
+      `<small class="nc-filter-opt-count dossier-mono">${rows.length}</small>` +
       `</button>`;
   }).join('');
+  return `<button type="button" class="nc-filter-trigger" data-nc-filter-toggle aria-haspopup="listbox" aria-expanded="${open}" aria-label="안내 분류 선택 (${h(curLabel)} ${curCount}건)">` +
+    `<span>${h(curLabel)}</span><small class="dossier-mono">${curCount}</small><span class="nc-filter-caret" aria-hidden="true">▾</span></button>` +
+    `<div class="nc-filter-menu${open ? ' is-open' : ''}" data-nc-filter-menu role="listbox" aria-label="안내 분류">${options}</div>`;
 }
 
-export function noticeCenterBodyHTML(state, {category = 'all', query = '', highlightId = ''} = {}) {
+export function noticeCenterBodyHTML(state, {category = 'all', query = '', highlightId = '', searchOpen = false} = {}) {
   const items = collectNotices(state);
-  const catBar = renderCategoryBarHTML(items, category);
   const {count, html: listHTML} = renderNoticeListHTML(items, {category, query, highlightId});
-  return `<div class="ds-tabs ds-tabs--panel nc-cats" data-layout="scrollable" role="tablist" aria-label="안내 카테고리">${catBar}</div>` +
-    `<div class="nc-search-bar">` +
+  const showSearch = Boolean(searchOpen || String(query || '').trim());
+  return `<div class="nc-search-bar" data-nc-search-bar${showSearch ? '' : ' hidden'}>` +
       `${dsIcon('search', {size: 'xs'})}` +
-      `<input type="search" class="ds-input ds-input--sm nc-search-input" data-nc-search value="${h(query)}" placeholder="인물명 · 아이템 · 키워드 검색" aria-label="안내 검색">` +
+      `<input type="search" class="nc-search-input" data-nc-search value="${h(query)}" placeholder="인물·아이템·키워드 검색…" aria-label="안내 검색">` +
       `<span class="nc-count dossier-mono" data-nc-count>${count}건</span>` +
     `</div>` +
     `<div class="nc-scroll" data-nc-list>${listHTML}</div>`;
 }
 
-export function noticeCenterPopover(state) {
+export function noticeCenterPopover(state, {category = 'all', query = '', highlightId = '', filterOpen = false, searchOpen = false} = {}) {
   const context = [state?.id || '', state?.place || '', state?.turn ?? 0].join('/');
+  const items = collectNotices(state);
+  const filterHTML = `<div class="nc-filter-wrap" data-nc-filter-host>${renderCategoryDropdownHTML(items, category, {open: filterOpen})}</div>`;
+  const toolsHTML = `<div class="nc-head-tools">` +
+    `<button type="button" class="nc-head-icon" data-nc-search-toggle aria-expanded="${Boolean(searchOpen || query)}" aria-label="안내 검색" title="검색">${dsIcon('search', {size: 'xs'})}</button>` +
+    `<button type="button" class="nc-read-all" data-nc-read-all title="모든 새 안내를 읽음으로 표시">모두 읽음</button>` +
+    `</div>`;
   const headHTML = popupHead({
     titleId: 'notice-center-title',
     code: 'NOTICES',
     titleHTML: '안내 모아보기',
     closeLabel: '안내 모아보기 닫기',
     closeAttrs: 'data-scene-popup-close data-notice-popup-close',
-    extraHTML: '<button type="button" class="ds-btn ds-btn--ghost ds-btn--xs nc-read-all" data-nc-read-all title="모든 새 안내를 읽음으로 표시">모두 읽음</button>',
+    extraHTML: `${filterHTML}${toolsHTML}`,
   });
   const resizeCorner =
     '<span class="hub-resize-corner" data-nc-resize="corner" role="separator" aria-orientation="horizontal" tabindex="0" ' +
@@ -762,7 +784,7 @@ export function noticeCenterPopover(state) {
   return `<div class="notice-center-host" data-notice-context="${h(context)}">` +
     `<section id="notice-center-popup" class="scene-popover notice-center-popover" data-notice-popover popover="manual" role="dialog" aria-modal="false" aria-labelledby="notice-center-title" tabindex="-1">` +
       `${headHTML}` +
-      `<div class="scene-popover-body nc-body" data-nc-body>${noticeCenterBodyHTML(state)}</div>` +
+      `<div class="scene-popover-body nc-body" data-nc-body>${noticeCenterBodyHTML(state, {category, query, highlightId, searchOpen})}</div>` +
       `${resizeCorner}` +
     `</section></div>`;
 }
@@ -771,7 +793,7 @@ export function noticeCenterPopover(state) {
 
 const validPlace = place => Boolean(place) && Number.isFinite(place.left) && Number.isFinite(place.top);
 const validSize = value => Number.isFinite(value) && value >= 220;
-const NC_DEFAULT_WIDTH = 540;
+const NC_DEFAULT_WIDTH = 420;
 
 export function bindNoticeCenter(root, {getState, onJump} = {}) {
   const doc = root.ownerDocument;
@@ -785,6 +807,8 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
   let activeCategory = 'all';
   let searchQuery = '';
   let highlightId = '';
+  let filterOpen = false;
+  let searchOpen = false;
 
   const storeKey = () =>
     (doc.documentElement.dataset.preview === 'design' ? 'npsc:tower:preview-notice-popup' : 'npsc:tower:notice-popup') +
@@ -883,16 +907,31 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
     }
   }
 
+  function syncHeaderControls(panel, state) {
+    if (!panel || !state) return;
+    const filterHost = panel.querySelector('[data-nc-filter-host]');
+    if (filterHost) {
+      filterHost.innerHTML = renderCategoryDropdownHTML(collectNotices(state), activeCategory, {open: filterOpen});
+    }
+    const searchToggle = panel.querySelector('[data-nc-search-toggle]');
+    if (searchToggle) {
+      const expanded = Boolean(searchOpen || searchQuery);
+      searchToggle.setAttribute('aria-expanded', String(expanded));
+      searchToggle.classList.toggle('is-active', expanded);
+    }
+  }
+
   function refreshBody({preserveSearchFocus = false} = {}) {
     const panel = panelEl();
     const state = getState?.();
     if (!panel || !state) return;
+    syncHeaderControls(panel, state);
     const body = panel.querySelector('[data-nc-body]');
     if (!body) return;
     const hadSearchFocus = preserveSearchFocus && doc.activeElement?.matches?.('[data-nc-search]');
     const selStart = hadSearchFocus ? doc.activeElement.selectionStart : null;
     const selEnd = hadSearchFocus ? doc.activeElement.selectionEnd : null;
-    body.innerHTML = noticeCenterBodyHTML(state, {category: activeCategory, query: searchQuery, highlightId});
+    body.innerHTML = noticeCenterBodyHTML(state, {category: activeCategory, query: searchQuery, highlightId, searchOpen});
     if (hadSearchFocus) {
       const nextInput = body.querySelector('[data-nc-search]');
       if (nextInput) {
@@ -913,6 +952,8 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
     if (!panel || !state) return;
     if (category && (category === 'all' || VALID_CATEGORIES.has(category))) activeCategory = category;
     highlightId = focusId || '';
+    filterOpen = false;
+    searchOpen = Boolean(searchQuery);
     open = true;
     noticeCenterOpen = true;
     markAllNoticesRead(state);
@@ -932,6 +973,7 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
     const panel = panelEl();
     if (!open && !panel?.classList.contains('is-open')) return;
     open = false;
+    filterOpen = false;
     noticeCenterOpen = false;
     drag = null;
     resize = null;
@@ -1095,6 +1137,7 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
     const readAll = event.target.closest('[data-nc-read-all]');
     if (readAll) {
       event.preventDefault();
+      filterOpen = false;
       const state = getState?.();
       if (state) markAllNoticesRead(state);
       refreshBody();
@@ -1102,13 +1145,46 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
       return;
     }
 
+    const filterToggle = event.target.closest('[data-nc-filter-toggle]');
+    if (filterToggle) {
+      event.preventDefault();
+      filterOpen = !filterOpen;
+      const state = getState?.();
+      if (state) syncHeaderControls(panel, state);
+      return;
+    }
+
+    const searchToggle = event.target.closest('[data-nc-search-toggle]');
+    if (searchToggle) {
+      event.preventDefault();
+      filterOpen = false;
+      if (searchOpen || searchQuery) {
+        searchOpen = false;
+        searchQuery = '';
+        refreshBody();
+      } else {
+        searchOpen = true;
+        refreshBody();
+        panel.querySelector('[data-nc-search]')?.focus({preventScroll: true});
+      }
+      return;
+    }
+
     const catBtn = event.target.closest('[data-nc-cat]');
     if (catBtn) {
       event.preventDefault();
       activeCategory = catBtn.dataset.ncCat || 'all';
+      filterOpen = false;
       highlightId = '';
       refreshBody();
+      panel.querySelector('[data-nc-filter-toggle]')?.focus({preventScroll: true});
       return;
+    }
+
+    if (filterOpen && !event.target.closest('[data-nc-filter-host]')) {
+      filterOpen = false;
+      const state = getState?.();
+      if (state) syncHeaderControls(panel, state);
     }
 
     const jumpBtn = event.target.closest('[data-notice-jump]');
@@ -1137,6 +1213,14 @@ export function bindNoticeCenter(root, {getState, onJump} = {}) {
     if (event.key === 'Escape' && open) {
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (filterOpen) {
+        filterOpen = false;
+        const panel = panelEl();
+        const state = getState?.();
+        if (panel && state) syncHeaderControls(panel, state);
+        panel?.querySelector('[data-nc-filter-toggle]')?.focus({preventScroll: true});
+        return;
+      }
       close({restoreFocus: true});
     }
   }, {...opts, capture: true});
