@@ -48,10 +48,13 @@ for (const [place,label,minutes] of [['forestEntrance','녹종의 숲',96],['tow
 }
 
 test('home travel discount keeps the ten-minute district arrival charge', () => {
-  const s = resident();
-  setLocation(s, 'redforge');
-  const arrived = savedArrival(s, {kind:'move',place:'sailport',district:'sailport.guild'}, 34);
-  assert.equal(arrived.tower.district, 'sailport.guild');
+  const s = createGame({name:'단골길 등반자', homeCity:'cloudanchor', sheet:{level:'30'}});
+  for (const place of ['bellgate','redforge','sailport','cloudanchor']) {
+    for (const list of [s.visited, s.discovered]) if (!list.includes(place)) list.push(place);
+  }
+  setLocation(s, 'sailport');
+  const arrived = savedArrival(s, {kind:'move',place:'cloudanchor',district:'cloudanchor.nets'}, 130);
+  assert.equal(arrived.tower.district, 'cloudanchor.nets');
 });
 
 test('a hired horse and home travel discount both survive a pending save', () => {

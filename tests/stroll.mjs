@@ -230,11 +230,12 @@ test('sources keep district-bound stories out of the wrong district and follow-u
   assert.match(html,/data-id="district:orchardfold\.press"[^>]*>[\s\S]*?압착기 헛간으로 · 10분/u);
 });
 
-test('the four cities show their street cues at the gate beside the guild branch',()=>{
+test('the four cities show their street cues directly in town without a separate guild district',()=>{
   const s=createGame({name:'도시 검수'});
   moveTo(s,'redforge'); moveTo(s,'sailport');
   s.clock.elapsedMinutes=s.clock.elapsedMinutes-(s.clock.elapsedMinutes%1440)+600+1440*3;
-  assert.equal(strollZone(s).gate,true);
+  assert.equal(strollZone(s).gate,false);
+  assert.equal(strollZone(s).name,'돛나루');
   sweep(s);
   const cards=currentSweep(s).cards;
   assert.ok(cards.some(id=>id.startsWith('st:sailport/')),cards.join(','));

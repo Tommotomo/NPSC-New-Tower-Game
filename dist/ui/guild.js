@@ -193,13 +193,13 @@ function diamonds(steps, compact = false) {
 
 // ---------------------------------------------------------------- 장면
 
-// 지점에 있으면 「길드 창구」 단추. 새 붉은 핀이 있으면 핀 표시를 붙인다.
+// 길드가 있는 마을에서는 롤플레이 박스 좌측 상단에 「길드 게시판」 단추를 고정한다. 새 붉은 핀이 있으면 핀 표시를 붙인다.
 export function guildSceneButton(state) {
   if (!currentGuildBranch(state)) return '';
   const badge = guildBadge(state);
   return renderButton({action:'open-panel', className:'tower-btn secondary linked-action-btn guild-open',
-    attrs:`data-id="guild" aria-haspopup="dialog" title="길드 창구 · 게시판 · 장부 · 회보"${badge ? ' data-guild-pin="true"' : ''}`,
-    contentHTML:`${CREST}<span>길드 창구</span>${badge ? `<span class="guild-pin-badge" aria-label="붉은 핀">${PIN}</span>` : ''}`});
+    attrs:`data-id="guild" data-guild-tab="board" aria-haspopup="dialog" title="길드 게시판 · 장부 · 회보"${badge ? ' data-guild-pin="true"' : ''}`,
+    contentHTML:`${CREST}<span>길드 게시판</span>${badge ? `<span class="guild-pin-badge" aria-label="붉은 핀">${PIN}</span>` : ''}`});
 }
 
 // 장면 위의 길드 알림: 새 붉은 핀, 구한 사람의 인사, 맡은 구조의 단계 띠.
@@ -315,7 +315,7 @@ export function guildWindowView(state, {tab = 'board', pick = null, quantity = n
   const view = guildCounterView(state);
   if (!view.open) {
     const active = view.rescue.active;
-    return `<div class="guild-window is-away"><p class="guild-away">길드 창구는 0층 문턱도시 본부와 도시의 길드 지부(종문성·노을쇠·돛나루·물버들뜰), 네갈래 출장소에 있다. 마을 어귀에서 구역 이동으로 지부에 들어가 줘.</p>${
+    return `<div class="guild-window is-away"><p class="guild-away">길드 창구는 0층 문턱도시 본부와 길드 지부가 있는 마을(종문성·노을쇠·돛나루·물버들뜰·네갈래)에서 바로 열 수 있어.</p>${
       active ? rescueStrip(active) : ''}</div>`;
   }
   const tabs = `<nav class="scene-tabs guild-tabs" role="tablist" aria-label="길드 창구 갈피">${GUILD_TABS.map(([id, label]) =>

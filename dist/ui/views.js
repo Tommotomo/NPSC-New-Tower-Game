@@ -553,8 +553,8 @@ function sceneLinkedActions(state) {
     contentHTML:`${icon('flame')}<span>모닥불</span>`,
   });
   return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${renewalLayout()
-    ? inspectBtn+guildSceneButton(state)+innBtn+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
-    : inspectBtn+guildSceneButton(state)+scenePopupTriggers(state)+innBtn+townHomeButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
+    ? guildSceneButton(state)+inspectBtn+innBtn+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
+    : guildSceneButton(state)+inspectBtn+scenePopupTriggers(state)+innBtn+townHomeButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
 }
 
 export function sceneArtwork(state,{controls=true}={}) {

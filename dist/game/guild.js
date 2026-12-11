@@ -313,7 +313,7 @@ function stepLocation(state, active, step) {
   }
   if (step === 2 || step === 3) return {ok:state.place === 'tower' + active.floor, where:floorName(active.floor)};
   if (active.handoff === 'sanatorium') return {ok:state.place === 'tower38', where:'38층 요양소'};
-  const ok = state.place === 'tower0' || (state.place === 'sailport' && inDistrict(state)?.id === 'sailport.guild');
+  const ok = state.place === 'tower0' || state.place === 'sailport';
   return {ok, where:'구난소 가마솥 (0층 문턱도시 · 돛나루 지부)'};
 }
 

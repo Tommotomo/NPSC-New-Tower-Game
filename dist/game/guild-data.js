@@ -15,24 +15,25 @@ export const rescueCoins = floor => 10 + Math.ceil(floor / 4);
 // 1~10층 115, 71~80층 605, 191~200층 1,445동화. 한 층에 한 번만 준다.
 export const clearStipend = (floor, zoneBoss = false) => (5 + Math.floor(floor / 2)) * (zoneBoss ? 5 : 1);
 
-// 지점. 본부는 0층 문턱도시 전체, 지부는 네 도시의 길드 구역, 출장소는 네갈래의 기존 구역이다.
+// 지점. 본부(문턱도시)와 네 도시 지부(종문성·노을쇠·돛나루·물버들뜰), 네갈래 출장소 모두
+// 별도 구역 이동 없이 마을에서 바로 길드 게시판을 열 수 있다.
 export const GUILD_BRANCHES = Object.freeze([
   {id:'hq', grade:'본부', name:'문턱도시 본부', place:'tower0', district:null, infirmary:true,
     note:'마른 우물 광장의 돌집. 등반패와 귀환 장부 원본, 구조비 회계, 승강 바구니 등록을 맡는다.',
     regulars:[['주연호','사고 기록과 귀환 장부를 맞춘다'],['연혜성','분쟁 찻상에 앉아 사후 합의를 돕는다']]},
-  {id:'bellgate', grade:'지부', name:'종문성 지부', place:'bellgate', district:'bellgate.guild',
+  {id:'bellgate', grade:'지부', name:'종문성 지부', place:'bellgate', district:null,
     note:'탑에 드는 사람의 출발 등록. 바깥 마을 의뢰를 모은다.',
     regulars:[['위새봄','회합 기록을 맡기러 들른다'],['사공묵','피난 행렬 길을 미리 적어 둔다'],['편도아','피난 장터 일로 드나든다'],['원새벽','우편 꾸러미를 받아 간다']]},
-  {id:'redforge', grade:'지부', name:'노을쇠 지부', place:'redforge', district:'redforge.guild',
+  {id:'redforge', grade:'지부', name:'노을쇠 지부', place:'redforge', district:null,
     note:'하층 광산과 갱도 일.',
     regulars:[['강서하','예인조 교대를 적는다'],['백해든','권양기 줄 시험표를 고친다'],['탁나비','채석장 일감을 받아 간다'],['남라온','태엽새를 날려 갱도를 살핀다']]},
-  {id:'sailport', grade:'지부', name:'돛나루 지부', place:'sailport', district:'sailport.guild', infirmary:true,
+  {id:'sailport', grade:'지부', name:'돛나루 지부', place:'sailport', district:null, infirmary:true,
     note:'중층 승강로 일. 지부 가운데 가장 붐빈다.',
     regulars:[['차무연','배에서 내린 사람을 두 번 센다'],['사현서','승강항 일을 거든다'],['윤가람','끊긴 줄을 다시 걸러 나간다'],['도의현','떨어진 짐을 끌어올린다'],['채이레','봉인 문양을 읽어 준다'],['위재이','유물 호위를 맡는다'],['천태율','계단참에서 내려와 다친 사람을 본다'],['태사랑','다툼이 생기면 찻상을 편다']]},
-  {id:'floodgarden', grade:'지부', name:'물버들뜰 지부', place:'floodgarden', district:'floodgarden.guild',
+  {id:'floodgarden', grade:'지부', name:'물버들뜰 지부', place:'floodgarden', district:null,
     note:'상층 수로 일.',
     regulars:[['남궁헌','두 층의 약속을 장부에 옮긴다'],['사현우','수문 교량을 살핀다'],['미리암','온실 약초를 맡긴다']]},
-  {id:'fourways', grade:'출장소', name:'네갈래 출장소', place:'fourways', district:'fourways.guildpost',
+  {id:'fourways', grade:'출장소', name:'네갈래 출장소', place:'fourways', district:null,
     note:'탑 바깥 길. 바깥 마을의 의뢰를 모아 그 마을 여관에 붙인다.',
     regulars:[['단우주','바깥 길 지도를 고친다'],['하늘','짧은 징조를 적어 두고 간다']]},
 ]);

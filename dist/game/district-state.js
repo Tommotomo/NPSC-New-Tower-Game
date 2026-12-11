@@ -5,9 +5,10 @@ import {HIDDEN_DISTRICTS} from './hidden-districts.js';
 import {GUILD_DISTRICTS} from './guild-districts.js';
 
 export const DISTRICT_FIRST_VISIT_XP = 10;
-// 설계 모형에서 만든 구역과 숨은 장소의 구역, 네 도시의 길드 지부를 함께 쓴다.
-export const ALL_DISTRICTS = Object.freeze([...DISTRICTS, ...HIDDEN_DISTRICTS, ...GUILD_DISTRICTS]);
-const known = new Set(ALL_DISTRICTS.map(d => d.id));
+// 네 도시(종문성·노을쇠·돛나루·물버들뜰)의 길드 지부는 곁방처럼 따로 이동하지 않고 마을에서 바로 연다.
+// 과거 저장의 구역 ID와 방문 경험치 호환을 위해 레거시 ID는 known에만 남겨 둔다.
+export const ALL_DISTRICTS = Object.freeze([...DISTRICTS, ...HIDDEN_DISTRICTS]);
+const known = new Set([...ALL_DISTRICTS.map(d => d.id), ...GUILD_DISTRICTS.map(d => d.id)]);
 
 export function validDistrictPresence(tower) {
   return tower.district === undefined || known.has(tower.district);

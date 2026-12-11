@@ -158,7 +158,7 @@ const infoPanels = {
   get field() { return renewalWindows() ? ['보급','stack','상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
   atlas:['자료·발견 도감','book','발견 기록'],
   cat:['뒤뜰','star','고양이와 텃밭'],
-  guild:['길드 창구','stack','게시판 · 장부 · 회보'],
+  guild:['길드 게시판','stack','게시판 · 장부 · 회보'],
 };
 // 스타일 가이드의 창 규격: L 1060×720, XL 1180×760.
 const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], cat:[1180,760], guild:[1180,760]});
@@ -3495,6 +3495,9 @@ document.addEventListener('click',async event => {
       void settleGateIfDue();
     } else if (id === 'cat' && yardTab === 'annex') {
       resetAnnexPetPreview();
+    }
+    if (id === 'guild' && button.dataset.guildTab) {
+      guildTab = ['board','ledger','gazette','gazette-write'].includes(button.dataset.guildTab) ? button.dataset.guildTab : 'board';
     }
     const opened = openPanel(id,button);
     // 뒤뜰 창을 고양이 방으로 열면 고양이가 반긴다.

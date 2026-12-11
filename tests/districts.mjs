@@ -39,9 +39,9 @@ const travel=(s,to)=>{ for (const place of route(s.place,to)) step(s,{kind:'move
 
 test('every outer town has two to five districts from the design model, and every tagged event lives in its own town', () => {
   // 설계 모형에는 있지만 아직 지도에 없는 마을(바람말)은 장소가 생길 때 함께 열린다.
-  // 네 도시(종문성·노을쇠·돛나루·물버들뜰)는 아직 길드 지부 한 구역만 있다(GUILD-PLAN.md 2.1).
+  // 네 도시(종문성·노을쇠·돛나루·물버들뜰)의 길드 지부는 별도 곁방 구역으로 빼지 않고 마을에서 바로 연다.
   const guildOnly=new Set(GUILD_DISTRICTS.map(d=>d.town));
-  for (const town of guildOnly) assert.deepEqual(districtsOf(town).map(d=>d.id),[town+'.guild'],town);
+  for (const town of guildOnly) assert.deepEqual(districtsOf(town),[],town);
   const towns=new Set(DISTRICTS.map(d=>d.town).filter(town=>placeById[town] && !guildOnly.has(town)));
   assert.ok(towns.size>=11);
   for (const town of towns) {

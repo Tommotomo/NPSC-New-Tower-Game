@@ -24,10 +24,10 @@ const buttonTags=html=>html.match(/<button\b[^>]*>/gu) || [];
 const buttonIds=html=>[...html.matchAll(/<button\b[^>]*\bdata-id="([^"]+)"/gu)].map(match=>match[1]);
 
 test('harbor actions keep every original label and ID while showing the four verified categories',()=>{
-  // 돛나루 길드 지부로 가는 구역 이동은 「활동」으로 따로 보인다. 여기서는 항구의 원래 행동만 본다.
+  // 돛나루 길드 게시판은 마을에서 바로 열리므로 별도 길드 구역 이동 행동이 붙지 않는다.
   const state=harbor({training:true}),all=sceneActivityItems(state),items=all.filter(item=>!item.id.startsWith('district:'));
   assert.deepEqual(all.map(({id,label})=>({id,label})),cityActions(state).map(({id,label})=>({id,label})));
-  assert.deepEqual(all.filter(item=>item.id.startsWith('district:')).map(item=>item.id),['district:sailport.guild']);
+  assert.deepEqual(all.filter(item=>item.id.startsWith('district:')).map(item=>item.id),[]);
   assert.deepEqual(items.map(item=>item.category),['만남','대기','조사','수련']);
   assert.deepEqual(items.map(item=>item.minutes),[15,820,15,90]);
   assert.match(items[0].effects.join(' · '),/태사랑과 만남.*기본 \+60 XP/);

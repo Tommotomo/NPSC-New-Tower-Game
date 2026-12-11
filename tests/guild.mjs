@@ -15,6 +15,7 @@ import {
 } from '../dist/game/guild.js';
 import {GUILD_BRANCHES, RESCUE_KINDS, rescueCoins} from '../dist/game/guild-data.js';
 import {guildSceneBanners, guildSceneButton, guildWindowTitle, guildWindowView} from '../dist/ui/guild.js';
+import {sceneArtwork} from '../dist/ui/views.js';
 
 const reload = s => restoreRecord(JSON.parse(JSON.stringify(s)));
 const op = (s, params) => {
@@ -58,22 +59,29 @@ function walkRescue(s, pick = view => view.choices[0].key) {
   return lines;
 }
 
-test('길드 지점은 본부 한 곳, 네 도시 지부, 네갈래 출장소이고 지부는 그 도시의 구역이다', () => {
+test('길드 지점은 본부 한 곳, 네 도시 지부, 네갈래 출장소이고 별도 구역 이동 없이 마을에서 바로 연다', () => {
   assert.deepEqual(GUILD_BRANCHES.map(b => b.grade), ['본부','지부','지부','지부','지부','출장소']);
   for (const town of ['bellgate','redforge','sailport','floodgarden']) {
-    assert.deepEqual(districtsOf(town).map(d => d.id), [town+'.guild']);
+    assert.deepEqual(districtsOf(town), [], town + '에는 길드 곁방 구역이 없어야 한다');
   }
   const s = climber();
   assert.equal(currentGuildBranch(s)?.id, 'hq');
+  assert.match(guildSceneButton(s), /길드 게시판/);
+  assert.match(guildSceneButton(s), /data-guild-tab="board"/);
+  for (const [place, branchId] of [['bellgate','bellgate'],['redforge','redforge'],['sailport','sailport'],['floodgarden','floodgarden'],['fourways','fourways']]) {
+    setLocation(s, place);
+    assert.equal(currentGuildBranch(s)?.id, branchId, place + '에서 바로 길드 지점에 연결된다');
+    assert.match(guildSceneButton(s), /길드 게시판/);
+  }
+  // 롤플레이 박스 좌측 상단(.linked-actions) 맨 앞에 길드 게시판이 고정된다.
   setLocation(s, 'sailport');
-  assert.equal(currentGuildBranch(s), null, '어귀에서는 지부 창구가 아니다');
-  assert.equal(guildSceneButton(s), '');
+  assert.match(sceneArtwork(s), /<div class="linked-actions"[^>]*><button[^>]*class="[^"]*\bguild-open\b[^"]*"[^>]*data-id="guild" data-guild-tab="board"[^>]*>[\s\S]*?길드 게시판/);
+  // 구버전 세이브의 *.guild 구역 ID도 저장 검증을 통과한다.
   s.tower.district = 'sailport.guild';
-  assert.equal(currentGuildBranch(s)?.id, 'sailport');
-  assert.match(guildSceneButton(s), /길드 창구/);
-  setLocation(s, 'fourways');
-  s.tower.district = 'fourways.guildpost';
-  assert.equal(currentGuildBranch(s)?.id, 'fourways');
+  validateRecord(s);
+  setLocation(s, 'orchardfold');
+  assert.equal(currentGuildBranch(s), null, '길드가 없는 마을에서는 길드 단추가 없다');
+  assert.equal(guildSceneButton(s), '');
 });
 
 test('조난 종류마다 짝이 있고, 고를 수 있는 층이 실제 탑 자료에 있다', () => {
