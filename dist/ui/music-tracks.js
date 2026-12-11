@@ -8,6 +8,8 @@ export const MUSIC_TRACKS = Object.freeze([
   {id: 'an-empty-flask', title: 'An Empty Flask', file: './assets/music/05-an-empty-flask.mp3'},
   {id: 'the-moonlit-edge-of-the-abyss', title: 'The Moonlit Edge of the Abyss', file: './assets/music/06-the-moonlit-edge-of-the-abyss.mp3'},
   {id: 'an-old-grimoire', title: 'An Old Grimoire', file: './assets/music/07-an-old-grimoire.mp3'},
+  {id: 'the-summer-you-were-here', title: 'The Summer You Were Here', file: './assets/music/08-the-summer-you-were-here.mp3'},
+  {id: 'snowy-day-3', title: 'Snowy Day 3', file: './assets/music/09-snowy-day-3.mp3'},
 ]);
 
 // 마을 · 던전별 배경 음악 (옵션에서 「마을에 따라 틀기」 선택 시 장소 이동에 맞춰 페이드인 재생).
