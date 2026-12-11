@@ -107,7 +107,8 @@ const paths = {
   "bell": "<path d='M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6'/><path d='M9 17v1a3 3 0 0 0 6 0v-1'/>",
   "gift": "<path d='M3 8h18v4H3z'/><path d='M12 8v13'/><path d='M19 12v7a2 2 0 0 1 -2 2H7a2 2 0 0 1 -2 -2v-7'/><path d='M7.5 8a2.5 2.5 0 0 1 0 -5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5'/>",
   "hand": "<path d='M8 13V5.5a1.5 1.5 0 0 1 3 0V12'/><path d='M11 11.5v-7a1.5 1.5 0 0 1 3 0V12'/><path d='M14 7.5a1.5 1.5 0 0 1 3 0V12'/><path d='M17 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -5 -2.7L4 13a1.5 1.5 0 0 1 2.5 -1.6L8 13'/>",
-  "eye": "<path d='M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0'/><path d='M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6'/>"
+  "eye": "<path d='M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0'/><path d='M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6'/>",
+  "world": "<circle cx='12' cy='12' r='9'/><path d='M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18'/>"
 };
 export const sceneIcons = Object.fromEntries(Object.entries(paths).map(([name,body]) => [name,
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">'+body+'</svg>'

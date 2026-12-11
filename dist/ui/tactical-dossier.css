@@ -5166,6 +5166,14 @@ html[data-skin="field"] :is(.pathway-panel, #peek) .loc-detail .transition-note 
   gap: 5px;
   flex: none;
 }
+.dest-atlas-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+}
 html[data-skin="field"] .tower-app .dest-atlas-btn {
   display: inline-flex;
   align-items: center;
@@ -5181,6 +5189,15 @@ html[data-skin="field"] .tower-app .dest-atlas-btn {
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+}
+html[data-skin="field"] .tower-app .dest-atlas-btn.is-icon {
+  width: 24px;
+  padding: 0;
+}
+html[data-skin="field"] .tower-app .dest-atlas-btn.is-icon :is(.icon, svg) {
+  display: block;
+  width: 14px;
+  height: 14px;
 }
 html[data-skin="field"] .tower-app .dest-atlas-btn:hover {
   border-color: var(--sub-border);

@@ -139,3 +139,28 @@ test('exploration map plots all 25 overseas regions with continent frames, voyag
     assert.match(fullHtml, new RegExp(`data-id="${place.id}"`));
   }
 });
+
+test('map footer renders worldmap and atlas shortcuts as compact right-aligned icon buttons', async () => {
+  const {readFileSync} = await import('node:fs');
+  const {sceneIcons} = await import('../dist/ui/scene/icons.mjs');
+  assert.ok(sceneIcons.world && sceneIcons.book, 'world and book icons exist');
+
+  const app = readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8');
+  assert.match(app, /class="dest-atlas-group"/);
+  assert.match(app, /btn\('','open-panel','world','dest-atlas-btn is-icon'/);
+  assert.match(app, /btn\('','open-panel','book','dest-atlas-btn is-icon'/);
+  assert.match(app, /aria-label="세계지도 열기" title="세계지도"/);
+  assert.match(app, /aria-label="자료·도감 열기" title="자료·도감"/);
+
+  const d3Theme = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(d3Theme, /\.play-tool \.explore-dest \.dest-atlas-group \{ margin-left:auto; display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; flex:none; \}/);
+  assert.match(d3Theme, /\.play-tool \.explore-dest \.dest-atlas-btn\.is-icon \{[^}]*width:24px; height:24px;/);
+  assert.match(d3Theme, /\.dest-atlas-btn:not\(\.is-icon\)/);
+
+  const d3Home = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
+  assert.match(d3Home, /\.explore-dest:has\(\.dest-current-pill\):not\(:has\(\.dest-actions\)\) \.dest-side-actions \{[^}]*justify-content:flex-start !important;/);
+
+  const tactical = readFileSync(new URL('../dist/ui/tactical-dossier.css', import.meta.url), 'utf8');
+  assert.match(tactical, /\.dest-atlas-group \{[\s\S]*?margin-left:\s*auto;/);
+  assert.match(tactical, /\.dest-atlas-btn\.is-icon \{[\s\S]*?width:\s*24px;/);
+});

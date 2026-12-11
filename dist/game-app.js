@@ -1883,12 +1883,14 @@ function mapContent(wide = false) {
   const nextStep = plan.next;
   const nextLabel = adjacent ? exitLabel(current,place.id,record) : nextStep ? routeButtonLabel(record,plan) : '';
   const atlasBtn = playing()
-    ? btn('세계지도 ↗','open-panel','','dest-atlas-btn dossier-mono',
-      renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-journal" title="일지의 세계지도 열기"'
-        : 'data-id="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-atlas" title="세계지도 열기"') +
-      btn('자료·도감 ↗','open-panel','','dest-atlas-btn dossier-mono',
-      renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="atlas" aria-haspopup="dialog" aria-controls="window-journal" title="일지의 자료·도감 열기"'
-        : 'data-id="atlas" data-atlas-open-doc="atlas" aria-haspopup="dialog" aria-controls="window-atlas" title="발견 도감 · 세계지도 · 도면 · 스케치 열기"')
+    ? '<div class="dest-atlas-group">' +
+      btn('','open-panel','world','dest-atlas-btn is-icon',
+        renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-journal" aria-label="세계지도 열기" title="세계지도"'
+          : 'data-id="atlas" data-atlas-open-doc="worldmap" aria-haspopup="dialog" aria-controls="window-atlas" aria-label="세계지도 열기" title="세계지도"') +
+      btn('','open-panel','book','dest-atlas-btn is-icon',
+        renewalWindows() ? 'data-id="journal" data-journal-open="atlas" data-atlas-open-doc="atlas" aria-haspopup="dialog" aria-controls="window-journal" aria-label="자료·도감 열기" title="자료·도감"'
+          : 'data-id="atlas" data-atlas-open-doc="atlas" aria-haspopup="dialog" aria-controls="window-atlas" aria-label="자료·도감 열기" title="자료·도감"') +
+      '</div>'
     : '';
   // 한 번 들어가 본 곁방과 주민 자리는 층과 마찬가지로 한 번에 찾아간다. 곁가지 칸을 눌렀으면 그 버튼이 앞에 선다.
   const floorRoom = playing() && Number.isInteger(place.towerFloor) ? mapSideRooms(state).get(place.towerFloor) : null;

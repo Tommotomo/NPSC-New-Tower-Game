@@ -1698,7 +1698,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game-wrap #map-dialog .dest-mov
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-move-btn { height:48px; min-height:48px; width:100%; background:var(--d3-em) !important; color:var(--d3-on-em) !important; border:0 !important; font-size:15px; font-family:var(--d3-ui); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-move-btn.secondary { background:transparent !important; border:1px solid #8E7F68 !important; color:#241C17 !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-move-btn:disabled { background:#CBBFA6 !important; color:#6B5E4C !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-atlas-group { display:inline-flex; align-items:center; justify-content:flex-end; gap:6px; align-self:flex-end; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-atlas-btn { align-self:flex-start; background:none !important; border:0 !important; border-bottom:1px solid #8E7F68 !important; color:#241C17 !important; padding:0 0 3px; height:auto; font-family:var(--d3-ui); }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-atlas-btn.is-icon { align-self:center; width:28px; height:28px; min-height:28px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid #8E7F68 !important; border-radius:0; background:transparent !important; color:#241C17 !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-atlas-btn.is-icon :is(.icon,svg) { display:block; width:15px; height:15px; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .dest-atlas-btn.is-icon:hover { border-color:var(--d3-em-ink) !important; color:var(--d3-em-ink) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-board>.explore-dest { flex-direction:column !important; align-items:stretch !important; justify-content:flex-start !important; text-align:left !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-dest>* { width:auto !important; max-width:none !important; flex:none; margin:0 !important; text-align:left; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .explore-dest>.dest-side-actions { margin-top:auto !important; }
@@ -2609,8 +2613,12 @@ html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn.secondary { background:transparent; border-color:var(--d3-ln); color:var(--d3-t1); font-weight:400; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn:disabled { opacity:.45; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { font-size:11.5px; color:var(--d3-em); background:none; border:1px solid var(--d3-em); padding:1px 6px; font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { font-size:11.5px; color:var(--d3-em); background:none; border:1px solid var(--d3-em); padding:1px 6px; font-family:var(--d3-ui); white-space:nowrap; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-group { margin-left:auto; display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; flex:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn { margin-left:auto; height:24px; padding:0 2px; background:none; border:0; border-bottom:1px solid var(--d3-ln); color:var(--d3-t2); font-size:12px; font-family:var(--d3-ui); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn.is-icon { margin-left:0; width:24px; height:24px; min-height:24px; padding:0; display:inline-flex; align-items:center; justify-content:center; background:rgba(var(--d3-g0-rgb),.55); border:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn.is-icon :is(.icon,svg) { display:block; width:14px; height:14px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn.is-icon svg * { stroke-width:1.75; }
 
   /* 이곳의 인물: 파티원이 아닌 현장 NPC만 한 줄 카드로 */
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body { display:flex; flex-direction:column; gap:6px; }
@@ -2646,6 +2654,7 @@ html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-side-actions { flex-direction:row !important; flex-wrap:wrap !important; align-items:center !important; gap:8px !important; min-height:0 !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-actions { flex:1 1 100% !important; width:100% !important; min-height:0 !important; height:auto !important; align-items:stretch !important; order:2; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-move-btn { width:100% !important; max-width:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-group { order:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-atlas-btn { order:1; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .explore-dest .dest-current-pill { order:0; }
 }
@@ -2762,7 +2771,7 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-noteboo
 html[data-skin="field"][data-visual-theme="d3"] .play-window .wev-role { height:auto !important; min-height:var(--g-btn-sm) !important; padding:8px 12px !important; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window .cat-btn:has(small) { height:auto !important; min-height:var(--g-btn-sm) !important; padding:6px 12px !important; }
 /* 글자 버튼 */
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.link-btn,.dest-atlas-btn,.sb-shop-btn,.presence-manage-inline) {
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook) :is(.link-btn,.dest-atlas-btn:not(.is-icon),.sb-shop-btn,.presence-manage-inline) {
   height:var(--g-btn-text) !important; min-height:0 !important; padding:0 2px !important; background:none !important; border:0 !important; border-bottom:1px solid var(--d3-ln) !important; border-radius:0 !important;
   font-family:var(--d3-ui) !important; font-size:var(--g-fs-label) !important; letter-spacing:0 !important; color:var(--d3-t2) !important;
 }
