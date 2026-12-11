@@ -1173,8 +1173,8 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: #e9573a;
-  color: #fff;
+  background: var(--point, #e9573a);
+  color: var(--console-on-accent, #fff);
   font-family: "Montserrat", "Paperlogy", sans-serif;
   font-size: 12px;
   font-weight: 800;
@@ -1183,13 +1183,13 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 }
 
 html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-send:enabled:hover {
-  background: #f36546;
-  color: #fff;
+  background: var(--point-text, var(--point, #f36546));
+  color: var(--console-on-accent, #fff);
 }
 
 html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene-writer .vx-send:disabled {
-  background: #e9573a;
-  color: #fff;
+  background: var(--point, #e9573a);
+  color: var(--console-on-accent, #fff);
   opacity: .65;
 }
 

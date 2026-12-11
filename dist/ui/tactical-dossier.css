@@ -1245,7 +1245,7 @@ html[data-skin="field"] .status-notebook .sb-progress {
 }
 .sb-progress[data-meter-pulse] .sb-exp-fill {
   background: var(--point);
-  box-shadow: 0 0 8px rgba(237, 81, 53, 0.45);
+  box-shadow: 0 0 8px var(--point-border, rgba(237, 81, 53, 0.45));
 }
 .sb-exp-v {
   font-size: 11px;
@@ -3360,7 +3360,7 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner::aft
   background: radial-gradient(ellipse at 78% 18%, #665238 0%, #2b2621 45%, #131416 85%);
 }
 .vx-scene-art[data-zone="Z01"]:not(:has(> img)) {
-  --zone-banner-accent: #ed5135;
+  --zone-banner-accent: var(--point, #ed5135);
   --zone-banner-ink: #19191b;
 }
 .vx-scene-art[data-zone="Z01"]:not(:has(> img)) .scene-banner-scrim {
@@ -3959,7 +3959,7 @@ html[data-skin="field"] .tower-app .scene-quick-btn {
 }
 html[data-skin="field"] .tower-app .scene-quick-btn.is-primary {
   background: rgba(15, 17, 20, 0.90);
-  border-left: 3px solid #ed5135;
+  border-left: 3px solid var(--point, #ed5135);
   color: #ffffff;
 }
 html[data-skin="field"] .tower-app .scene-quick-btn[aria-pressed="true"] {
@@ -3975,7 +3975,7 @@ html[data-skin="field"] .tower-app .scene-quick-btn:enabled:hover {
   color: #ffffff;
 }
 .quick-diamond { width: 5px; height: 5px; }
-.quick-diamond.is-point { background: #ed5135; }
+.quick-diamond.is-point { background: var(--point, #ed5135); }
 .quick-diamond.is-sub { background: #7ea8be; }
 
 /* Adjacent Sectors & Action Bar (LINKED //) */
@@ -5212,12 +5212,12 @@ html[data-skin="field"] .floor-map__pin[aria-pressed="true"] .floor-map__node-pl
   border: 2px solid #eef0f3;
 }
 html[data-skin="field"] .floor-map__pin[data-state="here"] .floor-map__node-plate {
-  background: #331917;
-  border: 2px solid #ed5135;
-  color: #f7c8bf;
+  background: color-mix(in srgb, var(--point, #ed5135) 22%, #13171b);
+  border: 2px solid var(--point, #ed5135);
+  color: var(--point-text, #f7c8bf);
 }
 html[data-skin="field"] .floor-map__pin[data-state="here"] .floor-map__node-notch {
-  border-color: #ed5135;
+  border-color: var(--point, #ed5135);
 }
 html[data-skin="field"] .floor-map__pin .floor-map__caption {
   position: static;
@@ -5243,7 +5243,7 @@ html[data-skin="field"] .floor-map__pin:hover .floor-map__node-plate {
   width: 24px;
   height: 24px;
   margin: -12px 0 0 -12px;
-  border: 1.8px solid #ed5135;
+  border: 1.8px solid var(--point, #ed5135);
   pointer-events: none;
   animation: pulseDiamond 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
 }
@@ -5282,7 +5282,7 @@ html[data-skin="field"] .floor-map__key span {
   gap: 4px;
 }
 .key-dot { width: 5px; height: 5px; }
-.key-dot.is-here { background: #ed5135; }
+.key-dot.is-here { background: var(--point, #ed5135); }
 .key-dot.is-target { background: #eef0f3; }
 .key-dot.is-visited { background: #7ea8be; }
 html[data-skin="field"] .tower-app .floor-map__zoom {
@@ -6785,7 +6785,7 @@ html[data-skin="field"] .kit-preview .preview-scene .scene-writer {
   animation: weatherIconPop 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .sb-radar-svg[data-radar-animating] [data-radar-poly] {
-  filter: drop-shadow(0 0 6px rgba(237, 81, 53, 0.45));
+  filter: drop-shadow(0 0 6px var(--point-border, rgba(237, 81, 53, 0.45)));
 }
 
 /* Gift history, discovered tastes, and relationship tokens in notebook */
@@ -6879,9 +6879,9 @@ html[data-theme="day"] .sb-taste-chip.is-like {
 }
 
 @keyframes levelBadgePop {
-  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(237, 81, 53, 0.65); }
-  45% { transform: scale(1.18); box-shadow: 0 0 0 5px rgba(237, 81, 53, 0.18); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(237, 81, 53, 0); }
+  0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--point, #ed5135) 65%, transparent); }
+  45% { transform: scale(1.18); box-shadow: 0 0 0 5px color-mix(in srgb, var(--point, #ed5135) 18%, transparent); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
 }
 @keyframes dossierTypingCaret {
   0%, 100% { border-right-color: currentColor; }

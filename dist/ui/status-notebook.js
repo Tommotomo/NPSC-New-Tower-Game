@@ -142,7 +142,7 @@ function renderStatRadar(attributes) {
     <polygon points="${outer}" fill="rgba(126,168,190,0.04)" stroke="var(--border-strong)" stroke-width="1"/>
     <polygon points="${mid}" fill="none" stroke="var(--border-hair)" stroke-dasharray="3 2"/>
     ${pts.map(p => `<line x1="${cx}" y1="${cy}" x2="${p.ox.toFixed(1)}" y2="${p.oy.toFixed(1)}" stroke="var(--border-hair)"/>`).join('')}
-    <polygon data-radar-poly="stat-radar" data-radar-points="${targetPoly}" points="${targetPoly}" fill="rgba(237,81,53,0.18)" stroke="var(--point)" stroke-width="1.8"${hasAny ? '' : ' opacity="0"'}/>
+    <polygon data-radar-poly="stat-radar" data-radar-points="${targetPoly}" points="${targetPoly}" fill="var(--point-soft, rgba(237,81,53,0.18))" stroke="var(--point)" stroke-width="1.8"${hasAny ? '' : ' opacity="0"'}/>
     ${pts.map((p, i) => {
       const tx = hasAny ? (p.x - 2.5).toFixed(1) : (cx - 2.5).toFixed(1);
       const ty = hasAny ? (p.y - 2.5).toFixed(1) : (cy - 2.5).toFixed(1);

@@ -354,7 +354,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-growth-points { display:flex; flex-direction:column; align-items:flex-end; white-space:nowrap; }
   & .cb-growth-points>small { color:var(--ink3); }
   & .cb-growth-points>b { font-family:"Playfair Display",serif; font-style:italic; font-weight:500; font-size:66px; line-height:.9; color:#B9AB90; padding-right:4px; }
-  & .cb-growth-points.has-points>b { color:#E0570F; }
+  & .cb-growth-points.has-points>b { color:var(--em-ink); }
   & .cb-grow { display:grid; grid-template-columns:78px minmax(0,1fr) 48px auto; align-items:center; column-gap:14px; height:52px; border-top:1px solid var(--ppl); }
   & .cb-grow:is(:hover,:focus-within) { background:linear-gradient(90deg,rgba(var(--d3-em-pp-rgb, 194,80,15),.08),transparent 80%); }
   & .cb-grow-name { display:flex; flex-direction:column; white-space:nowrap; }

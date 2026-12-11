@@ -29,10 +29,10 @@ html[data-skin="field"] .play-desk.is-reading-layout .stage-reading:has(.stage-e
 }
 .encounter-bar.is-zone-boss {
   border-inline-start-width: 4px;
-  background: linear-gradient(90deg, rgba(237, 81, 53, 0.14) 0%, rgba(237, 81, 53, 0.03) 48%, transparent 100%);
+  background: linear-gradient(90deg, var(--point-soft, rgba(237, 81, 53, 0.14)) 0%, color-mix(in srgb, var(--encounter-accent) 3%, transparent) 48%, transparent 100%);
 }
 html[data-theme="day"] .encounter-bar.is-zone-boss {
-  background: linear-gradient(90deg, rgba(214, 63, 36, 0.11) 0%, rgba(214, 63, 36, 0.02) 50%, transparent 100%);
+  background: linear-gradient(90deg, var(--point-soft, rgba(214, 63, 36, 0.11)) 0%, color-mix(in srgb, var(--encounter-accent) 2%, transparent) 50%, transparent 100%);
 }
 .encounter-bar.is-side {
   border-inline-start-color: var(--sub);
@@ -217,7 +217,7 @@ html[data-theme="day"] .encounter-bar.is-zone-boss {
 .encounter-health-fill {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #b62f18 0%, var(--encounter-accent) 55%, #ff7d63 100%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--encounter-accent) 76%, #000) 0%, var(--encounter-accent) 55%, color-mix(in srgb, var(--encounter-accent) 78%, #fff) 100%);
   background-size: 180% 100%;
   animation: encounterBarDrift 5s ease-in-out infinite;
   transition: width 260ms ease-out;

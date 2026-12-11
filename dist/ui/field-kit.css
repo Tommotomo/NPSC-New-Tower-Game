@@ -38,6 +38,20 @@ html[data-theme="day"] .field-kit {
   --kit-gold-soft: rgba(168, 118, 28, 0.11);
   --kit-gold-bd: rgba(168, 118, 28, 0.40);
 }
+html[data-skin="field"][data-visual-theme="d3"] .field-kit {
+  --kit-act-bg: var(--d3-em);
+  --kit-act-hover: var(--d3-em-hi);
+  --kit-act-fg: var(--d3-on-em);
+  --kit-act-bd: var(--d3-em);
+  --kit-act-soft: var(--d3-em-soft);
+}
+html[data-skin="field"][data-accent-theme]:not([data-accent-theme="ember"]):not([data-visual-theme="d3"]) .field-kit {
+  --kit-act-bg: var(--point);
+  --kit-act-hover: var(--point-text, var(--point));
+  --kit-act-fg: var(--console-on-accent, #ffffff);
+  --kit-act-bd: var(--point);
+  --kit-act-soft: var(--point-soft);
+}
 .field-kit *, .kit-launch { box-sizing: border-box; }
 .field-kit :is(h3,h4,p), .kit-launch { margin: 0; }
 

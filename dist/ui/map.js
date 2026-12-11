@@ -274,7 +274,7 @@ function baseGuides(places, points) {
   if (points === trainingPoints) {
     return `
       <line x1="24" y1="148" x2="746" y2="148" stroke="rgba(126,168,190,0.28)" stroke-width="2" stroke-dasharray="10 10"/>
-      <text x="26" y="130" fill="rgba(237,81,53,0.92)" font-size="24" font-weight="800" letter-spacing="1.6">연습층</text>`;
+      <text x="26" y="130" fill="var(--point, rgba(237,81,53,0.92))" font-size="24" font-weight="800" letter-spacing="1.6">연습층</text>`;
   }
   let svg = '';
   if (hasUpper) {
@@ -286,7 +286,7 @@ function baseGuides(places, points) {
   }
   if (hasPractice) {
     svg += `<line x1="24" y1="276" x2="746" y2="276" stroke="rgba(126,168,190,0.32)" stroke-width="2" stroke-dasharray="10 10"/>`;
-    svg += `<text x="26" y="308" fill="rgba(237,81,53,0.92)" font-size="22" font-weight="800" letter-spacing="1.4">연습층</text>`;
+    svg += `<text x="26" y="308" fill="var(--point, rgba(237,81,53,0.92))" font-size="22" font-weight="800" letter-spacing="1.4">연습층</text>`;
   }
   return svg;
 }

@@ -16,3 +16,33 @@ test('장면 종이 위 메뉴의 열림 색은 포인트 컬러의 종이용 �
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   assert.ok(!/#D4560C/i.test(css));
 });
+
+test('d3-theme·등반가 수첩·음악 플레이어·뒤뜰·보급·전투바·지도·레이더에 주황 포인트색을 고정해 두지 않는다', () => {
+  const stripVarFallbacks = line => line.replace(/var\(--[a-z0-9-]+\s*,\s*(?:[^()]|\([^()]*\))+\)/gi, '');
+  const d3Fixed = /(rgba\(\s*(255,\s*110,\s*32|255,\s*138,\s*69|194,\s*80,\s*15|150,\s*64,\s*10|233,\s*185,\s*138)\s*,|#FF6E20\b|#FF8A45\b|#C2500F\b|#96400A\b|#963B0A\b|#D95D17\b|#E0570F\b|#E68042\b|#E9B98A\b|#FFB37E\b)/i;
+
+  const d3Css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  const d3Offenders = d3Css.split('\n').slice(175).filter(line => !/^\s*--d3-/.test(line) && d3Fixed.test(stripVarFallbacks(line)));
+  assert.deepEqual(d3Offenders, []);
+
+  for (const rel of ['../dist/ui/climber-book.css', '../dist/ui/music-player.css', '../dist/ui/yard.css']) {
+    const css = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    const offenders = css.split('\n').filter(line => d3Fixed.test(stripVarFallbacks(line)));
+    assert.deepEqual(offenders, [], `${rel}에 고정 주황이 남아 있음`);
+  }
+
+  const kitCss = readFileSync(new URL('../dist/ui/field-kit.css', import.meta.url), 'utf8');
+  assert.match(kitCss, /html\[data-skin="field"\]\[data-visual-theme="d3"\] \.field-kit[\s\S]*--kit-act-bg:\s*var\(--d3-em\)/);
+
+  const encCss = readFileSync(new URL('../dist/ui/encounter-bar.css', import.meta.url), 'utf8');
+  assert.ok(!/rgba\(237,\s*81,\s*53|#b62f18|#ff7d63/i.test(stripVarFallbacks(encCss)));
+
+  const nbJs = readFileSync(new URL('../dist/ui/status-notebook.js', import.meta.url), 'utf8');
+  assert.match(nbJs, /data-radar-poly="stat-radar"[^>]*fill="var\(--point-soft/);
+
+  const mapJs = readFileSync(new URL('../dist/ui/map.js', import.meta.url), 'utf8');
+  assert.ok(!/fill="rgba\(237,81,53/.test(mapJs));
+
+  const refineCss = readFileSync(new URL('../dist/ui/scene-refinement.css', import.meta.url), 'utf8');
+  assert.ok(!/#e9573a|#f36546/i.test(stripVarFallbacks(refineCss)));
+});
