@@ -2593,9 +2593,10 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   }
   const camping = kind === 'camp-wait' || kind === 'rest-until-morning';
   const innStay = kind === 'inn-rest';
-  const useAI = !camping && !innStay && !designPreview && state.ui.replyMode === 'ai';
+  const napRest = kind === 'nap';
+  const useAI = !camping && !innStay && !napRest && !designPreview && state.ui.replyMode === 'ai';
   const timing=useAI ? createReplyTiming() : null;
-  const command = (camping || innStay) ? {...destination,expectedTurn:renderedTurn} : {kind,expectedTurn:renderedTurn};
+  const command = (camping || innStay || napRest) ? {...destination,expectedTurn:renderedTurn} : {kind,expectedTurn:renderedTurn};
   if (kind === 'move') {
     command.place = destination;
     if (extra.room === true) command.room = true;
@@ -2650,7 +2651,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     afterLevel: resolvedHere ? getJobView(state).level : beforeLevel,
     phase: resolvedHere ? 'local' : 'dispatch',
   }));
-  const campedWithRecovery = camping && added.some(entry => entry.role === 'system' && /(?:HP|MP) \+|동료 회복/u.test(entry.text || ''));
+  const campedWithRecovery = (camping || napRest) && added.some(entry => entry.role === 'system' && /(?:HP|MP|마나) \+|동료 회복/u.test(entry.text || ''));
   if (innStay || campedWithRecovery) {
     sfx.play('combatHeal');
   } else if (combatSteps.length) {
@@ -2673,12 +2674,13 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   // One derived scope covers the render and the quest notice that follows it.
   const refresh = () => withDerivedCache(() => {
     show();
-    if (innStay) content.querySelector('[data-act="inn-open"]')?.focus({preventScroll:true});
+    if (innStay || napRest) content.querySelector('[data-act="inn-open"]')?.focus({preventScroll:true});
     else if (camping) content.querySelector('[data-act="campfire-open"]')?.focus({preventScroll:true});
     else if (kind !== 'act' && !document.querySelector('.d3-chapter:not(.is-leaving)')) content.focus({preventScroll:true});
     if (resolvedHere) {
-      announce(state.turn + '턴 · ' + placeName(state.place) + ((camping || innStay) ? ' · '+formatWorldClock(state) : ''));
+      announce(state.turn + '턴 · ' + placeName(state.place) + ((camping || innStay || napRest) ? ' · '+formatWorldClock(state) : ''));
       if (innStay) showToast('INN REST', state.log.at(-1)?.text || '여관 숙박으로 완전히 회복했습니다.');
+      else if (napRest) showToast('NAP REST', state.log.at(-1)?.text || '낮잠으로 피로를 덜었습니다.');
       else if (camping) showToast('CAMP REST', state.log.at(-1)?.text || '모닥불 곁에서 휴식했습니다.');
       else if (kind === 'move') showToast(`MOVE // T-${String(state.turn).padStart(2, '0')}`, `${placeName(state.place)} 구역으로 이동했습니다.`);
       else if (kind === 'inspect') showToast(`INSPECT // T-${String(state.turn).padStart(2, '0')}`, `${placeName(state.place)} 현장 조사를 진행했습니다.`);
@@ -3637,6 +3639,33 @@ document.addEventListener('click',async event => {
       if (host) renderInfoWindow('character', host);
       openPanel('character', button);
       focusProfileControl('#edit-player-form [name="homeDwelling"]', 'character');
+      return;
+    }
+    if (command?.kind === 'leave-home' && state?.id===slot && canAct()) {
+      const ok = await confirmDialog({
+        title: `${command.cityName || '현재'} 거처를 정리할까요?`,
+        message: '거처를 정리하면 무료 휴식과 주거 도시 혜택이 해제됩니다. 다시 거처를 정하거나 이사하려면 14일을 기다려야 합니다.',
+        code: 'HOME',
+        confirmLabel: '거처 정리',
+        danger: true,
+        trigger: button,
+      });
+      if (!ok || !playing() || state?.id !== slot || !canAct()) return;
+      let receipt;
+      const committed = await update(next => {
+        receipt = performFieldAction(next, {
+          type: 'home-leave',
+          id: command.id || next.place,
+          expectedRevision: Number(command.revision ?? next.field?.revision ?? 0),
+        });
+      });
+      if (committed) {
+        sfx.play('click');
+        show();
+        const msg = receipt?.text || `${command.cityName || '현재'} 거처를 정리했습니다.`;
+        showToast('거처 정리', msg);
+        announce(msg);
+      }
       return;
     }
     if (command && state?.id===slot) return chooseScene(command.kind,command,turn);

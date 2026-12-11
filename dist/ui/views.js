@@ -377,22 +377,10 @@ export function townInnButton(state) {
   });
 }
 
-// 거처: 주거 도시 후보에 머무르면 여관 옆에 정착·이사 단추, 내 거처에서는 정리 단추를 둔다.
+// 거처: 주거 도시 후보에 머무르면 여관 옆에 정착·이사 단추를 둔다. 현재 거처의 「거처 정리」는 내 거처 창 안에서 처리한다.
 export function townHomeButton(state) {
-  if (!HOME_CITY_SET.has(state.place) || combatEngaged(state)) return '';
+  if (!HOME_CITY_SET.has(state.place) || combatEngaged(state) || isAtHomeCity(state)) return '';
   const pending = Boolean(state.pendingReply);
-  if (isAtHomeCity(state)) {
-    const spec = homeCitySpec(state);
-    const dwelling = homeDwellingName(state, spec);
-    return renderButton({
-      action:'field-action',
-      className:'tower-btn secondary linked-action-btn home-leave',
-      attrs:`data-command="home-leave" data-id="${h(spec.id)}" data-revision="${h(state.field?.revision ?? 0)}"`
-        +` data-confirm="${h(spec.cityName + ' 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.')}"`
-        +` title="${h(spec.cityName + ' 「' + dwelling + '」 거처 정리 · 비용 없음')}"${pending ? ' disabled' : ''}`,
-      contentHTML:`${icon('key')}<span>거처 정리</span>`,
-    });
-  }
   const standing = townStanding(state, state.place);
   const check = settleHomeState(state, state.place, {standingLevel: standing.level});
   const hasHome = Boolean(homeCitySpec(state));
@@ -580,15 +568,17 @@ function sceneLinkedActions(state) {
       contentHTML:`${icon('search')}<span>${h(inspect.label)}</span>`,
     })
     : '';
-  const campfireBtn = renderButton({
+  const innBtn = townInnButton(state);
+  // 도시(여관·내 거처가 있는 곳)에서는 모닥불 버튼을 숨기고, 거처·여관 창 안의 「낮잠자기」로 대체한다.
+  const campfireBtn = innBtn ? '' : renderButton({
     action:'campfire-open',
     className:'tower-btn secondary linked-action-btn campfire-open',
     attrs:`data-turn="${state.turn}" aria-haspopup="dialog" title="모닥불에서 시간 보내기 · 다음 날까지 쉬기"${disabled}`,
     contentHTML:`${icon('flame')}<span>모닥불</span>`,
   });
   return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${renewalLayout()
-    ? inspectBtn+guildSceneButton(state)+townInnButton(state)+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
-    : inspectBtn+guildSceneButton(state)+scenePopupTriggers(state)+townInnButton(state)+townHomeButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
+    ? inspectBtn+guildSceneButton(state)+innBtn+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
+    : inspectBtn+guildSceneButton(state)+scenePopupTriggers(state)+innBtn+townHomeButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
 }
 
 export function sceneArtwork(state,{controls=true}={}) {
