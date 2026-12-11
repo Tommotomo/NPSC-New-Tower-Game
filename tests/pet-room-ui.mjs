@@ -100,7 +100,7 @@ test('four sub tabs hold visitors and family, room decor, the twelve duties, and
   const family = view('family');
   assert.equal(count(family, /class="yard-pet-subtab" role="tab"/gu), 4);
   assert.match(family, /data-id="family" aria-selected="true"><span class="ds-tab__label">방문 · 가족<\/span>/u);
-  assert.match(family, /data-id="decor" aria-selected="false"><span class="ds-tab__label">방 꾸미기<\/span><span class="ds-badge ds-badge--count"[^>]*>\d+\/6<\/span>/u);
+  assert.match(family, /data-id="decor" aria-selected="false"><span class="ds-tab__label">방 꾸미기<\/span><span class="ds-badge ds-badge--count"[^>]*>\d+\/8<\/span>/u);
   assert.match(family, /data-id="duties" aria-selected="false"><span class="ds-tab__label">뒤뜰·목장 일<\/span><span class="ds-badge ds-badge--count"[^>]*>\d+\/12<\/span>/u);
   assert.match(family, /data-id="codex" aria-selected="false"><span class="ds-tab__label">명부 · 도감<\/span>/u);
   const hidden = html => [...html.matchAll(/role="tabpanel" id="cat-subpanel-(\w+)"[^>]*?( hidden)?>/gu)].filter(match => match[2]).map(match => match[1]);

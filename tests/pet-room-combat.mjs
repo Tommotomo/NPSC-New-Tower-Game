@@ -89,10 +89,10 @@ function equipFamilyPet(state, family, {species = 'cat', points = 30, happy = fa
   return {id, family, species};
 }
 
-test('all 24 pet room decor props exist as real PNG files and cover 6 slots per species', () => {
-  assert.equal(PET_ROOM_PROPS.length, 24);
-  assert.equal(PET_ROOM_SLOTS.cat.length, 6);
-  assert.equal(PET_ROOM_SLOTS.dog.length, 6);
+test('all 32 pet room decor props exist as real PNG files and cover 8 slots per species', () => {
+  assert.equal(PET_ROOM_PROPS.length, 32);
+  assert.equal(PET_ROOM_SLOTS.cat.length, 8);
+  assert.equal(PET_ROOM_SLOTS.dog.length, 8);
   const dir = path.resolve('dist/assets/cats/props');
   for (const prop of PET_ROOM_PROPS) {
     const filePath = path.join(dir, prop.file);
@@ -118,26 +118,42 @@ test('room decor purchase, placement, cozy tiers, boss trophies, save validation
   assert.equal(petRoomCozy(state, 'cat').score, 3, '3 default props start at cozy 3');
   assert.equal(petRoomCozy(state, 'cat').combatBonusPct, 15);
 
-  // Place 6 cat props (upgrade rug to tunnel too -> 2*6 = 12 -> 최고의 보금자리 +50% & playBonus 1)
+  // Place 8 cat props (2*8 = 16 -> 최고의 보금자리 +50% & playBonus 1)
   state.items['item.ranch.cloth.white'] = 10;
-  const picks = ['cat-tower', 'cat-tunnel', 'cat-hammock', 'cat-stove', 'cat-trophy', 'cat-catnip'];
+  const picks = ['cat-tower', 'cat-house', 'cat-tunnel', 'cat-hammock', 'cat-teaser', 'cat-stove', 'cat-trophy', 'cat-catnip'];
   for (const id of picks) {
     const res = togglePetRoomProp(state, id);
     assert.equal(res.ok, true, `${id}: ${res.reason}`);
     assert.equal(res.action, 'place');
   }
   const cozy = petRoomCozy(state, 'cat');
-  assert.equal(cozy.score, 12);
+  assert.equal(cozy.score, 16);
   assert.equal(cozy.combatBonusPct, 50);
   assert.equal(cozy.playBonus, 1);
-  assert.equal(Object.values(petRoomPlaced(state, 'cat')).filter(Boolean).length, 6);
+  assert.equal(Object.values(petRoomPlaced(state, 'cat')).filter(Boolean).length, 8);
 
   // Remove a placed prop and place it back for free
   const coinsBefore = state.field.coins;
   assert.equal(togglePetRoomProp(state, 'cat-tower').action, 'remove');
-  assert.equal(petRoomCozy(state, 'cat').score, 10);
+  assert.equal(petRoomCozy(state, 'cat').score, 14);
   assert.equal(togglePetRoomProp(state, 'cat-tower').action, 'place');
   assert.equal(state.field.coins, coinsBefore, 're-placing owned prop costs 0 coins');
+
+  // New dog room slots (house & play) also purchase and place cleanly
+  for (const id of ['dog-house', 'dog-hurdle']) {
+    const res = togglePetRoomProp(state, id);
+    assert.equal(res.ok, true, `${id}: ${res.reason}`);
+  }
+  assert.equal(petRoomPlaced(state, 'dog').house, 'dog-house');
+  assert.equal(petRoomPlaced(state, 'dog').play, 'dog-hurdle');
+
+  // Legacy 6-slot saved records remain valid and upgrade smoothly with null for the 2 new slots
+  const legacy = structuredClone(state);
+  legacy.tower.yard.petRoom.placed.cat = {tower:'cat-tower', rug:'cat-yarn', window:null, hearth:'cat-cushion', wall:null, dish:'cat-bowl'};
+  legacy.tower.yard.petRoom.placed.dog = {rug:'dog-cushion', window:null, corner:'dog-toybox', side:null, wall:null, dish:'dog-bowl'};
+  validateRecord(legacy);
+  assert.equal(petRoomPlaced(legacy, 'cat').hideout, null);
+  assert.equal(petRoomPlaced(legacy, 'dog').house, null);
 
   // Boss trophy lock check when floor 10 not cleared
   const locked = makeBaseState({floor: 0, coins: 300});
@@ -149,12 +165,13 @@ test('room decor purchase, placement, cozy tiers, boss trophies, save validation
   // Save validation & round-trip restore
   validateRecord(state);
   const restored = restoreRecord(structuredClone(state));
-  assert.equal(petRoomCozy(restored, 'cat').score, 12);
+  assert.equal(petRoomCozy(restored, 'cat').score, 16);
 
   // UI includes placed prop img tags and decor tab
   const html = catWindowView(state, {species: 'cat', sub: 'decor'});
   assert.match(html, /props\/cat-tower\.png/u);
-  assert.match(html, /포근함 12\/12/u);
+  assert.match(html, /props\/cat-house\.png/u);
+  assert.match(html, /포근함 16\/16/u);
   assert.match(html, /data-act="pet-room-prop" data-id="cat-tower"/u);
   assert.match(html, /class="yard-pet-cozy-pill"/u);
 });

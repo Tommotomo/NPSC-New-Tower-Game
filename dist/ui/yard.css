@@ -1541,7 +1541,7 @@ html[data-theme="day"] .yard-annex {
 .yard-pet-cozy-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--pet-t2); }
 .yard-pet-cozy-head b { color: var(--pet-t1); }
 .yard-pet-cozy-head .dossier-mono { color: var(--pet-em-hi); font-weight: 700; }
-.yard-pet-cozy-pips { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.yard-pet-cozy-pips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
 .yard-pet-cozy-pips i { height: 7px; border: 1px solid var(--pet-ls); background: var(--pet-g1); }
 .yard-pet-cozy-pips i.is-on { border-color: var(--pet-em-hi); background: var(--pet-em); }
 

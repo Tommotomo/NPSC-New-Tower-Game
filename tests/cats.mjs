@@ -315,7 +315,7 @@ test('the CAT menu, scene strip and cat window render from game state without tr
   const view=catWindowView(state,{tab:'all'});
   assert.match(view,/data-act="discover-city" data-id="tower0-cat-buy"/u);
   assert.equal((view.match(/class="yard-tile[ "]/gu) || []).length,18);
-  assert.match(view,/class="cat-nest-stage" style="background-image:url\('\.\/assets\/cats\/nest-room\.png'\)"/u);
+  assert.match(view,/class="cat-nest-stage" style="background-image:url\('\.\/assets\/cats\/nest-room\.png(?:\?v=\d+)?'\)"/u);
   assert.match(view,/data-nest-cat="cheese" data-mover="1"/u,'the companion is in the nest while the climber is on floor 0');
   for (const cat of CATS) if (!state.tower.cats.owned.some(row=>row.id===cat.id)) state.tower.cats.owned.push({id:cat.id,points:0,fedDay:null,firsts:[],minutes:0});
   const full=catWindowView(state);

@@ -18,7 +18,7 @@ import {backyardMinutes} from '../game/world-clock.js';
 // 그림 주소는 CSS 변수로 넘기므로, 스타일시트 기준이 아니라 문서 기준의 완전한 주소로 만든다.
 const SHEET_PATH = new URL('../assets/animals/',import.meta.url).href;
 const ROOM_PATH = './assets/cats/';
-const PROP_ART_VER = '?v=2';
+const PROP_ART_VER = '?v=3';
 const BOND_PIPS = 10;
 const bondFilled = bond=>Math.floor(Math.max(0,Math.min(BOND_MAX,bond))*BOND_PIPS/BOND_MAX);
 
@@ -437,7 +437,7 @@ function homesBox(state,view,species) {
   </section>`;
 }
 
-// 서브 탭 ② 방 꾸미기 — 슬롯 6개 × 2소품, 포근함 등급이 전투 참여 배율과 놀기 보너스를 올려 준다.
+// 서브 탭 ② 방 꾸미기 — 슬롯 8개 × 2소품, 포근함 등급이 전투 참여 배율과 놀기 보너스를 올려 준다.
 function decorPanel(state,species,decor) {
   const cozy=decor.cozy;
   const pips=Array.from({length:PET_ROOM_COZY_MAX},(_,i)=>`<i${i<cozy.score ? ' class="is-on"' : ''}></i>`).join('');
@@ -751,7 +751,7 @@ function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
     : rows.some(row=>row.owned) ? `지금 방에 남아 있는 ${josa(word,'이','가')} 없다` : `아직 ${SPECIES[species].room}이 비어 있다`;
   const cozyTag=decor ? `<span class="cat-nest-cozy dossier-mono">소품 ${decor.placedCount}/${decor.slotCount} · 포근함 ${decor.cozy.score}/${PET_ROOM_COZY_MAX}</span>` : '';
   return `<section class="cat-nest" data-species="${species}" aria-label="0층 ${h(SPECIES[species].room)}">
-    <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ROOM_PATH}${ROOM_ART[species]}')">
+    <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ROOM_PATH}${ROOM_ART[species]}${PROP_ART_VER}')">
       ${themeHtml}${propsHtml}${cats}${cozyTag}<span class="cat-nest-note dossier-mono">${h(note)}</span>
     </div></div>
   </section>`;

@@ -1,8 +1,8 @@
-// 멍냥이 방 꾸미기 소품 24종(고양이 방 6슬롯×2 · 강아지 방 6슬롯×2)과 포근함 · 기분 최고 상수.
+// 멍냥이 방 꾸미기 소품 32종(고양이 방 8슬롯×2 · 강아지 방 8슬롯×2)과 포근함 · 기분 최고 상수.
 // 순환 참조를 피하기 위해 다른 게임 모듈을 불러오지 않는 순수 데이터·검증 모듈이다.
 
 export const PET_HAPPY_MINUTES = 24 * 60;
-export const PET_ROOM_COZY_MAX = 12;
+export const PET_ROOM_COZY_MAX = 16;
 
 export const PET_COZY_TIERS = Object.freeze([
   Object.freeze({min:0,  key:'plain', label:'소박함',         combatPct:0,  playBonus:0}),
@@ -29,59 +29,71 @@ const MIST_HERB_IDS = Object.freeze(['item.yard.crop.z01', 'item.yard.ripe.z01']
 // w·h는 1:1 픽셀아트 원본의 정확히 2배 크기다.
 export const PET_ROOM_SLOTS = Object.freeze({
   cat: Object.freeze([
-    Object.freeze({id:'tower',  label:'큰방 놀이터',   x:296, y:168, wall:false, spot:[280,148]}),
-    Object.freeze({id:'rug',    label:'큰방 러그 앞',  x:122, y:238, wall:false, spot:[106,216]}),
-    Object.freeze({id:'window', label:'쪽방 창가',     x:446, y:224, wall:false, spot:[430,196]}),
-    Object.freeze({id:'hearth', label:'큰방 아래 자리', x:224, y:316, wall:false, spot:[208,274]}),
-    Object.freeze({id:'wall',   label:'큰방 벽면',     x:316, y:36,  wall:true,  spot:null}),
-    Object.freeze({id:'dish',   label:'밥그릇 옆',     x:144, y:308, wall:false, spot:[128,274]}),
+    Object.freeze({id:'tower',   label:'큰방 놀이터',   x:296, y:168, wall:false, spot:[280,148]}),
+    Object.freeze({id:'hideout', label:'큰방 아지트',   x:70,  y:188, wall:false, spot:[54,166]}),
+    Object.freeze({id:'rug',     label:'큰방 러그 앞',  x:122, y:238, wall:false, spot:[106,216]}),
+    Object.freeze({id:'window',  label:'쪽방 창가',     x:446, y:224, wall:false, spot:[430,196]}),
+    Object.freeze({id:'lounge',  label:'쪽방 아래 자리', x:446, y:312, wall:false, spot:[430,274]}),
+    Object.freeze({id:'hearth',  label:'큰방 아래 자리', x:224, y:316, wall:false, spot:[208,274]}),
+    Object.freeze({id:'wall',    label:'큰방 벽면',     x:316, y:36,  wall:true,  spot:null}),
+    Object.freeze({id:'dish',    label:'밥그릇 옆',     x:144, y:308, wall:false, spot:[128,274]}),
   ]),
   dog: Object.freeze([
-    Object.freeze({id:'rug',    label:'큰방 러그 앞',   x:342, y:308, wall:false, spot:[326,274]}),
-    Object.freeze({id:'window', label:'쪽방 볕자리',    x:112, y:158, wall:false, spot:[96,136]}),
-    Object.freeze({id:'corner', label:'큰방 놀이 구석', x:468, y:214, wall:false, spot:[452,190]}),
-    Object.freeze({id:'side',   label:'쪽방 러그 위',   x:112, y:228, wall:false, spot:[96,204]}),
-    Object.freeze({id:'wall',   label:'현관 옆 벽면',   x:527, y:48,  wall:true,  spot:null}),
-    Object.freeze({id:'dish',   label:'밥그릇 옆',      x:268, y:308, wall:false, spot:[252,274]}),
+    Object.freeze({id:'rug',     label:'큰방 러그 앞',   x:342, y:308, wall:false, spot:[326,274]}),
+    Object.freeze({id:'house',   label:'큰방 아지트',    x:478, y:310, wall:false, spot:[462,274]}),
+    Object.freeze({id:'play',    label:'큰방 위쪽 마루', x:342, y:158, wall:false, spot:[326,140]}),
+    Object.freeze({id:'window',  label:'쪽방 볕자리',    x:112, y:158, wall:false, spot:[96,136]}),
+    Object.freeze({id:'corner',  label:'큰방 놀이 구석', x:468, y:214, wall:false, spot:[452,190]}),
+    Object.freeze({id:'side',    label:'쪽방 러그 위',   x:112, y:228, wall:false, spot:[96,204]}),
+    Object.freeze({id:'wall',    label:'현관 옆 벽면',   x:527, y:48,  wall:true,  spot:null}),
+    Object.freeze({id:'dish',    label:'밥그릇 옆',      x:268, y:308, wall:false, spot:[252,274]}),
   ]),
 });
 
 export const PET_ROOM_PROPS = Object.freeze([
-  // 고양이 방 12종
-  Object.freeze({id:'cat-tower',     species:'cat', slot:'tower',  name:'2단 캣타워',         file:'cat-tower.png',     w:48, h:56, cozy:2, defaultOwned:false, coins:35, material:null,                                               bossFloor:null, note:'고양이가 꼭대기에 올라가 쉬기 좋다.'}),
-  Object.freeze({id:'cat-scratcher', species:'cat', slot:'tower',  name:'스크래쳐 기둥',      file:'cat-scratcher.png', w:36, h:44, cozy:2, defaultOwned:false, coins:15, material:{ids:['loot.Z01.2'],qty:1,label:'송진덩이'},          bossFloor:null, note:'삼줄을 감아 발톱을 갈 수 있는 기둥.'}),
-  Object.freeze({id:'cat-yarn',      species:'cat', slot:'rug',    name:'털실 바구니',        file:'cat-yarn.png',      w:36, h:36, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'알록달록 털실이 담긴 등나무 바구니.'}),
-  Object.freeze({id:'cat-tunnel',    species:'cat', slot:'rug',    name:'종이 터널',          file:'cat-tunnel.png',    w:44, h:32, cozy:2, defaultOwned:false, coins:20, material:{ids:CLOTH_IDS,qty:1,label:'양모 옷감'},            bossFloor:null, note:'숨바꼭질하며 뛰어노는 줄무늬 터널.'}),
-  Object.freeze({id:'cat-hammock',   species:'cat', slot:'window', name:'창가 해먹',          file:'cat-hammock.png',   w:48, h:36, cozy:2, defaultOwned:false, coins:25, material:null,                                               bossFloor:null, note:'쪽방 러그 위에서 볕을 쬐는 작은 해먹.'}),
-  Object.freeze({id:'cat-fishbowl',  species:'cat', slot:'window', name:'유리 어항',          file:'cat-fishbowl.png',  w:32, h:40, cozy:2, defaultOwned:false, coins:25, material:{ids:['loot.Z02.2'],qty:1,label:'강진주'},            bossFloor:null, note:'주황 물고기가 헤엄쳐 시선을 끈다.'}),
-  Object.freeze({id:'cat-cushion',   species:'cat', slot:'hearth', name:'분홍 방석',          file:'cat-cushion.png',   w:44, h:36, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'러그 아래 볕이 드는 푹신한 방석.'}),
-  Object.freeze({id:'cat-stove',     species:'cat', slot:'hearth', name:'작은 난로',          file:'cat-stove.png',     w:36, h:44, cozy:2, defaultOwned:false, coins:35, material:{ids:['loot.Z05.1'],qty:1,label:'재먹은 철편'},       bossFloor:null, note:'추위를 타는 고양이들의 인기 자리.'}),
-  Object.freeze({id:'cat-shelf',     species:'cat', slot:'wall',   name:'벽면 캣워크 선반',   file:'cat-shelf.png',     w:48, h:28, cozy:2, defaultOwned:false, coins:30, material:null,                                               bossFloor:null, note:'벽 높은 곳에서 방을 내려다보는 선반.'}),
-  Object.freeze({id:'cat-trophy',    species:'cat', slot:'wall',   name:'구역 기념 액자',     file:'cat-trophy.png',    w:36, h:32, cozy:2, defaultOwned:false, coins:0,  material:null,                                               bossFloor:10,   note:'구역 보스 격퇴 기념 발바닥 액자.'}),
-  Object.freeze({id:'cat-bowl',      species:'cat', slot:'dish',   name:'도자기 밥그릇 세트', file:'cat-bowl.png',      w:44, h:32, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'사료와 맑은 물을 나란히 담는 식기.'}),
-  Object.freeze({id:'cat-catnip',    species:'cat', slot:'dish',   name:'캣닢 화분',          file:'cat-catnip.png',    w:32, h:44, cozy:2, defaultOwned:false, coins:15, material:{ids:MIST_HERB_IDS,qty:2,label:'안개 약초'},          bossFloor:null, note:'향긋한 캣닢 향기가 방에 퍼진다.'}),
+  // 고양이 방 16종
+  Object.freeze({id:'cat-tower',     species:'cat', slot:'tower',   name:'2단 캣타워',         file:'cat-tower.png',     w:48, h:56, cozy:2, defaultOwned:false, coins:35, material:null,                                               bossFloor:null, note:'고양이가 꼭대기에 올라가 쉬기 좋다.'}),
+  Object.freeze({id:'cat-scratcher', species:'cat', slot:'tower',   name:'스크래쳐 기둥',      file:'cat-scratcher.png', w:36, h:44, cozy:2, defaultOwned:false, coins:15, material:{ids:['loot.Z01.2'],qty:1,label:'송진덩이'},          bossFloor:null, note:'삼줄을 감아 발톱을 갈 수 있는 기둥.'}),
+  Object.freeze({id:'cat-house',     species:'cat', slot:'hideout', name:'원목 숨숨집',        file:'cat-house.png',     w:48, h:44, cozy:2, defaultOwned:false, coins:30, material:{ids:CLOTH_IDS,qty:1,label:'양모 옷감'},            bossFloor:null, note:'고양이 귀 지붕 위에 방석이 얹힌 아늑한 원목 숨숨집.'}),
+  Object.freeze({id:'cat-wheel',     species:'cat', slot:'hideout', name:'원목 캣휠',          file:'cat-wheel.png',     w:48, h:52, cozy:2, defaultOwned:false, coins:40, material:{ids:['loot.Z01.2'],qty:1,label:'송진덩이'},          bossFloor:null, note:'방 안에서도 신나게 달릴 수 있는 튼튼한 원목 쳇바퀴.'}),
+  Object.freeze({id:'cat-yarn',      species:'cat', slot:'rug',     name:'털실 바구니',        file:'cat-yarn.png',      w:36, h:36, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'알록달록 털실이 담긴 등나무 바구니.'}),
+  Object.freeze({id:'cat-tunnel',    species:'cat', slot:'rug',     name:'종이 터널',          file:'cat-tunnel.png',    w:44, h:32, cozy:2, defaultOwned:false, coins:20, material:{ids:CLOTH_IDS,qty:1,label:'양모 옷감'},            bossFloor:null, note:'숨바꼭질하며 뛰어노는 줄무늬 터널.'}),
+  Object.freeze({id:'cat-hammock',   species:'cat', slot:'window',  name:'창가 해먹',          file:'cat-hammock.png',   w:48, h:36, cozy:2, defaultOwned:false, coins:25, material:null,                                               bossFloor:null, note:'쪽방 러그 위에서 볕을 쬐는 작은 해먹.'}),
+  Object.freeze({id:'cat-fishbowl',  species:'cat', slot:'window',  name:'유리 어항',          file:'cat-fishbowl.png',  w:32, h:40, cozy:2, defaultOwned:false, coins:25, material:{ids:['loot.Z02.2'],qty:1,label:'강진주'},            bossFloor:null, note:'주황 물고기가 헤엄쳐 시선을 끈다.'}),
+  Object.freeze({id:'cat-teaser',    species:'cat', slot:'lounge',  name:'깃털 낚시대 꽂이',   file:'cat-teaser.png',    w:36, h:48, cozy:2, defaultOwned:false, coins:20, material:null,                                               bossFloor:null, note:'형형색색 깃털과 방울 낚시대를 가지런히 꽂아 둔 통.'}),
+  Object.freeze({id:'cat-cabinet',   species:'cat', slot:'lounge',  name:'간식·캣닢 찬장',     file:'cat-cabinet.png',   w:48, h:40, cozy:2, defaultOwned:false, coins:25, material:{ids:MIST_HERB_IDS,qty:1,label:'안개 약초'},          bossFloor:null, note:'생선 간식병과 향긋한 캣닢 통을 정리해 둔 작은 찬장.'}),
+  Object.freeze({id:'cat-cushion',   species:'cat', slot:'hearth',  name:'분홍 방석',          file:'cat-cushion.png',   w:44, h:36, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'러그 아래 볕이 드는 푹신한 방석.'}),
+  Object.freeze({id:'cat-stove',     species:'cat', slot:'hearth',  name:'작은 난로',          file:'cat-stove.png',     w:36, h:44, cozy:2, defaultOwned:false, coins:35, material:{ids:['loot.Z05.1'],qty:1,label:'재먹은 철편'},       bossFloor:null, note:'추위를 타는 고양이들의 인기 자리.'}),
+  Object.freeze({id:'cat-shelf',     species:'cat', slot:'wall',    name:'벽면 캣워크 선반',   file:'cat-shelf.png',     w:48, h:28, cozy:2, defaultOwned:false, coins:30, material:null,                                               bossFloor:null, note:'벽 높은 곳에서 방을 내려다보는 선반.'}),
+  Object.freeze({id:'cat-trophy',    species:'cat', slot:'wall',    name:'구역 기념 액자',     file:'cat-trophy.png',    w:36, h:32, cozy:2, defaultOwned:false, coins:0,  material:null,                                               bossFloor:10,   note:'구역 보스 격퇴 기념 발바닥 액자.'}),
+  Object.freeze({id:'cat-bowl',      species:'cat', slot:'dish',    name:'도자기 밥그릇 세트', file:'cat-bowl.png',      w:44, h:32, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'사료와 맑은 물을 나란히 담는 식기.'}),
+  Object.freeze({id:'cat-catnip',    species:'cat', slot:'dish',    name:'캣닢 화분',          file:'cat-catnip.png',    w:32, h:44, cozy:2, defaultOwned:false, coins:15, material:{ids:MIST_HERB_IDS,qty:2,label:'안개 약초'},          bossFloor:null, note:'향긋한 캣닢 향기가 방에 퍼진다.'}),
 
-  // 강아지 방 12종
-  Object.freeze({id:'dog-cushion',   species:'dog', slot:'rug',    name:'대형 쿠션 방석',     file:'dog-cushion.png',   w:48, h:38, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'큰 강아지도 편히 눕는 뼈다귀 자수 방석.'}),
-  Object.freeze({id:'dog-blanket',   species:'dog', slot:'rug',    name:'담요 바구니',        file:'dog-blanket.png',   w:40, h:36, cozy:2, defaultOwned:false, coins:20, material:{ids:CLOTH_IDS,qty:1,label:'양모 옷감'},            bossFloor:null, note:'포근한 체크 담요를 쌓아 둔 바구니.'}),
-  Object.freeze({id:'dog-sunmat',    species:'dog', slot:'window', name:'햇살 볕자리 매트',   file:'dog-sunmat.png',    w:48, h:34, cozy:2, defaultOwned:false, coins:25, material:null,                                               bossFloor:null, note:'창가 햇살 아래 낮잠 자기 좋은 직조 매트.'}),
-  Object.freeze({id:'dog-planter',   species:'dog', slot:'window', name:'나무 화분',          file:'dog-planter.png',   w:36, h:44, cozy:2, defaultOwned:false, coins:15, material:{ids:MIST_HERB_IDS,qty:2,label:'안개 약초'},          bossFloor:null, note:'노란 꽃이 핀 싱그러운 실내 화분.'}),
-  Object.freeze({id:'dog-toybox',    species:'dog', slot:'corner', name:'장난감 상자',        file:'dog-toybox.png',    w:40, h:36, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'빨간 공과 뼈다귀가 가득 담긴 나무 상자.'}),
-  Object.freeze({id:'dog-rope',      species:'dog', slot:'corner', name:'터그 로프 걸이',     file:'dog-rope.png',      w:36, h:44, cozy:2, defaultOwned:false, coins:20, material:{ids:['loot.Z02.1'],qty:1,label:'물먹은 삼실'},       bossFloor:null, note:'힘차게 당기며 노는 튼튼한 로프 걸이.'}),
-  Object.freeze({id:'dog-nosework',  species:'dog', slot:'side',   name:'노즈워크 매트',      file:'dog-nosework.png',  w:48, h:34, cozy:2, defaultOwned:false, coins:30, material:null,                                               bossFloor:null, note:'간식을 숨겨 두고 코로 찾는 알록달록 코담요.'}),
-  Object.freeze({id:'dog-stove',     species:'dog', slot:'side',   name:'황동 작은 난로',     file:'dog-stove.png',     w:36, h:44, cozy:2, defaultOwned:false, coins:35, material:{ids:['loot.Z05.1'],qty:1,label:'재먹은 철편'},       bossFloor:null, note:'은은한 온기로 방을 데우는 황동 테두리 난로.'}),
-  Object.freeze({id:'dog-leash',     species:'dog', slot:'wall',   name:'산책 목줄 걸이',     file:'dog-leash.png',     w:34, h:30, cozy:2, defaultOwned:false, coins:25, material:null,                                               bossFloor:null, note:'언제든 산책 나갈 수 있게 정리한 목줄 걸이.'}),
-  Object.freeze({id:'dog-trophy',    species:'dog', slot:'wall',   name:'구역 기념 액자',     file:'dog-trophy.png',    w:32, h:30, cozy:2, defaultOwned:false, coins:0,  material:null,                                               bossFloor:10,   note:'구역 보스 격퇴 기념 리본 액자.'}),
-  Object.freeze({id:'dog-bowl',      species:'dog', slot:'dish',   name:'원목 식기 세트',     file:'dog-bowl.png',      w:48, h:32, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'높이가 편안한 원목 사료·물그릇 세트.'}),
-  Object.freeze({id:'dog-fountain',  species:'dog', slot:'dish',   name:'도자기 물 분수대',   file:'dog-fountain.png',  w:40, h:38, cozy:2, defaultOwned:false, coins:25, material:{ids:['loot.Z02.2'],qty:1,label:'강진주'},            bossFloor:null, note:'시원한 물이 졸졸 흐르는 도자기 분수대.'}),
+  // 강아지 방 16종
+  Object.freeze({id:'dog-cushion',   species:'dog', slot:'rug',     name:'대형 쿠션 방석',     file:'dog-cushion.png',   w:48, h:38, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'큰 강아지도 편히 눕는 뼈다귀 자수 방석.'}),
+  Object.freeze({id:'dog-blanket',   species:'dog', slot:'rug',     name:'담요 바구니',        file:'dog-blanket.png',   w:40, h:36, cozy:2, defaultOwned:false, coins:20, material:{ids:CLOTH_IDS,qty:1,label:'양모 옷감'},            bossFloor:null, note:'포근한 체크 담요를 쌓아 둔 바구니.'}),
+  Object.freeze({id:'dog-house',     species:'dog', slot:'house',   name:'원목 강아지 집',     file:'dog-house.png',     w:52, h:48, cozy:2, defaultOwned:false, coins:40, material:{ids:['loot.Z01.2'],qty:1,label:'송진덩이'},          bossFloor:null, note:'박공 기와지붕과 뼈다귀 문패가 달린 포근한 실내 집.'}),
+  Object.freeze({id:'dog-tent',      species:'dog', slot:'house',   name:'강아지 티피 텐트',   file:'dog-tent.png',      w:48, h:52, cozy:2, defaultOwned:false, coins:30, material:{ids:CLOTH_IDS,qty:1,label:'양모 옷감'},            bossFloor:null, note:'천막 안에 두툼한 방석을 깔아 둔 강아지 전용 아지트.'}),
+  Object.freeze({id:'dog-hurdle',    species:'dog', slot:'play',    name:'어질리티 허들',      file:'dog-hurdle.png',    w:52, h:40, cozy:2, defaultOwned:false, coins:25, material:null,                                               bossFloor:null, note:'실내에서도 폴짝 뛰어놀 수 있는 알록달록 미니 허들.'}),
+  Object.freeze({id:'dog-treats',    species:'dog', slot:'play',    name:'뼈다귀 간식 항아리', file:'dog-treats.png',    w:44, h:40, cozy:2, defaultOwned:false, coins:20, material:{ids:['loot.Z02.1'],qty:1,label:'물먹은 삼실'},       bossFloor:null, note:'바삭한 뼈다귀 비스킷과 육포를 담아 둔 간식 받침.'}),
+  Object.freeze({id:'dog-sunmat',    species:'dog', slot:'window',  name:'햇살 볕자리 매트',   file:'dog-sunmat.png',    w:48, h:34, cozy:2, defaultOwned:false, coins:25, material:null,                                               bossFloor:null, note:'창가 햇살 아래 낮잠 자기 좋은 직조 매트.'}),
+  Object.freeze({id:'dog-planter',   species:'dog', slot:'window',  name:'나무 화분',          file:'dog-planter.png',   w:36, h:44, cozy:2, defaultOwned:false, coins:15, material:{ids:MIST_HERB_IDS,qty:2,label:'안개 약초'},          bossFloor:null, note:'노란 꽃이 핀 싱그러운 실내 화분.'}),
+  Object.freeze({id:'dog-toybox',    species:'dog', slot:'corner',  name:'장난감 상자',        file:'dog-toybox.png',    w:40, h:36, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'빨간 공과 뼈다귀가 가득 담긴 나무 상자.'}),
+  Object.freeze({id:'dog-rope',      species:'dog', slot:'corner',  name:'터그 로프 걸이',     file:'dog-rope.png',      w:36, h:44, cozy:2, defaultOwned:false, coins:20, material:{ids:['loot.Z02.1'],qty:1,label:'물먹은 삼실'},       bossFloor:null, note:'힘차게 당기며 노는 튼튼한 로프 걸이.'}),
+  Object.freeze({id:'dog-nosework',  species:'dog', slot:'side',    name:'노즈워크 매트',      file:'dog-nosework.png',  w:48, h:34, cozy:2, defaultOwned:false, coins:30, material:null,                                               bossFloor:null, note:'간식을 숨겨 두고 코로 찾는 알록달록 코담요.'}),
+  Object.freeze({id:'dog-stove',     species:'dog', slot:'side',    name:'황동 작은 난로',     file:'dog-stove.png',     w:36, h:44, cozy:2, defaultOwned:false, coins:35, material:{ids:['loot.Z05.1'],qty:1,label:'재먹은 철편'},       bossFloor:null, note:'은은한 온기로 방을 데우는 황동 테두리 난로.'}),
+  Object.freeze({id:'dog-leash',     species:'dog', slot:'wall',    name:'산책 목줄 걸이',     file:'dog-leash.png',     w:34, h:30, cozy:2, defaultOwned:false, coins:25, material:null,                                               bossFloor:null, note:'언제든 산책 나갈 수 있게 정리한 목줄 걸이.'}),
+  Object.freeze({id:'dog-trophy',    species:'dog', slot:'wall',    name:'구역 기념 액자',     file:'dog-trophy.png',    w:32, h:30, cozy:2, defaultOwned:false, coins:0,  material:null,                                               bossFloor:10,   note:'구역 보스 격퇴 기념 리본 액자.'}),
+  Object.freeze({id:'dog-bowl',      species:'dog', slot:'dish',    name:'원목 식기 세트',     file:'dog-bowl.png',      w:48, h:32, cozy:1, defaultOwned:true,  coins:0,  material:null,                                               bossFloor:null, note:'높이가 편안한 원목 사료·물그릇 세트.'}),
+  Object.freeze({id:'dog-fountain',  species:'dog', slot:'dish',    name:'도자기 물 분수대',   file:'dog-fountain.png',  w:40, h:38, cozy:2, defaultOwned:false, coins:25, material:{ids:['loot.Z02.2'],qty:1,label:'강진주'},            bossFloor:null, note:'시원한 물이 졸졸 흐르는 도자기 분수대.'}),
 ]);
 
 export const petPropById = new Map(PET_ROOM_PROPS.map(p => [p.id, p]));
 export const DEFAULT_OWNED_PET_PROPS = Object.freeze(PET_ROOM_PROPS.filter(p => p.defaultOwned).map(p => p.id));
 
 const DEFAULT_PLACED = Object.freeze({
-  cat: Object.freeze({tower:null, rug:'cat-yarn', window:null, hearth:'cat-cushion', wall:null, dish:'cat-bowl'}),
-  dog: Object.freeze({rug:'dog-cushion', window:null, corner:'dog-toybox', side:null, wall:null, dish:'dog-bowl'}),
+  cat: Object.freeze({tower:null, hideout:null, rug:'cat-yarn', window:null, lounge:null, hearth:'cat-cushion', wall:null, dish:'cat-bowl'}),
+  dog: Object.freeze({rug:'dog-cushion', house:null, play:null, window:null, corner:'dog-toybox', side:null, wall:null, dish:'dog-bowl'}),
 });
 
 export function defaultPlacedFor(species) {
