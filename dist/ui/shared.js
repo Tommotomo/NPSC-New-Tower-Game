@@ -64,6 +64,7 @@ const SIGIL_MARKS = {
   mail:['h','<rect x="9.5" y="11.5" width="13" height="9"/><path d="M9.5 12l6.5 5 6.5-5"/>'],
   bell:['h','<path d="M11 20.5h10M12 20.5v-5a4 4 0 0 1 8 0v5"/><path d="M15 23h2"/>'],
   guild:['h','<path d="M16 9.5l5.5 2v4c0 3.4-2.5 5.8-5.5 7-3-1.2-5.5-3.6-5.5-7v-4z"/><path d="M13.5 16l2 2 3.5-3.8"/>'],
+  home:['h','<path d="M9.5 16.5 16 11l6.5 5.5"/><path d="M11.5 15.2V22h9v-6.8"/><path d="M14.5 22v-3.5h3V22"/>'],
 };
 export const SIGIL_NAMES = Object.freeze(Object.keys(SIGIL_MARKS));
 export function sigil(name, className = '') {
@@ -91,7 +92,7 @@ export function actionButton(label, action, glyph, className = '', attrs = '', r
 // One header for every popup: "CODE // 제목" plus the boxed × (the × always means cancel).
 // titleHTML must already be escaped.
 // 리뉴얼(D-3)에서는 영문 코드 대신 한국어 머리글과 문양을 보여 준다.
-const POPUP_KICKERS = {CAMP:['시간 보내기','rest'], INN:['여관 · 하룻밤','rest'], REROLL:['이 장면만 다시','move'], MOVE:['길 떠나기','move'],
+const POPUP_KICKERS = {CAMP:['시간 보내기','rest'], INN:['여관 · 하룻밤','rest'], HOME:['내 거처 · 휴식','home'], REROLL:['이 장면만 다시','move'], MOVE:['길 떠나기','move'],
   SCHEDULE:['이번 주 일정','quest'], EXPLORE:['이 거리에서','search'], NEWS:['종루와 일정','bell']};
 export function popupHead({titleId, code, titleHTML, closeLabel, closeAttrs = ''}) {
   const key = String(code).split(/\s/u)[0];

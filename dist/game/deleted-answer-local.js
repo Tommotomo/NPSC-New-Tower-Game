@@ -43,6 +43,8 @@ function settledNarrative(state,action,receipts) {
     }
     case 'camp-wait':
       return [gm(place.name+'의 모닥불 곁에서 '+(action.restMinutes/60)+'시간을 보냈다. 자리를 떠나기 전 남은 불씨를 재로 덮었다.')];
+    case 'nap':
+      return [gm(place.name+'의 조용한 자리에 몸을 뉘어 '+(action.restMinutes/60)+'시간 동안 낮잠을 잤다.')];
     case 'rest-until-morning': {
       const wake=receipts.find(line=>line.text.startsWith('기상 ·'))?.text.match(/(\d\d:\d\d)$/u)?.[1];
       return [gm(place.name+'에서 잠을 청했다. 이튿날 '+(wake ? wake+'에 ' : '')+'눈을 떴다.')];
@@ -65,7 +67,7 @@ export function localDeletedAnswer(state,action) {
     line.source!=='menu' && (!line.replyTo || line.replyTo===action.id));
   const body=settledNarrative(state,action,receipts);
   const staged={...state,log:state.log.slice(0,index+1).concat(receipts,body)};
-  if (!body.some(line=>isRecordedAnswer(action,line)) && !(action.sceneAction==='camp-wait' || action.sceneAction==='rest-until-morning')) {
+  if (!body.some(line=>isRecordedAnswer(action,line)) && !(action.sceneAction==='camp-wait' || action.sceneAction==='nap' || action.sceneAction==='rest-until-morning')) {
     extendLocalScene(staged,{player:action,aftermath:[...receipts,...body]});
   }
   return staged.log.slice(index+1).filter(line=>line.role==='gm' || line.role==='companion').map(line=>({

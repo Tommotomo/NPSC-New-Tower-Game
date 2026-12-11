@@ -11,6 +11,7 @@ import {advanceWorldClock,formatWorldClock,WORLD_MINUTES} from './world-clock.js
 import {applyCampfireRest} from './campfire.js';
 import {formatMoney} from './currency.js';
 import {applyInnStay,townInn} from './town-inns.js';
+import {homeDwellingInn,isAtHomeCity} from './home-city.js';
 import {captureStagedScene,rememberCompletedScene} from './completed-scene.js';
 import {recoverGuildRescueProgress} from './guild-rescue-progress.js';
 import {captureTurnDomain,recordTurnCheckpoint} from './turn-rewind.js';
@@ -250,20 +251,28 @@ function finishInnRest(state, command, declaration) {
 function finishRest(state,command,declaration) {
   const beforeDomain = captureTurnDomain(state);
   const camp=command.kind==='camp-wait';
-  if (!camp) state.tower=structuredClone(state.tower);
+  const nap=command.kind==='nap';
+  if (!camp && !nap) state.tower=structuredClone(state.tower);
   const outcome=applyCampfireRest(state,command);
   const {minutes,label}=outcome.plan;
   const turn=state.turn+1, place=state.place, here=placeById[place].name;
   const wake=String(command.hour ?? 8).padStart(2,'0')+':00';
-  const catNote=camp ? '' : catSleepRelief(state);
+  const homeInn=nap && isAtHomeCity(state) ? homeDwellingInn(state) : null;
+  const catNote=camp || nap ? '' : catSleepRelief(state);
   const extraNotes=[outcome.summary, catNote].filter(Boolean).join(' · ');
-  const text=declaration || (camp ? '모닥불 곁에서 '+command.hours+'시간을 보낸다.' : '다음 날 '+wake+'까지 잠든다.');
+  const text=declaration || (nap
+    ? (homeInn ? `내 거처(${homeInn.name})에서 ${command.hours}시간 동안 낮잠을 잔다.` : `${here}에서 ${command.hours}시간 동안 낮잠을 잔다.`)
+    : camp ? '모닥불 곁에서 '+command.hours+'시간을 보낸다.' : '다음 날 '+wake+'까지 잠든다.');
+  const gmText=nap
+    ? (homeInn ? `내 거처(${homeInn.name})에 잠시 몸을 뉘어 ${command.hours}시간 동안 눈을 붙였다.` : `${here}의 조용한 자리에 기대어 ${command.hours}시간 동안 낮잠을 잤다.`)
+    : camp
+      ? here+'에 모닥불을 피웠다. 불씨를 돌보며 '+command.hours+'시간을 보낸 뒤 재를 덮었다.'
+      : here+'에서 잠을 청했다. 다음 날 '+wake+'에 눈을 떴다.';
+  const receiptTitle=nap ? '낮잠 휴식' : camp ? '모닥불 휴식' : '기상';
   const log=state.log.concat(
     {id:crypto.randomUUID(),role:'player',place,turn,text,sceneAction:command.kind,restMinutes:minutes},
-    {id:crypto.randomUUID(),role:'gm',place,turn,topic:'rest',text:camp
-      ? here+'에 모닥불을 피웠다. 불씨를 돌보며 '+command.hours+'시간을 보낸 뒤 재를 덮었다.'
-      : here+'에서 잠을 청했다. 다음 날 '+wake+'에 눈을 떴다.'},
-    {id:crypto.randomUUID(),role:'system',place,turn,text:(camp ? '모닥불 휴식' : '기상')+' · '+formatWorldClock(state)+' → '+label+(extraNotes ? ' · '+extraNotes : '')},
+    {id:crypto.randomUUID(),role:'gm',place,turn,topic:'rest',text:gmText},
+    {id:crypto.randomUUID(),role:'system',place,turn,text:receiptTitle+' · '+formatWorldClock(state)+' → '+label+(extraNotes ? ' · '+extraNotes : '')},
   );
   advanceWorldClock(state,minutes);
   state.turn=turn;
@@ -303,7 +312,7 @@ export function advanceScene(state, command, useAI) {
   let declaration = rp ? rp.text : typed;
   if (rp?.sheet) declaration = '등반자 시트 보여 줘';
   if (rp?.affinity) declaration = rp.affinity+'의 호감도 알려 줘';
-  let rest = ['camp-wait','rest-until-morning','inn-rest'].includes(command.kind) ? command : rp ? null : restFromDeclaration(declaration, state.place);
+  let rest = ['camp-wait','nap','rest-until-morning','inn-rest'].includes(command.kind) ? command : rp ? null : restFromDeclaration(declaration, state.place);
   if (rp?.rest) rest = {kind:'rest-until-morning',hour:rp.rest};
   if (rp?.inn) {
     if (!townInn(state.place)) throw Error('이곳에는 묵을 여관이 없어. 「/휴식」으로 잠들 수 있어.');

@@ -58,21 +58,22 @@ test('calendar and neighborhood actions move out of the transcript into named po
   assert.doesNotMatch(body,/schedule-notebook|city-discoveries|data-act="discover-city"/u);
   assert.match(body,/stage-gm-block/u);
   assert.doesNotMatch(html,/scene-reticle-frame/u);
-  // 일정은 「소식」 팝업 안의 「오늘」 띠와 접힌 일정 줄로 들어갔다. 장면 단추는 둘러보기와 소식 둘.
+  // 일정 · 소식 · 둘러보기는 하나의 3탭 통합 팝업(hub)으로 합쳐졌다.
   assert.doesNotMatch(html,/data-scene-popup="schedule"/u);
-  const compass=html.indexOf('data-scene-popup="explore"');
-  const bell=html.indexOf('data-scene-popup="news"');
+  const hub=html.indexOf('data-scene-popup="hub"');
   const inn=html.indexOf('data-act="inn-open"');
-  assert.ok(compass>0 && bell>compass && inn>bell);
+  assert.ok(hub>0 && inn>hub);
   const popupHTML=scenePopovers(state);
-  assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,2);
-  assert.match(popupHTML,/aria-labelledby="scene-explore-title"/u);
+  assert.equal((popupHTML.match(/popover="manual" role="dialog"/gu)||[]).length,1);
+  assert.match(popupHTML,/aria-labelledby="scene-hub-title"/u);
+  assert.match(popupHTML,/data-hub-tab="schedule"/u);
+  assert.match(popupHTML,/data-hub-tab="news"/u);
+  assert.match(popupHTML,/data-hub-tab="explore"/u);
+  assert.match(popupHTML,/data-weekly-schedule/u);
   assert.match(popupHTML,/class="news-today/u);
   assert.match(popupHTML,/data-news-fold="schedule"/u);
-  // 종루 소식은 보급 창 갈피가 아니라 셋째 장면 팝업이다.
-  assert.match(popupHTML,/aria-labelledby="scene-news-title"/u);
   assert.match(popupHTML,/data-command="wev-accept"/u);
-  // 둘러보기: 한 바퀴를 돌기 전에는 기척 대신 한 바퀴 단추. 일정 · 대기는 일정 팝업에 있다.
+  // 둘러보기: 한 바퀴를 돌기 전에는 기척 대신 한 바퀴 단추. 일정 · 대기는 일정표 탭에 있다.
   assert.match(popupHTML,/data-command="stroll-sweep"/u);
   for (const item of cityActions(state).filter(item=>/-wait$|dispatch-boat/u.test(item.id))) assert.ok(popupHTML.includes('data-id="'+item.id+'"'));
   assert.match(scenePopovers(state,'preview-discover'),/data-act="preview-discover"/u);

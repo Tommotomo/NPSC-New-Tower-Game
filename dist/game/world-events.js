@@ -19,6 +19,7 @@ import {travellingParty} from './party.js';
 import {townStanding} from './town-standing.js';
 import {WORLD_EVENT_ARCHETYPES, WORLD_EVENT_CATEGORIES, WORLD_EVENT_RULES, WORLD_EVENT_SEASONALS} from './world-event-data.js';
 import {WORLD_EVENT_DEPTH} from './world-event-depth.js';
+import {worldEventRpHook} from './world-event-rp.js';
 
 export const WORLD_EVENT_PREFIX = 'wev.';
 export const MAX_ACCEPTED_WORLD_EVENTS = WORLD_EVENT_RULES.maxAccepted;
@@ -946,9 +947,12 @@ export function worldEventsPrompt(state) {
       const stage = event.started ? '근거 모으는 중' : '착수 전';
       if (!event.here) return {id: event.id, title: event.title, here: false, place: event.placeName, stage};
       const e = event.evidence;
+      const hook = worldEventRpHook({id: event.archetypeId, title: event.title, omen: event.omen, notice: event.notice});
+      const tension = hook.sides?.length >= 2 ? hook.sides[0].label + ' vs ' + hook.sides[1].label : '';
       return {
         id: event.id, title: event.title, here: true, role: event.role.label, stage,
         known: [event.notice],
+        ...(tension ? {tension} : {}),
         next: event.started ? event.role.goals[1] : event.role.goals[0],
         evidence: '측정 ' + e.measure + ' · 증언 ' + e.testimony + ' · 기록 ' + e.record,
         climax: event.climax.clocked ? event.climax.text : event.climax.where + ' · 때 없음',

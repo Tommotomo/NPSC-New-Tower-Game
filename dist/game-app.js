@@ -88,6 +88,8 @@ import {backyardWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenD
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
 import {startPorchPeople} from './ui/porch-people.js';
+import {worldEventsView} from './game/world-events.js';
+import {worldEventRpDeclaration} from './game/world-event-rp.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, takeOutAll, takeOutDish} from './game/kitchen.js';
 import {cancelResearch, claimFetch, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
@@ -4676,6 +4678,18 @@ document.addEventListener('click',async event => {
       showToast('고양이 방','새 이름 · '+name.trim());
     }
     sfx.play(ok ? (animalEntry(state,id)?.species === 'dog' ? 'bark' : 'meow') : 'click');
+    return;
+  }
+  if (action === 'news-rp') {
+    const turn = Number(button.dataset.turn);
+    if (!playing() || state.turn !== turn || state.pendingReply) return;
+    const view = worldEventsView(state);
+    const card = [...view.accepted, ...view.foreseen, ...view.open].find(row => row.id === id);
+    const words = worldEventRpDeclaration(state, card, button.dataset.mode || 'enter');
+    if (words) {
+      sfx.play('click');
+      return chooseScene('act', words, turn);
+    }
     return;
   }
   if (action === 'discover-city') {

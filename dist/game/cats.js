@@ -1222,7 +1222,7 @@ export function catSceneMood(state) {
   const lastSystem=[...(state.log || [])].reverse().find(line=>line.role==='system');
   let mood='idle';
   if (combatEngaged(state)) mood='battle';
-  else if (last?.sceneAction==='rest-until-morning' || last?.sceneAction==='camp-wait' || last?.sceneAction==='inn-rest') mood='rest';
+  else if (last?.sceneAction==='rest-until-morning' || last?.sceneAction==='camp-wait' || last?.sceneAction==='nap' || last?.sceneAction==='inn-rest') mood='rest';
   else if (/-cat-feed$/u.test(lastSystem?.cityEvent || '')) mood='feed';
   else if (/-cat-(?:scout|fetch|look|study|play|rest|soothe)$/u.test(lastSystem?.cityEvent || '') || /^cat-(?:play|rest|soothe)-/u.test(lastSystem?.cityEvent || '')) mood='talent';
   else if (lastSystem?.combatHit?.hp===0 || lastSystem?.combatRound?.victory) mood='victory';

@@ -28,6 +28,7 @@ import {playerEdits} from '../dist/game/player-profile.js';
 import {playerSheetInquiry} from '../dist/game/player-sheet-inquiry.js';
 import {generateProfileOpening} from '../dist/game/profile-opening.js';
 import {townHomeButton, townInnButton} from '../dist/ui/views.js';
+import {homeDwellingDialogHTML} from '../dist/ui/campfire.js';
 import {innStayPreview} from '../dist/game/town-inns.js';
 import {townStanding} from '../dist/game/town-standing.js';
 import {fieldView, performFieldAction} from '../dist/game/field-kit.js';
@@ -415,9 +416,11 @@ test('custom homeDwelling and homeDetail override attic defaults across AI promp
   assert.match(notebookHtml, /거처 설정 편집/u);
   assert.doesNotMatch(notebookHtml, /푸른 돛 잔교 다락/u);
 
-  const leaveBtn = townHomeButton(s);
-  assert.ok(leaveBtn.includes('2층짜리 연립주택'));
-  assert.doesNotMatch(leaveBtn, /푸른 돛 잔교 다락/u);
+  assert.equal(townHomeButton(s), '');
+  const dialogHtml = homeDwellingDialogHTML(s, innStayPreview(s, 8));
+  assert.ok(dialogHtml.includes('2층짜리 연립주택'));
+  assert.ok(dialogHtml.includes('data-act="inn-leave-home"'));
+  assert.doesNotMatch(dialogHtml, /푸른 돛 잔교 다락/u);
   const innBtn = townInnButton(s);
   assert.ok(innBtn.includes('2층짜리 연립주택'));
   assert.doesNotMatch(innBtn, /푸른 돛 잔교 다락/u);

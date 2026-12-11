@@ -1,8 +1,9 @@
-import {CAMP_WAIT_HOURS, WAKE_HOURS, restPlan} from '../game/world-clock.js';
+import {CAMP_WAIT_HOURS, NAP_HOURS, WAKE_HOURS, restPlan} from '../game/world-clock.js';
 import {campfireRestPreview,CAMPFIRE_MANA_SLOTS_PER_HOUR,CAMPFIRE_MAX_EFFECTIVE_HOURS} from '../game/campfire.js';
 import {innStayPreview, townInn} from '../game/town-inns.js';
+import {placeById} from '../game/data.js';
 import {renderMoney} from './money.js';
-import {escapeHTML as h, popupHead} from './shared.js';
+import {escapeHTML as h, icon, popupHead, sigil} from './shared.js';
 
 function formatRestDuration(minutes) {
   const hours = Math.floor(minutes / 60);
@@ -98,34 +99,214 @@ export function chooseCampfireTime(button,state) {
   });
 }
 
-export function chooseInnStay(button, state) {
-  const doc = button.ownerDocument;
-  const info = innStayPreview(state, 8);
-  if (!info || state.pendingReply || doc.querySelector('.campfire-dialog, .inn-dialog')) return;
-  const modal = doc.createElement('dialog');
-  modal.className = 'campfire-dialog inn-dialog';
-  modal.setAttribute('aria-labelledby', 'inn-title');
+function napOptionsHTML() {
+  return NAP_HOURS.map(hours =>
+    `<label><input type="radio" name="inn-rest-choice" data-kind="nap" value="${hours}"><span>${hours}시간</span></label>`
+  ).join('');
+}
 
-  const recoveryRows = [];
-  if (info.hp.maximum !== null) {
-    recoveryRows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.maximum} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
+function wakeOptionsHTML() {
+  return WAKE_HOURS.map(hour => {
+    const label = String(hour).padStart(2, '0') + ':00';
+    return `<label><input type="radio" name="inn-rest-choice" data-kind="inn-rest" value="${hour}"${hour === 8 ? ' checked autofocus' : ''}><span>${label}</span></label>`;
+  }).join('');
+}
+
+function homeVitalGridHTML(preview, {full = true} = {}) {
+  const hpCur = preview.hp.current ?? 0;
+  const hpMax = preview.hp.maximum;
+  const hpGain = preview.hp.gain || 0;
+  const hpAfter = full ? hpMax : (preview.hp.after ?? hpCur + hpGain);
+  const hpPct = hpMax > 0 ? Math.max(0, Math.min(100, Math.round((hpCur / hpMax) * 100))) : 100;
+  const hpAfterPct = hpMax > 0 ? Math.max(hpPct, Math.min(100, Math.round((hpAfter / hpMax) * 100))) : 100;
+  const hpCard = hpMax !== null
+    ? `<div class="home-vital-card">
+        <div class="home-vital-head">
+          <span class="home-vital-label">체력</span>
+          <span class="home-vital-vals dossier-mono"><strong>${hpGain > 0 ? `${h(hpCur)} → ${h(hpAfter)}` : `${h(hpCur)}/${h(hpMax)}`}</strong><em class="home-vital-delta${hpGain > 0 ? ' is-ok' : ''}">${hpGain > 0 ? `+${h(hpGain)}` : (hpCur >= hpMax ? '가득 참' : '+0')}</em></span>
+        </div>
+        <div class="home-gauge-track" aria-hidden="true">
+          ${hpGain > 0 ? `<div class="home-gauge-gain is-hp" style="width:${hpAfterPct}%"></div>` : ''}
+          <div class="home-gauge-cur is-hp" style="width:${hpPct}%"></div>
+        </div>
+      </div>`
+    : '';
+
+  let manaCard = '';
+  if (preview.mp.maximum !== null) {
+    if (preview.mana) {
+      const mCur = preview.mana.current;
+      const mMax = preview.mana.maximum;
+      const mGain = preview.mana.gain || 0;
+      const mAfter = full ? mMax : (preview.mana.after ?? mCur + mGain);
+      const pips = Array.from({length: mMax}, (_, idx) => {
+        const cls = idx < mCur ? 'is-current' : idx < mAfter ? 'is-gain' : '';
+        return `<span class="home-mana-pip${cls ? ' ' + cls : ''}"></span>`;
+      }).join('');
+      manaCard = `<div class="home-vital-card">
+        <div class="home-vital-head">
+          <span class="home-vital-label">마나</span>
+          <span class="home-vital-vals dossier-mono"><strong>${mGain > 0 ? `${h(mCur)} → ${h(mAfter)}칸` : `${h(mCur)}/${h(mMax)}칸`}</strong><em class="home-vital-delta${mGain > 0 ? ' is-sky' : ''}">${mGain > 0 ? `+${h(mGain)}칸` : (mCur >= mMax ? '가득 참' : '+0칸')}</em></span>
+        </div>
+        <div class="home-mana-pips" aria-hidden="true">${pips}</div>
+      </div>`;
+    } else {
+      const mCur = preview.mp.current ?? 0;
+      const mMax = preview.mp.maximum;
+      const mGain = preview.mp.gain || 0;
+      const mAfter = full ? mMax : (preview.mp.after ?? mCur + mGain);
+      const mPct = mMax > 0 ? Math.max(0, Math.min(100, Math.round((mCur / mMax) * 100))) : 100;
+      const mAfterPct = mMax > 0 ? Math.max(mPct, Math.min(100, Math.round((mAfter / mMax) * 100))) : 100;
+      manaCard = `<div class="home-vital-card">
+        <div class="home-vital-head">
+          <span class="home-vital-label">마나</span>
+          <span class="home-vital-vals dossier-mono"><strong>${mGain > 0 ? `${h(mCur)} → ${h(mAfter)}` : `${h(mCur)}/${h(mMax)}`}</strong><em class="home-vital-delta${mGain > 0 ? ' is-sky' : ''}">${mGain > 0 ? `+${h(mGain)}` : (mCur >= mMax ? '가득 참' : '+0')}</em></span>
+        </div>
+        <div class="home-gauge-track" aria-hidden="true">
+          ${mGain > 0 ? `<div class="home-gauge-gain is-mp" style="width:${mAfterPct}%"></div>` : ''}
+          <div class="home-gauge-cur is-mp" style="width:${mPct}%"></div>
+        </div>
+      </div>`;
+    }
   }
-  recoveryRows.push(manaRecoveryRow(info,{full:true}));
+  return hpCard + manaCard;
+}
+
+function homeStatusChipsHTML(info, napPreview = null) {
+  if (napPreview) {
+    const chips = [];
+    if (napPreview.companions.length) {
+      chips.push(`<span class="home-status-chip is-gain">동행자 회복 · ${h(napPreview.companions.map(c => `${c.name} ${c.current}→${c.after} (+${c.gain})`).join(', '))}</span>`);
+    }
+    chips.push('<span class="home-status-chip">낮잠은 시간당 체력 10% · 마나 1칸 회복 (환경 해소·아침 버프는 다음 날 숙박 시)</span>');
+    return chips.join('');
+  }
   const exposures = [
     info.exposure.fatigue > 0 && `환경 피로 ${info.exposure.fatigue}`,
     info.exposure.wet > 0 && `젖음 ${info.exposure.wet}`,
     info.exposure.wind > 0 && `바람 피로 ${info.exposure.wind}`,
   ].filter(Boolean);
-  recoveryRows.push(`<li><span>환경 상태</span><strong class="dossier-mono${exposures.length ? ' is-gain' : ''}">${exposures.length ? `${h(exposures.join(' · '))} → 해소` : '이상 없음'}</strong></li>`);
+  return [
+    exposures.length
+      ? `<span class="home-status-chip is-gain">환경 상태 · ${h(exposures.join(' · '))} → 해소</span>`
+      : '<span class="home-status-chip">환경 상태 · 쾌적 (이상 없음)</span>',
+    ...(info.companions.length
+      ? [`<span class="home-status-chip is-gain">동행자 완전 회복 · ${h(info.companions.map(c => `${c.name} ${c.current}→${c.maximum}`).join(', '))}</span>`]
+      : []),
+  ].join('');
+}
+
+export function homeDwellingDialogHTML(state, info) {
+  const cityName = info.homeCityName || placeById[state.place]?.name || '주거 도시';
+  const art = placeById[info.homeCityId || state.place]?.art || '';
+  const vitalCards = homeVitalGridHTML(info, {full: true});
+  const statusChips = homeStatusChipsHTML(info);
+
+  const perkItems = [
+    {tag: '휴식 버프', title: '집밥의 여운', desc: info.homeMorningBuffDesc || '환경 피로 경감', tone: 'ok'},
+    ...(info.homePerkTitle ? [{tag: '도시 특전', title: info.homePerkTitle, desc: info.homePerkSummary, tone: 'em'}] : []),
+    ...(info.homeResidentBenefit ? [{tag: '상시 단골', title: `${cityName} 주민 혜택`, desc: info.homeResidentBenefit, tone: 'sub'}] : []),
+  ];
+  if (info.focusBonus) {
+    const byName = info.focusBy?.stage === '시설' || info.focusBy?.stage === '주거 도시'
+      ? info.focusBy.name
+      : info.focusBy?.name
+        ? `${info.focusBy.name} ${info.focusBy.stage || '연인'}`
+        : '연인';
+    perkItems.push({tag: '기상 집중', title: `${byName} 보너스`, desc: '다음 판정 집중(+1) 부여', tone: 'sky'});
+  }
+  if (info.homePetBonus) {
+    perkItems.push({tag: '동행 펫', title: '주간 정 보너스', desc: `동행 중인 ${info.homePetBonus.name}와 거처 휴식 시 정 상승`, tone: 'sky'});
+  }
+  const perkRowsHTML = perkItems.map(item =>
+    `<li class="home-perk-row"><span class="home-perk-badge is-${item.tone} dossier-mono">${h(item.tag)}</span><div class="home-perk-copy"><strong>${h(item.title)}</strong><span class="home-perk-sep" aria-hidden="true">·</span><span>${h(item.desc)}</span></div></li>`
+  ).join('');
+
+  return `<form method="dialog" class="home-dialog-form">
+    <header class="home-hero">
+      ${art ? `<img class="home-hero-art" src="${h(art)}" alt="" aria-hidden="true">` : ''}
+      <div class="home-hero-top">
+        <div class="home-hero-id">
+          <span class="home-hero-sigil" aria-hidden="true">${sigil('home')}</span>
+          <div class="home-hero-titles">
+            <div class="home-hero-kicker-row">
+              <span class="home-hero-kicker">내 거처 · ${h(cityName)}</span>
+              <span class="home-free-badge dossier-mono">무료 휴식</span>
+            </div>
+            <h2 id="inn-title">${h(info.inn.name)}</h2>
+          </div>
+        </div>
+        <button type="button" class="window-control popup-close" aria-label="내 거처 창 닫기" title="닫기" data-dialog-close>${icon('x')}</button>
+      </div>
+      <p class="home-hero-flavor">${h(info.inn.flavor)}</p>
+    </header>
+    <div class="campfire-body home-dialog-body">
+      <section class="home-section" aria-label="휴식 회복 예정">
+        <div class="home-section-head">
+          <h3><i aria-hidden="true">✦</i>휴식 회복 예정</h3>
+          <span class="home-section-sub dossier-mono" data-home-recovery-sub>다음 날 아침 완전 회복</span>
+        </div>
+        ${vitalCards ? `<div class="home-vital-grid" data-home-vital-grid>${vitalCards}</div>` : ''}
+        <div class="home-status-chips" data-home-status-chips>${statusChips}</div>
+      </section>
+      <section class="home-section" data-home-perks-section aria-label="주거 도시 혜택">
+        <div class="home-section-head">
+          <h3><i class="is-sub" aria-hidden="true">✦</i>주거 도시 혜택</h3>
+          <span class="home-section-sub is-sub dossier-mono" data-home-perks-sub>${h(cityName)} 단골</span>
+        </div>
+        <ul class="home-perk-list">${perkRowsHTML}</ul>
+      </section>
+      <fieldset class="home-nap-group">
+        <legend>낮잠자기</legend>
+        <div class="campfire-options">${napOptionsHTML()}</div>
+      </fieldset>
+      <fieldset class="home-wake-group">
+        <div class="home-wake-head">
+          <legend>기상 시각 · 다음 날 아침</legend>
+          <p class="campfire-plan" aria-live="polite">예정 <strong class="campfire-arrival dossier-mono"></strong></p>
+        </div>
+        <div class="campfire-options">${wakeOptionsHTML()}</div>
+      </fieldset>
+      ${info.blocked ? `<p class="inn-blocked" role="alert">${h(info.blocked)}</p>` : ''}
+      <div class="campfire-actions home-primary-actions">
+        <button type="button" data-act="inn-cancel">취소</button>
+        <button type="submit" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>거처에서 쉬기 · 무료</button>
+      </div>
+    </div>
+    <footer class="home-manage-bar" aria-label="거처 관리">
+      <button type="button" class="home-util-btn" data-act="inn-edit-home">${icon('edit')}<span>거처 설정</span></button>
+      <button type="button" class="home-util-btn is-danger" data-act="inn-leave-home" data-id="${h(info.homeCityId)}" data-revision="${h(state.field?.revision ?? 0)}" title="${h(cityName + ' 「' + info.inn.name + '」 거처 정리 · 비용 없음')}"${state.pendingReply ? ' disabled' : ''}>${icon('key')}<span>거처 정리</span></button>
+    </footer>
+  </form>`;
+}
+
+function townInnRecoveryRowsHTML(info, napPreview = null) {
+  const rows = [];
+  if (napPreview) {
+    if (napPreview.hp.maximum !== null) {
+      rows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${napPreview.hp.gain > 0 ? ' is-gain' : ''}">${napPreview.hp.gain > 0 ? `${napPreview.hp.current} → ${napPreview.hp.after} (+${napPreview.hp.gain})` : `${napPreview.hp.current}/${napPreview.hp.maximum} · 가득 참`}</strong></li>`);
+    }
+    rows.push(manaRecoveryRow(napPreview));
+    if (napPreview.companions.length) {
+      const compText = napPreview.companions.map(c => `${c.name} ${c.current}→${c.after} (+${c.gain})`).join(', ');
+      rows.push(`<li><span>동행자 회복</span><strong class="dossier-mono is-gain">${h(compText)}</strong></li>`);
+    }
+    rows.push(`<li><span>낮잠 회복</span><strong class="dossier-mono">무료 · 본인 ${napPreview.playerPercent}%${napPreview.companions.length ? ` · 동료 ${napPreview.companionPercent}%` : ''}</strong></li>`);
+    return rows.join('');
+  }
+  if (info.hp.maximum !== null) {
+    rows.push(`<li><span>체력 (HP)</span><strong class="dossier-mono${info.hp.gain > 0 ? ' is-gain' : ''}">${info.hp.gain > 0 ? `${info.hp.current} → ${info.hp.maximum} (+${info.hp.gain})` : `${info.hp.current}/${info.hp.maximum} · 가득 참`}</strong></li>`);
+  }
+  rows.push(manaRecoveryRow(info,{full:true}));
+  const exposures = [
+    info.exposure.fatigue > 0 && `환경 피로 ${info.exposure.fatigue}`,
+    info.exposure.wet > 0 && `젖음 ${info.exposure.wet}`,
+    info.exposure.wind > 0 && `바람 피로 ${info.exposure.wind}`,
+  ].filter(Boolean);
+  rows.push(`<li><span>환경 상태</span><strong class="dossier-mono${exposures.length ? ' is-gain' : ''}">${exposures.length ? `${h(exposures.join(' · '))} → 해소` : '이상 없음'}</strong></li>`);
   if (info.companions.length) {
     const compText = info.companions.map(c => `${c.name} ${c.current}→${c.maximum}`).join(', ');
-    recoveryRows.push(`<li><span>동행자 회복</span><strong class="dossier-mono is-gain">${h(compText)}</strong></li>`);
-  }
-  if (info.isHome) {
-    recoveryRows.push(`<li><span>주거 도시 혜택</span><strong class="dossier-mono is-gain">집밥의 여운 (환경 피로 경감)</strong></li>`);
-    if (info.homePerkTitle) {
-      recoveryRows.push(`<li><span>${h(info.homePerkTitle)}</span><strong class="dossier-mono is-gain">${h(info.homePerkSummary)}</strong></li>`);
-    }
+    rows.push(`<li><span>동행자 회복</span><strong class="dossier-mono is-gain">${h(compText)}</strong></li>`);
   }
   if (info.focusBonus) {
     const byName = info.focusBy?.stage === '시설' || info.focusBy?.stage === '주거 도시'
@@ -133,51 +314,104 @@ export function chooseInnStay(button, state) {
       : info.focusBy?.name
         ? `${info.focusBy.name} ${info.focusBy.stage || '연인'}`
         : '연인';
-    recoveryRows.push(`<li><span>${h(byName)} 기상 보너스</span><strong class="dossier-mono is-gain">다음 판정 집중(+1) 부여</strong></li>`);
+    rows.push(`<li><span>${h(byName)} 기상 보너스</span><strong class="dossier-mono is-gain">다음 판정 집중(+1) 부여</strong></li>`);
   }
+  return rows.join('');
+}
 
-  const wakeOptions = WAKE_HOURS.map(hour => {
-    const label = String(hour).padStart(2, '0') + ':00';
-    return `<label><input type="radio" name="inn-wake" value="${hour}"${hour === 8 ? ' checked autofocus' : ''}><span>${label}</span></label>`;
-  }).join('');
+export function chooseInnStay(button, state) {
+  const doc = button.ownerDocument;
+  const info = innStayPreview(state, 8);
+  if (!info || state.pendingReply || doc.querySelector('.campfire-dialog, .inn-dialog')) return;
+  const modal = doc.createElement('dialog');
+  modal.className = info.isHome ? 'campfire-dialog inn-dialog is-home-dialog' : 'campfire-dialog inn-dialog';
+  modal.setAttribute('aria-labelledby', 'inn-title');
 
-  const discountTag = info.free && info.discountBy
-    ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 무료</em>`
-    : info.discount > 0 && info.discountBy
-      ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 할인 −${h(info.discount)}닢</em>`
-      : '';
-  const origPriceHTML = info.discount > 0 ? `<s class="inn-price-orig">${h(info.basePrice)}</s> ` : '';
-  const priceDisplay = info.free ? '<strong class="dossier-mono">무료</strong>' : renderMoney(info.price);
-  const submitLabel = info.isHome ? '거처에서 쉬기 · 무료' : info.free ? '숙박하기 · 무료' : `숙박하기 · 동화 ${info.price}닢`;
+  const overnightLabel = info.isHome ? '거처에서 쉬기 · 무료' : info.free ? '숙박하기 · 무료' : `숙박하기 · 동화 ${info.price}닢`;
+  if (info.isHome) {
+    modal.innerHTML = homeDwellingDialogHTML(state, info);
+  } else {
+    const discountTag = info.free && info.discountBy
+      ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 무료</em>`
+      : info.discount > 0 && info.discountBy
+        ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 할인 −${h(info.discount)}닢</em>`
+        : '';
+    const origPriceHTML = info.discount > 0 ? `<s class="inn-price-orig">${h(info.basePrice)}</s> ` : '';
+    const priceDisplay = info.free ? '<strong class="dossier-mono">무료</strong>' : renderMoney(info.price);
 
-  modal.innerHTML = `<form method="dialog">
-    ${popupHead({titleId:'inn-title',code:info.isHome ? 'HOME' : 'INN',titleHTML:h(info.isHome ? '내 거처 · '+info.inn.name : info.inn.name),closeLabel:'휴식 창 닫기',closeAttrs:'data-dialog-close'})}
-    <div class="campfire-body">
-    <p class="inn-flavor">${h(info.inn.flavor)}</p>
-    <div class="inn-cost-row">
-      <span>1박 숙박비 ${origPriceHTML}${priceDisplay}${discountTag}</span>
-      <span class="inn-wallet">보유 ${renderMoney(info.coins, {balance: true})}</span>
-    </div>
-    <ul class="inn-recovery-list" aria-label="숙박 회복 예정">${recoveryRows.join('')}</ul>
-    <fieldset><legend>기상 시각 · 다음 날 아침</legend><div class="campfire-options">${wakeOptions}</div></fieldset>
-    <p class="campfire-plan" aria-live="polite">기상 예정 <strong class="campfire-arrival"></strong></p>
-    ${info.blocked ? `<p class="inn-blocked" role="alert">${h(info.blocked)}</p>` : ''}
-    <div class="campfire-actions">
-      ${info.isHome ? '<button type="button" data-act="inn-edit-home">거처 설정</button>' : ''}
-      <button type="button" data-act="inn-cancel">취소</button>
-      <button type="submit" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>${submitLabel}</button>
-    </div>
-    </div>
-  </form>`;
+    modal.innerHTML = `<form method="dialog">
+      ${popupHead({titleId:'inn-title',code:'INN',titleHTML:h(info.inn.name),closeLabel:'휴식 창 닫기',closeAttrs:'data-dialog-close'})}
+      <div class="campfire-body">
+      <p class="inn-flavor">${h(info.inn.flavor)}</p>
+      <div class="inn-cost-row">
+        <span>1박 숙박비 ${origPriceHTML}${priceDisplay}${discountTag}</span>
+        <span class="inn-wallet">보유 ${renderMoney(info.coins, {balance: true})}</span>
+      </div>
+      <ul class="inn-recovery-list" aria-label="숙박 회복 예정">${townInnRecoveryRowsHTML(info)}</ul>
+      <fieldset class="home-nap-group"><legend>낮잠자기</legend><div class="campfire-options">${napOptionsHTML()}</div></fieldset>
+      <fieldset><legend>기상 시각 · 다음 날 아침</legend><div class="campfire-options">${wakeOptionsHTML()}</div></fieldset>
+      <p class="campfire-plan" aria-live="polite">기상 예정 <strong class="campfire-arrival"></strong></p>
+      ${info.blocked ? `<p class="inn-blocked" role="alert">${h(info.blocked)}</p>` : ''}
+      <div class="campfire-actions">
+        <button type="button" data-act="inn-cancel">취소</button>
+        <button type="submit" data-act="inn-confirm"${info.blocked ? ' disabled' : ''}>${overnightLabel}</button>
+      </div>
+      </div>
+    </form>`;
+  }
 
   const form = modal.querySelector('form');
   const confirm = form.querySelector('[data-act="inn-confirm"]');
-  function selectedHour() {
-    return Number(form.querySelector('input[name="inn-wake"]:checked')?.value || 8);
+  const blockedNote = form.querySelector('.inn-blocked');
+  function selectedRestCommand() {
+    const radio = form.querySelector('input[name="inn-rest-choice"]:checked');
+    const value = Number(radio?.value || 8);
+    return radio?.dataset.kind === 'nap' ? {kind: 'nap', hours: value} : {kind: 'inn-rest', hour: value};
   }
   function syncPreview() {
-    const plan = restPlan(state, {kind: 'rest-until-morning', hour: selectedHour()});
+    const command = selectedRestCommand();
+    const isNap = command.kind === 'nap';
+    if (isNap) {
+      const nap = campfireRestPreview(state, command);
+      form.querySelector('.campfire-arrival').textContent = `${nap.plan.label} (${formatRestDuration(nap.minutes)})`;
+      if (info.isHome) {
+        const sub = form.querySelector('[data-home-recovery-sub]');
+        if (sub) sub.textContent = `낮잠 ${command.hours}시간 · 체력 ${nap.playerPercent}% 회복`;
+        const grid = form.querySelector('[data-home-vital-grid]');
+        if (grid) grid.innerHTML = homeVitalGridHTML(nap, {full: false});
+        const chips = form.querySelector('[data-home-status-chips]');
+        if (chips) chips.innerHTML = homeStatusChipsHTML(info, nap);
+        form.querySelector('[data-home-perks-section]')?.classList.add('is-nap-inactive');
+        const perksSub = form.querySelector('[data-home-perks-sub]');
+        if (perksSub) perksSub.textContent = '다음 날 아침 휴식 시 적용';
+      } else {
+        const list = form.querySelector('.inn-recovery-list');
+        if (list) list.innerHTML = townInnRecoveryRowsHTML(info, nap);
+      }
+      if (blockedNote) blockedNote.hidden = !state.pendingReply;
+      confirm.disabled = Boolean(state.pendingReply);
+      confirm.textContent = info.isHome ? `거처에서 낮잠 자기 · ${command.hours}시간` : `낮잠 자기 · ${command.hours}시간 · 무료`;
+      return;
+    }
+    const plan = restPlan(state, {kind: 'rest-until-morning', hour: command.hour});
     form.querySelector('.campfire-arrival').textContent = plan.label;
+    if (info.isHome) {
+      const sub = form.querySelector('[data-home-recovery-sub]');
+      if (sub) sub.textContent = '다음 날 아침 완전 회복';
+      const grid = form.querySelector('[data-home-vital-grid]');
+      if (grid) grid.innerHTML = homeVitalGridHTML(info, {full: true});
+      const chips = form.querySelector('[data-home-status-chips]');
+      if (chips) chips.innerHTML = homeStatusChipsHTML(info);
+      form.querySelector('[data-home-perks-section]')?.classList.remove('is-nap-inactive');
+      const perksSub = form.querySelector('[data-home-perks-sub]');
+      if (perksSub) perksSub.textContent = `${info.homeCityName || placeById[state.place]?.name || '주거 도시'} 단골`;
+    } else {
+      const list = form.querySelector('.inn-recovery-list');
+      if (list) list.innerHTML = townInnRecoveryRowsHTML(info);
+    }
+    if (blockedNote) blockedNote.hidden = false;
+    confirm.disabled = Boolean(info.blocked);
+    confirm.textContent = overnightLabel;
   }
   syncPreview();
   form.addEventListener('change', syncPreview);
@@ -194,10 +428,21 @@ export function chooseInnStay(button, state) {
       chosen = {kind: 'edit-home'};
       modal.close();
     });
+    form.querySelector('[data-act="inn-leave-home"]')?.addEventListener('click', () => {
+      if (!modal.open) return;
+      chosen = {
+        kind: 'leave-home',
+        id: info.homeCityId,
+        cityName: info.homeCityName,
+        dwelling: info.inn.name,
+        revision: state.field?.revision ?? 0,
+      };
+      modal.close();
+    });
     form.addEventListener('submit', event => {
       event.preventDefault();
       if (!modal.open || confirm.disabled) return;
-      chosen = {kind: 'inn-rest', hour: selectedHour()};
+      chosen = selectedRestCommand();
       confirm.disabled = true;
       modal.close();
     });

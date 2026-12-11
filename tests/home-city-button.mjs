@@ -4,7 +4,12 @@ import assert from 'node:assert/strict';
 import {createGame, moveTo, validateRecord} from '../dist/game/engine.js';
 import {performFieldAction} from '../dist/game/field-kit.js';
 import {homeCityId, HOME_MOVE_COOLDOWN_MINUTES} from '../dist/game/home-city.js';
-import {townHomeButton, townInnButton} from '../dist/ui/views.js';
+import {advanceScene} from '../dist/game/reply-turn.js';
+import {innStayPreview} from '../dist/game/town-inns.js';
+import {restPlan} from '../dist/game/world-clock.js';
+import {homeDwellingDialogHTML} from '../dist/ui/campfire.js';
+import {sceneView, townHomeButton, townInnButton} from '../dist/ui/views.js';
+import {readFileSync} from 'node:fs';
 
 function climber() {
   const state = createGame({name: '여울', sheet: {level: '5', resources: {hp: 20, maxHp: 40, mp: 10, maxMp: 20}}});
@@ -25,9 +30,48 @@ test('거처가 없으면 주거 도시 후보에서 「거처 정하기 · 무�
   assert.doesNotMatch(button, /disabled/);
   performFieldAction(s, {type: 'home-settle', id: attr(button, 'data-id'), expectedRevision: Number(attr(button, 'data-revision'))});
   assert.equal(homeCityId(s), 'bellgate');
-  const leave = townHomeButton(s);
-  assert.match(leave, /거처 정리/);
-  assert.equal(attr(leave, 'data-command'), 'home-leave');
+  assert.equal(townHomeButton(s), '', '현재 거처에서는 상단 바에 거처 정리 단추를 두지 않고 내 거처 창 안으로 옮긴다');
+
+  const dialogHtml = homeDwellingDialogHTML(s, innStayPreview(s, 8));
+  assert.match(dialogHtml, /class="home-hero"/);
+  assert.match(dialogHtml, /내 거처 · 종문성/);
+  assert.match(dialogHtml, /무료 휴식/);
+  assert.match(dialogHtml, /class="home-vital-grid"/);
+  assert.match(dialogHtml, /class="home-perk-list"/);
+  assert.match(dialogHtml, /class="home-perk-badge is-ok dossier-mono">휴식 버프<\/span>/);
+  assert.match(dialogHtml, /class="home-perk-badge is-em dossier-mono">도시 특전<\/span>/);
+  assert.match(dialogHtml, /class="home-perk-badge is-sub dossier-mono">상시 단골<\/span>/);
+  assert.match(dialogHtml, /class="home-manage-bar"/);
+  assert.match(dialogHtml, /data-act="inn-edit-home"/);
+  assert.match(dialogHtml, /data-act="inn-leave-home" data-id="bellgate"/);
+  assert.match(dialogHtml, /거처 정리/);
+
+  // 낮잠자기(1·2·4·6시간)가 「기상 시각 · 다음 날 아침」 위에 놓인다.
+  const napIndex = dialogHtml.indexOf('<legend>낮잠자기</legend>');
+  const wakeIndex = dialogHtml.indexOf('<legend>기상 시각 · 다음 날 아침</legend>');
+  assert.ok(napIndex >= 0 && wakeIndex > napIndex, '낮잠자기는 기상 시각 위에 있어야 한다');
+  for (const h of [1, 2, 4, 6]) {
+    assert.match(dialogHtml, new RegExp(`data-kind="nap" value="${h}"><span>${h}시간<`));
+  }
+
+  // 도시에서는 모닥불 버튼을 숨기고, 탑 안 등 비도시에서만 모닥불 버튼을 보여 준다.
+  assert.doesNotMatch(sceneView({state: s, companion: null}), /data-act="campfire-open"/);
+  const towerState = climber();
+  towerState.place = 'tower1';
+  assert.match(sceneView({state: towerState, companion: null}), /data-act="campfire-open"/);
+
+  // 낮잠 실행 시 시간 경과·부분 회복·기록 저장이 정상 동작한다.
+  const beforeMinutes = s.clock.elapsedMinutes;
+  advanceScene(s, {kind: 'nap', hours: 6, expectedTurn: s.turn}, false);
+  validateRecord(s);
+  assert.equal(s.clock.elapsedMinutes, beforeMinutes + 360);
+  assert.match(s.log.at(-1).text, /낮잠 휴식/);
+  assert.throws(() => restPlan(s, {kind: 'nap', hours: 3}), /1시간, 2시간, 4시간, 6시간/);
+
+  const d3Css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(d3Css, /\.inn-dialog\.is-home-dialog \.home-perk-badge \{ width:68px; min-width:68px;/);
+  const baseCss = readFileSync(new URL('../dist/ui/tactical-dossier.css', import.meta.url), 'utf8');
+  assert.match(baseCss, /\.home-perk-badge \{[\s\S]*?width:\s*66px;[\s\S]*?min-width:\s*66px;/);
 });
 
 test('다른 도시는 이사할 수 있을 때만 「이사 · 20닢」을 보이고, 진행 중인 장면이 있으면 막는다', () => {

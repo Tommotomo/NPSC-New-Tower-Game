@@ -7,6 +7,7 @@ const seoulDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul',year:'
 
 export const WORLD_MINUTES = Object.freeze({action:5, investigation:15, longInvestigation:45, combat:10, travel:30, skill:5, rest:30});
 export const CAMP_WAIT_HOURS = Object.freeze([1,2,4]);
+export const NAP_HOURS = Object.freeze([1,2,4,6]);
 export const WAKE_HOURS = Object.freeze([4,6,8]);
 
 export function initialWorldClock(createdAt) {
@@ -173,10 +174,14 @@ export function restPlan(state,command) {
   let minutes;
   if (command.kind==='camp-wait' && CAMP_WAIT_HOURS.includes(command.hours)) {
     minutes = command.hours*60;
+  } else if (command.kind==='nap' && NAP_HOURS.includes(command.hours)) {
+    minutes = command.hours*60;
   } else if (command.kind==='rest-until-morning') {
     const hour = command.hour === undefined ? 8 : command.hour;
     if (!WAKE_HOURS.includes(hour)) throw Error('다음 날 일어날 시각은 04:00, 06:00, 08:00 중에서 선택해 줘.');
     minutes = DAY_MINUTES-minuteOfDay(state.clock)+hour*60;
+  } else if (command.kind==='nap') {
+    throw Error('낮잠 시간은 1시간, 2시간, 4시간, 6시간 중에서 선택해 줘.');
   } else {
     throw Error('모닥불에서 보낼 시간은 1시간, 2시간, 4시간 중에서 선택해 줘.');
   }
@@ -558,7 +563,7 @@ export function recordedTurnMinutes(from,lines) {
   const action = lines.find(line=>line.role==='player');
   const rpClock = lines.find(line=>Number.isSafeInteger(line?.rpClockMinutes) && line.rpClockMinutes>=0);
   if (rpClock) return rpClock.rpClockMinutes;
-  if (['camp-wait','rest-until-morning','inn-rest'].includes(action?.sceneAction) &&
+  if (['camp-wait','nap','rest-until-morning','inn-rest'].includes(action?.sceneAction) &&
       Number.isSafeInteger(action.restMinutes) && action.restMinutes>0) return action.restMinutes;
   if (action?.sceneAction==='move' && ['item.dungeon.recall','item.dungeon.knot'].includes(action.dungeonTravel)) return WORLD_MINUTES.action;
   if (lines.some(line=>line.role==='system' && line.fieldAction==='use' && line.fieldId==='item.dungeon.campcloth')) return WORLD_MINUTES.investigation;

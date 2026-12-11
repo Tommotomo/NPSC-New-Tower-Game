@@ -98,7 +98,8 @@ test('unified supply renewal renders Quest A without details accordion, fixed 4-
   const linkedActions = /<div class="linked-actions"[\s\S]*?<\/div>/.exec(linked)?.[0] || '';
   assert.ok(linkedActions, 'linked-actions bar should render');
   assert.doesNotMatch(linkedActions, /data-town-shops|마을 상점/);
-  assert.match(linkedActions, /campfire-open/);
+  assert.match(linkedActions, /inn-open/);
+  assert.doesNotMatch(linkedActions, /campfire-open/);
 });
 
 test('unified D-3 supply renewal aligns tab order, 2-row bag filter tray, 4-col grids, borderless wallet, blacksmith sub-switch, and supply summary', () => {

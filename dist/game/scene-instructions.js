@@ -112,7 +112,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (scene.combatEngaged) rules.push('현재 교전 중이다. 기술·물품·동료 지시는 전투 행동으로만 정산한다. 대화나 자유 서술만으로 HP·MP·경험치·재화·소지품·재사용 대기를 바꾸지 않는다. 준비된 행동이 아니면 의도와 주변 반응까지만 묘사하고 결과를 앞당기지 않는다.');
   if (events.some(event=>event.recoveryAction)) rules.push('이번은 이미 정산한 공공 응급처치 또는 전투 복기다. 기록된 회복과 시간만 따르며 경험치·동전·물품·신뢰·추가 회복 보상은 없다. 현장과 동행자를 유지하고 변경 배열은 모두 비운다.');
   if (events.some(event=>event.scheduleEvent)) rules.push('scheduleEvent는 시작 시각에 참여 자격을 확인하고 정산을 마친 일정이다. 기록된 분기·회복·보급·시간을 따르며 다른 분기 보상을 더하지 않는다. 대기는 참여나 보상을 뜻하지 않는다.');
-  if (scene.worldEvents?.length) rules.push('worldEvents는 등반자가 종루 소식판에서 수락한 사건이다. here:true인 사건만 장면에 등장시키고 people의 인물을 쓴다. '+
+  if (scene.worldEvents?.length) rules.push('worldEvents는 등반자가 종루 소식판에서 수락한 사건이다. here:true인 사건만 장면에 등장시키고 people의 인물과 tension(맞선 두 입장)을 살려 현장감 있게 쓴다. '+
     (rpFocus ? 'next는 흐름에 맞을 때만 언급한다. ' : 'next를 choices 하나로 제안할 수 있다. choice가 있으면 options 원문 가운데 하나를 등반자가 고르게 한다. ')+
     '수락하지 않은 사건을 새로 만들거나 결말·보상·동화를 정하지 않는다. 등반자가 이번 단계를 실제로 마치면 questUpdates에 {"action":"step","questId":"사건 id","step":"choice가 있으면 고른 option 원문","evidence":"gm 근거 문장"}을 쓴다. settle이 있으면 결말은 소식판에서 정산하므로 서술만 한다.');
   if (scene.guild?.rescue) rules.push('guild.rescue는 수락한 길드 구조 의뢰다. nextStep·stepName·where를 따르고 here:true인 장소에서 등반자가 현재 단계를 실제로 마쳤을 때만 questUpdates에 {"action":"step","questId":"구조 id","step":"고른 choices의 key 또는 stepName","evidence":"gm에 쓴 확정 근거 문장"}을 쓴다. '+

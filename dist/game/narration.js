@@ -846,7 +846,7 @@ function applyNarratedFastTravel(state, current, destination) {
 function narratedTurnMinutes(state, current, travelFrom = null) {
   if (!isRpFocusMode(state) || !state.clock) return null;
   const action = current?.player;
-  if (!action || ['start-campaign', 'camp-wait', 'rest-until-morning', 'inn-rest'].includes(action.sceneAction)) return null;
+  if (!action || ['start-campaign', 'camp-wait', 'nap', 'rest-until-morning', 'inn-rest'].includes(action.sceneAction)) return null;
   if (current.aftermath.some(line => line.topic === 'player.sheet' || line.topic === 'cast.record' || line.combatHit || line.enemyStrike || line.combatTactic || line.rpWait)) return null;
   const prevPlace = state.log[current.index - 1]?.place ?? action.place;
   return travelFrom && travelFrom !== state.place

@@ -5,6 +5,7 @@ import {healAllCompanions,injuredCompanions} from './party-health.js';
 import {adventureDay,restPlan,WAKE_HOURS} from './world-clock.js';
 import {applyInnDiscount,partyAffinityPerks} from './affinity-perks.js';
 import {applyHomeRestBonuses,homeCitySpec,homeDwellingInn,isAtHomeCity} from './home-city.js';
+import {activeCat,BOND_MAX,catBond} from './cats.js';
 import {restoreVoyageState} from './voyage-routes.js';
 
 export const TOWN_INNS = Object.freeze({
@@ -442,6 +443,26 @@ export function innStayPreview(state, hour = 8) {
   const hasVipPass = Boolean(state.field?.facilities?.includes('vip-inn'));
   const homeSpec = isHome ? homeCitySpec(state) : null;
   const homeFocus = Boolean(homeSpec && ['cleanse-mp', 'tea-focus', 'underground-focus', 'scholar-focus'].includes(homeSpec.perkKind));
+  let homeMorningBuffDesc = '';
+  let homeResidentBenefit = '';
+  let homePetBonus = null;
+  if (homeSpec) {
+    const buffParts = [];
+    if (['resist-fatigue', 'resist-cold', 'cleanse-ward'].includes(homeSpec.perkKind)) buffParts.push('환경 피로 2회 경감');
+    else buffParts.push('환경 피로 1회 경감');
+    if (homeSpec.perkKind === 'resist-wet') buffParts.push('젖음 1회 방어');
+    if (homeSpec.perkKind === 'resist-wind') buffParts.push('바람 피로 1회 방어');
+    if (homeSpec.perkKind === 'camp-ember') buffParts.push('야영 식사 +2');
+    homeMorningBuffDesc = buffParts.join(' · ');
+    homeResidentBenefit = homeSpec.perkKind === 'free-repair'
+      ? '마을 상점 5% · 장비 강화 총 10% 할인'
+      : '마을 상점 · 장비 강화 5% 할인';
+    const wakeDay = adventureDay(state.clock, (state.clock?.elapsedMinutes ?? 0) + plan.minutes);
+    const cat = activeCat(state);
+    if (cat && state.home?.lastPetRestWeek !== Math.floor(wakeDay / 7) && catBond(state, cat.id) < BOND_MAX) {
+      homePetBonus = {name: cat.name};
+    }
+  }
   const innPerks = isHome
     ? {...perks, innFree: true, innBy: {name: '내 거처', stage: '주거 도시'}}
     : bookGrant
@@ -466,8 +487,14 @@ export function innStayPreview(state, hour = 8) {
   return {
     inn,
     isHome,
+    homeCityId: homeSpec?.id || '',
+    homeCityName: homeSpec?.cityName || '',
+    homePerkKind: homeSpec?.perkKind || '',
     homePerkTitle: inn.perkTitle || '',
     homePerkSummary: inn.perkSummary || '',
+    homeMorningBuffDesc,
+    homeResidentBenefit,
+    homePetBonus,
     price: pricing.price,
     basePrice: pricing.basePrice,
     free: Boolean(pricing.free),

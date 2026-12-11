@@ -1,5 +1,4 @@
-/* 둘러보기 「한 바퀴」 팝업 (EXPLORE-NEWS-PLAN.md 3.5절 · 시안 EN-Explore1 1안 세로 목록).
-   기본 규칙은 모든 화면 결에서 쓰고, 리뉴얼(d3) 결은 아래에서 먹색 팝업과 종이 면으로 덮는다. */
+/* 통합 팝업 ③ 「둘러보기」 탭 · 시간대 조명 거리 비스타 + 시각 기척 보드 */
 :is(#game, .kit-preview) .scene-popover .stroll { display:flex; flex-direction:column; gap:14px; min-width:0; font-size:12.5px; line-height:1.55; color:var(--ink-primary); }
 :is(#game, .kit-preview) .scene-popover .stroll :is(h3, p) { margin:0; }
 :is(#game, .kit-preview) .scene-popover .stroll .icon { display:inline-grid; place-items:center; width:15px; height:15px; flex:none; }
@@ -7,122 +6,194 @@
 :is(#game, .kit-preview) .scene-popover .stroll button { font:inherit; color:inherit; text-align:start; border-radius:0; box-shadow:none; }
 :is(#game, .kit-preview) .scene-popover .stroll button:disabled { cursor:default; }
 
-.scene-popover .stroll-status { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--ink-secondary); }
-.scene-popover .stroll-where { font-weight:700; color:var(--ink-primary); }
-.scene-popover .stroll-when { display:inline-flex; align-items:center; gap:6px; }
-.scene-popover .stroll-until { margin-left:auto; color:var(--ink-muted, var(--ink-secondary)); }
+/* ── 시네마틱 거리 비스타 헤더 ── */
+.scene-popover .stroll-vista { position:relative; min-height:142px; border:1px solid var(--border-strong, var(--sub-border)); overflow:hidden; background:#16110E; color:#EFE6D6; }
+.scene-popover .stroll-vista-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.scene-popover .stroll-vista-scrim { position:absolute; inset:0; }
+.scene-popover .stroll-vista.is-morning .stroll-vista-scrim { background:linear-gradient(180deg, rgba(255,190,110,.18) 0%, rgba(36,24,16,.46) 48%, rgba(22,16,12,.95) 100%); }
+.scene-popover .stroll-vista.is-day .stroll-vista-scrim { background:linear-gradient(180deg, rgba(28,22,18,.14) 0%, rgba(28,22,18,.44) 48%, rgba(22,16,12,.95) 100%); }
+.scene-popover .stroll-vista.is-evening .stroll-vista-scrim { background:linear-gradient(180deg, rgba(215,92,38,.28) 0%, rgba(42,22,18,.52) 48%, rgba(22,16,12,.96) 100%); }
+.scene-popover .stroll-vista.is-night .stroll-vista-scrim { background:linear-gradient(180deg, rgba(26,38,76,.55) 0%, rgba(18,20,34,.68) 48%, rgba(18,14,12,.97) 100%); }
 
-.scene-popover .stroll-walk { display:flex; flex-wrap:wrap; gap:8px; }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; white-space:nowrap; }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn small { font-size:11.5px; color:var(--ink-secondary); }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary { flex:1; justify-content:center; min-height:46px; background:var(--sub); border-color:var(--sub); color:var(--bg-canvas, #fff); font-weight:700; }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary small { color:inherit; opacity:.8; }
-:is(#game, .kit-preview) .scene-popover .stroll-walk-btn:disabled { opacity:.5; }
+.scene-popover .stroll-vista-top { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:9px 11px 0; }
+.scene-popover .stroll-vista-pill { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; background:rgba(16,12,10,.62); border:1px solid rgba(255,255,255,.18); font-size:11px; color:#EFE6D6; }
+.scene-popover .stroll-vista-atlas { display:inline-flex; align-items:center; gap:6px; padding:2px 8px; background:rgba(16,12,10,.62); border:1px solid rgba(233,185,138,.45); font-size:11px; color:#E9B98A; }
+.scene-popover .stroll-vista-atlas.is-done { border-color:#FF8A45; color:#FF8A45; font-weight:700; }
+.scene-popover .stroll-atlas-pips { display:inline-flex; gap:2px; }
+.scene-popover .stroll-atlas-pips i { width:6px; height:6px; display:block; background:rgba(255,255,255,.22); }
+.scene-popover .stroll-atlas-pips i.f { background:#FF8A45; }
 
-.scene-popover .stroll-group { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.scene-popover .stroll-vista-bottom { position:relative; z-index:1; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:28px 11px 10px; }
+.scene-popover .stroll-vista-id { display:flex; flex-direction:column; gap:2px; }
+.scene-popover .stroll-vista-id .stroll-standing { font-size:11px; color:#FF8A45; font-weight:600; }
+.scene-popover .stroll-vista-id .stroll-where { font-size:16px; font-weight:700; color:#EFE6D6; line-height:1.25; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+
+.scene-popover .stroll-walk { display:flex; flex-wrap:wrap; gap:6px; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn {
+  display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 11px;
+  border:1px solid rgba(233,223,200,.35); background:rgba(16,12,10,.65); color:#EFE6D6; font-size:12px; white-space:nowrap; cursor:pointer;
+}
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn small { font-size:10.5px; color:#C9BBA5; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary { background:#FF6E20; border-color:#FF6E20; color:#1B1512; font-weight:700; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn.is-primary small { color:#1B1512; opacity:.82; }
+:is(#game, .kit-preview) .scene-popover .stroll-walk-btn:disabled { opacity:.55; }
+
+/* 탑 층 / 비-마을 폴백 배너 */
+.scene-popover .stroll-fallback-banner { position:relative; height:96px; border:1px solid var(--border-strong, var(--sub-border)); overflow:hidden; background:#16110E; }
+.scene-popover .stroll-fallback-banner img { width:100%; height:100%; object-fit:cover; display:block; }
+.scene-popover .stroll-fallback-scrim { position:absolute; inset:0; background:linear-gradient(180deg, rgba(20,15,12,.15) 0%, rgba(20,15,12,.92) 100%); }
+.scene-popover .stroll-fallback-title { position:absolute; bottom:9px; left:12px; right:12px; display:flex; flex-direction:column; color:#EFE6D6; }
+.scene-popover .stroll-fallback-title small { font-size:10.5px; color:#E9B98A; }
+.scene-popover .stroll-fallback-title strong { font-size:15px; }
+
+.scene-popover .stroll-group { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.scene-popover .stroll-hd-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .scene-popover .stroll-hd { display:flex; align-items:baseline; gap:8px; font-size:13px; font-weight:700; }
 .scene-popover .stroll-count { font-weight:400; color:var(--ink-secondary); }
+:is(#game, .kit-preview) .scene-popover .stroll-jump-news { padding:2px 4px; border:0; background:transparent; font-size:11.5px; font-weight:700; color:var(--point-text, var(--sub)); cursor:pointer; }
+:is(#game, .kit-preview) .scene-popover .stroll-jump-news:hover { text-decoration:underline; }
 
-:is(#game, .kit-preview) .scene-popover .stroll-lane { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; column-gap:10px; width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--border-strong, var(--sub-border)); background:var(--sub-soft, transparent); }
+/* 한 바퀴 전 사건 기척 예고 배너 */
+.scene-popover .stroll-event-teaser { display:flex; align-items:center; gap:10px; padding:9px 10px; border:1px solid var(--sub); background:var(--sub-soft, rgba(255,110,32,.08)); }
+.scene-popover .stroll-event-teaser img { width:44px; height:44px; object-fit:cover; flex:none; border:1px solid var(--sub); }
+.scene-popover .stroll-event-teaser p { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-primary); word-break:keep-all; }
+
+:is(#game, .kit-preview) .scene-popover .stroll-lane { display:grid; grid-template-columns:16px minmax(0,1fr) auto; align-items:center; column-gap:10px; width:100%; min-height:44px; padding:8px 12px; border:1px solid var(--border-strong, var(--sub-border)); background:var(--sub-soft, transparent); cursor:pointer; }
 .scene-popover .stroll-lane-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .scene-popover .stroll-lane-text small { font-size:11.5px; color:var(--ink-secondary); }
 .scene-popover .stroll-lane-go { font-size:12px; color:var(--ink-secondary); white-space:nowrap; }
 
-.scene-popover .stroll-cue { border-bottom:1px solid var(--border-hair); }
-.scene-popover .stroll-cue > summary { display:flex; flex-direction:column; gap:6px; padding:11px 0; list-style:none; cursor:pointer; }
+/* ── 기척 카드 (종류별 좌측 컬러 스트라이프 + 아이콘 메달) ── */
+.scene-popover .stroll-cue { border:1px solid var(--border-hair); border-left-width:3px; }
+.scene-popover .stroll-cue.is-event { border-left-color:#FF6E20; }
+.scene-popover .stroll-cue.is-story { border-left-color:#E9B98A; }
+.scene-popover .stroll-cue.is-rumor { border-left-color:#B293D6; }
+.scene-popover .stroll-cue.is-after { border-left-color:#78C6A3; }
+.scene-popover .stroll-cue.is-hidden { border-left-color:#F0C451; }
+.scene-popover .stroll-cue > summary { display:flex; align-items:flex-start; gap:10px; padding:10px; list-style:none; cursor:pointer; }
 .scene-popover .stroll-cue > summary::-webkit-details-marker { display:none; }
-.scene-popover .stroll-cue[open] { margin:4px 0; padding:2px 14px 12px; border:1px solid var(--sub-border, var(--border-hair)); background:var(--sub-soft, transparent); }
-.scene-popover .stroll-cue-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }
-.scene-popover .stroll-see { font-size:14px; line-height:1.5; text-wrap:pretty; word-break:keep-all; }
+.scene-popover .stroll-cue-medal { width:34px; height:34px; flex:none; display:grid; place-items:center; border:1px solid var(--border-strong, var(--sub-border)); background:rgba(0,0,0,.05); color:var(--ink-secondary); }
+.scene-popover .stroll-cue-medal.is-event { border-color:#FF6E20; color:#FF6E20; background:rgba(255,110,32,.12); }
+.scene-popover .stroll-cue-medal.is-story { border-color:#C79A66; color:#C79A66; background:rgba(233,185,138,.12); }
+.scene-popover .stroll-cue-medal.is-rumor { border-color:#A584CC; color:#A584CC; background:rgba(201,174,230,.12); }
+.scene-popover .stroll-cue-medal.is-after { border-color:#59A886; color:#59A886; background:rgba(120,198,163,.12); }
+.scene-popover .stroll-cue-medal.is-hidden { border-color:#D8A932; color:#D8A932; background:rgba(240,196,81,.14); }
+.scene-popover .stroll-cue-head { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.scene-popover .stroll-cue[open] { padding:0 0 12px; border-color:var(--sub-border, var(--border-strong)); background:var(--sub-soft, transparent); }
+.scene-popover .stroll-cue-body { padding:0 12px; }
+.scene-popover .stroll-cue-line { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; }
+.scene-popover .stroll-see { font-size:13.5px; line-height:1.45; text-wrap:pretty; word-break:keep-all; }
 .scene-popover .stroll-cue[open] .stroll-see { font-weight:700; }
-.scene-popover .stroll-kind { display:inline-flex; align-items:center; gap:5px; height:22px; padding:0 7px; border:1px solid var(--border-strong, var(--sub-border)); font-size:11.5px; color:var(--ink-secondary); white-space:nowrap; }
-.scene-popover .stroll-kind .icon { width:13px; height:13px; }
-.scene-popover .stroll-flag { display:inline-flex; align-items:center; gap:4px; font-size:11.5px; color:var(--ink-secondary); white-space:nowrap; }
-.scene-popover .stroll-flag .icon { width:13px; height:13px; }
-.scene-popover .stroll-flag.is-pal { color:var(--point-text, var(--sub)); }
-.scene-popover .stroll-flag.is-pal i { width:7px; height:7px; transform:rotate(45deg); background:currentColor; display:block; }
+.scene-popover .stroll-kind { display:inline-flex; align-items:center; gap:4px; height:20px; padding:0 6px; border:1px solid var(--border-strong, var(--sub-border)); font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .stroll-flag { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--ink-secondary); white-space:nowrap; }
+.scene-popover .stroll-flag .icon { width:12px; height:12px; }
+.scene-popover .stroll-flag.is-pal { padding:1px 6px 1px 3px; border:1px solid rgba(var(--sub-rgb, 255,110,32),.45); background:var(--sub-soft, rgba(255,110,32,.10)); color:var(--point-text, var(--sub)); font-weight:600; }
+.scene-popover .stroll-flag.is-pal i { width:7px; height:7px; transform:rotate(45deg); background:currentColor; display:block; margin-left:3px; }
+.scene-popover .stroll-pal-av { width:16px; height:16px; border-radius:50%; object-fit:cover; object-position:50% 18%; }
+.scene-popover .stroll-dots { display:inline-flex; gap:3px; align-items:center; }
+.scene-popover .stroll-dots i { width:7px; height:7px; border-radius:50%; border:1px solid currentColor; display:block; }
+.scene-popover .stroll-dots i.f { background:currentColor; }
 
-.scene-popover .stroll-ways { display:flex; flex-direction:column; }
-:is(#game, .kit-preview) .scene-popover .stroll-way { display:grid; grid-template-columns:128px 92px minmax(0,1fr); align-items:center; column-gap:10px; width:100%; min-height:46px; padding:6px 6px; border:0; border-top:1px solid var(--border-hair); background:transparent; font-size:12.5px; }
-:is(#game, .kit-preview) .scene-popover .stroll-way.is-move { grid-template-columns:1fr; }
-:is(#game, .kit-preview) .scene-popover .stroll-way:enabled:hover { background:var(--sub-soft, rgba(0,0,0,.04)); }
+/* ── 방식 선택 카드 ── */
+.scene-popover .stroll-ways { display:flex; flex-direction:column; gap:6px; margin-top:4px; }
+:is(#game, .kit-preview) .scene-popover .stroll-way {
+  display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 10px;
+  border:1px solid var(--border-hair); background:transparent; font-size:12px; cursor:pointer;
+}
+:is(#game, .kit-preview) .scene-popover .stroll-way.is-best { border-color:var(--sub); background:var(--sub-soft, rgba(255,110,32,.08)); }
+:is(#game, .kit-preview) .scene-popover .stroll-way:enabled:hover { border-color:var(--sub); }
 :is(#game, .kit-preview) .scene-popover .stroll-way:disabled { opacity:.55; }
-.scene-popover .stroll-way-name { display:flex; align-items:center; gap:7px; font-weight:700; }
-.scene-popover .stroll-way-name small { font-weight:400; font-size:11.5px; color:var(--ink-secondary); }
-.scene-popover .stroll-why { font-size:11.5px; line-height:1.45; color:var(--ink-secondary); }
-.scene-popover .stroll-grade { display:inline-flex; align-items:center; gap:6px; font-weight:700; white-space:nowrap; }
+.scene-popover .stroll-way-medal { width:30px; height:30px; flex:none; display:grid; place-items:center; background:rgba(0,0,0,.07); color:var(--ink-secondary); }
+.scene-popover .stroll-way.is-best .stroll-way-medal { background:var(--sub); color:var(--bg-canvas, #fff); }
+.scene-popover .stroll-way-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.scene-popover .stroll-way-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.scene-popover .stroll-way-name { display:inline-flex; align-items:baseline; gap:6px; font-weight:700; }
+.scene-popover .stroll-way-name small { font-weight:400; font-size:11px; color:var(--ink-secondary); }
+.scene-popover .stroll-why { display:flex; flex-wrap:wrap; gap:4px; }
+.scene-popover .stroll-chip { padding:1px 6px; background:rgba(0,0,0,.06); font-size:10.5px; color:var(--ink-secondary); }
+.scene-popover .stroll-grade { display:inline-flex; align-items:center; gap:5px; font-weight:700; white-space:nowrap; font-size:11.5px; }
 .scene-popover .stroll-grade.is-best { color:var(--point-text, var(--sub)); }
 .scene-popover .stroll-grade.is-low { color:var(--ink-secondary); font-weight:400; }
 .scene-popover .stroll-dia { display:inline-flex; gap:3px; }
 .scene-popover .stroll-dia i { width:7px; height:7px; transform:rotate(45deg); border:1px solid currentColor; display:block; }
 .scene-popover .stroll-dia i.f { background:currentColor; }
-.scene-popover .stroll-reward { padding-top:8px; border-top:1px solid var(--border-hair); font-size:11.5px; color:var(--ink-secondary); }
-.scene-popover .stroll-blocked { font-size:11.5px; color:var(--point-text, var(--sub)); }
+.scene-popover .stroll-reward { margin-top:8px; padding-top:7px; border-top:1px solid var(--border-hair); font-size:11.5px; color:var(--ink-secondary); }
+.scene-popover .stroll-blocked { margin-top:6px; font-size:11.5px; color:var(--point-text, var(--sub)); }
 
-.scene-popover .stroll-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:160px; padding:16px; border:1px dashed var(--border-strong, var(--sub-border)); text-align:center; color:var(--ink-secondary); }
-.scene-popover .stroll-empty .icon { width:30px; height:30px; }
+.scene-popover .stroll-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:130px; padding:16px; border:1px dashed var(--border-strong, var(--sub-border)); text-align:center; color:var(--ink-secondary); }
+.scene-popover .stroll-empty .icon { width:28px; height:28px; }
 .scene-popover .stroll-empty p { font-size:13px; color:var(--ink-primary); }
-.scene-popover .stroll-empty small { font-size:12px; }
+.scene-popover .stroll-empty small { font-size:11.5px; }
 .scene-popover .stroll-empty-line, .scene-popover .stroll-hint { font-size:12px; color:var(--ink-secondary); }
 .scene-popover .stroll-hint { display:flex; align-items:center; gap:6px; }
 
 .scene-popover .stroll-others { display:flex; flex-wrap:wrap; gap:6px; }
-:is(#game, .kit-preview) .scene-popover .stroll-others button { min-height:32px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; }
+:is(#game, .kit-preview) .scene-popover .stroll-others button { min-height:32px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; cursor:pointer; }
 
-.scene-popover .stroll-zones { display:flex; align-items:center; flex-wrap:wrap; gap:6px 14px; padding-top:12px; border-top:1px solid var(--border-hair); font-size:12px; color:var(--ink-secondary); }
-:is(#game, .kit-preview) .scene-popover .stroll-zones button { min-height:32px; padding:0 0 1px; border:0; border-bottom:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12.5px; color:var(--ink-primary); }
-:is(#game, .kit-preview) .scene-popover .stroll-zones button:disabled { opacity:.5; }
-.scene-popover .stroll-zones small { margin-left:auto; }
+/* ── 구역 이동 표지판 카드 ── */
+.scene-popover .stroll-zones { display:flex; flex-direction:column; gap:6px; padding-top:10px; border-top:1px solid var(--border-hair); font-size:12px; color:var(--ink-secondary); }
+.scene-popover .stroll-zones-hd { display:flex; align-items:center; justify-content:space-between; font-size:11.5px; }
+.scene-popover .stroll-zones-grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; }
+:is(#game, .kit-preview) .scene-popover .stroll-zone-card { display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:36px; padding:0 10px; border:1px solid var(--border-strong, var(--sub-border)); background:transparent; font-size:12px; color:var(--ink-primary); cursor:pointer; }
+:is(#game, .kit-preview) .scene-popover .stroll-zone-card > span { display:inline-flex; align-items:center; gap:6px; min-width:0; }
+:is(#game, .kit-preview) .scene-popover .stroll-zone-card:enabled:hover { border-color:var(--sub); }
+:is(#game, .kit-preview) .scene-popover .stroll-zone-card:disabled { opacity:.5; }
 
-/* 다시 그려져 이어 연 팝업은 등장 움직임을 되풀이하지 않는다. */
 #game .scene-popover.is-open.is-kept, #game .scene-popover.is-open.is-kept::backdrop { animation:none !important; }
 
-/* ── 리뉴얼(d3) 결: 먹색 팝업 위 종이 면(고른 기척만) ── */
+/* ── 리뉴얼(d3) 결: 먹색 팝업 위 양피지 면(고른 기척만) ── */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll { font-family:var(--d3-ui); color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-status { color:var(--d3-t2); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-where { color:var(--d3-t1); font-weight:600; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-until { color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn { border-color:var(--d3-ln); color:var(--d3-t1); font-size:13px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn small { color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn.is-primary { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); font-weight:600; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn.is-primary small { color:var(--d3-on-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn:enabled:not(.is-primary):hover { border-color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-hd { font-family:var(--d3-disp) !important; font-weight:600; font-size:14px; color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-count { font-family:var(--d3-ui); font-size:12px; color:var(--d3-t3); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-jump-news { color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-event-teaser { border-color:rgba(var(--d3-em-rgb),.55); background:rgba(var(--d3-em-rgb),.10); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-event-teaser p { color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane { border-color:var(--d3-ln); background:rgba(var(--d3-t1-rgb),.03); color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane:enabled:hover { border-color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane-text small,
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-lane-go { color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue { border-bottom-color:var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue { border-color:var(--d3-ls); background:var(--d3-g1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue.is-hidden { background:linear-gradient(90deg, rgba(240,196,81,.12) 0%, var(--d3-g1) 100%); border-color:rgba(240,196,81,.4); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-see { color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-kind { border-color:var(--d3-ln); color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag { color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag.is-now { color:#C9AEE6; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag.is-pal { color:var(--d3-em); }
-/* 고른 기척: 종이 면(행동이 일어나는 면) */
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] { border:0; background:var(--d3-pp); color:var(--d3-pp-ink); padding:4px 16px 12px; margin:6px 0 2px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-see { color:var(--d3-pp-ink); font-weight:600; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-flag.is-rumor { color:#C9AEE6; }
+
+/* 고른 기척: 양피지 면 (d3) */
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] {
+  border-color:var(--d3-pp-ln);
+  background-color:var(--d3-pp);
+  background-image:linear-gradient(180deg, rgba(233,223,200,.88), rgba(226,214,187,.95)), url('../assets/d3/sheet-soft.webp');
+  background-size:cover;
+  color:var(--d3-pp-ink);
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-see { color:var(--d3-pp-ink); font-weight:700; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-kind { border-color:#9A8B73; color:var(--d3-pp-ink2); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag { color:#54483A; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag.is-now { color:#5E4A7A; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag.is-pal { color:var(--d3-em-ink); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way { border-top-color:var(--d3-pp-ln); color:var(--d3-pp-ink2); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way.is-best { background:rgba(var(--d3-em-ink-rgb),.08); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way:enabled:hover { background:rgba(var(--d3-em-ink-rgb),.14); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way:focus-visible { outline:2px solid var(--d3-em-ink); outline-offset:-2px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way-name { color:var(--d3-pp-ink); font-weight:600; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] :is(.stroll-way-name small, .stroll-why, .stroll-reward) { color:#54483A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag.is-now,
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag.is-rumor { color:#5E4A7A; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-flag.is-pal { color:var(--d3-em-ink); border-color:rgba(var(--d3-em-ink-rgb),.45); background:rgba(var(--d3-em-ink-rgb),.10); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way { border-color:var(--d3-pp-ln); color:var(--d3-pp-ink2); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way.is-best { border-color:var(--d3-em-ink); background:rgba(var(--d3-em-ink-rgb),.10); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way.is-best .stroll-way-medal { background:var(--d3-em-ink); color:var(--d3-pp); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-way-name { color:var(--d3-pp-ink); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] :is(.stroll-way-name small, .stroll-chip, .stroll-reward) { color:#54483A; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-grade { color:var(--d3-pp-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-grade.is-best { color:var(--d3-em-ink); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-grade.is-low { color:#54483A; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-reward { border-top-color:var(--d3-pp-ln); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue[open] .stroll-blocked { color:var(--d3-em-ink); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-cue > summary:focus-visible { outline:2px solid var(--d3-em); outline-offset:2px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-empty { border-color:var(--d3-ln); color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-empty p { color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.stroll-empty-line, .stroll-hint, .stroll-zones) { color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zones { border-top-color:var(--d3-ls); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zones button { border-bottom-color:var(--d3-ln); color:var(--d3-t2); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zones button:enabled:hover { color:var(--d3-em); border-bottom-color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zone-card { border-color:var(--d3-ln); background:var(--d3-deep); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn.is-primary { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-walk-btn.is-primary small { color:var(--d3-on-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-atlas-pips i.f { background:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-vista-id .stroll-standing { color:var(--d3-em); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zone-card:enabled:hover { border-color:var(--d3-em); color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-others button { border-color:var(--d3-ln); color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-blocked { color:var(--d3-em); }
+
+@media (max-width: 520px) {
+  .scene-popover .stroll-zones-grid { grid-template-columns:1fr; }
+}
