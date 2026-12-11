@@ -323,11 +323,11 @@ test('평상 장식 4칸 · 다과 3자리(가방 차감 · 5개 상한 · 치�
   const s=makeState({cleared:22, known:['편도아']});
   settleGateNotes(s);
   const g=s.tower.yard.gate;
-  assert.equal(PORCH_PROPS.length, 4);
+  assert.equal(PORCH_PROPS.length, 8);
   assert.deepEqual(g.tea.deco, {light:null, eaves:'porch-spice', deckL:null, deckR:null});
   assert.deepEqual(g.tea.props, ['porch-spice']);
 
-  // 네 종류를 동시에 장착하고 각각 해제할 수 있다.
+  // 네 자리에 하나씩 장착하고 각각 해제할 수 있다.
   setPorchProp(s, 'porch-books');
   setPorchProp(s, 'porch-lantern');
   setPorchProp(s, 'porch-flower');
@@ -341,10 +341,10 @@ test('평상 장식 4칸 · 다과 3자리(가방 차감 · 5개 상한 · 치�
 
   const html=gateView(s);
   assert.equal((html.match(/class="gate-prop"/g) || []).length, 4);
-  assert.equal((html.match(/class="gate-deco"/g) || []).length, 4);
+  assert.equal((html.match(/class="gate-deco"/g) || []).length, 8);
   assert.match(html, /porch-props\/porch-light-shared\.png" width="24" height="40"/);
-  assert.match(html, /꾸미기 4종/);
-  assert.doesNotMatch(html, /종이 등불|은 촛대|유리 풍경|공구 걸이|숯화로|광석 진열|털실 바구니|우산꽂이/);
+  assert.match(html, /꾸미기 8종/);
+  assert.doesNotMatch(html, /종이 등불|은 촛대|유리 풍경|숯화로|광석 진열|우산꽂이/);
 
   // 같은 장식을 다시 누르면 그 칸만 해제
   const res=setPorchProp(s, 'porch-lantern');
