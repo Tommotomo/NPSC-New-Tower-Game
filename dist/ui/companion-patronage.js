@@ -2,6 +2,8 @@ import {escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {KEEPSAKE_STAGE_LABELS} from '../game/companion-patronage-data.js';
 import {canUnlockKeepsakeTier, patronageSouvenirs, patronageStatus} from '../game/companion-patronage.js';
+import {combatEngaged} from '../game/combat-rules.js';
+import {partyRoster} from '../game/party.js';
 
 export function companionPatronageBlock(state, person, {affinities = null, revision = 0, busy = false, scope = 'record'} = {}) {
   const status = patronageStatus(state, person, affinities);
@@ -40,6 +42,15 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
     ? '<span class="cb-patron-done dossier-mono">✓ 양장 화첩 제본 완료</span>'
     : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyAlbum && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-album" data-id="album:${who}" data-person="${who}" data-revision="${rev}"${albumDisabled ? ` disabled title="${h(albumTitle)}"` : ''}>${status.albumUnlocked ? `화첩 제본 · ${h(formatCompactMoney(status.albumCost))}` : '아는 사이 10+ 필요'}</button>`;
 
+  const hasUnlockedAny = keepsakeTier > 0 || projectDone || Boolean(engraved) || Boolean(album);
+  const presentHere = partyRoster(state).present.includes(person);
+  const inCombat = combatEngaged(state);
+  const sceneBlock = busyReason || (inCombat ? '전투를 마친 뒤에 여유롭게 꺼낼 수 있어.' : !presentHere ? `${person}와(과) 지금 같은 자리에 있을 때 바로 장면으로 이어갈 수 있어.` : '');
+  const sceneBar = hasUnlockedAny ? `<div class="cb-patron-scene-bar">
+        <span class="cb-patron-scene-hint">${presentHere ? '후원한 애장품·숙원 이야기를 지금 장면에서 바로 꺼내 AI 반응 장면을 볼 수 있어.' : '같은 자리에 있을 때 꺼내면 AI 반응 장면으로 이어집니다.'}</span>
+        <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary cb-btn is-sm" data-act="patron-scene" data-id="scene:${who}" data-person="${who}"${sceneBlock ? ` disabled title="${h(sceneBlock)}"` : ''}>✦ 지금 장면에서 꺼내기</button>
+      </div>` : '';
+
   return `<details class="cb-patron" data-notebook-detail="patron:${h(scope)}:${who}" data-patron-person="${who}">
     <summary class="cb-patron-head">
       <span class="cb-patron-title"><i class="cb-star" aria-hidden="true">✦</i>동료 후원 · 생활 애장품 &amp; 숙원</span>
@@ -52,8 +63,8 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
             <div class="cb-patron-name"><strong>${h(spec.keepsake.name)}</strong><span class="cb-patron-tag dossier-mono">생활 소장품</span></div>
             <div class="cb-patron-pills">${tierPills}</div>
             <p class="cb-patron-desc">${keepsakeTier >= 3
-              ? `최종 명품 완성: <b>${h(spec.keepsake.tiers[2])}</b> · 수집품 「${h(spec.keepsake.decorName)}」 획득 · AI 장면 영구 반영`
-              : `다음 주문 (${keepsakeTier + 1}단계 · ${h(status.nextKeepsakeStageLabel)}): <b>${h(spec.keepsake.tiers[keepsakeTier])}</b> · 전용 대사 &amp; AI 장면 묘사${keepsakeTier === 2 ? ` · 수집품 「${h(spec.keepsake.decorName)}」` : ''}`}</p>
+              ? `최종 명품 완성: <b>${h(spec.keepsake.tiers[2])}</b> · 수집품 「${h(spec.keepsake.decorName)}」 가방(기념품) 보관 · AI 장면 영구 반영`
+              : `다음 주문 (${keepsakeTier + 1}단계 · ${h(status.nextKeepsakeStageLabel)}): <b>${h(spec.keepsake.tiers[keepsakeTier])}</b> · 전용 대사 &amp; AI 장면 묘사${keepsakeTier === 2 ? ` · 수집품 「${h(spec.keepsake.decorName)}」 가방 보관` : ''}`}</p>
           </div>
           <div class="cb-patron-act">${keepsakeAction}</div>
         </div>
@@ -65,7 +76,7 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
           <div class="cb-patron-info">
             <div class="cb-patron-name"><strong>${h(spec.project.title)}</strong><span class="cb-patron-tag dossier-mono">동료 30+</span></div>
             <p class="cb-patron-desc">${h(spec.project.summary)}</p>
-            <p class="cb-patron-reward">보상 · 기념품 「${h(spec.project.rewardName)}」 · 프로필 진열 · AI 장면 영구 기억</p>
+            <p class="cb-patron-reward">보상 · 기념품 「${h(spec.project.rewardName)}」 가방 보관 · 프로필 진열 · AI 장면 묘사</p>
           </div>
           <div class="cb-patron-act">${projectAction}</div>
         </div>
@@ -76,7 +87,7 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
         <section class="cb-patron-box" data-patron-form-host aria-label="${who} 맞춤 각인">
           <div class="cb-patron-box-head">
             <strong>맞춤 각인 증표</strong>
-            <span class="dossier-mono">${renderMoney(status.engravingCost)}</span>
+            <span class="cb-patron-price dossier-mono">${renderMoney(status.engravingCost)}</span>
           </div>
           <p class="cb-patron-desc">${engraved ? `새긴 문구: <b>“${h(engraved.text)}”</b>` : '직접 적은 한 줄(최대 60자)을 동료가 AI 장면에서 기억하고 꺼냅니다.'}</p>
           <div class="cb-patron-engrave-row">
@@ -88,12 +99,13 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
         <section class="cb-patron-box" aria-label="${who} 여정 화첩">
           <div class="cb-patron-box-head">
             <strong>「우리의 여정」 양장 화첩</strong>
-            <span class="dossier-mono">${renderMoney(status.albumCost)}</span>
+            <span class="cb-patron-price dossier-mono">${renderMoney(status.albumCost)}</span>
           </div>
-          <p class="cb-patron-desc">${album ? `「${h(album.title)}」 (${h(album.summary || journey.summary)})` : `실제 동행 기록(${h(journey.summary)})을 양장본으로 묶어 프로필 진열과 AI 회상 문맥을 남깁니다.`}</p>
+          <p class="cb-patron-desc">${album ? `「${h(album.title)}」 (${h(album.summary || journey.summary)})` : `실제 동행 기록(${h(journey.summary)})을 양장본으로 묶어 가방 보관·프로필 진열과 AI 회상 문맥을 남깁니다.`}</p>
           <div class="cb-patron-box-foot">${albumAction}</div>
         </section>
       </div>
+      ${sceneBar}
     </div>
   </details>`;
 }

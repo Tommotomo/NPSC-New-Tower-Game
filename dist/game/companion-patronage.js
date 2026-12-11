@@ -6,12 +6,16 @@ import {
   MAX_ENGRAVING_LENGTH,
   PATRONAGE_PRICES,
   PROJECT_MIN_SCORE,
+  patronAlbumItemId,
+  patronDecorItemId,
+  patronProjectItemId,
 } from './companion-patronage-data.js';
 import {characterAffinities} from './affinity.js';
 import {perkSpecForRecord} from './affinity-perks.js';
+import {combatEngaged} from './combat-rules.js';
 import {formatMoney} from './currency.js';
 import {placeById} from './data.js';
-import {travellingParty} from './party.js';
+import {partyRoster, travellingParty} from './party.js';
 import {adventureDay} from './world-clock.js';
 
 export const PATRONAGE_ACTIONS = Object.freeze([
@@ -240,6 +244,14 @@ export function patronagePromptContext(state, presentNames = []) {
   return notes;
 }
 
+function hasBatchim(word) {
+  const s = String(word || '').trim();
+  if (!s) return false;
+  const code = s.charCodeAt(s.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 !== 0;
+  return false;
+}
+
 function withAndParticle(word) {
   const s = String(word || '').trim();
   if (!s) return '등반자와';
@@ -248,12 +260,68 @@ function withAndParticle(word) {
   return s + '과(와)';
 }
 
+function objectParticle(word) {
+  return hasBatchim(word) ? '을' : '를';
+}
+
 function ensurePatronageBucket(state) {
   state.field.patronage ??= {};
   return state.field.patronage;
 }
 
-export function performPatronageAction(state, {type, person, text} = {}) {
+function grantPatronageItem(state, itemId) {
+  if (!itemId) return;
+  state.items ??= {};
+  if (!(state.items[itemId] > 0)) state.items[itemId] = 1;
+}
+
+// 기존 세이브에서 이미 해금한 후원 수집품·기념품도 가방에 자동 반영한다(읽기 전용 계산).
+export function hasUnlockedPatronageItem(state, item) {
+  const stored = state?.field?.patronage;
+  if (!stored || !item?.patronageKind || !item.patronagePerson) return false;
+  const person = item.patronagePerson;
+  if (item.patronageKind === 'project') {
+    const pid = item.patronageProjectId || COMPANION_PATRONAGE_DATA[person]?.project?.id;
+    return Boolean(pid && stored.projects?.includes(pid));
+  }
+  if (item.patronageKind === 'decor') {
+    return (stored.keepsakes?.[person] || 0) >= 3;
+  }
+  if (item.patronageKind === 'album') {
+    return Boolean((stored.albums || []).some(entry => entry.person === person));
+  }
+  return false;
+}
+
+export function patronageBagQuantity(state, item) {
+  const owned = state?.items?.[item.id] || 0;
+  if (owned > 0) return owned;
+  return hasUnlockedPatronageItem(state, item) ? 1 : 0;
+}
+
+export function patronageAlbumFor(state, person) {
+  return (state?.field?.patronage?.albums || []).find(entry => entry.person === person) || null;
+}
+
+export function patronageDeclaration(action) {
+  if (!action?.person) return '';
+  const {kind, person, title, detail, engravedText} = action;
+  if (kind === 'keepsake') {
+    return `맞춰 둔 생활 애장품 「${title}」${objectParticle(title)} 꺼내 ${person}에게 건넨다.`;
+  }
+  if (kind === 'project') {
+    return `${person}의 숙원 「${title}」 후원을 마쳤다고 전하며 기념품 「${detail}」${objectParticle(detail)} 받아 든다.`;
+  }
+  if (kind === 'engrave') {
+    return `“${engravedText}”라고 문구를 새긴 맞춤 증표를 꺼내 ${person}에게 건넨다.`;
+  }
+  if (kind === 'album') {
+    return `함께 걸어온 기록을 묶은 양장 화첩 「${title}」 한 권을 꺼내 ${person}에게 건네며 페이지를 펼친다.`;
+  }
+  return `${person}에게 준비해 둔 후원 물건을 꺼내 보여 주며 이야기를 나눈다.`;
+}
+
+export function performPatronageActionDetail(state, {type, person, text} = {}) {
   if (!isPatronageEligibleName(state, person)) {
     throw Error('고정 인물에게만 동료 후원을 진행할 수 있어.');
   }
@@ -270,8 +338,23 @@ export function performPatronageAction(state, {type, person, text} = {}) {
     bucket.keepsakes = {...(bucket.keepsakes || {}), [person]: nextTier};
     const itemName = spec.keepsake.tiers[nextTier - 1];
     const quote = spec.keepsake.quotes[nextTier - 1];
-    const extra = nextTier === 3 ? ` · 수집품 「${spec.keepsake.decorName}」 획득` : '';
-    return `${person} 생활 애장품 ${nextTier}단계 「${itemName}」 완성 (${formatMoney(cost)} 사용${extra}) · ${quote}`;
+    if (nextTier === 3) grantPatronageItem(state, patronDecorItemId(person));
+    const extra = nextTier === 3 ? ` · 수집품 「${spec.keepsake.decorName}」 가방(기념품)에 보관` : '';
+    const action = {
+      type,
+      kind: 'keepsake',
+      person,
+      tier: nextTier,
+      title: itemName,
+      detail: `${spec.keepsake.name} ${nextTier}단계${nextTier === 3 ? ` (수집품 「${spec.keepsake.decorName}」 포함)` : ''}`,
+      quote,
+      prompt: spec.keepsake.prompt,
+    };
+    action.declaration = patronageDeclaration(action);
+    return {
+      text: `${person} 생활 애장품 ${nextTier}단계 「${itemName}」 완성 (${formatMoney(cost)} 사용${extra}) · ${quote}`,
+      action,
+    };
   }
 
   if (type === 'patron-project') {
@@ -280,7 +363,23 @@ export function performPatronageAction(state, {type, person, text} = {}) {
     state.field.coins -= cost;
     const bucket = ensurePatronageBucket(state);
     bucket.projects = [...(bucket.projects || []), spec.project.id];
-    return `${person} 숙원 후원 「${spec.project.title}」 완료 (${formatMoney(cost)} 사용 · 기념품 「${spec.project.rewardName}」 획득) · ${spec.project.quote}`;
+    grantPatronageItem(state, patronProjectItemId(spec.project.id));
+    const action = {
+      type,
+      kind: 'project',
+      person,
+      projectId: spec.project.id,
+      title: spec.project.title,
+      detail: spec.project.rewardName,
+      summary: spec.project.summary,
+      quote: spec.project.quote,
+      prompt: spec.project.prompt,
+    };
+    action.declaration = patronageDeclaration(action);
+    return {
+      text: `${person} 숙원 후원 「${spec.project.title}」 완료 (${formatMoney(cost)} 사용 · 기념품 「${spec.project.rewardName}」 가방(기념품)에 보관) · ${spec.project.quote}`,
+      action,
+    };
   }
 
   if (type === 'patron-engrave') {
@@ -294,7 +393,21 @@ export function performPatronageAction(state, {type, person, text} = {}) {
     state.field.coins -= cost;
     const bucket = ensurePatronageBucket(state);
     bucket.engraved = {...(bucket.engraved || {}), [person]: {text: cleaned, day}};
-    return `${person}에게 맞춤 각인 증표를 주문해 건넸다 (${formatMoney(cost)} 사용) · 새긴 문구: “${cleaned}”`;
+    const action = {
+      type,
+      kind: 'engrave',
+      person,
+      title: '맞춤 각인 증표',
+      detail: `새긴 문구: “${cleaned}”`,
+      engravedText: cleaned,
+      quote: '',
+      prompt: `등반자가 “${cleaned}”라는 문구를 직접 새겨 준 증표를 소중히 받아 든다`,
+    };
+    action.declaration = patronageDeclaration(action);
+    return {
+      text: `${person}에게 맞춤 각인 증표를 주문해 건넸다 (${formatMoney(cost)} 사용) · 새긴 문구: “${cleaned}”`,
+      action,
+    };
   }
 
   if (type === 'patron-album') {
@@ -306,8 +419,150 @@ export function performPatronageAction(state, {type, person, text} = {}) {
     state.field.coins -= cost;
     const bucket = ensurePatronageBucket(state);
     bucket.albums = [...(bucket.albums || []), {person, title, day, summary}];
-    return `양장본 「${title}」 제본 완료 (${formatMoney(cost)} 사용 · ${summary}) · 한 권을 ${person}에게 건네고 한 권을 간직했다.`;
+    grantPatronageItem(state, patronAlbumItemId(person));
+    const action = {
+      type,
+      kind: 'album',
+      person,
+      title,
+      detail: summary,
+      albumSummary: summary,
+      quote: '',
+      prompt: `함께 오른 탑과 들른 도시의 기록(${summary})을 양장 화첩으로 엮어 서로 한 권씩 간직한다`,
+    };
+    action.declaration = patronageDeclaration(action);
+    return {
+      text: `양장본 「${title}」 제본 완료 (${formatMoney(cost)} 사용 · ${summary}) · 한 권을 ${person}에게 건네고 한 권을 가방(기념품)에 보관했다.`,
+      action,
+    };
   }
 
   throw Error('알 수 없는 동료 후원 명령이야.');
+}
+
+export function performPatronageAction(state, args = {}) {
+  return performPatronageActionDetail(state, args).text;
+}
+
+// 이미 해금한 동료 후원 항목을 현재 장면에서 바로 꺼내 AI 반응 장면을 이어간다(재화 소모 없음).
+export function startPatronageScene(state, person, requestedKind = null) {
+  if (!isPatronageEligibleName(state, person)) {
+    throw Error('고정 인물과의 후원 이야기만 장면으로 이어갈 수 있어.');
+  }
+  if (combatEngaged(state)) {
+    throw Error('전투를 마친 뒤에 여유롭게 꺼낼 수 있어.');
+  }
+  const present = partyRoster(state).present;
+  if (!present.includes(person)) {
+    throw Error(`${withAndParticle(person)} 지금 같은 자리에 있을 때 장면에서 꺼낼 수 있어.`);
+  }
+  const status = patronageStatus(state, person);
+  const spec = status.spec;
+  const available = [];
+  if (status.keepsakeTier > 0) {
+    const tier = status.keepsakeTier;
+    const itemName = spec.keepsake.tiers[tier - 1];
+    available.push({
+      type: 'patron-keepsake',
+      kind: 'keepsake',
+      person,
+      tier,
+      title: itemName,
+      detail: `${spec.keepsake.name} ${tier}단계${tier === 3 ? ` (수집품 「${spec.keepsake.decorName}」 포함)` : ''}`,
+      quote: spec.keepsake.quotes[tier - 1],
+      prompt: spec.keepsake.prompt,
+    });
+  }
+  if (status.projectDone) {
+    available.push({
+      type: 'patron-project',
+      kind: 'project',
+      person,
+      projectId: spec.project.id,
+      title: spec.project.title,
+      detail: spec.project.rewardName,
+      summary: spec.project.summary,
+      quote: spec.project.quote,
+      prompt: spec.project.prompt,
+    });
+  }
+  if (status.engraved?.text) {
+    available.push({
+      type: 'patron-engrave',
+      kind: 'engrave',
+      person,
+      title: '맞춤 각인 증표',
+      detail: `새긴 문구: “${status.engraved.text}”`,
+      engravedText: status.engraved.text,
+      quote: '',
+      prompt: `등반자가 “${status.engraved.text}”라는 문구를 새겨 준 증표를 소중히 간직하고 있다`,
+    });
+  }
+  if (status.album) {
+    available.push({
+      type: 'patron-album',
+      kind: 'album',
+      person,
+      title: status.album.title,
+      detail: status.album.summary || status.journey.summary,
+      albumSummary: status.album.summary || status.journey.summary,
+      quote: '',
+      prompt: `함께 걸어온 기록(${status.album.summary || status.journey.summary})을 묶은 양장 화첩을 함께 펼쳐 본다`,
+    });
+  }
+  if (!available.length) {
+    throw Error('아직 이 동료에게 진행한 후원 기록이 없어.');
+  }
+
+  let picked = requestedKind ? available.find(row => row.kind === requestedKind) : null;
+  if (!picked) {
+    // 가장 최근에 진행한 후원 항목 우선
+    for (let i = (state.log?.length || 0) - 1; i >= 0; i--) {
+      const prev = state.log[i]?.patronageAction;
+      if (prev?.person === person) {
+        picked = available.find(row => row.kind === prev.kind) || null;
+        if (picked) break;
+      }
+    }
+  }
+  picked ??= available[0];
+  const action = {...picked, replay: true, declaration: patronageDeclaration(picked)};
+  if (Array.isArray(state.log)) {
+    state.log.push({
+      id: globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `patron-scene-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      role: 'system',
+      place: state.place,
+      turn: state.turn ?? 0,
+      text: `동료 후원 장면 · ${person}에게 「${action.title}」 이야기를 꺼냈다.`,
+      patronageAction: action,
+    });
+  }
+  return {ok: true, person, declaration: action.declaration, action};
+}
+
+// narration.js용 방금 전한 동료 후원 문맥: 직전 플레이어 턴 이후~현재 턴 사이에 발생한 patronageAction만 1회 전달.
+export function recentPatronageContext(state, presentNames = [], beforeIndex = null) {
+  const log = state?.log;
+  if (!Array.isArray(log) || !log.length || !Array.isArray(presentNames) || !presentNames.length) return null;
+  const start = Number.isInteger(beforeIndex) ? Math.min(beforeIndex - 1, log.length - 1) : log.length - 1;
+  for (let i = start; i >= 0; i--) {
+    const line = log[i];
+    if (!line) continue;
+    if (line.role === 'player') break;
+    if (line.role === 'system' && line.patronageAction?.person && presentNames.includes(line.patronageAction.person)) {
+      const a = line.patronageAction;
+      return {
+        person: a.person,
+        kind: a.kind,
+        title: a.title,
+        detail: a.detail,
+        ...(a.summary ? {summary: a.summary} : {}),
+        ...(a.quote ? {quote: a.quote} : {}),
+        ...(a.prompt ? {prompt: a.prompt} : {}),
+        ...(a.engravedText ? {engravedText: a.engravedText} : {}),
+        ...(a.albumSummary ? {albumSummary: a.albumSummary} : {}),
+      };
+    }
+  }
+  return null;
 }

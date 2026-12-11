@@ -1,19 +1,28 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import {createGame, restoreRecord} from '../dist/game/engine.js';
 import {castCanon} from '../dist/game/cast-canon-data.js';
 import {
   COMPANION_PATRONAGE_DATA,
+  PATRONAGE_KEEPSAKE_ITEMS,
   PATRONAGE_NAMES,
   PATRONAGE_PRICES,
+  patronAlbumItemId,
+  patronDecorItemId,
+  patronProjectItemId,
   validPatronage,
 } from '../dist/game/companion-patronage-data.js';
 import {
+  patronageDeclaration,
   patronagePromptContext,
   patronageSouvenirs,
   patronageStatus,
+  recentPatronageContext,
+  startPatronageScene,
 } from '../dist/game/companion-patronage.js';
-import {performFieldAction} from '../dist/game/field-kit.js';
+import {fieldBagCount, fieldView, performFieldAction} from '../dist/game/field-kit.js';
+import {advanceScene, buildSceneRequest, finishScene, travelFromDeclaration} from '../dist/game/reply-turn.js';
 import {changeParty} from '../dist/game/party.js';
 import {characterAffinities} from '../dist/game/affinity.js';
 import {companionHealth} from '../dist/game/party-health.js';
@@ -197,4 +206,128 @@ test('AI 프롬프트는 현재 장면 인물만 1줄 주입하고 수첩 Ⅲ UI
   const entries = buildRelationEntries(statusData(state));
   const rowHtml = relationRowHTML(entries.find(e => e.name === '남라온'), state);
   assert.match(rowHtml, /<details class="cb-patron" data-notebook-detail="patron:rel:남라온"/);
+});
+
+test('후원 수집품·기념품·화첩이 실제로 가방(기념품)에 지급되고 기존 세이브도 자동 반영된다', () => {
+  // 28인 × 3종 = 84종 귀속 기념품 카탈로그 무결성
+  assert.equal(PATRONAGE_KEEPSAKE_ITEMS.length, 84);
+  assert.equal(new Set(PATRONAGE_KEEPSAKE_ITEMS.map(item => item.id)).size, 84);
+  for (const item of PATRONAGE_KEEPSAKE_ITEMS) {
+    assert.equal(item.category, '기념품');
+    assert.equal(item.bound, true);
+  }
+
+  const state = makeState();
+  const baseCount = fieldBagCount(state);
+
+  // 숙원 후원 → 가방에 기념품 1개 지급
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  const projId = patronProjectItemId('proj.sahyeonseo');
+  assert.equal(state.items[projId], 1);
+
+  // 생활 애장품 1→2→3단계 → 3단계에서 수집품 1개 지급
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  const decorId = patronDecorItemId('사현서');
+  assert.equal(state.items[decorId] || 0, 0);
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  assert.equal(state.items[decorId], 1);
+
+  // 여정 화첩 제본 → 가방에 양장 화첩 1권 지급 (커스텀 제목 표시)
+  cmd(state, {type: 'patron-album', id: 'album:사현서', person: '사현서'});
+  const albumId = patronAlbumItemId('사현서');
+  assert.equal(state.items[albumId], 1);
+
+  assert.equal(fieldBagCount(state), baseCount + 3);
+  const view = fieldView(state);
+  const projBag = view.bag.find(i => i.id === projId);
+  const decorBag = view.bag.find(i => i.id === decorId);
+  const albumBag = view.bag.find(i => i.id === albumId);
+  assert.equal(projBag?.name, '황동 호위 호루라기');
+  assert.equal(decorBag?.name, '현서의 황동 교대 일지함');
+  assert.equal(albumBag?.name, '여울과 사현서의 여정 화첩');
+  assert.equal(projBag?.giftBonus, 0);
+  assert.equal(decorBag?.giftBonus, 0);
+  assert.equal(albumBag?.giftBonus, 0);
+  const sellProj = view.sellOffers.find(i => i.id === projId);
+  assert.equal(sellProj?.sellableQuantity, 0);
+  assert.match(sellProj?.blocked || '', /동료 후원/);
+
+  // 기존 세이브 호환: state.items에 아직 키가 없는 이전 세이브도 가방에 자동 표시
+  const legacy = reload(state);
+  delete legacy.items[projId];
+  delete legacy.items[decorId];
+  delete legacy.items[albumId];
+  assert.equal(fieldBagCount(legacy), baseCount + 3);
+  const legacyView = fieldView(legacy);
+  assert.ok(legacyView.bag.some(i => i.id === projId));
+  assert.ok(legacyView.bag.some(i => i.id === decorId));
+  assert.ok(legacyView.bag.some(i => i.id === albumId));
+});
+
+test('동료 후원 직후 AI 반응 장면(recentPatronage)이 1회 주입되고, 이미 후원한 항목도 장면에서 꺼낼 수 있다', () => {
+  const state = makeState();
+
+  // 모든 28인 × 4종 선언문이 의도치 않은 여행/이동 판정을 유발하지 않는지 검증
+  for (const [person, spec] of Object.entries(COMPANION_PATRONAGE_DATA)) {
+    for (const action of [
+      {kind: 'keepsake', person, title: spec.keepsake.tiers[0]},
+      {kind: 'project', person, title: spec.project.title, detail: spec.project.rewardName},
+      {kind: 'engrave', person, engravedText: '언제든 무사히 돌아와'},
+      {kind: 'album', person, title: `여울과 ${person}의 여정 화첩`},
+    ]) {
+      const decl = patronageDeclaration(action);
+      assert.ok(decl.length > 0);
+      assert.equal(travelFromDeclaration(state, decl), null, `${person} ${action.kind} 선언이 이동으로 오인됨: ${decl}`);
+    }
+  }
+
+  // 후원 실행 → patronageAction 메타데이터 및 선언문 기록
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  const receipt = state.log.at(-1);
+  assert.equal(receipt.patronageAction?.person, '사현서');
+  assert.equal(receipt.patronageAction?.kind, 'keepsake');
+  assert.ok(receipt.patronageAction?.declaration);
+
+  // 후원 직후 AI 장면 턴 실행 → scene.recentPatronage + 전용 system 지시문 주입 확인
+  advanceScene(state, {kind: 'act', text: receipt.patronageAction.declaration, expectedTurn: state.turn}, true);
+  const req1 = buildSceneRequest(state, state.pendingReply.id);
+  const scene1 = JSON.parse(req1.prompt);
+  assert.equal(scene1.recentPatronage?.person, '사현서');
+  assert.equal(scene1.recentPatronage?.kind, 'keepsake');
+  assert.match(req1.system, /recentPatronage/);
+  finishScene(state, state.pendingReply.id);
+
+  // 다음 일반 턴에는 recentPatronage가 중복 주입되지 않고 companionPatronage만 남는다
+  advanceScene(state, {kind: 'act', text: '사현서와 걸음을 맞춘다.', expectedTurn: state.turn}, true);
+  const req2 = buildSceneRequest(state, state.pendingReply.id);
+  const scene2 = JSON.parse(req2.prompt);
+  assert.equal(scene2.recentPatronage, undefined);
+  assert.equal(scene2.companionPatronage?.some(row => row.person === '사현서'), true);
+  finishScene(state, state.pendingReply.id);
+
+  // 이미 후원한 동료에게 비용 없이 「지금 장면에서 꺼내기」 재실행 가능
+  const coinsBefore = state.field.coins;
+  const started = startPatronageScene(state, '사현서');
+  assert.equal(started.ok, true);
+  assert.equal(state.field.coins, coinsBefore);
+  assert.equal(recentPatronageContext(state, ['사현서'])?.person, '사현서');
+
+  // 같은 자리에 없는 동료(연혜성)는 장면에서 꺼내기 차단
+  cmd(state, {type: 'patron-project', id: 'proj.yeonhyeseong', person: '연혜성'});
+  assert.throws(() => startPatronageScene(state, '연혜성'), /같은 자리/);
+
+  // UI에 「✦ 지금 장면에서 꺼내기」 버튼 렌더링 확인
+  const blockHtml = companionPatronageBlock(state, '사현서', {revision: state.field.revision, scope: 'person'});
+  assert.match(blockHtml, /data-act="patron-scene"/);
+  assert.match(blockHtml, /지금 장면에서 꺼내기/);
+});
+
+test('후원란 CSS가 양피지 대비(먹색 텍스트)와 인용구 충돌 방지를 유지한다', () => {
+  const css = fs.readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
+  assert.match(css, /\.cb-person blockquote:not\(\.cb-patron-quote\)/);
+  const patronBlock = css.slice(css.indexOf('.cb-patron {'));
+  assert.doesNotMatch(patronBlock, /#[0-9a-fA-F]{3,8}\b/, '후원란 CSS에 raw hex 사용 금지');
+  assert.match(patronBlock, /\.cb-patron-name strong[\s\S]*--ds-p-ink-900/);
+  assert.match(patronBlock, /\.cb-patron-quote[\s\S]*--ds-p-ink-900/);
 });

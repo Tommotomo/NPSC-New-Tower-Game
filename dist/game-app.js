@@ -42,7 +42,8 @@ import {canEnterFloor} from './game/tower-db.js';
 import {seasonalFloorForZone} from './game/expedition.js';
 import {travelExits,visitedTravelRoute} from './game/travel-exits.js';
 import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, updatePlayerProfile} from './game/engine.js';
-import {changeParty, removeMetPerson, scenePerson} from './game/party.js';
+import {changeParty, partyRoster, removeMetPerson, scenePerson} from './game/party.js';
+import {startPatronageScene} from './game/companion-patronage.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
 import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
@@ -2533,6 +2534,18 @@ async function transactFieldNow(button) {
     ? `${command.person} · 장비 ${type === 'equip' ? '장착' : '해제'}`
     : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','patron-keepsake':'동료 생활 애장품','patron-project':'동료 숙원 후원','patron-engrave':'맞춤 각인 증표','patron-album':'여정 화첩 제본','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : dotomTrade ? '도톰 식재료 구매' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
+  // 동료 후원: 해당 동료가 지금 같은 장면에 있고 전투 중이 아니면 수첩을 닫고 AI 반응 장면으로 바로 이어간다.
+  if (type.startsWith('patron-') && playing() && !state.pendingReply && !combatEngaged(state)) {
+    const pAct = state.log.at(-1)?.patronageAction;
+    if (pAct?.declaration && partyRoster(state).present.includes(pAct.person)) {
+      fieldTransactionPending = false;
+      const runPatron = () => { void chooseScene('act', pAct.declaration, state.turn); };
+      if (notebookOpen && !bookLeaving) closeBook(runPatron);
+      else if (playWindows.size) closePanel(runPatron);
+      else runPatron();
+      return;
+    }
+  }
   // 둘러보기 팝업은 다시 그려진 뒤에도 열려 있다. 펼쳐진 기척으로 초점을 옮긴다.
   if (type.startsWith('stroll-')) {
     content.querySelector('.scene-popover.is-open details.stroll-cue[open] > summary, .scene-popover.is-open .stroll-walk-btn:not(:disabled)')?.focus({preventScroll:true});
@@ -4625,6 +4638,21 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'field-action') return transactField(button);
+  if (action === 'patron-scene') {
+    if (!canAct()) return;
+    let sceneInfo = null;
+    const ok = await update(next => {
+      sceneInfo = startPatronageScene(next, button.dataset.person || id, button.dataset.kind || null);
+    });
+    if (!ok || !sceneInfo) return;
+    sfx.play('click');
+    show();
+    const runPatron = () => { void chooseScene('act', sceneInfo.declaration, state.turn); };
+    if (notebookOpen && !bookLeaving) closeBook(runPatron);
+    else if (playWindows.size) closePanel(runPatron);
+    else runPatron();
+    return;
+  }
   if (action === 'guild-tab' || action === 'guild-pick' || action === 'guild-qty') {
     if (action === 'guild-tab') guildTab = ['board','ledger','gazette','gazette-write'].includes(id) ? id : 'board';
     else if (action === 'guild-pick') { guildPick = id; guildQuantity = null; }

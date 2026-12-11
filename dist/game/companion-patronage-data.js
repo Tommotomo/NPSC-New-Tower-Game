@@ -642,6 +642,73 @@ export const PATRONAGE_PROJECT_BY_ID = new Map(
   Object.entries(COMPANION_PATRONAGE_DATA).map(([person, spec]) => [spec.project.id, {...spec.project, person}])
 );
 
+const withAnd = word => {
+  const s = String(word || '').trim();
+  if (!s) return '동료와';
+  const code = s.charCodeAt(s.length - 1);
+  if (code >= 0xac00 && code <= 0xd7a3) return s + ((code - 0xac00) % 28 === 0 ? '와' : '과');
+  return s + '과(와)';
+};
+
+export function patronSlugFor(person) {
+  const spec = COMPANION_PATRONAGE_DATA[person];
+  return spec ? spec.project.id.replace(/^proj\./u, '') : '';
+}
+
+export function patronProjectItemId(projectId) {
+  return 'item.patron.project.' + String(projectId || '').replace(/^proj\./u, '');
+}
+
+export function patronDecorItemId(person) {
+  const slug = patronSlugFor(person);
+  return slug ? 'item.patron.decor.' + slug : '';
+}
+
+export function patronAlbumItemId(person) {
+  const slug = patronSlugFor(person);
+  return slug ? 'item.patron.album.' + slug : '';
+}
+
+// 가방(기념품)에 실제로 보관되는 동료 후원 수집품·기념품 카탈로그 (28인 × 3종 = 84종 · 귀속)
+export const PATRONAGE_KEEPSAKE_ITEMS = Object.freeze(
+  Object.entries(COMPANION_PATRONAGE_DATA).flatMap(([person, spec]) => {
+    const slug = spec.project.id.replace(/^proj\./u, '');
+    return [
+      Object.freeze({
+        id: 'item.patron.project.' + slug,
+        name: spec.project.rewardName,
+        category: '기념품',
+        subcategory: '선물·기념품',
+        description: `${person}의 숙원 「${spec.project.title}」을(를) 후원하고 받은 기념품. ${spec.project.summary} (동료 후원 기념품 · 팔거나 건넬 수 없다)`,
+        bound: true,
+        patronageKind: 'project',
+        patronagePerson: person,
+        patronageProjectId: spec.project.id,
+      }),
+      Object.freeze({
+        id: 'item.patron.decor.' + slug,
+        name: spec.keepsake.decorName,
+        category: '기념품',
+        subcategory: '선물·기념품',
+        description: `${person}의 생활 애장품 「${spec.keepsake.name}」을(를) 최종 명품(${spec.keepsake.tiers[2]})까지 완성하고 간직한 수집품. (동료 후원 수집품 · 팔거나 건넬 수 없다)`,
+        bound: true,
+        patronageKind: 'decor',
+        patronagePerson: person,
+      }),
+      Object.freeze({
+        id: 'item.patron.album.' + slug,
+        name: `${withAnd(person)}의 여정 화첩`,
+        category: '기념품',
+        subcategory: '선물·기념품',
+        description: `${withAnd(person)} 함께 오른 층과 들른 도시의 기록을 묶은 양장 화첩. 한 권은 ${person}에게 건네고 한 권을 등반자가 간직했다. (동료 후원 수집품 · 팔거나 건넬 수 없다)`,
+        bound: true,
+        patronageKind: 'album',
+        patronagePerson: person,
+      }),
+    ];
+  })
+);
+
 const plain = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const whole = value => Number.isSafeInteger(value) && value >= 0;
 const cleanText = (value, max) =>

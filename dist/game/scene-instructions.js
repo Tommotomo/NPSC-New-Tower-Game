@@ -137,6 +137,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (scene.player?.statGrowth) rules.push('sheet.stats는 기본값, statGrowth.effective·effectiveStats는 투자와 장비 강화를 합한 실효 판정값이다. 포인트 투자는 상태창에서 확정한다.');
   else if (scene.player?.effectiveStats) rules.push('player.effectiveStats는 기본값과 장비 강화 보너스를 합한 실효 능력치다.');
   if (scene.player?.equipped?.length) rules.push('player.equipped는 현재 착용 장비와 강화 단계(+1~+5)다. 강화된 무기·방수 외투 등 장비와 날씨(weather)를 장면에 자연스럽게 반영한다.');
+  if (scene.recentPatronage) rules.push('recentPatronage는 등반자가 방금 현장의 동료에게 전한 동료 후원(생활 애장품 전달·숙원 후원 소식·맞춤 각인 증표·여정 화첩)이다. 이번 장면의 중심 사건으로 등반자가 건네거나 전하는 순간과 동료가 받아 들며 보이는 표정·손짓·말투·감정 반응을 생생하게 묘사한다. quote의 정서와 prompt의 맥락을 동료의 voiceGuide 말투로 자연스럽게 살리되 문장을 그대로 베끼지 않는다. 비용과 수집품·기념품은 이미 장부에 정산됐으므로 coinUpdates·itemUpdates에 중복 기록하지 않고 없던 전투 능력도 붙이지 않는다.');
   if (scene.companionPatronage?.length) rules.push('companionPatronage는 등반자가 현장의 동료에게 맞춰 준 생활 애장품, 후원 완료한 숙원, 직접 새겨 준 각인 문구, 함께 묶은 여정 화첩이다. 대화가 자연스럽게 닿을 때만 소중히 기억하고 있음을 한두 마디로 녹이고, 반복 나열하거나 없던 전투 효과를 붙이지 않는다.');
   if (scene.player?.sheet?.stats || scene.player?.sheet?.resources) rules.push('능력치는 기록된 수치를 쓴다. 현재 HP·MP는 player.vitals가 있으면 그 값을 쓰고, 미기록된 상한은 추정하지 않는다.');
   if (scene.player?.career) rules.push('player.career의 직업·장비·기술과 확정 발동 기록을 따른다. 전직으로 생체 형질·이능을 바꾸지 않는다.');

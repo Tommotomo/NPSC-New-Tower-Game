@@ -53,8 +53,13 @@ import {
   resolveGiftPresentation,
   validCompanionBonuses,
 } from './gift-system.js';
-import {validPatronage} from './companion-patronage-data.js';
-import {PATRONAGE_ACTIONS, performPatronageAction} from './companion-patronage.js';
+import {PATRONAGE_KEEPSAKE_ITEMS, validPatronage} from './companion-patronage-data.js';
+import {
+  PATRONAGE_ACTIONS,
+  patronageAlbumFor,
+  patronageBagQuantity,
+  performPatronageActionDetail,
+} from './companion-patronage.js';
 import {
   formatGearStats,
   GUILD_FACILITIES,
@@ -131,7 +136,7 @@ const prefix = 'item.field.';
 export const MAX_DAILY_SPECIALTY_BUY = 5;
 const dungeonItems = [...dungeonGoods,dungeonKnot];
 const dungeonItemIds = new Set(dungeonItems.map(item=>item.id));
-const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS];
+const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS,...PATRONAGE_KEEPSAKE_ITEMS];
 const towerItemsById = new Map(towerBagItems.map(item=>[item.id,item]));
 function itemResaleBasePrice(item, shopBasePrice) {
   if (shopBasePrice != null) return shopBasePrice;
@@ -802,7 +807,7 @@ export function fieldQuestView(s) {
 }
 export function fieldBagCount(s) {
   return derivedView(s,'field-count',()=>items.reduce((n,item)=>n+Math.max(0,quantity(s,item.key)),0)
-    + towerBagItems.reduce((n,item)=>n+Math.max(0,s.items[item.id] || 0),0)
+    + towerBagItems.reduce((n,item)=>n+Math.max(0,item.patronageKind ? patronageBagQuantity(s,item) : (s.items[item.id] || 0)),0)
     + dynamicItemList(s).reduce((n,item)=>n+item.quantity,0)
     + (hasBorrowedBottle(s,cityRecords(s).events) ? 1 : 0));
 }
@@ -848,11 +853,16 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     ...item,quantity:quantity(s,item.key),action:'use',blocked:pending || (full ? useBlock(s,item,records) : ''),
   }));
   for (const item of mode==='buy' ? [] : towerBagItems) {
-    if (!(s.items[item.id] > 0)) continue;
-    if (!full) {bag.push(decorateViewItem({...item,quantity:s.items[item.id]}));continue;}
+    const qty = item.patronageKind ? patronageBagQuantity(s, item) : (s.items[item.id] || 0);
+    if (!(qty > 0)) continue;
+    const albumEntry = item.patronageKind === 'album' ? patronageAlbumFor(s, item.patronagePerson) : null;
+    const displayItem = albumEntry
+      ? {...item, name: albumEntry.title, description: `${albumEntry.summary ? albumEntry.summary + ' · ' : ''}${item.description}`}
+      : item;
+    if (!full) {bag.push(decorateViewItem({...displayItem,quantity:qty}));continue;}
     if (dungeonItemIds.has(item.id)) {
       const use=dungeonTravelItemUse(s,item.id) || dungeonExplorationItemUse(s,item.id) || {label:'까마귀 보내기'};
-      const supply=decorateViewItem({...item,quantity:s.items[item.id],action:'use',actionLabel:use.label,
+      const supply=decorateViewItem({...displayItem,quantity:qty,action:'use',actionLabel:use.label,
         blocked:dungeonSupplyBlock(s) || use.blocked || '',
         ...(use.oreChoices ? {supplyChoice:'ore',oreChoices:use.oreChoices} : {}),
         ...(item.id==='item.dungeon.crow' ? {supplyChoice:'crow'} : {})});
@@ -865,7 +875,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const util = !kitchenUse && !specUse ? utilityItemUse(s, item) : null;
     const potion = !kitchenUse && !specUse && !util ? (item.effect || townItemsById.get(item.id)?.effect) : null;
     const use = kitchenUse || specUse || util || (potion ? recoveryAction(s,potion) : expeditionUse(s,item) || npcItemUse(s,item) || bossItemUse(s,item));
-    const decorated = decorateViewItem({...item,quantity:s.items[item.id],action:use && !use.choices ? 'use' : null,
+    const decorated = decorateViewItem({...displayItem,quantity:qty,action:use && !use.choices ? 'use' : null,
       actionLabel:use?.label,choices:use?.choices,blocked:pending || use?.blocked || ''});
     decorated.icon = resolveItemIcon(decorated);
     bag.push(decorated);
@@ -1051,7 +1061,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const sellableQuantity = item.categoryId === 'quest' || item.bound ? 0 : Math.max(0, item.quantity - reserveCount);
     const locationBlocked = !atMerchant ? placeById[shopPlace].name + ' 또는 마을 상점에서 되팔 수 있어.' : '';
     const blocked = pending || locationBlocked || (item.categoryId === 'quest' ? '맡은 의뢰품은 판매할 수 없어.'
-      : item.bound ? '스승에게 받은 기념품은 팔 수 없어.'
+      : item.bound ? (item.patronageKind ? '동료 후원으로 간직한 기념품은 팔 수 없어.' : '스승에게 받은 기념품은 팔 수 없어.')
       : equippedCount > 0 && item.quantity <= equippedCount ? (playerWears ? '장착 중인 장비는 해제한 뒤 판매할 수 있어.' : `동료가 장착 중인 장비는 해제한 뒤 판매할 수 있어 (${companionOwners.join('·')}).`)
       : item.id === firstRainItemId && item.quantity === 1 && !s.tower?.firstRainZone ? '첫비를 내릴 구역을 선택할 때까지 간직해 줘.'
       : !whole(s.field.coins + price) ? '보유금이 저장 한도에 도달했어.' : '');
@@ -1436,7 +1446,9 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     message = `${person} 치료 · ${item.name} ×1 사용 · ${person} HP +${gained}${healPerkNote} (${after.current}/${after.maximum}) · 호감도 +1.`;
     extra = {companionHeal: {person, itemId: item.id, itemName: item.name, amount: gained, hp: after.current, maxHp: after.maximum, points: 1}};
   } else if (PATRONAGE_ACTIONS.includes(type)) {
-    message = performPatronageAction(s, {type, person, text});
+    const detail = performPatronageActionDetail(s, {type, person, text});
+    message = detail.text;
+    extra = {patronageAction: detail.action};
   } else if (type==='use' && dungeonItemIds.has(id)) {
     if (!(s.items[id]>0)) throw Error('가방에 없는 물품이야.');
     const blocked=dungeonSupplyBlock(s);
