@@ -707,3 +707,108 @@ test('11. tower special NPCs render silhouette bust portraits in compose card, i
   assert.match(envHtml, /cb-mail-avatar[^]*?assets\/portraits\/s\/npc-r02\.webp/);
   assert.match(envHtml, /cb-env-stamp-face[^]*?assets\/portraits\/m\/npc-r02\.webp/);
 });
+
+test('12. appointment dates stay exact across dailyClockCorrections, manual calendar edits, and legacy saves', () => renewal(() => {
+  // (a) Accumulated dailyClockCorrections (+2 days in old dayIndex * 1440 math): 12월 31일 must NOT shift to 1월 2일
+  const s = makeState({meeting: '남라온', travelTogether: false});
+  seedAffinity(s, '남라온', 40);
+  s.clock = {startDate: '2026-12-12', elapsedMinutes: 16 * 24 * 60 + 17 * 60}; // 2026-12-29 01:00
+  correctWorldClock(s, {date: '2026-12-28', time: '23:00'});
+  s.clock.elapsedMinutes += 120; // 2026-12-29 01:00
+  correctWorldClock(s, {date: '2026-12-29', time: '23:00'});
+
+  const days = eligibleAppointmentDays(s);
+  const dec31 = days.find(d => d.shortLabel === '12월 31일');
+  assert.ok(dec31, '12월 31일 is selectable');
+
+  const sent = composeMail(s, {
+    to: '남라온',
+    toKind: 'fixed',
+    text: '12월 31일 저녁 종문성에서 잠깐 만나서 차 한 잔 어때?',
+    extras: {appointment: {place: 'bellgate', day: dec31.day, slot: '저녁'}},
+  }).entry;
+  assert.equal(sent.extras.appointment.calendarDay, dec31.calendarDay);
+
+  const outHtml = bookPageFour(s, {mailUI: {box: 'outbox', mode: 'read', selectedId: sent.id}});
+  assert.match(outHtml, /12월 31일 저녁 · 종문성/);
+  assert.doesNotMatch(outHtml, /1월 2일/);
+
+  // Deliver and receive reply on Dec 30
+  s.clock.elapsedMinutes = sent.arriveAt + 12 * 60;
+  syncMailState(s);
+  const reply = visibleInbox(s).find(m => m.replyToOutboxId === sent.id);
+  assert.ok(reply);
+  assert.equal(reply.appointment?.status, 'confirmed');
+  assert.ok(reply.must.some(line => line.includes('12월 31일')), `reply.must uses 12월 31일: ${reply.must.join(' | ')}`);
+  const req = buildMailRequest(s, reply.id);
+  assert.match(req.context.appointment, /^12월 31일 저녁 · 종문성 \(확정\)$/);
+
+  openMailEntry(s, reply.id, buildFallbackLetter(s, reply));
+  const inboxHtml = bookPageFour(s, {mailUI: {box: 'inbox', mode: 'read', selectedId: reply.id}});
+  assert.match(inboxHtml, /약속 · 12월 31일 저녁 · 종문성/);
+  assert.doesNotMatch(inboxHtml, /1월 2일/);
+  const scheds = mailAppointmentSchedules(s);
+  assert.equal(scheds[0].dayLabel, '12월 31일');
+  assert.equal(scheds[0].dayOffset, 1);
+
+  // Backup round-trip keeps calendarDay valid
+  const imported = importGameBackup(exportGameBackup(s));
+  assert.equal(imported.field.mail.appointments[0].calendarDay, dec31.calendarDay);
+
+  // Legacy appointment without calendarDay + stale must date still formats and rewrites as 12월 31일
+  const legacyState = structuredClone(s);
+  const legacyReply = mailState(legacyState).inbox.find(m => m.id === reply.id);
+  delete legacyReply.appointment.calendarDay;
+  legacyReply.must = ['1월 2일 저녁 종문성에서 만나자는 약속을 수락했다'];
+  const legacyReq = buildMailRequest(legacyState, legacyReply.id);
+  assert.match(legacyReq.context.appointment, /^12월 31일 저녁 · 종문성 \(확정\)$/);
+  assert.ok(legacyReq.context.must.includes('12월 31일 저녁 종문성에서 만나자는 약속을 수락했다'));
+
+  // (b) Manual calendar date jump AFTER sending keeps the confirmed appointment pinned to 12월 31일
+  const s2 = makeState({meeting: '남라온', travelTogether: false});
+  seedAffinity(s2, '남라온', 40);
+  s2.clock = {startDate: '2026-12-12', elapsedMinutes: 17 * 24 * 60}; // 2026-12-29 08:00
+  const dec31b = eligibleAppointmentDays(s2).find(d => d.shortLabel === '12월 31일');
+  const sent2 = composeMail(s2, {
+    to: '남라온',
+    toKind: 'fixed',
+    text: '연말 저녁에 종문성에서 만나서 한 해 이야기를 나누고 싶어.',
+    extras: {appointment: {place: 'bellgate', day: dec31b.day, slot: '저녁'}},
+  }).entry;
+  // Wait for reply first, then jump calendar forward to 12월 31일 18:00
+  s2.clock.elapsedMinutes = sent2.arriveAt + 12 * 60;
+  syncMailState(s2);
+  const reply2 = visibleInbox(s2).find(m => m.replyToOutboxId === sent2.id);
+  openMailEntry(s2, reply2.id, buildFallbackLetter(s2, reply2));
+
+  correctWorldClock(s2, {date: '2026-12-31', time: '18:00'});
+  const scheds2 = mailAppointmentSchedules(s2);
+  assert.equal(scheds2[0].dayLabel, '12월 31일');
+  assert.equal(scheds2[0].dayOffset, 0);
+  assert.equal(scheds2[0].open, true);
+
+  s2.place = 'bellgate';
+  s2.scenePeople = [];
+  syncMailState(s2);
+  assert.equal(mailState(s2).appointments[0].status, 'done');
+  assert.ok(s2.scenePeople.includes('남라온'));
+
+  // (c) Negative calendarDay (world date edited before startDate) stays valid and formats cleanly
+  const s3 = makeState({meeting: '남라온', travelTogether: false});
+  seedAffinity(s3, '남라온', 40);
+  correctWorldClock(s3, {date: '2024-02-28', time: '10:00'});
+  const mar1 = eligibleAppointmentDays(s3).find(d => d.shortLabel === '3월 1일');
+  assert.ok(mar1 && mar1.calendarDay < 0);
+  const sent3 = composeMail(s3, {
+    to: '남라온',
+    toKind: 'fixed',
+    text: '3월 1일 저녁에 종문성에서 잠깐 볼 수 있을까? 기다릴게.',
+    extras: {appointment: {place: 'bellgate', day: mar1.day, slot: '저녁'}},
+  }).entry;
+  s3.clock.elapsedMinutes = sent3.arriveAt + 12 * 60;
+  syncMailState(s3);
+  const reply3 = visibleInbox(s3).find(m => m.replyToOutboxId === sent3.id);
+  openMailEntry(s3, reply3.id, buildFallbackLetter(s3, reply3));
+  assert.equal(mailAppointmentSchedules(s3)[0].dayLabel, '3월 1일');
+  assert.equal(importGameBackup(exportGameBackup(s3)).field.mail.appointments[0].calendarDay, mar1.calendarDay);
+}));

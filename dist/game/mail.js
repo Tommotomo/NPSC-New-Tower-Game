@@ -8,7 +8,7 @@ import {towerNpcs} from './tower-npc-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
 import {partyRoster, travellingParty} from './party.js';
-import {adventureDay, backyardDay, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
+import {adventureDay, backyardDay, calendarDateAt, calendarDateForAdventureDay, calendarDayIndex, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {canaanSecretStage, canaanUnlocked} from './canaan.js';
 import {homeCitySpec, homeDwellingName, isHomeCity} from './home-city.js';
@@ -355,6 +355,7 @@ function validInboxEntry(entry) {
 function validAppointmentEntry(entry) {
   if (!plain(entry) || !nonEmpty(entry.id) || !nonEmpty(entry.with) || !nonEmpty(entry.place)) return false;
   if (!whole(entry.day) || !MAIL_SLOTS.some(s => s.id === entry.slot)) return false;
+  if (entry.calendarDay !== undefined && !Number.isSafeInteger(entry.calendarDay)) return false;
   if (!['proposed', 'confirmed', 'declined', 'done', 'missed'].includes(entry.status)) return false;
   return true;
 }
@@ -820,12 +821,15 @@ export function eligibleAppointmentPlaces(state, recipientName) {
 
 export function eligibleAppointmentDays(state) {
   const baseDay = state?.clock ? adventureDay(state.clock) : 0;
+  const baseCal = state?.clock ? calendarDayIndex(state.clock) : 0;
   const days = [];
   for (let d = MAIL_LIMITS.appointmentMinDays; d <= MAIL_LIMITS.appointmentMaxDays; d++) {
-    const targetElapsed = (state?.clock?.elapsedMinutes ?? 0) + d * DAY_MINUTES;
-    const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: targetElapsed}});
+    const wt = state?.clock
+      ? calendarDateAt(state.clock, baseCal + d)
+      : worldTime({...state, clock: {...state.clock, elapsedMinutes: d * DAY_MINUTES}});
     days.push({
       day: baseDay + d,
+      calendarDay: baseCal + d,
       offset: d,
       label: `${wt.month}월 ${wt.dayOfMonth}일 (${d === 2 ? '이틀 뒤' : `${d}일 뒤`})`,
       shortLabel: `${wt.month}월 ${wt.dayOfMonth}일`,
@@ -914,7 +918,8 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
       if (!MAIL_SLOTS.some(s => s.id === slot)) throw new Error('약속 시간대를 확인해 줘.');
       const hasExisting = mail.appointments.some(a => a.with === to && (a.status === 'proposed' || a.status === 'confirmed'));
       if (hasExisting) throw new Error(`${to}과는 이미 잡힌 약속이 있어.`);
-      cleanExtras.appointment = {place, day, slot};
+      const calendarDay = calendarDayIndex(state.clock) + (day - curDay);
+      cleanExtras.appointment = {place, day, calendarDay, slot};
     }
     if (extras.apology) cleanExtras.apology = true;
   }
@@ -1052,10 +1057,23 @@ function decideAppointmentAcceptance(state, to, appt, aff) {
   return score >= 60;
 }
 
-function formatDayLabel(state, dayIndex) {
-  const elapsed = Math.max(0, dayIndex * DAY_MINUTES);
-  const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: elapsed}});
-  return `${wt.month}월 ${wt.dayOfMonth}일`;
+export function appointmentCalendarDay(clock, appt) {
+  if (!clock || !appt) return 0;
+  if (Number.isSafeInteger(appt.calendarDay)) return appt.calendarDay;
+  const day = Number.isFinite(appt.day) ? appt.day : adventureDay(clock);
+  return calendarDayIndex(clock) + (day - adventureDay(clock));
+}
+
+export function formatDayLabel(state, dayIndex) {
+  if (!state?.clock || !Number.isFinite(dayIndex)) return '';
+  const d = calendarDateForAdventureDay(state.clock, dayIndex);
+  return `${d.month}월 ${d.dayOfMonth}일`;
+}
+
+export function formatAppointmentDay(state, appt) {
+  if (!state?.clock || !appt) return '';
+  const d = calendarDateAt(state.clock, appointmentCalendarDay(state.clock, appt));
+  return `${d.month}월 ${d.dayOfMonth}일`;
 }
 
 function processOutboxDeliveries(state, now, itemResolver) {
@@ -1123,13 +1141,16 @@ function processOutboxDeliveries(state, now, itemResolver) {
     let replyAppt = null;
     if (isFixed && out.extras?.appointment) {
       const accepted = decideAppointmentAcceptance(state, out.to, out.extras.appointment, aff);
-      const dayText = formatDayLabel(state, out.extras.appointment.day);
+      const dayText = formatAppointmentDay(state, out.extras.appointment);
       const placeName = placeById[out.extras.appointment.place]?.name || out.extras.appointment.place;
       if (accepted) {
         let finalDay = out.extras.appointment.day;
+        let finalCalDay = appointmentCalendarDay(state.clock, out.extras.appointment);
         if (busyUntil > out.arriveAt && adventureDay(state.clock, busyUntil) >= finalDay) {
-          finalDay = Math.min(adventureDay(state.clock) + 14, adventureDay(state.clock, busyUntil) + 1);
-          must.push(`독립 활동 때문에 약속을 ${formatDayLabel(state, finalDay)} ${out.extras.appointment.slot} · ${placeName}으로 미루어 수락했다`);
+          const pushedDay = Math.min(adventureDay(state.clock) + 14, adventureDay(state.clock, busyUntil) + 1);
+          finalCalDay += pushedDay - finalDay;
+          finalDay = pushedDay;
+          must.push(`독립 활동 때문에 약속을 ${formatAppointmentDay(state, {day: finalDay, calendarDay: finalCalDay})} ${out.extras.appointment.slot} · ${placeName}으로 미루어 수락했다`);
         } else {
           must.push(`${dayText} ${out.extras.appointment.slot} ${placeName}에서 만나자는 약속을 수락했다`);
         }
@@ -1138,6 +1159,7 @@ function processOutboxDeliveries(state, now, itemResolver) {
           with: out.to,
           place: out.extras.appointment.place,
           day: finalDay,
+          calendarDay: finalCalDay,
           slot: out.extras.appointment.slot,
           status: 'confirmed',
         };
@@ -1746,11 +1768,13 @@ function processGreetingLetters(state, now, today) {
         : (placeId === 'canaan_board' ? 'snowcrest' : placeId);
       if (Object.hasOwn(placeById, apptPlace)) {
         const slot = MAIL_SLOTS[chosen.tie % MAIL_SLOTS.length].id;
+        const offset = 3 + (chosen.tie % 4);
         proposedAppt = {
           id: `appt-${hash32(`${state.id}|prop|${today}|${chosen.name}`).toString(16)}`,
           with: chosen.name,
           place: apptPlace,
-          day: today + 3 + (chosen.tie % 4),
+          day: today + offset,
+          calendarDay: calendarDayIndex(state.clock) + offset,
           slot,
           status: 'proposed',
         };
@@ -1763,7 +1787,7 @@ function processGreetingLetters(state, now, today) {
     const must = [topic.prompt];
     if (enclosed) must.push('작은 지역 특산품을 함께 넣었다');
     if (proposedAppt) {
-      must.push(`${formatDayLabel(state, proposedAppt.day)} ${proposedAppt.slot}에 ${placeById[proposedAppt.place]?.name || proposedAppt.place}에서 만나자고 청했다`);
+      must.push(`${formatAppointmentDay(state, proposedAppt)} ${proposedAppt.slot}에 ${placeById[proposedAppt.place]?.name || proposedAppt.place}에서 만나자고 청했다`);
     }
     pushInboxOnce(state, {
       id,
@@ -1788,13 +1812,15 @@ function processGreetingLetters(state, now, today) {
 function processAppointments(state, now, today) {
   const mail = mailState(state);
   const wt = worldTime(state);
+  const todayCal = calendarDayIndex(state.clock);
   for (const appt of mail.appointments) {
     if (appt.status !== 'confirmed') continue;
     const slotInfo = MAIL_SLOTS.find(s => s.id === appt.slot) || MAIL_SLOTS[1];
+    const apptCal = appointmentCalendarDay(state.clock, appt);
     // 약속 날 + 시간대에 약속 장소에 도착했으면 인물이 반드시 나와 만남이 성사된다.
-    if (today === appt.day && state.place === appt.place && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour) {
+    if (todayCal === apptCal && state.place === appt.place && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour) {
       appt.status = 'done';
-      appt.note = `${formatDayLabel(state, appt.day)} ${appt.slot} 약속한 자리에서 만났다 (호감 +2).`;
+      appt.note = `${formatAppointmentDay(state, appt)} ${appt.slot} 약속한 자리에서 만났다 (호감 +2).`;
       if (!state.scenePeople.includes(appt.with) && !state.partyMembers.includes(appt.with)) {
         state.scenePeople.push(appt.with);
       }
@@ -1808,7 +1834,7 @@ function processAppointments(state, now, today) {
       continue;
     }
     // 약속 시간대가 지나면 벌칙 없이 「기다리다 간다」 쪽지만 남는다.
-    if (today > appt.day || (today === appt.day && wt.hour >= slotInfo.endHour)) {
+    if (todayCal > apptCal || (todayCal === apptCal && wt.hour >= slotInfo.endHour)) {
       appt.status = 'missed';
       appt.note = '거점에 「기다리다 간다」는 쪽지가 남아 있다. (벌칙 없음)';
       addMailLog(
@@ -2015,6 +2041,7 @@ export function openMailEntry(state, mailId, bodyObj, {isRewrite = false} = {}) 
           with: entry.appointment.with || entry.from,
           place: entry.appointment.place,
           day: entry.appointment.day,
+          ...(Number.isSafeInteger(entry.appointment.calendarDay) ? {calendarDay: entry.appointment.calendarDay} : {}),
           slot: entry.appointment.slot,
           status: entry.appointment.status,
           mailId: entry.id,
@@ -2101,7 +2128,7 @@ export function mailSceneSummary(state) {
   }
   const activeAppt = mail.appointments.find(a => a.status === 'confirmed' && present.has(a.with));
   const apptLine = activeAppt
-    ? `진행 중 약속: ${activeAppt.with} · ${formatDayLabel(state, activeAppt.day)} ${activeAppt.slot} · ${placeById[activeAppt.place]?.name || activeAppt.place}`
+    ? `진행 중 약속: ${activeAppt.with} · ${formatAppointmentDay(state, activeAppt)} ${activeAppt.slot} · ${placeById[activeAppt.place]?.name || activeAppt.place}`
     : '';
   if (!gists.length && !apptLine && !randomLine) return null;
   return [...gists, ...(apptLine ? [apptLine] : []), ...(randomLine ? [randomLine] : [])].join(' / ');
@@ -2120,14 +2147,16 @@ export function towerNpcReunionMailGreeting(state, npcName) {
 export function mailAppointmentSchedules(state) {
   const mail = state?.field?.mail;
   if (!mail || !state.clock) return [];
-  const today = adventureDay(state.clock);
+  const todayCal = calendarDayIndex(state.clock);
   const wt = worldTime(state);
   return mail.appointments
     .filter(a => a.status === 'confirmed')
     .map(a => {
       const slotInfo = MAIL_SLOTS.find(s => s.id === a.slot) || MAIL_SLOTS[1];
-      const dayLabel = formatDayLabel(state, a.day);
-      const isToday = a.day === today;
+      const apptCal = appointmentCalendarDay(state.clock, a);
+      const dayOffset = apptCal - todayCal;
+      const dayLabel = formatAppointmentDay(state, a);
+      const isToday = dayOffset === 0;
       const open = isToday && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour;
       return {
         id: a.id,
@@ -2135,18 +2164,21 @@ export function mailAppointmentSchedules(state) {
         place: a.place,
         placeName: placeById[a.place]?.name || a.place,
         day: a.day,
+        calendarDay: apptCal,
         dayLabel,
         slot: a.slot,
         hours: `${dayLabel} ${a.slot} (${slotInfo.hours})`,
-        dayOffset: a.day - today, startHour: slotInfo.startHour, endHour: slotInfo.endHour,
+        dayOffset, startHour: slotInfo.startHour, endHour: slotInfo.endHour,
         open,
-        dDay: a.day === today ? '오늘' : a.day === today + 1 ? '내일' : `${a.day - today}일 뒤`,
+        dDay: dayOffset <= 0 ? '오늘' : dayOffset === 1 ? '내일' : `${dayOffset}일 뒤`,
       };
     })
     .concat(randomMailSchedules(state).map(s => {
       const slotInfo = MAIL_SLOTS.find(x => x.id === s.slot) || MAIL_SLOTS[1];
-      const dayLabel = formatDayLabel(state, s.day);
-      const open = s.day === today && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour;
+      const schedCal = appointmentCalendarDay(state.clock, s);
+      const dayOffset = schedCal - todayCal;
+      const dayLabel = formatAppointmentDay(state, s);
+      const open = dayOffset === 0 && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour;
       return {
         id: s.id,
         kind: 'random',
@@ -2154,12 +2186,13 @@ export function mailAppointmentSchedules(state) {
         place: s.place,
         placeName: placeById[s.place]?.name || s.place,
         day: s.day,
+        calendarDay: schedCal,
         dayLabel,
         slot: s.slot,
         hours: `${dayLabel} ${s.slot} (${slotInfo.hours})`,
-        dayOffset: s.day - today, startHour: slotInfo.startHour, endHour: slotInfo.endHour,
+        dayOffset, startHour: slotInfo.startHour, endHour: slotInfo.endHour,
         open,
-        dDay: s.day === today ? '오늘' : s.day === today + 1 ? '내일' : `${s.day - today}일 뒤`,
+        dDay: dayOffset <= 0 ? '오늘' : dayOffset === 1 ? '내일' : `${dayOffset}일 뒤`,
       };
     }));
 }
@@ -2184,6 +2217,11 @@ export function searchMailForJournal(state, query = '') {
   if (!mail) return [];
   const needle = String(query || '').normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/gu, '');
   const results = [];
+  const formatElapsedDate = elapsed => {
+    if (!state?.clock || !Number.isFinite(elapsed)) return '';
+    const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: elapsed}});
+    return `${wt.month}월 ${wt.dayOfMonth}일`;
+  };
   for (const m of mail.inbox) {
     if (m.openedAt === null) continue;
     const body = mail.bodies[m.id];
@@ -2195,7 +2233,7 @@ export function searchMailForJournal(state, query = '') {
       direction: '받은 편지',
       person: m.from,
       placeName: m.fromPlace,
-      dateLabel: formatDayLabel(state, adventureDay(state.clock, m.arriveAt)),
+      dateLabel: formatElapsedDate(m.arriveAt),
       gist: body.gist,
       fullText: [body.greeting, ...body.paragraphs, body.closing, body.signature, body.postscript ? `추신. ${body.postscript}` : ''].filter(Boolean).join('\n\n'),
     });
@@ -2209,7 +2247,7 @@ export function searchMailForJournal(state, query = '') {
       direction: '보낸 편지',
       person: o.to,
       placeName: placeById[o.fromPlace]?.name || o.fromPlace,
-      dateLabel: o.sentAt !== null ? formatDayLabel(state, adventureDay(state.clock, o.sentAt)) : '보관 중',
+      dateLabel: o.sentAt !== null ? formatElapsedDate(o.sentAt) : '보관 중',
       gist: o.text.slice(0, 60),
       fullText: o.text,
     });

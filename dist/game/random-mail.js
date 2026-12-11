@@ -16,7 +16,7 @@ import {placeById} from './data.js';
 import {TOWER_FLOORS, TOWER_ZONES} from './tower-db-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {catById} from './cat-data.js';
-import {adventureDay, worldTime, worldWeather} from './world-clock.js';
+import {adventureDay, calendarDayIndex, worldTime, worldWeather} from './world-clock.js';
 import {homeCitySpec, homeDwellingName} from './home-city.js';
 
 const DAY = 24 * 60;
@@ -312,7 +312,8 @@ function cleanup(state, mail, now, today) {
   });
   for (const id of removed) delete mail.bodies[id];
   r.coupons = r.coupons.filter(c => !(c.used || c.until < now) || (now - (c.usedAt ?? c.until)) < 3 * DAY);
-  r.schedules = r.schedules.filter(s => s.day >= today - 1);
+  const todayCal = calendarDayIndex(state.clock);
+  r.schedules = r.schedules.filter(s => Number.isSafeInteger(s.calendarDay) ? s.calendarDay >= todayCal - 1 : s.day >= today - 1);
   r.marks = r.marks.filter(mk => mk.place !== state.place).slice(0, MAX_MARKS);
 }
 
@@ -381,8 +382,9 @@ export function reactToRandomMail(state, mailId, reaction) {
       const s = template.schedule;
       const [lo, hi] = s.inDays;
       const day = today + lo + Math.floor(rng() * (hi - lo + 1));
+      const calendarDay = calendarDayIndex(state.clock) + (day - today);
       r.schedules = r.schedules.filter(x => x.id !== entry.id);
-      r.schedules.push({id: entry.id, label: s.label, place: s.place, day, slot: '낮'});
+      r.schedules.push({id: entry.id, label: s.label, place: s.place, day, calendarDay, slot: '낮'});
       result.message = `「알아둔 일정」에 적었다 · ${s.label} (${day - today}일 뒤 낮, ${placeById[s.place]?.name || s.place}).`;
     } else if (reaction === 'mapMark') {
       const mk = template.mapMark;
@@ -463,7 +465,8 @@ export function randomMailSchedules(state) {
   const r = state?.field?.mail?.random;
   if (!r || !state.clock) return [];
   const today = adventureDay(state.clock);
-  return r.schedules.filter(s => s.day >= today);
+  const todayCal = calendarDayIndex(state.clock);
+  return r.schedules.filter(s => Number.isSafeInteger(s.calendarDay) ? s.calendarDay >= todayCal : s.day >= today);
 }
 
 export function randomMailMapMarks(state) {
@@ -473,9 +476,12 @@ export function randomMailMapMarks(state) {
 }
 
 export function randomMailSceneLine(state) {
-  const today = state?.clock ? adventureDay(state.clock) : null;
-  if (today === null) return null;
-  const here = randomMailSchedules(state).find(s => s.day === today && s.place === state.place);
+  if (!state?.clock) return null;
+  const today = adventureDay(state.clock);
+  const todayCal = calendarDayIndex(state.clock);
+  const here = randomMailSchedules(state).find(s =>
+    (Number.isSafeInteger(s.calendarDay) ? s.calendarDay === todayCal : s.day === today) && s.place === state.place
+  );
   return here ? `오늘 이곳: ${here.label}(편지로 알게 된 일. 열리는지는 장면이 정한다)` : null;
 }
 

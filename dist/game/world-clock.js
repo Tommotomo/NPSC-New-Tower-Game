@@ -59,6 +59,16 @@ function dateAt(clock) {
   return new Date(Date.parse(clock.startDate+'T00:00:00Z') + calendarDayIndex(clock) * DAY_MS);
 }
 
+export function calendarDateAt(clock,calDayIndex) {
+  const date=new Date(Date.parse(clock.startDate+'T00:00:00Z') + calDayIndex * DAY_MS);
+  return {calendarDay:calDayIndex,year:date.getUTCFullYear(),month:date.getUTCMonth()+1,
+    dayOfMonth:date.getUTCDate(),weekday:WEEKDAYS[date.getUTCDay()]};
+}
+
+export function calendarDateForAdventureDay(clock,dayIndex) {
+  return calendarDateAt(clock,calendarDayIndex(clock)+(dayIndex-adventureDay(clock)));
+}
+
 export function sameClockBasis(left,right) {
   if (!left || !right || left.startDate!==right.startDate || left.calendarOffsetMinutes!==right.calendarOffsetMinutes) return false;
   if ((left.backyardOffsetMinutes ?? 0)!==(right.backyardOffsetMinutes ?? 0) ||

@@ -6,14 +6,16 @@ import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
 import {placeById} from '../game/data.js';
 import {fieldView} from '../game/field-kit.js';
-import {adventureDay, worldTime} from '../game/world-clock.js';
+import {adventureDay, calendarDayIndex, worldTime} from '../game/world-clock.js';
 import {combatEngaged} from '../game/combat-rules.js';
 import {
+  appointmentCalendarDay,
   canUseExpress,
   computeDelivery,
   eligibleAppointmentDays,
   eligibleAppointmentPlaces,
   eligibleMailRecipients,
+  formatAppointmentDay,
   isGiftableMailItem,
   mailState,
   postalContext,
@@ -55,11 +57,6 @@ function formatDateTime(state, elapsed) {
   if (!state?.clock || !Number.isFinite(elapsed)) return '';
   const wt = worldTime({...state, clock: {...state.clock, elapsedMinutes: elapsed}});
   return `${wt.month}월 ${wt.dayOfMonth}일 ${wt.time}`;
-}
-
-function formatDayIndex(state, dayIndex) {
-  if (!state?.clock || !Number.isFinite(dayIndex)) return '';
-  return formatShortDate(state, dayIndex * 24 * 60);
 }
 
 function senderAvatar(name, kind, cls = 'cb-mail-avatar', state = null, size = 's') {
@@ -438,7 +435,7 @@ function randomReactionFacts(state, mail, m) {
       : `${placeName} 가게에서 물건을 사면 한 번 ${formatCompactMoney(c.off)} 할인 · ${Math.max(1, Math.ceil((c.until - now) / 1440))}일 남음`;
   } else if (m.reaction === 'schedule') {
     const sc = (mail.random?.schedules || []).find(x => x.id === m.id);
-    detail = sc ? `「알아둔 일정」에 올라 있다 · ${formatDayIndex(state, sc.day)} 낮 · ${placeById[sc.place]?.name || sc.place}` : '적어 둔 날이 지났다.';
+    detail = sc ? `「알아둔 일정」에 올라 있다 · ${formatAppointmentDay(state, sc)} 낮 · ${placeById[sc.place]?.name || sc.place}` : '적어 둔 날이 지났다.';
   } else if (m.reaction === 'mapMark') {
     const mk = (mail.random?.marks || []).find(x => x.id === m.id);
     detail = mk ? `지도에 물음표가 있다 · ${placeById[mk.place]?.name || mk.place}. 가 보면 지워진다.` : '지도 표시는 지워졌다.';
@@ -493,7 +490,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
     const ap = mail.appointments.find(a => a.id === m.appointment.id) || m.appointment;
     const isProp = ap.status === 'proposed';
     const placeName = placeById[ap.place]?.name || ap.place;
-    const dayStr = formatDayIndex(state, ap.day);
+    const dayStr = formatAppointmentDay(state, ap);
     const apptBlocked = Boolean(state.pendingReply);
     facts.push(`<div class="cb-mail-fact-row">
       <div class="cb-mail-fact-main">
@@ -623,7 +620,7 @@ function renderOutboxLetter(state, mail, ctx, o) {
           : `${o.express ? '원새벽 특급 · ' : ''}${formatShortDate(state, o.arriveAt)} 도착${o.status === 'replied' ? ' · 답장 도착함' : ''}`)
       )}</small></div></div></div>
       ${o.extras?.item ? `<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>동봉 물건</b><small>${h(o.extras.item.name)} · 도착 시 선물 규칙 정산</small></div></div></div>` : ''}
-      ${o.extras?.appointment ? `<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>약속 제안</b><small>${h(formatDayIndex(state, o.extras.appointment.day))} ${h(o.extras.appointment.slot)} · ${h(placeById[o.extras.appointment.place]?.name || o.extras.appointment.place)}</small></div></div></div>` : ''}
+      ${o.extras?.appointment ? `<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>약속 제안</b><small>${h(formatAppointmentDay(state, o.extras.appointment))} ${h(o.extras.appointment.slot)} · ${h(placeById[o.extras.appointment.place]?.name || o.extras.appointment.place)}</small></div></div></div>` : ''}
       ${o.extras?.apology ? '<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>사과를 담음</b><small>답장이 오면 기존 사과 규칙으로 갈등 회복</small></div></div></div>' : ''}
     </aside>
 
@@ -809,6 +806,7 @@ function renderRightColumn(state, mail, ctx) {
   const waitingGuild = waitingAtGuildCount(state);
   const exp = canUseExpress(state);
   const today = state?.clock ? adventureDay(state.clock) : 0;
+  const todayCal = state?.clock ? calendarDayIndex(state.clock) : 0;
   const apptBlocked = Boolean(state.pendingReply);
   const coupons = activeMailCoupons(state);
 
@@ -829,7 +827,7 @@ function renderRightColumn(state, mail, ctx) {
 
     <div class="cb-appt-list">
       ${active.length ? active.map(a => {
-        const dDiff = a.day - today;
+        const dDiff = state?.clock ? (appointmentCalendarDay(state.clock, a) - todayCal) : (a.day - today);
         const dLabel = dDiff <= 0 ? '오늘' : dDiff === 1 ? '내일' : `${dDiff}일 뒤`;
         const placeName = placeById[a.place]?.name || a.place;
         return `<article class="cb-appt${a.status === 'proposed' ? ' is-pending' : ''}">
@@ -842,7 +840,7 @@ function renderRightColumn(state, mail, ctx) {
           </div>
           <div class="cb-appt-when">
             <i class="cb-dia${a.status === 'confirmed' ? ' is-on' : ''}"></i>
-            <span>${h(formatDayIndex(state, a.day))} ${h(a.slot)} · ${h(placeName)}</span>
+            <span>${h(formatAppointmentDay(state, a))} ${h(a.slot)} · ${h(placeName)}</span>
             <small>${h(dLabel)}</small>
           </div>
           <p class="cb-appt-note">${h(a.note || '')}</p>
@@ -860,7 +858,7 @@ function renderRightColumn(state, mail, ctx) {
     ${past.length ? `<details class="cb-appt-past" data-notebook-detail="mail-past-appts">
       <summary>지난 약속 <b>${past.length}</b> ${ARROW}</summary>
       <div>${past.map(a => `<div class="cb-appt-past-row">
-        <div><b>${h(a.with)}</b> · ${h(formatDayIndex(state, a.day))} ${h(a.slot)} · ${h(placeById[a.place]?.name || a.place)}</div>
+        <div><b>${h(a.with)}</b> · ${h(formatAppointmentDay(state, a))} ${h(a.slot)} · ${h(placeById[a.place]?.name || a.place)}</div>
         <small>${h(a.note || '')}</small>
       </div>`).join('')}</div>
     </details>` : ''}

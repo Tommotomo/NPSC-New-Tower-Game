@@ -21,7 +21,7 @@ import {
   mailTierRules,
   towerNpcMailProfile,
 } from './mail-data.js';
-import {adoptedPetsFor, MAIL_TOPIC_LABELS, mailState, pickProactiveTopic} from './mail.js';
+import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, mailState, pickProactiveTopic} from './mail.js';
 import {characterSpeechSamples} from './cast-library.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
@@ -504,7 +504,17 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     : [];
 
   const pastLines = targetName ? senderPastLines(state, targetName) : [];
-  const must = Array.isArray(entry.must) ? entry.must : [];
+  const apptDate = entry.fromKind !== 'special' && entry.appointment ? formatAppointmentDay(state, entry.appointment) : '';
+  const must = (Array.isArray(entry.must) ? entry.must : []).map(line => {
+    if (!apptDate || typeof line !== 'string') return line;
+    if (/^\d{1,2}월\s*\d{1,2}일(?=\s+(?:아침|낮|저녁)(?:\s|에).*(?:약속을 수락했다|만나자고 청했다))/u.test(line)) {
+      return line.replace(/^\d{1,2}월\s*\d{1,2}일/u, apptDate);
+    }
+    if (/^독립 활동 때문에 약속을\s+\d{1,2}월\s*\d{1,2}일(?=\s+(?:아침|낮|저녁))/u.test(line)) {
+      return line.replace(/^(독립 활동 때문에 약속을\s+)\d{1,2}월\s*\d{1,2}일/u, `$1${apptDate}`);
+    }
+    return line;
+  });
 
   // 플레이어가 짧은 안부만 보낸 답장일 때는 NPC가 먼저 능동적인 화제·질문을 하나 덧붙이도록 유도한다.
   let replyHook = null;
@@ -541,7 +551,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     must,
     enclosed: entry.fromKind === 'special' ? null : (entry.enclosed ? entry.enclosed.reason || entry.enclosed.id : null),
     appointment: entry.fromKind === 'special' ? null : (entry.appointment
-      ? `${dateLineFor(state, entry.appointment.day * 24 * 60)} ${entry.appointment.slot} · ${placeById[entry.appointment.place]?.name || entry.appointment.place} (${entry.appointment.status === 'confirmed' ? '확정' : '제안'})`
+      ? `${apptDate} ${entry.appointment.slot} · ${placeById[entry.appointment.place]?.name || entry.appointment.place} (${entry.appointment.status === 'confirmed' ? '확정' : '제안'})`
       : null),
     ...(secretRule ? {secretRule} : {}),
   };
