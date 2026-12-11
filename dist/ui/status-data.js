@@ -35,13 +35,14 @@ function currentMission(state, here, floor) {
     status:state.completed ? 'completed' : 'active', statusLabel:state.completed ? '완료' : '진행 중'};
 }
 
-function notebookLog(state) {
+function notebookLog(state, {peopleOnly=false}={}) {
   const pendingTurn = state.pendingReply && !state.pendingReply.scene ? state.pendingReply.turn : null;
   const names = {gm:'진행자', roll:'주사위 판정', system:'등반 기록'};
   const entries = [];
   for (let i=state.log.length-1; i>=0; i--) {
     const line = state.log[i];
     if (line.turn === pendingTurn) continue;
+    if (peopleOnly && line.role!=='companion' && !line.partyAction && !line.cityEvent) continue;
     // Fixed movement/inspection input is an internal model prompt. The game
     // shows the resulting scene or event, and only displays actual free input.
     if (line.role === 'player' && line.sceneAction && !['act','discover'].includes(line.sceneAction)) continue;
@@ -78,6 +79,10 @@ function hasMatchingName(set, target) {
   return false;
 }
 
+// Narration parsing depends only on these names and the current place. Keep
+// parsed immutable log lines across shallow-cloned game states, but reparse
+// edits, renamed players, changed rosters and travel immediately.
+const presenceLines=new WeakMap();
 function currentStayNarratedState(state) {
   if (!Array.isArray(state?.log) || !state.log.length) return {present: [], departed: []};
   const pendingTurn = state.pendingReply && !state.pendingReply.scene ? state.pendingReply.turn : null;
@@ -90,6 +95,8 @@ function currentStayNarratedState(state) {
     if (entry.role === 'player' && (entry.localDeparture || ['move', 'start-campaign'].includes(entry.sceneAction))) break;
   }
   if (stayStart >= state.log.length) return {present: [], departed: []};
+  const roster=partyRoster(state);
+  const context=JSON.stringify([state.place,state.player?.name || '',roster.known,roster.present]);
   const skippedTurns = new Set();
   for (let i = stayStart; i < state.log.length; i++) {
     const entry = state.log[i];
@@ -116,7 +123,12 @@ function currentStayNarratedState(state) {
       }
     }
     if (entry.role === 'gm' && entry.text && !skippedTurns.has(entry.turn)) {
-      const {present, departed} = scanScenePresence(state, entry.text);
+      let parsed=presenceLines.get(entry);
+      if (!parsed || parsed.text!==entry.text || parsed.context!==context) {
+        parsed={text:entry.text,context,result:scanScenePresence(state,entry.text)};
+        presenceLines.set(entry,parsed);
+      }
+      const {present, departed} = parsed.result;
       for (const name of departed) {
         removeMatchingNames(presentInStay, name);
         departedInStay.add(name);
@@ -130,7 +142,7 @@ function currentStayNarratedState(state) {
   return {present: [...presentInStay], departed: [...departedInStay]};
 }
 
-function peopleRecord(state,field,log) {
+function peopleRecord(state,field,log,{nearbyOnly=false}={}) {
   const roster = partyRoster(state);
   const offstage = new Set(departurePeople(state));
   const affinities = characterAffinities(state);
@@ -147,11 +159,11 @@ function peopleRecord(state,field,log) {
   }
   const activeCandidates = [...new Set([state.encounter, ...roster.present, ...narratedHere, ...offstage, ...(field.atShop && state.place === 'prep' ? [field.merchant] : [])].filter(Boolean))];
   const allCandidates = [...new Set([...activeCandidates, ...roster.known, ...stayState.departed])];
+  const resolvedSpeakers=new Map();
   for (const entry of log) {
     const {turn,place,label,text,person,rpChange,cityPeople=[]} = entry;
-    const speaker = entry.role === 'companion' && label
-      ? resolveSpeakerAlias(label,activeCandidates) || resolveSpeakerAlias(label,allCandidates) || label
-      : null;
+    if (entry.role==='companion' && label && !resolvedSpeakers.has(label)) resolvedSpeakers.set(label,resolveSpeakerAlias(label,activeCandidates) || resolveSpeakerAlias(label,allCandidates) || label);
+    const speaker = entry.role==='companion' && label ? resolvedSpeakers.get(label) : null;
     if (entry.partyAction) recordedNpcs.add(person);
     for (const name of cityPeople) recordedNpcs.add(name);
     if (entry.partyAction==='meet') introductions.set(person,entry.partySource);
@@ -205,6 +217,7 @@ function peopleRecord(state,field,log) {
   }
   // 「만난 사람」에는 고정 인물·탑 안 특별 인물·직접 들인 인물·일행만 남긴다(서술 속 엑스트라 제외).
   const allowed = rosterPersonCheck(state);
+  if (nearbyOnly) return {nearby:[...nearby.values()].filter(person=>allowed(person.name)),party:roster.travellers,helpers:roster.helpers.filter(name=>!offstage.has(name))};
   const shownAffinities = new Map([...affinities].filter(([name]) => allowed(name)));
   return {
     affinities:shownAffinities, nearby:[...nearby.values()].filter(person => allowed(person.name)), party:roster.travellers, helpers:roster.helpers.filter(name=>!offstage.has(name)),
@@ -297,4 +310,11 @@ export function hudStatusData(state) {
       place:{environment:floorSceneContext(state).situation},
       effects:fieldEffects(state),affinityPerks:fieldPerksView(state)};
   });
+}
+
+// Presence cards need current people, not visits, transactions, quests or inventories.
+export function presenceStatusData(state) {
+  return derivedView(state,'presence-status',()=>peopleRecord(state,
+    state.place==='prep' ? fieldView(state) : {atShop:false},
+    notebookLog(state,{peopleOnly:true}),{nearbyOnly:true}));
 }

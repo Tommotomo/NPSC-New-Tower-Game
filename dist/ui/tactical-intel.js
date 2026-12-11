@@ -8,7 +8,7 @@ import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl} from '../game/portrait
 import {npcPortraitLevel,partyAdmission,withTravelPartners} from '../game/party.js';
 import {companionHealth} from '../game/party-health.js';
 import {npcProgress} from '../game/npc-progression.js';
-import {statusData} from './status-data.js';
+import {presenceStatusData} from './status-data.js';
 import {affinityReading} from './affinity.js';
 import {castCurrentJobLabel, castPerson} from '../game/cast-library.js';
 import {actionButton, escapeHTML as h, themeLabel} from './shared.js';
@@ -638,8 +638,8 @@ export function bindPresencePopover(doc = globalThis.document) {
 }
 
 export function renderPresenceIntelPanel(state) {
-  const model = statusData(state);
-  const kit = fieldView(state);
+  const model = presenceStatusData(state);
+  const kit = {get bag(){return fieldView(state).bag;},get revision(){return state.field.revision;}};
   const nearby = model.nearby
     .filter(isPresenceCharacter)
     .sort((left,right) => presenceOrder[left.kind] - presenceOrder[right.kind]);
@@ -673,7 +673,7 @@ export function renderPresenceIntelPanel(state) {
   // 얼굴 한 줄에서는 카드가 보이지 않으므로 한 명뿐이어도 팝업으로 행동을 연다.
   const localPopHTML = renewal && locals.length ? presenceLocalPopover(state,model,kit,locals) : '';
 
-  const clues = collectFieldClues(state);
+  const clues = renewal ? [] : collectFieldClues(state);
   const unlockedCount = clues.filter(c => c.unlocked).length;
   // 리뉴얼에서는 주변의 단서를 일지 창의 갈피로 옮겼다(오른쪽 칸에는 두지 않는다).
   const cluesHTML = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? '' : `

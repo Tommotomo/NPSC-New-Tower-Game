@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,createTrainingGame} from '../dist/game/engine.js';
 import {fieldView,fieldQuestView,fieldBagCount,fieldTradeView,performFieldAction} from '../dist/game/field-kit.js';
-import {hudStatusData,statusData} from '../dist/ui/status-data.js';
+import {hudStatusData,statusData,presenceStatusData} from '../dist/ui/status-data.js';
 import {withDerivedCache} from '../dist/game/derived-cache.js';
 
 const quote=row=>Object.fromEntries(['id','name','owned','price','sellableQuantity','blocked','dynamic','sellBonus','sellBonusRate','sellBonusBy'].map(k=>[k,row[k]]));
@@ -17,6 +17,8 @@ test('small HUD selectors agree with notebook, quests and bag after state change
         assert.deepEqual(hud.career,model.career);assert.deepEqual(hud.effects,model.effects);
         assert.deepEqual(hud.affinityPerks,model.affinityPerks);assert.equal(hud.currency.amount,model.currency.amount);
         assert.equal(hud.place.environment,model.place.environment);
+        const presence=presenceStatusData(state);
+        for(const key of ['nearby','party','helpers'])assert.deepEqual(presence[key],model[key]);
       });
     }
   }
