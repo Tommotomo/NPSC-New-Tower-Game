@@ -1,3 +1,4 @@
+import {backyardWindowView} from '../dist/ui/yard.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {act, createGame, moveTo, restoreRecord} from '../dist/game/engine.js';
@@ -455,7 +456,7 @@ test('masterwork gear baseStats, stat training manuals, max HP/MP elixirs, tacti
   assert.ok(shopHtml.includes('성운석 길드 명검'));
   const craftHtml = fieldKitPanel(reloaded, 'craft');
   assert.ok(craftHtml.includes('길드 보급함 확장'));
-  assert.ok(craftHtml.includes('전용 작업대 −20%'));
+  assert.match(backyardWindowView(reloaded,{tab:'lab',laboratory:{bench:'equipment',mode:'enhance'}}), /전용 작업대 · .*20% 할인 적용/);
   for (const html of [shopHtml, craftHtml, renderStatusNotebook(reloaded, 'gear')]) {
     for (const match of html.matchAll(/<img\b[^>]*>/g)) {
       const tag = match[0];

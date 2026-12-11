@@ -12,6 +12,7 @@ import {TOWER_FLOORS,TOWER_LOOT,TOWER_ZONES} from './tower-db-data.js';
 import {YARD_ZONE_CROPS} from './yard-data.js';
 import {cropByZone} from './special-room-data.js';
 import {backyardMinutes} from './world-clock.js';
+import {wearSlot} from './equipment.js';
 
 const HOUR = 60;
 const zoneById = new Map(TOWER_ZONES.map(zone=>[zone.id,zone]));
@@ -344,9 +345,34 @@ export const LAB_CRAFT_RECIPES = Object.freeze(LAB_PROJECTS.map(project=>Object.
 
 export const LAB_KIND_LABEL = Object.freeze({tool:'도구',supply:'소지품',weapon:'무기',gear:'방어구',artifact:'아티팩트',dish:'조리'});
 
+export const LAB_WORKBENCHES = Object.freeze([
+  Object.freeze({id:'medicine',name:'약품 작업대',label:'약품',description:'회복약 · 마력약 · 연고 · 탕약'}),
+  Object.freeze({id:'equipment',name:'장비 작업대',label:'장비',description:'무기 · 방어구 · 장신구'}),
+  Object.freeze({id:'other',name:'기타 작업대',label:'기타',description:'도구 · 원정 보급 · 세공 재료'}),
+]);
+// 기존 물품의 분류/ID는 저장 기록과 가격에도 쓰인다. 작업대 배치만 별도로 정한다.
+const medicineItems = new Set([
+  'item.craft.strong-hp','item.craft.strong-mp','item.craft.wind-herb-balm','item.craft.emergency-kit',
+  ...['mist-salve','cress-tea','salt-tonic','ivory-decoction','keel-elixir',
+    'crescent-incense','twoseason-remedy','firstrain-vial'].map(key=>'item.lab.'+key),
+]);
+export function labWorkbenchForItem(item) {
+  const slot=item?.wearSlot || wearSlot(item);
+  if (slot && slot!=='stone') return 'equipment';
+  return medicineItems.has(item?.id) ? 'medicine' : 'other';
+}
+export const labWorkbenchForProject = project=>labWorkbenchForItem(project?.result);
+
+// 오래된 단일 연구는 읽을 때 해당 작업대에 투영한다. 열람/복원만으로 저장을 바꾸지 않는다.
+export function labTasks(state) {
+  const lab=state?.tower?.yard?.lab;
+  return LAB_WORKBENCHES.map(bench=>({bench:bench.id,task:lab?.tasks?.[bench.id]
+    || (lab?.task && labWorkbenchForProject(labProjectById.get(lab.task.id))===bench.id ? lab.task : null)}));
+}
+
 // 연구가 끝났는지. 연구대 위에서 시간이 다 된 과제도 끝난 것으로 본다.
 export function labResearched(state,id) {
   const lab=state?.tower?.yard?.lab;
   if (!lab) return false;
-  return lab.done.includes(id) || (lab.task?.id===id && backyardMinutes(state.clock)>=lab.task.ready);
+  return lab.done.includes(id) || labTasks(state).some(({task})=>task?.id===id && backyardMinutes(state.clock)>=task.ready);
 }

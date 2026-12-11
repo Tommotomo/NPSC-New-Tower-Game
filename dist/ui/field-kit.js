@@ -17,8 +17,8 @@ import {blacksmithPane} from './blacksmith.js';
 import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.js';
 
 // 종루 소식은 장면 팝업 「소식」으로 옮겼다(EXPLORE-NEWS-PLAN.md 결정 6).
-const tabs = [['quests','의뢰'], ['shop','상점'], ['bag','가방'], ['craft','제작·강화']];
-// 리뉴얼: 의뢰는 등반자 수첩 Ⅲ(인연 · 기록)에서 받고 끝낸다. 여기에는 상점·가방·제작만 남는다.
+const tabs = [['quests','의뢰'], ['shop','상점'], ['bag','가방'], ['craft','광맥·보급']];
+// 리뉴얼: 의뢰는 수첩, 제작·강화는 연구실에서 담당한다. 보급 창에는 상점·가방·광맥과 길드 보급이 남는다.
 const renewal = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
 const shownTabs = () => renewal() ? tabs.filter(([key]) => key !== 'quests') : tabs;
 const statusNames = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료'};
@@ -107,10 +107,8 @@ function kitBar(state, model, tab, shop) {
     const total = model.bag.reduce((sum,item) => sum + item.quantity, 0);
     sub = '소지품 ' + gameNumber('bag:kinds',model.bag.length) + '종 · 총 ' + gameNumber('bag:total',total) + '개';
   } else if (tab === 'craft') {
-    title = '현장 제작 · 장비 강화';
-    const craftable = (model.recipes || []).filter(r => r.craftable).length;
-    const gearCount = (model.enhanceTargets || []).length;
-    sub = '제작 가능 ' + h(craftable) + '종 · 보유 장비 ' + h(gearCount) + '종';
+    title = '광맥 · 길드 보급';
+    sub = '광석 채굴 · 길드 지원 시설 · 일일 보급';
   } else {
     title = '현장 의뢰';
     const active = model.quests.filter(entry => entry.status === 'active').length;
@@ -617,13 +615,13 @@ function dotomStock(model, selectedShopItem, {search = '', sort = 'default'} = {
     `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf">${tiles}${page.controls}</div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매'})}</div>`;
 }
 
-function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default'} = {}) {
+function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default', dismantlePick = null} = {}) {
   const selling = mode === 'sell';
   const toolbar = `<div class="kit-shop-toolbar">
     ${townStoreTabs(model,shop.id)}
     ${shop.service === 'repair' ? '' : tradeModeSwitch(mode, model.sellOffers, '물건 구매')}
   </div>`;
-  if (shop.service === 'repair') return toolbar + blacksmithPane(shop,model.revision);
+  if (shop.service === 'repair') return toolbar + blacksmithPane(shop,model.revision) + (model.dismantle ? dismantlePane(model,dismantlePick) : '');
   if (selling) {
     return toolbar + sellGoodsPane(model, {shop, selectedCategory, selectedShopItem, search, sort});
   }
@@ -752,6 +750,7 @@ function bagDetailDock(model, item) {
     supplyChoiceControls(item,model),
     bagCompanionHealControl(item,model),
     bagEquipmentControl(item,model),
+    item.wearSlot && item.wearSlot!=='stone' ? actionButton('연구실에서 강화','lab-enhance','','equipment-button',`data-id="${h(item.id)}"`) : '',
     bagGiftControl(item,model),
     bagResaleControl(item,model),
     itemChoiceControls(item,model.revision),
@@ -835,7 +834,7 @@ function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tr
     `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}${page.controls}</div>${shopBuyInspector(model, active)}</div>`;
 }
 
-// ---- 층 보상 분해 (대장간이 있는 도시의 제작·강화 갈피 「분해」 거르개). 왼쪽에 목록, 오른쪽에 고른 층 보상의 결과와 값 비교.
+// ---- 층 보상 분해 (대장간 상점). 왼쪽에 목록, 오른쪽에 고른 층 보상의 결과와 값 비교.
 function dismantleRow(row, selectedId) {
   const selected = row.id === selectedId;
   return `<button type="button" class="kit-dismantle-row${selected ? ' is-selected' : ''}" data-act="kit-dismantle-pick" data-id="${h(row.id)}" aria-pressed="${selected}">
@@ -893,30 +892,8 @@ function dismantlePane(model, picked) {
   return `<section class="kit-craft-section kit-dismantle" aria-label="층 보상 분해"><div class="kit-shop-split">${list}${dismantleInspector(model, selected)}</div></section>`;
 }
 
-function craftAndEnhancePane(model, selectedSection = 'all', dismantlePick = null) {
-  const dismantle = model.dismantle;
-  const section = ['all', 'utility', 'enhance', 'recipes', ...(dismantle ? ['dismantle'] : [])].includes(selectedSection) ? selectedSection : 'all';
-  const perks = model.affinityPerks;
-  const vein = model.oreVein;
-  const facilities = model.guildFacilities || [];
-  const supply = model.guildSupply;
-  const targets = model.enhanceTargets || [];
-  const recipes = model.recipes || [];
-  const craftReady = recipes.filter(r => r.craftable).length;
-  const utilityAvailable = Boolean((vein && !vein.alreadyMined) || (supply && !supply.claimed));
-  const utilityLabel = (vein || supply) ? (utilityAvailable ? '가능' : '완료') : '';
-
-  const filterChips = [
-    ['all', '전체', ''],
-    ['utility', '광맥 · 보급', utilityLabel],
-    ['enhance', '장비 강화', String(targets.length)],
-    ['recipes', '현장 제작', `${craftReady}/${recipes.length}`],
-    ...(dismantle ? [['dismantle', '분해', String(dismantle.ready.length)]] : []),
-  ];
-  const craftFilters = `<div class="kit-craft-filters" role="group" aria-label="제작·강화 섹션 필터">${filterChips.map(([key, label, count]) =>
-    `<button type="button" class="kit-cat-chip" data-act="kit-category" data-id="${key}" aria-pressed="${section === key}"><span>${label}</span>${count ? `<b class="dossier-mono">${h(count)}</b>` : ''}</button>`
-  ).join('')}</div>`;
-
+function supplyPane(model) {
+  const vein=model.oreVein,facilities=model.guildFacilities || [],supply=model.guildSupply,section='utility';
   const oreSubText = vein?.secondary
     ? (vein.secondaryReason
       ? `${vein.secondary.name} 추가 확정 (${vein.secondaryReason}) · 하루 층당 1회`
@@ -980,114 +957,8 @@ function craftAndEnhancePane(model, selectedSection = 'all', dismantlePick = nul
       </section>`
     : '';
 
-  const enhanceHTML = targets.length
-    ? `<div class="kit-enhance-list">${targets.map(gear => {
-      const level = gear.enhancement?.level || 0;
-      const summary = gear.enhancement?.summary || '';
-      const tierBadge = gear.gearTier ? `<span class="kit-gear-tier dossier-mono">${h(gear.gearTier)}</span>` : '';
-      const statLine = [
-        gear.baseStatsSummary && `기본 ${gear.baseStatsSummary}`,
-        summary && `강화 ${summary}`,
-      ].filter(Boolean).join(' · ');
-      const pips = Array.from({length: 5}, (_, idx) => `<span class="kit-enh-pip${idx < level ? ' is-on' : ''}"></span>`).join('');
-      const tierBtns = gear.options.map(opt => {
-        const coinText = opt.coinDiscount > 0 ? `${opt.baseCoins}→${opt.coins}동화` : `${opt.coins}동화`;
-        const costMeta = `${opt.materialName} ${opt.materialOwned}/1 · ${coinText}`;
-        return `<button type="button" class="kit-enhance-btn${opt.blocked ? '' : ' is-ready'}" data-act="field-action" data-command="enhance" data-id="${h(gear.id)}" data-tier-id="${h(opt.tierId)}" data-revision="${h(model.revision)}" aria-label="${h(`${gear.name} ${opt.fullLabel} (${opt.bonusText})`)}"${opt.blocked ? ` disabled title="${h(opt.blocked)}"` : ''}>
-          <span class="kit-enhance-btn-top"><strong>${h(opt.label)}</strong><em class="kit-enhance-bonus dossier-mono">${h(opt.bonusText)}</em></span>
-          <small class="dossier-mono">${h(costMeta)}</small>
-        </button>`;
-      }).join('');
-      return `<article class="kit-enhance-card${gear.equipped ? ' is-equipped' : ''}" data-item-id="${h(gear.id)}">
-        <header class="kit-card-head kit-craft-card-head">
-          <span class="kit-ico">${pixel(gear.icon, 'kit-tile-art', 32)}</span>
-          <div class="kit-enhance-meta">
-            <div class="kit-enhance-title">
-              ${tierBadge}
-              <h4>${h(gear.name)}</h4>
-              ${level > 0 ? `<span class="equip-enh-badge dossier-mono">+${h(level)}</span>` : '<span class="kit-enhance-lv dossier-mono">+0</span>'}
-            </div>
-            <p class="kit-enhance-stats dossier-mono">${h(statLine || '강화 시 장비 착용 중 실제 능력치에 반영됨 (최대 +5)')}</p>
-          </div>
-          <span class="kit-status${gear.equipped ? ' is-sub' : ''}">${gear.equipped ? '장착 중' : '보유 중'}</span>
-        </header>
-        <div class="kit-enhance-meter">
-          <span><b>강화 단계</b> <em class="dossier-mono">+${h(level)} / +5</em></span>
-          <span class="kit-enh-gauge" aria-hidden="true">${pips}</span>
-        </div>
-        <div class="kit-enhance-tiers">${tierBtns}</div>
-      </article>`;
-    }).join('')}</div>`
-    : '<p class="kit-empty">강화할 장비가 가방에 없어. 마을 장비점에서 무기·방어구·장신구를 구해 보자.</p>';
 
-  const recipesHTML = `<div class="kit-craft-grid">${recipes.map(recipe => {
-    const ings = recipe.ingredients.map(ing =>
-      `<span class="kit-ing-chip dossier-mono${ing.ok ? ' is-ok' : ' is-miss'}">${h(ing.label)} ${h(ing.owned)}/${h(ing.qty)}</span>`
-    ).join('');
-    const bonusBadge = recipe.bonusActive
-      ? ` <em class="kit-perk-tag dossier-mono">×2 보너스</em>`
-      : '';
-    return `<article class="kit-craft-card${recipe.craftable ? ' is-ready' : ''}" data-recipe-id="${h(recipe.id)}">
-      <header class="kit-card-head kit-craft-card-head">
-        <span class="kit-ico">${pixel(recipe.result.icon, 'kit-tile-art', 32)}</span>
-        <div class="kit-craft-title">
-          <div class="kit-title-row">
-            <h4>${h(recipe.result.name)}</h4>${bonusBadge}
-          </div>
-          <span class="kit-card-meta dossier-mono">${recipe.ownedResult ? `보유 ×${h(recipe.ownedResult)}` : '미보유'}</span>
-        </div>
-        <span class="kit-status${recipe.craftable ? ' is-ready' : ''}">${recipe.craftable ? '제작 가능' : '재료 부족'}</span>
-      </header>
-      <p class="kit-craft-desc">${h(recipe.result.description)}</p>
-      <footer class="kit-craft-foot">
-        <div class="kit-ing-list">${ings}</div>
-        <div class="kit-craft-actions">
-          ${recipe.craftable && (recipe.maxCraftable || 0) >= 2
-            ? actionButton(`×${Math.min(5, recipe.maxCraftable)} 제작`, 'field-action', '', 'tower-btn secondary kit-action kit-craft-bulk',
-              `data-command="craft" data-id="${h(recipe.id)}" data-quantity="${h(Math.min(5, recipe.maxCraftable))}" data-revision="${h(model.revision)}" aria-label="${h(`${recipe.result.name} ${Math.min(5, recipe.maxCraftable)}회 일괄 제작`)}"`)
-            : ''}
-          ${actionButton(recipe.bonusActive ? '제작 (×2)' : '제작', 'field-action', '', 'tower-btn kit-action kit-craft-btn',
-            `data-command="craft" data-id="${h(recipe.id)}" data-revision="${h(model.revision)}" aria-label="${h(recipe.result.name + ' 제작')}"${recipe.blocked ? ' disabled title="' + h(recipe.blocked) + '"' : ''}`)}
-        </div>
-      </footer>
-    </article>`;
-  }).join('')}</div>`;
-
-  const hasPrivateBench = facilities.some(f => f.id === 'private-bench');
-  const enhanceNotes = [
-    hasPrivateBench && '전용 작업대 −20%',
-    perks?.enhanceDiscountRate > 0 && perks.enhanceBy && `${perks.enhanceBy.name} 공임 −${Math.round(perks.enhanceDiscountRate * 100)}%`,
-  ].filter(Boolean);
-  const enhanceHeadNote = enhanceNotes.length ? enhanceNotes.join(' · ') + ' 적용' : '장착 시 스탯 실시간 합산';
-  const craftHeadNote = perks?.craftDailyBonus > 0 && perks.craftBy
-    ? `${perks.craftBy.name} 협조 ×2 (${perks.craftBonusRemaining}/${perks.craftDailyBonus}회 남음)`
-    : `${recipes.length}종 조합`;
-
-  const enhanceBlock = (section === 'all' || section === 'enhance')
-    ? `<section class="kit-craft-section" aria-label="장비 강화">
-        <h3 class="kit-section-bar"><span>장비 강화</span><b class="dossier-mono">${h(targets.length)}종</b><span class="kit-section-line" aria-hidden="true"></span><small>${h(enhanceHeadNote)}</small></h3>
-        ${enhanceHTML}
-      </section>`
-    : '';
-
-  const recipeBlock = (section === 'all' || section === 'recipes')
-    ? `<section class="kit-craft-section" aria-label="현장 제작">
-        <h3 class="kit-section-bar"><span>간이 현장 제작</span><b class="dossier-mono">${h(recipes.length)}종</b><span class="kit-section-line" aria-hidden="true"></span><small>${h(craftHeadNote)}</small></h3>
-        ${recipesHTML}
-      </section>`
-    : '';
-
-  // 분해는 제 거르개에서 목록과 상세를 함께 펼치고, 「전체」에서는 들어가는 줄만 둔다.
-  const dismantleBlock = !dismantle ? ''
-    : section === 'dismantle' ? dismantlePane(model, dismantlePick)
-    : section === 'all' ? `<section class="kit-craft-section" aria-label="층 보상 분해">
-        <h3 class="kit-section-bar"><span>층 보상 분해</span><b class="dossier-mono">${h(dismantle.ready.length)}종</b><span class="kit-section-line" aria-hidden="true"></span><small>대장간에서 지역 재료로 돌린다 · 수수료 없음</small></h3>
-        <button type="button" class="kit-dismantle-entry" data-act="kit-category" data-id="dismantle"><span>${dismantle.ready.length
-          ? '이웃 구역을 벗어난 층 보상 ' + h(dismantle.ready.length) + '종을 분해할 수 있다' : '지금 분해할 수 있는 층 보상은 없다'}</span><b>분해 목록 보기</b></button>
-      </section>`
-    : '';
-
-  return `${craftFilters}${utilityBlock}${enhanceBlock}${recipeBlock}${dismantleBlock}`;
+  return utilityBlock+'<div class="kit-shop-route"><p>제작과 장비 강화는 연구실 작업대에서 할 수 있어.</p>'+actionButton('연구실 열기','lab-open','','tower-btn secondary')+'</div>';
 }
 
 function kitTabsNav(id, current, model, state) {
@@ -1095,12 +966,12 @@ function kitTabsNav(id, current, model, state) {
   const openQuests = model.quests.filter(q => q.status !== 'claimed').length;
   const wornCount = (model.blacksmith?.offers || []).filter(item => Math.floor(Number(item.wear) || 0) > 0).length;
   const bagKinds = model.bag.length;
-  const craftReady = (model.recipes || []).filter(r => r.craftable).length;
+  const supplyReady = Boolean((model.oreVein && !model.oreVein.alreadyMined) || (model.guildSupply && !model.guildSupply.claimed));
   const badges = {
     quests: readyQuests ? {text: String(readyQuests), ready: true} : openQuests ? {text: String(openQuests)} : null,
     shop: wornCount ? {text: `수리 ${wornCount}`} : null,
     bag: bagKinds ? {text: String(bagKinds)} : null,
-    craft: craftReady ? {text: String(craftReady), ready: true} : null,
+    craft: supplyReady ? {text:'가능',ready:true} : null,
   };
   const prefix = h(id);
   const buttons = shownTabs().map(([key, text]) => {
@@ -1130,10 +1001,10 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
       attrs:`data-id="${key}" aria-pressed="${(key === 'dungeon') === Boolean(showDungeonShop)}"`,label:name})).join('')}</div>` : '';
   model.busy = Boolean(state.pendingReply);
   const nav = kitTabsNav(id, current, model, state);
-  const viewOpts = {search, usableOnly, sort};
+  const viewOpts = {search, usableOnly, sort, dismantlePick};
   const pane = current === 'bag' ? inventoryPane(state,model,{category,selectedItem,search,usableOnly,sort,inventory},bagDetailDock)
     : current === 'quests' ? questList(model,state.place,category)
-    : current === 'craft' ? craftAndEnhancePane(model,category,dismantlePick)
+    : current === 'craft' ? supplyPane(model)
     : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`,
       dungeonShop.stoneOffers?.length ? stoneFuseView(state,fuseTray) : null)
     : showDotom ? dotomStock(model, selectedShopItem, viewOpts)

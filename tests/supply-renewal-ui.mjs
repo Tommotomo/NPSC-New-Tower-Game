@@ -54,17 +54,11 @@ test('unified supply renewal renders Quest A without details accordion, fixed 4-
   assert.match(bagSelected, /class="kit-bag-dock is-open"/);
   assert.match(bagSelected, /class="kit-action-group"/);
 
-  // 4) Craft: section filter chips, Korean section bars, 5-pip enhancement gauge
-  const craftAll = fieldKitPanel(state, 'craft');
-  assert.match(craftAll, /class="kit-craft-filters"/);
-  assert.doesNotMatch(craftAll, /ENHANCE ·|CRAFT ·|GUILD FACILITIES ·/);
-  assert.match(craftAll, /class="kit-enh-gauge"/);
-  assert.equal((craftAll.match(/class="kit-enh-pip/g) || []).length, fieldView(state).enhanceTargets.length * 5);
-
-  const craftRecipesOnly = fieldKitPanel(state, 'craft', {category: 'recipes'});
-  assert.match(craftRecipesOnly, /data-act="kit-category" data-id="recipes" aria-pressed="true"/);
-  assert.doesNotMatch(craftRecipesOnly, /class="kit-enhance-list"/);
-  assert.match(craftRecipesOnly, /class="kit-craft-grid"/);
+  // 4) 광맥·보급을 유지하고 실제 제작·강화는 연구실로 연결한다.
+  const supplyHtml=fieldKitPanel(state,'craft');
+  assert.match(supplyHtml,/광맥 채굴/);
+  assert.match(supplyHtml,/data-act="lab-open"/);
+  assert.doesNotMatch(supplyHtml,/data-command="craft"|data-command="enhance"/);
 
   // 5) Stylesheets: fixed 46px 4-col bag grid, vivid vermilion tokens, no muddy black-mixed orange, no colorful detail left border
   const kitCss = fs.readFileSync(new URL('../dist/ui/field-kit.css', import.meta.url), 'utf8');

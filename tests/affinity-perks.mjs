@@ -1,3 +1,4 @@
+import {backyardWindowView} from '../dist/ui/yard.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {act, createGame, moveTo, restoreRecord} from '../dist/game/engine.js';
@@ -445,10 +446,10 @@ test('UI components render affinity passive badges, companion roadmap, status no
   assert.match(shopHTML, /kit-price-orig/);
   assert.match(shopHTML, /남라온 흥정 −20%/);
 
-  const craftHTML = fieldKitPanel(s, 'craft');
+  const craftHTML = backyardWindowView(s,{tab:'lab'});
   assert.match(craftHTML, /×2 보너스/);
   assert.match(craftHTML, /2\/2회 남음/);
-  assert.match(craftHTML, /남라온 공임 −30%/);
+  assert.match(backyardWindowView(s,{tab:'lab',laboratory:{bench:'equipment',mode:'enhance'}}), /남라온 · 총 30% 할인 적용/);
 
   // Town inn button reflects discounted price (bellgate 4 -> 2)
   const innBtn = townInnButton(s);

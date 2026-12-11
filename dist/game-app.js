@@ -84,13 +84,13 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
-import {backyardWindowView, labZoneForFilter, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
+import {backyardWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
 import {startPorchPeople} from './ui/porch-people.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, takeOutAll, takeOutDish} from './game/kitchen.js';
-import {cancelResearch, claimFetch, labBlock, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
+import {cancelResearch, claimFetch, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
 import {
   adoptLivestock, assignDutyPet, buyHay, claimAllRanchAging, claimExpedition, claimIncubation, claimRanchAging, equipHorseTack,
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
@@ -99,7 +99,7 @@ import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
 import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
-import {performCraft} from './game/field-crafting.js';
+import {changeLaboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction} from './game/cats.js';
 import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome, takeCompanion,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
@@ -243,7 +243,7 @@ let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let gateUi = {sub:'now',pick:null};
 let annexUi = {slot:'table',decorMode:false};
-let catSub = 'family', gardenSub = 'seeds', labFilter = 'all', ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
+let catSub = 'family', gardenSub = 'seeds', laboratoryUi = {}, ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
 // 옛 파일이 사라져 받지 못하고, 그 글자만 기기 기본 고딕으로 보인다. 시작할 때 모든 굵기를 미리 받아 둔다.
@@ -2066,7 +2066,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,labFilter,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi,gate:gateUi,annex:annexUi}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,laboratory:laboratoryUi,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi,gate:gateUi,annex:annexUi}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
@@ -2288,7 +2288,7 @@ async function transactFieldNow(button) {
     motion.sync();
   });
   else show();
-  const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'현장 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
+  const actionLabel = {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : dotomTrade ? '도톰 식재료 구매' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
   // 둘러보기 팝업은 다시 그려진 뒤에도 열려 있다. 펼쳐진 기척으로 초점을 옮긴다.
   if (type.startsWith('stroll-')) {
@@ -3075,6 +3075,7 @@ function setGame(next) {
   clearTimeout(draftTimer); draftTimer=null; draftDirty=false;
   stopWaitingTimer();
   fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null;
+  laboratoryUi = {};
   fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy';
@@ -4234,6 +4235,24 @@ document.addEventListener('click',async event => {
     fieldHost.querySelector(`[data-act="kit-dismantle-pick"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
     return;
   }
+  if (action.startsWith('lab-')) {
+    if (!playing()) return;
+    let patch={};
+    if (action==='lab-bench') patch={bench:id};
+    else if (action==='lab-mode') patch={mode:id};
+    else if (action==='lab-pick') patch={pick:id,qty:1,tier:null};
+    else if (action==='lab-quantity') patch={qty:Number(id)};
+    else if (action==='lab-tier') patch={tier:id};
+    else if (action==='lab-page') patch={page:Math.max(0,Number(id)||0),pick:null};
+    else if (action==='lab-recipe' || action==='lab-enhance') patch=laboratoryTarget(state,action==='lab-enhance' ? 'enhance' : 'craft',id);
+    laboratoryUi=changeLaboratorySelection(laboratoryUi,patch);
+    yardTab='lab';
+    const host=playWindows.get('cat');
+    if (host && !['lab-open','lab-enhance'].includes(action)) renderInfoWindow('cat',host);
+    else openPanel('cat',button);
+    sfx.play('click');
+    return;
+  }
   if (action === 'field-action') return transactField(button);
   if (action === 'guild-tab' || action === 'guild-pick' || action === 'guild-qty') {
     if (action === 'guild-tab') guildTab = ['board','ledger','gazette','gazette-write'].includes(id) ? id : 'board';
@@ -4254,15 +4273,6 @@ document.addEventListener('click',async event => {
   if (action === 'cat-more' || action === 'yard-zone') {
     if (action === 'cat-more') catMore = catMore === id ? null : id;
     else yardZone = id;
-    sfx.play('click');
-    const host = playWindows.get('cat');
-    if (host) renderInfoWindow('cat',host);
-    return;
-  }
-  if (action === 'yard-lab-filter') {
-    labFilter = ['ready','done'].includes(id) ? id : 'all';
-    // 지금 구역에 맞는 과제가 없으면 맞는 과제가 있는 첫 구역으로 옮긴다.
-    yardZone = labZoneForFilter(state, yardZone, labFilter);
     sfx.play('click');
     const host = playWindows.get('cat');
     if (host) renderInfoWindow('cat',host);
@@ -4451,8 +4461,7 @@ document.addEventListener('click',async event => {
     'kitchen-buy-missing':next=>buyMissingPantry(next,id,Number(button.dataset.count) || 1),
     'kitchen-stove':next=>addStove(next),
     'kitchen-book':next=>buyCookbook(next,id),
-    'yard-research-cancel':next=>cancelResearch(next),
-    'yard-craft':next=>{const block=labBlock(next);if (block) throw new Error(block);return performCraft(next,id,1).text;},
+    'yard-research-cancel':next=>cancelResearch(next,id,button.dataset.project),
     'cat-feed-nest':next=>{const result=feedNestCat(next,id);if (!result.ok) throw new Error(result.reason);return result.note;},
     'cat-feed-all':next=>{const result=feedAllNestCats(next,id);if (!result.ok) throw new Error(result.reason);return result.note;},
     'cat-nest-play':next=>{const result=nestPlay(next);if (!result.ok) throw new Error(result.reason);return result.note;},
@@ -4725,6 +4734,16 @@ document.addEventListener('input',event => {
     // Korean syllable, especially when its length crosses the send boundary.
     if (!event.isComposing && mailBodyComposing !== event.target) syncMailCharCountUI(event.target);
   }
+  if (event.target.matches?.('[data-lab-search]') && !event.isComposing) {
+    const val=event.target.value,pos=event.target.selectionStart ?? val.length;
+    laboratoryUi=changeLaboratorySelection(laboratoryUi,{search:val,pick:null,page:0});
+    const host=playWindows.get('cat');
+    if (host) {
+      renderInfoWindow('cat',host);
+      const input=host.querySelector('[data-lab-search]');
+      if (input) {input.focus({preventScroll:true});try {input.setSelectionRange(pos,pos);} catch {}}
+    }
+  }
   if (event.target.matches?.('[data-kit-search]') && !event.isComposing) {
     const fieldHost = event.target.closest('#window-field');
     if (fieldHost && (fieldTab === 'bag' || fieldTab === 'shop')) {
@@ -4764,6 +4783,17 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-lab-control]')) {
+    const key=event.target.dataset.labControl;
+    const value=key==='qty' ? Math.max(1,Math.min(20,Math.floor(Number(event.target.value)||1))) : event.target.value;
+    laboratoryUi=changeLaboratorySelection(laboratoryUi,{[key]:value,...(key==='qty' ? {} : {pick:null,page:0})});
+    const host=playWindows.get('cat');
+    if (host) {
+      renderInfoWindow('cat',host);
+      host.querySelector(`[data-lab-control="${key}"]`)?.focus({preventScroll:true});
+    }
+    return;
+  }
   if (event.target.matches?.('[data-accent-custom]')) { pickCustomAccent(event.target, true); return; }
   if (event.target.matches?.('[data-kitchen-cont],[data-kitchen-kind]')) {
     if (event.target.matches('[data-kitchen-cont]')) kitchenUi = {...kitchenUi, continent:event.target.value || '전체', kind:'all', pick:null};

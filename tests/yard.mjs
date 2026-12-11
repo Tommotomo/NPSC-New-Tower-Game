@@ -338,10 +338,12 @@ test('the garden follows the two-column layout: map, plot tiles and log on the l
   assert.match(d3,/\.yard-plots \.yard-plotbar>button\[aria-selected="true"\] \{ border-color:var\(--d3-em\) !important;/u);
 });
 
-test('the lab tab opens after Z02',async()=>{
+test('the basic workbenches open before research unlocks after Z02',async()=>{
   const {backyardWindowView}=await import('../dist/ui/yard.js');
   const state=at('tower0');
-  assert.match(backyardWindowView(state,{tab:'lab'}),/물레방앗골/u);
+  const view=backyardWindowView(state,{tab:'lab'});
+  assert.match(view,/20층을 공략하면 연구할 수 있어/u);
+  assert.match(view,/data-command="craft"/u);
 });
 
 test('the lab researches tower loot into tools, armour and artifacts, then crafts them',async()=>{
@@ -458,70 +460,10 @@ test('the lab opens after floor 20 and only outside the tower',async()=>{
   const {backyardWindowView}=await import('../dist/ui/yard.js');
   const view=backyardWindowView(loaded,{tab:'lab'});
   assert.match(view,/완료 0 \/ 85/u,'cooking moved to the kitchen tab');
-  assert.equal((view.match(/class="yard-card"/gu) || []).length,5,"one zone at a time, five cards");
-  assert.match(view,/data-act="yard-research" data-id="lab.horn-bell"/u);
-});
-
-test('the lab follows the two-column layout: map and zone explorer on the left, bench and the zone tasks on the right',async()=>{
-  const {backyardWindowView,labZoneForFilter}=await import('../dist/ui/yard.js');
-  const {startResearch}=await import('../dist/game/yard.js');
-  const {readFileSync}=await import('node:fs');
-  const state=at('tower0',{cleared:30});
-  state.field.coins=500;
-  const view=backyardWindowView(state,{tab:'lab'});
-  const left=view.indexOf('class="yard-pet-left"'), right=view.indexOf('class="yard-pet-right"');
-  assert.match(view,/class="yard-pane is-pet-layout is-lab-layout"/u);
-  assert.ok(left>0 && right>left);
-  for (const part of ['yard-lab-scene','class="yard-block yard-lab-zones"','class="yard-zone-grid"','class="yard-foot"']) {
-    const at=view.indexOf(part);
-    assert.ok(at>left && at<right,part+' belongs to the left column');
-  }
-  for (const part of ['class="yard-bench is-empty"','yard-lab-list','class="yard-cards"']) assert.ok(view.indexOf(part)>right,part+' belongs to the right column');
-  // 구역 타일: 닿은 구역 넷. 조리는 주방 탭으로 옮겼다.
-  assert.equal((view.match(/data-act="yard-zone"/gu) || []).length,4);
-  assert.doesNotMatch(view,/data-act="yard-zone" data-id="cook"/u);
-  assert.match(view,/data-act="yard-zone" data-id="Z01" aria-selected="true"><b>녹종의 숲<\/b><span>0 \/ 5<\/span>/u);
-  assert.match(view,/data-act="yard-lab-filter" data-id="all" aria-pressed="true">전체</u);
-  assert.match(view,/data-act="yard-lab-filter" data-id="ready" aria-pressed="false">연구 가능 0</u);
-  assert.match(view,/<h3 class="yard-head">녹종의 숲 과제 <span class="yard-chip">0 \/ 5<\/span><\/h3>/u);
-  assert.equal((view.match(/class="yard-card"/gu) || []).length,5);
-  // 걸러 보기: 맞는 과제가 없는 구역은 흐리게, 고른 구역에 없으면 안내 글.
-  const none=backyardWindowView(state,{tab:'lab',labFilter:'ready'});
-  assert.equal((none.match(/class="yard-card"/gu) || []).length,0);
-  assert.match(none,/이 구역에는 「연구 가능」 과제가 없다\./u);
-  assert.equal((none.match(/aria-selected="false" class="is-dim"/gu) || []).length,3);
-  state.items['loot.Z01.3']=1;
-  const ready=backyardWindowView(state,{tab:'lab',labFilter:'ready'});
-  assert.equal((ready.match(/class="yard-card"/gu) || []).length,3);
-  assert.match(ready,/· 연구 가능만 보는 중/u);
-  assert.match(ready,/data-act="yard-research" data-id="lab\.horn-bell"><span>연구<\/span>/u);
-  // 걸러 보기를 바꾸면 맞는 과제가 있는 구역으로 옮겨 준다. 「전체」는 구역을 건드리지 않는다.
-  assert.equal(labZoneForFilter(state,'Z02','ready'),'Z01');
-  assert.equal(labZoneForFilter(state,'Z01','ready'),'Z01');
-  assert.equal(labZoneForFilter(state,null,'ready'),'Z01');
-  assert.equal(labZoneForFilter(state,'Z02','done'),'Z02','nothing is done yet, so the zone stays');
-  assert.equal(labZoneForFilter(state,'Z02','all'),'Z02');
-  // 연구를 올리면 연구대 카드와 과제 줄이 바뀐다.
-  startResearch(state,'lab.horn-bell');
-  const busy=backyardWindowView(state,{tab:'lab',zone:'Z01'});
-  assert.match(busy,/<section class="yard-bench" aria-label="연구대" data-done="false">/u);
-  assert.match(busy,/<b class="yard-bench-name">종뿔 바람방울<\/b>/u);
-  assert.match(busy,/data-act="yard-research-cancel"/u);
-  assert.match(busy,/class="yard-card" data-kind="artifact" data-state="active"/u);
-  assert.match(busy,/class="yard-lab-bubble" data-done="false">종뿔 바람방울 · 0%/u);
-  later(state,3*24*60);
-  const done=backyardWindowView(state,{tab:'lab',zone:'Z01',labFilter:'done'});
-  assert.match(done,/data-done="true"/u);
-  assert.equal((done.match(/class="yard-card"/gu) || []).length,1);
-  assert.match(done,/data-act="yard-craft" data-id="craft\.lab\.horn-bell"/u);
-  assert.equal(labZoneForFilter(state,'Z02','done'),'Z01');
-  const app=readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
-  assert.match(app,/action === 'yard-lab-filter'[\s\S]{0,220}yardZone = labZoneForFilter\(state, yardZone, labFilter\)/u);
-  assert.match(app,/gardenSub,labFilter,ranchSub/u);
-  const d3=readFileSync(new URL('../dist/ui/d3-theme.css',import.meta.url),'utf8');
-  assert.doesNotMatch(d3,/\.yard-lab \.yard-pane>:not\(\.cat-nest\)/u,'the old one-column lab rules are gone');
-  assert.match(d3,/\.yard-zone-grid \{ display:grid; grid-template-columns:repeat\(4,minmax\(0,1fr\)\);/u);
-  assert.match(d3,/\.yard-cards>li \{\s*display:grid; grid-template-columns:48px minmax\(0,1fr\) auto;/u);
+  assert.match(view,/약품 작업대/);
+  assert.match(view,/장비 작업대/);
+  assert.match(view,/기타 작업대/);
+  assert.match(view,/data-command="craft"/);
 });
 
 test('cooking moved to the kitchen: the same field dishes, cat treat and lunchbox come off the stove',async()=>{

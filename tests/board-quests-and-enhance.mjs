@@ -1,3 +1,4 @@
+import {backyardWindowView} from '../dist/ui/yard.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, createTrainingGame, moveTo, restoreRecord} from '../dist/game/engine.js';
@@ -212,9 +213,9 @@ test('dungeon ore mining scales by floor, resets at midnight, and equipment enha
   // UI renders Craft & Enhance tab and Equipment panel with +5 and stat summary + valid 16px-multiple icon dims
   const craftHtml = fieldKitPanel(s, 'craft');
   assert.ok(craftHtml.includes('45층 암벽 광맥'));
-  assert.ok(craftHtml.includes('+5'));
-  assert.ok(craftHtml.includes('STR +4'));
-  assert.ok(craftHtml.includes('진한 회복 비약'));
+  const labHtml=backyardWindowView(s,{tab:'lab',laboratory:{bench:'equipment',mode:'enhance'}});
+  assert.ok(labHtml.includes('+5'));
+  assert.ok(backyardWindowView(s,{tab:'lab'}).includes('진한 회복 비약'));
   const gearHtml = renderStatusNotebook(s, 'gear');
   assert.ok(gearHtml.includes('+5'));
   assert.ok(gearHtml.includes('STR +4'));

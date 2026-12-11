@@ -261,12 +261,12 @@ export function performCraft(state, recipeId, requestedQty = 1) {
     const by = view.craftBy?.name || '동행자';
     const remainAfter = Math.max(0, view.craftBonusRemaining - bonusCount);
     return {
-      text: `현장 제작 완료 · ${result.name} ×${totalQty} 획득 (${by} 협조 보너스 +${bonusCount} · 오늘 남은 보너스 ${remainAfter}/${view.craftDailyBonus}회).`,
+      text: `연구실 제작 완료 · ${result.name} ×${totalQty} 획득 (${by} 협조 보너스 +${bonusCount} · 오늘 남은 보너스 ${remainAfter}/${view.craftDailyBonus}회).`,
       crafted: {recipeId, itemId: result.id, name: result.name, quantity: totalQty, bonusDay, bonusCount, bonusBy: by},
     };
   }
   return {
-    text: `현장 제작 완료 · ${result.name} ×${totalQty} 획득${view.coins ? ` · 제작비 동화 ${view.coins * count}닢` : ''}.`,
+    text: `연구실 제작 완료 · ${result.name} ×${totalQty} 획득${view.coins ? ` · 제작비 동화 ${view.coins * count}닢` : ''}.`,
     crafted: {recipeId, itemId: result.id, name: result.name, quantity: totalQty},
   };
 }

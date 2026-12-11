@@ -26,7 +26,8 @@ test('the renewed left column names the place, describes it and carries the menu
   assert.ok(!html.includes('data-id="journal"'), '좌측 메뉴에서 일지 제거');
   assert.ok(!html.includes('<kbd'), '아코디언 옆 단축키 표기 없음');
   assert.ok(html.includes('class="d3-menu-chev"'), '아코디언 화살표 표기');
-  assert.ok(!html.includes('data-menu-group="cat"'), '뒤뜰은 열렸을 때만');
+  assert.ok(html.includes('data-yard-tab="lab"'), '초반 제작·강화는 연구실로 진입');
+  assert.ok(!html.includes('data-yard-tab="garden"'), '다른 뒤뜰 시설의 개방 조건은 유지');
 
   const withYard = d3Left(state, {yard: true});
   assert.match(withYard, /class="d3-menu-group" data-menu-group="cat"/);
@@ -60,7 +61,8 @@ test('the purse opens the bag and the scene passes the yard flag through', () =>
   assert.match(purse, /^<button type="button" class="top-purse d3-only" data-act="open-panel" data-id="field" data-field-tab="bag"/);
   assert.match(purse, /<span>가방<b>\d+<\/b><\/span><\/button>$/);
   assert.ok(sceneView({state, yard: true}).includes('data-menu-group="cat"'));
-  assert.ok(!sceneView({state}).includes('data-menu-group="cat"'));
+  assert.ok(sceneView({state}).includes('data-yard-tab="lab"'));
+  assert.ok(!sceneView({state}).includes('data-yard-tab="garden"'));
 }));
 
 test('the composer offers a fold for the choices and remembers that it is open', () => {

@@ -91,17 +91,16 @@ test('층 보상 분해: 연구를 마친 본보기는 풀리고, 대장간이 �
   assert.throws(() => performFieldAction(s, {type:'floor-dismantle', id:R(lab), expectedRevision:s.field.revision}), /대장간이 있는 도시에서/u);
 });
 
-test('층 보상 분해 화면: 대장간 도시의 제작·강화 갈피에 「분해」 거르개와 목록 · 상세가 붙는다', () => {
+test('층 보상 분해 화면: 대장간 상점에 수리와 층 보상 분해가 함께 표시된다', () => {
   const far = plainIn(51, 59), low = plainIn(11, 19), near = plainIn(61, 69);
   const s = climber(80, {[R(far)]:1, [R(low)]:2, [R(near)]:1});
   const model = fieldView(s).dismantle;
   const [top, second] = model.ready;
   assert.deepEqual(model.ready.map(row => row.id), [R(far), R(low)], '높은 층부터 늘어놓는다');
-  const all = fieldKitPanel(s, 'craft', {category:'all'});
-  assert.match(all, /data-act="kit-category" data-id="dismantle" aria-pressed="false"><span>분해<\/span><b class="dossier-mono">2<\/b>/u);
-  assert.match(all, /class="kit-dismantle-entry" data-act="kit-category" data-id="dismantle"><span>이웃 구역을 벗어난 층 보상 2종을 분해할 수 있다<\/span><b>분해 목록 보기<\/b>/u);
-  assert.ok(!all.includes('kit-dismantle-list'), '「전체」에서는 들어가는 줄만 둔다');
-  const pane = fieldKitPanel(s, 'craft', {category:'dismantle'});
+  const supply = fieldKitPanel(s,'craft');
+  assert.doesNotMatch(supply,/kit-dismantle-list/);
+  const pane = fieldKitPanel(s, 'shop', {shopId:'blacksmith'});
+  assert.match(pane,/kit-blacksmith/);
   assert.match(pane, /<span>분해할 수 있는 층 보상<\/span><b class="dossier-mono">2종<\/b>.*<small>이웃 구역을 벗어나 현장에서 더 쓸 수 없는 것<\/small>/su);
   assert.equal((pane.match(/data-act="kit-dismantle-pick"/gu) || []).length, 2);
   assert.match(pane, new RegExp('class="kit-dismantle-row is-selected" data-act="kit-dismantle-pick" data-id="' + R(far).replace('.', '\\.') + '" aria-pressed="true"', 'u'), '고른 것이 없으면 맨 위를 펼친다');
@@ -114,16 +113,16 @@ test('층 보상 분해 화면: 대장간 도시의 제작·강화 갈피에 「
   assert.match(pane, /<span>분해 · \d+층 .+ · 수수료 없음<\/span>/u);
   assert.match(pane, /분해하면 층 보상은 사라진다\. 팔 때의 값은 분해하는 쪽이 낮다\./u);
   assert.match(pane, new RegExp('data-command="floor-dismantle" data-id="' + R(far).replace('.', '\\.') + '" data-revision="\\d+">', 'u'));
-  const picked = fieldKitPanel(s, 'craft', {category:'dismantle', dismantlePick:R(low)});
+  const picked = fieldKitPanel(s, 'shop', {shopId:'blacksmith', dismantlePick:R(low)});
   assert.match(picked, new RegExp('<h4>「' + second.name + '」</h4>', 'u'));
   // 길드가 이번 이레에 사들이는 층 보상에는 수매 표시가 붙는다.
   const t = climber(80);
   const bought = guildPurchaseView(t).offers.find(offer => offer.kind === '층 완료 보상');
   t.items[bought.id] = 1;
-  assert.match(fieldKitPanel(t, 'craft', {category:'dismantle'}), /<span class="kit-dismantle-tag">길드 수매 중 · /u);
+  assert.match(fieldKitPanel(t, 'shop', {shopId:'blacksmith'}), /<span class="kit-dismantle-tag">길드 수매 중 · /u);
   // 대장간이 없는 곳에서는 거르개가 없다.
   setLocation(s, 'forestEntrance');
-  assert.ok(!fieldKitPanel(s, 'craft', {category:'dismantle'}).includes('data-id="dismantle"'));
+  assert.ok(!fieldKitPanel(s, 'shop', {shopId:'blacksmith'}).includes('data-id="dismantle"'));
   const css = readFileSync(new URL('../dist/ui/field-kit.css', import.meta.url), 'utf8');
   assert.match(css, /\.field-kit \.kit-dismantle-row\.is-locked \{ border-style: dashed; \}/u);
 });
