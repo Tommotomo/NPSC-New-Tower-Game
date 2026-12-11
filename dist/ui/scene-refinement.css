@@ -641,8 +641,8 @@ html[data-skin="field"] dialog.scene-travel-dialog {
   overflow-wrap: anywhere;
 }
 
-html[data-skin="field"] dialog.scene-travel-dialog,
-html[data-skin="field"] dialog.scene-travel-dialog :is(h2, p, button, span) {
+html[data-skin="field"]:not([data-visual-theme="d3"]) dialog.scene-travel-dialog,
+html[data-skin="field"]:not([data-visual-theme="d3"]) dialog.scene-travel-dialog :is(h2, p, button, span) {
   font-family: var(--scene-travel-font) !important;
 }
 
@@ -673,7 +673,17 @@ html[data-skin="field"] dialog.app-confirm-dialog .app-confirm-body p {
 }
 
 
-html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions {
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions.ds-btn-group {
+  margin: 0;
+  padding: 16px 20px 18px;
+}
+
+html[data-skin="field"] dialog.app-confirm-dialog .app-confirm-body + .scene-travel-actions.ds-btn-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hair);
+}
+
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions:not(.ds-btn-group) {
   display: flex;
   align-items: stretch;
   justify-content: flex-end;
@@ -683,7 +693,7 @@ html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions {
   padding: 14px 16px 16px;
 }
 
-html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button {
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:not(.ds-btn) {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -705,37 +715,37 @@ html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button 
   cursor: pointer;
 }
 
-html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:enabled:hover {
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:not(.ds-btn):enabled:hover {
   border-color: var(--sub-border);
   color: var(--ink-primary);
 }
 
-html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions [data-travel-confirm] {
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions [data-travel-confirm]:not(.ds-btn) {
   border-color: var(--point);
   background: var(--point);
   color: #fff;
   font-weight: 800;
 }
 
-html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions [data-travel-confirm]:enabled:hover {
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions [data-travel-confirm]:not(.ds-btn):enabled:hover {
   border-color: var(--point);
   background: var(--point);
   color: #fff;
   filter: brightness(1.08);
 }
 
-html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:focus-visible {
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:not(.ds-btn):focus-visible {
   outline: 2px solid var(--sub);
   outline-offset: 2px;
 }
 
-html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:disabled {
+html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:not(.ds-btn):disabled {
   opacity: .5;
   cursor: not-allowed;
 }
 
 @media (pointer: coarse) {
-  html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button {
+  html[data-skin="field"] dialog.scene-travel-dialog .scene-travel-actions button:not(.ds-btn) {
     min-height: 44px;
   }
 }

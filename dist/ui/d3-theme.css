@@ -1755,8 +1755,8 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .accent-theme-btn:no
   background:var(--d3-em-soft) !important; border-color:var(--accent-swatch, var(--d3-em)) !important; color:var(--d3-t1) !important; font-weight:700;
   box-shadow:inset 0 0 0 1px var(--accent-swatch, var(--d3-em)) !important;
 }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn:not(.secondary):not(.visual-theme-btn):not(.layout-width-btn):not(.accent-theme-btn):not(.sfx-power-btn) { background:var(--d3-em) !important; color:var(--d3-on-em) !important; border-color:var(--d3-em) !important; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn.secondary:not(.visual-theme-btn):not(.layout-width-btn):not(.accent-theme-btn):not(.sfx-preview-btn) { background:transparent !important; color:var(--d3-t1) !important; border:1px solid var(--d3-ln) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn:not(.ds-btn):not(.secondary):not(.visual-theme-btn):not(.layout-width-btn):not(.accent-theme-btn):not(.sfx-power-btn) { background:var(--d3-em) !important; color:var(--d3-on-em) !important; border-color:var(--d3-em) !important; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tower-btn.secondary:not(.ds-btn):not(.visual-theme-btn):not(.layout-width-btn):not(.accent-theme-btn):not(.sfx-preview-btn) { background:transparent !important; color:var(--d3-t1) !important; border:1px solid var(--d3-ln) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .layout-width-btn small,
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .layout-width-btn>span+span { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .settings-world-clock { display:flex; align-items:flex-end; gap:10px; padding:10px 0 12px; border-bottom:1px solid var(--d3-ls); }
@@ -1797,15 +1797,15 @@ html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog legend { font-s
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:0; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label { position:relative; display:grid; place-items:center; height:38px; border:1px solid var(--d3-ln); margin-left:-1px; cursor:pointer; font-size:13px; color:var(--d3-t2); background:none; border-radius:0; padding:0; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label>input { position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; }
-html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label:has(input:checked) { background:var(--d3-pp); color:var(--d3-pp-ink); border-color:var(--d3-pp); font-weight:700; z-index:1; }
+html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-options>label:has(input:checked) { background:var(--ds-accent-solid, var(--d3-em)); color:var(--ds-ink-on-accent, var(--d3-on-em)); border-color:var(--ds-accent-solid, var(--d3-em)); font-weight:700; z-index:1; }
 /* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-cost-row { display:flex; justify-content:space-between; font-size:12.5px; color:var(--d3-t2); border:0; background:none; padding:0; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-recovery-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .inn-recovery-list>li { display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--d3-ls); font-size:13px; background:none; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-plan { margin:0; font-size:12.5px; color:var(--d3-t2); background:none; border:0; padding:0; }
 html[data-skin="field"][data-visual-theme="d3"] .campfire-dialog .campfire-plan strong { color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog .campfire-actions,.regeneration-dialog .regeneration-actions,.scene-travel-dialog .scene-travel-actions).ds-btn-group {
-  margin:6px -22px 0; padding:14px 22px; border-top:1px solid var(--d3-ls);
+html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog:not(.is-home-dialog) .campfire-actions,.regeneration-dialog .regeneration-actions).ds-btn-group {
+  margin:6px -22px 0; padding:14px 22px 18px; border-top:1px solid var(--d3-ls);
 }
 html[data-skin="field"][data-visual-theme="d3"] :is(.campfire-dialog,.regeneration-dialog,.scene-travel-dialog) button:disabled { opacity:.5; }
 /* 내 거처 전용 창 (D3 리뉴얼 톤) */
@@ -2748,14 +2748,14 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,.status-noteboo
 }
 
 /* ---- 42-4. 세그먼트: 32 · 12.5 · 고른 칸 양피지 ---------------------------------- */
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.campfire-options>label,.segmented>button):not(.ds-tab):not(.ds-btn):not(.ds-segmented__item) {
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.segmented>button):not(.ds-tab):not(.ds-btn):not(.ds-segmented__item) {
   height:var(--g-seg) !important; min-height:0 !important; padding:0 16px !important; display:inline-flex; align-items:center; justify-content:center;
   background:none !important; border:0 !important; border-right:1px solid var(--d3-ln) !important; border-radius:0 !important; box-shadow:none !important;
   font-family:var(--d3-ui) !important; font-size:12.5px !important; font-weight:400 !important; letter-spacing:0 !important; color:var(--d3-t1) !important;
 }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.segmented>button):not(.ds-tab):not(.ds-btn):not(.ds-segmented__item):last-child { border-right:0 !important; }
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.segmented>button):not(.ds-tab):not(.ds-btn):not(.ds-segmented__item)[aria-pressed="true"],
-html[data-skin="field"][data-visual-theme="d3"] :is(dialog,.scene-popover) .campfire-options>label:has(input:checked) { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog,.scene-popover) :is(.kit-trade-switch,.wev-switch,.settings-segment>button,.settings-choice>button,.segmented>button):not(.ds-tab):not(.ds-btn):not(.ds-segmented__item)[aria-pressed="true"] { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(dialog,.scene-popover) .campfire-options>label:has(input:checked) { background:var(--ds-accent-solid, var(--d3-em)) !important; color:var(--ds-ink-on-accent, var(--d3-on-em)) !important; font-weight:700 !important; }
 
 /* ---- 42-5. 버튼: 40(주·보조) · 32(작은) · 24(글자) ------------------------------- */
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.status-notebook,dialog,.scene-popover) .tower-btn:not(.ds-btn,[role="tab"],[aria-pressed],.kit-cat-chip,.kit-store,.dest-move-btn,.sb-stat-invest) {
@@ -2828,17 +2828,17 @@ html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog[open] { wid
 html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .popup-head { height:auto; }
 /* 목적지 이름(곁방·구역까지 붙는 긴 이름)은 자르지 않고 줄을 바꿔 다 보여 준다. */
 html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .popup-head>h2 { padding-block:10px; white-space:normal; overflow:visible; text-overflow:clip; overflow-wrap:anywhere; }
-html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .scene-travel-actions { margin:0; padding:20px 22px; border-top:0; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-travel-dialog .scene-travel-actions.ds-btn-group { margin:0; padding:18px 22px 20px; border-top:0; }
 html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog[open] { width:min(440px,calc(100vw - 48px)) !important; }
-html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-body { padding:18px 22px 2px; display:flex; flex-direction:column; gap:8px; font-size:13.5px; line-height:1.7; color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-body { padding:18px 22px 16px; display:flex; flex-direction:column; gap:8px; font-size:13.5px; line-height:1.7; color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-body p { margin:0; }
-html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-actions { padding:18px 22px 20px; }
+html[data-skin="field"][data-visual-theme="d3"] .app-confirm-dialog .app-confirm-body + .app-confirm-actions.ds-btn-group { margin:0; padding:14px 22px 18px; border-top:1px solid var(--d3-ls); }
 /* 장면 다시 받기 창도 모닥불 창과 같은 몸체 여백을 써야 바닥줄이 창 폭에 맞는다. */
 html[data-skin="field"][data-visual-theme="d3"] .regeneration-dialog .regeneration-body { padding:18px 22px 0; gap:14px; }
 html[data-skin="field"][data-visual-theme="d3"] #game ~ dialog.campfire-dialog .campfire-options>label:has(input:checked),
-html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label:has(input:checked) { background:var(--d3-pp) !important; color:var(--d3-pp-ink) !important; }
+html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label:has(input:checked) { background:var(--ds-accent-solid, var(--d3-em)) !important; color:var(--ds-ink-on-accent, var(--d3-on-em)) !important; font-weight:700 !important; }
 html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options { display:flex; border:1px solid var(--d3-ln); }
-html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label { flex:1; margin:0 !important; border:0 !important; border-right:1px solid var(--d3-ln) !important; height:var(--g-seg) !important; }
+html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label { flex:1; margin:0 !important; border:0 !important; border-right:1px solid var(--d3-ln) !important; height:var(--g-seg) !important; background:transparent; color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] body>dialog.campfire-dialog[open] .campfire-options>label:last-child { border-right:0 !important; }
 
 /* =============================================================================

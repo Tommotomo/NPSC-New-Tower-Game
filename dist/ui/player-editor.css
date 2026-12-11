@@ -41,7 +41,7 @@ html[data-skin="field"] .player-editor .player-question textarea { resize: verti
 .player-number-set p { margin: 0; font-size: .86em; line-height: 1.6; color: var(--field-muted); }
 .player-numbers, .player-resources { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
 .player-resources { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.player-editor-actions, .player-profile-head { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.player-editor-actions:not(.ds-btn-group), .player-profile-head { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .player-editor-actions { justify-content: end; padding-top: 10px; border-top: 1px solid var(--field-line); }
 .player-creation .player-editor-actions {
   position: sticky; bottom: 0; z-index: 2; padding-block: 8px;

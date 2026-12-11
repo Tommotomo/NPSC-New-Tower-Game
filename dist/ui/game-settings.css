@@ -67,7 +67,7 @@
 .settings-world-clock button { min-height: 36px; }
 .settings-world-clock output { flex-basis: 100%; color: var(--console-secondary); font-size: .85rem; }
 .settings-world-clock output:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.settings-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.settings-actions:not(.ds-btn-group) { display: flex; flex-wrap: wrap; gap: 6px; }
 .settings-records { list-style: none; padding: 0; }
 .settings-records li { display: grid; gap: 3px; min-width: 0; }
 .settings-records small { font-size: .8rem; }

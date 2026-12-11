@@ -336,7 +336,7 @@ export function chooseInnStay(button, state) {
       : info.discount > 0 && info.discountBy
         ? ` <em class="inn-discount-tag dossier-mono">${h(info.discountBy.name)} 할인 −${h(formatCompactMoney(info.discount))}</em>`
         : '';
-    const origPriceHTML = info.discount > 0 ? `<s class="inn-price-orig">${h(info.basePrice)}</s> ` : '';
+    const origPriceHTML = info.discount > 0 ? `<s class="inn-price-orig">${h(formatCompactMoney(info.basePrice))}</s> ` : '';
     const priceDisplay = info.free ? '<strong class="dossier-mono">무료</strong>' : renderMoney(info.price);
 
     modal.innerHTML = `<form method="dialog">

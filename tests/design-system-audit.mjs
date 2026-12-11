@@ -350,3 +350,26 @@ test('DS typography and surface contract: serif only on modal top headers, Paper
     assert.match(compCss, selector, `Expected transparent fill (no dark black slab) for ${selector}`);
   }
 });
+
+test('small modal footers and ds-btn-group rows are never broken by unlayered display:flex or negative bleed', () => {
+  const checks = [
+    ['scene-refinement.css', /\.scene-travel-actions\s*\{[^}]*display:\s*flex/u],
+    ['scene-refinement.css', /\.scene-travel-actions\s+\[data-travel-confirm\]\s*\{/u],
+    ['tactical-dossier.css', /\.campfire-actions\s*\{[^}]*display:\s*flex/u],
+    ['tactical-dossier.css', /\.campfire-actions\s+button\[type="submit"\]\s*\{/u],
+    ['tactical-dossier.css', /\.presence-action-row\s*\{[^}]*display:\s*flex/u],
+    ['game-settings.css', /\.settings-actions\s*\{[^}]*display:\s*flex/u],
+    ['player-editor.css', /\.player-editor-actions\s*,\s*\.player-profile-head\s*\{[^}]*display:\s*flex/u],
+    ['d3-theme.css', /\.scene-travel-dialog\s+\.scene-travel-actions[^}]*margin:\s*[^;]*-22px/u],
+    ['d3-theme.css', /#map-dialog\s+\.tower-btn\.secondary:not\(\.visual-theme-btn\)/u],
+    ['app.css', /\.tower-btn\.secondary\s*\{/u],
+  ];
+  for (const [file, pattern] of checks) {
+    const css = stripCssComments(readFileSync(join(uiDir, file), 'utf8'));
+    assert.doesNotMatch(
+      css,
+      pattern,
+      `${file} must not override .ds-btn-group / .ds-btn layout or bleed .scene-travel-actions outside the modal`
+    );
+  }
+});

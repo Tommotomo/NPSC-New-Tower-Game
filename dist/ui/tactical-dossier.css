@@ -3593,7 +3593,7 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-
 .campfire-dialog fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
 .campfire-dialog legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--ink-secondary); }
 .campfire-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.campfire-options label, .campfire-actions button {
+.campfire-options label, .campfire-actions button:not(.ds-btn) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3609,7 +3609,7 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-
 .campfire-options label:hover { border-color: var(--sub-border); color: var(--ink-primary); }
 .campfire-options input { margin: 0; accent-color: var(--point); }
 .campfire-options label:has(:checked) { border-color: var(--point); background: var(--point-soft); color: var(--ink-primary); font-weight: 700; }
-.campfire-open:focus-visible, .campfire-actions button:focus-visible {
+.campfire-open:focus-visible, .campfire-actions button:not(.ds-btn):focus-visible {
   outline: 2px solid var(--sub);
   outline-offset: 2px;
 }
@@ -3626,16 +3626,16 @@ html[data-skin="field"] :is(.play-stage, .preview-scene) .is-compact-banner .vx-
   font-variant-numeric: tabular-nums;
 }
 .campfire-plan strong { color: var(--ink-primary); font-weight: 800; }
-.campfire-actions { display: flex; justify-content: flex-end; gap: 6px; }
-.campfire-actions button { padding-inline: 14px; }
-.campfire-actions button[type="submit"] {
+.campfire-actions:not(.ds-btn-group) { display: flex; justify-content: flex-end; gap: 6px; }
+.campfire-actions button:not(.ds-btn) { padding-inline: 14px; }
+.campfire-actions button[type="submit"]:not(.ds-btn) {
   border-color: var(--point);
   background: var(--point);
   color: #ffffff;
   font-weight: 800;
 }
-.campfire-actions button[type="submit"]:hover { filter: brightness(1.08); }
-.campfire-actions button[type="submit"]:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+.campfire-actions button[type="submit"]:not(.ds-btn):hover { filter: brightness(1.08); }
+.campfire-actions button[type="submit"]:not(.ds-btn):disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
 .campfire-inn-hint {
   margin: 0;
   padding: 7px 9px;
@@ -5618,7 +5618,7 @@ html[data-skin="field"] .tower-app .dest-move-btn {
   padding: 8px 0 9px;
   border-top: 1px solid var(--border-strong);
 }
-.presence-action-row {
+.presence-action-row:not(.ds-btn-group) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
