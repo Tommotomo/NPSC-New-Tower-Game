@@ -1,3 +1,6 @@
+import {manaSlotPips} from './mana-slots.js';
+import {usesManaSlots,skillManaPrice,skillManaLabel} from '../game/mana-slots.js';
+const fieldManaLabel=(skill,ability=false)=>skill.manaSlots!=null?'마나 '+(ability?skill.abilityManaSlots:skill.manaSlots)+'칸':(ability?skill.abilityCost:skill.cost)+' MP';
 import {advanceJob, equipJobWeapon, getJobView, learnJob, restJobMana, switchJob, useJobSkill, weaponSwapUsed} from '../game/job-system.js';
 import {equipmentIcon} from '../game/equipment-art.js';
 import {jobEmblemHTML, jobGlyph} from './job-marks.js';
@@ -7,7 +10,7 @@ import {combatSkillProfile} from '../game/expedition-combat.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
 import {effectiveStat} from '../game/stat-growth.js';
 import {playResource} from '../game/play-resources.js';
-import {HEALER_GUARD_NAMES,TIER_LABEL,describeRoleSkill,fieldText,healerGuardSpec,roleHeading,roleSpec} from '../game/skill-roles.js';
+import {HEALER_GUARD_ID,HEALER_GUARD_NAMES,TIER_LABEL,describeRoleSkill,fieldText,healerGuardSpec,roleHeading,roleSpec} from '../game/skill-roles.js';
 import {jobStoryShelf, mentorSuggestedBranch} from '../game/job-quests.js';
 
 export const JOB_MILESTONES = [
@@ -34,12 +37,12 @@ function arms(weapon, sidearm) {
 
 function trainingBadge(discipline) {
   if (!discipline) return '';
-  return `${discipline.stat} 15+ · MP -1 · 30+ · MP -2`;
+  return `${discipline.stat} 15+ · 절약 1 · 30+ · 절약 2`;
 }
 
 function trainingDetail(discipline) {
   if (!discipline) return '';
-  return '주 능력치 '+discipline.stat+' · 15 이상이면 기술 MP 비용 1, 30 이상이면 2 감소'+
+  return '주 능력치 '+discipline.stat+' · 15 이상 절약 1, 30 이상 절약 2. 슬롯 모드에서는 합계 2부터 1칸 절약 (최소 1칸)' +
     (discipline.mentor ? ' · 수련 참고 '+discipline.mentor+(discipline.place ? ' ('+discipline.place+')' : '') : '')+
     (discipline.specialty ? ' · '+discipline.specialty : '');
 }
@@ -52,14 +55,14 @@ function climberStats(state) {
 }
 
 // 기술 설명: 분류 · 계산식 · 효과 · 비용 · 현장. 서사 문장은 화면에 싣지 않는다.
-function skillSheetHTML(state, {spec, attack, mpCost, cooldown, field}) {
+function skillSheetHTML(state, {spec, attack, mpCost, cooldown, field, manaSlots}) {
   const d = describeRoleSkill(spec, {attack, stats: climberStats(state), maxHp: playResource(state, 'hp').maximum, mpCost, cooldown});
   const row = (label, value, note = '') => value ? `<div><dt>${h(label)}</dt><dd>${h(value)}${note ? `<small>${h(note)}</small>` : ''}</dd></div>` : '';
   return `<dl class="skill-role-sheet">
     ${row('분류', d.heading + ' · ' + d.kind)}
     ${row('계산식', d.formula + (d.now != null ? ' → 지금 ' + d.now : ''), d.base ? d.base + (d.baseNow != null ? ' (지금 ' + d.baseNow + ')' : '') : '')}
     ${row('효과', d.effect)}
-    ${row('비용', d.cost)}
+    ${row('비용',usesManaSlots(state)?'마나 '+(manaSlots ?? skillManaPrice(state,{tier:spec.tier}).manaSlots)+'칸 · 대기 '+(cooldown ?? spec.cooldown)+'라운드':d.cost)}
     ${row('현장', field)}
   </dl>`;
 }
@@ -83,7 +86,7 @@ function healerGuardCard(state, view) {
   const name = HEALER_GUARD_NAMES[state.career.jobId] || '호신의 일격';
   return `<div class="skill-card skill-guard-card" data-notebook-detail="job-skill-healer-guard">
     <div class="skill-title-row"><strong>${h(name)}</strong><span class="micro-pill is-point">힐러 호신기 · 준비 칸 밖 고정</span></div>
-    ${skillSheetHTML(state, {spec, attack: attackFor(catalogJobs.get(state.career.jobId))})}
+    ${skillSheetHTML(state, {spec, attack: attackFor(catalogJobs.get(state.career.jobId)), manaSlots:combatSkillProfile(state,HEALER_GUARD_ID).manaSlots})}
   </div>`;
 }
 
@@ -261,7 +264,7 @@ function crossSkillList(state) {
     attrs: 'data-notebook-detail="job-cross"',
     open: used,
     summaryHTML: `<strong>곁기술 · 다른 직업의 기술</strong><span class="dossier-mono">${used ? '1 / 1' : '0 / 1'}</span>`,
-    bodyHTML: `<p class="job-learn-note">전투 준비 3칸 가운데 1칸에 넣는다. MP가 1 더 들고, 지금 직업의 수련·무기 할인을 받는다.</p><ul class="job-cross-list">${rows}</ul>`,
+    bodyHTML: `<p class="job-learn-note">전투 준비 3칸 가운데 1칸에 넣는다. 마나가 1칸 더 들며 최대 3칸까지 소모한다. 수련·무기의 절약 효과를 함께 받는다.</p><ul class="job-cross-list">${rows}</ul>`,
   });
 }
 
@@ -295,9 +298,9 @@ function trialSkillSection(state, view) {
   const skill = view.trialSkill;
   if (!skill) return '';
   const modes = [
-    ['standard', '입문 시연', `${skill.cost} MP`, true, ''],
-    ['ability', '이능 응용', `${skill.abilityCost} MP`, skill.canAbility && view.mana.current >= skill.abilityCost, 'is-ability'],
-    ['trait', '형질 응용', `${skill.cost} MP`, skill.canTrait, 'is-trait'],
+    ['standard', '입문 시연', fieldManaLabel(skill), true, ''],
+    ['ability', '이능 응용', fieldManaLabel(skill,true), skill.canAbility && view.mana.current >= skill.abilityCost, 'is-ability'],
+    ['trait', '형질 응용', fieldManaLabel(skill), skill.canTrait, 'is-trait'],
   ];
   const castButtons = modes.map(([mode, label, costLabel, available, cls]) => {
     const locked = !skill.canUse || !available;
@@ -332,9 +335,9 @@ function skillList(state, view) {
     const isAwakening = skill.kind === '각성기';
     const onCd = skill.remaining > 0;
     const modes = [
-      ['standard', '기본 사용', `${skill.cost} MP`, true, ''],
-      ['ability', '이능 응용', `${skill.abilityCost} MP`, skill.canAbility && view.mana.current >= skill.abilityCost, 'is-ability'],
-      ['trait', '형질 응용', `${skill.cost} MP`, skill.canTrait, 'is-trait'],
+      ['standard', '기본 사용', fieldManaLabel(skill), true, ''],
+      ['ability', '이능 응용', fieldManaLabel(skill,true), skill.canAbility && view.mana.current >= skill.abilityCost, 'is-ability'],
+      ['trait', '형질 응용', fieldManaLabel(skill), skill.canTrait, 'is-trait'],
     ];
     const castButtons = modes.map(([mode, label, costLabel, available, cls]) => {
       const combatMode=engaged?combatSkillProfile(state,skill.id,mode):null;
@@ -343,7 +346,7 @@ function skillList(state, view) {
       if (locked) attrs.push('data-job-locked');
       if (locked || state.pendingReply) attrs.push('disabled');
       return `<button type="button" class="sb-job-button cast-btn ${cls}" data-act="job-use" ${attrs.join(' ')}>
-        <span>${h(label)}</span><small class="dossier-mono">${h(combatMode?combatMode.mpCost+' MP · '+combatMode.cooldown+'공방 대기':costLabel)}</small>
+        <span>${h(label)}</span><small class="dossier-mono">${h(combatMode?skillManaLabel(combatMode)+' · '+combatMode.cooldown+'공방 대기':costLabel)}</small>
       </button>`;
     }).join('');
     const mastery = skill.mastered ? (view.stage === 7 ? '전승' : '개척기') : '';
@@ -365,7 +368,7 @@ function skillList(state, view) {
             ${skill.trialDemo ? `<span class="micro-pill is-point">시험 시연 차례</span>` : ''}
             ${skill.combat ? `<span class="micro-pill is-point">${h(roleHeading(roleSpec(skill.combat, skill.tier)))}</span>` : ''}
             <span class="micro-pill is-sub">${jobGlyph('ef-' + skill.effect, 11)}현장 · ${h(effects[skill.effect] || skill.kind)}</span>
-            <span class="micro-pill dossier-mono">${h(skill.cost)} MP</span>
+            <span class="micro-pill dossier-mono">${h(fieldManaLabel(skill))}</span>
             ${onCd ? `<span class="micro-pill is-warn dossier-mono">대기 ${h(skill.remaining)}T</span>` : `<span class="micro-pill dossier-mono">쿨 ${h(skill.cooldown)}T</span>`}
             ${mastery ? `<span class="micro-pill is-point">${h(mastery)}</span>` : ''}
           </div>
@@ -375,7 +378,7 @@ function skillList(state, view) {
       <div class="skill-drawer">
         ${skill.combat ? skillSheetHTML(state, {spec: roleSpec(skill.combat, skill.tier, {bonus: skill.mastered ? 0.2 * (view.stage === 7 ? 2 : 1) : 0}),
           attack: attackFor(catalogJobs.get(state.career.jobId)), field: fieldText(skill.effect, skill.effectivePower),
-          ...(combat?.skillRoles ? {mpCost: combat.mpCost, cooldown: combat.cooldown} : {})}) : `<p class="skill-desc">${h(skill.text)}</p>`}
+          ...(combat?.skillRoles ? {mpCost: combat.mpCost, cooldown: combat.cooldown, manaSlots:combat.manaSlots} : {})}) : `<p class="skill-desc">${h(skill.text)}</p>`}
         ${tactical?`<p>전투 준비 · ${h(combat.stat)}${combat.remaining?' · 남은 대기 '+h(combat.remaining)+'공방':''}</p>
         <button type="button" class="sb-job-button" data-act="combat-loadout" data-id="${h(skill.id)}" aria-pressed="${prepared}"${engaged||state.pendingReply||(!prepared&&combatLoadout(state).length>=3)?' disabled':''}>${prepared?'전투 준비에서 빼기':'전투 기술로 준비'}</button>`:''}
         <div class="skill-syn-list">
@@ -402,7 +405,7 @@ function weaponStanceGrid(state, view) {
   const sideIcon = equipmentIcon(view.sidearm);
   const slots = [
     ['main', '주무기', view.weapon, mainIcon, '공격 +10% · XP +5', ''],
-    ['side', '보조 무기', view.sidearm, sideIcon, '유료 MP·쿨 -1', 'is-side'],
+    ['side', '보조 무기', view.sidearm, sideIcon, '절약 +1 · 쿨 -1', 'is-side'],
   ];
   return `<div class="weapon-stance-grid" role="group" aria-label="전직 무기 스탠스 교체">${slots.map(([slot, role, name, ico, buff, cls]) => {
     const active = view.activeWeaponSlot === slot;
@@ -455,11 +458,12 @@ export function renderJobNotebook(state, view) {
   const manaStrip = view.stage ? (() => {
     const maxMp = view.mana.maximum;
     const pct = maxMp ? Math.min(100, Math.round(100 * view.mana.current / maxMp)) : 0;
-    const label = view.mana.sheet ? '시트 MP' : '원정 마나';
+    const slots=view.mana.slots;
+    const label = slots?'마나 슬롯':view.mana.sheet ? '시트 MP' : '원정 마나';
     return `<div class="job-mana-strip">
       <div class="job-mana-meta">
-        <div class="job-mana-top dossier-mono"><span>${label} (호흡 정비 +4)</span><b>${h(view.mana.current)} / ${h(maxMp ?? '미기록')} MP</b></div>
-        <div class="job-mana-bar"><div class="job-mana-fill" style="width:${pct}%"></div></div>
+        <div class="job-mana-top dossier-mono"><span>${label} (호흡 정비 ${slots?'+1칸':'+4'})</span><b>${slots?slots.current+' / '+slots.maximum+'칸':h(view.mana.current)+' / '+h(maxMp ?? '미기록')+' MP'}</b></div>
+        ${slots?manaSlotPips(slots):`<div class="job-mana-bar"><div class="job-mana-fill" style="width:${pct}%"></div></div>`}
       </div>
       ${command('호흡 정비', 'job-rest', 'mana', state, view, maxMp === null || view.mana.current >= maxMp, null, 'sb-job-button job-rest-btn')}
     </div>`;
@@ -507,7 +511,7 @@ export function renderJobNotebook(state, view) {
         <div class="job-rule-drawer">
           <div><b>주무기</b>: 라운드 전투 직접 공격 피해 +10%(최소 +1) · 관찰·해결 기술로 주 단서나 조우 완료 시 경험치 +5</div>
           <div><b>전투 중 교체</b>: 주무기 ↔ 보조 무기만, 라운드당 1번. 바꾼 라운드에는 무기 효과가 없고 다음 라운드부터 붙는다</div>
-          <div><b>보조 무기</b>: 유료 기술 MP 비용·각성기 대기 -1 (최소 1 MP)</div>
+          <div><b>보조 무기</b>: 절약 +1 · 각성기 대기 -1. 절약 합계 2부터 1칸 감소 (스킬 최소 1칸)</div>
           <div><b>여러 직업</b>: Lv.15·50·100·150에 직업 칸이 하나씩 열린다. 전투 밖에서 언제든 바꾸고 턴은 들지 않는다. 둘째 직업부터는 그 직업으로 받은 XP(숙련치)가 차야 전직·각성한다</div>
           <div><b>기술 응용</b>: 이능 응용 위력 +1 · 형질 응용 대기 -1턴 (1턴 소모)</div>
           ${view.training ? `<div><b>수련</b>: ${h(trainingDetail(view.training))}</div>` : ''}

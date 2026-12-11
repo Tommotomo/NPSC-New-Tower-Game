@@ -227,6 +227,7 @@ export function validCombatRules(state) {
     if(r.exposed!==undefined&&typeof r.exposed!=='boolean') return false;
     if(r.skillRoles!==undefined&&(r.version!==ROUND_ENCOUNTER_VERSION||r.skillRoles!==SKILL_ROLE_VERSION)) return false;
     if(r.balanceVersion!==undefined&&r.balanceVersion!==2) return false;
+    if(r.manaSlots!==undefined&&(r.version!==ROUND_ENCOUNTER_VERSION||r.manaSlots!==1)) return false;
     if(r.version===ROUND_ENCOUNTER_VERSION&&!validRoundRecord(r)) return false;
     if(r.participants.length>4||new Set(r.participants).size!==r.participants.length||r.participants.some(n=>typeof n!=='string'||n.length>40)) return false;
     return Object.entries(r.skillReady).every(([id,n])=>(known.has(id)||id==='basic'||id===HEALER_GUARD_ID)&&whole(n))&&

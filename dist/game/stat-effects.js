@@ -1,3 +1,4 @@
+import {usesManaSlots} from './mana-slots.js';
 // 상태창에서 보여 줄 능력치별 효과. 실제 규칙은 각 모듈에 있고, 이 파일은 같은 수치를 읽어 문장으로 만든다.
 import {STAT_FIELDS} from './stat-fields.js';
 import {harvestChanceSixths} from './expedition-stats.js';
@@ -12,7 +13,7 @@ function rushRelief(tier,cap) {
 }
 
 // 한 능력치의 지금 효과. tier만 바꿔 다음 구간의 효과도 같은 함수로 만든다.
-function effectsAt(key,tier,trainingStat) {
+function effectsAt(key,tier,trainingStat,slots=false) {
   const rows=[];
   if (key==='STR') {
     rows.push('근접 공격 주 능력치');
@@ -41,7 +42,7 @@ function effectsAt(key,tier,trainingStat) {
   }
   if (key===trainingStat) {
     const discount=Math.min(2,Math.max(0,tier));
-    if (discount) rows.push('직업 기술 MP −'+discount);
+    if (discount) rows.push(slots?'기술 절약 '+discount+' (합계 2부터 1칸 감소)':'직업 기술 MP −'+discount);
   }
   return rows;
 }
@@ -52,8 +53,8 @@ export function statEffectRows(state,trainingStat=null) {
     const value=effectiveStat(state,key);
     const tier=statTier(state,key);
     const next=nextStatStep(value);
-    const now=effectsAt(key,tier,trainingStat);
-    const later=next===null ? [] : effectsAt(key,tierOfStat(next),trainingStat);
+    const now=effectsAt(key,tier,trainingStat,usesManaSlots(state));
+    const later=next===null ? [] : effectsAt(key,tierOfStat(next),trainingStat,usesManaSlots(state));
     // 다음 구간에서 새로 생기거나 바뀌는 효과만 남긴다.
     const gains=later.filter(row=>!now.includes(row));
     const vital=STAT_VITAL_GAIN[key];
@@ -74,7 +75,7 @@ export function statPointPreview(state,key,trainingStat=null) {
   if (vital) bits.push('최대 '+vital.resource.toUpperCase()+' +'+vital.amount);
   const after=Number.isInteger(value) ? value+1 : null;
   if (after!==null && tierOfStat(after)>tierOfStat(value)) {
-    const gained=effectsAt(key,tierOfStat(after),trainingStat).filter(row=>!effectsAt(key,tierOfStat(value),trainingStat).includes(row));
+    const gained=effectsAt(key,tierOfStat(after),trainingStat,usesManaSlots(state)).filter(row=>!effectsAt(key,tierOfStat(value),trainingStat,usesManaSlots(state)).includes(row));
     if (gained.length) bits.push(after+' 도달 · '+gained.join(' · '));
   }
   return bits.join(' · ');

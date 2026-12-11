@@ -1,3 +1,4 @@
+import {changePlayResource} from '../dist/game/play-resources.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createGame,restoreRecord,updatePlayerProfile,validateRecord} from '../dist/game/engine.js';
@@ -47,6 +48,7 @@ test('every specialization provides real weapons, two unique skills and three se
           state.tower.gate100Opened=true;
         }
         state=choose(state,awakening.id);
+        changePlayResource(state,'mp',9999); // Each distinct skill execution starts with enough mana.
         const view=getJobView(state);
         assert.equal(view.title,branch.titles[i]);assert.equal(view.skills.length,i+3);
         const turn=state.turn, length=state.log.length;

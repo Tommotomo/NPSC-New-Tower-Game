@@ -1,3 +1,4 @@
+import {manaSlotMpCost,manaSlots} from '../dist/game/mana-slots.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame} from '../dist/game/engine.js';
@@ -18,7 +19,7 @@ function turn(state,text,gm='',details={}) {
 test('uses the player’s declared ability once, including a named preset and an explicit cost',()=>{
   const state=game();
   for (const text of ['이능을 발동한다.','이능력을 사용한다.','이능력을 사용해 균열을 조사한다.','나는 「염동력」을 사용한다.','적에게 염동력으로 돌을 날린다.','주문을 외웠다.']) {
-    assert.equal(rpAbilityCost(state,text),1,text);
+    assert.equal(rpAbilityCost(state,text),manaSlotMpCost(state,1),text);
   }
   const cast='마나 3을 소모해 염동력을 사용한다.';
   assert.equal(rpAbilityCost(state,cast),3);
@@ -29,7 +30,7 @@ test('uses the player’s declared ability once, including a named preset and an
   assert.deepEqual(applyRpResources(state,outcome),[]);
   assert.equal(playResourceValues(state).mp,3);
   const awakened=createGame(PRESETS.find(profile=>profile.id==='baek-eunjae'));
-  assert.equal(rpAbilityCost(awakened,'진정을 발동한다.'),1);
+  assert.equal(rpAbilityCost(awakened,'진정을 발동한다.'),manaSlotMpCost(awakened,1));
   const unawakened=createGame(PRESETS.find(profile=>profile.id==='yeon-woojin'));
   assert.equal(rpAbilityCost(unawakened,'이능을 사용한다.'),null);
   assert.equal(rpAbilityCost(createGame({name:'해솔',ability:'없음'}),'이능력을 사용한다.'),null);
@@ -51,14 +52,16 @@ test('skips hypothetical casting, NPC actions, quoted speech, failed casting and
   assert.equal(playResourceValues(state).mp,6);
 });
 
-test('using a named ability with 써, 이용해 or 활용해 spends one MP per confirmed turn',()=>{
+test('using a named ability with 써, 이용해 or 활용해 spends one mana slot per confirmed turn',()=>{
   for (const action of ['염동력을 써 돌을 띄운다.','나는 염동력을 이용해 돌을 들어 올린다.','나는 염동력을 활용해서 돌을 옮겼다.']) {
     const state=game();
-    assert.equal(rpAbilityCost(state,action),1);
+    assert.equal(rpAbilityCost(state,action),manaSlotMpCost(state,1));
     const outcome=turn(state,action,'해솔은 염동력을 써 돌을 허공에 띄웠다.');
-    assert.equal(playResourceValues(state).mp,5);
+    assert.equal(playResourceValues(state).mp,2);
+    assert.equal(manaSlots(state).current,0);
     assert.deepEqual(applyRpResources(state,outcome),[]);
-    assert.equal(playResourceValues(state).mp,5);
+    assert.equal(playResourceValues(state).mp,2);
+    assert.equal(manaSlots(state).current,0);
   }
   const state=game();
   for (const line of ['모세는 염동력을 써 돌을 띄운다.','“염동력을 써 돌을 띄운다”고 읽었다.',

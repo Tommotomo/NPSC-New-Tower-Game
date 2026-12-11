@@ -1,3 +1,4 @@
+import {usesManaSlots,manaSlots,manaSlotMpCost} from './mana-slots.js';
 import {guildSceneContext} from './guild-gazette.js';
 import {activeTowerPromptContext, canEnterFloor} from './tower-db.js';
 import {effectiveStat,statGrowthView} from './stat-growth.js';
@@ -450,7 +451,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     journey: journeyContext(state,current),
     stay: state.ui.stay === true,
     ...(isRpFocusMode(state) ? {rpFocus: true} : {}),
-    player: {...playerContext(actor,career.level),...(!sheetInquiry && freeAction ? {vitals:playResourceValues(state)} : {})},
+    player: {...playerContext(actor,career.level),...(!sheetInquiry && freeAction ? {vitals:playResourceValues(state),...(usesManaSlots(state)?{manaSlots:{...manaSlots(state),costs:Object.fromEntries([1,2,3].map(count=>[count,manaSlots(state).current>=count?manaSlotMpCost(state,count):null]))}}:{})} : {})},
     party: {travellingWith:state.companion ?? null,meeting:state.encounter ?? null},
     ...(partyMembersHealth.length ? {partyHealth: partyMembersHealth} : {}),
     ...(state.career.npcGrowth ? {partyGrowth:roster.travellers.map(name=>{

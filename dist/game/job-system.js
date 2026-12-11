@@ -2,6 +2,7 @@ import {JOB_CATALOG} from './job-catalog.js';
 import {basicWeaponItems,weaponStockById} from './weapon-stock-catalog.js';
 export {spendJobPreparation} from './job-preparation.js';
 import {changePlayResource,growPlayResources,playResource} from './play-resources.js';
+import {usesManaSlots,manaSlots,skillManaPrice,manaSlotMpGain} from './mana-slots.js';
 import {advanceWorldClock,WORLD_MINUTES} from './world-clock.js';
 import {expeditionEncounter, nearestScoutTrace, recordExpeditionEncounter} from './expedition.js';
 import {matchSkillProfile,traitProfile} from './job-aptitude.js';
@@ -308,7 +309,7 @@ export function getJobView(state) {
   const effectSlot = activeWeaponSlot && weaponEffectSlot(state);
   const available = affinities(state.player);
   const traits = state.player.traits || traitProfile(state.player.bio);
-  const mana = playResource(state,'mp');
+  const mana = {...playResource(state,'mp'),...(usesManaSlots(state)?{slots:manaSlots(state)}:{})};
   const discipline=job?.training;
   const trained=trainingMpDiscount(state,discipline?.stat);
   const surplusXp=level===MAX_LEVEL ? withinLevel : 0;
@@ -327,12 +328,14 @@ export function getJobView(state) {
     const mastered=skill.id===c.masteredId;
     const baseCost=skill.mpCost || 0;
     const discount=trained+Number(effectSlot==='side');
-    const cost=baseCost ? Math.max(1,baseCost-discount) : 0;
-    const abilityCost=Math.max(1,baseCost+skill.power+1-discount);
+    const slotPrice=skillManaPrice(state,{tier:skill.tier,discount});
+    const abilityPrice=skillManaPrice(state,{tier:skill.tier,mode:'ability',discount});
+    const cost=slotPrice?.mpCost ?? (baseCost ? Math.max(1,baseCost-discount) : 0);
+    const abilityCost=abilityPrice?.mpCost ?? Math.max(1,baseCost+skill.power+1-discount);
     const baseCooldown=skill.kind==='각성기' ? levels.indexOf(skill.level) : 1;
     const cooldown=Math.max(0,baseCooldown-Number(effectSlot==='side' && skill.kind==='각성기'));
-    return {...skill,canUse:!reason && mana.current>=cost,reason:reason || (mana.current<cost ? 'MP가 부족합니다. 호흡 정비로 회복하세요.' : ''),
-      mastered,cost,abilityCost,cooldown,remaining,combatRemaining,effectivePower:skill.power+(mastered ? pioneer+masteryBonus : 0),
+    return {...skill,canUse:!reason && mana.current>=cost,reason:reason || (mana.current<cost ? '마나가 부족합니다. 호흡 정비로 회복하세요.' : ''),
+      mastered,cost,abilityCost,...(slotPrice?{manaSlots:slotPrice.manaSlots,abilityManaSlots:abilityPrice.manaSlots}:{}),cooldown,remaining,combatRemaining,effectivePower:skill.power+(mastered ? pioneer+masteryBonus : 0),
       ...(trialDemo ? {trialDemo:{questId:trialDemo.quest.id,questTitle:trialDemo.quest.title,stepIndex:trialDemo.stepIndex}} : {}),
       ...matchSkillProfile(skill,state.player,available,traits)};
   });
@@ -342,11 +345,13 @@ export function getJobView(state) {
     const trialJob = byId.get(rawTrial.jobId);
     const trialTrained = trainingMpDiscount(state,trialJob?.training?.stat);
     const baseCost = skill.mpCost || 0;
-    const cost = baseCost ? Math.max(1,baseCost-trialTrained) : 0;
-    const abilityCost = Math.max(1,baseCost+skill.power+1-trialTrained);
+    const slotPrice=skillManaPrice(state,{tier:1,discount:trialTrained});
+    const abilityPrice=skillManaPrice(state,{tier:1,mode:'ability',discount:trialTrained});
+    const cost = slotPrice?.mpCost ?? (baseCost ? Math.max(1,baseCost-trialTrained) : 0);
+    const abilityCost = abilityPrice?.mpCost ?? Math.max(1,baseCost+skill.power+1-trialTrained);
     let trialReason = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.'
       : !rawTrial.atPlace ? rawTrial.placeName+'에서 시연할 수 있습니다.' : '';
-    if (!trialReason && mana.current<cost) trialReason = 'MP가 부족합니다. 호흡 정비로 회복하세요.';
+    if (!trialReason && mana.current<cost) trialReason = '마나가 부족합니다. 호흡 정비로 회복하세요.';
     return {
       ...rawTrial,
       ...skill,
@@ -358,6 +363,7 @@ export function getJobView(state) {
       reason:trialReason,
       cost,
       abilityCost,
+      ...(slotPrice?{manaSlots:slotPrice.manaSlots,abilityManaSlots:abilityPrice.manaSlots}:{}),
       cooldown:1,
       remaining:0,
       combatRemaining:0,
@@ -429,11 +435,11 @@ export function restJobMana(state) {
   if(combatEngaged(state)&&!usesLegacyCombatRules(state)) return rejected(state,'교전 중에는 방어 태세로 MP를 회복하거나 먼저 철수해 주세요.');
   const pool=playResource(state,'mp');
   if (state.pendingReply || pool.maximum===null || pool.current>=pool.maximum) return rejected(state,'최대 MP를 기록하고 마나가 부족할 때 호흡을 정비할 수 있습니다.');
-  const next=structuredClone(state),gain=changePlayResource(next,'mp',4);
+  const next=structuredClone(state),slots=usesManaSlots(state),gain=changePlayResource(next,'mp',slots?manaSlotMpGain(state):4);
   next.turn++;
   advanceWorldClock(next,WORLD_MINUTES.rest);
   next.field.revision++;
-  return receipt(next,'호흡 정비 · '+(pool.sheet ? 'MP' : '원정 마나')+' +'+gain,{jobRest:true});
+  return receipt(next,'호흡 정비 · '+(slots?'마나 1칸 회복':(pool.sheet ? 'MP' : '원정 마나')+' +'+gain),{jobRest:true});
 }
 
 function grantJobWeapons(next,option) {
@@ -661,7 +667,7 @@ export function useJobSkill(state,id,mode='standard',{executeTrial=false}={}) {
     return rejected(state,'시트에 기록한 이능 또는 형질과 맞는 운용을 선택해 주세요.');
   }
   const cost=mode==='ability' ? skill.abilityCost : skill.cost;
-  if (view.mana.current<cost) return rejected(state,'MP '+cost+'가 필요합니다. 호흡 정비로 회복하세요.');
+  if (view.mana.current<cost) return rejected(state,(skill.manaSlots!=null?'마나 '+(mode==='ability'?skill.abilityManaSlots:skill.manaSlots)+'칸':'MP '+cost)+'이 필요합니다. 호흡 정비로 회복하세요.');
   // 활성 전직·각성 시험의 기술 시연 단계는 장면 턴(discover)으로 이어져 스승 앞 시연 롤플레이를 펼친다.
   if (trialMatch && !executeTrial) {
     return {
@@ -726,7 +732,7 @@ export function useJobSkill(state,id,mode='standard',{executeTrial=false}={}) {
   advanceWorldClock(next,WORLD_MINUTES.skill);
   const variant = mode==='ability' ? '이능 응용 · '+skill.ability : mode==='trait' ? '형질 응용 · '+skill.trait : '기본 운용';
   const gearName = trialMatch?.isTrial ? '스승의 수습 장비' : view.equippedWeapon;
-  return receipt(next,'「'+skill.name+'」 · '+gearName+' · '+variant+(cost ? ' · '+(view.mana.sheet?'MP':'원정 마나')+' −'+cost : '')+'\n'+skill.text+'\n'+effect,
+  return receipt(next,'「'+skill.name+'」 · '+gearName+' · '+variant+(cost ? skill.manaSlots!=null?' · 마나 '+(mode==='ability'?skill.abilityManaSlots:skill.manaSlots)+'칸 소모':' · '+(view.mana.sheet?'MP':'원정 마나')+' −'+cost : '')+'\n'+skill.text+'\n'+effect,
     {jobSkill:id,jobMode:mode,...event});
 }
 
@@ -739,7 +745,7 @@ export function applyJobSkillTrial(state,{skillId,mode='standard',isTrial=false}
     throw Error('시트에 기록한 이능 또는 형질과 맞는 운용을 선택해 줘.');
   }
   const cost = mode==='ability' ? skill.abilityCost : skill.cost;
-  if (view.mana.current<cost) throw Error('MP '+cost+'가 필요해. 호흡 정비로 회복해 줘.');
+  if (view.mana.current<cost) throw Error((skill.manaSlots!=null?'마나 '+(mode==='ability'?skill.abilityManaSlots:skill.manaSlots)+'칸':'MP '+cost)+'이 필요해. 호흡 정비로 회복해 줘.');
   if (cost) changePlayResource(state,'mp',-cost);
   const nextTurn = state.turn + 1;
   if (!isTrial) {
@@ -753,6 +759,6 @@ export function applyJobSkillTrial(state,{skillId,mode='standard',isTrial=false}
     cost,
     variant,
     gearName,
-    summary:'「'+skill.name+'」 시연 · '+gearName+' · '+variant+(cost ? ' · '+(view.mana.sheet?'MP':'원정 마나')+' −'+cost : ''),
+    summary:'「'+skill.name+'」 시연 · '+gearName+' · '+variant+(cost ? skill.manaSlots!=null?' · 마나 '+(mode==='ability'?skill.abilityManaSlots:skill.manaSlots)+'칸 소모':' · '+(view.mana.sheet?'MP':'원정 마나')+' −'+cost : ''),
   };
 }

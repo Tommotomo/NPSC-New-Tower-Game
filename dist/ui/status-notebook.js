@@ -1,3 +1,4 @@
+import {manaSlotMeter} from './mana-slots.js';
 import {historyList} from './history-pages.js';
 import {itemPage, setItemPageScope} from './item-pages.js';
 import {actionButton, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
@@ -191,7 +192,7 @@ function cover(state, model) {
       </div>
 
       <div class="sb-meters">
-        ${model.vitals.map(vital).join('')}
+        ${model.vitals.map(v => (v.key==='mp' && manaSlotMeter(state)) || vital(v)).join('')}
         <div class="sb-meter sb-progress" data-resource="xp"${expRange}>
           <span class="dossier-mono sb-exp-k" ${helper}>${h(model.progress.label)}</span>
           <span class="sb-exp-bracket dossier-mono">[</span>

@@ -3,6 +3,7 @@ import {TOWER_FLOORS} from './tower-db-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {effectiveStat,trainingMpDiscount,VITAL_GAIN_PER_MILESTONE} from './stat-growth.js';
 import {changePlayResource,growPlayResources,playResource} from './play-resources.js';
+import {MANA_SLOT_VERSION,usesManaSlots,skillManaPrice,skillManaLabel,manaShortage,manaSlotMpGain} from './mana-slots.js';
 import {openingAttacks} from './expedition-ambushes.js';
 import {spendJobPreparation} from './job-preparation.js';
 import {travellingParty} from './party.js';
@@ -460,7 +461,8 @@ function tacticalSkillProfile(state,skillId=null,mode='standard') {
   const stated=(spec?.mpCost??COMBAT_SKILL_MP_COST)+(spec?.cross?CROSS_SKILL_MP:0);
   const abilityExtra=mode==='ability'?Math.max(1,(field?.abilityCost||0)-(field?.cost||0)):0;
   const baseMpCost=stated+abilityExtra+(ignoresEnv?0:env.skillMpPenalty)-Number(effect==='rally');
-  const mpCost=Math.max(1,baseMpCost-trainingDiscount-weaponDiscount-mpDiscount);
+  const slotPrice=skillManaPrice(state,{tier,mode,cross:spec?.cross,discount:trainingDiscount+weaponDiscount+mpDiscount,penalty:ignoresEnv?0:env.skillMpPenalty});
+  const mpCost=slotPrice?.mpCost ?? Math.max(1,baseMpCost-trainingDiscount-weaponDiscount-mpDiscount);
   const mp=playResource(state,'mp').current;
   const cooldown=Math.max(1,(tier>=3?2:1)-Number(mode==='trait')-Number(tier>=3&&weaponDiscount>0));
   const remaining=combatSkillRemaining(state,requested),fieldRemaining=spec?Math.max(0,(state.career.readyAt[requested]||0)-state.turn):0;
@@ -468,13 +470,13 @@ function tacticalSkillProfile(state,skillId=null,mode='standard') {
     spec&&!view.equippedWeapon?'직업 무기를 장착해 주세요.':remaining?remaining+'공방 뒤에 다시 쓸 수 있습니다.':
     fieldRemaining?'현장 사용 대기 '+fieldRemaining+'턴이 남았습니다.':
     !['standard','ability','trait'].includes(mode)?'지원하지 않는 운용입니다.':mode==='ability'&&!field?.canAbility?'이능 응용 조건을 충족하지 않습니다.':
-    mode==='trait'&&!field?.canTrait?'형질 응용 조건을 충족하지 않습니다.':mp<mpCost?'MP '+mpCost+' 필요 (현재 MP '+mp+' · 방어 태세로 회복)':'';
+    mode==='trait'&&!field?.canTrait?'형질 응용 조건을 충족하지 않습니다.':mp<mpCost?manaShortage(state,slotPrice || {mpCost}):'';
   const selfHeal=effect==='guard'?2+tier:0,partyHeal=effect==='recover'?4+2*tier:0;
   const effectSummary=({focus:'집중 피해',guard:'방호 −50% · HP +'+selfHeal,recover:'파티 치유 +'+partyHeal,
     insight:'환경 무시'+(enemyCombatTrait(state.tower?.activeFloor)?.exposeBy==='insight'?' · 다음 공격 약점 ×1.25':''),rally:'자동 협공 ×2 · MP −1',default:'반격 25% 경감'})[effect];
   return {id:requested,skillId:requested,mode,name:spec?.name||DEFAULT_SKILL_NAMES[best.id],text:spec?.text||'',effect,
     tierLabel:spec?.mastered?(pioneerStage(state.career)===2?'전승':'개척기'):tier>=3?'각성기':tier===2?'전문직':tier===1?'기본직':'',tier,
-    baseAttack:best.id,stat:best.stat,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,
+    baseAttack:best.id,stat:best.stat,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,...(slotPrice || {}),
     cooldown,remaining,fieldRemaining,defenseMode:effect==='guard'?'guard':'stagger',interrupts:effect==='insight'&&enemyCombatTrait(state.tower?.activeFloor)?.exposeBy==='insight',
     selfHeal,partyHeal,grantsCharge:effect==='insight',ignoresEnv,assistMult,effectSummary:effectSummary+' · 대기 '+cooldown+'공방',
     canUse:!blocked,blocked,baseDamage:skillBase,assistDamage,assistBy:support.attackers.map(row=>row.name),guardBonus,
@@ -505,7 +507,8 @@ function roleSkillProfile(state,requested,mode='standard') {
   const mpDiscount=support.skillMpDiscount||0;
   const abilityExtra=mode==='ability'?Math.max(1,(field?.abilityCost||0)-(field?.cost||0)):0;
   const baseMpCost=rs.mpCost+(spec?.cross?CROSS_SKILL_MP:0)+abilityExtra+(rs.ignoresEnv?0:env.skillMpPenalty);
-  const mpCost=Math.max(1,baseMpCost-trainingDiscount-weaponDiscount-mpDiscount);
+  const slotPrice=skillManaPrice(state,{tier:guardSkill?1:tier,mode,cross:spec?.cross,discount:trainingDiscount+weaponDiscount+mpDiscount,penalty:rs.ignoresEnv?0:env.skillMpPenalty});
+  const mpCost=slotPrice?.mpCost ?? Math.max(1,baseMpCost-trainingDiscount-weaponDiscount-mpDiscount);
   const mp=playResource(state,'mp').current;
   const cooldown=Math.max(1,rs.cooldown-Number(mode==='trait')-Number(tier>=3&&weaponDiscount>0&&rs.cooldown>1));
   const remaining=combatSkillRemaining(state,requested),fieldRemaining=spec?Math.max(0,(state.career.readyAt[requested]||0)-state.turn):0;
@@ -513,13 +516,13 @@ function roleSkillProfile(state,requested,mode='standard') {
     !view.equippedWeapon?'직업 무기를 장착해 주세요.':remaining?remaining+'공방 뒤에 다시 쓸 수 있습니다.':
     fieldRemaining?'현장 사용 대기 '+fieldRemaining+'턴이 남았습니다.':
     !['standard','ability','trait'].includes(mode)||guardSkill&&mode!=='standard'?'지원하지 않는 운용입니다.':mode==='ability'&&!field?.canAbility?'이능 응용 조건을 충족하지 않습니다.':
-    mode==='trait'&&!field?.canTrait?'형질 응용 조건을 충족하지 않습니다.':mp<mpCost?'MP '+mpCost+' 필요 (현재 MP '+mp+' · 방어 태세로 회복)':'';
+    mode==='trait'&&!field?.canTrait?'형질 응용 조건을 충족하지 않습니다.':mp<mpCost?manaShortage(state,slotPrice || {mpCost}):'';
   const e=rs.effect;
   const dot=e?.type==='dot'?dotAmount(best.baseDamage):0;
   const name=guardSkill?HEALER_GUARD_NAMES[state.career.jobId]||'호신의 일격':spec.name;
   const tierLabel=guardSkill?'호신기':spec.mastered?(pioneerStage(state.career)===2?'전승':'개척기'):TIER_LABEL[tier]||'';
   return {id:requested,skillId:requested,mode,name,text:spec?.text||'',effect:rs.role,role:rs.role,style:rs.style,tierLabel,tier,
-    baseAttack:best.id,stat:best.stat,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,
+    baseAttack:best.id,stat:best.stat,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,...(slotPrice || {}),
     cooldown,remaining,fieldRemaining,defenseMode:rs.guard?'guard':'none',staggers:rs.staggers,staggerCut:rs.staggerCut,interrupts:rs.interrupts,
     selfHeal:0,partyHeal:0,grantsCharge:false,ignoresEnv:rs.ignoresEnv,assistMult:1,
     roleEffect:{...(e?structuredClone(e):{}),...(dot?{amount:dot}:{}),turns:e?.turns??rs.turns},
@@ -861,7 +864,7 @@ function exchangeMetadata(state,actionId,extra={}) {
   const floor=state.tower.activeFloor,record=encounterRules(state,floor),directive=selectedCombatDirective(state);
   const growth=state.legacyCompanionGrowth===true?{}:{companionGrowth:COMPANION_GROWTH_VERSION};
   if(usesRoundCombat(state,floor)) return {version:5,actionId,floor,round:(record?.round||0)+1,...extra,
-    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),...growth,
+    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),...(usesManaSlots(state)?{manaSlots:MANA_SLOT_VERSION}:{}),...growth,
     ...(encounterBalanceVersion(state,floor)===2?{balanceVersion:2}:{}),
     plan:state.ui?.combatPlan&&typeof state.ui.combatPlan==='object'?structuredClone(state.ui.combatPlan):{},
     ...(state.ui?.combatTactic?{tactic:state.ui.combatTactic}:{}),...(state.ui?.combatCombo?{combo:state.ui.combatCombo}:{})};
@@ -1190,23 +1193,25 @@ function roundCombatActions(state,response) {
         ...(skill?{skillId:profile.skillId,skillMode:profile.mode,skillName:profile.name,skillEffect:profile.effect,mpCost:round.playerActed?profile.mpCost:0}:{}),
         affinity:profile.affinity||1};
       const action={id:actionId,...done(round),combatHit:hit,people:[],
-        ...(skill?{combatSkill:{...profile,mpCost:round.playerActed?profile.mpCost:0}}:{}),blocked:profile.blocked||'',
-        label:label+' ('+(skill?'MP '+profile.mpCost+' · ':'')+profile.stat+' · 예상 피해 '+round.playerDamage+(profile.affinityNote?' · '+profile.affinityNote:'')+
+        ...(skill?{combatSkill:{...profile,mpCost:round.playerActed?profile.mpCost:0,...(profile.manaSlots!=null?{manaSlots:round.playerActed?profile.manaSlots:0}:{})}}:{}),blocked:profile.blocked||'',
+        label:label+' ('+(skill?skillManaLabel(profile)+' · ':'')+profile.stat+' · 예상 피해 '+round.playerDamage+(profile.affinityNote?' · '+profile.affinityNote:'')+
           (bonus?' · 반격 태세 +'+bonus:'')+' · 파티 합계 '+dealt+(round.victory?' · 격퇴':'')+')',
         aliases:skill?[profile.name+(profile.mode==='ability'?' 이능 응용':profile.mode==='trait'?' 형질 응용':''),profile.name+'을 사용한다',...(actions.some(a=>a.combatSkill)?[]:['전투 스킬','전투 스킬을 쓴다'])]:
           [profile.label,profile.label+'한다',profile.label+'을 한다',target.name+'에게 '+profile.label+'을 한다'],
         invitation:target.name+' HP '+target.hp+'/'+target.maxHp+' · '+label+(skill?' · '+profile.effectSummary:''),
-        receipt:label+(skill&&round.playerActed?' · MP −'+profile.mpCost:''),
+        receipt:label+(skill&&round.playerActed?' · '+skillManaLabel(profile)+' 소모':''),
         prose:skill&&profile.text?profile.text:''};
       actions.push(attachRound(state,action,round,skill&&round.playerActed?{skillId:profile.skillId,mode:profile.mode,cooldown:profile.cooldown}:{}));
     }
-    const pool=playResource(state,'mp'),mpGain=pool.maximum==null?0:Math.min(DEFEND_MP_GAIN,pool.maximum-pool.current);
+    const pool=playResource(state,'mp'),slotRules=usesManaSlots(state);
+    const mpGain=slotRules?manaSlotMpGain(state):pool.maximum==null?0:Math.min(DEFEND_MP_GAIN,pool.maximum-pool.current);
+    const recovery=slotRules?'마나 '+(mpGain>0?1:0)+'칸':'MP +'+mpGain;
     const round=buildCombatRound(state,{kind:'defend',label:'방어 태세'});
     const dealt=round.enemyHp.before-round.enemyHp.after;
-    actions.push(attachRound(state,{id:state.place+'-combat-defend',...done(round),people:[],combatTactic:{kind:'defend',floor:target.floor,mpGain,guarded:true},
-      label:'방어 태세 (받는 피해 50% 경감 · MP +'+mpGain+' · 다음 공격 +30%'+(dealt?' · 동료 피해 '+dealt:'')+(round.victory?' · 격퇴':'')+')',
-      aliases:['방어한다','방어 태세','방어 태세를 취한다'],invitation:'자세를 낮춰 이번 라운드 받는 피해를 절반으로 줄이고 MP '+mpGain+'을 회복한다.',
-      receipt:'방어 태세 · MP +'+mpGain+' · 다음 공격 +30%',prose:''},round,{}));
+    actions.push(attachRound(state,{id:state.place+'-combat-defend',...done(round),people:[],combatTactic:{kind:'defend',floor:target.floor,mpGain,guarded:true,...(slotRules?{manaSlotGain:mpGain>0?1:0}:{})},
+      label:'방어 태세 (받는 피해 50% 경감 · '+recovery+' · 다음 공격 +30%'+(dealt?' · 동료 피해 '+dealt:'')+(round.victory?' · 격퇴':'')+')',
+      aliases:['방어한다','방어 태세','방어 태세를 취한다'],invitation:'자세를 낮춰 이번 라운드 받는 피해를 절반으로 줄이고 '+recovery+'을 회복한다.',
+      receipt:'방어 태세 · '+recovery+' 회복 · 다음 공격 +30%',prose:''},round,{}));
   }
   if(retreat) actions.push({...retreat,combatTactic:{...retreat.combatTactic,exchangeVersion:5,
     participants:[...(encounterRules(state)?.participants||travellingParty(state))],exchange:exchangeMetadata(state,retreat.id)}});
@@ -1217,7 +1222,8 @@ function applyRoundExchange(state,action,exchange) {
   initializeCombatRules(state);
   const records=state.tower.combatRules.encounters,floor=exchange.floor;
   const old=records[floor]||{...emptyRoundRecord(state),...(exchange.balanceVersion===2?{balanceVersion:2}:{}),
-    ...(exchange.skillRoles===SKILL_ROLE_VERSION?{skillRoles:SKILL_ROLE_VERSION}:{})};
+    ...(exchange.skillRoles===SKILL_ROLE_VERSION?{skillRoles:SKILL_ROLE_VERSION}:{}),
+    ...(exchange.manaSlots===MANA_SLOT_VERSION?{manaSlots:MANA_SLOT_VERSION}:{})};
   if(old.version!==5||exchange.round!==old.round+1) throw Error('전투 라운드 기록이 바뀌었습니다. 행동을 다시 확인해 주세요.');
   const next={...old,skillReady:{...old.skillReady},participants:[...(old.engaged?old.participants:travellingParty(state))],round:exchange.round,engaged:true};
   if(action.combatTactic?.kind==='retreat') {next.engaged=false;next.round=old.round;records[floor]=next;return true;}
@@ -1257,7 +1263,8 @@ function validRoundStagedCombat(state,scene) {
     if(exchange.tactic) ui.combatTactic=exchange.tactic; else delete ui.combatTactic;
     if(exchange.combo) ui.combatCombo=exchange.combo; else delete ui.combatCombo;
     const original={...state,ui,pendingReply:undefined,
-      ...(exchange.skillRoles!==SKILL_ROLE_VERSION&&!encounterRules(state,exchange.floor)?{legacySkillRoles:true}:{})};
+      ...(exchange.skillRoles!==SKILL_ROLE_VERSION&&!encounterRules(state,exchange.floor)?{legacySkillRoles:true}:{}),
+      ...(exchange.manaSlots!==MANA_SLOT_VERSION?{legacyManaSlots:true}:{})};
     if(!usesRoundCombat(original,exchange.floor)) return false;
     const rescue=row.combatTactic?.afterVictory===true?victoryCrisisRetreatAction(original):null;
     const target=activeCombatTarget(original)||(rescue?{floor:rescue.combatTactic.floor}:null);

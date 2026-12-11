@@ -81,7 +81,7 @@ test('장면 재생성은 발견 XP의 이정표와 같은 턴의 피해·마나
   const answer=gm=>({text:JSON.stringify({gm}),model:'test',provider:'test'});
   const hit=answer('돌 밑에서 별 문양이 드러났다. 해린은 작은 돌에 긁혀 피해를 2 받았다.');
   finishScene(s,s.pendingReply.id,hit);
-  const after={hp:13,maxHp:15,mp:14,maxMp:15};
+  const after={hp:13,maxHp:15,mp:12,maxMp:15}; // 1 mana slot (3 MP) spent before the milestone.
   assert.deepEqual(playResourceValues(s),after);
   replaceCompletedScene(s,completedSceneTarget(s),answer('해린의 이능은 발동하지 않았다.'));
   assert.deepEqual(playResourceValues(s),{hp:10,maxHp:10,mp:10,maxMp:10});

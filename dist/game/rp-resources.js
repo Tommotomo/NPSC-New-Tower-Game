@@ -1,3 +1,4 @@
+import {usesManaSlots,manaSlotMpCost} from './mana-slots.js';
 import {uncertaintyFor} from './rp-evidence.js';
 import {changePlayResource,playResource} from './play-resources.js';
 
@@ -187,6 +188,11 @@ export function rpAbilityCost(state,declaration) {
   const names=abilityNames(state.player), lines=sentences(declaration,names);
   if (!lines.some(line=>!uncertain.test(line) && abilityUse(state,line,names))) return null;
   const costs=facts(state,lines,true).deltas.filter(change=>change.key==='mp' && change.delta<=0);
+  if(usesManaSlots(state)) {
+    const explicit=lines.filter(line=>!uncertain.test(line)&&selfAction(state,line,true)).flatMap(line=>[...line.matchAll(/(?:마나|마력|MP)\s*(?:슬롯\s*)?([1-3])\s*칸(?:을|를)?\s*(?:소모|소비|사용|써서|쓴다)/giu)]);
+    if(explicit.length) return manaSlotMpCost(state,Math.min(3,explicit.reduce((sum,match)=>sum+Number(match[1]),0)));
+    if(!costs.length) return manaSlotMpCost(state,1);
+  }
   return costs.length ? costs.reduce((sum,change)=>sum-change.delta,0) : 1;
 }
 

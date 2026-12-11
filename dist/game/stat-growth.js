@@ -39,7 +39,7 @@ export const STAT_VITAL_GAIN=Object.freeze({
   WIS:Object.freeze({resource:'mp',amount:2}),
 });
 
-// 직업의 수련 능력치가 15 이상이면 전투·현장 기술 MP −1, 30 이상이면 −2.
+// 수련 능력치 15 이상은 절약 1, 30 이상은 2. 슬롯 모드는 절약 합계 2부터 최대 1칸 감소; 옛 전투는 MP 할인 유지.
 export function trainingMpDiscount(state,stat) {
   if (!stat) return 0;
   return Math.min(2,Math.max(0,statTier(state,stat)));

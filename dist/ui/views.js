@@ -1,3 +1,4 @@
+import {manaSlotMeter} from './mana-slots.js';
 import {historyList} from './history-pages.js';
 import {statGrowthView} from '../game/stat-growth.js';
 import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
@@ -843,7 +844,7 @@ export function d3Left(state, {yard = false} = {}) {
         <span class="d3-hero-body">
           <span class="d3-hero-top"><strong class="d3-hero-name">${h(model.identity.name)}</strong><span class="d3-hero-lv" aria-label="${h(model.career.level)}레벨"><i aria-hidden="true">Lv</i><b data-d3-track="level" data-d3-kind="level" data-d3-value="${h(model.career.level)}">${h(model.career.level)}</b></span></span>
           <span class="d3-hero-job">${h(model.career.title || '견습')}</span>
-          ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
+          ${d3Meter('체력', res.hp, res.maxHp, 'hp')}${manaSlotMeter(state,{className:'d3-meter'}) || d3Meter('마나', res.mp, res.maxMp, 'mp')}${model.progress?.max ? d3Meter('경험치', model.progress.current, model.progress.max, 'xp') : ''}
         </span>
       </button></div>
     </section>
@@ -1039,7 +1040,7 @@ export function characterView({state, editDraft = null, editOrigin = null, busy 
     {id:'mp',label:'마나',current:mp,max:maxMp},
     {id:'xp',label:'원정 XP',current:career.xp,max:career.nextXp},
   ];
-  const readings = resources.map(({id,label,current,max}) => `<div class="climber-reading" data-pool="${id}">
+  const readings = resources.map(({id,label,current,max}) => id==='mp' && manaSlotMeter(state) ? `<div class="climber-reading" data-pool="mp">${manaSlotMeter(state)}</div>` : `<div class="climber-reading" data-pool="${id}">
     <dt>${label}</dt><dd>${id==='xp' && !max ? '최고 레벨' : `<b>${h(current)}</b>${max!=null ? ` <small>/ ${h(max)}</small>` : ''}`}</dd>
     ${max>0 ? `<progress aria-hidden="true" max="${h(max)}" value="${h(current)}"></progress>` : ''}
   </div>`).join('');

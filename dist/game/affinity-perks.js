@@ -1,3 +1,4 @@
+import {usesManaSlots} from './mana-slots.js';
 import {characterAffinities} from './affinity.js';
 import {travellingParty} from './party.js';
 import {companionHealth} from './party-health.js';
@@ -281,6 +282,12 @@ export function companionPerkProfile(state, name, affinitiesMap = null) {
   const legacyCombat=state.tower?.activeFloor>0 && state.place==='tower'+state.tower.activeFloor &&
     !state.tower.clearedFloors?.includes(state.tower.activeFloor) && usesLegacyCombatRules(state);
   const spec = perkSpecForRecord(legacyCombat ? legacy : record);
+  if(usesManaSlots(state)) {
+    const label=text=>text?.replace(/(?:전투 )?스킬 MP(?: 소모)? [−-](\d+)/g,'스킬 절약 $1');
+    spec.summary=label(spec.summary);
+    spec.activeBadges=spec.activeBadges.map(label);
+    if(spec.nextUnlock)spec.nextUnlock={...spec.nextUnlock,summary:label(spec.nextUnlock.summary)};
+  }
   const travelling = travellingParty(state).includes(name);
   const health = travelling ? companionHealth(state, name) : null;
   const hp = health?.current ?? 0;

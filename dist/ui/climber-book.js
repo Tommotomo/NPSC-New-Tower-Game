@@ -1,3 +1,4 @@
+import {manaSlotMeter} from './mana-slots.js';
 // 등반자 수첩(리뉴얼): 화면 전체를 쓰는 책. 등반자에 관한 정보는 모두 이 세 쪽에 모은다.
 //   Ⅰ 능력 · 장비   Ⅱ 전직 · 강화   Ⅲ 인연 · 기록
 // 쪽을 넘겨도 저장 기록은 바뀌지 않는다. 행동 단추는 기존 처리기(data-act)를 그대로 쓴다.
@@ -119,7 +120,7 @@ function pageOne(state, model) {
       <h2 class="cb-name">${h(model.identity.name)}</h2>
       <div class="cb-tags">${tags}</div>
       ${bookLevel(career, {note: stageNote(career)})}
-      <div class="cb-meters">${model.vitals.map(v => bookMeter(v.label, v.current, v.max, v.key)).join('')}</div>
+      <div class="cb-meters">${model.vitals.map(v => (v.key==='mp' && manaSlotMeter(state)) || bookMeter(v.label, v.current, v.max, v.key)).join('')}</div>
       <div class="cb-sec"><h3>능력</h3><span class="cb-en">Parameter</span><span class="cb-cnt">합계 <b>${h(total)}</b></span></div>
       <ul class="cb-stats">${stats}</ul>
       <div class="cb-atks">${attacks}</div>

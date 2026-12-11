@@ -1,3 +1,4 @@
+import {skillManaLabel,usesManaSlots} from '../game/mana-slots.js';
 import {activeCombatTarget, combatDamageProfile, combatVictoryBonus, environmentalCombatModifiers, isCombatFloor, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {playResource} from '../game/play-resources.js';
 import {getJobView, weaponEffectSlot, weaponSwapUsed} from '../game/job-system.js';
@@ -163,7 +164,7 @@ function skillBreakdown(state, option) {
   const me = state.player.name, skill = option.combatSkill, round = option.combatRound;
   const mine = round ? round.playerDamage : option.damage;
   const hit = round?.hits?.find(row => row.actor === me);
-  const cost = [`MP −${skill.mpCost}`, skill.baseMpCost !== skill.mpCost && `기본 ${skill.baseMpCost}`, skill.mpDiscount > 0 && `${skill.mpDiscountBy?.name || '동료'} 신뢰 −${skill.mpDiscount}`,
+  const cost = skill.manaSlots!=null ? skillManaLabel(skill)+(skill.slotDiscount?' · 절약 −'+skill.slotDiscount+'칸':'') : [`MP −${skill.mpCost}`, skill.baseMpCost !== skill.mpCost && `기본 ${skill.baseMpCost}`, skill.mpDiscount > 0 && `${skill.mpDiscountBy?.name || '동료'} 신뢰 −${skill.mpDiscount}`,
     skill.trainingDiscount > 0 && `숙련 −${skill.trainingDiscount}`, skill.weaponDiscount > 0 && `무기 −${skill.weaponDiscount}`].filter(Boolean).join(' · ');
   const lines = [`${me} ${mine} · 기술 기본 ${skill.baseDamage ?? mine} (${skill.stat})`];
   if (skill.affinity && skill.affinity !== 1) lines.push(`상성 ×${skill.affinity}${skill.affinityNote ? ' · ' + skill.affinityNote : ''}`);
@@ -256,13 +257,13 @@ export function expeditionActionPad(state, choices, action) {
       const footNote = blocked
         ? blocked
         : [combatSkill.effectSummary, defeatsTarget && '격퇴', combatRound ? roundNote : incomingTarget && `반격 · ${incomingTarget.name} HP −${incomingDamage}`].filter(Boolean).join(' · ');
-      const mpDiscountBadge = combatSkill.mpDiscount > 0
+      const mpDiscountBadge = combatSkill.manaSlots==null && combatSkill.mpDiscount > 0
         ? ` <small title="${h((combatSkill.mpDiscountBy?.name || '동료') + ' 신뢰 지원 MP 경감')}">(신뢰 −${h(combatSkill.mpDiscount)})</small>`
         : '';
       const tierBadge = combatSkill.tierLabel ? ` <small class="exp-tier-tag">${h(combatSkill.tierLabel)}</small>` : '';
       const contentHTML = `<span class="expedition-tactic-head">
           <span class="expedition-tactic-title">${jobGlyph('ef-' + (combatSkill.effect || combatSkillEffects.get(combatSkill.name)), 16) || EXTRA_ICONS.bolt}<strong>${h(combatSkill.name)}${combatSkill.mode==='ability'?' · 이능':combatSkill.mode==='trait'?' · 형질':''}</strong>${tierBadge}</span>
-          <span class="exp-mp-pill${combatSkill.mpDiscount > 0 ? ' is-discounted' : ''} dossier-mono">MP −${h(combatSkill.mpCost)}${mpDiscountBadge}</span>
+          <span class="exp-mp-pill${combatSkill.mpDiscount > 0 ? ' is-discounted' : ''} dossier-mono">${h(combatSkill.manaSlots!=null?skillManaLabel(combatSkill):'MP −'+combatSkill.mpCost)}${mpDiscountBadge}</span>
         </span>
         <span class="expedition-tactic-body">
           <span class="expedition-attack-dmg dossier-mono"><b>${h(damage)}</b><span>${combatRound ? '파티 합계' : '스킬 피해'}</span></span>
@@ -277,13 +278,13 @@ export function expeditionActionPad(state, choices, action) {
         contentHTML,
       }));
       if (renewal) dock.skills.push(dockButton({action, id, turn: state.turn, label: combatSkill.name, cls: 'is-skill' + (defeatsTarget && !blocked ? ' is-lethal' : ''), icon: EXTRA_ICONS.bolt,
-        value: damage ?? '', tag: `<em>MP −${h(combatSkill.mpCost)}</em>${defeatsTarget && !blocked ? '<em>격퇴</em>' : ''}`, disabled, extra: ' data-tactic="skill"',
+        value: damage ?? '', tag: `<em>${h(combatSkill.manaSlots!=null?skillManaLabel(combatSkill):'MP −'+combatSkill.mpCost)}</em>${defeatsTarget && !blocked ? '<em>격퇴</em>' : ''}`, disabled, extra: ' data-tactic="skill"',
         tooltip: tip(combatSkill.name + (Number.isFinite(damage) ? ' · ' + (combatRound ? '파티 합계 ' : '스킬 피해 ') + damage : ''), blocked || combatSkill.text || '', skillBreakdown(state, option))}));
     } else if (combatTactic?.kind === 'defend') {
       if (!counterTargetName && incomingTarget?.name) counterTargetName = incomingTarget.name;
       const perks = [
         '피해 −50%',
-        combatTactic.mpGain > 0 && `MP +${combatTactic.mpGain}`,
+        combatTactic.mpGain > 0 && (combatTactic.manaSlotGain!=null?`마나 +${combatTactic.manaSlotGain}칸`:`MP +${combatTactic.mpGain}`),
         '다음 공격 +30%',
       ].filter(Boolean).join(' · ');
       const counterNote = combatRound
@@ -364,7 +365,7 @@ export function expeditionActionPad(state, choices, action) {
     const bits = [];
     if (!roundMode && support.assistDamage > 0) bits.push(`협공 +${support.assistDamage} (${support.attackers.map(a => a.name).join('·')})`);
     if (!roundMode && support.guard > 0) bits.push(`방어 지원 −${support.guard}`);
-    if (support.skillMpDiscount > 0) bits.push(`신뢰 지원 · 전투 스킬 MP −${support.skillMpDiscount}`);
+    if (support.skillMpDiscount > 0) bits.push(usesManaSlots(state)?`신뢰 지원 · 절약 ${support.skillMpDiscount} (합계 2부터 1칸 절약)`:`신뢰 지원 · 전투 스킬 MP −${support.skillMpDiscount}`);
     if (!roundMode && support.assistDamage === 0 && support.defenders.length > 0) bits.push('신뢰 10+부터 협공 합류');
     if (support.downed.length > 0) bits.push(`전투 불능: ${support.downed.map(d => d.name).join(', ')} (치료 필요)`);
     if (envMods?.notes?.length) bits.push(`환경 페널티: ${envMods.notes.join(' · ')}`);
@@ -484,7 +485,7 @@ function weaponSwapControl(state) {
   const owned = view.ownedWeaponSlots[target];
   const used = weaponSwapUsed(state);
   const effect = weaponEffectSlot(state);
-  const state1 = !now ? '직업 무기 아님' : used ? '무기 효과 다음 라운드부터' : effect === 'main' ? '주무기 · 직접 공격 +10%' : '보조 무기 · 기술 MP −1';
+  const state1 = !now ? '직업 무기 아님' : used ? '무기 효과 다음 라운드부터' : effect === 'main' ? '주무기 · 직접 공격 +10%' : (usesManaSlots(state)?'보조 무기 · 절약 +1':'보조 무기 · 기술 MP −1');
   const reason = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : used ? '이번 라운드에는 이미 무기를 바꿨습니다.' : !owned ? '가방에 ' + targetName + '이(가) 없습니다.' : '';
   return `<span class="expedition-weapon-swap"><small>${h(state1)}</small><button type="button" class="expedition-weapon-swap-btn" data-act="job-equip" data-id="${h(target)}" data-turn="${h(state.turn)}" data-job-stage="${h(view.stage)}"${reason ? ' data-job-locked disabled' : ''} title="${h(reason || '행동 칸을 쓰지 않는다 · 라운드당 1번 · 효과는 다음 라운드부터')}">${h(targetName)}(으)로 교체</button></span>`;
 }

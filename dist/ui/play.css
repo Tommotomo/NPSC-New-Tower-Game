@@ -1,3 +1,4 @@
+@import url('./mana-slots.css');
 /* In-play tools share one native dialog and never replace the scene beneath it. */
 html[data-skin="field"] {
   & .topbutton[aria-haspopup="dialog"]:hover {color:var(--field-ink);background:var(--field-faint);}
