@@ -48,16 +48,14 @@ function defaultTabFor(state) {
 function tabBadges(state, view) {
   const schedCount = weeklyScheduleCount(state, view);
   const openSched = scheduleOpenCount(state);
-  const newsParts = [];
-  if (view?.activeCount) newsParts.push('참여 ' + view.activeCount);
-  if (view?.open?.length) newsParts.push('새 ' + view.open.length);
+  const newsCount = (view?.activeCount || 0) + (view?.open?.length || 0);
   const sweep = state?.clock ? currentSweep(state) : null;
   const zone = state?.clock ? strollZone(state) : null;
-  const exploreBadge = !zone ? '' : sweep ? '기척 ' + sweep.cards.length : '한 바퀴';
+  const exploreCount = zone && sweep ? sweep.cards.length : 0;
   return {
-    schedule: openSched ? '지금 ' + openSched : (schedCount ? String(schedCount) : ''),
-    news: newsParts.join(' · '),
-    explore: exploreBadge,
+    schedule: schedCount || openSched ? String(schedCount || openSched) : '',
+    news: newsCount ? String(newsCount) : '',
+    explore: exploreCount ? String(exploreCount) : '',
   };
 }
 

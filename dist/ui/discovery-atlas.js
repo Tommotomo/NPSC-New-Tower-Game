@@ -232,29 +232,16 @@ export function atlasPanel(state) {
 export function atlasWindowView(state) {
   if (!state) return '';
   const v = current(state);
-  const hasBlueprint = Boolean(state.practice?.prepared);
-  const hasSketch = Boolean(state.log?.some(line => line.place === 'hall' && line.sceneAction === 'inspect'));
   const docs = [
-    ['atlas', '발견 도감', true],
-    ['worldmap', '세계지도', true],
-    ['blueprint', '연습층 도면', hasBlueprint],
-    ['sketch', '중앙 홀 스케치', hasSketch],
+    ['atlas', '발견 도감'],
+    ['worldmap', '세계지도'],
   ];
-  const validTab = docs.some(([id, , unlocked]) => id === v.docTab && unlocked) ? v.docTab : 'atlas';
+  const validTab = docs.some(([id]) => id === v.docTab) ? v.docTab : 'atlas';
   v.docTab = validTab;
-  const tabBar = `<div class="atlas-doc-tabs" role="tablist" aria-label="자료 분류">${docs.map(([id, label, unlocked]) =>
-    `<button type="button" role="tab" class="atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}"${unlocked ? '' : ' disabled title="현장에서 조사하면 해금됩니다."'}><span>${h(label)}</span>${unlocked ? '' : '<small class="dossier-mono">잠김</small>'}</button>`
+  const tabBar = `<div class="atlas-doc-tabs" role="tablist" aria-label="자료 분류">${docs.map(([id, label]) =>
+    `<button type="button" role="tab" class="atlas-doc-tab" data-atlas-doc-tab="${id}" aria-selected="${id === validTab}"><span>${h(label)}</span></button>`
   ).join('')}</div>`;
-  let body = '';
-  if (validTab === 'worldmap') {
-    body = worldMapView(state, v.worldContinent);
-  } else if (validTab === 'blueprint' && hasBlueprint) {
-    body = `<figure class="atlas-doc-figure"><figcaption class="dossier-mono">준비실에서 펼친 연습층 도면</figcaption><img loading="lazy" src="./assets/map-floor.svg" alt="준비실과 중앙 홀, 통로 입구를 잇는 연습층 평면도"></figure>`;
-  } else if (validTab === 'sketch' && hasSketch) {
-    body = `<figure class="atlas-doc-figure"><figcaption class="dossier-mono">중앙 홀 조사 스케치</figcaption><img loading="lazy" src="./assets/hall.svg" alt="중앙 홀을 가로지르는 빛과 석조 회랑의 투시도"></figure>`;
-  } else {
-    body = contents(state, v);
-  }
+  const body = validTab === 'worldmap' ? worldMapView(state, v.worldContinent) : contents(state, v);
   const fan = validTab === 'atlas' ? posterFan(state) : '';
   return `<section class="discovery-atlas discovery-atlas-window${fan ? ' has-posters' : ''}" data-atlas-panel="window">${tabBar}<div class="atlas-window-body" data-atlas-body>${body}</div>${fan}</section>`;
 }

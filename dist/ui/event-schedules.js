@@ -47,7 +47,7 @@ function scheduleStatus(row) {
 
 export function schedulePopupContents(state,action='discover-city') {
   const source=state.pendingReply?{...state,pendingReply:undefined}:state;
-  const schedules=discoveredSchedules(source),available=scheduleActions(source),intel=learnedScheduleIntel(source);
+  const schedules=discoveredSchedules(source).filter(row=>!row.floor || row.place===source.place),available=scheduleActions(source),intel=learnedScheduleIntel(source);
   const mailAppts=mailAppointmentSchedules(source);
   const notes=intel.length?'<section class="scene-schedule-intel"><h3>이곳에 관해 들은 소식</h3>'+intel.map(row=>'<p>'+h(row.text)+'</p>').join('')+'</section>':'';
   const mailList=mailAppts.map(row=>
@@ -112,6 +112,6 @@ export function scheduleNotebook(state,action='discover-city') {
 export function scheduleOpenCount(state) {
   if (!state?.field || !state.clock) return 0;
   const source=state.pendingReply?{...state,pendingReply:undefined}:state;
-  return discoveredSchedules(source).filter(row=>row.open&&!row.received&&!row.complete).length+
+  return discoveredSchedules(source).filter(row=>row.open&&!row.received&&!row.complete&&(!row.floor || row.place===source.place)).length+
     mailAppointmentSchedules(source).filter(row=>row.open).length;
 }

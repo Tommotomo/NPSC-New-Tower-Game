@@ -45,7 +45,7 @@ import {changeParty, removeMetPerson, scenePerson} from './game/party.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
 import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
-import {bindPresencePopover, fieldCluesPage, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, setCluesOpen, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
+import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
 import {focusAfterEquipmentAction} from './ui/equipment.js';
@@ -4197,14 +4197,6 @@ document.addEventListener('click',async event => {
     }
     return;
   }
-  if (action === 'inspect-clue') {
-    sfx.play('ping');
-    const code = button.dataset.clueCode || 'INTEL';
-    const title = button.dataset.clueTitle || '현장 단서';
-    const desc = button.dataset.clueDesc || '';
-    showToast(`${code} // ${title}`, desc);
-    return;
-  }
   if (action === 'focus-objective') {
     const target = objectiveTargetRoom(state);
     if (Object.hasOwn(places, target) && await updateUI(ui => { ui.mapPick = target; ui.mapView = 'map'; })) {
@@ -4901,9 +4893,8 @@ document.addEventListener('input',event => {
     syncSfxUI();
   }
 });
-// 주변의 단서 펼침 상태는 다시 그려도 유지한다(toggle은 거품이 없어 capture로 받는다).
+// 접힘 상태는 다시 그려도 유지한다(toggle은 거품이 없어 capture로 받는다).
 document.addEventListener('toggle', event => {
-  if (event.target?.matches?.('[data-intel-clues]')) setCluesOpen(event.target.open);
   if (event.target?.matches?.('[data-d3-act-fold]') && state) setActionsOpen(event.target.open, state.turn);
   if (event.target?.matches?.('[data-guild-rescue-fold]') && state) setRescueActionsOpen(event.target.open, state);
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);

@@ -126,32 +126,8 @@ function bagSummary({coins, bag}) {
     contentHTML:`${renderMoney(coins,{balance:true})}<span>소지품 <b>${gameNumber('bag-count',quantity)}</b>개</span>`});
 }
 
-const CLUE_HIGHLIGHTS = [
-  ['문지방의 표식', 'CL-03', '통로 입구 문지방의 표식. 연습층 진입 인증 각인이다.'],
-  ['바닥의 가느다란 선', 'CL-02', '중앙 홀 아치 아래에서 통로 입구 문지방까지 이어지는 미세 각인이다.'],
-  ['접힌 도면', 'CL-01', '준비실 작업대에 놓인 도면. 반달 홈 위치가 기록되어 있다.'],
-  ['반달 모양의 흠집', 'CL-03', '통로 입구 문지방에 새겨진 반달 홈. 준비실 도면과 맞물린다.'],
-  ['푸른 끈 국병', 'CL-03', '맷돌골 제분공이 맡긴 국병. 중층 돛나루 식당의 딸에게 전해 달라고 했다.'],
-  ['청동 자동인형', 'CL-02', '노을쇠 옛 계단참을 지키는 청동 자동인형. 작은 종 두 번의 신호에 반응한다.'],
-  ['흰돛가오리', 'CL-02', '돛나루 바깥 잔교에 돌풍을 일으키는 거대 가오리. 감기 신호로 대처할 수 있다.'],
-  ['수문등거북', 'CL-02', '물버들뜰 바깥 수문에 버들가지를 걸친 등거북. 둑 위 줄을 당겨 흘려보낼 수 있다.'],
-];
-
-function highlightClues(escapedText) {
-  let out = escapedText;
-  for (const [phrase, code, desc] of CLUE_HIGHLIGHTS) {
-    if (!out.includes(phrase)) continue;
-    const token = `<button type="button" class="clue-token" data-act="inspect-clue" data-clue-code="${code}" data-clue-title="${h(phrase)}" data-clue-desc="${h(desc)}">${phrase}</button>`;
-    out = out.replace(phrase, token);
-  }
-  return out;
-}
-
-function paragraphs(text, {decorateClues = false} = {}) {
-  return String(text).trim().split(/\n\s*\n/).map(body => {
-    const escaped = h(body);
-    return `<p>${decorateClues ? highlightClues(escaped) : escaped}</p>`;
-  }).join('');
+function paragraphs(text) {
+  return String(text).trim().split(/\n\s*\n/).map(body => `<p>${h(body)}</p>`).join('');
 }
 
 function hasVisiblePlayerLine(group) {
@@ -177,7 +153,7 @@ function displayLine(entry, state, {editingLogId = null, confirmingRewind = null
     if (editing) {
       return `<div class="stage-gm-entry is-editable is-editing" data-log-id="${h(entry.id)}"><div class="stage-gm-block">${logEditForm(entry, {label: '장면 서술', surface: 'scene', busy})}</div></div>`;
     }
-    const body = editableLogParagraphs(entry,{busy,label:'장면 서술'},{decorate:highlightClues,clues:CLUE_HIGHLIGHTS,transform:body=>combatNarrationText(body,entry,state.log)});
+    const body = editableLogParagraphs(entry,{busy,label:'장면 서술'},{transform:body=>combatNarrationText(body,entry,state.log)});
     return `<div class="stage-gm-entry${editable ? ' is-editable' : ''}" data-log-id="${h(entry.id)}"><div class="stage-gm-block">${body}</div></div>`;
   }
   if (entry.role === 'companion') {
@@ -245,7 +221,7 @@ export function sceneReading(state, options = {}) {
   const latestBar = latestRewind
     ? `<div class="stage-turn-bar dossier-mono"><span>T-${String(current.turn).padStart(2, '0')}</span>${latestRewind}</div>`
     : '';
-  const latest = current ? (options.toolbarHTML ? '' : latestBar) + current.entries.map(entry => displayLine(entry,state,options)).join('') : `<div class="stage-gm-block">${paragraphs(placeById[state.place].description, {decorateClues:true})}</div>`;
+  const latest = current ? (options.toolbarHTML ? '' : latestBar) + current.entries.map(entry => displayLine(entry,state,options)).join('') : `<div class="stage-gm-block">${paragraphs(placeById[state.place].description)}</div>`;
   const deleteButton=current ? turnAnswerDeleteButton(state,current.turn) : '';
   const toolbar = options.toolbarHTML ? `<div class="stage-reading-toolbar">${history}<div class="stage-reading-control-group">${latestBar}${options.toolbarHTML}</div></div>` : history;
   return toolbar + latest + deleteButton + (waiting ? `<div class="stage-pending" data-pending-declaration><div class="stage-player-head dossier-mono"><strong>${h(sceneSpeaker(waiting,state))}</strong><span>PENDING</span></div>${paragraphs(waiting.text)}</div>` : '');

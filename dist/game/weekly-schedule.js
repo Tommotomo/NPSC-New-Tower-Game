@@ -150,14 +150,15 @@ export function weeklyScheduleModel(state, view = null) {
     const source = state.pendingReply ? {...state, pendingReply: undefined} : state;
     const todaySchedDay = scheduleDay(source, 0);
     for (const row of discoveredSchedules(source)) {
-      if (row.complete) continue;
+      // 탑 던전 층별 1회성 기믹(81~90층 해시계 등)은 주간 마을 일정표에 매일 펼치지 않는다.
+      if (row.complete || row.floor) continue;
       for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
         // Check day eligibility for 3-day boat
         const sDay = todaySchedDay + dayIdx;
         if (row.id === 'sailport-dispatch-boat' && !(sDay >= 3 && sDay % 3 === 0)) continue;
         // Skip today if already passed and not open
         if (dayIdx === 0 && nowMinutes >= row.end) continue;
-        const isDaily = row.id === 'bellgate-night-hearth' || Boolean(row.floor);
+        const isDaily = row.id === 'bellgate-night-hearth';
         items.push({
           id: 'sched:' + row.id + ':d' + dayIdx,
           kind: 'schedule',

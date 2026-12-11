@@ -5,12 +5,11 @@ import {createGame} from '../dist/game/engine.js';
 import {fieldView} from '../dist/game/field-kit.js';
 import {characterAffinities} from '../dist/game/affinity.js';
 import {statusData} from '../dist/ui/status-data.js';
-import {collectFieldClues} from '../dist/ui/tactical-intel.js';
 import {rpFocusButton} from '../dist/ui/views.js';
 
 test('one render shares expensive derived data across panels and releases it afterward', () => {
   const state=createGame({name:'검증'});
-  const views=[fieldView,statusData,characterAffinities,collectFieldClues];
+  const views=[fieldView,statusData,characterAffinities];
   const rendered=withDerivedCache(()=>views.map(view=>{
     const value=view(state);
     assert.equal(view(state),value);

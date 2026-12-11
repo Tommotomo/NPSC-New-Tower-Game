@@ -461,7 +461,7 @@ html[data-skin="field"][data-visual-theme="d3"] .floor-map__target-bang { backgr
 html[data-skin="field"][data-visual-theme="d3"] .beacon-diamond { border-color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] .presence-avatar { border-radius:0; border-color:var(--d3-ln); }
 html[data-skin="field"][data-visual-theme="d3"] .presence-hp-fill { background:var(--fantasy-hp); }
-html[data-skin="field"][data-visual-theme="d3"] :is(.intel-clues-head,.presence-summary) { color:var(--d3-t2); border-color:var(--d3-ls); }
+html[data-skin="field"][data-visual-theme="d3"] .presence-summary { color:var(--d3-t2); border-color:var(--d3-ls); }
 
 /* -----------------------------------------------------------------------------
    8. 오른쪽 아래 문양 단추 (수첩 갈피)
@@ -680,7 +680,7 @@ html:not([data-visual-theme="d3"]) .d3-actions { display:none !important; }
 /* =============================================================================
    15. 시안 구조 (D-3 마을·탐험·전투 화면)
    왼쪽: 장소 포스터 + 일행 / 가운데: 양피지(길·본문·이 거리에서) + 선택지 + 입력줄
-   오른쪽: 지도 + 주변의 단서 / 오른쪽 아래: 재화 + 수첩 문양 단추
+   오른쪽: 지도 / 오른쪽 아래: 재화 + 수첩 문양 단추
    등반자 수첩은 문양 단추를 누를 때만 가운데에 창처럼 뜬다.
    ============================================================================= */
 html[data-skin="field"][data-visual-theme="d3"] .d3-left,
@@ -859,9 +859,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel
 html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-panel>.dossier-panel-head { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-empty { display:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body { padding:0; overflow:visible; max-height:none; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues { border:0; border-bottom:1px solid var(--d3-ls); padding:0; margin:0; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head { min-height:52px; display:flex; align-items:center; gap:12px; font-size:14px; color:var(--d3-t1); cursor:pointer; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues:not(:hover):not(:focus-within) .intel-clues-list { display:none; }
 
 /* 오른쪽 아래: 재화 + 문양 단추 */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-dock { right:0; bottom:24px; align-items:center; gap:8px; width:340px; justify-content:flex-end; }
@@ -876,10 +873,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-bann
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send { white-space:nowrap; min-width:104px; }
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-writer .vx-send>span { white-space:nowrap; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__viewport { min-height:330px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::before {
-  content:""; width:26px; height:26px; flex:none; border:1px solid var(--d3-ln); border-radius:50%;
-  background:radial-gradient(circle,var(--d3-t2) 0 2px,transparent 3px),linear-gradient(var(--d3-ln),var(--d3-ln)) center/1px 100% no-repeat,linear-gradient(var(--d3-ln),var(--d3-ln)) center/100% 1px no-repeat;
-}
 
 /* -----------------------------------------------------------------------------
    16. 탑 안: 조우 띠(보스) + 원정 행동 카드 줄
@@ -1194,10 +1187,6 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog button[aria-pressed=
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2 { display:flex; flex-direction:column; gap:1px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2 .window-code { font-family:var(--d3-ui); font-size:12px; font-weight:400; color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { display:none; }
-/* 주변의 단서 한 줄 */
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head { justify-content:flex-start; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head>:last-child { margin-left:auto; color:var(--d3-t2); font-family:var(--d3-ui); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head>:first-child { text-align:left; }
 
 /* -----------------------------------------------------------------------------
    21. 좁은 화면(960px 이하): 시안 구조(15·16·19)는 쓰지 않고 기존 모바일 배치에 색만 입힌다
@@ -1257,7 +1246,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-he
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__search-toggle { width:34px; height:34px; border:1px solid var(--d3-ln); background:transparent; color:var(--d3-t1); }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__bottom { border-top:0; padding:10px 0 0; background:none; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__key { font-size:12px; color:var(--d3-t2); gap:12px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::after { content:"›"; font-size:18px; color:var(--d3-t2); margin-left:10px; }
 
   /* 문양 단추 줄 */
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-dock-money { font-size:12.5px; }
@@ -1760,7 +1748,6 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="atlas"],[data-panel="journal"]) .has-posters .atlas-list>li { background:none !important; border:0 !important; padding:0 !important; box-shadow:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-doc-tab { flex:none !important; width:auto !important; padding:0 2px !important; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-window:is([data-panel="atlas"],[data-panel="journal"]) .atlas-doc-tab small { margin-left:6px; color:var(--d3-t3); }
 }
 /* (포커스 테두리 제거) */
 html[data-skin="field"][data-visual-theme="d3"] .play-window .window-titlebar:focus:not(:focus-visible) { outline:none; }
@@ -2148,9 +2135,9 @@ html[data-skin="field"][data-visual-theme="d3"] .sb-tabs .tab-sigil .sigil { wid
   html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="companion"] .party-no-focus { font-size:12px; color:var(--d3-t3); }
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-dock-close { font-size:14px; line-height:1; color:#241C17 !important; }
-/* 곁에 있는 인물 카드는 왼쪽 일행 카드와 동행 창이 맡는다(시안: 오른쪽은 지도와 단서만). */
+/* 곁에 있는 인물 카드는 왼쪽 일행 카드와 동행 창이 맡는다(오른쪽 칸은 지도와 현장 NPC만). */
 @media (min-width:961px) {
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>:not(.intel-clues,.presence-card:not([data-kind="party"])) { display:none !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>:not(.presence-card:not([data-kind="party"])) { display:none !important; }
 }
 
 /* -----------------------------------------------------------------------------
@@ -2554,24 +2541,6 @@ html[data-skin="field"][data-visual-theme="d3"] #content:has(.vx-create) { posit
     grid-template-columns:min(100%,calc(100% * var(--map-zoom))) !important;
     width:max(100%,calc(100% * var(--map-zoom))) !important;
   }
-  /* 주변의 단서: 접으면 36px 한 줄, 펼치면 최대 208px 안에서 스크롤 */
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues { margin-top:12px; border:1px solid var(--d3-ls); background:rgba(var(--d3-g0-rgb),.86); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head { min-height:36px; height:36px; padding:0 10px; gap:8px; font-size:13px; list-style:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::-webkit-details-marker { display:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::before { width:16px; height:16px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head::after { content:""; width:7px; height:7px; margin:0 2px 3px 8px; border-right:1.4px solid var(--d3-t2); border-bottom:1.4px solid var(--d3-t2); transform:rotate(45deg); transition:transform .15s; font-size:0; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues[open]>.intel-clues-head::after { transform:rotate(-135deg); margin-bottom:-3px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues-head>:last-child { font-family:var(--d3-num); font-size:13px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clues .intel-clues-list { display:flex !important; flex-direction:column; gap:6px; max-height:208px; overflow:auto; margin:0; padding:6px 10px 10px; border-top:1px solid var(--d3-ls); scrollbar-width:thin; scrollbar-color:var(--d3-ln) transparent; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn { display:flex; flex-direction:column; gap:4px; width:100%; padding:8px 10px; text-align:left; background:var(--d3-pp); color:var(--d3-pp-ink); border:0; border-radius:0; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn:not(.is-open) { background:transparent; border:1px dashed var(--d3-ln); color:var(--d3-t3); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-code { display:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn.is-open .intel-clue-name { font-family:var(--d3-disp); font-size:13.5px; font-weight:600; color:var(--d3-pp-ink); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn:not(.is-open) .intel-clue-name { font-size:12px; color:var(--d3-t3); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-state { font-size:11px; padding:0 5px; border:1px solid currentColor; font-family:var(--d3-ui); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-btn.is-open .intel-clue-state { color:var(--d3-em-ink); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .intel-clue-desc { font-size:12px; line-height:1.6; color:var(--d3-pp-ink2); white-space:normal; }
 }
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .floor-map__zone-select::part(form-control-input) { background:transparent; border:0; box-shadow:none; }
@@ -2664,7 +2633,6 @@ html[data-visual-theme="d3"].d3-modal-notebook #game .topbar { filter:brightness
   /* 이곳의 인물: 파티원이 아닌 현장 NPC만 한 줄 카드로 */
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body { display:flex; flex-direction:column; gap:6px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>.presence-card:not([data-kind="party"]) { display:block !important; order:1; margin:0; padding:0; background:rgba(var(--d3-g0-rgb),.86); border:1px solid var(--d3-ls); border-radius:0; box-shadow:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-body>.intel-clues { order:3; }
   /* 머리줄: 「이곳의 인물」과, 여럿이면 인원수·모두 보기(작은 팝업). 칸에는 첫 인물(대화 중인 인물) 카드만 둔다. */
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px 0 6px; }
   html[data-skin="field"][data-visual-theme="d3"] #game .play-tool .presence-local-title { font-size:12px; color:var(--d3-t3); letter-spacing:.02em; }
@@ -3419,25 +3387,10 @@ html[data-visual-theme="d3"] #game .topbar .top-sup-badge>.d3-roll { position:ab
 html[data-visual-theme="d3"] #game .topbar .top-sup-badge>.d3-roll>span { flex:1; display:block; }
 @media (prefers-reduced-motion:reduce) { html[data-visual-theme="d3"] #game :is(.d3-meter,.d3-levelup,.d3-hero-face,.d3-meter-bar>*) { animation:none !important; } }
 
-/* ---- 57. 일지 창 갈피: 지난 장면 · 주변의 단서 · 자료·도감 ---- */
+/* ---- 57. 일지 창 갈피: 지난 장면 · 자료·도감 ---- */
 html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs { display:flex; gap:var(--g-s6,24px); margin:0 0 var(--g-s4,16px); padding:0; border-bottom:1px solid var(--d3-ls); }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs>[role="tab"] { display:inline-flex; align-items:center; gap:6px; height:var(--g-tab,44px); padding:0 2px; background:none; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--d3-t2); font:inherit; font-size:var(--g-fs-tab,14px); cursor:pointer; white-space:nowrap; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs>[role="tab"][aria-selected="true"] { color:var(--d3-em); border-bottom-color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs .tab-count { font-family:var(--d3-num); font-style:italic; font-size:12px; color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-tabs>[role="tab"][aria-selected="true"] .tab-count { color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:0 0 var(--g-s3,12px); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-head>h3 { margin:0; font-family:var(--d3-disp); font-size:16px; font-weight:600; color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-head>span { font-size:12px; color:var(--d3-t3); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-btn { display:flex; flex-direction:column; align-items:stretch; gap:6px; min-height:0; height:auto; padding:12px 14px; text-align:left; background:rgba(var(--d3-g0-rgb),.6); border:1px solid var(--d3-ls); border-radius:0; color:var(--d3-t1); font:inherit; cursor:pointer; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-btn.is-open:hover { border-color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-btn:disabled { opacity:.5; cursor:default; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-row { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-name { font-size:13.5px; font-weight:600; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-state { flex:none; height:20px; padding:0 7px; display:inline-flex; align-items:center; border:1px solid var(--d3-ln); font-size:11px; color:var(--d3-t2); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-btn.is-open .intel-clue-state { border-color:var(--d3-em); color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-list .intel-clue-desc { font-size:12.5px; line-height:1.65; color:var(--d3-t2); white-space:normal; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-window .journal-clues-empty { margin:0; padding:20px; border:1px dashed var(--d3-ln); font-size:13px; color:var(--d3-t3); }
 
 /* ---- 58. 긴 목록은 화면에 들어올 때 그린다(기록이 긴 저장에서 수첩·일지 여는 시간 단축) ---- */
 html[data-visual-theme="d3"] #game .status-notebook :is(.sb-rel-row,.sb-quest-done) { content-visibility:auto; contain-intrinsic-size:auto 46px; }
@@ -4185,18 +4138,34 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   scrollbar-gutter:stable;
   padding-inline-end:2px !important;
 }
-/* 가방 격자 카드 & 상점 타일: 높이·패딩·간격·아이콘·우상단 뱃지·하단 가격/보유갯수 100% 동일 */
+/* 가방 격자 카드 & 상점 타일: 고정 높이(124px)·패딩·간격·아이콘·우상단 1줄 뱃지·인라인 등급/강화·하단 가격/보유갯수 100% 동일 */
+.field-kit .kit-name-tier {
+  flex:none;
+  font-size:11px;
+  font-weight:700;
+  color:var(--d3-sub,var(--kit-gold));
+  white-space:nowrap;
+}
+.field-kit .kit-name-enh {
+  flex:none;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--d3-em-hi,var(--ink-primary));
+  white-space:nowrap;
+}
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-row,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile {
   display:flex !important;
   flex-direction:column !important;
   justify-content:space-between !important;
   align-items:stretch !important;
-  gap:8px !important;
-  min-height:122px !important;
-  height:auto !important;
-  padding:10px !important;
+  gap:6px !important;
+  height:124px !important;
+  min-height:124px !important;
+  max-height:124px !important;
+  padding:9px 10px !important;
   text-align:left !important;
+  overflow:hidden !important;
   background:rgba(var(--d3-deep-rgb,18,14,11),.6) !important;
   border:1px solid var(--d3-ls,var(--border-hair)) !important;
   border-radius:0 !important;
@@ -4222,6 +4191,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   justify-content:space-between !important;
   gap:6px !important;
   width:100% !important;
+  height:38px !important;
+  flex:none !important;
 }
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-ico,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-ico {
@@ -4236,13 +4207,14 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-badges,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-badges {
   display:flex !important;
-  flex-direction:column !important;
-  align-items:flex-end !important;
-  gap:3px !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:4px !important;
   min-width:0 !important;
 }
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-inline-badges { display:none; }
-.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-title { display:block; }
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-copy {
   display:flex !important;
@@ -4250,10 +4222,22 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
   gap:2px !important;
   min-width:0 !important;
   width:100% !important;
+  flex:none !important;
+}
+.field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-title,
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-title {
+  display:flex !important;
+  flex-wrap:nowrap !important;
+  align-items:baseline !important;
+  gap:4px !important;
+  min-width:0 !important;
+  width:100% !important;
 }
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy strong,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-name {
   display:block !important;
+  flex:0 1 auto !important;
+  min-width:0 !important;
   -webkit-line-clamp:unset !important;
   font-size:12.5px !important;
   font-weight:600 !important;
@@ -4266,8 +4250,9 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"]
 .field-kit .kit-inventory-items[data-layout="grid"] .kit-inventory-copy small,
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="field"] .field-kit .kit-shop-tile .kit-tile-sub {
   display:block !important;
+  height:16px !important;
   font-size:11.5px !important;
-  line-height:1.35 !important;
+  line-height:16px !important;
   color:var(--d3-t3,var(--ink-muted)) !important;
   overflow:hidden !important;
   text-overflow:ellipsis !important;

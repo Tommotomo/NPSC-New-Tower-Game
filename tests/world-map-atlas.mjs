@@ -17,6 +17,8 @@ test('world map asset exists and atlas window exposes unlocked worldmap tab and 
   assert.match(defaultHtml, /data-atlas-doc-tab="atlas"/);
   assert.match(defaultHtml, /data-atlas-doc-tab="worldmap"/);
   assert.doesNotMatch(defaultHtml, /data-atlas-doc-tab="worldmap"[^>]*disabled/);
+  assert.doesNotMatch(defaultHtml, /data-atlas-doc-tab="blueprint"|연습층 도면/);
+  assert.doesNotMatch(defaultHtml, /data-atlas-doc-tab="sketch"|중앙 홀 스케치/);
   assert.match(defaultHtml, /data-atlas-tab="overseas"/);
   assert.match(defaultHtml, /먼 대륙/);
 

@@ -222,7 +222,7 @@ html[data-skin="field"] .floor-map :is(.floor-map__pin,.floor-map__row):is(:focu
 .atlas-doc-tab + .atlas-doc-tab {
   border-left: 1px solid var(--border-hair, var(--field-line));
 }
-.atlas-doc-tab:hover:not(:disabled) {
+.atlas-doc-tab:hover {
   color: var(--ink-primary, var(--field-ink));
   background: var(--bg-panel, var(--field-faint));
 }
@@ -230,14 +230,6 @@ html[data-skin="field"] .floor-map :is(.floor-map__pin,.floor-map__row):is(:focu
   color: var(--ink-primary, var(--field-ink));
   background: var(--bg-panel, var(--console-selected));
   border-bottom-color: var(--point, var(--field-accent));
-}
-.atlas-doc-tab:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.atlas-doc-tab small {
-  font-size: 10px;
-  color: var(--ink-muted, var(--field-muted));
 }
 .atlas-window-body {
   display: flex;

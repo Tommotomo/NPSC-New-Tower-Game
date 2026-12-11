@@ -113,3 +113,37 @@ test('unified 3-tab popover renders immersive News dossier, weekly ribbon, RP en
   assert.match(strollHtml, /stroll-cue-medal/);
   assert.match(strollHtml, /stroll-way-medal/);
 });
+
+test('news.css and stroll.css follow theme variables without hardcoded orange and preserve high contrast on parchment', () => {
+  const fixedOrange = /(rgba\((255,110,32|194,80,15|150,64,10|233,185,138),|#FF6E20\b|#FF8A45\b|#FFB07B\b|#C2500F\b|#96400A\b|#8E3506\b|#8A3506\b|#D4560C\b|#E9B98A\b)/i;
+  for (const file of ['../dist/ui/news.css', '../dist/ui/stroll.css']) {
+    const css = readFileSync(new URL(file, import.meta.url), 'utf8');
+    const offenders = css.split('\n').filter(line => fixedOrange.test(line));
+    assert.deepEqual(offenders, [], file + ' has hardcoded orange colors');
+  }
+  const newsCss = readFileSync(new URL('../dist/ui/news.css', import.meta.url), 'utf8');
+  assert.match(newsCss, /\.news-card\[open\] \.news-tag \{[^}]*color:var\(--d3-pp-ink2\)/);
+  assert.match(newsCss, /\.news-card\[open\] \.news-tag\.is-here \{[^}]*color:var\(--d3-em-ink\)/);
+  assert.match(newsCss, /\.news-card\[open\] :is\([^)]*\.money-part[^)]*\) \{ color:var\(--d3-pp-ink\); \}/);
+  assert.match(newsCss, /\.news-card\[open\] :is\([^)]*\.money-part \.money-name[^)]*\) \{ color:#4C4032; \}/);
+});
+
+test('hub tab badges render numbers only without background boxes, and floor sundials do not flood the weekly calendar', async () => {
+  const {discoverSchedules} = await import('../dist/game/event-schedules.js');
+  const state = start();
+  for (let floor = 81; floor <= 90; floor++) state.visited.push('tower' + floor);
+  discoverSchedules(state);
+
+  const model = weeklyScheduleModel(state);
+  assert.equal(model.items.some(item => /해시계/.test(item.title)), false, 'floor sundials must not appear in 7-day weekly grid');
+
+  const popover = scenePopovers(state);
+  const badges = [...popover.matchAll(/<span class="hub-tab-badge">([^<]*)<\/span>/gu)].map(m => m[1]);
+  assert.ok(badges.length > 0);
+  for (const text of badges) assert.match(text, /^\d+$/u, 'tab badge must be digits only: ' + text);
+  assert.doesNotMatch(popover, /<span class="hub-tab-badge">[^<]*(?:한 바퀴|새 |지금 |참여 |기척 )/);
+
+  const css = readFileSync(new URL('../dist/ui/news.css', import.meta.url), 'utf8');
+  assert.match(css, /\.scene-hub-popover \.hub-tab-badge \{[^}]*background:none;/);
+  assert.match(css, /\[data-visual-theme="d3"\][^{]*\.hub-tab-badge \{[^}]*background:none;/);
+});

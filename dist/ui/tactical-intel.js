@@ -1,7 +1,5 @@
-import {placeById, PRACTICE} from '../game/data.js';
-import {derivedView} from '../game/derived-cache.js';
+import {placeById} from '../game/data.js';
 import {fieldView} from '../game/field-kit.js';
-import {floorSceneContext} from '../game/floor-world.js';
 import {canEnterFloor} from '../game/tower-db.js';
 import {isCampaignOpening} from '../game/campaign-opening.js';
 import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
@@ -47,7 +45,7 @@ const TOAST_BADGES = {
   'SFX ON':'효과음 켜짐','SFX OFF':'효과음 꺼짐','RP FOCUS ON':'몰입 모드','RP FOCUS OFF':'몰입 모드 해제','ITEM USE':'사용','PURCHASED':'구매',
   'REWARD':'보상','QUEST CANCEL':'의뢰 취소','QUEST':'의뢰','ITEM GET':'얻음','ITEM USED':'사용','QUEST ACCEPTED':'의뢰 수락','NEW QUEST':'새 의뢰',
   'THEME':'화면','TARGET':'목적지','QUEST REMOVED':'의뢰 정리','QUEST READY':'의뢰 완료','PROFILE':'등반자','MAP':'지도','LAYOUT':'화면 너비',
-  'INN REST':'여관','FONT SIZE':'글자 크기','NEW CLUE':'새 단서','CLUE':'단서','HEAL':'회복','HP':'체력 회복','ERROR':'연결 실패','OFFLINE':'연결 실패','SAVED':'저장',
+  'INN REST':'여관','FONT SIZE':'글자 크기','HEAL':'회복','HP':'체력 회복','ERROR':'연결 실패','OFFLINE':'연결 실패','SAVED':'저장',
 };
 // 리뉴얼은 알림 머리말도 우리말로 보인다. 'MOVE // T-03' 같은 기록 표기는 앞말과 턴만 남긴다.
 export function toastBadge(badge) {
@@ -55,9 +53,6 @@ export function toastBadge(badge) {
   if (Object.hasOwn(TOAST_BADGES,text)) return TOAST_BADGES[text];
   const coded = /^([A-Z][A-Z ]*) \/\/ T-0*(\d+)$/u.exec(text);
   if (coded) return ({MOVE:'이동',INSPECT:'조사'}[coded[1]] || coded[1]) + ' · ' + coded[2] + '턴';
-  // 'CL-01 // 제목', 'INTEL // 제목' 같은 코드 머리말은 우리말 갈래와 제목만 남긴다.
-  const labelled = /^([A-Z][A-Z0-9-]*) \/\/ (.+)$/u.exec(text);
-  if (labelled) return (/^(CL|INTEL)/u.test(labelled[1]) ? '단서 · ' : '') + labelled[2];
   return text;
 }
 
@@ -248,124 +243,6 @@ export function objectiveTargetRoom(state) {
   return nextExit || state.place;
 }
 
-export function collectFieldClues(state) {
-  return derivedView(state, 'clues', computeFieldClues);
-}
-
-function computeFieldClues(state) {
-  if (!state) return [];
-  const here = placeById[state.place];
-  const discoveries = new Set(state.field?.discoveries || []);
-  const cityEvents = new Set();
-  const usedItems = new Set();
-  let hallInspected = false;
-  for (const entry of state.log || []) {
-    if (entry.place === 'hall' && entry.sceneAction === 'inspect') hallInspected = true;
-    if (entry.role === 'system' && entry.cityEvent) cityEvents.add(entry.cityEvent);
-    if (entry.role === 'system' && entry.fieldAction === 'use' && entry.fieldId) usedItems.add(entry.fieldId);
-  }
-
-  if (!here?.region) {
-    const clues = [
-      {
-        id: 'prep-plan',
-        code: 'CL-01',
-        title: '준비실의 접힌 도면',
-        desc: '작업대 위 도면 귀퉁이의 쇳가루 지문과 반달 홈 위치. 문지방 조사 판정에 +1 보정을 준다.',
-        hint: '준비실 작업대에서 도면을 조사하면 해금된다.',
-        unlocked: Boolean(state.practice?.prepared),
-      },
-      {
-        id: 'hall-line',
-        code: 'CL-02',
-        title: '바닥의 가느다란 선',
-        desc: '중앙 홀 아치 아래 돌바닥 틈새를 따라 통로 입구 문지방까지 뻗은 미세 각인.',
-        hint: '중앙 홀에서 바닥의 선을 조사하면 해금된다.',
-        unlocked: hallInspected,
-      },
-      {
-        id: 'gate-rune',
-        code: 'CL-03',
-        title: PRACTICE.title,
-        desc: '통로 입구 문지방의 반달 모양 흠집과 맞물리는 황동 표식. 연습층 진입을 인증한다.',
-        hint: '통로 입구에서 문지방의 표식을 조사해 완료하면 해금된다.',
-        unlocked: Boolean(state.completed),
-      },
-      {
-        id: 'gate-draft',
-        code: 'CL-04',
-        title: discoveries.has('tracing') ? '문지방 탁본 기록' : '숨은 바람길과 울림',
-        desc: discoveries.has('tracing')
-          ? '도면의 반달과 실제 문지방 홈을 겹쳐 뜬 탁본 기록. 중앙 홀 의뢰와 연결된다.'
-          : discoveries.has('wick')
-            ? '촛불이 기운 자리에서 통로 아래 숨은 통풍구를 확인했다. 문지방 조사에 +1.'
-            : '양초나 탁본 두루마리, 신호 방울 같은 현장 도구로 통로의 숨은 구조를 밝힐 수 있다.',
-        hint: '준비실 보급품(탁본 두루마리·밀랍 양초·신호 방울)을 통로 입구에서 사용하면 해금된다.',
-        unlocked: discoveries.has('tracing') || discoveries.has('wick') || discoveries.has('gateBell'),
-      },
-    ];
-    return clues;
-  }
-
-  const floor = floorSceneContext(state);
-  const clues = [
-    {
-      id: 'sector-situation',
-      code: 'CL-01',
-      title: floor.situation,
-      desc: floor.beat,
-      hint: '현재 구역의 현장 상황이다.',
-      unlocked: true,
-    },
-  ];
-  if (floor.boss) {
-    clues.push({
-      id: 'floor-threat',
-      code: 'CL-02',
-      title: floor.boss.name || (Number.isInteger(here.towerFloor) ? '조우 단서' : '외곽 징후 포착'),
-      desc: floor.boss.evidence,
-      hint: Number.isInteger(here.towerFloor) ? '원정 행동에서 현장의 단서를 관찰할 수 있다.' : '동네 둘러보기로 외곽 현장을 확인하면 상세가 갱신된다.',
-      unlocked: true,
-    });
-  } else if (state.place === 'bellgate') {
-    clues.push(
-      {
-        id: 'bellgate-bread',
-        code: 'CL-02',
-        title: '맷돌골 화덕의 반달빵',
-        desc: '공동 화덕 돌턱의 따뜻한 빵과 교대 짐꾼들의 탑문 소식.',
-        hint: '종문성에서 동네 둘러보기로 화덕 주변을 살피면 해금된다.',
-        unlocked: cityEvents.has('share-bread'),
-      },
-      {
-        id: 'bellgate-bottle',
-        code: 'CL-03',
-        title: '푸른 끈 국병의 행선지',
-        desc: '맷돌골 제분공이 맡긴 푸른 끈 국병. 중층 돛나루의 잔교 식당으로 전해 달라는 부탁이다.',
-        hint: '종문성 화덕 곁에서 제분공과 이야기를 나누면 해금된다.',
-        unlocked: cityEvents.has('carry-bottle') || cityEvents.has('return-bottle'),
-      },
-    );
-  }
-  if (Number.isInteger(here.towerFloor)) {
-    if (floor.sideEncounter) {
-      clues.push({id:'forest-monster',code:'CL-03',title:'선택 조우 · '+(floor.sideEncounter.name || '샛길의 흔적'),
-        desc:floor.sideEncounter.evidence,unlocked:true});
-    }
-    return clues;
-  }
-  const latestFieldFinding = (state.log || []).findLast(entry => entry.role === 'system' && entry.fieldAction === 'use' && entry.place === state.place);
-  clues.push({
-    id: 'local-finding',
-    code: 'CL-' + String(clues.length + 1).padStart(2, '0'),
-    title: latestFieldFinding ? '현장 도구 기록' : '미발견 현장 단서',
-    desc: latestFieldFinding ? latestFieldFinding.text : '이 구역의 보급품을 현장에서 사용하면 기록이 남는다.',
-    hint: '현재 구역 상점의 물품을 가방에서 사용하면 해금된다.',
-    unlocked: Boolean(latestFieldFinding) || usedItems.size > 0,
-  });
-  return clues;
-}
-
 function presencePartyActions(state, person, members, index) {
   const name = `data-name="${h(person.name)}"`;
   const locked = Boolean(state.pendingReply);
@@ -485,28 +362,6 @@ function presenceTelemetry(health, progress, id) {
     </div>`);
   }
   return rows.length ? `<div class="presence-telemetry" id="${h(id)}">${rows.join('')}</div>` : '';
-}
-
-// 주변의 단서는 접고 펼 수 있다. 리뉴얼(D-3)은 접힌 채 시작하고, 다른 화면 결은 예전처럼 펼친 채 둔다.
-// 오른쪽 칸이 다시 그려져도 사용자가 고른 상태를 유지한다.
-let cluesOpen = null;
-export function setCluesOpen(open) { cluesOpen = Boolean(open); }
-
-/** 일지 창 「주변의 단서」 갈피: 지금 장소의 단서 목록. */
-export function fieldCluesPage(state) {
-  const clues = collectFieldClues(state);
-  const unlocked = clues.filter(c => c.unlocked).length;
-  const list = clues.map(c => `<button type="button" class="intel-clue-btn${c.unlocked ? ' is-open' : ''}" data-act="inspect-clue" data-clue-id="${h(c.id)}" data-clue-code="${h(c.code)}" data-clue-title="${h(c.unlocked ? c.title : '미발견 단서')}" data-clue-desc="${h(c.unlocked ? c.desc : '')}"${c.unlocked ? '' : ' disabled'}>
-      <span class="intel-clue-row"><span class="intel-clue-name"><span class="dossier-mono intel-clue-code d3-hide">${h(c.code)}</span>${h(c.unlocked ? c.title : '미발견 단서')}</span>
-        <span class="dossier-mono intel-clue-state">${c.unlocked ? '발견' : '미발견'}</span></span>
-      ${c.unlocked ? `<span class="intel-clue-desc">${h(c.desc)}</span>` : ''}</button>`).join('');
-  return {count: unlocked + ' / ' + clues.length,
-    html: `<section class="journal-clues" aria-label="주변의 단서"><header class="journal-clues-head"><h3>주변의 단서</h3><span>${unlocked} / ${clues.length} 발견</span></header>
-      ${clues.length ? `<div class="journal-clues-list">${list}</div>` : '<p class="journal-clues-empty">이곳에서 찾을 단서가 아직 없다.</p>'}</section>`};
-}
-function cluesOpenNow() {
-  if (cluesOpen !== null) return cluesOpen;
-  return globalThis.document?.documentElement?.dataset?.visualTheme !== 'd3';
 }
 
 function presenceCardHTML(state, model, kit, person, index, extraClass = '') {
@@ -673,31 +528,8 @@ export function renderPresenceIntelPanel(state) {
   // 얼굴 한 줄에서는 카드가 보이지 않으므로 한 명뿐이어도 팝업으로 행동을 연다.
   const localPopHTML = renewal && locals.length ? presenceLocalPopover(state,model,kit,locals) : '';
 
-  const clues = renewal ? [] : collectFieldClues(state);
-  const unlockedCount = clues.filter(c => c.unlocked).length;
-  // 리뉴얼에서는 주변의 단서를 일지 창의 갈피로 옮겼다(오른쪽 칸에는 두지 않는다).
-  const cluesHTML = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3' ? '' : `
-    <details class="intel-clues" data-intel-clues${cluesOpenNow() ? ' open' : ''}>
-      <summary class="intel-clues-head dossier-mono">
-        <span>${themeLabel('FIELD CLUES', '주변의 단서')}</span>
-        <span class="intel-clues-count">${unlockedCount} / ${clues.length}</span>
-      </summary>
-      <div class="intel-clues-list">
-        ${clues.map(c => `
-          <button type="button" class="intel-clue-btn${c.unlocked ? ' is-open' : ''}" data-act="inspect-clue" data-clue-id="${h(c.id)}" data-clue-code="${h(c.code)}" data-clue-title="${h(c.unlocked ? c.title : '미발견 단서')}" data-clue-desc="${h(c.unlocked ? c.desc : c.hint)}">
-            <span class="intel-clue-row">
-              <span class="intel-clue-name"><span class="dossier-mono intel-clue-code">${h(c.code)}</span>${h(c.unlocked ? c.title : '미발견 단서')}</span>
-              <span class="dossier-mono intel-clue-state">${c.unlocked ? themeLabel('OPEN', '발견') : themeLabel('LOCK', '미발견')}</span>
-            </span>
-            ${c.unlocked ? `<span class="intel-clue-desc">${h(c.desc)}</span>` : ''}
-          </button>
-        `).join('')}
-      </div>
-    </details>
-  `;
-
   return `
-    <section class="dossier-panel presence-panel" aria-label="현장 대면 및 단서">
+    <section class="dossier-panel presence-panel" aria-label="현장 대면">
       <div class="dossier-panel-head hatch-strip">
         <span class="dossier-stamp">${themeLabel('[ ↘ PRESENCE // INTEL ]', '곁에 있는 이들')}</span>
         <div class="presence-head-actions">
@@ -708,7 +540,6 @@ export function renderPresenceIntelPanel(state) {
       ${localHeadHTML}
       <div class="presence-body">
         ${peopleHTML}
-        ${cluesHTML}
       </div>
       ${localPopHTML}
     </section>

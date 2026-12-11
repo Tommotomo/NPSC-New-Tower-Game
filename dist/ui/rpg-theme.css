@@ -204,7 +204,7 @@ html[data-skin="field"][data-visual-theme="rpg"] .floor-map__pin[data-state="her
   color:var(--console-on-accent);
   border-color:var(--point-border);
 }
-html[data-skin="field"][data-visual-theme="rpg"] :is(.floor-map__bottom,.sb-bottom,.presence-summary,.intel-clues-head) {
+html[data-skin="field"][data-visual-theme="rpg"] :is(.floor-map__bottom,.sb-bottom,.presence-summary) {
   background-color:var(--bg-elevated);
   border-color:var(--border-hair);
   color:var(--ink-secondary);
@@ -268,14 +268,10 @@ html[data-skin="field"][data-visual-theme="rpg"] :is(.dossier-panel-head,.stage-
   color:var(--ink-secondary);
 }
 html[data-skin="field"][data-visual-theme="rpg"] [data-scan]::after {animation:none;opacity:0}
-html[data-skin="field"][data-visual-theme="rpg"] .tower-app :is(.top-objective-bar,.sb-growth-cell,.scene-choices .choice-plate.scene-choice,.intel-clue-btn) {
+html[data-skin="field"][data-visual-theme="rpg"] .tower-app :is(.top-objective-bar,.sb-growth-cell,.scene-choices .choice-plate.scene-choice) {
   background:var(--bg-input);
   color:var(--ink-primary);
   border-color:var(--border-hair);
-}
-html[data-skin="field"][data-visual-theme="rpg"] .tower-app .intel-clue-btn.is-open {
-  background:var(--bg-elevated);
-  border-color:var(--sub-border);
 }
 html[data-skin="field"][data-visual-theme="rpg"] :is(.floor-map__key,.floor-map__zoom,.floor-map__zoom button,.floor-map__status) {
   color:var(--ink-secondary);
@@ -427,7 +423,7 @@ html[data-skin="field"][data-visual-theme="rpg"] #game .status-notebook .sb-vita
 html[data-skin="field"][data-visual-theme="rpg"] #game .vx-scene-caption .sector-kicker {
   color:var(--console-on-accent) !important;
 }
-html[data-skin="field"][data-visual-theme="rpg"] #game :is(.presence-count.is-active,.intel-clue-code,.stage-companion-entry>strong) {
+html[data-skin="field"][data-visual-theme="rpg"] #game :is(.presence-count.is-active,.stage-companion-entry>strong) {
   color:var(--sub-text);
 }
 html[data-skin="field"][data-visual-theme="rpg"] #game .presence-count.is-active::before,
@@ -526,7 +522,7 @@ html[data-skin="field"][data-visual-theme="rpg"] #game .tower-btn.secondary:enab
   filter:none;
 }
 html[data-skin="field"][data-visual-theme="rpg"] #game .topbar .scene-icon {color:inherit}
-html[data-skin="field"][data-visual-theme="rpg"] #game :is(.linked-chip.tower-entry,.linked-action-btn.inn-open .scene-icon,.intel-clues-count,.clue-token,.presence-manage-inline) {
+html[data-skin="field"][data-visual-theme="rpg"] #game :is(.linked-chip.tower-entry,.linked-action-btn.inn-open .scene-icon,.presence-manage-inline) {
   color:var(--sub-text);
 }
 html[data-skin="field"][data-visual-theme="rpg"] #game .field-kit {

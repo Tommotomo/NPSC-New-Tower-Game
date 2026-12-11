@@ -144,7 +144,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
 
   // 기존 정기 일정 상세 목록 + 동료 수련·독립 활동 접힘 보존
   const source = state.pendingReply ? {...state, pendingReply: undefined} : state;
-  const count = discoveredSchedules(source).filter(row => !row.complete).length + mailAppointmentSchedules(source).length;
+  const count = discoveredSchedules(source).filter(row => !row.complete && (!row.floor || row.place === source.place)).length + mailAppointmentSchedules(source).length;
   const open = scheduleOpenCount(state);
   const listFold = '<details class="news-more news-fold" data-news-fold="schedule"><summary>' +
     icon('calendar') + '<span>알아둔 정기 일정 · 동료와 할 수 있는 일</span><span class="news-fold-n">' + h(count) + '</span>' +

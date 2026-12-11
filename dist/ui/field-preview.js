@@ -436,10 +436,6 @@ async function onClick(event) {
     kit.querySelector(editDraft ? '[name="name"]' : '[data-act="edit-player"]')?.focus();
     return;
   }
-  if (act === 'inspect-clue') {
-    showToast(`${button.dataset.clueCode || 'INTEL'} // ${button.dataset.clueTitle || '단서'}`, button.dataset.clueDesc || '');
-    return;
-  }
   if (act === 'focus-objective') {
     const target = objectiveTargetRoom(state);
     routeMap = {selected: target, view: 'map'};
