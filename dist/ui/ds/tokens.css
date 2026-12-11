@@ -295,7 +295,7 @@
   [data-surface="parchment"],
   html[data-skin="field"][data-visual-theme="d3"] :is(
     .cb-sheet,
-    .cb-patron-body,
+    .cb-patron-body:not([data-surface="dark"]),
     .kit-bag-dock,
     .kit-shop-inspector:not(.is-empty),
     .kit-bag-inspector:not(.is-empty),

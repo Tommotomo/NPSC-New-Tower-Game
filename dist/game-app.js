@@ -270,6 +270,7 @@ let changingParty = false, campaignPrompt = null;
 let toolBeforeSettings = 'map', modelOpen = false, settingsTab = 'general';
 let statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = defaultRelationFilter(), relationSort = 'score';
 let bookPerson = null; // 수첩 Ⅲ에서 인물 기록을 펼쳐 둔 사람
+let bookPersonLoreTab = 'profile'; // 수첩 Ⅲ 인물 기록 L3 세그먼트 활성 탭
 let bookGearWearer = null; // 수첩 Ⅰ에서 장비 착용자로 고른 동료(null이면 등반자)
 function freshMailUI() {
   return {
@@ -1831,7 +1832,7 @@ function showPlay(snapshot = null) {
   setNoticeStoreContext(state);
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
-  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,bookGearWearer,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
+  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,bookPersonLoreTab,bookGearWearer,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
   const form = $('action-form');
   motion.sync();
   if (!form || shownSlot !== state.id) {
@@ -2605,7 +2606,7 @@ function showBook() {
     const rail = $('play-status-rail');
     if (!rail) { show(); return; }
     const template = document.createElement('template');
-    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,gearWearer:bookGearWearer,mailUI,modelReady:mailModelReady(state)}));
+    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,mailUI,modelReady:mailModelReady(state)}));
     const markup = template.content.firstElementChild.outerHTML;
     preserveBookMotion(rail,template.content.firstElementChild);
     patchNode(rail,template.content.firstElementChild);
@@ -2662,7 +2663,10 @@ function closeBook(after = null) {
 function openBook(page,trigger=null) {
   if (bookLeaving) return false;
   const questId = trigger?.dataset?.questId;
-  if (trigger?.dataset?.person) bookPerson = trigger.dataset.person;
+  if (trigger?.dataset?.person) {
+    if (bookPerson !== trigger.dataset.person) bookPersonLoreTab = 'profile';
+    bookPerson = trigger.dataset.person;
+  }
   if (fieldTab === 'quests') fieldTab = 'shop';
   const wasOpen = notebookOpen && statusTab === page, wasShown = notebookOpen;
   statusTab = page;
@@ -3340,7 +3344,7 @@ function setGame(next) {
   fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy';
-  statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null; bookGearWearer = null;
+  statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null; bookPersonLoreTab = 'profile'; bookGearWearer = null;
   mailUI = freshMailUI();
   journalSearch.reset();
   resetItemPages();
@@ -4213,11 +4217,20 @@ document.addEventListener('click',async event => {
   // 수첩 Ⅲ: 일행의 얼굴을 누르면 그 사람의 인물 기록을 펼치거나 접는다.
   if (action === 'book-person') {
     sfx.play('click');
-    bookPerson = bookPerson === id ? null : id;
+    const nextPerson = bookPerson === id ? null : id;
+    if (nextPerson !== bookPerson) bookPersonLoreTab = 'profile';
+    bookPerson = nextPerson;
     showBook();
     const rail = $('play-status-rail');
     (rail?.querySelector('.cb-person') || rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`))?.scrollIntoView({block:'nearest'});
-    rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+    (rail?.querySelector(`.cb-mate-face[data-id="${CSS.escape(id)}"]`) || rail?.querySelector(`.cb-party-pill[data-id="${CSS.escape(id)}"]`))?.focus({preventScroll:true});
+    return;
+  }
+  if (action === 'book-person-lore') {
+    sfx.play('click');
+    bookPersonLoreTab = id || 'profile';
+    showBook();
+    $('play-status-rail')?.querySelector(`[data-act="book-person-lore"][data-id="${CSS.escape(bookPersonLoreTab)}"]`)?.focus({preventScroll:true});
     return;
   }
   if (action === 'focus-job-rp') {

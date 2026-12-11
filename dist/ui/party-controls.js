@@ -115,30 +115,52 @@ function partyButton(action,name,disabled=false,label=labels[action]) {
   return actionButton(label,'party-change','','ds-btn '+(primary ? 'ds-btn--primary' : 'ds-btn--secondary')+' '+size+' tower-btn'+(primary ? '' : ' secondary'),`data-command="${action}"${who}${disabled ? ' disabled' : ''}`);
 }
 
-function memberRow(state,name,roster,focus,locked,inspectable) {
-  const playerName=state.player.name;
+function memberActionsList(state, name, roster, focus, locked, inspectable = false) {
+  const playerName = state.player.name;
   const travelling = roster.travellers.includes(name), helping = roster.helpers.includes(name);
-  const together=roster.present.includes(travelPartner(name,playerName));
-  const blocked=travelling ? '' : partyAdmission(roster.travellers,name,playerName).blocked;
-  const role = travelling ? '파티원' : '현장 인물';
-  const health=companionHealth(state,name);
-  const context = [name===focus && '대화 상대', helping && '현장 협력 중',
-    health && 'HP '+health.current+'/'+health.maximum].filter(Boolean).join(' · ');
+  const together = roster.present.includes(travelPartner(name, playerName));
+  const blocked = travelling ? '' : partyAdmission(roster.travellers, name, playerName).blocked;
   const actions = [];
   if (inspectable) actions.push(actionButton('상세 보기','select-companion','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
     `data-id="${h(name)}" aria-label="${h(name)} 상세 보기"`));
   if (name !== focus) actions.push(partyButton('meet',name,locked,'말 걸기'));
-  const travelAction=travelling ? 'leave' : 'join';
+  const travelAction = travelling ? 'leave' : 'join';
   actions.push(partyButton(travelAction,name,locked || Boolean(blocked),together ? '두 사람 '+labels[travelAction] : labels[travelAction]));
   if (blocked) actions.push('<small>'+h(blocked)+'</small>');
   actions.push(partyButton(helping ? 'end-cooperation' : 'cooperate',name,locked));
   if (!travelling) actions.push(partyButton('dismiss',name,locked,together ? '두 사람과 헤어지기' : labels.dismiss));
+  return actions.join('');
+}
+
+export function partyMemberActionsHTML(state, name) {
+  const roster = partyRoster(state);
+  if (!roster.present.includes(name)) return '';
+  const focus = state.encounter || state.companion;
+  return memberActionsList(state, name, roster, focus, Boolean(state.pendingReply), false);
+}
+
+export function partyPickerHTML(state) {
+  const roster = partyRoster(state);
+  const locked = Boolean(state.pendingReply);
+  return `<div class="party-picker" data-party-picker${locked ? ' data-locked' : ''}>
+      ${picker({playerName:state.player.name,disabled:locked,known:roster.known})}
+      ${partyButton('meet',null,true)}
+    </div>`;
+}
+
+function memberRow(state,name,roster,focus,locked,inspectable) {
+  const travelling = roster.travellers.includes(name), helping = roster.helpers.includes(name);
+  const role = travelling ? '파티원' : '현장 인물';
+  const health=companionHealth(state,name);
+  const context = [name===focus && '대화 상대', helping && '현장 협력 중',
+    health && 'HP '+health.current+'/'+health.maximum].filter(Boolean).join(' · ');
+  const actions = memberActionsList(state, name, roster, focus, locked, inspectable);
   return renderDisclosure({
     className:'party-member',attrs:`data-party-member="${h(name)}" data-travelling="${travelling}"`,open:name===focus,
     summaryHTML:`<span class="party-roster-portrait" aria-hidden="true">${npcPortrait(name)}</span>
       <span class="party-roster-person"><strong>${h(name)}</strong>${context ? '<span>'+h(context)+'</span>' : ''}</span>
       <span class="ds-badge ds-badge--status party-roster-role" data-tone="${travelling ? 'success' : 'neutral'}">${role}</span>`,
-    bodyHTML:'<div class="ds-btn-group party-actions" data-layout="hug">'+actions.join('')+'</div>',
+    bodyHTML:'<div class="ds-btn-group party-actions" data-layout="hug">'+actions+'</div>',
   });
 }
 

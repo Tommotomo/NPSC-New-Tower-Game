@@ -76,3 +76,36 @@ test('abbreviations carried over from older panels are written out', () => {
   assert.equal(plainText('협공 +6 · 스킬 MP -1'), '협공 +6 · 기술 마나 -1');
   assert.equal(plainText('HP 195/195'), '체력 195/195');
 });
+
+test('the renewed bonds person dossier renders all five sections without duplicate affinity blocks or leaked met-people list', () => renewal(() => {
+  const state = createGame({name: '여진'}, {firstMeeting: '사현서', travelTogether: true});
+  state.affinityCheckpoint = {throughTurn: state.turn, scores: {'사현서': 92}};
+  state.career.relationshipTrust = {
+    version: 1,
+    throughTurn: state.turn,
+    anchorId: state.log.at(-1)?.id ?? null,
+    baselines: [{name: '사현서', trust: 92}],
+  };
+
+  const html = renderClimberBook(state, 'quest', {open: true, person: '사현서', personLoreTab: 'rels'});
+  assert.match(html, /class="cb-mate is-hero is-selected" data-party-member="사현서"/);
+  assert.match(html, /class="cb-person" data-companion-profile="사현서"/);
+  assert.match(html, /class="cb-perk-cols"/);
+  assert.match(html, /data-companion-equipment="사현서"/);
+  assert.match(html, /class="cb-npcg-head"/);
+  assert.match(html, /class="ds-kv ds-kv--grid-3 cb-stat-grid"/);
+  assert.match(html, /class="cb-patron is-dark" data-notebook-detail="patron:person:사현서"/);
+  assert.match(html, /data-surface="dark"/);
+  assert.match(html, /class="ds-tabs ds-tabs--segmented cb-lore-tabs" role="tablist"/);
+  assert.match(html, /data-act="book-person-lore" data-id="rels" aria-selected="true"/);
+  assert.match(html, /class="cb-prerel-row"/);
+  // 등반 전 인연 1줄 요약이 정본 데이터에서 채워져야 한다.
+  assert.match(html, /<span class="cb-prerel-info"><b>[^<]+<\/b><small>[^<]+<\/small><\/span>/);
+  // 인물 상세 블록 내부에 중복 .affinity-reading 또는 누수된 원정 인물 목록이 없어야 한다.
+  const personStart = html.indexOf('data-companion-profile="사현서"');
+  const personEnd = html.indexOf('<div class="cb-meet">', personStart);
+  const personSlice = html.slice(personStart, personEnd);
+  assert.ok(!personSlice.includes('class="affinity-reading"'), 'no duplicate affinity reading block inside person dossier');
+  assert.ok(!personSlice.includes('원정에서 만난 인물'), 'no leaked met-people archive inside person dossier');
+  assert.ok(!personSlice.includes('스킬 MP'), 'abbreviations in perk roadmap are localized');
+}));

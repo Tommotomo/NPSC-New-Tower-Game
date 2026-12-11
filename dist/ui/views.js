@@ -884,7 +884,7 @@ export function mailDraftSuggestion(state) {
   return `<div class="scene-mail-banner" data-mail-intent><span>✦ 편지함에서 바로 쓸 수 있다.</span><button type="button" class="ds-btn ds-btn--primary ds-btn--sm scene-mail-banner-btn" data-act="mail-open-intent"${extra}>${h(intent.label)}</button></div>`;
 }
 
-export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, bookGearWearer = null, mailUI = null, modelReady = false, editingLogId = null, confirmingRewind = null}) {
+export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, bookPersonLoreTab = 'profile', bookGearWearer = null, mailUI = null, modelReady = false, editingLogId = null, confirmingRewind = null}) {
   const here = chartedPlace(state,placeById[state.place]);
   // 사용자 정의 속성 안의 url()은 그것을 쓰는 스타일 파일 기준으로 풀린다. 묶음 빌드에서도 맞도록 문서 기준 절대 주소로 바꾼다.
   const base = globalThis.document?.baseURI;
@@ -895,7 +895,7 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
     <div class="d3-grain" hidden aria-hidden="true"></div>
     ${d3Left(state, {yard})}
-    ${renewalLayout() ? renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,gearWearer:bookGearWearer,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{activeOnly:true,bagCategory,bagItem,relationFilter,relationSort,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
+    ${renewalLayout() ? renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{activeOnly:true,bagCategory,bagItem,relationFilter,relationSort,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
       ${scenePopovers(state)}

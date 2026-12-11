@@ -205,7 +205,7 @@ export function bookDue(state, model = hudStatusData(state)) {
   };
 }
 
-export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, gearWearer = null, mailUI = null, modelReady = false, open = true} = {}) {
+export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, personLoreTab = 'profile', gearWearer = null, mailUI = null, modelReady = false, open = true} = {}) {
   if (!open) return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩"></aside>`;
   const selected = bookTab(activeTab);
   const model = statusData(state);
@@ -220,7 +220,7 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
   const pages = {
     status: () => pageOne(state, model, gearWearer),
     job: () => bookPageTwo(state, model),
-    quest: () => bookPageThree(state, model, {relationFilter, relationSort, person}),
+    quest: () => bookPageThree(state, model, {relationFilter, relationSort, person, loreTab: personLoreTab}),
     mail: () => bookPageFour(state, {mailUI, modelReady}),
   };
   const body = BOOK_TABS.map(([key]) =>
