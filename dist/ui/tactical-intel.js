@@ -10,6 +10,7 @@ import {presenceStatusData} from './status-data.js';
 import {affinityReading} from './affinity.js';
 import {castCurrentJobLabel, castPerson} from '../game/cast-library.js';
 import {actionButton, escapeHTML as h, themeLabel} from './shared.js';
+import {classifyNotice, NOTICE_CATEGORY_LABELS, normalizeNoticeBadge, openNoticeCenterFromToast, recordRuntimeNotice} from './notice-center.js';
 
 const presenceLabels = {party:'파티원', npc:'현장 NPC', extra:'엑스트라'};
 const presenceOrder = {party:0, npc:1, extra:2};
@@ -41,27 +42,14 @@ function toastContainer() {
  * sticky: stays until closed or its action is used (used for save failures).
  * Hovering or focusing a toast pauses its timer.
  */
-const TOAST_BADGES = {
-  'SFX ON':'효과음 켜짐','SFX OFF':'효과음 꺼짐','RP FOCUS ON':'몰입 모드','RP FOCUS OFF':'몰입 모드 해제','ITEM USE':'사용','PURCHASED':'구매',
-  'REWARD':'보상','QUEST CANCEL':'의뢰 취소','QUEST':'의뢰','ITEM GET':'얻음','ITEM USED':'사용','QUEST ACCEPTED':'의뢰 수락','NEW QUEST':'새 의뢰',
-  'THEME':'화면','TARGET':'목적지','QUEST REMOVED':'의뢰 정리','QUEST READY':'의뢰 완료','PROFILE':'등반자','MAP':'지도','LAYOUT':'화면 너비',
-  'INN REST':'여관','FONT SIZE':'글자 크기','HEAL':'회복','HP':'체력 회복','ERROR':'연결 실패','OFFLINE':'연결 실패','SAVED':'저장',
-};
-// 리뉴얼은 알림 머리말도 우리말로 보인다. 'MOVE // T-03' 같은 기록 표기는 앞말과 턴만 남긴다.
+// 리뉴얼은 알림 머리말도 우리말로 보인다. 영문/코드 표기는 모두 한국어로 정규화한다.
 export function toastBadge(badge) {
-  const text = String(badge ?? '');
-  if (Object.hasOwn(TOAST_BADGES,text)) return TOAST_BADGES[text];
-  const coded = /^([A-Z][A-Z ]*) \/\/ T-0*(\d+)$/u.exec(text);
-  if (coded) return ({MOVE:'이동',INSPECT:'조사'}[coded[1]] || coded[1]) + ' · ' + coded[2] + '턴';
-  return text;
+  return normalizeNoticeBadge(badge);
 }
 
 export function showToast(badge, text, options = {}) {
-  badge = toastBadge(badge);
-  const container = toastContainer();
-  if (!container) return {dismiss() {}};
+  const normalizedBadge = normalizeNoticeBadge(badge);
   const {
-    duration = 3400,
     actionLabel = '',
     onAction = null,
     onExpire = null,
@@ -70,19 +58,39 @@ export function showToast(badge, text, options = {}) {
     tone = 'info',
     detail = '',
     sticky = false,
+    category = '',
+    logId = '',
+    record = true,
   } = options || {};
+
+  const resolvedCategory = classifyNotice({badge: normalizedBadge, text, tone, category});
+  const catLabel = NOTICE_CATEGORY_LABELS[resolvedCategory] || '안내';
+  const recorded = record
+    ? recordRuntimeNotice({badge: normalizedBadge, text, detail, tone, category: resolvedCategory, logId})
+    : null;
+
+  const container = toastContainer();
+  if (!container) return {dismiss() {}, notice: recorded};
+
+  const isLong = String(text ?? '').trim().length > 48;
+  const duration = Number.isFinite(options?.duration)
+    ? options.duration
+    : (tone === 'error' ? 9000 : isLong ? 7000 : 4500);
 
   if (id && activeToasts.has(id)) {
     activeToasts.get(id).dismiss({silent: true});
   }
 
   const actionable = Boolean(actionLabel && typeof onAction === 'function');
+  const openable = Boolean(recorded);
   const item = document.createElement('div');
-  item.className = 'dossier-toast' + (actionable ? ' is-actionable' : '');
+  item.className = 'dossier-toast' + (actionable ? ' is-actionable' : '') + (openable ? ' is-openable' : '');
   item.dataset.tone = tone === 'error' || tone === 'notice' ? tone : 'info';
+  item.dataset.category = resolvedCategory;
   if (actionable || sticky) item.dataset.stickyAction = 'true';
   if (sticky) item.dataset.sticky = 'true';
   if (id) item.dataset.toastId = id;
+  if (openable) item.title = '클릭하면 안내 모아보기에서 전체 내용을 봅니다';
   item.setAttribute('role', tone === 'error' ? 'alert' : 'status');
 
   const totalSec = Math.max(1, Math.ceil(duration / 1000));
@@ -90,9 +98,10 @@ export function showToast(badge, text, options = {}) {
     ? `<button type="button" class="dossier-toast-action dossier-mono" data-toast-action>${h(actionLabel)}${countdown && !sticky ? ` <span class="dossier-toast-sec" data-toast-sec>(${totalSec}초)</span>` : ''}</button>`
     : '';
   const progressHTML = sticky ? '' : `<span class="dossier-toast-progress" style="animation-duration:${duration}ms" aria-hidden="true"></span>`;
+  const moreHTML = openable && isLong ? '<span class="dossier-toast-more">전체 보기</span>' : '';
 
   item.innerHTML = progressHTML
-    + `<div class="dossier-toast-main"><span class="dossier-toast-badge dossier-mono">${h(badge)}</span>`
+    + `<div class="dossier-toast-main"><div class="dossier-toast-head"><span class="dossier-toast-cat dossier-mono">${h(catLabel)}</span><span class="dossier-toast-badge">${h(normalizedBadge)}</span>${moreHTML}</div>`
     + `<span class="dossier-toast-text">${h(text)}${detail ? `<small class="dossier-toast-detail">${h(detail)}</small>` : ''}</span></div>`
     + `<div class="dossier-toast-tools">${actionHTML}`
     + `<button type="button" class="dossier-toast-close" data-toast-close aria-label="알림 닫기" title="닫기">${TOAST_CLOSE_ICON}</button></div>`;
@@ -137,12 +146,23 @@ export function showToast(badge, text, options = {}) {
   item.addEventListener('focusin', hold);
   item.addEventListener('focusout', event => { if (!item.contains(event.relatedTarget) && !item.matches(':hover')) run(); });
 
-  item.querySelector('[data-toast-action]')?.addEventListener('click', () => {
+  item.querySelector('[data-toast-action]')?.addEventListener('click', event => {
+    event.stopPropagation();
     if (closed) return;
     cleanup({silent: true});
     onAction();
   });
-  item.querySelector('[data-toast-close]')?.addEventListener('click', () => cleanup({expired: true}));
+  item.querySelector('[data-toast-close]')?.addEventListener('click', event => {
+    event.stopPropagation();
+    cleanup({expired: true});
+  });
+  if (openable) {
+    item.addEventListener('click', event => {
+      if (closed || event.target.closest?.('button, a')) return;
+      cleanup({silent: true});
+      openNoticeCenterFromToast(recorded);
+    });
+  }
   if (actionable && countdown && !sticky) {
     const secEl = item.querySelector('[data-toast-sec]');
     tickTimer = window.setInterval(() => {
@@ -159,7 +179,7 @@ export function showToast(badge, text, options = {}) {
   }
 
   run();
-  const handle = {item, dismiss: opts => cleanup(opts)};
+  const handle = {item, notice: recorded, dismiss: opts => cleanup(opts)};
   if (id) activeToasts.set(id, handle);
   return handle;
 }

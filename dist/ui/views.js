@@ -43,6 +43,7 @@ import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindCo
 import { playerEditor, playerAnswers } from './player-editor.js';
 import { GAME_SETTINGS_ICON } from './game-settings.js';
 import {scenePopupTriggers,scenePopovers} from './scene-popovers.js';
+import {isSceneInlineSystemEntry,noticeCenterPopover,noticeCenterTrigger} from './notice-center.js';
 import {newsBellBanner} from './world-events.js';
 import {guildSceneActions,guildSceneBanners,guildSceneButton} from './guild.js';
 import { companionProfilePicker, partyControls, partySizeText } from './party-controls.js';
@@ -183,8 +184,9 @@ function sceneGroups(state) {
   const legacyPending = state.pendingReply && !state.pendingReply.scene ? state.pendingReply.turn : null;
   for (const entry of state.log) {
     if (entry.turn === legacyPending) continue;
-    // Shop receipts and quest bookkeeping are already visible in the journal.
-    if (entry.fieldAction && entry.fieldAction !== 'use' && entry.fieldAction !== 'inn-rest' && !entry.bondOffer) continue;
+    // 일반 시스템 기록(소식배 대기, 평상 부탁 쪽지, 상점·의뢰·선물·목장·휴식 등)은 롤플레이 본문 하단에 쌓지 않고
+    // 단일 통합 알림과 우측 상단 「안내 모아보기」 팝업으로 일원화한다. 전투·보상 정산과 인연 의뢰 제안만 본문에 남긴다.
+    if (entry.role === 'system' && !isSceneInlineSystemEntry(entry)) continue;
     let group = groups.at(-1);
     if (!group || group.turn !== entry.turn || group.place !== entry.place) {
       group = {turn:entry.turn, place:entry.place, entries:[]};
@@ -553,8 +555,8 @@ function sceneLinkedActions(state) {
     contentHTML:`${icon('flame')}<span>모닥불</span>`,
   });
   return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${renewalLayout()
-    ? guildSceneButton(state)+inspectBtn+innBtn+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)
-    : guildSceneButton(state)+inspectBtn+scenePopupTriggers(state)+innBtn+townHomeButton(state)+campfireBtn}${rpFocusButton(state)}</div>`;
+    ? guildSceneButton(state)+inspectBtn+innBtn+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)+noticeCenterTrigger(state)
+    : guildSceneButton(state)+inspectBtn+scenePopupTriggers(state)+innBtn+townHomeButton(state)+campfireBtn+noticeCenterTrigger(state)}${rpFocusButton(state)}</div>`;
 }
 
 export function sceneArtwork(state,{controls=true}={}) {
@@ -898,6 +900,7 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
       ${scenePopovers(state)}
+      ${noticeCenterPopover(state)}
       <article class="stage-reading" aria-labelledby="stage-reading-title">
         <h2 id="stage-reading-title" class="sr-only">${h(sceneReadingTitle(state))}</h2>
         ${guildSceneBanners(state,{actions:!renewalLayout()})}

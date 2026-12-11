@@ -471,7 +471,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined :
    오른쪽에 글자 크기 자리를 비워 두던 여백(144 · 150)을 왼쪽과 같은 56으로 돌려, 1366에서도 메뉴가 한 줄에 든다. */
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions,
-  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk:has(.scene-poster.is-floor) .scene-banner-navigation>.linked-actions { padding-right:56px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .play-desk:has(.scene-poster.is-floor) .scene-banner-navigation>.linked-actions,
+  html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined:has(.exp-round-panel) .scene-banner-navigation>.linked-actions { padding-right:56px !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.linked-actions::before,
   html[data-skin="field"][data-visual-theme="d3"] #game .play-desk:has(.scene-poster.is-floor) .scene-banner-navigation>.linked-actions::before { content:none !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation>.vx-scene-exits { padding-right:0 !important; }

@@ -3,6 +3,7 @@ import {renderClimberBook} from './ui/climber-book.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
 import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
 import {bindScenePopovers} from './ui/scene-popovers.js';
+import {bindNoticeCenter, collectNewSystemLogNotices, setNoticeStoreContext} from './ui/notice-center.js';
 import {confirmSceneTravel} from './ui/scene-travel.js';
 import {cityActions} from './game/city-exploration.js';
 import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js';
@@ -138,6 +139,76 @@ bindItemIconFallback(document);
 bindInventoryScroll(document);
 const content = $('content');
 const scenePopovers = bindScenePopovers(content);
+const noticeCenter = bindNoticeCenter(content, {
+  getState: () => state,
+  onJump({panel, tab, popup, questId}) {
+    if (!playing()) return;
+    if (popup) {
+      const proxy = document.createElement('button');
+      proxy.type = 'button';
+      proxy.dataset.scenePopup = popup;
+      proxy.hidden = true;
+      content.append(proxy);
+      proxy.click();
+      proxy.remove();
+      return;
+    }
+    if (panel === 'book') {
+      if (renewalWindows()) {
+        statusTab = tab || 'status';
+        notebookOpen = true;
+        show();
+      } else {
+        openPanel('character');
+      }
+      return;
+    }
+    if (panel === 'cat') {
+      if (tab) yardTab = tab;
+      openPanel('cat');
+      return;
+    }
+    if (panel === 'field') {
+      if (tab) fieldTab = tab;
+      if (questId && renewalWindows()) {
+        statusTab = 'quest';
+        notebookOpen = true;
+        show();
+        return;
+      }
+      openPanel('field');
+      return;
+    }
+    if (panel === 'guild') {
+      guildTab = tab || 'board';
+      openPanel('guild');
+      return;
+    }
+    if (panel === 'companion') {
+      if (renewalWindows()) {
+        statusTab = 'quest';
+        notebookOpen = true;
+        show();
+      } else {
+        openPanel('companion');
+      }
+    }
+  },
+});
+let logNoticeScheduled = false;
+function scheduleSystemLogNotices() {
+  if (logNoticeScheduled || !playing()) return;
+  logNoticeScheduled = true;
+  queueMicrotask(() => {
+    logNoticeScheduled = false;
+    if (!playing()) return;
+    const fresh = collectNewSystemLogNotices(state);
+    for (const item of fresh) {
+      showToast(item.badge, item.text, {category: item.category, logId: item.logId});
+    }
+    noticeCenter.refreshBadge();
+  });
+}
 const dialog = $('map-dialog');
 const peek = $('peek');
 // Older cached game pages have a dock in place of the window layer.
@@ -822,8 +893,6 @@ async function settleGateIfDue() {
   if (settled.arrivals?.length) showToast('평상', settled.arrivals[0]+'이(가) 평상 앞에 찾아왔다.');
   else if (settled.teaArrivals?.length) showToast('평상', settled.teaArrivals.join(' · ')+'이(가) 찻자리에 들렀다.');
   else if (settled.teaLeft?.length) showToast('평상', settled.teaLeft.join(' · ')+'이(가) 잘 먹고 일어났다.');
-  else if (settled.replies?.length) showToast('평상', settled.replies[0]+'의 답례 쪽지가 도착했다.');
-  else if (settled.posted) showToast('평상', settled.posted+'의 부탁 쪽지가 코르크판에 꽂혔다.');
 }
 
 async function syncMailIfNeeded() {
@@ -1605,6 +1674,7 @@ function readSceneScroll() {
 }
 
 function showPlay(snapshot = null) {
+  setNoticeStoreContext(state);
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
   const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
@@ -1612,6 +1682,7 @@ function showPlay(snapshot = null) {
   motion.sync();
   if (!form || shownSlot !== state.id) {
     scenePopovers.close();
+    noticeCenter.close();
     content.innerHTML = html;
     shownSlot = state.id;
     shownPlace = state.place;
@@ -1626,6 +1697,7 @@ function showPlay(snapshot = null) {
       if (section) sourceMarkup.set(section,drawn ? drawn.outerHTML : section.outerHTML);
     }
     scenePopovers.sync();
+    noticeCenter.sync();
     syncComposerBadges();
     return;
   }
@@ -1701,6 +1773,8 @@ function showPlay(snapshot = null) {
   const readerTop = previousTurn === state.turn ? scrollTop : 0;
   if (reader && readerTop !== (reader === scroll ? scrollTop : 0)) reader.scrollTop = readerTop;
   scenePopovers.sync();
+  noticeCenter.sync();
+  scheduleSystemLogNotices();
 }
 
 function show() {
@@ -1713,7 +1787,7 @@ function show() {
 
 function renderGame() {
   const sceneScroll = playing() && $('action-form') && shownSlot === state.id ? readSceneScroll() : null;
-  if (!playing()) { scenePopovers.close(); closeChapter(); }
+  if (!playing()) { scenePopovers.close(); noticeCenter.close(); closeChapter(); }
   windowLayer.hidden = !playing();
   header();
   if (!playing()) motion.sync();
@@ -2280,7 +2354,7 @@ async function transactFieldNow(button) {
     sfx.playSequence([{id: 'levelUp', delay: 260, options: {milestone}}]);
   }
   const retainFocus = host ? host.contains(document.activeElement) : !windowLayer.contains(document.activeElement);
-  fieldFeedback = receipt;
+  fieldFeedback = '';
   const simpleTrade = ['buy','sell','town-buy','town-sell','dungeon-buy','mago-buy','dotom-buy'].includes(type);
   if (simpleTrade && renewalWindows() && afterLevel === beforeLevel) withDerivedCache(() => {
     const purse = $('topbar').querySelector('.top-purse');

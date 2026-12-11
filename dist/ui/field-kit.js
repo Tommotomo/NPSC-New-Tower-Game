@@ -1067,7 +1067,7 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
     : showMago ? magoStock(model, tradeMode, category, selectedShopItem)
     : shop ? townGoods(model,shop,tradeMode,category,selectedShopItem,viewOpts)
     : itemsPane(model,current,category,current === 'bag' ? selectedItem : null, tradeMode, current === 'shop' ? selectedShopItem : null, viewOpts);
-  const content = kitBar(state,model,current,showDungeonShop ? dungeonShop : showDotom ? {id:'dotom',name:'도톰의 식재료 좌판'} : showMago ? {id:'mago',name:'마고의 짐수레'} : shop) + (feedback ? '<p class="kit-feedback" role="status">' + h(feedback) + '</p>' : '') +
+  const content = kitBar(state,model,current,showDungeonShop ? dungeonShop : showDotom ? {id:'dotom',name:'도톰의 식재료 좌판'} : showMago ? {id:'mago',name:'마고의 짐수레'} : shop) +
     switchShop + pane + (current === 'shop' && !showDungeonShop ? (showDotom ? magoHistory(model.dotomHistory,'도톰') : magoHistory(model.magoHistory)) : '');
   return '<div class="field-kit">' + nav + pages.map(([key]) => '<div id="' + h(id) + '-panel-' + key +
     '" role="tabpanel" aria-labelledby="' + h(id) + '-tab-' + key + '"' +
