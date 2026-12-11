@@ -298,7 +298,7 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 
 /* 장면 종이 위 단추의 점과 종소리 띠 */
 .scene-popup-trigger { position:relative; }
-.scene-popup-dot { position:absolute; top:3px; right:3px; width:7px; height:7px; padding:0; background:var(--point, var(--sub)); transform:rotate(45deg); pointer-events:none; }
+.scene-popup-dot { position:absolute; top:3px; right:3px; width:6px; height:6px; padding:0; border-radius:var(--ds-radius-pill, 999px); background:var(--point, var(--sub)); pointer-events:none; }
 .news-bell .icon { display:inline-grid; width:14px; height:14px; vertical-align:-2px; }
 .news-bell.is-climax { border-color:var(--point, #B5452B); }
 
@@ -408,9 +408,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-btn, .news-rp-btn):not(.is-primary) { background:rgba(36,28,23,.06); border-color:#8E7F68; color:var(--d3-pp-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-btn, .news-rp-btn):not(.is-primary):enabled:hover { background:rgba(var(--d3-em-ink-rgb),.12); border-color:var(--d3-em-ink); color:var(--d3-em-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-btn.is-primary, .news-rp-btn.is-primary) { background:var(--d3-em-ink); border-color:var(--d3-em-ink); color:var(--d3-pp); }
-html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot { background:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label { position:relative; }
-html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label > .scene-popup-dot { top:-1px; right:-8px; width:6px; height:6px; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot { background:var(--d3-em); border-radius:var(--ds-radius-pill, 999px); transform:none; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label,
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-trigger > .scene-popup-label { position:relative; display:inline-flex; align-items:center; gap:5px; }
+html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label > .scene-popup-dot { position:static; display:inline-block; flex:none; width:6px; height:6px; border-radius:var(--ds-radius-pill, 999px); background:var(--d3-em); transform:none; }
 
 @media (max-width: 520px) {
   .scene-hub-popover .hub-head-clock { display:none; }

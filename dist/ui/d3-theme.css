@@ -367,6 +367,10 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined :is(.vx-sce
   background:transparent; border:0; border-bottom:1px solid #B5A78E; border-radius:0; box-shadow:none;
   color:var(--d3-pp-ink2); height:28px; min-height:28px; padding:0 2px; font-size:13px; font-weight:500; text-shadow:none;
 }
+html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation .linked-actions :is(.tower-btn,button,a),
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions :is(.tower-btn,button,a) {
+  border:0; border-bottom:0;
+}
 html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .scene-refined .scene-banner-navigation :is(.vx-scene-exits,.linked-actions) :is(.tower-btn,button,a):hover,
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined :is(.vx-scene-exits,.linked-actions) :is(.tower-btn,button,a):hover {
   color:var(--d3-em-ink); border-bottom-color:var(--d3-em-ink); background:transparent;

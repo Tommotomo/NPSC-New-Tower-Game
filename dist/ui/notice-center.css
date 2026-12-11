@@ -22,7 +22,7 @@
   display: none !important;
 }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .scene-banner-navigation .linked-actions .notice-center-trigger .notice-trigger-badge {
-  background: var(--ds-accent-on-parchment, var(--d3-em-pp));
+  background: var(--d3-em, var(--ds-accent-default));
 }
 
 /* ── 2. 단일 통합 알림 배너 (.dossier-toast 확장) ── */
