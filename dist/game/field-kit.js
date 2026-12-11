@@ -104,6 +104,8 @@ import {ranchItems} from './ranch-data.js';
 import {labItems} from './lab-data.js';
 import {kitchenItems} from './kitchen-data.js';
 import {createKitchenSellPrice} from './kitchen-price.js';
+import {createLabSellPrice} from './lab-price.js';
+import {ranchSellPrice} from './ranch-price.js';
 import {eatKitchenDish,kitchenDishUse} from './kitchen.js';
 import {mealGiftBonus} from './kitchen-meal.js';
 import {bossCraftItems,bossItemUse,useBossItem} from './boss-relics.js';
@@ -136,7 +138,9 @@ function itemResaleBasePrice(item, shopBasePrice) {
   return item.wearSlot ? 6 : 2;
 }
 
-const kitchenSellPrice = createKitchenSellPrice(id => itemResaleBasePrice(towerItemsById.get(id) || {}, townShopPrice(id)));
+const craftingIngredientPrice = id => Math.max(itemResaleBasePrice(towerItemsById.get(id) || {}, townShopPrice(id)),ranchSellPrice(id) || 0);
+const kitchenSellPrice = createKitchenSellPrice(craftingIngredientPrice);
+const labSellPrice = createLabSellPrice(craftingIngredientPrice);
 function decorateItem(item) {
   const meta = itemCategoryMeta(item);
   return {
@@ -1004,7 +1008,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const shopBasePrice = townShopPrice(item.id);
     const basePrice = itemResaleBasePrice(item, shopBasePrice);
     const specialtyPrice = townSpecialtySellPrice(item.id, s.place);
-    const baseSellPrice = specialtyPrice ?? kitchenSellPrice(item.id) ?? (Number.isInteger(item.sellPrice) ? item.sellPrice : Math.max(1, Math.floor(basePrice / 2)));
+    const baseSellPrice = specialtyPrice ?? kitchenSellPrice(item.id) ?? labSellPrice(item.id) ?? ranchSellPrice(item.id) ?? (Number.isInteger(item.sellPrice) ? item.sellPrice : Math.max(1, Math.floor(basePrice / 2)));
     const specialtyBonus = specialtyPrice != null;
     const soldInShop = shopBasePrice != null || byId.has(item.id) || dungeonItemIds.has(item.id);
     const sellPricing = applyShopSellBonus(baseSellPrice, basePrice, perks, {isSpecialty: specialtyBonus, soldInShop});

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,validateRecord} from '../dist/game/engine.js';
 import {catSignFloors} from '../dist/game/cats.js';
-import {BABY_GROW_MIN,DAY_MIN,RANCH_PRODUCE_ITEMS,RANCH_RECIPES,RANCH_SPECIES,RANCH_STOCK_MAX} from '../dist/game/ranch-data.js';
+import {BABY_GROW_MIN,DAY_MIN,RANCH_RECIPES,RANCH_SPECIES,RANCH_STOCK_MAX} from '../dist/game/ranch-data.js';
 import {
   adoptLivestock,animalStatus,harvestLivestock,ranchViewData,shipAllRanchItems,shipRanchItem,unshipRanchItem,validRanch,
 } from '../dist/game/ranch.js';
@@ -33,8 +33,7 @@ function adult(state,species='chicken') {
   later(state,BABY_GROW_MIN);
   return result.animal;
 }
-const price=id=>RANCH_PRODUCE_ITEMS.find(item=>item.id===id).price;
-const sell=id=>Math.floor(price(id)/2);
+const sell=shipPrice;
 
 test('생산품은 거두지 않아도 세 번분까지 쌓이고, 한 번에 모두 거둔다', () => {
   const state=at();
@@ -65,7 +64,7 @@ test('밸런싱: 가공품은 원재료로 팔 때보다 비싸고, 가축값은
     const inputs=recipe.inputs.reduce((sum,inp)=>sum+sell(inp.id)*inp.count,0);
     assert.ok(sell(recipe.output.id)*recipe.output.count>inputs,recipe.label+': '+sell(recipe.output.id)+' > '+inputs);
   }
-  assert.equal(sell('item.ranch.chicken-mayo'),6);
+  assert.equal(sell('item.ranch.chicken-mayo'),11);
   // 하루 벌이(가공 · 먹이 없음)로 분양가를 되찾는 날수
   const daily={
     chicken:sell('item.ranch.chicken-mayo'),
@@ -128,7 +127,7 @@ test('납품 상자: 목장 물건만 받아 아침 6시에 상점 되팔이 값
   assert.equal(settleRanchShipping(state),null,'두 번 치르지 않는다');
   assert.equal(shipRanchItem(state,'item.ranch.egg').ok,false,'탑 안에서는 상자를 채울 수 없다');
   assert.equal(validRanch(ranch(state)),true);
-  assert.match(state.tower.yard.log[0],/^납품 상자: 수거꾼이 3개를 가져갔다 · 동화 18닢$/u);
+  assert.match(state.tower.yard.log[0],/^납품 상자: 수거꾼이 3개를 가져갔다 · 동화 33닢$/u);
 });
 
 test('납품 상자: 저장 검사와 목장 창 갈피', () => {
@@ -142,10 +141,10 @@ test('납품 상자: 저장 검사와 목장 창 갈피', () => {
 
   const html=ranchView(state,{sub:'ship'});
   assert.match(html,/data-act="ranch-sub" data-id="ship" aria-selected="true">납품 상자 1</u);
-  assert.match(html,/<b>상자 안 1개<\/b><span>수거 때 동화 <b class="is-point">20<\/b>닢<\/span>/u);
+  assert.match(html,/<b>상자 안 1개<\/b><span>수거 때 동화 <b class="is-point">31<\/b>닢<\/span>/u);
   assert.match(html,/data-act="ranch-unship" data-id="item\.ranch\.cheese"/u);
   assert.match(html,/data-act="ranch-ship" data-id="item\.ranch\.cheese" data-count="1"/u);
   assert.match(html,/data-act="ranch-ship-all"/u);
-  assert.match(html,/납품 1개 · 20닢/u, '윗줄에 상자 요약');
-  assert.equal(shipPrice('item.ranch.cheese'),20);
+  assert.match(html,/납품 1개 · 31닢/u, '윗줄에 상자 요약');
+  assert.equal(shipPrice('item.ranch.cheese'),31);
 });

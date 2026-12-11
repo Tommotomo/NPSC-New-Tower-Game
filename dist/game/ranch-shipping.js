@@ -1,8 +1,9 @@
 // 목장 납품 상자. 목장에서 나온 생산품 · 가공품만 넣는다.
-// 넣은 물건은 다음 아침 6시(화면 시계)에 수거꾼이 가져가고, 그때 상점 되팔이 값(정가의 절반)을 동화로 치른다.
+// 넣은 물건은 다음 아침 6시(화면 시계)에 수거꾼이 가져가고, 그때 상점의 기본 판매가(가공품은 재료·가공 값을 반영)를 동화로 치른다.
 // 상자는 탑 밖에서만 채우거나 비우지만, 정산은 어디에 있든 시각이 되면 이뤄진다.
 // 이 모듈은 ranch.js를 가져오지 않는다(장면 처리 쪽에서도 정산을 부르므로 의존을 가볍게 둔다).
 import {RANCH_HAY,RANCH_PRODUCE_ITEMS} from './ranch-data.js';
+import {ranchSellPrice} from './ranch-price.js';
 import {backyardMinutes,worldTime} from './world-clock.js';
 
 export const SHIP_HOUR = 6;
@@ -17,7 +18,7 @@ const whole = n=>Number.isSafeInteger(n) && n>=0;
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
 
 export const shippable = id=>byId.has(id) && id!==RANCH_HAY.id;
-export const shipPrice = id=>shippable(id) ? Math.max(1,Math.floor(byId.get(id).price/2)) : 0;
+export const shipPrice = id=>shippable(id) ? ranchSellPrice(id) ?? Math.max(1,Math.floor(byId.get(id).price/2)) : 0;
 export const shipItemName = id=>byId.get(id)?.name || id;
 
 export function validShipping(box) {
