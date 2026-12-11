@@ -1518,6 +1518,9 @@ html[data-theme="day"] .yard-annex {
 .yard-pet-cozy-pill b { font-weight: 700; color: var(--pet-t1); }
 .yard-pet-cozy-pill i { font-style: normal; font-weight: 700; color: var(--pet-em-hi); }
 
+.cat-nest-theme { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.cat-nest-layer { position: absolute; inset: 0; width: 552px; height: 336px; display: block; image-rendering: pixelated; pointer-events: none; }
+.cat-nest-layer.is-accent { z-index: 2; }
 .cat-nest-props { position: absolute; inset: 0; pointer-events: none; }
 .cat-nest-prop { position: absolute; display: block; image-rendering: pixelated; pointer-events: none; }
 .cat-nest-slot-empty {
@@ -1611,3 +1614,28 @@ html[data-theme="day"] .yard-annex {
 .yard-pet-lineage li { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--pet-t2); }
 .yard-pet-lineage b { color: var(--pet-t1); }
 .yard-pet-lineage small { color: var(--pet-t3); }
+
+/* 방 색상 조합 (벽지 · 포인트 가구 스와치) */
+.yard-pet-themebox { display: flex; flex-direction: column; gap: 7px; }
+.yard-pet-swatch-row { display: flex; align-items: flex-start; gap: 8px; }
+.yard-pet-swatch-label {
+  flex: none; width: 58px; padding-top: 4px;
+  font-size: 11px; font-weight: 700; color: var(--pet-t3); white-space: nowrap;
+}
+.yard-pet-swatches { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; min-width: 0; }
+.yard-pet-swatch {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 7px 0 5px;
+  border: 1px solid var(--pet-ls); border-radius: 0; background: var(--pet-g1); color: var(--pet-t2);
+  font: inherit; font-size: 11px; line-height: 22px; cursor: pointer;
+  transition: border-color 110ms ease, background-color 110ms ease;
+}
+.yard-pet-swatch:hover:not(:disabled) { border-color: var(--pet-ln); color: var(--pet-t1); }
+.yard-pet-swatch.is-active {
+  border-color: var(--pet-em); background: var(--pet-em-soft); color: var(--pet-t1); font-weight: 700;
+}
+.yard-pet-swatch:disabled { opacity: .48; cursor: not-allowed; }
+.yard-pet-swatch i {
+  display: inline-block; flex: none; width: 12px; height: 12px; box-sizing: border-box;
+  border: 1px solid rgba(47, 59, 61, .7);
+  background: linear-gradient(135deg, var(--sw-a) 55%, var(--sw-b) 55%);
+}

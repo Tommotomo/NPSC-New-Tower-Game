@@ -12,8 +12,8 @@ import {
 } from '../dist/game/cats.js';
 import {STRAY_FOODS, STRAY_NAMES} from '../dist/game/cat-data.js';
 import {CAT_TREAT_ID} from '../dist/game/lab-data.js';
-import {PET_ROOM_PROPS, PET_ROOM_SLOTS, petRoomCozy, petRoomPlaced} from '../dist/game/pet-room-data.js';
-import {togglePetRoomProp, petRoomDecorView} from '../dist/game/pet-room.js';
+import {PET_ROOM_PROPS, PET_ROOM_SLOTS, PET_ROOM_WALLPAPERS, PET_ROOM_ACCENTS, petRoomCozy, petRoomPlaced, petRoomTheme} from '../dist/game/pet-room-data.js';
+import {togglePetRoomProp, setPetRoomTheme, petRoomDecorView} from '../dist/game/pet-room.js';
 import {PET_COMBAT_TRAITS, activePetCombat, buildPetRoundPlan} from '../dist/game/pet-combat.js';
 import {buildCombatRound, applyCombatRoundEffects, combatRoundView} from '../dist/game/combat-round.js';
 import {validStagedCombat} from '../dist/game/expedition-combat.js';
@@ -97,8 +97,11 @@ test('all 24 pet room decor props exist as real PNG files and cover 6 slots per 
   for (const prop of PET_ROOM_PROPS) {
     const filePath = path.join(dir, prop.file);
     assert.ok(fs.existsSync(filePath), `missing prop PNG: ${prop.file}`);
-    const stat = fs.statSync(filePath);
-    assert.ok(stat.size > 100, `prop PNG is non-empty: ${prop.file}`);
+    const buf = fs.readFileSync(filePath);
+    assert.ok(buf.length > 100, `prop PNG is non-empty: ${prop.file}`);
+    const pw = buf.readUInt32BE(16), ph = buf.readUInt32BE(20);
+    assert.equal(pw * 2, prop.w, `${prop.id} width matches 2x PNG`);
+    assert.equal(ph * 2, prop.h, `${prop.id} height matches 2x PNG`);
   }
 });
 
@@ -154,6 +157,60 @@ test('room decor purchase, placement, cozy tiers, boss trophies, save validation
   assert.match(html, /포근함 12\/12/u);
   assert.match(html, /data-act="pet-room-prop" data-id="cat-tower"/u);
   assert.match(html, /class="yard-pet-cozy-pill"/u);
+});
+
+test('cat and dog rooms support independent wallpaper and accent furniture color combinations with real overlay PNGs', () => {
+  const themesDir = path.resolve('dist/assets/cats/themes');
+  for (const sp of ['cat', 'dog']) {
+    for (const w of PET_ROOM_WALLPAPERS) {
+      if (w.isDefault) continue;
+      const p = path.join(themesDir, `${sp}-wall-${w.id}.png`);
+      assert.ok(fs.existsSync(p), `missing theme layer: ${p}`);
+      const buf = fs.readFileSync(p);
+      assert.equal(buf.readUInt32BE(16), 276);
+      assert.equal(buf.readUInt32BE(20), 168);
+    }
+    for (const a of PET_ROOM_ACCENTS) {
+      if (a.isDefault) continue;
+      const p = path.join(themesDir, `${sp}-accent-${a.id}.png`);
+      assert.ok(fs.existsSync(p), `missing theme layer: ${p}`);
+      const buf = fs.readFileSync(p);
+      assert.equal(buf.readUInt32BE(16), 276);
+      assert.equal(buf.readUInt32BE(20), 168);
+    }
+  }
+
+  const state = makeBaseState({floor: 0});
+  assert.deepEqual(petRoomTheme(state, 'cat'), {wallpaper: 'cream', accent: 'sage'});
+  assert.deepEqual(petRoomTheme(state, 'dog'), {wallpaper: 'cream', accent: 'sage'});
+
+  // Customize cat and dog independently
+  assert.equal(setPetRoomTheme(state, 'cat', {wallpaper: 'slate'}).ok, true);
+  assert.equal(setPetRoomTheme(state, 'cat', {accent: 'honey'}).ok, true);
+  assert.equal(setPetRoomTheme(state, 'dog', {wallpaper: 'sky', accent: 'rose'}).ok, true);
+  assert.deepEqual(petRoomTheme(state, 'cat'), {wallpaper: 'slate', accent: 'honey'});
+  assert.deepEqual(petRoomTheme(state, 'dog'), {wallpaper: 'sky', accent: 'rose'});
+
+  // Invalid theme ids are rejected
+  assert.equal(setPetRoomTheme(state, 'cat', {wallpaper: 'neon-garbage'}).ok, false);
+  assert.equal(setPetRoomTheme(state, 'dog', {accent: 'invalid'}).ok, false);
+
+  // Save validation & restore round-trip
+  validateRecord(state);
+  const restored = restoreRecord(structuredClone(state));
+  assert.deepEqual(petRoomTheme(restored, 'cat'), {wallpaper: 'slate', accent: 'honey'});
+  assert.deepEqual(petRoomTheme(restored, 'dog'), {wallpaper: 'sky', accent: 'rose'});
+
+  // UI renders overlay layers and swatch buttons
+  const catHtml = catWindowView(state, {species: 'cat', sub: 'decor'});
+  assert.match(catHtml, /themes\/cat-wall-slate\.png/u);
+  assert.match(catHtml, /themes\/cat-accent-honey\.png/u);
+  assert.match(catHtml, /data-act="pet-room-theme" data-species="cat" data-part="wallpaper" data-id="slate" aria-pressed="true"/u);
+  assert.match(catHtml, /data-act="pet-room-theme" data-species="cat" data-part="accent" data-id="honey" aria-pressed="true"/u);
+
+  const dogHtml = catWindowView(state, {species: 'dog', sub: 'decor'});
+  assert.match(dogHtml, /themes\/dog-wall-sky\.png/u);
+  assert.match(dogHtml, /themes\/dog-accent-rose\.png/u);
 });
 
 test('direct care actions enforce daily limits, apply cozy play bonus, grant 24h happy mood, and update codex', () => {

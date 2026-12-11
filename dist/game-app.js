@@ -104,7 +104,7 @@ import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {changeLaboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
-import {togglePetRoomProp} from './game/pet-room.js';
+import {setPetRoomTheme, togglePetRoomProp} from './game/pet-room.js';
 import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome, takeCompanion,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
 import {
@@ -4842,6 +4842,7 @@ document.addEventListener('click',async event => {
     'cat-nest-play':next=>{const result=nestPlay(next);if (!result.ok) throw new Error(result.reason);return result.note;},
     'cat-care':next=>{const result=performPetCare(next,id,button.dataset.kind || 'pet');if (!result.ok) throw new Error(result.reason);return result.note;},
     'pet-room-prop':next=>{const result=togglePetRoomProp(next,id);if (!result.ok) throw new Error(result.reason);return result.note;},
+    'pet-room-theme':next=>{const sp=button.dataset.species || (yardTab === 'dogs' ? 'dog' : 'cat');const part=button.dataset.part === 'accent' ? 'accent' : 'wallpaper';const result=setPetRoomTheme(next,sp,{[part]:id});if (!result.ok) throw new Error(result.reason);return result.note;},
     'ranch-upgrade':next=>{const r=upgradeFacility(next,id);if (!r.ok) throw new Error(r.reason);return r.message;},
     'ranch-buy-hay':next=>{const r=buyHay(next,5);if (!r.ok) throw new Error(r.reason);return '목장 건초·모이 5개를 샀다.';},
     'ranch-adopt':next=>{const r=adoptLivestock(next,button.dataset.species,id);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=(RANCH_SPECIES[r.animal.species]?.facility || 'coop')+(r.animal.house===2 ? '2' : '');return '목장에 들임 · '+r.animal.name;},
@@ -4895,9 +4896,10 @@ document.addEventListener('click',async event => {
     const dogAct = action === 'cat-feed-nest' || action === 'cat-care' ? animalEntry(state,id)?.species === 'dog'
       : action === 'cat-feed-all' ? id === 'dog'
       : action === 'pet-room-prop' ? String(id).startsWith('dog-')
+      : action === 'pet-room-theme' ? (button.dataset.species === 'dog' || yardTab === 'dogs')
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
     if (ok && action === 'cat-care') flashNestPetHeart(playWindows.get('cat'), id);
-    if (ok && line) showToast(action.startsWith('cat-') || action === 'pet-room-prop' ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? '별채' : '뒤뜰', line);
+    if (ok && line) showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? '별채' : '뒤뜰', line);
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
     sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'pet-room-prop' || action === 'yard-craft' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
     return;

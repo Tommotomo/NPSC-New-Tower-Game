@@ -468,12 +468,22 @@ function decorPanel(state,species,decor) {
       <div class="yard-pet-decor-grid">${cards}</div>
     </section>`;
   }).join('');
+  const theme=decor.theme || {wallpaper:'cream',accent:'sage'};
+  const curWall=(decor.wallpapers || []).find(w=>w.id===theme.wallpaper);
+  const curAccent=(decor.accents || []).find(a=>a.id===theme.accent);
+  const swatchBtn=(part,item,active)=>`<button type="button" class="yard-pet-swatch${active ? ' is-active' : ''}" data-act="pet-room-theme" data-species="${species}" data-part="${part}" data-id="${h(item.id)}" aria-pressed="${active}"${decor.blocked ? ` disabled title="${h(decor.blocked)}"` : ` title="${h(item.label)}"`}><i style="--sw-a:${item.swatch};--sw-b:${item.sub}"></i><span>${h(item.label)}</span></button>`;
+  const themeBox=`<section class="yard-pet-box yard-pet-themebox" aria-label="방 색상 조합">
+    <p class="yard-pet-boxhead" role="heading" aria-level="4"><span>방 색상 조합 (무료 · 즉시 반영)</span><span>${h((curWall?.label || '크림')+' · '+(curAccent?.label || '세이지 그린'))}</span></p>
+    <div class="yard-pet-swatch-row"><span class="yard-pet-swatch-label">벽지</span><div class="yard-pet-swatches" role="group" aria-label="벽지 색상">${(decor.wallpapers || []).map(w=>swatchBtn('wallpaper',w,theme.wallpaper===w.id)).join('')}</div></div>
+    <div class="yard-pet-swatch-row"><span class="yard-pet-swatch-label">포인트 가구</span><div class="yard-pet-swatches" role="group" aria-label="포인트 가구 색상">${(decor.accents || []).map(a=>swatchBtn('accent',a,theme.accent===a.id)).join('')}</div></div>
+  </section>`;
   return `<section class="yard-pet-decor" aria-label="${h(SPECIES[species].room)} 꾸미기">
     <div class="yard-pet-cozy-box">
       <div class="yard-pet-cozy-head"><span><b>${h(cozy.label)}</b> · ${h(bonusText)}</span><span class="dossier-mono">${cozy.score} / ${PET_ROOM_COZY_MAX}</span></div>
       <div class="yard-pet-cozy-pips" aria-hidden="true">${pips}</div>
       <p class="yard-pet-hint">${h(tierHint)}${decor.blocked ? ' · '+h(decor.blocked) : ''}</p>
     </div>
+    ${themeBox}
     <div class="yard-pet-decor-slots">${slotHtml}</div>
   </section>`;
 }
@@ -704,6 +714,12 @@ function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
   const spots=propSpots.length ? [...baseSpots.slice(0,NEST_MOVERS),...propSpots,...baseSpots.slice(NEST_MOVERS)] : baseSpots;
   const layout=getNestLayout(species,list,spots);
   const now=typeof performance!=='undefined' ? performance.now() : 0;
+  const theme=decor?.theme || {wallpaper:'cream',accent:'sage'};
+  const themeLayers=[
+    theme.wallpaper && theme.wallpaper!=='cream' ? `<img class="cat-nest-layer is-wall" src="${ROOM_PATH}themes/${species}-wall-${h(theme.wallpaper)}.png" alt="" width="552" height="336">` : '',
+    theme.accent && theme.accent!=='sage' ? `<img class="cat-nest-layer is-accent" src="${ROOM_PATH}themes/${species}-accent-${h(theme.accent)}.png" alt="" width="552" height="336">` : '',
+  ].join('');
+  const themeHtml=`<div class="cat-nest-theme" aria-hidden="true">${themeLayers}</div>`;
   const propsHtml=`<div class="cat-nest-props">${(decor?.slots || []).map(slot=>{
     if (slot.placed) {
       const p=slot.placed;
@@ -735,7 +751,7 @@ function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
   const cozyTag=decor ? `<span class="cat-nest-cozy dossier-mono">소품 ${decor.placedCount}/${decor.slotCount} · 포근함 ${decor.cozy.score}/${PET_ROOM_COZY_MAX}</span>` : '';
   return `<section class="cat-nest" data-species="${species}" aria-label="0층 ${h(SPECIES[species].room)}">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ROOM_PATH}${ROOM_ART[species]}')">
-      ${propsHtml}${cats}${cozyTag}<span class="cat-nest-note dossier-mono">${h(note)}</span>
+      ${themeHtml}${propsHtml}${cats}${cozyTag}<span class="cat-nest-note dossier-mono">${h(note)}</span>
     </div></div>
   </section>`;
 }
@@ -789,6 +805,7 @@ export function patchPetRoomSurface(surface,html) {
     const cur=rootCur.querySelector(sel), nxt=rootNxt.querySelector(sel);
     if (cur && nxt) cur.replaceWith(nxt);
   };
+  swapIn(curNest,nextNest,'.cat-nest-theme');
   swapIn(curNest,nextNest,'.cat-nest-props');
   swapIn(curNest,nextNest,'.cat-nest-cozy');
 

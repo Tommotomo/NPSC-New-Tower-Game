@@ -3,18 +3,24 @@
 import {
   DEFAULT_OWNED_PET_PROPS,
   PET_COZY_TIERS,
+  PET_ROOM_ACCENTS,
   PET_ROOM_PROPS,
   PET_ROOM_SLOTS,
+  PET_ROOM_WALLPAPERS,
+  accentById,
   defaultPlacedFor,
+  defaultThemeFor,
   initialPetRoom,
   petPropById,
   petRoomCozy,
   petRoomPlaced,
+  petRoomTheme,
+  wallpaperById,
 } from './pet-room-data.js';
 import {yardBlock} from './yard.js';
 import {josa} from './cats.js';
 
-export {PET_COZY_TIERS, PET_ROOM_PROPS, PET_ROOM_SLOTS, petPropById, petRoomCozy, petRoomPlaced} from './pet-room-data.js';
+export {PET_COZY_TIERS, PET_ROOM_ACCENTS, PET_ROOM_PROPS, PET_ROOM_SLOTS, PET_ROOM_WALLPAPERS, petPropById, petRoomCozy, petRoomPlaced, petRoomTheme} from './pet-room-data.js';
 
 function ensurePetRoom(state) {
   const yard = state?.tower?.yard;
@@ -147,11 +153,42 @@ export function togglePetRoomProp(state, propId) {
   return {ok: true, action: 'place', placed: true, purchased, prop, cozy, note};
 }
 
+// 고양이 방 · 강아지 방 각각의 벽지와 포인트 가구 컬러를 무료로 즉시 변경한다.
+export function setPetRoomTheme(state, species, {wallpaper, accent} = {}) {
+  const sp = species === 'dog' ? 'dog' : 'cat';
+  const block = yardBlock(state);
+  if (block) return {ok: false, reason: block};
+  const pr = ensurePetRoom(state);
+  if (!pr) return {ok: false, reason: '뒤뜰이 아직 열리지 않았어.'};
+  if (wallpaper !== undefined && !wallpaperById.has(wallpaper)) return {ok: false, reason: '알 수 없는 벽지 색상이야.'};
+  if (accent !== undefined && !accentById.has(accent)) return {ok: false, reason: '알 수 없는 가구 색상이야.'};
+  if (wallpaper === undefined && accent === undefined) return {ok: false, reason: '바꿀 색상을 골라 줘.'};
+
+  if (!pr.theme || typeof pr.theme !== 'object') {
+    pr.theme = {cat: defaultThemeFor(), dog: defaultThemeFor()};
+  }
+  const cur = {...defaultThemeFor(), ...(pr.theme[sp] || {})};
+  const next = {
+    wallpaper: wallpaper ?? cur.wallpaper,
+    accent: accent ?? cur.accent,
+  };
+  pr.theme[sp] = next;
+  if (state.field) state.field.revision++;
+  const roomName = sp === 'dog' ? '강아지 방' : '고양이 방';
+  const parts = [];
+  if (wallpaper !== undefined) parts.push(`벽지 ${wallpaperById.get(next.wallpaper).label}`);
+  if (accent !== undefined) parts.push(`포인트 가구 ${accentById.get(next.accent).label}`);
+  const note = `${roomName} 분위기 변경 · ${parts.join(' / ')}`;
+  pushYardLog(state, note);
+  return {ok: true, species: sp, theme: next, note};
+}
+
 export function petRoomDecorView(state, species = 'cat') {
   const sp = species === 'dog' ? 'dog' : 'cat';
   const owned = petRoomOwnedSet(state);
   const placed = petRoomPlaced(state, sp);
   const cozy = petRoomCozy(state, sp);
+  const theme = petRoomTheme(state, sp);
   const blocked = yardBlock(state);
   const slots = PET_ROOM_SLOTS[sp].map(slot => {
     const placedId = placed[slot.id] || null;
@@ -176,5 +213,8 @@ export function petRoomDecorView(state, species = 'cat') {
     return {...slot, placedId, placedItem, placed: placedItem, items};
   });
   const placedCount = slots.filter(s => s.placedItem).length;
-  return {species: sp, cozy, blocked, slots, placedCount, slotCount: slots.length, tiers: PET_COZY_TIERS};
+  return {
+    species: sp, cozy, theme, blocked, slots, placedCount, slotCount: slots.length,
+    tiers: PET_COZY_TIERS, wallpapers: PET_ROOM_WALLPAPERS, accents: PET_ROOM_ACCENTS,
+  };
 }
