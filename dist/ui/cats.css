@@ -85,7 +85,7 @@
 .cat-strip[data-mood="victory"] .cat-strip-actor,
 .cat-strip[data-mood="feed"] .cat-strip-actor { animation: cat-hop 520ms ease-out both; }
 @keyframes cat-hop { 0%, 100% { transform: translateY(0); } 55% { transform: translateY(-10px); } }
-.cat-strip[data-mood="battle"] .cat-strip-actor { display: none; }
+.cat-strip[data-mood="battle"] .cat-strip-actor { animation: cat-hop 900ms ease-in-out infinite; }
 .cat-strip-door {
   position: absolute; right: 16px; bottom: 10px;
   width: 24px; height: 40px;

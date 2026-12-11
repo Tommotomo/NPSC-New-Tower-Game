@@ -1356,6 +1356,17 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .brand-slash { displ
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-qtoken b { font-weight:500; color:inherit; }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-qtoken.is-enemy { border-color:var(--d3-em); color:var(--d3-em); }
   html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-qtoken.is-player { border-color:var(--d3-t2); color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-qtoken.is-pet { border-color:var(--d3-sub, #8ab4c8); color:var(--d3-sub, #a7cde0); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .exp-round-panel>.prc-pet-bar {
+    grid-column:1 / -1; padding:8px 14px; background:rgba(var(--d3-g0-rgb),.82); border:1px solid var(--d3-ls); border-left:3px solid var(--d3-sub, #8ab4c8); backdrop-filter:blur(6px);
+  }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-pet-face { border-color:var(--d3-ln); background:var(--d3-g1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-pet-head b { color:var(--d3-t1); font-family:var(--d3-disp); font-size:14px; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-pet-role { color:var(--d3-sub, #a7cde0); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-pet-chip { border-color:var(--d3-ls); background:var(--d3-g1); color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-pet-chip.is-happy { border-color:rgba(224,108,136,.5); color:#f095aa; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-pet-desc { color:var(--d3-t2); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .d3-actions .prc-pet-auto { border-color:var(--d3-ln); background:transparent; color:var(--d3-t3); }
 }
 @media (min-width:961px) {
   html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined :is(.scene-banner-navigation>.vx-scene-exits,.scene-banner-navigation>.linked-actions,.stage-prose,.stage-encounters),

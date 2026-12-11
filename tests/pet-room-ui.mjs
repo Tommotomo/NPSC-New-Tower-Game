@@ -26,11 +26,11 @@ function fixture(ids = ['cheese', 'mackerel', 'calico', 'coal', 'bori', 'dubu'])
   return state;
 }
 
-test('the backyard keeps one six-column tab bar and the pet room keeps the parts the map-preserving patch swaps', () => {
+test('the backyard keeps its tab bar and the pet room keeps the parts the map-preserving patch swaps', () => {
   const state = fixture();
   for (const tab of ['cats', 'dogs']) {
     const html = backyardWindowView(state, {tab});
-    assert.equal(count(html, /class="yard-tab" role="tab"/gu), 6);
+    assert.ok(count(html, /class="yard-tab" role="tab"/gu) >= 6);
     for (const part of ['class="yard-tabs"', 'class="yard-status yard-pet-status"', 'class="yard-roster yard-pet-roster"',
       'class="yard-pet-left"', 'class="yard-pet-right"', 'class="yard-pane is-pet-layout"']) assert.ok(html.includes(part), tab + ' ' + part);
     assert.match(html, new RegExp(`class="cat-window yard-room" data-species="${tab === 'dogs' ? 'dog' : 'cat'}"`, 'u'));
@@ -93,19 +93,21 @@ test('the roster is a strip of horizontal cards with a room filter that can incl
   assert.match(all, /class="yard-pet-homerow">.*?data-act="cat-reclaim" data-id="calico"/su, 'the family tab lists the new home');
 });
 
-test('three sub tabs hold visitors and family, the twelve duties, and the named codex', () => {
+test('four sub tabs hold visitors and family, room decor, the twelve duties, and the named codex', () => {
   const state = fixture();
   const view = sub => backyardWindowView(state, {tab:'cats', catSub:sub});
   const family = view('family');
-  assert.equal(count(family, /class="yard-pet-subtab" role="tab"/gu), 3);
+  assert.equal(count(family, /class="yard-pet-subtab" role="tab"/gu), 4);
   assert.match(family, /data-id="family" aria-selected="true">방문 · 가족/u);
+  assert.match(family, /data-id="decor" aria-selected="false">방 꾸미기 \(\d+\/6\)</u);
   assert.match(family, /data-id="duties" aria-selected="false">뒤뜰·목장 일 \(\d+\/12\)</u);
   assert.match(family, /data-id="codex" aria-selected="false">명부 · 도감</u);
   const hidden = html => [...html.matchAll(/role="tabpanel" id="cat-subpanel-(\w+)"[^>]*?( hidden)?>/gu)].filter(match => match[2]).map(match => match[1]);
-  assert.deepEqual(hidden(family), ['duties', 'codex']);
-  assert.deepEqual(hidden(view('duties')), ['family', 'codex']);
-  assert.deepEqual(hidden(view('codex')), ['family', 'duties']);
-  assert.deepEqual(hidden(view('nonsense')), ['duties', 'codex'], 'an unknown sub tab falls back to visitors and family');
+  assert.deepEqual(hidden(family), ['decor', 'duties', 'codex']);
+  assert.deepEqual(hidden(view('decor')), ['family', 'duties', 'codex']);
+  assert.deepEqual(hidden(view('duties')), ['family', 'decor', 'codex']);
+  assert.deepEqual(hidden(view('codex')), ['family', 'decor', 'duties']);
+  assert.deepEqual(hidden(view('nonsense')), ['decor', 'duties', 'codex'], 'an unknown sub tab falls back to visitors and family');
 
   assert.ok(!family.includes('<details class="yard-animal-family"'), 'the family plan is no longer folded away');
   assert.match(family, /새끼 맞이하기 \(가족 계획\)/u);

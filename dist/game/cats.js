@@ -21,6 +21,7 @@ import {HOME_CITY_SET} from './home-city-data.js';
 import {changePlayResource,playResource} from './play-resources.js';
 import {characterAffinities} from './affinity.js';
 import {CAT_TREAT_ID} from './lab-data.js';
+import {PET_HAPPY_MINUTES,petRoomCozy} from './pet-room-data.js';
 
 export {ANIMALS,CATS,DOGS,catById,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,BREED_MIN_BOND,BOND_PACES,temperBondPace,SPECIES,coatLabel} from './cat-data.js';
 
@@ -133,6 +134,10 @@ function validAnimalRecord(rec) {
       !rec.firsts.every(key=>typeof key==='string' && /^(?:room|boss):\d{1,3}$/u.test(key))) return false;
   if (rec.nickname!==undefined && !validCatName(rec.nickname)) return false;
   if (rec.bredAt!==undefined && !whole(rec.bredAt)) return false;
+  if (rec.petDay!==undefined && !whole(rec.petDay)) return false;
+  if (rec.groomDay!==undefined && !whole(rec.groomDay)) return false;
+  if (rec.playDay!==undefined && !whole(rec.playDay)) return false;
+  if (rec.happyUntil!==undefined && !whole(rec.happyUntil)) return false;
   if (rec.bornAt!==undefined || rec.parents!==undefined || rec.lineage!==undefined) {
     if (!rec.stray || !whole(rec.bornAt) || !Array.isArray(rec.parents) || rec.parents.length!==2 ||
         new Set(rec.parents).size!==2 || !rec.parents.every(id=>animalId(id) && id!==rec.id)) return false;
@@ -1025,10 +1030,88 @@ export function feedNestCat(state,id) {
   const check=nestFeedState(state,id);
   if (!check.ok) return check;
   state.items[check.food.id]--;
-  const rec=own(state,id);
+  const rec=own(state,id), entry=animalEntry(state,id);
   rec.fedDay=today(state);
+  const special=check.food.id===TREAT.id || check.food.id===entry?.food?.id;
+  if (special) rec.happyUntil=Math.max(rec.happyUntil || 0,nowMinutes(state)+PET_HAPPY_MINUTES);
   const name=catDisplayName(state,id);
-  return {ok:true,note:josa(name,'이','가')+' '+josa(check.food.name,'을','를')+' 먹었다 · '+addBond(state,id,check.food)};
+  return {ok:true,happy:special,note:josa(name,'이','가')+' '+josa(check.food.name,'을','를')+' 먹었다 · '+addBond(state,id,check.food)+(special ? ' · 기분 최고(24시간)' : '')};
+}
+
+// 직접 돌보기(쓰다듬기 · 빗질 · 종별 장난감 놀이). 하루 1회 · 턴과 게임 시간을 쓰지 않는다.
+// 동행 동물은 안전한 곳 어디서나, 둥지 동물은 0층이나 내 집 뒤뜰에서 돌본다.
+const CARE_FIELD = Object.freeze({pet:'petDay',groom:'groomDay',play:'playDay'});
+export function petHappyMinutes(state,id) {
+  const rec=collected(state,id);
+  if (!rec || !whole(rec.happyUntil)) return 0;
+  return Math.max(0,rec.happyUntil-nowMinutes(state));
+}
+export const petHappy = (state,id)=>petHappyMinutes(state,id)>0;
+
+export function petCareActionState(state,id,kind) {
+  if (!Object.hasOwn(CARE_FIELD,kind)) return {ok:false,reason:'알 수 없는 돌보기 행동이야.'};
+  const rec=own(state,id), entry=animalEntry(state,id);
+  if (!rec || !entry) return {ok:false,reason:'데려온 동물만 돌볼 수 있어.'};
+  if (state.pendingReply) return {ok:false,reason:'진행 중인 장면을 먼저 마쳐 줘.'};
+  if (combatEngaged(state)) return {ok:false,reason:'교전 중에는 돌볼 수 없어. 먼저 전투를 마치거나 철수해 줘.'};
+  const isActive=cats(state)?.active?.id===id;
+  if (!isActive && !atBackyard(state)) return {ok:false,reason:'둥지 동물은 0층이나 내 집(거처)에 있을 때 돌볼 수 있어.'};
+  const day=today(state);
+  if (rec[CARE_FIELD[kind]]===day) {
+    const done={pet:'오늘은 이미 쓰다듬어 줬어.',groom:'오늘은 이미 빗질을 마쳤어.',play:'오늘은 이미 실컷 놀아 줬어.'};
+    return {ok:false,done:true,reason:done[kind]};
+  }
+  const pace=temperBondPace(entry.temper);
+  const cozy=petRoomCozy(state,entry.species);
+  const gain=kind==='pet' ? pace.play : kind==='play' ? 1+(cozy.playBonus || 0) : 1;
+  return {ok:true,done:false,gain,grantsHappy:kind==='groom' || kind==='play'};
+}
+
+export function performPetCare(state,id,kind) {
+  const check=petCareActionState(state,id,kind);
+  if (!check.ok) return check;
+  const rec=own(state,id), entry=animalEntry(state,id), name=catDisplayName(state,id), dog=entry.species==='dog';
+  rec[CARE_FIELD[kind]]=today(state);
+  const before=catBond(state,id);
+  let bondNote='정은 이미 단짝이다';
+  if (before<BOND_MAX) {
+    const added=Math.min(check.gain,BOND_MAX-before);
+    rec.points+=added;
+    bondNote='정 +'+added+' ('+catBond(state,id)+'/'+BOND_MAX+')';
+  }
+  if (check.grantsHappy) rec.happyUntil=Math.max(rec.happyUntil || 0,nowMinutes(state)+PET_HAPPY_MINUTES);
+  const verb=kind==='pet'
+    ? (dog ? josa(name,'을','를')+' 부드럽게 쓰다듬었다. 꼬리가 신나게 흔들린다' : josa(name,'을','를')+' 살살 쓰다듬었다. 낮은 골골 소리가 울린다')
+    : kind==='groom'
+      ? (dog ? name+'의 털을 빗기고 발을 깨끗이 닦아 줬다' : name+'의 털을 곱게 빗어 줬다')
+      : (dog ? josa(name,'과','와')+' 공 던지기 · 노즈워크 놀이를 했다' : josa(name,'과','와')+' 낚싯대를 흔들며 신나게 놀았다');
+  return {ok:true,kind,gain:check.gain,happy:check.grantsHappy,note:verb+' · '+bondNote+(check.grantsHappy ? ' · 기분 최고(24시간)' : '')};
+}
+
+// 전체 털색/품종 수집 현황과 부모-자식 가계도 요약(명부 · 도감 확장).
+export function petCodexSummary(state,species='cat') {
+  const sp=species==='dog' ? 'dog' : 'cat';
+  const totalSheets=SPECIES[sp].sheets.length;
+  const collectedRows=collection(state).filter(rec=>recordSpecies(rec)===sp);
+  const seenSheets=new Set();
+  const families=[];
+  for (const rec of collectedRows) {
+    const entry=animalEntry(state,rec.id);
+    if (entry?.sheet) seenSheets.add(entry.sheet);
+    if (rec.parents?.length===2) {
+      families.push({
+        id:rec.id,
+        name:catDisplayName(state,rec.id),
+        sheet:entry?.sheet || '',
+        coat:entry?.coat || '',
+        parents:rec.parents.map(pid=>catDisplayName(state,pid) || animalEntry(state,pid)?.name || '이름 미상'),
+        rehomed:Boolean(homed(state,rec.id)),
+      });
+    }
+  }
+  const ownedRows=(cats(state)?.owned || []).filter(rec=>recordSpecies(rec)===sp);
+  const happyCount=ownedRows.filter(rec=>petHappy(state,rec.id)).length;
+  return {species:sp,seenSheets:seenSheets.size,totalSheets,collectedCount:collectedRows.length,ownedCount:ownedRows.length,happyCount,families,lineage:families};
 }
 export function nestFeedAllState(state,species='cat') {
   const word=SPECIES[species]?.label || '고양이';
@@ -1197,6 +1280,10 @@ export function catPromptContext(state) {
   const cat=activeCat(state);
   if (!cat) return null;
   const word=speciesWord(cat);
+  if (combatEngaged(state)) {
+    const fam=CAT_FAMILIES[cat.family]?.label || '';
+    return cat.name+'('+cat.coat+' '+word+'·'+fam+'·전투 참전) — 등반자 곁에서 함께 싸운다.';
+  }
   return cat.name+'('+cat.coat+' '+word+'·'+cat.temper+'·'+cat.stage.label+') — 등반자를 따라다니는 '+word+'. 몸짓만 묘사한다.';
 }
 
@@ -1207,7 +1294,7 @@ const MOODS = {
   door:'곁문 쪽을 향해 웅크린다.',
   rest:'몸을 둥글게 말고 잠들었다.',
   feed:'먹이를 받아 물고 신이 났다.',
-  battle:'전투가 시작되자 상자 뒤로 숨었다.',
+  battle:'전투 태세를 갖추고 곁에서 함께 싸운다.',
   victory:'쓰러진 적 앞에서 폴짝 뛰어오른다.',
   talent:'어딘가에서 돌아와 자랑스럽게 앉는다.',
   room:'곁방 구석구석을 냄새 맡고 다닌다.',
@@ -1244,6 +1331,8 @@ function animalRosterRow(state,entry,record=collected(state,entry.id)) {
     owned,collected:Boolean(collected(state,entry.id)),recipient:home?.recipient || null,at:home?.at ?? null,
     active:c?.active?.id===entry.id,bond,stage:bondStage(bond),
     fedToday:rec?.fedDay===today(state),status:owned ? catTalentStatus(state,entry.id) : '',
+    petToday:rec?.petDay===today(state),groomToday:rec?.groomDay===today(state),playToday:rec?.playDay===today(state),
+    happy:petHappy(state,entry.id),happyMinutes:petHappyMinutes(state,entry.id),
     where:catWhereabouts(state,entry.id),watched:c?.watched[entry.id]?.count || 0,
     bornAt:rec?.bornAt ?? null,parents:[...(rec?.parents || [])],adult:rec ? animalAdult(state,rec) : true,
     rehome:owned ? rehomeState(state,entry.id) : {ok:false,reason:'내가 돌보고 있는 동물만 분양할 수 있어.'},

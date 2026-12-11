@@ -18,6 +18,7 @@ import {encounterRules} from './combat-rules.js';
 import {healAmountFor} from './skill-roles.js';
 import {COMPANION_ROLES,COMBO_SKILLS,companionKit,mutualPartners} from './companion-kits.js';
 import {activeCombatTarget,combatOpponent,combatDamageProfile,environmentalCombatModifiers,partyCombatSupport} from './expedition-combat.js';
+import {buildPetRoundPlan,petStrikeDamage} from './pet-combat.js';
 
 export const ROUND_COMBAT_VERSION=5;
 export const COMBO_GAUGE_COST=100;
@@ -376,8 +377,11 @@ export function roundContext(state,{floor=state.tower?.activeFloor}={}) {
   if (meal.guard && !statuses.party.shield) statuses.party.shield={pct:meal.guard,until:1};
   const intent=roundIntent(state,{floor,round,enemyHp,maxHp,statuses,party});
   const order=[...party].sort((a,b)=>b.speed-a.speed || (a.kind==='player' ? -1 : b.kind==='player' ? 1 : 0)).map(row=>row.name);
-  const ctx={state,floor,foe,record,round,enemyHp,maxHp,party,statuses,intent,order,meal,
-    env:environmentalCombatModifiers(state),affinities:characterAffinities(state)};
+  const env=environmentalCombatModifiers(state);
+  const bestBase=Math.max(1,...combatDamageProfile(state).map(row=>row.baseDamage));
+  const pet=buildPetRoundPlan(state,{round,intent,env,statuses,bestBase});
+  const ctx={state,floor,foe,record,round,enemyHp,maxHp,party,statuses,intent,order,meal,pet,
+    env,affinities:characterAffinities(state)};
   return ctx;
 }
 
@@ -409,7 +413,9 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   let enemyHp=ctx.enemyHp,victory=false,gauge=record.gauge||0;
   const companionReady={...record.companionReady},companionUses={...record.companionUses};
   const personal=new Map(),redirect={protect:new Map(),taunt:null,absorb:null},evade=new Set();
+  const pet=player.kind==='retreat' ? null : ctx.pet;
   let shieldNow=active(statuses.party,'shield',round) ? statuses.party.shield.pct : 0;
+  let petGuardPct=0;
   let playerBuff=0,rally=1,terrain=active(statuses.enemy,'terrain',round),react=null,stagger=false,staggerCut=0.25,interrupted=false;
   const statusesApplied=[];
   const stageOf=new Map();
@@ -462,12 +468,26 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       ['damage','bomb','dot'].includes(type) ? 4 : 6;
     entries.push({actor:row.name,key:row.name,kind:'companion',slot:row.slot,skill,target:row.target,auto:row.auto,stage});
   }
-  const speedRank=name=>ctx.order.indexOf(name);
-  entries.sort((a,b)=>a.stage-b.stage || speedRank(a.key)-speedRank(b.key));
+  // 동행 동물 자동 참전 엔트리 (조작 버튼 없이 성향별 자동 합산·버프·지원)
+  if (pet) {
+    if (pet.guardPct>0) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'guard',stage:1});
+    if (pet.triggersBrooderShield) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'brooderShield',stage:1});
+    if (pet.pushesPreemptive) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'slow',stage:3});
+    if (pet.triggersExpose) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'expose',stage:3});
+    if (pet.playerBuffPct>0) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'playerBuff',stage:3});
+    if (pet.family==='charm') entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'charm',stage:3});
+    if (pet.readPct>0) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'herder',stage:3});
+    if (pet.family==='curious') entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'curious',stage:3});
+    if (pet.triggersTerrain) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'terrain',stage:3});
+    if (pet.strikeRatio>0) entries.push({actor:pet.name,key:'__pet__',kind:'pet',petRole:'strike',stage:4});
+  }
+  const speedRank=entry=>entry.kind==='pet' ? (entry.stage<=3 ? -1 : 999) : ctx.order.indexOf(entry.key);
+  entries.sort((a,b)=>a.stage-b.stage || speedRank(a)-speedRank(b));
 
   // Slows chosen this round push preemptive intents to stage 5.
   const slowPlanned=entries.some(entry=>entry.kind==='companion' && entry.skill?.effect.type==='status' && ['slow','bind'].includes(entry.skill.effect.tag)) ||
-    comboRow?.effect.status==='slow' || roleSkill?.role==='support' && roleFx.type==='status' && ['slow','bind'].includes(roleFx.tag);
+    comboRow?.effect.status==='slow' || roleSkill?.role==='support' && roleFx.type==='status' && ['slow','bind'].includes(roleFx.tag) ||
+    Boolean(pet?.pushesPreemptive);
   const slowed=active(statuses.enemy,'slow',round) || active(statuses.enemy,'bind',round) || slowPlanned;
   const intentStage=intent.preemptive && !slowed ? 2 : 5;
   if (intent.preemptive && slowed && intent.kind!=='stunned') {events.push({stage:3,actor:'party',kind:'pushed',label:intent.label+'이(가) 아군 공격 뒤로 밀렸다'});gain(20,'선제 의도 지연');}
@@ -480,7 +500,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     const marks=statuses.enemy.mark?.stacks || 0;
     return m*(1+0.05*marks);
   };
-  const anyStatus=()=>['expose','slow','bind','read','seal','poison','drone','fall','stun'].some(tag=>active(statuses.enemy,tag,round));
+  const anyStatus=()=>['expose','slow','bind','read','seal','poison','drone','fall','stun','petDot'].some(tag=>active(statuses.enemy,tag,round));
   const dealDamage=(amount,source)=>{
     if (victory || amount<=0) return 0;
     // Item and field rounds carry no floor reward, so companions leave the foe at 1 HP.
@@ -535,7 +555,8 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       }
       const raw=strikeRaw(ctx,target,terrain);
       const personalCut=personal.get(target.key) || 0;
-      const total=Math.min(0.6,1-(1-personalCut)*(1-shieldNow/100));
+      const shieldFactor=(1-shieldNow/100)*(1-petGuardPct/100);
+      const total=Math.min(0.6,1-(1-personalCut)*shieldFactor);
       let damage=Math.round(raw*mult*(1-reduction)*staggerMult*(1-total));
       if (personalCut>=0.5) damage-=ctx.env.mistDefendBonus || 0;
       damage=Math.max(1,damage);
@@ -615,6 +636,60 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   };
 
   const runEntry=entry=>{
+    if (entry.kind==='pet' && pet) {
+      const role=entry.petRole;
+      if (role==='guard') {
+        petGuardPct=pet.guardPct;
+        events.push({stage:1,actor:pet.name,kind:'pet',label:pet.actName,note:'파티 받는 피해 −'+pet.guardPct+'%'});
+      } else if (role==='brooderShield') {
+        shieldNow=Math.max(shieldNow,pet.shieldPct);
+        statuses.party.shield={pct:Math.max(statuses.party.shield?.pct || 0,pet.shieldPct),until:Math.max(statuses.party.shield?.until || 0,round)};
+        events.push({stage:1,actor:pet.name,kind:'pet',label:'포근한 결계',note:'1R 파티 피해 −'+pet.shieldPct+'%'});
+      } else if (role==='slow') {
+        const nextUsed=pet.slowUsed+1;
+        statuses.party.petSlowUsed={until:null,stacks:nextUsed};
+        events.push({stage:3,actor:pet.name,kind:'pet',label:'선제 둔화',note:intent.label+' 순서 지연 ('+nextUsed+'/'+pet.slowCap+')'});
+      } else if (role==='expose') {
+        if (!victory) addStatus('expose',{until:round},pet.name);
+        events.push({stage:3,actor:pet.name,kind:'pet',label:'빈틈 노출',note:'적 받는 피해 +25%'});
+      } else if (role==='playerBuff') {
+        playerBuff+=pet.playerBuffPct;
+        events.push({stage:3,actor:pet.name,kind:'pet',label:pet.family==='lead' ? pet.actName : '공격 보조',note:'등반자 피해 +'+pet.playerBuffPct+'%'});
+      } else if (role==='charm') {
+        gain(pet.gaugeGain,pet.name+' · '+pet.actName);
+        rally=Math.round((rally+pet.rallyBonus)*100)/100;
+        events.push({stage:3,actor:pet.name,kind:'pet',label:pet.actName,note:'연계 +'+pet.gaugeGain+' · 동료 피해 +'+Math.round(pet.rallyBonus*100)+'%'});
+      } else if (role==='herder') {
+        const pct=Math.max(statuses.enemy.read?.pct || 0,pet.readPct);
+        addStatus('read',{until:round,pct},pet.name);
+        events.push({stage:3,actor:pet.name,kind:'pet',label:pet.actName,note:'적 위력 −'+pet.readPct+'%'});
+      } else if (role==='curious') {
+        let note='다다음 의도 예지';
+        if (pet.triggersMark && !victory) {
+          const stacks=Math.min(3,(statuses.enemy.mark?.stacks || 0)+1);
+          statuses.enemy.mark={stacks,until:null};
+          note+=' · 표식 '+stacks+'중첩';
+        }
+        events.push({stage:3,actor:pet.name,kind:'pet',label:pet.actName,reveal:true,note});
+      } else if (role==='terrain') {
+        terrain=true;statuses.enemy.terrain={until:round};
+        events.push({stage:3,actor:pet.name,kind:'pet',label:'지형 해제',note:'적 지형·환경 보정 무력화'});
+      } else if (role==='strike') {
+        if (victory) {events.push({stage:4,actor:pet.name,kind:'idle',label:pet.actName});return;}
+        const raw=petStrikeDamage(base.best,pet.scale,pet.strikeRatio);
+        const dmg=Math.max(1,Math.round(raw*(exposedNow()?1.25:1)*takenMult()));
+        const dealt=dealDamage(dmg,'pet');
+        let note='';
+        if (pet.triggersDot && !victory) {
+          const dotAmt=Math.max(1,Math.round(raw*0.55));
+          addStatus('petDot',{until:round+1,amount:dotAmt},pet.name);
+          note='2라운드 출혈 '+dotAmt;
+        }
+        const label=(pet.family==='lead' || pet.family==='herder') ? '보조 타격' : pet.actName;
+        events.push({stage:4,actor:pet.name,kind:'pet',label,damage:dealt,...(note?{note}:{})});
+      }
+      return;
+    }
     const self=entry.kind==='player' ? memberOf(state.player.name) : entry.kind==='combo' ? null : memberOf(entry.actor);
     if (entry.kind==='combo') {
       if (entry.combo.pair.some(name=>!memberOf(name)?.alive) || victory && entry.stage>=4) {events.push({stage:entry.stage,actor:entry.actor,kind:victory?'idle':'skipped',label:entry.combo.name});return;}
@@ -767,9 +842,11 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     else runEntry(item.entry);
   }
   // Stage 6: ticks, bombs and the climber's restorative skills.
-  if (!victory) for (const tag of ['poison','drone']) if (active(statuses.enemy,tag,round)) {
+  if (!victory) for (const tag of ['poison','drone','petDot']) if (active(statuses.enemy,tag,round)) {
     const dealt=dealDamage(statuses.enemy[tag].amount,'tick');
-    events.push({stage:6,actor:tag==='poison'?'독':'태엽새',kind:'tick',label:tag==='poison'?'독 피해':'태엽새 견제',damage:dealt});
+    const actor=tag==='poison' ? '독' : tag==='drone' ? '태엽새' : '출혈';
+    const label=tag==='poison' ? '독 피해' : tag==='drone' ? '태엽새 견제' : '발톱 출혈';
+    events.push({stage:6,actor,kind:'tick',label,damage:dealt});
   }
   // 지난 라운드 힐러의 재생·지연 회복
   for (const [key,entry] of Object.entries(statuses.allies)) {
@@ -794,6 +871,35 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       if (healed) events.push({stage:6,actor:state.player.name,kind:'heal',label:'파티 치유',target:member.name,heal:healed});
     }
   }
+  // Stage 6: 동행 동물 자동 치유 · 마력 보조 · 추가 보수
+  let petMpGain=0,petCoinsGain=0;
+  if (pet) {
+    if (pet.family==='lap') {
+      const living=party.filter(m=>m.alive && m.maximum>0).sort((a,b)=>a.current/a.maximum-b.current/b.maximum);
+      const target=living[0];
+      if (target) {
+        const pct=pet.healPct*(player.kind==='defend' ? 1.5 : 1);
+        const amt=Math.max(1,Math.round(target.maximum*pct/100));
+        const heal=changeHp(target,amt);
+        events.push({stage:6,actor:pet.name,kind:'pet',label:pet.actName,target:target.name,heal,...(heal===0?{note:'체력 가득'}:{})});
+      }
+    } else if (pet.family==='brooder') {
+      let anyHealed=false;
+      for (const member of party) if (member.alive && member.maximum>0) {
+        const amt=Math.max(1,Math.round(member.maximum*pet.healPct/100));
+        const heal=changeHp(member,amt);
+        if (heal) {anyHealed=true;events.push({stage:6,actor:pet.name,kind:'pet',label:pet.actName,target:member.name,heal});}
+      }
+      if (!anyHealed) events.push({stage:6,actor:pet.name,kind:'pet',label:pet.actName,note:'파티 전원 체력 유지'});
+    } else if (pet.family==='artisan' && pet.mpGain>0) {
+      petMpGain=pet.mpGain;
+      events.push({stage:6,actor:pet.name,kind:'pet',label:pet.actName,note:'MP +'+petMpGain});
+    }
+    if (victory && pet.coinsBonus>0) {
+      petCoinsGain=pet.coinsBonus;
+      events.push({stage:6,actor:pet.name,kind:'pet',label:'추가 보수',note:'동화 +'+petCoinsGain+'닢'});
+    }
+  }
 
   // Expire statuses that ended this round.
   for (const [tag,entry] of Object.entries(statuses.enemy)) if (entry.until!=null && entry.until<round+1 && tag!=='bomb') delete statuses.enemy[tag];
@@ -815,15 +921,17 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   const reveal=events.some(event=>event.reveal) || (round<=2 && roomPrep(state,floor)==='scout');
   const futureIntent=reveal && !victory ? roundIntent(state,{floor,round:round+2,enemyHp,maxHp:ctx.maxHp,statuses:{enemy:{},party:{},allies:{}},party:nextParty}) : null;
   const playerEvent=events.find(event=>event.actor===state.player.name && (event.kind==='attack' || event.kind==='skill'));
+  const petResult=pet ? {id:pet.id,name:pet.name,species:pet.species,sheet:pet.sheet,family:pet.family,
+    familyLabel:pet.familyLabel,actName:pet.actName,scale:pet.scale,mpGain:petMpGain,coinsGain:petCoinsGain} : null;
   return {version:ROUND_COMBAT_VERSION,floor,round,phase:intent.phase,enemy:ctx.foe.name,
     intent:{kind:intent.kind,label:intent.label,...(intent.target?{target:intent.target}:{}),...(intent.preemptive?{preemptive:true}:{}),
       ...(intent.aoe?{aoe:true}:{}),...(intent.secondary?{secondary:intent.secondary}:{}),...(intent.preemptive && slowed?{pushed:true}:{})},
     tactic:chosen.tactic,plan:chosen.rows.map(row=>({name:row.name,slot:row.slot,...(row.target?{target:row.target}:{}),...(row.combo?{combo:row.combo}:{}),...(row.auto?{auto:true}:{})})),
-    ...(comboRow?{combo:comboRow.id}:{}),
+    ...(comboRow?{combo:comboRow.id}:{}),...(petResult?{pet:petResult}:{}),
     events:events.map(event=>({...event,...(event.stage?{stageLabel:STAGE_LABEL[event.stage]}:{})})),
     strikes,enemyHp:{before:ctx.enemyHp,after:enemyHp,max:ctx.maxHp},victory,
     playerDamage:playerEvent?.damage || 0,
-    partyDamage:events.filter(event=>event.actor!==state.player.name && event.damage>0 && event.kind!=='strike').reduce((sum,event)=>sum+event.damage,0),
+    partyDamage:events.filter(event=>(event.actor!==state.player.name || event.kind==='pet') && event.damage>0 && event.kind!=='strike').reduce((sum,event)=>sum+event.damage,0),
     playerActed:Boolean(player.acted),
     hp:{before:hpBefore,after:hpAfter},gauge:{before:record.gauge||0,after:gauge},
     record:{statuses,companionReady,companionUses,gauge,tactic:chosen.tactic},
@@ -850,6 +958,10 @@ export function applyCombatRoundEffects(state,round) {
   // 마력 순환: 3라운드마다 1칸. 이전 대기 응답은 당시의 MP +2를 유지한다.
   const meal=mealCombatEffects(state,round.round);
   if (meal.mana) changePlayResource(state,'mp',meal.mana);
+  if (round.pet?.mpGain>0) changePlayResource(state,'mp',round.pet.mpGain);
+  if (round.pet?.coinsGain>0 && state.field && Number.isSafeInteger((state.field.coins ?? 0)+round.pet.coinsGain)) {
+    state.field.coins=(state.field.coins ?? 0)+round.pet.coinsGain;
+  }
   spendMealOnRound(state,round.round);
   const pool=playResource(state,'hp');
   const delta=round.hp.after[NAME_PLAYER]-round.hp.before[NAME_PLAYER];
@@ -955,12 +1067,16 @@ export function combatRoundView(state) {
         (chosen.slot==='role' ? kit.roleSkill?.name : chosen.slot==='ability' ? kit.ability?.name : SLOT_LABEL[chosen.slot]),auto:Boolean(chosen.auto),...(chosen.target?{target:chosen.target}:{})} : null,
       slots,manual:Boolean(state.ui?.combatPlan?.[name])};
   });
-  const statusLabels={expose:'노출',slow:'둔화',bind:'속박',read:'간파',seal:'봉인',poison:'중독',drone:'태엽새',stun:'기절',terrain:'지형 무력화',mark:'기록',bomb:'폭약'};
+  const statusLabels={expose:'노출',slow:'둔화',bind:'속박',read:'간파',seal:'봉인',poison:'중독',drone:'태엽새',petDot:'출혈',stun:'기절',terrain:'지형 무력화',mark:'기록',bomb:'폭약'};
   const enemyStatuses=Object.entries(ctx.statuses.enemy).filter(([tag,entry])=>statusLabels[tag] && (tag==='bomb' || active(ctx.statuses.enemy,tag,ctx.round)))
     .map(([tag,entry])=>statusLabels[tag]+(entry.stacks?' '+entry.stacks:'')+(tag==='bomb'?' (이번 라운드 끝 폭발)':''));
   return {floor:ctx.floor,round:ctx.round,enemy:ctx.foe.name,enemyHp:ctx.enemyHp,maxHp:ctx.maxHp,intent:ctx.intent,
     phase:ctx.intent.phase,gauge:ctx.record.gauge||0,tactic:plan.tactic,tactics:COMBAT_TACTICS,members:rows,combos:plan.combos,
-    combo:plan.combo,order:ctx.order,enemyStatuses,shield:active(ctx.statuses.party,'shield',ctx.round)?ctx.statuses.party.shield.pct:0};
+    combo:plan.combo,order:ctx.order,enemyStatuses,shield:active(ctx.statuses.party,'shield',ctx.round)?ctx.statuses.party.shield.pct:0,
+    ...(ctx.pet?{pet:{id:ctx.pet.id,name:ctx.pet.name,species:ctx.pet.species,sheet:ctx.pet.sheet,family:ctx.pet.family,
+      familyLabel:ctx.pet.familyLabel,role:ctx.pet.role,actName:ctx.pet.actName,bondStage:ctx.pet.bondStage,
+      cozyScore:ctx.pet.cozyScore,cozyLabel:ctx.pet.cozyLabel,cozyBonusPct:ctx.pet.cozyBonusPct,
+      happy:ctx.pet.happy,scale:ctx.pet.scale,summary:ctx.pet.summary,tokens:ctx.pet.tokens}}:{})};
 }
 
 export function roundSummary(round) {

@@ -1155,6 +1155,7 @@ function roundProse(state,round) {
     else if(event.kind==='defend') parts.push(josa(event.actor,['은','는'])+' 방어 태세로 자세를 낮췄다');
     else if(event.kind==='item'||event.kind==='field') parts.push(josa(event.actor,['은','는'])+' '+event.label+'에 집중했다');
     else if(event.kind==='combo') parts.push(event.actor+'의 협동 기술 「'+event.label+'」'+(event.damage?'이 '+event.damage+'의 피해를 냈다':'이 펼쳐졌다'));
+    else if(event.kind==='pet') parts.push('동행 '+event.actor+'의 「'+event.label+'」'+(event.damage?'이 '+event.damage+'의 피해를 보탰다':event.heal?'이 '+event.target+'의 HP를 '+event.heal+' 회복했다':event.note?' ('+event.note+')':'이(가) 발동했다')+(event.damage&&event.note?' ('+event.note+')':''));
     else {
       parts.push(event.actor+'의 「'+event.label+'」'+(event.damage?' — 피해 '+event.damage:'')+(event.heal?' — '+event.target+' HP +'+event.heal:'')+
         (!event.heal&&event.target?' — '+event.target:'')+(event.cost?' (대가 HP −'+event.cost+')':'')+(event.note?' ('+event.note+')':''));

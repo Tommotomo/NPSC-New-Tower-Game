@@ -4,6 +4,7 @@
 import {combatRoundView} from '../game/combat-round.js';
 import {COMBO_SKILLS,companionKit} from '../game/companion-kits.js';
 import {localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
+import {animalIcon} from './cats.js';
 import {escapeHTML as h} from './shared.js';
 
 const STAGES=['즉발','선제 의도','준비','공격','일반 의도','회복·종료'];
@@ -63,6 +64,11 @@ function timeline(view,playerName) {
   }
   if (view.combo) rows.push({kind:'combo',name:view.combo.pair.join('·'),pair:view.combo.pair,stage:comboStage(view.combo.id),
     label:COMBO_SKILLS.find(row=>row.id===view.combo.id)?.name || '협동',sortKey:Math.min(...view.combo.pair.map(speed))});
+  if (view.pet?.tokens?.length) {
+    for (const tok of view.pet.tokens) {
+      rows.push({kind:'pet',name:view.pet.name,stage:tok.stage,label:tok.label,sheet:view.pet.sheet,auto:true,sortKey:tok.stage<=3 ? -1 : 98});
+    }
+  }
   const intent=view.intent;
   if (intent.mult>0) {
     rows.push({kind:'enemy',name:view.enemy,stage:intent.preemptive ? 2 : 5,label:intent.label,target:intent.aoe ? '파티 전원' : intent.target?.name});
@@ -178,6 +184,7 @@ function queueStrip(view,playerName,locked) {
   }
   const token=row=>{
     const face=row.kind==='enemy' ? `<span class="prc-avatar is-enemy" aria-hidden="true">${glyph('attack')}</span>` :
+      row.kind==='pet' ? `<span class="prc-avatar is-pet" aria-hidden="true">${animalIcon(row.sheet,{size:16})}</span>` :
       row.kind==='combo' ? `<span class="prc-pair is-mini">${row.pair.map(name=>avatar(name)).join('')}</span>` : avatar(row.name,{player:row.kind==='player'});
     const name=row.kind==='combo' ? row.label : row.kind==='enemy' ? (row.secondary ? '추격' : '적') : row.name;
     const action=row.kind==='combo' ? row.pair.join('·') : row.kind==='enemy' ? (row.secondary ? '→ ' : row.label+' → ')+(row.target || '') : row.label+(row.target?' → '+row.target:'');
@@ -211,12 +218,32 @@ function intentCard(view) {
   </div>`;
 }
 
+function petCombatBar(view) {
+  const pet = view.pet;
+  if (!pet) return '';
+  const chips = [
+    `<span class="prc-pet-chip">${h(pet.bondStage)}</span>`,
+    pet.cozyBonusPct ? `<span class="prc-pet-chip">포근함 +${h(pet.cozyBonusPct)}%</span>` : '',
+    pet.happy ? '<span class="prc-pet-chip is-happy">♥ 기분 최고</span>' : '',
+    `<span class="prc-pet-chip dossier-mono">×${h(pet.scale.toFixed(2))}</span>`,
+  ].filter(Boolean).join('');
+  return `<div class="prc-pet-bar" role="status" aria-label="동행 동물 자동 참전">
+    <span class="prc-pet-face">${animalIcon(pet.sheet, {size: 32, label: pet.name})}</span>
+    <div class="prc-pet-copy">
+      <div class="prc-pet-head"><b>${h(pet.name)}</b><span class="prc-pet-role">${h(pet.familyLabel)} · ${h(pet.role)}</span><span class="prc-pet-chips">${chips}</span></div>
+      <p class="prc-pet-desc">${h(pet.summary)}</p>
+    </div>
+    <span class="prc-pet-auto dossier-mono">자동 합산 · 무적</span>
+  </div>`;
+}
+
 export function partyRoundPanel(state) {
   const view = combatRoundView(state);
   if (!view) return '';
   const locked = state.pendingReply ? ' disabled' : '';
   return `<div class="exp-round-panel">
     ${intentCard(view)}
+    ${petCombatBar(view)}
     ${view.members.length ? rosterCards(view, state.player.name, locked) : ''}
     ${queueStrip(view, state.player.name, locked)}
   </div>`;

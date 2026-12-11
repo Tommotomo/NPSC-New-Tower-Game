@@ -21,6 +21,7 @@ import {validKitchen} from './kitchen-meal.js';
 import {kitchenDishByItem} from './kitchen-data.js';
 import {restoreGate,validGate} from './gate-notes-data.js';
 import {validAnnex} from './annex-data.js';
+import {validPetRoom} from './pet-room-data.js';
 
 export {GARDEN_CROPS,gardenCropBySeed,YARD_PLOTS} from './yard-data.js';
 
@@ -90,6 +91,7 @@ export function validYard(y) {
   if (y.kitchen!==undefined && !validKitchen(y.kitchen)) return false;
   if (y.gate!==undefined && !validGate(y.gate)) return false;
   if (y.annex!==undefined && !validAnnex(y.annex)) return false;
+  if (y.petRoom!==undefined && !validPetRoom(y.petRoom)) return false;
   return y.ranch===undefined || validRanch(y.ranch);
 }
 

@@ -6,9 +6,12 @@ import {listPartyNames} from '../game/party.js';
 import {
   activeCat,animalEntry,BOND_MAX,BOND_STAGES,catDuties,catNestState,catRoster,catSceneMood,catsHere,DUTY_TEXT,josa,nestFeedAllState,nestFeedState,nestPlayState,SPECIES,talentLeft,talentLimit,
   adoptWait,adoptWaitText,sendHomeState,companionState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
-  SNACK_BUNDLE,
+  SNACK_BUNDLE,petCareActionState,petCodexSummary,
 } from '../game/cats.js';
 import {CAT_TREAT_ID} from '../game/lab-data.js';
+import {petRoomDecorView} from '../game/pet-room.js';
+import {PET_ROOM_COZY_MAX} from '../game/pet-room-data.js';
+import {petCombatStats,petCombatSummary} from '../game/pet-combat.js';
 import {petRanchStatus} from '../game/ranch.js';
 import {backyardMinutes} from '../game/world-clock.js';
 
@@ -147,8 +150,8 @@ function optButton(state,option,label,tone='') {
   return `<button type="button" class="cat-btn is-mini${tone ? ' is-'+tone : ''}${option.blocked ? ' is-blocked' : ''}" data-act="discover-city" data-id="${h(option.id)}" data-turn="${h(state.turn)}"${option.blocked ? ` disabled title="${h(option.blocked)}"` : ` title="${h(option.label)}"`}><span>${h(label)}</span></button>`;
 }
 
-// 상단 상태 띠: 동행 동물 | 간식·수제 간식 수량 | [간식 사기] [놀기]
-function statusStrip(state,species,options) {
+// 상단 상태 띠: 동행 동물 | 방 포근함 | 간식·수제 간식 수량 | [간식 사기] [모두 먹이] [놀기]
+function statusStrip(state,species,options,decor) {
   const active=activeCat(state), nest=catNestState(state), snack=SPECIES[species].snack;
   const count=species==='dog' ? nest.jerky : nest.anchovies;
   const treats=state.items?.[CAT_TREAT_ID] || 0;
@@ -157,6 +160,7 @@ function statusStrip(state,species,options) {
   const play=nestPlayState(state);
   const who=active ? `<button type="button" class="yard-status-who" data-act="cat-select" data-id="${h(active.id)}" title="${h(active.name)} 보기">${animalIcon(active.sheet,{size:16})}<span>동행 중</span><b>${h(active.name)}</b><span>(${h(CAT_FAMILIES[active.family].label+(limit===null ? '' : ' · 오늘 재주 '+talentLeft(state,active.id)+'/'+limit))})</span></button>`
     : '<span class="yard-status-who is-none"><span>함께 다니는 동물이 없다</span></span>';
+  const cozyPill=decor ? `<button type="button" class="yard-pet-cozy-pill" data-act="cat-sub" data-id="decor" title="${h(SPECIES[species].room+' 포근함 '+decor.cozy.score+'/'+PET_ROOM_COZY_MAX+' ('+decor.cozy.label+') · 방 꾸미기 열기')}"><span>포근함</span><b class="dossier-mono">${decor.cozy.score}/${PET_ROOM_COZY_MAX}</b>${decor.cozy.combatBonusPct ? `<i>전투 +${decor.cozy.combatBonusPct}%</i>` : ''}</button>` : '';
   const buyLabel=snack.name+' '+SNACK_BUNDLE+'개 사기 ('+snack.price*SNACK_BUNDLE+'닢)';
   const buyButton=buy
     ? `<button type="button" class="cat-btn is-mini" data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}"${buy.blocked ? ` disabled title="${h(buy.blocked)}"` : ` title="${h(buy.label)}"`}><span>${h(buyLabel)}</span></button>`
@@ -167,7 +171,7 @@ function statusStrip(state,species,options) {
   const playLabel=(play.duty ? josa(play.duty.name,'과','와')+' 놀기' : '놀기')+' · 정 +'+(play.gain || 1);
   const playButton=`<button type="button" class="cat-btn is-mini is-play" data-act="cat-nest-play"${play.ok ? ' title="하루 한 번 · 턴을 쓰지 않음"' : ` disabled title="${h(play.reason)}"`}><span>${h(playLabel)}</span></button>`;
   return `<div class="yard-status yard-pet-status">
-    ${who}<span class="yard-status-sep" aria-hidden="true">|</span>
+    ${who}${cozyPill}<span class="yard-status-sep" aria-hidden="true">|</span>
     <span class="yard-status-stock">${h(snack.name)} <b data-empty="${count===0}">${count}</b> · 수제 간식 <b data-empty="${treats===0}">${treats}</b></span>
     <span class="yard-status-acts">${buyButton}${feedAllButton}${playButton}</span>
   </div>`;
@@ -227,12 +231,15 @@ function bondBlock(row) {
       ${bondBar(row.bond)}
     </div>`;
 }
-// 상세 카드 윗줄: 64칸 얼굴(48px 아이콘 + 상태 배지) | 이름·성향 칩·상태 | 털빛·성격 | 정
+// 상세 카드 윗줄: 64칸 얼굴(48px 아이콘 + 상태 배지) | 이름·성향 칩·기분 최고·상태 | 털빛·성격 | 정
 function heroTop(row,st,{sub,bond=true}) {
+  const happyChip=row.owned && row.happy
+    ? `<span class="yard-pet-happy" title="기분 최고 상태 · 전투 참여 배율 +25% (${h(hours(row.happyMinutes || 60))} 남음)">♥ 기분 최고</span>`
+    : '';
   return `<div class="yard-pet-hero-top">
       <div class="yard-pet-face">${animalIcon(row.sheet,{size:48,label:row.name+' · '+row.coat+' '+row.speciesLabel})}${petBadge(st)}</div>
       <div class="yard-pet-id">
-        <div class="yard-pet-nameline"><span class="yard-pet-nameset"><strong>${h(row.name)}</strong><span class="yard-pet-family">${h(row.familyLabel)}</span></span><span class="yard-pet-state">${h(st.label)}</span></div>
+        <div class="yard-pet-nameline"><span class="yard-pet-nameset"><strong>${h(row.name)}</strong><span class="yard-pet-family">${h(row.familyLabel)}</span>${happyChip}</span><span class="yard-pet-state">${h(st.label)}</span></div>
         <p class="yard-pet-sub">${sub}</p>
         ${bond ? bondBlock(row) : ''}
       </div>
@@ -295,11 +302,28 @@ function heroCard(state,row,options,more,family) {
       <button type="button" class="cat-btn is-danger" data-act="cat-release" data-id="${h(row.id)}"${state.pendingReply || waitingParent ? ' disabled' : ''}><span>정말 놓아준다</span></button>
     </div>` : '';
   const feed=nestFeedState(state,row.id);
+  const combat=row.owned ? petCombatStats(state,row) : null;
+  const combatSummary=combat ? petCombatSummary(combat,{state}) : '';
+  const careKinds=row.owned ? [
+    {kind:'pet',label:'쓰다듬기',done:row.petToday},
+    {kind:'groom',label:row.species==='dog' ? '발 닦기·빗질' : '털 빗질',done:row.groomToday},
+    {kind:'play',label:row.species==='dog' ? '공 던지기' : '낚싯대 놀이',done:row.playToday},
+  ] : [];
+  const careBar=careKinds.length ? `<div class="yard-pet-care" role="group" aria-label="직접 돌봄">
+    <span class="yard-pet-care-label">직접 돌봄</span>
+    <div class="yard-pet-care-btns">${careKinds.map(c=>{
+      const check=petCareActionState(state,row.id,c.kind);
+      const badge=c.done ? '오늘 완료' : (check.ok ? '정 +'+check.gain+(check.grantsHappy ? ' · ♥' : '') : '');
+      const tip=check.ok ? `${c.label} · 정 +${check.gain}${check.grantsHappy ? ' · 기분 최고 24시간' : ''} · 턴을 쓰지 않음` : check.reason;
+      return `<button type="button" class="cat-btn is-mini yard-pet-care-btn${c.done ? ' is-done' : ''}" data-act="cat-care" data-id="${h(row.id)}" data-kind="${c.kind}"${check.ok ? ` title="${h(tip)}"` : ` disabled title="${h(tip)}"`}><span>${h(c.label)}</span>${badge ? `<small>${h(badge)}</small>` : ''}</button>`;
+    }).join('')}</div>
+  </div>` : '';
   return `<section class="yard-pet-hero" aria-label="${h(row.name)}">
     ${heroTop(row,st,{sub:h(row.coat+' '+word+' · '+row.temper)+(row.bondPace ? ` <span>(${h(row.bondPace.label)})</span>` : '')+(origin ? ' · '+h(origin) : '')})}
     <div class="yard-pet-facts">
       <p><span>재주 ·</span> ${h(row.talent)}${row.status ? ` <span>· ${h(row.status)}</span>` : ''}</p>
-      <p><span>선호 먹이 ·</span> <b>${h(row.food.name)}</b> <span>(수제 간식 공용)${row.fedToday ? ' · 오늘은 먹었다' : ''}</span></p>
+      ${combat ? `<p class="yard-pet-combat"><span>전투 자동 참전 ·</span> <b>${h(combat.role)}</b> <span>(×${combat.scale.toFixed(2)}) · ${h(combatSummary)}</span></p>` : ''}
+      <p><span>선호 먹이 ·</span> <b>${h(row.food.name)}</b> <span>(수제 간식 공용 · 선호/수제 급여 시 기분 최고)${row.fedToday ? ' · 오늘은 먹었다' : ''}</span></p>
       ${parents ? `<p><span>부모 ·</span> ${h(parents)}${row.adult===false ? ' <span>· 아직 어린 동물</span>' : ''}</p>` : ''}
     </div>
     <div class="yard-pet-acts">
@@ -307,6 +331,7 @@ function heroCard(state,row,options,more,family) {
       ${feedButton(state,row)}
       <span class="yard-pet-managewrap"><button type="button" class="cat-btn yard-pet-manage" data-act="cat-more" data-id="menu" aria-haspopup="menu" aria-expanded="${menuOpen}"><span>관리 ▾</span></button>${menu}</span>
     </div>
+    ${careBar}
     ${feed.ok || row.fedToday ? '' : `<p class="yard-pet-hint" role="note">${h(feed.reason)}</p>`}
     ${talents.length ? `<div class="yard-pet-talents"><span class="yard-label">재주 쓰기</span>${talents.map(option=>actButton(state,option)).join('')}</div>` : ''}
     ${panel}
@@ -411,7 +436,49 @@ function homesBox(state,view,species) {
   </section>`;
 }
 
-// 서브 탭 ② 뒤뜰·목장 일 — 12성향마다 정이 가장 높은 방 동물이 맡는다.
+// 서브 탭 ② 방 꾸미기 — 슬롯 6개 × 2소품, 포근함 등급이 전투 참여 배율과 놀기 보너스를 올려 준다.
+function decorPanel(state,species,decor) {
+  const cozy=decor.cozy;
+  const pips=Array.from({length:PET_ROOM_COZY_MAX},(_,i)=>`<i${i<cozy.score ? ' class="is-on"' : ''}></i>`).join('');
+  const tierHint='3점 아늑함(+15%) · 6점 포근함(+30%·놀이+1) · 10점 최고(+50%)';
+  const bonusText=cozy.combatBonusPct
+    ? `전투 참여 배율 +${cozy.combatBonusPct}%${cozy.playBonus ? ' · 놀기 정 +'+cozy.playBonus : ''}`
+    : '소품을 놓아 포근함을 3점 이상 채우면 전투 참여 배율이 오른다.';
+  const slotHtml=decor.slots.map(slot=>{
+    const cards=slot.items.map(item=>{
+      const stateText=item.placed ? '배치 중' : item.owned ? '보유 중' : item.costLabel;
+      const btnLabel=item.placed ? '치우기' : item.owned ? '놓기' : '꾸미기';
+      const tone=!item.placed && item.ok ? ' is-primary' : '';
+      return `<div class="yard-pet-prop-card${item.placed ? ' is-placed' : ''}${item.owned ? ' is-owned' : ''}">
+        <div class="yard-pet-prop-top">
+          <span class="yard-pet-prop-ico"><img src="${ROOM_PATH}props/${h(item.file)}" alt="${h(item.name)}" width="${item.w}" height="${item.h}"></span>
+          <div class="yard-pet-prop-info">
+            <p class="yard-pet-prop-name"><b>${h(item.name)}</b><span class="dossier-mono">포근 +${item.cozy}</span></p>
+            <p class="yard-pet-prop-desc">${h(item.desc)}</p>
+          </div>
+        </div>
+        <div class="yard-pet-prop-foot">
+          <span class="yard-pet-prop-cost${item.placed ? ' is-placed' : ''}">${h(stateText)}</span>
+          <button type="button" class="cat-btn is-mini${tone}" data-act="pet-room-prop" data-id="${h(item.id)}"${item.ok ? '' : ` disabled title="${h(item.reason)}"`}><span>${h(btnLabel)}</span></button>
+        </div>
+      </div>`;
+    }).join('');
+    return `<section class="yard-pet-decor-slot" aria-label="${h(slot.label)}">
+      <p class="yard-pet-decor-slothead"><span>${h(slot.label)}${slot.wall ? ' <em>벽면</em>' : ''}</span><span>${slot.placed ? '배치: '+h(slot.placed.name) : '비어 있음'}</span></p>
+      <div class="yard-pet-decor-grid">${cards}</div>
+    </section>`;
+  }).join('');
+  return `<section class="yard-pet-decor" aria-label="${h(SPECIES[species].room)} 꾸미기">
+    <div class="yard-pet-cozy-box">
+      <div class="yard-pet-cozy-head"><span><b>${h(cozy.label)}</b> · ${h(bonusText)}</span><span class="dossier-mono">${cozy.score} / ${PET_ROOM_COZY_MAX}</span></div>
+      <div class="yard-pet-cozy-pips" aria-hidden="true">${pips}</div>
+      <p class="yard-pet-hint">${h(tierHint)}${decor.blocked ? ' · '+h(decor.blocked) : ''}</p>
+    </div>
+    <div class="yard-pet-decor-slots">${slotHtml}</div>
+  </section>`;
+}
+
+// 서브 탭 ③ 뒤뜰·목장 일 — 12성향마다 정이 가장 높은 방 동물이 맡는다.
 function dutyPanel(state) {
   const duties=catDuties(state);
   const cell=([family,info])=>{
@@ -430,8 +497,8 @@ function dutyPanel(state) {
   </section>`;
 }
 
-// 서브 탭 ③ 명부 · 도감 — 이름 있는 동물 전부. 못 만난 아이는 사는 곳만 보인다.
-function codexPanel(rows,selected,species) {
+// 서브 탭 ④ 명부 · 도감 — 이름 있는 동물 18마리 + 털빛/품종 수집 현황 + 가계도.
+function codexPanel(state,rows,selected,species) {
   const word=SPECIES[species].label;
   const named=rows.filter(row=>!row.stray && !row.parents?.length);
   const met=named.filter(knownAnimal).length;
@@ -442,9 +509,21 @@ function codexPanel(rows,selected,species) {
       <span class="yard-tile-text"><b>${h(known ? row.name : '???')}</b><small>${h(known ? row.familyLabel : row.where.split(' · ')[0])}</small></span>
     </button>`;
   }).join('');
+  const summary=petCodexSummary(state,species);
+  const pct=summary.totalSheets ? Math.min(100,Math.round(summary.seenSheets/summary.totalSheets*100)) : 0;
+  const lineageHtml=summary.lineage.length
+    ? `<ul class="yard-pet-lineage">${summary.lineage.map(entry=>`<li>${animalIcon(entry.sheet,{size:16})}<span>${h(entry.parents.join(' × '))} → <b>${h(entry.name)}</b> <small>(${h(entry.coat)})</small></span></li>`).join('')}</ul>`
+    : `<p class="yard-pet-hint">새끼를 맞이하면 부모와 자녀의 가계도가 여기에 기록된다.</p>`;
   return `<section class="yard-pet-codex" aria-label="${h(word)} 명부">
     <div class="yard-pet-codex-head"><span>이름 있는 ${h(word)} 명부</span><span class="dossier-mono">${met} / ${named.length} 만남</span></div>
     <div class="yard-tiles">${tiles}</div>
+    <section class="yard-pet-box yard-pet-coatcodex" aria-label="${h(word)} 털빛 도감 및 가계도">
+      <p class="yard-pet-boxhead" role="heading" aria-level="4"><span>${species==='dog' ? '품종' : '털빛'} 수집 도감</span><span class="dossier-mono">${summary.seenSheets} / ${summary.totalSheets} (${pct}%)</span></p>
+      <div class="yard-pet-progress" data-done="${summary.seenSheets>=summary.totalSheets}"><i style="width:${pct}%"></i></div>
+      <p class="yard-pet-hint">떠돌이·둥지 출생 포함 현재 보유 ${summary.ownedCount}마리 · 기분 최고 ${summary.happyCount}마리</p>
+      <p class="yard-pet-boxhead yard-pet-lineage-head" role="heading" aria-level="4"><span>둥지 가계도</span><span class="dossier-mono">${summary.lineage.length}마리</span></p>
+      ${lineageHtml}
+    </section>
   </section>`;
 }
 
@@ -617,12 +696,27 @@ function getNestLayout(species,list,spots,rand=Math.random) {
 const ROOM_ART = {cat:'nest-room.png',dog:'dog-room.png'};
 // 고른 아이 머리 위 표시: 모서리를 둥글린 세모에 검은 테두리. 색은 테마의 포인트색을 따른다.
 const PICK_MARK = '<span class="cat-nest-pick" aria-hidden="true"><svg viewBox="0 0 16 13" width="16" height="13"><path d="M3 2.5h10a1.2 1.2 0 0 1 1 1.9l-5 6.6a1.2 1.2 0 0 1-2 0l-5-6.6a1.2 1.2 0 0 1 1-1.9z" fill="currentColor" stroke="#1b1f22" stroke-width="1.6" stroke-linejoin="round"/></svg></span>';
-function nestRoom(state,rows,nest,selected,species) {
+function nestRoom(state,rows,nest,selected,species,decor,decorMode=false) {
   const list=nestRows(state,rows,nest);
   const word=SPECIES[species].label;
-  const spots=species==='dog' ? DOG_SPOTS : NEST_SPOTS;
+  const baseSpots=species==='dog' ? DOG_SPOTS : NEST_SPOTS;
+  const propSpots=(decor?.slots || []).filter(s=>s.placed && s.spot).map(s=>s.spot);
+  const spots=propSpots.length ? [...baseSpots.slice(0,NEST_MOVERS),...propSpots,...baseSpots.slice(NEST_MOVERS)] : baseSpots;
   const layout=getNestLayout(species,list,spots);
   const now=typeof performance!=='undefined' ? performance.now() : 0;
+  const propsHtml=`<div class="cat-nest-props">${(decor?.slots || []).map(slot=>{
+    if (slot.placed) {
+      const p=slot.placed;
+      const left=Math.round(slot.x-p.w/2);
+      const top=Math.round(slot.wall ? slot.y-p.h/2 : slot.y-p.h);
+      const z=slot.wall ? 6 : Math.max(8,Math.round(slot.y-16));
+      return `<img class="cat-nest-prop${slot.wall ? ' is-wall' : ''}" src="${ROOM_PATH}props/${h(p.file)}" alt="${h(p.name)}" width="${p.w}" height="${p.h}" style="left:${left}px;top:${top}px;width:${p.w}px;height:${p.h}px;z-index:${z}">`;
+    }
+    if (decorMode) {
+      return `<button type="button" class="cat-nest-slot-empty" data-act="cat-sub" data-id="decor" style="left:${Math.round(slot.x-13)}px;top:${Math.round(slot.y-13)}px" title="${h(slot.label)} 꾸미기">+</button>`;
+    }
+    return '';
+  }).join('')}</div>`;
   const cats=list.map((row,index)=>{
     const [baseX,baseY]=layout.spotById.get(row.id) || spots[index%spots.length];
     const mover=layout.movers.has(row.id);
@@ -638,11 +732,28 @@ function nestRoom(state,rows,nest,selected,species) {
   }).join('');
   const note=list.length ? `총 ${list.length}마리`
     : rows.some(row=>row.owned) ? `지금 방에 남아 있는 ${josa(word,'이','가')} 없다` : `아직 ${SPECIES[species].room}이 비어 있다`;
+  const cozyTag=decor ? `<span class="cat-nest-cozy dossier-mono">소품 ${decor.placedCount}/${decor.slotCount} · 포근함 ${decor.cozy.score}/${PET_ROOM_COZY_MAX}</span>` : '';
   return `<section class="cat-nest" data-species="${species}" aria-label="0층 ${h(SPECIES[species].room)}">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${ROOM_PATH}${ROOM_ART[species]}')">
-      ${cats}<span class="cat-nest-note dossier-mono">${h(note)}</span>
+      ${propsHtml}${cats}${cozyTag}<span class="cat-nest-note dossier-mono">${h(note)}</span>
     </div></div>
   </section>`;
+}
+
+// 방 맵 위의 동물을 쓰다듬었을 때 머리 위에 잠깐 하트를 띄운다.
+export function flashNestPetHeart(surface,id) {
+  if (!surface || !id || typeof document==='undefined') return;
+  const el=surface.querySelector(`[data-nest-cat="${CSS.escape(id)}"]`);
+  if (!el) return;
+  const old=el.querySelector('.cat-nest-heart');
+  if (old) old.remove();
+  const heart=document.createElement('span');
+  heart.className='cat-nest-heart';
+  heart.setAttribute('aria-hidden','true');
+  heart.textContent='♥';
+  el.appendChild(heart);
+  el.dataset.petHold=String(performance.now()+900);
+  setTimeout(()=>heart.remove(),950);
 }
 
 // 같은 종의 멍냥이 방이 이미 열려 있고 방 안 동물 구성이 같으면, .cat-nest DOM을 통째로 유지해
@@ -672,6 +783,14 @@ export function patchPetRoomSurface(surface,html) {
     if (isSel && !mark) el.insertAdjacentHTML('afterbegin',PICK_MARK);
     else if (!isSel && mark) mark.remove();
   }
+
+  // 소품 레이어와 포근함 배지도 맵 동물 위치를 유지한 채 제자리에서 교체한다.
+  const swapIn=(rootCur,rootNxt,sel)=>{
+    const cur=rootCur.querySelector(sel), nxt=rootNxt.querySelector(sel);
+    if (cur && nxt) cur.replaceWith(nxt);
+  };
+  swapIn(curNest,nextNest,'.cat-nest-props');
+  swapIn(curNest,nextNest,'.cat-nest-cozy');
 
   // 탭 바·상태 띠·보유 목록·우측 상세/서브탭만 교체
   const swap=(sel)=>{
@@ -820,30 +939,33 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
   const rows=[...new Map([...catRoster(state),...(family.homes || [])].filter(row=>row.species===species).map(row=>[row.id,row])).values()];
   const pick=rows.find(row=>row.id===selected) || rows.find(row=>row.active) || rows.find(row=>row.owned) || null;
   const options=animalOptions(state);
-  const subKey=['duties','codex'].includes(sub) ? sub : 'family';
+  const decor=petRoomDecorView(state,species);
+  const subKey=['decor','duties','codex'].includes(sub) ? sub : 'family';
   const visitors=options.filter(option=>RECRUIT.test(actionVerb(option)) && optionSpecies(state,option)===species).length;
   const birthReady=Boolean(family?.breeding && family.breeding.remainingMinutes<=0);
   const duties=Object.values(catDuties(state)).filter(Boolean).length;
   const subTab=(id,label,dot=false)=>`<button type="button" class="yard-pet-subtab" role="tab" id="cat-subtab-${id}" aria-controls="cat-subpanel-${id}" data-act="cat-sub" data-id="${id}" aria-selected="${subKey===id}">${label}${dot ? '<i class="yard-dot" aria-label="알림"></i>' : ''}</button>`;
   const subBody=(id,html)=>`<div class="yard-pet-subbody" role="tabpanel" id="cat-subpanel-${id}" aria-labelledby="cat-subtab-${id}"${subKey===id ? '' : ' hidden'}>${html}</div>`;
   return `<div class="cat-window yard-room" data-species="${species}">
-    ${statusStrip(state,species,options)}
+    ${statusStrip(state,species,options,decor)}
     <div class="yard-pane is-pet-layout">
       <div class="yard-pet-left">
-        ${nestRoom(state,rows,nest,pick?.id,species)}
+        ${nestRoom(state,rows,nest,pick?.id,species,decor,subKey==='decor')}
         ${rosterSection(state,rows,pick?.id,tab,species)}
       </div>
       <div class="yard-pet-right">
         ${heroCard(state,pick,options,more,family)}
-        <section class="yard-pet-subpanel" aria-label="방문·가족, 뒤뜰·목장 일, 명부">
+        <section class="yard-pet-subpanel" aria-label="방문·가족, 방 꾸미기, 뒤뜰·목장 일, 명부">
           <div class="yard-pet-subtabs" role="tablist" aria-label="멍냥이 방 보조 정보">
             ${subTab('family','방문 · 가족',Boolean(visitors || birthReady))}
+            ${subTab('decor','방 꾸미기 ('+decor.placedCount+'/'+decor.slotCount+')')}
             ${subTab('duties','뒤뜰·목장 일 ('+duties+'/'+Object.keys(CAT_FAMILIES).length+')')}
             ${subTab('codex','명부 · 도감')}
           </div>
           ${subBody('family',visitBox(state,options,species)+breedBox(state,family,species)+homesBox(state,family,species))}
+          ${subBody('decor',decorPanel(state,species,decor))}
           ${subBody('duties',dutyPanel(state))}
-          ${subBody('codex',codexPanel(rows,pick?.id,species))}
+          ${subBody('codex',codexPanel(state,rows,pick?.id,species))}
         </section>
       </div>
     </div>
@@ -853,8 +975,8 @@ export function catWindowView(state,{selected=null,tab='owned',species='cat',mor
 // ---------------------------------------------------------------- 페이지 고양이
 // 동행 고양이는 장면 안이 아니라 페이지 가장 바깥 바닥(화면 아래 가장자리)을 오간다. 문장은 없고 말풍선 기호만 띄운다.
 // 패널 위에 겹치지만 창(뒤뜰·의뢰 창)보다는 아래에 있고, 클릭을 막지 않는다.
-const PAGE_GLYPH = {door:'!',rest:'z',feed:'♥',victory:'♪',talent:'♥',room:'?'};
-const STICKY_MOODS = new Set(['door','rest','room']);
+const PAGE_GLYPH = {door:'!',battle:'!',rest:'z',feed:'♥',victory:'♪',talent:'♥',room:'?'};
+const STICKY_MOODS = new Set(['door','battle','rest','room']);
 export const PAGE_CAT_BUBBLE = 'a';
 // mode: roam(돌아다니기) · sleep(그 자리에서 잠) · groom(그 자리에서 몸단장) · free(그 자리에서 앉아 자유롭게)
 const pageCat = {el:null,timer:null,x:null,target:null,pose:'sit',dir:0,until:0,mood:'',moodKey:'',glyphUntil:0,sheet:'',species:'cat',mode:'roam',menu:null,name:''};
@@ -969,7 +1091,7 @@ function pageTick(doc) {
   const c=pageCat, el=c.el;
   if (!el || !el.isConnected || el.hidden || el.classList.contains('is-held')) return;
   const bounds=pageBounds(doc);
-  el.classList.toggle('is-off',bounds.hidden || c.mood==='battle');
+  el.classList.toggle('is-off',bounds.hidden);
   if (bounds.hidden) {
     closePageMenu();
     return;
@@ -985,7 +1107,14 @@ function pageTick(doc) {
   const now=performance.now();
   el.classList.toggle('has-glyph',Boolean(el.dataset.glyph) && (STICKY_MOODS.has(c.mood) || now<c.glyphUntil));
   const still=doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (still || now<c.until || c.mood==='battle') return;
+  if (still || now<c.until) return;
+  if (c.mood==='battle') {
+    const readyPose=c.pose==='pounce' ? 'crouch' : (Math.random()<.28 ? 'pounce' : 'crouch');
+    c.pose=readyPose;
+    c.until=now+(readyPose==='pounce' ? 900 : 2800)+Math.random()*1600;
+    pagePose(el,readyPose,c.dir===2 ? 2 : 6);
+    return;
+  }
   if (c.mode!=='roam') {
     // 그 자리에 머문다. 걷지 않는다.
     const [pose,dir]=stayPose(c,now);
@@ -1140,7 +1269,7 @@ export function syncPageCat(state,doc=globalThis.document) {
     if (fresh && glyph) c.glyphUntil=performance.now()+5000;
     // 반응이 생기면 그 자리에서 바로 자세를 바꾼다.
     if (mood.mood==='victory') { c.pose='pounce'; c.until=performance.now()+1200; pagePose(el,'pounce',6); }
-    else if (mood.mood==='door') { c.pose='crouch'; c.until=performance.now()+6000; pagePose(el,'crouch',6); }
+    else if (mood.mood==='door' || mood.mood==='battle') { c.pose='crouch'; c.until=performance.now()+(mood.mood==='battle' ? 2400 : 6000); pagePose(el,'crouch',6); }
     else if (['travel','arrive','talent'].includes(mood.mood)) c.until=0;
   }
   if (!c.timer) c.timer=setInterval(()=>pageTick(doc),300);
