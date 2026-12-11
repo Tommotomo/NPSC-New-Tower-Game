@@ -30,7 +30,7 @@
 }
 .settings-card h3 {
   margin: 0;
-  font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif));
+  font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif));
   font-size: 14px;
   font-weight: 600;
   color: var(--ink-primary, var(--field-ink));

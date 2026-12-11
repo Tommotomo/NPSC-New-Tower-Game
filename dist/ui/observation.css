@@ -75,10 +75,10 @@ html[data-skin="field"] {
   & .origin-choice[aria-pressed="true"]:hover { color: var(--console-accent-text); background: var(--console-selected); }
   & .origin-choice:hover, & .vx-suggestion:hover { background: var(--field-faint); }
   & :is(.vx-entry-field input,.vx-compose-box textarea)::placeholder { color: var(--field-muted); opacity: 1; }
-  & :is(.vx-primary,.vx-send,.tower-btn) { color: var(--console-on-accent); background: var(--field-accent); }
-  & :is(.vx-primary,.vx-send,.tower-btn):not(:disabled):hover { background: #f16950; border-color: #f16950; color: var(--console-on-accent); }
-  & .tower-btn.secondary { border-color: var(--console-border); background: var(--field-panel); color: var(--field-ink); }
-  & :is(.tower-btn,.vx-send):disabled { color: var(--field-muted); background: var(--field-faint); border-color: var(--field-line); }
+  & :is(.vx-primary,.vx-send,.tower-btn):not(.ds-btn) { color: var(--console-on-accent); background: var(--field-accent); }
+  & :is(.vx-primary,.vx-send,.tower-btn):not(.ds-btn):not(:disabled):hover { background: #f16950; border-color: #f16950; color: var(--console-on-accent); }
+  & .tower-btn.secondary:not(.ds-btn) { border-color: var(--console-border); background: var(--field-panel); color: var(--field-ink); }
+  & :is(.tower-btn,.vx-send):not(.ds-btn):disabled { color: var(--field-muted); background: var(--field-faint); border-color: var(--field-line); }
   & :is(.globalmap,.close-map) { background: var(--field-panel); border-color: var(--console-border); color: var(--field-ink); }
   & :is(.globalmap,.close-map):hover { color: var(--field-ink); background: var(--field-faint); }
   & :is(#error,.modal-note:not([hidden])) { color: var(--console-alert-ink); background: var(--console-alert); }

@@ -98,8 +98,8 @@ function stoveStrip(state,stoves,block) {
       </div>`;
     }
     const act=stove.done
-      ? `<button type="button" class="cat-btn is-primary is-mini" data-act="kitchen-take" data-id="${stove.index}"${off}><span>꺼내기</span></button>`
-      : `<button type="button" class="cat-btn is-mini" data-act="kitchen-cancel" data-id="${stove.index}"${off} title="재료를 돌려받는다"><span>내리기</span></button>`;
+      ? `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-primary is-mini" data-act="kitchen-take" data-id="${stove.index}"${off}><span>꺼내기</span></button>`
+      : `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="kitchen-cancel" data-id="${stove.index}"${off} title="재료를 돌려받는다"><span>내리기</span></button>`;
     return `<div class="kx-stove-card${stove.done ? ' is-done' : ''}">
       <div class="kx-stove-top">
         <span class="kx-stove-ico">${px(stove.dish.icon,36)}</span>
@@ -118,8 +118,8 @@ function stoveStrip(state,stoves,block) {
     <div class="kx-strip-head">
       <h3 class="yard-head">화덕 현황 ${chip(used+' / '+stoves.length+'칸')}</h3>
       <span class="yard-status-gap"></span>
-      ${ready>0 ? `<button type="button" class="cat-btn is-mini is-primary" data-act="kitchen-take-all"${off}><span>모두 꺼내기 (${ready})</span></button>` : ''}
-      ${up ? `<button type="button" class="cat-btn is-mini" data-act="kitchen-stove"${off || (coins<up.cost ? ' disabled title="동화가 모자라."' : '')} title="화덕 ${up.next}칸으로 늘린다"><span>+ 화덕 늘리기 · ${h(formatCompactMoney(up.cost))}</span></button>` : ''}
+      ${ready>0 ? `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-mini is-primary" data-act="kitchen-take-all"${off}><span>모두 꺼내기 (${ready})</span></button>` : ''}
+      ${up ? `<button type="button" class="ds-btn ${coins<up.cost || block ? 'ds-btn--secondary' : 'ds-btn--primary is-primary'} ds-btn--sm cat-btn is-mini" data-act="kitchen-stove"${off || (coins<up.cost ? ' disabled title="동화가 모자라."' : '')} title="화덕 ${up.next}칸으로 늘린다"><span>+ 화덕 늘리기 · ${h(formatCompactMoney(up.cost))}</span></button>` : ''}
     </div>
     <div class="kx-stove-grid" data-cols="${stoves.length>=3 ? 3 : 2}">${cards}</div>
   </section>`;
@@ -328,7 +328,7 @@ function pantryRow(item,owned,coins,off) {
     <span class="kx-cardico">${px(item.icon,36)}</span>
     <span class="kx-pantry-name"><b>${h(item.name)}</b><small>${renderMoney(item.price)} · 보유 ${owned}</small></span>
     <span class="ds-btn-group" data-layout="hug">
-      <button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="1"${off || (can(1) ? '' : ' disabled title="동화가 모자라."')}><span>1개</span></button>
+      <button type="button" class="ds-btn ${can(1) && !off ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} ds-btn--xs cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="1"${off || (can(1) ? '' : ' disabled title="동화가 모자라."')}><span>1개</span></button>
       <button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="kitchen-buy" data-id="${h(item.id)}" data-count="5"${off || (can(5) ? '' : ' disabled title="동화가 모자라."')}><span>5개</span></button>
     </span>
   </li>`;

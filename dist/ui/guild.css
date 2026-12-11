@@ -39,16 +39,16 @@
 .guild-board { display:grid; grid-template-columns:minmax(0,1fr) 390px; gap:20px; min-height:100%; }
 .guild-list { padding:0; display:flex; flex-direction:column; gap:8px; min-width:0; }
 .guild-gh { display:flex; align-items:baseline; gap:10px; margin-top:8px; }
-.guild-gh b { font-family:var(--gw-disp); font-size:16px; font-weight:600; }
-.guild-gh span { font-family:var(--gw-num); font-style:italic; font-size:13px; color:var(--gw-t3); }
+.guild-gh b { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:16px; font-weight:600; }
+.guild-gh span { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-style:normal; font-size:12.5px; color:var(--gw-t3); }
 .guild-gh em { margin-left:auto; font-style:normal; font-size:12px; color:var(--gw-t3); }
 .guild-empty { margin:2px 0 4px; font-size:12.5px; color:var(--gw-t3); }
 .guild-card { display:flex; flex-direction:column; gap:6px; width:100%; padding:11px 14px 12px 16px; text-align:left; border:1px solid var(--gw-ln);
-  background:rgba(var(--d3-g1-rgb,36,28,23),.55); cursor:pointer; }
+  background:transparent; cursor:pointer; }
 .guild-card:hover { border-color:var(--gw-t3); }
 .guild-card.is-selected { border-color:var(--gw-em); box-shadow:0 0 0 1px var(--gw-em); }
 .guild-card-top { display:flex; flex-wrap:wrap; gap:6px; }
-.guild-card-t { font-family:var(--gw-disp); font-size:14px; font-weight:600; line-height:1.4; }
+.guild-card-t { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:14px; font-weight:600; line-height:1.4; }
 .guild-card-d { font-size:12px; color:var(--gw-t2); }
 .guild-card-foot { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--gw-t2); }
 .guild-card-foot em { margin-left:auto; font-style:normal; color:var(--gw-t3); }
@@ -68,8 +68,8 @@
 /* 양피지 */
 .guild-parch { position:relative; background:var(--gw-pp); color:var(--gw-ink); }
 .guild-parch-in { display:flex; flex-direction:column; gap:10px; padding:20px 22px 22px; }
-.guild-ph { font-family:var(--gw-num); font-style:italic; font-size:16px; color:#6B5E4C; }
-.guild-ptitle { margin:0; font-family:var(--gw-disp); font-weight:600; font-size:22px; line-height:1.35; color:var(--gw-ink); }
+.guild-ph { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-style:normal; font-size:12.5px; font-weight:600; color:#6B5E4C; }
+.guild-ptitle { margin:0; font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-weight:700; font-size:20px; line-height:1.35; color:var(--gw-ink); }
 .guild-pnote { margin:0; font-size:12.5px; color:var(--gw-ink2); }
 .guild-kv { display:grid; grid-template-columns:62px 1fr; column-gap:12px; margin:0; font-size:12.5px; }
 .guild-kv dt { color:#6B5E4C; padding:6px 0; border-top:1px solid var(--gw-ppl); font-size:12px; }
@@ -90,14 +90,14 @@
 /* 장부 */
 .guild-ledger { display:grid; grid-template-columns:minmax(0,1fr) 390px; gap:20px; min-height:100%; }
 .guild-ledger-left { padding:0; display:flex; flex-direction:column; gap:18px; }
-.guild-sec { margin:0 0 8px; font-family:var(--gw-disp); font-size:16px; font-weight:600; display:flex; gap:8px; align-items:baseline; }
-.guild-sec em { font-style:normal; font-family:var(--gw-num); font-size:13px; color:var(--gw-t3); }
+.guild-sec { margin:0 0 8px; font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:15px; font-weight:600; display:flex; gap:8px; align-items:baseline; }
+.guild-sec em { font-style:normal; font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:12.5px; color:var(--gw-t3); font-variant-numeric:tabular-nums; }
 .guild-form { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; }
 .guild-form label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--gw-t3); }
 .guild-form select:not(.ds-select) { height:36px; padding:0 8px; border:1px solid var(--gw-ln); background:rgba(var(--d3-g0-rgb,27,21,18),.6); color:var(--gw-t1); font:inherit; font-size:13px; }
 .guild-help { margin:8px 0 0; font-size:12px; color:var(--gw-t3); }
 .guild-row.ds-btn-group { margin-top:10px; }
-.guild-route-now { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--gw-ln); background:rgba(var(--d3-g1-rgb,36,28,23),.55); }
+.guild-route-now { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border:1px solid var(--gw-ln); background:transparent; }
 .guild-route-now span { font-size:12px; color:var(--gw-t3); }
 .guild-route-now b { font-size:15px; }
 .guild-route-now small { font-size:12px; color:var(--gw-t2); }
@@ -110,7 +110,7 @@
 .guild-stamp.is-done { color:var(--gw-em); opacity:1; }
 .guild-stamp-svg { width:100%; height:100%; display:block; }
 .guild-ledger-right { min-height:100%; }
-.guild-sub { margin:8px 0 0; font-family:var(--gw-disp); font-size:15px; color:var(--gw-ink); }
+.guild-sub { margin:8px 0 0; font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:14.5px; font-weight:600; color:var(--gw-ink); }
 .guild-lines { list-style:none; margin:0; padding:0; }
 .guild-lines li { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--gw-ppl); font-size:12.5px; flex-wrap:wrap; }
 .guild-lines li small { color:#6B5E4C; font-size:11.5px; }
@@ -124,7 +124,7 @@
   background:var(--d3-pp,#E9DFC8); color:var(--d3-pp-ink,#241C17); border-left:3px solid var(--d3-em,#FF6E20); }
 .guild-strip-main { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .guild-strip-kicker { font-size:11.5px; color:#6B5E4C; display:inline-flex; align-items:center; gap:5px; }
-.guild-strip-main strong { font-family:var(--d3-disp,"Noto Serif KR",serif); font-size:15px; font-weight:600; }
+.guild-strip-main strong { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:15px; font-weight:600; }
 .guild-strip-side { display:flex; flex-direction:column; align-items:flex-end; gap:4px; font-size:12px; }
 .guild-strip-pair { display:inline-flex; align-items:center; gap:8px; color:#4C4032; }
 .guild-strip-pair b { display:block; font-size:12.5px; color:var(--d3-pp-ink,#241C17); }
@@ -133,7 +133,7 @@
 .guild-steps.is-compact li { font-size:11.5px; }
 .guild-acts { border:1px solid var(--d3-ln,#6A5847); background:rgba(var(--d3-g0-rgb,27,21,18),.92); color:var(--d3-t1,#EFE6D6); display:flex; flex-direction:column; margin:0 0 10px; }
 .guild-acts header { height:38px; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--d3-ls,#3A2E25); }
-.guild-acts-title { font-family:var(--d3-disp,"Noto Serif KR",serif); font-size:14px; font-weight:600; }
+.guild-acts-title { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:14px; font-weight:600; }
 .guild-acts-step { font-size:12px; color:var(--d3-t3,#A69782); }
 .guild-acts-route { margin-left:auto; font-size:11.5px; color:var(--d3-em,#FF6E20); }
 .guild-arow { min-height:36px; display:flex; align-items:center; gap:10px; padding:6px 12px 6px 14px; border:0; border-bottom:1px solid var(--d3-ls,#3A2E25);
@@ -359,8 +359,8 @@
 .guild-gaz-foot-seal > span { color:#5E503F; }
 .guild-gaz-clerk-svg { width:44px; height:44px; margin:-10px 0; display:block; flex:none; }
 .guild-desk { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:12px; align-items:start; }
-.guild-desk-card { border:1px solid var(--gw-ln); background:rgba(var(--d3-g1-rgb,36,28,23),.55); padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
-.guild-window .guild-desk-card h4 { margin:0; font-family:var(--gw-disp); font-size:16px; }
+.guild-desk-card { border:1px solid var(--gw-ln); background:transparent; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+.guild-window .guild-desk-card h4 { margin:0; font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:15px; font-weight:600; }
 .guild-desk-card > .guild-kind { align-self:flex-start; }
 .guild-desk-card.is-done { opacity:.8; }
 .guild-desk-card.is-draft { padding:0; border-color:#8E7F68; background:var(--gw-pp); color:var(--gw-ink); }
@@ -394,7 +394,7 @@
 .guild-buy-price { margin-left:auto; font-size:12px; color:var(--gw-t2); white-space:nowrap; }
 .guild-buy-price b { font-size:13px; font-weight:600; color:var(--gw-t1); }
 .guild-buy-price small { font-size:12px; color:var(--gw-t3); }
-.guild-buy-foot b { font-family:var(--gw-num); font-size:14px; font-weight:600; color:var(--gw-t1); }
+.guild-buy-foot b { font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:13.5px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--gw-t1); }
 .guild-buy-foot em { color:var(--gw-t2); }
 .guild-card.is-purchase.is-idle:not(.is-selected) { opacity:.6; }
 .guild-buy-kv { grid-template-columns:72px 1fr; }
@@ -406,7 +406,7 @@
 .guild-buy-step button:hover:not(:disabled) { background:rgba(36,28,23,.08); }
 .guild-buy-step button:focus-visible { outline:2px solid var(--gw-ink); outline-offset:-2px; }
 .guild-buy-step button:disabled { opacity:.35; cursor:not-allowed; }
-.guild-buy-step b { min-width:32px; text-align:center; font-family:var(--gw-num); font-size:17px; font-weight:600; color:var(--gw-ink); }
+.guild-buy-step b { min-width:32px; text-align:center; font-family:var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; color:var(--gw-ink); }
 .guild-buy-sum { margin-left:auto; color:var(--gw-ink); }
 .guild-buy-sum b { font-size:15px; font-weight:600; }
 .guild-buy-go .guild-btn { flex:1; height:46px; font-size:14px; }

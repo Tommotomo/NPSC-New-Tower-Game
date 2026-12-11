@@ -324,7 +324,7 @@ function teaPanel(state, view) {
       `<span class="gate-dish-box">${t.itemId ? dishIcon(t.itemId) : ''}</span>`,
       t.itemId ? `${h(t.name)} ×${t.qty}` : '비어 있음',
       h(meta),
-      t.itemId ? `<button type="button" class="cat-btn is-mini" data-act="gate-tea" data-id="clear:${i}"${off}><span>치우기</span></button>` : '',
+      t.itemId ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="gate-tea" data-id="clear:${i}"${off}><span>치우기</span></button>` : '',
       {on:Boolean(t.itemId)});
   }).join('');
 
@@ -338,7 +338,7 @@ function teaPanel(state, view) {
       `<span class="gate-dish-box">${dishIcon(it.id)}</span>`,
       h(it.name),
       `${h(it.tagLabel)}${it.quality>=2 ? ' · ★★' : ''} · 보유 ${it.count}개`,
-      `<button type="button" class="cat-btn is-mini" data-act="gate-tea" data-id="${h(it.id)}"${off}><span>올리기</span></button>`)).join('')}</ul>`
+      `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-mini is-primary" data-act="gate-tea" data-id="${h(it.id)}"${off}><span>올리기</span></button>`)).join('')}</ul>`
     : '<p class="yard-empty">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
 
   const decoItems=PORCH_PROPS.map(p=>{
@@ -592,7 +592,7 @@ function requestPanel(view, note) {
       <div class="gate-strip is-box">
         ${catIcon(note.cat)}
         <span class="gate-strip-text"><small>${h(leftText)}에 전해져</small><b>${h(itemLabel)}</b></span>
-        <button type="button" class="cat-btn is-mini" data-act="gate-take" data-id="${h(note.id)}"${off}><span>도로 꺼내기</span></button>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="gate-take" data-id="${h(note.id)}"${off}><span>도로 꺼내기</span></button>
       </div>`;
   } else if (note.bag.length) {
     const firstOk=note.bag.find(it=>it.isWish && (it.isPet || it.count >= note.qty)) || note.bag.find(it=>it.isPet || it.count >= note.qty);
@@ -602,7 +602,7 @@ function requestPanel(view, note) {
       const btnText=it.isPet ? '하루 맡기기' : `${note.qty}개 넣기`;
       const sub=it.isPet ? `${h(it.sub)} · 데리고 돌아옴` : `보유 ${it.count}개${it.isWish ? ' · 더 반가운 것' : ''}`;
       return itemRow(catIcon(note.cat), `${it.isWish ? '★ ' : ''}${h(it.name)}`, sub,
-        `<button type="button" class="cat-btn is-mini${it===firstOk ? ' is-primary' : ''}" data-act="gate-put" data-id="${h(note.id)}" data-item="${h(it.id)}"${btnOff}><span>${btnText}</span></button>`, {wish:it.isWish});
+        `<button type="button" class="ds-btn ${enough && !view.block ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} ds-btn--sm cat-btn is-mini" data-act="gate-put" data-id="${h(note.id)}" data-item="${h(it.id)}"${btnOff}><span>${btnText}</span></button>`, {wish:it.isWish});
     }).join('');
     action=`${label('가방에서 넣기', '아침 6시 전엔 도로 꺼낼 수 있어')}<ul class="gate-item-list">${rows}</ul>`;
   } else {

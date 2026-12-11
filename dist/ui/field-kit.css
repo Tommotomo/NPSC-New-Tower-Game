@@ -110,7 +110,7 @@ html[data-skin="field"][data-accent-theme]:not([data-accent-theme="ember"]):not(
 
 .tower-money { display: inline-flex; flex-wrap: wrap; align-items: baseline; vertical-align: middle; gap: 4px 10px; min-width: 0; max-width: 100%; }
 .money-part { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; font: 400 var(--ui-type-meta)/1.4 var(--field-type); color: var(--ink-primary, var(--field-ink)); }
-.money-part b { font-family: var(--ds-font-numeric, var(--d3-num, inherit)); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ds-ink-primary, var(--ink-primary, var(--field-ink))); }
+.money-part b { font-family: var(--ds-font-ui, var(--d3-ui, inherit)); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ds-ink-primary, var(--ink-primary, var(--field-ink))); }
 .money-part .money-name { font-weight: 400; color: var(--ds-ink-muted, var(--ink-secondary, var(--console-secondary))); }
 
 /* Feedback & route strips */

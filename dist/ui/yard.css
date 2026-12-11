@@ -80,10 +80,10 @@ button.lab-bench-card.is-empty:hover { border-color: var(--pet-ln); }
   display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px;
   border-bottom: 1px solid var(--pet-ls); background: transparent;
 }
-.lab-subhead b { font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 14px; font-weight: 600; color: var(--pet-t1); white-space: nowrap; }
+.lab-subhead b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-weight: 600; color: var(--pet-t1); white-space: nowrap; }
 .lab-subhead small { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 11.5px; color: var(--pet-t3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lab-subhead-count { flex: none; font-size: 11px; color: var(--pet-sub); white-space: nowrap; }
-.lab-sub-warn { padding: 6px 8px; border: 1px dashed var(--pet-ln); background: var(--pet-deep); color: var(--pet-t2); }
+.lab-sub-warn { padding: 6px 8px; border: 1px dashed var(--pet-ln); background: transparent; color: var(--pet-t2); }
 .lab-search-bar { display: flex; align-items: center; }
 .lab-list { max-height: 312px; }
 .lab-empty { padding: 14px 4px; text-align: center; }
@@ -234,7 +234,7 @@ html[data-theme="day"] .yard-window {
 .yard-pane .cat-nest[data-species] .cat-nest-stage { width: 552px; height: 336px; margin-top: 0; background-size: 552px 336px; background-color: #9e7565; }
 
 .yard-label { font: 700 10px/1 var(--dossier-font, inherit); letter-spacing: .06em; color: var(--ink-muted, #69737e); }
-.yard-head { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 14px; font-weight: 600; flex-wrap: wrap; }
+.yard-head { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-weight: 600; flex-wrap: wrap; }
 .yard-head-note { font-size: 11px; font-weight: 500; color: var(--ink-muted, #69737e); }
 .yard-block { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .yard-empty { margin: 0; font-size: 11.5px; color: var(--ink-muted, #69737e); }
@@ -438,7 +438,7 @@ html[data-theme="day"] .yard-window {
 /* 좌측 보유 목록: Depth 1 보더리스 섹션 (외곽 박스·배경 제거) */
 .yard-pet-roster { min-width: 0; padding: 4px 0 0; border: 0; background: transparent; }
 .yard-pet-roster-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.yard-pet-roster-title { margin: 0; font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 15px; line-height: 1.35; font-weight: 600; color: var(--pet-t1); }
+.yard-pet-roster-title { margin: 0; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14.5px; line-height: 1.35; font-weight: 600; color: var(--pet-t1); }
 .yard-pet-roster-title span { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 12px; font-weight: 400; color: var(--pet-t3); margin-left: 4px; }
 .yard-pet-filter:not(.ds-segmented) { display: flex; gap: 4px; flex: none; }
 .yard-pet-filter:not(.ds-segmented) button {
@@ -479,7 +479,7 @@ html[data-theme="day"] .yard-window {
 .yard-pet-id { flex: 1; min-width: 0; }
 .yard-pet-nameline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
 .yard-pet-nameset { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.yard-pet-nameset strong { min-width: 0; font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 20px; line-height: 1.25; font-weight: 600; color: var(--pet-t1); overflow-wrap: anywhere; }
+.yard-pet-nameset strong { min-width: 0; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 19px; line-height: 1.25; font-weight: 700; color: var(--pet-t1); overflow-wrap: anywhere; }
 .yard-pet-family { flex: none; padding: 0; border: 0; background: transparent; font-size: 12px; font-weight: 600; color: var(--pet-em); white-space: nowrap; }
 .yard-pet-state { font-size: 12px; color: var(--pet-t3); }
 .yard-pet-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--pet-t2); overflow-wrap: anywhere; }
@@ -487,7 +487,7 @@ html[data-theme="day"] .yard-window {
 .yard-pet-bond { margin-top: 12px; }
 .yard-pet-bondline { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 12px; color: var(--pet-t3); }
 .yard-pet-bondline b { font-weight: 600; color: var(--pet-t1); }
-.yard-pet-bondline .dossier-mono { font-family: var(--ds-font-numeric, var(--d3-num, serif)); font-size: 15px; font-weight: 500; color: var(--pet-t1); }
+.yard-pet-bondline .dossier-mono { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pet-t1); }
 .yard-pet-bond .yard-bond { display: flex; gap: 0; height: 5px; margin: 0; background: var(--pet-ls); overflow: hidden; }
 .yard-pet-bond .yard-bond i { flex: 1; height: 5px; box-sizing: border-box; border: 0; background: transparent; }
 .yard-pet-bond .yard-bond i.is-on { background: var(--pet-em); }
@@ -546,7 +546,7 @@ html[data-theme="day"] .yard-window {
 /* ① 방문 · 가족 (Depth 1 보더리스 섹션 — 외곽 박스·배경 제거, 1px 하단 구분선만 사용) */
 .yard-pet-box { min-width: 0; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--pet-ls); background: transparent; }
 .yard-pet-box:last-child { padding-bottom: 0; border-bottom: 0; }
-.yard-pet-boxhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 15px; line-height: 1.35; font-weight: 600; color: var(--pet-t1); }
+.yard-pet-boxhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--pet-t1); }
 .yard-pet-boxhead[data-tone="sub"] { margin-bottom: 8px; color: var(--pet-sub); }
 .yard-pet-boxhead > span:last-child { display: inline-flex; align-items: center; gap: 6px; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 11.5px; font-weight: 400; color: var(--pet-t3); text-align: right; }
 .yard-pet-boxhead > .dossier-mono:last-child { color: var(--pet-sub); }
@@ -581,7 +581,7 @@ html[data-theme="day"] .yard-window {
 
 /* ② 뒤뜰·목장 일 (보더리스 2열 목록 행) */
 .yard-pet-duties { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.yard-pet-duty-title { margin: 0 0 6px; font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--pet-t1); }
+.yard-pet-duty-title { margin: 0 0 6px; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 13.5px; line-height: 1.35; font-weight: 600; color: var(--pet-t1); }
 .yard-pet-duty-group ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; margin: 0; padding: 0; list-style: none; }
 .yard-pet-duty { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 0; border: 0; border-bottom: 1px solid var(--pet-ls); background: transparent; }
 .yard-pet-duty.is-empty { border-style: dashed; opacity: .6; }
@@ -764,14 +764,14 @@ html[data-theme="day"] .yard-window {
 /* 좌측 하단: 화덕 현황 바 (2~3열 가로 카드) */
 .kx-stove-strip {
   display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
-  border: 1px solid var(--pet-ls); background: var(--pet-g1);
+  border: 1px solid var(--pet-ls); background: transparent;
 }
 .kx-strip-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 26px; }
 .kx-stove-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kx-stove-grid[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .kx-stove-card {
   display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px;
-  border: 1px solid var(--pet-ln); background: var(--pet-deep);
+  border: 1px solid var(--pet-ln); background: transparent;
 }
 .kx-stove-card.is-empty {
   flex-direction: row; align-items: center; gap: 8px; border-style: dashed; border-color: var(--pet-ls);
@@ -796,7 +796,7 @@ html[data-theme="day"] .yard-window {
 /* 좌측 식사 효과 1줄 배너 */
 .kx-meal-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px;
-  border: 1px dashed var(--pet-ls); background: var(--pet-g1); font-size: 12px;
+  border: 1px dashed var(--pet-ls); background: transparent; font-size: 12px;
 }
 .kx-meal-bar.is-active { border-style: solid; border-color: color-mix(in srgb, var(--pet-em) 55%, transparent); background: var(--pet-em-soft); }
 .kx-meal-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
@@ -892,7 +892,7 @@ html[data-theme="day"] .yard-window {
 .kx-row {
   width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center;
   padding: 8px 12px 8px 8px; border: 1px solid var(--pet-ls); border-radius: 0;
-  background: var(--pet-g1); color: var(--pet-t1); font: inherit; text-align: left; cursor: pointer;
+  background: transparent; color: var(--pet-t1); font: inherit; text-align: left; cursor: pointer;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 .kx-row:hover { border-color: var(--pet-ln); }
@@ -901,7 +901,7 @@ html[data-theme="day"] .yard-window {
 .kx-row.is-locked .kx-row-ico .kx-px { filter: brightness(0) opacity(.45); }
 .kx-row-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .kx-row-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-.kx-row-top b { font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 13.5px; font-weight: 600; color: var(--pet-t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-row-top b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 13.5px; font-weight: 600; color: var(--pet-t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-row.is-locked .kx-row-top b { color: var(--pet-t2); }
 .kx-row-tag { padding: 2px 7px; border: 1px solid var(--pet-ls); font-size: 10.5px; color: var(--pet-t3); white-space: nowrap; }
 .kx-row-buff { padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--pet-em) 45%, transparent); font-size: 10.5px; color: var(--pet-sub); white-space: nowrap; }
@@ -915,7 +915,7 @@ html[data-theme="day"] .yard-window {
 .kx-table { display: grid; grid-template-columns: repeat(auto-fill, 84px); gap: 8px; justify-content: start; }
 .kx-tile {
   position: relative; box-sizing: border-box; width: 84px; height: 112px; padding: 0;
-  border: 1px solid var(--pet-ls); background: var(--pet-deep); color: inherit; font: inherit; cursor: pointer;
+  border: 1px solid var(--pet-ls); background: transparent; color: inherit; font: inherit; cursor: pointer;
 }
 .kx-tile:hover { border-color: var(--pet-ln); }
 .kx-tile[aria-pressed="true"] { border-color: var(--pet-em); background: var(--pet-em-soft); }
@@ -928,20 +928,20 @@ html[data-theme="day"] .yard-window {
 .kx-star { position: absolute; left: 3px; top: 3px; z-index: 1; font-size: 10px; line-height: 14px !important; letter-spacing: -1px; color: #f2c14e; }
 .kx-stars { color: #f2c14e; font-size: 11px; letter-spacing: -1px; }
 
-/* 장보기 (지역 + 기본 11종) — 섹션 제목은 을유1945 명조체, 보조 설명·메타는 페이퍼로지 */
+/* 장보기 (지역 + 기본 11종) — 모달 본문 타이틀·설명·금액은 모두 페이퍼로지 통일 */
 .kx-pantry-group { display: flex; flex-direction: column; gap: 8px; }
-.kx-subhead { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 14px; font-weight: 600; color: var(--pet-t1); }
+.kx-subhead { margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-weight: 600; color: var(--pet-t1); }
 .kx-subhead span { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 11.5px; font-weight: 400; color: var(--pet-t3); }
 .kx-pantry { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .kx-pantry-row {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center;
-  padding: 8px 10px; border: 1px solid var(--pet-ls); background: var(--pet-g1);
+  padding: 8px 10px; border: 1px solid var(--pet-ls); background: transparent;
 }
 .kx-pantry-row > .ds-btn-group { flex-wrap: nowrap; gap: 4px; }
 .kx-pantry-row .ds-btn--xs { min-width: 38px; padding-inline: 8px; }
 .kx-cardico { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: transparent; }
 .kx-pantry-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.kx-pantry-name b { font-family: var(--ds-font-display, var(--d3-disp, "Eulyoo1945", "Noto Serif KR", serif)); font-size: 13.5px; font-weight: 600; color: var(--pet-t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kx-pantry-name b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 13.5px; font-weight: 600; color: var(--pet-t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kx-pantry-name small { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 4px; font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 11.5px; color: var(--pet-t3); }
 .kx-pantry-name small .ds-currency { font-size: 11.5px; gap: 2px 6px; }
 
@@ -1127,7 +1127,7 @@ html[data-theme="day"] .yard-window {
 /* 패널 공통 (찻상 · 펼친 쪽지 · 인연 · 일지) */
 .gate-panel {
   flex:1; min-width:0; box-sizing:border-box; display:flex; flex-direction:column; gap:12px; padding:12px;
-  border:1px solid var(--pet-ln); background:var(--pet-g1); font-size:12px; line-height:16px; color:var(--pet-t2);
+  border:1px solid var(--pet-ln); background:transparent; font-size:12px; line-height:16px; color:var(--pet-t2);
 }
 .gate-bonds { flex:none; margin:16px 0 12px; }
 .gate-panel-head { display:flex; flex-direction:column; gap:4px; }
@@ -1172,7 +1172,7 @@ html[data-theme="day"] .yard-window {
 
 /* 물건 줄 (찻상 차 · 가방 물건) */
 .gate-item-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; max-height:262px; overflow-y:auto; }
-.gate-item { display:flex; align-items:center; gap:8px; height:50px; box-sizing:border-box; padding:8px; border:1px solid var(--pet-ls); background:var(--pet-deep); }
+.gate-item { display:flex; align-items:center; gap:8px; height:50px; box-sizing:border-box; padding:8px; border:1px solid var(--pet-ls); background:transparent; }
 .gate-item.is-wish, .gate-item.is-on { border-color:var(--pet-em); background:var(--pet-em-soft); }
 .gate-item-ico { flex:none; width:32px; height:32px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border:1px solid var(--pet-ls); background:var(--pet-g2); color:var(--pet-sub); }
 .gate-item-text { flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -1186,7 +1186,7 @@ html[data-theme="day"] .yard-window {
 .gate-bag { max-height:168px; overflow:auto; }
 .gate-deco {
   display:flex; flex-direction:column; align-items:stretch; gap:6px; min-width:0; padding:6px;
-  border:1px solid var(--pet-ls); border-radius:0; background:var(--pet-deep); color:var(--pet-t1); font:inherit; font-size:12px; line-height:16px; cursor:pointer;
+  border:1px solid var(--pet-ls); border-radius:0; background:transparent; color:var(--pet-t1); font:inherit; font-size:12px; line-height:16px; cursor:pointer;
 }
 .gate-deco:hover { border-color:var(--pet-ln); }
 .gate-deco[aria-pressed="true"] { border-color:var(--pet-em); background:var(--pet-em-soft); }
@@ -1206,7 +1206,7 @@ html[data-theme="day"] .yard-window {
 .gate-empty-card p { margin:0; font-size:12px; line-height:18px; color:var(--pet-t3); }
 .gate-people-list, .gate-log-list { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; }
 .gate-people-list { gap:6px; max-height:240px; overflow-y:auto; }
-.gate-person-row { display:flex; flex-direction:column; gap:4px; padding:8px; border:1px solid var(--pet-ls); background:var(--pet-deep); }
+.gate-person-row { display:flex; flex-direction:column; gap:4px; padding:8px; border:1px solid var(--pet-ls); background:transparent; }
 .gate-person-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .gate-person-top b { font-size:12px; line-height:16px; font-weight:700; color:var(--pet-t1); }
 .gate-person-stage { margin-left:auto; font-size:12px; line-height:16px; color:var(--pet-t3); }
@@ -1258,7 +1258,7 @@ html[data-theme="day"] .yard-annex {
 .annex-bar-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .annex-bar-btn {
   height: 24px; padding: 0 9px; border: 1px solid var(--pet-ls); border-radius: 0;
-  background: var(--pet-deep); color: var(--pet-t3);
+  background: transparent; color: var(--pet-t3);
   font: 600 11.5px/22px var(--field-type, inherit); cursor: pointer;
   transition: border-color 110ms ease, color 110ms ease, background-color 110ms ease;
 }
@@ -1364,7 +1364,7 @@ html[data-theme="day"] .yard-annex {
 .annex-bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
 .annex-panel {
   display: flex; flex-direction: column; gap: 10px; padding: 14px;
-  border: 1px solid var(--pet-ls); background: var(--pet-g1);
+  border: 1px solid var(--pet-ls); background: transparent;
 }
 .annex-drawer { border-color: var(--pet-ln); }
 .annex-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -1376,7 +1376,7 @@ html[data-theme="day"] .yard-annex {
 .annex-stage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .annex-stage-box {
   display: flex; flex-direction: column; gap: 3px; padding: 8px 9px;
-  border: 1px solid var(--pet-ls); background: var(--pet-deep); opacity: .58;
+  border: 1px solid var(--pet-ls); background: transparent; opacity: .58;
 }
 .annex-stage-box.is-reached { border-color: var(--annex-rose-border); background: var(--annex-rose-soft); opacity: 1; }
 .annex-stage-box b { font-size: 11.5px; color: var(--pet-t3); }
@@ -1387,7 +1387,7 @@ html[data-theme="day"] .yard-annex {
 /* 기념일 & 서약 준비 */
 .annex-vow-box {
   display: flex; flex-direction: column; gap: 6px; padding: 9px 10px;
-  border: 1px solid var(--pet-ls); background: var(--pet-deep);
+  border: 1px solid var(--pet-ls); background: transparent;
 }
 .annex-vow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; }
 .annex-vow-head b { color: var(--pet-em-hi); }
@@ -1413,7 +1413,7 @@ html[data-theme="day"] .yard-annex {
 .annex-drawer-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
 .annex-drawer-tab {
   height: 24px; padding: 0 8px; border: 1px solid var(--pet-ls); border-radius: 0;
-  background: var(--pet-deep); color: var(--pet-t3);
+  background: transparent; color: var(--pet-t3);
   font: 600 11px/22px var(--field-type, inherit); cursor: pointer;
 }
 .annex-drawer-tab:hover { border-color: var(--pet-ln); color: var(--pet-t1); }
@@ -1423,7 +1423,7 @@ html[data-theme="day"] .yard-annex {
 .annex-drawer-item {
   display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center;
   padding: 8px 9px; border: 1px solid var(--pet-ls); border-radius: 0;
-  background: var(--pet-deep); color: var(--pet-t1); font: inherit; text-align: left; cursor: pointer;
+  background: transparent; color: var(--pet-t1); font: inherit; text-align: left; cursor: pointer;
   transition: border-color 110ms ease, background-color 110ms ease;
 }
 .annex-drawer-item:hover:not(:disabled) { border-color: var(--pet-ln); }
@@ -1439,7 +1439,7 @@ html[data-theme="day"] .yard-annex {
 }
 .annex-drawer-item.is-equipped .annex-drawer-state { border-color: var(--pet-em); color: var(--pet-em-hi); font-weight: 700; }
 .annex-drawer-locked {
-  padding: 22px 14px; border: 1px dashed var(--pet-ls); background: var(--pet-deep);
+  padding: 22px 14px; border: 1px dashed var(--pet-ls); background: transparent;
   text-align: center; font-size: 12px; color: var(--pet-t3);
 }
 .annex-drawer-foot {
@@ -1458,25 +1458,25 @@ html[data-theme="day"] .yard-annex {
 .gate-item-ico:has(.gate-dish-box) { width:40px; height:40px; }
 .gate-panel-badges { display:inline-flex; flex-wrap:wrap; align-items:center; gap:4px; }
 .gate-smells { display:flex; flex-wrap:wrap; gap:4px; }
-.gate-smell-tag { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border:1px solid var(--pet-ls); background:var(--pet-deep); font-size:11px; line-height:16px; color:var(--pet-t3); white-space:nowrap; }
+.gate-smell-tag { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border:1px solid var(--pet-ls); background:transparent; font-size:11px; line-height:16px; color:var(--pet-t3); white-space:nowrap; }
 .gate-smell-tag.is-on { border-color:var(--pet-em); background:var(--pet-em-soft); color:var(--pet-t1); font-weight:700; }
 .gate-smell-tag i { font-style:normal; letter-spacing:-1px; color:var(--pet-em-hi); }
 .gate-gtabs { display:flex; flex-wrap:wrap; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--pet-ls); }
-.gate-gtab { display:flex; flex-direction:column; gap:1px; padding:5px 9px; border:1px solid var(--pet-ls); border-radius:0; background:var(--pet-deep); color:var(--pet-t2); font:inherit; text-align:left; cursor:pointer; }
+.gate-gtab { display:flex; flex-direction:column; gap:1px; padding:5px 9px; border:1px solid var(--pet-ls); border-radius:0; background:transparent; color:var(--pet-t2); font:inherit; text-align:left; cursor:pointer; }
 .gate-gtab:hover { border-color:var(--pet-ln); color:var(--pet-t1); }
 .gate-gtab.is-on { border-color:var(--pet-em); background:var(--pet-em-soft); color:var(--pet-t1); }
 .gate-gtab b { font-size:12px; line-height:16px; font-weight:700; }
 .gate-gtab small { font-size:10.5px; line-height:14px; color:var(--pet-t3); }
-.gate-say { margin:0; padding:8px 10px; border:1px solid var(--pet-ls); border-left:3px solid var(--pet-em); background:var(--pet-deep); font-size:12px; line-height:18px; color:var(--pet-t1); word-break:keep-all; }
+.gate-say { margin:0; padding:8px 10px; border:1px solid var(--pet-ls); border-left:3px solid var(--pet-em); background:transparent; font-size:12px; line-height:18px; color:var(--pet-t1); word-break:keep-all; }
 .gate-steps { display:flex; flex-direction:column; gap:8px; }
-.gate-step { display:flex; flex-direction:column; gap:6px; padding:9px 10px; border:1px solid var(--pet-ls); background:var(--pet-deep); }
-.gate-step.is-done { border-color:color-mix(in srgb, var(--pet-ok) 45%, transparent); background:color-mix(in srgb, var(--pet-ok) 8%, var(--pet-deep)); }
+.gate-step { display:flex; flex-direction:column; gap:6px; padding:9px 10px; border:1px solid var(--pet-ls); background:transparent; }
+.gate-step.is-done { border-color:color-mix(in srgb, var(--pet-ok) 45%, transparent); background:color-mix(in srgb, var(--pet-ok) 8%, transparent); }
 .gate-step-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .gate-step-head > b { font-size:12px; line-height:16px; color:var(--pet-t1); }
 .gate-step-line { margin:0; font-size:12px; line-height:18px; color:var(--pet-t2); word-break:keep-all; }
 .gate-step-line b { color:var(--pet-t1); }
 .gate-book-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:4px; }
-.gate-book-cell { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:40px; padding:3px 4px; border:1px solid var(--pet-ls); background:var(--pet-deep); text-align:center; }
+.gate-book-cell { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; min-height:40px; padding:3px 4px; border:1px solid var(--pet-ls); background:transparent; text-align:center; }
 .gate-book-cell b { font-size:11.5px; line-height:15px; font-weight:700; color:var(--pet-t1); white-space:nowrap; }
 .gate-book-cell small { font-size:10px; line-height:13px; color:var(--pet-t3); white-space:nowrap; }
 .gate-book-cell.is-met { border-color:var(--pet-em); background:var(--pet-em-soft); }
@@ -1491,7 +1491,7 @@ html[data-theme="day"] .yard-annex {
   color: var(--pet-t2); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer;
 }
 .yard-pet-cozy-pill:hover { color: var(--pet-t1); }
-.yard-pet-cozy-pill b { font-family: var(--ds-font-numeric, var(--d3-num, serif)); font-size: 14.5px; font-weight: 500; color: var(--pet-t1); }
+.yard-pet-cozy-pill b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pet-t1); }
 .yard-pet-cozy-pill i { font-style: normal; font-weight: 600; color: var(--pet-em-hi); }
 
 .cat-nest-theme { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
@@ -1548,8 +1548,8 @@ html[data-theme="day"] .yard-annex {
 .yard-pet-decor { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .yard-pet-cozy-box { padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--pet-ls); background: transparent; display: flex; flex-direction: column; gap: 6px; }
 .yard-pet-cozy-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--pet-t2); }
-.yard-pet-cozy-head b { font-family: var(--ds-font-display, var(--d3-disp, serif)); font-size: 14px; font-weight: 600; color: var(--pet-t1); }
-.yard-pet-cozy-head .dossier-mono { font-family: var(--ds-font-numeric, var(--d3-num, serif)); font-size: 15px; color: var(--pet-em-hi); font-weight: 500; }
+.yard-pet-cozy-head b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-weight: 600; color: var(--pet-t1); }
+.yard-pet-cozy-head .dossier-mono { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 14px; font-variant-numeric: tabular-nums; color: var(--pet-em-hi); font-weight: 600; }
 .yard-pet-cozy-pips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; height: 5px; background: var(--pet-ls); overflow: hidden; }
 .yard-pet-cozy-pips i { height: 5px; border: 0; background: transparent; }
 .yard-pet-cozy-pips i.is-on { background: var(--pet-em); }
@@ -1558,7 +1558,7 @@ html[data-theme="day"] .yard-annex {
 .yard-pet-decor-slot { display: flex; flex-direction: column; gap: 6px; }
 .yard-pet-decor-slothead {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0;
-  font-family: var(--ds-font-display, var(--d3-disp, serif)); font-size: 13.5px; font-weight: 600; color: var(--pet-t1);
+  font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 13.5px; font-weight: 600; color: var(--pet-t1);
 }
 .yard-pet-decor-slothead em { font-family: var(--ds-font-ui, var(--d3-ui, sans-serif)); font-style: normal; font-size: 11px; font-weight: 400; color: var(--pet-t3); margin-left: 4px; }
 .yard-pet-decor-slothead > span:last-child { font-family: var(--ds-font-ui, var(--d3-ui, sans-serif)); font-size: 11.5px; font-weight: 400; color: var(--pet-t3); }
@@ -1627,11 +1627,11 @@ html[data-theme="day"] .yard-annex {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
   padding: 8px 10px;
   border: 1px solid var(--pet-ls, var(--border-hair));
-  background: var(--pet-g1, var(--bg-panel));
+  background: transparent;
 }
 .yard-upg-row.is-owned {
   border-color: var(--ds-p-success-dark, rgb(140 192 138));
-  background: var(--pet-g0, var(--bg-panel));
+  background: transparent;
 }
 .yard-upg-info { min-width: 0; flex: 1 1 200px; }
 .yard-upg-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; color: var(--pet-t1, var(--ink-primary)); }
@@ -1641,7 +1641,7 @@ html[data-theme="day"] .yard-annex {
 .yard-upg-pantry {
   margin-bottom: 10px; padding: 9px 10px;
   border: 1px solid var(--pet-ln, var(--border-strong));
-  background: var(--pet-g1, var(--bg-panel));
+  background: transparent;
   display: flex; flex-direction: column; gap: 6px;
 }
 .yard-upg-pantry-head {

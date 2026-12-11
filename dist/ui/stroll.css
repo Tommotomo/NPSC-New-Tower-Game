@@ -138,7 +138,7 @@
 
 /* ── 리뉴얼(d3) 결: 테마 바탕색 팝업 위 양피지 면(고른 기척만) ── */
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll { font-family:var(--d3-ui); color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-hd { font-family:var(--d3-disp) !important; font-weight:600; font-size:14px; color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-hd { font-family:var(--d3-ui) !important; font-weight:600; font-size:14px; color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-count { font-family:var(--d3-ui); font-size:12px; color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-jump-news { color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-event-teaser { border-color:rgba(var(--d3-em-rgb),.55); background:rgba(var(--d3-em-rgb),.10); }
@@ -192,7 +192,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-emp
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-empty p { color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.stroll-empty-line, .stroll-hint, .stroll-zones) { color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zones { border-top-color:var(--d3-ls); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zone-card { border-color:var(--d3-ln); background:var(--d3-deep); color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zone-card { border-color:var(--d3-ln); background:transparent; color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-zone-card:enabled:hover { border-color:var(--d3-em); color:var(--d3-em); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .stroll-others button { border-color:var(--d3-ln); color:var(--d3-t1); }
 

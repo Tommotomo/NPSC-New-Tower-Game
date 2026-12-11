@@ -120,15 +120,15 @@ GDS의 **Primitive → Semantic → Component** 3계층을 따른다.
 |---|---|---|---|---|---|---|
 | **Display** (`--ds-text-display`) | `--ds-font-display` | `32px` (장소 포스터 확장 `56px`) | `600` | `1.2` | `-0.02em` | 페이지 히어로, 장소명 포스터 |
 | **Page Title** (`--ds-text-page`) | `--ds-font-display` | `24px` | `600` | `1.3` | `-0.015em` | 가이드 대제목, 전체 화면 헤더 |
-| **Panel Title** (`--ds-text-panel`) | `--ds-font-display` | `18px` | `600` | `1.35` | `0` | 모달·드로어·수첩 상단 제목 |
-| **Section Title** (`--ds-text-section`) | `--ds-font-display` | `15px` | `600` | `1.35` | `0` | 패널 내부 구획 제목, 소제목 (**을유1945 600 고정, faux-bold 700 금지**) |
-| **Card / Item Title** (`--ds-text-card`) | `--ds-font-display` | `13.5px` | `600` | `1.35` | `0` | 카드 제목, 아이템·요리·의뢰·단계명 (**모든 제목은 을유1945 600**) |
+| **Panel Title** (`--ds-text-panel`) | `--ds-font-display` | `18px` | `600` | `1.35` | `0` | **모달·드로어 최상단 헤더 제목 전용** (키커·부가설명은 `--ds-font-ui`) |
+| **Section Title** (`--ds-text-section`) | `--ds-font-ui` | `14.5~15px` | `600` | `1.35` | `0` | **모든 모달 컨텐츠 본문의 섹션·구획 소제목 (페이퍼로지 통일)** |
+| **Card / Item Title** (`--ds-text-card`) | `--ds-font-ui` | `13.5px` | `600` | `1.35` | `0` | **모든 모달 본문 카드 제목, 품목·동물·시설·요리·의뢰명 (페이퍼로지 통일)** |
 | **Body** (`--ds-text-body`) | `--ds-font-ui` | `13px` (서사 본문은 `--scene-font-size`, 기본 `15px`) | `400` | `1.6` | `0` | 설명 텍스트, 다이얼로그 본문 (**모든 설명·본문은 페이퍼로지**) |
 | **UI Label** (`--ds-text-label`) | `--ds-font-ui` | `12px` | `600` | `1.35` | `0.01em` | 버튼, 탭, 칩, 폼 라벨 |
 | **Meta** (`--ds-text-meta`) | `--ds-font-ui` | `11px` | `500` | `1.4` | `0.02em` | 보조 설명, 날짜·시간, 배지, 카운터 |
-| **Numeric** (`--ds-text-numeric-*`) | UI 수치 `--ds-font-ui` / 대형 장식 `--ds-font-numeric` | `12px` / `16px` / `24px` | `600` (세리프 `500`) | `1.1` | `0` | **모든 변동 수치(재화, HP/MP, 스탯, 카운트, 타이머)에 `font-variant-numeric: tabular-nums` 강제** |
+| **Numeric** (`--ds-text-numeric-*`) | **모달·금액·UI 수치 `--ds-font-ui`** / 메인·수첩 대형 장식 `--ds-font-numeric` | `12px` / `16px` / `24px` | `600` (대형 세리프 `500`) | `1.1` | `0` | **모든 모달 내 금액(`금/은/동`), 수량, HP/MP, 스탯, 카운트는 페이퍼로지 + `tabular-nums` 통일** |
 
-> **제목/설명 서체 분리 원칙 (엄격 준수)**: 화면의 **모든 제목**(창 제목, 섹션 제목, 카드 제목, 품목·단계 이름)은 **`--ds-font-display` (을유1945, `font-weight: 600` 고정 — `700` 가짜 굵기 금지)**를 사용하고, **모든 설명·본문·메타·컨트롤**은 **`--ds-font-ui` (페이퍼로지)**를 사용한다. 제목 `<h4 class="kx-subhead">` 안에 설명 `<span>`이 같이 들어갈 때는 반드시 설명 요소에 `font-family: var(--ds-font-ui); font-weight: 400;`을 명시한다.
+> **모달 상단 헤더 vs 컨텐츠 본문 서체 원칙 (엄격 준수)**: **을유1945 명조(`--ds-font-display`, `600`) + 부가설명 페이퍼로지(`--ds-font-ui`)** 조합은 **모달 최상단 헤더(`.ds-modal__title`, `.window-titlebar h2`, `#map-dialog .drawer-top h2`, `.popup-head > h2` 등)**와 메인/등반자 수첩 대형 디스플레이 제목에만 적용한다. **모든 모달의 컨텐츠 본문**(섹션 제목, 카드·항목·동물·시설 타이틀, 부가설명, 금액 표기)은 예외 없이 **100% 페이퍼로지(`--ds-font-ui`)**로 통일한다.
 
 ---
 
@@ -168,6 +168,7 @@ D-3 리뉴얼의 시각 언어는 **정교한 직각(`0px`) 크롬**이다. 둥�
 |---|---|---|---|
 | **Depth 0 · Shell** | 모달 창(`.play-window`, `#map-dialog`), 전체 화면 수첩(`.climber-book`) | 외곽 `1px solid --ds-border-strong` + 상단 `2px` 포인트 바 | 본문 `0 24px 24px` (최상단 L2 탭 바는 `margin-inline: -24px` 풀폭) |
 | **Depth 1 · Section / TabPanel** | 서브탭 패널(`.yard-pet-subpanel`), 섹션 그룹(`.settings-card`, `.yard-block`) | **4면 외곽 보더 금지** — 상·하 `1px solid --ds-border-subtle` 구분선과 여백(`16px~24px`)으로만 구획 | 좌우 `0`, 상단 `12px~16px` |
+| **Depth 2 · Card / Row / Tile** | 개별 카드·목록 행·선택 타일(`.ds-card`, `.ranch-row`, `.yard-upg-row`, `.kit-shop-tile`, `.guild-card`) | **단일 `1px` 보더 + `background: transparent` 고정 (어두운 검정 `--d3-deep` 채우기 금지)**. 선택 시에만 `--ds-accent-soft` + 포인트 보더. 행 우측 주 액션 버튼(들이기·짓기·제작·올리기 등)은 `ds-btn--primary ds-btn--sm` 포인트 컬러로 통일 | 행 최소 `8px 10px`, 카드 최소 `12px 16px` |
 | **Depth 2 · Card / Row** | 개별 아이템·의뢰·단계 카드(`.ds-card`, `.kx-pantry-row`, `.affinity-roadmap-row`, `.guild-card`) | **단일 `1px solid --ds-border-default` 보더 허용** (선택 시 `--ds-border-accent`) | 컴팩트 행 최소 **`8px 12px`**, 일반 카드 최소 **`12px 16px`** (**`padding: 0` 보더 박스 절대 금지**) |
 | **Depth 3 · Atomic Control** | 카드 내부 아이콘 썸네일, 버튼(`.ds-btn`), 배지(`.ds-badge`), 입력창(`.ds-input`) | 버튼·입력·배지만 자체 `1px` 보더 허용. **장식용 아이콘 래퍼(`.kx-cardico` 등)에 별도 4면 보더·배경 박스 중복 금지** | 컴포넌트 고정 규격 준수 |
 
@@ -332,7 +333,7 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 
 | 게임 도메인 정보 | 공식 표준 컴포넌트 | 구체적 렌더링 규칙 | 금지 표현 (Don't) |
 |---|---|---|---|
-| **1. 보유 재화 (금·은·동)** | **`.ds-currency`** (`renderMoney` / `formatCompactMoney` 전역 통일) | **색상 구분 없는 중립 텍스트 + 세리프 `tabular-nums` 수치 전용** (`금 0 · 은 18 · 동 50` / `은 2 · 동 50` / `동 4`). 단위 라벨은 `--ds-ink-muted`(보조색), 숫자는 `--ds-font-numeric` + `--ds-ink-primary`(기본 잉크)로 통일(보석 `0`은 숨김). 할인 시 원가 `<del>` + `ds-badge--status[data-tone="success"]` | ❌ **코인 `<img>` 스프라이트 혼용 금지**, ❌ 단위별 금/은/동 색상 구분 금지, ❌ `120닢`/`동화 4닢` 원시 문자열, ❌ 캡슐/배지로 감싸기 |
+| **1. 보유 재화 (금·은·동)** | **`.ds-currency`** (`renderMoney` / `formatCompactMoney` 전역 통일) | **색상 구분 없는 중립 페이퍼로지 텍스트 + `tabular-nums` 수치 전용** (`금 0 · 은 18 · 동 50` / `은 2 · 동 50` / `동 4`). 단위 라벨은 `--ds-ink-muted`(보조색), 숫자는 `--ds-font-ui`(`600`, `tabular-nums`) + `--ds-ink-primary`(기본 잉크)로 통일(보석 `0`은 숨김). 할인 시 원가 `<del>` + `ds-badge--status[data-tone="success"]` | ❌ **코인 `<img>` 스프라이트 혼용 금지**, ❌ 단위별 금/은/동 색상 구분 금지, ❌ 모달 내 세리프 숫자 혼용 금지, ❌ `120닢`/`동화 4닢` 원시 문자열, ❌ 캡슐/배지로 감싸기 |
 | **2. HP / MP / 스태미나** | **`.ds-metric`** (프로그레스 바 + 수치) | 1줄 헤더(라벨 + `현재/최대` `tabular-nums`) + 고정 높이 `6px` 트랙(`--ds-vital-{hp,mp,stamina}`). 위험 임계치(`≤25%`)는 `--ds-status-danger` 전환 | ❌ 바 없이 캡슐 숫자만 나열, ❌ 임의 색상 하드코딩 |
 | **3. 기본 능력치 (근력·민첩·지능·체력·지혜·행운)** | **`.ds-kv`** 그리드 (`2열` 또는 `3열`) | 라벨(`--ds-ink-muted`, 12px 한글 고정) + 수치(`--ds-ink-primary`, 15px `600` `tabular-nums`). 투자 가능 시 우측 `ds-btn--icon ds-btn--xs` `+` 결합 | ❌ 각 스탯을 알약/칩으로 감싸기, ❌ D-3에서 `STR/DEX` 영문 약어 노출 |
 | **4. 아이템·스킬 등급 (레어리티)** | **`.ds-badge--rarity`** | `data-rarity="common|uncommon|rare|epic|legendary"` 5단계 고정 시맨틱 토큰. 강화 수치(`+3`)는 인접 `.ds-badge--count` 또는 `tabular-nums` 접미 | ❌ `★★` 유니코드 별표 텍스트, ❌ 임의 색 캡슐 |

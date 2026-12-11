@@ -99,7 +99,7 @@
     overflow: hidden;
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
-    background: var(--ds-bg-deep);
+    background: transparent;
     color: var(--ds-ink-secondary);
     font-weight: var(--ds-weight-bold);
     font-size: var(--ds-text-label);
@@ -383,7 +383,7 @@
     height: var(--ds-tab-h-segmented);
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
-    background: var(--ds-bg-deep);
+    background: transparent;
   }
 
   .ds-tabs--segmented > .ds-tab,
@@ -867,7 +867,7 @@
     padding: 0 var(--ds-space-3);
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
-    background: var(--ds-bg-deep);
+    background: transparent;
     color: var(--ds-ink-secondary);
     font-family: var(--ds-font-ui);
     font-size: var(--ds-text-label);
@@ -953,7 +953,7 @@
     gap: var(--ds-space-2);
     padding: var(--ds-space-2) var(--ds-space-3);
     border: 1px solid var(--ds-border-subtle);
-    background: var(--ds-bg-deep);
+    background: transparent;
     min-width: 0;
   }
 
@@ -1044,7 +1044,7 @@
   .ds-metric.is-low { --ds-metric-color: var(--ds-status-danger); }
   .ds-metric.is-low .ds-metric__value { color: var(--ds-status-danger); }
 
-  /* Currency display (.ds-currency / .tower-money) — neutral muted unit label + serif primary numeric, NO coin images or per-unit colors */
+  /* Currency display (.ds-currency / .tower-money) — monochrome neutral muted unit label + Paperlogy tabular-nums bold number */
   .ds-currency,
   .tower-money {
     display: inline-flex;
@@ -1069,9 +1069,9 @@
   .ds-currency__unit > b,
   .money-part > b {
     color: var(--ds-ink-primary);
-    font-family: var(--ds-font-numeric);
-    font-size: 1.15em;
-    font-weight: var(--ds-weight-medium);
+    font-family: var(--ds-font-ui);
+    font-size: 1em;
+    font-weight: var(--ds-weight-semibold);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1464,7 +1464,7 @@
     padding: var(--ds-space-3);
     border: 1px solid var(--ds-border-default);
     border-radius: var(--ds-control-radius);
-    background: var(--ds-bg-deep);
+    background: transparent;
     transition:
       border-color var(--ds-motion-fast) var(--ds-ease-standard),
       background-color var(--ds-motion-fast) var(--ds-ease-standard);
@@ -1861,7 +1861,7 @@
     padding: var(--ds-space-4);
     border: 1px solid var(--ds-border-subtle);
     border-radius: var(--ds-control-radius);
-    background: var(--ds-bg-surface);
+    background: transparent;
     color: var(--ds-ink-primary);
     min-width: 0;
     transition:
@@ -1902,7 +1902,7 @@
   .ds-card__title {
     margin: 0;
     color: var(--ds-ink-primary);
-    font-family: var(--ds-font-display);
+    font-family: var(--ds-font-ui);
     font-size: var(--ds-text-panel);
     font-weight: var(--ds-weight-semibold);
     line-height: var(--ds-leading-title);
@@ -1958,7 +1958,7 @@
 
   .ds-list-row__title {
     color: var(--ds-ink-primary);
-    font-family: var(--ds-font-display);
+    font-family: var(--ds-font-ui);
     font-size: var(--ds-text-body);
     font-weight: var(--ds-weight-semibold);
     line-height: 1.35;
@@ -2081,14 +2081,14 @@
     gap: var(--ds-space-2);
     padding: var(--ds-space-8) var(--ds-space-4);
     border: 1px dashed var(--ds-border-default);
-    background: var(--ds-bg-deep);
+    background: transparent;
     color: var(--ds-ink-muted);
   }
 
   .ds-empty__title {
     margin: var(--ds-space-1) 0 0;
     color: var(--ds-ink-secondary);
-    font-family: var(--ds-font-display);
+    font-family: var(--ds-font-ui);
     font-size: var(--ds-text-section);
     font-weight: var(--ds-weight-semibold);
   }

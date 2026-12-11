@@ -404,13 +404,13 @@ function renderFoundationSection() {
   const typeSpecs = [
     ['Display', '--ds-font-display', '32px / 600 / 1.2', '종문성 · 탑 바깥의 도시', 'font-family:var(--ds-font-display);font-size:var(--ds-text-display);font-weight:600;line-height:1.2;'],
     ['Page Title', '--ds-font-display', '24px / 600 / 1.3', '등반자 수첩과 여정 기록', 'font-family:var(--ds-font-display);font-size:var(--ds-text-page);font-weight:600;line-height:1.3;'],
-    ['Panel Title', '--ds-font-display', '18px / 600 / 1.35', '현장 수첩 · 준비실 상점', 'font-family:var(--ds-font-display);font-size:var(--ds-text-panel);font-weight:600;line-height:1.35;'],
-    ['Section Title', '--ds-font-display', '15px / 600 / 1.35', '진행 중인 의뢰 및 길드 공지', 'font-family:var(--ds-font-display);font-size:15px;font-weight:600;line-height:1.35;'],
-    ['Card / Item Title', '--ds-font-display', '13.5px / 600 / 1.35', '바다 생선 · 호위 검사의 회중시계', 'font-family:var(--ds-font-display);font-size:13.5px;font-weight:600;line-height:1.35;'],
+    ['Panel Title (모달 상단 헤더 전용)', '--ds-font-display', '18px / 600 / 1.35', '뒤뜰 · 현장 수첩 · 길드 창구', 'font-family:var(--ds-font-display);font-size:var(--ds-text-panel);font-weight:600;line-height:1.35;'],
+    ['Section Title (모달 본문)', '--ds-font-ui', '15px / 600 / 1.35', '숙성 · 압착 · 직조대 · 목장 편의 증축', 'font-family:var(--ds-font-ui);font-size:15px;font-weight:600;line-height:1.35;'],
+    ['Card / Item Title (모달 본문)', '--ds-font-ui', '13.5px / 600 / 1.35', '쿠앤크 · 용알 호박 공예품 · 자동 여물통 설비', 'font-family:var(--ds-font-ui);font-size:13.5px;font-weight:600;line-height:1.35;'],
     ['Body', '--ds-font-ui', '13px / 400 / 1.6', '오래된 종루 너머로 붉은 노을이 깔리며 탑문이 천천히 열린다.', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-body);font-weight:400;line-height:1.6;'],
     ['UI Label', '--ds-font-ui', '12px / 600 / 1.35', '가방 열기 · 동행 수락 · 전체 보기', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-label);font-weight:600;line-height:1.35;'],
     ['Meta', '--ds-font-ui', '11px / 500 / 1.4', '14일차 (수) · 저녁 · 안개 · 미확인 3건', 'font-family:var(--ds-font-ui);font-size:var(--ds-text-meta);font-weight:500;line-height:1.4;color:var(--ds-ink-muted);'],
-    ['Numeric (Tabular)', '--ds-font-numeric / ui', '24px · 13px / tabular-nums', '14F · 01,250 · HP 72/100', 'font-family:var(--ds-font-numeric);font-size:24px;font-variant-numeric:tabular-nums;line-height:1.1;'],
+    ['Numeric / Currency (모달·UI)', '--ds-font-ui (tabular-nums)', '13px / 600 / tabular-nums', '금 0 · 은 14 · 동 40 · 개당 동 90 · HP 72/100', 'font-family:var(--ds-font-ui);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;'],
   ].map(([role, family, spec, sample, style]) =>
     `<tr><td><strong>${h(role)}</strong><br><code class="guide-code-inline">${h(family)}</code></td><td class="ds-num">${h(spec)}</td><td><span style="${style}">${h(sample)}</span></td></tr>`
   ).join('');
@@ -478,7 +478,7 @@ function renderFoundationSection() {
         <tbody>
           <tr><td><strong>Depth 0 · Shell</strong></td><td>모달 창(<code class="guide-code-inline">.play-window</code>, <code class="guide-code-inline">#map-dialog</code>), 등반자 수첩</td><td>외곽 1px + 상단 2px 포인트 바</td><td>본문 <code class="guide-code-inline">0 24px 24px</code> (최상단 L2 탭 <code class="guide-code-inline">-24px</code> 풀폭)</td></tr>
           <tr><td><strong>Depth 1 · Section</strong></td><td>서브탭 패널(<code class="guide-code-inline">.yard-pet-subpanel</code>), 섹션 묶음</td><td><strong>4면 외곽 보더 금지</strong> (1px 구분선과 여백만 사용)</td><td>좌우 <code class="guide-code-inline">0</code>, 상단 <code class="guide-code-inline">12~16px</code></td></tr>
-          <tr><td><strong>Depth 2 · Card / Row</strong></td><td>개별 카드·목록 행(<code class="guide-code-inline">.ds-card</code>, <code class="guide-code-inline">.kx-pantry-row</code>, <code class="guide-code-inline">.affinity-roadmap-row</code>)</td><td>단일 1px 보더 허용 (선택 시 포인트 보더)</td><td>행 최소 <strong>8px 12px</strong>, 카드 최소 <strong>12px 16px</strong> (<code class="guide-code-inline">0px</code> 금지)</td></tr>
+          <tr><td><strong>Depth 2 · Card / Row</strong></td><td>개별 카드·목록 행(<code class="guide-code-inline">.ds-card</code>, <code class="guide-code-inline">.ranch-row</code>, <code class="guide-code-inline">.yard-upg-row</code>)</td><td>단일 1px 보더 + <strong>투명 배경(어두운 검정 채우기 금지)</strong> · 우측 주 액션 버튼은 포인트 컬러 통일</td><td>행 최소 <strong>8px 10px</strong>, 카드 최소 <strong>12px 16px</strong> (<code class="guide-code-inline">0px</code> 금지)</td></tr>
           <tr><td><strong>Depth 3 · Atomic</strong></td><td>카드 내부 버튼·배지·입력창·아이콘</td><td>컨트롤만 1px 보더 (장식 아이콘 박스 중복 보더 금지)</td><td>각 프리미티브 고정 높이·패딩 준수</td></tr>
         </tbody>
       </table>
@@ -1006,7 +1006,7 @@ function renderDataMatrixSection() {
   `;
 
   const domainRows = [
-    ['1. 보유 재화 (금/은/동)', '<code class="guide-code-inline">.ds-currency</code>', dsCurrency({gold: 1, silver: 24, copper: 50, originalText: '금 1 · 은 30', discountLabel: '−10%'}), '색상 구분 없는 중립 텍스트(보조색 단위 + 세리프 숫자), 코인 이미지·단위별 색상·캡슐·N닢 금지'],
+    ['1. 보유 재화 (금/은/동)', '<code class="guide-code-inline">.ds-currency</code>', dsCurrency({gold: 1, silver: 24, copper: 50, originalText: '금 1 · 은 30', discountLabel: '−10%'}), '색상 구분 없는 중립 페이퍼로지 텍스트(보조색 단위 + 페이퍼로지 tabular-nums 숫자), 코인 이미지·단위별 색상·세리프 숫자·캡슐·N닢 금지'],
     ['2. HP / MP / 스태미나', '<code class="guide-code-inline">.ds-metric</code>', dsMetric({label: 'HP', value: 72, max: 100, tone: 'hp'}), '6px 바 + 수치, ≤25% 자동 danger 전환'],
     ['3. 기본 능력치 (6스탯)', '<code class="guide-code-inline">.ds-kv--grid-3</code>', dsKv({layout: 'grid-3', items: [{label: '근력', value: 14}, {label: '민첩', value: 18}, {label: '지혜', value: 16}]}), '보조색 한글 라벨 + 강조색 tabular-nums, 캡슐 금지'],
     ['4. 아이템·스킬 등급', '<code class="guide-code-inline">.ds-badge--rarity</code>', `${dsBadge({variant: 'rarity', rarity: 'rare'})} ${dsBadge({variant: 'rarity', rarity: 'legendary'})}`, '5단계 고정 시맨틱 색, ★ 평문 금지'],
@@ -1388,23 +1388,23 @@ function renderDoDontSection() {
       dontNote: '입력창(34px)·칩(24px)·OS 기본 셀렉트(28px)·버튼(32px)의 높이가 제각각이면 툴바 기준선이 들쭉날쭉해지고 조작감이 깨집니다.',
     },
     {
-      title: '6. 타이포 분리: 모든 제목은 을유1945(600) · 설명은 페이퍼로지',
-      doHTML: `<div class="guide-stack" style="gap:4px"><strong style="font-family:var(--ds-font-display);font-size:15px;font-weight:600;color:var(--ds-ink-primary)">돛나루 전용 지역 식재</strong><span style="font-family:var(--ds-font-ui);font-size:12px;color:var(--ds-ink-muted)">여기서만 판다 · 바다 생선(동 4)</span></div>`,
-      doNote: '창·섹션·카드·아이템 제목은 을유1945(weight 600, faux-bold 700 금지)로, 설명·메타·컨트롤은 페이퍼로지(400~600)로 엄격 분리합니다.',
-      dontHTML: `<div class="guide-stack" style="gap:4px"><strong style="font-family:var(--ds-font-ui);font-size:15px;font-weight:700;color:var(--ds-ink-primary)">돛나루 전용 지역 식재</strong><span style="font-family:var(--ds-font-display);font-size:12px;color:var(--ds-ink-muted)">여기서만 판다 · 4닢</span></div>`,
-      dontNote: '제목에 고딕(페이퍼로지)을 쓰거나 반대로 설명 문구에 세리프가 상속되면 시각적 위계와 판독성이 흐려집니다.',
+      title: '6. 타이포 분리: 모달 상단 헤더만 을유1945(600) · 모달 본문 타이틀·설명·금액은 모두 페이퍼로지',
+      doHTML: `<div class="guide-stack" style="gap:8px"><div style="padding-bottom:6px;border-bottom:1px solid var(--ds-border-subtle)"><span style="display:block;font-size:11px;color:var(--ds-ink-muted)">고양이와 텃밭</span><strong style="font-family:var(--ds-font-display);font-size:18px;font-weight:600;color:var(--ds-ink-primary)">뒤뜰</strong></div><div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px"><strong style="font-family:var(--ds-font-ui);font-size:14.5px;font-weight:600;color:var(--ds-ink-primary)">숙성 · 압착 · 직조대</strong><span style="font-family:var(--ds-font-ui);font-size:12px;color:var(--ds-ink-muted)">개당 ${dsCurrency({copper: 90})}</span></div></div>`,
+      doNote: '명조(을유1945 600) + 부가설명 페이퍼로지 조합은 모달 최상단 헤더에만 적용하고, 모달 본문의 모든 섹션·카드·항목 타이틀과 설명, 금액 표기는 100% 페이퍼로지(tabular-nums)로 통일합니다.',
+      dontHTML: `<div class="guide-stack" style="gap:4px"><strong style="font-family:var(--ds-font-display);font-size:15px;font-weight:600;color:var(--ds-ink-primary)">숙성 · 압착 · 직조대</strong><span style="font-family:var(--ds-font-ui);font-size:12px;color:var(--ds-ink-muted)">개당 동 <b style="font-family:var(--ds-font-numeric);font-size:14px;color:var(--ds-ink-primary)">90</b> (본문에 명조·세리프 숫자 혼재)</span></div>`,
+      dontNote: '모달 본문 소제목과 금액 숫자에 명조/세리프를 섞어 쓰면 헤더와 본문의 시각 위계가 무너지고 표 읽기 밀도가 흐려집니다.',
     },
     {
-      title: '7. 박스 & 보더 중첩: 최대 2단 보더 · 최소 패딩 8×12px',
-      doHTML: `<div style="padding:10px 14px;border:1px solid var(--ds-border-default);display:flex;align-items:center;justify-content:space-between;gap:12px"><div><strong style="font-family:var(--ds-font-display);font-size:13.5px;font-weight:600;display:block">신뢰 30 · +30점+</strong><small style="font-size:12px;color:var(--ds-ink-secondary)">전투 협공 +2 · 상점 구매 10% 할인</small></div>${dsBadge({variant: 'status', tone: 'success', label: '활성'})}</div>`,
-      doNote: 'Depth 1 섹션은 외곽 보더를 빼고, Depth 2 카드/행만 단일 1px 보더와 충분한 내부 패딩(≥ 8px 12px)을 유지합니다.',
-      dontHTML: `<div style="border:1px solid var(--ds-border-strong);padding:4px"><div style="border:1px solid var(--ds-border-strong);padding:0;display:flex;justify-content:space-between"><div><strong style="display:block;font-size:12px">신뢰 30</strong><small style="font-size:11px;color:var(--ds-ink-secondary)">전투 협공 +2 · 패딩 0px 밀착</small></div><span style="border:1px solid var(--ds-border-strong);padding:0 2px;font-size:11px">활성</span></div></div>`,
-      dontNote: '보더가 3중 이상 중첩되거나 padding:0 리셋이 카드에 덮이면 텍스트와 배지가 테두리에 달라붙어 답답해집니다.',
+      title: '7. 보더 박스 투명 배경 & 우측 주 액션 버튼 포인트 컬러 통일',
+      doHTML: `<div style="padding:8px 10px;border:1px solid var(--ds-border-subtle);background:transparent;display:flex;align-items:center;justify-content:space-between;gap:12px"><div><strong style="font-family:var(--ds-font-ui);font-size:13px;font-weight:600;display:block">Wattle</strong><small style="font-size:11.5px;color:var(--ds-ink-muted)">돼지 · 오늘의 가축 분양</small></div>${dsButton({label: '들이기 · 동 44', variant: 'primary', size: 'sm'})}</div>`,
+      doNote: '보더 박스 내부는 어두운 검정 채우기 없이 transparent를 유지하고, 행 우측의 주 액션 버튼은 통일된 ds-btn--primary ds-btn--sm 포인트 컬러를 적용합니다.',
+      dontHTML: `<div style="padding:8px 10px;border:1px solid var(--ds-border-strong);background:var(--ds-bg-deep);display:flex;align-items:center;justify-content:space-between;gap:12px"><div><strong style="font-size:13px;display:block">Wattle</strong><small style="font-size:11.5px;color:var(--ds-ink-muted)">어두운 검정 배경 + 무채색 버튼</small></div><button type="button" style="height:26px;padding:0 10px;border:1px solid var(--ds-border-strong);background:transparent;color:var(--ds-ink-primary);font-size:11.5px">들이기 (동 44)</button></div>`,
+      dontNote: '보더 박스 안을 --d3-deep 검정색으로 채우거나 같은 모달 안에서 어떤 행은 포인트 컬러 버튼, 어떤 행은 무채색 테두리 버튼으로 섞으면 통일감이 무너집니다.',
     },
     {
-      title: '8. 재화 표기 통일: 색상 구분 없는 중립 텍스트 (코인 이미지 · 단위색 · 닢 금지)',
+      title: '8. 재화 표기 통일: 색상 구분 없는 중립 페이퍼로지 텍스트 (코인 이미지 · 단위색 · 닢 금지)',
       doHTML: `<div class="guide-row" style="gap:18px">${dsCurrency({gold: 0, silver: 18, copper: 50})}${dsCurrency({silver: 2, copper: 50})}${dsCurrency({copper: 4})}</div>`,
-      doNote: '상단바·수첩·상점·주방·길드·목장 전 화면에서 코인 이미지나 단위별 색상 구분 없이 중립 보조색 단위(금/은/동) + 세리프 숫자로 통일합니다.',
+      doNote: '상단바·수첩·상점·주방·길드·목장 전 화면에서 코인 이미지나 단위별 색상 구분 없이 중립 보조색 단위(금/은/동) + 페이퍼로지 tabular-nums 숫자로 통일합니다.',
       dontHTML: `<div class="guide-row" style="gap:14px;font-size:12px;color:var(--ds-ink-secondary)"><span>🟡0 ⚪18 🟠50</span><span>4닢</span><span>동화 1850닢</span><span>은화 2닢 · 동화 50닢</span></div>`,
       dontNote: '한 화면은 코인 그림, 다른 화면은 단위별 색상이나 "4닢"/"은화 2닢"으로 섞어 쓰면 시각적 노이즈가 커지고 일관성이 깨집니다.',
     },

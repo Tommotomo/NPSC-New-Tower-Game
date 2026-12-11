@@ -320,7 +320,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-hub-popover.is-resi
 
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.wsched, .news) { font-family:var(--d3-ui); color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.wsched-grid, .news-today, .news-card) { border-color:var(--d3-ln); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-grid { background:var(--d3-deep); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-grid { background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.wsched-day-hd, .wsched-row, .wsched-period, .wsched-cell) { border-color:var(--d3-ls); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-period { background:var(--d3-g0); color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-day-hd.is-today,
@@ -349,11 +349,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-det
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail-meta > span { background:rgba(36,28,23,.08); color:var(--d3-pp-ink2); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .wsched-detail-acts { border-top-color:var(--d3-pp-ln); }
 
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-today { background:var(--d3-deep); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-today { background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-status, .news-sub, .news-ticks, .news-hd span, .news-empty-line, .news-more > summary, .news-sum-quote) { color:var(--d3-t3); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-where { color:var(--d3-t1); font-weight:600; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-standing, .stroll-standing) { color:var(--d3-em); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-hd { font-family:var(--d3-disp) !important; font-weight:600; font-size:14px; color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-hd { font-family:var(--d3-ui) !important; font-weight:600; font-size:14px; color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover :is(.news-more, .news-route, .news-chronicle li) { border-color:var(--d3-ls); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card { background:var(--d3-g1); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-title { color:var(--d3-t1); font-weight:600; }

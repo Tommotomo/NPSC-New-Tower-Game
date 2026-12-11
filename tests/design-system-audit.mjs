@@ -319,3 +319,34 @@ test('all feature UI screens respect zero-locked DS enforcement (0 UI inline SVG
     `Legacy CSS raw hex count (${legacyCssRawHex}) exceeded ceiling (${ENFORCEMENT_LOCKS.legacyCssRawHexMax}). Use --ds-* semantic tokens.`
   );
 });
+
+test('DS typography and surface contract: serif only on modal top headers, Paperlogy on modal body/currency, transparent bordered boxes', () => {
+  const compCss = stripCssComments(readFileSync(join(dsDir, 'components.css'), 'utf8'));
+
+  // Modal header title keeps display serif (Eulyoo1945)
+  assert.match(
+    compCss,
+    /\.ds-modal__title\s*\{[^}]*font-family:\s*var\(--ds-font-display\)/u,
+    '.ds-modal__title must use --ds-font-display (Eulyoo1945)'
+  );
+
+  // Content body titles & currency readouts must use Paperlogy (--ds-font-ui)
+  for (const selector of [
+    /\.ds-card__title\s*\{[^}]*font-family:\s*var\(--ds-font-ui\)/u,
+    /\.ds-list-row__title\s*\{[^}]*font-family:\s*var\(--ds-font-ui\)/u,
+    /\.ds-empty__title\s*\{[^}]*font-family:\s*var\(--ds-font-ui\)/u,
+    /\.ds-currency__unit\s*>\s*b,\s*\.money-part\s*>\s*b\s*\{[^}]*font-family:\s*var\(--ds-font-ui\)/u,
+  ]) {
+    assert.match(compCss, selector, `Expected Paperlogy (--ds-font-ui) for ${selector}`);
+  }
+
+  // Bordered cards, empty panels, KV boxes, and chips must not fill with dark --ds-bg-deep slabs
+  for (const selector of [
+    /\.ds-card\s*\{[^}]*background:\s*transparent/u,
+    /\.ds-empty\s*\{[^}]*background:\s*transparent/u,
+    /\.ds-kv__item\s*\{[^}]*background:\s*transparent/u,
+    /\.ds-chip\s*\{[^}]*background:\s*transparent/u,
+  ]) {
+    assert.match(compCss, selector, `Expected transparent fill (no dark black slab) for ${selector}`);
+  }
+});
