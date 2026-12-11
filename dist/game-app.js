@@ -67,6 +67,8 @@ import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/ac
 import {bindQuestPick} from './ui/d3-quest-pick.js';
 import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel} from './ui/field-kit.js';
+import {freshInventoryOptions,inventoryControl,bindInventoryScroll,restoreInventoryScroll} from './ui/inventory.js';
+import {recordInventoryAcquisitions} from './game/inventory-acquisitions.js';
 import {stoneFuseView} from './game/mana-stone-fuse.js';
 import {updateCargoSelection} from './ui/dungeon-supply-controls.js';
 import {gameSettingsView, GAME_SETTINGS_ICON} from './ui/game-settings.js';
@@ -131,6 +133,7 @@ import {validateSummaryResponse} from './game/summary-schema.js';
 
 const $ = id => document.getElementById(id);
 bindItemIconFallback(document);
+bindInventoryScroll(document);
 const content = $('content');
 const scenePopovers = bindScenePopovers(content);
 const dialog = $('map-dialog');
@@ -260,6 +263,7 @@ let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', sh
 // 마력석 합성대에 담아 둔 돌(식별자 셋까지). 화면 상태라 저장하지 않는다.
 let fuseTray = [];
 let dismantlePick = null;
+let fieldInventory = freshInventoryOptions();
 let fieldSearch = {shop:'', bag:''}, fieldUsableOnly = false, fieldSort = {shop:'default', bag:'default'}, mapSearch = '', mapSearchOpen = false;
 let fieldShopId = 'general', fieldTradeMode = 'buy';
 let editingLog = null, savingLogEdit = false;
@@ -478,6 +482,7 @@ function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='
       const beforeLogLen = next.log.length;
       const beforeDomain = !uiOnly && !next.pendingReply && (beforeTurn > 0 || pendingRewindUndo) ? state : null;
       const outcome = change(next);
+      if (!uiOnly) recordInventoryAcquisitions(state,next,{historyChanged:Number.isInteger(outcome?.changedLogIndex) || Boolean(outcome?.skipCheckpointMerge || outcome?.preserveRewindUndo)});
       const domainDelta = beforeDomain ? turnDomainChanges(beforeDomain,next) : [];
       const domainChanged = domainDelta.length > 0;
       if (beforeDomain && beforeTurn > 0 && !next.pendingReply && next.turn === beforeTurn && !outcome?.skipCheckpointMerge && domainChanged) {
@@ -2025,7 +2030,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   switch (id) {
     case 'field': body = fieldKitPanel(state,fieldTab,{feedback:fieldFeedback,id:'modal-field-kit',category:fieldCategories[fieldTab] || 'all',
       selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,fuseTray,dismantlePick,
-      search:fieldSearch[fieldTab] || '',usableOnly:fieldUsableOnly,sort:fieldSort[fieldTab] || 'default'}); break;
+      search:fieldSearch[fieldTab] || '',usableOnly:fieldUsableOnly,sort:fieldSort[fieldTab] || 'default',inventory:fieldInventory}); break;
     case 'journal': {
       // 리뉴얼: 일지 창에 갈피를 두어 지난 장면 · 주변의 단서 · 자료·도감을 한 창에서 본다.
       const tabbed = renewalWindows();
@@ -2081,6 +2086,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     patched = true;
   }
   if (!patched) surface.innerHTML = body;
+  if (id==='field') restoreInventoryScroll(host);
   toolRender.set(host,{page,markup:body});
   if (saved && !patched) restoreWindowView(host,saved);
   // 새 쪽은 맨 위에서 보여 준다. 다음 프레임 직전에 맞추면 그 프레임의 배치 계산을 같이 쓴다.
@@ -2157,7 +2163,7 @@ function changeFieldCategory(category,host) {
   if ((fieldCategories[fieldTab] || 'all') === next) return;
   sfx.play('click');
   fieldCategories = {...fieldCategories, [fieldTab]: next};
-  if (fieldTab === 'bag') fieldBagItem = null;
+  if (fieldTab === 'bag') { fieldBagItem = null; fieldInventory = {...fieldInventory,subcategory:'all'}; }
   if (fieldTab === 'shop') fieldShopItem = null;
   renderInfoWindow('field',host);
   host.querySelector(`[data-act="kit-category"][data-id="${CSS.escape(next)}"]`)?.focus({preventScroll:true});
@@ -3069,6 +3075,7 @@ function setGame(next) {
   clearTimeout(draftTimer); draftTimer=null; draftDirty=false;
   stopWaitingTimer();
   fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null;
+  fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy';
   statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null;
@@ -3458,7 +3465,7 @@ document.addEventListener('click',async event => {
       if (button.dataset.shopId) {
         fieldShopId = button.dataset.shopId; fieldTradeMode = 'buy'; fieldShopItem = null; fieldCategories.shop = 'all'; fieldSearch.shop = '';
       }
-      if (button.dataset.fieldTab === 'bag') fieldBagItem = bagItem;
+      if (button.dataset.fieldTab === 'bag' && bagItem) fieldBagItem = bagItem;
     }
     if (id === 'cat' && button.dataset.yardTab) {
       const allowed = annexOpen(state)
@@ -4179,6 +4186,17 @@ document.addEventListener('click',async event => {
   if (fieldHost && action === 'field-tab') return changeFieldTab(id,fieldHost);
   if (fieldHost && (action === 'kit-shop' || action === 'kit-trade-mode')) return changeShopControl(action,id,fieldHost);
   if (fieldHost && action === 'kit-category') return changeFieldCategory(id,fieldHost);
+  if (fieldHost && fieldTab==='bag' && ['kit-purpose-remove','kit-inventory-layout','kit-inventory-reset'].includes(action)) {
+    if (action==='kit-inventory-reset') {
+      fieldInventory = {...freshInventoryOptions(),layout:fieldInventory.layout,direction:fieldInventory.direction};
+      fieldCategories.bag='all';fieldSearch.bag='';fieldUsableOnly=false;
+    } else fieldInventory=inventoryControl(fieldInventory,action==='kit-purpose-remove' ? 'remove-purpose' : 'layout',id);
+    fieldBagItem=null;
+    renderInfoWindow('field',fieldHost);
+    if (action==='kit-inventory-reset') { const input=fieldHost.querySelector('[data-kit-search]'); if(input) input.value=''; }
+    fieldHost.querySelector(action==='kit-inventory-layout' ? '[data-act="kit-inventory-layout"][aria-pressed="true"]' : '[data-kit-search]')?.focus({preventScroll:true});
+    return;
+  }
   if (fieldHost && action === 'kit-usable-only') {
     sfx.play('click');
     fieldUsableOnly = !fieldUsableOnly;
@@ -4679,6 +4697,17 @@ document.addEventListener(VISUAL_THEME_EVENT, syncDisplayPrefsUI);
 document.addEventListener(ACCENT_THEME_EVENT, syncDisplayPrefsUI);
 // 화면 결마다 장면 구조가 달라서(리뉴얼은 행동판이 종이 밖) 바꾸면 다시 그린다.
 document.addEventListener(VISUAL_THEME_EVENT, () => { if (playing()) show(); });
+document.addEventListener('change',event => {
+  const control=event.target.closest?.('[data-inventory-control]');
+  const fieldHost=control?.closest('#window-field');
+  if (!fieldHost || fieldTab!=='bag') return;
+  const key=control.dataset.inventoryControl,value=control.value;
+  if (key==='sort') fieldSort={...fieldSort,bag:value};
+  fieldInventory=inventoryControl(fieldInventory,key,value);
+  fieldBagItem=null;
+  renderInfoWindow('field',fieldHost);
+  fieldHost.querySelector(`[data-inventory-control="${key}"]`)?.focus({preventScroll:true});
+});
 document.addEventListener('input',event => {
   if (event.target.matches?.('[data-accent-custom]')) pickCustomAccent(event.target, false);
   if (event.target.id === 'draft') { rememberDraft(event.target); updateSendButton(); growDraft(event.target); syncMailDraftIntentUI(); syncComposerBadges(); }
@@ -4702,6 +4731,7 @@ document.addEventListener('input',event => {
       const val = event.target.value;
       const pos = event.target.selectionStart ?? val.length;
       fieldSearch = {...fieldSearch, [fieldTab]: val};
+      if (fieldTab==='bag') fieldBagItem=null;
       renderInfoWindow('field', fieldHost);
       const nextInput = fieldHost.querySelector('[data-kit-search]');
       if (nextInput) { nextInput.focus({preventScroll:true}); try { nextInput.setSelectionRange(pos, pos); } catch {} }

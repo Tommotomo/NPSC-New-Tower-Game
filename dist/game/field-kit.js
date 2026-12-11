@@ -3,6 +3,7 @@ import {derivedView,withDerivedCache} from './derived-cache.js';
 import {combatEngaged,usesLegacyCombatRules} from './combat-rules.js';
 import {changePlayResource} from './play-resources.js';
 import {manaRecoveryDescription} from './mana-recovery.js';
+import {validInventoryAcquisitions} from './inventory-acquisitions.js';
 import {formatMoney} from './currency.js';
 import {spendMailCoupon,usableMailCoupon} from './random-mail.js';
 import {cityMarkets,isSpecialtyItem,townLocalExtras,townShops,townShopItems,townShopPrice,townSpecialtySellPrice} from './city-markets.js';
@@ -310,6 +311,16 @@ export function findFixedItem(nameOrId) {
   return fixedItems.find(item => normKey(item.name) === needle || item.key === trimmed) || null;
 }
 
+// A narrow compatibility view repairs old placeholder potions without rewriting
+// their IDs, saved prose, quantities or acquisition receipts. Custom story objects
+// and items with explicit effects keep their own rules.
+function playableDynamicItem(item) {
+  if (!['기념품','장면 소지품','소모품','식료품'].includes(item.category) || item.effect || item.usable===false || item.description!==item.name+' · 장면에서 얻은 소지품이다.') return item;
+  if (!['마력포션','마나포션','mp포션'].includes(normKey(item.name))) return item;
+  const fixed=findFixedItem('작은 마력 포션');
+  return fixed?.effect ? {...item,category:fixed.category,subcategory:fixed.subcategory,effect:fixed.effect} : item;
+}
+
 function normalizeDynamicRewardItem(raw) {
   if (!raw) return null;
   if (typeof raw === 'string') {
@@ -495,7 +506,8 @@ export function grantDynamicItem(s, spec = {}) {
   const rawName = cleanText(typeof spec === 'string' ? spec : spec.name, 40);
   const qty = Number.isInteger(spec?.quantity) ? Math.max(1, Math.min(99, spec.quantity)) : 1;
   if (itemGrantBlock(s,spec,qty)) return null;
-  const fixed = findFixedItem(spec?.id || rawName);
+  const plainPotion = ['마력포션','마나포션','mp포션'].includes(normKey(rawName)) && !spec?.description && !spec?.effect && spec?.usable!==false;
+  const fixed = findFixedItem(spec?.id || rawName) || (plainPotion ? findFixedItem('작은 마력 포션') : null);
   if (fixed) {
     const nextQty = (s.items[fixed.id] || 0) + qty;
     if (!whole(nextQty)) return null;
@@ -604,6 +616,7 @@ export function validField(state) {
   const f=state.field;
   const record = x => !!x && typeof x==='object' && !Array.isArray(x);
   if (!record(f) || !record(f.quests) || !whole(f.coins) || !whole(f.revision) || !whole(f.trips) || typeof f.focused!=='boolean') return false;
+  if (!validInventoryAcquisitions(f.inventoryAcquired)) return false;
   if (f.dynamicQuests !== undefined) {
     if (!Array.isArray(f.dynamicQuests) || f.dynamicQuests.length > MAX_DYNAMIC_QUESTS) return false;
     const seenQ = new Set();
@@ -857,7 +870,8 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
       description:'맷돌골 제분공이 맡긴 병. 돛나루 푸른 돛 아래 식당에서 딸에게 돌려줄 수 있다.',
       icon:resolveItemIcon({id:'item.city.soup-bottle', name:'푸른 끈 국병', category:'의뢰품', subcategory:'맡은 물건'}), action:null, blocked:''}));
   }
-  for (const item of mode==='buy' ? [] : dynamicItemList(s)) {
+  for (const savedItem of mode==='buy' ? [] : dynamicItemList(s)) {
+    const item=playableDynamicItem(savedItem);
     if (!full) {
       const {id,name,category,subcategory,quantity,description}=item;
       bag.push(decorateViewItem({id,name,category,subcategory,quantity,description,dynamic:true}));continue;
@@ -1510,7 +1524,8 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     }
   } else if (type==='buy' || type==='use') {
     if (type==='use' && typeof id==='string' && id.startsWith(DYNAMIC_ITEM_PREFIX)) {
-      const dyn = dynamicItemList(s).find(entry => entry.id === id);
+      const savedItem = dynamicItemList(s).find(entry => entry.id === id);
+      const dyn = savedItem && playableDynamicItem(savedItem);
       if (!dyn) throw Error('가방에 없는 물품이야.');
       if (dyn.usable === false) throw Error('지금 사용할 수 없는 물품이야.');
       const meta = itemCategoryMeta(dyn);

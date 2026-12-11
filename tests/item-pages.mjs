@@ -38,13 +38,13 @@ test('field and notebook render at most forty items, search the entire inventory
   const state=createGame({name:'목록 검사'});
   for(let i=0;i<60;i++)grantDynamicItem(state,{name:'검사 광석 '+String(i).padStart(3,'0'),category:'재료',subcategory:'광석',description:'판매와 목록 검사용 광석.',quantity:2});
   const count=(html,pattern)=>(html.match(pattern)||[]).length;
-  let html=fieldKitPanel(state,'bag');assert.equal(count(html,/class="kit-bag-slot"/g),40);
+  let html=fieldKitPanel(state,'bag');assert.equal(count(html,/class="kit-inventory-row"/g),40);
   assert.match(html,/data-item-page="field-bag"/);
   stepItemPage('field-bag',1);html=fieldKitPanel(state,'bag');assert.match(html,/41–60 \/ 60/);
   const selected=fieldView(state).bag.at(-1);
   html=fieldKitPanel(state,'bag',{selectedItem:selected.id});
-  assert.ok(count(html,/class="kit-bag-slot"/g)<=40);assert.match(html,/41–60 \/ 60/);assert.ok(html.includes('data-item-id="'+selected.id+'"'));
-  html=fieldKitPanel(state,'bag',{search:selected.name});assert.equal(count(html,/class="kit-bag-slot"/g),1);assert.ok(html.includes(selected.name));
+  assert.ok(count(html,/class="kit-inventory-row"/g)<=40);assert.match(html,/41–60 \/ 60/);assert.ok(html.includes('data-item-id="'+selected.id+'"'));
+  html=fieldKitPanel(state,'bag',{search:selected.name});assert.equal(count(html,/class="kit-inventory-row"/g),1);assert.ok(html.includes(selected.name));
   html=renderStatusNotebook(state,'bag',{activeOnly:true});assert.equal(count(html,/class="sb-bag-slot"/g),40);
   stepItemPage('notebook-bag',1);html=renderStatusNotebook(state,'bag',{activeOnly:true});assert.match(html,/41–60 \/ 60/);
   html=fieldKitPanel(state,'shop',{shopId:'general',tradeMode:'sell'});assert.equal(count(html,/class="kit-shop-tile kit-item/g),40);

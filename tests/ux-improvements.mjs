@@ -124,8 +124,8 @@ test('UX #3: bag/shop search, usable-only filter, sorting, and visible slot name
   const kitHtml = fieldKitPanel(state, 'bag', {search: '', usableOnly: false, sort: 'name'});
   assert.match(kitHtml, /data-kit-search/);
   assert.match(kitHtml, /data-act="kit-usable-only"/);
-  assert.match(kitHtml, /data-act="kit-sort"/);
-  assert.match(kitHtml, /class="kit-slot-name"/);
+  assert.match(kitHtml, /data-inventory-control="sort"/);
+  assert.match(kitHtml, /class="kit-inventory-copy"/);
 
   const railHtml = renderStatusNotebook(state, {tab: 'bag'});
   assert.match(railHtml, /class="sb-slot-name"/);

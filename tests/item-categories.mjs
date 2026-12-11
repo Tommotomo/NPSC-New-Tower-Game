@@ -223,7 +223,7 @@ test('shop, field bag, and status notebook render compact split shop, continuous
   const bagAll = fieldKitPanel(state, 'bag');
   assert.doesNotMatch(bagAll, /kit-cat-groups/);
   assert.match(bagAll, /kit-bag-grid/);
-  assert.equal((bagAll.match(/class="kit-bag-slot"/g) || []).length, 4);
+  assert.equal((bagAll.match(/class="kit-inventory-row"/g) || []).length, 4);
   assert.doesNotMatch(bagAll, /kit-bag-dock/, 'no idle dock box rendered until an item is selected');
   assert.doesNotMatch(bagAll, /data-command="use"/, 'USE button stays hidden until an item icon is clicked');
   assert.doesNotMatch(bagAll, /필기 흔적이 남은 수첩/, 'item description stays hidden until clicked');
@@ -239,7 +239,7 @@ test('shop, field bag, and status notebook render compact split shop, continuous
   assert.match(bagMaterials, /구리 광석/);
   assert.doesNotMatch(bagMaterials, /data-id="item\.field\.candle"/);
   assert.doesNotMatch(bagMaterials, /data-id="item\.field\.hammer"/);
-  assert.equal((bagMaterials.match(/class="kit-bag-slot"/g) || []).length, 1);
+  assert.equal((bagMaterials.match(/class="kit-inventory-row"/g) || []).length, 1);
   assert.doesNotMatch(bagMaterials, /kit-bag-dock/, 'selection outside active category hides dock cleanly');
 
   // 3) Status notebook 03 가방 renders continuous 5-col grid, compact filters, topbar shortcut, and on-demand detail dock.
@@ -284,7 +284,7 @@ test('shop, field bag, and status notebook render compact split shop, continuous
   const sword = fieldView(state).bag.find(item => item.name === '강철 검');
   operate(state, 'equip', sword.id);
   const modalBagEquipped = fieldKitPanel(state, 'bag');
-  assert.match(modalBagEquipped, /class="kit-slot-eq dossier-mono"[^>]*>E</);
+  assert.match(modalBagEquipped, /<em>장착 중/);
   const sidebarBagEquipped = renderStatusNotebook(state, 'bag');
   assert.match(sidebarBagEquipped, /class="sb-slot-eq dossier-mono"[^>]*>E</);
 });

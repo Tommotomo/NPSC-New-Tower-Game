@@ -7,6 +7,8 @@ import {ICON_DB_ROOT, resolveQuestIcon} from '../game/icon-db.js';
 import {placeById} from '../game/data.js';
 import {gameNumber} from './play-motion.js';
 import {itemPage, setItemPageScope} from './item-pages.js';
+import {inventoryPane} from './inventory.js';
+import {matchesInventorySearch} from '../game/inventory.js';
 import {renderMoney} from './money.js';
 import {formatMoney} from '../game/currency.js';
 import {stoneFuseView} from '../game/mana-stone-fuse.js';
@@ -250,15 +252,7 @@ function sellTradeAttrs(model, shop) {
 }
 
 export function filterAndSortItems(entries, {search = '', usableOnly = false, sort = 'default', hasInjured = false, isShop = false, priceOf = item => item.price ?? 0, priceDesc = false} = {}) {
-  const needle = String(search ?? '').normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
-  let out = entries;
-  if (needle) {
-    out = out.filter(item => {
-      const hay = `${item.name || ''} ${item.category || ''} ${item.subcategory || ''} ${item.description || ''}`
-        .normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
-      return hay.includes(needle);
-    });
-  }
+  let out = String(search ?? '').trim() ? entries.filter(item=>matchesInventorySearch(item,search)) : entries;
   if (!isShop && usableOnly) {
     out = out.filter(item => Boolean((item.action === 'use' && !item.blocked) || (hasInjured && item.companionHeal > 0)));
   }
@@ -770,7 +764,7 @@ function bagDetailDock(model, item) {
       <span class="kit-dock-ico">${pixel(item.icon, 'kit-tile-art', 32)}</span>
       <div class="kit-dock-title">
         <h4>${h(item.name)}${tierBadge}${item.enhancement ? ` <em class="equip-enh-badge dossier-mono">+${h(item.enhancement.level)}</em>` : ''}</h4>
-        <span class="kit-dock-cat">${h(item.category)}${item.subcategory ? ' · ' + h(item.subcategory) : ''}</span>
+        <span class="kit-dock-cat">${h(item.browse?.categoryLabel || item.category)} · ${h(item.browse?.subcategory || item.subcategory)}</span>
       </div>
       <div class="kit-dock-right">
         <span class="kit-quantity dossier-mono">×<b>${h(item.quantity)}</b></span>
@@ -778,6 +772,7 @@ function bagDetailDock(model, item) {
       </div>
     </div>
     ${statBarHTML}${giftKindPill}
+    ${item.browse?.distinction ? `<p class="kit-inventory-detail-note">${h(item.browse.distinction)}</p>` : ''}
     <p class="kit-description" data-pixel-type>${h(item.description)}</p>
     ${sourceSceneLink('처음 얻은 곳',item.sourceTurn,item.sourcePlaceName)}
     ${actionsHTML ? `<div class="kit-action-group">${actionsHTML}</div>` : ''}
@@ -1120,7 +1115,7 @@ function kitTabsNav(id, current, model, state) {
   return `<div class="scene-tabs kit-tabs" role="tablist" aria-label="현장 수첩">${buttons}</div>`;
 }
 
-export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null} = {}) {
+export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null, inventory = {}} = {}) {
   setItemPageScope(state.id);
   const pages = shownTabs();
   const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'shop' : 'quests');
@@ -1136,7 +1131,8 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
   model.busy = Boolean(state.pendingReply);
   const nav = kitTabsNav(id, current, model, state);
   const viewOpts = {search, usableOnly, sort};
-  const pane = current === 'quests' ? questList(model,state.place,category)
+  const pane = current === 'bag' ? inventoryPane(state,model,{category,selectedItem,search,usableOnly,sort,inventory},bagDetailDock)
+    : current === 'quests' ? questList(model,state.place,category)
     : current === 'craft' ? craftAndEnhancePane(model,category,dismantlePick)
     : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`,
       dungeonShop.stoneOffers?.length ? stoneFuseView(state,fuseTray) : null)
