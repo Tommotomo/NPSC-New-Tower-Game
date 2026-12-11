@@ -1,7 +1,8 @@
 import {escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
+import {formatMoney} from '../game/currency.js';
 import {KEEPSAKE_STAGE_LABELS} from '../game/companion-patronage-data.js';
-import {canUnlockKeepsakeTier, patronageSouvenirs, patronageStatus} from '../game/companion-patronage.js';
+import {canUnlockKeepsakeTier, patronageRefundAmount, patronageSouvenirs, patronageStatus} from '../game/companion-patronage.js';
 import {combatEngaged} from '../game/combat-rules.js';
 import {partyRoster} from '../game/party.js';
 
@@ -46,9 +47,14 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
   const presentHere = partyRoster(state).present.includes(person);
   const inCombat = combatEngaged(state);
   const sceneBlock = busyReason || (inCombat ? '전투를 마친 뒤에 여유롭게 꺼낼 수 있어.' : !presentHere ? `${person}와(과) 지금 같은 자리에 있을 때 바로 장면으로 이어갈 수 있어.` : '');
+  const refundCoins = hasUnlockedAny ? patronageRefundAmount(state, person) : 0;
+  const resetConfirm = `${person}의 동료 후원(애장품·숙원·각인·화첩)을 초기화하고 사용한 ${formatMoney(refundCoins)}을(를) 전액 돌려받을까요?\n가방에 보관된 해당 후원 기념품도 함께 회수되며, 1단계부터 AI 반응 장면과 함께 다시 진행할 수 있습니다.`;
   const sceneBar = hasUnlockedAny ? `<div class="cb-patron-scene-bar">
         <span class="cb-patron-scene-hint">${presentHere ? '후원한 애장품·숙원 이야기를 지금 장면에서 바로 꺼내 AI 반응 장면을 볼 수 있어.' : '같은 자리에 있을 때 꺼내면 AI 반응 장면으로 이어집니다.'}</span>
-        <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary cb-btn is-sm" data-act="patron-scene" data-id="scene:${who}" data-person="${who}"${sceneBlock ? ` disabled title="${h(sceneBlock)}"` : ''}>✦ 지금 장면에서 꺼내기</button>
+        <div class="cb-patron-scene-acts">
+          <button type="button" class="ds-btn ds-btn--sm ds-btn--secondary cb-btn is-sm" data-act="patron-scene" data-id="scene:${who}" data-person="${who}"${sceneBlock ? ` disabled title="${h(sceneBlock)}"` : ''}>✦ 지금 장면에서 꺼내기</button>
+          <button type="button" class="ds-btn ds-btn--sm ds-btn--danger cb-btn is-sm" data-act="field-action" data-command="patron-reset" data-id="reset:${who}" data-person="${who}" data-revision="${rev}" data-confirm="${h(resetConfirm)}"${busy ? ` disabled title="${h(busyReason)}"` : ''}>초기화 · ${h(formatCompactMoney(refundCoins))} 환불</button>
+        </div>
       </div>` : '';
 
   return `<details class="cb-patron" data-notebook-detail="patron:${h(scope)}:${who}" data-patron-person="${who}">

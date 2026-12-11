@@ -1448,7 +1448,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
   } else if (PATRONAGE_ACTIONS.includes(type)) {
     const detail = performPatronageActionDetail(s, {type, person, text});
     message = detail.text;
-    extra = {patronageAction: detail.action};
+    extra = detail.action ? {patronageAction: detail.action} : detail.reset ? {patronageReset: detail.reset} : {};
   } else if (type==='use' && dungeonItemIds.has(id)) {
     if (!(s.items[id]>0)) throw Error('가방에 없는 물품이야.');
     const blocked=dungeonSupplyBlock(s);

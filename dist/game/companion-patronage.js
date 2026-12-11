@@ -23,6 +23,7 @@ export const PATRONAGE_ACTIONS = Object.freeze([
   'patron-project',
   'patron-engrave',
   'patron-album',
+  'patron-reset',
 ]);
 
 export function isPatronageEligibleName(state, person) {
@@ -303,6 +304,40 @@ export function patronageAlbumFor(state, person) {
   return (state?.field?.patronage?.albums || []).find(entry => entry.person === person) || null;
 }
 
+// 특정 동료의 현재 후원 상태를 기준으로 사용한 동화 총액을 정확히 계산한다(중복 환불 불가).
+export function patronageRefundAmount(state, person) {
+  if (!isPatronageEligibleName(state, person)) return 0;
+  const stored = state?.field?.patronage;
+  if (!stored) return 0;
+  const spec = COMPANION_PATRONAGE_DATA[person];
+  let total = 0;
+
+  const tier = stored.keepsakes?.[person] || 0;
+  for (let i = 0; i < tier && i < PATRONAGE_PRICES.keepsakeTiers.length; i++) {
+    total += PATRONAGE_PRICES.keepsakeTiers[i];
+  }
+  if (stored.projects?.includes(spec.project.id)) {
+    total += spec.project.cost;
+  }
+  const hasEngraved = Boolean(stored.engraved?.[person]?.text);
+  let engraveCount = 0;
+  for (let i = (state?.log?.length || 0) - 1; i >= 0; i--) {
+    const line = state.log[i];
+    if (!line || line.role !== 'system') continue;
+    if (line.fieldAction === 'patron-reset' && line.patronageReset?.person === person) break;
+    if (line.fieldAction === 'patron-engrave' && (line.patronageAction?.person === person || line.fieldId === `engrave:${person}`)) {
+      engraveCount += 1;
+    }
+  }
+  if (hasEngraved) engraveCount = Math.max(1, engraveCount);
+  total += engraveCount * PATRONAGE_PRICES.engraving;
+
+  if ((stored.albums || []).some(entry => entry.person === person)) {
+    total += PATRONAGE_PRICES.album;
+  }
+  return total;
+}
+
 export function patronageDeclaration(action) {
   if (!action?.person) return '';
   const {kind, person, title, detail, engravedText} = action;
@@ -437,6 +472,56 @@ export function performPatronageActionDetail(state, {type, person, text} = {}) {
     };
   }
 
+  if (type === 'patron-reset') {
+    const refund = patronageRefundAmount(state, person);
+    const stored = state.field?.patronage;
+    const hasAny = Boolean(
+      stored && (
+        (stored.keepsakes?.[person] || 0) > 0 ||
+        stored.projects?.includes(spec.project.id) ||
+        stored.engraved?.[person] ||
+        (stored.albums || []).some(entry => entry.person === person)
+      )
+    );
+    if (!hasAny) throw Error('초기화할 동료 후원 기록이 없어.');
+    if (!Number.isSafeInteger(state.field.coins + refund)) {
+      throw Error('보유금이 저장 한도에 도달해 환불할 수 없어.');
+    }
+    state.field.coins += refund;
+    if (stored.keepsakes && Object.hasOwn(stored.keepsakes, person)) {
+      const nextKeepsakes = {...stored.keepsakes};
+      delete nextKeepsakes[person];
+      if (Object.keys(nextKeepsakes).length) stored.keepsakes = nextKeepsakes;
+      else delete stored.keepsakes;
+    }
+    if (Array.isArray(stored.projects)) {
+      const nextProjects = stored.projects.filter(id => id !== spec.project.id);
+      if (nextProjects.length) stored.projects = nextProjects;
+      else delete stored.projects;
+    }
+    if (stored.engraved && Object.hasOwn(stored.engraved, person)) {
+      const nextEngraved = {...stored.engraved};
+      delete nextEngraved[person];
+      if (Object.keys(nextEngraved).length) stored.engraved = nextEngraved;
+      else delete stored.engraved;
+    }
+    if (Array.isArray(stored.albums)) {
+      const nextAlbums = stored.albums.filter(entry => entry.person !== person);
+      if (nextAlbums.length) stored.albums = nextAlbums;
+      else delete stored.albums;
+    }
+    if (!Object.keys(stored).length) delete state.field.patronage;
+    if (state.items) {
+      delete state.items[patronDecorItemId(person)];
+      delete state.items[patronProjectItemId(spec.project.id)];
+      delete state.items[patronAlbumItemId(person)];
+    }
+    return {
+      text: `${person} 동료 후원 기록 초기화 완료 · 사용한 ${formatMoney(refund)} 전액 환불 (관련 후원 기념품 회수). 1단계부터 다시 진행할 수 있어.`,
+      reset: {person, refund},
+    };
+  }
+
   throw Error('알 수 없는 동료 후원 명령이야.');
 }
 
@@ -545,11 +630,16 @@ export function recentPatronageContext(state, presentNames = [], beforeIndex = n
   const log = state?.log;
   if (!Array.isArray(log) || !log.length || !Array.isArray(presentNames) || !presentNames.length) return null;
   const start = Number.isInteger(beforeIndex) ? Math.min(beforeIndex - 1, log.length - 1) : log.length - 1;
+  const resetPeople = new Set();
   for (let i = start; i >= 0; i--) {
     const line = log[i];
     if (!line) continue;
     if (line.role === 'player') break;
-    if (line.role === 'system' && line.patronageAction?.person && presentNames.includes(line.patronageAction.person)) {
+    if (line.role === 'system' && line.patronageReset?.person) {
+      resetPeople.add(line.patronageReset.person);
+      continue;
+    }
+    if (line.role === 'system' && line.patronageAction?.person && !resetPeople.has(line.patronageAction.person) && presentNames.includes(line.patronageAction.person)) {
       const a = line.patronageAction;
       return {
         person: a.person,

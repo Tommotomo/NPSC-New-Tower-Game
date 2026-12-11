@@ -16,6 +16,7 @@ import {
 import {
   patronageDeclaration,
   patronagePromptContext,
+  patronageRefundAmount,
   patronageSouvenirs,
   patronageStatus,
   recentPatronageContext,
@@ -330,4 +331,59 @@ test('후원란 CSS가 양피지 대비(먹색 텍스트)와 인용구 충돌 �
   assert.doesNotMatch(patronBlock, /#[0-9a-fA-F]{3,8}\b/, '후원란 CSS에 raw hex 사용 금지');
   assert.match(patronBlock, /\.cb-patron-name strong[\s\S]*--ds-p-ink-900/);
   assert.match(patronBlock, /\.cb-patron-quote[\s\S]*--ds-p-ink-900/);
+});
+
+test('동료 후원 초기화가 사용한 재화를 전액 환불하고 단계·기념품을 깨끗이 되돌린다(중복 환불 방지 포함)', () => {
+  const state = makeState();
+  const initialCoins = state.field.coins;
+
+  // 사현서: 애장품 1→2→3(2000) + 숙원(800) + 각인 2회(500) + 화첩(500) = 3800 동화(은 38)
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  cmd(state, {type: 'patron-engrave', id: 'engrave:사현서', person: '사현서', text: '첫 문구'});
+  cmd(state, {type: 'patron-engrave', id: 'engrave:사현서', person: '사현서', text: '두 번째 문구'});
+  cmd(state, {type: 'patron-album', id: 'album:사현서', person: '사현서'});
+  // 다른 동료(해원결) 후원도 함께 두고 영향을 받지 않는지 검증
+  cmd(state, {type: 'patron-keepsake', id: 'keepsake:해원결', person: '해원결'});
+
+  assert.equal(patronageRefundAmount(state, '사현서'), 3800);
+  const blockBefore = companionPatronageBlock(state, '사현서', {revision: state.field.revision, scope: 'person'});
+  assert.match(blockBefore, /data-command="patron-reset"/);
+  assert.match(blockBefore, /초기화 · 은 38 환불/);
+
+  const res = cmd(state, {type: 'patron-reset', id: 'reset:사현서', person: '사현서'});
+  assert.match(res, /전액 환불/);
+  assert.equal(state.field.coins, initialCoins - PATRONAGE_PRICES.keepsakeTiers[0]);
+  assert.equal(patronageRefundAmount(state, '사현서'), 0);
+  assert.equal(patronageStatus(state, '사현서').keepsakeTier, 0);
+  assert.equal(patronageStatus(state, '사현서').projectDone, false);
+  assert.equal(patronageStatus(state, '사현서').engraved, null);
+  assert.equal(patronageStatus(state, '사현서').album, null);
+  // 해원결 기록은 그대로 보존
+  assert.equal(patronageStatus(state, '해원결').keepsakeTier, 1);
+
+  // 가방에서 사현서 후원 기념품 3종 모두 회수됨
+  const view = fieldView(state);
+  assert.equal(view.bag.some(i => i.id === patronProjectItemId('proj.sahyeonseo')), false);
+  assert.equal(view.bag.some(i => i.id === patronDecorItemId('사현서')), false);
+  assert.equal(view.bag.some(i => i.id === patronAlbumItemId('사현서')), false);
+
+  // 초기화 직후에는 이전 후원 장면 문맥이 흘러나오지 않으며, 재초기화는 차단된다
+  assert.equal(recentPatronageContext(state, ['사현서']), null);
+  assert.throws(() => cmd(state, {type: 'patron-reset', id: 'reset:사현서', person: '사현서'}), /초기화할 동료 후원 기록이 없어/);
+
+  // 초기화 후 각인 1회만 다시 주문하고 초기화하면 과거 2회는 중복 환불되지 않고 250만 환불
+  const coinsAfterReset = state.field.coins;
+  cmd(state, {type: 'patron-engrave', id: 'engrave:사현서', person: '사현서', text: '새 문구'});
+  assert.equal(patronageRefundAmount(state, '사현서'), PATRONAGE_PRICES.engraving);
+  cmd(state, {type: 'patron-reset', id: 'reset:사현서', person: '사현서'});
+  assert.equal(state.field.coins, coinsAfterReset);
+
+  // 세이브 복원 검증 통과
+  const restored = reload(state);
+  assert.equal(restored.field.coins, coinsAfterReset);
+  assert.equal(restored.field.patronage?.keepsakes?.['해원결'], 1);
+  assert.equal(restored.field.patronage?.keepsakes?.['사현서'], undefined);
 });

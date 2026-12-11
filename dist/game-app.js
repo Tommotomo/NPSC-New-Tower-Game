@@ -2458,12 +2458,12 @@ async function transactField(button) {
 async function transactFieldNow(button) {
   const command = fieldCommand(button.dataset,button);
   const {type,id} = command;
-  // 거처 정하기·이사·정리, 원정·구조에서 빠지기는 잘못 누르면 곤란하니 페이지 내 모달로 한 번 묻는다(단추의 data-confirm).
-  if (['home-settle','home-leave','guild-expedition-drop','guild-rescue-drop'].includes(type) && button.dataset.confirm) {
-    const confirmLabel = type === 'home-leave' ? '거처 정리' : type === 'home-settle' ? '정착 · 이사' : type === 'guild-expedition-drop' ? '빠지기' : '내려놓기';
+  // 거처 정하기·이사·정리, 원정·구조에서 빠지기, 동료 후원 초기화는 잘못 누르면 곤란하니 페이지 내 모달로 한 번 묻는다(단추의 data-confirm).
+  if (['home-settle','home-leave','guild-expedition-drop','guild-rescue-drop','patron-reset'].includes(type) && button.dataset.confirm) {
+    const confirmLabel = type === 'home-leave' ? '거처 정리' : type === 'home-settle' ? '정착 · 이사' : type === 'guild-expedition-drop' ? '빠지기' : type === 'patron-reset' ? '초기화 · 환불' : '내려놓기';
     const ok = await confirmDialog({
       message: button.dataset.confirm,
-      code: type.startsWith('home-') ? 'HOME' : 'GUILD',
+      code: type.startsWith('home-') ? 'HOME' : type === 'patron-reset' ? 'RESET' : 'GUILD',
       confirmLabel,
       danger: type !== 'home-settle',
       trigger: button,
@@ -2501,7 +2501,7 @@ async function transactFieldNow(button) {
   else if (type === 'guild-expedition-join') sfx.play('questAccept');
   else if (type === 'guild-purchase') { guildQuantity = null; sfx.play('questClaim'); }
   else if (type.startsWith('guild-')) sfx.play(type === 'guild-greet' || type === 'guild-register' ? 'questClaim' : 'click');
-  else if (type === 'cancel' || type === 'wev-abandon') sfx.play('questCancel');
+  else if (type === 'cancel' || type === 'wev-abandon' || type === 'patron-reset') sfx.play('questCancel');
   else if (type.startsWith('wev-') || type.startsWith('stroll-')) sfx.play('click');
   else if (type === 'job-step') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
   else if (type === 'claim' || type === 'deliver-quest' || type === 'work-quest' || type === 'bond-task' || type === 'enhance' || type === 'repair-gear' || type === 'repair-all-gear' || type.startsWith('patron-')) sfx.play('questClaim');
@@ -2532,10 +2532,10 @@ async function transactFieldNow(button) {
   else show();
   const actionLabel = (type === 'equip' || type === 'unequip') && command.person
     ? `${command.person} · 장비 ${type === 'equip' ? '장착' : '해제'}`
-    : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','patron-keepsake':'동료 생활 애장품','patron-project':'동료 숙원 후원','patron-engrave':'맞춤 각인 증표','patron-album':'여정 화첩 제본','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
+    : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','patron-keepsake':'동료 생활 애장품','patron-project':'동료 숙원 후원','patron-engrave':'맞춤 각인 증표','patron-album':'여정 화첩 제본','patron-reset':'동료 후원 초기화','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : dotomTrade ? '도톰 식재료 구매' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
   // 동료 후원: 해당 동료가 지금 같은 장면에 있고 전투 중이 아니면 수첩을 닫고 AI 반응 장면으로 바로 이어간다.
-  if (type.startsWith('patron-') && playing() && !state.pendingReply && !combatEngaged(state)) {
+  if (type.startsWith('patron-') && type !== 'patron-reset' && playing() && !state.pendingReply && !combatEngaged(state)) {
     const pAct = state.log.at(-1)?.patronageAction;
     if (pAct?.declaration && partyRoster(state).present.includes(pAct.person)) {
       fieldTransactionPending = false;
