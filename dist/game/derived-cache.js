@@ -10,6 +10,20 @@
 let scope = null;
 let touched = null;
 const kept = new WeakMap();
+const MAX_VARIANTS = 8;
+const MAX_VALUES = 64;
+const variantPrefix = key => typeof key === 'string' && ['journal:','journal-search:','journal-mail:','archive:'].find(prefix=>key.startsWith(prefix));
+function rememberValue(values,key,value) {
+  values.delete(key);
+  values.set(key,value);
+  const prefix = variantPrefix(key);
+  if (prefix) {
+    const variants = [...values.keys()].filter(item=>typeof item === 'string' && item.startsWith(prefix));
+    while (variants.length > MAX_VARIANTS) values.delete(variants.shift());
+  }
+  while (values.size > MAX_VALUES) values.delete(values.keys().next().value);
+  return value;
+}
 
 // Typing and caret fields change on every keystroke and feed no derived view.
 const VOLATILE_UI = new Set(['draft','cursorStart','cursorEnd']);
@@ -70,6 +84,5 @@ export function derivedView(state, key, compute) {
     scope.set(state, values);
     touched.push(state);
   }
-  if (!values.has(key)) values.set(key, compute(state));
-  return values.get(key);
+  return rememberValue(values,key,values.has(key) ? values.get(key) : compute(state));
 }

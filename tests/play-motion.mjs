@@ -119,3 +119,23 @@ test('the shared binding coalesces synchronous renders and reads the current sco
   f.render(f.box('turn',9));binding.sync();scope=null;await Promise.resolve();assert.equal(reads,2);assert.equal(f.frames.size,0);
   scope='second';binding.sync();await Promise.resolve();assert.equal(f.root.nodes[0].node.textContent,'9');assert.equal(f.frames.size,0);
 });
+
+test('synchronization and animation frames read every visibility before painting numbers',()=>{
+  const f=fixture(),m=createPlayMotion(),events=[];
+  function tracked(key,value,visible=true) {
+    const box=f.box(key,value,visible);let text=box.node.textContent;
+    box.node.checkVisibility=()=>{events.push('read:'+key);return box.node.visible;};
+    Object.defineProperty(box.node,'textContent',{get:()=>text,set:value=>{events.push('write:'+key);text=value;}});
+    return box;
+  }
+  f.render(tracked('coin',1),tracked('hp',2));m.sync(f.root,'slot');
+  f.render(tracked('coin',20),tracked('hp',30),tracked('hidden',5,false));
+  events.length=0;m.sync(f.root,'slot');
+  const assertBatched=()=>{
+    const firstWrite=events.findIndex(event=>event.startsWith('write:'));
+    assert.ok(firstWrite>=2,events.join(','));
+    assert.ok(events.slice(firstWrite).every(event=>event.startsWith('write:')),events.join(','));
+  };
+  assertBatched();events.length=0;f.step(80);assertBatched();
+  m.reset();
+});

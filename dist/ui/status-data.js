@@ -5,7 +5,7 @@ import { floorSceneContext } from '../game/floor-world.js';
 import { floorByNumber } from '../game/tower-db.js';
 import { cityObjective } from '../game/city-exploration.js';
 import { campaignOpeningTitle, isCampaignOpening } from '../game/campaign-opening.js';
-import { fieldView, isQuestSettlementReceipt } from '../game/field-kit.js';
+import { fieldView, fieldEffects, fieldPerksView, isQuestSettlementReceipt } from '../game/field-kit.js';
 import {getJobView} from '../game/job-system.js';
 import {effectiveStat} from '../game/stat-growth.js';
 import {characterAffinities} from '../game/affinity.js';
@@ -285,4 +285,16 @@ function computeStatusData(state) {
     affinityPerks:field.affinityPerks,
     log,
   };
+}
+
+// The persistent HUD does not need notebook transcripts, inventories or people history.
+export function hudStatusData(state) {
+  return derivedView(state,'hud-status',()=>{
+    const career=getJobView(state);
+    return {identity:{name:state.player.name},career,
+      progress:{key:'exp',label:'원정 XP',current:career.xp,max:career.nextXp},
+      currency:{label:'동화',amount:state.field.coins},
+      place:{environment:floorSceneContext(state).situation},
+      effects:fieldEffects(state),affinityPerks:fieldPerksView(state)};
+  });
 }

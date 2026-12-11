@@ -7,6 +7,8 @@ const scrollable = /^(auto|scroll|overlay)$/;
 // map.css의 --hide-map-scrollbars:1 과 같은 범위.
 const HIDE_MAP_SCROLLBARS = '.floor-map,.preview-map,.pathway-panel,#map-dialog[data-panel="map"]';
 const DEFERRED_ROWS = '.sb-rel-row,.sb-quest-done,.journal-exchange,.vx-records>li';
+// Item buttons contain artwork and labels, never independent scroll regions.
+const SCROLL_LEAVES = DEFERRED_ROWS + ',.kit-shop-tile,.kit-bag-slot,.sb-bag-slot';
 const clips = /^(hidden|clip|auto|scroll|overlay)$/;
 const layer = document.createElement('div');
 layer.className = 'floating-scroll-layer';
@@ -17,9 +19,10 @@ let serial = 0, frame = 0, scanNeeded = true, idleScan = 0, lastScope = null;
 // 바뀐 곳만 다시 살핀다. 창 하나를 그릴 때마다 문서 전체(요소 2,500개 남짓)를 훑으면
 // 수첩·창을 열 때마다 데스크톱에서도 30~70ms가 더 들었다.
 const dirtyRoots = new Set();
-let pointerX = -1, pointerY = -1;
+let pointerX = -1, pointerY = -1, pointerTarget = null, geometryNeeded = true;
 
-function schedule(scan = false) {
+function schedule(scan = false, geometry = true) {
+  if (geometry) geometryNeeded = true;
   if (scan === true) scanNeeded = true;
   else if (scan) for (const el of scan) dirtyRoots.add(el);
   if (!frame) frame = requestAnimationFrame(paint);
@@ -55,7 +58,7 @@ function boxedElements(scope) {
       if (el === layer) return NodeFilter.FILTER_REJECT;
       // 화면에 들어올 때 그리는 긴 목록의 줄(content-visibility:auto)은 안쪽을 보지 않는다.
       // 들여다보면 화면 밖 줄까지 배치를 강제해서 미뤄 둔 의미가 없어진다. 이 줄들 안에는 스크롤 영역이 없다.
-      if (el.matches(DEFERRED_ROWS)) return NodeFilter.FILTER_REJECT;
+      if (el.matches(SCROLL_LEAVES)) return NodeFilter.FILTER_REJECT;
       if (el.getClientRects().length) return NodeFilter.FILTER_ACCEPT;
       return getComputedStyle(el).display === 'contents' ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_REJECT;
     },
@@ -71,8 +74,14 @@ function modalScope() {
 
 // 바뀐 요소들 가운데 서로 겹치지 않는 가장 바깥 것만 남긴다.
 function outermost(nodes, scope) {
-  const list = [...nodes].filter(el => el.isConnected && scope.contains(el) && !layer.contains(el));
-  return list.filter(el => !list.some(other => other !== el && other.contains(el)));
+  const candidates = new Set([...nodes].filter(el => el.isConnected && scope.contains(el) && !layer.contains(el) && !el.closest(SCROLL_LEAVES)));
+  return [...candidates].filter(el => {
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (candidates.has(parent)) return false;
+      if (parent === scope) break;
+    }
+    return true;
+  });
 }
 
 function forget(el) {
@@ -256,19 +265,35 @@ function measure(surface, axis, screen) {
     visible = hit != null && (el.contains(hit) || hit === el);
   }
   if (!visible) return {surface, axis, visible: false};
-  const hovered = isPointerInside(box, clip) && (el.matches(':hover') || Boolean(bar?.track.matches(':hover')));
+  const hovered = isPointerInside(box, clip) && pointerWithin(surface, bar);
   const now = vertical ? el.scrollTop : el.scrollLeft;
   return {
-    surface, axis, visible: true, left, top, length,
+    surface, axis, visible: true, left, top, length, box, clip,
     revealed: hovered || surface.scrolling || dragging,
     fraction: Math.max(0, Math.min(1, now / (total - page))),
     size: Math.min(length, Math.max(20, length * page / total)),
   };
 }
 
+function pointerWithin(surface, bar) {
+  return Boolean(pointerTarget && (surface.el.contains(pointerTarget) || bar?.track.contains(pointerTarget)));
+}
+
+// A pointer move changes the reveal state, not any scrollbar dimensions.
+// Keep the measured geometry until scrolling, layout, or content invalidates it.
+function revealMeasured() {
+  for (const surface of surfaces.values()) for (const [axis, bar] of surface.bars) {
+    const plan = surface.plans?.get(axis);
+    if (!plan?.visible) continue;
+    const hovered = isPointerInside(plan.box, plan.clip) && pointerWithin(surface, bar);
+    bar.track.classList.toggle('is-revealed', hovered || surface.scrolling || bar.track.classList.contains('is-dragging'));
+  }
+}
+
 function draw(plan) {
   const {surface, axis} = plan, {el, bars} = surface, vertical = axis === 'y';
   let bar = bars.get(axis);
+  (surface.plans ??= new Map()).set(axis, plan);
   if (plan.remove) {
     if (bar) { bar.track.remove(); bars.delete(axis); }
     return;
@@ -291,6 +316,11 @@ function draw(plan) {
 
 function paint() {
   frame = 0;
+  if (!geometryNeeded && !scanNeeded && !dirtyRoots.size) {
+    revealMeasured();
+    return;
+  }
+  geometryNeeded = false;
   // 모달이 열리거나 닫혀 막대 층이 옮겨 가야 하면 전체를 다시 훑는다.
   if (!scanNeeded && dirtyRoots.size && modalScope() !== lastScope) scanNeeded = true;
   if (scanNeeded) { scanNeeded = false; discover(); }
@@ -311,7 +341,7 @@ function pulseScrollReveal(target) {
   clearTimeout(activeScrollTimers.get(el));
   activeScrollTimers.set(el, setTimeout(() => {
     surface.scrolling = false;
-    schedule();
+    schedule(false, false);
   }, 850));
 }
 
@@ -351,12 +381,14 @@ document.addEventListener('scroll', e => { pulseScrollReveal(e.target); schedule
 document.addEventListener('pointermove', e => {
   pointerX = e.clientX;
   pointerY = e.clientY;
-  schedule();
+  pointerTarget = e.target;
+  schedule(false, false);
 }, {passive: true});
 document.addEventListener('pointerleave', () => {
   pointerX = -1;
   pointerY = -1;
-  schedule();
+  pointerTarget = null;
+  schedule(false, false);
 }, {passive: true});
 document.addEventListener('input', () => schedule(), true);
 document.fonts?.addEventListener('loadingdone', () => schedule());

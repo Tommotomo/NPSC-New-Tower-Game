@@ -1,5 +1,6 @@
 import {placeById} from './data.js';
 import {playerNameAt} from './player-profile.js';
+import {derivedView,withDerivedCache} from './derived-cache.js';
 
 // These words only help find passages. Never turn a mention or a question into a
 // fact about the player, and never index unchosen suggestions or pending scenes.
@@ -113,5 +114,69 @@ export function recallScenes(state, query='', {
         return {id:line.id,role:line.role,speaker,text,excerpted:text!==line.text,
           ...(line.audience==='player' || line.topic==='player.sheet' || group.privateSheet && line.role==='player' ? {audience:'player'} : {})};
       })};
+  });
+}
+
+
+// The journal needs all matching turn numbers, but only materializes the rows
+// the reader requested. AI recall above retains its ranking and prompt behavior.
+const journalText = new WeakMap();
+const compactText = text => fold(text).replace(/\s+/gu,'');
+function journalIndex(state) {
+  const groups = new Map();
+  const end = Math.min(state.pendingReply?.turn ?? Infinity,state.turn + 1);
+  for (const line of state.log || []) {
+    if (line.turn >= end) continue;
+    let group = groups.get(line.turn);
+    if (!group) {
+      group = {turn:line.turn,place:line.place,placeName:placeById[line.place]?.name || line.place,lines:[]};
+      groups.set(line.turn,group);
+    }
+    group.lines.push(line);
+  }
+  return [...groups.values()].sort((a,b)=>b.turn-a.turn);
+}
+function presentPeople(line) {
+  return line.partyAction && typeof line.person === 'string' ? [line.person] :
+    line.role === 'system' && line.cityEvent && Array.isArray(line.people)
+      ? line.people.filter(name=>typeof name === 'string' && name.trim()) : [];
+}
+function searchableJournalLines(group,state) {
+  // This belongs to the derived index, which is invalidated on record/profile
+  // changes. Text normalization can also survive a new state sharing old lines.
+  return group.searchable ??= group.lines.map(line=>{
+    let cached = journalText.get(line);
+    if (!cached || cached.text !== line.text) {
+      cached = {text:line.text,compact:compactText(line.text)};
+      journalText.set(line,cached);
+    }
+    return [cached.compact,compactText([group.placeName,sceneSpeaker(line,state),...presentPeople(line)].join(' '))];
+  });
+}
+function journalScene(group,state,matched) {
+  const people = new Set();
+  const privateSheet = group.lines.some(line=>line.role === 'gm' && line.topic === 'player.sheet');
+  for (const line of group.lines) {
+    for (const name of presentPeople(line)) people.add(name);
+    if (line.role === 'companion' && line.speaker) people.add(line.speaker);
+  }
+  return {turn:group.turn,place:group.place,placeName:group.placeName,people:[...people],matched,
+    entries:group.lines.map(line=>({id:line.id,role:line.role,speaker:sceneSpeaker(line,state),text:line.text,excerpted:false,
+      ...(line.audience === 'player' || line.topic === 'player.sheet' || privateSheet && line.role === 'player' ? {audience:'player'} : {})}))};
+}
+
+export function journalScenePage(state,query='',{offset=0,limit=10}={}) {
+  if (!Array.isArray(state?.log)) return {scenes:[],total:0,byId:new Map()};
+  return withDerivedCache(()=>{
+    const groups = derivedView(state,'journal-index',journalIndex);
+    const needle = compactText(query);
+    const turnNumber = /^(?:(\d+)턴|턴(\d+))$/.exec(needle);
+    const matches = !needle ? groups : derivedView(state,'journal-search:'+needle,()=>groups.filter(group=>
+      turnNumber ? group.turn === Number(turnNumber[1] || turnNumber[2]) :
+        searchableJournalLines(group,state).some(parts=>parts.some(part=>part.includes(needle)))));
+    const start = Math.max(0,Math.floor(offset));
+    const selected = matches.slice(start,start+Math.max(0,limit));
+    return {scenes:selected.map(group=>journalScene(group,state,Boolean(needle))),total:matches.length,
+      byId:new Map(selected.flatMap(group=>group.lines.map(line=>[line.id,line])))};
   });
 }

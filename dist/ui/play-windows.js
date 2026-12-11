@@ -56,14 +56,43 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
     return Math.round(Math.max(margin,Math.min(value,limit-margin)));
   }
 
-  function place(win,x,y) {
-    win.el.style.left = bound(x,root.clientWidth-win.el.offsetWidth)+'px';
-    win.el.style.top = bound(y,root.clientHeight-win.el.offsetHeight,0)+'px';
+  function position(win,x,y,width,height) {
+    // Read both dimensions before changing either coordinate.
+    const roomX = width-win.el.offsetWidth, roomY = height-win.el.offsetHeight;
+    return {win,left:bound(x,roomX)+'px',top:bound(y,roomY,0)+'px'};
   }
 
-  function fit(win) {
-    if (root.clientWidth && root.clientHeight && drag?.win !== win) place(win,win.layout.x,win.layout.y);
+  function applyPosition({win,left,top}) {
+    if (win.el.style.left !== left) win.el.style.left = left;
+    if (win.el.style.top !== top) win.el.style.top = top;
   }
+
+  function place(win,x,y) {
+    applyPosition(position(win,x,y,root.clientWidth,root.clientHeight));
+  }
+
+  function fitWindows(candidates) {
+    const width = root.clientWidth, height = root.clientHeight;
+    if (!width || !height) return;
+    const plans = [];
+    for (const win of candidates) if (drag?.win !== win) plans.push(position(win,win.layout.x,win.layout.y,width,height));
+    for (const plan of plans) applyPosition(plan);
+  }
+
+  function fit(win) { fitWindows([win]); }
+
+  // A content refresh does not move a fixed-size window. Let actual window or
+  // viewport size changes trigger fitting after the browser finishes layout.
+  const resizeObserver = new ResizeObserver(entries => {
+    if (entries.some(entry => entry.target === root)) return fitWindows(windows.values());
+    const changed = new Set();
+    for (const {target} of entries) {
+      const win = windows.get(target.dataset.panel);
+      if (win?.el === target) changed.add(win);
+    }
+    if (changed.size) fitWindows(changed);
+  });
+  resizeObserver.observe(root);
 
   function remember(win) {
     win.layout.x = win.el.offsetLeft;
@@ -131,6 +160,7 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
     updateFold(win,false);
     windows.set(id,win);
     root.append(el);
+    resizeObserver.observe(el, {box:'border-box'});
     return win;
   }
 
@@ -170,6 +200,7 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
     }
     const hadFocus = win.el.contains(doc.activeElement);
     saveLayout(win);
+    resizeObserver.unobserve(win.el);
     win.el.remove();
     windows.delete(id);
     onClose?.(id);
@@ -263,9 +294,8 @@ export function createPlayWindows(root, {panels, render, onSound, onClose, stora
     event.preventDefault(); event.stopPropagation();
   });
 
-  new ResizeObserver(() => windows.forEach(fit)).observe(root);
   return {open,close,get:id => windows.get(id)?.el || null,
-    refresh() { for (const win of windows.values()) if (!win.body.hidden) { render(win.id,win.el); fit(win); } },
+    refresh() { for (const win of windows.values()) if (!win.body.hidden) render(win.id,win.el); },
     clear() { for (const id of windows.keys()) close(id,false); },
   };
 }

@@ -1,13 +1,47 @@
-// Compare serialized values, not object identity: callers may mutate nested data.
+// Generic callers can mutate checkpoints in place. The application opts into
+// immutable entries: freeze each complete JSON tree once, then safely reuse its
+// exact serialized text. The checkpoint array itself remains replaceable.
+const checkpointCache=new WeakMap();
+const sealedValues=new WeakSet();
+const uncacheable=Symbol('uncacheable');
+function collectValues(value,nodes,seen) {
+  if (value===null || ['undefined','string','number','boolean'].includes(typeof value)) return;
+  if (typeof value!=='object' || 'toJSON' in value) throw uncacheable;
+  if (sealedValues.has(value) || seen.has(value)) return;
+  const prototype=Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && prototype!==Object.prototype && prototype!==null) throw uncacheable;
+  seen.add(value);
+  for (const key of Object.keys(value)) {
+    const descriptor=Object.getOwnPropertyDescriptor(value,key);
+    if (!descriptor || !Object.hasOwn(descriptor,'value')) throw uncacheable;
+    collectValues(descriptor.value,nodes,seen);
+  }
+  nodes.push(value);
+}
+function checkpointText(value,immutable) {
+  if (!immutable || !value || typeof value!=='object') return JSON.stringify(value);
+  if (checkpointCache.has(value)) return checkpointCache.get(value);
+  const text=JSON.stringify(value),nodes=[];
+  try {
+    collectValues(value,nodes,new WeakSet());
+    for (const node of nodes) {Object.freeze(node);sealedValues.add(node);}
+    checkpointCache.set(value,text);
+  } catch (error) {if (error!==uncacheable) throw error;}
+  return text;
+}
+export function snapshotCheckpoints(state,{immutableCheckpoints=false}={}) {
+  return Array.isArray(state.turnCheckpoints) ? state.turnCheckpoints.map(value=>checkpointText(value,immutableCheckpoints)) : null;
+}
+
 // The server retains the unchanged checkpoint prefix; no history is discarded.
-export function snapshotHead(state) {
+export function snapshotHead(state,options) {
   const fields = new Map();
   for (const [key,value] of Object.entries(state)) {
     if (['log','turnCheckpoints','revision','updatedAt'].includes(key)) continue;
     const text = JSON.stringify(value);
     if (text !== undefined) fields.set(key,text);
   }
-  return {fields,checkpoints:Array.isArray(state.turnCheckpoints) ? state.turnCheckpoints.map(value=>JSON.stringify(value)) : null};
+  return {fields,checkpoints:snapshotCheckpoints(state,options)};
 }
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);

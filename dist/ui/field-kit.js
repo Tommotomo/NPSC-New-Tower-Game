@@ -6,6 +6,7 @@ import {ITEM_CATEGORY_BY_ID, summarizeItemCategories} from '../game/item-categor
 import {ICON_DB_ROOT, resolveQuestIcon} from '../game/icon-db.js';
 import {placeById} from '../game/data.js';
 import {gameNumber} from './play-motion.js';
+import {itemPage, setItemPageScope} from './item-pages.js';
 import {renderMoney} from './money.js';
 import {formatMoney} from '../game/currency.js';
 import {stoneFuseView} from '../game/mana-stone-fuse.js';
@@ -469,16 +470,17 @@ function sellGoodsPane(model, {shop = null, selectedCategory = 'all', selectedSh
   const visible = filterAndSortItems(byCat, {search, sort, isShop: true, priceDesc: true});
   const searchBar = itemSearchToolbar({search, sort, isShop: true});
   const tradeAttrs = sellTradeAttrs(model, shop);
+  const page = itemPage('field-sell',visible,{filter:[model.shopPlace,shop?.id,selectedCategory,search,sort],selectedId:selectedShopItem,label:'되팔 물품'});
   const active = (selectedShopItem && visible.find(item => item.id === selectedShopItem))
-    || visible.find(item => !item.blocked && item.sellableQuantity >= 2)
-    || visible.find(item => !item.blocked)
-    || visible[0]
+    || page.items.find(item => !item.blocked && item.sellableQuantity >= 2)
+    || page.items.find(item => !item.blocked)
+    || page.items[0]
     || null;
   const tiles = visible.length
-    ? visible.map(item => shopTile(item, active?.id, {selling: true})).join('')
+    ? page.items.map(item => shopTile(item, active?.id, {selling: true})).join('')
     : '<p class="kit-empty">검색 조건과 일치하는 물품이 없어.</p>';
   return routeBanner + summary + searchBar + (categories.length > 1 ? filterBar : '') +
-    `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="되팔 물품 목록">${tiles}</div>${sellInspector(model, active, tradeAttrs)}</div>`;
+    `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="되팔 물품 목록">${tiles}${page.controls}</div>${sellInspector(model, active, tradeAttrs)}</div>`;
 }
 
 export function bagResaleControl(item, model) {
@@ -567,8 +569,9 @@ function magoStock(model, mode = 'buy', selectedCategory = 'all', selectedShopIt
     const attrs = `data-command="mago-collect" data-id="${h(reservation.itemId)}" data-revision="${h(model.revision)}" data-trade-day="${h(day)}"${reservation.blocked ? ' disabled' : ''}`;
     reserved = `<div class="kit-mago-reserve"><span>예약 · <b>${h(reservation.itemName)}</b> (${h(reservation.floor)}층 · ${renderMoney(reservation.price)})</span>${actionButton('수령','field-action','','tower-btn kit-action',attrs)}${reservation.blocked ? `<p class="kit-hint">${h(reservation.blocked)}</p>` : ''}</div>`;
   }
-  const active = (selectedShopItem && offers.find(item => item.id === selectedShopItem)) || offers[0] || null;
-  const tiles = offers.map(item => shopTile(item, active?.id, {mago: true})).join('');
+  const page = itemPage('field-mago',offers,{filter:[model.shopPlace,day,mode],selectedId:selectedShopItem,label:'마고의 물품'});
+  const active = (selectedShopItem && offers.find(item => item.id === selectedShopItem)) || page.items[0] || null;
+  const tiles = page.items.map(item => shopTile(item, active?.id, {mago: true})).join('') + page.controls;
   const visitNote = porch ? '<p class="kit-hint">명품·특주 장비 3점과 상급 마력석 2점 · 각 1개 한정. 물품은 다음 방문에 새로 골라 와.</p>' : '';
   return toolbar + visitNote + reserved +
     `<div class="kit-shop-split${porch ? ' kit-porch-market' : ''}" aria-label="마고의 거래 물품"><div class="kit-shop-shelf">${tiles}</div>${magoInspector(model, active)}</div>`;
@@ -611,12 +614,13 @@ function townStoreTabs(model, selectedId) {
 function dotomStock(model, selectedShopItem, {search = '', sort = 'default'} = {}) {
   const market=model.dotom;
   const visible=filterAndSortItems(market.offers,{search,sort,isShop:true});
-  const active=visible.find(item=>item.id===selectedShopItem) || visible.find(item=>!item.blocked) || visible[0];
-  const tiles=visible.map(item=>shopTile(item,active?.id,{stocked:true})).join('') || '<p class="kit-empty">검색 조건과 일치하는 식재료가 없어.</p>';
+  const page=itemPage('field-dotom',visible,{filter:[model.shopPlace,market.day,search,sort],selectedId:selectedShopItem,label:'식재료'});
+  const active=visible.find(item=>item.id===selectedShopItem) || page.items.find(item=>!item.blocked) || page.items[0];
+  const tiles=page.items.map(item=>shopTile(item,active?.id,{stocked:true})).join('') || '<p class="kit-empty">검색 조건과 일치하는 식재료가 없어.</p>';
   return `<div class="kit-shop-toolbar">${townStoreTabs(model,'dotom')}</div>
     <p class="kit-hint">다른 마을에서 가져온 요리 재료 12종 · 품목마다 10개 · 현지 정가로 팔아. 다음 방문에는 새로운 재료를 골라 와.</p>`+
     itemSearchToolbar({search,sort,isShop:true})+
-    `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf">${tiles}</div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매'})}</div>`;
+    `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf">${tiles}${page.controls}</div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매'})}</div>`;
 }
 
 function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default'} = {}) {
@@ -657,7 +661,8 @@ function fuseStoneTile(stone) {
 function fuseStones(view) {
   const head = `<div class="kit-fuse-head"><b>가진 마력석</b><span>눌러서 합성대에 담는다 · 장착한 돌은 빼고 센다</span><em class="dossier-mono">담은 돌 <b>${h(view.tray.length)}</b> / ${h(view.count)}</em></div>`;
   if (!view.stones.length) return head + '<p class="kit-empty kit-fuse-empty">가진 마력석이 없어. 층 보스와 구역 보스, 곁방 상자에서 나온다.</p>';
-  return head + view.stones.map(fuseStoneTile).join('');
+  const page = itemPage('field-fuse',view.stones,{label:'가진 마력석'});
+  return head + page.items.map(fuseStoneTile).join('') + page.controls;
 }
 
 function fuseInspector(model, view) {
@@ -703,10 +708,11 @@ function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs, fuse
   const visible = filterAndSortItems(entries, {search, sort, isShop: true});
   const searchBar = itemSearchToolbar({search, sort, isShop: true});
   const fusing = Boolean(fuse) && selectedShopItem === STONE_FUSE_TILE;
-  const active = fusing ? null : (selectedShopItem && visible.find(item => item.id === selectedShopItem)) || visible[0] || null;
-  const tiles = (visible.length
-    ? visible.map(item => shopTile(item, active?.id)).join('')
-    : '<p class="kit-empty">검색 조건과 일치하는 상품이 없어.</p>') + (fuse ? fuseTile(fusing) : '') + (fusing ? fuseStones(fuse) : '');
+  const page = itemPage('field-shop',fuse ? [...visible,{id:STONE_FUSE_TILE}] : visible,{filter:[model.shopPlace,shop.id,shop.place,search,sort],selectedId:selectedShopItem,label:'상점 물품'});
+  const active = fusing ? null : (selectedShopItem && visible.find(item => item.id === selectedShopItem)) || page.items.find(item=>item.id!==STONE_FUSE_TILE) || null;
+  const tiles = (page.items.length
+    ? page.items.map(item => item.id===STONE_FUSE_TILE ? fuseTile(fusing) : shopTile(item, active?.id)).join('')
+    : '<p class="kit-empty">검색 조건과 일치하는 상품이 없어.</p>') + page.controls + (fusing ? fuseStones(fuse) : '');
   return searchBar + `<div class="kit-shop-split${fusing ? ' is-fusing' : ''}"><div class="kit-shop-shelf" role="group" aria-label="${h(shop.name)} 상품 목록">${tiles}</div>${fusing ? fuseInspector(model, fuse) : shopBuyInspector(model, active, {tradeAttrs})}</div>`;
 }
 
@@ -807,29 +813,31 @@ function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tr
     const equippedIds = new Set((model.equipment || []).map(slot => slot.item?.id).filter(Boolean));
     // 고른 물건이 없으면 첫 칸을 고른 채로 연다(빈 상세 칸을 두지 않는다).
     const renewal = globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
-    const activeItem = (selectedItem && visible.find(item => item.id === selectedItem)) || (renewal ? visible[0] : null) || null;
+    const page = itemPage('field-bag',visible,{filter:[selectedCategory,search,usableOnly,sort],selectedId:selectedItem,label:'가방 물품'});
+    const activeItem = (selectedItem && visible.find(item => item.id === selectedItem)) || (renewal ? page.items[0] : null) || null;
     const activeItemId = activeItem?.id || null;
     // 빈 칸을 채워 가방의 남은 자리를 보여 준다(한 줄 8칸, 최소 3줄).
-    const emptySlots = renewal ? Math.max(24, Math.ceil((visible.length + 1) / 8) * 8) - visible.length : 0;
+    const emptySlots = renewal ? Math.min(40,Math.max(24, Math.ceil((page.items.length + 1) / 8) * 8)) - page.items.length : 0;
     const gridHTML = visible.length
       ? '<div class="kit-bag-grid" role="group" aria-label="가방 슬롯">' +
-        visible.map(item => bagSlot(item, activeItemId, equippedIds, hasInjured)).join('') +
+        page.items.map(item => bagSlot(item, activeItemId, equippedIds, hasInjured)).join('') +
         '<span class="kit-bag-slot is-empty" aria-hidden="true"></span>'.repeat(emptySlots) + '</div>'
       : '<p class="kit-empty">조건에 맞는 물품이 없어.</p>';
     const inspectorHTML = activeItem
       ? bagDetailDock(model, activeItem)
       : '<aside class="kit-bag-placeholder"><p>아이템 슬롯을 선택하면 상세 정보와 사용·장착·되팔기 메뉴가 표시돼.</p></aside>';
     return searchBar + (categories.length > 1 ? filterBar : '') +
-      '<div class="kit-bag-split"><div class="kit-bag-grid-scroll' + (activeItem ? ' has-selection' : '') + '">' + gridHTML + '</div>' +
+      '<div class="kit-bag-split"><div class="kit-bag-grid-scroll' + (activeItem ? ' has-selection' : '') + '">' + gridHTML + page.controls + '</div>' +
       inspectorHTML + '</div>';
   }
 
-  const active = (selectedShopItem && visible.find(item => item.id === selectedShopItem)) || visible[0] || null;
+  const page = itemPage('field-shop',visible,{filter:[model.shopPlace,selectedCategory,search,sort],selectedId:selectedShopItem,label:'상점 물품'});
+  const active = (selectedShopItem && visible.find(item => item.id === selectedShopItem)) || page.items[0] || null;
   const tiles = visible.length
-    ? visible.map(item => shopTile(item, active?.id)).join('')
+    ? page.items.map(item => shopTile(item, active?.id)).join('')
     : '<p class="kit-empty">조건에 맞는 상품이 없어.</p>';
   return toolbar + mapLink + searchBar + (categories.length > 1 ? filterBar : '') +
-    `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}</div>${shopBuyInspector(model, active)}</div>`;
+    `<div class="kit-shop-split"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}${page.controls}</div>${shopBuyInspector(model, active)}</div>`;
 }
 
 // ---- 층 보상 분해 (대장간이 있는 도시의 제작·강화 갈피 「분해」 거르개). 왼쪽에 목록, 오른쪽에 고른 층 보상의 결과와 값 비교.
@@ -1113,6 +1121,7 @@ function kitTabsNav(id, current, model, state) {
 }
 
 export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null} = {}) {
+  setItemPageScope(state.id);
   const pages = shownTabs();
   const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'shop' : 'quests');
   const model = fieldView(state);

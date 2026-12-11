@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createTrainingGame} from '../dist/game/engine.js';
-import {recallScenes} from '../dist/game/scene-memory.js';
+import {recallScenes,journalScenePage} from '../dist/game/scene-memory.js';
 
 function oldStory() {
   const state=createTrainingGame({name:'윤슬'});
@@ -55,4 +55,43 @@ test('encounter names stay hidden until completion and find every witnessed turn
   state.log.push(event(19));state.turn=19;
   assert.deepEqual(find().map(s=>s.turn),[19,1]);
   assert.deepEqual(find()[0].people,['잔교 식당 주인']);
+});
+
+
+test('journal pages retain the full literal-search semantics without changing AI recall',()=>{
+  const {state}=oldStory();
+  const before=JSON.stringify(state);
+  for (const query of ['', '자수정한알', '３７ 턴', '턴 37', '중 앙홀', '윤슬', '정원사공', '금화', '숨겨둔선택지만물건', '아직완료전인고유문장']) {
+    const expected=recallScenes(state,query,{match:'literal',includeRecent:!query.trim(),limit:Infinity,snippetLength:Infinity});
+    const actual=[];
+    for (let offset=0;offset<Math.max(1,expected.length);offset+=10) {
+      const page=journalScenePage(state,query,{offset,limit:10});
+      assert.equal(page.total,expected.length);
+      assert.deepEqual(page.scenes,expected.slice(offset,offset+10));
+      assert.equal(page.byId.size,page.scenes.reduce((sum,scene)=>sum+scene.entries.length,0));
+      actual.push(...page.scenes);
+    }
+    assert.deepEqual(actual,expected);
+  }
+  assert.equal(JSON.stringify(state),before);
+});
+
+test('journal indexes invalidate on append, edited entry, removed answer, profile change and shortened history',()=>{
+  const {state}=oldStory();
+  const original=state.log.find(line=>line.turn===1 && line.role==='player');
+  assert.equal(journalScenePage(state,'윤슬').total,1);
+  assert.equal(journalScenePage(state,'새로운 문장').total,0);
+  state.log[state.log.indexOf(original)]={...original,text:'새로운 문장'};
+  assert.equal(journalScenePage(state,'새로운 문장').total,1);
+  state.player.name='수정된이름';
+  assert.equal(journalScenePage(state,'수정된이름').total,1);
+  assert.equal(journalScenePage(state,'윤슬').total,0);
+  state.log=state.log.filter(line=>line.turn!==1);
+  assert.equal(journalScenePage(state,'자수정').total,0);
+  delete state.pendingReply;
+  state.log.push({id:'new-line',turn:41,place:'hall',role:'gm',text:'추가된 문장'});state.turn=41;
+  assert.equal(journalScenePage(state,'추가된 문장').total,1);
+  state.log=state.log.filter(line=>line.turn<20);state.turn=19;
+  assert.equal(journalScenePage(state,'추가된 문장').total,0);
+  assert.ok(journalScenePage(state).scenes.every(scene=>scene.turn<=19));
 });

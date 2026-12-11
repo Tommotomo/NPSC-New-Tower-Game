@@ -68,7 +68,7 @@ test('UI saves use no log pages and refuse stale revisions',async t=>{
   const next={...state,ui:{...state.ui,draft:'계속'}};
   Object.defineProperty(next,'log',{get(){assert.fail('UI saves must not inspect the journal');}});
   await store.saveUI(next,next.ui);
-  assert.deepEqual(calls,[['slots']]);assert.equal(next.revision,state.revision+1);
+  assert.deepEqual(calls,[['slots','summaries']]);assert.equal(next.revision,state.revision+1);
   await assert.rejects(store.saveUI(stale,{...stale.ui,draft:'오래된 입력'}),/다른 탭/);
   assert.deepEqual((await store.load()).log,state.log);
 });

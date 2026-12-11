@@ -15,14 +15,13 @@ export function createAccountFlow({config,preview=false,getState,getStore,setSto
   const recordList=()=>getStore()?.cloud ? getStore().list() : [];
   function savedStatus(status) {
     for (const node of document.querySelectorAll('[data-account-status]')) node.textContent=status.message;
-
   }
   async function readLocal() {
-    try {local ??= await localStoreFactory();await local.refresh();localRecords=local.list();}
+    try {local ??= await localStoreFactory({immutableCheckpoints:true});await local.refresh();localRecords=local.list();}
     catch {localRecords=[];message='이 기기의 기존 기록을 열지 못했어요. 브라우저 저장 권한을 확인해 주세요.';}
   }
   async function connect(token,{resume=false}={}) {
-    const store=await cloudStoreFactory(client,{onStatus:savedStatus});
+    const store=await cloudStoreFactory(client,{onStatus:savedStatus,immutableCheckpoints:true});
     if (token!==epoch) {store.close();return;}
     setStore(store);
     if (resume) {

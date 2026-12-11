@@ -276,7 +276,15 @@ function chronicleSettingsSection(state, {busy, preview, modelStatus, summaryBus
   </section>`;
 }
 
-export function gameSettingsView({state,records=[],account=null,requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
+function loadTimingDetails(metrics) {
+  if (!metrics || !Number.isFinite(metrics.total)) return '';
+  const labels={rpc:'서버 응답·다운로드·해석',read:'기기 기록 읽기',assemble:'기록 조립',restore:'기록 복원·검증',snapshot:'저장 준비',total:'전체'};
+  const rows=Object.entries(labels).filter(([key])=>Number.isFinite(metrics[key]) && metrics[key]>=0)
+    .map(([key,label])=>`<div><dt>${label}</dt><dd>${Math.round(metrics[key]).toLocaleString('ko-KR')} ms</dd></div>`).join('');
+  return `<details class="settings-card"><summary>최근 불러오기 시간</summary><p>${metrics.source==='cloud' ? '계정' : '이 기기'}에서 마지막으로 기록을 불러온 시간이에요.</p><dl>${rows}</dl></details>`;
+}
+
+export function gameSettingsView({state,loadMetrics=null,records=[],account=null,requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
   if (editDraft && state) {
@@ -315,6 +323,7 @@ export function gameSettingsView({state,records=[],account=null,requestHistory=[
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-saves" aria-labelledby="settings-drawer-tab-saves" data-settings-panel="saves"${selected === 'saves' ? '' : ' hidden'}>
       ${account ? accountSettingsView({...account,busy}) : ''}
       ${current}
+      ${loadTimingDetails(loadMetrics)}
       <section class="settings-card"><h3>캐릭터 전환</h3>${recordList(records.filter(record => record.id !== state?.id),busy || preview)}</section>
       <section class="settings-card"><h3>백업과 기기 이전</h3>
         <p>JSON 백업에는 전체 모험과 기록이 담겨. API 키는 포함되지 않아. 가져온 백업은 별도 슬롯으로 복원돼.</p>

@@ -6,6 +6,7 @@ import {createGame} from '../dist/game/engine.js';
 import {openCloudGameStore} from '../dist/game/cloud-game-store.js';
 import {exportGameBackup} from '../dist/game/save-backup.js';
 import {advanceScene} from '../dist/game/reply-turn.js';
+import {captureTurnDomain,mergeTurnCheckpoint,rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
 import {checkAccountConfig} from '../dist/game/account-config-check.js';
 import {accountView} from '../dist/ui/account.js';
 import {scopedAccountStorage} from '../dist/game/account-storage.js';
@@ -216,6 +217,27 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     const legacy=await a.client.rpc('npsc_save_character',{p_id:record.id,p_expected:record.revision,p_head:head,p_log_count:log.length,p_from_page:0,p_pages:[log],p_mutation:crypto.randomUUID()});
     assert.equal(legacy.error,null);assert.deepEqual((await second.select(record.id)).turnCheckpoints,record.turnCheckpoints);
     await first.deleteSlot(record.id,{expectedRevision:legacy.data.revision});assert.equal((await archived()).length,0);
+  });
+  await t.test('immutable account histories survive staged play, menu merge, import, rewind and conflict backups',async()=>{
+    const store=await openCloudGameStore(account(alice),{storage:memory(),immutableCheckpoints:true});
+    const record=createGame({name:'불변 기록'});
+    for(let i=0;i<3;i++)advanceScene(record,{kind:'act',text:'정확한 장면',expectedTurn:record.turn},false);
+    await store.save(record);assert.ok(Object.isFrozen(record.turnCheckpoints[0].undo));
+    const checkpoint=record.turnCheckpoints.at(-1),before=captureTurnDomain(record);
+    record.field.coins++;mergeTurnCheckpoint(record,before);await store.save(record);
+    assert.notEqual(record.turnCheckpoints.at(-1),checkpoint);
+    const loaded=await store.select(record.id);assert.deepEqual(loaded,record);assert.ok(Object.isFrozen(loaded.turnCheckpoints[0]));
+    const imported=await store.importSlot(exportGameBackup(loaded));assert.deepEqual(imported.turnCheckpoints,loaded.turnCheckpoints);
+    const outcome=rewindToBeforeTurn(imported,turnRewindTarget(imported,2));
+    await store.save(imported,{changedLogIndex:outcome.changedLogIndex});assert.equal(imported.turn,1);
+    advanceScene(imported,{kind:'act',text:'이어서 진행',expectedTurn:imported.turn},true);
+    await store.save(imported,{claimReply:true});await store.releasePreparedReply(imported.id);
+    assert.deepEqual(await store.select(imported.id),imported);
+    const stale=structuredClone(imported);await store.saveUI(imported,{...imported.ui,draft:'새 입력'});
+    await assert.rejects(store.save(stale),error=>{
+      assert.equal(error.code,'cloud_conflict');assert.deepEqual(JSON.parse(error.recoveryBackup).state,stale);return true;
+    });
+    store.close();
   });
   await t.test('lost network responses preserve a backup and can be recovered from the committed server revision',async()=>{
     const target=account(alice),store=await openCloudGameStore(target,{storage:memory()}),record=await store.select(state.id);

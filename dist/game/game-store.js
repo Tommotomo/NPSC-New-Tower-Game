@@ -1,6 +1,7 @@
 import {loadGame, listGames, selectGame, saveGame, readLegacyGame, restoreRecord, validateRecord, validateUI} from './engine.js';
 import {exportGameBackup, importGameBackup} from './save-backup.js';
 import {gameplayBackupKey,needsGameplayBackup,originalGameplayBackup} from './gameplay-backup.js';
+import {snapshotCheckpoints} from './cloud-save-delta.js';
 
 const DB='npsc:tower:chronicle';
 const USED='npsc:tower:chronicle:used';
@@ -57,24 +58,60 @@ async function transaction(db,stores,mode,work) {
     throw ioError(error);
   }
 }
-async function readRecord(db,id) {
-  return transaction(db,['slots','pages'],'readonly',async tx=>{
-    const [record,pages]=await Promise.all([
-      request(tx.objectStore('slots').get(id)),request(tx.objectStore('pages').getAll(pageRange(id))),
-    ]);
-    if (!record) return null;
-    if (record.state.id!==id || pages.length!==Math.ceil(record.count/PAGE_SIZE)) throw damaged();
-    const log=[];
-    for (const [index,page] of pages.entries()) {
-      const size=Math.min(PAGE_SIZE,record.count-log.length);
-      if (page.slot!==id || page.index!==index || !Array.isArray(page.entries) || page.entries.length!==size) throw damaged();
-      log.push(...page.entries);
-    }
-    return restoreRecord({...record.state,log},{mutableLogStart:(record.sealed || 0)*PAGE_SIZE});
-  });
+const now=()=>globalThis.performance?.now() ?? Date.now();
+const recordStores=['slots','pages','checkpoints'];
+const writeStores=[...recordStores,'summaries','prefs'];
+async function storedParts(tx,id) {
+  return Promise.all([
+    request(tx.objectStore('slots').get(id)),request(tx.objectStore('pages').getAll(pageRange(id))),
+    request(tx.objectStore('checkpoints').getAll(pageRange(id))),
+  ]);
 }
-function writePages(tx,state,record,revision,updatedAt,changedLogIndex) {
-  const {log,...rest}=state;
+function assembleRecord(id,[record,pages,checkpoints]) {
+  if (!record) return null;
+  if (record.state.id!==id || pages.length!==Math.ceil(record.count/PAGE_SIZE) ||
+      record.checkpointCount!==null && (!Number.isSafeInteger(record.checkpointCount) || record.checkpointCount<0) ||
+      checkpoints.length!==(record.checkpointCount ?? 0)) throw damaged();
+  const log=[];
+  for (const [index,page] of pages.entries()) {
+    const size=Math.min(PAGE_SIZE,record.count-log.length);
+    if (page.slot!==id || page.index!==index || !Array.isArray(page.entries) || page.entries.length!==size) throw damaged();
+    log.push(...page.entries);
+  }
+  const entries=checkpoints.map((entry,index)=>{
+    if (entry.slot!==id || entry.index!==index) throw damaged();
+    return entry.entry;
+  });
+  return {...record.state,log,...(record.checkpointCount===null ? {} : {turnCheckpoints:entries})};
+}
+async function readRecord(db,id,{remember=()=>{},onMetrics=()=>{},immutableCheckpoints=false}={}) {
+  const started=now(),parts=await transaction(db,recordStores,'readonly',tx=>storedParts(tx,id)),read=now();
+  const raw=assembleRecord(id,parts),assembled=now();
+  if (!raw) return null;
+  // Restoring old gameplay may compact checkpoints. Compare future saves with
+  // the exact disk values, not the upgraded in-memory values.
+  const checkpoints=snapshotCheckpoints(raw),snapshotted=now();
+  const state=restoreRecord(raw,{mutableLogStart:(parts[0].sealed || 0)*PAGE_SIZE}),restored=now();
+  // Seal only after legacy migrations have finished; their exact disk snapshot
+  // remains the comparison baseline for the first upgraded save.
+  if (immutableCheckpoints) snapshotCheckpoints(state,{immutableCheckpoints});
+  const finished=now();
+  remember(state,{revision:state.revision,checkpoints});
+  onMetrics(Object.freeze({source:'local',read:read-started,assemble:assembled-read,snapshot:snapshotted-assembled+finished-restored,restore:restored-snapshotted,total:finished-started}));
+  return state;
+}
+function writeCheckpointEntries(tx,state,record,texts,previous) {
+  const entries=tx.objectStore('checkpoints'),count=texts===null ? null : texts.length;
+  let first=0;
+  if (texts && previous?.checkpoints && previous.revision===record?.state.revision) {
+    while (first<texts.length && first<previous.checkpoints.length && texts[first]===previous.checkpoints[first]) first++;
+  }
+  for (let index=first;index<(count ?? 0);index++) entries.put({slot:state.id,index,entry:state.turnCheckpoints[index]});
+  if ((record?.checkpointCount ?? 0)>(count ?? 0)) entries.delete(IDBKeyRange.bound([state.id,count ?? 0],[state.id,Number.MAX_SAFE_INTEGER]));
+  return count;
+}
+function writePages(tx,state,record,revision,updatedAt,changedLogIndex,checkpointTexts=snapshotCheckpoints(state),previous) {
+  const {log,turnCheckpoints,...rest}=state;
   const sealedPages=record?.sealed || 0;
   if (changedLogIndex!==undefined && (!Number.isSafeInteger(changedLogIndex) || changedLogIndex<0 ||
       changedLogIndex>log.length || (record && changedLogIndex>record.count))) throw damaged();
@@ -93,8 +130,10 @@ function writePages(tx,state,record,revision,updatedAt,changedLogIndex) {
   }
   let sealed=first;
   while ((sealed+1)*PAGE_SIZE <= count && log[(sealed+1)*PAGE_SIZE-1].turn<state.turn) sealed++;
-  tx.objectStore('slots').put({id:state.id,state:{...rest,revision,updatedAt},count,sealed,
-    anchor:sealed ? log[sealed*PAGE_SIZE-1].id : null,summary:{...summary(state),updatedAt}});
+  const checkpointCount=writeCheckpointEntries(tx,state,record,checkpointTexts,previous),entry={...summary(state),updatedAt};
+  tx.objectStore('slots').put({id:state.id,state:{...rest,revision,updatedAt},count,sealed,checkpointCount,
+    anchor:sealed ? log[sealed*PAGE_SIZE-1].id : null,summary:entry});
+  tx.objectStore('summaries').put(entry);
 }
 function legacyList(exclude) {
   try {return listGames(exclude);} catch {return [];} // IndexedDB can have a different storage permission.
@@ -113,35 +152,40 @@ async function withReplyLock(slot,run,fallback) {
   });
 }
 
-function makeStore(db) {
-  const summaries=new Map();
+function makeStore(db,{onLoadMetrics=()=>{},immutableCheckpoints=false}={}) {
+  const summaries=new Map(),snapshots=new Map();
+  let loadMetrics=null;
+  const read=id=>readRecord(db,id,{
+    immutableCheckpoints,remember:(state,snapshot)=>snapshots.set(state.id,snapshot),
+    onMetrics:metrics=>{loadMetrics=metrics;try {onLoadMetrics(metrics);} catch { /* Diagnostics do not affect records. */ }},
+  });
   async function refresh() {
-    const [records,prefs]=await transaction(db,['slots','prefs'],'readonly',tx=>Promise.all([
-      request(tx.objectStore('slots').getAll()),request(tx.objectStore('prefs').getAllKeys()),
+    const [records,prefs]=await transaction(db,['summaries','prefs'],'readonly',tx=>Promise.all([
+      request(tx.objectStore('summaries').getAll()),request(tx.objectStore('prefs').getAllKeys()),
     ]));
     const excluded=new Set([...records.map(record=>record.id),...prefs.filter(key=>typeof key==='string' && key.startsWith('deleted:')).map(key=>key.slice(8))]);
     summaries.clear();
     for (const entry of legacyList(excluded)) summaries.set(entry.id,entry);
-    for (const record of records) summaries.set(record.id,record.summary);
+    for (const record of records) summaries.set(record.id,record);
     return [...summaries.values()].sort(order);
   }
   function markArchive() {
     try {globalThis.localStorage?.setItem(USED,'1');} catch { /* The archive is independently durable. */ }
   }
   async function openSlot(id,makeActive) {
-    let state=await readRecord(db,id);
+    let state=await read(id);
     if (!state) {
       if (await transaction(db,['prefs'],'readonly',tx=>request(tx.objectStore('prefs').get('deleted:'+id)))) throw Error('삭제한 등반 기록이야.');
       const legacy=readLegacyGame(id);
       // Leave the old JSON intact. Competing first imports re-check inside a
       // readwrite transaction and can never overwrite a more recent revision.
-      await transaction(db,['slots','pages','prefs'],'readwrite',async tx=>{
+      await transaction(db,writeStores,'readwrite',async tx=>{
         if (await request(tx.objectStore('prefs').get('deleted:'+id))) throw Error('삭제한 등반 기록이야.');
         if (!await request(tx.objectStore('slots').get(id))) writePages(tx,legacy,null,legacy.revision,legacy.updatedAt);
         const prefs=tx.objectStore('prefs');
         if (makeActive && (makeActive!=='if-empty' || !await request(prefs.get('active')))) prefs.put(id,'active');
       });
-      state=await readRecord(db,id);
+      state=await read(id);
       markArchive();
     } else if (makeActive) {
       await transaction(db,['slots','prefs'],'readwrite',async tx=>{
@@ -154,13 +198,14 @@ function makeStore(db) {
     return state;
   }
   async function removeSlot(id,expectedRevision) {
-    await transaction(db,['slots','pages','prefs'],'readwrite',async tx=>{
+    await transaction(db,writeStores,'readwrite',async tx=>{
       const slots=tx.objectStore('slots'),prefs=tx.objectStore('prefs');
       const old=await request(slots.get(id));
       if (old && expectedRevision!==undefined && old.state.revision!==expectedRevision) throw conflict();
       if (!old && expectedRevision!==undefined && readLegacyGame(id).revision!==expectedRevision) throw conflict();
       if ((await request(prefs.get('reply:'+id)))?.until>Date.now()) throw busyReply();
       slots.delete(id);tx.objectStore('pages').delete(pageRange(id));
+      tx.objectStore('checkpoints').delete(pageRange(id));tx.objectStore('summaries').delete(id);
       if (await request(prefs.get('active'))===id) prefs.delete('active');
       prefs.delete('reply:'+id);
       prefs.delete(gameplayBackupKey(id));
@@ -169,7 +214,7 @@ function makeStore(db) {
     });
   }
   const store={
-    list:()=>[...summaries.values()].sort(order),refresh,
+    list:()=>[...summaries.values()].sort(order),refresh,get loadMetrics(){return loadMetrics;},
     async load() {
       const current=await transaction(db,['prefs'],'readonly',tx=>request(tx.objectStore('prefs').get('active')));
       if (current) return openSlot(current,false);
@@ -187,7 +232,7 @@ function makeStore(db) {
     async exportSlot(id,{state}={}) {
       if (state && state.id!==id) throw conflict();
       if (await transaction(db,['prefs'],'readonly',tx=>request(tx.objectStore('prefs').get('deleted:'+id)))) throw Error('삭제한 등반 기록이야.');
-      return exportGameBackup(state || await readRecord(db,id) || readLegacyGame(id));
+      return exportGameBackup(state || await read(id) || readLegacyGame(id));
     },
     async importSlot(text) {
       const state=importGameBackup(text);
@@ -195,13 +240,12 @@ function makeStore(db) {
       return state;
     },
     async exportMigrationBackup(id) {
-      return transaction(db,['slots','pages','prefs'],'readonly',async tx=>{
+      return transaction(db,[...recordStores,'prefs'],'readonly',async tx=>{
         const saved=await request(tx.objectStore('prefs').get(gameplayBackupKey(id)));
         if (saved) return saved;
         const record=await request(tx.objectStore('slots').get(id));
         if (record && !record.state.tower?.combatRules) {
-          const pages=await request(tx.objectStore('pages').getAll(pageRange(id)));
-          return originalGameplayBackup({...record.state,log:pages.flatMap(page=>page.entries)});
+          return originalGameplayBackup(assembleRecord(id,await storedParts(tx,id)));
         }
         try {
           const raw=globalThis.localStorage?.getItem(LEGACY_PREFIX+id);
@@ -214,7 +258,7 @@ function makeStore(db) {
       const remove=()=>removeSlot(id,expectedRevision);
       await withReplyLock(id,remove,remove);
       try {deleteLegacy(id);} catch { /* The durable tombstone prevents reimport. */ }
-      summaries.delete(id);
+      summaries.delete(id);snapshots.delete(id);
     },
     async reply(slot,id,work,completedRevision) {
       const leaseKey='reply:'+slot, token=crypto.randomUUID();
@@ -243,61 +287,84 @@ function makeStore(db) {
     async save(state,{changedLogIndex}={}) {
       validateRecord(state);
       const updatedAt=new Date().toISOString(), revision=state.revision+1;
-      try {await transaction(db,['slots','pages','prefs'],'readwrite',async tx=>{
+      const checkpointTexts=snapshotCheckpoints(state,{immutableCheckpoints}),previous=snapshots.get(state.id);
+      try {await transaction(db,writeStores,'readwrite',async tx=>{
         const old=await request(tx.objectStore('slots').get(state.id));
         if (await request(tx.objectStore('prefs').get('deleted:'+state.id))) throw conflict();
         if (old ? old.state.revision!==state.revision : state.revision!==0) throw conflict();
         if (needsGameplayBackup(old?.state,state)) {
           const prefs=tx.objectStore('prefs'),key=gameplayBackupKey(state.id);
           if (!await request(prefs.get(key))) {
-            const pages=await request(tx.objectStore('pages').getAll(pageRange(state.id)));
-            if (pages.reduce((count,page)=>count+page.entries.length,0)!==old.count) throw damaged();
-            prefs.put(originalGameplayBackup({...old.state,log:pages.flatMap(page=>page.entries)}),key);
+            prefs.put(originalGameplayBackup(assembleRecord(state.id,await storedParts(tx,state.id))),key);
           }
         }
-        writePages(tx,state,old,revision,updatedAt,changedLogIndex);
+        writePages(tx,state,old,revision,updatedAt,changedLogIndex,checkpointTexts,previous);
         if (!old) tx.objectStore('prefs').put(state.id,'active');
       });} catch (error) {throw saveError(error,state);}
       state.revision=revision;
       state.updatedAt=updatedAt;
-      summaries.set(state.id,summary(state)); markArchive();
+      summaries.set(state.id,summary(state));snapshots.set(state.id,{revision,checkpoints:checkpointTexts}); markArchive();
     },
     async saveUI(state,ui) {
       validateUI(ui);
       const updatedAt=new Date().toISOString(),revision=state.revision+1;
-      try {await transaction(db,['slots'],'readwrite',async tx=>{
+      try {await transaction(db,['slots','summaries'],'readwrite',async tx=>{
         const slots=tx.objectStore('slots'),old=await request(slots.get(state.id));
         if (!old || old.state.revision!==state.revision) throw conflict();
         if (old.state.pendingReply && (ui.rpFocus!==old.state.ui.rpFocus || ui.replyMode!==old.state.ui.replyMode)) throw busyReply();
-        slots.put({...old,state:{...old.state,ui,revision,updatedAt},summary:{...old.summary,updatedAt}});
+        const entry={...old.summary,updatedAt};
+        slots.put({...old,state:{...old.state,ui,revision,updatedAt},summary:entry});
+        tx.objectStore('summaries').put(entry);
       });} catch (error) {throw saveError(error,{...state,ui});}
       state.ui=ui;state.revision=revision;state.updatedAt=updatedAt;
+      const previous=snapshots.get(state.id);
+      if (previous?.revision===revision-1) snapshots.set(state.id,{...previous,revision});
       summaries.set(state.id,summary(state));
     },
-    close:()=>db.close(),
+    close:()=>{db.close();snapshots.clear();summaries.clear();},
   };
   return store;
 }
 
-export async function openGameStore() {
-  let opened=false;
+export async function openGameStore(options={}) {
+  let opened=false,upgradingExisting=false;
   try {
     if (!globalThis.indexedDB) throw Error('IndexedDB unavailable');
-    const opening=indexedDB.open(DB,1);
-    opening.onupgradeneeded=()=>{
-      const db=opening.result;
-      db.createObjectStore('slots',{keyPath:'id'});
-      db.createObjectStore('pages',{keyPath:['slot','index']});
-      db.createObjectStore('prefs');
+    const opening=indexedDB.open(DB,2);
+    opening.onupgradeneeded=event=>{
+      const db=opening.result,tx=opening.transaction;
+      upgradingExisting=event.oldVersion>0;
+      if (event.oldVersion<1) {
+        db.createObjectStore('slots',{keyPath:'id'});
+        db.createObjectStore('pages',{keyPath:['slot','index']});
+        db.createObjectStore('prefs');
+      }
+      const checkpoints=db.createObjectStore('checkpoints',{keyPath:['slot','index']});
+      const summaries=db.createObjectStore('summaries',{keyPath:'id'});
+      // Every row move and schema change belongs to this versionchange
+      // transaction. A quota/error abort leaves the complete v1 database intact.
+      const cursor=tx.objectStore('slots').openCursor();
+      cursor.onsuccess=()=>{
+        const row=cursor.result;
+        if (!row) return;
+        try {
+          const record=row.value,{turnCheckpoints,...state}=record.state;
+          if (turnCheckpoints!==undefined && !Array.isArray(turnCheckpoints)) throw damaged();
+          for (const [index,entry] of (turnCheckpoints || []).entries()) checkpoints.put({slot:record.id,index,entry});
+          summaries.put(record.summary);
+          row.update({...record,state,checkpointCount:turnCheckpoints===undefined ? null : turnCheckpoints.length});
+          row.continue();
+        } catch {tx.abort();}
+      };
     };
     const db=await request(opening);
     opened=true;
     db.onversionchange=()=>db.close();
-    const store=makeStore(db);
+    const store=makeStore(db,options);
     await store.refresh();
     return store;
   } catch (error) {
-    if (opened) throw ioError(error);
+    if (opened || upgradingExisting) throw ioError(error);
     let used=false;
     try {used=globalThis.localStorage?.getItem(USED)==='1';} catch { /* Existing storage reports access errors on use. */ }
     if (used) throw Error('등반 기록 보관소를 열 수 없어. 브라우저 저장 권한을 확인한 뒤 다시 시도해 줘.');

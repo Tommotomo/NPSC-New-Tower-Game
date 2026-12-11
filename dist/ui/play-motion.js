@@ -192,6 +192,13 @@ export function createPlayMotion() {
     frame=null;
     if (doc.hidden || preference?.matches) {stop();return;}
 
+    // Measure visibility for every active anchor before the first text/style
+    // write. Interleaving these reads with paint can flush layout per number.
+    const visibility = new Map();
+    const measure = node => { if (node && !visibility.has(node)) visibility.set(node,isVisible(node)); };
+    for (const run of active.values()) if (now-run.start < duration) for (const item of run.nodes) measure(item.node.deref());
+    for (const run of activeTexts.values()) if (now-run.start < run.duration) for (const item of run.nodes) measure(item.node.deref());
+    for (const run of activeRadars.values()) if (now-run.start < radarDuration) measure(run.poly.deref());
     for (const [key,run] of active) {
       const progress=Math.min(1,Math.max(0,(now-run.start)/duration));
       // Retarget from the last displayed value, including mid-animation renders.
@@ -202,7 +209,7 @@ export function createPlayMotion() {
       for (const item of run.nodes) {
         const node=item.node.deref(), box=item.box.deref();
         if (!node?.isConnected) continue;
-        if (progress<1 && !isVisible(node)) {
+        if (progress<1 && !visibility.get(node)) {
           paint(node,run.to,false,undefined,0,box);
           continue;
         }
@@ -223,7 +230,7 @@ export function createPlayMotion() {
       for (const item of run.nodes) {
         const node=item.node.deref(), box=item.box.deref();
         if (!node?.isConnected) continue;
-        if (progress<1 && !isVisible(node)) {
+        if (progress<1 && !visibility.get(node)) {
           if (node.textContent!==run.to) node.textContent=run.to;
           box?.toggleAttribute?.('data-typing',false);
           node.toggleAttribute?.('data-typing',false);
@@ -242,7 +249,7 @@ export function createPlayMotion() {
       const poly=run.poly.deref();
       if (!poly?.isConnected) {activeRadars.delete(key);continue;}
       const progress=Math.min(1,Math.max(0,(now-run.start)/radarDuration));
-      if (progress<1 && !isVisible(poly)) {
+      if (progress<1 && !visibility.get(poly)) {
         paintRadar(poly,run.to,false);
         activeRadars.delete(key);
         continue;
@@ -258,16 +265,13 @@ export function createPlayMotion() {
     if (hasActive()) frame=win.requestAnimationFrame(tick);
   }
 
-  function scanNumbers(root,canAnimate) {
+  function scanNumbers(boxes,canAnimate,visibility) {
     const groups=new Map();
-    const boxes=[...(root.querySelectorAll?.(marker) || [])];
-    if (root.matches?.(marker)) boxes.unshift(root);
-    for (const box of boxes) {
+    for (const {box,node} of boxes) {
       const key=box.dataset?.gameNumber;
       const to=Number(box.dataset?.gameValue);
       if (!key || box.dataset.gameValue==='' || !Number.isFinite(to)) continue;
-      const node=resolveNumberNode(box);
-      if (!isVisible(node)) {
+      if (!visibility.get(node)) {
         paint(node,to,false,undefined,0,box);
         continue;
       }
@@ -301,16 +305,13 @@ export function createPlayMotion() {
     previous=next;
   }
 
-  function scanTexts(root,canAnimate) {
+  function scanTexts(boxes,canAnimate,visibility) {
     const groups=new Map();
-    const boxes=[...(root.querySelectorAll?.(typeMarker) || [])];
-    if (root.matches?.(typeMarker)) boxes.unshift(root);
-    for (const box of boxes) {
+    for (const {box,node} of boxes) {
       const key=box.dataset?.typeText;
       if (!key) continue;
-      const node=resolveTypeNode(box);
       const to=box.dataset.typeValue ?? node.textContent ?? '';
-      if (!isVisible(node)) {
+      if (!visibility.get(node)) {
         if (node.textContent!==to) node.textContent=to;
         box.toggleAttribute?.('data-typing',false);
         node.toggleAttribute?.('data-typing',false);
@@ -367,15 +368,14 @@ export function createPlayMotion() {
     previousTexts=next;
   }
 
-  function scanRadars(root,canAnimate) {
-    const polys=[...(root.querySelectorAll?.(radarMarker) || [])];
+  function scanRadars(polys,canAnimate,visibility) {
     const next=new Map();
     for (const poly of polys) {
       if (!poly.dataset?.radarPoints) continue;
       const key=poly.dataset.radarPoly || 'stat-radar';
       const to=parsePoints(poly.dataset.radarPoints);
       if (!to) continue;
-      if (!isVisible(poly)) {
+      if (!visibility.get(poly)) {
         paintRadar(poly,to,false);
         continue;
       }
@@ -401,9 +401,21 @@ export function createPlayMotion() {
   }
 
   function scan(root,canAnimate) {
-    scanNumbers(root,canAnimate);
-    scanTexts(root,canAnimate);
-    scanRadars(root,canAnimate);
+    const boxesFor = selector => {
+      const boxes=[...(root.querySelectorAll?.(selector) || [])];
+      if (root.matches?.(selector)) boxes.unshift(root);
+      return boxes;
+    };
+    const numbers=boxesFor(marker).filter(box=>box.dataset?.gameNumber).map(box=>({box,node:resolveNumberNode(box)}));
+    const texts=boxesFor(typeMarker).filter(box=>box.dataset?.typeText).map(box=>({box,node:resolveTypeNode(box)}));
+    const radars=boxesFor(radarMarker).filter(poly=>poly.dataset?.radarPoints);
+    const visibility=new Map();
+    for (const node of [...numbers.map(item=>item.node),...texts.map(item=>item.node),...radars]) {
+      if (!visibility.has(node)) visibility.set(node,isVisible(node));
+    }
+    scanNumbers(numbers,canAnimate,visibility);
+    scanTexts(texts,canAnimate,visibility);
+    scanRadars(radars,canAnimate,visibility);
     if (!hasActive()) cancelFrame();
     else if (frame===null) frame=win.requestAnimationFrame(tick);
   }

@@ -16,11 +16,13 @@ function cloudError(error) {
 }
 
 // One store belongs to one signed-in account for its entire lifetime.
-export async function openCloudGameStore(account,{onStatus=()=>{},storage=globalThis.localStorage}={}) {
+export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=()=>{},immutableCheckpoints=false,storage=globalThis.localStorage}={}) {
   const owner=account.user?.id,client=account.client;
   if (!owner) throw Error('먼저 로그인해 줘.');
   const activeKey='npsc:account:active:'+owner;
   const records=new Map(),snapshots=new Map(),leases=new Map(),preparedLeases=new Map();
+  let loadMetrics=null;
+  const now=()=>globalThis.performance?.now() ?? Date.now();
   let closed=false,patchSupported=true,patchV2Supported=true,status={phase:'saved',message:'계정에 저장됨'};
   function guard() {if (closed || account.user?.id!==owner) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required'});}
   const announce=(phase,message)=>{status={phase,message};onStatus(status);};
@@ -36,20 +38,24 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
     }
     return result.data;
   }
-  function remember(state,head=snapshotHead(state)) {
+  function remember(state,head=snapshotHead(state,{immutableCheckpoints})) {
     records.set(state.id,summary(state));
     const sealed=Math.floor(state.log.findIndex(entry=>entry.turn>=state.turn)/PAGE_SIZE);
     const end=sealed<0 ? Math.floor(state.log.length/PAGE_SIZE) : sealed;
     snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null,head});
   }
   async function read(id) {
-    const data=await rpc('npsc_load_character',{p_id:id});
+    const started=now(),data=await rpc('npsc_load_character',{p_id:id}),received=now();
     if (!data) throw conflict();
-    const state=restoreRecord(data);
-    remember(state);return state;
+    const state=restoreRecord(data),restored=now();
+    remember(state);
+    const finished=now();
+    loadMetrics=Object.freeze({source:'cloud',rpc:received-started,restore:restored-received,snapshot:finished-restored,total:finished-started});
+    try {onLoadMetrics(loadMetrics);} catch { /* Diagnostics cannot interrupt loading. */ }
+    return state;
   }
   const store={
-    cloud:true,owner,get status(){return status;},
+    cloud:true,owner,get status(){return status;},get loadMetrics(){return loadMetrics;},
     list:()=>[...records.values()].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),
     async refresh() {
       const data=await rpc('npsc_list_characters',{});
@@ -63,7 +69,11 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
     },
     async select(id) {const state=await read(id);try {storage?.setItem(activeKey,id);} catch {}return state;},
     async save(state,{changedLogIndex,uiOnly=false,onMetrics,claimReply=false}={}) {
-      guard();validateRecord(state);
+      guard();
+      // A UI-only RPC can change only ui on an already loaded/saved revision.
+      // Its trusted durable head is retained by the server; do not replay logs.
+      const known=snapshots.get(state.id);
+      if (uiOnly && known) validateUI(state.ui); else validateRecord(state);
       const stale=()=>{const error=conflict();error.recoveryBackup=exportGameBackup(state);announce('error',error.message);return error;};
       const old=snapshots.get(state.id);
       if (old && old.revision!==state.revision) throw stale();
@@ -75,7 +85,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
       if (!uiOnly) for (let i=from;i<Math.ceil(log.length/PAGE_SIZE);i++) pages.push(log.slice(i*PAGE_SIZE,(i+1)*PAGE_SIZE));
       const args={p_id:state.id,p_expected:state.revision,p_head:uiOnly ? {ui:state.ui} : head,p_log_count:log.length,p_from_page:from,
         p_pages:pages,p_mutation:crypto.randomUUID(),p_lease:leases.get(state.id) || preparedLeases.get(state.id)?.lease || null,p_ui_only:uiOnly};
-      const nextHead=uiOnly && old ? {fields:new Map(old.head.fields),checkpoints:old.head.checkpoints} : snapshotHead(state);
+      const nextHead=uiOnly && old ? {fields:new Map(old.head.fields),checkpoints:old.head.checkpoints} : snapshotHead(state,{immutableCheckpoints});
       if (uiOnly) nextHead.fields.set('ui',JSON.stringify(state.ui));
       const sendSave=(name,payload,mode)=>{
         try {onMetrics?.({mode,bytes:new TextEncoder().encode(JSON.stringify(payload)).byteLength});} catch {}
@@ -107,7 +117,10 @@ export async function openCloudGameStore(account,{onStatus=()=>{},storage=global
         } else if (!result) result=await sendSave('npsc_save_character',args,uiOnly ? 'ui' : 'full');
         if (result?.revision!==state.revision+1 || typeof result.updatedAt!=='string') throw cloudError();
         state.revision=result.revision;state.updatedAt=result.updatedAt;
-        remember(state,nextHead);
+        if (uiOnly && old) {
+          records.set(state.id,{...records.get(state.id),revision:state.revision,updatedAt:state.updatedAt});
+          snapshots.set(state.id,{...old,revision:state.revision,head:nextHead});
+        } else remember(state,nextHead);
         try {storage?.setItem(activeKey,state.id);} catch {}
         announce('saved','계정에 저장됨');
       } catch (error) {

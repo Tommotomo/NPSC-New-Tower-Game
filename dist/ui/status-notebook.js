@@ -1,4 +1,5 @@
 import {historyList} from './history-pages.js';
+import {itemPage, setItemPageScope} from './item-pages.js';
 import {actionButton, escapeHTML as h, renderDisclosure, renderTabs, setActiveTab, sigil, themeLabel} from './shared.js';
 import {statusData} from './status-data.js';
 import {partySizeText} from './party-controls.js';
@@ -673,6 +674,7 @@ function bagSheet(state, model, bagCategory = 'all', bagItem = null) {
   const visible = selectedCat === 'all'
     ? model.inventory
     : model.inventory.filter(item => item.categoryId === selectedCat);
+  const page = itemPage('notebook-bag',visible,{filter:selectedCat,selectedId:bagItem,label:'가방 물품'});
   const activeItem = bagItem ? (visible.find(item => item.id === bagItem) || null) : null;
   const activeItemId = activeItem?.id || null;
 
@@ -691,7 +693,8 @@ function bagSheet(state, model, bagCategory = 'all', bagItem = null) {
   const itemsHTML = !model.inventory.length
     ? `<div class="sb-empty-box">가방이 비어 있습니다. 보급 상점에서 현장 도구를 구매할 수 있습니다.</div>`
     : `<div class="sb-bag-grid-scroll${activeItem ? ' has-selection' : ''}">
-        <div class="sb-bag-grid" role="group" aria-label="가방 슬롯">${visible.map(item => bagSlot(item, bagById, activeItemId, equippedIds, hasInjured)).join('')}</div>
+        <div class="sb-bag-grid" role="group" aria-label="가방 슬롯">${page.items.map(item => bagSlot(item, bagById, activeItemId, equippedIds, hasInjured)).join('')}</div>
+        ${page.controls}
       </div>${bagDetailDock(activeItem, kit, bagById)}`;
 
   return `
@@ -753,6 +756,7 @@ export {buildRelationEntries, relationRowHTML};
 
 /** The notebook is a projection of the current slot. Switching a sheet never mutates a save. */
 export function renderStatusNotebook(state, activeTab = 'status', {id = 'play-status-rail', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', mailUI = null, modelReady = false, posterHTML = '', activeOnly = false} = {}) {
+  setItemPageScope(state.id);
   const selected = normalizeTab(activeTab);
   const model = statusData(state);
   const prefix = id + '-notebook';

@@ -1,3 +1,4 @@
+import {stepItemPage,resetItemPages} from './ui/item-pages.js';
 import {renderClimberBook} from './ui/climber-book.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
 import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
@@ -30,7 +31,7 @@ import {advanceScene, buildSceneRequest, discardPendingScene, finishScene, needs
 import {createReplyTiming} from './game/reply-timing.js';
 import {openingRegenerationToken,buildRegenerateOpeningRequest,applyRegeneratedOpening} from './game/profile-opening.js';
 import {getComposerChoices} from './game/choices.js';
-import {fieldView, performFieldAction} from './game/field-kit.js';
+import {fieldView, fieldQuestView, performFieldAction} from './game/field-kit.js';
 import {activeEncounterDetails, floorSceneContext} from './game/floor-world.js';
 import {getJobView} from './game/job-system.js';
 import {matchingJobQuestSkillStep} from './game/job-quests.js';
@@ -1131,7 +1132,7 @@ async function modelSaved(settings,{activate=false} = {}) {
 function notifyTurnFieldChanges(beforeIds, turnId) {
   if (!state) return false;
   let sounded = false;
-  const ready = fieldView(state).quests.filter(q => q.status === 'ready' && !beforeIds.has(q.id));
+  const ready = fieldQuestView(state).filter(q => q.status === 'ready' && !beforeIds.has(q.id));
   for (const quest of ready) {
     showToast('QUEST READY', `「${quest.name}」 의뢰를 완료 처리할 수 있습니다.`);
   }
@@ -1314,7 +1315,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
   const {beforeEncounters, beforeLevel, readyBefore} = withDerivedCache(() => ({
     beforeEncounters: activeEncounterDetails(state),
     beforeLevel: getJobView(state).level,
-    readyBefore: new Set(fieldView(state).quests.filter(q => q.status === 'ready').map(q => q.id)),
+    readyBefore: new Set(fieldQuestView(state).filter(q => q.status === 'ready').map(q => q.id)),
   }));
   const cached = !basic && answerCache.read(slot,id);
   if (basic) sending = true;
@@ -1463,8 +1464,7 @@ function header() {
 
   if (inPlay) {
     const here = chartedPlace(state,places[state.place]);
-    const kit = fieldView(state);
-    const supBadgeCount = kit.quests.filter(q => q.status === 'offered' || q.status === 'ready').length;
+    const supBadgeCount = renewalWindows() ? 0 : fieldQuestView(state).filter(q => q.status === 'offered' || q.status === 'ready').length;
     const supBadge = supBadgeCount > 0
       ? `<span class="top-sup-badge dossier-mono" data-game-number="sup:count" data-game-value="${supBadgeCount}" data-game-pad="2" data-d3-track="sup" data-d3-kind="roll" data-d3-value="${supBadgeCount}"><span data-number-visual>${String(supBadgeCount).padStart(2, '0')}</span></span>`
       : '';
@@ -2063,7 +2063,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const previous = toolRender.get(host);
   if (previous?.markup === body) return;
   const page = id === 'field' ? fieldTab : id === 'journal' ? 'journal/'+journalTab : id === 'character' && editDraft && editSurface === 'character' ? 'character/edit' : id;
-  const saved = previous?.page === page ? captureWindowView(host) : null;
+  const saved = id !== 'field' && previous?.page === page ? captureWindowView(host) : null;
   const surface = host.querySelector('.tool-body');
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
@@ -2100,7 +2100,7 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
         if (submit) submit.disabled = !canEditPlayer();
         return;
       }
-      body = gameSettingsView({state,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status,rememberLogin:accounts.rememberLogin} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
+      body = gameSettingsView({state,loadMetrics:store?.loadMetrics,records:store?.list() || [],account:accounts?.user ? {user:accounts.user,status:store?.status,rememberLogin:accounts.rememberLogin} : null,requestHistory:requestHistory.list(),modelOpen,editDraft:editingHere ? editDraft : null,activeTab:settingsTab,preview:designPreview,busy:Boolean(switching || activeReplyKind || sending || savingProfile || changingParty || accounts?.busy),summaryBusy:Boolean(summaryBusySlot && summaryBusySlot === state?.id),modelStatus:modelClient.status});
       break;
     }
     default: return;
@@ -2592,7 +2592,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   const {beforeEncounters, beforeLevel, readyBefore} = withDerivedCache(() => ({
     beforeEncounters: activeEncounterDetails(state),
     beforeLevel: getJobView(state).level,
-    readyBefore: new Set(fieldView(state).quests.filter(q => q.status === 'ready').map(q => q.id)),
+    readyBefore: new Set(fieldQuestView(state).filter(q => q.status === 'ready').map(q => q.id)),
   }));
   sending = true;
   let committed;
@@ -3054,6 +3054,7 @@ function setGame(next) {
   statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null;
   mailUI = freshMailUI();
   journalSearch.reset();
+  resetItemPages();
   playWindows.clear();
   state = next; creating = false; activePanel = 'map'; replyError = '';
   campaignPrompt = state && !designPreview && !state.ui.keptOpening && needsOpeningChoice(state)
@@ -3074,7 +3075,7 @@ function setGame(next) {
 }
 
 async function start() {
-  try {store ??= await openGameStore(); setGame(await store.load()); startCreation(true); fault = '';} catch (error) {state = null; fault = error.message;}
+  try {store ??= await openGameStore({immutableCheckpoints:true}); setGame(await store.load()); startCreation(true); fault = '';} catch (error) {state = null; fault = error.message;}
   show();
 }
 
@@ -3198,6 +3199,26 @@ document.addEventListener('click',async event => {
   if (button.disabled) return;
   const {act:action,id} = button.dataset;
   if (action?.startsWith('account-')) {event.preventDefault();await accounts?.action(button);return;}
+  if (action === 'item-page') {
+    event.preventDefault();
+    const key=button.dataset.itemPage,step=Number(button.dataset.itemPageStep);
+    if (!stepItemPage(key,step)) return;
+    const host=button.closest('.play-window');
+    if (key==='notebook-bag') {
+      bagItem=null;
+      withDerivedCache(()=>{if (host) renderInfoWindow(host.dataset.panel,host);else showPlay();});
+    } else {
+      if (key==='field-bag') fieldBagItem=null;
+      else if (key!=='field-fuse') fieldShopItem=null;
+      if (host) renderInfoWindow('field',host);
+      else if (dialog.open) renderPanel(peek);
+    }
+    const scope=host?.isConnected ? host : document;
+    const controls=[...scope.querySelectorAll('[data-item-page]')].filter(node=>node.dataset.itemPage===key && !node.disabled);
+    (controls.find(node=>Number(node.dataset.itemPageStep)===step) || controls[0])?.focus({preventScroll:true});
+    sfx.play('paper');
+    return;
+  }
   if (action === 'rp-command-menu') {
     sfx.play('click');
     setRpCommandMenu(content.querySelector('#rp-command-menu')?.hidden ?? false);

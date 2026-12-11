@@ -1,4 +1,4 @@
-import {recallScenes} from '../game/scene-memory.js';
+import {journalScenePage} from '../game/scene-memory.js';
 import {derivedView,withDerivedCache} from '../game/derived-cache.js';
 import {searchMailForJournal} from '../game/mail.js';
 import {turnAnswerTarget} from '../game/turn-answer.js';
@@ -94,12 +94,7 @@ export function turnRewindControl(state, turn, {confirmingRewind = null, surface
   return `<button type="button" class="turn-rewind-trigger dossier-mono" data-act="request-turn-rewind" ${attrs} aria-label="${h(target.turn)}턴 이전으로 상태 되돌리기" title="${h(tip)}"${busy ? ' disabled' : ''}>턴 되돌리기</button>`;
 }
 
-function exchange(state, scene, query, {byId = null, editingLogId = null, confirmingRewind = null, busy = false, deleteButton = ''} = {}) {
-  const term = clean(query);
-  const line = (term && scene.entries.find(entry => clean(entry.text).includes(term))) ||
-    scene.entries.find(entry => entry.role === 'player') || scene.entries[0];
-  const excerpt = (line?.text || '').replace(/\s+/g,' ').trim();
-  const title = scene.turn ? scene.turn + '턴' : '프롤로그';
+function exchangeBody(state, scene, {byId = null, editingLogId = null, confirmingRewind = null, busy = false} = {}) {
   const people = scene.people?.length ? '<p class="journal-cast" data-side-type="helper">등장인물 · '+scene.people.map(name => h(name)).join(', ')+'</p>' : '';
   const rewindControl = scene.turn >= 1 ? turnRewindControl(state, scene.turn, {confirmingRewind, surface:'journal', busy}) : '';
   let placedRewind = false;
@@ -118,80 +113,147 @@ function exchange(state, scene, query, {byId = null, editingLogId = null, confir
     return '<div class="journal-line'+(editable ? ' is-editable' : '')+'" data-log-id="'+h(entry.id)+'">'+headHTML+body+'</div>';
   }).join('');
   const fallbackRewind = rewindControl && !placedRewind ? `<div class="journal-turn-rewind-bar">${rewindControl}</div>` : '';
-  return renderDisclosure({className:'journal-exchange',attrs:`data-exchange="${h(scene.turn)}"`,
+  return '<div class="archive-prose">'+fallbackRewind+people+transcript+turnAnswerDeleteButton(state,scene.turn)+'</div>';
+}
+
+function exchange(state,scene,query,options={}) {
+  const term = clean(query);
+  const line = (term && scene.entries.find(entry => clean(entry.text).includes(term))) ||
+    scene.entries.find(entry => entry.role === 'player') || scene.entries[0];
+  const excerpt = (line?.text || '').replace(/\s+/g,' ').trim();
+  const title = scene.turn ? scene.turn + '턴' : '프롤로그';
+  const active = scene.entries.some(entry=>entry.id === options.editingLogId) ||
+    options.confirmingRewind?.surface === 'journal' && options.confirmingRewind.turn === scene.turn;
+  const deferred = options.lazy && !active;
+  return renderDisclosure({className:'journal-exchange',attrs:`data-exchange="${h(scene.turn)}"${deferred ? ' data-journal-lazy' : ''}`,open:Boolean(active),
     summaryHTML:'<strong>'+h(title)+' · '+h(scene.placeName)+'</strong>'+
       (excerpt ? '<span>'+h(excerpt.length > 75 ? excerpt.slice(0,75)+'…' : excerpt)+'</span>' : ''),
-    bodyHTML:'<div class="archive-prose">'+fallbackRewind+people+transcript+deleteButton+'</div>'});
+    bodyHTML:deferred ? '<div data-journal-body></div>' : exchangeBody(state,scene,options)});
 }
 
-function mailMatchesHTML(state, query) {
-  const letters = searchMailForJournal(state, query);
+// Called on disclosure open and after a live refresh restores open rows. Never
+// keep a closure over an old save: actions and their tokens use the current state.
+export function hydrateJournalExchange(node,state,{editingLogId=null,confirmingRewind=null}={}) {
+  if (!node?.open || (!node.hasAttribute('data-journal-lazy') && !node.hasAttribute('data-journal-mail-lazy'))) return false;
+  const archive = node.closest('.scene-archive');
+  if (!state || archive?.dataset.journalSlot !== state.id) return false;
+  if (node.hasAttribute('data-journal-mail-lazy')) {
+    const letter = mailMatches(state,node.dataset.journalMailQuery).find(item=>item.id === node.dataset.mailJournal);
+    const body = node.querySelector('[data-journal-body]');
+    if (!letter || !body) return false;
+    body.outerHTML = mailBody(letter);
+    node.removeAttribute('data-journal-mail-lazy');
+    return true;
+  }
+  const page = journalScenePage(state,Number(node.dataset.exchange)+'턴',{limit:1});
+  const scene = page.scenes[0],body = node.querySelector('[data-journal-body]');
+  if (!scene || !body) return false;
+  body.outerHTML = exchangeBody(state,scene,{byId:page.byId,editingLogId,confirmingRewind,busy:Boolean(state.pendingReply)});
+  node.removeAttribute('data-journal-lazy');
+  return true;
+}
+
+const mailMatches = (state,query) => withDerivedCache(()=>derivedView(state,'journal-mail:'+clean(query),()=>searchMailForJournal(state,query)));
+const mailBody = letter => '<div class="archive-prose"><p class="journal-cast">' + h(letter.placeName) + '</p><p>' + h(letter.fullText).replace(/\n/g, '<br>') + '</p></div>';
+function mailMatchesHTML(state,query,{visible=pageSize,from=0,lazy=false}={}) {
+  const letters = mailMatches(state,query);
   if (!letters.length) return '';
-  return '<section class="journal-mail-results" aria-label="편지함 기록">' +
-    '<p class="journal-count" data-side-type="helper">편지함 기록 ' + letters.length + '통</p>' +
-    letters.map(letter => renderDisclosure({
-      className: 'journal-exchange',
-      attrs: `data-mail-journal="${h(letter.id)}"`,
-      summaryHTML: '<strong>' + h(letter.direction) + ' · ' + h(letter.person) + ' (' + h(letter.dateLabel) + ')</strong>' +
-        '<span>' + h(letter.gist.length > 75 ? letter.gist.slice(0, 75) + '…' : letter.gist) + '</span>',
-      bodyHTML: '<div class="archive-prose"><p class="journal-cast">' + h(letter.placeName) + '</p><p>' + h(letter.fullText).replace(/\n/g, '<br>') + '</p></div>',
-    })).join('') + '</section>';
+  const rows = letters.slice(from,visible).map(letter => renderDisclosure({
+    className: 'journal-exchange',
+    attrs: `data-mail-journal="${h(letter.id)}"${lazy ? ' data-journal-mail-lazy data-journal-mail-query="'+h(query)+'"' : ''}`,
+    summaryHTML: '<strong>' + h(letter.direction) + ' · ' + h(letter.person) + ' (' + h(letter.dateLabel) + ')</strong>' +
+      '<span>' + h(letter.gist.length > 75 ? letter.gist.slice(0, 75) + '…' : letter.gist) + '</span>',
+    bodyHTML: lazy ? '<div data-journal-body></div>' : mailBody(letter),
+  })).join('') + (visible < letters.length ? actionButton('편지 10통 더 보기','journal-mail-more','','tower-btn secondary') : '');
+  return from ? rows : '<section class="journal-mail-results" aria-label="편지함 기록">' +
+    '<p class="journal-count" data-side-type="helper">편지함 기록 ' + letters.length + '통</p>' +rows+'</section>';
 }
 
-function results(state, query, visible, {editingLogId = null, confirmingRewind = null, from = 0} = {}) {
-  const scenes = withDerivedCache(() => derivedView(state,'archive:'+query,() => recallScenes(state,query,{match:'literal',includeRecent:!query.trim(),limit:Infinity,snippetLength:Infinity})));
-  const mailBlock = query.trim() ? mailMatchesHTML(state, query) : '';
-  const byId = new Map((state?.log || []).map(entry => [entry.id, entry]));
+function results(state, query, visible, {editingLogId = null, confirmingRewind = null, from = 0, lazy = false, mailVisible = pageSize} = {}) {
+  const {scenes,total:count,byId} = journalScenePage(state,query,{offset:from,limit:Math.max(0,visible-from)});
+  const mailBlock = !from && query.trim() ? mailMatchesHTML(state,query,{visible:mailVisible,lazy}) : '';
   const busy = Boolean(state?.pendingReply);
-  const count = scenes.length;
   const label = query.trim() ? '검색 결과 ' : '전체 ';
   return (from ? '' : '<p class="journal-count" role="status" data-side-type="helper">'+label+count+'장면</p>')+
-    (count ? scenes.slice(from,visible).map(scene => exchange(state,scene,query,{byId,editingLogId,confirmingRewind,busy,
-      deleteButton:turnAnswerDeleteButton(state,scene.turn)})).join('') :
+    (count ? scenes.map(scene => exchange(state,scene,query,{byId,editingLogId,confirmingRewind,busy,lazy})).join('') :
       (mailBlock ? '' : '<p class="vx-empty">다른 단어나 장소 이름으로 찾아봐.</p>'))+
-    (visible < count ? actionButton('장면 더 보기','journal-more','','tower-btn secondary') : '')+
-    (from ? '' : mailBlock);
+    (visible < count ? actionButton('장면 더 보기','journal-more','','tower-btn secondary') : '')+mailBlock;
 }
 
-export function journalArchive(state,{query='',visible=pageSize,editingLogId=null,confirmingRewind=null}={}) {
-  return '<section class="scene-archive" aria-label="지난 장면">'+
-    '<label class="journal-search"><strong>지난 장면 검색</strong><input type="search" data-journal-search placeholder="대사, 이름, 장소" value="'+h(query)+'"></label>'+
-    '<div data-journal-results>'+results(state,query,visible,{editingLogId,confirmingRewind})+'</div></section>';
+export function journalArchive(state,{query='',visible=pageSize,editingLogId=null,confirmingRewind=null,lazy=false,mailVisible=pageSize}={}) {
+  return '<section class="scene-archive" aria-label="지난 장면" data-journal-slot="'+h(state?.id)+'"'+(lazy ? ' data-journal-deferred' : '')+'>'+
+    '<label class="journal-search"><strong>지난 장면 검색</strong><input type="search" data-journal-search placeholder="대사, 이름, 장소" value="'+h(query)+'"'+(editingLogId ? ' disabled title="기록 수정을 저장하거나 취소한 뒤 검색할 수 있어요."' : '')+'></label>'+
+    '<div data-journal-results>'+results(state,query,visible,{editingLogId,confirmingRewind,lazy,mailVisible})+'</div></section>';
 }
 
 // Update only the results while typing so Korean IME composition and focus stay intact.
 export function bindJournalSearch(root,getState,getEditingId = () => null,getConfirmingRewind = () => null) {
-  let query = '', visible = pageSize;
+  let query = '', visible = pageSize, mailVisible = pageSize, timer = null;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  const options = () => ({editingLogId:getEditingId(),confirmingRewind:getConfirmingRewind()});
+  const hydrate = node => hydrateJournalExchange(node,getState(),options());
   const paint = archive => {
-    const host = archive.querySelector('[data-journal-results]');
+    const host = archive?.querySelector('[data-journal-results]');
     const state = getState();
-    if (!state || !host) return;
-    host.innerHTML = results(state,query,visible,{editingLogId:getEditingId(),confirmingRewind:getConfirmingRewind()});
+    if (!state || !host || archive.dataset.journalSlot !== state.id || getEditingId()) return;
+    host.innerHTML = results(state,query,visible,{...options(),mailVisible,lazy:archive.hasAttribute('data-journal-deferred')});
   };
   const type = event => {
     const field = event.target;
-    if (!field.matches?.('[data-journal-search]') || event.isComposing || query === field.value) return;
-    query = field.value;
-    visible = pageSize;
-    paint(field.closest('.scene-archive'));
+    if (!field.matches?.('[data-journal-search]')) return;
+    cancel();
+    if (getEditingId()) { field.value = query; return; }
+    if (event.isComposing || query === field.value) return;
+    const archive = field.closest('.scene-archive');
+    timer = setTimeout(()=>{
+      timer = null;
+      if (!field.isConnected || getState()?.id !== archive?.dataset.journalSlot) return;
+      if (getEditingId()) { field.value = query; return; }
+      query = field.value;
+      visible = mailVisible = pageSize;
+      paint(archive);
+    },140);
   };
   root.addEventListener('input',type);
   root.addEventListener('compositionend',type);
+  root.addEventListener('toggle',event=>hydrate(event.target),true);
+  root.addEventListener('journal-refresh',event=>{
+    if (getEditingId()) {
+      cancel();
+      const field = event.target.querySelector('[data-journal-search]');
+      if (field) field.value = query;
+    }
+    for (const node of event.target.querySelectorAll('[data-journal-lazy][open],[data-journal-mail-lazy][open]')) hydrate(node);
+  });
   root.addEventListener('click',event => {
-    const button = event.target.closest?.('[data-act="journal-more"]');
+    const button = event.target.closest?.('[data-act="journal-more"],[data-act="journal-mail-more"]');
     if (!button) return;
     const archive = button.closest('.scene-archive');
+    if (getState()?.id !== archive?.dataset.journalSlot) return;
+    cancel();
+    const field = archive.querySelector('[data-journal-search]');
+    if (getEditingId()) field.value = query;
+    const value = field.value;
+    if (value !== query) { query = value; visible = mailVisible = pageSize; paint(archive); return; }
+    if (button.dataset.act === 'journal-mail-more') {
+      const previous = mailVisible;
+      mailVisible += pageSize;
+      button.insertAdjacentHTML('beforebegin',mailMatchesHTML(getState(),query,{from:previous,visible:mailVisible,lazy:archive.hasAttribute('data-journal-deferred')}));
+      if (!button.dataset.historyAuto) archive.querySelectorAll('[data-mail-journal]')[previous]?.querySelector('summary')?.focus({preventScroll:true});
+      queueMicrotask(()=>button.remove());
+      return;
+    }
     const previous = visible;
     visible += pageSize;
-    button.insertAdjacentHTML('beforebegin', results(getState(),query,visible,{from:previous,editingLogId:getEditingId(),confirmingRewind:getConfirmingRewind()}));
+    button.insertAdjacentHTML('beforebegin', results(getState(),query,visible,{from:previous,...options(),lazy:archive.hasAttribute('data-journal-deferred')}));
     const automatic = button.dataset.historyAuto;
     queueMicrotask(() => button.remove());
     if (!automatic) archive.querySelectorAll('[data-exchange]')[previous]?.querySelector('summary')?.focus({preventScroll:true});
   });
   return {
-    options:() => ({query,visible}),
-    search(value) { query = value; visible = pageSize; },
-    reset() { query = ''; visible = pageSize; },
+    options:() => ({query,visible,mailVisible,lazy:true}),
+    search(value) { cancel(); if (getEditingId()) return; query = value; visible = mailVisible = pageSize; },
+    reset() { cancel(); query = ''; visible = mailVisible = pageSize; },
   };
 }
 
@@ -202,8 +264,13 @@ export function refreshOpenJournal(host,html) {
   const template = document.createElement('template');
   template.innerHTML = html;
   const field = journal.querySelector('[data-journal-search]');
-  if (field && field !== document.activeElement) field.value = template.content.querySelector('[data-journal-search]').value;
-  const exchangeKey = node => node.dataset.exchange || node.dataset.chronicleChapter || node.dataset.chroniclePerson || '';
+  const nextField = template.content.querySelector('[data-journal-search]');
+  if (field && nextField) {
+    field.disabled = nextField.disabled;
+    field.title = nextField.title;
+    if (field !== document.activeElement) field.value = nextField.value;
+  }
+  const exchangeKey = node => node.dataset.exchange || node.dataset.chronicleChapter || node.dataset.chroniclePerson || node.dataset.mailJournal || '';
   const open = new Set([...journal.querySelectorAll('.journal-exchange[open]')].map(exchangeKey).filter(Boolean));
   const focused = document.activeElement?.closest('.journal-exchange');
   for (const selector of ['[data-journal-results]','[data-journal-chronicle]','[data-journal-facts]']) {
@@ -222,6 +289,7 @@ export function refreshOpenJournal(host,html) {
       if (current.innerHTML !== next.innerHTML) current.replaceChildren(...next.childNodes);
     }
   }
+  journal.dispatchEvent(new Event('journal-refresh',{bubbles:true}));
   if (focused && !focused.isConnected) {
     const key = exchangeKey(focused);
     const match = key && [...journal.querySelectorAll('.journal-exchange')].find(node => exchangeKey(node) === key);

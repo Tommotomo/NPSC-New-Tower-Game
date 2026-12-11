@@ -194,10 +194,18 @@ const quests = [
 // Story receipts and item use are already saved in the journal. The board credits
 // completed local work even when the player opens or accepts the contract later.
 function cityRecords(s) {
+  return derivedView(s,'city-records',computeCityRecords);
+}
+function computeCityRecords(s) {
   const events=new Set(), used=new Set(), questSteps=new Set(), completedQuests=new Set();
   const bondOffers=new Map(), bondTasks=new Set(), boardDone=new Set();
-  const magoJournal=[];
+  const magoJournal=[],itemSources=new Map(),gearFinishes=new Map();
   for (const entry of s.log) {
+    if (entry.itemChange?.action==='add') {
+      const key=entry.place+'\0'+entry.itemChange.id;
+      if (!itemSources.has(key)) itemSources.set(key,entry.turn);
+    }
+    if (entry.role==='system' && entry.finishGear) gearFinishes.set(entry.finishGear,entry);
     if (entry.role!=='system') continue;
     if (entry.bondEvent === 'offer' && entry.bondId && questById.get(entry.bondOffer)?.bondId === entry.bondId &&
         Object.hasOwn(placeById,entry.place)) bondOffers.set(entry.bondOffer,entry.place);
@@ -222,7 +230,7 @@ function cityRecords(s) {
       else if (Number.isInteger(stepIndex)) questSteps.add(questId+':'+stepIndex);
     }
   }
-  return {events,used,questSteps,completedQuests,magoJournal,bondOffers,bondTasks,boardDone};
+  return {events,used,questSteps,completedQuests,magoJournal,bondOffers,bondTasks,boardDone,itemSources,gearFinishes};
 }
 
 for (const [place,{visit,supply,items:stock}] of Object.entries(cityMarkets)) {
@@ -749,6 +757,34 @@ function questView(s,q,records) {
   };
 }
 
+// Small read-only selectors keep HUD badges and purse updates out of item menus.
+export function fieldQuestView(s) {
+  return derivedView(s,'field-quests',()=>withDerivedCache(()=>{
+    const records=cityRecords(s);
+    return [...quests,...visibleBoardQuests(s).map(boardQuestAsDefinition),...dynamicQuestList(s).map(dynamicQuestAsDefinition)]
+      .map(q=>questView(s,q,records)).filter(Boolean);
+  }));
+}
+export function fieldBagCount(s) {
+  return derivedView(s,'field-count',()=>items.reduce((n,item)=>n+Math.max(0,quantity(s,item.key)),0)
+    + towerBagItems.reduce((n,item)=>n+Math.max(0,s.items[item.id] || 0),0)
+    + dynamicItemList(s).reduce((n,item)=>n+item.quantity,0)
+    + (hasBorrowedBottle(s,cityRecords(s).events) ? 1 : 0));
+}
+export function fieldPerksView(s) {
+  return derivedView(s,'field-perks',()=>homePerksForState(s,partyAffinityPerks(s)));
+}
+export function fieldEffects(s) {
+  const trail=s.tower?.npcTrail;
+  return [...(at(s,'gate') && !s.completed && found(s,'wick') ? ['통풍구 위치 기록 · 문지방 판정 +1'] : []),
+      ...(s.tower?.waxCover ? ['밀랍 방수 덮개 · '+(s.tower.waxCover.movesLeft ? '남은 층 이동 '+s.tower.waxCover.movesLeft+'회' : '현재 층까지 보호')] : []),
+      ...(at(s,'gate') && !s.completed && s.field.focused ? ['집중 · 다음 문지방 판정 +1'] : []),
+      ...(trail?.fatigue ? ['환경 피로 '+trail.fatigue] : []),
+      ...(trail?.wet ? ['젖음 '+trail.wet] : []),
+      ...(trail?.wind ? ['바람 피로 '+trail.wind] : []),
+      ...(trail?.lining ? [trail.lining.kind === 'wet' ? '방수 안감 · 젖음 축적 감소' : '방풍 안감 · 바람 피로 축적 감소'] : [])];
+}
+
 export function fieldView(s) {
   return derivedView(s, 'field', computeFieldView);
 }
@@ -759,7 +795,12 @@ function computeFieldView(s) {
   return withDerivedCache(()=>buildFieldView(s));
 }
 
-function buildFieldView(s) {
+export function fieldTradeView(s, {type,id}={}) {
+  return withDerivedCache(()=>buildFieldView(s,{mode:type==='town-buy' || type==='dungeon-buy' ? 'buy' : 'sell',itemId:id}));
+}
+
+function buildFieldView(s, {mode='full',itemId=null}={}) {
+  const full=mode==='full';
   const records=cityRecords(s);
   const {mago,magoHistory} = magoMarket(s,records.magoJournal);
   const {dotom,dotomHistory} = dotomMarket(s);
@@ -767,11 +808,12 @@ function buildFieldView(s) {
   const catalogs=townShops(s);
   const shopPlace=catalogs.length || mago || dotom ? s.place : 'prep';
   const pending=s.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.' : '';
-  const bag=items.filter(item=>quantity(s,item.key)>0).map(item=>({
-    ...item,quantity:quantity(s,item.key),action:'use',blocked:pending || useBlock(s,item,records),
+  const bag=(mode==='buy' ? [] : items.filter(item=>quantity(s,item.key)>0)).map(item=>({
+    ...item,quantity:quantity(s,item.key),action:'use',blocked:pending || (full ? useBlock(s,item,records) : ''),
   }));
-  for (const item of towerBagItems) {
+  for (const item of mode==='buy' ? [] : towerBagItems) {
     if (!(s.items[item.id] > 0)) continue;
+    if (!full) {bag.push(decorateItem({...item,quantity:s.items[item.id]}));continue;}
     if (dungeonItemIds.has(item.id)) {
       const use=dungeonTravelItemUse(s,item.id) || dungeonExplorationItemUse(s,item.id) || {label:'까마귀 보내기'};
       const supply=decorateItem({...item,quantity:s.items[item.id],action:'use',actionLabel:use.label,
@@ -792,12 +834,16 @@ function buildFieldView(s) {
     decorated.icon = resolveItemIcon(decorated);
     bag.push(decorated);
   }
-  if (hasBorrowedBottle(s,records.events)) {
+  if (mode!=='buy' && hasBorrowedBottle(s,records.events)) {
     bag.push(decorateItem({id:'item.city.soup-bottle', name:'푸른 끈 국병', category:'의뢰품', subcategory:'맡은 물건', quantity:1,
       description:'맷돌골 제분공이 맡긴 병. 돛나루 푸른 돛 아래 식당에서 딸에게 돌려줄 수 있다.',
       icon:resolveItemIcon({id:'item.city.soup-bottle', name:'푸른 끈 국병', category:'의뢰품', subcategory:'맡은 물건'}), action:null, blocked:''}));
   }
-  for (const item of dynamicItemList(s)) {
+  for (const item of mode==='buy' ? [] : dynamicItemList(s)) {
+    if (!full) {
+      const {id,name,category,subcategory,quantity,description}=item;
+      bag.push(decorateItem({id,name,category,subcategory,quantity,description,dynamic:true}));continue;
+    }
     const meta=itemCategoryMeta(item);
     const effect=itemRecovery(item,meta.consumable);
     const recovery=effect && recoveryAction(s,effect);
@@ -805,24 +851,23 @@ function buildFieldView(s) {
       id: item.id, name: item.name, category: item.category, subcategory: item.subcategory, quantity: item.quantity,
       description: item.description,
       sourcePlaceName:placeById[item.sourcePlace]?.name, sourceTurn:item.sourceTurn ??
-        s.log.find(line=>line.place===item.sourcePlace && line.itemChange?.action==='add' && line.itemChange.id===item.id)?.turn,
+        records.itemSources.get(item.sourcePlace+'\0'+item.id),
       action: item.usable === false ? null : 'use', blocked: pending || recovery?.blocked || '', dynamic: true,
       ...(effect ? {effect,actionLabel:recovery.label} : meta.categoryId==='keepsake' ? {actionLabel:'기념품 확인'} : {}),
     });
     decorated.icon = resolveItemIcon(decorated);
     bag.push(decorated);
   }
-  const perks = homePerksForState(s, partyAffinityPerks(s));
-  const targets = giftTargets(s);
+  const perks = fieldPerksView(s);
+  const targets = full ? giftTargets(s) : [];
   const giftTargetStates = targets.map(name => ({
     name,
     giftedToday: giftsGivenToday(s, name),
     limit: MAX_GIFTS_PER_DAY,
   }));
-  const boardQuests = visibleBoardQuests(s).map(boardQuestAsDefinition);
-  const allQuests = [...quests, ...boardQuests, ...dynamicQuestList(s).map(dynamicQuestAsDefinition)];
   for (const item of bag) {
     item.wearSlot = wearSlot(item);
+    if (!full) continue;
     item.enhancement = itemEnhancement(s, item.id);
     item.baseStatsSummary = item.baseStats ? formatGearStats(item.baseStats) : '';
     item.gearTier = item.gearTier || '';
@@ -841,12 +886,12 @@ function buildFieldView(s) {
       item.icon = equipmentIcon(item) || item.icon;
       const wear = s.tower?.npcTrail?.wear?.[item.id] || 0;
       item.condition = ['상태 양호','가벼운 마모','마모됨 (능력치 50%)','수리 필요 (능력치 비활성)'][wear];
-      const finish=s.log.findLast(line=>line.role==='system' && line.finishGear===item.id);
+      const finish=records.gearFinishes.get(item.id);
       if (finish?.finishName) item.condition+=' · '+finish.finishName+' 마감';
     }
   }
-  const career = s.career && s.player?.sheet ? getJobView(s) : null;
-  const equipment = equippedSlots(s,bag,career?.equippedWeapon);
+  const career = mode!=='buy' && s.career && s.player?.sheet ? getJobView(s) : null;
+  const equipment = mode==='buy' ? [] : equippedSlots(s,bag,career?.equippedWeapon);
   const trail = s.tower?.npcTrail;
   const fieldStock=items.filter(item=>item.place===shopPlace)
     .map(item=>{
@@ -938,6 +983,8 @@ function buildFieldView(s) {
       offers: [...fieldStock.map(item => ({...item, maxBuyable: item.blocked ? 0 : item.key === 'potion' ? Math.min(20, Math.floor(s.field.coins / item.price)) : 1, action: 'town-buy'})), ...extraOffers],
     });
   }
+  if (mode==='buy') return {townShops:stores,tradeDay:stores.length ? currentTradeDay : null,
+    dungeonShop:dungeonShopView(s,perks,row=>decorateItem({...row,icon:resolveItemIcon(row)}))};
   const atTownShop = stores.length > 0;
   const atMerchant = atTownShop || Boolean(mago) || at(s, 'prep');
   const sellAction = atTownShop ? 'town-sell' : 'sell';
@@ -950,7 +997,7 @@ function buildFieldView(s) {
     if (Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
     return item.wearSlot ? 6 : 2;
   };
-  const sellOffers = bag.map(item => {
+  const sellOffers = (full || !itemId ? bag : bag.filter(item=>item.id===itemId)).map(item => {
     const shopBasePrice = townShopPrice(item.id);
     const basePrice = itemResaleBasePrice(item, shopBasePrice);
     const specialtyPrice = townSpecialtySellPrice(item.id, s.place);
@@ -988,6 +1035,8 @@ function buildFieldView(s) {
       allBlocked,
     };
   });
+  if (mode==='sell') return {townShops:stores,tradeDay:stores.length ? currentTradeDay : null,mago,sellOffers,
+    merchant:mago?.name || dotom?.name || market?.merchant || stores[0]?.name || '준비실 보급 상인'};
   const dungeonShop=dungeonShopView(s,perks,row=>decorateItem({...row,icon:resolveItemIcon(row)}));
   // The entrance and the dungeon floors share the ordinary (non-town) resale tariff.
   const crowOffers=dungeonShop && s.items['item.dungeon.crow']>0
@@ -1032,18 +1081,12 @@ function buildFieldView(s) {
     revision:s.field.revision,coins:s.field.coins,currency:'동화',atShop:at(s,shopPlace),shopPlace,merchant:mago?.name || dotom?.name || market?.merchant || stores[0]?.name || '준비실 보급 상인',
     townShops:stores,dungeonShop,crowOffers,blacksmith,dismantle,sellOffers,tradeDay:stores.length ? currentTradeDay : null,
     mago,magoHistory,dotom,dotomHistory,
-    quests:allQuests.map(q=>questView(s,q,records)).filter(Boolean),
+    quests:fieldQuestView(s),
     shop:mago ? mago.offers.map(item=>decorateItem({...item,action:'mago-buy',blocked:item.buyBlocked}))
       : dotom ? dotom.offers.map(item=>decorateItem(item))
       : fieldStock.length ? fieldStock : stores[0]?.offers || [],
     bag,equipment,recipes,oreVein,enhanceTargets,giftTargets:targets,giftTargetStates,guildFacilities,guildSupply,injuredCompanions:injuredCompanions(s),affinityPerks:perks,busy:Boolean(s.pendingReply),
-    effects:[...(at(s,'gate') && !s.completed && found(s,'wick') ? ['통풍구 위치 기록 · 문지방 판정 +1'] : []),
-      ...(s.tower?.waxCover ? ['밀랍 방수 덮개 · '+(s.tower.waxCover.movesLeft ? '남은 층 이동 '+s.tower.waxCover.movesLeft+'회' : '현재 층까지 보호')] : []),
-      ...(at(s,'gate') && !s.completed && s.field.focused ? ['집중 · 다음 문지방 판정 +1'] : []),
-      ...(trail?.fatigue ? ['환경 피로 '+trail.fatigue] : []),
-      ...(trail?.wet ? ['젖음 '+trail.wet] : []),
-      ...(trail?.wind ? ['바람 피로 '+trail.wind] : []),
-      ...(trail?.lining ? [trail.lining.kind === 'wet' ? '방수 안감 · 젖음 축적 감소' : '방풍 안감 · 바람 피로 축적 감소'] : [])],
+    effects:fieldEffects(s),
   };
 }
 
@@ -1161,7 +1204,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     return {qty, total};
   };
   if (type==='town-buy' || type==='town-sell' || type==='dungeon-buy') {
-    const view=fieldView(s);
+    const view=fieldTradeView(s,{type,id});
     const dungeon=type==='dungeon-buy';
     const shop=dungeon ? view.dungeonShop : view.townShops.find(store=>store.id===shopId);
     if (!shop || shop.service || shopPlace!==s.place) throw Error(dungeon ? '현재 위치의 던전 상시상점을 다시 열어 줘.' : '현재 마을의 매장을 다시 선택해 줘.');
@@ -1241,7 +1284,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     message = result.note;
     extra = {homeLeave:{city:result.spec.id}};
   } else if (type === 'sell') {
-    const view = fieldView(s);
+    const view = fieldTradeView(s,{type,id});
     if (!view.mago && !at(s, 'prep')) throw Error('현재 위치에 물건을 되팔 상인이 없어.');
     if (view.mago && tradeDay && String(tradeDay) !== String(view.mago.day)) {
       throw Error('마고의 영업일이 바뀌었어. 상점 화면을 다시 확인해 줘.');

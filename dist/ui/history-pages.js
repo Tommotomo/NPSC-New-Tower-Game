@@ -56,7 +56,7 @@ export function bindHistoryPages(root) {
       for (const scroller of scrollers) {
         if (!scroller?.querySelectorAll) continue;
         const bounds = scroller.getBoundingClientRect?.() || {top:0,bottom:innerHeight};
-        for (const button of scroller.querySelectorAll('[data-act="history-more"],[data-act="journal-more"]')) {
+        for (const button of scroller.querySelectorAll('[data-act="history-more"],[data-act="journal-more"],[data-act="journal-mail-more"]')) {
           if (!button.getClientRects().length) continue;
           const rect = button.getBoundingClientRect();
           if (rect.top > Math.min(innerHeight, bounds.bottom) + 120) continue;

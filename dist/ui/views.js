@@ -14,7 +14,7 @@ import { getComposerChoices } from '../game/choices.js';
 import { formatMoney, moneyParts } from '../game/currency.js';
 import { formatWorldClock, worldWeather, worldWeekday } from '../game/world-clock.js';
 import { renderMoney } from './money.js';
-import { fieldView } from '../game/field-kit.js';
+import { fieldView, fieldQuestView, fieldBagCount } from '../game/field-kit.js';
 import { gardenReadyCount, labBench, labOpen } from '../game/yard.js';
 import { ranchOpen, ranchReadyCount } from '../game/ranch.js';
 import { kitchenReadyCount } from '../game/kitchen.js';
@@ -28,7 +28,7 @@ import { renderStatusNotebook } from './status-notebook.js';
 import { renderClimberBook, bookDue } from './climber-book.js';
 import { detectWriteMailIntent, mailState, visibleInbox } from '../game/mail.js';
 import { chronicleState, pendingChapterSpan } from '../game/chapter-memory.js';
-import { statusData } from './status-data.js';
+import { hudStatusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
 import { hasTownShops } from '../game/city-markets.js';
 import {atDungeonShop} from '../game/dungeon-shop.js';
@@ -738,7 +738,7 @@ function d3Menu(state, model, {yard = false} = {}) {
   const openKey = d3MenuOpenKey(yard);
   const due = bookDue(state, model);
   const points = statGrowthView(state).available;
-  const settle = fieldView(state).quests.filter(quest => quest.status === 'ready').length;
+  const settle = fieldQuestView(state).filter(quest => quest.status === 'ready').length;
   const unreadMail = visibleInbox(state).filter(m => m.openedAt === null).length;
   const pendingAppt = mailState(state).appointments.filter(a => a.status === 'proposed').length;
   const mailHint = unreadMail > 0 ? '새 편지 ' + unreadMail : pendingAppt > 0 ? '약속 제안 ' + pendingAppt : '';
@@ -800,10 +800,9 @@ function d3Menu(state, model, {yard = false} = {}) {
 
 /** 리뉴얼 윗줄의 지갑: 가진 돈과 가방. 누르면 보급 창의 가방을 연다. */
 export function topPurse(state) {
-  const model = statusData(state);
-  const coins = moneyParts(model.currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
+  const coins = moneyParts(state.field.coins, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
     .map(unit => `<span>${h(String(unit.label).replace(/화$/u,''))}<b>${h(unit.amount.toLocaleString('ko-KR'))}</b></span>`).join('');
-  const quantity = (fieldView(state).bag || []).reduce((sum,entry) => sum + (Number(entry.quantity) || 0),0);
+  const quantity = fieldBagCount(state);
   return `<button type="button" class="top-purse d3-only" data-act="open-panel" data-id="field" data-field-tab="bag" aria-haspopup="dialog" aria-label="가방 열기, 소지품 ${h(quantity)}개" title="가방 (B)">${coins}<i class="top-purse-rule" aria-hidden="true"></i><span>가방<b>${h(quantity)}</b></span></button>`;
 }
 
@@ -832,7 +831,7 @@ export function d3PartyPanel(state) {
 }
 
 export function d3Left(state, {yard = false} = {}) {
-  const model = statusData(state);
+  const model = hudStatusData(state);
   const res = playResourceValues(state);
   return `<aside class="d3-left" aria-label="지금 있는 곳과 등반자" data-slot="${h(state.id || '')}">
     ${scenePoster(state)}
@@ -863,10 +862,10 @@ export function d3SheetHead(statusTab = 'status') {
 
 const DOCK = [['status','stat','능력 · 장비'],['job','job','전직 · 강화'],['quest','quest','인연 · 기록'],['mail','mail','편지함'],['bag','bag','가방']];
 export function sceneDock(statusTab = 'status', notebookOpen = false, state = null) {
-  const money = state ? moneyParts(statusData(state).currency.amount, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
+  const money = state ? moneyParts(state.field.coins, true).filter(unit => unit.id !== 'gem' || unit.amount > 0)
     .map(unit => String(unit.label).replace(/화$/u,'')+' '+unit.amount.toLocaleString('ko-KR')).join(' · ') : '';
   // 할 일이 있는 쪽에는 점을 찍는다(나눌 능력치 포인트·전직 가능, 보상을 받을 수 있는 임무).
-  const model = state && renewalLayout() ? statusData(state) : null;
+  const model = state && renewalLayout() ? hudStatusData(state) : null;
   const due = model ? bookDue(state, model) : {};
   return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${h(money)}</span>` : ''}${DOCK.map(([id,mark,label]) =>
     // 가방은 수첩이 아니라 의뢰·보급 창의 가방 갈피를 연다.

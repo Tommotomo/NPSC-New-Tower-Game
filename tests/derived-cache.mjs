@@ -60,3 +60,17 @@ test('an unchanged record reuses derived data across renders until its contents 
   state.ui.rpFocus=!state.ui.rpFocus;
   assert.notEqual(withDerivedCache(()=>fieldView(state)),before);
 });
+
+
+test('journal query and HTML variants are bounded while common derived data stays reusable',()=>{
+  const state={log:[]};
+  let calls=0;
+  const read=key=>withDerivedCache(()=>derivedView(state,key,()=>++calls));
+  const common=read('common');
+  const old=read('journal:first');
+  for (let i=0;i<40;i++) read('journal:query-'+i);
+  const newest=read('journal:query-39');
+  assert.equal(read('journal:query-39'),newest);
+  assert.equal(read('common'),common);
+  assert.notEqual(read('journal:first'),old);
+});

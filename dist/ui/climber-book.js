@@ -2,9 +2,9 @@
 //   Ⅰ 능력 · 장비   Ⅱ 전직 · 강화   Ⅲ 인연 · 기록
 // 쪽을 넘겨도 저장 기록은 바뀌지 않는다. 행동 단추는 기존 처리기(data-act)를 그대로 쓴다.
 import {escapeHTML as h} from './shared.js';
-import {statusData} from './status-data.js';
+import {statusData, hudStatusData} from './status-data.js';
 import {operatorPortrait} from './tactical-intel.js';
-import {fieldView} from '../game/field-kit.js';
+import {fieldView,fieldQuestView} from '../game/field-kit.js';
 import {equipmentPanel} from './equipment.js';
 import {moneyParts} from '../game/currency.js';
 import {statGrowthView} from '../game/stat-growth.js';
@@ -141,10 +141,10 @@ export function questSettles(quest) {
   return quest.status === 'ready' || (quest.status === 'active' && Boolean(quest.action) && Boolean(quest.settlesQuest) && !quest.blocked);
 }
 // 할 일이 있는 쪽(갈피와 장면 문양 단추의 점): 나눌 포인트·전직 가능, 보상을 받을 수 있는 임무.
-export function bookDue(state, model = statusData(state)) {
+export function bookDue(state, model = hudStatusData(state)) {
   return {
     job: statGrowthView(state).available > 0 || Boolean(model.career?.canAdvance),
-    quest: fieldView(state).quests.some(questSettles),
+    quest: fieldQuestView(state).some(questSettles),
     mail: mailHasDue(state),
   };
 }

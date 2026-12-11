@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {snapshotHead,diffHead} from '../dist/game/cloud-save-delta.js';
+import {snapshotHead,diffHead,snapshotCheckpoints} from '../dist/game/cloud-save-delta.js';
 import {openCloudGameStore} from '../dist/game/cloud-game-store.js';
 import {createGame} from '../dist/game/engine.js';
 
@@ -52,4 +52,43 @@ test('nested deltas preserve untouched memories, distinguish deletion from null 
   for(const change of patch.p_paths){let parent=applied;for(const key of change.path.slice(0,-1))parent=parent[key];if(change.remove)delete parent[change.path.at(-1)];else parent[change.path.at(-1)]=change.value;}
   assert.deepEqual(applied,state);
   assert.equal(applied.field.chronicle.notes,original.field.chronicle.notes);
+});
+
+test('immutable checkpoint snapshots serialize once, freeze nested history, and accept replacement entries',t=>{
+  const state={turnCheckpoints:[{turn:1,undo:[[['field','history'],{lines:['exact memory']}]]}]};
+  const stringify=JSON.stringify,calls=[];
+  t.mock.method(JSON,'stringify',function(value,...args){calls.push(value);return stringify.call(this,value,...args);});
+  const first=snapshotCheckpoints(state,{immutableCheckpoints:true});
+  const again=snapshotCheckpoints(state,{immutableCheckpoints:true});
+  assert.deepEqual(again,first);assert.equal(calls.length,1);
+  assert.ok(Object.isFrozen(state.turnCheckpoints[0].undo[0][1].lines));
+  assert.throws(()=>state.turnCheckpoints[0].undo[0][1].lines.push('lost edit'),TypeError);
+  state.turnCheckpoints[0]={...state.turnCheckpoints[0],undo:[...state.turnCheckpoints[0].undo,[['field','coins'],10]]};
+  const changed=snapshotCheckpoints(state,{immutableCheckpoints:true});
+  assert.notDeepEqual(changed,first);assert.equal(calls.length,2);
+});
+
+test('immutable caching falls back for dynamic JSON objects without freezing their owners',()=>{
+  let value=1;
+  const dynamic={toJSON:()=>value},entry={turn:1,undo:[[['field','value'],dynamic]]},state={turnCheckpoints:[entry]};
+  const before=snapshotCheckpoints(state,{immutableCheckpoints:true});value=2;
+  assert.notDeepEqual(snapshotCheckpoints(state,{immutableCheckpoints:true}),before);
+  assert.equal(Object.isFrozen(entry),false);
+});
+
+test('loaded account UI saves do not traverse history and load diagnostics cannot break loading',async()=>{
+  const state=createGame({name:'계정 초안'});state.revision=1;
+  const calls=[],store=await openCloudGameStore({user:{id:'ui-test'},client:{async rpc(name,args){
+    calls.push({name,args});
+    if(name==='npsc_list_characters')return {data:[{id:state.id,revision:1,updatedAt:state.updatedAt}]};
+    if(name==='npsc_load_character')return {data:structuredClone(state)};
+    return {data:{revision:args.p_expected+1,updatedAt:new Date().toISOString()}};
+  }}},{storage:null,immutableCheckpoints:true,onLoadMetrics(){throw Error('diagnostics failure');}});
+  const loaded=await store.select(state.id),entry=loaded.log[0];
+  Object.defineProperty(entry,'text',{get(){assert.fail('UI save must not validate journal entries');},configurable:true});
+  await store.saveUI(loaded,{...loaded.ui,draft:'새 초안'});
+  assert.equal(loaded.revision,2);
+  assert.equal(calls.at(-1).args.p_ui_only,true);assert.deepEqual(calls.at(-1).args.p_pages,[]);
+  assert.deepEqual(Object.keys(store.loadMetrics).sort(),['restore','rpc','snapshot','source','total']);
+  assert.ok(store.loadMetrics.total>=0);store.close();
 });
