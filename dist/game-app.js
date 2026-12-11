@@ -220,8 +220,10 @@ windowLayer.id = 'play-windows';
 const fontPreview = document.documentElement.dataset.preview === 'fonts';
 const designPreview = document.documentElement.dataset.preview === 'design' || fontPreview;
 const tabStorage = () => designPreview ? null : window.sessionStorage;
-// 직접 고른 포인트 컬러 규칙이 첫 화면에서 빠졌으면(저장소 막힘 등) 여기서 붙인다.
-if (!document.getElementById('accent-custom-style')) applyCustomAccent(savedCustomAccent(), {persist: false});
+// 직접 고른 포인트 컬러 규칙이 최신 파생 공식과 맞도록 항상 갱신한다.
+if (accentThemePrefs.get() === 'custom' || !document.getElementById('accent-custom-style')) {
+  applyCustomAccent(savedCustomAccent(), {persist: !designPreview && accentThemePrefs.get() === 'custom'});
+}
 const compact = matchMedia('(max-width: 960px)');
 const places = Object.fromEntries(PLACES.map(place => [place.id,place]));
 const infoPanels = {

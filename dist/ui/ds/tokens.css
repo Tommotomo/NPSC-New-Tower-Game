@@ -193,12 +193,13 @@
     --ds-border-accent: color-mix(in srgb, var(--ds-accent-default) 65%, transparent);
 
     --ds-accent-default: var(--d3-em, var(--ds-p-accent-ember));
-    --ds-accent-solid: var(--d3-em, var(--ds-p-accent-ember));
+    --ds-accent-solid-fill: var(--d3-em, var(--ds-p-accent-ember));
+    --ds-accent-solid: var(--ds-accent-solid-fill);
     --ds-accent-hover: var(--d3-em-hi, var(--ds-p-accent-ember-hi));
     --ds-accent-soft: color-mix(in srgb, var(--ds-accent-default) 14%, transparent);
     --ds-accent-ink: var(--d3-em, var(--ds-p-accent-ember));
     --ds-accent-sub: var(--d3-sub, var(--ds-p-accent-ember-sub));
-    --ds-accent-on-parchment: color-mix(in srgb, var(--d3-em-ink, var(--ds-p-accent-ember-ink)) 78%, var(--ds-p-ink-900));
+    --ds-accent-on-parchment: var(--d3-em-pp, var(--ds-p-accent-ember-ink));
 
     /* Status semantic tokens (dark surface) */
     --ds-status-success: var(--ds-p-success-dark);
@@ -284,7 +285,8 @@
 
   /* Crimson solid primary fill WCAG AA boost (4.74:1 with warm white ink) */
   html[data-visual-theme="d3"][data-accent-theme="crimson"] {
-    --ds-accent-solid: var(--ds-p-accent-crimson-solid);
+    --ds-accent-solid-fill: var(--ds-p-accent-crimson-solid);
+    --ds-accent-solid: var(--ds-accent-solid-fill);
   }
 
   /* ---------------------------------------------------------------------------
@@ -325,16 +327,16 @@
     --ds-ink-primary: var(--ds-p-ink-900);
     --ds-ink-secondary: var(--ds-p-ink-700);
     --ds-ink-muted: var(--ds-p-ink-500);
-    --ds-ink-on-accent: var(--ds-p-parchment-50);
+    --ds-ink-on-accent: var(--d3-on-em, var(--ds-p-dark-0));
 
     --ds-border-subtle: var(--ds-p-parchment-300);
     --ds-border-default: var(--ds-p-parchment-400);
     --ds-border-strong: color-mix(in srgb, var(--ds-p-ink-700) 58%, var(--ds-p-parchment-400));
 
     --ds-accent-default: var(--ds-accent-on-parchment);
-    --ds-accent-solid: var(--ds-accent-on-parchment);
-    --ds-accent-hover: color-mix(in srgb, var(--ds-accent-on-parchment) 84%, var(--ds-p-ink-900));
-    --ds-accent-soft: color-mix(in srgb, var(--ds-accent-on-parchment) 13%, transparent);
+    --ds-accent-solid: var(--ds-accent-solid-fill);
+    --ds-accent-hover: var(--d3-em-hi, var(--ds-p-accent-ember-hi));
+    --ds-accent-soft: color-mix(in srgb, var(--ds-accent-on-parchment) 14%, transparent);
     --ds-accent-ink: var(--ds-accent-on-parchment);
     --ds-border-accent: color-mix(in srgb, var(--ds-accent-on-parchment) 68%, transparent);
 

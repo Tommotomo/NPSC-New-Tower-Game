@@ -407,7 +407,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-ending, .news-role-btn):enabled:hover { background:rgba(var(--d3-em-ink-rgb),.12); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-btn, .news-rp-btn):not(.is-primary) { background:rgba(36,28,23,.06); border-color:#8E7F68; color:var(--d3-pp-ink); }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-btn, .news-rp-btn):not(.is-primary):enabled:hover { background:rgba(var(--d3-em-ink-rgb),.12); border-color:var(--d3-em-ink); color:var(--d3-em-ink); }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-btn.is-primary, .news-rp-btn.is-primary) { background:var(--d3-em-ink); border-color:var(--d3-em-ink); color:var(--d3-pp); }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .news-card[open] :is(.news-btn.is-primary, .news-rp-btn.is-primary) { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); }
 html[data-skin="field"][data-visual-theme="d3"] .scene-popup-dot { background:var(--d3-em); border-radius:var(--ds-radius-pill, 999px); transform:none; }
 html[data-skin="field"][data-visual-theme="d3"] .scene-popup-trigger .scene-popup-label,
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined .linked-actions .scene-popup-trigger > .scene-popup-label { position:relative; display:inline-flex; align-items:center; gap:5px; }

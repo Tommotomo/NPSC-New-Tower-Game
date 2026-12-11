@@ -64,8 +64,8 @@ export function customAccentPalette(value) {
     hex,
     em,
     emHi: hslToHex(h, s, clamp(l0, 0.5, 0.74) + 0.1),
-    emInk: hslToHex(h, Math.min(s, 0.8), 0.34),
-    emPp: hslToHex(h, Math.min(s, 0.75), 0.42),
+    emInk: hslToHex(h, Math.min(s, 0.8), 0.38),
+    emPp: hslToHex(h, Math.min(s, 0.78), 0.46),
     sub: hslToHex(h, s * 0.7, 0.8),
   };
   pal.onEm = luminance(em) > 0.32 ? hslToHex(h, 0.1, 0.09) : '#FFF8F6';
