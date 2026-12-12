@@ -100,7 +100,7 @@ test('고정 NPC 장비 장착은 친구(신뢰 60+) 이상이고 파티 동행 
   );
 
   const bonuses = companionEquipmentBonuses(state, '사현서');
-  assert.deepEqual(bonuses, {STR: 8, DEX: 0, INT: 0, VIT: 9, WIS: 2, LUK: 0});
+  assert.deepEqual(bonuses, {STR: 9, DEX: 0, INT: 0, VIT: 9, WIS: 2, LUK: 0});
   const restored = reload(state);
   assert.deepEqual(companionEquipmentBonuses(restored, '사현서'), bonuses);
 });
@@ -247,7 +247,7 @@ test('고정 NPC 장비 스펙(공격·치유·최대HP·피격방어·역할효
   const beforeSahyun = beforeCtx.party.find(m => m.name === '사현서');
   const afterSahyun = afterCtx.party.find(m => m.name === '사현서');
   assert.equal(afterSahyun.maximum, beforeSahyun.maximum + 15); // VIT +5 -> +15 HP
-  assert.equal(afterSahyun.speed, beforeSahyun.speed + 3); // DEX +3
+  assert.equal(afterSahyun.speed, beforeSahyun.speed + 4); // DEX +4
 
   // 2) 공격 피해 증가 & 치유량 증가 & 피격 피해 경감
   // 치유 차이를 측정하기 위해 사현서 체력을 깎아 둔다

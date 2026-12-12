@@ -1,7 +1,7 @@
 // 마력석 합성: 같은 등급의 마력석 셋을 한 등급 위의 마력석 하나로 모은다.
 // 떠돌이 마석상의 합성대에서 한다(던전 입구와 던전 안). 마력석 칸이 둘뿐이라 겹친 돌을 쓸 곳을 만든다.
 // - 능력치는 담은 셋 중 많은 쪽. 셋이 모두 다르면 그중 하나(슬롯과 합성 횟수로 굴린 고정 난수라 되돌려도 같다).
-// - 수수료는 탁한 → 맑은 30동화, 맑은 → 찬란한 120동화. 찬란한 등급은 합성하지 않는다.
+// - 수수료는 탁한 → 맑은 30동화, 맑은 → 영롱한 120동화, 영롱한 → 찬란한 240동화. 찬란한 등급은 합성하지 않는다.
 // - 장착한 돌은 재료로 세지 않는다.
 import {formatMoney} from './currency.js';
 import {MANA_STONES, MANA_STONE_KINDS, MANA_STONE_TIERS, isManaStoneId, manaStoneById, manaStoneFor} from './mana-stones.js';
@@ -9,7 +9,7 @@ import {atDungeonShop, dungeonSupplyBlock} from './dungeon-shop.js';
 import {totalEquippedCount} from './equipment.js';
 
 export const STONE_FUSE_COUNT = 3;
-export const STONE_FUSE_FEES = Object.freeze({dim:30, clear:120});
+export const STONE_FUSE_FEES = Object.freeze({dim:30, clear:120, luminous:240});
 export const STONE_FUSE_ACTION = 'stone-fuse';
 const statWord = new Map(MANA_STONE_KINDS.map(kind => [kind.stat, kind.word]));
 

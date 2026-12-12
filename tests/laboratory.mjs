@@ -244,3 +244,65 @@ test('laboratory tab shares the kitchen unified layout: 3-bench strip, parchment
   const app=readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
   assert.match(app,/action==='lab-filter'/);
 });
+
+test('other workbench researches mana stones in four grade tiers and unlocks all 24 crafting recipes without resale arbitrage',()=>{
+  const s=prepared();
+  const deep=Array.from({length:152},(_,n)=>n);
+  s.visited=[...new Set([...s.visited,...deep.map(n=>'tower'+n)])];
+  s.discovered=[...new Set([...s.discovered,...s.visited])];
+  Object.assign(s.tower,{clearedFloors:deep.slice(0,151),highestFloor:151,gate100Opened:true,exploredFloors:deep,observedFloors:deep.slice(1,151)});
+  s.items['item.ore.iron']=10;
+  s.items['item.ore.silver']=10;
+  s.items['item.ore.mythril']=10;
+  s.items['item.town.mana']=10;
+  s.items['item.craft.strong-mp']=10;
+  const studies=labProjects(s).filter(row=>row.project.kind==='stone');
+  assert.deepEqual(studies.map(row=>row.project.id),['lab.manastone.dim','lab.manastone.clear','lab.manastone.luminous','lab.manastone.radiant']);
+  assert.ok(studies.every(row=>row.bench==='other'));
+  // 아직 연구 전에는 마력석 제작법이 열리지 않는다.
+  assert.equal(craftRecipesView(s).some(row=>row.result.id.startsWith('item.manastone.')),false);
+  // 층수 제한: 49층까지 탁한, 50~99층 탁한·맑은, 100~149층 영롱한까지, 150층부터 찬란한까지 보인다.
+  const floor49=prepared(); floor49.tower.highestFloor=49;
+  assert.deepEqual(labProjects(floor49).filter(row=>row.project.kind==='stone').map(row=>row.project.tierId),['dim']);
+  const floor90=prepared(); floor90.tower.highestFloor=90;
+  assert.deepEqual(labProjects(floor90).filter(row=>row.project.kind==='stone').map(row=>row.project.tierId),['dim','clear']);
+  const floor120=prepared(); floor120.tower.highestFloor=120;
+  assert.deepEqual(labProjects(floor120).filter(row=>row.project.kind==='stone').map(row=>row.project.tierId),['dim','clear','luminous']);
+  // 4단계 연구 완료 시 등급별 6종씩 총 24종이 기타 작업대 제작 탭에 열린다.
+  for (const study of studies) {
+    startResearch(s,study.project.id);
+    const before=backyardWindowView(s,{tab:'lab',laboratory:{bench:'other',mode:'research',pick:study.project.id}});
+    assert.match(before,new RegExp(study.project.result.name,'u'));
+    tick(s,study.minutes);
+    const doneView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'other',mode:'research',pick:study.project.id}});
+    assert.ok(doneView.includes(`data-act="lab-recipe" data-id="${study.project.firstRecipeId}"`));
+  }
+  const stoneRecipes=craftRecipesView(s).filter(row=>row.result.id.startsWith('item.manastone.'));
+  assert.equal(stoneRecipes.length,24);
+  assert.ok(stoneRecipes.every(row=>labWorkbenchForItem(row.result)==='other'));
+  assert.ok(stoneRecipes.every(row=>!row.bonusEligible),'mana stones never get companion ×2 bonus');
+  // 실제 제작 후 가방 지급 · 장비 장착 가능 · 저장/복원 정합성 확인
+  const coinsBefore=s.field.coins;
+  transact(s,'craft','craft.item.manastone.luminous.agility',{quantity:2});
+  assert.equal(s.items['item.manastone.luminous.agility'],2);
+  assert.equal(s.items['item.ore.mythril'],6);
+  assert.equal(s.items['item.ore.silver'],6);
+  assert.equal(s.items['item.craft.strong-mp'],8);
+  assert.equal(s.field.coins,coinsBefore-240);
+  // 제작 완료 후 기타 작업대 UI에 마력석이 정상 표시되고, 장비 작업대 강화 대상에는 들어가지 않는다.
+  const target=laboratoryTarget(s,'craft','craft.item.manastone.luminous.agility');
+  assert.equal(target.bench,'other');
+  const craftHtml=backyardWindowView(s,{tab:'lab',laboratory:target});
+  assert.match(craftHtml,/영롱한 민첩의 마력석/);
+  assert.match(craftHtml,/도구 · 원정 보급 · 마력석 · 세공/);
+  assert.equal(fieldView(s).enhanceTargets.some(row=>row.id==='item.manastone.luminous.agility'),false);
+  // 되팔기 차익(무한 돈복사) 방지: 모든 마력석의 제작비만으로도 되팔기가(가격/2) 이상이다.
+  for (const row of stoneRecipes) {
+    const resale=Math.floor(row.result.price/2);
+    assert.ok(row.coins>=resale,`${row.id} craft fee (${row.coins}) >= resale (${resale})`);
+  }
+  validateRecord(s);
+  const reloaded=restoreRecord(JSON.parse(JSON.stringify(s)));
+  assert.equal(reloaded.items['item.manastone.luminous.agility'],2);
+  assert.deepEqual(reloaded.tower.yard.lab,s.tower.yard.lab);
+});

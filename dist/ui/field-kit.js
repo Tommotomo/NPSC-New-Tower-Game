@@ -745,7 +745,7 @@ function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null,
 export const STONE_FUSE_TILE = 'stone-fuse';
 const FUSE_ICON = dsIcon('fuse', {size: 'lg'});
 const fuseShort = name => String(name).replace(/의 마력석$/u, '');
-const fuseTierName = {dim:'맑은', clear:'찬란한'};
+const fuseTierName = {dim:'맑은', clear:'영롱한', luminous:'찬란한'};
 
 function fuseTile(active) {
   return `<button type="button" class="kit-shop-tile kit-item kit-fuse-tile${active ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${STONE_FUSE_TILE}" aria-pressed="${active}" title="마력석 합성대 · 같은 등급 셋을 윗등급 하나로">
@@ -782,7 +782,7 @@ function fuseInspector(model, view) {
     ? `<div class="kit-fuse-result">${pixel(view.result.icon, 'kit-item-art')}<div><strong>${h(view.result.name)}</strong><span>${h(formatFuseStat(view.result))} · 마력석 칸에 끼운다</span></div></div>`
     : `<div class="kit-fuse-result is-empty"><span>${view.tier ? h(fuseTierName[view.tier]) + ' 등급의 돌이 나온다. ' + h(view.count - view.tray.length) + '점을 더 담아 줘.' : '돌 셋을 담으면 나올 돌이 보인다.'}</span></div>`;
   const rule = view.mixed ? '셋이 모두 달라 그중 하나의 능력치가 됐다.' : '능력치는 담은 셋 중 많은 쪽을 따른다. 셋이 모두 다르면 그중 하나가 된다.';
-  const fee = view.fee ? renderMoney(view.fee) : `<span>탁한 → 맑은</span>${renderMoney(view.fees.dim)}<span>맑은 → 찬란한</span>${renderMoney(view.fees.clear)}`;
+  const fee = view.fee ? renderMoney(view.fee) : `<span>탁한 → 맑은</span>${renderMoney(view.fees.dim)}<span>맑은 → 영롱한</span>${renderMoney(view.fees.clear)}<span>영롱한 → 찬란한</span>${renderMoney(view.fees.luminous)}`;
   const ready = view.full && !view.blocked;
   const go = actionButton('합성하기', 'field-action', '', 'ds-btn ds-btn--primary ds-btn--sm tower-btn kit-action kit-fuse-go',
     `data-command="stone-fuse" data-id="${h(view.trayIds.join('|'))}" data-revision="${h(model.revision)}"${ready ? '' : ' disabled'}`);

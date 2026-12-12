@@ -37,7 +37,7 @@ const seeds=new Map(GARDEN_CROPS.map(c=>[c.seedId,c]));
 const crops=new Set(GARDEN_CROPS.filter(c=>c.kind==='food').flatMap(c=>[c.cropId,c.ripeId]));
 const petFood=new Set(['item.cat.dried-anchovy','item.cat.jerky-bit','item.lab.dish.cat-biscuit']);
 const collator=new Intl.Collator('ko',{numeric:true});
-const grades=new Map([['기본',1],['정제',2],['하급',1],['일반',1],['중급',2],['고급',2],['상급',3],['희귀',3],['영웅',4],['전설',5]]);
+const grades=new Map([['기본',1],['정제',2],['하급',1],['일반',1],['중급',2],['고급',2],['상급',3],['희귀',3],['최상급',4],['영웅',4],['전설',5]]);
 const profileCache=new Map();
 
 export function inventorySearchText(value) {

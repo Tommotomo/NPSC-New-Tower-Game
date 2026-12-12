@@ -6,7 +6,7 @@ import {performFieldAction} from '../dist/game/field-kit.js';
 import {STONE_FUSE_FEES, fuseManaStones, stoneFusePreview, stoneFuseView} from '../dist/game/mana-stone-fuse.js';
 import {fieldKitPanel} from '../dist/ui/field-kit.js';
 
-const DIM = stat => 'item.manastone.dim.' + stat, CLEAR = stat => 'item.manastone.clear.' + stat, RADIANT = stat => 'item.manastone.radiant.' + stat;
+const DIM = stat => 'item.manastone.dim.' + stat, CLEAR = stat => 'item.manastone.clear.' + stat, LUMINOUS = stat => 'item.manastone.luminous.' + stat, RADIANT = stat => 'item.manastone.radiant.' + stat;
 const op = (s, ids) => {
   const text = performFieldAction(s, {type:'stone-fuse', id:ids.join('|'), expectedRevision:s.field.revision});
   validateRecord(s);
@@ -20,19 +20,22 @@ function atEntrance(items = {}, coins = 500) {
   return s;
 }
 
-test('마력석 합성: 같은 등급 셋 → 윗등급 하나, 능력치는 많은 쪽, 수수료 30 · 120', () => {
-  assert.deepEqual(STONE_FUSE_FEES, {dim:30, clear:120});
-  const s = atEntrance({[DIM('strength')]:2, [DIM('vitality')]:1, [CLEAR('wisdom')]:3});
+test('마력석 합성: 같은 등급 셋 → 윗등급 하나, 능력치는 많은 쪽, 수수료 30 · 120 · 240', () => {
+  assert.deepEqual(STONE_FUSE_FEES, {dim:30, clear:120, luminous:240});
+  const s = atEntrance({[DIM('strength')]:2, [DIM('vitality')]:1, [CLEAR('wisdom')]:3, [LUMINOUS('intellect')]:3}, 800);
   const text = op(s, [DIM('strength'), DIM('vitality'), DIM('strength')]);
   assert.match(text, /탁한 힘 · 탁한 체력 · 탁한 힘 세 점을 올렸다.*맑은 힘의 마력석 ×1 획득 · 수수료 동화 30닢/u);
   assert.equal(s.items[CLEAR('strength')], 1);
   assert.equal(s.items[DIM('strength')], undefined);
   assert.equal(s.items[DIM('vitality')], undefined);
-  assert.equal(s.field.coins, 470);
+  assert.equal(s.field.coins, 770);
   assert.deepEqual(s.log.at(-1).stoneFuse, {used:[DIM('strength'), DIM('vitality'), DIM('strength')], result:CLEAR('strength'), fee:30, mixed:false});
   op(s, [CLEAR('wisdom'), CLEAR('wisdom'), CLEAR('wisdom')]);
-  assert.equal(s.items[RADIANT('wisdom')], 1);
-  assert.equal(s.field.coins, 350);
+  assert.equal(s.items[LUMINOUS('wisdom')], 1);
+  assert.equal(s.field.coins, 650);
+  op(s, [LUMINOUS('intellect'), LUMINOUS('intellect'), LUMINOUS('intellect')]);
+  assert.equal(s.items[RADIANT('intellect')], 1);
+  assert.equal(s.field.coins, 410);
   assert.ok(restoreRecord(JSON.parse(JSON.stringify(s))));
 });
 
@@ -84,7 +87,7 @@ test('마력석 합성: 던전 상시상점 선반에 합성대 칸이 있고, �
   assert.match(open, /<div class="kit-fuse-head"><b>가진 마력석<\/b>.*담은 돌 <b>3<\/b> \/ 3/u);
   assert.match(open, /data-act="kit-fuse-add" data-id="item\.manastone\.dim\.agility" aria-pressed="false" disabled/u, '다른 등급은 담을 수 없다');
   assert.equal((open.match(/class="kit-fuse-slot is-filled" data-act="kit-fuse-remove"/gu) || []).length, 3);
-  assert.match(open, /<div class="kit-fuse-result">.*<strong>찬란한 힘의 마력석<\/strong><span>힘 \+3 · 마력석 칸에 끼운다<\/span>/u);
+  assert.match(open, /<div class="kit-fuse-result">.*<strong>영롱한 힘의 마력석<\/strong><span>힘 \+3 · 마력석 칸에 끼운다<\/span>/u);
   assert.match(open, /data-command="stone-fuse" data-id="item\.manastone\.clear\.strength\|item\.manastone\.clear\.strength\|item\.manastone\.clear\.vitality" data-revision="\d+">/u);
   const empty = fieldKitPanel(s, 'shop', {shopId:'dungeon', selectedShopItem:'stone-fuse', fuseTray:[]});
   assert.match(empty, /data-command="stone-fuse" data-id="" data-revision="\d+" disabled/u);

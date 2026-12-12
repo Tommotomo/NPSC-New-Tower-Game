@@ -35,9 +35,9 @@ test('no tower loot sells for less than before the raise', () => {
   ids.forEach((id, index) => assert.ok(now[index] >= before[index], id + ' ' + before[index] + ' → ' + now[index]));
 });
 
-test('mana stones cost 30 / 120 / 360 at the stone merchant and sell for half', () => {
-  assert.deepEqual(MANA_STONE_TIERS.map(tier => tier.price), [30, 120, 360]);
-  assert.deepEqual(sellPrices(['item.manastone.dim.strength', 'item.manastone.clear.wisdom', 'item.manastone.radiant.fortune']), [15, 60, 180]);
+test('mana stones cost 30 / 120 / 240 / 480 at the stone merchant and sell for half', () => {
+  assert.deepEqual(MANA_STONE_TIERS.map(tier => tier.price), [30, 120, 240, 480]);
+  assert.deepEqual(sellPrices(['item.manastone.dim.strength', 'item.manastone.clear.wisdom', 'item.manastone.luminous.intellect', 'item.manastone.radiant.fortune']), [15, 60, 120, 240]);
 });
 
 test('a climber past floor 70 sees lab armour and an artifact for every zone reached', () => {
@@ -45,7 +45,7 @@ test('a climber past floor 70 sees lab armour and an artifact for every zone rea
   state.tower.highestFloor = 71;
   const rows = labProjects(state);
   const zones = [...new Set(rows.map(row => row.project.zoneId))];
-  assert.deepEqual(zones, ['Z01', 'Z02', 'Z03', 'Z04', 'Z05', 'Z06', 'Z07', 'Z08'], 'cooking lives in the kitchen tab');
+  assert.deepEqual(zones, ['Z01', 'Z02', 'Z03', 'Z04', 'Z05', 'Z06', 'Z07', 'Z08', 'manastone'], 'cooking lives in the kitchen tab');
   const z8 = rows.filter(row => row.project.zoneId === 'Z08');
   assert.deepEqual(z8.map(row => row.project.result.name), ['푸른 겨울털 방한복', '마지막 어금니 목걸이']);
   assert.match(z8[0].blocked, /푸른 겨울털 본보기가 필요해/u);

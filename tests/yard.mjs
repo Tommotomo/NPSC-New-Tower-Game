@@ -351,10 +351,10 @@ test('the lab researches tower loot into tools, armour and artifacts, then craft
   const {craftRecipesView,performCraft}=await import('../dist/game/field-crafting.js');
   const {equipmentStatBonus}=await import('../dist/game/equipment-enhance.js');
   const {startResearch,cancelResearch,labProjects,labBench,researchMinutes}=await import('../dist/game/yard.js');
-  // 도구 5(1~5구역) + 보스 소지품 20 + 보스 무기 20 + 방어구 20 + 아티팩트 20(1~20구역) + 조리 5 = 90.
-  assert.equal(LAB_PROJECTS.length,90);
+  // 도구 5(1~5구역) + 보스 소지품 20 + 보스 무기 20 + 방어구 20 + 아티팩트 20(1~20구역) + 조리 5 + 마력석 세공 4 = 94.
+  assert.equal(LAB_PROJECTS.length,94);
   assert.equal(new Set(labItems.map(item=>item.id)).size,90);
-  assert.equal(new Set(LAB_PROJECTS.map(project=>project.id)).size,90);
+  assert.equal(new Set(LAB_PROJECTS.map(project=>project.id)).size,94);
   const {TOWER_FLOORS,TOWER_LOOT}=await import('../dist/game/tower-db-data.js');
   const rewardNames=new Map(TOWER_FLOORS.map(floor=>['floor-reward.'+floor.floor,floor]));
   for (let ordinal=1; ordinal<=20; ordinal+=1) {
@@ -459,7 +459,7 @@ test('the lab opens after floor 20 and only outside the tower',async()=>{
   assert.deepEqual(loaded.tower.yard.lab,{task:null,done:[]});
   const {backyardWindowView}=await import('../dist/ui/yard.js');
   const view=backyardWindowView(loaded,{tab:'lab'});
-  assert.match(view,/완료 0 \/ 79/u,'all food and drinks moved to the kitchen tab');
+  assert.match(view,/완료 0 \/ 83/u,'all food and drinks moved to the kitchen tab, plus 4 mana stone studies');
   assert.match(view,/약품 작업대/);
   assert.match(view,/장비 작업대/);
   assert.match(view,/기타 작업대/);

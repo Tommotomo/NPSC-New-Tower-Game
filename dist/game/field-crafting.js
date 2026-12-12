@@ -15,6 +15,7 @@ import {
 } from './specialty-catalog.js';
 import {LAB_CRAFT_RECIPES,labItems,labResearched} from './lab-data.js';
 import {kitchenDishByItem} from './kitchen-data.js';
+import {MANA_STONES} from './mana-stones.js';
 
 export const craftedSupplyItems = [
   {
@@ -90,7 +91,7 @@ export const craftedSupplyItems = [
   },
 ];
 
-const craftedById = new Map([...craftedSupplyItems,...labItems].map(item => [item.id, item]));
+const craftedById = new Map([...craftedSupplyItems,...labItems,...MANA_STONES].map(item => [item.id, item]));
 
 export const CRAFT_RECIPES = [
   {

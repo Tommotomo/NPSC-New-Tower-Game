@@ -25,12 +25,13 @@ function climber(stats={}) {
   return createGame({name:'마석 검수',sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10,...stats}}});
 }
 
-test('eighteen stones: six stats in three grades, each worn in the gem slots with its own icon',()=>{
-  assert.equal(MANA_STONES.length,18);
-  assert.equal(new Set(MANA_STONES.map(stone=>stone.id)).size,18);
-  assert.equal(new Set(MANA_STONES.map(stone=>stone.icon)).size,18);
+test('twenty-four stones: six stats in four grades, each worn in the gem slots with its own icon',()=>{
+  assert.equal(MANA_STONES.length,24);
+  assert.equal(new Set(MANA_STONES.map(stone=>stone.id)).size,24);
+  assert.equal(new Set(MANA_STONES.map(stone=>stone.icon)).size,24);
   assert.equal(manaStoneFor('STR','dim').name,'탁한 힘의 마력석');
   assert.equal(manaStoneFor('WIS','clear').name,'맑은 지혜의 마력석');
+  assert.equal(manaStoneFor('INT','luminous').name,'영롱한 지능의 마력석');
   assert.equal(manaStoneFor('LUK','radiant').name,'찬란한 행운의 마력석');
   for (const stone of MANA_STONES) {
     assert.equal(wearSlot(stone),'stone');
@@ -40,7 +41,7 @@ test('eighteen stones: six stats in three grades, each worn in the gem slots wit
     assert.equal(stat,stone.stoneStat);
     assert.equal(bonus,MANA_STONE_TIERS.find(tier=>tier.id===stone.stoneTier).bonus);
   }
-  assert.deepEqual([1,49,50,119,120,200].map(f=>manaStoneTierForFloor(f).id),['dim','dim','clear','clear','radiant','radiant']);
+  assert.deepEqual([1,49,50,99,100,149,150,200].map(f=>manaStoneTierForFloor(f).id),['dim','dim','clear','clear','luminous','luminous','radiant','radiant']);
 });
 
 test('two different stones fill both gem slots, raise stats, survive a reload and never wear',()=>{
@@ -57,7 +58,7 @@ test('two different stones fill both gem slots, raise stats, survive a reload an
   command(s,'equip',luk.id,{slot:'stone2'});
   assert.equal(s.field.equipped.stone2,luk.id);
   assert.equal(effectiveStat(s,'WIS'),10);
-  assert.equal(effectiveStat(s,'LUK'),13);
+  assert.equal(effectiveStat(s,'LUK'),14);
   // 같은 돌을 두 칸에 끼울 수 없다.
   s.items[str.id]=2;
   assert.throws(()=>command(s,'equip',str.id,{slot:'stone2'}),/한 칸에만/);
@@ -69,7 +70,7 @@ test('two different stones fill both gem slots, raise stats, survive a reload an
   assert.ok(!fieldView(s).enhanceTargets.some(item=>item.id===str.id));
   const loaded=restoreRecord(JSON.parse(JSON.stringify(s)));
   assert.equal(effectiveStat(loaded,'STR'),12);
-  assert.equal(effectiveStat(loaded,'LUK'),13);
+  assert.equal(effectiveStat(loaded,'LUK'),14);
   command(loaded,'unequip',str.id);
   assert.equal(loaded.field.equipped.stone1,null);
   assert.equal(effectiveStat(loaded,'STR'),10);
@@ -118,7 +119,7 @@ test('drops are fixed per slot and floor, follow the advertised rates and respec
   for (let i=0;i<5;i++) assert.equal(manaStoneDrop(s,{completeFloor:60}),first);
   // 높은 층일수록 높은 등급이 나온다.
   const tiers=new Set();
-  for (let i=0;i<300;i++) {const stone=manaStoneDrop({...s,id:'deep-'+i},{completeFloor:130}); if (stone) tiers.add(stone.stoneTier);}
+  for (let i=0;i<300;i++) {const stone=manaStoneDrop({...s,id:'deep-'+i},{completeFloor:160}); if (stone) tiers.add(stone.stoneTier);}
   assert.deepEqual([...tiers],['radiant']);
   assert.ok(chestManaStone(s,55));
   assert.equal(chestManaStone(s,55),chestManaStone(s,55));

@@ -14,6 +14,7 @@ import {cropByZone} from './special-room-data.js';
 import {backyardMinutes} from './world-clock.js';
 import {wearSlot} from './equipment.js';
 import {kitchenDishByItem} from './kitchen-data.js';
+import {MANA_STONES,manaStoneFor} from './mana-stones.js';
 
 const HOUR = 60;
 const zoneById = new Map(TOWER_ZONES.map(zone=>[zone.id,zone]));
@@ -333,6 +334,61 @@ for (const dish of DISHES) {
     needs:[{ids:dish.need.ids,name:dish.need.name}],coins:10,minutes:12*HOUR,
     recipe:{ingredients:dish.ingredients.map(({ids,label,qty})=>({ids,label,qty})),coins:0}});
 }
+
+// ------------------------------------------------------------------ 마력석 세공 (기타 작업대)
+// 등급별(탁한·맑은·영롱한·찬란한) 4단계 연구를 마치면 해당 등급의 마력석 6종을 기타 작업대에서 제작할 수 있다.
+// 원재료가 + 제작비가 되팔기가(15 · 60 · 120 · 240)를 넘도록 잡아 제작→판매 차익 루프를 막는다.
+const STONE_STUDIES = [
+  {
+    tierId:'dim',name:'탁한 마력석 세공',startFloor:1,coins:30,minutes:12*HOUR,craftCoins:15,
+    needs:[{ids:['item.ore.iron'],name:'청철 원석'},{ids:['item.town.mana'],name:'작은 마력 포션'}],
+    ingredients:[
+      {ids:['item.ore.iron'],label:'청철 원석',qty:1},
+      {ids:['item.town.mana'],label:'작은 마력 포션',qty:1},
+    ],
+    text:'청철 원석에 마력을 굳히는 하급 세공법. 연구를 마치면 탁한 등급 마력석 6종(힘·민첩·지능·체력·지혜·행운, 각 +1)을 기타 작업대에서 제작할 수 있다.',
+  },
+  {
+    tierId:'clear',name:'맑은 마력석 세공',startFloor:50,coins:120,minutes:24*HOUR,craftCoins:60,
+    needs:[{ids:['item.ore.silver'],name:'은 원석'},{ids:['item.craft.strong-mp'],name:'맑은 마력 비약'}],
+    ingredients:[
+      {ids:['item.ore.silver'],label:'은 원석',qty:2},
+      {ids:['item.craft.strong-mp'],label:'맑은 마력 비약',qty:1},
+    ],
+    text:'은 원석에 정제된 마력을 맑게 응축하는 중급 세공법. 연구를 마치면 맑은 등급 마력석 6종(힘·민첩·지능·체력·지혜·행운, 각 +2)을 기타 작업대에서 제작할 수 있다.',
+  },
+  {
+    tierId:'luminous',name:'영롱한 마력석 세공',startFloor:100,coins:240,minutes:36*HOUR,craftCoins:120,
+    needs:[{ids:['item.ore.mythril'],name:'성운 은석'},{ids:['item.ore.silver'],name:'은 원석'},{ids:['item.craft.strong-mp'],name:'맑은 마력 비약'}],
+    ingredients:[
+      {ids:['item.ore.mythril'],label:'성운 은석',qty:2},
+      {ids:['item.ore.silver'],label:'은 원석',qty:2},
+      {ids:['item.craft.strong-mp'],label:'맑은 마력 비약',qty:1},
+    ],
+    text:'성운 은석과 은 원석의 결을 맞춰 영롱한 빛을 가두는 상급 세공법. 연구를 마치면 영롱한 등급 마력석 6종(힘·민첩·지능·체력·지혜·행운, 각 +3)을 기타 작업대에서 제작할 수 있다.',
+  },
+  {
+    tierId:'radiant',name:'찬란한 마력석 세공',startFloor:150,coins:480,minutes:48*HOUR,craftCoins:240,
+    needs:[{ids:['item.ore.mythril'],name:'성운 은석'},{ids:['item.craft.strong-mp'],name:'맑은 마력 비약'}],
+    ingredients:[
+      {ids:['item.ore.mythril'],label:'성운 은석',qty:4},
+      {ids:['item.ore.silver'],label:'은 원석',qty:2},
+      {ids:['item.craft.strong-mp'],label:'맑은 마력 비약',qty:2},
+    ],
+    text:'성운 은석과 은 원석에 고농도 마력을 빚어 넣는 최상급 세공법. 연구를 마치면 찬란한 등급 마력석 6종(힘·민첩·지능·체력·지혜·행운, 각 +4)을 기타 작업대에서 제작할 수 있다.',
+  },
+];
+for (const study of STONE_STUDIES) {
+  const result=Object.freeze({
+    id:'study.manastone.'+study.tierId,name:study.name,category:'장비',subcategory:'마력석',description:study.text,
+  });
+  LAB_PROJECTS.push({
+    id:'lab.manastone.'+study.tierId,kind:'stone',tierId:study.tierId,zoneId:'manastone',zoneName:'마력석 세공',
+    startFloor:study.startFloor,result,needs:study.needs,coins:study.coins,minutes:study.minutes,
+    firstRecipeId:'craft.'+manaStoneFor('STR',study.tierId).id,
+    recipe:{ingredients:study.ingredients,coins:study.craftCoins},
+  });
+}
 Object.freeze(LAB_PROJECTS);
 
 export const labProjectById = new Map(LAB_PROJECTS.map(project=>[project.id,project]));
@@ -340,17 +396,25 @@ export const labItemById = new Map(labItems.map(item=>[item.id,item]));
 export const labGearById = new Map(labItems.filter(item=>item.baseStats).map(item=>[item.id,item]));
 
 // 현장 제작 화면이 읽는 제작법. research가 끝나야 목록에 나온다.
-export const LAB_CRAFT_RECIPES = Object.freeze(LAB_PROJECTS.map(project=>Object.freeze({
-  id:'craft.'+project.id,resultId:project.result.id,research:project.id,coins:project.recipe.coins,
-  ingredients:project.recipe.ingredients.map(spec=>({ids:spec.ids,label:spec.label,qty:spec.qty})),
-})));
+export const LAB_CRAFT_RECIPES = Object.freeze(LAB_PROJECTS.flatMap(project=>{
+  if (project.kind==='stone') {
+    return MANA_STONES.filter(stone=>stone.stoneTier===project.tierId).map(stone=>Object.freeze({
+      id:'craft.'+stone.id,resultId:stone.id,research:project.id,coins:project.recipe.coins,
+      ingredients:project.recipe.ingredients.map(spec=>({ids:spec.ids,label:spec.label,qty:spec.qty})),
+    }));
+  }
+  return [Object.freeze({
+    id:'craft.'+project.id,resultId:project.result.id,research:project.id,coins:project.recipe.coins,
+    ingredients:project.recipe.ingredients.map(spec=>({ids:spec.ids,label:spec.label,qty:spec.qty})),
+  })];
+}));
 
-export const LAB_KIND_LABEL = Object.freeze({tool:'도구',supply:'소지품',weapon:'무기',gear:'방어구',artifact:'아티팩트',dish:'조리'});
+export const LAB_KIND_LABEL = Object.freeze({tool:'도구',supply:'소지품',weapon:'무기',gear:'방어구',artifact:'아티팩트',stone:'마력석',dish:'조리'});
 
 export const LAB_WORKBENCHES = Object.freeze([
   Object.freeze({id:'medicine',name:'약품 작업대',label:'약품',description:'회복약 · 마력약 · 연고 · 탕약'}),
   Object.freeze({id:'equipment',name:'장비 작업대',label:'장비',description:'무기 · 방어구 · 장신구'}),
-  Object.freeze({id:'other',name:'기타 작업대',label:'기타',description:'도구 · 원정 보급 · 세공 재료'}),
+  Object.freeze({id:'other',name:'기타 작업대',label:'기타',description:'도구 · 원정 보급 · 마력석 · 세공'}),
 ]);
 // 기존 물품의 분류/ID는 저장 기록과 가격에도 쓰인다. 작업대 배치만 별도로 정한다.
 const medicineItems = new Set([

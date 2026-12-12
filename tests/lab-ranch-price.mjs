@@ -15,7 +15,7 @@ import {yardItems} from '../dist/game/yard-data.js';
 import {specialRoomItems} from '../dist/game/special-room-data.js';
 import {lootBasePrice} from '../dist/game/loot-price.js';
 
-const projects=LAB_PROJECTS.filter(project=>project.kind!=='dish');
+const projects=LAB_PROJECTS.filter(project=>project.kind!=='dish' && project.kind!=='stone');
 const ranchRecipes=[...RANCH_RECIPES,...RANCH_AGING_RECIPES];
 const items=new Map([...townShopItems,...expeditionItems,...ranchItems,...yardItems,...specialRoomItems,...labItems].map(item=>[item.id,item]));
 const reference=id=>{

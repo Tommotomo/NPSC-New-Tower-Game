@@ -16,7 +16,7 @@ import {GARDEN_CROPS} from '../game/yard-data.js';
 import {kitchenDishByItem} from '../game/kitchen-data.js';
 
 const modes={craft:'제작',research:'연구',enhance:'강화'};
-const slots={weapon:'무기',armor:'방어구',accessory:'장신구'};
+const slots={weapon:'무기',armor:'방어구',accessory:'장신구',stone:'마력석'};
 const stats=['STR','DEX','INT','VIT','WIS','LUK'];
 const chip=(text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
 const duration=m=>m>=1440 ? `${Math.floor(m/1440)}일${Math.floor(m%1440/60) ? ` ${Math.floor(m%1440/60)}시간` : ''}` : m>=60 ? `${Math.floor(m/60)}시간${m%60 ? ` ${Math.ceil(m%60)}분` : ''}` : `${Math.max(1,Math.ceil(m))}분`;
@@ -34,7 +34,7 @@ function kindTone(item) {
   const slot=item?.wearSlot || wearSlot(item);
   if (slot==='weapon') return 'weapon';
   if (slot==='armor') return 'gear';
-  if (slot==='accessory') return 'artifact';
+  if (slot==='accessory' || slot==='stone' || item?.subcategory==='마력석') return 'artifact';
   if (labWorkbenchForItem(item)==='medicine') return 'supply';
   return 'tool';
 }
@@ -43,7 +43,8 @@ function projectCraftButton(project,{mini=false}={}) {
   const dish=kitchenDishByItem.get(project.result.id);
   const cls=`cat-btn is-primary${mini ? ' is-mini' : ''}`;
   if (dish) return `<button type="button" class="${cls}" data-act="lab-kitchen" data-id="${h(dish.id)}"><span>${mini ? '주방 제작' : '주방에서 만들기'}</span></button>`;
-  return `<button type="button" class="${cls}" data-act="lab-recipe" data-id="craft.${h(project.id)}"><span>제작하기</span></button>`;
+  const recipeId=project.firstRecipeId || 'craft.'+project.id;
+  return `<button type="button" class="${cls}" data-act="lab-recipe" data-id="${h(recipeId)}"><span>제작하기</span></button>`;
 }
 
 const category=item=>slots[item.wearSlot || wearSlot(item)] || item.subcategory || '기타';
