@@ -1280,22 +1280,21 @@ html[data-theme="day"] .yard-annex {
   .annex-hotspot, .annex-talk-pop { animation: none !important; }
 }
 
-/* 상단 상태 띠 */
+/* 상단 상태 띠 — 주방·연구실 .yard-status 규격(높이·여백·무테두리)과 100% 동일하게 맞춰 탭 전환 시 덜걱거림 제거 */
 .annex-status-bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
-  padding: 0 0 12px !important; margin: 0 0 12px;
-  border-bottom: 1px solid var(--pet-ls) !important;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
 }
 .annex-top-badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+  display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box;
+  height: 20px; padding: 0 7px;
   border: 1px solid color-mix(in srgb, var(--pet-em) 48%, var(--pet-ln));
   background: var(--pet-em-soft); color: var(--pet-em-hi);
-  font: 700 11.5px/1.2 var(--field-type, inherit); white-space: nowrap;
+  font: 700 11px/18px var(--field-type, inherit); white-space: nowrap;
 }
-.annex-bar-label { font-size: 11.5px; color: var(--pet-t3); }
-.annex-bar-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.annex-bar-label { font-size: 11px; color: var(--pet-t3); }
+.annex-bar-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .annex-bar-btn {
-  height: 24px; padding: 0 9px; border: 1px solid var(--pet-ls); border-radius: 0;
+  box-sizing: border-box; height: 24px; padding: 0 9px; border: 1px solid var(--pet-ls); border-radius: 0;
   background: transparent; color: var(--pet-t3);
   font: 600 11.5px/22px var(--field-type, inherit); cursor: pointer;
   transition: border-color 110ms ease, color 110ms ease, background-color 110ms ease;
@@ -1303,13 +1302,17 @@ html[data-theme="day"] .yard-annex {
 .annex-bar-btn:hover { border-color: var(--pet-ln); color: var(--pet-t1); }
 .annex-bar-btn.is-on { border-color: var(--pet-em); color: var(--pet-em-hi); background: var(--pet-em-soft); font-weight: 700; }
 .annex-edit-btn {
-  height: 24px; padding: 0 10px; border: 1px solid var(--pet-ln); border-radius: 0;
+  box-sizing: border-box; height: 24px; padding: 0 10px; border: 1px solid var(--pet-ln); border-radius: 0;
   background: var(--pet-g2); color: var(--pet-t1);
   font: 700 11.5px/22px var(--field-type, inherit); cursor: pointer;
   transition: border-color 110ms ease, background-color 110ms ease, color 110ms ease;
 }
 .annex-edit-btn:hover { border-color: var(--pet-em); color: var(--pet-em-hi); }
 .annex-edit-btn.is-on { border-color: var(--pet-em); background: var(--pet-em); color: var(--pet-on-em); }
+.annex-status-bar .annex-bar-btn,
+.annex-status-bar .annex-edit-btn {
+  height: 20px; padding: 0 8px; font-size: 11px; line-height: 18px;
+}
 
 /* 좌측 상단: 552×336 인터랙티브 라이브 룸 */
 .yard-annex .annex-scene { padding: 0 !important; border: 1px solid var(--pet-ln) !important; background: var(--pet-deep) !important; }
