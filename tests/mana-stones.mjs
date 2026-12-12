@@ -209,9 +209,9 @@ test('enhancing a mana stone raises only its own innate stat up to +5 and shows 
 
   // 가방 상세 도크: 하위 등급 마력석은 강화·합성 단추 모두 노출, 최상급(찬란한)은 강화만 노출.
   const bagLuk=fieldKitPanel(s,'bag',{selectedItem:luk.id});
-  assert.match(bagLuk,/마력석 강화 · 뒤뜰 연구실/);
+  assert.match(bagLuk,/마력석 강화 · 안채 연구실/);
   assert.match(bagLuk,new RegExp(`data-act="lab-enhance"[^>]+data-id="${luk.id.replace(/\./g,'\\.')}"`));
-  assert.match(bagLuk,/마력석 합성 · 뒤뜰 연구실/);
+  assert.match(bagLuk,/마력석 합성 · 안채 연구실/);
   assert.match(bagLuk,new RegExp(`data-act="lab-fuse"[^>]+data-id="${luk.id.replace(/\./g,'\\.')}"`));
   const bagTop=fieldKitPanel(s,'bag',{selectedItem:top.id});
   assert.match(bagTop,/data-act="lab-enhance"/);

@@ -276,7 +276,7 @@ test('ranch UI renders all 4 sub-tabs: live pasture, crew picker with synergy, p
   const app=fs.readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
   assert.ok(/action === 'ranch-pet' \|\| action === 'ranch-select' \|\| action === 'ranch-facility'/u.test(app));
   assert.ok(app.includes("ranchSub = ['process','ship','codex'].includes(id) ? id : 'crew'"));
-  assert.ok(app.includes('ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi})'));
+  assert.ok(app.includes('ranchPicked,ranchFacility,ranchSelected,gate:gateUi})'));
   const yardJs=fs.readFileSync(new URL('../dist/ui/yard.js',import.meta.url),'utf8');
   assert.ok(yardJs.includes("if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);"),'the pasture keeps walking through re-renders');
 

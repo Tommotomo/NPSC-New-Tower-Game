@@ -31,7 +31,7 @@ test('the backyard keeps its tab bar and the pet room keeps the parts the map-pr
   const state = fixture();
   for (const tab of ['cats', 'dogs']) {
     const html = backyardWindowView(state, {tab});
-    assert.ok(count(html, /class="yard-tab" role="tab"/gu) >= 6);
+    assert.ok(count(html, /class="yard-tab" role="tab"/gu) >= 5);
     for (const part of ['class="yard-tabs"', 'class="yard-status yard-pet-status"', 'class="yard-roster yard-pet-roster"',
       'class="yard-pet-left"', 'class="yard-pet-right"', 'class="yard-pane is-pet-layout"']) assert.ok(html.includes(part), tab + ' ' + part);
     assert.match(html, new RegExp(`class="cat-window yard-room" data-species="${tab === 'dogs' ? 'dog' : 'cat'}"`, 'u'));

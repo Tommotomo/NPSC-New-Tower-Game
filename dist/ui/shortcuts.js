@@ -19,6 +19,7 @@ export const KEYBOARD_SHORTCUTS = Object.freeze([
       Object.freeze({keys: ['C'], label: '등반자 프로필 열기'}),
       Object.freeze({keys: ['N'], label: '등반자 수첩 열기 / 닫기'}),
       Object.freeze({keys: ['P'], label: '동반자 열기'}),
+      Object.freeze({keys: ['H'], label: '안채 열기'}),
       Object.freeze({keys: ['Y'], label: '뒤뜰 열기'}),
       Object.freeze({keys: ['Esc'], label: '열린 팝업 · 창 닫기'}),
       Object.freeze({keys: ['?'], label: '설정의 단축키 탭 열기'}),

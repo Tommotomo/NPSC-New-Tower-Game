@@ -290,12 +290,25 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     for (const id of [...elements.keys()]) drop(id);
     loops.delete(doc);
   };
+  const pickStage=()=>{
+    if (doc.hidden) return null;
+    const stages=[...doc.querySelectorAll('.cat-nest-stage')].filter(el=>el.isConnected && !el.closest('[hidden]'));
+    if (stages.length<=1) return stages[0] || null;
+    // 안채와 뒤뜰 창이 동시에 열려 있을 때는 맨 앞 창(.is-front / 가장 높은 z-index)의 장면을 우선한다.
+    let best=stages[0], bestRank=-Infinity;
+    for (const s of stages) {
+      const winEl=s.closest('.play-window');
+      const rank=(winEl?.classList.contains('is-front') ? 1e9 : 0) + (Number(winEl?.style.zIndex) || 0);
+      if (rank>bestRank) { best=s; bestRank=rank; }
+    }
+    return best;
+  };
   const tick=now=>{
     if (stopped) return;
     handle=win.requestAnimationFrame(tick);
     if (!config) return;
-    const stage=doc.hidden ? null : doc.querySelector('.cat-nest-stage');
-    const geo=stage?.isConnected && !stage.closest('[hidden]') ? stageGeo(stage) : null;
+    const stage=pickStage();
+    const geo=stage ? stageGeo(stage) : null;
     const isAnnex=geo?.place==='annex';
     const annexPartner=isAnnex ? (stage.dataset.annexPartner || null) : null;
     const geoChanged=(geo?.key || null) !== lastGeoKey;

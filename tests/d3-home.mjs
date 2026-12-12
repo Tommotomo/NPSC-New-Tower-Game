@@ -16,24 +16,36 @@ test('the renewed left column names the place, describes it and carries the menu
   const here = placeById[state.place];
   assert.ok(html.includes('<h2 class="scene-poster-title">' + here.name + '</h2>'));
   assert.ok(html.includes('<p class="scene-poster-desc">' + here.description + '</p>'), '이름 아래에 지역 설명');
-  // 갈피 줄: 등반자 수첩 · 보급 · 뒤뜰(단독 펼침 아코디언). 일지는 제외, 단축키 kbd 대신 화살표만 둔다.
+  // 갈피 줄: 등반자 수첩 · 보급 · 안채 · 뒤뜰(단독 펼침 아코디언). 일지는 제외, 단축키 kbd 대신 화살표만 둔다.
   assert.match(html, /class="d3-menu-group is-open" data-menu-group="book"/);
   assert.match(html, /class="d3-menu-item" data-d3-menu-toggle="book" data-menu="book" aria-expanded="true"/);
   assert.match(html, /class="d3-menu-group" data-menu-group="field"/);
   assert.match(html, /class="d3-menu-item" data-d3-menu-toggle="field" data-menu="field" aria-expanded="false"/);
+  assert.match(html, /class="d3-menu-group" data-menu-group="house"/);
+  assert.match(html, /class="d3-menu-item" data-d3-menu-toggle="house" data-menu="house" aria-expanded="false"/);
   for (const id of ['status', 'job', 'quest', 'mail']) assert.ok(html.includes(`class="d3-menu-page" data-act="d3-sheet" data-id="${id}"`), id);
   for (const tab of ['bag', 'shop', 'craft']) assert.ok(html.includes(`data-act="open-panel" data-id="field" data-field-tab="${tab}"`), tab);
   assert.ok(!html.includes('data-id="journal"'), '좌측 메뉴에서 일지 제거');
   assert.ok(!html.includes('<kbd'), '아코디언 옆 단축키 표기 없음');
   assert.ok(html.includes('class="d3-menu-chev"'), '아코디언 화살표 표기');
-  assert.ok(html.includes('data-yard-tab="lab"'), '초반 제작·강화는 연구실로 진입');
+  assert.ok(html.includes('data-act="open-panel" data-id="house" data-house-tab="lab"'), '초반 제작·강화는 안채 연구실로 진입');
+  assert.ok(!html.includes('data-menu-group="cat"'), '10층 전에는 뒤뜰 메뉴 숨김');
   assert.ok(!html.includes('data-yard-tab="garden"'), '다른 뒤뜰 시설의 개방 조건은 유지');
 
   const withYard = d3Left(state, {yard: true});
+  assert.match(withYard, /class="d3-menu-group" data-menu-group="house"/);
   assert.match(withYard, /class="d3-menu-group" data-menu-group="cat"/);
-  for (const tab of ['cats', 'dogs', 'garden', 'ranch', 'kitchen', 'lab']) assert.ok(withYard.includes(`data-act="open-panel" data-id="cat" data-yard-tab="${tab}"`), tab);
+  assert.ok(withYard.indexOf('data-menu-group="field"') < withYard.indexOf('data-menu-group="house"'), '보급 다음 안채');
+  assert.ok(withYard.indexOf('data-menu-group="house"') < withYard.indexOf('data-menu-group="cat"'), '안채 다음 뒤뜰');
+  for (const tab of ['kitchen', 'lab']) assert.ok(withYard.includes(`data-act="open-panel" data-id="house" data-house-tab="${tab}"`), tab);
+  for (const tab of ['cats', 'dogs', 'garden', 'ranch', 'gate']) assert.ok(withYard.includes(`data-act="open-panel" data-id="cat" data-yard-tab="${tab}"`), tab);
+  for (const tab of ['kitchen', 'lab']) assert.ok(!withYard.includes(`data-yard-tab="${tab}"`), '뒤뜰 메뉴에서 주방·연구실 제거');
 
-  // 다른 아코디언(뒤뜰)이 열리면 등반자 수첩도 접힌다.
+  // 다른 아코디언(안채 · 뒤뜰)이 열리면 등반자 수첩도 접힌다.
+  globalThis.document.documentElement.dataset.d3MenuOpen = 'house';
+  const houseOpen = d3Left(state, {yard: true});
+  assert.match(houseOpen, /class="d3-menu-group" data-menu-group="book"/);
+  assert.match(houseOpen, /class="d3-menu-group is-open" data-menu-group="house"/);
   globalThis.document.documentElement.dataset.d3MenuOpen = 'cat';
   const yardOpen = d3Left(state, {yard: true});
   assert.match(yardOpen, /class="d3-menu-group" data-menu-group="book"/);
@@ -60,8 +72,9 @@ test('the purse opens the bag and the scene passes the yard flag through', () =>
   const purse = topPurse(state);
   assert.match(purse, /^<button type="button" class="top-purse d3-only" data-act="open-panel" data-id="field" data-field-tab="bag"/);
   assert.match(purse, /<span>가방<b>\d+<\/b><\/span><\/button>$/);
+  assert.ok(sceneView({state, yard: true}).includes('data-menu-group="house"'));
   assert.ok(sceneView({state, yard: true}).includes('data-menu-group="cat"'));
-  assert.ok(sceneView({state}).includes('data-yard-tab="lab"'));
+  assert.ok(sceneView({state}).includes('data-house-tab="lab"'));
   assert.ok(!sceneView({state}).includes('data-yard-tab="garden"'));
 }));
 

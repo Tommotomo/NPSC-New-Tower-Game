@@ -496,3 +496,27 @@ test('cooking moved to the kitchen: the same field dishes, cat treat and lunchbo
   assert.equal(state.items[CAT_TREAT_ID],0);
   roundTrip(state);
 });
+
+test('house window (안채) and backyard window (뒤뜰) separate kitchen/lab tabs and nav badges cleanly',async()=>{
+  const {backyardWindowView,houseNavBadge,houseWindowView,yardNavBadge}=await import('../dist/ui/yard.js');
+  const {cookDish}=await import('../dist/game/kitchen.js');
+  const state=at('tower0',{cleared:20});
+  state.items['item.yard.ripe.z01']=4;
+  const yardHtml=backyardWindowView(state,{tab:'cats'});
+  assert.match(yardHtml,/aria-label="뒤뜰"/u);
+  for (const id of ['cats','dogs','garden','ranch','gate']) assert.match(yardHtml,new RegExp(`data-act="yard-tab" data-id="${id}"`,'u'));
+  assert.doesNotMatch(yardHtml,/data-id="kitchen"/u);
+  assert.doesNotMatch(yardHtml,/data-id="lab"/u);
+
+  const houseHtml=houseWindowView(state,{tab:'kitchen'});
+  assert.match(houseHtml,/aria-label="안채"/u);
+  for (const id of ['kitchen','lab']) assert.match(houseHtml,new RegExp(`data-act="house-tab" data-id="${id}"`,'u'));
+  assert.doesNotMatch(houseHtml,/data-id="cats"/u);
+  assert.doesNotMatch(houseHtml,/data-id="garden"/u);
+
+  // 주방 완료 배지는 안채에만, 텃밭 완료 배지는 뒤뜰에만 올라간다.
+  cookDish(state,'kitchen.season-pickle',1);
+  later(state,30);
+  assert.match(houseNavBadge(state),/안채에서 마무리할 일 1개/u);
+  assert.equal(yardNavBadge(state),'');
+});

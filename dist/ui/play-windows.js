@@ -1,7 +1,7 @@
 import {escapeHTML as h, icon, sigil} from './shared.js';
 
 // 리뉴얼 결의 창 머리줄 문양. 다른 화면 결에서는 숨긴다.
-const WINDOW_SIGILS = {field:'clue', journal:'quest', character:'stat', companion:'ally', atlas:'search', cat:'gather', guild:'guild'};
+const WINDOW_SIGILS = {field:'clue', journal:'quest', character:'stat', companion:'ally', atlas:'search', house:'home', cat:'gather', guild:'guild'};
 import {syncPartyPicker} from './party-controls.js';
 
 const inset = 8, minWidth = 240, minHeight = 144;
@@ -12,6 +12,7 @@ const defaultSizes = {
   character: [560, 580],
   companion: [480, 540],
   atlas: [560, 580],
+  house: [580, 760],
   cat: [580, 760],
 };
 

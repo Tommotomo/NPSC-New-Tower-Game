@@ -115,12 +115,12 @@ test('kitchen dishes are giftable with their taste and a handmade bonus',async()
 });
 
 test('kitchen tab renders Proposal 1 unified layout with clickable map zones, stove strip, parchment hero, 3 sub-tabs, and exact pixel sizes',async()=>{
-  const {backyardWindowView}=await import('../dist/ui/yard.js');
+  const {houseWindowView}=await import('../dist/ui/yard.js');
   const state=at('tower0');
   state.items['item.kitchen.dish.berry-tart']=1;
   state.items['item.yard.crop.z03']=2;
-  const view=backyardWindowView(state,{tab:'kitchen',kitchen:{sub:'cook',pick:'kitchen.turnip-stew'}});
-  assert.match(view,/data-act="yard-tab" data-id="kitchen" aria-selected="true">(?:<span class="ds-tab__label">)?주방/u);
+  const view=houseWindowView(state,{tab:'kitchen',kitchen:{sub:'cook',pick:'kitchen.turnip-stew'}});
+  assert.match(view,/data-act="house-tab" data-id="kitchen" aria-selected="true">(?:<span class="ds-tab__label">)?주방/u);
   assert.match(view,/background-image:url\('\.\/assets\/yard\/kitchen\.png'\)/u);
   assert.equal((view.match(/data-act="kitchen-map"/gu) || []).length,3,'stove, counter, and table clickable map zones');
   assert.equal((view.match(/class="kx-floor"/gu) || []).length,3,'stove, counter, and table floor pills');
@@ -128,7 +128,7 @@ test('kitchen tab renders Proposal 1 unified layout with clickable map zones, st
   assert.match(view,/data-act="kitchen-buy" data-id="item\.kitchen\.flour" data-count="5"/u);
   assert.match(view,/data-act="kitchen-buy-missing" data-id="kitchen\.turnip-stew"/u);
   assert.match(view,/data-act="kitchen-cook" data-id="kitchen\.turnip-stew"/u);
-  const tableView=backyardWindowView(state,{tab:'kitchen',kitchen:{sub:'table'}});
+  const tableView=houseWindowView(state,{tab:'kitchen',kitchen:{sub:'table'}});
   assert.match(tableView,/data-act="field-action" data-command="use" data-id="item\.kitchen\.dish\.berry-tart"/u);
   for (const html of [view,tableView]) {
     for (const m of html.matchAll(/<img class="kx-px x(\d)[^"]*" src="[^"]+" width="(\d+)" height="(\d+)"/gu)) {

@@ -86,7 +86,7 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
-import {backyardWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
+import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
 import {startPorchPeople} from './ui/porch-people.js';
@@ -94,7 +94,7 @@ import {worldEventsView} from './game/world-events.js';
 import {worldEventRpDeclaration} from './game/world-event-rp.js';
 import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, kitchenMaxServings, takeOutAll, takeOutDish} from './game/kitchen.js';
-import {cancelResearch, claimFetch, compostPlot, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast} from './game/yard.js';
+import {cancelResearch, claimFetch, compostPlot, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast, yardOpen} from './game/yard.js';
 import {buyYardUpgrade, deliverPantrySub, harvestApiary, togglePantrySubTown} from './game/yard-upgrades.js';
 import {
   adoptLivestock, assignDutyPet, buyHay, claimAllRanchAging, claimExpedition, claimIncubation, claimRanchAging, equipHorseTack,
@@ -175,6 +175,11 @@ const noticeCenter = bindNoticeCenter(content, {
       }
       return;
     }
+    if (panel === 'house' || (panel === 'cat' && ['kitchen','lab','annex'].includes(tab))) {
+      if (tab) houseTab = tab;
+      openPanel('house');
+      return;
+    }
     if (panel === 'cat') {
       if (tab) yardTab = tab;
       openPanel('cat');
@@ -242,11 +247,12 @@ const infoPanels = {
   get character() { return renewalWindows() ? ['프로필 편집','room','등반자'] : ['등반자','room','등반자 수첩']; },
   get field() { return renewalWindows() ? ['보급','stack','상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
   atlas:['자료·발견 도감','book','발견 기록'],
+  get house() { return ['안채','home', yardOpen(state) ? (annexOpen(state) ? '주방 · 연구실 · 별채' : '주방과 연구실') : '연구실 · 제작 · 강화']; },
   cat:['뒤뜰','star','고양이와 텃밭'],
   guild:['길드 게시판','stack','게시판 · 장부 · 회보'],
 };
 // 스타일 가이드의 창 규격: L 1060×720, XL 1180×760.
-const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], cat:[1180,760], guild:[1180,760]});
+const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], house:[1180,760], cat:[1180,760], guild:[1180,760]});
 bindQuestPick(windowLayer,{onPick:() => sfx.play('click')});
 // 리뉴얼: 탑의 새 층이나 마을에 처음 들어서면 표제를 잠깐 띄운다(저장 기록마다 장소별로 한 번).
 function announceChapter(previousPlace) {
@@ -333,7 +339,7 @@ let shownSlot = null, draftTimer = null, draftDirty = false;
 const answerCache = createAccountAnswerCache(()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null);
 const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','shop','bag','craft']);
-let catSelected = null, catTab = 'owned', yardTab = 'cats', yardPlot = 0, yardZone = null, catMore = null;
+let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
@@ -1732,13 +1738,16 @@ function header() {
     // 리뉴얼: 등반자·동반자·의뢰는 등반자 수첩 한 곳에 있다. 상단에는 남은 창만 둔다.
     const book = renewalWindows();
     navButtons = `
-      <nav class="globalnav dossier-top-nav" aria-label="플레이 도구">${catNavVisible(state) ? `
-        <button type="button" class="topbutton top-drawer-btn top-cat-btn" data-act="open-panel" data-id="cat" aria-haspopup="dialog" aria-controls="window-cat">
-          <span class="dossier-mono top-btn-code">YARD</span><span>뒤뜰</span>${yardNavBadge(state) || catNavBadge(state)}
-        </button>` : ''}
+      <nav class="globalnav dossier-top-nav" aria-label="플레이 도구">
         <button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="field" aria-haspopup="dialog" aria-controls="window-field">
           <span class="dossier-mono top-btn-code">SUP</span><span>${book ? '보급' : '의뢰·보급'}</span>${book ? '' : supBadge}
         </button>
+        <button type="button" class="topbutton top-drawer-btn top-cat-btn top-house-btn" data-act="open-panel" data-id="house" aria-haspopup="dialog" aria-controls="window-house">
+          <span class="dossier-mono top-btn-code">HOME</span><span>안채</span>${houseNavBadge(state)}
+        </button>${catNavVisible(state) ? `
+        <button type="button" class="topbutton top-drawer-btn top-cat-btn" data-act="open-panel" data-id="cat" aria-haspopup="dialog" aria-controls="window-cat">
+          <span class="dossier-mono top-btn-code">YARD</span><span>뒤뜰</span>${yardNavBadge(state) || catNavBadge(state)}
+        </button>` : ''}
         <button type="button" class="topbutton top-drawer-btn" data-act="open-panel" data-id="journal" aria-haspopup="dialog" aria-controls="window-journal">
           <span class="dossier-mono top-btn-code">LOG</span><span>일지</span>
         </button>
@@ -2322,7 +2331,8 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,laboratory:laboratoryUi,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,kitchen:kitchenUi,gate:gateUi,annex:annexUi}); break;
+    case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi,annex:annexUi}); break;
+    case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
   }
@@ -2334,7 +2344,8 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const surface = host.querySelector('.tool-body');
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
-  let patched = id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body));
+  let patched = (id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body)))
+    || (id === 'house' && patchYardSurface(surface, body));
   if (id === 'field' && previous?.page === page && surface.firstElementChild) {
     const template = document.createElement('template');
     template.innerHTML = body;
@@ -2726,6 +2737,11 @@ function openPanel(id,trigger=null,fromHistory=false) {
       if (questId) {
         fieldTab = 'quests';
         fieldCategories.quests = 'all';
+      }
+      if (id === 'house') {
+        const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
+        if (!allowed.includes(houseTab)) houseTab = allowed[0];
+        if (!playWindows.get(id) && houseTab === 'annex') resetAnnexPetPreview();
       }
       if (id === 'cat' && !playWindows.get(id)) {
         resetPetRoomPreview();
@@ -3761,10 +3777,20 @@ document.addEventListener('click',async event => {
       }
       if (button.dataset.fieldTab === 'bag' && bagItem) fieldBagItem = bagItem;
     }
+    if (id === 'house') {
+      const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
+      if (button.dataset.houseTab) {
+        const nextTab = allowed.includes(button.dataset.houseTab) ? button.dataset.houseTab : allowed[0];
+        if (nextTab === 'annex' && houseTab !== 'annex') resetAnnexPetPreview();
+        houseTab = nextTab;
+      } else if (!allowed.includes(houseTab)) {
+        houseTab = allowed[0];
+      } else if (houseTab === 'annex') {
+        resetAnnexPetPreview();
+      }
+    }
     if (id === 'cat' && button.dataset.yardTab) {
-      const allowed = annexOpen(state)
-        ? ['cats','dogs','garden','ranch','kitchen','lab','gate','annex']
-        : ['cats','dogs','garden','ranch','kitchen','lab','gate'];
+      const allowed = ['cats','dogs','garden','ranch','gate'];
       const nextTab = allowed.includes(button.dataset.yardTab) ? button.dataset.yardTab : 'cats';
       if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
@@ -3773,12 +3799,9 @@ document.addEventListener('click',async event => {
         void settleShippingIfDue();
       }
       if (nextTab === 'gate') void settleGateIfDue();
-      if (nextTab === 'annex') resetAnnexPetPreview();
       yardTab = nextTab;
     } else if (id === 'cat' && yardTab === 'gate') {
       void settleGateIfDue();
-    } else if (id === 'cat' && yardTab === 'annex') {
-      resetAnnexPetPreview();
     }
     if (id === 'guild' && button.dataset.guildTab) {
       guildTab = ['board','ledger','gazette','gazette-write'].includes(button.dataset.guildTab) ? button.dataset.guildTab : 'board';
@@ -4659,7 +4682,7 @@ document.addEventListener('click',async event => {
     if (!playing()) return;
     if (action==='lab-kitchen') {
       kitchenUi={...kitchenUi,sub:'cook',pick:id,kind:'all',filter:'known',continent:'전체',qty:1};
-      yardTab='kitchen';openPanel('cat',button);sfx.play('click');return;
+      houseTab='kitchen';openPanel('house',button);sfx.play('click');return;
     }
     let patch={};
     if (action==='lab-bench') patch={bench:id};
@@ -4680,10 +4703,10 @@ document.addEventListener('click',async event => {
       patch={bench:'other',mode:'fuse',tray:stoneFuseView(state,next,{source:'lab'}).trayIds};
     }
     laboratoryUi=changeLaboratorySelection(laboratoryUi,patch);
-    yardTab='lab';
-    const host=playWindows.get('cat');
-    if (host && !['lab-open','lab-enhance','lab-fuse'].includes(action)) renderInfoWindow('cat',host);
-    else openPanel('cat',button);
+    houseTab='lab';
+    const host=playWindows.get('house');
+    if (host && !['lab-open','lab-enhance','lab-fuse'].includes(action)) renderInfoWindow('house',host);
+    else openPanel('house',button);
     sfx.play('click');
     return;
   }
@@ -4754,8 +4777,8 @@ document.addEventListener('click',async event => {
     else if (action === 'kitchen-qty') kitchenUi = {...kitchenUi, qty:Math.max(1, Math.min(kitchenMaxServings(state), (kitchenUi.qty || 1) + (Number(id) || 0)))};
     else kitchenUi = {...kitchenUi, tablePick:id};
     sfx.play('click');
-    const host = playWindows.get('cat');
-    if (host) renderInfoWindow('cat',host);
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
     return;
   }
   if (action === 'yard-sub') {
@@ -4833,8 +4856,8 @@ document.addEventListener('click',async event => {
       annexUi = {...annexUi, decorMode:!annexUi.decorMode};
     }
     sfx.play('click');
-    const host = playWindows.get('cat');
-    if (host) renderInfoWindow('cat',host);
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
     return;
   }
   if (action === 'annex-scene') {
@@ -4862,6 +4885,16 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     return;
   }
+  if (action === 'house-tab') {
+    const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
+    const nextTab = allowed.includes(id) ? id : allowed[0];
+    if (nextTab === 'annex' && houseTab !== 'annex') resetAnnexPetPreview();
+    houseTab = nextTab;
+    sfx.play('click');
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
+    return;
+  }
   if (action === 'cat-select' || action === 'cat-tab' || action === 'yard-tab' || action === 'yard-plot') {
     const mapRetap = action === 'cat-select' && button.hasAttribute('data-nest-cat') && catSelected === id;
     if (mapRetap) {
@@ -4887,9 +4920,7 @@ document.addEventListener('click',async event => {
     if (action === 'cat-select') catSelected = id;
     else if (action === 'cat-tab') catTab = ['all','collection'].includes(id) ? id : 'owned';
     else if (action === 'yard-tab') {
-      const allowed = annexOpen(state)
-        ? ['cats','dogs','garden','ranch','kitchen','lab','gate','annex']
-        : ['cats','dogs','garden','ranch','kitchen','lab','gate'];
+      const allowed = ['cats','dogs','garden','ranch','gate'];
       const nextTab = allowed.includes(id) ? id : 'cats';
       if ((nextTab === 'cats' || nextTab === 'dogs') && nextTab !== yardTab) resetPetRoomPreview(nextTab === 'dogs' ? 'dog' : 'cat');
       if (nextTab === 'ranch' && yardTab !== 'ranch') {
@@ -4898,7 +4929,6 @@ document.addEventListener('click',async event => {
         void settleShippingIfDue();
       }
       if (nextTab === 'gate') void settleGateIfDue();
-      if (nextTab === 'annex' && yardTab !== 'annex') resetAnnexPetPreview();
       yardTab = nextTab;
     }
     else {
@@ -5014,7 +5044,7 @@ document.addEventListener('click',async event => {
       : action === 'pet-room-theme' ? (button.dataset.species === 'dog' || yardTab === 'dogs')
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
     if (ok && action === 'cat-care') flashNestPetHeart(playWindows.get('cat'), id);
-    if (ok && line) showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? '별채' : '뒤뜰', line);
+    if (ok && line) showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? '별채' : action.startsWith('kitchen-') ? '주방' : action.startsWith('yard-research') ? '연구실' : '뒤뜰', line);
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
     sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'pet-room-prop' || action === 'yard-craft' || action === 'yard-upgrade-buy' || action === 'kitchen-pantry-deliver' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
     return;
@@ -5255,9 +5285,9 @@ document.addEventListener('input',event => {
   if (event.target.matches?.('[data-lab-search]') && !event.isComposing) {
     const val=event.target.value,pos=event.target.selectionStart ?? val.length;
     laboratoryUi=changeLaboratorySelection(laboratoryUi,{search:val,pick:null,page:0});
-    const host=playWindows.get('cat');
+    const host=playWindows.get('house');
     if (host) {
-      renderInfoWindow('cat',host);
+      renderInfoWindow('house',host);
       const input=host.querySelector('[data-lab-search]');
       if (input) {input.focus({preventScroll:true});try {input.setSelectionRange(pos,pos);} catch {}}
     }
@@ -5304,9 +5334,9 @@ document.addEventListener('change',async event => {
     const key=event.target.dataset.labControl;
     const value=key==='qty' ? Math.max(1,Math.min(20,Math.floor(Number(event.target.value)||1))) : event.target.value;
     laboratoryUi=changeLaboratorySelection(laboratoryUi,{[key]:value,...(key==='qty' ? {} : {pick:null,page:0})});
-    const host=playWindows.get('cat');
+    const host=playWindows.get('house');
     if (host) {
-      renderInfoWindow('cat',host);
+      renderInfoWindow('house',host);
       host.querySelector(`[data-lab-control="${key}"]`)?.focus({preventScroll:true});
     }
     return;
@@ -5316,17 +5346,18 @@ document.addEventListener('change',async event => {
     if (event.target.matches('[data-kitchen-cont]')) kitchenUi = {...kitchenUi, continent:event.target.value || '전체', kind:'all', pick:null};
     else kitchenUi = {...kitchenUi, kind:event.target.value || 'all', pick:null};
     sfx.play('click');
-    const host = playWindows.get('cat');
-    if (host) renderInfoWindow('cat',host);
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
     return;
   }
   if (event.target.matches?.('[data-yard-mate],[data-yard-solo]')) {
-    // 뒤뜰 창의 「함께 사는 사람」: 동거인과 혼자 돌아다니기. 턴과 게임 시간을 쓰지 않는다.
+    // 안채·뒤뜰 창의 「함께 사는 사람」: 동거인과 혼자 돌아다니기. 턴과 게임 시간을 쓰지 않는다.
     const field = event.target, pickMate = field.matches('[data-yard-mate]');
+    const badge = field.closest('.play-window')?.dataset.panel === 'house' ? '안채' : '뒤뜰';
     let line = '';
     const ok = await update(next => { line = pickMate ? setHousemate(next,field.value) : setSoloWalk(next,field.checked); });
     show();
-    if (ok && line) showToast('뒤뜰', line);
+    if (ok && line) showToast(badge, line);
     sfx.play('click');
     return;
   }
@@ -5520,6 +5551,9 @@ document.addEventListener('keydown',event => {
   } else if (lower === 'p') {
     event.preventDefault();
     openPanel('companion');
+  } else if (lower === 'h') {
+    event.preventDefault();
+    openPanel('house');
   } else if (lower === 'y') {
     event.preventDefault();
     openPanel('cat');

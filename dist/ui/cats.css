@@ -356,10 +356,10 @@ body:has(#game .play-desk.notebook-open) #page-cat-menu { opacity: 0; pointer-ev
 .yard-room .yard-birth-home { border-top:1px solid var(--animal-line); padding-top:8px; }
 .yard-room .yard-birth-home > summary { padding:5px 0; font-size:12px; cursor:pointer; color:var(--animal-text); }
 .yard-room .yard-birth-home .yard-recipient-form { padding-top:10px; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room {
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room {
   --animal-line:var(--d3-ln); --animal-bg:var(--d3-g0); --animal-text:var(--d3-t1); --animal-muted:var(--d3-t2);
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-room .yard-hero {
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room .yard-hero {
   --animal-line:#B5A78E; --animal-bg:#F4EBD7; --animal-text:#241C17; --animal-muted:#4C4032; --d3-t1:#241C17;
 }
 

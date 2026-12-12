@@ -307,13 +307,14 @@ export function inferNoticeAction(item) {
   const text = `${item?.badge || ''} ${item?.text || ''}`;
   if (cat === 'yard') {
     if (/평상/u.test(text)) return {label: '평상 열기', panel: 'cat', tab: 'gate'};
-    if (/별채/u.test(text)) return {label: '별채 열기', panel: 'cat', tab: 'annex'};
+    if (/별채/u.test(text)) return {label: '별채 열기', panel: 'house', tab: 'annex'};
     if (/목장|납품 상자|가축|부화기|수거꾼/u.test(text)) return {label: '목장 열기', panel: 'cat', tab: 'ranch'};
     if (/강아지/u.test(text)) return {label: '강아지 방', panel: 'cat', tab: 'dogs'};
     if (/고양이|동물 가족/u.test(text)) return {label: '고양이 방', panel: 'cat', tab: 'cats'};
     if (/텃밭/u.test(text)) return {label: '텃밭 열기', panel: 'cat', tab: 'garden'};
-    if (/주방/u.test(text)) return {label: '주방 열기', panel: 'cat', tab: 'kitchen'};
-    if (/연구실/u.test(text)) return {label: '연구실 열기', panel: 'cat', tab: 'lab'};
+    if (/주방/u.test(text)) return {label: '주방 열기', panel: 'house', tab: 'kitchen'};
+    if (/연구실/u.test(text)) return {label: '연구실 열기', panel: 'house', tab: 'lab'};
+    if (/안채/u.test(text)) return {label: '안채 열기', panel: 'house', tab: ''};
     return {label: '뒤뜰 열기', panel: 'cat', tab: ''};
   }
   if (cat === 'social') {
