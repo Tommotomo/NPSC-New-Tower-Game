@@ -1,5 +1,5 @@
-// 뒤뜰 8번째 갈피 「별채」 핵심 규칙 (임시 비활성화 상태: ANNEX_ENABLED = false).
-export const ANNEX_ENABLED = false;
+// 안채 「별채」 핵심 규칙 (B안 구현 · 안채 창으로 이관 및 활성화).
+export const ANNEX_ENABLED = true;
 // 연인 · 약혼자 · 부부 관계일 때만 열리며, 미해금 시 탭 자체를 숨긴다.
 // 꾸미기 · 시간대 감상 · 오늘의 일상(3택 1) · 메모는 턴·게임 시간·모델 호출 0.
 // 「별채에서 장면 RP 이어가기」만 보통 장면 턴 + 배치 소품/일상 문맥 1줄.
@@ -344,7 +344,7 @@ export function startAnnexScene(state) {
     .slice(0,3);
   const routineSpec=a.lastRoutineDay===today && a.lastRoutineId ? ANNEX_ROUTINE_BY_ID.get(a.lastRoutineId) : null;
   const ctxParts=[
-    `뒤뜰 별채(${tod.title})에서 ${partner.stage} ${josa(partner.name,'과','와')} 단둘이 보내는 아늑한 시간이다.`,
+    `안채 별채(${tod.title})에서 ${partner.stage} ${josa(partner.name,'과','와')} 단둘이 보내는 아늑한 시간이다.`,
     placedNames.length ? `방 안에는 ${placedNames.join(', ')} 등이 놓여 있다.` : '',
     routineSpec ? `오늘 함께 「${routineSpec.label}」 시간을 나누었다.` : '',
   ].filter(Boolean);
@@ -363,7 +363,7 @@ export function startAnnexScene(state) {
     });
   }
 
-  const declaration=`뒤뜰 한켠의 ${tod.title}로 들어가 ${josa(partner.name,'과','와')} 나란히 앉아 둘만의 조용한 시간을 이어간다.`;
+  const declaration=`안채의 ${tod.title}로 들어가 ${josa(partner.name,'과','와')} 나란히 앉아 둘만의 조용한 시간을 이어간다.`;
   return {ok:true, partner:partner.name, declaration, note:ctxParts.join(' ')};
 }
 
@@ -392,7 +392,7 @@ export function annexPromptContext(state) {
         const tod=annexTimeOfDay(state);
         return {
           person:line.annexAction.person,
-          note:line.annexAction.note || `뒤뜰 별채(${tod.title})에서 연인 ${josa(line.annexAction.person,'과','와')} 단둘이 보내는 아늑한 시간이다.`,
+          note:line.annexAction.note || `안채 별채(${tod.title})에서 연인 ${josa(line.annexAction.person,'과','와')} 단둘이 보내는 아늑한 시간이다.`,
         };
       }
       break;

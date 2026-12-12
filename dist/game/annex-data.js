@@ -1,4 +1,4 @@
-// 뒤뜰 8번째 갈피 「별채」 — 연인 · 약혼자 · 부부 전용 공간 데이터 · 5슬롯 · 소품 · 일상 3택 · 상태 검증.
+// 안채 「별채」 — 연인 · 약혼자 · 부부 전용 공간 데이터 · 5슬롯 · 소품 · 일상 3택 · 상태 검증.
 // 확정된 B안 시안(backyard-new-tabs-layout-b.html)의 모든 구성을 실제 게임 데이터에 맞춰 정의한다.
 import {kitchenDishByItem,kitchenQualityOf} from './kitchen-data.js';
 
