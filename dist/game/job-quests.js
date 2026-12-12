@@ -680,10 +680,9 @@ export function jobQuestsPrompt(state, {present = [], travellers = [], words = '
     if (!unlock.open) continue;
     const job = jobs.get(quest.job);
     const branch = quest.branch ? branchOf(quest.job, quest.branch) : null;
-    const isUnlearnedPart1 = quest.part===1 && !learnedJob(state, quest.job);
     const mentioned = Boolean(words) && (words.includes(quest.issuer) || (job && words.includes(job.name)) ||
       (branch && words.includes(branch.name)) || /입문|전직|시험|스승|각성/u.test(words));
-    if (isUnlearnedPart1 && !mentioned && !presentSet.has(quest.issuer)) continue;
+    if (!mentioned && !presentSet.has(quest.issuer)) continue;
     offers.push({
       id:quest.id,
       title:quest.title,

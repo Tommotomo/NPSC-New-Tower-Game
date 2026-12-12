@@ -23,7 +23,9 @@ function partyRules(scene, stableRules, volatileRules) {
   } else if (casts) {
     volatileRules.push(casting.mode==='chance' ? 'casting.candidates 중 역할과 cue가 맞는 한 사람과 자연스럽게 길이 겹칠 수 있다.' : '현장에서 찾는 casting.candidates에게 실제로 응답할 기회를 준다.');
     if (casting.allowLocal) volatileRules.push('이곳의 새 조연도 자기 이름과 일을 밝힐 수 있다. 후보 전원을 한꺼번에 등장시키지 않는다.');
-  } else if (turn.action==='act' || turn.action==='move') volatileRules.push('이번에는 새 만남을 만들지 않는다.');
+  } else if (turn.action==='act' || turn.action==='move') {
+    stableRules.push('이번에는 새 만남을 만들지 않는다. roster.present에 없는 인물(known·leftBehind·offstageReferences·storyChapters·recalledScenes의 인물 포함)을 새로 등장시키거나 대사를 치게 하지 않는다.');
+  }
   if (!present && !casts && !rpFocus) return;
   stableRules.push('roster.present는 현장 인물, travellers는 이동 동행, helpers는 현지 협력자다. known과 단순 언급은 출석이 아니다.');
   if (scene.voiceGuide?.length) stableRules.push('화자별 voiceGuide.direction과 speech에서 종결어미·호칭·어휘·문장 호흡을 살린다. 반말·해라체·사투리·건조한 하십시오체인 인물을 평이한 존댓말로 뭉개지 않는다. 샘플을 이전 대사로 여기거나 그대로 베끼지 않는다.');
@@ -85,9 +87,15 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
     : 'worldTime·weather는 이 행동을 마친 시각과 현재 날씨다. 시간대·날씨 묘사는 그 값과 장소의 환경을 따른다. location과 confirmedEvents는 게임이 확정한 도착지·판정·피해·보상이다. 새 이동·시간 경과·경험치·전투 결과를 임의로 처리하거나 이후 층의 답을 누설하지 않는다. 재화·소지품 변경은 보유 한도 안에서 근거 문장과 함께 기록한다.');
 
   // Separate session-stable rules (same across consecutive turns in one scene) from
-  // per-turn volatile rules so prefix caching preserves as much of system as possible.
+  // per-turn volatile rules so prefix caching preserves as much of system as possible,
+  // while keeping core turn-continuity and cast-presence rules right at the top.
   const stableRules = [];
   const volatileRules = [];
+
+  if (turn.action==='act') stableRules.push('이번 선언과 직전 응답에서 이어 쓴다. 대화 중 PC 시트는 참고 자료로만 쓰고 현장 인물의 말이나 행동으로 답한다. sceneNotes가 있으면 그 답이나 단서를 발전시킨다. 질문·침묵·거절은 이동이나 수락이 아니다.');
+  else volatileRules.push('선택한 이동·조사·만남의 sceneNotes와 확정 사건에 맞춰 무엇이 달라졌는지 보여 준다.');
+
+  partyRules(scene, stableRules, volatileRules);
 
   if (scene.localRule) stableRules.push('localRule은 이 마을만의 날씨·관습 규칙이다. 그대로 따른다.');
   if (scene.secretRule) stableRules.push('secretRule은 등반자의 소속과 가나안의 숨은 설정을 어디까지 드러낼지 정한다. 적힌 범위를 넘는 비밀은 쓰거나 암시하지 않는다.');
@@ -103,11 +111,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (scene.player?.career) stableRules.push('player.career의 직업·장비·기술과 확정 발동 기록을 따른다. 전직으로 생체 형질·이능을 바꾸지 않는다.');
   if (scene.stay && !rpFocus) stableRules.push('머무르기 중이다. 현재 자리에서 선택한 대화나 일을 이어 간다.');
 
-  partyRules(scene, stableRules, volatileRules);
   if (!combat && !scene.combatEngaged) ledgerRules(scene, stableRules, volatileRules);
-
-  if (turn.action==='act') stableRules.push('이번 선언과 직전 응답에서 이어 쓴다. 대화 중 PC 시트는 참고 자료로만 쓰고 현장 인물의 말이나 행동으로 답한다. sceneNotes가 있으면 그 답이나 단서를 발전시킨다. 질문·침묵·거절은 이동이나 수락이 아니다.');
-  else volatileRules.push('선택한 이동·조사·만남의 sceneNotes와 확정 사건에 맞춰 무엇이 달라졌는지 보여 준다.');
 
   if (turn.direction) volatileRules.push('thisTurn.direction은 플레이어가 진행자에게만 남긴 지시다. 장면 속 인물은 이 말을 듣거나 언급하지 않는다. 게임이 확정한 이동·판정·보상과 인물 정본을 넘지 않는 범위에서 이번 서술의 방향·분위기·분량에 반영한다.');
   if (turn.questCommand?.requested) volatileRules.push('thisTurn.questCommand는 플레이어가 /퀘스트 명령으로 현재 대화 맥락의 일을 실제 퀘스트(의뢰)로 등록하길 요청한 신호다. 명령어 자체는 장면 속 인물이 언급하지 않는다. 직전 대화와 현재 장면의 맥락'+(turn.questCommand.note ? '(메모: '+turn.questCommand.note+')' : '')+'을 정리해 questUpdates에 action:"accept" 항목 1개를 반드시 포함한다. name(간결한 의뢰명), objective(목표 한 문장), steps(구체적 단계 1~3개), issuer(의뢰인, 있으면), returnTo(보고할 장소), coins(합리적 소액 보상 또는 0), evidence(장면 속 근거 문장)를 채운다.');

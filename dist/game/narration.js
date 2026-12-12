@@ -528,8 +528,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     casting,
     addressed: addressedTo,
     extraNames: [
-      ...(jobQuestsObj.jobQuests || []).filter(q => q.here && !q.viaNote).map(q => q.issuer),
-      ...(jobQuestsObj.jobQuestOffers || []).map(q => q.issuer),
+      ...(jobQuestsObj.jobQuests || []).filter(q => q.here && !q.viaNote && (roster.present.includes(q.issuer) || words.includes(q.issuer))).map(q => q.issuer),
+      ...(jobQuestsObj.jobQuestOffers || []).filter(q => roster.present.includes(q.issuer) || words.includes(q.issuer)).map(q => q.issuer),
       ...(isRpFocusMode(state) ? mentionedPeople(words, actor.name, {includeCompanion: true}).map(p => p.name) : []),
     ],
   }) : [];
@@ -578,7 +578,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   }
 
   const scene = {
-    // ── Static / session-stable prefix (cacheable across consecutive turns in the same scene) ──
+    // ── Background & ledger prefix (cacheable across consecutive turns in the same scene) ──
     adventure: expedition ? '탑 원정 · '+here.name : here.id==='bellgate' ? '탑 바깥 · '+city : city ? '탑 등반 · '+city : '선택 연습 · 연습층',
     ...(isRpFocusMode(state) ? {rpFocus: true} : {}),
     stay: state.ui.stay === true,
@@ -586,19 +586,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(localRuleText ? {localRule:localRuleText} : {}),
     ...(secretRuleText ? {secretRule:secretRuleText} : {}),
     ...(homeCityText ? {homeCity:homeCityText} : {}),
-    ...(characterMemories.length ? {characterMemories} : {}),
     player: playerObj,
-    party: {travellingWith:state.companion ?? null,meeting:state.encounter ?? null},
-    roster: sceneRosterObj,
-    companion: companionObj,
-    ...(fellowTravellerObj ? {fellowTraveller: fellowTravellerObj} : {}),
-    ...(voiceGuide.length ? {voiceGuide} : {}),
-    ...(patronageNotes.length ? {companionPatronage: patronageNotes} : {}),
-    ...(relTokens.length ? {relationshipTokens: relTokens} : {}),
-    ...(activePerks.narrationSummary ? {partyPerks: activePerks.narrationSummary} : {}),
-    ...(catText ? {cat:catText} : {}),
-    ...(ranchText ? {ranch:ranchText} : {}),
-    ...(animalFamily ? {animalFamily} : {}),
     progress: expedition ? {activeFloor:state.tower.activeFloor,observed:state.tower.observedFloors.includes(state.tower.activeFloor),
       cleared:state.tower.clearedFloors.includes(state.tower.activeFloor),...(mapInquiry ? {observedFloors:state.tower.observedFloors,clearedFloors:state.tower.clearedFloors} : {})}
       : city ? {trainingThresholdCompleted:state.completed} : { objective: PRACTICE.objective, documentRead: state.practice.prepared, previousOrCurrentAttempts: state.practice.attempts, completed: state.completed, potionCount: state.items[PRACTICE.rewardId] },
@@ -609,6 +597,23 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(learnedRoutes.length ? {learnedRouteReports:learnedRoutes} : {}),
     ...(floorRouteObj ? {floorRoute:floorRouteObj} : {}),
     fieldKit: fieldPrompt(field,current,publicContext.at(-1),sheetInquiry),
+    ...(catText ? {cat:catText} : {}),
+    ...(ranchText ? {ranch:ranchText} : {}),
+    ...(animalFamily ? {animalFamily} : {}),
+    ...(activePerks.narrationSummary ? {partyPerks: activePerks.narrationSummary} : {}),
+    ...(patronageNotes.length ? {companionPatronage: patronageNotes} : {}),
+    ...(relTokens.length ? {relationshipTokens: relTokens} : {}),
+    ...(earlierChapterIndex.length ? {earlierChapterIndex} : {}),
+    ...(storyChapters.length ? {storyChapters} : {}),
+    ...(characterMemories.length ? {characterMemories} : {}),
+    ...(!sheetInquiry ? {floor:floorSceneContext(state)} : {}),
+    ...(weather ? {weather: {id: weather.id, label: weather.label, indoor: weather.indoor}} : {}),
+    // ── Present cast immediately ahead of the active turn so the model stays anchored to who is here ──
+    party: {travellingWith:state.companion ?? null,meeting:state.encounter ?? null},
+    roster: sceneRosterObj,
+    companion: companionObj,
+    ...(fellowTravellerObj ? {fellowTraveller: fellowTravellerObj} : {}),
+    ...(voiceGuide.length ? {voiceGuide} : {}),
     playerAffinities,
     confirmedRelationships: confirmedRels,
     ...(partyMembersHealth.length ? {partyHealth: partyMembersHealth} : {}),
@@ -620,11 +625,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(npcActivities.length ? {npcActivities} : {}),
     ...(mailText ? {mail:mailText} : {}),
     ...(gateNotesText ? {gateNotes:gateNotesText} : {}),
-    ...(!sheetInquiry ? {floor:floorSceneContext(state)} : {}),
-    ...(weather ? {weather: {id: weather.id, label: weather.label, indoor: weather.indoor}} : {}),
-    // ── Per-turn volatile suffix (changes every turn; placed at the tail to protect prefix cache) ──
-    ...(earlierChapterIndex.length ? {earlierChapterIndex} : {}),
-    ...(storyChapters.length ? {storyChapters} : {}),
+    // ── Per-turn active context & history ──
     worldTime: formatWorldClock(state),
     ...(Object.hasOwn(state.clock,'calendarOffsetMinutes') ? {worldYear:worldTime(state).year} : {}),
     ...(combatEngaged(state) && !usesLegacyCombatRules(state) ? {combatEngaged:true} : {}),
@@ -661,6 +662,28 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     if (rebuildSystem) system = makeSystem();
     prompt = JSON.stringify(scene);
   };
+  // On late-game saves with >60 bag items (e.g. a trade/bag turn), trim excess
+  // unmentioned bag items FIRST so recent conversation history (previousTurns)
+  // and leftBehind boundaries stay intact instead of being shredded.
+  if (tooLong() && scene.fieldKit.items.length > 60) {
+    const recentText = words + ' ' + (scene.previousTurns.at(-1)?.entries || []).map(e => e.text).join(' ');
+    const baseOmitted = scene.fieldKit.omittedItemCount || 0;
+    const totalBag = scene.fieldKit.items.length + baseOmitted;
+    const priorityItems = [];
+    const otherItems = [];
+    for (const item of scene.fieldKit.items) {
+      if (recentText.includes(item.name)) priorityItems.push(item);
+      else otherItems.push({name: item.name, quantity: item.quantity});
+    }
+    const minOthers = Math.max(0, 60 - priorityItems.length);
+    while (otherItems.length > minOthers && tooLong()) {
+      const over = system.length + prompt.length - maxTotal;
+      otherItems.splice(-Math.max(1, Math.min(otherItems.length - minOthers, Math.ceil(over / 28))));
+      scene.fieldKit.items = [...priorityItems, ...otherItems];
+      scene.fieldKit.omittedItemCount = totalBag - scene.fieldKit.items.length;
+      refresh();
+    }
+  }
   while (scene.previousTurns.length > 1 && tooLong()) {
     scene.previousTurns.shift();
     refresh();
@@ -672,7 +695,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     (scene.offstageReferences.withoutDossier ??= []).unshift(omitted.name);
     refresh();
   }
-  // Keep the latest exchange, active speaker voices, and full current input.
+  // Keep the latest exchange, active speaker voices, leftBehind guard, and full current input.
   // Trim supplementary evidence farthest from the player's immediate subject first.
   for (const optional of [
     scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,
@@ -687,7 +710,6 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(scene.npcActivities ? [scene.npcActivities] : []),
     ...(scene.companionPatronage ? [scene.companionPatronage] : []),
     ...(scene.roster.witnessAccounts ? [scene.roster.witnessAccounts] : []),
-    ...(scene.roster.leftBehind ? [scene.roster.leftBehind] : []),
   ]) {
     while (optional.length && tooLong()) {
       optional.pop();
@@ -698,7 +720,6 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     if (Array.isArray(scene[key]) && !scene[key].length) delete scene[key];
   }
   if (scene.roster.witnessAccounts && !scene.roster.witnessAccounts.length) delete scene.roster.witnessAccounts;
-  if (scene.roster.leftBehind && !scene.roster.leftBehind.length) delete scene.roster.leftBehind;
   if (tooLong()) refresh(true);
   while (scene.storyChapters?.length && tooLong()) {
     scene.storyChapters.shift();

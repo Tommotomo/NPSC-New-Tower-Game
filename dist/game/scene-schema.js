@@ -52,7 +52,7 @@ const isScalar = schema => schema.anyOf?.length===2 &&
 
 function anthropicSchema(schema) {
   if (!schema || typeof schema!=='object') return schema;
-  if (isSceneRow(schema)) return sceneRow;
+  if (isSceneRow(schema)) return {...sceneRow,description:'Narration: speaker="", dialogue: speaker=character name.'};
   const value=withoutNull(schema);
   if (value) {
     if (value.type==='string') return {...text,description:'empty string if absent'};
