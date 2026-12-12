@@ -256,6 +256,8 @@ function rehomedHero(state,row) {
     ${heroTop(row,petState(state,row),{sub:h(row.coat+' '+row.speciesLabel+' · '+row.temper)})}
     <dl class="yard-pet-facts">
       <dt>받는 사람</dt><dd><b>${h(row.recipient?.name || '새 가족')}</b> <span>(${row.recipient?.kind==='extra' ? '마을 사람' : '도시록 인물'})</span></dd>
+      ${row.birthdayLabel ? `<dt>생일</dt><dd><b>${h(row.birthdayLabel)}</b>${row.bornDate ? ' <span>· 둥지 출생</span>' : ''}${row.birthdayToday ? ' <span>· 오늘 생일!</span>' : ''}</dd>` : ''}
+      ${row.adoptedDateLabel ? `<dt>입양 보낸 날</dt><dd><b>${h(row.adoptedDateLabel)}</b></dd>` : ''}
       ${parents ? `<dt>부모</dt><dd>${h(parents)}</dd>` : ''}
       <dt>상태</dt><dd><span>방에 있는 동물 수에는 포함되지 않아요.</span></dd>
     </dl>
@@ -326,6 +328,7 @@ function heroCard(state,row,options,more,family) {
       <dt>재주</dt><dd>${h(row.talent)}${row.status ? ` <span>· ${h(row.status)}</span>` : ''}</dd>
       ${combat ? `<dt>전투 참전</dt><dd class="yard-pet-combat"><b>${h(combat.role)}</b> <span>(×${combat.scale.toFixed(2)}) · ${h(combatSummary)}</span></dd>` : ''}
       <dt>선호 먹이</dt><dd><b>${h(row.food.name)}</b> <span>(수제 간식 공용 · 기분 최고)${row.fedToday ? ' · 오늘 급여' : ''}</span></dd>
+      ${row.birthdayLabel ? `<dt>생일</dt><dd><b>${h(row.birthdayLabel)}</b>${row.bornDate ? ' <span>· 둥지 출생</span>' : ''}${row.birthdayToday ? ' <span>· 오늘 생일!</span>' : ''}</dd>` : ''}
       ${parents ? `<dt>부모</dt><dd>${h(parents)}${row.adult===false ? ' <span>· 아직 어린 동물</span>' : ''}</dd>` : ''}
     </dl>
     <div class="yard-pet-acts">
@@ -428,7 +431,7 @@ function homesBox(state,view,species) {
     const check=row.reclaim || {ok:false,reason:'수집기록에서 다시 확인해 주세요.'};
     const blocked=state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : check.ok ? '' : check.reason;
     return `<li class="yard-pet-homerow">
-      <button type="button" class="yard-pet-homewho" data-act="cat-select" data-id="${h(row.id)}" title="${h(row.name)} 보기">${animalIcon(row.sheet,{size:32})}<span><b>${h(row.name)}</b> <span>· ${h(row.recipient?.name || '새 가족')}${row.recipient?.kind==='extra' ? ' (마을 사람)' : ''}</span></span></button>
+      <button type="button" class="yard-pet-homewho" data-act="cat-select" data-id="${h(row.id)}" title="${h(row.name)} 보기">${animalIcon(row.sheet,{size:32})}<span><b>${h(row.name)}</b> <span>· ${h(row.recipient?.name || '새 가족')}${row.recipient?.kind==='extra' ? ' (마을 사람)' : ''}${row.adoptedDateShort ? ` · ${h(row.adoptedDateShort)} 입양` : ''}${row.birthdayShort ? ` · 생일 ${h(row.birthdayShort)}` : ''}</span></span></button>
       <button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-mini is-primary" data-act="cat-reclaim" data-id="${h(row.id)}"${blocked ? ` disabled title="${h(blocked)}"` : ''}><span>다시 데려오기</span></button>
     </li>`;
   }).join('');
@@ -524,7 +527,10 @@ function codexPanel(state,rows,selected,species) {
   const summary=petCodexSummary(state,species);
   const pct=summary.totalSheets ? Math.min(100,Math.round(summary.seenSheets/summary.totalSheets*100)) : 0;
   const lineageHtml=summary.lineage.length
-    ? `<ul class="yard-pet-lineage">${summary.lineage.map(entry=>`<li>${animalIcon(entry.sheet,{size:16})}<span>${h(entry.parents.join(' × '))} → <b>${h(entry.name)}</b> <small>(${h(entry.coat)})</small></span></li>`).join('')}</ul>`
+    ? `<ul class="yard-pet-lineage">${summary.lineage.map(entry=>{
+        const meta=[entry.coat,entry.birthdayLabel ? `생일 ${entry.birthdayLabel}` : '',entry.adoptedDateLabel ? `입양 ${entry.adoptedDateLabel}` : ''].filter(Boolean).join(' · ');
+        return `<li>${animalIcon(entry.sheet,{size:16})}<span>${h(entry.parents.join(' × '))} → <b>${h(entry.name)}</b> <small>(${h(meta)})</small></span></li>`;
+      }).join('')}</ul>`
     : `<p class="yard-pet-hint">새끼를 맞이하면 부모와 자녀의 가계도가 여기에 기록된다.</p>`;
   return `<section class="yard-pet-codex" aria-label="${h(word)} 명부">
     <div class="yard-pet-codex-head"><span>이름 있는 ${h(word)} 명부</span><span class="dossier-mono">${met} / ${named.length} 만남</span></div>

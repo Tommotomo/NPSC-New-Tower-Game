@@ -69,6 +69,15 @@ export function calendarDateForAdventureDay(clock,dayIndex) {
   return calendarDateAt(clock,calendarDayIndex(clock)+(dayIndex-adventureDay(clock)));
 }
 
+export function backyardDateAt(clock,targetBackyardMinutes=backyardMinutes(clock)) {
+  const nowBm=backyardMinutes(clock);
+  const midnightBm=nowBm-minuteOfDay(clock);
+  const dayDelta=Math.floor((targetBackyardMinutes-midnightBm)/DAY_MINUTES);
+  const d=calendarDateAt(clock,calendarDayIndex(clock)+dayDelta);
+  const iso=String(d.year).padStart(4,'0')+'-'+String(d.month).padStart(2,'0')+'-'+String(d.dayOfMonth).padStart(2,'0');
+  return {...d,iso};
+}
+
 export function sameClockBasis(left,right) {
   if (!left || !right || left.startDate!==right.startDate || left.calendarOffsetMinutes!==right.calendarOffsetMinutes) return false;
   if ((left.backyardOffsetMinutes ?? 0)!==(right.backyardOffsetMinutes ?? 0) ||

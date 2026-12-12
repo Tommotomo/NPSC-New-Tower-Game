@@ -24,6 +24,7 @@ import {STAT_FIELDS} from '../game/stat-fields.js';
 import {companionGrowthPlan, GROWTH_CAP} from '../game/companion-growth.js';
 import {giftHistoryForPerson} from '../game/gift-system.js';
 import {gateDossierFor} from '../game/gate-notes.js';
+import {catRoster} from '../game/cats.js';
 import {expeditionBonds} from '../game/bond-records.js';
 import {sceneSpeaker} from '../game/scene-memory.js';
 import {plainText, slices} from './climber-book-growth.js';
@@ -620,6 +621,22 @@ function socialSection(state, model, name) {
       </div>`
     : '';
 
+  const adoptedPets = castPerson(name)
+    ? catRoster(state).filter(row => !row.owned && row.recipient?.name === name)
+    : [];
+  const adoptedPetsHTML = adoptedPets.length
+    ? `<div class="cb-gate-note">
+        <span class="cb-gate-note-head">${dsIcon('heart-filled', {size: 'xs'})}입양해 키우는 반려동물</span>
+        ${adoptedPets.map(pet => {
+          const bits = [
+            pet.adoptedDateLabel ? `입양일 ${pet.adoptedDateLabel}` : '',
+            pet.birthdayLabel ? `생일 ${pet.birthdayLabel}${pet.birthdayToday ? ' · 오늘 생일!' : ''}` : '',
+          ].filter(Boolean).join(' · ');
+          return `<p><b>${h(pet.name)}</b> (${h(pet.speciesLabel)})${bits ? ` — ${h(bits)}` : ''}</p>`;
+        }).join('')}
+      </div>`
+    : '';
+
   return `<section class="cb-dsec" aria-label="교류와 동료 후원">
     <div class="cb-dsec-head">
       <h4 class="cb-dsec-title">${dsIcon('gift', {size: 'sm'})}교류 · 취향 &amp; 동료 후원</h4>
@@ -631,6 +648,7 @@ function socialSection(state, model, name) {
     ${tokensHTML}
     ${tastesHTML}
     ${gateNoteHTML}
+    ${adoptedPetsHTML}
     ${patronage}
   </section>`;
 }

@@ -1,8 +1,8 @@
 import {catById,coatLabel} from './cat-data.js';
-import {catNestState} from './cats.js';
+import {catNestState,isFixedNpcRecipient,petAdoptedInfo,petBirthInfo} from './cats.js';
 import {backyardMinutes} from './world-clock.js';
 
-const familyWords = /분양|새끼|출산|짝짓|교배|번식|동물|고양이|강아지|반려|멍멍|야옹/u;
+const familyWords = /분양|새끼|출산|짝짓|교배|번식|동물|고양이|강아지|반려|멍멍|야옹|입양|생일/u;
 const entry = rec=>rec?.stray || catById.get(rec?.id);
 const nameOf = rec=>rec?.nickname || entry(rec)?.name || '동물';
 const description = rec=>{
@@ -18,8 +18,20 @@ export function animalFamilyPromptContext(state,{present=[],words=''}={}) {
   const text=String(words), people=new Set(present), general=familyWords.test(text);
   const relevant=(cats.homes || []).filter(rec=>people.has(rec.recipient.name) ||
     text.includes(rec.recipient.name) || text.includes(nameOf(rec)) || general);
-  const rehomed=relevant.slice(-8).map(rec=>({id:rec.id,...description(rec),
-    recipient:rec.recipient,recipientPresent:people.has(rec.recipient.name)}));
+  const rehomed=relevant.slice(-8).map(rec=>{
+    const birth=petBirthInfo(state,rec);
+    const adopted=petAdoptedInfo(state,rec);
+    const fixedNpc=isFixedNpcRecipient(rec.recipient);
+    return {
+      id:rec.id,
+      ...description(rec),
+      ...(birth ? {birthday:birth.shortLabel,...(birth.iso ? {bornDate:birth.label} : {}),...(birth.today ? {isBirthdayToday:true} : {})} : {}),
+      ...(adopted ? {adoptedDate:adopted.label} : {}),
+      recipient:rec.recipient,
+      recipientPresent:people.has(rec.recipient.name),
+      ...(fixedNpc ? {fixedNpcAdopter:true} : {}),
+    };
+  });
   const breeding=cats.breeding;
   const showNursery=breeding && (general || catNestState(state).atNest ||
     breeding.parents.some(id=>text.includes(nameOf(cats.owned.find(rec=>rec.id===id)))));

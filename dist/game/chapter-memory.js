@@ -4,6 +4,7 @@ import {placeById} from './data.js';
 import {validPartyName} from './party.js';
 import {sceneSpeaker} from './scene-memory.js';
 import {porchMemoryEvents} from './porch-memory.js';
+import {adoptedPetMemoryLinesForPerson} from './cats.js';
 
 export const CHAPTER_TURN_INTERVAL = 25;
 export const CHAPTER_MIN_FLOOR_TURNS = 4;
@@ -709,28 +710,33 @@ export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''
   return {storyChapters: selected, earlierChapterIndex};
 }
 
-export function characterMemoriesForPrompt(state, presentNames = [], {beforeTurn = Infinity} = {}) {
+export function characterMemoriesForPrompt(state, presentNames = [], {beforeTurn = Infinity, includeAdoptedPets = true} = {}) {
+  if (!Array.isArray(presentNames) || !presentNames.length) return [];
   const chapters = state?.field?.chronicle?.chapters;
-  if (!Array.isArray(chapters) || !chapters.length || !Array.isArray(presentNames) || !presentNames.length) return [];
-  const active = Number.isFinite(beforeTurn)
-    ? rebuildCharacterNotes(chapters, {beforeTurn})
-    : (state.field.chronicle.characterNotes || rebuildCharacterNotes(chapters));
+  const active = Array.isArray(chapters) && chapters.length
+    ? (Number.isFinite(beforeTurn)
+      ? rebuildCharacterNotes(chapters, {beforeTurn})
+      : (state.field.chronicle.characterNotes || rebuildCharacterNotes(chapters)))
+    : {};
   const seen = new Set();
   const memories = [];
   for (const name of presentNames) {
     if (typeof name !== 'string' || !name || seen.has(name)) continue;
     seen.add(name);
     const entry = active[name];
-    if (entry?.lines?.length) {
-      memories.push({person: name, notes: entry.lines.slice(0, 3)});
+    const chapterLines = entry?.lines?.length ? entry.lines.slice(0, 3) : [];
+    const petLines = includeAdoptedPets ? adoptedPetMemoryLinesForPerson(state, name, {limit: 2}) : [];
+    const notes = [...chapterLines, ...petLines];
+    if (notes.length) {
+      memories.push({person: name, notes});
       if (memories.length >= MAX_PRESENT_MEMORY_CHARACTERS) break;
     }
   }
   return memories;
 }
 
-export function characterMemoryLinesForPerson(state, personName, {beforeTurn = Infinity} = {}) {
+export function characterMemoryLinesForPerson(state, personName, {beforeTurn = Infinity, includeAdoptedPets = true} = {}) {
   if (!personName) return [];
-  const list = characterMemoriesForPrompt(state, [personName], {beforeTurn});
+  const list = characterMemoriesForPrompt(state, [personName], {beforeTurn, includeAdoptedPets});
   return list[0]?.notes || [];
 }

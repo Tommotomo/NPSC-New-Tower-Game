@@ -264,7 +264,12 @@ test('4. adopted cat/dog households (both low-affinity fixed NPC and extra resid
   const fixedReq = buildMailRequest(s, fixedPetMail.id);
   assert.ok(Array.isArray(fixedReq.context.adoptedPets) && fixedReq.context.adoptedPets.length === 1);
   assert.match(fixedReq.context.adoptedPets[0], /치즈.*고양이/);
+  assert.match(fixedReq.context.adoptedPets[0], /입양일 \d{4}년 \d{1,2}월 \d{1,2}일/);
+  assert.match(fixedReq.context.adoptedPets[0], /생일 \d{4}년 \d{1,2}월 \d{1,2}일/);
   assert.ok(fixedReq.prompt.length <= 5000);
+  const fixedAdopted = adoptedPetsFor(s, '사현서', s.clock.elapsedMinutes);
+  assert.equal(fixedAdopted[0].isFixedNpc, true);
+  assert.ok(fixedAdopted[0].adoptedDate && fixedAdopted[0].bornDate);
 
   // 다음 날(4일차) -> 바깥 입양 가정(사과울 빵집 아주머니) 첫 적응·질문 편지 발송 (하루 1통 제한 준수)
   s.clock.elapsedMinutes = 4 * DAY;

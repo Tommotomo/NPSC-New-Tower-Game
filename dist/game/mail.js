@@ -18,6 +18,7 @@ import {isReservedExpeditionReward} from './expedition.js';
 import {reservedNpcItem} from './tower-npc-services.js';
 import {jobKeepsakeItems} from './job-quest-data.js';
 import {ANIMALS, catById, STRAY_FOODS, coatLabel} from './cat-data.js';
+import {isFixedNpcRecipient, petAdoptedInfo, petBirthInfo} from './cats.js';
 import {
   ALL_FIXED_MAIL_NAMES,
   ALL_TOWER_NPC_MAIL_NAMES,
@@ -145,6 +146,9 @@ export function adoptedPetsFor(state, recipientName, now = null) {
       const at = Number.isFinite(rec.at) ? rec.at : 0;
       const daysTogether = Math.max(0, Math.floor((cur - at) / DAY_MINUTES));
       const bornInNest = rec.bornAt !== undefined;
+      const birth = petBirthInfo(state, rec);
+      const adopted = petAdoptedInfo(state, rec);
+      const isFixedNpc = isFixedNpcRecipient(rec.recipient);
       let growthStage;
       if (bornInNest) {
         if ((cur - rec.bornAt) < ANIMAL_GROWTH_WAIT) growthStage = '아직 아주 어린 새끼';
@@ -167,6 +171,15 @@ export function adoptedPetsFor(state, recipientName, now = null) {
         bornInNest,
         growthStage,
         recipient: rec.recipient,
+        isFixedNpc,
+        birthday: birth?.monthDay ?? null,
+        bornDate: birth?.iso ?? null,
+        birthdayLabel: birth?.label ?? '',
+        birthdayShort: birth?.shortLabel ?? '',
+        birthdayToday: Boolean(birth?.today),
+        adoptedDate: adopted?.iso ?? null,
+        adoptedDateLabel: adopted?.label ?? '',
+        adoptedDateShort: adopted?.shortLabel ?? '',
       };
     })
     .sort((a, b) => b.at - a.at);

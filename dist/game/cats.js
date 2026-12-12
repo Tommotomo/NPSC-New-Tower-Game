@@ -14,8 +14,9 @@ import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOV
   BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,STRAY_SKILL_POOL,ranchSkillById,coatLabel,knownSheet,migrateAnimalSheet,sheetTraits} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-data.js';
-import {backyardDay,backyardMinutes} from './world-clock.js';
+import {backyardDateAt,backyardDay,backyardMinutes,worldTime} from './world-clock.js';
 import {travellingParty} from './party.js';
+import {castPerson} from './cast-library.js';
 import {combatEngaged} from './combat-rules.js';
 import {HOME_CITY_SET} from './home-city-data.js';
 import {changePlayResource,playResource} from './play-resources.js';
@@ -106,6 +107,110 @@ export function restoreCats(tower,slotId) {
 
 const whole = n=>Number.isSafeInteger(n) && n>=0;
 const plain = v=>v && typeof v==='object' && !Array.isArray(v);
+const MONTH_DAYS = Object.freeze([31,28,31,30,31,30,31,31,30,31,30,31]);
+function validIsoDate(value) {
+  if (typeof value!=='string' || !/^\d{4}-\d{2}-\d{2}$/u.test(value) || value.startsWith('0000')) return false;
+  const d=new Date(value+'T00:00:00Z');
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0,10)===value;
+}
+function validMonthDay(value) {
+  return typeof value==='string' && /^\d{2}-\d{2}$/u.test(value) && validIsoDate('2024-'+value);
+}
+export function petDefaultBirthday(id) {
+  let rem=hashSeed('pet-birthday:'+String(id))%365;
+  for (let m=0;m<MONTH_DAYS.length;m++) {
+    if (rem<MONTH_DAYS[m]) return String(m+1).padStart(2,'0')+'-'+String(rem+1).padStart(2,'0');
+    rem-=MONTH_DAYS[m];
+  }
+  return '01-01';
+}
+function parseDateParts(value) {
+  if (validIsoDate(value)) {
+    const [y,m,d]=value.split('-').map(Number);
+    return {year:y,month:m,day:d,iso:value,monthDay:value.slice(5)};
+  }
+  if (validMonthDay(value)) {
+    const [m,d]=value.split('-').map(Number);
+    return {year:null,month:m,day:d,iso:null,monthDay:value};
+  }
+  return null;
+}
+export function formatPetDate(value) {
+  const p=parseDateParts(value);
+  if (!p) return '';
+  return p.year ? `${p.year}년 ${p.month}월 ${p.day}일` : `${p.month}월 ${p.day}일`;
+}
+export function formatPetMonthDay(value) {
+  const p=parseDateParts(value);
+  return p ? `${p.month}월 ${p.day}일` : '';
+}
+export function isFixedNpcRecipient(recipient) {
+  return Boolean(recipient?.name && castPerson(recipient.name));
+}
+export function petBirthInfo(state,recOrId) {
+  const rec=typeof recOrId==='string' ? collected(state,recOrId) : recOrId;
+  const id=typeof recOrId==='string' ? recOrId : rec?.id;
+  let parts=null, exact=false;
+  if (rec?.bornDate && validIsoDate(rec.bornDate)) {
+    parts=parseDateParts(rec.bornDate);
+    exact=true;
+  } else if (rec?.bornAt!==undefined && state?.clock) {
+    const d=backyardDateAt(state.clock,rec.bornAt);
+    parts={year:d.year,month:d.month,day:d.dayOfMonth,iso:d.iso,monthDay:d.iso.slice(5)};
+    exact=true;
+  } else if (rec?.birthday && validMonthDay(rec.birthday)) {
+    parts=parseDateParts(rec.birthday);
+  } else if (id) {
+    parts=parseDateParts(petDefaultBirthday(id));
+  }
+  if (!parts) return null;
+  const wt=state?.clock ? worldTime(state) : null;
+  const todayMatch=Boolean(wt && wt.month===parts.month && wt.dayOfMonth===parts.day);
+  return {
+    ...parts,
+    exact,
+    today:todayMatch,
+    label:parts.year ? `${parts.year}년 ${parts.month}월 ${parts.day}일` : `${parts.month}월 ${parts.day}일`,
+    shortLabel:`${parts.month}월 ${parts.day}일`,
+  };
+}
+export function petAdoptedInfo(state,homeRec) {
+  if (!homeRec || !homeRec.recipient) return null;
+  let parts=null;
+  if (homeRec.adoptedDate && validIsoDate(homeRec.adoptedDate)) {
+    parts=parseDateParts(homeRec.adoptedDate);
+  } else if (Number.isFinite(homeRec.at) && state?.clock) {
+    const d=backyardDateAt(state.clock,homeRec.at);
+    parts={year:d.year,month:d.month,day:d.dayOfMonth,iso:d.iso,monthDay:d.iso.slice(5)};
+  }
+  if (!parts) return null;
+  return {
+    ...parts,
+    label:`${parts.year}년 ${parts.month}월 ${parts.day}일`,
+    shortLabel:`${parts.month}월 ${parts.day}일`,
+  };
+}
+export function adoptedPetMemoryLinesForPerson(state,personName,{limit=4}={}) {
+  if (!personName || !castPerson(personName)) return [];
+  const homes=state?.tower?.cats?.homes;
+  if (!Array.isArray(homes) || !homes.length) return [];
+  return homes
+    .filter(rec=>rec?.recipient?.name===personName)
+    .slice()
+    .sort((a,b)=>(b.at ?? 0)-(a.at ?? 0))
+    .slice(0,limit)
+    .map(rec=>{
+      const entry=animalEntry(state,rec.id);
+      const name=rec.nickname || entry?.name || '아이';
+      const species=speciesWord(entry);
+      const birth=petBirthInfo(state,rec);
+      const adopted=petAdoptedInfo(state,rec);
+      const origin=rec.bornAt!==undefined ? '둥지에서 태어난 ' : '';
+      const datePart=adopted ? `${adopted.label}에 ` : '';
+      const birthPart=birth ? ` (생일 ${birth.label}${birth.today ? ' · 오늘 생일' : ''})` : '';
+      return `등반자에게서 ${datePart}${origin}${species} 「${name}」${josa(name,'을','를').slice(name.length)} 입양해 키우고 있다${birthPart}.`;
+    });
+}
 export const validCatName = name=>typeof name==='string' && name===name.trim() && name.length>=1 && name.length<=NAME_LIMIT && !/[\p{C}<>]/u.test(name);
 
 export const STRAY_ID = /^s[0-9a-z]{4,8}$/u;
@@ -138,6 +243,8 @@ function validAnimalRecord(rec) {
   if (rec.groomDay!==undefined && !whole(rec.groomDay)) return false;
   if (rec.playDay!==undefined && !whole(rec.playDay)) return false;
   if (rec.happyUntil!==undefined && !whole(rec.happyUntil)) return false;
+  if (rec.bornDate!==undefined && !validIsoDate(rec.bornDate)) return false;
+  if (rec.birthday!==undefined && !validMonthDay(rec.birthday)) return false;
   if (rec.bornAt!==undefined || rec.parents!==undefined || rec.lineage!==undefined) {
     if (!rec.stray || !whole(rec.bornAt) || !Array.isArray(rec.parents) || rec.parents.length!==2 ||
         new Set(rec.parents).size!==2 || !rec.parents.every(id=>animalId(id) && id!==rec.id)) return false;
@@ -153,10 +260,11 @@ export function validCats(c) {
   if (c.homes!==undefined && (!Array.isArray(c.homes) || c.homes.length>MAX_HOMES)) return false;
   const ids=new Set(), collectedIds=new Set(), records=[...c.owned,...(c.homes || [])];
   for (const rec of c.owned) {
-    if (!validAnimalRecord(rec) || ids.has(rec.id) || rec.recipient!==undefined || rec.at!==undefined) return false;
+    if (!validAnimalRecord(rec) || ids.has(rec.id) || rec.recipient!==undefined || rec.at!==undefined || rec.adoptedDate!==undefined) return false;
     ids.add(rec.id);
   }
   for (const rec of c.homes || []) if (!validAnimalRecord(rec) || !validRecipient(rec.recipient) || !whole(rec.at) ||
+      rec.adoptedDate!==undefined && !validIsoDate(rec.adoptedDate) ||
       rec.bornAt!==undefined && rec.at<rec.bornAt) return false;
   for (const rec of records) {
     if (collectedIds.has(rec.id)) return false;
@@ -175,7 +283,7 @@ export function validCats(c) {
         !validAnimalRecord(b.child) || collectedIds.has(b.child.id) || c.owned.length>=MAX_OWNED ||
         b.child.bornAt!==b.due || !b.child.parents?.every((id,index)=>id===b.parents[index]) ||
         b.child.points!==0 || b.child.minutes!==0 || b.child.fedDay!==null || b.child.firsts.length!==0 ||
-        b.child.nickname!==undefined || b.child.bredAt!==undefined || b.child.recipient!==undefined || b.child.at!==undefined) return false;
+        b.child.nickname!==undefined || b.child.bredAt!==undefined || b.child.recipient!==undefined || b.child.at!==undefined || b.child.adoptedDate!==undefined) return false;
     const [left,right]=b.parents.map(id=>recordById.get(id));
     if (recordSpecies(left)!==recordSpecies(right) || recordSpecies(left)!==recordSpecies(b.child) ||
         left.bredAt!==b.start || right.bredAt!==b.start ||
@@ -349,7 +457,7 @@ function setActive(s,id) {
 function adopt(s,entry) {
   const c=cats(s), id=entry.id;
   if (collected(s,id) || c.owned.length+(c.breeding ? 1 : 0)>=MAX_OWNED) return;
-  c.owned.push({id,points:0,fedDay:null,firsts:[],minutes:0,
+  c.owned.push({id,points:0,fedDay:null,firsts:[],minutes:0,birthday:petDefaultBirthday(id),
     ...(entry.stray ? {stray:{species:entry.species,sheet:entry.sheet,name:entry.name,skill:entry.skill,temper:entry.temper,food:entry.food.id}} : {})});
   c.adoptAt={...(plain(c.adoptAt) ? c.adoptAt : {}),[entry.species]:nowMinutes(s)};
   // 떠난 떠돌이를 지켜본 기록은 남겨 두지 않는다.
@@ -493,15 +601,19 @@ export function rehomeAnimal(state,id,recipient) {
   const c=cats(state), name=catDisplayName(state,id);
   if (c.active?.id===id) bank(state);
   const rec=own(state,id);
+  const adoptedDate=state.clock ? backyardDateAt(state.clock).iso : undefined;
+  const birth=petBirthInfo(state,rec);
   c.owned=c.owned.filter(row=>row.id!==id);
-  c.homes=[...(c.homes || []),{...rec,recipient:target,at:nowMinutes(state)}];
+  c.homes=[...(c.homes || []),{...rec,recipient:target,at:nowMinutes(state),...(adoptedDate ? {adoptedDate} : {})}];
   delete c.watched[id];
-  return familyReceipt(state,'rehome',id,josa(name,'을','를')+' '+target.name+'에게 분양했다. 원하면 다시 데려올 수 있다.',{name,recipient:target});
+  const dateBits=[adoptedDate ? `입양일 ${formatPetDate(adoptedDate)}` : '',birth ? `생일 ${birth.label}` : ''].filter(Boolean).join(' · ');
+  return familyReceipt(state,'rehome',id,josa(name,'을','를')+' '+target.name+'에게 분양했다'+(dateBits ? `(${dateBits})` : '')+'. 원하면 다시 데려올 수 있다.',
+    {name,recipient:target,...(adoptedDate ? {adoptedDate} : {}),...(birth ? {birthday:birth.label} : {})});
 }
 export function reclaimAnimal(state,id) {
   const check=reclaimState(state,id);
   if (!check.ok) return check;
-  const c=cats(state), name=catDisplayName(state,id), {recipient,at,...rec}=homed(state,id);
+  const c=cats(state), name=catDisplayName(state,id), {recipient,at,adoptedDate,...rec}=homed(state,id);
   c.homes=c.homes.filter(row=>row.id!==id);
   c.owned.push(rec);
   return familyReceipt(state,'reclaim',id,recipient.name+'에게 맡겼던 '+josa(name,'을','를')+' 다시 데려왔다. 이름과 정은 그대로 이어진다.',{name,recipient});
@@ -594,13 +706,18 @@ export function claimAnimalBirth(state,recipient=null) {
   if (!target && c.owned.length>=MAX_OWNED) return {ok:false,reason:'새 식구가 지낼 자리가 없어. 먼저 다른 가족에게 분양해 줘.'};
   const child=structuredClone(b.child), name=child.stray.name;
   if (collected(state,child.id)) return {ok:false,reason:'이미 맞이한 동물이야.'};
-  if (target) c.homes=[...(c.homes || []),{...child,recipient:target,at:nowMinutes(state)}];
+  const bornDate=state.clock ? backyardDateAt(state.clock,child.bornAt).iso : undefined;
+  const adoptedDate=target && state.clock ? backyardDateAt(state.clock).iso : undefined;
+  if (bornDate) child.bornDate=bornDate;
+  if (target) c.homes=[...(c.homes || []),{...child,recipient:target,at:nowMinutes(state),...(adoptedDate ? {adoptedDate} : {})}];
   else c.owned.push(child);
   c.breeding=null;
   const parents=[...child.parents], parentNames=parents.map(id=>catDisplayName(state,id));
-  return familyReceipt(state,'birth',child.id,parentNames.join(' · ')+'의 새끼 '+josa(name,'을','를')+' 맞이했다.'+
-    (target ? ' '+target.name+'에게 분양했으며, 원하면 다시 데려올 수 있다.' : ' 새 식구는 둥지에서 지낸다.'),
-    {name,parents,parentNames,bornAt:child.bornAt,...(target ? {recipient:target} : {})});
+  const birthNote=bornDate ? ` (생일 ${formatPetDate(bornDate)})` : '';
+  const adoptNote=target && adoptedDate ? ` (입양일 ${formatPetDate(adoptedDate)})` : '';
+  return familyReceipt(state,'birth',child.id,parentNames.join(' · ')+'의 새끼 '+josa(name,'을','를')+' 맞이했다'+birthNote+'.'+
+    (target ? ' '+target.name+'에게 분양했으며'+adoptNote+', 원하면 다시 데려올 수 있다.' : ' 새 식구는 둥지에서 지낸다.'),
+    {name,parents,parentNames,bornAt:child.bornAt,...(bornDate ? {bornDate} : {}),...(adoptedDate ? {adoptedDate} : {}),...(target ? {recipient:target} : {})});
 }
 export function animalFamilyView(state,{species}={}) {
   const c=cats(state), roster=catRoster(state).filter(row=>!species || row.species===species);
@@ -1099,13 +1216,20 @@ export function petCodexSummary(state,species='cat') {
     const entry=animalEntry(state,rec.id);
     if (entry?.sheet) seenSheets.add(entry.sheet);
     if (rec.parents?.length===2) {
+      const birth=petBirthInfo(state,rec);
+      const home=homed(state,rec.id);
+      const adopted=home ? petAdoptedInfo(state,home) : null;
       families.push({
         id:rec.id,
         name:catDisplayName(state,rec.id),
         sheet:entry?.sheet || '',
         coat:entry?.coat || '',
         parents:rec.parents.map(pid=>catDisplayName(state,pid) || animalEntry(state,pid)?.name || '이름 미상'),
-        rehomed:Boolean(homed(state,rec.id)),
+        rehomed:Boolean(home),
+        bornDate:birth?.iso ?? null,
+        birthdayLabel:birth?.label ?? '',
+        adoptedDate:adopted?.iso ?? null,
+        adoptedDateLabel:adopted?.label ?? '',
       });
     }
   }
@@ -1324,17 +1448,22 @@ export function catSceneMood(state) {
 function animalRosterRow(state,entry,record=collected(state,entry.id)) {
   const c=cats(state), rec=record, home=homed(state,entry.id), owned=Boolean(own(state,entry.id));
   const bond=collected(state,entry.id) ? catBond(state,entry.id) : 0;
+  const birth=rec ? petBirthInfo(state,rec) : null;
+  const adopted=home ? petAdoptedInfo(state,home) : null;
   return {
     id:entry.id,species:entry.species,speciesLabel:speciesWord(entry),stray:Boolean(entry.stray),
     name:rec?.nickname || entry.name,baseName:entry.name,sheet:entry.sheet,coat:entry.coat,
     temper:entry.temper,bondPace:temperBondPace(entry.temper),family:entry.family,familyLabel:CAT_FAMILIES[entry.family].label,talent:entry.talent,food:entry.food,
     owned,collected:Boolean(collected(state,entry.id)),recipient:home?.recipient || null,at:home?.at ?? null,
+    adoptedDate:adopted?.iso ?? null,adoptedDateLabel:adopted?.label ?? '',adoptedDateShort:adopted?.shortLabel ?? '',
     active:c?.active?.id===entry.id,bond,stage:bondStage(bond),
     fedToday:rec?.fedDay===today(state),status:owned ? catTalentStatus(state,entry.id) : '',
     petToday:rec?.petDay===today(state),groomToday:rec?.groomDay===today(state),playToday:rec?.playDay===today(state),
     happy:petHappy(state,entry.id),happyMinutes:petHappyMinutes(state,entry.id),
     where:catWhereabouts(state,entry.id),watched:c?.watched[entry.id]?.count || 0,
-    bornAt:rec?.bornAt ?? null,parents:[...(rec?.parents || [])],adult:rec ? animalAdult(state,rec) : true,
+    bornAt:rec?.bornAt ?? null,bornDate:birth?.iso ?? null,birthday:birth?.monthDay ?? null,
+    birthdayLabel:birth?.label ?? '',birthdayShort:birth?.shortLabel ?? '',birthdayToday:Boolean(birth?.today),
+    parents:[...(rec?.parents || [])],adult:rec ? animalAdult(state,rec) : true,
     rehome:owned ? rehomeState(state,entry.id) : {ok:false,reason:'내가 돌보고 있는 동물만 분양할 수 있어.'},
   };
 }

@@ -62,7 +62,7 @@ export const LETTER_SYSTEM_PROMPT = [
   '- pastLetters는 이전에 보낸 편지 요지다. 이미 다룬 화제·소식·인사 전개나 비슷한 맺음 패턴을 되풀이하지 말고 새로운 이야깃거리를 꺼낸다.',
   '- must의 항목은 모두 본문에 넣는다. letter.replyHook이 있으면 등반자 편지에 답한 뒤 자연스럽게 그 화제를 이어 간다.',
   '- 뻔한 안부 인사만 반복하지 말고, sender의 일상·관심사·생각에서 나온 구체적인 작은 사건이나 장면을 능동적으로 꺼낸다. 냉랭하거나 과묵한 성격이 아니라면 등반자가 답장하고 싶어질 구체적인 질문이나 화두를 하나 건넨다.',
-  '- adoptedPets가 있으면 등반자에게서 입양해 키우는 고양이·강아지 정보다. 화제에 어울릴 때 아이의 성장·버릇·근황을 나누거나 돌봄 질문을 건넬 수 있다.',
+  '- adoptedPets가 있으면 등반자에게서 입양해 키우는 고양이·강아지 정보다. 입양일과 생일이 적혀 있으면 그 날짜도 기억해 자연스럽게 반영하고, 화제에 어울릴 때 아이의 성장·버릇·근황을 나누거나 돌봄 질문을 건넬 수 있다.',
   '- enclosed에 없는 물건이나 돈을 넣었다고 쓰지 않는다. appointment에 없는 만남을 약속하지 않는다.',
   '- secretRule의 범위를 넘는 비밀은 쓰거나 암시하지 않는다.',
   '- senderNow에서 한 가지 이상을 구체적인 물건이나 장면으로 쓴다.',
@@ -441,17 +441,19 @@ function buildBondBlock(state, entry, {adoptedPets = []} = {}) {
   return clip(parts.filter(Boolean).join(' · '), 300);
 }
 
-function formatAdoptedPetsBlock(pets) {
+function formatAdoptedPetsBlock(pets, {isFixed = false} = {}) {
   return pets.slice(0, 3).map(pet => {
     const details = [
       pet.species,
       pet.coat,
       pet.temper ? `성격 ${pet.temper}` : '',
+      isFixed && pet.adoptedDateLabel ? `입양일 ${pet.adoptedDateLabel}` : '',
+      isFixed && pet.birthdayLabel ? `생일 ${pet.birthdayLabel}${pet.birthdayToday ? ' · 오늘 생일' : ''}` : '',
       `입양 ${pet.daysTogether}일째`,
       pet.growthStage,
       pet.favoriteFood ? `좋아하는 먹이: ${pet.favoriteFood}` : '',
     ].filter(Boolean).join(' · ');
-    return clip(`「${pet.name}」(${details})`, 95);
+    return clip(`「${pet.name}」(${details})`, 160);
   });
 }
 
@@ -473,7 +475,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const adoptedPets = (entry.fromKind === 'fixed' || entry.fromKind === 'resident')
     ? adoptedPetsFor(state, entry.from, entry.sentAt || state?.clock?.elapsedMinutes || 0)
     : [];
-  const adoptedPetLines = formatAdoptedPetsBlock(adoptedPets);
+  const adoptedPetLines = formatAdoptedPetsBlock(adoptedPets, {isFixed: entry.fromKind === 'fixed'});
 
   // 이 인물과 주고받은 지난 편지의 요지 최근 5개 (최신 순)
   const pastLetters = mail.inbox
@@ -496,7 +498,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const isRecentStory = entry.topicId === 'recent_story' || (typeof entry.cause === 'string' && entry.cause.startsWith('story:'));
   const maxShared = (adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5;
   const memoryNotes = targetName
-    ? characterMemoryLinesForPerson(state, targetName).map(line => clip(`[기억 쪽지] ${line}`, 180))
+    ? characterMemoryLinesForPerson(state, targetName, {includeAdoptedPets: entry.fromKind !== 'fixed' || !adoptedPetLines.length}).map(line => clip(`[기억 쪽지] ${line}`, 180))
     : [];
   const porchMemories=targetName ? porchMemoryLinesForPerson(state,targetName,{limit:4,max:260,query:playerLetterText}) : [];
   const shared = targetName

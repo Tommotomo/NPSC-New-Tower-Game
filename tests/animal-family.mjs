@@ -4,7 +4,10 @@ import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js'
 import {advanceScene, finishScene} from '../dist/game/reply-turn.js';
 import {completedSceneTarget, replaceCompletedScene} from '../dist/game/completed-scene.js';
 import {animalFamilyPromptContext} from '../dist/game/animal-family-context.js';
+import {characterMemoriesForPrompt} from '../dist/game/chapter-memory.js';
+import {correctWorldClock} from '../dist/game/world-clock.js';
 import {catWindowView} from '../dist/ui/cats.js';
+import {renderClimberBook} from '../dist/ui/climber-book.js';
 import {captureTurnDomain, mergeTurnCheckpoint, rewindToBeforeTurn, turnRewindTarget} from '../dist/game/turn-rewind.js';
 import {STRAY_NAMES, STRAY_TEMPERS, STRAY_FOODS} from '../dist/game/cat-data.js';
 import {
@@ -451,4 +454,114 @@ test('the nursery UI offers cancellation while waiting and claiming only when th
   assert.ok(!arrived.includes('data-act="cat-breed-cancel"'));
   assert.ok(!catRoster(state).some(row => row.id === childId), 'the ready child still requires one explicit claim');
   validateRecord(state);
+});
+
+test('pet records store birthday and adoption date, display them in animal info UI, and validate strictly', () => {
+  let state = fixture();
+  state.clock = {startDate: '2026-12-10', elapsedMinutes: 0};
+  // Nest-born kitten: started Dec 10 -> due/born Dec 13, claimed & rehomed on Dec 15
+  ok(startAnimalBreeding(state, 'cheese', 'mackerel'));
+  later(state, 5 * DAY); // Dec 15
+  const birth = ok(claimAnimalBirth(state, {kind: 'character', name: '남라온', place: 'bellgate'}));
+  const homeRec = homes(state).find(row => row.id === birth.id);
+  assert.equal(homeRec.bornDate, '2026-12-13');
+  assert.equal(homeRec.adoptedDate, '2026-12-15');
+  validateRecord(state);
+
+  // Even after shifting calendar date later, stored bornDate & adoptedDate remain pinned
+  correctWorldClock(state, {date: '2026-12-20', time: '10:00'});
+  const row = catRoster(state).find(entry => entry.id === birth.id);
+  assert.equal(row.bornDate, '2026-12-13');
+  assert.equal(row.birthdayLabel, '2026년 12월 13일');
+  assert.equal(row.adoptedDate, '2026-12-15');
+  assert.equal(row.adoptedDateLabel, '2026년 12월 15일');
+
+  // Rehomed animal detail card & homes list & codex lineage all display birthday + adoption date
+  const rehomedHtml = catWindowView(state, {species: 'cat', tab: 'collection', selected: birth.id});
+  assert.match(rehomedHtml, /<dt>생일<\/dt><dd><b>2026년 12월 13일<\/b>/);
+  assert.match(rehomedHtml, /<dt>입양 보낸 날<\/dt><dd><b>2026년 12월 15일<\/b><\/dd>/);
+  assert.match(rehomedHtml, /12월 15일 입양 · 생일 12월 13일/);
+
+  // Reclaiming keeps bornDate on owned pet and strips adoptedDate; owned heroCard shows 생일
+  ok(reclaimAnimal(state, birth.id));
+  const reclaimed = owned(state, birth.id);
+  assert.equal(reclaimed.bornDate, '2026-12-13');
+  assert.equal(reclaimed.adoptedDate, undefined);
+  const ownedHtml = catWindowView(state, {species: 'cat', tab: 'owned', selected: birth.id});
+  assert.match(ownedHtml, /<dt>생일<\/dt><dd><b>2026년 12월 13일<\/b>/);
+
+  // Named dog also gets a deterministic birthday and records adoptedDate on rehoming
+  const boriRow = catRoster(state).find(entry => entry.id === 'bori');
+  assert.match(boriRow.birthdayLabel, /^\d{1,2}월 \d{1,2}일$/);
+  const boriOwnedHtml = catWindowView(state, {species: 'dog', tab: 'owned', selected: 'bori'});
+  assert.match(boriOwnedHtml, new RegExp(`<dt>생일</dt><dd><b>${boriRow.birthdayLabel}</b>`));
+  ok(rehomeAnimal(state, 'bori', EXTRA));
+  const boriHome = homes(state).find(r => r.id === 'bori');
+  assert.equal(boriHome.adoptedDate, '2026-12-20');
+  state = reload(state);
+  assert.equal(homes(state).find(r => r.id === 'bori').adoptedDate, '2026-12-20');
+
+  // Validation rejects malformed dates and adoptedDate on owned records
+  const badBorn = structuredClone(state.tower.cats);
+  badBorn.owned[0].bornDate = '2026-02-30';
+  assert.equal(validCats(badBorn), false);
+  const badBday = structuredClone(state.tower.cats);
+  badBday.owned[0].birthday = '13-40';
+  assert.equal(validCats(badBday), false);
+  const badOwnedAdopted = structuredClone(state.tower.cats);
+  badOwnedAdopted.owned[0].adoptedDate = '2026-12-20';
+  assert.equal(validCats(badOwnedAdopted), false);
+  const badHomeAdopted = structuredClone(state.tower.cats);
+  badHomeAdopted.homes[0].adoptedDate = 'not-a-date';
+  assert.equal(validCats(badHomeAdopted), false);
+});
+
+test('fixed NPC adopters remember both the adoption date and pet birthday in scene context, character memories, and dossier UI', () => {
+  const state = fixture();
+  state.clock = {startDate: '2026-12-10', elapsedMinutes: 0};
+  ok(startAnimalBreeding(state, 'bori', 'dubu'));
+  later(state, 3 * DAY); // Dec 13 birth
+  const born = ok(claimAnimalBirth(state));
+  owned(state, born.id).nickname = '콩이';
+  later(state, 2 * DAY); // Dec 15 rehome to fixed NPC 남라온
+  ok(rehomeAnimal(state, born.id, {kind: 'character', name: '남라온', place: 'bellgate'}));
+  ok(rehomeAnimal(state, 'cheese', EXTRA));
+
+  // Scene family context includes adoption date, birthday, and fixedNpcAdopter flag
+  const ctx = animalFamilyPromptContext(state, {present: ['남라온']});
+  assert.equal(ctx.rehomed.length, 1);
+  assert.equal(ctx.rehomed[0].name, '콩이');
+  assert.equal(ctx.rehomed[0].bornDate, '2026년 12월 13일');
+  assert.equal(ctx.rehomed[0].birthday, '12월 13일');
+  assert.equal(ctx.rehomed[0].adoptedDate, '2026년 12월 15일');
+  assert.equal(ctx.rehomed[0].fixedNpcAdopter, true);
+  assert.equal(ctx.rehomed[0].isBirthdayToday, undefined);
+
+  // Asking about birthday/adoption pulls context even when recipient is not present
+  const asked = animalFamilyPromptContext(state, {words: '입양 보낸 강아지 생일이 언제였지?'});
+  assert.ok(asked.rehomed.some(r => r.name === '콩이' && r.adoptedDate === '2026년 12월 15일'));
+  const extraEntry = asked.rehomed.find(r => r.id === 'cheese');
+  assert.equal(extraEntry.fixedNpcAdopter, undefined);
+
+  // On the pet's birthday (next year Dec 13), isBirthdayToday is true and memory notes today is birthday
+  correctWorldClock(state, {date: '2027-12-13', time: '09:00'});
+  const bdayCtx = animalFamilyPromptContext(state, {present: ['남라온']});
+  assert.equal(bdayCtx.rehomed[0].isBirthdayToday, true);
+
+  // characterMemoriesForPrompt gives fixed NPC adopter explicit adoption date + birthday memory even with 0 chapters
+  const mems = characterMemoriesForPrompt(state, ['남라온', EXTRA.name]);
+  assert.equal(mems.length, 1, 'only fixed NPC gets character memory entry');
+  assert.equal(mems[0].person, '남라온');
+  assert.match(mems[0].notes[0], /2026년 12월 15일/);
+  assert.match(mems[0].notes[0], /콩이/);
+  assert.match(mems[0].notes[0], /2026년 12월 13일/);
+  assert.match(mems[0].notes[0], /오늘 생일/);
+
+  // Climber Book III bonds dossier displays the adopted pet with adoption date and birthday for 남라온
+  state.encounter = '남라온';
+  const bookHtml = renderClimberBook(state, 'quest', {person: '남라온', open: true});
+  assert.match(bookHtml, /입양해 키우는 반려동물/);
+  assert.match(bookHtml, /콩이/);
+  assert.match(bookHtml, /입양일 2026년 12월 15일/);
+  assert.match(bookHtml, /생일 2026년 12월 13일/);
 });
