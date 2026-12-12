@@ -61,7 +61,7 @@ import { npcProgress } from '../game/npc-progression.js';
 import { sceneEncounterBars } from './encounter-bar.js';
 import { expeditionActionPad } from './expedition-action-pad.js';
 import { jobRecordSection } from './job-record.js';
-import { editableLogParagraphs, isEditableLogEntry, logEditForm } from './log-edit.js';
+import { editableLogParagraphs, isDeletableLogEntry, isEditableLogEntry, logEditForm } from './log-edit.js';
 import { npcGrowthPanel } from './npc-growth.js';
 import {renderCombatActionParagraph, combatNarrationText, renderSystemReceipt} from './combat-log.js';
 import {specialRoomSign} from '../game/special-rooms.js';
@@ -162,7 +162,7 @@ function displayLine(entry, state, {editingLogId = null, confirmingRewind = null
     const editable = isEditableLogEntry(entry);
     const editing = editable && editingLogId === entry.id;
     if (editing) {
-      return `<div class="stage-companion-entry is-editable is-editing" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${logEditForm(entry, {label: speaker, surface: 'scene', busy})}</blockquote></div>`;
+      return `<div class="stage-companion-entry is-editable is-editing" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${logEditForm(entry, {label: speaker, surface: 'scene', busy, deletable: isDeletableLogEntry(entry, state)})}</blockquote></div>`;
     }
     return `<div class="stage-companion-entry${editable ? ' is-editable' : ''}" data-log-id="${h(entry.id)}"><blockquote><span>${h(speaker)}</span>${editableLogParagraphs(entry,{label:speaker,busy})}</blockquote></div>`;
   }

@@ -47,6 +47,9 @@ import {restoreFloorRoutes,validFloorRoutes,validStagedFloorRoutes} from './floo
 import {stageCityEncounter} from './city-exploration.js';
 import {homeTravelSavedMinutes,initialHomeState,noteHomeMovement,restoreHomeState,validHomeState} from './home-city.js';
 import {applyOnboardRecovery,findVoyageRoute,initialVoyageState,noteContinentVisit,restoreVoyageState,validVoyageState} from './voyage-routes.js';
+import {retainedDialogueAffinity} from './affinity.js';
+import {checkVisitorArrivals} from './party-events.js';
+import {deleteTurnAnswer,turnAnswerTarget} from './turn-answer.js';
 export { PRESETS, PLACES, COMPANION, PRACTICE };
 
 const VERSION = 1;
@@ -167,6 +170,31 @@ export function isEditableLogEntry(entry) {
   return true;
 }
 
+export function isDeletableLogEntry(entry, state = null) {
+  if (!isEditableLogEntry(entry) || entry.role !== 'companion') return false;
+  if (entry.bondId) return false;
+  if (!state || !Array.isArray(state.log)) return true;
+  if (entry.turn === 0) {
+    return state.log.some(line => line.id !== entry.id && line.turn === 0 && (line.role === 'gm' || line.role === 'companion'));
+  }
+  return true;
+}
+
+export function isSoleTurnAnswerEntry(state, entry) {
+  if (!state || !Array.isArray(state.log) || !entry || entry.turn < 1 || entry.bondId || entry.source === 'menu') return false;
+  const actionIndex = state.log.findIndex(line => line.turn === entry.turn && line.role === 'player');
+  if (actionIndex < 0) return false;
+  const entryIndex = state.log.findIndex(line => line.id === entry.id);
+  if (entryIndex <= actionIndex) return false;
+  const action = state.log[actionIndex];
+  if (action.answerDeleted) return false;
+  if (entry.replyTo && entry.replyTo !== action.id) return false;
+  return !state.log.some((line, i) =>
+    i > actionIndex && line.turn === entry.turn && line.id !== entry.id &&
+    ['gm', 'companion'].includes(line.role) && !line.bondId && line.source !== 'menu' &&
+    (!line.replyTo || line.replyTo === action.id));
+}
+
 export function editLogEntry(state, id, text) {
   if (!state || !Array.isArray(state.log)) throw Error('수정할 등반 기록을 찾을 수 없어.');
   if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마친 뒤 기록을 수정해 줘.');
@@ -183,6 +211,85 @@ export function editLogEntry(state, id, text) {
   const updated = { ...entry, text: nextText, edited: true };
   state.log[index] = updated;
   return { entry: updated, changed: true, changedLogIndex: index };
+}
+
+export function deleteLogEntry(state, id) {
+  if (!state || !Array.isArray(state.log)) throw Error('삭제할 등반 기록을 찾을 수 없어.');
+  if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마친 뒤 대사를 삭제해 줘.');
+  if (!goodId(id)) throw Error('삭제할 대사를 찾을 수 없어.');
+  const index = state.log.findIndex(line => line.id === id);
+  if (index < 0) throw Error('삭제할 대사를 찾을 수 없어.');
+  const entry = state.log[index];
+  if (!isDeletableLogEntry(entry, state)) throw Error('다른 캐릭터의 대사 기록만 삭제할 수 있어.');
+  if (isSoleTurnAnswerEntry(state, entry)) {
+    const target = turnAnswerTarget(state, entry.turn);
+    if (target) {
+      const {changedLogIndex} = deleteTurnAnswer(state, target);
+      return { entry, deleted: true, answerDeleted: true, changedLogIndex };
+    }
+  }
+  const log = state.log.slice();
+  let changedLogIndex = index;
+  const actionIndex = entry.turn >= 1 ? log.findIndex(line => line.turn === entry.turn && line.role === 'player') : -1;
+  const action = actionIndex >= 0 ? log[actionIndex] : null;
+  if (action) {
+    const dialogueAffinity = retainedDialogueAffinity(state, action, new Set([entry]), {onlyIfDeleted: true});
+    if (dialogueAffinity) {
+      log[actionIndex] = { ...action, dialogueAffinity };
+      changedLogIndex = Math.min(changedLogIndex, actionIndex);
+    }
+  }
+  // If this dialogue line carried the turn's suggested choices or local offer, move them to a surviving scene line.
+  const carriedKeys = ['choices', 'localOffer', 'localOfferLabel'].filter(key => Object.hasOwn(entry, key));
+  if (carriedKeys.length) {
+    const carrierIndex = log.findIndex((line, i) =>
+      i !== index && line.turn === entry.turn && ['gm', 'companion'].includes(line.role) && !line.bondId &&
+      (!entry.replyTo || !line.replyTo || line.replyTo === entry.replyTo));
+    if (carrierIndex >= 0) {
+      const carrier = log[carrierIndex];
+      const carry = {};
+      for (const key of carriedKeys) if (!Object.hasOwn(carrier, key)) carry[key] = entry[key];
+      if (Object.keys(carry).length) {
+        log[carrierIndex] = { ...carrier, ...carry };
+        changedLogIndex = Math.min(changedLogIndex, carrierIndex);
+      }
+    }
+  }
+  // Drop corroborating copies of the deleted dialogue from same-turn system receipts without losing settled facts.
+  for (let i = 0; i < log.length; i++) {
+    if (i === index) continue;
+    const line = log[i];
+    if (line.turn !== entry.turn || line.role !== 'system') continue;
+    if (action && line.replyTo && line.replyTo !== action.id) continue;
+    const hasRelated = Array.isArray(line.relatedEvidence) && line.relatedEvidence.includes(entry.text);
+    const matchesPrimary = typeof line.evidence === 'string' && line.evidence === entry.text;
+    if (!hasRelated && !matchesPrimary) continue;
+    const nextReceipt = { ...line };
+    if (hasRelated) {
+      const filtered = line.relatedEvidence.filter(item => item !== entry.text);
+      if (filtered.length) nextReceipt.relatedEvidence = filtered;
+      else delete nextReceipt.relatedEvidence;
+    }
+    if (matchesPrimary) {
+      if (!nextReceipt.arrivalMeeting && nextReceipt.partyAction === 'meet' && typeof line.person === 'string' &&
+          checkVisitorArrivals({ ...state, place: line.place }, line.evidence, [line.person]).meetings.has(line.person)) {
+        nextReceipt.arrivalMeeting = true;
+      }
+      if (Array.isArray(nextReceipt.relatedEvidence) && nextReceipt.relatedEvidence.length) {
+        const [promoted, ...rest] = nextReceipt.relatedEvidence;
+        nextReceipt.evidence = promoted;
+        if (rest.length) nextReceipt.relatedEvidence = rest;
+        else delete nextReceipt.relatedEvidence;
+      } else {
+        delete nextReceipt.evidence;
+      }
+    }
+    log[i] = nextReceipt;
+    changedLogIndex = Math.min(changedLogIndex, i);
+  }
+  log.splice(index, 1);
+  state.log = log;
+  return { entry, deleted: true, answerDeleted: false, changedLogIndex };
 }
 
 function isValidState(s) {

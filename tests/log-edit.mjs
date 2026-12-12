@@ -1,21 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {IDBFactory, IDBKeyRange} from 'fake-indexeddb';
 import {
   createGame,
   createTrainingGame,
+  deleteLogEntry,
   editLogEntry,
+  isDeletableLogEntry,
   isEditableLogEntry,
+  isSoleTurnAnswerEntry,
   LOG_EDIT_MAX_LENGTH,
   PLACES,
   restoreRecord,
+  validateRecord,
 } from '../dist/game/engine.js';
+import {characterAffinities} from '../dist/game/affinity.js';
+import {openGameStore} from '../dist/game/game-store.js';
 import {advanceScene, buildSceneRequest, completedSceneTarget, finishScene} from '../dist/game/reply-turn.js';
 import {recallScenes} from '../dist/game/scene-memory.js';
 import {deleteTurnAnswer, turnAnswerTarget} from '../dist/game/turn-answer.js';
 import {statusData} from '../dist/ui/status-data.js';
 import {journalView, sceneReading, sceneView} from '../dist/ui/views.js';
 import {confirmTurnAnswerDeletion, journalArchive} from '../dist/ui/scene-archive.js';
-import {editableLogParagraphs, logParagraphRange} from '../dist/ui/log-edit.js';
+import {editableLogParagraphs, logEditForm, logParagraphRange, resolveLogEntryDeletion} from '../dist/ui/log-edit.js';
 
 test('each pencil follows the final character of its own paragraph and selects its original text range', () => {
   const text = '첫 문단 <끝>이다.  \r\n \r\n두 번째 줄\n마지막 👩‍🚀!  ';
@@ -246,4 +253,280 @@ test('turn answer controls select a single visible reply and require a current c
   advanceScene(state,{kind:'act',text:'다음 방을 바라본다.',expectedTurn:state.turn},true);
   assert.deepEqual(buttons(sceneReading(state)),[]);
   assert.deepEqual(buttons(journalArchive(state)),[]);
+});
+
+test('deleteLogEntry removes companion dialogue immutably, preserves choices/receipts, and guards protected entries', () => {
+  const state = createGame({name: '단비'}, {firstMeeting: '남라온', travelTogether: true});
+  advanceScene(state, {kind: 'act', text: '주변을 둘러보며 인사를 건넨다.', expectedTurn: state.turn}, true);
+  const actionId = state.pendingReply.id;
+  finishScene(state, actionId, {
+    provider: 'test',
+    model: 'test',
+    text: JSON.stringify({
+      scene: [
+        {speaker: '남라온', text: '이건 남겨 둘 대사예요.'},
+        {gm: '광장 돌바닥에 저녁 햇살이 길게 드리워진다.'},
+        {speaker: '지나가던 행인', text: '끼어들고 싶지 않았는데 한마디만 할게요!'},
+      ],
+      choices: ['돌바닥 표식을 살핀다.', '남라온에게 다음 행선지를 묻는다.'],
+    }),
+  });
+  const firstCompanion = state.log.find(l => l.turn === 1 && l.role === 'companion' && l.speaker === '남라온');
+  const unwantedCompanion = state.log.find(l => l.turn === 1 && l.role === 'companion' && l.speaker === '지나가던 행인');
+  const gmLine = state.log.find(l => l.turn === 1 && l.role === 'gm');
+  const playerLine = state.log.find(l => l.turn === 1 && l.role === 'player');
+  assert.ok(firstCompanion && unwantedCompanion && gmLine && playerLine);
+  assert.deepEqual(firstCompanion.choices, ['돌바닥 표식을 살핀다.', '남라온에게 다음 행선지를 묻는다.']);
+
+  // Add a same-turn receipt carrying corroborating evidence from the unwanted dialogue, plus protected entries.
+  const meetReceipt = {
+    id: crypto.randomUUID(), role: 'system', turn: 1, place: state.place, replyTo: actionId, source: 'ai',
+    partyAction: 'meet', person: '등지기', text: '만남 · 등지기',
+    evidence: gmLine.text, relatedEvidence: [unwantedCompanion.text, firstCompanion.text],
+  };
+  const bondLine = {
+    id: crypto.randomUUID(), role: 'companion', turn: 1, place: state.place, speaker: '남라온',
+    bondId: 'pair-test', bondEvent: 'dialogue', text: '인연 사건 대사는 보호돼야 해.',
+  };
+  const testimonyLine = {
+    id: crypto.randomUUID(), role: 'companion', turn: 1, place: state.place, speaker: '남라온',
+    topic: 'cast.testimony', text: '인물 증언 기록',
+  };
+  state.log.push(meetReceipt, bondLine, testimonyLine);
+
+  // Guard checks: only normal editable companion entries can be deleted
+  assert.equal(isDeletableLogEntry(unwantedCompanion, state), true);
+  assert.equal(isDeletableLogEntry(firstCompanion, state), true);
+  for (const blocked of [gmLine, playerLine, meetReceipt, bondLine, testimonyLine]) {
+    assert.equal(isDeletableLogEntry(blocked, state), false);
+    assert.throws(() => deleteLogEntry(state, blocked.id), /다른 캐릭터의 대사 기록만 삭제/);
+  }
+  assert.throws(() => deleteLogEntry(state, crypto.randomUUID()), /찾을 수 없어/);
+  assert.throws(() => deleteLogEntry(state, 'bad id!'), /찾을 수 없어/);
+
+  // Delete unwanted extra speaker: immutable log array, strips relatedEvidence, keeps GM & 남라온
+  const prevLogRef = state.log;
+  const prevSnapshot = structuredClone(state.log);
+  const removedExtra = deleteLogEntry(state, unwantedCompanion.id);
+  assert.equal(removedExtra.deleted, true);
+  assert.equal(removedExtra.answerDeleted, false);
+  assert.equal(removedExtra.entry.id, unwantedCompanion.id);
+  assert.notEqual(state.log, prevLogRef, 'must replace state.log immutably');
+  assert.deepEqual(prevLogRef, prevSnapshot, 'previous log snapshot must remain untouched');
+  assert.equal(state.log.some(l => l.id === unwantedCompanion.id), false);
+  assert.equal(state.log.some(l => l.id === gmLine.id), true);
+  assert.equal(state.log.some(l => l.id === firstCompanion.id), true);
+  const cleanedReceipt = state.log.find(l => l.id === meetReceipt.id);
+  assert.deepEqual(cleanedReceipt.relatedEvidence, [firstCompanion.text]);
+  assert.doesNotMatch(JSON.stringify(state), /끼어들고 싶지 않았는데/);
+  validateRecord(state);
+
+  // Deleting the first companion carrying `choices` transfers `choices` to the surviving GM entry
+  const removedFirst = deleteLogEntry(state, firstCompanion.id);
+  assert.equal(removedFirst.deleted, true);
+  assert.equal(removedFirst.answerDeleted, false);
+  const survivingGm = state.log.find(l => l.id === gmLine.id);
+  assert.deepEqual(survivingGm.choices, ['돌바닥 표식을 살핀다.', '남라온에게 다음 행선지를 묻는다.']);
+  validateRecord(state);
+
+  // Turn 0 companion entry can be deleted when turn 0 still has its GM opening, but not if it is turn 0's sole line
+  const turn0Companion = state.log.find(l => l.turn === 0 && l.role === 'companion');
+  assert.equal(isDeletableLogEntry(turn0Companion, state), true);
+  assert.equal(deleteLogEntry(state, turn0Companion.id).deleted, true);
+  validateRecord(state);
+  const soloTurn0 = {id: crypto.randomUUID(), role: 'companion', speaker: '남라온', text: '혼자 남은 프롤로그', place: state.place, turn: 0};
+  assert.equal(isDeletableLogEntry(soloTurn0, {...state, log: [soloTurn0]}), false);
+
+  // Rejects deletion while pendingReply is active
+  const nextTurnId = appendTurn(state, {
+    playerText: '잠시 숨을 고른다.',
+    gmText: '종문성 바람이 옷깃을 흔든다.',
+    companionText: '여울 님, 조금 쉬었다 갈까요?',
+  });
+  const latestCompanion = state.log.findLast(l => l.role === 'companion' && !l.bondId);
+  assert.ok(nextTurnId && latestCompanion);
+  advanceScene(state, {kind: 'act', text: '다음 행동을 준비한다.', expectedTurn: state.turn}, true);
+  assert.throws(() => deleteLogEntry(state, latestCompanion.id), /진행 중인 장면을 먼저 마친 뒤/);
+});
+
+test('deleted companion dialogue vanishes from AI prompts, recall, and statusData while preserving committed affinity', () => {
+  const state = createGame({name: '단비'}, {firstMeeting: '남라온', travelTogether: true});
+
+  // Turn 1: player thanks 남라온 (+2 talk affinity) and 남라온 replies
+  appendTurn(state, {
+    playerText: '라온아, 자수정 열쇠 챙겨 줘서 정말 고마워!',
+    gmText: '남라온이 허리춤 열쇠꾸러미를 살짝 들어 올린다.',
+    companionText: '별말씀을요, 자수정 열쇠는 제가 꼭 쥐고 있을게요.',
+  });
+  const oldCompanion = state.log.findLast(l => l.role === 'companion');
+  const affinityBefore = characterAffinities(state).get('남라온').score;
+  assert.ok(affinityBefore >= 2);
+
+  for (let i = 0; i < 4; i++) {
+    appendTurn(state, {
+      playerText: `골목 표지판을 살펴본다 (${i + 1}).`,
+      gmText: `바람이 종문성 돌길을 스친다 (${i + 1}).`,
+      companionText: `여기 표지판이 ${i + 1}번째로 낡았어요.`,
+    });
+  }
+
+  // Latest turn: GM + 남라온 dialogue we want removed
+  appendTurn(state, {
+    playerText: '지도를 펼쳐 앞길을 살핀다.',
+    gmText: '지도 위에 붉은 먹선이 또렷이 그려져 있다.',
+    companionText: '이 지워져야 할 대사는 절대 다음 문맥에 남으면 안 돼요.',
+  });
+  const recentCompanion = state.log.findLast(l => l.role === 'companion');
+
+  deleteLogEntry(state, oldCompanion.id);
+  deleteLogEntry(state, recentCompanion.id);
+
+  // Committed affinity stays intact and reload succeeds cleanly
+  assert.equal(characterAffinities(state).get('남라온').score, affinityBefore);
+  const reloaded = restoreRecord(JSON.parse(JSON.stringify(state)));
+  assert.equal(completedSceneTarget(reloaded)?.mode, 'prose');
+
+  // Latest speech in statusData falls back to previous surviving line, not the deleted one
+  const raonNearby = statusData(reloaded).nearby.find(p => p.name === '남라온');
+  assert.doesNotMatch(raonNearby?.speech || '', /지워져야 할 대사/);
+  assert.match(raonNearby?.speech || '', /4번째로 낡았어요/);
+
+  // Next AI prompt and recallScenes omit deleted dialogue while keeping surviving GM prose
+  advanceScene(reloaded, {kind: 'act', text: '아까 자수정 열쇠 이야기 기억해?', expectedTurn: reloaded.turn}, true);
+  const prompt = buildSceneRequest(reloaded, reloaded.pendingReply.id).prompt;
+  assert.match(prompt, /지도 위에 붉은 먹선이 또렷이 그려져 있다/);
+  assert.match(prompt, /남라온이 허리춤 열쇠꾸러미를 살짝 들어 올린다/);
+  assert.doesNotMatch(prompt, /이 지워져야 할 대사/);
+  assert.doesNotMatch(prompt, /자수정 열쇠는 제가 꼭 쥐고 있을게요/);
+  const recalled = recallScenes(reloaded, '자수정 열쇠는 제가 꼭', {match: 'literal', includeRecent: false});
+  assert.deepEqual(recalled, []);
+});
+
+test('deleting the sole remaining reply in a turn marks answerDeleted so regeneration remains available', () => {
+  const state = createGame({name: '단비'}, {firstMeeting: '남라온', travelTogether: true});
+  appendTurn(state, {
+    playerText: '라온아, 지금 기분 어때?',
+    gmText: '잠시 바람이 멎는다.',
+    companionText: '오늘은 바람이 시원해서 기분이 좋아요.',
+  });
+  // Simulate a companion-only turn (e.g. legacy local/AI reply with only a companion entry).
+  state.log = state.log.filter(l => !(l.turn === 1 && l.role === 'gm'));
+  delete state.completedScene;
+  const onlyCompanion = state.log.find(l => l.turn === 1 && l.role === 'companion');
+  assert.ok(onlyCompanion);
+  assert.equal(isSoleTurnAnswerEntry(state, onlyCompanion), true);
+
+  const resolvedNormal = resolveLogEntryDeletion(state, onlyCompanion.id);
+  assert.equal(resolvedNormal.soleReply, true);
+  assert.match(resolvedNormal.title, /남라온의 이 대사를 삭제할까요/);
+  assert.match(resolvedNormal.body, /마지막 대사 문단/);
+
+  const resolvedEmpty = resolveLogEntryDeletion(state, onlyCompanion.id, {emptySubmission: true});
+  assert.match(resolvedEmpty.body, /내용을 비워 저장하려고 합니다/);
+
+  const outcome = deleteLogEntry(state, onlyCompanion.id);
+  assert.equal(outcome.deleted, true);
+  assert.equal(outcome.answerDeleted, true);
+  assert.equal(state.log.some(l => l.id === onlyCompanion.id), false);
+  const playerLine = state.log.findLast(l => l.role === 'player');
+  assert.equal(playerLine.answerDeleted, true);
+  assert.equal(completedSceneTarget(state)?.mode, 'missing');
+  validateRecord(state);
+});
+
+test('sceneView, journalView, and logEditForm show delete button only for deletable companion entries', () => {
+  const state = createGame({name: '단비'}, {firstMeeting: '남라온', travelTogether: true});
+  appendTurn(state, {
+    playerText: '태엽새를 자세히 들여다본다.',
+    gmText: '태엽새가 찰칵거리며 날개를 접는다.',
+    companionText: '이 새는 제 손에 익숙해요.',
+  });
+  const gmEntry = state.log.findLast(l => l.role === 'gm');
+  const playerEntry = state.log.findLast(l => l.role === 'player');
+  const companionEntry = state.log.findLast(l => l.role === 'companion');
+  const bondEntry = {
+    id: crypto.randomUUID(), role: 'companion', turn: state.turn, place: state.place, speaker: '남라온',
+    bondId: 'bond-guard', bondEvent: 'dialogue', text: '보호되는 인연 대사',
+  };
+  state.log.push(bondEntry);
+
+  // Companion edit form in sceneView and journalView shows delete button and omits `required`
+  const sceneEditingCompanion = sceneView({state, companion: '남라온', editingLogId: companionEntry.id});
+  assert.match(sceneEditingCompanion, new RegExp(`data-act="delete-log"[^>]*data-id="${companionEntry.id}"[^>]*data-surface="scene"`));
+  assert.match(sceneEditingCompanion, /이 대사 삭제/);
+  assert.doesNotMatch(sceneEditingCompanion, /<textarea class="log-edit-input"[^>]*\brequired\b/);
+
+  const journalEditingCompanion = journalView({state, places: PLACES, search: {editingLogId: companionEntry.id}});
+  assert.match(journalEditingCompanion, new RegExp(`data-act="delete-log"[^>]*data-id="${companionEntry.id}"[^>]*data-surface="journal"`));
+
+  // GM, player, and bond companion edit forms never render delete button and keep `required`
+  for (const target of [gmEntry, playerEntry, bondEntry]) {
+    const html = sceneView({state, companion: '남라온', editingLogId: target.id});
+    assert.doesNotMatch(html, /data-act="delete-log"/);
+    assert.match(html, /<textarea class="log-edit-input"[^>]*\brequired\b/);
+  }
+
+  // Disabled delete button when busy
+  const busyForm = logEditForm(companionEntry, {label: '남라온', surface: 'scene', busy: true, deletable: true});
+  assert.match(busyForm, /data-act="delete-log"[^>]*disabled/);
+});
+
+test('deleteLogEntry persists cleanly across sealed pages and tail entries in IndexedDB game-store', async t => {
+  const factory = new IDBFactory();
+  const values = new Map();
+  const localStorage = {
+    get length() { return values.size; },
+    key: i => [...values.keys()][i] ?? null,
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key),
+  };
+  for (const [name, value] of Object.entries({indexedDB: factory, IDBKeyRange, localStorage})) {
+    const old = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, {configurable: true, writable: true, value});
+    t.after(() => (old ? Object.defineProperty(globalThis, name, old) : delete globalThis[name]));
+  }
+
+  const store = await openGameStore();
+  t.after(() => store.close());
+
+  const state = createGame({name: '단비'}, {firstMeeting: '남라온', travelTogether: true});
+  // Create enough turns (> 48 entries) so early pages are sealed.
+  for (let i = 1; i <= 20; i++) {
+    appendTurn(state, {
+      playerText: `${i}번째 골목을 살핀다.`,
+      gmText: `${i}번째 골목의 등불이 흔들린다.`,
+      companionText: `${i}번째 대사예요.`,
+    });
+  }
+  await store.save(state);
+  assert.ok(state.log.length > 55);
+
+  // 1) Delete an older companion dialogue inside a sealed page
+  const sealedCompanion = state.log.find(l => l.turn === 2 && l.role === 'companion');
+  const firstOutcome = deleteLogEntry(state, sealedCompanion.id);
+  await store.save(state, {changedLogIndex: firstOutcome.changedLogIndex});
+
+  // 2) Delete the very last entry in state.log
+  const tailCompanion = state.log.at(-1);
+  assert.equal(tailCompanion.role, 'companion');
+  const tailOutcome = deleteLogEntry(state, tailCompanion.id);
+  await store.save(state, {changedLogIndex: tailOutcome.changedLogIndex});
+
+  // Reload from IndexedDB and verify exact log integrity
+  const reloaded = await store.select(state.id);
+  assert.equal(reloaded.log.length, state.log.length);
+  assert.equal(reloaded.log.some(l => l.id === sealedCompanion.id), false);
+  assert.equal(reloaded.log.some(l => l.id === tailCompanion.id), false);
+  assert.ok(reloaded.log.some(l => l.turn === 2 && l.role === 'gm'));
+  assert.ok(reloaded.log.some(l => l.turn === 20 && l.role === 'gm'));
+});
+
+test('game-app wires delete-log action and empty-submission fallback to confirmDialog and deleteLogEntry', async () => {
+  const {readFileSync} = await import('node:fs');
+  const src = readFileSync(new URL('../dist/game-app.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(action === 'delete-log'\) return removeLogEntry\(button\);/);
+  assert.match(src, /!nextText\.trim\(\) && resolveLogEntryDeletion\(state, id\)/);
+  assert.match(src, /outcome = deleteLogEntry\(next, id\);/);
+  assert.match(src, /confirmDialog\(\{[\s\S]*?title: resolved\.title/);
 });

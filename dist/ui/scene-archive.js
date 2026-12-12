@@ -5,7 +5,7 @@ import {turnAnswerTarget} from '../game/turn-answer.js';
 import {exactRewindStart, turnRewindTarget} from '../game/turn-rewind.js';
 import {escapeHTML as h, actionButton, renderDisclosure} from './shared.js';
 import {confirmDialog} from './confirm-dialog.js';
-import {editableLogParagraphs, isEditableLogEntry, logEditForm} from './log-edit.js';
+import {editableLogParagraphs, isDeletableLogEntry, isEditableLogEntry, logEditForm} from './log-edit.js';
 
 const pageSize = 10;
 export const deletedAnswerNote = '<small class="log-edited-badge dossier-mono">답변 삭제됨</small>';
@@ -107,7 +107,7 @@ function exchangeBody(state, scene, {byId = null, editingLogId = null, confirmin
     const editing = editable && editingLogId === entry.id;
     if (editing) {
       return '<div class="journal-line is-editable is-editing" data-log-id="'+h(entry.id)+'">'+headHTML+
-        logEditForm(raw,{label:entry.speaker,surface:'journal',busy})+'</div>';
+        logEditForm(raw,{label:entry.speaker,surface:'journal',busy,deletable:isDeletableLogEntry(raw,state)})+'</div>';
     }
     const body = editable ? editableLogParagraphs(raw,{busy,label:entry.speaker,surface:'journal'}) : '<p>'+h(entry.text)+'</p>';
     return '<div class="journal-line'+(editable ? ' is-editable' : '')+'" data-log-id="'+h(entry.id)+'">'+headHTML+body+'</div>';

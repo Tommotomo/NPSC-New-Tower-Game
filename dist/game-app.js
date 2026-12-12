@@ -41,7 +41,7 @@ import {setCombatComboDraft,setCombatPlanDraft,setCombatTacticDraft} from './gam
 import {canEnterFloor} from './game/tower-db.js';
 import {seasonalFloorForZone} from './game/expedition.js';
 import {travelExits,visitedTravelRoute} from './game/travel-exits.js';
-import {PLACES, createGame, editLogEntry, isEditableLogEntry, isRpFocusMode, updatePlayerProfile} from './game/engine.js';
+import {PLACES, createGame, deleteLogEntry, editLogEntry, isEditableLogEntry, isRpFocusMode, updatePlayerProfile} from './game/engine.js';
 import {changeParty, partyRoster, removeMetPerson, scenePerson} from './game/party.js';
 import {startPatronageScene} from './game/companion-patronage.js';
 import {playerEdits} from './game/player-profile.js';
@@ -55,7 +55,7 @@ import {applyNotebookJobAction} from './ui/job-notebook.js';
 import {applyStatInvestment,applyStatReset,focusInvestedStat} from './ui/stat-allocation.js';
 import {bindJournalSearch,confirmTurnAnswerDeletionModal,refreshOpenJournal,resolveTurnRewindTarget} from './ui/scene-archive.js';
 import {confirmDialog} from './ui/confirm-dialog.js';
-import {logParagraphRange} from './ui/log-edit.js';
+import {logParagraphRange, resolveLogEntryDeletion} from './ui/log-edit.js';
 import {bindMapPanning, chartedPlace, findMapMatch, mapTravelPlan, routeButtonLabel, mapPlaces, mapZoomLevels, readMapPosition, renderMap, restoredRouteNote, restoreMapPosition, revealMapSelection} from './ui/map.js';
 import {bindModelPicker, formatTelemetryElapsed, modelPicker, replyControls, replyTelemetry, telemetryPhase} from './ui/reply-controls.js';
 import {themeButton} from './ui/theme.js';
@@ -3323,7 +3323,7 @@ function startLogEdit(id, surface, paragraphIndex) {
 }
 
 function cancelLogEdit({refocus = true} = {}) {
-  if (!editingLog) return;
+  if (!editingLog || savingLogEdit) return;
   const prev = editingLog;
   editingLog = null;
   sfx.play('click');
@@ -3332,12 +3332,15 @@ function cancelLogEdit({refocus = true} = {}) {
 }
 
 async function saveLogEdit(form) {
-  if (!playing() || !canEditPlayer()) return;
+  if (!playing() || !canEditPlayer() || savingLogEdit) return;
   const id = form.dataset.editLogId;
   const edit = editingLog;
   const textarea = form.querySelector('.log-edit-input');
   if (!edit || edit.id !== id || edit.surface !== form.dataset.surface || !textarea) return;
   const nextText = textarea.value;
+  if (!nextText.trim() && resolveLogEntryDeletion(state, id)) {
+    return removeLogEntry(textarea, {form, emptySubmission: true});
+  }
   savingLogEdit = true;
   form.inert = true;
   let outcome = null;
@@ -3367,6 +3370,65 @@ async function saveLogEdit(form) {
     sfx.play('click');
   }
   focusLogEditTrigger(edit);
+}
+
+async function removeLogEntry(trigger, {form = null, emptySubmission = false} = {}) {
+  if (!playing() || !canEditPlayer() || savingLogEdit) return;
+  const activeForm = form || trigger?.closest?.('.log-edit-form');
+  const id = trigger?.dataset?.id || activeForm?.dataset?.editLogId;
+  const surface = trigger?.dataset?.surface || activeForm?.dataset?.surface;
+  const edit = editingLog;
+  if (!edit || edit.id !== id || edit.surface !== surface) return;
+  const resolved = resolveLogEntryDeletion(state, id, {emptySubmission});
+  if (!resolved) return;
+  const slot = state.id;
+  const turn = resolved.entry.turn;
+  const okConfirm = await confirmDialog({
+    title: resolved.title,
+    message: resolved.body,
+    code: 'DELETE',
+    confirmLabel: '삭제',
+    danger: true,
+    trigger: trigger || activeForm?.querySelector('.log-edit-input') || null,
+  });
+  if (!okConfirm || !playing() || !canEditPlayer() || savingLogEdit || state?.id !== slot) return;
+  if (!editingLog || editingLog.id !== id || editingLog.surface !== surface) return;
+  savingLogEdit = true;
+  if (activeForm?.isConnected) activeForm.inert = true;
+  let outcome = null;
+  const ok = await update(next => {
+    outcome = deleteLogEntry(next, id);
+    return outcome;
+  }, message => {
+    notice(message);
+    sfx.play('fail');
+  });
+  savingLogEdit = false;
+  if (!ok) {
+    if (activeForm?.isConnected) {
+      activeForm.inert = false;
+      activeForm.querySelector('.log-edit-input')?.focus({preventScroll: true});
+    }
+    paintReplyControls();
+    return;
+  }
+  editingLog = null;
+  answerCache.clear(slot);
+  replyError = '';
+  show();
+  sfx.play('success');
+  const who = resolved.speaker ? `${resolved.speaker}의 대사를` : '대사를';
+  showToast('대사 삭제', `${who} 삭제해 이후 AI 문맥에 반영했습니다.`);
+  announce(`${who} 삭제했어. 이후 AI 문맥에 바로 반영돼.`);
+  if (surface === 'journal') {
+    const journal = $('window-journal');
+    (journal?.querySelector(`[data-exchange="${turn}"] summary`) || journal?.querySelector('[data-journal-search]'))?.focus({preventScroll: true});
+  } else if (outcome?.answerDeleted) {
+    const reroll = $('regenerate-scene');
+    (reroll && !reroll.disabled ? reroll : $('scene-reading-scroll'))?.focus({preventScroll: true});
+  } else {
+    $('scene-reading-scroll')?.focus({preventScroll: true});
+  }
 }
 
 function setGame(next) {
@@ -5247,6 +5309,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'edit-log') return startLogEdit(id, button.dataset.surface, Number(button.dataset.paragraphIndex));
+  if (action === 'delete-log') return removeLogEntry(button);
   if (action === 'delete-turn-answer') return removeTurnAnswer(button);
   if (action === 'request-turn-rewind') return requestTurnRewind(button);
   if (action === 'confirm-turn-rewind') return confirmTurnRewind(button);

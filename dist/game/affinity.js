@@ -130,10 +130,11 @@ function turnDialogue(state,action,lines) {
   return dialoguePartner(state,action,lines);
 }
 
-export function retainedDialogueAffinity(state,action,deleted) {
+export function retainedDialogueAffinity(state,action,deleted,{onlyIfDeleted=false}={}) {
   const lines=state.log.filter(line=>line.turn===action.turn);
   const talk=turnDialogue(state,action,lines);
   if (!talk || !validPartyName(talk.name)) return null;
+  if (onlyIfDeleted && !deleted.has(talk.reply)) return null;
   // Keep the award at its original position relative to other receipts and daily caps.
   const anchor=lines.slice(0,lines.indexOf(talk.reply)+1).findLast(line=>!deleted.has(line));
   return anchor ? {person:talk.name,points:talk.points,after:anchor.id} : null;

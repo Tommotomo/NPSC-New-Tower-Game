@@ -4667,6 +4667,22 @@ html[data-skin="field"] .log-edit-actions .tower-btn {
   padding: 4px 12px;
   font-size: 12px;
 }
+.log-edit-actions .log-edit-delete {
+  border-color: var(--ds-status-danger-border);
+  background: var(--ds-status-danger-soft);
+  color: var(--ds-status-danger);
+  gap: 4px;
+}
+.log-edit-actions .log-edit-delete:hover:not(:disabled) {
+  border-color: var(--ds-status-danger);
+  background: var(--ds-status-danger);
+  color: var(--ds-status-danger-ink);
+}
+.log-edit-actions .log-edit-delete .scene-icon,
+.log-edit-actions .log-edit-delete .scene-icon svg {
+  width: 13px;
+  height: 13px;
+}
 
 /* City Discovery Controls */
 .mago-stop {
