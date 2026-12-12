@@ -25,6 +25,7 @@ import {
   dsListRow,
   dsMetric,
   dsModal,
+  dsPagination,
   dsRadio,
   dsRadioGroup,
   dsSelect,
@@ -78,6 +79,8 @@ const state = {
   toolbarUsable: false,
   toolbarView: 'grid',
   toolbarSortDir: 'asc',
+  pageDemoTotal: 9,
+  pageDemoCurrent: 0,
 };
 
 let toastTimer = 0;
@@ -1262,22 +1265,47 @@ function renderOverlaysFormsSection() {
           </div>
         </div>
       </div>
+
+      <div class="ds-card">
+        <div class="ds-card__header" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <span class="ds-card__kicker">PAGINATION · .ds-pagination (최대 5숫자 · ⋯ 생략 · D-3 시맨틱 토큰)</span>
+          <div class="ds-segmented" role="group" aria-label="페이지 수 예시 전환" style="width:auto">
+            ${[
+              [3, '3쪽 (전체)'],
+              [9, '9쪽 (상점)'],
+              [99, '99쪽 (대규모)'],
+            ].map(([n, txt]) => `<button type="button" class="ds-segmented__item" data-act="demo-page-total" data-id="${n}" aria-pressed="${state.pageDemoTotal === n}">${txt}</button>`).join('')}
+          </div>
+        </div>
+        <div class="ds-card__body guide-stack" style="gap:10px">
+          ${dsPagination({
+            current: state.pageDemoCurrent,
+            total: state.pageDemoTotal,
+            label: '예시 상점 물품',
+            action: 'demo-page',
+          })}
+          <div class="guide-row" style="justify-content:space-between;font-size:12px;color:var(--ds-ink-muted);border-top:1px solid var(--ds-border-subtle);padding-top:8px">
+            <span>현재 선택: <strong style="color:var(--ds-ink-primary)">${state.pageDemoCurrent + 1} / ${state.pageDemoTotal}쪽</strong></span>
+            <span>규칙: <code class="guide-code-inline">‹ 이전</code> + 숫자 최대 <strong>5개</strong>(<code class="guide-code-inline">⋯</code> 생략) + <code class="guide-code-inline">다음 ›</code> · 높이 30px (모바일 28px)</span>
+          </div>
+        </div>
+      </div>
     </div>
   `;
 
   el.innerHTML = `
     <header class="guide-sec-head">
       <span class="guide-sec-kicker">07 · Overlays &amp; Forms</span>
-      <h2 id="sec-overlays">폼 컨트롤(체크박스·라디오·스위치·드롭다운) · 툴바 · 모달 · 카드</h2>
+      <h2 id="sec-overlays">폼 컨트롤 · 툴바 · 모달 · 카드 · 페이지네이션</h2>
       <p class="guide-sec-desc">
-        모든 폼 컨트롤(입력창·셀렉트·드롭다운·체크박스·라디오·스위치)은 시맨틱 토큰과 버튼 높이(<code class="guide-code-inline">30 / 36 / 44px</code>)에 1:1 정렬되며,
+        모든 폼 컨트롤(입력창·셀렉트·드롭다운·체크박스·라디오·스위치)과 페이지네이션(<code class="guide-code-inline">.ds-pagination</code>)은 시맨틱 토큰과 버튼 높이(<code class="guide-code-inline">30 / 36 / 44px</code>)에 1:1 정렬되며,
         양피지 표면(<code class="guide-code-inline">data-surface="parchment"</code>)에서도 자동으로 WCAG AA 대비를 유지합니다.
       </p>
     </header>
 
-    ${stageWrap('커스텀 폼 컨트롤 · 툴바 30px 정렬 · 오버레이 · 카드 라이브 데모', '체크박스·라디오·스위치·드롭다운·툴바·모달 모두 직접 조작 가능', body)}
+    ${stageWrap('커스텀 폼 컨트롤 · 툴바 30px 정렬 · 오버레이 · 카드 · 페이지네이션 라이브 데모', '체크박스·라디오·스위치·드롭다운·툴바·모달·페이지네이션 모두 직접 조작 가능', body)}
 
-    ${snippetBox('Custom Form Controls & Toolbar 호출 스니펫 (JS)', `import {dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsModal, dsButtonGroup} from './shared.js';
+    ${snippetBox('Custom Form Controls, Toolbar & Pagination 호출 스니펫 (JS)', `import {dsCheckbox, dsRadioGroup, dsSwitch, dsSelect, dsDropdown, dsPagination} from './shared.js';
 
 const controls = [
   dsCheckbox({id: 'opt-daily', label: '매일 반복 일정', checked: true, size: 'sm'}),
@@ -1289,6 +1317,8 @@ const controls = [
   dsDropdown({id: 'sort-dd', label: '정렬 기준', value: 'category', options: [
     {value: 'category', label: '분류순', icon: 'list-details', meta: '기본'},
   ]}),
+  // 최대 5숫자 + ⋯ 생략 + ‹ 이전 / 다음 › 표준 페이지네이션
+  dsPagination({current: 4, total: 99, label: '상점 물품', action: 'item-page', dataPrefix: 'item-page', key: 'field-shop'}),
 ].join('');`)}
   `;
 
@@ -1407,6 +1437,13 @@ function renderDoDontSection() {
       doNote: '상단바·수첩·상점·주방·길드·목장 전 화면에서 코인 이미지나 단위별 색상 구분 없이 중립 보조색 단위(금/은/동) + 페이퍼로지 tabular-nums 숫자로 통일합니다.',
       dontHTML: `<div class="guide-row" style="gap:14px;font-size:12px;color:var(--ds-ink-secondary)"><span>🟡0 ⚪18 🟠50</span><span>4닢</span><span>동화 1850닢</span><span>은화 2닢 · 동화 50닢</span></div>`,
       dontNote: '한 화면은 코인 그림, 다른 화면은 단위별 색상이나 "4닢"/"은화 2닢"으로 섞어 쓰면 시각적 노이즈가 커지고 일관성이 깨집니다.',
+    },
+    {
+      title: '9. 페이지네이션: ‹ 이전 + 최대 5숫자(⋯ 생략) + 다음 › & D-3 시맨틱 토큰',
+      doHTML: dsPagination({current: 4, total: 99, label: '페이지네이션 올바른 예시', action: ''}),
+      doNote: '숫자 버튼은 최대 5개(1 ⋯ 4 [5] 6 ⋯ 99)로 제한하고 현재 쪽만 --ds-accent-solid 직각 채움으로 강조하며, 이전/다음은 테두리 없는 플랫 버튼으로 통일합니다.',
+      dontHTML: `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--ds-ink-secondary)"><span>‹ 이전</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>다음 ›</span></div>`,
+      dontNote: '6~10개 이상 숫자를 한 줄에 길게 나열해 좁은 화면에서 줄바꿈을 유발하거나, 숫자 없이 "이전 · 41–60 / 60 · 다음"만 두어 원하는 쪽으로 바로 이동하지 못하게 만들면 안 됩니다.',
     },
   ];
 
@@ -1562,6 +1599,19 @@ document.addEventListener('click', async event => {
     renderOverlaysFormsSection();
   } else if (act === 'demo-tb-view') {
     state.toolbarView = id;
+    renderOverlaysFormsSection();
+  } else if (act === 'demo-page-total') {
+    state.pageDemoTotal = Number(id) || 9;
+    state.pageDemoCurrent = Math.min(state.pageDemoCurrent, state.pageDemoTotal - 1);
+    renderOverlaysFormsSection();
+  } else if (act === 'demo-page') {
+    const idx = btn.dataset.pageIndex != null ? Number(btn.dataset.pageIndex) : null;
+    const step = btn.dataset.pageStep != null ? Number(btn.dataset.pageStep) : null;
+    if (idx !== null && Number.isInteger(idx)) {
+      state.pageDemoCurrent = Math.max(0, Math.min(state.pageDemoTotal - 1, idx));
+    } else if (step === -1 || step === 1) {
+      state.pageDemoCurrent = Math.max(0, Math.min(state.pageDemoTotal - 1, state.pageDemoCurrent + step));
+    }
     renderOverlaysFormsSection();
   }
 });

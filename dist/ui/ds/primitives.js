@@ -776,3 +776,239 @@ export function dsDropdownKeydown(event) {
     }
   }
 }
+
+const STEPPER_SIZES = new Set(['sm', 'md', 'lg']);
+
+function clampStepperInt(value, min, max) {
+  const safeMin = Number.isFinite(Number(min)) ? Math.floor(Number(min)) : 1;
+  const safeMax = Number.isFinite(Number(max)) ? Math.max(safeMin, Math.floor(Number(max))) : safeMin;
+  const parsed = Number.parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(parsed)) return safeMin;
+  return Math.max(safeMin, Math.min(safeMax, parsed));
+}
+
+export function dsStepper({
+  id = '',
+  name = '',
+  value = 1,
+  min = 1,
+  max = 99,
+  step = 1,
+  size = 'md',
+  disabled = false,
+  label = '수량',
+  inputLabel = '수량 직접 입력',
+  decLabel = '수량 줄이기',
+  incLabel = '수량 늘리기',
+  inputAttrs = '',
+  className = '',
+  attrs = '',
+} = {}) {
+  const safeSize = STEPPER_SIZES.has(size) ? size : 'md';
+  const safeMin = Number.isFinite(Number(min)) ? Math.floor(Number(min)) : 1;
+  const safeMax = Number.isFinite(Number(max)) ? Math.max(safeMin, Math.floor(Number(max))) : safeMin;
+  const safeStep = Number.isFinite(Number(step)) && Number(step) > 0 ? Math.floor(Number(step)) : 1;
+  const safeVal = clampStepperInt(value, safeMin, safeMax);
+  const iconSize = safeSize === 'lg' ? 'md' : 'xs';
+  const cls = joinClasses(
+    'ds-stepper',
+    safeSize !== 'md' ? `ds-stepper--${safeSize}` : '',
+    disabled ? 'is-disabled' : '',
+    className,
+  );
+  const decDisabled = disabled || safeVal <= safeMin;
+  const incDisabled = disabled || safeVal >= safeMax;
+  const inputAttrList = [
+    'type="text"',
+    'inputmode="numeric"',
+    'pattern="[0-9]*"',
+    'autocomplete="off"',
+    'role="spinbutton"',
+    'class="ds-stepper__input ds-num"',
+    id ? `id="${h(id)}"` : '',
+    name ? `name="${h(name)}"` : '',
+    `value="${h(safeVal)}"`,
+    `aria-label="${h(inputLabel)}"`,
+    `aria-valuemin="${h(safeMin)}"`,
+    `aria-valuemax="${h(safeMax)}"`,
+    `aria-valuenow="${h(safeVal)}"`,
+    disabled ? 'disabled' : '',
+    inputAttrs,
+  ].filter(Boolean).join(' ');
+
+  return `<div class="${h(cls)}" data-ds-stepper data-min="${h(safeMin)}" data-max="${h(safeMax)}" data-step="${h(safeStep)}" role="group" aria-label="${h(label)}"${attrs ? ' ' + attrs : ''}>` +
+    `<button type="button" class="ds-stepper__btn ds-stepper__dec" data-ds-stepper-step="-1" aria-label="${h(decLabel)}"${decDisabled ? ' disabled' : ''}>${dsIcon('minus', {size: iconSize})}</button>` +
+    `<input ${inputAttrList}>` +
+    `<button type="button" class="ds-stepper__btn ds-stepper__inc" data-ds-stepper-step="1" aria-label="${h(incLabel)}"${incDisabled ? ' disabled' : ''}>${dsIcon('plus', {size: iconSize})}</button>` +
+    `</div>`;
+}
+
+export function dsQtyAction({
+  stepper = {},
+  button = {},
+  size = 'md',
+  className = '',
+  attrs = '',
+} = {}) {
+  const safeSize = STEPPER_SIZES.has(size) ? size : 'md';
+  const cls = joinClasses('ds-qty-action', safeSize !== 'md' ? `ds-qty-action--${safeSize}` : '', className);
+  const stepperHTML = typeof stepper === 'string' ? stepper : dsStepper({...stepper, size: safeSize});
+  const buttonHTML = typeof button === 'string' ? button : dsButton({variant: 'primary', ...button, size: safeSize});
+  return `<div class="${h(cls)}" data-ds-qty-action${attrs ? ' ' + attrs : ''}>${stepperHTML}${buttonHTML}</div>`;
+}
+
+export function dsSyncStepper(stepper, rawValue, {commit = true, emit = false, source = 'api'} = {}) {
+  if (!stepper) return 1;
+  const input = stepper.querySelector('.ds-stepper__input');
+  const dec = stepper.querySelector('.ds-stepper__dec');
+  const inc = stepper.querySelector('.ds-stepper__inc');
+  const min = Number.isFinite(Number(stepper.dataset.min)) ? Math.floor(Number(stepper.dataset.min)) : 1;
+  const max = Number.isFinite(Number(stepper.dataset.max)) ? Math.max(min, Math.floor(Number(stepper.dataset.max))) : min;
+  const disabled = stepper.classList.contains('is-disabled') || Boolean(input?.disabled);
+  const cleaned = String(rawValue ?? '').replace(/\D+/gu, '');
+  const emptyWhileEditing = !commit && cleaned === '';
+  let next = emptyWhileEditing ? min : clampStepperInt(cleaned, min, max);
+
+  if (input) {
+    if (emptyWhileEditing) {
+      input.value = '';
+    } else if (commit || cleaned !== String(rawValue ?? '') || Number.parseInt(cleaned, 10) > max) {
+      input.value = String(next);
+    }
+    input.setAttribute('aria-valuenow', String(next));
+  }
+  if (dec) dec.disabled = disabled || next <= min;
+  if (inc) inc.disabled = disabled || next >= max;
+
+  if (emit && typeof CustomEvent === 'function') {
+    stepper.dispatchEvent(new CustomEvent('ds:stepper-change', {
+      bubbles: true,
+      detail: {value: next, min, max, committed: commit, source},
+    }));
+  }
+  return next;
+}
+
+const boundStepperRoots = new WeakSet();
+export function dsBindSteppers(root = globalThis.document) {
+  if (!root || boundStepperRoots.has(root)) return;
+  boundStepperRoots.add(root);
+
+  root.addEventListener('click', event => {
+    const stepBtn = event.target?.closest?.('[data-ds-stepper-step]');
+    if (!stepBtn || stepBtn.disabled) return;
+    const stepper = stepBtn.closest('[data-ds-stepper]');
+    const input = stepper?.querySelector('.ds-stepper__input');
+    if (!stepper || !input || input.disabled) return;
+    const dir = Number(stepBtn.dataset.dsStepperStep) < 0 ? -1 : 1;
+    const step = Number.isFinite(Number(stepper.dataset.step)) && Number(stepper.dataset.step) > 0
+      ? Math.floor(Number(stepper.dataset.step))
+      : 1;
+    const current = clampStepperInt(input.value, stepper.dataset.min, stepper.dataset.max);
+    dsSyncStepper(stepper, current + dir * step, {commit: true, emit: true, source: 'step'});
+  });
+
+  root.addEventListener('focusin', event => {
+    const input = event.target?.closest?.('.ds-stepper__input');
+    if (!input || input.disabled) return;
+    try { input.select(); } catch {}
+  });
+
+  root.addEventListener('input', event => {
+    const input = event.target?.closest?.('.ds-stepper__input');
+    if (!input || input.disabled) return;
+    const stepper = input.closest('[data-ds-stepper]');
+    if (!stepper) return;
+    dsSyncStepper(stepper, input.value, {commit: false, emit: true, source: 'input'});
+  });
+
+  root.addEventListener('change', event => {
+    const input = event.target?.closest?.('.ds-stepper__input');
+    if (!input || input.disabled) return;
+    const stepper = input.closest('[data-ds-stepper]');
+    if (!stepper) return;
+    dsSyncStepper(stepper, input.value, {commit: true, emit: true, source: 'commit'});
+  });
+
+  root.addEventListener('focusout', event => {
+    const input = event.target?.closest?.('.ds-stepper__input');
+    if (!input || input.disabled) return;
+    const stepper = input.closest('[data-ds-stepper]');
+    if (!stepper) return;
+    dsSyncStepper(stepper, input.value, {commit: true, emit: true, source: 'blur'});
+  });
+
+  root.addEventListener('keydown', event => {
+    const input = event.target?.closest?.('.ds-stepper__input');
+    if (!input || input.disabled) return;
+    const stepper = input.closest('[data-ds-stepper]');
+    if (!stepper) return;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const step = Number.isFinite(Number(stepper.dataset.step)) && Number(stepper.dataset.step) > 0
+        ? Math.floor(Number(stepper.dataset.step))
+        : 1;
+      const current = clampStepperInt(input.value, stepper.dataset.min, stepper.dataset.max);
+      dsSyncStepper(stepper, current + (event.key === 'ArrowUp' ? step : -step), {commit: true, emit: true, source: 'key'});
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      dsSyncStepper(stepper, input.value, {commit: true, emit: true, source: 'commit'});
+    }
+  });
+}
+
+// =============================================================================
+// 11. Pagination (.ds-pagination) — ‹ 이전  [최대 5숫자 · ⋯]  다음 ›
+// =============================================================================
+export const DS_PAGINATION_MAX_NUMBERS = 5;
+
+export function dsPaginationSlots(currentZeroBased, totalPages, maxNumbers = DS_PAGINATION_MAX_NUMBERS) {
+  const total = Math.max(0, Math.floor(totalPages));
+  if (total <= 1) return total === 1 ? [1] : [];
+  const cap = Math.max(5, Math.floor(maxNumbers));
+  if (total <= cap) return Array.from({length: total}, (_, i) => i + 1);
+  const cur = Math.max(1, Math.min(total, Math.floor(currentZeroBased) + 1));
+  const edgeSpan = cap - 1;
+  if (cur <= edgeSpan - 1) {
+    return [...Array.from({length: edgeSpan}, (_, i) => i + 1), 'ellipsis', total];
+  }
+  if (cur >= total - (edgeSpan - 2)) {
+    const start = total - edgeSpan + 1;
+    return [1, 'ellipsis', ...Array.from({length: edgeSpan}, (_, i) => start + i)];
+  }
+  const midCount = cap - 2;
+  const half = Math.floor(midCount / 2);
+  const start = cur - half;
+  return [1, 'ellipsis', ...Array.from({length: midCount}, (_, i) => start + i), 'ellipsis', total];
+}
+
+export function dsPagination({
+  current = 0,
+  total = 1,
+  maxNumbers = DS_PAGINATION_MAX_NUMBERS,
+  label = '목록',
+  action = 'page',
+  dataPrefix = 'page',
+  key = '',
+  liveSummary = '',
+  className = '',
+  attrs = '',
+} = {}) {
+  const totalPages = Math.max(0, Math.floor(total));
+  if (totalPages <= 1) return '';
+  const page = Math.max(0, Math.min(totalPages - 1, Math.floor(current)));
+  const last = totalPages - 1;
+  const keyAttr = key ? ` data-${dataPrefix}="${h(key)}"` : '';
+  const navKeyAttr = key ? ` data-${dataPrefix}-controls="${h(key)}"` : '';
+  const actAttr = action ? ` data-act="${h(action)}"` : '';
+  const prevBtn = `<button type="button" class="ds-page-nav ds-page-nav--prev"${actAttr}${keyAttr} data-${dataPrefix}-step="-1" aria-label="${h(label)} 이전 페이지"${page === 0 ? ' disabled' : ''}>${dsIcon('chevron-left', {size: 'xs'})}<span>이전</span></button>`;
+  const nextBtn = `<button type="button" class="ds-page-nav ds-page-nav--next"${actAttr}${keyAttr} data-${dataPrefix}-step="1" aria-label="${h(label)} 다음 페이지"${page === last ? ' disabled' : ''}><span>다음</span>${dsIcon('chevron-right', {size: 'xs'})}</button>`;
+  const slotsHTML = dsPaginationSlots(page, totalPages, maxNumbers).map(slot => {
+    if (slot === 'ellipsis') return '<span class="ds-page-ellipsis" aria-hidden="true">⋯</span>';
+    const isCurrent = slot - 1 === page;
+    return `<button type="button" class="ds-page-num${isCurrent ? ' is-current' : ''}"${actAttr}${keyAttr} data-${dataPrefix}-index="${slot - 1}" aria-label="${h(label)} ${slot}페이지"${isCurrent ? ' aria-current="page"' : ''}>${slot}</button>`;
+  }).join('');
+  const summary = liveSummary || `${page + 1} / ${totalPages}쪽`;
+  const cls = ['ds-pagination', className].filter(Boolean).join(' ');
+  return `<nav class="${h(cls)}"${navKeyAttr} aria-label="${h(label)} 페이지"${attrs ? ' ' + attrs : ''}>${prevBtn}<div class="ds-page-list">${slotsHTML}</div>${nextBtn}<span class="sr-only" aria-live="polite">${h(summary)}</span></nav>`;
+}

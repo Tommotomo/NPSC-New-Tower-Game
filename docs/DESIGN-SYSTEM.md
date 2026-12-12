@@ -390,6 +390,28 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **`.ds-empty`**: 중앙 정렬, 상단 `dsIcon(..., {size:'xl'})` (`--ds-ink-muted`) + 1줄 제목(`14px`, `--ds-ink-secondary`) + 1~2줄 안내(`12px`, `--ds-ink-muted`) + 선택적 단일 CTA(`.ds-btn--secondary.ds-btn--sm`).
 - **`.ds-skeleton`**: 기존 `dist/ui/skeleton.css`의 쉬머 애니메이션 + `prefers-reduced-motion: reduce` 대응을 `.ds-skeleton` 유틸리티(`--line`, `--rect`, `--circle`)로 확장.
 
+#### 6. Pagination (`.ds-pagination`) — 최대 5숫자 · 생략(`⋯`) 규격
+상점·가방 등 다중 페이지 목록 하단에서 **`dsPagination()`** / `itemPage()`로 렌더링하는 공식 페이지네이션 규격이다.
+- **Anatomy (4-슬롯 고정)**:
+  1. `.ds-page-nav--prev`: `dsIcon('chevron-left', {size:'xs'})` + `이전` 텍스트 (첫 쪽에서 `disabled`)
+  2. `.ds-page-list`: **최대 5개**의 `.ds-page-num` 숫자 버튼 + 생략 시 `.ds-page-ellipsis` (`⋯`, `aria-hidden="true"`)
+  3. `.ds-page-nav--next`: `다음` 텍스트 + `dsIcon('chevron-right', {size:'xs'})` (마지막 쪽에서 `disabled`)
+  4. `.sr-only[aria-live="polite"]`: 스크린리더용 현재 범위/쪽 안내 (`41–60 / 60 (2 / 2쪽)`)
+- **5-숫자 윈도우 규칙 (`DS_PAGINATION_MAX_NUMBERS = 5`)**:
+  - `total ≤ 1`: 페이지네이션 미표시
+  - `2 ≤ total ≤ 5`: 전체 숫자 표시, 생략 없음 (`1 2 3 4 5`)
+  - `total > 5` 앞쪽 (`cur ≤ 3`): `1 2 3 4 ⋯ N` *(숫자 5개)*
+  - `total > 5` 중간 (`4 ≤ cur ≤ N-3`): `1 ⋯ cur-1 cur cur+1 ⋯ N` *(숫자 5개)*
+  - `total > 5` 뒤쪽 (`cur ≥ N-2`): `1 ⋯ N-3 N-2 N-1 N` *(숫자 5개)*
+- **스타일 & 상태 규격 (D-3 시맨틱 토큰)**:
+  - 높이 `30px` (`--ds-btn-h-sm`), 정사각 숫자 버튼(`min-width: 30px`), 직각 모서리(`--ds-control-radius`), `Paperlogy` + `tabular-nums`.
+  - **활성 쪽 (`.is-current`, `aria-current="page"`)**: `--ds-accent-solid` 채움 + `--ds-ink-on-accent` 볼드(7종/커스텀 포인트 컬러 자동 추종).
+  - **비활성 숫자 · 이전/다음**: 테두리 없는 투명 플랫 버튼(`--ds-ink-secondary`), 호버 시 `--ds-accent-soft` + `--ds-border-default`, `disabled` 시 `opacity: 0.42`.
+  - **모바일 (`≤480px`)**: `28px` 정사각 · `2px` 간격으로 축소해 `1 ⋯ 49 50 51 ⋯ 99` 최장 패턴도 한 줄 유지.
+- **Do / Don't**:
+  - **Do**: `‹ 이전  [1] 2 3 4 ⋯ 99  다음 ›`처럼 최대 5숫자 + `⋯` + 직접 쪽 이동 제공, D-3 다크/양피지 시맨틱 토큰 사용.
+  - **Don't**: 6~10개 숫자를 길게 나열하거나 `이전 [41–60 / 60] 다음` 텍스트만 두어 중간 쪽 직접 점프를 막는 행위 금지. 외부 흰 배경·둥근 캡슐 스타일 복제 금지.
+
 ---
 
 ## 5. 자동 규칙 감사 & 마이그레이션 거버넌스

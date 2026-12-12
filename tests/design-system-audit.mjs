@@ -132,7 +132,7 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   const expectedExports = [
     'dsBadge', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
     'dsCurrency', 'dsDropdown', 'dsDropdownKeydown', 'dsEmpty', 'dsEntity', 'dsField', 'dsIcon',
-    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsRadio', 'dsRadioGroup', 'dsSelect',
+    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsPagination', 'dsPaginationSlots', 'dsRadio', 'dsRadioGroup', 'dsSelect',
     'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsSwitch', 'dsTabs', 'dsTabsKeydown',
     'dsThumb', 'dsToggleDropdown',
   ];
@@ -175,6 +175,12 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   assert.match(dd, /data-ds-dropdown/u);
   assert.match(dd, /role="listbox"/u);
   assert.match(dd, /role="option"[^>]*aria-selected="true"/u);
+
+  const pager = shared.dsPagination({current: 4, total: 99, label: '상점 물품', action: 'item-page', dataPrefix: 'item-page', key: 'field-shop'});
+  assert.match(pager, /class="ds-pagination"/u);
+  assert.equal((pager.match(/class="ds-page-num\b/gu) || []).length, 5, 'dsPagination renders at most 5 page numbers');
+  assert.match(pager, /aria-current="page">5<\/button>/u);
+  assert.equal((pager.match(/class="ds-page-ellipsis"/gu) || []).length, 2);
 
   // Button group forces uniform size across adjacent buttons
   const group = shared.dsButtonGroup({
