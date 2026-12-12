@@ -1,5 +1,7 @@
-import {actionButton, dsIcon, escapeHTML as h} from './shared.js';
+import {actionButton, dsButtonGroup, dsIcon, dsStepper, escapeHTML as h} from './shared.js';
 import {weaponTypeLabel} from '../game/equipment.js';
+import {canEditDynamicItemStats, MAX_CUSTOM_ITEM_STAT} from '../game/gear-stats.js';
+import {STAT_FIELDS} from '../game/stat-fields.js';
 
 const SLOT_CODES = {weapon:'WPN', armor:'ARM', accessory:'ACC', stone1:'GEM', stone2:'GEM'};
 
@@ -57,7 +59,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
         const qtyTag = candidate.quantity > 1 ? ` <small class="equip-spare-tag dossier-mono">여분 ${spare}/${candidate.quantity}</small>` : '';
         const candStats = [
           slot.kind === 'weapon' && weaponTypeLabel(candidate),
-          candidate.baseStatsSummary && `기본 ${candidate.baseStatsSummary}`,
+          candidate.baseStatsSummary && `${candidate.dynamic ? '추가' : '기본'} ${candidate.baseStatsSummary}`,
           candidate.enhancement?.summary && `강화 ${candidate.enhancement.summary}`,
         ].filter(Boolean).join(' · ');
         return `
@@ -74,7 +76,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
         const who = holdersSummary(candidate);
         const candStats = [
           slot.kind === 'weapon' && weaponTypeLabel(candidate),
-          candidate.baseStatsSummary && `기본 ${candidate.baseStatsSummary}`,
+          candidate.baseStatsSummary && `${candidate.dynamic ? '추가' : '기본'} ${candidate.baseStatsSummary}`,
           candidate.enhancement?.summary && `강화 ${candidate.enhancement.summary}`,
         ].filter(Boolean).join(' · ');
         return `
@@ -90,7 +92,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
     ].join('');
     const itemStats = [
       slot.kind === 'weapon' && weaponTypeLabel(item),
-      item?.baseStatsSummary && `기본 ${item.baseStatsSummary}`,
+      item?.baseStatsSummary && `${item.dynamic ? '추가' : '기본'} ${item.baseStatsSummary}`,
       item?.enhancement?.summary && `강화 ${item.enhancement.summary}`,
     ].filter(Boolean).join(' · ');
     const drawerSummary = item
@@ -123,6 +125,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
           <ul class="equip-cand-list">${candRows}</ul>
         </div>
       </details>` : ''}
+      ${item ? bagCustomStatsControl(item, {revision, busy}, {detailPrefix: `${detailPrefix}-stats-${slot.id}`}) : ''}
     </section>`;
   }).join('');
   const lockBanner = !canEquip && lockReason
@@ -196,6 +199,62 @@ export function bagEquipmentControl(item, field) {
   return `<div class="bag-equipment-group">${stockLine}${playerRow}${allyHtml}</div>`;
 }
 
+export function bagCustomStatsControl(item, field = {}, {detailPrefix = 'custom-stats'} = {}) {
+  if (!canEditDynamicItemStats(item)) return '';
+  const revision = field?.revision ?? 0;
+  const busy = Boolean(field?.busy);
+  const stats = item.customStats || item.baseStats || {};
+  const hasStats = Boolean(item.baseStatsSummary);
+  const fieldsHTML = STAT_FIELDS.map(({key, label}) => {
+    const raw = stats[key];
+    const value = Number.isInteger(raw) && raw > 0 ? Math.min(MAX_CUSTOM_ITEM_STAT, raw) : 0;
+    const inputId = `${detailPrefix}-${item.id}-${key}`;
+    return `<div class="bag-custom-stats__field">
+      <label class="bag-custom-stats__label" for="${h(inputId)}"><span>${h(label)}</span><small class="dossier-mono">${h(key)}</small></label>
+      ${dsStepper({
+        id: inputId,
+        value,
+        min: 0,
+        max: MAX_CUSTOM_ITEM_STAT,
+        size: 'sm',
+        disabled: busy,
+        label: `${item.name} ${label} 추가 능력치`,
+        inputLabel: `${item.name} ${label}(${key}) 수치 입력`,
+        inputAttrs: `data-custom-stat="${h(key)}"`,
+        className: 'bag-custom-stats__stepper',
+      })}
+    </div>`;
+  }).join('');
+  const saveAttrs = `data-command="set-item-stats" data-revision="${h(revision)}" data-custom-stats-form="save"`;
+  const resetAttrs = `data-command="set-item-stats" data-revision="${h(revision)}" data-custom-stats-mode="reset"`;
+  const buttons = hasStats
+    ? [
+        {label: '초기화', variant: 'secondary', action: 'field-action', id: item.id, disabled: busy, attrs: resetAttrs, ariaLabel: `${item.name} 추가 능력치 초기화`},
+        {label: '능력치 저장', variant: 'primary', action: 'field-action', id: item.id, disabled: busy, attrs: saveAttrs, ariaLabel: `${item.name} 추가 능력치 저장`},
+      ]
+    : [
+        {label: '능력치 저장', variant: 'primary', action: 'field-action', id: item.id, disabled: busy, attrs: saveAttrs, ariaLabel: `${item.name} 추가 능력치 저장`},
+      ];
+  const actionsHTML = dsButtonGroup({
+    layout: 'equal',
+    size: 'sm',
+    className: 'bag-custom-stats__actions',
+    label: `${item.name} 추가 능력치 저장`,
+    buttons,
+  });
+  return `<details class="bag-custom-stats" data-custom-stats-host data-notebook-detail="${h(detailPrefix)}-${h(item.id)}">
+    <summary class="bag-custom-stats__summary">
+      <span class="bag-custom-stats__title">${dsIcon('edit', {size: 'xs'})}<span>추가 능력치 설정</span></span>
+      <span class="bag-custom-stats__state dossier-mono">${hasStats ? h(item.baseStatsSummary) : '직접 입력'}</span>
+    </summary>
+    <div class="bag-custom-stats__body">
+      <p class="bag-custom-stats__note">장면에서 얻은 장비 전용 · 착용 시 캐릭터 능력치에 바로 반영돼요 (0~${MAX_CUSTOM_ITEM_STAT}).</p>
+      <div class="bag-custom-stats__grid">${fieldsHTML}</div>
+      ${actionsHTML}
+    </div>
+  </details>`;
+}
+
 export function itemChoiceControls(item, revision) {
   if (!Array.isArray(item.choices)) return '';
   if (!item.choices.length) return item.blocked ? `<p class="equipment-description">${h(item.blocked)}</p>` : '';
@@ -207,7 +266,7 @@ export function itemChoiceControls(item, revision) {
 }
 
 export function focusAfterEquipmentAction(host, previous) {
-  if (!host || !['equip','unequip','rain-zone'].includes(previous.dataset.command)) return false;
+  if (!host || !['equip','unequip','rain-zone','set-item-stats'].includes(previous.dataset.command)) return false;
   const slot = previous.closest('[data-equipment-slot]')?.dataset.equipmentSlot;
   const person = previous.dataset.person || previous.closest('[data-companion-equipment]')?.dataset.companionEquipment || '';
   const item = previous.closest('[data-item-id]')?.dataset.itemId;
@@ -217,7 +276,8 @@ export function focusAfterEquipmentAction(host, previous) {
     next = (scope || host).querySelector(`[data-equipment-slot="${CSS.escape(slot)}"] [data-equipment-heading]`);
   } else if (item) {
     const dock = host.querySelector(`[data-item-id="${CSS.escape(item)}"]`);
-    next = (person && dock?.querySelector(`.bag-equipment button[data-person="${CSS.escape(person)}"]`))
+    next = (previous.dataset.command === 'set-item-stats' && dock?.querySelector('.bag-custom-stats__summary'))
+      || (person && dock?.querySelector(`.bag-equipment button[data-person="${CSS.escape(person)}"]`))
       || dock?.querySelector('.bag-equipment button, .rain-options summary')
       || dock?.querySelector('[data-act$="item-close"]')
       || host.querySelector('[data-act$="category"][aria-pressed="true"], [data-act="bag-item"], [data-act="field-tab"][aria-selected="true"]');

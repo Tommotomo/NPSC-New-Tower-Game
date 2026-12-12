@@ -299,6 +299,7 @@
     .cb-sheet,
     .cb-patron-body:not([data-surface="dark"]),
     .kit-bag-dock,
+    .sb-bag-dock,
     .kit-shop-inspector:not(.is-empty),
     .kit-bag-inspector:not(.is-empty),
     .kit-item-inspector:not(.is-empty),

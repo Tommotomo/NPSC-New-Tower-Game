@@ -33,6 +33,11 @@ import {
   validMinedFloors,
 } from './equipment-enhance.js';
 import {
+  parseCustomItemStats,
+  sameCustomItemStats,
+  validCustomItemStats,
+} from './gear-stats.js';
+import {
   claimGuildDailySupply,
   craftedSupplyItems,
   craftRecipesView,
@@ -371,6 +376,7 @@ function validDynamicItem(item) {
   if (!isValidStoredCategory(item.category)) return false;
   if (!isValidSubcategory(item.subcategory)) return false;
   if (!whole(item.quantity) || item.quantity < 1 || item.quantity > 999) return false;
+  if (!validCustomItemStats(item.customStats)) return false;
   return true;
 }
 
@@ -887,9 +893,13 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
   }
   for (const savedItem of mode==='buy' ? [] : dynamicItemList(s)) {
     const item=playableDynamicItem(savedItem);
+    const customStats = item.customStats ? {...item.customStats} : null;
     if (!full) {
       const {id,name,category,subcategory,quantity,description}=item;
-      bag.push(decorateViewItem({id,name,category,subcategory,quantity,description,dynamic:true}));continue;
+      bag.push(decorateViewItem({
+        id,name,category,subcategory,quantity,description,dynamic:true,
+        ...(customStats ? {baseStats: customStats, customStats} : {}),
+      }));continue;
     }
     const meta=itemCategoryMeta(item);
     const effect=itemRecovery(item,meta.consumable);
@@ -897,6 +907,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const decorated = decorateViewItem({
       id: item.id, name: item.name, category: item.category, subcategory: item.subcategory, quantity: item.quantity,
       description: item.description,
+      ...(customStats ? {baseStats: customStats, customStats} : {}),
       sourcePlaceName:placeById[item.sourcePlace]?.name, sourceTurn:item.sourceTurn ??
         records.itemSources.get(item.sourcePlace+'\0'+item.id),
       action: item.usable === false ? null : 'use', blocked: pending || recovery?.blocked || '', dynamic: true,
@@ -1231,7 +1242,7 @@ function dispatchDungeonCrow(s,cargo) {
     sale:{merchant:'던전 입구',price:total,cargo:delivery.map(({id,quantity,price})=>({id,quantity,price}))}};
 }
 
-export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice,form,text}={}) {
+export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice,form,text,stats}={}) {
   // 종루 소식판은 전투 중에도 읽고 고를 수 있다. 턴과 게임 시간을 쓰지 않는다.
   if (WORLD_EVENT_ACTIONS.includes(type)) {
     const result=performWorldEventAction(s,{type,id,role,expectedRevision});
@@ -1406,6 +1417,28 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     clampCompanionHealth(s);
     message = text;
     extra = details;
+  } else if (type === 'set-item-stats') {
+    if (typeof id !== 'string' || !id.startsWith(DYNAMIC_ITEM_PREFIX)) {
+      throw Error('장면에서 얻은 아이템만 추가 능력치를 설정할 수 있어.');
+    }
+    const entry = dynamicItemList(s).find(item => item.id === id && item.quantity > 0);
+    if (!entry) throw Error('가방에 있는 장면 아이템만 추가 능력치를 설정할 수 있어.');
+    const targetSlot = wearSlot({...entry, ...itemCategoryMeta(entry)});
+    if (!targetSlot || targetSlot === 'stone') {
+      throw Error('착용할 수 있는 장면 장비(무기·방어구·장신구)만 추가 능력치를 설정할 수 있어.');
+    }
+    const nextStats = parseCustomItemStats(stats);
+    if (sameCustomItemStats(entry.customStats, nextStats)) {
+      throw Error('변경된 추가 능력치가 없어.');
+    }
+    if (nextStats) entry.customStats = nextStats;
+    else delete entry.customStats;
+    clampCompanionHealth(s);
+    const summary = nextStats ? formatGearStats(nextStats) : '';
+    message = nextStats
+      ? `장면 장비 능력치 설정 · ${entry.name} · ${summary}.`
+      : `장면 장비 능력치 초기화 · ${entry.name}.`;
+    extra = {customItemStats: {itemId: entry.id, itemName: entry.name, stats: nextStats || {}}};
   } else if (type === 'gift') {
     const view = fieldView(s);
     const item = view.bag.find(row => row.id === id);

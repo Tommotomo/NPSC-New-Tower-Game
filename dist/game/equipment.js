@@ -18,17 +18,6 @@ export const isStoneSlot = slot => slotKind(slot) === 'stone';
 export const slotLabel = slot => slotLabels.get(slot) || slot;
 export const isFixedNpcName = name => typeof name === 'string' && FIXED_NPC_NAMES.has(name);
 
-export function wearSlot(item) {
-  if (item?.category !== '장비') return null;
-  if (item.kind && /재료|보강재|부재|부속|제작|보수|등껍질 가공/.test(item.usage || '')) return null;
-  if (item.subcategory === '무기') return 'weapon';
-  if (item.subcategory === '방어구') return 'armor';
-  if (['장신구·부적','아티팩트'].includes(item.subcategory)) return 'accessory';
-  // 마력석 칸에는 도감에 있는 마력석만 끼운다. 장면에서 생긴 이름만 같은 돌은 능력치가 없다.
-  if (item.subcategory === MANA_STONE_SUBCATEGORY) return isManaStoneId(item.id) ? 'stone' : null;
-  return null;
-}
-
 // 무기 아이템의 세부 카테고리(예: 수정구, 한손검, 장검, 지팡이)를 돌려준다.
 // 도감에 명시된 weaponType을 우선 쓰고, 장면에서 얻은 동적 무기는 이름·설명에서 판별한다.
 const WEAPON_TYPE_HINTS = Object.freeze([
@@ -77,6 +66,21 @@ const WEAPON_TYPE_HINTS = Object.freeze([
   ['봉', /장봉|철봉|목봉|봉$/u, false],
   ['검', /검$|도$/u, false],
 ]);
+
+export function wearSlot(item) {
+  if (item?.category !== '장비') return null;
+  if (item.kind && /재료|보강재|부재|부속|제작|보수|등껍질 가공/.test(item.usage || '')) return null;
+  if (item.subcategory === '무기') return 'weapon';
+  if (item.subcategory === '방어구') return 'armor';
+  if (['장신구·부적','아티팩트'].includes(item.subcategory)) return 'accessory';
+  // 마력석 칸에는 도감에 있는 마력석만 끼운다. 장면에서 생긴 이름만 같은 돌은 능력치가 없다.
+  if (item.subcategory === MANA_STONE_SUBCATEGORY) return isManaStoneId(item.id) ? 'stone' : null;
+  // 장면에서 얻은 장비에 세부 무기명(예: 소환서, 수정구)이 subcategory로 직접 들어온 경우도 무기로 착용한다.
+  if (typeof item.subcategory === 'string' && WEAPON_TYPE_HINTS.some(([, pattern]) => pattern.test(item.subcategory.trim()))) {
+    return 'weapon';
+  }
+  return null;
+}
 
 export function weaponTypeLabel(item) {
   if (!item) return '';

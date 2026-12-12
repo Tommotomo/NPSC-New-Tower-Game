@@ -2047,10 +2047,10 @@ html[data-skin="field"][data-visual-theme="d3"] .sb-tabs .tab-sigil .sigil { wid
     scrollbar-color:#B5A78E transparent;
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(h3,h4,strong,b,span,small,dt,dd,p,li,summary,label,em) { color:inherit; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(section,article,div,details,li,dl,button):not(.d3-keep) { background-color:transparent; box-shadow:none; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(section,article,div,details,li,dl,button) { border-color:#CBBFA6; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(button,.tower-btn):not(:disabled) { color:#241C17; border-color:#8E7F68; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(button,.tower-btn):not(:disabled):hover { color:var(--d3-em-ink); border-color:var(--d3-em-pp); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(section,article,div,details,li,dl,button):not(.d3-keep):not(.ds-btn):not(.ds-stepper):not(.ds-stepper__btn) { background-color:transparent; box-shadow:none; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(section,article,div,details,li,dl,button):not(.ds-btn):not(.ds-stepper):not(.ds-stepper__btn) { border-color:#CBBFA6; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(button,.tower-btn):not(:disabled):not(.ds-btn):not(.ds-stepper__btn) { color:#241C17; border-color:#8E7F68; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(button,.tower-btn):not(:disabled):not(.ds-btn):not(.ds-stepper__btn):hover { color:var(--d3-em-ink); border-color:var(--d3-em-pp); }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(.tower-btn:not(.secondary),.sb-job-button.is-primary,[data-act="claim-job-weapons"]) { background:var(--d3-em) !important; color:var(--d3-on-em) !important; border-color:var(--d3-em) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets :is(.tower-btn:not(.secondary),.sb-job-button.is-primary):hover { background:var(--d3-em-hi) !important; color:var(--d3-on-em) !important; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open>.status-notebook .sb-sheets .sb-radar-card { padding:0; background:none; }
@@ -2099,7 +2099,7 @@ html[data-skin="field"][data-visual-theme="d3"] .sb-tabs .tab-sigil .sigil { wid
     --ink-primary:#241C17; --ink-secondary:#4C4032; --ink-muted:#6B5E4C; --border-strong:#B5A78E; --border-hair:#CBBFA6; --point-text:var(--d3-em-ink); --sub-text:var(--d3-em-ink); --bg-elevated:#E2D7BE; --bg-input:transparent;
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-dock:not(.is-open)::before { content:"물건을 고르면 여기에 펼쳐진다."; color:#6B5E4C; font-size:13px; }
-  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-dock :is(strong,span,p,b,small,button) { color:#241C17; }
+  html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-bag-dock :is(strong,span,p,b,small,button):not(.ds-btn):not(.ds-btn__label):not(.ds-stepper__btn) { color:#241C17; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-dock-head { display:flex; flex-direction:column; align-items:flex-start; gap:12px; border:0; padding:0; position:relative; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-dock-icon { width:64px; height:64px; display:grid; place-items:center; background:#E2D7BE; border:1px solid #B5A78E; }
   html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-page="bag"] .sb-dock-icon img { width:48px; height:48px; }

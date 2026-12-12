@@ -2518,7 +2518,7 @@ async function transactFieldNow(button) {
   else if (type === 'cancel' || type === 'wev-abandon' || type === 'patron-reset') sfx.play('questCancel');
   else if (type.startsWith('wev-') || type.startsWith('stroll-')) sfx.play('click');
   else if (type === 'job-step') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
-  else if (type === 'claim' || type === 'deliver-quest' || type === 'work-quest' || type === 'bond-task' || type === 'enhance' || type === 'repair-gear' || type === 'repair-all-gear' || type.startsWith('patron-')) sfx.play('questClaim');
+  else if (type === 'claim' || type === 'deliver-quest' || type === 'work-quest' || type === 'bond-task' || type === 'enhance' || type === 'set-item-stats' || type === 'repair-gear' || type === 'repair-all-gear' || type.startsWith('patron-')) sfx.play('questClaim');
   else if (type === 'buy' || magoTrade || dotomTrade || townTrade || type === 'sell' || type === 'craft' || type === 'mine-ore' || type === 'claim-supply') sfx.play('buy');
   else if (type === 'heal-companion') sfx.play('combatHeal');
   else if (type === 'use' || type === 'gift') sfx.play('use', {itemId: id});

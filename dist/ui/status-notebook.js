@@ -18,7 +18,7 @@ import {gameNumber} from './play-motion.js';
 import {operatorPortrait} from './tactical-intel.js';
 import {renderJobNotebook} from './job-notebook.js';
 import {statAllocation} from './stat-allocation.js';
-import {bagEquipmentControl, companionEquipmentRetrievalBlock, equipmentPanel, itemChoiceControls} from './equipment.js';
+import {bagCustomStatsControl, bagEquipmentControl, companionEquipmentRetrievalBlock, equipmentPanel, itemChoiceControls} from './equipment.js';
 import {itemSubcategoryLabel} from '../game/equipment.js';
 import {companionPatronageBlock} from './companion-patronage.js';
 import {hasCompanionEquipment} from '../game/gear-stats.js';
@@ -666,7 +666,7 @@ function bagDetailDock(item, kit, bagById) {
   const footNote = blocked ? live.blocked : item.usageLabel;
   const enh = live?.enhancement;
   const tierBadge = live?.gearTier ? ` <em class="kit-gear-tier dossier-mono">${h(live.gearTier)}</em>` : '';
-  const baseStatsPill = live?.baseStatsSummary ? `<div class="kit-gear-stats dossier-mono">기본 · ${h(live.baseStatsSummary)}</div>` : '';
+  const baseStatsPill = live?.baseStatsSummary ? `<div class="kit-gear-stats dossier-mono">${live.dynamic ? '추가 능력치' : '기본'} · ${h(live.baseStatsSummary)}</div>` : '';
   const enhPill = enh ? `<div class="bag-enh-pill dossier-mono">+${h(enh.level)} · ${h(enh.summary)}</div>` : '';
   const giftKindPill = live?.giftKindLabel ? `<div class="kit-gift-kind dossier-mono">${h(live.giftKindLabel)}</div>` : '';
   return `<section class="sb-bag-dock is-open" data-item-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" aria-label="${h(item.name)} 상세 정보">
@@ -688,7 +688,7 @@ function bagDetailDock(item, kit, bagById) {
     <p class="sb-dock-desc">${h(item.description)}</p>
     ${sourceSceneLink('처음 얻은 곳',item.sourceTurn,item.sourcePlaceName)}
     ${hasUseAction ? `<footer class="sb-dock-foot"><span class="sb-dock-meta" ${helper} title="${h(footNote)}">${h(footNote)}</span>${actionHTML}</footer>` : ''}
-    ${supplyChoiceControls(live,kit)}${bagCompanionHealControl(live,kit)}${bagEquipmentControl(live,kit)}${bagGiftControl(live,kit)}${bagResaleControl(live,kit)}${itemChoiceControls(live,kit.revision)}
+    ${supplyChoiceControls(live,kit)}${bagCompanionHealControl(live,kit)}${bagEquipmentControl(live,kit)}${bagCustomStatsControl(live,kit,{detailPrefix:'sb-stats'})}${bagGiftControl(live,kit)}${bagResaleControl(live,kit)}${itemChoiceControls(live,kit.revision)}
   </section>`;
 }
 

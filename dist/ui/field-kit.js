@@ -11,7 +11,7 @@ import {inventoryPane} from './inventory.js';
 import {matchesInventorySearch} from '../game/inventory.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {stoneFuseView} from '../game/mana-stone-fuse.js';
-import {bagEquipmentControl, itemChoiceControls} from './equipment.js';
+import {bagCustomStatsControl, bagEquipmentControl, itemChoiceControls} from './equipment.js';
 import {itemSubcategoryLabel, weaponTypeLabel} from '../game/equipment.js';
 import {blacksmithPane} from './blacksmith.js';
 import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.js';
@@ -124,6 +124,23 @@ export function syncShopBuyControls(stepper, quantity) {
   }
 }
 
+// 장면 장비 추가 능력치 입력란: 6개 능력치 토글(0~30) 값을 모아 보낸다.
+function customStatsFormSelection(button) {
+  if (button?.dataset?.command !== 'set-item-stats') return {};
+  if (button?.dataset?.customStatsMode === 'reset') return {stats: {}};
+  const host = button?.dataset?.customStatsForm ? button.closest?.('[data-custom-stats-host]') : null;
+  if (!host || typeof host.querySelectorAll !== 'function') return {};
+  const stats = {};
+  for (const input of host.querySelectorAll('[data-custom-stat]')) {
+    const key = input.dataset?.customStat;
+    if (!key) continue;
+    const raw = String(input.value ?? '').trim();
+    const parsed = raw === '' ? 0 : Number.parseInt(raw, 10);
+    stats[key] = Number.isFinite(parsed) ? parsed : 0;
+  }
+  return {stats};
+}
+
 export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot,choice}, button) {
   return {
     type, id, expectedRevision: Number(revision), tradeDay, shopPlace, shopId,
@@ -134,6 +151,7 @@ export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId
     ...(person ? {person} : {}),
     ...(choice ? {choice} : {}),
     ...shopQuantitySelection(button),
+    ...customStatsFormSelection(button),
     ...guildFormSelection(button),
     ...patronageFormSelection(button),
     ...supplySelection(button),
@@ -837,7 +855,7 @@ function bagDetailDock(model, item) {
   const statusText = hasUseAction ? (item.blocked || item.usageLabel) : '';
   const tierBadge = item.gearTier ? ` <em class="ds-badge ds-badge--status kit-gear-tier dossier-mono" data-tone="info">${h(item.gearTier)}</em>` : '';
   const baseStatsPill = item.baseStatsSummary
-    ? `<span class="kit-gear-stats dossier-mono">기본 · ${h(item.baseStatsSummary)}</span>`
+    ? `<span class="kit-gear-stats dossier-mono">${item.dynamic ? '추가 능력치' : '기본'} · ${h(item.baseStatsSummary)}</span>`
     : '';
   const enhPill = item.enhancement
     ? `<span class="ds-badge ds-badge--status bag-enh-pill dossier-mono" data-tone="warning">+${h(item.enhancement.level)} · ${h(item.enhancement.summary)}</span>`
@@ -851,6 +869,7 @@ function bagDetailDock(model, item) {
     supplyChoiceControls(item,model),
     bagCompanionHealControl(item,model),
     bagEquipmentControl(item,model),
+    bagCustomStatsControl(item,model,{detailPrefix:'kit-stats'}),
     item.wearSlot && item.wearSlot!=='stone' ? `<div class="bag-enhance-row"><span>장비 강화 · 뒤뜰 연구실</span>${actionButton('연구실에서 강화','lab-enhance','','ds-btn ds-btn--secondary ds-btn--sm equipment-button',`data-id="${h(item.id)}"`)}</div>` : '',
     bagGiftControl(item,model),
     bagResaleControl(item,model),
