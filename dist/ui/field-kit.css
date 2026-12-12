@@ -972,9 +972,18 @@ html[data-theme="day"] .bag-heal-label b { color: #2f7224; }
 /* Scene-acquired equipment custom stat editor (bag dock & equipment panel) */
 .bag-custom-stats {
   display: block;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin-top: 7px;
   padding-top: 7px;
   border-top: 1px solid var(--ds-border-subtle, var(--border-hair, var(--field-line)));
+}
+.equip-slot-card > .bag-custom-stats {
+  margin: 0;
+  padding: 0 8px 8px;
+  border-top: 0;
 }
 .kit-bag-dock .kit-action-group .bag-custom-stats {
   margin-top: 0;
@@ -984,7 +993,11 @@ html[data-theme="day"] .bag-heal-label b { color: #2f7224; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   list-style: none;
   cursor: pointer;
   padding: 6px 9px;
@@ -1012,13 +1025,17 @@ html[data-theme="day"] .bag-heal-label b { color: #2f7224; }
   gap: 6px;
   min-width: 0;
   flex: none;
+  white-space: nowrap;
 }
 .bag-custom-stats__state {
+  min-width: 0;
+  flex: 1 1 auto;
   font-size: 11px;
   font-weight: 600;
   color: var(--ds-ink-secondary, var(--ink-secondary, var(--console-secondary)));
   text-align: end;
-  overflow-wrap: anywhere;
+  white-space: normal;
+  word-break: keep-all;
 }
 .bag-custom-stats__body {
   display: flex;

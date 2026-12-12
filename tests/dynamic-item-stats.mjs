@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js';
 import {fieldView, grantDynamicItem, performFieldAction} from '../dist/game/field-kit.js';
@@ -277,4 +278,9 @@ test('bag docks, equipment panels, climber book, and fieldCommand wire custom st
     revision: String(state.field.revision),
   }, resetBtn);
   assert.deepEqual(resetCmd.stats, {});
+
+  // Climber book equipment slot grid must span .bag-custom-stats across full width and preserve .ds-stepper__btn styling
+  const cbCss = readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
+  assert.match(cbCss, /\.bag-custom-stats\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/u);
+  assert.match(cbCss, /:not\(\.ds-stepper__btn\)/u);
 });
