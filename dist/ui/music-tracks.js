@@ -10,6 +10,8 @@ export const MUSIC_TRACKS = Object.freeze([
   {id: 'an-old-grimoire', title: 'An Old Grimoire', file: './assets/music/07-an-old-grimoire.mp3'},
   {id: 'the-summer-you-were-here', title: 'The Summer You Were Here', file: './assets/music/08-the-summer-you-were-here.mp3'},
   {id: 'snowy-day-3', title: 'Snowy Day 3', file: './assets/music/09-snowy-day-3.mp3'},
+  {id: 'seaside-after-school', title: 'Seaside After School', file: './assets/music/10-seaside-after-school.mp3'},
+  {id: 'piano-melancholy-3', title: 'Piano Melancholy 3', file: './assets/music/11-piano-melancholy-3.mp3'},
 ]);
 
 // 마을 · 던전별 배경 음악 (옵션에서 「마을에 따라 틀기」 선택 시 장소 이동에 맞춰 페이드인 재생).
@@ -26,7 +28,7 @@ export const TOWN_BGM_TRACKS = Object.freeze({
   glowmarsh: Object.freeze({id: 'town-glowmarsh', place: 'glowmarsh', title: '반딧늪 · Sky of Fireflies', file: './assets/music/town-glowmarsh.mp3', credit: 'Amacha Music'}),
   feverbloom: Object.freeze({id: 'town-feverbloom', place: 'feverbloom', title: '열꽃성 · Starry Sky and Blossoms', file: './assets/music/town-feverbloom.mp3', credit: 'Amacha Music'}),
   redforge: Object.freeze({id: 'town-redforge', place: 'redforge', title: '노을쇠 · Burnished Silver Tavern', file: './assets/music/town-redforge.mp3', credit: 'alaki paca / OpenTracks'}),
-  sailport: Object.freeze({id: 'town-sailport', place: 'sailport', title: '돛나루 · Seaside After School', file: './assets/music/town-sailport.mp3', credit: 'Amacha Music'}),
+  sailport: Object.freeze({id: 'town-sailport', place: 'sailport', title: '돛나루 · Memories', file: './assets/music/town-sailport.mp3', credit: 'PeriTune (CC BY 4.0)'}),
   floodgarden: Object.freeze({id: 'town-floodgarden', place: 'floodgarden', title: '물버들뜰 · River Through the Woods', file: './assets/music/town-floodgarden.mp3', credit: 'Amacha Music'}),
   tower: Object.freeze({id: 'town-tower', place: 'tower0', title: '문턱도시 · Dungeon Tower', file: './assets/music/town-tower.mp3', credit: 'PeriTune (CC BY 4.0)'}),
 });
