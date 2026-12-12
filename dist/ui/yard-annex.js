@@ -348,17 +348,29 @@ function dailySubPanel(view) {
     ${feastCard}`;
 }
 
-// 우측 하단 서브 탭 ② 추억 앨범 (자동 기록 + 수동 메모 통합)
-function albumSubPanel(view, filter='all') {
-  const filters=[['all','전체'],['기념일','기념일'],['모험','모험'],['일상','일상'],['내 메모','내 메모']];
-  const cur=filters.some(([id])=>id===filter) ? filter : 'all';
-  const rows=cur==='all' ? view.album : view.album.filter(m=>m.tag===cur || (cur==='일상' && (m.tag==='식탁' || m.tag==='쪽지' || m.tag==='입주')));
+// 우측 하단 서브 탭 ② 추억 앨범 (실제 세이브의 편지·선물·평상·장 요약·모험·기념일 + 수동 메모 통합)
+const ALBUM_FILTERS = Object.freeze([
+  ['all', '전체', null],
+  ['기념일', '기념일', new Set(['기념일','입주'])],
+  ['편지·선물', '편지·선물', new Set(['편지','선물','쪽지'])],
+  ['모험', '이야기·모험', new Set(['이야기','모험'])],
+  ['일상', '일상·평상', new Set(['일상','식탁','평상','식구'])],
+  ['내 메모', '내 메모', new Set(['내 메모'])],
+]);
 
-  const filterBar=`<div class="annex-album-filters" role="group" aria-label="추억 분류">${filters.map(([id,lbl])=>`<button type="button" class="annex-bar-btn${cur===id ? ' is-on' : ''}" data-act="annex-album-filter" data-id="${h(id)}" aria-pressed="${cur===id}">${h(lbl)}</button>`).join('')}</div>`;
+function albumSubPanel(view, filter='all') {
+  const active=ALBUM_FILTERS.find(([id])=>id===filter) || ALBUM_FILTERS[0];
+  const cur=active[0];
+  const rows=active[2] ? view.album.filter(m=>active[2].has(m.tag)) : view.album;
+
+  const filterBar=`<div class="annex-album-filters" role="group" aria-label="추억 분류">${ALBUM_FILTERS.map(([id,lbl,set])=>{
+    const cnt=set ? view.album.filter(m=>set.has(m.tag)).length : view.album.length;
+    return `<button type="button" class="annex-bar-btn${cur===id ? ' is-on' : ''}" data-act="annex-album-filter" data-id="${h(id)}" aria-pressed="${cur===id}">${h(lbl)} <small class="dossier-mono">${cnt}</small></button>`;
+  }).join('')}</div>`;
 
   const listHtml=rows.length
-    ? `<ul class="annex-album-list">${rows.slice(0,18).map(m=>`<li class="annex-album-row${m.tag==='기념일' ? ' is-anniv' : ''}">
-        <b class="dossier-mono">D+${m.day}</b>
+    ? `<ul class="annex-album-list">${rows.slice(0,100).map(m=>`<li class="annex-album-row${m.tag==='기념일' ? ' is-anniv' : ''}">
+        <b class="dossier-mono">${h(m.dayLabel || ('D+'+m.day))}</b>
         <span class="annex-album-tag">${h(m.tag)}</span>
         <span class="annex-album-text">${h(m.text)}</span>
       </li>`).join('')}</ul>`

@@ -1587,13 +1587,14 @@ html[data-theme="day"] .yard-annex {
 
 /* ② 추억 앨범 */
 .annex-album-filters { display: flex; flex-wrap: wrap; gap: 4px; }
+.annex-album-filters .annex-bar-btn small { margin-left: 2px; font-size: 10px; opacity: .78; }
 .annex-album-list {
   margin: 0; padding: 0; list-style: none;
   display: flex; flex-direction: column; gap: 5px;
-  max-height: 236px; overflow-y: auto; padding-right: 2px;
+  max-height: 280px; overflow-y: auto; padding-right: 2px;
 }
 .annex-album-row {
-  display: grid; grid-template-columns: 42px auto minmax(0, 1fr); align-items: baseline; gap: 7px;
+  display: grid; grid-template-columns: 50px auto minmax(0, 1fr); align-items: baseline; gap: 7px;
   padding: 6px 8px; border: 1px solid var(--pet-ls); background: transparent;
   font-size: 11.5px; line-height: 1.45; color: var(--pet-t2);
 }
@@ -1601,7 +1602,7 @@ html[data-theme="day"] .yard-annex {
   border-color: color-mix(in srgb, var(--pet-em) 48%, var(--pet-ls));
   border-left: 3px solid var(--pet-em); background: var(--pet-em-soft);
 }
-.annex-album-row b { font-size: 10.5px; color: var(--pet-t3); }
+.annex-album-row b { font-size: 10.5px; color: var(--pet-t3); white-space: nowrap; }
 .annex-album-tag {
   padding: 1px 5px; border: 1px solid var(--pet-ls); background: var(--pet-deep);
   font-size: 10px; font-weight: 600; color: var(--pet-t2); white-space: nowrap;

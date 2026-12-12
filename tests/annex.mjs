@@ -264,6 +264,67 @@ test('6슬롯 단계/D+N 해금 · 아늑함 점수 · 주방 요리 탁자 배�
   validateRecord(s);
 });
 
+test('장기 세이브(D+372)에서 선물·편지·평상·장 요약·지나온 기념일·식구·모험이 추억 앨범에 자동 수집된다', () => {
+  const s=makeState({cleared:50, homeCity:'bellgate', lovers:[{name:'사현서', stage:'약혼자', score:92, day:1}], day:372});
+  s.turn=120;
+  // 선물 기록 (최애 반응)
+  s.log.push({
+    id:'gift-love-1', role:'system', place:'bellgate', turn:25, day:40,
+    text:'사현서에게 동백 꽃다발을 선물했다.',
+    giftAction:{person:'사현서', points:5, itemId:'item.gift.camellia', itemName:'동백 꽃다발', reaction:'love', day:40},
+  });
+  // 전투 치유 기록
+  s.log.push({
+    id:'heal-1', role:'system', place:'tower45', turn:40, day:95,
+    text:'사현서를 치료했다.',
+    companionHeal:{person:'사현서', points:2},
+  });
+  // 평상 다과 기록
+  s.log.push({
+    id:'porch-1', role:'system', place:'tower0', turn:60, day:150,
+    text:'평상에서 다과를 나눴다.',
+    gateAction:{person:'사현서', kind:'tea-share', item:'봄나물 차', line:'이 차 향이 딱 좋네.'},
+  });
+  // 편지 왕래 + 약속
+  s.field.mail={
+    ...(s.field.mail || {}),
+    inbox:[{id:'m-in-1', from:'사현서', fromKind:'fixed', kind:'reply', sentAt:200*1440, arriveAt:200*1440+60, openedAt:200*1440+120, must:['안부를 물었다']}],
+    outbox:[{id:'m-out-1', to:'사현서', toKind:'fixed', text:'잘 지내고 있어? 돌아가면 차 한 잔 하자.', sentAt:199*1440, arriveAt:199*1440+60, express:false, status:'replied'}],
+    appointments:[{id:'ap-1', with:'사현서', place:'bellgate', day:210, slot:'evening', status:'done'}],
+    bodies:{'m-in-1':{greeting:'안녕', paragraphs:['잘 지내.'], closing:'또 봐', signature:'사현서', postscript:'', gist:'돌아오는 날 종문성에서 차를 마시자고 답장이 왔다.', source:'model'}},
+  };
+  // 장 요약 (인물 기억 쪽지 포함)
+  s.field.chronicle={
+    version:1,
+    settings:{enabled:true},
+    chapters:[{
+      id:'ch-1', index:1, fromTurn:1, toTurn:80, trigger:'floor', title:'안개 너머의 약속', places:['tower50'],
+      lines:['50층 돌파를 마치고 서로를 의지했다.'],
+      characterNotes:{'사현서':['50층 보스전 직후 등반자의 손을 꼭 잡으며 다음 층도 함께 오르자고 약속했다.']},
+    }],
+    characterNotes:{},
+  };
+
+  const view=annexViewData(s);
+  assert.ok(view.dday >= 365);
+  assert.ok(view.album.length >= 20, `장기 세이브 앨범 항목이 충분해야 함 (현재 ${view.album.length})`);
+  const tags=new Set(view.album.map(m=>m.tag));
+  for (const expected of ['입주','기념일','선물','편지','평상','이야기','모험']) {
+    assert.ok(tags.has(expected), `태그 ${expected} 포함`);
+  }
+  // 지나온 D+365 기념일이 자동 표시되고, 인장 수령 후에도 중복되지 않는다
+  assert.ok(view.album.some(m=>m.id==='auto-dday-365'));
+  claimAnnexMilestone(s, 365);
+  const after=annexViewData(s);
+  assert.equal(after.album.filter(m=>m.tag==='기념일' && m.day===365).length, 1);
+
+  const html=annexView(s, {sub:'album'});
+  assert.match(html, /편지·선물/);
+  assert.match(html, /이야기·모험/);
+  assert.match(html, /안개 너머의 약속/);
+  assert.match(html, /동백 꽃다발/);
+});
+
 function clockState(date, time, place='gate') {
   const state={clock:{startDate:'2026-06-01',elapsedMinutes:0},place};
   correctWorldClock(state,{date,time});

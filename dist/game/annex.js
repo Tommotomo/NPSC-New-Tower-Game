@@ -35,6 +35,8 @@ import {giftHistoryForPerson} from './gift-system.js';
 import {kitchenDishByItem,kitchenIconPath,kitchenQualityOf} from './kitchen-data.js';
 import {changePlayResource,playResource} from './play-resources.js';
 import {atBackyard,catRoster,josa} from './cats.js';
+import {expeditionBonds} from './bond-records.js';
+import {porchMemoryEvents} from './porch-memory.js';
 import {homeCityId,homeCitySpec,homeDwellingName,isAtHomeCity} from './home-city.js';
 import {labOpen,yardBlock,yardHome,yardOpen} from './yard.js';
 import {adventureDay,worldTime,worldWeather} from './world-clock.js';
@@ -413,45 +415,310 @@ export function annexDailyNote(state) {
   };
 }
 
-function autoAlbumEntries(state, companion, homeCity) {
+function clipAlbum(text, max=110) {
+  const clean=String(text ?? '').replace(/\s+/gu,' ').trim();
+  if (clean.length <= max) return clean;
+  return clean.slice(0, max - 1).trimEnd() + '…';
+}
+
+function buildTurnDayEstimator(state, today) {
+  const anchors=[[0, 1]];
+  for (const line of state?.log || []) {
+    const t=line?.turn;
+    if (!Number.isInteger(t) || t < 0) continue;
+    const d=Number.isInteger(line.giftAction?.day) ? line.giftAction.day
+      : Number.isInteger(line.annexAction?.day) ? line.annexAction.day
+      : Number.isInteger(line.day) ? line.day : null;
+    if (d !== null && d >= 1) anchors.push([t, Math.min(today, d)]);
+  }
+  const maxTurn=Math.max(1, state?.turn ?? 0);
+  anchors.push([maxTurn, Math.max(1, today)]);
+  anchors.sort((a,b)=>(a[0]-b[0]) || (a[1]-b[1]));
+  // 단조 증가 정제
+  const mono=[];
+  for (const pt of anchors) {
+    if (!mono.length) { mono.push(pt); continue; }
+    const last=mono[mono.length - 1];
+    if (pt[0] === last[0]) { last[1]=Math.max(last[1], pt[1]); continue; }
+    mono.push([pt[0], Math.max(last[1], pt[1])]);
+  }
+  return turn => {
+    if (!Number.isInteger(turn) || turn <= 0) return 1;
+    if (turn >= maxTurn) return Math.max(1, today);
+    for (let i=1;i<mono.length;i++) {
+      const [t0,d0]=mono[i-1], [t1,d1]=mono[i];
+      if (turn <= t1) {
+        if (t1 === t0) return d1;
+        return Math.max(1, Math.round(d0 + (d1 - d0) * ((turn - t0) / (t1 - t0))));
+      }
+    }
+    return Math.max(1, today);
+  };
+}
+
+function autoAlbumEntries(state, companion, homeCity, claimedMilestones=[]) {
   const out=[];
+  const seenIds=new Set();
+  const today=state?.clock ? adventureDay(state.clock) : 1;
+  const dday=annexDaysTogether(state);
   const settledAt=Number.isSafeInteger(state?.home?.settledAt) ? state.home.settledAt : 0;
-  const settledDay=Math.floor(settledAt / (24 * 60)) + 1;
-  out.push({
-    id:'auto-home-settle',
-    day:1,
-    tag:'입주',
-    auto:true,
-    text:`${homeCity?.name || '마을'}의 ${homeCity?.dwelling || '거처'}에 첫 짐을 풀었다.`,
-  });
-  if (companion?.isRomantic) {
-    for (const st of ROMANTIC_STAGES) {
-      const d=companion.milestones?.[st];
-      if (Number.isInteger(d)) {
-        out.push({
-          id:`auto-stage-${st}`,
-          day:Math.max(1, d - settledDay + 1),
-          tag:'기념일',
-          auto:true,
-          text:`${companion.name}과(와) ${st} 사이가 되었다.`,
+  const settledDay=state?.clock ? adventureDay(state.clock, settledAt) : (Math.floor(settledAt / (24 * 60)) + 1);
+  const originDay=companion?.isRomantic ? Math.max(1, today - dday + 1) : Math.max(1, settledDay);
+  const dayForTurn=buildTurnDayEstimator(state, today);
+
+  const pushEntry=(id, advDay, tag, text, {explicitRel=null}={})=>{
+    if (!text || seenIds.has(id)) return;
+    seenIds.add(id);
+    const safeAdv=Number.isInteger(advDay) ? Math.max(1, Math.min(today, advDay)) : today;
+    const rel=Number.isInteger(explicitRel) ? explicitRel : (safeAdv - originDay + 1);
+    const dayLabel=rel >= 1 ? `D+${rel}` : `${safeAdv}일차`;
+    out.push({id, day:rel, dayLabel, tag, auto:true, text:clipAlbum(text, 128)});
+  };
+
+  // ① 거처 입주
+  pushEntry(
+    'auto-home-settle',
+    settledDay,
+    '입주',
+    `${homeCity?.name || '마을'}의 ${homeCity?.dwelling || '거처'}에 첫 짐을 풀었다.`,
+  );
+
+  // ② 지나온 D+N 기념일 이정표 (이미 인장 수령 완료한 구간은 저장 기록에 있으므로 중복 제외)
+  const claimedSet=new Set(claimedMilestones);
+  for (const mark of ANNEX_MILESTONES) {
+    if (dday >= mark && !claimedSet.has(mark)) {
+      const meta=ANNEX_MILESTONE_META[mark];
+      pushEntry(
+        `auto-dday-${mark}`,
+        originDay + mark - 1,
+        '기념일',
+        companion
+          ? `${josa(companion.name,'과','와')} 함께 ${meta.title}(D+${mark})을 맞이했다.`
+          : `${homeCity?.dwelling || '거처'} 입주 ${meta.title}(D+${mark})을 맞이했다.`,
+        {explicitRel:mark},
+      );
+    }
+  }
+
+  const name=companion?.name || null;
+  const log=Array.isArray(state?.log) ? state.log : [];
+
+  // ③ 관계 전환 · 증표 · 선물 · 전투 치유 (실제 로그 기반)
+  if (name) {
+    const stageDone=new Set();
+    const giftSeen=new Set();
+    const giftRows=[];
+    const healRows=[];
+
+    for (const line of log) {
+      if (line?.role!=='system') continue;
+      const ga=line.giftAction;
+      if (ga?.person===name) {
+        const gDay=Number.isInteger(ga.day) ? ga.day : dayForTurn(line.turn);
+        const placeName=ga.token?.place || (line.place && placeById[line.place]?.name) || '';
+        const placePrefix=placeName ? `${placeName}에서 ` : '';
+        if (ga.relationSet && ROMANTIC_STAGE_SET.has(ga.relationSet) && !stageDone.has(ga.relationSet)) {
+          stageDone.add(ga.relationSet);
+          const itemPart=ga.token?.itemName ? `${josa(ga.token.itemName,'을','를')} 건네며 ` : '';
+          pushEntry(`auto-stage-${ga.relationSet}`, gDay, '기념일', `${placePrefix}${itemPart}${josa(name,'과','와')} ${ga.relationSet} 사이가 되었다.`);
+          continue;
+        }
+        const itemName=ga.itemName || ga.token?.itemName || '';
+        if (itemName) {
+          const gKey=`${gDay}:${itemName}`;
+          if (!giftSeen.has(gKey)) {
+            giftSeen.add(gKey);
+            const priority=ga.token ? 3 : ga.reaction==='love' ? 2 : ga.reaction==='like' ? 1 : 0;
+            giftRows.push({
+              id:`auto-gift-${gDay}-${giftRows.length}`,
+              day:gDay,
+              priority,
+              text:ga.token
+                ? `${placePrefix}${name}에게 ${ga.token.label || '증표'} 「${itemName}」${josa(itemName,'을','를').slice(itemName.length)} 건넸다.`
+                : ga.reaction==='love'
+                  ? `${placePrefix}${name}에게 「${itemName}」${josa(itemName,'을','를').slice(itemName.length)} 건네자 무척 기뻐했다.`
+                  : ga.reaction==='like'
+                    ? `${placePrefix}${name}에게 「${itemName}」${josa(itemName,'을','를').slice(itemName.length)} 선물해 마음을 나눴다.`
+                    : `${placePrefix}${name}에게 「${itemName}」${josa(itemName,'을','를').slice(itemName.length)} 건넸다.`,
+            });
+          }
+        }
+      } else if (line.rpChange?.person===name && line.rpChange.field==='relationship' && ROMANTIC_STAGE_SET.has(line.rpChange.value) && !stageDone.has(line.rpChange.value)) {
+        stageDone.add(line.rpChange.value);
+        const d=Number.isInteger(line.day) ? line.day : dayForTurn(line.turn);
+        pushEntry(`auto-stage-${line.rpChange.value}`, d, '기념일', `${josa(name,'과','와')} ${line.rpChange.value} 사이가 되었다.`);
+      } else if (line.companionHeal?.person===name) {
+        healRows.push({id:`auto-heal-${line.id || healRows.length}`, day:Number.isInteger(line.day) ? line.day : dayForTurn(line.turn), place:line.place});
+      }
+    }
+
+    // 관계 전환 fallback (giftAction이 구형/생략된 경우 milestones 활용)
+    if (companion.isRomantic) {
+      for (const st of ROMANTIC_STAGES) {
+        if (!stageDone.has(st) && Number.isInteger(companion.milestones?.[st])) {
+          pushEntry(`auto-stage-${st}`, companion.milestones[st], '기념일', `${josa(name,'과','와')} ${st} 사이가 되었다.`);
+        }
+      }
+    }
+
+    // 선물은 증표·최애·호감 우선으로 최대 16건 수록
+    const pickedGifts=[
+      ...giftRows.filter(r=>r.priority >= 2),
+      ...giftRows.filter(r=>r.priority === 1),
+      ...(giftRows.length <= 6 ? giftRows.filter(r=>r.priority === 0) : []),
+    ].slice(-16);
+    for (const g of pickedGifts) pushEntry(g.id, g.day, '선물', g.text);
+
+    // 전투 중 서로 치료해 준 기억 (최대 4건)
+    for (const hRow of healRows.slice(-4)) {
+      const pName=(hRow.place && placeById[hRow.place]?.name) || '탑';
+      pushEntry(hRow.id, hRow.day, '모험', `${pName}의 위기 속에서 ${name}의 상처를 돌보며 서로를 지켜 냈다.`);
+    }
+
+    // ④ 주고받은 편지 & 만남 약속 (state.field.mail)
+    const mail=state?.field?.mail;
+    if (mail && typeof mail==='object') {
+      const bodies=mail.bodies && typeof mail.bodies==='object' ? mail.bodies : {};
+      const inbox=(Array.isArray(mail.inbox) ? mail.inbox : [])
+        .filter(m=>m?.from===name && m.openedAt !== null && m.openedAt !== undefined)
+        .slice(-16);
+      for (const m of inbox) {
+        const mDay=state?.clock ? adventureDay(state.clock, m.sentAt ?? m.arriveAt ?? 0) : today;
+        const body=bodies[m.id];
+        const snippet=body?.gist || m.formal?.subject || (Array.isArray(m.must) && m.must[0]) || '';
+        const text=snippet
+          ? `${name}의 편지 — “${clipAlbum(snippet, 78)}”`
+          : `${name}에게서 반가운 편지가 도착했다.`;
+        pushEntry(`auto-mail-in-${m.id}`, mDay, '편지', text);
+      }
+
+      const outbox=(Array.isArray(mail.outbox) ? mail.outbox : [])
+        .filter(m=>m?.to===name && m.status!=='draft' && Number.isSafeInteger(m.sentAt))
+        .slice(-10);
+      for (const m of outbox) {
+        const mDay=state?.clock ? adventureDay(state.clock, m.sentAt) : today;
+        const snippet=clipAlbum(String(m.text || '').split(/[\n.!?]/u)[0] || m.text || '', 68);
+        pushEntry(`auto-mail-out-${m.id}`, mDay, '편지', `${name}에게 편지를 보냈다 — “${snippet}”`);
+      }
+
+      const appts=(Array.isArray(mail.appointments) ? mail.appointments : [])
+        .filter(a=>a?.with===name && ['done','confirmed'].includes(a.status))
+        .slice(-8);
+      for (const ap of appts) {
+        const pName=placeById[ap.place]?.name || ap.place || '마을';
+        const apDay=Number.isInteger(ap.day) ? ap.day : today;
+        pushEntry(`auto-appt-${ap.id}`, apDay, '편지', `${pName}에서 ${josa(name,'과','와')} 만남 약속을 ${ap.status==='done' ? '지켰다' : '잡았다'}.`);
+      }
+    }
+
+    // ⑤ 평상 다과 · 대화 · 특별 방문 (porchMemoryEvents)
+    const porchEvents=porchMemoryEvents(state, {person:name})
+      .filter(ev=>['tea-conversation','tea-share','special-visit','tea-favor','first','again'].includes(ev.kind))
+      .slice(-12);
+    for (const ev of porchEvents) {
+      const evDay=dayForTurn(ev.turn);
+      let text='';
+      if (ev.kind==='tea-conversation') {
+        text=ev.said ? `평상에서 마주 앉아 나눈 말 — “${clipAlbum(ev.said, 72)}”` : `평상 처마 아래에서 ${josa(name,'과','와')} 도란도란 이야기를 나눴다.`;
+      } else if (ev.kind==='tea-share') {
+        text=`평상에서 ${josa(name,'과','와')} 「${ev.item || '다과'}」를 나눴다${ev.line ? ` — “${clipAlbum(ev.line, 56)}”` : '.'}`;
+      } else if (ev.kind==='special-visit') {
+        text=`평상에 찾아온 ${josa(name,'과','와')} 특별한 시간을 보냈다${ev.reply ? ` — “${clipAlbum(ev.reply, 60)}”` : '.'}`;
+      } else if (ev.kind==='tea-favor') {
+        text=`평상에서 ${name}의 부탁을 들어주었다${ev.rewardItem ? ` (답례: ${ev.rewardItem})` : '.'}`;
+      } else if (ev.noteText) {
+        text=`평상 쪽지판에 ${name}가 남긴 글 — “${clipAlbum(ev.noteText, 68)}”`;
+      }
+      if (text) pushEntry(`auto-porch-${ev.id}`, evDay, '평상', text);
+    }
+
+    // ⑥ 인연 스토리 기록 (expeditionBonds)
+    for (const rec of expeditionBonds(state)) {
+      if (Array.isArray(rec.people) && rec.people.includes(name) && rec.note) {
+        pushEntry(`auto-bond-${rec.people.join('-')}`, today, '모험', `${rec.people.join(' · ')} 인연 기록 — ${rec.note}`);
+      }
+    }
+  }
+
+  // ⑦ 장(章) 요약 & 인물의 기억 쪽지 (state.field.chronicle)
+  const chronicle=state?.field?.chronicle;
+  if (chronicle && typeof chronicle==='object') {
+    const chapters=Array.isArray(chronicle.chapters) ? chronicle.chapters : [];
+    const matchedChapters=name
+      ? chapters.filter(ch=>Array.isArray(ch?.characterNotes?.[name]) && ch.characterNotes[name].length > 0).slice(-16)
+      : chapters.slice(-12);
+    for (const ch of matchedChapters) {
+      const chDay=dayForTurn(ch.toTurn ?? ch.fromTurn);
+      const line=name ? ch.characterNotes[name][0] : (ch.lines?.[0] || '');
+      if (line) pushEntry(`auto-ch-${ch.id}`, chDay, '이야기', `〈${ch.title}〉 ${clipAlbum(line, 86)}`);
+    }
+    if (name && !matchedChapters.length) {
+      const activeNote=chronicle.characterNotes?.[name];
+      if (Array.isArray(activeNote?.lines)) {
+        const nDay=dayForTurn(activeNote.throughTurn);
+        activeNote.lines.slice(0, 3).forEach((line, i)=>{
+          pushEntry(`auto-cnote-${i}`, nDay, '이야기', `${name}의 기억 — ${clipAlbum(line, 92)}`);
         });
       }
     }
   }
-  const cleared=state?.tower?.clearedFloors || [];
-  for (const milestoneFloor of [10, 20, 30, 50, 75, 100, 150, 200]) {
-    if (cleared.includes(milestoneFloor)) {
-      out.push({
-        id:`auto-floor-${milestoneFloor}`,
-        day:Math.min(annexDaysTogether(state), Math.max(1, Math.round(milestoneFloor / 4))),
-        tag:'모험',
-        auto:true,
-        text:companion
-          ? `${companion.name}와 여정을 이어가며 탑 ${milestoneFloor}층을 돌파했다.`
-          : `탑 ${milestoneFloor}층을 돌파하고 돌아와 방에서 숨을 골랐다.`,
-      });
+
+  // ⑧ 함께 키우는 멍냥이 출생 & 상대에게 분양한 식구
+  const catsState=state?.tower?.cats;
+  if (catsState && typeof catsState==='object') {
+    const owned=Array.isArray(catsState.owned) ? catsState.owned : [];
+    for (const rec of owned.filter(r=>Number.isSafeInteger(r?.bornAt)).slice(-6)) {
+      const bDay=state?.clock ? adventureDay(state.clock, rec.bornAt) : today;
+      const petName=rec.nickname || rec.stray?.name || '아기 식구';
+      const kindWord=rec.stray?.species==='dog' ? '강아지' : '고양이';
+      pushEntry(`auto-pet-born-${rec.id}`, bDay, '식구', `뒤뜰 둥지에서 아기 ${kindWord} 「${petName}」${josa(petName,'이','가').slice(petName.length)} 태어났다.`);
+    }
+    if (name) {
+      const homes=Array.isArray(catsState.homes) ? catsState.homes : [];
+      for (const rec of homes.filter(r=>r?.recipient?.name===name).slice(-6)) {
+        const aDay=state?.clock && Number.isSafeInteger(rec.at) ? adventureDay(state.clock, rec.at) : today;
+        const petName=rec.nickname || rec.stray?.name || '아이';
+        const kindWord=rec.stray?.species==='dog' ? '강아지' : '고양이';
+        pushEntry(`auto-pet-home-${rec.id}`, aDay, '식구', `${name}에게 ${kindWord} 「${petName}」${josa(petName,'을','를').slice(petName.length)} 분양해 새 식구를 맺어 주었다.`);
+      }
     }
   }
+
+  // ⑨ 탑 주요 층 돌파 & 대륙 방문 기록
+  const cleared=state?.tower?.clearedFloors || [];
+  const floorClearDay=new Map();
+  for (const line of log) {
+    const m=/^tower(\d+)$/u.exec(line?.place || '');
+    if (!m) continue;
+    const f=Number(m[1]);
+    if (!floorClearDay.has(f)) floorClearDay.set(f, Number.isInteger(line.day) ? line.day : dayForTurn(line.turn));
+  }
+  for (const milestoneFloor of [10, 20, 30, 40, 50, 60, 75, 100, 125, 150, 175, 200]) {
+    if (cleared.includes(milestoneFloor)) {
+      const fDay=floorClearDay.get(milestoneFloor) ?? Math.min(today, Math.max(1, Math.round(milestoneFloor / 3)));
+      pushEntry(
+        `auto-floor-${milestoneFloor}`,
+        fDay,
+        '모험',
+        companion
+          ? `${josa(companion.name,'과','와')} 여정을 이어가며 탑 ${milestoneFloor}층을 돌파했다.`
+          : `탑 ${milestoneFloor}층을 돌파하고 돌아와 방에서 숨을 골랐다.`,
+      );
+    }
+  }
+
+  const visitedTowns=(state?.visited || []).filter(id=>!String(id).startsWith('tower') && placeById[id]?.name);
+  if (visitedTowns.length >= 6) {
+    pushEntry(
+      'auto-travel-towns',
+      today,
+      '모험',
+      companion
+        ? `${josa(companion.name,'과','와')} 대륙 곳곳 ${visitedTowns.length}개 마을의 바람을 함께 맞았다.`
+        : `대륙 곳곳 ${visitedTowns.length}개 마을을 누비고 돌아왔다.`,
+    );
+  }
+
   return out;
 }
 
@@ -879,8 +1146,8 @@ export function annexViewData(state) {
 
   const savedMemories=(a.memories || [])
     .filter(m=>companion ? (!m.partner || m.partner===companion.name) : !m.partner)
-    .map(m=>({...m, tag:MEM_TAG[m.kind] || '일상', auto:m.kind!=='memo'}));
-  const autoEntries=autoAlbumEntries(state, companion, homeCity);
+    .map(m=>({...m, dayLabel:`D+${m.day}`, tag:MEM_TAG[m.kind] || '일상', auto:m.kind!=='memo'}));
+  const autoEntries=autoAlbumEntries(state, companion, homeCity, a.claimedMilestones || []);
   const album=[...savedMemories, ...autoEntries].sort((x,y)=>(y.day - x.day));
 
   const checklist=vowPreparationChecklist(state);
