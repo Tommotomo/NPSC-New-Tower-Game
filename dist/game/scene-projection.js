@@ -77,7 +77,7 @@ export function fieldPrompt(field,current,previousTurn,privateLookup) {
       ...(repairServices.length ? {services:repairServices.map(shop=>({
         name:shop.name,service:'repair',pricePerWear:shop.pricePerWear,
         instruction:'아래는 이미 보유한 장비의 수리 견적이며 판매 재고가 아니다. 실제 수리와 지불은 상점의 대장간에서 수리하기 버튼으로 처리한다. 안내만으로 수리 완료나 새 장비 획득을 확정하지 않는다.',
-        repairs:shop.offers.map(item=>({name:item.name,wear:item.wear,condition:item.condition,repairCost:item.repairCost,
+        repairs:shop.offers.filter(item=>item.wear>0 || words.includes(item.name)).map(item=>({name:item.name,wear:item.wear,condition:item.condition,repairCost:item.repairCost,
           ...(item.blocked ? {blocked:item.blocked} : {})})),
       }))} : {}),
     } : {}),...(shelfContext ? {stores:[shelfContext]} : {})}

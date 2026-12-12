@@ -480,8 +480,8 @@ export function discardPendingScene(state, id) {
   return {turn:pending.turn, text:entry?.text || ''};
 }
 
-export function buildSceneRequest(state, id) {
-  return withDerivedCache(()=>buildTurnRequest(pendingState(state,id),id));
+export function buildSceneRequest(state, id, options) {
+  return withDerivedCache(()=>buildTurnRequest(pendingState(state,id),id,options));
 }
 
 export function needsSceneModel(state,id) {

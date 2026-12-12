@@ -188,10 +188,10 @@ export function restoreCompletedSceneState(state,restore) {
   return state;
 }
 
-export function buildCompletedSceneRequest(state,target) {
+export function buildCompletedSceneRequest(state,target,options) {
   const {next}=prepare(state,target);
   if (target.localOnly) throw Error('이 조회는 게임 기록에서 직접 답해.');
-  return buildTurnRequest(next,target.id,{proseOnly:target.mode!=='replay'});
+  return buildTurnRequest(next,target.id,{...options,proseOnly:target.mode!=='replay'});
 }
 
 export function replaceCompletedScene(state,target,result) {

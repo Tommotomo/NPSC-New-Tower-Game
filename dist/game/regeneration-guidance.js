@@ -18,6 +18,15 @@ export function normalizeRegenerationInstructions(value = '') {
   return text;
 }
 
+export function regenerationGuidanceReserve(instructions = '') {
+  const text = normalizeRegenerationInstructions(instructions);
+  if (!text) return {system: 0, total: 0};
+  const system = 2 + guidanceRules.length;
+  // JSON.stringify({...scene, regenerationInstructions: text}) adds ,"regenerationInstructions":"..."
+  const promptExtra = JSON.stringify({regenerationInstructions: text}).length - 1;
+  return {system, total: system + promptExtra};
+}
+
 // Only decorate the outgoing model request. The original request is still used
 // for opening-staleness checks, and no instruction is written to the game state.
 export function withRegenerationGuidance(request, instructions = '') {

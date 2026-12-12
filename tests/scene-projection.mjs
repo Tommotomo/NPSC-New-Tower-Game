@@ -6,6 +6,15 @@ import {addDynamicQuest,grantDynamicItem} from '../dist/game/field-kit.js';
 import {changeParty,partyPerson} from '../dist/game/party.js';
 import {castPerson,characterSpeechSamples} from '../dist/game/cast-library.js';
 import {SHEET_FIELDS} from '../dist/game/player-profile.js';
+import {townShopItems} from '../dist/game/city-markets.js';
+import {expeditionItems} from '../dist/game/expedition.js';
+import {yardItems} from '../dist/game/yard-data.js';
+import {ranchItems} from '../dist/game/ranch-data.js';
+import {labItems} from '../dist/game/lab-data.js';
+import {kitchenItems} from '../dist/game/kitchen-data.js';
+import {MANA_STONES} from '../dist/game/mana-stones.js';
+import {SCENE_LIMIT,SYSTEM_LIMIT} from '../dist/game/model-limits.js';
+import {MAX_REGENERATION_INSTRUCTIONS,regenerationGuidanceReserve,withRegenerationGuidance} from '../dist/game/regeneration-guidance.js';
 
 function stage(s,text) {
   advanceScene(s,{kind:'act',text,expectedTurn:s.turn},true);
@@ -90,4 +99,31 @@ test('JSON escaping at the sheet and ledger limits preserves names, quest IDs an
   assert.deepEqual(new Set(scene.fieldKit.quests.map(q=>q.id)),new Set(ids));
   assert.deepEqual(new Set(scene.fieldKit.items.map(item=>item.name)),new Set(names));
   assert.equal(scene.voiceGuide.length,5);
+});
+
+test('late-game saves with hundreds of bag items, town shops and full sheets stay under SCENE_LIMIT even on trade and guided reroll',()=>{
+  const s=group();
+  for (const field of SHEET_FIELDS) s.player.sheet[field.key]='세부 설정 '.repeat(Math.ceil(field.maxLength/6)).slice(0,field.maxLength);
+  for (const it of [...townShopItems,...expeditionItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES]) s.items[it.id]=2;
+  for (let i=0;i<60;i++) grantDynamicItem(s,{name:'원정 수집품 '+i,category:'재료',quantity:1});
+  for (let i=0;i<40;i++) addDynamicQuest(s,{name:'장기 의뢰 '+i,objective:'긴 목표 설명 '+i+' '.repeat(40),steps:['첫 번째 단계','두 번째 단계']},{accept:true});
+  const namedItem='원정 수집품 42';
+  const words='이곳 상점에서 '+namedItem+' 가격을 물어보고 모세와 이야기를 나눈다.';
+  advanceScene(s,{kind:'act',text:words,expectedTurn:s.turn},true);
+
+  const ordinary=buildSceneRequest(s,s.pendingReply.id);
+  assert.ok(ordinary.system.length<=SYSTEM_LIMIT,'system stays within SYSTEM_LIMIT');
+  assert.ok(ordinary.system.length+ordinary.prompt.length<=SCENE_LIMIT,'ordinary request stays within SCENE_LIMIT');
+  const scene=JSON.parse(ordinary.prompt);
+  assert.equal(scene.thisTurn.declaration,words);
+  assert.ok(scene.fieldKit.items.some(item=>item.name===namedItem),'mentioned bag item is preserved');
+  assert.ok(scene.fieldKit.omittedItemCount>0,'omitted bag items are counted explicitly');
+
+  const maxGuidance='모세는 차분하게 대답한다. '.repeat(200).slice(0,MAX_REGENERATION_INSTRUCTIONS).trim();
+  const reserve=regenerationGuidanceReserve(maxGuidance);
+  const prepared=buildSceneRequest(s,s.pendingReply.id,{reserveTotal:reserve.total,reserveSystem:reserve.system});
+  const guided=withRegenerationGuidance(prepared,maxGuidance);
+  assert.ok(guided.system.length<=SYSTEM_LIMIT,'guided system stays within SYSTEM_LIMIT');
+  assert.ok(guided.system.length+guided.prompt.length<=SCENE_LIMIT,'guided reroll stays within SCENE_LIMIT');
+  assert.equal(JSON.parse(guided.prompt).regenerationInstructions,maxGuidance);
 });

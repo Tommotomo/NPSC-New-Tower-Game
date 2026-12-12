@@ -16,7 +16,7 @@ import {worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './g
 import './ui/scene/vendor/components/select.js';
 import {derivedView, withDerivedCache} from './game/derived-cache.js';
 import {createAccountAnswerCache} from './game/account-answer-cache.js';
-import {withRegenerationGuidance} from './game/regeneration-guidance.js';
+import {regenerationGuidanceReserve,withRegenerationGuidance} from './game/regeneration-guidance.js';
 import {promptRegeneration,dismissRegenerationDialog} from './ui/regeneration-dialog.js';
 import {deleteTurnAnswer} from './game/turn-answer.js';
 import {applyRewindUndoSnapshot, captureRewindUndoSnapshot, turnDomainChanges, mergeTurnCheckpoint, rewindToBeforeTurn} from './game/turn-rewind.js';
@@ -1603,7 +1603,9 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
       let reply = cached;
       const opening=target?.mode==='opening' ? timing.measure('prompt',()=>buildRegenerateOpeningRequest(state)) : null;
       if (requestModel && !localReplacement) {
-        const request=opening || timing.measure('prompt',()=>withDerivedCache(()=>target ? buildCompletedSceneRequest(state,target) : buildSceneRequest(state,id)));
+        const reserve = regenerationGuidanceReserve(instructions);
+        const requestOptions = reserve.total ? {reserveTotal: reserve.total, reserveSystem: reserve.system} : undefined;
+        const request=opening || timing.measure('prompt',()=>withDerivedCache(()=>target ? buildCompletedSceneRequest(state,target,requestOptions) : buildSceneRequest(state,id,requestOptions)));
         reply=await timing.measure('model',()=>modelClient.generate(withRegenerationGuidance(request,instructions),{
           timing,
           context:{...(opening ? {kind:'opening'} : {}),turn,playerName:state.player.name},

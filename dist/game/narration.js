@@ -68,6 +68,7 @@ import {catPromptContext} from './cats.js';
 import {ranchPromptContext} from './ranch.js';
 import {animalFamilyPromptContext} from './animal-family-context.js';
 import {homePromptContext} from './home-city.js';
+import {SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
 
 
 const narrativeRole = role => role === 'gm' || role === 'companion';
@@ -323,7 +324,7 @@ function activeVoiceGuide({companion, fellowTraveller, roster, casting, addresse
 // JSON escaping can turn a single valid input character into six wire
 // characters. Under that exceptional pressure retain attributed excerpts of
 // long text while keeping the current declaration, stats and dice intact.
-function fitLongText(scene, systemLength, prompt) {
+function fitLongText(scene, systemLength, prompt, limit = SCENE_LIMIT) {
   const candidates = (scene.previousTurns.at(-1)?.entries || []).map(entry=>({entry,key:'text'}));
   for (const quest of [...scene.fieldKit.quests,...scene.fieldKit.offers]) {
     candidates.push({entry:quest,key:'objective'});
@@ -335,13 +336,13 @@ function fitLongText(scene, systemLength, prompt) {
   for (const key of ['profile','bio','ability','origin']) {
     if (scene.player[key]) candidates.push({entry:scene.player,key});
   }
-  while (systemLength + prompt.length > 32_000) {
+  while (systemLength + prompt.length > limit) {
     const longest = candidates.filter(({entry,key})=>typeof entry[key]==='string' && entry[key].length > 48)
       .sort((a,b)=>JSON.stringify(b.entry[b.key]).length - JSON.stringify(a.entry[a.key]).length)[0];
     if (!longest) break;
     const {entry,key,owner} = longest;
     const value = entry[key];
-    const over = systemLength + prompt.length - 32_000;
+    const over = systemLength + prompt.length - limit;
     const keep = Math.max(44,Math.min(value.length-8,
       Math.floor(value.length*(1-over/JSON.stringify(value).length))));
     const head = Math.ceil(keep/2);
@@ -355,7 +356,7 @@ function fitLongText(scene, systemLength, prompt) {
   return prompt;
 }
 
-export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
+export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserveTotal=0, reserveSystem=0}={}) {
   const current = activeTurn(staged, playerEntryId, proseOnly);
   if (!current) throw new Error('이 행동은 이미 처리됐거나 다음 턴으로 넘어갔어.');
   const expeditionRecord=current.aftermath.find(line=>line.expeditionBackground);
@@ -590,39 +591,68 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
   const calendarRule=declaration?.calendarKind ? '\nworldTime에는 이번 선언에서 정한 날짜가 반영되어 있다. 그 날짜와 플레이어가 지정한 시각에 맞춰 장면을 이어 간다.' : '';
   const manualClockRule = scene.worldYear !== undefined && !proseOnly
     ? '\n플레이어가 설정에서 월드 시계를 맞췄다. 현재 장면은 worldYear와 worldTime을 기준으로 이어 가고, 이전 대화에 나온 날짜나 시각은 당시의 기록으로 취급한다.' : '';
-  const growthRule=state.career.npcGrowth ? '\nNPC 성장은 partyGrowth와 확정된 활동 기록을 따른다. 같은 전투의 참가자는 동일 XP를 받고, 플레이어 레벨·관계 선언만으로 NPC 레벨이나 새 능력을 올리지 않는다. 수련은 각 인물의 전문 분야와 기존 능력의 한계를 지킨다.' : '';
-  const system=buildSceneInstructions(scene,{chosenOpening})+calendarRule+manualClockRule+growthRule+(proseOnly
-    ? '\n이미 확정된 일지의 지문과 대사를 다시 쓴다. 이 턴의 판정, 이동, 인물, 수치, 단서와 장부 결과는 모두 고정이다. confirmedEvents의 사실을 지키고 새로운 보상, 피해, 발견, 만남이나 장부 변경을 만들지 않는다.' : '');
+  const growthRuleText='\nNPC 성장은 partyGrowth와 확정된 활동 기록을 따른다. 같은 전투의 참가자는 동일 XP를 받고, 플레이어 레벨·관계 선언만으로 NPC 레벨이나 새 능력을 올리지 않는다. 수련은 각 인물의 전문 분야와 기존 능력의 한계를 지킨다.';
+  const proseOnlyRule = proseOnly
+    ? '\n이미 확정된 일지의 지문과 대사를 다시 쓴다. 이 턴의 판정, 이동, 인물, 수치, 단서와 장부 결과는 모두 고정이다. confirmedEvents의 사실을 지키고 새로운 보상, 피해, 발견, 만남이나 장부 변경을 만들지 않는다.' : '';
+  const makeSystem = () => buildSceneInstructions(scene,{chosenOpening}) + calendarRule + manualClockRule
+    + (state.career.npcGrowth && scene.partyGrowth !== undefined ? growthRuleText : '') + proseOnlyRule;
+  const maxTotal = Math.max(4000, SCENE_LIMIT - Math.max(0, reserveTotal));
+  const maxSystem = Math.max(2000, SYSTEM_LIMIT - Math.max(0, reserveSystem));
+  let system = makeSystem();
   let prompt = JSON.stringify(scene);
-  const tooLong = () => system.length + prompt.length > 32_000;
+  const tooLong = () => system.length > maxSystem || system.length + prompt.length > maxTotal;
+  const refresh = (rebuildSystem = false) => {
+    if (rebuildSystem) system = makeSystem();
+    prompt = JSON.stringify(scene);
+  };
   while (scene.previousTurns.length > 1 && tooLong()) {
     scene.previousTurns.shift();
-    prompt = JSON.stringify(scene);
+    refresh();
   }
   // Prioritize the present companion, this action, and its immediately preceding
   // exchange. Drop whole secondary dossiers at the bridge limit, never excerpts.
   while (scene.offstageReferences.people.length && tooLong()) {
     const omitted = scene.offstageReferences.people.pop();
     (scene.offstageReferences.withoutDossier ??= []).unshift(omitted.name);
-    prompt = JSON.stringify(scene);
+    refresh();
   }
   // Keep the latest exchange, active speaker voices, and full current input.
   // Trim supplementary evidence farthest from the player's immediate subject first.
-  for (const optional of [scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,scene.roster.priorTies,scene.confirmedRelationships,scene.playerAffinities,...(scene.relationshipTokens ? [scene.relationshipTokens] : []),...(scene.earlierChapterIndex ? [scene.earlierChapterIndex] : []),...(scene.mentorHistory ? [scene.mentorHistory] : []),...(scene.jobQuestOffers ? [scene.jobQuestOffers] : [])]) {
+  for (const optional of [
+    scene.roster.known,scene.cityLore,scene.localEncounters,scene.recalledScenes,
+    scene.roster.priorTies,scene.confirmedRelationships,scene.playerAffinities,
+    ...(scene.relationshipTokens ? [scene.relationshipTokens] : []),
+    ...(scene.earlierChapterIndex ? [scene.earlierChapterIndex] : []),
+    ...(scene.mentorHistory ? [scene.mentorHistory] : []),
+    ...(scene.jobQuestOffers ? [scene.jobQuestOffers] : []),
+    ...(scene.worldRumors ? [scene.worldRumors] : []),
+    ...(scene.worldChronicle ? [scene.worldChronicle] : []),
+    ...(scene.learnedRouteReports ? [scene.learnedRouteReports] : []),
+    ...(scene.npcActivities ? [scene.npcActivities] : []),
+    ...(scene.companionPatronage ? [scene.companionPatronage] : []),
+    ...(scene.roster.witnessAccounts ? [scene.roster.witnessAccounts] : []),
+    ...(scene.roster.leftBehind ? [scene.roster.leftBehind] : []),
+  ]) {
     while (optional.length && tooLong()) {
       optional.pop();
-      prompt = JSON.stringify(scene);
+      refresh();
     }
   }
+  for (const key of ['relationshipTokens','earlierChapterIndex','mentorHistory','jobQuestOffers','worldRumors','worldChronicle','learnedRouteReports','companionPatronage']) {
+    if (Array.isArray(scene[key]) && !scene[key].length) delete scene[key];
+  }
+  if (scene.roster.witnessAccounts && !scene.roster.witnessAccounts.length) delete scene.roster.witnessAccounts;
+  if (scene.roster.leftBehind && !scene.roster.leftBehind.length) delete scene.roster.leftBehind;
+  if (tooLong()) refresh(true);
   while (scene.storyChapters?.length && tooLong()) {
     scene.storyChapters.shift();
     if (!scene.storyChapters.length) delete scene.storyChapters;
-    prompt = JSON.stringify(scene);
+    refresh(!scene.storyChapters);
   }
   while (scene.characterMemories?.length && tooLong()) {
     scene.characterMemories.pop();
     if (!scene.characterMemories.length) delete scene.characterMemories;
-    prompt = JSON.stringify(scene);
+    refresh(!scene.characterMemories);
   }
   if (tooLong()) {
     // A full ledger can exceed the bridge limit even with the shortest
@@ -631,20 +661,20 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
     for (const quest of scene.fieldKit.quests) {
       if (quest.remainingSteps?.length>1 && !words.includes(quest.name)) quest.remainingSteps=quest.remainingSteps.slice(0,1);
     }
-    prompt = JSON.stringify(scene);
+    refresh();
   }
   if (tooLong()) {
-    for (const profile of [scene.fellowTraveller,scene.companion]) {
+    for (const profile of [scene.fellowTraveller,scene.companion,...(scene.roster.voices || [])]) {
       if (!profile?.canon) continue;
       delete profile.records;
       delete profile.relationships;
       if (profile.craft) profile.craft=profile.craft.split('\n\n')[0];
     }
-    prompt = JSON.stringify(scene);
+    refresh();
   }
   while (scene.knownPlaces?.length>12 && tooLong()) {
     scene.knownPlaces.splice(0,Math.min(16,scene.knownPlaces.length-12));
-    prompt = JSON.stringify(scene);
+    refresh();
   }
   if (tooLong()) {
     // Intent and stable IDs still identify quests when auxiliary steps would
@@ -653,9 +683,214 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false}={}) {
       if (!words.includes(quest.name)) delete quest.remainingSteps;
     }
     scene.fieldKit.items=scene.fieldKit.items.map(item=>words.includes(item.name) ? item : {name:item.name,quantity:item.quantity});
-    prompt=JSON.stringify(scene);
+    refresh(true);
   }
-  if (tooLong()) prompt = fitLongText(scene,system.length,prompt);
+  if (tooLong()) prompt = fitLongText(scene,system.length,prompt,maxTotal);
+  // Late-game saves (hundreds of bag items, full town shops, accumulated side systems)
+  // can still exceed SCENE_LIMIT after standard trimming. Shed non-essential context
+  // in priority order while keeping the current declaration, active speaker and core facts.
+  if (tooLong()) {
+    if (scene.fieldKit.equipped && scene.player.equipped) {
+      delete scene.fieldKit.equipped;
+      refresh();
+    }
+    const droppableKeys = [
+      'discoveryAtlas','knownPlaces','offstageReferences','partyPerks','partyGrowth',
+      'partyHealth','combatEnvironment','floorRoute','ranch','cat','animalFamily',
+      'homeCity','mail','gateNotes','gateVisit','annexVisit','recentPatronage',
+    ];
+    for (const key of droppableKeys) {
+      if (!tooLong()) break;
+      if (Object.hasOwn(scene, key)) {
+        delete scene[key];
+        refresh(true);
+      }
+    }
+    if (tooLong() && scene.guild) {
+      delete scene.guild.gazette;
+      delete scene.guild.pairNotes;
+      if (!Object.keys(scene.guild).length) delete scene.guild;
+      refresh(true);
+    }
+    if (tooLong() && scene.worldEvents?.length) {
+      scene.worldEvents = scene.worldEvents.filter(e => e.here);
+      if (!scene.worldEvents.length) delete scene.worldEvents;
+      refresh(true);
+    }
+    if (tooLong() && scene.jobQuests?.length) {
+      scene.jobQuests = scene.jobQuests.filter(q => q.here);
+      if (!scene.jobQuests.length) delete scene.jobQuests;
+      refresh(true);
+    }
+    while (scene.casting?.candidates?.length && tooLong()) {
+      scene.casting.candidates.pop();
+      refresh();
+    }
+    if (tooLong() && scene.roster.helpers?.length) {
+      scene.roster.helpers = [];
+      refresh();
+    }
+    for (const key of ['worldEvents','jobQuests','guild']) {
+      if (!tooLong()) break;
+      if (Object.hasOwn(scene, key)) {
+        delete scene[key];
+        refresh(true);
+      }
+    }
+  }
+  if (tooLong() && scene.fieldKit.offers?.length) {
+    const mentionedOffers = scene.fieldKit.offers.filter(q => words.includes(q.name));
+    scene.fieldKit.offers = mentionedOffers;
+    refresh(true);
+    if (tooLong() && scene.fieldKit.offers.length) {
+      scene.fieldKit.offers = [];
+      refresh(true);
+    }
+  }
+  if (tooLong() && scene.fieldKit.shop) {
+    const shop = scene.fieldKit.shop;
+    if (shop.services) {
+      for (const svc of shop.services) {
+        if (Array.isArray(svc.repairs)) svc.repairs = svc.repairs.filter(item => words.includes(item.name));
+      }
+      shop.services = shop.services.filter(svc => svc.repairs?.length);
+      if (!shop.services.length) delete shop.services;
+      refresh();
+    }
+    if (tooLong() && shop.services) {
+      delete shop.services;
+      refresh();
+    }
+    if (tooLong() && shop.stores) {
+      shop.stores = shop.stores.filter(store => words.includes(store.name) || store.items?.some(it => words.includes(it.name)));
+      if (!shop.stores.length) delete shop.stores;
+      refresh(true);
+    }
+    if (tooLong() && shop.stores) {
+      delete shop.stores;
+      refresh(true);
+    }
+    if (tooLong() && Array.isArray(shop.items) && shop.items.length) {
+      const totalShop = shop.items.length;
+      const mentionedShop = shop.items.filter(it => words.includes(it.name));
+      const otherShop = shop.items.filter(it => !words.includes(it.name));
+      while (otherShop.length && tooLong()) {
+        const over = system.length + prompt.length - maxTotal;
+        otherShop.splice(-Math.max(1, Math.min(otherShop.length, Math.ceil(over / 40))));
+        shop.items = [...mentionedShop, ...otherShop];
+        shop.omittedItemCount = totalShop - shop.items.length;
+        refresh();
+      }
+      if (tooLong()) {
+        scene.fieldKit.shop = shop.merchant ? {merchant: shop.merchant} : null;
+        refresh(true);
+      }
+    }
+  }
+  if (tooLong() && scene.fieldKit.items.length) {
+    const recentText = words + ' ' + (scene.previousTurns.at(-1)?.entries || []).map(e => e.text).join(' ');
+    const totalBag = scene.fieldKit.items.length;
+    const priorityItems = [];
+    const otherItems = [];
+    for (const item of scene.fieldKit.items) {
+      if (recentText.includes(item.name)) priorityItems.push(item);
+      else otherItems.push({name: item.name, quantity: item.quantity});
+    }
+    while (otherItems.length && tooLong()) {
+      const over = system.length + prompt.length - maxTotal;
+      otherItems.splice(-Math.max(1, Math.min(otherItems.length, Math.ceil(over / 28))));
+      scene.fieldKit.items = [...priorityItems, ...otherItems];
+      scene.fieldKit.omittedItemCount = totalBag - scene.fieldKit.items.length;
+      refresh();
+    }
+    while (priorityItems.length && tooLong()) {
+      priorityItems.pop();
+      scene.fieldKit.items = priorityItems;
+      scene.fieldKit.omittedItemCount = totalBag - scene.fieldKit.items.length;
+      refresh();
+    }
+  }
+  if (tooLong()) {
+    if (scene.roster.voices?.length) {
+      scene.roster.voices = scene.roster.voices.map(v => ({name: v.name, ...(v.role ? {role: v.role} : {})}));
+      refresh();
+      while (scene.roster.voices.length && tooLong()) {
+        scene.roster.voices.pop();
+        refresh();
+      }
+    }
+    if (tooLong() && scene.voiceGuide?.length) {
+      scene.voiceGuide = scene.voiceGuide.map(g => ({name: g.name, speech: g.speech.slice(0, 1)}));
+      refresh();
+      while (scene.voiceGuide.length > 1 && tooLong()) {
+        scene.voiceGuide.pop();
+        refresh();
+      }
+      if (tooLong()) {
+        delete scene.voiceGuide;
+        refresh(true);
+      }
+    }
+    for (const key of ['fellowTraveller','companion']) {
+      if (!tooLong() || !scene[key]) continue;
+      const p = scene[key];
+      delete p.appearance;
+      delete p.manner;
+      delete p.hometown;
+      delete p.progression;
+      delete p.records;
+      delete p.relationships;
+      if (p.craft) p.craft = clip(p.craft, 120);
+      refresh();
+    }
+  }
+  if (tooLong() && scene.fieldKit.quests.length) {
+    const totalQuests = scene.fieldKit.quests.length;
+    const priorityQuests = [];
+    const otherQuests = [];
+    for (const q of scene.fieldKit.quests) {
+      if (words.includes(q.name)) priorityQuests.push(q);
+      else otherQuests.push({id: q.id, name: q.name, status: q.status, progress: q.progress});
+    }
+    scene.fieldKit.quests = [...priorityQuests, ...otherQuests];
+    refresh();
+    while (otherQuests.length && tooLong()) {
+      const over = system.length + prompt.length - maxTotal;
+      otherQuests.splice(-Math.max(1, Math.min(otherQuests.length, Math.ceil(over / 60))));
+      scene.fieldKit.quests = [...priorityQuests, ...otherQuests];
+      scene.fieldKit.omittedQuestCount = totalQuests - scene.fieldKit.quests.length;
+      refresh();
+    }
+    if (tooLong() && !scene.fieldKit.quests.length) refresh(true);
+  }
+  if (tooLong()) {
+    if (scene.previousTurns.length) {
+      scene.previousTurns = [];
+      refresh();
+    }
+    if (tooLong() && scene.thisTurn.sceneNotes?.length) {
+      scene.thisTurn.sceneNotes = scene.thisTurn.sceneNotes.map(n => ({...n, text: clip(n.text, 200)}));
+      refresh();
+    }
+    if (tooLong() && scene.thisTurn.confirmedEvents?.length) {
+      scene.thisTurn.confirmedEvents = scene.thisTurn.confirmedEvents.map(ev => ({
+        ...ev, ...(ev.detail ? {detail: clip(ev.detail, 120)} : {}),
+      }));
+      refresh();
+    }
+    for (const key of ['equipmentBonuses','statGrowth','equipped','career']) {
+      if (!tooLong()) break;
+      if (Object.hasOwn(scene.player, key)) {
+        delete scene.player[key];
+        refresh(true);
+      }
+    }
+    if (tooLong() && scene.player.sheet) {
+      delete scene.player.sheet;
+      refresh(true);
+    }
+    if (tooLong()) prompt = fitLongText(scene,system.length,prompt,maxTotal);
+  }
   if (tooLong()) throw Error('현재 장면이 게임 모델의 요청 길이 한도를 넘었어.');
   return { system, prompt };
 }
