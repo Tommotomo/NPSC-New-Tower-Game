@@ -1,4 +1,5 @@
 import {actionButton, dsIcon, escapeHTML as h} from './shared.js';
+import {weaponTypeLabel} from '../game/equipment.js';
 
 const SLOT_CODES = {weapon:'WPN', armor:'ARM', accessory:'ACC', stone1:'GEM', stone2:'GEM'};
 
@@ -55,6 +56,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
         const spare = spareCountFor(candidate);
         const qtyTag = candidate.quantity > 1 ? ` <small class="equip-spare-tag dossier-mono">여분 ${spare}/${candidate.quantity}</small>` : '';
         const candStats = [
+          slot.kind === 'weapon' && weaponTypeLabel(candidate),
           candidate.baseStatsSummary && `기본 ${candidate.baseStatsSummary}`,
           candidate.enhancement?.summary && `강화 ${candidate.enhancement.summary}`,
         ].filter(Boolean).join(' · ');
@@ -71,6 +73,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
       ...occupied.map(candidate => {
         const who = holdersSummary(candidate);
         const candStats = [
+          slot.kind === 'weapon' && weaponTypeLabel(candidate),
           candidate.baseStatsSummary && `기본 ${candidate.baseStatsSummary}`,
           candidate.enhancement?.summary && `강화 ${candidate.enhancement.summary}`,
         ].filter(Boolean).join(' · ');
@@ -86,6 +89,7 @@ export function equipmentPanel(equipment, revision, busy, options = {}) {
       }),
     ].join('');
     const itemStats = [
+      slot.kind === 'weapon' && weaponTypeLabel(item),
       item?.baseStatsSummary && `기본 ${item.baseStatsSummary}`,
       item?.enhancement?.summary && `강화 ${item.enhancement.summary}`,
     ].filter(Boolean).join(' · ');

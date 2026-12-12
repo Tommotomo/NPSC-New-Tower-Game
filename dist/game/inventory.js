@@ -3,6 +3,7 @@ import {LAB_CRAFT_RECIPES} from './lab-data.js';
 import {RANCH_RECIPES,RANCH_AGING_RECIPES} from './ranch-data.js';
 import {GARDEN_CROPS} from './yard-data.js';
 import {manaRecovery} from './mana-recovery.js';
+import {weaponTypeLabel} from './equipment.js';
 
 // These are browsing facets, never saved categories or consumption rules.
 export const INVENTORY_CATEGORIES = Object.freeze([
@@ -46,12 +47,13 @@ export function inventorySearchText(value) {
 export function matchesInventorySearch(item,query='') {
   const tokens=String(query).trim().split(/\s+/u).filter(Boolean).map(inventorySearchText);
   if (!tokens.length) return true;
-  const hay=item.browse?.searchText || inventorySearchText([item.name,item.category,item.subcategory,item.description,item.actionLabel].join(' '));
+  const hay=item.browse?.searchText || inventorySearchText([item.name,item.category,item.subcategory,weaponTypeLabel(item),item.description,item.actionLabel].join(' '));
   return tokens.every(token=>hay.includes(token));
 }
 
 function profile(item) {
-  const key=JSON.stringify([item.id,item.name,item.category,item.subcategory,item.description,item.wearSlot,item.actionLabel,item.effect,item.gearTier,item.quality]);
+  const weaponType=weaponTypeLabel(item);
+  const key=JSON.stringify([item.id,item.name,item.category,item.subcategory,weaponType,item.description,item.wearSlot,item.actionLabel,item.effect,item.gearTier,item.quality]);
   if(profileCache.has(key)) return profileCache.get(key);
   const {id,name='',category,subcategory='',description='',wearSlot}=item;
   const text=name+' '+subcategory+' '+(item.actionLabel || '')+' '+(item.usage || '');
@@ -95,7 +97,7 @@ function profile(item) {
   else if(subcategory!=='장면 소지품') sub='선물·기념품';
   if(item.dynamic && !distinction) distinction='장면에서 얻음';
   const def=categoryById.get(cat);
-  const result={category:cat,categoryLabel:def.label,subcategory:sub,categoryOrder:def.index,subOrder:def.subs.indexOf(sub),purposes,distinction,
+  const result={category:cat,categoryLabel:def.label,subcategory:sub,weaponType,categoryOrder:def.index,subOrder:def.subs.indexOf(sub),purposes,distinction,
     grade:wearSlot ? grades.get(item.gearTier) || 0 : -1};
   if(profileCache.size>=4000) profileCache.clear();
   profileCache.set(key,result);
@@ -156,11 +158,12 @@ export function inventoryEntries(state,model) {
     const effect=item.effect?.resource==='mp' ? manaRecovery(state,item.effect.amount).label+' 회복'
       : item.effect?.resource==='hp' ? '체력 '+item.effect.amount+' 회복' : '';
     const useSummary=effect || (item.actionLabel || '').replace(/^먹기 · /u,'').replace(/HP/gu,'체력');
-    const summary=useSummary && !inspection ? useSummary : base.distinction || base.subcategory;
+    const subSummary=base.weaponType ? `${base.subcategory} · ${base.weaponType}` : base.subcategory;
+    const summary=useSummary && !inspection ? useSummary : base.weaponType ? subSummary : base.distinction || base.subcategory;
     const browse={...base,purposes:[...purposes],available,equipped:wornAny,playerEquipped:wornByPlayer,companionWearers,sellable,
       price:offer?.price ?? 0,recent:Number.isSafeInteger(state.field.inventoryAcquired?.[item.id]) ? 1e12+state.field.inventoryAcquired[item.id] : recent.get(item.id)?.sequence ?? -1,summary,
       enhancement:item.wearSlot ? item.enhancement?.level || 0 : -1};
-    browse.searchText=inventorySearchText([item.name,item.description,item.category,item.subcategory,base.categoryLabel,base.subcategory,base.distinction,summary,
+    browse.searchText=inventorySearchText([item.name,item.description,item.category,item.subcategory,base.categoryLabel,base.subcategory,base.weaponType,base.distinction,summary,
       ...companionWearers,...browse.purposes.map(p=>purposeById.get(p)?.label || '')].join(' '));
     return {...item,browse};
   });

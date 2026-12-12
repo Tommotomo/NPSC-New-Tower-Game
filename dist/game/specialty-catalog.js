@@ -21,7 +21,7 @@ export const masterworkGearItems = [
   },
   {
     id: 'item.gear.crimson-blade', name: '적열 단조 대검', price: 240,
-    category: '장비', subcategory: '무기',
+    category: '장비', subcategory: '무기', weaponType: '대검', weaponQuality: 'special',
     description: '노을쇠 대장간 화로에서 열 번 접어 단련한 대검. 착용 시 기본 STR +3 · VIT +1.',
     baseStats: {STR: 3, VIT: 1}, gearTier: '장인',
   },
@@ -39,13 +39,13 @@ export const masterworkGearItems = [
   },
   {
     id: 'item.gear.captain-sabre', name: '푸른 돛 선장 세이버', price: 580,
-    category: '장비', subcategory: '무기',
+    category: '장비', subcategory: '무기', weaponType: '세이버', weaponQuality: 'special',
     description: '승강항 베테랑 선장들의 격식을 본뜬 날렵한 장검. 착용 시 기본 DEX +3 · LUK +2.',
     baseStats: {DEX: 3, LUK: 2}, gearTier: '명품',
   },
   {
     id: 'item.gear.lotus-staff', name: '수련 은세공 지팡이', price: 240,
-    category: '장비', subcategory: '무기',
+    category: '장비', subcategory: '무기', weaponType: '지팡이', weaponQuality: 'special',
     description: '물버들뜰의 맑은 은세공으로 마력 통로를 다듬은 지팡이. 착용 시 기본 INT +3 · WIS +1.',
     baseStats: {INT: 3, WIS: 1}, gearTier: '장인',
   },
@@ -63,7 +63,7 @@ export const masterworkGearItems = [
   },
   {
     id: 'item.gear.nebula-blade', name: '성운석 길드 명검', price: 1400,
-    category: '장비', subcategory: '무기',
+    category: '장비', subcategory: '무기', weaponType: '한손검', weaponQuality: 'special',
     description: '성운 은석을 날등에 박아 넣은 문턱도시 길드 특주 명검. 착용 시 기본 STR +3 · DEX +3 · INT +2.',
     baseStats: {STR: 3, DEX: 3, INT: 2}, gearTier: '특주',
   },

@@ -12,6 +12,7 @@ import {matchesInventorySearch} from '../game/inventory.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {stoneFuseView} from '../game/mana-stone-fuse.js';
 import {bagEquipmentControl, itemChoiceControls} from './equipment.js';
+import {itemSubcategoryLabel, weaponTypeLabel} from '../game/equipment.js';
 import {blacksmithPane} from './blacksmith.js';
 import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.js';
 
@@ -305,6 +306,11 @@ function itemFilter(entries, categories, selectedCategory, label) {
   return {activeCat, filterBar, visible};
 }
 
+function inspectorCategoryMeta(item) {
+  const sub = item.subcategory ? itemSubcategoryLabel(item, item.subcategory) : weaponTypeLabel(item);
+  return [item.category, sub && sub !== item.category ? sub : ''].filter(Boolean).join(' · ');
+}
+
 function shopTile(item, selectedId, {selling = false, mago = false, stocked = false} = {}) {
   const isSelected = selectedId === item.id;
   const origPriceHTML = !selling && !mago && !stocked && item.priceDiscount > 0
@@ -325,8 +331,9 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
   const ownHTML = (mago || stocked)
     ? `<span class="kit-tile-own dossier-mono">${item.stock > 0 ? '재고 <b>' + h(item.stock) + '</b>' : '품절'} · ×<b>${h(item.owned || 0)}</b></span>`
     : `<span class="kit-tile-own dossier-mono"><span class="sr-only">보유 </span>×<b>${gameNumber('item:' + item.id, item.owned)}</b></span>`;
-  const sub = item.subcategory || item.category || item.usageLabel || '';
-  return `<button type="button" class="kit-shop-tile kit-item${isSelected ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-pressed="${isSelected}" title="${h(item.name)}">
+  const sub = itemSubcategoryLabel(item, item.subcategory || item.category || item.usageLabel || '');
+  const tileTitle = weaponTypeLabel(item) ? `${item.name} (${sub})` : item.name;
+  return `<button type="button" class="kit-shop-tile kit-item${isSelected ? ' is-selected' : ''}" data-act="kit-shop-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-pressed="${isSelected}" title="${h(tileTitle)}">
     <div class="kit-tile-head">
       <span class="kit-tile-ico">${pixel(item.icon, 'kit-tile-art', 32)}</span>
       ${badgeHTML}
@@ -358,7 +365,7 @@ function shopBuyInspector(model, item, {tradeAttrs = '', actionLabel = null} = {
     )
     : '';
   const canShowReason = item.blocked && (Boolean(tradeAttrs) || model.atShop);
-  const metaText = [item.category, item.subcategory].filter(Boolean).join(' · ');
+  const metaText = inspectorCategoryMeta(item);
   const daily = item.daily ? '<span class="ds-badge ds-badge--status kit-daily" data-tone="info">오늘 입고</span>' : '';
   const discTag = item.priceDiscount > 0 && item.discountBy
     ? `<em class="ds-badge ds-badge--status kit-perk-tag dossier-mono" data-tone="success">${h(item.discountBy.name)} 흥정 −${h(Math.round(item.discountRate * 100))}%</em>`
@@ -405,7 +412,7 @@ function magoInspector(model, item) {
       <span class="kit-inspector-ico">${pixel(item.icon, 'kit-item-art')}</span>
       <div class="kit-inspector-title">
         <h4>${h(item.name)}${item.gearTier ? ` <em class="kit-gear-tier dossier-mono">${h(item.gearTier)}</em>` : ''}</h4>
-        <div class="kit-inspector-meta"><span>${h(item.category)} · ${h(item.subcategory)}</span></div>
+        <div class="kit-inspector-meta"><span>${h(inspectorCategoryMeta(item))}</span></div>
       </div>
     </header>
     ${item.baseStatsSummary ? `<div class="kit-gear-stats dossier-mono">기본 능력치 · ${h(item.baseStatsSummary)}</div>` : ''}
@@ -443,7 +450,7 @@ function sellInspector(model, item, tradeAttrs) {
       <span class="kit-inspector-ico">${pixel(item.icon, 'kit-item-art')}</span>
       <div class="kit-inspector-title">
         <h4>${h(item.name)}</h4>
-        <div class="kit-inspector-meta"><span>${h(item.subcategory || item.category)} · 보유 ${h(item.owned)}개</span></div>
+        <div class="kit-inspector-meta"><span>${h(itemSubcategoryLabel(item, item.subcategory || item.category))} · 보유 ${h(item.owned)}개</span></div>
       </div>
     </header>
     <p class="kit-description">${h(item.description)}</p>
@@ -749,11 +756,12 @@ function bagSlot(item, selectedItemId, equippedIds, hasInjured = false) {
   const isSelected = selectedItemId === item.id;
   const enhTag = item.enhancement ? ` +${item.enhancement.level}` : '';
   const wearNote = isEquipped ? ', 장착 중' : isCompanionWorn ? `, ${[...new Set(companionWearers)].join('·')} 장착 중` : '';
-  const label = `${item.name}${enhTag} (${item.category} · ${item.subcategory}, ${item.quantity}개${wearNote})`;
+  const subText = itemSubcategoryLabel(item, item.subcategory);
+  const label = `${item.name}${enhTag} (${item.category} · ${subText}, ${item.quantity}개${wearNote})`;
   return '<button type="button" class="kit-bag-slot" data-act="kit-item" data-id="' + h(item.id) +
     '" data-cat-id="' + h(item.categoryId) + '" data-cat-tone="' + h(item.categoryTone) +
     '" aria-pressed="' + isSelected + '" aria-label="' + h(label) +
-    '" title="' + h(`${item.name}${enhTag} — ${item.category} · ${item.subcategory}${wearNote}`) + '">' +
+    '" title="' + h(`${item.name}${enhTag} — ${item.category} · ${subText}${wearNote}`) + '">' +
     (isEquipped ? '<span class="kit-slot-eq dossier-mono" aria-hidden="true">E</span>'
       : isCompanionWorn ? '<span class="kit-slot-eq is-ally dossier-mono" aria-hidden="true">동료</span>'
       : canUseNow ? '<span class="kit-slot-dot" aria-hidden="true"></span>' : '') +
@@ -800,7 +808,7 @@ function bagDetailDock(model, item) {
       <span class="kit-dock-ico">${pixel(item.icon, 'kit-tile-art', 32)}</span>
       <div class="kit-dock-title">
         <h4>${h(item.name)}${tierBadge}${item.enhancement ? ` <em class="ds-badge ds-badge--status equip-enh-badge dossier-mono" data-tone="warning">+${h(item.enhancement.level)}</em>` : ''}</h4>
-        <span class="kit-dock-cat">${h(item.browse?.categoryLabel || item.category)} · ${h(item.browse?.subcategory || item.subcategory)}</span>
+        <span class="kit-dock-cat">${h(item.browse?.categoryLabel || item.category)} · ${h(itemSubcategoryLabel(item, item.browse?.subcategory || item.subcategory))}</span>
       </div>
       <div class="kit-dock-right">
         <span class="kit-quantity dossier-mono">×<b>${h(item.quantity)}</b></span>

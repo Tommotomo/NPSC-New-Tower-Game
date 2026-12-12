@@ -286,6 +286,7 @@ function computeStatusData(state) {
       categoryCode:item.categoryCode, categoryTone:item.categoryTone, categoryOrder:item.categoryOrder,
       categorySummary:item.categorySummary, usageLabel:item.usageLabel, consumable:item.consumable,
       subcategory:item.subcategory, categoryLabel:item.categoryLabel, description:item.description,
+      ...(item.weaponType ? {weaponType:item.weaponType} : {}),
       quantity:item.quantity, icon:item.icon, blocked:item.blocked, sourcePlaceName:item.sourcePlaceName, sourceTurn:item.sourceTurn,
       ...(item.enhancement ? {enhancement:item.enhancement} : {}),
       ...(item.giftBonus ? {giftBonus:item.giftBonus} : {}),

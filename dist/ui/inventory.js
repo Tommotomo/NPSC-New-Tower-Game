@@ -3,6 +3,7 @@ import {itemPage} from './item-pages.js';
 import {gameNumber} from './play-motion.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {INVENTORY_CATEGORIES,INVENTORY_PURPOSES,INVENTORY_SORTS,inventoryEntries,filterInventory,defaultInventoryDirection} from '../game/inventory.js';
+import {itemSubcategoryLabel} from '../game/equipment.js';
 
 export const freshInventoryOptions=()=>({subcategory:'all',purposes:[],direction:null,layout:'grid',filterOpen:false});
 export function inventoryControl(options,key,value) {
@@ -46,7 +47,9 @@ export function restoreInventoryScroll(root) {
 
 function inventoryRow(item,selectedId,layout) {
   const b=item.browse,enh=item.enhancement?.level ? '+'+item.enhancement.level : '';
-  const detail=[b.distinction,b.summary!==b.distinction && b.summary].filter(Boolean).join(' · ');
+  const detail=b.weaponType
+    ? [itemSubcategoryLabel(item,b.subcategory),b.distinction].filter(Boolean).join(' · ')
+    : [b.distinction,b.summary!==b.distinction && b.summary].filter(Boolean).join(' · ');
   const priceText=b.sellable ? formatCompactMoney(b.price) : '판매 불가';
   const priceHTML=b.sellable && b.price>0
     ? `<span class="kit-price">${renderMoney(b.price)}</span>`

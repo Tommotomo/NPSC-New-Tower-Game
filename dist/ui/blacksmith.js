@@ -1,5 +1,6 @@
 import {actionButton, escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
+import {itemSubcategoryLabel} from '../game/equipment.js';
 
 const SLOT_LABELS = {weapon:'무기', armor:'방어구', accessory:'장신구'};
 const WEAR_LABELS = ['상태 양호', '가벼운 마모', '마모됨', '수리 필요'];
@@ -19,7 +20,7 @@ function repairRow(item, smith, revision) {
   const wearText = item.wearLabel || WEAR_LABELS[wear];
   const stampCls = wear >= 2 ? ' is-warn' : wear === 1 ? ' is-sub' : ' is-ready';
   const attrs = `data-command="repair-gear" data-id="${h(item.id)}" data-revision="${h(revision)}" data-shop-place="${h(smith.place)}" data-shop-id="blacksmith" aria-label="${h(item.name + ' · ' + (wear ? `${cost}동화로 수리` : '수리 불필요'))}"${disabled ? ' disabled' : ''}${reason ? ` title="${h(reason)}"` : ''}`;
-  const kindMeta = [SLOT_LABELS[item.wearSlot], quantity > 1 ? `보유 ${quantity}개` : ''].filter(Boolean).join(' · ');
+  const kindMeta = [itemSubcategoryLabel(item, SLOT_LABELS[item.wearSlot]), quantity > 1 ? `보유 ${quantity}개` : ''].filter(Boolean).join(' · ');
   return `<li class="kit-blacksmith-row${wear ? ' is-worn' : ' is-healthy'}" data-item-id="${h(item.id)}" data-wear="${wear}">
     <header class="kit-blacksmith-item">
       <span class="kit-blacksmith-icon" aria-hidden="true">${item.icon ? `<img src="${h(item.icon)}" alt="" width="32" height="32" draggable="false" loading="lazy">` : ''}</span>

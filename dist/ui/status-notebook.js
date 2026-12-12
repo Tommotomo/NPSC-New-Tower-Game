@@ -19,6 +19,7 @@ import {operatorPortrait} from './tactical-intel.js';
 import {renderJobNotebook} from './job-notebook.js';
 import {statAllocation} from './stat-allocation.js';
 import {bagEquipmentControl, companionEquipmentRetrievalBlock, equipmentPanel, itemChoiceControls} from './equipment.js';
+import {itemSubcategoryLabel} from '../game/equipment.js';
 import {companionPatronageBlock} from './companion-patronage.js';
 import {hasCompanionEquipment} from '../game/gear-stats.js';
 import {bagCompanionHealControl, bagGiftControl, bagResaleControl} from './field-kit.js';
@@ -641,8 +642,9 @@ function bagSlot(item, bagById, selectedItemId, equippedIds, hasInjured = false)
   const enh = live?.enhancement;
   const enhTag = enh ? ` +${enh.level}` : '';
   const wearNote = isEquipped ? ', 장착 중' : isCompanionWorn ? `, ${[...new Set(companionWearers)].join('·')} 장착 중` : '';
-  const label = `${item.name}${enhTag} (${item.category} · ${item.subcategory}, ${item.quantity}개${wearNote})`;
-  return `<button type="button" class="sb-bag-slot" data-act="bag-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" aria-pressed="${isSelected}" aria-label="${h(label)}" title="${h(`${item.name}${enhTag} — ${item.category} · ${item.subcategory}${wearNote}`)}">
+  const subText = itemSubcategoryLabel(live || item, item.subcategory);
+  const label = `${item.name}${enhTag} (${item.category} · ${subText}, ${item.quantity}개${wearNote})`;
+  return `<button type="button" class="sb-bag-slot" data-act="bag-item" data-id="${h(item.id)}" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" aria-pressed="${isSelected}" aria-label="${h(label)}" title="${h(`${item.name}${enhTag} — ${item.category} · ${subText}${wearNote}`)}">
     ${isEquipped ? '<span class="sb-slot-eq dossier-mono" aria-hidden="true">E</span>'
       : isCompanionWorn ? '<span class="sb-slot-eq is-ally dossier-mono" aria-hidden="true">동</span>'
       : canUseNow ? '<span class="sb-slot-dot" aria-hidden="true"></span>' : ''}
@@ -677,7 +679,7 @@ function bagDetailDock(item, kit, bagById) {
         </div>
         <span class="item-cat-tag is-compact" data-cat-id="${h(item.categoryId)}" data-cat-tone="${h(item.categoryTone)}" title="${h(item.categorySummary || item.categoryLabel)}">
           <span class="item-cat-main">${h(item.category)}</span>
-          <span class="item-cat-sub">${h(item.subcategory)}</span>
+          <span class="item-cat-sub">${h(itemSubcategoryLabel(live || item, item.subcategory))}</span>
         </span>
       </div>
       <button type="button" class="ds-btn ds-btn--icon ds-btn--xs sb-dock-close dossier-mono" data-act="bag-item-close" aria-label="아이템 상세 닫기" title="닫기">${dsIcon('x', {size: 'xs'})}</button>

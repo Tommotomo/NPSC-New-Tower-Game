@@ -87,7 +87,7 @@ import {hasBorrowedBottle,performStrollAction} from './city-exploration.js';
 import {STROLL_ACTIONS,validStroll} from './stroll.js';
 import {expeditionItems,isReservedExpeditionReward} from './expedition.js';
 import {JOB_WEAPONS,getJobView,promoteAfterJobQuest,syncCharacterLevel} from './job-system.js';
-import {wearSlot,validEquipment,equippedSlots,changeEquipment,slotKind,equipmentHolders,pruneExcessEquipped,totalEquippedCount} from './equipment.js';
+import {wearSlot,weaponTypeLabel,validEquipment,equippedSlots,changeEquipment,slotKind,equipmentHolders,pruneExcessEquipped,totalEquippedCount} from './equipment.js';
 import {changeCompanionEquipment,companionEquipmentRoster} from './companion-equipment.js';
 import {MANA_STONES} from './mana-stones.js';
 import {equipmentIcon} from './equipment-art.js';
@@ -935,6 +935,10 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
       item.condition = ['상태 양호','가벼운 마모','마모됨 (능력치 50%)','수리 필요 (능력치 비활성)'][wear];
       const finish=records.gearFinishes.get(item.id);
       if (finish?.finishName) item.condition+=' · '+finish.finishName+' 마감';
+      if (item.wearSlot === 'weapon' && !item.weaponType) {
+        const inferred = weaponTypeLabel(item);
+        if (inferred) item.weaponType = inferred;
+      }
     }
   }
   const career = mode!=='buy' && s.career && s.player?.sheet ? getJobView(s) : null;
@@ -1112,6 +1116,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     name: item.name,
     icon: item.icon,
     wearSlot: item.wearSlot,
+    ...(item.weaponType ? {weaponType: item.weaponType} : {}),
     gearTier: item.gearTier || '',
     baseStatsSummary: item.baseStatsSummary || '',
     equipped: totalEquippedCount(s, item.id, {playerFallbackWeaponId: playerFallbackId}) > 0,

@@ -10,7 +10,7 @@ import {combatEngaged,usesLegacyCombatRules} from '../game/combat-rules.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {manaRecoveryDescription} from '../game/mana-recovery.js';
 import {gearBaseStats} from '../game/gear-base-stats.js';
-import {wearSlot} from '../game/equipment.js';
+import {itemSubcategoryLabel, wearSlot, weaponTypeLabel} from '../game/equipment.js';
 import {TOWER_ZONES} from '../game/tower-db-data.js';
 import {GARDEN_CROPS} from '../game/yard-data.js';
 import {kitchenDishByItem} from '../game/kitchen-data.js';
@@ -47,7 +47,8 @@ function projectCraftButton(project,{mini=false}={}) {
 }
 
 const category=item=>slots[item.wearSlot || wearSlot(item)] || item.subcategory || '기타';
-const words=(item,extra='')=>`${item.name} ${item.description || ''} ${category(item)} ${extra}`.toLocaleLowerCase('ko').replace(/마력|\bmp\b/gu,'마나');
+const categoryLabel=item=>itemSubcategoryLabel(item,category(item));
+const words=(item,extra='')=>`${item.name} ${item.description || ''} ${category(item)} ${weaponTypeLabel(item)} ${extra}`.toLocaleLowerCase('ko').replace(/마력|\bmp\b/gu,'마나');
 const matches=(text,search)=>!search.trim() || search.trim().toLocaleLowerCase('ko').replace(/마력|\bmp\b/gu,'마나').split(/\s+/u).every(word=>text.includes(word));
 const shortLine=text=>{
   const clean=String(text || '').replace(/\s+/gu,' ').trim();
@@ -206,7 +207,7 @@ function craftHero(state,model,row,sel,block) {
       <div class="kx-hero-info">
         <div class="kx-hero-title">
           <strong>${h(row.item.name)}</strong>
-          <span class="yard-kind" data-kind="${kindTone(row.item)}">${h(row.kind)}</span>
+          <span class="yard-kind" data-kind="${kindTone(row.item)}">${h(row.kindLabel || row.kind)}</span>
           <span class="yard-status-gap"></span>
           <span class="kx-hero-meta dossier-mono">보유 ${row.owned}</span>
         </div>
@@ -249,7 +250,7 @@ function researchHero(state,row,block) {
       <div class="kx-hero-info">
         <div class="kx-hero-title">
           <strong>${h(row.item.name)}</strong>
-          <span class="yard-kind" data-kind="${kindTone(row.item)}">${h(row.kind)}</span>
+          <span class="yard-kind" data-kind="${kindTone(row.item)}">${h(row.kindLabel || row.kind)}</span>
           ${project.zoneName ? `<span class="kx-hero-meta">${h(project.zoneName)}</span>` : ''}
           <span class="yard-status-gap"></span>
           <span class="kx-hero-meta dossier-mono">${source.done ? '연구 완료' : source.active ? '연구 중' : h(duration(source.minutes))}</span>
@@ -289,7 +290,7 @@ function enhanceHero(state,model,row,sel,block) {
       <div class="kx-hero-info">
         <div class="kx-hero-title">
           <strong>${h(row.item.name)}</strong>
-          <span class="yard-kind" data-kind="${kindTone(row.item)}">${h(row.kind)}</span>
+          <span class="yard-kind" data-kind="${kindTone(row.item)}">${h(row.kindLabel || row.kind)}</span>
           ${gear.equipped ? '<span class="yard-kind" data-kind="weapon">장착 중</span>' : ''}
           <span class="yard-status-gap"></span>
           <span class="kx-hero-meta dossier-mono">강화 +${level} / +5</span>
@@ -320,7 +321,7 @@ function listRow(row,selected) {
     <span class="kx-row-body">
       <span class="kx-row-top">
         <b>${h(row.item.name)}</b>
-        <span class="kx-row-tag">${h(row.kind)}</span>
+        <span class="kx-row-tag">${h(row.kindLabel || row.kind)}</span>
         ${row.badge ? `<span class="kx-row-buff">${h(row.badge)}</span>` : ''}
       </span>
       <small>${h(row.meta)}</small>
@@ -346,16 +347,16 @@ export function laboratoryView(state,ui={},scene='') {
     const summary=shortLine(manaRecoveryDescription(state,recipe.result.description || ''));
     const meta=[summary,recipe.coins ? formatCompactMoney(recipe.coins) : '',recipe.ownedResult ? '보유 '+recipe.ownedResult : ''].filter(Boolean).join(' · ');
     return {
-      id:recipe.id,item:recipe.result,source:recipe,kind:category(recipe.result),ready,
+      id:recipe.id,item:recipe.result,source:recipe,kind:category(recipe.result),kindLabel:categoryLabel(recipe.result),ready,
       search:words(recipe.result,recipe.ingredients.map(i=>i.label).join(' ')),
       status:ready ? '제작 가능' : '제작 불가',tone:ready ? 'is-ok' : 'is-short',
-      badge:recipe.bonusActive ? '×2' : '',meta:meta || category(recipe.result),owned:recipe.ownedResult,
+      badge:recipe.bonusActive ? '×2' : '',meta:meta || categoryLabel(recipe.result),owned:recipe.ownedResult,
     };
   }) : sel.mode==='research' ? benchResearches.map(row=>{
     const ready=!researchBlock && !row.done && !row.active && !row.blocked;
     const meta=[row.project.zoneName,duration(row.minutes),formatCompactMoney(row.project.coins)].filter(Boolean).join(' · ');
     return {
-      id:row.project.id,item:row.project.result,source:row,kind:category(row.project.result),
+      id:row.project.id,item:row.project.result,source:row,kind:category(row.project.result),kindLabel:categoryLabel(row.project.result),
       zone:row.project.zoneId,zoneName:row.project.zoneName,
       ready,done:row.done,search:words(row.project.result,row.needs.map(n=>n.name).join(' ')),
       status:row.done ? '연구 완료' : row.active ? '연구 중' : ready ? '연구 가능' : '연구 불가',
@@ -369,8 +370,8 @@ export function laboratoryView(state,ui={},scene='') {
     const maxed=level>=5;
     const meta=[gear.baseStatsSummary,'강화 +'+level+' / +5'].filter(Boolean).join(' · ');
     return {
-      id:gear.id,item,source:gear,kind:slots[gear.wearSlot],ready,equipped:gear.equipped,
-      search:words(gear),
+      id:gear.id,item,source:gear,kind:slots[gear.wearSlot],kindLabel:itemSubcategoryLabel(item || gear,slots[gear.wearSlot]),ready,equipped:gear.equipped,
+      search:words(item || gear),
       status:maxed ? '최대 +5' : ready ? '+'+level+' · 가능' : '+'+level,
       tone:maxed ? 'is-buy' : ready ? 'is-ok' : 'is-short',
       badge:gear.equipped ? '장착 중' : '',meta,

@@ -78,7 +78,7 @@ const specialWeaponTypes = new Map([
   ['item.gear.lotus-staff','지팡이'],['item.gear.nebula-blade','한손검'],
 ]);
 const specialWeapons = allSpecialtyItems.filter(item=>item.category==='장비' && item.subcategory==='무기')
-  .map(item=>({...item,weaponType:specialWeaponTypes.get(item.id),weaponQuality:'special',stockWeight:1}));
+  .map(item=>({...item,weaponType:item.weaponType || specialWeaponTypes.get(item.id),weaponQuality:item.weaponQuality || 'special',stockWeight:1}));
 
 export const weaponStockItems = [...basicWeaponItems,...upgradedWeaponItems,...specialWeapons];
 export const weaponStockById = new Map(weaponStockItems.map(item=>[item.id,item]));
