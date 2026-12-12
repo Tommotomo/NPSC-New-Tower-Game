@@ -1,4 +1,4 @@
-import {stepItemPage,resetItemPages} from './ui/item-pages.js';
+import {stepItemPage,setItemPage,resetItemPages} from './ui/item-pages.js';
 import {renderClimberBook} from './ui/climber-book.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
 import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
@@ -3496,8 +3496,11 @@ document.addEventListener('click',async event => {
   if (action?.startsWith('account-')) {event.preventDefault();await accounts?.action(button);return;}
   if (action === 'item-page') {
     event.preventDefault();
-    const key=button.dataset.itemPage,step=Number(button.dataset.itemPageStep);
-    if (!stepItemPage(key,step)) return;
+    const key=button.dataset.itemPage;
+    const hasIndex=button.dataset.itemPageIndex!=null;
+    const targetIndex=hasIndex ? Number(button.dataset.itemPageIndex) : null;
+    const step=hasIndex ? null : Number(button.dataset.itemPageStep);
+    if (!(hasIndex ? setItemPage(key,targetIndex) : stepItemPage(key,step))) return;
     const host=button.closest('.play-window');
     if (key==='notebook-bag') {
       bagItem=null;
@@ -3510,7 +3513,10 @@ document.addEventListener('click',async event => {
     }
     const scope=host?.isConnected ? host : document;
     const controls=[...scope.querySelectorAll('[data-item-page]')].filter(node=>node.dataset.itemPage===key && !node.disabled);
-    (controls.find(node=>Number(node.dataset.itemPageStep)===step) || controls[0])?.focus({preventScroll:true});
+    const focusTarget=hasIndex
+      ? controls.find(node=>node.dataset.itemPageIndex!=null && Number(node.dataset.itemPageIndex)===targetIndex)
+      : controls.find(node=>node.dataset.itemPageStep!=null && Number(node.dataset.itemPageStep)===step);
+    (focusTarget || controls[0])?.focus({preventScroll:true});
     sfx.play('paper');
     return;
   }

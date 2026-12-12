@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ITEM_PAGE_SIZE,itemPage,stepItemPage,resetItemPages,setItemPageScope} from '../dist/ui/item-pages.js';
+import {ITEM_PAGE_MAX_NUMBERS,ITEM_PAGE_SIZE,itemPage,paginationSlots,setItemPage,stepItemPage,resetItemPages,setItemPageScope} from '../dist/ui/item-pages.js';
 import {createGame} from '../dist/game/engine.js';
 import {fieldView,grantDynamicItem,performFieldAction} from '../dist/game/field-kit.js';
 import {fieldKitPanel} from '../dist/ui/field-kit.js';
@@ -54,4 +54,48 @@ test('field and notebook render at most forty items, search the entire inventory
   performFieldAction(state,{type:'town-sell',id:offer.id,shopId:'general',shopPlace:model.shopPlace,tradeDay:model.tradeDay,expectedRevision:model.revision});
   html=fieldKitPanel(state,'shop',{shopId:'general',tradeMode:'sell',selectedShopItem:offer.id});
   assert.match(html,/41–60 \/ 60/);assert.equal(count(html,/class="kit-shop-tile kit-item/g),20);
+});
+
+test('pagination renders prev, at most 5 page numbers with ellipsis, direct jump, and next',()=>{
+  assert.equal(ITEM_PAGE_MAX_NUMBERS,5);
+  assert.deepEqual(paginationSlots(0,3),[1,2,3]);
+  assert.deepEqual(paginationSlots(2,5),[1,2,3,4,5]);
+  assert.deepEqual(paginationSlots(0,6),[1,2,3,4,'ellipsis',6]);
+  assert.deepEqual(paginationSlots(2,6),[1,2,3,4,'ellipsis',6]);
+  assert.deepEqual(paginationSlots(3,6),[1,'ellipsis',3,4,5,6]);
+  assert.deepEqual(paginationSlots(0,99),[1,2,3,4,'ellipsis',99]);
+  assert.deepEqual(paginationSlots(49,99),[1,'ellipsis',49,50,51,'ellipsis',99]);
+  assert.deepEqual(paginationSlots(98,99),[1,'ellipsis',96,97,98,99]);
+  for (const total of [2,4,5,6,7,10,25,99]) {
+    for (let p=0;p<total;p++) {
+      const slots=paginationSlots(p,total);
+      const nums=slots.filter(x=>typeof x==='number');
+      assert.ok(nums.length<=5,`total=${total} p=${p} showed ${nums.length} numbers`);
+      assert.ok(nums.includes(p+1),`total=${total} p=${p} missing current page`);
+      assert.equal(nums[0],1);
+      assert.equal(nums.at(-1),total);
+    }
+  }
+
+  resetItemPages();
+  const many=Array.from({length:400},(_,i)=>({id:'shop-'+i})); // 10 pages
+  let page=itemPage('field-shop',many,{label:'상점 물품'});
+  assert.equal((page.controls.match(/class="ds-page-num\b/g)||[]).length,5);
+  assert.match(page.controls,/class="ds-page-nav ds-page-nav--prev"[^>]* disabled/);
+  assert.match(page.controls,/data-item-page-index="0"[^>]* aria-current="page">1<\/button>/);
+  assert.match(page.controls,/<span class="ds-page-ellipsis" aria-hidden="true">⋯<\/span>/);
+  assert.match(page.controls,/data-item-page-index="9"[^>]*>10<\/button>/);
+  assert.equal(setItemPage('field-shop',4),true);
+  assert.equal(setItemPage('field-shop',4),false);
+  assert.equal(setItemPage('field-shop',1.5),false);
+  page=itemPage('field-shop',many,{label:'상점 물품'});
+  assert.equal(page.page,4);
+  assert.equal((page.controls.match(/class="ds-page-num\b/g)||[]).length,5);
+  assert.equal((page.controls.match(/class="ds-page-ellipsis"/g)||[]).length,2);
+  assert.match(page.controls,/data-item-page-index="4"[^>]* aria-current="page">5<\/button>/);
+  assert.equal(setItemPage('field-shop',99),true);
+  page=itemPage('field-shop',many,{label:'상점 물품'});
+  assert.equal(page.page,9);
+  assert.match(page.controls,/class="ds-page-nav ds-page-nav--next"[^>]* disabled/);
+  assert.equal((page.controls.match(/class="ds-page-num\b/g)||[]).length,5);
 });

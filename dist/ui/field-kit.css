@@ -1346,7 +1346,4 @@ html[data-theme="day"] .kit-gift-kind { color: #a63452; }
 .field-kit .kit-shop-inspector.kit-dismantle-detail { gap: 10px !important; }
 
 /* Small page controls keep large inventories quick to open and keyboard accessible. */
-.item-page-controls { grid-column:1 / -1; display:flex; justify-content:center; align-items:center; gap:12px; padding:10px 4px; }
-.item-page-controls > span { min-width:90px; text-align:center; font-size:12px; font-variant-numeric:tabular-nums; }
-.item-page-controls small { display:block; margin-top:2px; font-size:11px; opacity:.7; }
-.item-page-controls .tower-btn:not(.ds-btn) { width:auto; min-width:54px; min-height:32px; padding:5px 10px; }
+.item-page-controls { grid-column:1 / -1; }
