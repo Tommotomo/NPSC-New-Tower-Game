@@ -33,22 +33,22 @@ export const MANA_STONE_TIERS = Object.freeze([
 export const MANA_STONE_KINDS = Object.freeze([
   Object.freeze({stat:'STR', key:'strength', word:'힘', gem:'붉은',
     feel:'쥐면 손아귀에 묵직한 열이 고인다.',
-    icons:[farm('112_Ruby.png'), item(286), item(289), item(285)]}),
+    icons:[farm('112_Ruby.png'), item(533), item(536), item(532)]}),
   Object.freeze({stat:'DEX', key:'agility', word:'민첩', gem:'푸른 잎빛',
     feel:'바람이 스치면 돌이 먼저 떨린다.',
-    icons:[farm('113_Emerald.png'), item(294), item(297), item(293)]}),
+    icons:[farm('113_Emerald.png'), item(541), item(544), item(540)]}),
   Object.freeze({stat:'INT', key:'intellect', word:'지능', gem:'짙은 남빛',
     feel:'들여다보면 가는 빛줄기가 셈을 하듯 갈라진다.',
-    icons:[farm('114_Sapphire.png'), item(298), item(299), item(301)]}),
+    icons:[farm('114_Sapphire.png'), item(545), item(546), item(548)]}),
   Object.freeze({stat:'VIT', key:'vitality', word:'체력', gem:'호박빛',
     feel:'맥박처럼 일정한 온기가 손바닥에 전해진다.',
-    icons:[farm('111_Topaz.png'), item(291), item(292), item(308)]}),
+    icons:[farm('111_Topaz.png'), item(538), item(539), item(555)]}),
   Object.freeze({stat:'WIS', key:'wisdom', word:'지혜', gem:'흰',
     feel:'귀에 대면 먼 곳의 물소리 같은 울림이 들린다.',
-    icons:[farm('115_Diamond.png'), item(305), item(306), item(304)]}),
+    icons:[farm('115_Diamond.png'), item(552), item(553), item(551)]}),
   Object.freeze({stat:'LUK', key:'fortune', word:'행운', gem:'분홍',
     feel:'굴리면 언제나 빛나는 면이 위로 온다.',
-    icons:[farm('116_PinkDiamond.png'), item(284), item(288), item(307)]}),
+    icons:[farm('116_PinkDiamond.png'), item(531), item(535), item(554)]}),
 ]);
 
 const kindByStat = new Map(MANA_STONE_KINDS.map(kind => [kind.stat, kind]));

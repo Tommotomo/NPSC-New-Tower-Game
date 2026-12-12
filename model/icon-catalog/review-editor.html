@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16px 아이템 아이콘 분류 검수 · 편집기 (1,349종)</title>
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --panel: #ffffff;
+    --card: #ffffff;
+    --card-border: #d6d0c4;
+    --input-bg: #faf9f6;
+    --header-bg: rgba(245, 243, 238, 0.96);
+    --bulk-bg: #eaf1ff;
+    --bulk-border: #8eb2f0;
+    --edited-bg: #fff2f7;
+    --ink: #1e2128;
+    --muted: #5b6270;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --ok: #15803d;
+    --warn: #b45309;
+    --edited: #db2777;
+    --icon-size: 64px;
+  }
+  body[data-theme="dark"] {
+    --bg: #15171c;
+    --panel: #1d2028;
+    --card: #222630;
+    --card-border: #313746;
+    --input-bg: #171a21;
+    --header-bg: rgba(21, 23, 28, 0.96);
+    --bulk-bg: #1b2435;
+    --bulk-border: #35507d;
+    --edited-bg: #2b2029;
+    --ink: #eef1f7;
+    --muted: #98a2b3;
+    --accent: #6aa7ff;
+    --accent-soft: rgba(106, 167, 255, 0.14);
+    --ok: #3cc87a;
+    --warn: #f5b942;
+    --edited: #f472b6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 13px/1.45 "Pretendard", "Malgun Gothic", system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--header-bg);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--card-border);
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  h1 {
+    font-size: 16px;
+    margin: 0 8px 0 0;
+    white-space: nowrap;
+  }
+  input, select, button {
+    font: inherit;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    padding: 6px 9px;
+  }
+  input:focus, select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+  button {
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary {
+    background: #2563eb;
+    border-color: #1d4ed8;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  button.primary:hover { background: #1d4ed8; }
+  button.chip {
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  button.chip.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .spacer { flex: 1 1 auto; }
+  .save-pill {
+    font-size: 12px;
+    color: var(--ok);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(60, 200, 122, 0.12);
+    border: 1px solid rgba(60, 200, 122, 0.35);
+  }
+  .save-pill.saving { color: var(--warn); background: rgba(245, 185, 66, 0.12); border-color: rgba(245, 185, 66, 0.35); }
+  .save-pill.err { color: #ff7b7b; background: rgba(255, 123, 123, 0.12); border-color: rgba(255, 123, 123, 0.35); }
+
+  .bulk-bar {
+    display: none;
+    background: var(--bulk-bg);
+    border: 1px solid var(--bulk-border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .bulk-bar.show { display: flex; }
+
+  .stats-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  main {
+    padding: 16px 18px 60px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color .12s;
+  }
+  .card.is-edited { background: var(--edited-bg); border-color: var(--edited); box-shadow: inset 0 0 0 1px rgba(219, 39, 119, 0.25); }
+  .card.is-selected { outline: 2px solid var(--accent); }
+  .card-head {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .icon-box {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    flex: none;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--card-border);
+    position: relative;
+  }
+  body[data-bg="dark"] .icon-box { background: #1b1e26; }
+  body[data-bg="light"] .icon-box { background: #f3f4f6; }
+  body[data-bg="checker"] .icon-box {
+    background: repeating-conic-gradient(#d7dce3 0 25%, #edf0f5 0 50%) 0 0 / 16px 16px;
+  }
+  body[data-theme="dark"][data-bg="checker"] .icon-box {
+    background: repeating-conic-gradient(#3b404e 0 25%, #2b2f3a 0 50%) 0 0 / 16px 16px;
+  }
+  .icon-box img {
+    width: calc(var(--icon-size) - 10px);
+    height: calc(var(--icon-size) - 10px);
+    image-rendering: pixelated;
+    display: block;
+  }
+  .head-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .id-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .id-code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .badge.new { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+  .badge.remake { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+  .badge.moved { background: rgba(59, 130, 246, 0.14); color: #1d4ed8; }
+  .badge.same { background: rgba(100, 116, 139, 0.14); color: #475569; }
+  .badge.outdated { background: rgba(100, 116, 139, 0.15); color: #64748b; }
+  .badge.edited { background: rgba(219, 39, 119, 0.14); color: #be185d; }
+  body[data-theme="dark"] .badge.new { background: rgba(87, 194, 136, 0.18); color: #7ae5aa; }
+  body[data-theme="dark"] .badge.remake { background: rgba(227, 155, 61, 0.2); color: #ffc56e; }
+  body[data-theme="dark"] .badge.moved { background: rgba(124, 149, 255, 0.18); color: #a7b9ff; }
+  body[data-theme="dark"] .badge.same { background: rgba(152, 162, 179, 0.16); color: #c4ccd9; }
+  body[data-theme="dark"] .badge.outdated { background: rgba(143, 150, 163, 0.18); color: #aeb6c4; }
+  body[data-theme="dark"] .badge.edited { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
+  .old-ref {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: ui-monospace, Consolas, monospace;
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .field-full { grid-column: 1 / -1; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 5px 7px;
+    font-size: 12.5px;
+    background: var(--input-bg);
+  }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .chk-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chk-wrap input { width: auto; margin: 0; }
+  .pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .cat-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .cat-pill {
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--panel);
+    border: 1px solid var(--card-border);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .cat-pill.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--ink);
+    font-weight: 600;
+  }
+</style>
+</head>
+<body data-theme="light" data-bg="checker">
+<header>
+  <div class="row">
+    <h1>16px 아이템 아이콘 분류 검수기</h1>
+    <button id="btnTheme" title="라이트 / 다크 모드 전환">🌙 다크 모드</button>
+    <input type="search" id="q" placeholder="번호(예: 450, item450) · 이름 · 분류 · 메모 검색" style="width:280px;">
+    <select id="subFilter"><option value="">전체 소분류</option></select>
+    <select id="pageSize">
+      <option value="60">60개씩</option>
+      <option value="120" selected>120개씩</option>
+      <option value="240">240개씩</option>
+      <option value="2000">전체 표시</option>
+    </select>
+    <select id="iconSize" title="아이콘 크기">
+      <option value="48">아이콘 48px</option>
+      <option value="64" selected>아이콘 64px</option>
+      <option value="84">아이콘 84px</option>
+    </select>
+    <select id="bgMode" title="아이콘 배경">
+      <option value="checker" selected>체크무늬 배경</option>
+      <option value="light">밝은 배경</option>
+      <option value="dark">어두운 배경</option>
+    </select>
+    <span class="spacer"></span>
+    <span id="saveState" class="save-pill">불러오는 중...</span>
+    <button id="btnSave" class="primary" title="로컬 JSON 및 CSV 파일에 저장">파일 저장</button>
+    <button id="btnExportJson">JSON 받기</button>
+    <button id="btnExportCsv">CSV 받기</button>
+  </div>
+
+  <div class="row" id="statusTabs"></div>
+  <div class="cat-summary" id="catBar"></div>
+
+  <div class="bulk-bar" id="bulkBar">
+    <strong id="bulkCount">0개 선택됨</strong>
+    <button id="btnSelectPage">현재 페이지 전체 선택</button>
+    <button id="btnClearSel">선택 해제</button>
+    <select id="bulkCat"><option value="">대분류 일괄 변경...</option></select>
+    <input id="bulkSub" placeholder="소분류 일괄 입력(선택)" style="width:150px;">
+    <button id="btnApplyBulk" class="primary">선택 항목에 적용</button>
+    <button id="btnBulkFlag">선택 항목 이상 체크</button>
+    <button id="btnBulkOk">선택 항목 괜찮음 처리</button>
+  </div>
+
+  <div class="stats-strip">
+    <span id="resultCount"></span>
+    <span>·</span>
+    <span>기본 상태는 <b>괜찮음</b>입니다. 이상이 있는 항목만 수정하거나 <b>이상 있음 · 수정함</b>을 체크하세요 (자동 저장).</span>
+    <span class="spacer"></span>
+    <button id="btnToggleSelectPage">현재 페이지 선택 토글</button>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="pager" id="pager"></div>
+</main>
+
+<datalist id="allSubList"></datalist>
+
+<script>
+const DEFAULT_CATEGORIES = [
+  '무기','방어구','장신구','도구','음식','수산물','보석·광물','생물 부산물',
+  '식물·목재','꽃','자연물','생활 소품','주방·식기','악기','마법·주술',
+  '낚시·항해','용기','문서·책','상자·보물','기계·전자 부품','축제·장식','화폐','기타'
+];
+
+const STATUS_LABELS = {
+  all: '전체',
+  new_remake: '신규·리메이크',
+  new: '신규',
+  remake: '리메이크',
+  moved: '번호 이동',
+  same: '기존 유지',
+  outdated: '구버전(outdated)',
+  edited: '이상 있음 · 수정함',
+  ok: '괜찮음 (기본)',
+};
+
+let ITEMS = [];
+let STATUS = 'new_remake';
+let CAT = '';
+let SUB = '';
+let QUERY = '';
+let PAGE = 0;
+let PAGE_SIZE = 120;
+let SELECTED = new Set();
+let saveTimer = null;
+let serverOnline = true;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function allCategories() {
+  const set = new Set(DEFAULT_CATEGORIES);
+  for (const it of ITEMS) if (it.category) set.add(it.category);
+  return [...set];
+}
+
+function subsForCategory(cat) {
+  const counts = new Map();
+  for (const it of ITEMS) {
+    if (cat && it.category !== cat) continue;
+    if (!it.subcategory) continue;
+    counts.set(it.subcategory, (counts.get(it.subcategory) || 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+}
+
+function matchStatus(it, st) {
+  if (st === 'all') return true;
+  if (st === 'new_remake') return it.status === 'new' || it.status === 'remake';
+  if (st === 'edited') return Boolean(it.edited);
+  if (st === 'ok') return !it.edited;
+  return it.status === st;
+}
+
+function filteredItems() {
+  const q = QUERY.trim().toLowerCase();
+  return ITEMS.filter(it => {
+    if (!matchStatus(it, STATUS)) return false;
+    if (CAT && it.category !== CAT) return false;
+    if (SUB && it.subcategory !== SUB) return false;
+    if (!q) return true;
+    const hay = `${it.id} ${it.old_id || ''} ${it.name_ko} ${it.category} ${it.subcategory} ${it.note || ''}`.toLowerCase();
+    return q.split(/\s+/).every(tok => hay.includes(tok));
+  });
+}
+
+function setSavePill(text, cls = '') {
+  const el = $('saveState');
+  el.textContent = text;
+  el.className = 'save-pill' + (cls ? ' ' + cls : '');
+}
+
+async function persistNow() {
+  try {
+    localStorage.setItem('npsc_icon_review_v1', JSON.stringify(ITEMS));
+  } catch {}
+  if (!serverOnline) {
+    setSavePill('브라우저 저장됨 (다운로드 권장)', 'saving');
+    return;
+  }
+  setSavePill('저장 중...', 'saving');
+  try {
+    const res = await fetch('/api/save', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(ITEMS),
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const t = new Date().toLocaleTimeString('ko-KR', {hour12: false});
+    setSavePill(`파일 저장됨 (${t})`);
+  } catch (e) {
+    setSavePill('저장 실패: ' + e.message, 'err');
+  }
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  setSavePill('변경됨 · 저장 대기', 'saving');
+  saveTimer = setTimeout(persistNow, 500);
+}
+
+function renderStatusTabs() {
+  const counts = {};
+  for (const k of Object.keys(STATUS_LABELS)) counts[k] = 0;
+  for (const it of ITEMS) {
+    counts.all++;
+    if (it.status === 'new' || it.status === 'remake') counts.new_remake++;
+    if (counts[it.status] !== undefined) counts[it.status]++;
+    if (it.edited) counts.edited++;
+    else counts.ok++;
+  }
+  $('statusTabs').innerHTML = Object.entries(STATUS_LABELS).map(([k, lbl]) =>
+    `<button class="chip ${STATUS === k ? 'active' : ''}" data-status="${k}">${lbl} <b>${counts[k]}</b></button>`
+  ).join('');
+}
+
+function renderCatBar() {
+  const base = ITEMS.filter(it => matchStatus(it, STATUS));
+  const map = new Map();
+  for (const it of base) map.set(it.category, (map.get(it.category) || 0) + 1);
+  const cats = [...map.entries()].sort((a, b) => b[1] - a[1]);
+  $('catBar').innerHTML =
+    `<button class="cat-pill ${CAT === '' ? 'active' : ''}" data-cat="">전체 대분류 (${base.length})</button>` +
+    cats.map(([c, n]) => `<button class="cat-pill ${CAT === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} (${n})</button>`).join('');
+
+  // Update subFilter dropdown
+  const subs = subsForCategory(CAT);
+  const prev = SUB;
+  $('subFilter').innerHTML = `<option value="">전체 소분류 (${subs.length})</option>` +
+    subs.map(([s, n]) => `<option value="${esc(s)}"${s === prev ? ' selected' : ''}>${esc(s)} (${n})</option>`).join('');
+
+  // Update bulkCat dropdown & global sub datalist
+  const allCats = allCategories();
+  $('bulkCat').innerHTML = `<option value="">대분류 일괄 변경...</option>` +
+    allCats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  const allSubs = subsForCategory('');
+  $('allSubList').innerHTML = allSubs.map(([s]) => `<option value="${esc(s)}">`).join('');
+}
+
+function renderBulkBar() {
+  const n = SELECTED.size;
+  $('bulkBar').classList.toggle('show', n > 0);
+  $('bulkCount').textContent = `${n}개 선택됨`;
+}
+
+function cardHTML(it, cats) {
+  const statusTag = {
+    new: '<span class="badge new">신규</span>',
+    remake: '<span class="badge remake">리메이크</span>',
+    moved: '<span class="badge moved">번호이동</span>',
+    same: '<span class="badge same">기존</span>',
+    outdated: '<span class="badge outdated">구버전</span>',
+  }[it.status] || '';
+  const catOpts = cats.map(c => `<option value="${esc(c)}"${c === it.category ? ' selected' : ''}>${esc(c)}</option>`).join('') +
+    `<option value="__custom__">+ 새 대분류 입력...</option>`;
+  return `<article class="card${it.edited ? ' is-edited' : ''}${SELECTED.has(it.id) ? ' is-selected' : ''}" data-id="${esc(it.id)}">
+    <div class="card-head">
+      <div class="icon-box"><img src="/items/${esc(it.file)}" alt="${esc(it.id)}" loading="lazy"></div>
+      <div class="head-meta">
+        <div class="id-line">
+          <input type="checkbox" class="sel-chk" data-sel="${esc(it.id)}"${SELECTED.has(it.id) ? ' checked' : ''} title="일괄 변경 선택">
+          <span class="id-code">${esc(it.id)}</span>
+          ${statusTag}
+          ${it.edited ? '<span class="badge edited">이상·수정</span>' : ''}
+        </div>
+        ${it.old_id ? `<div class="old-ref">이전: ${esc(it.old_id)}</div>` : ''}
+        <div class="field">
+          <input type="text" data-field="name_ko" value="${esc(it.name_ko)}" placeholder="아이템 이름 입력">
+        </div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label>대분류</label>
+        <select data-field="category">${catOpts}</select>
+      </div>
+      <div class="field">
+        <label>소분류(종류)</label>
+        <input type="text" list="allSubList" data-field="subcategory" value="${esc(it.subcategory)}" placeholder="소분류">
+      </div>
+      <div class="field field-full">
+        <label>메모</label>
+        <input type="text" data-field="note" value="${esc(it.note || '')}" placeholder="특이사항·용도 메모">
+      </div>
+    </div>
+    <div class="card-foot">
+      <label class="chk-wrap"><input type="checkbox" data-field="edited"${it.edited ? ' checked' : ''}> 이상 있음 · 수정함</label>
+      <span>${esc(it.file)}</span>
+    </div>
+  </article>`;
+}
+
+function renderGrid() {
+  const list = filteredItems();
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (PAGE >= totalPages) PAGE = totalPages - 1;
+  const start = PAGE * PAGE_SIZE;
+  const pageItems = list.slice(start, start + PAGE_SIZE);
+  const cats = allCategories();
+  const editedCnt = ITEMS.filter(x => x.edited).length;
+  const okCnt = ITEMS.length - editedCnt;
+  $('resultCount').textContent = `표시 ${pageItems.length} / 필터 ${list.length} / 전체 ${ITEMS.length} · 이상·수정 ${editedCnt} · 괜찮음 ${okCnt}`;
+  $('grid').innerHTML = pageItems.map(it => cardHTML(it, cats)).join('');
+
+  if (totalPages <= 1) {
+    $('pager').innerHTML = '';
+  } else {
+    let html = `<button data-page="${Math.max(0, PAGE - 1)}"${PAGE === 0 ? ' disabled' : ''}>이전</button>`;
+    for (let p = 0; p < totalPages; p++) {
+      if (totalPages > 12 && Math.abs(p - PAGE) > 3 && p !== 0 && p !== totalPages - 1) {
+        if (p === 1 || p === totalPages - 2) html += `<span>…</span>`;
+        continue;
+      }
+      html += `<button class="${p === PAGE ? 'primary' : ''}" data-page="${p}">${p + 1}</button>`;
+    }
+    html += `<button data-page="${Math.min(totalPages - 1, PAGE + 1)}"${PAGE >= totalPages - 1 ? ' disabled' : ''}>다음</button>`;
+    $('pager').innerHTML = html;
+  }
+  renderBulkBar();
+}
+
+function renderAll() {
+  renderStatusTabs();
+  renderCatBar();
+  renderGrid();
+}
+
+function byId(id) { return ITEMS.find(x => x.id === id); }
+
+$('statusTabs').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-status]');
+  if (!btn) return;
+  STATUS = btn.dataset.status;
+  PAGE = 0;
+  renderAll();
+});
+
+$('catBar').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-cat]');
+  if (!btn) return;
+  CAT = btn.dataset.cat;
+  SUB = '';
+  PAGE = 0;
+  renderAll();
+});
+
+$('subFilter').addEventListener('change', e => {
+  SUB = e.target.value;
+  PAGE = 0;
+  renderGrid();
+});
+
+$('q').addEventListener('input', e => {
+  QUERY = e.target.value;
+  PAGE = 0;
+  renderGrid();
+});
+
+$('pageSize').addEventListener('change', e => {
+  PAGE_SIZE = Number(e.target.value);
+  PAGE = 0;
+  renderGrid();
+});
+
+$('iconSize').addEventListener('change', e => {
+  document.documentElement.style.setProperty('--icon-size', e.target.value + 'px');
+});
+
+$('bgMode').addEventListener('change', e => {
+  document.body.dataset.bg = e.target.value;
+});
+
+function applyTheme(theme) {
+  document.body.dataset.theme = theme;
+  $('btnTheme').textContent = theme === 'dark' ? '☀️ 라이트 모드' : '🌙 다크 모드';
+  try { localStorage.setItem('npsc_icon_review_theme', theme); } catch {}
+}
+$('btnTheme').addEventListener('click', () => {
+  applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+try {
+  const savedTheme = localStorage.getItem('npsc_icon_review_theme');
+  applyTheme(savedTheme === 'dark' ? 'dark' : 'light');
+} catch { applyTheme('light'); }
+
+$('pager').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-page]');
+  if (!btn || btn.disabled) return;
+  PAGE = Number(btn.dataset.page);
+  renderGrid();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+});
+
+$('grid').addEventListener('change', e => {
+  const card = e.target.closest('.card');
+  if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.classList.contains('sel-chk')) {
+    if (e.target.checked) SELECTED.add(id); else SELECTED.delete(id);
+    card.classList.toggle('is-selected', e.target.checked);
+    renderBulkBar();
+    return;
+  }
+  const field = e.target.dataset.field;
+  if (!field) return;
+  const it = byId(id);
+  if (!it) return;
+  if (field === 'edited') {
+    it.edited = e.target.checked;
+    card.classList.toggle('is-edited', it.edited);
+    renderStatusTabs();
+    const editedCnt = ITEMS.filter(x => x.edited).length;
+    $('resultCount').textContent = $('resultCount').textContent.replace(/이상·수정 \d+ · 괜찮음 \d+/, `이상·수정 ${editedCnt} · 괜찮음 ${ITEMS.length - editedCnt}`);
+  } else if (field === 'category') {
+    let val = e.target.value;
+    if (val === '__custom__') {
+      const custom = prompt('새 대분류 이름을 입력하세요:');
+      if (!custom || !custom.trim()) { e.target.value = it.category; return; }
+      val = custom.trim();
+    }
+    it.category = val;
+    it.edited = true;
+    renderAll();
+  } else {
+    it[field] = e.target.value;
+    it.edited = true;
+    card.classList.add('is-edited');
+    const chk = card.querySelector('input[data-field="edited"]');
+    if (chk) chk.checked = true;
+    renderStatusTabs();
+    renderCatBar();
+  }
+  scheduleSave();
+});
+
+$('grid').addEventListener('input', e => {
+  const card = e.target.closest('.card');
+  const field = e.target.dataset.field;
+  if (!card || !field || field === 'category' || field === 'edited') return;
+  const it = byId(card.dataset.id);
+  if (!it) return;
+  it[field] = e.target.value;
+  it.edited = true;
+  card.classList.add('is-edited');
+  const chk = card.querySelector('input[data-field="edited"]');
+  if (chk) chk.checked = true;
+  scheduleSave();
+});
+
+function toggleCurrentPageSelection() {
+  const list = filteredItems();
+  const pageItems = list.slice(PAGE * PAGE_SIZE, (PAGE + 1) * PAGE_SIZE);
+  const allSelected = pageItems.length > 0 && pageItems.every(it => SELECTED.has(it.id));
+  for (const it of pageItems) {
+    if (allSelected) SELECTED.delete(it.id); else SELECTED.add(it.id);
+  }
+  renderGrid();
+}
+
+$('btnToggleSelectPage').addEventListener('click', toggleCurrentPageSelection);
+$('btnSelectPage').addEventListener('click', () => {
+  const list = filteredItems();
+  const pageItems = list.slice(PAGE * PAGE_SIZE, (PAGE + 1) * PAGE_SIZE);
+  for (const it of pageItems) SELECTED.add(it.id);
+  renderGrid();
+});
+$('btnClearSel').addEventListener('click', () => { SELECTED.clear(); renderGrid(); });
+
+$('btnApplyBulk').addEventListener('click', () => {
+  const newCat = $('bulkCat').value;
+  const newSub = $('bulkSub').value.trim();
+  if (!newCat && !newSub) { alert('변경할 대분류나 소분류를 입력해 주세요.'); return; }
+  for (const id of SELECTED) {
+    const it = byId(id);
+    if (!it) continue;
+    if (newCat) it.category = newCat;
+    if (newSub) it.subcategory = newSub;
+    it.edited = true;
+  }
+  SELECTED.clear();
+  $('bulkSub').value = '';
+  renderAll();
+  scheduleSave();
+});
+
+$('btnBulkFlag').addEventListener('click', () => {
+  for (const id of SELECTED) {
+    const it = byId(id);
+    if (it) it.edited = true;
+  }
+  SELECTED.clear();
+  renderAll();
+  scheduleSave();
+});
+
+$('btnBulkOk').addEventListener('click', () => {
+  for (const id of SELECTED) {
+    const it = byId(id);
+    if (it) it.edited = false;
+  }
+  SELECTED.clear();
+  renderAll();
+  scheduleSave();
+});
+
+$('btnSave').addEventListener('click', persistNow);
+
+function downloadFile(name, text, mime) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type: mime}));
+  a.download = name;
+  a.click();
+}
+
+$('btnExportJson').addEventListener('click', () => {
+  downloadFile('items_expansion_review.json', JSON.stringify(ITEMS, null, 2), 'application/json');
+});
+
+$('btnExportCsv').addEventListener('click', () => {
+  const cols = ['id','file','status','old_id','category','subcategory','name_ko','note','edited'];
+  const escCsv = v => { const s = String(v ?? ''); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = '\uFEFF' + [cols.join(','), ...ITEMS.map(r => cols.map(c => escCsv(r[c])).join(','))].join('\r\n');
+  downloadFile('items_expansion_review.csv', csv, 'text/csv;charset=utf-8');
+});
+
+async function boot() {
+  try {
+    const res = await fetch('/api/data');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    ITEMS = await res.json();
+    setSavePill('연결됨 · 자동 저장 활성');
+  } catch (e) {
+    serverOnline = false;
+    setSavePill('서버 미연결', 'err');
+  }
+  renderAll();
+}
+boot();
+</script>
+</body>
+</html>

@@ -65,15 +65,15 @@ test('all icon-db folders exist with the expected synced PNG counts', () => {
 
 test('folder router assigns each icon folder appropriately for items and dynamic RP loot', () => {
   const cases = [
-    [{name: '분필', category: '도구', subcategory: '현장 도구'}, 'items', './assets/icon-db/items/item566.png'],
-    [{name: '로프', category: '도구', subcategory: '현장 도구'}, 'items', './assets/icon-db/items/item401.png'],
-    [{name: '귀로 표식 분필', category: '도구', subcategory: '현장 도구'}, 'items', './assets/icon-db/items/item566.png'],
+    [{name: '분필', category: '도구', subcategory: '현장 도구'}, 'items', './assets/icon-db/items/item638.png'],
+    [{name: '로프', category: '도구', subcategory: '현장 도구'}, 'items', './assets/icon-db/items/item686.png'],
+    [{name: '귀로 표식 분필', category: '도구', subcategory: '현장 도구'}, 'items', './assets/icon-db/items/item638.png'],
     [{name: '첫비의 물뿌리개', category: '장비', subcategory: '아티팩트'}, 'farming', './assets/icon-db/farming/085_MysticalWateringCan.png'],
     [{name: '철제 프라이팬', category: '장비', subcategory: '무기'}, 'farming', './assets/icon-db/farming/130_FryingPan.png'],
-    [{name: '마도서', category: '장비', subcategory: '무기'}, 'items', './assets/icon-db/items/item378.png'],
-    [{name: '치유 지팡이', category: '장비', subcategory: '무기'}, 'items', './assets/icon-db/items/item423.png'],
+    [{name: '마도서', category: '장비', subcategory: '무기'}, 'items', './assets/icon-db/items/item627.png'],
+    [{name: '치유 지팡이', category: '장비', subcategory: '무기'}, 'items', './assets/icon-db/items/item883.png'],
     [{name: '투척 약병', category: '장비', subcategory: '무기'}, 'potions', './assets/icon-db/potions/item_29.png'],
-    [{name: '건틀릿', category: '장비', subcategory: '무기'}, 'items', './assets/icon-db/items/item163.png'],
+    [{name: '건틀릿', category: '장비', subcategory: '무기'}, 'items', './assets/icon-db/items/item294.png'],
     [{name: '체력 물약', category: '소모품', subcategory: '물약·비약', effect: {resource: 'hp', amount: 3}}, 'potions', null],
     [{name: '마력 비약', category: '소모품', subcategory: '물약·비약', effect: {resource: 'mp', amount: 3}}, 'potions', null],
     [{name: '화염룡의 알', category: '영물·알', subcategory: '마물의 알'}, 'eggs', null],

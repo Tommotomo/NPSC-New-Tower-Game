@@ -1,0 +1,1350 @@
+﻿id,file,status,old_id,category,subcategory,name_ko,note,edited,exclude
+item1,item1.png,remake,,무기,검,구리 검,리메이크,False,False
+item2,item2.png,same,item2,무기,검,철 검(어두운 강철),단검이 아닌 일반 검 형태,False,False
+item3,item3.png,same,item3,무기,검,루비 검,,False,False
+item4,item4.png,same,item4,무기,검,강철 장검,,False,False
+item5,item5.png,same,item5,무기,검,황금 검,,False,False
+item6,item6.png,same,item6,무기,검,다이아몬드 검,,False,False
+item7,item7.png,same,item7,무기,검,적동 검,단일 검 한 자루,False,False
+item8,item8.png,same,item8,무기,검,코발트 검,,False,False
+item9,item9.png,remake,,무기,대검,수정 대검,리메이크,False,False
+item10,item10.png,same,item10,무기,검,덩굴 검(자연),"녹색 덩굴 손잡이, 분홍 보석",False,False
+item11,item11.png,same,item11,무기,검,마계 검(자홍),,False,False
+item12,item12.png,same,item12,무기,검,태양 성검,,False,False
+item13,item13.png,same,item13,무기,검,보석 장식 검,,False,False
+item14,item14.png,same,item14,무기,검,에메랄드 검,,False,False
+item15,item15.png,same,item15,무기,검,흑요석 검,단검/투척검 형태 아님,False,False
+item16,item16.png,remake,,무기,검,무지개 보석 검,미세 수정,False,False
+item17,item17.png,same,item17,무기,검,화염 검,불꽃 모양 날,False,False
+item18,item18.png,same,item18,무기,검,서리 물결검,물결 모양 날,False,False
+item19,item19.png,remake,,무기,검,얼음 수정 검,리메이크,False,False
+item20,item20.png,remake,,무기,검,불꽃 장검,리메이크,False,False
+item21,item21.png,remake,,도구,곡괭이,나무 곡괭이,리메이크,False,False
+item22,item22.png,remake,,도구,곡괭이,철 곡괭이,리메이크,False,False
+item23,item23.png,remake,,도구,곡괭이,루비 곡괭이,리메이크,False,False
+item24,item24.png,remake,,도구,곡괭이,강철 곡괭이,리메이크,False,False
+item25,item25.png,same,item25,도구,곡괭이,황금 곡괭이,,False,False
+item26,item26.png,same,item26,도구,곡괭이,다이아몬드 곡괭이,,False,False
+item27,item27.png,same,item27,도구,곡괭이,흑요석 곡괭이,,False,False
+item28,item28.png,same,item28,도구,곡괭이,코발트 곡괭이,,False,False
+item29,item29.png,remake,,도구,곡괭이,흑철 보석 곡괭이,리메이크,False,False
+item30,item30.png,same,item30,도구,곡괭이,덩굴 곡괭이(자연),,False,False
+item31,item31.png,same,item31,도구,곡괭이,마계 곡괭이,,False,False
+item32,item32.png,same,item32,도구,곡괭이,태양 곡괭이,,False,False
+item33,item33.png,same,item33,도구,곡괭이,보석 장식 곡괭이,,False,False
+item34,item34.png,same,item34,도구,곡괭이,화염 곡괭이,,False,False
+item35,item35.png,same,item35,도구,곡괭이,혈철 곡괭이,,False,False
+item36,item36.png,new,,도구,곡괭이,무지개 꽃 곡괭이,신규,False,False
+item37,item37.png,new,,도구,곡괭이,화염 양날 곡괭이,신규,False,False
+item38,item38.png,new,,도구,곡괭이,다이아몬드 곡괭이(신형),신규,False,False
+item39,item39.png,new,,도구,곡괭이,뼈·상아 곡괭이,신규,False,False
+item40,item40.png,remake,,도구,도끼,나무 도끼,리메이크,False,False
+item41,item41.png,remake,,도구,도끼,돌·철 도끼,리메이크,False,False
+item42,item42.png,remake,,도구,도끼,루비 도끼,리메이크,False,False
+item43,item43.png,remake,,도구,도끼,강철 도끼,리메이크,False,False
+item44,item44.png,remake,,도구,도끼,황금 도끼,리메이크,False,False
+item45,item45.png,remake,,무기,양손도끼,다이아몬드 양날도끼,리메이크,False,False
+item46,item46.png,remake,,도구,도끼,흑요석 도끼,리메이크,False,False
+item47,item47.png,remake,,도구,도끼,코발트 도끼,리메이크,False,False
+item48,item48.png,remake,,무기,양손도끼,황금 전투도끼,리메이크,False,False
+item49,item49.png,moved,item45,무기,양손도끼,덩굴 도끼(자연),,False,False
+item50,item50.png,moved,item46,무기,양손도끼,마계 도끼,,False,False
+item51,item51.png,moved,item47,무기,양손도끼,태양 도끼,,False,False
+item52,item52.png,moved,item48,무기,양손도끼,황금 대도끼,,False,False
+item53,item53.png,new,,무기,검,에메랄드 검,신규,False,False
+item54,item54.png,moved,item50,무기,양손도끼,혈철 대도끼,,False,False
+item55,item55.png,new,,무기,양손도끼,덩굴 장식 도끼,신규,False,False
+item56,item56.png,new,,무기,양손도끼,화염 전투도끼,신규,False,False
+item57,item57.png,new,,무기,양손도끼,서리 양날도끼,신규,False,False
+item58,item58.png,new,,무기,양손도끼,뼈 대도끼,신규,False,False
+item59,item59.png,remake,,도구,망치,나무 망치,리메이크,False,False
+item60,item60.png,remake,,도구,망치,철 망치,리메이크,False,False
+item61,item61.png,moved,item53,도구,망치,루비 망치,,False,False
+item62,item62.png,moved,item54,도구,망치,강철 망치,,False,False
+item63,item63.png,moved,item55,도구,망치,황금 망치,,False,False
+item64,item64.png,moved,item56,도구,망치,다이아몬드 망치,,False,False
+item65,item65.png,moved,item57,도구,망치,흑요석 망치,,False,False
+item66,item66.png,moved,item58,도구,망치,흑동 망치,,False,False
+item67,item67.png,remake,,무기,양손망치,화염 망치,리메이크,False,False
+item68,item68.png,moved,item60,무기,양손망치,덩굴 망치(자연),,False,False
+item69,item69.png,moved,item61,무기,양손망치,마계 망치,도끼처럼 보이기도 함,False,False
+item70,item70.png,moved,item62,무기,양손망치,태양 망치,,False,False
+item71,item71.png,new,,무기,양손망치,강철 전투망치,신규,False,False
+item72,item72.png,new,,도구,망치,목수 장도리,신규,False,False
+item73,item73.png,new,,무기,양손망치,화염 보석 전투망치,신규,False,False
+item74,item74.png,new,,무기,양손망치,얼음 수정 전투망치,신규,False,False
+item75,item75.png,new,,무기,둔기,거대 뼈 몽둥이,신규,False,False
+item76,item76.png,remake,,도구,삽,나무 삽,리메이크,False,False
+item77,item77.png,remake,,도구,삽,철 삽,리메이크,False,False
+item78,item78.png,moved,item66,도구,삽,루비 삽,,False,False
+item79,item79.png,moved,item67,도구,삽,강철 삽,,False,False
+item80,item80.png,moved,item68,도구,삽,황금 삽,,False,False
+item81,item81.png,moved,item69,도구,삽,다이아몬드 삽,,False,False
+item82,item82.png,moved,item70,도구,삽,흑요석 삽,,False,False
+item83,item83.png,moved,item71,도구,삽,코발트 삽,,False,False
+item84,item84.png,new,,도구,삽,구리 삼지 삽,신규,False,False
+item85,item85.png,new,,도구,삽,덩굴 삽(자연),신규,False,False
+item86,item86.png,new,,도구,삽,마계 삽(자홍),신규,False,False
+item87,item87.png,new,,도구,삽,태양 삽,신규,False,False
+item88,item88.png,new,,도구,삽,은 국자·둥근 삽,신규,False,False
+item89,item89.png,new,,도구,삽,보석 장식 삽,신규,False,False
+item90,item90.png,new,,도구,삽,화염 삽,신규,False,False
+item91,item91.png,new,,도구,삽,얼음 삽,신규,False,False
+item92,item92.png,new,,도구,삽,뼈 삽,신규,False,False
+item93,item93.png,remake,,도구,괭이,나무 괭이,리메이크,False,False
+item94,item94.png,remake,,도구,괭이,돌 괭이,리메이크,False,False
+item95,item95.png,remake,,도구,괭이,루비 괭이,리메이크,False,False
+item96,item96.png,remake,,도구,괭이,강철 괭이,리메이크,False,False
+item97,item97.png,remake,,도구,괭이,황금 괭이,리메이크,False,False
+item98,item98.png,remake,,도구,괭이,다이아몬드 괭이,리메이크,False,False
+item99,item99.png,remake,,도구,괭이,흑동 괭이,리메이크,False,False
+item100,item100.png,remake,,도구,괭이,코발트 괭이,리메이크,False,False
+item101,item101.png,new,,도구,괭이,갈퀴·화염 괭이,신규,False,False
+item102,item102.png,new,,도구,괭이,덩굴 괭이(자연),신규,False,False
+item103,item103.png,new,,도구,괭이,마계 괭이(자홍),신규,False,False
+item104,item104.png,new,,도구,괭이,태양 괭이,신규,False,False
+item105,item105.png,new,,도구,괭이,얼음 괭이,신규,False,False
+item106,item106.png,new,,도구,괭이,뼈 괭이,신규,False,False
+item107,item107.png,moved,item80,도구,큰낫,루비 큰낫,사슬 없음,False,False
+item108,item108.png,moved,item81,도구,큰낫,강철 큰낫,사슬 없음,False,False
+item109,item109.png,moved,item82,도구,큰낫,황금 큰낫,사슬 없음,False,False
+item110,item110.png,moved,item83,도구,큰낫,다이아몬드 큰낫,사슬 없음,False,False
+item111,item111.png,moved,item84,도구,큰낫,흑요석 큰낫,사슬 없음,False,False
+item112,item112.png,moved,item85,도구,큰낫,흑동 큰낫,사슬 없음,False,False
+item113,item113.png,new,,무기,채찍,가죽 채찍,신규,False,False
+item114,item114.png,new,,무기,채찍,지팡이 사탕 채찍,신규,False,False
+item115,item115.png,remake,,무기,창,나무 창,리메이크,False,False
+item116,item116.png,remake,,무기,창,철 창,리메이크,False,False
+item117,item117.png,moved,item88,무기,창,루비 창,,False,False
+item118,item118.png,moved,item89,무기,창,강철 창,,False,False
+item119,item119.png,moved,item90,무기,창,황금 창,,False,False
+item120,item120.png,remake,,무기,창,다이아몬드 창,리메이크,False,False
+item121,item121.png,remake,,무기,창,구리 화살·단창,미세 수정,False,False
+item122,item122.png,moved,item93,무기,창,코발트 창,,False,False
+item123,item123.png,new,,무기,창,황금 날개 창,신규,False,False
+item124,item124.png,new,,무기,창,마계 창(자홍),신규,False,False
+item125,item125.png,new,,무기,창,태양 창,신규,False,False
+item126,item126.png,new,,무기,창,보석 장식 창,신규,False,False
+item127,item127.png,new,,무기,창,축제 장식 창,신규,False,False
+item128,item128.png,new,,무기,창,화염 창,신규,False,False
+item129,item129.png,new,,무기,창,얼음 창,신규,False,False
+item130,item130.png,new,,무기,창,뼈 창,신규,False,False
+item131,item131.png,moved,item94,무기,둔기,구리 곤봉(둥근 머리),,False,False
+item132,item132.png,moved,item95,무기,둔기,철 플랜지 철퇴,십자형 머리,False,False
+item133,item133.png,moved,item96,무기,둔기,루비 철퇴,,False,False
+item134,item134.png,moved,item97,무기,둔기,강철 모닝스타,가시 철퇴,False,False
+item135,item135.png,moved,item98,무기,둔기,태양 철퇴,,False,False
+item136,item136.png,moved,item99,무기,둔기,다이아몬드 별 철퇴,,False,False
+item137,item137.png,moved,item100,무기,둔기,흑철 가시 철퇴,,False,False
+item138,item138.png,moved,item101,무기,둔기,녹슨 가시 철퇴,,False,False
+item139,item139.png,new,,무기,둔기,마계 가시 철퇴,신규,False,False
+item140,item140.png,new,,무기,둔기,태양 철퇴,신규,False,False
+item141,item141.png,new,,무기,둔기,은 둥근 철퇴,신규,False,False
+item142,item142.png,new,,무기,둔기,보석 장식 둔기,신규,False,False
+item143,item143.png,new,,무기,둔기,황금 별 철퇴,신규,False,False
+item144,item144.png,new,,무기,둔기,화염 고리 철퇴,신규,False,False
+item145,item145.png,new,,무기,둔기,얼음 가시 철퇴,신규,False,False
+item146,item146.png,new,,무기,둔기,해골 철퇴,신규,False,False
+item147,item147.png,moved,item102,무기,활,나무 활(단궁),석궁·쇠뇌 형태 아님,False,False
+item148,item148.png,moved,item103,무기,활,나무 장궁,102와 거의 같은 형태,False,False
+item149,item149.png,new,,무기,석궁,나무 석궁,신규,False,False
+item150,item150.png,new,,무기,활,나무 단궁(신형),신규,False,False
+item151,item151.png,new,,무기,석궁,강철 석궁,신규,False,False
+item152,item152.png,new,,무기,활,강철 활,신규,False,False
+item153,item153.png,remake,,무기,화살,나무 화살,리메이크,False,False
+item154,item154.png,remake,,무기,화살,루비 화살,리메이크,False,False
+item155,item155.png,remake,,무기,화살,강철 화살,리메이크,False,False
+item156,item156.png,remake,,무기,화살,황금 화살,리메이크,False,False
+item157,item157.png,moved,item108,무기,화살,다이아몬드 화살,,False,False
+item158,item158.png,new,,무기,화살,독·덩굴 화살,신규,False,False
+item159,item159.png,new,,무기,화살,마계 화살(자홍),신규,False,False
+item160,item160.png,new,,무기,화살,태양 화살,신규,False,False
+item161,item161.png,new,,무기,화살,보석 화살,신규,False,False
+item162,item162.png,new,,무기,화살,무지개 화살,신규,False,False
+item163,item163.png,new,,무기,화살,화염 화살,신규,False,False
+item164,item164.png,new,,무기,화살,얼음 화살,신규,False,False
+item165,item165.png,new,,무기,화살,뼈 화살,신규,False,False
+item166,item166.png,moved,item110,장신구,메달·훈장,강철 메달,갈색 리본. 인장(도장) 형태 아님,False,False
+item167,item167.png,moved,item111,장신구,메달·훈장,청동 메달,청록 리본,False,False
+item168,item168.png,moved,item112,장신구,메달·훈장,은 메달,,False,False
+item169,item169.png,moved,item113,장신구,메달·훈장,금 메달,붉은 리본,False,False
+item170,item170.png,moved,item114,장신구,메달·훈장,보석 메달,분홍 리본,False,False
+item171,item171.png,remake,,무기,삼지창,구리 삼지창(이중창),리메이크,False,False
+item172,item172.png,moved,item116,무기,삼지창,루비 삼지창,,False,False
+item173,item173.png,moved,item117,무기,삼지창,강철 삼지창,,False,False
+item174,item174.png,moved,item118,무기,삼지창,황금 삼지창,,False,False
+item175,item175.png,moved,item119,무기,삼지창,다이아몬드 삼지창,,False,False
+item176,item176.png,moved,item120,무기,삼지창,녹슨 삼지창,,False,False
+item177,item177.png,new,,무기,삼지창,코발트 삼지창,신규,False,False
+item178,item178.png,new,,무기,삼지창,덩굴 삼지창(자연),신규,False,False
+item179,item179.png,new,,무기,삼지창,마계 삼지창(자홍),신규,False,False
+item180,item180.png,new,,무기,삼지창,태양 삼지창,신규,False,False
+item181,item181.png,new,,무기,삼지창,강철 이지창,신규,False,False
+item182,item182.png,new,,무기,삼지창,보석 삼지창,신규,False,False
+item183,item183.png,new,,무기,삼지창,화염 삼지창,신규,False,False
+item184,item184.png,new,,무기,삼지창,얼음 삼지창,신규,False,False
+item185,item185.png,new,,무기,삼지창,뼈 삼지창,신규,False,False
+item186,item186.png,remake,,도구,낚싯대,나무 낚싯대,리메이크,False,False
+item187,item187.png,moved,item122,도구,낚싯대,루비 낚싯대,,False,False
+item188,item188.png,moved,item123,도구,낚싯대,강철 낚싯대,,False,False
+item189,item189.png,moved,item124,도구,낚싯대,황금 낚싯대,,False,False
+item190,item190.png,moved,item125,도구,낚싯대,다이아몬드 낚싯대,,False,False
+item191,item191.png,new,,도구,낚싯대,덩굴 낚싯대,신규,False,False
+item192,item192.png,new,,무기,투척물,작살·투창,신규,False,False
+item193,item193.png,new,,무기,투척물,깃털 투창,신규,False,False
+item194,item194.png,new,,무기,창,전나무 장식 창,신규,False,False
+item195,item195.png,new,,무기,장병기,화염 쇠스랑,신규,False,False
+item196,item196.png,new,,무기,단검,뼈 단검,신규,False,False
+item197,item197.png,moved,item126,방어구,방패,나무 방패(철테),사각,False,False
+item198,item198.png,moved,item127,방어구,방패,루비 원형 방패,,False,False
+item199,item199.png,moved,item128,방어구,방패,강철 카이트 방패,,False,False
+item200,item200.png,new,,방어구,방패,에메랄드 방패,신규,False,False
+item201,item201.png,moved,item129,방어구,머리,가죽후드,,True,False
+item202,item202.png,moved,item130,방어구,머리,천후드,,True,False
+item203,item203.png,moved,item131,방어구,머리,화염 볏 투구,,False,False
+item204,item204.png,moved,item132,방어구,머리,강철 기사 투구,,False,False
+item205,item205.png,moved,item133,장신구,왕관,황금 왕관(보석),,False,False
+item206,item206.png,moved,item134,방어구,하의,다이아 장식 반바지,허리띠가 흰·청록,False,False
+item207,item207.png,new,,방어구,머리,뿔 달린 해골 투구,신규,False,False
+item208,item208.png,new,,방어구,머리,해골 가면 투구,신규,False,False
+item209,item209.png,new,,방어구,머리,털 귀덮개 모자(우샨카),신규,False,False
+item210,item210.png,new,,방어구,머리,크리스마스 트리 모자,신규,False,False
+item211,item211.png,new,,방어구,머리,여우·토끼귀 가죽 모자,신규,False,False
+item212,item212.png,moved,item136,방어구,머리,챙 넓은 갈색 모자,모험가 모자,False,False
+item213,item213.png,moved,item135,방어구,머리,철 둥근 투구(스컬캡),,False,False
+item214,item214.png,new,,방어구,머리,깃털 머리띠,신규,False,False
+item215,item215.png,new,,방어구,머리,밀짚모자,신규,False,False
+item216,item216.png,new,,방어구,머리,주황 야구모자,신규,False,False
+item217,item217.png,new,,방어구,머리,무지개 광대 가발,신규,False,False
+item218,item218.png,new,,방어구,머리,은빛 기사 투구,신규,False,False
+item219,item219.png,new,,방어구,머리,검은 두건·복면,신규,False,False
+item220,item220.png,new,,방어구,머리,화염 용 투구,신규,False,False
+item221,item221.png,moved,item137,방어구,상의,가죽 갑옷,,False,False
+item222,item222.png,moved,item138,방어구,상의,강철 사슬 갑옷,,False,False
+item223,item223.png,moved,item139,방어구,상의,화염 갑옷,,False,False
+item224,item224.png,moved,item140,방어구,상의,강철 판금 흉갑,,False,False
+item225,item225.png,moved,item141,방어구,상의,황금 갑옷,,False,False
+item226,item226.png,moved,item142,방어구,상의,다이아몬드 갑옷,,False,False
+item227,item227.png,new,,방어구,상의,은빛 판금 갑옷,신규,False,False
+item228,item228.png,new,,방어구,상의,숲 사냥꾼 조끼,신규,False,False
+item229,item229.png,new,,방어구,상의,갈색 튜닉,신규,False,False
+item230,item230.png,new,,방어구,상의,에메랄드 갑옷,신규,False,False
+item231,item231.png,new,,방어구,상의,털 가죽 상의,신규,False,False
+item232,item232.png,moved,item144,방어구,상의,가죽 재킷(징 박힘),,False,False
+item233,item233.png,moved,item143,방어구,상의,남색 천 외투,단추,False,False
+item234,item234.png,new,,방어구,상의,강철 어깨갑옷,신규,False,False
+item235,item235.png,remake,,방어구,상의,자홍 망토·상의,미세 수정,False,False
+item236,item236.png,new,,방어구,상의,갈색 가죽 멜빵 조끼,신규,False,False
+item237,item237.png,new,,방어구,상의,노랑 줄무늬 셔츠,신규,False,False
+item238,item238.png,new,,방어구,상의,털 목도리 외투,신규,False,False
+item239,item239.png,new,,방어구,상의,검은 암살자 상의,신규,False,False
+item240,item240.png,new,,방어구,상의,화염 용 갑옷,신규,False,False
+item241,item241.png,moved,item145,방어구,상의,가죽 긴 조끼,,False,False
+item242,item242.png,moved,item146,방어구,하의,강철 허리 갑옷(치마형),,False,False
+item243,item243.png,moved,item147,방어구,하의,가죽 로브(붉은 허리),,False,False
+item244,item244.png,moved,item148,방어구,하의,강철 다리 갑옷,,False,False
+item245,item245.png,moved,item149,방어구,하의,황금 다리 갑옷,,False,False
+item246,item246.png,moved,item150,방어구,하의,다이아몬드 다리 갑옷,,False,False
+item247,item247.png,new,,방어구,하의,강철 다리 갑옷,신규,False,False
+item248,item248.png,new,,방어구,하의,숲 사냥꾼 바지,신규,False,False
+item249,item249.png,new,,방어구,하의,가죽 각반,신규,False,False
+item250,item250.png,new,,방어구,하의,에메랄드 다리 갑옷,신규,False,False
+item251,item251.png,new,,방어구,하의,갈색 털 바지,신규,False,False
+item252,item252.png,moved,item152,방어구,하의,남색 천 바지,,False,False
+item253,item253.png,moved,item151,방어구,하의,강철 치마 갑옷,,False,False
+item254,item254.png,new,,방어구,하의,청록 다리 갑옷,신규,False,False
+item255,item255.png,new,,방어구,하의,흰줄 트레이닝 바지,신규,False,False
+item256,item256.png,new,,방어구,하의,청바지,신규,False,False
+item257,item257.png,new,,방어구,하의,붉은 줄무늬 바지,신규,False,False
+item258,item258.png,new,,방어구,하의,은빛 기사 각반,신규,False,False
+item259,item259.png,new,,방어구,하의,검은 암살자 바지,신규,False,False
+item260,item260.png,new,,방어구,하의,화염 용 각반,신규,False,False
+item261,item261.png,moved,item153,방어구,신발,가죽 장화,,False,False
+item262,item262.png,moved,item154,방어구,신발,철 앞코 가죽 장화,,False,False
+item263,item263.png,moved,item155,방어구,신발,화염 장화,,False,False
+item264,item264.png,moved,item156,방어구,신발,강철 장화,,False,False
+item265,item265.png,moved,item157,방어구,신발,황금 장화,,False,False
+item266,item266.png,moved,item158,방어구,신발,다이아몬드 장화,,False,False
+item267,item267.png,new,,방어구,신발,가죽 부츠,신규,False,False
+item268,item268.png,new,,방어구,신발,숲 사냥꾼 장화,신규,False,False
+item269,item269.png,new,,방어구,신발,털 부츠,신규,False,False
+item270,item270.png,new,,방어구,신발,에메랄드 장화,신규,False,False
+item271,item271.png,new,,방어구,신발,은빛 경량 부츠,신규,False,False
+item272,item272.png,new,,방어구,신발,청록 수정 장화,신규,False,False
+item273,item273.png,new,,방어구,신발,갈색 양말·실내화,신규,False,False
+item274,item274.png,new,,방어구,신발,털 달린 겨울 부츠,신규,False,False
+item275,item275.png,new,,방어구,손,붉은 권투 장갑,신규,False,False
+item276,item276.png,new,,방어구,신발,은빛 기사 장화,신규,False,False
+item277,item277.png,new,,방어구,신발,검은 암살자 장화,신규,False,False
+item278,item278.png,new,,방어구,신발,화염 용 장화,신규,False,False
+item279,item279.png,new,,방어구,머리,방독면,신규,False,False
+item280,item280.png,new,,방어구,머리,눈사람 머리,신규,False,False
+item281,item281.png,new,,방어구,머리,산타 모자,신규,False,False
+item282,item282.png,new,,방어구,상의,눈사람 몸통 상의,신규,False,False
+item283,item283.png,new,,방어구,상의,목도리 눈사람 몸통,신규,False,False
+item284,item284.png,new,,방어구,상의,산타 코트,신규,False,False
+item285,item285.png,new,,방어구,하의,흰 털 바지,신규,False,False
+item286,item286.png,new,,방어구,하의,눈사람 하체,신규,False,False
+item287,item287.png,new,,방어구,하의,산타 바지,신규,False,False
+item288,item288.png,new,,방어구,신발,초록 요정 장화,신규,False,False
+item289,item289.png,new,,방어구,신발,산타 장화,신규,False,False
+item290,item290.png,moved,item159,방어구,손,가죽 장갑(벙어리형),,False,False
+item291,item291.png,moved,item160,방어구,손,보석 가죽 건틀릿,,False,False
+item292,item292.png,moved,item161,방어구,손,가죽 장갑,,False,False
+item293,item293.png,moved,item162,방어구,손,가죽 장갑(손 모양),,False,False
+item294,item294.png,moved,item163,방어구,손,가죽 팔보호대,주황 테,False,False
+item295,item295.png,moved,item164,방어구,신발,가죽 구두(한 짝),,False,False
+item296,item296.png,new,,방어구,머리,화염 강철 투구,신규,False,False
+item297,item297.png,new,,방어구,머리,강철 바이저 투구,신규,False,False
+item298,item298.png,new,,방어구,머리,은빛 중갑 투구,신규,False,False
+item299,item299.png,new,,방어구,머리,철 기사 투구,신규,False,False
+item300,item300.png,new,,방어구,머리,은빛 경갑 투구,신규,False,False
+item301,item301.png,new,,방어구,머리,십자군 성기사 투구,신규,False,False
+item302,item302.png,new,,방어구,머리,여우 가면,신규,False,False
+item303,item303.png,new,,방어구,머리,붉은 도깨비·텐구 가면,신규,False,False
+item304,item304.png,new,,방어구,머리,호랑이 가면,신규,False,False
+item305,item305.png,new,,방어구,머리,광대·노인 가면,신규,False,False
+item306,item306.png,new,,방어구,머리,우주비행사 헬멧,신규,False,False
+item307,item307.png,new,,방어구,머리,요리사 모자,신규,False,False
+item308,item308.png,new,,방어구,머리,갈색 실크햇,신규,False,False
+item309,item309.png,new,,방어구,머리,용춤 탈,신규,False,False
+item310,item310.png,new,,방어구,머리,월계관·화관,신규,False,False
+item311,item311.png,new,,방어구,상의,붉은 사무라이 갑옷,신규,False,False
+item312,item312.png,new,,방어구,망토,자색 장식 망토,신규,False,False
+item313,item313.png,new,,방어구,머리,광부 안전모,신규,False,False
+item314,item314.png,new,,방어구,머리,소 가면,신규,False,False
+item315,item315.png,new,,방어구,머리,늑대 가면,신규,False,False
+item316,item316.png,new,,방어구,머리,검은 실크햇,신규,False,False
+item317,item317.png,new,,방어구,상의,우주복 상의,신규,False,False
+item318,item318.png,new,,방어구,상의,의사 가운,신규,True,False
+item319,item319.png,new,,방어구,상의,사제복,신규,True,False
+item320,item320.png,new,,방어구,상의,동양식 의상,신규,True,False
+item321,item321.png,new,,방어구,상의,흰 도복,신규,True,False
+item322,item322.png,moved,item165,음식,과일,사과,,False,False
+item323,item323.png,moved,item166,음식,과일,썩은 사과,,True,False
+item324,item324.png,moved,item167,음식,유제품,치즈 조각,,False,False
+item325,item325.png,remake,,음식,요리,구운 생선 꼬치,리메이크,True,False
+item326,item326.png,moved,item169,음식,채소,당근,,False,False
+item327,item327.png,moved,item170,음식,버섯,갈색 버섯,,False,False
+item328,item328.png,moved,item171,음식,버섯,광대버섯(붉은 점),,False,False
+item329,item329.png,moved,item172,음식,채소,감자,,False,False
+item330,item330.png,moved,item173,음식,과일,버찌,,True,False
+item331,item331.png,remake,,음식,빵,식빵 덩어리,리메이크,False,False
+item332,item332.png,moved,item280,음식,빵,브리오슈,,False,False
+item333,item333.png,moved,item176,음식,고기,생고기(스테이크),,False,False
+item334,item334.png,moved,item177,음식,고기,닭다리 구이,,False,False
+item335,item335.png,remake,,음식,채소,호박,리메이크,False,False
+item336,item336.png,moved,item179,음식,과일,수박 조각(반달),,False,False
+item337,item337.png,moved,item180,음식,과일,수박 조각(쐐기),,False,False
+item338,item338.png,moved,item181,음식,알,달걀,,False,False
+item339,item339.png,remake,,음식,식재료,밀 다발,리메이크,False,False
+item340,item340.png,moved,item183,음식,과일,석류(추정),,False,False
+item341,item341.png,moved,item184,음식,과일,키위 반쪽,,False,False
+item342,item342.png,moved,item185,음식,채소,가지,,False,False
+item343,item343.png,moved,item186,음식,채소,오이,,False,False
+item344,item344.png,moved,item187,음식,과일,바나나,,False,False
+item345,item345.png,moved,item188,음식,과일,코코넛 반쪽,,False,False
+item346,item346.png,moved,item189,음식,채소,양파,,False,False
+item347,item347.png,moved,item190,음식,과자·디저트,분홍 도넛,,False,False
+item348,item348.png,moved,item191,음식,과자·디저트,바닐라 아이스크림콘,,False,False
+item349,item349.png,moved,item192,음식,요리,피자 조각,,False,False
+item350,item350.png,moved,item193,음식,과자·디저트,베리 파이 조각,,False,False
+item351,item351.png,moved,item194,음식,과자·디저트,초코 케이크 조각,,False,False
+item352,item352.png,moved,item195,음식,과자·디저트,크림 케이크 조각,,True,False
+item353,item353.png,moved,item196,음식,과자·디저트,딸기 크림 케이크 조각,,False,False
+item354,item354.png,moved,item197,음식,과자·디저트,포장 초콜릿 바,,False,False
+item355,item355.png,moved,item198,음식,과자·디저트,컵케이크,,False,False
+item356,item356.png,moved,item199,음식,빵,머핀,,False,False
+item357,item357.png,moved,item200,음식,과자·디저트,쿠키더미,,True,False
+item358,item358.png,moved,item201,음식,과자·디저트,초코칩 쿠키,,False,False
+item359,item359.png,moved,item202,음식,고기,소시지,,False,False
+item360,item360.png,moved,item203,음식,채소,풋고추,,False,False
+item361,item361.png,moved,item283,음식,식재료,설탕 더미,,True,False
+item362,item362.png,moved,item282,음식,저장식,보존식 병조림,,False,False
+item363,item363.png,moved,item206,음식,채소,완두콩 꼬투리,,False,False
+item364,item364.png,remake,,음식,채소,옥수수,리메이크,False,False
+item365,item365.png,moved,item208,음식,과일,블루베리,,False,False
+item366,item366.png,moved,item209,음식,고기,로스트 고기 덩어리,,False,False
+item367,item367.png,moved,item210,음식,고기,훈제 고기/육포(추정),,False,False
+item368,item368.png,moved,item211,음식,고기,생닭다리,177의 변형,True,False
+item369,item369.png,moved,item212,음식,채소,배추,,True,False
+item370,item370.png,moved,item213,음식,유제품,곽우유,,True,False
+item371,item371.png,new,,음식,유제품,치즈 덩어리,신규,False,False
+item372,item372.png,new,,음식,음료,커피·우유 잔,신규,False,False
+item373,item373.png,moved,item216,음식,과일,파인애플(작은),,False,False
+item374,item374.png,moved,item281,음식,과자·디저트,격자 파이(통),,False,False
+item375,item375.png,moved,item218,음식,과일,복숭아,,False,False
+item376,item376.png,moved,item219,음식,빵,버터 토스트(추정),,False,False
+item377,item377.png,moved,item220,음식,채소,홍고추,,False,False
+item378,item378.png,moved,item221,음식,과일,망고,,False,False
+item379,item379.png,moved,item222,음식,요리,새우 튀김(추정),,False,False
+item380,item380.png,moved,item223,음식,채소,잎채소,,False,False
+item381,item381.png,moved,item224,음식,채소,콜리플라워(추정),,False,False
+item382,item382.png,moved,item225,음식,과일,체리(잎),,False,False
+item383,item383.png,moved,item226,음식,과일,레몬,,False,False
+item384,item384.png,moved,item227,음식,요리,주먹밥,,False,False
+item385,item385.png,moved,item228,음식,고기,마블링 생고기(추정),,False,False
+item386,item386.png,moved,item229,음식,요리,연어 초밥,,False,False
+item387,item387.png,moved,item230,음식,요리,감자튀김(빨간 상자),,False,False
+item388,item388.png,remake,,음식,과일,수박(통),리메이크,False,False
+item389,item389.png,moved,item232,음식,버섯,푸른 버섯,,False,False
+item390,item390.png,moved,item233,음식,채소,파스닙,,False,False
+item391,item391.png,moved,item234,음식,채소,래디시,,False,False
+item392,item392.png,remake,,음식,채소,흰 양파·마늘,리메이크,False,False
+item393,item393.png,moved,item236,음식,요리,달걀 프라이,,False,False
+item394,item394.png,moved,item237,음식,채소,순무,,False,False
+item395,item395.png,moved,item238,음식,과자·디저트,판 초콜릿,,False,False
+item396,item396.png,moved,item239,음식,요리,샌드위치,,False,False
+item397,item397.png,moved,item240,음식,과자·디저트,아이스바(바닐라),,False,False
+item398,item398.png,moved,item241,음식,과자·디저트,초코 아이스바,,False,False
+item399,item399.png,moved,item242,음식,과자·디저트,딸기 아이스크림콘,,False,False
+item400,item400.png,moved,item243,음식,과자·디저트,소프트아이스크림콘,,False,False
+item401,item401.png,moved,item244,음식,과자·디저트,라즈베리 아이스크림콘,,False,False
+item402,item402.png,moved,item245,음식,요리,햄버거,,False,False
+item403,item403.png,moved,item246,음식,과자·디저트,푸딩,,False,False
+item404,item404.png,moved,item247,음식,과자·디저트,초코 에클레어(추정),구운 소시지로도 보임,False,False
+item405,item405.png,moved,item248,음식,과자·디저트,월병,,True,False
+item406,item406.png,moved,item249,음식,과자·디저트,딸기 페이스트리,,False,False
+item407,item407.png,moved,item250,음식,요리,클럽 샌드위치,,False,False
+item408,item408.png,moved,item251,음식,저장식,딸기잼 병,,False,False
+item409,item409.png,moved,item252,음식,저장식,블루베리잼 병,,False,False
+item410,item410.png,moved,item253,음식,빵,시나몬 롤,,False,False
+item411,item411.png,moved,item254,음식,요리,타코,몰라 쓰지마,True,True
+item412,item412.png,moved,item255,음식,버섯,살구버섯,,False,False
+item413,item413.png,moved,item256,음식,버섯,회색 버섯,,False,False
+item414,item414.png,moved,item257,음식,고기,햄 덩어리(단면),,False,False
+item415,item415.png,moved,item258,음식,과일,붉은 포도송이,,False,False
+item416,item416.png,moved,item259,음식,채소,마늘,,False,False
+item417,item417.png,moved,item260,음식,과일,보라 포도송이,,False,False
+item418,item418.png,moved,item261,음식,채소,토마토,,False,False
+item419,item419.png,moved,item262,음식,채소,브로콜리,,False,False
+item420,item420.png,moved,item263,음식,과일,복숭아(잎),,False,False
+item421,item421.png,moved,item264,음식,요리,김밥/마키,,False,False
+item422,item422.png,moved,item265,음식,저장식,천 덮개 잼 단지,,False,False
+item423,item423.png,moved,item266,음식,빵,허브 플랫브레드,,False,False
+item424,item424.png,moved,item267,음식,음료,와인 잔,,False,False
+item425,item425.png,moved,item268,음식,빵,크루아상,,False,False
+item426,item426.png,moved,item269,음식,과자·디저트,블랙베리 파이 조각,,False,False
+item427,item427.png,moved,item270,음식,과자·디저트,블루베리 파이 조각,,False,False
+item428,item428.png,moved,item271,음식,과자·디저트,과일 타르트 조각,,False,False
+item429,item429.png,moved,item272,음식,요리,미트 파이,,False,False
+item430,item430.png,moved,item273,음식,요리,감자튀김(낱개),,False,False
+item431,item431.png,moved,item274,음식,과일,딸기,,False,False
+item432,item432.png,moved,item275,음식,요리,구운 생선(추정),,False,False
+item433,item433.png,moved,item276,음식,요리,구운 연어(추정),,False,False
+item434,item434.png,new,,수산물,생선,생 연어 토막,신규,False,False
+item435,item435.png,new,,음식,요리,구운 연어 토막,신규,False,False
+item436,item436.png,moved,item279,음식,요리,통닭구이,,False,False
+item437,item437.png,new,,음식,요리,핫도그,신규,False,False
+item438,item438.png,new,,음식,고기,생 새우·고기 조각,신규,False,False
+item439,item439.png,new,,음식,고기,생 햄 덩어리,신규,False,False
+item440,item440.png,new,,음식,고기,생 마블링 고기,신규,False,False
+item441,item441.png,new,,음식,고기,생 돼지갈비,신규,False,False
+item442,item442.png,new,,음식,고기,생 닭날개,신규,False,False
+item443,item443.png,new,,음식,고기,생 통닭,신규,False,False
+item444,item444.png,new,,음식,고기,생 베이컨,신규,False,False
+item445,item445.png,new,,음식,고기,생 T본 스테이크,신규,False,False
+item446,item446.png,new,,음식,요리,구운 핫도그·소시지빵,신규,False,False
+item447,item447.png,new,,음식,고기,구운 갈비 조각,신규,False,False
+item448,item448.png,new,,음식,고기,구운 햄,신규,False,False
+item449,item449.png,new,,음식,고기,구운 스테이크(그릴),신규,False,False
+item450,item450.png,new,,음식,고기,구운 고기 등심,신규,False,False
+item451,item451.png,new,,음식,요리,구운 장어·소시지,신규,False,False
+item452,item452.png,new,,음식,고기,구운 통닭,신규,False,False
+item453,item453.png,new,,음식,고기,구운 베이컨,신규,False,False
+item454,item454.png,new,,음식,고기,구운 T본 스테이크,신규,False,False
+item455,item455.png,new,,음식,요리,생선 꼬치,신규,False,False
+item456,item456.png,new,,음식,버섯,새송이 버섯,신규,False,False
+item457,item457.png,new,,음식,요리,구운 생선 꼬치,신규,False,False
+item458,item458.png,new,,음식,버섯,흰 꽃송이 버섯,신규,False,False
+item459,item459.png,new,,음식,버섯,갈색 잎새버섯,신규,False,False
+item460,item460.png,new,,음식,버섯,곰보버섯,신규,False,False
+item461,item461.png,new,,음식,버섯,팽이·그물버섯,신규,False,False
+item462,item462.png,new,,음식,버섯,나팔버섯,신규,False,False
+item463,item463.png,new,,음식,버섯,표고버섯 다발,신규,False,False
+item464,item464.png,new,,음식,버섯,붉은 산호버섯,신규,False,False
+item465,item465.png,new,,음식,버섯,붉은 점박이 버섯,신규,False,False
+item466,item466.png,new,,음식,버섯,영지버섯,신규,False,False
+item467,item467.png,new,,음식,버섯,흰 팽이버섯,신규,False,False
+item468,item468.png,new,,음식,버섯,먹물버섯,신규,False,False
+item469,item469.png,new,,음식,버섯,갈색 팽이버섯 다발,신규,False,False
+item470,item470.png,new,,음식,버섯,초록 독버섯,신규,False,False
+item471,item471.png,new,,음식,버섯,붉은 갓 버섯,신규,False,False
+item472,item472.png,new,,음식,버섯,느타리·표고버섯,신규,False,False
+item473,item473.png,new,,음식,채소,적양파,신규,False,False
+item474,item474.png,new,,음식,채소,대파,신규,False,False
+item475,item475.png,new,,음식,요리,흰 죽·쌀밥 그릇,신규,False,False
+item476,item476.png,new,,음식,요리,붉은 수프·스튜 그릇,신규,False,False
+item477,item477.png,new,,음식,빵,식빵 슬라이스,신규,False,False
+item478,item478.png,new,,음식,고기,살라미 소시지,신규,False,False
+item479,item479.png,new,,음식,요리,만두·엠파나다,신규,False,False
+item480,item480.png,new,,음식,요리,채소 스튜·구이,신규,False,False
+item481,item481.png,new,,음식,채소,양배추,신규,False,False
+item482,item482.png,new,,음식,채소,적양배추,신규,False,False
+item483,item483.png,new,,음식,채소,콜리플라워,신규,False,False
+item484,item484.png,new,,음식,과일,코코넛 반쪽,신규,False,False
+item485,item485.png,new,,음식,과자·디저트,호박 파이 조각,신규,False,False
+item486,item486.png,new,,음식,과자·디저트,호박 파이(홀),신규,False,False
+item487,item487.png,new,,음식,음료,핫초코·마시멜로 컵,신규,False,False
+item488,item488.png,new,,음식,채소,아스파라거스 다발,신규,False,False
+item489,item489.png,new,,음식,채소,양파·무화과,신규,False,False
+item490,item490.png,new,,음식,과일,자몽 반쪽,신규,False,False
+item491,item491.png,new,,음식,채소,생강 뿌리,신규,False,False
+item492,item492.png,new,,음식,식재료,밀가루·설탕 포대,신규,False,False
+item493,item493.png,new,,음식,빵,갈색 둥근 빵,신규,False,False
+item494,item494.png,new,,음식,과자·디저트,딸기 생크림 케이크,신규,False,False
+item495,item495.png,new,,음식,음료,트로피컬 주스 잔,신규,False,False
+item496,item496.png,new,,수산물,생선,생선회·청어,신규,False,False
+item497,item497.png,new,,음식,요리,채소 수프 그릇,신규,False,False
+item498,item498.png,new,,음식,요리,호박 수프 그릇,신규,False,False
+item499,item499.png,new,,음식,음료,레드 와인 병,신규,False,False
+item500,item500.png,new,,음식,음료,화이트 와인·샴페인 병,신규,False,False
+item501,item501.png,new,,음식,채소,파·허브 다발,신규,False,False
+item502,item502.png,new,,수산물,갑각류,익힌 새우,신규,False,False
+item503,item503.png,new,,음식,빵,구운 빵·크루아상,신규,False,False
+item504,item504.png,new,,음식,과일,오렌지 조각,신규,False,False
+item505,item505.png,new,,음식,채소,마늘·찐빵,신규,False,False
+item506,item506.png,new,,음식,과자·디저트,사과 사탕,신규,False,False
+item507,item507.png,new,,음식,요리,타코,신규,False,False
+item508,item508.png,new,,음식,요리,부리토·랩,신규,False,False
+item509,item509.png,new,,음식,고기,소시지·미트로프,신규,False,False
+item510,item510.png,new,,음식,요리,옥수수 구이·감자빵,신규,False,False
+item511,item511.png,new,,음식,식재료,붉은 주머니·고추장,신규,False,False
+item512,item512.png,new,,음식,과자·디저트,초록 조각 케이크,신규,False,False
+item513,item513.png,new,,음식,과자·디저트,초코 타르트,신규,False,False
+item514,item514.png,new,,음식,과자·디저트,에그 타르트·치즈케이크,신규,False,False
+item515,item515.png,new,,음식,저장식,통조림 캔,신규,False,False
+item516,item516.png,new,,음식,과자·디저트,마시멜로 꼬치,신규,False,False
+item517,item517.png,new,,음식,과자·디저트,구운 마시멜로 꼬치,신규,False,False
+item518,item518.png,new,,음식,식재료,소금·설탕 숟가락,신규,False,False
+item519,item519.png,new,,음식,과일,얼음 사과·수정 사과,신규,False,False
+item520,item520.png,new,,음식,빵,프레첼,신규,False,False
+item521,item521.png,new,,음식,과자·디저트,블루베리 파이 조각,신규,False,False
+item522,item522.png,new,,음식,과자·디저트,삼색 당고 꼬치,신규,False,False
+item523,item523.png,new,,음식,과자·디저트,체리 파이 조각,신규,False,False
+item524,item524.png,new,,음식,과자·디저트,라임·키위 파이 조각,신규,False,False
+item525,item525.png,new,,음식,과자·디저트,와플,신규,False,False
+item526,item526.png,new,,음식,요리,샌드위치,신규,False,False
+item527,item527.png,new,,음식,알,삶은 달걀,신규,False,False
+item528,item528.png,new,,음식,음료,티백,신규,False,False
+item529,item529.png,new,,음식,과자·디저트,줄무늬 사탕,신규,False,False
+item530,item530.png,new,,음식,고기,칠면조 다리 구이,신규,False,False
+item531,item531.png,moved,item284,보석·광물,원석,장밋빛 수정 원석,,False,False
+item532,item532.png,moved,item285,보석·광물,결정,자수정 결정,,False,False
+item533,item533.png,moved,item286,보석·광물,결정,루비 결정 조각,,False,False
+item534,item534.png,moved,item287,보석·광물,결정,가는 루비 결정,,False,False
+item535,item535.png,moved,item288,보석·광물,보석,루비(원형 컷),,False,False
+item536,item536.png,moved,item289,보석·광물,결정,루비 막대 결정,,False,False
+item537,item537.png,moved,item290,보석·광물,주괴,황금 블록,밀랍 덩어리로 보기 어려움,False,False
+item538,item538.png,moved,item291,보석·광물,보석,호박(앰버) 컷,,False,False
+item539,item539.png,moved,item292,보석·광물,보석,파이어 오팔,,False,False
+item540,item540.png,moved,item293,보석·광물,보석,에메랄드(사각 컷),,False,False
+item541,item541.png,moved,item294,보석·광물,원석,비취 원석,,False,False
+item542,item542.png,moved,item295,보석·광물,결정,녹색 수정 조각,,False,False
+item543,item543.png,moved,item296,보석·광물,결정,아쿠아마린 결정,,False,False
+item544,item544.png,moved,item297,보석·광물,보석,다이아몬드(라운드 컷),,False,False
+item545,item545.png,moved,item298,보석·광물,결정,아쿠아마린 막대 결정,,False,False
+item546,item546.png,moved,item299,보석·광물,원석,다이아몬드 원석 군집,,False,False
+item547,item547.png,moved,item300,보석·광물,결정,가는 수정 바늘,,False,False
+item548,item548.png,moved,item301,보석·광물,보석,흑진주(어두운 구슬),,False,False
+item549,item549.png,moved,item302,보석·광물,보석,흑요석 타원 보석,,False,False
+item550,item550.png,moved,item303,보석·광물,결정,흑요석 결정 조각,,False,False
+item551,item551.png,moved,item304,보석·광물,보석,다이아몬드(위에서 본 컷),,False,False
+item552,item552.png,moved,item305,보석·광물,원석,석영/은 원석,,False,False
+item553,item553.png,moved,item306,보석·광물,보석,흑마노 팔면체,,False,False
+item554,item554.png,moved,item307,보석·광물,결정,무지개 프리즘 결정,,False,False
+item555,item555.png,moved,item308,보석·광물,보석,오팔(무지개 컷),,False,False
+item556,item556.png,moved,item309,보석·광물,보석,아쿠아마린 원형 보석,,False,False
+item557,item557.png,new,,보석·광물,보석,다이아몬드 결정,신규,False,False
+item558,item558.png,new,,보석·광물,결정,얼음 별 결정,신규,False,False
+item559,item559.png,new,,보석·광물,구슬,용암 구슬·화염 보주,신규,False,False
+item560,item560.png,new,,보석·광물,결정,청록 수정 군집,신규,False,False
+item561,item561.png,new,,보석·광물,구슬,자홍 검은 구슬,신규,False,False
+item562,item562.png,moved,item310,보석·광물,주괴,철 주괴,,False,False
+item563,item563.png,moved,item311,보석·광물,주괴,마그마 주괴,,False,False
+item564,item564.png,moved,item312,보석·광물,주괴,구리 주괴,,False,False
+item565,item565.png,moved,item313,보석·광물,주괴,화염 주괴(적금),,False,False
+item566,item566.png,moved,item314,보석·광물,주괴,은 주괴,,False,False
+item567,item567.png,moved,item315,보석·광물,주괴,금 주괴,,False,False
+item568,item568.png,moved,item316,보석·광물,주괴,오팔 주괴,,False,False
+item569,item569.png,moved,item317,보석·광물,주괴,에메랄드 주괴,,False,False
+item570,item570.png,moved,item318,보석·광물,주괴,미스릴 주괴,,False,False
+item571,item571.png,moved,item319,보석·광물,주괴,청강 주괴,,False,False
+item572,item572.png,moved,item320,보석·광물,주괴,루비 주괴,,False,False
+item573,item573.png,new,,보석·광물,주괴,미스릴·청철 주괴,신규,False,False
+item574,item574.png,moved,item321,보석·광물,광석,철광석,,False,False
+item575,item575.png,moved,item322,보석·광물,광석,루비 광석,,False,False
+item576,item576.png,moved,item323,보석·광물,광석,구리 광석,,False,False
+item577,item577.png,moved,item324,보석·광물,광석,무지개 보석 광석,,False,False
+item578,item578.png,moved,item325,보석·광물,광석,자수정 광석,,False,False
+item579,item579.png,moved,item326,보석·광물,광석,금 광석,,False,False
+item580,item580.png,moved,item327,보석·광물,광석,오팔 광석,,False,False
+item581,item581.png,moved,item328,보석·광물,광석,에메랄드 광석,,False,False
+item582,item582.png,moved,item329,보석·광물,광석,다이아몬드 광석,,False,False
+item583,item583.png,moved,item330,보석·광물,광석,아쿠아마린 광석,,False,False
+item584,item584.png,moved,item331,보석·광물,광석,마그마 광석,,False,False
+item585,item585.png,new,,보석·광물,광석,청록 광석,신규,False,False
+item586,item586.png,moved,item332,보석·광물,광석,석탄,,True,False
+item587,item587.png,moved,item333,보석·광물,돌,용암석,,False,False
+item588,item588.png,new,,식물·목재,목재,구리·나무 판재 더미,신규,False,False
+item589,item589.png,moved,item335,보석·광물,원석,무지개 결정 군집,,False,False
+item590,item590.png,moved,item336,보석·광물,원석,정동(지오드) 단면,,False,False
+item591,item591.png,moved,item337,보석·광물,원석,호박/금 덩어리,,False,False
+item592,item592.png,moved,item338,보석·광물,결정,형석 막대 결정,,False,False
+item593,item593.png,moved,item339,보석·광물,원석,녹색 보석 덩어리,,False,False
+item594,item594.png,moved,item340,보석·광물,원석,석영 블록,,False,False
+item595,item595.png,moved,item341,보석·광물,돌,청록 조약돌 두 개,분필이 아님,False,False
+item596,item596.png,moved,item342,장신구,고리,보랏빛 보석 고리,,False,False
+item597,item597.png,remake,,장신구,고리,청록 팔찌·고리,리메이크,False,False
+item598,item598.png,moved,item343,보석·광물,보석,진주,,False,False
+item599,item599.png,moved,item344,자연물,얼음,얼음 결정 조각,,False,False
+item600,item600.png,moved,item345,무기,투척물,폭탄(도화선),철환이 아니라 도화선 달린 폭탄,False,False
+item601,item601.png,moved,item346,보석·광물,결정,눈송이 크리스탈,,True,False
+item602,item602.png,moved,item347,자연물,얼음,얼음 블록,,False,False
+item603,item603.png,moved,item348,축제·장식,선물상자,선물상자(분홍·흰),,False,False
+item604,item604.png,moved,item349,축제·장식,선물상자,선물상자(빨강·초록),,False,False
+item605,item605.png,moved,item350,축제·장식,선물상자,선물상자(금·파랑),,False,False
+item606,item606.png,moved,item351,축제·장식,선물상자,선물상자(보라·금),,False,False
+item607,item607.png,moved,item352,축제·장식,선물상자,선물상자(청록·주황),,False,False
+item608,item608.png,moved,item353,축제·장식,선물상자,선물상자(분홍·청록),,False,False
+item609,item609.png,moved,item354,축제·장식,선물상자,선물상자(초록·빨강),,False,False
+item610,item610.png,moved,item355,축제·장식,크리스마스,장식 구슬 더미,,False,False
+item611,item611.png,moved,item356,축제·장식,크리스마스,금별 장식,,False,False
+item612,item612.png,moved,item357,생활 소품,방울·종,금방울(구형),,False,False
+item613,item613.png,moved,item358,생활 소품,방울·종,금종(손종),,False,False
+item614,item614.png,moved,item359,축제·장식,크리스마스,리본 달린 쌍종,,False,False
+item615,item615.png,moved,item360,축제·장식,크리스마스,지팡이 사탕,,False,False
+item616,item616.png,moved,item361,축제·장식,크리스마스,크리스마스 양말,,False,False
+item617,item617.png,moved,item362,축제·장식,크리스마스,호랑가시 장식,,False,False
+item618,item618.png,moved,item363,축제·장식,크리스마스,산타 모자,,False,False
+item619,item619.png,moved,item364,축제·장식,크리스마스,크리스마스 트리,,False,False
+item620,item620.png,moved,item365,음식,과자·디저트,진저브레드맨,,False,False
+item621,item621.png,moved,item366,자연물,식물,솔방울,,False,False
+item622,item622.png,moved,item367,축제·장식,크리스마스,포인세티아 화환,,False,False
+item623,item623.png,moved,item368,방어구,손,털실 벙어리장갑(한 쌍),건틀릿이 아님,False,False
+item624,item624.png,moved,item369,방어구,머리,털실 비니,,False,False
+item625,item625.png,moved,item376,문서·책,책,갈색 책,,False,False
+item626,item626.png,moved,item377,문서·책,책,노트(일지),,False,False
+item627,item627.png,moved,item378,문서·책,책,붉은 마도서,,False,False
+item628,item628.png,moved,item379,문서·책,책,붉은 표지 책(측면),,False,False
+item629,item629.png,moved,item381,문서·책,두루마리,스크롤,두루마리·지도로 보기 어려움,True,False
+item630,item630.png,moved,item382,문서·책,두루마리,끈 묶은 두루마리,,False,False
+item631,item631.png,moved,item384,도구,공예 도구,가위,,False,False
+item632,item632.png,remake,,도구,공예 도구,물감 팔레트,리메이크,False,False
+item633,item633.png,new,,도구,공예 도구,납작 붓,신규,False,False
+item634,item634.png,new,,도구,공예 도구,가는 세필 붓,신규,False,False
+item635,item635.png,new,,도구,문구,붉은 지우개·벽돌,신규,False,False
+item636,item636.png,new,,도구,문구,양면 지우개,신규,False,False
+item637,item637.png,new,,도구,문구,연필,신규,False,False
+item638,item638.png,new,,도구,문구,분필·은필,신규,False,False
+item639,item639.png,new,,도구,문구,만년필,신규,False,False
+item640,item640.png,new,,문서·책,사진,사진,신규,True,False
+item641,item641.png,new,,문서·책,편지,봉투 편지,신규,False,False
+item642,item642.png,new,,문서·책,편지,밀랍 봉인 편지,신규,False,False
+item643,item643.png,new,,도구,문구,실링왁스,신규,True,False
+item644,item644.png,new,,문서·책,두루마리,두루마리 문서,신규,False,False
+item645,item645.png,new,,도구,문구,종이 클립,신규,False,False
+item646,item646.png,new,,문서·책,책,수첩·노트,신규,False,False
+item647,item647.png,new,,문서·책,두루마리,리본 묶은 두루마리,신규,False,False
+item648,item648.png,new,,문서·책,책,붉은 표지 마도서,신규,False,False
+item649,item649.png,new,,문서·책,두루마리,펼친 양피지 두루마리,신규,False,False
+item650,item650.png,new,,도구,문구,깃펜과 잉크병,신규,False,False
+item651,item651.png,new,,도구,문구,검은 잉크병,신규,False,False
+item652,item652.png,new,,문서·책,책,푸른 장정 책,신규,False,False
+item653,item653.png,new,,문서·책,책,초록 장정 책,신규,False,False
+item654,item654.png,new,,문서·책,책,쌓인 책 더미,신규,False,False
+item655,item655.png,new,,도구,문구,도장·인주함,신규,False,False
+item656,item656.png,new,,도구,문구,은빛 지휘봉·펜,신규,False,False
+item657,item657.png,new,,도구,광학,돋보기,신규,False,False
+item658,item658.png,new,,문서·책,책,붉은 두꺼운 책,신규,False,False
+item659,item659.png,new,,문서·책,문서,설계도·청사진,몰라 쓰지마,True,True
+item660,item660.png,new,,문서·책,문서,잡지·전단지,몰라 쓰지마,True,True
+item661,item661.png,new,,문서·책,문서,낡은 종이 문서,몰라 쓰지마,True,True
+item662,item662.png,new,,생활 소품,장식,풍경 그림 액자,신규,False,False
+item663,item663.png,new,,문서·책,지도,보물 지도,신규,False,False
+item664,item664.png,new,,문서·책,두루마리,끈 묶은 두루마리,신규,False,False
+item665,item665.png,moved,item370,생활 소품,세면,거품난 비누,,True,False
+item666,item666.png,moved,item371,생활 소품,조명,주황 램프/주전자(추정),,False,False
+item667,item667.png,moved,item372,용기,병,녹색 유리병,붉은 마개,False,False
+item668,item668.png,remake,,생활 소품,조명,양초,리메이크,True,False
+item669,item669.png,moved,item374,생활 소품,천,흰 천(손수건),,False,False
+item670,item670.png,remake,,생물 부산물,가죽,무두질한 가죽,리메이크,False,False
+item671,item671.png,moved,item380,자연물,석재,벽돌,서판으로 보기 어려움,False,False
+item672,item672.png,moved,item383,도구,자물쇠,열린 자물쇠(추정),부싯돌 아님,False,False
+item673,item673.png,moved,item385,도구,기타,새총(추정),호루라기 아님,False,False
+item674,item674.png,moved,item386,생활 소품,가방,가죽 배낭,,False,False
+item675,item675.png,moved,item387,생활 소품,야영,침낭(말아 둔),,False,False
+item676,item676.png,moved,item388,생활 소품,가방,가죽 주머니,,False,False
+item677,item677.png,moved,item389,생활 소품,가구,나무 벤치(철제 다리),,False,False
+item678,item678.png,moved,item390,자연물,곤충,벌집,,False,False
+item679,item679.png,remake,,생활 소품,시계,황금 회중시계,리메이크,False,False
+item680,item680.png,moved,item392,용기,항아리,토기 항아리,,False,False
+item681,item681.png,moved,item393,생활 소품,가방,가죽 손가방,,False,False
+item682,item682.png,moved,item394,생활 소품,가방,가죽 서류가방,,False,False
+item683,item683.png,moved,item395,생활 소품,가방,흰 자루,,False,False
+item684,item684.png,moved,item396,생활 소품,기타,담배,,True,False
+item685,item685.png,moved,item397,생활 소품,기타,불붙은 담배,,True,False
+item686,item686.png,moved,item398,도구,밧줄,로프,,True,False
+item687,item687.png,moved,item399,생물 부산물,비늘,붉은 비늘/잎(추정),풀무로 보기 어려움,False,False
+item688,item688.png,moved,item400,축제·장식,기호,하트,,False,False
+item689,item689.png,moved,item401,도구,밧줄,흰 밧줄 타래,,False,False
+item690,item690.png,remake,,도구,기타,말굽(편자),리메이크,False,False
+item691,item691.png,moved,item403,도구,열쇠,황금 열쇠(장식),,False,False
+item692,item692.png,moved,item404,도구,열쇠,황금 열쇠(붉은 장식),,False,False
+item693,item693.png,moved,item405,도구,열쇠,"은 열쇠(둥근 고리, 추정)",렌치로도 볼 여지 있음,False,False
+item694,item694.png,new,,도구,열쇠,붉은 보석 열쇠,신규,False,False
+item695,item695.png,new,,도구,공구,철 망치·장도리,신규,False,False
+item696,item696.png,new,,도구,공구,미장 흙손,신규,False,False
+item697,item697.png,new,,생활 소품,조명,촛대 양초,신규,False,False
+item698,item698.png,new,,도구,공구,도구 상자·회로판,몰라 쓰지마,True,True
+item699,item699.png,new,,생활 소품,우산,붉은 우산,신규,False,False
+item700,item700.png,new,,생활 소품,시계,모래시계,신규,False,False
+item701,item701.png,new,,생활 소품,조명,황금 횃불·열쇠,신규,False,False
+item702,item702.png,new,,도구,공예 도구,초록 실패,신규,False,False
+item703,item703.png,new,,생활 소품,기타,나무 담배 파이프,신규,False,False
+item704,item704.png,new,,생활 소품,인형,붉은 천 인형,신규,False,False
+item705,item705.png,new,,생활 소품,인형,나무 꼭두각시 인형,신규,False,False
+item706,item706.png,new,,도구,도끼,소방 도끼,신규,False,False
+item707,item707.png,new,,도구,공구,전기톱,신규,False,False
+item708,item708.png,new,,도구,공구,전지가위,신규,False,False
+item709,item709.png,new,,도구,공구,소화기,신규,False,False
+item710,item710.png,new,,도구,공구,쇠지렛대(빠루),신규,False,False
+item711,item711.png,new,,도구,공구,자석,신규,False,False
+item712,item712.png,new,,도구,공예 도구,바늘,신규,False,False
+item713,item713.png,new,,생활 소품,기타,화장품·도장 손잡이,신규,False,False
+item714,item714.png,new,,생활 소품,가방,갈색 서류가방,신규,False,False
+item715,item715.png,new,,도구,공구,붉은 공구함,신규,False,False
+item716,item716.png,new,,생활 소품,조명,등불·랜턴,신규,False,False
+item717,item717.png,new,,상자·보물,상자,종이 택배 상자,신규,False,False
+item718,item718.png,new,,상자·보물,상자,나무 화물 상자,신규,False,False
+item719,item719.png,new,,생활 소품,조명,꺼진 횃불,신규,False,False
+item720,item720.png,new,,생활 소품,조명,불타는 횃불,신규,False,False
+item721,item721.png,new,,생활 소품,야영,모닥불,신규,False,False
+item722,item722.png,new,,도구,탐사,유리 램프·나침반,신규,False,False
+item723,item723.png,new,,무기,폭발물,다이너마이트,신규,False,False
+item724,item724.png,new,,도구,탐사,갈고리 밧줄,신규,False,False
+item725,item725.png,new,,상자·보물,상자,광석 담긴 나무 상자,몰라 쓰지마,True,True
+item726,item726.png,new,,도구,탐사,광산 수레(광차),신규,False,False
+item727,item727.png,new,,도구,공구,끌·드라이버,신규,False,False
+item728,item728.png,new,,도구,공구,핸드 드릴,신규,False,False
+item729,item729.png,new,,용기,병,투명 유리병,신규,False,False
+item730,item730.png,new,,용기,병,초록 시약 시험관,신규,False,False
+item731,item731.png,new,,도구,구속구,철구 족쇄,신규,False,False
+item732,item732.png,new,,도구,광학,쌍안경,신규,False,False
+item733,item733.png,new,,도구,구속구,수갑,신규,False,False
+item734,item734.png,new,,무기,투척물,새총,신규,False,False
+item735,item735.png,new,,무기,투척물,쇠구슬·조약돌,신규,False,False
+item736,item736.png,new,,도구,공구,철망·체,신규,False,False
+item737,item737.png,new,,축제·장식,장식,붉은 풍선,신규,False,False
+item738,item738.png,new,,생활 소품,기타,옷걸이·클립,신규,False,False
+item739,item739.png,new,,도구,탐사,카라비너 고리,신규,False,False
+item740,item740.png,new,,도구,열쇠,황금 장식 열쇠,신규,False,False
+item741,item741.png,new,,도구,열쇠,덩굴 감긴 열쇠,신규,False,False
+item742,item742.png,new,,도구,열쇠,은빛 해골 열쇠,신규,False,False
+item743,item743.png,new,,도구,열쇠,구리 낡은 열쇠,신규,False,False
+item744,item744.png,new,,생활 소품,기타,초록 비누·벽돌,신규,False,False
+item745,item745.png,new,,생활 소품,가구,나무 서랍장,신규,False,False
+item746,item746.png,new,,기계·전자 부품,통신,붉은 수화기,신규,False,False
+item747,item747.png,new,,기계·전자 부품,광학,회색 카메라·CCTV,신규,False,False
+item748,item748.png,new,,악기,관악기,뿔나팔,신규,False,False
+item749,item749.png,new,,방어구,손,화염 장갑·고무장갑,신규,False,False
+item750,item750.png,new,,생활 소품,깃발,붉은 깃발,신규,False,False
+item751,item751.png,new,,도구,기타,교차한 나무 막대,신규,False,False
+item752,item752.png,new,,생활 소품,기타,영화 필름 릴,신규,False,False
+item753,item753.png,new,,기계·전자 부품,광학,비디오 카메라,신규,False,False
+item754,item754.png,new,,기계·전자 부품,음향,확성기,신규,False,False
+item755,item755.png,new,,기계·전자 부품,조명,스포트라이트 조명,신규,False,False
+item756,item756.png,new,,생활 소품,마구,가죽 안장,신규,False,False
+item757,item757.png,new,,생활 소품,화장품,립스틱,신규,True,False
+item758,item758.png,new,,도구,의료,수술용 메스,신규,False,False
+item759,item759.png,new,,도구,공구,핀셋,신규,False,False
+item760,item760.png,new,,생활 소품,기타,분홍 물약·매니큐어,신규,False,False
+item761,item761.png,new,,도구,신호,은 호루라기,신규,False,False
+item762,item762.png,new,,장신구,트로피,황금 트로피·컵,신규,False,False
+item763,item763.png,new,,용기,컵,초록 트로피·유리잔,몰라 쓰지마,True,True
+item764,item764.png,new,,도구,공구,말굽 자석,신규,False,False
+item765,item765.png,new,,생활 소품,기타,새장·랜턴,신규,False,False
+item766,item766.png,new,,도구,탐사,황금 나침반,신규,False,False
+item767,item767.png,new,,생활 소품,거울,은 손거울,신규,False,False
+item768,item768.png,new,,도구,광학,접이식 망원경,신규,False,False
+item769,item769.png,new,,도구,함정,곰 덫(트랩),신규,False,False
+item770,item770.png,new,,도구,광학,구리 돋보기,신규,False,False
+item771,item771.png,new,,보석·광물,결정,흰 수정 다발,신규,False,False
+item772,item772.png,new,,생활 소품,가방,비닐봉투,신규,True,False
+item773,item773.png,new,,도구,광학,삼각대 망원경,신규,False,False
+item774,item774.png,new,,생활 소품,향수,자홍 향수병,신규,False,False
+item775,item775.png,new,,생활 소품,부채,청록 접이식 부채,신규,False,False
+item776,item776.png,new,,생활 소품,가방,자홍 복주머니,신규,False,False
+item777,item777.png,new,,꽃,꽃다발,장미 꽃다발,신규,False,False
+item778,item778.png,new,,도구,부품,쇠못 묶음,신규,False,False
+item779,item779.png,new,,도구,부품,쇠사슬,신규,False,False
+item780,item780.png,new,,생활 소품,부채,깃털 부채,신규,True,False
+item781,item781.png,new,,생활 소품,기타,나무 손거울·빗,몰라 쓰지마,True,True
+item782,item782.png,new,,생활 소품,조각상,대리석 흉상,신규,False,False
+item783,item783.png,new,,용기,바구니,나무 바구니,신규,True,False
+item784,item784.png,new,,생활 소품,장식,은빛 장식 지팡이·화살,몰라 쓰지마,True,True
+item785,item785.png,new,,생활 소품,놀이,체스 킹,신규,False,False
+item786,item786.png,new,,생활 소품,놀이,체스 퀸,신규,False,False
+item787,item787.png,new,,생활 소품,놀이,체스 나이트,신규,False,False
+item788,item788.png,new,,생활 소품,놀이,체스 비숍,신규,False,False
+item789,item789.png,new,,생활 소품,놀이,체스 룩,신규,False,False
+item790,item790.png,new,,생활 소품,놀이,체스 폰,신규,False,False
+item791,item791.png,new,,생활 소품,놀이,주사위,신규,False,False
+item792,item792.png,new,,생활 소품,놀이,도미노 패,신규,False,False
+item793,item793.png,new,,생활 소품,놀이,스페이드 에이스 카드,신규,False,False
+item794,item794.png,new,,생활 소품,놀이,트럼프 카드 묶음,신규,False,False
+item795,item795.png,new,,주방·식기,조리도구,거품기,신규,False,False
+item796,item796.png,new,,주방·식기,조리도구,뒤집개,신규,False,False
+item797,item797.png,new,,주방·식기,식기,고기 포크,신규,False,False
+item798,item798.png,new,,주방·식기,조리도구,강판,신규,False,False
+item799,item799.png,new,,주방·식기,조리도구,식칼,신규,False,False
+item800,item800.png,new,,주방·식기,조리도구,중식도,신규,False,False
+item801,item801.png,new,,주방·식기,조리도구,밀대·국자,신규,False,False
+item802,item802.png,new,,주방·식기,조리도구,빵칼·줄,신규,False,False
+item803,item803.png,new,,주방·식기,식기,작은 포크·갈퀴,신규,False,False
+item804,item804.png,new,,주방·식기,식기,흰 접시,신규,False,False
+item805,item805.png,new,,주방·식기,조리도구,프라이팬,신규,False,False
+item806,item806.png,new,,주방·식기,식기,나무 그릇,신규,False,False
+item807,item807.png,new,,주방·식기,조리도구,검은 가마솥,신규,False,False
+item808,item808.png,new,,주방·식기,조리도구,맷돌·흑요석 절구,신규,False,False
+item809,item809.png,new,,주방·식기,조리도구,나무 절구와 공이,신규,False,False
+item810,item810.png,new,,주방·식기,식기,찻잔·머그컵,신규,False,False
+item811,item811.png,new,,주방·식기,식기,금속 머그컵,신규,False,False
+item812,item812.png,new,,무기,단검,검은 단검,신규,False,False
+item813,item813.png,new,,무기,단검,붉은 끈 단검,신규,False,False
+item814,item814.png,new,,무기,단검,곡선 단검(쿠크리),신규,False,False
+item815,item815.png,new,,무기,단검,피 묻은 곡선 단검,신규,False,False
+item816,item816.png,new,,마법·주술,부적,부족 깃털 목걸이,신규,False,False
+item817,item817.png,new,,마법·주술,의식구,깃털 의식 창,신규,False,False
+item818,item818.png,new,,마법·주술,인형,짚 부두 인형,신규,False,False
+item819,item819.png,new,,무기,단검,나무 의식 단검,신규,False,False
+item820,item820.png,new,,마법·주술,부적,드림캐처,신규,False,False
+item821,item821.png,new,,마법·주술,의식구,나무 피리·막대,신규,False,False
+item822,item822.png,new,,방어구,머리,인디언/독수리 깃털 머리장식,신규,True,False
+item823,item823.png,new,,장신구,목걸이,해골 목걸이,신규,False,False
+item824,item824.png,new,,마법·주술,의식구,향 막대·나무칼,신규,False,False
+item825,item825.png,new,,마법·주술,성물,돌 십자가 묘비,신규,False,False
+item826,item826.png,new,,마법·주술,성물,이끼 낀 돌 십자가,신규,False,False
+item827,item827.png,new,,마법·주술,성물,나무 십자가,신규,False,False
+item828,item828.png,new,,장신구,목걸이,십자가 목걸이,신규,True,False
+item829,item829.png,new,,무기,단검,초록 독 단검,신규,False,False
+item830,item830.png,new,,무기,단검,자홍 마법 단검,신규,False,False
+item831,item831.png,new,,장신구,목걸이,이빨 목걸이,신규,False,False
+item832,item832.png,new,,마법·주술,부적,푸른 깃털 드림캐처,신규,False,False
+item833,item833.png,new,,장신구,귀걸이,보석귀걸이,신규,True,False
+item834,item834.png,new,,생물 부산물,곤충,황금풍뎅이,신규,True,False
+item835,item835.png,new,,마법·주술,부적,무지개 깃털 부적,신규,False,False
+item836,item836.png,new,,악기,현악기,류트,신규,False,False
+item837,item837.png,new,,무기,지팡이,해골 지팡이·마이크,신규,False,False
+item838,item838.png,new,,악기,타악기,북(드럼),신규,False,False
+item839,item839.png,new,,악기,현악기,만돌린·비파,신규,False,False
+item840,item840.png,new,,악기,현악기,어쿠스틱 기타,신규,False,False
+item841,item841.png,new,,악기,관악기,나무 플루트·리코더,신규,False,False
+item842,item842.png,new,,악기,현악기,붉은 일렉기타,신규,False,False
+item843,item843.png,new,,악기,관악기,은 플루트·클라리넷,신규,False,False
+item844,item844.png,new,,악기,관악기,색소폰,신규,False,False
+item845,item845.png,new,,악기,음향,마이크,신규,False,False
+item846,item846.png,new,,기계·전자 부품,음향,라디오 카세트(붐박스),신규,False,False
+item847,item847.png,new,,악기,음반,LP 레코드판,신규,False,False
+item848,item848.png,new,,기계·전자 부품,저장매체,CD 디스크,신규,False,False
+item849,item849.png,new,,기계·전자 부품,저장매체,카세트 테이프,신규,False,False
+item850,item850.png,new,,악기,타악기,드럼 스틱·클라베스,신규,False,False
+item851,item851.png,new,,악기,타악기,교차한 드럼 스틱,신규,False,False
+item852,item852.png,new,,악기,기타,지휘봉·말렛,신규,False,False
+item853,item853.png,new,,악기,관악기,황금 트럼펫,신규,False,False
+item854,item854.png,new,,악기,현악기,나무 하프,신규,False,False
+item855,item855.png,new,,악기,현악기,황금 리라,신규,False,False
+item856,item856.png,new,,악기,관악기,푸른 오카리나,신규,False,False
+item857,item857.png,new,,악기,타악기,트라이앵글,신규,False,False
+item858,item858.png,new,,악기,현악기,소형 하프,신규,False,False
+item859,item859.png,new,,악기,관악기,나무 나팔·오보에,신규,False,False
+item860,item860.png,new,,악기,현악기,붉은 바이올린·기타,신규,False,False
+item861,item861.png,new,,악기,타악기,마라카스,신규,False,False
+item862,item862.png,new,,악기,타악기,탬버린,신규,False,False
+item863,item863.png,new,,악기,타악기,심벌즈·징,신규,False,False
+item864,item864.png,new,,악기,관악기,팬플루트,신규,False,False
+item865,item865.png,new,,악기,조율,소리굽쇠,신규,False,False
+item866,item866.png,new,,기계·전자 부품,저장매체,흰 카세트 테이프,신규,False,False
+item867,item867.png,moved,item407,장신구,목걸이,별 수정 목걸이,,False,False
+item868,item868.png,moved,item408,장신구,목걸이,은 펜던트,,False,False
+item869,item869.png,moved,item409,장신구,목걸이,화염 펜던트,,False,False
+item870,item870.png,moved,item410,장신구,목걸이,루비 구슬 목걸이,,False,False
+item871,item871.png,moved,item411,도구,광학,황금 고리 돋보기(추정),,False,False
+item872,item872.png,new,,장신구,반지,황금 팔찌·반지,신규,False,False
+item873,item873.png,new,,장신구,반지,청옥 황금 반지,신규,False,False
+item874,item874.png,moved,item414,장신구,왕관,황금 왕관(뾰족),,False,False
+item875,item875.png,moved,item415,방어구,망토,회색 후드 망토,,False,False
+item876,item876.png,moved,item416,방어구,망토,붉은 망토,,False,False
+item877,item877.png,moved,item417,방어구,망토,남색 망토,,False,False
+item878,item878.png,moved,item418,방어구,머리,갈색 마법사 모자,,False,False
+item879,item879.png,moved,item419,방어구,머리,푸른 마법사 모자,,False,False
+item880,item880.png,moved,item420,도구,마법 도구,수정구(받침),,False,False
+item881,item881.png,moved,item421,무기,완드,청록 수정 완드,,False,False
+item882,item882.png,moved,item422,무기,완드,루비 완드,,False,False
+item883,item883.png,moved,item423,무기,지팡이,덩굴 지팡이(분홍 수정),,False,False
+item884,item884.png,moved,item424,무기,지팡이,황금 장식 홀,,False,False
+item885,item885.png,moved,item425,무기,지팡이,마계 지팡이,,False,False
+item886,item886.png,moved,item426,무기,완드,태양 홀,,False,False
+item887,item887.png,moved,item427,무기,지팡이,나뭇가지 지팡이,톤파 형태 아님,False,False
+item888,item888.png,new,,장신구,목걸이,루비 금 목걸이,신규,False,False
+item889,item889.png,new,,무기,지팡이,구부러진 나무 지팡이,신규,False,False
+item890,item890.png,new,,장신구,목걸이,보석 은 목걸이,신규,False,False
+item891,item891.png,new,,방어구,망토,초록 마법사 망토,신규,False,False
+item892,item892.png,new,,장신구,반지,황금 반지,신규,False,False
+item893,item893.png,new,,방어구,머리,자홍 마녀 모자,신규,False,False
+item894,item894.png,new,,장신구,반지,루비 은 반지,신규,False,False
+item895,item895.png,new,,무기,지팡이,에메랄드 마법 지팡이,신규,False,False
+item896,item896.png,new,,무기,지팡이,루비 마법 지팡이,신규,False,False
+item897,item897.png,new,,무기,완드,수정 끝 마법 지팡이,신규,False,False
+item898,item898.png,new,,마법·주술,도구,마녀 빗자루,신규,False,False
+item899,item899.png,new,,마법·주술,도구,황금 마녀 빗자루,신규,False,False
+item900,item900.png,new,,무기,지팡이,해골 마법 지팡이,신규,False,False
+item901,item901.png,new,,마법·주술,물약·병,안개 담긴 마법 병,신규,False,False
+item902,item902.png,new,,마법·주술,물약·병,번개 담긴 마법 병,신규,False,False
+item903,item903.png,new,,마법·주술,물약·병,자홍 마력 물약 병,신규,False,False
+item904,item904.png,new,,방어구,상의,자홍 마법사 로브,신규,False,False
+item905,item905.png,new,,무기,지팡이,꽃 피어난 마법 지팡이,신규,False,False
+item906,item906.png,new,,무기,완드,별 마법 완드,신규,False,False
+item907,item907.png,moved,item428,무기,지팡이,황금 막대,,False,False
+item908,item908.png,moved,item429,무기,탄약,총탄,,True,False
+item909,item909.png,moved,item430,무기,투척물,다이너마이트,,False,False
+item910,item910.png,moved,item431,보석·광물,원석,붉은 결정 덩어리(추정),,False,False
+item911,item911.png,moved,item432,도구,광학,망원경,,False,False
+item912,item912.png,moved,item433,도구,광학,쌍안경(추정),,False,False
+item913,item913.png,moved,item434,생활 소품,의료,구급상자,,False,False
+item914,item914.png,moved,item436,생활 소품,의료,알약,,True,False
+item915,item915.png,moved,item437,무기,단검,보석 장식 단검,바늘이 아님,False,False
+item916,item916.png,moved,item438,상자·보물,보물상자,열린 보물상자(금화),몰라 쓰지마,True,True
+item917,item917.png,moved,item439,상자·보물,보물상자,초록 뚜껑 보물상자,몰라 쓰지마,True,True
+item918,item918.png,moved,item440,무기,장병기,미늘창,,False,False
+item919,item919.png,new,,무기,폭발물,화염병(몰로토프),신규,False,False
+item920,item920.png,new,,무기,단검,사이(삼지 단검),신규,False,False
+item921,item921.png,new,,무기,둔기,쌍절곤,신규,False,False
+item922,item922.png,new,,보석·광물,주괴,은빛 금속 막대·철괴,신규,False,False
+item923,item923.png,new,,무기,검,일본도·단도,신규,False,False
+item924,item924.png,new,,무기,투척물,쿠나이,신규,False,False
+item925,item925.png,new,,무기,투척물,표창(수리검),신규,False,False
+item926,item926.png,new,,도구,공구,갈고리 훅,신규,False,False
+item927,item927.png,moved,item441,도구,공구,집게(추정),,False,False
+item928,item928.png,moved,item442,무기,석궁,석궁(추정),나침반·측량기 형태 아님,False,False
+item929,item929.png,moved,item443,도구,공구,렌치(스패너),,False,False
+item930,item930.png,moved,item444,기계·전자 부품,파이프,금속 파이프 이음새,,False,False
+item931,item931.png,moved,item445,도구,신호 도구,호루라기(추정),,False,False
+item932,item932.png,moved,item446,기계·전자 부품,나사,볼트(나사),,False,False
+item933,item933.png,moved,item447,기계·전자 부품,톱니,청동 톱니바퀴,,False,False
+item934,item934.png,moved,item448,기계·전자 부품,톱니,강철 톱니바퀴,,False,False
+item935,item935.png,moved,item449,기계·전자 부품,스프링,용수철,,False,False
+item936,item936.png,moved,item450,기계·전자 부품,파이프,파이프 조인트,,False,False
+item937,item937.png,new,,도구,정비,황금 기름 주전자,신규,False,False
+item938,item938.png,new,,기계·전자 부품,장치,소형 소화기·압력통,신규,False,False
+item939,item939.png,new,,도구,공구,가스 토치,신규,False,False
+item940,item940.png,new,,기계·전자 부품,파이프,꺾인 금속 파이프,신규,False,False
+item941,item941.png,new,,기계·전자 부품,계기,압력계 게이지,신규,False,False
+item942,item942.png,new,,기계·전자 부품,파이프,붉은 밸브 파이프,신규,False,False
+item943,item943.png,new,,도구,공구,황금 톱니 스패너,신규,False,False
+item944,item944.png,new,,도구,공구,줄자·릴,신규,False,False
+item945,item945.png,new,,도구,공구,펜치(플라이어),신규,False,False
+item946,item946.png,moved,item451,기계·전자 부품,조명,손전등,현대식 손전등,False,False
+item947,item947.png,moved,item452,기계·전자 부품,조명,손전등(붉은 빛),,False,False
+item948,item948.png,moved,item453,도구,밧줄,빨간 끈,,True,False
+item949,item949.png,moved,item454,기계·전자 부품,조명,전구,,False,False
+item950,item950.png,moved,item455,기계·전자 부품,전원,배터리,,False,False
+item951,item951.png,moved,item456,기계·전자 부품,부품,전자 부품(금색 코일),,False,False
+item952,item952.png,moved,item457,기계·전자 부품,부품,퓨즈,,False,False
+item953,item953.png,moved,item458,도구,공구,드라이버,,False,False
+item954,item954.png,moved,item459,기계·전자 부품,부품,모터,,False,False
+item955,item955.png,moved,item460,기계·전자 부품,부품,점화 플러그(추정),,False,False
+item956,item956.png,moved,item461,기계·전자 부품,플러그,전원 플러그(녹색),,False,False
+item957,item957.png,moved,item462,기계·전자 부품,플러그,전원 플러그(흰색),,False,False
+item958,item958.png,moved,item463,기계·전자 부품,플러그,전원 플러그(검정),,False,False
+item959,item959.png,moved,item464,기계·전자 부품,칩,마이크로칩(어두운),,False,False
+item960,item960.png,moved,item465,기계·전자 부품,칩,녹색 칩,,False,False
+item961,item961.png,moved,item466,기계·전자 부품,회로,녹색 회로 기판,,False,False
+item962,item962.png,moved,item467,기계·전자 부품,칩,메모리 모듈,,False,False
+item963,item963.png,moved,item468,기계·전자 부품,칩,CPU(금 핀),,False,False
+item964,item964.png,moved,item469,기계·전자 부품,칩,CPU(윗면),,False,False
+item965,item965.png,moved,item470,기계·전자 부품,광학,카메라 렌즈 모듈,,False,False
+item966,item966.png,moved,item471,기계·전자 부품,소켓·틀,녹색 빈 틀 A(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item967,item967.png,moved,item472,기계·전자 부품,소켓·틀,녹색 빈 틀 B(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item968,item968.png,moved,item473,기계·전자 부품,소켓·틀,녹색 빈 틀 C(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item969,item969.png,moved,item474,기계·전자 부품,소켓·틀,녹색 빈 틀 D(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item970,item970.png,moved,item475,기계·전자 부품,소켓·틀,황금 빈 틀 A(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item971,item971.png,moved,item476,기계·전자 부품,소켓·틀,황금 빈 틀 B(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item972,item972.png,moved,item477,기계·전자 부품,소켓·틀,황금 빈 틀 C(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item973,item973.png,moved,item478,기계·전자 부품,소켓·틀,황금 빈 틀 D(소켓/액자 추정),전자 소켓 또는 빈 액자·거울 틀로 해석 가능,False,False
+item974,item974.png,moved,item479,기계·전자 부품,회로,어두운 회로 상자,,False,False
+item975,item975.png,moved,item480,도구,공구,드라이버(가는),,False,False
+item976,item976.png,moved,item481,기계·전자 부품,칩,녹색 칩(붉은 코어),,False,False
+item977,item977.png,moved,item482,기계·전자 부품,회로,흰 격자 회로판,,False,False
+item978,item978.png,moved,item435,도구,공예 도구,붓,,False,False
+item979,item979.png,new,,도구,공예 도구,실타래,신규,True,False
+item980,item980.png,new,,기계·전자 부품,전선,전선 다발,신규,False,False
+item981,item981.png,new,,기계·전자 부품,부품,벽 스위치·콘센트,신규,False,False
+item982,item982.png,new,,기계·전자 부품,칩,검은 칩·커넥터,신규,False,False
+item983,item983.png,new,,기계·전자 부품,회로,초록 회로 기판,신규,False,False
+item984,item984.png,new,,기계·전자 부품,전선,초록 전선 묶음,신규,False,False
+item985,item985.png,new,,기계·전자 부품,칩,붉은 IC 칩,신규,False,False
+item986,item986.png,new,,기계·전자 부품,칩,은빛 IC 칩,신규,False,False
+item987,item987.png,new,,기계·전자 부품,통신,위성 안테나,신규,False,False
+item988,item988.png,new,,식물·목재,목재,나뭇가지,신규,False,False
+item989,item989.png,moved,item484,식물·목재,목재,통나무 토막,,False,False
+item990,item990.png,moved,item485,식물·목재,목재,자작나무 토막,,False,False
+item991,item991.png,moved,item486,식물·목재,목재,나무판 묶음,,False,False
+item992,item992.png,moved,item487,식물·목재,목재,나무판,,False,False
+item993,item993.png,moved,item488,식물·목재,목재,널판 더미,,False,False
+item994,item994.png,moved,item489,식물·목재,잎,큰 녹색 잎,,False,False
+item995,item995.png,moved,item490,식물·목재,잎,허브 잔가지,,False,False
+item996,item996.png,moved,item491,식물·목재,잎,잎 두 장,,False,False
+item997,item997.png,moved,item492,식물·목재,잎,고사리 잎,,False,False
+item998,item998.png,moved,item493,식물·목재,덩굴,덩굴 고리,,False,False
+item999,item999.png,moved,item494,식물·목재,덤불,베리 덤불,,False,False
+item1000,item1000.png,moved,item495,식물·목재,열매,도토리,,False,False
+item1001,item1001.png,moved,item496,식물·목재,섬유 작물,목화,,False,False
+item1002,item1002.png,moved,item497,식물·목재,대나무,대나무 줄기,봉(무기)으로는 애매,False,False
+item1003,item1003.png,moved,item498,식물·목재,나무,분재 나무,,False,False
+item1004,item1004.png,moved,item499,식물·목재,선인장,선인장,,False,False
+item1005,item1005.png,moved,item500,식물·목재,선인장,꽃 핀 선인장,,False,False
+item1006,item1006.png,moved,item204,음식,요리,채소 꼬치(꽃 장식),,False,False
+item1007,item1007.png,new,,식물·목재,선인장,꽃 핀 선인장,신규,False,False
+item1008,item1008.png,new,,식물·목재,대나무,대나무 다발,신규,False,False
+item1009,item1009.png,new,,식물·목재,식물,식충식물·파리지옥,신규,False,False
+item1010,item1010.png,new,,식물·목재,목재,마른 나뭇가지,신규,False,False
+item1011,item1011.png,new,,식물·목재,잎,초록 풀·해초 다발,신규,False,False
+item1012,item1012.png,new,,식물·목재,목재,나무 판자,신규,False,False
+item1013,item1013.png,new,,식물·목재,잎,네잎클로버,신규,False,False
+item1014,item1014.png,new,,식물·목재,열매,도토리,신규,False,False
+item1015,item1015.png,new,,식물·목재,나무,통나무 버섯,신규,False,False
+item1016,item1016.png,new,,식물·목재,덩굴,가시 덩굴,신규,False,False
+item1017,item1017.png,new,,식물·목재,목재,나무 뿌리,신규,False,False
+item1018,item1018.png,new,,식물·목재,열매,붉은 열매 덩굴,신규,False,False
+item1019,item1019.png,new,,식물·목재,나무,분재 나무,신규,False,False
+item1020,item1020.png,new,,식물·목재,잎,초록 덩굴 잎,신규,False,False
+item1021,item1021.png,new,,식물·목재,씨앗,씨앗 알갱이,신규,False,False
+item1022,item1022.png,new,,꽃,꽃,연꽃 봉오리,신규,False,False
+item1023,item1023.png,new,,축제·장식,할로윈,할로윈 호박등,신규,False,False
+item1024,item1024.png,moved,item501,꽃,꽃,흰 꽃봉오리,,False,False
+item1025,item1025.png,moved,item502,꽃,꽃,흰 튤립,,False,False
+item1026,item1026.png,moved,item503,꽃,꽃,은방울꽃,,False,False
+item1027,item1027.png,moved,item504,꽃,꽃,데이지,,False,False
+item1028,item1028.png,moved,item505,꽃,꽃,금잔화,,False,False
+item1029,item1029.png,moved,item506,꽃,꽃,해바라기,,False,False
+item1030,item1030.png,moved,item507,꽃,꽃,붉은 꽃봉오리,,False,False
+item1031,item1031.png,moved,item508,꽃,꽃,장미,,False,False
+item1032,item1032.png,moved,item509,꽃,꽃,분홍 히아신스,,False,False
+item1033,item1033.png,moved,item510,꽃,꽃,분홍 수국,,False,False
+item1034,item1034.png,moved,item511,꽃,꽃,청록 연꽃(추정),,False,False
+item1035,item1035.png,moved,item512,꽃,꽃,흰 백합(추정),인형·사역마 형태 아님,False,False
+item1036,item1036.png,moved,item513,식물·목재,잎,마른 풀(추정),,False,False
+item1037,item1037.png,moved,item514,꽃,꽃,흰 라벤더,,False,False
+item1038,item1038.png,moved,item515,꽃,꽃,붉은 모란,,False,False
+item1039,item1039.png,moved,item516,꽃,꽃,복숭아꽃,,False,False
+item1040,item1040.png,moved,item517,꽃,꽃,흰 동백,,False,False
+item1041,item1041.png,moved,item518,꽃,꽃,주황 백합,,False,False
+item1042,item1042.png,new,,꽃,꽃,주황 해바라기·꽃,신규,False,False
+item1043,item1043.png,new,,꽃,꽃,민들레 홀씨,신규,False,False
+item1044,item1044.png,moved,item519,수산물,생선,정어리,,False,False
+item1045,item1045.png,moved,item520,수산물,생선,붉은 잉어,,False,False
+item1046,item1046.png,moved,item521,수산물,생선,회색 그루퍼,,False,False
+item1047,item1047.png,moved,item522,수산물,해양 동물,돌고래,,False,False
+item1048,item1048.png,moved,item523,수산물,생선,비단잉어(얼룩),,False,False
+item1049,item1049.png,moved,item524,수산물,생선,열대어(점박이),,False,False
+item1050,item1050.png,moved,item525,수산물,생선,황새치(추정),,False,False
+item1051,item1051.png,moved,item526,수산물,생선,금붕어,,False,False
+item1052,item1052.png,moved,item527,수산물,생선,학공치,,False,False
+item1053,item1053.png,moved,item528,수산물,생선,고등어,,False,False
+item1054,item1054.png,moved,item529,수산물,생선,배스,,False,False
+item1055,item1055.png,moved,item530,수산물,생선,하늘색 물고기,,False,False
+item1056,item1056.png,moved,item531,수산물,장어,녹색 장어,촉수가 아님,False,False
+item1057,item1057.png,moved,item532,수산물,장어,청록 장어,,False,False
+item1058,item1058.png,moved,item533,수산물,해양 동물,어두운 상어,,False,False
+item1059,item1059.png,moved,item534,수산물,부산물,생선 뼈,,False,False
+item1060,item1060.png,moved,item535,수산물,해양 동물,가오리,,False,False
+item1061,item1061.png,moved,item536,수산물,해양 동물,흰 돌고래,,False,False
+item1062,item1062.png,moved,item537,수산물,생선,아귀,,False,False
+item1063,item1063.png,moved,item538,수산물,생선,쏠배감펭,,False,False
+item1064,item1064.png,moved,item539,수산물,생선,회색 복어,조개·진주가 아님,False,False
+item1065,item1065.png,moved,item540,수산물,생선,참치,,False,False
+item1066,item1066.png,moved,item541,수산물,생선,연어,,False,False
+item1067,item1067.png,moved,item542,수산물,생선,쏨뱅이(추정),가시 달린 갈색 생물,False,False
+item1068,item1068.png,moved,item543,수산물,생선,녹색 복어(추정),몰라 쓰지마,True,True
+item1069,item1069.png,moved,item544,수산물,생선,무지개송어,,False,False
+item1070,item1070.png,moved,item545,수산물,생선,황금 잉어,,False,False
+item1071,item1071.png,moved,item546,수산물,생선,강꼬치고기,,False,False
+item1072,item1072.png,moved,item547,수산물,해양 동물,청록 돌고래,,False,False
+item1073,item1073.png,moved,item548,수산물,생선,분홍 열대어,,False,False
+item1074,item1074.png,moved,item549,수산물,생선,황금 물고기,,False,False
+item1075,item1075.png,moved,item550,수산물,갑각류,가재,,False,False
+item1076,item1076.png,moved,item551,수산물,두족류,오징어,,False,False
+item1077,item1077.png,moved,item552,수산물,조개·껍데기,줄무늬 소라 껍데기,,False,False
+item1078,item1078.png,moved,item553,수산물,생선,날치,,False,False
+item1079,item1079.png,moved,item554,수산물,부산물,생선 뼈(머리),,False,False
+item1080,item1080.png,moved,item555,수산물,생선,붉은 도미,,False,False
+item1081,item1081.png,moved,item556,수산물,생선,심해 괴어,,False,False
+item1082,item1082.png,new,,수산물,생선,가시 복어,신규,False,False
+item1083,item1083.png,new,,수산물,해양 동물,분홍 해파리,신규,False,False
+item1084,item1084.png,new,,수산물,생선,귀상어,신규,False,False
+item1085,item1085.png,new,,수산물,생선,가오리,신규,False,False
+item1086,item1086.png,new,,수산물,갑각류,바닷가재(랍스터),신규,False,False
+item1087,item1087.png,new,,수산물,조개·껍데기,앵무조개,신규,False,False
+item1088,item1088.png,new,,수산물,갑각류,꽃게,신규,False,False
+item1089,item1089.png,new,,수산물,조개·껍데기,조개,신규,True,False
+item1090,item1090.png,new,,수산물,조개·껍데기,주황 가리비 조개,신규,False,False
+item1091,item1091.png,new,,수산물,두족류,붉은 문어,신규,False,False
+item1092,item1092.png,new,,수산물,두족류,청백 오징어,신규,False,False
+item1093,item1093.png,new,,수산물,해양 동물,주황 불가사리,신규,False,False
+item1094,item1094.png,new,,수산물,갑각류,분홍 생새우,신규,False,False
+item1095,item1095.png,new,,수산물,갑각류,갈색 게·새우 껍질,신규,False,False
+item1096,item1096.png,new,,수산물,조개·껍데기,흰 따개비 군집,신규,False,False
+item1097,item1097.png,new,,수산물,조개·껍데기,회오리 소라 껍데기,신규,False,False
+item1098,item1098.png,new,,자연물,산호,자홍 산호,신규,False,False
+item1099,item1099.png,new,,자연물,산호,주황 부채 산호,신규,False,False
+item1100,item1100.png,moved,item168,수산물,생선,은빛 생선,,False,False
+item1101,item1101.png,moved,item277,음식,요리,통닭구이(추정),,False,False
+item1102,item1102.png,moved,item278,음식,요리,고기 꼬치(추정),,False,False
+item1103,item1103.png,new,,낚시·항해,낚시,미끼 낀 낚시바늘,신규,False,False
+item1104,item1104.png,new,,낚시·항해,낚시,은 낚시바늘,신규,False,False
+item1105,item1105.png,new,,낚시·항해,낚시,작은 낚시바늘,신규,False,False
+item1106,item1106.png,new,,낚시·항해,낚시,삼발이 낚시바늘,신규,False,False
+item1107,item1107.png,new,,낚시·항해,낚시,갈고리 낚시바늘,신규,False,False
+item1108,item1108.png,new,,낚시·항해,낚시,붉은 루어 미끼,신규,False,False
+item1109,item1109.png,new,,낚시·항해,낚시,청록 루어 미끼,신규,False,False
+item1110,item1110.png,new,,낚시·항해,낚시,빨강-흰색 낚시 찌,신규,False,False
+item1111,item1111.png,new,,낚시·항해,항해,작은 철 닻,신규,False,False
+item1112,item1112.png,new,,낚시·항해,항해,큰 배 닻,신규,False,False
+item1113,item1113.png,new,,낚시·항해,낚시,낚싯줄·미꾸라지,신규,False,False
+item1114,item1114.png,new,,낚시·항해,항해,구명 튜브,신규,False,False
+item1115,item1115.png,new,,낚시·항해,항해,나무 노(패들),신규,False,False
+item1116,item1116.png,new,,낚시·항해,잠수,구리 잠수 헬멧,신규,False,False
+item1117,item1117.png,new,,낚시·항해,잠수,청록 오리발,신규,False,False
+item1118,item1118.png,new,,낚시·항해,잠수,스노클 물안경,신규,False,False
+item1119,item1119.png,new,,낚시·항해,잠수,잠수 산소통,신규,False,False
+item1120,item1120.png,moved,item557,보석·광물,원석,금 원석 덩어리,가루가 아님,False,False
+item1121,item1121.png,moved,item558,보석·광물,원석,큰 황금 덩어리,,False,False
+item1122,item1122.png,moved,item559,보석·광물,원석,녹색 원석,,False,False
+item1123,item1123.png,moved,item560,보석·광물,원석,루비 결정 군집,,False,False
+item1124,item1124.png,moved,item561,보석·광물,원석,오팔 원석,,False,False
+item1125,item1125.png,moved,item562,보석·광물,원석,페리도트 원석,,False,False
+item1126,item1126.png,remake,,보석·광물,광석,검은 석탄 덩어리,리메이크,False,False
+item1127,item1127.png,moved,item564,보석·광물,돌,돌무더기,,False,False
+item1128,item1128.png,moved,item565,보석·광물,흙,흙/점토 덩어리,,False,False
+item1129,item1129.png,moved,item566,보석·광물,결정,하늘색 결정 막대,분필로도 읽힘,False,False
+item1130,item1130.png,moved,item567,보석·광물,원석,청록 광석 군집,,False,False
+item1131,item1131.png,moved,item568,보석·광물,돌,청회색 돌,,False,False
+item1132,item1132.png,moved,item569,보석·광물,결정,화염 결정,,False,False
+item1133,item1133.png,moved,item570,자연물,산호,주황 산호/녹 덩어리,,False,False
+item1134,item1134.png,new,,보석·광물,돌,용암 균열 바위,신규,False,False
+item1135,item1135.png,new,,보석·광물,광석,타오르는 마그마 덩어리,신규,False,False
+item1136,item1136.png,new,,보석·광물,원석,검은 흑요석 원석,신규,False,False
+item1137,item1137.png,new,,보석·광물,화석,어두운 화석 껍질,신규,False,False
+item1138,item1138.png,new,,보석·광물,광석,회색 광석 덩어리,신규,False,False
+item1139,item1139.png,new,,보석·광물,돌,붉은 용암석,신규,False,False
+item1140,item1140.png,new,,보석·광물,돌,검은 조약돌 더미,신규,False,False
+item1141,item1141.png,new,,보석·광물,화석,암모나이트 화석,신규,False,False
+item1142,item1142.png,new,,보석·광물,원석,균열 속 화염 알·광석,신규,False,False
+item1143,item1143.png,new,,보석·광물,결정,흰 석영 결정 다발,신규,False,False
+item1144,item1144.png,new,,보석·광물,원석,자수정·루비 정동석(지오드),신규,False,False
+item1145,item1145.png,new,,보석·광물,결정,붉은 결정 파편,신규,False,False
+item1146,item1146.png,new,,용기,양동이,빈 양동이,신규,False,False
+item1147,item1147.png,new,,용기,양동이,물 담긴 양동이,신규,False,False
+item1148,item1148.png,new,,용기,양동이,용암 담긴 양동이,신규,False,False
+item1149,item1149.png,moved,item574,용기,컵,빈 금속 머그,,False,False
+item1150,item1150.png,moved,item575,용기,물감 통,빨강 물감 통,,False,False
+item1151,item1151.png,moved,item576,용기,물감 통,주황 물감 통,,False,False
+item1152,item1152.png,moved,item577,용기,물감 통,초록 물감 통,,False,False
+item1153,item1153.png,moved,item578,용기,물감 통,파랑 물감 통,,False,False
+item1154,item1154.png,moved,item579,용기,물감 통,분홍 물감 통,,False,False
+item1155,item1155.png,remake,,용기,양동이,나무 양동이,리메이크,False,False
+item1156,item1156.png,moved,item580,생활 소품,기타,회색 원반(뚜껑),,False,False
+item1157,item1157.png,moved,item581,화폐,동전,동화(구리 동전),,False,False
+item1158,item1158.png,moved,item582,화폐,동전,은화,,False,False
+item1159,item1159.png,moved,item583,화폐,동전,금화,,False,False
+item1160,item1160.png,moved,item584,화폐,지폐,녹색 지폐,,False,False
+item1161,item1161.png,moved,item585,화폐,지폐,지폐 뭉치,,False,False
+item1162,item1162.png,moved,item586,화폐,카드,청색 카드/지폐,,False,False
+item1163,item1163.png,moved,item587,화폐,동전,금화 더미,,False,False
+item1164,item1164.png,moved,item588,생물 부산물,뼈,뼈,,False,False
+item1165,item1165.png,remake,,생물 부산물,기타,조개 껍데기·고기 조각,리메이크,False,False
+item1166,item1166.png,moved,item590,생물 부산물,점액,녹색 점액,,False,False
+item1167,item1167.png,moved,item591,생물 부산물,뼈,해골,,False,False
+item1168,item1168.png,moved,item592,생물 부산물,뼈,불꽃 해골,,False,False
+item1169,item1169.png,moved,item593,생물 부산물,눈,눈알(파랑),,False,False
+item1170,item1170.png,moved,item594,생물 부산물,눈,눈알(초록),,False,False
+item1171,item1171.png,moved,item595,생물 부산물,눈,눈알(주황),,False,False
+item1172,item1172.png,moved,item596,생물 부산물,눈,눈알(갈색),,False,False
+item1173,item1173.png,moved,item597,생물 부산물,눈,눈알(붉은),,False,False
+item1174,item1174.png,moved,item598,기계·전자 부품,로봇,기계 해골 머리,,False,False
+item1175,item1175.png,moved,item599,생물 부산물,가죽,녹색 비늘 가죽(끈),,False,False
+item1176,item1176.png,moved,item600,생물 부산물,깃털,갈색 깃털,,False,False
+item1177,item1177.png,moved,item601,생물 부산물,깃털,녹색 깃털,,False,False
+item1178,item1178.png,moved,item602,생물 부산물,깃털,분홍 깃털,,False,False
+item1179,item1179.png,moved,item603,생물 부산물,장기,심장,,False,False
+item1180,item1180.png,moved,item604,생물 부산물,장기,뇌,,False,False
+item1181,item1181.png,moved,item605,생물 부산물,뿔,붉은 뿔/발톱,혀가 아님,False,False
+item1182,item1182.png,moved,item606,생물 부산물,기타,갑각 꼬리(추정),,False,False
+item1183,item1183.png,moved,item607,생물 부산물,촉수,문어 촉수,,False,False
+item1184,item1184.png,moved,item608,생물 부산물,장기,간/신장,,False,False
+item1185,item1185.png,moved,item609,생물 부산물,이빨,흰 어금니,,False,False
+item1186,item1186.png,moved,item610,생물 부산물,이빨,불꽃 어금니,,False,False
+item1187,item1187.png,moved,item611,생물 부산물,뿔,흰 뿔,,False,False
+item1188,item1188.png,moved,item612,생물 부산물,뿔,주황 뿔,,False,False
+item1189,item1189.png,moved,item613,생물 부산물,뿔,붉은 뿔,,False,False
+item1190,item1190.png,moved,item614,생물 부산물,뿔,청록 뿔,,False,False
+item1191,item1191.png,moved,item615,생물 부산물,뿔,녹색 뿔,,False,False
+item1192,item1192.png,moved,item616,생물 부산물,뿔,황금 뿔,,False,False
+item1193,item1193.png,moved,item617,생물 부산물,기타,똥,,False,False
+item1194,item1194.png,moved,item618,보석·광물,구슬,화염 구슬,,False,False
+item1195,item1195.png,moved,item619,보석·광물,구슬,어둠 구슬,,False,False
+item1196,item1196.png,moved,item620,보석·광물,원석,화염 덩어리/운석,닻고리 아님,False,False
+item1197,item1197.png,moved,item621,생물 부산물,깃털,주황 깃털(넓은),,False,False
+item1198,item1198.png,moved,item622,생물 부산물,깃털,주황 깃털(가는),,False,False
+item1199,item1199.png,moved,item623,생물 부산물,날개,박쥐 날개,,False,False
+item1200,item1200.png,moved,item624,생물 부산물,날개,박쥐 날개(변형),,False,False
+item1201,item1201.png,moved,item625,생물 부산물,뼈,뼈 더미(해골),,False,False
+item1202,item1202.png,moved,item626,생물 부산물,장기,입술(혀),,False,False
+item1203,item1203.png,moved,item627,생물 부산물,장기,폐,,False,False
+item1204,item1204.png,moved,item628,생물 부산물,발톱,발톱(흰 끝),,False,False
+item1205,item1205.png,moved,item629,생물 부산물,뿔,베이지 뿔,,False,False
+item1206,item1206.png,moved,item630,생물 부산물,장기,위(장기),주머니가 아님,False,False
+item1207,item1207.png,moved,item631,생물 부산물,곤충,거미,덫 아님,False,False
+item1208,item1208.png,moved,item632,생물 부산물,비늘,녹색 껍질/비늘(추정),,False,False
+item1209,item1209.png,moved,item633,생물 부산물,기타,늑대 머리,,False,False
+item1210,item1210.png,remake,,생물 부산물,곤충,초록 애벌레,리메이크,False,False
+item1211,item1211.png,moved,item635,생물 부산물,뼈,긴 뼈,,False,False
+item1212,item1212.png,moved,item636,생물 부산물,발톱,짐승 발(발톱),,False,False
+item1213,item1213.png,moved,item637,생물 부산물,뿔,뿔/엄니,,False,False
+item1214,item1214.png,new,,생물 부산물,장기,초록 좀비 손,신규,False,False
+item1215,item1215.png,new,,생물 부산물,장기,붉은 혀·간,신규,False,False
+item1216,item1216.png,new,,생물 부산물,지느러미,상어 지느러미,신규,False,False
+item1217,item1217.png,new,,생물 부산물,꼬리,초록 뱀 꼬리,신규,False,False
+item1218,item1218.png,new,,생물 부산물,눈,검은 구슬 눈알,신규,False,False
+item1219,item1219.png,new,,생물 부산물,눈,초록 몬스터 눈알,신규,False,False
+item1220,item1220.png,new,,생물 부산물,이빨,흰 상어 이빨·지느러미,신규,False,False
+item1221,item1221.png,new,,생물 부산물,뼈,흰 깃털·갈비뼈 묶음,신규,False,False
+item1222,item1222.png,new,,생물 부산물,촉수,분홍 지렁이·촉수,신규,False,False
+item1223,item1223.png,new,,생물 부산물,곤충,주황 유충·애벌레,신규,False,False
+item1224,item1224.png,new,,생물 부산물,기타,좀비 머리,신규,False,False
+item1225,item1225.png,new,,생물 부산물,파충류,작은 거북이,신규,False,False
+item1226,item1226.png,new,,생물 부산물,등껍질,거북이 등껍질,신규,False,False
+item1227,item1227.png,new,,생물 부산물,뼈,해골 손뼈,신규,False,False
+item1228,item1228.png,new,,생물 부산물,곤충,갈색 가시·바퀴벌레,신규,False,False
+item1229,item1229.png,new,,생물 부산물,곤충,파리,신규,False,False
+item1230,item1230.png,new,,생물 부산물,깃털,황금 불사조 깃털,신규,False,False
+item1231,item1231.png,new,,생물 부산물,눈,흰 초록 눈알,신규,False,False
+item1232,item1232.png,new,,생물 부산물,눈,충혈된 초록 눈알,신규,False,False
+item1233,item1233.png,new,,생물 부산물,발,동물 발바닥,신규,False,False
+item1234,item1234.png,new,,생물 부산물,곤충,꿀벌,신규,False,False
+item1235,item1235.png,new,,생물 부산물,곤충,말벌,신규,False,False
+item1236,item1236.png,new,,생물 부산물,날개,주황 박쥐·용 날개,신규,False,False
+item1237,item1237.png,new,,생물 부산물,뼈,구멍 뚫린 뼈 피리,신규,False,False
+item1238,item1238.png,new,,생물 부산물,발톱,황금 발톱 3개,신규,False,False
+item1239,item1239.png,new,,생물 부산물,뼈,뼈 관절 조각,신규,False,False
+item1240,item1240.png,new,,생물 부산물,발톱,갈색 새 발톱,신규,False,False
+item1241,item1241.png,new,,생물 부산물,기타,까마귀 머리,신규,False,False
+item1242,item1242.png,new,,생물 부산물,파충류,초록 뱀,신규,False,False
+item1243,item1243.png,new,,생물 부산물,깃털,청록 깃털,신규,False,False
+item1244,item1244.png,new,,생물 부산물,날개,흰 날개,신규,True,False
+item_outdated1,item_outdated1.png,outdated,item638,무기,검,화염 장식검,구버전 (item638),False,False
+item_outdated2,item_outdated2.png,outdated,item639,무기,검,루비 날개 검,구버전 (item639),False,False
+item_outdated3,item_outdated3.png,outdated,item640,무기,검,목검,구버전 (item640),False,False
+item_outdated4,item_outdated4.png,outdated,item641,무기,검,불꽃 검(흰 날끝),구버전 (item641),False,False
+item_outdated5,item_outdated5.png,outdated,item642,무기,검,덩굴 열매 검,구버전 (item642),False,False
+item_outdated6,item_outdated6.png,outdated,item643,무기,대검,마계 장검,구버전 (item643),False,False
+item_outdated7,item_outdated7.png,outdated,item644,무기,검,황금 불꽃검,구버전 (item644),False,False
+item_outdated8,item_outdated8.png,outdated,item645,무기,검,은 검(금 손잡이),구버전 (item645),False,False
+item_outdated9,item_outdated9.png,outdated,item646,무기,곡도,청록 곡도,구버전 (item646),False,False
+item_outdated10,item_outdated10.png,outdated,item647,무기,검,보석 장식 장검,구버전 (item647),False,False
+item_outdated11,item_outdated11.png,outdated,item648,무기,검,천사 날개 검,구버전 (item648),False,False
+item_outdated12,item_outdated12.png,outdated,item649,무기,검,장식 은검(날개),구버전 (item649),False,False
+item_outdated13,item_outdated13.png,outdated,item650,무기,검,마안 검,구버전 (item650),False,False
+item_outdated14,item_outdated14.png,outdated,item651,음식,과일,키위 단면,구버전 (item651),False,False
+item_outdated15,item_outdated15.png,outdated,item652,음식,식재료,구운 밤(추정),구버전 (item652),False,False
+item_outdated16,item_outdated16.png,outdated,item653,음식,요리,죽/밥 그릇,구버전 (item653),False,False
+item_outdated17,item_outdated17.png,outdated,item654,용기,그릇,빈 그릇,구버전 (item654),False,False
+item_outdated18,item_outdated18.png,outdated,item655,음식,과자·디저트,브라우니 블록(추정),구버전 (item655),False,False
+item_outdated19,item_outdated19.png,outdated,item656,음식,과자·디저트,붉은 케이크 블록(추정),구버전 (item656),False,False
+item_outdated20,item_outdated20.png,outdated,item657,음식,과일,큰 딸기,구버전 (item657),False,False
+item_outdated21,item_outdated21.png,outdated,item658,음식,요리,감자튀김(컵),구버전 (item658),False,False
+item_outdated22,item_outdated22.png,outdated,item659,음식,요리,황금빛 튀김(추정),구버전 (item659),False,False
+item_outdated23,item_outdated23.png,outdated,item660,음식,과자·디저트,팝콘,구버전 (item660),False,False
+item_outdated24,item_outdated24.png,outdated,item661,음식,과일,파인애플,구버전 (item661),False,False
+item_outdated25,item_outdated25.png,outdated,item662,음식,과자·디저트,분홍 아이싱 도넛,구버전 (item662),False,False
+item_outdated26,item_outdated26.png,outdated,item663,보석·광물,보석,컷팅된 호박 보석,구버전 (item663),True,False
+item_outdated27,item_outdated27.png,outdated,item664,생물 부산물,깃털,짙은 갈색 깃털,구버전 (item664),False,False
+item_outdated28,item_outdated28.png,outdated,item665,생물 부산물,깃털,긴 녹색 깃털,구버전 (item665),False,False
+item_outdated29,item_outdated29.png,outdated,item666,생물 부산물,깃털,붉은 깃털,구버전 (item666),False,False
+item_outdated30,item_outdated30.png,outdated,item667,생물 부산물,뼈,회색 뼈,구버전 (item667),False,False
+item_outdated31,item_outdated31.png,outdated,item668,식물·목재,목재,통나무,구버전 (item668),False,False
+item_outdated32,item_outdated32.png,outdated,item669,식물·목재,목재,자작나무 통나무,구버전 (item669),True,False
+item_outdated33,item_outdated33.png,outdated,item670,음식,요리,구운 고구마(추정),구버전 (item670),False,False
+item_outdated34,item_outdated34.png,outdated,item671,음식,채소,양배추,구버전 (item671),False,False
+item_outdated35,item_outdated35.png,outdated,item672,도구,광학,쌍안경(추정),구버전 (item672),False,False
+item_outdated36,item_outdated36.png,outdated,item673,도구,열쇠,황금 열쇠,구버전 (item673),False,False
+item_outdated37,item_outdated37.png,outdated,item674,도구,열쇠,황금 열쇠(붉은 술),구버전 (item674),False,False
+item_outdated38,item_outdated38.png,outdated,item675,도구,열쇠,은 열쇠,구버전 (item675),False,False
+item_outdated39,item_outdated39.png,outdated,item676,생물 부산물,이빨,흰 어금니(큰),구버전 (item676),False,False
+item_outdated40,item_outdated40.png,outdated,item677,생물 부산물,이빨,불꽃 어금니(큰),구버전 (item677),False,False
+item_outdated41,item_outdated41.png,outdated,item175,음식,빵,바게트,구버전 (item175),False,False
+item_outdated42,item_outdated42.png,outdated,item217,음식,과자·디저트,와플,구버전 (item217),False,False
+item_outdated43,item_outdated43.png,outdated,item174,음식,빵,식빵,구버전 (item174),False,False
+item_outdated44,item_outdated44.png,outdated,item182,음식,채소,옥수수 구이(추정),구버전 (item182),False,False
+item_outdated45,item_outdated45.png,outdated,item406,도구,공예 도구,그림 팔레트,구버전 (item406),False,False
+item_outdated46,item_outdated46.png,outdated,item375,생물 부산물,가죽,짐승 가죽,구버전 (item375),False,False
+item_outdated47,item_outdated47.png,outdated,item115,무기,삼지창,구리 삼지창,구버전 (item115),False,False
+item_outdated48,item_outdated48.png,outdated,item86,무기,창,구리 창,구버전 (item86),False,False
+item_outdated49,item_outdated49.png,outdated,item87,무기,창,철 창,구버전 (item87),False,False
+item_outdated50,item_outdated50.png,outdated,item91,무기,창,다이아몬드 창,구버전 (item91),False,False
+item_outdated51,item_outdated51.png,outdated,item92,무기,창,흑요석 창,구버전 (item92),False,False
+item_outdated52,item_outdated52.png,outdated,item1,무기,검,구리 검,구버전 (item1),False,False
+item_outdated53,item_outdated53.png,outdated,item36,도구,도끼,구리 도끼,구버전 (item36),False,False
+item_outdated54,item_outdated54.png,outdated,item37,도구,도끼,철 도끼,구버전 (item37),False,False
+item_outdated55,item_outdated55.png,outdated,item39,도구,도끼,강철 도끼,구버전 (item39),False,False
+item_outdated56,item_outdated56.png,outdated,item373,생활 소품,조명,촛불,구버전 (item373),True,False
+item_outdated57,item_outdated57.png,outdated,item402,생활 소품,카드,트럼프 카드(다이아),구버전 (item402),False,False
+item_outdated58,item_outdated58.png,outdated,item21,도구,곡괭이,구리 곡괭이,구버전 (item21),False,False
+item_outdated59,item_outdated59.png,outdated,item22,도구,곡괭이,철 곡괭이,구버전 (item22),False,False
+item_outdated60,item_outdated60.png,outdated,item23,도구,곡괭이,루비 곡괭이,구버전 (item23),False,False
+item_outdated61,item_outdated61.png,outdated,item38,도구,도끼,루비 도끼,구버전 (item38),False,False
+item_outdated62,item_outdated62.png,outdated,item40,도구,도끼,황금 도끼,구버전 (item40),False,False
+item_outdated63,item_outdated63.png,outdated,item41,도구,도끼,다이아몬드 도끼,구버전 (item41),False,False
+item_outdated64,item_outdated64.png,outdated,item42,도구,도끼,흑동 도끼,구버전 (item42),False,False
+item_outdated65,item_outdated65.png,outdated,item43,도구,도끼,코발트 도끼,구버전 (item43),False,False
+item_outdated66,item_outdated66.png,outdated,item64,도구,삽,구리 삽,구버전 (item64),False,False
+item_outdated67,item_outdated67.png,outdated,item65,도구,삽,철 삽,구버전 (item65),False,False
+item_outdated68,item_outdated68.png,outdated,item72,도구,괭이,구리 괭이,구버전 (item72),False,False
+item_outdated69,item_outdated69.png,outdated,item73,도구,괭이,철 괭이,구버전 (item73),False,False
+item_outdated70,item_outdated70.png,outdated,item74,도구,괭이,루비 괭이,구버전 (item74),False,False
+item_outdated71,item_outdated71.png,outdated,item75,도구,괭이,강철 괭이,구버전 (item75),False,False
+item_outdated72,item_outdated72.png,outdated,item76,도구,괭이,황금 괭이,구버전 (item76),False,False
+item_outdated73,item_outdated73.png,outdated,item77,도구,괭이,다이아몬드 괭이,구버전 (item77),False,False
+item_outdated74,item_outdated74.png,outdated,item78,도구,괭이,흑요석 괭이,구버전 (item78),False,False
+item_outdated75,item_outdated75.png,outdated,item79,도구,괭이,코발트 괭이,구버전 (item79),False,False
+item_outdated76,item_outdated76.png,outdated,item51,도구,망치,구리 망치,구버전 (item51),False,False
+item_outdated77,item_outdated77.png,outdated,item52,도구,망치,철 망치,구버전 (item52),False,False
+item_outdated78,item_outdated78.png,outdated,item634,생물 부산물,곤충,애벌레,구버전 (item634),False,False
+item_outdated79,item_outdated79.png,outdated,item9,무기,대검,수정 대검,구버전 (item9),False,False
+item_outdated80,item_outdated80.png,outdated,item29,도구,곡괭이,미스릴 곡괭이,구버전 (item29),False,False
+item_outdated81,item_outdated81.png,outdated,item44,무기,양손도끼,미스릴 양날도끼,구버전 (item44),False,False
+item_outdated82,item_outdated82.png,outdated,item59,무기,양손망치,미스릴 전투망치,구버전 (item59),False,False
+item_outdated83,item_outdated83.png,outdated,item49,무기,양손도끼,화염 대도끼,구버전 (item49),False,False
+item_outdated84,item_outdated84.png,outdated,item214,음식,빵,둥근 빵,구버전 (item214),False,False
+item_outdated85,item_outdated85.png,outdated,item19,무기,검,얼음 톱날검,구버전 (item19),False,False
+item_outdated86,item_outdated86.png,outdated,item20,무기,세검,레이피어,구버전 (item20),False,False
+item_outdated87,item_outdated87.png,outdated,item104,무기,화살,철촉 화살,구버전 (item104),False,False
+item_outdated88,item_outdated88.png,outdated,item105,무기,화살,불화살,구버전 (item105),False,False
+item_outdated89,item_outdated89.png,outdated,item106,무기,화살,강철 화살,구버전 (item106),False,False
+item_outdated90,item_outdated90.png,outdated,item107,무기,화살,황금 화살,구버전 (item107),False,False
+item_outdated91,item_outdated91.png,outdated,item24,도구,곡괭이,강철 곡괭이,구버전 (item24),False,False
+item_outdated92,item_outdated92.png,outdated,item63,무기,양손망치,화염 망치,구버전 (item63),False,False
+item_outdated93,item_outdated93.png,outdated,item109,무기,화살,태양 화살,구버전 (item109),False,False
+item_outdated94,item_outdated94.png,outdated,item178,음식,과일,오렌지,구버전 (item178),False,False
+item_outdated95,item_outdated95.png,outdated,item231,음식,과일,수박(통),구버전 (item231),False,False
+item_outdated96,item_outdated96.png,outdated,item412,장신구,반지,금반지,구버전 (item412),False,False
+item_outdated97,item_outdated97.png,outdated,item413,장신구,반지,보석 금반지,구버전 (item413),False,False
+item_outdated98,item_outdated98.png,outdated,item589,생물 부산물,기타,고기/가죽 조각(추정),구버전 (item589),False,False
+item_outdated99,item_outdated99.png,outdated,item207,음식,채소,옥수수(껍질),구버전 (item207),False,False
+item_outdated100,item_outdated100.png,outdated,item391,용기,컵,양철 컵,구버전 (item391),False,False
+item_outdated101,item_outdated101.png,outdated,item483,식물·목재,나무,잎 달린 나뭇가지,구버전 (item483),False,False
+item_outdated102,item_outdated102.png,outdated,item215,음식,음료,커피 머그,구버전 (item215),False,False
+item_outdated103,item_outdated103.png,outdated,item571,용기,양동이,빈 금속 양동이,구버전 (item571),False,False
+item_outdated104,item_outdated104.png,outdated,item572,용기,양동이,불·용암 담긴 양동이,구버전 (item572),False,False
+item_outdated105,item_outdated105.png,outdated,item573,용기,양동이,물 담긴 양동이,구버전 (item573),False,False
