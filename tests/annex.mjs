@@ -25,8 +25,12 @@ import {initialAnnex} from '../dist/game/annex-data.js';
 import {backyardWindowView,houseWindowView} from '../dist/ui/yard.js';
 import {annexView} from '../dist/ui/yard-annex.js';
 
-function makeState({cleared=22, lovers=[]}={}) {
-  const state=createGame({name:'별채 검수',sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},resources:{hp:80,maxHp:100,mp:30,maxMp:40}}});
+function makeState({cleared=22, homeCity='bellgate', lovers=[]}={}) {
+  const state=createGame({
+    name:'별채 검수',
+    homeCity,
+    sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},resources:{hp:80,maxHp:100,mp:30,maxMp:40}},
+  });
   const floors=Array.from({length:cleared+2},(_,n)=>n);
   state.place='tower0';
   state.visited=[...new Set([...state.visited,'bellgate','sailport',...floors.map(n=>'tower'+n)])];
@@ -50,22 +54,54 @@ function makeState({cleared=22, lovers=[]}={}) {
   return state;
 }
 
-test('미해금 상태에는 별채 탭 자체가 숨겨진다(잠김 탭 없음)', () => {
+test('미해금 상태(거처 없음 또는 10층 미완료)에는 별채 탭 자체가 숨겨진다', () => {
   assert.equal(ANNEX_ENABLED, true);
-  const s=makeState({lovers:[]});
-  assert.equal(annexOpen(s), false);
-  assert.equal(annexBadgeCount(s), 0);
+  // 10층 완료 + 연인 있어도 거처가 없으면 잠김
+  const noHome=makeState({cleared:22, homeCity:null, lovers:[{name:'사현서', stage:'연인', score:75, day:1}]});
+  assert.equal(annexOpen(noHome), false);
+  assert.equal(annexBadgeCount(noHome), 0);
 
-  const houseHtml=houseWindowView(s, {tab:'kitchen'});
+  const houseHtml=houseWindowView(noHome, {tab:'kitchen'});
   assert.doesNotMatch(houseHtml, /data-id="annex"/);
   assert.doesNotMatch(houseHtml, />별채</);
 
-  const fallback=houseWindowView(s, {tab:'annex'});
+  const fallback=houseWindowView(noHome, {tab:'annex'});
   assert.doesNotMatch(fallback, /yard-annex/);
+
+  // 거처가 있어도 10층 미완료면 잠김
+  const early=makeState({cleared:5, homeCity:'bellgate'});
+  assert.equal(annexOpen(early), false);
+  validateRecord(noHome);
+  validateRecord(early);
+});
+
+test('10층 완료 + 거처 정착만으로도 연인 없이 별채가 열리고 솔로 모드 일상·꾸미기·메모·장면이 동작한다', () => {
+  const s=makeState({cleared:10, homeCity:'bellgate', lovers:[]});
+  assert.equal(annexOpen(s), true);
+
+  const html=houseWindowView(s, {tab:'annex'});
+  assert.match(html, /data-act="house-tab" data-id="annex"/);
+  assert.match(html, /종문성/);
+  assert.match(html, /오늘의 휴식 시간/);
+  assert.match(html, /별채 꾸미기 서랍/);
+  assert.doesNotMatch(html, /♥ 연인/);
+
+  // 솔로 일상(차 마시기) · 메모 · 장면 RP
+  const hpBefore=s.player.sheet.resources.hp;
+  assert.equal(doAnnexRoutine(s, 'tea').ok, true);
+  assert.ok(s.player.sheet.resources.hp > hpBefore);
+  assert.equal(addAnnexMemo(s, '종문성 거처 별채를 처음 꾸몄다.').ok, true);
+  assert.ok(annexViewData(s).memories.some(m=>m.text.includes('처음 꾸몄다')));
+  assert.equal(placeAnnexProp(s, 'window', 'wildflower-vase').ok, true);
+
+  const sc=startAnnexScene(s);
+  assert.equal(sc.ok, true);
+  assert.equal(sc.partner, null);
+  assert.ok(annexPromptContext(s)?.note.includes('안채 별채'));
   validateRecord(s);
 });
 
-test('별채는 안채 창 탭으로 표시되고 뒤뜰 창에는 나타나지 않으며 B안 시안 구성을 유지한다', () => {
+test('별채는 안채 창 탭으로 표시되고 뒤뜰 창에는 나타나지 않으며 연인 모드 B안 시안 구성을 유지한다', () => {
   const s=makeState({lovers:[{name:'사현서', stage:'약혼자', score:82, day:1}]});
   assert.equal(annexOpen(s), true);
 

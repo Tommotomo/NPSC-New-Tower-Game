@@ -47,7 +47,9 @@ export const ANNEX_ROUTINES = Object.freeze([
     label:'차 마시며 쉬기',
     eff:'체력·마나 회복 · 호감 +2 · 다정한 휴식 RP 1줄',
     desc:'창가 탁자에서 따뜻한 차를 나누며 숨을 고른다.',
-    memoryLine:(partner)=>`별채 창가에서 ${partner}과(와) 따뜻한 차를 나누며 다정하게 숨을 골랐다.`,
+    memoryLine:(partner)=>partner
+      ? `별채 창가에서 ${partner}과(와) 따뜻한 차를 나누며 다정하게 숨을 골랐다.`
+      : '별채 창가에서 따뜻한 차를 마시며 조용히 숨을 골랐다.',
   },
   {
     id:'gear',
@@ -55,7 +57,9 @@ export const ANNEX_ROUTINES = Object.freeze([
     label:'장비 함께 손질',
     eff:'오늘의 집중 +1 · 호감 +2 · 정비 RP 1줄',
     desc:'등불 아래 나란히 앉아 장비와 배낭을 점검한다.',
-    memoryLine:(partner)=>`등불 아래 ${partner}과(와) 나란히 앉아 장비를 손질하며 다음 여정을 다짐했다.`,
+    memoryLine:(partner)=>partner
+      ? `등불 아래 ${partner}과(와) 나란히 앉아 장비를 손질하며 다음 여정을 다짐했다.`
+      : '등불 아래 조용히 장비와 배낭을 손질하며 다음 여정을 다짐했다.',
   },
   {
     id:'meal',
@@ -63,7 +67,9 @@ export const ANNEX_ROUTINES = Object.freeze([
     label:'저녁 식탁 차리기',
     eff:'주방 요리 공유 · 체력 회복 · 호감 +2 · 만찬 RP 1줄',
     desc:'탁자에 올려 둔 요리나 따뜻한 저녁상을 함께 나눠 먹는다.',
-    memoryLine:(partner,dish)=>`별채 탁자에서 ${partner}과(와) ${dish ? dish+'을(를)' : '따뜻한 저녁상을'} 마주 앉아 나누어 먹었다.`,
+    memoryLine:(partner,dish)=>partner
+      ? `별채 탁자에서 ${partner}과(와) ${dish ? dish+'을(를)' : '따뜻한 저녁상을'} 마주 앉아 나누어 먹었다.`
+      : `별채 탁자에 ${dish ? dish+'을(를)' : '따뜻한 저녁상을'} 차려 놓고 느긋하게 식사했다.`,
   },
 ]);
 export const ANNEX_ROUTINE_BY_ID = new Map(ANNEX_ROUTINES.map(r=>[r.id,r]));
@@ -206,7 +212,7 @@ function validMemory(m) {
   if (!plain(m)) return false;
   return typeof m.id==='string' && m.id.length>0 && m.id.length<=80 &&
     Number.isSafeInteger(m.day) && m.day>=0 &&
-    typeof m.partner==='string' && m.partner.length>0 && m.partner.length<=40 &&
+    typeof m.partner==='string' && m.partner.length<=40 &&
     ['tea','gear','meal','hearth','scene','memo'].includes(m.kind) &&
     typeof m.text==='string' && m.text.length>0 && m.text.length<=240;
 }

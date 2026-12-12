@@ -124,8 +124,8 @@ function houseTabs(state,tab) {
   const kReady=kitchenReadyCount(state);
   const kitchenChip=kReady ? tabBadge('완료 '+kReady,'point') : '';
   const aOpen=annexOpen(state);
-  const aStage=aOpen ? (activeAnnexPartner(state)?.stage || '연인') : '';
-  const annexChip=aOpen ? tabBadge('♥ '+aStage,'rose') : '';
+  const aStage=aOpen ? (activeAnnexPartner(state)?.stage || '') : '';
+  const annexChip=aOpen ? (aStage ? tabBadge('♥ '+aStage,'rose') : (annexBadgeCount(state) ? tabBadge('오늘','point') : '')) : '';
   const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"${extra}><span class="ds-tab__label">${label}</span>${badge}</button>`;
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="안채">
     ${item('kitchen','주방',kitchenChip)}

@@ -317,9 +317,9 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       lastGeoKey=geo?.key || null;
       let wanted=null;
       try { wanted=getCast(); } catch { wanted=null; }
-      // 별채에서는 내 캐릭터(스프라이트가 있으면)와 현재 별채 연인이 늘 함께 나타난다.
+      // 별채에서는 내 캐릭터(스프라이트가 있으면)와 현재 별채 연인(또는 동거인)이 함께 나타난다.
       const effective=isAnnex
-        ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner}
+        ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner || wanted?.mate || null}
         : wanted;
       cast=castEntries(effective,config.characters).map(entry=>{
         const url=entry.own ? entry.src : BASE+entry.src;

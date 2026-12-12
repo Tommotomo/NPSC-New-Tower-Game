@@ -1,6 +1,6 @@
-// 안채 「별채」 핵심 규칙 (B안 구현 · 안채 창으로 이관 및 활성화).
+// 안채 「별채」 핵심 규칙 (B안 구현 · 10층 공략 + 마을 거처 정착 시 해금).
 export const ANNEX_ENABLED = true;
-// 연인 · 약혼자 · 부부 관계일 때만 열리며, 미해금 시 탭 자체를 숨긴다.
+// 10층 완료 + 거처 정착 시 열리며, 미해금 시 탭 자체를 숨긴다.
 // 꾸미기 · 시간대 감상 · 오늘의 일상(3택 1) · 메모는 턴·게임 시간·모델 호출 0.
 // 「별채에서 장면 RP 이어가기」만 보통 장면 턴 + 배치 소품/일상 문맥 1줄.
 import {
@@ -26,7 +26,7 @@ import {giftHistoryForPerson} from './gift-system.js';
 import {kitchenDishByItem,kitchenIconPath,kitchenQualityOf} from './kitchen-data.js';
 import {changePlayResource,playResource} from './play-resources.js';
 import {atBackyard,catRoster,josa} from './cats.js';
-import {isAtHomeCity} from './home-city.js';
+import {homeCityId,homeCitySpec,homeDwellingName,isAtHomeCity} from './home-city.js';
 import {labOpen,yardBlock,yardOpen} from './yard.js';
 import {adventureDay,worldTime,worldWeather} from './world-clock.js';
 
@@ -106,9 +106,9 @@ export function romanticPartners(state) {
   return list;
 }
 
-// 미해금 상태 또는 임시 비활성화 시 별채 탭이 아예 보이지 않는다.
+// 미해금 상태(10층 미완료 또는 정착한 거처 없음) 시 별채 탭이 보이지 않는다.
 export function annexOpen(state) {
-  return ANNEX_ENABLED && yardOpen(state) && romanticPartners(state).length > 0;
+  return ANNEX_ENABLED && yardOpen(state) && Boolean(homeCityId(state));
 }
 
 export function activeAnnexPartner(state) {
@@ -211,7 +211,7 @@ export function canEnterAnnexSceneHere(state) {
 // ------------------------------------------------------------------ 행동 (시간대 · 꾸미기 · 연인 전환 · 오늘의 일상 · 메모 · 장면 열기)
 
 function guardAnnex(state) {
-  if (!annexOpen(state)) throw new Error('연인 이상의 인연이 맺어진 뒤에 별채가 열려.');
+  if (!annexOpen(state)) throw new Error('10층 공략과 마을 거처 정착을 마친 뒤에 별채가 열려.');
   const reason=yardBlock(state);
   if (reason) throw new Error(reason);
 }
@@ -274,16 +274,15 @@ export function placeAnnexProp(state, slotId, itemId) {
   throw new Error('이 자리에 놓을 수 없는 물건이야.');
 }
 
-// 오늘의 둘만의 시간 3택 1 (하루 1회, 0턴·0시간·0호출).
+// 오늘의 휴식·일상 3택 1 (하루 1회, 0턴·0시간·0호출).
 export function doAnnexRoutine(state, routineId) {
   guardAnnex(state);
   const spec=ANNEX_ROUTINE_BY_ID.get(routineId);
   if (!spec) throw new Error('선택할 수 없는 별채 일상이야.');
   const partner=activeAnnexPartner(state);
-  if (!partner) throw new Error('함께할 연인이 없어.');
   const a=ensureAnnex(state);
   const today=state?.clock ? adventureDay(state.clock) : 1;
-  if (a.lastRoutineDay >= today) throw new Error('오늘의 둘만의 시간은 이미 마쳤어. 내일 다시 함께하자.');
+  if (a.lastRoutineDay >= today) throw new Error(partner ? '오늘의 둘만의 시간은 이미 마쳤어. 내일 다시 함께하자.' : '오늘의 휴식 시간은 이미 마쳤어. 내일 다시 쉬어 가자.');
 
   let extraNote='';
   let sharedDish='';
@@ -304,11 +303,12 @@ export function doAnnexRoutine(state, routineId) {
     if (hpGain) extraNote=` · HP +${hpGain}`;
   }
 
-  const memText=spec.memoryLine(partner.name, sharedDish);
+  const partnerName=partner?.name || '';
+  const memText=spec.memoryLine(partnerName, sharedDish);
   a.lastRoutineDay=today;
   a.lastRoutineId=routineId;
   a.routineCount=(a.routineCount || 0) + 1;
-  appendMemory(a, {day:today, partner:partner.name, kind:routineId, text:memText});
+  appendMemory(a, {day:today, partner:partnerName, kind:routineId, text:memText});
 
   if (Array.isArray(state.log)) {
     state.log.push({
@@ -318,11 +318,15 @@ export function doAnnexRoutine(state, routineId) {
       turn:state.turn ?? 0,
       day:today,
       text:`별채 일상 · ${memText}`,
-      annexAction:{person:partner.name, kind:routineId, points:2, day:today},
+      annexAction:{person:partnerName, kind:routineId, points:partner ? 2 : 0, day:today},
     });
   }
 
-  return {ok:true, message:`${partner.name}과(와) ${spec.label} 완료 · 호감 +2${extraNote}`, partner:partner.name};
+  const label=partner ? spec.label : (routineId==='gear' ? '장비 손질하기' : spec.label);
+  const message=partner
+    ? `${partner.name}과(와) ${label} 완료 · 호감 +2${extraNote}`
+    : `${label} 완료${extraNote}`;
+  return {ok:true, message, partner:partnerName || null};
 }
 
 // 「별채에서 장면 RP 이어가기 →」: 보통 장면 턴 + 현재 배치 소품·오늘 일상 문맥 1줄.
@@ -332,7 +336,6 @@ export function startAnnexScene(state) {
     throw new Error('0층이나 거처 도시에서만 별채 장면으로 이어갈 수 있어.');
   }
   const partner=activeAnnexPartner(state);
-  if (!partner) throw new Error('함께할 연인이 없어.');
   const a=ensureAnnex(state);
   const today=state?.clock ? adventureDay(state.clock) : 1;
   const tod=annexTimeOfDay(state);
@@ -343,13 +346,23 @@ export function startAnnexScene(state) {
     .filter(Boolean)
     .slice(0,3);
   const routineSpec=a.lastRoutineDay===today && a.lastRoutineId ? ANNEX_ROUTINE_BY_ID.get(a.lastRoutineId) : null;
+  const partnerName=partner?.name || '';
   const ctxParts=[
-    `안채 별채(${tod.title})에서 ${partner.stage} ${josa(partner.name,'과','와')} 단둘이 보내는 아늑한 시간이다.`,
+    partner
+      ? `안채 별채(${tod.title})에서 ${partner.stage} ${josa(partner.name,'과','와')} 단둘이 보내는 아늑한 시간이다.`
+      : `안채 별채(${tod.title})에서 조용히 숨을 고르며 보내는 나만의 아늑한 시간이다.`,
     placedNames.length ? `방 안에는 ${placedNames.join(', ')} 등이 놓여 있다.` : '',
-    routineSpec ? `오늘 함께 「${routineSpec.label}」 시간을 나누었다.` : '',
+    routineSpec ? `오늘 「${routineSpec.label}」 시간을 보냈다.` : '',
   ].filter(Boolean);
 
-  appendMemory(a, {day:today, partner:partner.name, kind:'scene', text:`별채(${tod.title})에서 ${partner.name}과(와) 단둘이 마주 앉아 깊은 이야기를 나누었다.`});
+  appendMemory(a, {
+    day:today,
+    partner:partnerName,
+    kind:'scene',
+    text:partner
+      ? `별채(${tod.title})에서 ${partner.name}과(와) 단둘이 마주 앉아 깊은 이야기를 나누었다.`
+      : `별채(${tod.title})에서 조용히 쉬며 여정을 돌아보았다.`,
+  });
 
   if (Array.isArray(state.log)) {
     state.log.push({
@@ -358,13 +371,17 @@ export function startAnnexScene(state) {
       place:state.place || 'tower0',
       turn:state.turn ?? 0,
       day:today,
-      text:`별채 시간 · ${josa(partner.name,'과','와')} ${tod.title}에서 단둘이 마주 앉았다.`,
-      annexAction:{person:partner.name, kind:'scene', points:0, day:today, note:ctxParts.join(' ')},
+      text:partner
+        ? `별채 시간 · ${josa(partner.name,'과','와')} ${tod.title}에서 단둘이 마주 앉았다.`
+        : `별채 시간 · ${tod.title}에서 조용히 휴식을 취했다.`,
+      annexAction:{person:partnerName, kind:'scene', points:0, day:today, note:ctxParts.join(' ')},
     });
   }
 
-  const declaration=`안채의 ${tod.title}로 들어가 ${josa(partner.name,'과','와')} 나란히 앉아 둘만의 조용한 시간을 이어간다.`;
-  return {ok:true, partner:partner.name, declaration, note:ctxParts.join(' ')};
+  const declaration=partner
+    ? `안채의 ${tod.title}로 들어가 ${josa(partner.name,'과','와')} 나란히 앉아 둘만의 조용한 시간을 이어간다.`
+    : `안채의 ${tod.title}로 들어가 조용히 나만의 시간을 보낸다.`;
+  return {ok:true, partner:partnerName || null, declaration, note:ctxParts.join(' ')};
 }
 
 export function addAnnexMemo(state, rawText) {
@@ -375,8 +392,8 @@ export function addAnnexMemo(state, rawText) {
   const partner=activeAnnexPartner(state);
   const a=ensureAnnex(state);
   const today=state?.clock ? adventureDay(state.clock) : 1;
-  appendMemory(a, {day:today, partner:partner.name, kind:'memo', text});
-  return {ok:true, message:'둘만의 기록에 한 줄을 남겼다.'};
+  appendMemory(a, {day:today, partner:partner?.name || '', kind:'memo', text});
+  return {ok:true, message:partner ? '둘만의 기록에 한 줄을 남겼다.' : '방 기록에 한 줄을 남겼다.'};
 }
 
 // narration.js용 장면 문맥: 방금 연 별채 장면 턴에만 한 줄을 넘긴다.
@@ -390,9 +407,12 @@ export function annexPromptContext(state) {
       const diff=curTurn - (line.turn ?? 0);
       if (diff >= 0 && diff <= 1) {
         const tod=annexTimeOfDay(state);
+        const who=line.annexAction.person || '';
         return {
-          person:line.annexAction.person,
-          note:line.annexAction.note || `안채 별채(${tod.title})에서 연인 ${josa(line.annexAction.person,'과','와')} 단둘이 보내는 아늑한 시간이다.`,
+          person:who || null,
+          note:line.annexAction.note || (who
+            ? `안채 별채(${tod.title})에서 연인 ${josa(who,'과','와')} 단둘이 보내는 아늑한 시간이다.`
+            : `안채 별채(${tod.title})에서 조용히 보내는 나만의 아늑한 시간이다.`),
         };
       }
       break;
@@ -405,21 +425,25 @@ export function annexPromptContext(state) {
 
 export function annexViewData(state) {
   const open=annexOpen(state);
-  if (!open) return {open:false, partners:[], partner:null};
+  if (!open) return {open:false, partners:[], partner:null, homeCity:null};
+  const homeId=homeCityId(state);
+  const spec=homeCitySpec(state);
+  const homeCity={id:homeId, name:spec?.cityName || '', dwelling:homeDwellingName(state, spec) || '내 거처'};
   const partners=romanticPartners(state);
   const partner=activeAnnexPartner(state);
+  const effectiveRank=partner?.rank || 1;
   const raw=annexOf(state) || initialAnnex();
   const a={...initialAnnex(), ...raw, slots:{...initialAnnex().slots, ...(raw.slots || {})}};
   const today=state?.clock ? adventureDay(state.clock) : 1;
   const tod=annexTimeOfDay(state);
-  const giftHistory=giftHistoryForPerson(state, partner.name);
+  const giftHistory=partner ? giftHistoryForPerson(state, partner.name) : {tokens:[]};
 
   const ownedPets=catRoster(state).filter(r=>r.owned);
   const pet=ownedPets.find(r=>r.species==='cat') || ownedPets[0] || null;
   const bagDishes=tableBagDishes(state);
 
   const slots=ANNEX_SLOTS.map(s=>{
-    const locked=partner.rank < s.minRank;
+    const locked=effectiveRank < s.minRank;
     const itemId=locked ? null : (a.slots?.[s.id] || null);
     const prop=itemId ? ANNEX_PROP_BY_ID.get(itemId) || null : null;
     const dish=itemId && !prop ? kitchenDishByItem.get(itemId) || null : null;
@@ -439,19 +463,20 @@ export function annexViewData(state) {
   });
 
   const timeline=[
-    {rank:1, stage:'연인',   desc:'창틀·선반·탁자', day:partner.milestones.연인},
-    {rank:2, stage:'약혼자', desc:'벽면 액자·서약판', day:partner.milestones.약혼자},
-    {rank:3, stage:'부부',   desc:'벽난로·러그 완성', day:partner.milestones.부부},
+    {rank:1, stage:'연인',   desc:'창틀·선반·탁자', day:partner?.milestones?.연인 ?? null},
+    {rank:2, stage:'약혼자', desc:'벽면 액자·서약판', day:partner?.milestones?.약혼자 ?? null},
+    {rank:3, stage:'부부',   desc:'벽난로·러그 완성', day:partner?.milestones?.부부 ?? null},
   ].map(step=>({
     ...step,
-    reached:partner.rank >= step.rank,
-    dayText:partner.rank >= step.rank ? (step.day ? `${step.day}일차` : '달성') : '미도달',
+    reached:Boolean(partner && partner.rank >= step.rank),
+    dayText:partner && partner.rank >= step.rank ? (step.day ? `${step.day}일차` : '달성') : '미도달',
   }));
 
-  const memories=(a.memories || []).filter(m=>m.partner===partner.name);
+  const memories=(a.memories || []).filter(m=>partner ? m.partner===partner.name : !m.partner);
 
   return {
     open:true,
+    homeCity,
     block:yardBlock(state),
     atAnnexPlace:canEnterAnnexSceneHere(state),
     partners,
@@ -466,7 +491,7 @@ export function annexViewData(state) {
     ],
     slots,
     timeline,
-    nextMilestone:nextMilestoneDay(partner.daysTogether),
+    nextMilestone:partner ? nextMilestoneDay(partner.daysTogether) : 30,
     checklist:vowPreparationChecklist(state),
     routineDoneToday:(a.lastRoutineDay ?? -1) >= today,
     lastRoutineId:a.lastRoutineId || null,

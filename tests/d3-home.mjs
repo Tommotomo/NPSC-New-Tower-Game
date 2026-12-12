@@ -41,13 +41,12 @@ test('the renewed left column names the place, describes it and carries the menu
   for (const tab of ['cats', 'dogs', 'garden', 'ranch', 'gate']) assert.ok(withYard.includes(`data-act="open-panel" data-id="cat" data-yard-tab="${tab}"`), tab);
   for (const tab of ['kitchen', 'lab', 'annex']) assert.ok(!withYard.includes(`data-yard-tab="${tab}"`), '뒤뜰 메뉴에서 주방·연구실·별채 제거');
 
-  // 연인이 있는 10층 이후 상태에서는 별채가 안채 메뉴에만 나타난다.
-  const withLover = createGame({name: '시험 등반자'});
-  withLover.tower.clearedFloors = Array.from({length: 11}, (_, n) => n);
-  withLover.log.push({id: 'love-0', role: 'system', place: 'bellgate', turn: 0, text: '사현서와 연인 사이가 되었다.', giftAction: {person: '사현서', points: 75, bypassDailyCap: true, relationSet: '연인', day: 1}});
-  const loverMenu = d3Left(withLover, {yard: true});
-  assert.ok(loverMenu.includes('data-act="open-panel" data-id="house" data-house-tab="annex"'), '별채는 안채 메뉴에 표시');
-  assert.ok(!loverMenu.includes('data-yard-tab="annex"'), '별채는 뒤뜰 메뉴에 표시되지 않음');
+  // 거처가 있는 10층 이후 상태에서는 별채가 안채 메뉴에만 나타난다.
+  const withHome = createGame({name: '시험 등반자', homeCity: 'bellgate'});
+  withHome.tower.clearedFloors = Array.from({length: 11}, (_, n) => n);
+  const homeMenu = d3Left(withHome, {yard: true});
+  assert.ok(homeMenu.includes('data-act="open-panel" data-id="house" data-house-tab="annex"'), '별채는 안채 메뉴에 표시');
+  assert.ok(!homeMenu.includes('data-yard-tab="annex"'), '별채는 뒤뜰 메뉴에 표시되지 않음');
 
   // 다른 아코디언(안채 · 뒤뜰)이 열리면 등반자 수첩도 접힌다.
   globalThis.document.documentElement.dataset.d3MenuOpen = 'house';
