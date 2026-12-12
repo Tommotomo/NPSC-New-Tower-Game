@@ -604,7 +604,7 @@ html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspect
    14. 창 안: 등반자·동행·일지·도감 공통
    ----------------------------------------------------------------------------- */
 html[data-skin="field"][data-visual-theme="d3"] .play-window :is(.scene-disclosure,.sb-collapsible) { border-color:var(--d3-ls); background:transparent; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window :is(.scene-disclosure-summary,summary) { color:var(--d3-t1); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window :is(.scene-disclosure-summary,summary):not([data-surface="parchment"] *) { color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window :is(input[type="search"],input[type="text"],.kit-search-input,textarea):not(.ds-input):not(.ds-textarea):not(.ds-stepper__input) {
   background:transparent; border:0; border-bottom:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t1);
 }
@@ -2881,7 +2881,7 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dia
 }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) textarea:not(.ds-textarea) { padding:10px 12px !important; background:transparent !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; font-size:var(--g-fs-body) !important; color:var(--d3-t1) !important; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .pp-surface :is(input,select,textarea):not(.ds-stepper__input) { color:var(--d3-pp-ink) !important; border-color:#8E7F68 !important; }
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) :is(label>span:first-child,label>strong:first-child,.field-label) { font-size:var(--g-fs-label); color:var(--d3-t3); font-weight:400; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) :is(label>span:first-child:not(.bag-custom-stats__name),label>strong:first-child,.field-label) { font-size:var(--g-fs-label); color:var(--d3-t3); font-weight:400; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .scene-wa-select:not(.floor-map__zone-select)::part(combobox) { min-height:var(--g-input); height:var(--g-input); padding:0 2px; background:transparent; border:0; border-bottom:1px solid var(--d3-ln); font-size:var(--g-fs-body); }
 
 /* ---- 42-7. 태그 · 단계 게이지 · 양피지 상세 폭 ---------------------------------- */

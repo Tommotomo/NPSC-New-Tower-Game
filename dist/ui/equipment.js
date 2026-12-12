@@ -1,4 +1,4 @@
-import {actionButton, dsButtonGroup, dsIcon, dsStepper, escapeHTML as h} from './shared.js';
+import {actionButton, dsButton, dsButtonGroup, dsIcon, dsStepper, escapeHTML as h} from './shared.js';
 import {weaponTypeLabel} from '../game/equipment.js';
 import {canEditDynamicItemStats, MAX_CUSTOM_ITEM_STAT} from '../game/gear-stats.js';
 import {STAT_FIELDS} from '../game/stat-fields.js';
@@ -205,12 +205,14 @@ export function bagCustomStatsControl(item, field = {}, {detailPrefix = 'custom-
   const busy = Boolean(field?.busy);
   const stats = item.customStats || item.baseStats || {};
   const hasStats = Boolean(item.baseStatsSummary);
+  const panelId = `${detailPrefix}-${item.id}-panel`;
+  const closedLabel = hasStats ? '능력치 수정' : '능력치 설정';
   const fieldsHTML = STAT_FIELDS.map(({key, label}) => {
     const raw = stats[key];
     const value = Number.isInteger(raw) && raw > 0 ? Math.min(MAX_CUSTOM_ITEM_STAT, raw) : 0;
     const inputId = `${detailPrefix}-${item.id}-${key}`;
     return `<div class="bag-custom-stats__field">
-      <label class="bag-custom-stats__label" for="${h(inputId)}"><span>${h(label)}</span><small class="dossier-mono">${h(key)}</small></label>
+      <label class="bag-custom-stats__label" for="${h(inputId)}"><span class="bag-custom-stats__name">${h(label)}</span><small class="bag-custom-stats__code dossier-mono">${h(key)}</small></label>
       ${dsStepper({
         id: inputId,
         value,
@@ -242,17 +244,28 @@ export function bagCustomStatsControl(item, field = {}, {detailPrefix = 'custom-
     label: `${item.name} 추가 능력치 저장`,
     buttons,
   });
-  return `<details class="bag-custom-stats" data-custom-stats-host data-notebook-detail="${h(detailPrefix)}-${h(item.id)}">
-    <summary class="bag-custom-stats__summary">
-      <span class="bag-custom-stats__title">${dsIcon('edit', {size: 'xs'})}<span>추가 능력치 설정</span></span>
-      <span class="bag-custom-stats__state dossier-mono">${hasStats ? h(item.baseStatsSummary) : '직접 입력'}</span>
-    </summary>
-    <div class="bag-custom-stats__body">
+  const toggleBtn = dsButton({
+    label: closedLabel,
+    variant: 'secondary',
+    size: 'sm',
+    action: 'custom-stats-toggle',
+    id: item.id,
+    pressed: false,
+    className: 'equipment-button bag-custom-stats__toggle',
+    ariaLabel: `${item.name} ${closedLabel}`,
+    attrs: `aria-expanded="false" aria-controls="${h(panelId)}" data-closed-label="${h(closedLabel)}"`,
+  });
+  return `<div class="bag-custom-stats" data-custom-stats-host>
+    <div class="bag-custom-stats__head">
+      <span class="bag-custom-stats__head-copy">추가 능력치 · 장면 장비</span>
+      ${toggleBtn}
+    </div>
+    <div class="bag-custom-stats__body" id="${h(panelId)}" hidden>
       <p class="bag-custom-stats__note">장면에서 얻은 장비 전용 · 착용 시 캐릭터 능력치에 바로 반영돼요 (0~${MAX_CUSTOM_ITEM_STAT}).</p>
       <div class="bag-custom-stats__grid">${fieldsHTML}</div>
       ${actionsHTML}
     </div>
-  </details>`;
+  </div>`;
 }
 
 export function itemChoiceControls(item, revision) {
@@ -276,7 +289,7 @@ export function focusAfterEquipmentAction(host, previous) {
     next = (scope || host).querySelector(`[data-equipment-slot="${CSS.escape(slot)}"] [data-equipment-heading]`);
   } else if (item) {
     const dock = host.querySelector(`[data-item-id="${CSS.escape(item)}"]`);
-    next = (previous.dataset.command === 'set-item-stats' && dock?.querySelector('.bag-custom-stats__summary'))
+    next = (previous.dataset.command === 'set-item-stats' && dock?.querySelector('.bag-custom-stats__toggle'))
       || (person && dock?.querySelector(`.bag-equipment button[data-person="${CSS.escape(person)}"]`))
       || dock?.querySelector('.bag-equipment button, .rain-options summary')
       || dock?.querySelector('[data-act$="item-close"]')

@@ -235,10 +235,13 @@ test('bag docks, equipment panels, climber book, and fieldCommand wire custom st
   ];
   for (const html of views) {
     assert.match(html, /data-custom-stats-host/u);
+    assert.match(html, /class="ds-btn ds-btn--secondary ds-btn--sm equipment-button bag-custom-stats__toggle"/u);
+    assert.match(html, /data-act="custom-stats-toggle"/u);
     assert.match(html, /data-command="set-item-stats"/u);
     assert.match(html, /data-custom-stat="INT"/u);
     assert.match(html, /data-custom-stat="WIS"/u);
     assert.match(html, /INT \+7 · WIS \+3/u);
+    assert.doesNotMatch(html, /bag-custom-stats__summary/u);
   }
   assert.match(views[4], /지능 \+7 · 지혜 \+3/u, 'climber book gearTotals must include dynamic item customStats');
 
@@ -283,4 +286,6 @@ test('bag docks, equipment panels, climber book, and fieldCommand wire custom st
   const cbCss = readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
   assert.match(cbCss, /\.bag-custom-stats\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/u);
   assert.match(cbCss, /:not\(\.ds-stepper__btn\)/u);
+  const d3Css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(d3Css, /label>span:first-child:not\(\.bag-custom-stats__name\)/u);
 });

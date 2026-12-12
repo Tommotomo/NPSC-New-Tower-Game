@@ -4670,6 +4670,22 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     return;
   }
+  if (action === 'custom-stats-toggle') {
+    const host = button.closest('[data-custom-stats-host]');
+    const body = host?.querySelector('.bag-custom-stats__body');
+    if (!host || !body) return;
+    const nextOpen = body.hidden;
+    body.hidden = !nextOpen;
+    host.classList.toggle('is-open', nextOpen);
+    button.setAttribute('aria-expanded', String(nextOpen));
+    button.setAttribute('aria-pressed', String(nextOpen));
+    const label = nextOpen ? '닫기' : (button.dataset.closedLabel || '능력치 설정');
+    const labelEl = button.querySelector('.ds-btn__label');
+    if (labelEl) labelEl.textContent = label;
+    else button.textContent = label;
+    sfx.play('click');
+    return;
+  }
   if (action === 'field-action') return transactField(button);
   if (action === 'patron-scene') {
     if (!canAct()) return;
