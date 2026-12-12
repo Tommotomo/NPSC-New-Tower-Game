@@ -8,6 +8,7 @@ import {masterworkGearById, permanentStatBonus} from './specialty-catalog.js';
 import {weaponStockById} from './weapon-stock-catalog.js';
 import {gearBaseStats} from './gear-base-stats.js';
 import {labGearById} from './lab-data.js';
+import {manaStoneById} from './mana-stones.js';
 import {equippedMapStatBonus, ownsItem, wearStatMultiplier} from './gear-stats.js';
 
 export {wearStatMultiplier};
@@ -48,6 +49,7 @@ export const ENHANCE_TIERS = [
       {id: 'item.craft.copper-ingot', name: '구리 주괴'},
     ],
     bonuses: {weapon: {STR: 1}, armor: {VIT: 1}, accessory: {DEX: 1}},
+    stoneBonus: 1,
   },
   {
     id: 'iron', label: '청철 강화', shortLabel: '청철', maxLevel: 3, coins: 8,
@@ -56,6 +58,7 @@ export const ENHANCE_TIERS = [
       {id: 'item.town.trade-ingot', name: '정련 철괴'},
     ],
     bonuses: {weapon: {STR: 1, VIT: 1}, armor: {VIT: 2}, accessory: {STR: 1, DEX: 1}},
+    stoneBonus: 2,
   },
   {
     id: 'silver', label: '은 세공 강화', shortLabel: '은', maxLevel: 4, coins: 12,
@@ -63,6 +66,7 @@ export const ENHANCE_TIERS = [
       {id: 'item.ore.silver', name: '은 원석'},
     ],
     bonuses: {weapon: {DEX: 1, INT: 1}, armor: {VIT: 1, WIS: 1}, accessory: {INT: 1, WIS: 1}},
+    stoneBonus: 2,
   },
   {
     id: 'mythril', label: '성운석 강화', shortLabel: '성운석', maxLevel: 5, coins: 20,
@@ -70,8 +74,18 @@ export const ENHANCE_TIERS = [
       {id: 'item.ore.mythril', name: '성운 은석'},
     ],
     bonuses: {weapon: {STR: 1, DEX: 1, INT: 1}, armor: {VIT: 2, WIS: 1}, accessory: {WIS: 1, LUK: 2}},
+    stoneBonus: 3,
   },
 ];
+
+function enhanceBonusForItem(item, tier) {
+  if (item?.wearSlot === 'stone') {
+    const stat = item.stoneStat || manaStoneById(item.id)?.stoneStat;
+    if (!stat || !validStatKeys.has(stat)) return null;
+    return {[stat]: tier.stoneBonus};
+  }
+  return tier.bonuses[item.wearSlot] || {STR: 1};
+}
 
 export function formatStatBonuses(stats) {
   if (!stats || typeof stats !== 'object') return '';
@@ -133,7 +147,8 @@ function ownedMaterial(state, tier) {
 }
 
 export function enhanceOptionsForItem(state, item) {
-  if (!item?.wearSlot || item.wearSlot === 'stone') return [];
+  if (!item?.wearSlot) return [];
+  if (item.wearSlot === 'stone' && !(item.stoneStat || manaStoneById(item.id)?.stoneStat)) return [];
   const current = state.field?.enhancements?.[item.id]?.level || 0;
   const pending = state.pendingReply ? '진행 중인 장면을 먼저 마쳐 줘.' : '';
   const perks = homePerksForState(state, partyAffinityPerks(state));
@@ -146,7 +161,7 @@ export function enhanceOptionsForItem(state, item) {
     }
     : perks;
   return ENHANCE_TIERS.map(tier => {
-    const bonus = tier.bonuses[item.wearSlot] || {STR: 1};
+    const bonus = enhanceBonusForItem(item, tier);
     const mat = ownedMaterial(state, tier);
     const pricing = applyEnhanceCoinDiscount(tier.coins, enhancePerks);
     const blocked = pending
@@ -176,7 +191,9 @@ export function enhanceOptionsForItem(state, item) {
 
 export function enhanceEquipment(state, item, tierId) {
   if (!item?.wearSlot || !ownsItem(state, item.id)) throw Error('가방에 있는 강화 가능한 장비를 선택해 줘.');
-  if (item.wearSlot === 'stone') throw Error('마력석은 광석으로 강화할 수 없어.');
+  if (item.wearSlot === 'stone' && !(item.stoneStat || manaStoneById(item.id)?.stoneStat)) {
+    throw Error('강화할 수 없는 마력석이야.');
+  }
   const tier = ENHANCE_TIERS.find(t => t.id === tierId);
   if (!tier) throw Error('강화에 쓸 광석 단계를 선택해 줘.');
   const option = enhanceOptionsForItem(state, item).find(o => o.tierId === tierId);

@@ -1122,13 +1122,14 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     p.icon = resolveItemIcon(p);
     return {...rawVein, primary: p};
   })() : null;
-  // 마력석은 광석으로 강화하지 않는다.
-  const enhanceTargets = bag.filter(item => Boolean(item.wearSlot) && item.wearSlot !== 'stone').map(item => ({
+  // 착용 가능한 장비와 마력석을 강화 대상으로 포함한다.
+  const enhanceTargets = bag.filter(item => Boolean(item.wearSlot)).map(item => ({
     id: item.id,
     name: item.name,
     icon: item.icon,
     wearSlot: item.wearSlot,
     ...(item.weaponType ? {weaponType: item.weaponType} : {}),
+    ...(item.stoneStat ? {stoneStat: item.stoneStat, stoneTier: item.stoneTier} : {}),
     gearTier: item.gearTier || '',
     baseStatsSummary: item.baseStatsSummary || '',
     equipped: totalEquippedCount(s, item.id, {playerFallbackWeaponId: playerFallbackId}) > 0,
@@ -1243,7 +1244,7 @@ function dispatchDungeonCrow(s,cargo) {
     sale:{merchant:'던전 입구',price:total,cargo:delivery.map(({id,quantity,price})=>({id,quantity,price}))}};
 }
 
-export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice,form,text,stats}={}) {
+export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,shopPlace,quantity:requestedQty,tierId,person,oreId,cargo,role,slot,choice,form,text,stats,source}={}) {
   // 종루 소식판은 전투 중에도 읽고 고를 수 있다. 턴과 게임 시간을 쓰지 않는다.
   if (WORLD_EVENT_ACTIONS.includes(type)) {
     const result=performWorldEventAction(s,{type,id,role,expectedRevision});
@@ -1400,8 +1401,8 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     message = text;
     extra = details;
   } else if (type === STONE_FUSE_ACTION) {
-    // 떠돌이 마석상의 합성대: 같은 등급 셋을 윗등급 하나로.
-    const {text, ...details} = fuseManaStones(s, id);
+    // 떠돌이 마석상 또는 뒤뜰 연구실 합성대: 같은 등급 셋을 윗등급 하나로.
+    const {text, ...details} = fuseManaStones(s, id, {source: source === 'lab' ? 'lab' : 'shop'});
     message = text;
     extra = details;
   } else if (type === 'claim-supply') {

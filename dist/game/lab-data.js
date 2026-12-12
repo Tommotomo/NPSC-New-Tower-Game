@@ -413,8 +413,8 @@ export const LAB_KIND_LABEL = Object.freeze({tool:'도구',supply:'소지품',we
 
 export const LAB_WORKBENCHES = Object.freeze([
   Object.freeze({id:'medicine',name:'약품 작업대',label:'약품',description:'회복약 · 마력약 · 연고 · 탕약'}),
-  Object.freeze({id:'equipment',name:'장비 작업대',label:'장비',description:'무기 · 방어구 · 장신구'}),
-  Object.freeze({id:'other',name:'기타 작업대',label:'기타',description:'도구 · 원정 보급 · 마력석 · 세공'}),
+  Object.freeze({id:'equipment',name:'장비 작업대',label:'장비',description:'무기 · 방어구 · 장신구 · 마력석 강화'}),
+  Object.freeze({id:'other',name:'기타 작업대',label:'기타',description:'도구 · 원정 보급 · 마력석 · 세공 · 합성'}),
 ]);
 // 기존 물품의 분류/ID는 저장 기록과 가격에도 쓰인다. 작업대 배치만 별도로 정한다.
 const medicineItems = new Set([

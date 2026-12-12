@@ -66,8 +66,8 @@ test('two different stones fill both gem slots, raise stats, survive a reload an
   s.tower.npcTrail={environmentFloor:null,fatigue:0,wet:0,wind:0,wear:{},lining:null,brace:null};
   recordNpcFloorPassage(s,2);
   assert.equal(s.tower.npcTrail.wear[str.id],undefined);
-  // 광석 강화 대상이 아니다.
-  assert.ok(!fieldView(s).enhanceTargets.some(item=>item.id===str.id));
+  // 마력석도 뒤뜰 연구실 광석 강화 대상에 포함된다.
+  assert.ok(fieldView(s).enhanceTargets.some(item=>item.id===str.id));
   const loaded=restoreRecord(JSON.parse(JSON.stringify(s)));
   assert.equal(effectiveStat(loaded,'STR'),12);
   assert.equal(effectiveStat(loaded,'LUK'),14);
@@ -164,4 +164,61 @@ test('the narrator cannot hand out mana stones; they come only from the dungeon'
   assert.equal(grantDynamicItem(s,{name:stone.name,category:'장비',subcategory:'마력석'}),null);
   assert.equal(grantDynamicItem(s,{id:stone.id,name:'아무 돌'}),null);
   assert.deepEqual(s.items,before);
+});
+
+test('enhancing a mana stone raises only its own innate stat up to +5 and shows lab shortcuts in bag',()=>{
+  const s=climber();
+  s.field.coins=300;
+  const luk=manaStoneFor('LUK','clear');
+  const str=manaStoneFor('STR','dim');
+  const top=manaStoneFor('WIS','radiant');
+  s.items[luk.id]=1;
+  s.items[str.id]=1;
+  s.items[top.id]=1;
+  s.items['item.ore.copper']=2;
+  s.items['item.ore.iron']=2;
+  s.items['item.ore.silver']=2;
+  s.items['item.ore.mythril']=3;
+  command(s,'equip',luk.id);
+  assert.equal(effectiveStat(s,'LUK'),12);
+
+  // 행운의 마력석: 모든 광석 단계가 LUK만 올린다.
+  const target=fieldView(s).enhanceTargets.find(row=>row.id===luk.id);
+  assert.ok(target);
+  assert.deepEqual(target.options.map(o=>[o.tierId,o.bonus]),[
+    ['copper',{LUK:1}],
+    ['iron',{LUK:2}],
+    ['silver',{LUK:2}],
+    ['mythril',{LUK:3}],
+  ]);
+  command(s,'enhance',luk.id,{tierId:'copper'});  // +1: LUK +1
+  command(s,'enhance',luk.id,{tierId:'iron'});    // +2: LUK +2
+  command(s,'enhance',luk.id,{tierId:'silver'});  // +3: LUK +2
+  command(s,'enhance',luk.id,{tierId:'mythril'}); // +4: LUK +3
+  command(s,'enhance',luk.id,{tierId:'mythril'}); // +5: LUK +3 (총 +11)
+  assert.deepEqual(s.field.enhancements[luk.id],{level:5,stats:{LUK:11}});
+  assert.equal(effectiveStat(s,'LUK'),10+2+11);
+  for (const other of ['STR','DEX','INT','VIT','WIS']) assert.equal(effectiveStat(s,other),10);
+
+  // 힘의 마력석은 STR만 올린다.
+  command(s,'equip',str.id,{slot:'stone2'});
+  command(s,'enhance',str.id,{tierId:'iron'});
+  assert.deepEqual(s.field.enhancements[str.id],{level:1,stats:{STR:2}});
+  assert.equal(effectiveStat(s,'STR'),10+1+2);
+  assert.equal(effectiveStat(s,'VIT'),10);
+
+  // 가방 상세 도크: 하위 등급 마력석은 강화·합성 단추 모두 노출, 최상급(찬란한)은 강화만 노출.
+  const bagLuk=fieldKitPanel(s,'bag',{selectedItem:luk.id});
+  assert.match(bagLuk,/마력석 강화 · 뒤뜰 연구실/);
+  assert.match(bagLuk,new RegExp(`data-act="lab-enhance"[^>]+data-id="${luk.id.replace(/\./g,'\\.')}"`));
+  assert.match(bagLuk,/마력석 합성 · 뒤뜰 연구실/);
+  assert.match(bagLuk,new RegExp(`data-act="lab-fuse"[^>]+data-id="${luk.id.replace(/\./g,'\\.')}"`));
+  const bagTop=fieldKitPanel(s,'bag',{selectedItem:top.id});
+  assert.match(bagTop,/data-act="lab-enhance"/);
+  assert.doesNotMatch(bagTop,/data-act="lab-fuse"/);
+
+  validateRecord(s);
+  const reloaded=restoreRecord(JSON.parse(JSON.stringify(s)));
+  assert.equal(effectiveStat(reloaded,'LUK'),23);
+  assert.equal(effectiveStat(reloaded,'STR'),13);
 });

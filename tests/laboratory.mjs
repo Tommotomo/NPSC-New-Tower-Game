@@ -299,13 +299,16 @@ test('other workbench researches mana stones in four grade tiers and unlocks all
   assert.equal(s.items['item.ore.silver'],6);
   assert.equal(s.items['item.craft.strong-mp'],8);
   assert.equal(s.field.coins,coinsBefore-240);
-  // 제작 완료 후 기타 작업대 UI에 마력석이 정상 표시되고, 장비 작업대 강화 대상에는 들어가지 않는다.
+  // 제작 완료 후 기타 작업대 UI에 마력석과 강화 바로가기가 표시되고, 장비 작업대 강화 대상에도 고유 능력치 전용으로 들어간다.
   const target=laboratoryTarget(s,'craft','craft.item.manastone.luminous.agility');
   assert.equal(target.bench,'other');
   const craftHtml=backyardWindowView(s,{tab:'lab',laboratory:target});
   assert.match(craftHtml,/영롱한 민첩의 마력석/);
   assert.match(craftHtml,/도구 · 원정 보급 · 마력석 · 세공/);
-  assert.equal(fieldView(s).enhanceTargets.some(row=>row.id==='item.manastone.luminous.agility'),false);
+  assert.ok(craftHtml.includes('data-act="lab-enhance" data-id="item.manastone.luminous.agility"'));
+  const stoneEnhance=fieldView(s).enhanceTargets.find(row=>row.id==='item.manastone.luminous.agility');
+  assert.ok(stoneEnhance);
+  assert.deepEqual(stoneEnhance.options.map(o=>o.bonus),[{DEX:1},{DEX:2},{DEX:2},{DEX:3}]);
   // 되팔기 차익(무한 돈복사) 방지: 모든 마력석의 제작비만으로도 되팔기가(가격/2) 이상이다.
   for (const row of stoneRecipes) {
     const resale=Math.floor(row.result.price/2);
@@ -315,4 +318,51 @@ test('other workbench researches mana stones in four grade tiers and unlocks all
   const reloaded=restoreRecord(JSON.parse(JSON.stringify(s)));
   assert.equal(reloaded.items['item.manastone.luminous.agility'],2);
   assert.deepEqual(reloaded.tower.yard.lab,s.tower.yard.lab);
+});
+
+test('other workbench fuses mana stones into higher tiers in the lab and equipment workbench enhances mana stones by single stat',()=>{
+  const s=prepared();
+  s.field.coins=1000;
+  s.items['item.manastone.dim.fortune']=4;
+  s.items['item.manastone.clear.fortune']=2;
+  s.items['item.manastone.luminous.fortune']=2;
+  s.items['item.ore.iron']=2;
+  transact(s,'equip','item.manastone.dim.fortune');
+
+  // 기타 작업대에 제작·연구·합성 3개 서브탭이 열리고, 합성 바로가기가 여분 마력석 1개를 미리 담는다.
+  const jump=laboratoryTarget(s,'fuse','item.manastone.dim.fortune');
+  assert.deepEqual([jump.bench,jump.mode,jump.tray],['other','fuse',['item.manastone.dim.fortune']]);
+  const emptyFuseHtml=backyardWindowView(s,{tab:'lab',laboratory:{bench:'other',mode:'fuse',tray:[]}});
+  assert.equal((emptyFuseHtml.match(/class="yard-pet-subtab" role="tab" data-act="lab-mode"/gu) || []).length,3);
+  assert.match(emptyFuseHtml,/data-act="lab-fuse-fill" data-id="item\.manastone\.dim\.fortune"/);
+
+  // 탁한 행운 ×3 → 맑은 행운 ×1 (장착 중인 1개는 보존)
+  const fullTray=['item.manastone.dim.fortune','item.manastone.dim.fortune','item.manastone.dim.fortune'];
+  const fullHtml=backyardWindowView(s,{tab:'lab',laboratory:{bench:'other',mode:'fuse',tray:fullTray}});
+  assert.match(fullHtml,/맑은 행운의 마력석/);
+  assert.match(fullHtml,/data-command="stone-fuse" data-source="lab" data-id="item\.manastone\.dim\.fortune\|item\.manastone\.dim\.fortune\|item\.manastone\.dim\.fortune"/);
+  transact(s,'stone-fuse',fullTray.join('|'),{source:'lab'});
+  assert.equal(s.items['item.manastone.dim.fortune'],1);
+  assert.equal(s.items['item.manastone.clear.fortune'],3);
+
+  // 맑은 행운 ×3 → 영롱한 행운 ×1, 영롱한 행운 ×3 → 찬란한 행운 ×1
+  transact(s,'stone-fuse',['item.manastone.clear.fortune','item.manastone.clear.fortune','item.manastone.clear.fortune'].join('|'),{source:'lab'});
+  assert.equal(s.items['item.manastone.luminous.fortune'],3);
+  transact(s,'stone-fuse',['item.manastone.luminous.fortune','item.manastone.luminous.fortune','item.manastone.luminous.fortune'].join('|'),{source:'lab'});
+  assert.equal(s.items['item.manastone.radiant.fortune'],1);
+
+  // 장비 작업대 강화 탭에서 찬란한 행운의 마력석을 선택하면 LUK 변화만 표시되고, 강화 시 LUK만 오른다.
+  const enhTarget=laboratoryTarget(s,'enhance','item.manastone.radiant.fortune');
+  assert.equal(enhTarget.bench,'equipment');
+  const enhHtml=backyardWindowView(s,{tab:'lab',laboratory:enhTarget});
+  assert.match(enhHtml,/찬란한 행운의 마력석/);
+  assert.match(enhHtml,/<b>LUK<\/b><span class="dossier-mono">4 → <strong>6<\/strong><\/span><em>\+2<\/em>/);
+  assert.doesNotMatch(enhHtml,/<b>(?:STR|DEX|INT|VIT|WIS)<\/b>/);
+  transact(s,'enhance','item.manastone.radiant.fortune',{tierId:'iron'});
+  assert.deepEqual(s.field.enhancements['item.manastone.radiant.fortune'],{level:1,stats:{LUK:2}});
+
+  validateRecord(s);
+  const reloaded=restoreRecord(JSON.parse(JSON.stringify(s)));
+  assert.equal(reloaded.items['item.manastone.radiant.fortune'],1);
+  assert.deepEqual(reloaded.field.enhancements['item.manastone.radiant.fortune'],{level:1,stats:{LUK:2}});
 });

@@ -75,6 +75,40 @@ button.lab-bench-card.is-empty:hover { border-color: var(--pet-ln); }
 .lab-ore-seg button[aria-pressed="true"] { background: var(--d3-em-pp, var(--point, #a92a14)); color: #fff8ee !important; font-weight: 700; }
 .lab-qty-quick[aria-pressed="true"] { border-color: var(--d3-em-pp, var(--point, #a92a14)) !important; color: var(--d3-em-ink, var(--point-text, #a92a14)) !important; font-weight: 700; }
 
+/* 마력석 합성대 (기타 작업대 · 합성 탭) */
+.lab-fuse-stage { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin-top: 2px; }
+.lab-fuse-slots { flex: 1 1 210px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lab-fuse-slot {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 62px; margin: 0; padding: 5px 4px; border: 1px dashed var(--border-strong, #8e7f68);
+  background: rgba(255, 255, 255, .18); color: var(--ink-secondary, #4c4032); font: 600 11px/1.25 var(--field-type, inherit); text-align: center;
+}
+.lab-fuse-slot.is-filled {
+  border-style: solid; border-color: var(--border-strong, #8e7f68); background: rgba(255, 255, 255, .42);
+  color: var(--ink-primary, #241c17); cursor: pointer;
+}
+.lab-fuse-slot.is-filled:hover { border-color: var(--d3-em-pp, var(--point, #a92a14)); background: rgba(255, 255, 255, .64); }
+.lab-fuse-slot.is-empty > span { opacity: .68; }
+.lab-fuse-arrow { display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 14px; font-weight: 700; color: var(--ink-secondary, #4c4032); }
+.lab-fuse-result {
+  flex: 1 1 168px; display: flex; align-items: center; gap: 8px; min-height: 62px; padding: 6px 10px;
+  border: 1px solid var(--border-strong, #8e7f68); background: rgba(255, 255, 255, .36); color: var(--ink-primary, #241c17);
+}
+.lab-fuse-result.is-ready {
+  border-color: color-mix(in srgb, var(--d3-em-pp, var(--point, #a92a14)) 55%, #8e7f68);
+  background: color-mix(in srgb, var(--d3-em-pp, var(--point, #a92a14)) 9%, rgba(255, 255, 255, .48));
+}
+.lab-fuse-result.is-empty { border-style: dashed; background: rgba(255, 255, 255, .16); color: var(--ink-secondary, #4c4032); font-size: 11.5px; }
+.lab-fuse-result-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lab-fuse-result-info strong { font-size: 12.5px; color: var(--ink-primary, #241c17); }
+.lab-fuse-result-info span { font-size: 11px; color: var(--ink-secondary, #4c4032); }
+.lab-fuse-fee-list { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; font-size: 11px; color: var(--ink-secondary, #4c4032); }
+.lab-fuse-item { display: flex; align-items: stretch; gap: 6px; }
+.lab-fuse-item .lab-fuse-row { flex: 1 1 auto; min-width: 0; }
+.lab-fuse-row:disabled { opacity: .55; cursor: default; }
+.lab-fuse-row.is-selected:disabled { opacity: .92; }
+.lab-fuse-fill { flex: none; align-self: center; white-space: nowrap; }
+
 /* 우측 하단: 어두운 서브탭 패널 · 검색 · 목록 */
 .lab-subhead {
   display: flex; align-items: baseline; gap: 8px; padding: 8px 0 6px;
@@ -91,7 +125,7 @@ button.lab-bench-card.is-empty:hover { border-color: var(--pet-ln); }
   display: flex; align-items: center; gap: 8px; padding-top: 6px;
   border-top: 1px solid var(--pet-ls); font-size: 11.5px; color: var(--pet-t3);
 }
-.lab-workshop :is(.lab-bench-card,.lab-bench-pick,.kx-row,.lab-ore-seg button,.lab-search-input):focus-visible { outline: 2px solid var(--pet-em); outline-offset: 1px; }
+.lab-workshop :is(.lab-bench-card,.lab-bench-pick,.kx-row,.lab-ore-seg button,.lab-fuse-slot,.lab-search-input):focus-visible { outline: 2px solid var(--pet-em); outline-offset: 1px; }
 
 /* 텃밭 */
 .yard-field .cat-nest-stage { background-color: #94bf5c; }

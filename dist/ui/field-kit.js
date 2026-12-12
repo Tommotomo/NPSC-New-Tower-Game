@@ -141,7 +141,7 @@ function customStatsFormSelection(button) {
   return {stats};
 }
 
-export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot,choice}, button) {
+export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot,choice,source}, button) {
   return {
     type, id, expectedRevision: Number(revision), tradeDay, shopPlace, shopId,
     ...(role ? {role} : {}),
@@ -150,6 +150,7 @@ export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId
     ...(tierId ? {tierId} : {}),
     ...(person ? {person} : {}),
     ...(choice ? {choice} : {}),
+    ...(source ? {source} : {}),
     ...shopQuantitySelection(button),
     ...customStatsFormSelection(button),
     ...guildFormSelection(button),
@@ -870,7 +871,8 @@ function bagDetailDock(model, item) {
     bagCompanionHealControl(item,model),
     bagEquipmentControl(item,model),
     bagCustomStatsControl(item,model,{detailPrefix:'kit-stats'}),
-    item.wearSlot && item.wearSlot!=='stone' ? `<div class="bag-enhance-row"><span>장비 강화 · 뒤뜰 연구실</span>${actionButton('연구실에서 강화','lab-enhance','','ds-btn ds-btn--secondary ds-btn--sm equipment-button',`data-id="${h(item.id)}"`)}</div>` : '',
+    item.wearSlot ? `<div class="bag-enhance-row"><span>${item.wearSlot==='stone' ? '마력석 강화' : '장비 강화'} · 뒤뜰 연구실</span>${actionButton('연구실에서 강화','lab-enhance','','ds-btn ds-btn--secondary ds-btn--sm equipment-button',`data-id="${h(item.id)}"`)}</div>` : '',
+    item.wearSlot==='stone' && item.stoneTier && item.stoneTier!=='radiant' ? `<div class="bag-enhance-row"><span>마력석 합성 · 뒤뜰 연구실</span>${actionButton('연구실에서 합성','lab-fuse','','ds-btn ds-btn--secondary ds-btn--sm equipment-button',`data-id="${h(item.id)}"`)}</div>` : '',
     bagGiftControl(item,model),
     bagResaleControl(item,model),
     itemChoiceControls(item,model.revision),

@@ -75,6 +75,14 @@ test('마력석 합성: 수수료가 모자라거나 마석상이 없는 곳에�
   const town = createGame({name:'마을'});
   town.items[DIM('strength')] = 3; town.field.coins = 500;
   assert.throws(() => op(town, [DIM('strength'), DIM('strength'), DIM('strength')]), /떠돌이 마석상이 있는 던전 입구나 던전 안에서/u);
+  // 뒤뜰 연구실 합성(source: 'lab')은 마을에서도 가능하다.
+  const labText = performFieldAction(town, {
+    type:'stone-fuse', id:[DIM('strength'), DIM('strength'), DIM('strength')].join('|'), source:'lab', expectedRevision:town.field.revision,
+  });
+  validateRecord(town);
+  assert.match(labText, /뒤뜰 연구실 합성대.*맑은 힘의 마력석 ×1 획득 · 합성비 동화 30닢/u);
+  assert.equal(town.items[CLEAR('strength')], 1);
+  assert.equal(town.log.at(-1).stoneFuse.source, 'lab');
 });
 
 test('마력석 합성: 던전 상시상점 선반에 합성대 칸이 있고, 고르면 가진 돌과 합성대가 펼쳐진다', () => {

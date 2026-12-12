@@ -14,9 +14,13 @@ import {itemSubcategoryLabel, wearSlot, weaponTypeLabel} from '../game/equipment
 import {TOWER_ZONES} from '../game/tower-db-data.js';
 import {GARDEN_CROPS} from '../game/yard-data.js';
 import {kitchenDishByItem} from '../game/kitchen-data.js';
+import {STONE_FUSE_COUNT,stoneFuseView} from '../game/mana-stone-fuse.js';
 
-const modes={craft:'제작',research:'연구',enhance:'강화'};
+const modes={craft:'제작',research:'연구',enhance:'강화',fuse:'합성'};
 const slots={weapon:'무기',armor:'방어구',accessory:'장신구',stone:'마력석'};
+const FUSE_TIER_NEXT={dim:'맑은',clear:'영롱한',luminous:'찬란한'};
+const FUSE_STAT_WORD={STR:'힘',DEX:'민첩',INT:'지능',VIT:'체력',WIS:'지혜',LUK:'행운'};
+const FUSE_TIER_LABEL={dim:'하급 · 탁한',clear:'중급 · 맑은',luminous:'상급 · 영롱한',radiant:'최상급 · 찬란한'};
 const stats=['STR','DEX','INT','VIT','WIS','LUK'];
 const chip=(text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
 const duration=m=>m>=1440 ? `${Math.floor(m/1440)}일${Math.floor(m%1440/60) ? ` ${Math.floor(m%1440/60)}시간` : ''}` : m>=60 ? `${Math.floor(m/60)}시간${m%60 ? ` ${Math.ceil(m%60)}분` : ''}` : `${Math.max(1,Math.ceil(m))}분`;
@@ -60,19 +64,27 @@ const shortLine=text=>{
 
 export function laboratorySelection(ui={}) {
   const bench=LAB_WORKBENCHES.some(b=>b.id===ui.bench) ? ui.bench : 'medicine';
-  const mode=Object.hasOwn(modes,ui.mode) && (ui.mode!=='enhance' || bench==='equipment') ? ui.mode : 'craft';
-  const direct=Object.fromEntries(['search','kind','filter','zone','pick','qty','tier','page'].filter(k=>ui[k]!==undefined).map(k=>[k,ui[k]]));
-  return {bench,mode,search:'',kind:'all',filter:'all',zone:'all',pick:null,qty:1,tier:null,page:0,...direct,...ui.views?.[bench+':'+mode]};
+  const modeValid=Object.hasOwn(modes,ui.mode)
+    && (ui.mode!=='enhance' || bench==='equipment')
+    && (ui.mode!=='fuse' || bench==='other');
+  const mode=modeValid ? ui.mode : 'craft';
+  const direct=Object.fromEntries(['search','kind','filter','zone','pick','qty','tier','page','tray'].filter(k=>ui[k]!==undefined).map(k=>[k,ui[k]]));
+  return {bench,mode,search:'',kind:'all',filter:'all',zone:'all',pick:null,qty:1,tier:null,page:0,tray:[],...direct,...ui.views?.[bench+':'+mode]};
 }
 export function changeLaboratorySelection(ui,patch) {
   const current=laboratorySelection(ui);
   const bench=patch.bench || current.bench;
-  const mode=patch.mode || (bench!=='equipment' && current.mode==='enhance' ? 'craft' : current.mode);
+  const fallbackMode=(bench!=='equipment' && current.mode==='enhance') || (bench!=='other' && current.mode==='fuse') ? 'craft' : current.mode;
+  const mode=patch.mode || fallbackMode;
   const {bench:_,mode:__,...view}=patch;
   return {...ui,bench,mode,views:{...ui.views,[bench+':'+mode]:{...ui.views?.[bench+':'+mode],...view}}};
 }
 
 export function laboratoryTarget(state,mode,id) {
+  if (mode==='fuse') {
+    const tray=id ? stoneFuseView(state,[id],{source:'lab'}).trayIds : [];
+    return {bench:'other',mode:'fuse',pick:null,search:'',kind:'all',filter:'all',zone:'all',qty:1,tier:null,page:0,tray};
+  }
   const model=fieldView(state);
   const result=model.recipes.find(row=>row.id===id)?.result;
   const bench=mode==='enhance' ? 'equipment' : labWorkbenchForItem(result);
@@ -201,7 +213,7 @@ function craftHero(state,model,row,sel,block) {
   }).join('');
   const desc=manaRecoveryDescription(state,row.item.description || '');
   const canUp=qty<maxQty && recipe.maxCraftable>1;
-  const enhanceJump=labWorkbenchForItem(recipe.result)==='equipment' && recipe.ownedResult
+  const enhanceJump=(recipe.result.wearSlot || wearSlot(recipe.result)) && recipe.ownedResult
     ? `<button type="button" class="cat-btn is-mini" data-act="lab-enhance" data-id="${h(recipe.result.id)}"><span>강화하기</span></button>` : '';
   return `<section class="yard-bench kx-hero lab-hero" aria-label="${h(row.item.name)} 상세">
     <div class="kx-hero-top">
@@ -315,7 +327,70 @@ function enhanceHero(state,model,row,sel,block) {
   </section>`;
 }
 
+function fuseHero(state,model,view,block) {
+  const slotsHtml=Array.from({length:view.count},(_,index)=>{
+    const stone=view.tray[index];
+    if (!stone) return '<span class="lab-fuse-slot is-empty"><span>빈 칸</span></span>';
+    const shortName=stone.name.replace(/의 마력석$/u,'');
+    return `<button type="button" class="lab-fuse-slot is-filled" data-act="lab-fuse-remove" data-id="${index}" aria-label="${h(stone.name)} 빼기" title="눌러서 합성대에서 빼기">${art(stone,'sm')}<span>${h(shortName)}</span></button>`;
+  }).join('');
+  const resultHtml=view.result
+    ? `<div class="lab-fuse-result is-ready">${art(view.result,'sm')}<div class="lab-fuse-result-info"><strong>${h(view.result.name)}</strong><span>${h(view.result.gearTier)} · ${h(FUSE_STAT_WORD[view.result.stoneStat] || view.result.stoneStat)} +${view.result.baseStats[view.result.stoneStat]}</span></div></div>`
+    : `<div class="lab-fuse-result is-empty"><span>${view.tier ? `${h(FUSE_TIER_NEXT[view.tier])} 등급 마력석 · ${view.count-view.tray.length}개 더 담아 줘.` : '같은 등급 마력석 3개를 담으면 윗등급 마력석이 완성된다.'}</span></div>`;
+  const hasEnhancedInTray=view.tray.some(stone=>(state.field?.enhancements?.[stone.id]?.level || 0)>0);
+  const rule=view.mixed
+    ? '담은 세 마력석의 능력치가 모두 달라 그중 하나의 능력치로 결정됐다.'
+    : '같은 등급 3개 → 윗등급 1개(탁한 → 맑은 → 영롱한 → 찬란한). 능력치는 많은 쪽을 따르며 장착 중인 돌은 제외된다.';
+  const feeHtml=view.fee
+    ? renderMoney(view.fee)
+    : `<span class="lab-fuse-fee-list"><span>탁한→맑은 ${formatCompactMoney(view.fees.dim)}</span><span>맑은→영롱한 ${formatCompactMoney(view.fees.clear)}</span><span>영롱한→찬란한 ${formatCompactMoney(view.fees.luminous)}</span></span>`;
+  const reason=block || (view.full ? view.blocked : '');
+  const ready=view.full && !reason;
+  const goDisabled=ready ? '' : (reason || '같은 등급의 마력석 셋을 담아 줘.');
+  return `<section class="yard-bench kx-hero lab-hero lab-fuse-hero" aria-label="마력석 합성 상세">
+    <div class="kx-hero-title">
+      <strong>마력석 합성</strong>
+      <span class="yard-kind" data-kind="artifact">마력석</span>
+      <span class="yard-status-gap"></span>
+      <span class="kx-hero-meta dossier-mono">담은 돌 ${view.tray.length} / ${view.count}</span>
+    </div>
+    <div class="lab-fuse-stage">
+      <div class="lab-fuse-slots" role="group" aria-label="합성대에 담은 마력석">${slotsHtml}</div>
+      <span class="lab-fuse-arrow" aria-hidden="true">→</span>
+      ${resultHtml}
+    </div>
+    <p class="kx-hero-note">${h(rule)}</p>
+    ${hasEnhancedInTray ? '<p class="kx-hero-note lab-hero-block">강화된 마력석의 강화 수치는 상위 등급으로 이어지지 않는다.</p>' : ''}
+    <div class="kx-hero-acts">
+      <span class="lab-hero-cost"><em>합성비</em> ${feeHtml}</span>
+      <span class="yard-status-gap"></span>
+      <button type="button" class="cat-btn is-mini" data-act="lab-fuse-clear"${view.tray.length ? '' : ' disabled'}><span>비우기</span></button>
+      <button type="button" class="cat-btn is-primary" data-act="field-action" data-command="stone-fuse" data-source="lab" data-id="${h(view.trayIds.join('|'))}" data-revision="${model.revision}"${disabled(goDisabled)}><span>합성하기</span></button>
+    </div>
+    ${reason ? `<p class="kx-hero-note lab-hero-block" role="status">${h(reason)}</p>` : ''}
+  </section>`;
+}
+
 // ------------------------------------------------------------------ 우측 하단: 어두운 서브탭 패널 · 목록
+
+function fuseListRow(row,fuseView) {
+  const stone=row.source;
+  const remain=STONE_FUSE_COUNT-fuseView.tray.length;
+  const canFill=stone.canAdd && remain>=2 && (stone.spare-stone.inTray)>=remain;
+  return `<li class="kx-list-item lab-fuse-item"><button type="button" class="kx-row lab-row lab-fuse-row${stone.inTray ? ' is-selected' : ''}" data-act="lab-fuse-add" data-id="${h(stone.id)}" aria-pressed="${stone.inTray>0}"${stone.canAdd ? '' : ' disabled'} aria-label="${h(stone.name)} · 합성대에 담기${stone.note ? ' · '+h(stone.note) : ''}">
+    <span class="kx-row-ico">${art(stone,'sm')}</span>
+    <span class="kx-row-body">
+      <span class="kx-row-top">
+        <b>${h(stone.name)}</b>
+        <span class="kx-row-tag">${h(stone.gearTier)}</span>
+        ${stone.enhancedLevel ? `<span class="kx-row-buff">+${stone.enhancedLevel}</span>` : ''}
+        ${stone.inTray ? `<span class="kx-row-buff">${stone.inTray}개 담음</span>` : ''}
+      </span>
+      <small>${h(row.meta)}</small>
+    </span>
+    <span class="kx-row-state ${row.tone}">${h(row.status)}</span>
+  </button>${canFill ? `<button type="button" class="cat-btn is-mini lab-fuse-fill" data-act="lab-fuse-fill" data-id="${h(stone.id)}" title="${h(stone.name)} ${remain}개를 한 번에 담기"><span>×${remain}</span></button>` : ''}</li>`;
+}
 
 function listRow(row,selected) {
   return `<li class="kx-list-item"><button type="button" class="kx-row lab-row${selected ? ' is-selected' : ''}" data-act="lab-pick" data-id="${h(row.id)}" aria-pressed="${selected}">
@@ -343,6 +418,7 @@ export function laboratoryView(state,ui={},scene='') {
   const benchCrafts=model.recipes.filter(recipe=>labWorkbenchForItem(recipe.result)===sel.bench);
   const benchResearches=labProjects(state).filter(row=>row.bench===sel.bench);
   const benchEnhances=sel.bench==='equipment' ? [...model.enhanceTargets].sort((a,b)=>Number(b.equipped)-Number(a.equipped)) : [];
+  const fuseView=sel.bench==='other' ? stoneFuseView(state,sel.tray,{source:'lab'}) : null;
 
   const allEntries=sel.mode==='craft' ? benchCrafts.map(recipe=>{
     const ready=!block && !recipe.blocked;
@@ -365,6 +441,17 @@ export function laboratoryView(state,ui={},scene='') {
       tone:row.done ? 'is-ok' : row.active ? 'is-buy' : ready ? 'is-ok' : 'is-short',
       badge:row.active ? '진행 중' : '',meta,
     };
+  }) : sel.mode==='fuse' ? (fuseView?.stones || []).map(stone=>{
+    const nextTier=FUSE_TIER_NEXT[stone.tier];
+    const meta=[`${stone.statWord} +${stone.bonus}`,`보유 ${stone.owned}`,`여분 ${stone.spare}`,nextTier ? `→ ${nextTier}` : '최고 등급'].join(' · ');
+    return {
+      id:stone.id,item:stone,source:stone,kind:FUSE_TIER_LABEL[stone.tier] || stone.gearTier,kindLabel:stone.gearTier,
+      ready:Boolean(stone.canAdd || stone.inTray>0),
+      search:`${stone.name} ${stone.statWord} ${stone.stat} ${stone.gearTier} ${FUSE_TIER_LABEL[stone.tier] || ''}`.toLocaleLowerCase('ko'),
+      status:stone.note || '+ 담기',
+      tone:stone.canAdd ? 'is-ok' : stone.inTray>0 ? 'is-buy' : 'is-short',
+      meta,
+    };
   }) : benchEnhances.map(gear=>{
     const item=model.bag.find(entry=>entry.id===gear.id);
     const level=gear.enhancement?.level || 0;
@@ -384,7 +471,9 @@ export function laboratoryView(state,ui={},scene='') {
     ? [['all','전체 '+allEntries.length],['ready','연구 가능 '+allEntries.filter(r=>r.ready).length],['done','완료 '+allEntries.filter(r=>r.done).length]]
     : sel.mode==='enhance'
       ? [['all','전체 '+allEntries.length],['ready','강화 가능 '+allEntries.filter(r=>r.ready).length],['equipped','장착 중 '+allEntries.filter(r=>r.equipped).length]]
-      : [['all','전체 '+allEntries.length],['ready','제작 가능 '+allEntries.filter(r=>r.ready).length]];
+      : sel.mode==='fuse'
+        ? [['all','전체 '+allEntries.length],['ready','합성 가능 '+allEntries.filter(r=>r.ready).length]]
+        : [['all','전체 '+allEntries.length],['ready','제작 가능 '+allEntries.filter(r=>r.ready).length]];
   const filterId=filterDefs.some(([id])=>id===sel.filter) ? sel.filter : 'all';
   const kinds=[...new Set(allEntries.map(row=>row.kind))];
   const zones=[...new Map(allEntries.filter(row=>row.zone).map(row=>[row.zone,row.zoneName])).entries()];
@@ -399,24 +488,28 @@ export function laboratoryView(state,ui={},scene='') {
   const visible=entries.slice(page*20,page*20+20);
   const selected=(sel.pick && entries.find(row=>row.id===sel.pick)) || visible[0] || null;
 
-  const hero=!selected ? emptyHero(bench,sel.mode)
-    : sel.mode==='craft' ? craftHero(state,model,selected,sel,block)
-      : sel.mode==='research' ? researchHero(state,selected,researchBlock)
-        : enhanceHero(state,model,selected,sel,block);
+  const hero=sel.mode==='fuse' ? fuseHero(state,model,fuseView,block)
+    : !selected ? emptyHero(bench,sel.mode)
+      : sel.mode==='craft' ? craftHero(state,model,selected,sel,block)
+        : sel.mode==='research' ? researchHero(state,selected,researchBlock)
+          : enhanceHero(state,model,selected,sel,block);
 
-  const modeCounts={craft:benchCrafts.length,research:benchResearches.length,enhance:benchEnhances.length};
-  const modeEntries=Object.entries(modes).filter(([id])=>id!=='enhance' || sel.bench==='equipment');
+  const modeCounts={craft:benchCrafts.length,research:benchResearches.length,enhance:benchEnhances.length,fuse:fuseView?.stones.length || 0};
+  const modeEntries=Object.entries(modes).filter(([id])=>(id!=='enhance' || sel.bench==='equipment') && (id!=='fuse' || sel.bench==='other'));
   const subtabs=modeEntries.map(([id,label])=>`<button type="button" tabindex="${sel.mode===id ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="lab-mode" data-id="${id}" aria-selected="${sel.mode===id}">${h(label)}<span class="ds-badge ds-badge--count">${modeCounts[id]}</span></button>`).join('');
 
   const filterButtons=filterDefs.map(([id,label])=>`<button type="button" class="ds-chip" data-act="lab-filter" data-id="${id}" aria-pressed="${id===filterId}">${h(label)}</button>`).join('');
   const kindSelect=kinds.length>1
-    ? `<select class="ds-select ds-select--sm kx-select" data-lab-control="kind" aria-label="종류"><option value="all"${sel.kind==='all' ? ' selected' : ''}>종류: 전체</option>${kinds.map(k=>`<option value="${h(k)}"${k===sel.kind ? ' selected' : ''}>${h(k)}</option>`).join('')}</select>` : '';
+    ? `<select class="ds-select ds-select--sm kx-select" data-lab-control="kind" aria-label="${sel.mode==='fuse' ? '등급' : '종류'}"><option value="all"${sel.kind==='all' ? ' selected' : ''}>${sel.mode==='fuse' ? '등급' : '종류'}: 전체</option>${kinds.map(k=>`<option value="${h(k)}"${k===sel.kind ? ' selected' : ''}>${h(k)}</option>`).join('')}</select>` : '';
   const zoneSelect=sel.mode==='research' && zones.length>1
     ? `<select class="ds-select ds-select--sm kx-select" data-lab-control="zone" aria-label="구역"><option value="all"${sel.zone==='all' ? ' selected' : ''}>구역: 전체</option>${zones.map(([id,name])=>`<option value="${h(id)}"${id===sel.zone ? ' selected' : ''}>${h(name)}</option>`).join('')}</select>` : '';
 
+  const emptyMessage=sel.mode==='fuse' && !allEntries.length
+    ? '가진 마력석이 없다. 던전 보스·곁방 상자·떠돌이 마석상·마력석 세공에서 얻을 수 있다.'
+    : '조건에 맞는 항목이 없다. 검색어나 필터를 바꿔 본다.';
   const listHtml=visible.length
-    ? `<ul class="kx-list lab-list" data-list-key="${h([sel.bench,sel.mode,sel.search,sel.kind,filterId,sel.zone,page].join('|'))}" aria-label="${modes[sel.mode]} 목록">${visible.map(row=>listRow(row,row===selected)).join('')}</ul>`
-    : `<p class="yard-empty lab-empty">조건에 맞는 항목이 없다. 검색어나 필터를 바꿔 본다.</p>`;
+    ? `<ul class="kx-list lab-list" data-list-key="${h([sel.bench,sel.mode,sel.search,sel.kind,filterId,sel.zone,page].join('|'))}" aria-label="${modes[sel.mode]} 목록">${visible.map(row=>sel.mode==='fuse' ? fuseListRow(row,fuseView) : listRow(row,row===selected)).join('')}</ul>`
+    : `<p class="yard-empty lab-empty">${h(emptyMessage)}</p>`;
 
   const pager=pages>1
     ? `<div class="lab-pager"><span>${entries.length}종</span><span class="yard-status-gap"></span><button type="button" class="cat-btn is-mini" data-act="lab-page" data-id="${page-1}"${disabled(page===0 ? '첫 페이지' : '')}><span>이전</span></button><span class="dossier-mono">${page+1} / ${pages}</span><button type="button" class="cat-btn is-mini" data-act="lab-page" data-id="${page+1}"${disabled(page===pages-1 ? '마지막 페이지' : '')}><span>다음</span></button></div>` : '';

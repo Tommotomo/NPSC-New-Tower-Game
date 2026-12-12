@@ -71,7 +71,7 @@ import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel,syncShopBuyControls} from './ui/field-kit.js';
 import {freshInventoryOptions,inventoryControl,bindInventoryScroll,restoreInventoryScroll} from './ui/inventory.js';
 import {recordInventoryAcquisitions} from './game/inventory-acquisitions.js';
-import {stoneFuseView} from './game/mana-stone-fuse.js';
+import {STONE_FUSE_COUNT, stoneFuseView} from './game/mana-stone-fuse.js';
 import {updateCargoSelection} from './ui/dungeon-supply-controls.js';
 import {gameSettingsView, GAME_SETTINGS_ICON} from './ui/game-settings.js';
 import {rememberRequestHistory} from './ui/request-history.js';
@@ -104,7 +104,7 @@ import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
 import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
-import {changeLaboratorySelection, laboratoryTarget} from './ui/laboratory.js';
+import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
 import {setPetRoomTheme, togglePetRoomProp} from './game/pet-room.js';
 import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome, takeCompanion,
@@ -2508,7 +2508,13 @@ async function transactFieldNow(button) {
       if (fieldShopItem === id) fieldShopItem = null;
     }
   }
-  if (type === 'stone-fuse') { fuseTray = []; sfx.play('questClaim'); }
+  if (type === 'stone-fuse') {
+    fuseTray = [];
+    if (laboratoryUi.views?.['other:fuse']?.tray?.length) {
+      laboratoryUi = {...laboratoryUi, views: {...laboratoryUi.views, 'other:fuse': {...laboratoryUi.views['other:fuse'], tray: []}}};
+    }
+    sfx.play('questClaim');
+  }
   else if (type === 'floor-dismantle') sfx.play('questClaim');
   else if (type === 'accept' || type === 'wev-accept' || type === 'guild-rescue-accept') sfx.play('questAccept');
   else if (type === 'guild-rescue-step' || type === 'guild-expedition-act' || type === 'guild-article-submit') sfx.play(receipt && /원정 \+\d+ XP/.test(receipt) ? 'questClaim' : 'click');
@@ -4661,11 +4667,20 @@ document.addEventListener('click',async event => {
     else if (action==='lab-quantity') patch={qty:Number(id)};
     else if (action==='lab-tier') patch={tier:id};
     else if (action==='lab-page') patch={page:Math.max(0,Number(id)||0),pick:null};
-    else if (action==='lab-recipe' || action==='lab-enhance') patch=laboratoryTarget(state,action==='lab-enhance' ? 'enhance' : 'craft',id);
+    else if (action==='lab-recipe' || action==='lab-enhance' || action==='lab-fuse') {
+      patch=laboratoryTarget(state,action==='lab-enhance' ? 'enhance' : action==='lab-fuse' ? 'fuse' : 'craft',id);
+    } else if (action==='lab-fuse-add' || action==='lab-fuse-fill' || action==='lab-fuse-remove' || action==='lab-fuse-clear') {
+      const cur=laboratorySelection({...laboratoryUi,bench:'other',mode:'fuse'}).tray || [];
+      const next=action==='lab-fuse-clear' ? []
+        : action==='lab-fuse-remove' ? cur.filter((_,index)=>index!==Number(id))
+        : action==='lab-fuse-fill' ? [...cur,...Array(Math.max(0,STONE_FUSE_COUNT-cur.length)).fill(id)]
+        : [...cur,id];
+      patch={bench:'other',mode:'fuse',tray:stoneFuseView(state,next,{source:'lab'}).trayIds};
+    }
     laboratoryUi=changeLaboratorySelection(laboratoryUi,patch);
     yardTab='lab';
     const host=playWindows.get('cat');
-    if (host && !['lab-open','lab-enhance'].includes(action)) renderInfoWindow('cat',host);
+    if (host && !['lab-open','lab-enhance','lab-fuse'].includes(action)) renderInfoWindow('cat',host);
     else openPanel('cat',button);
     sfx.play('click');
     return;
