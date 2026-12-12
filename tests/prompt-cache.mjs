@@ -4,7 +4,9 @@ import {generateModelScene} from '../server/providers.js';
 import {createLocalModelClient} from '../dist/game/local-model-store.js';
 import {createGame, act} from '../dist/game/engine.js';
 import {buildTurnRequest} from '../dist/game/narration.js';
-import {splitSystemForCache, readSystemText, buildPromptCacheKey} from '../dist/game/prompt-cache.js';
+import {splitSystemForCache, splitUserPromptForCache, readSystemText, readPromptText, buildPromptCacheKey} from '../dist/game/prompt-cache.js';
+import {changeParty} from '../dist/game/party.js';
+import {advanceScene, buildSceneRequest, finishScene} from '../dist/game/reply-turn.js';
 
 const key = 'cache-test-key';
 const longGuide = '개인 RP 문체 지침: 차분하고 담백한 서술을 유지한다. '.repeat(60);
@@ -178,4 +180,58 @@ test('OpenAI sends deterministic opaque prompt_cache_key and falls back cleanly 
   assert.equal(bodies[1].prompt_cache_key, undefined);
   assert.equal(res.telemetry.usage.cacheRead, 1500);
   assert.equal(buildPromptCacheKey('scene', 'a', 'b'), buildPromptCacheKey('scene', 'a', 'b'));
+});
+
+test('Anthropic and OpenRouter Gemini cache the stable user scene prefix across turns even when switching speakers', async () => {
+  const s = createGame({name: '여울'}, {firstMeeting: '남라온', travelTogether: true});
+  for (const p of ['원새벽', '백해든', '미리암']) changeParty(s, 'join', p);
+  changeParty(s, 'meet', '모세');
+
+  // Turn 1 settles opening title & initial greeting; compare ordinary consecutive turns (Turn 2 vs Turn 3).
+  advanceScene(s, {kind: 'act', text: '종문성 거리를 잠시 둘러본다.', expectedTurn: s.turn}, false);
+
+  advanceScene(s, {kind: 'act', text: '모세에게 오늘 하늘이 맑다고 말한다.', expectedTurn: s.turn}, true);
+  const r1 = buildSceneRequest(s, s.pendingReply.id);
+  finishScene(s, s.pendingReply.id);
+
+  advanceScene(s, {kind: 'act', text: '라온에게도 잠깐 쉬어 가자고 말한다.', expectedTurn: s.turn}, true);
+  const r2 = buildSceneRequest(s, s.pendingReply.id);
+
+  const split1 = splitUserPromptForCache(r1.prompt, 'scene');
+  const split2 = splitUserPromptForCache(r2.prompt, 'scene');
+  assert.ok(split1 && split2, 'real scene prompts split cleanly at the volatile tail');
+  assert.equal(split1.stablePrefix, split2.stablePrefix, 'stable user prefix stays byte-identical across speaker switches');
+  assert.equal(split1.stablePrefix + split1.volatileTail, r1.prompt);
+
+  const bodies = [];
+  const anthropicFetcher = async (_url, options) => {
+    bodies.push(JSON.parse(options.body));
+    return anthropicStream(claudeWire);
+  };
+  await generateModelScene({provider: 'anthropic', key, model: 'claude-sonnet-4-5', system: r1.system, roleplayInstructions: longGuide, prompt: r1.prompt, onTelemetry: () => {}}, anthropicFetcher);
+  await generateModelScene({provider: 'anthropic', key, model: 'claude-sonnet-4-5', system: r2.system, roleplayInstructions: longGuide, prompt: r2.prompt, onTelemetry: () => {}}, anthropicFetcher);
+
+  assert.ok(Array.isArray(bodies[0].messages[0].content));
+  assert.equal(bodies[0].messages[0].content.length, 2);
+  assert.deepEqual(bodies[0].messages[0].content[0].cache_control, {type: 'ephemeral'});
+  assert.equal(bodies[0].messages[0].content[0].text, bodies[1].messages[0].content[0].text);
+  assert.equal(readPromptText(bodies[0], 'anthropic'), r1.prompt);
+  const breakpoints = bodies[0].system.filter(b => b.cache_control).length + bodies[0].messages[0].content.filter(b => b.cache_control).length;
+  assert.ok(breakpoints <= 4, 'never exceeds Anthropic 4-breakpoint limit');
+
+  const orBodies = [];
+  const orFetcher = async (_url, options) => {
+    orBodies.push(JSON.parse(options.body));
+    return new Response([
+      {choices: [{delta: {content: JSON.stringify(claudeScene)}, finish_reason: 'stop'}]},
+      {choices: [], usage: {prompt_tokens: 2000, completion_tokens: 50, total_tokens: 2050}},
+    ].map(p => 'data: ' + JSON.stringify(p) + '\n\n').join(''), {headers: {'Content-Type': 'text/event-stream'}});
+  };
+  await generateModelScene({
+    provider: 'openrouter', key, model: 'google/gemini-2.5-pro',
+    system: r1.system, roleplayInstructions: longGuide, prompt: r1.prompt, onTelemetry: () => {},
+  }, orFetcher);
+  assert.ok(Array.isArray(orBodies[0].messages[0].content), 'OpenRouter Gemini enables explicit cache blocks on system');
+  assert.ok(Array.isArray(orBodies[0].messages[1].content), 'OpenRouter Gemini enables explicit cache blocks on user scene prefix');
+  assert.deepEqual(orBodies[0].messages[1].content[0].cache_control, {type: 'ephemeral'});
 });

@@ -1489,7 +1489,8 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
     if (force) notice('아직 요약할 새 구간이 충분하지 않아. 2턴 이상 진행한 뒤 다시 시도해 줘.');
     return false;
   }
-  const spanKey = `${span.fromTurn}-${span.toTurn}`;
+  const lastToTurn = state.field?.chronicle?.chapters?.at(-1)?.toTurn ?? 0;
+  const spanKey = `${lastToTurn}:${span.trigger}`;
   const backedOff = summaryBackoff.get(slot);
   if (!force && backedOff && backedOff.key === spanKey && state.turn < backedOff.untilTurn) return false;
 

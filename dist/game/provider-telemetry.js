@@ -1,4 +1,4 @@
-import {readSystemText} from './prompt-cache.js';
+import {readPromptText,readSystemText} from './prompt-cache.js';
 
 const count=value=>Number.isSafeInteger(value) && value>=0 ? value : null;
 const blank=()=>({input:null,output:null,total:null});
@@ -55,7 +55,7 @@ export function observeGeneration(onTelemetry,credential) {
       const gemini=provider==='gemini';
       publish({phase:'sent',provider,model:gemini ? model.replace(/^models\//,'') : body.model,
         system:readSystemText(body,provider),
-        prompt:gemini ? body.contents[0].parts[0].text : body.messages.at(-1).content,
+        prompt:readPromptText(body,provider),
         maxOutput:gemini ? body.generationConfig.maxOutputTokens : body.max_completion_tokens ?? body.max_tokens,
         usage:blank(),usageFinal:false});
     },

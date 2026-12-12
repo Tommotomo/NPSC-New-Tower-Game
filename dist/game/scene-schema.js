@@ -52,15 +52,13 @@ const isScalar = schema => schema.anyOf?.length===2 &&
 
 function anthropicSchema(schema) {
   if (!schema || typeof schema!=='object') return schema;
-  if (isSceneRow(schema)) return {...sceneRow,
-    description:'One paragraph. Narration uses speaker="" and text for the narration; dialogue uses the speaker name and text for the spoken words.'};
+  if (isSceneRow(schema)) return sceneRow;
   const value=withoutNull(schema);
   if (value) {
-    if (value.type==='string') return {...text,description:'Use an empty string when absent.'};
-    return {...list(anthropicSchema(value)),description:'Optional single value: [] means absent/null; [value] means present. At most one element. If the value is an array, wrap the whole array as one element.'};
+    if (value.type==='string') return {...text,description:'empty string if absent'};
+    return list(anthropicSchema(value));
   }
-  if (isScalar(schema)) return {...scalar,
-    description:'A typed value. Integer: {kind:"integer",text:"",integer:7}. String: {kind:"string",text:"value",integer:0}. The unused field must be empty/zero.'};
+  if (isScalar(schema)) return scalar;
   if (Array.isArray(schema)) return schema.map(anthropicSchema);
   return Object.fromEntries(Object.entries(schema).map(([key,value])=>[key,anthropicSchema(value)]));
 }

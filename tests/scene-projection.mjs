@@ -127,3 +127,26 @@ test('late-game saves with hundreds of bag items, town shops and full sheets sta
   assert.ok(guided.system.length+guided.prompt.length<=SCENE_LIMIT,'guided reroll stays within SCENE_LIMIT');
   assert.equal(JSON.parse(guided.prompt).regenerationInstructions,maxGuidance);
 });
+
+test('self-name bio filtering avoids dumping full canon backstory on ordinary greetings and ordinary turns cap large late-game bags',()=>{
+  const s=group();
+  const fullMoses=partyPerson('모세').craft;
+  const firstParaMoses=fullMoses.split('\n\n')[0];
+
+  const casual=stage(structuredClone(s),'모세와 가볍게 이야기를 나눈다.').scene;
+  assert.equal(casual.companion.craft,firstParaMoses,'addressing 모세 by name does not match all backstory paragraphs');
+
+  const topical=stage(structuredClone(s),'모세, 돛나루 국병에 얽힌 일을 말해 줄래?').scene;
+  assert.ok(topical.companion.craft.includes('국병'),'explicit lore topic still restores the matching paragraph');
+  assert.ok(topical.companion.craft.length>firstParaMoses.length);
+
+  // Large late-game bag (> 60 items): ordinary dialogue caps to 60 + mentioned items, preserving dynamic items.
+  for (const it of [...townShopItems.slice(0,120),...kitchenItems.slice(0,40)]) s.items[it.id]=2;
+  grantDynamicItem(s,{name:'빛바랜 은열쇠',category:'문서·단서',quantity:1});
+  const rareItem=kitchenItems[35];
+  const ordinaryBig=stage(structuredClone(s),'모세에게 '+rareItem.name+' 맛이 어떤지 묻는다.').scene;
+  assert.ok(ordinaryBig.fieldKit.omittedItemCount>0,'ordinary turn omits excess unmentioned bag items');
+  assert.ok(ordinaryBig.fieldKit.items.length<=62);
+  assert.ok(ordinaryBig.fieldKit.items.some(i=>i.name===rareItem.name),'mentioned item is still included');
+  assert.ok(ordinaryBig.fieldKit.items.some(i=>i.name==='빛바랜 은열쇠'),'dynamic/clue item is prioritized');
+});

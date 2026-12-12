@@ -1,6 +1,9 @@
 import {moneyParts} from './currency.js';
 import {placeById} from './data.js';
-import {mentionedPeople} from './cast-library.js';
+import {bioTopicTerms,mentionedPeople,mentionsPerson} from './cast-library.js';
+
+const ORDINARY_BAG_CAP = 60;
+const PRIORITY_BAG_CATEGORIES = new Set(['의뢰품','문서·단서']);
 
 // A shop and board can be present without the conversation being about them.
 // Name matches also cover player-created goods and quests outside this vocabulary.
@@ -36,25 +39,53 @@ export function fieldPrompt(field,current,previousTurn,privateLookup) {
   const sellPrices=trade ? new Map((field.sellOffers || []).map(item=>[item.id,item])) : new Map();
   const board=!privateLookup && (questBoard.test(words) || mentions(words,offered));
   const bag=!privateLookup && (inventory.test(words) || trade);
+  const equippedIds=new Set(field.equipment.map(slot=>slot.item?.id).filter(Boolean));
   const equipped=field.equipment.filter(slot=>slot.item).map(slot=>({
     slot:slot.label,
     item:slot.item.name,
     ...(slot.item.enhancement ? {enhance:'+'+slot.item.enhancement.level,bonus:slot.item.enhancement.summary} : {}),
   }));
+  const formatBagItem=item=>{
+    const basic={name:item.name,quantity:item.quantity,...(item.enhancement ? {enhance:'+'+item.enhancement.level} : {})};
+    if (!bag && !words.includes(item.name)) return basic;
+    const sale=sellPrices.get(item.id);
+    return {...basic,category:item.category,subcategory:item.subcategory,...(item.effect ? {effect:item.effect} : {}),
+      ...(item.enhancement ? {enhancementBonus:item.enhancement.summary} : {}),
+      ...(sale ? (sale.blocked ? {sellBlocked:sale.blocked} : {sellPrice:sale.price}) : {})};
+  };
+  let bagItems, omittedItemCount=0;
+  if (bag || field.bag.length<=ORDINARY_BAG_CAP) {
+    bagItems=field.bag.map(formatBagItem);
+  } else {
+    // Late-game ordinary RP turns don't need hundreds of unmentioned ingredients/drops.
+    // Keep a cache-stable priority set (equipped, enhanced, quest/clue, dynamic RP items,
+    // plus remaining items up to cap) and always append any item explicitly named this turn.
+    const priority=[], rest=[];
+    for (const item of field.bag) {
+      if (equippedIds.has(item.id) || item.enhancement || item.dynamic || PRIORITY_BAG_CATEGORIES.has(item.category)) {
+        priority.push(item);
+      } else {
+        rest.push(item);
+      }
+    }
+    const base=[...priority,...rest].slice(0,ORDINARY_BAG_CAP);
+    const chosen=new Set(base.map(item=>item.id));
+    const extras=field.bag.filter(item=>!chosen.has(item.id) && words.includes(item.name));
+    const selected=[...base,...extras];
+    omittedItemCount=Math.max(0,field.bag.length-selected.length);
+    bagItems=selected.map(formatBagItem);
+  }
+  const hereName=placeById[player.place]?.name;
+  const compactOffsiteQuests=!board && quests.length>8;
   return {coins:field.coins,wallet:Object.fromEntries(moneyParts(field.coins,true).map(unit=>[unit.label,unit.amount])),
     ...(equipped.length ? {equipped} : {}),...(field.effects.length ? {effects:field.effects} : {}),
-    items:field.bag.map(item=>{
-      const basic={name:item.name,quantity:item.quantity,...(item.enhancement ? {enhance:'+'+item.enhancement.level} : {})};
-      if (!bag && !words.includes(item.name)) return basic;
-      const sale=sellPrices.get(item.id);
-      return {...basic,category:item.category,subcategory:item.subcategory,...(item.effect ? {effect:item.effect} : {}),
-        ...(item.enhancement ? {enhancementBonus:item.enhancement.summary} : {}),
-        ...(sale ? (sale.blocked ? {sellBlocked:sale.blocked} : {sellPrice:sale.price}) : {})};
-    }),
+    items:bagItems,
+    ...(omittedItemCount ? {omittedItemCount} : {}),
     quests:quests.map(q=>{
       const pending=q.steps.filter(step=>!step.done).map(step=>step.label);
+      const localQuest=q.origin===player.place || (hereName && q.location===hereName) || words.includes(q.name);
       return {id:q.id,name:q.name,status:q.status,objective:q.objective,progress:q.completedSteps+'/'+q.totalSteps,
-        ...(pending.some(label=>label!==q.objective) ? {remainingSteps:pending} : {}),
+        ...((!compactOffsiteQuests || localQuest) && pending.some(label=>label!==q.objective) ? {remainingSteps:pending} : {}),
         issuedAt:placeById[q.origin]?.name,returnTo:q.location};
     }),
     offers:board ? offered.map(q=>({id:q.id,name:q.name,objective:q.objective,reward:q.rewardLabel})) : [],
@@ -109,10 +140,8 @@ export function speakerDossier(person,{fullNames,subjects,words}) {
   const {name,gender,role,canon,progression,craft,appearance,manner,relationships,hometown}=profile;
   // Literal topic terms can be any prop, field of work or story detail in
   // the canon (e.g. 수정 → 수정판). Always retain the introductory paragraph.
-  const terms=(words.match(/[가-힣A-Za-z0-9]+/gu) || [])
-    .map(word=>word.replace(/(?:이었지|인가요|이야|예요|에게|한테|에서|으로|에는|을|를|이|가|은|는|의|도|와|과)$/u,''))
-    .filter(word=>word.length>=2);
+  const terms=bioTopicTerms(words,person.name);
   const background=craft.split('\n\n').filter((paragraph,i)=>!i || terms.some(term=>paragraph.includes(term))).join('\n\n');
-  const ties=relationships.filter(tie=>subjects.has(tie.name) || words.includes(tie.name));
+  const ties=relationships.filter(tie=>subjects.has(tie.name) || mentionsPerson(words,tie.name));
   return {name,gender,role,canon,progression,craft:background,appearance,manner,...(hometown ? {hometown} : {}),...(ties.length ? {relationships:ties} : {})};
 }

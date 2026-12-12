@@ -304,10 +304,12 @@ function activeVoiceGuide({companion, fellowTraveller, roster, casting, addresse
     seen.add(name);
     names.push(name);
   };
-  push(addressed);
+  // Keep speaker order stable across turns in the same scene for prompt prefix caching.
+  // Only prioritize addressed when a large crowd would otherwise push them past the 8-entry cap.
   push(companion?.name);
   push(fellowTraveller?.name);
   for (const name of roster?.present || []) push(name);
+  push(addressed);
   for (const candidate of casting?.candidates || []) push(candidate?.name);
   for (const name of extraNames) push(name);
   const guide = [];
@@ -317,6 +319,15 @@ function activeVoiceGuide({companion, fellowTraveller, roster, casting, addresse
     const speech = characterSpeechSamples(canon);
     if (speech.length) guide.push({name,speech,...(canon.profile.voice ? {direction:canon.profile.voice} : {})});
     if (guide.length >= 8) break;
+  }
+  if (addressed && !guide.some(entry => entry.name === addressed)) {
+    const canon = castPerson(addressed);
+    const speech = canon ? characterSpeechSamples(canon) : [];
+    if (speech.length) {
+      const entry = {name:addressed,speech,...(canon.profile.voice ? {direction:canon.profile.voice} : {})};
+      if (guide.length >= 8) guide[guide.length - 1] = entry;
+      else guide.push(entry);
+    }
   }
   return guide;
 }
@@ -430,164 +441,209 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     : [];
   const weather = state.clock ? worldWeather(state) : null;
   const combatEnv = expedition ? environmentalCombatModifiers(state) : null;
-  const partyMembersHealth = roster.travellers
+  const combatNow = combatEngaged(state) || events.some(e => e.combatHit || e.enemyStrike || e.combatTactic || e.combatRound);
+  const healthInquiry = /체력|HP|상처|부상|다쳤|치료|회복|휴식|피로/iu.test(words);
+  const growthRelevant = combatNow || expedition || /성장|수련|훈련|레벨|경험치|능력치|스탯|숙련|전투|강해/u.test(words);
+  const allPartyHealth = roster.travellers
     .map(name => {
       const h = companionHealth(state, name);
       return h ? {name, hp: h.current, maxHp: h.maximum} : null;
     })
     .filter(Boolean);
+  const partyMembersHealth = (combatNow || expedition || healthInquiry)
+    ? allPartyHealth
+    : allPartyHealth.filter(entry => entry.hp < entry.maxHp);
   const activePerks = partyAffinityPerks(state);
   const animalFamily = !sheetInquiry && animalFamilyPromptContext(state,{present:roster.present,words});
-  const scene = {
-    adventure: expedition ? '탑 원정 · '+here.name : here.id==='bellgate' ? '탑 바깥 · '+city : city ? '탑 등반 · '+city : '선택 연습 · 연습층',
-    worldTime: formatWorldClock(state),
-    ...(Object.hasOwn(state.clock,'calendarOffsetMinutes') ? {worldYear:worldTime(state).year} : {}),
-    ...(weather ? {weather: {id: weather.id, label: weather.label, indoor: weather.indoor}} : {}),
-    ...(combatEnv?.notes?.length ? {combatEnvironment: combatEnv.notes} : {}),
-    ...(learnedScheduleIntel(state).length ? {learnedRouteReports:learnedScheduleIntel(state)} : {}),
-    ...(!sheetInquiry ? worldEventsPrompt(state) : {}),
-    ...(!sheetInquiry ? jobQuestsPrompt(state, {present: roster.present, travellers: roster.travellers, words}) : {}),
-    ...(!sheetInquiry ? guildSceneContext(state) : {}),
-    ...(floorRouteContext(state) ? {floorRoute:floorRouteContext(state)} : {}),
-    ...(combatEngaged(state) && !usesLegacyCombatRules(state) ? {combatEngaged:true} : {}),
-    journey: journeyContext(state,current),
-    stay: state.ui.stay === true,
-    ...(isRpFocusMode(state) ? {rpFocus: true} : {}),
-    player: {...playerContext(actor,career.level),...(!sheetInquiry && freeAction ? {vitals:playResourceValues(state),...(usesManaSlots(state)?{manaSlots:{...manaSlots(state),costs:Object.fromEntries([1,2,3].map(count=>[count,manaSlots(state).current>=count?manaSlotMpCost(state,count):null]))}}:{})} : {})},
-    party: {travellingWith:state.companion ?? null,meeting:state.encounter ?? null},
-    ...(partyMembersHealth.length ? {partyHealth: partyMembersHealth} : {}),
-    ...(state.career.npcGrowth ? {partyGrowth:roster.travellers.map(name=>{
-      const progress=npcProgress(state,name);
-      return {name,level:progress.level,xp:progress.xp,nextXp:progress.nextXp,stats:progress.stats,
-        mastery:progress.mastery,training:progress.training.trainingLabel,practice:progress.training.count};
-    })} : {}),
-    npcActivities:roster.known.map(name=>({name,...npcActivityContext(state,name)})).filter(entry=>entry.current || entry.recent),
-    ...(activePerks.narrationSummary ? {partyPerks: activePerks.narrationSummary} : {}),
-    roster:sceneRoster(state,current,roster,chosenOpening,dossier),
-    casting,
-    companion: speakerDossier(scenePerson(state),dossier),
-    location: { name: here.name, region:here.region || '선택 연습 · 연습층', description: here.description, ...(inDistrict(state) ? {district: inDistrict(state).name} : {}), adjacent: travelExits(state).map(id => placeById[id].name) },
-    ...(!sheetInquiry ? {floor:floorSceneContext(state),...(survey ? {discoveryAtlas:activeTowerPromptContext(state)} : {})} : {}),
-    ...(!sheetInquiry && catPromptContext(state) ? {cat:catPromptContext(state)} : {}),
-    ...(!sheetInquiry && ranchPromptContext(state) ? {ranch:ranchPromptContext(state)} : {}),
-    ...(animalFamily ? {animalFamily} : {}),
-    ...(!sheetInquiry && homePromptContext(state) ? {homeCity:homePromptContext(state)} : {}),
-    ...(mapInquiry ? {knownPlaces:state.discovered.map(id=>({name:placeById[id].name,visited:state.visited.includes(id)}))} : {}),
-    progress: expedition ? {activeFloor:state.tower.activeFloor,observed:state.tower.observedFloors.includes(state.tower.activeFloor),
-      cleared:state.tower.clearedFloors.includes(state.tower.activeFloor),...(mapInquiry ? {observedFloors:state.tower.observedFloors,clearedFloors:state.tower.clearedFloors} : {})}
-      : city ? {trainingThresholdCompleted:state.completed} : { objective: PRACTICE.objective, documentRead: state.practice.prepared, previousOrCurrentAttempts: state.practice.attempts, completed: state.completed, potionCount: state.items[PRACTICE.rewardId] },
-    fieldKit:fieldPrompt(field,current,publicContext.at(-1),sheetInquiry),
-    ...(earlierChapterIndex.length ? {earlierChapterIndex} : {}),
-    ...(storyChapters.length ? {storyChapters} : {}),
-    ...(characterMemories.length ? {characterMemories} : {}),
-    previousTurns,
-    recalledScenes,
-    cityLore: arrival ? cityLore.filter(section=>section.cityId===here.id) : cityLore,
-    ...(!sheetInquiry && localSceneRule(state) ? {localRule:localSceneRule(state)} : {}),
-    ...(!sheetInquiry && canaanSceneRule(state) ? {secretRule:canaanSceneRule(state)} : {}),
-    ...(!sheetInquiry && mailSceneSummary(state) ? {mail:mailSceneSummary(state)} : {}),
-    ...(!sheetInquiry && gateSceneSummary(state, presentForMemory) ? {gateNotes:gateSceneSummary(state, presentForMemory)} : {}),
-    ...(!sheetInquiry && gatePromptContext(state) ? {gateVisit:gatePromptContext(state)} : {}),
-    ...(!sheetInquiry && annexPromptContext(state) ? {annexVisit:annexPromptContext(state)} : {}),
-    localEncounters:recentCityEncounters(state,current.player.turn,here.id,{
-      campaignStart:current.player.sceneAction==='start-campaign',recalledTurns:new Set(recalledScenes.map(record=>record.turn)),present:roster.present,
-    }),
-    thisTurn: { turn: current.player.turn, action:current.player.sceneAction || 'act', declaration: clip(current.player.text, 2000), target: target.name, physicallyAtTarget: target.id === here.id, confirmedEvents: events },
-  };
-  if (leftBehind.length) scene.roster.leftBehind=leftBehind.slice(0,28);
+
+  // Precompute sub-structures so scene keys can be ordered strictly from
+  // static/session-stable prefix to per-turn volatile suffix for prompt caching.
+  const sceneRosterObj = sceneRoster(state,current,roster,chosenOpening,dossier);
+  if (leftBehind.length) sceneRosterObj.leftBehind=leftBehind.slice(0,28);
   const accounts = roster.present.flatMap(speaker=>{
     const testimony = castPerson(speaker)?.profile.testimony;
     return testimony?.length ? [{speaker,testimony}] : [];
   });
-  if (accounts.length) scene.roster.witnessAccounts = accounts;
+  if (accounts.length) sceneRosterObj.witnessAccounts = accounts;
+
+  const companionObj = speakerDossier(scenePerson(state),dossier);
+  const fellowTravellerObj = state.encounter && state.companion && state.encounter!==state.companion
+    ? speakerDossier(partyPerson(state.companion,state),dossier) : null;
+
   const equippedGear = field.equipment.filter(slot => slot.item).map(slot => ({
     slot: slot.label,
     name: slot.item.name,
     ...(slot.item.baseStatsSummary ? {baseStats: slot.item.baseStatsSummary} : {}),
     ...(slot.item.enhancement ? {enhance: slot.item.enhancement.level, bonus: slot.item.enhancement.summary} : {}),
   }));
-  if (equippedGear.length) scene.player.equipped = equippedGear;
-  const relTokens = relationshipTokensForPrompt(state, roster.present);
-  if (relTokens.length) scene.relationshipTokens = relTokens;
-  const patronageNotes = patronagePromptContext(state, roster.present);
-  if (patronageNotes.length) scene.companionPatronage = patronageNotes;
-  const recentPatronage = !sheetInquiry ? recentPatronageContext(state, roster.present, current.index) : null;
-  if (recentPatronage) scene.recentPatronage = recentPatronage;
   const effectiveStats = Object.fromEntries(
     STAT_FIELDS.map(({key}) => [key, effectiveStat(state, key)]).filter(([, value]) => value !== null)
   );
-  if (Object.keys(effectiveStats).length) scene.player.effectiveStats = effectiveStats;
   const equipBonuses = equipmentTotalBonuses(state);
-  if (Object.keys(equipBonuses).length) scene.player.equipmentBonuses = equipBonuses;
-  const growth=statGrowthView(state);
-  if (growth.earned>0) {
-    scene.player.statGrowth={available:growth.available,allocated:growth.allocated,
-      effective:Object.fromEntries(STAT_FIELDS.map(({key})=>[key,effectiveStat(state,key)]))};
-  }
-  if (state.career?.stage) {
-    scene.player.career = {level:career.level,title:career.title,weapon:career.equippedWeapon,skills:career.skills.map(s=>s.name),lastUse:career.lastUse,
+  const growth = statGrowthView(state);
+  const playerObj = {
+    ...playerContext(actor,career.level),
+    ...(state.career?.stage ? {career:{level:career.level,title:career.title,weapon:career.equippedWeapon,skills:career.skills.map(s=>s.name),lastUse:career.lastUse,
       // 직업을 둘 이상 배웠을 때만 한 줄로 알린다. 지금 쓰는 직업에 (지금)을 붙인다.
-      ...(career.roster.learned.length>1 ? {learnedJobs:career.roster.learned.map(row=>row.title+(row.active ? '(지금)' : '')).join(' · ')} : {})};
-  }
+      ...(career.roster.learned.length>1 ? {learnedJobs:career.roster.learned.map(row=>row.title+(row.active ? '(지금)' : '')).join(' · ')} : {})}} : {}),
+    ...(equippedGear.length ? {equipped: equippedGear} : {}),
+    ...(Object.keys(equipBonuses).length ? {equipmentBonuses: equipBonuses} : {}),
+    ...(growth.earned>0
+      ? {statGrowth:{available:growth.available,allocated:growth.allocated,
+          effective:Object.fromEntries(STAT_FIELDS.map(({key})=>[key,effectiveStat(state,key)]))}}
+      : (Object.keys(effectiveStats).length ? {effectiveStats} : {})),
+    ...(!sheetInquiry && freeAction ? {vitals:playResourceValues(state),...(usesManaSlots(state)?{manaSlots:{...manaSlots(state),costs:Object.fromEntries([1,2,3].map(count=>[count,manaSlots(state).current>=count?manaSlotMpCost(state,count):null]))}}:{})} : {}),
+  };
+
+  const relTokens = relationshipTokensForPrompt(state, roster.present);
+  const patronageNotes = patronagePromptContext(state, roster.present);
+  const recentPatronage = !sheetInquiry ? recentPatronageContext(state, roster.present, current.index) : null;
+  const worldEventsObj = !sheetInquiry ? worldEventsPrompt(state) : {};
+  const jobQuestsObj = !sheetInquiry ? jobQuestsPrompt(state, {present: roster.present, travellers: roster.travellers, words}) : {};
+  const guildObj = !sheetInquiry ? guildSceneContext(state) : {};
+  const learnedRoutes = learnedScheduleIntel(state);
+  const floorRouteObj = floorRouteContext(state);
+  const localRuleText = !sheetInquiry ? localSceneRule(state) : null;
+  const secretRuleText = !sheetInquiry ? canaanSceneRule(state) : null;
+  const homeCityText = !sheetInquiry ? homePromptContext(state) : null;
+  const catText = !sheetInquiry ? catPromptContext(state) : null;
+  const ranchText = !sheetInquiry ? ranchPromptContext(state) : null;
+  const mailText = !sheetInquiry ? mailSceneSummary(state) : null;
+  const gateNotesText = !sheetInquiry ? gateSceneSummary(state, presentForMemory) : null;
+  const gateVisitObj = !sheetInquiry ? gatePromptContext(state) : null;
+  const annexVisitObj = !sheetInquiry ? annexPromptContext(state) : null;
+
+  const activityScope = [...new Set([...roster.present, ...roster.travellers, ...roster.known.filter(name => words.includes(name))])];
+  const npcActivities = activityScope
+    .map(name=>({name,...npcActivityContext(state,name)}))
+    .filter(entry=>entry.current || entry.recent)
+    .slice(0, 8);
+
+  const presentWithMerchants = [...new Set([...roster.present, ...localShopkeepers(state.place)])];
+  const addressedTo = !sheetInquiry && presentWithMerchants.includes(addressed) ? addressed : null;
+  const voiceGuide = !sheetInquiry ? activeVoiceGuide({
+    companion: companionObj,
+    fellowTraveller: fellowTravellerObj,
+    roster: sceneRosterObj,
+    casting,
+    addressed: addressedTo,
+    extraNames: [
+      ...(jobQuestsObj.jobQuests || []).filter(q => q.here && !q.viaNote).map(q => q.issuer),
+      ...(jobQuestsObj.jobQuestOffers || []).map(q => q.issuer),
+      ...(isRpFocusMode(state) ? mentionedPeople(words, actor.name, {includeCompanion: true}).map(p => p.name) : []),
+    ],
+  }) : [];
+
+  const offstageObj = sheetInquiry ? {people:[]} : offstageReferences(current.player.text,publicContext,actor.name,
+    [...roster.present,...casting.candidates.map(person=>person.name)],state,{fullNames:dossier.fullNames,relationshipFocus:roster.present});
+  const relatedNames = new Set([...roster.present,...offstageObj.people.map(person=>person.name)]);
+  const confirmedRels = confirmedRelationships(state,current.player.text,relatedNames);
+  const affinities = characterAffinities(state);
+  const affinityNames = [...new Set([state.encounter,state.companion,...relatedNames,addressed])].filter(name=>affinities.has(name));
+  const playerAffinities = affinityNames.slice(0,8).map(name=>{
+    const {stage,score} = affinities.get(name);
+    return {person:name,stage,score};
+  });
+
+  const thisTurn = { turn: current.player.turn, action:current.player.sceneAction || 'act', declaration: clip(current.player.text, 2000), target: target.name, physicallyAtTarget: target.id === here.id, confirmedEvents: events };
   // 「/지시」로 플레이어가 진행자에게만 남긴 말.
-  if (typeof current.player.direction === 'string' && current.player.direction.trim()) scene.thisTurn.direction = clip(current.player.direction, 300);
+  if (typeof current.player.direction === 'string' && current.player.direction.trim()) thisTurn.direction = clip(current.player.direction, 300);
   // 「/퀘스트」로 플레이어가 현재 대화 맥락의 실제 퀘스트 등록을 요청한 경우.
   if (typeof current.player.questCommand === 'string') {
-    scene.thisTurn.questCommand = current.player.questCommand.trim()
+    thisTurn.questCommand = current.player.questCommand.trim()
       ? {requested:true, note:clip(current.player.questCommand, 200)}
       : {requested:true};
   }
   const interaction = current.aftermath.find(line=>line.affinityAction)?.affinityAction;
-  if (interaction) scene.thisTurn.affinityAction = {person:interaction.person,action:interaction.label};
-  if (state.encounter && state.companion && state.encounter!==state.companion) {
-    scene.fellowTraveller = speakerDossier(partyPerson(state.companion,state),dossier);
-  }
+  if (interaction) thisTurn.affinityAction = {person:interaction.person,action:interaction.label};
   if (sheetInquiry) {
-    scene.thisTurn.sheetInquiry = true;
+    thisTurn.sheetInquiry = true;
     const sheetRecord=current.aftermath.find(line=>line.topic==='player.sheet');
-    if (sheetRecord && sheetRecord.text.length<=700) scene.thisTurn.sheetRecord=sheetRecord.text;
+    if (sheetRecord && sheetRecord.text.length<=700) thisTurn.sheetRecord=sheetRecord.text;
     const record = current.aftermath.find(line=>line.affinityLookup);
-    if (record) scene.thisTurn.affinityRecord = record.text;
+    if (record) thisTurn.affinityRecord = record.text;
   }
-  const presentWithMerchants = [...new Set([...roster.present, ...localShopkeepers(state.place)])];
-  if (!sheetInquiry && presentWithMerchants.includes(addressed)) scene.thisTurn.addressedTo = addressed;
-  if (!sheetInquiry) {
-    const jobMentors = [
-      ...(scene.jobQuests || []).filter(q => q.here && !q.viaNote).map(q => q.issuer),
-      ...(scene.jobQuestOffers || []).map(q => q.issuer),
-    ];
-    const voiceGuide = activeVoiceGuide({
-      companion: scene.companion,
-      fellowTraveller: scene.fellowTraveller,
-      roster: scene.roster,
-      casting: scene.casting,
-      addressed: scene.thisTurn.addressedTo,
-      extraNames: [...jobMentors, ...(isRpFocusMode(state) ? mentionedPeople(words, actor.name, {includeCompanion: true}).map(p => p.name) : [])],
-    });
-    if (voiceGuide.length) scene.voiceGuide = voiceGuide;
-  }
+  if (addressedTo) thisTurn.addressedTo = addressedTo;
   if (!sheetInquiry && allowsSceneInitiative(state,current)) {
-    scene.thisTurn.floorInitiative = true;
+    thisTurn.floorInitiative = true;
     const invitation = !isRpFocusMode(state) && sceneInvitation(unlocked,current);
-    if (invitation) scene.thisTurn.invitation = {label:invitation.label, cue:invitation.invitation};
+    if (invitation) thisTurn.invitation = {label:invitation.label, cue:invitation.invitation};
   }
   const arrangedScene = ['move','inspect','discover','start-campaign'].includes(current.player.sceneAction);
   const response = campaignResponse(current.aftermath);
   if (arrangedScene || response) {
     const notes = arrangedScene ? current.aftermath.filter(line => narrativeRole(line.role)) : [response];
-    scene.thisTurn.sceneNotes = notes
+    thisTurn.sceneNotes = notes
       .map(line => ({role:line.role,...(line.speaker ? {speaker:line.speaker} : {}),text:clip(line.text,current.player.sceneAction==='start-campaign' ? 2000 : 700)}));
   }
-  scene.offstageReferences = sheetInquiry ? {people:[]} : offstageReferences(current.player.text,publicContext,actor.name,
-    [...roster.present,...casting.candidates.map(person=>person.name)],state,{fullNames:dossier.fullNames,relationshipFocus:roster.present});
-  const relatedNames = new Set([...roster.present,...scene.offstageReferences.people.map(person=>person.name)]);
-  scene.confirmedRelationships = confirmedRelationships(state,current.player.text,relatedNames);
-  const affinities = characterAffinities(state);
-  const affinityNames = [...new Set([addressed,state.encounter,state.companion,...relatedNames])].filter(name=>affinities.has(name));
-  scene.playerAffinities = affinityNames.slice(0,8).map(name=>{
-    const {stage,score} = affinities.get(name);
-    return {person:name,stage,score};
-  });
+
+  const scene = {
+    // ── Static / session-stable prefix (cacheable across consecutive turns in the same scene) ──
+    adventure: expedition ? '탑 원정 · '+here.name : here.id==='bellgate' ? '탑 바깥 · '+city : city ? '탑 등반 · '+city : '선택 연습 · 연습층',
+    ...(isRpFocusMode(state) ? {rpFocus: true} : {}),
+    stay: state.ui.stay === true,
+    location: { name: here.name, region:here.region || '선택 연습 · 연습층', description: here.description, ...(inDistrict(state) ? {district: inDistrict(state).name} : {}), adjacent: travelExits(state).map(id => placeById[id].name) },
+    ...(localRuleText ? {localRule:localRuleText} : {}),
+    ...(secretRuleText ? {secretRule:secretRuleText} : {}),
+    ...(homeCityText ? {homeCity:homeCityText} : {}),
+    ...(characterMemories.length ? {characterMemories} : {}),
+    player: playerObj,
+    party: {travellingWith:state.companion ?? null,meeting:state.encounter ?? null},
+    roster: sceneRosterObj,
+    companion: companionObj,
+    ...(fellowTravellerObj ? {fellowTraveller: fellowTravellerObj} : {}),
+    ...(voiceGuide.length ? {voiceGuide} : {}),
+    ...(patronageNotes.length ? {companionPatronage: patronageNotes} : {}),
+    ...(relTokens.length ? {relationshipTokens: relTokens} : {}),
+    ...(activePerks.narrationSummary ? {partyPerks: activePerks.narrationSummary} : {}),
+    ...(catText ? {cat:catText} : {}),
+    ...(ranchText ? {ranch:ranchText} : {}),
+    ...(animalFamily ? {animalFamily} : {}),
+    progress: expedition ? {activeFloor:state.tower.activeFloor,observed:state.tower.observedFloors.includes(state.tower.activeFloor),
+      cleared:state.tower.clearedFloors.includes(state.tower.activeFloor),...(mapInquiry ? {observedFloors:state.tower.observedFloors,clearedFloors:state.tower.clearedFloors} : {})}
+      : city ? {trainingThresholdCompleted:state.completed} : { objective: PRACTICE.objective, documentRead: state.practice.prepared, previousOrCurrentAttempts: state.practice.attempts, completed: state.completed, potionCount: state.items[PRACTICE.rewardId] },
+    journey: journeyContext(state,current),
+    ...worldEventsObj,
+    ...jobQuestsObj,
+    ...guildObj,
+    ...(learnedRoutes.length ? {learnedRouteReports:learnedRoutes} : {}),
+    ...(floorRouteObj ? {floorRoute:floorRouteObj} : {}),
+    fieldKit: fieldPrompt(field,current,publicContext.at(-1),sheetInquiry),
+    playerAffinities,
+    confirmedRelationships: confirmedRels,
+    ...(partyMembersHealth.length ? {partyHealth: partyMembersHealth} : {}),
+    ...(state.career.npcGrowth && growthRelevant ? {partyGrowth:roster.travellers.map(name=>{
+      const progress=npcProgress(state,name);
+      return {name,level:progress.level,xp:progress.xp,nextXp:progress.nextXp,stats:progress.stats,
+        mastery:progress.mastery,training:progress.training.trainingLabel,practice:progress.training.count};
+    })} : {}),
+    ...(npcActivities.length ? {npcActivities} : {}),
+    ...(mailText ? {mail:mailText} : {}),
+    ...(gateNotesText ? {gateNotes:gateNotesText} : {}),
+    ...(!sheetInquiry ? {floor:floorSceneContext(state)} : {}),
+    ...(weather ? {weather: {id: weather.id, label: weather.label, indoor: weather.indoor}} : {}),
+    // ── Per-turn volatile suffix (changes every turn; placed at the tail to protect prefix cache) ──
+    ...(earlierChapterIndex.length ? {earlierChapterIndex} : {}),
+    ...(storyChapters.length ? {storyChapters} : {}),
+    worldTime: formatWorldClock(state),
+    ...(Object.hasOwn(state.clock,'calendarOffsetMinutes') ? {worldYear:worldTime(state).year} : {}),
+    ...(combatEngaged(state) && !usesLegacyCombatRules(state) ? {combatEngaged:true} : {}),
+    ...(combatEnv?.notes?.length ? {combatEnvironment: combatEnv.notes} : {}),
+    ...(!sheetInquiry && survey ? {discoveryAtlas:activeTowerPromptContext(state)} : {}),
+    casting,
+    cityLore: arrival ? cityLore.filter(section=>section.cityId===here.id) : cityLore,
+    offstageReferences: offstageObj,
+    localEncounters: recentCityEncounters(state,current.player.turn,here.id,{
+      campaignStart:current.player.sceneAction==='start-campaign',recalledTurns:new Set(recalledScenes.map(record=>record.turn)),present:roster.present,
+    }),
+    recalledScenes,
+    ...(gateVisitObj ? {gateVisit:gateVisitObj} : {}),
+    ...(annexVisitObj ? {annexVisit:annexVisitObj} : {}),
+    ...(recentPatronage ? {recentPatronage} : {}),
+    ...(mapInquiry ? {knownPlaces:state.discovered.map(id=>({name:placeById[id].name,visited:state.visited.includes(id)}))} : {}),
+    previousTurns,
+    thisTurn,
+  };
   const calendarRule=declaration?.calendarKind ? '\nworldTime에는 이번 선언에서 정한 날짜가 반영되어 있다. 그 날짜와 플레이어가 지정한 시각에 맞춰 장면을 이어 간다.' : '';
   const manualClockRule = scene.worldYear !== undefined && !proseOnly
     ? '\n플레이어가 설정에서 월드 시계를 맞췄다. 현재 장면은 worldYear와 worldTime을 기준으로 이어 가고, 이전 대화에 나온 날짜나 시각은 당시의 기록으로 취급한다.' : '';

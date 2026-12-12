@@ -24,8 +24,35 @@ const VOLATILE_MARKERS = [
   '\n\n[다시 쓰기 추가 지침]',
 ];
 
+const USER_VOLATILE_MARKERS = [
+  ',"earlierChapterIndex":',
+  ',"storyChapters":',
+  ',"worldTime":',
+  ',"casting":',
+  ',"previousTurns":',
+  ',"thisTurn":',
+];
+const MIN_USER_CACHE_PROMPT = 2000;
+const MIN_USER_CACHE_PREFIX = 1500;
+
 export function supportsOpenRouterExplicitCache(model) {
-  return typeof model === 'string' && /^anthropic\//i.test(model.trim());
+  return typeof model === 'string' && /^(?:anthropic\/|google\/gemini)/i.test(model.trim());
+}
+
+export function splitUserPromptForCache(prompt, kind = 'scene') {
+  if (kind !== 'scene' || typeof prompt !== 'string' || prompt.length < MIN_USER_CACHE_PROMPT) return null;
+  let splitAt = -1;
+  for (const marker of USER_VOLATILE_MARKERS) {
+    const idx = prompt.indexOf(marker);
+    if (idx >= MIN_USER_CACHE_PREFIX && idx < prompt.length - 16 && (splitAt < 0 || idx < splitAt)) {
+      splitAt = idx;
+    }
+  }
+  if (splitAt < 0) return null;
+  return {
+    stablePrefix: prompt.slice(0, splitAt),
+    volatileTail: prompt.slice(splitAt),
+  };
 }
 
 export function supportsOpenAIPromptCacheKey(model) {
@@ -117,17 +144,34 @@ function toCacheBlocks(blocks) {
   }));
 }
 
+function applyUserPromptCacheBlocks(body, kind) {
+  if (!Array.isArray(body?.messages)) return false;
+  for (let i = body.messages.length - 1; i >= 0; i--) {
+    const msg = body.messages[i];
+    if (msg?.role !== 'user' || typeof msg.content !== 'string') continue;
+    const split = splitUserPromptForCache(msg.content, kind);
+    if (!split) return false;
+    msg.content = [
+      {type: 'text', text: split.stablePrefix, cache_control: {type: 'ephemeral'}},
+      {type: 'text', text: split.volatileTail},
+    ];
+    return true;
+  }
+  return false;
+}
+
 export function applySystemWithCache(body, provider, model, {system, roleplayInstructions = '', kind = 'scene', allowCacheKey = true} = {}) {
   const plan = splitSystemForCache(system, {roleplayInstructions, kind});
   if (provider === 'anthropic') {
     body.system = plan.cacheEnabled ? toCacheBlocks(plan.blocks) : plan.flatText;
+    if (plan.cacheEnabled && kind === 'scene') applyUserPromptCacheBlocks(body, kind);
     return plan;
   }
   if (provider === 'openrouter') {
-    const content = plan.cacheEnabled && supportsOpenRouterExplicitCache(model)
-      ? toCacheBlocks(plan.blocks)
-      : plan.flatText;
+    const explicit = plan.cacheEnabled && supportsOpenRouterExplicitCache(model);
+    const content = explicit ? toCacheBlocks(plan.blocks) : plan.flatText;
     body.messages[0] = {role: 'system', content};
+    if (explicit && kind === 'scene') applyUserPromptCacheBlocks(body, kind);
     return plan;
   }
   if (provider === 'gemini') {
@@ -154,22 +198,38 @@ function appendToBlockList(list, extra) {
   }
 }
 
+function insertAfterStaticRules(text, extra) {
+  const base = text || '';
+  if (extra.startsWith('\n\n[')) {
+    for (const ending of STATIC_SCENE_ENDINGS) {
+      const idx = base.indexOf(ending);
+      if (idx >= 0) {
+        const boundary = idx + ending.length;
+        if (boundary < base.length && base[boundary] === '\n') {
+          return base.slice(0, boundary) + extra + base.slice(boundary);
+        }
+      }
+    }
+  }
+  return base + extra;
+}
+
 export function appendSystemSuffix(body, provider, extra) {
   if (typeof extra !== 'string' || !extra) return body;
   if (provider === 'gemini') {
     const parts = body.systemInstruction?.parts;
-    if (Array.isArray(parts) && parts.length) parts[parts.length - 1].text += extra;
+    if (Array.isArray(parts) && parts.length) parts[parts.length - 1].text = insertAfterStaticRules(parts[parts.length - 1].text, extra);
     return body;
   }
   if (provider === 'anthropic') {
     if (Array.isArray(body.system)) appendToBlockList(body.system, extra);
-    else body.system = (body.system || '') + extra;
+    else body.system = insertAfterStaticRules(body.system, extra);
     return body;
   }
   const first = body.messages?.[0];
   if (first) {
     if (Array.isArray(first.content)) appendToBlockList(first.content, extra);
-    else first.content = (first.content || '') + extra;
+    else first.content = insertAfterStaticRules(first.content, extra);
   }
   return body;
 }
@@ -201,6 +261,18 @@ export function readSystemText(body, provider) {
   const content = body.messages?.[0]?.content;
   if (typeof content === 'string') return content;
   if (Array.isArray(content)) return joinBlockTexts(content);
+  return '';
+}
+
+export function readPromptText(body, provider) {
+  if (!body || typeof body !== 'object') return '';
+  if (provider === 'gemini') {
+    const parts = body.contents?.[0]?.parts;
+    return Array.isArray(parts) ? parts.filter(part => typeof part?.text === 'string').map(part => part.text).join('') : '';
+  }
+  const content = body.messages?.at(-1)?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.filter(part => typeof part?.text === 'string').map(part => part.text).join('');
   return '';
 }
 

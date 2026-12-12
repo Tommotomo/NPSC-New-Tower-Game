@@ -136,14 +136,27 @@ export function characterReference(person,state) {
   };
 }
 
+const BIO_TOPIC_STOP_WORDS = new Set([
+  '이야기','얘기','사람','사람들','오늘','어제','내일','지금','여기','거기','저기',
+  '같이','함께','잠깐','잠시','조금','그냥','정말','진짜','시간','마음','생각',
+  '모습','얼굴','목소리','인사','대답','질문','대해','관해','가볍','천천히','조용히',
+  '먼저','다시','계속','혼자','우리','서로','무슨','어떤','어디','어떻게','무엇',
+  '그것','이것','저것','분위기','기분','상태','상황','안부',
+]);
+
+export function bioTopicTerms(words, personName = '') {
+  const selfNames = new Set([personName, shortName(personName)].filter(Boolean));
+  return (String(words || '').match(/[가-힣A-Za-z0-9]+/gu) || [])
+    .map(word => word.replace(/(?:이었지|인가요|이야|예요|에게|한테|에서|으로|에는|이랑|하고|을|를|이|가|은|는|의|도|와|과|랑)$/u, ''))
+    .filter(word => word.length >= 2 && !selfNames.has(word) && !BIO_TOPIC_STOP_WORDS.has(word));
+}
+
 export function compactCharacterReference(person, state, {words = '', present = new Set(), subjectNames = new Set()} = {}) {
   const ref = characterReference(person, state);
-  const terms = (words.match(/[가-힣A-Za-z0-9]+/gu) || [])
-    .map(word => word.replace(/(?:이었지|인가요|이야|예요|에게|한테|에서|으로|에는|을|를|이|가|은|는|의|도|와|과)$/u, ''))
-    .filter(word => word.length >= 2);
+  const terms = bioTopicTerms(words, person?.name);
   const background = ref.background.filter((paragraph, index) => !index || terms.some(term => paragraph.includes(term)));
   const relationships = ref.relationships.filter(tie =>
-    present.has(tie.name) || subjectNames.has(tie.name) || words.includes(tie.name)
+    present.has(tie.name) || subjectNames.has(tie.name) || mentionsPerson(words, tie.name)
   );
   return {
     name: ref.name,
@@ -157,13 +170,15 @@ export function compactCharacterReference(person, state, {words = '', present = 
   };
 }
 
-function mentions(text, name) {
+export function mentionsPerson(text, name) {
   const index = text.indexOf(name);
   if (index < 0) return false;
   if (!ordinaryWords.has(name)) return true;
   return text.trim() === name || /(?:인물|등반자|순례자|동료|주민)\s*$/.test(text.slice(0,index)) ||
     text.split(name).slice(1).some(tail => humanContext.test(tail));
 }
+
+const mentions = mentionsPerson;
 
 export function mentionedPeople(text, actorName, {includeCompanion = false, relationshipQuestion = false} = {}) {
   if (relationshipQuestion) text = text.replace(namedPair, '인물 $1 인물 $2');

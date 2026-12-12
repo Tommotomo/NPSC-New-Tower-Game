@@ -23,6 +23,7 @@ import {
 } from './mail-data.js';
 import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, mailState, pickProactiveTopic} from './mail.js';
 import {characterSpeechSamples} from './cast-library.js';
+import {SCENE_LIMIT} from './model-limits.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
 const TOWER_NPC_BY_NAME = new Map(towerNpcs.map(n => [n.name, n]));
@@ -563,9 +564,22 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     ? `${LETTER_SYSTEM_PROMPT}\n\n[다시 쓰기 추가 지침]\n${clip(guidance, 600)}`
     : LETTER_SYSTEM_PROMPT;
 
+  let prompt = JSON.stringify(context);
+  const mailTooLong = () => system.length + prompt.length > SCENE_LIMIT;
+  for (const list of [context.heard, context.pastLetters, context.senderPastLines, context.shared, context.adoptedPets]) {
+    while (Array.isArray(list) && list.length && mailTooLong()) {
+      list.pop();
+      prompt = JSON.stringify(context);
+    }
+  }
+  if (mailTooLong() && context.sender?.background) {
+    context.sender = {...context.sender, background: clip(context.sender.background, 240)};
+    prompt = JSON.stringify(context);
+  }
+
   return {
     system,
-    prompt: JSON.stringify(context),
+    prompt,
     context,
     useGuide: Boolean(mail.settings.useGuide),
     letterModel: mail.settings.letterModel || 'scene',

@@ -2,7 +2,9 @@
 // 서버(server/providers.js)와 브라우저 직접 연결(dist/game/local-model-store.js)이 함께 쓴다.
 import {appendSystemSuffix} from './prompt-cache.js';
 
-export const SUMMARY_MAX_OUTPUT = 1600;
+// 추론·생각 토큰이 maxOutputTokens / max_completion_tokens에 함께 잡히는 모델(Gemini 2.5, GPT-5 등)이
+// 장 요약 JSON을 끝까지 못 닫고 MAX_TOKENS/length로 끊기지 않도록 장면·편지 호출과 같은 4096 상한을 둔다.
+export const SUMMARY_MAX_OUTPUT = 4096;
 
 const text = {type: 'string'};
 const list = items => ({type: 'array', items});
