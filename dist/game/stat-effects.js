@@ -13,7 +13,7 @@ function rushRelief(tier,cap) {
 }
 
 // 한 능력치의 지금 효과. tier만 바꿔 다음 구간의 효과도 같은 함수로 만든다.
-function effectsAt(key,tier,trainingStat,slots=false) {
+function effectsAt(key,tier,trainingStat,slots=false,branchId=null) {
   const rows=[];
   if (key==='STR') {
     rows.push('근접 공격 주 능력치');
@@ -31,10 +31,10 @@ function effectsAt(key,tier,trainingStat,slots=false) {
     rows.push('근접 보조 · 받는 피해 감소');
     rows.push(tier>=1 ? '환경 피로 없음' : tier<0 ? '환경 피로 2' : '환경 피로 1');
   } else if (key==='WIS') {
-    rows.push('마력 공격 보조');
+    rows.push(branchId==='spellbreaker' ? '마력 공격 주 능력치 (스펠 브레이커)' : '마력 공격 보조');
     if (tier>=1) rows.push('지혜 조사 한 번에 · 본길·샛길 함께');
   } else if (key==='LUK') {
-    rows.push('정밀 보조 · 선제');
+    rows.push(branchId==='summoner' ? '정밀 공격 주 능력치 (소환사) · 선제' : '정밀 보조 · 선제');
     const sixths=Math.max(0,Math.min(5,1+tier));
     rows.push('채집 추가 '+sixths+'/6');
     const luck=Math.min(3,tier);
@@ -49,12 +49,13 @@ function effectsAt(key,tier,trainingStat,slots=false) {
 
 
 export function statEffectRows(state,trainingStat=null) {
+  const branchId=state?.career?.branchId || null;
   return STAT_FIELDS.map(({key,label})=>{
     const value=effectiveStat(state,key);
     const tier=statTier(state,key);
     const next=nextStatStep(value);
-    const now=effectsAt(key,tier,trainingStat,usesManaSlots(state));
-    const later=next===null ? [] : effectsAt(key,tierOfStat(next),trainingStat,usesManaSlots(state));
+    const now=effectsAt(key,tier,trainingStat,usesManaSlots(state),branchId);
+    const later=next===null ? [] : effectsAt(key,tierOfStat(next),trainingStat,usesManaSlots(state),branchId);
     // 다음 구간에서 새로 생기거나 바뀌는 효과만 남긴다.
     const gains=later.filter(row=>!now.includes(row));
     const vital=STAT_VITAL_GAIN[key];
@@ -70,12 +71,13 @@ export function statEffectRows(state,trainingStat=null) {
 // 투자 버튼 제목에 붙일 한 줄. 피해 미리보기와 함께 쓴다.
 export function statPointPreview(state,key,trainingStat=null) {
   const value=effectiveStat(state,key);
+  const branchId=state?.career?.branchId || null;
   const vital=STAT_VITAL_GAIN[key];
   const bits=[];
   if (vital) bits.push('최대 '+vital.resource.toUpperCase()+' +'+vital.amount);
   const after=Number.isInteger(value) ? value+1 : null;
   if (after!==null && tierOfStat(after)>tierOfStat(value)) {
-    const gained=effectsAt(key,tierOfStat(after),trainingStat,usesManaSlots(state)).filter(row=>!effectsAt(key,tierOfStat(value),trainingStat,usesManaSlots(state)).includes(row));
+    const gained=effectsAt(key,tierOfStat(after),trainingStat,usesManaSlots(state),branchId).filter(row=>!effectsAt(key,tierOfStat(value),trainingStat,usesManaSlots(state),branchId).includes(row));
     if (gained.length) bits.push(after+' 도달 · '+gained.join(' · '));
   }
   return bits.join(' · ');

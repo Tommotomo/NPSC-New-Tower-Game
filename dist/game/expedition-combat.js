@@ -19,7 +19,7 @@ import {jobStageOf,pioneerStage} from './career-jobs.js';
 import {CROSS_SKILL_MP,combatLoadout,combatSkillRemaining,learnedCombatSkills,encounterRules,encounterBalanceVersion,usesLegacyCombatRules,selectedCombatDirective,combatDirectiveChoices,initializeCombatRules} from './combat-rules.js';
 import {combatAffinity,enemyCombatTrait} from './combat-traits.js';
 import {usesRoundCombat,usesSkillRoles,currentCombatRole,attackFor} from './combat-rules.js';
-import {HEALER_GUARD_ID,HEALER_GUARD_NAMES,SKILL_ROLE_VERSION,TIER_LABEL,roleSpec,healerGuardSpec,effectText,dotAmount} from './skill-roles.js';
+import {ATTACK_STATS,FLEX_STAT_BRANCHES,HEALER_GUARD_ID,HEALER_GUARD_NAMES,SKILL_ROLE_VERSION,TIER_LABEL,flexAttackFor,roleSpec,healerGuardSpec,effectText,dotAmount} from './skill-roles.js';
 import {buildCombatRound,roundSummary,applyCombatRoundEffects,roundEvidence,emptyRoundRecord,roundIntentLabel} from './combat-round.js';
 
 export {encounterBalanceVersion} from './combat-rules.js';
@@ -330,8 +330,13 @@ export function combatDamageProfile(state,bonus=null,support=partyCombatSupport(
     const extra=typeof bonus==='string' ? Number(key===bonus) : bonus?.[key] || 0;
     return (effectiveStat(state,key) ?? 0)+extra;
   }
+  const branchId=state.career?.branchId || null;
   return attackTypes.map(attack=>{
-    const primary=value(attack.stat),supportVal=value(attack.supportStat);
+    const flex=FLEX_STAT_BRANCHES[branchId]===attack.id;
+    const rawPrimary=value(attack.stat),rawSupport=value(attack.supportStat);
+    const useAlt=flex && rawSupport>=rawPrimary;
+    const primary=useAlt ? rawSupport : rawPrimary;
+    const supportVal=useAlt ? rawPrimary : rawSupport;
     const rawBase=4+Math.floor(primary*1.5)+Math.floor(supportVal/3);
     const envScale=env.damageScale*(attack.id!=='melee' ? env.rangedScale : 1);
     const stickyCut=attack.id!=='arcane' ? env.meleePrecisionPenalty : 0;
@@ -344,7 +349,8 @@ export function combatDamageProfile(state,bonus=null,support=partyCombatSupport(
     const playerDamage=affinityDamage+weaponBonus;
     const subtotal=playerDamage+support.assistDamage;
     const guardBonus=charged ? Math.max(3,Math.round(subtotal*0.3)) : 0;
-    return {...attack,primary,support:supportVal,rawBaseDamage:rawBase,baseDamage,
+    return {...attack,stat:useAlt?attack.supportStat:attack.stat,supportStat:useAlt?attack.stat:attack.supportStat,flexStat:flex,
+      primary,support:supportVal,rawBaseDamage:rawBase,baseDamage,
       assistDamage:support.assistDamage,assistBy:support.attackers.map(a=>a.name),
       playerDamage,weaponBonus,affinity:affinity.multiplier,affinityNote:affinity.note,
       guardBonus,envPenalty:Math.max(0,rawBase-baseDamage),damage:subtotal+guardBonus};
@@ -508,7 +514,20 @@ function roleSkillProfile(state,requested,mode='standard') {
   const rs=guardSkill?healerGuardSpec(tier):roleSpec(spec.combat,tier,{bonus});
   const env=environmentalCombatModifiers(state),profiles=combatDamageProfile(state);
   const best=profiles.find(row=>row.id===attack)||profiles[0];
-  const base=rs.ignoresEnv?best.rawBaseDamage:best.baseDamage;
+  const flexStat=flexAttackFor(spec?.cross ? null : state.career?.branchId,spec?.id)===best.id;
+  let rawBase=best.rawBaseDamage,baseDamage=best.baseDamage,statLabel=best.stat;
+  if (flexStat && !best.flexStat) {
+    const [mainKey,subKey]=ATTACK_STATS[best.id]||ATTACK_STATS.melee;
+    const mainVal=effectiveStat(state,mainKey) ?? 0,subVal=effectiveStat(state,subKey) ?? 0;
+    const useAlt=subVal>=mainVal;
+    rawBase=4+Math.floor((useAlt?subVal:mainVal)*1.5)+Math.floor((useAlt?mainVal:subVal)/3);
+    const envScale=env.damageScale*(best.id!=='melee' ? env.rangedScale : 1);
+    const stickyCut=best.id!=='arcane' ? env.meleePrecisionPenalty : 0;
+    const nightBonus=best.id==='precision' ? (env.nightPrecisionBonus || 0) : 0;
+    baseDamage=Math.max(1,Math.round(rawBase*envScale)-stickyCut+nightBonus);
+    if (useAlt) statLabel=subKey;
+  }
+  const base=rs.ignoresEnv?rawBase:baseDamage;
   const affinity=combatAffinity(state,best.id,selectedCombatDirective(state));
   const skillBase=rs.mult>0?Math.max(1,Math.round(base*rs.mult*affinity.multiplier)):0;
   const guardBonus=skillBase&&isGuardCharged(state)?Math.max(3,Math.round(skillBase*0.3)):0;
@@ -528,17 +547,17 @@ function roleSkillProfile(state,requested,mode='standard') {
     !['standard','ability','trait'].includes(mode)||guardSkill&&mode!=='standard'?'지원하지 않는 운용입니다.':mode==='ability'&&!field?.canAbility?'이능 응용 조건을 충족하지 않습니다.':
     mode==='trait'&&!field?.canTrait?'형질 응용 조건을 충족하지 않습니다.':mp<mpCost?manaShortage(state,slotPrice || {mpCost}):'';
   const e=rs.effect;
-  const dot=e?.type==='dot'?dotAmount(best.baseDamage):0;
+  const dot=e?.type==='dot'?dotAmount(baseDamage,e.scale):0;
   const name=guardSkill?HEALER_GUARD_NAMES[state.career.jobId]||'호신의 일격':spec.name;
   const tierLabel=guardSkill?'호신기':spec.mastered?(pioneerStage(state.career)===2?'전승':'개척기'):TIER_LABEL[tier]||'';
   return {id:requested,skillId:requested,mode,name,text:spec?.text||'',effect:rs.role,role:rs.role,style:rs.style,tierLabel,tier,
-    baseAttack:best.id,stat:best.stat,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,...(slotPrice || {}),
+    baseAttack:best.id,stat:statLabel,mpCost,baseMpCost,mpDiscount,mpDiscountBy:support.skillMpBy||null,trainingDiscount,weaponDiscount,mp,...(slotPrice || {}),
     cooldown,remaining,fieldRemaining,defenseMode:rs.guard?'guard':'none',staggers:rs.staggers,staggerCut:rs.staggerCut,interrupts:rs.interrupts,
     selfHeal:0,partyHeal:0,grantsCharge:false,ignoresEnv:rs.ignoresEnv,assistMult:1,
     roleEffect:{...(e?structuredClone(e):{}),...(dot?{amount:dot}:{}),turns:e?.turns??rs.turns},
     healPct:rs.healPct,partyHealing:rs.party,...(rs.partyShield?{partyShield:{...rs.partyShield}}:{}),
     noDamage:skillBase===0,
-    effectSummary:effectText(rs,best.baseDamage)+' · 대기 '+cooldown+'공방',
+    effectSummary:effectText(rs,baseDamage)+' · 대기 '+cooldown+'공방',
     canUse:!blocked,blocked,baseDamage:skillBase,assistDamage:support.assistDamage,assistBy:support.attackers.map(row=>row.name),guardBonus,
     affinity:affinity.multiplier,affinityNote:affinity.note,damage:skillBase+support.assistDamage+guardBonus,skillRoles:SKILL_ROLE_VERSION};
 }

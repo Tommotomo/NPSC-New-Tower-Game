@@ -955,8 +955,8 @@ export const JOB_CATALOG = [
             "손끝 감각"
           ],
           "combat": {
-            "role": "support",
-            "style": "bind"
+            "role": "dealer",
+            "style": "grapple"
           }
         },
         "awakenings": [
@@ -974,8 +974,8 @@ export const JOB_CATALOG = [
               "동작 감지"
             ],
             "combat": {
-              "role": "support",
-              "style": "bind"
+              "role": "dealer",
+              "style": "grapple"
             }
           },
           {
@@ -992,8 +992,8 @@ export const JOB_CATALOG = [
               "생체 감지"
             ],
             "combat": {
-              "role": "support",
-              "style": "bind"
+              "role": "dealer",
+              "style": "grapple"
             }
           },
           {
@@ -1009,8 +1009,8 @@ export const JOB_CATALOG = [
               "염력"
             ],
             "combat": {
-              "role": "support",
-              "style": "bind"
+              "role": "dealer",
+              "style": "grapple"
             }
           }
         ]
@@ -1456,7 +1456,7 @@ export const JOB_CATALOG = [
             "저내성"
           ],
           "combat": {
-            "role": "support",
+            "role": "dealer",
             "style": "drone"
           }
         },
@@ -1474,7 +1474,7 @@ export const JOB_CATALOG = [
               "염력"
             ],
             "combat": {
-              "role": "support",
+              "role": "dealer",
               "style": "drone"
             }
           },
@@ -1492,7 +1492,7 @@ export const JOB_CATALOG = [
               "다중 제어"
             ],
             "combat": {
-              "role": "support",
+              "role": "dealer",
               "style": "drone"
             }
           },
@@ -1510,7 +1510,7 @@ export const JOB_CATALOG = [
               "공간 지각"
             ],
             "combat": {
-              "role": "support",
+              "role": "dealer",
               "style": "drone"
             }
           }
@@ -1547,8 +1547,8 @@ export const JOB_CATALOG = [
             "금속 소리"
           ],
           "combat": {
-            "role": "support",
-            "style": "buff"
+            "role": "dealer",
+            "style": "pierce"
           }
         },
         "awakenings": [
@@ -1576,8 +1576,8 @@ export const JOB_CATALOG = [
               "열 민감"
             ],
             "combat": {
-              "role": "support",
-              "style": "buff"
+              "role": "dealer",
+              "style": "pierce"
             }
           },
           {
@@ -1595,8 +1595,8 @@ export const JOB_CATALOG = [
               "전기조작"
             ],
             "combat": {
-              "role": "support",
-              "style": "buff"
+              "role": "dealer",
+              "style": "pierce"
             }
           },
           {
@@ -1618,8 +1618,8 @@ export const JOB_CATALOG = [
               "손끝 감각"
             ],
             "combat": {
-              "role": "support",
-              "style": "buff"
+              "role": "dealer",
+              "style": "pierce"
             }
           }
         ]
@@ -2952,8 +2952,8 @@ export const JOB_CATALOG = [
             "떨림"
           ],
           "combat": {
-            "role": "support",
-            "style": "interrupt"
+            "role": "dealer",
+            "style": "breaker"
           }
         },
         "awakenings": [
@@ -2978,8 +2978,8 @@ export const JOB_CATALOG = [
             ],
             "mpCost": 3,
             "combat": {
-              "role": "support",
-              "style": "interrupt"
+              "role": "dealer",
+              "style": "breaker"
             }
           },
           {
@@ -2995,8 +2995,8 @@ export const JOB_CATALOG = [
             ],
             "mpCost": 3,
             "combat": {
-              "role": "support",
-              "style": "interrupt"
+              "role": "dealer",
+              "style": "breaker"
             }
           },
           {
@@ -3018,8 +3018,8 @@ export const JOB_CATALOG = [
             ],
             "mpCost": 4,
             "combat": {
-              "role": "support",
-              "style": "interrupt"
+              "role": "dealer",
+              "style": "breaker"
             }
           }
         ]
@@ -3291,8 +3291,8 @@ export const JOB_CATALOG = [
             "야수 교감"
           ],
           "combat": {
-            "role": "support",
-            "style": "rally"
+            "role": "dealer",
+            "style": "arcane"
           }
         },
         "awakenings": [
@@ -3325,8 +3325,8 @@ export const JOB_CATALOG = [
             "mpCost": 3,
             "minimumStrength": 1,
             "combat": {
-              "role": "support",
-              "style": "rally"
+              "role": "dealer",
+              "style": "arcane"
             }
           },
           {
@@ -3361,8 +3361,8 @@ export const JOB_CATALOG = [
             ],
             "mpCost": 3,
             "combat": {
-              "role": "support",
-              "style": "rally"
+              "role": "dealer",
+              "style": "arcane"
             }
           },
           {
@@ -3381,8 +3381,8 @@ export const JOB_CATALOG = [
             ],
             "mpCost": 4,
             "combat": {
-              "role": "support",
-              "style": "rally"
+              "role": "dealer",
+              "style": "arcane"
             }
           }
         ]

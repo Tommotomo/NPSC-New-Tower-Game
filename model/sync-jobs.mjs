@@ -12,7 +12,7 @@ const identities = new Set();
 const effects = new Set(['insight', 'guard', 'recover', 'focus', 'rally']);
 const combatStyles = {
   tank: ['protect', 'shield', 'taunt', 'evade'],
-  dealer: ['charge', 'snipe', 'arcane', 'assassin'],
+  dealer: ['charge', 'snipe', 'arcane', 'assassin', 'grapple', 'drone', 'pierce', 'breaker'],
   healer: ['heal', 'haste', 'regen', 'delay'],
   support: ['expose', 'rally', 'bind', 'slow', 'drone', 'buff', 'seal', 'interrupt', 'gauge', 'poison', 'supply'],
 };

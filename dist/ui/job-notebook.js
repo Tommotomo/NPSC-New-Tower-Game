@@ -10,7 +10,7 @@ import {combatSkillProfile} from '../game/expedition-combat.js';
 import {JOB_CATALOG} from '../game/job-catalog.js';
 import {effectiveStat} from '../game/stat-growth.js';
 import {playResource} from '../game/play-resources.js';
-import {HEALER_GUARD_ID,HEALER_GUARD_NAMES,TIER_LABEL,describeRoleSkill,fieldText,healerGuardSpec,roleHeading,roleSpec} from '../game/skill-roles.js';
+import {HEALER_GUARD_ID,HEALER_GUARD_NAMES,TIER_LABEL,describeRoleSkill,fieldText,flexAttackFor,healerGuardSpec,roleHeading,roleSpec} from '../game/skill-roles.js';
 import {jobStoryShelf, mentorSuggestedBranch} from '../game/job-quests.js';
 
 export const JOB_MILESTONES = [
@@ -55,8 +55,8 @@ function climberStats(state) {
 }
 
 // 기술 설명: 분류 · 계산식 · 효과 · 비용 · 현장. 서사 문장은 화면에 싣지 않는다.
-function skillSheetHTML(state, {spec, attack, mpCost, cooldown, field, manaSlots}) {
-  const d = describeRoleSkill(spec, {attack, stats: climberStats(state), maxHp: playResource(state, 'hp').maximum, mpCost, cooldown});
+function skillSheetHTML(state, {spec, attack, mpCost, cooldown, field, manaSlots, flexStat = false}) {
+  const d = describeRoleSkill(spec, {attack, stats: climberStats(state), maxHp: playResource(state, 'hp').maximum, mpCost, cooldown, flexStat});
   const row = (label, value, note = '') => value ? `<div><dt>${h(label)}</dt><dd>${h(value)}${note ? `<small>${h(note)}</small>` : ''}</dd></div>` : '';
   return `<dl class="skill-role-sheet">
     ${row('분류', d.heading + ' · ' + d.kind)}
@@ -67,16 +67,18 @@ function skillSheetHTML(state, {spec, attack, mpCost, cooldown, field, manaSlots
   </dl>`;
 }
 
-function catalogSkillSheet(state, jobId, skill, tier) {
+function catalogSkillSheet(state, jobId, skill, tier, branchId = null) {
   if (!skill?.combat) return '';
   const spec = roleSpec(skill.combat, tier);
-  return skillSheetHTML(state, {spec, attack: attackFor(catalogJobs.get(jobId)), field: fieldText(skill.effect, skill.power)});
+  const attack = attackFor(catalogJobs.get(jobId));
+  const flexStat = flexAttackFor(branchId, skill.id) === attack;
+  return skillSheetHTML(state, {spec, attack, flexStat, field: fieldText(skill.effect, skill.power)});
 }
 
 // 직업 선택지의 대표 기술. 기본 직업이면 기본직(1단계), 갈래면 전문직(2단계) 기준.
 function optionSkillSheet(state, option) {
   const isJob = Array.isArray(option.branches);
-  return catalogSkillSheet(state, isJob ? option.id : state.career.jobId, option.skill, isJob ? 1 : 2);
+  return catalogSkillSheet(state, isJob ? option.id : state.career.jobId, option.skill, isJob ? 1 : 2, isJob ? null : option.id);
 }
 
 function healerGuardCard(state, view) {
@@ -377,7 +379,9 @@ function skillList(state, view) {
       </summary>
       <div class="skill-drawer">
         ${skill.combat ? skillSheetHTML(state, {spec: roleSpec(skill.combat, skill.tier, {bonus: skill.mastered ? 0.2 * (view.stage === 7 ? 2 : 1) : 0}),
-          attack: attackFor(catalogJobs.get(state.career.jobId)), field: fieldText(skill.effect, skill.effectivePower),
+          attack: attackFor(catalogJobs.get(state.career.jobId)),
+          flexStat: flexAttackFor(state.career.branchId, skill.id) === attackFor(catalogJobs.get(state.career.jobId)),
+          field: fieldText(skill.effect, skill.effectivePower),
           ...(combat?.skillRoles ? {mpCost: combat.mpCost, cooldown: combat.cooldown, manaSlots:combat.manaSlots} : {})}) : `<p class="skill-desc">${h(skill.text)}</p>`}
         ${tactical?`<p>전투 준비 · ${h(combat.stat)}${combat.remaining?' · 남은 대기 '+h(combat.remaining)+'공방':''}</p>
         <button type="button" class="sb-job-button" data-act="combat-loadout" data-id="${h(skill.id)}" aria-pressed="${prepared}"${engaged||state.pendingReply||(!prepared&&combatLoadout(state).length>=3)?' disabled':''}>${prepared?'전투 준비에서 빼기':'전투 기술로 준비'}</button>`:''}

@@ -11,7 +11,8 @@ import {JOB_CATALOG} from '../dist/game/job-catalog.js';
 import {combatDamageProfile,combatSkillProfiles,validStagedCombat} from '../dist/game/expedition-combat.js';
 import {learnedCombatSkills,setCombatLoadout,usesSkillRoles} from '../dist/game/combat-rules.js';
 import {buildCombatRound,emptyRoundRecord} from '../dist/game/combat-round.js';
-import {HEALER_GUARD_ID,SKILL_ROLE_VERSION,describeRoleSkill,roleSpec} from '../dist/game/skill-roles.js';
+import {HEALER_GUARD_ID,SKILL_ROLE_VERSION,describeRoleSkill,dotAmount,roleSpec} from '../dist/game/skill-roles.js';
+import {statEffectRows} from '../dist/game/stat-effects.js';
 import {advanceJob} from '../dist/game/job-system.js';
 // 전직 시험 도우미(job-trials 또는 job-exam)가 있으면 시험 통과 상태를 채워 전직하고, 없으면 바로 전직한다.
 const examHelper=await import('./helpers/job-trials.mjs').catch(()=>null)??await import('./helpers/job-exam.mjs').catch(()=>null);
@@ -62,8 +63,18 @@ test('134개 기술 모두 탱커·딜러·힐러·보조 가운데 하나를 �
       assert.equal(roles.size,1,branch.id+' 갈래 안의 역할이 하나여야 한다');
     }
   }
-  assert.deepEqual(counts,{support:55,dealer:41,tank:17,healer:21});
+  assert.deepEqual(counts,{support:35,dealer:61,tank:17,healer:21});
   assert.equal(JOB_CATALOG.find(job=>job.id==='fighter').skill.combat.role,'dealer');
+  for (const [jobId,branchId,style] of [
+    ['fighter','grappler','grapple'],
+    ['mechanic','puppeteer','drone'],
+    ['mechanic','smith','pierce'],
+    ['scholar','spellbreaker','breaker'],
+    ['spiritualist','summoner','arcane'],
+  ]) {
+    const branch=JOB_CATALOG.find(job=>job.id===jobId).branches.find(row=>row.id===branchId);
+    assert.deepEqual(branch.skill.combat,{role:'dealer',style});
+  }
 });
 
 test('표의 계수: 딜러 B×1.6→2.8, 탱커 B×1.0→1.4, 보조 B×1.2→1.8, 힐러는 피해 없이 최대 HP 20→40%',()=>{
@@ -150,4 +161,83 @@ test('업데이트 전에 시작한 라운드 교전은 예전 계수로 끝까�
   assert.equal(old.skillRoles,undefined);
   assert.equal(old.effect,'focus');
   assert.ok(!combatSkillProfiles(state).some(row=>row.skillId===HEALER_GUARD_ID));
+});
+
+test('보조에서 승격된 딜러 5직업의 밸런싱 계수와 전투 효과가 정상 작동한다',()=>{
+  assert.deepEqual([1,2,3,4,5].map(t=>roleSpec({role:'dealer',style:'grapple'},t).mult),[1.5,1.75,2.0,2.25,2.5]);
+  assert.deepEqual([1,2,3,4,5].map(t=>roleSpec({role:'dealer',style:'drone'},t).mult),[1.3,1.5,1.7,1.9,2.1]);
+  assert.deepEqual([1,2,3,4,5].map(t=>roleSpec({role:'dealer',style:'pierce'},t).mult),[1.55,1.85,2.15,2.4,2.65]);
+  assert.deepEqual([1,2,3,4,5].map(t=>roleSpec({role:'dealer',style:'breaker'},t).mult),[1.55,1.85,2.15,2.4,2.65]);
+
+  // 1) 그래플러(제압): 딜러 피해 + 적 속박 1R(적 피해 −15%)
+  const grappler=climber(['fighter','grappler','grappler-50'],{allocation:{STR:25,VIT:10}});
+  const gSkill=skill(grappler,'grappler-50');
+  assert.equal(gSkill.role,'dealer');
+  assert.equal(gSkill.style,'grapple');
+  assert.equal(gSkill.baseDamage,Math.round(base(grappler,'melee').baseDamage*2.0*gSkill.affinity));
+  const gRound=buildCombatRound(grappler,{kind:'skill',profile:gSkill,base:gSkill.baseDamage,label:'제압'});
+  assert.ok(gRound.events.some(row=>row.kind==='gauge'&&row.reason==='상태 부여'));
+
+  // 2) 인형사(지속): 직격 B×1.7 + 태엽새 지속 피해 B×0.35 (3R)
+  const puppeteer=climber(['mechanic','puppeteer','puppeteer-50'],{allocation:{INT:25,WIS:10}});
+  const pSkill=skill(puppeteer,'puppeteer-50');
+  assert.equal(pSkill.role,'dealer');
+  assert.equal(pSkill.style,'drone');
+  assert.equal(pSkill.baseDamage,Math.round(base(puppeteer,'arcane').baseDamage*1.7*pSkill.affinity));
+  const pRound=buildCombatRound(puppeteer,{kind:'skill',profile:pSkill,base:pSkill.baseDamage,label:'태엽새'});
+  const expectedTick=dotAmount(base(puppeteer,'arcane').baseDamage,0.35);
+  assert.equal(pRound.record.statuses.enemy.drone.amount,expectedTick);
+  assert.ok(pRound.events.some(row=>row.kind==='tick'&&row.label==='태엽새 견제'&&row.damage===expectedTick));
+
+  // 3) 대장장이(파쇄): 방어 태세(guard) 경감 무시 (60F armor 패턴: attack, guard, heavy)
+  const smith=climber(['mechanic','smith','smith-50'],{floor:60,allocation:{INT:25,WIS:10}});
+  const sSkill=skill(smith,'smith-50');
+  assert.equal(sSkill.role,'dealer');
+  assert.equal(sSkill.style,'pierce');
+  assert.equal(sSkill.interrupts,true);
+  smith.tower.combatRules.encounters[60]={...emptyRoundRecord(smith),round:1,engaged:true,skillRoles:SKILL_ROLE_VERSION};
+  const sNormal=buildCombatRound(smith,{kind:'attack',profile:base(smith,'arcane'),base:base(smith,'arcane').playerDamage,label:'일반'});
+  const sPierce=buildCombatRound(smith,{kind:'skill',profile:sSkill,base:sSkill.baseDamage,label:'파쇄'});
+  assert.equal(sNormal.intent.kind,'guard');
+  assert.equal(sNormal.playerDamage,Math.max(1,Math.round(base(smith,'arcane').playerDamage*0.5)));
+  assert.equal(sPierce.playerDamage,sSkill.baseDamage);
+});
+
+test('소환사(LUK)와 스펠 브레이커(WIS)는 수련 주 능력치를 공격 주 스탯(×1.5)으로 보정한다',()=>{
+  // 소환사: DEX 10, LUK 40 -> B = 4 + 40×1.5 + 10÷3 = 67 (미보정이면 4 + 10×1.5 + 40÷3 = 32)
+  let summoner=climber(['spiritualist','summoner','summoner-50'],{floor:60,allocation:{LUK:30}});
+  const precision=base(summoner,'precision');
+  assert.equal(precision.rawBaseDamage,67);
+  assert.equal(precision.stat,'LUK');
+  const sumSkill=skill(summoner,'summoner-50');
+  assert.equal(sumSkill.role,'dealer');
+  assert.equal(sumSkill.style,'arcane');
+  assert.equal(sumSkill.stat,'LUK');
+  assert.equal(sumSkill.ignoresEnv,true);
+  assert.equal(sumSkill.baseDamage,Math.round(67*2.2*sumSkill.affinity));
+  const sumText=describeRoleSkill(roleSpec({role:'dealer',style:'arcane'},3),{attack:'precision',stats:{DEX:10,LUK:40},flexStat:true});
+  assert.equal(sumText.base,'B = 4 + max(DEX,LUK)×1.5 + min(DEX,LUK)÷3');
+  assert.equal(sumText.baseNow,67);
+  assert.ok(statEffectRows(summoner,'LUK').find(r=>r.key==='LUK').now.some(t=>/정밀 공격 주 능력치 \(소환사\)/.test(t)));
+  // 소환사 라운드 교환 저장·복원 검증
+  summoner=take(summoner,'combat-skill-summoner-50-standard');
+  assert.equal(summoner.log.findLast(row=>row.combatRound)?.combatRound.playerDamage,sumSkill.baseDamage);
+
+  // 스펠 브레이커: INT 10, WIS 40 -> B = 4 + 40×1.5 + 10÷3 = 67, 특수 행동 적에게 ×1.2
+  const breaker=climber(['scholar','spellbreaker','spellbreaker-50'],{floor:60,allocation:{WIS:30}});
+  const arcane=base(breaker,'arcane');
+  assert.equal(arcane.rawBaseDamage,67);
+  assert.equal(arcane.stat,'WIS');
+  const bSkill=skill(breaker,'spellbreaker-50');
+  assert.equal(bSkill.role,'dealer');
+  assert.equal(bSkill.style,'breaker');
+  assert.equal(bSkill.stat,'WIS');
+  assert.equal(bSkill.interrupts,true);
+  assert.equal(bSkill.baseDamage,Math.round(arcane.baseDamage*2.15*bSkill.affinity));
+  // 60F 3라운드(round:2 기록 뒤 다음=3)는 armor 패턴의 heavy(special:true)
+  breaker.tower.combatRules.encounters[60]={...emptyRoundRecord(breaker),round:2,engaged:true,skillRoles:SKILL_ROLE_VERSION};
+  const bRound=buildCombatRound(breaker,{kind:'skill',profile:bSkill,base:bSkill.baseDamage,label:'차단'});
+  assert.equal(bRound.intent.kind,'heavy');
+  assert.equal(bRound.playerDamage,Math.round(bSkill.baseDamage*1.2));
+  assert.ok(statEffectRows(breaker,'WIS').find(r=>r.key==='WIS').now.some(t=>/마력 공격 주 능력치 \(스펠 브레이커\)/.test(t)));
 });

@@ -498,9 +498,9 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   if (intent.preemptive && slowed && intent.kind!=='stunned') {events.push({stage:3,actor:'party',kind:'pushed',label:intent.label+'이(가) 아군 공격 뒤로 밀렸다'});gain(20,'선제 의도 지연');}
 
   const exposedNow=()=>active(statuses.enemy,'expose',round) || active(statuses.enemy,'fall',round);
-  const takenMult=()=>{
+  const takenMult=({pierce=false}={})=>{
     let m=1;
-    if (intent.defensive && (intent.steadfast || !exposedNow())) m*=0.5;
+    if (!pierce && intent.defensive && (intent.steadfast || !exposedNow())) m*=0.5;
     if (intent.vulnerable) m*=1.25;
     const marks=statuses.enemy.mark?.stacks || 0;
     return m*(1+0.05*marks);
@@ -520,7 +520,8 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     if (victory) return;
     if (tag==='stun' && active(statuses.enemy,'stunImmune',data.until)) return;
     const previous=statuses.enemy[tag];
-    statuses.enemy[tag]={...previous,...data,until:Math.max(previous?.until ?? 0,data.until)};
+    const pct=data.pct!==undefined && previous?.pct!==undefined ? Math.max(previous.pct,data.pct) : (data.pct ?? previous?.pct);
+    statuses.enemy[tag]={...previous,...data,...(pct!==undefined?{pct}:{}),until:Math.max(previous?.until ?? 0,data.until)};
     if (tag==='stun') statuses.enemy.stunImmune={until:data.until+2};
     statusesApplied.push(tag);
     if (actor!=='enemy') gain(15,'상태 부여');
@@ -612,6 +613,11 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       const me=memberOf(state.player.name);
       const heal=me?.alive ? changeHp(me,Math.round(dealt*(fx.pct||25)/100)) : 0;
       if (heal) events.push({stage:4,actor:state.player.name,kind:'heal',label:'호신 회복',target:me.name,heal});
+      return;
+    }
+    if (skill.role==='dealer') {
+      if (fx.type==='status') addStatus(fx.tag,{until:round+fx.turns-1,...(fx.pct?{pct:fx.pct}:{})},'player');
+      else if (fx.type==='dot') addStatus(fx.tag,{until:round+fx.turns-1,amount:fx.amount},'player');
       return;
     }
     if (skill.role!=='support') return;
@@ -737,9 +743,10 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
         }
         const exposedOrStunned=exposedNow() || active(statuses.enemy,'stun',round);
         const style=roleSkill?.style==='snipe' && exposedNow() ? 1.25 :
-          roleSkill?.style==='assassin' ? (exposedOrStunned ? 1.5 : 0.85) : 1;
+          roleSkill?.style==='assassin' ? (exposedOrStunned ? 1.5 : 0.85) :
+          roleSkill?.style==='breaker' && intent.special ? 1.2 : 1;
         const exposure=exposedNow() && affinity<1.25 ? 1.25/affinity : 1;
-        const amount=Math.max(1,Math.round(player.base*exposure*style*(1+playerBuff/100)*takenMult()));
+        const amount=Math.max(1,Math.round(player.base*exposure*style*(1+playerBuff/100)*takenMult({pierce:roleSkill?.style==='pierce'})));
         const dealt=dealDamage(amount);
         events.push({stage:entry.stage,actor:entry.actor,kind:entry.slot,label:player.label,damage:dealt});
         player.acted=true;

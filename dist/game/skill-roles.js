@@ -8,16 +8,32 @@ export const HEALER_GUARD_ID='healer-guard';
 export const ROLE_LABEL=Object.freeze({tank:'탱커',dealer:'딜러',healer:'힐러',support:'보조'});
 export const STYLE_LABEL=Object.freeze({
   charge:'돌격',snipe:'저격',arcane:'술법',assassin:'암살',
+  grapple:'제압',drone:'지속',pierce:'파쇄',breaker:'차단',
   protect:'대신 맞기',shield:'보호막',taunt:'도발',evade:'회피',
   heal:'회복',haste:'시간 회복',regen:'재생',delay:'지연 회복',
-  expose:'약화',rally:'강화',bind:'약화',slow:'약화',drone:'약화',buff:'강화',seal:'약화',interrupt:'약화',gauge:'강화',poison:'약화',supply:'강화',
+  expose:'약화',rally:'강화',bind:'약화',slow:'약화',buff:'강화',seal:'약화',interrupt:'약화',gauge:'강화',poison:'약화',supply:'강화',
 });
 export const ATTACK_KIND=Object.freeze({melee:'근접',precision:'정밀',arcane:'마력'});
 export const ATTACK_STATS=Object.freeze({melee:['STR','VIT'],precision:['DEX','LUK'],arcane:['INT','WIS']});
+// 수련 주 능력치가 공격 보조 스탯인 딜러 갈래(스펠 브레이커=WIS, 소환사=LUK)는
+// 해당 공격 계통의 두 능력치 중 높은 값을 주(×1.5), 낮은 값을 보조(÷3)로 계산한다.
+export const FLEX_STAT_BRANCHES=Object.freeze({spellbreaker:'arcane',summoner:'precision'});
 export const TIER_LABEL=Object.freeze({1:'기본직',2:'전문직',3:'각성 1차',4:'각성 2차',5:'각성 3차'});
+
+export function flexAttackFor(branchId,skillId=null) {
+  if (branchId && Object.hasOwn(FLEX_STAT_BRANCHES,branchId)) return FLEX_STAT_BRANCHES[branchId];
+  if (typeof skillId==='string') {
+    const prefix=skillId.split('-')[0];
+    if (Object.hasOwn(FLEX_STAT_BRANCHES,prefix)) return FLEX_STAT_BRANCHES[prefix];
+  }
+  return null;
+}
 
 // 단계(1 기본직 · 2 전문직 · 3~5 각성 1~3차)마다의 값
 const DEALER=[1.6,1.9,2.2,2.5,2.8];
+const DEALER_HYBRID=[1.5,1.75,2.0,2.25,2.5];    // 제압(그래플러): 1R 속박(적 피해 −15%)
+const DEALER_DOT=[1.3,1.5,1.7,1.9,2.1];         // 지속(인형사): 직격 + 태엽새 지속 피해
+const DEALER_TACTICAL=[1.55,1.85,2.15,2.4,2.65]; // 파쇄(대장장이)·차단(스펠 브레이커)
 const LOW=[1.0,1.1,1.2,1.3,1.4];          // 탱커의 피해 (직접 공격 B×1.0보다 낮지 않게)
 const SUPPORT=[1.2,1.35,1.5,1.65,1.8];   // 보조의 피해 (혼자서도 싸울 수 있게, 딜러보다는 낮게)
 const HEAL=[20,25,30,35,40];               // 힐러 회복률(최대 HP %)
@@ -28,6 +44,7 @@ const TURNS=[1,1,2,2,2];
 export const PARTY_HEAL_SCALE=0.6;
 export const HEALER_GUARD_DRAIN=0.25;
 export const DOT_SCALE=0.4;
+export const DEALER_DOT_SCALE=0.35;
 
 const idx=tier=>Math.min(5,Math.max(1,Number(tier)||1))-1;
 const fmt=x=>{const t=x.toFixed(2).replace(/0+$/,'');return t.endsWith('.')?t+'0':t;};
@@ -39,12 +56,17 @@ export function roleSpec(combat,tier,{bonus=0}={}) {
   const spec={role,style,tier:i+1,mult:0,healPct:0,party:false,mpCost:3,cooldown:1,turns,
     staggers:role!=='tank',staggerCut:style==='charge'?0.5:0.25,interrupts:false,ignoresEnv:false,guard:false,effect:null};
   if (role==='dealer') {
-    spec.mult=DEALER[i]+bonus;
+    const table=style==='grapple'?DEALER_HYBRID:style==='drone'?DEALER_DOT:(style==='pierce'||style==='breaker')?DEALER_TACTICAL:DEALER;
+    spec.mult=table[i]+bonus;
     spec.cooldown=i===4?2:1;
     if (style==='charge') spec.interrupts=true;
     if (style==='arcane') spec.ignoresEnv=true;
     if (style==='snipe') spec.effect={type:'exposed',mult:1.25};
     if (style==='assassin') spec.effect={type:'execute',mult:1.5,otherwise:0.85};
+    if (style==='grapple') spec.effect={type:'status',tag:'bind',pct:15,turns:1};
+    if (style==='drone') spec.effect={type:'dot',tag:'drone',turns:turns+1,scale:DEALER_DOT_SCALE};
+    if (style==='pierce') {spec.interrupts=true;spec.effect={type:'pierce'};}
+    if (style==='breaker') {spec.interrupts=true;spec.effect={type:'special',mult:1.2};}
   } else if (role==='tank') {
     spec.mult=LOW[i]+bonus;spec.mpCost=2;spec.guard=true;
     spec.effect={type:style==='shield'?'shield':style,pct:style==='shield'?15:undefined,turns:1};
@@ -82,14 +104,17 @@ export function healerGuardSpec(tier,{bonus=0}={}) {
 
 export const HEALER_GUARD_NAMES=Object.freeze({priest:'정화의 일격',alchemist:'쓴 약병 던지기',merchant:'프라이팬 후려치기'});
 
-export function baseFormula(attack) {
+export function baseFormula(attack,{flexStat=false}={}) {
   const [main,sub]=ATTACK_STATS[attack]||ATTACK_STATS.melee;
+  if (flexStat) return 'B = 4 + max('+main+','+sub+')×1.5 + min('+main+','+sub+')÷3';
   return 'B = 4 + '+main+'×1.5 + '+sub+'÷3';
 }
 
-export function baseValue(attack,stats) {
+export function baseValue(attack,stats,{flexStat=false}={}) {
   const [main,sub]=ATTACK_STATS[attack]||ATTACK_STATS.melee;
-  return 4+Math.floor((stats?.[main]??0)*1.5)+Math.floor((stats?.[sub]??0)/3);
+  const a=stats?.[main]??0,b=stats?.[sub]??0;
+  const hi=flexStat?Math.max(a,b):a,lo=flexStat?Math.min(a,b):b;
+  return 4+Math.floor(hi*1.5)+Math.floor(lo/3);
 }
 
 export function roleHeading(spec) {
@@ -108,8 +133,17 @@ export function effectText(spec,B=null) {
 
 function effectMain(spec,B) {
   const e=spec.effect,t=spec.turns;
-  if (spec.role==='dealer') return ({charge:'강공 차단',snipe:'노출된 적에게 ×1.25',arcane:'환경 보정 무시',
-    assassin:'노출·기절한 적에게 ×1.5, 아니면 ×0.85'})[spec.style]||'';
+  if (spec.role==='dealer') {
+    if (spec.style==='drone' && e?.type==='dot') {
+      const scale=e.scale ?? DEALER_DOT_SCALE;
+      return '태엽새 '+e.turns+'라운드 (라운드마다 B × '+scale+(B!=null?' = '+dotAmount(B,scale):'')+' 지속 피해)';
+    }
+    return ({charge:'강공 차단',snipe:'노출된 적에게 ×1.25',arcane:'환경 보정 무시',
+      assassin:'노출·기절한 적에게 ×1.5, 아니면 ×0.85',
+      grapple:'적 속박 1라운드 (적 피해 −15%)',
+      pierce:'강공 차단 · 적 방어 태세 경감 무시',
+      breaker:'강공 차단 · 특수 행동 중인 적에게 ×1.2'})[spec.style]||'';
+  }
   if (spec.role==='healer-guard') return '준 피해의 25% 자기 HP 회복';
   if (spec.role==='tank') {
     const own='자신 받는 피해 −50%';
@@ -122,14 +156,17 @@ function effectMain(spec,B) {
   if (!e) return '';
   if (e.type==='status') return ({expose:'적 노출 '+t+'라운드 (받는 피해 ×1.25)',bind:'적 속박 '+t+'라운드 (적 피해 −25%)',
     slow:'적 둔화 '+t+'라운드 (선제 행동을 아군 뒤로)',seal:e.interrupt?'적 강공 차단 · 봉인 '+t+'라운드':'적 봉인 '+t+'라운드 (특수 행동 → 일반 공격)'})[e.tag];
-  if (e.type==='dot') return (e.tag==='poison'?'독 ':'태엽새 ')+e.turns+'라운드 (라운드마다 B × '+DOT_SCALE+(B!=null?' = '+dotAmount(B):'')+' 지속 피해)';
+  if (e.type==='dot') {
+    const scale=e.scale ?? DOT_SCALE;
+    return (e.tag==='poison'?'독 ':'태엽새 ')+e.turns+'라운드 (라운드마다 B × '+scale+(B!=null?' = '+dotAmount(B,scale):'')+' 지속 피해)';
+  }
   if (e.type==='rally') return spec.style==='buff' ? '이번 라운드 동료 공격 +'+Math.round((e.mult-1)*100)+'%' : '이번 라운드 동료 피해 ×'+fmt(e.mult);
   if (e.type==='gauge') return '연계 게이지 +'+e.amount;
   if (e.type==='supply') return '연계 게이지 +'+e.amount+' · 이번 라운드 동료 피해 ×'+fmt(e.mult);
   return '';
 }
 
-export function dotAmount(B) {return Math.max(1,Math.floor(B*DOT_SCALE));}
+export function dotAmount(B,scale=DOT_SCALE) {return Math.max(1,Math.floor(B*scale));}
 
 export function formulaText(spec) {
   if (spec.role==='healer') return '회복 = '+(spec.party?'파티 전원':'대상')+' 최대 HP × ('+spec.healPct+'% + WIS÷5 %p)'+(spec.party?' × '+PARTY_HEAL_SCALE:'');
@@ -147,15 +184,15 @@ export function costText(spec,{mpCost=spec.mpCost,cooldown=spec.cooldown}={}) {
 }
 
 // 화면 설명. attack: melee·precision·arcane · stats/maxHp가 있으면 「지금」 값을 붙인다.
-export function describeRoleSkill(spec,{attack='melee',stats=null,maxHp=null,mpCost,cooldown}={}) {
-  const B=stats?baseValue(attack,stats):null;
+export function describeRoleSkill(spec,{attack='melee',stats=null,maxHp=null,mpCost,cooldown,flexStat=false}={}) {
+  const B=stats?baseValue(attack,stats,{flexStat}):null;
   const heal=spec.role==='healer';
   const now=heal ? (maxHp>0?healAmountFor(spec,maxHp,stats?.WIS):null) : (B!=null?Math.max(1,Math.round(B*spec.mult)):null);
   return {
     heading:roleHeading(spec),
     kind:heal?'회복':ATTACK_KIND[attack]+' 공격',
     formula:formulaText(spec),
-    base:heal?null:baseFormula(attack),
+    base:heal?null:baseFormula(attack,{flexStat}),
     baseNow:B,
     now,
     effect:effectText(spec,B),
