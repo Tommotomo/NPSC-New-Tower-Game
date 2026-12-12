@@ -172,7 +172,6 @@ export function isEditableLogEntry(entry) {
 
 export function isDeletableLogEntry(entry, state = null) {
   if (!isEditableLogEntry(entry) || entry.role !== 'companion') return false;
-  if (entry.bondId) return false;
   if (!state || !Array.isArray(state.log)) return true;
   if (entry.turn === 0) {
     return state.log.some(line => line.id !== entry.id && line.turn === 0 && (line.role === 'gm' || line.role === 'companion'));
@@ -237,6 +236,23 @@ export function deleteLogEntry(state, id) {
     if (dialogueAffinity) {
       log[actionIndex] = { ...action, dialogueAffinity };
       changedLogIndex = Math.min(changedLogIndex, actionIndex);
+    }
+    // If deleting the last surviving companion line of a bond exchange, record it as dismissed so it won't re-trigger immediately.
+    if (entry.bondId && ['dialogue', 'ascent', 'trust', 'epilogue'].includes(entry.bondEvent)) {
+      const hasSiblingBond = log.some((line, i) =>
+        i !== index && line.role === 'companion' && line.bondId === entry.bondId && line.bondEvent === entry.bondEvent);
+      if (!hasSiblingBond) {
+        const currentAction = log[actionIndex];
+        const prev = Array.isArray(currentAction.dismissedBonds) ? currentAction.dismissedBonds : [];
+        const already = prev.some(item => item?.bondId === entry.bondId && item?.bondEvent === entry.bondEvent);
+        if (!already) {
+          log[actionIndex] = {
+            ...currentAction,
+            dismissedBonds: [...prev, {bondId: entry.bondId, bondEvent: entry.bondEvent}],
+          };
+          changedLogIndex = Math.min(changedLogIndex, actionIndex);
+        }
+      }
     }
   }
   // If this dialogue line carried the turn's suggested choices or local offer, move them to a surviving scene line.

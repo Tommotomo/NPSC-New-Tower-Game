@@ -286,7 +286,7 @@ test('deleteLogEntry removes companion dialogue immutably, preserves choices/rec
   };
   const bondLine = {
     id: crypto.randomUUID(), role: 'companion', turn: 1, place: state.place, speaker: '남라온',
-    bondId: 'pair-test', bondEvent: 'dialogue', text: '인연 사건 대사는 보호돼야 해.',
+    bondId: 'clockwork-pin', bondEvent: 'dialogue', text: '인연 사건 대사도 필요하면 삭제할 수 있어야 해.',
   };
   const testimonyLine = {
     id: crypto.randomUUID(), role: 'companion', turn: 1, place: state.place, speaker: '남라온',
@@ -294,15 +294,24 @@ test('deleteLogEntry removes companion dialogue immutably, preserves choices/rec
   };
   state.log.push(meetReceipt, bondLine, testimonyLine);
 
-  // Guard checks: only normal editable companion entries can be deleted
+  // Guard checks: editable companion entries (including bond dialogue) can be deleted; gm/player/system/testimony cannot
   assert.equal(isDeletableLogEntry(unwantedCompanion, state), true);
   assert.equal(isDeletableLogEntry(firstCompanion, state), true);
-  for (const blocked of [gmLine, playerLine, meetReceipt, bondLine, testimonyLine]) {
+  assert.equal(isDeletableLogEntry(bondLine, state), true);
+  for (const blocked of [gmLine, playerLine, meetReceipt, testimonyLine]) {
     assert.equal(isDeletableLogEntry(blocked, state), false);
     assert.throws(() => deleteLogEntry(state, blocked.id), /다른 캐릭터의 대사 기록만 삭제/);
   }
   assert.throws(() => deleteLogEntry(state, crypto.randomUUID()), /찾을 수 없어/);
   assert.throws(() => deleteLogEntry(state, 'bad id!'), /찾을 수 없어/);
+
+  // Deleting a bond companion line removes it and marks dismissedBonds on the turn's player action
+  const removedBond = deleteLogEntry(state, bondLine.id);
+  assert.equal(removedBond.deleted, true);
+  assert.equal(removedBond.answerDeleted, false);
+  assert.equal(state.log.some(l => l.id === bondLine.id), false);
+  assert.deepEqual(state.log.find(l => l.id === playerLine.id).dismissedBonds, [{bondId: 'clockwork-pin', bondEvent: 'dialogue'}]);
+  validateRecord(state);
 
   // Delete unwanted extra speaker: immutable log array, strips relatedEvidence, keeps GM & 남라온
   const prevLogRef = state.log;
@@ -446,21 +455,23 @@ test('sceneView, journalView, and logEditForm show delete button only for deleta
   const companionEntry = state.log.findLast(l => l.role === 'companion');
   const bondEntry = {
     id: crypto.randomUUID(), role: 'companion', turn: state.turn, place: state.place, speaker: '남라온',
-    bondId: 'bond-guard', bondEvent: 'dialogue', text: '보호되는 인연 대사',
+    bondId: 'clockwork-pin', bondEvent: 'dialogue', text: '인연 대사',
   };
   state.log.push(bondEntry);
 
-  // Companion edit form in sceneView and journalView shows delete button and omits `required`
-  const sceneEditingCompanion = sceneView({state, companion: '남라온', editingLogId: companionEntry.id});
-  assert.match(sceneEditingCompanion, new RegExp(`data-act="delete-log"[^>]*data-id="${companionEntry.id}"[^>]*data-surface="scene"`));
-  assert.match(sceneEditingCompanion, /이 대사 삭제/);
-  assert.doesNotMatch(sceneEditingCompanion, /<textarea class="log-edit-input"[^>]*\brequired\b/);
+  // Companion edit forms (including bond companion lines) in sceneView and journalView show delete button and omit `required`
+  for (const target of [companionEntry, bondEntry]) {
+    const sceneEditingCompanion = sceneView({state, companion: '남라온', editingLogId: target.id});
+    assert.match(sceneEditingCompanion, new RegExp(`data-act="delete-log"[^>]*data-id="${target.id}"[^>]*data-surface="scene"`));
+    assert.match(sceneEditingCompanion, /이 대사 삭제/);
+    assert.doesNotMatch(sceneEditingCompanion, /<textarea class="log-edit-input"[^>]*\brequired\b/);
+  }
 
   const journalEditingCompanion = journalView({state, places: PLACES, search: {editingLogId: companionEntry.id}});
   assert.match(journalEditingCompanion, new RegExp(`data-act="delete-log"[^>]*data-id="${companionEntry.id}"[^>]*data-surface="journal"`));
 
-  // GM, player, and bond companion edit forms never render delete button and keep `required`
-  for (const target of [gmEntry, playerEntry, bondEntry]) {
+  // GM and player edit forms never render delete button and keep `required`
+  for (const target of [gmEntry, playerEntry]) {
     const html = sceneView({state, companion: '남라온', editingLogId: target.id});
     assert.doesNotMatch(html, /data-act="delete-log"/);
     assert.match(html, /<textarea class="log-edit-input"[^>]*\brequired\b/);

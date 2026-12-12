@@ -28,7 +28,7 @@ export function ascentTravellers(line, travellers) {
 
 export function bondProgress(state) {
   const progress = new Map(BOND_STORIES.map(story => [story.id, {
-    floors:new Set(), heard:new Set(), offers:new Set(), completedQuests:new Set(), lastTurn:-1, firstQuestDone:false,
+    floors:new Set(), heard:new Set(), dismissed:new Set(), offers:new Set(), completedQuests:new Set(), lastTurn:-1, firstQuestDone:false,
   }]));
   const travellers = new Set(), worked = new Set();
   for (const line of state.log) {
@@ -43,6 +43,14 @@ export function bondProgress(state) {
         for (const story of BOND_STORIES) {
           if (story.people.every(name => party.has(name))) progress.get(story.id).floors.add(floor);
         }
+      }
+    }
+    if (Array.isArray(line.dismissedBonds)) {
+      for (const item of line.dismissedBonds) {
+        const dismissedPair = progress.get(item?.bondId);
+        if (!dismissedPair) continue;
+        dismissedPair.lastTurn = Math.max(dismissedPair.lastTurn, line.turn);
+        if (['dialogue','ascent','trust','epilogue'].includes(item.bondEvent)) dismissedPair.dismissed.add(item.bondEvent);
       }
     }
     const pair = progress.get(line.bondId);
