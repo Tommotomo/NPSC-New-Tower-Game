@@ -439,7 +439,7 @@ export function labBlock(state) {
   return yardBlock(state);
 }
 
-// 연구대 위 과제. 시간이 다 되면 done으로 옮긴다.
+// 연구대 위 과제. 시간이 다 되면 done으로 옮기고 작업대 슬롯을 비운다.
 function ensureLabTasks(state) {
   const l=lab(state);
   if (!l.tasks) {
@@ -449,22 +449,33 @@ function ensureLabTasks(state) {
   return l;
 }
 
-function settle(state) {
-  const l=ensureLabTasks(state);
-  for (const {bench,task} of labTasks(state)) {
-    if (!task || nowMinutes(state)<task.ready) continue;
+export function settleLabResearch(state) {
+  const l=lab(state);
+  if (!l) return false;
+  const now=nowMinutes(state);
+  const ready=labTasks(state).filter(({task})=>task && now>=task.ready);
+  if (!ready.length) return false;
+  ensureLabTasks(state);
+  for (const {bench,task} of ready) {
     if (!l.done.includes(task.id)) {
       note(state,'연구 완료 · '+labProjectById.get(task.id).result.name);
       l.done.push(task.id);
     }
     l.tasks[bench]=null;
   }
+  return true;
 }
 
+function settle(state) {
+  ensureLabTasks(state);
+  settleLabResearch(state);
+}
+
+// 연구가 완료되면 제작법이 즉시 열리고 작업대 슬롯에서 자동으로 빠진다(진행 중인 과제만 슬롯에 표시).
 export function labBenches(state) {
   const now=nowMinutes(state);
-  return labTasks(state).map(({bench,task:t})=>({bench,...(t ? {
-    project:labProjectById.get(t.id),done:now>=t.ready,left:Math.max(0,t.ready-now),
+  return labTasks(state).map(({bench,task:t})=>({bench,...(t && now<t.ready ? {
+    project:labProjectById.get(t.id),done:false,left:Math.max(0,t.ready-now),
     progress:Math.max(0,Math.min(1,(now-t.at)/(t.ready-t.at))),
   } : {project:null,done:false,left:0,progress:0})}));
 }
@@ -478,7 +489,7 @@ export function labProjects(state) {
   const top=state.tower?.highestFloor ?? 0, coins=state.field?.coins ?? 0;
   const activeTasks=labTasks(state);
   // 음식은 주방에서 만든다. 이미 진행 중인 연구의 시간·취소·완료 기록만 그대로 유지한다.
-  return LAB_PROJECTS.filter(project=>project.startFloor<=Math.max(1,top) && (!kitchenDishByItem.has(project.result.id) || activeTasks.some(({task})=>task?.id===project.id))).map(project=>{
+  return LAB_PROJECTS.filter(project=>(project.startFloor<=Math.max(1,top) && !kitchenDishByItem.has(project.result.id)) || activeTasks.some(({task})=>task?.id===project.id)).map(project=>{
     const needs=project.needs.map(need=>({name:need.name,ok:owned(state,need.ids)}));
     const done=labResearched(state,project.id);
     const bench=labWorkbenchForProject(project);

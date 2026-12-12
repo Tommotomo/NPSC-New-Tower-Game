@@ -61,7 +61,8 @@ const shortLine=text=>{
 export function laboratorySelection(ui={}) {
   const bench=LAB_WORKBENCHES.some(b=>b.id===ui.bench) ? ui.bench : 'medicine';
   const mode=Object.hasOwn(modes,ui.mode) && (ui.mode!=='enhance' || bench==='equipment') ? ui.mode : 'craft';
-  return {bench,mode,search:'',kind:'all',filter:'all',zone:'all',pick:null,qty:1,tier:null,page:0,...ui.views?.[bench+':'+mode]};
+  const direct=Object.fromEntries(['search','kind','filter','zone','pick','qty','tier','page'].filter(k=>ui[k]!==undefined).map(k=>[k,ui[k]]));
+  return {bench,mode,search:'',kind:'all',filter:'all',zone:'all',pick:null,qty:1,tier:null,page:0,...direct,...ui.views?.[bench+':'+mode]};
 }
 export function changeLaboratorySelection(ui,patch) {
   const current=laboratorySelection(ui);
@@ -396,7 +397,7 @@ export function laboratoryView(state,ui={},scene='') {
   const pages=Math.max(1,Math.ceil(entries.length/20));
   const page=Math.max(0,Math.min(pages-1,Number(sel.page) || 0));
   const visible=entries.slice(page*20,page*20+20);
-  const selected=visible.find(row=>row.id===sel.pick) || visible[0] || null;
+  const selected=(sel.pick && entries.find(row=>row.id===sel.pick)) || visible[0] || null;
 
   const hero=!selected ? emptyHero(bench,sel.mode)
     : sel.mode==='craft' ? craftHero(state,model,selected,sel,block)

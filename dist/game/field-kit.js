@@ -88,6 +88,7 @@ import {
   visibleBoardQuests,
 } from './board-quests.js';
 import {advanceWorldClock,adventureDay,worldTime} from './world-clock.js';
+import {settleLabResearch} from './yard.js';
 import {hasBorrowedBottle,performStrollAction} from './city-exploration.js';
 import {STROLL_ACTIONS,validStroll} from './stroll.js';
 import {expeditionItems,isReservedExpeditionReward} from './expedition.js';
@@ -1390,6 +1391,7 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
   } else if (type === 'rain-zone') {
     message = chooseFirstRain(s,id);
   } else if (type === 'craft') {
+    settleLabResearch(s);
     const {text, ...details} = performCraft(s, id, requestedQty);
     message = text;
     extra = details;

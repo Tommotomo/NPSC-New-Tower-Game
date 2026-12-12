@@ -64,8 +64,9 @@ test('ongoing food research keeps its timer and directs completed recipes to the
     backyardWindowView(restored,{tab:'lab',laboratory:{bench,mode:'research'}});
     assert.deepEqual(restored.tower.yard.lab,{task,done:[]});
     tick(restored,60);
-    const view=backyardWindowView(restored,{tab:'lab',laboratory:{bench,mode:'research'}});
+    const view=backyardWindowView(restored,{tab:'lab',laboratory:{bench,mode:'research',pick:project.id}});
     assert.ok(view.includes('data-act="lab-kitchen" data-id="'+kitchenDishByItem.get(project.result.id).id+'"'));
+    assert.equal(labBenches(restored).find(row=>row.bench===bench).project,null);
     assert.deepEqual(restored.tower.yard.lab,{task,done:[]});
     assert.equal(craftRecipesView(restored).some(row=>row.result.id===project.result.id),false);
   }
@@ -117,17 +118,26 @@ test('starting another workbench lazily migrates legacy research without restart
   validateRecord(s);
 });
 
-test('independent completion unlocks each recipe immediately and settling records each completion once',()=>{
+test('independent completion vacates workbench slots immediately, unlocks each recipe, and settles each completion once',()=>{
   const s=prepared();for(const id of ids)startResearch(s,id);
   const now=backyardMinutes(s.clock);
   s.tower.yard.lab.tasks.medicine.ready=now+10;
   s.tower.yard.lab.tasks.equipment.ready=now+30;
   s.tower.yard.lab.tasks.other.ready=now+20;
   tick(s,10);
-  assert.equal(labReadyCount(s),1);assert.ok(labResearched(s,ids[0]));assert.ok(!labResearched(s,ids[1]));
+  assert.equal(labReadyCount(s),0);
+  assert.equal(labBenches(s).filter(row=>row.project).length,2,'completed medicine bench immediately clears');
+  assert.equal(labBenches(s).find(row=>row.bench==='medicine').project,null);
+  assert.ok(labResearched(s,ids[0]));assert.ok(!labResearched(s,ids[1]));
   assert.ok(craftRecipesView(s).some(row=>row.id==='craft.'+ids[0]));
-  tick(s,20);assert.equal(labReadyCount(s),3);
+  tick(s,20);
+  assert.equal(labReadyCount(s),0);
+  assert.equal(labBenches(s).filter(row=>row.project).length,0,'all completed benches clear without crafting');
   for(const id of ids)assert.ok(labResearched(s,id));
+  const emptyView=backyardWindowView(s,{tab:'lab',laboratory:{bench:'medicine',mode:'craft'}});
+  assert.match(emptyView,/작업대 현황 <span class="yard-chip">0 \/ 3칸<\/span>/);
+  assert.doesNotMatch(emptyView,/연구 완료!/);
+  assert.equal((emptyView.match(/class="kx-stove-card lab-bench-card is-empty/gu) || []).length,3);
   startResearch(s,'lab.orban-spear');
   assert.deepEqual(s.tower.yard.lab.done,ids);
   assert.equal(s.tower.yard.lab.log,undefined);

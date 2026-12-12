@@ -114,7 +114,7 @@ test('forward settings changes finish research, production, incubation, dispatch
   state=reload(state);
   assert.equal(state.clock.elapsedMinutes,elapsed);
   assert.equal(gardenPlots(state)[0].ready,true);
-  assert.equal(labBench(state).done,true);
+  assert.equal(labBench(state),null,'completed research clears the workbench slot automatically');
   assert.equal(labResearched(state,'lab.horn-bell'),true,'completed research unlocks its craft recipe');
   const chicken=state.tower.yard.ranch.animals[0];
   assert.equal(animalStatus(state,chicken).isBaby,false);

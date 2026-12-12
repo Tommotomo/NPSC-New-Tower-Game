@@ -425,7 +425,7 @@ test('the lab researches tower loot into tools, armour and artifacts, then craft
   assert.equal(labBench(state).done,false);
   assert.ok(!craftRecipesView(state).some(recipe=>recipe.id==='craft.lab.horn-bell'));
   later(state,60);
-  assert.equal(labBench(state).done,true);
+  assert.equal(labBench(state),null,'completed research vacates the bench slot');
   const recipe=craftRecipesView(state).find(recipe=>recipe.id==='craft.lab.horn-bell');
   assert.ok(recipe,'the recipe opens once the research is done');
   assert.match(recipe.blocked,/종열매 껍질/u);
