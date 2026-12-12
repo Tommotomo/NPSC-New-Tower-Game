@@ -373,12 +373,15 @@ function computeCharacterAffinities(state) {
             }
           }
         }
-        // 별채 일상 호감 영수증: 하루 1회 +2, 기존 하루 한도 안.
+        // 안채 방 일상 · 기념일 · 만찬 호감 영수증: 일상 하루 1회, 기념일 구간별 1회, 만찬 하루 1회.
         if (line.annexAction?.person && Number.isInteger(line.annexAction.points) && line.annexAction.points > 0) {
           const ax = line.annexAction;
           const record = person(ax.person);
           if (record) {
-            const key = 'annex:' + ax.person + ':' + (ax.day ?? day);
+            const bucket = ax.kind === 'anniv' ? ('anniv:' + (ax.mark ?? line.id))
+              : ax.kind === 'feast' ? ('feast:' + (ax.day ?? day))
+              : ('routine:' + (ax.day ?? day));
+            const key = 'annex:' + ax.person + ':' + bucket;
             if (!record.seen.has(key)) {
               record.seen.add(key);
               awardGain(record, ax.points, day, true);

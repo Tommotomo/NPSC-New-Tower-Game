@@ -1,16 +1,15 @@
-// 안채 「별채」 화면 (확정 B안 시안 구현).
-// 상단 상태 띠(로즈 관계 배지 · 상대 전환 · 아침/노을/밤·비 · 꾸미기 모드)
-// + 상단 2열(좌: 552×336 라이브 룸 | 우: 양피지 집중 카드 · 한마디 대사 · 오늘의 둘만의 시간 3택 · 로즈 RP 버튼)
-// + 하단 2열(좌: 우리의 연대기 & 공간 진화 · 기념일/서약 준비 · 기억 한 줄 | 우: 별채 꾸미기 서랍 5슬롯).
+// 안채 「내 방 / 우리 방(별채)」 화면 (Phase 1 리뉴얼 · 고양이 방 A안 통일 2열 구조 · 테마컬러 기준).
+// 좌측: 552×336 인터랙티브 라이브 룸 + 장식형 D-Day 타임라인 & 기념 인장 플레이트
+// 우측: 양피지 집중 카드(동적 대사 · 오늘의 식탁/출발 준비 · 장면 RP CTA) + 3 서브 탭(함께하는 일상 · 추억 앨범 · 방 꾸미기)
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {catSprite} from './cats.js';
 import {catRoster} from '../game/cats.js';
 import {kitchenIconPath} from '../game/kitchen-data.js';
-import {ANNEX_MEMO_MAX_LEN,ANNEX_ROUTINES,annexViewData} from '../game/annex.js';
+import {ANNEX_MEMO_MAX_LEN,annexViewData} from '../game/annex.js';
 
 const ART = './assets/yard/';
 
-// 별채를 열 때마다 보유 고양이(없으면 강아지) 중 한 마리를 무작위로 골라 방석에 눕힌다.
+// 방을 열 때마다 보유 고양이(없으면 강아지) 중 한 마리를 무작위로 골라 방석에 눕힌다.
 let annexPetPick = {slot:null, id:null, lastId:null};
 export function resetAnnexPetPreview() {
   annexPetPick = {slot:null, id:null, lastId:annexPetPick.id || annexPetPick.lastId};
@@ -33,8 +32,21 @@ function pickAnnexPet(state, fallbackPet) {
   return picked;
 }
 
-function annexStage(state, view, {decorMode, activeSlot}) {
-  // 배치된 1×(24×24px) 픽셀 소품 또는 탁자 위 주방 요리 아이콘
+// 기념일 당일 / 수령 가능 시 방 상단에 드리우는 장식 가랜드 SVG
+function anniversaryGarlandSvg() {
+  const flags=Array.from({length:15},(_,i)=>{
+    const x=26+i*35, y=10+Math.round(Math.sin(i*0.65)*4);
+    const tone=i%3===0 ? 'var(--pet-em)' : i%3===1 ? 'var(--pet-sub)' : 'var(--pet-t1)';
+    return `<polygon points="${x},${y} ${x+18},${y} ${x+9},${y+13}" fill="${tone}" opacity="0.88"/>`;
+  }).join('');
+  return `<svg class="annex-garland" viewBox="0 0 552 30" aria-hidden="true">
+    <path d="M12 10 Q140 20 276 12 Q412 20 540 10" fill="none" stroke="rgba(233,185,138,.65)" stroke-width="1.2"/>
+    ${flags}
+  </svg>`;
+}
+
+function annexStage(state, view, {decorMode, activeSlot, talkBubble}) {
+  // 배경 1×(24×24px) 픽셀 소품 또는 탁자 위 주방 요리 아이콘
   const propsHtml=view.slots.map(slot=>{
     if (slot.locked || !slot.itemId) return '';
     if (slot.prop) {
@@ -46,147 +58,352 @@ function annexStage(state, view, {decorMode, activeSlot}) {
     return '';
   }).join('');
 
-  // 꾸미기 모드 ON일 때만 방 위에 5개 슬롯 핀을 띄운다 (평소 감상 모드는 방 그대로 깔끔하게).
+  // 감상 모드(꾸미기 OFF)에서는 방 안 오브젝트를 직접 눌러 상호작용할 수 있다.
+  const hotspots=[];
+  if (!decorMode) {
+    if (view.note && !view.note.claimed && !view.block) {
+      hotspots.push(`<button type="button" class="annex-hotspot is-note" data-act="annex-note" style="left:112px;top:208px" title="${h(view.note.from+'가 남긴 깜짝 쪽지 확인')}" aria-label="탁자 위 깜짝 쪽지 확인"><span class="annex-note-env" aria-hidden="true">✉</span></button>`);
+    }
+    if (view.tableDish && !view.routineDoneToday && !view.block) {
+      hotspots.push(`<button type="button" class="annex-hotspot is-dish-hit" data-act="annex-routine" data-id="meal" style="left:148px;top:182px" title="${h(view.tableDish.name+' 함께 먹기')}" aria-label="${h(view.tableDish.name+' 함께 먹기')}"></button>`);
+    }
+    const audioSlot=view.slots.find(s=>s.id==='audio');
+    if (audioSlot?.itemId==='bell-horn-mini') {
+      hotspots.push(`<button type="button" class="annex-hotspot is-audio" data-act="annex-bgm" style="left:418px;top:134px" title="축음기 태엽 감기 · 안채 BGM 다음 곡" aria-label="축음기 BGM 전환"><span class="annex-audio-note" aria-hidden="true">♪</span></button>`);
+    }
+  }
+
+  // 꾸미기 모드 ON일 때만 방 위에 6개 슬롯 핀을 띄운다.
   const pinsHtml=decorMode ? view.slots.map(slot=>{
     const sel=slot.id===activeSlot;
-    const sub=slot.locked ? (slot.minRank===2 ? '약혼자 해금' : '부부 해금') : (slot.itemName || '비어 있음');
+    const lockText=slot.minRank===2 ? '약혼자 / D+14' : '부부 / D+30';
+    const sub=slot.locked ? lockText : (slot.itemName || '비어 있음');
     return `<button type="button" class="annex-slot-pin${sel ? ' is-selected' : ''}${slot.locked ? ' is-locked' : ''}" data-act="annex-slot" data-id="${h(slot.id)}" style="left:${slot.x}px;top:${slot.y-12}px" aria-pressed="${sel}" title="${h(slot.label+' · '+sub)}">
       <b>${slot.locked ? '🔒 ' : '📍 '}${h(slot.label)}</b>
       <small>${h(sub)}</small>
     </button>`;
   }).join('') : '';
 
-  // 스프라이트가 등록된 연인과 내 캐릭터는 yard-people.js가 직접 이동·마주보기·쓰다듬기 상호작용을 수행한다.
-  // 스프라이트가 없는 연인만 얼굴 이미지 없이 픽셀 이름 말풍선으로 표시한다.
-  const partnerBubbleHtml=view.partner && !view.partner.sprite
-    ? `<span class="gate-bubble annex-name-bubble" style="left:380px;top:186px" aria-label="${h(view.partner.name)}"><span class="gate-bubble-name">${h(view.partner.name)}</span><span class="gate-bubble-heart" aria-hidden="true">♥</span></span>`
+  // 스프라이트가 없는 동거인/연인만 이름 말풍선으로 표시 (29명 NPC는 yard-people.js가 직접 이동·상호작용)
+  const partnerBubbleHtml=view.companion && !view.companion.sprite
+    ? `<span class="gate-bubble annex-name-bubble" style="left:380px;top:186px" aria-label="${h(view.companion.name)}"><span class="gate-bubble-name">${h(view.companion.name)}</span>${view.companion.isRomantic ? '<span class="gate-bubble-heart" aria-hidden="true">♥</span>' : ''}</span>`
     : '';
 
   const pet=pickAnnexPet(state, view.pet);
-  // 방석 정중앙(y:192..222)에 쏙 들어가도록 top:178px. yard-duty-cat으로 쓰다듬기 상호작용 연동.
   const petHtml=pet
-    ? `<span class="annex-pet yard-duty-cat" data-pet-id="${h(pet.id)}" data-duty="annex" style="left:458px;top:178px" title="${h(pet.name)}">${catSprite(pet.sheet,{size:32,pose:'sleep',dir:0})}</span>`
+    ? `<button type="button" class="annex-pet yard-duty-cat" data-act="annex-pet" data-pet-id="${h(pet.id)}" data-duty="annex" style="left:458px;top:178px" title="${h(pet.name+' 쓰다듬기')}" aria-label="${h(pet.name+' 쓰다듬기')}">${catSprite(pet.sheet,{size:32,pose:'sleep',dir:0})}</button>`
     : '';
 
-  const noteText=decorMode
-    ? '꾸미기 모드 · 핀을 눌러 아래 서랍에서 소품을 교체'
-    : `감상 모드 · ${view.tod.title}`;
+  // 말 걸기/상호작용 직후 방 위 말풍선
+  const talkBubbleHtml=talkBubble
+    ? `<div class="annex-talk-pop" role="status">${h(talkBubble)}</div>`
+    : '';
 
-  return `<section class="cat-nest yard-field annex-scene" aria-label="별채">
+  const showGarland=view.claimableMilestones.length > 0 || view.feastDoneToday;
+  const themeStyle=view.theme?.filter && view.theme.filter !== 'none'
+    ? `<span class="annex-theme-veil" style="backdrop-filter:${h(view.theme.filter)};-webkit-backdrop-filter:${h(view.theme.filter)}" aria-hidden="true"></span>`
+    : '';
+
+  const ddayRibbon=`<div class="annex-dday-ribbon${view.claimableMilestones.length ? ' is-celebrate' : ''}">
+    <span class="annex-dday-ribbon-who">${view.mode==='romance' ? `<i class="annex-heart-glyph" aria-hidden="true">♥</i> ${h(view.companion.name)}` : view.companion ? h(view.companion.name) : h(view.homeCity.name)}</span>
+    <strong class="dossier-mono">D+${view.dday}</strong>
+  </div>`;
+
+  const cozyPill=`<span class="annex-cozy-float dossier-mono">아늑함 Lv.${view.cozyTier.lv} · ${view.cozy}/${view.cozyMax}</span>`;
+  const noteText=decorMode
+    ? '꾸미기 모드 · 핀을 눌러 오른쪽 서랍에서 소품 교체'
+    : `${view.tod.title} · ${view.companion ? '캐릭터·쪽지·축음기·반려동물 클릭' : '탁자·축음기·반려동물 클릭'}`;
+
+  return `<section class="cat-nest yard-field annex-scene" aria-label="${h(view.roomLabel)}">
     <div class="cat-nest-scroll">
-      <div class="cat-nest-stage annex-stage" data-annex-partner="${h(view.partner?.name || '')}" style="background-image:url('${ART}${h(view.tod.file)}')">
+      <div class="cat-nest-stage annex-stage" data-annex-partner="${h(view.companion?.name || '')}" style="background-image:url('${ART}${h(view.tod.file)}')">
+        ${themeStyle}
+        ${showGarland ? anniversaryGarlandSvg() : ''}
         ${propsHtml}
+        ${hotspots.join('')}
         ${partnerBubbleHtml}
         ${petHtml}
         ${pinsHtml}
+        ${talkBubbleHtml}
+        ${ddayRibbon}
+        ${cozyPill}
         <span class="cat-nest-note" aria-hidden="true">${h(noteText)}</span>
       </div>
     </div>
   </section>`;
 }
 
-// 상단 우측: 양피지 집중 카드 (얼굴 썸네일 없음 · 연인 또는 거처 정보 + 한마디 + 오늘의 일상 3택 + RP CTA)
-function heroParchmentCard(view) {
-  const done=view.routineDoneToday;
-  const block=view.block;
-  const partner=view.partner;
-  const sceneOff=Boolean(block) || !view.atAnnexPlace;
-  const sceneReason=block || (!view.atAnnexPlace ? '0층이나 거처 도시에서만 별채 장면으로 이어갈 수 있어.' : '');
+// 좌측 하단: 장식형 D-Day 기념 플레이트 (브라스 모서리 · 인장 메달리온 · 별자리 타임라인 SVG · 생활 요약 스트립)
+function ddayChroniclePlate(view) {
+  const milestones=view.milestones;
+  const n=milestones.length;
+  const xs=milestones.map((_,i)=>Math.round(32 + (i * (446 / (n - 1)))));
 
-  const routineRows=ANNEX_ROUTINES.map(r=>{
-    const picked=done && view.lastRoutineId===r.id;
-    const dis=Boolean(block) || done;
-    const reason=block || (done ? (partner ? '오늘의 둘만의 시간은 이미 마쳤어.' : '오늘의 휴식 시간은 이미 마쳤어.') : '');
-    const label=partner ? r.label : (r.id==='gear' ? '장비 손질하기' : r.label);
-    const eff=partner ? r.eff : r.eff.replace(/ · 호감 \+2/u,'');
-    return `<button type="button" class="annex-routine-btn${picked ? ' is-picked' : ''}" data-act="annex-routine" data-id="${h(r.id)}"${dis ? ` disabled title="${h(reason)}"` : ` title="${h(r.desc)}"`}>
-      <span class="annex-routine-copy">
-        <strong><i aria-hidden="true">${r.icon}</i> ${h(label)}</strong>
-        <small>${h(eff)}</small>
-      </span>
-      <span class="annex-routine-cta">${picked ? '✓ 완료' : (partner ? '함께하기' : '쉬어가기')}</span>
-    </button>`;
+  // 진행 선분 길이 계산 (구간별 부드러운 보간)
+  let fillX=xs[0];
+  if (view.dday >= milestones[n - 1].day) {
+    fillX=xs[n - 1];
+  } else {
+    let prevDay=0, prevX=xs[0] - 18;
+    for (let i=0;i<n;i++) {
+      const m=milestones[i];
+      if (view.dday >= m.day) {
+        fillX=xs[i]; prevDay=m.day; prevX=xs[i];
+      } else {
+        const ratio=Math.max(0, Math.min(1, (view.dday - prevDay) / Math.max(1, m.day - prevDay)));
+        fillX=Math.round(prevX + (xs[i] - prevX) * ratio);
+        break;
+      }
+    }
+  }
+
+  const nodesSvg=milestones.map((m,i)=>{
+    const x=xs[i], y=28;
+    const isNext=!m.reached && m.day===view.nextMilestone;
+    const gem=m.claimable
+      ? `<circle cx="${x}" cy="${y}" r="11" fill="var(--pet-em-soft)" stroke="var(--pet-em)" stroke-width="1" stroke-dasharray="2 2"/>
+         <polygon points="${x},${y-7} ${x+7},${y} ${x},${y+7} ${x-7},${y}" fill="var(--pet-em)" stroke="#fff6e8" stroke-width="1.2"/>`
+      : m.claimed
+        ? `<polygon points="${x},${y-6} ${x+6},${y} ${x},${y+6} ${x-6},${y}" fill="var(--pet-em)" stroke="var(--pet-sub)" stroke-width="1"/>`
+        : m.reached
+          ? `<polygon points="${x},${y-6} ${x+6},${y} ${x},${y+6} ${x-6},${y}" fill="var(--pet-sub)" stroke="var(--pet-t1)" stroke-width="1"/>`
+          : `<polygon points="${x},${y-5} ${x+5},${y} ${x},${y+5} ${x-5},${y}" fill="var(--pet-deep)" stroke="${isNext ? 'var(--pet-em)' : 'var(--pet-ln)'}" stroke-width="${isNext ? '1.4' : '1'}"/>`;
+    const topColor=m.claimable ? 'var(--pet-em-hi)' : m.claimed ? 'var(--pet-sub)' : 'var(--pet-t3)';
+    const botColor=m.claimable || m.reached ? 'var(--pet-t1)' : 'var(--pet-t3)';
+    return `<g class="annex-tl-node">
+      <text x="${x}" y="12" text-anchor="middle" fill="${topColor}" font-size="9.5" font-weight="${m.claimable ? '700' : '500'}">${m.claimable ? '★ '+h(m.seal) : m.claimed ? '✓ '+h(m.seal) : h(m.seal)}</text>
+      ${gem}
+      <text x="${x}" y="49" text-anchor="middle" fill="${botColor}" font-size="10" font-weight="${m.claimable ? '700' : '600'}" class="dossier-mono">D+${m.day}</text>
+    </g>`;
   }).join('');
 
-  const headWho=partner
-    ? `<strong>${h(partner.name)}</strong><span class="annex-rose-pill">♥ ${h(partner.stage)}</span>`
-    : `<strong>${h(view.homeCity?.dwelling || '안채 별채')}</strong><span class="annex-rose-pill">${h(view.homeCity?.name || '내 거처')}</span>`;
-  const dayPill=partner ? `<span class="annex-day-pill dossier-mono">D+${partner.daysTogether}</span>` : '';
-  const quoteText=partner
-    ? partner.quote
-    : '“여정을 마치고 돌아와 숨을 고르는 조용한 내 방이다. 소품을 놓아두고 차 한 잔 기울여 보자.”';
+  const claimedSeals=milestones.filter(m=>m.claimed)
+    .map(m=>`<span class="annex-wax-seal" title="${h('D+'+m.day+' '+m.title+' · '+m.rewardName)}">${h(m.seal)}</span>`).join('');
 
-  return `<section class="yard-bench annex-hero" aria-label="${partner ? '오늘의 둘만의 시간' : '오늘의 휴식 시간'}">
+  const claimBanner=view.claimableMilestones.length ? (()=>{
+    const mark=view.claimableMilestones[0];
+    const meta=milestones.find(m=>m.day===mark);
+    return `<div class="annex-milestone-cta">
+      <div class="annex-milestone-copy">
+        <strong>✦ D+${mark} ${h(meta.title)} 도달!</strong>
+        <span>${h(meta.rewardName)} 인장 · ${h(meta.bonus)}</span>
+      </div>
+      <button type="button" class="cat-btn is-mini is-primary" data-act="annex-milestone" data-id="${mark}"${view.block ? ` disabled title="${h(view.block)}"` : ''}><span>축하 &amp; 인장 받기</span></button>
+    </div>`;
+  })() : '';
+
+  const emblemGlyph=view.mode==='romance'
+    ? '<text x="38" y="25" text-anchor="middle" class="annex-medallion-heart" font-size="11">♥</text>'
+    : '<text x="38" y="25" text-anchor="middle" fill="var(--pet-em-hi)" font-size="11">✦</text>';
+
+  return `<section class="annex-dday-plate" aria-label="함께 쌓인 시간과 기념일">
+    <span class="annex-plate-corner is-tl" aria-hidden="true"></span>
+    <span class="annex-plate-corner is-tr" aria-hidden="true"></span>
+    <span class="annex-plate-corner is-bl" aria-hidden="true"></span>
+    <span class="annex-plate-corner is-br" aria-hidden="true"></span>
+
+    <div class="annex-plate-top">
+      <div class="annex-medallion" aria-hidden="true">
+        <svg viewBox="0 0 76 76" width="76" height="76">
+          <circle cx="38" cy="38" r="35" fill="none" stroke="var(--pet-ln)" stroke-width="1" stroke-dasharray="3 3" opacity="0.75"/>
+          <circle cx="38" cy="38" r="30" fill="var(--pet-deep)" stroke="var(--pet-em)" stroke-width="1.35"/>
+          <circle cx="38" cy="38" r="26" fill="none" stroke="var(--pet-ls)" stroke-width="0.8"/>
+          ${emblemGlyph}
+          <text x="38" y="45" text-anchor="middle" fill="var(--pet-t1)" font-size="15.5" font-weight="700" class="dossier-mono">D+${view.dday}</text>
+          <text x="38" y="57" text-anchor="middle" fill="var(--pet-t3)" font-size="8.5">${h(view.ddayLabel)}</text>
+        </svg>
+      </div>
+
+      <div class="annex-plate-summary">
+        <div class="annex-plate-kicker">
+          <span>${h(view.homeCity.name)} · ${h(view.homeCity.dwelling)}</span>
+          <span class="annex-plate-next dossier-mono">다음 D+${view.nextMilestone} (${Math.max(0, view.nextMilestone - view.dday)}일 남음)</span>
+        </div>
+        <div class="annex-plate-title">
+          <strong>${view.companion ? `${h(view.companion.name)}와 함께하는 ${h(view.roomLabel)}` : `고요한 ${h(view.roomLabel)}`}</strong>
+          ${claimedSeals ? `<span class="annex-seal-row">${claimedSeals}</span>` : ''}
+        </div>
+        <div class="annex-plate-metrics">
+          <span><b>아늑함</b> Lv.${view.cozyTier.lv} (${view.cozy}/${view.cozyMax})</span>
+          <i aria-hidden="true"></i>
+          <span><b>추억</b> ${view.album.length}장</span>
+          <i aria-hidden="true"></i>
+          <span><b>효과</b> ${h(view.cozyTier.perk)}</span>
+        </div>
+      </div>
+    </div>
+
+    ${claimBanner}
+
+    <div class="annex-constellation-wrap" aria-label="기념일 타임라인">
+      <svg class="annex-constellation" viewBox="0 0 510 58" preserveAspectRatio="xMidYMid meet">
+        <line x1="20" y1="28" x2="490" y2="28" stroke="var(--pet-ls)" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="20" y1="28" x2="${fillX}" y2="28" stroke="var(--pet-em)" stroke-width="2.2"/>
+        ${nodesSvg}
+      </svg>
+    </div>
+  </section>`;
+}
+
+// 우측 상단: 양피지 집중 카드 (테마컬러 기반 · 동적 대사 · 오늘의 식탁/출발 준비 · 장면 RP CTA)
+function heroParchmentCard(view, talkText) {
+  const done=view.routineDoneToday;
+  const block=view.block;
+  const comp=view.companion;
+  const sceneOff=Boolean(block) || !view.atAnnexPlace;
+  const sceneReason=block || (!view.atAnnexPlace ? `0층이나 거처 도시에서만 ${view.roomLabel} 장면으로 이어갈 수 있어.` : '');
+
+  const mealMode=Boolean(view.tableDish);
+  const leftActId=mealMode ? 'meal' : 'tea';
+  const leftLabel=mealMode ? `🍽️ ${view.tableDish.name}` : '☕ 차 마시며 쉬기';
+  const leftSub=mealMode
+    ? (done && view.lastRoutineId==='meal' ? '오늘 함께 나눠 먹음' : (comp?.isRomantic ? '함께 식사 · HP/MP 회복 · 호감 +2' : '탁자 요리 식사 · HP/MP 회복'))
+    : (done && view.lastRoutineId==='tea' ? '오늘 차를 나누며 쉼' : (comp?.isRomantic ? `체력·마나 +${view.cozyTier.restPct}% · 호감 +2` : `체력·마나 +${view.cozyTier.restPct}% 회복`));
+
+  const rightLabel=comp ? '🕯️ 함께 출발 준비' : '🕯️ 출발 전 장비 손질';
+  const rightSub=done && view.lastRoutineId==='gear'
+    ? '오늘의 집중 +1 적용됨'
+    : (comp?.isRomantic ? '오늘의 집중 +1 · 호감 +2' : '오늘의 집중 +1 (1일 1회)');
+
+  const headWho=comp
+    ? `<strong>${h(comp.name)}</strong><span class="annex-stage-pill${comp.isRomantic ? ' is-romance' : ''}">${comp.isRomantic ? '<i class="annex-heart-glyph" aria-hidden="true">♥</i> ' : ''}${h(comp.stage)}</span>`
+    : `<strong>${h(view.homeCity.dwelling)}</strong><span class="annex-stage-pill">${h(view.homeCity.name)}</span>`;
+
+  const displayQuote=talkText ? `“${talkText}”` : view.quote;
+
+  return `<section class="yard-bench annex-hero" aria-label="${h(view.roomLabel)} 오늘의 시간">
     <div class="annex-hero-head">
       <div class="annex-hero-who">${headWho}</div>
-      ${dayPill}
-    </div>
-    <p class="annex-quote-box">${h(quoteText)}</p>
-    <div class="annex-routine-wrap">
-      <div class="annex-routine-head">
-        <b>${partner ? '오늘의 둘만의 시간 (1일 1회 선택)' : '오늘의 휴식 시간 (1일 1회 선택)'}</b>
-        <span>${done ? '완료됨' : '1개 고르기'}</span>
+      <div class="annex-hero-right">
+        ${comp ? `<button type="button" class="annex-talk-mini" data-act="annex-talk" title="곁에서 말 걸기">말 걸기</button>` : ''}
+        <span class="annex-day-pill dossier-mono">D+${view.dday}</span>
       </div>
-      <div class="annex-routine-stack">${routineRows}</div>
+    </div>
+    <p class="annex-quote-box">${h(displayQuote)}</p>
+    <div class="annex-quick-grid">
+      <button type="button" class="annex-routine-btn${done && view.lastRoutineId===leftActId ? ' is-picked' : ''}" data-act="annex-routine" data-id="${leftActId}"${(block || done) ? ` disabled title="${h(block || '오늘 일상은 이미 마쳤어.')}"` : ''}>
+        <span class="annex-routine-copy">
+          <strong>${h(leftLabel)}</strong>
+          <small>${h(leftSub)}</small>
+        </span>
+        <span class="annex-routine-cta">${done && view.lastRoutineId===leftActId ? '✓' : (mealMode ? '먹기' : '쉬기')}</span>
+      </button>
+      <button type="button" class="annex-routine-btn${done && view.lastRoutineId==='gear' ? ' is-picked' : ''}" data-act="annex-routine" data-id="gear"${(block || done) ? ` disabled title="${h(block || '오늘 일상은 이미 마쳤어.')}"` : ''}>
+        <span class="annex-routine-copy">
+          <strong>${h(rightLabel)}</strong>
+          <small>${h(rightSub)}</small>
+        </span>
+        <span class="annex-routine-cta">${done && view.lastRoutineId==='gear' ? '✓' : '준비'}</span>
+      </button>
     </div>
     <button type="button" class="annex-scene-cta" data-act="annex-scene"${sceneOff ? ` disabled title="${h(sceneReason)}"` : ''}>
-      별채에서 장면 RP 이어가기 →
+      ${h(view.roomLabel)}에서 장면 RP 이어가기 →
     </button>
   </section>`;
 }
 
-// 하단 좌측: 우리의 연대기 & 공간 진화 + 기념일 & 서약 준비 + 기억 한 줄
-function chronicleCard(view) {
-  const partner=view.partner;
-  const stepsHtml=view.timeline.map(st=>`<div class="annex-stage-box${st.reached ? ' is-reached' : ''}">
-    <b>${st.reached ? '♥ ' : '○ '}${h(st.stage)}</b>
-    <span>${h(st.desc)}</span>
-    <small class="dossier-mono">${h(st.dayText)}</small>
-  </div>`).join('');
+// 우측 하단 서브 탭 ① 함께하는 일상 (깜짝 쪽지 · 오늘의 식탁 차리기 · 기념 만찬)
+function dailySubPanel(view) {
+  const off=view.block ? ` disabled title="${h(view.block)}"` : '';
+  const noteCard=view.note ? `<div class="annex-note-card${view.note.claimed ? ' is-claimed' : ''}">
+    <div class="annex-note-head">
+      <b>✉ ${h(view.note.from)}가 탁자에 남긴 쪽지</b>
+      <span>${view.note.claimed ? '확인 완료' : '새 쪽지'}</span>
+    </div>
+    <p class="annex-note-text">“${h(view.note.text)}”</p>
+    <div class="annex-note-foot">
+      <small>동봉: ${h(view.note.gift.label)}</small>
+      <button type="button" class="cat-btn is-mini${view.note.claimed ? '' : ' is-primary'}" data-act="annex-note"${(view.block || view.note.claimed) ? ' disabled' : ''}><span>${view.note.claimed ? '수령 완료' : '쪽지 읽고 받기'}</span></button>
+    </div>
+  </div>`
+    : '<p class="yard-sub-note">아래 「함께 사는 사람」에서 동거인을 정하거나 연인이 생기면 탁자 위에 깜짝 쪽지와 선물이 놓인다.</p>';
+
+  const dishBtns=view.bagDishes.length ? `<div class="annex-dish-grid">${view.bagDishes.slice(0,6).map(d=>{
+    const on=view.tableDish?.id===d.id;
+    return `<button type="button" class="annex-drawer-item${on ? ' is-equipped' : ''}" data-act="annex-place" data-id="table" data-prop="${on ? '' : h(d.id)}"${off}>
+      <img class="annex-drawer-ico" src="${h(d.iconSrc)}" width="24" height="24" alt="" draggable="false">
+      <span class="annex-drawer-copy"><b>${h(d.name)}</b><small>${h(d.sub)}</small></span>
+      <span class="annex-drawer-state">${on ? '올려둠' : '올리기'}</span>
+    </button>`;
+  }).join('')}</div>`
+    : '<p class="yard-empty">가방에 올려 둘 주방 요리가 없어. 안채 「주방」에서 요리를 만들어 탁자에 올려 봐.</p>';
 
   const checksHtml=view.checklist.map(c=>`<span class="annex-check-item${c.ok ? ' is-ok' : ''}">${c.ok ? '✓' : '○'} ${h(c.label)}</span>`).join('');
+  const feastBtnOff=Boolean(view.block) || !view.feastReady;
+  const feastReason=view.block || (view.feastDoneToday ? '오늘은 이미 기념 만찬을 열었어.' : '특식 · 옷감 · 제철 꽃을 모두 준비하면 열 수 있어.');
+  const feastCard=`<div class="annex-vow-box">
+    <div class="annex-vow-head">
+      <b>기념 만찬 · 서약 준비</b>
+      <span class="dossier-mono">${view.checklist.filter(c=>c.ok).length} / ${view.checklist.length}</span>
+    </div>
+    <div class="annex-check-list">${checksHtml}</div>
+    <button type="button" class="cat-btn is-mini${view.feastReady ? ' is-primary' : ''}" data-act="annex-feast"${feastBtnOff ? ` disabled title="${h(feastReason)}"` : ''}><span>${view.feastDoneToday ? '✓ 오늘 기념 만찬 완료' : '준비물로 기념 만찬 열기'}</span></button>
+  </div>`;
 
-  const recentMem=view.memories.slice(0,2);
-  const memRows=recentMem.length
-    ? `<ul class="annex-mini-mem">${recentMem.map(m=>`<li><b class="dossier-mono">${m.day}일차</b><span>${h(m.text)}</span></li>`).join('')}</ul>`
-    : '';
-
-  return `<section class="annex-panel annex-chronicle" aria-label="${partner ? '우리의 연대기 및 공간 진화' : '공간 진화 및 방 기록'}">
-    <div class="annex-panel-head">
-      <h3>${partner ? '우리의 연대기 &amp; 공간 진화' : '공간 진화 &amp; 방 기록'}</h3>
-      <span class="annex-rose-mono dossier-mono">${partner ? `D+${partner.daysTogether}` : h(view.homeCity?.name || '거처')}</span>
+  return `${noteCard}
+    <div class="annex-sub-sec">
+      <div class="annex-sub-head"><b>오늘의 식탁 차리기</b><span>올려 두면 방에 표시되고 함께 식사 가능</span></div>
+      ${dishBtns}
     </div>
-    <div class="annex-stage-grid">${stepsHtml}</div>
-    <div class="annex-vow-box">
-      <div class="annex-vow-head">
-        <b>기념일 &amp; 서약 준비 (선택)</b>
-        <span class="dossier-mono">${partner ? `다음 D+${view.nextMilestone} 기념일` : '연인 이상 단계 시 연동'}</span>
-      </div>
-      <div class="annex-check-list">${checksHtml}</div>
-    </div>
-    <div class="annex-mem-strip">
-      ${memRows}
-      <div class="annex-memo-form" data-annex-memo-form>
-        <input type="text" name="annex-memo" maxlength="${ANNEX_MEMO_MAX_LEN}" placeholder="${partner ? '둘만의 기록 한 줄 남기기…' : '방 기록 한 줄 남기기…'}" aria-label="별채 기록 한 줄 메모">
-        <button type="button" class="cat-btn is-mini" data-act="annex-memo"><span>남기기</span></button>
-      </div>
-    </div>
-  </section>`;
+    ${feastCard}`;
 }
 
-// 하단 우측: 별채 꾸미기 서랍 (5슬롯 상시 전환 + 2열 소품/주방 요리 카드)
-function decorDrawerCard(view, activeSlot) {
+// 우측 하단 서브 탭 ② 추억 앨범 (자동 기록 + 수동 메모 통합)
+function albumSubPanel(view, filter='all') {
+  const filters=[['all','전체'],['기념일','기념일'],['모험','모험'],['일상','일상'],['내 메모','내 메모']];
+  const cur=filters.some(([id])=>id===filter) ? filter : 'all';
+  const rows=cur==='all' ? view.album : view.album.filter(m=>m.tag===cur || (cur==='일상' && (m.tag==='식탁' || m.tag==='쪽지' || m.tag==='입주')));
+
+  const filterBar=`<div class="annex-album-filters" role="group" aria-label="추억 분류">${filters.map(([id,lbl])=>`<button type="button" class="annex-bar-btn${cur===id ? ' is-on' : ''}" data-act="annex-album-filter" data-id="${h(id)}" aria-pressed="${cur===id}">${h(lbl)}</button>`).join('')}</div>`;
+
+  const listHtml=rows.length
+    ? `<ul class="annex-album-list">${rows.slice(0,18).map(m=>`<li class="annex-album-row${m.tag==='기념일' ? ' is-anniv' : ''}">
+        <b class="dossier-mono">D+${m.day}</b>
+        <span class="annex-album-tag">${h(m.tag)}</span>
+        <span class="annex-album-text">${h(m.text)}</span>
+      </li>`).join('')}</ul>`
+    : '<p class="yard-empty">이 갈래에 쌓인 추억이 아직 없어.</p>';
+
+  return `${filterBar}
+    ${listHtml}
+    <div class="annex-memo-form" data-annex-memo-form>
+      <input type="text" name="annex-memo" maxlength="${ANNEX_MEMO_MAX_LEN}" placeholder="${view.companion ? '우리 방 추억 한 줄 남기기…' : '내 방 추억 한 줄 남기기…'}" aria-label="추억 앨범 한 줄 메모">
+      <button type="button" class="cat-btn is-mini is-primary" data-act="annex-memo"><span>남기기</span></button>
+    </div>`;
+}
+
+// 우측 하단 서브 탭 ③ 방 꾸미기 (고양이 방 방식: 아늑함 게이지 + 테마 4종 + 6슬롯 교체)
+function decorSubPanel(view, activeSlot, decorMode) {
   const slot=view.slots.find(s=>s.id===activeSlot) || view.slots[0];
   const off=view.block ? ` disabled title="${h(view.block)}"` : '';
+  const pct=Math.round(view.cozy / view.cozyMax * 100);
+
+  const cozyCard=`<div class="annex-cozy-box">
+    <div class="annex-cozy-head">
+      <b>아늑함 Lv.${view.cozyTier.lv} · ${h(view.cozyTier.label)}</b>
+      <span class="dossier-mono">${view.cozy} / ${view.cozyMax}</span>
+    </div>
+    <span class="yard-progress" aria-hidden="true"><i style="width:${pct}%"></i></span>
+    <small>${h(view.cozyTier.perk)}</small>
+  </div>`;
+
+  const themeBtns=`<div class="annex-theme-grid">${view.themes.map(t=>{
+    const on=view.theme.id===t.id;
+    return `<button type="button" class="annex-theme-btn${on ? ' is-on' : ''}" data-act="annex-theme" data-id="${h(t.id)}" aria-pressed="${on}"${off} title="${h(t.note)}">
+      <span class="annex-theme-swatches"><i style="background:${t.swatch1}"></i><i style="background:${t.swatch2}"></i></span>
+      <span class="annex-theme-name">${h(t.name)}</span>
+      <small>${h(t.tag)}</small>
+    </button>`;
+  }).join('')}</div>`;
 
   const slotTabs=view.slots.map(s=>`<button type="button" class="ds-chip ds-chip--sm annex-drawer-tab${s.id===slot.id ? ' is-selected' : ''}${s.locked ? ' is-locked' : ''}" data-act="annex-slot" data-id="${h(s.id)}" aria-pressed="${s.id===slot.id}">
     ${s.locked ? dsIcon('lock', {size: 'xs'}) : ''}<span>${h(s.short)}</span>
   </button>`).join('');
 
-  let bodyHtml='';
+  let slotBody='';
   if (slot.locked) {
-    const need=slot.minRank===2 ? '약혼자' : '부부';
-    bodyHtml=`<div class="annex-drawer-locked">이 슬롯은 <b>${need}</b> 단계에서 열립니다. 관계를 이어가며 별채 공간을 완성해 보세요.</div>`;
+    const need=slot.minRank===2 ? '약혼자 단계 또는 입주 D+14' : '부부 단계 또는 입주 D+30';
+    slotBody=`<div class="annex-drawer-locked">이 자리는 <b>${need}</b>에서 열립니다.</div>`;
   } else {
     const cards=slot.items.map(item=>{
       const on=slot.itemId===item.id;
@@ -204,52 +421,65 @@ function decorDrawerCard(view, activeSlot) {
         <span class="annex-drawer-state">${!item.unlocked ? '잠김' : on ? '배치됨' : '놓기'}</span>
       </button>`;
     }).join('');
-    bodyHtml=`<div class="annex-drawer-grid">${cards}</div>`;
+    slotBody=`<div class="annex-drawer-grid">${cards}</div>`;
   }
 
-  return `<section class="annex-panel annex-drawer" aria-label="별채 꾸미기 서랍">
-    <div class="annex-panel-head">
-      <h3>별채 꾸미기 서랍 · <em>${h(slot.label)}</em></h3>
-      <div class="ds-chip-group annex-drawer-tabs" role="group" aria-label="꾸미기 자리">${slotTabs}</div>
+  return `${cozyCard}
+    <div class="annex-sub-sec">
+      <div class="annex-sub-head"><b>방 분위기 테마</b><button type="button" class="annex-edit-btn${decorMode ? ' is-on' : ''}" data-act="annex-decor-toggle" aria-pressed="${decorMode}">${decorMode ? '✦ 자리 핀 ON' : '방 자리 핀 보기'}</button></div>
+      ${themeBtns}
     </div>
-    ${bodyHtml}
-    ${!slot.locked && slot.itemId ? `<div class="annex-drawer-foot"><span>현재 배치: <b>${h(slot.itemName)}</b></span><button type="button" class="cat-btn is-mini" data-act="annex-place" data-id="${h(slot.id)}" data-prop=""${off}><span>자리 비우기</span></button></div>` : ''}
-  </section>`;
+    <div class="annex-sub-sec">
+      <div class="annex-sub-head"><b>소품 자리 · <em>${h(slot.label)}</em></b><div class="ds-chip-group annex-drawer-tabs" role="group" aria-label="꾸미기 자리">${slotTabs}</div></div>
+      ${slotBody}
+      ${!slot.locked && slot.itemId ? `<div class="annex-drawer-foot"><span>현재 배치: <b>${h(slot.itemName)}</b></span><button type="button" class="cat-btn is-mini" data-act="annex-place" data-id="${h(slot.id)}" data-prop=""${off}><span>비우기</span></button></div>` : ''}
+    </div>`;
 }
 
-export function annexView(state, {slot='table', decorMode=false}={}) {
+export function annexView(state, {slot='table', decorMode=false, sub='daily', albumFilter='all', talkText=null}={}) {
   const view=annexViewData(state);
   if (!view.open) {
-    return `<div class="yard-room"><p class="yard-notice">10층 공략을 마치고 마을에 거처를 정착하면 별채가 열린다.</p></div>`;
+    return `<div class="yard-room"><p class="yard-notice">10층 공략을 마치고 마을에 거처를 정착하면 내 방이 열린다.</p></div>`;
   }
   const activeSlot=view.slots.some(s=>s.id===slot) ? slot : 'table';
+  const subKey=['album','decor'].includes(sub) ? sub : 'daily';
 
-  const leftStatus=view.partner
-    ? `<span class="annex-rose-badge">♥ ${h(view.partner.stage)} · D+${view.partner.daysTogether}</span>
-      <span class="annex-bar-label">상대:</span>
-      <div class="annex-bar-group" role="group" aria-label="별채 상대">${view.partners.map(p=>`<button type="button" class="annex-bar-btn${p.name===view.partner.name ? ' is-rose-on' : ''}" data-act="annex-partner" data-id="${h(p.name)}" aria-pressed="${p.name===view.partner.name}">${h(p.name)}</button>`).join('')}</div>`
-    : `<span class="annex-rose-badge">${h(view.homeCity?.name || '거처')} · ${h(view.homeCity?.dwelling || '안채 별채')}</span>`;
+  const leftStatus=view.partners.length
+    ? `<span class="annex-top-badge${view.mode==='romance' ? ' is-romance' : ''}">${view.mode==='romance' ? '<i class="annex-heart-glyph" aria-hidden="true">♥</i> ' : ''}${h(view.partner.stage)} · D+${view.dday}</span>
+      ${view.partners.length > 1 ? `<span class="annex-bar-label">상대:</span><div class="annex-bar-group" role="group" aria-label="함께하는 상대">${view.partners.map(p=>`<button type="button" class="annex-bar-btn${p.name===view.partner.name ? ' is-on' : ''}" data-act="annex-partner" data-id="${h(p.name)}" aria-pressed="${p.name===view.partner.name}">${h(p.name)}</button>`).join('')}</div>` : ''}`
+    : `<span class="annex-top-badge">${h(view.homeCity.name)} · ${h(view.roomLabel)} · D+${view.dday}</span>`;
+
   const timeBtns=view.timeModes.map(tm=>`<button type="button" class="annex-bar-btn${view.tod.id===tm.id ? ' is-on' : ''}" data-act="annex-time" data-id="${h(tm.id)}" aria-pressed="${view.tod.id===tm.id}">${h(tm.label)}</button>`).join('');
+
+  const noteUnread=view.note && !view.note.claimed ? 1 : 0;
 
   return `<div class="yard-room yard-annex">
     <div class="yard-status annex-status-bar">
       ${leftStatus}
+      <span class="yard-chip" data-tone="ok">아늑함 Lv.${view.cozyTier.lv}</span>
       <span class="yard-status-gap"></span>
-      <div class="annex-bar-group" role="group" aria-label="별채 시간대">${timeBtns}</div>
-      <button type="button" class="annex-edit-btn${decorMode ? ' is-on' : ''}" data-act="annex-decor-toggle" aria-pressed="${decorMode}">${decorMode ? '✦ 꾸미기 모드 ON' : '꾸미기 모드'}</button>
+      <div class="annex-bar-group" role="group" aria-label="방 시간대">${timeBtns}</div>
+      <button type="button" class="annex-edit-btn${decorMode ? ' is-on' : ''}" data-act="annex-decor-toggle" aria-pressed="${decorMode}">${decorMode ? '✦ 꾸미기 ON' : '꾸미기 핀'}</button>
     </div>
-    ${view.block ? `<p class="yard-notice" data-kind="blocked">${h(view.block)}</p>` : ''}
-    <div class="annex-top-grid">
-      <div class="yard-pet-left annex-stage-col">
-        ${annexStage(state, view, {decorMode, activeSlot})}
+    <div class="yard-pane is-pet-layout is-annex-layout">
+      ${view.block ? `<p class="yard-notice" data-kind="blocked">${h(view.block)}</p>` : ''}
+      <div class="yard-pet-left">
+        ${annexStage(state, view, {decorMode, activeSlot, talkBubble:talkText})}
+        ${ddayChroniclePlate(view)}
       </div>
-      <div class="yard-pet-right annex-hero-col">
-        ${heroParchmentCard(view)}
+      <div class="yard-pet-right">
+        ${heroParchmentCard(view, talkText)}
+        <section class="yard-pet-subpanel annex-subpanel" aria-label="일상, 추억 앨범, 방 꾸미기">
+          <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="${h(view.roomLabel)} 메뉴">
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='daily' ? 0 : -1}" data-act="annex-sub" data-id="daily" aria-selected="${subKey==='daily'}"><span class="ds-tab__label">함께하는 일상</span>${noteUnread ? '<span class="ds-badge ds-badge--count" data-tone="accent">쪽지</span>' : ''}</button>
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='album' ? 0 : -1}" data-act="annex-sub" data-id="album" aria-selected="${subKey==='album'}"><span class="ds-tab__label">추억 앨범</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='album' ? 'accent' : 'neutral'}">${view.album.length}</span></button>
+            <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='decor' ? 0 : -1}" data-act="annex-sub" data-id="decor" aria-selected="${subKey==='decor'}"><span class="ds-tab__label">방 꾸미기</span><span class="ds-badge ds-badge--count" data-tone="${subKey==='decor' ? 'accent' : 'neutral'}">${view.cozy}/${view.cozyMax}</span></button>
+          </div>
+          <div class="yard-pet-subbody annex-subbody" role="tabpanel" aria-label="함께하는 일상"${subKey==='daily' ? '' : ' hidden'}>${dailySubPanel(view)}</div>
+          <div class="yard-pet-subbody annex-subbody" role="tabpanel" aria-label="추억 앨범"${subKey==='album' ? '' : ' hidden'}>${albumSubPanel(view, albumFilter)}</div>
+          <div class="yard-pet-subbody annex-subbody" role="tabpanel" aria-label="방 꾸미기"${subKey==='decor' ? '' : ' hidden'}>${decorSubPanel(view, activeSlot, decorMode)}</div>
+        </section>
       </div>
-    </div>
-    <div class="annex-bottom-grid">
-      ${chronicleCard(view)}
-      ${decorDrawerCard(view, activeSlot)}
     </div>
   </div>`;
 }

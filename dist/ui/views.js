@@ -20,7 +20,7 @@ import { gardenReadyCount, labBenches, labReadyCount } from '../game/yard.js';
 import { ranchOpen, ranchReadyCount } from '../game/ranch.js';
 import { kitchenReadyCount } from '../game/kitchen.js';
 import { gateBadgeCount } from '../game/gate-notes.js';
-import { annexBadgeCount, annexOpen } from '../game/annex.js';
+import { annexBadgeCount, annexOpen, annexRoomLabel } from '../game/annex.js';
 import { getJobView } from '../game/job-system.js';
 import { playResourceValues } from '../game/play-resources.js';
 import { equipmentPanel } from './equipment.js';
@@ -748,9 +748,10 @@ function d3Menu(state, model, {yard = false} = {}) {
     const labReady = labReadyCount(state);
     const labBusy = labBenches(state).filter(row => row.project && !row.done).length;
     const aOpen = yard && annexOpen(state);
+    const aLabel = aOpen ? annexRoomLabel(state) : '내 방';
     const aDue = aOpen ? annexBadgeCount(state) : 0;
     const houseHasDue = kReady > 0 || labReady > 0 || aDue > 0;
-    const activeHousePages = !yard ? [['lab','Ⅰ','연구실']] : aOpen ? [...HOUSE_PAGES, ['annex', 'Ⅲ', '별채']] : HOUSE_PAGES;
+    const activeHousePages = !yard ? [['lab','Ⅰ','연구실']] : aOpen ? [...HOUSE_PAGES, ['annex', 'Ⅲ', aLabel]] : HOUSE_PAGES;
     const housePages = activeHousePages.map(([id,mark,label]) => {
       const dueText = id === 'kitchen' && kReady > 0 ? '완료 ' + kReady
         : id === 'lab' && labReady ? '완료 ' + labReady
@@ -761,7 +762,7 @@ function d3Menu(state, model, {yard = false} = {}) {
         : noteText ? `<span class="d3-menu-note">${h(noteText)}</span>` : '';
       return `<button type="button" class="d3-menu-page" data-act="open-panel" data-id="house" data-house-tab="${id}" aria-haspopup="dialog" aria-label="안채 ${label}${suffix}"><i aria-hidden="true">${mark}</i><span>${label}</span>${right}</button>`;
     }).join('');
-    houseGroup = group('house','안채','House',yard ? '주방 · 연구실' + (aOpen ? ' · 별채' : '') : '연구실 · 제작 · 강화', housePages, houseHasDue);
+    houseGroup = group('house','안채','House',yard ? '주방 · 연구실' + (aOpen ? ' · ' + aLabel : '') : '연구실 · 제작 · 강화', housePages, houseHasDue);
   }
   let yardGroup = '';
   if (yard) {

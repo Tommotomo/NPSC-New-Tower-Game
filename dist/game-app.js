@@ -62,7 +62,7 @@ import {themeButton} from './ui/theme.js';
 import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHeaderButton} from './ui/sfx.js';
 import {createPorchArrivalTracker} from './ui/porch-sfx.js';
 import {performPorchSpecial,startPorchSpecialTalk} from './game/porch-special.js';
-import {getMusicMode, initMusicPlayer, musicBoxHTML, setMusicMode, syncMusicLoading, syncMusicPlace} from './ui/music-player.js';
+import {getMusicMode, initMusicPlayer, musicBoxHTML, nextMusicTrack, setMusicMode, syncMusicLoading, syncMusicPlace} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
@@ -102,7 +102,7 @@ import {
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
-import {addAnnexMemo,annexOpen,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
+import {addAnnexMemo,annexOpen,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
@@ -247,7 +247,7 @@ const infoPanels = {
   get character() { return renewalWindows() ? ['프로필 편집','room','등반자'] : ['등반자','room','등반자 수첩']; },
   get field() { return renewalWindows() ? ['보급','stack','상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
   atlas:['자료·발견 도감','book','발견 기록'],
-  get house() { return ['안채','home', yardOpen(state) ? (annexOpen(state) ? '주방 · 연구실 · 별채' : '주방과 연구실') : '연구실 · 제작 · 강화']; },
+  get house() { return ['안채','home', yardOpen(state) ? (annexOpen(state) ? '주방 · 연구실 · ' + annexRoomLabel(state) : '주방과 연구실') : '연구실 · 제작 · 강화']; },
   cat:['뒤뜰','star','고양이와 텃밭'],
   guild:['길드 게시판','stack','게시판 · 장부 · 회보'],
 };
@@ -344,7 +344,7 @@ let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen'
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let gateUi = {sub:'now',pick:null};
-let annexUi = {slot:'table',decorMode:false};
+let annexUi = {slot:'table',decorMode:false,sub:'daily',albumFilter:'all',talkText:null,talkIdx:0};
 let catSub = 'family', gardenSub = 'seeds', laboratoryUi = {}, ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
@@ -2741,7 +2741,10 @@ function openPanel(id,trigger=null,fromHistory=false) {
       if (id === 'house') {
         const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
         if (!allowed.includes(houseTab)) houseTab = allowed[0];
-        if (!playWindows.get(id) && houseTab === 'annex') resetAnnexPetPreview();
+        if (!playWindows.get(id) && houseTab === 'annex') {
+          resetAnnexPetPreview();
+          annexUi = {...annexUi, talkText:null};
+        }
       }
       if (id === 'cat' && !playWindows.get(id)) {
         resetPetRoomPreview();
@@ -3781,12 +3784,16 @@ document.addEventListener('click',async event => {
       const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
       if (button.dataset.houseTab) {
         const nextTab = allowed.includes(button.dataset.houseTab) ? button.dataset.houseTab : allowed[0];
-        if (nextTab === 'annex' && houseTab !== 'annex') resetAnnexPetPreview();
+        if (nextTab === 'annex' && houseTab !== 'annex') {
+          resetAnnexPetPreview();
+          annexUi = {...annexUi, talkText:null};
+        }
         houseTab = nextTab;
       } else if (!allowed.includes(houseTab)) {
         houseTab = allowed[0];
       } else if (houseTab === 'annex') {
         resetAnnexPetPreview();
+        annexUi = {...annexUi, talkText:null};
       }
     }
     if (id === 'cat' && button.dataset.yardTab) {
@@ -4849,15 +4856,56 @@ document.addEventListener('click',async event => {
     else runVisit();
     return;
   }
-  if (action === 'annex-slot' || action === 'annex-decor-toggle') {
+  if (action === 'annex-slot' || action === 'annex-decor-toggle' || action === 'annex-sub' || action === 'annex-album-filter' || action === 'annex-talk' || action === 'annex-pet' || action === 'annex-bgm') {
     if (action === 'annex-slot') {
-      annexUi = {...annexUi, slot:id || 'table'};
-    } else {
+      annexUi = {...annexUi, slot:id || 'table', sub:'decor'};
+      sfx.play('click');
+    } else if (action === 'annex-decor-toggle') {
       annexUi = {...annexUi, decorMode:!annexUi.decorMode};
+      sfx.play('click');
+    } else if (action === 'annex-sub') {
+      annexUi = {...annexUi, sub:['daily','album','decor'].includes(id) ? id : 'daily'};
+      sfx.play('click');
+    } else if (action === 'annex-album-filter') {
+      annexUi = {...annexUi, albumFilter:id || 'all'};
+      sfx.play('click');
+    } else if (action === 'annex-talk') {
+      const view = annexViewData(state);
+      const lines = view.talkLines || [];
+      const idx = lines.length ? (annexUi.talkIdx % lines.length) : 0;
+      const line = lines[idx] || view.quote;
+      annexUi = {...annexUi, talkText:line, talkIdx:idx + 1};
+      sfx.play('click');
+    } else if (action === 'annex-pet') {
+      const petId = button.dataset.petId || '';
+      const pet = animalEntry(state, petId);
+      const isDog = pet?.species === 'dog';
+      const petName = pet ? catDisplayName(pet) : '반려동물';
+      annexUi = {...annexUi, talkText:isDog ? `${petName}이(가) 꼬리를 살랑이며 손을 핥았다.` : `${petName}이(가) 방석 위에서 기분 좋게 골골거렸다.`};
+      sfx.play(isDog ? 'bark' : 'meow');
+    } else if (action === 'annex-bgm') {
+      const title = nextMusicTrack();
+      const msg = title ? `♪ 축음기 태엽을 감았다 — ${title}` : '♪ 축음기 태엽을 감아 새 선율을 틀었다.';
+      annexUi = {...annexUi, talkText:msg};
+      sfx.play('click');
+      showToast(annexRoomLabel(state), msg);
     }
-    sfx.play('click');
     const host = playWindows.get('house');
-    if (host) renderInfoWindow('house',host);
+    if (host) {
+      renderInfoWindow('house',host);
+      if (action === 'annex-pet') {
+        const petEl = host.querySelector('.annex-pet');
+        if (petEl) {
+          petEl.querySelector('.cat-nest-heart')?.remove();
+          const heart = document.createElement('span');
+          heart.className = 'cat-nest-heart';
+          heart.setAttribute('aria-hidden', 'true');
+          heart.textContent = '♥';
+          petEl.appendChild(heart);
+          setTimeout(() => heart.remove(), 950);
+        }
+      }
+    }
     return;
   }
   if (action === 'annex-scene') {
@@ -4880,7 +4928,7 @@ document.addEventListener('click',async event => {
     if (ok) {
       if (input) input.value = '';
       show();
-      if (msg) showToast('별채', msg);
+      if (msg) showToast(annexRoomLabel(state), msg);
     }
     sfx.play('click');
     return;
@@ -4888,7 +4936,10 @@ document.addEventListener('click',async event => {
   if (action === 'house-tab') {
     const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
     const nextTab = allowed.includes(id) ? id : allowed[0];
-    if (nextTab === 'annex' && houseTab !== 'annex') resetAnnexPetPreview();
+    if (nextTab === 'annex' && houseTab !== 'annex') {
+      resetAnnexPetPreview();
+      annexUi = {...annexUi, talkText:null};
+    }
     houseTab = nextTab;
     sfx.play('click');
     const host = playWindows.get('house');
@@ -5022,10 +5073,14 @@ document.addEventListener('click',async event => {
     'gate-share':next=>sharePorchTea(next,id,Number(button.dataset.slot)).message,
     'gate-favor':next=>doPorchFavor(next,id,button.dataset.choice || '').message,
     'gate-clear-traces':next=>{const r=clearPorchTraces(next);gateUi={...gateUi,pick:null};return r.message || '';},
-    'annex-partner':next=>selectAnnexPartner(next,id).message,
+    'annex-partner':next=>{annexUi={...annexUi,talkText:null,talkIdx:0};return selectAnnexPartner(next,id).message;},
     'annex-time':next=>setAnnexTimeOverride(next,id).message,
+    'annex-theme':next=>setAnnexTheme(next,id).message,
     'annex-place':next=>placeAnnexProp(next,id,button.dataset.prop || null).message,
     'annex-routine':next=>doAnnexRoutine(next,id).message,
+    'annex-note':next=>claimAnnexNote(next).message,
+    'annex-milestone':next=>claimAnnexMilestone(next,id).message,
+    'annex-feast':next=>celebrateAnnexFeast(next).message,
   }[action];
   if (yardChange) {
     let line = '';
@@ -5044,9 +5099,9 @@ document.addEventListener('click',async event => {
       : action === 'pet-room-theme' ? (button.dataset.species === 'dog' || yardTab === 'dogs')
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
     if (ok && action === 'cat-care') flashNestPetHeart(playWindows.get('cat'), id);
-    if (ok && line) showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? '별채' : action.startsWith('kitchen-') ? '주방' : action.startsWith('yard-research') ? '연구실' : '뒤뜰', line);
+    if (ok && line) showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? annexRoomLabel(state) : action.startsWith('kitchen-') ? '주방' : action.startsWith('yard-research') ? '연구실' : '뒤뜰', line);
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
-    sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'pet-room-prop' || action === 'yard-craft' || action === 'yard-upgrade-buy' || action === 'kitchen-pantry-deliver' ? 'buy' : action === 'yard-research' ? 'questAccept' : 'click');
+    sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : action === 'pet-room-prop' || action === 'yard-craft' || action === 'yard-upgrade-buy' || action === 'kitchen-pantry-deliver' || action === 'annex-note' ? 'buy' : action === 'yard-research' || action === 'annex-milestone' || action === 'annex-feast' ? 'questAccept' : 'click');
     return;
   }
   if (action === 'cat-home') {

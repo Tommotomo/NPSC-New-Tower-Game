@@ -162,13 +162,21 @@ function sheetInfo(win,url,config) {
   return info;
 }
 
-function personElement(doc,entry,layout) {
+function personElement(doc,entry,layout,interactive=false) {
   const size=layout.cell*(layout.displayScale || 2);
-  const el=doc.createElement('span');
-  el.className='yard-person';
+  const el=doc.createElement(interactive ? 'button' : 'span');
+  if (interactive) {
+    el.type='button';
+    el.dataset.act='annex-talk';
+    const label=`${entry.name || '동반자'}에게 말 걸기`;
+    el.title=label;
+    el.setAttribute('aria-label',label);
+  } else {
+    el.setAttribute('aria-hidden','true');
+  }
+  el.className='yard-person'+(interactive ? ' is-clickable' : '');
   el.dataset.yardPerson=entry.id;
-  el.setAttribute('aria-hidden','true');
-  el.style.cssText=`position:absolute;left:0;top:0;width:${size}px;height:${size}px;pointer-events:none;image-rendering:pixelated;`+
+  el.style.cssText=`position:absolute;left:0;top:0;width:${size}px;height:${size}px;${interactive ? 'border:0;padding:0;margin:0;background-color:transparent;pointer-events:auto;cursor:pointer;' : 'pointer-events:none;'}image-rendering:pixelated;`+
     `background-repeat:no-repeat;background-size:${layout.columns*size}px ${layout.rows*size}px`;
   el.style.backgroundImage=`url("${entry.url}")`;
   return el;
@@ -391,7 +399,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       let el=elements.get(id);
       if (!el || el.parentNode!==stage) {
         el?.remove();
-        el=personElement(doc,entry,layout);
+        el=personElement(doc,entry,layout,isAnnex && !entry.own);
         el.dataset.url=entry.url;
         stage.append(el);
         elements.set(id,el);

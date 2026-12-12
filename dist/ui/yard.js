@@ -23,7 +23,7 @@ import {gateView} from './yard-gate.js';
 import {patchPorchSurface} from './porch-people.js';
 import {gateBadgeCount} from '../game/gate-notes.js';
 import {annexView,resetAnnexPetPreview} from './yard-annex.js';
-import {activeAnnexPartner,annexBadgeCount,annexOpen} from '../game/annex.js';
+import {activeAnnexCompanion,annexBadgeCount,annexDaysTogether,annexOpen,annexRoomLabel} from '../game/annex.js';
 export {resetAnnexPetPreview};
 
 const ART = './assets/yard/';
@@ -124,13 +124,16 @@ function houseTabs(state,tab) {
   const kReady=kitchenReadyCount(state);
   const kitchenChip=kReady ? tabBadge('완료 '+kReady,'point') : '';
   const aOpen=annexOpen(state);
-  const aStage=aOpen ? (activeAnnexPartner(state)?.stage || '') : '';
-  const annexChip=aOpen ? (aStage ? tabBadge('♥ '+aStage,'rose') : (annexBadgeCount(state) ? tabBadge('오늘','point') : '')) : '';
+  const aLabel=aOpen ? annexRoomLabel(state) : '내 방';
+  const aComp=aOpen ? activeAnnexCompanion(state) : null;
+  const aDay=aOpen ? annexDaysTogether(state) : 0;
+  const aBadge=aOpen ? annexBadgeCount(state) : 0;
+  const annexChip=aOpen ? tabBadge((aComp?.isRomantic ? '♥ ' : '')+'D+'+aDay, aBadge > 0 ? 'point' : '') : '';
   const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"${extra}><span class="ds-tab__label">${label}</span>${badge}</button>`;
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="안채">
     ${item('kitchen','주방',kitchenChip)}
     ${item('lab','연구실',labChip)}
-    ${aOpen ? item('annex','별채',annexChip,' data-tone="rose" title="안채 방 꾸미기"') : ''}
+    ${aOpen ? item('annex',aLabel,annexChip,` title="${h(aLabel)} · D+${aDay}"`) : ''}
   </div>`;
 }
 
@@ -520,34 +523,7 @@ function gardenView(state,selected,sub='seeds') {
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
   if (surface.querySelector('.gate-stage')) return patchPorchSurface(surface,html);
-  // 별채(B안): 2단 그리드(.annex-top-grid + .annex-bottom-grid)에서 라이브 룸(.annex-stage)과 걷는 캐릭터를 그대로 유지한다.
-  if (surface.querySelector('.yard-annex .annex-stage')) {
-    const tpl=document.createElement('template');
-    tpl.innerHTML=html;
-    const curStage=surface.querySelector('.yard-annex .annex-stage');
-    const nextStage=tpl.content.querySelector('.yard-annex .annex-stage');
-    if (!curStage || !nextStage) return false;
-    if (curStage.style.backgroundImage!==nextStage.style.backgroundImage) curStage.style.backgroundImage=nextStage.style.backgroundImage;
-    if (curStage.dataset.annexPartner!==nextStage.dataset.annexPartner) curStage.dataset.annexPartner=nextStage.dataset.annexPartner || '';
-    const curKids=[...curStage.children], nextKids=[...nextStage.children];
-    const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
-    for (const el of curKids) {
-      if (el.classList?.contains('yard-person') || el.classList?.contains('yard-pet-heart')) continue;
-      if (!el.dataset?.petId || !nextKids.some(n=>n.dataset?.petId===el.dataset.petId)) el.remove();
-    }
-    for (const el of nextKids) {
-      const pid=el.dataset?.petId;
-      const old=pid ? curPets.get(pid) : null;
-      if (old && old.dataset.duty===el.dataset.duty) { old.title=el.title; continue; }
-      curStage.append(el);
-    }
-    for (const sel of ['.yard-tabs','.yard-status','.annex-hero-col','.annex-bottom-grid','.yard-home']) {
-      const a=surface.querySelector(sel), b=tpl.content.querySelector(sel);
-      if (a && b) a.replaceWith(b);
-    }
-    return true;
-  }
-  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen','.yard-annex'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
   if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;

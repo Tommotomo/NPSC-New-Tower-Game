@@ -704,3 +704,9 @@ export function getMusicMode() {
   const storage = (() => { try { return globalThis.localStorage; } catch { return null; } })();
   return readMusicPrefs(storage).mode;
 }
+
+export function nextMusicTrack() {
+  if (!player) return '';
+  player.next();
+  return player.view()?.title || '';
+}

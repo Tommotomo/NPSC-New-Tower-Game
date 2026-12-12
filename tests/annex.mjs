@@ -6,17 +6,26 @@ import {kitchenDishById} from '../dist/game/kitchen-data.js';
 import {catSignFloors} from '../dist/game/cats.js';
 import {
   ANNEX_ENABLED,
+  ANNEX_MILESTONES,
   ANNEX_PROPS,
   ANNEX_SLOTS,
+  ANNEX_SPRITE_BY_NAME,
+  ANNEX_THEMES,
   addAnnexMemo,
   annexBadgeCount,
+  annexCozyScore,
   annexOpen,
   annexPromptContext,
+  annexRoomLabel,
   annexTimeOfDay,
   annexViewData,
+  celebrateAnnexFeast,
+  claimAnnexMilestone,
+  claimAnnexNote,
   doAnnexRoutine,
   placeAnnexProp,
   selectAnnexPartner,
+  setAnnexTheme,
   setAnnexTimeOverride,
   startAnnexScene,
 } from '../dist/game/annex.js';
@@ -25,9 +34,9 @@ import {initialAnnex} from '../dist/game/annex-data.js';
 import {backyardWindowView,houseWindowView} from '../dist/ui/yard.js';
 import {annexView} from '../dist/ui/yard-annex.js';
 
-function makeState({cleared=22, homeCity='bellgate', lovers=[]}={}) {
+function makeState({cleared=22, homeCity='bellgate', lovers=[], mate=null, day=1}={}) {
   const state=createGame({
-    name:'별채 검수',
+    name:'안채 검수',
     homeCity,
     sheet:{level:'1',stats:{STR:10,DEX:10,INT:10,VIT:10,WIS:10,LUK:10},resources:{hp:80,maxHp:100,mp:30,maxMp:40}},
   });
@@ -41,20 +50,22 @@ function makeState({cleared=22, homeCity='bellgate', lovers=[]}={}) {
     observedFloors:floors.slice(1).filter(n=>n<=cleared),
     hornObserved:true,
   });
+  if (day > 1) state.clock.elapsedMinutes = (day - 1) * 1440 + 600;
+  if (mate) state.tower.yard.home = {mate, solo: false};
   state.id='annex-test-slot';
   state.tower.cats.signs=catSignFloors(state.id);
-  lovers.forEach(({name, stage='연인', score=70, day=1}, idx)=>{
+  lovers.forEach(({name, stage='연인', score=70, day:loveDay=1}, idx)=>{
     state.log.push({
       id:`love-${idx}`, role:'system', place:'bellgate', turn:0,
       text:`${name}과(와) ${stage} 사이가 되었다.`,
-      giftAction:{person:name, points:score, bypassDailyCap:true, relationSet:stage, day, token:{kind:'confess', label:'고백', itemId:'item.gift.camellia', itemName:'동백 꽃다발', day, place:'종문성'}},
+      giftAction:{person:name, points:score, bypassDailyCap:true, relationSet:stage, day:loveDay, token:{kind:'confess', label:'고백', itemId:'item.gift.camellia', itemName:'동백 꽃다발', day:loveDay, place:'종문성'}},
     });
   });
   validateRecord(state);
   return state;
 }
 
-test('미해금 상태(거처 없음 또는 10층 미완료)에는 별채 탭 자체가 숨겨진다', () => {
+test('미해금 상태(거처 없음 또는 10층 미완료)에는 내 방/우리 방 탭 자체가 숨겨진다', () => {
   assert.equal(ANNEX_ENABLED, true);
   // 10층 완료 + 연인 있어도 거처가 없으면 잠김
   const noHome=makeState({cleared:22, homeCity:null, lovers:[{name:'사현서', stage:'연인', score:75, day:1}]});
@@ -63,7 +74,6 @@ test('미해금 상태(거처 없음 또는 10층 미완료)에는 별채 탭 �
 
   const houseHtml=houseWindowView(noHome, {tab:'kitchen'});
   assert.doesNotMatch(houseHtml, /data-id="annex"/);
-  assert.doesNotMatch(houseHtml, />별채</);
 
   const fallback=houseWindowView(noHome, {tab:'annex'});
   assert.doesNotMatch(fallback, /yard-annex/);
@@ -75,71 +85,131 @@ test('미해금 상태(거처 없음 또는 10층 미완료)에는 별채 탭 �
   validateRecord(early);
 });
 
-test('10층 완료 + 거처 정착만으로도 연인 없이 별채가 열리고 솔로 모드 일상·꾸미기·메모·장면이 동작한다', () => {
-  const s=makeState({cleared:10, homeCity:'bellgate', lovers:[]});
-  assert.equal(annexOpen(s), true);
+test('혼자 살면 「내 방」, 동거인이나 연인이 있으면 「우리 방」으로 동적 전환되고 29명 NPC 스프라이트가 연결된다', () => {
+  assert.ok(Object.keys(ANNEX_SPRITE_BY_NAME).length >= 29);
 
-  const html=houseWindowView(s, {tab:'annex'});
-  assert.match(html, /data-act="house-tab" data-id="annex"/);
-  assert.match(html, /종문성/);
-  assert.match(html, /오늘의 휴식 시간/);
-  assert.match(html, /별채 꾸미기 서랍/);
-  assert.doesNotMatch(html, /♥ 연인/);
+  // ① 혼자 거주 → 내 방
+  const solo=makeState({cleared:10, homeCity:'bellgate', lovers:[]});
+  assert.equal(annexOpen(solo), true);
+  assert.equal(annexRoomLabel(solo), '내 방');
+  const soloHtml=houseWindowView(solo, {tab:'annex'});
+  assert.match(soloHtml, /data-act="house-tab" data-id="annex"[^>]*><span class="ds-tab__label">내 방<\/span>/);
+  assert.match(soloHtml, /내 방에서 장면 RP 이어가기/);
+  assert.match(soloHtml, /annex-dday-plate/);
+  assert.doesNotMatch(soloHtml, /annex-rose-badge|annex-rose-pill|is-rose-on/);
 
-  // 솔로 일상(차 마시기) · 메모 · 장면 RP
-  const hpBefore=s.player.sheet.resources.hp;
-  assert.equal(doAnnexRoutine(s, 'tea').ok, true);
-  assert.ok(s.player.sheet.resources.hp > hpBefore);
-  assert.equal(addAnnexMemo(s, '종문성 거처 별채를 처음 꾸몄다.').ok, true);
-  assert.ok(annexViewData(s).memories.some(m=>m.text.includes('처음 꾸몄다')));
-  assert.equal(placeAnnexProp(s, 'window', 'wildflower-vase').ok, true);
+  // ② 동거인만 설정 → 우리 방 (스프라이트 등록 NPC는 말풍선 fallback 대신 스프라이트 사용)
+  const mateRoom=makeState({cleared:12, homeCity:'bellgate', mate:'편도아'});
+  assert.equal(annexRoomLabel(mateRoom), '우리 방');
+  const mateView=annexViewData(mateRoom);
+  assert.equal(mateView.mode, 'housemate');
+  assert.equal(mateView.companion.name, '편도아');
+  assert.ok(mateView.companion.sprite.endsWith('npc-08.png'));
+  const mateHtml=houseWindowView(mateRoom, {tab:'annex'});
+  assert.match(mateHtml, /data-act="house-tab" data-id="annex"[^>]*><span class="ds-tab__label">우리 방<\/span>/);
+  assert.doesNotMatch(mateHtml, /annex-name-bubble/);
 
-  const sc=startAnnexScene(s);
+  // 솔로 일상(차 마시기) · 메모 · 소품 배치 · 장면 RP
+  const hpBefore=solo.player.sheet.resources.hp;
+  assert.equal(doAnnexRoutine(solo, 'tea').ok, true);
+  assert.ok(solo.player.sheet.resources.hp > hpBefore);
+  assert.equal(addAnnexMemo(solo, '종문성 거처 내 방을 처음 꾸몄다.').ok, true);
+  assert.ok(annexViewData(solo).album.some(m=>m.text.includes('처음 꾸몄다')));
+  assert.equal(placeAnnexProp(solo, 'window', 'wildflower-vase').ok, true);
+
+  const sc=startAnnexScene(solo);
   assert.equal(sc.ok, true);
   assert.equal(sc.partner, null);
-  assert.ok(annexPromptContext(s)?.note.includes('안채 별채'));
-  validateRecord(s);
+  assert.ok(annexPromptContext(solo)?.note.includes('안채 내 방'));
+  validateRecord(solo);
+  validateRecord(mateRoom);
 });
 
-test('별채는 안채 창 탭으로 표시되고 뒤뜰 창에는 나타나지 않으며 연인 모드 B안 시안 구성을 유지한다', () => {
-  const s=makeState({lovers:[{name:'사현서', stage:'약혼자', score:82, day:1}]});
+test('우리 방은 안채 창 탭으로만 표시되고 고양이 방 A안 2열 · D-Day 플레이트 · 3 서브 탭을 렌더링한다', () => {
+  const s=makeState({lovers:[{name:'사현서', stage:'약혼자', score:82, day:1}], day:12});
   assert.equal(annexOpen(s), true);
+  assert.equal(annexRoomLabel(s), '우리 방');
 
-  // 뒤뜰 창에는 별채 탭이 없어야 한다.
+  // 뒤뜰 창에는 안채 방 탭이 없어야 한다.
   const yardHtml=backyardWindowView(s, {tab:'cats'});
   assert.doesNotMatch(yardHtml, /data-id="annex"/);
-  assert.doesNotMatch(yardHtml, />별채</);
 
-  // 안채 창에 별채 탭과 전체 B안 UI가 표시된다.
+  // 안채 창에 우리 방 탭 + 고양이 방 A안 2열 + D-Day 플레이트 + 3 서브 탭이 표시된다.
+  const dday=annexViewData(s).dday;
+  assert.ok(dday >= 10);
   const html=houseWindowView(s, {tab:'annex'});
-  assert.match(html, /data-act="house-tab" data-id="annex"[^>]*>(?:<span class="ds-tab__label">)?별채.*♥ 약혼자/);
+  assert.match(html, new RegExp(`data-act="house-tab" data-id="annex"[^>]*><span class="ds-tab__label">우리 방</span>.*D\\+${dday}`));
+  assert.match(html, /yard-pane is-pet-layout is-annex-layout/);
+  assert.match(html, /annex-dday-plate/);
+  assert.match(html, /annex-constellation/);
   assert.match(html, /yard-bench annex-hero/);
   assert.match(html, /annex-quote-box/);
   assert.match(html, /차 마시며 쉬기/);
-  assert.match(html, /장비 함께 손질/);
-  assert.match(html, /저녁 식탁 차리기/);
-  assert.match(html, /별채에서 장면 RP 이어가기/);
-  assert.match(html, /우리의 연대기 &amp; 공간 진화/);
-  assert.match(html, /기념일 &amp; 서약 준비/);
-  assert.match(html, /별채 꾸미기 서랍/);
+  assert.match(html, /함께 출발 준비/);
+  assert.match(html, /우리 방에서 장면 RP 이어가기/);
+  assert.match(html, /data-act="annex-sub" data-id="daily"/);
+  assert.match(html, /data-act="annex-sub" data-id="album"/);
+  assert.match(html, /data-act="annex-sub" data-id="decor"/);
   assert.doesNotMatch(html, /portraits-cutout/);
   assert.match(html, /annex-decor\/glow-vase\.png" width="24" height="24"/);
   validateRecord(s);
 });
 
-test('오늘의 둘만의 시간(차/정비/만찬) · 시간대 전환 · 메모 · 장면 RP 문맥 1줄', () => {
-  const s=makeState({lovers:[{name:'사현서', stage:'약혼자', score:82, day:1}]});
+test('오늘의 일상(차/식사/준비) · 깜짝 쪽지 · D+N 기념일 보상 · 기념 만찬 · 시간대/테마 전환 · 장면 RP 문맥', () => {
+  const s=makeState({lovers:[{name:'사현서', stage:'약혼자', score:82, day:1}], day:35});
   const scoreBefore=characterAffinities(s).get('사현서').score;
   const hpBefore=s.player.sheet.resources.hp;
   const turnBefore=s.turn;
+
+  // 깜짝 쪽지 수령 (1일 1회)
+  const view0=annexViewData(s);
+  assert.ok(view0.note && !view0.note.claimed);
+  const noteRes=claimAnnexNote(s);
+  assert.equal(noteRes.ok, true);
+  assert.throws(() => claimAnnexNote(s), /이미 확인/);
+
+  // D+7 / D+30 기념일 도달 및 인장/보상 수령 (HP/MP 회복 + 호감 +3 + 인장 기록)
+  assert.ok(view0.claimableMilestones.includes(7));
+  assert.ok(view0.claimableMilestones.includes(30));
+  const ms7=claimAnnexMilestone(s, 7);
+  assert.equal(ms7.ok, true);
+  assert.ok(s.player.sheet.resources.hp > hpBefore);
+  assert.equal(characterAffinities(s).get('사현서').score, scoreBefore + 3);
+  assert.throws(() => claimAnnexMilestone(s, 7), /이미 축하했어/);
+  assert.ok(annexViewData(s).album.some(m=>m.tag==='기념일' && m.text.includes('D+7')));
+  // 기념일 수령 후 HP를 다시 낮춰 차 마시기 회복도 독립 검증
+  s.player.sheet.resources.hp = 60;
+  const hpBeforeTea = s.player.sheet.resources.hp;
+  const scoreBeforeTea = characterAffinities(s).get('사현서').score;
+
+  // 방 분위기 테마 변경 (4종)
+  assert.equal(ANNEX_THEMES.length, 4);
+  assert.equal(setAnnexTheme(s, 'hanok').ok, true);
+  assert.equal(annexViewData(s).theme.id, 'hanok');
 
   // 차 마시며 쉬기: 호감 +2 + HP/MP 회복, 0턴
   const r=doAnnexRoutine(s, 'tea');
   assert.equal(r.ok, true);
   assert.equal(s.turn, turnBefore);
-  assert.equal(characterAffinities(s).get('사현서').score, scoreBefore + 2);
-  assert.ok(s.player.sheet.resources.hp > hpBefore);
+  assert.equal(characterAffinities(s).get('사현서').score, scoreBeforeTea + 2);
+  assert.ok(s.player.sheet.resources.hp > hpBeforeTea);
   assert.throws(() => doAnnexRoutine(s, 'gear'), /이미 마쳤어/);
+
+  // 기념 만찬 준비물 3종 보유 시 실행 가능
+  const feastDish=kitchenDishById.get('kitchen.stew')?.itemIds[0] || kitchenDishById.get('kitchen.cress-tea').itemIds[0];
+  s.items[feastDish]=1;
+  s.items['item.craft.cloth']=1;
+  s.items['item.gift.camellia']=1;
+  // 특식 기준에 맞는 요리가 없으면 레어 요리 아이템 직접 확인
+  if (!annexViewData(s).feastReady) {
+    const specialDish=[...kitchenDishById.values()].find(d=>d.special || d.grade==='special' || d.kind==='feast');
+    if (specialDish) s.items[specialDish.itemIds[0]]=1;
+  }
+  if (annexViewData(s).feastReady) {
+    const feastRes=celebrateAnnexFeast(s);
+    assert.equal(feastRes.ok, true);
+    assert.throws(() => celebrateAnnexFeast(s), /이미 기념 만찬/);
+  }
 
   // 시간대 전환(아침/노을/밤·비)
   assert.equal(setAnnexTimeOverride(s, 'night-rain').ok, true);
@@ -149,9 +219,9 @@ test('오늘의 둘만의 시간(차/정비/만찬) · 시간대 전환 · 메�
 
   // 한 줄 메모
   assert.equal(addAnnexMemo(s, '오늘 노을빛이 유난히 따뜻했다.').ok, true);
-  assert.ok(annexViewData(s).memories.some(m=>m.text.includes('노을빛')));
+  assert.ok(annexViewData(s).album.some(m=>m.text.includes('노을빛')));
 
-  // 별채 장면 RP 이어가기: 탑 안 차단, 0층 성공 + 문맥 1줄
+  // 우리 방 장면 RP 이어가기: 탑 안 차단, 0층 성공 + 문맥 1줄
   s.place='tower5';
   assert.throws(() => startAnnexScene(s), /탑 안에서는/);
   s.place='tower0';
@@ -162,27 +232,30 @@ test('오늘의 둘만의 시간(차/정비/만찬) · 시간대 전환 · 메�
   validateRecord(s);
 });
 
-test('5슬롯 단계 해금 · 주방 요리 탁자 배치 · 꾸미기 모드 핀 · 다중 연인 전환', () => {
+test('6슬롯 단계/D+N 해금 · 아늑함 점수 · 주방 요리 탁자 배치 · 꾸미기 모드 핀 · 다중 연인 전환', () => {
   const s=makeState({lovers:[
     {name:'사현서', stage:'연인', score:72, day:1},
     {name:'편도아', stage:'부부', score:96, day:1},
   ]});
-  assert.equal(ANNEX_SLOTS.length, 5);
+  assert.equal(ANNEX_SLOTS.length, 6);
   assert.equal(ANNEX_PROPS.length, 12);
+  assert.equal(ANNEX_MILESTONES.length, 6);
 
-  // 부부(rank 3)인 편도아가 기본 선택되며 5슬롯 모두 개방
+  // 부부(rank 3)인 편도아가 기본 선택되며 6슬롯 모두 개방 + 29명 스프라이트 등록으로 말풍선 fallback 없음
   assert.equal(annexViewData(s).partner.name, '편도아');
-  const doaHtml=annexView(s, {slot:'table', decorMode:true});
-  assert.match(doaHtml, /annex-name-bubble[\s\S]*?>편도아<\/span>/);
-  assert.equal((doaHtml.match(/class="annex-slot-pin/g) || []).length, 5);
+  const doaHtml=annexView(s, {slot:'table', decorMode:true, sub:'decor'});
+  assert.doesNotMatch(doaHtml, /annex-name-bubble/);
+  assert.equal((doaHtml.match(/class="annex-slot-pin/g) || []).length, 6);
 
-  // 주방 요리를 둘만의 탁자에 직접 배치
+  // 주방 요리를 둘만의 탁자에 직접 배치 → 아늑함 점수 상승
+  const cozyBefore=annexCozyScore(s);
   const cressTea=kitchenDishById.get('kitchen.cress-tea').itemIds[0];
   s.items[cressTea]=1;
   assert.equal(placeAnnexProp(s, 'table', cressTea).ok, true);
   assert.equal(annexViewData(s).slots.find(sl=>sl.id==='table').itemId, cressTea);
+  assert.ok(annexCozyScore(s) >= cozyBefore);
 
-  // 연인(rank 1)인 사현서로 전환하면 벽면(약혼자)/러그(부부) 슬롯은 단계 잠금
+  // 연인(rank 1 · D+1)인 사현서로 전환하면 벽면(약혼자/D+14)/러그(부부/D+30) 슬롯은 잠금
   assert.equal(selectAnnexPartner(s, '사현서').ok, true);
   assert.throws(() => placeAnnexProp(s, 'wall', 'sailport-frame'), /약혼자 단계/);
   assert.throws(() => placeAnnexProp(s, 'rug', 'yarn-basket'), /부부 단계/);

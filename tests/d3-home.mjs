@@ -41,12 +41,16 @@ test('the renewed left column names the place, describes it and carries the menu
   for (const tab of ['cats', 'dogs', 'garden', 'ranch', 'gate']) assert.ok(withYard.includes(`data-act="open-panel" data-id="cat" data-yard-tab="${tab}"`), tab);
   for (const tab of ['kitchen', 'lab', 'annex']) assert.ok(!withYard.includes(`data-yard-tab="${tab}"`), '뒤뜰 메뉴에서 주방·연구실·별채 제거');
 
-  // 거처가 있는 10층 이후 상태에서는 별채가 안채 메뉴에만 나타난다.
+  // 거처가 있는 10층 이후 상태에서는 혼자면 「내 방」, 동거인/연인이 있으면 「우리 방」으로 안채 메뉴에만 나타난다.
   const withHome = createGame({name: '시험 등반자', homeCity: 'bellgate'});
   withHome.tower.clearedFloors = Array.from({length: 11}, (_, n) => n);
   const homeMenu = d3Left(withHome, {yard: true});
-  assert.ok(homeMenu.includes('data-act="open-panel" data-id="house" data-house-tab="annex"'), '별채는 안채 메뉴에 표시');
-  assert.ok(!homeMenu.includes('data-yard-tab="annex"'), '별채는 뒤뜰 메뉴에 표시되지 않음');
+  assert.ok(homeMenu.includes('data-act="open-panel" data-id="house" data-house-tab="annex"'), '내 방은 안채 메뉴에 표시');
+  assert.ok(homeMenu.includes('<span>내 방</span>'), '혼자 거주 시 내 방 표시');
+  assert.ok(!homeMenu.includes('data-yard-tab="annex"'), '내 방은 뒤뜰 메뉴에 표시되지 않음');
+  withHome.tower.yard.home = {mate: '사현서', solo: false};
+  const togetherMenu = d3Left(withHome, {yard: true});
+  assert.ok(togetherMenu.includes('<span>우리 방</span>'), '동거인 거주 시 우리 방 표시');
 
   // 다른 아코디언(안채 · 뒤뜰)이 열리면 등반자 수첩도 접힌다.
   globalThis.document.documentElement.dataset.d3MenuOpen = 'house';
