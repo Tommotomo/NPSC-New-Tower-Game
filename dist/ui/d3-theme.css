@@ -605,7 +605,7 @@ html[data-skin="field"][data-visual-theme="d3"] .kit-shop-inspector .kit-inspect
    ----------------------------------------------------------------------------- */
 html[data-skin="field"][data-visual-theme="d3"] .play-window :is(.scene-disclosure,.sb-collapsible) { border-color:var(--d3-ls); background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window :is(.scene-disclosure-summary,summary) { color:var(--d3-t1); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window :is(input[type="search"],input[type="text"],.kit-search-input,textarea):not(.ds-input):not(.ds-textarea) {
+html[data-skin="field"][data-visual-theme="d3"] .play-window :is(input[type="search"],input[type="text"],.kit-search-input,textarea):not(.ds-input):not(.ds-textarea):not(.ds-stepper__input) {
   background:transparent; border:0; border-bottom:1px solid var(--d3-ln); border-radius:0; color:var(--d3-t1);
 }
 /* (포커스 테두리 제거) */
@@ -1143,7 +1143,7 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top .window-
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .tool-body { background:transparent; padding:18px 24px 24px; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .game-settings :is(section,fieldset,.settings-section) { background:transparent; border-color:var(--d3-ls); border-radius:0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .game-settings :is(h3,h4,legend) { font-family:var(--d3-ui); font-weight:600; color:var(--d3-t1); letter-spacing:0; }
-html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(input,select,textarea,wa-select):not(.ds-input):not(.ds-select):not(.ds-textarea) { background:transparent; border-color:var(--d3-ln); color:var(--d3-t1); border-radius:0; }
+html[data-skin="field"][data-visual-theme="d3"] #map-dialog :is(input,select,textarea,wa-select):not(.ds-input):not(.ds-select):not(.ds-textarea):not(.ds-stepper__input) { background:transparent; border-color:var(--d3-ln); color:var(--d3-t1); border-radius:0; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog button[aria-pressed="true"]:not([role="tab"]):not(.ds-btn):not(.ds-chip) { background:transparent; border-color:var(--d3-em); color:var(--d3-em); box-shadow:none; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog button[aria-pressed="false"]:not([role="tab"]):not(.ds-btn):not(.ds-chip) { background:transparent; border-color:var(--d3-ln); color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2 { display:flex; flex-direction:column; gap:1px; }
@@ -2875,12 +2875,12 @@ html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,.st
 }
 
 /* ---- 42-6. 입력칸: 밑줄형 36 · 13 ---------------------------------------------- */
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) :is(input[type="text"],input[type="search"],input[type="url"],input[type="number"],input[type="date"],input[type="time"],input:not([type]),select):not(.floor-map__search,.ds-input,.ds-select) {
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) :is(input[type="text"],input[type="search"],input[type="url"],input[type="number"],input[type="date"],input[type="time"],input:not([type]),select):not(.floor-map__search,.ds-input,.ds-select,.ds-stepper__input) {
   height:var(--g-input) !important; min-height:0 !important; padding:0 2px !important; background:transparent !important; border:0 !important; border-bottom:1px solid var(--d3-ln) !important; border-radius:0 !important; box-shadow:none !important;
   font-family:var(--d3-ui) !important; font-size:var(--g-fs-body) !important; color:var(--d3-t1) !important;
 }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) textarea:not(.ds-textarea) { padding:10px 12px !important; background:transparent !important; border:1px solid var(--d3-ln) !important; border-radius:0 !important; font-size:var(--g-fs-body) !important; color:var(--d3-t1) !important; }
-html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .pp-surface :is(input,select,textarea) { color:var(--d3-pp-ink) !important; border-color:#8E7F68 !important; }
+html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .pp-surface :is(input,select,textarea):not(.ds-stepper__input) { color:var(--d3-pp-ink) !important; border-color:#8E7F68 !important; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) :is(label>span:first-child,label>strong:first-child,.field-label) { font-size:var(--g-fs-label); color:var(--d3-t3); font-weight:400; }
 html[data-skin="field"][data-visual-theme="d3"] :is(.play-window,#map-dialog,dialog) .scene-wa-select:not(.floor-map__zone-select)::part(combobox) { min-height:var(--g-input); height:var(--g-input); padding:0 2px; background:transparent; border:0; border-bottom:1px solid var(--d3-ln); font-size:var(--g-fs-body); }
 

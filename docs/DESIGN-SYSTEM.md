@@ -14,7 +14,7 @@ LDSM의 2단 계층 구조를 NPSC 게임 UI에 적용한다.
 | 계층 | 구성 요소 | 파일 위치 | 거버넌스 규칙 |
 |---|---|---|---|
 | **Tier 1 · Foundation** | 3계층 디자인 토큰(Color, Typography, Spacing, Radius, Elevation, Z-Index) · 아이콘 규격(System / Sigil / Artwork) | `dist/ui/ds/tokens.css`, `dist/ui/scene/icons.mjs` | 모든 기능 CSS와 컴포넌트는 **시맨틱 토큰만 참조**. 임의 hex/rgba 하드코딩 금지 |
-| **Tier 2A · Common Primitives** | `ds-tabs`, `ds-btn`, `ds-btn-group`, `ds-badge`, `ds-chip`, `ds-kv`, `ds-metric`, `ds-card`, `ds-list-row`, `ds-modal`, `ds-field`, `ds-icon`, `ds-thumb`, `ds-empty`, `ds-skeleton` | `dist/ui/ds/components.css`, `dist/ui/ds/primitives.js` | 전역에서 동일한 높이·색·상태·키보드 계약을 강제. 기능별 덮어쓰기(`!important` 등) 금지 |
+| **Tier 2A · Common Primitives** | `ds-tabs`, `ds-btn`, `ds-btn-group`, `ds-stepper`, `ds-qty-action`, `ds-badge`, `ds-chip`, `ds-kv`, `ds-metric`, `ds-card`, `ds-list-row`, `ds-modal`, `ds-field`, `ds-icon`, `ds-thumb`, `ds-empty`, `ds-skeleton`, `ds-pagination` | `dist/ui/ds/components.css`, `dist/ui/ds/primitives.js` | 전역에서 동일한 높이·색·상태·키보드 계약을 강제. 기능별 덮어쓰기(`!important` 등) 금지 |
 | **Tier 2B · Domain Extensions** | 장면 포스터, 전투 인카운터 바, 등반자 수첩, 마당 디오라마, 길드 신문, 6각 레이더 차트 등 게임 고유 위젯 | `dist/ui/*.css`, `dist/ui/*.js` | 내부 버튼·탭·배지·칩·입력창·수치는 **반드시 Tier 2A 프리미티브를 조립**해서 구성 |
 
 ### CSS Cascade 계층 전략
@@ -411,6 +411,30 @@ GDS 원칙에 따라 **상호작용 여부와 정보 구조**로 4개 프리미�
 - **Do / Don't**:
   - **Do**: `‹ 이전  [1] 2 3 4 ⋯ 99  다음 ›`처럼 최대 5숫자 + `⋯` + 직접 쪽 이동 제공, D-3 다크/양피지 시맨틱 토큰 사용.
   - **Don't**: 6~10개 숫자를 길게 나열하거나 `이전 [41–60 / 60] 다음` 텍스트만 두어 중간 쪽 직접 점프를 막는 행위 금지. 외부 흰 배경·둥근 캡슐 스타일 복제 금지.
+
+#### 7. Quantity Stepper & Purchase Action (`.ds-stepper`, `.ds-qty-action`)
+상점 등에서 여러 개를 한 번에 살 때 `"5개 구매"` / `"1개 구매"`로 고정 묶음 버튼을 쪼개지 않고, **`dsStepper()`**와 주 구매 버튼을 결합한 **`dsQtyAction()`** 단일 패턴을 사용한다.
+- **Anatomy**:
+  ```
+  [ .ds-qty-action (data-ds-qty-action) ]
+    ├─ [ .ds-stepper (data-ds-stepper, role="group") ]
+    │    ├─ [ button.ds-stepper__btn.ds-stepper__dec (dsIcon('minus')) ]
+    │    ├─ [ input.ds-stepper__input.ds-num (type="text", inputmode="numeric", role="spinbutton") ]
+    │    └─ [ button.ds-stepper__btn.ds-stepper__inc (dsIcon('plus')) ]
+    └─ [ button.ds-btn.ds-btn--primary (동일 size 강제) ]
+  ```
+- **Size Scale (버튼과 1:1 높이 일치)**:
+  - `sm`: 높이 `30px` (`--ds-btn-h-sm`), 폭 `102px`, 내부 정사각 증감 버튼 `24×24px`
+  - `md` (기본): 높이 `36px` (`--ds-btn-h-md`), 폭 `114px`, 내부 정사각 증감 버튼 `30×30px`
+  - `lg`: 높이 `44px` (`--ds-btn-h-lg`), 폭 `136px`, 내부 정사각 증감 버튼 `36×36px`
+- **Interaction & Keyboard Contract (`dsBindSteppers(document)` / `dsSyncStepper()`)**:
+  - 좌/우 `−` / `+` 클릭 시 `step`만큼 증감하고 `[min, max]` 범위로 클램핑하며 `ds:stepper-change` 커스텀 이벤트를 발행한다.
+  - 중앙 숫자 `<input>` 클릭/포커스 시 텍스트를 자동 전체 선택해 즉시 숫자 입력이 가능하며, 숫자 외 문자는 자동 제거되고 `max` 초과 시 즉시 상한으로 보정된다. `blur` / `Enter` 확정 시 빈 값은 `min`으로 복원된다.
+  - 키보드 `ArrowUp` / `ArrowDown` 증감, `Enter` 확정 지원.
+  - `value <= min`이면 `−` 버튼, `value >= max`이면 `+` 버튼이 자동으로 `disabled`(은은한 음영 채움 + 흐린 아이콘) 처리된다.
+- **Do / Don't**:
+  - **Do**: `dsQtyAction({size: 'md', stepper: {value, min: 1, max: maxBuy}, button: {label: `${qty}개 구매`, variant: 'primary'}})`로 수량 변경에 따라 총 가격과 버튼 라벨을 실시간 동기화한다.
+  - **Don't**: `"5개 구매"`와 `"1개 구매"`처럼 고정 수량 버튼 두 개로 분할해 원하는 수량 입력을 막거나 액션을 중복 배치하지 않는다.
 
 ---
 

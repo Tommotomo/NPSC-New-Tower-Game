@@ -6,8 +6,10 @@ import {BRAND_MARK_SVG} from './brand-mark.js';
 import {ACCENT_THEMES} from './visual-theme.js';
 import {applyCustomAccent, DEFAULT_CUSTOM_ACCENT} from './accent-custom.js';
 import {ICON_CATEGORIES, ICON_NAMES, SOLID_ICON_NAMES} from './scene/icons.mjs';
+import {formatCompactMoney, renderMoney} from './money.js';
 import {
   dsBadge,
+  dsBindSteppers,
   dsButton,
   dsButtonGroup,
   dsCard,
@@ -26,12 +28,14 @@ import {
   dsMetric,
   dsModal,
   dsPagination,
+  dsQtyAction,
   dsRadio,
   dsRadioGroup,
   dsSelect,
   dsSetActiveTab,
   dsSigil,
   dsSkeleton,
+  dsStepper,
   dsSwitch,
   dsTabs,
   dsTabsKeydown,
@@ -81,6 +85,7 @@ const state = {
   toolbarSortDir: 'asc',
   pageDemoTotal: 9,
   pageDemoCurrent: 0,
+  shopDemoQty: 4,
 };
 
 let toastTimer = 0;
@@ -873,20 +878,103 @@ function renderButtonsSection() {
     </div>
   `;
 
+  const shopDemoUnitBase = 160;
+  const shopDemoUnitPrice = 128;
+  const shopDemoQty = Math.max(1, Math.min(10, Math.floor(state.shopDemoQty || 1)));
+
+  const stepperShowcase = `
+    <div class="guide-grid-2">
+      <div class="ds-card">
+        <div class="ds-card__header">
+          <span class="ds-card__kicker">NUMERIC STEPPER · .ds-stepper (3 Sizes &amp; Boundary States)</span>
+        </div>
+        <div class="ds-card__body">
+          <div class="guide-stack" style="gap:10px">
+            <div class="guide-row" style="justify-content:space-between">
+              <span style="color:var(--ds-ink-muted);font-size:12px" class="ds-num"><strong>lg</strong> (44px) · 범위 1~99</span>
+              ${dsStepper({value: 3, min: 1, max: 99, size: 'lg', label: '대형 수량 예시'})}
+            </div>
+            <div class="guide-row" style="justify-content:space-between">
+              <span style="color:var(--ds-ink-muted);font-size:12px" class="ds-num"><strong>md</strong> (36px) · 최대치(4/4)</span>
+              ${dsStepper({value: 4, min: 1, max: 4, size: 'md', label: '기본 수량 최대치 예시'})}
+            </div>
+            <div class="guide-row" style="justify-content:space-between">
+              <span style="color:var(--ds-ink-muted);font-size:12px" class="ds-num"><strong>sm</strong> (30px) · 최소치(1/10)</span>
+              ${dsStepper({value: 1, min: 1, max: 10, size: 'sm', label: '소형 수량 최소치 예시'})}
+            </div>
+            <div class="guide-row" style="justify-content:space-between">
+              <span style="color:var(--ds-ink-muted);font-size:12px" class="ds-num"><strong>disabled</strong> · 구매 불가</span>
+              ${dsStepper({value: 1, min: 1, max: 1, size: 'md', disabled: true, label: '비활성 수량 예시'})}
+            </div>
+          </div>
+        </div>
+        <div class="ds-card__footer" style="font-size:11.5px;color:var(--ds-ink-muted)">
+          가운데 숫자를 클릭하면 직접 입력(숫자 키·↑/↓·Enter)이 가능하며, min/max 경계에서는 해당 방향 버튼이 자동 비활성화됩니다.
+        </div>
+      </div>
+
+      <div class="ds-card" id="guide-shop-qty-demo" data-unit-price="${shopDemoUnitPrice}" data-unit-base="${shopDemoUnitBase}">
+        <div class="ds-card__header">
+          <span class="ds-card__kicker">LIVE DEMO · .ds-qty-action (상점 수량 토글 구매 버튼)</span>
+        </div>
+        <div class="ds-card__body">
+          <div class="guide-stack" style="gap:10px">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+              <div>
+                <strong style="font-size:14px;font-weight:600;color:var(--ds-ink-primary)">오로라 수정구</strong>
+                <div style="font-size:11.5px;color:var(--ds-ink-muted)">장비 · 무기 · 수정구 · 최대 10개 구매 가능</div>
+              </div>
+              <span class="ds-badge ds-badge--status" data-tone="accent">단골 -20%</span>
+            </div>
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--ds-border-subtle)">
+              <span style="font-size:12px;color:var(--ds-ink-secondary)">보유 <strong class="ds-num">0</strong>개</span>
+              <span id="guide-shop-qty-price" style="display:inline-flex;align-items:baseline;gap:6px">
+                <s class="ds-num" style="color:var(--ds-ink-muted);font-size:12px">${h(formatCompactMoney(shopDemoUnitBase * shopDemoQty))}</s>
+                ${renderMoney(shopDemoUnitPrice * shopDemoQty)}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="ds-card__footer">
+          ${dsQtyAction({
+            size: 'md',
+            stepper: {
+              id: 'guide-shop-stepper',
+              value: shopDemoQty,
+              min: 1,
+              max: 10,
+              label: '오로라 수정구 구매 수량',
+              inputLabel: '오로라 수정구 구매 수량 직접 입력',
+            },
+            button: {
+              label: `${shopDemoQty}개 구매`,
+              variant: 'primary',
+              action: 'demo-shop-buy',
+              id: 'aurora-orb',
+              attrs: `data-quantity="${shopDemoQty}"`,
+            },
+          })}
+        </div>
+      </div>
+    </div>
+  `;
+
   el.innerHTML = `
     <header class="guide-sec-head">
       <span class="guide-sec-kicker">05 · Buttons &amp; Groups</span>
-      <h2 id="sec-buttons">버튼 &amp; 인접 버튼 그룹 계약</h2>
+      <h2 id="sec-buttons">버튼 · 인접 버튼 그룹 · 수량 구매 토글 계약</h2>
       <p class="guide-sec-desc">
         5종 강조 계층(<code class="guide-code-inline">primary / secondary / ghost / danger / icon</code>)과
         4단계 고정 높이(<code class="guide-code-inline">lg 44 / md 36 / sm 30 / xs 24</code>)를 사용합니다.
         같은 행에 붙은 버튼은 반드시 동일한 <code class="guide-code-inline">size</code>를 쓰며, 모달 하단은 항상 <strong>좌: 취소/보조 · 우: 확인/실행</strong> 순서를 고정합니다.
+        상점의 다수량 구매는 5개/1개 분할 대신 <code class="guide-code-inline">.ds-stepper</code>와 주 구매 버튼을 결합한 <code class="guide-code-inline">.ds-qty-action</code> 패턴을 사용합니다.
       </p>
     </header>
 
     ${stageWrap('5 Variants × 4 Fixed Heights', '텍스트 길이·아이콘 유무와 무관한 고정 높이 & 자동 아이콘 매칭', `<div class="guide-stack">${matrixRows}</div>`)}
     ${stageWrap('6 Interactive States', 'Default / Hover / Active / Focus-visible / Selected / Disabled', statesHTML)}
     ${stageWrap('Button Group Playground (.ds-btn-group)', 'equal · primary-wide · hug 3종 정책 실시간 전환', playground)}
+    ${stageWrap('Quantity Stepper & Purchase Action (.ds-stepper · .ds-qty-action)', '좌/우 증감 버튼 + 중앙 직접 숫자 입력 + 동일 높이 구매 버튼 결합', stepperShowcase)}
 
     <div class="guide-table-wrap">
       <table class="guide-table">
@@ -900,7 +988,7 @@ function renderButtonsSection() {
       </table>
     </div>
 
-    ${snippetBox('Button Group 호출 스니펫 (JS)', `import {dsButtonGroup} from './shared.js';
+    ${snippetBox('Button Group & Quantity Purchase 호출 스니펫 (JS)', `import {dsBindSteppers, dsButtonGroup, dsQtyAction} from './shared.js';
 
 // 모달 하단 확인/취소 쌍: 항상 equal + 좌(secondary) · 우(primary/danger)
 const footer = dsButtonGroup({
@@ -910,7 +998,15 @@ const footer = dsButtonGroup({
     {label: '취소', variant: 'secondary', action: 'dialog-cancel'},
     {label: '거처에서 쉬기', variant: 'primary', icon: 'moon', action: 'dialog-confirm'},
   ],
-});`)}
+});
+
+// 상점 수량 토글 결합 구매 버튼: 중앙 숫자 직접 입력 + 동일 높이 primary 버튼
+const buyBar = dsQtyAction({
+  size: 'md', // 'sm' | 'md' | 'lg' (토글과 구매 버튼 높이 자동 통일)
+  stepper: {value: 1, min: 1, max: 10, label: '구매 수량'},
+  button: {label: '1개 구매', variant: 'primary', action: 'field-action'},
+});
+dsBindSteppers(document); // 클릭 증감 · 직접 숫자 입력 · ↑/↓ 키보드 + ds:stepper-change 이벤트`)}
   `;
 }
 
@@ -1445,6 +1541,24 @@ function renderDoDontSection() {
       dontHTML: `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--ds-ink-secondary)"><span>‹ 이전</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>다음 ›</span></div>`,
       dontNote: '6~10개 이상 숫자를 한 줄에 길게 나열해 좁은 화면에서 줄바꿈을 유발하거나, 숫자 없이 "이전 · 41–60 / 60 · 다음"만 두어 원하는 쪽으로 바로 이동하지 못하게 만들면 안 됩니다.',
     },
+    {
+      title: '10. 상점 수량 구매: 고정 묶음 버튼 분할 대신 수량 토글 결합 구매 버튼 (.ds-qty-action)',
+      doHTML: dsQtyAction({
+        size: 'md',
+        stepper: {value: 4, min: 1, max: 10, label: '올바른 상점 수량 예시'},
+        button: {label: '4개 구매', variant: 'primary'},
+      }),
+      doNote: '좌측 .ds-stepper(− / 중앙 숫자 직접 입력 / +)와 우측 단일 주 구매 버튼(.ds-btn--primary)을 동일 높이 .ds-qty-action 행으로 결합해 원하는 수량을 자유롭게 고릅니다.',
+      dontHTML: dsButtonGroup({
+        layout: 'equal',
+        size: 'md',
+        buttons: [
+          {label: '5개 구매', variant: 'secondary'},
+          {label: '1개 구매', variant: 'primary'},
+        ],
+      }),
+      dontNote: '"5개 구매"와 "1개 구매"처럼 고정 수량 버튼 두 개로 쪼개면 2·3·10개 같은 원하는 수량을 한 번에 살 수 없고 구매 액션이 불필요하게 중복됩니다.',
+    },
   ];
 
   const cardsHTML = pairs.map(p => `
@@ -1495,9 +1609,31 @@ function renderAll() {
 
 renderAll();
 
-// Keyboard support for ALL .ds-tabs & .ds-dropdown
+// Keyboard support for ALL .ds-tabs, .ds-dropdown & .ds-stepper
 document.addEventListener('keydown', dsTabsKeydown);
 document.addEventListener('keydown', dsDropdownKeydown);
+dsBindSteppers(document);
+
+document.addEventListener('ds:stepper-change', event => {
+  const stepper = event.target?.closest?.('[data-ds-stepper]');
+  const demo = stepper?.closest?.('#guide-shop-qty-demo');
+  if (!demo) return;
+  const qty = Math.max(1, Math.min(10, Math.floor(Number(event.detail?.value) || 1)));
+  state.shopDemoQty = qty;
+  const unitPrice = Number(demo.dataset.unitPrice) || 128;
+  const unitBase = Number(demo.dataset.unitBase) || 160;
+  const priceEl = demo.querySelector('#guide-shop-qty-price');
+  if (priceEl) {
+    priceEl.innerHTML = `<s class="ds-num" style="color:var(--ds-ink-muted);font-size:12px">${h(formatCompactMoney(unitBase * qty))}</s> ${renderMoney(unitPrice * qty)}`;
+  }
+  const buyBtn = demo.querySelector('[data-act="demo-shop-buy"]');
+  if (buyBtn) {
+    buyBtn.dataset.quantity = String(qty);
+    const labelEl = buyBtn.querySelector('.ds-btn__label');
+    if (labelEl) labelEl.textContent = `${qty}개 구매`;
+    else buyBtn.textContent = `${qty}개 구매`;
+  }
+});
 
 document.addEventListener('click', async event => {
   // Handle custom .ds-dropdown trigger click & outside-click close
@@ -1570,6 +1706,9 @@ document.addEventListener('click', async event => {
     renderButtonsSection();
   } else if (act === 'demo-btn-click') {
     announce(`버튼 동작 확인: ${id}`);
+  } else if (act === 'demo-shop-buy') {
+    const qty = Math.max(1, Math.floor(Number(btn.dataset.quantity) || state.shopDemoQty || 1));
+    announce(`오로라 수정구 ${qty}개 구매 (${formatCompactMoney(128 * qty)}) 동작을 확인했어.`);
   } else if (act === 'demo-chip') {
     state.chipFilter = id;
     renderDataMatrixSection();

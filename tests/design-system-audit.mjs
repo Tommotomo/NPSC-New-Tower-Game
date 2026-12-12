@@ -130,10 +130,10 @@ test('icons.mjs enforces LAICON 24x24 viewBox, unified stroke-width 1.75, and so
 
 test('shared.js re-exports DS primitives with enforced button group sizing, tab auto-layout, custom form controls, and XSS escaping', () => {
   const expectedExports = [
-    'dsBadge', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
+    'dsBadge', 'dsBindSteppers', 'dsButton', 'dsButtonGroup', 'dsCard', 'dsCheckbox', 'dsChip', 'dsChipGroup',
     'dsCurrency', 'dsDropdown', 'dsDropdownKeydown', 'dsEmpty', 'dsEntity', 'dsField', 'dsIcon',
-    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsPagination', 'dsPaginationSlots', 'dsRadio', 'dsRadioGroup', 'dsSelect',
-    'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsSwitch', 'dsTabs', 'dsTabsKeydown',
+    'dsKv', 'dsListRow', 'dsMetric', 'dsModal', 'dsPagination', 'dsPaginationSlots', 'dsQtyAction', 'dsRadio', 'dsRadioGroup', 'dsSelect',
+    'dsSetActiveTab', 'dsSigil', 'dsSkeleton', 'dsStepper', 'dsSwitch', 'dsSyncStepper', 'dsTabs', 'dsTabsKeydown',
     'dsThumb', 'dsToggleDropdown',
   ];
   for (const fn of expectedExports) {
@@ -181,6 +181,25 @@ test('shared.js re-exports DS primitives with enforced button group sizing, tab 
   assert.equal((pager.match(/class="ds-page-num\b/gu) || []).length, 5, 'dsPagination renders at most 5 page numbers');
   assert.match(pager, /aria-current="page">5<\/button>/u);
   assert.equal((pager.match(/class="ds-page-ellipsis"/gu) || []).length, 2);
+
+  // Quantity stepper & attached purchase action
+  const stepper = shared.dsStepper({value: 4, min: 1, max: 4, size: 'md', label: '수량 <테스트>'});
+  assert.match(stepper, /data-ds-stepper\b/u);
+  assert.match(stepper, /role="spinbutton"/u);
+  assert.match(stepper, /inputmode="numeric"/u);
+  assert.match(stepper, /aria-label="수량 &lt;테스트&gt;"/u);
+  assert.match(stepper, /ds-stepper__inc"[^>]*disabled/u, 'inc button must be disabled at max');
+  assert.doesNotMatch(stepper, /ds-stepper__dec"[^>]*disabled/u, 'dec button must remain enabled above min');
+
+  const qtyAction = shared.dsQtyAction({
+    size: 'sm',
+    stepper: {value: 2, min: 1, max: 8, size: 'lg'},
+    button: {label: '2개 구매', variant: 'primary', size: 'lg'},
+  });
+  assert.match(qtyAction, /class="ds-qty-action ds-qty-action--sm"/u);
+  assert.match(qtyAction, /class="ds-stepper ds-stepper--sm"/u, 'dsQtyAction must enforce uniform size on stepper');
+  assert.match(qtyAction, /ds-btn--sm/u, 'dsQtyAction must enforce uniform size on button');
+  assert.doesNotMatch(qtyAction, /ds-stepper--lg|ds-btn--lg/u);
 
   // Button group forces uniform size across adjacent buttons
   const group = shared.dsButtonGroup({

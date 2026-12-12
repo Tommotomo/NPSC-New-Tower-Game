@@ -142,7 +142,8 @@ test('UX #3: bulk shop buy, specialty bulk daily cap, bulk craft, blacksmith rep
   const buyQty = 5;
   const beforeCoins = state.field.coins;
   const beforeOwned = offer.owned;
-  const shopHtml = fieldKitPanel(state, 'shop', {shopId: store.id, selectedShopItem: offer.id});
+  const shopHtml = fieldKitPanel(state, 'shop', {shopId: store.id, selectedShopItem: offer.id, shopQty: buyQty});
+  assert.match(shopHtml, /data-ds-stepper/);
   assert.match(shopHtml, new RegExp(`data-quantity="${buyQty}"`));
 
   performFieldAction(state, {

@@ -160,13 +160,16 @@ test('실제 특별 방문 판정으로 도톰이 오며 노크·안내·시간�
   assert.ok(found,'실제 확률 판정에서 도톰 특별 방문을 확인');
 });
 
-test('상점 탭·검색·낱개와 묶음 구매 버튼에 도톰의 실제 방문 견적이 연결된다',()=>{
+test('상점 탭·검색·수량 토글 구매 버튼에 도톰의 실제 방문 견적이 연결된다',()=>{
   const s=atPorch(),m=market(s),item=m.offers[0];
   assert.match(fieldKitPanel(s,'shop'),/data-id="dotom" aria-pressed="false"/);
   const html=fieldKitPanel(s,'shop',{shopId:'dotom'});
   assert.match(html,/data-id="dotom" aria-pressed="true"/);
   assert.equal((html.match(/data-act="kit-shop-item"/g)||[]).length,12);
-  assert.match(html,/data-command="dotom-buy"/);assert.match(html,/data-quantity="5"/);
+  assert.match(html,/data-command="dotom-buy"/);
+  assert.match(html,/data-ds-stepper/);assert.match(html,/data-quantity="1"/);
+  const bulkHtml=fieldKitPanel(s,'shop',{shopId:'dotom',shopQty:5});
+  assert.match(bulkHtml,/data-quantity="5"/);assert.match(bulkHtml,/5개 구매/);
   assert.ok(html.includes(`data-trade-day="${m.day}"`));assert.ok(html.includes(item.sourcePlaceName));
   assert.doesNotMatch(html,/data-command="mago-buy"/);
   const search=fieldKitPanel(s,'shop',{shopId:'dotom',search:item.name});

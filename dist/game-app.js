@@ -68,7 +68,7 @@ import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs,
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
 import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
-import {bindItemIconFallback,fieldCommand,fieldKitPanel} from './ui/field-kit.js';
+import {bindItemIconFallback,fieldCommand,fieldKitPanel,syncShopBuyControls} from './ui/field-kit.js';
 import {freshInventoryOptions,inventoryControl,bindInventoryScroll,restoreInventoryScroll} from './ui/inventory.js';
 import {recordInventoryAcquisitions} from './game/inventory-acquisitions.js';
 import {stoneFuseView} from './game/mana-stone-fuse.js';
@@ -78,7 +78,7 @@ import {rememberRequestHistory} from './ui/request-history.js';
 import {bindPlayMotion} from './ui/play-motion.js';
 import {patchNode} from './ui/hud-patch.js';
 import {BRAND_MARK_SVG} from './ui/brand-mark.js';
-import {actionButton as btn, drawerCloseButton, icon, escapeHTML as h, renderTabs, setActiveTab, tabsKeydown, themeLabel, renewalCopy} from './ui/shared.js';
+import {actionButton as btn, drawerCloseButton, dsBindSteppers, icon, escapeHTML as h, renderTabs, setActiveTab, tabsKeydown, themeLabel, renewalCopy} from './ui/shared.js';
 import {focusControl} from './ui/select-field.js';
 import {captureWindowView, createPlayWindows, restoreWindowView} from './ui/play-windows.js';
 import './ui/d3-modal.js';
@@ -140,6 +140,15 @@ import {validateSummaryResponse} from './game/summary-schema.js';
 const $ = id => document.getElementById(id);
 bindItemIconFallback(document);
 bindInventoryScroll(document);
+dsBindSteppers(document);
+document.addEventListener('ds:stepper-change', event => {
+  const stepper = event.target?.closest?.('[data-ds-stepper]');
+  if (!stepper || !stepper.closest('[data-shop-buy-host]')) return;
+  const qty = event.detail?.value ?? 1;
+  fieldShopQty = qty;
+  syncShopBuyControls(stepper, qty);
+  if (event.detail?.source === 'step' || event.detail?.source === 'key') sfx.play('click');
+});
 const content = $('content');
 const scenePopovers = bindScenePopovers(content);
 const noticeCenter = bindNoticeCenter(content, {
@@ -353,7 +362,7 @@ let dismantlePick = null;
 let fieldSmithMode = 'repair';
 let fieldInventory = freshInventoryOptions();
 let fieldSearch = {shop:'', bag:''}, fieldUsableOnly = false, fieldSort = {shop:'default', bag:'default'}, mapSearch = '', mapSearchOpen = false;
-let fieldShopId = 'general', fieldTradeMode = 'buy';
+let fieldShopId = 'general', fieldTradeMode = 'buy', fieldShopQty = 1;
 let editingLog = null, savingLogEdit = false;
 let confirmingRewind = null, pendingRewindUndo = null;
 const REWIND_UNDO_MS = 15000;
@@ -2275,7 +2284,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   let body;
   switch (id) {
     case 'field': body = fieldKitPanel(state,fieldTab,{feedback:fieldFeedback,id:'modal-field-kit',category:fieldCategories[fieldTab] || 'all',
-      selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,fuseTray,dismantlePick,smithMode:fieldSmithMode,
+      selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,shopQty:fieldShopQty,fuseTray,dismantlePick,smithMode:fieldSmithMode,
       search:fieldSearch[fieldTab] || '',usableOnly:fieldUsableOnly,sort:fieldSort[fieldTab] || 'default',inventory:fieldInventory}); break;
     case 'journal': {
       // 리뉴얼: 일지 창에 갈피를 두어 지난 장면 · 자료·도감을 한 창에서 본다.
@@ -2419,6 +2428,7 @@ function changeShopControl(action,id,host) {
   else fieldTradeMode = id;
   fieldCategories.shop = 'all';
   fieldShopItem = null;
+  fieldShopQty = 1;
   fieldFeedback = '';
   sfx.play('click');
   renderInfoWindow('field',host);
@@ -2439,6 +2449,7 @@ function selectFieldShopItem(id,host) {
   if (fieldTab !== 'shop' || !id || fieldShopItem === id) return;
   sfx.play('click');
   fieldShopItem = id;
+  fieldShopQty = 1;
   renderInfoWindow('field',host);
   host.querySelector(`[data-act="kit-shop-item"][data-id="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
 }
@@ -2520,6 +2531,7 @@ async function transactFieldNow(button) {
   const retainFocus = host ? host.contains(document.activeElement) : !windowLayer.contains(document.activeElement);
   fieldFeedback = '';
   const simpleTrade = ['buy','sell','town-buy','town-sell','dungeon-buy','mago-buy','dotom-buy'].includes(type);
+  if (['buy','town-buy','dungeon-buy','dotom-buy'].includes(type)) fieldShopQty = 1;
   if (simpleTrade && renewalWindows() && afterLevel === beforeLevel) withDerivedCache(() => {
     const purse = $('topbar').querySelector('.top-purse');
     if (purse) {
@@ -3345,7 +3357,7 @@ function setGame(next) {
   laboratoryUi = {};
   fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
-  fieldShopId = 'general'; fieldTradeMode = 'buy';
+  fieldShopId = 'general'; fieldTradeMode = 'buy'; fieldShopQty = 1;
   statusTab = 'status'; notebookOpen = false; bagCategory = 'all'; bagItem = null; relationFilter = defaultRelationFilter(); relationSort = 'score'; bookPerson = null; bookPersonLoreTab = 'profile'; bookGearWearer = null;
   mailUI = freshMailUI();
   journalSearch.reset();
@@ -3737,7 +3749,7 @@ document.addEventListener('click',async event => {
       if (!playWindows.get(id) || button.dataset.fieldTab) fieldFeedback = '';
       if (fieldTabs.has(button.dataset.fieldTab)) fieldTab = button.dataset.fieldTab;
       if (button.dataset.shopId) {
-        fieldShopId = button.dataset.shopId; fieldTradeMode = 'buy'; fieldShopItem = null; fieldCategories.shop = 'all'; fieldSearch.shop = '';
+        fieldShopId = button.dataset.shopId; fieldTradeMode = 'buy'; fieldShopItem = null; fieldShopQty = 1; fieldCategories.shop = 'all'; fieldSearch.shop = '';
       }
       if (button.dataset.fieldTab === 'bag' && bagItem) fieldBagItem = bagItem;
     }

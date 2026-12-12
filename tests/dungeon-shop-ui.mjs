@@ -13,7 +13,7 @@ const move=(state,place)=>advanceScene(state,{kind:'move',place,expectedTurn:sta
 const dataset=tag=>Object.fromEntries([...tag.matchAll(/data-([\w-]+)="([^"]*)"/g)]
   .map(([,key,value])=>[key.replace(/-(\w)/g,(_,letter)=>letter.toUpperCase()),value]));
 const actionTag=(html,command,id)=>[...html.matchAll(/<button\b[^>]+>/g)]
-  .map(([tag])=>tag).find(tag=>tag.includes(`data-command="${command}"`) && tag.includes(`data-id="${id}"`) && !tag.includes('data-quantity'));
+  .map(([tag])=>tag).find(tag=>tag.includes(`data-command="${command}"`) && tag.includes(`data-id="${id}"`) && (!tag.includes('data-quantity') || tag.includes('data-quantity="1"')));
 
 test('입구 상점의 구매 버튼, 두 가방의 광종 선택과 까마귀 거래가 같은 명령으로 이어진다',()=>{
   const state=createGame({name:'길별'});

@@ -715,7 +715,7 @@ html[data-skin="field"] .tower-app .field-kit .tower-btn:not(.ds-btn):disabled,
 .field-kit .kit-inspector-own b { color: var(--ink-primary, var(--field-ink)); font-weight: 800; }
 .field-kit .kit-inspector-price { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-inline-start: auto; }
 .field-kit .kit-inspector-price.is-blocked { color: var(--ink-muted, var(--field-muted)); font-weight: 700; }
-.field-kit .kit-inspector-actions:not(.ds-btn-group) { display: flex; flex-wrap: wrap; gap: 6px; }
+.field-kit .kit-inspector-actions:not(.ds-btn-group):not(.ds-qty-action) { display: flex; flex-wrap: wrap; gap: 6px; }
 .field-kit .kit-inspector-actions .kit-action { flex: 1 1 auto; margin-inline-start: 0; }
 .field-kit .kit-daily {
   display: inline-flex;

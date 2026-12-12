@@ -1,4 +1,4 @@
-import {actionButton, dsIcon, escapeHTML as h, renderButton, renderDisclosure} from './shared.js';
+import {actionButton, dsIcon, dsQtyAction, escapeHTML as h, renderButton, renderDisclosure} from './shared.js';
 import {fieldView} from '../game/field-kit.js';
 import {MAX_GIFTS_PER_DAY} from '../game/gift-system.js';
 import {sourceSceneLink} from './scene-archive.js';
@@ -81,6 +81,49 @@ function patronageFormSelection(button) {
   return input ? {text: input.value} : {};
 }
 
+// 상점 수량 토글 결합 구매 버튼: 토글 안의 숫자 입력값을 읽어 주문 수량으로 보낸다.
+function shopQuantitySelection(button) {
+  const host = button?.closest?.('[data-ds-qty-action]');
+  if (!host || typeof host.querySelector !== 'function') return {};
+  const stepper = host.querySelector('[data-ds-stepper]');
+  const input = typeof stepper?.querySelector === 'function' ? stepper.querySelector('.ds-stepper__input') : null;
+  if (!input || !stepper.dataset) return {};
+  const min = Number.isFinite(Number(stepper.dataset.min)) ? Math.floor(Number(stepper.dataset.min)) : 1;
+  const max = Number.isFinite(Number(stepper.dataset.max)) ? Math.max(min, Math.floor(Number(stepper.dataset.max))) : min;
+  const parsed = Number.parseInt(String(input.value ?? ''), 10);
+  const qty = Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : min;
+  return {quantity: qty};
+}
+
+export function syncShopBuyControls(stepper, quantity) {
+  const foot = stepper?.closest?.('[data-shop-buy-host]');
+  if (!foot) return;
+  const min = Number.isFinite(Number(stepper.dataset.min)) ? Math.floor(Number(stepper.dataset.min)) : 1;
+  const max = Number.isFinite(Number(stepper.dataset.max)) ? Math.max(min, Math.floor(Number(stepper.dataset.max))) : min;
+  const parsed = Number.parseInt(String(quantity ?? ''), 10);
+  const qty = Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : min;
+  const itemName = foot.dataset.itemName || '';
+  const submit = foot.querySelector('.kit-buy-submit');
+  if (submit) {
+    submit.dataset.quantity = String(qty);
+    const label = `${qty}개 구매`;
+    const labelEl = submit.querySelector('.ds-btn__label');
+    if (labelEl) labelEl.textContent = label;
+    else submit.textContent = label;
+    submit.setAttribute('aria-label', itemName ? `${itemName} · ${label}` : label);
+  }
+  const priceEl = foot.querySelector('[data-shop-total-price]');
+  const unitPrice = Number(foot.dataset.unitPrice) || 0;
+  if (priceEl && unitPrice > 0) {
+    const unitBasePrice = Number(foot.dataset.unitBasePrice) || 0;
+    const hasDiscount = foot.dataset.hasDiscount === 'true' && unitBasePrice > unitPrice;
+    const origHTML = hasDiscount
+      ? `<s class="kit-price-orig dossier-mono">${h(formatCompactMoney(unitBasePrice * qty))}</s> `
+      : '';
+    priceEl.innerHTML = `${origHTML}${renderMoney(unitPrice * qty)}`;
+  }
+}
+
 export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId,quantity,tierId,person,role,slot,choice}, button) {
   return {
     type, id, expectedRevision: Number(revision), tradeDay, shopPlace, shopId,
@@ -90,6 +133,7 @@ export function fieldCommand({command:type,id,revision,tradeDay,shopPlace,shopId
     ...(tierId ? {tierId} : {}),
     ...(person ? {person} : {}),
     ...(choice ? {choice} : {}),
+    ...shopQuantitySelection(button),
     ...guildFormSelection(button),
     ...patronageFormSelection(button),
     ...supplySelection(button),
@@ -349,20 +393,16 @@ function shopTile(item, selectedId, {selling = false, mago = false, stocked = fa
   </button>`;
 }
 
-function shopBuyInspector(model, item, {tradeAttrs = '', actionLabel = null} = {}) {
+function shopBuyInspector(model, item, {tradeAttrs = '', actionLabel = null, quantity = 1} = {}) {
   if (!item) return '<aside class="kit-shop-inspector is-empty"><p class="kit-empty">선택할 상품이 없어.</p></aside>';
-  const label = actionLabel || commandNames[item.action] || '1개 구매';
-  const button = operation({...item, actionLabel: label}, model.revision, item.name + ' · ' + label, tradeAttrs);
-  const maxBuy = Math.max(0, Number(item.maxBuyable) || 0);
-  const bulkQty = maxBuy >= 5 ? 5 : maxBuy >= 2 ? maxBuy : 0;
-  const bulkBtn = bulkQty >= 2 && !item.blocked
-    ? actionButton(
-      `${bulkQty}개 구매`,
-      'field-action',
-      '',
-      'ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary kit-action kit-buy-bulk',
-      `data-command="${h(item.action)}" data-id="${h(item.id)}" data-revision="${h(model.revision)}" data-quantity="${h(bulkQty)}"${tradeAttrs} aria-label="${h(`${item.name} ${bulkQty}개 일괄 구매`)}"`,
-    )
+  const maxBuy = item.blocked ? 0 : Math.max(1, Number(item.maxBuyable) || 1);
+  const qty = maxBuy > 0 ? Math.max(1, Math.min(maxBuy, Math.floor(Number(quantity) || 1))) : 1;
+  const label = actionLabel && !/^\d+개 구매$/u.test(actionLabel)
+    ? actionLabel
+    : `${qty}개 구매`;
+  const buyAttrs = `data-command="${h(item.action)}" data-id="${h(item.id)}" data-revision="${h(model.revision)}" data-quantity="${h(qty)}"${tradeAttrs} aria-label="${h(`${item.name} · ${label}`)}"${item.blocked ? ' disabled' : ''}`;
+  const buyButton = item.action
+    ? actionButton(label, 'field-action', '', 'ds-btn ds-btn--primary ds-btn--md tower-btn kit-action kit-buy-submit', buyAttrs)
     : '';
   const canShowReason = item.blocked && (Boolean(tradeAttrs) || model.atShop);
   const metaText = inspectorCategoryMeta(item);
@@ -370,13 +410,29 @@ function shopBuyInspector(model, item, {tradeAttrs = '', actionLabel = null} = {
   const discTag = item.priceDiscount > 0 && item.discountBy
     ? `<em class="ds-badge ds-badge--status kit-perk-tag dossier-mono" data-tone="success">${h(item.discountBy.name)} 흥정 −${h(Math.round(item.discountRate * 100))}%</em>`
     : '';
-  const origPriceHTML = item.priceDiscount > 0 ? `<s class="kit-price-orig dossier-mono">${h(formatCompactMoney(item.basePrice))}</s> ` : '';
+  const origPriceHTML = item.priceDiscount > 0 ? `<s class="kit-price-orig dossier-mono">${h(formatCompactMoney(item.basePrice * qty))}</s> ` : '';
   const tierBadge = item.gearTier ? ` <em class="ds-badge ds-badge--status kit-gear-tier dossier-mono" data-tone="info">${h(item.gearTier)}</em>` : '';
   const statsBar = item.baseStatsSummary
     ? `<div class="kit-gear-stats dossier-mono">기본 능력치 · ${h(item.baseStatsSummary)}</div>`
     : '';
   const giftKindBar = item.giftKindLabel
     ? `<div class="kit-gift-kind dossier-mono">${h(item.giftKindLabel)}</div>`
+    : '';
+  const actionControl = buyButton
+    ? dsQtyAction({
+      size: 'md',
+      className: 'kit-inspector-actions',
+      stepper: {
+        value: qty,
+        min: 1,
+        max: Math.max(1, maxBuy),
+        disabled: Boolean(item.blocked),
+        label: `${item.name} 구매 수량`,
+        inputLabel: `${item.name} 구매 수량 입력`,
+        className: 'kit-buy-stepper',
+      },
+      button: buyButton,
+    })
     : '';
   return `<aside class="kit-shop-inspector"${renewal() ? ' data-surface="parchment"' : ''} data-item-id="${h(item.id)}" data-cat-id="${h(item.categoryId || '')}" data-cat-tone="${h(item.categoryTone || '')}" aria-label="${h(item.name)} 상품 정보">
     <header class="kit-inspector-head">
@@ -388,12 +444,12 @@ function shopBuyInspector(model, item, {tradeAttrs = '', actionLabel = null} = {
     </header>
     ${statsBar}${giftKindBar}
     <p class="kit-description" data-pixel-type>${h(item.description)}</p>
-    <div class="kit-inspector-foot">
+    <div class="kit-inspector-foot" data-shop-buy-host data-unit-price="${h(item.price || 0)}" data-unit-base-price="${h(item.basePrice || 0)}" data-has-discount="${item.priceDiscount > 0 ? 'true' : 'false'}" data-item-name="${h(item.name)}">
       <div class="kit-inspector-row">
         <span class="kit-inspector-own">보유 <b>${h(item.owned)}</b>개</span>
-        ${item.price > 0 ? `<span class="kit-inspector-price">${origPriceHTML}${renderMoney(item.price)}</span>` : ''}
+        ${item.price > 0 ? `<span class="kit-inspector-price" data-shop-total-price>${origPriceHTML}${renderMoney(item.price * qty)}</span>` : ''}
       </div>
-      <div class="ds-btn-group kit-inspector-actions" data-layout="${bulkBtn && button ? 'equal' : 'hug'}">${bulkBtn}${button}</div>
+      ${actionControl}
       ${canShowReason ? `<p class="kit-hint">${h(item.blocked)}</p>` : ''}
     </div>
   </aside>`;
@@ -626,7 +682,7 @@ function townStoreTabs(model, selectedId) {
   return `<div class="ds-chip-group kit-stores" role="group" aria-label="마을 상점">${mago}${dotom}${stores}</div>`;
 }
 
-function dotomStock(model, selectedShopItem, {search = '', sort = 'default'} = {}) {
+function dotomStock(model, selectedShopItem, {search = '', sort = 'default', shopQty = 1} = {}) {
   const market=model.dotom;
   const visible=filterAndSortItems(market.offers,{search,sort,isShop:true});
   const page=itemPage('field-dotom',visible,{filter:[model.shopPlace,market.day,search,sort],selectedId:selectedShopItem,label:'식재료'});
@@ -635,10 +691,10 @@ function dotomStock(model, selectedShopItem, {search = '', sort = 'default'} = {
   return `<div class="kit-shop-toolbar">${townStoreTabs(model,'dotom')}</div>
     <p class="kit-hint">다른 마을에서 가져온 요리 재료 12종 · 품목마다 10개 · 현지 정가로 팔아. 다음 방문에는 새로운 재료를 골라 와.</p>`+
     itemSearchToolbar({search,sort,isShop:true})+
-    `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf">${tiles}${page.controls}</div></div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매'})}</div>`;
+    `<div class="kit-shop-split kit-porch-market" aria-label="도톰의 식재료"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf">${tiles}${page.controls}</div></div>${shopBuyInspector(model,active,{tradeAttrs:` data-trade-day="${h(market.day)}"`,actionLabel:'1개 구매',quantity:shopQty})}</div>`;
 }
 
-function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default', dismantlePick = null, smithMode = 'repair'} = {}) {
+function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null, {search = '', sort = 'default', dismantlePick = null, smithMode = 'repair', shopQty = 1} = {}) {
   const selling = mode === 'sell';
   const toolbar = `<div class="kit-shop-toolbar">
     ${townStoreTabs(model,shop.id)}
@@ -664,7 +720,7 @@ function townGoods(model, shop, mode, selectedCategory, selectedShopItem = null,
     return toolbar + sellGoodsPane(model, {shop, selectedCategory, selectedShopItem, search, sort});
   }
   return toolbar + shopShelf(model, shop, selectedShopItem, search, sort,
-    ` data-shop-id="${h(shop.id)}" data-shop-place="${h(model.shopPlace)}" data-trade-day="${h(model.tradeDay)}"`);
+    ` data-shop-id="${h(shop.id)}" data-shop-place="${h(model.shopPlace)}" data-trade-day="${h(model.tradeDay)}"`, null, shopQty);
 }
 
 // ---- 마력석 합성대(떠돌이 마석상). 선반의 「합성대」 칸을 고르면 가진 돌이 아래에 펼쳐지고, 눌러서 세 칸에 담는다.
@@ -731,7 +787,7 @@ function fuseInspector(model, view) {
 const FUSE_STAT_WORD = {STR:'힘', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운'};
 const formatFuseStat = stone => Object.entries(stone.baseStats).map(([key, value]) => (FUSE_STAT_WORD[key] || key) + ' +' + value).join(' · ');
 
-function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs, fuse = null) {
+function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs, fuse = null, shopQty = 1) {
   // 던전 상시상점 옆 떠돌이 마석상의 오늘 물건도 같은 선반에 놓는다.
   const entries = [...shop.offers, ...(shop.stoneOffers || [])];
   if (!entries.length && !fuse) {
@@ -745,7 +801,7 @@ function shopShelf(model, shop, selectedShopItem, search, sort, tradeAttrs, fuse
   const tiles = (page.items.length
     ? page.items.map(item => item.id===STONE_FUSE_TILE ? fuseTile(fusing) : shopTile(item, active?.id)).join('')
     : '<p class="kit-empty">검색 조건과 일치하는 상품이 없어.</p>') + page.controls + (fusing ? fuseStones(fuse) : '');
-  return searchBar + `<div class="kit-shop-split${fusing ? ' is-fusing' : ''}"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="${h(shop.name)} 상품 목록">${tiles}</div></div>${fusing ? fuseInspector(model, fuse) : shopBuyInspector(model, active, {tradeAttrs})}</div>`;
+  return searchBar + `<div class="kit-shop-split${fusing ? ' is-fusing' : ''}"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="${h(shop.name)} 상품 목록">${tiles}</div></div>${fusing ? fuseInspector(model, fuse) : shopBuyInspector(model, active, {tradeAttrs, quantity: shopQty})}</div>`;
 }
 
 function bagSlot(item, selectedItemId, equippedIds, hasInjured = false) {
@@ -823,7 +879,7 @@ function bagDetailDock(model, item) {
   </article>`;
 }
 
-function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tradeMode = 'buy', selectedShopItem = null, {search = '', usableOnly = false, sort = 'default'} = {}) {
+function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tradeMode = 'buy', selectedShopItem = null, {search = '', usableOnly = false, sort = 'default', shopQty = 1} = {}) {
   const shop = tab === 'shop';
   const toolbar = shop ? `<div class="kit-shop-toolbar is-solo">${tradeModeSwitch(tradeMode, model.sellOffers, '물건 구매')}</div>` : '';
   if (shop && tradeMode === 'sell') {
@@ -876,7 +932,7 @@ function itemsPane(model, tab, selectedCategory = 'all', selectedItem = null, tr
     ? page.items.map(item => shopTile(item, active?.id)).join('')
     : '<p class="kit-empty">조건에 맞는 상품이 없어.</p>';
   return toolbar + mapLink + searchBar + (categories.length > 1 ? filterBar : '') +
-    `<div class="kit-shop-split"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}${page.controls}</div></div>${shopBuyInspector(model, active)}</div>`;
+    `<div class="kit-shop-split"><div class="kit-shop-shelf-wrap"><div class="kit-shop-shelf" role="group" aria-label="상점 물품 목록">${tiles}${page.controls}</div></div>${shopBuyInspector(model, active, {quantity: shopQty})}</div>`;
 }
 
 // ---- 층 보상 분해 (대장간 상점). 왼쪽에 목록, 오른쪽에 고른 층 보상의 결과와 값 비교.
@@ -1064,7 +1120,7 @@ function kitTabsNav(id, current, model, state) {
   return `<div class="ds-tabs ds-tabs--panel scene-tabs kit-tabs" role="tablist" aria-label="현장 수첩" data-layout="fixed">${buttons}</div>`;
 }
 
-export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null, smithMode = 'repair', inventory = {}} = {}) {
+export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null, smithMode = 'repair', shopQty = 1, inventory = {}} = {}) {
   setItemPageScope(state.id);
   const pages = shownTabs();
   const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'bag' : 'quests');
@@ -1079,12 +1135,12 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
       attrs:`data-id="${key}" aria-pressed="${(key === 'dungeon') === Boolean(showDungeonShop)}"`,label:name})).join('')}</div>` : '';
   model.busy = Boolean(state.pendingReply);
   const nav = kitTabsNav(id, current, model, state);
-  const viewOpts = {search, usableOnly, sort, dismantlePick, smithMode};
+  const viewOpts = {search, usableOnly, sort, dismantlePick, smithMode, shopQty};
   const pane = current === 'bag' ? inventoryPane(state,model,{category,selectedItem,search,usableOnly,sort,inventory},bagDetailDock)
     : current === 'quests' ? questList(model,state.place,category)
     : current === 'craft' ? supplyPane(model)
     : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`,
-      dungeonShop.stoneOffers?.length ? stoneFuseView(state,fuseTray) : null)
+      dungeonShop.stoneOffers?.length ? stoneFuseView(state,fuseTray) : null, shopQty)
     : showDotom ? dotomStock(model, selectedShopItem, viewOpts)
     : showMago ? magoStock(model, tradeMode, category, selectedShopItem)
     : shop ? townGoods(model,shop,tradeMode,category,selectedShopItem,viewOpts)
