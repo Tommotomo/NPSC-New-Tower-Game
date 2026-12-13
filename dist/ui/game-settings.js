@@ -13,7 +13,7 @@ import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {getMusicMode, MUSIC_MODES} from './music-player.js';
 import {shortcutSettingsCards} from './shortcuts.js';
-import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML} from './display-prefs.js';
+import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML, STREAM_UNITS, streamPrefs} from './display-prefs.js';
 import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
 import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
 import {accountSettingsView} from './account.js';
@@ -134,7 +134,7 @@ function worldClockSettings(state, {busy,preview}) {
   </section>`;
 }
 
-function displaySettingsSection(display, visualTheme, accentTheme) {
+function displaySettingsSection(display, visualTheme, accentTheme, stream) {
   const activeWidth = display?.layoutWidth || 'full';
   const buttons = LAYOUT_WIDTHS.map(option => {
     const selected = option.id === activeWidth;
@@ -170,6 +170,22 @@ function displaySettingsSection(display, visualTheme, accentTheme) {
       <span class="display-setting-label">현재 장면 글자 크기</span>
       ${sceneFontSelectHTML(display?.sceneFontSize)}
     </label>
+    <div class="display-setting-group">
+      <span class="display-setting-label">실시간 스트리밍 출력</span>
+      <div class="visual-theme-grid" role="group" aria-label="실시간 스트리밍 출력">
+        <button type="button" class="tower-btn ${stream?.enabled !== false ? '' : 'secondary'} ds-btn ds-btn--${stream?.enabled !== false ? 'primary' : 'secondary'} ds-btn--md visual-theme-btn" data-act="set-scene-streaming" data-id="on" aria-pressed="${stream?.enabled !== false}">켜짐</button>
+        <button type="button" class="tower-btn ${stream?.enabled === false ? '' : 'secondary'} ds-btn ds-btn--${stream?.enabled === false ? 'primary' : 'secondary'} ds-btn--md visual-theme-btn" data-act="set-scene-streaming" data-id="off" aria-pressed="${stream?.enabled === false}">꺼짐</button>
+      </div>
+      <small class="display-setting-help">장면 응답이 생성되는 대로 텍스트란에 바로 표시해. 끄면 전체 문장이 완성된 뒤 한 번에 나타나.</small>
+    </div>
+    <div class="display-setting-group">
+      <span class="display-setting-label">스트리밍 출력 단위</span>
+      <div class="stream-unit-grid" role="group" aria-label="스트리밍 출력 단위">${STREAM_UNITS.map(option => {
+        const selected = option.id === (stream?.unit || 'token');
+        const off = stream?.enabled === false;
+        return `<button type="button" class="tower-btn ${selected ? '' : 'secondary'} ds-btn ds-btn--${selected ? 'primary' : 'secondary'} ds-btn--md ds-btn--multiline layout-width-btn stream-unit-btn" data-act="set-stream-unit" data-id="${h(option.id)}" aria-pressed="${selected}"${off ? ' disabled' : ''}><strong>${h(option.label)}</strong><small>${h(option.caption)}</small></button>`;
+      }).join('')}</div>
+    </div>
   </section>`;
 }
 
@@ -287,7 +303,7 @@ function loadTimingDetails(metrics) {
   return `<details class="settings-card"><summary>최근 불러오기 시간</summary><p>${source}</p><dl>${rows}${count}${bytes}</dl></details>`;
 }
 
-export function gameSettingsView({state,loadMetrics=null,records=[],account=null,requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
+export function gameSettingsView({state,loadMetrics=null,records=[],account=null,requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),streamSettings=streamPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
   if (editDraft && state) {
@@ -308,7 +324,7 @@ export function gameSettingsView({state,loadMetrics=null,records=[],account=null
     ${tabsHtml}
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-general" aria-labelledby="settings-drawer-tab-general" data-settings-panel="general"${selected === 'general' ? '' : ' hidden'}>
       ${worldClockSettings(state,{busy,preview})}
-      <div class="settings-card">${displaySettingsSection(displaySettings,visualTheme,accentTheme)}</div>
+      <div class="settings-card">${displaySettingsSection(displaySettings,visualTheme,accentTheme,streamSettings)}</div>
       ${porchSettingsSection(state,{busy,preview})}
       <div class="settings-card">${bgmSettingsSection(musicMode)}</div>
       <div class="settings-card">${sfxSettingsSection(sfxSettings)}</div>

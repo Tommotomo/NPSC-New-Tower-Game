@@ -63,7 +63,9 @@ import {combatSfxForJob, combatSfxForTurn, looksLikeDiceDeclaration, sfx, sfxHea
 import {createPorchArrivalTracker} from './ui/porch-sfx.js';
 import {performPorchSpecial,startPorchSpecialTalk} from './game/porch-special.js';
 import {getMusicMode, initMusicPlayer, musicBoxHTML, nextMusicTrack, setMusicMode, syncMusicLoading, syncMusicPlace} from './ui/music-player.js';
-import {displayPrefs, layoutWidthInfo} from './ui/display-prefs.js';
+import {displayPrefs, layoutWidthInfo, streamPrefs, streamUnitInfo} from './ui/display-prefs.js';
+import {createSceneStreamParser} from './game/scene-stream-parser.js';
+import {renderStreamPreview} from './ui/stream-preview.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
@@ -331,6 +333,7 @@ let mapNpcRoomPick = null;
 let mapDistrictPick = null;
 let closing = false, afterClose = null;
 let activeReplyKind = null, activeReplyStage = null, activeReplyTelemetry = null, changingModel = false, replyError = '';
+let activeStreamParser = null, activeStreamSlot = null, streamRenderFrame = 0, lastStreamPreviewHtml = '';
 let summaryBusySlot = null;
 const summaryBackoff = new Map();
 let regenerationDraft = null, regenerationSubmitPending = false;
@@ -536,6 +539,7 @@ function pickCustomAccent(input, done) {
 
 function syncDisplayPrefsUI() {
   const {layoutWidth, sceneFontSize} = displayPrefs.get();
+  const {enabled: sceneStreaming, unit: streamUnit} = streamPrefs.get();
   const visualTheme = visualThemePrefs.get();
   const accentTheme = accentThemePrefs.get();
   for (const btnNode of document.querySelectorAll('[data-act="set-visual-theme"]')) {
@@ -557,6 +561,21 @@ function syncDisplayPrefsUI() {
     const selected = btnNode.dataset.id === layoutWidth;
     btnNode.setAttribute('aria-pressed', String(selected));
     btnNode.classList.toggle('secondary', !selected);
+  }
+  for (const btnNode of document.querySelectorAll('[data-act="set-scene-streaming"]')) {
+    const selected = (btnNode.dataset.id === 'on') === Boolean(sceneStreaming);
+    btnNode.setAttribute('aria-pressed', String(selected));
+    btnNode.classList.toggle('secondary', !selected);
+    btnNode.classList.toggle('ds-btn--primary', selected);
+    btnNode.classList.toggle('ds-btn--secondary', !selected);
+  }
+  for (const btnNode of document.querySelectorAll('[data-act="set-stream-unit"]')) {
+    const selected = btnNode.dataset.id === streamUnit;
+    btnNode.setAttribute('aria-pressed', String(selected));
+    btnNode.disabled = !sceneStreaming;
+    btnNode.classList.toggle('secondary', !selected);
+    btnNode.classList.toggle('ds-btn--primary', selected);
+    btnNode.classList.toggle('ds-btn--secondary', !selected);
   }
   for (const selectNode of document.querySelectorAll('[data-scene-font-size]')) {
     if (String(selectNode.value) !== String(sceneFontSize)) selectNode.value = String(sceneFontSize);
@@ -729,6 +748,57 @@ function syncWaitingTelemetry(link = modelClient.status) {
       }
       syncWaitingTelemetry();
     }, 100);
+  }
+}
+
+function clearStreamPreview() {
+  if (streamRenderFrame) {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(streamRenderFrame);
+    else clearTimeout(streamRenderFrame);
+    streamRenderFrame = 0;
+  }
+  lastStreamPreviewHtml = '';
+  $('stage-stream-preview')?.remove();
+  $('scene-reading-scroll')?.classList.remove('is-regenerating');
+}
+
+function syncStreamPreview() {
+  streamRenderFrame = 0;
+  const reader = $('scene-reading-scroll');
+  if (!reader) return;
+  const active = Boolean(activeStreamParser && activeReplyKind && activeStreamSlot === state?.id);
+  const {enabled: sceneStreaming, unit: streamUnit} = streamPrefs.get();
+  reader.classList.toggle('is-regenerating', Boolean(active && activeReplyKind === 'regenerate' && sceneStreaming));
+  if (!active || !sceneStreaming) {
+    lastStreamPreviewHtml = '';
+    $('stage-stream-preview')?.remove();
+    return;
+  }
+  const finished = activeReplyStage === 'save';
+  const html = renderStreamPreview(activeStreamParser.snapshot({unit: streamUnit, finished}), {streaming: !finished});
+  if (!html) {
+    lastStreamPreviewHtml = '';
+    $('stage-stream-preview')?.remove();
+    return;
+  }
+  const existing = $('stage-stream-preview');
+  if (existing && lastStreamPreviewHtml === html) return;
+  const nearBottom = !existing || (reader.scrollHeight - reader.scrollTop - reader.clientHeight < 96);
+  if (existing) {
+    existing.outerHTML = html;
+  } else {
+    reader.insertAdjacentHTML('beforeend', html);
+  }
+  lastStreamPreviewHtml = html;
+  if (nearBottom) reader.scrollTop = reader.scrollHeight;
+}
+
+function scheduleStreamPreview() {
+  if (streamRenderFrame) return;
+  if (typeof requestAnimationFrame === 'function') {
+    streamRenderFrame = requestAnimationFrame(syncStreamPreview);
+  } else {
+    streamRenderFrame = setTimeout(syncStreamPreview, 16);
   }
 }
 
@@ -1613,6 +1683,12 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
         const reserve = regenerationGuidanceReserve(instructions);
         const requestOptions = reserve.total ? {reserveTotal: reserve.total, reserveSystem: reserve.system} : undefined;
         const request=opening || timing.measure('prompt',()=>withDerivedCache(()=>target ? buildCompletedSceneRequest(state,target,requestOptions) : buildSceneRequest(state,id,requestOptions)));
+        const streamEnabled = streamPrefs.get().enabled;
+        if (streamEnabled) {
+          activeStreamParser = createSceneStreamParser();
+          activeStreamSlot = slot;
+          syncStreamPreview();
+        }
         reply=await timing.measure('model',()=>modelClient.generate(withRegenerationGuidance(request,instructions),{
           timing,
           context:{...(opening ? {kind:'opening'} : {}),turn,playerName:state.player.name},
@@ -1621,6 +1697,13 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
             activeReplyStage = stage;
             syncWaitingTelemetry();
           },
+          ...(streamEnabled ? {
+            onDelta(delta) {
+              if (!activeReplyKind || !sameTarget() || !activeStreamParser) return;
+              activeStreamParser.push(delta);
+              scheduleStreamPreview();
+            },
+          } : {}),
           onTelemetry(frame) {
             if (!activeReplyKind || !frame) return;
             const outTok = frame.usage?.output ?? frame.outputTokens;
@@ -1634,7 +1717,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
         if (opening) reply={...reply,openingRequest:opening};
       }
       if (!sameTarget()) return;
-      if (activeReplyKind) { activeReplyStage = 'save'; syncWaitingTelemetry(); }
+      if (activeReplyKind) { activeReplyStage = 'save'; syncWaitingTelemetry(); syncStreamPreview(); }
       const commit=(next,replyId,result)=>{
         if (opening) applyRegeneratedOpening(next,result,result.openingRequest ?? opening);
         else if (target) replaceCompletedScene(next,target,result);
@@ -1654,10 +1737,17 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
         if (regenerationDraft?.slot===slot && regenerationDraft.key===id) regenerationDraft=null;
         announce(state.turn + (target ? '턴 장면을 다시 받았어.' : basic ? '턴 장면을 기본 서술로 마쳤어.' : '턴 장면이 도착했어.'));
         // 저장이 끝났으니 대기 표시를 먼저 끈다. 켜 둔 채 다시 그리면 새 장면 끝에 「받는 중」 뼈대가 붙으며 맨 아래로 내려간다.
+        const streamed = Boolean(lastStreamPreviewHtml);
         if (!basic) {activeReplyKind = null; activeReplyStage = null; activeReplyTelemetry = null;}
+        activeStreamParser = null; activeStreamSlot = null; clearStreamPreview();
         show();
-        // 새 문답은 맨 위(이번 턴의 첫 줄)부터 읽게 한다.
-        scrollReaderToTop();
+        // 스트리밍으로 이미 따라 읽고 있었다면 끝부분을 유지하고, 한 번에 받은 경우엔 첫 줄부터 읽게 한다.
+        if (streamed) {
+          const reader = content.querySelector('[data-logscroll]');
+          if (reader) reader.scrollTop = reader.scrollHeight;
+        } else {
+          scrollReaderToTop();
+        }
         if (target) {
           sfx.play('arrive');
           return;
@@ -1705,6 +1795,9 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
       activeReplyStage = null;
       activeReplyTelemetry = null;
     }
+    activeStreamParser = null;
+    activeStreamSlot = null;
+    clearStreamPreview();
     paintReplyControls();
     if (refocusRegenerate && state?.id===slot && document.activeElement===document.body) {
       $('regenerate-scene')?.focus({preventScroll:true});
@@ -1950,6 +2043,7 @@ function showPlay(snapshot = null) {
   const reader = content.querySelector('[data-logscroll]');
   const readerTop = previousTurn === state.turn ? scrollTop : 0;
   if (reader && readerTop !== (reader === scroll ? scrollTop : 0)) reader.scrollTop = readerTop;
+  syncStreamPreview();
   scenePopovers.sync();
   noticeCenter.sync();
   scheduleSystemLogNotices();
@@ -3731,6 +3825,23 @@ document.addEventListener('click',async event => {
     syncDisplayPrefsUI();
     sfx.play('click');
     showToast('LAYOUT', `화면 너비: ${info.label} (${info.caption})`);
+    return;
+  }
+  if (action === 'set-scene-streaming') {
+    const prefs = streamPrefs.setEnabled(id === 'on');
+    syncDisplayPrefsUI();
+    syncStreamPreview();
+    sfx.play('click');
+    showToast('STREAM', `실시간 스트리밍 출력: ${prefs.enabled ? '켜짐' : '꺼짐'}`);
+    return;
+  }
+  if (action === 'set-stream-unit') {
+    const prefs = streamPrefs.setUnit(id);
+    const info = streamUnitInfo(prefs.unit);
+    syncDisplayPrefsUI();
+    syncStreamPreview();
+    sfx.play('click');
+    showToast('STREAM', `스트리밍 출력 단위: ${info.label} (${info.caption})`);
     return;
   }
   if (action === 'set-visual-theme') {

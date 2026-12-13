@@ -245,6 +245,16 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
+.stream-unit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.display-setting-help {
+  color: var(--console-secondary);
+  font-size: .76rem;
+  line-height: 1.45;
+}
 .game-settings .layout-width-btn {
   display: flex;
   flex-direction: column;

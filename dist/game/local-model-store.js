@@ -154,6 +154,92 @@ function extractText(provider, data) {
   return '';
 }
 
+const NORMAL_STREAM_ENDS = new Set(['stop', 'end_turn', 'stop_sequence']);
+
+function extractStreamDelta(provider, packet) {
+  if (!packet || typeof packet !== 'object' || packet.error || packet.type === 'error') {
+    throw Object.assign(new Error('모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.'), {code: 'incomplete_scene'});
+  }
+  if (provider === 'anthropic') {
+    const text = packet.type === 'content_block_start' && packet.content_block?.type === 'text' ? packet.content_block.text
+      : packet.type === 'content_block_delta' && packet.delta?.type === 'text_delta' ? packet.delta.text : '';
+    return {text, finish: packet.delta?.stop_reason, refused: false};
+  }
+  if (provider === 'gemini') {
+    const candidate = packet.candidates?.[0];
+    const parts = candidate?.content?.parts;
+    return {
+      text: Array.isArray(parts) ? parts.filter(part => !part.thought && typeof part.text === 'string').map(part => part.text).join('') : '',
+      finish: candidate?.finishReason,
+      refused: Boolean(packet.promptFeedback?.blockReason),
+    };
+  }
+  const choice = packet.choices?.[0];
+  const content = choice?.delta?.content;
+  return {
+    text: Array.isArray(content) ? content.filter(part => part?.type === 'text' && typeof part.text === 'string').map(part => part.text).join('') : content,
+    finish: choice?.finish_reason,
+    refused: Boolean(choice?.delta?.refusal),
+  };
+}
+
+async function readStreamedScene(provider, response, signal, observer, onDelta, onStage) {
+  const incomplete = () => Object.assign(new Error('모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.'), {code: 'incomplete_scene'});
+  const reader = response.body.getReader();
+  const cancel = () => { void reader.cancel().catch(() => {}); };
+  signal.addEventListener('abort', cancel, {once: true});
+  const decoder = new TextDecoder();
+  let buffer = '', answer = '', finish = '', refused = false, sawText = false;
+  function consume(block) {
+    const data = block.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
+    if (!data || data === '[DONE]') return;
+    let packet;
+    try { packet = JSON.parse(data); } catch { throw incomplete(); }
+    observer?.receive(packet, {complete: Boolean(finish)});
+    signal.throwIfAborted();
+    const delta = extractStreamDelta(provider, packet);
+    if (delta.refused) refused = true;
+    if (typeof delta.text === 'string' && delta.text) {
+      if (!sawText) {
+        sawText = true;
+        onStage?.('streaming');
+      }
+      answer += delta.text;
+      if (answer.length > answerLimit) throw incomplete();
+      try { onDelta?.(delta.text); } catch { /* Preview callbacks never interrupt generation. */ }
+    }
+    if (delta.finish) finish = delta.finish;
+  }
+  try {
+    for (;;) {
+      signal.throwIfAborted();
+      const chunk = await reader.read();
+      signal.throwIfAborted();
+      buffer += chunk.done ? decoder.decode() : decoder.decode(chunk.value, {stream: true});
+      let match;
+      while ((match = /\r?\n\r?\n/.exec(buffer))) {
+        consume(buffer.slice(0, match.index));
+        buffer = buffer.slice(match.index + match[0].length);
+      }
+      if (buffer.length > 262_144) throw incomplete();
+      if (chunk.done) break;
+    }
+    if (buffer) consume(buffer);
+    if (refused || !answer.trim() || typeof finish !== 'string' || !NORMAL_STREAM_ENDS.has(finish.toLowerCase())) {
+      throw incomplete();
+    }
+    return answer.trim();
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    signal?.throwIfAborted();
+    if (error?.code === 'incomplete_scene') throw error;
+    throw incomplete();
+  } finally {
+    signal.removeEventListener('abort', cancel);
+    reader.releaseLock();
+  }
+}
+
 export function createLocalModelClient({
   fetch: send = globalThis.fetch.bind(globalThis),
   storage = globalThis.localStorage,
@@ -242,10 +328,11 @@ export function createLocalModelClient({
     }
   }
 
-  async function generate(path, {system, prompt, useGuide, targetProvider, targetModel} = {}, {signal,onTelemetry,onStage} = {}) {
+  async function generate(path, {system, prompt, useGuide, targetProvider, targetModel} = {}, {signal,onTelemetry,onStage,onDelta} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
     const isSummary = path === 'summary';
+    const wantStream = path === 'scene' && typeof onDelta === 'function';
     if (generations.has(path)) {
       throw new Error(guide ? '이전 캐릭터 가이드의 응답을 기다리고 있어.' : isLetter ? '이전 편지 응답을 기다리고 있어.' : isSummary ? '이전 장 요약의 응답을 기다리고 있어.' : '이전 장면의 응답을 기다리고 있어.');
     }
@@ -275,7 +362,7 @@ export function createLocalModelClient({
     const observer=observeGeneration(onTelemetry,key);
     const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : maxOutput;
     try {
-      const headers = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: 'application/json'};
+      const headers = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: wantStream ? 'text/event-stream' : 'application/json'};
       const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : guide ? null : sceneResponseSchema(prompt);
       let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
       let allowCacheKey = true;
@@ -284,7 +371,7 @@ export function createLocalModelClient({
         let url, body;
         if (provider === 'gemini') {
           const id = model.replace(/^models\//, '');
-          url = PROVIDERS.gemini.catalog + '/' + encodeURIComponent(id) + ':generateContent';
+          url = PROVIDERS.gemini.catalog + '/' + encodeURIComponent(id) + (wantStream ? ':streamGenerateContent?alt=sse' : ':generateContent');
           body = {
             systemInstruction: {parts: [{text: ''}]},
             contents: [{role: 'user', parts: [{text: prompt}]}],
@@ -292,13 +379,14 @@ export function createLocalModelClient({
           };
         } else if (provider === 'anthropic') {
           url = PROVIDERS.anthropic.generate;
-          body = {model, system: '', messages: [{role: 'user', content: prompt}], max_tokens: outputCap};
+          body = {model, system: '', messages: [{role: 'user', content: prompt}], max_tokens: outputCap, ...(wantStream ? {stream: true} : {})};
         } else {
           url = PROVIDERS[provider].generate;
           body = {
             model,
             messages: [{role: 'system', content: ''}, {role: 'user', content: prompt}],
             [provider === 'openrouter' ? 'max_tokens' : 'max_completion_tokens']: outputCap,
+            ...(wantStream ? {stream: true} : {}),
           };
         }
         applySystemWithCache(body, provider, model, {system, roleplayInstructions: activeGuide, kind: path, allowCacheKey});
@@ -312,6 +400,7 @@ export function createLocalModelClient({
           if (mode === 'schema') applyResponseSchema(body, provider, responseSchema);
           else if (mode === 'plain') applyPlainFormat(body, provider, responseSchema);
         }
+        if (wantStream && observer && provider === 'openai') body.stream_options = {include_usage: true};
         onStage?.('requesting');
         try {
           const sent=fetchProvider(url,{method:'POST',headers,body:JSON.stringify(body),signal:controller.signal},send,observer);
@@ -329,21 +418,31 @@ export function createLocalModelClient({
           mode='plain';
         }
       }
-      onStage?.('receiving');
-      const payload = await response.json().catch(() => null);
-      controller.signal.throwIfAborted();
-      observer?.receive(payload,{complete:true});
-      const text = extractText(provider, payload);
-      const choice = payload?.choices?.[0];
-      const finish = provider === 'gemini' ? payload?.candidates?.[0]?.finishReason
-        : provider === 'anthropic' ? payload?.stop_reason : choice?.finish_reason;
-      if (!text || text.length > answerLimit || payload?.error || payload?.promptFeedback?.blockReason ||
-          choice?.message?.refusal || !['stop','end_turn','stop_sequence'].includes(String(finish).toLowerCase())) {
-        const message = guide ? '모델이 캐릭터 가이드를 완성하지 못했어. 같은 답변으로 다시 시도해 줘.'
-          : isLetter ? '모델이 편지를 끝까지 완성하지 못했어. 봉투는 닫힌 채 남았으니 다시 뜯거나 기본 서술로 읽어 줘.'
-          : isSummary ? '모델이 장 요약을 끝까지 완성하지 못했어. 잠시 후 다시 시도할 수 있어.'
-          : '모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.';
-        throw Object.assign(new Error(message), {code:'incomplete_scene'});
+      let text;
+      const isEventStream = wantStream && response.body && response.headers.get('content-type')?.toLowerCase().includes('text/event-stream');
+      if (isEventStream) {
+        onStage?.('streaming');
+        text = await readStreamedScene(provider, response, controller.signal, observer, onDelta, onStage);
+      } else {
+        onStage?.('receiving');
+        const payload = await response.json().catch(() => null);
+        controller.signal.throwIfAborted();
+        observer?.receive(payload,{complete:true});
+        text = extractText(provider, payload);
+        const choice = payload?.choices?.[0];
+        const finish = provider === 'gemini' ? payload?.candidates?.[0]?.finishReason
+          : provider === 'anthropic' ? payload?.stop_reason : choice?.finish_reason;
+        if (!text || text.length > answerLimit || payload?.error || payload?.promptFeedback?.blockReason ||
+            choice?.message?.refusal || !['stop','end_turn','stop_sequence'].includes(String(finish).toLowerCase())) {
+          const message = guide ? '모델이 캐릭터 가이드를 완성하지 못했어. 같은 답변으로 다시 시도해 줘.'
+            : isLetter ? '모델이 편지를 끝까지 완성하지 못했어. 봉투는 닫힌 채 남았으니 다시 뜯거나 기본 서술로 읽어 줘.'
+            : isSummary ? '모델이 장 요약을 끝까지 완성하지 못했어. 잠시 후 다시 시도할 수 있어.'
+            : '모델이 완성된 장면을 보내지 못했어. 같은 장면을 다시 받을 수 있어.';
+          throw Object.assign(new Error(message), {code:'incomplete_scene'});
+        }
+        if (wantStream && text) {
+          try { onDelta(text); } catch { /* Preview callbacks never interrupt generation. */ }
+        }
       }
       const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode);
       return {text:outText,provider,model,...(observer ? {telemetry:observer.latest} : {})};

@@ -651,6 +651,35 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-reply-skeleton-quote {
   transition: opacity 200ms ease;
 }
 
+/* 실시간 장면 스트리밍 프리뷰 (#stage-stream-preview) */
+.stage-stream-preview {
+  margin-top: 12px;
+  animation: npsc-sk-reveal 160ms ease-out both;
+}
+
+.stage-stream-preview p {
+  white-space: pre-line;
+}
+
+@keyframes npsc-stream-caret {
+  0%, 49% { opacity: 0.9; }
+  50%, 100% { opacity: 0.12; }
+}
+
+.stage-stream-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  background: var(--sk-accent, var(--d3-em, #FF6E20));
+  animation: npsc-stream-caret 0.9s steps(2, end) infinite;
+}
+
+html[data-skin="field"][data-visual-theme="d3"] .stage-stream-caret {
+  background: var(--d3-em-pp, var(--d3-em, #FF6E20));
+}
+
 /* 첫 장면 생성 스켈레톤 (등반자 등록 제출 중) */
 .create-opening-skeleton {
   margin-top: 14px;
@@ -734,6 +763,10 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-reply-skeleton-quote {
   .stage-reply-skeleton-dot {
     animation: none !important;
     opacity: 0.85;
+  }
+  .stage-stream-caret {
+    animation: none !important;
+    opacity: 0.75;
   }
   img[data-img-state="loaded"][data-img-fade="1"],
   html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loaded"][data-bg-fade="1"]::before {

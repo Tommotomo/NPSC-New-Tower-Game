@@ -204,7 +204,7 @@ function sceneDelta(provider, packet) {
     finish:choice?.finish_reason, refused:Boolean(choice?.delta?.refusal)};
 }
 
-async function readScene(provider, response, signal, observer) {
+async function readScene(provider, response, signal, observer, onDelta) {
   if (!response.body || !response.headers.get('content-type')?.toLowerCase().includes('text/event-stream')) throw incomplete();
   const reader = response.body.getReader();
   const cancel = () => { void reader.cancel().catch(()=>{}); };
@@ -220,8 +220,11 @@ async function readScene(provider, response, signal, observer) {
     signal.throwIfAborted();
     const delta = sceneDelta(provider, packet);
     if (delta.refused) refused = true;
-    if (typeof delta.text === 'string') answer += delta.text;
-    if (answer.length > answerLimit) throw incomplete();
+    if (typeof delta.text === 'string' && delta.text) {
+      answer += delta.text;
+      if (answer.length > answerLimit) throw incomplete();
+      try { onDelta?.(delta.text); } catch { /* Preview callbacks never interrupt generation. */ }
+    } else if (answer.length > answerLimit) throw incomplete();
     if (delta.finish) finish = delta.finish;
   }
   try {
@@ -251,7 +254,7 @@ async function readScene(provider, response, signal, observer) {
   }
 }
 
-export async function generateModelScene({provider, key, model, system, roleplayInstructions = '', prompt, signal, onTelemetry, kind = 'scene'}, fetcher = fetch) {
+export async function generateModelScene({provider, key, model, system, roleplayInstructions = '', prompt, signal, onTelemetry, onDelta, kind = 'scene'}, fetcher = fetch) {
   const headers = {...apiHeaders(provider, key), 'Content-Type':'application/json', Accept:'text/event-stream'};
   const isLetter = kind === 'letter';
   const isSummary = kind === 'summary';
@@ -279,7 +282,7 @@ export async function generateModelScene({provider, key, model, system, roleplay
           const sent=request(url,{method:'POST',headers,body:JSON.stringify(body),signal:current},fetcher,observer);
           observer?.sent(provider,model,body);
           const response=await sent;
-          const text=await readScene(provider,response,current,observer);
+          const text=await readScene(provider,response,current,observer,onDelta);
           const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode);
           return {text:outText,provider,model,...(observer ? {telemetry:observer.latest} : {})};
         } catch (error) {

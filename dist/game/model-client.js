@@ -1,8 +1,8 @@
 import {SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
 import {createLocalModelClient} from './local-model-store.js';
 
-// The Worker sends blank heartbeat lines, optional usage frames, then one result.
-async function readGenerationFrames(response, onTelemetry) {
+// The Worker sends blank heartbeat lines, optional usage/delta frames, then one result.
+async function readGenerationFrames(response, onTelemetry, onDelta) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '', terminal = null, telemetry = null;
@@ -12,7 +12,11 @@ async function readGenerationFrames(response, onTelemetry) {
     if (terminal) throw new Error('모델 응답 기록의 순서를 확인할 수 없어.');
     if (packet?.type === 'telemetry') {
       telemetry = {...telemetry,...packet.telemetry};
-      onTelemetry(telemetry);
+      onTelemetry?.(telemetry);
+    } else if (packet?.type === 'delta') {
+      if (typeof packet.text === 'string' && packet.text) {
+        try { onDelta?.(packet.text); } catch { /* Preview callbacks never interrupt generation. */ }
+      }
     } else terminal = packet;
   }
   try {
@@ -65,21 +69,23 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     return {provider,model,configuredProviders:[...configuredProviders],registeredModels,roleplayInstructions:value.roleplayInstructions ?? ''};
   }
 
-  async function request(path, method, body, timeout, controller = new AbortController(), onTelemetry, onStage) {
+  async function request(path, method, body, timeout, controller = new AbortController(), onTelemetry, onStage, onDelta) {
     const timer = setTimeout(() => controller.abort(),timeout);
     try {
       const generation = path === 'scene' || path === 'guide' || path === 'letter' || path === 'summary';
+      const wantDeltas = path === 'scene' && typeof onDelta === 'function';
       const accept = generation ? 'application/x-ndjson, application/json' : 'application/json';
       if (generation) onStage?.('requesting');
       const response = await send('/api/game-model/' + path,{
         method, credentials:'same-origin', mode:'same-origin', cache:'no-store', redirect:'error',
         headers:{'Accept':accept, ...(body ? {'Content-Type':'application/json'} : {}),
-          ...(onTelemetry ? {'X-Game-Model-Telemetry':'1'} : {})},
+          ...(onTelemetry ? {'X-Game-Model-Telemetry':'1'} : {}),
+          ...(wantDeltas ? {'X-Game-Model-Stream':'1'} : {})},
         ...(body ? {body:JSON.stringify(body)} : {}), signal:controller.signal,
       });
-      const streaming = onTelemetry && response.headers.get('content-type')?.includes('application/x-ndjson');
+      const streaming = (onTelemetry || wantDeltas) && response.headers.get('content-type')?.includes('application/x-ndjson');
       if (generation && response.ok) onStage?.(streaming ? 'streaming' : 'receiving');
-      const data = streaming && response.body ? await readGenerationFrames(response, onTelemetry) : await response.json().catch(() => null);
+      const data = streaming && response.body ? await readGenerationFrames(response, onTelemetry, onDelta) : await response.json().catch(() => null);
       const streamError = generation && response.ok && typeof data?.error === 'string';
       if (!response.ok || !data || streamError) {
         const error = new Error(typeof data?.error === 'string' ? data.error : '게임 모델 서버의 응답을 확인할 수 없어.');
@@ -143,7 +149,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     return pending;
   }
 
-  async function generate(path, {system,prompt,useGuide,targetProvider,targetModel} = {}, {signal, onTelemetry, onStage, onStart} = {}) {
+  async function generate(path, {system,prompt,useGuide,targetProvider,targetModel} = {}, {signal, onTelemetry, onStage, onStart, onDelta} = {}) {
     const guide = path === 'guide';
     const isLetter = path === 'letter';
     const isSummary = path === 'summary';
@@ -168,7 +174,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     generations.set(path,controller);
     try {
       onStart?.();
-      const result = await request(path,'POST',payload,190000,controller,onTelemetry,onStage);
+      const result = await request(path,'POST',payload,190000,controller,onTelemetry,onStage,onDelta);
       if (typeof result.text !== 'string' || !result.text.trim() || result.text.length > 16000 ||
           typeof result.provider !== 'string' || !result.provider || typeof result.model !== 'string' || !result.model) {
         throw new Error(guide ? '모델이 캐릭터 가이드를 완성하지 못했어. 같은 답변으로 다시 시도해 줘.'

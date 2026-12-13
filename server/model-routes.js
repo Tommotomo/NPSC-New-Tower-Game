@@ -62,7 +62,7 @@ function safeError(status, code, resource) {
 
 // Keep the browser connection open during provider reasoning. Only the terminal record
 // contains the complete answer that the game can validate and commit to its turn.
-function streamScene(request, options, resource, inspect) {
+function streamScene(request, options, resource, inspect, streamDeltas = false) {
   const upstream = new AbortController();
   const stop = () => upstream.abort();
   const encoder = new TextEncoder();
@@ -89,9 +89,13 @@ function streamScene(request, options, resource, inspect) {
         if (sent) lastUpdate=now;
         sent=true;
       } : undefined;
+      const onDelta = streamDeltas ? text => {
+        if (upstream.signal.aborted || !text) return;
+        controller.enqueue(encoder.encode(JSON.stringify({type:'delta',text})+'\n'));
+      } : undefined;
       let terminal;
       try {
-        terminal = await generateModelScene({...options, signal: upstream.signal,onTelemetry});
+        terminal = await generateModelScene({...options, signal: upstream.signal, onTelemetry, onDelta});
       } catch (error) {
         terminal = {...safeError(error?.status, error?.code, resource),...(error?.telemetry ? {telemetry:error.telemetry} : {})};
       } finally {
@@ -234,7 +238,8 @@ export async function handleModelRequest(request, env) {
     const includeGuide = resource === 'scene' || (isLetter && body.useGuide === true);
     const options = {provider, key, model, system, roleplayInstructions: includeGuide ? roleplayInstructions : '', prompt, kind: resource};
     const inspect=request.headers.get('x-game-model-telemetry')==='1';
-    if (request.headers.get('accept')?.includes('application/x-ndjson')) return streamScene(request, options, resource,inspect);
+    const streamDeltas=resource==='scene' && request.headers.get('x-game-model-stream')==='1';
+    if (request.headers.get('accept')?.includes('application/x-ndjson')) return streamScene(request, options, resource, inspect, streamDeltas);
     return json(await generateModelScene({...options, signal: request.signal,onTelemetry:inspect ? ()=>{} : undefined}));
   } catch (error) {
     if (request.signal.aborted) return json({error: '요청이 취소됐어.', code: 'cancelled'}, 499);
