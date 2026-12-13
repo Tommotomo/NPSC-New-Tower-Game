@@ -162,7 +162,7 @@ export function sceneSpeaker(line,state) {
   if (line.role === 'companion') return line.speaker || '남라온';
   return {gm:'장면',roll:'판정',system:'기록'}[line.role] || '';
 }
-function words(text) {
+export function recallWords(text) {
   return (text.match(/[가-힣a-z0-9]+/gu) || [])
     .map(word => word.replace(/^(.{2,}?)(?:에게서|이라고|이었지|에게|이랑|에는|에서|하고|으로|부터|까지|였지|였어|이야|이나|들은|을|를|이|가|은|는|와|과|의|도|에|야)$/u,'$1'))
     .filter(word => word.length >= 2 && !stop.some(value => word.startsWith(value)));
@@ -186,7 +186,7 @@ export function recallScenes(state, query='', {
   const literal=match==='literal';
   const compact=needle.replace(/\s+/gu,'');
   const turnNumber=literal && /^(?:(\d+)턴|턴(\d+))$/.exec(compact);
-  const terms=literal ? [] : [...new Set(words(needle))];
+  const terms=literal ? [] : [...new Set(recallWords(needle))];
   const topics=literal ? [] : families.filter(re=>re.test(needle));
   const end=Math.min(beforeTurn,state.pendingReply?.turn ?? Infinity,state.turn+1);
   const groups=new Map();

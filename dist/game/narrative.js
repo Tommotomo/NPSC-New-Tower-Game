@@ -14,6 +14,7 @@ import {affinityActionReply} from './affinity-actions.js';
 import {characterAffinities} from './affinity.js';
 
 import { recallScenes } from './scene-memory.js';
+import { recallDiary } from './diary-memory.js';
 import {formatMoney} from './currency.js';
 import { cityLoreForScene, cityName } from './city-lore.js';
 
@@ -417,6 +418,8 @@ function memoryReply(state,words) {
   if (!remembers.test(words) || /내\s*이름/.test(words)) return null;
   const speaker = scenePerson(state)?.name;
   if (!speaker) return null;
+  const diary=recallDiary(state,[speaker],{query:words});
+  if (diary) return {role:'gm',topic:'recall',text:diary.line};
   const witnessed = new Set(state.log.filter(line=>line.role === 'companion' && (line.speaker || '남라온') === speaker).map(line=>line.turn));
   const promiseQuery = /약속|약조|하기로|주기로/u.test(words);
   const questionQuery = /물었|물어봤|물었던|질문|묻던/u.test(words);

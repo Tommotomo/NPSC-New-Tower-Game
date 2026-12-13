@@ -440,7 +440,10 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     : {storyChapters: [], earlierChapterIndex: []};
   const presentForMemory = [...new Set([state.encounter, state.companion, ...roster.present].filter(Boolean))];
   const characterMemories = !sheetInquiry && !chosenOpening
-    ? characterMemoriesForPrompt(state, presentForMemory, {beforeTurn: current.player.turn})
+    ? characterMemoriesForPrompt(state, presentForMemory, {
+        beforeTurn: current.player.turn, addressed,
+        query: freeAction && !current.aftermath.some(line=>line.topic==='cast.record') ? words : '',
+      })
     : [];
   const weather = state.clock ? worldWeather(state) : null;
   const combatEnv = expedition ? environmentalCombatModifiers(state) : null;

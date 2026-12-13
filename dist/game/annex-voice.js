@@ -1161,6 +1161,9 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
   const canon=CAST_BY_NAME.get(name) || null;
   const mailProf=FIXED_MAIL_PROFILES[name] || TOWER_NPC_MAIL_PROFILES[name] || null;
   const voiceProf=annexVoiceProfile(name);
+  // 오늘 남긴 답장에 연결되는 과거 일기만 찾는다. 현재 글 자체는 회상 대상에서 뺀다.
+  const today=adventureDay(state.clock);
+  const reply=state.tower?.yard?.annex?.diary?.findLast(e=>e.partner===name && e.day===today)?.reply;
 
   let samples=characterSpeechSamples(canon);
   if (mailProf?.register==='banmal') {
@@ -1211,7 +1214,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
       todayNoteGift:noteGiftLabel || null,
     },
     memories:{
-      characterNotes:characterMemoryLinesForPerson(state, name, {limit:3}),
+      characterNotes:characterMemoryLinesForPerson(state, name, {query:reply, throughDay:today-1}),
       latestChapter:ctx.latestChapter,
       porchMemories:porchMemoryLinesForPerson(state, name, {limit:3, max:160}),
       latestMailGist:ctx.latestMailIn?.gist || null,
@@ -1229,7 +1232,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     prompt:JSON.stringify(payload),
     useGuide:false,
     partnerName:name,
-    day:state?.clock ? adventureDay(state.clock) : 1,
+    day:today,
   };
 }
 

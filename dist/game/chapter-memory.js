@@ -4,6 +4,7 @@ import {placeById} from './data.js';
 import {rosterPersonCheck, validPartyName} from './party.js';
 import {sceneSpeaker, turnWitnessesByTurn} from './scene-memory.js';
 import {porchMemoryEvents} from './porch-memory.js';
+import {recallDiary} from './diary-memory.js';
 import {adoptedPetMemoryLinesForPerson} from './cats.js';
 
 export const CHAPTER_TURN_INTERVAL = 25;
@@ -701,8 +702,10 @@ export function storyChaptersForPrompt(state, {beforeTurn = Infinity, query = ''
   return {storyChapters: selected, earlierChapterIndex};
 }
 
-export function characterMemoriesForPrompt(state, presentNames = [], {beforeTurn = Infinity, includeAdoptedPets = true} = {}) {
+export function characterMemoriesForPrompt(state, presentNames = [], options = {}) {
   if (!Array.isArray(presentNames) || !presentNames.length) return [];
+  const {beforeTurn = Infinity, includeAdoptedPets = true} = options;
+  const diary = recallDiary(state, presentNames, options);
   const chapters = state?.field?.chronicle?.chapters;
   const active = Array.isArray(chapters) && chapters.length
     ? (Number.isFinite(beforeTurn)
@@ -718,6 +721,7 @@ export function characterMemoriesForPrompt(state, presentNames = [], {beforeTurn
     const chapterLines = entry?.lines?.length ? entry.lines.slice(0, 3) : [];
     const petLines = includeAdoptedPets ? adoptedPetMemoryLinesForPerson(state, name, {limit: 2}) : [];
     const notes = [...chapterLines, ...petLines];
+    if (diary?.person === name) notes.unshift(diary.line);
     if (notes.length) {
       memories.push({person: name, notes});
       if (memories.length >= MAX_PRESENT_MEMORY_CHARACTERS) break;
@@ -726,8 +730,8 @@ export function characterMemoriesForPrompt(state, presentNames = [], {beforeTurn
   return memories;
 }
 
-export function characterMemoryLinesForPerson(state, personName, {beforeTurn = Infinity, includeAdoptedPets = true} = {}) {
+export function characterMemoryLinesForPerson(state, personName, options = {}) {
   if (!personName) return [];
-  const list = characterMemoriesForPrompt(state, [personName], {beforeTurn, includeAdoptedPets});
+  const list = characterMemoriesForPrompt(state, [personName], options);
   return list[0]?.notes || [];
 }

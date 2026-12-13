@@ -498,8 +498,15 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
 
   const isRecentStory = entry.topicId === 'recent_story' || (typeof entry.cause === 'string' && entry.cause.startsWith('story:'));
   const maxShared = (adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5;
+  // 직접 주고받은 편지의 질문만 사용한다. 발송 뒤의 일기와 기관 명의의 편지는 제외한다.
+  const personalReply = (entry.fromKind === 'fixed' || entry.fromKind === 'special') && outboxEntry?.to === targetName;
   const memoryNotes = targetName
-    ? characterMemoryLinesForPerson(state, targetName, {includeAdoptedPets: entry.fromKind !== 'fixed' || !adoptedPetLines.length}).map(line => clip(`[기억 쪽지] ${line}`, 180))
+    ? characterMemoryLinesForPerson(state, targetName, {
+        includeAdoptedPets: entry.fromKind !== 'fixed' || !adoptedPetLines.length,
+        query: personalReply ? playerLetterText : '',
+        queryDay: personalReply ? adventureDay(state.clock,outboxEntry.sentAt) : undefined,
+        throughDay: adventureDay(state.clock,entry.sentAt),
+      }).map(line => clip(`[기억 쪽지] ${line}`, 180))
     : [];
   const porchMemories=targetName ? porchMemoryLinesForPerson(state,targetName,{limit:4,max:260,query:playerLetterText}) : [];
   const shared = targetName
