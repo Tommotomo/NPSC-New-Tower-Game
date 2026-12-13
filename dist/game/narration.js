@@ -50,7 +50,7 @@ import {permitsMagoPresence} from './tower-npc.js';
 import {allowsSceneInitiative, sceneInvitation} from './scene-initiative.js';
 import { readChoicePair } from './choices.js';
 import { castPerson, characterSpeechSamples, mentionedPeople, offstageReferences } from './cast-library.js';
-import {metCityNpc} from './city-npcs.js';
+import {cityNpc,cityNpcHere,kuduniRecognition,metCityNpc} from './city-npcs.js';
 import { castCanon } from './cast-canon-data.js';
 import { isPlayerPrivateEntry, recallScenes, sceneSpeaker, turnWitnessesByTurn } from './scene-memory.js';
 import { storyChaptersForPrompt, characterMemoriesForPrompt } from './chapter-memory.js';
@@ -329,12 +329,14 @@ function activeVoiceGuide(state,{companion, fellowTraveller, roster, casting, ad
   for (const candidate of casting?.candidates || []) push(candidate?.name);
   for (const name of extraNames) push(name);
   const entryFor = name => {
-    const person = castPerson(name) || metCityNpc(state,name);
+    const memory = kuduniRecognition(state,name);
+    const person = castPerson(name) || metCityNpc(state,name) || (memory && cityNpcHere(state,name) && cityNpc(name));
     if (!person) return null;
     const speech = characterSpeechSamples(person);
     const {voice,nonverbal} = person.profile;
     if (!speech.length && !nonverbal) return null;
-    return {name,speech,...(voice ? {direction:voice} : {}),...(nonverbal ? {nonverbal:true} : {})};
+    const direction = memory ? voice+' '+memory+' 눈앞의 등반자가 바로 그 오데트다. 그날을 물으면 이름을 처음 들었을 때처럼 입을 소리 없이 세 번 달싹인다.' : voice;
+    return {name,speech,...(direction ? {direction} : {}),...(nonverbal ? {nonverbal:true} : {})};
   };
   const guide = [];
   for (const name of names) {
@@ -567,6 +569,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     casting,
     addressed: addressedTo,
     extraNames: [
+      ...(words.includes('쿠두니') && kuduniRecognition(state,'쿠두니') ? ['쿠두니'] : []),
       ...(jobQuestsObj.jobQuests || []).filter(q => q.here && !q.viaNote && (roster.present.includes(q.issuer) || words.includes(q.issuer))).map(q => q.issuer),
       ...(jobQuestsObj.jobQuestOffers || []).filter(q => roster.present.includes(q.issuer) || words.includes(q.issuer)).map(q => q.issuer),
       ...(isRpFocusMode(state) ? mentionedPeople(words, actor.name, {includeCompanion: true}).map(p => p.name) : []),
@@ -1283,10 +1286,14 @@ function commitProjection(state,next) {
   syncCharacterLevel(state);
 }
 
+function fixedNarrative(line) {
+  return line.expeditionBackground || line.topic==='atlas.record' || line.topic==='recall.kuduni';
+}
+
 export function commitLocalTurnUpdates(state, id) {
   const current = activeTurn(state,id);
   if (!current) return;
-  if (current.aftermath.some(line=>line.localDetail || line.expeditionBackground || line.topic==='atlas.record' || line.recoveryAction || line.scheduleEvent || line.floorRoute || line.routeEvidence || line.routeSupport)) return;
+  if (current.aftermath.some(line=>line.localDetail || fixedNarrative(line) || line.recoveryAction || line.scheduleEvent || line.floorRoute || line.routeEvidence || line.routeSupport)) return;
   const gm = current.aftermath.filter(line=>line.role==='gm').map(line=>line.text).join('\n\n');
   const next = projectParty(state,current,gm,[],'local');
   const limits=next.log.slice(state.log.length).filter(line=>line.partyFullFor);
@@ -1312,7 +1319,7 @@ function isCastRecordLookup(action,line) {
 }
 
 export function isRecordedAnswer(action,line) {
-  return Boolean(line.expeditionBackground || line.affinityLookup || line.topic==='atlas.record' ||
+  return Boolean(fixedNarrative(line) || line.affinityLookup ||
     line.topic==='player.sheet' || isCastRecordLookup(action,line));
 }
 
@@ -1320,6 +1327,19 @@ export function hasRecordedTurnAnswer(state,id) {
   const current = activeTurn(state,id);
   if (!current) throw new Error('이 행동은 이미 처리됐거나 다음 턴으로 넘어갔어.');
   return current.aftermath.some(line=>isRecordedAnswer(current.player,line));
+}
+
+// 자유 역할극에서도 실제로 곁에 온 턴에만 인연을 보여 준다. 소문이나 회상은 만남이 아니다.
+function recognizeOdetteOnArrival(state,before,gmLines) {
+  const memory = kuduniRecognition(state,'쿠두니');
+  if (!memory || before.present.includes('쿠두니') || !partyRoster(state).present.includes('쿠두니') || !metCityNpc(state,'쿠두니')) return;
+  const arrival = gmLines.find(line=>line.text.includes('쿠두니'));
+  if (!arrival) return;
+  const mistaken = /(^|[.!?…]\s+|\n)쿠두니[가는]\s*오데트(?:를|의\s*얼굴을)\s*(?:처음\s*(?:보는\s*(?:듯|것처럼|눈)|본다)|몰라[보본]|알아보지\s*못|기억하지\s*못|낯설어[하한])[^.!?…\n]*[.!?…]?/gu;
+  for (const line of gmLines) line.text=line.text.replace(mistaken,'$1'+memory);
+  if (!gmLines.some(line=>/이름을?\s*(?:지어|붙여)\s*준\s*오데트|오데트가[^.!?\n]{0,24}이름을?\s*지[어은었]/u.test(line.text))) {
+    arrival.text+='\n\n'+memory+' 제 가슴을 앞발로 톡톡 짚고는 처음 그 이름을 들은 날처럼 소리 없이 입을 세 번 달싹인다.';
+  }
 }
 
 function needsCanonicalCombatSummary(gmText, combatSys) {
@@ -1347,8 +1367,7 @@ export function applyTurnReply(state, playerEntryId, text, {proseOnly=false,fixe
   const current = activeTurn(state, playerEntryId, proseOnly);
   if (!current) return false;
   if (current.aftermath.some(line=>line.recoveryAction || line.scheduleEvent || line.floorRoute || line.routeEvidence || line.routeSupport)) {proseOnly=true;fixedLocation=true;}
-  if (current.aftermath.some(line=>line.expeditionBackground)) return true;
-  if (current.aftermath.some(line=>line.topic==='atlas.record')) return true;
+  if (current.aftermath.some(fixedNarrative)) return true;
   const parsed = parseReply(text);
   if (current.aftermath.some(line=>isCastRecordLookup(current.player,line))) {
     commitLocalTurnUpdates(state,playerEntryId);
@@ -1441,6 +1460,7 @@ export function applyTurnReply(state, playerEntryId, text, {proseOnly=false,fixe
     const heardSpeakers = parsed.lines.filter(line => line.role === 'companion' && line.speaker).map(line => line.speaker.trim());
     fadeQuietVisitors(next, {player:current.player, text:gmText, speakers:heardSpeakers});
   }
+  if (!proseOnly && !sheetInquiry && !castRecord) recognizeOdetteOnArrival(next,before,gmLines);
   const cityPeople = current.aftermath
     .filter(line => line.role === 'system' && line.cityEvent && Array.isArray(line.people))
     .flatMap(line => line.people);

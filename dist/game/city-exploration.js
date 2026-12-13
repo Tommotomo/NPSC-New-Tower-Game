@@ -1,4 +1,4 @@
-import {metCityNpc} from './city-npcs.js';
+import {kuduniRecognition,metCityNpc} from './city-npcs.js';
 import {placeById} from './data.js';
 import {floorEncounter,floorEncounters} from './floor-world.js';
 import {toolboxInvestigation} from './dungeon-investigation.js';
@@ -438,6 +438,7 @@ const encounters = {
     place:'promisehold', label:'성구실 약속의 돌에서 작은 종을 울린다', people:['쿠두니'], focus:'쿠두니', aliases:ringBell,
     available(state){ return state.player.name !== '쿠두니' && !metCityNpc(state,'쿠두니'); },
     prose:'작은 종을 살짝 누르자 성상 받침 뒤에서 톡, 톡. 둥근 귀 한 쌍이 솟았다가 한쪽만 쏙 내려간다. 잠시 뒤 잿빛 쥐 인수가 편지를 꼭 안고 조심조심 걸어 나온다. 뒷발로 선 키가 1m로, 어린아이만 하다. 눈이 마주치자 봉투 뒤로 코끝을 감춘다. 봉투 위로 삐죽 솟은 커다란 두 귀만 살며시 이쪽으로 기운다.\n\n조금 지나자 봉투가 슬그머니 내려간다. 그가 약속의 돌 위에 놓인 나무쪽을 앞발 끝으로 짚는다. 작은 종 그림 밑에 ‘쿠두니’라고 새겨져 있다. 제 가슴을 짚고 꾸벅 인사한 쿠두니가 나무쪽을 청록색 가방에 넣는다. 돌아서다 말고 한 번 더 꾸벅.',
+    recognitionProse:memory=>'작은 종이 채 울리기도 전에 성상 받침 뒤에서 커다란 귀 한 쌍이 쫑긋 솟는다. '+memory+'\n\n편지를 꼭 안은 잿빛 쥐 인수가 종종걸음으로 달려온다. 뒷발로 선 키가 1m 남짓이다. 코앞에 와서야 쑥스러운지 봉투 뒤로 코끝을 반쯤 감춘다. 약속의 돌 위에 놓인 나무쪽을 들어 오데트에게 내민다. 작은 종 그림 아래 ‘쿠두니’ 세 글자. 처음 불러 주던 날처럼 입을 세 번 달싹인 뒤, 나무쪽을 제 가슴에 꼭 품는다.',
     receipt:'약속의 땅 성구실에서 가나안의 심부름꾼 쿠두니를 만났다. 작은 종을 울리면 그가 약속의 돌에서 표식을 가져간다.',
   },
   'kuduni-return':{
@@ -446,6 +447,7 @@ const encounters = {
     repeatable:true, fieldUtility:true,
     available(state){ return state.player.name !== '쿠두니' && Boolean(metCityNpc(state,'쿠두니')); },
     prose:'종을 살짝 울리자 성상 뒤로 둥근 귀가 쫑긋 선다. 얼굴을 알아본 쿠두니가 이번엔 먼저 종종걸음으로 다가온다. 약속의 돌 위에 심부름 표식을 내려놓고 앞발로 살살 밀어 처음 놓였던 자리에 꼭 맞춘다.\n\n가방은 비었다. 쿠두니는 돌을 두 번 두드리고 한 뼘 옆으로 옮겨 앉는다. 이번에는 가만히 한 번, 조금 늦게 한 번. 편지를 받은 집에서 전해 온 답이다. 제 옆에 작은 자리를 내어 준 쿠두니가 돌에 귀를 바짝 대고 이쪽 손끝을 올려다본다.',
+    recognitionProse:memory=>'톡, 톡. 종소리에 답하듯 성상 뒤에서 작은 발소리가 난다. '+memory+' 한달음에 달려온 쿠두니가 오데트 곁에 바짝 붙어 선다. 고개를 한껏 젖혀 눈을 맞추다가 쑥스러운 듯 두 귀를 살짝 눕힌다.\n\n약속의 돌 위에 심부름 표식을 돌려놓은 쿠두니가 옆에 한 뼘 자리를 내어 준다. 앞발로 돌을 한 번, 조금 늦게 한 번. 편지를 받은 집에서 전해 온 안부다. 답을 기다리는 동안에도 한쪽 귀는 오데트 쪽으로 기울어 있다.',
     receipt:'쿠두니가 약속의 돌에 표식을 돌려놓고 편지를 받은 집의 안부를 두드려 들려주었다.',
   },
   'ledger-copy':{
@@ -618,11 +620,16 @@ const castVisits = [
     dialogue:[{speaker:'태사랑',text:'오늘 남기고 싶은 말만 들을게요.'}],receipt:'돛나루에서 당사자를 찾아온 태사랑을 만났다.'},
 ];
 
+function encounterNarration(state,encounter,prose=encounter.prose) {
+  const memory = encounter.recognitionProse && kuduniRecognition(state,encounter.focus);
+  return memory ? {role:'gm',topic:'recall.kuduni',text:encounter.recognitionProse(memory)} : {role:'gm',text:prose};
+}
+
 // Authored city encounters can be narrated after their one-time option closes.
-export function settledCityNarrative(receipt) {
+export function settledCityNarrative(receipt,state) {
   const encounter=encounters[receipt.cityEvent] || castVisits.find(visit=>visit.id===receipt.cityEvent);
   if (!encounter) return settledTowerCastNarrative(receipt) || [{role:'gm',text:receipt.text}];
-  return [{role:'gm',text:encounter.prose},...(encounter.dialogue || []).map(line=>({role:'companion',...line}))];
+  return [encounterNarration(state,encounter),...(encounter.dialogue || []).map(line=>({role:'companion',...line}))];
 }
 
 // Invitations use the same eligibility and receipts as the actions they offer.
@@ -1053,7 +1060,7 @@ function settleCityEncounter(state,id,encounter,way) {
   if (encounter.focus) state.encounter = encounter.focus;
   state.log.push(
     {...base,id:crypto.randomUUID(),role:'player',text:stroll ? stroll.playerText : encounter.label,sceneAction:'discover',target:state.place},
-    {...base,id:crypto.randomUUID(),role:'gm',text:prose},
+    {...base,id:crypto.randomUUID(),...encounterNarration(state,encounter,prose)},
     ...spoken.map(({speaker,text}) => ({...base,id:crypto.randomUUID(),role:'companion',speaker,text})),
     {...base,id:crypto.randomUUID(),role:'system',text:receipt,cityEvent:encounter.resultEvent || id,people,
       npcParticipants:participants,

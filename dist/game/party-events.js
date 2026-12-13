@@ -1,6 +1,7 @@
 import {uncertaintyFor} from './rp-evidence.js';
 import {castPerson} from './cast-library.js';
-import {castCanon} from './cast-canon-data.js';
+import {castCanon,cityNpcs} from './cast-canon-data.js';
+import {cityNpcHere,metCityNpc} from './city-npcs.js';
 import {PLACES} from './data.js';
 import {canAppearHere} from './encounter-casting.js';
 import {applyScenePartyAction,partyRoster,speakerAliases,validPartyName,withTravelPartners} from './party.js';
@@ -504,6 +505,9 @@ export function applyPartyEvents(state,{player,gm,partyEvents,casting={},afterma
       const aliasOnly = !gm.includes(name) && aliases(name).some(alias => gm.includes(alias));
       if ((gm.includes(name) || rpFocus && aliasOnly && roster.known.includes(name)) && canAppearHere(state,name)) scannedNames.add(name);
     }
+    for (const {name} of cityNpcs) {
+      if (gm.includes(name) && (cityNpcHere(state,name) || (rpFocus && metCityNpc(state,name)))) scannedNames.add(name);
+    }
     if (casting.allowLocal || rpFocus) for (const {narrator} of lines) {
       for (const match of narrator.matchAll(roleThenName)) if (plausiblePersonName(match[1])) scannedNames.add(match[1]);
     }
@@ -531,7 +535,7 @@ export function applyPartyEvents(state,{player,gm,partyEvents,casting={},afterma
       if (!proof) continue;
       if (action==='meet') {
         if (!rpFocus) {
-          const areaVisitor = !lookupOnly && castPerson(person) && canAppearHere(state,person);
+          const areaVisitor = !lookupOnly && (cityNpcHere(state,person) || (castPerson(person) && canAppearHere(state,person)));
           const local = areaVisitor || (casting.allowLocal && (castPerson(person) ? canAppearHere(state,person) :
             identifiedHere(person,proof.narrator) || casting.mode==='sought' && named(player.text,person)));
           if (privateBeat.test(player.text) || !(meetings.has(person) || candidates.has(person) || residents.has(person) || local)) continue;

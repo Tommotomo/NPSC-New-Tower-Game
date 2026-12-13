@@ -1,3 +1,4 @@
+import {kuduniRecognition,metCityNpc} from './city-npcs.js';
 import {discoveryInquiry} from './discovery-atlas.js';
 import {fieldView} from './field-kit.js';
 import {atDungeonShop,dungeonGoods} from './dungeon-shop.js';
@@ -414,6 +415,28 @@ function previousQuestion(state) {
   return '';
 }
 
+function kuduniReply(state,words,addressee) {
+  const recognition = kuduniRecognition(state,'쿠두니');
+  if (!recognition || (addressee && addressee !== '쿠두니')) return null;
+  const called = /(?:^|[\s“‘"*(])쿠두니(?:야|는|가|를|에게|한테|도|[\s,，.!?？…]|$)/u.test(words);
+  const target = addressee || (called ? '쿠두니' : state.encounter || state.companion);
+  if (target !== '쿠두니' || !partyRoster(state).present.includes(target) || !metCityNpc(state,target)) return null;
+
+  const phrase = words.replace(/\s+/gu,'');
+  const aboutName = /이름.{0,10}(?:지어|지었|지은|짓|붙여|붙인|줬|준|불러|누가|누구)|(?:누가|누구|작은종|지어준).{0,8}이름|작명/u.test(phrase) ||
+    /(?:작은종|네이름|니이름|이름의뜻).{0,8}기억|쿠두니라(?:고)?(?:처음)?불[러렀]/u.test(phrase);
+  const remembers = /(?:나|날|저|절|오데트|내얼굴)(?:를|을|는|도)?(?:아직도?|혹시|못|잘|다시)?(?:기억|알아|잊)/u.test(phrase) ||
+    /(?:내가|제가|나|저)(?:누구|누군|누굴)|처음만[난났].{0,12}기억|내이름(?:이|은)?(?:뭐|기억)/u.test(phrase);
+  const naming = aboutName && /기억|잊|누가|누구|지어(?:줬|준|주었|주던)|지었|지은|받았|그때|그날|불러[줬준]|불렀|작은종/u.test(phrase);
+  if (naming || remembers) {
+    return {role:'gm',topic:'recall.kuduni',text:recognition+' 커다란 두 귀가 쫑긋 선다. 쿠두니가 얼른 가방을 열어 안쪽에 수놓은 작은 종을 보여 준다. 그 아래 새긴 세 글자를 앞발로 하나씩 짚는다. 쿠, 두, 니. 처음 그 이름을 들은 날처럼 소리 없이 입을 세 번 달싹인다.\n\n제 가슴을 짚은 앞발이 이번엔 오데트를 가리킨다. 그날 건빵 부스러기를 받아 들던 것처럼 두 앞발을 오목하게 모으고, 수줍게 귀를 접는다.'};
+  }
+  if (/(?:나야[,，]?오데트|인사를?(?:건넨다|나눈다|한다|해|드린다)|안녕(?:하세요)?|오랜만(?:이야|이다|이에요)?|다시만난다|^쿠두니(?:야)?)[!?.…~”"’*]*$/u.test(phrase)) {
+    return {role:'gm',topic:'recall.kuduni',text:recognition+' 가방 뒤로 코끝을 숨겼던 쿠두니가 먼저 종종걸음으로 다가온다. 오데트의 옷자락을 앞발로 톡톡. 눈이 마주치자 커다란 귀를 살포시 접고 꾸벅 인사한다.'};
+  }
+  return null;
+}
+
 function memoryReply(state,words) {
   if (!remembers.test(words) || /내\s*이름/.test(words)) return null;
   const speaker = scenePerson(state)?.name;
@@ -574,7 +597,10 @@ function fieldInquiry(state,words) {
 }
 
 export function interpret(state, words, target, {stay = state.ui.stay === true, recordsOnly = false} = {}) {
-  const addressee = addressedPartyName(state, words);
+  const addressee = addressedPartyName(state, words) ||
+    (words.includes('쿠두니') ? addressedPartyName(state,words,{vocativeOnly:true}) : null);
+  const recognition = kuduniReply(state,words,addressee);
+  if (recognition) return recognition;
   const present = addressee && (partyRoster(state).present.includes(addressee) || localShopkeepers(state.place).includes(addressee));
   const context = present ? {...state,encounter:addressee} : state;
   const reply = interpretHere(context, words, target, stay, present ? null : addressee, recordsOnly);

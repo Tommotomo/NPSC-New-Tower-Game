@@ -1,4 +1,4 @@
-import {cityNpc,metCityNpc} from './city-npcs.js';
+import {cityNpc,kuduniRecognition,metCityNpc} from './city-npcs.js';
 import {castCanon,cityNpcs} from './cast-canon-data.js';
 import {castPerson,characterReference,npcLevel} from './cast-library.js';
 import {metMagoHere,metTowerNpcs,permitsMagoPresence} from './tower-npc.js';
@@ -306,6 +306,10 @@ function note(state,action,person,meta) {
   if (meta.replyTo) entry.replyTo=meta.replyTo;
   if (meta.evidence) entry.evidence=meta.evidence;
   state.log.push(entry);
+  if (meta.source==='menu' && (action==='meet' || action==='focus')) {
+    const recognition=kuduniRecognition(state,person);
+    if (recognition && metCityNpc(state,person)) entry.text+=' · '+recognition;
+  }
 }
 
 function applyToPerson(state,action,person,meta) {

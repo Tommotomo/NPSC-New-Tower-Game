@@ -10,6 +10,10 @@ const gm=text=>({role:'gm',text});
 const freeAction=action=>!action.sceneAction || action.sceneAction==='act';
 
 export function localDeletedAnswerIsRecord(state,action) {
+  if (action.sceneAction==='discover') {
+    const event=state.log.findLast(line=>line.turn===action.turn && line.role==='system' && line.cityEvent);
+    return Boolean(event && settledCityNarrative(event,state).some(line=>isRecordedAnswer(action,line)));
+  }
   if (!freeAction(action)) return false;
   const reply=interpret(state,action.text,action.target || action.place,{recordsOnly:true});
   return Boolean(reply && isRecordedAnswer(action,reply));
@@ -39,7 +43,7 @@ function settledNarrative(state,action,receipts) {
     }
     case 'discover': {
       const event=receipts.find(line=>line.cityEvent);
-      return event ? settledCityNarrative(event) : [gm(place.description)];
+      return event ? settledCityNarrative(event,state) : [gm(place.description)];
     }
     case 'camp-wait':
       return [gm(place.name+'의 모닥불 곁에서 '+(action.restMinutes/60)+'시간을 보냈다. 자리를 떠나기 전 남은 불씨를 재로 덮었다.')];
