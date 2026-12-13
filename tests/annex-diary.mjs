@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,restoreRecord,setLocation,validateRecord} from '../dist/game/engine.js';
-import {adventureDay} from '../dist/game/world-clock.js';
+import {adventureDay,correctWorldClock} from '../dist/game/world-clock.js';
 import {ANNEX_STAMP_PLACES,initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {withDerivedCache} from '../dist/game/derived-cache.js';
 import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../dist/game/annex-diary.js';
@@ -62,6 +62,50 @@ test('교환일기 모델은 같은 사람의 마지막 답장과 함께 본 장
   assert.match(req.prompt,/우산은 내게 줘/u);
   assert.doesNotMatch(req.prompt,/다른 사람의 답장|보지 못한 일|비공개 기록|비밀 정보|개인 능력치/u);
   assert.ok(req.prompt.length<1600);
+});
+
+test('교환일기 날짜와 시각은 보정된 게임 달력을 따라 자정에 함께 넘어간다',()=>{
+  const s=resident();
+  correctWorldClock(s,{date:'2027-12-31',time:'23:59'});
+  function today() {
+    const {day,partner}=archiveAnnexDiary(s).entry;
+    return JSON.parse(prepareAnnexDiaryRequest(s,{slot:s.id,day,partner}).prompt).today;
+  }
+  const eve=today();
+  assert.equal(eve.date,'12월 31일 (금)');
+  assert.equal(eve.time,'밤 23:59');
+  s.clock.elapsedMinutes++;
+  const midnight=today();
+  assert.equal(midnight.date,'1월 1일 (토)');
+  assert.equal(midnight.time,'밤 00:00');
+});
+
+test('교환일기는 짧은 장면의 여유 분량으로 긴 장면의 마지막 문장까지 전달한다',()=>{
+  const s=resident();
+  const {day,partner}=archiveAnnexDiary(s).entry;
+  const scene='창문 너머로 항구의 배들이 보였다. '.repeat(5)+'아침을 먹고 나서 두 사람은 방파제 끝까지 함께 걷기로 했다.';
+  s.log.push(
+    {turn:1,role:'companion',place:'sailport',speaker:partner,text:'아침 먹고 나갈까?'},
+    {turn:1,role:'gm',place:'sailport',text:scene},
+  );
+  const {scenes}=JSON.parse(prepareAnnexDiaryRequest(s,{slot:s.id,day,partner}).prompt);
+  assert.deepEqual(scenes.map(line=>line.text),['아침 먹고 나갈까?',scene]);
+});
+
+test('교환일기 장면이 분량을 넘겨도 최근 문장과 닫는 따옴표를 보존한다',()=>{
+  const s=resident();
+  const {day,partner}=archiveAnnexDiary(s).entry;
+  const ending='“같이 산책 갈까?”';
+  const sentence='마당에는 강아지가 뛰어다녔다. ';
+  s.log.push(
+    {turn:1,role:'companion',place:'sailport',speaker:partner,text:'아침 먹자.'},
+    {turn:1,role:'gm',place:'sailport',text:sentence.repeat(40)+ending},
+  );
+  const {scenes}=JSON.parse(prepareAnnexDiaryRequest(s,{slot:s.id,day,partner}).prompt);
+  assert.ok(scenes.reduce((sum,line)=>sum+line.text.length,0)<=440);
+  assert.equal(scenes[0].text,'아침 먹자.');
+  const count=Math.floor((440-scenes[0].text.length-ending.length)/sentence.length);
+  assert.equal(scenes.at(-1).text,sentence.repeat(count)+ending);
 });
 
 test('일기와 대화는 방에 있는 동물을 가리키고 강아지를 잠든 고양이로 묘사하지 않는다',()=>{
