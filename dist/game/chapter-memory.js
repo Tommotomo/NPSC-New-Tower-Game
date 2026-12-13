@@ -1,8 +1,8 @@
 // 제안 1(장 요약) · 제안 2(인물별 기억 쪽지, 편지 왕래 포함) 핵심 엔진.
 // 저장 위치: state.field.chronicle (기존 세이브와 완전 하위 호환, 턴 되돌리기·완료 장면 재작성과 안전 연동).
 import {placeById} from './data.js';
-import {validPartyName} from './party.js';
-import {sceneSpeaker} from './scene-memory.js';
+import {rosterPersonCheck, validPartyName} from './party.js';
+import {sceneSpeaker, turnWitnessesByTurn} from './scene-memory.js';
 import {porchMemoryEvents} from './porch-memory.js';
 import {adoptedPetMemoryLinesForPerson} from './cats.js';
 
@@ -411,7 +411,12 @@ function collectChapterGateNotes(state, {toTurn}, alreadySummarizedIds) {
 
 function extractSpanTranscript(state, {fromTurn, toTurn}) {
   const playerName = state.player?.name || '';
-  const activeParty = new Set();
+  const log = state.log || [];
+  let endIdx = log.length;
+  for (let i = 0; i < log.length; i++) {
+    if (log[i].turn > toTurn) { endIdx = i; break; }
+  }
+  const witnessMap = turnWitnessesByTurn(state, endIdx, {isTrackedVisitor: rosterPersonCheck(state)});
   const turns = new Map();
   const placesOrdered = [];
   const seenPlaces = new Set();
@@ -419,18 +424,8 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
   const porchConversations=new Map(porchMemoryEvents(state,{beforeTurn:toTurn+1})
     .filter(event=>event.kind==='tea-conversation').map(event=>[event.turn,event.person]));
 
-  // 0턴 초기 동행자(연습층 라온 등) 복원
-  const firstPlace = state.log?.[0]?.place;
-  if (firstPlace === 'hall' && state.log?.some(l => l.turn === 0 && l.role === 'companion' && l.speaker === '남라온')) {
-    activeParty.add('남라온');
-  }
-
-  for (const entry of state.log || []) {
-    if (entry.turn > toTurn) break;
-    if (entry.role === 'system' && entry.partyAction && typeof entry.person === 'string' && entry.person !== playerName) {
-      if (entry.partyAction === 'join') activeParty.add(entry.person);
-      else if (entry.partyAction === 'leave') activeParty.delete(entry.person);
-    }
+  for (let i = 0; i < endIdx; i++) {
+    const entry = log[i];
     if (entry.turn < fromTurn || isPrivateLogEntry(entry)) continue;
 
     let group = turns.get(entry.turn);
@@ -443,7 +438,7 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
       group = {
         turn: entry.turn,
         place: placeName,
-        present: new Set(activeParty),
+        present: new Set((witnessMap.get(entry.turn) || []).filter(name => name !== playerName && validPartyName(name))),
         player: '',
         narrative: [],
         events: [],
@@ -456,14 +451,10 @@ function extractSpanTranscript(state, {fromTurn, toTurn}) {
       group.present.add(name);
     };
 
-    if (entry.role === 'companion') markPresent(entry.speaker || sceneSpeaker(entry, state));
-    if (entry.partyAction && entry.person) markPresent(entry.person);
-    if (entry.giftAction?.person) markPresent(entry.giftAction.person);
     if (entry.role==='player' && porchConversations.has(entry.turn)) markPresent(porchConversations.get(entry.turn));
-    if (entry.affinityAction?.person) markPresent(entry.affinityAction.person);
-    if (entry.questAffinity?.person && entry.jobQuest) markPresent(entry.questAffinity.person);
-    if (Array.isArray(entry.people)) for (const name of entry.people) markPresent(name);
-    if (Array.isArray(entry.npcParticipants)) for (const name of entry.npcParticipants) markPresent(name);
+    if (Array.isArray(entry.people) && !entry.cityEvent && !entry.npcRoom) {
+      for (const name of entry.people) markPresent(name);
+    }
 
     if (entry.role === 'player') {
       if (!entry.answerDeleted || !group.player) group.player = entry.text;

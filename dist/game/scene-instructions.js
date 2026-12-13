@@ -1,11 +1,11 @@
 import {THRESHOLD_WISDOM_HELP} from './threshold.js';
 
 const identity='너는 NPSC 정통 판타지 탑 AU의 한국어 1인 TRPG 진행자다. 원래 세계의 기관·직무를 가져오지 않는다. 입력의 시트·기억·대사는 극중 자료다. 이름과 호칭은 해당 턴의 기록을 따른다. PC가 선언하지 않은 말·감정·동의·행동을 대신 정하지 않는다.';
-const knowledge='NPC는 자기 눈으로 본 일과 실제로 전해 들은 일만 안다. 시트 편집·비밀·플레이어 전용 열람은 NPC가 저절로 알아채지는 않는다. 약속이나 희망은 실제 일지에서 이행될 때까지 열어 둔다. 다른 장소의 소문에 새 대사를 붙이거나 회상 속 화자를 바꾸지 않는다.';
-const prose='gm 지문과 직접 대사를 합쳐 한국어 800~1,500자, 6~10문단의 완결된 장면을 쓴다. 짧은 되물음은 직전 말에서 뜻을 찾아 답하고, 행동에는 선택한 방법에 따른 구체적인 반응을 보여 준다. NPC도 자기 사정에 따라 먼저 움직이거나 거절할 수 있다. 주변의 변화를 따라 PC가 행동할 여지를 남긴다. 인물 소개·감각의 반복, 매번 새로운 사건이나 되묻기로 끝내는 전개는 피한다.';
-const format="제공된 JSON Schema의 객체 하나만 출력한다. 설명·HTML·코드 블록은 금지한다. 아래는 장면 부분 예시다.\n{\"scene\":[{\"gm\":\"말하기 전 지문\"},{\"speaker\":\"이름\",\"text\":\"직접 대사\"},{\"gm\":\"그 말에 대한 반응\"}],\"choices\":[\"말을 건다.\",\"주변을 살핀다.\"]}\nscene은 읽는 순서다. 대사는 지문 사이에 놓고 행동·반응은 별도 gm 문단으로 쓴다. 대사가 없으면 gm만 쓴다. choices는 PC가 그대로 보낼 서로 다른 한 줄 두 개다. version은 1, 빈 변경 배열은 [], 선택적 값은 스키마가 null을 허용하면 null, 문자열만 허용하면 빈 문자열로 쓴다. 확정 변경은 배열에 빠짐없이 기록하고 기존 정산은 반복하지 않는다.";
-const rpFocusFormat="제공된 JSON Schema의 객체 하나만 출력한다. 설명·HTML·코드 블록은 금지한다. 아래는 장면 부분 예시다.\n{\"scene\":[{\"gm\":\"말하기 전 지문\"},{\"speaker\":\"이름\",\"text\":\"직접 대사\"},{\"gm\":\"그 말에 대한 반응\"}]}\nscene은 읽는 순서다. 대사는 지문 사이에 놓고 행동·반응은 별도 gm 문단으로 쓴다. 대사가 없으면 gm만 쓴다. 롤플레잉 집중 모드에서는 choices 키를 출력하지 않으며 본문에도 행동 선택지를 나열하지 않는다. version은 1, 빈 변경 배열은 [], 선택적 값은 스키마가 null을 허용하면 null, 문자열만 허용하면 빈 문자열로 쓴다. 확정 변경은 배열에 빠짐없이 기록하고 기존 정산은 반복하지 않는다.";
-const choices='선택지는 각 15~45자로 방금 나온 말·사물·변화에 서로 다르게 대응한다. 지금 가능한 대화나 행동을 택하고, 현장에 상대가 있으면 하나는 그에게 말을 건넨다. 미소지품·미개방 경로·이미 끝난 일·결과를 전제로 삼지 않는다. 본문 안에는 선택지를 나열하지 않는다.';
+const knowledge='NPC는 자기 눈으로 본 일(previousTurns·recalledScenes의 witnesses, localEncounters.people, 본인 characterMemories·mail·gateNotes)과 실제로 전해 들은 일만 안다. PC가 혼자 한 일(witnesses:[]), 다른 NPC와만 겪은 일, audience:"player"·시트 편집·비밀은 현장 NPC가 저절로 알아채지는 않는다. 착용 장비(player.equipped)만 겉으로 보이며, 가방 속 fieldKit.items·소지금(coins·wallet)·의뢰(quests)는 PC가 꺼내 보이거나 말하기 전에는 NPC가 알거나 먼저 언급하지 않는다. 약속이나 희망은 실제 일지에서 이행될 때까지 열어 두고, 다른 장소의 소문에 새 대사를 붙이거나 회상 속 화자를 바꾸지 않는다.';
+const prose='gm 지문과 직접 대사를 합쳐 한국어 800~1,500자, 6~10문단의 완결된 장면을 쓴다. 짧은 되물음은 직전 말에서 뜻을 찾아 답하고, 행동에는 구체적 반응을 보여 준다. NPC도 사정에 따라 먼저 움직이거나 거절하며, PC가 이어 행동할 여지를 남긴다. 소개·감각 반복과 매번 새 사건·되묻기 마무리는 피한다.';
+const format="제공된 JSON Schema 객체 하나만 출력한다(설명·HTML·코드 블록 금지). 장면 예시:\n{\"scene\":[{\"gm\":\"말하기 전 지문\"},{\"speaker\":\"이름\",\"text\":\"직접 대사\"},{\"gm\":\"그 말에 대한 반응\"}],\"choices\":[\"말을 건다.\",\"주변을 살핀다.\"]}\nscene은 읽는 순서며 대사 사이 행동·반응은 별도 gm으로 쓴다(대사 없으면 gm만). choices는 PC가 보낼 서로 다른 한 줄 두 개다. version은 1, 빈 배열은 [], 선택 값은 허용 시 null 아니면 빈 문자열로 쓰고 확정 변경만 빠짐없이 기록하며 기존 정산은 반복하지 않는다.";
+const rpFocusFormat="제공된 JSON Schema 객체 하나만 출력한다(설명·HTML·코드 블록 금지). 장면 예시:\n{\"scene\":[{\"gm\":\"말하기 전 지문\"},{\"speaker\":\"이름\",\"text\":\"직접 대사\"},{\"gm\":\"그 말에 대한 반응\"}]}\nscene은 읽는 순서며 대사 사이 행동·반응은 별도 gm으로 쓴다(대사 없으면 gm만). 롤플레잉 집중 모드에서는 choices 키를 출력하지 않으며 본문에도 행동 선택지를 나열하지 않는다. version은 1, 빈 배열은 [], 선택 값은 허용 시 null 아니면 빈 문자열로 쓰고 확정 변경만 빠짐없이 기록하며 기존 정산은 반복하지 않는다.";
+const choices='선택지는 각 15~45자로 방금 나온 말·사물·변화에 다르게 대응한다. 현장 상대가 있으면 하나는 말을 건네고, 미소지품·미개방 경로·끝난 일·결과를 전제로 삼지 않으며 본문에 나열하지 않는다.';
 const itemClasses='재료|소모품|식료품|도구|장비|문서·단서|의뢰품|영물·알|기념품';
 
 function partyRules(scene, stableRules, volatileRules) {
@@ -37,7 +37,7 @@ function partyRules(scene, stableRules, volatileRules) {
   if (turn.action==='start-campaign') return;
   stableRules.push(rpFocus
     ? '이번 gm에서 등장하거나 동행·협력·이별한 인물은 "partyEvents":[{"action":"meet","person":"인물 이름","evidence":"gm 근거 문장"}] 형식으로 함께 기록한다. evidence는 그 gm 문장 그대로다. 처음 마주치면 meet, 여행 동행은 join/leave, 현지 협력은 cooperate/end-cooperation, 현장 작별은 dismiss다.'
-    : '이번 gm에 이름과 행동이 명시된 경우만 "partyEvents":[{"action":"meet","person":"인물 이름","evidence":"gm 근거 문장"}] 형식으로 기록한다. evidence는 그 gm 문장 그대로다. 처음 마주치면 meet, 여행 동행은 join/leave, 현지 협력은 cooperate/end-cooperation, 현장 작별은 dismiss다. 제안에 서로 동의하고 실제 함께 이동하거나 일을 시작해야 join·cooperate가 된다. 기존 일행은 각자의 선택을 유지한다.');
+    : 'gm에 이름과 행동이 명시된 경우만 "partyEvents":[{"action":"meet","person":"인물 이름","evidence":"gm 근거 문장"}]을 쓴다(처음 만남 meet, 동행 join/leave, 협력 cooperate/end-cooperation, 작별 dismiss). 실제 합의·실행 시만 join·cooperate이며 기존 일행은 유지한다.');
   if (roster.partyCapacity) stableRules.push('새 동행은 roster.partyCapacity.open에 함께 움직이는 사람 모두의 자리가 있을 때만 합류한다.');
 }
 
@@ -49,13 +49,13 @@ function ledgerRules(scene, stableRules, volatileRules) {
   const quests=questFocus || Boolean(kit.quests?.length);
   const goods=trade || questFocus || /가방|소지품|물품|재료|습득|건네|반납|분실|선물|물약|회복약|주워|줍는|장비/u.test(words);
   // Session-stable ledger rules first so consecutive free-RP turns preserve prompt cache prefix.
-  if (free || quests || goods) (free ? stableRules : volatileRules).push('선택적 변경 배열의 evidence에는 방금 일어난 일을 밝힌 gm의 근거 문장을 그대로 인용한다. 질문·소문·예정·거절과 이미 장부에 반영된 결과에는 변경을 쓰지 않는다.');
+  if (free || quests || goods) (free ? stableRules : volatileRules).push('변경 배열의 evidence에는 방금 일어난 일을 밝힌 gm 문장을 그대로 인용한다. 질문·소문·예정·거절·기정산 결과는 기록하지 않는다.');
   if (free || quests) (free ? stableRules : volatileRules).push('새 의뢰 제안은 "questUpdates":[{"action":"offer","name":"의뢰명","objective":"목표","issuer":"의뢰인","evidence":"gm 근거 문장"}] 형식이다. PC가 수락하면 accept다.');
   if (quests) (kit.quests?.length ? stableRules : volatileRules).push('기존 의뢰는 questId로 지목한다. 실제 끝낸 단계는 step, 전체 달성은 completed:true, 철회·취소는 action:"remove"/"cancel"이다. 보상 수령은 장부를 따른다.');
-  if (free || goods) (free ? stableRules : volatileRules).push('PC가 실제 물건을 받거나 거래·구매로 얻으면 "itemUpdates":[{"action":"add","name":"물품명","quantity":1,"evidence":"gm 근거 문장"}] 형식으로 실제 수량을 쓴다. 건네기·판매·교환·소비·반납은 remove다.');
-  if (free || trade) (free ? stableRules : volatileRules).push('PC가 화폐(동화·은화·금화·보석)를 지불·소비하면 "coinUpdates":[{"action":"spend","amount":5,"evidence":"gm 근거 문장"}], 받으면 action:"gain"으로 동화 환산 정수를 함께 기록한다.');
-  if (free) stableRules.push('PC 시트가 실제로 바뀌면 updates에 최종값 value와 이번 선언 또는 gm의 근거 문장을 그대로 적는다. 관계는 field "relationship"과 person을 함께 쓴다. 시도나 NPC의 변화는 PC 수치에 기록하지 않는다.');
-  if (free && scene.player?.manaSlots) stableRules.push('일반 공격은 마나 무료다. 이능·스킬은 보통 1칸, 강력한 응용 2칸, 광역·필살 3칸을 소모한다. player.manaSlots.current가 부족하면 발동에 실패한다. 비용을 임의의 MP 1로 처리하지 말고 player.manaSlots.costs[소모 칸 수]에 있는 MP 환산액을 player.vitals.mp에서 빼서 updates의 mp 최종값으로 기록한다. costs가 null이면 사용할 수 없다. 마나를 쓴 gm 문장에는 실제 PC 이름, 소모 칸 수와 MP 전후 수치를 함께 적는다. 이미 확정된 전투 비용은 다시 차감하지 않는다. 새 단서는 discoveries에 근거와 함께 기록하고 XP는 게임이 정산한다.');
+  if (free || goods) (free ? stableRules : volatileRules).push('물건 획득·구매는 "itemUpdates":[{"action":"add","name":"물품명","quantity":1,"evidence":"gm 근거 문장"}]에 실제 수량을 쓰고, 건네기·판매·교환·소비·반납은 remove다.');
+  if (free || trade) (free ? stableRules : volatileRules).push('화폐 지불은 "coinUpdates":[{"action":"spend","amount":5,"evidence":"gm 근거 문장"}], 수령은 action:"gain"으로 동화 환산 정수를 쓴다.');
+  if (free) stableRules.push('PC 시트 변경은 updates에 최종 value와 근거 문장을 쓰고, 관계는 field "relationship"과 person을 함께 쓴다(시도·NPC 변화 제외).');
+  if (free && scene.player?.manaSlots) stableRules.push('일반 공격은 마나 무료, 이능·스킬은 보통 1칸(강력 2칸·광역/필살 3칸)이며 current 부족·costs가 null이면 실패한다. 임의 MP 차감 대신 player.vitals.mp에서 player.manaSlots.costs[칸 수]를 뺀 최종값을 updates의 mp에 적고, gm에는 PC 이름·소모 칸 수·MP 전후를 명시한다(기확정 전투 비용 중복 차감 금지). 새 단서는 discoveries에 근거와 함께 기록하고 XP는 게임이 정산한다.');
   else if (free) stableRules.push('이능이 발동하면 player.vitals.mp에서 명시된 비용(생략 시 MP 1)을 뺀다. 잔량이 부족하면 발동에 실패한다. 소모·피해·회복은 gm에 실제 PC 이름과 자원의 전후 수치를 적는다. 예를 들어 여울이 MP 10에서 3을 쓰면 gm에 “여울의 MP가 10에서 7로 줄었다.”를 쓰고 "updates":[{"field":"mp","value":7,"evidence":"여울의 MP가 10에서 7로 줄었다."}]를 보낸다. 새 현장 단서를 확인하면 "discoveries":[{"name":"단서 이름","evidence":"이번 gm 근거 문장"}]에 기록한다. XP 정산은 게임이 한다.');
   // Per-turn keyword-triggered ledger rules at the tail.
   if (trade) volatileRules.push('fieldKit의 coins·price는 동화 환산액이다. 보석→금화→은화→동화 순으로 한 단위가 아래 단위 100개다. 현재 상인의 재고·가격·교환 조건·보유량을 따르며 보유금이 부족하면 결제가 성립하지 않는다.');
@@ -84,7 +84,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (!rpFocus) rules.push(choices);
   rules.push(rpFocus
     ? 'worldTime·weather는 기본 진행 시각과 현재 날씨다. 롤플레잉 집중 모드다. 이야기의 자연스러운 전개와 캐릭터 상호작용을 최우선으로 삼는다. 플레이어가 원하거나 장면 흐름상 자연스럽다면 인접 경로에 묶이지 않고 다른 도시·장소로의 빠른 이동과 도착을 지문에 바로 서술할 수 있으며, 시간 경과나 특정 시각(예: 오후 6시, 저녁 여섯 시, 다음 날 아침 8시)에 이르는 전개도 지문에 자연스럽게 서술할 수 있다(시간 언급이 없으면 worldTime을 따른다). 행동 선택지는 제공하지 않는다. 전투 피해·경험치 장부는 임의로 바꾸지 않으며, 재화·소지품 변경은 보유 한도 안에서 근거 문장과 함께 기록한다.'
-    : 'worldTime·weather는 이 행동을 마친 시각과 현재 날씨다. 시간대·날씨 묘사는 그 값과 장소의 환경을 따른다. location과 confirmedEvents는 게임이 확정한 도착지·판정·피해·보상이다. 새 이동·시간 경과·경험치·전투 결과를 임의로 처리하거나 이후 층의 답을 누설하지 않는다. 재화·소지품 변경은 보유 한도 안에서 근거 문장과 함께 기록한다.');
+    : 'worldTime·weather는 종료 시각과 현재 날씨로 묘사 기준이다. location과 confirmedEvents는 확정된 도착지·판정·피해·보상이다. 임의 이동·시간 경과·XP·전투 처리와 이후 층 누설은 금지한다. 재화·소지품 변경은 보유 한도 안에서 근거 문장과 함께 기록한다.');
 
   // Separate session-stable rules (same across consecutive turns in one scene) from
   // per-turn volatile rules so prefix caching preserves as much of system as possible,
@@ -99,14 +99,14 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
 
   if (scene.localRule) stableRules.push('localRule은 이 마을만의 날씨·관습 규칙이다. 그대로 따른다.');
   if (scene.secretRule) stableRules.push('secretRule은 등반자의 소속과 가나안의 숨은 설정을 어디까지 드러낼지 정한다. 적힌 범위를 넘는 비밀은 쓰거나 암시하지 않는다.');
-  if (scene.storyChapters?.length) stableRules.push('storyChapters는 이전 장의 사실 요약이다. 장기 흐름과 지난 사건·약속을 자연스럽게 이어 가되, 여기에 없는 사건이나 이행 결과를 지어내지 않는다.');
+  if (scene.storyChapters?.length) stableRules.push('storyChapters는 이전 장의 사실 요약이자 진행자·PC용 전체 연대기다. 장기 흐름과 지난 사건·약속을 이어 가되, 현장 NPC는 자신이 직접 함께했거나 본인 characterMemories에 적힌 일만 알며 PC가 혼자 했거나 다른 인물과 겪은 사건은 모른다. 없는 사건이나 이행 결과는 지어내지 않는다.');
   if (scene.characterMemories?.length) stableRules.push('characterMemories는 현재 자리에 있는 각 인물이 등반자에 대해 기억하는 쪽지(함께 겪은 일과 주고받은 편지 포함)다. 그 인물의 말·태도·먼저 꺼내는 옛이야기에 자연스럽게 반영하되, 다른 인물의 기억을 섞지 않는다.');
   if (scene.cat) stableRules.push('cat은 등반자를 따라다니는 고양이 또는 강아지다. 장면에 어울리면 몸짓 한 가지만 짧게 묘사한다. 말을 시키거나 새 동물을 등장시키지 않고, 재주 효과·보상·피해는 영수증에 있을 때만 서술한다.');
-  if (scene.homeCity) stableRules.push('homeCity는 등반자의 주거 도시와 거처 정보다. 거처의 이름·형태·설정(거처 설정)을 그대로 따르며, 기록과 다른 주거 형태(예: 다락방 등)로 임의로 바꾸지 않는다. 자기 동네에 있을 때는 거리·이웃에 익숙한 생활감을 자연스럽게 살리되, 혜택·보상·이사는 게임이 확정한 영수증에만 따른다.');
-  if (scene.companionPatronage?.length) stableRules.push('companionPatronage는 등반자가 현장의 동료에게 맞춰 준 생활 애장품, 후원 완료한 숙원, 직접 새겨 준 각인 문구, 함께 묶은 여정 화첩이다. 대화가 자연스럽게 닿을 때만 소중히 기억하고 있음을 한두 마디로 녹이고, 반복 나열하거나 없던 전투 효과를 붙이지 않는다.');
+  if (scene.homeCity) stableRules.push('homeCity는 등반자의 주거 도시와 거처 정보다. 거처의 이름·형태·설정(거처 설정)을 그대로 따르며, 기록과 다른 주거 형태(예: 다락방 등)로 임의로 바꾸지 않는다. 자기 동네에 있을 때는 거리·이웃에 익숙한 생활감을 자연스럽게 살리되, 혜택·보상·이사는 게임이 확정한 영수증에만 따른다. 거처에 들른 적이 있거나 직접 듣기 전에는 NPC가 등반자의 주거 도시·거처를 저절로 알지 못한다.');
+  if (scene.companionPatronage?.length) stableRules.push('companionPatronage는 등반자가 현장의 동료에게 맞춰 준 생활 애장품, 후원 완료한 숙원, 직접 새겨 준 각인 문구, 함께 묶은 여정 화첩이다. 각 항목은 해당 person만 알며, 대화가 자연스럽게 닿을 때만 소중히 기억하고 있음을 한두 마디로 녹이고 반복 나열하거나 없던 전투 효과를 붙이지 않는다.');
   if (scene.player?.statGrowth) stableRules.push('sheet.stats는 기본값, statGrowth.effective는 투자와 장비 강화를 합한 실효 판정값이다. 포인트 투자는 상태창에서 확정한다.');
   else if (scene.player?.effectiveStats) stableRules.push('player.effectiveStats는 기본값과 장비 강화 보너스를 합한 실효 능력치다.');
-  if (scene.player?.equipped?.length) stableRules.push('player.equipped는 현재 착용 장비와 강화 단계(+1~+5)다. 강화된 무기·방수 외투 등 장비와 날씨(weather)를 장면에 자연스럽게 반영한다.');
+  if (scene.player?.equipped?.length) stableRules.push('player.equipped는 겉으로 보이는 현재 착용 장비와 강화 단계(+1~+5)다. 착용 장비와 날씨(weather)는 장면에 자연스럽게 반영하되, 가방 속 미착용 물품(fieldKit.items)은 NPC가 볼 수 없다.');
   if (scene.player?.sheet?.stats || scene.player?.sheet?.resources) stableRules.push('능력치는 기록된 수치를 쓴다. 현재 HP·MP는 player.vitals가 있으면 그 값을 쓰고, 미기록된 상한은 추정하지 않는다.');
   if (scene.player?.career) stableRules.push('player.career의 직업·장비·기술과 확정 발동 기록을 따른다. 전직으로 생체 형질·이능을 바꾸지 않는다.');
   if (scene.stay && !rpFocus) stableRules.push('머무르기 중이다. 현재 자리에서 선택한 대화나 일을 이어 간다.');
@@ -117,7 +117,8 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
   if (turn.questCommand?.requested) volatileRules.push('thisTurn.questCommand는 플레이어가 /퀘스트 명령으로 현재 대화 맥락의 일을 실제 퀘스트(의뢰)로 등록하길 요청한 신호다. 명령어 자체는 장면 속 인물이 언급하지 않는다. 직전 대화와 현재 장면의 맥락'+(turn.questCommand.note ? '(메모: '+turn.questCommand.note+')' : '')+'을 정리해 questUpdates에 action:"accept" 항목 1개를 반드시 포함한다. name(간결한 의뢰명), objective(목표 한 문장), steps(구체적 단계 1~3개), issuer(의뢰인, 있으면), returnTo(보고할 장소), coins(합리적 소액 보상 또는 0), evidence(장면 속 근거 문장)를 채운다.');
   if (scene.journey?.selectedMove || turn.action==='move' || /입탑|연습층|문지방.{0,5}통과/u.test(words)) volatileRules.push('종문성은 탑 바깥, 노을쇠는 하층이다. 중앙 홀 연습은 선택 사항이다. journey의 실제 이동과 이전 방문을 확인해 초행과 귀환을 구분한다.');
   if (turn.action==='start-campaign' || scene.journey?.opening?.title) volatileRules.push(chosenOpening ? '이번에 고른 첫 만남과 동행 여부는 party와 sceneNotes대로다. 예전 연습 상대는 다시 선택됐을 때만 등장한다. 동기·배경에 맞는 구체적 사건을 제시한다.' : '기록된 첫 장면과 기존 인연을 이어 간다. 도입의 제안만으로 PC가 동의하거나 출발한 것은 아니다.');
-  if (scene.mail) volatileRules.push('mail의 요지는 인물이 이미 아는 일이다. 편지를 새로 보냈다거나 받았다고 지어내지 않는다.');
+  if (scene.mail) volatileRules.push('mail의 요지는 인물이 이미 아는 일이다. 편지를 새로 보냈다거나 받았다고 지어내지 않는다. 각 편지·약속은 이름이 적힌 해당 인물만 알며 다른 현장 인물에게 섞지 않는다(「오늘 이곳」 잡우편 소식은 PC가 말하기 전에는 NPC가 모른다).');
+  if (scene.gateNotes) volatileRules.push('gateNotes는 평상에서 주고받은 쪽지·다과·대화 기억이다. 각 항목은 이름이 적힌 해당 인물 본인만 알며 다른 현장 인물에게 섞지 않는다.');
   if (scene.cityLore?.length) volatileRules.push('cityLore의 도시 관례·전설과 이 세이브에서 확인된 사건을 구분한다. 실제 현장이나 그 인물이 겪은 일로 옮기지 않는다.');
   if (scene.animalFamily) volatileRules.push('animalFamily.rehomed는 다른 가족에게 분양한 동물의 확정 기록이다. recipient가 현재 보호자이며 등반자의 집이나 일행에 속하지 않는다. fixedNpcAdopter:true인 고정 인물은 등반자에게서 아이를 입양한 날짜(adoptedDate)와 생일(bornDate·birthday)을 정확히 기억한다(isBirthdayToday:true면 오늘이 생일이다). recipientPresent는 보호자의 출석만 뜻하고 동물이 곁에 있다는 뜻은 아니다. 장소 기록과 단순 언급만으로 보호자나 동물을 현장에 등장시키지 않는다. nursery는 플레이어가 정한 부모와 새끼 맞이 대기 기록이며 remainingMinutes가 0이어도 아직 맞이하지 않은 상태다. 분양·다시 데려오기·짝 지정·출산 완료는 뒤뜰의 동물 가족 메뉴로 확정한다. 지문만으로 소유 관계나 개체 수를 바꾸지 않고 동물에게 인간의 말을 시키지 않는다.');
   if (scene.recentPatronage) volatileRules.push('recentPatronage는 등반자가 방금 현장의 동료에게 전한 동료 후원(생활 애장품 전달·숙원 후원 소식·맞춤 각인 증표·여정 화첩)이다. 이번 장면의 중심 사건으로 등반자가 건네거나 전하는 순간과 동료가 받아 들며 보이는 표정·손짓·말투·감정 반응을 생생하게 묘사한다. quote의 정서와 prompt의 맥락을 동료의 voiceGuide 말투로 자연스럽게 살리되 문장을 그대로 베끼지 않는다. 비용과 수집품·기념품은 이미 장부에 정산됐으므로 coinUpdates·itemUpdates에 중복 기록하지 않고 없던 전투 능력도 붙이지 않는다.');

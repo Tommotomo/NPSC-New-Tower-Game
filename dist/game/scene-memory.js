@@ -16,6 +16,146 @@ const families = [
 ];
 const stop = ['혹시','나랑','우리','예전','전에','그때','아까','다시','기억','어떤','대해','얘기','이야기','했지','말했','했던','알려','뭐였','무슨','그래','정말','그거','해줘','조금'];
 const fold = value => String(value ?? '').normalize('NFKC').toLowerCase();
+export function isPlayerPrivateEntry(entry, privateSheetTurn = false) {
+  if (!entry) return false;
+  return entry.audience === 'player'
+    || entry.topic === 'player.sheet'
+    || (privateSheetTurn && entry.role === 'player')
+    || Boolean(entry.letter)
+    || Boolean(entry.statInvestment)
+    || Boolean(entry.statReset)
+    || Boolean(entry.gateAction && !['visit', 'tea-talk'].includes(entry.gateAction.kind));
+}
+
+// Reconstruct which NPCs were physically present during each historical turn up to `end`.
+// Post-turn menu party changes (logged on the previous turn after its narrative already ended)
+// update presence for the NEXT turn without retroactively tainting the finished turn's witnesses.
+export function turnWitnessesByTurn(state, end = state?.log?.length ?? 0, {isTrackedVisitor = () => true} = {}) {
+  const log = Array.isArray(state?.log) ? state.log : [];
+  const limit = Math.min(log.length, Math.max(0, end));
+  const playerName = state?.player?.name || '';
+  const travellers = new Set();
+  const visitors = new Set();
+  const witnesses = new Map();
+  let lastPlace = null;
+
+  if (log[0]?.place === 'hall' && log.some(l => l.turn === 0 && l.role === 'companion' && l.speaker === '남라온')) {
+    travellers.add('남라온');
+  }
+
+  const validName = name => typeof name === 'string' && name.trim().length > 0 && name !== playerName;
+  const isPostTurnMenuParty = (entry, idx, lastNarrativeIdx) =>
+    lastNarrativeIdx >= 0 && idx > lastNarrativeIdx
+    && entry.role === 'system' && Boolean(entry.partyAction) && entry.source === 'menu' && !entry.openingChoice;
+
+  let i = 0;
+  while (i < limit) {
+    const turn = log[i].turn;
+    let j = i;
+    while (j < limit && log[j].turn === turn) j++;
+    const slice = log.slice(i, j);
+    i = j;
+
+    const place = slice[0]?.place;
+    const isChosenOpening = slice.some(e => e.campaignStart && e.openingChoice)
+      || slice.some(e => e.role === 'player' && e.sceneAction === 'start-campaign' && e.partyStart);
+
+    if (place && lastPlace && place !== lastPlace) visitors.clear();
+    if (place) lastPlace = place;
+
+    if (isChosenOpening) {
+      for (const e of slice) {
+        if (e.partyAction === 'leave' && validName(e.person)) {
+          travellers.delete(e.person);
+          visitors.delete(e.person);
+        }
+      }
+      visitors.clear();
+    }
+
+    let lastNarrativeIdx = -1;
+    for (let k = 0; k < slice.length; k++) {
+      const role = slice[k].role;
+      if (role === 'gm' || role === 'companion' || role === 'player') lastNarrativeIdx = k;
+    }
+
+    const present = new Set([...travellers, ...visitors]);
+
+    for (let k = 0; k < slice.length; k++) {
+      const entry = slice[k];
+      if (isPostTurnMenuParty(entry, k, lastNarrativeIdx)) {
+        const p = entry.person;
+        if (validName(p)) {
+          if (entry.partyAction === 'join') {
+            travellers.add(p);
+            visitors.delete(p);
+          } else if (entry.partyAction === 'meet' || entry.partyAction === 'focus' || entry.partyAction === 'cooperate') {
+            if (!travellers.has(p)) visitors.add(p);
+          } else if (entry.partyAction === 'leave') {
+            travellers.delete(p);
+          } else if (entry.partyAction === 'dismiss') {
+            visitors.delete(p);
+          }
+        }
+        continue;
+      }
+
+      if (entry.role === 'companion') {
+        const sp = entry.speaker || sceneSpeaker(entry, state);
+        if (validName(sp)) {
+          present.add(sp);
+          if (!travellers.has(sp) && isTrackedVisitor(sp)) visitors.add(sp);
+        }
+      }
+      if (entry.partyAction && validName(entry.person)) {
+        const p = entry.person;
+        if (entry.partyAction === 'join') {
+          travellers.add(p);
+          visitors.delete(p);
+          present.add(p);
+        } else if (['meet', 'cooperate', 'focus', 'appear'].includes(entry.partyAction)) {
+          if (!travellers.has(p) && isTrackedVisitor(p)) visitors.add(p);
+          present.add(p);
+        } else if (entry.partyAction === 'leave') {
+          if (!isChosenOpening) present.add(p);
+          travellers.delete(p);
+        } else if (entry.partyAction === 'dismiss') {
+          present.add(p);
+          visitors.delete(p);
+        }
+      }
+      if (entry.role === 'system' && (entry.cityEvent || entry.npcRoom) && Array.isArray(entry.people)) {
+        for (const p of entry.people) {
+          if (validName(p)) {
+            present.add(p);
+            if (!travellers.has(p) && isTrackedVisitor(p)) visitors.add(p);
+          }
+        }
+      }
+      if (entry.gateAction && ['visit', 'tea-talk'].includes(entry.gateAction.kind) && validName(entry.gateAction.person)) {
+        // 0-turn porch greeting buttons run between turns (after the finished turn's narrative).
+        // Add the visitor for the NEXT turn without retroactively marking them as a witness of this turn.
+        const p = entry.gateAction.person;
+        if (lastNarrativeIdx >= 0 && k > lastNarrativeIdx) {
+          if (!travellers.has(p) && isTrackedVisitor(p)) visitors.add(p);
+        } else {
+          present.add(p);
+          if (!travellers.has(p) && isTrackedVisitor(p)) visitors.add(p);
+        }
+      }
+      if (entry.giftAction?.person && validName(entry.giftAction.person)) present.add(entry.giftAction.person);
+      if (entry.affinityAction?.person && validName(entry.affinityAction.person)) present.add(entry.affinityAction.person);
+      if (entry.questAffinity?.person && entry.jobQuest && validName(entry.questAffinity.person)) present.add(entry.questAffinity.person);
+      if (!isChosenOpening && Array.isArray(entry.npcParticipants)) {
+        for (const p of entry.npcParticipants) if (validName(p)) present.add(p);
+      }
+    }
+
+    witnesses.set(turn, [...present]);
+  }
+  return witnesses;
+}
+
 export function sceneSpeaker(line,state) {
   if (line.role === 'player') return line.speaker || playerNameAt(state.player,line.turn);
   // Earlier saves predate speaker tags and only had Raon in this role.
@@ -112,7 +252,7 @@ export function recallScenes(state, query='', {
       entries:lines.map(({line,speaker,center})=>{
         const text=excerpt(line.text,snippetLength,center);
         return {id:line.id,role:line.role,speaker,text,excerpted:text!==line.text,
-          ...(line.audience==='player' || line.topic==='player.sheet' || group.privateSheet && line.role==='player' ? {audience:'player'} : {})};
+          ...(isPlayerPrivateEntry(line, group.privateSheet) ? {audience:'player'} : {})};
       })};
   });
 }

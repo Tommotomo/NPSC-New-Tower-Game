@@ -77,7 +77,9 @@ export function fieldPrompt(field,current,previousTurn,privateLookup) {
   }
   const hereName=placeById[player.place]?.name;
   const compactOffsiteQuests=!board && quests.length>8;
-  return {coins:field.coins,wallet:Object.fromEntries(moneyParts(field.coins,true).map(unit=>[unit.label,unit.amount])),
+  return {
+    npcVisibility:'equipped만 겉으로 보임 · items(가방 속)·coins·wallet·quests는 PC/진행자 전용(NPC 비공개)',
+    coins:field.coins,wallet:Object.fromEntries(moneyParts(field.coins,true).map(unit=>[unit.label,unit.amount])),
     ...(equipped.length ? {equipped} : {}),...(field.effects.length ? {effects:field.effects} : {}),
     items:bagItems,
     ...(omittedItemCount ? {omittedItemCount} : {}),

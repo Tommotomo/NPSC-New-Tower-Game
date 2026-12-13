@@ -13,7 +13,7 @@ import {patronagePromptContext, recentPatronageContext} from './companion-patron
 import { extendLocalScene } from './local-prose.js';
 import { PLACES, PRACTICE, PRESETS, placeById } from './data.js';
 import { isRpFocusMode, setLocation } from './engine.js';
-import { includeScenePeople, localShopkeepers, MAX_PARTY_SIZE, partyPerson, partyRoster, resolveSpeakerAlias, scenePerson, storyIntroduction, validPartyName } from './party.js';
+import { includeScenePeople, localShopkeepers, MAX_PARTY_SIZE, partyPerson, partyRoster, resolveSpeakerAlias, rosterPersonCheck, scenePerson, storyIntroduction, validPartyName } from './party.js';
 import { addressedPartyName } from './party-story.js';
 import { canAppearHere, encounterCasting } from './encounter-casting.js';
 import { applyPartyEvents, checkVisitorArrivals, isNonSceneLookup, plausiblePersonName, scanScenePresence } from './party-events.js';
@@ -51,7 +51,7 @@ import {allowsSceneInitiative, sceneInvitation} from './scene-initiative.js';
 import { readChoicePair } from './choices.js';
 import { castPerson, characterSpeechSamples, mentionedPeople, offstageReferences } from './cast-library.js';
 import { castCanon } from './cast-canon-data.js';
-import { recallScenes, sceneSpeaker } from './scene-memory.js';
+import { isPlayerPrivateEntry, recallScenes, sceneSpeaker, turnWitnessesByTurn } from './scene-memory.js';
 import { storyChaptersForPrompt, characterMemoriesForPrompt } from './chapter-memory.js';
 import { PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS } from './player-profile.js';
 import { cityLoreForScene, cityName } from './city-lore.js';
@@ -90,7 +90,7 @@ function activeTurn(state, id, proseOnly=false) {
   return isStale ? null : { index, player, aftermath };
 }
 
-function recentHistory(state, end) {
+function recentHistory(state, end, witnessMap) {
   const log = state.log;
   const turns = [];
   let group;
@@ -104,7 +104,7 @@ function recentHistory(state, end) {
       privateSheetTurn = false;
       chosenOpening = false;
       spokenCount = recordCount = 0;
-      group = { turn: entry.turn, place: placeById[entry.place]?.name, entries: [] };
+      group = { turn: entry.turn, place: placeById[entry.place]?.name, witnesses: witnessMap.get(entry.turn) || [], entries: [] };
       turns.unshift(group);
     }
     if (entry.campaignStart && entry.openingChoice) chosenOpening = true;
@@ -122,7 +122,7 @@ function recentHistory(state, end) {
     const speaker = entry.role === 'player' || entry.role === 'companion' ? sceneSpeaker(entry,state) : entry.speaker;
     group.entries.unshift({ role: entry.role, ...(speaker ? {speaker} : {}), text,
       ...(text!==entry.text ? {excerpted:true} : {}),
-      ...(entry.audience==='player' || entry.topic==='player.sheet' || privateSheetTurn && entry.role==='player' ? {audience:'player'} : {}) });
+      ...(isPlayerPrivateEntry(entry, privateSheetTurn) ? {audience:'player'} : {}) });
     // The selected campaign opening starts a new conversation. Older
     // training dialogue can still be recalled by a later player question.
     if (entry.role==='player' && entry.sceneAction==='start-campaign' && entry.partyStart) break;
@@ -149,19 +149,20 @@ function recentHistory(state, end) {
 
 // Keep an earlier actual exchange available even after the rolling 12-turn
 // window crosses it. Never forward storage IDs, private notes or proposed choices.
-function recalledExchanges(state, words, previousTurns, thisTurn) {
+function recalledExchanges(state, words, previousTurns, thisTurn, witnessMap) {
   const beforeTurn=previousTurns.at(-2)?.turn ?? previousTurns.at(-1)?.turn ?? thisTurn;
   const included=new Map(previousTurns.map(turn=>[turn.turn,turn.entries]));
   return recallScenes(state,words,{beforeTurn,limit:4+included.size,snippetLength:240,maxEntries:3,includeRecent:false})
     .map(record=>({...record,entries:record.entries.filter(line=>!included.get(record.turn)?.some(prior=>
       prior.role===line.role && (!prior.speaker || prior.speaker===line.speaker) && prior.text.includes(line.text)))}))
     .filter(record=>record.entries.length).slice(0,4)
-    .map(({turn,placeName,entries})=>({
-      turn,place:placeName,entries:entries.map(({role,speaker,text,excerpted,audience})=>({role,speaker,text,excerpted,...(audience ? {audience} : {})})),
+    .map(({turn,placeName,people,entries})=>({
+      turn,place:placeName,witnesses:witnessMap.get(turn) ?? people ?? [],
+      entries:entries.map(({role,speaker,text,excerpted,audience})=>({role,speaker,text,excerpted,...(audience ? {audience} : {})})),
     }));
 }
 
-function recentCityEncounters(state, turn, place, {campaignStart, recalledTurns, present}) {
+function recentCityEncounters(state, turn, place, {campaignStart, recalledTurns, present, witnessMap}) {
   const expedition = placeById[place].towerFloor != null;
   if (!expedition && !cityName(place)) return [];
   const seen = new Set();
@@ -173,7 +174,8 @@ function recentCityEncounters(state, turn, place, {campaignStart, recalledTurns,
     if (entry.turn < turn && entry.role==='system' && entry.cityEvent && !seen.has(entry.cityEvent)
         && (entry.place === place || !expedition && (campaignStart || recalledTurns.has(entry.turn) || entry.people?.some(name=>present.includes(name))))) {
       seen.add(entry.cityEvent);
-      encounters.push({turn:entry.turn,place:placeById[entry.place]?.name,atCurrentPlace:entry.place===place,people:entry.people,text:clip(entry.text,320)});
+      const people = [...new Set([...(Array.isArray(entry.people) ? entry.people : []), ...(witnessMap?.get(entry.turn) || [])])];
+      encounters.push({turn:entry.turn,place:placeById[entry.place]?.name,atCurrentPlace:entry.place===place,people,text:clip(entry.text,320)});
     }
   }
   return encounters;
@@ -410,7 +412,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   // shop and quest rules at the destination once the reply is committed.
   const unlocked = {...state,pendingReply:null};
   const field = fieldView(unlocked);
-  const previousTurns = chosenOpening ? [] : recentHistory(state,current.index);
+  const witnessMap = turnWitnessesByTurn(state, current.index, {isTrackedVisitor: rosterPersonCheck(state)});
+  const previousTurns = chosenOpening ? [] : recentHistory(state,current.index,witnessMap);
   const publicContext = previousTurns.slice(-3).map(turn=>({
     ...turn,entries:turn.entries.filter(entry=>entry.audience!=='player'),
   }));
@@ -431,7 +434,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const survey=expedition && /도감|관찰\s*기록|생태|전리품|구역\s*기록/u.test(words);
   const dossier={fullNames:dossierSubjects(state,current,addressed),subjects:new Set(roster.present),words};
   const freeAction=!current.player.sceneAction || current.player.sceneAction==='act';
-  const recalledScenes=freeAction ? recalledExchanges(state,words,previousTurns,current.player.turn) : [];
+  const recalledScenes=freeAction ? recalledExchanges(state,words,previousTurns,current.player.turn,witnessMap) : [];
   const {storyChapters, earlierChapterIndex} = !sheetInquiry && !chosenOpening
     ? storyChaptersForPrompt(state, {beforeTurn: current.player.turn, query: freeAction ? words : ''})
     : {storyChapters: [], earlierChapterIndex: []};
@@ -635,7 +638,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     cityLore: arrival ? cityLore.filter(section=>section.cityId===here.id) : cityLore,
     offstageReferences: offstageObj,
     localEncounters: recentCityEncounters(state,current.player.turn,here.id,{
-      campaignStart:current.player.sceneAction==='start-campaign',recalledTurns:new Set(recalledScenes.map(record=>record.turn)),present:roster.present,
+      campaignStart:current.player.sceneAction==='start-campaign',recalledTurns:new Set(recalledScenes.map(record=>record.turn)),present:roster.present,witnessMap,
     }),
     recalledScenes,
     ...(gateVisitObj ? {gateVisit:gateVisitObj} : {}),
