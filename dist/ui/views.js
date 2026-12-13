@@ -893,7 +893,9 @@ export function rpCommandTool(state) {
     '<span class="rp-command-note">'+h(row.note)+'</span></button></li>').join('');
   return '<div class="rp-command-tool"><button type="button" class="rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
     '<span class="rp-command-slash" aria-hidden="true">/</span>명령</button>'+
-    '<div class="rp-command-menu" id="rp-command-menu" role="menu" aria-label="명령어" hidden><p class="rp-command-menu-head">명령은 커서 자리에, ooc-는 맨 앞에 들어간다</p><ul>'+items+'</ul></div></div>';
+    '<div class="rp-command-menu" id="rp-command-menu" role="menu" aria-label="명령어" hidden><p class="rp-command-menu-head">명령은 커서 자리에, ooc-는 맨 앞에 들어간다</p><ul>'+items+'</ul></div></div>'+
+    '<button type="button" class="rp-command-toggle" data-act="rp-ooc-open" aria-label="/ooc" aria-haspopup="dialog" title="장면 밖 대화 열기"'+off+'>'+
+      '<span class="rp-command-slash" aria-hidden="true">/</span>ooc</button>';
 }
 
 export function mailDraftSuggestion(state) {

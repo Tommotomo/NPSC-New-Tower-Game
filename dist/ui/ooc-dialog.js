@@ -9,7 +9,7 @@ export function openOocDialog({question, model, ask, onAnswered, trigger}) {
   modal.innerHTML = popupHead({titleId:'ooc-title', code:'OOC', titleHTML:'<span><span class="d3-only">OOC · </span>장면 밖 대화</span>', closeLabel:'대화 닫기', closeAttrs:'data-ooc-close'})+
     '<div class="ooc-context"><strong></strong><span>턴과 시간은 그대로예요.</span></div>'+
     '<div class="ooc-log" role="log" tabindex="0" aria-label="장면 밖 대화 기록" aria-live="polite"></div>'+
-    '<form class="ooc-form"><textarea rows="2" maxlength="2000" aria-label="이어 묻기" placeholder="이어 묻기 · ooc- 없이 입력하세요"></textarea>'+
+    '<form class="ooc-form"><textarea rows="2" maxlength="2000" aria-label="장면 밖 질문" placeholder="현재 기록에 대해 물어보세요. 예) 진행 중인 의뢰는 뭐야?"></textarea>'+
       '<div class="ooc-actions"><button type="button" class="ds-btn ds-btn--secondary ds-btn--md" data-ooc-close>장면으로 돌아가기</button>'+
       '<button type="submit" class="ds-btn ds-btn--primary ds-btn--md">묻기</button></div></form>';
   const log = modal.querySelector('.ooc-log');
@@ -44,6 +44,8 @@ export function openOocDialog({question, model, ask, onAnswered, trigger}) {
       response.classList.remove('is-waiting');
       if (!history.length) onAnswered();
       history.push({question:text,answer});
+      field.placeholder = '이어 묻기 · ooc- 없이 입력하세요';
+      field.setAttribute('aria-label','이어 묻기');
     } catch (error) {
       if (!modal.open || signal.aborted) return;
       response.className = 'ooc-answer is-error';
@@ -80,7 +82,9 @@ export function openOocDialog({question, model, ask, onAnswered, trigger}) {
       resolve();
     },{once:true});
     doc.body.append(modal);
+    sync();
     modal.showModal();
-    void submit(question);
+    if (question) void submit(question);
+    else field.focus({preventScroll:true});
   });
 }

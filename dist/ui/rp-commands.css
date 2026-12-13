@@ -1,6 +1,30 @@
 /* 롤플레이 입력줄 명령어: 「명령」 단추와 목록, 입력칸 뒤 뱃지 층, 입력줄 위 미리보기 */
 .composer-tools { display:flex; align-items:center; gap:16px; flex:none; min-width:0; }
 .rp-command-tool { position:relative; display:inline-flex; align-items:center; }
+@container refined-scene (max-width:560px) {
+  .scene-writer .composer-tools, html[data-skin="field"][data-visual-theme="d3"] .composer-tools .d3-mode-tabs { gap:8px; }
+}
+/* 양옆 패널 사이가 좁아지면 명령 단추와 보내기 단추를 다른 줄에 둔다. */
+@media (min-width:961px) {
+  @container refined-scene (max-width:510px) {
+    html[data-visual-theme="d3"] #game #action-form .vx-compose-box {
+      grid-template-columns:minmax(0,1fr) !important;
+      grid-template-rows:50px auto auto !important;
+      height:auto !important;
+    }
+    html[data-visual-theme="d3"] #game #action-form .composer-actions {
+      grid-column:1 !important; grid-row:3 !important;
+      height:auto; gap:8px !important; padding-inline:8px !important;
+    }
+  }
+  @container refined-scene (max-width:330px) {
+    html[data-visual-theme="d3"] #game #action-form .composer-actions {
+      display:grid !important; grid-template-columns:minmax(0,1fr) 104px;
+      justify-items:end; gap:6px 4px !important;
+    }
+    html[data-visual-theme="d3"] #game #action-form .composer-model { grid-column:2; width:100%; }
+  }
+}
 :is(#game, .kit-preview) .rp-command-toggle {
   display:inline-flex; align-items:center; gap:5px; padding:0 1px 4px; border:0; border-bottom:2px solid transparent; background:none;
   color:var(--d3-t2, var(--ink-secondary)); font:inherit; font-size:13px; cursor:pointer; border-radius:0; box-shadow:none;
@@ -60,6 +84,8 @@ html[data-skin="field"] dialog.scene-travel-dialog.ooc-dialog[open] {
 .ooc-context { padding:10px 18px; font-size:12px; color:var(--d3-t2,var(--ink-secondary)); border-bottom:1px solid var(--ooc-line); }
 .ooc-context strong { color:var(--ooc-accent); overflow-wrap:anywhere; min-width:0; }
 .ooc-log { overflow:auto; min-height:0; overscroll-behavior:contain; padding:16px 18px; }
+.ooc-log:empty { display:none; }
+.ooc-log:empty + .ooc-form { border-top:0; }
 .ooc-log p { margin:0; font-size:14px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
 .ooc-log .ooc-question { margin-bottom:10px; padding-left:12px; border-left:3px solid var(--ooc-accent); font-weight:700; scroll-margin-top:16px; }
 .ooc-answer + .ooc-question { margin-top:22px; }

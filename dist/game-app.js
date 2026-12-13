@@ -1445,7 +1445,7 @@ function paintReplyControls() {
   for (const button of document.querySelectorAll('[data-act="delete-turn-answer"],[data-act="request-turn-rewind"],[data-act="confirm-turn-rewind"]')) {
     button.disabled = !canAct() || Boolean(editingLog);
   }
-  for (const button of content.querySelectorAll('[data-act="toggle-rp-focus"],[data-act="toggle-stay"],[data-act="rp-command-menu"],[data-act="rp-command-insert"]')) {
+  for (const button of content.querySelectorAll('[data-act="toggle-rp-focus"],[data-act="toggle-stay"],[data-act="rp-command-menu"],[data-act="rp-command-insert"],[data-act="rp-ooc-open"]')) {
     button.disabled = !canAct();
   }
   updateSendButton();
@@ -3100,33 +3100,36 @@ async function adjustMap(trigger) {
   (control || host.querySelector(`[data-act="${action}"]:not(:disabled)`))?.focus({preventScroll:true});
 }
 
-async function askOutsideScene(command, original) {
-  if (command.error) return notice(command.error);
+async function askOutsideScene(question = '', original) {
+  if (!canAct() || document.querySelector('.ooc-dialog[open]')) return;
   const trigger = $('draft');
   const slot = state.id;
   const client = !designPreview && state.ui.replyMode === 'ai' && modelClient.status.phase === 'ready' ? modelClient : null;
-  sending = true;
-  try {
-    paintReplyControls();
-    await openOocDialog({
-      trigger, question:command.ooc, model:client?.status.model,
-      ask:(question,history,signal) => answerOoc(state,question,{client,history,signal}),
-      onAnswered() {
-        if (state?.id !== slot || !trigger.isConnected || trigger.value.trim() !== original.trim()) return;
-        trigger.value = '';
-        trigger.dispatchEvent(new Event('input',{bubbles:true}));
-      },
-    });
-  } finally {
-    sending = false;
-    paintReplyControls();
-  }
+  await openOocDialog({
+    trigger, question, model:client?.status.model,
+    async ask(text,history,signal) {
+      sending = true;
+      try {
+        paintReplyControls();
+        return await answerOoc(state,text,{client,history,signal});
+      } finally {
+        sending = false;
+        paintReplyControls();
+      }
+    },
+    onAnswered() {
+      if (!original || state?.id !== slot || !trigger.isConnected || trigger.value.trim() !== original.trim()) return;
+      trigger.value = '';
+      trigger.dispatchEvent(new Event('input',{bubbles:true}));
+    },
+  });
 }
 
 async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   if (!canAct() || renderedTurn !== state.turn || (kind === 'move' && !canMove(destination))) return;
-  const ooc = kind === 'act' && readOoc(destination);
-  if (ooc) return askOutsideScene(ooc,destination);
+  const oocCommand = kind === 'act' && readOoc(destination);
+  if (oocCommand?.error) return notice(oocCommand.error);
+  if (oocCommand) return askOutsideScene(oocCommand.ooc,destination);
   const route = kind === 'act' && (!state.ui.stay || isRpFocusMode(state)) ? travelFromDeclaration(state,destination) : kind === 'move' ? destination : null;
   const enteringCampaign = kind === 'start-campaign' || (route === 'bellgate' && state.place === 'hall' && campaignEntry(state) === 'bellgate');
   if (enteringCampaign) {
@@ -3879,6 +3882,10 @@ document.addEventListener('click',async event => {
     (focusTarget || controls[0])?.focus({preventScroll:true});
     sfx.play('paper');
     return;
+  }
+  if (action === 'rp-ooc-open') {
+    sfx.play('click');
+    return void askOutsideScene();
   }
   if (action === 'rp-command-menu') {
     sfx.play('click');

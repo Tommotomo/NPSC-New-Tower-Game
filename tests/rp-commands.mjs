@@ -127,7 +127,9 @@ test('the composer offers a command button and draws badges behind command words
   assert.match(tool,/data-act="rp-command-menu"/);
   assert.equal((tool.match(/data-act="rp-command-insert"/gu)||[]).length,RP_COMMANDS.length);
   assert.match(tool,/data-command="ooc- "[^>]*><span class="rp-badge is-menu">ooc-<\/span>/);
-  assert.match(sceneWriter(state),/class="composer-tools"[\s\S]*data-act="rp-command-menu"[\s\S]*data-composer-badges/);
+  assert.match(sceneWriter(state),/class="composer-tools"[\s\S]*data-act="rp-command-menu"[\s\S]*data-act="rp-ooc-open"[\s\S]*data-composer-badges/);
+  assert.match(tool,/<button type="button"[^>]*data-act="rp-ooc-open"[^>]*aria-haspopup="dialog"/);
+  assert.match(rpCommandTool({...state,pendingReply:{}}),/data-act="rp-ooc-open"[^>]* disabled>/);
   const text='*길을 나선다. /이동 돛나루* /대기';
   assert.deepEqual(rpCommandSpans(state,text).map(span=>[text.slice(span.start,span.end),span.bad]),[['/이동 돛나루',false],['/대기',true]]);
   const badges=rpCommandBadgesHTML(state,text);
