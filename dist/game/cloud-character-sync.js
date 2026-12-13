@@ -42,6 +42,70 @@ function splitRecord(state) {
   return {version:1,revision:state.revision,head,logCount:log.length,checkpointCount:turnCheckpoints?.length ?? null,pages,
     checkpoints:(turnCheckpoints || []).map((entry,index)=>({index,hash:null,entry}))};
 }
+// The pre-sync schema has no row hashes. Reuse a snapshot only when its
+// revision still matches; never merge rows across two different revisions.
+function recordFromHeader(row,id) {
+  if (!row || !integer(row.revision) || row.head?.id!==id || row.head.revision!==row.revision ||
+      !integer(row.log_count) || row.log_count>1_000_000 || Object.hasOwn(row.head,'log')) throw damaged();
+  const {turnCheckpoints,...head}=row.head;
+  const inline=row.inline;
+  if (turnCheckpoints!==undefined && (!inline || !Array.isArray(turnCheckpoints))) throw damaged();
+  const count=inline ? turnCheckpoints?.length ?? null : row.checkpoint_count;
+  if (count!==null && (!integer(count) || count>1_000_000)) throw damaged();
+  return {version:1,revision:row.revision,head,logCount:row.log_count,checkpointCount:count,
+    pages:Array(Math.ceil(row.log_count/PAGE_SIZE)).fill(null),
+    checkpoints:inline ? (turnCheckpoints || []).map((entry,index)=>({index,hash:null,entry})) : Array(count ?? 0).fill(null)};
+}
+
+// Fetch a small recent preview, then fill the rest. Split only the failed
+// batch. After a timeout later requests use the smaller size as well.
+async function fillHistory(record,{readBatch,preview,onLoadProgress}) {
+  const limits={pages:16,checkpoints:64};
+  const total=record.pages.filter(entry=>!entry).length+record.checkpoints.filter(entry=>!entry).length;
+  let completed=0;
+  const progress=()=>{try {onLoadProgress({completed,total,phase:'history'});} catch {}};
+  async function parts(kind,indices) {
+    if (!indices.length) return;
+    let entries;
+    try {entries=await readBatch(kind,indices);}
+    catch (error) {
+      if (!['cloud_sync_parts_too_large','cloud_timeout'].includes(error.code) || indices.length===1) throw error;
+      const half=Math.ceil(indices.length/2);
+      if (error.code==='cloud_timeout') limits[kind]=Math.min(limits[kind],half);
+      await parts(kind,indices.slice(0,half));
+      return parts(kind,indices.slice(half));
+    }
+    if (!Array.isArray(entries) || entries.length!==indices.length) throw damaged();
+    for (const entry of entries) {
+      if (!indices.includes(entry?.index) || record[kind][entry.index]) throw damaged();
+      if (kind==='pages' ? !Array.isArray(entry.entries) || entry.entries.length!==Math.min(PAGE_SIZE,record.logCount-entry.index*PAGE_SIZE)
+          : !entry.entry || typeof entry.entry!=='object') throw damaged();
+      record[kind][entry.index]=entry;
+    }
+    completed+=entries.length;progress();
+  }
+  progress();
+  const recent=[];
+  for (let i=Math.max(0,record.pages.length-4);i<record.pages.length;i++) if (!record.pages[i]) recent.push(i);
+  await parts('pages',recent);
+  await preview();
+  const jobs=[];
+  for (const kind of ['pages','checkpoints']) {
+    const missing=record[kind].flatMap((entry,index)=>entry ? [] : [index]);
+    if (missing.length) jobs.push({kind,missing,next:0});
+  }
+  let failure=null;
+  await Promise.all(Array.from({length:3},async()=>{
+    while (!failure && jobs.length) {
+      const job=jobs[0],start=job.next;
+      job.next+=limits[job.kind];
+      if (job.next>=job.missing.length) jobs.shift();
+      try {await parts(job.kind,job.missing.slice(start,job.next));}
+      catch (error) {failure ??= error;}
+    }
+  }));
+  if (failure) throw failure;
+}
 function networkDuration(intervals) {
   const sorted=intervals.slice().sort((a,b)=>a[0]-b[0]);let total=0,start=null,end=0;
   for (const [a,b] of sorted) {
@@ -85,7 +149,7 @@ function changedRecord(previous,name,args,result) {
 }
 
 /** Device data is an optional mirror. The server revision always authorizes a load. */
-export function createCloudCharacterSync({rpc,guard=()=>{},scope,cacheFactory=openCloudDeviceCache,onPreview=()=>{},onLoadProgress=()=>{}}) {
+export function createCloudCharacterSync({rpc,historyReader,guard=()=>{},scope,cacheFactory=openCloudDeviceCache,onPreview=()=>{},onLoadProgress=()=>{}}) {
   const records=new Map();let closed=false,supported=true,cachePromise=null,writeQueue=Promise.resolve();
   function active() {guard();if (closed) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required'});}
   function cache() {
@@ -106,96 +170,95 @@ export function createCloudCharacterSync({rpc,guard=()=>{},scope,cacheFactory=op
     active();
     if (ignoreCache) records.delete(id);
     const started=now(),metrics={source:'cloud',cacheRead:0,rpc:0,preview:0,syncRequests:0,downloadBytes:0},intervals=[];
-    const call=async(name,args)=>{
+    const measure=async work=>{
       active();const start=now();metrics.syncRequests++;
       let value;
-      try {value=await rpc(name,args);} finally {intervals.push([start,now()]);}
+      try {value=await work();} finally {intervals.push([start,now()]);}
       active();
       metrics.downloadBytes+=new TextEncoder().encode(JSON.stringify(value)).byteLength;
       return value;
     };
+    const call=(name,args)=>measure(()=>rpc(name,args));
     let cached=null;
     const cacheStart=now();
     if (!ignoreCache) {
       cached=records.get(id) || null;
       if (!cached) try {cached=await (await cache())?.get(id);} catch {}
+      if (cached?.head?.id!==id) cached=null;
       if (cached) try {assembleCloudRecord(cached,{copy:false});} catch {cached=null;}
     }
     metrics.cacheRead=now()-cacheStart;active();
     const finish=record=>{metrics.rpc=networkDuration(intervals);return {record,metrics};};
-    if (!supported) return finish(splitRecord(await call('npsc_load_character',{p_id:id})));
-    let candidate=cached;
+    const legacy=async()=>finish(splitRecord(await call('npsc_load_character',{p_id:id})));
+    if (!supported && !historyReader) return legacy();
+    let rows=!supported,candidate=cached;
+    const current=async revision=>{
+      const version=await measure(()=>historyReader.revision(id));
+      if (!integer(version?.revision)) throw damaged();
+      return version.revision===revision;
+    };
     for (let attempt=0;attempt<3;attempt++) {
+      let record;
       try {
-        const manifest=checkManifest(await call('npsc_character_manifest',{p_id:id,p_revision:candidate?.revision ?? null}),id);
-        if (manifest.unchanged) {
-          if (!candidate || candidate.revision!==manifest.revision) throw damaged();
-          metrics.source=cached ? 'cache' : 'cloud';return finish(candidate);
+        let readBatch;
+        if (rows) {
+          if (cached && await current(cached.revision)) {
+            metrics.source='cache';
+            return finish(cached);
+          }
+          metrics.source='cloud';
+          record=recordFromHeader(await measure(()=>historyReader.header(id)),id);
+          readBatch=async(kind,indices)=>{
+            const entries=await measure(()=>historyReader.parts(id,kind,indices));
+            if (!Array.isArray(entries)) throw damaged();
+            return entries.map(entry=>({...entry,hash:null}));
+          };
+        } else {
+          const manifest=checkManifest(await call('npsc_character_manifest',{p_id:id,p_revision:candidate?.revision ?? null}),id);
+          if (manifest.unchanged) {
+            if (!candidate || candidate.revision!==manifest.revision) throw damaged();
+            metrics.source=cached ? 'cache' : 'cloud';return finish(candidate);
+          }
+          metrics.source=cached ? 'delta' : 'cloud';
+          record={version:1,revision:manifest.revision,head:manifest.head,logCount:manifest.logCount,checkpointCount:manifest.checkpointCount,
+            pages:manifest.logPages.map(entry=>candidate?.pages[entry.index]?.hash===entry.hash ? candidate.pages[entry.index] : null),
+            checkpoints:manifest.checkpoints.map(entry=>candidate?.checkpoints[entry.index]?.hash===entry.hash ? candidate.checkpoints[entry.index] : null)};
+          readBatch=async(kind,indices)=>{
+            const pages=kind==='pages',expected=pages ? manifest.logPages : manifest.checkpoints;
+            const data=await call('npsc_character_parts',{p_id:id,p_revision:record.revision,
+              p_pages:pages ? indices : [],p_checkpoints:pages ? [] : indices});
+            const other=data?.[pages ? 'checkpoints' : 'pages'];
+            if (data?.revision!==record.revision || !Array.isArray(other) || other.length || !Array.isArray(data[kind]) ||
+                data[kind].some(entry=>!entry || entry.hash!==expected[entry.index]?.hash)) throw damaged();
+            return data[kind];
+          };
         }
-        metrics.source=cached ? 'delta' : 'cloud';
-        const record={version:1,revision:manifest.revision,head:manifest.head,logCount:manifest.logCount,checkpointCount:manifest.checkpointCount,
-          pages:manifest.logPages.map(entry=>candidate?.pages[entry.index]?.hash===entry.hash ? candidate.pages[entry.index] : null),
-          checkpoints:manifest.checkpoints.map(entry=>candidate?.checkpoints[entry.index]?.hash===entry.hash ? candidate.checkpoints[entry.index] : null)};
-        let completed=0;
-        const total=record.pages.filter(entry=>!entry).length+record.checkpoints.filter(entry=>!entry).length;
-        const progress=()=>{try {onLoadProgress({completed,total,phase:'history'});} catch {}};
-        const parts=async(pages,checkpoints)=>{
-          if (!pages.length && !checkpoints.length) return;
-          let data;
-          try {data=await call('npsc_character_parts',{p_id:id,p_revision:manifest.revision,p_pages:pages,p_checkpoints:checkpoints});}
-          catch (error) {
-            if (error.code==='cloud_sync_parts_too_large' && pages.length+checkpoints.length>1) {
-              if (pages.length && checkpoints.length) {await parts(pages,[]);await parts([],checkpoints);}
-              else {
-                const entries=pages.length ? pages : checkpoints,half=Math.ceil(entries.length/2);
-                await parts(pages.length ? entries.slice(0,half) : [],checkpoints.length ? entries.slice(0,half) : []);
-                await parts(pages.length ? entries.slice(half) : [],checkpoints.length ? entries.slice(half) : []);
-              }
-              return;
-            }
-            throw error;
+        await fillHistory(record,{readBatch,onLoadProgress,preview:async()=>{
+          active();
+          if (rows && !await current(record.revision)) throw Object.assign(Error('기록 변경'),{code:'cloud_conflict'});
+          if (!metrics.preview) metrics.preview=now()-started;
+          try {onPreview({head:clone(record.head),log:clone(record.pages.slice(-4).flatMap(page=>page.entries)),revision:record.revision,source:metrics.source});} catch {}
+        }});
+        if (rows) {
+          if (!await current(record.revision)) continue;
+        } else {
+          const verified=checkManifest(await call('npsc_character_manifest',{p_id:id,p_revision:record.revision}),id);
+          if (!verified.unchanged || verified.revision!==record.revision) {
+            candidate=record;continue;
           }
-          if (data?.revision!==manifest.revision || !Array.isArray(data.pages) || !Array.isArray(data.checkpoints) ||
-              data.pages.length!==pages.length || data.checkpoints.length!==checkpoints.length) throw damaged();
-          for (const [kind,requested,expected] of [['pages',pages,manifest.logPages],['checkpoints',checkpoints,manifest.checkpoints]]) {
-            const seen=new Set();
-            for (const entry of data[kind]) {
-              if (!requested.includes(entry.index) || seen.has(entry.index) || entry.hash!==expected[entry.index]?.hash) throw damaged();
-              if (kind==='pages' ? !Array.isArray(entry.entries) || entry.entries.length!==Math.min(PAGE_SIZE,manifest.logCount-entry.index*PAGE_SIZE)
-                : !entry.entry || typeof entry.entry!=='object') throw damaged();
-              seen.add(entry.index);record[kind][entry.index]=entry;
-            }
-          }
-          completed+=pages.length+checkpoints.length;progress();
-        };
-        progress();
-        const recent=manifest.logPages.slice(-4).map(entry=>entry.index);
-        await parts(recent.filter(index=>!record.pages[index]),[]);
-        active();
-        if (!metrics.preview) metrics.preview=now()-started;
-        try {onPreview({head:clone(manifest.head),log:clone(recent.flatMap(index=>record.pages[index].entries)),revision:manifest.revision,source:metrics.source});} catch {}
-        const jobs=[];
-        for (const [kind,size] of [['pages',16],['checkpoints',64]]) {
-          const missing=record[kind].flatMap((entry,index)=>entry ? [] : [index]);
-          for (let index=0;index<missing.length;index+=size) jobs.push({kind,indices:missing.slice(index,index+size)});
-        }
-        let next=0,failure=null;
-        await Promise.all(Array.from({length:Math.min(3,jobs.length)},async()=>{
-          while (!failure && next<jobs.length) {
-            const job=jobs[next++];
-            try {await parts(job.kind==='pages' ? job.indices : [],job.kind==='checkpoints' ? job.indices : []);}
-            catch (error) {failure ??= error;}
-          }
-        }));
-        if (failure) throw failure;
-        const verified=checkManifest(await call('npsc_character_manifest',{p_id:id,p_revision:record.revision}),id);
-        if (!verified.unchanged || verified.revision!==record.revision) {
-          candidate=record;continue;
         }
         assembleCloudRecord(record,{copy:false});
         return finish(record);
       } catch (error) {
-        if (error.code==='cloud_sync_missing') {supported=false;return finish(splitRecord(await call('npsc_load_character',{p_id:id})));}
+        if (!rows && (error.code==='cloud_sync_missing' || historyReader && ['cloud_timeout','cloud_sync_parts_too_large'].includes(error.code))) {
+          if (error.code==='cloud_sync_missing') supported=false;
+          if (!historyReader) return legacy();
+          rows=true;
+          attempt--;
+          continue;
+        }
+        // A concurrent rewind can make the requested page range shorter.
+        if (rows && error.code==='cloud_sync_invalid' && record && !await current(record.revision)) continue;
         if (error.code==='cloud_conflict' && attempt<2) continue;
         throw error;
       }

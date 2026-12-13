@@ -2,6 +2,7 @@ import {restoreRecord,validateRecord,validateUI} from './engine.js';
 import {exportGameBackup,importGameBackup} from './save-backup.js';
 import {snapshotHead,diffHead} from './cloud-save-delta.js';
 import {createCloudCharacterSync,assembleCloudRecord} from './cloud-character-sync.js';
+import {createHistoryReader} from './cloud-history-reader.js';
 
 const PAGE_SIZE=48;
 const summary=state=>({id:state.id,name:state.player.name,place:state.place,turn:state.turn,revision:state.revision,updatedAt:state.updatedAt});
@@ -14,6 +15,13 @@ function cloudError(error) {
   if (error?.code==='PGRST202' || error?.code==='42P01') return Error('계정 저장소가 아직 준비되지 않았어. 운영자에게 알려 줘.');
   if (error?.code==='22023') return Error('이 기록을 계정에 저장할 수 없어. JSON 백업으로 보관해 줘.');
   return Object.assign(Error('계정에 저장하지 못했어. 연결을 확인해 줘. 이전 저장은 보존되어 있고, 현재 내용은 JSON으로 내려받을 수 있어.'),{code:'cloud_unavailable'});
+}
+
+function historyError(error,status=error?.status) {
+  if (error?.code==='54000' || status===413) return Object.assign(Error('기록 조각 나누기'),{code:'cloud_sync_parts_too_large'});
+  if (status===504 || status===408 || error?.name==='TimeoutError' || /^TimeoutError:/u.test(error?.message)) return cloudError({code:'57014'});
+  if (status===401) return cloudError({status});
+  return cloudError(error);
 }
 
 // One store belongs to one signed-in account for its entire lifetime.
@@ -29,13 +37,14 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
   const announce=(phase,message)=>{status={phase,message};onStatus(status);};
   async function rpc(name,args) {
     guard();
+    const reading=name==='npsc_character_manifest' || name==='npsc_character_parts';
     let result;
-    try {result=await client.rpc(name,args);} catch (error) {throw cloudError(error);}
+    try {result=await client.rpc(name,args);} catch (error) {throw reading ? historyError(error) : cloudError(error);}
     guard();
     if (result.error) {
-      if (['npsc_character_manifest','npsc_character_parts'].includes(name)) {
+      if (reading) {
         if (['PGRST202','42883'].includes(result.error.code)) throw Object.assign(Error('기록 동기화 준비 중'),{code:'cloud_sync_missing'});
-        if (result.error.code==='54000') throw Object.assign(Error('기록 조각 나누기'),{code:'cloud_sync_parts_too_large'});
+        throw historyError(result.error,result.status);
       }
       if (name==='npsc_patch_character_v2' && result.error.code==='PGRST202') throw Object.assign(Error('세부 변경분 저장 준비 중'),{code:'cloud_patch_v2_missing'});
       if (name==='npsc_patch_character' && result.error.code==='PGRST202') throw Object.assign(Error('변경분 저장 준비 중'),{code:'cloud_patch_missing'});
@@ -49,7 +58,8 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
     const end=sealed<0 ? Math.floor(state.log.length/PAGE_SIZE) : sealed;
     snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null,head});
   }
-  const sync=createCloudCharacterSync({rpc,guard,scope:JSON.stringify([account.projectUrl || client.supabaseUrl || 'default',owner]),cacheFactory,onPreview,onLoadProgress});
+  const historyReader=createHistoryReader({client,owner,guard,historyError,conflict});
+  const sync=createCloudCharacterSync({rpc,guard,historyReader,scope:JSON.stringify([account.projectUrl || client.supabaseUrl || 'default',owner]),cacheFactory,onPreview,onLoadProgress});
   async function read(id) {
     const started=now();let loaded=await sync.read(id),state,restored,received=now();
     try {state=restoreRecord(assembleCloudRecord(loaded.record));}

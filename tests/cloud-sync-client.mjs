@@ -104,6 +104,22 @@ test('missing sync RPC uses the complete legacy loader and preserves all fields'
   const result=await load(sync,original.id);assert.deepEqual(result.state,original);assert.equal(server.calls.at(-1).name,'npsc_load_character');sync.close();
 });
 
+test('an RPC timeout splits only the failed reads and lowers the next batch size without fetching a whole record',async()=>{
+  const original=fixture(),server=backend(original),cache=cacheFixture();
+  const received=[];
+  server.hook=async(name,args)=>{
+    if(name!=='npsc_character_parts')return;
+    if(args.p_pages.length>2)throw Object.assign(Error('timed out'),{code:'57014'});
+    received.push(...args.p_pages);
+  };
+  const store=await openCloudGameStore(server.account,{storage:null,cacheFactory:cache.factory});
+  assert.deepEqual((await store.select(original.id)).log,original.log);
+  assert.deepEqual(received.sort((a,b)=>a-b),Array.from({length:Math.ceil(original.log.length/48)},(_,i)=>i));
+  assert.equal(server.calls.filter(c=>c.name==='npsc_character_parts' && c.args.p_pages.length>2).length,1);
+  assert.equal(server.calls.some(c=>c.name==='npsc_load_character'),false);
+  store.close();
+});
+
 test('successful UI and gameplay saves update the cache from the acknowledged payload, failed saves leave it intact',async()=>{
   const original=fixture(),server=backend(original),cache=cacheFixture();
   let store=await openCloudGameStore(server.account,{storage:null,cacheFactory:cache.factory});
