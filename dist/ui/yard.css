@@ -1511,7 +1511,20 @@ html[data-theme="day"] .yard-annex {
   font: 700 11px/20px var(--field-type, inherit); cursor: pointer;
   transition: border-color 110ms ease, background-color 110ms ease;
 }
-.annex-talk-mini:hover { border-color: var(--pet-em); background: #fffaf0; color: var(--d3-em-ink, #96400a); }
+.annex-talk-mini:hover:not(:disabled) { border-color: var(--pet-em); background: #fffaf0; color: var(--d3-em-ink, #96400a); }
+.annex-talk-mini:disabled { opacity: .55; cursor: default; }
+.annex-talk-mini.is-ai {
+  border-color: color-mix(in srgb, var(--pet-em) 52%, #b6a78f);
+  background: color-mix(in srgb, var(--pet-em) 12%, rgba(255, 250, 240, .78));
+  color: var(--d3-em-ink, #7c3810);
+}
+.annex-talk-mini.is-ai.is-done { background: rgba(255, 250, 240, .62); }
+.annex-ai-tag {
+  display: inline-block; margin-right: 5px; padding: 0 5px;
+  border: 1px solid color-mix(in srgb, var(--pet-em) 45%, #b6a78f);
+  background: color-mix(in srgb, var(--pet-em) 14%, transparent);
+  color: var(--d3-em-ink, #7c3810); font-size: 10px; font-weight: 700; line-height: 15px; vertical-align: 1px;
+}
 .annex-day-pill {
   padding: 2px 7px; font-size: 11px; font-weight: 700;
   border: 1px solid #cbbfa6; background: rgba(36, 28, 23, .08); color: #524536;

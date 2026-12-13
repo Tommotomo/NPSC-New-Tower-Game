@@ -41,6 +41,17 @@ import {homeCityId,homeCitySpec,homeDwellingName,isAtHomeCity} from './home-city
 import {labOpen,yardBlock,yardHome,yardOpen} from './yard.js';
 import {adventureDay,worldTime,worldWeather} from './world-clock.js';
 import {placeById} from './data.js';
+import {
+  annexStageGreeting,
+  buildAnnexVoiceRequest,
+  buildLocalAnnexNoteText,
+  buildLocalAnnexQuote,
+  buildLocalAnnexTalkLines,
+  gatherAnnexVoiceContext,
+  parseAnnexVoiceResponse,
+} from './annex-voice.js';
+
+export {parseAnnexVoiceResponse} from './annex-voice.js';
 
 export {
   ANNEX_COZY_MAX,
@@ -180,7 +191,7 @@ export function romanticPartners(state) {
       score:rec?.score ?? 0,
       daysTogether:Math.max(1, today - earliest + 1),
       milestones,
-      quote:annexQuoteFor(name, stage),
+      quote:annexStageGreeting(name, stage),
       sprite:ANNEX_SPRITE_BY_NAME[name] || null,
       isRomantic:true,
     });
@@ -215,7 +226,7 @@ export function activeAnnexCompanion(state) {
     score:0,
     daysTogether:days,
     milestones:{연인:null, 약혼자:null, 부부:null},
-    quote:annexQuoteFor(mate, '동거인'),
+    quote:annexStageGreeting(mate, '동거인'),
     sprite:ANNEX_SPRITE_BY_NAME[mate] || null,
     isRomantic:false,
   };
@@ -336,67 +347,83 @@ function tableBagDishes(state) {
   return list.slice(0,8);
 }
 
-// ------------------------------------------------------------------ 동적 대사 · 깜짝 쪽지 · 자동 추억 앨범
+// ------------------------------------------------------------------ 동적 대사 · AI 대화 캐시 · 깜짝 쪽지 · 자동 추억 앨범
 
-function recentHighlightText(state) {
-  const cleared=state?.tower?.clearedFloors || [];
-  const top=cleared.length ? Math.max(...cleared) : 0;
-  if (top >= 10) return `${top}층 돌파`;
-  const place=placeById[state?.place]?.name;
-  return place ? `${place} 여정` : '탑 등반';
+export function activeAnnexAiVoice(state, companion=null) {
+  const comp=companion || activeAnnexCompanion(state);
+  if (!comp?.name) return null;
+  const a=annexOf(state);
+  const v=a?.aiVoice;
+  if (!v || v.partner!==comp.name) return null;
+  const today=state?.clock ? adventureDay(state.clock) : 1;
+  return v.day===today ? v : null;
 }
 
-export function annexDynamicQuote(state, {companion, tod, tableDishName, claimable, noteAvailable, homeCity}) {
-  if (!companion) {
-    if (tod.id==='night-rain') return `“창밖으로 빗소리가 잔잔하게 들린다. 벽난로 불을 쬐며 ${recentHighlightText(state)} 기록을 정리해 볼까.”`;
-    if (tableDishName) return `“탁자에 올려 둔 ${tableDishName} 향이 방에 은은하게 퍼진다. 천천히 쉬어 가자.”`;
-    return `“${homeCity?.name || '거처'}의 조용한 내 방이다. 차 한 잔 우려 마시며 숨을 고르기 좋다.”`;
+export function saveAnnexAiVoice(state, parsed, {model=''}={}) {
+  guardAnnex(state);
+  const comp=activeAnnexCompanion(state);
+  if (!comp?.name) throw new Error('함께 지내는 상대가 있어야 오늘의 대화를 저장할 수 있어.');
+  if (!parsed?.quote || !Array.isArray(parsed.lines) || !parsed.lines.length) {
+    throw new Error('저장할 대화 내용이 비어 있어.');
   }
-  if (claimable.length) {
-    const m=claimable[claimable.length - 1];
-    return companion.name==='편도아'
-      ? `“벌써 D+${m}이에요. 오늘을 위해 작은 기념 선물을 준비해 뒀어요.”`
-      : `“오늘로 벌써 D+${m}이네. 탑 얘긴 잠깐 내려놓고, 이 방에서 축하부터 하자.”`;
-  }
-  if (tableDishName) {
-    return companion.isRomantic
-      ? `“어, 탁자에 ${josa(tableDishName,'을','를')} 올려 뒀네. 식기 전에 나란히 앉아 나눠 먹자.”`
-      : `“오, ${tableDishName}! 냄새 진짜 좋다. 같이 나눠 먹자고!”`;
-  }
-  if (noteAvailable) {
-    return companion.isRomantic
-      ? '“탁자 위에 작은 쪽지 남겨 뒀어. 잊기 전에 열어 봐.”'
-      : '“탁자에 메모랑 작은 거 하나 올려 뒀어. 확인해 봐!”';
-  }
-  if (tod.id==='night-rain') {
-    return companion.isRomantic
-      ? `“비 오는 밤이라 방이 더 아늑하네. ${recentHighlightText(state)} 끝나고 고생 많았어.”`
-      : '“밖에 비 꽤 온다. 오늘은 벽난로 앞에서 푹 쉬면서 정비하자고.”';
-  }
-  return companion.quote;
+  const a=ensureAnnex(state);
+  const today=state?.clock ? adventureDay(state.clock) : 1;
+  a.aiVoice={
+    day:today,
+    partner:comp.name,
+    quote:String(parsed.quote).slice(0, 320),
+    lines:parsed.lines.slice(0, 8).map(l=>String(l).slice(0, 320)),
+    noteText:parsed.noteText ? String(parsed.noteText).slice(0, 320) : null,
+    gist:parsed.gist ? String(parsed.gist).slice(0, 120) : null,
+    model:model ? String(model).slice(0, 160) : null,
+    createdAt:new Date().toISOString(),
+  };
+  return {ok:true, voice:a.aiVoice, message:`${comp.name}의 오늘 대화를 새로 받아 두었다.`};
 }
 
-export function annexTalkLines(state, {companion, tod, tableDishName, homeCity}) {
-  const high=recentHighlightText(state);
-  if (!companion) {
-    return [
-      `${homeCity?.dwelling || '내 방'}의 벽난로가 조용히 타오른다.`,
-      '창틀 너머 바람 소리를 들으며 잠시 숨을 고른다.',
-    ];
-  }
-  const base=[
-    companion.quote.replace(/^[“"]|[”"]$/gu,''),
-    tod.id==='night-rain' ? '빗소리 들으면서 여기 있으니까 시간이 천천히 가는 기분이야.'
-      : tod.id==='sunset' ? '창문으로 들어오는 노을빛이 방 바닥까지 길게 뻗었네.'
-      : '아침 볕이 잘 들어서 방 안이 금방 따뜻해졌어.',
-    `${high} 끝나고 돌아와 같이 쉬니까 훨씬 마음이 놓이네.`,
-  ];
-  if (tableDishName) base.unshift(`${tableDishName} 냄새가 너무 좋아. 지금 바로 같이 먹을까?`);
-  if (companion.isRomantic) base.push(`어느새 D+${companion.daysTogether}이야. 이 방에 우리 물건이 하나씩 늘어가네.`);
-  return base;
+export function prepareAnnexAiVoiceRequest(state) {
+  guardAnnex(state);
+  const view=annexViewData(state);
+  if (!view.companion) throw new Error('함께 지내는 연인이나 동거인이 있어야 오늘의 대화를 받을 수 있어.');
+  const voiceCtx=gatherAnnexVoiceContext(state, {
+    companion:view.companion,
+    tod:view.tod,
+    tableDishName:view.tableDish?.name || '',
+    claimable:view.claimableMilestones,
+    noteAvailable:Boolean(view.note && !view.note.claimed),
+    homeCity:view.homeCity,
+    pet:view.pet,
+    slots:view.slots,
+    theme:view.theme,
+    cozyTier:view.cozyTier,
+    routineDoneToday:view.routineDoneToday,
+    lastRoutineId:view.lastRoutineId,
+  });
+  return buildAnnexVoiceRequest(state, {
+    companion:view.companion,
+    ctx:voiceCtx,
+    noteGiftLabel:view.note?.gift?.label || '',
+  });
 }
 
-export function annexDailyNote(state) {
+export function annexDynamicQuote(state, meta) {
+  const ai=activeAnnexAiVoice(state, meta.companion);
+  if (ai?.quote) return `“${ai.quote}”`;
+  const ctx=meta.voiceCtx || gatherAnnexVoiceContext(state, meta);
+  return buildLocalAnnexQuote(state, meta.companion, ctx);
+}
+
+export function annexTalkLines(state, meta) {
+  const ctx=meta.voiceCtx || gatherAnnexVoiceContext(state, meta);
+  const local=buildLocalAnnexTalkLines(state, meta.companion, ctx);
+  const ai=activeAnnexAiVoice(state, meta.companion);
+  if (!ai?.lines?.length) return local;
+  const merged=[...ai.lines];
+  for (const l of local) if (!merged.includes(l)) merged.push(l);
+  return merged;
+}
+
+export function annexDailyNote(state, voiceCtx=null) {
   if (!annexOpen(state)) return null;
   const comp=activeAnnexCompanion(state);
   if (!comp) return null;
@@ -406,12 +433,23 @@ export function annexDailyNote(state) {
   const spec=homeCitySpec(state);
   const idx=hashSeed(`${state?.id || 'slot'}:${today}:${comp.name}:annex-note`) % SURPRISE_NOTES.length;
   const pick=SURPRISE_NOTES[idx];
+  const ai=activeAnnexAiVoice(state, comp);
+  const wt=state?.clock ? worldTime(state) : {season:'봄'};
+  const tod=annexTimeOfDay(state);
+  const noteText=ai?.noteText || buildLocalAnnexNoteText(state, comp, {
+    cityName:spec?.cityName || '',
+    giftLabel:pick.gift?.label || '',
+    todId:tod.id,
+    season:wt.season || '봄',
+    latestGift:voiceCtx?.latestGift || null,
+  });
   return {
     from:comp.name,
     day:today,
     claimed,
-    text:pick.text(comp.name, spec?.cityName || ''),
+    text:noteText,
     gift:pick.gift,
+    fromAi:Boolean(ai?.noteText),
   };
 }
 
@@ -1131,18 +1169,38 @@ export function annexViewData(state) {
     claimable:dday >= m && !claimedSet.has(m),
   }));
 
-  const note=annexDailyNote(state);
   const cozy=annexCozyScore(state);
   const cozyInfo=annexCozyTier(cozy);
-  const dynamicQuote=annexDynamicQuote(state, {
+  const routineDoneToday=(a.lastRoutineDay ?? -1) >= today;
+  const lastRoutineId=a.lastRoutineId || null;
+  const prelimNoteClaimed=(a.lastNoteDay ?? -1) >= today;
+  const voiceCtx=gatherAnnexVoiceContext(state, {
+    companion,
+    tod,
+    tableDishName:tableDish?.name || '',
+    claimable,
+    noteAvailable:Boolean(companion && !prelimNoteClaimed),
+    homeCity,
+    pet,
+    slots,
+    theme,
+    cozyTier:cozyInfo,
+    routineDoneToday,
+    lastRoutineId,
+  });
+  const note=annexDailyNote(state, voiceCtx);
+  const voiceMeta={
     companion,
     tod,
     tableDishName:tableDish?.name || '',
     claimable,
     noteAvailable:Boolean(note && !note.claimed),
     homeCity,
-  });
-  const talkLines=annexTalkLines(state, {companion, tod, tableDishName:tableDish?.name || '', homeCity});
+    voiceCtx,
+  };
+  const dynamicQuote=annexDynamicQuote(state, voiceMeta);
+  const talkLines=annexTalkLines(state, voiceMeta);
+  const activeAi=activeAnnexAiVoice(state, companion);
 
   const savedMemories=(a.memories || [])
     .filter(m=>companion ? (!m.partner || m.partner===companion.name) : !m.partner)
@@ -1186,11 +1244,17 @@ export function annexViewData(state) {
     cozyTier:cozyInfo,
     quote:dynamicQuote,
     talkLines,
+    aiVoice:{
+      active:Boolean(activeAi),
+      model:activeAi?.model || '',
+      gist:activeAi?.gist || '',
+      count:activeAi?.lines?.length || 0,
+    },
     checklist,
     feastReady:checklist.every(c=>c.ok) && (a.vowCelebratedDay ?? -1) < today,
     feastDoneToday:(a.vowCelebratedDay ?? -1) >= today,
-    routineDoneToday:(a.lastRoutineDay ?? -1) >= today,
-    lastRoutineId:a.lastRoutineId || null,
+    routineDoneToday,
+    lastRoutineId,
     focusActiveToday:(a.focusBuffDay ?? -1) === today,
     routineCount:a.routineCount || 0,
     tokens:giftHistory.tokens || [],

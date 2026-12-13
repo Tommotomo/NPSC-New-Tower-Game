@@ -245,8 +245,8 @@ function ddayChroniclePlate(view) {
   </section>`;
 }
 
-// 우측 상단: 양피지 집중 카드 (테마컬러 기반 · 동적 대사 · 오늘의 식탁/출발 준비 · 장면 RP CTA)
-function heroParchmentCard(view, talkText) {
+// 우측 상단: 양피지 집중 카드 (테마컬러 기반 · 동적 대사 · 선택형 AI 대화 · 오늘의 식탁/출발 준비 · 장면 RP CTA)
+function heroParchmentCard(view, talkText, {aiBusy=false}={}) {
   const done=view.routineDoneToday;
   const block=view.block;
   const comp=view.companion;
@@ -270,16 +270,23 @@ function heroParchmentCard(view, talkText) {
     : `<strong>${h(view.homeCity.dwelling)}</strong><span class="annex-stage-pill">${h(view.homeCity.name)}</span>`;
 
   const displayQuote=talkText ? `“${talkText}”` : view.quote;
+  const aiOn=Boolean(view.aiVoice?.active);
+  const aiBtnTitle=aiBusy
+    ? '오늘의 대화를 생성하는 중…'
+    : aiOn
+      ? `서신 모델로 오늘의 대화·쪽지 다시 받기 (${view.aiVoice.model || 'AI'})`
+      : '서신 모델 1회 호출로 기억·상황을 반영한 오늘의 대사·쪽지 받기';
 
   return `<section class="yard-bench annex-hero" aria-label="${h(view.roomLabel)} 오늘의 시간">
     <div class="annex-hero-head">
       <div class="annex-hero-who">${headWho}</div>
       <div class="annex-hero-right">
-        ${comp ? `<button type="button" class="annex-talk-mini" data-act="annex-talk" title="곁에서 말 걸기">말 걸기</button>` : ''}
+        ${comp ? `<button type="button" class="annex-talk-mini" data-act="annex-talk" title="곁에서 말 걸기 (기억·상황 대사 순환)">말 걸기</button>` : ''}
+        ${comp ? `<button type="button" class="annex-talk-mini is-ai${aiOn ? ' is-done' : ''}${aiBusy ? ' is-busy' : ''}" data-act="annex-ai-voice"${(aiBusy || block) ? ' disabled' : ''} title="${h(aiBtnTitle)}">${aiBusy ? '✦ 생성 중…' : aiOn ? '✦ AI 다시 받기' : '✦ AI 대화'}</button>` : ''}
         <span class="annex-day-pill dossier-mono">D+${view.dday}</span>
       </div>
     </div>
-    <p class="annex-quote-box">${h(displayQuote)}</p>
+    <p class="annex-quote-box">${aiOn && !talkText ? `<span class="annex-ai-tag" title="${h(view.aiVoice.model || '서신 모델 생성')}">✦ AI</span>` : ''}${h(displayQuote)}</p>
     <div class="annex-quick-grid">
       <button type="button" class="annex-routine-btn${done && view.lastRoutineId===leftActId ? ' is-picked' : ''}" data-act="annex-routine" data-id="${leftActId}"${(block || done) ? ` disabled title="${h(block || '오늘 일상은 이미 마쳤어.')}"` : ''}>
         <span class="annex-routine-copy">
@@ -308,7 +315,7 @@ function dailySubPanel(view) {
   const noteCard=view.note ? `<div class="annex-note-card${view.note.claimed ? ' is-claimed' : ''}">
     <div class="annex-note-head">
       <b>✉ ${h(view.note.from)}가 탁자에 남긴 쪽지</b>
-      <span>${view.note.claimed ? '확인 완료' : '새 쪽지'}</span>
+      <span>${view.note.claimed ? '확인 완료' : view.note.fromAi ? '✦ AI 새 쪽지' : '새 쪽지'}</span>
     </div>
     <p class="annex-note-text">“${h(view.note.text)}”</p>
     <div class="annex-note-foot">
@@ -448,7 +455,7 @@ function decorSubPanel(view, activeSlot, decorMode) {
     </div>`;
 }
 
-export function annexView(state, {slot='table', decorMode=false, sub='daily', albumFilter='all', talkText=null}={}) {
+export function annexView(state, {slot='table', decorMode=false, sub='daily', albumFilter='all', talkText=null, aiBusy=false}={}) {
   const view=annexViewData(state);
   if (!view.open) {
     return `<div class="yard-room"><p class="yard-notice">10층 공략을 마치고 마을에 거처를 정착하면 내 방이 열린다.</p></div>`;
@@ -480,7 +487,7 @@ export function annexView(state, {slot='table', decorMode=false, sub='daily', al
         ${ddayChroniclePlate(view)}
       </div>
       <div class="yard-pet-right">
-        ${heroParchmentCard(view, talkText)}
+        ${heroParchmentCard(view, talkText, {aiBusy})}
         <section class="yard-pet-subpanel annex-subpanel" aria-label="일상, 추억 앨범, 방 꾸미기">
           <div class="yard-pet-subtabs is-three" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="${h(view.roomLabel)} 메뉴">
             <button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey==='daily' ? 0 : -1}" data-act="annex-sub" data-id="daily" aria-selected="${subKey==='daily'}"><span class="ds-tab__label">함께하는 일상</span>${noteUnread ? '<span class="ds-badge ds-badge--count" data-tone="accent">쪽지</span>' : ''}</button>

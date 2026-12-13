@@ -229,6 +229,7 @@ export function initialAnnex() {
     focusBuffDay:-1,
     routineCount:0,
     memories:[],
+    aiVoice:null,
   };
 }
 
@@ -261,6 +262,21 @@ export function restoreAnnex(yard) {
   if (!Number.isSafeInteger(a.focusBuffDay)) a.focusBuffDay=-1;
   if (!whole(a.routineCount)) a.routineCount=0;
   if (!Array.isArray(a.memories)) a.memories=[];
+  if (a.aiVoice!==null && !validAiVoice(a.aiVoice)) a.aiVoice=null;
+}
+
+function validAiVoice(v) {
+  if (!plain(v)) return false;
+  if (!whole(v.day)) return false;
+  if (typeof v.partner!=='string' || !v.partner.trim() || v.partner.length>40) return false;
+  if (typeof v.quote!=='string' || !v.quote.trim() || v.quote.length>320) return false;
+  if (!Array.isArray(v.lines) || v.lines.length<1 || v.lines.length>8) return false;
+  if (!v.lines.every(l=>typeof l==='string' && l.trim().length>0 && l.length<=320)) return false;
+  if (v.noteText!==undefined && v.noteText!==null && (typeof v.noteText!=='string' || v.noteText.length>320)) return false;
+  if (v.gist!==undefined && v.gist!==null && (typeof v.gist!=='string' || v.gist.length>120)) return false;
+  if (v.model!==undefined && v.model!==null && (typeof v.model!=='string' || v.model.length>160)) return false;
+  if (v.createdAt!==undefined && (typeof v.createdAt!=='string' || v.createdAt.length>64)) return false;
+  return true;
 }
 
 function validMemory(m) {
@@ -292,5 +308,6 @@ export function validAnnex(a) {
   if (a.focusBuffDay!==undefined && (!Number.isSafeInteger(a.focusBuffDay) || a.focusBuffDay<-1)) return false;
   if (!whole(a.routineCount)) return false;
   if (!Array.isArray(a.memories) || a.memories.length>ANNEX_MEMORY_LIMIT || !a.memories.every(validMemory)) return false;
+  if (a.aiVoice!==undefined && a.aiVoice!==null && !validAiVoice(a.aiVoice)) return false;
   return true;
 }

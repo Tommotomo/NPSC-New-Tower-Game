@@ -23,12 +23,16 @@ import {
   claimAnnexMilestone,
   claimAnnexNote,
   doAnnexRoutine,
+  parseAnnexVoiceResponse,
   placeAnnexProp,
+  prepareAnnexAiVoiceRequest,
+  saveAnnexAiVoice,
   selectAnnexPartner,
   setAnnexTheme,
   setAnnexTimeOverride,
   startAnnexScene,
 } from '../dist/game/annex.js';
+import {ANNEX_VOICE_PROFILES} from '../dist/game/annex-voice.js';
 import {correctWorldClock,worldTime,worldWeather} from '../dist/game/world-clock.js';
 import {initialAnnex} from '../dist/game/annex-data.js';
 import {backyardWindowView,houseWindowView} from '../dist/ui/yard.js';
@@ -323,6 +327,104 @@ test('장기 세이브(D+372)에서 선물·편지·평상·장 요약·지나�
   assert.match(html, /이야기·모험/);
   assert.match(html, /안개 너머의 약속/);
   assert.match(html, /동백 꽃다발/);
+});
+
+test('30인 정본 말투(반말·해라체·해요체·하십시오체·부산 사투리)와 기억·상황 반영 대사 및 선택형 AI 대화 저장/복원', () => {
+  // 29명 등록 스프라이트 NPC 전원이 고유 보이스 프로필을 가진다
+  for (const name of Object.keys(ANNEX_SPRITE_BY_NAME)) {
+    assert.ok(Object.hasOwn(ANNEX_VOICE_PROFILES, name), `${name} 정본 보이스 프로필 누락`);
+  }
+
+  // ① 권파도: 부산 사투리 (부상 상황 + 쪽지)
+  const pado=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'권파도', stage:'연인', score:80, day:1}], day:15});
+  pado.player.sheet.resources.hp=40;
+  const padoView=annexViewData(pado);
+  assert.match(padoView.quote, /쉬소|아이가|노|카이/);
+  assert.match(padoView.note.text, /소|아이가|레이|온나/);
+
+  // ② 백해든: 딱 떨어지는 하십시오체 (절대 반말 섞이지 않음)
+  const haedeun=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'백해든', stage:'연인', score:80, day:1}], day:15});
+  haedeun.player.sheet.resources.hp=40;
+  const haeView=annexViewData(haedeun);
+  assert.match(haeView.quote, /습니다|십시오|시죠/);
+  assert.match(haeView.note.text, /습니다|십시오/);
+
+  // ③ 채이레: 단정한 해라체
+  const ire=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'채이레', stage:'연인', score:80, day:1}], day:15});
+  ire.player.sheet.resources.hp=40;
+  assert.match(annexViewData(ire).quote, /다\.|라\./);
+
+  // ④ 사현서 + 실제 기억(장 요약·선물·평상·편지·메모)이 talkLines에 풍성하게 반영된다
+  const s=makeState({cleared:30, homeCity:'bellgate', lovers:[{name:'사현서', stage:'약혼자', score:90, day:1}], day:45});
+  s.turn=60;
+  s.log.push({
+    id:'g-1', role:'system', place:'bellgate', turn:20, day:12,
+    text:'선물', giftAction:{person:'사현서', points:5, itemId:'item.gift.camellia', itemName:'동백 꽃다발', reaction:'love', day:12},
+  });
+  s.log.push({
+    id:'p-1', role:'system', place:'tower0', turn:30, day:20,
+    text:'평상', gateAction:{person:'사현서', kind:'tea-share', item:'봄나물 차', line:'향 괜찮네.'},
+  });
+  s.field.chronicle={
+    version:1, settings:{enabled:true},
+    chapters:[{
+      id:'ch-v1', index:1, fromTurn:1, toTurn:40, trigger:'floor', title:'종탑의 비', places:['tower20'],
+      lines:['20층을 돌파했다.'], characterNotes:{'사현서':['비 오는 20층 계단에서 끝까지 곁을 지켰다.']},
+    }],
+    characterNotes:{},
+  };
+  addAnnexMemo(s, '비 오는 밤 차를 나눠 마셨다.');
+
+  const view=annexViewData(s);
+  assert.ok(view.talkLines.length >= 8, `기억·상황 대사 풀이 충분해야 함 (현재 ${view.talkLines.length})`);
+  const joined=view.talkLines.join('\n');
+  assert.match(joined, /종탑의 비/);
+  assert.match(joined, /동백 꽃다발/);
+  assert.match(joined, /봄나물 차/);
+  assert.match(joined, /비 오는 밤 차를 나눠 마셨다/);
+
+  // ⑤ 선택형 AI 대화 요청 조립 · 파싱 · 저장 · 세이브 검증 · 하루 뒤 자동 폴백
+  const req=prepareAnnexAiVoiceRequest(s);
+  assert.equal(req.partnerName, '사현서');
+  const parsedPrompt=JSON.parse(req.prompt);
+  assert.equal(parsedPrompt.speaker.name, '사현서');
+  assert.equal(parsedPrompt.memories.latestChapter.title, '종탑의 비');
+  assert.equal(parsedPrompt.memories.latestGift.itemName, '동백 꽃다발');
+
+  const fakeResponse=JSON.stringify({
+    version:1,
+    greeting:'정시에 돌아왔네. 종탑의 비 얘기하다 마침 차가 우러났어.',
+    paragraphs:[
+      '종문성에서 준 동백 꽃다발, 아직 창가에 둬. 볼 때마다 생각나더라.',
+      '지난번 평상에서 마신 봄나물 차보다 오늘 찻잎이 더 진해.',
+      'D+45인데도 네가 문 여는 소리는 매번 반갑군.',
+      '내일 출발은 07시 15분. 여유 시간 십 분 포함이다.',
+    ],
+    closing:'오늘은 탑 얘긴 접고 쉬어.',
+    signature:'사현서',
+    postscript:'탁자에 비상 약초랑 짧은 메모 올려 뒀어. 정시에 본다.',
+    gist:'종탑의 비를 떠올리며 사현서와 차를 나누는 저녁',
+  });
+  const parsed=parseAnnexVoiceResponse(fakeResponse, {partnerName:'사현서'});
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.voice.lines.length, 5);
+  assert.equal(saveAnnexAiVoice(s, parsed.voice, {model:'gemini/test'}).ok, true);
+  validateRecord(s);
+
+  const aiView=annexViewData(s);
+  assert.equal(aiView.aiVoice.active, true);
+  assert.match(aiView.quote, /종탑의 비/);
+  assert.match(aiView.note.text, /비상 약초/);
+  assert.equal(aiView.note.fromAi, true);
+  const aiHtml=annexView(s);
+  assert.match(aiHtml, /✦ AI 다시 받기/);
+  assert.match(aiHtml, /annex-ai-tag/);
+
+  // 다음 게임 날이 되면 AI 캐시가 만료되어 로컬 30인 엔진으로 자동 복귀
+  s.clock.elapsedMinutes += 1440;
+  const nextDayView=annexViewData(s);
+  assert.equal(nextDayView.aiVoice.active, false);
+  assert.equal(nextDayView.note.fromAi, false);
 });
 
 function clockState(date, time, place='gate') {

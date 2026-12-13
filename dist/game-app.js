@@ -102,7 +102,7 @@ import {
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
-import {addAnnexMemo,annexOpen,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,placeAnnexProp,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
+import {addAnnexMemo,annexOpen,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
@@ -344,7 +344,7 @@ let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen'
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let gateUi = {sub:'now',pick:null};
-let annexUi = {slot:'table',decorMode:false,sub:'daily',albumFilter:'all',talkText:null,talkIdx:0};
+let annexUi = {slot:'table',decorMode:false,sub:'daily',albumFilter:'all',talkText:null,talkIdx:0,aiBusy:false};
 let catSub = 'family', gardenSub = 'seeds', laboratoryUi = {}, ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
@@ -4917,6 +4917,55 @@ document.addEventListener('click',async event => {
     const runVisit = () => { void chooseScene('act', visit.declaration, state.turn); };
     if (playWindows.size) closePanel(runVisit);
     else runVisit();
+    return;
+  }
+  if (action === 'annex-ai-voice') {
+    if (annexUi.aiBusy || !state) return;
+    if (modelClient.status.phase === 'connecting') await refreshModelSettings();
+    const resolved = resolveLetterModelSelection(state);
+    if (!resolved.ready || resolved.fallbackOnly) {
+      const msg = resolved.fallbackOnly
+        ? '게임 설정의 「서신 받을 모델」이 기본 서술로 되어 있어. 연결된 모델을 고르면 AI 대화를 받을 수 있어.'
+        : '서신 모델이 연결되어 있지 않아. 게임 설정에서 모델·API 키를 확인해 줘.';
+      showToast(annexRoomLabel(state), msg);
+      return;
+    }
+    let req = null;
+    try { req = prepareAnnexAiVoiceRequest(state); } catch (err) {
+      showToast(annexRoomLabel(state), err?.message || '오늘의 대화를 준비하지 못했어.');
+      return;
+    }
+    annexUi = {...annexUi, aiBusy:true};
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house', host);
+    sfx.play('click');
+    const slotBefore = state.id;
+    try {
+      const result = await modelClient.letter({
+        system: req.system,
+        prompt: req.prompt,
+        useGuide: false,
+        ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
+      }, {context: {turn: state.turn, playerName: state.player?.name || ''}});
+      if (state?.id !== slotBefore) return;
+      const parsed = parseAnnexVoiceResponse(result.text, {partnerName: req.partnerName});
+      if (!parsed.ok) throw new Error(parsed.reason || 'AI 대화 형식을 해석하지 못했어.');
+      const modelLabel = [result.provider, result.model].filter(Boolean).join('/');
+      const ok = await update(next => { saveAnnexAiVoice(next, parsed.voice, {model: modelLabel}); });
+      annexUi = {...annexUi, aiBusy:false, talkText:null, talkIdx:0};
+      if (ok) {
+        show();
+        sfx.play('questAccept');
+        showToast(annexRoomLabel(state), `✦ ${req.partnerName}의 오늘 대사 ${parsed.voice.lines.length}줄과 쪽지를 받아 두었어.`);
+      }
+    } catch (err) {
+      annexUi = {...annexUi, aiBusy:false};
+      const curHost = playWindows.get('house');
+      if (curHost) renderInfoWindow('house', curHost);
+      if (err?.code !== 'cancelled') {
+        showToast(annexRoomLabel(state), err?.message || 'AI 대화를 불러오지 못했어.');
+      }
+    }
     return;
   }
   if (action === 'annex-slot' || action === 'annex-decor-toggle' || action === 'annex-sub' || action === 'annex-album-filter' || action === 'annex-talk' || action === 'annex-pet' || action === 'annex-bgm') {
