@@ -27,6 +27,9 @@ import {openGameStore} from './game/game-store.js';
 import {accountConfig} from './game/account-config.js';
 import {createAccountFlow} from './ui/account-flow.js';
 import {createAccountModelClient} from './game/account-model-client.js';
+import {readOoc} from './game/rp-commands.js';
+import {answerOoc} from './game/ooc.js';
+import {openOocDialog} from './ui/ooc-dialog.js';
 import {createAccountHistory} from './game/account-history.js';
 import {MAX_BACKUP_BYTES} from './game/save-backup.js';
 import {createDemoModelClient, mountModelSettings, unmountModelSettings} from './ui/model-settings.js';
@@ -929,8 +932,9 @@ function syncComposerBadges() {
   const layer = content.querySelector('[data-composer-badges]');
   if (!field || !layer) return;
   const value = field.value;
-  if (!playing() || !value.includes('/')) {
+  if (!playing() || (!value.includes('/') && !readOoc(value))) {
     if (!layer.hidden) { layer.hidden = true; layer.textContent = ''; }
+    delete layer.dataset.html;
     field.classList.remove('has-rp-badges');
     return;
   }
@@ -963,6 +967,16 @@ function insertRpCommand(sample) {
   const field = $('draft');
   if (!field || !canAct()) return;
   const value = field.value;
+  if (sample === 'ooc- ') {
+    if (!readOoc(value)) {
+      if (value.length + sample.length > field.maxLength) return notice('ooc-를 넣을 수 있게 글을 조금 줄여 줘.');
+      field.value = sample+value;
+      field.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    field.focus({preventScroll:true});
+    field.setSelectionRange(field.value.length, field.value.length);
+    return;
+  }
   const start = field.selectionStart ?? value.length;
   const end = field.selectionEnd ?? start;
   const before = value.slice(0, start), after = value.slice(end);
@@ -3059,8 +3073,33 @@ async function adjustMap(trigger) {
   (control || host.querySelector(`[data-act="${action}"]:not(:disabled)`))?.focus({preventScroll:true});
 }
 
+async function askOutsideScene(command, original) {
+  if (command.error) return notice(command.error);
+  const trigger = $('draft');
+  const slot = state.id;
+  const client = !designPreview && state.ui.replyMode === 'ai' && modelClient.status.phase === 'ready' ? modelClient : null;
+  sending = true;
+  try {
+    paintReplyControls();
+    await openOocDialog({
+      trigger, question:command.ooc, model:client?.status.model,
+      ask:(question,history,signal) => answerOoc(state,question,{client,history,signal}),
+      onAnswered() {
+        if (state?.id !== slot || !trigger.isConnected || trigger.value.trim() !== original.trim()) return;
+        trigger.value = '';
+        trigger.dispatchEvent(new Event('input',{bubbles:true}));
+      },
+    });
+  } finally {
+    sending = false;
+    paintReplyControls();
+  }
+}
+
 async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   if (!canAct() || renderedTurn !== state.turn || (kind === 'move' && !canMove(destination))) return;
+  const ooc = kind === 'act' && readOoc(destination);
+  if (ooc) return askOutsideScene(ooc,destination);
   const route = kind === 'act' && (!state.ui.stay || isRpFocusMode(state)) ? travelFromDeclaration(state,destination) : kind === 'move' ? destination : null;
   const enteringCampaign = kind === 'start-campaign' || (route === 'bellgate' && state.place === 'hall' && campaignEntry(state) === 'bellgate');
   if (enteringCampaign) {
@@ -3615,6 +3654,7 @@ async function removeLogEntry(trigger, {form = null, emptySubmission = false} = 
 }
 
 function setGame(next) {
+  document.querySelector('.ooc-dialog[open]')?.close();
   rememberPan();
   dismissRegenerationDialog();
   regenerationDraft=null;
@@ -6084,6 +6124,7 @@ window.addEventListener('pageshow',event => {
   if (event.persisted) void refreshModelSettings();
 });
 window.addEventListener('pagehide',() => {
+  document.querySelector('.ooc-dialog[open]')?.close();
   dismissRegenerationDialog();
   stopWaitingTimer();
   stopMailWaitTimer();
@@ -6144,6 +6185,10 @@ if (designPreview) {
     list:() => [...records.values()].map(slot => ({id:slot.id,name:slot.player.name,place:slot.place,turn:slot.turn,updatedAt:slot.updatedAt})),
     refresh:() => {},
     select:id => structuredClone(records.get(id)),
+    saveUI(slot,ui) {
+      slot.ui = ui;
+      this.save(slot);
+    },
     save:slot => {
       slot.revision++;
       slot.updatedAt = new Date().toISOString();

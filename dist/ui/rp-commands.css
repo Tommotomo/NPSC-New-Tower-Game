@@ -47,3 +47,32 @@
 /* 입력줄 위 미리보기 */
 .rp-command-hint b { font-weight:700; }
 .rp-command-hint.is-error { border-color:#B5452B; }
+
+/* OOC is separate from the scene reader and can be dismissed mid-request. */
+html[data-skin="field"] #ooc-title { min-width:0; }
+html[data-skin="field"] dialog.scene-travel-dialog.ooc-dialog[open] {
+  display:flex; flex-direction:column; width:min(540px,calc(100vw - 32px)) !important;
+  max-height:min(740px,calc(100dvh - 32px)); overflow:hidden;
+  --ooc-accent:var(--d3-em,var(--sub)); --ooc-line:var(--d3-ln,var(--border-strong));
+}
+.ooc-dialog .popup-head, .ooc-context, .ooc-form { flex:none; }
+.ooc-context, .ooc-actions { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+.ooc-context { padding:10px 18px; font-size:12px; color:var(--d3-t2,var(--ink-secondary)); border-bottom:1px solid var(--ooc-line); }
+.ooc-context strong { color:var(--ooc-accent); overflow-wrap:anywhere; min-width:0; }
+.ooc-log { overflow:auto; min-height:0; overscroll-behavior:contain; padding:16px 18px; }
+.ooc-log p { margin:0; font-size:14px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; }
+.ooc-log .ooc-question { margin-bottom:10px; padding-left:12px; border-left:3px solid var(--ooc-accent); font-weight:700; scroll-margin-top:16px; }
+.ooc-answer + .ooc-question { margin-top:22px; }
+.ooc-answer.is-waiting { color:var(--d3-t2,var(--ink-secondary)); }
+.ooc-answer.is-error { color:var(--danger,var(--ooc-accent)); }
+.ooc-form { display:grid; gap:10px; border-top:1px solid var(--ooc-line); padding:14px 18px; }
+.ooc-form textarea {
+  width:100%; box-sizing:border-box; resize:vertical; min-height:52px; max-height:18dvh; padding:9px 10px;
+  font:inherit; font-size:14px; color:inherit; background:var(--d3-g1,var(--bg-canvas)); border:1px solid var(--ooc-line);
+}
+.ooc-form textarea:focus-visible { outline:2px solid var(--ooc-accent); outline-offset:1px; }
+.ooc-actions button[type=submit] { min-width:80px; }
+@media (max-height:480px) {
+  html[data-skin="field"] dialog.scene-travel-dialog.ooc-dialog[open] { overflow:auto; }
+  .ooc-log { min-height:90px; flex-shrink:0; }
+}

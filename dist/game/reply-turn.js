@@ -29,7 +29,7 @@ import {syncMailState} from './mail.js';
 import {settleRanchShipping} from './ranch-shipping.js';
 import {settleGateNotes} from './gate-notes.js';
 import {mergeChronicleForward} from './chapter-memory.js';
-import {durationLabel,readRpCommand,readRpCommands,rpCommandMove} from './rp-commands.js';
+import {durationLabel,readOoc,readRpCommand,readRpCommands,rpCommandMove} from './rp-commands.js';
 import {changeParty} from './party.js';
 import {withDerivedCache} from './derived-cache.js';
 
@@ -192,7 +192,7 @@ export function sceneOutcome(state) {
 }
 
 export function travelFromDeclaration(state, words) {
-  if (typeof words !== 'string' || !words.trim() || words.trim().length > 2000) return null;
+  if (typeof words !== 'string' || !words.trim() || words.trim().length > 2000 || readOoc(words)) return null;
   const rp = readRpCommand(state,words);
   if (rp) return rp.error ? null : rp.place ?? (rp.town !== state.place ? rp.town : null);
   return declaredDestination(state,words) || possibleArrival(state,words);
@@ -306,6 +306,7 @@ export function advanceScene(state, command, useAI) {
   const typed = command.kind === 'act' && typeof command.text === 'string' ? command.text.trim() : undefined;
   const rp = typed ? readRpCommands(state, typed) : null;
   if (rp?.error) throw Error(rp.error);
+  if (rp?.ooc) return {ooc:rp.ooc};
   const rpMove = rp?.move ? rpCommandMove(state, rp.move) : null;
   // 이 턴의 성격을 명령이 정했으면 서술에서 이동 · 마을 행동을 따로 짐작하지 않는다.
   const steered = Boolean(rp && (rp.move || rp.wait || rp.inspect || rp.sheet || rp.affinity));

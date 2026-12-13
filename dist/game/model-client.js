@@ -210,7 +210,7 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
     const start = () => {
       if (attempt) return;
       attempt ??= history.begin({
-        kind:path === 'guide' ? 'guide' : path === 'letter' ? 'letter' : path === 'summary' ? 'summary' : context.kind === 'opening' ? 'opening' : 'scene',
+        kind:path === 'guide' && context.kind === 'ooc' ? 'ooc' : path !== 'scene' ? path : context.kind === 'opening' ? 'opening' : 'scene',
         turn:context.turn, playerName:context.playerName,
       },input,modelMeta);
       options.timing?.subscribe(value=>attempt.updateTiming(value));

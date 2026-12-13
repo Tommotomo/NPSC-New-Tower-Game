@@ -61,9 +61,9 @@ test('the command works with the model on and the hint above the composer previe
   assert.match(rpCommandHint(state),/찾지 못했어/);
 });
 
-test('eleven commands are offered and each one reads its argument',()=>{
+test('the command menu includes scene actions and an out-of-character question',()=>{
   const state=start();
-  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','상태','지시','퀘스트']);
+  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','상태','지시','퀘스트','ooc-']);
   assert.equal(readRpCommands(state,'*차를 마신다* /대기 1시간 30분').wait,90);
   assert.equal(readRpCommands(state,'/대기 두 시간').wait,120);
   assert.match(readRpCommands(state,'/대기 30시간').error,/24시간/);
@@ -125,7 +125,8 @@ test('the composer offers a command button and draws badges behind command words
   const state=start();
   const tool=rpCommandTool(state);
   assert.match(tool,/data-act="rp-command-menu"/);
-  assert.equal((tool.match(/data-act="rp-command-insert"/gu)||[]).length,11);
+  assert.equal((tool.match(/data-act="rp-command-insert"/gu)||[]).length,RP_COMMANDS.length);
+  assert.match(tool,/data-command="ooc- "[^>]*><span class="rp-badge is-menu">ooc-<\/span>/);
   assert.match(sceneWriter(state),/class="composer-tools"[\s\S]*data-act="rp-command-menu"[\s\S]*data-composer-badges/);
   const text='*길을 나선다. /이동 돛나루* /대기';
   assert.deepEqual(rpCommandSpans(state,text).map(span=>[text.slice(span.start,span.end),span.bad]),[['/이동 돛나루',false],['/대기',true]]);

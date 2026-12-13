@@ -12,6 +12,7 @@
 //  /작별 이름   그 인물과 동행을 마친다
 //  /지시 내용   진행자(모델)에게만 전하는 말. 장면 글에는 남지 않는다
 //  /퀘스트 [메모] 현재 대화 맥락을 실제 퀘스트(의뢰)로 등록한다
+//  ooc- 질문    입력 맨 앞에서만 인식한다. 뒤의 내용은 모두 장면 밖 대화다.
 import {PLACES,placeById} from './data.js';
 import {DISTRICTS,districtGoId,districtLeaveId,districtsOf,inDistrict} from './districts.js';
 
@@ -27,8 +28,20 @@ export const RP_COMMANDS = Object.freeze([
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
   {name:'퀘스트', arg:'메모', sample:'/퀘스트', note:'지금 대화 맥락을 실제 퀘스트(의뢰)로 등록한다'},
-].map(Object.freeze));
-const NAMES = RP_COMMANDS.map(row => row.name).sort((a, b) => b.length - a.length);
+  {name:'ooc-', arg:'질문', sample:'ooc- ', note:'장면을 멈추고 현재 기록으로 묻고 답한다'},
+].map(row => Object.freeze({...row, token:row.sample.split(' ')[0]})));
+const NAMES = RP_COMMANDS.filter(row => row.sample.startsWith('/')).map(row => row.name).sort((a, b) => b.length - a.length);
+const OOC_PREFIX = /^(\s*)(\/?ooc-|\/ooc(?=\s|$))/iu;
+
+// 명령의 사용법도 물을 수 있으므로 질문 안의 슬래시나 별표를 해석하지 않는다.
+export function readOoc(input) {
+  const prefix = typeof input === 'string' && OOC_PREFIX.exec(input);
+  if (!prefix) return null;
+  const ooc = input.slice(prefix[0].length).trim();
+  if (!ooc) return {error:'ooc- 뒤에 질문을 적어 줘. 예: ooc- 지금 진행 중인 의뢰는 뭐야?', text:input};
+  if (input.trim().length > 2000) return {error:'질문은 명령을 포함해 2,000자 안으로 적어 줘.', text:input};
+  return {ooc, text:'', party:[]};
+}
 // 한 턴의 성격을 정하는 명령은 하나만 쓴다. 동행 · 작별 · 지시는 함께 쓸 수 있다.
 const TURN = new Set(['이동','대기','휴식','숙박','조사','상태','호감도']);
 export const COMMAND_PATTERN = new RegExp('(^|[\\s*_(（[「“"\'~])\\/('+NAMES.join('|')+')(?=$|[\\s*.,!?。，])', 'gu');
@@ -141,6 +154,8 @@ function readCommand(state, command, body) {
 
 // 입력에 명령이 없으면 null. 있으면 {text, move?, wait?, rest?, inn?, inspect?, sheet?, affinity?, party[], direction?} 또는 {error}.
 export function readRpCommands(state, input) {
+  const ooc = readOoc(input);
+  if (ooc) return ooc;
   if (typeof input !== 'string' || !input.includes('/')) return null;
   const found = [];
   for (const match of input.matchAll(COMMAND_PATTERN)) {
@@ -217,6 +232,7 @@ function josa(word, pair) {
 
 // 입력줄 미리보기 한 줄.
 export function describeRpCommands(read) {
+  if (read.ooc) return '현재 기록으로 장면 밖에서 대화한다';
   const parts = [];
   if (read.move) {
     const name = read.move.place ? placeById[read.move.place]?.name : read.move.leave ? (placeById[read.move.town]?.name || '')+' 어귀' : read.move.name;
@@ -236,6 +252,8 @@ export function describeRpCommands(read) {
 
 // 입력줄 뱃지용: 입력 속 명령마다 [시작, 끝) 위치. 읽지 못한 명령은 명령 낱말만 잡고 bad를 붙인다.
 export function rpCommandSpans(state, input) {
+  const prefix = typeof input === 'string' && OOC_PREFIX.exec(input);
+  if (prefix) return [{start:prefix[1].length, end:prefix[0].length, command:'ooc-', bad:Boolean(readOoc(input).error)}];
   if (typeof input !== 'string' || !input.includes('/')) return [];
   const spans = [];
   for (const match of input.matchAll(COMMAND_PATTERN)) {

@@ -866,8 +866,8 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
 // 입력줄에 명령을 적는 동안 보내면 무엇이 되는지 미리 알려 준다. 「/」만 적었으면 명령 단추를 가리킨다.
 export function rpCommandHint(state) {
   const draft = String(state?.ui?.draft || '');
-  if (!draft.includes('/')) return '';
   const read = readRpCommands(state, draft);
+  if (read?.ooc) return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span><b>OOC · 장면 밖 대화</b>　턴과 시간이 흐르지 않고, 인물의 기억이나 일지에 남지 않아.</span></div>';
   if (!read) return /(?:^|\s)\/[가-힣]{0,2}$/u.test(draft.trimEnd()) ? '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>명령어 · 입력줄 아래 <b>명령</b> 단추에서 고르면 서술 속에 들어간다. 예: /이동 돛나루 · /대기 1시간 · /휴식 · /퀘스트</span></div>' : '';
   if (read.error) return '<div class="scene-mail-banner rp-command-hint is-error" data-rp-command><span>'+h(read.error)+'</span></div>';
   return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>보내면 <b>'+h(describeRpCommands(read))+'</b> · 명령 글자는 장면 글에서 빠진다.</span></div>';
@@ -889,11 +889,11 @@ export function rpCommandBadgesHTML(state, text = state?.ui?.draft || '') {
 export function rpCommandTool(state) {
   const off = state.pendingReply ? ' disabled' : '';
   const items = RP_COMMANDS.map(row => '<li><button type="button" role="menuitem" data-act="rp-command-insert" data-command="'+h(row.sample)+'"'+off+'>'+
-    '<span class="rp-badge is-menu">/'+h(row.name)+'</span>'+(row.arg ? '<span class="rp-command-arg">'+h(row.arg)+'</span>' : '')+
+    '<span class="rp-badge is-menu">'+h(row.token)+'</span>'+(row.arg ? '<span class="rp-command-arg">'+h(row.arg)+'</span>' : '')+
     '<span class="rp-command-note">'+h(row.note)+'</span></button></li>').join('');
   return '<div class="rp-command-tool"><button type="button" class="rp-command-toggle" data-act="rp-command-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="rp-command-menu" title="명령어 넣기 — 서술 속에 넣으면 게임이 그대로 처리한다"'+off+'>'+
     '<span class="rp-command-slash" aria-hidden="true">/</span>명령</button>'+
-    '<div class="rp-command-menu" id="rp-command-menu" role="menu" aria-label="명령어" hidden><p class="rp-command-menu-head">명령을 고르면 쓰던 문장의 커서 자리에 들어간다</p><ul>'+items+'</ul></div></div>';
+    '<div class="rp-command-menu" id="rp-command-menu" role="menu" aria-label="명령어" hidden><p class="rp-command-menu-head">명령은 커서 자리에, ooc-는 맨 앞에 들어간다</p><ul>'+items+'</ul></div></div>';
 }
 
 export function mailDraftSuggestion(state) {
