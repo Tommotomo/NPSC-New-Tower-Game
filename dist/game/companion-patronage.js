@@ -17,6 +17,7 @@ import {formatMoney} from './currency.js';
 import {placeById} from './data.js';
 import {partyRoster, travellingParty} from './party.js';
 import {adventureDay} from './world-clock.js';
+import {worldPatronageProjectForNpc} from './account-world.js';
 
 export const PATRONAGE_ACTIONS = Object.freeze([
   'patron-keepsake',
@@ -112,11 +113,19 @@ export function patronageStatus(state, person, affinitiesMap = null) {
     keepsakeBlock = `${formatMoney(nextKeepsakeCost)}이 필요해.`;
   }
 
-  const projectDone = Boolean(stored.projects?.includes(spec.project.id));
-  const projectUnlocked = !rel.isNegative && (rel.isRomantic || rel.score >= PROJECT_MIN_SCORE);
+  const ownProjectDone = Boolean(stored.projects?.includes(spec.project.id));
+  const sharedProject = !ownProjectDone ? worldPatronageProjectForNpc(state, person) : null;
+  const projectDone = ownProjectDone || Boolean(sharedProject?.knownNow && sharedProject.completed);
+  const projectUnlocked = !projectDone && !sharedProject && !rel.isNegative && (rel.isRomantic || rel.score >= PROJECT_MIN_SCORE);
   let projectBlock = '';
-  if (projectDone) projectBlock = '이미 후원을 마친 숙원이야.';
-  else if (rel.isNegative) projectBlock = `${person}과는 현재 관계가 서먹해 후원하기 어려워.`;
+  if (ownProjectDone) projectBlock = '이미 후원을 마친 숙원이야.';
+  else if (sharedProject) {
+    projectBlock = sharedProject.knownNow
+      ? (sharedProject.completed
+        ? `이미 등반자 ${sharedProject.climberName}의 후원으로 이루어진 숙원이야.`
+        : `이미 등반자 ${sharedProject.climberName}의 후원으로 진행 중인 숙원이야 (${sharedProject.stage}/3단계).`)
+      : '이 숙원은 다른 인연으로 이어질 예정이라 중복 후원할 수 없어.';
+  } else if (rel.isNegative) projectBlock = `${person}과는 현재 관계가 서먹해 후원하기 어려워.`;
   else if (!projectUnlocked) {
     projectBlock = `숙원 프로젝트 후원은 동료(${rel.scoreLabel} ${PROJECT_MIN_SCORE}+) 이상부터 열려 (현재 ${rel.score}).`;
   } else if (coins < spec.project.cost) {
@@ -145,7 +154,7 @@ export function patronageStatus(state, person, affinitiesMap = null) {
   const journey = companionJourneyStats(state, person);
   const summaryParts = [
     `생활 애장품 ${keepsakeTier}/3`,
-    projectDone ? '숙원 ✓' : (projectUnlocked ? '숙원 가능' : '숙원 30+'),
+    ownProjectDone ? '숙원 ✓' : sharedProject?.knownNow ? (sharedProject.completed ? `숙원 ✓(${sharedProject.climberName})` : `숙원 ${sharedProject.stage}/3(${sharedProject.climberName})`) : (projectUnlocked ? '숙원 가능' : '숙원 30+'),
     engraved ? '각인 있음' : null,
     album ? '화첩 ✓' : null,
   ].filter(Boolean);
@@ -162,6 +171,8 @@ export function patronageStatus(state, person, affinitiesMap = null) {
     canBuyKeepsake: !keepsakeBlock,
     currentKeepsakeQuote: keepsakeTier > 0 ? spec.keepsake.quotes[keepsakeTier - 1] : '',
     projectDone,
+    ownProjectDone,
+    sharedProjectPatron: sharedProject?.knownNow ? sharedProject.climberName : null,
     projectUnlocked,
     projectBlock,
     canBuyProject: !projectBlock,
@@ -558,7 +569,7 @@ export function startPatronageScene(state, person, requestedKind = null) {
       prompt: spec.keepsake.prompt,
     });
   }
-  if (status.projectDone) {
+  if (status.ownProjectDone) {
     available.push({
       type: 'patron-project',
       kind: 'project',

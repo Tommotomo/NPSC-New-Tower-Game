@@ -10,6 +10,7 @@
 // - 여파: 결말이 난 뒤 7일 동안 그곳 둘러보기에 여파 기척이 나온다. 수락하지 않은 사건도 남긴다.
 import {adventureDay, advanceWorldClock, worldTime} from './world-clock.js';
 import {placeById} from './data.js';
+import {sharedTownChronicleLines} from './account-world.js';
 import {isHomeCity} from './home-city.js';
 import {formatMoney} from './currency.js';
 import {effectiveStat} from './stat-growth.js';
@@ -968,6 +969,9 @@ export function worldEventsPrompt(state) {
   }
   const chronicle = chronicleRows(state, events, ledger, label, book).filter(row => row.place === state.place)
     .sort((a, b) => Number(b.completed) - Number(a.completed) || b.day - a.day).slice(0, 2);
-  if (chronicle.length) result.worldChronicle = chronicle.map(row => row.dateLabel + ' · ' + row.title + ' · ' + row.line + (row.involvement ? ' ' + row.involvement : ''));
+  const ownChronicle = chronicle.map(row => row.dateLabel + ' · ' + row.title + ' · ' + row.line + (row.involvement ? ' ' + row.involvement : ''));
+  const peerChronicle = ownChronicle.length < 2 ? sharedTownChronicleLines(state, state.place) : [];
+  const combinedChronicle = [...ownChronicle, ...peerChronicle].slice(0, 2);
+  if (combinedChronicle.length) result.worldChronicle = combinedChronicle;
   return result;
 }

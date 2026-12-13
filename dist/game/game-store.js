@@ -2,6 +2,13 @@ import {loadGame, listGames, selectGame, saveGame, readLegacyGame, restoreRecord
 import {exportGameBackup, importGameBackup} from './save-backup.js';
 import {gameplayBackupKey,needsGameplayBackup,originalGameplayBackup} from './gameplay-backup.js';
 import {snapshotCheckpoints} from './cloud-save-delta.js';
+import {
+  bindWorldScope,
+  extractWorldFootprint,
+  scopeForObject,
+  setActiveWorldScope,
+  syncWorldFootprint,
+} from './account-world.js';
 
 const DB='npsc:tower:chronicle';
 const USED='npsc:tower:chronicle:used';
@@ -11,6 +18,7 @@ const PAGE_SIZE=48;
 const conflict=()=>Error('다른 탭에서 모험을 저장했어. 새로고침하면 최신 기록에서 이어져.');
 const damaged=()=>Error('이 등반 기록의 원문을 읽을 수 없어. 저장된 기록은 보관돼 있어.');
 const summary=s=>({id:s.id,name:s.player.name,place:s.place,turn:s.turn,updatedAt:s.updatedAt});
+const storedSummary=s=>({...summary(s),...(s.field?.worldFootprint ? {worldFootprint:s.field.worldFootprint} : {})});
 const order=(a,b)=>b.updatedAt.localeCompare(a.updatedAt);
 const pageRange=id=>IDBKeyRange.bound([id,0],[id,Number.MAX_SAFE_INTEGER]);
 const request=req=>new Promise((resolve,reject)=>{
@@ -40,6 +48,7 @@ function deleteLegacy(id,expectedRevision) {
     if (wasActive) try {storage.setItem(LEGACY_ACTIVE,id);} catch { /* The slot still exists in the list. */ }
     throw error;
   }
+  scopeForObject(storage, storage, 'npsc:tower:world-footprints:v1').delete(id);
 }
 async function transaction(db,stores,mode,work) {
   const tx=db.transaction(stores,mode);
@@ -133,7 +142,7 @@ function writePages(tx,state,record,revision,updatedAt,changedLogIndex,checkpoin
   const checkpointCount=writeCheckpointEntries(tx,state,record,checkpointTexts,previous),entry={...summary(state),updatedAt};
   tx.objectStore('slots').put({id:state.id,state:{...rest,revision,updatedAt},count,sealed,checkpointCount,
     anchor:sealed ? log[sealed*PAGE_SIZE-1].id : null,summary:entry});
-  tx.objectStore('summaries').put(entry);
+  tx.objectStore('summaries').put(storedSummary({...state,updatedAt}));
 }
 function legacyList(exclude) {
   try {return listGames(exclude);} catch {return [];} // IndexedDB can have a different storage permission.
@@ -154,6 +163,8 @@ async function withReplyLock(slot,run,fallback) {
 
 function makeStore(db,{onLoadMetrics=()=>{},immutableCheckpoints=false}={}) {
   const summaries=new Map(),snapshots=new Map();
+  const worldScope=scopeForObject(db);
+  setActiveWorldScope(worldScope);
   let loadMetrics=null;
   const read=id=>readRecord(db,id,{
     immutableCheckpoints,remember:(state,snapshot)=>snapshots.set(state.id,snapshot),
@@ -166,7 +177,12 @@ function makeStore(db,{onLoadMetrics=()=>{},immutableCheckpoints=false}={}) {
     const excluded=new Set([...records.map(record=>record.id),...prefs.filter(key=>typeof key==='string' && key.startsWith('deleted:')).map(key=>key.slice(8))]);
     summaries.clear();
     for (const entry of legacyList(excluded)) summaries.set(entry.id,entry);
-    for (const record of records) summaries.set(record.id,record);
+    for (const record of records) {
+      const {worldFootprint,...meta}=record;
+      summaries.set(meta.id,meta);
+      if (worldFootprint) worldScope.set(meta.id,worldFootprint,meta.updatedAt);
+    }
+    worldScope.retainOnly(summaries.keys());
     return [...summaries.values()].sort(order);
   }
   function markArchive() {
@@ -195,6 +211,9 @@ function makeStore(db,{onLoadMetrics=()=>{},immutableCheckpoints=false}={}) {
       });
     }
     summaries.set(id,summary(state));
+    bindWorldScope(state,worldScope);
+    const fp=extractWorldFootprint(state);
+    if (fp) worldScope.set(state.id,fp,state.updatedAt);
     return state;
   }
   async function removeSlot(id,expectedRevision) {
@@ -214,6 +233,7 @@ function makeStore(db,{onLoadMetrics=()=>{},immutableCheckpoints=false}={}) {
     });
   }
   const store={
+    worldScope,
     list:()=>[...summaries.values()].sort(order),refresh,get loadMetrics(){return loadMetrics;},
     async load() {
       const current=await transaction(db,['prefs'],'readonly',tx=>request(tx.objectStore('prefs').get('active')));
@@ -258,7 +278,7 @@ function makeStore(db,{onLoadMetrics=()=>{},immutableCheckpoints=false}={}) {
       const remove=()=>removeSlot(id,expectedRevision);
       await withReplyLock(id,remove,remove);
       try {deleteLegacy(id);} catch { /* The durable tombstone prevents reimport. */ }
-      summaries.delete(id);snapshots.delete(id);
+      summaries.delete(id);snapshots.delete(id);worldScope.delete(id);
     },
     async reply(slot,id,work,completedRevision) {
       const leaseKey='reply:'+slot, token=crypto.randomUUID();
@@ -285,6 +305,8 @@ function makeStore(db,{onLoadMetrics=()=>{},immutableCheckpoints=false}={}) {
       });
     },
     async save(state,{changedLogIndex}={}) {
+      bindWorldScope(state,worldScope);
+      if (!state.pendingReply) syncWorldFootprint(state,{scope:worldScope});
       validateRecord(state);
       const updatedAt=new Date().toISOString(), revision=state.revision+1;
       const checkpointTexts=snapshotCheckpoints(state,{immutableCheckpoints}),previous=snapshots.get(state.id);

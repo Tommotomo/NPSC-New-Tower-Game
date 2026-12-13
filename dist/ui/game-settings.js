@@ -9,6 +9,7 @@ import {MAIL_FREQUENCIES} from '../game/mail-data.js';
 import {PORCH_FREQUENCIES, porchFrequency} from '../game/gate-notes-data.js';
 import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-mail-data.js';
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
+import {linkedSiblingFootprints, sharedGuildBoardEntries} from '../game/account-world.js';
 import {requestHistorySection} from './request-history.js';
 import {sfx} from './sfx.js';
 import {getMusicMode, MUSIC_MODES} from './music-player.js';
@@ -303,6 +304,27 @@ function loadTimingDetails(metrics) {
   return `<details class="settings-card"><summary>최근 불러오기 시간</summary><p>${source}</p><dl>${rows}${count}${bytes}</dl></details>`;
 }
 
+function sharedWorldSettingsSection(state, {busy, preview}) {
+  if (!state) return '';
+  const isolated = state.field?.worldFootprint?.isolated === true;
+  const siblings = isolated ? [] : linkedSiblingFootprints(state);
+  const currentVisible = isolated ? [] : sharedGuildBoardEntries(state);
+  const disabled = state.pendingReply || busy || preview ? ' disabled' : '';
+  const rev = state.field?.revision ?? 0;
+  const summaryLine = isolated
+    ? '현재 독립 세계선이야. 다른 내 캐릭터와 혼인·숙원·회보·소문이 섞이지 않아.'
+    : siblings.length
+      ? `연결된 다른 등반자 ${siblings.length}명 (현재 달력 시점 기준 길드·소문에 알려진 등반자 ${currentVisible.length}명: ${currentVisible.map(c => c.name).join(' · ') || '아직 탑 진입 전'})`
+      : '같은 계정의 다른 등반자가 생기면 약혼·결혼·숙원 후원이 세계관에 정착되고, 길드 명부·회보·소문·NPC 인연으로 공유돼.';
+  return `<section class="settings-card"><h3>계정 공유 세계선</h3>
+    <p>한 계정 안의 캐릭터들이 절대 세계 달력을 기준으로 하나의 탑 세계관을 공유해. 내 현재 날짜 이전에 일어난 행적만 소문·길드·대화에 반영되며 평상시에는 추가 토큰을 쓰지 않아.</p>
+    <p><small>${h(summaryLine)}</small></p>
+    <div class="settings-actions ds-btn-group" data-layout="hug">
+      <button type="button" class="tower-btn ${isolated ? 'secondary' : ''} ds-btn ds-btn--${isolated ? 'secondary' : 'primary'} ds-btn--sm" data-act="field-action" data-command="toggle-world-link" data-id="world-link" data-revision="${h(rev)}" aria-pressed="${!isolated}"${disabled}>공유 세계선 연동 · ${isolated ? '꺼짐 (독립 세계선)' : '켜짐'}</button>
+    </div>
+  </section>`;
+}
+
 export function gameSettingsView({state,loadMetrics=null,records=[],account=null,requestHistory=[],editDraft=null,preview=false,busy=false,summaryBusy=false,modelOpen=false,activeTab='general',sfxSettings=sfx.getSettings(),musicMode=getMusicMode(),displaySettings=displayPrefs.get(),streamSettings=streamPrefs.get(),visualTheme=visualThemePrefs.get(),accentTheme=accentThemePrefs.get(),modelStatus=null}) {
   if (modelOpen) return modelSettingsPanel(preview);
   const guideLink = preview ? actionLink('디자인 가이드','./design-system.html',{className:'tower-btn secondary game-guide-link',glyph:'arrow-up-right',newTab:true}) : '';
@@ -342,6 +364,7 @@ export function gameSettingsView({state,loadMetrics=null,records=[],account=null
     <div role="tabpanel" class="settings-panel" id="settings-drawer-panel-saves" aria-labelledby="settings-drawer-tab-saves" data-settings-panel="saves"${selected === 'saves' ? '' : ' hidden'}>
       ${account ? accountSettingsView({...account,busy}) : ''}
       ${current}
+      ${sharedWorldSettingsSection(state,{busy,preview})}
       ${loadTimingDetails(loadMetrics)}
       <section class="settings-card"><h3>캐릭터 전환</h3>${recordList(records.filter(record => record.id !== state?.id),busy || preview)}</section>
       <section class="settings-card"><h3>백업과 기기 이전</h3>

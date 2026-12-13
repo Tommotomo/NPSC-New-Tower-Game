@@ -4,6 +4,7 @@ import {changeCompanionHp, companionHealth} from './party-health.js';
 import {changePlayResource} from './play-resources.js';
 import {placeById} from './data.js';
 import {derivedView} from './derived-cache.js';
+import {worldBondLockForNpc} from './account-world.js';
 
 export const MAX_GIFTS_PER_DAY = 2;
 export const COMPANION_HP_CHARM_STEP = 15;
@@ -370,6 +371,14 @@ export function giftBlockForTarget(state, item, person) {
   const stage = rec.stage || '얼굴만 아는 사이';
   const score = rec.score ?? 0;
   const isRomantic = ['연인', '약혼자', '부부'].includes(stage);
+  if (['confess', 'engage', 'marry', 'date'].includes(item.giftKind)) {
+    const bondLock = worldBondLockForNpc(state, person);
+    if (bondLock) {
+      return bondLock.knownNow
+        ? `${person}은(는) 이미 등반자 ${bondLock.climberName}과(와) ${bondLock.stage === '부부' ? '부부의 연을 맺은' : '약혼한'} 사이야.`
+        : `${person}은(는) 연인이나 혼인의 연을 받아들이지 않고 정중히 사양했어.`;
+    }
+  }
 
   switch (item.giftKind) {
     case 'confess':

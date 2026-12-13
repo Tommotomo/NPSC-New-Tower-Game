@@ -2,6 +2,7 @@ import {selectField, selectValue} from './select-field.js';
 import {CANAAN_POSTS, HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, pngDataSize, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
 import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
 import {homeDwellingDetail, homeDwellingName} from '../game/home-city.js';
+import {accountWorldTimelinePreview} from '../game/account-world.js';
 import {openingHook} from '../game/opening-hooks.js';
 import {CAMPAIGN_OPENING} from '../game/campaign-opening.js';
 import {startPartyControls, readPartyStart} from './party-controls.js';
@@ -435,6 +436,49 @@ function homeCityField(player) {
     '<p class="affiliation-hint" data-home-city-hint>'+h(homeCityHintText(value))+'</p></fieldset>';
 }
 
+const WORLD_START_MODES = new Set(['continue', 'today', 'custom', 'isolated']);
+
+function worldTimelineHintText(mode, preview) {
+  if (mode === 'isolated') {
+    return '이 캐릭터는 독립 세계선으로 진행된다. 내 계정의 다른 등반자가 맺은 약혼·결혼이나 숙원 후원·회보 기고가 이 캐릭터에 영향을 주지 않고, 이 캐릭터의 행적도 다른 캐릭터에 전해지지 않는다.';
+  }
+  if (mode === 'custom') {
+    return '지정한 날짜 아침 08:00에 종문성에서 출발한다. 공유 세계선 안의 다른 캐릭터 행적은 그 일이 실제로 일어난 달력 날짜 이후부터만 소문·길드 명부·회보·NPC 대화에 반영된다.';
+  }
+  if (mode === 'today') {
+    return '현실 오늘 날짜 아침 08:00에 출발한다. 다른 캐릭터가 미래 날짜에 남긴 사건은 내 달력이 그 날짜에 닿기 전까지 미리 드러나지 않으며, 혼인 예정 인물은 시간 모순 방지를 위해 중복 연애·청혼만 정중히 사양한다.';
+  }
+  if (preview?.hasSiblings) {
+    const names = preview.climbers.map(c => c.name).join(' · ');
+    return `기존 등반자(${names})의 가장 앞선 세계 날짜(${preview.latestDateLabel}) 다음 날인 ${preview.recommendedStartDate} 아침 08:00에 출발한다. 선행 등반자의 약혼·결혼과 숙원 후원이 이미 이루어진 정사로 이어져 시간선이 꼬이지 않는다.`;
+  }
+  return '계정 안의 다른 등반자와 하나의 세계관을 공유한다. 아직 앞선 등반 기록이 없어 오늘 아침 08:00부터 첫 발자취를 남긴다.';
+}
+
+function worldTimelineField(player) {
+  const preview = accountWorldTimelinePreview({excludeName: player?.name});
+  const mode = WORLD_START_MODES.has(player?.worldStartMode) ? player.worldStartMode : 'continue';
+  const customDate = typeof player?.worldStartDate === 'string' && player.worldStartDate
+    ? player.worldStartDate
+    : (preview.recommendedStartDate || new Date().toISOString().slice(0, 10));
+  const continueLabel = preview.hasSiblings
+    ? `기존 세계선 이어받기 · ${preview.recommendedStartDate} 아침 시작 (추천)`
+    : '공유 세계선 시작 · 기존 세계선 자동 이어받기 (추천)';
+  const options = [
+    {value: 'continue', label: continueLabel},
+    {value: 'today', label: '공유 세계선 · 현실 오늘 날짜로 시작 (날짜 도달 시 선행 행적 반영)'},
+    {value: 'custom', label: '공유 세계선 · 시작 날짜 직접 지정'},
+    {value: 'isolated', label: '독립 세계선 · 다른 내 캐릭터와 연동하지 않음'},
+  ];
+  return '<fieldset class="party-picker affiliation-picker" data-world-timeline-picker><legend>세계선 · 시작 시점</legend>'+
+    '<div class="vx-entry-field player-question"><span>세계선 방식</span>'+selectField({name:'worldStartMode',label:'세계선 시작 방식',options,value:mode})+'</div>'+
+    '<label class="vx-entry-field player-question" data-world-custom-date'+(mode === 'custom' ? '' : ' hidden')+'>'+
+      '<span data-side-type="emphasis">시작 날짜 (YYYY-MM-DD)</span>'+
+      '<input type="date" name="worldStartDate" value="'+h(customDate)+'">'+
+    '</label>'+
+    '<p class="affiliation-hint" data-world-timeline-hint>'+h(worldTimelineHintText(mode, preview))+'</p></fieldset>';
+}
+
 function createForm(player) {
   const fields = keys => keys.map(key=>directField(player,key)).join('');
   const section = (summary,content) => renderDisclosure({summary,className:'player-answer-group',
@@ -447,7 +491,7 @@ function createForm(player) {
       section('인물 소개와 인연',fields(['description','appearance','personality','speech','background','relationships','notes'])+avatarFields(player))+
       section('이능과 생체 형질',fields(['ability','abilityDetail','bio']))+
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
-    '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+
+    '</div>'+startPartyControls(player)+homeCityField(player)+affiliationField(player)+worldTimelineField(player)+
     '<p class="builder-feedback" role="status" aria-live="polite" hidden></p>'+
     '<div class="player-editor-actions">'+'<span class="creation-go-cost d3-only" aria-hidden="true">프롤로그</span>'+renderButton({type:'submit',className:'tower-btn ds-btn ds-btn--primary ds-btn--lg',label:'종문성에서 시작'})+'</div></form>';
 }
@@ -501,6 +545,10 @@ function playerDraft(form) {
     next.affiliation = affiliation ? selectValue(affiliation) || null : null;
     const homeCity = form.querySelector('[name="homeCity"]');
     next.homeCity = homeCity ? selectValue(homeCity) || null : null;
+    const worldStartMode = form.querySelector('[name="worldStartMode"]');
+    const pickedMode = worldStartMode ? selectValue(worldStartMode) : 'continue';
+    next.worldStartMode = WORLD_START_MODES.has(pickedMode) ? pickedMode : 'continue';
+    next.worldStartDate = read('worldStartDate').trim();
   }
   return next;
 }
@@ -755,6 +803,17 @@ export function bindPlayerEditor(root,{changed}) {
       if (hint) hint.textContent = homeCityHintText(cityId);
       const dwellingInput = form.querySelector('[data-home-dwelling-input]');
       if (dwellingInput) dwellingInput.placeholder = homeDwellingPlaceholder(cityId);
+    }
+    if (target.name === 'worldStartMode' || (form.id === 'create-form' && target.name === 'name')) {
+      const modeField = form.querySelector('[name="worldStartMode"]');
+      const modeVal = modeField ? (selectValue(modeField) || 'continue') : 'continue';
+      const customWrap = form.querySelector('[data-world-custom-date]');
+      if (customWrap) customWrap.hidden = modeVal !== 'custom';
+      const hint = form.querySelector('[data-world-timeline-hint]');
+      if (hint) {
+        const preview = accountWorldTimelinePreview({excludeName: form.elements.namedItem('name')?.value || ''});
+        hint.textContent = worldTimelineHintText(modeVal, preview);
+      }
     }
     update(form);
   }

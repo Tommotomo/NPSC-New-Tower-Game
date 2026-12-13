@@ -2,7 +2,8 @@
 // 기사 원고(주제·인물·각도·제목)는 field.guild.gazette.articles에 둔다. 제목을 손으로 적으므로 일지에서 다시 만들 수 없다.
 // 정산(원고료·XP)은 일지 영수증으로 센다. 고정 칸은 원고 틀과 게임 상태로 만들고 모델을 부르지 않는다.
 import {placeById} from './data.js';
-import {adventureDay, advanceWorldClock} from './world-clock.js';
+import {adventureDay, advanceWorldClock, worldEpochForAdventureDay} from './world-clock.js';
+import {sharedGazetteGuestSnapshot} from './account-world.js';
 import {formatMoney} from './currency.js';
 import {travellingParty} from './party.js';
 import {castCanon} from './cast-canon-data.js';
@@ -251,8 +252,17 @@ function buildIssue(state, issue) {
     ...expeditions.filter(info => info.id === 'gx03').map(() => '주저앉은 층의 길드 지도를 고쳤다. 지붕 위와 지붕 아래가 한 장에 맞는다.'),
   ];
   const highest = highestCleared(state);
-  const bets = [{who:playerName, line:'지금 ' + highest + '층 · 다음 층 배당 1.' + (2 + seed % 7)},
-    ...[0, 1].map(i => ({who:BET_PARTIES[(seed + i * 3) % BET_PARTIES.length], line:'배당 ' + (2 + (seed >>> (i + 2)) % 4) + '.' + ((seed >>> (i + 5)) % 10)}))];
+  const issuePubEpoch = state.clock ? worldEpochForAdventureDay(state.clock, publishDay(issue) - 1, 8 * 60) : 0;
+  const guest = state.clock ? sharedGazetteGuestSnapshot(state, issuePubEpoch) : {bets: [], guestArticles: []};
+  const guestBets = guest.bets.map((b, idx) => ({
+    who: b.who,
+    line: '지금 ' + b.highestFloor + '층 · 다음 층 배당 1.' + (3 + ((seed + idx) % 6)),
+  }));
+  const bets = [
+    {who:playerName, line:'지금 ' + highest + '층 · 다음 층 배당 1.' + (2 + seed % 7)},
+    ...guestBets,
+    ...[0, 1].slice(0, Math.max(1, 2 - guestBets.length)).map(i => ({who:BET_PARTIES[(seed + i * 3) % BET_PARTIES.length], line:'배당 ' + (2 + (seed >>> (i + 2)) % 4) + '.' + ((seed >>> (i + 5)) % 10)})),
+  ];
   const council = [...(state.log || [])].reverse().find(line => line?.role === 'system' && line.worldEvent?.resolved);
   const nextStories = expeditionPostings(state, GUILD_BRANCHES[0]).filter(entry => entry.kind === 'story' && !entry.accepted).map(entry => '「' + entry.title + '」 · ' + entry.leader + ' · ' + entry.floorName);
   const columns = [
@@ -265,6 +275,12 @@ function buildIssue(state, issue) {
       : ['지난 열흘 동안 장부에서 붉은 줄을 그은 이름은 없었다.']},
     {id:'next', name:'다음 원정', by:'본부 서기', lines:nextStories.length ? nextStories : ['다음 열흘에 붙을 이야기 공고는 아직 없다. 정기 공고는 지점마다 사흘에 하나.']},
     {id:'council', name:'회합 기록', by:'위새봄', lines:[council ? String(council.text || '').slice(0, 80) : '지난 열흘 종루 소식 회합은 조용했다.']},
+    ...(guest.guestArticles.length ? [{
+      id:'peers',
+      name:'동료 등반자 기고',
+      by:'지부 통신',
+      lines:guest.guestArticles.map(a => `「${a.title}」 (${a.author} 기고${a.person ? ' · ' + a.person + ' 취재' : ''})${a.say ? ' — "' + a.say + '"' : ''}`),
+    }] : []),
   ];
   return {issue, name:GAZETTE_NAME, publishDay:publishDay(issue), range:[from, to], articles, cover:articles.length >= ARTICLES_PER_ISSUE ? playerName : null, columns,
     expeditionsDone:expeditions.length};

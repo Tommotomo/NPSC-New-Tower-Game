@@ -10,6 +10,7 @@ import {
 import {visibleBoardQuests} from '../game/board-quests.js';
 import {activeExpeditionView, expeditionPostings} from '../game/guild-expedition.js';
 import {ANGLES, GAZETTE_NAME, REVIEW_WORDINGS, TITLE_MAX, consentAnswer, gazetteDeskView, gazetteIssue, publishedIssues} from '../game/guild-gazette.js';
+import {sharedGuildBoardEntries} from '../game/account-world.js';
 
 export const GUILD_TABS = Object.freeze([['board', '게시판'], ['ledger', '장부'], ['gazette', '회보']]);
 
@@ -626,6 +627,10 @@ function ledgerTab(state, view) {
   const returns = view.returns.length ? view.returns.map(entry => `<li><span>${h(entry.toName)}</span><em>${entry.action === 'late' ? '늦은 귀환' : '귀환 도장'}</em></li>`).join('') : '<li class="is-empty">아직 귀환 도장이 없다.</li>';
   const saved = view.saved.length ? view.saved.map(entry => `<li><span>${h(entry.name)}</span><small>${h(entry.floor)}층 · ${h(entry.kind)} · ${h(entry.partner)}${entry.named ? '' : entry.greeted ? ' · 인사 받음' : ' · ' + h(entry.origin) + '에서 인사 예정'}</small></li>`).join('') : '<li class="is-empty">아직 구한 사람이 없다.</li>';
   const pairs = view.pairs.length ? view.pairs.map(pair => `<li>${face(pair.name, 'guild-mini')}<span>${h(pair.name)}</span><small>처음 짝 · ${h(pair.floor)}층 ${h(pair.kindName)}</small></li>`).join('') : '<li class="is-empty">아직 구조 짝 기록이 없다.</li>';
+  const peerClimbers = sharedGuildBoardEntries(state);
+  const peerSection = peerClimbers.length
+    ? `<h4 class="guild-sub">길드 명부에 오른 등반자</h4><ul class="guild-lines">${peerClimbers.map(peer => `<li><span><b>${h(peer.name)}</b> <small>(${h(peer.title)})</small></span><small>${h(peer.summary)}</small></li>`).join('')}</ul>`
+    : '';
   return `<div class="guild-ledger">
     <div class="guild-ledger-left">
       <section><h3 class="guild-sec">공략 수당</h3>${stipend}</section>
@@ -641,6 +646,7 @@ function ledgerTab(state, view) {
         <ul class="guild-lines">${saved}</ul>
         <h4 class="guild-sub">구조 짝</h4>
         <ul class="guild-lines is-pairs">${pairs}</ul>` : '<p class="guild-pnote">아직 적힌 것이 없다. 행선지에 다녀온 귀환 도장, 구조 의뢰로 데려온 사람, 처음 짝을 지은 구조 짝이 여기에 적힌다.</p>'}
+        ${peerSection}
       </div>
     </aside>
   </div>`;

@@ -22,6 +22,7 @@ import {EXPEDITION_ACTIONS,performExpeditionAction} from './guild-expedition.js'
 import {EXPEDITION_KEEPSAKE_ITEMS} from './guild-expedition-data.js';
 import {GAZETTE_ACTIONS,GAZETTE_ITEMS,performGazetteAction} from './guild-gazette.js';
 import {validChronicle} from './chapter-memory.js';
+import {syncWorldFootprint, validWorldFootprint, worldScopeOf} from './account-world.js';
 import {
   dungeonOreItems,
   enhanceEquipment,
@@ -654,6 +655,7 @@ export function validField(state) {
   if (f.mail !== undefined && !validMail(f.mail)) return false;
   if (f.guild !== undefined && !validGuild(f.guild)) return false;
   if (f.chronicle !== undefined && !validChronicle(f.chronicle)) return false;
+  if (f.worldFootprint !== undefined && !validWorldFootprint(f.worldFootprint)) return false;
   if (!validEnhancements(f.enhancements) || !validMinedFloors(f.minedFloors)) return false;
   if (!validTraining(f.training) || !validElixirs(f.elixirs) || !validFacilities(f.facilities)
       || !validSupplyDay(f.lastSupplyDay) || !validCompanionBonuses(f.companionBonuses)
@@ -1442,6 +1444,13 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       ? `장면 장비 능력치 설정 · ${entry.name} · ${summary}.`
       : `장면 장비 능력치 초기화 · ${entry.name}.`;
     extra = {customItemStats: {itemId: entry.id, itemName: entry.name, stats: nextStats || {}}};
+  } else if (type === 'toggle-world-link') {
+    const nextIsolated = !(s.field?.worldFootprint?.isolated === true);
+    syncWorldFootprint(s, {isolated: nextIsolated});
+    message = nextIsolated
+      ? '세계선 설정 · 이 캐릭터를 독립 세계선으로 분리했다 (다른 캐릭터와 행적·혼인·후원을 연동하지 않음).'
+      : '세계선 설정 · 이 캐릭터를 계정 공유 세계선에 다시 연결했다.';
+    extra = {audience: 'player', worldLinkToggle: {isolated: nextIsolated}};
   } else if (type === 'gift') {
     const view = fieldView(s);
     const item = view.bag.find(row => row.id === id);
@@ -1675,6 +1684,9 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       names:fieldSpecialists(s,'healing',[healingAssistant])});
   }
   syncCharacterLevel(s);
+  if (worldScopeOf(s) || s.field?.worldFootprint !== undefined) {
+    syncWorldFootprint(s);
+  }
   if (beforeSupplyTurn && s.turn>previousTurn) {
     delete s.completedScene;
     recordTurnCheckpoint(s,beforeSupplyTurn);

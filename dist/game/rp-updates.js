@@ -6,6 +6,7 @@ import {getJobView} from './job-system.js';
 import {effectiveStat} from './stat-growth.js';
 import {equipmentStatBonus} from './equipment-enhance.js';
 import {turnVitalGrowth} from './rp-resources.js';
+import {worldBondLockForNpc} from './account-world.js';
 
 const numericFields = new Map([...STAT_FIELDS, ...RESOURCE_FIELDS,
   {key:'level',label:'레벨',min:0,max:9999}].map(field => [field.key,field]));
@@ -234,6 +235,7 @@ function collectChanges(state,declarations,narration,updates,structured=false,gm
       const known = [...partyRoster(state).known,...recorded];
       const partner = resolveSpeakerAlias(change.person,known);
       if (!partner) return;
+      if (romanticRelations.has(change.value) && worldBondLockForNpc(state, partner)) return;
       if (change.value==='헤어진 사이' && !romanticRelations.has(currentValue(state,'relationship',partner))) return;
       if (gm && proposals.get('relationship\n'+partner)?.value!==change.value && !offeredRelationship(state,partner,change.value,declarations,known)) return;
       change = {...change,person:partner};

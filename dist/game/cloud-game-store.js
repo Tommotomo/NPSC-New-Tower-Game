@@ -3,6 +3,14 @@ import {exportGameBackup,importGameBackup} from './save-backup.js';
 import {snapshotHead,diffHead} from './cloud-save-delta.js';
 import {createCloudCharacterSync,assembleCloudRecord} from './cloud-character-sync.js';
 import {createHistoryReader} from './cloud-history-reader.js';
+import {
+  bindWorldScope,
+  createWorldScope,
+  extractWorldFootprint,
+  extractWorldFootprintFromHead,
+  setActiveWorldScope,
+  syncWorldFootprint,
+} from './account-world.js';
 
 const PAGE_SIZE=48;
 const summary=state=>({id:state.id,name:state.player.name,place:state.place,turn:state.turn,revision:state.revision,updatedAt:state.updatedAt});
@@ -29,6 +37,8 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
   const owner=account.user?.id,client=account.client;
   if (!owner) throw Error('먼저 로그인해 줘.');
   const activeKey='npsc:account:active:'+owner;
+  const worldScope=createWorldScope();
+  setActiveWorldScope(worldScope);
   const records=new Map(),snapshots=new Map(),leases=new Map(),preparedLeases=new Map();
   let loadMetrics=null;
   const now=()=>globalThis.performance?.now() ?? Date.now();
@@ -54,11 +64,27 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
   }
   function remember(state,head=snapshotHead(state,{immutableCheckpoints})) {
     records.set(state.id,summary(state));
+    bindWorldScope(state,worldScope);
+    const fp=extractWorldFootprint(state);
+    if (fp) worldScope.set(state.id,fp,state.updatedAt);
     const sealed=Math.floor(state.log.findIndex(entry=>entry.turn>=state.turn)/PAGE_SIZE);
     const end=sealed<0 ? Math.floor(state.log.length/PAGE_SIZE) : sealed;
     snapshots.set(state.id,{revision:state.revision,count:state.log.length,sealed:end,anchor:end ? state.log[end*PAGE_SIZE-1].id : null,head});
   }
   const historyReader=createHistoryReader({client,owner,guard,historyError,conflict});
+  async function hydrateSiblings(excludeId=null) {
+    if (!historyReader || records.size<=1) return;
+    for (const [otherId,meta] of records.entries()) {
+      if (otherId===excludeId) continue;
+      const cached=worldScope.footprints.get(otherId);
+      if (cached && meta?.updatedAt && cached.updatedAt===meta.updatedAt) continue;
+      try {
+        const row=await historyReader.header(otherId);
+        const fp=extractWorldFootprintFromHead(row?.head,otherId);
+        if (fp) worldScope.set(otherId,fp,meta?.updatedAt);
+      } catch { /* Sibling hydration is best-effort and never blocks loading the active character. */ }
+    }
+  }
   const sync=createCloudCharacterSync({rpc,guard,historyReader,scope:JSON.stringify([account.projectUrl || client.supabaseUrl || 'default',owner]),cacheFactory,onPreview,onLoadProgress});
   async function read(id) {
     const started=now();let loaded=await sync.read(id),state,restored,received=now();
@@ -71,6 +97,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
     }
     restored=now();guard();
     remember(state);
+    await hydrateSiblings(id);
     const finished=now();
     sync.accept(id,loaded.record);
     loadMetrics=Object.freeze({...loaded.metrics,restore:restored-received,snapshot:finished-restored,total:finished-started});
@@ -79,11 +106,13 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
   }
   const store={
     cloud:true,owner,get status(){return status;},get loadMetrics(){return loadMetrics;},
+    worldScope,
     list:()=>[...records.values()].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),
     async refresh() {
       const data=await rpc('npsc_list_characters',{});
       if (!Array.isArray(data)) throw cloudError();
       records.clear();for (const entry of data) records.set(entry.id,entry);
+      worldScope.retainOnly(records.keys());
       return store.list();
     },
     async load() {
@@ -95,7 +124,9 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
       guard();
       // A UI-only RPC can change only ui on an already loaded/saved revision.
       // Its trusted durable head is retained by the server; do not replay logs.
+      bindWorldScope(state,worldScope);
       const known=snapshots.get(state.id);
+      if (!uiOnly && !state.pendingReply) syncWorldFootprint(state,{scope:worldScope});
       if (uiOnly && known) validateUI(state.ui); else validateRecord(state);
       const stale=()=>{const error=conflict();error.recoveryBackup=exportGameBackup(state);announce('error',error.message);return error;};
       const old=snapshots.get(state.id);
@@ -179,7 +210,7 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
       const revision=expectedRevision ?? records.get(id)?.revision;
       if (!Number.isSafeInteger(revision)) throw conflict();
       await rpc('npsc_delete_character',{p_id:id,p_expected:revision,p_mutation:crypto.randomUUID()});
-      records.delete(id);snapshots.delete(id);void sync.forget(id);
+      records.delete(id);snapshots.delete(id);worldScope.delete(id);void sync.forget(id);
       try {if (storage?.getItem(activeKey)===id) storage.removeItem(activeKey);} catch {}
     },
     async reply(slot,id,work,completedRevision) {

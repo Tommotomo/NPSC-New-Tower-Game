@@ -50,6 +50,15 @@ import {applyOnboardRecovery,findVoyageRoute,initialVoyageState,noteContinentVis
 import {retainedDialogueAffinity} from './affinity.js';
 import {checkVisitorArrivals} from './party-events.js';
 import {deleteTurnAnswer,turnAnswerTarget} from './turn-answer.js';
+import {
+  bindWorldScope,
+  extractWorldFootprint,
+  getActiveWorldScope,
+  resolveNewCharacterStartDate,
+  scopeForObject,
+  setActiveWorldScope,
+  syncWorldFootprint,
+} from './account-world.js';
 export { PRESETS, PLACES, COMPANION, PRACTICE };
 
 const VERSION = 1;
@@ -91,14 +100,14 @@ function recordFirstVisits(state,firstVisits,id) {
   for (const place of firstVisits) shareNpcExperience(state,{id:'visit:'+place,xp:FIRST_VISIT_XP,reason:placeById[place].name+' 첫 방문'});
 }
 
-function newSlot(profile, place, discovered, explorePick=place) {
+function newSlot(profile, place, discovered, explorePick=place, {startDate=null}={}) {
   const player = createPlayerProfile(profile,uid());
   const now = new Date().toISOString();
   const id = uid();
   const initialDiscovered = player.homeCity && !discovered.includes(player.homeCity)
     ? [...discovered, player.homeCity] : discovered;
   const state = {
-    version: VERSION, id, revision: 0, createdAt: now, updatedAt: now, clock: initialWorldClock(now),
+    version: VERSION, id, revision: 0, createdAt: now, updatedAt: now, clock: initialWorldClock(now, {startDate}),
     player, home: initialHomeState(player.homeCity, 0), voyage: initialVoyageState(), place, visited: [place], discovered: initialDiscovered, career:initialCareer({player}),
     encounter:null, companion:null, partyMembers:[], scenePeople:[], collaborators:[], items: { [PRACTICE.rewardId]: 0 }, turn: 0, completed: false,
     practice: { id: PRACTICE.id, prepared: false, attempts: 0 }, field: initialField(), tower: initialTower(id),
@@ -118,9 +127,13 @@ function newSlot(profile, place, discovered, explorePick=place) {
   return state;
 }
 
-export function createGame(profile = {}, {firstMeeting=null,travelTogether=false} = {}) {
+export function createGame(profile = {}, {firstMeeting=null,travelTogether=false,worldStartMode,worldStartDate,worldScope} = {}) {
   const place='bellgate';
-  const state=newSlot(profile,place,[place,...placeById[place].exits]);
+  const targetScope = worldScope || (worldStartMode !== undefined ? getActiveWorldScope() : null);
+  const timeline = worldStartMode !== undefined
+    ? resolveNewCharacterStartDate({worldStartMode, worldStartDate, excludeName: profile?.name, scope: targetScope})
+    : {startDate: null, isolated: false};
+  const state=newSlot(profile,place,[place,...placeById[place].exits],place,{startDate:timeline.startDate});
   const name = firstMeeting == null || firstMeeting === '' ? null : readPartyName(firstMeeting,state.player.name);
   if (travelTogether && !name) throw Error('동행을 시작할 인물을 선택해 줘.');
   state.encounter = name;
@@ -136,6 +149,12 @@ export function createGame(profile = {}, {firstMeeting=null,travelTogether=false
     state.log.at(-1).openingChoice=true;
   }
   startCanaanExecutive(state,addLine);
+  if (targetScope) bindWorldScope(state, targetScope);
+  if (worldStartMode !== undefined) {
+    // Prepare state.field.worldFootprint on the draft without registering into targetScope
+    // until saveGame / store.save / linkWorldStates actually commits the character.
+    syncWorldFootprint(state, {isolated: timeline.isolated, scope: targetScope, register: Boolean(worldScope)});
+  }
   return state;
 }
 
@@ -559,8 +578,15 @@ function readKey(storage, key) {
   catch { throw new Error('브라우저에서 세이브를 읽을 수 없어. 기기 저장 권한을 확인해 줘.'); }
 }
 
+function legacyWorldScope(storage) {
+  const scope = scopeForObject(storage, storage, 'npsc:tower:world-footprints:v1');
+  setActiveWorldScope(scope);
+  return scope;
+}
+
 export function loadGame() {
   const storage = browserStorage();
+  listGames();
   const active = readKey(storage, ACTIVE_KEY);
   if (active === null) return null;
   if (!goodId(active)) throw new Error('세이브 목록을 읽을 수 없어. 기존 기록은 보관돼 있어.');
@@ -569,46 +595,70 @@ export function loadGame() {
 
 export function readLegacyGame(id) {
   if (!goodId(id)) throw new Error('등반 기록을 선택해 줘.');
-  const raw = readKey(browserStorage(),slotKey(id));
+  const storage = browserStorage();
+  const scope = legacyWorldScope(storage);
+  const raw = readKey(storage,slotKey(id));
   if (raw === null) throw new Error('선택한 모험을 찾을 수 없어.');
   const state = decode(raw);
   if (state.id !== id) throw new Error('세이브의 식별자가 맞지 않아. 기존 기록은 보관돼 있어.');
+  bindWorldScope(state, scope);
+  const fp = extractWorldFootprint(state);
+  if (fp) scope.set(state.id, fp, state.updatedAt);
   return state;
 }
 
 export function listGames(exclude=new Set()) {
   const storage = browserStorage();
+  const scope = legacyWorldScope(storage);
   const entries = [];
+  const validIds = [];
   let keys;
   try {
     keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
   } catch { throw new Error('기기에 저장한 등반 목록을 읽을 수 없어.'); }
   for (const key of keys) {
-    if (!key?.startsWith(SLOT_PREFIX) || exclude.has(key.slice(SLOT_PREFIX.length))) continue;
+    if (!key?.startsWith(SLOT_PREFIX)) continue;
+    const slotId = key.slice(SLOT_PREFIX.length);
     const raw = readKey(storage, key);
     let state;
     try { state = decode(raw); } catch { continue; }
     if (key !== slotKey(state.id)) continue;
+    validIds.push(state.id);
+    const fp = extractWorldFootprint(state);
+    if (fp) scope.set(state.id, fp, state.updatedAt);
+    if (exclude.has(slotId)) continue;
     entries.push({ id: state.id, name: state.player.name, place: state.place, turn: state.turn, updatedAt: state.updatedAt });
   }
+  if (!exclude.size) scope.retainOnly(validIds);
   return entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export function selectGame(id) {
   if (!goodId(id)) throw new Error('등반 기록을 선택해 줘.');
   const storage = browserStorage();
+  const scope = legacyWorldScope(storage);
+  listGames();
   const raw = readKey(storage, slotKey(id));
   if (raw === null) throw new Error('선택한 모험을 찾을 수 없어.');
   const state = decode(raw);
   if (state.id !== id) throw new Error('세이브의 식별자가 맞지 않아.');
   try { storage.setItem(ACTIVE_KEY, id); }
   catch { throw new Error('이 기기에서 선택한 모험을 저장하지 못했어.'); }
+  bindWorldScope(state, scope);
+  const fp = extractWorldFootprint(state);
+  if (fp) scope.set(state.id, fp, state.updatedAt);
   return state;
 }
 
 export function saveGame(state) {
   validateRecord(state);
   const storage = browserStorage();
+  const scope = legacyWorldScope(storage);
+  bindWorldScope(state, scope);
+  if (!state.pendingReply) {
+    syncWorldFootprint(state, {scope});
+    validateRecord(state);
+  }
   const key = slotKey(state.id);
   const existing = readKey(storage, key);
   if (existing !== null) {

@@ -68,6 +68,7 @@ import {catPromptContext} from './cats.js';
 import {ranchPromptContext} from './ranch.js';
 import {animalFamilyPromptContext} from './animal-family-context.js';
 import {homePromptContext} from './home-city.js';
+import {sharedWorldPromptContext} from './account-world.js';
 import {profileExcerpt, SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
 import {recallProfile, profileForTurn, focusedExcerpt} from './profile-memory.js';
 
@@ -536,6 +537,11 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const gateNotesText = !sheetInquiry ? gateSceneSummary(state, presentForMemory) : null;
   const gateVisitObj = !sheetInquiry ? gatePromptContext(state) : null;
   const annexVisitObj = !sheetInquiry ? annexPromptContext(state) : null;
+  const sharedWorldObj = !sheetInquiry ? sharedWorldPromptContext(state, {
+    present: presentForMemory,
+    words: current.player.text,
+    previousWords: publicContext.at(-1)?.entries.map(x => x.text).join(' ') ?? '',
+  }) : null;
 
   const activityScope = [...new Set([...roster.present, ...roster.travellers, ...roster.known.filter(name => words.includes(name))])];
   const npcActivities = activityScope
@@ -649,6 +655,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(npcActivities.length ? {npcActivities} : {}),
     ...(mailText ? {mail:mailText} : {}),
     ...(gateNotesText ? {gateNotes:gateNotesText} : {}),
+    ...(sharedWorldObj ? {sharedWorld:sharedWorldObj} : {}),
     // ── Per-turn active context & history ──
     worldTime: formatWorldClock(state),
     ...(Object.hasOwn(state.clock,'calendarOffsetMinutes') ? {worldYear:worldTime(state).year} : {}),
@@ -798,7 +805,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     const droppableKeys = [
       'discoveryAtlas','knownPlaces','offstageReferences','partyPerks','partyGrowth',
       'partyHealth','combatEnvironment','floorRoute','ranch','cat','animalFamily',
-      'homeCity','mail','gateNotes','gateVisit','annexVisit','recentPatronage',
+      'homeCity','mail','gateNotes','gateVisit','annexVisit','recentPatronage','sharedWorld',
     ];
     for (const key of droppableKeys) {
       if (key==='homeCity' && protectedKey==='homeDetail') continue;

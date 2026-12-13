@@ -10,10 +10,52 @@ export const CAMP_WAIT_HOURS = Object.freeze([1,2,4]);
 export const NAP_HOURS = Object.freeze([1,2,4,6]);
 export const WAKE_HOURS = Object.freeze([4,6,8]);
 
-export function initialWorldClock(createdAt) {
+export function isValidIsoDate(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || dateStr.startsWith('0000')) return false;
+  const ms = Date.parse(dateStr + 'T00:00:00Z');
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === dateStr;
+}
+
+export function initialWorldClock(createdAt, {startDate} = {}) {
+  if (startDate !== undefined && startDate !== null && startDate !== '') {
+    if (!isValidIsoDate(startDate)) throw Error('등반 기록의 시작 날짜를 확인해 줘.');
+    return {startDate, elapsedMinutes:0};
+  }
   const timestamp = new Date(createdAt);
   if (!Number.isFinite(timestamp.getTime())) throw Error('등반 기록의 시작 날짜를 읽을 수 없어.');
   return {startDate:seoulDate.format(timestamp),elapsedMinutes:0};
+}
+
+export function worldEpochMinutes(clock, elapsedMinutes = clock?.elapsedMinutes ?? 0) {
+  if (!clock || !isValidIsoDate(clock.startDate)) return 0;
+  const baseMinutes = Math.floor(Date.parse(clock.startDate + 'T00:00:00Z') / 60_000);
+  return baseMinutes + START_MINUTE + elapsedMinutes + (clock.calendarOffsetMinutes ?? 0);
+}
+
+export function worldEpochForAdventureDay(clock, dayIndex, minuteInDay = START_MINUTE) {
+  if (!clock || !isValidIsoDate(clock.startDate)) return 0;
+  const calDay = calendarDayIndex(clock) + (dayIndex - adventureDay(clock));
+  const baseMinutes = Math.floor(Date.parse(clock.startDate + 'T00:00:00Z') / 60_000);
+  return baseMinutes + calDay * DAY_MINUTES + minuteInDay;
+}
+
+export function worldDateFromEpoch(epochMinutes) {
+  const date = new Date(Math.floor(epochMinutes) * 60_000);
+  const iso = Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : '1970-01-01';
+  return {
+    iso,
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    dayOfMonth: date.getUTCDate(),
+    label: `${date.getUTCFullYear()}년 ${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`,
+    shortLabel: `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`,
+  };
+}
+
+export function nextMorningStartDateFromEpoch(epochMinutes) {
+  const calDay = Math.floor(Math.floor(epochMinutes) / DAY_MINUTES);
+  const date = new Date((calDay + 1) * DAY_MS);
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : seoulDate.format(new Date());
 }
 
 export function elapsedWorldDays(elapsedMinutes) {

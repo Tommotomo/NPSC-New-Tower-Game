@@ -13,10 +13,17 @@ export function createCharacterStart(storage = () => globalThis.sessionStorage) 
   return {
     clear,
     async save({profile,from,model,store}) {
-      const fresh = createGame(profile,{firstMeeting:profile.firstMeeting,travelTogether:profile.travelTogether});
+      const worldMode = profile.worldStartMode;
+      const worldDate = profile.worldStartDate || '';
+      const fresh = createGame(profile,{
+        firstMeeting:profile.firstMeeting,
+        travelTogether:profile.travelTogether,
+        ...(worldMode !== undefined ? {worldStartMode:worldMode, worldStartDate:worldDate} : {}),
+        ...(store?.worldScope ? {worldScope:store.worldScope} : {}),
+      });
       // A new record has a fresh UUID every time the submit handler runs.
       const {id:playerId,...character} = fresh.player;
-      const stamp = JSON.stringify([from,character,fresh.encounter,fresh.companion]);
+      const stamp = JSON.stringify([from,character,fresh.encounter,fresh.companion,worldMode || '',worldDate]);
       if (!prepared) {
         try { prepared = JSON.parse(storage()?.getItem(key) || 'null'); } catch { prepared = null; }
       }

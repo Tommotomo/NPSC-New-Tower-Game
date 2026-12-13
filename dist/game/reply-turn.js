@@ -29,6 +29,7 @@ import {syncMailState} from './mail.js';
 import {settleRanchShipping} from './ranch-shipping.js';
 import {settleGateNotes} from './gate-notes.js';
 import {mergeChronicleForward} from './chapter-memory.js';
+import {syncWorldFootprint, worldScopeOf} from './account-world.js';
 import {durationLabel,readOoc,readRpCommand,readRpCommands,rpCommandMove} from './rp-commands.js';
 import {changeParty} from './party.js';
 import {withDerivedCache} from './derived-cache.js';
@@ -52,6 +53,7 @@ export function beginReplyTurn(state, words, useAI) {
     syncMailState(state);
     settleRanchShipping(state);
     settleGateNotes(state);
+    if (worldScopeOf(state) || state.field?.worldFootprint !== undefined) syncWorldFootprint(state);
     recordTurnCheckpoint(state, beforeDomain, state.turn);
   }
 }
@@ -512,6 +514,9 @@ export function finishScene(state, id, result) {
     state.completed = next.completed;
     state.practice = next.practice;
     mergeChronicleForward(next.field, state.field);
+    if (state.field?.worldFootprint !== undefined && next.field.worldFootprint === undefined) {
+      next.field.worldFootprint = state.field.worldFootprint;
+    }
     state.field = next.field;
     state.tower = next.tower;
     state.career = next.career;
@@ -553,6 +558,7 @@ export function finishScene(state, id, result) {
   delete state.ui.combatDirective;
   delete state.ui.combatPlan;
   delete state.ui.combatCombo;
+  if (worldScopeOf(state) || state.field?.worldFootprint !== undefined) syncWorldFootprint(state);
   if (beforeDomain) recordTurnCheckpoint(state, beforeDomain, state.turn);
   // A v21 arrival recovered from the first answer has no staged destination to replay.
   rememberCompletedScene(state,stage?.log[0].place===state.place ? stage : null);

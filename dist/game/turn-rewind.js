@@ -1,6 +1,7 @@
 import {validateRecord,restoreRecord} from './engine.js';
 import {recoverGuildRescueProgress} from './guild-rescue-progress.js';
 import {pruneChronicleAfterTurn} from './chapter-memory.js';
+import {syncWorldFootprint, worldScopeOf} from './account-world.js';
 
 const DOMAIN_FIELDS = [
   'player', 'home', 'career', 'place', 'clock', 'encounter', 'companion',
@@ -29,6 +30,10 @@ const withoutNonRewindField = field => {
   if (Object.hasOwn(field, 'chronicle')) {
     next = next === field ? {...field} : next;
     delete next.chronicle;
+  }
+  if (Object.hasOwn(field, 'worldFootprint')) {
+    next = next === field ? {...field} : next;
+    delete next.worldFootprint;
   }
   return next;
 };
@@ -111,6 +116,7 @@ function applyUndoEntries(state, undo) {
   const saved = Object.fromEntries(PORTRAIT_KEYS.map(key => [key, state.player?.[key]]));
   const savedMailBodies = state.field?.mail?.bodies ? structuredClone(state.field.mail.bodies) : null;
   const savedChronicle = state.field?.chronicle ? structuredClone(state.field.chronicle) : null;
+  const savedWorldFootprint = state.field?.worldFootprint ? structuredClone(state.field.worldFootprint) : null;
   for (const [path, value] of undo) {
     if (!validUndoPath(path)) continue;
     if (path.length === 1) {
@@ -147,6 +153,9 @@ function applyUndoEntries(state, undo) {
   if (savedChronicle && state.field && typeof state.field === 'object') {
     state.field.chronicle = savedChronicle;
   }
+  if (savedWorldFootprint && state.field && typeof state.field === 'object') {
+    state.field.worldFootprint = savedWorldFootprint;
+  }
 }
 
 // 예전 방식(배열 통째 저장)으로 쌓인 기록을 한 번 다시 적는다. 최신 턴부터 거꾸로 되감으며
@@ -168,7 +177,10 @@ export function compactTurnCheckpoints(state) {
     applyUndoEntries(before, cp.undo);
     if (before.player) for (const key of PORTRAIT_KEYS) delete before.player[key];
     if (before.field?.mail) delete before.field.mail.bodies;
-    if (before.field) delete before.field.chronicle;
+    if (before.field) {
+      delete before.field.chronicle;
+      delete before.field.worldFootprint;
+    }
     const undo = [];
     reverseChanges(before, after, [], undo);
     rewritten.set(cp.turn, {...cp, undo, v: 2});
@@ -304,6 +316,9 @@ export function rewindToBeforeTurn(state, target) {
 
   if (!state.tower?.routeBook || !state.field?.scheduleBook || !state.tower?.combatRules || !state.career?.relationshipTrust) restoreRecord(state);
   recoverGuildRescueProgress(state);
+  if (worldScopeOf(state) || state.field?.worldFootprint !== undefined) {
+    syncWorldFootprint(state);
+  }
   validateRecord(state);
 
   return {
@@ -339,6 +354,9 @@ export function applyRewindUndoSnapshot(next, snapshot) {
   Object.assign(next, restored);
   next.revision = revision;
   next.updatedAt = updatedAt;
+  if (worldScopeOf(next) || next.field?.worldFootprint !== undefined) {
+    syncWorldFootprint(next);
+  }
   validateRecord(next);
   return {changedLogIndex: snapshot.changedLogIndex};
 }
