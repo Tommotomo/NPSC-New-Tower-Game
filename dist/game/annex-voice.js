@@ -509,17 +509,31 @@ function lineInjured(style, hpPct) {
   });
 }
 
-function lineMilestone(style, mark, title, isRomantic) {
+function lineMilestone(style, mark, title, isRomantic, dday=mark) {
+  const overdue=dday > mark;
+  if (overdue) {
+    return sayByStyle(style, {
+      banmal_blunt: `벌써 D+${dday}인데 지난 D+${mark} ${title} 인장을 아직 안 챙겼군. 늦었지만 지금 받아 둬.`,
+      banmal_haera: `이미 D+${dday}일째다. 지나간 D+${mark} ${title} 인장도 마저 챙겨 두어라.`,
+      banmal_warm: `어느새 D+${dday}이네! 지난 D+${mark} ${title} 인장 아직 안 챙겼더라, 늦었지만 지금 축하하자.`,
+      banmal_lively: `야, 우리 벌써 D+${dday}인데 지난 D+${mark} ${title} 인장 까먹었냐? 지금이라도 얼른 챙기자고!`,
+      polite_quiet: `어느새 D+${dday}이에요⋯ 지난 D+${mark} ${title} 기념 인장이 아직 남아 있어요. 지금 챙겨 두실래요?`,
+      polite_warm: `벌써 D+${dday}이네요! 지나간 D+${mark} ${title} 인장도 아직 남아 있으니 함께 챙겨요.`,
+      formal_soft: `어느새 D+${dday}입니다. 지난 D+${mark} ${title} 인장을 아직 받지 않으셨네요—지금이라도 축하하시죠.`,
+      formal_crisp: `현재 D+${dday}입니다. 미수령된 D+${mark} ${title} 기념 인장이 남아 있습니다. 수령해 두십시오.`,
+      dialect: `우리 벌써 D+${dday} 아이가! 지난 D+${mark} ${title} 인장 아직 안 챙겼네—늦었지만 지금 챙기소!`,
+    });
+  }
   return sayByStyle(style, {
-    banmal_blunt: `오늘로 D+${mark}, ${title}이다. 탑 얘긴 잠깐 접고 축하부터 하지.`,
-    banmal_haera: `벌써 D+${mark}, ${title}이로군. 기념 인장을 받아 두어라. 의미 있는 날이다.`,
+    banmal_blunt: `오늘로 딱 D+${mark}, ${title}이다. 탑 얘긴 잠깐 접고 축하부터 하지.`,
+    banmal_haera: `오늘이 D+${mark}, ${title}이로군. 기념 인장을 받아 두어라. 의미 있는 날이다.`,
     banmal_warm: `오늘로 벌써 D+${mark}, ${title}이네! 이 방에서 같이 축하부터 하자.`,
-    banmal_lively: `오, 벌써 D+${mark} ${title}이냐! 이럴 땐 빠질 수 없지, 기념 인장부터 챙기자고!`,
-    polite_quiet: `벌써 D+${mark}, ${title}이에요⋯ 오늘을 위해 작은 기념을 준비해 두었어요.`,
-    polite_warm: `어느새 D+${mark}, ${title}이네요! 함께 여기까지 온 걸 축하해요.`,
-    formal_soft: `오늘로 D+${mark}, ${title}입니다. ${isRomantic ? '함께 쌓아 온 시간이 참 고맙네요⋯.' : '기념 인장을 받아 두시죠.'}`,
+    banmal_lively: `오, 오늘 딱 D+${mark} ${title}이냐! 이럴 땐 빠질 수 없지, 기념 인장부터 챙기자고!`,
+    polite_quiet: `오늘이 딱 D+${mark}, ${title}이에요⋯ 오늘을 위해 작은 기념을 준비해 두었어요.`,
+    polite_warm: `어느새 오늘이 D+${mark}, ${title}이네요! 함께 여기까지 온 걸 축하해요.`,
+    formal_soft: `오늘로 딱 D+${mark}, ${title}입니다. ${isRomantic ? '함께 쌓아 온 시간이 참 고맙네요⋯.' : '기념 인장을 받아 두시죠.'}`,
     formal_crisp: `오늘이 D+${mark}, ${title}입니다. 기념 인장을 수령하시고 잠시 축하의 시간을 가지시죠.`,
-    dialect: `벌써 D+${mark} ${title} 아이가! 탑 얘긴 놔두고 오늘만큼은 우리끼리 축하부터 하자 카이!`,
+    dialect: `오늘 딱 D+${mark} ${title} 아이가! 탑 얘긴 놔두고 오늘만큼은 우리끼리 축하부터 하자 카이!`,
   });
 }
 
@@ -922,13 +936,14 @@ export function buildLocalAnnexQuote(state, companion, ctx) {
 
   const profile=annexVoiceProfile(companion.name);
   const style=profile.style;
+  const dday=companion.daysTogether || 1;
+  const exactMilestone=ctx.claimable.includes(dday) ? dday : null;
   let line='';
 
   if (ctx.injured) {
     line=lineInjured(style, ctx.hpPct);
-  } else if (ctx.claimable.length) {
-    const m=ctx.claimable[ctx.claimable.length - 1];
-    line=lineMilestone(style, m, ANNEX_MILESTONE_META[m]?.title || '기념일', companion.isRomantic);
+  } else if (exactMilestone) {
+    line=lineMilestone(style, exactMilestone, ANNEX_MILESTONE_META[exactMilestone]?.title || '기념일', companion.isRomantic, dday);
   } else if (ctx.tableDishName) {
     line=lineTableDish(style, ctx.tableDishName, companion.isRomantic);
   } else if (ctx.noteAvailable) {
@@ -970,11 +985,12 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
   };
 
   // 1) 지금 당장 반응해야 할 상황 대사 최우선
+  const dday=companion.daysTogether || 1;
+  const exactMilestone=ctx.claimable.includes(dday) ? dday : null;
   if (ctx.injured) add(lineInjured(style, ctx.hpPct));
   if (ctx.tableDishName) add(lineTableDish(style, ctx.tableDishName, companion.isRomantic));
-  if (ctx.claimable.length) {
-    const m=ctx.claimable[ctx.claimable.length - 1];
-    add(lineMilestone(style, m, ANNEX_MILESTONE_META[m]?.title || '기념일', companion.isRomantic));
+  if (exactMilestone) {
+    add(lineMilestone(style, exactMilestone, ANNEX_MILESTONE_META[exactMilestone]?.title || '기념일', companion.isRomantic, dday));
   }
   if (ctx.noteAvailable) add(lineUnreadNote(style));
 
@@ -1016,6 +1032,10 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
     routineId:ctx.lastRoutineId,
     manualMemo:'',
   }));
+  if (!exactMilestone && ctx.claimable.length) {
+    const m=ctx.claimable[ctx.claimable.length - 1];
+    add(lineMilestone(style, m, ANNEX_MILESTONE_META[m]?.title || '기념일', companion.isRomantic, dday));
+  }
 
   if (profile.habits.length > 1) {
     const otherIdx=(hashSeed(`${state?.id || 'slot'}:${today}:${companion.name}:habit`) + 1) % profile.habits.length;

@@ -175,9 +175,11 @@ function ddayChroniclePlate(view) {
   const claimBanner=view.claimableMilestones.length ? (()=>{
     const mark=view.claimableMilestones[0];
     const meta=milestones.find(m=>m.day===mark);
+    const exact=view.dday===mark;
+    const more=view.claimableMilestones.length > 1 ? ` 외 ${view.claimableMilestones.length - 1}건` : '';
     return `<div class="annex-milestone-cta">
       <div class="annex-milestone-copy">
-        <strong>✦ D+${mark} ${h(meta.title)} 도달!</strong>
+        <strong>✦ ${exact ? `오늘 D+${mark} ${h(meta.title)} 도달!` : `D+${mark} ${h(meta.title)} 인장 미수령${more}`}</strong>
         <span>${h(meta.rewardName)} 인장 · ${h(meta.bonus)}</span>
       </div>
       <button type="button" class="cat-btn is-mini is-primary" data-act="annex-milestone" data-id="${mark}"${view.block ? ` disabled title="${h(view.block)}"` : ''}><span>축하 &amp; 인장 받기</span></button>

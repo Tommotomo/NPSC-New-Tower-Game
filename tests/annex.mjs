@@ -437,10 +437,25 @@ test('우측 2선택지 중 좌측은 현재 상황(부상·기념일·식탁 �
   // D-Day 중복 정리: 탭 배지 + 하단 메달리온 외에 상태바·맵 오버레이·우측 카드에는 중복 표기 없음
   assert.doesNotMatch(htmlHeal, /annex-dday-ribbon|annex-cozy-float|annex-day-pill/);
 
-  // ② 체력 회복 후 미수령 D+7 기념일이 있으면 기념 건배(toast)
+  // ② 체력 회복 후 딱 D+7 당일(또는 2일 이내)에는 기념 건배(toast) + 당일 축하 대사
+  const d7=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'사현서', stage:'약혼자', score:85, day:1}], day:8});
+  d7.player.sheet.resources.hp=100;
+  d7.player.sheet.resources.mp=40;
+  const v7=annexViewData(d7);
+  assert.equal(v7.dday, 7);
+  assert.equal(v7.situationalRoutine.id, 'toast');
+  assert.match(v7.quote, /오늘로 딱 D\+7/);
+
+  // D+372처럼 기념일이 한참 지난 미수령 상태에서는 "오늘로 D+365"라고 잘못 말하지 않고 정상 상황/기억 대사가 나온다
+  const d372=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'사현서', stage:'약혼자', score:85, day:1}], day:372});
+  d372.player.sheet.resources.hp=100;
+  d372.player.sheet.resources.mp=40;
+  const v372=annexViewData(d372);
+  assert.doesNotMatch(v372.quote, /오늘로.*D\+365/);
+  assert.notEqual(v372.situationalRoutine.id, 'toast');
+
   s.player.sheet.resources.hp=100;
   s.player.sheet.resources.mp=40;
-  assert.equal(annexViewData(s).situationalRoutine.id, 'toast');
   claimAnnexMilestone(s, 7);
 
   // ③ 탁자에 요리를 올리면 식탁 요리(meal)

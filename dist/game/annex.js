@@ -860,8 +860,10 @@ export function annexSituationalRoutine(state, {companion, voiceCtx, tableDish, 
   if (routineDoneToday && lastRoutineId && lastRoutineId!=='gear' && ANNEX_ROUTINE_BY_ID.has(lastRoutineId)) {
     return build(lastRoutineId);
   }
+  const dday=annexDaysTogether(state);
+  const freshMilestone=(claimable || []).findLast(m=>dday >= m && (dday - m) <= 2);
   if (voiceCtx.injured || voiceCtx.tired) return build('heal');
-  if (claimable?.length) return build('toast');
+  if (freshMilestone) return build('toast');
   if (tableDish) return build('meal');
   if (voiceCtx.tod?.id==='night-rain' || voiceCtx.weather?.id==='rain' || voiceCtx.weather?.id==='snow' || voiceCtx.season==='겨울') {
     return build('hearth');
