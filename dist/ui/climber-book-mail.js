@@ -7,6 +7,10 @@ import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
 import {diaryStampUrl} from './residence-art.js';
 import {placeById} from '../game/data.js';
+import {isOverseasPlace} from '../game/continents-data.js';
+import {towerNpcs} from '../game/tower-npc-data.js';
+import {characterAffinities} from '../game/affinity.js';
+import {isRomanticStage} from '../game/affinity-perks.js';
 import {fieldView} from '../game/field-kit.js';
 import {adventureDay, calendarDayIndex, worldTime} from '../game/world-clock.js';
 import {combatEngaged} from '../game/combat-rules.js';
@@ -242,15 +246,100 @@ const ENVELOPE_WAX = Object.freeze({
   express: '원새벽 특급 봉인',
   kuduni: '쿠두니 특급 봉인',
   mail: '우편 봉인',
+  overseas: '해외 우편 봉인',
+  animal: '동물 우편 봉인',
+  affection: '친애 우편 봉인',
+  mystery: '수상한 우편 봉인',
+  moro: '모로 상층우편 봉인',
+  trade: '상단 인장',
+  beloved: '연인 인장',
+  belovedRose: '연인 꽃봉오리 인장',
+  traveler: '여행자 인장',
+  neighbor: '이웃 인장',
+  promise: '약속 인장',
+  luck: '행운 인장',
+  secret: '비밀 인장',
 });
 
-export function envelopeLook(m) {
+const UPPER_POST_SENDERS = new Set(towerNpcs
+  .filter(npc => npc.floorRanges?.length && npc.floorRanges.every(([start]) => start >= 101))
+  .map(npc => npc.name));
+
+const RANDOM_WAX = Object.freeze({
+  animal: 'animal', fan: 'affection', invite: 'affection', prank: 'mystery',
+  misdelivered: 'mystery', mystery: 'mystery', chainletter: 'luck',
+  flyer: 'trade', bill: 'trade', postcard: 'traveler', home: 'neighbor',
+});
+const SECRET_LETTERS = new Set([
+  'mystery.numbers-only', 'mystery.key-drawing', 'mystery.rubbing-of-badge',
+  'mystery.map-fragment', 'mystery.someone-waiting', 'mystery.ticking',
+]);
+
+// 연인·약혼자·부부 인장은 인물 이름마다 두 가지 밝은 밀랍(두 반지·쌍봉오리) 중 하나로 고정 배정한다.
+export function belovedWaxForSender(from) {
+  const hash = [...String(from || '')].reduce((s, ch) => Math.imul(s ^ ch.charCodeAt(0), 16777619) >>> 0, 1);
+  return ((hash >>> 7) & 1) === 0 ? 'beloved' : 'belovedRose';
+}
+
+function isBelovedSender(m, state) {
+  if (m.fromKind !== 'fixed' || !state) return false;
+  const bond = characterAffinities(state).get(m.from);
+  return isRomanticStage(bond?.confirmed);
+}
+
+// 공문과 특급은 원래의 봉인을 유지한다. 다른 편지는 본문을 열지 않고 겉면 정보만 사용한다.
+function envelopeWax(m, official, state, placeId) {
+  if (official) return 'official';
+  if (m.express) return m.courier === 'kuduni' ? 'kuduni' : 'express';
+  if (isOverseasPlace(placeId) || String(m.templateId || '').startsWith('mystery.bottle.')) return 'overseas';
+  if (m.kind === 'random') {
+    if (SECRET_LETTERS.has(m.templateId)) return 'secret';
+    const template = RANDOM_MAIL_BY_ID.get(m.templateId);
+    if (template?.coupon) return 'trade';
+    if (m.cat === 'invite' && template?.schedule) return 'promise';
+    return Object.hasOwn(RANDOM_WAX, m.cat) ? RANDOM_WAX[m.cat] : 'mail';
+  }
+  if (m.appointment) return 'promise';
+  if (['pet_settle', 'pet_update', 'pet_growth'].includes(m.topicId)) return 'animal';
+  if (m.fromKind === 'resident') return 'neighbor';
+  if (m.fromKind === 'special') {
+    if (UPPER_POST_SENDERS.has(m.from)) return 'moro';
+    if (m.from === '마고' || m.from === '도톰') return 'trade';
+  }
+  if (m.fromKind === 'fixed') {
+    if (isBelovedSender(m, state)) return belovedWaxForSender(m.from);
+    if (String(m.cause || '').startsWith('boss:')) return 'affection';
+  }
+  return 'mail';
+}
+
+function envelopePaper(m, {official, beloved, canaan, placeId}) {
+  if (beloved) return 'beloved';
+  if (canaan) return 'canaan';
+  if (!official && (isOverseasPlace(placeId) || String(m.templateId || '').startsWith('mystery.bottle.'))) return 'ocean';
+  if (m.kind === 'random' && m.cat === 'nation') return 'nation';
+  if ((m.kind === 'random' && m.cat === 'guild') || (m.fromKind === 'institution' && m.instId === 'guild')) return 'guild';
+  if (official) return 'formal';
+  if (m.express) return 'kraft';
+  if (m.fromKind === 'special' && UPPER_POST_SENDERS.has(m.from)) return 'upper';
+  if (['pet_settle', 'pet_update', 'pet_growth'].includes(m.topicId) || (m.kind === 'random' && m.cat === 'animal')) return 'animal';
+  if (m.kind === 'random' && m.cat === 'postcard') return 'postcard';
+  if ((m.kind === 'random' && m.cat === 'invite') || m.appointment) return 'festival';
+  if (m.kind === 'random' && ['flyer', 'news'].includes(m.cat)) return 'flyer';
+  if ((m.kind === 'random' && m.cat === 'bill') || (m.fromKind === 'special' && (m.from === '마고' || m.from === '도톰'))) return 'trade';
+  if (m.kind === 'random' && ['misdelivered', 'prank'].includes(m.cat)) return 'stray';
+  if (m.kind === 'random' && m.cat === 'mystery') return 'lost';
+  if (m.fromKind === 'resident') return 'kraft';
+  return 'ivory';
+}
+
+export function envelopeLook(m, state = null, placeId = envelopePlaceId(m)) {
   const randomOfficial = m.kind === 'random' && ['guild', 'town', 'nation'].includes(m.cat);
   const official = m.fromKind === 'institution' || m.kind === 'notice' || m.kind === 'institution_letter' || randomOfficial;
+  const beloved = !official && isBelovedSender(m, state);
   const canaan = (m.fromKind === 'fixed' && CANAAN_CAST.includes(m.from)) || m.instId === 'canaan';
-  const wax = official ? 'official' : !m.express ? 'mail' : m.courier === 'kuduni' ? 'kuduni' : 'express';
-  const kraft = m.express || m.fromKind === 'resident' || (m.kind === 'random' && ['flyer', 'news', 'bill', 'animal'].includes(m.cat));
-  const paper = canaan ? 'canaan' : official ? 'formal' : kraft ? 'kraft' : 'ivory';
+  const wax = envelopeWax(m, official, state, placeId);
+  const paper = envelopePaper(m, {official, beloved, canaan, placeId});
   const chop = m.kind === 'random' ? randomKindLabel(m)
     : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장'
     : m.kind === 'notice' ? '기관 통지'
@@ -264,10 +353,15 @@ export function envelopeLook(m) {
 
 // 옛 편지에는 지역 ID 대신 '종문성 · 우편소'나 '0층 문턱도시 길드'가 남아 있다.
 // 발신인의 현재 위치와 플레이어가 편지를 읽는 장소는 사용하지 않는다.
-function envelopeStamp(m, number) {
+function envelopePlaceId(m) {
+  if (m.fromPlaceId) return m.fromPlaceId;
   const label = String(m.fromPlace || '').split('·', 1)[0].trim();
   const place = Object.values(placeById).find(p => label === p.name || label.startsWith(p.name + ' '));
-  const stamp = diaryStampUrl(m.fromPlaceId || place?.id || label);
+  return place?.id || label;
+}
+
+function envelopeStamp(m, number, placeId) {
+  const stamp = diaryStampUrl(placeId);
   if (stamp) return `<img class="cb-env-town-stamp" src="${h(stamp)}" width="88" height="100" alt="" draggable="false">`;
   return `<span class="cb-env-stamp">
     <span class="cb-env-stamp-face">${envelopeStampFace(m)}</span>
@@ -350,7 +444,8 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
   const otherBusy = Boolean(ui.busyMailId && ui.busyMailId !== m.id);
   const sceneBlocked = Boolean(state.pendingReply);
   const useFallbackOnly = isNotice || mail.settings.letterModel === 'fallback' || !modelReady;
-  const look = envelopeLook(m);
+  const placeId = envelopePlaceId(m);
+  const look = envelopeLook(m, state, placeId);
   const tags = [];
   if (m.express) tags.push(`<span class="cb-env-tag is-em">✦ ${h(expressLabel(m.courier))}</span>`);
   if (m.enclosed) tags.push('<span class="cb-env-tag is-em">✦ 동봉품이 들어 있다</span>');
@@ -393,13 +488,25 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
       <div class="cb-env-dock${singleDock ? ' is-single' : ''}">${dockBtns}</div>`;
   }
 
+  const bandNo = look.paper === 'festival' ? '입장권' : `우편 · ${look.number}`;
+  const bandFoot = look.paper === 'ocean' ? '선편'
+    : look.paper === 'flyer' ? '별지'
+    : look.paper === 'stray' ? '미상'
+    : look.paper === 'upper' ? '급함'
+    : look.paper === 'trade' ? '장부'
+    : look.paper === 'festival' ? `제 ${look.number} 호`
+    : '봉함';
+  const dispatchLabel = look.wax === 'kuduni' ? '비밀 연락함 경유'
+    : look.paper === 'ocean' ? '탑 우편 발송 · 선편'
+    : '탑 우편 발송';
+
   return `<div class="cb-env-stage${busy ? ' is-busy' : ''}">
     <article class="cb-env-card" data-paper="${look.paper}" aria-label="안 뜯은 봉투 · ${h(look.chop)} · ${h(m.from)}">
       <i class="cb-env-frame" aria-hidden="true"></i>
-      <div class="cb-env-band" aria-hidden="true">
-        <span class="cb-env-band-no">우편 · ${h(look.number)}</span>
+      <div class="cb-env-band">
+        <span class="cb-env-band-no" aria-hidden="true">${h(bandNo)}</span>
         <span class="cb-env-wax" data-wax="${look.wax}" role="img" aria-label="${h(ENVELOPE_WAX[look.wax])}"></span>
-        <span class="cb-env-band-foot">봉함</span>
+        <span class="cb-env-band-foot" aria-hidden="true">${h(bandFoot)}</span>
       </div>
       <div class="cb-env-main">
         <div class="cb-env-head">
@@ -410,7 +517,7 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
             <span class="cb-env-chop" data-tone="${look.chopTone}">${h(look.chop)}</span>
           </div>
           <div class="cb-env-postage" aria-hidden="true">
-            <span class="cb-env-stamp-lift">${envelopeStamp(m, look.number)}</span>
+            <span class="cb-env-stamp-lift">${envelopeStamp(m, look.number, placeId)}</span>
             ${envelopePostmark(postmarkPlace, sentStr)}
           </div>
         </div>
@@ -418,7 +525,7 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
           <p class="cb-env-desc">“${h(m.envelopeDesc || '봉인된 편지 봉투다.')}”</p>
           <div class="cb-env-meta">
             <div class="cb-env-tags">${tags.join('') || registered}</div>
-            <span class="cb-env-dispatch">${look.wax === 'kuduni' ? '비밀 연락함 경유' : '탑 우편 발송'}</span>
+            <span class="cb-env-dispatch">${h(dispatchLabel)}</span>
           </div>
         </div>
       </div>

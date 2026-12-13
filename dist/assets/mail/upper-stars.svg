@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 338" fill="none">
+  <g fill="#5a507d" stroke="#5a507d" opacity=".34">
+    <path transform="translate(175 44) scale(.46)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path transform="translate(241 75) scale(.68)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path transform="translate(351 36) scale(.54)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path transform="translate(426 66) scale(.48)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path transform="translate(298 158) scale(.56)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path transform="translate(373 137) scale(.62)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path transform="translate(477 218) scale(.52)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path transform="translate(155 245) scale(.58)" stroke="none" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+    <path d="M112 30L248 17 354 85 426 66M233 194L298 158 342 166 477 218" fill="none" stroke-width=".85"/>
+  </g>
+</svg>

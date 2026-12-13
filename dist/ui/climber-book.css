@@ -1261,6 +1261,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-wax[data-wax="kuduni"] { filter:brightness(1.16) drop-shadow(0 0 1px #EDD193) drop-shadow(1px 4px 3px #06110DBF); }
   & .cb-env-wax[data-wax="kuduni"]::after { content:""; position:absolute; inset:-3px; border-radius:50%; border:1px solid #CAB477CC; }
   & .cb-env-card[data-paper="canaan"] .cb-env-chop { --chop:#165B4D; }
+  /* 연인의 편지(로즈 보더 연서) — 블러시 크림 바탕, 로즈 물들임 여백, 명주 덩굴 세선 리본과 꽃화관 투문 */
+  & .cb-env-card[data-paper="beloved"] { --env-a:#FEF8F6; --env-b:#F9ECEA; --env-c:#EEDAD8; --env-edge:#C28F96; --env-line:rgba(162,78,92,.38);
+    --env-band:#B95E6F; --env-band-edge:#8A3F4E; --env-band-hi:rgba(255,244,241,.5); --env-band-ink:#FFF8F6;
+    --env-ink:#381C22; --env-ink2:#5E363E; --env-ink3:#80565E; --rust:#A83B4F;
+    box-shadow:0 26px 48px rgba(0,0,0,.62), inset 0 0 0 11px rgba(226,142,158,.34), inset 0 0 0 1px rgba(255,250,248,.5); }
+  & .cb-env-card[data-paper="beloved"]::before { opacity:.3; }
+  & .cb-env-card[data-paper="beloved"]::after { opacity:.17; }
+  & .cb-env-card[data-paper="beloved"] .cb-env-frame { outline:1px solid rgba(162,78,92,.2); outline-offset:-5px; }
+  & .cb-env-card[data-paper="beloved"] .cb-env-frame::before { content:""; position:absolute; inset:0;
+    background:url(../assets/mail/beloved-wreath.svg) 60% 54% / auto 65% no-repeat; opacity:.14; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="beloved"] .cb-env-chop { --chop:#A83B4F; }
   & .cb-env-card::before { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:url(../assets/d3/crumple.webp) center/cover no-repeat, url(../assets/d3/sheet.webp) center/cover no-repeat, radial-gradient(ellipse 68% 68% at 54% 48%, transparent 55%, rgba(60,43,24,.16) 100%); background-blend-mode:multiply; mix-blend-mode:multiply; opacity:.34; }
   & .cb-env-card::after { content:""; position:absolute; inset:0; z-index:4; pointer-events:none; background:url(../assets/d3/noise-k.png) 0 0/256px 256px; opacity:.2; mix-blend-mode:multiply; }
   & .cb-env-card[data-paper="kraft"]::after { opacity:.3; }
@@ -1282,6 +1293,138 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-wax[data-wax="express"] { background-image:url(../assets/mail/wax-express.webp); }
   & .cb-env-wax[data-wax="kuduni"] { background-image:url(../assets/mail/wax-kuduni.webp); }
   & .cb-env-wax[data-wax="official"] { background-image:url(../assets/mail/wax-official.webp); }
+  & .cb-env-wax[data-wax="overseas"] { background-image:url(../assets/mail/wax-overseas.webp); }
+  & .cb-env-wax[data-wax="animal"] { background-image:url(../assets/mail/wax-animal.webp); }
+  & .cb-env-wax[data-wax="affection"] { background-image:url(../assets/mail/wax-affection.webp); }
+  & .cb-env-wax[data-wax="mystery"] { background-image:url(../assets/mail/wax-mystery.webp); }
+  & .cb-env-wax[data-wax="moro"] { background-image:url(../assets/mail/wax-moro.webp); }
+  & .cb-env-wax[data-wax="trade"] { background-image:url(../assets/mail/wax-trade.webp); }
+  & .cb-env-wax[data-wax="beloved"] { background-image:url(../assets/mail/wax-beloved.webp); }
+  & .cb-env-wax[data-wax="belovedRose"] { background-image:url(../assets/mail/wax-beloved-rose.webp); }
+  & .cb-env-wax:is([data-wax="beloved"],[data-wax="belovedRose"]) { width:110%; filter:drop-shadow(0 4px 5px rgba(48,14,24,.34)) drop-shadow(0 1px 1.5px rgba(48,14,24,.26)); }
+  & .cb-env-card[data-paper="beloved"] .cb-env-band {
+    background:linear-gradient(90deg,transparent 5px,var(--env-band-hi) 5px 6px,transparent 6px calc(100% - 6px),var(--env-band-hi) calc(100% - 6px) calc(100% - 5px),transparent calc(100% - 5px)),
+      url(../assets/mail/beloved-band-vine.svg) center/100% 100% no-repeat,
+      linear-gradient(90deg,#AE5465 0%,#C46B7B 50%,#AC5263 100%);
+    outline:1px solid rgba(255,242,238,.44); outline-offset:-10px; }
+  & .cb-env-card[data-paper="beloved"] .cb-env-band::before { display:none; }
+  & .cb-env-card[data-paper="beloved"] :is(.cb-env-band-no,.cb-env-band-foot) { background:transparent; opacity:.95; }
+  /* 01 먼바다 항로 — 항로 줄무늬 테두리, 바다청 띠지와 나침반·물결 투문 */
+  & .cb-env-card[data-paper="ocean"] { --env-a:#E4ECDF; --env-b:#CDDFE1; --env-c:#B5CBCC; --env-edge:#486376; --env-line:rgba(56,93,108,.48);
+    --env-band:#456177; --env-band-edge:#2D4456; --env-band-hi:rgba(247,232,200,.52); --env-band-ink:#FFF2CD; --env-cord:#74512C; --env-cord-hi:#E4C595;
+    --env-ink:#203F51; --env-ink2:#305265; --env-ink3:#4A6A7B; --rust:#254967;
+    background:repeating-linear-gradient(125deg,#9B483F 0 14px,#E8E0C9 14px 23px,#395575 23px 37px,#E8E0C9 37px 46px); padding:8px; }
+  & .cb-env-card[data-paper="ocean"] .cb-env-frame { inset:8px; background:linear-gradient(123deg,var(--env-a),var(--env-b) 65%,var(--env-c)); border:1px solid var(--env-line); outline:1px solid var(--env-line); outline-offset:-6px; }
+  & .cb-env-card[data-paper="ocean"] .cb-env-frame::before { content:""; position:absolute; inset:0; background:url(../assets/mail/ocean-compass.svg) center/100% 100% no-repeat; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="ocean"] .cb-env-band { top:8px; bottom:8px; outline:1px solid rgba(247,232,200,.55); outline-offset:-6px; }
+  & .cb-env-card[data-paper="ocean"] .cb-env-chop { --chop:#903F37; }
+  /* 02 청린국 국서 — 비취색 한지, 금사 비늘 비단 띠지와 문양 */
+  & .cb-env-card[data-paper="nation"] { --env-a:#E1EEE4; --env-b:#C2DCD2; --env-c:#AAC7BB; --env-edge:#4D7268; --env-line:rgba(39,86,76,.36);
+    --env-band:#154953; --env-band-edge:#18383D; --env-band-hi:#D1AD65; --env-band-ink:#FFF0BC; --env-cord:#96332B; --env-cord-hi:#DF7652;
+    --env-ink:#183630; --env-ink2:#22483E; --env-ink3:#30534A; --rust:#185348; }
+  & .cb-env-card[data-paper="nation"] .cb-env-frame { border-color:rgba(52,89,80,.52); }
+  & .cb-env-card[data-paper="nation"] .cb-env-frame::before { content:""; position:absolute; inset:0; background:url(../assets/mail/nation-tracery.svg) 60% 54% / auto 64% no-repeat; opacity:.14; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="nation"] .cb-env-frame::after { content:""; position:absolute; inset:3px; border:1px solid rgba(137,107,62,.45);
+    background:url(../assets/mail/nation-fret-top.svg) top right / 32px 32px no-repeat, url(../assets/mail/nation-fret-bottom.svg) bottom right / 27px 27px no-repeat; }
+  & .cb-env-card[data-paper="nation"] .cb-env-band {
+    background:linear-gradient(90deg,rgba(0,30,46,.28),transparent 25%,rgba(147,207,190,.08) 48%,transparent 74%,rgba(0,30,46,.26)),
+      url(../assets/mail/nation-brocade.svg) center/22px 22px repeat, linear-gradient(150deg,#1C5961,#103B47 57%,#1F5B61);
+    box-shadow:inset 0 0 0 3px #103B42, inset 0 0 0 4px #D0AA6B, 2px 0 5px rgba(13,41,38,.34); outline:1px solid rgba(235,206,141,.52); outline-offset:-7px; }
+  & .cb-env-card[data-paper="nation"] :is(.cb-env-band-no,.cb-env-band-foot) { background:#113D45; box-shadow:0 0 0 1px rgba(219,188,125,.52); opacity:1; padding:4px 3px; }
+  & .cb-env-card[data-paper="nation"] .cb-env-chop { --chop:#913B31; }
+  /* 03 시장 인쇄물 — 누런 갱지, 절취선 별지 띠지와 진한 인쇄 도장 */
+  & .cb-env-card[data-paper="flyer"] { --env-a:#E9D9B5; --env-b:#DBC69E; --env-c:#CDB88E; --env-edge:#765539; --env-line:rgba(87,73,48,.58);
+    --env-band:#E3CDA3; --env-band-edge:#765539; --env-band-hi:transparent; --env-band-ink:#5C3421;
+    --env-ink:#332614; --env-ink2:#513D23; --env-ink3:#6E5536; --rust:#813422; }
+  & .cb-env-card[data-paper="flyer"] .cb-env-frame { border:3px double var(--env-line); background:repeating-linear-gradient(0deg,rgba(89,57,38,.05) 0 1px,transparent 1px 4px); }
+  & .cb-env-card[data-paper="flyer"] .cb-env-band { left:14px; top:14px; bottom:14px; width:14.8%; background:transparent; border-inline:none; border-right:2px dashed #765539; box-shadow:none; }
+  & .cb-env-card[data-paper="flyer"] .cb-env-band::before { display:none; }
+  & .cb-env-card[data-paper="flyer"] :is(.cb-env-band-no,.cb-env-band-foot) { writing-mode:horizontal-tb; background:transparent; letter-spacing:.1em; font-weight:700; opacity:.9; }
+  & .cb-env-card[data-paper="flyer"] .cb-env-name { border-bottom:3px double var(--env-line); }
+  & .cb-env-card[data-paper="flyer"] .cb-env-chop { background:#813422; color:#F6E6BF; border-color:#813422; outline-color:#F6E6BF; transform:rotate(-1.2deg); }
+  /* 04 주인 없는 봉투 — 구겨진 누런 종이, 덧붙인 주소 쪽지와 노끈 */
+  & .cb-env-card[data-paper="stray"] { --env-a:#D8C9AB; --env-b:#C7B898; --env-c:#B2A489; --env-edge:#74644A; --env-line:rgba(92,74,50,.48);
+    --env-band:#C6B799; --env-band-edge:transparent; --env-band-hi:transparent; --env-band-ink:#3B251C; --env-cord:#564338; --env-cord-hi:#6C5B46;
+    --env-ink:#3C281E; --env-ink2:#573F30; --env-ink3:#725A48; --rust:#5A3746; }
+  & .cb-env-card[data-paper="stray"]::before { background:url(../assets/d3/crumple.webp) center/100% 100% no-repeat; mix-blend-mode:overlay; filter:brightness(.58) contrast(3.6); opacity:.68; }
+  & .cb-env-card[data-paper="stray"] .cb-env-frame { border-style:dashed; }
+  & .cb-env-card[data-paper="stray"] .cb-env-band { background:none; border-inline:none; box-shadow:none; }
+  & .cb-env-card[data-paper="stray"] .cb-env-band::before { width:5px; left:calc(50% - 2.5px); box-shadow:4px 0 0 #827359; }
+  & .cb-env-card[data-paper="stray"] .cb-env-address { background:#EAE1C9; padding:8px 12px 10px; transform:rotate(-2deg); box-shadow:0 2px 5px rgba(36,19,7,.28); }
+  /* 05 상층 우편로 — 연보라 구름빛 종이, 별자리 투문과 회보라 띠지 */
+  & .cb-env-card[data-paper="upper"] { --env-a:#E9E4F5; --env-b:#CDCEE6; --env-c:#BAB9CF; --env-edge:#5D507B; --env-line:rgba(110,98,142,.45);
+    --env-band:#514971; --env-band-edge:#3A3454; --env-band-hi:rgba(255,237,196,.42); --env-band-ink:#FFEDC4; --env-cord:#8E7454; --env-cord-hi:#F2DCA6;
+    --env-ink:#272549; --env-ink2:#423D68; --env-ink3:#5E5882; --rust:#514576; }
+  & .cb-env-card[data-paper="upper"] .cb-env-frame { outline:1px solid rgba(255,255,255,.5); outline-offset:-4px; }
+  & .cb-env-card[data-paper="upper"] .cb-env-frame::before { content:""; position:absolute; inset:0;
+    background:url(../assets/mail/upper-stars.svg) center/100% 100% no-repeat, url(../assets/mail/postcard-sky.webp) center 38%/cover no-repeat; opacity:.26; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="upper"] .cb-env-band { background:linear-gradient(#675F82,#424463); outline:1px solid rgba(255,237,196,.38); outline-offset:-9px; }
+  & .cb-env-card[data-paper="upper"] .cb-env-chop { --chop:#902C38; transform:rotate(-5.5deg); }
+  /* 07 동물 우편 — 따뜻한 귀리빛 종이, 두 줄 노끈과 잉크 발자국 */
+  & .cb-env-card[data-paper="animal"] { --env-a:#F5EACD; --env-b:#EAD6AC; --env-c:#D6BB8D; --env-edge:#644928; --env-line:rgba(78,53,30,.38);
+    --env-band:transparent; --env-band-edge:transparent; --env-band-hi:transparent; --env-band-ink:#4E351E;
+    --env-ink:#352313; --env-ink2:#4E351E; --env-ink3:#644928; --rust:#794720; }
+  & .cb-env-card[data-paper="animal"] .cb-env-frame { border-style:dashed; border-color:rgba(135,96,51,.62); }
+  & .cb-env-card[data-paper="animal"] .cb-env-frame::before { content:""; position:absolute; inset:0; background:url(../assets/mail/animal-tracery.svg) 60% 54% / auto 64% no-repeat; opacity:.12; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="animal"] .cb-env-band { left:3.2%; width:20%; background:url(../assets/mail/animal-band.svg) left center/auto 100% no-repeat; border-inline:none; box-shadow:none; }
+  & .cb-env-card[data-paper="animal"] .cb-env-band::before, & .cb-env-card[data-paper="animal"] :is(.cb-env-band-no,.cb-env-band-foot) { display:none; }
+  & .cb-env-card[data-paper="animal"] .cb-env-wax { left:42%; width:69%; transform:translate(-50%,-50%) rotate(-8deg); }
+  /* 08 상단 거래 — 장부 격자 종이, 가죽 띠지와 황동 고리 */
+  & .cb-env-card[data-paper="trade"] { --env-a:#E8DAC1; --env-b:#D9C4A4; --env-c:#C1A584; --env-edge:#5C4635; --env-line:rgba(75,48,35,.4);
+    --env-band:#573D30; --env-band-edge:#322216; --env-band-hi:#BA9863; --env-band-ink:#F7E0B4;
+    --env-ink:#302118; --env-ink2:#4B3023; --env-ink3:#5C4635; --rust:#743F2C; }
+  & .cb-env-card[data-paper="trade"] .cb-env-frame { background:linear-gradient(90deg,rgba(120,51,21,.05) 1px,transparent 1px) 0 0/26px 100%, linear-gradient(to bottom,rgba(107,55,19,.08) 1px,transparent 1px) 0 0/100% 23px; }
+  & .cb-env-card[data-paper="trade"] .cb-env-frame::before { content:""; position:absolute; inset:0; background:url(../assets/mail/trade-tracery.svg) 60% 54% / auto 64% no-repeat; opacity:.11; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="trade"] .cb-env-band {
+    background:url(../assets/mail/trade-band.svg) center/100% 100% no-repeat, linear-gradient(90deg,#3E271B,#71513B 7%,#523726 14%,#62432E 53%,#4E3122 94%,#372116);
+    outline:1px dashed #CDAC79; outline-offset:-7px; }
+  & .cb-env-card[data-paper="trade"] .cb-env-band::before { display:none; }
+  & .cb-env-card[data-paper="trade"] :is(.cb-env-band-no,.cb-env-band-foot) { background:transparent; opacity:.95; }
+  /* 09 풍경 엽서 — 왼쪽 풍경 그림과 오른쪽 통신란 */
+  & .cb-env-card[data-paper="postcard"] { --env-a:#F2E9D5; --env-b:#EAE0C6; --env-c:#DFD2B4; --env-edge:#5D7478; --env-line:rgba(53,88,94,.45);
+    --env-band:transparent; --env-band-edge:transparent; --env-band-hi:transparent; --env-ink:#263B43; --env-ink2:#38545E; --env-ink3:#547078; --rust:#246167; }
+  & .cb-env-card[data-paper="postcard"] .cb-env-frame { inset:7px; }
+  & .cb-env-card[data-paper="postcard"] .cb-env-frame::before { content:""; position:absolute; inset:5px 57.5% 5px 5px;
+    background:url(../assets/mail/postcard-sky.webp) 48% center/cover no-repeat; box-shadow:inset 0 0 0 1px rgba(73,50,36,.45); filter:sepia(.12); }
+  & .cb-env-card[data-paper="postcard"] .cb-env-band { left:44.4%; width:1px; top:18px; bottom:18px; background:rgba(54,82,90,.42); border-inline:none; box-shadow:none; }
+  & .cb-env-card[data-paper="postcard"] .cb-env-band::before, & .cb-env-card[data-paper="postcard"] :is(.cb-env-band-no,.cb-env-band-foot) { display:none; }
+  & .cb-env-card[data-paper="postcard"] .cb-env-wax { left:-34px; top:82%; width:64px; }
+  & .cb-env-card[data-paper="postcard"] .cb-env-main { padding:4.5% 4% 4.5% 47.5%; }
+  & .cb-env-card[data-paper="postcard"] .cb-env-name { font-size:19px; }
+  /* 10 길드 긴급 연락 — 회청색 종이, 감청 띠지와 붉은 실 */
+  & .cb-env-card[data-paper="guild"] { --env-a:#E3E6E5; --env-b:#CCD4D7; --env-c:#AAB9C2; --env-edge:#44545F; --env-line:rgba(41,62,75,.38);
+    --env-band:#293748; --env-band-edge:#172431; --env-band-hi:#A8A391; --env-band-ink:#F6EACF; --env-cord:#9B4237; --env-cord-hi:#D87961;
+    --env-ink:#172733; --env-ink2:#293E4B; --env-ink3:#44545F; --rust:#873C32; }
+  & .cb-env-card[data-paper="guild"] .cb-env-frame { outline:1px solid rgba(41,62,75,.3); outline-offset:-5px; }
+  & .cb-env-card[data-paper="guild"] .cb-env-frame::before { content:""; position:absolute; inset:0; background:url(../assets/mail/guild-tracery.svg) 60% 54% / auto 64% no-repeat; opacity:.12; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="guild"] .cb-env-band { outline:1px solid rgba(168,163,145,.42); outline-offset:-10px; }
+  /* 11 축제 초청 — 절취선과 별밤 입장권 띠지 */
+  & .cb-env-card[data-paper="festival"] { --env-a:#F9EBD1; --env-b:#F0D8BB; --env-c:#E0BA98; --env-edge:#704A3C; --env-line:rgba(83,53,43,.38);
+    --env-band:#935443; --env-band-edge:#67372D; --env-band-hi:transparent; --env-band-ink:#FFEBC0;
+    --env-ink:#3B241F; --env-ink2:#53352B; --env-ink3:#704A3C; --rust:#8B4836;
+    -webkit-mask-image:radial-gradient(circle at 20.5% 0,transparent 7px,#000 8px), radial-gradient(circle at 20.5% 100%,transparent 7px,#000 8px);
+    -webkit-mask-composite:source-in; mask-image:radial-gradient(circle at 20.5% 0,transparent 7px,#000 8px), radial-gradient(circle at 20.5% 100%,transparent 7px,#000 8px); mask-composite:intersect; }
+  & .cb-env-card[data-paper="festival"] .cb-env-frame { border-color:rgba(151,99,51,.62); }
+  & .cb-env-card[data-paper="festival"] .cb-env-frame::before { content:""; position:absolute; inset:0; background:url(../assets/mail/festival-tracery.svg) 60% 54% / auto 64% no-repeat; opacity:.13; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="festival"] .cb-env-band { left:3.8%; width:14.8%; top:10px; bottom:10px; border-inline:none; box-shadow:none; padding:22px 0;
+    background:url(../assets/mail/festival-band.svg) center/100% 100% no-repeat, linear-gradient(165deg,#8C4B38,#A1533F 45%,#87402E); }
+  & .cb-env-card[data-paper="festival"] .cb-env-band::before { left:calc(100% + 9px); width:1px; background:none; border-left:1.5px dashed rgba(121,68,39,.64); box-shadow:none; }
+  & .cb-env-card[data-paper="festival"] :is(.cb-env-band-no,.cb-env-band-foot) { writing-mode:horizontal-tb; background:transparent; letter-spacing:.14em; font-size:10.5px; opacity:.96; }
+  /* 12 오래된 유실 우편 — 접힌 자국과 바랜 반송 도장 */
+  & .cb-env-card[data-paper="lost"] { --env-a:#E3D9BF; --env-b:#D1C2A2; --env-c:#BBA787; --env-edge:#5F513B; --env-line:rgba(79,66,47,.4);
+    --env-band:#686149; --env-band-edge:#483F31; --env-band-hi:#BCAB85; --env-band-ink:#FFF0D2; --env-cord:#805D44; --env-cord-hi:#DBC49B;
+    --env-ink:#322C22; --env-ink2:#4F422F; --env-ink3:#5F513B; --rust:#654533; }
+  & .cb-env-card[data-paper="lost"]::before { background:url(../assets/d3/crumple.webp) center/100% 100% no-repeat; transform:scaleX(-1); mix-blend-mode:overlay; filter:brightness(.58) contrast(3.8); opacity:.6; }
+  & .cb-env-card[data-paper="lost"] .cb-env-frame { border-color:rgba(105,68,33,.45); }
+  & .cb-env-card[data-paper="lost"] .cb-env-frame::before { content:""; position:absolute; inset:0;
+    background:url(../assets/mail/lost-return.svg) center/100% 100% no-repeat, url(../assets/mail/lost-tracery.svg) 60% 54% / auto 64% no-repeat; opacity:.82; mix-blend-mode:multiply; }
+  & .cb-env-card[data-paper="lost"] .cb-env-band { outline:1px solid rgba(188,171,133,.42); outline-offset:-10px; }
+  & .cb-env-card[data-paper="lost"] .cb-env-stamp-lift { filter:sepia(.38) saturate(.76) drop-shadow(0 2px 2px rgba(40,23,7,.36)); }
+  & .cb-env-wax[data-wax="traveler"] { background-image:url(../assets/mail/wax-traveler.webp); }
+  & .cb-env-wax[data-wax="neighbor"] { background-image:url(../assets/mail/wax-neighbor.webp); }
+  & .cb-env-wax[data-wax="promise"] { background-image:url(../assets/mail/wax-promise.webp); }
+  & .cb-env-wax[data-wax="luck"] { background-image:url(../assets/mail/wax-luck.webp); }
+  & .cb-env-wax[data-wax="secret"] { background-image:url(../assets/mail/wax-secret.webp); }
 
   /* 오른쪽 전언 칸: 괘선 주소란 · 발신지 우표 · 묘사 */
   & .cb-env-main { position:relative; z-index:3; flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:5.4% 5.2% 5.4% 23.3%; }

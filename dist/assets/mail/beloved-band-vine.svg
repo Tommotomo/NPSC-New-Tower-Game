@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 338" width="70" height="338" fill="none" stroke="#FFF6F4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Upper delicate stem (cleanly spaced below '우편 · 14' label and above wax top) -->
+  <g stroke-width="1.05" opacity="0.50">
+    <path d="M35 83 C32 95, 38 108, 35 122"/>
+    <path d="M34 96 C27 93, 24 88, 27 84 C31 86, 34 90, 34 96 Z"/>
+    <path d="M36 108 C43 105, 46 100, 43 96 C39 98, 36 102, 36 108 Z"/>
+  </g>
+  <!-- Lower delicate stem (between wax bottom y=214 and bottom '봉함' label y=300) -->
+  <g stroke-width="1.05" opacity="0.50">
+    <path d="M35 218 C38 236, 32 258, 35 280"/>
+    <path d="M36 234 C43 237, 46 243, 43 247 C39 245, 36 240, 36 234 Z"/>
+    <path d="M34 251 C27 254, 24 260, 27 264 C31 262, 34 257, 34 251 Z"/>
+    <path d="M35 268 C42 271, 45 276, 42 280 C38 278, 35 273, 35 268 Z"/>
+  </g>
+  <!-- Tiny 4-point silk stars with generous breathing room -->
+  <path transform="translate(35 75) scale(0.55)" fill="#FFF6F4" fill-opacity="0.65" stroke="none" d="M0-7C.6-1.6 1-1.6 5 0 1 1 .6 2 0 7-.6 2-1 1-5 0-1-1.6-.6-1.6 0-7Z"/>
+  <path transform="translate(35 290) scale(0.55)" fill="#FFF6F4" fill-opacity="0.65" stroke="none" d="M0-7C.6-1.6 1-1.6 5 0 1 1 .6 2 0 7-.6 2-1 1-5 0-1-1.6-.6-1.6 0-7Z"/>
+</svg>

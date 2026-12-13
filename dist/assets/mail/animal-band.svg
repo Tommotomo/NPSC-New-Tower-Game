@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 338" fill="none">
+  <g opacity=".48" fill="#6d421c">
+    <g transform="translate(24 302) rotate(21) scale(.85)"><path d="M-8 5C-3.5-.5-3-3 0-3S4 .4 8 5S10 14 4 12Q.2 10-4 12Q-14 15-8 5"/><ellipse rx="3.1" ry="4.6" cx="-4" cy="-9.5" transform="rotate(-8 -4 -9.5)"/><ellipse rx="3.1" ry="4.5" cx="4.2" cy="-9.1" transform="rotate(10 4 -9)"/><ellipse rx="2.8" ry="4.1" cx="11" cy="-3.2" transform="rotate(25 11 -3)"/><ellipse rx="2.8" ry="4.1" cx="-11" cy="-3.5" transform="rotate(-25 -11 -3.5)"/></g>
+    <g transform="translate(21 257) rotate(22) scale(.83)"><path d="M-8 5C-3.5-.5-3-3 0-3S4 .4 8 5S10 14 4 12Q.2 10-4 12Q-14 15-8 5"/><ellipse rx="3.1" ry="4.6" cx="-4" cy="-9.5" transform="rotate(-8 -4 -9.5)"/><ellipse rx="3.1" ry="4.5" cx="4.2" cy="-9.1" transform="rotate(10 4 -9)"/><ellipse rx="2.8" ry="4.1" cx="11" cy="-3.2" transform="rotate(25 11 -3)"/><ellipse rx="2.8" ry="4.1" cx="-11" cy="-3.5" transform="rotate(-25 -11 -3.5)"/></g>
+    <g transform="translate(73 231) rotate(36) scale(.77)"><path d="M-8 5C-3.5-.5-3-3 0-3S4 .4 8 5S10 14 4 12Q.2 10-4 12Q-14 15-8 5"/><ellipse rx="3.1" ry="4.6" cx="-4" cy="-9.5" transform="rotate(-8 -4 -9.5)"/><ellipse rx="3.1" ry="4.5" cx="4.2" cy="-9.1" transform="rotate(10 4 -9)"/><ellipse rx="2.8" ry="4.1" cx="11" cy="-3.2" transform="rotate(25 11 -3)"/><ellipse rx="2.8" ry="4.1" cx="-11" cy="-3.5" transform="rotate(-25 -11 -3.5)"/></g>
+  </g>
+  <g fill="none">
+    <path d="M31 -5Q41 100 46 171T73 344" stroke-width="4.2" stroke="#422b18" opacity=".24" transform="translate(1.5 1.1)"/>
+    <path d="M31 -5Q41 100 46 171T73 344" stroke-width="3.6" stroke="#7b4e28"/>
+    <path d="M31 -5Q41 100 46 171T73 344" stroke-width="2.5" stroke="#c48c53"/>
+    <path d="M31 -5Q41 100 46 171T73 344" stroke-width="2" stroke="#f5d6a2" stroke-dasharray="2 2.7"/>
+    <path d="M56 -3Q49 86 43 169T42 341" stroke-width="4.2" stroke="#422b18" opacity=".24" transform="translate(1.5 1.1)"/>
+    <path d="M56 -3Q49 86 43 169T42 341" stroke-width="3.6" stroke="#7b4e28"/>
+    <path d="M56 -3Q49 86 43 169T42 341" stroke-width="2.5" stroke="#c48c53"/>
+    <path d="M56 -3Q49 86 43 169T42 341" stroke-width="2" stroke="#f5d6a2" stroke-dasharray="2 2.7"/>
+  </g>
+</svg>

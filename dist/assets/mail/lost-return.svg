@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 338" fill="none">
+  <g transform="translate(454 184) rotate(9) scale(.92)" opacity=".26" stroke="#613921">
+    <circle r="38" stroke-width="2"/><circle r="34" stroke-dasharray="2 2"/><circle r="24" stroke-width="1.25"/>
+    <path d="M-20-9H20M-20 9H20"/>
+    <g fill="#613921" stroke="none" text-anchor="middle" font-family="serif" font-size="11">
+      <text y="4" font-weight="600">네갈래</text><text y="-26" font-size="7">우편 소인</text><text y="30" font-size="7">4월 21일</text>
+    </g>
+  </g>
+  <g transform="translate(414 180) rotate(-12)" stroke="#8b3524" opacity=".78">
+    <rect x="-4" y="-17" width="71" height="32" rx="2" stroke-width="1.6"/>
+    <rect x="-1" y="-14" width="65" height="26" stroke-width=".7"/>
+    <text fill="#873223" stroke="none" x="32" y="5" text-anchor="middle" font-family="serif" font-size="15" font-weight="700" letter-spacing="6">반송</text>
+  </g>
+</svg>

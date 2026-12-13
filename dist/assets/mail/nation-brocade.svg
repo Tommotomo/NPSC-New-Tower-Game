@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 22 22"><defs>
+<path id="s" d="M-11 0C-10 5-5 9 0 11C5 9 10 5 11 0M-7 0Q-6 4 0 7Q6 4 7 0" stroke="#ebc77d" stroke-width=".8" opacity=".69" fill="none"/>
+<path id="t" d="M0 1L1.6 3 0 5-1.6 3Z" fill="#f7d895" opacity=".65"/></defs>
+<use href="#s" x="11"/><use href="#s" y="11"/><use href="#s" x="22" y="11"/>
+<use href="#t" x="11"/><use href="#t" y="11"/><use href="#t" x="22" y="11"/></svg>
