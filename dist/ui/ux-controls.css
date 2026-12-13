@@ -586,6 +586,7 @@ html[data-skin="field"] .tower-app .top-actions .shortcut-help-toggle[aria-expan
   background: var(--console-selected, var(--field-faint));
 }
 .party-quick-portrait {
+  position: relative;
   flex: none;
   width: 30px;
   height: 30px;
@@ -639,6 +640,7 @@ html[data-skin="field"] .tower-app .top-actions .shortcut-help-toggle[aria-expan
   gap: 10px;
 }
 .party-preview-portrait {
+  position: relative;
   flex: none;
   width: 48px;
   height: 48px;

@@ -273,6 +273,17 @@ test('UX #4: legacy stance formatting, free text composer, header shortcuts, and
 });
 
 // --- UX #5: Onboarding presets, companion cards/preview, AI banner, and no live QA links ---
+test('첫 만남 인물의 절대 배치 초상화는 카드와 선택 미리보기 안에 머문다', () => {
+  const css = readFileSync(new URL('../dist/ui/ux-controls.css', import.meta.url), 'utf8');
+  const html = startPartyControls({name:'단비',firstMeeting:'사현서'});
+  for (const frame of ['party-quick-portrait','party-preview-portrait']) {
+    assert.ok(html.includes('class="'+frame+'"'));
+    const rule = css.split('.'+frame+' {')[1]?.split('}')[0];
+    assert.match(rule, /position:\s*relative/);
+    assert.match(rule, /overflow:\s*hidden/);
+  }
+});
+
 test('UX #5: creation presets, starter companion cards/preview, AI notice banner, and QA link cleanup', () => {
   assert.equal(CREATION_PRESETS.length, 4);
   const formHtml = playerEditor({player: {name: ''}, mode: 'create'});
