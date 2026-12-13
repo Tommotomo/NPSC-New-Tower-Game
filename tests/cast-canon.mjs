@@ -40,8 +40,9 @@ test('named NPCs keep their civilian roles and link only to eligible expedition 
   assert.deepEqual(new Set(castCanon.filter(person=>person.gender==='여성').map(person=>person.name)),new Set(women));
   const levels = castCanon.map(person => person.progression.level);
   assert.equal(Math.min(...levels),10);
-  assert.equal(Math.max(...levels),50);
-  assert.equal(levels.reduce((sum, level) => sum + level, 0),40 * castCanon.length);
+  assert.equal(Math.max(...levels),55);
+  assert.equal(levels.reduce((sum, level) => sum + level, 0),1153);
+  for (const name of ['모세','미리암','카인']) assert.ok(castPerson(name).progression.level >= 50, name);
   for (const source of castCanon) {
     const {level,jobId,branchId,note} = source.progression;
     const job = JOB_CATALOG.find(record => record.id === jobId);

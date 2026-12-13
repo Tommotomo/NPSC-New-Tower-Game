@@ -87,7 +87,7 @@ export const outerPoints = Object.freeze({
   glowmarsh: [380, 700],
   windmane: [620, 385],
   feverbloom: [450, 830],
-  promisehold: [560, 780],
+  promisehold: [505, 292],
   ...overseasPoints,
 });
 

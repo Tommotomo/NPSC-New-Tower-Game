@@ -54,7 +54,7 @@ export function readHomeCity(value, {affiliation = null, enforceCreationRule = f
   if (!id) return null;
   if (!HOME_CITY_SET.has(id)) throw Error('주거 도시를 다시 골라 줘.');
   if (enforceCreationRule && HOME_CITIES[id].requiresCanaan && affiliation?.group !== 'canaan') {
-    throw Error('약속굴은 가나안 간부로 시작하거나 플레이 중 발견한 뒤에 주거 도시로 정할 수 있어.');
+    throw Error('약속의 땅은 가나안 간부로 시작하거나 플레이 중 발견한 뒤에 주거 도시로 정할 수 있어.');
   }
   return id;
 }

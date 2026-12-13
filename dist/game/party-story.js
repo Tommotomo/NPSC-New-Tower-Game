@@ -1,4 +1,5 @@
 import {placeById} from './data.js';
+import {visibleExits} from './place-access.js';
 import {speechRegister} from './cast-library.js';
 import {listPartyNames,localShopkeepers,partyRoster,scenePerson,speakerAliases} from './party.js';
 
@@ -229,12 +230,12 @@ const streets = {
     choices:['말 시장 울타리에 기대 말을 고르는 노인을 지켜본다.', '경주로 쪽에서 나는 아이들 고함을 따라가 본다.'],
   },
   promisehold: {
-    sound:'성당 종소리가 갱도 천장을 타고 희미하게 내려오고, 그 사이로 아이들 웃음과 광차 바퀴 소리가 섞인다.',
-    light:'갱도 천장 얼음창으로 푸른 빛이 내려오고, 버팀목마다 걸린 등잔이 노랗게 흔들린다.',
-    scent:'국 솥 냄새와 마른 독초 냄새, 오래된 은광의 쇠 냄새가 섞여 있다.',
-    touch:'갱도 벽은 차갑지만 공동 부엌 쪽으로 갈수록 바람이 미지근해진다.',
-    observe:'은을 캐던 넓은 굴에 이삿짐 상자와 짚 요, 공동 부엌과 온실 이랑이 차례로 들어앉았다. 갱도 문 곁에 문 크기만 한 나무자가 걸려 있다.',
-    choices:['갱도 문 곁 나무자의 눈금을 살핀다.', '공동 부엌 국 솥 곁에서 언 손을 녹인다.'],
+    sound:'지상 종루의 종소리가 무너진 예배당 천장 틈으로 아득히 스며들고, 그 아래로 성소 배식소 화로 소리와 낮은 대화 소리가 흐른다.',
+    light:'깨진 색유리 채광창으로 잿빛과 푸른빛이 내려오고, 부서진 제단과 기둥마다 켜 둔 촛불이 잔잔히 흔들린다.',
+    scent:'배식소 국 솥 냄새와 독초원의 알싸한 약초 향, 오래된 예배당 석재와 촛농 냄새가 섞여 있다.',
+    touch:'예배당 지하 돌벽은 서늘하지만 배식소와 제단 촛불 가까이로 갈수록 공기가 훈훈해진다.',
+    observe:'허물다 만 예배당 지하 회랑에 부서진 제단 강단과 짚 요 침소, 배식소와 색유리 독초원이 들어앉았다. 제단 발치에는 종루가 폐기한 구역 문패들이 놓여 있다.',
+    choices:['부서진 제단 발치에 놓인 문패와 출정표를 살핀다.', '성소 배식소 화로 곁에서 손을 녹인다.'],
   },
 };
 
@@ -295,9 +296,9 @@ const introductions = new Map(Object.entries({
   남궁헌:'남궁헌입니다. 층 사이에 분쟁이 나면 지난 일을 들여다보고 중재합니다.',
   강서하:'강서하다. 하층 예인조를 이끌고 있지.',
   윤가람:'윤가람이야. 차무연 선장님 배 망루를 맡고 있어. 위에서 사람 수도 세고, 활도 쏴.',
-  모세:'모세라고 합니다. 층을 옮기는 분들과 길을 다닙니다. 성함을 여쭤도 될까요?',
-  미리암:'미리암이에요. 독초 정원의 온실을 돌봐요.',
-  카인:'카인이다. 남들이 못 지나가는 옛 갱도에 길을 내는 게 내 일이야.',
+  모세:'모세라고 합니다. 세상이 버린 이들과 함께 약속의 땅으로 갈 길을 닦고 있습니다. 성함을 여쭤도 될까요?',
+  미리암:'미리암이에요. 성소 독초원에서 약과 독이 될 잎들을 돌봐요.',
+  카인:'카인이다. 종루가 막아 놓은 벽과 옛 갱도를 터서 길을 내는 게 내 일이야.',
 }));
 
 export function addressedPartyName(state,words,{vocativeOnly=false}={}) {
@@ -407,7 +408,7 @@ export function socialReply(state,person,words,mode,affinity) {
     return gm('party.greeting',namedLine(person.name,'이','가')+' 당신 쪽으로 몸을 돌려 인사를 받는다. '+location.name+'의 소음 사이로 두 사람의 목소리가 가까워진다.');
   }
   if (/어느\s*길|어디로|어디부터|어느\s*쪽/u.test(words)) {
-    const paths = location.exits.map(id=>placeById[id].name).join(' · ');
+    const paths = visibleExits(state,location.id).map(id=>placeById[id].name).join(' · ');
     return gm('party.route',namedLine(person.name,'이','가')+' 길이 갈라지는 곳을 가리킨다. '+location.name+'에서 이어지는 길을 지도 위에 짚어 본다. '+paths+'.');
   }
   if (/약속(?:할|하자|해|한다)|해\s*줄게|잊지\s*않을게/u.test(words)) {

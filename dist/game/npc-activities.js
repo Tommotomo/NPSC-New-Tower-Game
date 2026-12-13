@@ -120,7 +120,7 @@ function makeGoal(state,name,{mode='personal',disclosed=false}={}) {
   const id=goalId(name,rank,mode);
   if ([...ledger(state).scheduled,...ledger(state).completed].some(goal=>goal.id===id)) return null;
   const place=lastPlace(state,name);
-  const goal=mode==='antagonist' ? '모세가 강압적인 정신 전달을 준비하는 연락망을 구축한다.' :
+  const goal=mode==='antagonist' ? '모세가 폐구역 너머에 강압적인 정신 감응 설교망을 구축한다.' :
     (mode==='rival' ? '이전 경쟁에서 드러난 약점을 검증한다. ' : '')+profile.activities[(rank-1)%profile.activities.length];
   const roster=partyRoster(state),names=[name];
   const namedPartners=profile.partners.filter(partner=>goal.includes(partner));

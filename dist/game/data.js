@@ -84,12 +84,12 @@ export const PLACES = [
     suggestion: '문지방을 살펴본다.',
   },
   {
-    id:'bellgate', name:'종문성', region:'탑 바깥 · 맷돌골', exits:['redforge','hall','tower0','orchardfold'],
+    id:'bellgate', name:'종문성', region:'탑 바깥 · 맷돌골', exits:['redforge','hall','tower0','orchardfold','promisehold'],
     label:'BELLGATE', art:'./assets/bellgate.webp',
     description:'종문성은 탑 바깥의 도시다. 황동장 아치를 등지면 맷돌골이다. 화덕 돌턱에는 빵을 덮는 천이 놓여 있고, 국병을 오래 내려놓은 자리만 돌빛이 옅다.',
   },
   {
-    id:'redforge', name:'노을쇠', region:'하층 · 대장간 골목', exits:['bellgate','sailport'],
+    id:'redforge', name:'노을쇠', region:'하층 · 대장간 골목', exits:['bellgate','sailport','promisehold'],
     label:'REDFORGE', art:'./assets/redforge.webp',
     description:'광차를 알리는 철종 소리가 골목을 따라 번진다. 열린 공방 문으로 쇠 냄새가 새고, 낮은 선반에는 수리를 기다리는 손잡이와 경첩이 놓였다.',
   },
@@ -147,7 +147,7 @@ export const PLACES = [
     description:'모래 언덕 위로 계단 진 돌산이 앉아 있다. 그 그림자가 닿는 곳에만 천막이 줄지어 섰고, 해가 기울자 천막들이 한 칸씩 그림자를 따라 자리를 옮긴다.',
   },
   {
-    id:'charwood', name:'숯메', region:'산군숲 · 숯가마 마을', exits:['fourways','scalemere','snowcrest','promisehold'],
+    id:'charwood', name:'숯메', region:'산군숲 · 숯가마 마을', exits:['fourways','scalemere','snowcrest'],
     label:'CHARWOOD',
     art:'./assets/charwood.webp',
     description:'숲 가장자리 비탈에 흙가마 여럿이 엎드려 연기를 뿜는다. 마을 뒤 나무마다 색 끈이 매여 있고, 그 너머 깊은 숲에서는 바람이 없는데도 잎이 한 방향으로 눕는다.',
@@ -177,7 +177,7 @@ export const PLACES = [
     description:'모래 비탈 아래로 집 열한 채가 흩어져 있다. 선착장은 하나뿐이고 간판 단 집은 없다. 물결마다 볕이 잘게 부서져 눈이 부시다.',
   },
   {
-    id:'snowcrest', name:'눈마루', region:'흰등성이 설산 · 대성당 고을', exits:['charwood','feverbloom','promisehold'],
+    id:'snowcrest', name:'눈마루', region:'흰등성이 설산 · 대성당 고을', exits:['charwood','feverbloom'],
     label:'SNOWCREST',
     art:'./assets/snowcrest.webp',
     description:'눈 덮인 산마루에 흰 대성당과 종탑이 선다. 푸른 그림자 속 계단마다 새벽에 치운 눈이 양쪽으로 쌓였고, 어디선가 삽 소리만 들린다.',
@@ -195,10 +195,11 @@ export const PLACES = [
     description:'붉은 꽃덩굴이 높은 성벽을 뒤덮었다. 굳게 닫힌 성문 앞에 수도회의 흰 천막과 소독 연기가 오르고, 성 안쪽에서는 아무 소리도 나지 않는다.',
   },
   {
-    id:'promisehold', name:'약속굴', region:'흰등성이 설산 · 납골당 뒤 옛 은광', exits:['snowcrest','charwood'],
-    label:'PROMISEHOLD',
+    id:'promisehold', name:'약속의 땅', aliases:['가나안','약속굴','예배당 성소'],
+    region:'기단 재개발 폐구역 · 예배당 지하 성소', exits:['bellgate','redforge'],
+    label:'PROMISED SANCTUARY',
     art:'./assets/promisehold.webp',
-    description:'얼음 납골당 뒤 나무문을 지나면 옛 은광이 넓게 열린다. 접지 않은 이삿짐 상자가 벽을 따라 쌓였고, 갱도 천장 얼음창으로 푸른 빛이 내려온다.',
+    description:'재개발로 버려진 구역 한복판, 허물다 만 예배당 지하로 내려가면 넓은 성소가 열린다. 깨진 색유리 채광창으로 잿빛 빛줄기가 부서진 제단을 비추고, 모세의 설교 아래 밀려난 이들이 모여 있다.',
   },
   {
     // 열흘마다 봄 목초지(사과울 곁)와 가을 목초지(해가림 곁)를 오간다. 지금 이어진 길은 windmane.js가 날짜로 고른다.

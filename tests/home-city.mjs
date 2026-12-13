@@ -81,7 +81,7 @@ test('creation rules, Canaan promisehold gate, legacy migration and standing bon
   assert.equal(homeCityId(nomad), null);
   assert.equal(townStanding(nomad, 'bellgate').level, 0);
 
-  // 약속굴은 시작 소속이 가나안일 때만 캐릭터 생성에서 선택 가능하다.
+  // 약속의 땅은 시작 소속이 가나안일 때만 캐릭터 생성에서 선택 가능하다.
   assert.throws(() => createGame({name: '일반', homeCity: 'promisehold'}), /가나안/u);
   const canaan = createGame({name: '모세부관', affiliation: 'canaan:procession', homeCity: 'promisehold'});
   assert.equal(homeCityId(canaan), 'promisehold');

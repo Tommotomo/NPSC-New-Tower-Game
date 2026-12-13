@@ -515,8 +515,8 @@ export function postalContext(state) {
   if (place === 'promisehold') {
     return {
       canWrite: true, canSend: false, canReceive: false, inTower: false, surcharge: 0,
-      placeLabel: '약속굴', outpostName: '우편 불가',
-      ruleText: '약속굴에는 우편이 닿지 않는다. 가나안 간부 편지는 바깥의 가나안 게시판을 거친다.',
+      placeLabel: '약속의 땅', outpostName: '우편 불가',
+      ruleText: '예배당 지하 성소에는 공식 우편이 닿지 않는다. 가나안 간부 편지는 바깥 폐구역의 가나안 비밀 연락함을 거친다.',
     };
   }
   const floor = currentTowerFloor(state);
@@ -651,7 +651,7 @@ export function computeDelivery(state, {to, toKind, express = false}) {
       minutes = MAIL_LIMITS.upperFloorMinutes;
       baseFee = 3;
     } else {
-      const targetPlaceId = destPlace === 'canaan_board' ? 'snowcrest' : destPlace;
+      const targetPlaceId = destPlace === 'canaan_board' ? 'bellgate' : destPlace;
       const walk = shortestWalkMinutes(fromPlace, targetPlaceId);
       minutes = Math.max(MAIL_LIMITS.minDeliveryMinutes, walk * 3);
       // 거점 규칙 대기 가산: 네갈래 동쪽 고갯길(+24h unless sea-merchant 완료), 윤슬개(이틀 간격 배 대기)
@@ -767,7 +767,7 @@ export function eligibleMailRecipients(state) {
     // every greeting estimate made opening the composer stall on long saves.
     const rem = greetingDaysRemaining(state, name, aff);
     const placeLabel = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
-      : prof.receivePlace === 'canaan_board' ? '가나안 게시판'
+      : prof.receivePlace === 'canaan_board' ? '가나안 비밀 연락함'
       : (placeById[prof.receivePlace]?.name || prof.receivePlace);
     list.push({
       id: name,
@@ -947,7 +947,7 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
   const deliv = computeDelivery(state, {to, toKind, express: useExpress});
 
   if (!ctx.canSend) {
-    // 탑 안(예외 거점 외) 또는 약속굴: 부칠 편지로 보관
+    // 탑 안(예외 거점 외) 또는 약속의 땅: 부칠 편지로 보관
     const draft = {
       id, to, toKind, text: body, extras: cleanExtras,
       sentAt: null, arriveAt: null, express: useExpress,
@@ -1192,7 +1192,7 @@ function processOutboxDeliveries(state, now, itemResolver) {
 
     const fromPlaceId = isFixed ? prof.receivePlace : (TOWER_NPC_BY_NAME.get(out.to)?.floors || '탑 안');
     const fromPlaceLabel = fromPlaceId === 'tower38' ? '38층 붉은 갓 장터'
-      : fromPlaceId === 'canaan_board' ? '가나안 게시판'
+      : fromPlaceId === 'canaan_board' ? '가나안 비밀 연락함'
       : (placeById[fromPlaceId]?.name ? `${placeById[fromPlaceId].name} · ${outpostForPlace(fromPlaceId).name}` : fromPlaceId);
 
     const replyId = deterministicMailId(state.id, out.to, `reply:${out.id}`, 0);
@@ -1251,7 +1251,7 @@ function processTriggerLetters(state, now, today) {
     if (!markTrigger(mail, key)) return false;
     const prof = fixedMailProfile(sender);
     const placeName = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
-      : prof.receivePlace === 'canaan_board' ? '가나안 게시판'
+      : prof.receivePlace === 'canaan_board' ? '가나안 비밀 연락함'
       : `${placeById[prof.receivePlace]?.name || prof.receivePlace} · ${outpostForPlace(prof.receivePlace).name}`;
     const id = deterministicMailId(state.id, sender, cause, 0);
     return pushInboxOnce(state, {
@@ -1384,7 +1384,7 @@ function processPetAdoptionLetters(state, now, today) {
       if (isFixed) {
         const prof = fixedMailProfile(owner);
         const placeName = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
-          : prof.receivePlace === 'canaan_board' ? '가나안 게시판'
+          : prof.receivePlace === 'canaan_board' ? '가나안 비밀 연락함'
           : `${placeById[prof.receivePlace]?.name || prof.receivePlace} · ${outpostForPlace(prof.receivePlace).name}`;
         return pushInboxOnce(state, {
           id,
@@ -1685,14 +1685,14 @@ function processInstitutionMail(state, now) {
     );
   }
 
-  // 6) 가나안 회람 — 약속굴을 연 등반자만 (비밀 단계 준수)
+  // 6) 가나안 회람 — 약속의 땅 성소를 연 등반자만 (비밀 단계 준수)
   if (canaanUnlocked(state)) {
     const stage = canaanSecretStage(state);
     pushInst(
       'canaan',
       `inst:canaan:${stage}`,
-      `가나안 겨울 회람 (${stage}단계)`,
-      [`가나안의 열린 단계(${stage}/5) 범위 안에서 겨울 쉼터의 근황을 전한다`]
+      `가나안 성소 밀서 (${stage}단계)`,
+      [`가나안의 열린 단계(${stage}/5) 범위 안에서 예배당 지하 성소 「약속의 땅」의 동향을 전한다`]
     );
   }
 
@@ -1762,7 +1762,7 @@ function processGreetingLetters(state, now, today) {
     const tier = mailTierRules(aff);
     const placeId = prof.receivePlace;
     const placeName = placeId === 'tower38' ? '38층 붉은 갓 장터'
-      : placeId === 'canaan_board' ? '가나안 게시판'
+      : placeId === 'canaan_board' ? '가나안 비밀 연락함'
       : `${placeById[placeId]?.name || placeId} · ${outpostForPlace(placeId).name}`;
 
     // 호감 60 이상 첫 안부에 지역 특산품 1회 동봉
@@ -1778,7 +1778,7 @@ function processGreetingLetters(state, now, today) {
     const hasAppt = mail.appointments.some(a => a.with === chosen.name && (a.status === 'proposed' || a.status === 'confirmed'));
     if (chosen.score >= 60 && !hasAppt && (chosen.tie % 2 === 0)) {
       const apptPlace = FLOOR38_CAST.includes(chosen.name) ? 'tower38'
-        : (placeId === 'canaan_board' ? 'snowcrest' : placeId);
+        : (placeId === 'canaan_board' ? 'bellgate' : placeId);
       if (Object.hasOwn(placeById, apptPlace)) {
         const slot = MAIL_SLOTS[chosen.tie % MAIL_SLOTS.length].id;
         const offset = 3 + (chosen.tie % 4);

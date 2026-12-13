@@ -2,9 +2,9 @@ import {characterAffinities} from './affinity.js';
 import {placeById} from './data.js';
 import {CANAAN_POSTS} from './player-profile.js';
 
-// 가나안의 아지트 약속굴. 눈마루 납골당 뒤 옛 은광에 숨어 있어, 열리기 전에는 지도와 길 목록에 나타나지 않는다.
-// 열리는 길은 둘이다. 등반자 만들기에서 가나안 간부로 시작하거나, 세 간부의 호감이 모두 60을 넘긴 뒤 초대를 받는다.
-// 한 번 열리면 계속 열려 있지만, 세 간부 가운데 누군가와 적대(-60 이하)가 되면 갱도 문지기가 들이지 않는다.
+// 가나안의 성소 「약속의 땅」. 종문성과 노을쇠 경계의 재개발 폐구역, 허물다 만 예배당 지하에 숨어 있어 열리기 전에는 지도와 길 목록에 나타나지 않는다.
+// 열리는 길은 둘이다. 등반자 만들기에서 가나안 간부로 시작하거나, 세 간부(모세·미리암·카인)의 호감이 모두 60을 넘긴 뒤 초대를 받는다.
+// 한 번 열리면 계속 열려 있지만, 세 간부 가운데 누군가와 적대(-60 이하)가 되면 성소 문지기가 들이지 않는다.
 export const CANAAN_PLACE = 'promisehold';
 export const CANAAN_EXECUTIVES = Object.freeze(['모세','미리암','카인']);
 export const CANAAN_TOKEN = 'item.town.canaan-waymark';
@@ -45,7 +45,7 @@ export function canaanInvitationReady(state) {
 }
 
 export function canaanBarredMessage() {
-  return '약속굴 갱도 문지기가 나무자를 내리고 고개를 젓는다. 모세·미리암·카인 가운데 누군가와 틀어진 사이로는 들어갈 수 없어.';
+  return '성소 어귀의 문지기가 철창 너머에서 성소 신표를 가리고 고개를 젓는다. 모세·미리암·카인 가운데 누군가와 틀어진 사이로는 약속의 땅에 들일 수 없어.';
 }
 
 // 숨은 장소를 뺀 출구. 지도·발견·이동 목록이 모두 이것을 쓴다.
@@ -71,11 +71,11 @@ export function canaanSecretStage(state) {
 }
 
 const STAGE_FACTS = Object.freeze([
-  '약속굴은 눈마루 얼음 납골당 뒤, 수도회가 백 년 전에 버린 옛 은광에 숨은 가나안의 겨울 쉼터다. 이삿짐 상자와 아이들, 공동 부엌, 갱도 얼음창 아래 독초 온실이 있다. 이삿짐마다 문 크기만 한 나무자를 대 보고, 새 집에 닿아도 빈 상자를 접지 않는 가족이 있다. 성당 종이 울리면 갱도에서는 쉰다.',
-  '이주 가족 명부에는 가족이 제 손으로 쓴 이름과 모세가 대신 적은 이름이 섞여 있다. 가나안 사람들은 그 차이를 입에 올리지 않는다.',
-  '눈마루 원장 수녀는 가나안을 알고 눈감아 준다. 수도회가 품지 못하는 이주 가족을 가나안이 옮겨 주기 때문이다. 납골당지기는 갱도 소리를 모른 척한다.',
-  '모세는 「남긴 말 장부」에 누구의 마음에 어떤 말을 남겼는지 적어 둔다. 미리암의 기억을 덮어 자신을 오빠라 부르게 했고, 갱도 소리를 처음 알아챈 수도회 기사를 사공묵이 제 손으로 죽이게 했다. 장부에 등반자의 이름은 없다. 모세는 등반자가 장부를 읽은 것을 알고, 다음에 만나면 먼저 그 이야기를 꺼낸다. 미리암은 자기 기억이 덮인 것을 모른다.',
-  '모세는 십여 년 전 이능으로 얼음 납골당 가장 깊은 곳에 잠든 첫눈 성녀의 머릿속을 읽고 세계의 끝 몇 장면을 보았다. 끝은 아래에서부터 온다고 믿지만 언제 오는지는 모른다. 그래서 서두르고, 서두르기 때문에 목소리를 오래 쓴다. 카인은 "끝이 온다"는 말만 들었다. 세계의 끝이 정말 오는지는 정하지 않는다.',
+  '약속의 땅은 종문성과 노을쇠 경계, 재개발로 버려진 폐구역의 허물다 만 예배당 지하 성소다. 부서진 석조 제단 발치에는 종루가 폐기한 구역 문패와 끊어진 출정 인식표들이 촛농에 잠겨 있고, 색유리 채광창 아래 독초원과 노을쇠로 뚫은 봉쇄 파쇄갱이 있다. 지상 종루의 종이 울려도 성소 사람들은 위를 올려다보지 않고 모세의 설교 아래 모인다. 바깥에서는 가나안을 사람을 홀리고 봉쇄벽을 부수는 위험한 사이비 교단이자 반체제 범죄 조직으로 수배한다.',
+  '제단 뒤 성구실의 서약 명부에는 성소로 내려온 이들이 제 손으로 쓴 떨리는 이름과 모세가 고른 글씨로 대신 적은 이름이 섞여 있다. 폐구역에서 망설이던 이들의 이름이다. 가나안 사람들은 그 차이를 입에 올리지 않는다.',
+  '종루와 상층 체제는 층 붕괴와 침식 사상자를 관리 범위 내 손실로 고쳐 적고 폐구역에 방치했다. 옛 예배당을 지키던 구호원이 밤마다 성소 봉쇄문 앞에 약재와 국 솥, 삭제된 사상자 명부 사본을 몰래 두고 간다. 종루도 폐구역 밑에 가나안이 숨어든 기척을 어렴풋이 알지만, 은폐한 폐구역 기록이 들춰질까 봐 섣불리 들추지 못한 채 테러·이단 수배령만 내걸고 있다.',
+  '모세는 「남긴 말 장부」에 누구의 마음에 어떤 말을 심어 기억과 소원을 덮었는지 적어 둔다. 기억을 잃은 미리암의 마음을 덮어 자신을 친오빠라 부르며 독초원을 맡게 했고, 성소의 지하 맥을 처음 눈치챈 기사를 사공묵이 제 손으로 죽이게 했다. 장부에 등반자의 이름은 없다. 모세는 등반자가 장부를 읽은 것을 알고, 다음에 만나면 먼저 그 이야기를 꺼낸다. 미리암은 자기 기억이 덮인 것을 모른다.',
+  '모세는 십여 년 전 기단 심층 봉인실에서 탑의 검은 기단 원석에 새겨진 옛 원정대의 잔류 사념과 봉인 기록을 끝까지 읽고, "50층마다 탑이 소원을 들어준다"는 소문과 등반 체제 자체가 등반자들의 목숨과 마력을 탑의 연료로 태워 상층만 지탱하는 거대한 기만임을 알았다. 연료가 타오른 대가인 침식과 마물, 붕괴는 언제나 하층과 버려진 구역으로 쏟아진다. 말로 밝혀 봐야 체제가 지우거나 사람들이 절망해 무너질 뿐이라 여긴 모세는 스스로 이단 교주가 되어 체제와 탑의 착취 법칙을 뿌리째 전복하려 한다. 서두르느라 정신 감응 목소리를 무리하게 써 사흘씩 말을 잃기도 한다. 카인은 "위에서부터 썩은 탑의 사슬을 끊어야 한다"는 말만 듣고 벽을 뚫어 왔다.',
 ]);
 
 export function canaanSceneRule(state) {
@@ -90,7 +90,7 @@ export function canaanSceneRule(state) {
   }
   const stage = canaanSecretStage(state);
   if (!stage) {
-    if (involved) rules.push('가나안의 아지트와 그 내막은 아직 등반자에게 드러나지 않았다. 아지트의 위치나 모세의 숨은 사정을 쓰거나 암시하지 않는다.');
+    if (involved) rules.push('가나안의 예배당 지하 성소 「약속의 땅」과 내부 진실은 아직 등반자에게 드러나지 않았다. 바깥세상에 알려진 반체제 교단·수배 집단으로서의 풍문 너머로 성소의 위치나 모세의 숨은 내막을 쓰거나 암시하지 않는다.');
   } else if (involved) {
     rules.push(`가나안의 숨은 설정은 ${stage}/5단계까지 열렸다. 다음 사실까지만 쓴다: `+STAGE_FACTS.slice(0,stage).join(' ')
       +(stage < 5 ? ' 여기 적히지 않은 가나안과 모세의 내막은 만들어 내거나 암시하지 않는다.' : ''));
@@ -98,22 +98,22 @@ export function canaanSceneRule(state) {
   return rules.join(' ');
 }
 
-// 간부 시작: 세 간부와 동료(30), 직속 윗사람과 40. 가나안 길표와 직책 물품을 지니고, 약속굴과 두 갈래 길을 안다.
+// 간부 시작: 세 간부와 동료(30), 직속 윗사람과 40. 가나안 성소 신표와 직책 물품을 지니고, 약속의 땅과 양쪽 연결 거점을 안다.
 export function startCanaanExecutive(state,addLine) {
   const post = canaanPost(state);
   if (!post) return;
   const {name,superior} = CANAAN_POSTS[post];
   state.items[CANAAN_TOKEN] = (state.items[CANAAN_TOKEN] || 0) + 1;
   if (POST_ITEMS[post]) state.items[POST_ITEMS[post]] = (state.items[POST_ITEMS[post]] || 0) + 1;
-  for (const id of [CANAAN_PLACE,'snowcrest','charwood']) if (!state.discovered.includes(id)) state.discovered.push(id);
-  addLine(state,'system',`가나안 간부 · ${name} · 윗사람 ${superior} · 가나안 길표를 지니고 약속굴로 가는 길을 안다`,{
+  for (const id of [CANAAN_PLACE,'bellgate','redforge']) if (!state.discovered.includes(id)) state.discovered.push(id);
+  addLine(state,'system',`가나안 간부 · ${name} · 윗사람 ${superior} · 가나안 성소 신표를 지니고 약속의 땅으로 가는 길을 안다`,{
     openingChoice:true,
     canaanStart:post,
     affinityShift:CANAAN_EXECUTIVES.map(person => ({person,points:person === superior ? 40 : 30})),
   });
 }
 
-// 초대 사건: 가나안 길표를 건네받고 약속굴이 지도에 나타난다.
+// 초대 사건: 가나안 성소 신표를 건네받고 약속의 땅이 지도에 나타난다.
 export function openCanaanWay(state) {
   state.items[CANAAN_TOKEN] = Math.max(1,state.items[CANAAN_TOKEN] || 0);
   if (!state.discovered.includes(CANAAN_PLACE)) state.discovered.push(CANAAN_PLACE);

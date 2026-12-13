@@ -181,16 +181,16 @@ test('typing a walk to a named district moves there; questions and other towns d
   assert.equal(inDistrict(s).name,'돌톱니 유적');
 });
 
-test('약속굴 keeps its five inner rooms in the game only; the gate events stay at the mine door and the ice room waits for the ledger chest', () => {
+test('약속의 땅 keeps its five inner rooms in the game only; the gate events stay at the sanctuary entrance and the foundation vault waits for the ledger chest', () => {
   const s=createGame({name:'간부손',affiliation:'canaan:greenhouse'});
   const road=[];
-  // 간부는 처음부터 약속굴로 가는 길을 안다. 숯메 새길로 들어간다.
-  for (const place of ['orchardfold','fourways','charwood','promisehold']) { step(s,{kind:'move',place}); road.push(place); }
+  // 간부는 처음부터 약속의 땅으로 가는 길을 안다. 노을쇠 파쇄갱으로 들어간다.
+  for (const place of ['redforge','promisehold']) { step(s,{kind:'move',place}); road.push(place); }
   assert.equal(s.place,'promisehold');
-  assert.deepEqual(districtsOf('promisehold').map(d=>d.name),['집회 동굴','눈 아래 온실','새길 작업장','이삿짐 창고와 명부실','얼음 끝방']);
+  assert.deepEqual(districtsOf('promisehold').map(d=>d.name),['지하 예배당 성전','색유리 독초원','봉쇄 파쇄갱','제단 뒤 성구실과 명부방','기단 심층 봉인실']);
   const actions=cityActions(s);
-  assert.equal(actions.find(a=>a.id==='measure-door').blocked,undefined,'measuring happens at the mine door');
-  assert.match(actions.find(a=>a.id==='executive-council').blocked,/집회 동굴/);
+  assert.equal(actions.find(a=>a.id==='measure-door').blocked,undefined,'gate ritual happens at the sanctuary entrance');
+  assert.match(actions.find(a=>a.id==='executive-council').blocked,/지하 예배당 성전/);
   assert.match(actions.find(a=>a.id===districtGoId('promisehold.iceroom')).blocked,/잠겨/);
   go(s,'promisehold.assembly');
   assert.equal(cityActions(s).find(a=>a.id==='executive-council').blocked,undefined);

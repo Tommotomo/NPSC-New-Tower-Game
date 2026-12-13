@@ -33,18 +33,15 @@ export const EVENT_DISTRICTS = Object.freeze({
   'elm-branch':'fourways.elm', 'sea-merchant':'fourways.caravanserai', 'wheel-song':'fourways.stables',
   'shade-ledger':'sunveil.shademarket', 'qanat-listen':'sunveil.qanat', 'seated-tower':'sunveil.steps',
   'ribbon-tree':'charwood.ribbonwood', 'kiln-smoke':'charwood.kilns', 'footprint-rope':'charwood.shrine',
-  'canaan-invitation-road':'charwood.kilns', 'kain-kitchen':'charwood.kilns',
-  'stay-house-pen':'charwood.shrine', 'stay-house-voice':'charwood.shrine',
   'breath-whistle':'sumbi.stilts', 'empty-bags':'sumbi.airhalls', 'finger-script':'sumbi.bulteok',
   'waist-knot':'cloudanchor.village', 'dry-nets':'cloudanchor.nets', 'gear-beat':'cloudanchor.gears',
   'guest-ledger':'scalemere.guesthall', 'silent-scale':'scalemere.scalelane', 'petition-brush':'scalemere.raintemple',
   'window-lamp':'glimmercove.cape', 'boat-launch':'glimmercove.jetty', 'glimmer-watch':'glimmercove.shellbeach',
   'snow-name':'snowcrest.cloister', 'frozen-rope':'snowcrest.bellhouse', 'saint-record':'snowcrest.ossuary',
-  'cold-draft-wall':'snowcrest.ossuary', 'canaan-invitation':'snowcrest.tents',
   'firefly-walk':'glowmarsh.fireflypath', 'drifted-keepsake':'glowmarsh.stiltmarket', 'fever-trial':'glowmarsh.antidote',
   'list-owner':'feverbloom.vinestreet', 'keepsake-leave':'feverbloom.vinestreet', 'keepsake-take':'feverbloom.vinestreet',
   'inner-well':'feverbloom.innercourt', 'survivor-welcome':'feverbloom.survivors',
-  // 약속굴. 갱도 문(어귀)에서 하는 나무자 재기와 국 솥 사건은 어디서나 한다.
+  // 약속의 땅. 성소 어귀 철문에서 하는 폐기 문패 거두기와 밤의 밀반입 사건은 어귀에서 한다.
   'executive-council':'promisehold.assembly', 'ledger-copy':'promisehold.ledgerroom', 'spoken-ledger':'promisehold.ledgerroom',
   'ice-room':'promisehold.iceroom', 'teacup-tell':'promisehold.greenhouse', 'teacup-silent':'promisehold.greenhouse',
   'name-choosing':'windmane.racecourse', 'race-ride':'windmane.racecourse', 'stone-cairn':'windmane.leftground',
@@ -56,7 +53,7 @@ const DISTRICT_NEEDS = Object.freeze({
   'feverbloom.survivors':{events:['quarantine-gate'],reason:'검역 관문을 먼저 지나야 성 안으로 들어갈 수 있어.'},
   'feverbloom.wellsquare':{events:['quarantine-gate'],reason:'검역 관문을 먼저 지나야 성 안으로 들어갈 수 있어.'},
   'feverbloom.innercourt':{events:['list-owner'],reason:'안뜰은 봉쇄 구역이야. 문 목록의 주인을 찾은 뒤에 검역 수사가 데려가 준다.'},
-  'promisehold.iceroom':{events:['spoken-ledger'],reason:'얼음 끝방은 늘 잠겨 있어. 명부실 안쪽 궤짝을 연 뒤에야 문이 조금 열린다.'},
+  'promisehold.iceroom':{events:['spoken-ledger'],reason:'기단 심층 봉인실은 늘 잠겨 있어. 명부방 안쪽 철궤를 연 뒤에야 문이 조금 열린다.'},
 });
 
 const seenEvents = state => new Set((state.log || []).filter(line => line.role === 'system' && line.cityEvent).map(line => line.cityEvent));

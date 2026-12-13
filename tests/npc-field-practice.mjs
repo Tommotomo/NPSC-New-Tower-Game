@@ -38,7 +38,7 @@ test('three real floor assists let Moses prepare an offstage plan without inject
     assert.equal(state.tower.npcTrail.fatigue,before);
     finishScene(state,state.pendingReply.id);
     assert.ok(state.tower.npcTrail.fatigue<before);
-    assert.match(state.log.findLast(line=>line.supportFloor===floor).text,/행렬 전달·의사 확인 훈련/);
+    assert.match(state.log.findLast(line=>line.supportFloor===floor).text,/성소 감응·의사 확인 훈련/);
     assert.equal(support(state,'모세'),undefined);
     assert.throws(()=>discover(state,offer.id));
     helped.push(floor);

@@ -154,11 +154,11 @@ function updatedSheet(original,patch) {
   return next;
 }
 
-// 시작 소속. 가나안 간부는 직책 셋 가운데 하나를 고르고, 약속굴을 처음부터 안다.
+// 시작 소속. 가나안 간부는 직책 셋 가운데 하나를 고르고, 약속의 땅 성소를 처음부터 안다.
 export const CANAAN_POSTS = Object.freeze({
-  procession:Object.freeze({name:'행렬지기',superior:'모세'}),
-  greenhouse:Object.freeze({name:'온실 장부지기',superior:'미리암'}),
-  newroad:Object.freeze({name:'새길 조장',superior:'카인'}),
+  procession:Object.freeze({name:'성소 인도관',superior:'모세'}),
+  greenhouse:Object.freeze({name:'독초원 감찰관',superior:'미리암'}),
+  newroad:Object.freeze({name:'파쇄조 지휘관',superior:'카인'}),
 });
 
 export function readAffiliation(value) {

@@ -133,7 +133,7 @@ export function createGame(profile = {}, {firstMeeting=null,travelTogether=false
   const timeline = worldStartMode !== undefined
     ? resolveNewCharacterStartDate({worldStartMode, worldStartDate, excludeName: profile?.name, scope: targetScope})
     : {startDate: null, isolated: false};
-  const state=newSlot(profile,place,[place,...placeById[place].exits],place,{startDate:timeline.startDate});
+  const state=newSlot(profile,place,[place,...visibleExits(null,place)],place,{startDate:timeline.startDate});
   const name = firstMeeting == null || firstMeeting === '' ? null : readPartyName(firstMeeting,state.player.name);
   if (travelTogether && !name) throw Error('동행을 시작할 인물을 선택해 줘.');
   state.encounter = name;
@@ -877,7 +877,7 @@ export function act(state, text, target = state.ui.target, {inspect=false}={}) {
   const words = readField(text, '', 2000, '행동');
   if (!words) throw new Error('선언할 행동을 적어 줘.');
   if (!hasPlace(target) || !state.discovered.includes(target)) throw new Error('지도에서 발견한 대상을 골라 줘.');
-  if (target !== state.place && !placeById[state.place].exits.includes(target)) throw new Error('이곳에서 닿는 대상을 선택해 줘.');
+  if (target !== state.place && !visibleExits(state).includes(target)) throw new Error('이곳에서 닿는 대상을 선택해 줘.');
   const cost=inspect ? null : rpAbilityCost(state,words);
   if (cost!==null) {
     const mana=playResource(state,'mp').current;

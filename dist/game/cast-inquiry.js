@@ -123,9 +123,9 @@ export function castInquiry(words, actorName, interlocutor, state) {
       person.name+'의 원래 세계 기록\n\n'+(person.originalWorld || '도시록에는 아직 원래 세계의 이력이 기록되어 있지 않다.')
     ).join('\n\n')};
   }
-  const groupQuestion = /가나안(?:은|이|이란|이라는\s*곳은)?\s*(?:뭐|무슨|어떤\s*(?:곳|공동체|조직|단체))|가나안에\s*(?:대해|관해)|가나안(?:의)?\s*(?:공동체|배경|내력|기록|설정)/u;
+  const groupQuestion = /가나안(?:은|이|이란|이라는\s*곳은)?\s*(?:뭐|무슨|어떤\s*(?:곳|공동체|조직|단체|교단|세력))|가나안에\s*(?:대해|관해)|가나안(?:의)?\s*(?:공동체|교단|조직|세력|배경|내력|기록|설정)/u;
   if (groupQuestion.test(subjectWords) && asksForDetails.test(words) && !mentionedPeople(subjectWords, actorName, options).length) {
-    return {role:'gm', topic:'cast.record', text:['도시록에서 가나안 공동체의 기록을 펼친다.', ...castContext.groups.가나안.paragraphs].join('\n\n')};
+    return {role:'gm', topic:'cast.record', text:['도시록에서 가나안에 관한 기록을 펼친다.', ...castContext.groups.가나안.paragraphs].join('\n\n')};
   }
   const selected = sections.filter(({key,terms}) => {
     const match = terms.exec(words);

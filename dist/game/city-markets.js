@@ -297,22 +297,22 @@ export const cityMarkets = {
       objective:'바람말에서 편자와 말 소금 덩이를 각각 사용한 뒤 젖과 치즈 천막에 알린다.'},
   },
   promisehold: {
-    merchant:'가나안 배급소 창구',
+    merchant:'가나안 성소 보급소',
     items:[
-      {key:'mine-prop',name:'갱도 버팀목',price:3,category:'도구',subcategory:'공예·수리',
-        description:'새길 갱도에 세우는 짧은 참나무 버팀목. 카인의 조가 한쪽 끝에 날짜를 새겨 둔다.',
-        finding:'버팀목을 갱도 벽에 대고 쐐기를 박자 천장에서 흘러내리던 돌가루가 멎는다. 지나던 광부가 버팀목 끝의 날짜를 보고, 오늘 것이라며 고개를 끄덕인다.'},
-      {key:'moving-cord',name:'이삿짐 끈',price:2,category:'도구',subcategory:'운반·수납',
-        description:'이삿짐 상자를 묶는 납작한 삼끈. 매듭마다 가족 이름 첫 글자를 물들인 실이 끼워져 있다.',
-        finding:'끈으로 상자를 묶고 이름 실을 끼우자, 상자 주인 아이가 제 이름 글자를 손가락으로 짚어 본다. 그러고는 끈을 한 번 더 당겨 매듭을 확인한다.'},
+      {key:'mine-prop',name:'파쇄갱 버팀목',price:3,category:'도구',subcategory:'공예·수리',
+        description:'봉쇄벽 아래 뚫어 둔 성소 지하 통로를 받치는 참나무 버팀목. 카인의 파쇄조가 한쪽 끝에 점검 날짜를 새겨 둔다.',
+        finding:'버팀목을 지하 통로 벽에 대고 쐐기를 박자 천장에서 흘러내리던 석회 가루가 멎는다. 지나던 파쇄조원이 버팀목 끝의 날짜를 보고, 오늘 것이라며 고개를 끄덕인다.'},
+      {key:'moving-cord',name:'봉쇄선 결속끈',price:2,category:'도구',subcategory:'운반·수납',
+        description:'야간에 폐구역 봉쇄선을 넘어 내려오는 피난 짐을 소리 나지 않게 동여매는 납작한 삼끈. 매듭마다 검은 실 표식이 끼워져 있다.',
+        finding:'결속끈으로 짐 보따리와 쇠붙이를 단단히 묶자 달그락거리던 소리가 감쪽같이 멎는다. 곁에 있던 신도가 매듭의 검은 실을 손가락으로 짚어 확인한다.'},
     ],
-    visit:{id:'door-rule',name:'문 크기 나무자',coins:8,
-      description:'갱도 문지기가 처음 온 손에게 일을 둘 맡긴다. 이삿짐이 새 집 문에 들어가는지 나무자로 재는 일과, 명부실에서 이름을 옮겨 적는 일이다.',
-      objective:'약속굴 갱도 문에서 나무자로 이삿짐을 재고, 명부실에서 이주 가족 이름을 옮겨 적은 뒤 배급소 창구에 알린다.',
-      steps:[['나무자로 이삿짐 재기','measure-door'],['명부실에서 이름 옮겨 적기','ledger-copy']]},
-    supply:{id:'ration-run',name:'새길 끝 배급',coins:9,
-      description:'숯메 쪽 새길 끝에 버팀목이 모자라고, 떠날 가족의 상자는 아직 묶이지 않았다. 배급소가 둘 다 맡아 달라고 한다.',
-      objective:'약속굴에서 갱도 버팀목과 이삿짐 끈을 각각 사용한 뒤 배급소 창구에 알린다.'},
+    visit:{id:'door-rule',name:'폐기된 문패와 서약 명부',coins:8,
+      description:'성소 문지기가 처음 내려온 이에게 일을 둘 맡긴다. 종루가 폐기한 구역 문패와 끊어진 출정표를 거두는 일과, 성구실 명부방에서 지워진 이름들을 서약 명부에 옮겨 적는 일이다.',
+      objective:'약속의 땅 성소 어귀에서 폐기된 문패를 거두고, 성구실 명부방에서 서약 명부를 옮겨 적은 뒤 성소 보급소에 알린다.',
+      steps:[['성소 어귀에서 폐기된 문패 거두기','measure-door'],['명부방에서 서약 명부 옮겨 적기','ledger-copy']]},
+    supply:{id:'ration-run',name:'봉쇄선 야간 보급',coins:9,
+      description:'노을쇠 쪽 파쇄갱 끝에 버팀목이 모자라고, 오늘 밤 봉쇄선을 넘어올 사람들의 짐은 아직 결속되지 않았다. 성소 보급소가 둘 다 맡아 달라고 한다.',
+      objective:'약속의 땅에서 파쇄갱 버팀목과 봉쇄선 결속끈을 각각 사용한 뒤 성소 보급소에 알린다.'},
   },
 };
 
@@ -462,12 +462,12 @@ const tradeManeCord = localItem('trade-manecord','갈기 매듭 끈',7,'기념�
 // 바람말 말 대여소의 초원말. 바깥 마을 사이 두 시간 넘는 길을 절반으로 줄이고, 바람말에 들르면 돌려준다(windmane.js).
 const hiredHorse = localItem('hired-horse','빌린 초원말',6,'도구','현장 도구',
   '바람말 말 대여소에서 빌린 초원말. 바깥 마을 사이 두 시간 넘는 길을 절반 시간에 간다. 바람말에 들르면 돌려준다.');
-const tradeUndersnowHerb = localItem('trade-undersnowherb','눈 아래 독초 묶음',8,'기념품','선물·기념품',
-  '약속굴 얼음창 아래에서 자란 독초를 말려 묶은 것. 미리암의 온실에서 나오며, 벌레 먹은 잎까지 함께 묶여 있다.',{originPlace:'promisehold'});
-const tradeSilverChip = localItem('trade-silverchip','은광 부스러기',6,'기념품','선물·기념품',
-  '수도회가 버린 옛 은광 벽에서 떨어진 은 부스러기. 가나안 아이들이 이삿짐 상자에 하나씩 넣어 다닌다.',{originPlace:'promisehold'});
-const canaanWaymark = localItem('canaan-waymark','가나안 길표',0,'도구','열쇠·해제',
-  '문 크기 나무자 모양으로 깎은 손바닥만 한 나뭇조각. 숯메 쪽 새길 입구와 납골당 뒤 갱도 문에서 이것을 보이면 들여보내 준다.');
+const tradeUndersnowHerb = localItem('trade-undersnowherb','성소 독초 묶음',8,'기념품','선물·기념품',
+  '예배당 지하 색유리 채광창 아래에서 자란 침식 독초를 말려 묶은 것. 미리암의 독초원에서 나오며, 벌레 먹은 잎까지 함께 묶여 있다.',{originPlace:'promisehold'});
+const tradeSilverChip = localItem('trade-silverchip','예배당 색유리 조각',6,'기념품','선물·기념품',
+  '허물다 만 예배당 채광창에서 떨어진 색유리 파편. 가나안 신도들이 약속의 땅을 기억하는 표식처럼 품에 지니고 다닌다.',{originPlace:'promisehold'});
+const canaanWaymark = localItem('canaan-waymark','가나안 성소 신표',0,'도구','열쇠·해제',
+  '타다 남은 예배당 참나무를 깎아 갈라진 종 문양을 새긴 손바닥만 한 신표. 종문성 재개발 폐구역과 노을쇠 파쇄갱 입구에서 이것을 보이면 성소 문지기가 길을 열어 준다.');
 const tradeMap = localItem('trade-map','원정대 초행 지도집',6,'문서·단서','장부·서적',
   '0층 길드에서 펴낸 층별 주의사항 요약집. 바깥 마을 수집가들이 비싸게 산다.',{originPlace:'tower0'});
 const tradeChalk = localItem('trade-chalk','형광 분필 묶음',5,'소모품','조사·기록용',
@@ -1008,7 +1008,7 @@ const townStores = {
     ]),
   ],
   promisehold:[
-    general('가나안 배급소',
+    general('가나안 성소 보급소',
       [health,mana,warmStew,barleyRation,bandage,pureWater,hempCord],
       [offer('item.town.antidote-brew',5),herbBundle,smokedJerky]),
     special('이삿짐 창고',[
@@ -1347,7 +1347,7 @@ export const TOWN_SEEDS = Object.freeze({
 for (const [place,[id,price]] of Object.entries(TOWN_SEEDS)) townLocalExtras[place].offers.push(offer(id,price));
 
 // 사과울은 종문성 바깥 들녘에 있어 탑 안 도시들보다 한 칸 앞에 둔다.
-const ROUTE_ORDER = ['windmane', 'feverbloom', 'glowmarsh', 'snowcrest', 'promisehold', 'glimmercove', 'scalemere', 'cloudanchor', 'sumbi', 'charwood', 'sunveil', 'fourways', 'orchardfold', 'bellgate', 'redforge', 'sailport', 'floodgarden', 'tower0'];
+const ROUTE_ORDER = ['windmane', 'feverbloom', 'glowmarsh', 'snowcrest', 'glimmercove', 'scalemere', 'cloudanchor', 'sumbi', 'charwood', 'sunveil', 'fourways', 'orchardfold', 'bellgate', 'promisehold', 'redforge', 'sailport', 'floodgarden', 'tower0'];
 
 export function townSpecialtySellPrice(itemId, place) {
   const spec = specialtyOrigins.get(itemId);

@@ -392,7 +392,7 @@ function buildSenderNowBlock(state, entry) {
     return clip(`자리: ${npc?.floors || '탑 안'} (${npc?.condition || ''}). 구역 환경: ${fObj?.environment || '탑 내부 통로'}.`, 300);
   }
   const prof = entry.fromKind === 'fixed' ? fixedMailProfile(entry.from) : null;
-  const placeId = prof?.receivePlace === 'canaan_board' ? 'snowcrest'
+  const placeId = prof?.receivePlace === 'canaan_board' ? 'bellgate'
     : (prof?.receivePlace && placeById[prof.receivePlace] ? prof.receivePlace : 'bellgate');
   const place = placeById[placeId];
   const weather = worldWeather({...state, place: placeId});

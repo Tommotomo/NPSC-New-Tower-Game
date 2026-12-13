@@ -47,8 +47,8 @@ export const GAZETTE_TOPICS = Object.freeze([
     '하늘':{say:'바깥 길에서 본 징조는 안쪽보다 짧아요. 그래서 더 잘 맞아요.', more:'징조가 안 보이는 날이 제일 좋은 날이에요.'}}},
   {id:'newbie', name:'새 등반자', people:{
     '남라온':{say:'처음 오는 사람은 태엽새보다 발밑을 먼저 봐요. 그게 맞아요.', more:'연습층에서 넘어진 횟수는 아무도 안 세요. 저도 안 세요.'}}},
-  {id:'greenhouse', name:'온실 작황', people:{
-    '미리암':{say:'올겨울 온실 장작은 몇 집 몫이 되었어요. 벌레 먹은 잎도 수확으로 셌어요.', more:'값은 제가 깎아요. 그건 써도 돼요.'}}},
+  {id:'greenhouse', name:'독초와 약초', people:{
+    '미리암':{say:'벌레와 침식이 먹은 잎도 버리지 않고 세어요. 어디에 쓰느냐에 따라 약도 되고 독도 되거든요.', more:'값은 제가 깎아요. 그건 써도 돼요.'}}},
   {id:'returned', name:'돌아온 이름', need:'rescue', review:true, people:{}},
   {id:'afterword', name:'원정 뒷이야기', need:'expedition', people:{}},
 ]);

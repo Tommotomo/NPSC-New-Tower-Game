@@ -472,12 +472,12 @@ const BASE_JOB_QUESTS = [
 
   // ── 연금술사 · 미리암 ───────────────────────────────────────────
   q({id:'jq.alchemist.1', job:'alchemist', part:1, title:'같은 물, 다른 그늘', issuer:'미리암', place:'floodgarden',
-    offer:'하류에서 물빛이 변했다는 말에 온실주 미리암이 흰 찻잔을 들고 나선다. 같이 가 보자고 한다.',
-    objective:'물버들뜰 수로에서 상류와 하류의 물을 비교하고, 볕과 그늘에서 다시 본 뒤 온실 장부에 적는다.',
+    offer:'하류에서 물빛이 변했다는 말에 연금술사 미리암이 흰 찻잔을 들고 나선다. 같이 가 보자고 한다.',
+    objective:'물버들뜰 수로에서 상류와 하류의 물을 비교하고, 볕과 그늘에서 다시 본 뒤 연구 장부에 적는다.',
     steps:[
       {place:'floodgarden', skill:'base'},
       {place:'floodgarden', action:'같은 잔을 볕과 그늘에 옮겨 다시 보기', result:'볕에서는 같아 보이던 두 잔이 그늘에서는 하류 쪽만 누렇게 보였다.'},
-      {place:'floodgarden', action:'온실 장부에 적기', result:'미리암은 벌레 먹은 잎도 수확으로 세었다. 이 잎도 누군가의 겨울 장작이 된다고 했다.'},
+      {place:'floodgarden', action:'연구 장부에 적기', result:'미리암은 침식과 벌레가 먹은 잎도 수확으로 세었다. 버려진 잎도 쓰임에 따라 누군가를 살리는 약이 된다고 했다.'},
     ],
     complete:'물빛이 변한 곳이 장부에 올랐다. 미리암이 찻잔 받침을 건넸다.',
     keepsake:{name:'흰 찻잔 받침', description:'미리암이 물빛을 볼 때 쓰던 흰 찻잔의 받침. 물 자국이 동그랗게 남았다.'}}),

@@ -2,7 +2,7 @@ import {canaanBarred,canaanBarredMessage,hiddenPlace,visibleExits as canaanExits
 import {campAwayMessage,campExits} from './windmane.js';
 import {raftAwayMessage,raftExits} from './sarawa-river.js';
 
-// 지도·발견·이동이 함께 쓰는 '지금 보이는 길'. 숨은 장소(약속굴)와 움직이는 마을(바람말·타마랑)을 반영한다.
+// 지도·발견·이동이 함께 쓰는 '지금 보이는 길'. 숨은 장소(약속의 땅)와 움직이는 마을(바람말·타마랑)을 반영한다.
 export function visibleExits(state,placeId=state?.place) {
   return raftExits(state,placeId,campExits(state,placeId,canaanExits(state,placeId)));
 }

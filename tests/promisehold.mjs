@@ -47,23 +47,25 @@ function shift(s,changes) {
     affinityShift:Object.entries(changes).map(([person,points])=>({person,points}))});
 }
 
-test('약속굴 stays off the map and the road list until it is opened', () => {
+test('약속의 땅 stays off the map and the road list until it is opened', () => {
   const s=createGame({name:'순례손'});
-  travel(s,'snowcrest');
-  assert.ok(placeById.snowcrest.exits.includes('promisehold'));
+  assert.ok(placeById.bellgate.exits.includes('promisehold'));
+  assert.ok(placeById.redforge.exits.includes('promisehold'));
   assert.ok(!travelExits(s).includes('promisehold'));
   assert.ok(!s.discovered.includes('promisehold'));
   assert.ok(!mapPlaces(s).some(place=>place.id==='promisehold'));
   assert.throws(()=>step(s,{kind:'move',place:'promisehold'}),/발견한 곳/);
   assert.ok(!Object.hasOwn(TOWN_NAMES,'promisehold'));
+  travel(s,'redforge');
+  assert.ok(!travelExits(s).includes('promisehold'));
+  assert.ok(!s.discovered.includes('promisehold'));
 });
 
-test('an unopened climber only finds the cold draft behind the ossuary', () => {
+test('an unopened climber only senses the sealed redevelopment chapel gate behind 노을쇠', () => {
   const s=createGame({name:'순례손'});
-  travel(s,'snowcrest');
+  travel(s,'redforge');
   assert.ok(!ids(s).includes('cold-draft-wall'));
-  visit(s,'frozen-rope');
-  visit(s,'saint-record');
+  visit(s,'workshop');
   assert.ok(ids(s).includes('cold-draft-wall'));
   assert.ok(!ids(s).includes('canaan-invitation'));
   visit(s,'cold-draft-wall');
@@ -71,11 +73,11 @@ test('an unopened climber only finds the cold draft behind the ossuary', () => {
   assert.ok(!travelExits(s).includes('promisehold'));
 });
 
-test('a Canaan executive starts at 종문성 knowing the hideout, with the post\'s gear and standing', () => {
+test('a Canaan executive starts at 종문성 knowing the sanctuary, with the post\'s gear and standing', () => {
   const s=createGame({name:'간부손',affiliation:'canaan:greenhouse'});
   assert.deepEqual(s.player.affiliation,{group:'canaan',post:'greenhouse'});
   assert.equal(s.place,'bellgate');
-  for (const id of ['promisehold','snowcrest','charwood']) assert.ok(s.discovered.includes(id),id);
+  for (const id of ['promisehold','bellgate','redforge']) assert.ok(s.discovered.includes(id),id);
   assert.equal(s.items[CANAAN_TOKEN],1);
   assert.equal(s.items['item.town.antidote-brew'],1);
   assert.equal(score(s,'미리암'),40);
@@ -95,9 +97,9 @@ test('a Canaan executive starts at 종문성 knowing the hideout, with the post\
   assert.equal(validPlayerProfile({...s.player,affiliation:{group:'canaan',post:'nobody'}},0),false);
 });
 
-test('the executive walks in through 숯메 and sits the council', () => {
+test('the executive walks in through 노을쇠 breach tunnel and sits the council', () => {
   const s=createGame({name:'간부손',affiliation:'canaan:procession'});
-  travel(s,'charwood');
+  travel(s,'redforge');
   assert.ok(travelExits(s).includes('promisehold'));
   step(s,{kind:'move',place:'promisehold'});
   assert.equal(s.place,'promisehold');
@@ -107,9 +109,8 @@ test('the executive walks in through 숯메 and sits the council', () => {
   assert.ok(!canAppearHere(s,'사공묵'));
 });
 
-test('three friends at 60 open the invitation, and the hideout appears', () => {
+test('three friends at 60 open the invitation at 종문성, and the sanctuary appears', () => {
   const s=createGame({name:'초대손'});
-  travel(s,'snowcrest');
   shift(s,{모세:60,미리암:59,카인:60});
   assert.ok(!ids(s).includes('canaan-invitation'));
   shift(s,{미리암:1});
@@ -126,9 +127,9 @@ test('three friends at 60 open the invitation, and the hideout appears', () => {
   assert.ok(!ids(s).includes('executive-council'));
 });
 
-test('the 숯메 road invitation counts as the same invitation', () => {
+test('the 노을쇠 breach-tunnel invitation counts as the same invitation', () => {
   const s=createGame({name:'초대손'});
-  travel(s,'charwood');
+  travel(s,'redforge');
   shift(s,{모세:60,미리암:60,카인:60});
   visit(s,'canaan-invitation-road');
   assert.equal(s.log.findLast(line=>line.cityEvent).cityEvent,'canaan-invitation');
@@ -137,7 +138,7 @@ test('the 숯메 road invitation counts as the same invitation', () => {
 
 test('falling out with any executive bars the door until it is mended', () => {
   const s=createGame({name:'간부손',affiliation:'canaan:procession'});
-  travel(s,'charwood');
+  travel(s,'redforge');
   shift(s,{카인:-90});
   assert.ok(score(s,'카인')<=-60);
   assert.ok(!travelExits(s).includes('promisehold'));
@@ -148,7 +149,7 @@ test('falling out with any executive bars the door until it is mended', () => {
   assert.equal(s.place,'promisehold');
 });
 
-test('사공묵 turns wary (-30) when he sees the waymark', () => {
+test('사공묵 turns wary (-30) when he sees the sanctuary token', () => {
   const s=createGame({name:'간부손',affiliation:'canaan:newroad'});
   travel(s,'snowcrest');
   shift(s,{사공묵:20});
@@ -163,14 +164,13 @@ test('사공묵 turns wary (-30) when he sees the waymark', () => {
 
 test('the secrets open one stage at a time and the scene only hears the open ones', () => {
   const s=createGame({name:'간부손',affiliation:'canaan:procession'});
-  travel(s,'charwood');
   step(s,{kind:'move',place:'promisehold'});
   assert.equal(canaanSecretStage(s),1);
   let rule=canaanSceneRule(s);
-  assert.match(rule,/가나안 간부다\. 직책은 행렬지기/);
+  assert.match(rule,/가나안 간부다\. 직책은 성소 인도관/);
   assert.match(rule,/1\/5단계/);
   assert.doesNotMatch(rule,/남긴 말/);
-  assert.doesNotMatch(rule,/성녀의 머릿속/);
+  assert.doesNotMatch(rule,/50층마다 탑이 소원을/);
   setHour(s,13);
   assert.ok(!ids(s).includes('ledger-copy'));
   visit(s,'measure-door');
@@ -183,56 +183,53 @@ test('the secrets open one stage at a time and the scene only hears the open one
   visit(s,'spoken-ledger');
   assert.equal(canaanSecretStage(s),4);
   assert.match(canaanSceneRule(s),/남긴 말 장부/);
-  assert.doesNotMatch(canaanSceneRule(s),/성녀의 머릿속/);
+  assert.doesNotMatch(canaanSceneRule(s),/50층마다 탑이 소원을/);
   setHour(s,23);
   visit(s,'ice-room');
   assert.equal(canaanSecretStage(s),5);
-  assert.match(canaanSceneRule(s),/성녀의 머릿속을 읽고/);
+  assert.match(canaanSceneRule(s),/50층마다 탑이 소원을 들어준다.*연료/u);
   step(s,{kind:'act',text:'모세에게 말을 건다.'},true);
   const scene=JSON.parse(buildSceneRequest(s,s.pendingReply.id).prompt);
   assert.match(scene.secretRule,/5\/5단계/);
 });
 
-test('a stranger near Moses is told nothing about the hideout', () => {
+test('a stranger near Moses is told nothing about the sanctuary or its inner truth', () => {
   const s=createGame({name:'보통손'});
   travel(s,'snowcrest');
   s.scenePeople=['모세'];
   const rule=canaanSceneRule(s);
   assert.match(rule,/아직 등반자에게 드러나지 않았다/);
-  assert.doesNotMatch(rule,/약속굴|은광|성녀/);
+  assert.doesNotMatch(rule,/기단 심층|남긴 말|50층/);
   s.scenePeople=[];
   assert.equal(canaanSceneRule(s),null);
 });
 
-test('the staying house is one choice: the pen leaves Moses be, the voice warms him', () => {
+test('the staying house in 노을쇠 is one choice: the pen leaves Moses be, the voice warms him', () => {
   const pen=createGame({name:'간부손',affiliation:'canaan:procession'});
-  travel(pen,'charwood');
   step(pen,{kind:'move',place:'promisehold'});
   visit(pen,'measure-door');
-  step(pen,{kind:'move',place:'charwood'});
+  step(pen,{kind:'move',place:'redforge'});
   const before=score(pen,'모세');
   visit(pen,'stay-house-pen');
   assert.equal(score(pen,'모세'),before);
   assert.ok(!ids(pen).includes('stay-house-voice'));
 
   const voice=createGame({name:'간부손',affiliation:'canaan:procession'});
-  travel(voice,'charwood');
   step(voice,{kind:'move',place:'promisehold'});
   visit(voice,'measure-door');
-  step(voice,{kind:'move',place:'charwood'});
+  step(voice,{kind:'move',place:'redforge'});
   visit(voice,'stay-house-voice');
   assert.equal(score(voice,'모세'),45);
   assert.ok(!ids(voice).includes('stay-house-pen'));
 });
 
-test('the inn charges nothing and the rationing post sells the new road\'s gear', () => {
+test('the sanctuary inn charges nothing and the supply post serves the underground sanctuary', () => {
   const s=createGame({name:'간부손',affiliation:'canaan:procession'});
-  travel(s,'charwood');
   step(s,{kind:'move',place:'promisehold'});
   const before=s.field.coins;
   step(s,{kind:'inn-rest',hour:8});
   assert.equal(s.field.coins,before);
-  assert.match(s.log.findLast(line=>line.role==='system').text,/공동 침소/);
+  assert.match(s.log.findLast(line=>line.role==='system').text,/성소 지하 침소/);
 });
 
 test('the start form offers the Canaan posts beside the first meeting', async () => {
