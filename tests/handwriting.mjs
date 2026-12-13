@@ -51,7 +51,9 @@ test('요청과 답례, 대문 방문 쪽지는 종이와 관계없이 작성자
       note.kind=kind;
       const html=gateView(s,{pick:{kind:'note',id:'test'}});
       assert.ok(html.includes(`class="gate-hand" data-hand="${handwritingFor(from)}"`),from+' '+kind);
-      assert.equal((html.match(/data-hand=/g)||[]).length,1);
+      const card=html.match(/<span class="gate-pin-text"[^>]*>[\s\S]*?<span class="gate-pin-when">[^<]*<\/span>/u)?.[0];
+      assert.ok(card?.includes('data-hand="'+handwritingFor(from)+'"><strong class="gate-pin-from">'+from+'</strong>'),from+' '+kind);
+      assert.equal((html.match(/data-hand=/g)||[]).length,2);
     }
   }
   gate.steps['차무연']={step:3};

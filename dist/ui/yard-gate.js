@@ -274,13 +274,14 @@ function noteWhen(note, mDay) {
 // 판 위에는 이름·시간과 답례 상태만. 내용은 기존 선택 동작으로 펼쳐 본다.
 function noteCard(note, sel, slot, mDay) {
   const active=sel.kind==='note' && sel.id===note.id;
+  const when=noteWhen(note,mDay);
   const paper=Object.hasOwn(PAPER_ART,note.paper) ? note.paper : 'notebook';
   const [file,pw,ph,name,sw,sh]=PAPER_ART[paper];
   const sticker=`<img class="gate-sticker" src="${BOARD_ART}${name}.png" width="${sw}" height="${sh}" style="left:${pw-sw+4}px;top:${ph-sh+4}px" alt="" draggable="false">`;
   const state=note.kind==='reply' ? '답례 도착' : note.boxed ? '쪽지함 접수' : note.canGive ? '지금 들어줄 수 있음' : '부탁';
-  return `<button type="button" class="gate-pin-card${note.canGive ? ' is-ready' : ''}" data-note-paper="${paper}" data-act="gate-pick-note" data-id="${h(note.id)}" aria-pressed="${active}" aria-label="${h(note.from)}의 쪽지 · ${h(state)}"
+  return `<button type="button" class="gate-pin-card${note.canGive ? ' is-ready' : ''}" data-note-paper="${paper}"${when.length>10?' data-long-date':''} data-act="gate-pick-note" data-id="${h(note.id)}" aria-pressed="${active}" aria-label="${h(note.from)}의 쪽지 · ${h(state)}"
     style="left:${slot.x-Math.floor(pw/2)}px;top:${slot.y}px;width:${pw}px;height:${ph}px;background-image:url('${BOARD_ART}${file}.png')">
-    <span class="gate-pin-text"><strong class="gate-pin-from">${h(note.from)}</strong><span class="gate-pin-when">${h(noteWhen(note, mDay))}</span>${note.kind==='reply' ? '<span class="gate-pin-badge">답례 도착</span>' : ''}</span>
+    <span class="gate-pin-text"${handwritingAttr(note.from)}><strong class="gate-pin-from">${h(note.from)}</strong><span class="gate-pin-when">${h(when)}</span>${note.kind==='reply' ? '<span class="gate-pin-badge">답례 도착</span>' : ''}</span>
     ${sticker}
   </button>`;
 }

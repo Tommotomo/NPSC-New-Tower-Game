@@ -1122,6 +1122,17 @@ html[data-theme="day"] .yard-window {
 .gate-pin-from { font-size:16px; line-height:21px; font-weight:700; color:#2B1A0D; white-space:nowrap; }
 .gate-pin-when { font-size:11px; line-height:14px; color:#5A4030; white-space:nowrap; }
 .gate-pin-card.is-ready .gate-pin-when { color:#2F6B3A; font-weight:700; }
+/* 요청함의 이름과 시각은 펼친 쪽지와 같은 필체를 사용한다. 답례 표시는 활자로 유지한다. */
+.gate-pin-card[data-long-date] { --pin-time-size:11.5px; }
+.gate-pin-text:is([data-hand-state="ready"],[data-hand-state="local"]) {
+  & .gate-pin-from, & .gate-pin-when {
+    font-family:var(--hand-family); font-weight:400; font-synthesis:none;
+    letter-spacing:var(--hand-track); -webkit-text-stroke:var(--hand-stroke) currentColor;
+    opacity:var(--hand-ink-alpha); position:relative; top:var(--hand-shift-y);
+  }
+  & .gate-pin-from { font-size:calc(19.5px * var(--hand-scale)); line-height:22px; }
+  & .gate-pin-when { font-size:calc(var(--pin-time-size,14px) * var(--hand-scale)); line-height:17px; }
+}
 .gate-pin-badge { padding:1px 4px; background:#f7f0d9; color:#375238; border:1px solid #657957; font-size:10px; line-height:12px; }
 .gate-sticker { position:absolute; image-rendering:pixelated; pointer-events:none; }
 .gate-pin-empty {
