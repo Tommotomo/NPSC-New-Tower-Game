@@ -3,7 +3,7 @@
 // 우측: 양피지 집중 카드(동적 대사 · 오늘의 식탁/출발 준비 · 장면 RP CTA) + 3 서브 탭(함께하는 일상 · 추억 앨범 · 방 꾸미기)
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {catSprite} from './cats.js';
-import {catRoster} from '../game/cats.js';
+import {catRoster,josa} from '../game/cats.js';
 import {kitchenIconPath} from '../game/kitchen-data.js';
 import {ANNEX_MEMO_MAX_LEN,annexViewData} from '../game/annex.js';
 
@@ -104,12 +104,6 @@ function annexStage(state, view, {decorMode, activeSlot, talkBubble}) {
     ? `<span class="annex-theme-veil" style="backdrop-filter:${h(view.theme.filter)};-webkit-backdrop-filter:${h(view.theme.filter)}" aria-hidden="true"></span>`
     : '';
 
-  const ddayRibbon=`<div class="annex-dday-ribbon${view.claimableMilestones.length ? ' is-celebrate' : ''}">
-    <span class="annex-dday-ribbon-who">${view.mode==='romance' ? `<i class="annex-heart-glyph" aria-hidden="true">♥</i> ${h(view.companion.name)}` : view.companion ? h(view.companion.name) : h(view.homeCity.name)}</span>
-    <strong class="dossier-mono">D+${view.dday}</strong>
-  </div>`;
-
-  const cozyPill=`<span class="annex-cozy-float dossier-mono">아늑함 Lv.${view.cozyTier.lv} · ${view.cozy}/${view.cozyMax}</span>`;
   const noteText=decorMode
     ? '꾸미기 모드 · 핀을 눌러 오른쪽 서랍에서 소품 교체'
     : `${view.tod.title} · ${view.companion ? '캐릭터·쪽지·축음기·반려동물 클릭' : '탁자·축음기·반려동물 클릭'}`;
@@ -125,8 +119,6 @@ function annexStage(state, view, {decorMode, activeSlot, talkBubble}) {
         ${petHtml}
         ${pinsHtml}
         ${talkBubbleHtml}
-        ${ddayRibbon}
-        ${cozyPill}
         <span class="cat-nest-note" aria-hidden="true">${h(noteText)}</span>
       </div>
     </div>
@@ -209,7 +201,7 @@ function ddayChroniclePlate(view) {
           <circle cx="38" cy="38" r="30" fill="var(--pet-deep)" stroke="var(--pet-em)" stroke-width="1.35"/>
           <circle cx="38" cy="38" r="26" fill="none" stroke="var(--pet-ls)" stroke-width="0.8"/>
           ${emblemGlyph}
-          <text x="38" y="45" text-anchor="middle" fill="var(--pet-t1)" font-size="15.5" font-weight="700" class="dossier-mono">D+${view.dday}</text>
+          <text x="38" y="45" text-anchor="middle" fill="var(--pet-t1)" font-size="${view.dday >= 100 ? '13.5' : '15'}" font-weight="700" class="dossier-mono">D+${view.dday}</text>
           <text x="38" y="57" text-anchor="middle" fill="var(--pet-t3)" font-size="8.5">${h(view.ddayLabel)}</text>
         </svg>
       </div>
@@ -220,7 +212,7 @@ function ddayChroniclePlate(view) {
           <span class="annex-plate-next dossier-mono">다음 D+${view.nextMilestone} (${Math.max(0, view.nextMilestone - view.dday)}일 남음)</span>
         </div>
         <div class="annex-plate-title">
-          <strong>${view.companion ? `${h(view.companion.name)}와 함께하는 ${h(view.roomLabel)}` : `고요한 ${h(view.roomLabel)}`}</strong>
+          <strong>${view.companion ? `${h(josa(view.companion.name,'과','와'))} 함께하는 ${h(view.roomLabel)}` : `고요한 ${h(view.roomLabel)}`}</strong>
           ${claimedSeals ? `<span class="annex-seal-row">${claimedSeals}</span>` : ''}
         </div>
         <div class="annex-plate-metrics">
@@ -253,17 +245,15 @@ function heroParchmentCard(view, talkText, {aiBusy=false}={}) {
   const sceneOff=Boolean(block) || !view.atAnnexPlace;
   const sceneReason=block || (!view.atAnnexPlace ? `0층이나 거처 도시에서만 ${view.roomLabel} 장면으로 이어갈 수 있어.` : '');
 
-  const mealMode=Boolean(view.tableDish);
-  const leftActId=mealMode ? 'meal' : 'tea';
-  const leftLabel=mealMode ? `🍽️ ${view.tableDish.name}` : '☕ 차 마시며 쉬기';
-  const leftSub=mealMode
-    ? (done && view.lastRoutineId==='meal' ? '오늘 함께 나눠 먹음' : (comp?.isRomantic ? '함께 식사 · HP/MP 회복 · 호감 +2' : '탁자 요리 식사 · HP/MP 회복'))
-    : (done && view.lastRoutineId==='tea' ? '오늘 차를 나누며 쉼' : (comp?.isRomantic ? `체력·마나 +${view.cozyTier.restPct}% · 호감 +2` : `체력·마나 +${view.cozyTier.restPct}% 회복`));
+  const sit=view.situationalRoutine || {id:'tea', icon:'☕', label:'차 마시며 쉬기', sub:`체력·마나 +${view.cozyTier.restPct}% 회복`, doneSub:'오늘 휴식 완료', cta:'쉬기', reason:''};
+  const leftPicked=done && view.lastRoutineId===sit.id;
+  const leftLabel=`${sit.icon} ${sit.label}`;
+  const leftSub=leftPicked ? sit.doneSub : sit.sub;
 
-  const rightLabel=comp ? '🕯️ 함께 출발 준비' : '🕯️ 출발 전 장비 손질';
+  const rightLabel=comp ? '🧭 탑·여행 출발 준비' : '🧭 출발 전 장비·짐 정비';
   const rightSub=done && view.lastRoutineId==='gear'
     ? '오늘의 집중 +1 적용됨'
-    : (comp?.isRomantic ? '오늘의 집중 +1 · 호감 +2' : '오늘의 집중 +1 (1일 1회)');
+    : (comp?.isRomantic ? '탑·여행 대비 · 집중 +1 · 호감 +2' : '탑·여행 대비 · 오늘의 집중 +1');
 
   const headWho=comp
     ? `<strong>${h(comp.name)}</strong><span class="annex-stage-pill${comp.isRomantic ? ' is-romance' : ''}">${comp.isRomantic ? '<i class="annex-heart-glyph" aria-hidden="true">♥</i> ' : ''}${h(comp.stage)}</span>`
@@ -283,17 +273,16 @@ function heroParchmentCard(view, talkText, {aiBusy=false}={}) {
       <div class="annex-hero-right">
         ${comp ? `<button type="button" class="annex-talk-mini" data-act="annex-talk" title="곁에서 말 걸기 (기억·상황 대사 순환)">말 걸기</button>` : ''}
         ${comp ? `<button type="button" class="annex-talk-mini is-ai${aiOn ? ' is-done' : ''}${aiBusy ? ' is-busy' : ''}" data-act="annex-ai-voice"${(aiBusy || block) ? ' disabled' : ''} title="${h(aiBtnTitle)}">${aiBusy ? '✦ 생성 중…' : aiOn ? '✦ AI 다시 받기' : '✦ AI 대화'}</button>` : ''}
-        <span class="annex-day-pill dossier-mono">D+${view.dday}</span>
       </div>
     </div>
     <p class="annex-quote-box">${aiOn && !talkText ? `<span class="annex-ai-tag" title="${h(view.aiVoice.model || '서신 모델 생성')}">✦ AI</span>` : ''}${h(displayQuote)}</p>
     <div class="annex-quick-grid">
-      <button type="button" class="annex-routine-btn${done && view.lastRoutineId===leftActId ? ' is-picked' : ''}" data-act="annex-routine" data-id="${leftActId}"${(block || done) ? ` disabled title="${h(block || '오늘 일상은 이미 마쳤어.')}"` : ''}>
+      <button type="button" class="annex-routine-btn${leftPicked ? ' is-picked' : ''}" data-act="annex-routine" data-id="${h(sit.id)}"${(block || done) ? ` disabled title="${h(block || '오늘 일상은 이미 마쳤어.')}"` : sit.reason ? ` title="${h('상황 추천: '+sit.reason)}"` : ''}>
         <span class="annex-routine-copy">
           <strong>${h(leftLabel)}</strong>
           <small>${h(leftSub)}</small>
         </span>
-        <span class="annex-routine-cta">${done && view.lastRoutineId===leftActId ? '✓' : (mealMode ? '먹기' : '쉬기')}</span>
+        <span class="annex-routine-cta">${leftPicked ? '✓' : h(sit.cta)}</span>
       </button>
       <button type="button" class="annex-routine-btn${done && view.lastRoutineId==='gear' ? ' is-picked' : ''}" data-act="annex-routine" data-id="gear"${(block || done) ? ` disabled title="${h(block || '오늘 일상은 이미 마쳤어.')}"` : ''}>
         <span class="annex-routine-copy">
@@ -464,9 +453,13 @@ export function annexView(state, {slot='table', decorMode=false, sub='daily', al
   const subKey=['album','decor'].includes(sub) ? sub : 'daily';
 
   const leftStatus=view.partners.length
-    ? `<span class="annex-top-badge${view.mode==='romance' ? ' is-romance' : ''}">${view.mode==='romance' ? '<i class="annex-heart-glyph" aria-hidden="true">♥</i> ' : ''}${h(view.partner.stage)} · D+${view.dday}</span>
+    ? `<span class="annex-top-badge${view.mode==='romance' ? ' is-romance' : ''}">${view.mode==='romance' ? '<i class="annex-heart-glyph" aria-hidden="true">♥</i> ' : ''}${h(view.partner.name)} · ${h(view.partner.stage)}</span>
+      <span class="yard-chip">${h(view.homeCity.name)} · ${h(view.homeCity.dwelling)}</span>
       ${view.partners.length > 1 ? `<span class="annex-bar-label">상대:</span><div class="annex-bar-group" role="group" aria-label="함께하는 상대">${view.partners.map(p=>`<button type="button" class="annex-bar-btn${p.name===view.partner.name ? ' is-on' : ''}" data-act="annex-partner" data-id="${h(p.name)}" aria-pressed="${p.name===view.partner.name}">${h(p.name)}</button>`).join('')}</div>` : ''}`
-    : `<span class="annex-top-badge">${h(view.homeCity.name)} · ${h(view.roomLabel)} · D+${view.dday}</span>`;
+    : view.companion
+      ? `<span class="annex-top-badge">${h(view.companion.name)} · ${h(view.companion.stage)}</span>
+        <span class="yard-chip">${h(view.homeCity.name)} · ${h(view.homeCity.dwelling)}</span>`
+      : `<span class="annex-top-badge">${h(view.homeCity.name)} · ${h(view.homeCity.dwelling)}</span>`;
 
   const timeBtns=view.timeModes.map(tm=>`<button type="button" class="annex-bar-btn${view.tod.id===tm.id ? ' is-on' : ''}" data-act="annex-time" data-id="${h(tm.id)}" aria-pressed="${view.tod.id===tm.id}">${h(tm.label)}</button>`).join('');
 
@@ -475,7 +468,6 @@ export function annexView(state, {slot='table', decorMode=false, sub='daily', al
   return `<div class="yard-room yard-annex">
     <div class="yard-status annex-status-bar">
       ${leftStatus}
-      <span class="yard-chip" data-tone="ok">아늑함 Lv.${view.cozyTier.lv}</span>
       <span class="yard-status-gap"></span>
       <div class="annex-bar-group" role="group" aria-label="방 시간대">${timeBtns}</div>
       <button type="button" class="annex-edit-btn${decorMode ? ' is-on' : ''}" data-act="annex-decor-toggle" aria-pressed="${decorMode}">${decorMode ? '✦ 꾸미기 ON' : '꾸미기 핀'}</button>

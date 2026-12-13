@@ -148,8 +148,7 @@ test('우리 방은 안채 창 탭으로만 표시되고 고양이 방 A안 2열
   assert.match(html, /annex-constellation/);
   assert.match(html, /yard-bench annex-hero/);
   assert.match(html, /annex-quote-box/);
-  assert.match(html, /차 마시며 쉬기/);
-  assert.match(html, /함께 출발 준비/);
+  assert.match(html, /탑·여행 출발 준비/);
   assert.match(html, /우리 방에서 장면 RP 이어가기/);
   assert.match(html, /data-act="annex-sub" data-id="daily"/);
   assert.match(html, /data-act="annex-sub" data-id="album"/);
@@ -425,6 +424,43 @@ test('30인 정본 말투(반말·해라체·해요체·하십시오체·부산 
   const nextDayView=annexViewData(s);
   assert.equal(nextDayView.aiVoice.active, false);
   assert.equal(nextDayView.note.fromAi, false);
+});
+
+test('우측 2선택지 중 좌측은 현재 상황(부상·기념일·식탁 요리·비/노을·휴식)에 따라 바뀌고 우측 출발 준비는 항상 고정되며 D-Day 중복 표기가 정리된다', () => {
+  const s=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'사현서', stage:'약혼자', score:85, day:1}], day:12});
+  // ① 부상 시 좌측은 상처 돌보며 휴식(heal)
+  s.player.sheet.resources.hp=45;
+  assert.equal(annexViewData(s).situationalRoutine.id, 'heal');
+  const htmlHeal=houseWindowView(s, {tab:'annex'});
+  assert.match(htmlHeal, /상처 돌보며 휴식/);
+  assert.match(htmlHeal, /탑·여행 출발 준비/);
+  // D-Day 중복 정리: 탭 배지 + 하단 메달리온 외에 상태바·맵 오버레이·우측 카드에는 중복 표기 없음
+  assert.doesNotMatch(htmlHeal, /annex-dday-ribbon|annex-cozy-float|annex-day-pill/);
+
+  // ② 체력 회복 후 미수령 D+7 기념일이 있으면 기념 건배(toast)
+  s.player.sheet.resources.hp=100;
+  s.player.sheet.resources.mp=40;
+  assert.equal(annexViewData(s).situationalRoutine.id, 'toast');
+  claimAnnexMilestone(s, 7);
+
+  // ③ 탁자에 요리를 올리면 식탁 요리(meal)
+  const dish=kitchenDishById.get('kitchen.cress-tea').itemIds[0];
+  s.items[dish]=1;
+  placeAnnexProp(s, 'table', dish);
+  assert.equal(annexViewData(s).situationalRoutine.id, 'meal');
+  placeAnnexProp(s, 'table', null);
+
+  // ④ 밤·비 시간대면 벽난로 불 쬐기(hearth), 노을이면 창가 노을 감상(sunset)
+  setAnnexTimeOverride(s, 'night-rain');
+  assert.equal(annexViewData(s).situationalRoutine.id, 'hearth');
+  setAnnexTimeOverride(s, 'sunset');
+  assert.equal(annexViewData(s).situationalRoutine.id, 'sunset');
+
+  // ⑤ 상황 선택지(hearth) 실행 후 세이브 검증 통과
+  const hpLow=s.player.sheet.resources.hp=60;
+  assert.equal(doAnnexRoutine(s, 'hearth').ok, true);
+  assert.ok(s.player.sheet.resources.hp > hpLow);
+  validateRecord(s);
 });
 
 function clockState(date, time, place='gate') {

@@ -762,14 +762,115 @@ function autoAlbumEntries(state, companion, homeCity, claimedMilestones=[]) {
 
 const MEM_TAG = Object.freeze({
   anniv:'기념일',
+  toast:'기념일',
   memo:'내 메모',
   tea:'일상',
   gear:'일상',
+  heal:'일상',
+  hearth:'일상',
+  sunset:'일상',
+  petplay:'식구',
   meal:'식탁',
   note:'쪽지',
   scene:'일상',
-  hearth:'일상',
 });
+
+// 현재 상황(부상 · 기념일 · 탁자 요리 · 비/겨울 · 노을 · 반려동물 · 평온한 아침)에 딱 맞는 좌측 추천 선택지 1개 선정
+export function annexSituationalRoutine(state, {companion, voiceCtx, tableDish, claimable, cozyTier, pet, routineDoneToday, lastRoutineId}) {
+  const rest=cozyTier?.restPct || 15;
+  const rom=Boolean(companion?.isRomantic);
+  const romSuffix=rom ? ' · 호감 +2' : '';
+
+  const build=id=>{
+    if (id==='heal') {
+      return {
+        id:'heal', icon:'🩹',
+        label:companion ? '상처 돌보며 휴식' : '상처 손질하며 휴식',
+        sub:`체력·마나 +${rest + 15}% 집중 회복${romSuffix}`,
+        doneSub:'오늘 상처를 돌보며 쉼',
+        cta:'돌보기',
+        reason:`체력 ${voiceCtx.hpPct}% · 회복이 필요한 상태`,
+      };
+    }
+    if (id==='toast') {
+      const m=claimable?.[claimable.length - 1] || annexDaysTogether(state);
+      return {
+        id:'toast', icon:'🥂',
+        label:`D+${m} 기념 건배`,
+        sub:`회복 +${rest}% · 집중 +1${romSuffix}`,
+        doneSub:`오늘 D+${m} 기념 건배 완료`,
+        cta:'건배',
+        reason:`D+${m} 기념일 축하`,
+      };
+    }
+    if (id==='meal') {
+      const dishName=tableDish?.name || '오늘의 식탁';
+      return {
+        id:'meal', icon:'🍽️',
+        label:dishName,
+        sub:`식탁 요리 식사 · HP/MP 회복${romSuffix}`,
+        doneSub:'오늘 탁자 요리를 나눠 먹음',
+        cta:'먹기',
+        reason:'탁자 위 주방 요리',
+      };
+    }
+    if (id==='hearth') {
+      const isRain=voiceCtx.tod?.id==='night-rain' || voiceCtx.weather?.id==='rain';
+      return {
+        id:'hearth', icon:'🔥',
+        label:isRain ? '빗소리 들으며 불 쬐기' : '벽난로 불 쬐기',
+        sub:`체력·마나 +${rest + 5}% 온기 회복${romSuffix}`,
+        doneSub:'오늘 벽난로 불을 쬐며 쉼',
+        cta:'불 쬐기',
+        reason:isRain ? '비 내리는 밤' : '추운 날씨',
+      };
+    }
+    if (id==='sunset') {
+      return {
+        id:'sunset', icon:'🌇',
+        label:'창가 노을 감상',
+        sub:`체력 +${rest}% · 마나 +${rest + 5}%${romSuffix}`,
+        doneSub:'오늘 노을빛 아래 담소 완료',
+        cta:'감상',
+        reason:'저녁 노을 시간대',
+      };
+    }
+    if (id==='petplay') {
+      const pName=pet?.name || '멍냥이';
+      return {
+        id:'petplay', icon:'🐾',
+        label:`${pName}와 나른한 시간`,
+        sub:`함께 쓰다듬기 · 회복 +${rest}%${romSuffix}`,
+        doneSub:`오늘 ${pName}와 한가로이 쉼`,
+        cta:'놀기',
+        reason:`방석 위 ${pName}`,
+      };
+    }
+    return {
+      id:'tea', icon:'☕',
+      label:'차 마시며 쉬기',
+      sub:`체력·마나 +${rest}% 회복${romSuffix}`,
+      doneSub:'오늘 차를 나누며 쉼',
+      cta:'쉬기',
+      reason:'평온한 휴식',
+    };
+  };
+
+  // 오늘 이미 좌측 상황 선택지를 마쳤으면 실행한 항목을 그대로 유지해 완료 표시한다.
+  if (routineDoneToday && lastRoutineId && lastRoutineId!=='gear' && ANNEX_ROUTINE_BY_ID.has(lastRoutineId)) {
+    return build(lastRoutineId);
+  }
+  if (voiceCtx.injured || voiceCtx.tired) return build('heal');
+  if (claimable?.length) return build('toast');
+  if (tableDish) return build('meal');
+  if (voiceCtx.tod?.id==='night-rain' || voiceCtx.weather?.id==='rain' || voiceCtx.weather?.id==='snow' || voiceCtx.season==='겨울') {
+    return build('hearth');
+  }
+  if (voiceCtx.tod?.id==='sunset') return build('sunset');
+  const today=state?.clock ? adventureDay(state.clock) : 1;
+  if (pet && (hashSeed(`${state?.id || 'slot'}:${today}:petplay`) % 2 === 0)) return build('petplay');
+  return build('tea');
+}
 
 export function annexBadgeCount(state) {
   if (!annexOpen(state)) return 0;
@@ -972,29 +1073,47 @@ export function doAnnexRoutine(state, routineId) {
   const tier=annexCozyTier(annexCozyScore(state));
   const restRatio=Math.max(0.10, tier.restPct / 100);
   let extraNote='';
-  let sharedDish='';
-  if (routineId==='tea') {
+  let memExtra='';
+  const recover=(hpRate, mpRate)=>{
     const hp=playResource(state,'hp'), mp=playResource(state,'mp');
-    const hpGain=hp.maximum ? changePlayResource(state,'hp',Math.max(1,Math.round(hp.maximum * restRatio))) : 0;
-    const mpGain=mp.maximum ? changePlayResource(state,'mp',Math.max(1,Math.round(mp.maximum * restRatio))) : 0;
+    const hpGain=hp.maximum && hpRate > 0 ? changePlayResource(state,'hp',Math.max(1,Math.round(hp.maximum * hpRate))) : 0;
+    const mpGain=mp.maximum && mpRate > 0 ? changePlayResource(state,'mp',Math.max(1,Math.round(mp.maximum * mpRate))) : 0;
     const parts=[hpGain ? `HP +${hpGain}` : '', mpGain ? `MP +${mpGain}` : ''].filter(Boolean);
-    if (parts.length) extraNote=' · '+parts.join(' ');
+    if (parts.length) extraNote+=' · '+parts.join(' ');
+  };
+
+  if (routineId==='tea') {
+    recover(restRatio, restRatio);
   } else if (routineId==='gear') {
     a.focusBuffDay=today;
     extraNote=tier.lv >= 2 ? ' · 오늘의 집중 +1 (아늑함 강화)' : ' · 오늘의 집중 +1';
   } else if (routineId==='meal') {
     const tableId=a.slots?.table;
-    if (tableId && kitchenDishByItem.has(tableId)) sharedDish=annexTableItemName(tableId);
-    const hp=playResource(state,'hp'), mp=playResource(state,'mp');
-    const hpGain=hp.maximum ? changePlayResource(state,'hp',Math.max(1,Math.round(hp.maximum * (restRatio + 0.05)))) : 0;
-    const mpGain=sharedDish && mp.maximum ? changePlayResource(state,'mp',Math.max(1,Math.round(mp.maximum * 0.1))) : 0;
-    const parts=[hpGain ? `HP +${hpGain}` : '', mpGain ? `MP +${mpGain}` : ''].filter(Boolean);
-    if (parts.length) extraNote=' · '+parts.join(' ');
+    if (tableId && kitchenDishByItem.has(tableId)) memExtra=annexTableItemName(tableId);
+    recover(restRatio + 0.05, memExtra ? 0.1 : 0);
     a.lastMealDay=today;
+  } else if (routineId==='heal') {
+    recover(restRatio + 0.15, restRatio + 0.15);
+  } else if (routineId==='toast') {
+    const marks=claimableMilestones(state, annexDaysTogether(state));
+    const mark=marks.length ? marks[marks.length - 1] : annexDaysTogether(state);
+    memExtra=`D+${mark}`;
+    a.focusBuffDay=today;
+    recover(restRatio, restRatio);
+    extraNote+=' · 오늘의 집중 +1';
+  } else if (routineId==='hearth') {
+    recover(restRatio + 0.05, restRatio + 0.05);
+  } else if (routineId==='sunset') {
+    recover(restRatio, restRatio + 0.05);
+  } else if (routineId==='petplay') {
+    const ownedPets=catRoster(state).filter(r=>r.owned);
+    const pet=ownedPets.find(r=>r.species==='cat') || ownedPets[0] || null;
+    memExtra=pet?.name || '';
+    recover(restRatio, restRatio);
   }
 
   const partnerName=comp?.name || '';
-  const memText=spec.memoryLine(partnerName, sharedDish);
+  const memText=spec.memoryLine(partnerName, memExtra);
   a.lastRoutineDay=today;
   a.lastRoutineId=routineId;
   a.routineCount=(a.routineCount || 0) + 1;
@@ -1201,6 +1320,16 @@ export function annexViewData(state) {
   const dynamicQuote=annexDynamicQuote(state, voiceMeta);
   const talkLines=annexTalkLines(state, voiceMeta);
   const activeAi=activeAnnexAiVoice(state, companion);
+  const situationalRoutine=annexSituationalRoutine(state, {
+    companion,
+    voiceCtx,
+    tableDish,
+    claimable,
+    cozyTier:cozyInfo,
+    pet,
+    routineDoneToday,
+    lastRoutineId,
+  });
 
   const savedMemories=(a.memories || [])
     .filter(m=>companion ? (!m.partner || m.partner===companion.name) : !m.partner)
@@ -1244,6 +1373,7 @@ export function annexViewData(state) {
     cozyTier:cozyInfo,
     quote:dynamicQuote,
     talkLines,
+    situationalRoutine,
     aiVoice:{
       active:Boolean(activeAi),
       model:activeAi?.model || '',

@@ -1369,21 +1369,7 @@ html[data-theme="day"] .yard-annex {
 .annex-hotspot.is-audio:hover { border-color: var(--pet-em); background: rgba(28, 21, 16, .92); }
 .annex-audio-note { font-size: 13px; font-weight: 700; line-height: 1; }
 
-/* 무대 오버레이: 좌상단 D-Day 리본 · 우상단 아늑함 · 말풍선 */
-.annex-dday-ribbon {
-  position: absolute; left: 10px; top: 10px; z-index: 38; pointer-events: none;
-  display: inline-flex; align-items: center; gap: 7px; padding: 3px 9px;
-  border: 1px solid color-mix(in srgb, var(--pet-em) 55%, rgba(255, 255, 255, .15));
-  background: rgba(18, 14, 11, .84); color: #f6ecd7;
-  font-size: 11px; line-height: 1.3; backdrop-filter: blur(2px);
-}
-.annex-dday-ribbon strong { font-size: 11.5px; color: var(--pet-em-hi); }
-.annex-dday-ribbon.is-celebrate { border-color: var(--pet-em); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pet-em) 26%, transparent); }
-.annex-cozy-float {
-  position: absolute; right: 10px; top: 10px; z-index: 38; pointer-events: none;
-  padding: 3px 8px; border: 1px solid rgba(255, 245, 230, .2);
-  background: rgba(18, 14, 11, .78); color: #e2d5be; font-size: 10.5px; line-height: 1.3;
-}
+/* 무대 오버레이: 말풍선 */
 @keyframes annex-pop {
   from { opacity: 0; transform: translateX(-50%) translateY(4px); }
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -1524,10 +1510,6 @@ html[data-theme="day"] .yard-annex {
   border: 1px solid color-mix(in srgb, var(--pet-em) 45%, #b6a78f);
   background: color-mix(in srgb, var(--pet-em) 14%, transparent);
   color: var(--d3-em-ink, #7c3810); font-size: 10px; font-weight: 700; line-height: 15px; vertical-align: 1px;
-}
-.annex-day-pill {
-  padding: 2px 7px; font-size: 11px; font-weight: 700;
-  border: 1px solid #cbbfa6; background: rgba(36, 28, 23, .08); color: #524536;
 }
 .annex-quote-box {
   margin: 0; padding: 8px 10px; font-size: 12px; line-height: 1.5;

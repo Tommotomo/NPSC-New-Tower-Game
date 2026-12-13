@@ -105,6 +105,56 @@ export const ANNEX_ROUTINES = Object.freeze([
       ? `탁자에서 ${partner}과(와) ${dish ? dish+'을(를)' : '따뜻한 저녁상을'} 마주 앉아 나눠 먹었다.`
       : `탁자에 ${dish ? dish+'을(를)' : '따뜻한 저녁상을'} 차려 놓고 느긋하게 식사했다.`,
   },
+  {
+    id:'heal',
+    icon:'🩹',
+    label:'상처 돌보며 휴식',
+    eff:'체력·마나 집중 회복 · 호감 +2',
+    desc:'지친 몸과 상처를 돌보며 방에서 깊게 숨을 고른다.',
+    memoryLine:(partner)=>partner
+      ? `${partner}의 손길 속에 상처를 돌보며 방에서 한숨 돌렸다.`
+      : '방 벽난로 앞에서 상처를 손질하며 깊게 숨을 골랐다.',
+  },
+  {
+    id:'toast',
+    icon:'🥂',
+    label:'기념일 축배 들기',
+    eff:'기념 건배 · 회복 + 집중 · 호감 +2',
+    desc:'함께 쌓은 시간을 기념하며 두 잔을 맞부딪친다.',
+    memoryLine:(partner,extra)=>partner
+      ? `${partner}과(와) ${extra ? extra+'을 ' : ''}기념하며 잔을 부딪쳤다.`
+      : `${extra ? extra+'을 ' : '오늘을 '}기념하며 잔을 들었다.`,
+  },
+  {
+    id:'hearth',
+    icon:'🔥',
+    label:'벽난로 불 쬐기',
+    eff:'온기 회복 보너스 · 호감 +2',
+    desc:'비바람과 추위를 피해 벽난로 앞에서 몸을 녹인다.',
+    memoryLine:(partner)=>partner
+      ? `${partner}과(와) 벽난로 불을 쬐며 창밖 날씨를 바라보았다.`
+      : '타닥거리는 벽난로 불을 쬐며 조용히 몸을 녹였다.',
+  },
+  {
+    id:'sunset',
+    icon:'🌇',
+    label:'창가 노을 감상',
+    eff:'마나 회복 보너스 · 호감 +2',
+    desc:'붉게 물드는 창가에 기대어 하루를 돌아본다.',
+    memoryLine:(partner)=>partner
+      ? `${partner}과(와) 창가에 기대어 붉게 물드는 노을을 바라보았다.`
+      : '창가에 기대어 붉게 저무는 노을빛을 바라보았다.',
+  },
+  {
+    id:'petplay',
+    icon:'🐾',
+    label:'멍냥이와 나른한 시간',
+    eff:'체력·마나 회복 · 호감 +2',
+    desc:'방석 위에서 졸고 있는 반려동물을 함께 쓰다듬는다.',
+    memoryLine:(partner,petName)=>partner
+      ? `${partner}과(와) 방석 위 ${petName || '반려동물'}을(를) 쓰다듬으며 한가로이 쉬었다.`
+      : `방석 위 ${petName || '반려동물'}을(를) 쓰다듬으며 나른한 시간을 보냈다.`,
+  },
 ]);
 export const ANNEX_ROUTINE_BY_ID = new Map(ANNEX_ROUTINES.map(r=>[r.id,r]));
 
@@ -284,7 +334,7 @@ function validMemory(m) {
   return typeof m.id==='string' && m.id.length>0 && m.id.length<=80 &&
     Number.isSafeInteger(m.day) && m.day>=0 &&
     typeof m.partner==='string' && m.partner.length<=40 &&
-    ['tea','gear','meal','hearth','scene','memo','anniv','note'].includes(m.kind) &&
+    ['tea','gear','meal','heal','toast','hearth','sunset','petplay','scene','memo','anniv','note'].includes(m.kind) &&
     typeof m.text==='string' && m.text.length>0 && m.text.length<=240;
 }
 
