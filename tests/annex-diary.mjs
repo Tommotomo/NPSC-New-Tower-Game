@@ -169,6 +169,121 @@ test('일기 작성은 첫 열람 한 번만 호출하고 선택한 모델과 �
   validateRecord(s);
 });
 
+function manualWriter(s,letter,selectModel=()=>({ready:true,targetProvider:'test',targetModel:'diary'})) {
+  const ui={drafts:new Map()}, saves=[];
+  const writer=createDiaryWriter({
+    read:()=>s,selectModel,client:{letter},
+    update:async change=>{
+      const next=structuredClone(s);
+      if (change(next)?.skipSave) return false;
+      validateRecord(next);
+      saves.push(next.turn);
+      Object.assign(s,next);
+      return true;
+    },
+    onWriting:(key,stage)=>Object.assign(ui,{writing:key,writingStage:stage}),
+    onFallback:()=>assert.fail('수동 요청 실패 시 기존 일기를 유지해야 한다.'),
+  });
+  return {writer,ui,saves};
+}
+
+test('선물을 수령하고 답장한 오늘 일기도 직접 리롤하면 제목과 본문, 해당 추억만 한 번 교체한다',async()=>{
+  const s=resident();
+  const previous=archiveAnnexDiary(s).entry;
+  saveAnnexDiaryReply(s,'내일 내가 우산을 가져갈게.',previous);
+  s.clock.elapsedMinutes+=1440;
+  s.turn=1;
+  s.log.push({id:'rain',role:'companion',place:'sailport',speaker:'사현서',turn:1,text:'아까 내린 비에 어깨가 다 젖었잖아.'});
+  const entry=archiveAnnexDiary(s).entry;
+  claimAnnexNote(s,entry);
+  saveAnnexDiaryReply(s,'내가 쓴 오늘 답장',entry);
+  const before=structuredClone(s),requests=[];
+  let resolve;
+  const {writer,ui,saves}=manualWriter(s,input=>{
+    requests.push(input);
+    return new Promise(done=>{resolve=done;});
+  });
+  const key=diaryDraftKey(entry.partner,entry.day);
+  ui.drafts.set(key,'수정하던 답장');
+  await writer.visit(entry);
+  assert.equal(requests.length,0);
+  assert.match(residenceDiaryView(s,ui),/aria-label="오늘 일기 다시 받기"/);
+  const pending=writer.reroll(entry,'비 오는 날의 기억을 적어 줘.');
+  await writer.reroll(entry);
+  await writer.visit(entry);
+  assert.equal(requests.length,1);
+  const request=requests[0],payload=JSON.parse(request.prompt);
+  assert.equal(request.targetModel,'diary');
+  assert.equal(payload.lastExchange.reply,'내일 내가 우산을 가져갈게.');
+  assert.equal(payload.scenes.at(-1).text,'아까 내린 비에 어깨가 다 젖었잖아.');
+  assert.equal(payload.regenerationInstructions,'비 오는 날의 기억을 적어 줘.');
+  assert.ok(payload.today.date);
+  assert.doesNotMatch(request.prompt,/내가 쓴 오늘 답장|수정하던 답장/);
+  assert.match(residenceDiaryView(s,ui),/취소하고 기존 글 읽기/);
+  assert.deepEqual(s,before);
+  resolve({text:aiResult()});
+  assert.equal(await pending,true);
+  const expected=before.tower.yard.annex;
+  Object.assign(expected.diary.at(-1),{text:aiText,title:'우산 한 자루',fromAi:true});
+  expected.memories.find(m=>m.kind==='note').text='사현서의 쪽지: “'+aiText+'”';
+  assert.deepEqual(s,before);
+  assert.deepEqual(saves,[1]);
+  assert.throws(()=>claimAnnexNote(s,entry));
+  assert.match(residenceDiaryView(s,ui),/수정하던 답장/);
+  assert.doesNotMatch(residenceDiaryView(s,{entryDay:previous.day,entryPartner:entry.partner}),/annex-diary-reroll/);
+  await writer.visit(entry);
+  assert.equal(requests.length,1);
+  assert.equal(ui.writing,null);
+  assert.deepEqual(restoreRecord(JSON.parse(JSON.stringify(s))).tower.yard.annex,expected);
+});
+
+test('자동 작성한 AI 일기도 리롤할 수 있고 다음 요청에 추가 지침이 남지 않는다',async()=>{
+  const s=resident(),entry=archiveAnnexDiary(s).entry;
+  const requests=[];
+  const {writer}=manualWriter(s,async input=>{
+    requests.push(JSON.parse(input.prompt));
+    return {text:aiResult().replace('우산 한 자루','우산 '+requests.length)};
+  });
+  await writer.visit(entry);
+  await writer.reroll(entry,'짧게 적어 줘.');
+  await writer.reroll(entry,'');
+  await writer.visit(entry);
+  assert.deepEqual(requests.map(p=>p.regenerationInstructions),[undefined,'짧게 적어 줘.',undefined]);
+  assert.equal(s.tower.yard.annex.diary.length,1);
+  assert.equal(s.tower.yard.annex.diary[0].title,'우산 3');
+  assert.equal(s.tower.yard.annex.diary[0].claimed,false);
+});
+
+test('리롤이 취소·실패하거나 대상이 변경되면 원문과 보상을 건드리지 않고 저장도 생략한다',async()=>{
+  for (const mode of ['off','cancel','wrong','invalid','error','day','turn','partner','reply','text','slot','blocked','old']) {
+    const s=resident(),entry=archiveAnnexDiary(s).entry;
+    claimAnnexNote(s,entry);
+    if (mode==='old') s.clock.elapsedMinutes+=1440;
+    if (mode==='blocked') s.place='tower1';
+    let calls=0;
+    const {writer,ui,saves}=manualWriter(s,async()=>{
+      calls++;
+      if (mode==='cancel') writer.cancel();
+      if (mode==='error') throw Error('offline');
+      if (mode==='day') s.clock.elapsedMinutes+=1440;
+      if (mode==='turn') s.turn++;
+      if (mode==='partner') s.tower.yard.home.mate='남라온';
+      if (mode==='slot') s.id+='-changed';
+      if (mode==='reply') saveAnnexDiaryReply(s,'나중에 쓴 답장',entry);
+      if (mode==='text') s.tower.yard.annex.diary[0].text='다른 일기';
+      return {text:mode==='wrong'?aiResult('편도아'):mode==='invalid'?'{}':aiResult()};
+    },()=>({ready:mode!=='off',fallbackOnly:mode==='off'}));
+    const before=structuredClone(s.tower.yard.annex);
+    await writer.reroll(entry);
+    if (mode==='reply') before.diary[0].reply='나중에 쓴 답장';
+    if (mode==='text') before.diary[0].text='다른 일기';
+    assert.deepEqual(s.tower.yard.annex,before,mode);
+    assert.equal(calls,['off','blocked','old'].includes(mode)?0:1,mode);
+    assert.equal(saves.length,0,mode);
+    assert.ok(!ui.writing);
+  }
+});
+
 test('모델 미연결, 응답 오류, 취소 시 기본 글은 남고 중복 호출하지 않는다',async()=>{
   for (const mode of ['off','invalid','cancel','error']) {
     const s=resident(),entry=annexDiaryEntries(s)[0];

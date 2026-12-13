@@ -615,6 +615,7 @@ function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='
       const beforeLogLen = next.log.length;
       const beforeDomain = !uiOnly && !next.pendingReply && (beforeTurn > 0 || pendingRewindUndo) ? state : null;
       const outcome = change(next);
+      if (outcome?.skipSave) return false;
       if (!uiOnly) recordInventoryAcquisitions(state,next,{historyChanged:Number.isInteger(outcome?.changedLogIndex) || Boolean(outcome?.skipCheckpointMerge || outcome?.preserveRewindUndo)});
       const domainDelta = beforeDomain ? turnDomainChanges(beforeDomain,next) : [];
       const domainChanged = domainDelta.length > 0;
@@ -2758,8 +2759,8 @@ function preserveBookMotion(current,replacement) {
 // Refresh only the notebook; opening a page does not rebuild the scene or map.
 function beginResidence() {
   resetAnnexPetPreview();
-  const {drafts,memos,writing}=annexUi;
-  annexUi={...freshResidence(),drafts,memos,writing};
+  const {drafts,memos,writing,writingStage}=annexUi;
+  annexUi={...freshResidence(),drafts,memos,writing,writingStage};
 }
 
 function openResidence(button=null) {
@@ -2775,8 +2776,9 @@ const diaryWriter=createDiaryWriter({
     const selected=resolveLetterModelSelection(s);
     return {...selected,connecting:!selected.fallbackOnly && modelClient.status.phase==='connecting'};
   },
-  onWriting(key) {
+  onWriting(key,stage='') {
     annexUi.writing=key;
+    annexUi.writingStage=stage;
     if (notebookOpen && statusTab==='annex') showBook();
   },
   onFallback() {
@@ -2789,6 +2791,31 @@ function archiveResidenceVisit() {
   if (!room?.dataset.person) return;
   const {person:partner,today}=room.dataset,day=Number(today);
   void diaryWriter.visit({partner,day,roomPets:annexVisitPets(state)});
+}
+
+async function rerollResidenceDiary(button) {
+  if (!playing() || designPreview || state.pendingReply || annexUi.writing || annexUi.aiBusy) return;
+  const session=annexUi,slot=state.id,target=diaryTarget(button);
+  const current=()=>session===annexUi && state?.id===slot && notebookOpen && statusTab==='annex';
+  if (modelClient.status.phase==='connecting') await refreshModelSettings();
+  if (!current() || !button.isConnected) return;
+  if (mailUI.busyMailId) return showToast('교환일기','편지 쓰기가 끝나면 다시 시도해 줘.');
+  if (!mailModelReady(state)) return showToast('교환일기','게임 설정의 「서신 받을 모델」에서 연결된 모델을 선택해 줘.');
+  const instructions=await promptRegeneration({
+    trigger:button,diary:true,title:'오늘 일기 다시 받기',turnText:target.partner+'의 교환일기',
+    description:'최근 장면과 지난 답장을 바탕으로 서신 모델에 한 번 요청해.<br>새 글이 도착하면 제목과 본문만 바뀌고, 선물과 내 답장은 그대로 남아.',
+    placeholder:'오늘 아침에 있었던 일을 조금 더 자세히 적어 줘.',
+  });
+  if (instructions===null || !current() || !button.isConnected || session.writing || session.aiBusy) return;
+  await saving;
+  if (!current() || state.pendingReply || session.writing || session.aiBusy) return;
+  const ok=await diaryWriter.reroll({...target,roomPets:annexVisitPets(state)},instructions);
+  if (!current() || ok==null) return;
+  if (ok) {
+    sfx.play('paper');
+    $('play-status-rail')?.querySelector('.paper .letter-body')?.scrollTo(0,0);
+  }
+  showToast('교환일기',ok ? '오늘 일기를 새로 받았어.' : '새 글을 받지 못해 기존 일기를 그대로 뒀어.');
 }
 
 document.addEventListener('input',e=>{
@@ -5163,6 +5190,7 @@ document.addEventListener('click',async event => {
     else runVisit();
     return;
   }
+  if (action==='annex-diary-reroll') return rerollResidenceDiary(button);
   if (action==='annex-diary-local') { diaryWriter.cancel(); return; }
   if (action?.startsWith('annex-') && changeResidenceView(annexUi,button)) {
     sfx.play('click');

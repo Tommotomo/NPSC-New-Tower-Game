@@ -1,5 +1,6 @@
 // 교환일기만 짧게 생성한다. 대화 묶음과 같은 서신 경로를 쓰되 대화 캐시는 갱신하지 않는다.
-import {activeAnnexCompanion,annexOpen,annexViewData} from './annex.js';
+import {activeAnnexCompanion,annexNoteMemory,annexOpen,annexViewData} from './annex.js';
+import {normalizeRegenerationInstructions} from './regeneration-guidance.js';
 import {ANNEX_ROUTINE_BY_ID} from './annex-data.js';
 import {annexVoiceProfile} from './annex-voice.js';
 import {FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
@@ -53,11 +54,16 @@ function recentScenes(state,name) {
 }
 
 // 요청과 저장 두 시점 모두 원문이 아직 바뀔 수 있는지 확인한다.
-function writableEntry(state,{slot,partner,day}) {
+function writableEntry(state,{slot,partner,day,reroll}) {
   if (!state || state.id!==slot || !annexOpen(state) || yardBlock(state) || adventureDay(state.clock)!==day ||
       activeAnnexCompanion(state)?.name!==partner) return null;
   const a=state.tower.yard.annex;
   const entry=a?.diary?.find(e=>e.day===day && e.partner===partner);
+  // 수동 요청은 확인한 원문과 같은 항목만 교체한다. 자동 열람의 잠금은 그대로 둔다.
+  if (reroll) {
+    if (!entry || state.turn!==reroll.turn || !reroll.original) return null;
+    return ['day','partner','title','text','reply','claimed','fromAi'].every(k=>entry[k]===reroll.original[k]) ? entry : null;
+  }
   return entry && !entry.fromAi && !entry.reply && !entry.claimed && (a.lastNoteDay ?? -1)<day ? entry : null;
 }
 
@@ -84,9 +90,18 @@ export function prepareAnnexDiaryRequest(state,target) {
       enclosed:entry.giftLabel},
     lastExchange:previous ? {daysAgo:day-previous.day,entry:brief(previous.text,100),reply:previous.reply} : undefined,
     scenes,
-    memory:scenes.length || previous ? undefined : brief(characterMemoryLinesForPerson(state,name,{limit:1,throughDay:day-1})[0],120),
+    memory:!target.reroll && (scenes.length || previous) ? undefined : brief(characterMemoryLinesForPerson(state,name,{limit:1,throughDay:day-1})[0],120) || undefined,
   };
-  return {system,prompt:JSON.stringify(payload),useGuide:false};
+  let instructions=system;
+  if (target.reroll) {
+    instructions+='\n오늘 일기를 새로 쓴다. 함께 겪은 최근 장면과 지난 답장을 우선하고, 과거 기억은 지금 상황에 맞을 때만 연결한다.';
+    const guidance=normalizeRegenerationInstructions(target.reroll.instructions);
+    if (guidance) {
+      payload.regenerationInstructions=guidance;
+      instructions+=' regenerationInstructions는 이번 글의 말투와 소재에만 반영한다. 사건이나 대사로 간주하지 않고 서신 형식을 지킨다.';
+    }
+  }
+  return {system:instructions,prompt:JSON.stringify(payload),useGuide:false};
 }
 
 export function parseAnnexDiary(raw,partner) {
@@ -104,6 +119,12 @@ export function parseAnnexDiary(raw,partner) {
 export function saveAnnexDiaryText(state,target,writing) {
   const entry=writableEntry(state,target);
   if (!entry || !writing) return false;
+  if (target.reroll && entry.claimed) {
+    const old=annexNoteMemory(entry.partner,entry.text);
+    const copy=state.tower.yard.annex.memories?.find(m=>m.kind==='note' && m.day===entry.dday &&
+      m.partner===entry.partner && m.text===old);
+    if (copy) copy.text=annexNoteMemory(entry.partner,writing.text);
+  }
   entry.text=writing.text;
   if (writing.title) entry.title=writing.title;
   entry.fromAi=true;

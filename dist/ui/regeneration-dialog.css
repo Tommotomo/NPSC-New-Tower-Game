@@ -20,6 +20,11 @@ html[data-skin="field"] .regeneration-dialog {
 .regeneration-dialog *, .regeneration-dialog *::before, .regeneration-dialog *::after { box-sizing: border-box; }
 .regeneration-dialog form { display: grid; gap: 0; margin: 0; padding: 0; }
 .regeneration-dialog .regeneration-body { display: grid; gap: var(--ds-space-4); padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5); }
+.diary-regeneration form, .diary-regeneration .regeneration-body { grid-template-columns: minmax(0,1fr); }
+.diary-regeneration .regeneration-field, .diary-regeneration textarea { min-width: 0; }
+@media (max-width: 360px) {
+  .diary-regeneration #regeneration-title { font-size: 16px !important; white-space: normal; }
+}
 .regeneration-dialog #regeneration-description { margin: 0; color: var(--ds-ink-secondary); font-size: var(--ds-text-body); line-height: var(--ds-leading-body); }
 .regeneration-dialog .regeneration-field label span { color: var(--ds-ink-muted); font-weight: var(--ds-weight-regular); }
 html[data-skin="field"] .regeneration-dialog textarea { min-height: 132px; max-height: 40vh; }

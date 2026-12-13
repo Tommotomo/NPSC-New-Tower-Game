@@ -1045,6 +1045,8 @@ export function placeAnnexProp(state, slotId, itemId) {
   throw new Error('이 자리에 놓을 수 없는 물건이야.');
 }
 
+export const annexNoteMemory=(partner,text)=>`${partner}의 쪽지: “${text}”`.slice(0,240);
+
 // 탁자 위 깜짝 쪽지 읽기 & 소박한 선물 수령 (하루 1회, 0턴)
 export function claimAnnexNote(state,expected={}) {
   guardAnnex(state);
@@ -1066,7 +1068,7 @@ export function claimAnnexNote(state,expected={}) {
     const mp=playResource(state,'mp');
     if (mp.maximum) changePlayResource(state,'mp',Math.max(1,Math.round(mp.maximum * g.mpPct / 100)));
   }
-  appendMemory(a, {day:entry.dday, partner:note.from, kind:'note', text:`${note.from}의 쪽지: “${entry.text}”`});
+  appendMemory(a, {day:entry.dday, partner:note.from, kind:'note', text:annexNoteMemory(note.from,entry.text)});
   return {ok:true, message:`${note.from}의 쪽지 확인 · ${g.label || '마음을 받았다'}`};
 }
 

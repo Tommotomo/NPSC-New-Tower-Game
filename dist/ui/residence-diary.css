@@ -114,8 +114,15 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .history em{font:500 18px var(--num);margin-left:auto;color:var(--t2)}
   .history .diary-glyph{color:var(--t2)}
   .paper{padding:14px 17px 22px}
-  .paper .section button{color:var(--ink3);font-size:12px;margin-left:auto;gap:7px}
-  .paper .section button:hover,.paper .paging button:hover{color:var(--rust)}
+  .paper .section{container:diary-header / inline-size;align-items:center}
+  .paper .section .diary-tools{display:flex;align-items:center;margin-left:auto;gap:12px}
+  .paper .section button{color:var(--ink3);font-size:12px;gap:5px;white-space:nowrap;min-height:28px;min-width:28px}
+  .paper .section button:enabled:hover,.paper .paging button:hover{color:var(--rust)}
+  .paper .diary-tools .scene-icon{width:15px;height:15px}
+  .paper .diary-tools button:disabled{opacity:.55}
+  .paper .diary-tools button:focus-visible{outline-color:var(--ink2)}
+  @container diary-header (max-width:348px){.paper .section i{display:none}}
+  @container diary-header (max-width:244px){.diary-tools .diary-list span:not(.diary-glyph){display:none}}
   .paper .section h3{font-size:23px}
   .entry-heading{position:relative;margin:34px 0 30px}
   .entry-heading .kicker{color:var(--ink3);font-size:12px}
@@ -385,8 +392,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .post::after { content:""; background:url(../assets/diary/postmark.svg) center/contain no-repeat; position:absolute; inset:0; width:100%; height:100%; mix-blend-mode:multiply; }
   .letter-lines { --art-size:min(27%,calc(var(--rule) * 3.05),125px); position:relative; margin-top:clamp(14px,2.25vh,23px); min-height:calc(3 * var(--rule)); background:repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px),var(--rd-rule) calc(var(--rule) - 1px) var(--rule)); }
   .letter-body { padding-inline-end:calc(var(--art-size) + 6px); max-height:calc(4 * var(--rule)); margin:0; background:none; overflow:auto; scrollbar-width:thin; scrollbar-color:rgb(146 126 96) transparent; }
-  .diary-writing { display:flex; align-items:center; gap:12px; flex-wrap:wrap; min-height:var(--rule); color:var(--ink2); }
-  .diary-writing button { font-size:12px; color:var(--rust); text-decoration:underline; text-underline-offset:3px; }
+  .diary-writing { display:flex; align-items:center; gap:0 12px; flex-wrap:wrap; min-height:var(--rule); padding-inline-end:calc(var(--art-size) + 6px); color:var(--ink2); }
+  .diary-writing button { min-height:28px; font-size:12px; color:var(--rust); text-decoration:underline; text-underline-offset:3px; }
   .diary-writing button:enabled:hover { color:var(--ink); }
   /* 동거인이 쓴 글은 줄과 함께 스크롤한다. 답장과 보관된 내 글은 현옥샘 그대로 둔다. */
   .letter-lines:has(> .letter-body[data-hand]) { background:none; }

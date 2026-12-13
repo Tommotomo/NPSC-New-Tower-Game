@@ -7,10 +7,10 @@ import {withDerivedCache} from '../game/derived-cache.js';
 
 export const freshResidence=()=>({
   slot:'table',decorMode:false,modal:'',albumFilter:'all',talkText:null,talkIdx:0,
-  drafts:new Map(),memos:new Map(),aiBusy:false,writing:null,entryDay:null,entryPartner:'',limit:20,
+  drafts:new Map(),memos:new Map(),aiBusy:false,writing:null,writingStage:'',entryDay:null,entryPartner:'',limit:20,
 });
 
-// 수첩에서 직접 거처를 열 때만 실행한다. 일기를 쓰는 동안 탭을 오가도 같은 글을 두 번 요청하지 않는다.
+// 첫 열람과 명시적인 리롤은 같은 요청을 공유한다. 탭 전환으로 중복 호출하지 않는다.
 export function createDiaryWriter({read,update,client,selectModel,onWriting,onFallback}) {
   const tried=new Map();
   let active=null;
@@ -23,23 +23,27 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
     onWriting(null);
   }
 
-  async function visit({partner,day,roomPets}) {
+  async function write({partner,day,roomPets},manual=false,instructions='') {
     const state=read();
+    if (!state) return false;
     const target={slot:state.id,partner,day,roomPets};
     const key=diaryDraftKey(partner,day);
-    if (active?.key===key) return;
+    if (active && (manual || active.key===key)) return false;
     if (active) cancel();
     const entry=state.tower.yard.annex?.diary?.find(e=>e.partner===partner && e.day===day);
-    if (entry?.fromAi || entry?.claimed || entry?.reply) return;
+    if (manual) {
+      if (!entry) return false;
+      target.reroll={turn:state.turn,original:{...entry},instructions};
+    } else if (entry?.fromAi || entry?.claimed || entry?.reply) return;
     const saveLocal=entry ? true : update(next=>withDerivedCache(()=>archiveAnnexDiary(next,target)));
-    if (tried.get(partner)===day) return saveLocal;
+    if (!manual && tried.get(partner)===day) return saveLocal;
     const selection=selectModel(state);
-    if (selection.fallbackOnly || (!selection.ready && !selection.connecting)) return saveLocal;
+    if (selection.fallbackOnly || (!selection.ready && !selection.connecting)) return manual ? false : saveLocal;
 
     const controller=new AbortController();
     const {signal}=controller;
     active={key,controller};
-    onWriting(key);
+    onWriting(key,manual?'reroll':'initial');
     try {
       if (!(await saveLocal) || signal.aborted) return;
       if (selection.connecting) await client.getSettings();
@@ -47,9 +51,9 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       if (signal.aborted) return;
       const current=read();
       const selected=selectModel(current);
-      if (!selected.ready || selected.fallbackOnly) return;
+      if (!selected.ready || selected.fallbackOnly) return false;
       const request=withDerivedCache(()=>prepareAnnexDiaryRequest(current,target));
-      if (!request) return;
+      if (!request) return false;
       tried.set(partner,day);
       if (selected.targetProvider) Object.assign(request,{targetProvider:selected.targetProvider,targetModel:selected.targetModel});
       const response=client.letter(request,{signal,context:{turn:current.turn,playerName:current.player.name}});
@@ -58,12 +62,19 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       const result=await response;
       if (signal.aborted || read()?.id!==target.slot) return;
       const writing=parseAnnexDiary(result.text,partner);
-      if (!writing) return onFallback();
-      await update(next=>{
-        if (!signal.aborted) saveAnnexDiaryText(next,target,writing);
+      if (!writing) return manual ? false : onFallback();
+      if (manual) onWriting(key,'saving');
+      let applied=false;
+      const saved=await update(next=>{
+        applied=!signal.aborted && saveAnnexDiaryText(next,target,writing);
+        if (!applied) return {skipSave:true};
       });
+      return saved && applied;
     } catch {
-      if (!signal.aborted) onFallback();
+      if (!signal.aborted) {
+        if (manual) return false;
+        onFallback();
+      }
     } finally {
       if (active?.controller===controller) {
         active=null;
@@ -71,7 +82,8 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       }
     }
   }
-  return {visit,cancel,get pending(){return pending;},reset(){cancel();tried.clear();}};
+  return {visit:target=>write(target),reroll:(target,instructions)=>write(target,true,instructions),
+    cancel,get pending(){return pending;},reset(){cancel();tried.clear();}};
 }
 
 export function diaryTarget(el) {

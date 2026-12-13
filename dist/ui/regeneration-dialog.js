@@ -7,7 +7,7 @@ export function dismissRegenerationDialog() {
   activeDialog?.finish(null);
 }
 
-export async function promptRegeneration({turn, initialInstructions = '', onDraft, onSubmit, trigger, title = '장면 다시 받기', description = '원하는 방향이나 피할 전개를 적어 줘.<br>지침은 이번 리롤에만 적용돼.', placeholder = '인물 A는 인물 B를 공격하지 않는다.\n갑자기 화해하는 전개가 되지 않도록 나레이션한다.', submitLabel = '다시 받기', turnText = null} = {}) {
+export async function promptRegeneration({turn, initialInstructions = '', onDraft, onSubmit, trigger, title = '장면 다시 받기', description = '원하는 방향이나 피할 전개를 적어 줘.<br>지침은 이번 리롤에만 적용돼.', placeholder = '인물 A는 인물 B를 공격하지 않는다.\n갑자기 화해하는 전개가 되지 않도록 나레이션한다.', submitLabel = '다시 받기', turnText = null, diary = false} = {}) {
   // A second click must not create a second request or replace an unfinished draft.
   if (activeDialog) return null;
   const doc = trigger?.ownerDocument || document;
@@ -37,6 +37,11 @@ export async function promptRegeneration({turn, initialInstructions = '', onDraf
   const counter = modal.querySelector('#regeneration-counter');
   const turnLabel = modal.querySelector('.regeneration-turn');
   turnLabel.textContent = turnText ?? (Number.isSafeInteger(turn) && turn >= 0 ? turn+'턴' : '현재 장면');
+  if (diary) {
+    modal.classList.add('diary-regeneration');
+    const caption = modal.querySelector('.window-code .d3-only');
+    if (caption) caption.textContent = turnLabel.textContent;
+  }
   input.value = String(initialInstructions ?? '');
   const updateCounter = () => {counter.textContent = input.value.length.toLocaleString('ko-KR')+' / '+MAX_REGENERATION_INSTRUCTIONS.toLocaleString('ko-KR')+'자';};
   updateCounter();
