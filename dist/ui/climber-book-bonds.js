@@ -30,14 +30,22 @@ import {sceneSpeaker} from '../game/scene-memory.js';
 import {plainText, slices} from './climber-book-growth.js';
 import {ARROW, questSettles} from './climber-book.js';
 
+// 수첩에 표시할 때만 소제목 앞을 나눈다. 이미 있는 줄바꿈과 시각·주소 표기는 유지한다.
+function recordLines(text) {
+  return (text || '')
+    .replace(/(\S)[ \t]*(?=\[[^\[\]\r\n]+\])/gu,'$1\n')
+    .replace(/(\S[ \t]+|[.!?。！？…\]])(?=[\p{L}][\p{L}\p{N}·_-]*[ \t]*[:：](?!\/\/))/gu,
+      before=>before.trimEnd()+'\n');
+}
+
 // ---------------------------------------------------------------- 왼쪽: 내력
 function profile(state, model) {
   const fields = new Map(model.identity.fields.map(([id, , value]) => [id, value]));
-  const facts = [model.identity.description, model.identity.gender, fields.get('bio')].filter(Boolean).join(' · ');
+  const facts = [recordLines(model.identity.description), model.identity.gender, fields.get('bio')].filter(Boolean).join(' · ');
   const homeSpec = state ? homeCitySpec(state) : null;
   const homeDwelling = state ? homeDwellingName(state, homeSpec) : '';
   const homeLabel = homeSpec ? `${homeSpec.cityName} · ${homeDwelling}` : homeDwelling;
-  const rows = [['등반 동기', fields.get('origin'), true], ['이능', fields.get('ability')], ['칭호', fields.get('title')], ['거처', homeLabel]]
+  const rows = [['등반 동기', recordLines(fields.get('origin')), true], ['이능', fields.get('ability')], ['칭호', fields.get('title')], ['거처', homeLabel]]
     .filter(([, value]) => value).map(([label, value, serif]) => `<div><dt><i class="cb-star">✦</i>${h(label)}</dt><dd${serif ? ' class="is-serif"' : ''}>${h(value)}</dd></div>`).join('');
   const record = slices(jobRecordSection(state));
   const shelf = record.pick ? record.pick('.job-record-shelf') : '';
@@ -53,7 +61,7 @@ function profile(state, model) {
     ${shelf ? `<div class="cb-keepsakes"><p class="cb-kicker"><i class="cb-star">✦</i>스승의 기념품${count ? ` <b>${h(count)}</b>` : ''}</p>${shelf}</div>` : ''}
     ${patronageSouvenirShelf(state)}
     <div class="cb-profile-acts"><button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="book-edit-profile"${locked}>프로필 편집</button></div>
-    <details class="cb-backstory" data-notebook-detail="book-backstory"><summary>인물상 · 배경 전문${ARROW}</summary><div class="cb-answers">${playerAnswers(state.player, model.career.level)}</div></details>
+    <details class="cb-backstory" data-notebook-detail="book-backstory"><summary>인물상 · 배경 전문${ARROW}</summary><div class="cb-answers">${playerAnswers(state.player, model.career.level, recordLines)}</div></details>
     </div>
   </section>`;
 }
@@ -827,7 +835,7 @@ function bonds(state, model, {relationFilter, relationSort, person, loreTab}) {
     )).join('');
   const notes = [
     ...model.reportedRelationships.map(r => `<li><b>${h(r.name)}</b>${h(r.value)}</li>`),
-    model.relationships ? `<li class="is-note">${h(model.relationships)}</li>` : '',
+    model.relationships ? `<li class="is-note">${h(recordLines(model.relationships))}</li>` : '',
   ].join('');
 
   return `<section class="cb-col cb-bonds" aria-label="인연과 일행">

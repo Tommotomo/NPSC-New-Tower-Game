@@ -815,12 +815,14 @@ function facts(rows) {
     '<div'+(typeof value === 'number' ? ' data-numeric-answer' : '')+'><dt>'+h(label)+'</dt><dd>'+h(value)+'</dd></div>').join('')+'</dl>';
 }
 
-export function playerAnswers(player, level) {
+export function playerAnswers(player, level, formatProse = text => text) {
   const glyphs = {basic:'file-description',person:'chat',story:'git-branch',aptitude:'flame',stats:'adjustments'};
   return groups.map(group => {
     const rows = group.fields.filter(key => key !== 'name' && key !== 'level').map(key => {
+      const field = basicFields.get(key) || sheetFields.get(key);
       const value = fieldValue(player,key);
-      return [labelFor(basicFields.get(key) || sheetFields.get(key)),key === 'gender' && !value ? '미설정' : value];
+      const answer = field.multiline && value ? formatProse(value) : value;
+      return [labelFor(field),key === 'gender' && !answer ? '미설정' : answer];
     });
     if (group.key === 'basic') {
       rows.unshift(['레벨',level]);
@@ -832,7 +834,7 @@ export function playerAnswers(player, level) {
         rows.push(['거처', player.homeDwelling.trim()]);
       }
       const detail = homeDwellingDetail(player);
-      if (detail) rows.push(['거처 설정', detail]);
+      if (detail) rows.push(['거처 설정', formatProse(detail)]);
     }
     if (group.key === 'stats') {
       for (const item of STAT_FIELDS) rows.push([item.key+' · '+item.label+' 기본값',player.sheet?.stats?.[item.key]]);

@@ -89,6 +89,17 @@ test('the book gathers the climber on one screen and every action keeps its exis
   assert.ok(!html.includes('data-field-tab="quests"'), 'no link back to the removed commission tab');
 }));
 
+test('인연·기록의 관계 메모와 배경 전문에서만 소제목을 줄바꿈하고 원문은 유지한다', () => renewal(() => {
+  const relationships='사현서 : 옛 동료였다. [첫 만남] 다리 위에서 만났다. 차무연: 길잡이였다.\n[재회] 다시 만났다.남라온 ： 동료다.';
+  const state=createGame({name:'여진',sheet:{relationships,background:'한낮이었다.[탑 안] 12:30에 출발. https://example.org <약속>'}});
+  const html=renderClimberBook(state,'quest');
+  const lines='사현서 : 옛 동료였다.\n[첫 만남] 다리 위에서 만났다.\n차무연: 길잡이였다.\n[재회] 다시 만났다.\n남라온 ： 동료다.';
+  assert.ok(html.includes('<li class="is-note">'+lines+'</li>'));
+  assert.ok(html.includes('<dt>관계</dt><dd>'+lines+'</dd>'));
+  assert.ok(html.includes('한낮이었다.\n[탑 안] 12:30에 출발. https://example.org &lt;약속&gt;'));
+  assert.equal(state.player.sheet.relationships,relationships);
+}));
+
 test('with the renewed notebook the supply window has no commission tab, other themes keep it', () => {
   const state = createGame({name: '여진'}, {firstMeeting: null, travelTogether: false});
   assert.ok(fieldKitPanel(state, 'quests').includes('data-id="quests"'));
