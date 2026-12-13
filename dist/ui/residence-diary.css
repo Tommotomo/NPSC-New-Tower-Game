@@ -124,7 +124,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .take{border:1px solid rgb(120 101 78 / 61%);padding:5px 15px;background:rgb(229 215 178 / 15%);font-size:12px;color:var(--ink2)}
   .take:not(:disabled):hover{color:var(--rust);border-color:var(--rust)}
   .reply{padding-top:24px}
-  .diary-reply,.mine{font-size:24px}
+  --reply-size:24px;
+  .diary-reply,.mine{font-size:var(--reply-size)}
   .entry-bottom{gap:16px;margin-top:25px}
   .paging{display:flex;align-items:center;gap:10px;color:var(--ink3);margin-right:auto}
   .paging>span{font:500 15px/1 var(--num)}
@@ -322,7 +323,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
    .portrait-stage{height:302px}.bust{width:295px}
    .companion{padding:0 10px}.together{margin:12px 0}.history{padding:12px 0}
    .paper{padding:5px 2px}.paper h2{font-size:23px}
-   .hand,.diary-reply{font-size:20px;--rule:33px}
+   &{--reply-size:20px}
+   .hand,.diary-reply{font-size:var(--reply-size);--rule:33px}
    .under>span{font-size:10px}.under{gap:8px}
    .keepsakes button{font-size:10px}.keepsakes img{width:32px;height:32px}
    .time{gap:8px}.time button{font-size:10px}.time button .diary-glyph{display:none}
@@ -377,6 +379,25 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .post::after { content:""; background:url(../assets/diary/postmark.svg) center/contain no-repeat; position:absolute; inset:0; width:100%; height:100%; mix-blend-mode:multiply; }
   .letter-lines { --art-size:min(27%,calc(var(--rule) * 3.05),125px); position:relative; margin-top:clamp(14px,2.25vh,23px); min-height:calc(3 * var(--rule)); background:repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px),var(--rd-rule) calc(var(--rule) - 1px) var(--rule)); }
   .letter-body { padding-inline-end:calc(var(--art-size) + 6px); max-height:calc(4 * var(--rule)); margin:0; background:none; overflow:auto; scrollbar-width:thin; scrollbar-color:rgb(146 126 96) transparent; }
+  /* 동거인이 쓴 글은 줄과 함께 스크롤한다. 답장과 보관된 내 글은 현옥샘 그대로 둔다. */
+  .letter-lines:has(> .letter-body[data-hand]) { background:none; }
+  .hand.letter-body[data-hand] {
+    --diary-shift:calc(var(--hand-shift-y) + .06em);
+    background:linear-gradient(transparent calc(100% - 1px),var(--rd-rule) 0)
+      0 calc(0px - var(--diary-shift)) / 100% var(--rule) repeat-y local;
+    position:relative; top:var(--diary-shift);
+  }
+  .hand.letter-body:is([data-hand-state="ready"],[data-hand-state="local"]) {
+    /* 내 답장 크기를 기준으로 필체별 글자 몸통 차이만 보정한다. */
+    --hand-base:clamp(20px, 1.55vw, var(--reply-size));
+    font-family:var(--hand-family); font-size:calc(var(--hand-base) * var(--hand-scale));
+    line-height:var(--rule); font-synthesis:none; letter-spacing:var(--hand-track);
+    color:rgb(28 27 25 / var(--hand-ink-alpha)); -webkit-text-stroke:var(--hand-stroke) currentColor;
+    @media (max-width:1190px) { --hand-base:19.5px; }
+    @media (max-width:670px) { --hand-base:calc(var(--reply-size) * .925); }
+    &[data-hand-state="local"] { font-size:var(--reply-size); --diary-shift:0px; }
+  }
+  .hand.letter-body[data-hand-state="fallback"] { --hand-shift-y:0px; font-family:"Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size:17px; }
   .diary-art { position:absolute; right:0; top:0; width:var(--art-size); aspect-ratio:1; pointer-events:none; }
   .diary-art img { width:100%; height:100%; object-fit:contain; }
   .entry-bottom { flex-wrap:wrap; }

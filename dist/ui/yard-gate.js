@@ -1,8 +1,9 @@
 // 뒤뜰 7번째 갈피 「평상」 화면 (찻자리 2차 · 12월 10일).
 // [상태 띠] → [왼쪽: 평상 552×212 + 찻상 · 평상 차림 패널 | 오른쪽: 요청함 588×214 + 손님/흔적/펼친 쪽지 패널] → [아래: 방명록 · 인연 · 일지]
 // 요청함은 제공 원본에서 최종 표시 크기로 추출한 그림을 1배로 쓴다. 종이의 기울기는 원본에 포함되어 있다.
-// 화면 글자는 페이퍼로지, 인물이 쓴 쪽지 글만 손글씨(강원교육현옥샘).
+// 화면 글자는 페이퍼로지, 펼친 쪽지 본문은 발신인별 손글씨.
 import {dsIcon, escapeHTML as h} from './shared.js';
+import {handwritingAttr} from './handwriting-map.js';
 import {
   gateItemName,
   gateNotesView,
@@ -370,11 +371,11 @@ function teaPanel(state, view) {
 
 // ------------------------------------------------------------------ 오른쪽 가운데: 손님 · 흔적 · 펼친 쪽지
 
-function memoSheet(paper, text, stamp='') {
+function memoSheet(person, paper, text, stamp='') {
   return `<div class="gate-sheet" data-paper="${h(paper)}">
     <i class="gate-tape" aria-hidden="true"></i>
     ${stamp}
-    <p class="gate-hand">${h(text)}</p>
+    <p class="gate-hand"${handwritingAttr(person)}>${h(text)}</p>
   </div>`;
 }
 
@@ -409,7 +410,7 @@ function guestPanel(view, guest, sel) {
   return `<section class="gate-panel gate-letter" aria-label="평상 손님">
     ${guestSwitcher(view, sel)}
     ${panelHead(`${h(guest.person)} · 쪽지 손님`, `쪽지를 주고받은 이웃${days}`, chip('평상 방문','point'))}
-    ${memo ? memoSheet(guest.entry?.paper || 'notebook', memo) : ''}
+    ${memo ? memoSheet(guest.person, guest.entry?.paper || 'notebook', memo) : ''}
     <p class="gate-text">쪽지 부탁을 들어준 뒤 처음으로 직접 찾아왔어. 평상에서 인사를 나누면 <b>「트인 사이」</b>가 돼.</p>
     ${tea}
     <div class="gate-block is-foot">
@@ -551,7 +552,7 @@ function tracePanel(view, sel) {
 function replyPanel(note) {
   return `<section class="gate-panel gate-letter" aria-label="답례 쪽지">
     ${panelHead(`${h(note.from)}의 답례`, `${note.paperSpec.label} · 답례 쪽지`, chip('답례 도착','ok'))}
-    ${memoSheet(note.paper, note.body, '<span class="gate-stamp is-reply">답례</span>')}
+    ${memoSheet(note.from, note.paper, note.body, '<span class="gate-stamp is-reply">답례</span>')}
     <div class="gate-facts">
       <p><span>답례품</span> <b>${h(note.rewardName)} 1개</b></p>
       ${note.tasteLabel ? `<p><span>알아낸 취향</span> <b>♥ ${h(note.tasteLabel)}</b></p>` : ''}
@@ -610,7 +611,7 @@ function requestPanel(view, note) {
 
   return `<section class="gate-panel gate-letter" aria-label="펼친 쪽지">
     ${panelHead(`${h(note.from)}의 쪽지`, meta, badge)}
-    ${memoSheet(note.paper, note.body, note.boxed ? '<span class="gate-stamp is-box">접수</span>' : '')}
+    ${memoSheet(note.from, note.paper, note.body, note.boxed ? '<span class="gate-stamp is-box">접수</span>' : '')}
     <div class="gate-block">
       <div class="gate-strip">
         ${catIcon(note.cat)}<span class="gate-strip-label">받는 것</span><b class="gate-strip-need">${h(needText)}</b>

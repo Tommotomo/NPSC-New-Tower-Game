@@ -1,5 +1,6 @@
 // 수첩 Ⅳ. 상태는 읽기만 하고, 기록과 보상은 게임의 명령 처리기에서만 변경한다.
 import {escapeHTML as h} from './shared.js';
+import {handwritingAttr} from './handwriting-map.js';
 import {annexViewData,ANNEX_MEMO_MAX_LEN,ANNEX_REPLY_MAX_LEN} from '../game/annex.js';
 import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
 import {placeById} from '../game/data.js';
@@ -58,7 +59,7 @@ function diary(v,ui) {
   const giftStatus=claimed ? '<small>받음 ✓</small>' : !current ? '<small>미수령</small>' : btn('note','받기','','take',attrs+off(v.block));
   return `<article class="paper" aria-label="교환일기"${attrs}>${header}
     <div class="entry-heading"><span class="kicker"><b>D+${dday}</b> · ${h(time)}</span><h2>${h(title)}</h2>${stamp}</div>
-    <div class="letter-lines"><p class="hand letter-body" tabindex="0">${h(text)}</p><span class="diary-art" aria-hidden="true">${decoration?`<img data-diary-art src="${h(decoration)}" alt="">`:''}</span></div>
+    <div class="letter-lines"><p class="hand letter-body" tabindex="0"${handwritingAttr(partner)}>${h(text)}</p><span class="diary-art" aria-hidden="true">${decoration?`<img data-diary-art src="${h(decoration)}" alt="">`:''}</span></div>
     <div class="enclosed"><img src="./assets/d3/diary-${gifts(giftLabel)}.png" alt=""><span>동봉한 선물 <b>${h(giftLabel)}</b></span>${giftStatus}</div>
     <div class="reply"><label${edit?' for="room-reply"':''}>${icon('quill',19)} 나의 답장</label>
       ${edit?`<textarea id="room-reply" class="diary-reply" maxlength="${ANNEX_REPLY_MAX_LEN}" rows="3" data-diary-draft${attrs} placeholder="${h(address)}에게 답장을 남겨 보세요." spellcheck="false"${off(v.block)}>${h(draft)}</textarea>`:`<p class="hand mine" tabindex="0">${h(reply || '남긴 답장이 없어.')}</p>`}</div>

@@ -1,0 +1,71 @@
+/* 온글잎 6종. 로컬 전환 시 각 src만 교체한다. 같은 이름의 다른 글꼴은 사용하지 않는다. */
+@font-face {
+  font-family:"Ownglyph Crisp"; /* 명숙체 */
+  /* 원본의 쉼표가 아래로 깊게 내려오는 네모 모양이라 이 글자만 보완 서체를 쓴다. */
+  unicode-range:U+0000-002B, U+002D-10FFFF;
+  src:url("https://ownglyph-out-bucket.s3.ap-northeast-2.amazonaws.com/d14e0b36-b81e-4737-8ff7-fe523fac2d19/%EC%98%A8%EA%B8%80%EC%9E%8E%20%EB%AA%85%EC%88%99%EC%B2%B4.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:block;
+}
+@font-face {
+  font-family:"Ownglyph Letter"; /* 주리손편지 */
+  src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/2405-2@1.0/Ownglyph_jooreeletter-Rg.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:block;
+}
+@font-face {
+  font-family:"Ownglyph Pencil"; /* 위리체 */
+  src:url("https://ownglyph-out-bucket.s3.ap-northeast-2.amazonaws.com/b93da472-d645-4886-990a-52d23726b41f/%EC%98%A8%EA%B8%80%EC%9E%8E%20%EC%9C%84%EB%A6%AC%EC%B2%B4.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:block;
+}
+@font-face {
+  font-family:"Ownglyph Round"; /* 박다현체 */
+  src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/2411-3@1.0/Ownglyph_ParkDaHyun.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:block;
+}
+@font-face {
+  font-family:"Ownglyph Swift"; /* 윤우체 */
+  src:url("https://ownglyph-out-bucket.s3.ap-northeast-2.amazonaws.com/7aa4c6a8-9ca6-4e90-83b6-327e662a707e/%EC%98%A8%EA%B8%80%EC%9E%8E%20%EC%9C%A4%EC%9A%B0%EC%B2%B4.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:block;
+}
+@font-face {
+  font-family:"Ownglyph Bold"; /* 바닷바람 */
+  src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/2510-1@1.0/Ownglyph_the_sea_breeze-Rg.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:block;
+}
+
+/* --hand-shift-y는 줄 간격을 바꾸지 않고 글자만 움직인다. 줄노트의 --rule은 화면이 결정한다. */
+[data-hand="crisp"] {
+  --hand-font:"Ownglyph Crisp"; --hand-scale:1.02; --hand-track:.035em;
+  --hand-ink-alpha:.98; --hand-stroke:.28px; --hand-shift-y:.11em;
+}
+[data-hand="letter"] {
+  --hand-font:"Ownglyph Letter"; --hand-scale:1.04; --hand-track:.015em;
+  --hand-ink-alpha:.94; --hand-stroke:.07px; --hand-shift-y:.05em;
+}
+[data-hand="pencil"] {
+  --hand-font:"Ownglyph Pencil"; --hand-scale:1.12; --hand-track:.012em;
+  --hand-ink-alpha:.96; --hand-stroke:.16px; --hand-shift-y:0px;
+}
+[data-hand="round"] {
+  --hand-font:"Ownglyph Round"; --hand-scale:1; --hand-track:.012em;
+  --hand-ink-alpha:.84; --hand-stroke:0px; --hand-shift-y:.015em;
+}
+[data-hand="swift"] {
+  --hand-font:"Ownglyph Swift"; --hand-scale:1.04; --hand-track:.016em;
+  --hand-ink-alpha:.95; --hand-stroke:.12px; --hand-shift-y:0px;
+}
+[data-hand="bold"] {
+  --hand-font:"Ownglyph Bold"; --hand-scale:.96; --hand-track:.025em;
+  --hand-ink-alpha:.84; --hand-stroke:0px; --hand-shift-y:.05em;
+}
+
+[data-hand] {
+  /* 강원교육현옥샘은 한글 전 음절과 …, ♥를 보완한다. ⋯, ✦는 기호용 서체로 넘긴다. */
+  --hand-family:var(--hand-font), "GangwonEduHyeonokSam", "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
+}
+[data-hand]:not([data-hand-state]) { visibility:hidden; }
+/* 원격 서체가 늦으면 이미 준비된 현옥샘 손글씨로 한 번만 표시한다. */
+[data-hand][data-hand-state="local"] {
+  --hand-family:"GangwonEduHyeonokSam", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+  --hand-scale:1.1; --hand-track:0em; --hand-ink-alpha:.92;
+  --hand-stroke:0px; --hand-shift-y:0px;
+}

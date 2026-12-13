@@ -1,6 +1,7 @@
 // 등반자 수첩 Ⅴ 편지함: 받은 편지 · 보낸 편지 · 새 편지 쓰기 · 약속 · 우편 거점 현황.
 // 편지함 화면에는 서신 모델 이름을 노출하지 않는다(서신 받을 모델은 게임 설정에서 따로 지정).
 import {dsIcon, escapeHTML as h} from './shared.js';
+import {handwritingAttr} from './handwriting-map.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
@@ -477,6 +478,8 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
   const canRewrite = !isNotice && !isRandom;
   const kindLabel = isRandom ? randomKindLabel(m) : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
   const look = isRandom ? RANDOM_MAIL_BY_ID.get(m.templateId)?.look : null;
+  const hand = canReply && !isNotice && !isRandom && !m.formal && m.kind !== 'institution_letter'
+    ? handwritingAttr(m.from) : '';
 
   const formalHTML = m.formal ? `<dl class="cb-formal-box">
     <div><dt>발신</dt><dd>${h(m.formal.sender)}</dd></div>
@@ -560,7 +563,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
 
     ${formalHTML}
 
-    <div class="cb-letter-body${isNotice ? ' is-notice' : ''}${isRandom ? ' is-random' : ''}${look ? ` is-look-${h(look)}` : ''}">
+    <div class="cb-letter-body${isNotice ? ' is-notice' : ''}${isRandom ? ' is-random' : ''}${look ? ` is-look-${h(look)}` : ''}"${hand}>
       <div class="cb-letter-greet">${h(b.greeting)}</div>
       ${ornament ? `<div class="cb-letter-prose"><img class="cb-letter-ornament" src="${h(ornament)}" alt="" draggable="false">${paragraphs}</div>` : paragraphs}
       <div class="cb-letter-sign">

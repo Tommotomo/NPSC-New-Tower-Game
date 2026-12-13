@@ -1420,6 +1420,23 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-letter-sign>b { font-family:var(--serif); font-weight:600; font-size:15.5px; color:var(--ink); }
   & .cb-letter-ps { margin-top:10px; padding-top:9px; border-top:1px dashed #B5A78E; font-size:12.5px; line-height:1.65; color:var(--ink2); }
   & .cb-letter-ps>b { font-family:var(--serif); color:var(--rust); margin-right:7px; }
+  /* 발신인이 직접 쓴 부분만. 편지 머리·도장·게임 기록은 수첩의 활자를 유지한다. */
+  & .cb-letter-body:is([data-hand-state="ready"],[data-hand-state="local"]) {
+    font-size:calc(20px * var(--hand-scale)); padding-right:3px; overflow-wrap:anywhere;
+    position:relative; top:var(--hand-shift-y);
+    & :where(.cb-letter-greet, p, .cb-letter-sign, .cb-letter-sign>*, .cb-letter-ps, .cb-letter-ps>b) {
+      font-family:var(--hand-family); font-weight:400; font-size:inherit; line-height:1.7;
+      font-synthesis:none; letter-spacing:var(--hand-track); color:rgb(36 28 23 / var(--hand-ink-alpha));
+      -webkit-text-stroke:var(--hand-stroke) currentColor;
+    }
+    & .cb-letter-greet, & .cb-letter-sign>b { font-size:1.08em; }
+    & .cb-letter-sign>* { line-height:1.38; }
+    & .cb-letter-ps { font-size:.95em; }
+    & .cb-letter-ps>b { color:var(--rust); }
+  }
+  & .cb-letter-body[data-hand-state="fallback"] :is(.cb-letter-greet, p, .cb-letter-sign>*, .cb-letter-ps, .cb-letter-ps>b) {
+    font-family:Georgia, Batang, "AppleMyungjo", serif;
+  }
   & .cb-mail-facts { margin-top:14px; padding:10px 13px; border:1px solid #B5A78E; border-left:3px solid var(--em-ink); background:rgba(var(--d3-em-ink-rgb, 150,64,10),.06); display:flex; flex-direction:column; gap:7px; }
   & .cb-mail-facts-head { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px; color:var(--rust); font-weight:600; letter-spacing:.03em; }
   & .cb-mail-fact-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:8px; border-top:1px solid rgba(181,167,142,.55); font-size:12.5px; color:var(--ink); }
