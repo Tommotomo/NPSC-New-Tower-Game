@@ -210,133 +210,133 @@ export const PLACES = [
   // --- 먼 대륙: 스발렌 (Svalen · 북서 극지 빙해) ---
   {
     id:'havvik', name:'하브비크', continent:'svalen', region:'스발렌 · 피오르드 쇄빙 조선항', exits:['bokholm','lysdal'],
-    label:'HAVVIK',
+    label:'HAVVIK', art:'./assets/svalen.webp',
     description:'가파른 빙벽 사이 협만으로 참나무 톱밥과 송진 냄새가 퍼진다. 얼음을 가를 두꺼운 뱃머리를 다듬는 망치 소리가 부두 끝까지 울린다.',
   },
   {
     id:'bokholm', name:'보크홀름', continent:'svalen', region:'스발렌 · 대도서관 마을', exits:['havvik'],
-    label:'BOKHOLM',
+    label:'BOKHOLM', art:'./assets/svalen.webp',
     description:'바람이 잦아드는 피오르드 안쪽 작은 섬에 목조 집 수십 채가 모여 앉았다. 마을 한가운데 빙벽을 등진 거대한 대도서관 창마다 호박빛 등불이 눈밭 위로 번진다.',
   },
   {
     id:'lysdal', name:'뤼스달', continent:'svalen', region:'스발렌 · 극야 등불 협곡', exits:['havvik','turna'],
-    label:'LYSDAL',
+    label:'LYSDAL', art:'./assets/svalen.webp',
     description:'양쪽 얼음 절벽을 따라 계단식 나무집들이 매달려 있고, 골목마다 고래기름 등불이 줄지어 걸렸다. 밤하늘에 초록빛 오로라가 흔들리면 광장 화덕 주위로 사람들이 모여든다.',
   },
   {
     id:'turna', name:'투르나', continent:'svalen', region:'스발렌 · 최북단 빙로 썰매 기지', exits:['lysdal'],
-    label:'TURNA',
+    label:'TURNA', art:'./assets/svalen.webp',
     description:'이끼 덮인 툰드라 끝으로 얼어붙은 바다가 평원처럼 이어진다. 털북숭이 썰매개와 순록들이 방울을 울리며 우편 자루를 싣고 출발을 기다린다.',
   },
   // --- 먼 대륙: 발테라 (Valtera · 서쪽 구대륙 · 옛 왕실 · 학자의 도시) ---
   {
     id:'blancfort', name:'블랑포르', continent:'valtera', region:'발테라 · 석회암 절벽 자유항', exits:['corval','montpetra'],
-    label:'BLANCFORT',
+    label:'BLANCFORT', art:'./assets/valtera.webp',
     description:'눈부신 하얀 석회암 절벽 위로 등대와 세관, 각국 상관이 층층이 들어섰다. 부두 계단마다 갓 찍어 낸 잉크 냄새 나는 신문을 외치는 아이들이 뛰어다닌다.',
   },
   {
     id:'corval', name:'코르발', continent:'valtera', region:'발테라 · 석조 수로교의 옛 왕도', exits:['blancfort','montpetra','oliveira','grimont'],
-    label:'CORVAL',
+    label:'CORVAL', art:'./assets/valtera.webp',
     description:'거대한 고대 석조 수로교가 도시 한가운데를 가로지르며 아치마다 맑은 물소리를 흘린다. 붉은 지붕의 귀족 저택과 시청 광장 시계탑이 나란히 서 있다.',
   },
   {
     id:'montpetra', name:'몬트페트라', continent:'valtera', region:'발테라 · 학자의 도시 (석림 대학 자치령)', exits:['blancfort','corval'],
-    label:'MONTPETRA',
+    label:'MONTPETRA', art:'./assets/valtera.webp',
     description:'뾰족하게 솟은 하얀 석회암 석림 봉우리마다 좁은 돌다리와 첨탑 학당이 얽혀 있다. 다리 난간에 기대어 노트를 펼친 유학생들과 활자판을 옮기는 인쇄공들이 골목을 채운다.',
   },
   {
     id:'oliveira', name:'올리베라', continent:'valtera', region:'발테라 · 풍차와 올리브·포도 구릉', exits:['corval'],
-    label:'OLIVEIRA',
+    label:'OLIVEIRA', art:'./assets/valtera.webp',
     description:'완만한 초록 언덕마다 하얀 풍차 날개가 느리게 돌고, 계단식 돌담 사이로 은빛 올리브 잎과 포도덩굴이 끝없이 펼쳐진다.',
   },
   {
     id:'grimont', name:'그리몽', continent:'valtera', region:'발테라 · 안개 낀 옛 국경 성채', exits:['corval'],
-    label:'GRIMONT',
+    label:'GRIMONT', art:'./assets/valtera.webp',
     description:'짙은 아침 안개 너머로 이끼 낀 회색 석조 고성이 언덕을 지킨다. 오래전 성벽을 지키던 막사는 이제 골동품 가게와 퇴역 기사들의 조용한 공방으로 쓰인다.',
   },
   // --- 먼 대륙: 아르데나 (Ardena · 남서 화산 · 지열 · 유리 공예) ---
   {
     id:'vetria', name:'베트리아', continent:'ardena', region:'아르데나 · 검은 모래 유리 공예항', exits:['roccava'],
-    label:'VETRIA',
+    label:'VETRIA', art:'./assets/ardena.webp',
     description:'검은 현무암 자갈 해변 뒤로 유리 가마 굴뚝 수십 개가 붉은 빛을 토한다. 부두 가게 창마다 바닷빛을 머금은 맑은 렌즈와 색유리 공예품이 햇볕에 반짝인다.',
   },
   {
     id:'roccava', name:'로카바', continent:'ardena', region:'아르데나 · 분화구 온천 수도', exits:['vetria','vallenera','solfara'],
-    label:'ROCCAVA',
+    label:'ROCCAVA', art:'./assets/ardena.webp',
     description:'거대한 사화산 분화구 호수에서 하얀 김이 피어오르고, 분화구 내벽을 따라 붉은 기와집들이 원형 극장처럼 층층이 둘러앉았다.',
   },
   {
     id:'vallenera', name:'발레네라', continent:'ardena', region:'아르데나 · 지열 유리 온실 협곡', exits:['roccava'],
-    label:'VALLENERA',
+    label:'VALLENERA', art:'./assets/ardena.webp',
     description:'검은 현무암 협곡 바닥을 따라 하얗게 반짝이는 거대한 유리 지붕 온실들이 줄지어 들어섰다. 땅속 증기 파이프가 온실마다 이어져 사계절 열대 꽃과 향초가 만발한다.',
   },
   {
     id:'solfara', name:'솔파라', continent:'ardena', region:'아르데나 · 유황 가마와 화산 진흙 고원', exits:['roccava'],
-    label:'SOLFARA',
+    label:'SOLFARA', art:'./assets/ardena.webp',
     description:'북서쪽 활화산 봉우리 아래로 노란 유황 결정과 하얀 김이 솟는다. 고원 곳곳에 둥근 도기 가마가 엎드려 있고, 장인들은 젖은 천을 두른 채 색유약을 갠다.',
   },
   // --- 먼 대륙: 미르자르 (Mirzar · 남쪽 소금 평원 · 붉은 대협곡) ---
   {
     id:'tarkan', name:'타르칸', continent:'mirzar', region:'미르자르 · 소금 돛수레 항구', exits:['nazir','kasbar'],
-    label:'TARKAN',
+    label:'TARKAN', art:'./assets/mirzar.webp',
     description:'북쪽 얕은 소금 해협에서 내린 짐들이 삼각 돛을 단 육상 수레에 실린다. 출항 나팔이 울리면 돛수레들이 하얀 소금 평원 위로 모래바람을 가르고 미끄러져 나간다.',
   },
   {
     id:'nazir', name:'나지르', continent:'mirzar', region:'미르자르 · 거울호수 천문 측량지', exits:['tarkan','durman'],
-    label:'NAZIR',
+    label:'NAZIR', art:'./assets/mirzar.webp',
     description:'하얀 소금 평원 한가운데 얕은 호수가 하늘과 구름을 한 치의 어긋남도 없이 비춘다. 호숫가 둑을 따라 황동 천문 원반을 든 측량사들이 발목까지 물에 잠긴 채 서 있다.',
   },
   {
     id:'kasbar', name:'카스바르', continent:'mirzar', region:'미르자르 · 붉은 협곡 절벽 시장', exits:['tarkan','durman'],
-    label:'KASBAR',
+    label:'KASBAR', art:'./assets/mirzar.webp',
     description:'깎아지른 붉은 사암 대협곡 양쪽 절벽을 파고들어 층층이 가게를 세웠고, 공중에는 수십 개의 나무 현수교와 도르래 바구니가 오간다.',
   },
   {
     id:'durman', name:'두르만', continent:'mirzar', region:'미르자르 · 암염 금고·계약 공증 도시', exits:['nazir','kasbar'],
-    label:'DURMAN',
+    label:'DURMAN', art:'./assets/mirzar.webp',
     description:'남쪽 건조 분지 지하로 거대한 암염 동굴이 뚫려 있다. 서늘하고 바싹 마른 분홍빛 소금 기둥 방마다 수십 년 된 상단 계약서와 말린 식량이 썩지 않은 채 보관되어 있다.',
   },
   // --- 먼 대륙: 사라와 (Sarawa · 동남 원시 정글 · 열대 대하) ---
   {
     id:'bandar-kaya', name:'반다르 카야', continent:'sarawa', region:'사라와 · 맹그로브 정글 하구항', exits:['tamarang','rumanga'],
-    label:'BANDAR KAYA',
+    label:'BANDAR KAYA', art:'./assets/sarawa.webp',
     description:'거대한 강줄기가 수십 갈래로 갈라져 맹그로브 뿌리 숲 사이로 바다와 만난다. 물 위 기둥집 항구마다 열대 야자당과 쪽빛 염료, 젖은 정글 꽃내음이 뒤섞인다.',
   },
   {
     // 우기(6~9월)에는 상류(루망가·프라사트 물라), 건기(10~5월)에는 하류(반다르 카야·루망가)에 정박한다.
     id:'tamarang', name:'타마랑', continent:'sarawa', region:'사라와 · 계절 이동 뗏목 시장', exits:['bandar-kaya','rumanga','prasat-mula'],
-    label:'TAMARANG',
+    label:'TAMARANG', art:'./assets/sarawa.webp',
     description:'대나무와 통나무를 엮은 수백 척의 뗏목이 하나의 도시처럼 이어져 강 위에 떠 있다. 뗏목 사이로 작은 조각배들이 과일과 국수, 약초를 싣고 골목처럼 누빈다.',
   },
   {
     id:'rumanga', name:'루망가', continent:'sarawa', region:'사라와 · 심층 정글 거목 현수교 마을', exits:['bandar-kaya','tamarang','prasat-mula'],
-    label:'RUMANGA',
+    label:'RUMANGA', art:'./assets/sarawa.webp',
     description:'햇빛이 거의 닿지 않는 습윤한 정글 바닥 위로 수십 미터 높이의 거목들이 솟아 있다. 나무 허리와 가지마다 오두막이 매달려 있고, 덩굴과 대나무 현수교가 공중 마을을 잇는다.',
   },
   {
     id:'prasat-mula', name:'프라사트 물라', continent:'sarawa', region:'사라와 · 밀림 뿌리 신전 폭포 유적', exits:['tamarang','rumanga'],
-    label:'PRASAT MULA',
+    label:'PRASAT MULA', art:'./assets/sarawa.webp',
     description:'하얀 물보라를 뿜는 거대한 정글 폭포 옆에 아득한 옛 석조 피라미드 신전이 서 있다. 신전 꼭대기에서 자라난 거목의 뿌리가 계단과 회랑 전체를 혈관처럼 감싸 안고 있다.',
   },
   // --- 먼 대륙: 네브라 (Nevra · 동북 마법 · 지맥 운하 · 마도 공학) ---
   {
     id:'kaliska', name:'칼리스카', continent:'nevra', region:'네브라 · 수정 등대 부유 항구', exits:['belgora'],
-    label:'KALISKA',
+    label:'KALISKA', art:'./assets/nevra.webp',
     description:'연보랏빛 안개 낀 바다 위로 거대한 수정 등대가 빛나고, 원형 마력 고리 위에는 바닷물에 닿지 않은 채 살짝 떠 있는 선박들이 정박해 있다.',
   },
   {
     id:'belgora', name:'벨고라', continent:'nevra', region:'네브라 · 구리 돔과 지맥 운하 수도', exits:['kaliska','yarna','sorvin'],
-    label:'BELGORA',
+    label:'BELGORA', art:'./assets/nevra.webp',
     description:'푸른 녹이 은은하게 슨 구리 돔 지붕들 사이로 청록빛을 띠고 빛나는 액체 마력 운하가 사방으로 흐른다. 저녁이면 작은 태엽·마도 인형들이 가로등에 불을 켜고 편지를 배달한다.',
   },
   {
     id:'yarna', name:'야르나', continent:'nevra', region:'네브라 · 유리나무 변이 마력림', exits:['belgora'],
-    label:'YARNA',
+    label:'YARNA', art:'./assets/nevra.webp',
     description:'지맥이 지표에 고여 숲 전체가 반투명한 수정과 유리 질감으로 변했다. 나무 사이로 맑은 물방울이 공중에 둥둥 떠다니고, 밤이면 빛나는 포자가 흩어져 어제 걸었던 오솔길을 지워 버린다.',
   },
   {
     id:'sorvin', name:'소르빈', continent:'nevra', region:'네브라 · 마력 피뢰탑과 무마력 고원', exits:['belgora'],
-    label:'SORVIN',
+    label:'SORVIN', art:'./assets/nevra.webp',
     description:'북동쪽 메마른 고원 위로 뾰족한 황금·황동 피뢰탑들이 숲처럼 솟아 하늘과 땅의 과잉 마력을 빨아들인다. 피뢰탑 그늘 아래 마을에는 마법이 전혀 통하지 않는 고요한 공기가 흐른다.',
   },
 ];

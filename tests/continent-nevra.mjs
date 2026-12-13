@@ -10,11 +10,11 @@ import {townLocalExtras, townShopItems, townShops, townSpecialtySellPrice} from 
 
 const NEVRA_IDS = ['kaliska', 'belgora', 'yarna', 'sorvin'];
 
-test('Nevra 4 regions register without art, have inns, and connect via Belgora', () => {
+test('Nevra 4 regions register with continent art, have inns, and connect via Belgora', () => {
   for (const id of NEVRA_IDS) {
     assert.ok(placeById[id]);
     assert.equal(continentOf(id), 'nevra');
-    assert.equal(placeById[id].art, undefined);
+    assert.equal(placeById[id].art, './assets/nevra.webp');
     assert.equal(hasTownInn(id), true);
   }
   assert.deepEqual(placeById.belgora.exits, ['kaliska', 'yarna', 'sorvin']);

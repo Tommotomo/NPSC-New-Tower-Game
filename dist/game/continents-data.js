@@ -19,6 +19,7 @@ export const CONTINENTS = Object.freeze({
     direction: '북서',
     climate: '극지 · 빙해 · 백야/극야',
     gateway: 'havvik',
+    art: './assets/svalen.webp',
     mapPin: Object.freeze([18, 17]),
   }),
   valtera: Object.freeze({
@@ -28,6 +29,7 @@ export const CONTINENTS = Object.freeze({
     direction: '서',
     climate: '온대 · 구대륙 · 석림',
     gateway: 'blancfort',
+    art: './assets/valtera.webp',
     mapPin: Object.freeze([16, 48]),
   }),
   ardena: Object.freeze({
@@ -37,6 +39,7 @@ export const CONTINENTS = Object.freeze({
     direction: '남서',
     climate: '화산 · 지열 · 지중해',
     gateway: 'vetria',
+    art: './assets/ardena.webp',
     mapPin: Object.freeze([19, 81]),
   }),
   mirzar: Object.freeze({
@@ -46,6 +49,7 @@ export const CONTINENTS = Object.freeze({
     direction: '남',
     climate: '건조 고원 · 소금 평원 · 대협곡',
     gateway: 'tarkan',
+    art: './assets/mirzar.webp',
     mapPin: Object.freeze([50, 83]),
   }),
   sarawa: Object.freeze({
@@ -55,6 +59,7 @@ export const CONTINENTS = Object.freeze({
     direction: '동남',
     climate: '열대 · 원시 정글 · 대하',
     gateway: 'bandar-kaya',
+    art: './assets/sarawa.webp',
     mapPin: Object.freeze([82, 81]),
   }),
   nevra: Object.freeze({
@@ -64,6 +69,7 @@ export const CONTINENTS = Object.freeze({
     direction: '동북',
     climate: '마력 안개 · 지맥 고지',
     gateway: 'kaliska',
+    art: './assets/nevra.webp',
     mapPin: Object.freeze([82, 19]),
   }),
 });

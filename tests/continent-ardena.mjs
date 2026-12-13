@@ -9,11 +9,11 @@ import {townShops, townSpecialtySellPrice} from '../dist/game/city-markets.js';
 
 const ARDENA_IDS = ['vetria', 'roccava', 'vallenera', 'solfara'];
 
-test('Ardena 4 regions register without art and connect via Roccava', () => {
+test('Ardena 4 regions register with continent art and connect via Roccava', () => {
   for (const id of ARDENA_IDS) {
     assert.ok(placeById[id]);
     assert.equal(continentOf(id), 'ardena');
-    assert.equal(placeById[id].art, undefined);
+    assert.equal(placeById[id].art, './assets/ardena.webp');
   }
   assert.deepEqual(placeById.roccava.exits, ['vetria', 'vallenera', 'solfara']);
 });

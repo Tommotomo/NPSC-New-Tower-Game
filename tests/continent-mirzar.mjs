@@ -9,11 +9,11 @@ import {hasTownInn} from '../dist/game/town-inns.js';
 
 const MIRZAR_IDS = ['tarkan', 'nazir', 'kasbar', 'durman'];
 
-test('Mirzar 4 regions register without art, have inns, and form a full loop', () => {
+test('Mirzar 4 regions register with continent art, have inns, and form a full loop', () => {
   for (const id of MIRZAR_IDS) {
     assert.ok(placeById[id]);
     assert.equal(continentOf(id), 'mirzar');
-    assert.equal(placeById[id].art, undefined);
+    assert.equal(placeById[id].art, './assets/mirzar.webp');
     assert.equal(hasTownInn(id), true);
   }
   assert.deepEqual(placeById.tarkan.exits, ['nazir', 'kasbar']);

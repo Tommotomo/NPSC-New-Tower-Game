@@ -9,11 +9,11 @@ import {hasTownInn} from '../dist/game/town-inns.js';
 
 const VALTERA_IDS = ['blancfort', 'corval', 'montpetra', 'oliveira', 'grimont'];
 
-test('Valtera 5 regions register without art, have inns, and connect cleanly', () => {
+test('Valtera 5 regions register with continent art, have inns, and connect cleanly', () => {
   for (const id of VALTERA_IDS) {
     assert.ok(placeById[id]);
     assert.equal(continentOf(id), 'valtera');
-    assert.equal(placeById[id].art, undefined);
+    assert.equal(placeById[id].art, './assets/valtera.webp');
     assert.equal(hasTownInn(id), true);
   }
   assert.deepEqual(placeById.corval.exits, ['blancfort', 'montpetra', 'oliveira', 'grimont']);

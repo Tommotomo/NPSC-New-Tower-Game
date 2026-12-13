@@ -11,12 +11,12 @@ import {citySection} from '../dist/game/city-lore.js';
 
 const SVALEN_IDS = ['havvik', 'bokholm', 'lysdal', 'turna'];
 
-test('Svalen 4 regions register without art and link internally', () => {
+test('Svalen 4 regions register with continent art and link internally', () => {
   for (const id of SVALEN_IDS) {
     const place = placeById[id];
     assert.ok(place, id + ' should exist');
     assert.equal(continentOf(id), 'svalen');
-    assert.equal(place.art, undefined, 'art should remain empty until user supplies assets');
+    assert.equal(place.art, './assets/svalen.webp');
     assert.ok(citySection(id, place.id === 'bokholm' ? 'book-for-night' : citySection(id, 'ice-greeting') ? 'ice-greeting' : citySection(id, 'story-relay') ? 'story-relay' : 'ice-knock'));
   }
   assert.deepEqual(placeById.havvik.exits, ['bokholm', 'lysdal']);

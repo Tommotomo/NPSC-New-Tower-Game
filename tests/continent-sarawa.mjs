@@ -11,11 +11,11 @@ import {hasTownInn} from '../dist/game/town-inns.js';
 
 const SARAWA_IDS = ['bandar-kaya', 'tamarang', 'rumanga', 'prasat-mula'];
 
-test('Sarawa 4 regions register without art and have inns', () => {
+test('Sarawa 4 regions register with continent art and have inns', () => {
   for (const id of SARAWA_IDS) {
     assert.ok(placeById[id]);
     assert.equal(continentOf(id), 'sarawa');
-    assert.equal(placeById[id].art, undefined);
+    assert.equal(placeById[id].art, './assets/sarawa.webp');
     assert.equal(hasTownInn(id), true);
   }
 });
