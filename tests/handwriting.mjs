@@ -50,7 +50,7 @@ test('요청과 답례, 대문 방문 쪽지는 종이와 관계없이 작성자
     for (const kind of ['first','reply']) {
       note.kind=kind;
       const html=gateView(s,{pick:{kind:'note',id:'test'}});
-      assert.ok(html.includes(`class="gate-hand" data-hand="${handwritingFor(from)}"`),from+' '+kind);
+      assert.ok(html.includes(`class="gate-hand" data-hand="${handwritingFor(from)}"><span class="hand-prose">`),from+' '+kind);
       const card=html.match(/<span class="gate-pin-text"[^>]*>[\s\S]*?<span class="gate-pin-when">[^<]*<\/span>/u)?.[0];
       assert.ok(card?.includes('data-hand="'+handwritingFor(from)+'"><strong class="gate-pin-from">'+from+'</strong>'),from+' '+kind);
       assert.equal((html.match(/data-hand=/g)||[]).length,2);
@@ -88,7 +88,7 @@ test('교환일기는 오늘·지난 글 모두 파트너 본문만 손글씨를
     const first=archiveAnnexDiary(s).entry;
     assert.equal(first.partner,mate);
     const verify=html=>{
-      assert.match(html,new RegExp(`<p class="hand letter-body"[^>]*data-hand="${handwritingFor(mate)}"`));
+      assert.match(html,new RegExp(`<p class="hand letter-body"[^>]*data-hand="${handwritingFor(mate)}"><span class="hand-prose">`));
       assert.equal((html.match(/data-hand=/g)||[]).length,1);
     };
     const edit=residenceDiaryView(s);
@@ -116,7 +116,8 @@ test('대표 인물의 손글씨는 미리 읽는 이름과 CSS·웹폰트 원�
   initHandwriting(doc);
   await flushed();
   for (const [name,face,file] of [
-    ['사현서','Griun KimTang','Griun_KimTang-Rg.woff2'],
+    ['사현서','Nanum EongGeongKwiCe','Unggungqui.woff'],
+    ['사현우','Griun Dolce','Griun_Dolce-Rg.woff2'],
     ['차무연','Griun PolHumanrights','Griun_PolHumanrights-Rg.woff2'],
     ['남라온','Griun Gellyroll','Griun_Gellyroll-Rg.woff2'],
   ]) {
@@ -135,7 +136,7 @@ test('늦은 응답과 수첩의 부분 갱신이 이미 노출된 글꼴을 바
   const doc={
     documentElement:el,
     fonts:{
-      load:spec=>spec.includes('KimTang') ? delayed : spec.includes('Pencil') ? [] : [{status:'loaded'}],
+      load:spec=>spec.includes('Nanum EongGeongKwiCe') ? delayed : spec.includes('Griun Dolce') ? [] : [{status:'loaded'}],
       check:()=>true,
     },
     defaultView:{

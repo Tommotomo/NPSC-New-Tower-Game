@@ -1210,8 +1210,8 @@ html[data-theme="day"] .yard-window {
   overflow-wrap:anywhere; padding-right:3px;
 }
 .gate-sheet .gate-hand[data-hand-state="fallback"] { font-family:var(--d3-ui,Paperlogy,sans-serif); font-size:17px; }
-.gate-sheet .gate-stamp + .gate-hand[data-hand]::before {
-  content:""; float:right; width:42px; height:26px;
+.gate-sheet .gate-stamp + .gate-hand[data-hand] > .hand-prose::before {
+  content:""; float:right; width:calc(42px / var(--hand-width, 1)); height:26px;
 }
 .gate-tape { position:absolute; left:50%; top:-7px; width:64px; height:16px; margin-left:-32px; background:rgba(200, 83, 107, .38); transform:rotate(-3deg); }
 .gate-strip {

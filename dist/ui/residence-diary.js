@@ -56,7 +56,7 @@ function diary(v,ui) {
   const blocked=v.block || (writing?'오늘의 일기를 쓰고 있어.':'');
   const body=writing
     ? `<div class="diary-writing"><span role="status">${h(partner)} · 일기 쓰는 중…</span>${btn('diary-local','기본 글 읽기')}</div>`
-    : `<p class="hand letter-body" tabindex="0"${handwritingAttr(partner)}>${h(text)}</p>`;
+    : `<p class="hand letter-body" tabindex="0"${handwritingAttr(partner)}><span class="hand-prose">${h(text)}</span></p>`;
   const attrs=` data-partner="${h(partner)}" data-day="${day}"`;
   const decoration=diaryOrnamentUrl(partner);
   const stamp=mark(entry.placeId,placeById[entry.placeId]?.name);

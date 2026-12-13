@@ -376,7 +376,7 @@ function memoSheet(person, paper, text, stamp='') {
   return `<div class="gate-sheet" data-paper="${h(paper)}">
     <i class="gate-tape" aria-hidden="true"></i>
     ${stamp}
-    <p class="gate-hand"${handwritingAttr(person)}>${h(text)}</p>
+    <p class="gate-hand"${handwritingAttr(person)}><span class="hand-prose">${h(text)}</span></p>
   </div>`;
 }
 

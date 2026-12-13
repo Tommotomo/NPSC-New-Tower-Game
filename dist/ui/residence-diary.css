@@ -391,6 +391,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   /* 동거인이 쓴 글은 줄과 함께 스크롤한다. 답장과 보관된 내 글은 현옥샘 그대로 둔다. */
   .letter-lines:has(> .letter-body[data-hand]) { background:none; }
   .hand.letter-body[data-hand] {
+    & > .hand-prose { font-family:inherit; }
     --diary-shift:calc(var(--hand-shift-y) + .06em);
     background:linear-gradient(transparent calc(100% - 1px),var(--rd-rule) 0)
       0 calc(0px - var(--diary-shift)) / 100% var(--rule) repeat-y local;

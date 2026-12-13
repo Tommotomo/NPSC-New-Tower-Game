@@ -1,8 +1,8 @@
 /* 필체별 원본 웹폰트. 크기와 획 보정은 아래 그룹 스타일에서만 적용한다. */
-/*! 그리운 김탕체 · 그리운 · https://noonnu.cc/font_page/1925 */
+/*! 엉겅퀴체 · 네이버 · https://noonnu.cc/font_page/610 */
 @font-face {
-  font-family:"Griun KimTang";
-  src:url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2609271756@griun-kimtang-rg/griun-kimtang-rg/Griun_KimTang-Rg.woff2") format("woff2");
+  font-family:"Nanum EongGeongKwiCe";
+  src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/naverfont_11@1.0/Unggungqui.woff") format("woff");
   font-weight:400; font-style:normal; font-display:block;
 }
 @font-face {
@@ -10,9 +10,10 @@
   src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/2405-2@1.0/Ownglyph_jooreeletter-Rg.woff2") format("woff2");
   font-weight:400; font-style:normal; font-display:block;
 }
+/*! 그리운 돌체 · 그리운 · https://noonnu.cc/font_page/1928 */
 @font-face {
-  font-family:"Ownglyph Pencil"; /* 위리체 */
-  src:url("https://ownglyph-out-bucket.s3.ap-northeast-2.amazonaws.com/b93da472-d645-4886-990a-52d23726b41f/%EC%98%A8%EA%B8%80%EC%9E%8E%20%EC%9C%84%EB%A6%AC%EC%B2%B4.woff2") format("woff2");
+  font-family:"Griun Dolce";
+  src:url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2609271756@griun-dolce-rg/griun-dolce-rg/Griun_Dolce-Rg.woff2") format("woff2");
   font-weight:400; font-style:normal; font-display:block;
 }
 /*! 그리운 겔리롤 · 그리운 · https://noonnu.cc/font_page/1746 */
@@ -35,16 +36,16 @@
 
 /* --hand-shift-y는 줄 간격을 바꾸지 않고 글자만 움직인다. 줄노트의 --rule은 화면이 결정한다. */
 [data-hand="crisp"] {
-  --hand-font:"Griun KimTang"; --hand-scale:.93; --hand-track:.014em;
-  --hand-ink-alpha:.73; --hand-stroke:0px; --hand-shift-y:.03em;
+  --hand-font:"Nanum EongGeongKwiCe"; --hand-scale:1.20; --hand-track:.012em;
+  --hand-ink-alpha:.98; --hand-stroke:.62px; --hand-shift-y:.01em;
 }
 [data-hand="letter"] {
   --hand-font:"Ownglyph Letter"; --hand-scale:1.12; --hand-track:.015em;
   --hand-ink-alpha:.94; --hand-stroke:.25px; --hand-shift-y:.05em;
 }
 [data-hand="pencil"] {
-  --hand-font:"Ownglyph Pencil"; --hand-scale:1.22; --hand-track:.012em;
-  --hand-ink-alpha:.96; --hand-stroke:.34px; --hand-shift-y:0px;
+  --hand-font:"Griun Dolce"; --hand-scale:.97; --hand-track:0em;
+  --hand-ink-alpha:.96; --hand-stroke:.12px; --hand-shift-y:.025em;
 }
 [data-hand="round"] {
   --hand-font:"Griun Gellyroll"; --hand-scale:.99; --hand-track:.014em;
@@ -57,6 +58,18 @@
 [data-hand="bold"] {
   --hand-font:"Griun PolHumanrights"; --hand-scale:.92; --hand-track:0em;
   --hand-ink-alpha:.96; --hand-stroke:.09px; --hand-shift-y:.03em;
+}
+
+/* 경찰인권체만 줄바꿈 폭을 먼저 넓힌 뒤 글자 폭을 줄인다. 종이와 줄 높이는 유지한다. */
+[data-hand="bold"][data-hand-state="ready"] {
+  --hand-width:.92;
+  & > .hand-prose { display:block; }
+  &.cb-letter-body > *, & > .hand-prose {
+    /* 오른쪽을 고정해 변형 전 폭이 가로 스크롤로 남지 않게 한다. */
+    margin-left:calc(100% - 100% / var(--hand-width));
+    transform:scaleX(var(--hand-width)); transform-origin:right center;
+  }
+  &.gate-pin-text > :is(.gate-pin-from,.gate-pin-when) { transform:scaleX(var(--hand-width)); }
 }
 
 [data-hand] {

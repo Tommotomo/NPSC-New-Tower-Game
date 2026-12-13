@@ -18,7 +18,7 @@ export function handwritingAttr(name) {
 
 // CSS의 @font-face 이름과 동일하게 요청해야 실제 본문을 표시하기 전에 로딩을 확인할 수 있다.
 const families = {
-  crisp:'Griun KimTang', letter:'Ownglyph Letter', pencil:'Ownglyph Pencil',
+  crisp:'Nanum EongGeongKwiCe', letter:'Ownglyph Letter', pencil:'Griun Dolce',
   round:'Griun Gellyroll', swift:'Ownglyph Swift', bold:'Griun PolHumanrights',
 };
 const PROBE = '한글 편지';
