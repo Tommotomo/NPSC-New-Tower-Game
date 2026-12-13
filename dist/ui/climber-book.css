@@ -1158,9 +1158,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 /* ================================================================ Ⅴ 편지함 */
 /* 우표 원화에는 톱니와 지명이 들어 있다. 소인은 우표와 따로 겹친다. */
 .cb-mail-stage .cb-env-town-stamp { display:block; width:min(100%,88px); height:auto; aspect-ratio:88/100; object-fit:contain; transform:rotate(6deg); }
-.cb-mail-stage .cb-letter-prose { display:flow-root; overflow-wrap:anywhere; }
-.cb-mail-stage .cb-letter-prose p + p { margin-top:10px; }
-.cb-mail-stage .cb-letter-ornament { float:right; width:min(29%,112px); height:auto; aspect-ratio:1; object-fit:contain; margin:2px 0 6px 14px; pointer-events:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
   &:has(.cb-page-mail:not([hidden])) .cb-hero { display:none; }
   & .cb-page-mail { grid-template-columns:344px minmax(460px,1fr) 304px; column-gap:28px; }
@@ -1405,7 +1402,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-formal-box .is-full { grid-column:1 / -1; }
   & .cb-letter-body { margin-top:14px; flex:1; display:flex; flex-direction:column; gap:10px; color:var(--ink); }
   & .cb-letter-greet { font-family:var(--serif); font-weight:600; font-size:15px; line-height:1.55; color:var(--ink); }
-  & .cb-letter-body p { font-family:var(--serif); font-weight:400; font-size:14px; line-height:1.8; color:#241C17; word-break:keep-all; }
+  & .cb-letter-body p { font-family:var(--serif); font-weight:400; font-size:14px; line-height:1.8; color:#241C17; word-break:keep-all; overflow-wrap:anywhere; }
   & .cb-letter-body.is-notice p { font-family:var(--ui); font-size:13.2px; line-height:1.72; }
   /* 잡우편 표시 효과 — 읽기 어렵게 만들지 않는 선에서 결만 바꾼다 */
   & .cb-letter-body.is-look-crayon p, & .cb-letter-body.is-look-crayon .cb-letter-greet { font-family:var(--ui); font-weight:600; color:#6B3A1F; letter-spacing:.02em; transform:rotate(-.4deg); }

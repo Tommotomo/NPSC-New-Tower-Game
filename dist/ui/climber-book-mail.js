@@ -5,7 +5,7 @@ import {handwritingAttr} from './handwriting-map.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
-import {diaryStampUrl, diaryOrnamentUrl} from './residence-art.js';
+import {diaryStampUrl} from './residence-art.js';
 import {placeById} from '../game/data.js';
 import {fieldView} from '../game/field-kit.js';
 import {adventureDay, calendarDayIndex, worldTime} from '../game/world-clock.js';
@@ -473,7 +473,6 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
   const isRandom = m.kind === 'random';
   const isNotice = m.kind === 'notice';
   const canReply = m.fromKind === 'fixed' || m.fromKind === 'special';
-  const ornament = canReply && !isNotice && !isRandom ? diaryOrnamentUrl(m.from) : '';
   const paragraphs = b.paragraphs.map(p => `<p>${h(p).replace(/\n/g, '<br>')}</p>`).join('');
   const canRewrite = !isNotice && !isRandom;
   const kindLabel = isRandom ? randomKindLabel(m) : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
@@ -565,7 +564,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
 
     <div class="cb-letter-body${isNotice ? ' is-notice' : ''}${isRandom ? ' is-random' : ''}${look ? ` is-look-${h(look)}` : ''}"${hand}>
       <div class="cb-letter-greet">${h(b.greeting)}</div>
-      ${ornament ? `<div class="cb-letter-prose"><img class="cb-letter-ornament" src="${h(ornament)}" alt="" draggable="false">${paragraphs}</div>` : paragraphs}
+      ${paragraphs}
       <div class="cb-letter-sign">
         <span>${h(b.closing)}</span>
         <b>${h(b.signature)}</b>

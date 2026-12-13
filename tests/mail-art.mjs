@@ -42,21 +42,23 @@ test('미지원 발신지의 우표는 인물 초상·기관 문장·일반 글�
   assert.match(card(),/cb-env-stamp-glyph/u);
 });
 
-test('개봉한 동료 편지에만 발신인의 장식을 한 번 넣고, 열람·답장·다시 쓰기와 보관 원문을 유지한다',()=>{
+test('개봉한 편지는 발신인의 필체만 쓰고 장식 없이 원문·답장·다시 쓰기를 유지한다',()=>{
   const {state,entry,render}=inbox();
   const body=buildFallbackLetter(state,entry);
   body.paragraphs=['첫 문단\n둘째 줄','<장식> & 문장'];
   openMailEntry(state,entry.id,body);
   const prior=structuredClone(state);
   const html=render();
-  assert.equal((html.match(/class="cb-letter-ornament"/gu)||[]).length,1);
-  assert.ok(html.includes('ornaments/diary-남라온.png'));
+  assert.match(html,/class="cb-letter-body" data-hand="round"/u);
+  assert.doesNotMatch(html,/cb-letter-ornament|diary\/ornaments\//u);
   assert.ok(html.includes('첫 문단<br>둘째 줄') && html.includes('&lt;장식&gt; &amp; 문장'));
   assert.ok(html.includes('data-act="mail-rewrite"') && html.includes('data-reply-to="test-mail"'));
   assert.equal(mailHasDue(state),false);
   assert.deepEqual(state,prior);
   entry.from='도톰';entry.fromKind='special';
-  assert.ok(render().includes('ornaments/diary-도톰.png'));
+  const special=render();
+  assert.match(special,/class="cb-letter-body" data-hand="round"/u);
+  assert.doesNotMatch(special,/cb-letter-ornament|diary\/ornaments\//u);
   entry.from='미등록';
   assert.ok(!render().includes('cb-letter-ornament'));
   entry.from='남라온';entry.fromKind='resident';entry.kind='resident';
