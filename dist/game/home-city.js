@@ -43,7 +43,7 @@ const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const whole = n => Number.isSafeInteger(n) && n >= 0;
 
 export const HOME_DWELLING_MAX = 80;
-const HOME_DETAIL_MODEL_LIMIT = 500;
+export const HOME_DETAIL_MODEL_LIMIT = 500;
 
 // ------------------------------------------------------------------ 검증 · 저장
 
@@ -596,10 +596,10 @@ export function homeCityActions(state) {
 
 // ------------------------------------------------------------------ AI 서술 문맥 (1~2줄)
 
-export function homePromptContext(state) {
+export function homePromptContext(state,project=profileExcerpt) {
   const spec = homeCitySpec(state);
   const customDwelling = homeCustomDwelling(state);
-  const detail = profileExcerpt(homeDwellingDetail(state),HOME_DETAIL_MODEL_LIMIT);
+  const detail = project(homeDwellingDetail(state),HOME_DETAIL_MODEL_LIMIT,'homeDetail');
   if (!spec && !customDwelling && !detail) return null;
   const here = placeById[state.place];
   const parts = [];

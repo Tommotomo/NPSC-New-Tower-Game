@@ -69,6 +69,7 @@ import {ranchPromptContext} from './ranch.js';
 import {animalFamilyPromptContext} from './animal-family-context.js';
 import {homePromptContext} from './home-city.js';
 import {profileExcerpt, SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
+import {recallProfile, profileForTurn, focusedExcerpt} from './profile-memory.js';
 
 
 const narrativeRole = role => role === 'gm' || role === 'companion';
@@ -220,11 +221,11 @@ function journeyContext(state,current) {
   return journey;
 }
 
-export function playerContext(actor, level) {
+export function playerContext(actor, level, excerptFor=profileExcerpt) {
   const sheet = {}, excerptedFields = [];
   const project = (field,value) => {
     const text=String(value ?? '');
-    const excerpt=profileExcerpt(text,profileModelLimit(field));
+    const excerpt=excerptFor(text,profileModelLimit(field),field.key);
     if (excerpt!==text) excerptedFields.push(field.key==='description' ? 'profile' : field.key);
     return excerpt;
   };
@@ -344,17 +345,17 @@ function activeVoiceGuide({companion, fellowTraveller, roster, casting, addresse
 // JSON escaping can turn a single valid input character into six wire
 // characters. Under that exceptional pressure retain attributed excerpts of
 // long text while keeping the current declaration, stats and dice intact.
-function fitLongText(scene, systemLength, prompt, limit = SCENE_LIMIT) {
+function fitLongText(scene, systemLength, prompt, limit, protectedKey) {
   const candidates = (scene.previousTurns.at(-1)?.entries || []).map(entry=>({entry,key:'text'}));
   for (const quest of [...scene.fieldKit.quests,...scene.fieldKit.offers]) {
     candidates.push({entry:quest,key:'objective'});
     for (const key of (quest.remainingSteps || []).keys()) candidates.push({entry:quest.remainingSteps,key,owner:quest});
   }
   for (const {key} of SHEET_FIELDS) {
-    if (scene.player.sheet?.[key]) candidates.push({entry:scene.player.sheet,key});
+    if (key!==protectedKey && scene.player.sheet?.[key]) candidates.push({entry:scene.player.sheet,key});
   }
   for (const key of ['profile','bio','ability','origin']) {
-    if (scene.player[key]) candidates.push({entry:scene.player,key});
+    if (key!==protectedKey && scene.player[key]) candidates.push({entry:scene.player,key});
   }
   while (systemLength + prompt.length > limit) {
     const longest = candidates.filter(({entry,key})=>typeof entry[key]==='string' && entry[key].length > 48)
@@ -494,8 +495,18 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   );
   const equipBonuses = equipmentTotalBonuses(state);
   const growth = statGrowthView(state);
+  // 사적인 시트 조회나 자동 이동 문구를 다음 장면의 대화로 검색하지 않는다.
+  const profileTurn=freeAction && !chosenOpening && !current.aftermath.some(line=>line.topic==='cast.record');
+  const last=publicContext.at(-1);
+  const profileMatch=profileTurn ? recallProfile(actor,{
+    query:words, addressed, present:presentForMemory, includeHome:!sheetInquiry,
+    recent:!sheetInquiry && last?.place===here.name ? last.entries
+      .filter(e=>narrativeRole(e.role)).map(e=>e.text).join(' ') : '',
+  }) : null;
+  const projectProfile=profileTurn ? profileForTurn(profileMatch) : profileExcerpt;
+  const protectedKey=profileMatch?.key==='description' ? 'profile' : profileMatch?.key;
   const playerObj = {
-    ...playerContext(actor,career.level),
+    ...playerContext(actor,career.level,projectProfile),
     ...(state.career?.stage ? {career:{level:career.level,title:career.title,weapon:career.equippedWeapon,skills:career.skills.map(s=>s.name),lastUse:career.lastUse,
       // 직업을 둘 이상 배웠을 때만 한 줄로 알린다. 지금 쓰는 직업에 (지금)을 붙인다.
       ...(career.roster.learned.length>1 ? {learnedJobs:career.roster.learned.map(row=>row.title+(row.active ? '(지금)' : '')).join(' · ')} : {})}} : {}),
@@ -518,7 +529,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const floorRouteObj = floorRouteContext(state);
   const localRuleText = !sheetInquiry ? localSceneRule(state) : null;
   const secretRuleText = !sheetInquiry ? canaanSceneRule(state) : null;
-  const homeCityText = !sheetInquiry ? homePromptContext(state) : null;
+  const homeCityText = !sheetInquiry ? homePromptContext(state,projectProfile) : null;
   const catText = !sheetInquiry ? catPromptContext(state) : null;
   const ranchText = !sheetInquiry ? ranchPromptContext(state) : null;
   const mailText = !sheetInquiry ? mailSceneSummary(state) : null;
@@ -775,7 +786,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     scene.fieldKit.items=scene.fieldKit.items.map(item=>words.includes(item.name) ? item : {name:item.name,quantity:item.quantity});
     refresh(true);
   }
-  if (tooLong()) prompt = fitLongText(scene,system.length,prompt,maxTotal);
+  if (tooLong()) prompt = fitLongText(scene,system.length,prompt,maxTotal,protectedKey);
   // Late-game saves (hundreds of bag items, full town shops, accumulated side systems)
   // can still exceed SCENE_LIMIT after standard trimming. Shed non-essential context
   // in priority order while keeping the current declaration, active speaker and core facts.
@@ -790,6 +801,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
       'homeCity','mail','gateNotes','gateVisit','annexVisit','recentPatronage',
     ];
     for (const key of droppableKeys) {
+      if (key==='homeCity' && protectedKey==='homeDetail') continue;
       if (!tooLong()) break;
       if (Object.hasOwn(scene, key)) {
         delete scene[key];
@@ -976,10 +988,24 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
       }
     }
     if (tooLong() && scene.player.sheet) {
-      delete scene.player.sheet;
+      const sheet=scene.player.sheet;
+      if (protectedKey && Object.hasOwn(sheet,protectedKey)) {
+        scene.player.sheet={stats:sheet.stats,resources:sheet.resources,[protectedKey]:sheet[protectedKey]};
+      } else delete scene.player.sheet;
       refresh(true);
     }
-    if (tooLong()) prompt = fitLongText(scene,system.length,prompt,maxTotal);
+    if (tooLong()) prompt = fitLongText(scene,system.length,prompt,maxTotal,protectedKey);
+  }
+  // 다른 선택 문맥을 덜어낸 뒤에도 문단 전체가 들어가지 않을 때만 일치 지점으로 좁힌다.
+  if (tooLong() && profileMatch) {
+    const excerpt=focusedExcerpt(profileMatch,480);
+    if (protectedKey==='homeDetail') {
+      scene.homeCity=homePromptContext(state,()=>excerpt);
+    } else {
+      const owner=Object.hasOwn(scene.player,protectedKey) ? scene.player : scene.player.sheet;
+      owner[protectedKey]=excerpt;
+    }
+    refresh(true);
   }
   if (tooLong()) throw Error('현재 장면이 게임 모델의 요청 길이 한도를 넘었어.');
   return { system, prompt };
