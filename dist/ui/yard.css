@@ -240,12 +240,15 @@ html[data-theme="day"] .yard-window {
 .yard-status {
   display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 4px 10px; flex-wrap: wrap;
   border: 1px solid var(--border-strong, rgba(24, 30, 36, .26)); border-top: 0; background: var(--bg-input, #fff);
-  font-size: 11.5px;
+  font-size: 11px;
 }
-.yard-status-who { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
-.yard-status-who b { font-size: 12px; }
+.yard-status .yard-chip { display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 0; font-size: 11px; line-height: 16px; font-weight: 600; }
+.yard-status-who { cursor: pointer; }
+.yard-status-who.is-none { cursor: default; }
+.yard-status-who b { font-size: inherit; }
 .yard-status-who .cat-sprite { margin: 0 4px 0 6px; }
 .yard-status-who .cat-sprite.is-icon { margin: 0 2px 0 0; }
+.yard-status-fetch { display: inline-flex; align-items: center; gap: 6px; }
 .yard-status-gap { flex: 1; }
 .yard-status-muted { color: var(--ink-muted, #69737e); }
 .yard-status-muted b { color: var(--ink-primary, #161a1e); }
@@ -426,20 +429,18 @@ html[data-theme="day"] .yard-window {
   --pet-danger: #b4533f; --pet-hover: color-mix(in srgb, var(--pet-t1) 8%, transparent);
 }
 
-/* 상태 띠: 동행 동물 | 간식 수량 | [간식 사기] [놀기] */
-.yard-pet-status {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 0; margin: 0 0 12px; padding: 12px 0;
-  border: 0; border-bottom: 1px solid var(--pet-ls); background: none; font-size: 12px; line-height: 16px; color: var(--pet-t2);
-}
-.yard-pet-status .yard-status-who { gap: 6px; color: var(--pet-t3); font-size: 12px; line-height: 16px; }
-.yard-pet-status .yard-status-who.is-none { display: inline-flex; }
-.yard-pet-status .yard-status-who b { font-size: 12px; font-weight: 700; color: var(--pet-t1); }
+/* 상태 띠: 목장 .yard-status 규격(높이·여백·보더·글자 크기)을 공통으로 따른다. */
+.yard-pet-status { color: var(--pet-t2); }
+.yard-pet-status .yard-status-who { gap: 4px; color: var(--pet-t2); font-size: 11px; line-height: 16px; }
+.yard-pet-status .yard-status-who.is-none { display: inline-flex; cursor: default; }
+.yard-pet-status .yard-status-who b { font-size: inherit; font-weight: 700; color: var(--pet-t1); }
 .yard-pet-status .yard-status-who .cat-sprite.is-icon { margin: 0; }
+.yard-pet-status button.yard-status-who:hover { border-color: var(--pet-em); }
 .yard-pet-status button.yard-status-who:hover b { color: var(--pet-em-hi); }
 .yard-status-sep { color: var(--pet-ls); }
 .yard-status-stock b { font-weight: 700; color: var(--pet-sub); }
 .yard-status-stock b[data-empty="true"] { color: var(--pet-t3); }
-.yard-status-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.yard-status-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .yard-buy-pack { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .yard-buy-pack__label { font-size: 11px; font-weight: 600; color: var(--pet-t3, var(--ink-muted)); white-space: nowrap; }
 .yard-buy-pack__btns { display: inline-flex; align-items: stretch; }
@@ -448,7 +449,7 @@ html[data-theme="day"] .yard-window {
 .yard-buy-pack__btns > .yard-buy-pack__btn:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .yard-buy-pack__btns > .yard-buy-pack__btn:hover:not(:disabled),
 .yard-buy-pack__btns > .yard-buy-pack__btn:focus-visible { position: relative; z-index: 1; }
-.yard-room[data-species] .cat-btn.is-mini { min-height: 26px; padding: 4px 10px; font-size: 12px; line-height: 16px; font-weight: 400; justify-content: center; }
+.yard-room[data-species] .cat-btn.is-mini:not(.ds-btn--xs) { min-height: 26px; padding: 4px 10px; font-size: 12px; line-height: 16px; font-weight: 400; justify-content: center; }
 .yard-room[data-species] .cat-btn.is-mini.is-primary { font-weight: 700; }
 .yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color: color-mix(in srgb, var(--pet-em) 60%, transparent); color: var(--pet-em-hi); }
 
@@ -1000,12 +1001,12 @@ html[data-theme="day"] .yard-window {
 @font-face { font-family:"GangwonEduHyeonokSam"; src:url("../assets/fonts/GangwonEduHyeonokSam.woff") format("woff"); font-weight:400; font-style:normal; font-display:swap; }
 .gate-hand { font-family:"GangwonEduHyeonokSam", var(--d3-ui, sans-serif); font-weight:400; letter-spacing:0; word-break:keep-all; }
 
-/* 상태 띠 */
-.gate-status { gap:6px 12px; }
-.gate-lead { display:inline-flex; align-items:center; gap:8px; min-width:0; color:var(--pet-t2); }
+/* 상태 띠 (목장 .yard-status 규격과 통일) */
+.gate-status { gap: 6px; }
+.gate-lead { display:inline-flex; align-items:center; gap:6px; min-width:0; min-height:20px; font-size:11px; line-height:16px; color:var(--pet-t2); }
 .gate-lead b { font-weight:700; color:var(--pet-t1); }
 .gate-lead-dot { flex:none; width:6px; height:6px; background:var(--pet-em); box-shadow:0 0 0 3px var(--pet-em-soft); }
-.gate-count { color:var(--pet-t3); white-space:nowrap; }
+.gate-count { gap:4px; white-space:nowrap; }
 .gate-count b { font-weight:700; color:var(--pet-t1); }
 .gate-count b[data-hot="true"] { color:var(--pet-em-hi); }
 
@@ -1717,13 +1718,14 @@ html[data-theme="day"] .yard-annex {
 
 /* ---------------------------------------------------------------- 멍냥이 방 꾸미기 · 직접 돌봄 · 도감 확장 */
 .yard-pet-cozy-pill {
-  display: inline-flex; align-items: baseline; gap: 5px; padding: 0;
-  border: 0; border-radius: 0; background: transparent;
-  color: var(--pet-t2); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px; padding: 0 6px;
+  border: 1px solid var(--pet-ls); border-radius: 0; background: transparent;
+  color: var(--pet-t2); font-family: var(--ds-font-ui, var(--d3-ui, inherit)); font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap; cursor: pointer;
 }
-.yard-pet-cozy-pill:hover { color: var(--pet-t1); }
-.yard-pet-cozy-pill b { font-family: var(--ds-font-ui, var(--d3-ui, "Paperlogy", sans-serif)); font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--pet-t1); }
-.yard-pet-cozy-pill i { font-style: normal; font-weight: 600; color: var(--pet-em-hi); }
+.yard-pet-cozy-pill[data-tone="ok"] { border-color: var(--ds-status-success-border, var(--yard-ok)); color: var(--ds-status-success, var(--yard-ok)); background: var(--ds-status-success-soft, var(--yard-ok-bg)); }
+.yard-pet-cozy-pill:hover { border-color: var(--pet-em); color: var(--pet-t1); }
+.yard-pet-cozy-pill b { font-family: inherit; font-size: inherit; font-weight: 700; font-variant-numeric: tabular-nums; color: inherit; }
+.yard-pet-cozy-pill i { font-style: normal; font-size: inherit; font-weight: 600; color: inherit; }
 
 .cat-nest-theme { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .cat-nest-layer { position: absolute; inset: 0; width: 552px; height: 336px; display: block; image-rendering: pixelated; pointer-events: none; }

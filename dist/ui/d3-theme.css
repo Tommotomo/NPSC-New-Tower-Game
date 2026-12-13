@@ -2241,12 +2241,13 @@ html[data-skin="field"][data-visual-theme="d3"] #game .notebook-open [data-sb-pa
    36. 뒤뜰 (D3-WYardCats·Garden·Lab): 왼쪽 디오라마와 목록 | 오른쪽 양피지 상세·뒤뜰 일·씨앗
    ----------------------------------------------------------------------------- */
 html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] .yard-chip:not(.ds-badge),
-html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="house"] .yard-chip:not(.ds-badge) { display:inline-flex; align-items:center; height:20px; background:transparent; border:1px solid var(--d3-ls); border-radius:0; color:var(--d3-t2); padding:0 6px; font-family:var(--d3-ui); font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="house"] .yard-chip:not(.ds-badge) { display:inline-flex; align-items:center; gap:4px; box-sizing:border-box; height:20px; background:transparent; border:1px solid var(--d3-ls); border-radius:0; color:var(--d3-t2); padding:0 6px; font-family:var(--d3-ui); font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window[data-panel="cat"] button.yard-chip.yard-status-who:hover { border-color:var(--d3-em); color:var(--d3-t1); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-chip:not(.ds-badge)[data-tone="point"] { border-color:var(--d3-em); color:var(--d3-em-hi); background:var(--d3-em-soft); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-chip:not(.ds-badge)[data-tone="ok"] { border-color:var(--ds-status-success-border); color:var(--ds-status-success); background:var(--ds-status-success-soft); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room,
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-window>:nth-child(2) { border:0 !important; background:none !important; padding:0 !important; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-status { background:none; border:0; padding:0 0 12px; font-size:12.5px; color:var(--d3-t2); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-status { background:none; border:0; margin:0; padding:0 0 12px; min-height:38px; font-size:11px; color:var(--d3-t2); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn { border-radius:0; background:transparent; border:1px solid var(--d3-ln); color:var(--d3-t1); font-family:var(--d3-ui); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn.is-mini:not(.yard-pet-care-btn):not(.ds-btn--xs) { height:30px; min-height:30px; padding:0 12px; font-size:12px; font-weight:600; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .cat-btn:enabled:hover:not(.is-primary):not(.is-go) { border-color:var(--d3-em); color:var(--d3-em); }
@@ -3901,8 +3902,8 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-tabs .yard-tab .yard-chip[data-tone="rose"] {
   border-color:rgba(240,141,165,.48); background:rgba(240,141,165,.15); color:#F08DA5;
 }
-/* 텃밭·목장·연구실은 탭 바 아래에 예전만큼 숨을 둔다(멍냥이 방은 상태 띠가 그 자리를 맡는다). */
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-tabs + :not(.yard-room:has(.yard-pet-status)) { margin-top:14px; }
+/* 뒤뜰·안채 모든 탭은 탭 바 아래 동일한 14px 간격과 목장 기준 .yard-status 규격을 공유한다. */
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-tabs + .yard-room { margin-top:14px; }
 
 /* 멍냥이 방 색 */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-window .yard-room {
@@ -3911,9 +3912,6 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
   --pet-em:var(--d3-em); --pet-em-hi:var(--d3-em-hi); --pet-em-soft:rgba(var(--d3-em-rgb),.15); --pet-on-em:var(--d3-on-em);
   --pet-sub:var(--d3-sub); --pet-ok:#8FD09A; --pet-ok-soft:rgba(143,208,154,.14); --pet-sky:#8FBCD0; --pet-sky-soft:rgba(143,188,208,.15);
   --pet-danger:#E57373; --pet-hover:rgba(255,255,255,.1);
-}
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-status.yard-pet-status {
-  margin:0 0 12px; padding:12px 0; border-bottom:1px solid var(--d3-ls); font-size:12px; line-height:16px; color:var(--d3-t2);
 }
 /* 멍냥이 방 A안 리뉴얼: 좌측 보더리스 다크 방 + 우측 양피지 집중 카드(.yard-pet-hero, data-surface="parchment" 토큰 상속) */
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .yard-pet-hero {
@@ -3929,7 +3927,7 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
   --pet-sub:var(--ds-ink-secondary);
   --pet-hover:rgba(36,28,23,.06);
 }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-mini:not(.yard-pet-care-btn) { height:30px; min-height:30px; padding:0 10px; font-family:var(--d3-ui); font-size:12px; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-mini:not(.yard-pet-care-btn):not(.ds-btn--xs) { height:30px; min-height:30px; padding:0 10px; font-family:var(--d3-ui); font-size:12px; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color:rgba(var(--d3-em-rgb),.6); color:var(--d3-em-hi); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-room[data-species] .cat-btn:disabled { border-color:var(--pet-ls); color:var(--pet-t3); background:transparent; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-pet-acts .cat-btn:not(.is-mini) { height:30px !important; min-height:0 !important; padding:0 12px !important; font-size:12px !important; }
@@ -3988,11 +3986,11 @@ html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .cat-btn.is-mini:not(.is-primary):enabled { border-color:rgba(var(--d3-em-rgb),.6); color:var(--d3-em-hi); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .cat-btn.is-primary:not(:disabled) { background:var(--d3-em); border-color:var(--d3-em); color:var(--d3-on-em); font-weight:700; }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .cat-btn.is-primary:not(:disabled):hover { background:var(--d3-em-hi); border-color:var(--d3-em-hi); color:var(--d3-on-em); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .yard-chip { display:inline-flex; align-items:center; height:auto; padding:2px 6px; border:1px solid var(--d3-ls); border-radius:0; background:var(--d3-g2); color:var(--d3-t2); font-family:var(--d3-ui); font-size:12px; line-height:16px; font-weight:400; letter-spacing:0; white-space:nowrap; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .yard-chip[data-tone="point"] { border-color:rgba(var(--d3-em-rgb),.5); background:rgba(var(--d3-em-rgb),.15); color:var(--d3-em-hi); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .yard-chip[data-tone="ok"] { border-color:rgba(143,208,154,.5); background:rgba(143,208,154,.14); color:#8FD09A; }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .yard-chip[data-tone="warn"] { border-color:rgba(var(--d3-sub-rgb),.5); background:rgba(var(--d3-sub-rgb),.12); color:var(--d3-sub); }
-html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .yard-chip[data-tone="sub"] { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); background:none; color:var(--d3-sub); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate > :not(.yard-status) .yard-chip { display:inline-flex; align-items:center; height:auto; padding:2px 6px; border:1px solid var(--d3-ls); border-radius:0; background:var(--d3-g2); color:var(--d3-t2); font-family:var(--d3-ui); font-size:12px; line-height:16px; font-weight:400; letter-spacing:0; white-space:nowrap; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate > :not(.yard-status) .yard-chip[data-tone="point"] { border-color:rgba(var(--d3-em-rgb),.5); background:rgba(var(--d3-em-rgb),.15); color:var(--d3-em-hi); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate > :not(.yard-status) .yard-chip[data-tone="ok"] { border-color:rgba(143,208,154,.5); background:rgba(143,208,154,.14); color:#8FD09A; }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate > :not(.yard-status) .yard-chip[data-tone="warn"] { border-color:rgba(var(--d3-sub-rgb),.5); background:rgba(var(--d3-sub-rgb),.12); color:var(--d3-sub); }
+html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate > :not(.yard-status) .yard-chip[data-tone="sub"] { border-color:rgba(var(--d3-sub-rgb, 233,185,138),.45); background:none; color:var(--d3-sub); }
 html[data-skin="field"][data-visual-theme="d3"] .play-window:is([data-panel="cat"],[data-panel="house"]) .yard-gate .yard-empty { margin:0; padding:12px 0; font-size:12px; line-height:1.5; color:var(--d3-t3); }
 
 /* =============================================================================

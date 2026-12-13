@@ -354,3 +354,39 @@ test('pet room status strip renders 5, 10, and 30 direct snack buy buttons with 
   const richStrip = backyardWindowView(state, {tab: 'cats'});
   assert.match(richStrip, /data-act="discover-city" data-id="tower0-cat-buy"[^>]*data-count="30"(?![^>]*disabled)[^>]*><span>30개 · 동 30<\/span>/u);
 });
+
+test('all backyard tabs unify top status strip height, borderless bar, chip sizing, and ds-btn--xs buttons to ranch baseline', () => {
+  const state = fixture();
+  state.field.coins = 50;
+  state.tower.clearedFloors = Array.from({length: 16}, (_, i) => i);
+  state.tower.highestFloor = 15;
+  state.tower.yard = {...state.tower.yard, upgrades: {owned: ['garden-apiary']}};
+
+  for (const tab of ['cats', 'dogs']) {
+    const html = backyardWindowView(state, {tab});
+    const strip = html.slice(html.indexOf('yard-pet-status'), html.indexOf('yard-pane is-pet-layout'));
+    assert.match(strip, /class="yard-chip yard-status-who"/u);
+    assert.match(strip, /class="yard-chip yard-status-stock"/u);
+    assert.doesNotMatch(strip, /yard-status-sep/u);
+    assert.equal((strip.match(/class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini/gu) || []).length, 5, `${tab} uses ds-btn--xs for all 5 status strip buttons`);
+  }
+
+  const gardenHtml = backyardWindowView(state, {tab: 'garden'});
+  const gardenStrip = gardenHtml.slice(gardenHtml.indexOf('class="yard-status"'), gardenHtml.indexOf('yard-pane is-pet-layout'));
+  assert.match(gardenStrip, /class="ds-btn ds-btn--(?:primary is-primary|secondary) ds-btn--xs cat-btn is-mini" data-act="yard-apiary"/u);
+  assert.match(gardenStrip, /class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="yard-fetch"/u);
+
+  const gateHtml = backyardWindowView(state, {tab: 'gate'});
+  const gateStrip = gateHtml.slice(gateHtml.indexOf('gate-status'), gateHtml.indexOf('gate-layout'));
+  assert.ok((gateStrip.match(/class="yard-chip gate-count"/gu) || []).length >= 4, 'gate status counters use yard-chip');
+  assert.doesNotMatch(gateStrip, /yard-status-sep/u);
+
+  const d3Css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');
+  assert.match(d3Css, /\.yard-tabs \+ \.yard-room \{ margin-top:14px; \}/u);
+  assert.doesNotMatch(d3Css, /\.yard-status\.yard-pet-status\s*\{[^}]*border-bottom:/u);
+  assert.match(d3Css, /\.yard-room\[data-species\] \.cat-btn\.is-mini:not\(\.yard-pet-care-btn\):not\(\.ds-btn--xs\)/u);
+
+  const yardCss = readFileSync(new URL('../dist/ui/yard.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(yardCss, /\.yard-pet-status\s*\{[^}]*border-bottom:/u);
+  assert.match(yardCss, /\.yard-pet-cozy-pill\s*\{[^}]*height:\s*20px;[^}]*font-size:\s*11px;/u);
+});

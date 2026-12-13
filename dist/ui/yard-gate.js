@@ -132,12 +132,11 @@ function statusBar(view) {
   const hotNotes=view.notes.some(n=>n.canGive || n.kind==='reply');
   const totalGuests=view.guests.length + view.teaGuests.length;
   const pct=Math.round(view.chance * 100);
-  const count=(name,value,hot)=>`<span class="gate-count">${h(name)} <b${hot ? ' data-hot="true"' : ''}>${h(value)}</b></span>`;
-  const sep='<span class="yard-status-sep" aria-hidden="true">|</span>';
+  const count=(name,value,hot)=>`<span class="yard-chip gate-count"${hot ? ' data-tone="point"' : ''}>${h(name)} <b${hot ? ' data-hot="true"' : ''}>${h(value)}</b></span>`;
   return `<div class="yard-status yard-pet-status gate-status">
     <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${lead}</span></span>
     <span class="yard-status-gap"></span>
-    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${sep}${count('끌림', String(view.attraction), pct >= 40)}${sep}${count('쪽지', view.notes.length+'/3', hotNotes)}${sep}<span class="gate-count" title="약속 손님과 특별 상인을 합쳐 시간대당 새 손님은 한 명만 와. 아직 아무도 오지 않았을 때만 추가 방문을 판정해.">${view.slotVisitorArrived ? '이번 시간대 방문 완료 · ' : view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
+    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${count('끌림', String(view.attraction), pct >= 40)}${count('쪽지', view.notes.length+'/3', hotNotes)}<span class="yard-chip gate-count"${pct >= 40 ? ' data-tone="point"' : ''} title="약속 손님과 특별 상인을 합쳐 시간대당 새 손님은 한 명만 와. 아직 아무도 오지 않았을 때만 추가 방문을 판정해.">${view.slotVisitorArrived ? '이번 시간대 방문 완료 · ' : view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
   </div>`;
 }
 

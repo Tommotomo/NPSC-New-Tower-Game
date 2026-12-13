@@ -475,14 +475,14 @@ function gardenView(state,selected,sub='seeds') {
   const wellChip=hasYardUpgrade(state,'garden-well') ? chip('돌우물 자동 물길','sub') : '';
   const glassChip=hasYardUpgrade(state,'garden-greenhouse') ? chip('유리 온실 · 제철 2배','point') : '';
   const apiaryBtn=apiary.owned
-    ? `<button type="button" class="cat-btn is-mini${apiary.canHarvest ? ' is-primary' : ''}" data-act="yard-apiary"${apiary.canHarvest ? '' : ` disabled title="${h(apiary.blockReason)}"`}><span>${apiary.doneToday ? '양봉장 수확 완료' : `양봉장 수확 (꿀×${apiary.honeyQty}·밀랍×1)`}</span></button>`
+    ? `<button type="button" class="ds-btn ${apiary.canHarvest ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} ds-btn--xs cat-btn is-mini" data-act="yard-apiary"${apiary.canHarvest ? '' : ` disabled title="${h(apiary.blockReason)}"`}><span>${apiary.doneToday ? '양봉장 수확 완료' : `양봉장 수확 (꿀×${apiary.honeyQty}·밀랍×1)`}</span></button>`
     : '';
+  const fetchBtn=fetch.hidden ? '' : `<span class="yard-status-fetch">${animalIcon(fetch.duty.sheet,{size:16})}<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="yard-fetch"${fetch.ok ? '' : ` disabled title="${h(fetch.reason)}"`}><span>${h(josa(fetch.duty.name,'이','가'))} 물어 온 씨앗</span></button></span>`;
   return `<div class="yard-room yard-garden">
     <div class="yard-status">
       ${seasonal ? chip('제철 '+seasonal,'point') : ''}${ready-seasonal ? chip('다 자람 '+(ready-seasonal),'point') : ''}${growing.length-ready ? chip('자라는 중 '+(growing.length-ready),'sub') : ''}${plots.length-growing.length ? chip('빈 칸 '+(plots.length-growing.length)) : ''}${wellChip}${glassChip}
       <span class="yard-status-gap"></span>
-      ${apiaryBtn}
-      ${fetch.hidden ? '' : `${animalIcon(fetch.duty.sheet,{size:16})}<button type="button" class="cat-btn is-mini" data-act="yard-fetch"${fetch.ok ? '' : ` disabled title="${h(fetch.reason)}"`}><span>${h(josa(fetch.duty.name,'이','가'))} 물어 온 씨앗</span></button>`}
+      ${apiaryBtn || fetchBtn ? `<div class="ds-btn-group" data-layout="hug">${apiaryBtn}${fetchBtn}</div>` : ''}
     </div>
     <div class="yard-pane is-pet-layout is-garden-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}

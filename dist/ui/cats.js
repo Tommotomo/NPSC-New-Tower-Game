@@ -153,7 +153,7 @@ function optButton(state,option,label,tone='') {
   return `<button type="button" class="ds-btn ${isPrimary ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} ds-btn--sm cat-btn is-mini${tone && tone!=='primary' ? ' is-'+tone : ''}${option.blocked ? ' is-blocked' : ''}" data-act="discover-city" data-id="${h(option.id)}" data-turn="${h(state.turn)}"${option.blocked ? ` disabled title="${h(option.blocked)}"` : ` title="${h(option.label)}"`}><span>${h(label)}</span></button>`;
 }
 
-// 상단 상태 띠: 동행 동물 | 방 포근함 | 간식·수제 간식 수량 | [간식 사기] [모두 먹이] [놀기]
+// 상단 상태 띠: 동행 동물 | 방 포근함 | 간식·수제 간식 수량 | [간식 사기 5/10/30] [모두 먹이] [놀기]
 function statusStrip(state,species,options,decor) {
   const active=activeCat(state), nest=catNestState(state), snack=SPECIES[species].snack;
   const count=species==='dog' ? nest.jerky : nest.anchovies;
@@ -161,9 +161,9 @@ function statusStrip(state,species,options,decor) {
   const buy=options.find(option=>actionVerb(option)===SNACK_VERB[species]);
   const limit=active ? talentLimit(state,active.id) : null;
   const play=nestPlayState(state);
-  const who=active ? `<button type="button" class="yard-status-who" data-act="cat-select" data-id="${h(active.id)}" title="${h(active.name)} 보기">${animalIcon(active.sheet,{size:16})}<span>동행 중</span><b>${h(active.name)}</b><span>(${h(CAT_FAMILIES[active.family].label+(limit===null ? '' : ' · 오늘 재주 '+talentLeft(state,active.id)+'/'+limit))})</span></button>`
-    : '<span class="yard-status-who is-none"><span>함께 다니는 동물이 없다</span></span>';
-  const cozyPill=decor ? `<button type="button" class="yard-pet-cozy-pill" data-act="cat-sub" data-id="decor" title="${h(SPECIES[species].room+' 포근함 '+decor.cozy.score+'/'+PET_ROOM_COZY_MAX+' ('+decor.cozy.label+') · 방 꾸미기 열기')}"><span>포근함</span><b class="dossier-mono">${decor.cozy.score}/${PET_ROOM_COZY_MAX}</b>${decor.cozy.combatBonusPct ? `<i>전투 +${decor.cozy.combatBonusPct}%</i>` : ''}</button>` : '';
+  const who=active ? `<button type="button" class="yard-chip yard-status-who" data-act="cat-select" data-id="${h(active.id)}" title="${h(active.name)} 보기">${animalIcon(active.sheet,{size:16})}<span>동행 중</span><b>${h(active.name)}</b><span>(${h(CAT_FAMILIES[active.family].label+(limit===null ? '' : ' · 오늘 재주 '+talentLeft(state,active.id)+'/'+limit))})</span></button>`
+    : '<span class="yard-chip yard-status-who is-none"><span>함께 다니는 동물이 없다</span></span>';
+  const cozyPill=decor ? `<button type="button" class="yard-pet-cozy-pill"${decor.cozy.combatBonusPct ? ' data-tone="ok"' : ''} data-act="cat-sub" data-id="decor" title="${h(SPECIES[species].room+' 포근함 '+decor.cozy.score+'/'+PET_ROOM_COZY_MAX+' ('+decor.cozy.label+') · 방 꾸미기 열기')}"><span>포근함</span><b class="dossier-mono">${decor.cozy.score}/${PET_ROOM_COZY_MAX}</b>${decor.cozy.combatBonusPct ? `<i>전투 +${decor.cozy.combatBonusPct}%</i>` : ''}</button>` : '';
   const coins=state.field?.coins ?? 0;
   const buyLock=!buy
     ? (state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : '둥지가 있는 곳에서 살 수 있다.')
@@ -179,18 +179,19 @@ function statusStrip(state,species,options,decor) {
     const attrs=buy
       ? ` data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}" data-count="${qty}"`
       : '';
-    return `<button type="button" class="cat-btn is-mini yard-buy-pack__btn"${attrs} aria-label="${h(aria)}"${reason ? ` disabled title="${h(tip)}"` : ` title="${h(tip)}"`}><span>${qty}개 · ${h(priceText)}</span></button>`;
+    return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini yard-buy-pack__btn"${attrs} aria-label="${h(aria)}"${reason ? ` disabled title="${h(tip)}"` : ` title="${h(tip)}"`}><span>${qty}개 · ${h(priceText)}</span></button>`;
   }).join('');
   const buyGroup=`<span class="yard-buy-pack" role="group" aria-label="${h(snack.name)} 구매"><span class="yard-buy-pack__label">${h(snack.name)} 사기</span><span class="yard-buy-pack__btns">${buyButtons}</span></span>`;
   const feedAll=nestFeedAllState(state,species);
   const feedAllLabel=feedAll.ok ? `모두 먹이 (${feedAll.count})` : '모두 먹이';
-  const feedAllButton=`<button type="button" class="cat-btn is-mini" data-act="cat-feed-all" data-id="${species}"${feedAll.ok ? ` title="오늘 안 먹은 ${h(SPECIES[species].label)}에게 한 번에 먹이 주기 · 턴을 쓰지 않음"` : ` disabled title="${h(feedAll.reason)}"`}><span>${h(feedAllLabel)}</span></button>`;
+  const feedAllButton=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="cat-feed-all" data-id="${species}"${feedAll.ok ? ` title="오늘 안 먹은 ${h(SPECIES[species].label)}에게 한 번에 먹이 주기 · 턴을 쓰지 않음"` : ` disabled title="${h(feedAll.reason)}"`}><span>${h(feedAllLabel)}</span></button>`;
   const playLabel=(play.duty ? josa(play.duty.name,'과','와')+' 놀기' : '놀기')+' · 정 +'+(play.gain || 1);
-  const playButton=`<button type="button" class="cat-btn is-mini is-play" data-act="cat-nest-play"${play.ok ? ' title="하루 한 번 · 턴을 쓰지 않음"' : ` disabled title="${h(play.reason)}"`}><span>${h(playLabel)}</span></button>`;
+  const playButton=`<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini is-play" data-act="cat-nest-play"${play.ok ? ' title="하루 한 번 · 턴을 쓰지 않음"' : ` disabled title="${h(play.reason)}"`}><span>${h(playLabel)}</span></button>`;
   return `<div class="yard-status yard-pet-status">
-    ${who}${cozyPill}<span class="yard-status-sep" aria-hidden="true">|</span>
-    <span class="yard-status-stock">${h(snack.name)} <b data-empty="${count===0}">${count}</b> · 수제 간식 <b data-empty="${treats===0}">${treats}</b></span>
-    <span class="yard-status-acts">${buyGroup}${feedAllButton}${playButton}</span>
+    ${who}${cozyPill}
+    <span class="yard-chip yard-status-stock">${h(snack.name)} <b data-empty="${count===0}">${count}</b> · 수제 간식 <b data-empty="${treats===0}">${treats}</b></span>
+    <span class="yard-status-gap"></span>
+    <div class="yard-status-acts">${buyGroup}<div class="ds-btn-group" data-layout="hug">${feedAllButton}${playButton}</div></div>
   </div>`;
 }
 
