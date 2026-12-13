@@ -39,11 +39,11 @@
   --hand-ink-alpha:.86; --hand-stroke:0px; --hand-shift-y:.03em;
 }
 [data-hand="letter"] {
-  --hand-font:"Ownglyph Letter"; --hand-scale:1.04; --hand-track:.015em;
+  --hand-font:"Ownglyph Letter"; --hand-scale:1.12; --hand-track:.015em;
   --hand-ink-alpha:.94; --hand-stroke:.07px; --hand-shift-y:.05em;
 }
 [data-hand="pencil"] {
-  --hand-font:"Ownglyph Pencil"; --hand-scale:1.12; --hand-track:.012em;
+  --hand-font:"Ownglyph Pencil"; --hand-scale:1.22; --hand-track:.012em;
   --hand-ink-alpha:.96; --hand-stroke:.16px; --hand-shift-y:0px;
 }
 [data-hand="round"] {
@@ -51,8 +51,8 @@
   --hand-ink-alpha:.94; --hand-stroke:.05px; --hand-shift-y:.02em;
 }
 [data-hand="swift"] {
-  --hand-font:"Ownglyph Swift"; --hand-scale:1.04; --hand-track:.016em;
-  --hand-ink-alpha:.95; --hand-stroke:.12px; --hand-shift-y:0px;
+  --hand-font:"Ownglyph Swift"; --hand-scale:1.15; --hand-track:.018em;
+  --hand-ink-alpha:.98; --hand-stroke:.47px; --hand-shift-y:0px;
 }
 [data-hand="bold"] {
   --hand-font:"Griun PolHumanrights"; --hand-scale:.92; --hand-track:0em;
