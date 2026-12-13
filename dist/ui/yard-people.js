@@ -6,6 +6,7 @@
 // 새 16x32 통합 시트 dir5(192×720, 48px 칸 4×15)와 예전 시트 dir3(384×448, 64px 칸 6×7).
 import {NEST_ROOMS,planNestPath,setAnimalPose} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
+import {tickAnnexDog} from './yard-annex.js';
 import {canCouple,castEntries,endCouple,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,startCouple,stepCouple,stepPerson} from './yard-people-core.js';
 
 const BASE = new URL('../assets/yard/character/',import.meta.url).href;
@@ -344,6 +345,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
     previous=geo ? now : null;
     const still=Boolean(reduced?.matches);
+    if (isAnnex) tickAnnexDog(stage,elapsed,now,still);
     const animById=new Map(cast.filter(entry=>entry.info.ready && entry.info.ok).map(entry=>[entry.id,config.layouts[entry.info.layout].animations]));
     const stepped=new Set();
     for (const entry of cast) {

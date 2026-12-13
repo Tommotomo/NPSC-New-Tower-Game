@@ -369,18 +369,18 @@ export function saveAnnexAiVoice(state, parsed, {model='',day,partner,partnerNam
     model:model ? String(model).slice(0, 160) : null,
     createdAt:new Date().toISOString(),
   };
-  // 답장을 쓰거나 선물을 받은 글은 대화를 다시 받아도 당시 원문을 유지한다.
+  // 일기 모델이 쓴 글과 이미 답장하거나 선물을 받은 원문은 대화를 새로 받아도 유지한다.
   const entry=diaryEntry(a,today,comp.name);
-  if (entry && a.aiVoice.noteText && !entry.reply && !entry.claimed && (a.lastNoteDay ?? -1)<today) {
+  if (entry && a.aiVoice.noteText && !entry.fromAi && !entry.reply && !entry.claimed && (a.lastNoteDay ?? -1)<today) {
     entry.text=a.aiVoice.noteText;
     entry.fromAi=true;
   }
   return {ok:true, voice:a.aiVoice, message:`${comp.name}의 오늘 대화를 새로 받아 두었다.`};
 }
 
-export function prepareAnnexAiVoiceRequest(state) {
+export function prepareAnnexAiVoiceRequest(state,roomPets=null) {
   guardAnnex(state);
-  const view=annexViewData(state);
+  const view=annexViewData(state,roomPets);
   if (!view.companion) throw new Error('함께 지내는 연인이나 동거인이 있어야 오늘의 대화를 받을 수 있어.');
   const voiceCtx=gatherAnnexVoiceContext(state, {
     companion:view.companion,
@@ -917,11 +917,11 @@ export function annexSituationalRoutine(state, {companion, voiceCtx, tableDish, 
       const pName=pet?.name || '멍냥이';
       return {
         id:'petplay', icon:'🐾',
-        label:`${pName}와 나른한 시간`,
+        label:`${josa(pName,'과','와')} 나른한 시간`,
         sub:`함께 쓰다듬기 · 회복 +${rest}%${romSuffix}`,
-        doneSub:`오늘 ${pName}와 한가로이 쉼`,
+        doneSub:'오늘 함께 쓰다듬으며 쉼',
         cta:'놀기',
-        reason:`방석 위 ${pName}`,
+        reason:pet?.species==='dog' ? `방을 돌아다니는 ${pName}` : `방석 위 ${pName}`,
       };
     }
     return {
@@ -1144,7 +1144,7 @@ export function celebrateAnnexFeast(state) {
 }
 
 // 오늘의 일상 3택 1 (하루 1회, 0턴 · 아늑함 등급 보너스 연동)
-export function doAnnexRoutine(state, routineId) {
+export function doAnnexRoutine(state, routineId, petId=null) {
   guardAnnex(state);
   const spec=ANNEX_ROUTINE_BY_ID.get(routineId);
   if (!spec) throw new Error('선택할 수 없는 일상이야.');
@@ -1190,7 +1190,7 @@ export function doAnnexRoutine(state, routineId) {
     recover(restRatio, restRatio + 0.05);
   } else if (routineId==='petplay') {
     const ownedPets=catRoster(state).filter(r=>r.owned);
-    const pet=ownedPets.find(r=>r.species==='cat') || ownedPets[0] || null;
+    const pet=ownedPets.find(r=>r.id===petId) || ownedPets.find(r=>r.species==='cat') || ownedPets[0] || null;
     memExtra=pet?.name || '';
     recover(restRatio, restRatio);
   }
@@ -1316,7 +1316,7 @@ export function annexPromptContext(state) {
 
 // ------------------------------------------------------------------ 화면 뷰 데이터
 
-export function annexViewData(state) {
+export function annexViewData(state,roomPets=null) {
   const open=annexOpen(state);
   if (!open) return {open:false, partners:[], partner:null, companion:null, homeCity:null, roomLabel:'내 방',diary:[]};
   const homeId=homeCityId(state);
@@ -1335,7 +1335,7 @@ export function annexViewData(state) {
   const theme=ANNEX_THEME_BY_ID.get(a.theme) || ANNEX_THEMES[0];
   const giftHistory=partner ? giftHistoryForPerson(state, partner.name) : {tokens:[]};
 
-  const ownedPets=catRoster(state).filter(r=>r.owned);
+  const ownedPets=roomPets || catRoster(state).filter(r=>r.owned);
   const pet=ownedPets.find(r=>r.species==='cat') || ownedPets[0] || null;
   const bagDishes=tableBagDishes(state);
 
@@ -1434,6 +1434,7 @@ export function annexViewData(state) {
     partner,
     companion,
     playerSprite:typeof state?.player?.yardSprite==='string' && state.player.yardSprite ? state.player.yardSprite : null,
+    roomPets,
     pet,
     tod,
     theme,

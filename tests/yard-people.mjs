@@ -6,6 +6,8 @@ import {canCouple,COUPLE_CHANCE,COUPLE_RANGE,endCouple,startCouple,stepCouple,ca
 import {pngDataSize,readYardSprite,validPlayerProfile,editedPlayerProfile,playerEdits,validYardSprite} from '../dist/game/player-profile.js';
 import {YARD_DROP_INS,yardCast,yardDropIns} from '../dist/game/yard.js';
 import {initialWorldClock} from '../dist/game/world-clock.js';
+import {createGame} from '../dist/game/engine.js';
+import {annexStage,resetAnnexPetPreview,tickAnnexDog} from '../dist/ui/yard-annex.js';
 
 const config=JSON.parse(readFileSync(new URL('../dist/assets/yard/character/characters.json',import.meta.url),'utf8'));
 const L5=config.layouts.dir5, L3=config.layouts.dir3;
@@ -434,4 +436,75 @@ test('사람이 서 있는 자리는 맵마다 네 곳이고 맵 안에 있다',
     assert.equal(YARD_ANCHORS[key].length,4,key);
     for (const [x,y] of YARD_ANCHORS[key]) assert.ok(x>=20 && x<=532 && y>=64 && y<=324,key+' '+x+','+y);
   }
+});
+
+const petRoom=(s,preview=false)=>annexStage(s,{
+  slots:[],roomLabel:'우리 방',tod:{title:'아침',file:'annex-morning.png'},milestones:[],
+}, {},preview);
+const ownPets=(s,...ids)=>{ s.tower.cats.owned=ids.map(id=>({id,points:0,fedDay:null,firsts:[],minutes:0})); };
+
+test('방을 열 때마다 보유 고양이와 강아지를 따로 고르고 같은 방문과 꾸미기 미리보기에서는 다시 뽑지 않는다',()=>{
+  const s=createGame({name:'반려동물 검수'});
+  const picks=()=>Array.from(petRoom(s).matchAll(/data-pet-id="([^"]+)"/g),m=>m[1]);
+  ownPets(s);
+  assert.deepEqual(picks(),[]);
+  ownPets(s,'cheese','mackerel','bori','dubu');
+  const first=picks();
+  assert.equal(first.length,2);
+  assert.ok(['cheese','mackerel'].includes(first[0]));
+  assert.ok(['bori','dubu'].includes(first[1]));
+  assert.doesNotMatch(petRoom(s,true),/data-pet-id/);
+  assert.deepEqual(picks(),first);
+  resetAnnexPetPreview();
+  const second=picks();
+  assert.notEqual(second[0],first[0]);
+  assert.notEqual(second[1],first[1]);
+  ownPets(s,second[0]);
+  assert.deepEqual(picks(),[second[0]]);
+  ownPets(s,'bori');
+  assert.deepEqual(picks(),['bori']);
+  assert.doesNotMatch(petRoom(s),/is-sleep/);
+});
+
+test('방의 강아지는 가구와 방석을 피해 걷고 화면 갱신·쓰다듬기·움직임 줄이기에서도 위치가 이어진다',async()=>{
+  const {stageGeo}=await import('../dist/ui/yard-people.js');
+  const s=createGame({name:'방 산책 검수'});
+  ownPets(s,'cheese','bori');
+  const html=petRoom(s);
+  const dogStyle=markup=>markup.match(/data-pet-species="dog"[^>]*style="([^"]+)"/)[1];
+  const sprite={dataset:{sheet:'dog/Golden_01_medium_gold'},style:{setProperty(){}},classList:['cat-sprite']};
+  const el={dataset:{petId:'bori'},style:Object.fromEntries(dogStyle(html).split(';').map(part=>part.split(':'))),querySelector:()=>sprite};
+  const stage={classList:{contains:name=>name==='annex-stage'},closest:()=>null,dataset:{},querySelector:()=>el};
+  const floor=stageGeo(stage);
+  const foot=()=>({x:parseInt(el.style.left)+16,y:parseInt(el.style.top)+32});
+  let seed=17,now=0;
+  const rand=()=>((seed=(seed*16807)%2147483647)/2147483647);
+  const tick=(still=false)=>tickAnnexDog(stage,50,now+=50,still,rand);
+  const start=foot();
+  for (let i=0;i<55;i++) tick();
+  const walking=foot();
+  assert.notDeepEqual(walking,start);
+  assert.match(sprite.className,/is-walk/);
+  assert.equal(dogStyle(petRoom(s)),`left:${el.style.left};top:${el.style.top}`);
+  assert.match(petRoom(s),/data-pet-species="cat"[^>]*left:458px;top:178px[^>]*><span class="cat-sprite is-sleep/);
+  el.dataset.petHold=String(now+2000);
+  for (let i=0;i<30;i++) tick();
+  assert.deepEqual(foot(),walking);
+  delete el.dataset.petHold;
+  for (let i=0;i<30;i++) tick(true);
+  assert.deepEqual(foot(),walking);
+  assert.doesNotMatch(sprite.className,/is-walk/);
+  const seen=new Set();
+  for (let i=0;i<6000;i++) {
+    const from=foot();
+    tick();
+    const p=foot();
+    assert.ok(Math.hypot(p.x-from.x,p.y-from.y)<2.5);
+    assert.ok(floor.inside(p));
+    assert.ok(Math.hypot(p.x-474,p.y-210)>48);
+    if (p.x<180) seen.add('left');
+    if (p.x>390) seen.add('right');
+    if (p.y<170) seen.add('top');
+  }
+  assert.equal(seen.size,3);
 });

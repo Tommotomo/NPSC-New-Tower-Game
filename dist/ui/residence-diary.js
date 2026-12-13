@@ -1,11 +1,11 @@
 // 수첩 Ⅳ. 상태는 읽기만 하고, 기록과 보상은 게임의 명령 처리기에서만 변경한다.
 import {escapeHTML as h} from './shared.js';
 import {handwritingAttr} from './handwriting-map.js';
-import {annexViewData,ANNEX_MEMO_MAX_LEN,ANNEX_REPLY_MAX_LEN} from '../game/annex.js';
+import {annexOpen,annexViewData,ANNEX_MEMO_MAX_LEN,ANNEX_REPLY_MAX_LEN} from '../game/annex.js';
 import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
 import {placeById} from '../game/data.js';
 import {yardOpen} from '../game/yard.js';
-import {annexStage} from './yard-annex.js';
+import {annexStage,annexVisitPets} from './yard-annex.js';
 import {icon,chevron,mark,diaryOrnamentUrl} from './residence-art.js';
 
 const label=(name,en,detail='')=>`<div class="section"><h3>${name}</h3><i>${en}</i>${detail?`<small>${detail}</small>`:''}</div>`;
@@ -36,7 +36,7 @@ function identity(v,ui) {
     <div class="person"><i>${p?'Companion':'Residence'}</i>
       <div class="name-line"><h1>${h(p?.name||v.roomLabel)} <span>${p?.isRomantic?icon('heart',13):''} ${h(p?.stage||v.homeCity.name)}</span></h1></div>
       <p class="speech" aria-live="polite">${h(talk || (p?'잠시 눈이 마주쳤다.':'혼자 머무는 조용한 방이다.'))}</p>
-      ${p?`<div class="talk-row">${btn('talk',icon('talk',21),'','outline',' aria-label="말 걸기"')}${btn('ai-voice',icon('star',18),'','outline',` aria-label="${ai}" aria-busy="${!!ui.aiBusy}"${off(v.block || (ui.aiBusy?'오늘의 대화를 준비하고 있어.':''))}`)}</div>`:''}
+      ${p?`<div class="talk-row">${btn('talk',icon('talk',21),'','outline',' aria-label="말 걸기"')}${btn('ai-voice',icon('star',18),'','outline',` aria-label="${ai}" aria-busy="${!!ui.aiBusy}"${off(v.block || (ui.writing?'오늘의 일기를 쓰고 있어.':'') || (ui.aiBusy?'오늘의 대화를 준비하고 있어.':''))}`)}</div>`:''}
     </div>
     ${btn('milestones',`<span class="count"><i>D+</i>${v.dday}</span><span class="next"><span>${h(m.title)}<small>${timeTo(v,m)}</small></span><span class="progress"><b style="width:${Math.min(100,100*v.dday/m.day)}%"></b></span></span>`,m.day,'together',` aria-label="${v.ddayLabel} ${v.dday}일 · 기념일 보기"`)}
     ${btn('history',`<span>쌓인 기억</span><i>Memory Log</i><em>${historyCount(v)}</em>${icon('arrow',18)}`,'all','history')}
@@ -52,19 +52,24 @@ function diary(v,ui) {
   const key=diaryDraftKey(partner,day);
   const current=index===0, edit=current && (!reply || ui.drafts?.has(key));
   const draft=ui.drafts?.get(key)??'';
+  const writing=current && ui.writing===key;
+  const blocked=v.block || (writing?'오늘의 일기를 쓰고 있어.':'');
+  const body=writing
+    ? `<div class="diary-writing"><span role="status">${h(partner)} · 일기 쓰는 중…</span>${btn('diary-local','기본 글 읽기')}</div>`
+    : `<p class="hand letter-body" tabindex="0"${handwritingAttr(partner)}>${h(text)}</p>`;
   const attrs=` data-partner="${h(partner)}" data-day="${day}"`;
   const decoration=diaryOrnamentUrl(partner);
   const stamp=mark(entry.placeId,placeById[entry.placeId]?.name);
   const address=partner.length===3?partner.slice(1):partner;
-  const giftStatus=claimed ? '<small>받음 ✓</small>' : !current ? '<small>미수령</small>' : btn('note','받기','','take',attrs+off(v.block));
+  const giftStatus=claimed ? '<small>받음 ✓</small>' : !current ? '<small>미수령</small>' : btn('note','받기','','take',attrs+off(blocked));
   return `<article class="paper" aria-label="교환일기"${attrs}>${header}
-    <div class="entry-heading"><span class="kicker"><b>D+${dday}</b> · ${h(time)}</span><h2>${h(title)}</h2>${stamp}</div>
-    <div class="letter-lines"><p class="hand letter-body" tabindex="0"${handwritingAttr(partner)}>${h(text)}</p><span class="diary-art" aria-hidden="true">${decoration?`<img data-diary-art src="${h(decoration)}" alt="">`:''}</span></div>
+    <div class="entry-heading"><span class="kicker"><b>D+${dday}</b> · ${h(time)}</span><h2>${writing?'오늘의 일기':h(title)}</h2>${stamp}</div>
+    <div class="letter-lines">${body}<span class="diary-art" aria-hidden="true">${decoration?`<img data-diary-art src="${h(decoration)}" alt="">`:''}</span></div>
     <div class="enclosed"><img src="./assets/d3/diary-${gifts(giftLabel)}.png" alt=""><span>동봉한 선물 <b>${h(giftLabel)}</b></span>${giftStatus}</div>
     <div class="reply"><label${edit?' for="room-reply"':''}>${icon('quill',19)} 나의 답장</label>
-      ${edit?`<textarea id="room-reply" class="diary-reply" maxlength="${ANNEX_REPLY_MAX_LEN}" rows="3" data-diary-draft${attrs} placeholder="${h(address)}에게 답장을 남겨 보세요." spellcheck="false"${off(v.block)}>${h(draft)}</textarea>`:`<p class="hand mine" tabindex="0">${h(reply || '남긴 답장이 없어.')}</p>`}</div>
+      ${edit?`<textarea id="room-reply" class="diary-reply" maxlength="${ANNEX_REPLY_MAX_LEN}" rows="3" data-diary-draft${attrs} placeholder="${h(address)}에게 답장을 남겨 보세요." spellcheck="false"${off(blocked)}>${h(draft)}</textarea>`:`<p class="hand mine" tabindex="0">${h(reply || '남긴 답장이 없어.')}</p>`}</div>
     <div class="entry-bottom"><div class="paging">${btn('entry',chevron(-1),v.diary[index+1]?.day??'','',' aria-label="이전 일기"'+off(!v.diary[index+1]?'첫 일기':''))}<span>${v.diary.length-index} / ${v.diary.length}</span>${btn('entry',chevron(1),v.diary[index-1]?.day??'','',' aria-label="다음 일기"'+off(current?'오늘 일기':''))}</div>
-    ${!current ? btn('entry','오늘로 돌아가기',v.diary[0].day,'ink') : edit ? `<small data-reply-count>${draft.length} / ${ANNEX_REPLY_MAX_LEN}</small>${btn('reply','답장 남기기 '+icon('arrow',17),'','ink',attrs+off(v.block))}` : btn('edit','다시 쓰기','','ink',attrs+off(v.block))}</div>
+    ${!current ? btn('entry','오늘로 돌아가기',v.diary[0].day,'ink') : edit ? `<small data-reply-count>${draft.length} / ${ANNEX_REPLY_MAX_LEN}</small>${btn('reply','답장 남기기 '+icon('arrow',17),'','ink',attrs+off(blocked))}` : btn('edit','다시 쓰기','','ink',attrs+off(v.block))}</div>
   </article>`;
 }
 export const diaryDraftKey=(partner,day)=>JSON.stringify([partner,day]);
@@ -167,10 +172,10 @@ function modal(state,v,ui) {
 }
 
 export function residenceDiaryView(state,ui={}) {
-  const v=annexViewData(state);
+  const v=annexViewData(state,annexOpen(state) ? annexVisitPets(state) : null);
   if (!v.open) return `<section class="residence-diary room-locked">${icon('home',44)}<h2>거처 · 일기</h2><p>${yardOpen(state)?'마을에 거처를 정하면 내 방이 열려.':'탑 10층을 공략하고 마을에 거처를 정하면 내 방이 열려.'}</p></section>`;
   const today=v.diary[0];
-  return `<div class="residence-diary" data-person="${h(v.companion?.name||'')}" data-today="${today?.day??''}"${today && !today.archived && !v.block?' data-unarchived':''}>
+  return `<div class="residence-diary" data-person="${h(v.companion?.name||'')}" data-today="${today?.day??''}"${today && !v.block?' data-diary-visit':''}>
     <div class="layout">${identity(v,ui)}${diary(v,ui)}${room(state,v,ui)}</div>${modal(state,v,ui)}
   </div>`;
 }

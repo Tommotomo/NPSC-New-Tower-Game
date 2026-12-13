@@ -12,6 +12,14 @@ test('편지함과 장면 우편 알림은 고른 포인트 컬러를 따른다'
   assert.deepEqual(offenders, []);
 });
 
+test('거처 초상 빛과 소품·일상 칸은 테마 색을 쓰고 버튼 배경의 프레임을 보간하지 않는다', () => {
+  const css = readFileSync(new URL('../dist/ui/residence-diary.css', import.meta.url), 'utf8');
+  const controls = css.split('\n').filter(line => /^\s*\.(?:portrait-stage|keepsakes|choice|story|talk-row)\b/u.test(line));
+  const direct = /(?:background|border(?:-color)?|color):[^;}]*?(?:#[a-f0-9]{3,8}\b|rgba?\(\s*\d+)/iu;
+  assert.deepEqual(controls.filter(line => direct.test(line.replace(/box-shadow:[^;}]+/gu,''))), []);
+  assert.doesNotMatch(css, /transition:[^;}]*\bbackground(?:-position)?\s/iu);
+});
+
 test('장면 종이 위 메뉴의 열림 색은 포인트 컬러의 종이용 색이다', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   assert.ok(!/#D4560C/i.test(css));

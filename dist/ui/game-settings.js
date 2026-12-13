@@ -247,7 +247,7 @@ function mailSettingsSection(state, {busy, preview, modelStatus}) {
     return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-chip" data-act="mail-setting-random-cat" data-id="${h(cat.id)}" aria-pressed="${on}"${disabled}>${h(cat.label)}</button>`;
   }).join('');
   return `<section class="settings-card mail-settings-section"><h3>편지 · 서신 설정</h3>
-    <p>서신 받을 모델을 장면 모델과 따로 고를 수 있어. 편지함 화면에는 모델 이름이 표시되지 않아.</p>
+    <p>편지와 교환일기에 쓸 모델을 따로 고를 수 있어. 오늘의 일기를 처음 열면 상대마다 한 번씩 짧은 글을 요청해. 기본 서술을 고르면 모델을 쓰지 않아.</p>
     <label class="display-font-row">
       <span class="display-setting-label">서신 받을 모델</span>
       <select class="scene-font-select ds-select" data-mail-setting="letterModel" aria-label="서신 받을 모델"${disabled}>${modelOptions}</select>

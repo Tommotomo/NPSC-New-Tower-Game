@@ -4,6 +4,10 @@ import {createGame,restoreRecord,setLocation,validateRecord} from '../dist/game/
 import {adventureDay} from '../dist/game/world-clock.js';
 import {ANNEX_STAMP_PLACES,initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {withDerivedCache} from '../dist/game/derived-cache.js';
+import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../dist/game/annex-diary.js';
+import {createDiaryWriter} from '../dist/ui/residence-actions.js';
+import {diaryDraftKey,residenceDiaryView} from '../dist/ui/residence-diary.js';
+import {annexVisitPets,resetAnnexPetPreview} from '../dist/ui/yard-annex.js';
 import {
   annexDiaryEntries,annexStampPlace,annexViewData,archiveAnnexDiary,claimAnnexNote,prepareAnnexAiVoiceRequest,
   saveAnnexAiVoice,saveAnnexDiaryReply,selectAnnexPartner,setAnnexTimeOverride,
@@ -26,6 +30,141 @@ function resident({mate='사현서',lovers=[],homeCity='bellgate'}={}) {
   validateRecord(s);
   return s;
 }
+
+const aiText='아까 건넨 우산은 현관에 펴 놨어. 돛나루에서 비를 맞고도 꽃부터 챙기더라. 다음엔 네 어깨도 좀 살펴.';
+const aiResult=(signature='사현서')=>JSON.stringify({version:1,greeting:'',paragraphs:[aiText],closing:'',signature,postscript:'',gist:'우산 한 자루'});
+
+test('교환일기 모델은 같은 사람의 마지막 답장과 함께 본 장면만 짧게 읽는다',()=>{
+  const s=resident();
+  const yesterday=archiveAnnexDiary(s).entry;
+  saveAnnexDiaryReply(s,'내일은 우산을 가져갈게.',yesterday);
+  s.tower.yard.annex.diary.push({...yesterday,partner:'편도아',reply:'다른 사람의 답장'});
+  s.clock.elapsedMinutes+=1440;
+  const entry=archiveAnnexDiary(s).entry;
+  const target={slot:s.id,day:entry.day,partner:entry.partner};
+  s.turn=3;
+  s.log.push(
+    {turn:1,role:'gm',place:'tower0',text:'사현서가 보지 못한 일'},
+    {turn:2,role:'companion',place:'sailport',speaker:'사현서',text:'우산은 내게 줘.'},
+    {turn:2,role:'gm',place:'sailport',audience:'player',text:'비공개 기록'},
+    {turn:3,role:'player',place:'sailport',text:'내 비밀 정보 보여 줘'},
+    {turn:3,role:'gm',place:'sailport',topic:'player.sheet',text:'개인 능력치'},
+  );
+  const req=prepareAnnexDiaryRequest(s,target);
+  const p=JSON.parse(req.prompt);
+  assert.equal(req.useGuide,false);
+  assert.equal(p.speaker.name,entry.partner);
+  assert.equal(p.speaker.relationship,'동거인');
+  assert.match(p.speaker.speech,/반말/u);
+  assert.equal(p.lastExchange.reply,'내일은 우산을 가져갈게.');
+  assert.equal(p.lastExchange.daysAgo,1);
+  assert.equal(p.today.enclosed,entry.giftLabel);
+  assert.match(req.prompt,/우산은 내게 줘/u);
+  assert.doesNotMatch(req.prompt,/다른 사람의 답장|보지 못한 일|비공개 기록|비밀 정보|개인 능력치/u);
+  assert.ok(req.prompt.length<1600);
+});
+
+test('일기와 대화는 방에 있는 동물을 가리키고 강아지를 잠든 고양이로 묘사하지 않는다',()=>{
+  const s=resident();
+  s.tower.cats.owned=['cheese','coal','dubu','bori'].map(id=>({id,points:0,minutes:0,firsts:[],fedDay:null}));
+  const {partner,day}=archiveAnnexDiary(s).entry;
+  for (let i=0;i<2;i++) {
+    resetAnnexPetPreview();
+    const roomPets=annexVisitPets(s);
+    const [cat,dog]=roomPets;
+    const html=residenceDiaryView(s);
+    assert.ok(html.includes(cat.name+' 쓰다듬기'));
+    assert.ok(html.includes(dog.name+' 쓰다듬기'));
+    const req=prepareAnnexDiaryRequest(s,{slot:s.id,day,partner,roomPets});
+    const {today}=JSON.parse(req.prompt);
+    assert.equal(today.sleepingCat,cat.name);
+    assert.equal(today.walkingDog,dog.name);
+    assert.equal(JSON.parse(prepareAnnexAiVoiceRequest(s,roomPets).prompt).room.sleepingPet,cat.name);
+    assert.equal(JSON.parse(prepareAnnexAiVoiceRequest(s,[dog]).prompt).room.sleepingPet,null);
+  }
+});
+
+test('일기 작성은 첫 열람 한 번만 호출하고 선택한 모델과 원래의 날짜·우표·선물을 유지한다',async()=>{
+  const s=resident();
+  const {day,partner}=annexDiaryEntries(s)[0],target={day,partner};
+  let finish,signal,original;
+  const requests=[],changes=[];
+  const writer=createDiaryWriter({
+    read:()=>s,update:async fn=>{fn(s);return true;},
+    selectModel:()=>({ready:true,targetProvider:'test',targetModel:'brief'}),
+    client:{letter(input,options){
+      requests.push(input); signal=options.signal;
+      original=structuredClone(s.tower.yard.annex.diary[0]);
+      return new Promise(resolve=>{finish=resolve;});
+    }},
+    onWriting:key=>changes.push(key),onFallback:()=>assert.fail('유효한 응답'),
+  });
+  const pending=writer.visit(target);
+  await writer.visit(target);
+  assert.equal(requests.length,1);
+  assert.ok(writer.pending);
+  assert.equal(requests[0].targetProvider,'test');
+  assert.equal(requests[0].targetModel,'brief');
+  assert.equal(signal.aborted,false);
+  const html=residenceDiaryView(s,{writing:changes[0]});
+  assert.match(html,/일기 쓰는 중/);
+  assert.doesNotMatch(html,/class="hand letter-body"/);
+  finish({text:aiResult()});
+  await pending;
+  assert.equal(writer.pending,null);
+  assert.deepEqual(changes,[diaryDraftKey(partner,day),null]);
+  const saved={...original,title:'우산 한 자루',text:aiText,fromAi:true};
+  assert.deepEqual(s.tower.yard.annex.diary,[saved]);
+  assert.equal(s.tower.yard.annex.aiVoice,null);
+  saveAnnexAiVoice(s,{quote:'왔어?',lines:['비 온다.'],noteText:'쪽지로 바꾸지 마.'},target);
+  writer.reset();
+  await writer.visit(target);
+  assert.equal(requests.length,1);
+  assert.deepEqual(s.tower.yard.annex.diary,[saved]);
+  assert.match(residenceDiaryView(s),/우산 한 자루/);
+  validateRecord(s);
+});
+
+test('모델 미연결, 응답 오류, 취소 시 기본 글은 남고 중복 호출하지 않는다',async()=>{
+  for (const mode of ['off','invalid','cancel','error']) {
+    const s=resident(),entry=annexDiaryEntries(s)[0];
+    let calls=0,failed=0;
+    const writer=createDiaryWriter({
+      read:()=>s,update:async fn=>{fn(s);return true;},
+      selectModel:()=>({ready:mode!=='off',fallbackOnly:mode==='off'}),
+      client:{async letter(input,{signal}){
+        calls++;
+        if (mode==='error') throw new Error('offline');
+        if (mode==='cancel') { writer.cancel(); assert.equal(signal.aborted,true); }
+        return {text:mode==='invalid'?'{}':aiResult()};
+      }},
+      onWriting:()=>{},onFallback:()=>{failed++;},
+    });
+    await writer.visit(entry);
+    await writer.visit(entry);
+    assert.equal(calls,mode==='off'?0:1);
+    assert.equal(failed,['invalid','error'].includes(mode)?1:0);
+    assert.deepEqual(annexDiaryEntries(s)[0],{...entry,archived:true});
+    validateRecord(s);
+  }
+});
+
+test('엉뚱한 서명과 늦게 도착한 일기는 다른 날짜·상대·저장 슬롯·답장·수령 기록을 바꾸지 않는다',()=>{
+  assert.equal(parseAnnexDiary(aiResult('편도아'),'사현서'),null);
+  const writing=parseAnnexDiary(aiResult(),'사현서');
+  for (const change of [
+    s=>{s.clock.elapsedMinutes+=1440;}, s=>{s.tower.yard.home.mate='편도아';}, s=>{s.id+='-2';},
+    (s,e)=>saveAnnexDiaryReply(s,'답장을 썼어.',e), (s,e)=>claimAnnexNote(s,e),
+  ]) {
+    const s=resident(),entry=archiveAnnexDiary(s).entry;
+    const target={slot:s.id,day:entry.day,partner:entry.partner};
+    change(s,entry);
+    const before=structuredClone(s.tower.yard.annex);
+    assert.equal(prepareAnnexDiaryRequest(s,target),null);
+    assert.equal(saveAnnexDiaryText(s,target,writing),false);
+    assert.deepEqual(s.tower.yard.annex,before);
+  }
+});
 
 test('old rooms stay unchanged on render; diary writes do not rewrite old fields or erase empty slot aliases',()=>{
   const s=resident();

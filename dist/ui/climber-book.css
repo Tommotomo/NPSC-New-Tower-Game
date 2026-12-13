@@ -39,7 +39,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   /* ---------------------------------------------------------------- 바탕 */
   & .cb-bg { position:absolute; inset:0; background:
       radial-gradient(900px 620px at 8% 104%, rgba(var(--d3-em-rgb, 255,110,32),.30), rgba(var(--d3-em-rgb, 255,110,32),.06) 46%, transparent 70%),
-      radial-gradient(700px 500px at 96% -8%, rgba(120,92,70,.28), transparent 70%),
+      radial-gradient(700px 500px at 96% -8%, rgba(var(--d3-ln-rgb,106,88,71),.30), transparent 70%),
       linear-gradient(180deg,var(--d3-gp, #1E1814),var(--d3-deep, #120E0B)); }
   & .cb-crumple { position:absolute; inset:0; background:url(../assets/d3/crumple.webp) center/cover; mix-blend-mode:soft-light; opacity:.34; pointer-events:none; }
   & .cb-grain { position:absolute; inset:0; background-size:256px 256px; pointer-events:none; z-index:40; }

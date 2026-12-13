@@ -903,7 +903,7 @@ export function gatherAnnexVoiceContext(state, {companion, tod, tableDishName, c
     claimable:claimable || [],
     noteAvailable:Boolean(noteAvailable),
     homeCity,
-    sleepingPet:pet?.name || '',
+    sleepingPet:pet?.species==='dog' ? '' : pet?.name || '',
     adoptedPet,
     placedProps,
     themeName:theme?.name || '따뜻한 원목',

@@ -1,6 +1,6 @@
 import {stepItemPage,setItemPage,resetItemPages} from './ui/item-pages.js';
 import {renderClimberBook,bookTab} from './ui/climber-book.js';
-import {changeResidenceView,diaryTarget,freshResidence,rememberResidenceInput,syncResidence} from './ui/residence-actions.js';
+import {changeResidenceView,createDiaryWriter,diaryTarget,freshResidence,rememberResidenceInput,syncResidence} from './ui/residence-actions.js';
 import {diaryDraftKey} from './ui/residence-diary.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
 import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
@@ -93,6 +93,7 @@ import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, rese
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
+import {annexVisitPets} from './ui/yard-annex.js';
 import {startPorchPeople} from './ui/porch-people.js';
 import {worldEventsView} from './game/world-events.js';
 import {worldEventRpDeclaration} from './game/world-event-rp.js';
@@ -106,12 +107,12 @@ import {
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
-import {addAnnexMemo,archiveAnnexDiary,saveAnnexDiaryReply,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
+import {addAnnexMemo,saveAnnexDiaryReply,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
 import {setPetRoomTheme, togglePetRoomProp} from './game/pet-room.js';
-import {animalEntry, catDisplayName, releaseCat, renameCat, sendAnimalHome, takeCompanion,
+import {animalEntry, catDisplayName, josa, releaseCat, renameCat, sendAnimalHome, takeCompanion,
   rehomeAnimal, reclaimAnimal, startAnimalBreeding, cancelAnimalBreeding, claimAnimalBirth} from './game/cats.js';
 import {
   buildFallbackLetter,
@@ -1144,6 +1145,8 @@ async function handleMailUnseal(id, mode) {
     if (playing() && state.id === slot && notebookOpen && statusTab === 'mail') showMailPanel();
   };
   try {
+    if (diaryWriter.pending) await diaryWriter.pending;
+    if (controller.signal.aborted || state?.id!==slot) return;
     const req = buildMailRequest(state, id);
     const result = await modelClient.letter({
       system: req.system,
@@ -1256,6 +1259,8 @@ async function handleMailRewrite(id, trigger) {
     if (playing() && state.id === slot && notebookOpen && statusTab === 'mail') showMailPanel();
   };
   try {
+    if (diaryWriter.pending) await diaryWriter.pending;
+    if (controller.signal.aborted || state?.id!==slot) return;
     const req = buildMailRequest(state, id, {extraGuidance});
     const result = await modelClient.letter({
       system: req.system,
@@ -2739,8 +2744,8 @@ function preserveBookMotion(current,replacement) {
 // Refresh only the notebook; opening a page does not rebuild the scene or map.
 function beginResidence() {
   resetAnnexPetPreview();
-  const {drafts,memos}=annexUi;
-  annexUi={...freshResidence(),drafts,memos};
+  const {drafts,memos,writing}=annexUi;
+  annexUi={...freshResidence(),drafts,memos,writing};
 }
 
 function openResidence(button=null) {
@@ -2749,12 +2754,27 @@ function openResidence(button=null) {
   openBook('annex',button);
 }
 
-// 손으로 갈피를 연 날의 원문만 저장한다. 렌더·일기 넘기기·팝업은 저장하지 않는다.
+const diaryWriter=createDiaryWriter({
+  read:()=>state, update, client:modelClient,
+  selectModel(s) {
+    if (mailUI.busyMailId || annexUi.aiBusy) return {ready:false};
+    const selected=resolveLetterModelSelection(s);
+    return {...selected,connecting:!selected.fallbackOnly && modelClient.status.phase==='connecting'};
+  },
+  onWriting(key) {
+    annexUi.writing=key;
+    if (notebookOpen && statusTab==='annex') showBook();
+  },
+  onFallback() {
+    if (notebookOpen && statusTab==='annex') showToast('교환일기','새 글을 받지 못해 기본 글을 펼쳤어.');
+  },
+});
+
 function archiveResidenceVisit() {
-  const room=$('play-status-rail')?.querySelector('.residence-diary[data-unarchived]');
-  if (!room) return;
+  const room=$('play-status-rail')?.querySelector('.residence-diary[data-diary-visit]');
+  if (!room?.dataset.person) return;
   const {person:partner,today}=room.dataset,day=Number(today);
-  void update(next=>withDerivedCache(()=>archiveAnnexDiary(next,{partner,day})),notice);
+  void diaryWriter.visit({partner,day,roomPets:annexVisitPets(state)});
 }
 
 document.addEventListener('input',e=>{
@@ -3608,6 +3628,7 @@ function setGame(next) {
   mailAbortController = null;
   fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null; fieldSmithMode = 'repair';
   laboratoryUi = {};
+  diaryWriter.reset();
   annexUi = freshResidence();
   roomScenePending = false;
   fieldInventory = freshInventoryOptions();
@@ -5102,6 +5123,7 @@ document.addEventListener('click',async event => {
     else runVisit();
     return;
   }
+  if (action==='annex-diary-local') { diaryWriter.cancel(); return; }
   if (action?.startsWith('annex-') && changeResidenceView(annexUi,button)) {
     sfx.play('click');
     showBook();
@@ -5132,7 +5154,7 @@ document.addEventListener('click',async event => {
 
 
   if (action === 'annex-ai-voice') {
-    if (annexUi.aiBusy || !state) return;
+    if (annexUi.aiBusy || annexUi.writing || !state) return;
     const session=annexUi, wanted=button.closest('.residence-diary')?.dataset.person;
     if (modelClient.status.phase === 'connecting') await refreshModelSettings();
     if (session!==annexUi || session.aiBusy || !button.isConnected) return;
@@ -5145,7 +5167,7 @@ document.addEventListener('click',async event => {
       return;
     }
     let req = null;
-    try { req = withDerivedCache(()=>prepareAnnexAiVoiceRequest(state)); } catch (err) {
+    try { req = withDerivedCache(()=>prepareAnnexAiVoiceRequest(state,annexVisitPets(state))); } catch (err) {
       showToast(annexRoomLabel(state), err?.message || '오늘의 대화를 준비하지 못했어.');
       return;
     }
@@ -5182,7 +5204,7 @@ document.addEventListener('click',async event => {
   if (['annex-talk','annex-pet','annex-bgm'].includes(action)) {
     annexUi.speaker=button.closest('.residence-diary')?.dataset.person||'';
     if (action === 'annex-talk') {
-      const view = withDerivedCache(()=>annexViewData(state));
+      const view = withDerivedCache(()=>annexViewData(state,annexVisitPets(state)));
       const lines = view.talkLines || [];
       const idx = lines.length ? (annexUi.talkIdx % lines.length) : 0;
       const line = lines[idx] || view.quote;
@@ -5192,8 +5214,8 @@ document.addEventListener('click',async event => {
       const petId = button.dataset.petId || '';
       const pet = animalEntry(state, petId);
       const isDog = pet?.species === 'dog';
-      const petName = pet ? catDisplayName(pet) : '반려동물';
-      annexUi.talkText=isDog ? `${petName}이(가) 꼬리를 살랑이며 손을 핥았다.` : `${petName}이(가) 방석 위에서 기분 좋게 골골거렸다.`;
+      const petName = pet ? catDisplayName(state,petId) : '반려동물';
+      annexUi.talkText=josa(petName,'이','가')+(isDog ? ' 꼬리를 살랑이며 손을 핥았다.' : ' 방석 위에서 기분 좋게 골골거렸다.');
       sfx.play(isDog ? 'bark' : 'meow');
     } else if (action === 'annex-bgm') {
       const title = nextMusicTrack();
@@ -5206,7 +5228,7 @@ document.addEventListener('click',async event => {
     if (host) {
       showBook();
       if (action === 'annex-pet') {
-        const petEl = host.querySelector('.annex-pet');
+        const petEl = [...host.querySelectorAll('.annex-pet')].find(el=>el.dataset.petId===button.dataset.petId);
         if (petEl) {
           petEl.querySelector('.cat-nest-heart')?.remove();
           const heart = document.createElement('span');
@@ -5393,7 +5415,7 @@ document.addEventListener('click',async event => {
     'annex-time':next=>setAnnexTimeOverride(next,id).message,
     'annex-theme':next=>setAnnexTheme(next,id).message,
     'annex-place':next=>placeAnnexProp(next,id,button.dataset.prop || null).message,
-    'annex-routine':next=>doAnnexRoutine(next,id).message,
+    'annex-routine':next=>doAnnexRoutine(next,id,button.closest('.residence-diary')?.querySelector('.annex-pet')?.dataset.petId).message,
     'annex-note':next=>claimAnnexNote(next,diaryTarget(button)).message,
     'annex-milestone':next=>claimAnnexMilestone(next,id).message,
     'annex-feast':next=>celebrateAnnexFeast(next).message,
@@ -5728,8 +5750,10 @@ document.addEventListener('change',async event => {
   }
   if (event.target.matches?.('[data-residence-companion]')) {
     const name=event.target.value;
-    if (await update(next=>selectAnnexPartner(next,name))) beginResidence();
+    const changed=await update(next=>selectAnnexPartner(next,name));
+    if (changed) beginResidence();
     show();
+    if (changed && notebookOpen && statusTab==='annex') archiveResidenceVisit();
     return;
   }
   if (event.target.matches?.('[data-yard-mate],[data-yard-solo]')) {
@@ -6063,6 +6087,7 @@ window.addEventListener('pagehide',() => {
   dismissRegenerationDialog();
   stopWaitingTimer();
   stopMailWaitTimer();
+  diaryWriter.cancel();
   mailAbortController?.abort('cancel-letter');
   mailAbortController = null;
   if (!designPreview) modelClient.cancelGeneration('pagehide');

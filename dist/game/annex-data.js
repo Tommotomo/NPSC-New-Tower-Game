@@ -163,10 +163,10 @@ export const ANNEX_ROUTINES = Object.freeze([
     icon:'🐾',
     label:'멍냥이와 나른한 시간',
     eff:'체력·마나 회복 · 호감 +2',
-    desc:'방석 위에서 졸고 있는 반려동물을 함께 쓰다듬는다.',
+    desc:'방에서 함께 지내는 반려동물을 쓰다듬는다.',
     memoryLine:(partner,petName)=>partner
-      ? `${partner}과(와) 방석 위 ${petName || '반려동물'}을(를) 쓰다듬으며 한가로이 쉬었다.`
-      : `방석 위 ${petName || '반려동물'}을(를) 쓰다듬으며 나른한 시간을 보냈다.`,
+      ? `${partner}과(와) ${petName || '반려동물'}을(를) 쓰다듬으며 한가로이 쉬었다.`
+      : `${petName || '반려동물'}을(를) 쓰다듬으며 나른한 시간을 보냈다.`,
   },
 ]);
 export const ANNEX_ROUTINE_BY_ID = new Map(ANNEX_ROUTINES.map(r=>[r.id,r]));
