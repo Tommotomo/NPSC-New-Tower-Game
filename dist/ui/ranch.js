@@ -10,7 +10,7 @@ import {animalIcon,catSprite,setAnimalPose} from './cats.js';
 import {CAT_FAMILIES} from '../game/cat-data.js';
 import {animalEntry,catDisplayName,josa} from '../game/cats.js';
 import {
-  BABY_GROW_MIN,FEED_BOOST_MIN,INCUBATE_MIN,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,RANCH_PRODUCE_ITEMS,RANCH_RECIPES,
+  BABY_GROW_MIN,FEED_BOOST_MIN,INCUBATE_MIN,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_HAY_BUNDLES,RANCH_OPEN_FLOOR,RANCH_PRODUCE_ITEMS,RANCH_RECIPES,
   RANCH_SPECIES,RANCH_SPECIES_LIST,RANCH_SPRITE_TYPES,RANCH_STOCK_MAX,WATCH_FEED_BONUS_MIN,
 } from '../game/ranch-data.js';
 import {catDuties} from '../game/cats.js';
@@ -913,6 +913,17 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
       : crewSection(state,view,pickedPets);
   const expReady=view.expeditions.some(e=>e.ready);
   const agingReady=view.aging.some(j=>j.ready);
+  const coins=state.field?.coins ?? 0;
+  const hayBuyButtons=RANCH_HAY_BUNDLES.map(qty=>{
+    const cost=qty*RANCH_HAY.price;
+    const priceText=formatCompactMoney(cost);
+    const reason=view.blocked
+      || (coins<cost ? '동화 '+cost+'닢이 필요해.' : '')
+      || (!Number.isSafeInteger(view.hay+qty) ? '가방 보유 수량이 한도에 도달했어.' : '');
+    const aria='건초 '+qty+'개 사기 · '+priceText;
+    return `<button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini yard-buy-pack__btn" data-act="ranch-buy-hay" data-count="${qty}" aria-label="${h(aria)}"${reason ? ` disabled title="${h(reason)}"` : ` title="${h('목장 건초·모이 '+qty+'개 사기 ('+priceText+')')}"`}><span>${qty}개 · ${h(priceText)}</span></button>`;
+  }).join('');
+  const hayBuyGroup=`<span class="yard-buy-pack" role="group" aria-label="건초 사기"><span class="yard-buy-pack__label">건초 사기</span><span class="yard-buy-pack__btns">${hayBuyButtons}</span></span>`;
 
   return `<div class="yard-room yard-ranch">
     <div class="yard-status">
@@ -924,12 +935,12 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
       ${readyHarvest ? chip('수확 '+readyHarvest,'point') : ''}
       ${view.shipping.count ? chip('납품 '+view.shipping.count+'개 · '+formatCompactMoney(view.shipping.coins),'ok') : ''}
       <span class="yard-status-gap"></span>
+      ${hayBuyGroup}
       <div class="ds-btn-group" data-layout="hug">
-        <button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="ranch-buy-hay"${blocked ? ' disabled' : ''}><span>건초 5개 사기 · ${h(formatCompactMoney(5))}</span></button>
         <button type="button" class="ds-btn ds-btn--secondary ds-btn--xs cat-btn is-mini" data-act="ranch-feed-all"${blocked || view.hay<=0 ? ' disabled' : ''}><span>모두 먹이</span></button>
         <button type="button" class="ds-btn ${readyHarvest ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} ds-btn--xs cat-btn is-mini" data-act="ranch-harvest-all"${blocked || !readyHarvest ? ' disabled' : ''}><span>모두 거두기</span></button>
       </div>
-      <span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0, {all: true, balance: true})}</span>
+      <span class="yard-status-muted">${renderMoney(coins, {all: true, balance: true})}</span>
     </div>
     <div class="yard-pane is-pet-layout is-ranch-layout">
       ${view.blocked ? `<p class="yard-notice" data-kind="blocked">${h(view.blocked)}</p>` : ''}

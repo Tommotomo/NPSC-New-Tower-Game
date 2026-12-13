@@ -40,10 +40,10 @@ function at(floor,{cleared=floor-1,place='tower'+floor,coins=50}={}) {
 }
 
 // 턴을 쓰지 않는 동물 행동(간식 사기 · 같이 놀기). 턴과 시각이 그대로인지도 함께 본다.
-function instant(state,id) {
+function instant(state,id,count=null) {
   const turn=state.turn, minutes=state.clock.elapsedMinutes, pending=state.pendingReply;
   assert.ok(catsApi.isInstantCatAction(id));
-  const text=catsApi.performInstantCatAction(state,id);
+  const text=catsApi.performInstantCatAction(state,id,count);
   validateRecord(state);
   assert.equal(state.turn,turn,'no turn');
   assert.equal(state.clock.elapsedMinutes,minutes,'no game time');
@@ -564,4 +564,27 @@ test('pet room map hides pets out on ranch duty or expedition and renders only p
   // 하단 보유 목록 타일에는 당번·파견 상태 배지와 함께 계속 표시된다.
   assert.match(view,new RegExp(`data-id="${DOGS[0].id}"[\\s\\S]*?당번`,'u'),'duty dog remains visible in roster with duty badge');
   assert.match(view,new RegExp(`data-id="${DOGS[1].id}"[\\s\\S]*?파견`,'u'),'expedition dog remains visible in roster with expedition badge');
+});
+
+test('pet snacks can be purchased directly in 5, 10, and 30 unit bundles for both cats and dogs',()=>{
+  let state=act(at(0,{cleared:11,coins:100}),'tower0-cat-adopt-cheese').state;
+  for (const qty of [5,10,30]) {
+    const coinsBefore=state.field.coins;
+    const stockBefore=state.items[DRIED_ANCHOVY.id] || 0;
+    const bought=instant(state,'tower0-cat-buy',qty);
+    state=bought.state;
+    assert.equal(bought.text,`둥지 · ${DRIED_ANCHOVY.name} ${qty}개를 샀다.`);
+    assert.equal(state.items[DRIED_ANCHOVY.id],stockBefore+qty);
+    assert.equal(state.field.coins,coinsBefore-qty*DRIED_ANCHOVY.price);
+  }
+  const jerkyBought=instant(state,'tower0-cat-buy-jerky',30);
+  state=jerkyBought.state;
+  assert.equal(jerkyBought.text,`둥지 · ${DRIED_JERKY.name} 30개를 샀다.`);
+  assert.equal(state.items[DRIED_JERKY.id],30);
+  assert.equal(state.field.coins,25);
+
+  // 보유 동화가 모자라면 해당 단위의 정확한 필요 금액으로 막는다.
+  assert.throws(()=>catsApi.performInstantCatAction(state,'tower0-cat-buy',30),/동화 30닢이 필요해/u);
+  assert.throws(()=>catsApi.performInstantCatAction(state,'tower0-cat-buy',7),/5·10·30개 단위/u);
+  assert.equal(instant(state,'tower0-cat-buy',10).state.field.coins,15);
 });

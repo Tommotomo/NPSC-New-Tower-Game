@@ -1073,14 +1073,32 @@ function talentActions(state,cat) {
 // 턴을 쓰지 않는 동물 행동: 간식 사기와 같이 놀기 · 쉬기 · 달래기. 장면을 넘기지 않고 기록 한 줄만 남긴다.
 // 동료 호감은 일지의 사건 줄(cityEvent · people)로 세므로 그 줄은 그대로 남긴다.
 export const SNACK_BUNDLE = 5;
+export const SNACK_BUNDLES = Object.freeze([5,10,30]);
 const INSTANT_CAT_VERBS = new Set(['buy','buy-jerky','play','rest','soothe']);
 export const isInstantCatAction = id=>INSTANT_CAT_VERBS.has(/-cat-([a-z-]+)$/u.exec(String(id || ''))?.[1]);
-export function performInstantCatAction(state,id) {
+export function performInstantCatAction(state,id,count=null) {
   if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마쳐 줘.');
   const entry=catActions(state).find(row=>row.id===id && INSTANT_CAT_VERBS.has(row.catAction));
   if (!entry) throw Error('지금은 할 수 없는 일이야.');
-  if (entry.blocked) throw Error(entry.blocked);
   const participants=[...travellingParty(state)];
+  if (entry.catAction==='buy' || entry.catAction==='buy-jerky') {
+    if (combatEngaged(state)) throw Error(entry.blocked || '교전 중에는 동물을 돌볼 수 없어. 먼저 전투를 마치거나 철수해 줘.');
+    const qty=count===null || count===undefined ? SNACK_BUNDLE : Number(count);
+    if (!SNACK_BUNDLES.includes(qty)) throw Error('간식은 5·10·30개 단위로 살 수 있어.');
+    const snack=entry.catAction==='buy-jerky' ? DRIED_JERKY : DRIED_ANCHOVY;
+    const cost=snack.price*qty;
+    if ((state.field?.coins ?? 0)<cost) throw Error('동화 '+cost+'닢이 필요해.');
+    if (!Number.isSafeInteger((state.items?.[snack.id] || 0)+qty)) throw Error('가방 보유 수량이 한도에 도달했어.');
+    state.field.coins-=cost;
+    if (!state.items) state.items={};
+    state.items[snack.id]=(state.items[snack.id] || 0)+qty;
+    const receipt='둥지 · '+snack.name+' '+qty+'개를 샀다.';
+    state.field.revision++;
+    state.log.push({place:state.place,turn:state.turn,id:crypto.randomUUID(),role:'system',text:receipt,
+      cityEvent:entry.resultEvent || entry.id,people:entry.people || [],npcParticipants:participants,fieldUtility:true});
+    return receipt;
+  }
+  if (entry.blocked) throw Error(entry.blocked);
   entry.applyField?.(state);
   state.field.revision++;
   state.log.push({place:state.place,turn:state.turn,id:crypto.randomUUID(),role:'system',text:entry.receipt,

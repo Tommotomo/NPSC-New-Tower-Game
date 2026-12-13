@@ -540,6 +540,7 @@ export function patchYardSurface(surface,html) {
   const active=document.activeElement;
   const focusKey=active && surface.contains(active) && active.dataset?.act
     ? `[data-act="${active.dataset.act}"]`+(active.dataset.id!==undefined ? `[data-id="${CSS.escape(active.dataset.id)}"]` : '')
+      +(active.dataset.count!==undefined ? `[data-count="${CSS.escape(active.dataset.count)}"]` : '')
       +(active.dataset.seed ? `[data-seed="${CSS.escape(active.dataset.seed)}"]` : '')+(active.dataset.kind ? `[data-kind="${CSS.escape(active.dataset.kind)}"]` : '')
     : '';
   const focusInNest=Boolean(focusKey && cur.nest.contains(active));

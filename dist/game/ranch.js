@@ -2,7 +2,7 @@
 // 상태는 tower.yard.ranch에 두어 되돌리기·백업·장면 재생성에 함께 들어간다.
 import {
   BABY_GROW_MIN,DAY_MIN,EXPEDITION_TARGETS,expeditionTargetById,FEED_BOOST_MIN,INCUBATE_MIN,
-  EXTRA_HORSE_TRAVEL,MAX_TRAVEL_REDUCTION,RANCH_AGING_RECIPES,RANCH_AGING_SLOTS,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_OPEN_FLOOR,
+  EXTRA_HORSE_TRAVEL,MAX_TRAVEL_REDUCTION,RANCH_AGING_RECIPES,RANCH_AGING_SLOTS,RANCH_ALL_BREEDS,RANCH_FACILITIES,RANCH_HAY,RANCH_HAY_BUNDLES,RANCH_OPEN_FLOOR,
   RANCH_PRODUCE_ITEMS,RANCH_RECIPES,RANCH_STOCK_MAX,ranchAgingRecipeById,ranchBreed,ranchRecipeById,RANCH_SPECIES,RANCH_SPECIES_LIST,sheepWoolColor,WATCH_FEED_BONUS_MIN,
 } from './ranch-data.js';
 import {RANCH_SHEETS} from './ranch-sheets.js';
@@ -419,13 +419,16 @@ export function upgradeFacility(state,facilityId) {
 export function buyHay(state,count=5) {
   const blocked=ranchBlock(state);
   if (blocked) return {ok:false,reason:blocked};
-  const qty=Math.max(1,Math.min(20,Math.floor(count)));
+  const maxBuy=Math.max(...RANCH_HAY_BUNDLES);
+  const raw=Number(count);
+  const qty=Math.max(1,Math.min(maxBuy,Math.floor(Number.isFinite(raw) ? raw : 5)));
   const cost=qty*RANCH_HAY.price;
   if ((state.field?.coins || 0)<cost) return {ok:false,reason:'동화 '+cost+'닢이 필요해.'};
+  if (!Number.isSafeInteger((state.items?.[RANCH_HAY.id] || 0)+qty)) return {ok:false,reason:'가방 보유 수량이 한도에 도달했어.'};
   state.field.coins-=cost;
   addItem(state,RANCH_HAY.id,qty);
   const autoFed=autoFeedRanch(state);
-  return {ok:true,count:qty,autoFed};
+  return {ok:true,count:qty,cost,autoFed};
 }
 
 export function ranchMarket(state) {

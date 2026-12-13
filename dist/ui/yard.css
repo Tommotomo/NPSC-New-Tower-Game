@@ -440,6 +440,14 @@ html[data-theme="day"] .yard-window {
 .yard-status-stock b { font-weight: 700; color: var(--pet-sub); }
 .yard-status-stock b[data-empty="true"] { color: var(--pet-t3); }
 .yard-status-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.yard-buy-pack { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.yard-buy-pack__label { font-size: 11px; font-weight: 600; color: var(--pet-t3, var(--ink-muted)); white-space: nowrap; }
+.yard-buy-pack__btns { display: inline-flex; align-items: stretch; }
+.yard-buy-pack__btns > .yard-buy-pack__btn { flex: none; padding-inline: 8px; }
+.yard-buy-pack__btns > .yard-buy-pack__btn + .yard-buy-pack__btn { margin-left: -1px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.yard-buy-pack__btns > .yard-buy-pack__btn:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.yard-buy-pack__btns > .yard-buy-pack__btn:hover:not(:disabled),
+.yard-buy-pack__btns > .yard-buy-pack__btn:focus-visible { position: relative; z-index: 1; }
 .yard-room[data-species] .cat-btn.is-mini { min-height: 26px; padding: 4px 10px; font-size: 12px; line-height: 16px; font-weight: 400; justify-content: center; }
 .yard-room[data-species] .cat-btn.is-mini.is-primary { font-weight: 700; }
 .yard-room[data-species] .cat-btn.is-play:not(:disabled) { border-color: color-mix(in srgb, var(--pet-em) 60%, transparent); color: var(--pet-em-hi); }

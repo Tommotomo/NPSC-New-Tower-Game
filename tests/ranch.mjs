@@ -362,3 +362,30 @@ test('timed aging/pressing processes truffles, mushrooms (including ripe), and d
   assert.equal(state.items['item.ranch.wool-blanket'],1);
   assert.equal(validRanch(state.tower.yard.ranch),true);
 });
+
+test('ranch hay can be purchased directly in 5, 10, and 30 unit bundles with per-bundle UI states',()=>{
+  const state=at(RANCH_OPEN_FLOOR,{coins:100});
+  for (const qty of [5,10,30]) {
+    const coinsBefore=state.field.coins;
+    const hayBefore=state.items[RANCH_HAY.id] || 0;
+    const res=buyHay(state,qty);
+    assert.equal(res.ok,true);
+    assert.equal(res.count,qty);
+    assert.equal(state.items[RANCH_HAY.id],hayBefore+qty);
+    assert.equal(state.field.coins,coinsBefore-qty*RANCH_HAY.price);
+  }
+  assert.equal(state.items[RANCH_HAY.id],45);
+  assert.equal(state.field.coins,55);
+
+  state.field.coins=12;
+  const html=backyardWindowView(state,{tab:'ranch'});
+  assert.match(html,/data-act="ranch-buy-hay" data-count="5" aria-label="건초 5개 사기 · 동 5"(?![^>]*disabled)[^>]*><span>5개 · 동 5<\/span>/u);
+  assert.match(html,/data-act="ranch-buy-hay" data-count="10" aria-label="건초 10개 사기 · 동 10"(?![^>]*disabled)[^>]*><span>10개 · 동 10<\/span>/u);
+  assert.match(html,/data-act="ranch-buy-hay" data-count="30" aria-label="건초 30개 사기 · 동 30" disabled title="동화 30닢이 필요해\."[^>]*><span>30개 · 동 30<\/span>/u);
+  assert.equal(buyHay(state,30).ok,false);
+  assert.match(buyHay(state,30).reason,/동화 30닢이 필요해/u);
+
+  const app=fs.readFileSync(new URL('../dist/game-app.js',import.meta.url),'utf8');
+  assert.match(app,/'ranch-buy-hay':next=>\{const qty=Number\(button\.dataset\.count\) \|\| 5;/u);
+  assert.match(app,/performInstantCatAction\(next,id,count\)/u);
+});

@@ -102,6 +102,7 @@ const item = (id,name,category,subcategory,price,description,extra={})=>Object.f
 
 export const RANCH_HAY = item('item.ranch.hay','목장 건초·모이','재료','식재료·곡물',1,
   '0층 목장에서 파는 건초와 모이. 가축에게 주면 그날 성장·생산이 6시간 앞당겨진다.');
+export const RANCH_HAY_BUNDLES = Object.freeze([5,10,30]);
 
 const WOOL_ITEMS = WOOL_COLORS.map(c=>item('item.ranch.wool.'+c.key,c.label+' 양털','재료','천·가죽',18,
   '목장 양에게서 깎은 '+c.label+' 양털. 물레로 옷감을 짤 수 있다.',{iconPath:'./assets/ranch/wool/Wool'+c.file+'.png'}));

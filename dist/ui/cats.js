@@ -7,7 +7,7 @@ import {listPartyNames} from '../game/party.js';
 import {
   activeCat,animalEntry,BOND_MAX,BOND_STAGES,catDuties,catNestState,catRoster,catSceneMood,catsHere,DUTY_TEXT,josa,nestFeedAllState,nestFeedState,nestPlayState,SPECIES,talentLeft,talentLimit,
   adoptWait,adoptWaitText,sendHomeState,companionState,CAT_FAMILIES,VISIT_SLOT,animalFamilyView,
-  SNACK_BUNDLE,petCareActionState,petCodexSummary,
+  SNACK_BUNDLES,petCareActionState,petCodexSummary,
 } from '../game/cats.js';
 import {CAT_TREAT_ID} from '../game/lab-data.js';
 import {petRoomDecorView} from '../game/pet-room.js';
@@ -164,10 +164,24 @@ function statusStrip(state,species,options,decor) {
   const who=active ? `<button type="button" class="yard-status-who" data-act="cat-select" data-id="${h(active.id)}" title="${h(active.name)} 보기">${animalIcon(active.sheet,{size:16})}<span>동행 중</span><b>${h(active.name)}</b><span>(${h(CAT_FAMILIES[active.family].label+(limit===null ? '' : ' · 오늘 재주 '+talentLeft(state,active.id)+'/'+limit))})</span></button>`
     : '<span class="yard-status-who is-none"><span>함께 다니는 동물이 없다</span></span>';
   const cozyPill=decor ? `<button type="button" class="yard-pet-cozy-pill" data-act="cat-sub" data-id="decor" title="${h(SPECIES[species].room+' 포근함 '+decor.cozy.score+'/'+PET_ROOM_COZY_MAX+' ('+decor.cozy.label+') · 방 꾸미기 열기')}"><span>포근함</span><b class="dossier-mono">${decor.cozy.score}/${PET_ROOM_COZY_MAX}</b>${decor.cozy.combatBonusPct ? `<i>전투 +${decor.cozy.combatBonusPct}%</i>` : ''}</button>` : '';
-  const buyLabel=snack.name+' '+SNACK_BUNDLE+'개 사기 · '+formatCompactMoney(snack.price*SNACK_BUNDLE);
-  const buyButton=buy
-    ? `<button type="button" class="cat-btn is-mini" data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}"${buy.blocked ? ` disabled title="${h(buy.blocked)}"` : ` title="${h(buy.label)}"`}><span>${h(buyLabel)}</span></button>`
-    : `<button type="button" class="cat-btn is-mini" disabled title="${h(state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : '둥지가 있는 곳에서 살 수 있다.')}"><span>${h(buyLabel)}</span></button>`;
+  const coins=state.field?.coins ?? 0;
+  const buyLock=!buy
+    ? (state.pendingReply ? '진행 중인 장면을 먼저 마쳐 주세요.' : '둥지가 있는 곳에서 살 수 있다.')
+    : (buy.blocked && !/^동화 \d+닢이 필요해\.$/u.test(buy.blocked) && !/^가방 보유 수량이/u.test(buy.blocked) ? buy.blocked : '');
+  const buyButtons=SNACK_BUNDLES.map(qty=>{
+    const cost=snack.price*qty;
+    const priceText=formatCompactMoney(cost);
+    const reason=buyLock
+      || (coins<cost ? '동화 '+cost+'닢이 필요해.' : '')
+      || (!Number.isSafeInteger(count+qty) ? '가방 보유 수량이 한도에 도달했어.' : '');
+    const tip=reason || ('둥지 관리인에게 '+snack.name+' '+qty+'개를 산다 (동화 '+cost+'닢 · 턴 없음)');
+    const aria=snack.name+' '+qty+'개 사기 · '+priceText;
+    const attrs=buy
+      ? ` data-act="discover-city" data-id="${h(buy.id)}" data-turn="${h(state.turn)}" data-count="${qty}"`
+      : '';
+    return `<button type="button" class="cat-btn is-mini yard-buy-pack__btn"${attrs} aria-label="${h(aria)}"${reason ? ` disabled title="${h(tip)}"` : ` title="${h(tip)}"`}><span>${qty}개 · ${h(priceText)}</span></button>`;
+  }).join('');
+  const buyGroup=`<span class="yard-buy-pack" role="group" aria-label="${h(snack.name)} 구매"><span class="yard-buy-pack__label">${h(snack.name)} 사기</span><span class="yard-buy-pack__btns">${buyButtons}</span></span>`;
   const feedAll=nestFeedAllState(state,species);
   const feedAllLabel=feedAll.ok ? `모두 먹이 (${feedAll.count})` : '모두 먹이';
   const feedAllButton=`<button type="button" class="cat-btn is-mini" data-act="cat-feed-all" data-id="${species}"${feedAll.ok ? ` title="오늘 안 먹은 ${h(SPECIES[species].label)}에게 한 번에 먹이 주기 · 턴을 쓰지 않음"` : ` disabled title="${h(feedAll.reason)}"`}><span>${h(feedAllLabel)}</span></button>`;
@@ -176,7 +190,7 @@ function statusStrip(state,species,options,decor) {
   return `<div class="yard-status yard-pet-status">
     ${who}${cozyPill}<span class="yard-status-sep" aria-hidden="true">|</span>
     <span class="yard-status-stock">${h(snack.name)} <b data-empty="${count===0}">${count}</b> · 수제 간식 <b data-empty="${treats===0}">${treats}</b></span>
-    <span class="yard-status-acts">${buyButton}${feedAllButton}${playButton}</span>
+    <span class="yard-status-acts">${buyGroup}${feedAllButton}${playButton}</span>
   </div>`;
 }
 

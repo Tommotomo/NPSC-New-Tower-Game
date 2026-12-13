@@ -336,3 +336,21 @@ test('modal top tab bars share full-bleed alignment and unified ds-badge--count 
   assert.match(d3Css, /\.play-window\[data-panel="field"\] \.field-kit\s*\{\s*background:\s*transparent;/u, 'supply modal has no inset darker background seam');
   assert.doesNotMatch(d3Css, /\.kit-tab-num/u, 'legacy Roman numeral tab rules removed from supply modal');
 });
+
+test('pet room status strip renders 5, 10, and 30 direct snack buy buttons with per-bundle coin checks', () => {
+  const state = fixture();
+  state.field.coins = 12;
+
+  for (const [tab, id, label] of [['cats', 'tower0-cat-buy', '마른 멸치'], ['dogs', 'tower0-cat-buy-jerky', '말린 고기 조각']]) {
+    const html = backyardWindowView(state, {tab});
+    const strip = html.slice(html.indexOf('yard-pet-status'), html.indexOf('yard-pane is-pet-layout'));
+    assert.ok(strip.includes(`${label} 사기`), `${tab} label`);
+    assert.match(strip, new RegExp(`data-act="discover-city" data-id="${id}"[^>]*data-count="5"(?![^>]*disabled)[^>]*><span>5개 · 동 5<\\/span>`, 'u'));
+    assert.match(strip, new RegExp(`data-act="discover-city" data-id="${id}"[^>]*data-count="10"(?![^>]*disabled)[^>]*><span>10개 · 동 10<\\/span>`, 'u'));
+    assert.match(strip, new RegExp(`data-act="discover-city" data-id="${id}"[^>]*data-count="30"[^>]*disabled title="동화 30닢이 필요해\\."[^>]*><span>30개 · 동 30<\\/span>`, 'u'));
+  }
+
+  state.field.coins = 50;
+  const richStrip = backyardWindowView(state, {tab: 'cats'});
+  assert.match(richStrip, /data-act="discover-city" data-id="tower0-cat-buy"[^>]*data-count="30"(?![^>]*disabled)[^>]*><span>30개 · 동 30<\/span>/u);
+});
