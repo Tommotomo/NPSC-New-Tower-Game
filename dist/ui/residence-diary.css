@@ -65,7 +65,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .pieces .chosen{color:var(--rd-accent);border-color:var(--rd-accent)}
   .pieces img{image-rendering:pixelated}
 
-  .paper{position:relative;z-index:5;align-self:stretch;display:flex;flex-direction:column;min-width:0;color:var(--ink);border:30px solid transparent;border-image:url(../assets/d3/sheet.webp) 9% 9% 8% 9% fill / 30px stretch;filter:drop-shadow(0 22px 34px rgba(0,0,0,.55));padding:12px 17px 20px}
+  .paper{position:relative;z-index:var(--cb-sheet-layer,5);align-self:stretch;display:flex;flex-direction:column;min-width:0;color:var(--ink);border:30px solid transparent;border-image:url(../assets/d3/sheet.webp) 9% 9% 8% 9% fill / 30px stretch;filter:drop-shadow(0 22px 34px rgba(0,0,0,.55));padding:12px 17px 20px}
   .paper:after{content:"";position:absolute;inset:-6px;background:url(../assets/d3/noise-k.png) 0 0/256px 256px;opacity:.07;mix-blend-mode:multiply;pointer-events:none}
   .paper .section{border-color:rgb(189 174 149)}
   .paper .section small{font:italic 500 20px var(--num)}
