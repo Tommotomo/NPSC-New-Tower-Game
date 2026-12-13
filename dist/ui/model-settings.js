@@ -61,9 +61,16 @@ export function modelSettingsForm(preview=false) {
 }
 
 export function modelSettingsPanel(preview=false) {
-  return `<div class="vx-sheet game-settings"><section><h3>모델 연결</h3>
-    <div id="tower-model-settings" data-model-settings>${modelSettingsForm(preview)}</div>
-  </section><div class="settings-actions ds-btn-group" data-layout="hug">${actionButton('게임 설정으로','close-model-settings','arrow-left','tower-btn secondary ds-btn ds-btn--secondary ds-btn--md')}</div></div>`;
+  return `<div class="vx-sheet game-settings game-settings--model">
+    <div class="settings-subpage-bar">
+      <div class="settings-subpage-heading">
+        <h3>모델 연결 · 롤플레이 지침</h3>
+        <p>제공사별 API 키와 플레이 모델을 등록하고, 모든 등반 기록에 공통 적용될 RP 지침을 관리해.</p>
+      </div>
+      <div class="settings-actions ds-btn-group" data-layout="hug">${actionButton('게임 설정으로','close-model-settings','arrow-left','tower-btn secondary ds-btn ds-btn--secondary ds-btn--sm')}</div>
+    </div>
+    <div id="tower-model-settings" class="model-settings-grid" data-model-settings>${modelSettingsForm(preview)}</div>
+  </div>`;
 }
 
 export function mountModelSettings(container,client,{preview=false,onSaved}={}) {

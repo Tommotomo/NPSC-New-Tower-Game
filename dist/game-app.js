@@ -505,6 +505,8 @@ function syncSfxUI() {
     power.textContent = on ? '효과음 켜짐' : '효과음 꺼짐';
     power.setAttribute('aria-pressed', String(on));
     power.classList.toggle('secondary', !on);
+    power.classList.toggle('ds-btn--primary', on);
+    power.classList.toggle('ds-btn--secondary', !on);
   }
   const slider = section.querySelector('[data-sfx-volume]');
   if (slider && document.activeElement !== slider) slider.value = String(pct);
@@ -557,6 +559,8 @@ function syncDisplayPrefsUI() {
     const selected = btnNode.dataset.id === visualTheme;
     btnNode.setAttribute('aria-pressed', String(selected));
     btnNode.classList.toggle('secondary', !selected);
+    btnNode.classList.toggle('ds-btn--primary', selected);
+    btnNode.classList.toggle('ds-btn--secondary', !selected);
   }
   for (const btnNode of document.querySelectorAll('[data-act="set-accent-theme"]')) {
     const selected = btnNode.dataset.id === accentTheme;
@@ -572,6 +576,8 @@ function syncDisplayPrefsUI() {
     const selected = btnNode.dataset.id === layoutWidth;
     btnNode.setAttribute('aria-pressed', String(selected));
     btnNode.classList.toggle('secondary', !selected);
+    btnNode.classList.toggle('ds-btn--primary', selected);
+    btnNode.classList.toggle('ds-btn--secondary', !selected);
   }
   for (const btnNode of document.querySelectorAll('[data-act="set-scene-streaming"]')) {
     const selected = (btnNode.dataset.id === 'on') === Boolean(sceneStreaming);
@@ -2519,9 +2525,15 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
     if (oldModel) unmountModelSettings(oldModel);
     const oldClock = host.querySelector('#world-clock-form');
     const focused = document.activeElement;
+    const openSettingsDetails = new Set([...host.querySelectorAll('details[open][data-settings-detail]')].map(node => node.dataset.settingsDetail));
     const restoreHistory = rememberRequestHistory(host);
     host.innerHTML = markup;
     restoreHistory();
+    if (openSettingsDetails.size) {
+      for (const detail of host.querySelectorAll('details[data-settings-detail]')) {
+        if (openSettingsDetails.has(detail.dataset.settingsDetail)) detail.open = true;
+      }
+    }
     const newClock = host.querySelector('#world-clock-form');
     // General settings can refresh while the player is typing into a native date field.
     if (oldClock && newClock && oldClock.dataset.slot === newClock.dataset.slot &&
@@ -3379,7 +3391,7 @@ async function saveWorldClock(form) {
     show();
     const current = peek.querySelector('#world-clock-form');
     const message = date + ' ' + time + '으로 저장했어.';
-    if (current && dialog.open && settingsTab === 'general') {
+    if (current && dialog.open && !current.closest('[hidden]')) {
       current.querySelector('[data-clock-feedback]').textContent = message;
       current.querySelector('[type="submit"]').focus({preventScroll:true});
     } else announce(message);
@@ -3961,6 +3973,8 @@ document.addEventListener('click',async event => {
     for (const btnEl of peek.querySelectorAll('[data-act="set-music-mode"]')) {
       const on = btnEl.dataset.id === mode;
       btnEl.classList.toggle('secondary', !on);
+      btnEl.classList.toggle('ds-btn--primary', on);
+      btnEl.classList.toggle('ds-btn--secondary', !on);
       btnEl.setAttribute('aria-pressed', String(on));
     }
     const label = mode === 'town' ? '마을에 따라 틀기' : '플레이리스트 틀기';
@@ -4046,20 +4060,24 @@ document.addEventListener('click',async event => {
     }
     return;
   }
-  if (action === 'mail-setting-random' || action === 'mail-setting-random-cat') {
+  if (action === 'mail-setting-random' || action === 'mail-setting-random-cat' || action === 'mail-setting-random-all') {
     if (!state || state.pendingReply || designPreview) return;
     let nextSettings = null;
     const ok = await update(next => {
       nextSettings = action === 'mail-setting-random'
         ? updateRandomMailSettings(next, {frequency: id})
-        : updateRandomMailSettings(next, {toggleCat: id});
+        : action === 'mail-setting-random-all'
+          ? updateRandomMailSettings(next, {allCats: id === 'off' ? 'off' : 'on'})
+          : updateRandomMailSettings(next, {toggleCat: id});
     });
     if (ok && nextSettings) {
       sfx.play('click');
       show();
       const msg = action === 'mail-setting-random'
         ? `잡우편 빈도를 「${nextSettings.random}」으로 바꿨습니다.`
-        : `잡우편 갈래 설정을 바꿨습니다. 끈 갈래 ${nextSettings.randomOff.length}개.`;
+        : action === 'mail-setting-random-all'
+          ? (id === 'off' ? '잡우편 갈래를 모두 껐습니다.' : '잡우편 갈래를 모두 켰습니다.')
+          : `잡우편 갈래 설정을 바꿨습니다. 끈 갈래 ${nextSettings.randomOff.length}개.`;
       showToast('편지 설정', msg);
       announce(msg);
     }

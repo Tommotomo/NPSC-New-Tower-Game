@@ -819,12 +819,12 @@ test('평상 빈도 끔: 손님은 자연스럽게 떠나고 새 방문·흔적 
   validateRecord(notes);
 });
 
-test('평상 빈도 화면: 일반 설정에 다섯 옵션·일일 한도·선택 상태를 표시한다', () => {
+test('평상 빈도 화면: 세계 · 생활 설정에 다섯 옵션·일일 한도·선택 상태를 표시한다', () => {
   const s=makeState();
   updatePorchSettings(s, {frequency:'아주 많이'});
   const html=gameSettingsView({state:s});
-  const general=html.split('id="settings-drawer-panel-ai"')[0];
-  const buttons=[...general.matchAll(/<button[^>]*data-act="porch-setting-freq"[^>]*>[\s\S]*?<\/button>/g)].map(m=>m[0]);
+  const world=html.split('id="settings-drawer-panel-world"')[1].split('id="settings-drawer-panel-ai"')[0];
+  const buttons=[...world.matchAll(/<button[^>]*data-act="porch-setting-freq"[^>]*>[\s\S]*?<\/button>/g)].map(m=>m[0]);
   assert.equal(buttons.length, 5);
   assert.equal(buttons.filter(b=>b.includes('aria-pressed="true"')).length, 1);
   assert.match(buttons.at(-1), /data-id="아주 많이" aria-pressed="true"/);

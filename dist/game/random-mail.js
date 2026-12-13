@@ -485,10 +485,12 @@ export function randomMailSceneLine(state) {
   return here ? `오늘 이곳: ${here.label}(편지로 알게 된 일. 열리는지는 장면이 정한다)` : null;
 }
 
-export function updateRandomMailSettings(state, {frequency, toggleCat} = {}) {
+export function updateRandomMailSettings(state, {frequency, toggleCat, allCats} = {}) {
   const mail = state.field.mail;
   restoreRandomMail(mail, adventureDay(state.clock));
   if (frequency !== undefined && Object.hasOwn(RANDOM_MAIL_FREQUENCIES, frequency)) mail.settings.random = frequency;
+  if (allCats === 'on') mail.settings.randomOff = [];
+  else if (allCats === 'off') mail.settings.randomOff = Object.keys(RANDOM_MAIL_CATEGORIES);
   if (toggleCat && RANDOM_MAIL_CATEGORIES[toggleCat]) {
     const off = new Set(mail.settings.randomOff);
     if (off.has(toggleCat)) off.delete(toggleCat);

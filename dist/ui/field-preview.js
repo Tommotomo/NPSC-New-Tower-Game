@@ -31,7 +31,7 @@ import {confirmSceneTravel} from './scene-travel.js';
 import {bindPlayMotion} from './play-motion.js';
 import {bindJournalSearch, confirmTurnAnswerDeletionModal, refreshOpenJournal, resolveTurnRewindTarget} from './scene-archive.js';
 import {bindMapPanning, chartedPlace, mapPlaces, mapTravelPlan, routeButtonLabel, mapZoomLevels, readMapPosition, renderMap, restoredRouteNote, restoreMapPosition, revealMapSelection} from './map.js';
-import {actionButton, escapeHTML as h, tabsKeydown} from './shared.js';
+import {actionButton, escapeHTML as h, setActiveTab, tabsKeydown} from './shared.js';
 import {chooseCampfireTime} from './campfire.js';
 import {formatWorldClock} from '../game/world-clock.js';
 import {themeButton} from './theme.js';
@@ -54,7 +54,7 @@ let training = setup === 'entry' || ['quests','shop','bag','journal'].includes(r
 const marketExample = requested === 'floor-market';
 const modelExample = requested === 'model-settings';
 const demoModel = createDemoModelClient();
-let modelOpen = modelExample;
+let modelOpen = modelExample, settingsTab = 'general';
 let tab = marketExample ? 'shop' : tabs.includes(requested) ? requested : 'quests';
 let shopId = 'general', tradeMode = 'buy';
 let statusTab = requested === 'companion' ? 'relations' : 'status', bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', kitCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, kitBagItem = null, kitShopItem = null, tool = modelExample ? 'settings' : ['journal','companion','settings'].includes(requested) ? requested : training || marketExample ? 'field' : 'character', mapTrigger = null;
@@ -220,7 +220,7 @@ function renderKit(force=false,selectedCompanion) {
   kit.setAttribute('aria-label',label);
   if (!force && canEditHere && editDraft && kit.querySelector('#edit-player-form')) return;
   const slots = tool === 'settings' ? [...records.values()].map(({id,player,place,turn,updatedAt})=>({id,name:player.name,place,turn,updatedAt})) : [];
-  const body = render({state,records:slots,places:PLACES,companion:scenePerson(state),search:{...journalSearch.options(),confirmingRewind:confirmingRewind?.surface === 'journal' ? confirmingRewind : null},editDraft:canEditHere ? editDraft : null,editOrigin:canEditHere ? editStart : null,preview:true,modelOpen,
+  const body = render({state,records:slots,places:PLACES,companion:scenePerson(state),search:{...journalSearch.options(),confirmingRewind:confirmingRewind?.surface === 'journal' ? confirmingRewind : null},editDraft:canEditHere ? editDraft : null,editOrigin:canEditHere ? editStart : null,preview:true,modelOpen,activeTab:settingsTab,modelStatus:demoModel.status,
     selectedCompanion:selectedCompanion ?? (tool === 'companion' ? selectedCompanionName(kit) : null)});
   if (tool === 'journal' && refreshOpenJournal(kit,body)) return;
   kit.innerHTML = '<header class="drawer-top"><h2>'+h(label)+'</h2></header>' +
@@ -334,6 +334,18 @@ async function onClick(event) {
     } catch (error) {
       errorBox.hidden=false;
       errorBox.textContent=error.message;
+    }
+    return;
+  }
+  if (act === 'settings-tab') {
+    if (id && id !== settingsTab) {
+      settingsTab = id;
+      setActiveTab(kit.querySelector('.settings-tabs'), id);
+      for (const panel of kit.querySelectorAll('[data-settings-panel]')) {
+        panel.hidden = panel.dataset.settingsPanel !== id;
+      }
+      const bodyEl = kit.querySelector('.tool-body');
+      if (bodyEl) bodyEl.scrollTop = 0;
     }
     return;
   }
