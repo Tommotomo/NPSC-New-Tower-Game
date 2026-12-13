@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, updatePlayerProfile} from '../dist/game/engine.js';
-import {SHEET_FIELDS} from '../dist/game/player-profile.js';
+import {profileModelLimit,SHEET_FIELDS} from '../dist/game/player-profile.js';
 import {advanceScene, buildSceneRequest, finishScene, needsSceneModel} from '../dist/game/reply-turn.js';
 import {recallScenes} from '../dist/game/scene-memory.js';
 
@@ -64,7 +64,7 @@ test('a preset edit replaces the corresponding default sentence only, and archiv
 test('profile and current declaration survive the bridge budget, including unusual escaped input', () => {
   for (const escaped of [false,true]) {
     const fill=escaped ? '\u0002' : '란';
-    const sheet=Object.fromEntries(SHEET_FIELDS.map(({key,maxLength})=>[key,fill.repeat(maxLength-2)+'끝.']));
+    const sheet=Object.fromEntries(SHEET_FIELDS.map(field=>[field.key,fill.repeat(profileModelLimit(field)-2)+'끝.']));
     sheet.stats={DEX:0}; sheet.resources={hp:0,maxHp:99};
     const state=createGame({name:'연',sheet,description:'고'.repeat(600),origin:'길'.repeat(500)});
     const original=structuredClone(state.player);
@@ -79,6 +79,19 @@ test('profile and current declaration survive the bridge budget, including unusu
       for(const {key} of SHEET_FIELDS) assert.ok(packet.player.sheet[key].endsWith('끝.'));
     } else assert.deepEqual(packet.player.sheet,sheet);
   }
+});
+
+test('long prose is excerpted only for the model while saved profile text stays intact',()=>{
+  const long='첫 줄\n'+'바다'.repeat(20000)+'마지막 줄';
+  const state=createGame({name:'새벽',description:'소개 '+long,origin:'동기 '+long,homeDetail:long,sheet:{notes:long}});
+  const {packet}=ask(state,'거처를 둘러본다.');
+  for (const value of [packet.player.profile,packet.player.origin,packet.player.sheet.notes]) {
+    assert.match(value,/첫 줄[\s\S]* … [\s\S]*마지막 줄/u);
+  }
+  assert.deepEqual(packet.player.excerptedFields.sort(),['notes','origin','profile']);
+  assert.equal(state.player.sheet.notes,long);
+  assert.equal(state.player.description,'소개 '+long);
+  assert.equal(state.player.homeDetail,long);
 });
 
 test('a direct sheet reading is tagged for the player and cannot become an NPC disclosure', () => {

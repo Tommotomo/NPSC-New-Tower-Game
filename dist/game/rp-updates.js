@@ -1,5 +1,5 @@
 import {uncertaintyFor,confirmedEvidence} from './rp-evidence.js';
-import {editedPlayerProfile, PROFILE_FIELDS, RESOURCE_FIELDS, restorePlayerProfile, SHEET_FIELDS, STAT_FIELDS} from './player-profile.js';
+import {editedPlayerProfile, profileModelLimit, PROFILE_FIELDS, RESOURCE_FIELDS, restorePlayerProfile, SHEET_FIELDS, STAT_FIELDS} from './player-profile.js';
 import {changePlayResource,playResource,playResourceValues} from './play-resources.js';
 import {partyRoster,resolveSpeakerAlias} from './party.js';
 import {getJobView} from './job-system.js';
@@ -141,7 +141,7 @@ function statement(state,sentence,gm,proposals) {
   // Free prose must actually assert a new value. Field notation is also accepted for the player's own declaration.
   if (!labelEnd.test(text) && (gm || !/[:：=]/u.test(body))) return null;
   const value = textValue(text.replace(labelEnd,''));
-  return value && value.length<=textFields.get(field).maxLength ? {field,value} : null;
+  return value && value.length<=profileModelLimit(textFields.get(field)) ? {field,value} : null;
 }
 
 function modelFact(state,update,line,gm) {
@@ -165,7 +165,7 @@ function modelFact(state,update,line,gm) {
       if (related.test(body)) return {field,person:whom,value};
       return null;
     }
-    if (!textFields.has(field) || value.length>textFields.get(field).maxLength) return null;
+    if (!textFields.has(field) || value.length>profileModelLimit(textFields.get(field))) return null;
     const verb={job:'임명됐다|임명되었다|취임했다|전직했다',rank:'승급했다|승격됐다|승격되었다',title:'칭호를 받았다|칭호를 얻었다',skills:'배웠다|습득했다|익혔다',ability:'각성했다|발현했다'}[field];
     if (verb && new RegExp('^(?:새로운? |정식으로 )?'+q+'(?:으?로|을|를|의)?\\s*(?:'+verb+')$','u').test(body)) return {field,value};
   }
@@ -256,7 +256,7 @@ function collectChanges(state,declarations,narration,updates,structured=false,gm
       if (field==='level') value=String(value);
     } else if (textFields.has(field)) {
       value=textValue(value);
-      if (!value || value.length>textFields.get(field).maxLength) continue;
+      if (!value || value.length>profileModelLimit(textFields.get(field))) continue;
     } else if (field==='relationship') {
       if (!relationStatus.test(value) || !textValue(update.person)) continue;
     } else continue;
@@ -328,7 +328,7 @@ export function applyConfirmedUpdates(state,{declaration='',gm='',updates=[],tur
     if (appendFields.has(field) && previous) {
       if (previous.split('\n').includes(value)) continue;
       value=previous+'\n'+value;
-      if (value.length>textFields.get(field).maxLength) continue;
+      if (value.length>profileModelLimit(textFields.get(field))) continue;
     }
     if (numericFields.has(field) && field!=='level') {
       if (statKeys.has(field)) patch.sheet.stats[field]=value-(state.career?.statGrowth?.allocated?.[field] ?? 0)-equipmentStatBonus(state,field);

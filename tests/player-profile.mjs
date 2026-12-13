@@ -44,7 +44,7 @@ test('new profiles keep explicit lore, preset identity and independent blank tem
 
 test('form schemas use the same length and integer boundaries as the domain',()=>{
   for (const field of [...PROFILE_FIELDS,...SHEET_FIELDS]) {
-    if (field.options) continue;
+    if (field.options || field.multiline) continue;
     const value='가'.repeat(field.maxLength);
     const patch=PROFILE_FIELDS.includes(field) ? {[field.key]:value} : {sheet:{[field.key]:value}};
     assert.doesNotThrow(()=>createGame({name:'검증',...patch}));
@@ -62,6 +62,28 @@ test('form schemas use the same length and integer boundaries as the domain',()=
       }
     }
   }
+});
+
+test('긴 프로필을 저장하고 복원해도 모든 여러 줄 항목이 그대로 남는다',()=>{
+  storage();
+  const state=first();
+  const draft=structuredClone(state.player);
+  const text='첫 줄 <소개> & "기록"\n'+('오래된 이야기 🌿\n').repeat(1200)+'마지막 문장.';
+  const fields=[...PROFILE_FIELDS,...SHEET_FIELDS].filter(f=>f.multiline);
+  assert.equal(fields.length,11);
+  for(const field of fields){
+    const target=PROFILE_FIELDS.includes(field)?draft:draft.sheet;
+    target[field.key]=field.label+'\n'+text;
+  }
+  draft.homeDetail=text;
+  updatePlayerProfile(state,playerEdits(state.player,draft));
+  assert.deepEqual(state.player,draft);
+  saveGame(state);
+  const loaded=loadGame();
+  validateRecord(loaded);
+  assert.deepEqual(loaded.player,draft);
+  assert.throws(()=>updatePlayerProfile(loaded,{sheet:{notes:1}}),/글을 적어/);
+  assert.throws(()=>updatePlayerProfile(loaded,{homeDetail:{}}),/글을 적어/);
 });
 
 test('selected gender survives edits and reloads, and legacy characters can choose later',()=>{

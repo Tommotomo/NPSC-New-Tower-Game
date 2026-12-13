@@ -6,7 +6,6 @@ import {PLACES} from '../dist/game/data.js';
 import {
   HOME_CITIES,
   HOME_CITY_IDS,
-  HOME_DETAIL_MAX,
   HOME_DWELLING_MAX,
   HOME_MOVE_COOLDOWN_MINUTES,
   HOME_MOVE_COST,
@@ -465,7 +464,7 @@ test('detail-only residence, nomad custom residence, mid-game edits, bounds, and
   assert.ok(playerAnswers(nomad.player, 5).includes('2층짜리 연립주택'));
   assert.ok(renderStatusNotebook(nomad).includes('2층짜리 연립주택'));
 
-  // 3) 플레이 중 프로필 편집으로 거처 이름·설정을 수정할 수 있고 길이 제한을 검사한다.
+  // 3) 플레이 중 프로필 편집으로 거처 이름의 길이 제한을 유지하고 여러 줄 설정은 원문을 저장한다.
   const before = structuredClone(nomad.player);
   const editedForm = structuredClone(nomad.player);
   editedForm.homeDwelling = '강변 2층 연립주택';
@@ -478,7 +477,11 @@ test('detail-only residence, nomad custom residence, mid-game edits, bounds, and
   validateRecord(nomad);
 
   assert.throws(() => updatePlayerProfile(nomad, {homeDwelling: '가'.repeat(HOME_DWELLING_MAX + 1)}), /거처 이름/u);
-  assert.throws(() => updatePlayerProfile(nomad, {homeDetail: '가'.repeat(HOME_DETAIL_MAX + 1)}), /거처 설정/u);
+  const longDetail='현관부터 '+ '방 안쪽의 풍경. '.repeat(900)+'뒤뜰까지';
+  updatePlayerProfile(nomad, {homeDetail:longDetail});
+  assert.equal(restoreRecord(structuredClone(nomad)).player.homeDetail,longDetail);
+  assert.match(homePromptContext(nomad), /현관부터.* … .*뒤뜰까지/u);
+  assert.ok(homePromptContext(nomad).length<600);
 
   // 4) 구버전 세이브 복원 시 누락된 homeDwelling/homeDetail이 빈 문자열로 채워진다.
   const legacy = structuredClone(nomad);

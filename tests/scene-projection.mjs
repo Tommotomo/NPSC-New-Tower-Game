@@ -5,7 +5,7 @@ import {advanceScene,buildSceneRequest,finishScene} from '../dist/game/reply-tur
 import {addDynamicQuest,grantDynamicItem} from '../dist/game/field-kit.js';
 import {changeParty,partyPerson} from '../dist/game/party.js';
 import {castPerson,characterSpeechSamples} from '../dist/game/cast-library.js';
-import {SHEET_FIELDS} from '../dist/game/player-profile.js';
+import {profileModelLimit,SHEET_FIELDS} from '../dist/game/player-profile.js';
 import {townShopItems} from '../dist/game/city-markets.js';
 import {expeditionItems} from '../dist/game/expedition.js';
 import {yardItems} from '../dist/game/yard-data.js';
@@ -83,7 +83,7 @@ test('a full-sized saved ledger preserves all active quest IDs, owned goods and 
 
 test('JSON escaping at the sheet and ledger limits preserves names, quest IDs and the declaration',()=>{
   const s=group();
-  for (const field of SHEET_FIELDS) s.player.sheet[field.key]='"'.repeat(field.maxLength);
+  for (const field of SHEET_FIELDS) s.player.sheet[field.key]='"'.repeat(profileModelLimit(field));
   const ids=[],names=[];
   for (let i=0;i<40;i++) ids.push(addDynamicQuest(s,{name:'두루마리'+i+'\\'.repeat(52),objective:'"'.repeat(215),
     steps:Array.from({length:5},(_,n)=>n+'\\'.repeat(118))},{accept:true}).quest.id);
@@ -103,7 +103,7 @@ test('JSON escaping at the sheet and ledger limits preserves names, quest IDs an
 
 test('late-game saves with hundreds of bag items, town shops and full sheets stay under SCENE_LIMIT even on trade and guided reroll',()=>{
   const s=group();
-  for (const field of SHEET_FIELDS) s.player.sheet[field.key]='세부 설정 '.repeat(Math.ceil(field.maxLength/6)).slice(0,field.maxLength);
+  for (const field of SHEET_FIELDS) s.player.sheet[field.key]='세부 설정 '.repeat(Math.ceil(profileModelLimit(field)/6)).slice(0,profileModelLimit(field));
   for (const it of [...townShopItems,...expeditionItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES]) s.items[it.id]=2;
   for (let i=0;i<60;i++) grantDynamicItem(s,{name:'원정 수집품 '+i,category:'재료',quantity:1});
   for (let i=0;i<40;i++) addDynamicQuest(s,{name:'장기 의뢰 '+i,objective:'긴 목표 설명 '+i+' '.repeat(40),steps:['첫 번째 단계','두 번째 단계']},{accept:true});

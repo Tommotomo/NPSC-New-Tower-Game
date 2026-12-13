@@ -53,7 +53,7 @@ import { castPerson, characterSpeechSamples, mentionedPeople, offstageReferences
 import { castCanon } from './cast-canon-data.js';
 import { isPlayerPrivateEntry, recallScenes, sceneSpeaker, turnWitnessesByTurn } from './scene-memory.js';
 import { storyChaptersForPrompt, characterMemoriesForPrompt } from './chapter-memory.js';
-import { PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS } from './player-profile.js';
+import { profileModelLimit, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS } from './player-profile.js';
 import { cityLoreForScene, cityName } from './city-lore.js';
 import { localSceneRule } from './town-climate.js';
 import { canaanSceneRule } from './canaan.js';
@@ -68,7 +68,7 @@ import {catPromptContext} from './cats.js';
 import {ranchPromptContext} from './ranch.js';
 import {animalFamilyPromptContext} from './animal-family-context.js';
 import {homePromptContext} from './home-city.js';
-import {SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
+import {profileExcerpt, SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
 
 
 const narrativeRole = role => role === 'gm' || role === 'companion';
@@ -221,16 +221,22 @@ function journeyContext(state,current) {
 }
 
 export function playerContext(actor, level) {
-  const sheet = {};
-  for (const {key} of SHEET_FIELDS) {
-    if (actor.sheet?.[key]) sheet[key] = actor.sheet[key];
+  const sheet = {}, excerptedFields = [];
+  const project = (field,value) => {
+    const text=String(value ?? '');
+    const excerpt=profileExcerpt(text,profileModelLimit(field));
+    if (excerpt!==text) excerptedFields.push(field.key==='description' ? 'profile' : field.key);
+    return excerpt;
+  };
+  for (const field of SHEET_FIELDS) {
+    if (actor.sheet?.[field.key]) sheet[field.key] = project(field,actor.sheet[field.key]);
   }
   for (const [group, fields] of [['stats',STAT_FIELDS],['resources',RESOURCE_FIELDS]]) {
     const supplied = fields.filter(({key}) => Number.isInteger(actor.sheet?.[group]?.[key]));
     if (supplied.length) sheet[group] = Object.fromEntries(supplied.map(({key})=>[key,actor.sheet[group][key]]));
   }
 
-  const basic = Object.fromEntries(PROFILE_FIELDS.map(({key,maxLength})=>[key,clip(actor[key],maxLength)]));
+  const basic = Object.fromEntries(PROFILE_FIELDS.map(field=>[field.key,project(field,actor[field.key])]));
   let profile = basic.description;
   const preset = PRESETS.find(person=>person.id===actor.presetId);
   if (profile && profile===preset?.description && preset.descriptionFields) {
@@ -241,7 +247,8 @@ export function playerContext(actor, level) {
   }
   if (Object.values(sheet).includes(profile)) profile = '';
   return {name:basic.name,...(basic.gender ? {gender:basic.gender} : {}),level,profile,
-    ability:basic.ability,bio:basic.bio,origin:basic.origin,...(Object.keys(sheet).length ? {sheet} : {})};
+    ability:basic.ability,bio:basic.bio,origin:basic.origin,...(Object.keys(sheet).length ? {sheet} : {}),
+    ...(excerptedFields.length ? {excerptedFields} : {})};
 }
 
 function sceneRoster(state, current, roster, chosenOpening, dossier) {

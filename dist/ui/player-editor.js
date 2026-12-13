@@ -1,5 +1,5 @@
 import {selectField, selectValue} from './select-field.js';
-import {CANAAN_POSTS, HOME_DETAIL_MAX, HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, pngDataSize, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
+import {CANAAN_POSTS, HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, pngDataSize, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
 import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
 import {homeDwellingDetail, homeDwellingName} from '../game/home-city.js';
 import {openingHook} from '../game/opening-hooks.js';
@@ -206,11 +206,6 @@ export function applyCreationPreset(form, presetId) {
   return preset;
 }
 
-const multilineFields = new Set([
-  'description','origin','appearance','personality','speech',
-  'background','relationships','notes','abilityDetail','limits','skills',
-]);
-
 function directField(player, key, currentLevel) {
   const field = basicFields.get(key) || sheetFields.get(key);
   if (!field) return '';
@@ -223,8 +218,8 @@ function directField(player, key, currentLevel) {
   const required = key === 'name' ? ' required' : '';
   const badge = key === 'name' ? '<small>필수</small>' : '';
   const placeholder = key === 'level' && currentLevel ? '현재 레벨 '+currentLevel : key === 'bio' || key === 'ability' ? '미정' : '';
-  const control = multilineFields.has(key)
-    ? '<textarea name="'+h(key)+'" rows="2" maxlength="'+field.maxLength+'" placeholder="'+h(placeholder)+'">'+h(value)+'</textarea>'
+  const control = field.multiline
+    ? '<textarea name="'+h(key)+'" rows="2" placeholder="'+h(placeholder)+'">'+h(value)+'</textarea>'
     : '<input type="text" name="'+h(key)+'" maxlength="'+field.maxLength+'" value="'+h(value)+'" placeholder="'+h(placeholder)+'"'+required+'>';
   const hint=key==='level' ? '<small>레벨은 1~200입니다. '+(currentLevel ? '숫자로 바꾸면 해당 레벨의 0 XP부터 다시 쌓으며 습득한 직업 기술은 보존됩니다.' : '비우면 레벨 1에서 시작합니다.')+'</small>' : '';
   const label = key === 'job' ? '탑에 오르기 전 생업' : labelFor(field);
@@ -402,7 +397,7 @@ function homeDetailFields(player, cityId) {
     '<input type="text" name="homeDwelling" maxlength="'+HOME_DWELLING_MAX+'" value="'+h(dwelling)+
     '" placeholder="'+h(homeDwellingPlaceholder(cityId))+'" data-home-dwelling-input></label>'+
     '<label class="vx-entry-field player-question"><span data-side-type="emphasis">거처 설정</span>'+
-    '<textarea name="homeDetail" rows="3" maxlength="'+HOME_DETAIL_MAX+'" placeholder="구조·층수·분위기·주변 풍경·동거인 등 롤플레이에 반영할 거처 설정을 적어 줘.">'+h(detail)+'</textarea></label>';
+    '<textarea name="homeDetail" rows="3" placeholder="구조·층수·분위기·주변 풍경·동거인 등 롤플레이에 반영할 거처 설정을 적어 줘.">'+h(detail)+'</textarea></label>';
 }
 
 function homeEditField(player) {

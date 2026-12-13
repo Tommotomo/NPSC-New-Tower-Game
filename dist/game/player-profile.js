@@ -1,31 +1,35 @@
 import {PRESETS} from './data.js';
 import {traitProfile} from './job-aptitude.js';
 import {STAT_FIELDS} from './stat-fields.js';
-import {readHomeCity, readHomeDetail, readHomeDwelling, HOME_DWELLING_MAX, HOME_DETAIL_MAX} from './home-city.js';
-export {STAT_FIELDS, HOME_DWELLING_MAX, HOME_DETAIL_MAX};
+import {readHomeCity, readHomeDetail, readHomeDwelling, HOME_DWELLING_MAX} from './home-city.js';
+export {STAT_FIELDS, HOME_DWELLING_MAX};
+
+// 여러 줄 설정은 원문을 저장한다. 모델 요청과 자동 변경에만 별도 분량을 적용한다.
+const proseField=(key,label,modelLimit)=>({key,label,multiline:true,modelLimit});
+export const profileModelLimit=field=>field.modelLimit ?? field.maxLength;
 
 export const PROFILE_FIELDS = [
   {key:'name', label:'이름', maxLength:48},
   {key:'gender', label:'성별', maxLength:2, options:['남성','여성']},
   {key:'bio', label:'생체 형질', maxLength:160},
   {key:'ability', label:'이능', maxLength:160},
-  {key:'description', label:'인물 소개', maxLength:600},
-  {key:'origin', label:'등반 동기', maxLength:500},
+  proseField('description','인물 소개',600),
+  proseField('origin','등반 동기',500),
 ];
 export const SHEET_FIELDS = [
   {key:'job', label:'직업', maxLength:100},
   {key:'level', label:'레벨', maxLength:12},
   {key:'rank', label:'등급', maxLength:80},
   {key:'title', label:'칭호', maxLength:100},
-  {key:'appearance', label:'외모', maxLength:400},
-  {key:'personality', label:'성격', maxLength:400},
-  {key:'speech', label:'말투', maxLength:300},
-  {key:'background', label:'배경', maxLength:800},
-  {key:'relationships', label:'관계', maxLength:600},
-  {key:'abilityDetail', label:'이능 상세', maxLength:600},
-  {key:'limits', label:'약점·제약', maxLength:400},
-  {key:'skills', label:'기술·숙련', maxLength:500},
-  {key:'notes', label:'기타 설정', maxLength:600},
+  proseField('appearance','외모',400),
+  proseField('personality','성격',400),
+  proseField('speech','말투',300),
+  proseField('background','배경',800),
+  proseField('relationships','관계',600),
+  proseField('abilityDetail','이능 상세',600),
+  proseField('limits','약점·제약',400),
+  proseField('skills','기술·숙련',500),
+  proseField('notes','기타 설정',600),
 ];
 export const MAX_RESOURCE_VALUE = 9999;
 export const RESOURCE_FIELDS = [
@@ -117,7 +121,7 @@ function readText(value,field) {
   if (typeof value!=='string') throw Error(field.label+' 항목에는 글을 적어 줘.');
   const text=value.trim();
   if (field.options && text && !field.options.includes(text)) throw Error(field.label+' 항목은 '+field.options.join(' 또는 ')+' 중에서 선택해 줘.');
-  if (text.length>field.maxLength) throw Error(field.label+' 항목은 '+field.maxLength+'자 안으로 적어 줘.');
+  if (field.maxLength!=null && text.length>field.maxLength) throw Error(field.label+' 항목은 '+field.maxLength+'자 안으로 적어 줘.');
   return text;
 }
 function readNumber(value,field) {
@@ -237,9 +241,9 @@ export function validPlayerProfile(player,turn) {
     try { if (!readHomeCity(player.homeCity)) return false; } catch { return false; }
   }
   if (Object.hasOwn(player,'homeDwelling') && (typeof player.homeDwelling !== 'string' || player.homeDwelling.length > HOME_DWELLING_MAX)) return false;
-  if (Object.hasOwn(player,'homeDetail') && (typeof player.homeDetail !== 'string' || player.homeDetail.length > HOME_DETAIL_MAX)) return false;
+  if (Object.hasOwn(player,'homeDetail') && typeof player.homeDetail !== 'string') return false;
   const {sheet,aliases}=player;
-  return isRecord(sheet) && SHEET_FIELDS.every(({key,maxLength})=>typeof sheet[key]==='string' && sheet[key].length<=maxLength)
+  return isRecord(sheet) && SHEET_FIELDS.every(({key,maxLength})=>typeof sheet[key]==='string' && (maxLength==null || sheet[key].length<=maxLength))
     && validNumbers(sheet.stats,STAT_FIELDS) && validNumbers(sheet.resources,RESOURCE_FIELDS) && boundedResources(sheet.resources)
     && Array.isArray(aliases) && aliases.every((alias,index)=>isRecord(alias)
       && typeof alias.name==='string' && alias.name.trim()

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gameSettingsView} from '../dist/ui/game-settings.js';
-import {playerAnswers} from '../dist/ui/player-editor.js';
+import {playerAnswers,playerEditor} from '../dist/ui/player-editor.js';
 import {createView} from '../dist/ui/views.js';
 
 const form={name:'유담',origin:'<사라진 지도>의 항로를 복원한다.',
@@ -38,6 +38,20 @@ test('an existing profile still has direct fields and avatar controls without se
   assert.match(editing,/data-avatar-file/);
   assert.match(editing,/type="submit"/);
   assert.doesNotMatch(editing,/name="partyChoice"|name="guideAnswer"/);
+});
+
+test('profile textareas have no character caps and single-line limits stay in place',()=>{
+  const content='가'.repeat(2100)+'\n</textarea>끝';
+  const html=playerEditor({mode:'edit',player:{...form,homeDetail:content,sheet:{...form.sheet,notes:content}}});
+  const areas=html.match(/<textarea\b[^>]*>/gu);
+  assert.equal(areas.length,12);
+  for(const area of areas) assert.doesNotMatch(area,/maxlength/iu);
+  for(const key of ['homeDetail','notes']){
+    const field=html.split('<textarea name="'+key+'"')[1].split('</textarea>')[0];
+    assert.equal(field.slice(field.indexOf('>')+1),'가'.repeat(2100)+'\n&lt;/textarea&gt;끝');
+  }
+  assert.match(html,/name="name" maxlength="48"/);
+  assert.match(html,/name="homeDwelling" maxlength="80"/);
 });
 
 test('gender offers the same two choices at registration and in the saved profile editor',()=>{

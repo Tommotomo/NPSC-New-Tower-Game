@@ -3,6 +3,7 @@
 // 순환 참조를 피하기 위해 town-standing.js·field-kit.js·town-inns.js를 여기서 부르지 않고,
 // 필요한 정보(평판 단계 등)는 호출부에서 받거나 home-city-data.js만 공유한다.
 
+import {profileExcerpt} from './model-limits.js';
 import {
   HOME_CITIES,
   HOME_CITY_IDS,
@@ -42,7 +43,7 @@ const plain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const whole = n => Number.isSafeInteger(n) && n >= 0;
 
 export const HOME_DWELLING_MAX = 80;
-export const HOME_DETAIL_MAX = 500;
+const HOME_DETAIL_MODEL_LIMIT = 500;
 
 // ------------------------------------------------------------------ 검증 · 저장
 
@@ -69,9 +70,7 @@ export function readHomeDwelling(value) {
 export function readHomeDetail(value) {
   if (value == null) return '';
   if (typeof value !== 'string') throw Error('거처 설정 항목에는 글을 적어 줘.');
-  const text = value.trim();
-  if (text.length > HOME_DETAIL_MAX) throw Error(`거처 설정은 ${HOME_DETAIL_MAX}자 안으로 적어 줘.`);
-  return text;
+  return value.trim();
 }
 
 function playerOf(stateOrPlayer) {
@@ -600,7 +599,7 @@ export function homeCityActions(state) {
 export function homePromptContext(state) {
   const spec = homeCitySpec(state);
   const customDwelling = homeCustomDwelling(state);
-  const detail = homeDwellingDetail(state);
+  const detail = profileExcerpt(homeDwellingDetail(state),HOME_DETAIL_MODEL_LIMIT);
   if (!spec && !customDwelling && !detail) return null;
   const here = placeById[state.place];
   const parts = [];
