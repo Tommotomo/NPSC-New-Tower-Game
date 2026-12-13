@@ -1636,6 +1636,7 @@ html[data-visual-theme="d3"] .stage-reading .scene-mail-banner {
 }
 .cb-patron-pill-top { display:inline-flex; align-items:center; gap:4px; font-weight:700; }
 .cb-patron-pill-name { font-size:11.5px; line-height:1.35; word-break:keep-all; }
+.cb-patron-pill-cost { font-size:10.5px; line-height:1.25; font-weight:700; color:var(--ds-p-ink-500, rgb(97 84 67)); margin-top:auto; padding-top:2px; }
 .cb-patron-pill.is-done { border-bottom-color:var(--ds-p-success-paper, rgb(43 106 55)); }
 .cb-patron-pill.is-done .cb-patron-pill-top { color:var(--ds-p-success-paper, rgb(43 106 55)); }
 .cb-patron-pill.is-next { border-bottom-color:var(--ds-accent-on-parchment, var(--d3-em-ink, rgb(150 64 10))); }
@@ -1709,7 +1710,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 .cb-patron.is-dark .cb-patron-desc,
 .cb-patron.is-dark .cb-patron-pill,
 .cb-patron.is-dark .cb-patron-scene-hint { color:var(--ds-ink-secondary); }
-.cb-patron.is-dark .cb-patron-reward { color:var(--ds-ink-muted); }
+.cb-patron.is-dark .cb-patron-reward,
+.cb-patron.is-dark .cb-patron-pill-cost { color:var(--ds-ink-muted); }
 .cb-patron.is-dark .cb-patron-pill { border-bottom-color:var(--ds-border-subtle); }
 .cb-patron.is-dark .cb-patron-pill.is-done { border-bottom-color:var(--ds-status-success); }
 .cb-patron.is-dark .cb-patron-pill.is-done .cb-patron-pill-top { color:var(--ds-status-success); }

@@ -8,6 +8,8 @@ import {
   PATRONAGE_KEEPSAKE_ITEMS,
   PATRONAGE_NAMES,
   PATRONAGE_PRICES,
+  PROJECT_MIN_SCORES,
+  PROJECT_TIER_MULTIPLIERS,
   patronAlbumItemId,
   patronDecorItemId,
   patronProjectItemId,
@@ -54,7 +56,7 @@ function makeState() {
   const state = createGame({name: '여울'}, {firstMeeting: '사현서', travelTogether: true});
   changeParty(state, 'join', '남라온');
   changeParty(state, 'join', '해원결');
-  state.field.coins = 10000;
+  state.field.coins = 50000;
   setTrust(state, {'사현서': 92, '남라온': 68, '해원결': 46, '연혜성': 75});
   return state;
 }
@@ -73,27 +75,44 @@ test('28명 고정 인물 전원 고유 생활 애장품·숙원 프로젝트 �
     assert.ok(spec.keepsake.decorName && spec.keepsake.prompt);
     assert.ok(spec.project.id && !projectIds.has(spec.project.id), `${name} 숙원 ID 중복`);
     projectIds.add(spec.project.id);
-    assert.ok(spec.project.cost >= 500 && spec.project.cost <= 1000, `${name} 숙원 가격 범위 확인`);
+    assert.equal(spec.project.tiers.length, 3, `${name} 숙원 3단계 이름 누락`);
+    assert.equal(spec.project.quotes.length, 3, `${name} 숙원 3단계 대사 누락`);
+    assert.equal(spec.project.tierCosts.length, 3, `${name} 숙원 3단계 비용 누락`);
+    assert.deepEqual(
+      [...spec.project.tierCosts],
+      PROJECT_TIER_MULTIPLIERS.map(mult => spec.project.legacyCost * mult),
+      `${name} 숙원 기하급수 가격 비율 확인`
+    );
+    assert.equal(
+      spec.project.cost,
+      spec.project.tierCosts.reduce((sum, n) => sum + n, 0),
+      `${name} 숙원 총합 확인`
+    );
+    assert.ok(spec.project.cost >= 8400 && spec.project.cost <= 14000, `${name} 숙원 총액 범위 확인`);
+    assert.equal(spec.project.quote, spec.project.quotes[2], `${name} 숙원 최종 대사 일치`);
     assert.ok(spec.project.rewardName && spec.project.quote && spec.project.prompt);
   }
 });
 
-test('신뢰 단계별 역방향 해금(30+/60+/90+·연인)과 전투HP·호감·XP 무충돌 검증', () => {
+test('신뢰 단계별 역방향 해금(애장품 30+/60+/90+ · 숙원 60+/80+/90+·연인)과 전투HP·호감·XP 무충돌 검증', () => {
   const state = makeState();
-  // 해원결(신뢰 46): 1단계 허용, 2단계 잠금(60+ 필요), 숙원 허용
+  // 해원결(신뢰 46): 애장품 1단계 허용, 2단계 잠금(60+ 필요), 숙원 1단계도 친구 60+ 필요로 잠금
   const beforeHp = companionHealth(state, '해원결').maximum;
   const beforeAff = characterAffinities(state).get('해원결').trust;
   const beforeXp = npcProgress(state, '해원결').earnedXp;
 
   const r1 = cmd(state, {type: 'patron-keepsake', id: 'keepsake:해원결', person: '해원결'});
   assert.match(r1, /1단계/);
-  assert.equal(state.field.coins, 10000 - PATRONAGE_PRICES.keepsakeTiers[0]);
+  assert.equal(state.field.coins, 50000 - PATRONAGE_PRICES.keepsakeTiers[0]);
   assert.throws(() => cmd(state, {type: 'patron-keepsake', id: 'keepsake:해원결', person: '해원결'}), /친구 60\+/);
+  assert.throws(() => cmd(state, {type: 'patron-project', id: 'proj.haewongyeol', person: '해원결'}), /친구 60\+/);
 
-  // 숙원 프로젝트 후원
-  const rp = cmd(state, {type: 'patron-project', id: 'proj.haewongyeol', person: '해원결'});
-  assert.match(rp, /라벤더 향주머니/);
-  assert.throws(() => cmd(state, {type: 'patron-project', id: 'proj.haewongyeol', person: '해원결'}), /이미 후원/);
+  // 남라온(신뢰 68): 숙원 1단계 허용, 2단계는 신뢰 80+ 필요로 잠금
+  const rp1 = cmd(state, {type: 'patron-project', id: 'proj.namraon', person: '남라온'});
+  assert.match(rp1, /1단계/);
+  assert.equal(patronageStatus(state, '남라온').projectTier, 1);
+  assert.equal(patronageStatus(state, '남라온').projectDone, false);
+  assert.throws(() => cmd(state, {type: 'patron-project', id: 'proj.namraon', person: '남라온'}), /신뢰 80\+/);
 
   // 맞춤 각인 (호감 변화 0, 빈 문구/61자 차단)
   assert.throws(() => cmd(state, {type: 'patron-engrave', id: 'engrave:해원결', person: '해원결', text: '   '}), /문구/);
@@ -111,7 +130,7 @@ test('신뢰 단계별 역방향 해금(30+/60+/90+·연인)과 전투HP·호감
   assert.equal(characterAffinities(state).get('해원결').trust, beforeAff);
   assert.equal(npcProgress(state, '해원결').earnedXp, beforeXp);
 
-  // 사현서(신뢰 92): 1→2→3단계 전부 해금, 3단계 이후 차단
+  // 사현서(신뢰 92): 애장품 1→2→3단계 및 숙원 1→2→3단계 전부 해금, 3단계 이후 차단
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
   const r3 = cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
@@ -119,7 +138,16 @@ test('신뢰 단계별 역방향 해금(30+/60+/90+·연인)과 전투HP·호감
   assert.match(r3, /교대 일지함/);
   assert.throws(() => cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'}), /이미 3단계/);
 
-  // 연인 관계(신뢰 75여도 연인 확정이므로 3단계까지 해금)
+  const sp1 = cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  assert.match(sp1, /1단계/);
+  const sp2 = cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  assert.match(sp2, /2단계/);
+  const sp3 = cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  assert.match(sp3, /3단계 완공/);
+  assert.match(sp3, /황동 호위 호루라기/);
+  assert.throws(() => cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'}), /이미 3단계/);
+
+  // 연인 관계(신뢰 75여도 연인 확정이므로 애장품·숙원 모두 3단계까지 해금)
   state.log.push({
     id: 'rel-yeon', role: 'system', place: state.place, turn: state.turn,
     text: '연혜성과 연인이 되었다.', rpChange: {field: 'relationship', person: '연혜성', value: '연인'},
@@ -127,14 +155,22 @@ test('신뢰 단계별 역방향 해금(30+/60+/90+·연인)과 전투HP·호감
   const yeonStatus = patronageStatus(state, '연혜성');
   assert.equal(yeonStatus.relation.isRomantic, true);
   assert.equal(yeonStatus.canBuyKeepsake, true);
+  assert.equal(yeonStatus.canBuyProject, true);
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:연혜성', person: '연혜성'});
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:연혜성', person: '연혜성'});
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:연혜성', person: '연혜성'});
+  cmd(state, {type: 'patron-project', id: 'proj.yeonhyeseong', person: '연혜성'});
+  cmd(state, {type: 'patron-project', id: 'proj.yeonhyeseong', person: '연혜성'});
+  cmd(state, {type: 'patron-project', id: 'proj.yeonhyeseong', person: '연혜성'});
   assert.equal(state.field.patronage.keepsakes['연혜성'], 3);
+  assert.equal(state.field.patronage.projectStages['연혜성'], 3);
+  assert.equal(patronageStatus(state, '연혜성').projectDone, true);
 
   // 세이브 복원 검증 통과
   const restored = reload(state);
   assert.equal(restored.field.patronage.keepsakes['사현서'], 3);
+  assert.equal(restored.field.patronage.projectStages['사현서'], 3);
+  assert.equal(restored.field.patronage.projectStages['남라온'], 1);
   assert.equal(restored.field.patronage.engraved['해원결'].text, '언제든 무사히 돌아와');
 });
 
@@ -154,6 +190,10 @@ test('부정 관계·비고정 인물 차단 및 세이브 변조 검증', () =>
   assert.equal(validPatronage(undefined), true);
   assert.equal(validPatronage({keepsakes: {'사현서': 4}}), false);
   assert.equal(validPatronage({keepsakes: {'없는사람': 1}}), false);
+  assert.equal(validPatronage({projectStages: {'사현서': 0}}), false);
+  assert.equal(validPatronage({projectStages: {'사현서': 4}}), false);
+  assert.equal(validPatronage({projectStages: {'없는사람': 1}}), false);
+  assert.equal(validPatronage({projectStages: {'사현서': 2}}), true);
   assert.equal(validPatronage({projects: ['proj.sahyeonseo', 'proj.sahyeonseo']}), false);
   assert.equal(validPatronage({engraved: {'사현서': {text: '가'.repeat(61), day: 1}}}), false);
   assert.equal(validPatronage({albums: [{person: '사현서', title: '화첩', day: 1}, {person: '사현서', title: '중복', day: 2}]}), false);
@@ -166,6 +206,8 @@ test('부정 관계·비고정 인물 차단 및 세이브 변조 검증', () =>
 test('AI 프롬프트는 현재 장면 인물만 1줄 주입하고 수첩 Ⅲ UI에 기본 접힘 요약 바로 렌더링된다', () => {
   const state = makeState();
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
   cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
   cmd(state, {type: 'patron-engrave', id: 'engrave:사현서', person: '사현서', text: '오늘도 무사히'});
   cmd(state, {type: 'patron-album', id: 'album:사현서', person: '사현서'});
@@ -180,6 +222,11 @@ test('AI 프롬프트는 현재 장면 인물만 1줄 주입하고 수첩 Ⅲ UI
   assert.match(ctx[0].note, /오늘도 무사히/);
   assert.match(ctx[0].note, /여정 화첩/);
 
+  // 남라온은 1단계 진행 중 문맥을 반환하고, 3단계 완공 전까지는 수집품 선반에 오르지 않는다
+  const namCtx = patronagePromptContext(state, ['남라온']);
+  assert.equal(namCtx.length, 1);
+  assert.match(namCtx[0].note, /1\/3단계 진행 중/);
+
   const instructions = buildSceneInstructions({
     thisTurn: {declaration: ''},
     companionPatronage: ctx,
@@ -187,9 +234,9 @@ test('AI 프롬프트는 현재 장면 인물만 1줄 주입하고 수첩 Ⅲ UI
   });
   assert.match(instructions, /companionPatronage/);
 
-  // 수집품 선반: 숙원 2 + 화첩 1 = 3점
+  // 수집품 선반: 사현서 숙원 완공 1 + 화첩 1 = 2점 (남라온 1단계는 완공 전)
   const souvenirs = patronageSouvenirs(state);
-  assert.equal(souvenirs.length, 3);
+  assert.equal(souvenirs.length, 2);
 
   // 등반자 수첩 Ⅲ: 좌측 프로필 기념품 선반 + 만난 사람 행 접이식 후원 블록
   const html = renderClimberBook(state, 'quest', {open: true, person: '사현서'});
@@ -221,9 +268,12 @@ test('후원 수집품·기념품·화첩이 실제로 가방(기념품)에 지�
   const state = makeState();
   const baseCount = fieldBagCount(state);
 
-  // 숙원 후원 → 가방에 기념품 1개 지급
-  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  // 숙원 후원 1→2단계까지는 기념품 미지급, 3단계 완공 시 가방에 기념품 1개 지급
   const projId = patronProjectItemId('proj.sahyeonseo');
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  assert.equal(state.items[projId] || 0, 0);
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
   assert.equal(state.items[projId], 1);
 
   // 생활 애장품 1→2→3단계 → 3단계에서 수집품 1개 지급
@@ -254,11 +304,18 @@ test('후원 수집품·기념품·화첩이 실제로 가방(기념품)에 지�
   assert.equal(sellProj?.sellableQuantity, 0);
   assert.match(sellProj?.blocked || '', /동료 후원/);
 
-  // 기존 세이브 호환: state.items에 아직 키가 없는 이전 세이브도 가방에 자동 표시
+  // 기존 세이브 호환: state.items 및 projectStages 키가 없는 이전 단일 완료 세이브도 완공(3/3) 및 가방 자동 표시
   const legacy = reload(state);
+  delete legacy.field.patronage.projectStages;
   delete legacy.items[projId];
   delete legacy.items[decorId];
   delete legacy.items[albumId];
+  assert.equal(patronageStatus(legacy, '사현서').projectTier, 3);
+  assert.equal(patronageStatus(legacy, '사현서').projectDone, true);
+  assert.equal(
+    patronageRefundAmount(legacy, '사현서'),
+    PATRONAGE_PRICES.keepsakeTiers.reduce((a, b) => a + b, 0) + COMPANION_PATRONAGE_DATA['사현서'].project.legacyCost + PATRONAGE_PRICES.album
+  );
   assert.equal(fieldBagCount(legacy), baseCount + 3);
   const legacyView = fieldView(legacy);
   assert.ok(legacyView.bag.some(i => i.id === projId));
@@ -269,11 +326,13 @@ test('후원 수집품·기념품·화첩이 실제로 가방(기념품)에 지�
 test('동료 후원 직후 AI 반응 장면(recentPatronage)이 1회 주입되고, 이미 후원한 항목도 장면에서 꺼낼 수 있다', () => {
   const state = makeState();
 
-  // 모든 28인 × 4종 선언문이 의도치 않은 여행/이동 판정을 유발하지 않는지 검증
+  // 모든 28인 × 각 단계 선언문이 의도치 않은 여행/이동 판정을 유발하지 않는지 검증
   for (const [person, spec] of Object.entries(COMPANION_PATRONAGE_DATA)) {
     for (const action of [
       {kind: 'keepsake', person, title: spec.keepsake.tiers[0]},
-      {kind: 'project', person, title: spec.project.title, detail: spec.project.rewardName},
+      {kind: 'project', person, tier: 1, stageTitle: spec.project.tiers[0], title: spec.project.title, detail: spec.project.tiers[0]},
+      {kind: 'project', person, tier: 2, stageTitle: spec.project.tiers[1], title: spec.project.title, detail: spec.project.tiers[1]},
+      {kind: 'project', person, tier: 3, stageTitle: spec.project.tiers[2], title: spec.project.title, detail: spec.project.rewardName},
       {kind: 'engrave', person, engravedText: '언제든 무사히 돌아와'},
       {kind: 'album', person, title: `여울과 ${person}의 여정 화첩`},
     ]) {
@@ -337,10 +396,12 @@ test('동료 후원 초기화가 사용한 재화를 전액 환불하고 단계�
   const state = makeState();
   const initialCoins = state.field.coins;
 
-  // 사현서: 애장품 1→2→3(2000) + 숙원(800) + 각인 2회(500) + 화첩(500) = 3800 동화(은 38)
+  // 사현서: 애장품 1→2→3(2000) + 숙원 1→2→3(1600+3200+6400=11200) + 각인 2회(500) + 화첩(500) = 14200 동화(금 1 은 42)
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:사현서', person: '사현서'});
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
+  cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
   cmd(state, {type: 'patron-project', id: 'proj.sahyeonseo', person: '사현서'});
   cmd(state, {type: 'patron-engrave', id: 'engrave:사현서', person: '사현서', text: '첫 문구'});
   cmd(state, {type: 'patron-engrave', id: 'engrave:사현서', person: '사현서', text: '두 번째 문구'});
@@ -348,16 +409,17 @@ test('동료 후원 초기화가 사용한 재화를 전액 환불하고 단계�
   // 다른 동료(해원결) 후원도 함께 두고 영향을 받지 않는지 검증
   cmd(state, {type: 'patron-keepsake', id: 'keepsake:해원결', person: '해원결'});
 
-  assert.equal(patronageRefundAmount(state, '사현서'), 3800);
+  assert.equal(patronageRefundAmount(state, '사현서'), 14200);
   const blockBefore = companionPatronageBlock(state, '사현서', {revision: state.field.revision, scope: 'person'});
   assert.match(blockBefore, /data-command="patron-reset"/);
-  assert.match(blockBefore, /초기화 · 은 38 환불/);
+  assert.match(blockBefore, /초기화 · 금 1 · 은 42 환불/);
 
   const res = cmd(state, {type: 'patron-reset', id: 'reset:사현서', person: '사현서'});
   assert.match(res, /전액 환불/);
   assert.equal(state.field.coins, initialCoins - PATRONAGE_PRICES.keepsakeTiers[0]);
   assert.equal(patronageRefundAmount(state, '사현서'), 0);
   assert.equal(patronageStatus(state, '사현서').keepsakeTier, 0);
+  assert.equal(patronageStatus(state, '사현서').projectTier, 0);
   assert.equal(patronageStatus(state, '사현서').projectDone, false);
   assert.equal(patronageStatus(state, '사현서').engraved, null);
   assert.equal(patronageStatus(state, '사현서').album, null);

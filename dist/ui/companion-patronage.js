@@ -1,15 +1,15 @@
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {formatMoney} from '../game/currency.js';
-import {KEEPSAKE_STAGE_LABELS} from '../game/companion-patronage-data.js';
-import {canUnlockKeepsakeTier, patronageRefundAmount, patronageSouvenirs, patronageStatus} from '../game/companion-patronage.js';
+import {KEEPSAKE_STAGE_LABELS, PROJECT_STAGE_LABELS} from '../game/companion-patronage-data.js';
+import {canUnlockKeepsakeTier, canUnlockProjectTier, patronageRefundAmount, patronageSouvenirs, patronageStatus} from '../game/companion-patronage.js';
 import {combatEngaged} from '../game/combat-rules.js';
 import {partyRoster} from '../game/party.js';
 
 export function companionPatronageBlock(state, person, {affinities = null, revision = 0, busy = false, scope = 'record', surface = 'parchment'} = {}) {
   const status = patronageStatus(state, person, affinities);
   if (!status) return '';
-  const {spec, relation, keepsakeTier, projectDone, engraved, album, journey} = status;
+  const {spec, relation, keepsakeTier, projectTier, projectDone, engraved, album, journey} = status;
   const isDark = surface === 'dark';
   const rev = h(revision);
   const who = h(person);
@@ -34,11 +34,25 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
     ? `<span class="ds-badge ds-badge--status cb-patron-done" data-tone="success">${dsIcon('star-filled', {size: 'xs'})}생활 명품 완성</span>`
     : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyKeepsake && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-keepsake" data-id="keepsake:${who}" data-person="${who}" data-revision="${rev}"${keepsakeDisabled ? ` disabled title="${h(keepsakeTitle)}"` : ''}>${status.keepsakeUnlocked ? `${keepsakeTier + 1}단계 맞추기 · ${h(formatCompactMoney(status.nextKeepsakeCost))}` : `${h(status.nextKeepsakeStageLabel)} 필요`}</button>`;
 
+  const projectSteps = PROJECT_STAGE_LABELS.map((label, idx) => {
+    const done = projectTier > idx;
+    const isNext = projectTier === idx && canUnlockProjectTier(relation, idx);
+    const open = canUnlockProjectTier(relation, idx);
+    const cls = done ? 'is-done' : isNext ? 'is-next' : open ? 'is-open' : 'is-locked';
+    const ico = done ? dsIcon('circle-check', {size: 'xs'}) : isNext ? dsIcon('spark', {size: 'xs'}) : dsIcon('lock', {size: 'xs'});
+    const stateText = done ? '완료' : isNext ? '후원 가능' : label;
+    return `<div class="cb-patron-pill ${cls}">
+      <span class="cb-patron-pill-top">${ico}<span>${idx + 1}단계 · ${h(stateText)}</span></span>
+      <span class="cb-patron-pill-name">${h(spec.project.tiers[idx])}</span>
+      <span class="cb-patron-pill-cost">${h(formatCompactMoney(spec.project.tierCosts[idx]))}</span>
+    </div>`;
+  }).join('');
+
   const projectDisabled = busy || !status.canBuyProject;
   const projectTitle = busyReason || status.projectBlock;
   const projectAction = projectDone
-    ? `<span class="ds-badge ds-badge--status cb-patron-done" data-tone="success">${dsIcon('check', {size: 'xs'})}후원 완료</span>`
-    : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyProject && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-project" data-id="${h(spec.project.id)}" data-person="${who}" data-revision="${rev}"${projectDisabled ? ` disabled title="${h(projectTitle)}"` : ''}>${status.projectUnlocked ? `숙원 후원 · ${h(formatCompactMoney(spec.project.cost))}` : '동료 30+ 필요'}</button>`;
+    ? `<span class="ds-badge ds-badge--status cb-patron-done" data-tone="success">${dsIcon('check', {size: 'xs'})}숙원 완공</span>`
+    : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyProject && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-project" data-id="${h(spec.project.id)}" data-person="${who}" data-revision="${rev}"${projectDisabled ? ` disabled title="${h(projectTitle)}"` : ''}>${status.projectUnlocked ? `${projectTier + 1}단계 후원 · ${h(formatCompactMoney(status.nextProjectCost))}` : `${h(status.nextProjectStageLabel)} 필요`}</button>`;
 
   const engraveDisabled = busy || !status.canEngrave;
   const engraveTitle = busyReason || status.engraveBlock;
@@ -49,7 +63,7 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
     ? `<span class="ds-badge ds-badge--status cb-patron-done" data-tone="success">${dsIcon('check', {size: 'xs'})}양장 화첩 제본 완료</span>`
     : `<button type="button" class="ds-btn ds-btn--sm ${status.canBuyAlbum && !busy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cb-btn is-sm" data-act="field-action" data-command="patron-album" data-id="album:${who}" data-person="${who}" data-revision="${rev}"${albumDisabled ? ` disabled title="${h(albumTitle)}"` : ''}>${status.albumUnlocked ? `화첩 제본 · ${h(formatCompactMoney(status.albumCost))}` : '아는 사이 10+ 필요'}</button>`;
 
-  const hasUnlockedAny = keepsakeTier > 0 || projectDone || Boolean(engraved) || Boolean(album);
+  const hasUnlockedAny = keepsakeTier > 0 || projectTier > 0 || Boolean(engraved) || Boolean(album);
   const presentHere = partyRoster(state).present.includes(person);
   const inCombat = combatEngaged(state);
   const sceneBlock = busyReason || (inCombat ? '전투를 마친 뒤에 여유롭게 꺼낼 수 있어.' : !presentHere ? `${person}와(과) 지금 같은 자리에 있을 때 바로 장면으로 이어갈 수 있어.` : '');
@@ -97,14 +111,19 @@ export function companionPatronageBlock(state, person, {affinities = null, revis
           <div class="cb-patron-info">
             <div class="cb-patron-name">
               <strong>${h(spec.project.title)}</strong>
-              <span class="ds-badge ds-badge--status cb-patron-tag" data-tone="info">동료 30+</span>
+              <span class="ds-badge ds-badge--status cb-patron-tag" data-tone="info">숙원 프로젝트</span>
+              <span class="ds-badge ds-badge--status ds-num" data-tone="accent">${projectTier} / 3단계</span>
+              <span class="ds-badge ds-badge--status cb-patron-tag" data-tone="neutral">총 ${h(formatCompactMoney(spec.project.cost))}</span>
             </div>
-            <p class="cb-patron-desc">${h(spec.project.summary)}</p>
-            <p class="cb-patron-reward">${dsIcon('gift', {size: 'xs'})}보상 · 기념품 「${h(spec.project.rewardName)}」 가방 보관 · 프로필 진열 · AI 장면 묘사</p>
+            <p class="cb-patron-desc">${h(spec.project.summary)}${projectDone
+              ? ` · 3단계 완공 완료`
+              : ` · 다음 후원 (${projectTier + 1}단계 · ${h(status.nextProjectStageLabel)}): <b>${h(spec.project.tiers[projectTier])}</b>`}</p>
+            <p class="cb-patron-reward">${dsIcon('gift', {size: 'xs'})}3단계 완공 보상 · 기념품 「${h(spec.project.rewardName)}」 가방 보관 · 프로필 진열 · AI 장면 묘사</p>
           </div>
           <div class="cb-patron-act">${projectAction}</div>
         </div>
-        ${projectDone ? `<blockquote class="cb-patron-quote is-ok">${h(spec.project.quote)}</blockquote>` : ''}
+        <div class="cb-patron-pills">${projectSteps}</div>
+        ${status.currentProjectQuote ? `<blockquote class="cb-patron-quote${projectDone ? ' is-ok' : ''}">${h(status.currentProjectQuote)}</blockquote>` : ''}
       </section>
 
       <div class="cb-patron-grid">

@@ -5,7 +5,8 @@ import {
   KEEPSAKE_STAGE_LABELS,
   MAX_ENGRAVING_LENGTH,
   PATRONAGE_PRICES,
-  PROJECT_MIN_SCORE,
+  PROJECT_MIN_SCORES,
+  PROJECT_STAGE_LABELS,
   patronAlbumItemId,
   patronDecorItemId,
   patronProjectItemId,
@@ -56,6 +57,18 @@ export function canUnlockKeepsakeTier(relation, tierIndex) {
   if (tierIndex < 0 || tierIndex >= KEEPSAKE_MIN_SCORES.length) return false;
   if (relation.isRomantic) return true;
   return relation.score >= KEEPSAKE_MIN_SCORES[tierIndex];
+}
+
+export function canUnlockProjectTier(relation, tierIndex) {
+  if (!relation || relation.isNegative) return false;
+  if (tierIndex < 0 || tierIndex >= PROJECT_MIN_SCORES.length) return false;
+  if (relation.isRomantic) return true;
+  return relation.score >= PROJECT_MIN_SCORES[tierIndex];
+}
+
+function projectTierOf(stored, person, projectId) {
+  if (stored?.projects?.includes(projectId)) return 3;
+  return Math.max(0, Math.min(3, stored?.projectStages?.[person] || 0));
 }
 
 // 함께 걸은 층수·방문 도시를 일지(log)에서 읽기 전용으로 집계한다.
@@ -113,12 +126,15 @@ export function patronageStatus(state, person, affinitiesMap = null) {
     keepsakeBlock = `${formatMoney(nextKeepsakeCost)}이 필요해.`;
   }
 
-  const ownProjectDone = Boolean(stored.projects?.includes(spec.project.id));
+  const projectTier = projectTierOf(stored, person, spec.project.id);
+  const ownProjectDone = projectTier >= 3;
   const sharedProject = !ownProjectDone ? worldPatronageProjectForNpc(state, person) : null;
   const projectDone = ownProjectDone || Boolean(sharedProject?.knownNow && sharedProject.completed);
-  const projectUnlocked = !projectDone && !sharedProject && !rel.isNegative && (rel.isRomantic || rel.score >= PROJECT_MIN_SCORE);
+  const nextProjectCost = projectTier < 3 ? spec.project.tierCosts[projectTier] : 0;
+  const nextProjectStageLabel = projectTier < 3 ? PROJECT_STAGE_LABELS[projectTier] : '';
+  const projectUnlocked = !projectDone && !sharedProject && projectTier < 3 && canUnlockProjectTier(rel, projectTier);
   let projectBlock = '';
-  if (ownProjectDone) projectBlock = '이미 후원을 마친 숙원이야.';
+  if (ownProjectDone) projectBlock = '이미 3단계 숙원 후원을 마쳤어.';
   else if (sharedProject) {
     projectBlock = sharedProject.knownNow
       ? (sharedProject.completed
@@ -127,9 +143,9 @@ export function patronageStatus(state, person, affinitiesMap = null) {
       : '이 숙원은 다른 인연으로 이어질 예정이라 중복 후원할 수 없어.';
   } else if (rel.isNegative) projectBlock = `${person}과는 현재 관계가 서먹해 후원하기 어려워.`;
   else if (!projectUnlocked) {
-    projectBlock = `숙원 프로젝트 후원은 동료(${rel.scoreLabel} ${PROJECT_MIN_SCORE}+) 이상부터 열려 (현재 ${rel.score}).`;
-  } else if (coins < spec.project.cost) {
-    projectBlock = `${formatMoney(spec.project.cost)}이 필요해.`;
+    projectBlock = `${projectTier + 1}단계 숙원 후원은 ${nextProjectStageLabel} 달성 후 진행할 수 있어 (현재 ${rel.scoreLabel} ${rel.score}).`;
+  } else if (coins < nextProjectCost) {
+    projectBlock = `${formatMoney(nextProjectCost)}이 필요해.`;
   }
 
   const engraved = stored.engraved?.[person] || null;
@@ -154,7 +170,13 @@ export function patronageStatus(state, person, affinitiesMap = null) {
   const journey = companionJourneyStats(state, person);
   const summaryParts = [
     `생활 애장품 ${keepsakeTier}/3`,
-    ownProjectDone ? '숙원 ✓' : sharedProject?.knownNow ? (sharedProject.completed ? `숙원 ✓(${sharedProject.climberName})` : `숙원 ${sharedProject.stage}/3(${sharedProject.climberName})`) : (projectUnlocked ? '숙원 가능' : '숙원 30+'),
+    ownProjectDone
+      ? '숙원 ✓'
+      : sharedProject?.knownNow
+        ? (sharedProject.completed ? `숙원 ✓(${sharedProject.climberName})` : `숙원 ${sharedProject.stage}/3(${sharedProject.climberName})`)
+        : projectTier > 0
+          ? `숙원 ${projectTier}/3`
+          : (projectUnlocked ? '숙원 가능' : `숙원 ${PROJECT_MIN_SCORES[0]}+`),
     engraved ? '각인 있음' : null,
     album ? '화첩 ✓' : null,
   ].filter(Boolean);
@@ -170,6 +192,10 @@ export function patronageStatus(state, person, affinitiesMap = null) {
     keepsakeBlock,
     canBuyKeepsake: !keepsakeBlock,
     currentKeepsakeQuote: keepsakeTier > 0 ? spec.keepsake.quotes[keepsakeTier - 1] : '',
+    projectTier,
+    nextProjectCost,
+    nextProjectStageLabel,
+    currentProjectQuote: projectTier > 0 ? spec.project.quotes[projectTier - 1] : '',
     projectDone,
     ownProjectDone,
     sharedProjectPatron: sharedProject?.knownNow ? sharedProject.climberName : null,
@@ -240,8 +266,11 @@ export function patronagePromptContext(state, presentNames = []) {
     if (tier > 0) {
       parts.push(`생활 애장품 ${tier}단계(${spec.keepsake.tiers[tier - 1]}) — ${spec.keepsake.prompt}`);
     }
-    if (stored.projects?.includes(spec.project.id)) {
+    const pTier = projectTierOf(stored, person, spec.project.id);
+    if (pTier >= 3) {
       parts.push(`숙원 후원 완료(${spec.project.title}) — ${spec.project.prompt}`);
+    } else if (pTier > 0) {
+      parts.push(`숙원 후원 ${pTier}/3단계 진행 중(${spec.project.title} · ${spec.project.tiers[pTier - 1]} 완료) — ${spec.project.summary}`);
     }
     const eng = stored.engraved?.[person];
     if (eng?.text) {
@@ -327,8 +356,14 @@ export function patronageRefundAmount(state, person) {
   for (let i = 0; i < tier && i < PATRONAGE_PRICES.keepsakeTiers.length; i++) {
     total += PATRONAGE_PRICES.keepsakeTiers[i];
   }
-  if (stored.projects?.includes(spec.project.id)) {
-    total += spec.project.cost;
+  const stageTier = stored.projectStages?.[person] || 0;
+  if (stageTier > 0) {
+    for (let i = 0; i < stageTier && i < spec.project.tierCosts.length; i++) {
+      total += spec.project.tierCosts[i];
+    }
+  } else if (stored.projects?.includes(spec.project.id)) {
+    // 3단계 개편 이전 세이브에서 단일 완료한 숙원은 당시 실제 지불한 비용(legacyCost)만 환불한다.
+    total += spec.project.legacyCost;
   }
   const hasEngraved = Boolean(stored.engraved?.[person]?.text);
   let engraveCount = 0;
@@ -356,6 +391,9 @@ export function patronageDeclaration(action) {
     return `맞춰 둔 생활 애장품 「${title}」${objectParticle(title)} 꺼내 ${person}에게 건넨다.`;
   }
   if (kind === 'project') {
+    if (action.tier && action.tier < 3) {
+      return `${person}의 숙원 「${title}」 ${action.tier}단계(${action.stageTitle || detail}) 후원을 마쳤다고 전하며 다음 준비를 함께 살핀다.`;
+    }
     return `${person}의 숙원 「${title}」 후원을 마쳤다고 전하며 기념품 「${detail}」${objectParticle(detail)} 받아 든다.`;
   }
   if (kind === 'engrave') {
@@ -405,27 +443,39 @@ export function performPatronageActionDetail(state, {type, person, text} = {}) {
 
   if (type === 'patron-project') {
     if (status.projectBlock) throw Error(status.projectBlock);
-    const cost = spec.project.cost;
+    const nextTier = status.projectTier + 1;
+    const cost = status.nextProjectCost;
     state.field.coins -= cost;
     const bucket = ensurePatronageBucket(state);
-    bucket.projects = [...(bucket.projects || []), spec.project.id];
-    grantPatronageItem(state, patronProjectItemId(spec.project.id));
+    bucket.projectStages = {...(bucket.projectStages || {}), [person]: nextTier};
+    const stageTitle = spec.project.tiers[nextTier - 1];
+    const quote = spec.project.quotes[nextTier - 1];
+    if (nextTier === 3) {
+      if (!bucket.projects?.includes(spec.project.id)) {
+        bucket.projects = [...(bucket.projects || []), spec.project.id];
+      }
+      grantPatronageItem(state, patronProjectItemId(spec.project.id));
+    }
     const action = {
       type,
       kind: 'project',
       person,
       projectId: spec.project.id,
+      tier: nextTier,
+      stageTitle,
       title: spec.project.title,
-      detail: spec.project.rewardName,
+      detail: nextTier === 3 ? spec.project.rewardName : stageTitle,
       summary: spec.project.summary,
-      quote: spec.project.quote,
-      prompt: spec.project.prompt,
+      quote,
+      prompt: nextTier === 3
+        ? spec.project.prompt
+        : `등반자의 후원으로 숙원 「${spec.project.title}」 ${nextTier}단계(${stageTitle})가 진척된 일을 반갑게 여긴다`,
     };
     action.declaration = patronageDeclaration(action);
-    return {
-      text: `${person} 숙원 후원 「${spec.project.title}」 완료 (${formatMoney(cost)} 사용 · 기념품 「${spec.project.rewardName}」 가방(기념품)에 보관) · ${spec.project.quote}`,
-      action,
-    };
+    const text = nextTier === 3
+      ? `${person} 숙원 후원 3단계 완공 「${spec.project.title}」 (${formatMoney(cost)} 사용 · 기념품 「${spec.project.rewardName}」 가방(기념품)에 보관) · ${quote}`
+      : `${person} 숙원 후원 ${nextTier}단계 「${stageTitle}」 완료 (${formatMoney(cost)} 사용 · ${spec.project.title} ${nextTier}/3단계) · ${quote}`;
+    return {text, action};
   }
 
   if (type === 'patron-engrave') {
@@ -489,6 +539,7 @@ export function performPatronageActionDetail(state, {type, person, text} = {}) {
     const hasAny = Boolean(
       stored && (
         (stored.keepsakes?.[person] || 0) > 0 ||
+        (stored.projectStages?.[person] || 0) > 0 ||
         stored.projects?.includes(spec.project.id) ||
         stored.engraved?.[person] ||
         (stored.albums || []).some(entry => entry.person === person)
@@ -504,6 +555,12 @@ export function performPatronageActionDetail(state, {type, person, text} = {}) {
       delete nextKeepsakes[person];
       if (Object.keys(nextKeepsakes).length) stored.keepsakes = nextKeepsakes;
       else delete stored.keepsakes;
+    }
+    if (stored.projectStages && Object.hasOwn(stored.projectStages, person)) {
+      const nextStages = {...stored.projectStages};
+      delete nextStages[person];
+      if (Object.keys(nextStages).length) stored.projectStages = nextStages;
+      else delete stored.projectStages;
     }
     if (Array.isArray(stored.projects)) {
       const nextProjects = stored.projects.filter(id => id !== spec.project.id);
@@ -569,17 +626,24 @@ export function startPatronageScene(state, person, requestedKind = null) {
       prompt: spec.keepsake.prompt,
     });
   }
-  if (status.ownProjectDone) {
+  if (status.projectTier > 0) {
+    const pTier = status.projectTier;
+    const stageTitle = spec.project.tiers[pTier - 1];
+    const quote = spec.project.quotes[pTier - 1];
     available.push({
       type: 'patron-project',
       kind: 'project',
       person,
       projectId: spec.project.id,
+      tier: pTier,
+      stageTitle,
       title: spec.project.title,
-      detail: spec.project.rewardName,
+      detail: pTier === 3 ? spec.project.rewardName : stageTitle,
       summary: spec.project.summary,
-      quote: spec.project.quote,
-      prompt: spec.project.prompt,
+      quote,
+      prompt: pTier === 3
+        ? spec.project.prompt
+        : `등반자의 후원으로 숙원 「${spec.project.title}」 ${pTier}단계(${stageTitle})가 진척된 일을 반갑게 여긴다`,
     });
   }
   if (status.engraved?.text) {
@@ -655,6 +719,8 @@ export function recentPatronageContext(state, presentNames = [], beforeIndex = n
       return {
         person: a.person,
         kind: a.kind,
+        ...(a.tier ? {tier: a.tier} : {}),
+        ...(a.stageTitle ? {stageTitle: a.stageTitle} : {}),
         title: a.title,
         detail: a.detail,
         ...(a.summary ? {summary: a.summary} : {}),
