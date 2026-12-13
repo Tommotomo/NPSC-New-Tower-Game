@@ -36,7 +36,7 @@ import {
 } from '../dist/game/annex.js';
 import {ANNEX_VOICE_PROFILES} from '../dist/game/annex-voice.js';
 import {correctWorldClock,worldTime,worldWeather} from '../dist/game/world-clock.js';
-import {initialAnnex} from '../dist/game/annex-data.js';
+import {initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {backyardWindowView,houseWindowView,houseNavBadge,HOUSE_TABS} from '../dist/ui/yard.js';
 import {renderClimberBook,bookDue} from '../dist/ui/climber-book.js';
 import {renderStatusNotebook} from '../dist/ui/status-notebook.js';
@@ -322,6 +322,73 @@ test('6슬롯 단계/D+N 해금 · 아늑함 점수 · 주방 요리 탁자 배�
   assert.equal(placeAnnexProp(s, 'window', 'wildflower-vase').ok, true);
   assert.equal(placeAnnexProp(s, 'window', null).ok, true);
   validateRecord(s);
+});
+
+test('일주년 이후에는 지난 인장이 남아도 다음 100일과 주년을 계속 안내한다',()=>{
+  const at=dday=>makeState({lovers:[{name:'사현서',stage:'약혼자'}],day:dday+1});
+  const s=at(372);
+  const v=annexViewData(s);
+  assert.equal(v.dday,372);
+  assert.deepEqual(v.milestones.map(m=>m.day),[...ANNEX_MILESTONES,400,500,600,700,730]);
+  assert.equal(v.nextMilestone,400);
+  const html=residenceDiaryView(s,{modal:'milestones'});
+  assert.match(html,/400일 기념<small>28일 후/);
+  assert.match(html,/class="progress"><b style="width:20%"/);
+  assert.match(html,/2년 차/);
+  assert.match(html,/미수령 인장 6개/);
+  assert.match(html,/data-id="365" aria-label="이전 해 기념일"/);
+  const past=residenceDiaryView(s,{modal:'milestones',mark:365});
+  assert.match(past,/data-act="annex-milestone" data-id="365"/);
+  assert.match(past,/data-id="400" aria-label="다음 해 기념일"/);
+  assert.match(past,/class="unclaimed" data-act="annex-milestones" data-id="200"/);
+  assert.throws(()=>claimAnnexMilestone(s,400),/아직/);
+  assert.throws(()=>claimAnnexMilestone(s,300),/알 수 없는/);
+  assert.throws(()=>claimAnnexMilestone(s,401),/알 수 없는/);
+  for(const [day,next] of [[364,365],[365,400],[399,400],[400,500],[700,730],[729,730],[730,800],[1000,1095],[1095,1100],[7299,7300],[7300,7400]]) {
+    assert.equal(annexViewData(at(day)).nextMilestone,next,'D+'+day);
+  }
+});
+
+test('추가 기념일 인장은 매번 한 번만 지급하고 저장·복원 후에도 인정한다',()=>{
+  const s=makeState({lovers:[{name:'사현서',stage:'약혼자'}],day:401});
+  restoreAnnex(s.tower.yard);
+  const a=s.tower.yard.annex;
+  a.claimedMilestones=[...ANNEX_MILESTONES];
+  const score=characterAffinities(s).get('사현서').score;
+  const before=annexViewData(s);
+  assert.deepEqual(before.claimableMilestones,[400]);
+  assert.match(before.quote,/400일 기념/);
+  assert.match(residenceDiaryView(s),/400일 기념<small>오늘/);
+  assert.ok(before.album.some(e=>e.id==='auto-dday-400'));
+  assert.ok(claimAnnexMilestone(s,'400').ok);
+  assert.equal(characterAffinities(s).get('사현서').score,score+3);
+  assert.match(residenceDiaryView(s),/500일 기념<small>100일 후/);
+  assert.equal(annexViewData(s).album.filter(e=>e.day===400 && e.tag==='기념일').length,1);
+  const restored=JSON.parse(JSON.stringify(s));
+  restoreAnnex(restored.tower.yard);
+  validateRecord(restored);
+  assert.deepEqual(restored.tower.yard.annex.claimedMilestones,[...ANNEX_MILESTONES,400]);
+  assert.throws(()=>claimAnnexMilestone(restored,400),/이미 축하/);
+  assert.deepEqual(annexViewData(restored).claimableMilestones,[]);
+  assert.equal(validAnnex({...a,claimedMilestones:[365,400,401]}),false);
+  assert.equal(validAnnex({...a,claimedMilestones:[400,400]}),false);
+  restored.tower.yard.annex.memories=[];
+  assert.ok(annexViewData(restored).album.some(e=>e.id==='auto-dday-400'));
+});
+
+test('주년 당일은 365일마다 돌아오고 100일 단위와 겹치는 날도 하나만 센다',()=>{
+  for(const [day,years] of [[730,2],[1095,3],[7300,20]]) {
+    const s=makeState({day:day+1});
+    const v=annexViewData(s);
+    assert.equal(v.dday,day);
+    const today=v.milestones.filter(m=>m.day===day);
+    assert.equal(today.length,1);
+    assert.equal(today[0].title,years+'주년 기념');
+    assert.equal(today[0].claimable,true);
+    assert.ok(claimAnnexMilestone(s,day).ok);
+    assert.throws(()=>claimAnnexMilestone(s,day),/이미 축하/);
+    validateRecord(s);
+  }
 });
 
 test('장기 세이브(D+372)에서 선물·편지·평상·장 요약·지나온 기념일·식구·모험이 추억 앨범에 자동 수집된다', () => {

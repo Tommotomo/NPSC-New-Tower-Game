@@ -300,7 +300,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .diary-memo{display:flex;align-items:center;gap:12px;margin-top:20px}
   .diary-memo input{flex:1;min-width:0;background:transparent;border:1px solid var(--ln);font:inherit;color:var(--t1);padding:0 10px;height:36px}
   .diary-memo input::placeholder{color:var(--t3)}
-  .stamps{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin:28px 0;position:relative}
+  .stamp-years{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .stamp-years button{min-width:32px;min-height:32px}
+  .stamp-years button:disabled{opacity:.4}
+  .stamp-years .unclaimed{margin-left:auto;color:var(--rd-accent);font-size:12px}
+  .stamp-years+.stamps{margin-top:12px}
+  .stamps{display:grid;grid-template-columns:repeat(var(--stamp-count),1fr);gap:0;margin:28px 0;position:relative}
   .stamps:before{content:"";position:absolute;height:1px;background:var(--ln);top:50%;left:8%;right:8%}
   .stamps button{display:grid;grid-template-rows:22px 22px 22px;position:relative;color:var(--t3);gap:4px}
   .stamps b{font-size:14px;background:var(--rd-panel);margin:auto;padding:0 3px;line-height:22px}

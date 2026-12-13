@@ -11,8 +11,8 @@ import {
   ANNEX_REPLY_MAX_LEN,
   ANNEX_NOTE_GIFTS,
   ANNEX_STAMP_PLACES,
-  ANNEX_MILESTONE_META,
-  ANNEX_MILESTONE_SET,
+  annexMilestoneDays,
+  annexMilestoneMeta,
   ANNEX_MILESTONES,
   ANNEX_PROP_BY_ID,
   ANNEX_PROPS,
@@ -287,14 +287,12 @@ export function annexCozyScore(state) {
   return Math.min(ANNEX_COZY_MAX, score);
 }
 
-function nextMilestoneDay(days) {
-  for (const m of ANNEX_MILESTONES) if (days < m) return m;
-  return Math.ceil((days + 1) / 100) * 100;
-}
-
-function claimableMilestones(state, dday) {
+function* claimableMilestones(state, dday) {
   const claimed=new Set(annexOf(state)?.claimedMilestones || []);
-  return ANNEX_MILESTONES.filter(m=>dday >= m && !claimed.has(m));
+  for (const mark of annexMilestoneDays(dday)) {
+    if (mark>dday) return;
+    if (!claimed.has(mark)) yield mark;
+  }
 }
 
 function vowPreparationChecklist(state) {
@@ -572,7 +570,7 @@ function buildTurnDayEstimator(state, today) {
   };
 }
 
-function autoAlbumEntries(state, companion, homeCity, claimedMilestones=[]) {
+function autoAlbumEntries(state, companion, homeCity, milestones, savedMemories) {
   const out=[];
   const seenIds=new Set();
   const today=state?.clock ? adventureDay(state.clock) : 1;
@@ -599,11 +597,11 @@ function autoAlbumEntries(state, companion, homeCity, claimedMilestones=[]) {
     `${homeCity?.name || '마을'}의 ${homeCity?.dwelling || '거처'}에 첫 짐을 풀었다.`,
   );
 
-  // ② 지나온 D+N 기념일 이정표 (이미 인장 수령 완료한 구간은 저장 기록에 있으므로 중복 제외)
-  const claimedSet=new Set(claimedMilestones);
-  for (const mark of ANNEX_MILESTONES) {
-    if (dday >= mark && !claimedSet.has(mark)) {
-      const meta=ANNEX_MILESTONE_META[mark];
+  // ② 최근 기억에서 밀려난 기념일도 앨범에 한 번씩 남긴다.
+  const recorded=new Set(savedMemories.filter(m=>m.kind==='anniv').map(m=>m.day));
+  for (const meta of milestones) {
+    const mark=meta.day;
+    if (meta.reached && !recorded.has(mark)) {
       pushEntry(
         `auto-dday-${mark}`,
         originDay + mark - 1,
@@ -958,7 +956,7 @@ export function annexBadgeCount(state) {
   const today=state?.clock ? adventureDay(state.clock) : 1;
   const dday=annexDaysTogether(state);
   let count=0;
-  if (claimableMilestones(state, dday).length > 0) count+=1;
+  if (!claimableMilestones(state, dday).next().done) count+=1;
   const note=annexDailyNote(state);
   if (note && !note.claimed) count+=1;
   if ((a.lastRoutineDay ?? -1) < today) count+=1;
@@ -1076,15 +1074,15 @@ export function claimAnnexNote(state,expected={}) {
 export function claimAnnexMilestone(state, rawDay) {
   guardAnnex(state);
   const mark=Number(rawDay);
-  if (!ANNEX_MILESTONE_SET.has(mark)) throw new Error('알 수 없는 기념일이야.');
+  const comp=activeAnnexCompanion(state);
+  const meta=annexMilestoneMeta(mark,comp?.isRomantic===true);
+  if (!meta) throw new Error('알 수 없는 기념일이야.');
   const dday=annexDaysTogether(state);
   if (dday < mark) throw new Error(`아직 D+${mark}에 도달하지 않았어.`);
   const a=ensureAnnex(state);
   if (a.claimedMilestones.includes(mark)) throw new Error(`D+${mark} 기념일은 이미 축하했어.`);
   a.claimedMilestones=[...a.claimedMilestones, mark].sort((x,y)=>x-y);
 
-  const meta=ANNEX_MILESTONE_META[mark];
-  const comp=activeAnnexCompanion(state);
   const today=state?.clock ? adventureDay(state.clock) : 1;
   const hp=playResource(state,'hp'), mp=playResource(state,'mp');
   if (hp.maximum) changePlayResource(state,'hp',Math.max(1,Math.round(hp.maximum * 0.25)));
@@ -1180,8 +1178,8 @@ export function doAnnexRoutine(state, routineId, petId=null) {
   } else if (routineId==='heal') {
     recover(restRatio + 0.15, restRatio + 0.15);
   } else if (routineId==='toast') {
-    const marks=claimableMilestones(state, annexDaysTogether(state));
-    const mark=marks.length ? marks[marks.length - 1] : annexDaysTogether(state);
+    const dday=annexDaysTogether(state);
+    const mark=Array.from(claimableMilestones(state,dday)).at(-1) ?? dday;
     memExtra=`D+${mark}`;
     a.focusBuffDay=today;
     recover(restRatio, restRatio);
@@ -1363,14 +1361,12 @@ export function annexViewData(state,roomPets=null) {
 
   const tableSlot=slots.find(s=>s.id==='table');
   const tableDish=tableSlot?.dish ? {id:tableSlot.itemId, name:tableSlot.itemName, icon:kitchenIconPath(tableSlot.dish.icon)} : null;
-  const claimable=claimableMilestones(state, dday);
-  const claimedSet=new Set(a.claimedMilestones || []);
-  const milestones=ANNEX_MILESTONES.map(m=>({
-    ...ANNEX_MILESTONE_META[m],
-    reached:dday >= m,
-    claimed:claimedSet.has(m),
-    claimable:dday >= m && !claimedSet.has(m),
-  }));
+  const claimedSet=new Set(a.claimedMilestones);
+  const milestones=Array.from(annexMilestoneDays(dday), day=>{
+    const reached=day<=dday, claimed=claimedSet.has(day);
+    return {...annexMilestoneMeta(day,companion?.isRomantic===true),reached,claimed,claimable:reached && !claimed};
+  });
+  const claimable=milestones.filter(m=>m.claimable).map(m=>m.day);
 
   const cozy=annexCozyScore(state);
   const cozyInfo=annexCozyTier(cozy);
@@ -1418,7 +1414,7 @@ export function annexViewData(state,roomPets=null) {
   const savedMemories=(a.memories || [])
     .filter(m=>companion ? (!m.partner || m.partner===companion.name) : !m.partner)
     .map(m=>({...m, dayLabel:`D+${m.day}`, tag:MEM_TAG[m.kind] || '일상', auto:m.kind!=='memo'}));
-  const autoEntries=autoAlbumEntries(state, companion, homeCity, a.claimedMilestones || []);
+  const autoEntries=autoAlbumEntries(state, companion, homeCity, milestones, savedMemories);
   const album=[...savedMemories, ...autoEntries].sort((x,y)=>(y.day - x.day));
 
   const checklist=vowPreparationChecklist(state);
@@ -1451,7 +1447,7 @@ export function annexViewData(state,roomPets=null) {
     bagDishes,
     milestones,
     claimableMilestones:claimable,
-    nextMilestone:nextMilestoneDay(dday),
+    nextMilestone:milestones.find(m=>!m.reached).day,
     note,
     diary:annexDiaryEntries(state,{open,companion,note,tod,dday}),
     cozy,

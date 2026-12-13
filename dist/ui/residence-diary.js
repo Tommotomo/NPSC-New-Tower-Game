@@ -21,14 +21,17 @@ const portrait=who=>{
 const chosen=(current,other)=>current===other?'chosen':'';
 const shortNames={'porcelain-pair':'백자 찻잔','bell-horn-mini':'청동 축음기','pocket-watch':'회중시계','wildflower-vase':'들꽃 화병','sailport-frame':'노을 액자','yarn-basket':'털실 바구니','pressed-flower-frame':'압화 액자','glow-vase':'야광 꽃병','keepsake-box':'증표함','journal-stack':'일지 묶음','vow-frame':'추억 액자','candle-stand':'황동 촛대'};
 const filters=[['all','전체'],['교환일기','교환일기'],['기념일','기념일','입주'],['편지·선물','편지·선물','편지','선물','쪽지'],['모험','이야기·모험','이야기'],['일상','일상·평상','식탁','평상','식구'],['내 메모','내 메모']];
-const milestoneOf=v=>v.milestones.find(m=>m.day===v.dday) || v.milestones.find(m=>m.claimable) || v.milestones.find(m=>!m.reached) || v.milestones.at(-1);
-const timeTo=(v,m)=>v.dday===m.day?'오늘':m.claimable?'인장 받기':m.claimed?'기념 완료':`${m.day-v.dday}일 후`;
+// 지나간 인장은 목록에서 찾아 받고, D+에는 오늘 축하할 날이나 다음 기념일을 표시한다.
+const milestoneOf=v=>v.milestones.find(m=>m.day===v.dday && m.claimable) || v.milestones.find(m=>m.day===v.nextMilestone);
+const timeTo=(v,m)=>v.dday===m.day?'오늘':m.claimable?'인장 받기':`${m.day-v.dday}일 후`;
 const historyCount=v=>v.album.length+v.diary.length;
 const gifts=gift=>gift.includes('꽃차')?'tea':'gift';
 
 function identity(v,ui) {
   const p=v.companion;
   const m=milestoneOf(v);
+  const start=m.year===1 ? 0 : v.milestones.findLast(prev=>prev.day<m.day).day;
+  const progress=100*(v.dday-start)/(m.day-start);
   const ai=ui.aiBusy?'대화 준비 중':v.aiVoice.active?'AI 대화 다시 받기':'AI 대화';
   const talk=ui.talkText && ui.speaker===(p?.name||'') ? ui.talkText : v.quote;
   return `<aside class="companion">
@@ -38,7 +41,7 @@ function identity(v,ui) {
       <p class="speech" aria-live="polite">${h(talk || (p?'잠시 눈이 마주쳤다.':'혼자 머무는 조용한 방이다.'))}</p>
       ${p?`<div class="talk-row">${btn('talk',icon('talk',21),'','outline',' aria-label="말 걸기"')}${btn('ai-voice',icon('star',18),'','outline',` aria-label="${ai}" aria-busy="${!!ui.aiBusy}"${off(v.block || (ui.writing?'오늘의 일기를 쓰고 있어.':'') || (ui.aiBusy?'오늘의 대화를 준비하고 있어.':''))}`)}</div>`:''}
     </div>
-    ${btn('milestones',`<span class="count"><i>D+</i>${v.dday}</span><span class="next"><span>${h(m.title)}<small>${timeTo(v,m)}</small></span><span class="progress"><b style="width:${Math.min(100,100*v.dday/m.day)}%"></b></span></span>`,m.day,'together',` aria-label="${v.ddayLabel} ${v.dday}일 · 기념일 보기"`)}
+    ${btn('milestones',`<span class="count"><i>D+</i>${v.dday}</span><span class="next"><span>${h(m.title)}<small>${timeTo(v,m)}</small></span><span class="progress"><b style="width:${progress}%"></b></span></span>`,m.day,'together',` aria-label="${v.ddayLabel} ${v.dday}일 · ${h(m.title)} ${timeTo(v,m)} · 기념일 보기"`)}
     ${btn('history',`<span>쌓인 기억</span><i>Memory Log</i><em>${historyCount(v)}</em>${icon('arrow',18)}`,'all','history')}
   </aside>`;
 }
@@ -146,13 +149,32 @@ function dining(v) {
     <footer>${btn('dismiss','닫기')}${btn('feast',v.feastDoneToday?'오늘 기념 만찬 완료':'기념 만찬 열기','','primary',off(v.block||(!v.feastReady?'준비물과 오늘의 만찬 여부를 확인해 줘.':'')))}</footer>`;
 }
 
+function milestoneStamps(v,selected) {
+  const year=selected.year;
+  const marks=v.milestones.filter(m=>m.year===year);
+  const prev=v.milestones.findLast(m=>m.year<year);
+  const next=v.milestones.find(m=>m.year>year);
+  const pending=v.claimableMilestones;
+  const unclaimed=pending.findLast(day=>day<selected.day) ?? pending.at(-1);
+  const nav=prev || next ? `<div class="stamp-years">
+    ${btn('milestones',chevron(-1),prev?.day,'',' aria-label="이전 해 기념일"'+(prev?'':' disabled'))}
+    <span>${year}년 차</span>
+    ${btn('milestones',chevron(1),next?.day,'',' aria-label="다음 해 기념일"'+(next?'':' disabled'))}
+    ${pending.length?btn('milestones','미수령 인장 '+pending.length+'개',unclaimed,'unclaimed',unclaimed===selected.day?' disabled':' aria-label="미수령 인장 '+pending.length+'개 · D+'+unclaimed+' 보기"'):''}
+  </div>` : '';
+  return `${nav}<div class="stamps" style="--stamp-count:${marks.length}">${marks.map(m=>
+    btn('milestones',`<i>D+${m.day}</i><b>${m.claimable?'◇':'◆'}</b><span>${h(m.seal)}</span>`,m.day,
+      (m.reached?'reached ':'')+(m===selected?'selected':''),pressed(m===selected)+` aria-label="D+${m.day} ${h(m.title)} · ${m.claimed?'받음':m.claimable?'인장 받기':timeTo(v,m)}"`)
+  ).join('')}</div>`;
+}
+
 function modal(state,v,ui) {
   let title,body;
   switch(ui.modal){
     case 'milestones': {
       const selected=v.milestones.find(m=>m.day===ui.mark) || milestoneOf(v);
       title=v.ddayLabel+' '+v.dday+'일';
-      body=`<div class="stamps">${v.milestones.map(m=>btn('milestones',`<i>D+${m.day}</i><b>◆</b><span>${h(m.seal)}</span>`,m.day,(m.reached?'reached ':'')+(m===selected?'selected':''),pressed(m===selected))).join('')}</div>
+      body=`${milestoneStamps(v,selected)}
         ${label(h(selected.rewardName),'D+'+selected.day,selected.claimed?'받음':timeTo(v,selected))}
         <p class="prose">${h(selected.bonus)}</p><footer>${btn('history','쌓인 기억 보기','기념일')}${selected.claimable?btn('milestone','인장 받기',selected.day,'primary',off(v.block)):btn('dismiss','확인','','primary')}</footer>`;
       break;

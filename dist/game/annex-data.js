@@ -32,6 +32,33 @@ export const ANNEX_MILESTONE_META = Object.freeze({
   365: {day:365, title:'일주년 기념',  seal:'일년',  rewardName:'사계절의 방 인장',     bonus:'호감 +5 · HP/MP +40%'},
 });
 
+// 첫해의 기존 인장은 유지하고 이후에는 매 100일과 매 주년을 함께 센다.
+const YEAR_DAYS=365;
+const HUNDRED_DAYS=100;
+export function isAnnexMilestone(day) {
+  return ANNEX_MILESTONE_SET.has(day) || (Number.isSafeInteger(day) && day>YEAR_DAYS &&
+    (day%HUNDRED_DAYS===0 || day%YEAR_DAYS===0));
+}
+
+// 현재 연도의 남은 일정까지. 주년과 100일 단위가 겹치면 주년 한 건만 표시한다.
+export function* annexMilestoneDays(dday) {
+  yield* ANNEX_MILESTONES;
+  for (let start=YEAR_DAYS; start<=dday; start+=YEAR_DAYS) {
+    const end=start+YEAR_DAYS;
+    for (let day=start+HUNDRED_DAYS-start%HUNDRED_DAYS; day<end; day+=HUNDRED_DAYS) yield day;
+    yield end;
+  }
+}
+
+export function annexMilestoneMeta(day, romantic=true) {
+  if (!isAnnexMilestone(day)) return null;
+  const year=Math.ceil(day/YEAR_DAYS);
+  if (ANNEX_MILESTONE_META[day]) return {...ANNEX_MILESTONE_META[day],year};
+  const seal=day%YEAR_DAYS===0 ? year+'주년' : day+'일';
+  return {day,year,seal,title:seal+' 기념',rewardName:seal+'의 기록',
+    bonus:(romantic ? '호감 +3 · ' : '')+'HP/MP +25%'};
+}
+
 // 방 분위기 테마 4종 (고양이 방 벽지/포인트 방식)
 export const ANNEX_THEMES = Object.freeze([
   {id:'wood',   name:'따뜻한 원목',  tag:'기본',   cozy:2, swatch1:'#5A4031', swatch2:'#9B4249', filter:'none',                                     note:'포근한 원목 마루와 벽난로 온기'},
@@ -322,7 +349,7 @@ export function restoreAnnex(yard) {
   if (!Number.isSafeInteger(a.lastMealDay)) a.lastMealDay=-1;
   if (!Number.isSafeInteger(a.vowCelebratedDay)) a.vowCelebratedDay=-1;
   if (!Array.isArray(a.claimedMilestones)) a.claimedMilestones=[];
-  else a.claimedMilestones=[...new Set(a.claimedMilestones.filter(n=>ANNEX_MILESTONE_SET.has(n)))].sort((x,y)=>x-y);
+  else a.claimedMilestones=[...new Set(a.claimedMilestones.filter(isAnnexMilestone))].sort((x,y)=>x-y);
   if (!Number.isSafeInteger(a.focusBuffDay)) a.focusBuffDay=-1;
   if (!whole(a.routineCount)) a.routineCount=0;
   if (!Array.isArray(a.memories)) a.memories=[];
@@ -389,7 +416,8 @@ export function validAnnex(a) {
   if (a.lastNoteDay!==undefined && (!Number.isSafeInteger(a.lastNoteDay) || a.lastNoteDay<-1)) return false;
   if (a.lastMealDay!==undefined && (!Number.isSafeInteger(a.lastMealDay) || a.lastMealDay<-1)) return false;
   if (a.vowCelebratedDay!==undefined && (!Number.isSafeInteger(a.vowCelebratedDay) || a.vowCelebratedDay<-1)) return false;
-  if (a.claimedMilestones!==undefined && (!Array.isArray(a.claimedMilestones) || a.claimedMilestones.length>ANNEX_MILESTONES.length || !a.claimedMilestones.every(n=>ANNEX_MILESTONE_SET.has(n)))) return false;
+  if (a.claimedMilestones!==undefined && (!Array.isArray(a.claimedMilestones) || !a.claimedMilestones.every(isAnnexMilestone) ||
+      new Set(a.claimedMilestones).size!==a.claimedMilestones.length)) return false;
   if (a.focusBuffDay!==undefined && (!Number.isSafeInteger(a.focusBuffDay) || a.focusBuffDay<-1)) return false;
   if (!whole(a.routineCount)) return false;
   if (!Array.isArray(a.memories) || a.memories.length>ANNEX_MEMORY_LIMIT || !a.memories.every(validMemory)) return false;

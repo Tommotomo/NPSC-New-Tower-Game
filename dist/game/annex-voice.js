@@ -5,7 +5,7 @@ import {placeById} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {characterSpeechSamples} from './cast-library.js';
 import {FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
-import {ANNEX_MILESTONE_META,ANNEX_PROP_BY_ID,ANNEX_THEME_BY_ID} from './annex-data.js';
+import {annexMilestoneMeta,ANNEX_PROP_BY_ID,ANNEX_THEME_BY_ID} from './annex-data.js';
 import {josa} from './cats.js';
 import {playResource} from './play-resources.js';
 import {porchMemoryEvents,porchMemoryLinesForPerson} from './porch-memory.js';
@@ -943,7 +943,7 @@ export function buildLocalAnnexQuote(state, companion, ctx) {
   if (ctx.injured) {
     line=lineInjured(style, ctx.hpPct);
   } else if (exactMilestone) {
-    line=lineMilestone(style, exactMilestone, ANNEX_MILESTONE_META[exactMilestone]?.title || '기념일', companion.isRomantic, dday);
+    line=lineMilestone(style, exactMilestone, annexMilestoneMeta(exactMilestone)?.title || '기념일', companion.isRomantic, dday);
   } else if (ctx.tableDishName) {
     line=lineTableDish(style, ctx.tableDishName, companion.isRomantic);
   } else if (ctx.noteAvailable) {
@@ -990,7 +990,7 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
   if (ctx.injured) add(lineInjured(style, ctx.hpPct));
   if (ctx.tableDishName) add(lineTableDish(style, ctx.tableDishName, companion.isRomantic));
   if (exactMilestone) {
-    add(lineMilestone(style, exactMilestone, ANNEX_MILESTONE_META[exactMilestone]?.title || '기념일', companion.isRomantic, dday));
+    add(lineMilestone(style, exactMilestone, annexMilestoneMeta(exactMilestone)?.title || '기념일', companion.isRomantic, dday));
   }
   if (ctx.noteAvailable) add(lineUnreadNote(style));
 
@@ -1034,7 +1034,7 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
   }));
   if (!exactMilestone && ctx.claimable.length) {
     const m=ctx.claimable[ctx.claimable.length - 1];
-    add(lineMilestone(style, m, ANNEX_MILESTONE_META[m]?.title || '기념일', companion.isRomantic, dday));
+    add(lineMilestone(style, m, annexMilestoneMeta(m)?.title || '기념일', companion.isRomantic, dday));
   }
 
   if (profile.habits.length > 1) {
