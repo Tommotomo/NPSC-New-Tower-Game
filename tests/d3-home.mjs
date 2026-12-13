@@ -23,7 +23,9 @@ test('the renewed left column names the place, describes it and carries the menu
   assert.match(html, /class="d3-menu-item" data-d3-menu-toggle="field" data-menu="field" aria-expanded="false"/);
   assert.match(html, /class="d3-menu-group" data-menu-group="house"/);
   assert.match(html, /class="d3-menu-item" data-d3-menu-toggle="house" data-menu="house" aria-expanded="false"/);
-  for (const id of ['status', 'job', 'quest', 'mail']) assert.ok(html.includes(`class="d3-menu-page" data-act="d3-sheet" data-id="${id}"`), id);
+  assert.deepEqual([...html.matchAll(/class="d3-menu-page" data-act="d3-sheet" data-id="(\w+)"/gu)].map(m => m[1]), ['status', 'job', 'quest', 'annex', 'mail']);
+  assert.match(html, /data-id="annex" aria-label="등반자 수첩 거처 · 일기" aria-pressed="false"><i aria-hidden="true">Ⅳ<\/i>/);
+  assert.match(html, /data-id="mail"[^>]*><i aria-hidden="true">Ⅴ<\/i>/);
   for (const tab of ['bag', 'shop', 'craft']) assert.ok(html.includes(`data-act="open-panel" data-id="field" data-field-tab="${tab}"`), tab);
   assert.ok(!html.includes('data-id="journal"'), '좌측 메뉴에서 일지 제거');
   assert.ok(!html.includes('<kbd'), '아코디언 옆 단축키 표기 없음');
@@ -41,16 +43,18 @@ test('the renewed left column names the place, describes it and carries the menu
   for (const tab of ['cats', 'dogs', 'garden', 'ranch', 'gate']) assert.ok(withYard.includes(`data-act="open-panel" data-id="cat" data-yard-tab="${tab}"`), tab);
   for (const tab of ['kitchen', 'lab', 'annex']) assert.ok(!withYard.includes(`data-yard-tab="${tab}"`), '뒤뜰 메뉴에서 주방·연구실·별채 제거');
 
-  // 거처가 있는 10층 이후 상태에서는 혼자면 「내 방」, 동거인/연인이 있으면 「우리 방」으로 안채 메뉴에만 나타난다.
+  // 해금되어도 방은 수첩에만 있고 알림 역시 수첩에 붙는다.
   const withHome = createGame({name: '시험 등반자', homeCity: 'bellgate'});
   withHome.tower.clearedFloors = Array.from({length: 11}, (_, n) => n);
   const homeMenu = d3Left(withHome, {yard: true});
-  assert.ok(homeMenu.includes('data-act="open-panel" data-id="house" data-house-tab="annex"'), '내 방은 안채 메뉴에 표시');
-  assert.ok(homeMenu.includes('<span>내 방</span>'), '혼자 거주 시 내 방 표시');
-  assert.ok(!homeMenu.includes('data-yard-tab="annex"'), '내 방은 뒤뜰 메뉴에 표시되지 않음');
+  assert.doesNotMatch(homeMenu, /data-(?:house|yard)-tab="annex"/);
+  assert.match(homeMenu, /data-act="d3-sheet" data-id="annex" aria-label="등반자 수첩 거처 · 일기 · 오늘"/);
+  assert.match(homeMenu, /등반자 수첩<\/b><em>Note<\/em><i class="d3-menu-dot d3-menu-head-dot"/);
+  assert.doesNotMatch(homeMenu, /안채<\/b><em>House<\/em><i class="d3-menu-dot/);
   withHome.tower.yard.home = {mate: '사현서', solo: false};
   const togetherMenu = d3Left(withHome, {yard: true});
-  assert.ok(togetherMenu.includes('<span>우리 방</span>'), '동거인 거주 시 우리 방 표시');
+  assert.doesNotMatch(togetherMenu, /data-(?:house|yard)-tab="annex"/);
+  assert.match(togetherMenu, /data-act="d3-sheet" data-id="annex" aria-label="등반자 수첩 거처 · 일기 · 오늘"/);
 
   // 다른 아코디언(안채 · 뒤뜰)이 열리면 등반자 수첩도 접힌다.
   globalThis.document.documentElement.dataset.d3MenuOpen = 'house';

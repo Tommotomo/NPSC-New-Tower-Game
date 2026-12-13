@@ -8,6 +8,9 @@ import {
   ANNEX_COZY_TIERS,
   ANNEX_MEMO_MAX_LEN,
   ANNEX_MEMORY_LIMIT,
+  ANNEX_REPLY_MAX_LEN,
+  ANNEX_NOTE_GIFTS,
+  ANNEX_STAMP_PLACES,
   ANNEX_MILESTONE_META,
   ANNEX_MILESTONE_SET,
   ANNEX_MILESTONES,
@@ -31,6 +34,8 @@ import {
   restoreAnnex,
 } from './annex-data.js';
 import {characterAffinities} from './affinity.js';
+import {travellingParty} from './party.js';
+import {npcActivityContext} from './npc-activities.js';
 import {giftHistoryForPerson} from './gift-system.js';
 import {kitchenDishByItem,kitchenIconPath,kitchenQualityOf} from './kitchen-data.js';
 import {changePlayResource,playResource} from './play-resources.js';
@@ -57,6 +62,7 @@ export {
   ANNEX_COZY_MAX,
   ANNEX_COZY_TIERS,
   ANNEX_MEMO_MAX_LEN,
+  ANNEX_REPLY_MAX_LEN,
   ANNEX_MILESTONES,
   ANNEX_PROPS,
   ANNEX_ROUTINES,
@@ -105,30 +111,6 @@ const FIBER_CHECK_IDS = new Set([
   'item.ranch.wool.white','item.ranch.wool.lightbrown','item.ranch.wool.brown','item.ranch.wool.grey','item.ranch.wool.black',
   'item.ranch.cloth.white','item.ranch.cloth.lightbrown','item.ranch.cloth.brown','item.ranch.cloth.grey','item.ranch.cloth.black',
   'item.ranch.wool-yarn','item.ranch.wool-blanket','item.ranch.rabbit-fur','item.ranch.rabbit-shawl',
-]);
-
-// 하루 1회 탁자 위 깜짝 쪽지 & 소박한 선물 풀 (경제 균형을 깨지 않는 실용품)
-const SURPRISE_NOTES = Object.freeze([
-  {
-    text:(who,city)=>`아침 일찍 ${city || '장터'}에 들러 따뜻한 빵을 사 왔어. 식기 전에 같이 먹자.`,
-    gift:{coins:4, label:'동화 4닢 · 아침 장보기 잔돈'},
-  },
-  {
-    text:()=>'네 망토 소매 실밥이 풀려 있길래 꿰매 뒀어. 출발 전에 한 번 확인해 봐.',
-    gift:{coins:5, label:'동화 5닢 · 정비 꾸러미'},
-  },
-  {
-    text:()=>'창틀 꽃병 물을 새로 갈아 뒀어. 방에 들어오면 기분 좀 풀릴 거야.',
-    gift:{hpPct:10, mpPct:10, label:'따뜻한 꽃차 (HP·MP +10%)'},
-  },
-  {
-    text:(who,city)=>`오늘따라 ${city || '우리 동네'} 바람이 참 좋네. 다녀오면 차 한 잔 같이 하자.`,
-    gift:{coins:6, label:'동화 6닢 · 비상금 주머니'},
-  },
-  {
-    text:()=>'어제 방에서 나눈 이야기가 계속 생각났어. 오늘도 무사히 돌아와.',
-    gift:{hpPct:15, label:'수제 주먹밥 (HP +15%)'},
-  },
 ]);
 
 function annexOf(state) {
@@ -279,9 +261,17 @@ function slotUnlockedFor(slot, companion, dday) {
   return rank >= slot.minRank || (slot.minDay && dday >= slot.minDay);
 }
 
+function annexForDisplay(state) {
+  const raw=annexOf(state);
+  const slots={...raw?.slots};
+  if (!Object.hasOwn(slots,'window') && Object.hasOwn(slots,'crate')) slots.window=slots.crate;
+  if (!Object.hasOwn(slots,'rug') && Object.hasOwn(slots,'bedside')) slots.rug=slots.bedside;
+  const defaults=initialAnnex();
+  return {...defaults,...raw,slots:{...defaults.slots,...slots}};
+}
+
 export function annexCozyScore(state) {
-  const raw=annexOf(state) || initialAnnex();
-  const a={...initialAnnex(), ...raw, slots:{...initialAnnex().slots, ...(raw.slots || {})}};
+  const a=annexForDisplay(state);
   const theme=ANNEX_THEME_BY_ID.get(a.theme) || ANNEX_THEMES[0];
   const comp=activeAnnexCompanion(state);
   const dday=annexDaysTogether(state);
@@ -359,15 +349,16 @@ export function activeAnnexAiVoice(state, companion=null) {
   return v.day===today ? v : null;
 }
 
-export function saveAnnexAiVoice(state, parsed, {model=''}={}) {
+export function saveAnnexAiVoice(state, parsed, {model='',day,partner,partnerName}={}) {
   guardAnnex(state);
   const comp=activeAnnexCompanion(state);
   if (!comp?.name) throw new Error('함께 지내는 상대가 있어야 오늘의 대화를 저장할 수 있어.');
+  const today=adventureDay(state.clock);
+  checkDiaryTarget(today,comp.name,{day,partner:partner ?? partnerName});
   if (!parsed?.quote || !Array.isArray(parsed.lines) || !parsed.lines.length) {
     throw new Error('저장할 대화 내용이 비어 있어.');
   }
   const a=ensureAnnex(state);
-  const today=state?.clock ? adventureDay(state.clock) : 1;
   a.aiVoice={
     day:today,
     partner:comp.name,
@@ -378,6 +369,12 @@ export function saveAnnexAiVoice(state, parsed, {model=''}={}) {
     model:model ? String(model).slice(0, 160) : null,
     createdAt:new Date().toISOString(),
   };
+  // 답장을 쓰거나 선물을 받은 글은 대화를 다시 받아도 당시 원문을 유지한다.
+  const entry=diaryEntry(a,today,comp.name);
+  if (entry && a.aiVoice.noteText && !entry.reply && !entry.claimed && (a.lastNoteDay ?? -1)<today) {
+    entry.text=a.aiVoice.noteText;
+    entry.fromAi=true;
+  }
   return {ok:true, voice:a.aiVoice, message:`${comp.name}의 오늘 대화를 새로 받아 두었다.`};
 }
 
@@ -431,14 +428,16 @@ export function annexDailyNote(state, voiceCtx=null) {
   const a=annexOf(state) || initialAnnex();
   const claimed=(a.lastNoteDay ?? -1) >= today;
   const spec=homeCitySpec(state);
-  const idx=hashSeed(`${state?.id || 'slot'}:${today}:${comp.name}:annex-note`) % SURPRISE_NOTES.length;
-  const pick=SURPRISE_NOTES[idx];
+  const archived=diaryEntry(a,today,comp.name);
+  const gift=archived ? ANNEX_NOTE_GIFTS.find(g=>g.label===archived.giftLabel)
+    : ANNEX_NOTE_GIFTS[hashSeed(`${state?.id || 'slot'}:${today}:${comp.name}:annex-note`) % ANNEX_NOTE_GIFTS.length];
+  if (archived) return {from:comp.name,day:today,claimed,text:archived.text,gift,fromAi:archived.fromAi};
   const ai=activeAnnexAiVoice(state, comp);
   const wt=state?.clock ? worldTime(state) : {season:'봄'};
   const tod=annexTimeOfDay(state);
   const noteText=ai?.noteText || buildLocalAnnexNoteText(state, comp, {
     cityName:spec?.cityName || '',
-    giftLabel:pick.gift?.label || '',
+    giftLabel:gift.label,
     todId:tod.id,
     season:wt.season || '봄',
     latestGift:voiceCtx?.latestGift || null,
@@ -448,9 +447,88 @@ export function annexDailyNote(state, voiceCtx=null) {
     day:today,
     claimed,
     text:noteText,
-    gift:pick.gift,
+    gift,
     fromAi:Boolean(ai?.noteText),
   };
+}
+
+// D+는 관계에 따라 바뀔 수 있어 실제 조합 키는 상대 이름과 모험 날짜로 정한다.
+const diaryEntry=(a,day,partner)=>a?.diary?.find(e=>e.day===day && e.partner===partner);
+function checkDiaryTarget(today,who,{day,partner}) {
+  if (day!==undefined && day!==today || partner!==undefined && partner!==who) {
+    throw new Error('날짜나 상대가 바뀌었어. 오늘의 일기를 다시 열어 줘.');
+  }
+}
+
+const DIARY_TITLES = {
+  morning:['아침 창가에서','햇살이 닿는 자리','나서기 전에'],
+  sunset:['노을이 질 무렵','저녁의 작은 부탁','해 질 녘 창가'],
+  'night-rain':['등불 아래','창가에 남긴 글','불을 끄기 전에'],
+};
+
+function residenceStamp(state) {
+  const home=homeCityId(state);
+  return ANNEX_STAMP_PLACES.includes(home) ? home : 'tower0';
+}
+
+// 함께 있는 장소와 공개된 독립 활동만 현재 위치의 근거로 쓴다.
+// 우편 수령처·고향·지난 만남은 현 위치가 아니므로 그 밖에는 거처의 우표를 쓴다.
+export function annexStampPlace(state,companion=activeAnnexCompanion(state)) {
+  const name=companion?.name;
+  if (!name) return residenceStamp(state);
+  const here=travellingParty(state).includes(name) || state.encounter===name || state.scenePeople?.includes(name);
+  const city=here ? state.place : npcActivityContext(state,name).current?.place;
+  return ANNEX_STAMP_PLACES.includes(city) ? city : residenceStamp(state);
+}
+
+// 열람용 사본. 방에 처음 온 날에는 저장 이전에도 같은 글을 미리 볼 수 있다.
+export function annexDiaryEntries(state,view=null) {
+  if (!view) return annexViewData(state).diary;
+  if (!view.open || !view.companion || !view.note) return [];
+  const {note,tod,dday}=view;
+  const a=annexOf(state);
+  const saved=a?.diary || [];
+  const current=diaryEntry(a,note.day,note.from);
+  const titles=DIARY_TITLES[tod.id];
+  const today=current || {
+    day:note.day, partner:note.from, dday, time:tod.id==='night-rain' ? '밤비' : tod.label,
+    placeId:annexStampPlace(state,view.companion),
+    title:titles[hashSeed(note.from+':'+note.day+':diary') % titles.length],
+    text:note.text, giftLabel:note.gift.label, claimed:note.claimed, reply:'', fromAi:note.fromAi,
+  };
+  // 우표를 기록하지 않던 저장본은 상대의 현재 여행지를 과거 일기에 소급하지 않는다.
+  const fallback=residenceStamp(state);
+  const history=saved.filter(e=>e.partner===note.from && e.day<note.day)
+    .sort((a,b)=>b.day-a.day).map(e=>({...e,placeId:e.placeId ?? fallback,archived:true}));
+  return [{...today,placeId:today.placeId ?? fallback,claimed:note.claimed,archived:Boolean(current)},...history];
+}
+
+// 수첩을 직접 열었을 때만 현재 글을 보관한다. 같은 날 같은 상대는 다시 추가하지 않는다.
+export function archiveAnnexDiary(state,expected={}) {
+  if (!annexOpen(state) || yardBlock(state)) return {ok:false,changed:false,entry:null};
+  const who=activeAnnexCompanion(state)?.name;
+  if (!who) return {ok:false,changed:false,entry:null};
+  const today=adventureDay(state.clock);
+  checkDiaryTarget(today,who,expected);
+  const prior=diaryEntry(annexOf(state),today,who);
+  if (prior) return {ok:true,changed:false,entry:{...prior}};
+  const {archived,...entry}=annexDiaryEntries(state)[0];
+  const a=annexOf(state) || ensureAnnex(state);
+  (a.diary ??= []).push(entry);
+  return {ok:true,changed:true,entry:{...entry}};
+}
+
+export function saveAnnexDiaryReply(state,rawText,{day,partner}={}) {
+  guardAnnex(state);
+  if (!Number.isSafeInteger(day) || !partner) throw new Error('답장할 오늘의 일기를 골라 줘.');
+  const reply=typeof rawText==='string' ? rawText.replace(/\r\n?/gu,'\n').trim() : '';
+  if (!reply) throw new Error('답장을 적어 줘.');
+  if (reply.length>ANNEX_REPLY_MAX_LEN) throw new Error(`답장은 ${ANNEX_REPLY_MAX_LEN}자 안으로 적어 줘.`);
+  const result=archiveAnnexDiary(state,{day,partner});
+  if (!result.ok) throw new Error('함께 지내는 상대가 있어야 답장을 남길 수 있어.');
+  const entry=diaryEntry(annexOf(state),day,partner);
+  entry.reply=reply;
+  return {ok:true,entry:{...entry},message:'오늘의 일기에 답장을 남겼어.'};
 }
 
 function clipAlbum(text, max=110) {
@@ -968,12 +1046,15 @@ export function placeAnnexProp(state, slotId, itemId) {
 }
 
 // 탁자 위 깜짝 쪽지 읽기 & 소박한 선물 수령 (하루 1회, 0턴)
-export function claimAnnexNote(state) {
+export function claimAnnexNote(state,expected={}) {
   guardAnnex(state);
   const note=annexDailyNote(state);
   if (!note) throw new Error('지금은 탁자에 놓인 쪽지가 없어.');
+  checkDiaryTarget(note.day,note.from,expected);
   if (note.claimed) throw new Error('오늘 쪽지는 이미 확인했어.');
-  const a=ensureAnnex(state);
+  const {entry}=archiveAnnexDiary(state,expected);
+  const a=annexOf(state);
+  diaryEntry(a,note.day,note.from).claimed=true;
   a.lastNoteDay=note.day;
   const g=note.gift || {};
   if (g.coins && state.field) state.field.coins=(state.field.coins || 0) + g.coins;
@@ -985,7 +1066,7 @@ export function claimAnnexNote(state) {
     const mp=playResource(state,'mp');
     if (mp.maximum) changePlayResource(state,'mp',Math.max(1,Math.round(mp.maximum * g.mpPct / 100)));
   }
-  appendMemory(a, {day:annexDaysTogether(state), partner:note.from, kind:'note', text:`${note.from}의 쪽지: “${note.text}”`});
+  appendMemory(a, {day:entry.dday, partner:note.from, kind:'note', text:`${note.from}의 쪽지: “${entry.text}”`});
   return {ok:true, message:`${note.from}의 쪽지 확인 · ${g.label || '마음을 받았다'}`};
 }
 
@@ -1237,7 +1318,7 @@ export function annexPromptContext(state) {
 
 export function annexViewData(state) {
   const open=annexOpen(state);
-  if (!open) return {open:false, partners:[], partner:null, companion:null, homeCity:null, roomLabel:'내 방'};
+  if (!open) return {open:false, partners:[], partner:null, companion:null, homeCity:null, roomLabel:'내 방',diary:[]};
   const homeId=homeCityId(state);
   const spec=homeCitySpec(state);
   const homeCity={id:homeId, name:spec?.cityName || '', dwelling:homeDwellingName(state, spec) || '내 거처'};
@@ -1248,8 +1329,7 @@ export function annexViewData(state) {
   const dday=annexDaysTogether(state);
   const mode=partner ? 'romance' : companion ? 'housemate' : 'solo';
 
-  const raw=annexOf(state) || initialAnnex();
-  const a={...initialAnnex(), ...raw, slots:{...initialAnnex().slots, ...(raw.slots || {})}};
+  const a=annexForDisplay(state);
   const today=state?.clock ? adventureDay(state.clock) : 1;
   const tod=annexTimeOfDay(state);
   const theme=ANNEX_THEME_BY_ID.get(a.theme) || ANNEX_THEMES[0];
@@ -1370,6 +1450,7 @@ export function annexViewData(state) {
     claimableMilestones:claimable,
     nextMilestone:nextMilestoneDay(dday),
     note,
+    diary:annexDiaryEntries(state,{open,companion,note,tod,dday}),
     cozy,
     cozyMax:ANNEX_COZY_MAX,
     cozyTier:cozyInfo,

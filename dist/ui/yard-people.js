@@ -23,7 +23,7 @@ export const YARD_ANCHORS = Object.freeze({
   'ranch:barn':[[183,102],[508,155],[60,228],[317,320]],    // 외양간 왼쪽 앞 · 물통 오른쪽 · 왼쪽 풀밭 · 아래 울타리 틈
   'ranch:stable':[[147,77],[199,120],[293,110],[308,314]],  // 표지판 위 · 울타리 왼쪽 끝 · 마구간 앞 문 옆 · 아래 울타리 틈
   lab:[[276,132],[86,206],[464,206],[276,302]],             // 벽난로·칠판 앞 러그 · 왼쪽 진열장 통로 · 오른쪽 선반 통로 · 아래 현관 매트 앞
-  annex:[[328,266],[386,268],[266,154],[146,150],[416,232],[274,292]], // 러그 앞 둘 · 벽난로 앞 · 창가 · 멍냥이 방석 옆 · 중앙 통로
+  annex:[[208,164],[254,166],[266,154],[146,150],[416,232],[274,292]], // 벽난로 옆 둘 · 벽난로 앞 · 창가 · 멍냥이 방석 옆 · 중앙 통로
 });
 // 별채(552×336) 가구 장애물(탁자+스툴 · 소파+바구니 · 멍냥이 방석)과 중앙 회랑 경유점.
 const ANNEX_BLOCKS = Object.freeze([
@@ -346,7 +346,6 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
     const still=Boolean(reduced?.matches);
     const animById=new Map(cast.filter(entry=>entry.info.ready && entry.info.ok).map(entry=>[entry.id,config.layouts[entry.info.layout].animations]));
     const stepped=new Set();
-    let annexSpawnIndex=0;
     for (const entry of cast) {
       const id=entry.id;
       if (!entry.info.ready) continue;
@@ -373,8 +372,8 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         if (person.couple) endCouple(person.couple);
         person.geo=geo.key; person.path=[]; person.mode='idle'; person.frame=0;
         if (isAnnex) {
-          // 별채에 들어오면 둘이 소파·러그 앞에서 자연스럽게 나란히 시작한다.
-          const startIdx=annexSpawnIndex++ % geo.anchors.length;
+          // 별채에 들어오면 둘이 벽난로 앞에서 자연스럽게 나란히 시작한다.
+          const startIdx=entry.own ? 0 : 1;
           person.anchor=startIdx;
           person.x=geo.anchors[startIdx].x;
           person.y=geo.anchors[startIdx].y;

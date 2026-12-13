@@ -1,4 +1,4 @@
-// 뒤뜰 창(고양이 방 · 강아지 방 · 텃밭 · 목장 · 평상)과 안채 창(주방 · 연구실 · 별채)을 그린다.
+// 뒤뜰 창(고양이 방 · 강아지 방 · 텃밭 · 목장 · 평상)과 안채 창(주방 · 연구실)을 그린다.
 // A안 공통 틀: 상태 띠 + [왼쪽 552×336 장면과 고르는 타일 | 오른쪽 집중 카드와 서브 탭]. 멍냥이 방은 cats.js가 그린다.
 import {escapeHTML as h} from './shared.js';
 import {animalIcon,catSprite,catWindowView,setAnimalPose} from './cats.js';
@@ -22,9 +22,8 @@ import {kitchenReadyCount} from '../game/kitchen.js';
 import {gateView} from './yard-gate.js';
 import {patchPorchSurface} from './porch-people.js';
 import {gateBadgeCount} from '../game/gate-notes.js';
-import {annexView,resetAnnexPetPreview} from './yard-annex.js';
-import {activeAnnexCompanion,annexBadgeCount,annexDaysTogether,annexOpen,annexRoomLabel} from '../game/annex.js';
-export {resetAnnexPetPreview};
+import {annexOpen,romanticPartners} from '../game/annex.js';
+export {resetAnnexPetPreview} from './yard-annex.js';
 
 const ART = './assets/yard/';
 // 텃밭 그림(276×168, Little Dreamyland 타일로 만든 뒤뜰)의 밭 자리. 2배로 그리고 창 안에 통째로 보인다.
@@ -82,7 +81,7 @@ function cropSprite(crop,stage,className='') {
 }
 
 export const YARD_TABS = Object.freeze(['cats','dogs','garden','ranch','gate']);
-export const HOUSE_TABS = Object.freeze(['kitchen','lab','annex']);
+export const HOUSE_TABS = Object.freeze(['kitchen','lab']);
 
 // 상단 메뉴 배지: 뒤뜰(텃밭·목장·평상)에서 마무리할 일 수.
 export function yardNavBadge(state) {
@@ -91,10 +90,10 @@ export function yardNavBadge(state) {
   return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="yard:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="yard" data-d3-kind="roll" data-d3-value="${ready}" aria-label="뒤뜰에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
 }
 
-// 상단 메뉴 배지: 안채(주방·연구실·별채)에서 마무리할 일 수.
+// 상단 메뉴 배지: 안채(주방·연구실)에서 마무리할 일 수.
 export function houseNavBadge(state) {
   const open=yardOpen(state);
-  const ready=labReadyCount(state)+(open ? kitchenReadyCount(state)+annexBadgeCount(state) : 0);
+  const ready=labReadyCount(state)+(open ? kitchenReadyCount(state) : 0);
   return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="house:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="house" data-d3-kind="roll" data-d3-value="${ready}" aria-label="안채에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
 }
 
@@ -123,17 +122,10 @@ function houseTabs(state,tab) {
   const labChip=labReady ? tabBadge('완료 '+labReady,'point') : labBusy ? tabBadge('연구 '+labBusy+'/3') : '';
   const kReady=kitchenReadyCount(state);
   const kitchenChip=kReady ? tabBadge('완료 '+kReady,'point') : '';
-  const aOpen=annexOpen(state);
-  const aLabel=aOpen ? annexRoomLabel(state) : '내 방';
-  const aComp=aOpen ? activeAnnexCompanion(state) : null;
-  const aDay=aOpen ? annexDaysTogether(state) : 0;
-  const aBadge=aOpen ? annexBadgeCount(state) : 0;
-  const annexChip=aOpen ? tabBadge((aComp?.isRomantic ? '♥ ' : '')+'D+'+aDay, aBadge > 0 ? 'point' : '') : '';
-  const item=(id,label,badge,extra='')=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"${extra}><span class="ds-tab__label">${label}</span>${badge}</button>`;
+  const item=(id,label,badge)=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"><span class="ds-tab__label">${label}</span>${badge}</button>`;
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="안채">
     ${item('kitchen','주방',kitchenChip)}
     ${item('lab','연구실',labChip)}
-    ${aOpen ? item('annex',aLabel,annexChip,` title="${h(aLabel)} · D+${aDay}"`) : ''}
   </div>`;
 }
 
@@ -523,7 +515,7 @@ function gardenView(state,selected,sub='seeds') {
 export function patchYardSurface(surface,html) {
   if (!surface || typeof document==='undefined') return false;
   if (surface.querySelector('.gate-stage')) return patchPorchSurface(surface,html);
-  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen','.yard-annex'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
+  const room=['.yard-garden','.yard-lab','.yard-ranch','.yard-kitchen'].find(sel=>surface.querySelector(sel+' .yard-pet-left>.cat-nest'));
   if (!room) return false;
   const tpl=document.createElement('template');
   tpl.innerHTML=html;
@@ -546,14 +538,10 @@ export function patchYardSurface(surface,html) {
   const focusInNest=Boolean(focusKey && cur.nest.contains(active));
   const oldList=cur.right.querySelector('.kx-list,.lab-list');
   const listScroll=oldList?.scrollTop || 0;
-  // 장면: 칸 수가 같으면 바뀐 칸만, 다르면(말풍선이 생기는 등) 무대 안쪽만 바꾼다.
-  const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
   if (room==='.yard-ranch') syncRanchStage(cur.stage,next.stage);
-  else if (room==='.yard-garden' || room==='.yard-lab' || room==='.yard-kitchen' || room==='.yard-annex') {
-    if (room==='.yard-annex') {
-      if (cur.stage.style.backgroundImage!==next.stage.style.backgroundImage) cur.stage.style.backgroundImage=next.stage.style.backgroundImage;
-      if (cur.stage.dataset.annexPartner!==next.stage.dataset.annexPartner) cur.stage.dataset.annexPartner=next.stage.dataset.annexPartner || '';
-    }
+  else {
+    // 텃밭·주방·연구실에서 돌아다니는 동거인과 당번 동물의 움직임을 이어 간다.
+    const curKids=[...cur.stage.children], nextKids=[...next.stage.children];
     const curPets=new Map(curKids.filter(el=>el.dataset?.petId).map(el=>[el.dataset.petId,el]));
     for (const el of curKids) {
       if (el.classList?.contains('yard-person') || el.classList?.contains('yard-pet-heart')) continue;
@@ -565,9 +553,7 @@ export function patchYardSurface(surface,html) {
       if (old && old.dataset.duty===el.dataset.duty) { old.title=el.title; continue; }
       cur.stage.append(el);
     }
-  } else if (curKids.length===nextKids.length) {
-    curKids.forEach((kid,index)=>{ if (kid.outerHTML!==nextKids[index].outerHTML) kid.replaceWith(nextKids[index]); });
-  } else cur.stage.replaceChildren(...nextKids);
+  }
   // 왼쪽 열의 나머지와 오른쪽 열, 탭 바 · 상태 띠.
   for (const kid of [...cur.left.children]) if (kid!==cur.nest) kid.remove();
   cur.left.append(...[...next.left.children].filter(kid=>kid!==next.nest));
@@ -596,9 +582,21 @@ function labView(state,ui) {
   return laboratoryView(state,ui,scene);
 }
 
+// 실제로 여러 명과 관계를 맺은 기존 저장본에서만 안채의 거처 설정을 유지한다.
+// 수첩은 현재 함께 사는 한 사람의 기록만 보여 준다.
+function residenceSetting(state) {
+  if (!annexOpen(state)) return '';
+  const partners=romanticPartners(state);
+  if (partners.length<2) return '';
+  const saved=state.tower.yard.annex?.partner;
+  const options=partners.map(({name,stage})=>
+    `<option value="${h(name)}"${saved===name?' selected':''}>${h(name)} · ${h(stage)}</option>`).join('');
+  return `<label class="yard-home-field"><span>거처 동반자</span><select class="ds-select ds-select--sm" data-residence-companion aria-label="거처 동반자">${options}</select></label>`;
+}
+
 // 함께 사는 사람: 동거인과, 동거인이 없어도 내 캐릭터가 뒤뜰 맵을 돌아다닐지를 고른다.
 // 호감도와 무관하게 누구든 고를 수 있다. 뒤뜰용 그림이 등록된 사람만 맵에 보인다(assets/yard/character/characters.json).
-function homeBar(state) {
+function homeBar(state,setting='') {
   const home=yardHome(state);
   const names=listPartyNames(state.player?.name);
   const list=home.mate && !names.includes(home.mate) ? [home.mate,...names] : names;
@@ -610,22 +608,20 @@ function homeBar(state) {
       : '동거인을 정하면 나와 동거인이 안채·뒤뜰 맵에 나타난다. 호감도와 상관없이 누구든 고를 수 있다.';
   return `<div class="yard-home" role="group" aria-label="함께 사는 사람">
     <label class="yard-home-field"><span>동거인</span><select class="ds-select ds-select--sm" data-yard-mate aria-label="동거인">${options}</select></label>
-    <label class="yard-home-check"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
+    ${setting}<label class="yard-home-check"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-yard-solo${home.solo ? ' checked' : ''}><span>동거인이 없어도 돌아다니기</span></label>
     <small class="yard-home-note">${h(note)}</small>
   </div>`;
 }
 
-export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={},annex={}}={}) {
+export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={}}={}) {
   if (!catNestState(state).open) return `<div class="yard-window is-house-window">${labView(state,laboratory)}</div>`;
-  const effectiveTab=tab==='annex' && !annexOpen(state) ? 'kitchen' : (tab==='lab' || tab==='annex' ? tab : 'kitchen');
-  const body=effectiveTab==='lab' ? labView(state,laboratory)
-    : effectiveTab==='annex' ? annexView(state,annex)
-      : kitchenView(state,kitchen);
-  return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${body}${homeBar(state)}</div>`;
+  const effectiveTab=HOUSE_TABS.includes(tab) ? tab : 'kitchen';
+  const body=effectiveTab==='lab' ? labView(state,laboratory) : kitchenView(state,kitchen);
+  return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${body}${homeBar(state,residenceSetting(state))}</div>`;
 }
 
-export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',laboratory={},ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={},gate={},annex={}}={}) {
-  if (tab==='kitchen' || tab==='lab') return houseWindowView(state,{tab,laboratory,kitchen,annex});
+export function backyardWindowView(state,{tab='cats',selected=null,list='owned',plot=0,zone=null,more=null,catSub='family',gardenSub='seeds',laboratory={},ranchSub='crew',ranchCodex='chicken',ranchPicked=[],ranchFacility='coop',ranchSelected=null,kitchen={},gate={}}={}) {
+  if (HOUSE_TABS.includes(tab)) return houseWindowView(state,{tab,laboratory,kitchen});
   if (!catNestState(state).open) return catWindowView(state,{selected,tab:list});
   const effectiveTab=YARD_TABS.includes(tab) ? tab : 'cats';
   const body=effectiveTab==='garden' ? gardenView(state,plot,gardenSub)

@@ -1,9 +1,10 @@
-// 등반자 수첩 Ⅳ 편지함: 받은 편지 · 보낸 편지 · 새 편지 쓰기 · 약속 · 우편 거점 현황.
+// 등반자 수첩 Ⅴ 편지함: 받은 편지 · 보낸 편지 · 새 편지 쓰기 · 약속 · 우편 거점 현황.
 // 편지함 화면에는 서신 모델 이름을 노출하지 않는다(서신 받을 모델은 게임 설정에서 따로 지정).
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
+import {diaryStampUrl, diaryOrnamentUrl} from './residence-art.js';
 import {placeById} from '../game/data.js';
 import {fieldView} from '../game/field-kit.js';
 import {adventureDay, calendarDayIndex, worldTime} from '../game/world-clock.js';
@@ -231,7 +232,7 @@ function renderLeftColumn(state, mail, ctx, ui, inboxAll) {
   </section>`;
 }
 
-// 봉투 2안(기록국 우표 · 띠지 앞면 콜라주): 왼쪽 띠지와 노끈 위 밀랍 봉인, 오른쪽 위 초상 우표와 겹친 물결 소인,
+// 봉투 2안(기록국 우표 · 띠지 앞면 콜라주): 왼쪽 띠지와 노끈 위 밀랍 봉인, 오른쪽 위 발신지 우표와 겹친 물결 소인,
 // 괘선 주소란과 목각 분류 도장. 밀랍은 편지 성격별 그림 세 장(공문 · 특급 · 우편)을 쓴다.
 const ENVELOPE_WAX = Object.freeze({
   official: '기관 공문 봉인',
@@ -253,6 +254,19 @@ export function envelopeLook(m) {
   const hash = [...String(m.id || '')].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const number = String(10 + hash % 90);
   return {wax, paper, chop, chopTone, number};
+}
+
+// 옛 편지에는 지역 ID 대신 '종문성 · 우편소'나 '0층 문턱도시 길드'가 남아 있다.
+// 발신인의 현재 위치와 플레이어가 편지를 읽는 장소는 사용하지 않는다.
+function envelopeStamp(m, number) {
+  const label = String(m.fromPlace || '').split('·', 1)[0].trim();
+  const place = Object.values(placeById).find(p => label === p.name || label.startsWith(p.name + ' '));
+  const stamp = diaryStampUrl(m.fromPlaceId || place?.id || label);
+  if (stamp) return `<img class="cb-env-town-stamp" src="${h(stamp)}" width="88" height="100" alt="" draggable="false">`;
+  return `<span class="cb-env-stamp">
+    <span class="cb-env-stamp-face">${envelopeStampFace(m)}</span>
+    <span class="cb-env-stamp-foot"><i>탑 우편</i><b>${h(number)}</b></span>
+  </span>`;
 }
 
 function envelopeStampFace(m) {
@@ -390,10 +404,7 @@ function renderEnvelope(state, mail, m, ui, {modelReady = false}) {
             <span class="cb-env-chop" data-tone="${look.chopTone}">${h(look.chop)}</span>
           </div>
           <div class="cb-env-postage" aria-hidden="true">
-            <span class="cb-env-stamp-lift"><span class="cb-env-stamp">
-              <span class="cb-env-stamp-face">${envelopeStampFace(m)}</span>
-              <span class="cb-env-stamp-foot"><i>탑 우편</i><b>${h(look.number)}</b></span>
-            </span></span>
+            <span class="cb-env-stamp-lift">${envelopeStamp(m, look.number)}</span>
             ${envelopePostmark(postmarkPlace, sentStr)}
           </div>
         </div>
@@ -461,6 +472,8 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
   const isRandom = m.kind === 'random';
   const isNotice = m.kind === 'notice';
   const canReply = m.fromKind === 'fixed' || m.fromKind === 'special';
+  const ornament = canReply && !isNotice && !isRandom ? diaryOrnamentUrl(m.from) : '';
+  const paragraphs = b.paragraphs.map(p => `<p>${h(p).replace(/\n/g, '<br>')}</p>`).join('');
   const canRewrite = !isNotice && !isRandom;
   const kindLabel = isRandom ? randomKindLabel(m) : m.fromKind === 'special' && m.kind === 'reply' ? '탑 안 답장' : (KIND_LABELS[m.kind] || '편지');
   const look = isRandom ? RANDOM_MAIL_BY_ID.get(m.templateId)?.look : null;
@@ -549,7 +562,7 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
 
     <div class="cb-letter-body${isNotice ? ' is-notice' : ''}${isRandom ? ' is-random' : ''}${look ? ` is-look-${h(look)}` : ''}">
       <div class="cb-letter-greet">${h(b.greeting)}</div>
-      ${b.paragraphs.map(p => `<p>${h(p).replace(/\n/g, '<br>')}</p>`).join('')}
+      ${ornament ? `<div class="cb-letter-prose"><img class="cb-letter-ornament" src="${h(ornament)}" alt="" draggable="false">${paragraphs}</div>` : paragraphs}
       <div class="cb-letter-sign">
         <span>${h(b.closing)}</span>
         <b>${h(b.signature)}</b>

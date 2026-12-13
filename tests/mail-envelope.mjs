@@ -35,7 +35,7 @@ test('봉투 2안: 편지 성격에 따라 밀랍 · 지질 · 분류 도장이 
   assert.equal(envelopeLook(base).number, number, '같은 편지는 우표 번호가 같다');
 });
 
-test('봉투 2안: 띠지 밀랍 · 초상 우표 · 물결 소인 · 괘선 주소란을 그린다', () => {
+test('봉투 2안: 띠지 밀랍 · 발신지 우표 · 물결 소인 · 괘선 주소란을 그린다', () => {
   const state = createGame({name:'서연'}, {firstMeeting:'남라온', travelTogether:false});
   state.field.coins = 500;
   state.partyMembers = [];
@@ -51,7 +51,8 @@ test('봉투 2안: 띠지 밀랍 · 초상 우표 · 물결 소인 · 괘선 주
   assert.match(card, /data-paper="ivory"/u);
   assert.match(card, /class="cb-env-band"/u);
   assert.match(card, /class="cb-env-wax" data-wax="mail" role="img" aria-label="우편 봉인"/u);
-  assert.match(card, /class="cb-env-stamp-face"><svg[\s\S]*?<img class="dossier-portrait-img"/u, '보낸 이 초상이 우표에 들어간다');
+  assert.match(card, /class="cb-env-town-stamp" src="\.\/assets\/diary\/stamps\/bellgate\.png" width="88" height="100"/u, '봉투에 기록된 종문성 우표를 쓴다');
+  assert.doesNotMatch(card, /cb-env-stamp-(?:face|foot)/u, '테두리와 글자가 있는 원화에 별도 우표 틀을 겹치지 않는다');
   assert.match(card, /<svg class="cb-env-postmark"[\s\S]*?우편 소인[\s\S]*?종문성/u);
   assert.match(card, /<b>보낸 곳<\/b>/u);
   assert.match(card, /class="cb-env-name">남라온</u);

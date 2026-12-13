@@ -30,6 +30,7 @@ const SHORT_CATEGORY_LABELS = Object.freeze({
 });
 
 const VALID_CATEGORIES = new Set(NOTICE_CATEGORIES.map(row => row.id).filter(id => id !== 'all'));
+const ANNEX_NOTICE = /^(?:안채 )?(?:별채|우리 방|내 방|거처 · 일기|교환일기|둘만의 기록)(?:\s|$)/u;
 
 const NORMALIZED_BADGES = Object.freeze({
   'SFX ON': '효과음 켜짐',
@@ -190,7 +191,8 @@ export function classifyNotice({badge = '', text = '', tone = 'info', category =
     entry?.gateAction ||
     entry?.annexAction ||
     fa === 'dotom-buy' ||
-    /^(?:평상|납품 상자|고양이 방|강아지 방|동물 가족|뒤뜰|목장|텃밭|주방|별채|도톰)/u.test(cleanBadge) ||
+    ANNEX_NOTICE.test(cleanBadge) ||
+    /^(?:평상|납품 상자|고양이 방|강아지 방|동물 가족|뒤뜰|목장|텃밭|주방|도톰)/u.test(cleanBadge) ||
     /(?:평상 부탁 쪽지|평상 답례|평상 찻자리|평상 단골|납품 상자|목장 가축|목장 가공|부화기|고양이 방|강아지 방|별채|둘만의 기록|수거꾼이)/u.test(body)
   ) {
     return 'yard';
@@ -282,7 +284,7 @@ export function deriveBadgeForSystemEntry(entry, category = '') {
     if (/^평상 단골/u.test(text)) return '평상 단골';
     return '평상';
   }
-  if (entry?.annexAction || /^별채/u.test(text)) return '별채';
+  if (entry?.annexAction || /^별채/u.test(text)) return '거처 · 일기';
   if (entry?.scheduleEvent || /대기 · \d+분/u.test(text)) return '일정 대기';
   if (fa && Object.hasOwn(FIELD_ACTION_LABELS, fa)) return FIELD_ACTION_LABELS[fa];
   if (entry?.gift) return '선물';
@@ -305,9 +307,11 @@ export function deriveBadgeForSystemEntry(entry, category = '') {
 export function inferNoticeAction(item) {
   const cat = item?.category || 'system';
   const text = `${item?.badge || ''} ${item?.text || ''}`;
+  if (ANNEX_NOTICE.test(item?.badge || '') || (cat === 'yard' && /별채|둘만의 기록|안채 (?:우리|내) 방/u.test(text))) {
+    return {label: '거처 · 일기 열기', panel: 'book', tab: 'annex'};
+  }
   if (cat === 'yard') {
     if (/평상/u.test(text)) return {label: '평상 열기', panel: 'cat', tab: 'gate'};
-    if (/별채/u.test(text)) return {label: '별채 열기', panel: 'house', tab: 'annex'};
     if (/목장|납품 상자|가축|부화기|수거꾼/u.test(text)) return {label: '목장 열기', panel: 'cat', tab: 'ranch'};
     if (/강아지/u.test(text)) return {label: '강아지 방', panel: 'cat', tab: 'dogs'};
     if (/고양이|동물 가족/u.test(text)) return {label: '고양이 방', panel: 'cat', tab: 'cats'};

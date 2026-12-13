@@ -4,18 +4,57 @@ import {createGame} from '../dist/game/engine.js';
 import {fieldView} from '../dist/game/field-kit.js';
 import {fieldKitPanel} from '../dist/ui/field-kit.js';
 import {renderClimberBook, bookTab, bookLevel, BOOK_TABS} from '../dist/ui/climber-book.js';
+import {renderStatusNotebook, selectStatusTab} from '../dist/ui/status-notebook.js';
+import {tabsKeydown} from '../dist/ui/shared.js';
 import {plainText} from '../dist/ui/climber-book-growth.js';
-import {sceneView} from '../dist/ui/views.js';
+import {sceneDock, sceneView} from '../dist/ui/views.js';
 
 const renewal = run => {
   globalThis.document = {documentElement: {dataset: {visualTheme: 'd3'}}};
   try { return run(); } finally { delete globalThis.document; }
 };
 
-test('the renewed notebook has four pages and sends old tab names to them', () => {
-  assert.deepEqual(BOOK_TABS.map(([key]) => key), ['status', 'job', 'quest', 'mail']);
-  for (const [old, page] of [['gear', 'status'], ['bag', 'status'], ['career', 'job'], ['relations', 'quest'], ['quest', 'quest'], ['letter', 'mail'], ['postbox', 'mail'], ['mail', 'mail'], ['nope', 'status']]) {
+test('the renewed notebook has five pages and sends old tab names to them', () => {
+  assert.deepEqual(BOOK_TABS.map(([key]) => key), ['status', 'job', 'quest', 'annex', 'mail']);
+  assert.deepEqual(BOOK_TABS.slice(3), [['annex', 'IV', '거처 · 일기'], ['mail', 'V', '편지함']]);
+  for (const [old, page] of [['gear', 'status'], ['bag', 'status'], ['career', 'job'], ['relations', 'quest'], ['quest', 'quest'], ['home', 'annex'], ['annex','annex'], ['letter', 'mail'], ['postbox', 'mail'], ['mail', 'mail'], ['nope', 'status']]) {
     assert.equal(bookTab(old), page, old);
+  }
+});
+
+test('the residence and mail aliases select the same page in the notebook and dock', () => {
+  const state=createGame({name:'여진'});
+  for (const [alias, id] of [['home','annex'], ['letter','mail'], ['postbox','mail']]) {
+    for (const render of [renderClimberBook, renderStatusNotebook]) {
+      const html=render(state,alias,{activeOnly:true});
+      assert.match(html, new RegExp(`aria-selected="true" tabindex="0"[^>]*data-id="${id}"`));
+      assert.ok(html.includes(`data-sb-page="${id}">`));
+    }
+    assert.match(sceneDock(alias,true), new RegExp(`data-id="${id}"[^>]*aria-pressed="true"`));
+    assert.doesNotMatch(sceneDock(alias,false), /aria-pressed="true"/);
+    renewal(() => {
+      const html=sceneView({state, companion:null, statusTab:alias, notebookOpen:true});
+      assert.match(html, new RegExp(`class="d3-menu-page" data-act="d3-sheet" data-id="${id}"[^>]*aria-pressed="true"`));
+    });
+  }
+});
+
+test('keyboard navigation selects the visible page and keeps focus on its tab', () => {
+  const pages = BOOK_TABS.map(([sbPage]) => ({dataset:{sbPage}}));
+  const list = {matches:()=>true, querySelectorAll:()=>tabs};
+  const rail = {classList:{contains:name=>name==='climber-book'}, querySelector:sel=>sel==='.sb-tabs' ? list : null, querySelectorAll:()=>pages};
+  let focused;
+  const tabs = BOOK_TABS.map(([id]) => ({
+    dataset:{id}, parentElement:list, isConnected:true,
+    closest() { return this; }, focus() { focused=this; }, click() { selectStatusTab(rail,id); },
+    setAttribute(key,value) { this[key]=value; },
+  }));
+  focused=tabs[2];
+  for (const [key,id] of [['ArrowRight','annex'],['ArrowRight','mail'],['ArrowLeft','annex'],['Home','status'],['End','mail']]) {
+    tabsKeydown({key,target:focused,preventDefault(){},stopPropagation(){}});
+    assert.equal(focused.dataset.id, id);
+    assert.deepEqual(tabs.filter(t=>t.tabIndex===0 && t['aria-selected']==='true').map(t=>t.dataset.id),[id]);
+    assert.deepEqual(pages.filter(p=>!p.hidden).map(p=>p.dataset.sbPage),[id]);
   }
 });
 
@@ -31,9 +70,10 @@ test('the book gathers the climber on one screen and every action keeps its exis
   const state = createGame({name: '여진'}, {firstMeeting: '남라온', travelTogether: true});
   const html = renderClimberBook(state, 'quest');
   assert.match(html, /<aside id="play-status-rail" class="play-rail climber-book"/);
-  assert.equal(html.match(/role="tabpanel"/g).length, 4);
+  assert.equal(html.match(/role="tabpanel"/g).length, 5);
   assert.match(html, /cb-page-quest"[^>]*data-sb-page="quest">/, 'the asked page is the open one');
   assert.match(html, /cb-page-status"[^>]*data-sb-page="status" hidden>/);
+  assert.match(html, /cb-page-annex"[^>]*data-sb-page="annex" hidden><\/div>/);
   assert.match(html, /cb-page-mail"[^>]*data-sb-page="mail" hidden>/);
   // Ⅰ 장비, Ⅱ 능력치 나누기, Ⅲ 프로필 편집·일행·임무
   assert.ok(!html.includes('data-equipment-slot="weapon"'), 'inactive pages are not rendered');

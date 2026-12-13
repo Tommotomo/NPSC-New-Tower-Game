@@ -1,5 +1,7 @@
 import {stepItemPage,setItemPage,resetItemPages} from './ui/item-pages.js';
-import {renderClimberBook} from './ui/climber-book.js';
+import {renderClimberBook,bookTab} from './ui/climber-book.js';
+import {changeResidenceView,diaryTarget,freshResidence,rememberResidenceInput,syncResidence} from './ui/residence-actions.js';
+import {diaryDraftKey} from './ui/residence-diary.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
 import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
 import {bindScenePopovers} from './ui/scene-popovers.js';
@@ -10,7 +12,7 @@ import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js
 import {inNpcRoom,mapNpcRooms,npcRoomTripTarget} from './game/tower-npc.js';
 import {districtById,districtGoId,districtTripTarget,inDistrict,mapDistricts} from './game/districts.js';
 import {chooseCampfireTime, chooseInnStay} from './ui/campfire.js';
-import {worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
+import {adventureDay,worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
 // Define <wa-select> before the first render. A deferred import let every saved
 // model's <wa-option> paint as plain stacked text until the chunk arrived.
 import './ui/scene/vendor/components/select.js';
@@ -104,7 +106,7 @@ import {
   removeDutyPet, renameLivestock, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
 import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
-import {addAnnexMemo,annexOpen,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
+import {addAnnexMemo,archiveAnnexDiary,saveAnnexDiaryReply,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
 import {feedAllNestCats, feedNestCat, nestPlay, isInstantCatAction, performInstantCatAction, performPetCare, petCareActionState} from './game/cats.js';
@@ -167,6 +169,10 @@ const noticeCenter = bindNoticeCenter(content, {
       proxy.remove();
       return;
     }
+    if ((panel === 'house' || panel === 'cat' || panel === 'book') && tab === 'annex') {
+      openResidence();
+      return;
+    }
     if (panel === 'book') {
       if (renewalWindows()) {
         statusTab = tab || 'status';
@@ -177,7 +183,7 @@ const noticeCenter = bindNoticeCenter(content, {
       }
       return;
     }
-    if (panel === 'house' || (panel === 'cat' && ['kitchen','lab','annex'].includes(tab))) {
+    if (panel === 'house' || (panel === 'cat' && ['kitchen','lab'].includes(tab))) {
       if (tab) houseTab = tab;
       openPanel('house');
       return;
@@ -249,7 +255,7 @@ const infoPanels = {
   get character() { return renewalWindows() ? ['프로필 편집','room','등반자'] : ['등반자','room','등반자 수첩']; },
   get field() { return renewalWindows() ? ['보급','stack','상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
   atlas:['자료·발견 도감','book','발견 기록'],
-  get house() { return ['안채','home', yardOpen(state) ? (annexOpen(state) ? '주방 · 연구실 · ' + annexRoomLabel(state) : '주방과 연구실') : '연구실 · 제작 · 강화']; },
+  get house() { return ['안채','home', yardOpen(state) ? '주방과 연구실' : '연구실 · 제작 · 강화']; },
   cat:['뒤뜰','star','고양이와 텃밭'],
   guild:['길드 게시판','stack','게시판 · 장부 · 회보'],
 };
@@ -347,7 +353,8 @@ let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen'
 let guildTab = 'board', guildPick = null, guildQuantity = null;
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let gateUi = {sub:'now',pick:null};
-let annexUi = {slot:'table',decorMode:false,sub:'daily',albumFilter:'all',talkText:null,talkIdx:0,aiBusy:false};
+let annexUi = freshResidence();
+let roomScenePending = false;
 let catSub = 'family', gardenSub = 'seeds', laboratoryUi = {}, ranchSub = 'crew', ranchCodex = 'chicken', ranchPicked = [], ranchFacility = 'coop', ranchSelected = null;
 startCatNest();
 // 글꼴은 쓰이는 굵기만 그때그때 받는다. 그런데 창을 열어 둔 채 새 판이 배포되면 그 뒤에 처음 쓰이는 굵기(굵은 글씨 등)는
@@ -1948,7 +1955,7 @@ function showPlay(snapshot = null) {
   setNoticeStoreContext(state);
   const editingLogId = editingLog?.surface === 'scene' ? editingLog.id : null;
   const sceneRewind = confirmingRewind?.surface === 'scene' ? confirmingRewind : null;
-  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,bookPersonLoreTab,bookGearWearer,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
+  const html = renewalCopy(sceneView({state,companion:scenePerson(state),yard:catNavVisible(state),statusTab,notebookOpen,bagCategory,bagItem,relationFilter,relationSort,bookPerson,bookPersonLoreTab,bookGearWearer,annex:annexUi,mailUI,modelReady:mailModelReady(state),editingLogId,confirmingRewind:sceneRewind}));
   const form = $('action-form');
   motion.sync();
   if (!form || shownSlot !== state.id) {
@@ -2053,6 +2060,8 @@ function show() {
   const loading = startupLoading || Boolean(fault) || Boolean(accounts?.screen && accounts.busy);
   if (loading) syncMusicLoading(true);
   const result = withDerivedCache(renderGame);
+  if (notebookOpen && statusTab==='annex') syncResidence($('play-status-rail'));
+  if (notebookOpen) revealBookTab();
   if (!loading) syncMusicLoading(false);
   return result;
 }
@@ -2426,7 +2435,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi,annex:annexUi}); break;
+    case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi}); break;
     case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
@@ -2728,19 +2737,79 @@ function preserveBookMotion(current,replacement) {
 }
 
 // Refresh only the notebook; opening a page does not rebuild the scene or map.
+function beginResidence() {
+  resetAnnexPetPreview();
+  const {drafts,memos}=annexUi;
+  annexUi={...freshResidence(),drafts,memos};
+}
+
+function openResidence(button=null) {
+  playWindows.close('house');
+  if (button?.closest('.play-window')?.dataset.panel==='cat') playWindows.close('cat');
+  openBook('annex',button);
+}
+
+// 손으로 갈피를 연 날의 원문만 저장한다. 렌더·일기 넘기기·팝업은 저장하지 않는다.
+function archiveResidenceVisit() {
+  const room=$('play-status-rail')?.querySelector('.residence-diary[data-unarchived]');
+  if (!room) return;
+  const {person:partner,today}=room.dataset,day=Number(today);
+  void update(next=>withDerivedCache(()=>archiveAnnexDiary(next,{partner,day})),notice);
+}
+
+document.addEventListener('input',e=>{
+  if (e.target.closest?.('.residence-diary')) rememberResidenceInput(annexUi,e.target);
+});
+document.addEventListener('keydown',e=>{
+  const modal=e.target.closest?.('.diary-dialog');
+  if (!modal || e.isComposing) return;
+  if (e.key==='Escape') {
+    e.preventDefault();e.stopPropagation();
+    modal.querySelector('[data-act="annex-dismiss"]')?.click();
+  } else if (e.key==='Enter' && e.target.name==='annex-memo') {
+    e.preventDefault();modal.querySelector('[data-act="annex-memo"]')?.click();
+  } else e.stopPropagation();
+},true);
+document.addEventListener('click',e=>{
+  if (!e.target.matches?.('.diary-dialog')) return;
+  const r=e.target.getBoundingClientRect();
+  if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)
+    e.target.querySelector('[data-act="annex-dismiss"]')?.click();
+});
+document.addEventListener('cancel',e=>{
+  if (!e.target.matches?.('.diary-dialog')) return;
+  e.preventDefault();
+  e.target.querySelector('[data-act="annex-dismiss"]')?.click();
+},true);
+
+
+// 좁은 화면에서는 선택한 쪽만 탭 표시줄 안으로 옮긴다. 본문 스크롤은 유지한다.
+function revealBookTab() {
+  if (!notebookOpen || !matchMedia('(max-width: 1024px)').matches) return;
+  const tabs=$('play-status-rail')?.querySelector('.cb-tabs');
+  if (!tabs || tabs.scrollWidth<=tabs.clientWidth) return;
+  const selected=tabs.querySelector('[aria-selected="true"]');
+  if (!selected) return;
+  const edge=tabs.getBoundingClientRect(), tab=selected.getBoundingClientRect();
+  if (tab.left<edge.left) tabs.scrollLeft+=tab.left-edge.left;
+  else if (tab.right>edge.right) tabs.scrollLeft+=tab.right-edge.right;
+}
+
 function showBook() {
   if (!renewalWindows()) { show(); return; }
   withDerivedCache(() => {
     const rail = $('play-status-rail');
     if (!rail) { show(); return; }
     const template = document.createElement('template');
-    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,mailUI,modelReady:mailModelReady(state)}));
+    template.innerHTML = renewalCopy(renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,annex:annexUi,mailUI,modelReady:mailModelReady(state)}));
     const markup = template.content.firstElementChild.outerHTML;
     preserveBookMotion(rail,template.content.firstElementChild);
     patchNode(rail,template.content.firstElementChild);
+    if (notebookOpen && statusTab==='annex') syncResidence(rail);
+    revealBookTab();
     sourceMarkup.set(rail,markup);
     content.querySelector('.play-desk')?.classList.toggle('notebook-open',notebookOpen);
-    for (const button of content.querySelectorAll('[data-act="d3-sheet"]')) button.setAttribute('aria-pressed',String(notebookOpen && button.dataset.id === statusTab));
+    for (const button of content.querySelectorAll('[data-act="d3-sheet"]')) button.setAttribute('aria-pressed',String(notebookOpen && button.dataset.id === bookTab(statusTab)));
     const toggle = $('topbar').querySelector('[data-act="toggle-notebook"]');
     if (toggle) { toggle.setAttribute('aria-expanded',String(notebookOpen)); toggle.textContent=notebookOpen ? '장면으로' : '상태창'; }
     motion.sync();
@@ -2774,6 +2843,7 @@ function closeBook(after = null) {
   const finish = () => {
     bookLeaving = null;
     notebookOpen = false;
+    annexUi.modal='';
     showBook();
     after?.();
   };
@@ -2790,6 +2860,7 @@ function closeBook(after = null) {
 
 function openBook(page,trigger=null) {
   if (bookLeaving) return false;
+  page=bookTab(page);
   const questId = trigger?.dataset?.questId;
   if (trigger?.dataset?.person) {
     if (bookPerson !== trigger.dataset.person) bookPersonLoreTab = 'profile';
@@ -2797,11 +2868,13 @@ function openBook(page,trigger=null) {
   }
   if (fieldTab === 'quests') fieldTab = 'shop';
   const wasOpen = notebookOpen && statusTab === page, wasShown = notebookOpen;
+  if (page==='annex' && !wasOpen) beginResidence();
   statusTab = page;
   notebookOpen = true;
   if (!wasOpen) sfx.play('click');
   if (page === 'mail') void syncMailIfNeeded();
   showBook();
+  if (page==='annex') archiveResidenceVisit();
   if (!wasShown) slideBookIn();
   const rail = $('play-status-rail');
   const card = questId ? rail?.querySelector(`[data-quest-id="${CSS.escape(questId)}"]`) : null;
@@ -2834,12 +2907,8 @@ function openPanel(id,trigger=null,fromHistory=false) {
         fieldCategories.quests = 'all';
       }
       if (id === 'house') {
-        const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
-        if (!allowed.includes(houseTab)) houseTab = allowed[0];
-        if (!playWindows.get(id) && houseTab === 'annex') {
-          resetAnnexPetPreview();
-          annexUi = {...annexUi, talkText:null};
-        }
+        if (!yardOpen(state)) houseTab='lab';
+        else if (!['kitchen','lab'].includes(houseTab)) houseTab='kitchen';
       }
       if (id === 'cat' && !playWindows.get(id)) {
         resetPetRoomPreview();
@@ -3539,6 +3608,8 @@ function setGame(next) {
   mailAbortController = null;
   fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null; fieldSmithMode = 'repair';
   laboratoryUi = {};
+  annexUi = freshResidence();
+  roomScenePending = false;
   fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
   fieldShopId = 'general'; fieldTradeMode = 'buy'; fieldShopQty = 1;
@@ -3596,6 +3667,11 @@ bindModelPicker(content,modelClient,async (pair,field)=>{
 });
 document.addEventListener('error',event => {
   const img=event.target;
+  if (img?.matches?.('img[data-diary-art]')) {
+    if (img.closest('.post') && !img.src.endsWith('/tower0.png')) img.src='./assets/diary/stamps/tower0.png';
+    else img.hidden=true;
+    return;
+  }
   if (!img?.matches?.('img[data-portrait-img]')) return;
   if (img.dataset.portraitOriginal) {
     img.src=img.dataset.portraitOriginal;
@@ -3954,21 +4030,13 @@ document.addEventListener('click',async event => {
       }
       if (button.dataset.fieldTab === 'bag' && bagItem) fieldBagItem = bagItem;
     }
+    if ((id==='house' || id==='cat') && (button.dataset.houseTab==='annex' || button.dataset.yardTab==='annex')) {
+      openResidence(button);
+      return;
+    }
     if (id === 'house') {
-      const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
-      if (button.dataset.houseTab) {
-        const nextTab = allowed.includes(button.dataset.houseTab) ? button.dataset.houseTab : allowed[0];
-        if (nextTab === 'annex' && houseTab !== 'annex') {
-          resetAnnexPetPreview();
-          annexUi = {...annexUi, talkText:null};
-        }
-        houseTab = nextTab;
-      } else if (!allowed.includes(houseTab)) {
-        houseTab = allowed[0];
-      } else if (houseTab === 'annex') {
-        resetAnnexPetPreview();
-        annexUi = {...annexUi, talkText:null};
-      }
+      if (!yardOpen(state)) houseTab='lab';
+      else if (button.dataset.houseTab) houseTab=button.dataset.houseTab==='lab'?'lab':'kitchen';
     }
     if (id === 'cat' && button.dataset.yardTab) {
       const allowed = ['cats','dogs','garden','ranch','gate'];
@@ -4418,9 +4486,11 @@ document.addEventListener('click',async event => {
     if (bookLeaving) return;
     const wasOpen = notebookOpen;
     if (notebookOpen && statusTab === id) { closeBook(); return; }
+    if (id==='annex') beginResidence();
     statusTab = id || 'status'; notebookOpen = true;
     if (statusTab === 'mail') void syncMailIfNeeded();
     showBook();
+    if (statusTab==='annex') archiveResidenceVisit();
     if (!wasOpen) slideBookIn();
     if (notebookOpen) { const rail = $('play-status-rail'); (rail?.querySelector('.cb-tabs [aria-selected="true"]') || rail?.querySelector('.d3-sheet-close'))?.focus({preventScroll:true}); }
     return;
@@ -4505,8 +4575,10 @@ document.addEventListener('click',async event => {
   if (action === 'status-tab') {
     if (id !== statusTab && selectStatusTab($('play-status-rail'),id)) {
       sfx.play('click');
+      if (id==='annex') beginResidence();
       statusTab = id;
       showBook();
+      if (id==='annex') archiveResidenceVisit();
       if (statusTab === 'mail') void syncMailIfNeeded();
       const kicker = $('play-status-rail').querySelector('.d3-sheet-kicker');
       if (kicker) kicker.textContent = d3SheetKicker(id);
@@ -5030,9 +5102,40 @@ document.addEventListener('click',async event => {
     else runVisit();
     return;
   }
+  if (action?.startsWith('annex-') && changeResidenceView(annexUi,button)) {
+    sfx.play('click');
+    showBook();
+    if (action==='annex-edit') $('room-reply')?.focus();
+    if (action==='annex-entry') {
+      const page=$('play-status-rail').querySelector('.paper');
+      page?.querySelector('.letter-body')?.scrollTo(0,0);
+      if (matchMedia('(max-width:670px)').matches) page?.scrollIntoView({block:'start'});
+    }
+    if (action==='annex-album-filter') $('play-status-rail').querySelector('.scroll-list')?.scrollTo(0,0);
+    return;
+  }
+  if (action==='annex-reply') {
+    const input=$('room-reply'), text=input?.value;
+    if (!text?.trim()) {input?.setCustomValidity('답장을 한 줄 남겨 줘.');input?.reportValidity();return;}
+    const target=diaryTarget(button), session=annexUi, key=diaryDraftKey(target.partner,target.day);
+    button.disabled=true;
+    const ok=await update(next=>withDerivedCache(()=>saveAnnexDiaryReply(next,text,target)));
+    if (ok && session.drafts.get(key)===text) session.drafts.delete(key);
+    if (session!==annexUi) return;
+    button.disabled=false;
+    if (ok) {
+      sfx.play('paper');
+      if (notebookOpen && statusTab==='annex') showBook();
+    }
+    return;
+  }
+
+
   if (action === 'annex-ai-voice') {
     if (annexUi.aiBusy || !state) return;
+    const session=annexUi, wanted=button.closest('.residence-diary')?.dataset.person;
     if (modelClient.status.phase === 'connecting') await refreshModelSettings();
+    if (session!==annexUi || session.aiBusy || !button.isConnected) return;
     const resolved = resolveLetterModelSelection(state);
     if (!resolved.ready || resolved.fallbackOnly) {
       const msg = resolved.fallbackOnly
@@ -5042,13 +5145,13 @@ document.addEventListener('click',async event => {
       return;
     }
     let req = null;
-    try { req = prepareAnnexAiVoiceRequest(state); } catch (err) {
+    try { req = withDerivedCache(()=>prepareAnnexAiVoiceRequest(state)); } catch (err) {
       showToast(annexRoomLabel(state), err?.message || '오늘의 대화를 준비하지 못했어.');
       return;
     }
-    annexUi = {...annexUi, aiBusy:true};
-    const host = playWindows.get('house');
-    if (host) renderInfoWindow('house', host);
+    if (req.partnerName!==wanted) return;
+    session.aiBusy=true;
+    showBook();
     sfx.play('click');
     const slotBefore = state.id;
     try {
@@ -5058,64 +5161,50 @@ document.addEventListener('click',async event => {
         useGuide: false,
         ...(resolved.targetProvider ? {targetProvider: resolved.targetProvider, targetModel: resolved.targetModel} : {}),
       }, {context: {turn: state.turn, playerName: state.player?.name || ''}});
-      if (state?.id !== slotBefore) return;
+      if (state?.id !== slotBefore || session!==annexUi || req.day!==adventureDay(state.clock) || withDerivedCache(()=>annexViewData(state).companion?.name)!==wanted) return;
       const parsed = parseAnnexVoiceResponse(result.text, {partnerName: req.partnerName});
       if (!parsed.ok) throw new Error(parsed.reason || 'AI 대화 형식을 해석하지 못했어.');
       const modelLabel = [result.provider, result.model].filter(Boolean).join('/');
-      const ok = await update(next => { saveAnnexAiVoice(next, parsed.voice, {model: modelLabel}); });
-      annexUi = {...annexUi, aiBusy:false, talkText:null, talkIdx:0};
-      if (ok) {
-        show();
+      const ok = await update(next => withDerivedCache(()=>saveAnnexAiVoice(next,parsed.voice,{model:modelLabel,partner:wanted,day:req.day})));
+      if (ok && session===annexUi) {
+        session.talkText=null;session.talkIdx=0;
         sfx.play('questAccept');
-        showToast(annexRoomLabel(state), `✦ ${req.partnerName}의 오늘 대사 ${parsed.voice.lines.length}줄과 쪽지를 받아 두었어.`);
+        showToast(annexRoomLabel(state),wanted+'의 오늘 대화를 받아 두었어.');
       }
     } catch (err) {
-      annexUi = {...annexUi, aiBusy:false};
-      const curHost = playWindows.get('house');
-      if (curHost) renderInfoWindow('house', curHost);
-      if (err?.code !== 'cancelled') {
-        showToast(annexRoomLabel(state), err?.message || 'AI 대화를 불러오지 못했어.');
-      }
+      if (session===annexUi && err?.code!=='cancelled') showToast(annexRoomLabel(state),err?.message || 'AI 대화를 불러오지 못했어.');
+    } finally {
+      session.aiBusy=false;
+      if (session===annexUi && notebookOpen && statusTab==='annex') showBook();
     }
     return;
   }
-  if (action === 'annex-slot' || action === 'annex-decor-toggle' || action === 'annex-sub' || action === 'annex-album-filter' || action === 'annex-talk' || action === 'annex-pet' || action === 'annex-bgm') {
-    if (action === 'annex-slot') {
-      annexUi = {...annexUi, slot:id || 'table', sub:'decor'};
-      sfx.play('click');
-    } else if (action === 'annex-decor-toggle') {
-      annexUi = {...annexUi, decorMode:!annexUi.decorMode};
-      sfx.play('click');
-    } else if (action === 'annex-sub') {
-      annexUi = {...annexUi, sub:['daily','album','decor'].includes(id) ? id : 'daily'};
-      sfx.play('click');
-    } else if (action === 'annex-album-filter') {
-      annexUi = {...annexUi, albumFilter:id || 'all'};
-      sfx.play('click');
-    } else if (action === 'annex-talk') {
-      const view = annexViewData(state);
+  if (['annex-talk','annex-pet','annex-bgm'].includes(action)) {
+    annexUi.speaker=button.closest('.residence-diary')?.dataset.person||'';
+    if (action === 'annex-talk') {
+      const view = withDerivedCache(()=>annexViewData(state));
       const lines = view.talkLines || [];
       const idx = lines.length ? (annexUi.talkIdx % lines.length) : 0;
       const line = lines[idx] || view.quote;
-      annexUi = {...annexUi, talkText:line, talkIdx:idx + 1};
+      annexUi.talkText=line;annexUi.talkIdx=idx+1;
       sfx.play('click');
     } else if (action === 'annex-pet') {
       const petId = button.dataset.petId || '';
       const pet = animalEntry(state, petId);
       const isDog = pet?.species === 'dog';
       const petName = pet ? catDisplayName(pet) : '반려동물';
-      annexUi = {...annexUi, talkText:isDog ? `${petName}이(가) 꼬리를 살랑이며 손을 핥았다.` : `${petName}이(가) 방석 위에서 기분 좋게 골골거렸다.`};
+      annexUi.talkText=isDog ? `${petName}이(가) 꼬리를 살랑이며 손을 핥았다.` : `${petName}이(가) 방석 위에서 기분 좋게 골골거렸다.`;
       sfx.play(isDog ? 'bark' : 'meow');
     } else if (action === 'annex-bgm') {
       const title = nextMusicTrack();
       const msg = title ? `♪ 축음기 태엽을 감았다 — ${title}` : '♪ 축음기 태엽을 감아 새 선율을 틀었다.';
-      annexUi = {...annexUi, talkText:msg};
+      annexUi.talkText=msg;annexUi.modal='';
       sfx.play('click');
       showToast(annexRoomLabel(state), msg);
     }
-    const host = playWindows.get('house');
+    const host=$('play-status-rail');
     if (host) {
-      renderInfoWindow('house',host);
+      showBook();
       if (action === 'annex-pet') {
         const petEl = host.querySelector('.annex-pet');
         if (petEl) {
@@ -5132,23 +5221,30 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'annex-scene') {
-    if (!canAct()) return;
-    let visit = null;
-    const ok = await update(next => { visit = startAnnexScene(next); });
-    if (!ok || !visit) return;
+    if (!canAct() || roomScenePending || bookLeaving) return;
+    roomScenePending=true;
+    const slot=state.id,turn=state.turn;
+    let visit=null;
+    const ok=await update(next=>{visit=withDerivedCache(()=>startAnnexScene(next));});
+    if (!ok || !visit) {roomScenePending=false;return;}
     sfx.play('click');
-    show();
-    const runAnnex = () => { void chooseScene('act', visit.declaration, state.turn); };
-    if (playWindows.size) closePanel(runAnnex);
-    else runAnnex();
+    closeBook(async ()=>{
+      try {
+        if (state?.id===slot && state.turn===turn) await chooseScene('act',visit.declaration,turn);
+      } finally {roomScenePending=false;}
+    });
     return;
   }
   if (action === 'annex-memo') {
     const input = button.closest('[data-annex-memo-form]')?.querySelector('[name="annex-memo"]');
     const text = input?.value ?? '';
     let msg = '';
-    const ok = await update(next => { msg = addAnnexMemo(next, text).message; });
+    if (!text.trim()) { input?.focus();return; }
+    const owner=button.closest('.residence-diary').dataset.person;
+    const ok = await update(next => { msg = withDerivedCache(()=>addAnnexMemo(next,text)).message; });
     if (ok) {
+      annexUi.memos.delete(owner);
+      annexUi.albumFilter='내 메모';
       if (input) input.value = '';
       show();
       if (msg) showToast(annexRoomLabel(state), msg);
@@ -5156,14 +5252,12 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     return;
   }
+  if ((action==='house-tab'||action==='yard-tab') && id==='annex') {
+    openResidence(button);
+    return;
+  }
   if (action === 'house-tab') {
-    const allowed = !yardOpen(state) ? ['lab'] : annexOpen(state) ? ['kitchen','lab','annex'] : ['kitchen','lab'];
-    const nextTab = allowed.includes(id) ? id : allowed[0];
-    if (nextTab === 'annex' && houseTab !== 'annex') {
-      resetAnnexPetPreview();
-      annexUi = {...annexUi, talkText:null};
-    }
-    houseTab = nextTab;
+    houseTab = !yardOpen(state) || id==='lab' ? 'lab' : 'kitchen';
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
@@ -5296,12 +5390,11 @@ document.addEventListener('click',async event => {
     'gate-share':next=>sharePorchTea(next,id,Number(button.dataset.slot)).message,
     'gate-favor':next=>doPorchFavor(next,id,button.dataset.choice || '').message,
     'gate-clear-traces':next=>{const r=clearPorchTraces(next);gateUi={...gateUi,pick:null};return r.message || '';},
-    'annex-partner':next=>{annexUi={...annexUi,talkText:null,talkIdx:0};return selectAnnexPartner(next,id).message;},
     'annex-time':next=>setAnnexTimeOverride(next,id).message,
     'annex-theme':next=>setAnnexTheme(next,id).message,
     'annex-place':next=>placeAnnexProp(next,id,button.dataset.prop || null).message,
     'annex-routine':next=>doAnnexRoutine(next,id).message,
-    'annex-note':next=>claimAnnexNote(next).message,
+    'annex-note':next=>claimAnnexNote(next,diaryTarget(button)).message,
     'annex-milestone':next=>claimAnnexMilestone(next,id).message,
     'annex-feast':next=>celebrateAnnexFeast(next).message,
   }[action];
@@ -5311,10 +5404,13 @@ document.addEventListener('click',async event => {
     const ok = await update(next => {
       // 목장 · 뒤뜰 일을 하는 김에, 시각이 지난 납품 상자와 평상 쪽지함을 먼저 정산한다.
       if (action.startsWith('ranch-') && action !== 'ranch-unship') shipped = settleRanchShipping(next);
-      if (action !== 'gate-take') settleGateNotes(next);
-      line = yardChange(next) || '';
+      if (action !== 'gate-take' && !action.startsWith('annex-')) settleGateNotes(next);
+      line = (action.startsWith('annex-') ? withDerivedCache(()=>yardChange(next)) : yardChange(next)) || '';
     });
     // 저장만으로는 창이 다시 그려지지 않는다. 바뀐 뒤뜰을 바로 보인다.
+    if (ok && ['annex-routine','annex-feast','annex-time','annex-note'].includes(action)) {
+      annexUi.modal='';annexUi.talkText=null;annexUi.talkIdx=0;
+    }
     if (ok) show();
     const dogAct = action === 'cat-feed-nest' || action === 'cat-care' ? animalEntry(state,id)?.species === 'dog'
       : action === 'cat-feed-all' ? id === 'dog'
@@ -5628,6 +5724,12 @@ document.addEventListener('change',async event => {
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (event.target.matches?.('[data-residence-companion]')) {
+    const name=event.target.value;
+    if (await update(next=>selectAnnexPartner(next,name))) beginResidence();
+    show();
     return;
   }
   if (event.target.matches?.('[data-yard-mate],[data-yard-solo]')) {
@@ -6062,6 +6164,7 @@ document.addEventListener('keydown',event => {
 });
 document.addEventListener('scroll',event => { if (event.target?.id === 'draft') syncComposerBadges(); },true);
 addEventListener('resize',() => syncComposerBadges());
+addEventListener('resize',revealBookTab);
 document.addEventListener('animationend',event => {
   const mob = event.target;
   if (!mob?.classList?.contains('gate-mob') || !mob.classList.contains('is-walk')) return;

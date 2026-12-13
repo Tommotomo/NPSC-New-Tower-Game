@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1104 48" fill="none">
+<g stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path id="lock" transform="translate(0)" d="M9 20H39V42H9ZM15 20V13A9 9 0 0 1 33 13V20M24 28V34"/>
+  <path id="book" transform="translate(48)" d="M4 9Q14 6 24 14Q34 6 44 9V39Q34 36 24 43Q14 36 4 39ZM24 14V43M7 6Q15 5 24 11Q33 5 41 6M9 32Q15 31 20 35M28 35Q34 31 39 32M29 17L38 14M29 22L38 19M30 27L38 24M14 14l1.6 5L20 21l-4.4 1.6L14 28l-1.6-5.4L8 21l4.4-2Z"/>
+  <path id="cloche" transform="translate(96)" d="M3 33H45L40 37H8ZM7 33Q7 15 24 15Q41 15 41 33M12 29Q13 22 19 20M5 30H43M15 40H33M21 11A3 3 0 1 1 27 11A3 3 0 0 1 21 11M10 7L10 15M6 11H14M35 3L37 8L42 10L37 12L35 17L33 12L29 10L33 8Z"/>
+  <path id="music" transform="translate(144)" d="M16 32V12L37 7V29M16 18L37 13M37 29C37 36 23 39 23 33C23 28 32 25 37 27M16 32C16 40 3 42 3 36C3 31 11 29 16 30"/>
+  <path id="heart" transform="translate(192)" fill="black" d="M24 41C19 36 3 25 3 16C3 4 18 2 24 14C30 2 45 4 45 16C45 25 29 36 24 41Z"/>
+  <path id="star" transform="translate(240)" fill="black" d="M24 1C27 18 30 21 46 24C30 27 27 30 24 47C21 30 18 27 2 24C18 21 21 18 24 1Z"/>
+  <path id="moon" transform="translate(288)" d="M31 35A17 17 0 0 1 18 4A19 19 0 1 0 39 30Q37 33 31 35M34 4L35.8 11L42 13L35.8 15L34 22L32 15L26 13L32 11Z"/>
+  <path id="sun" transform="translate(336)" d="M14 24a10 10 0 1 1 20 0a10 10 0 1 1-20 0M24 2V9M24 39V46M2 24H9M39 24H46M8 8L13 13M35 35L40 40M8 40L13 35M35 13L40 8"/>
+  <path id="dusk" transform="translate(384)" d="M3 31H45M9 36H39M18 41H30M12 31a12 12 0 0 1 24 0M24 4V13M7 13L12 18M36 18L41 13M4 24L7 25M41 25L44 24"/>
+  <path id="cup" transform="translate(432)" d="M6 20H35V25Q35 38 21 38Q6 38 6 25ZM35 23C46 17 46 34 33 32M4 39Q19 46 39 39M13 15C19 10 8 9 14 4M21 15C27 10 16 9 22 4M29 15C35 10 24 9 30 4"/>
+  <path id="focus" transform="translate(480)" d="M5 17V5H17M31 5H43V17M43 31V43H31M17 43H5V31"/>
+  <path id="arrow" transform="translate(528)" d="M3 24H43M32 14L44 24L32 34"/>
+  <path id="close" transform="translate(576)" d="M8 8L40 40M8 40L40 8"/>
+  <path id="talk" transform="translate(624)" d="M4 21C4 0 44 0 44 21C44 32 34 37 21 37L10 43L12 34Q4 29 4 21ZM14 21H15M23.5 21H24.5M33 21H34"/>
+  <path id="quill" transform="translate(672)" d="M4 44L33 14M10 38Q8 21 18 14L20 21L22 11Q29 5 42 5Q42 16 34 24L26 25L30 28Q21 36 10 38M23 42H42M8 35H17"/>
+  <path id="fire" transform="translate(720)" d="M27 3C27 14 15 16 19 26Q12 25 13 16C-3 36 13 44 24 44C36 44 47 34 36 16Q37 23 31 24Q36 14 27 3ZM24 44Q14 39 23 29Q23 34 26 34Q28 32 28 29Q35 40 24 44ZM5 10L7 14L11 15M40 3V11M36 7H44"/>
+  <path id="compass" transform="translate(768)" d="M24 4a20 20 0 1 0 .01 0M24 8a16 16 0 1 0 .01 0M24 1V12M24 36V47M1 24H12M36 24H47M13 35L20 20L35 13L28 28ZM20 20L28 28M13 35L23 25L35 13M12 12L15 15M33 33L36 36"/>
+  <path id="pin" transform="translate(816)" d="M24 44C13 31 8 25 8 18A16 16 0 1 1 40 18C40 25 35 31 24 44ZM18 18a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/>
+  <path id="home" transform="translate(864)" d="M3 22L24 4L45 22M9 20V42H39V20M19 42V27H29V42M33 11V6H39V16M24 12V20M20 16H28"/>
+  <path id="cat" transform="translate(912)" d="M6 24L5 7L17 15Q24 13 31 15L43 7L42 24C48 46 0 46 6 24ZM11 27Q16 33 19 27M29 27Q33 33 37 27M23 31H25L24 32Z"/>
+  <path id="add" transform="translate(960)" d="M5 24H43M24 5V43"/>
+  <path id="previous" transform="translate(1008) scale(2)" stroke-width="1.7" d="M16 5L9 12L16 19"/>
+  <path id="next" transform="translate(1056) scale(2)" stroke-width="1.7" d="M8 5L15 12L8 19"/>
+</g>
+</svg>

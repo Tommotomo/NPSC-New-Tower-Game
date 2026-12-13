@@ -1155,7 +1155,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .job-mastery-line { display:flex; flex-direction:column; gap:4px; margin:4px 0 8px; font-size:11.5px; color:var(--t3); }
 }
 
-/* ================================================================ Ⅳ 편지함 */
+/* ================================================================ Ⅴ 편지함 */
+/* 우표 원화에는 톱니와 지명이 들어 있다. 소인은 우표와 따로 겹친다. */
+.cb-mail-stage .cb-env-town-stamp { display:block; width:min(100%,88px); height:auto; aspect-ratio:88/100; object-fit:contain; transform:rotate(6deg); }
+.cb-mail-stage .cb-letter-prose { display:flow-root; overflow-wrap:anywhere; }
+.cb-mail-stage .cb-letter-prose p + p { margin-top:10px; }
+.cb-mail-stage .cb-letter-ornament { float:right; width:min(29%,112px); height:auto; aspect-ratio:1; object-fit:contain; margin:2px 0 6px 14px; pointer-events:none; }
 html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
   &:has(.cb-page-mail:not([hidden])) .cb-hero { display:none; }
   & .cb-page-mail { grid-template-columns:344px minmax(460px,1fr) 304px; column-gap:28px; }
@@ -1264,7 +1269,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-env-wax[data-wax="express"] { background-image:url(../assets/mail/wax-express.webp); }
   & .cb-env-wax[data-wax="official"] { background-image:url(../assets/mail/wax-official.webp); }
 
-  /* 오른쪽 전언 칸: 괘선 주소란 · 초상 우표 · 묘사 */
+  /* 오른쪽 전언 칸: 괘선 주소란 · 발신지 우표 · 묘사 */
   & .cb-env-main { position:relative; z-index:3; flex:1; min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:12px; padding:5.4% 5.2% 5.4% 23.3%; }
   & .cb-env-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
   & .cb-env-address { flex:1; min-width:0; padding-top:4px; }
@@ -1283,6 +1288,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 
   /* 톱니 우표: 바깥 테두리를 반원 구멍으로 뚫는다. 그림자는 바깥 감싸개에 줘야 구멍 모양을 따른다. */
   & .cb-env-postage { position:relative; flex:none; width:21.8%; min-width:64px; max-width:88px; aspect-ratio:88/100; margin-top:-2px; }
+  & .cb-env-postage:has(.cb-env-town-stamp) { width:clamp(64px,28%,88px); }
   & .cb-env-stamp-lift { position:absolute; inset:0; filter:drop-shadow(0 2px 2.2px rgba(26,18,10,.3)); }
   & .cb-env-stamp { --hole:2.6px; --pitch:8px; position:absolute; inset:0; display:flex; flex-direction:column; gap:4%; padding:9.7% 9.7% 6%; background:#F4ECDA;
     box-shadow:inset 0 0 0 4.4px #F4ECDA, inset 0 0 0 5.3px #9B8A6E;
@@ -1708,3 +1714,12 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
 .cb-patron-souvenir em { font-style:normal; font-size:10px; color:var(--d3-em, var(--point)); }
 .cb-patron-souvenir small { font-size:10.5px; color:var(--ink-muted, var(--d3-t3, rgb(166 151 130))); }
 
+/* 작은 화면에서도 거처와 편지함까지 한 줄에 보이도록 숫자를 이름 위로 올린다. */
+@media (max-width:480px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-book {
+    & .cb-tabs.ds-tabs { gap:0; }
+    & .cb-tabs.ds-tabs>.ds-tab { flex:1 0 auto; flex-direction:column; gap:3px; padding:0 2px; font-size:clamp(11px,3.1vw,12px); }
+    & .cb-tabs.ds-tabs>.ds-tab>i { font-size:14px; }
+    & .cb-tabs.ds-tabs>.ds-tab>.cb-dot { position:absolute; top:8px; left:calc(50% + 14px); margin:0; }
+  }
+}

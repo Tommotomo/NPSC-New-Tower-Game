@@ -148,6 +148,12 @@ test('deriveBadgeForSystemEntry and inferNoticeAction produce intuitive Korean l
   assert.deepEqual(inferNoticeAction({category: 'yard', badge: '평상 부탁 쪽지', text: gateEntry.text}), {label: '평상 열기', panel: 'cat', tab: 'gate'});
   assert.deepEqual(inferNoticeAction({category: 'yard', badge: '주방', text: '화덕에서 요리가 완성됐다'}), {label: '주방 열기', panel: 'house', tab: 'kitchen'});
   assert.deepEqual(inferNoticeAction({category: 'yard', badge: '연구실', text: '연구실 과제가 끝났다'}), {label: '연구실 열기', panel: 'house', tab: 'lab'});
+  assert.equal(deriveBadgeForSystemEntry({annexAction:{kind:'tea'}}), '거처 · 일기');
+  assert.deepEqual(inferNoticeAction({category:'yard', text:'안채 우리 방에서 보낸 시간'}), {label:'거처 · 일기 열기', panel:'book', tab:'annex'});
+  for (const badge of ['별채','내 방','우리 방','거처 · 일기','교환일기']) {
+    const category=classifyNotice({badge});
+    assert.deepEqual(inferNoticeAction({category, badge, text:'오늘의 일상 완료'}), {label:'거처 · 일기 열기', panel:'book', tab:'annex'});
+  }
   assert.deepEqual(inferNoticeAction({category: 'news', badge: '일정 대기', text: '사흘 소식배 대기 · 20분'}), {label: '일정표 보기', popup: 'schedule'});
   assert.deepEqual(inferNoticeAction({category: 'social', badge: '동봉품 수령', text: '편지에서 동봉품을 꺼냈다'}), {label: '편지함 열기', panel: 'book', tab: 'mail'});
 

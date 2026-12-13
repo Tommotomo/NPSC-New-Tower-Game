@@ -6,6 +6,19 @@ export const ROMANTIC_STAGE_SET = new Set(ROMANTIC_STAGES);
 export const ROMANTIC_STAGE_RANK = Object.freeze({연인:1, 약혼자:2, 부부:3});
 export const ANNEX_MEMORY_LIMIT = 40;
 export const ANNEX_MEMO_MAX_LEN = 120;
+export const ANNEX_REPLY_MAX_LEN = 120;
+export const ANNEX_STAMP_PLACES = Object.freeze([
+  'tower0','bellgate','redforge','sailport','floodgarden','orchardfold','fourways','charwood','glimmercove',
+  'sunveil','sumbi','scalemere','glowmarsh','windmane','cloudanchor','snowcrest','feverbloom','promisehold',
+]);
+// 지급 수치는 게임의 선물 목록에서만 가져온다. 일기에는 당시의 표시 문구만 저장한다.
+export const ANNEX_NOTE_GIFTS = Object.freeze([
+  {coins:4, label:'동화 4닢 · 아침 장보기 잔돈'},
+  {coins:5, label:'동화 5닢 · 정비 꾸러미'},
+  {hpPct:10, mpPct:10, label:'따뜻한 꽃차 (HP·MP +10%)'},
+  {coins:6, label:'동화 6닢 · 비상금 주머니'},
+  {hpPct:15, label:'수제 주먹밥 (HP +15%)'},
+].map(Object.freeze));
 export const ANNEX_TIME_MODES = Object.freeze(['morning', 'sunset', 'night-rain']);
 export const ANNEX_MILESTONES = Object.freeze([7, 30, 50, 100, 200, 365]);
 export const ANNEX_MILESTONE_SET = new Set(ANNEX_MILESTONES);
@@ -279,6 +292,7 @@ export function initialAnnex() {
     focusBuffDay:-1,
     routineCount:0,
     memories:[],
+    diary:[],
     aiVoice:null,
   };
 }
@@ -289,11 +303,11 @@ export function restoreAnnex(yard) {
   const a=yard.annex;
   if (!plain(a.slots)) a.slots=initialAnnex().slots;
   if (Object.hasOwn(a.slots,'crate')) {
-    if (!a.slots.window && a.slots.crate) a.slots.window=a.slots.crate;
+    if (!Object.hasOwn(a.slots,'window')) a.slots.window=a.slots.crate;
     delete a.slots.crate;
   }
   if (Object.hasOwn(a.slots,'bedside')) {
-    if (!a.slots.rug && a.slots.bedside) a.slots.rug=a.slots.bedside;
+    if (!Object.hasOwn(a.slots,'rug')) a.slots.rug=a.slots.bedside;
     delete a.slots.bedside;
   }
   const defaults=initialAnnex().slots;
@@ -303,7 +317,7 @@ export function restoreAnnex(yard) {
   if (a.timeOverride!==null && !ANNEX_TIME_MODES.includes(a.timeOverride)) a.timeOverride=null;
   if (!ANNEX_THEME_IDS.includes(a.theme)) a.theme='wood';
   if (!Number.isSafeInteger(a.lastRoutineDay)) a.lastRoutineDay=-1;
-  if (a.lastRoutineId!==null && !ANNEX_ROUTINE_BY_ID.has(a.lastRoutineId)) a.lastRoutineId=null;
+  if (a.lastRoutineId!==null && !ANNEX_ROUTINE_BY_ID.has(a.lastRoutineId) && a.lastRoutineId!=='scene' && a.lastRoutineId!=='hearth') a.lastRoutineId=null;
   if (!Number.isSafeInteger(a.lastNoteDay)) a.lastNoteDay=-1;
   if (!Number.isSafeInteger(a.lastMealDay)) a.lastMealDay=-1;
   if (!Number.isSafeInteger(a.vowCelebratedDay)) a.vowCelebratedDay=-1;
@@ -312,6 +326,7 @@ export function restoreAnnex(yard) {
   if (!Number.isSafeInteger(a.focusBuffDay)) a.focusBuffDay=-1;
   if (!whole(a.routineCount)) a.routineCount=0;
   if (!Array.isArray(a.memories)) a.memories=[];
+  if (!Object.hasOwn(a,'diary')) a.diary=[];
   if (a.aiVoice!==null && !validAiVoice(a.aiVoice)) a.aiVoice=null;
 }
 
@@ -326,6 +341,26 @@ function validAiVoice(v) {
   if (v.gist!==undefined && v.gist!==null && (typeof v.gist!=='string' || v.gist.length>120)) return false;
   if (v.model!==undefined && v.model!==null && (typeof v.model!=='string' || v.model.length>160)) return false;
   if (v.createdAt!==undefined && (typeof v.createdAt!=='string' || v.createdAt.length>64)) return false;
+  return true;
+}
+
+function validDiary(entries) {
+  if (!Array.isArray(entries)) return false;
+  const keys=new Set();
+  for (const e of entries) {
+    if (!plain(e) || !whole(e.day) || !whole(e.dday) ||
+        (e.placeId!==undefined && !ANNEX_STAMP_PLACES.includes(e.placeId)) ||
+        typeof e.partner!=='string' || !e.partner.trim() || e.partner.length>40 ||
+        !['아침','노을','밤비'].includes(e.time) ||
+        typeof e.title!=='string' || !e.title.trim() || e.title.length>80 ||
+        typeof e.text!=='string' || !e.text.trim() || e.text.length>320 ||
+        !ANNEX_NOTE_GIFTS.some(g=>g.label===e.giftLabel) ||
+        typeof e.claimed!=='boolean' || typeof e.fromAi!=='boolean' ||
+        typeof e.reply!=='string' || e.reply.length>ANNEX_REPLY_MAX_LEN) return false;
+    const key=e.day+':'+e.partner;
+    if (keys.has(key)) return false;
+    keys.add(key);
+  }
   return true;
 }
 
@@ -358,6 +393,7 @@ export function validAnnex(a) {
   if (a.focusBuffDay!==undefined && (!Number.isSafeInteger(a.focusBuffDay) || a.focusBuffDay<-1)) return false;
   if (!whole(a.routineCount)) return false;
   if (!Array.isArray(a.memories) || a.memories.length>ANNEX_MEMORY_LIMIT || !a.memories.every(validMemory)) return false;
+  if (a.diary!==undefined && !validDiary(a.diary)) return false;
   if (a.aiVoice!==undefined && a.aiVoice!==null && !validAiVoice(a.aiVoice)) return false;
   return true;
 }

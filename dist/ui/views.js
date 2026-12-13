@@ -20,13 +20,13 @@ import { gardenReadyCount, labBenches, labReadyCount } from '../game/yard.js';
 import { ranchOpen, ranchReadyCount } from '../game/ranch.js';
 import { kitchenReadyCount } from '../game/kitchen.js';
 import { gateBadgeCount } from '../game/gate-notes.js';
-import { annexBadgeCount, annexOpen, annexRoomLabel } from '../game/annex.js';
 import { getJobView } from '../game/job-system.js';
 import { playResourceValues } from '../game/play-resources.js';
 import { equipmentPanel } from './equipment.js';
 import { chartedPlace } from './map.js';
 import { renderStatusNotebook } from './status-notebook.js';
 import { renderClimberBook, bookDue } from './climber-book.js';
+import { BOOK_TABS, bookTab, residenceDue } from './climber-book-tabs.js';
 import { detectWriteMailIntent, mailState, visibleInbox } from '../game/mail.js';
 import { chronicleState, pendingChapterSpan } from '../game/chapter-memory.js';
 import { hudStatusData } from './status-data.js';
@@ -705,7 +705,7 @@ function heroBadges(state, model) {
 }
 
 // 리뉴얼 메인의 갈피 줄: 등반자 수첩 · 보급 · 안채 · 뒤뜰(단독 펼침 아코디언). 넓은 화면에서 윗줄 메뉴를 대신한다.
-const MENU_PAGES = [['status','Ⅰ','능력 · 장비'],['job','Ⅱ','전직 · 강화'],['quest','Ⅲ','인연 · 기록'],['mail','Ⅳ','편지함']];
+const MENU_PAGES = BOOK_TABS.map(([key,,label], i) => [key, 'ⅠⅡⅢⅣⅤ'[i], label]);
 const SUPPLY_PAGES = [['bag','Ⅰ','가방'],['shop','Ⅱ','상점'],['craft','Ⅲ','광맥 · 보급']];
 const HOUSE_PAGES = [['kitchen','Ⅰ','주방'],['lab','Ⅱ','연구실']];
 const YARD_PAGES = [['cats','Ⅰ','고양이 방'],['dogs','Ⅱ','강아지 방'],['garden','Ⅲ','텃밭'],['ranch','Ⅳ','목장'],['gate','Ⅴ','평상']];
@@ -715,7 +715,7 @@ function d3MenuOpenKey(yard) {
   if (saved === 'book' || saved === 'field' || saved === 'house' || (saved === 'cat' && yard)) return saved;
   return 'book';
 }
-function d3Menu(state, model, {yard = false} = {}) {
+function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
   const openKey = d3MenuOpenKey(yard);
   const due = bookDue(state, model);
   const points = statGrowthView(state).available;
@@ -726,6 +726,7 @@ function d3Menu(state, model, {yard = false} = {}) {
   const hint = {
     job: points > 0 ? '남은 포인트 ' + points : due.job ? '전직할 수 있음' : '',
     quest: due.quest ? (settle > 0 ? '끝낼 임무 ' + settle : '할 일 있음') : '',
+    annex: due.annex ? '오늘' : '',
     mail: mailHint,
   };
   const group = (key, label, en, sub, pagesHtml, hasDue = false) => {
@@ -739,30 +740,26 @@ function d3Menu(state, model, {yard = false} = {}) {
       <div class="d3-menu-acc" id="d3-menu-panel-${key}"${open ? '' : ' inert'}><div class="d3-menu-acc-inner"><div class="d3-menu-pages">${pagesHtml}</div></div></div>
     </div>`;
   };
-  const bookHasDue = Boolean(hint.job || hint.quest || hint.mail);
-  const bookPages = MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('');
+  const bookHasDue = Object.values(hint).some(Boolean);
+  const bookPages = MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}" aria-pressed="${activeBookTab === id}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('');
   const supplyPages = SUPPLY_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="open-panel" data-id="field" data-field-tab="${id}" aria-haspopup="dialog" aria-label="보급 ${label}"><i aria-hidden="true">${mark}</i><span>${label}</span></button>`).join('');
   let houseGroup = '';
   {
     const kReady = yard ? kitchenReadyCount(state) : 0;
     const labReady = labReadyCount(state);
     const labBusy = labBenches(state).filter(row => row.project && !row.done).length;
-    const aOpen = yard && annexOpen(state);
-    const aLabel = aOpen ? annexRoomLabel(state) : '내 방';
-    const aDue = aOpen ? annexBadgeCount(state) : 0;
-    const houseHasDue = kReady > 0 || labReady > 0 || aDue > 0;
-    const activeHousePages = !yard ? [['lab','Ⅰ','연구실']] : aOpen ? [...HOUSE_PAGES, ['annex', 'Ⅲ', aLabel]] : HOUSE_PAGES;
+    const houseHasDue = kReady > 0 || labReady > 0;
+    const activeHousePages = yard ? HOUSE_PAGES : [['lab','Ⅰ','연구실']];
     const housePages = activeHousePages.map(([id,mark,label]) => {
       const dueText = id === 'kitchen' && kReady > 0 ? '완료 ' + kReady
-        : id === 'lab' && labReady ? '완료 ' + labReady
-        : id === 'annex' && aDue > 0 ? '오늘' : '';
+        : id === 'lab' && labReady ? '완료 ' + labReady : '';
       const noteText = !dueText && id === 'lab' && labBusy ? '연구 ' + labBusy + '/3' : '';
       const suffix = dueText ? ' · ' + dueText : noteText ? ' · ' + noteText : '';
       const right = dueText ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(dueText)}</span>`
         : noteText ? `<span class="d3-menu-note">${h(noteText)}</span>` : '';
       return `<button type="button" class="d3-menu-page" data-act="open-panel" data-id="house" data-house-tab="${id}" aria-haspopup="dialog" aria-label="안채 ${label}${suffix}"><i aria-hidden="true">${mark}</i><span>${label}</span>${right}</button>`;
     }).join('');
-    houseGroup = group('house','안채','House',yard ? '주방 · 연구실' + (aOpen ? ' · ' + aLabel : '') : '연구실 · 제작 · 강화', housePages, houseHasDue);
+    houseGroup = group('house','안채','House',yard ? '주방 · 연구실' : '연구실 · 제작 · 강화', housePages, houseHasDue);
   }
   let yardGroup = '';
   if (yard) {
@@ -784,7 +781,7 @@ function d3Menu(state, model, {yard = false} = {}) {
     yardGroup = group('cat','뒤뜰','Yard','고양이 · 강아지 · 텃밭 · 목장 · 평상', yardPages, yardHasDue);
   }
   return `<nav class="d3-menu" aria-label="메뉴">
-    ${group('book','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 편지함', bookPages, bookHasDue)}
+    ${group('book','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 거처 · 편지함', bookPages, bookHasDue)}
     ${group('field','보급','Supply','가방 · 상점 · 광맥 · 보급', supplyPages)}
     ${houseGroup}
     ${yardGroup}
@@ -823,12 +820,12 @@ export function d3PartyPanel(state) {
   </section>`;
 }
 
-export function d3Left(state, {yard = false} = {}) {
+export function d3Left(state, {yard = false, activeBookTab = null} = {}) {
   const model = hudStatusData(state);
   const res = playResourceValues(state);
   return `<aside class="d3-left" aria-label="지금 있는 곳과 등반자" data-slot="${h(state.id || '')}">
     ${scenePoster(state)}
-    ${d3Menu(state, model, {yard})}
+    ${d3Menu(state, model, {yard, activeBookTab})}
     <section class="d3-party" aria-label="등반자">
       <div class="d3-hero-wrap">${heroBadges(state, model)}
       <button type="button" class="d3-hero" data-act="open-panel" data-id="character" aria-label="등반자 수첩 열기">
@@ -843,27 +840,27 @@ export function d3Left(state, {yard = false} = {}) {
   </aside>`;
 }
 
-const SHEET_TITLES = {status:'능력', quest:'임무', bag:'가방', job:'전직', gear:'장비', mail:'편지함'};
+const SHEET_TITLES = {status:'능력', quest:'임무', bag:'가방', job:'전직', gear:'장비', annex:'거처 · 일기', mail:'편지함'};
 /** 리뉴얼에서 수첩을 창처럼 띄울 때 맨 위 머리줄. */
 /** 수첩 머리말: 지금 펼친 갈피 이름을 붙인다. */
-export function d3SheetKicker(statusTab = 'status') { return '등반자 수첩 · ' + (SHEET_TITLES[statusTab] || '능력'); }
+export function d3SheetKicker(statusTab = 'status') { return '등반자 수첩 · ' + (SHEET_TITLES[statusTab] || SHEET_TITLES[bookTab(statusTab)]); }
 
 export function d3SheetHead(statusTab = 'status') {
   return `<header class="d3-sheet-head"><span class="d3-sheet-sigil" aria-hidden="true">${sigil('stat')}</span><div class="d3-sheet-title"><span class="d3-sheet-kicker">${h(d3SheetKicker(statusTab))}</span><h2>등반자</h2></div>
     <button type="button" class="ds-btn ds-btn--icon ds-btn--sm d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${icon('x')}</button></header>`;
 }
 
-const DOCK = [['status','stat','능력 · 장비'],['job','job','전직 · 강화'],['quest','quest','인연 · 기록'],['mail','mail','편지함'],['bag','bag','가방']];
+const DOCK = [...BOOK_TABS.map(([id,,label]) => [id, {status:'stat', annex:'home'}[id] || id, label]), ['bag','bag','가방']];
 export function sceneDock(statusTab = 'status', notebookOpen = false, state = null) {
   const money = state ? renderMoney(state.field.coins, {all: true}) : '';
-  // 할 일이 있는 쪽에는 점을 찍는다(나눌 능력치 포인트·전직 가능, 보상을 받을 수 있는 임무).
   const model = state && renewalLayout() ? hudStatusData(state) : null;
-  const due = model ? bookDue(state, model) : {};
+  const due = model ? bookDue(state, model) : {annex: state && residenceDue(state)};
+  const selected = bookTab(statusTab);
   return `<nav class="scene-dock" aria-label="등반자 수첩 갈피">${money ? `<span class="scene-dock-money">${money}</span>` : ''}${DOCK.map(([id,mark,label]) =>
     // 가방은 수첩이 아니라 의뢰·보급 창의 가방 갈피를 연다.
     id === 'bag'
       ? `<button type="button" class="scene-dock-btn" data-act="open-panel" data-id="field" data-field-tab="bag" aria-haspopup="dialog" aria-label="가방" title="가방 (의뢰·보급)">${sigil(mark)}</button>`
-      : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}${due[id] ? ' · 할 일 있음' : ''}" title="${label}" aria-pressed="${notebookOpen && statusTab === id}">${sigil(mark)}${due[id] ? '<i class="scene-dock-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
+      : `<button type="button" class="scene-dock-btn" data-act="d3-sheet" data-id="${id}" aria-label="${label}${due[id] ? ' · 할 일 있음' : ''}" title="${label}" aria-pressed="${notebookOpen && selected === id}">${sigil(mark)}${due[id] ? '<i class="scene-dock-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</nav>`;
 }
 
 // 입력줄에 명령을 적는 동안 보내면 무엇이 되는지 미리 알려 준다. 「/」만 적었으면 명령 단추를 가리킨다.
@@ -908,7 +905,7 @@ export function mailDraftSuggestion(state) {
   return `<div class="scene-mail-banner" data-mail-intent><span>✦ 편지함에서 바로 쓸 수 있다.</span><button type="button" class="ds-btn ds-btn--primary ds-btn--sm scene-mail-banner-btn" data-act="mail-open-intent"${extra}>${h(intent.label)}</button></div>`;
 }
 
-export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, bookPersonLoreTab = 'profile', bookGearWearer = null, mailUI = null, modelReady = false, editingLogId = null, confirmingRewind = null}) {
+export function sceneView({state, companion, yard = false, statusTab = 'status', notebookOpen = false, bagCategory = 'all', bagItem = null, relationFilter = 'all', relationSort = 'score', bookPerson = null, bookPersonLoreTab = 'profile', bookGearWearer = null, annex = {}, mailUI = null, modelReady = false, editingLogId = null, confirmingRewind = null}) {
   const here = chartedPlace(state,placeById[state.place]);
   // 사용자 정의 속성 안의 url()은 그것을 쓰는 스타일 파일 기준으로 풀린다. 묶음 빌드에서도 맞도록 문서 기준 절대 주소로 바꾼다.
   const base = globalThis.document?.baseURI;
@@ -918,8 +915,8 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
   // .d3-grain: 바탕 그림 위의 노이즈 알갱이. 리뉴얼 결의 d3-theme.css만 켜고, 다른 결에서는 hidden으로 자리를 차지하지 않는다.
   return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
     <div class="d3-grain" hidden aria-hidden="true"></div>
-    ${d3Left(state, {yard})}
-    ${renewalLayout() ? renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{activeOnly:true,bagCategory,bagItem,relationFilter,relationSort,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
+    ${d3Left(state, {yard, activeBookTab:notebookOpen ? bookTab(statusTab) : null})}
+    ${renewalLayout() ? renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,annex,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{activeOnly:true,bagCategory,bagItem,relationFilter,relationSort,annex,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
     <section class="play-stage vx-scene dossier-panel scene-refined" aria-label="현재 탐사 장면">
       ${sceneArtwork(state)}
       ${scenePopovers(state)}

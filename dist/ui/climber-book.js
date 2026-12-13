@@ -1,6 +1,5 @@
 import {manaSlotMeter} from './mana-slots.js';
-// 등반자 수첩(리뉴얼): 화면 전체를 쓰는 책. 등반자에 관한 정보는 모두 이 세 쪽에 모은다.
-//   Ⅰ 능력 · 장비   Ⅱ 전직 · 강화   Ⅲ 인연 · 기록
+// 등반자 수첩(리뉴얼): 화면 전체를 쓰는 책. 현재 펼친 쪽만 그린다.
 // 쪽을 넘겨도 저장 기록은 바뀌지 않는다. 행동 단추는 기존 처리기(data-act)를 그대로 쓴다.
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {statusData, hudStatusData} from './status-data.js';
@@ -17,14 +16,10 @@ import {bookPageTwo, plainText} from './climber-book-growth.js';
 import {bookPageThree} from './climber-book-bonds.js';
 import {bookPageFour} from './climber-book-mail.js';
 import {mailHasDue} from '../game/mail.js';
+import {residenceDiaryView} from './residence-diary.js';
+import {BOOK_TABS, bookTab, residenceDue} from './climber-book-tabs.js';
 
-export const BOOK_TABS = [['status', 'I', '능력 · 장비'], ['job', 'II', '전직 · 강화'], ['quest', 'III', '인연 · 기록'], ['mail', 'IV', '편지함']];
-const TAB_ALIASES = {gear:'status', equip:'status', bag:'status', inventory:'status', currency:'status', career:'job', relations:'quest', log:'quest', letter:'mail', postbox:'mail'};
-/** 옛 갈피 이름(장비·가방 등)으로 불러도 새 쪽으로 보낸다. */
-export function bookTab(key) {
-  const mapped = TAB_ALIASES[key] || key;
-  return BOOK_TABS.some(([id]) => id === mapped) ? mapped : 'status';
-}
+export {BOOK_TABS, bookTab};
 
 const STAT_KO = {STR:'근력', DEX:'민첩', INT:'지능', VIT:'체력', WIS:'지혜', LUK:'행운'};
 export const STAT_TIERS = [15, 30, 50, 80];
@@ -196,22 +191,21 @@ function pageOne(state, model, gearWearer = null) {
 export function questSettles(quest) {
   return quest.status === 'ready' || (quest.status === 'active' && Boolean(quest.action) && Boolean(quest.settlesQuest) && !quest.blocked);
 }
-// 할 일이 있는 쪽(갈피와 장면 문양 단추의 점): 나눌 포인트·전직 가능, 보상을 받을 수 있는 임무.
+// 수첩 갈피와 장면 바로가기의 알림을 한 곳에서 판정한다.
 export function bookDue(state, model = hudStatusData(state)) {
   return {
     job: statGrowthView(state).available > 0 || Boolean(model.career?.canAdvance),
     quest: fieldQuestView(state).some(questSettles),
+    annex: residenceDue(state),
     mail: mailHasDue(state),
   };
 }
 
-export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, personLoreTab = 'profile', gearWearer = null, mailUI = null, modelReady = false, open = true} = {}) {
+export function renderClimberBook(state, activeTab = 'status', {id = 'play-status-rail', relationFilter = 'all', relationSort = 'score', person = null, personLoreTab = 'profile', gearWearer = null, annex = {}, mailUI = null, modelReady = false, open = true} = {}) {
   if (!open) return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩"></aside>`;
   const selected = bookTab(activeTab);
-  const model = statusData(state);
+  const model = selected === 'annex' ? hudStatusData(state) : statusData(state);
   const prefix = id + '-book';
-  const points = statGrowthView(state).available;
-  // 갈피의 점: 할 일이 있는 쪽을 알린다(나눌 포인트·전직 가능, 보상을 받을 수 있는 임무, 안 뜯은 편지·약속 제안).
   const due = bookDue(state, model);
   const tabs = BOOK_TABS.map(([key, numeral, label]) =>
     `<button type="button" class="ds-tab" role="tab" id="${h(prefix)}-tab-${key}" aria-controls="${h(prefix)}-panel-${key}" aria-selected="${key === selected}" tabindex="${key === selected ? 0 : -1}" data-act="status-tab" data-id="${key}"><i aria-hidden="true">${numeral}</i><span class="ds-tab__label">${label}</span>${due[key] ? '<span class="ds-badge ds-badge--dot cb-dot" role="img" aria-label="할 일 있음"></span>' : ''}</button>`).join('');
@@ -221,13 +215,16 @@ export function renderClimberBook(state, activeTab = 'status', {id = 'play-statu
     status: () => pageOne(state, model, gearWearer),
     job: () => bookPageTwo(state, model),
     quest: () => bookPageThree(state, model, {relationFilter, relationSort, person, loreTab: personLoreTab}),
+    annex: () => residenceDiaryView(state, annex),
     mail: () => bookPageFour(state, {mailUI, modelReady}),
   };
   const body = BOOK_TABS.map(([key]) =>
     `<div role="tabpanel" class="cb-page cb-page-${key}" id="${h(prefix)}-panel-${key}" aria-labelledby="${h(prefix)}-tab-${key}" data-sb-page="${key}"${key === selected ? '' : ' hidden'}>${key === selected ? pages[key]() : ''}</div>`).join('');
+  // 일기에는 자체 초상이 있다. 숨겨진 등반자 원본 이미지를 매번 복사하지 않는다.
+  const hero = selected === 'annex' ? '' : `<div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div>`;
   return `<aside id="${h(id)}" class="play-rail climber-book" aria-label="등반자 수첩">
     <div class="cb-bg" aria-hidden="true"></div><div class="cb-crumple" aria-hidden="true"></div>${cornerArc()}
-    <div class="cb-hero" aria-hidden="true"><div class="cb-glow"></div>${orbits()}<div class="cb-art">${operatorPortrait(state?.player, {body: true})}</div></div>
+    <div class="cb-hero" aria-hidden="true">${hero}</div>
     ${state?.player?.avatar || state?.player?.bodyAvatar ? '' : '<p class="cb-art-hint">등반자 그림이 아직 없다 · III 인연 · 기록의 「프로필 편집」에서 넣을 수 있다</p>'}
     <header class="cb-top">
       <button type="button" class="ds-btn ds-btn--icon ds-btn--md cb-back d3-sheet-close" data-act="d3-sheet-close" aria-label="수첩 닫기" title="닫기 (Esc)">${BACK}</button>
