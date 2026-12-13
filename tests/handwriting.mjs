@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {setImmediate as flushed} from 'node:timers/promises';
 import {createGame} from '../dist/game/engine.js';
 import {GATE_NOTES_28,settleGateNotes} from '../dist/game/gate-notes.js';
@@ -102,6 +103,29 @@ test('교환일기는 오늘·지난 글 모두 파트너 본문만 손글씨를
   }
 });
 
+test('대표 인물의 손글씨는 미리 읽는 이름과 CSS·웹폰트 원본이 일치한다', async () => {
+  const css=readFileSync(new URL('../dist/ui/handwriting-fonts.css',import.meta.url),'utf8');
+  const requested=new Set();
+  const doc={
+    documentElement:{hasAttribute:()=>false,childElementCount:0},
+    fonts:{load:spec=>{requested.add(spec);return [{status:'loaded'}];},check:()=>true},
+    defaultView:{requestIdleCallback:fn=>fn(),MutationObserver:class {observe(){}}},
+  };
+  initHandwriting(doc);
+  await flushed();
+  for (const [name,face,file] of [
+    ['사현서','Griun KimTang','Griun_KimTang-Rg.woff2'],
+    ['차무연','Griun PolHumanrights','Griun_PolHumanrights-Rg.woff2'],
+    ['남라온','Griun Gellyroll','Griun_Gellyroll-Rg.woff2'],
+  ]) {
+    const group=css.split('[data-hand="'+handwritingFor(name)+'"]')[1]?.split('}')[0];
+    assert.ok(group?.includes('--hand-font:"'+face+'"'),name);
+    const rule=css.split('font-family:"'+face+'"')[1]?.split('}')[0];
+    assert.ok(rule?.includes('/'+file+'"'),name);
+    assert.ok(requested.has('400 20px "'+face+'"'),name);
+  }
+});
+
 test('늦은 응답과 수첩의 부분 갱신이 이미 노출된 글꼴을 바꾸거나 숨기지 않는다', async () => {
   let observe,timeout,resolve;
   const delayed=new Promise(done=>{resolve=done;});
@@ -109,7 +133,7 @@ test('늦은 응답과 수첩의 부분 갱신이 이미 노출된 글꼴을 바
   const doc={
     documentElement:el,
     fonts:{
-      load:spec=>spec.includes('Crisp') ? delayed : spec.includes('Pencil') ? [] : [{status:'loaded'}],
+      load:spec=>spec.includes('KimTang') ? delayed : spec.includes('Pencil') ? [] : [{status:'loaded'}],
       check:()=>true,
     },
     defaultView:{

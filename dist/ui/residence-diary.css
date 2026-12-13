@@ -406,7 +406,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     @media (max-width:670px) { --hand-base:calc(var(--reply-size) * .925); }
     &[data-hand-state="local"] { font-size:var(--reply-size); --diary-shift:0px; }
   }
-  .hand.letter-body[data-hand-state="fallback"] { --hand-shift-y:0px; font-family:"Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size:17px; }
+  .hand.letter-body[data-hand-state="fallback"] { --hand-shift-y:0px; font-family:var(--d3-ui,Paperlogy,sans-serif); font-size:17px; }
   .diary-art { position:absolute; right:0; top:0; width:var(--art-size); aspect-ratio:1; pointer-events:none; }
   .diary-art img { width:100%; height:100%; object-fit:contain; }
   .entry-bottom { flex-wrap:wrap; }

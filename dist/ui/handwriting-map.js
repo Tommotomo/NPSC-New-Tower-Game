@@ -16,6 +16,11 @@ export function handwritingAttr(name) {
   return hand ? ` data-hand="${hand}"` : '';
 }
 
+// CSS의 @font-face 이름과 동일하게 요청해야 실제 본문을 표시하기 전에 로딩을 확인할 수 있다.
+const families = {
+  crisp:'Griun KimTang', letter:'Ownglyph Letter', pencil:'Ownglyph Pencil',
+  round:'Griun Gellyroll', swift:'Ownglyph Swift', bold:'Griun PolHumanrights',
+};
 const PROBE = '한글 편지';
 const LOCAL_HAND = 'GangwonEduHyeonokSam';
 const WAIT_MS = 2500;
@@ -28,7 +33,6 @@ export function initHandwriting(doc = document) {
   const fonts = doc.fonts;
   const requests = new Map();
   let localReady = false;
-  const family = id => 'Ownglyph ' + id[0].toUpperCase() + id.slice(1);
 
   function load(name) {
     if (!requests.has(name)) {
@@ -47,7 +51,7 @@ export function initHandwriting(doc = document) {
 
   function prepare(id) {
     // 드문 음절이나 말줄임표가 빠진 서체도 본문과 함께 준비한다.
-    return Promise.all([load(family(id)), load(LOCAL_HAND)]);
+    return Promise.all([load(families[id]), load(LOCAL_HAND)]);
   }
 
   const mounted = new WeakMap();

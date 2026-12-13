@@ -1198,7 +1198,7 @@ html[data-theme="day"] .yard-window {
   letter-spacing:var(--hand-track); position:relative; top:var(--hand-shift-y);
   overflow-wrap:anywhere; padding-right:3px;
 }
-.gate-sheet .gate-hand[data-hand-state="fallback"] { font-family:"Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size:17px; }
+.gate-sheet .gate-hand[data-hand-state="fallback"] { font-family:var(--d3-ui,Paperlogy,sans-serif); font-size:17px; }
 .gate-sheet .gate-stamp + .gate-hand[data-hand]::before {
   content:""; float:right; width:42px; height:26px;
 }
