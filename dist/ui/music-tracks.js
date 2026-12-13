@@ -33,9 +33,29 @@ export const TOWN_BGM_TRACKS = Object.freeze({
   tower: Object.freeze({id: 'town-tower', place: 'tower0', title: '문턱도시 · Dungeon Tower', file: './assets/music/town-tower.mp3', credit: 'PeriTune (CC BY 4.0)'}),
 });
 
+export const CONTINENT_BGM_TRACKS = Object.freeze({
+  svalen: Object.freeze({id: 'continent-svalen', continent: 'svalen', title: '스발렌 · Snowy Day 4', file: './assets/music/continent-svalen.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  valtera: Object.freeze({id: 'continent-valtera', continent: 'valtera', title: '발테라 · Nostalgic 2', file: './assets/music/continent-valtera.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  ardena: Object.freeze({id: 'continent-ardena', continent: 'ardena', title: '아르데나 · Folk Roma', file: './assets/music/continent-ardena.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  mirzar: Object.freeze({id: 'continent-mirzar', continent: 'mirzar', title: '미르자르 · Deep Valley 2', file: './assets/music/continent-mirzar.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  sarawa: Object.freeze({id: 'continent-sarawa', continent: 'sarawa', title: '사라와 · Holy Place', file: './assets/music/continent-sarawa.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+  nevra: Object.freeze({id: 'continent-nevra', continent: 'nevra', title: '네브라 · Whisper 3', file: './assets/music/continent-nevra.mp3', credit: 'PeriTune (CC BY 4.0)'}),
+});
+
+const OVERSEAS_PLACE_CONTINENT = Object.freeze({
+  havvik: 'svalen', bokholm: 'svalen', lysdal: 'svalen', turna: 'svalen',
+  blancfort: 'valtera', corval: 'valtera', montpetra: 'valtera', oliveira: 'valtera', grimont: 'valtera',
+  vetria: 'ardena', roccava: 'ardena', vallenera: 'ardena', solfara: 'ardena',
+  tarkan: 'mirzar', nazir: 'mirzar', kasbar: 'mirzar', durman: 'mirzar',
+  'bandar-kaya': 'sarawa', tamarang: 'sarawa', rumanga: 'sarawa', 'prasat-mula': 'sarawa',
+  kaliska: 'nevra', belgora: 'nevra', yarna: 'nevra', sorvin: 'nevra',
+});
+
 export function townTrackForPlace(placeId) {
   if (!placeId || typeof placeId !== 'string') return null;
   if (TOWN_BGM_TRACKS[placeId]) return TOWN_BGM_TRACKS[placeId];
+  const continent = OVERSEAS_PLACE_CONTINENT[placeId];
+  if (continent && CONTINENT_BGM_TRACKS[continent]) return CONTINENT_BGM_TRACKS[continent];
   if (placeId === 'forestEntrance' || /^tower\d+$/u.test(placeId)) return TOWN_BGM_TRACKS.tower;
   return null;
 }

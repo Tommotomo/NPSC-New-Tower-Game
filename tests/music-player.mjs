@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import test from 'node:test';
-import {MUSIC_TRACKS, TOWN_BGM_TRACKS, townTrackForPlace} from '../dist/ui/music-tracks.js';
+import {CONTINENT_BGM_TRACKS, MUSIC_TRACKS, TOWN_BGM_TRACKS, townTrackForPlace} from '../dist/ui/music-tracks.js';
 import {
   MUSIC_PREFS_KEY,
   createMusicPlayer,
@@ -183,6 +183,21 @@ test('마을 · 던전 BGM 파일 15개가 모두 있고 장소 매핑이 동작
   assert.equal(townTrackForPlace('forestEntrance')?.id, 'town-tower');
   assert.equal(townTrackForPlace('tower42')?.id, 'town-tower');
   assert.equal(townTrackForPlace('hall'), null);
+
+  const continents = Object.values(CONTINENT_BGM_TRACKS);
+  assert.equal(continents.length, 6);
+  for (const t of continents) {
+    const path = new URL(t.file.replace(/^\.\//u, ''), root);
+    assert.ok(existsSync(path), `파일 없음 ${t.file}`);
+    assert.ok(statSync(path).size > 10_000, `${t.file}이 너무 작다`);
+    assert.match(t.file, /\.mp3$/u);
+  }
+  assert.equal(townTrackForPlace('havvik')?.id, 'continent-svalen');
+  assert.equal(townTrackForPlace('corval')?.id, 'continent-valtera');
+  assert.equal(townTrackForPlace('vetria')?.id, 'continent-ardena');
+  assert.equal(townTrackForPlace('tarkan')?.id, 'continent-mirzar');
+  assert.equal(townTrackForPlace('bandar-kaya')?.id, 'continent-sarawa');
+  assert.equal(townTrackForPlace('belgora')?.id, 'continent-nevra');
 });
 
 test('마을에 따라 틀기 모드에서 마을 이동 시 페이드인으로 전환되고, 플레이리스트 모드는 유지된다', async () => {
