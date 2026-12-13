@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {castCanon} from '../dist/game/cast-canon-data.js';
+import {castCanon,cityNpcs} from '../dist/game/cast-canon-data.js';
 import {castPerson} from '../dist/game/cast-library.js';
 import {castInquiry} from '../dist/game/cast-inquiry.js';
 import {towerNpcs} from '../dist/game/tower-npc-data.js';
@@ -8,12 +8,13 @@ import {createGame, PRESETS, restoreRecord} from '../dist/game/engine.js';
 import {advanceScene, buildSceneRequest, finishScene} from '../dist/game/reply-turn.js';
 import {changeParty} from '../dist/game/party.js';
 
-test('the 38 setting biographies have separate entries and exclude the three playable presets', () => {
+test('the 39 setting biographies have separate entries and exclude the three playable presets', () => {
   const residents = castCanon.map(p=>({name:p.name, background:p.profile.background}));
-  const people = [...residents, ...towerNpcs];
+  const people = [...residents, ...towerNpcs, ...cityNpcs.map(p=>({name:p.name,background:p.profile.background}))];
   assert.equal(residents.length,28);
   assert.equal(towerNpcs.length,10);
-  assert.equal(new Set(people.map(p=>p.name)).size,38);
+  assert.equal(cityNpcs.length,1);
+  assert.equal(new Set(people.map(p=>p.name)).size,39);
   const paragraphs = new Set();
   for (const {name,background} of people) {
     assert.ok(background?.length >= 2,name);

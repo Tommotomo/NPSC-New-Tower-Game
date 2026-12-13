@@ -617,8 +617,8 @@ export function expressLabel(courier) {
 }
 
 export function kuduniDescription(state) {
-  const home = canaanUnlocked(state) ? '가나안 폐성당에 몰래 숨어 사는 ' : '';
-  return home + '조그마한 생쥐 수인 쿠두니가 가나안의 편지와 답장을 나른다.';
+  const home = canaanUnlocked(state) ? '약속의 땅 성구실에서 온 ' : '';
+  return home + '쿠두니는 키가 1m인 잿빛 쥐 인수다. 가나안의 편지와 답장을 품에 꼭 안고 와서 두 앞발로 살며시 내민다.';
 }
 
 export function canUseExpress(state, to) {

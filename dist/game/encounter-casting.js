@@ -1,3 +1,4 @@
+import {cityNpc,cityNpcHere} from './city-npcs.js';
 import {castCanon} from './cast-canon-data.js';
 import {castAgeLabel, castPerson, castProgression, characterSpeechSamples, mentionedPeople} from './cast-library.js';
 import {activeCombatTarget} from './expedition-combat.js';
@@ -13,7 +14,7 @@ import {activeJobQuestActorsHere, offeredJobQuestActorsHere} from './job-quests.
 const TOWN_IDS = ['bellgate','redforge','sailport','floodgarden','orchardfold','fourways','sunveil','charwood','sumbi','cloudanchor','scalemere','glimmercove','snowcrest','glowmarsh','feverbloom','windmane'];
 const routes = {
   ...Object.fromEntries(TOWN_IDS.map(id => [id, castCanon.filter(person => person.haunts?.includes(id)).map(person => person.name)])),
-  // 약속굴은 열린 등반자만 들어오는 숨은 장소다. 출몰 인물은 Atlas 명부에 싣지 않고 여기에만 둔다.
+  // 약속의 땅의 간부들만 상시 출몰한다. 성구실 심부름꾼은 작은 종을 울려 만난다.
   promisehold:['모세','미리암','카인'],
   hall:['남라온','단우주','하늘','원새벽'],
   prep:['남라온','단우주'],
@@ -192,6 +193,7 @@ function pickCandidates(ranked, playerName, limit = 2) {
 export function canAppearHere(state,name) {
   if (state?.ui?.rpFocus === true) return Boolean(name) && name !== state.player?.name;
   if (!name || name === state.player?.name) return false;
+  if (cityNpc(name)) return cityNpcHere(state,name);
   if (activeJobQuestActorsHere(state).some(actor => actor.name === name) ||
       offeredJobQuestActorsHere(state, {includeApprentice:true}).some(actor => actor.name === name)) {
     return true;
@@ -201,6 +203,8 @@ export function canAppearHere(state,name) {
 }
 
 function candidate(name,state,cueOverride='') {
+  const resident=cityNpc(name);
+  if (resident) return {name,gender:resident.gender,role:resident.role,cue:resident.encounter.sign+' '+resident.profile.voice};
   const person=castPerson(name);
   if (!person) return {name,role:'현장에서 만날 인물',cue:cueOverride || ''};
   const speech=characterSpeechSamples(person);
@@ -294,7 +298,7 @@ export function encounterCasting(state,{player,aftermath=[]}={},leftBehind=[]) {
   const named=seek.test(text) || incoming.length ? soughtNames(text,state,roster,mentioned,incoming) : [];
   if (named.length) {
     const offeredMap = new Map(offeredJobQuestActorsHere(state,{includeApprentice:true,words:original}).map(a=>[a.name,a]));
-    const candidates=named.filter(name=>canAppearHere(state,name) || !castPerson(name)).slice(0,3)
+    const candidates=named.filter(name=>canAppearHere(state,name) || (!castPerson(name) && !cityNpc(name))).slice(0,3)
       .map(name=>candidate(name,state,offeredMap.get(name)?.cue || ''));
     return candidates.length ? {mode:'sought',candidates,allowLocal:false} : noCasting();
   }

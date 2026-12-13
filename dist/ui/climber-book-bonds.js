@@ -736,7 +736,7 @@ function recordSection(state, person, loreTab) {
       ).join('')}</div>`
     : '';
 
-  const atlasLink = person.canon
+  const atlasLink = person.canon || person.expedition
     ? `<a class="ds-btn ds-btn--ghost ds-btn--xs cb-atlas-link" href="https://tommotomo.github.io/NPSC-Tower-Atlas/#people/${encodeURIComponent(name)}" target="_blank" rel="noopener noreferrer">${dsIcon('book', {size: 'xs'})}도시록 전문 열기${dsIcon('arrow-up-right', {size: 'xs'})}</a>`
     : '';
 

@@ -37,6 +37,7 @@ import { innStayPreview, townInn } from '../game/town-inns.js';
 import { companionHealth } from '../game/party-health.js';
 import { floorActions, floorSceneContext } from '../game/floor-world.js';
 import { canEnterFloor, floorByNumber } from '../game/tower-db.js';
+import { metCityNpc } from '../game/city-npcs.js';
 import { metMagoHere, metTowerNpcs, npcRoomSign } from '../game/tower-npc.js';
 import { towerNpcBannerFocus, towerNpcPortrait } from '../game/portraits.js';
 import { deletedAnswerNote, journalArchive, turnAnswerDeleteButton, turnRewindControl } from './scene-archive.js';
@@ -963,7 +964,9 @@ export function companionView({state, places, selectedCompanion=null}) {
   const hasSelection=profileNames.length > 1 && profileNames.includes(selectedCompanion);
   const person=partyPerson(hasSelection ? selectedCompanion : focus,state);
   const controls=partyControls(state,!showPicker && profileNames.length > 1 ? profileNames : []);
-  const previous=metTowerNpcs(state).filter(npc=>npc.name!==person?.name);
+  const locals = roster.known.map(name=>metCityNpc(state,name)).filter(Boolean)
+    .map(npc=>({...npc,background:npc.profile.background}));
+  const previous=[...metTowerNpcs(state),...locals].filter(npc=>npc.name!==person?.name);
   const expeditionArchive = previous.length ? archiveDisclosure('원정에서 만난 인물',
     previous.map(npc=>archiveDisclosure([npc.name,npc.role,npc.gender].join(' · '),paragraphs(npc.background.join('\n\n')))).join('')) : '';
   if (!person) return '<section class="vx-sheet vx-partner">'+controls+expeditionArchive+'</section>';

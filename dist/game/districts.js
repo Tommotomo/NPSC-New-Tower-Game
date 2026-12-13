@@ -43,6 +43,7 @@ export const EVENT_DISTRICTS = Object.freeze({
   'inner-well':'feverbloom.innercourt', 'survivor-welcome':'feverbloom.survivors',
   // 약속의 땅. 성소 어귀 철문에서 하는 폐기 문패 거두기와 밤의 밀반입 사건은 어귀에서 한다.
   'executive-council':'promisehold.assembly', 'ledger-copy':'promisehold.ledgerroom', 'spoken-ledger':'promisehold.ledgerroom',
+  'kuduni-bell':'promisehold.ledgerroom', 'kuduni-return':'promisehold.ledgerroom',
   'ice-room':'promisehold.iceroom', 'teacup-tell':'promisehold.greenhouse', 'teacup-silent':'promisehold.greenhouse',
   'name-choosing':'windmane.racecourse', 'race-ride':'windmane.racecourse', 'stone-cairn':'windmane.leftground',
 });

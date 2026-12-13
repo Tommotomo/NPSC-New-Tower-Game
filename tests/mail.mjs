@@ -275,8 +275,8 @@ test('가나안 세 사람의 쿠두니 특급은 하루 한 통을 공유하며
     meetNpc(s, to);
     const html = bookPageFour(s, {mailUI: {mode: 'compose', compose: {to, express: true}}});
     assert.match(html, /쿠두니 특급 \(1일 1통\)/u);
-    assert.match(html, /생쥐 수인 쿠두니/u);
-    assert.doesNotMatch(html, /원새벽 특급|폐성당/u);
+    assert.match(html, /쿠두니는 키가 1m인 잿빛 쥐 인수/u);
+    assert.doesNotMatch(html, /원새벽 특급|폐성당|약속의 땅|성구실/u);
     assert.equal(canUseExpress(s, to).available, true);
   }
   assert.equal(canUseExpress(s, '남라온').available, false);

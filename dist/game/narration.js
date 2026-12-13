@@ -50,6 +50,7 @@ import {permitsMagoPresence} from './tower-npc.js';
 import {allowsSceneInitiative, sceneInvitation} from './scene-initiative.js';
 import { readChoicePair } from './choices.js';
 import { castPerson, characterSpeechSamples, mentionedPeople, offstageReferences } from './cast-library.js';
+import {metCityNpc} from './city-npcs.js';
 import { castCanon } from './cast-canon-data.js';
 import { isPlayerPrivateEntry, recallScenes, sceneSpeaker, turnWitnessesByTurn } from './scene-memory.js';
 import { storyChaptersForPrompt, characterMemoriesForPrompt } from './chapter-memory.js';
@@ -279,6 +280,10 @@ function sceneRoster(state, current, roster, chosenOpening, dossier) {
     }
   }
   const voices = otherVoices.flatMap(person=>{
+    if (person.expedition && person.group) {
+      if (person.name === state.encounter || person.name === state.companion) return [];
+      return [{name:person.name,gender:person.gender,role:person.role,group:person.group,appearance:person.appearance,behavior:person.manner}];
+    }
     if (!person.canon) {
       const introduction = storyIntroduction(state,person.name)?.evidence;
       if (!introduction && !person.expedition && !person.progression) return [];
@@ -307,7 +312,7 @@ function localEventPeople(state) {
   return [...names];
 }
 
-function activeVoiceGuide({companion, fellowTraveller, roster, casting, addressed, extraNames = []}) {
+function activeVoiceGuide(state,{companion, fellowTraveller, roster, casting, addressed, extraNames = []}) {
   const names = [];
   const seen = new Set();
   const push = name => {
@@ -323,19 +328,23 @@ function activeVoiceGuide({companion, fellowTraveller, roster, casting, addresse
   push(addressed);
   for (const candidate of casting?.candidates || []) push(candidate?.name);
   for (const name of extraNames) push(name);
+  const entryFor = name => {
+    const person = castPerson(name) || metCityNpc(state,name);
+    if (!person) return null;
+    const speech = characterSpeechSamples(person);
+    const {voice,nonverbal} = person.profile;
+    if (!speech.length && !nonverbal) return null;
+    return {name,speech,...(voice ? {direction:voice} : {}),...(nonverbal ? {nonverbal:true} : {})};
+  };
   const guide = [];
   for (const name of names) {
-    const canon = castPerson(name);
-    if (!canon) continue;
-    const speech = characterSpeechSamples(canon);
-    if (speech.length) guide.push({name,speech,...(canon.profile.voice ? {direction:canon.profile.voice} : {})});
+    const entry = entryFor(name);
+    if (entry) guide.push(entry);
     if (guide.length >= 8) break;
   }
   if (addressed && !guide.some(entry => entry.name === addressed)) {
-    const canon = castPerson(addressed);
-    const speech = canon ? characterSpeechSamples(canon) : [];
-    if (speech.length) {
-      const entry = {name:addressed,speech,...(canon.profile.voice ? {direction:canon.profile.voice} : {})};
+    const entry = entryFor(addressed);
+    if (entry) {
       if (guide.length >= 8) guide[guide.length - 1] = entry;
       else guide.push(entry);
     }
@@ -551,7 +560,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
 
   const presentWithMerchants = [...new Set([...roster.present, ...localShopkeepers(state.place)])];
   const addressedTo = !sheetInquiry && presentWithMerchants.includes(addressed) ? addressed : null;
-  const voiceGuide = !sheetInquiry ? activeVoiceGuide({
+  const voiceGuide = !sheetInquiry ? activeVoiceGuide(state,{
     companion: companionObj,
     fellowTraveller: fellowTravellerObj,
     roster: sceneRosterObj,
@@ -929,7 +938,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
       }
     }
     if (tooLong() && scene.voiceGuide?.length) {
-      scene.voiceGuide = scene.voiceGuide.map(g => ({name: g.name, speech: g.speech.slice(0, 1)}));
+      scene.voiceGuide = scene.voiceGuide.map(g => g.nonverbal ? g : {name:g.name, speech:g.speech.slice(0, 1)});
       refresh();
       while (scene.voiceGuide.length > 1 && tooLong()) {
         scene.voiceGuide.pop();
@@ -1476,6 +1485,8 @@ export function applyTurnReply(state, playerEntryId, text, {proseOnly=false,fixe
   const lines = parsed.lines.flatMap(line=>{
     if (line.role==='gm') return line.text ? [line] : [];
     const speaker = resolveSpeaker(line.speaker);
+    // 사람 말이 없는 인수의 반응은 지문으로만 남긴다.
+    if (metCityNpc(next,speaker)?.profile.nonverbal) return [];
     return speaker ? [{...line,speaker}] : [];
   });
   if (!lines.length) throw new Error('모델이 현재 장면 인물의 답변을 완성하지 못했어.');

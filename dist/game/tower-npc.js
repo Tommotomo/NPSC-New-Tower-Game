@@ -1,3 +1,4 @@
+import {cityNpc,cityNpcHere} from './city-npcs.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {npcServices,applyNpcService,foundButton} from './tower-npc-services.js';
@@ -289,7 +290,9 @@ export function metMagoHere(state) {
 }
 
 export function permitsMagoPresence(state, name) {
-  if (!towerNpcs.some(n=>n.name===name) || state.partyMembers?.includes(name) || state.scenePeople?.includes(name)) return true;
+  if (state.partyMembers?.includes(name) || state.scenePeople?.includes(name)) return true;
+  if (cityNpc(name)) return cityNpcHere(state,name);
+  if (!towerNpcs.some(n=>n.name===name)) return true;
   const inside = inNpcRoom(state);
   return Boolean(inside?.met && inside.name === name);
 }

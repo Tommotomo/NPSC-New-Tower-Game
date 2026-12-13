@@ -28,8 +28,8 @@ const portraits = [
   ["미리암", "npc-26.webp", "https://i.ibb.co/nqLq8xtd/6.png"],
   ["카인", "npc-27.webp", "https://i.ibb.co/wFRCsYNX/19.png"],
 ];
-// 비공식 랜덤 NPC 10명 실루엣 초상 (흉상 l/m/s + 전신 portraits-full 보관).
-const randomNpcPortraits = [
+// 비공식 NPC 실루엣 초상 (흉상 l/m/s + 전신 portraits-full 보관).
+const unofficialPortraits = [
   ["NPC01", "마고", "npc-r01.webp", "50% 14%"],
   ["NPC02", "울바", "npc-r02.webp", "50% 4%"],
   ["NPC03", "보리 영감", "npc-r03.webp", "50% 8%"],
@@ -40,19 +40,20 @@ const randomNpcPortraits = [
   ["NPC08", "오디", "npc-r08.webp", "50% 14%"],
   ["NPC09", "도레", "npc-r09.webp", "48% 12%"],
   ["NPC10", "티스푼 경", "npc-r10.webp", "50% 10%"],
+  ["NPC11", "쿠두니", "npc-r11.webp", "50% 6%"],
 ];
 // 도시록에 새로 올린 인물 가운데 아직 그림이 없는 사람. 그림이 오기 전까지 실루엣을 쓴다.
 export const PORTRAIT_PENDING = Object.freeze(['윤가람']);
 export const PORTRAIT_SIZES = Object.freeze(['s', 'm', 'l']);
 export const NPC_PORTRAITS = Object.freeze({
   ...Object.fromEntries(portraits.map(([name,,source])=>[name,source])),
-  ...Object.fromEntries(randomNpcPortraits.map(([,name,file])=>[name,`./assets/portraits/${file}`])),
+  ...Object.fromEntries(unofficialPortraits.map(([,name,file])=>[name,`./assets/portraits/${file}`])),
 });
 export const EXTRA_NPC_PORTRAIT = './assets/portraits/npc-extra-silhouette.webp';
 const localFiles = new Map(portraits.map(([,file,source])=>[source,{file,cutout:true}]));
 const randomById = new Map();
 const randomByName = new Map();
-for (const [npcId, name, file, bannerPos] of randomNpcPortraits) {
+for (const [npcId, name, file, bannerPos] of unofficialPortraits) {
   const source = `./assets/portraits/${file}`;
   const meta = {npcId, name, file, bannerPos, cutout: false};
   localFiles.set(source, meta);

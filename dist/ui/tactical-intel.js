@@ -2,12 +2,13 @@ import {placeById} from '../game/data.js';
 import {fieldView} from '../game/field-kit.js';
 import {canEnterFloor} from '../game/tower-db.js';
 import {isCampaignOpening} from '../game/campaign-opening.js';
-import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl} from '../game/portraits.js';
+import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl,towerNpcBannerFocus} from '../game/portraits.js';
 import {npcPortraitLevel,partyAdmission,withTravelPartners} from '../game/party.js';
 import {companionHealth} from '../game/party-health.js';
 import {npcProgress} from '../game/npc-progression.js';
 import {presenceStatusData} from './status-data.js';
 import {affinityReading} from './affinity.js';
+import {cityNpc,metCityNpc} from '../game/city-npcs.js';
 import {castCurrentJobLabel, castPerson} from '../game/cast-library.js';
 import {actionButton, dsIcon, escapeHTML as h, themeLabel} from './shared.js';
 import {classifyNotice, NOTICE_CATEGORY_LABELS, normalizeNoticeBadge, openNoticeCenterFromToast, recordRuntimeNotice} from './notice-center.js';
@@ -15,7 +16,7 @@ import {classifyNotice, NOTICE_CATEGORY_LABELS, normalizeNoticeBadge, openNotice
 const presenceLabels = {party:'파티원', npc:'현장 NPC', extra:'엑스트라'};
 const presenceOrder = {party:0, npc:1, extra:2};
 const genericPartyRoles = new Set(['장면에서 만난 인물', '이 장면에서 만남', '직접 등록한 인물']);
-const isPresenceCharacter = person => person.kind === 'party' || Boolean(castPerson(person.name));
+const isPresenceCharacter = (state,person) => person.kind === 'party' || Boolean(castPerson(person.name) || metCityNpc(state,person.name));
 
 const activeToasts = new Map();
 
@@ -232,7 +233,9 @@ export function npcPortrait(name = '', state, {size = 'm', cutout = false} = {})
   const fallback = npcPortraitSVG(name);
   const src = npcPortraitUrl(name);
   const localSrc = src ? localNpcPortrait(src, {size, cutout}) : extraNpcPortrait(size);
-  const image = `<img class="dossier-portrait-img" src="${h(localSrc)}"${src ? ` data-portrait-original="${h(src)}"` : ''} alt="${h(src ? name : name + ' 공용 실루엣 초상')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img>`;
+  const resident = cityNpc(name);
+  const focus = resident ? ` style="object-position:${towerNpcBannerFocus(resident.sourceId)}"` : '';
+  const image = `<img class="dossier-portrait-img" src="${h(localSrc)}"${focus}${src ? ` data-portrait-original="${h(src)}"` : ''} alt="${h(src ? name : name + ' 공용 실루엣 초상')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-portrait-img>`;
   const level = state ? npcPortraitLevel(state, name) : null;
   if (level === null) return fallback + image;
   const label = level === '???' ? '레벨 미확인' : '레벨 ' + level;
@@ -555,7 +558,7 @@ export function renderPresenceIntelPanel(state, {pickedName = null} = {}) {
   const model = presenceStatusData(state);
   const kit = {get bag(){return fieldView(state).bag;},get revision(){return state.field.revision;}};
   const nearby = model.nearby
-    .filter(isPresenceCharacter)
+    .filter(person=>isPresenceCharacter(state,person))
     .sort((left,right) => presenceOrder[left.kind] - presenceOrder[right.kind]);
   const activeCount = nearby.length;
 

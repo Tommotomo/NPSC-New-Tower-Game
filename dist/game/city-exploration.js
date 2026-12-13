@@ -1,3 +1,4 @@
+import {metCityNpc} from './city-npcs.js';
 import {placeById} from './data.js';
 import {floorEncounter,floorEncounters} from './floor-world.js';
 import {toolboxInvestigation} from './dungeon-investigation.js';
@@ -39,6 +40,8 @@ import {storyBestWay,streetEncounters,strollSettlement,strollTown,sweepStroll} f
 
 // The receipts in the saved log are the source of truth. Pending discoveries
 // live only in the staged scene until that scene is finished.
+const ringBell = ['작은 종을 울린다','성구실에서 작은 종을 울린다','작은 종을 울려 쿠두니를 부른다'];
+
 const encounters = {
   'share-bread':{
     invitation:'제분공이 화덕을 비우려다 천 아래 남은 반쪽을 보고 손을 거둔다. “아직 교대가 안 끝났네. 저 짧은 빵 가져갈 사람, 조금만 같이 기다려 줄래요?” 그는 빵이 마르지 않게 천 한쪽을 다시 덮는다.',
@@ -430,6 +433,21 @@ const encounters = {
     dialogue:[{speaker:'성소 문지기',text:'종루가 매긴 번호표를 떼야 비로소 사람 이름으로 살 수 있소.'},{speaker:'신표를 깎는 목수',text:'나무를 깎는 건 쉬워요. 옛 미련을 내려놓기가 어렵지.'}],
     receipt:'약속의 땅 성소 어귀에서 피난민들의 폐기된 문패와 끊어진 출정표를 거두어 제단 아래 모시고 침소 배정을 도왔다.',
   },
+  'kuduni-bell':{
+    invitation:'쓰러진 성상 받침 곁에 납작한 돌이 있다. 작은 놋종 옆으로 겨울보리 건빵 부스러기가 점점이 떨어져 있다.',
+    place:'promisehold', label:'성구실 약속의 돌에서 작은 종을 울린다', people:['쿠두니'], focus:'쿠두니', aliases:ringBell,
+    available(state){ return state.player.name !== '쿠두니' && !metCityNpc(state,'쿠두니'); },
+    prose:'작은 종을 살짝 누르자 성상 받침 뒤에서 톡, 톡. 둥근 귀 한 쌍이 솟았다가 한쪽만 쏙 내려간다. 잠시 뒤 잿빛 쥐 인수가 편지를 꼭 안고 조심조심 걸어 나온다. 뒷발로 선 키가 1m로, 어린아이만 하다. 눈이 마주치자 봉투 뒤로 코끝을 감춘다. 봉투 위로 삐죽 솟은 커다란 두 귀만 살며시 이쪽으로 기운다.\n\n조금 지나자 봉투가 슬그머니 내려간다. 그가 약속의 돌 위에 놓인 나무쪽을 앞발 끝으로 짚는다. 작은 종 그림 밑에 ‘쿠두니’라고 새겨져 있다. 제 가슴을 짚고 꾸벅 인사한 쿠두니가 나무쪽을 청록색 가방에 넣는다. 돌아서다 말고 한 번 더 꾸벅.',
+    receipt:'약속의 땅 성구실에서 가나안의 심부름꾼 쿠두니를 만났다. 작은 종을 울리면 그가 약속의 돌에서 표식을 가져간다.',
+  },
+  'kuduni-return':{
+    invitation:'성구실의 작은 놋종 곁에 표식이 놓였던 자리만 먼지 없이 말끔하다.',
+    place:'promisehold', label:'작은 종을 울려 쿠두니가 가져온 안부를 듣는다', people:['쿠두니'], focus:'쿠두니', aliases:ringBell,
+    repeatable:true, fieldUtility:true,
+    available(state){ return state.player.name !== '쿠두니' && Boolean(metCityNpc(state,'쿠두니')); },
+    prose:'종을 살짝 울리자 성상 뒤로 둥근 귀가 쫑긋 선다. 얼굴을 알아본 쿠두니가 이번엔 먼저 종종걸음으로 다가온다. 약속의 돌 위에 심부름 표식을 내려놓고 앞발로 살살 밀어 처음 놓였던 자리에 꼭 맞춘다.\n\n가방은 비었다. 쿠두니는 돌을 두 번 두드리고 한 뼘 옆으로 옮겨 앉는다. 이번에는 가만히 한 번, 조금 늦게 한 번. 편지를 받은 집에서 전해 온 답이다. 제 옆에 작은 자리를 내어 준 쿠두니가 돌에 귀를 바짝 대고 이쪽 손끝을 올려다본다.',
+    receipt:'쿠두니가 약속의 돌에 표식을 돌려놓고 편지를 받은 집의 안부를 두드려 들려주었다.',
+  },
   'ledger-copy':{
     invitation:'제단 뒤 성구실 명부방 등잔 아래서 명부지기가 두꺼운 서약 명부를 새 장부로 옮겨 적고 있다. 눈이 침침하다며 붓을 내민다.',
     place:'promisehold', label:'명부지기 대신 성소 서약 명부의 이름을 옮겨 적는다', needs:['measure-door'], people:['명부지기'],
@@ -543,8 +561,9 @@ function options(state) {
   const night = state.clock ? isNightHour(worldTime(state).hour) : true;
   // 둘러보기 마을에서는 이야기마다 다가가는 방식이 붙는다(stroll.js).
   const town = Boolean(strollTown(state));
-  const cue = (id,entry) => town ? {...entry,strollCue:{card:id,kind:'story',best:storyBestWay(entry.label),street:false}} : entry;
-  const available = Object.entries(encounters).filter(([id,entry]) => entry.place === state.place && !seen.has(id)
+  // 특정 인물을 직접 부르는 행동은 무작위 거리 이야기 대신 고정 행동으로 보여 준다.
+  const cue = (id,entry) => town && !entry.focus ? {...entry,strollCue:{card:id,kind:'story',best:storyBestWay(entry.label),street:false}} : entry;
+  const available = Object.entries(encounters).filter(([id,entry]) => entry.place === state.place && (entry.repeatable || !seen.has(id))
     && (entry.needs ?? []).every(key => seen.has(key)) && !(entry.excludes ?? []).some(key => seen.has(key))
     // 조건부 사건(가나안 초대, 간부 회합 등)은 조건을 채우기 전에는 보이지 않는다.
     && (!entry.available || entry.available(state)))
@@ -1031,6 +1050,7 @@ function settleCityEncounter(state,id,encounter,way) {
     receipt += ' 함께한 사람 · '+person.name;
   }
   includeScenePeople(state,people);
+  if (encounter.focus) state.encounter = encounter.focus;
   state.log.push(
     {...base,id:crypto.randomUUID(),role:'player',text:stroll ? stroll.playerText : encounter.label,sceneAction:'discover',target:state.place},
     {...base,id:crypto.randomUUID(),role:'gm',text:prose},

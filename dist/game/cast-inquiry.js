@@ -1,5 +1,6 @@
 import { castAge, castPerson, castProgression, castProgressionLabel, cleanSpeechSample, mentionedPeople } from './cast-library.js';
-import { castContext } from './cast-canon-data.js';
+import {metCityNpc} from './city-npcs.js';
+import { castContext, cityNpcs } from './cast-canon-data.js';
 import {expeditionBonds} from './bond-records.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {metTowerNpcs} from './tower-npc.js';
@@ -84,6 +85,9 @@ function record(person, section, state) {
     const progression = castProgression(person,state);
     return [person.role, castProgressionLabel(progression), progression?.note].filter(Boolean).join('\n');
   }
+  if (section.key === 'identity' && person.canon === false) {
+    return [person.group+' · '+person.role,person.origin,person.summary].join('\n');
+  }
   if (section.key === 'identity') return profile.brief || profile.background.join('\n\n') || profile.title;
   const lines = profile[section.key];
   if (section.key === 'speech') return [profile.voice,...lines.map(line=>'“'+cleanSpeechSample(line)+'”')].filter(Boolean).join('\n');
@@ -147,6 +151,9 @@ export function castInquiry(words, actorName, interlocutor, state) {
   const relationshipQuestion = selected.some(section => section.key === 'relationships');
   if (relationshipQuestion && playerInPair.test(actorName ? subjectWords.replaceAll(actorName, '나') : subjectWords)) return null;
   const subjects = mentionedPeople(subjectWords, actorName, {...options, relationshipQuestion});
+  const local = cityNpcs.find(npc => npc.name !== actorName &&
+    (subjectWords.includes(npc.name) || (!subjects.length && words.includes(npc.name))));
+  if (local) subjects.unshift(local);
   if (expedition && !subjects.length) return expedition;
   if (!subjects.length && !relationshipQuestion) subjects.push(...mentionedPeople(words, actorName, options));
   // “라온에게 해든과 무슨 사이인지 묻는다” asks about the addressee and one named partner.
@@ -158,11 +165,15 @@ export function castInquiry(words, actorName, interlocutor, state) {
   // A second-person request for a written detail refers to the person in this scene.
   if (!subjects.length && interlocutor && selected.some(section=>section.key!=='identity') &&
       /(?:^|[\s,])(?:네|(?:너|당신|그쪽|그대)(?:의|은|는)?)\s*(?:(?:몇|어떤|무슨)\s*)?(?:말투|외모|외형|직업|레벨|렙|전직|전문직|기본직|배경|내력|과거|성격|습관|사연|관계|성별|나이|연령|살|세)/u.test(subjectWords)) {
-    const person = castPerson(interlocutor);
+    const person = castPerson(interlocutor) || metCityNpc(state,interlocutor);
     if (person) subjects.push(person);
   }
   if (!subjects.length) return null;
 
+  const residents = subjects.filter(person => person.canon === false);
+  if (residents.some(person => !metCityNpc(state,person.name))) {
+    return {role:'gm',topic:'cast.record',expeditionBackground:true,text:'이번 원정에서 직접 확인한 인물 기록이 없다.'};
+  }
   const passages = [];
   for (const section of selected) {
     if (section.key === 'relationships') {
@@ -177,5 +188,5 @@ export function castInquiry(words, actorName, interlocutor, state) {
     }
   }
   if (expedition) return {...expedition,text:[...passages,expedition.text].join('\n\n')};
-  return {role:'gm', topic:'cast.record', text:passages.join('\n\n')};
+  return {role:'gm', topic:'cast.record', ...(residents.length ? {expeditionBackground:true} : {}), text:passages.join('\n\n')};
 }

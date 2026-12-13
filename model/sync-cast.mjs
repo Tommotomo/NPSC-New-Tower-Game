@@ -7,7 +7,9 @@ const source = process.argv[2];
 if (!source) throw Error('탑의 도시록 dist/data 폴더를 지정해 줘.');
 const read = async name => JSON.parse(await readFile(join(source,name+'.json'),'utf8'));
 const [atlasCast, context, {jobs}] = await Promise.all([read('cast'),read('cast-context'),read('jobs')]);
-// Unofficial encounter NPCs keep their separate tower-npc-data.js records.
+// Random tower NPCs keep their own floor placements. Unofficial city residents
+// have an authored district encounter and no expedition class or base level.
+const cityNpcs = atlasCast.filter(person => person.canon === false && person.encounter?.district);
 const cast = atlasCast.filter(person => person.canon !== false);
 const branchesByJob = new Map(jobs.map(job => [job.id, new Set(job.branches.map(branch => branch.id))]));
 const castByName = new Map(cast.map(person => [person.name, person]));
@@ -53,6 +55,7 @@ const gameContext = {relationshipIntro:context.relationshipIntro,
   groups:Object.fromEntries(Object.entries(context.groups).filter(([name]) => castGroups.has(name)))};
 const text = '// Generated from Tower Atlas by model/sync-cast.mjs.\n' +
   'export const castCanon = '+JSON.stringify(cast,null,2)+';\n' +
+  'export const cityNpcs = '+JSON.stringify(cityNpcs,null,2)+';\n' +
   'export const castContext = '+JSON.stringify(gameContext,null,2)+';\n';
 if (process.argv.includes('--check')) {
   const localCopy = await readFile(dest,'utf8');

@@ -1,4 +1,5 @@
-import {castCanon} from './cast-canon-data.js';
+import {cityNpc,metCityNpc} from './city-npcs.js';
+import {castCanon,cityNpcs} from './cast-canon-data.js';
 import {castPerson,characterReference,npcLevel} from './cast-library.js';
 import {metMagoHere,metTowerNpcs,permitsMagoPresence} from './tower-npc.js';
 import {plausiblePersonName} from './person-names.js';
@@ -54,7 +55,7 @@ export function speakerAliases(name) {
   for (const role of roleSuffixes) {
     if (last.length > role.length && last.endsWith(role)) out.add(role);
   }
-  if (/^[가-힣]{3}$/u.test(trimmed) && !/^(?:남궁|사공)/u.test(trimmed)) {
+  if (!cityNpc(trimmed) && /^[가-힣]{3}$/u.test(trimmed) && !/^(?:남궁|사공)/u.test(trimmed)) {
     out.add(trimmed.slice(1));
   }
   out.delete(trimmed);
@@ -84,7 +85,7 @@ export function resolveSpeakerAlias(rawName, candidates = []) {
 
 export function partyPerson(name,state) {
   if (!name) return null;
-  const person = castPerson(name);
+  const person = castPerson(name) || metCityNpc(state,name);
   if (!person) {
     const npc=metTowerNpcs(state).find(record=>record.name===name);
     return {name,role:npc?.role ?? customRole,...(npc ? {gender:npc.gender} : {}),canon:false,expedition:Boolean(npc),
@@ -92,7 +93,11 @@ export function partyPerson(name,state) {
       craft:npc?.background.join('\n\n') ?? '',appearance:'',manner:'',speech:[],relationships:[]};
   }
   const ref = characterReference(person,state);
-  return {name,gender:ref.gender,...(ref.age ? {age:ref.age} : {}),role:ref.title,canon:true,progression:ref.progression,craft:ref.background.join('\n\n'),appearance:ref.appearance.join('\n\n'),
+  const local = person.canon === false;
+  return {name,gender:ref.gender,...(ref.age ? {age:ref.age} : {}),role:local ? person.role : ref.title,
+    canon:!local,...(local ? {expedition:true,group:person.group} : {}),
+    progression:ref.progression ?? (travellingParty(state || {}).includes(name) ? {level:npcLevel(state,name),job:null,branch:null} : null),
+    craft:ref.background.join('\n\n'),appearance:ref.appearance.join('\n\n'),
     manner:ref.behavior.join('\n\n'),speech:ref.speech,...(ref.voice ? {voice:ref.voice} : {}),relationships:ref.relationships,
     ...(ref.hometown ? {hometown:ref.hometown} : {}),
     ...(ref.brief ? {brief:ref.brief} : {}),...(ref.summary ? {summary:ref.summary} : {}),
@@ -205,14 +210,14 @@ export function npcPortraitLevel(state,name) {
   return level == null ? null : '???';
 }
 
-// 장면과 「만난 사람」에 남는 인물은 고정 인물(정본 28명)과 탑 안 특별 인물뿐이다. 그 밖의 엑스트라(짐꾼·행인 등)는
+// 장면과 「만난 사람」에 남는 인물은 고정 인물과 도시·탑의 특별 인물뿐이다. 그 밖의 엑스트라(짐꾼·행인 등)는
 // 서술 속 목소리로만 나오고 명단에는 오르지 않는다. 지금 함께 다니는 일행은 예외로 그대로 둔다.
-const STORY_PEOPLE = new Set([...castCanon.map(person => person.name), ...towerNpcs.map(npc => npc.name)]);
+const STORY_PEOPLE = new Set([...castCanon.map(person => person.name), ...cityNpcs.map(person => person.name), ...towerNpcs.map(npc => npc.name)]);
 export function storyPerson(name) {
   return typeof name === 'string' && STORY_PEOPLE.has(name);
 }
 
-// 고정 인물·탑 안 특별 인물을 제외한 엑스트라·오류 항목만 「만난 사람」 목록에서 지울 수 있다.
+// 고정 인물·도시와 탑의 특별 인물을 제외한 엑스트라·오류 항목만 「만난 사람」 목록에서 지울 수 있다.
 export function canRemoveMetPerson(name) {
   return typeof name === 'string' && validPartyName(name) && !storyPerson(name);
 }
@@ -237,7 +242,7 @@ function registeredPeople(state) {
   return names;
 }
 
-// 장면·「만난 사람」 명단에 오를 수 있는지: 고정 인물·탑 안 특별 인물·직접 들인 인물·지금 일행(목록에서 삭제한 항목 제외).
+// 장면·「만난 사람」 명단에 오를 수 있는지: 고정 인물·도시와 탑의 특별 인물·직접 들인 인물·지금 일행(목록에서 삭제한 항목 제외).
 export function rosterPersonCheck(state) {
   const removed = removedPeopleSet(state);
   const registered = registeredPeople(state);
@@ -434,7 +439,7 @@ export function changeParty(state,action,name) {
 export function removeMetPerson(state,name) {
   if (state.pendingReply) throw Error('진행 중인 장면이 끝나면 만난 사람 목록을 정리할 수 있어.');
   const person=readPartyName(name,state.player?.name);
-  if (storyPerson(person)) throw Error('고정 인물과 탑 안 특별 인물은 만난 사람 목록에서 삭제할 수 없어.');
+  if (storyPerson(person)) throw Error('고정 인물과 도시·탑의 특별 인물은 만난 사람 목록에서 삭제할 수 없어.');
   const partyMembers=Array.isArray(state.partyMembers) ? state.partyMembers : [];
   const scenePeople=Array.isArray(state.scenePeople) ? state.scenePeople : [];
   const collaborators=Array.isArray(state.collaborators) ? state.collaborators : [];

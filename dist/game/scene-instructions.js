@@ -28,6 +28,7 @@ function partyRules(scene, stableRules, volatileRules) {
   }
   if (!present && !casts && !rpFocus) return;
   stableRules.push('roster.present는 현장 인물, travellers는 이동 동행, helpers는 현지 협력자다. known과 단순 언급은 출석이 아니다.');
+  if (scene.voiceGuide?.some(entry => entry.nonverbal)) volatileRules.push('voiceGuide에서 nonverbal인 인물은 사람 말을 하지 못한다. 그 인물의 반응은 direction에 따라 gm 지문에 몸짓으로만 쓴다.');
   if (scene.voiceGuide?.length) stableRules.push('화자별 voiceGuide.direction과 speech에서 종결어미·호칭·어휘·문장 호흡을 살린다. 반말·해라체·사투리·건조한 하십시오체인 인물을 평이한 존댓말로 뭉개지 않는다. 샘플을 이전 대사로 여기거나 그대로 베끼지 않는다.');
   if (roster.witnessAccounts?.length) stableRules.push('witnessAccounts는 그 화자가 직접 기억하거나 사실로 믿는 말이다. 잃어버린 기억을 다른 인물의 자료에서 가져오지 않는다.');
   if (roster.priorTies?.length || scene.confirmedRelationships?.length || scene.playerAffinities?.length) stableRules.push('기존 인연은 기록된 당사자 사이에서만 호칭·행동에 반영한다. 원정에서 겪은 일을 이어 가고, 친밀도·고백·사과만으로 연애·이별·용서를 확정하지 않는다.');

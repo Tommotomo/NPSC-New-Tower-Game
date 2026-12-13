@@ -10,6 +10,7 @@ import {getJobView} from '../game/job-system.js';
 import {effectiveStat} from '../game/stat-growth.js';
 import {characterAffinities} from '../game/affinity.js';
 import {sceneSpeaker} from '../game/scene-memory.js';
+import {metCityNpc} from '../game/city-npcs.js';
 import {castPerson} from '../game/cast-library.js';
 import {towerNpcs} from '../game/tower-npc-data.js';
 import {localShopkeepers, partyPerson, partyRoster, removedPeopleSet, resolveSpeakerAlias, rosterPersonCheck, speakerAliases} from '../game/party.js';
@@ -191,10 +192,11 @@ function peopleRecord(state,field,log,{nearbyOnly=false}={}) {
     if (!name || name === state.player.name || offstage.has(name) || nearby.has(name)) return;
     // Dialogue alone establishes presence. The cast lists and encounter records establish an NPC's identity.
     const canon = castPerson(name);
-    const knownNpc = recordedNpcs.has(name) || towerNpcRoles.has(name) || canon;
+    const resident = metCityNpc(state,name);
+    const knownNpc = recordedNpcs.has(name) || towerNpcRoles.has(name) || canon || resident;
     const kind = roster.travellers.includes(name) ? 'party' : knownNpc ? 'npc' : 'extra';
     const progression = partyPerson(name,state).progression;
-    nearby.set(name,{name,kind,role:towerNpcRoles.get(name) ?? role,...(progression ? {progression} : {}),affection:affinities.get(name) ?? null,thought:null,speech:speech.get(name) ?? null});
+    nearby.set(name,{name,kind,role:resident?.role ?? towerNpcRoles.get(name) ?? role,...(progression ? {progression} : {}),affection:affinities.get(name) ?? null,thought:null,speech:speech.get(name) ?? null});
   }
   for (const name of new Set([state.encounter,...roster.present])) {
     if (!name) continue;

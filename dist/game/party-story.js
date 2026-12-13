@@ -365,6 +365,14 @@ export function socialReply(state,person,words,mode,affinity) {
   const say = (topic,text) => ({role:'companion',speaker:person.name,topic,text});
   const gm = (topic,text) => ({role:'gm',topic,text});
   const location = placeById[state.place];
+  if (person.name === '쿠두니' && person.expedition) {
+    if (/이름|누구|자기소개/u.test(words)) return gm('party.talk','쿠두니가 제 가슴을 짚고 가방 안쪽에 수놓은 작은 종을 보여 준다. 그 아래 ‘쿠두니’ 세 글자를 앞발 끝으로 하나씩 짚는다.');
+    if (/목(?:덜미|걸이|줄|에)|매듭|끈/u.test(words)) return gm('party.talk','쿠두니가 목덜미를 감싸고 한 발 물러선다. 잠시 뒤 허리의 매듭을 제 앞발로 풀었다 묶어 보인다.');
+    if (/편지|배달|심부름|스크롤/u.test(words)) return gm('party.talk','쿠두니가 두 앞발을 나란히 펴 조심스레 내민다. 봉투 귀퉁이가 접히지 않도록 가방 속 건빵 주머니부터 옆으로 꼭꼭 밀어 둔다.');
+    if (/종소리|작은 종|오데트|건빵/u.test(words)) return gm('party.talk','쿠두니가 입을 세 번 달싹인다. 쿠, 두, 니. 건빵 몇 조각을 받아 들기라도 한 듯 두 앞발을 오므린 채 한참을 내려다본다.');
+    if (/톡톡|두드|안부/u.test(words)) return gm('party.talk','쿠두니가 한쪽 귀를 가까이 기울인다. 두 번 두드리고, 손끝을 그대로 댄 채 기다렸다가 조금 늦게 한 번 더. 상대가 박자를 알아챘나 싶어 수염 끝이 들썩인다.');
+    return gm('party.greeting','쿠두니가 가방 뒤로 코끝을 살짝 숨긴다. 이내 동그란 귀를 쫑긋 세우고 앞발로 바닥을 톡톡 두드린다. 꾸벅 인사를 하다 흘러내린 가방끈을 얼른 추슬러 멘다.');
+  }
   const register = speechRegister(person);
   let voice = personalReplies[person.name];
   if (person.name==='천태율') {
