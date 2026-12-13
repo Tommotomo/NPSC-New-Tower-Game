@@ -1,7 +1,15 @@
 import {escapeHTML as h} from './shared.js';
 import {placeById} from '../game/data.js';
+import {buildInfo} from '../game/build-info.js';
 import {chapterContent} from './d3-chapter.js';
 const placeName=id=>placeById[id]?.name || id;
+
+export function buildVersionStamp(info=buildInfo) {
+  const label=typeof info?.label==='string' ? info.label.trim() : '';
+  if (!label) return '';
+  const title=typeof info?.title==='string' && info.title.trim() ? ` title="${h(info.title.trim())}"` : '';
+  return `<span class="build-version-stamp" data-build-version aria-hidden="true"${title}>${h(label)}</span>`;
+}
 
 const action=(label,act,id='',secondary=false,disabled=false)=>`<button type="button" class="tower-btn${secondary ? ' secondary' : ''} ds-btn ds-btn--${secondary ? 'secondary' : 'primary'} ds-btn--md" data-act="account-${act}"${id ? ` data-id="${h(id)}"` : ''}${disabled ? ' disabled' : ''}>${h(label)}</button>`;
 const when=value=>{const time=new Date(value);return Number.isNaN(time.getTime()) ? '' : time.toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
@@ -38,6 +46,7 @@ function resumeScene({head,log},progress) {
     <header class="account-resume-heading"><p class="account-kicker">${h(head.player?.name || '나의 등반자')}</p><h1 id="account-title">${h(placeName(head.place) || '마지막 장면')}</h1></header>
     <div class="stage-prose account-resume-prose" tabindex="0" aria-label="마지막 장면">${body || '<p>마지막으로 머물렀던 장면을 불러오고 있어요.</p>'}</div>
     <footer class="account-resume-footer"><p id="account-resume-status" role="status">지난 기록을 연결하고 있어요.</p><progress data-account-load-progress max="1"${value} aria-label="지난 기록 연결"></progress></footer>
+    ${buildVersionStamp()}
   </section>`;
 }
 export function accountView({user=null,busy=false,resuming=false,resumePreview=null,loadProgress=null,rememberLogin=true,error='',message='',records=[],localRecords=[],canBack=false,status=null,connected=true}={}) {
@@ -55,6 +64,7 @@ export function accountView({user=null,busy=false,resuming=false,resumePreview=n
   if (resuming && resumePreview) return resumeScene(resumePreview,loadProgress);
   if (resuming) return `<section class="d3-chapter is-town account-loading" role="status" aria-labelledby="account-title" aria-describedby="account-title-description" aria-busy="true">
     ${chapterContent({zone:'모험의 기록',description:'마지막으로 머물렀던 장면과 기록을 불러오고 있어요.',titleId:'account-title'})}
+    ${buildVersionStamp()}
   </section>`;
   const imported=new Set(records.map(record=>record.id));
   return `<section class="account-page" aria-labelledby="account-title">

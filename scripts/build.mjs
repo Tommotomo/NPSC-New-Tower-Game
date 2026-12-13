@@ -3,6 +3,7 @@ import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {versionClient} from './version-client.mjs';
 import {buildAccountConfig} from './account-build-config.mjs';
+import {resolveBuildInfo, stampBuildVersionInHtml} from './build-info.mjs';
 const account=buildAccountConfig();
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -22,7 +23,11 @@ for (const target of [client,server,metadata]) {
   await mkdir(target,{recursive:true});
 }
 for (const name of publicEntries) await cp(join(dist,name),join(client,name),{recursive:true});
+const buildInfo = resolveBuildInfo({cwd:root});
 await writeFile(join(client,'game/account-config.js'),'export const accountConfig=Object.freeze('+JSON.stringify(account || {url:'',publishableKey:''})+');\n');
+await writeFile(join(client,'game/build-info.js'),'export const buildInfo=Object.freeze('+JSON.stringify(buildInfo)+');\n');
+const clientIndexPath = join(client,'index.html');
+await writeFile(clientIndexPath,stampBuildVersionInHtml(await readFile(clientIndexPath,'utf8'),buildInfo));
 await versionClient(client);
 for (const file of await readdir(join(root,'server'),{withFileTypes:true})) {
   if (file.isFile() && /\.m?js$/u.test(file.name)) {

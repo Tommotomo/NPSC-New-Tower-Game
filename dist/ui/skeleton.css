@@ -532,6 +532,45 @@ html[data-skin="field"][data-visual-theme="d3"] .boot-sk-exits {
   }
 }
 
+/* 로딩 · 새로고침 화면 우측 하단 빌드 커밋 버전 표기 (시안 B: 해시 + KST 시각) */
+.build-version-stamp {
+  position: fixed;
+  right: calc(18px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 910;
+  font-family: var(--ds-font-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--sk-ink, #A69782);
+  opacity: 0.56;
+  white-space: nowrap;
+  user-select: text;
+  pointer-events: auto;
+  transition: opacity 160ms ease;
+}
+
+.build-version-stamp:empty {
+  display: none;
+}
+
+.build-version-stamp:hover {
+  opacity: 0.9;
+}
+
+.account-loading .build-version-stamp {
+  color: var(--d3-t3, #A69782);
+}
+
+@media (max-width: 720px) {
+  .build-version-stamp {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    font-size: 10px;
+  }
+}
+
 /* -----------------------------------------------------------------------------
    3. 장면 응답 대기 스켈레톤 (#stage-reply-skeleton)
    ----------------------------------------------------------------------------- */
@@ -699,5 +738,8 @@ html[data-skin="field"][data-visual-theme="d3"] .stage-reply-skeleton-quote {
   img[data-img-state="loaded"][data-img-fade="1"],
   html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout[data-bg-state="loaded"][data-bg-fade="1"]::before {
     animation: none !important;
+  }
+  .build-version-stamp {
+    transition: none;
   }
 }
