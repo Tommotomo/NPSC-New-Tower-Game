@@ -22,7 +22,7 @@ import {
   towerNpcMailProfile,
 } from './mail-data.js';
 import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, mailState, pickProactiveTopic} from './mail.js';
-import {characterSpeechSamples} from './cast-library.js';
+import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
 import {SCENE_LIMIT} from './model-limits.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
@@ -369,8 +369,10 @@ function buildSenderBlock(state, entry, {adoptedPets = []} = {}) {
   const prof = fixedMailProfile(entry.from);
   // 말씨와 말투 예문을 앞에 둔다. 요약·세부가 길어 잘리더라도 말씨는 남아야 한다.
   const samples = registerSamples(cast ? characterSpeechSamples(cast) : [], prof?.register).slice(0, 3);
+  const age = cast ? castAgeLabel(cast, state) : '';
+  const senderMeta = [cast?.gender, age, cast?.role].filter(Boolean).join(' · ');
   return clip([
-    `이름·역할: ${cast?.name || entry.from} (${cast?.role || ''})`,
+    `이름·역할: ${cast?.name || entry.from} (${senderMeta})`,
     prof?.speech ? `말씨: ${prof.speech}` : '',
     cast?.profile?.voice ? `말투 지시: ${cast.profile.voice}` : '',
     samples.length ? `말투 예문: ${samples.map(line => `「${line}」`).join(' / ')}` : '',

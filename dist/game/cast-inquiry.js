@@ -1,4 +1,4 @@
-import { castPerson, castProgression, castProgressionLabel, cleanSpeechSample, mentionedPeople } from './cast-library.js';
+import { castAge, castPerson, castProgression, castProgressionLabel, cleanSpeechSample, mentionedPeople } from './cast-library.js';
 import { castContext } from './cast-canon-data.js';
 import {expeditionBonds} from './bond-records.js';
 import {towerNpcs} from './tower-npc-data.js';
@@ -8,6 +8,7 @@ import {metTowerNpcs} from './tower-npc.js';
 // someone's face, voice or past as part of an action keeps the normal scene.
 const sections = [
   {key:'gender', label:'성별', terms:/성별/u},
+  {key:'age', label:'나이', terms:/나이|연령|몇\s*(?:살|세)/u},
   {key:'relationships', label:'사전 관계', terms:/관계|인연|친분|첫\s*만남|(?:어떤|무슨|아는|친한)\s*사이|서로\s*(?:알아|아는|알고|친해)|동료(?:야|예요|였|인[가지])|(?:함께|같이|같은\s*곳에서)\s*일(?:해(?:요)?|했(?:어(?:요)?|나(?:요)?|니|는지)|하(?:니|나요|는지|는\s*사이(?:야|인지|예요)?))(?=\s*(?:[?？,.]|$|물어|묻|궁금|알려))|(?:어떻게|어디서|언제)\s*(?:처음\s*)?(?:알게|만났|만나|친해)|(?:알게|친해)\s*된\s*(?:계기|사연)/u},
   {key:'appearance', label:'외형', terms:/외형|외모|외견|생김새|인상착의|어떻게\s*생겼/u},
   {key:'behavior', label:'행동 양식', terms:/행동(?:\s*(?:양식|방식|패턴))?|(?<!말)버릇|습관|성격|평소.{0,6}(?:어떻|어때)/u},
@@ -17,7 +18,7 @@ const sections = [
   {key:'identity', label:'소개', terms:/프로필|역할|인물\s*소개|어떤\s*(?:사람|인물|분)|누구(?:야|지|예요|인가|세요|인지|였)/u},
 ];
 
-const asksForDetails = /[?？]|몇\s*(?:레벨|렙)|직업(?:이|은)?\s*(?:뭐|뭔)|궁금|알려|들려|설명|소개해|보여\s*줘|기록을?\s*(?:보|읽|찾|열|펼)|물어|물었|묻(?:는다|고|자)|(?:말해|얘기해)\s*(?:줘|줄)|어땠|어때|어떻|어떤|무슨|누구/u;
+const asksForDetails = /[?？]|몇\s*(?:레벨|렙|살|세)|직업(?:이|은)?\s*(?:뭐|뭔)|궁금|알려|들려|설명|소개해|보여\s*줘|기록을?\s*(?:보|읽|찾|열|펼)|물어|물었|묻(?:는다|고|자)|(?:말해|얘기해)\s*(?:줘|줄)|어땠|어때|어떻|어떤|무슨|누구/u;
 const topicEnding = /^\s*(?:은|는|이|가|도)?\s*[.?!？]*$/u;
 const relationshipQuestionEnding = /(?:사이(?:야|니|예요|인가요)|동료(?:야|예요|인가요)|(?:같이|함께)\s*일(?:해|해요|했어)|서로\s*알아)\s*$/u;
 const playerInPair = /(?<![가-힣])(?:나|저)(?:이?랑|와|과|하고)|(?:와|과|이?랑|하고)\s*(?:나|저|내|제)(?=$|[\s,?.!？]|은|는|의|이|가)/u;
@@ -72,6 +73,13 @@ export function castTestimony(words, speaker, present = []) {
 function record(person, section, state) {
   const profile = person.profile;
   if (section.key === 'gender') return person.gender;
+  if (section.key === 'age') {
+    const info = castAge(person, state);
+    if (!info) return '';
+    if (info.estimated) return info.baseAge + ' (' + info.baseYear + '년 기준)';
+    if (info.value !== null) return info.label + ' (' + info.year + '년 기준, ' + info.birthYear + '년생)';
+    return info.label;
+  }
   if (section.key === 'progression') {
     const progression = castProgression(person,state);
     return [person.role, castProgressionLabel(progression), progression?.note].filter(Boolean).join('\n');
@@ -121,8 +129,14 @@ export function castInquiry(words, actorName, interlocutor, state) {
   }
   const selected = sections.filter(({key,terms}) => {
     const match = terms.exec(words);
-    if (!match || firstPersonSubject.test(words.slice(0,match.index))) return false;
-    if (key === 'gender' && actorName && (' '+words.slice(0,match.index).trimEnd()).endsWith(' '+actorName+'의')) return false;
+    if (!match) return false;
+    const before = words.slice(0, match.index);
+    if (firstPersonSubject.test(before)) return false;
+    if (key === 'age' && (/(?:^|\s)(?:나(?:는|의)?|내가|저(?:는|의)?|제가)\s*$/u.test(before) || /몸의\s*$/u.test(before))) return false;
+    if ((key === 'gender' || key === 'age') && actorName) {
+      const trimmedBefore = ' ' + before.trimEnd();
+      if (trimmedBefore.endsWith(' ' + actorName + '의') || (key === 'age' && ['','은','는','이','가'].some(p => trimmedBefore.endsWith(' ' + actorName + p)))) return false;
+    }
     return asksForDetails.test(words) || topicEnding.test(words.slice(match.index + match[0].length)) ||
       (key === 'relationships' && relationshipQuestionEnding.test(words));
   });
@@ -143,7 +157,7 @@ export function castInquiry(words, actorName, interlocutor, state) {
   }
   // A second-person request for a written detail refers to the person in this scene.
   if (!subjects.length && interlocutor && selected.some(section=>section.key!=='identity') &&
-      /(?:^|[\s,])(?:네|(?:너|당신|그쪽|그대)(?:의|은|는)?)\s*(?:(?:몇|어떤|무슨)\s*)?(?:말투|외모|외형|직업|레벨|렙|전직|전문직|기본직|배경|내력|과거|성격|습관|사연|관계|성별)/u.test(subjectWords)) {
+      /(?:^|[\s,])(?:네|(?:너|당신|그쪽|그대)(?:의|은|는)?)\s*(?:(?:몇|어떤|무슨)\s*)?(?:말투|외모|외형|직업|레벨|렙|전직|전문직|기본직|배경|내력|과거|성격|습관|사연|관계|성별|나이|연령|살|세)/u.test(subjectWords)) {
     const person = castPerson(interlocutor);
     if (person) subjects.push(person);
   }

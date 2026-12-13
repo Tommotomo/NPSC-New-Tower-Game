@@ -5,6 +5,7 @@ import { castContext } from '../dist/game/cast-canon-data.js';
 import { castInquiry } from '../dist/game/cast-inquiry.js';
 import { createGame } from '../dist/game/engine.js';
 import { advanceScene } from '../dist/game/reply-turn.js';
+import { correctWorldClock } from '../dist/game/world-clock.js';
 
 test('the default practice scene reads attributed records and preserves its state', () => {
   const state = createGame({name:'이솔'});
@@ -128,4 +129,35 @@ test('greetings, self description, scenery, ordinary actions and impersonation s
     '백해든의 외모를 그린다.', '남라온의 말투로 인사한다.', '백해든에게 길을 물어본다.',
   ]) assert.equal(castInquiry(words, '이솔'), null, words);
   assert.equal(castInquiry('남라온의 과거', '남라온'), null);
+});
+
+test('age questions read the named NPC or current listener relative to 2026 and keep the player and ability prose separate', () => {
+  const state = createGame({name:'이솔',gender:'여성'},{firstMeeting:'하늘'});
+  correctWorldClock(state, {date:'2026-06-15', time:'09:00'});
+  for (const [words, subject, expected] of [
+    ['남라온의 나이는?', '남라온', '23세 (2026년 기준, 2003년생)'],
+    ['하늘 몇 살이야?', '하늘', '24세 (2026년 기준, 2002년생)'],
+    ['당신은 몇 살이야?', '하늘', '24세 (2026년 기준, 2002년생)'],
+    ['하늘에게 차무연의 나이를 물어본다.', '차무연', '34세 (2026년 기준, 1992년생)'],
+    ['모세의 나이는?', '모세', '30대 추정 (2026년 기준)'],
+  ]) {
+    const reply = castInquiry(words, '이솔', '하늘', state);
+    assert.equal(reply?.topic, 'cast.record', words);
+    assert.ok(reply.text.includes(subject + '의 나이') && reply.text.includes(expected), words);
+  }
+  assert.match(castInquiry('윤가람의 나이는?', '이솔', '하늘', state).text, /윤가람 — 나이 기록 없음/);
+
+  correctWorldClock(state, {date:'2027-03-01', time:'09:00'});
+  assert.ok(castInquiry('차무연의 나이는?', '이솔', '하늘', state).text.includes('35세 (2027년 기준, 1992년생)'));
+  assert.ok(castInquiry('모세의 나이는?', '이솔', '하늘', state).text.includes('30대 추정 (2026년 기준)'));
+
+  for (const words of [
+    '하늘에게 내 나이를 묻는다.',
+    '하늘에게 나는 몇 살이야?',
+    '하늘에게 이솔의 나이를 묻는다.',
+    '이솔은 몇 살이야?',
+    '해원결에게 몸의 나이를 되돌릴 수 있냐고 물어본다?',
+  ]) {
+    assert.equal(castInquiry(words, '이솔', '하늘', state), null, words);
+  }
 });

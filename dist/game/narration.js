@@ -288,7 +288,7 @@ function sceneRoster(state, current, roster, chosenOpening, dossier) {
     }
     if (person.name===state.encounter || person.name===state.companion) return [];
     if (dossier.fullNames.has(person.name)) return [speakerDossier(person,dossier)];
-    return [{name:person.name,gender:person.gender,role:person.role,progression:person.progression,behavior:clip(person.manner,140)}];
+    return [{name:person.name,gender:person.gender,...(person.age ? {age:person.age} : {}),role:person.role,progression:person.progression,behavior:clip(person.manner,140)}];
   });
   return {present,travellers:roster.travellers,helpers:relevant(roster.helpers,20),
     partyCapacity:{maximum:MAX_PARTY_SIZE,occupied:roster.travellers.length+1,open:MAX_PARTY_SIZE-1-roster.travellers.length},

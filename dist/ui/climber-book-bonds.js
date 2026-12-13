@@ -141,6 +141,7 @@ function heroCard(state, model, name, actions, selected, {travelling = true} = {
   const levelTag = progress ? `Lv.${progress.level}` : person?.progression?.level ? `Lv.${person.progression.level}` : '';
   const roleBits = [
     person?.gender,
+    person?.age,
     introduced ? '장면에서 만난 인물' : person?.role,
     [careerLabel, levelTag].filter(Boolean).join(' '),
   ].filter(Boolean).join(' · ');

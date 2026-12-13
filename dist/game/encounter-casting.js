@@ -1,5 +1,5 @@
 import {castCanon} from './cast-canon-data.js';
-import {castPerson, castProgression, characterSpeechSamples, mentionedPeople} from './cast-library.js';
+import {castAgeLabel, castPerson, castProgression, characterSpeechSamples, mentionedPeople} from './cast-library.js';
 import {activeCombatTarget} from './expedition-combat.js';
 import {partyRoster,travelPartner} from './party.js';
 import {activeTowerCastCrossing, isTowerPlace, TOWER_OBSERVABLE, towerCastPoolForPlace} from './tower-cast-encounters.js';
@@ -209,7 +209,8 @@ function candidate(name,state,cueOverride='') {
   const baseCue = cueOverride || (isTowerPlace(state.place)
     ? (TOWER_OBSERVABLE[name] || observable[name] || '')
     : (localObservable[state.place]?.[name] || observable[name] || TOWER_OBSERVABLE[name] || ''));
-  return {name, gender:person.gender, role:person.role, cue:baseCue+(partner ? ' '+partner+'도 곁에 함께 있다.' : ''),
+  const age = castAgeLabel(person, state);
+  return {name, gender:person.gender, ...(age ? {age} : {}), role:person.role, cue:baseCue+(partner ? ' '+partner+'도 곁에 함께 있다.' : ''),
     ...(partner ? {accompaniedBy:partner} : {}),
     ...(progression ? {progression:{level:progression.level,job:progression.job,branch:progression.branch}} : {}),
     ...(speech.length ? {speech} : {})};

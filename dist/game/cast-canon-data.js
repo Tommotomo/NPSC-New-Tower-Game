@@ -3,6 +3,8 @@ export const castCanon = [
   {
     "name": "차무연",
     "gender": "남성",
+    "age": 34,
+    "ageBaseYear": 2026,
     "role": "돛승강기 선장",
     "progression": {
       "level": 48,
@@ -101,6 +103,8 @@ export const castCanon = [
   {
     "name": "사현서",
     "gender": "남성",
+    "age": 27,
+    "ageBaseYear": 2026,
     "role": "화염 호위검사",
     "progression": {
       "level": 50,
@@ -172,6 +176,8 @@ export const castCanon = [
   {
     "name": "사현우",
     "gender": "남성",
+    "age": 27,
+    "ageBaseYear": 2026,
     "role": "얼음 교량공",
     "progression": {
       "level": 47,
@@ -251,6 +257,8 @@ export const castCanon = [
   {
     "name": "원새벽",
     "gender": "남성",
+    "age": 29,
+    "ageBaseYear": 2026,
     "role": "층간 우편 길잡이",
     "progression": {
       "level": 40,
@@ -324,6 +332,8 @@ export const castCanon = [
   {
     "name": "사공묵",
     "gender": "남성",
+    "age": 37,
+    "ageBaseYear": 2026,
     "role": "피난 행렬의 불사기사",
     "progression": {
       "level": 50,
@@ -408,6 +418,8 @@ export const castCanon = [
   {
     "name": "백해든",
     "gender": "남성",
+    "age": 26,
+    "ageBaseYear": 2026,
     "role": "권양기 대장장이",
     "progression": {
       "level": 48,
@@ -488,6 +500,8 @@ export const castCanon = [
   {
     "name": "위재이",
     "gender": "남성",
+    "age": 30,
+    "ageBaseYear": 2026,
     "role": "유물 운송 호위",
     "progression": {
       "level": 46,
@@ -573,6 +587,8 @@ export const castCanon = [
   {
     "name": "편도아",
     "gender": "여성",
+    "age": 23,
+    "ageBaseYear": 2026,
     "role": "장터 결계 직공",
     "progression": {
       "level": 45,
@@ -659,6 +675,8 @@ export const castCanon = [
   {
     "name": "단우주",
     "gender": "남성",
+    "age": 22,
+    "ageBaseYear": 2026,
     "role": "탐사 경로를 분석하는 지도공",
     "progression": {
       "level": 28,
@@ -730,6 +748,8 @@ export const castCanon = [
   {
     "name": "하늘",
     "gender": "남성",
+    "age": 24,
+    "ageBaseYear": 2026,
     "role": "예지의 조각을 읽는 순례자",
     "progression": {
       "level": 39,
@@ -796,6 +816,8 @@ export const castCanon = [
   {
     "name": "남라온",
     "gender": "여성",
+    "age": 23,
+    "ageBaseYear": 2026,
     "role": "태엽새 정찰 장인",
     "progression": {
       "level": 42,
@@ -870,6 +892,8 @@ export const castCanon = [
   {
     "name": "채이레",
     "gender": "여성",
+    "age": 28,
+    "ageBaseYear": 2026,
     "role": "독립 유물 감정인",
     "progression": {
       "level": 41,
@@ -961,6 +985,8 @@ export const castCanon = [
   {
     "name": "도의현",
     "gender": "남성",
+    "age": 26,
+    "ageBaseYear": 2026,
     "role": "절벽 인양사",
     "progression": {
       "level": 38,
@@ -1040,6 +1066,8 @@ export const castCanon = [
   {
     "name": "위새봄",
     "gender": "여성",
+    "age": 26,
+    "ageBaseYear": 2026,
     "role": "주민회 서기",
     "progression": {
       "level": 32,
@@ -1137,6 +1165,8 @@ export const castCanon = [
   {
     "name": "해원결",
     "gender": "남성",
+    "age": 43,
+    "ageBaseYear": 2026,
     "role": "시간을 되돌리는 요양소지기",
     "progression": {
       "level": 49,
@@ -1208,6 +1238,8 @@ export const castCanon = [
   {
     "name": "천태율",
     "gender": "남성",
+    "age": 24,
+    "ageBaseYear": 2026,
     "role": "계단참의 떠돌이 의원",
     "progression": {
       "level": 44,
@@ -1297,6 +1329,8 @@ export const castCanon = [
   {
     "name": "권파도",
     "gender": "여성",
+    "age": 26,
+    "ageBaseYear": 2026,
     "role": "격리 병동 간수",
     "progression": {
       "level": 43,
@@ -1371,6 +1405,8 @@ export const castCanon = [
   {
     "name": "연혜성",
     "gender": "남성",
+    "age": 36,
+    "ageBaseYear": 2026,
     "role": "마음을 읽는 중재인",
     "progression": {
       "level": 30,
@@ -1450,6 +1486,8 @@ export const castCanon = [
   {
     "name": "주연호",
     "gender": "남성",
+    "age": 27,
+    "ageBaseYear": 2026,
     "role": "사건 기록 서사관",
     "progression": {
       "level": 35,
@@ -1521,6 +1559,8 @@ export const castCanon = [
   {
     "name": "태사랑",
     "gender": "여성",
+    "age": 24,
+    "ageBaseYear": 2026,
     "role": "사후 합의 거간꾼",
     "progression": {
       "level": 10,
@@ -1586,6 +1626,8 @@ export const castCanon = [
   {
     "name": "명이한",
     "gender": "남성",
+    "age": 32,
+    "ageBaseYear": 2026,
     "role": "깊은 문의 문지기",
     "progression": {
       "level": 45,
@@ -1638,6 +1680,8 @@ export const castCanon = [
   {
     "name": "탁나비",
     "gender": "여성",
+    "age": 31,
+    "ageBaseYear": 2026,
     "role": "채석장 조합원",
     "progression": {
       "level": 17,
@@ -1706,6 +1750,8 @@ export const castCanon = [
   {
     "name": "남궁헌",
     "gender": "남성",
+    "age": 55,
+    "ageBaseYear": 2026,
     "role": "층간 계약 중재인",
     "progression": {
       "level": 46,
@@ -1775,6 +1821,8 @@ export const castCanon = [
   {
     "name": "강서하",
     "gender": "여성",
+    "age": 46,
+    "ageBaseYear": 2026,
     "role": "하층 예인조의 노장",
     "progression": {
       "level": 43,
@@ -1828,6 +1876,8 @@ export const castCanon = [
   {
     "name": "모세",
     "gender": "남성",
+    "age": "30대 추정",
+    "ageBaseYear": 2026,
     "role": "이주 행렬의 설교자",
     "progression": {
       "level": 41,
@@ -1917,6 +1967,8 @@ export const castCanon = [
   {
     "name": "미리암",
     "gender": "여성",
+    "age": "20대 추정",
+    "ageBaseYear": 2026,
     "role": "독초 정원의 온실주",
     "progression": {
       "level": 39,
@@ -2011,6 +2063,8 @@ export const castCanon = [
   {
     "name": "카인",
     "gender": "남성",
+    "age": "20대 추정",
+    "ageBaseYear": 2026,
     "role": "폐갱의 개척자",
     "progression": {
       "level": 44,
@@ -2079,6 +2133,7 @@ export const castCanon = [
   {
     "name": "윤가람",
     "gender": "여성",
+    "age": null,
     "role": "돛승강기 망루지기",
     "progression": {
       "level": 40,

@@ -11,8 +11,14 @@ const [atlasCast, context, {jobs}] = await Promise.all([read('cast'),read('cast-
 const cast = atlasCast.filter(person => person.canon !== false);
 const branchesByJob = new Map(jobs.map(job => [job.id, new Set(job.branches.map(branch => branch.id))]));
 const castByName = new Map(cast.map(person => [person.name, person]));
-for (const {name, gender, progression, relationships = [], travelPartner} of cast) {
+for (const {name, gender, age, ageBaseYear, progression, relationships = [], travelPartner} of cast) {
   if (!['남성', '여성'].includes(gender)) throw Error(name + '의 성별을 확인해 줘.');
+  if (age !== undefined && age !== null) {
+    const validNumber = Number.isInteger(age) && age >= 1 && age <= 200;
+    const validEstimate = typeof age === 'string' && age.trim().length > 0;
+    if (!validNumber && !validEstimate) throw Error(name + '의 나이 형식을 확인해 줘.');
+    if (!Number.isInteger(ageBaseYear) || ageBaseYear < 1) throw Error(name + '의 나이 기준 연도를 확인해 줘.');
+  }
   if (travelPartner !== undefined &&
       (travelPartner === name || castByName.get(travelPartner)?.travelPartner !== name)) {
     throw Error(name + '의 고정 동행인 이름과 상대편의 동행 기록을 확인해 줘.');

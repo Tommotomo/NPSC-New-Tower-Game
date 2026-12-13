@@ -1,6 +1,6 @@
 import {EMPTY_CHOICE, focusControl, selectField, selectValue, setSelectOptions} from './select-field.js';
 import {listPartyNames, MAX_PARTY_SIZE, partyAdmission, partyRoster, travelPartner} from '../game/party.js';
-import {castCareerLabel, castPerson, castProgression} from '../game/cast-library.js';
+import {castAgeLabel, castCareerLabel, castPerson, castProgression} from '../game/cast-library.js';
 import {companionHealth} from '../game/party-health.js';
 import {actionButton, icon, renderButton, renderDisclosure, escapeHTML as h} from './shared.js';
 import {npcPortrait} from './tactical-intel.js';
@@ -31,7 +31,8 @@ export function companionPreviewMarkup(choice, playerName = '') {
   }
   const prog = castProgression(person);
   const career = castCareerLabel(prog);
-  const meta = [person.role, career && `Lv.${prog.level} ${career}`].filter(Boolean).join(' · ');
+  const age = castAgeLabel(person);
+  const meta = [person.gender, age, person.role, career && `Lv.${prog.level} ${career}`].filter(Boolean).join(' · ');
   const partner = travelPartner(name, playerName?.trim());
   return `<div class="party-preview-card">
     <span class="party-preview-portrait" aria-hidden="true">${npcPortrait(name)}</span>

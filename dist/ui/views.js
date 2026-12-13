@@ -1006,7 +1006,7 @@ export function companionView({state, places, selectedCompanion=null}) {
     <header class="companion-profile" data-companion-profile="${h(person.name)}"${hasSelection ? ' data-profile-selected' : ''}><div class="vx-person-head"><div class="vx-person-avatar">${npcPortrait(person.name,state,{size:'m'})}</div>
       <div class="vx-person-title"><p class="companion-focus">${person.name===focus ? icon('chat')+'대화 상대' : icon('users')+'동반자'}</p>
         <h3 tabindex="-1" class="vx-person-name">${h(person.name)}</h3>
-        <p class="vx-person-role">${[person.gender,introduced ? '장면에서 만난 인물' : person.role,person.progression && castCareerLabel(person.progression)].filter(Boolean).map(h).join(' · ')}</p>
+        <p class="vx-person-role">${[person.gender,person.age,introduced ? '장면에서 만난 인물' : person.role,person.progression && castCareerLabel(person.progression)].filter(Boolean).map(h).join(' · ')}</p>
         <p class="companion-where">${icon('location-filled')}${h(here.name)}</p>
       </div>
       <span class="ds-badge ds-badge--status companion-status" data-tone="${travelling ? 'success' : 'info'}">${travelling ? '동행 중' : '대화 중'}</span></div>

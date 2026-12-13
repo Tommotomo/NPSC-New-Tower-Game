@@ -139,11 +139,11 @@ export function speakerDossier(person,{fullNames,subjects,words}) {
   if (!person) return null;
   const {speech,voice,...profile}=person;
   if (fullNames.has(person.name) || !person.canon) return profile;
-  const {name,gender,role,canon,progression,craft,appearance,manner,relationships,hometown}=profile;
+  const {name,gender,age,role,canon,progression,craft,appearance,manner,relationships,hometown}=profile;
   // Literal topic terms can be any prop, field of work or story detail in
   // the canon (e.g. 수정 → 수정판). Always retain the introductory paragraph.
   const terms=bioTopicTerms(words,person.name);
   const background=craft.split('\n\n').filter((paragraph,i)=>!i || terms.some(term=>paragraph.includes(term))).join('\n\n');
   const ties=relationships.filter(tie=>subjects.has(tie.name) || mentionsPerson(words,tie.name));
-  return {name,gender,role,canon,progression,craft:background,appearance,manner,...(hometown ? {hometown} : {}),...(ties.length ? {relationships:ties} : {})};
+  return {name,gender,...(age ? {age} : {}),role,canon,progression,craft:background,appearance,manner,...(hometown ? {hometown} : {}),...(ties.length ? {relationships:ties} : {})};
 }

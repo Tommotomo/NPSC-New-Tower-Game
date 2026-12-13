@@ -20,7 +20,7 @@ function requestFor(state) {
   const here = placeById.bellgate;
   const person = scenePerson(state);
   const speech = person?.canon ? characterSpeechSamples(person) : [];
-  const companion = person?.canon ? {name:person.name,gender:person.gender,role:person.role,progression:person.progression,appearance:person.appearance.slice(0,500),
+  const companion = person?.canon ? {name:person.name,gender:person.gender,...(person.age ? {age:person.age} : {}),role:person.role,progression:person.progression,appearance:person.appearance.slice(0,500),
     manner:person.manner.slice(0,500),speech,direction:person.voice} : null;
   const player = Object.fromEntries(Object.entries(playerContext(state.player,getJobView(state).level))
     .filter(([,value])=>value !== ''));

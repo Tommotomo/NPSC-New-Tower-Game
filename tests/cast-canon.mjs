@@ -3,7 +3,8 @@ import {test} from 'node:test';
 import {castCanon,castContext} from '../dist/game/cast-canon-data.js';
 import {JOB_CATALOG} from '../dist/game/job-catalog.js';
 import {partyPerson} from '../dist/game/party.js';
-import {castPerson,mentionedPeople,offstageReferences} from '../dist/game/cast-library.js';
+import {castAge,castAgeLabel,castPerson,mentionedPeople,offstageReferences} from '../dist/game/cast-library.js';
+import {correctWorldClock} from '../dist/game/world-clock.js';
 import {createGame,PRESETS,PLACES,COMPANION} from '../dist/game/engine.js';
 import {advanceScene,buildSceneRequest} from '../dist/game/reply-turn.js';
 import {companionView,createView} from '../dist/ui/views.js';
@@ -18,10 +19,11 @@ function request(words,state = createGame({name:'초행자'},withRaon)) {
   return JSON.parse(prompt);
 }
 
-function assertComplete(ref,source) {
+function assertComplete(ref,source,state) {
   const {title,background,appearance,behavior,speech,brief} = source.profile;
   assert.equal(ref.name,source.name);
   assert.equal(ref.gender,source.gender);
+  assert.equal(ref.age ?? '',castAgeLabel(source,state));
   assert.equal(ref.title,title);
   assert.deepEqual(ref.background,background);
   assert.deepEqual(ref.appearance,appearance);
@@ -186,4 +188,40 @@ test('casual offstage mentions send compact dossiers without speech, appearance,
   // Explicit inquiry still gets the full attributed dossier.
   const full = request('라온아, 백해든은 어떤 사람이야?');
   assertComplete(full.offstageReferences.people[0],source);
+});
+
+test('fixed NPC ages are anchored to 2026 and adjust dynamically with the world calendar year', () => {
+  const expected2026 = {
+    차무연:34, 사현서:27, 사현우:27, 원새벽:29, 사공묵:37, 백해든:26, 위재이:30, 편도아:23,
+    단우주:22, 하늘:24, 남라온:23, 채이레:28, 도의현:26, 위새봄:26, 해원결:43, 천태율:24,
+    권파도:26, 연혜성:36, 주연호:27, 태사랑:24, 명이한:32, 탁나비:31, 남궁헌:55, 강서하:46,
+    모세:'30대 추정', 미리암:'20대 추정', 카인:'20대 추정', 윤가람:null,
+  };
+  assert.deepEqual(new Set(castCanon.map(p => p.name)), new Set(Object.keys(expected2026)));
+  for (const person of castCanon) {
+    assert.equal(person.age, expected2026[person.name], person.name);
+    if (person.age !== null) assert.equal(person.ageBaseYear, 2026, person.name);
+  }
+  const state = createGame({name:'초행자'}, withRaon);
+  correctWorldClock(state, {date:'2026-06-15', time:'09:00'});
+  assert.equal(castAgeLabel(castPerson('차무연'), state), '34세');
+  assert.equal(castAge(castPerson('위재이'), state).birthYear, 1996);
+  assert.equal(castAgeLabel(castPerson('모세'), state), '30대 추정');
+  assert.equal(castAgeLabel(castPerson('윤가람'), state), '');
+  assert.match(companionView({state, places:PLACES, companion:COMPANION}), /여성 · 23세 · /);
+
+  correctWorldClock(state, {date:'2027-02-01', time:'09:00'});
+  assert.equal(castAgeLabel(castPerson('차무연'), state), '35세');
+  assert.equal(castAgeLabel(castPerson('남라온'), state), '24세');
+  assert.equal(castAgeLabel(castPerson('모세'), state), '30대 추정 (2026년 기준)');
+  assert.equal(partyPerson('남라온', state).age, '24세');
+  const nextYearScene = request('인물 차무연에 대해 알려 줘.', state);
+  assert.equal(nextYearScene.companion.age, '24세');
+  assert.equal(nextYearScene.offstageReferences.people[0].age, '35세');
+
+  const pastState = createGame({name:'초행자'}, withRaon);
+  correctWorldClock(pastState, {date:'2025-05-01', time:'09:00'});
+  assert.equal(castAgeLabel(castPerson('단우주'), pastState), '21세');
+  correctWorldClock(pastState, {date:'1990-01-01', time:'09:00'});
+  assert.equal(castAgeLabel(castPerson('차무연'), pastState), '2026년 기준 34세');
 });

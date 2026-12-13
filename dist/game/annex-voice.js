@@ -3,7 +3,7 @@
 // - 선택형 AI 생성(서신 모델 연동): 사용자가 「AI 대화 받기」를 눌렀을 때만 기존 /api/game-model/letter 엔드포인트와 JSON 스키마를 재사용해 오늘의 대표 한마디·말 걸기 4~5줄·깜짝 쪽지를 생성한다.
 import {placeById} from './data.js';
 import {castCanon} from './cast-canon-data.js';
-import {characterSpeechSamples} from './cast-library.js';
+import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
 import {FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
 import {annexMilestoneMeta,ANNEX_PROP_BY_ID,ANNEX_THEME_BY_ID} from './annex-data.js';
 import {josa} from './cats.js';
@@ -1186,6 +1186,8 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     },
     speaker:{
       name,
+      ...(canon?.gender ? {gender:canon.gender} : {}),
+      ...(canon && castAgeLabel(canon, state) ? {age:castAgeLabel(canon, state)} : {}),
       title:canon?.profile?.title || '',
       behavior:clip(canon?.profile?.behavior || '', 160),
       register:mailProf?.register || voiceProf.style,
