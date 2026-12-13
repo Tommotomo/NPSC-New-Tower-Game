@@ -336,6 +336,12 @@ function validSettings(s) {
   return true;
 }
 
+function validCourier(entry, person) {
+  // 배달자 표시가 없던 옛 특급은 수신인에 관계없이 원새벽이 부친 기록이다.
+  return entry.courier === undefined ||
+    (entry.express === true && entry.courier === expressCourier(person));
+}
+
 function validOutboxEntry(entry) {
   if (!plain(entry) || !nonEmpty(entry.id)) return false;
   // 11.1절: toKind는 고정 인물과 탑 안 특별 인물 둘뿐이다. 다른 값은 저장 검증에서 거절한다.
@@ -349,7 +355,7 @@ function validOutboxEntry(entry) {
   if (typeof entry.text !== 'string' || entry.text.trim().length < 1 || entry.text.length > 1000) return false;
   if (entry.sentAt !== null && !whole(entry.sentAt)) return false;
   if (entry.arriveAt !== null && !whole(entry.arriveAt)) return false;
-  if (typeof entry.express !== 'boolean') return false;
+  if (typeof entry.express !== 'boolean' || !validCourier(entry, entry.to)) return false;
   if (!['draft', 'transit', 'delivered', 'replied', 'returned'].includes(entry.status)) return false;
   if (entry.extras !== undefined && !plain(entry.extras)) return false;
   return true;
@@ -359,6 +365,7 @@ function validInboxEntry(entry) {
   if (!plain(entry) || !nonEmpty(entry.id) || !nonEmpty(entry.from)) return false;
   if (!['fixed', 'special', 'resident', 'institution', 'random'].includes(entry.fromKind)) return false;
   if (!['reply', 'greeting', 'event', 'resident', 'institution_letter', 'notice', 'random'].includes(entry.kind)) return false;
+  if (!validCourier(entry, entry.from)) return false;
   if (entry.kept !== undefined && typeof entry.kept !== 'boolean') return false;
   if (!whole(entry.sentAt) || !whole(entry.arriveAt)) return false;
   if (entry.openedAt !== null && entry.openedAt !== undefined && !whole(entry.openedAt)) return false;
@@ -601,21 +608,34 @@ export function formatEtaRelative(state, targetElapsed) {
   return `${dayWord} ${part}`;
 }
 
-export function canUseExpress(state) {
-  const known = partyRoster(state).known;
-  const met = known.includes('원새벽');
-  const mail = mailState(state);
+function expressCourier(to) {
+  return CANAAN_CAST.includes(to) ? 'kuduni' : 'saebyeok';
+}
+
+export function expressLabel(courier) {
+  return courier === 'kuduni' ? '쿠두니 특급' : '원새벽 특급';
+}
+
+export function kuduniDescription(state) {
+  const home = canaanUnlocked(state) ? '가나안 폐성당에 몰래 숨어 사는 ' : '';
+  return home + '조그마한 생쥐 수인 쿠두니가 가나안의 편지와 답장을 나른다.';
+}
+
+export function canUseExpress(state, to) {
+  const courier = expressCourier(to);
+  const kuduni = courier === 'kuduni';
+  const unlocked = partyRoster(state).known.includes(kuduni ? to : '원새벽');
   const today = state?.clock ? adventureDay(state.clock) : 0;
-  const usedToday = mail.outbox.some(o => o.express && o.sentAt !== null && adventureDay(state.clock, o.sentAt) === today);
-  const aff = characterAffinities(state).get('원새벽');
-  const score = aff?.score ?? 0;
-  const fee = score >= MAIL_LIMITS.expressDiscountScore ? MAIL_LIMITS.expressFeeDiscount : MAIL_LIMITS.expressFeeBase;
+  const usedToday = mailState(state).outbox.some(o => o.express && o.sentAt !== null &&
+    (o.courier ?? 'saebyeok') === courier && adventureDay(state.clock, o.sentAt) === today);
+  const discount = !kuduni && (characterAffinities(state).get('원새벽')?.score ?? 0) >= MAIL_LIMITS.expressDiscountScore;
+  const label = expressLabel(courier);
   return {
-    unlocked: met,
-    usedToday,
-    available: met && !usedToday,
-    fee,
-    reason: !met ? '원새벽을 만난 뒤에 쓸 수 있다.' : usedToday ? '오늘 특급 한도(1통)를 이미 썼다.' : '',
+    courier, label, unlocked, usedToday,
+    available: unlocked && !usedToday,
+    fee: discount ? MAIL_LIMITS.expressFeeDiscount : MAIL_LIMITS.expressFeeBase,
+    reason: !unlocked ? (kuduni ? '받는 이를 만난 뒤에 쓸 수 있다.' : '원새벽을 만난 뒤에 쓸 수 있다.')
+      : usedToday ? '오늘 ' + label + ' 한도(1통)를 이미 썼다.' : '',
   };
 }
 
@@ -623,7 +643,7 @@ export function computeDelivery(state, {to, toKind, express = false}) {
   const ctx = postalContext(state);
   const now = state?.clock?.elapsedMinutes ?? 0;
   if (express) {
-    const exp = canUseExpress(state);
+    const exp = canUseExpress(state, to);
     const minutes = MAIL_LIMITS.expressMinutes;
     return {
       minutes,
@@ -631,7 +651,7 @@ export function computeDelivery(state, {to, toKind, express = false}) {
       arriveAt: now + minutes,
       etaLabel: formatEtaRelative(state, now + minutes),
       destinationPlace: toKind === 'special' ? '탑 안 우편로' : (fixedMailProfile(to)?.receivePlace || 'bellgate'),
-      express: true,
+      express: true, service: exp,
     };
   }
   const fromPlace = ctx.inTower ? 'tower0' : (state?.place || 'bellgate');
@@ -938,13 +958,10 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
   }
 
   const useExpress = Boolean(express);
-  if (useExpress) {
-    const exp = canUseExpress(state);
-    if (!exp.available) throw new Error(exp.reason);
-  }
 
   const id = deterministicMailId(state.id, to, `out:${state.clock.elapsedMinutes}:${mail.outbox.length}`, mail.outbox.length);
   const deliv = computeDelivery(state, {to, toKind, express: useExpress});
+  if (useExpress && !deliv.service.available) throw new Error(deliv.service.reason);
 
   if (!ctx.canSend) {
     // 탑 안(예외 거점 외) 또는 약속의 땅: 부칠 편지로 보관
@@ -977,6 +994,7 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
   const entry = {
     id, to, toKind, text: body, extras: cleanExtras,
     sentAt: now, arriveAt: deliv.arriveAt, express: useExpress,
+    ...(useExpress ? {courier: deliv.service.courier} : {}),
     status: 'transit', fromPlace: state.place, fee: deliv.fee,
     replyScheduled: false,
   };
@@ -984,7 +1002,7 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
   state.field.revision++;
   addMailLog(
     state,
-    `편지 부침 · ${to}에게 ${useExpress ? '원새벽 특급으로 ' : ''}편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
+    `편지 부침 · ${to}에게 ${useExpress ? deliv.service.label + '으로 ' : ''}편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
     {id, action: 'send', to, toKind, express: useExpress}
   );
   return {entry, sent: true};
@@ -1001,10 +1019,8 @@ export function dispatchDraftMail(state, outboxId, itemResolver = null) {
   if (sentCountToday(state) >= MAIL_LIMITS.maxDailySend) {
     throw new Error(`하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠어.`);
   }
-  if (entry.express && !canUseExpress(state).available) {
-    throw new Error(canUseExpress(state).reason);
-  }
-  const deliv = computeDelivery(state, {to: entry.to, toKind: entry.toKind, express: entry.express});
+  const deliv = computeDelivery(state, entry);
+  if (entry.express && !deliv.service.available) throw new Error(deliv.service.reason);
   if ((state.field.coins || 0) < deliv.fee) throw new Error(`우편 삯(동화 ${deliv.fee}닢)이 부족해.`);
   if (entry.extras?.item) {
     const itemId = entry.extras.item.id;
@@ -1016,6 +1032,7 @@ export function dispatchDraftMail(state, outboxId, itemResolver = null) {
   }
   state.field.coins -= deliv.fee;
   const now = state.clock.elapsedMinutes;
+  if (entry.express) entry.courier = deliv.service.courier;
   entry.sentAt = now;
   entry.arriveAt = deliv.arriveAt;
   entry.fromPlace = state.place;
@@ -1024,7 +1041,7 @@ export function dispatchDraftMail(state, outboxId, itemResolver = null) {
   state.field.revision++;
   addMailLog(
     state,
-    `보관 편지 부침 · ${entry.to}에게 편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
+    `보관 편지 부침 · ${entry.to}에게 ${entry.express ? deliv.service.label + '으로 ' : ''}편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
     {id: entry.id, action: 'send', to: entry.to, toKind: entry.toKind, express: entry.express}
   );
   return entry;
@@ -1214,6 +1231,7 @@ function processOutboxDeliveries(state, now, itemResolver) {
       apologyReply: Boolean(out.extras?.apology),
       tone: tier.tone,
       express: out.express,
+      ...(out.courier ? {courier: out.courier} : {}),
     });
   }
 

@@ -30,6 +30,17 @@ test('봉투 2안: 편지 성격에 따라 밀랍 · 지질 · 분류 도장이 
   assert.equal(envelopeLook({...base, fromKind:'special'}).chop, '탑 안 답장');
   assert.equal(envelopeLook({...base, enclosed:{name:'찻잎'}}).chopTone, 'enclosed');
 
+  for (const from of ['모세', '미리암', '카인']) {
+    const letter = {...base, from};
+    assert.equal(envelopeLook(letter).paper, 'canaan');
+    assert.equal(envelopeLook(letter).wax, 'mail');
+    assert.equal(envelopeLook({...letter, express:true}).wax, 'express');
+    assert.equal(envelopeLook({...letter, express:true, courier:'kuduni'}).wax, 'kuduni');
+  }
+  const circular = envelopeLook({...base, kind:'institution_letter', fromKind:'institution', instId:'canaan'});
+  assert.equal(circular.paper, 'canaan');
+  assert.equal(circular.wax, 'official');
+
   const number = envelopeLook(base).number;
   assert.match(number, /^\d{2}$/u);
   assert.equal(envelopeLook(base).number, number, '같은 편지는 우표 번호가 같다');
@@ -117,11 +128,13 @@ test('봉투 하단 1안: 모델 통신 중에는 중복 안내 없이 실시간
   assert.match(outboxHtml, /보낸 편지 원문은 일지에도 남는다/u);
 });
 
-test('봉투 2안: 밀랍 그림 세 장이 자료에 있고 화면 규칙이 그것을 쓴다', () => {
+test('봉투 2안: 밀랍 그림 네 장이 자료에 있고 화면 규칙이 그것을 쓴다', () => {
   const css = readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
-  for (const name of ['wax-mail', 'wax-express', 'wax-official']) {
+  for (const name of ['wax-mail', 'wax-express', 'wax-kuduni', 'wax-official']) {
     assert.ok(existsSync(new URL(`../dist/assets/mail/${name}.webp`, import.meta.url)), name);
     assert.match(css, new RegExp(`url\\(\\.\\./assets/mail/${name}\\.webp\\)`, 'u'));
   }
+  assert.ok(existsSync(new URL('../dist/assets/mail/canaan-tracery.svg', import.meta.url)));
+  assert.match(css, /canaan-tracery\.svg/u);
   assert.doesNotMatch(css, /\.cb-wax-seal|\.cb-postmark-ring|\.cb-env-flap/u, '예전 봉투 규칙은 지웠다');
 });

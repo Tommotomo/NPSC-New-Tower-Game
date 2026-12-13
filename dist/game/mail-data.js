@@ -236,7 +236,7 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
   },
   모세: {
     habit: '정중하고 설득력 있는 긴 호흡. 상대를 오래 지켜본 듯 차분하지만 탑의 기만을 끝내려는 서늘한 결의와 조급함이 스민다.',
-    envelope: '봉인 없이 정갈하게 접은 두꺼운 잿빛 종이다. 가나안 비밀 연락함 표식이 찍혔다.',
+    envelope: '정갈하게 접은 두꺼운 잿빛 종이다. 가나안 비밀 연락함 표식이 찍혔다.',
     replyHours: 20, receivePlace: 'canaan_board', closing: '약속의 땅으로 가는 길 위에서 다시 뵙지요.',
     register: 'polite', speech: '정중하고 부드러운 존댓말(-지요, -요). 상대를 "당신"이라 부른다.',
   },

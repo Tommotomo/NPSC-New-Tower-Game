@@ -268,6 +268,75 @@ test('3. delivery uses cumulative elapsedMinutes only (clock date edit never acc
   assert.ok(s.field.coins < coinsInTower);
 });
 
+test('가나안 세 사람의 쿠두니 특급은 하루 한 통을 공유하며 답장과 저장을 거쳐도 배달자가 남는다', () => {
+  const s = makeState();
+  const message = {toKind: 'fixed', express: true, text: '잘 지내고 계신가요? 그쪽에도 비가 오기 시작했는지 궁금합니다.'};
+  for (const to of ['모세', '미리암', '카인']) {
+    meetNpc(s, to);
+    const html = bookPageFour(s, {mailUI: {mode: 'compose', compose: {to, express: true}}});
+    assert.match(html, /쿠두니 특급 \(1일 1통\)/u);
+    assert.match(html, /생쥐 수인 쿠두니/u);
+    assert.doesNotMatch(html, /원새벽 특급|폐성당/u);
+    assert.equal(canUseExpress(s, to).available, true);
+  }
+  assert.equal(canUseExpress(s, '남라온').available, false);
+  const sent = composeMail(s, {...message, to: '모세'}).entry;
+  assert.equal(sent.courier, 'kuduni');
+  assert.equal(sent.arriveAt - sent.sentAt, 120);
+  assert.equal(sent.fee, 12);
+  const restored = importGameBackup(exportGameBackup(s));
+  assert.throws(() => composeMail(restored, {...message, to: '미리암'}), /쿠두니 특급 한도/u);
+  assert.equal(canUseExpress(restored, '카인').usedToday, true);
+  meetNpc(restored, '원새벽');
+  seedAffinity(restored, '원새벽', 35);
+  assert.equal(canUseExpress(restored, '카인').fee, 12);
+  const other = composeMail(restored, {...message, to: '남라온'}).entry;
+  assert.equal(other.fee, 5);
+  assert.equal(other.courier, 'saebyeok');
+  const normal = composeMail(restored, {...message, to: '카인', express: false}).entry;
+  assert.equal(normal.express, false);
+  restored.clock.elapsedMinutes = sent.arriveAt + 48 * 60;
+  syncMailState(restored);
+  const after = importGameBackup(exportGameBackup(restored));
+  const reply = visibleInbox(after).find(m => m.replyToOutboxId === sent.id);
+  assert.equal(reply.from, '모세');
+  assert.equal(reply.courier, 'kuduni');
+  assert.equal(reply.arriveAt - reply.sentAt, 120);
+  assert.match(buildMailRequest(after, reply.id).prompt, /쿠두니/u);
+  const html = bookPageFour(after, {mailUI: {selectedId: reply.id}});
+  assert.match(html, /data-paper="canaan"/u);
+  assert.match(html, /data-wax="kuduni"[^>]*aria-label="쿠두니 특급 봉인"/u);
+  assert.doesNotMatch(html, /원새벽 특급/u);
+  assert.equal(canUseExpress(after, '미리암').available, true);
+  assert.equal(canUseExpress(after, '남라온').available, true);
+});
+
+test('쿠두니는 실제로 부친 날만 세며 보관 편지와 예전 특급 기록도 구별한다', () => {
+  const s = makeState();
+  for (const to of ['원새벽', '모세', '카인', '미리암']) meetNpc(s, to);
+  const message = {toKind: 'fixed', express: true, text: '다음에 찾아갈 때 가져다 줄 물건이 있을까요? 답장 부탁합니다.'};
+  s.place = 'tower5';
+  const draft = composeMail(s, {...message, to: '미리암'}).entry;
+  assert.equal(canUseExpress(s, '모세').available, true);
+  s.place = 'tower0';
+  const old = composeMail(s, {...message, to: '모세'}).entry;
+  delete old.courier;
+  assert.equal(canUseExpress(s).usedToday, true);
+  assert.equal(canUseExpress(s, '카인').available, true);
+  composeMail(s, {...message, to: '카인'});
+  const coins = s.field.coins;
+  assert.throws(() => dispatchDraftMail(s, draft.id), /쿠두니 특급 한도/u);
+  assert.equal(s.field.coins, coins);
+  assert.equal(draft.sentAt, null);
+  assert.match(bookPageFour(s, {mailUI: {box: 'outbox', selectedId: draft.id}}), /data-act="mail-send-draft"[^>]*disabled[^>]*쿠두니 특급 한도/u);
+  s.clock.elapsedMinutes += 1440;
+  syncMailState(s);
+  assert.equal(mailState(s).inbox.find(m => m.replyToOutboxId === old.id).courier, undefined);
+  assert.equal(dispatchDraftMail(s, draft.id).courier, 'kuduni');
+  assert.equal(canUseExpress(s, '모세').available, false);
+  assert.equal(canUseExpress(s).available, true);
+});
+
 test('3b. draft deletion removes stored draft cleanly', () => {
   const s = makeState({meeting: '남라온', travelTogether: false});
   s.place = 'tower5';

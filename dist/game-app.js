@@ -4758,6 +4758,7 @@ document.addEventListener('click',async event => {
         ...mailUI.compose,
         group,
         to: first?.id || '',
+        express: false,
         useItem: group === 'fixed' ? mailUI.compose.useItem : false,
         useAppt: group === 'fixed' ? mailUI.compose.useAppt : false,
         useApology: group === 'fixed' ? mailUI.compose.useApology : false,
@@ -5897,6 +5898,7 @@ document.addEventListener('change',async event => {
       const val = key === 'apptDay' ? Number(event.target.value) : event.target.value;
       const patch = {[key]: val};
       if (key === 'to' && state) {
+        patch.express = false;
         const placesList = eligibleAppointmentPlaces(state, String(val));
         if (!placesList.some(p => p.id === mailUI.compose.apptPlace)) patch.apptPlace = placesList[0]?.id || '';
       }

@@ -21,7 +21,7 @@ import {
   mailTierRules,
   towerNpcMailProfile,
 } from './mail-data.js';
-import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, mailState, pickProactiveTopic} from './mail.js';
+import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, kuduniDescription, mailState, pickProactiveTopic} from './mail.js';
 import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
 import {SCENE_LIMIT} from './model-limits.js';
 
@@ -547,6 +547,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
       distance: letterDistance(tone),
       dateLine: dateLineFor(state, entry.sentAt),
       signatureName: entry.from,
+      ...(entry.courier === 'kuduni' ? {delivery: kuduniDescription(state)} : {}),
       ...(topicLabel ? {topic: topicLabel} : {}),
       ...(replyHook ? {replyHook} : {}),
     },
