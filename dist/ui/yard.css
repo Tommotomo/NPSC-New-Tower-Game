@@ -1193,7 +1193,7 @@ html[data-theme="day"] .yard-window {
 .gate-sheet p { margin:0; padding-top:2px; font-size:26px; line-height:30px; white-space:pre-line; }
 .yard-gate .gate-sheet:is([data-paper="notebook"],[data-paper="patrol"]) { background-position-y:14px; }
 .gate-sheet .gate-hand:is([data-hand-state="ready"],[data-hand-state="local"]) {
-  font-family:var(--hand-family); font-size:calc(24px * var(--hand-scale)); font-synthesis:none;
+  font-family:var(--hand-family); font-size:calc(22.2px * var(--hand-scale)); font-synthesis:none;
   color:rgb(43 33 24 / var(--hand-ink-alpha)); -webkit-text-stroke:var(--hand-stroke) currentColor;
   letter-spacing:var(--hand-track); position:relative; top:var(--hand-shift-y);
   overflow-wrap:anywhere; padding-right:3px;

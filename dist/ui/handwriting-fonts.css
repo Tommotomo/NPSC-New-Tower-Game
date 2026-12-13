@@ -40,11 +40,11 @@
 }
 [data-hand="letter"] {
   --hand-font:"Ownglyph Letter"; --hand-scale:1.12; --hand-track:.015em;
-  --hand-ink-alpha:.94; --hand-stroke:.07px; --hand-shift-y:.05em;
+  --hand-ink-alpha:.94; --hand-stroke:.25px; --hand-shift-y:.05em;
 }
 [data-hand="pencil"] {
   --hand-font:"Ownglyph Pencil"; --hand-scale:1.22; --hand-track:.012em;
-  --hand-ink-alpha:.96; --hand-stroke:.16px; --hand-shift-y:0px;
+  --hand-ink-alpha:.96; --hand-stroke:.34px; --hand-shift-y:0px;
 }
 [data-hand="round"] {
   --hand-font:"Griun Gellyroll"; --hand-scale:.99; --hand-track:.014em;

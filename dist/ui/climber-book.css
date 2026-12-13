@@ -1419,7 +1419,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-letter-ps>b { font-family:var(--serif); color:var(--rust); margin-right:7px; }
   /* 발신인이 직접 쓴 부분만. 편지 머리·도장·게임 기록은 수첩의 활자를 유지한다. */
   & .cb-letter-body:is([data-hand-state="ready"],[data-hand-state="local"]) {
-    font-size:calc(20px * var(--hand-scale)); padding-right:3px; overflow-wrap:anywhere;
+    font-size:calc(18.5px * var(--hand-scale)); padding-right:3px; overflow-wrap:anywhere;
     position:relative; top:var(--hand-shift-y);
     & :where(.cb-letter-greet, p, .cb-letter-sign, .cb-letter-sign>*, .cb-letter-ps, .cb-letter-ps>b) {
       font-family:var(--hand-family); font-weight:400; font-size:inherit; line-height:1.7;
