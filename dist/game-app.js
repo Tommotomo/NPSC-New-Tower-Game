@@ -70,6 +70,7 @@ import {createPorchArrivalTracker} from './ui/porch-sfx.js';
 import {performPorchSpecial,startPorchSpecialTalk} from './game/porch-special.js';
 import {getMusicMode, initMusicPlayer, musicBoxHTML, nextMusicTrack, setMusicMode, syncMusicLoading, syncMusicPlace} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo, streamPrefs, streamUnitInfo} from './ui/display-prefs.js';
+import {replyHandwritingPrefs} from './ui/reply-handwriting.js';
 import {createSceneStreamParser} from './game/scene-stream-parser.js';
 import {updateStreamPreview} from './ui/stream-preview.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
@@ -5968,6 +5969,11 @@ document.addEventListener('change',async event => {
       showToast('서신 받을 모델', `서신 모델: ${label}`);
       announce(`서신 받을 모델을 ${label}(으)로 설정했어.`);
     }
+    return;
+  }
+  if (event.target.matches?.('select[data-reply-handwriting]')) {
+    replyHandwritingPrefs.set(event.target.value);
+    sfx.play('click');
     return;
   }
   if (event.target.matches?.('[data-scene-font-size]')) {

@@ -34,6 +34,37 @@
   font-weight:400; font-style:normal; font-display:block;
 }
 
+@font-face { font-family:"GangwonEduHyeonokSam"; src:url("../assets/fonts/GangwonEduHyeonokSam.woff") format("woff"); font-weight:400; font-style:normal; font-display:block; }
+/* 온글잎 메모앤옥자체 · 강주윤 × 온글잎 · https://noonnu.cc/font_page/1352 */
+@font-face {
+  font-family:"OngleipMemoOkja";
+  src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/2403@1.0/Ownglyph_Memo_Okja-Rg.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+}
+/*! 부산단디손글씨 · 부산광역시 · 공공누리 제1유형 · https://noonnu.cc/font_page/1991 */
+@font-face {
+  font-family:"BusanDandiHandwriting";
+  src:url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2610132210@font-342/font-342/부산단디손글씨.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+}
+
+/* 그리운X국한박 뚜레 · 그리운 × 국립한글박물관 · https://noonnu.cc/font_page/1889 */
+@font-face {
+  font-family:"GeuriunXKukhanbakTture";
+  src:url("https://cdn.jsdelivr.net/gh/Project-Noonnu/2607161334@x-7/x/GriunXHangeulDDURAE-Regular.woff2") format("woff2");
+  font-weight:400; font-style:normal; font-display:swap;
+}
+
+/* 설정 미리보기와 내 답장에만 쓰는 값. 상대의 필체 및 일반 편지와 분리한다. */
+:root { --reply-face:"OngleipMemoOkja"; --reply-large:22px; --reply-small:20px; --reply-stroke:.2px; }
+:root[data-reply-hand="busan"]  { --reply-face:"BusanDandiHandwriting"; --reply-large:18px; --reply-small:16px; --reply-stroke:0px; }
+:root[data-reply-hand="tture"]  { --reply-face:"GeuriunXKukhanbakTture"; --reply-large:18px; --reply-small:17px; --reply-stroke:.12px; }
+:root {
+  --reply-family:var(--reply-face), "GangwonEduHyeonokSam", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+  --reply-size:var(--reply-large);
+}
+@media(max-width:670px) { :root { --reply-size:var(--reply-small); } }
+
 /* --hand-shift-y는 줄 간격을 바꾸지 않고 글자만 움직인다. 줄노트의 --rule은 화면이 결정한다. */
 [data-hand="crisp"] {
   --hand-font:"Nanum EongGeongKwiCe"; --hand-scale:1.20; --hand-track:.012em;

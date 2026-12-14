@@ -726,6 +726,25 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
   cursor: pointer;
 }
 
+.reply-handwriting-settings .settings-row { display:grid; grid-template-columns:auto minmax(0,1fr); }
+.reply-handwriting-settings :is(.ds-dropdown, .settings-font-select:not(.ds-select-native)) {
+  width:100%; min-width:0; max-width:210px; justify-self:end;
+}
+.reply-handwriting-sample {
+  --sidebar-face:var(--reply-family);
+  padding:10px 14px 12px;
+  border-radius:3px;
+  background:#f2e6cd;
+  color:rgb(36 28 23);
+  font:400 var(--reply-size)/34px var(--reply-family);
+  font-synthesis:none;
+  -webkit-text-stroke:var(--reply-stroke) currentColor;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.reply-handwriting-sample::after { content:""; display:block; height:1px; background:rgb(135 112 80 / 31%); }
+:root:not([data-reply-hand="busan"]) .reply-handwriting-credit { display:none; }
+
 .accent-custom-row {
   display: inline-flex;
   align-items: center;

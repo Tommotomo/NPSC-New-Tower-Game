@@ -16,6 +16,7 @@ import {sfx} from './sfx.js';
 import {getMusicMode, MUSIC_MODES} from './music-player.js';
 import {shortcutSettingsCards} from './shortcuts.js';
 import {displayPrefs, LAYOUT_WIDTHS, sceneFontSelectHTML, STREAM_UNITS, streamPrefs} from './display-prefs.js';
+import {REPLY_HANDWRITINGS, replyHandwritingPrefs} from './reply-handwriting.js';
 import {accentThemePrefs, ACCENT_THEMES, visualThemePrefs, VISUAL_THEMES} from './visual-theme.js';
 import {customAccentPalette, savedCustomAccent} from './accent-custom.js';
 import {accountSettingsView} from './account.js';
@@ -90,6 +91,23 @@ function appearanceSettingsSection(display, visualTheme, accentTheme) {
       <div class="settings-row-copy"><span class="display-setting-label">레이아웃 너비</span></div>
       <div class="layout-width-grid settings-seg-bar" role="group" aria-label="레이아웃 가로 너비">${widthButtons}</div>
     </div>
+  </section>`;
+}
+
+function replyHandwritingSection() {
+  const selected = replyHandwritingPrefs.get();
+  const options = REPLY_HANDWRITINGS.map(({id,label}) =>
+    `<option value="${id}"${selected === id ? ' selected' : ''}>${h(label)}</option>`
+  ).join('');
+  return `<section class="settings-card settings-section reply-handwriting-settings">
+    <h3>교환일기</h3>
+    <label class="settings-row">
+      <span class="display-setting-label">내 손글씨체</span>
+      <select class="ds-select ds-select--sm settings-font-select" data-reply-handwriting aria-label="내 손글씨체">${options}</select>
+    </label>
+    <div class="reply-handwriting-sample" aria-label="손글씨 미리보기">내일은 같이 산책할래?</div>
+    <small class="display-setting-help">이 브라우저에서 작성 중인 글과 지난 답장에 적용돼.</small>
+    <small class="reply-handwriting-credit">부산단디손글씨 · 부산광역시</small>
   </section>`;
 }
 
@@ -506,6 +524,7 @@ export function gameSettingsView({state, loadMetrics = null, records = [], accou
       <div class="settings-columns">
         <div class="settings-col">
           ${appearanceSettingsSection(displaySettings, visualTheme, accentTheme)}
+          ${replyHandwritingSection()}
         </div>
         <div class="settings-col">
           ${readingSettingsSection(displaySettings, streamSettings)}

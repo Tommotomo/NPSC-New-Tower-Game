@@ -24,6 +24,7 @@ import {setCombatComboDraft,setCombatPlanDraft,setCombatTacticDraft} from '../ga
 import {applyStatInvestment,focusInvestedStat} from './stat-allocation.js';
 import {gameSettingsView} from './game-settings.js';
 import {displayPrefs} from './display-prefs.js';
+import {replyHandwritingPrefs} from './reply-handwriting.js';
 import {createDemoModelClient, mountModelSettings, unmountModelSettings} from './model-settings.js';
 import {createView, characterView, companionView, journalView, stayButton, townShopButton, dungeonShopButton, cityDiscoveryControls,
   sceneStoryBody, sceneReadingTitle, sceneReadingTools, sceneWriter, sceneExitButtons, sceneArtwork,scenePopupTriggers,scenePopovers} from './views.js';
@@ -766,6 +767,9 @@ bindPlayerEditor(document,{
 });
 
 document.getElementById('theme-control').innerHTML = themeButton();
+kit.addEventListener('change', event => {
+  if (event.target.matches?.('select[data-reply-handwriting]')) replyHandwritingPrefs.set(event.target.value);
+});
 scene.addEventListener('change',event => {
   if (event.target.matches?.('[data-scene-font-size]')) {
     displayPrefs.setSceneFontSize(event.target.value);

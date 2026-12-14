@@ -998,7 +998,6 @@ html[data-theme="day"] .yard-window {
    상태 띠 → [왼쪽: 평상 552×212 + 찻상 | 오른쪽: 코르크판 588×214 + 펼친 쪽지] → 아래 인연 · 일지.
    위 두 칸과 가운데 두 패널은 같은 높이, 아래 안쪽 칸 경계(541 | 16)는 위 칼럼(554 | 16)에 맞춘다.
    글자 위계: 패널 제목 14/20 700 · 소제목 12/16 700(t2) · 항목명 12/16 700 · 본문 12/18 · 보조 12/16(t3). 인물 쪽지 글만 손글씨. */
-@font-face { font-family:"GangwonEduHyeonokSam"; src:url("../assets/fonts/GangwonEduHyeonokSam.woff") format("woff"); font-weight:400; font-style:normal; font-display:block; }
 .gate-hand { font-family:"GangwonEduHyeonokSam", var(--d3-ui, sans-serif); font-weight:400; letter-spacing:0; word-break:keep-all; }
 
 /* 상태 띠 (목장 .yard-status 규격과 통일) */
