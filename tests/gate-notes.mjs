@@ -652,8 +652,19 @@ test('두 번째 이후 쪽지(또 부탁): 인물별 전용 갈래와 고유 �
   const note=s.tower.yard.gate.board.find(n=>n.from==='권파도' && n.kind==='again');
   assert.ok(note);
   assert.ok(['hearty','soup','bread','tea'].includes(note.cat), '권파도 전용 againCats 안에서 선택');
-  assert.match(note.body, /주이소|아이가|괘안타/, '권파도 경상도 사투리 말투 유지');
+  assert.match(note.body, /아이가/u, '권파도 경상도 사투리 반말 유지');
   assert.doesNotMatch(note.body, /지난번엔 고마웠어요\. 혹시 남는/, '공용 일괄 문구 미사용');
+  const dish={hearty:'guild-stew',soup:'cloud-soup',bread:'hearth-bread',tea:'barley-tea'}[note.cat];
+  const item=kitchenDishById.get('kitchen.'+dish).itemIds[0];
+  s.items[item]=note.qty;
+  putGateItem(s,note.id,item);
+  later(s,nextGateMorningAt(s)-s.clock.elapsedMinutes);
+  settleGateNotes(s);
+  const delivered=s.log.findLast(l=>l.gateAction?.kind==='again' && l.gateAction.person==='권파도');
+  assert.match(delivered.text,/니 거까지/u);
+  assert.match(delivered.gateAction.replySummary,/아이제/u);
+  assert.equal(delivered.gateAction.points,2);
+  validateRecord(s);
 });
 
 test('캐릭터 기억 보존: 쪽지 내역이 편지처럼 장 요약(gateNoteExchanges · eligibleCharacters)과 실시간 장면(gateNotes)에 반영된다', () => {

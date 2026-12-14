@@ -1,7 +1,7 @@
 import {castPerson, castProgression} from './cast-library.js';
 import {placeById} from './data.js';
 import {activeCombatTarget} from './expedition-combat.js';
-import {partyRoster, travelPartner} from './party.js';
+import {canSeparateIre, partyRoster, travelPartner} from './party.js';
 import {floorNpc, floorNpcParted} from './tower-npc.js';
 
 // Town-stationed residents (백해든, 차무연, 윤가람, 미리암, 탁나비, 강서하, 태사랑) and
@@ -42,17 +42,17 @@ export const TOWER_OBSERVABLE = Object.freeze({
   명이한: '번호가 붙은 문 앞 의자에 기대 선 채 복도의 기척을 조용히 지키고 있다.',
 });
 
-// Distinct roaming encounter definitions. 채이레 & 위새봄 travel together as one pair.
+// Distinct roaming encounters. The solo variant shares the same floor and event ID.
 const ROAMING_ENCOUNTERS = Object.freeze([
   {
     key: 'saebyeok', name: '원새벽', frontier: true,
     unmetLabel: '문틀을 살피며 편지 묶음을 추리는 길잡이에게 말을 건다',
     knownLabel: '길목에서 마주친 원새벽에게 인사를 건넨다',
     invitation: '갈림길 문틀 곁에 편지 묶음을 안은 낯선 길잡이가 서서 손잡이를 쓸어 보고 있다.',
-    proseFirst: '편지 묶음을 어깨에 걸친 청년이 문틀 가장자리를 손끝으로 훑다가 발소리에 고개를 돌린다. “우편 길잡이 원새벽이야.” 그는 먼 층으로 보낼 봉투 한 장을 품에 도로 넣으며 가볍게 손을 흔든다.',
-    proseReturn: '문틀을 살피던 원새벽이 낯익은 얼굴을 알아보고 금세 웃음을 터뜨린다. 그는 편지 묶음을 한쪽으로 고쳐 메며 이 층 길목의 분위기를 눈짓으로 짚어 준다.',
-    dialogueFirst: '야야, 이 층 문짝도 꽤 괜찮은데? 길 막히기 전에 지나가다 마주쳤네. 우편 길잡이 원새벽이야.',
-    dialogueReturn: '어, 또 만났네! 이 층은 바람이 좀 까다롭던데, 올라오는 길은 괜찮았어?',
+    proseFirst: '금발의 청년이 문틀을 두어 번 두드린다. 문고리가 삐걱대자 그가 입을 삐죽 내밀더니, 뒤를 돌아보며 눈이 접히도록 웃는다.',
+    proseReturn: '문틀을 쓸던 원새벽이 웃으며 손을 든다. 모퉁이 너머에서 구두 굽 소리가 한 번 더 울리자 웃음기가 가신다.',
+    dialogueFirst: '야, 이 문 좀 봐. 나보다 먼저 인사하네? 난 우편 길잡이 원새벽이야. 부칠 거 있어?',
+    dialogueReturn: '잠깐. 저쪽 말고 이쪽. ⋯들려? 우리가 멈추면 저 발소리도 멈춰.',
   },
   {
     key: 'raon', name: '남라온', frontier: true,
@@ -69,10 +69,10 @@ const ROAMING_ENCOUNTERS = Object.freeze([
     unmetLabel: '바닥에 지도를 펼쳐 길을 대조하는 지도공에게 다가간다',
     knownLabel: '지도를 살피는 단우주에게 인사를 건넨다',
     invitation: '계단참 모퉁이에 쪼그려 앉아 접힌 지도에 새 선을 긋고 있는 지도공이 보인다.',
-    proseFirst: '지도를 무릎에 얹고 선을 긋던 청년이 연필을 멈추고 올려다본다. “지도공 단우주야.” 그는 어제 그려 둔 길과 오늘 바뀐 갈림길의 차이를 손가락으로 짚어 보인다.',
-    proseReturn: '지도를 접던 단우주가 걸음을 멈추고 짧게 고개를 끄덕인다. 그는 새 먹선이 마르기를 기다리며 방금 지나온 통로 이야기를 꺼낸다.',
-    dialogueFirst: '잠깐, 이쪽 발판 어제랑 각도가 좀 다르네. 난 지도공 단우주야. 너도 위층으로 가는 길이야?',
-    dialogueReturn: '오, 여기서 다시 보네. 방금 지나온 길목 표시 하나만 맞춰 보고 갈까?',
+    proseFirst: '곰 귀가 달린 모자 아래로 백금빛 곱슬머리가 삐져나와 있다. 지도공이 종이에서 눈을 떼지 않고 연필 뒤축으로 발판 하나를 가리킨다.',
+    proseReturn: '단우주가 고개를 한 번 끄덕인다. 펼쳐 둔 지도의 같은 갈림길에 출발 시각 두 개가 나란히 적혀 있다.',
+    dialogueFirst: '지도공 단우주야. 저 발판, 어제보다 기울었어. 언제부터인지는 몰라.',
+    dialogueReturn: '지나온 시각만 알려 줘. ⋯그 갈림길 물이 빠졌을 때 말이야.',
   },
   {
     key: 'haneul', name: '하늘', frontier: true,
@@ -89,20 +89,20 @@ const ROAMING_ENCOUNTERS = Object.freeze([
     unmetLabel: '갈림길 너머를 경계하는 호위검사에게 다가간다',
     knownLabel: '경로를 점검하는 사현서에게 인사를 건넨다',
     invitation: '칼자루에 손을 얹은 호위검사가 갈림길 앞 시간을 가늠하며 시야를 점검하고 있다.',
-    proseFirst: '호위검사가 시선을 거두지 않은 채 짧게 고개를 숙인다. “화염 호위검사 사현서입니다.” 그는 칼집에 얹은 손가락으로 앞쪽 통로의 위험 구간을 간결하게 짚어 준다.',
-    proseReturn: '시간표를 접어 넣던 사현서가 걸음을 멈추고 자세를 바로잡는다. 그는 방금 정리한 앞쪽 구간은 아직 잠잠하다고 짧게 전한다.',
-    dialogueFirst: '화염 호위검사 사현서입니다. 이 앞 구간은 발판이 좁으니 시야부터 확보하십시오.',
-    dialogueReturn: '다시 뵙습니다. 일정보다 조금 이르군요. 앞길의 기척은 아직 크지 않습니다.',
+    proseFirst: '검은 호위복의 남자가 갈림길 앞을 가로막는다. 그가 가리킨 곳에서 발판 끄트머리가 조금씩 기울고 있다.',
+    proseReturn: '사현서가 시각표를 반듯하게 접는다. 좁은 발판 한가운데로 그어 둔 선을 구둣발로 짚는다.',
+    dialogueFirst: '사현서. 호위 맡고 있어. 거기서 멈춰. 발밑도 안 보고 어딜 가.',
+    dialogueReturn: '선 안쪽으로 와. 일찍 온 건 좋다만, 그게 먼저 건너도 된다는 뜻은 아니야.',
   },
   {
     key: 'hyeonwoo', name: '사현우', frontier: true,
     unmetLabel: '끊어진 길 가장자리에 분필 선을 긋는 교량공에게 말을 건다',
     knownLabel: '발판을 살피는 사현우에게 인사를 건넨다',
     invitation: '갈라진 길목 가장자리에서 낯선 교량공이 분필로 폭을 재며 얼음 결을 살피고 있다.',
-    proseFirst: '분필 가루가 묻은 손끝을 털어 내며 청년이 조심스럽게 고개를 든다. “얼음 교량공 사현우예요.” 그는 방금 하중을 가늠해 둔 안전한 발판 쪽을 가리킨다.',
-    proseReturn: '분필을 주머니에 넣던 사현우가 낯익은 얼굴을 알아보고 조금 안도한 표정을 짓는다. 그는 이쪽 발판은 방금 밟아 봤으니 괜찮다고 덧붙인다.',
-    dialogueFirst: '어, 저기⋯ 여기는 아직 디딜 만해요. 저는 얼음 교량공 사현우예요. 지나가실 거면 이쪽 선 안쪽으로 밟으세요⋯.',
-    dialogueReturn: '아, 다시 만났네요⋯. 방금 여기 폭을 재 보던 참이었어요. 위층까지 올라오시는 길인가요?',
+    proseFirst: '얼음 위에 분필 선을 긋던 청년이 고개를 숙인 채 푸르스름한 손끝을 소매에 감춘다. 한쪽 발로 선 안쪽을 눌러 본다.',
+    proseReturn: '사현우가 손을 주머니에 넣었다가 얼음이 가늘게 우는 소리에 분필을 도로 꺼낸다. 두 번째 이음매 앞에서 선이 꺾인다.',
+    dialogueFirst: '사현우예요⋯. 얼음다리를 놓고 있어요. 저 선 안쪽으로 와 주세요. 바깥쪽은 아직 얇아요.',
+    dialogueReturn: '잠깐만요. 두 번째 이음매가 떴어요. ⋯제가 다시 잴게요.',
   },
   {
     key: 'gongmuk', name: '사공묵', frontier: true,
@@ -129,10 +129,10 @@ const ROAMING_ENCOUNTERS = Object.freeze([
     unmetLabel: '계단참에 왕진 가방을 놓은 의원에게 다가간다',
     knownLabel: '왕진 중인 천태율에게 인사를 건넨다',
     invitation: '계단참 바위 곁에 낡은 왕진 가방을 내려놓고 붕대를 정리하는 의원이 보인다.',
-    proseFirst: '왕진 가방을 닫던 의원이 부드러운 눈매로 고개를 든다. “계단참을 도는 의원 천태율입니다.” 그는 등반자의 안색과 호흡을 한 번 살피고는 물부터 챙기라고 권한다.',
-    proseReturn: '붕대 묶음을 챙기던 천태율이 반갑게 미소 짓는다. 그는 이 층 공기가 제법 차다며 다친 데는 없는지 먼저 살핀다.',
-    dialogueFirst: '잠시 쉬어 가시겠습니까? 계단참을 도는 떠돌이 의원 천태율입니다. 다친 곳은 없으신지요.',
-    dialogueReturn: '여기서 다시 뵙는군요. 안색이 나쁘지 않아 다행입니다. 무리하지 마시고 숨부터 고르세요.',
+    proseFirst: '왼눈에 가죽 안대를 댄 의원이 왕진 가방을 옆으로 슬쩍 민다. 계단 한 칸에 자리를 내면서도 눈은 등반자의 어깨가 오르내리는 데 머문다.',
+    proseReturn: '천태율이 벽에서 등을 떼고 일어선다. 왕진 가방의 버클을 닫으려던 손이 두 번 헛짚자 그가 먼저 웃어 버린다.',
+    dialogueFirst: '나? 천태율. 이 계단에서 제일 한가한 의원이지. 뭐 어때, 한 칸만 같이 앉았다 가자.',
+    dialogueReturn: '아이고, 오늘은 손이 나보다 먼저 퇴근하겠네. 넌 어때? 올라올 때 숨찬 덴 없었나?',
   },
   {
     key: 'uihyeon', name: '도의현', frontier: true,
@@ -159,20 +159,20 @@ const ROAMING_ENCOUNTERS = Object.freeze([
     unmetLabel: '계단 모퉁이에 앉은 흰 옷의 설교자에게 말을 건다',
     knownLabel: '층계를 살피는 모세에게 인사를 건넨다',
     invitation: '계단 모퉁이에 조용히 앉아 위층으로 오르는 사람들의 뒷모습을 바라보는 흰 옷의 설교자가 보인다.',
-    proseFirst: '차분한 눈빛의 남자가 천천히 일어나 정중히 고개를 숙인다. “가나안의 모세입니다.” 그는 무엇을 바라고 이 높은 층계까지 오르고 있느냐며 온화하게 시선을 맞춘다.',
-    proseReturn: '계단참에서 숨을 고르던 모세가 잔잔한 미소로 인사를 건넨다. 그는 여기서 다시 마주칠 줄 알았다며 안부를 묻는다.',
-    dialogueFirst: '잠시 이 층의 숨결을 살피던 중이었습니다. 가나안을 이끄는 모세라고 합니다. 성함만 들려주시겠어요?',
-    dialogueReturn: '여기서 다시 뵙는군요. 탑에 닳지 않은 눈빛이 여전하셔서 다행입니다. 잠시 숨을 고르고 가시지요.',
+    proseFirst: '흰 겉옷을 입은 남자가 무릎의 잿가루를 턴다. 계단에 놓아둔 작은 꾸러미를 무릎으로 옮겨 옆자리를 비워 둔다.',
+    proseReturn: '모세가 미간을 짚던 손을 내리고 사탕 하나를 꺼낸다. 얇은 종이의 한쪽 끝을 풀다 말고 손바닥째 내민다.',
+    dialogueFirst: '나는 모세야. 잠깐 여기 앉았다 갈래? 이름은, 뭐라고 부르면 좋을까.',
+    dialogueReturn: '단 건 좋아해? 하나 남았거든. 네가 다 먹을 때까지만 여기 같이 있으면 좋겠어.',
   },
   {
     key: 'ire', name: '채이레', frontier: true,
     unmetLabel: '유물 파편을 감정하는 감정인과 서기에게 다가간다',
     knownLabel: '출장 중인 채이레와 위새봄에게 인사를 건넨다',
     invitation: '길가 파편을 손대지 않고 살피는 감정인과, 곁에서 수첩에 기록을 적는 서기가 보인다.',
-    proseFirst: '파편에서 시선을 뗀 여성이 간결하게 이름을 밝힌다. “독립 감정인 채이레다. 옆은 주민회 서기 위새봄이고.” 위새봄이 수첩을 가슴에 대고 정중히 고개를 숙인다.',
-    proseReturn: '현장 감정을 마무리하던 채이레가 짧게 고개를 끄덕이고, 옆의 위새봄이 반갑게 수첩을 접는다. 둘은 이번 층의 유물 흔적을 정리해 가는 길이다.',
-    dialogueFirst: '손대지 마라. 이건 잔류 마력이 불안정하다. 독립 감정인 채이레다.',
-    dialogueReturn: '또 마주쳤군. 이 층 파편은 별것 없으니 쓸데없이 주워 들지 않는 편이 낫다.',
+    proseFirst: '짙은 청발을 귀 뒤로 넘긴 감정인이 파편 위에 덮개를 씌운다. 옆에 선 서기는 수첩을 펴고 펜 끝을 소유자 칸 위에 댄다.',
+    proseReturn: '채이레가 파편을 봉하고 손목까지 여민 소매를 편다. 위새봄의 수첩 가장자리에 빼곡하던 오후 일정이 한 줄 줄었다.',
+    dialogueFirst: '독립 감정인 채이레. 이 파편의 주인인가. 잔류 마력이 불안정하니 손대지 않도록.',
+    dialogueReturn: '봉인은 끝났어. 새봄, 다음 감정은 내가 미뤘으니 식사부터 해.',
     partnerDialogueFirst: '현장 기록을 맡고 있는 주민회 서기 위새봄입니다. 통행에 불편한 점은 없으셨습니까?',
     partnerDialogueReturn: '다시 뵙습니다. 방금 확인한 구역 기록은 위층으로 올려 보낼 예정입니다.',
   },
@@ -191,10 +191,10 @@ const ROAMING_ENCOUNTERS = Object.freeze([
     unmetLabel: '붕괴 흔적을 수첩에 적고 있는 서사관에게 말을 건다',
     knownLabel: '현장을 기록 중인 주연호에게 인사를 건넨다',
     invitation: '무너진 돌무더기 옆에서 차분히 날짜와 피해 흔적을 적는 서사관이 서 있다.',
-    proseFirst: '펜을 멈춘 남자가 감정을 드러내지 않은 눈으로 상대를 살핀다. “사건 기록 서사관 주연호입니다.” 그는 방금 확인한 구간이 통행 보고서와 어긋나는지 꼼꼼히 대조한다.',
-    proseReturn: '수첩을 덮던 주연호가 짧게 목례한다. 그는 이곳의 붕괴 흔적은 이미 보고서에 올라간 옛 기록이라며 담담히 말한다.',
-    dialogueFirst: '사건 기록 서사관 주연호입니다. 방금 지나온 통로에 새로 무너진 곳이 있었습니까?',
-    dialogueReturn: '다시 뵙는군요. 현장 답사를 마치고 돌아가는 길입니다. 특이 사항이 있다면 짧게 알려 주시죠.',
+    proseFirst: '검은 소매받이를 낀 남자가 수첩에서 눈을 든다. 상대의 손끝을 한 번 보고 나서 펜을 내려놓는다.',
+    proseReturn: '주연호가 태엽통을 멈춘다. 손에는 같은 날짜가 적힌 보고서와 유족에게 보낼 편지가 한 장씩 들려 있다.',
+    dialogueFirst: '사건 기록 서사관 주연호입니다. 방금 지나온 통로에서 보신 것부터 천천히 말씀해 주십시오.',
+    dialogueReturn: '하나만 다시 묻겠습니다. 그때 이미 길이 막혀 있었습니까?',
   },
   {
     key: 'hyeseong', name: '연혜성', frontier: false,
@@ -221,6 +221,17 @@ const ROAMING_ENCOUNTERS = Object.freeze([
 const ROAMING_BY_KEY = new Map(ROAMING_ENCOUNTERS.map(entry => [entry.key, entry]));
 const ROAMING_BY_NAME = new Map(ROAMING_ENCOUNTERS.map(entry => [entry.name, entry]));
 const FRONTIER_ENCOUNTERS = ROAMING_ENCOUNTERS.filter(entry => entry.frontier);
+
+const IRE_ALONE = Object.freeze({
+  key: 'ire', name: '채이레', frontier: true, solo: true,
+  unmetLabel: '유물 파편을 감정하는 감정인에게 다가간다',
+  knownLabel: '감정표를 접는 채이레에게 인사를 건넨다',
+  invitation: '짙은 청발의 감정인이 길가에 놓인 유물 파편을 손대지 않고 살핀다.',
+  proseFirst: '감정인이 긴 손가락으로 파편 옆에 선을 긋는다. 짙은 청발을 왼쪽 귀 뒤로 넘기고 빈 감정표를 꺼낸다.',
+  proseReturn: '채이레가 파편을 봉하고 감정표를 접는다. 다음 의뢰 시각에 짧게 줄을 긋고 한 시간 뒤로 고쳐 적는다.',
+  dialogueFirst: ROAMING_BY_KEY.get('ire').dialogueFirst,
+  dialogueReturn: '다음 감정은 한 시간 미뤘어. 자네와 할 얘기가 있으니 잠깐 앉도록.',
+});
 
 function hashSeed(...parts) {
   let h = 2166136261 >>> 0;
@@ -278,6 +289,7 @@ export function towerCastAssignment(state, floor = state?.tower?.activeFloor) {
   const cycleIndex = Math.floor((zoneIndex * 3 + slotInZone) / pool.length);
   const order = deterministicShuffle(pool, `${slotId}/tower-cast-order/${floor > 100 ? 'hi' : 'lo'}/${cycleIndex}`);
   const entry = order[(zoneIndex * 3 + slotInZone) % order.length];
+  if (entry?.key === 'ire' && canSeparateIre(state)) return {...IRE_ALONE, floor};
   return entry ? {...entry, floor} : null;
 }
 
@@ -308,9 +320,9 @@ export function activeTowerCastCrossing(state, floor = state?.tower?.activeFloor
   if (!state.tower?.exploredFloors?.includes(floor)) return null;
   const assigned = towerCastAssignment(state, floor);
   if (!assigned) return null;
-  const canonPartner = castPerson(assigned.name)?.travelPartner || null;
-  if (assigned.name === state.player?.name || canonPartner === state.player?.name) return null;
-  const partner = travelPartner(assigned.name, state.player?.name);
+  if (assigned.name === state.player?.name) return null;
+  if (!assigned.solo && castPerson(assigned.name)?.travelPartner === state.player?.name) return null;
+  const partner = travelPartner(assigned.name, state.player?.name, state);
   const group = partner ? [assigned.name, partner] : [assigned.name];
   const roster = partyRoster(state);
   if (group.some(name => roster.present.includes(name))) return null;
@@ -356,11 +368,16 @@ export function towerCastEncounters(state) {
 export function settledTowerCastNarrative(receipt) {
   const match = /^tower(\d+)-meet-cast-([a-z]+)$/u.exec(receipt?.cityEvent || '');
   if (!match) return null;
-  const entry = ROAMING_BY_KEY.get(match[2]);
-  if (!entry) return null;
+  const original = ROAMING_BY_KEY.get(match[2]);
+  if (!original) return null;
+  // Rebuild the people recorded at the meeting, independent of trust changes since then.
+  const solo = original.key === 'ire' && (Array.isArray(receipt.people)
+    ? !receipt.people.includes('위새봄')
+    : Boolean(receipt.text && !receipt.text.includes('위새봄')));
+  const entry = solo ? IRE_ALONE : original;
   const returning = Boolean(receipt?.text?.includes('다시 인사를 나눴다'));
   const dialogue = [{role: 'companion', speaker: entry.name, text: returning ? entry.dialogueReturn : entry.dialogueFirst}];
-  const partner = castPerson(entry.name)?.travelPartner;
+  const partner = solo ? null : castPerson(entry.name)?.travelPartner;
   const partnerLine = returning ? entry.partnerDialogueReturn : entry.partnerDialogueFirst;
   if (partner && partnerLine) {
     dialogue.push({role: 'companion', speaker: partner, text: partnerLine});

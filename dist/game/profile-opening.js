@@ -1,5 +1,5 @@
 import {cityLoreForScene} from './city-lore.js';
-import {CAMPAIGN_OPENING,showOpeningPartner} from './campaign-opening.js';
+import {CAMPAIGN_OPENING,openingPartner,showOpeningPartner} from './campaign-opening.js';
 import {characterSpeechSamples} from './cast-library.js';
 import {placeById} from './data.js';
 import {homePromptContext} from './home-city.js';
@@ -7,7 +7,7 @@ import {getJobView} from './job-system.js';
 import {characterCount,SCENE_LIMIT} from './model-limits.js';
 import {parseReply,playerContext} from './narration.js';
 import {readSceneObject} from './scene-response.js';
-import {listPartyNames,scenePerson,travelPartner} from './party.js';
+import {listPartyNames,scenePerson} from './party.js';
 import {narratedArrival} from './scene-travel.js';
 import {formatWorldClock} from './world-clock.js';
 
@@ -24,7 +24,7 @@ function requestFor(state) {
     manner:person.manner.slice(0,500),speech,direction:person.voice} : null;
   const player = Object.fromEntries(Object.entries(playerContext(state.player,getJobView(state).level))
     .filter(([,value])=>value !== ''));
-  const partner = travelPartner(state.encounter,state.player.name);
+  const partner = openingPartner(state.encounter,state.player.name,state);
   const homeContext = homePromptContext(state);
   const context = {responseKind:'opening',worldTime:formatWorldClock(state),location:{name:here.name,region:here.region,description:here.description},
     party:{meeting:state.encounter,travellingWith:state.companion,...(partner ? {accompaniedBy:partner} : {})},
@@ -75,7 +75,8 @@ function readOpening(result,state) {
       (state.encounter ? !(gm+' '+dialogue).includes(state.encounter) : Boolean(dialogue))) {
     throw Error('첫 만남이 선택한 설정과 달라. 같은 설정으로 다시 받을 수 있어.');
   }
-  const namedRoles=[state.player.name,state.encounter,travelPartner(state.encounter,state.player.name)].filter(Boolean).sort((a,b)=>b.length-a.length);
+  const partner=openingPartner(state.encounter,state.player.name,state);
+  const namedRoles=[state.player.name,state.encounter,partner].filter(Boolean).sort((a,b)=>b.length-a.length);
   // A custom PC or companion can have a name containing a cast member's
   // full name. Remove their complete name before looking for outside actors.
   const prose=namedRoles.reduce((text,name)=>text.replaceAll(name,' '),[gm,dialogue,...choices].join(' '));
@@ -85,10 +86,9 @@ function readOpening(result,state) {
     const outside=name.length<3 ? new RegExp(name+'(?:\\s*(?:씨|님)|(?:은|는|이|가)\\s*(?:다가|말을|인사|손을|고개를|누구)|(?:아|야)[,，])','u').test(prose) : prose.includes(name);
     if (outside) throw Error('첫 만남에 선택하지 않은 인물이 등장했어. 같은 설정으로 다시 받을 수 있어.');
   }
-  const partner=travelPartner(state.encounter,state.player.name);
   if (partner && !gm.includes(partner)) {
     const last=narration.at(-1);
-    last.text=showOpeningPartner(last.text,state.encounter,state.player.name);
+    last.text=showOpeningPartner(last.text,state.encounter,state.player.name,state);
   }
   return {title,lines,choices};
 }

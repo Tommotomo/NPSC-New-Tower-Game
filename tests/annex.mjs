@@ -34,7 +34,7 @@ import {
   setAnnexTimeOverride,
   startAnnexScene,
 } from '../dist/game/annex.js';
-import {ANNEX_VOICE_PROFILES} from '../dist/game/annex-voice.js';
+import {ANNEX_VOICE_PROFILES,buildLocalAnnexNoteText} from '../dist/game/annex-voice.js';
 import {correctWorldClock,worldTime,worldWeather} from '../dist/game/world-clock.js';
 import {initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {backyardWindowView,houseWindowView,houseNavBadge,HOUSE_TABS} from '../dist/ui/yard.js';
@@ -454,6 +454,30 @@ test('장기 세이브(D+372)에서 선물·편지·평상·장 요약·지나�
   assert.match(html, /동백 꽃다발/);
 });
 
+test('개인 대화와 별채 인사는 같은 말씨를 쓰고 등반자에게 지정된 말씨가 우선한다',()=>{
+  const cases=[
+    ['단우주',/한쪽 발만/],['천태율',/아이고.*됐고/],['권파도',/뭐 하노.*기대/],
+    ['모세',/곁에 있어도 될까/],['채이레',/일정.*조정/],['해원결',/지금 괜찮을까요/],
+    ['주연호',/숨을 고르신 뒤/],['차무연',/거기 멈춰/],['원새벽',/농담은 이따/],
+    ['사현서',/어딜 가/],['사현우',/부축해도 돼요/],
+  ];
+  for (const [name,pattern] of cases) {
+    const s=makeState({mate:name, day:15});
+    s.player.sheet.resources.hp=40;
+    const view=annexViewData(s);
+    assert.match(view.quote,pattern,name);
+    assert.equal(view.companion.quote,'“'+ANNEX_VOICE_PROFILES[name].stages.동거인+'”',name);
+    const speaker=JSON.parse(prepareAnnexAiVoiceRequest(s).prompt).speaker;
+    assert.doesNotMatch(speaker.speechSamples.join(' '),/형, 거기 서|선생님,|선장님,|카인\. 내 말|새봄,|대장,/,name);
+    if (['권파도','단우주','천태율','모세'].includes(name)) {
+      assert.doesNotMatch([view.quote,...view.talkLines,buildLocalAnnexNoteText(s,view.companion,{giftLabel:'홍차'})].join(' '),/왔는가|앉소|주이소|당신|하셨어요|맞습니까|입니다|드릴게요/,name);
+      const custom=makeState({mate:name, day:15});
+      custom.player.sheet.relationships=name+': 플레이어한테는 존댓말만 쓴다.';
+      assert.match(annexViewData(custom).companion.quote,/오셨어요/,name);
+    }
+  }
+});
+
 test('30인 정본 말투(반말·해라체·해요체·하십시오체·부산 사투리)와 기억·상황 반영 대사 및 선택형 AI 대화 저장/복원', () => {
   // 29명 등록 스프라이트 NPC 전원이 고유 보이스 프로필을 가진다
   for (const name of Object.keys(ANNEX_SPRITE_BY_NAME)) {
@@ -464,8 +488,9 @@ test('30인 정본 말투(반말·해라체·해요체·하십시오체·부산 
   const pado=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'권파도', stage:'연인', score:80, day:1}], day:15});
   pado.player.sheet.resources.hp=40;
   const padoView=annexViewData(pado);
-  assert.match(padoView.quote, /쉬소|아이가|노|카이/);
-  assert.match(padoView.note.text, /소|아이가|레이|온나/);
+  assert.match(padoView.quote, /뭐 하노.*기대/);
+  assert.match(padoView.note.text, /온나|챙기라/);
+  assert.doesNotMatch(padoView.talkLines.join(' '),/이소|쉬소|겠소|지예|고예|하오/);
 
   // ② 백해든: 딱 떨어지는 하십시오체 (절대 반말 섞이지 않음)
   const haedeun=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'백해든', stage:'연인', score:80, day:1}], day:15});
@@ -474,10 +499,10 @@ test('30인 정본 말투(반말·해라체·해요체·하십시오체·부산 
   assert.match(haeView.quote, /습니다|십시오|시죠/);
   assert.match(haeView.note.text, /습니다|십시오/);
 
-  // ③ 채이레: 단정한 해라체
+  // ③ 채이레는 일정 조정으로 염려를 표현한다.
   const ire=makeState({cleared:20, homeCity:'bellgate', lovers:[{name:'채이레', stage:'연인', score:80, day:1}], day:15});
   ire.player.sheet.resources.hp=40;
-  assert.match(annexViewData(ire).quote, /다\.|라\./);
+  assert.match(annexViewData(ire).quote, /앉아.*조정하겠어/);
 
   // ④ 사현서 + 실제 기억(장 요약·선물·평상·편지·메모)이 talkLines에 풍성하게 반영된다
   const s=makeState({cleared:30, homeCity:'bellgate', lovers:[{name:'사현서', stage:'약혼자', score:90, day:1}], day:45});

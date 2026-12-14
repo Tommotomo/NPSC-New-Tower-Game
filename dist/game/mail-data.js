@@ -85,28 +85,32 @@ export const CANAAN_CAST = Object.freeze(['모세', '미리암', '카인']);
 // 12.1절 고정 인물 28명의 편지 버릇 · 봉투 묘사 · 기준 답장 시간(시간) · 받는 곳
 export const FIXED_MAIL_PROFILES = Object.freeze({
   차무연: {
-    habit: '승객을 두 번 세는 버릇처럼 당부를 추신에 한 번 더 적는다. 뜨개질하던 양말이나 바람 방향 이야기가 낀다.',
+    habit: '배에 오른 사람을 두 번 세듯 추신에 당부를 한 번 더 적는다. 털실 쓸 곳은 슬쩍 얼버무린다.',
     envelope: '겉봉에 털실 한 올이 붙어 있다.',
-    replyHours: 6, receivePlace: 'sailport', closing: '물가 바람 조심하고.',
-    register: 'banmal', speech: '선장다운 털털한 반말(해체). 승객 챙기듯 다정하게 핀잔을 준다.',
+    replyHours: 6, receivePlace: 'sailport', closing: '물가에서는 한 손 비워 둬. 그치?',
+    register: 'banmal', speech: '능청스러운 반말. 농담을 던지고 맞장구를 기다린다. 위급할 때는 목소리를 낮추고 지시만 짧게 한다.',
+    local: {received: '편지 잘 받았어. 두 번 읽었어. 사람 세는 버릇이 여기서도 나네?', news: '에서 쓴다. 이 바람이면 편지가 나보다 먼저 가겠는데?', enclosed: '하나 넣었어. 두 번 세 봐도 하나야.'},
   },
   사현서: {
-    habit: '맨 위에 날짜와 시각을 적고 짧게 끊어 쓴다. 약속에는 여유 시간까지 분 단위로 적는다.',
+    habit: '맨 위에 날짜와 시각을 분 단위로 적는다. 걱정되면 짜증 섞인 지시와 변경한 일정이 먼저 나온다.',
     envelope: '오른쪽 위에 날짜와 시각이 반듯하게 적혀 있다.',
-    replyHours: 4, receivePlace: 'sailport', closing: '정시에 와.',
-    register: 'banmal', speech: '등반자에게는 절대 존댓말을 쓰지 않는다. 짧고 딱딱한 반말(해체·해라체, "~해", "~다", "~마")로 끊어 말한다. 존대는 일로 상대하는 바깥사람에게만 쓴다.',
+    replyHours: 4, receivePlace: 'sailport', closing: '늦으면 출발 전에 알려.',
+    register: 'banmal', speech: '등반자에게는 절대 존댓말을 쓰지 않는다. 차갑고 직설적인 반말. 화가 나도 목소리를 높이지 않는다. 일행 중 선장 차무연에게만 존대한다.',
+    local: {received: '편지 확인했어. 다음엔 보낸 시각도 적어.', news: '에서 쓴다. 다음 일정 확인해.', enclosed: '동봉한 것부터 확인해.'},
   },
   사현우: {
-    habit: '짧고 조용한 문장. 편지지 여백이 넓고 말끝을 한 번 더 고른다. 형 사현서 안부를 슬쩍 덧붙인다.',
+    habit: '자기 사정은 한 줄을 쓰다 만다. 얼음의 두께와 건너도 될 지점은 분명히 적는다. 가끔 여백에 고양이를 그린다.',
     envelope: '모서리가 반듯하게 접힌 얇은 미색 봉투다.',
-    replyHours: 8, receivePlace: 'bellgate', closing: '무사히 돌아오시길 바랍니다.',
-    register: 'polite', speech: '조용하고 조심스러운 해요체 존댓말. 말끝을 흐리고 말줄임표가 잦다.',
+    replyHours: 8, receivePlace: 'bellgate', closing: '돌아오실 때 발밑 조심하세요⋯.',
+    register: 'polite', speech: '짧고 낮은 해요체 존댓말. 몸 상태나 바람을 말할 때만 끝이 흐려진다. 현장 판단은 바로 말한다.',
+    local: {received: '편지 잘 받았어요. 답장을⋯ 조금 늦게 쓰네요.', news: '에서 써요. 여긴 조용해요⋯.', enclosed: '작은 걸 하나 넣었어요⋯.'},
   },
   원새벽: {
-    habit: '수다스럽게 길게 떠들다가 마지막 줄만 툭 짧게 끊는다. 우편 길잡이라 다른 층의 길 이야기가 많다.',
+    habit: '길 얘기와 농담을 잇다가 마지막 줄에 짧게 안부를 묻는다. 위험한 골목은 발소리로 알아챈다.',
     envelope: '봉투 귀퉁이에 「직접 들고 감」이라고 휘갈겨 적혀 있다.',
-    replyHours: 2, receivePlace: 'bellgate', closing: '그럼 또 본다.',
-    register: 'banmal', speech: '수다스럽고 거친 반말(해체). 신나면 말이 빨라진다.',
+    replyHours: 2, receivePlace: 'bellgate', closing: '야, 답장 쓰면 나부터 불러.',
+    register: 'banmal', speech: '넉살 좋은 반말. 너스레에 가끔 애교나 거친 말이 섞인다. 싸움이 날 때는 양쪽에 물러설 핑계를 준다.',
+    local: {received: '야, 내 앞으로 편지 왔다! 배달만 하다가 받으니까 이거 좋네.', news: '에서 보낸다. 내가 들고 뛰면 어느 쪽이 더 빠를까?', enclosed: '봉투 안에 하나 더 있다? 이번엔 네 주머니가 멀어서.'},
   },
   사공묵: {
     habit: '서너 줄로 아주 짧다. 안부 대신 지금 일행이 몇 명인지, 뒤는 누가 보는지 묻는다.',
@@ -133,10 +137,11 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
     register: 'formal', speech: '짧고 조심스러운 하십시오체 존대(-습니다). 감사·칭찬 앞에서는 말줄임표가 늘고 말끝이 해요체로 풀린다.',
   },
   단우주: {
-    habit: '관찰 기록처럼 차분하게 쓰다가 흥미로운 이야기가 나오면 문장이 길어진다. 여백에 작은 도식이 남는다.',
+    habit: '결론과 기한부터 쓴다. 관찰과 추측을 가르고, 셈이나 절차가 필요할 때만 길게 적는다.',
     envelope: '먹으로 작은 별표 하나가 그려진 회색 봉투다.',
-    replyHours: 8, receivePlace: 'bellgate', closing: '다음에 또 기록을 나눠 보자.',
-    register: 'banmal', speech: '누구에게나 반말(해체). 윗사람 앞에서도 말끝은 그대로다.',
+    replyHours: 8, receivePlace: 'bellgate', closing: '여기까지야.',
+    register: 'banmal', speech: '낮고 단조로운 반말. 실제 지휘를 받는 상급자에게만 절차상 존대한다. 나이나 직함만으로 높이지 않는다. 거절이나 사실 전달에 숨은 호의를 덧붙이지 않는다.',
+    local: {received: '편지 읽었어. 지금은 계산 중이야.', news: '에서 써. 이번엔 짧아.', enclosed: '같이 넣은 건 네 거야.'},
   },
   하늘: {
     habit: '바람과 풀 냄새를 먼저 적는다. 문장이 느리고 부드러우며, 서두르지 말라는 말을 남긴다.',
@@ -151,10 +156,11 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
     register: 'polite', speech: '누구에게나 밝고 활기찬 해요체 존댓말. 반가우면 "네! 맞아요!" 하고, 걱정할 때도 상대를 높인다.',
   },
   채이레: {
-    habit: '감정서처럼 단정하게 쓴다. 물건의 계열과 등급, 위험부터 적고 군말이 없다. 끝에 작은 봉인 문양을 그린다.',
+    habit: '의뢰인의 사정을 드러내지 않고 감정 순서와 일정을 조정한다. 끝에 작은 봉인 문양을 그린다.',
     envelope: '흰 봉투 접힌 자리에 작은 봉인 문양이 눌려 있다.',
-    replyHours: 8, receivePlace: 'glowmarsh', closing: '이의가 있으면 답장으로 올려라.',
-    register: 'banmal', speech: '감정서처럼 단정적인 해라체 반말(-다, -라). 짧게 판정하고 이유를 길게 늘어놓지 않는다.',
+    replyHours: 8, receivePlace: 'glowmarsh', closing: '시간을 바꿔야 한다면 미리 알려.',
+    register: 'banmal', speech: '차갑고 격식 있는 하대. ~해, ~하도록, ~겠지, ~인가로 분명히 끝낸다. 불쾌하면 한 문장, 격노하면 한마디만 남는다.',
+    local: {received: '편지는 확인했어. 다음 의뢰까지 시간을 비워 뒀지.', news: '에서 보내. 감정 일정은 내가 조정하겠어.', enclosed: '동봉한 물건은 받는 즉시 확인하도록.'},
   },
   도의현: {
     habit: '조심스럽게 썼다 지운 자국이 많다. 매듭과 짐 무게, 안전을 확인하는 말이 빠지지 않는다.',
@@ -169,22 +175,25 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
     register: 'formal', speech: '기록하듯 또박또박한 하십시오체 존대.',
   },
   해원결: {
-    habit: '좋지 않은 소식이 있으면 첫 줄에 먼저 알린다. 상처는 없는지, 쉴 시간은 있는지 꼭 묻는다.',
+    habit: '상대가 먼저 꺼낸 말을 기억했다가 상태를 다시 묻는다. 손을 대기 전에는 매번 목적을 설명하고 동의를 구한다.',
     envelope: '깨끗한 붕대 천 조각으로 봉인을 감싼 봉투다.',
-    replyHours: 10, receivePlace: 'tower38', closing: '쉴 시간을 꼭 챙기세요.',
-    register: 'formal', speech: '차분한 의사의 존댓말(하십시오체와 해요체가 섞임).',
+    replyHours: 10, receivePlace: 'tower38', closing: '오늘은 잠깐이라도 쉬어 가시겠어요?',
+    register: 'formal', speech: '부드럽고 느린 존댓말. 제안하고 대답을 기다린다. 숨기는 기색이 보이면 같은 질문을 다시 한다. 환자의 뜻을 거스르는 인계에는 짧고 단호하다.',
+    local: {received: '편지 잘 받았어요. 답을 쓰기 전에 한 가지만 여쭤봐도 될까요? 오늘은 좀 쉬셨나요?', news: '에서 안부를 여쭙니다. 요즘은 좀 어떠세요?', enclosed: '조그만 걸 하나 넣었습니다. 필요하시면 써 보시겠어요?'},
   },
   천태율: {
-    habit: '절제된 정중한 문체. 헛말 없이 요점을 전하고, 끝줄에서 조용히 상대를 배려한다.',
+    habit: '제 상태는 농담으로 넘기고 남의 상태는 대답을 들을 때까지 다시 묻는다. 애 취급을 받으면 발끈한다.',
     envelope: '붉은 선이 가늘게 둘러진 단정한 봉투다.',
-    replyHours: 12, receivePlace: 'feverbloom', closing: '건승을 빕니다.',
-    register: 'formal', speech: '평소에는 표준어 하십시오체·해요체 존댓말. 마음이 놓이면 아랫지방 사투리가 한두 마디 샌다.',
+    replyHours: 12, receivePlace: 'feverbloom', closing: '참, 너는 밥 먹었나?',
+    register: 'banmal', speech: '가벼운 경상도 억양이 밴 능청스러운 반말. 심각할수록 농담으로 되묻고, 급하면 짧게 끊는다. 상급자에겐 반존대, 해원결에겐 또박또박 존대한다.',
+    local: {received: '아이고, 나한테도 편지가 다 오네. 잘 받았다. 근데 너, 요즘 잠은 좀 자나?', news: '에서 쓰는 중이야. 이 계단에 앉으면 다들 어디가 아프냐고 묻더라?', enclosed: '하나 넣었다. 뭐 어때, 받아 둬.'},
   },
   권파도: {
-    habit: '사투리를 소리 나는 대로 적는다. 걱정도 핀잔처럼 쓰지만 필요한 당부는 빠뜨리지 않는다.',
+    habit: '걱정을 짧은 핀잔으로 적는다. 다급하면 긴 설명보다 먼저 상대를 부축한다.',
     envelope: '굵은 펜촉으로 이름만 큼직하게 눌러 쓴 봉투다.',
     replyHours: 14, receivePlace: 'tower38', closing: '살아서 내려온나.',
-    register: 'dialect', speech: '누구에게나 부산 사투리. 공손할 때는 "~이소", "~예", 편할 때는 "~아이가", "~카이"로 끝난다. 표준어로 고쳐 쓰지 않는다.',
+    register: 'dialect', speech: '무뚝뚝한 경상도 사투리 반말. 말끝을 짧게 끊는다. 상급자에게만 사투리를 유지한 채 존대를 붙인다. 해원결은 선생님이라고 부른다.',
+    local: {received: '편지 받았데이. 니 밥은 묵었나?', news: '에서 쓴다. 밥은 챙겨 묵나?', enclosed: '하나 넣었다. 흘리지 마라.'},
   },
   연혜성: {
     habit: '우아하고 느긋한 호흡. 차 한 잔과 날씨 묘사로 시작해 은근한 안부를 묻는다.',
@@ -193,10 +202,11 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
     register: 'polite', speech: '낮고 나긋한 해요체 존댓말. 졸음이 묻은 듯 느긋하고 상대를 재촉하지 않는다.',
   },
   주연호: {
-    habit: '서사관답게 날짜·출처를 정확히 적고, 들은 이야기의 사실 여부를 부드럽게 확인한다.',
+    habit: '어느 문장을 직접 보고 들었는지 짚는다. 익숙한 위로는 자연스럽고 자기 감정을 적을 때만 펜이 잠시 멈춘다.',
     envelope: '서사관 도장이 옅게 찍힌 미색 장부지 봉투다.',
-    replyHours: 8, receivePlace: 'bellgate', closing: '기록은 늘 기다리고 있습니다.',
-    register: 'formal', speech: '건조하고 정확한 하십시오체.',
+    replyHours: 8, receivePlace: 'bellgate', closing: '답은 편하실 때 주십시오.',
+    register: 'formal', speech: '낮고 건조한 하십시오체. 손끝과 호흡을 보며 쉬어 갈 때를 정한다. 불편한 대목은 질문의 각도를 바꾼다.',
+    local: {received: '편지는 제가 받았습니다. 한 번 더 읽고 답을 씁니다.', news: '에서 소식 전합니다. 조용할 때 읽어 주십시오.', enclosed: '동봉한 물건이 하나 있습니다.'},
   },
   태사랑: {
     habit: '따뜻하고 다정한 말투. 밥은 챙겨 먹었는지부터 묻고, 사소한 일상 이야기를 즐겁게 적는다.',
@@ -235,10 +245,11 @@ export const FIXED_MAIL_PROFILES = Object.freeze({
     register: 'banmal', speech: '짧고 또렷한 반말(해체). 지시하듯 끊어 말한다.',
   },
   모세: {
-    habit: '정중하고 설득력 있는 긴 호흡. 상대를 오래 지켜본 듯 차분하지만 탑의 기만을 끝내려는 서늘한 결의와 조급함이 스민다.',
+    habit: '상대가 가장 듣고 싶을 진심을 한 가지 고른다. 다정하게 선택을 청하면서 곁에 남아 주길 바라는 마음이 배어 있다.',
     envelope: '정갈하게 접은 두꺼운 잿빛 종이다. 가나안 비밀 연락함 표식이 찍혔다.',
-    replyHours: 20, receivePlace: 'canaan_board', closing: '약속의 땅으로 가는 길 위에서 다시 뵙지요.',
-    register: 'polite', speech: '정중하고 부드러운 존댓말(-지요, -요). 상대를 "당신"이라 부른다.',
+    replyHours: 20, receivePlace: 'canaan_board', closing: '다음 이야기도 내가 들어도 될까.',
+    register: 'banmal', speech: '개인 편지와 사적인 대화는 부드러운 반말. 이름을 부르고 한 번 쉬었다 허락을 묻는다. 설교와 공식 교섭의 격식은 여기서 쓰지 않는다. 속마음을 안다고 단정하지 않는다.',
+    local: {received: '네 편지, 잘 받았어. 오늘은 조금 더 천천히 읽고 싶더라.', news: '에서 네게 적어. 이 이야기, 잠깐 들어 줄래.', enclosed: '하나 같이 넣었어. 마음에 들면 네 곁에 두어 줄래.'},
   },
   미리암: {
     habit: '부드럽고 다정한 어조. 성소 배식소나 색유리 독초원 이야기를 들려주며 상대를 세심히 염려한다.',
@@ -534,6 +545,12 @@ export const TOWN_SPECIALTY_GIFT_BY_PLACE = Object.freeze({
   tower38: 'item.gift.black-tea',
   canaan_board: 'item.gift.wildflower',
 });
+
+// 다른 동료를 부르거나 지휘관에게 보고하는 대사는 등반자와 주고받는 사신의 예문에서 뺀다.
+export function privateSpeechSamples(name, samples) {
+  if (!FIXED_MAIL_PROFILES[name]?.local) return samples;
+  return samples.filter(line=>!/(?:^|[.!?]\s*)(?:선장님|선생님|대장|카인|새봄|새벽아|형)[.,!?。]/u.test(line));
+}
 
 export function fixedMailProfile(name) {
   return Object.hasOwn(FIXED_MAIL_PROFILES, name) ? FIXED_MAIL_PROFILES[name] : null;

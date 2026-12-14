@@ -4,7 +4,8 @@ import {createGame,createTrainingGame,moveTo,restoreRecord} from '../dist/game/e
 import {changeParty,includeScenePeople,partyRoster} from '../dist/game/party.js';
 import {advanceScene,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
 import {encounterCasting} from '../dist/game/encounter-casting.js';
-import {generateProfileOpening} from '../dist/game/profile-opening.js';
+import {buildRegenerateOpeningRequest,generateProfileOpening} from '../dist/game/profile-opening.js';
+import {returningOpening} from '../dist/game/campaign-opening.js';
 import {partyControls} from '../dist/ui/party-controls.js';
 
 const pair=['채이레','위새봄'];
@@ -108,4 +109,18 @@ test('the personalized first scene accepts the accompanying NPC but keeps the se
     assert.equal(state.log.find(line=>line.role==='companion').speaker,'채이레');
     assert.deepEqual(reload(state).partyMembers,pair);
   }
+});
+
+test('신뢰가 높아도 함께 있는 새봄은 남고, 따로 만난 이레의 도입부에는 새봄을 불러오지 않는다',()=>{
+  const state=createGame({name:'나리'},{firstMeeting:'채이레',travelTogether:true});
+  state.career.relationshipTrust={version:1,throughTurn:state.turn,anchorId:state.log.at(-1).id,
+    baselines:[{name:'채이레',trust:61}]};
+  const partner=()=>JSON.parse(buildRegenerateOpeningRequest(state).prompt).party.accompaniedBy;
+  assert.deepEqual(state.partyMembers,pair);
+  assert.equal(partner(),'위새봄');
+  assert.match(returningOpening(true,'채이레',true,state.player,state).gm,/위새봄/u);
+  changeParty(state,'leave','위새봄');
+  assert.deepEqual(state.partyMembers,['채이레']);
+  assert.equal(partner(),undefined);
+  assert.doesNotMatch(returningOpening(true,'채이레',true,state.player,state).gm,/위새봄/u);
 });

@@ -29,11 +29,11 @@ const CHARACTER_TASTES = Object.freeze({
   단우주: {loves: ['book', 'practical'], likes: ['tea', 'mineral'], dislikes: ['luxury', 'sweet'], tone: 'casual'},
   하늘: {loves: ['flora', 'tea'], likes: ['luxury', 'book'], dislikes: ['craft', 'spice_drink'], tone: 'quiet'},
   남라온: {loves: ['craft', 'sweet'], likes: ['practical'], dislikes: ['spice_drink', 'luxury'], tone: 'lively'},
-  채이레: {loves: ['mineral', 'book'], likes: ['tea', 'luxury'], dislikes: ['sweet', 'textile'], tone: 'formal'},
+  채이레: {loves: ['mineral', 'book'], likes: ['tea', 'luxury'], dislikes: ['sweet', 'textile'], tone: 'blunt'},
   도의현: {loves: ['tea', 'textile'], likes: ['practical', 'book'], dislikes: ['craft', 'luxury'], tone: 'quiet'},
   위새봄: {loves: ['book', 'tea'], likes: ['flora', 'textile'], dislikes: ['craft', 'spice_drink'], tone: 'formal'},
   해원결: {loves: ['flora', 'tea'], likes: ['textile', 'sweet'], dislikes: ['mineral', 'spice_drink'], tone: 'warm'},
-  천태율: {loves: ['hearty', 'practical'], likes: ['tea', 'flora'], dislikes: ['sweet', 'textile'], tone: 'formal'},
+  천태율: {loves: ['hearty', 'practical'], likes: ['tea', 'flora'], dislikes: ['sweet', 'textile'], tone: 'casual'},
   권파도: {loves: ['hearty', 'practical'], likes: ['tea', 'textile'], dislikes: ['luxury', 'spice_drink'], tone: 'dialect'},
   연혜성: {loves: ['tea', 'luxury'], likes: ['book', 'sweet'], dislikes: ['craft', 'practical'], tone: 'quiet'},
   주연호: {loves: ['book', 'luxury'], likes: ['tea'], dislikes: ['sweet', 'craft'], tone: 'formal'},
@@ -43,7 +43,7 @@ const CHARACTER_TASTES = Object.freeze({
   남궁헌: {loves: ['book', 'tea'], likes: ['luxury', 'mineral'], dislikes: ['sweet', 'craft'], tone: 'formal'},
   강서하: {loves: ['hearty', 'spice_drink'], likes: ['practical', 'mineral'], dislikes: ['luxury', 'sweet'], tone: 'blunt'},
   윤가람: {loves: ['practical', 'textile'], likes: ['hearty', 'tea'], dislikes: ['luxury', 'book'], tone: 'blunt'},
-  모세: {loves: ['book', 'tea'], likes: ['textile', 'flora'], dislikes: ['luxury', 'spice_drink'], tone: 'formal'},
+  모세: {loves: ['book', 'tea'], likes: ['textile', 'flora'], dislikes: ['luxury', 'spice_drink'], tone: 'casual'},
   미리암: {loves: ['flora', 'tea'], likes: ['book', 'textile'], dislikes: ['luxury', 'spice_drink'], tone: 'warm'},
   카인: {loves: ['mineral', 'spice_drink'], likes: ['hearty', 'craft'], dislikes: ['luxury', 'flora'], tone: 'casual'},
   // Tower floor NPCs
@@ -415,6 +415,76 @@ export function giftBlockForTarget(state, item, person) {
   }
 }
 
+// 취향과 호감도는 기존 기준을 쓴다. 같은 반응 등급이어도 등반자에게 건네는 말은 인물마다 다르다.
+const CHARACTER_REACTIONS = Object.freeze({
+  차무연: {
+    love: '“어이쿠, 표정 관리 좀 할걸. 보자마자 웃어 버렸네. 그치?”',
+    like: '“오, 이거 좋네. 새벽이한테 자랑 좀 해야겠다.”',
+    neutral: '“잘 받았어. 자, 내 짐은 내가 들고.” 무연이 웃으며 손을 내밀었다.',
+    dislike: '“아이구, 이쪽으론 내가 영 재미가 없어서. 다음엔 빈손으로 와도 돼.”',
+  },
+  사현서: {
+    love: '“이거 어디서 구했어? ⋯마음에 든다고. 같은 걸 더 구할 수 있나 해서.”',
+    like: '“쓸 만하네. 이건 내가 챙기지.”',
+    neutral: '“받았어.” 현서가 짐을 정돈한 뒤 시계를 확인했다.',
+    dislike: '“이런 건 필요 없어. 다음엔 사기 전에 물어.”',
+  },
+  사현우: {
+    love: '“이거⋯ 제가 가져도 돼요? 저, 이거 좋아해요⋯.” 현우가 시선을 조금 들었다.',
+    like: '“고마워요⋯. 이건 옆에 두고 싶어요.”',
+    neutral: '“아⋯ 제 거예요? 고마워요⋯.”',
+    dislike: '“죄송해요⋯. 이건 제가 조금⋯.” 현우가 고개를 숙였다.',
+  },
+  원새벽: {
+    love: '“아, 이걸 어떻게 알았냐? 야, 나 지금 보조개 들어갔지? 티 나지?”',
+    like: '“오, 이거 좋다. 야, 너 손 비었지? 잠깐만.” 새벽이 주머니에서 사탕을 찾았다.',
+    neutral: '“어라, 오늘은 내가 받는 쪽이네. 고마워!”',
+    dislike: '“야, 내 얼굴 봐 봐. 이거 진짜 나랑 어울려? 한 번만 더 생각해 봐, 응?”',
+  },
+  단우주: {
+    love: '“이거 찾고 있었어. 어디서 샀어?” 우주가 쓰던 지도를 잠깐 내려놓았다.',
+    like: '“이건 좋아. 여기 놓을게.” 우주가 작업할 자리를 조금 비웠다.',
+    neutral: '“받았어.” 우주의 시선은 벌써 종이로 돌아가 있었다.',
+    dislike: '“이건 싫어. 다음엔 안 줘도 돼.”',
+  },
+  채이레: {
+    love: '“직접 고른 건가? 눈이 정확해. 마음에 들어.”',
+    like: '“좋군. 잘 받았어. 다음에 어디서 구했는지 알려 주도록.”',
+    neutral: '“확인했어. 받아 두지.”',
+    dislike: '“내 취향과는 거리가 멀군.”',
+  },
+  해원결: {
+    love: '“어떻게 아셨어요? 제가 참 좋아해요. ⋯고맙습니다.” 원결의 눈가에 깊은 주름이 잡혔다.',
+    like: '“고마워요. 잠깐 여기 앉으실래요? 저도 좀 쉬고 싶던 참이에요.”',
+    neutral: '“저한테 주시는 거예요? 잘 받을게요.”',
+    dislike: '“마음 써 주신 건 고마워요. 다만 이건 제가 조금 불편해서요.”',
+  },
+  천태율: {
+    love: '“이야, 내 입이 귀에 걸렸네. 근데 너, 네 몫은 남겨 놨나?”',
+    like: '“딱 좋네. 이거 구하러 멀리까지 갔다 온 건 아니제?”',
+    neutral: '“아이고, 오늘은 내가 받네. 근데 너, 좀 쉬었다 갈래?”',
+    dislike: '“아이고, 이건 내하고 영 안 맞네. 너야말로 이런 거 좋아하나?”',
+  },
+  권파도: {
+    love: '“내 이거 좋아하는 거 우째 알았노? 니 것도 챙겼제?”',
+    like: '“좋네. 고맙다. 니는 뭐 필요한 거 없나?”',
+    neutral: '“내 거가? 알았다. 줘 봐라.”',
+    dislike: '“이건 내하고 안 맞는다. 다음엔 이런 데 돈 쓰지 마라.”',
+  },
+  주연호: {
+    love: '“찾던 물건입니다. 어디서 구하셨습니까?” 연호가 대답을 기다리며 하던 일을 멈췄다.',
+    like: '“감사합니다. 마침 필요했습니다.” 연호가 가볍게 고개를 숙였다.',
+    neutral: '“잘 받았습니다.” 연호가 반듯하게 인사했다.',
+    dislike: '“제게는 맞지 않습니다. 다음에는 준비하지 않으셔도 됩니다.”',
+  },
+  모세: {
+    love: '“어떻게 내 마음에 꼭 드는 걸 골랐을까. 고를 때 무슨 생각을 했는지 들려줄래.”',
+    like: '“좋아. 이건 가까이 둘게. 네가 골라 준 거니까.”',
+    neutral: '“고마워. 이쪽에 잠깐 앉았다 갈래.”',
+    dislike: '“이건 나한테 잘 맞지 않아. 그래도 네가 잠깐 더 있다 갔으면 좋겠어.”',
+  },
+});
+
 const REACTION_TEXT = {
   love: {
     lively: (p, n) => `“우와, ${n}이에요?! 저 이거 정말 좋아하는데 어떻게 아셨어요!” ${p}의 눈이 환하게 빛났다.`,
@@ -472,7 +542,7 @@ export function evaluateGiftReaction(person, item, basePoints) {
     reaction: tier,
     tasteTag: tag,
     points,
-    prose: lineFn(person, item.name),
+    prose: CHARACTER_REACTIONS[person]?.[tier] ?? lineFn(person, item.name),
   };
 }
 

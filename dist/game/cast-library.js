@@ -90,6 +90,11 @@ function countFormalEndings(text) {
 }
 
 export function speechRegister(person) {
+  // A sample addressed to a superior or a patient is not the everyday register.
+  const speaker = typeof person === 'string' ? person : person?.name;
+  if (['단우주','천태율','모세','채이레','원새벽','차무연','권파도','사현서'].includes(speaker)) return 'banmal';
+  if (['사현우','해원결'].includes(speaker)) return 'polite';
+  if (speaker === '주연호') return 'formal';
   const samples = characterSpeechSamples(person);
   if (samples.length) {
     const joined = samples.join(' ');

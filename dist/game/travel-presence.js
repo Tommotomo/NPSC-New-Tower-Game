@@ -104,6 +104,6 @@ export function departurePeople(state) {
       present.push(line.person);
     }
   }
-  for (const name of withTravelPartners(present,state.player.name)) absent.delete(name);
+  for (const name of withTravelPartners(present,state.player.name,state)) absent.delete(name);
   return [...absent];
 }

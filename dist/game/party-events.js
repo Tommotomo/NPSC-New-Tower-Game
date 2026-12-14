@@ -261,7 +261,7 @@ export function checkVisitorArrivals(state,gm,absent) {
       meetings.set(name,first.raw);
     }
   }
-  const arrived=withTravelPartners([...meetings.keys()],state.player.name);
+  const arrived=withTravelPartners([...meetings.keys()],state.player.name,state);
   const stray=onstage.filter(name=>!arrived.includes(name));
   // Only a clear return ("다가왔다", "나타났다", "말을 걸었다") contradicts the earlier parting.
   // A passing description keeps the answer; the person simply stays off the scene list.

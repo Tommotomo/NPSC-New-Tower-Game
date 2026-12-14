@@ -73,11 +73,12 @@ test('존대 예외는 질문·독백·마지막 문장과 독자 호칭까지 �
 });
 
 test('정본의 일관된 존대는 지키되 상대별 반말 지정과 다른 인물에게는 강제하지 않는다',()=>{
-  const s=resident({mate:'모세'});
+  const s=resident({mate:'사현우'});
   const informal='오늘 하루는 어땠어? 잘 지냈어?';
-  assert.equal(conflictsWithReader(informal,diaryReader(s,'모세')),true);
+  assert.equal(conflictsWithReader(informal,diaryReader(s,'사현우')),true);
   assert.equal(conflictsWithReader(informal,diaryReader(s,'사현서')),false);
-  s.player.sheet.relationships='모세: 플레이어에게는 반말만 쓴다.';
+  s.player.sheet.relationships='사현우: 플레이어에게는 반말만 쓴다.';
+  assert.equal(conflictsWithReader(informal,diaryReader(s,'사현우')),false);
   assert.equal(conflictsWithReader(informal,diaryReader(s,'모세')),false);
   s.player.sheet.relationships='사현서: '+noBanmal;
   s.tower.yard.home.mate='사현서';

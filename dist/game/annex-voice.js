@@ -4,9 +4,11 @@
 import {placeById} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
-import {FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
+import {asksForConfidence,privateConversation} from './personal-stories.js';
+import {characterAffinities} from './affinity.js';
+import {privateSpeechSamples,FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
 import {annexReader,READER_GUIDANCE} from './annex-reader.js';
-import {annexMilestoneMeta,ANNEX_PROP_BY_ID,ANNEX_THEME_BY_ID} from './annex-data.js';
+import {ANNEX_PRIVATE_GREETINGS,annexMilestoneMeta,ANNEX_PROP_BY_ID,ANNEX_THEME_BY_ID} from './annex-data.js';
 import {josa} from './cats.js';
 import {playResource} from './play-resources.js';
 import {porchMemoryEvents,porchMemoryLinesForPerson} from './porch-memory.js';
@@ -41,59 +43,43 @@ function hashSeed(text) {
 export const ANNEX_VOICE_PROFILES = Object.freeze({
   차무연: {
     style:'banmal_warm',
-    stages:{
-      동거인:'오, 왔어? 바람 방향이 괜찮아서 창문 좀 열어 뒀어. 짐 내려놓고 한숨 돌리자고.',
-      연인:'왔구나. 자, 배 탈 때처럼 한 번 더 센다—하나, 둘. 빠진 데 없이 무사히 돌아왔네.',
-      약혼자:'출항 전까지 시간 넉넉해. 차 한 잔 나눠 마시고 바람이나 좀 쐬다 나가자.',
-      부부:'역시 우리 집이 제일 편하지? 네 자리 따뜻하게 비워 뒀으니까 어서 앉아.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.차무연,
     habits:[
-      '뜨개질하던 양말 한 짝이 또 소파 밑으로 굴러갔어. 네가 들어오니까 그제야 보이네.',
-      '오늘 바람이 좀 삐딱하게 부는데, 뭐 어때. 삐딱한 바람이 제일 솔직하다니까.',
+      '잠이 왜 이렇게 일찍 깼냐고? 나이 들어서 그래. 아침을 두 번씩 보잖아.',
+      '저 털실은 어디 쓰는 거냐고? 글쎄, 양말 한 짝이 아까부터 혼자 돌아다니던데.',
     ],
-    noteClose:'물가 바람 조심하고, 늦지 말고 돌아와.',
+    noteClose:'올 땐 한 손 비워 둬. 짐은 나눠 들어야지.',
+    injured:'거기 멈춰. 짐은 내가 받을게. 어디 다쳤어?',
   },
   사현서: {
     style:'banmal_blunt',
-    stages:{
-      동거인:'돌아왔네. 차 올려 뒀으니까 짐 풀고 앉아.',
-      연인:'차 식기 전에 앉아. 오늘은 탑 얘긴 잠시 내려놓지.',
-      약혼자:'정시에 맞춰 왔군. 오늘 일정은 탁자 왼쪽에 분 단위로 정리해 뒀어.',
-      부부:'돌아왔어? 벽난로에 장작 넣어 뒀으니 발부터 녹여. 무리한 건 아니지.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.사현서,
     habits:[
-      '내일 출발 시각은 07시 15분으로 잡았다. 여유 시간 십 분 포함이야.',
-      '동생 안부 쪽지 한 장 적어 뒀어. 나가는 길에 우편함에 넣으면 돼.',
+      '시계가 이 분 늦어. 지금 맞춰 놨으니까 내일 그만큼 늦게 나오지 마.',
+      '찻잔은 왼쪽에 둬. 거기 놓으면 네 소매에 걸리잖아.',
     ],
-    noteClose:'늦지 마. 정시에 본다.',
+    noteClose:'늦으면 미리 알려.',
+    injured:'그 몸으로 어딜 가. 일단 앉아.',
   },
   사현우: {
     style:'polite_quiet',
-    stages:{
-      동거인:'어서 오세요⋯ 방이 조용해서 쉬기 좋으실 거예요. 차부터 내어 드릴게요.',
-      연인:'오늘도 무사히 돌아와 주셨네요⋯ 따뜻한 차를 막 우려 두었어요.',
-      약혼자:'설계도 여백에 오늘 저녁에 해 먹을 걸 적어 뒀어요. 이따 같이 보실래요⋯?',
-      부부:'벽난로 불이 알맞게 올라왔어요. 옆에 앉아서 조금만 기대고 쉬세요⋯.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.사현우,
     habits:[
-      '방금 형한테도 안부 편지 한 줄 써 뒀어요. 형도 잘 지내고 있겠죠⋯.',
-      '창틀 틈새가 살짝 벌어졌길래 아까 쐐기를 끼워 뒀어요. 이제 외풍은 덜할 거예요.',
+      '창틀이 흔들려서 쐐기를 끼웠어요. 이제 안 밀려요.',
+      '손은 괜찮아요⋯. 주머니에 좀 넣고 있으면 돼요.',
     ],
-    noteClose:'오늘도 다치지 말고 무사히 돌아오시길 바라요⋯.',
+    noteClose:'돌아오실 때⋯ 발밑 조심하세요.',
+    injured:'의자 잡으세요. 거기서 더 움직이면 넘어져요. 제가 부축해도 돼요?',
   },
   원새벽: {
     style:'banmal_lively',
-    stages:{
-      동거인:'왔구나! 방금 주전자 물 끓였는데 어쩜 이렇게 딱 맞춰 들어오냐?',
-      연인:'왔어?! 배달 끝내자마자 제일 먼저 여기로 뛰어왔지. 오늘 하루 어땠어?',
-      약혼자:'야, 아까 골목에서 굉장한 소문 하나 주워 왔거든? 차 마시면서 다 들려줄게!',
-      부부:'우리 방 창문에 불 켜져 있는 거 보면 골목 끝에서부터 발걸음이 빨라진다니까.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.원새벽,
     habits:[
-      '우편 가방 정리하다가 네 앞으로 온 찌라시까지 같이 주워 왔어. 버릴까 말까.',
-      '다른 층 지름길 하나 새로 알아냈거든! 출발하기 전에 지도에 표시해 줄게.',
+      '현우가 그려 준 쩌미 좀 봐. 야, 저 앞발 접은 것 좀 봐 봐.',
+      '누가 골목을 뛰어오길래 나보다 급한 배달인가 했더니 내 가방 끈 소리더라.',
     ],
-    noteClose:'길 조심하고! 그럼 이따 방에서 본다.',
+    noteClose:'이따 봐. 사탕은 네 주머니에 있어.',
+    injured:'야, 잠깐. 농담은 이따 하고. 여기 앉아 봐, 어디가 아파?',
   },
   사공묵: {
     style:'banmal_warm',
@@ -152,18 +138,14 @@ export const ANNEX_VOICE_PROFILES = Object.freeze({
     noteClose:'다치지 않으셨으면 좋겠어요⋯.',
   },
   단우주: {
-    style:'banmal_warm',
-    stages:{
-      동거인:'돌아왔네. 오늘 걸어온 길 지도 위에 표시해 볼래? 차 끓여 뒀어.',
-      연인:'왔어? 방금 기록장 여백에 오늘 날씨랑 별표 하나 그려 두고 있었어.',
-      약혼자:'여기 앉아 봐. 아까 책에서 흥미로운 구절을 찾았는데, 너한테 제일 먼저 보여 주고 싶었거든.',
-      부부:'네가 방에 들어오면 그제야 하루 기록이 마무리되는 기분이야. 천천히 쉬어.',
-    },
+    style:'banmal_plain',
+    stages:ANNEX_PRIVATE_GREETINGS.단우주,
     habits:[
-      '선반 위 지도에 새로 알아낸 물길이랑 갈림길을 연필로 살짝 표시해 뒀어.',
-      '창밖 구름 모양이 재밌어서 여백에 작은 도식으로 남겨 뒀어. 나중에 같이 보자.',
+      '그건 내 거야. 안 줘. 네 건 선반에 있어.',
+      '아까부터 같은 줄을 세 번 읽었어. 이 줄까지만 하고 한 시간 잘게.',
     ],
-    noteClose:'돌아오면 오늘 기록도 같이 나눠 보자.',
+    noteClose:'지도 오른쪽은 비워 놔.',
+    injured:'아까부터 한쪽 발만 디뎌. 앉을 거면 의자 여기 있어.',
   },
   하늘: {
     style:'polite_quiet',
@@ -195,17 +177,13 @@ export const ANNEX_VOICE_PROFILES = Object.freeze({
   },
   채이레: {
     style:'banmal_haera',
-    stages:{
-      동거인:'돌아왔군. 짐을 내려놓아라. 방 안 기운은 이상 없다.',
-      연인:'앉아라. 오늘 들인 물건과 차 상태는 내가 이미 확인해 두었다.',
-      약혼자:'쓸데없는 군말은 접고 쉬어라. 이 방에서만큼은 내가 네 곁을 지킨다.',
-      부부:'무사히 돌아왔다니 다행이다. 불 곁에 앉아 몸을 녹여라. 차는 막 우렸다.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.채이레,
     habits:[
-      '탁자 위 소품의 봉인 상태를 점검했다. 결함은 없다. 안심하고 써도 된다.',
-      '문턱에 작은 정화 문양을 새로 그어 두었다. 잡기운은 들어오지 못할 것이다.',
+      '내일 첫 의뢰는 내가 직접 받겠어. 새봄이 오늘 늦게까지 남았더군.',
+      '장갑 한 짝은 여기 두고 가. 새 장갑에 손가락 길이를 맞춰야 해.',
     ],
-    noteClose:'무리하지 말고 돌아와라. 이의는 받지 않는다.',
+    noteClose:'서두르지 마. 시간은 비워 뒀어.',
+    injured:'앉아. 오늘 남은 일정은 내가 조정하겠어.',
   },
   도의현: {
     style:'polite_quiet',
@@ -237,45 +215,33 @@ export const ANNEX_VOICE_PROFILES = Object.freeze({
   },
   해원결: {
     style:'formal_soft',
-    stages:{
-      동거인:'돌아오셨군요. 어디 다친 곳은 없으신가요? 일단 앉아 숨부터 고르세요.',
-      연인:'얼굴빛부터 보죠. 피로가 좀 쌓이셨네요—오늘은 차 마시며 푹 쉬셔야 합니다.',
-      약혼자:'급할 거 하나 없어요. 제 옆에 기대서 잠깐 눈이라도 붙이세요.',
-      부부:'무사히 돌아와 주셔서 다행입니다. 이 방에서만큼은 환자가 아니라 내 사람으로 쉬세요.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.해원결,
     habits:[
-      '서랍에 새 붕대랑 약초를 넉넉히 채워 두었습니다. 쓰지 않는 게 제일 좋겠지만요.',
-      '잠시 숨을 깊이 들이쉬세요. 방 안 공기가 따뜻해서 긴장이 금방 풀릴 겁니다.',
+      '앉을 사람이 없다면서 태율 씨가 오늘도 의자를 두 개나 고쳐 놓으셨네요.',
+      '하나만 더 여쭐게요. 아까 하시려던 말씀, 지금 들어도 될까요?',
     ],
-    noteClose:'쉴 시간을 꼭 챙기세요. 무리하시면 안 됩니다.',
+    noteClose:'오늘은 쉬실 시간도 조금 남겨 두시겠어요?',
+    injured:'자, 숨을 천천히요. 다친 곳을 살피려면 손을 대야 해요. 지금 괜찮을까요?',
   },
   천태율: {
-    style:'formal_soft',
-    stages:{
-      동거인:'잘 다녀오셨습니까. 무리한 곳은 없으신지 잠시 살펴보겠습니다.',
-      연인:'손을 잠시 잡겠습니다. 천천히 숨을 들이쉬세요—네, 이제 방에서 편히 쉬시면 돼요.',
-      약혼자:'퍼즐 한 조각 남겨 두었습니다. 차 마시면서 같이 맞춰 보실래요? 아, 밥은 뭇나—아니, 식사는 하셨어요?',
-      부부:'돌아오셨네요. 오늘은 제가 곁에 있을 테니 아무 걱정 말고 편히 기대세요.',
-    },
+    style:'banmal_breezy',
+    stages:ANNEX_PRIVATE_GREETINGS.천태율,
     habits:[
-      '마음이 놓이니까 자꾸 옛날 말투가 새어 나오네요. 이 방에서는 좀 편하게 있어도 되겠죠.',
-      '따뜻한 탕약 대신 오늘은 향긋한 차를 우려 두었습니다. 천천히 드세요.',
+      '아니, 와 이러노. 다 큰 사람한테 잘 잤냐고 묻고. 근데 너는 잤어?',
+      '저 의자, 내가 앉을 때만 삐걱댄다? 의원 하나 더 둔 셈이지 뭐.',
     ],
-    noteClose:'건승을 빕니다. 밥 거르지 말고 돌아오세요.',
+    noteClose:'됐고, 너는 밥 먹었나?',
+    injured:'아이고, 내 걱정할 힘은 남았네. 됐고, 어디 아파? 손 잡아도 돼?',
   },
   권파도: {
     style:'dialect',
-    stages:{
-      동거인:'어이, 왔나! 이름 부르면 대답 좀 해 주이소. 마침 따뜻한 거 끓여 놨다 아이가.',
-      연인:'왔나! 순찰 돌고 여기 들어오면 피로가 싹 풀린다 카이. 얼른 불 곁에 앉소.',
-      약혼자:'밥은 챙겨 뭇나? 이 방에 들어왔으면 딴 생각 말고 내 옆에 딱 붙어 앉으소.',
-      부부:'오늘 밥상은 내가 든든하게 차려 뒀다 아이가. 괘안타, 천천히 먹고 푹 쉬자고예.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.권파도,
     habits:[
-      '문 단속은 내가 다 해 놨다 아이가. 바람 소리 아무리 세도 여긴 끄떡없소.',
-      '어깨가 왜 그리 뭉쳤노. 이리 와 봐라, 뜨신 차부터 한 잔 마시고 풀자 카이.',
+      '저 덧신 뒤축 또 닳았네. 이리 내라. 받칠 천 좀 대구로.',
+      '단추 떨어진 거 안 보이나. 실 어디 뒀노?',
     ],
-    noteClose:'살아서, 다치지 말고 내려온나! 기다리고 있데이.',
+    noteClose:'밥 거르지 말고 댕겨온나.',
+    injured:'뭐 하노. 내한테 기대. 말은 이따 하고.',
   },
   연혜성: {
     style:'polite_warm',
@@ -293,17 +259,13 @@ export const ANNEX_VOICE_PROFILES = Object.freeze({
   },
   주연호: {
     style:'formal_crisp',
-    stages:{
-      동거인:'귀환 시각을 확인했습니다. 오늘 있었던 일도 차분히 정리해 두시죠.',
-      연인:'기록은 늘 남아 있지만, 지금 이 방의 온기는 직접 느껴야 하는 법입니다. 앉으시죠.',
-      약혼자:'당신과 보낸 날짜가 장부에 차곡차곡 쌓이고 있습니다. 오늘 하루도 수고하셨습니다.',
-      부부:'여기에 적힌 시간은 단순한 숫자가 아닙니다. 오늘도 무사히 돌아와 주셔서 감사합니다.',
-    },
+    stages:ANNEX_PRIVATE_GREETINGS.주연호,
     habits:[
-      '서사관 장부에 오늘 날짜와 날씨를 반듯하게 기입해 두었습니다.',
-      '출처가 불분명한 소문은 신경 쓰지 마십시오. 중요한 건 지금 우리 눈앞의 사실입니다.',
+      '소매받이 한 짝이 남았습니다. 한 짝만 세탁을 맡겨서 그렇습니다.',
+      '감은 아직 떫습니다. 처마 밑에 조금 더 두겠습니다.',
     ],
-    noteClose:'기록과 함께 늘 이곳에서 기다리고 있습니다.',
+    noteClose:'편하실 때 말씀해 주십시오.',
+    injured:'의자를 당겨 두었습니다. 말씀은 숨을 고르신 뒤에 듣겠습니다.',
   },
   태사랑: {
     style:'polite_warm',
@@ -390,18 +352,14 @@ export const ANNEX_VOICE_PROFILES = Object.freeze({
     noteClose:'줄 놓치지 마. 조심히 다녀와.',
   },
   모세: {
-    style:'polite_warm',
-    stages:{
-      동거인:'돌아오셨군요. 당신이 쉴 자리는 늘 따뜻하게 비워 두지요.',
-      연인:'이상하지요. 저도 꼭 당신이 이 시간에 돌아오실 것 같았어요.',
-      약혼자:'바깥에서는 늘 서두르게 되지만, 당신과 있는 이 방에서는 시간이 천천히 흐르네요.',
-      부부:'당신과 마주 앉아 있는 이 저녁이 오래도록 이어졌으면 좋겠지요. 어서 쉬어요.',
-    },
+    style:'banmal_soft',
+    stages:ANNEX_PRIVATE_GREETINGS.모세,
     habits:[
-      '잿빛 종이에 오늘 날짜를 적어 두었어요. 당신과 함께한 날들은 어떤 장부에서도 지워지지 않게 두고 싶어서요.',
-      '서두를 필요 없어요. 차가 식기 전에 오늘 이야기를 들려주시겠어요?',
+      '사탕이 하나도 없네. 내가 또 손끝을 만지고 있었어?',
+      '아침에는 대답이 좀 늦어. 방금 한 말, 한 번만 더 들려줄래.',
     ],
-    noteClose:'부디 무사히, 이 방에서 다시 뵙지요.',
+    noteClose:'조금 더 듣고 싶어. 네가 해 주는 이야기.',
+    injured:'여기 앉을래. 지금은 누구한테도 설명하지 않아도 돼. 나만 곁에 있어도 될까.',
   },
   미리암: {
     style:'polite_warm',
@@ -479,13 +437,28 @@ export function annexVoiceProfile(name) {
   };
 }
 
-export function annexStageGreeting(name, stage='연인') {
-  const p=annexVoiceProfile(name);
+// 상대가 직접 지정한 말씨와 충돌할 때만 안채의 기본 인사와 상황 대사를 바꾼다.
+function roomVoice(state, name) {
+  const profile=annexVoiceProfile(name);
+  if (!state?.player || !Object.hasOwn(ANNEX_PRIVATE_GREETINGS,name)) return profile;
+  const register=annexReader(state,name)?.register;
+  const polite=/^(polite|formal)_/u.test(profile.style);
+  if (register==='polite' && !polite) {
+    return {style:'polite_quiet', stages:{동거인:'오셨어요? 짐은 여기 두시면 돼요.'}, habits:[]};
+  }
+  if (register==='banmal' && polite) {
+    return {style:'banmal_warm', stages:{동거인:'왔어? 짐은 여기 둬.'}, habits:[]};
+  }
+  return profile;
+}
+
+export function annexStageGreeting(name, stage='연인', state=null) {
+  const p=roomVoice(state,name);
   const raw=p.stages[stage] || p.stages.동거인 || p.stages.연인;
   return `“${stripQuotes(raw)}”`;
 }
 
-// ------------------------------------------------------------------ 9종 말씨별 상황·기억 템플릿
+// ------------------------------------------------------------------ 말씨별 상황·기억 템플릿
 
 function sayByStyle(style, map) {
   return map[style]
@@ -499,14 +472,17 @@ function sayByStyle(style, map) {
 function lineInjured(style, hpPct) {
   return sayByStyle(style, {
     banmal_blunt: `얼굴빛이 안 좋아(체력 ${hpPct}%). 무리했군. 당장 앉아. 약부터 챙겨.`,
-    banmal_haera: `안색이 나쁘다. 체력이 ${hpPct}%밖에 남지 않았군. 먼저 앉아 상처부터 다스려라.`,
+    banmal_haera: `앉아. 다친 데부터 확인하겠어.`,
+    banmal_plain: `한쪽 발만 딛고 있어. 의자 여기 있어.`,
+    banmal_breezy: `와, 이걸 멀쩡하다 칠 셈이가? 잠깐 앉아 봐.`,
+    banmal_soft: `잠깐 앉을래. 네 곁에 있어도 될까.`,
     banmal_warm: `어, 얼굴이 좀 상했네(체력 ${hpPct}%). 탑에서 고생 많았어. 일단 앉아서 차부터 마셔.`,
     banmal_lively: `야, 얼굴이 그게 뭐야(체력 ${hpPct}%)! 무리 좀 그만해. 얼른 앉아, 따뜻하게 쉬어야지!`,
     polite_quiet: `어⋯ 얼굴빛이 많이 안 좋으세요(체력 ${hpPct}%). 무리하신 거죠⋯ 일단 여기 앉아 쉬세요.`,
     polite_warm: `어머, 많이 지쳐 보여요(체력 ${hpPct}%). 다친 데는 없어요? 오늘은 방에서 푹 쉬어요.`,
     formal_soft: `안색이 좋지 않으십니다(체력 ${hpPct}%). 급한 일은 미루고, 먼저 앉아 숨을 고르세요.`,
     formal_crisp: `체력이 ${hpPct}%까지 떨어졌습니다. 즉각 휴식이 필요합니다. 자리에 앉으십시오.`,
-    dialect: `아이고, 얼굴이 와 이리 상했노(체력 ${hpPct}%)! 괘안타 카지 말고 얼른 앉아 쉬소!`,
+    dialect: `뭐 하노. 여기 앉아라.`,
   });
 }
 
@@ -515,26 +491,32 @@ function lineMilestone(style, mark, title, isRomantic, dday=mark) {
   if (overdue) {
     return sayByStyle(style, {
       banmal_blunt: `벌써 D+${dday}인데 지난 D+${mark} ${title} 인장을 아직 안 챙겼군. 늦었지만 지금 받아 둬.`,
-      banmal_haera: `이미 D+${dday}일째다. 지나간 D+${mark} ${title} 인장도 마저 챙겨 두어라.`,
+      banmal_haera: `오늘이 D+${dday}야. 지난 D+${mark} ${title} 인장도 마저 받도록.`,
+      banmal_plain: `오늘은 D+${dday}. D+${mark} ${title} 인장은 아직 안 받았어.`,
+      banmal_breezy: `아이고, 벌써 D+${dday}가? D+${mark} ${title} 인장 아직 남았네.`,
+      banmal_soft: `벌써 D+${dday}네. 지난 D+${mark} ${title} 인장도 같이 받아 둘까.`,
       banmal_warm: `어느새 D+${dday}이네! 지난 D+${mark} ${title} 인장 아직 안 챙겼더라, 늦었지만 지금 축하하자.`,
       banmal_lively: `야, 우리 벌써 D+${dday}인데 지난 D+${mark} ${title} 인장 까먹었냐? 지금이라도 얼른 챙기자고!`,
       polite_quiet: `어느새 D+${dday}이에요⋯ 지난 D+${mark} ${title} 기념 인장이 아직 남아 있어요. 지금 챙겨 두실래요?`,
       polite_warm: `벌써 D+${dday}이네요! 지나간 D+${mark} ${title} 인장도 아직 남아 있으니 함께 챙겨요.`,
       formal_soft: `어느새 D+${dday}입니다. 지난 D+${mark} ${title} 인장을 아직 받지 않으셨네요—지금이라도 축하하시죠.`,
       formal_crisp: `현재 D+${dday}입니다. 미수령된 D+${mark} ${title} 기념 인장이 남아 있습니다. 수령해 두십시오.`,
-      dialect: `우리 벌써 D+${dday} 아이가! 지난 D+${mark} ${title} 인장 아직 안 챙겼네—늦었지만 지금 챙기소!`,
+      dialect: `벌써 D+${dday}다. 지난 D+${mark} ${title} 인장 안 챙기나?`,
     });
   }
   return sayByStyle(style, {
     banmal_blunt: `오늘로 딱 D+${mark}, ${title}이다. 탑 얘긴 잠깐 접고 축하부터 하지.`,
-    banmal_haera: `오늘이 D+${mark}, ${title}이로군. 기념 인장을 받아 두어라. 의미 있는 날이다.`,
+    banmal_haera: `오늘이 D+${mark}, ${title}이지. 인장부터 받아 둬.`,
+    banmal_plain: `D+${mark}, ${title}. 오늘 받는 인장 맞아.`,
+    banmal_breezy: `어라, D+${mark} ${title}네? 이런 건 내가 먼저 알아야 폼이 나는데.`,
+    banmal_soft: `오늘 D+${mark}, ${title}네. 잠깐만 내 옆에서 기념해 줄래.`,
     banmal_warm: `오늘로 벌써 D+${mark}, ${title}이네! 이 방에서 같이 축하부터 하자.`,
     banmal_lively: `오, 오늘 딱 D+${mark} ${title}이냐! 이럴 땐 빠질 수 없지, 기념 인장부터 챙기자고!`,
     polite_quiet: `오늘이 딱 D+${mark}, ${title}이에요⋯ 오늘을 위해 작은 기념을 준비해 두었어요.`,
     polite_warm: `어느새 오늘이 D+${mark}, ${title}이네요! 함께 여기까지 온 걸 축하해요.`,
     formal_soft: `오늘로 딱 D+${mark}, ${title}입니다. ${isRomantic ? '함께 쌓아 온 시간이 참 고맙네요⋯.' : '기념 인장을 받아 두시죠.'}`,
     formal_crisp: `오늘이 D+${mark}, ${title}입니다. 기념 인장을 수령하시고 잠시 축하의 시간을 가지시죠.`,
-    dialect: `오늘 딱 D+${mark} ${title} 아이가! 탑 얘긴 놔두고 오늘만큼은 우리끼리 축하부터 하자 카이!`,
+    dialect: `오늘 D+${mark} ${title} 아이가. 인장 챙기라.`,
   });
 }
 
@@ -542,28 +524,34 @@ function lineTableDish(style, dishName, isRomantic) {
   const obj=josa(dishName,'을','를');
   return sayByStyle(style, {
     banmal_blunt: `탁자에 ${obj} 올려 뒀네. 식기 전에 앉아. 같이 먹지.`,
-    banmal_haera: `탁자 위의 ${dishName}, 향이 나쁘지 않군. 식기 전에 함께 들도록 해라.`,
+    banmal_haera: `탁자에 ${dishName} 올려 뒀어. 식기 전에 먹도록.`,
+    banmal_plain: `${dishName}, 내 몫은 조금만 덜어 줘.`,
+    banmal_breezy: `${dishName} 냄새 봐라. 나 말고 너, 오늘 첫 끼는 아니제?`,
+    banmal_soft: `${dishName} 향이 여기까지 나네. 나도 같이 앉아도 될까.`,
     banmal_warm: `어, 탁자에 ${obj} 올려 뒀네! 냄새 정말 좋다. 식기 전에 나란히 앉아 나눠 먹자.`,
     banmal_lively: `오! ${dishName}이잖아? 냄새 끝내주는데, 식기 전에 바로 한 입 같이 먹자고!`,
     polite_quiet: `탁자에 ${obj} 올려 두셨네요⋯ 향이 참 따뜻해요. 같이 나눠 먹을까요?`,
     polite_warm: `와, 탁자에 ${obj} 준비해 두셨네요! 식기 전에 나란히 앉아 맛있게 나눠 먹어요.`,
     formal_soft: `탁자에 ${obj} 올려 두셨군요. ${isRomantic ? '같이 마주 앉아 먹으면 더 맛있을 거예요.' : '식기 전에 함께 드시죠.'}`,
     formal_crisp: `탁자에 ${obj} 준비하셨군요. 식기 전에 함께 식사하시죠.`,
-    dialect: `오, 탁자에 ${dishName} 올려 놨네! 냄새 기가 막힌다 아이가. 식기 전에 같이 묵자고예!`,
+    dialect: `${dishName} 식는다. 퍼뜩 와서 묵어라.`,
   });
 }
 
 function lineUnreadNote(style) {
   return sayByStyle(style, {
     banmal_blunt: '탁자에 짧은 메모 남겨 뒀어. 잊기 전에 확인해.',
-    banmal_haera: '탁자 위에 쪽지와 작은 물건을 두었다. 확인해 두어라.',
+    banmal_haera: `탁자에 쪽지를 남겼어. 나가기 전에 확인하도록.`,
+    banmal_plain: `탁자에 쪽지 있어. 네 거야.`,
+    banmal_breezy: `탁자 위에 쪽지 봤나? 글씨가 영 못나도 의원 글씨치곤 낫지?`,
+    banmal_soft: `탁자에 쪽지를 뒀어. 나중에 혼자 읽어 줄래.`,
     banmal_warm: '탁자 위에 작은 쪽지랑 선물 하나 올려 뒀어. 잊기 전에 열어 봐.',
     banmal_lively: '야, 탁자 위에 내가 남긴 쪽지 못 봤냐? 작은 거 하나 챙겨 뒀으니 열어 봐!',
     polite_quiet: '저기⋯ 탁자 위에 작은 쪽지를 남겨 두었어요. 시간 되실 때 읽어 봐 주세요⋯.',
     polite_warm: '탁자 위에 작은 쪽지를 남겨 뒀어요! 깜짝 선물도 살짝 챙겼으니 확인해 봐요.',
     formal_soft: '탁자 위에 짧은 쪽지와 작은 선물을 두었습니다. 잊지 말고 확인해 주세요.',
     formal_crisp: '탁자 위에 메모와 소품을 남겨 두었습니다. 확인하십시오.',
-    dialect: '탁자 위에 쪽지랑 작은 거 하나 놔뒀다 아이가. 까먹기 전에 얼른 열어 보소!',
+    dialect: `탁자에 쪽지 있다. 안 읽나?`,
   });
 }
 
@@ -572,52 +560,64 @@ function lineWeatherTod(style, {tod, weather, season, homeCity}) {
   if (tod.id==='night-rain' || weather?.id==='rain') {
     return sayByStyle(style, {
       banmal_blunt: '밖에 비가 오네. 이런 밤엔 무리해서 나가지 마. 불 쬐고 쉬어.',
-      banmal_haera: '비 내리는 밤이로군. 벽난로 불이 안정적이니 오늘은 이 방에 머물러라.',
+      banmal_haera: `지금 나갈 셈인가. 비 그칠 때까지 일정은 미뤄 뒀어.`,
+      banmal_plain: `지금은 비가 와. 소리 때문에 계산이 늦어.`,
+      banmal_breezy: `아이고, 비 오네. 이 밤에 어딜 가려고, 우산은 챙겼나?`,
+      banmal_soft: `빗소리가 크네. 오늘은 조금 더 가까이 앉아도 될까.`,
       banmal_warm: `창밖 빗소리가 잔잔해서 방이 더 아늑하네. ${city}의 비 오는 밤은 늘 포근해.`,
       banmal_lively: '밖에 비 제법 쏟아지는데? 이런 날엔 방에 틀어박혀서 쉬는 게 최고지!',
       polite_quiet: '창밖으로 빗소리가 들려요⋯ 벽난로 불 곁에 앉아 있으면 마음이 차분해지네요.',
       polite_warm: `비 오는 밤이라 ${city} 방이 더 포근하게 느껴져요. 따뜻하게 쉬어 가요.`,
       formal_soft: '비 내리는 밤이네요. 밖이 꽤 쌀쌀하니 벽난로 곁에서 몸을 녹이세요.',
       formal_crisp: '우천으로 시야가 좋지 않습니다. 오늘은 방 안에서 정비하며 휴식하시죠.',
-      dialect: '밖에 비 억수로 오네. 이런 날엔 괜히 나돌아다니지 말고 불 곁에서 푹 쉬소!',
+      dialect: `비 억수로 온다. 옷 젖었나?`,
     });
   }
   if (weather?.id==='snow' || season==='겨울') {
     return sayByStyle(style, {
       banmal_blunt: '날이 차다. 장작은 넉넉히 넣어 뒀으니 몸부터 녹여.',
-      banmal_haera: '겨울 찬 기운이 짙군. 방 안 온기가 식지 않게 불을 지펴 두었다.',
+      banmal_haera: `찬 바람이 들어오는군. 자리는 안쪽으로 옮기도록.`,
+      banmal_plain: `창가가 더 추워. 난 이쪽에 있을게.`,
+      banmal_breezy: `오늘 춥네. 난 뭐, 얼리면 오래가겠지. 너는 손 안 시리나?`,
+      banmal_soft: `내 쪽이 따뜻해. 여기로 옮겨 앉을래.`,
       banmal_warm: `바깥 바람이 제법 차갑네. ${city} 겨울은 벽난로 앞이 제일이지.`,
       banmal_lively: '으으, 밖은 완전 겨울이네! 그래도 우리 방은 훈훈해서 살 것 같다!',
       polite_quiet: '날이 많이 추워졌어요⋯ 손이 시리지 않게 따뜻한 차부터 드세요.',
       polite_warm: '겨울 바람이 차가운데 우리 방은 참 따뜻해요. 잠깐 손부터 녹여요.',
       formal_soft: '바깥 공기가 꽤 차갑습니다. 벽난로 불을 올려 두었으니 편히 몸을 녹이세요.',
       formal_crisp: '기온이 많이 낮아졌습니다. 방 안에서 체온을 충분히 회복하십시오.',
-      dialect: '바깥 바람이 매섭다 아이가. 얼른 들어와서 벽난로 불부터 쬐소!',
+      dialect: `손 와 이래 차노. 불 좀 쬐라.`,
     });
   }
   if (tod.id==='sunset') {
     return sayByStyle(style, {
       banmal_blunt: '해가 기울었네. 오늘 일은 이쯤에서 접고 저녁 준비나 하지.',
-      banmal_haera: '노을이 방 바닥까지 길게 들었군. 하루를 정리하기에 적당한 시각이다.',
+      banmal_haera: `해가 기울었어. 남은 의뢰는 내일 받겠어.`,
+      banmal_plain: `해 질 때는 이 선이 잘 안 보여. 등 좀 켤게.`,
+      banmal_breezy: `벌써 저녁이가? 해가 먼저 퇴근하네. 넌 뭐 먹었어?`,
+      banmal_soft: `해가 지네. 저녁은 누구랑 먹을지 정했어?`,
       banmal_warm: '창문으로 들어오는 노을빛이 방 바닥까지 길게 뻗었네. 하루가 참 금방 간다.',
       banmal_lively: '우와, 창밖 노을 색깔 좀 봐! 이런 저녁에 같이 쉬니까 기분 좋은데?',
       polite_quiet: '창문 너머로 노을빛이 곱게 스며들어요⋯ 오늘 하루도 무사히 저물어 가네요.',
       polite_warm: '노을이 방 안까지 따뜻하게 번졌어요. 오늘 하루도 정말 수고 많으셨어요.',
       formal_soft: '노을빛이 방 안에 잔잔히 내려앉았네요. 오늘 일과는 이쯤에서 마무리하시죠.',
       formal_crisp: '일몰 시각입니다. 오늘 일정을 정리하고 저녁 휴식을 취하시죠.',
-      dialect: '해가 벌써 뉘엿뉘엿 넘어가네. 오늘 고생 많았데이, 이제 저녁 먹으면서 쉬자고.',
+      dialect: `해 다 졌네. 저녁은 뭇나?`,
     });
   }
   return sayByStyle(style, {
     banmal_blunt: '아침 볕이 들어왔네. 출발 전 준비부터 차근히 점검하자.',
-    banmal_haera: '아침 햇살이 밝군. 정비만 마치면 언제든 나설 수 있는 상태다.',
+    banmal_haera: `빛이 잘 드는군. 감정대는 창가에 두도록.`,
+    banmal_plain: `빛이 너무 세. 두건 좀 당길게.`,
+    banmal_breezy: `눈 뜨니까 아침이네? 넌 몇 시간 잤어?`,
+    banmal_soft: `아침엔 말이 좀 늦게 나와. 잠깐만 기다려 줄래.`,
     banmal_warm: `아침 볕이 잘 들어서 ${city} 방이 금방 따뜻해졌어. 기분 좋은 하루가 될 것 같네.`,
     banmal_lively: '아침 햇살이 딱 좋네! 오늘도 기운차게 출발해 볼까?',
     polite_quiet: '아침 햇살이 창틀에 부드럽게 내려앉았어요⋯ 오늘도 좋은 하루가 되면 좋겠어요.',
     polite_warm: `상쾌한 아침이에요! ${city} 바람도 부드럽고, 출발하기 딱 좋은 날이네요.`,
     formal_soft: '아침 볕이 고르게 들어오네요. 차 한 잔으로 여유 있게 하루를 시작하시죠.',
     formal_crisp: '쾌청한 아침입니다. 출발 전 준비를 마치고 움직이시죠.',
-    dialect: '아침 햇살이 직이네! 기분 좋게 차 한 잔 마시고 하루 시작하자 아이가.',
+    dialect: `해 떴다. 눈은 좀 붙였나?`,
   });
 }
 
@@ -625,14 +625,17 @@ function lineMemoryChapter(style, chTitle, noteSnippet) {
   const ref=`「${clip(chTitle, 24)}」`;
   return sayByStyle(style, {
     banmal_blunt: `지난번 ${ref} 때 일이 문득 떠올랐어. ${clip(noteSnippet, 48)}`,
-    banmal_haera: `${ref} 때의 일은 아직도 또렷하다. 네가 버텨 낸 덕분이지.`,
+    banmal_haera: `${ref}, 그때 네가 본 것도 듣고 싶어.`,
+    banmal_plain: `${ref} 때 기록 다시 봤어. 확인할 게 생겨서.`,
+    banmal_breezy: `${ref} 때 말이야. 그때는 참 별일이 다 있었제?`,
+    banmal_soft: `${ref} 때 넌 무슨 생각을 했을까. 네 입으로 듣고 싶어.`,
     banmal_warm: `아까 문득 ${ref} 때 생각이 나더라. 그때 함께 버텨 낸 게 아직도 든든해.`,
     banmal_lively: `야, 우리 ${ref} 때 기억나냐? 지금 생각해도 진짜 대단했다니까!`,
     polite_quiet: `가끔 ${ref} 때 일이 떠올라요⋯ 그때 곁에 있어 주셔서 정말 다행이었어요.`,
     polite_warm: `문득 ${ref} 때가 떠올랐어요! 그때 함께했던 기억이 아직도 생생해요.`,
     formal_soft: `문득 ${ref} 때 일이 떠오르네요. 함께 지나온 시간 덕분에 지금이 더 소중합니다.`,
     formal_crisp: `${ref} 때의 기록을 다시 떠올렸습니다. 그때의 판단은 옳았습니다.`,
-    dialect: `아까 문득 ${ref} 때 생각나더라 아이가. 그 고비를 같이 넘겼으니 앞으로도 끄떡없소!`,
+    dialect: `${ref} 때 생각나나? 내는 아직도 기억난다.`,
   });
 }
 
@@ -641,14 +644,17 @@ function lineMemoryGift(style, itemName, placeName) {
   const where=placeName ? `${placeName}에서 ` : '';
   return sayByStyle(style, {
     banmal_blunt: `${where}네가 준 ${itemName}, 잘 간직하고 있어. 마음에 들었다.`,
-    banmal_haera: `${where}건네받은 ${itemName}은(는) 잘 보관해 두었다. 고맙게 쓰고 있다.`,
+    banmal_haera: `${where}네가 건넨 ${itemName}, 잘 보관해 뒀어.`,
+    banmal_plain: `${where}받은 ${itemName} 말이야. 자리는 내가 정했어.`,
+    banmal_breezy: `${where}네가 준 ${itemName} 기억나나? 아직도 잘 챙겨 뒀지.`,
+    banmal_soft: `${where}네가 준 ${itemName}, 손 닿는 데 뒀어. 자주 보고 싶어서.`,
     banmal_warm: `${where}네가 건네준 ${itemName} 아직도 잘 두고 있어. 볼 때마다 네 생각나더라.`,
     banmal_lively: `${where}네가 준 ${itemName} 말이야, 내 보물 1호로 챙겨 뒀거든! 센스 진짜 좋다니까.`,
     polite_quiet: `${where}주신 ${itemName}⋯ 지금도 소중히 간직하고 있어요. 볼 때마다 마음이 따뜻해져요.`,
     polite_warm: `${where}선물해 주신 ${itemName} 정말 마음에 들어요! 방에 둘 때마다 기분이 좋아져요.`,
     formal_soft: `${where}건네주신 ${obj} 소중히 두고 있습니다. 마음 써 주셔서 늘 감사해요.`,
     formal_crisp: `${where}전해 주신 ${obj} 잘 보관하고 있습니다. 세심한 배려에 감사드립니다.`,
-    dialect: `${where}니가 준 ${itemName} 아직도 애지중지 모셔 뒀다 아이가! 볼 때마다 웃음이 난데이.`,
+    dialect: `${where}니가 준 ${itemName} 말이가. 잘 놔뒀다.`,
   });
 }
 
@@ -656,41 +662,50 @@ function lineMemoryMail(style, {gist, apptPlace, apptStatus}) {
   if (apptPlace) {
     return sayByStyle(style, {
       banmal_blunt: `${apptPlace} 약속 기억하고 있어. 시간 맞춰 갈 테니 걱정 마.`,
-      banmal_haera: `${apptPlace}에서의 약속, 잊지 않았다. 때가 되면 거기서 보지.`,
+      banmal_haera: `${apptPlace}에서 ${apptStatus==='done'?'만났던 일은 기억해.':'보기로 한 시간은 비워 뒀어.'}`,
+      banmal_plain: `${apptPlace}에서 ${apptStatus==='done'?'만난 날은 기록에 있어.':'보기로 했어. 시간은 그대로야.'}`,
+      banmal_breezy: `${apptPlace}에서 ${apptStatus==='done'?'봤을 때 말이야. 그날은 잘 들어갔나?':'보기로 했제? 설마 나만 기억하나?'}`,
+      banmal_soft: `${apptPlace}에서 ${apptStatus==='done'?'만났던 날이 생각났어. 너도 가끔 떠올려?':'보기로 했지. 기다릴게.'}`,
       banmal_warm: `${apptPlace}에서 ${apptStatus==='done' ? '만났던 날 참 좋았지' : '만나기로 한 약속, 기대하고 있어'}.`,
       banmal_lively: `${apptPlace}에서 ${apptStatus==='done' ? '같이 놀았던 거 또 생각나네!' : '보기로 한 거 잊지 않았지? 딱 기다리고 있을게!'}`,
       polite_quiet: `${apptPlace}에서 ${apptStatus==='done' ? '만났던 기억이 아직도 포근해요⋯.' : '뵙기로 한 약속, 마음속으로 계속 기다리고 있어요⋯.'}`,
       polite_warm: `${apptPlace}에서 ${apptStatus==='done' ? '함께 보낸 시간이 정말 즐거웠어요!' : '만나기로 한 약속, 벌써부터 기대돼요!'}`,
       formal_soft: `${apptPlace}에서의 ${apptStatus==='done' ? '만남이 참 좋은 기억으로 남았습니다.' : '약속, 잊지 않고 준비해 두었습니다.'}`,
       formal_crisp: `${apptPlace} 일정은 정확히 기억하고 있습니다. 차질 없을 겁니다.`,
-      dialect: `${apptPlace}에서 ${apptStatus==='done' ? '만났던 날 억수로 좋았지 않나!' : '보기로 한 약속 안 까먹었다 아이가!'}`,
+      dialect: `${apptPlace}에서 ${apptStatus==='done'?'봤던 날 기억나나?':'보기로 했다 아이가. 잊지 마라.'}`,
     });
   }
   const short=clip(gist, 44);
   return sayByStyle(style, {
     banmal_blunt: `지난번에 주고받은 편지 아직 서랍에 둬. 「${short}」—기억하고 있어.`,
-    banmal_haera: `전에 나눈 서신은 보관해 두었다. 말로 직접 듣는 쪽이 더 낫군.`,
+    banmal_haera: `지난 편지는 따로 뒀어. 대답은 천천히 해도 되겠지.`,
+    banmal_plain: `지난 편지는 안 버렸어. 서랍 안에 있어.`,
+    banmal_breezy: `저번 편지 두 번 읽었는데, 안부는 왜 한 줄밖에 없노?`,
+    banmal_soft: `지난 편지 다시 읽었어. 그다음은 네 목소리로 들려줄래.`,
     banmal_warm: `지난번에 주고받은 편지 다시 읽어 봤어. 떨어져 있어도 편지 한 통이면 든든하더라.`,
     banmal_lively: `야, 저번에 보낸 편지 잘 챙겨 뒀거든! 근데 역시 이렇게 얼굴 보고 떠드는 게 백 배 낫지.`,
     polite_quiet: `전에 주고받은 편지, 서랍에 고이 넣어 두었어요⋯ 가끔 꺼내 읽으면 힘이 나요.`,
     polite_warm: `지난번 편지 정말 반가웠어요! 그래도 역시 이렇게 같은 방에서 이야기하는 게 제일 좋아요.`,
     formal_soft: `주고받은 서신들은 모두 소중히 보관해 두었습니다. 직접 얼굴을 뵈니 더 안심이 되네요.`,
     formal_crisp: `지난 서신의 내용은 숙지하고 있습니다. 직접 대면해 이야기하니 한결 명확하군요.`,
-    dialect: `저번에 주고받은 편지 안 버리고 다 모아 뒀다 아이가! 그래도 역시 얼굴 보고 얘기하는 기 최고지예.`,
+    dialect: `지난번 편지 말이가. 서랍에 있다.`,
   });
 }
 
 function lineMemoryPorch(style, item) {
   return sayByStyle(style, {
     banmal_blunt: `지난번 평상에서 먹은 ${item || '다과'}, 꽤 괜찮았어. 다음에도 또 내 줘.`,
-    banmal_haera: `얼마 전 평상에서 나눈 ${item || '다과'}는 수준급이었다. 기억해 두겠다.`,
+    banmal_haera: `평상에서 내준 ${item || '다과'}, 그때 어디서 구했지?`,
+    banmal_plain: `평상에서 먹은 ${item || '다과'} 말이야. 이름 적어 놨어.`,
+    banmal_breezy: `평상에서 같이 먹은 ${item || '다과'} 생각나네. 너도 좀 먹긴 했나?`,
+    banmal_soft: `평상에서 함께 먹은 ${item || '다과'} 생각이 나. 다음엔 내가 준비해도 될까.`,
     banmal_warm: `얼마 전 평상 처마 아래서 같이 먹은 ${item || '다과'} 맛있었지. 여기 방에서도 또 먹자.`,
     banmal_lively: `저번에 평상에서 먹었던 ${item || '다과'} 아직도 생각나! 다음에 또 차려 줄 거지?`,
     polite_quiet: `얼마 전 평상에서 함께 나눈 ${item || '다과'}가 참 따뜻했어요⋯ 또 같이 앉고 싶어요.`,
     polite_warm: `지난번 평상에서 나눠 먹은 ${item || '다과'} 정말 맛있었어요! 이 방에서 먹어도 좋겠네요.`,
     formal_soft: `얼마 전 평상에서 대접해 주신 ${item || '다과'}가 기억에 남습니다. 참 평온한 시간이었어요.`,
     formal_crisp: `지난번 평상에서 나눈 ${item || '다과'}는 훌륭했습니다. 좋은 휴식이었습니다.`,
-    dialect: `저번에 평상에서 같이 묵은 ${item || '다과'} 진짜 맛나더라 아이가! 담에 또 한 상 차려 주이소!`,
+    dialect: `그때 평상에서 묵은 ${item || '다과'}, 맛있더라.`,
   });
 }
 
@@ -698,26 +713,32 @@ function lineRoomPropOrTheme(style, {propName, themeName, cozyLv}) {
   if (propName) {
     return sayByStyle(style, {
       banmal_blunt: `방에 놓아둔 ${propName}, 자리 잘 잡았네. 방 분위기가 한결 나아졌어.`,
-      banmal_haera: `배치한 ${propName}이(가) 공간과 잘 어울리는군. 안목이 나쁘지 않다.`,
+      banmal_haera: `${propName}, 그 자리가 적당하겠어.`,
+      banmal_plain: `${propName}, 다음에도 거기 놔.`,
+      banmal_breezy: `${propName} 하나 들이고 방이 확 달라졌네. 원래 이렇게 넓었나?`,
+      banmal_soft: `${propName}, 네가 고른 자리에 그대로 둬도 될까.`,
       banmal_warm: `방에 둔 ${propName} 볼 때마다 이 공간이 점점 우리 색깔로 채워지는 기분이야.`,
       banmal_lively: `오, ${propName} 여기다 두니까 방이 확 살아나는데? 아늑함 Lv.${cozyLv}답다!`,
       polite_quiet: `놓아두신 ${propName}이(가) 방 분위기랑 참 잘 어울려요⋯ 볼 때마다 포근해요.`,
       polite_warm: `${propName} 덕분에 방이 훨씬 아늑해졌어요! ${themeName} 분위기랑도 딱이네요.`,
       formal_soft: `두신 ${propName}이(가) 참 곱네요. ${themeName} 분위기와도 자연스럽게 어우러집니다.`,
       formal_crisp: `${propName}의 배치가 적절합니다. 방의 아늑함(Lv.${cozyLv})이 한층 올라갔군요.`,
-      dialect: `${propName} 요기 딱 놔두니까 방이 억수로 근사해졌다 아이가! ${themeName} 느낌도 쥑이네!`,
+      dialect: `${propName} 거 놔뒀나. 자리 맞네.`,
     });
   }
   return sayByStyle(style, {
     banmal_blunt: `${themeName} 분위기 괜찮네. 눈이 편안해서 쉬기 좋아.`,
-    banmal_haera: `${themeName} 분위기로 정돈했군. 안정감이 있어 나쁘지 않다.`,
+    banmal_haera: `${themeName}, 이 정도면 정돈도 끝났겠지.`,
+    banmal_plain: `${themeName}, 더 옮길 건 없어.`,
+    banmal_breezy: `${themeName} 분위기라. 내가 들어와도 되는 방 맞나?`,
+    banmal_soft: `${themeName} 분위기가 마음에 들어? 네가 오래 머물면 좋겠어.`,
     banmal_warm: `${themeName} 분위기로 꾸며 놓으니까 방 들어올 때마다 기분이 참 편안해.`,
     banmal_lively: `${themeName} 느낌 완전 취향인데? 방 꾸미는 솜씨가 제법이야!`,
     polite_quiet: `${themeName} 분위기가 참 아늑해요⋯ 오래 머물고 싶어지는 방이에요.`,
     polite_warm: `${themeName} 분위기 정말 예뻐요! 이 방에 있으면 저절로 웃음이 나요.`,
     formal_soft: `${themeName} 분위기가 참 차분하고 좋네요. 편히 쉬기에 알맞습니다.`,
     formal_crisp: `${themeName} 구성이 정돈되어 있어 쾌적합니다.`,
-    dialect: `${themeName} 분위기로 싹 바꾸니까 방이 완전 내 집 같다 아이가!`,
+    dialect: `${themeName} 분위기 괜찮네. 손 많이 갔제?`,
   });
 }
 
@@ -725,26 +746,32 @@ function linePet(style, {sleepingPet, adoptedPet}) {
   if (adoptedPet) {
     return sayByStyle(style, {
       banmal_blunt: `네가 맡겨 준 ${adoptedPet}, 요즘 밥도 잘 먹고 건강해. 걱정 마.`,
-      banmal_haera: `${adoptedPet}은(는) 잘 자라고 있다. 제 몫은 톡톡히 해내는 녀석이지.`,
+      banmal_haera: `${adoptedPet}, 오늘 먹을 몫은 따로 챙겨 뒀어.`,
+      banmal_plain: `${adoptedPet}, 오늘도 밥은 먹었어.`,
+      banmal_breezy: `${adoptedPet} 말이야. 나보다 밥을 더 잘 챙겨 먹더라?`,
+      banmal_soft: `${adoptedPet} 얘기 좀 해 줄까. 네가 궁금해할 것 같아서.`,
       banmal_warm: `네가 보내 준 ${adoptedPet} 요즘 얼마나 씩씩하게 크는지 몰라. 다음에 꼭 같이 보자.`,
       banmal_lively: `야, 네가 분양해 준 ${adoptedPet} 말이야—요즘 애교가 아주 늘어서 큰일이야!`,
       polite_quiet: `맡겨 주신 ${adoptedPet}이(가) 요즘 아주 잘 지내고 있어요⋯ 볼 때마다 당신 생각이 나요.`,
       polite_warm: `분양해 주신 ${adoptedPet}이(가) 정말 건강하게 잘 자라고 있어요! 고마워요.`,
       formal_soft: `맡겨 주신 ${adoptedPet}이(가) 무척 씩씩하게 지내고 있습니다. 잘 돌보고 있어요.`,
       formal_crisp: `입양한 ${adoptedPet}의 상태는 매우 양호합니다. 안심하셔도 됩니다.`,
-      dialect: `니가 보내 준 ${adoptedPet} 요즘 밥을 어찌나 잘 묵는지 모른다 아이가! 아주 튼실하데이.`,
+      dialect: `${adoptedPet} 밥 잘 묵는다. 걱정 마라.`,
     });
   }
   return sayByStyle(style, {
     banmal_blunt: `방석 위 ${sleepingPet} 좀 봐. 아주 자리 잡았네. 깨우지 말고 두자.`,
-    banmal_haera: `${sleepingPet}이(가) 방석 위에서 깊이 잠들었군. 소란 피우지 말아라.`,
+    banmal_haera: `${sleepingPet}, 이제 막 잠들었어. 소리는 좀 낮추도록.`,
+    banmal_plain: `${sleepingPet} 자고 있어. 불은 안 켤게.`,
+    banmal_breezy: `${sleepingPet} 저거 봐라. 의원이 권하는 낮잠은 혼자 다 자네.`,
+    banmal_soft: `${sleepingPet} 자는 동안 우리도 잠깐 쉬어 갈까.`,
     banmal_warm: `방석 위에서 자는 ${sleepingPet} 보고 있으면 나까지 나른해지네. 참 평화롭다.`,
     banmal_lively: `으하, ${sleepingPet} 방석 차지하고 세상 편하게 자는 거 좀 봐! 만져 보고 싶네.`,
     polite_quiet: `${sleepingPet}이(가) 방석 위에서 곤히 자고 있어요⋯ 숨소리가 참 귀엽네요.`,
     polite_warm: `${sleepingPet}이(가) 우리 방 방석을 제일 좋아하는 것 같아요! 정말 사랑스럽죠?`,
     formal_soft: `${sleepingPet}이(가) 방석 위에서 편안히 쉬고 있네요. 방이 더 따뜻해 보입니다.`,
     formal_crisp: `${sleepingPet}이(가) 방석에서 휴식 중입니다. 이 방에 완전히 적응했군요.`,
-    dialect: `저기 방석 위 ${sleepingPet} 자는 거 좀 보소! 팔자가 우리보다 상팔자 아이가!`,
+    dialect: `${sleepingPet} 잔다. 살살 댕기라.`,
   });
 }
 
@@ -753,41 +780,50 @@ function lineDdayAndRoutine(style, {dday, isRomantic, topFloor, routineDone, rou
     const short=clip(manualMemo, 38);
     return sayByStyle(style, {
       banmal_blunt: `앨범에 적어 둔 「${short}」 봤어. 나도 같은 마음이야.`,
-      banmal_haera: `추억 앨범에 남긴 「${short}」 기록을 보았다. 잘 적어 두었군.`,
+      banmal_haera: `앨범의 「${short}」 말이야. 네가 직접 적은 건가.`,
+      banmal_plain: `「${short}」 읽었어. 앨범에 있던 거.`,
+      banmal_breezy: `「${short}」 봤어. 내 글씨보다 백 배 낫네. 그치?`,
+      banmal_soft: `「${short}」 말이야. 그 문장, 한 번 더 읽어 줄래.`,
       banmal_warm: `추억 앨범에 네가 써 둔 「${short}」 읽고 혼자 한참 웃었어.`,
       banmal_lively: `야, 앨범에 「${short}」 적어 둔 거 나도 봤거든! 이런 건 계속 남겨 둬!`,
       polite_quiet: `앨범에 적어 두신 「${short}」⋯ 조용히 읽어 보았어요. 소중히 간직할게요.`,
       polite_warm: `추억 앨범에 남겨 주신 「${short}」 봤어요! 읽으니까 마음이 몽글몽글해지네요.`,
       formal_soft: `앨범에 적어 두신 「${short}」을(를) 보았습니다. 참 따뜻한 기록이네요.`,
       formal_crisp: `앨범에 기입하신 「${short}」을(를) 확인했습니다. 의미 있는 기록입니다.`,
-      dialect: `앨범에 적어 놓은 「${short}」 봤다 아이가! 내도 그날 생각하면 기분 좋데이.`,
+      dialect: `「${short}」 봤다. 니 글씨 맞제?`,
     });
   }
   if (routineDone) {
     const act=routineId==='gear' ? '장비 정비' : routineId==='meal' ? '함께한 식사' : '따뜻한 차';
     return sayByStyle(style, {
       banmal_blunt: `오늘 ${act}까지 마쳤으니 준비 끝이야. 컨디션 좋군.`,
-      banmal_haera: `${act}를 마쳤다. 이제 어느 층으로 올라가든 흔들릴 일은 없겠지.`,
+      banmal_haera: `${act}까지 마쳤어. 남은 일정은 내일로 넘겨.`,
+      banmal_plain: `${act} 끝났어. 난 하던 거 마저 할게.`,
+      banmal_breezy: `${act}까지 마쳤네. 이쯤 되면 너도 좀 쉬어야 안 되나?`,
+      banmal_soft: `${act}까지 마쳤네. 조금만 더 같이 있을까.`,
       banmal_warm: `방금 ${act} 덕분에 한결 가벼워졌네. 이 방에서 보내는 시간이 제일 든든해.`,
       banmal_lively: `${act} 끝내고 나니까 기운이 펄펄 나는데? 다음 원정도 문제없겠어!`,
       polite_quiet: `${act}를 함께하니까 마음이 참 편안해졌어요⋯ 고마워요.`,
       polite_warm: `오늘 ${act} 정말 좋았어요! 덕분에 기운이 꽉 찬 기분이에요.`,
       formal_soft: `${act}를 마쳤으니 한결 든든합니다. 잠시 더 쉬다 움직이시죠.`,
       formal_crisp: `${act}가 완료되었습니다. 다음 여정에도 차질 없을 것입니다.`,
-      dialect: `${act}까지 딱 끝냈으니 이제 든든하다 아이가! 언제든 나갈 준비 됐소.`,
+      dialect: `${act} 끝났다. 좀 쉬어라.`,
     });
   }
   const floorPart=topFloor >= 10 ? `탑 ${topFloor}층까지 뚫어 낸 뒤 ` : '';
   return sayByStyle(style, {
     banmal_blunt: `${isRomantic ? `벌써 D+${dday}이야. ` : ''}${floorPart}이 방에 같이 앉아 있으니 시간 참 빠르군.`,
-    banmal_haera: `${isRomantic ? `함께한 지 D+${dday}일째다. ` : ''}${floorPart}돌아올 자리가 있다는 건 나쁘지 않은 일이지.`,
+    banmal_haera: `${floorPart}남은 일정은 없겠지. 오늘은 이만 쉬도록.`,
+    banmal_plain: `여기서 지낸 날도 세 봤어. 오늘이 D+${dday}야.`,
+    banmal_breezy: `${floorPart}여기서 쉬니 살겠네. 너는 좀 어떻노?`,
+    banmal_soft: `${floorPart}돌아올 곳으로 여길 떠올려 주면 좋겠어.`,
     banmal_warm: `${isRomantic ? `어느새 D+${dday}이네. ` : ''}${floorPart}돌아와 같이 쉬니까 이 방에 우리 흔적이 하나씩 늘어간다.`,
     banmal_lively: `${isRomantic ? `야, 우리 벌써 D+${dday}이냐! ` : ''}${floorPart}이렇게 같이 뒹굴거리니까 세상 부러울 게 없네!`,
     polite_quiet: `${isRomantic ? `어느새 D+${dday}이에요⋯ ` : ''}${floorPart}돌아와 함께 숨을 고를 수 있어 정말 다행이에요.`,
     polite_warm: `${isRomantic ? `어느새 D+${dday}이네요! ` : ''}${floorPart}돌아와서 같이 쉴 수 있는 이 방이 저는 제일 좋아요.`,
     formal_soft: `${isRomantic ? `어느새 D+${dday}입니다. ` : ''}${floorPart}함께 돌아올 공간이 있어 늘 마음이 놓여요.`,
     formal_crisp: `${isRomantic ? `함께한 지 D+${dday}일째입니다. ` : ''}${floorPart}안정적인 거점이 확보되어 큰 힘이 됩니다.`,
-    dialect: `${isRomantic ? `우리 벌써 D+${dday} 아이가! ` : ''}${floorPart}돌아와서 같이 쉬는 이 맛이 최고라 카이!`,
+    dialect: `돌아왔으면 좀 쉬라.`,
   });
 }
 
@@ -935,14 +971,14 @@ export function buildLocalAnnexQuote(state, companion, ctx) {
     return `“${ctx.homeCity?.name || '거처'}의 조용한 내 방이다. 차 한 잔 우려 마시며 숨을 고르기 좋다.”`;
   }
 
-  const profile=annexVoiceProfile(companion.name);
+  const profile=roomVoice(state,companion.name);
   const style=profile.style;
   const dday=companion.daysTogether || 1;
   const exactMilestone=ctx.claimable.includes(dday) ? dday : null;
   let line='';
 
   if (ctx.injured) {
-    line=lineInjured(style, ctx.hpPct);
+    line=profile.injured || lineInjured(style, ctx.hpPct);
   } else if (exactMilestone) {
     line=lineMilestone(style, exactMilestone, annexMilestoneMeta(exactMilestone)?.title || '기념일', companion.isRomantic, dday);
   } else if (ctx.tableDishName) {
@@ -954,7 +990,7 @@ export function buildLocalAnnexQuote(state, companion, ctx) {
   } else {
     // 평상시에는 날짜별로 인물 고유 대사 / 최근 기억 / 날씨를 자연스럽게 순환
     const today=state?.clock ? adventureDay(state.clock) : 1;
-    const pool=[stripQuotes(annexStageGreeting(companion.name, companion.stage))];
+    const pool=[stripQuotes(annexStageGreeting(companion.name, companion.stage,state))];
     if (ctx.latestChapter) pool.push(lineMemoryChapter(style, ctx.latestChapter.title, ctx.latestChapter.note));
     if (ctx.latestGift) pool.push(lineMemoryGift(style, ctx.latestGift.itemName, ctx.latestGift.placeName));
     if (ctx.latestMailIn || ctx.upcomingAppt) pool.push(lineMemoryMail(style, {gist:ctx.latestMailIn?.gist || '', apptPlace:ctx.upcomingAppt?.placeName || '', apptStatus:ctx.upcomingAppt?.status || ''}));
@@ -977,7 +1013,7 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
     return solo;
   }
 
-  const profile=annexVoiceProfile(companion.name);
+  const profile=roomVoice(state,companion.name);
   const style=profile.style;
   const lines=[];
   const add=line=>{
@@ -988,7 +1024,7 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
   // 1) 지금 당장 반응해야 할 상황 대사 최우선
   const dday=companion.daysTogether || 1;
   const exactMilestone=ctx.claimable.includes(dday) ? dday : null;
-  if (ctx.injured) add(lineInjured(style, ctx.hpPct));
+  if (ctx.injured) add(profile.injured || lineInjured(style, ctx.hpPct));
   if (ctx.tableDishName) add(lineTableDish(style, ctx.tableDishName, companion.isRomantic));
   if (exactMilestone) {
     add(lineMilestone(style, exactMilestone, annexMilestoneMeta(exactMilestone)?.title || '기념일', companion.isRomantic, dday));
@@ -996,7 +1032,7 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
   if (ctx.noteAvailable) add(lineUnreadNote(style));
 
   // 2) 캐릭터 고유 단계 인사 + 개인 버릇
-  add(annexStageGreeting(companion.name, companion.stage));
+  add(annexStageGreeting(companion.name, companion.stage,state));
   const today=state?.clock ? adventureDay(state.clock) : 1;
   if (profile.habits.length) {
     const hIdx=hashSeed(`${state?.id || 'slot'}:${today}:${companion.name}:habit`) % profile.habits.length;
@@ -1052,7 +1088,7 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
   const profile=annexVoiceProfile(companion.name);
   const reader=annexReader(state,companion.name);
   const style=reader?.register==='polite' && !/^(polite|formal)_/u.test(profile.style) ? 'polite_warm' :
-    reader?.register==='banmal' && !profile.style.startsWith('banmal_') ? 'banmal_warm' : profile.style;
+    reader?.register==='banmal' && profile.style!=='dialect' && !profile.style.startsWith('banmal_') ? 'banmal_warm' : profile.style;
   const today=state?.clock ? adventureDay(state.clock) : 1;
   const city=cityName || '마을';
   const close=style===profile.style && profile.noteClose ? ' '+profile.noteClose : '';
@@ -1062,14 +1098,17 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
   if (period==='밤') {
     return sayByStyle(style,{
       banmal_blunt:`이제 잔다. 탁자에 ${gift} 뒀으니까 아침에 챙겨. 너도 너무 늦게까지 깨어 있지 말고.`,
-      banmal_haera:`밤이 깊었다. ${gift} 남겨 두었으니 내일 챙겨 가라. 편히 쉬어라.`,
+      banmal_haera: `${gift} 탁자에 뒀어. 내일 아침에 챙기도록.`,
+      banmal_plain: `${gift} 탁자에 놨어. 아침에 가져가.`,
+      banmal_breezy: `${gift} 챙겨 놨어. 너 이거 읽는다고 아직도 안 자나?`,
+      banmal_soft: `${gift} 놓고 갈게. 자고 있으면 깨우지 않으려고.`,
       banmal_warm:`오늘 하루는 어땠어? 불 끄기 전에 ${gift} 챙겨 뒀어. 잘 자, 내일 또 얘기하자.`,
       banmal_lively:`내일 아침에 탁자부터 봐! ${gift} 숨겨 놨어. 아, 벌써 말해 버렸네. 잘 자!`,
       polite_quiet:`등불을 끄려다가 한 줄 더 남겨요. ${gift} 챙겨 두었어요⋯ 오늘 밤은 푹 쉬세요.`,
       polite_warm:`하루를 마무리하다 문득 생각이 나서 ${gift} 챙겨 뒀어요. 좋은 꿈 꾸세요.`,
       formal_soft:`등불 아래서 오늘을 돌아보다가 몇 자 적습니다. ${gift} 놓아두었어요. 편안한 밤 보내세요.`,
       formal_crisp:`오늘 기록을 마쳤습니다. 내일을 위해 ${gift} 준비해 두었습니다. 편히 쉬십시오.`,
-      dialect:`밤도 깊었네. ${gift} 놔 뒀으니 낼 챙기고, 오늘은 푹 자래이!`,
+      dialect: `${gift} 놔뒀다. 낼 챙기라. 퍼뜩 자고.`,
     });
   }
   if (reader?.register==='polite' && style!==profile.style) {
@@ -1081,16 +1120,56 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
     return notes[hashSeed(state.id+':'+today+':'+companion.name+':note-text')%notes.length];
   }
 
+  // 같은 어미를 쓰더라도 쪽지에서 챙기는 일은 각자 다르다.
+  if (style===profile.style) {
+    const notes={
+      차무연:[`${gift} 챙겼어. 출발 전에 한 번 더 세어 보자고.`, `${gift} 두고 가. 늦게 오는 사람 몫은 일찍 챙겨야지. 그치?`],
+      사현서:[`${gift} 탁자에 놨어. 빠뜨리고 다시 오지 마.`, `${gift} 챙겨. 두고 갈 거면 미리 말해.`],
+      사현우:[`${gift} 여기 두었어요⋯. 손 닿는 쪽에요.`, `${gift} 두고 가요. 저기⋯ 필요하시면 가져가세요.`],
+      원새벽:[`야, ${gift} 두고 간다! 주머니에 넣으면 네가 또 못 찾잖아.`, `${gift} 놔두고 간다! 값은 나중에 국밥으로 받아도 되지?`],
+      해원결:[`${gift} 두고 갑니다. 필요하실 때 가져가시면 돼요.`, `${gift} 챙겨 두었어요. 오늘은 잠깐 앉았다 가시겠어요?`],
+      주연호:[`${gift} 탁자 왼편에 두었습니다. 손을 뻗기 편한 쪽입니다.`, `${gift} 남겨 둡니다. 필요하시면 더 준비하겠습니다.`],
+    }[companion.name];
+    if (notes) {
+      if (latestGift?.itemName && companion.isRomantic) {
+        const item=latestGift.itemName;
+        notes.push({
+          차무연:`지난번에 받은 ${item}, 잊은 줄 알았지? 이번엔 내가 ${gift} 챙겼어.`,
+          사현서:`저번에 준 ${item}, 잘 받았어. 이번엔 네 몫으로 ${gift} 뒀어.`,
+          사현우:`주신 ${item} 생각이 나서요⋯. 저도 ${gift} 골라 봤어요.`,
+          원새벽:`저번에 준 ${item} 말이야. 그거 받은 날부터 벼르다 오늘에야 ${gift} 구했어!`,
+          해원결:`지난번에 주신 ${item} 잘 받았어요. 이번엔 제가 ${gift} 챙겨 봤습니다.`,
+          주연호:`지난번 ${item} 답례로 ${gift} 두었습니다.`,
+        }[companion.name]);
+      }
+      return notes[hashSeed(`${state?.id || 'slot'}:${today}:${companion.name}:note-text`)%notes.length];
+    }
+  }
   const variantsByStyle={
     banmal_blunt:[
       `먼저 나간다. 탁자에 ${giftName} 올려 뒀으니 챙겨 가.${close}`,
       `${where}${giftName} 구해 뒀다. 필요할 때 써.${close}`,
       `차만 끓여 두고 나온다. ${giftName} 잊지 말고 챙겨.${close}`,
     ],
-    banmal_haera:[
-      `탁자에 ${giftName}을(를) 남겨 둔다. 상태는 확인했으니 챙겨 가라.${close}`,
-      `${where}${giftName}을(를) 마련해 두었다. 쓰임이 있을 것이다.${close}`,
-      `출발 전에 확인해 두어라. ${giftName}은(는) 네 몫으로 둔 것이다.${close}`,
+    banmal_haera: [
+      `${gift} 탁자에 뒀어. 확인하고 나가도록.${close}`,
+      `${where}${gift} 구했어. 상태는 확인해 뒀지.${close}`,
+      `${gift} 남겨 뒀어. 네 몫이니 챙기도록.${close}`,
+    ],
+    banmal_plain: [
+      `${gift} 놨어. 탁자 왼쪽이야.${close}`,
+      `${where}${gift} 샀어. 네 거야.${close}`,
+      `${gift} 두고 가. 내 건 따로 있어.${close}`,
+    ],
+    banmal_breezy: [
+      `${gift} 챙겨 뒀어. 의원이 시키면 말 좀 들을 거지?${close}`,
+      `${where}${gift} 하나 사 왔어. 이야, 나도 참 부지런하지?${close}`,
+      `탁자에 ${gift} 놨어. 내 아침? 아이고, 별 걱정을 다 하네.${close}`,
+    ],
+    banmal_soft: [
+      `${gift} 두고 갈게. 네가 먼저 봤으면 좋겠어.${close}`,
+      `${where}${gift} 골랐어. 마음에 드는지 나중에 말해 줄래.${close}`,
+      `${gift} 탁자에 놓고 가. 지금은 이만 쓸게.${close}`,
     ],
     banmal_warm:[
       `먼저 나가면서 탁자에 ${giftName} 챙겨 뒀어. 오늘도 무리하지 말고 다녀와.${close}`,
@@ -1122,10 +1201,10 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
       `${where}${giftName}을(를) 확보해 두었습니다. 유용하게 사용하십시오.${close}`,
       `오늘 여정에 대비해 ${giftName}을(를) 남겨 둡니다. 무사 귀환을 바랍니다.${close}`,
     ],
-    dialect:[
-      `내 먼저 나간다! 탁자에 ${giftName} 올려 놨으니 까먹지 말고 꼭 챙겨 가소!${close}`,
-      `${where}니 생각나서 ${giftName} 하나 챙겨 왔다 아이가. 유용하게 쓰레이!${close}`,
-      `${season} 바람 찬데 몸 잘 챙기소! ${giftName}도 챙겨 뒀으니 든든히 댕겨온나!${close}`,
+    dialect: [
+      `${gift} 탁자에 놔뒀다. 두고 가지 마라.${close}`,
+      `${where}${gift} 사 왔다. 니 거다.${close}`,
+      `${gift} 챙겼나. 가방에 넣어라.${close}`,
     ],
   };
 
@@ -1133,14 +1212,17 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
   if (latestGift?.itemName && companion.isRomantic) {
     const extra=sayByStyle(style, {
       banmal_blunt:`네가 준 ${latestGift.itemName} 보고 기분 좋아져서 ${giftName} 하나 두고 간다.${close}`,
-      banmal_haera:`지난번 ${latestGift.itemName}의 답례로 ${giftName}을(를) 남겨 둔다.${close}`,
+      banmal_haera: `지난번 ${latestGift.itemName} 답례야. ${gift} 챙기도록.${close}`,
+      banmal_plain: `지난번 ${latestGift.itemName} 받았어. 이번엔 내가 ${gift} 두고 가.${close}`,
+      banmal_breezy: `네가 준 ${latestGift.itemName} 보니까 생각나더라. ${gift} 챙겨 가.${close}`,
+      banmal_soft: `지난번 ${latestGift.itemName} 생각이 나서 ${gift} 골랐어.${close}`,
       banmal_warm:`네가 준 ${latestGift.itemName} 보다가 생각나서 ${giftName} 챙겨 두고 가.${close}`,
       banmal_lively:`저번에 준 ${latestGift.itemName} 고마워서 오늘은 내가 ${giftName} 두고 간다!${close}`,
       polite_quiet:`주신 ${latestGift.itemName}을(를) 보다가⋯ 답례로 ${giftName}을(를) 올려 두었어요.${close}`,
       polite_warm:`선물해 주신 ${latestGift.itemName} 생각에 웃음이 나서 ${giftName} 챙겨 뒀어요!${close}`,
       formal_soft:`지난번 주신 ${latestGift.itemName}에 대한 작은 답례로 ${giftName}을(를) 두었습니다.${close}`,
       formal_crisp:`지난번 ${latestGift.itemName}에 대한 답례로 ${giftName}을(를) 준비했습니다.${close}`,
-      dialect:`저번에 니가 준 ${latestGift.itemName} 생각나서 내도 ${giftName} 하나 챙겨 뒀다 아이가!${close}`,
+      dialect: `니가 준 ${latestGift.itemName} 보고 내도 ${gift} 챙겨 놨다.${close}`,
     });
     const full=[...pool, extra];
     return full[hashSeed(`${state?.id || 'slot'}:${today}:${companion.name}:note-text`) % full.length];
@@ -1166,7 +1248,7 @@ export const ANNEX_VOICE_SYSTEM_PROMPT = [
   '- 전체 분량은 220~900자 안팎으로 간결하고 생생하게 한국어로 쓴다.',
 ].join('\n');
 
-const POLITE_END_RE = /(?:습니다|습니까|십시오|세요|어요|아요|해요|예요|이에요|군요|네요|죠|지요|ㅂ니다)(?=[.!?？⋯…,\s]|$)/u;
+const POLITE_END_RE = /(?:니다|습니까|십시오|세요|어요|아요|해요|예요|이에요|군요|네요|죠|지요|주이소|입니까|합니까)(?=[.!?？⋯…,\s]|$)/u;
 
 function recentSpeakerLines(state, name, limit=6) {
   const out=[];
@@ -1190,9 +1272,10 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
   // 오늘 남긴 답장에 연결되는 과거 일기만 찾는다. 현재 글 자체는 회상 대상에서 뺀다.
   const today=adventureDay(state.clock);
   const reply=state.tower?.yard?.annex?.diary?.findLast(e=>e.partner===name && e.day===today)?.reply;
+  const personalQuestion=asksForConfidence(reply);
 
-  let samples=characterSpeechSamples(canon);
-  if (mailProf?.register==='banmal') {
+  let samples=privateSpeechSamples(name, characterSpeechSamples(canon));
+  if (mailProf?.register==='banmal' || mailProf?.register==='dialect') {
     const plain=samples.filter(s=>!POLITE_END_RE.test(s));
     if (plain.length) samples=plain;
   }
@@ -1203,6 +1286,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     .map(sc=>`[${sc.turn}턴·${sc.placeName}] ${clip(sc.entries.filter(e=>e.audience!=='player').map(e=>`${e.speaker}:${e.text}`).join(' / '), 160)}`);
 
   const payload={
+    ...(personalQuestion ? {privateTalk:privateConversation(name,characterAffinities(state).get(name),state.player)} : {}),
     player:{
       name:state?.player?.name || '등반자',
       hpPct:ctx.hpPct,
@@ -1258,6 +1342,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
 
   return {
     system:ANNEX_VOICE_SYSTEM_PROMPT+(reader ? '\n'+READER_GUIDANCE : '')+
+      (personalQuestion ? '\n개인사는 privateTalk에서 열린 범위만 대화에 녹인다. 열리지 않았으면 지어내지 않는다. 공개 쪽지에는 개인사를 남기지 않는다.' : '')+
       (reader?.speech ? '\n이 상대에게는 대사와 쪽지(postscript) 모두 speaker.speechRule을 최우선으로 적용한다. '+reader.speech : ''),
     prompt:JSON.stringify(payload),
     useGuide:false,

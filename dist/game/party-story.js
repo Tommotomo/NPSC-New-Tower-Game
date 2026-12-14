@@ -266,28 +266,28 @@ export function partyChoices(state) {
 
 const greetings = {
   '백해든':'예, 들립니다. 하실 말씀이 있습니까?',
-  '차무연':'반갑다. 잠깐, 얼굴부터 익히자. 이렇게 마주 보는 게 제일 빠르거든.',
+  '차무연':'어, 반갑다. 잠깐만. 얼굴부터 익혀 둬야지. 그래야 배에서 내릴 때 하나라도 빠지면 알 거 아냐.',
   '사현서':'들었다. 무슨 일이지?',
   '카인':'어, 반갑다. 할 얘기 있으면 해 봐.',
 };
 
 const introductions = new Map(Object.entries({
-  차무연:'차무연이야. 사람을 태우고 층 사이를 오가는 돛승강기를 몰지.',
-  사현서:'사현서. 호위가 내 일이다. 불을 쓰는 검을 다룬다.',
-  사현우:'사현우예요. 물 위에 얼음으로 다리를 놓아요. 제가 먼저 밟아 보고요.',
-  원새벽:'원새벽! 편지 부칠 데 있냐? 층 사이에 문을 열어서 갖다주는 게 내 일이거든.',
+  차무연:'돛승강기 선장 차무연. 위로든 아래로든 데려다줄게. 아, 배 내리고 나서 길은 나한테 묻지 말고.',
+  사현서:'사현서. 호위 맡길 거면 출발 시각부터 말해.',
+  사현우:'사현우예요⋯. 얼음으로 다리를 놓아요. 첫발은 제가 디뎌요.',
+  원새벽:'나? 우편 길잡이 원새벽! 편지 부칠 데 있어? 잘 걸렸다. 나 마침 배달 가는 길이거든.',
   사공묵:'사공묵이야. 사람들이 피난길에 오르면 난 맨 뒤에서 걸어.',
   백해든:'백해든입니다. 승강기를 고칩니다. 권양기 소리가 이상하면 제게 말씀하십시오.',
   위재이:'위재이. 유물이 있으면 그 힘을 잠깐 끌어다 쓰지. 호위 일 받아.',
   편도아:'편도아입니다. 피난길에 천막을 치고 그 둘레에 결계를 세웁니다.',
-  단우주:'단우주야. 탐사 기록이랑 내가 본 길을 맞춰서 지도를 그려. 어제 여기 지나갔으면, 어느 쪽이 막혔는지 좀 들려줘.',
+  단우주:'단우주. 지도를 그려. 여기 지나온 거면 몇 시에 지나왔는지 알려 줘.',
   하늘:'하늘이라고 해요. 순례하면서 예지로 본 조각들이 무엇을 뜻하는지 살펴요.',
-  채이레:'채이레다. 유물을 가져오면 진짜인지 가짜인지 가려 주지.',
+  채이레:'독립 감정인 채이레. 물건은 내려놓고 손부터 보여 줘.',
   도의현:'도의현이에요. 절벽에서 떨어진 짐이 있으면 제가 끌어올려요. 손이 안 닿아도요.',
   위새봄:'위새봄입니다. 주민회 서기를 맡고 있습니다.',
-  해원결:'해원결이라고 합니다. 요양소에 오시면 저를 찾으세요.',
-  천태율:'천태율이에요. 여기저기 다니면서 다친 분들을 봐 드리죠.',
-  권파도:'권파도라 카이소. 요양소 안쪽 병동 지키는 게 내 일입니더. 찾는 분 있으면 내한테 말하이소.',
+  해원결:'해원결이라고 해요. 38층 요양소를 맡고 있어요. 오늘은 제가 뭘 도와드리면 좋을까요?',
+  천태율:'나? 천태율. 이 계단에서 제일 한가한 의원이지. 뭐 어때, 한 칸만 같이 앉았다 가자.',
+  권파도:'내다. 권파도. 요양소 안쪽 병동 지킨다. 누구 찾노?',
   연혜성:'연혜성이에요…… 두 분이 할 말이 많을 때 절 부르곤 하지요. 앉으시겠어요? 차는 넉넉해요.',
   주연호:'서사관 주연호입니다. 하실 말씀이 있으면 듣겠습니다.',
   태사랑:'태사랑이야. 마무리가 곤란한 일이 있으면 얘기해 봐.',
@@ -296,7 +296,7 @@ const introductions = new Map(Object.entries({
   남궁헌:'남궁헌입니다. 층 사이에 분쟁이 나면 지난 일을 들여다보고 중재합니다.',
   강서하:'강서하다. 하층 예인조를 이끌고 있지.',
   윤가람:'윤가람이야. 차무연 선장님 배 망루를 맡고 있어. 위에서 사람 수도 세고, 활도 쏴.',
-  모세:'모세라고 합니다. 세상이 버린 이들과 함께 약속의 땅으로 갈 길을 닦고 있습니다. 성함을 여쭤도 될까요?',
+  모세:'나는 모세야. 너는, 뭐라고 부르면 좋을까.',
   미리암:'미리암이에요. 성소 독초원에서 약과 독이 될 잎들을 돌봐요.',
   카인:'카인이다. 종루가 막아 놓은 벽과 옛 갱도를 터서 길을 내는 게 내 일이야.',
 }));
@@ -338,14 +338,53 @@ function namedLine(word,particle,pair) {
 
 const personalReplies = {
   단우주:{
-    greeting:'반가워. 길 오는 데 불편한 데는 없었어? 짧게라도 알려 주면 지도에 적어 둘게.',
-    remember:name=>name+', 기억해. 이름은 제대로 불러야지.',
-    promise:'응, 기억할게. 다음에 만나면 어디까지 했는지 내가 먼저 얘기할게.',
+    greeting:'응. 길 물으러 왔어? 목적지하고 출발 시각부터 말해.',
+    remember:name=>name+', 기억해.',
+    promise:'알았어. 언제까지 가능한데?',
+  },
+  천태율:{
+    greeting:'아이고, 반갑다. 앉을래? 내가 일어나면 두 자리도 나온다.',
+    remember:name=>name+', 맞제? 내 기억력이 그렇게 못 미덥나?',
+    promise:'내야 좋지. 근데 너, 그날 쉴 시간은 있나?',
   },
   권파도:{
-    greeting:'잘 왔네예. 먼 길 오신다고 욕봤지예? 요 앉아서 좀 쉬이소.',
-    remember:name=>name+' 님 맞지예? 내가 와 잊겠습니꺼.',
-    promise:'내 그 말 단디 기억할게예. 약속한 날에 봅시더.',
+    greeting:'왔나. 뭐 하노, 앉아라.',
+    remember:name=>name+'. 내가 와 잊겠노?',
+    promise:'그래. 니 몫만 해라. 다 떠안지 말고.',
+  },
+  사현서:{
+    remember:name=>name+'. 두 번 물을 필요 없어.',
+    promise:'시간부터 정해. 그래야 일정에 넣지.',
+  },
+  사현우:{
+    greeting:'아⋯ 안녕하세요. 잠깐만요. 여기, 분필이 좀 묻어서요⋯.',
+    remember:name=>name+' 씨⋯. 네, 기억해요.',
+    promise:'저 때문에 무리하시면 안 되는데⋯. 고맙습니다.',
+  },
+  원새벽:{
+    greeting:'야, 잠깐만. 나 양손에 편지 들었거든? 인사는 웃는 걸로 치자, 응?',
+    remember:name=>name+'! 야, 내가 이름 까먹으면 편지는 어떻게 배달하냐?',
+    promise:'진짜지? 그날 국밥은 내가 산다. 두 그릇 먹어도 돼.',
+  },
+  채이레:{
+    greeting:'왔군. 용건부터 말해. 다음 감정까지 십 분 남았어.',
+    remember:name=>name+'. 맞겠지.',
+    promise:'그럼 그 시간은 비워 두겠어. 변경이 생기면 미리 알리도록.',
+  },
+  해원결:{
+    greeting:'어서 오세요. 자, 이쪽에 잠깐 앉으시겠어요?',
+    remember:name=>name+' 씨. 이렇게 불러 드려도 괜찮을까요?',
+    promise:'고마워요. 그날 무리가 되면 제게 먼저 말씀해 주시겠어요?',
+  },
+  주연호:{
+    greeting:'오셨습니까. 듣고 있습니다. 천천히 말씀하십시오.',
+    remember:name=>name+' 님. 처음 말씀하신 대로 적어 두었습니다.',
+    promise:'예. 언제로 적어 두면 되겠습니까?',
+  },
+  모세:{
+    greeting:'잠깐 곁에 있어도 될까. 오래 있지는 않을게.',
+    remember:name=>name+'. 한 번 더 불러 줄까.',
+    promise:'고마워. 그날은 조금 일찍 와 줄래. 둘이 얘기할 시간이 있으면 좋겠어.',
   },
   연혜성:{
     greeting:'아아…… 오셨군요. 마침 물이 끓었어요. 천천히 와 앉으세요.',
@@ -355,10 +394,43 @@ const personalReplies = {
 };
 
 const taeyulFamiliar = {
-  greeting:'왔나? 니 올 줄 알았으면 찻물 좀 더 올려 둘 걸 그랬네. 이리 와 앉아라.',
+  greeting:'왔나? 아이고, 오늘은 니가 내 걱정할 차례가? 됐고, 밥은 먹었나?',
   remember:name=>name+', 맞제? 내가 니 이름을 와 잊겠노.',
   promise:'그래, 그 말 기억해 둘게. 내도 약속 단디 지킬게.',
-  introduce:'내 천태율 아이가. 요 계단참에서 아픈 사람들 돌본다. 니도 어디 아프면 바로 온나.',
+  introduce:'천태율. 계단참 의원. 아는 사이에 이거 다시 하려니까 영 쑥스럽네.',
+};
+
+// A title or a mention in conversation doesn't establish who commands this job.
+export function reportsToPlayer(person, sheet = {}) {
+  const named = new RegExp('^'+person+'(?:의)?\\s*(?:직속\\s*)?(?:상관|상급자|지휘관)$','u');
+  const duties = [sheet.job, sheet.rank, sheet.title].map(v=>String(v || '').trim());
+  return duties.some(role=>named.test(role) || /^(?:직속\s*)?(?:상관|상급자)$/u.test(role))
+    || String(sheet.relationships || '').split(/[,;\n.]/u).some(line=>named.test(line.trim()));
+}
+
+const woojuReport = {
+  greeting:'어제와 물이 빠진 시각이 다릅니다. 다시 재서 보고드리겠습니다.',
+  remember:name=>name+' 님. 기억합니다.',
+  promise:'알겠습니다. 가능한 시각을 알려 주십시오.',
+  introduce:'지도공 단우주입니다. 정찰대의 귀환 시각을 대조하고 있습니다.',
+};
+const taeyulToDoctor = {
+  greeting:'오셨습니까, 선생님. 제 의자요? ⋯네, 앉겠습니다.',
+  remember:()=> '해원결 선생님. 제가 어떻게 잊겠습니까.',
+  promise:'감사합니다. 그럼 그때까지 제가 여기 있겠습니다.',
+  introduce:'천태율입니다. 오늘은 제가 계단참을 맡았습니다.',
+};
+const taeyulToSuperior = {
+  greeting:'오셨어요? 아이고, 잠깐만요. 한 사람만 더 보고 갈게.',
+  remember:name=>name+' 님이잖아요. 제가 그걸 잊을까 봐요?',
+  promise:'그럼 부탁할게요. 나머지는 제가 볼게.',
+  introduce:'천태율이에요. 계단참은 제게 맡겨요. 다녀올게.',
+};
+const padoReport = {
+  greeting:'오셨습니까. 안쪽 방 좀 봐 주이소. 아까하고 숨소리가 다릅니다.',
+  remember:name=>name+' 님, 제가 와 잊겠습니까?',
+  promise:'예. 그라모 제가 먼저 가 있겠습니다.',
+  introduce:'격리 병동 권파도입니다. 이쪽으로 오이소.',
 };
 
 export function socialReply(state,person,words,mode,affinity) {
@@ -375,17 +447,30 @@ export function socialReply(state,person,words,mode,affinity) {
   }
   const register = speechRegister(person);
   let voice = personalReplies[person.name];
+  const listener = state.player.name;
+  const sheet = state.player.sheet;
+  if (person.name==='단우주' && reportsToPlayer(person.name, sheet)) voice = woojuReport;
+  if (person.name==='권파도') {
+    if (listener==='해원결') voice = {...padoReport,
+      greeting:'선생님, 안쪽 방 좀 봐 주이소. 아까하고 숨소리가 다릅니다.',
+      remember:()=> '해원결 선생님. 제가 와 잊겠습니까?'};
+    else if (reportsToPlayer(person.name, sheet)) voice = padoReport;
+  }
   if (person.name==='천태율') {
+    const doctor = listener==='해원결';
+    const superior = reportsToPlayer(person.name, sheet);
     const reportedNow = !/다면|라면|때에는|때는|그때|지난번|만약|연습|소문|가정/u.test(words);
     if (reportedNow && /피가\s*(?:안\s*멎|멎지\s*않)|사람(?:이|은)\s*쓰러졌|숨을\s*못\s*쉬/u.test(words)) {
-      return say('party.urgent','뭐라꼬예? 어느 쪽입니꺼! 내가 갈 테니 길 좀 비켜 주이소!');
+      return say('party.urgent',doctor ? '어느 쪽입니까? 바로 가겠습니다.' : superior ? '어디예요? 제가 갈게.' : '어디고? 비켜 봐. 내가 갈게.');
     }
     if (reportedNow && /환자(?:가|분이)\s*(?:드디어\s*)?(?:눈을\s*떴|깨어났)/u.test(words)) {
-      return say('party.relief','눈 떴다꼬예? 아이고, 잘됐다! 내 얼른 가 봐야겠네예!');
+      return say('party.relief',doctor ? '눈을 떴습니까? 숨은 좀 어떻습니까?' : superior ? '눈 떴다고요? 아이고, 내가 가 볼게.' : '눈 떴다꼬? 아이고, 잘됐다. 숨은 좀 어떻노?');
     }
     const friendly = ['친구','절친'].includes(affinity?.stage) || (affinity?.score ?? 0) >= 0 && (
-      ['해원결','권파도'].includes(state.player.name) || affinity?.score >= 60 || affinity?.stage === '연인');
-    if (friendly) voice = taeyulFamiliar;
+      listener==='권파도' || affinity?.score >= 60 || affinity?.stage === '연인');
+    if (doctor) voice = taeyulToDoctor;
+    else if (superior) voice = taeyulToSuperior;
+    else if (friendly) voice = taeyulFamiliar;
   }
   if (person.name==='연혜성' && /독심|마음.{0,4}읽|생각.{0,5}읽/u.test(words)) {
     return say('party.mind','네…… 입 밖에 내지 않은 생각도 들려요. 지금은 들려주고 싶은 말씀만 천천히 해 주세요.');
@@ -407,9 +492,6 @@ export function socialReply(state,person,words,mode,affinity) {
     return gm('party.notice',person.name+'의 시선이 멎은 곳을 따라 본다. '+detail);
   }
   if (/안녕|반가|인사/u.test(words)) {
-    if (person.name==='단우주' && /선배|상관|선장|어른/u.test([words,state.player.sheet?.job,state.player.sheet?.rank,state.player.sheet?.title].join(' '))) {
-      return say('party.greeting','먼저 말씀해 줘. 적어 둔 건 여기 있어. 다 읽을 때까지 기다릴게.');
-    }
     if (voice?.greeting) return say('party.greeting',voice.greeting);
     if (Object.hasOwn(greetings,person.name)) return say('party.greeting',greetings[person.name]);
     if (!state.log.some(line=>line.role==='companion' && line.speaker===person.name && ['party.greeting','party.introduce'].includes(line.topic))) return say('party.greeting',introductions.get(person.name) || '반가워요. 제 이름은 '+person.name+'입니다.');

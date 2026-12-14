@@ -52,17 +52,31 @@ test('speaker-specific voices continue through commissions, later chapters and e
     const chapter = BOND_CHAPTERS[story.id];
     for (const pair of [story,chapter.ascent,chapter.trust,chapter.epilogue].filter(Boolean)) {
       assert.equal(pair.lines.length,2,story.id);
-      pair.lines.forEach((line,index) => add(story.people[index],line));
+      pair.lines.forEach((line,index) => {
+        const speaker = story.people[index], listener = story.people[1-index];
+        add(speaker,line);
+        if (speaker === '권파도' || speaker === '천태율') {
+          if (listener === '해원결') {
+            assert.match(line, speaker === '권파도' ? /선생님.*(?:예|니다|니까|니더)[.?]/u : /(?:니다|니까)[.?]/u, story.id);
+          } else {
+            assert.doesNotMatch(line, /(?:씨|[가-힣]요|예|이소|입니꺼|습니꺼|니더|니다|니까)[.!?]/u, story.id);
+          }
+        }
+        if (speaker === '사현서' && listener === '차무연') assert.match(line,/(?:니다|십시오|요)[.!?]/u,story.id);
+        if (speaker === '모세') assert.doesNotMatch(line,/(?:씨|[가-힣]요|습니다|십시오|습니까)[.!?,\s]/u,story.id);
+      });
     }
     for (const quest of [story.quest,chapter.quest].filter(Boolean)) add(story.people[1],quest.offer);
   }
   for (const line of linesBySpeaker.get('단우주')) assert.doesNotMatch(line,/(?:요|니다|시오|습니까)[.!?⋯\s]|(?:요|니다|시오|습니까)$/u);
   for (const line of linesBySpeaker.get('남라온')) assert.match(line,/(?:요|니다)[?!.⋯]/u);
-  for (const line of linesBySpeaker.get('권파도')) assert.match(line,/예|이소|입니꺼|습니꺼|깁니더|랍니더|하모/u);
+  assert.match(BOND_STORIES.find(story=>story.id==='jjeomi-envelope').lines[0], /쩌미/u);
+  assert.match(BOND_CHAPTERS['jjeomi-envelope'].trust.lines[1], /같이 가도 돼요/u);
 });
 
 test('the old friends reunite only in person and their first reunion survives reloading', () => {
   const story = BOND_STORIES.find(entry => entry.id === 'missing-from-the-quay');
+  assert.doesNotMatch(story.lines[0],/모세야|홍여울/u);
   const s = createGame({name:'나그네'},{firstMeeting:'차무연',travelTogether:true});
   ask(s);
   assert.deepEqual(dialogue(s),[]);

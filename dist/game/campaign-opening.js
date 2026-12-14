@@ -1,3 +1,4 @@
+import {castPerson} from './cast-library.js';
 import {openingHook} from './opening-hooks.js';
 import {travelPartner} from './party.js';
 
@@ -47,25 +48,34 @@ function returningScene(hasVisitedCity,name,previouslyMet) {
   };
 }
 
-export function showOpeningPartner(gm,name,playerName) {
-  const partner = travelPartner(name,playerName);
+// Regenerating an opening keeps both people if they were actually present.
+export function openingPartner(name,playerName,state) {
+  const required = travelPartner(name,playerName,state);
+  if (required || !state) return required;
+  const present = [...(state.partyMembers || []), ...(state.scenePeople || [])];
+  const partner = castPerson(name)?.travelPartner;
+  return partner && partner!==playerName && present.includes(name) && present.includes(partner) ? partner : null;
+}
+
+export function showOpeningPartner(gm,name,playerName,state) {
+  const partner = openingPartner(name,playerName,state);
   if (!partner || gm.includes(partner)) return gm;
   return gm+'\n\n채이레가 감정표를 꺼내자 곁에 있던 위새봄이 수첩을 펴고 봉인의 모양을 받아 적는다. 채이레는 기록이 끝날 때까지 기다렸다가 나란히 길을 내준다.';
 }
 
-function personalOpening(opening,player,name) {
-  opening = {...opening,gm:showOpeningPartner(opening.gm,name,player?.name)};
+function personalOpening(opening,player,name,state) {
+  opening = {...opening,gm:showOpeningPartner(opening.gm,name,player?.name,state)};
   const hook=openingHook(player);
   if (!hook) return opening;
   return {...opening, gm:opening.gm.replace(tippedScoop,hook.scene), openingTitle:hook.title, choices:[...hook.choices]};
 }
 
-export function firstOpening(name,arrival=morning,player) {
-  return personalOpening(baseOpening(name,arrival),player,name);
+export function firstOpening(name,arrival=morning,player,state) {
+  return personalOpening(baseOpening(name,arrival),player,name,state);
 }
 
-export function returningOpening(hasVisitedCity,name,previouslyMet=name==='남라온',player) {
-  return personalOpening(returningScene(hasVisitedCity,name,previouslyMet),player,name);
+export function returningOpening(hasVisitedCity,name,previouslyMet=name==='남라온',player,state) {
+  return personalOpening(returningScene(hasVisitedCity,name,previouslyMet),player,name,state);
 }
 
 export function campaignOpeningTitle(state,turn=state.turn) {

@@ -53,7 +53,7 @@ import { castCareerLabel, cleanSpeechSample } from '../game/cast-library.js';
 import { sceneSpeaker } from '../game/scene-memory.js';
 import { expeditionBonds } from '../game/bond-records.js';
 import { characterAffinities } from '../game/affinity.js';
-import { affinityPerkRoadmap, affinityReading } from './affinity.js';
+import { affinityPerkRoadmap, affinityReading, personalStoryReading } from './affinity.js';
 import { campaignOpeningTitle, isCampaignOpening } from '../game/campaign-opening.js';
 import { gameNumber } from './play-motion.js';
 import { npcPortrait, objectiveTargetRoom, operatorPortrait } from './tactical-intel.js';
@@ -1010,6 +1010,10 @@ export function companionView({state, places, selectedCompanion=null}) {
         '<br>↳ <b>'+h('Lv.'+upgrade.level+' '+upgrade.name+' · '+status)+'</b> '+h(upgrade.bonus)+'</p>';
     }).join('');
     details.unshift(archiveDisclosure('고유 스킬 트리 · '+tree.title+' · Lv.'+level,skills+paragraphs(tree.limit)));
+  }
+  if (!introduced && person.canon) {
+    const stories=personalStoryReading(person.name,affinity,'partner',state.player);
+    if(stories) details.unshift(stories);
   }
   if (!introduced && person.speech.length) details.push(archiveDisclosure('말투 샘플',
     (person.voice ? paragraphs(person.voice) : '')+person.speech.map(line => `<blockquote>${h(cleanSpeechSample(line))}</blockquote>`).join('')));

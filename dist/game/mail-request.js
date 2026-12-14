@@ -6,6 +6,7 @@ import {castCanon} from './cast-canon-data.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
+import {asksForConfidence,privateConversation} from './personal-stories.js';
 import {recallScenes} from './scene-memory.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
 import {porchMemoryLinesForPerson} from './porch-memory.js';
@@ -18,6 +19,7 @@ import {
   RESIDENT_MAIL_PROFILES,
   TOWER_NPC_MAIL_PROFILES,
   fixedMailProfile,
+  privateSpeechSamples,
   mailTierRules,
   towerNpcMailProfile,
 } from './mail-data.js';
@@ -73,7 +75,7 @@ export const LETTER_SYSTEM_PROMPT = [
 ].join('\n');
 
 function lengthGuide(entry, tone) {
-  if (entry.fromKind === 'resident' || tone === '차갑고 짧게' || entry.from === '사공묵' || entry.from === '편도아') {
+  if (entry.fromKind === 'resident' || tone === '차갑고 짧게' || ['사공묵', '편도아', '단우주', '권파도', '사현서', '사현우', '주연호', '채이레'].includes(entry.from)) {
     return '짧게 (200~350자)';
   }
   if (entry.kind === 'event' || entry.fromKind === 'institution') {
@@ -85,7 +87,7 @@ function lengthGuide(entry, tone) {
 // 반말 인물의 예문 가운데 남에게 존대한 줄은 편지 말씨를 흐린다. 반말·사투리 인물은 존댓말 예문을 뺀다(하나도 안 남으면 그대로).
 const POLITE_ENDING = /(?:습니다|습니까|십시오|세요|어요|아요|해요|예요|이에요|군요|네요|죠|지요|ㅂ니다)(?=[.!?？⋯…,\s]|$)|(?:니다|니까)(?=[.!?？⋯…,\s]|$)/u;
 function registerSamples(samples, register) {
-  if (register !== 'banmal') return samples;
+  if (register !== 'banmal' && register !== 'dialect') return samples;
   const plain = samples.filter(line => !POLITE_ENDING.test(line));
   return plain.length ? plain : samples;
 }
@@ -368,7 +370,7 @@ function buildSenderBlock(state, entry, {adoptedPets = []} = {}) {
   const cast = CAST_BY_NAME.get(entry.from);
   const prof = fixedMailProfile(entry.from);
   // 말씨와 말투 예문을 앞에 둔다. 요약·세부가 길어 잘리더라도 말씨는 남아야 한다.
-  const samples = registerSamples(cast ? characterSpeechSamples(cast) : [], prof?.register).slice(0, 3);
+  const samples = registerSamples(privateSpeechSamples(entry.from, cast ? characterSpeechSamples(cast) : []), prof?.register).slice(0, 3);
   const age = cast ? castAgeLabel(cast, state) : '';
   const senderMeta = [cast?.gender, age, cast?.role].filter(Boolean).join(' · ');
   return clip([
@@ -502,6 +504,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const maxShared = (adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5;
   // 직접 주고받은 편지의 질문만 사용한다. 발송 뒤의 일기와 기관 명의의 편지는 제외한다.
   const personalReply = (entry.fromKind === 'fixed' || entry.fromKind === 'special') && outboxEntry?.to === targetName;
+  const personalQuestion=entry.fromKind==='fixed' && personalReply && asksForConfidence(playerLetterText);
   const memoryNotes = targetName
     ? characterMemoryLinesForPerson(state, targetName, {
         includeAdoptedPets: entry.fromKind !== 'fixed' || !adoptedPetLines.length,
@@ -552,6 +555,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
       ...(replyHook ? {replyHook} : {}),
     },
     sender: buildSenderBlock(state, entry, {adoptedPets}),
+    ...(personalQuestion ? {privateTalk:privateConversation(targetName,aff,state.player)} : {}),
     senderNow: buildSenderNowBlock(state, entry),
     recipient: buildRecipientBlock(state),
     bond: buildBondBlock(state, entry, {adoptedPets}),
@@ -570,9 +574,9 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   };
 
   const guidance = String(extraGuidance || '').trim();
-  const system = guidance
+  const system = (guidance
     ? `${LETTER_SYSTEM_PROMPT}\n\n[다시 쓰기 추가 지침]\n${clip(guidance, 600)}`
-    : LETTER_SYSTEM_PROMPT;
+    : LETTER_SYSTEM_PROMPT)+(personalQuestion ? '\n보낸 이의 개인사는 privateTalk에 열린 범위만 말한다. 비어 있으면 그 인물의 말씨로 거절한다. 다른 인물이나 기관의 비밀을 추측하지 않는다.' : '');
 
   let prompt = JSON.stringify(context);
   const mailTooLong = () => system.length + prompt.length > SCENE_LIMIT;

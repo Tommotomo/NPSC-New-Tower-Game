@@ -2,7 +2,7 @@ import {cityNpc,cityNpcHere} from './city-npcs.js';
 import {castCanon} from './cast-canon-data.js';
 import {castAgeLabel, castPerson, castProgression, characterSpeechSamples, mentionedPeople} from './cast-library.js';
 import {activeCombatTarget} from './expedition-combat.js';
-import {partyRoster,travelPartner} from './party.js';
+import {canSeparateIre,partyRoster,travelPartner} from './party.js';
 import {activeTowerCastCrossing, isTowerPlace, TOWER_OBSERVABLE, towerCastPoolForPlace} from './tower-cast-encounters.js';
 import {activeJobQuestActorsHere, offeredJobQuestActorsHere} from './job-quests.js';
 
@@ -156,6 +156,8 @@ const localObservable = {
 const noCasting = () => ({mode:'none', candidates:[], allowLocal:false});
 const questions = /[?？]|무슨\s*사이|어떤\s*(?:사람|인물|사이)|(?:에\s*대해|누구인지|어디에\s*있는지).{0,18}(?:궁금|물어|묻|알려|듣)|소문|이야기를?\s*(?:듣|들)|들었|회상|떠올|기억을?\s*더듬|(?:라고|라며|대신)\s*.{0,8}(?:말|전해|묻)|(?:만나|보게\s*되|마주치)면|만났던|만난\s*적|상상|꿈속|꿈에서|가정해|만난다면|언젠가|다음에\s*만/u;
 const privateMoment = /(?:조용히|말없이|가만히).{0,12}(?:쉬|쉰|쉴|앉|기다|머무|머문|대화)|(?:혼자|둘이서?만|둘만|단둘이|우리끼리|우리\s*둘이서).{0,18}(?:쉬|쉴|쉰|있|있고|걷|걸|가고|가겠|간다|갈래|가자|시작|남|대화|기다|머무|머물|있을|간직)|만나지|찾지\s*않|마주치지|사양|거절|아무도\s*만나|방해받|사적인\s*대화/u;
+const ireAddress = /(?:^|[\s,])(?:채)?이레(?:\s*씨)?(?:에게|한테|랑|하고|와|를|만|[\s,])/u;
+const oneToOne = /단\s*둘|둘이(?:서)?만|둘만|(?:위)?새봄(?:이|은|을)?\s*(?:없이|빼고|제외하고)/u;
 const walkingAlone = /혼자(?:서)?\s*.{0,14}?(?:걷다가|걸어가다가|걷던\s*(?:중|길)|가던\s*(?:중|길)|걸어가던\s*(?:중|길))/gu;
 const seek = /마주칠|맞닥[뜨트들]|만나(?:러|고\s*싶|려|려고|본|\s*본)|만난다|마주(?:친|쳤|치)|맞닥뜨|맞닥트|찾(?:으러|아간|아가|는다|아보|아본)|다가(?:가|간)|말을?\s*(?:건|걸)|인사를?\s*(?:건|나누|청)|불러\s*세|소개(?:를\s*)?받/u;
 const socialNeed = /(?:사람|행인|낯선\s*이|주민|일행|동료|동반자|동행할\s*이|일손|누군가|누구|짐꾼|상인|장인|사공|안내인|여행자|등반자|친구|선장|서기|길잡이|의원|공방주|뱃사람|선원|행상|아낙|배달부|대장장이|서기관|남자|여자|여인|소년|소녀|사내|노인|직원|점원|손님|어른|아이|그녀)/u;
@@ -179,10 +181,10 @@ function poolForPlace(placeId) {
   return routes[placeId] || towerCastPoolForPlace(placeId);
 }
 
-function pickCandidates(ranked, playerName, limit = 2) {
+function pickCandidates(ranked, state, limit = 2) {
   const picked = [];
   for (const name of ranked) {
-    const partner = travelPartner(name, playerName);
+    const partner = travelPartner(name, state.player.name, state);
     if (partner && picked.includes(partner)) continue;
     picked.push(name);
     if (picked.length >= limit) break;
@@ -199,7 +201,9 @@ export function canAppearHere(state,name) {
     return true;
   }
   const route=poolForPlace(state.place);
-  return !!route && (route.includes(name) || route.includes(travelPartner(name,state.player.name)));
+  // The two business routes remain accessible even when a shared trip is optional.
+  const sharedRoute = castPerson(name)?.travelPartner;
+  return !!route && (route.includes(name) || (sharedRoute!==state.player.name && route.includes(sharedRoute)));
 }
 
 function candidate(name,state,cueOverride='') {
@@ -209,7 +213,7 @@ function candidate(name,state,cueOverride='') {
   if (!person) return {name,role:'현장에서 만날 인물',cue:cueOverride || ''};
   const speech=characterSpeechSamples(person);
   const progression = castProgression(person,state);
-  const partner=travelPartner(name,state.player.name);
+  const partner=travelPartner(name,state.player.name,state);
   const baseCue = cueOverride || (isTowerPlace(state.place)
     ? (TOWER_OBSERVABLE[name] || observable[name] || '')
     : (localObservable[state.place]?.[name] || observable[name] || TOWER_OBSERVABLE[name] || ''));
@@ -259,6 +263,15 @@ export function encounterCasting(state,{player,aftermath=[]}={},leftBehind=[]) {
     : [];
   const questActorByName = new Map(activeQuestActors.map(actor=>[actor.name,actor]));
   const candidateFor = name => candidate(name,state,questActorByName.get(name)?.cue || '');
+  // A named private visit is not an invitation to add a random passer-by.
+  if (player && ['act','move'].includes(player.sceneAction) && !isLookup &&
+      oneToOne.test(text) && (ireAddress.test(text) || (rosterForQuest.present.length===1 &&
+      rosterForQuest.present[0]==='채이레' && !mentionedPeople(text,state.player.name,{includeCompanion:true}).length)) && canSeparateIre(state)) {
+    if (rosterForQuest.present.includes('채이레') || !canAppearHere(state,'채이레') ||
+        state.ui?.stay || questions.test(text) || thirdPartyAction.test(text) ||
+        /만나지|찾지\s*않|거절|사양/u.test(text) || !/(?:만나|만난|찾|대화|이야기|얘기|말을?\s*걸|있고\s*싶|있을|있자|있는다|남는|남아|불러|보자)/u.test(text)) return noCasting();
+    return {mode:state.ui?.rpFocus ? 'free' : 'sought',candidates:[candidateFor('채이레')],allowLocal:false};
+  }
   if (state?.ui?.rpFocus === true) {
     if (!player || !['act','move'].includes(player.sceneAction) || isLookup) return noCasting();
     const roster=rosterForQuest;
@@ -281,7 +294,7 @@ export function encounterCasting(state,{player,aftermath=[]}={},leftBehind=[]) {
       ranked.splice(ranked.indexOf(floorCrossing.name), 1);
       ranked.unshift(floorCrossing.name);
     }
-    const candidates=pickCandidates(ranked,state.player.name,2).map(candidateFor);
+    const candidates=pickCandidates(ranked,state,2).map(candidateFor);
     return {mode:'free',candidates,allowLocal:true};
   }
   const privacyText=/마주|맞닥|우연히.{0,20}만[나난]/u.test(text) ? text.replace(walkingAlone,'') : text;
@@ -321,7 +334,7 @@ export function encounterCasting(state,{player,aftermath=[]}={},leftBehind=[]) {
 
   const known=new Set(roster.known);
   const eligible=[...new Set([...offeredHere.map(a=>a.name),...pool])].filter(name=>name!==state.player.name && !roster.present.includes(name) &&
-      !leftBehind.includes(name) && !leftBehind.includes(travelPartner(name,state.player.name)))
+      !leftBehind.includes(name) && !leftBehind.includes(travelPartner(name,state.player.name,state)))
     .sort((left,right)=>Number(offeredHere.some(a=>a.name===right))-Number(offeredHere.some(a=>a.name===left)) ||
       Number(known.has(left))-Number(known.has(right)) ||
       stableRank(seed+'|'+left)-stableRank(seed+'|'+right));
@@ -330,6 +343,6 @@ export function encounterCasting(state,{player,aftermath=[]}={},leftBehind=[]) {
     eligible.unshift(floorCrossing.name);
   }
   const offeredByName=new Map(offeredHere.map(a=>[a.name,a]));
-  const candidates=pickCandidates(eligible,state.player.name,2).map(name=>candidate(name,state,offeredByName.get(name)?.cue || ''));
+  const candidates=pickCandidates(eligible,state,2).map(name=>candidate(name,state,offeredByName.get(name)?.cue || ''));
   return {mode:activelySeeking ? 'sought':'chance',candidates,allowLocal:true};
 }

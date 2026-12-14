@@ -175,7 +175,7 @@ export function romanticPartners(state) {
       score:rec?.score ?? 0,
       daysTogether:Math.max(1, today - earliest + 1),
       milestones,
-      quote:annexStageGreeting(name, stage),
+      quote:annexStageGreeting(name, stage, state),
       sprite:ANNEX_SPRITE_BY_NAME[name] || null,
       isRomantic:true,
     });
@@ -210,7 +210,7 @@ export function activeAnnexCompanion(state) {
     score:0,
     daysTogether:days,
     milestones:{연인:null, 약혼자:null, 부부:null},
-    quote:annexStageGreeting(mate, '동거인'),
+    quote:annexStageGreeting(mate, '동거인', state),
     sprite:ANNEX_SPRITE_BY_NAME[mate] || null,
     isRomantic:false,
   };

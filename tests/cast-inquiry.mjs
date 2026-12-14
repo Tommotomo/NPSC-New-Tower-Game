@@ -104,7 +104,10 @@ test('acquaintance and coworker questions return only the requested pair’s own
 });
 
 test('missing sections retain their boundaries, including both possible owners of the unsigned passage', () => {
-  for (const words of ['하늘의 말투', '단우주의 행동 양식', '명이한의 대사 샘플']) {
+  const wooju = castInquiry('단우주의 행동 양식', '이솔');
+  assert.match(wooju.text, /수정판과 장부/);
+  assert.doesNotMatch(wooju.text, /열두 시간|은화 두 닢/);
+  for (const words of ['하늘의 말투', '명이한의 대사 샘플']) {
     const response = castInquiry(words, '이솔');
     assert.match(response.text, /기록 없음/);
     assert.doesNotMatch(response.text, /열두 시간|은화 두 닢/);

@@ -137,8 +137,8 @@ export function createGame(profile = {}, {firstMeeting=null,travelTogether=false
   const name = firstMeeting == null || firstMeeting === '' ? null : readPartyName(firstMeeting,state.player.name);
   if (travelTogether && !name) throw Error('동행을 시작할 인물을 선택해 줘.');
   state.encounter = name;
-  state.scenePeople = withTravelPartners(name ? [name] : [],state.player.name);
-  const opening=firstOpening(name,undefined,state.player);
+  state.scenePeople = withTravelPartners(name ? [name] : [],state.player.name,state);
+  const opening=firstOpening(name,undefined,state.player,state);
   addLine(state,'gm',opening.gm,{topic:opening.topic,openingChoice:true,...(opening.openingTitle ? {openingTitle:opening.openingTitle,choices:opening.choices} : {}),...(name ? {partyAction:'meet',person:name} : {})});
   if (opening.companion) addLine(state,'companion',opening.companion,{topic:opening.topic});
   for (const person of state.scenePeople.slice(1)) {
@@ -475,7 +475,7 @@ function restoreState(state) {
         scene.partyMembers=[...previousTravellers];
       }
       const stagedTravellers=scene.partyMembers;
-      restorePartyRoster(scene,state.player?.name,state.pendingReply.turn);
+      restorePartyRoster(scene,state.player?.name,state.pendingReply.turn,state);
       if (Array.isArray(stagedTravellers) && stagedTravellers.length>scene.partyMembers.length && Array.isArray(scene.log)) {
         for (const entry of scene.log) if (Array.isArray(entry?.ascentParty)) {
           entry.ascentParty=entry.ascentParty.filter(name=>scene.partyMembers.includes(name));

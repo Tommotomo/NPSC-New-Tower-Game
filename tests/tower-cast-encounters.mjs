@@ -300,6 +300,66 @@ test('채이레 crossing brings travelPartner 위새봄 along and skips if playe
   assert.ok(state.scenePeople.includes('채이레') && state.scenePeople.includes('위새봄'));
 });
 
+test('이레 신뢰도 60은 두 사람, 61부터는 이레와 따로 만난 기록과 대사를 유지한다', () => {
+  const state=expeditionState('ire-pair-test');
+  for (let floor=1; floor<=100; floor++) {
+    enterFloor(state,floor);
+    if (towerCastAssignment(state,floor)?.name==='채이레') break;
+  }
+  const history=[];
+  for (const trust of [60,61]) {
+    const scene=structuredClone(state);
+    scene.log.push({id:'known-ire',role:'system',turn:scene.turn,place:'bellgate',partyAction:'meet',person:'채이레',text:'첫 만남 · 채이레'});
+    scene.career.relationshipTrust={version:1,throughTurn:scene.turn,anchorId:'known-ire',
+      baselines:[{name:'채이레',trust},{name:'위새봄',trust:100}]};
+    const expected=trust===60 ? ['채이레','위새봄'] : ['채이레'];
+    const crossing=activeTowerCastCrossing(scene);
+    assert.deepEqual(crossing.group,expected);
+    const enc=towerCastEncounters(scene)[0];
+    assert.deepEqual(enc.people,expected);
+    assert.deepEqual(enc.dialogue.map(d=>d.speaker),expected);
+    assert.equal(enc.label.includes('위새봄'),trust===60);
+    assert.equal(enc.invitation.includes('서기'),trust===60);
+    if (trust===61) assert.doesNotMatch(JSON.stringify(enc),/새봄|서기/u);
+    stageCityEncounter(scene,enc.id);
+    const receipt=scene.log.at(-1);
+    assert.deepEqual(receipt.people,expected);
+    assert.deepEqual(scene.scenePeople,expected);
+    history.push([structuredClone(receipt),expected,enc]);
+  }
+  for (const [receipt,expected,enc] of history) {
+    const lines=settledCityNarrative(receipt);
+    assert.equal(lines[0].text,enc.prose);
+    assert.deepEqual(lines.slice(1).map(line=>line.speaker),expected);
+    assert.deepEqual(lines.slice(1).map(line=>line.text),enc.dialogue.map(line=>line.text));
+  }
+});
+
+test('이레와 단둘이 만날 때 도시의 기존 출장 경로를 유지하고 새봄을 후보로 추가하지 않는다', () => {
+  for (const trust of [60,61]) {
+    const state=createGame({name:'서진'});
+    state.career.relationshipTrust={version:1,throughTurn:state.turn,anchorId:state.log.at(-1).id,
+      baselines:[{name:'채이레',trust}]};
+    const sought=cast(state,'채이레를 만나러 간다.');
+    assert.equal(sought.candidates[0].name,'채이레');
+    assert.equal(sought.candidates[0].accompaniedBy,trust===60?'위새봄':undefined);
+    if (trust===60) continue;
+    for (const focus of [false,true]) {
+      state.ui.rpFocus=focus;
+      const privateVisit=cast(state,'위새봄 없이 이레와 단 둘이 만나러 간다.');
+      assert.deepEqual(privateVisit.candidates.map(c=>c.name),['채이레']);
+      assert.equal(privateVisit.allowLocal,false);
+      assert.deepEqual(cast(state,'이레와 단둘이 있고 싶어.').candidates.map(c=>c.name),['채이레']);
+      assert.equal(privateVisit.candidates[0].accompaniedBy,undefined);
+      assert.doesNotMatch(privateVisit.candidates[0].cue,/새봄/u);
+      state.scenePeople=['채이레'];
+      assert.deepEqual(cast(state,'이레랑 단둘이 대화한다.').candidates,[]);
+      assert.deepEqual(cast(state,'단 둘이 조용히 걷는다.').candidates,[]);
+      state.scenePeople=[];
+    }
+  }
+});
+
 test('AI RP meeting on a tower floor accepts roaming cast, suppresses redundant crossing button, and rejects town residents', () => {
   const state = expeditionState('tower-ai-rp');
   let targetFloor = null;

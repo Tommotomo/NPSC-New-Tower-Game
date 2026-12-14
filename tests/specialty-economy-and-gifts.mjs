@@ -128,8 +128,8 @@ test('hidden character gift tastes produce love/dislike reactions, record discov
   // Before gifting: discovered tastes must be empty and notebook UI must never leak preferences.
   assert.equal(giftHistoryForPerson(s, '남라온').discovered.length, 0);
   const preHtml = renderStatusNotebook(s, 'status');
-  assert.ok(preHtml.includes('직접 선물을 건네며 취향을 알아가 보세요'));
-  assert.ok(!preHtml.includes('♥ 소형 태엽 장식 모형'));
+  assert.match(preHtml,/직접 선물을 건네[^<]*취향을 알아가 보세요/);
+  assert.doesNotMatch(preHtml,/sb-taste-chip is-love"[^>]*>[^]*?<\/svg><\/span>소형 태엽 장식 모형<\/span>/u);
 
   // 1) 남라온 loves clockwork-bird (base 11 -> round(11 * 1.6) = 18)
   const beforeLaon = characterAffinities(s).get('남라온')?.score || 0;
@@ -190,8 +190,8 @@ test('hidden character gift tastes produce love/dislike reactions, record discov
   assert.equal(hist.discovered.find(d => d.itemId === 'item.gift.clockwork-bird')?.reaction, 'love');
   assert.equal(hist.discovered.find(d => d.itemId === 'item.gift.ember-spirit')?.reaction, 'dislike');
   const postHtml = renderStatusNotebook(reloaded, 'status');
-  assert.ok(postHtml.includes('♥ 소형 태엽 장식 모형'));
-  assert.ok(postHtml.includes('✕ 노을쇠 숙성 증류주'));
+  assert.match(postHtml,/sb-taste-chip is-love"[^>]*>(?:(?!<\/span>).)*<\/span>소형 태엽 장식 모형<\/span>/su);
+  assert.match(postHtml,/sb-taste-chip is-dislike"[^>]*>(?:(?!<\/span>).)*<\/span>노을쇠 숙성 증류주<\/span>/su);
 });
 
 test('ceremony crafting preserves explicit relationships while common trust controls perks, recovery gifts and AI tokens', () => {

@@ -18,7 +18,9 @@ function partyRules(scene, stableRules, volatileRules) {
   }
   const present=Boolean(roster.present?.length || scene.companion || scene.fellowTraveller || scene.fieldKit?.shop?.merchant || turn.sceneNotes?.some(line=>line.speaker));
   const casts=casting.mode==='chance' || casting.mode==='sought' || casting.mode==='free';
-  if (rpFocus) {
+  if (scene.personalQuestion) {
+    volatileRules.push('현재 자리에 없는 사람을 대화에 끼워 넣지 않는다. 현장 인원은 roster.present를 따른다.');
+  } else if (rpFocus) {
     stableRules.push('롤플레잉 집중 모드다. 원작 인물이나 새 조연이 장면 흐름에 맞게 자유롭게 등장하고, 동행·협력·이별·독자 행동을 지문과 대사로 자연스럽게 펼칠 수 있다.');
   } else if (casts) {
     volatileRules.push(casting.mode==='chance' ? 'casting.candidates 중 역할과 cue가 맞는 한 사람과 자연스럽게 길이 겹칠 수 있다.' : '현장에서 찾는 casting.candidates에게 실제로 응답할 기회를 준다.');
@@ -30,6 +32,9 @@ function partyRules(scene, stableRules, volatileRules) {
   stableRules.push('roster.present는 현장 인물, travellers는 이동 동행, helpers는 현지 협력자다. known과 단순 언급은 출석이 아니다.');
   if (scene.voiceGuide?.some(entry => entry.nonverbal)) volatileRules.push('voiceGuide에서 nonverbal인 인물은 사람 말을 하지 못한다. 그 인물의 반응은 direction에 따라 gm 지문에 몸짓으로만 쓴다.');
   if (scene.voiceGuide?.length) stableRules.push('화자별 voiceGuide.direction과 speech에서 종결어미·호칭·어휘·문장 호흡을 살린다. 반말·해라체·사투리·건조한 하십시오체인 인물을 평이한 존댓말로 뭉개지 않는다. 샘플을 이전 대사로 여기거나 그대로 베끼지 않는다.');
+  if (scene.privateTalk) volatileRules.push('privateTalk은 둘만 있을 때 해당 화자가 꺼낼 수 있는 개인사다. 이미 나눈 대화로 가정하지 않는다. 요청에 맞는 한 대목만 본인의 말씨로 들려준다. 주변 인물에게 공유하지 않고 다른 비밀을 지어내지 않는다. 개인사와 별개로 가나안의 내막은 secretRule을 따른다.');
+  if (scene.privateTalk?.speaker==='채이레') volatileRules.push('지금은 채이레가 등반자와 단둘이 있다. 서기가 동행하는 평소와 구별하고 다른 사람을 등장시키지 않는다.');
+  if (scene.personalQuestion && !scene.privateTalk) volatileRules.push('지금은 새 속이야기가 열리지 않았다. 아직 모르는 비밀을 확정하거나 암시하지 말고 그 인물답게 선을 긋거나 둘만 있을 때로 미룬다.');
   if (roster.witnessAccounts?.length) stableRules.push('witnessAccounts는 그 화자가 직접 기억하거나 사실로 믿는 말이다. 잃어버린 기억을 다른 인물의 자료에서 가져오지 않는다.');
   if (roster.priorTies?.length || scene.confirmedRelationships?.length || scene.playerAffinities?.length) stableRules.push('기존 인연은 기록된 당사자 사이에서만 호칭·행동에 반영한다. 원정에서 겪은 일을 이어 가고, 친밀도·고백·사과만으로 연애·이별·용서를 확정하지 않는다.');
   if (turn.addressedTo) volatileRules.push('thisTurn.addressedTo가 직접 답한다. 다른 인물이 대답을 가로채지 않는다.');

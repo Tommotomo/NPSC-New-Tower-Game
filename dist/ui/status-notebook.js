@@ -6,7 +6,7 @@ import {statusData} from './status-data.js';
 import {canRemoveMetPerson} from '../game/party.js';
 import {partySizeText} from './party-controls.js';
 import {sourceSceneLink} from './scene-archive.js';
-import {affinityReading} from './affinity.js';
+import {affinityReading,personalStoryReading} from './affinity.js';
 import {giftHistoryForPerson} from '../game/gift-system.js';
 import {gateDossierFor} from '../game/gate-notes.js';
 import {companionHealth} from '../game/party-health.js';
@@ -343,6 +343,7 @@ function relationRowHTML(entry, state) {
     </summary>
     <div class="sb-rel-body">
       ${affinityReading(record, {showNext: true, travelling: isParty, alive})}
+      ${personalStoryReading(name,record,'relation',state.player)}
       <div class="sb-gift-block">
         ${giftQuotaHTML}
         ${tokensHTML}

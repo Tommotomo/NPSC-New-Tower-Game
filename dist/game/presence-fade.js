@@ -59,7 +59,7 @@ export function fadeQuietVisitors(state,{player,text='',speakers=[],quiet=QUIET_
   const settled = new Set();
   for (const name of [...state.scenePeople]) {
     if (settled.has(name)) continue;
-    const group = withTravelPartners([name],state.player.name).filter(member=>state.scenePeople.includes(member));
+    const group = withTravelPartners([name],state.player.name,state).filter(member=>state.scenePeople.includes(member));
     for (const member of group) settled.add(member);
     if (group.some(member=>keep.has(member) || (silence.get(member) ?? 0) < quiet)) continue;
     const start = state.log.length;

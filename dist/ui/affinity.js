@@ -1,7 +1,22 @@
-import {escapeHTML as h} from './shared.js';
+import {escapeHTML as h,renderDisclosure} from './shared.js';
+import {personalStories} from '../game/personal-stories.js';
 import {AFFINITY_PERK_TIERS, TRUST_PERK_TIERS, perkSpecForRecord} from '../game/affinity-perks.js';
 
 const signed = points => points > 0 ? '+'+points : String(points);
+
+// Use the same eligibility as a private conversation. A locked row has no story text.
+export function personalStoryReading(name,record,scope,player) {
+  const rows=personalStories(name,record,player);
+  if (!rows.length) return '';
+  const count=rows.filter(row=>row.open).length;
+  const body=rows.map(row=>row.open
+    ? '<p><strong>'+h(row.title)+'</strong></p><p>'+h(row.scene)+'</p><p>“'+h(row.line)+'”</p>'+
+      (row.margin ? '<p><strong>플레이어만 읽는 여백</strong><br>'+h(row.margin)+'</p>' : '')
+    : '<p>'+h(row.condition)+'에 '+(row===rows[0]?'첫':'두 번째')+' 이야기가 열려요.</p>').join('');
+  return renderDisclosure({summary:'둘만의 이야기 · '+count+'/'+rows.length,
+    attrs:'data-notebook-detail="story:'+scope+':'+h(name)+'"',
+    bodyHTML:'<div class="archive-prose">'+body+'<p>둘이 있을 때 “속이야기 들려줘”라고 물어볼 수 있어요.</p></div>'});
+}
 
 function renderPerkBadges(spec, {travelling = null, alive = true} = {}) {
   if (spec.isNegative) {

@@ -935,16 +935,17 @@ export function settleGateNotes(state) {
         summary.replies.push(item.from);
       } else if (entry) {
         // 또 부탁 (+2)
+        const shortReply=entry.againReply ? '답장을 남겼다. “'+entry.againReply+'”' : '고맙다는 짧은 답장을 남겼다.';
         appendGateSystemLog(
           state,
-          `평상 쪽지 · ${josa(item.from,'이','가')} 부탁한 ${givenLabel}을(를) 받아 가고 고맙다는 짧은 답장을 남겼다.`,
+          `평상 쪽지 · ${josa(item.from,'이','가')} 부탁한 ${givenLabel}을(를) 받아 가고 ${shortReply}`,
           {
             person:item.from,
             kind:'again',
             noteId:item.noteId,
             points:2,
             noteText:orig ? gateNoteBody(orig) : '',
-            replySummary:'고맙다는 짧은 답장을 남겼다.',
+            replySummary:shortReply,
             givenItem:givenLabel,
             qty:item.qty,
           }

@@ -1949,6 +1949,63 @@ export function unreadArrivalNotice(state) {
   return `${ctx.outpostName}에 편지 ${countWord}이 와 있다.`;
 }
 
+// 인물 편지에는 말투 견본과 작문용 지시를 그대로 싣지 않는다.
+// 답장에 포함된 선물 반응, 사과, 약속의 결정은 이미 정해진 내용만 옮긴다.
+function personalLetterLines(state, entry, prof) {
+  const {register, local}=prof;
+  const say=(plain, pado, quiet, formal)=>({banmal:plain,dialect:pado,polite:quiet,formal})[register];
+  const reply=entry.kind==='reply';
+  const facts=Array.isArray(entry.must) ? entry.must : [];
+  const first=facts[0] || '';
+  const lines=[reply ? local.received : (entry.fromPlace || '여기')+local.news];
+  if (reply) {
+    const parcel=facts.find(line=>line.startsWith('동봉한 '));
+    if (parcel) {
+      const name=parcel.slice(4).split('을(를)')[0];
+      const reaction=parcel.includes('별로 좋아하지 않음') ? say('내 취향은 아니야.','내는 이런 거 잘 안 쓴다.','저한테는 조금 안 맞아서요⋯.','제 취향과는 조금 다릅니다.')
+        : /매우 기뻐함|좋아함/u.test(parcel) ? say('마음에 들어.','마음에 든다.','마음에 들어요.','마음에 듭니다.') : '';
+      lines.push(name+', '+say('잘 받았어.','잘 받았다.','잘 받았어요.','잘 받았습니다.')+(reaction?' '+reaction:''));
+    }
+    if (facts.includes('등반자의 사과를 받았다')) lines.push(say('사과는 읽었어.','사과한 건 읽었다.','사과하신 말씀도 읽었어요⋯.','사과하신 말씀도 읽었습니다.'));
+    const decline=facts.find(line=>line.includes('약속은 사정상 어렵다고'));
+    if (decline) lines.push(decline.split(' 약속은')[0]+say(' 약속은 어려워.','에는 못 간다.','에는 못 갈 것 같아요⋯.','에는 뵙기 어렵습니다.'));
+  } else if (entry.topicId?.startsWith('pet_')) {
+    const pet=first.match(/「[^」]+」/u)?.[0] || '작은 녀석';
+    lines.push(pet+say(' 말이야. 전에도 밥때를 이렇게 잘 알았어?',' 말이다. 원래 밥때 되면 이래 잘 일어나나?',' 말인데요⋯. 예전에도 밥때가 되면 먼저 일어났어요?',' 이야기입니다. 예전에도 식사 때가 되면 먼저 일어나곤 했습니까?'));
+  } else if (entry.topicId==='recent_story' || entry.topicId==='memory_spark') {
+    lines.push(say('그날 일이 자꾸 생각나. 넌 어떻게 기억해?','그날 일 생각나나? 내는 가끔 생각난다.','그날 일은⋯ 어떻게 기억하세요?','그날 일이 생각났습니다. 어느 대목이 가장 기억에 남으십니까?'));
+  } else if (entry.cause?.startsWith('conflict:')) {
+    lines.push(say('지난 일은 아직 얘기가 안 끝났어.','그날 일 그냥 넘길 끼가?','그날 일은⋯ 아직 마음에 남아 있어요.','지난 일에 관해 더 드릴 말씀이 있습니다.'));
+  } else if (entry.cause?.startsWith('rescue:')) {
+    lines.push(say('구조됐다는 소식 들었어. 지금은 어때?','구조됐다 카더라. 다친 덴 없나?','구조되셨다고 들었어요⋯. 지금은 좀 어떠세요?','구조되셨다고 들었습니다. 지금은 좀 어떠십니까?'));
+  } else if (entry.cause?.startsWith('boss:') || entry.cause?.startsWith('home_event:')) {
+    const news=first.replace('등반자 이름',state.player.name+' 이름').replace(/들었다$/u,say('들었어.','들었다.','들었어요⋯.','들었습니다.'));
+    lines.push(news);
+  } else if (entry.kind==='greeting') {
+    // 발신자가 고른 화제를 살리고 장면이나 약속을 새로 확정하지 않는다.
+    const topics={
+      daily_episode:say('오늘은 종이에 먹을 엎질러서 두 번 썼어. 그쪽은 어때?','먹이 번져가 다시 쓴다. 니는 오늘 뭐 했노?','먹이 좀 번졌어요⋯. 오늘은 어떻게 보내셨어요?','먹이 번져서 한 장을 새로 썼습니다. 오늘은 어떻게 지내셨습니까?'),
+      small_dilemma:say('먼저 쉬면 일을 끝내기 싫고, 일부터 하면 쉴 틈이 없어. 넌 어떻게 해?','일 끝내고 묵을까, 묵고 일할까. 니 같으면 우짤래?','일을 좀 남겨 두고 쉬어도⋯ 괜찮을까요?','일을 어디까지 마쳐야 마음 편히 쉴 수 있을까요?'),
+      season_taste:say('요즘은 찬 게 좋아, 따뜻한 게 좋아?','따신 거 묵을래, 시원한 거 묵을래?','요즘은 어떤 차를 드세요⋯?','요즘 즐겨 드시는 차가 있으십니까?'),
+      town_scene:say('여긴 사람 발소리가 한참 이어져. 그쪽은 좀 조용해?','여는 종일 발소리가 난다. 그짝은 좀 조용하나?','여긴 발소리가 좀 많이 나요⋯. 거긴 어때요?','여기는 이 시간에도 오가는 사람이 많습니다. 그쪽은 어떠십니까?'),
+      curious_ask:say('전에 물어보려던 건데, 쉴 때는 주로 뭐 해?','니는 일 없을 때 뭐 하노?','저기⋯ 쉬는 날엔 주로 뭘 하세요?','쉬는 날을 어떻게 보내시는지 여쭤봐도 되겠습니까?'),
+      craft_habit:say('자주 쓰는 건 왼손 닿는 쪽에 놨어. 꺼낼 때마다 훨씬 편해.','맨날 쓰는 거 손 닿는 데 놔두이 편하네.','자주 쓰는 것들은⋯ 왼쪽에 모아 뒀어요.','자주 쓰는 물건을 가까이 옮겼습니다. 손이 한결 편해졌습니다.'),
+      around_people:say('아까 누가 네 이름을 부르는 줄 알았어. 한 글자가 다르더라.','아까 니 부르는 줄 알았다. 이름 한 자가 다르데.','비슷한 이름을 듣고⋯ 잠깐 돌아봤어요.','비슷한 이름이 들려서 잠깐 돌아봤습니다. 한 글자가 달랐습니다.'),
+      small_wish:say('시간 나면 차 한 잔 할래?','담에 내하고 차 한 잔 할래?','언제⋯ 차 한 잔 같이 마셔도 될까요?','편하실 때 차 한 잔 같이하시겠습니까?'),
+      writing_moment:say('창에 종이 한 장이 자꾸 부딪쳐. 꺼낸 김에 네게 써.','종이가 자꾸 팔랑대길래 잡아 놓고 쓴다.','창가에 앉으니까⋯ 편지가 쓰고 싶어졌어요.','창가에 앉았다가 이 편지를 쓰기 시작했습니다.'),
+      specific_checkin:say('어젯밤엔 몇 시간 잤어?','어젯밤엔 좀 잤나?','어제는⋯ 잠 좀 주무셨어요?','어제는 몇 시간이나 주무셨습니까?'),
+    };
+    if (topics[entry.topicId]) lines.push(topics[entry.topicId]);
+  }
+  const appt=entry.appointment;
+  if (appt) {
+    const at=formatAppointmentDay(state,appt)+' '+appt.slot+' '+(placeById[appt.place]?.name || appt.place);
+    if (facts.some(line=>line.includes('미루어 수락했다'))) lines.push(say('날짜는 뒤로 미뤘어.','날짜는 좀 미뤘다.','날짜는 좀 미뤘어요⋯.','날짜는 뒤로 미뤘습니다.'));
+    lines.push(at+(reply ? say('에서 봐.','에서 보자.','에서 봬요.','에서 뵙겠습니다.') : say('에서 볼까?','에서 볼래?','에서 뵐까요⋯?','에서 뵐 수 있을까요?')));
+  }
+  return lines;
+}
+
 // 7.7절 기본 서술 (모델이 없거나 연습/기본 서술 선택 시)
 export function buildFallbackLetter(state, entry) {
   const playerName = state?.player?.name || '등반자';
@@ -1977,7 +2034,9 @@ export function buildFallbackLetter(state, entry) {
     : `${playerName} 님께,`;
 
   const paragraphs = [];
-  if (entry.kind === 'reply') {
+  if (isFixed && prof?.local) {
+    paragraphs.push(...personalLetterLines(state,entry,prof));
+  } else if (entry.kind === 'reply') {
     paragraphs.push(`${say.received} ${mustLines.join('. ')}.`);
   } else if (entry.fromKind === 'resident') {
     const intro = (entry.topicId === 'pet_settle' || entry.topicId === 'pet_update')
@@ -1991,16 +2050,14 @@ export function buildFallbackLetter(state, entry) {
   }
   const porchMemory=(isFixed || isSpecial) ? porchFallbackMemory(state,entry.from,register) : '';
   if (porchMemory) paragraphs.push(porchMemory);
-  if (speechSample) {
-    paragraphs.push(`“${speechSample}” ${say.farewell}`);
-  } else {
-    paragraphs.push(say.until);
+  if (!prof?.local) {
+    paragraphs.push(speechSample ? `“${speechSample}” ${say.farewell}` : say.until);
   }
 
   const closing = prof?.closing || (entry.fromKind === 'institution' ? '이상 서한을 마칩니다.' : say.closing);
   const signature = entry.from;
-  const postscript = entry.enclosed ? say.enclosed : '';
-  const gist = `${entry.from}: ${(mustLines[0] || entry.kind).slice(0, 44)}`;
+  const postscript = entry.enclosed ? (prof?.local?.enclosed || say.enclosed) : '';
+  const gist = `${entry.from}: ${(prof?.local ? paragraphs.join(' ') : (mustLines[0] || entry.kind)).slice(0, 44)}`;
 
   return {
     greeting,

@@ -36,7 +36,7 @@ function settledNarrative(state,action,receipts) {
       const name=action.partyStart?.firstMeeting;
       const seenCity=state.log.some(line=>line.turn<action.turn && line.place===action.place);
       const known=receipts.some(line=>name && line.person===name && line.partyAction==='meet' && line.text.startsWith('다시 만남'));
-      const opening=returningOpening(seenCity,name,known,state.player);
+      const opening=returningOpening(seenCity,name,known,state.player,state);
       return [{...gm(opening.gm),...(opening.openingTitle ? {openingTitle:opening.openingTitle,choices:opening.choices} : {})},
         ...(opening.companion ? [{role:'companion',speaker:name,text:opening.companion,campaignOpeningDialogue:true}] : [])];
     }

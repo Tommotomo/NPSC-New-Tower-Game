@@ -129,7 +129,7 @@ test('local dialogue reflects each character Atlas speech register instead of un
 
   const politeGame = createGame({name: '연두'}, {firstMeeting: '사현우'});
   act(politeGame, '내 이름 기억해?', politeGame.place);
-  assert.match(politeGame.log.at(-1).text, /이라고 하셨죠\? 기억하고 있어요/);
+  assert.match(politeGame.log.at(-1).text, /연두 씨⋯\. 네, 기억해요/);
 });
 
 test('the corrected voices reach local dialogue, the dossier and the selected model', () => {
@@ -152,17 +152,30 @@ test('the corrected voices reach local dialogue, the dossier and the selected mo
     assert.match(request.system,/voiceGuide\.direction/);
   }
   const dan=createGame({name:'연두',sheet:{job:'선장'}},{firstMeeting:'단우주'});
-  assert.match(say(dan,'안녕!'),/먼저 말씀해 줘/);
+  assert.match(say(dan,'안녕!'),/출발 시각부터 말해/);
+  assert.match(say(dan,'상관 이야기를 하다가 어른에게 인사를 건넨다.'),/출발 시각부터 말해/);
   assert.match(say(dan,'내 이름 기억해?'),/연두, 기억해\./);
+  const superior=createGame({name:'연두',sheet:{relationships:'단우주의 직속 상관'}},{firstMeeting:'단우주'});
+  assert.match(say(superior,'안녕!'),/보고드리겠습니다/);
+  assert.match(say(superior,'내 이름 기억해?'),/연두 님\. 기억합니다/);
   const kwon=createGame({name:'연두'},{firstMeeting:'권파도'});
-  assert.match(say(kwon,'안녕!'),/왔네예/);
-  assert.match(say(kwon,'내 이름 기억해?'),/잊겠습니꺼/);
-  assert.match(say(kwon,'내가 도울게, 약속할게.'),/단디 기억할게예/);
+  assert.match(say(kwon,'안녕!'),/왔나.*앉아라/);
+  assert.match(say(kwon,'내 이름 기억해?'),/와 잊겠노/);
+  assert.match(say(kwon,'내가 도울게, 약속할게.'),/니 몫만 해라/);
+  const padoReport=createGame({name:'해원결'},{firstMeeting:'권파도'});
+  assert.match(say(padoReport,'안녕!'),/선생님.*주이소.*다릅니다/);
   const tae=createGame({name:'연두'},{firstMeeting:'천태율'});
-  assert.match(say(tae,'안녕!'),/봐 드리죠/);
-  assert.match(say(tae,'천태율에게 사람이 쓰러졌다고 외친다.'),/어느 쪽입니꺼/);
-  assert.match(say(tae,'천태율에게 환자가 드디어 눈을 떴다고 알린다.'),/눈 떴다꼬예/);
-  assert.match(say(tae,'내 이름 기억해?'),/기억하고 있습니다/);
+  assert.match(say(tae,'안녕!'),/아이고.*앉을래/);
+  assert.match(say(tae,'천태율에게 사람이 쓰러졌다고 외친다.'),/어디고\? 비켜 봐/);
+  assert.match(say(tae,'천태율에게 환자가 드디어 눈을 떴다고 알린다.'),/눈 떴다꼬\?.*어떻노/);
+  assert.match(say(tae,'내 이름 기억해?'),/연두, 맞제/);
+  const doctor=createGame({name:'해원결'},{firstMeeting:'천태율'});
+  doctor.log.push({id:'old-friend',turn:0,role:'system',rpChange:{field:'relationship',person:'천태율',value:'친구'}});
+  assert.match(say(doctor,'안녕!'),/오셨습니까.*앉겠습니다/);
+  assert.match(say(doctor,'사람이 쓰러졌어!'),/어느 쪽입니까\? 바로 가겠습니다/);
+  const bystander=createGame({name:'연두'},{firstMeeting:'천태율',travelTogether:true});
+  changeParty(bystander,'meet','해원결');
+  assert.match(say(bystander,'천태율에게 인사를 건넨다.'),/아이고.*앉을래/);
   const friend=createGame({name:'권파도'},{firstMeeting:'천태율'});
   assert.match(say(friend,'안녕!'),/왔나\?/);
   const newFriend=createGame({name:'초행자'},{firstMeeting:'천태율'});

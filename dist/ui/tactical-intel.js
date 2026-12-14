@@ -3,7 +3,7 @@ import {fieldView} from '../game/field-kit.js';
 import {canEnterFloor} from '../game/tower-db.js';
 import {isCampaignOpening} from '../game/campaign-opening.js';
 import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl,towerNpcBannerFocus} from '../game/portraits.js';
-import {npcPortraitLevel,partyAdmission,withTravelPartners} from '../game/party.js';
+import {canSeparateIre,npcPortraitLevel,partyAdmission,withTravelPartners} from '../game/party.js';
 import {companionHealth} from '../game/party-health.js';
 import {npcProgress} from '../game/npc-progression.js';
 import {presenceStatusData} from './status-data.js';
@@ -266,18 +266,26 @@ export function objectiveTargetRoom(state) {
   return nextExit || state.place;
 }
 
+// 첫 만남에서는 같이 움직이던 두 사람을 개별로 선택할 수 있을 때만 이름을 붙인다.
+export function individualTravelName(state, name) {
+  const short=name==='위새봄' ? '새봄' : name==='채이레' ? '이레' : '';
+  if (!short || ['채이레','위새봄'].includes(state.player.name)) return '';
+  return canSeparateIre(state) ? short : '';
+}
+
 function presencePartyActions(state, person, members, index) {
   const name = `data-name="${h(person.name)}"`;
+  const single = individualTravelName(state,person.name);
   const locked = Boolean(state.pendingReply);
   const waiting = '장면 응답이 끝나면 파티를 변경할 수 있습니다.';
   const hintId = `presence-action-hint-${index}`;
   const hint = text => text ? `<p class="presence-action-note" id="${hintId}">${h(text)}</p>` : '';
   if (person.kind !== 'party') {
-    const {group,blocked} = partyAdmission(members,person.name,state.player.name);
+    const {group,blocked} = partyAdmission(members,person.name,state.player.name,state);
     const note = locked ? waiting : blocked || (group.length > 1 ? `함께 합류하는 인물 · ${group.slice(1).join(', ')}` : '');
-    const join = actionButton('파티 맺기','party-change','','ds-btn ds-btn--primary ds-btn--xs presence-action is-join',
+    const join = actionButton(single ? single+'만 합류' : '파티 맺기','party-change','','ds-btn ds-btn--primary ds-btn--xs presence-action is-join',
       `${name} data-command="join"${blocked ? ' data-presence-locked' : ''}${locked || blocked ? ' disabled' : ''}${note ? ` aria-describedby="${hintId}"` : ''}`);
-    const dismiss = actionButton('동행 끝내기','party-change','','ds-btn ds-btn--secondary ds-btn--xs presence-action is-dismiss',
+    const dismiss = actionButton(single ? single+'만 보내기' : '동행 끝내기','party-change','','ds-btn ds-btn--secondary ds-btn--xs presence-action is-dismiss',
       `${name} data-command="dismiss"${locked ? ' disabled' : ''}${locked ? ` aria-describedby="${hintId}"` : ''}`);
     return `<div class="ds-btn-group presence-action-row" data-layout="equal" data-presence-actions>${join}${dismiss}</div>${hint(note)}`;
   }
@@ -285,7 +293,7 @@ function presencePartyActions(state, person, members, index) {
   const disabled = locked ? ` disabled aria-describedby="${hintId}"` : '';
   const promptId = `presence-action-prompt-${index}`;
   return `<div class="ds-btn-group presence-action-row" data-layout="equal" data-presence-actions>
-      ${actionButton('추방하기','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="leave"${disabled}`)}
+      ${actionButton(single ? single+'만 보내기' : '추방하기','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="leave"${disabled}`)}
       ${actionButton('파티 해산','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="disband"${disabled}`)}
     </div>${hint(locked ? waiting : '')}
     <div class="presence-confirmation" data-presence-confirmation hidden>
@@ -310,11 +318,12 @@ export function setPresenceConfirmation(card, command, state) {
     return;
   }
   const disbanding = command === 'disband';
-  const names = disbanding ? state.partyMembers : withTravelPartners([card.dataset.presencePerson],state.player.name);
-  panel.querySelector('[data-presence-prompt]').textContent = (disbanding
+  const names = disbanding ? state.partyMembers : withTravelPartners([card.dataset.presencePerson],state.player.name,state);
+  const single = !disbanding && individualTravelName(state,card.dataset.presencePerson);
+  panel.querySelector('[data-presence-prompt]').textContent = single ? names[0]+'만 먼저 보낼까요?' : (disbanding
     ? '파티를 해산하면 다음 파티원 전원이 떠납니다. '
     : '다음 인물을 파티에서 추방할까요? ') + names.join(' · ');
-  confirm.textContent = disbanding ? '파티 해산' : '추방하기';
+  confirm.textContent = disbanding ? '파티 해산' : single ? single+'만 보내기' : '추방하기';
   panel.querySelector('[data-act="presence-cancel"]').focus();
 }
 

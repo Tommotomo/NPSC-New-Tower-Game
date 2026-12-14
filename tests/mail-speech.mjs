@@ -58,10 +58,28 @@ test('편지 요청은 말씨를 앞에 두고, 호감 어조 대신 마음의 �
   assert.match(req.context.letter.distance, /서먹|안부|가까운/);
   const sender = req.context.sender;
   assert.match(sender, /^이름·역할: 단우주/);
-  assert.match(sender.split('\n')[1], /^말씨: 누구에게나 반말/);
-  assert.match(sender, /말투 지시: 누구에게나 반말을 쓴다/);
-  assert.match(sender, /맺음말 예시: 다음에 또 기록을 나눠 보자\./);
+  assert.match(sender.split('\n')[1], /^말씨: 낮고 단조로운 반말/);
+  assert.match(sender, /말투 지시: .*실제 지휘.*상급자/);
+  assert.match(sender, /맺음말 예시: 여기까지야\./);
   assert.ok(!sender.includes('"“'), '예문 따옴표가 겹치지 않는다');
+});
+
+test('개인 편지에는 다른 동료에게만 쓰는 호칭과 대사를 넣지 않는다',()=>{
+  for (const name of ['차무연','사현서','사현우','원새벽','단우주','채이레','해원결','천태율','권파도','주연호','모세']) {
+    const s=stateWith(name,40);
+    const entry={id:'test-'+name,kind:'reply',from:name,fromKind:'fixed',must:[],fromPlace:'종문성',sentAt:0,arriveAt:0};
+    const body=buildFallbackLetter(s,entry);
+    const words=[...body.paragraphs,body.closing].join(' ');
+    assert.doesNotMatch(words,/「|“|안부를 전한다|등반자에게|건승을 빕니다|누구에게나/,name);
+    if (['모세','천태율','권파도','단우주','사현서'].includes(name)) assert.doesNotMatch(words,/당신|습니다|십시오|세요|니다\.|지요|하이소|주이소/,name);
+  }
+  for (const name of ['천태율','사현우','권파도']) {
+    const {s,reply}=replyFrom(name);
+    const sender=buildMailRequest(s,reply.id).context.sender;
+    assert.doesNotMatch(sender.match(/말투 예문: .*/)[0], /선생님,|형, 거기 서|선장님,|주이소/,name);
+  }
+  assert.match(FIXED_MAIL_PROFILES.천태율.speech,/경상도.*반말/);
+  assert.match(FIXED_MAIL_PROFILES.모세.speech,/부드러운 반말/);
 });
 
 test('모델 없이 쓰는 기본 편지도 인물 말씨를 따른다',() => {

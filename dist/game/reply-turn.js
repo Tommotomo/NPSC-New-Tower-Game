@@ -99,13 +99,13 @@ function alreadyMet(state,name) {
 function writeCampaignEntry(next,choice,{seenCity,known,movement,arrivalRecords=[],declaration,actionId=crypto.randomUUID()}) {
   const {firstMeeting:name,travelTogether} = choice;
   const previous = next.partyMembers;
-  const met = withTravelPartners(name ? [name] : [],next.player.name);
+  const met = withTravelPartners(name ? [name] : [],next.player.name,next);
   next.encounter = name;
   next.companion = travelTogether ? name : null;
   next.partyMembers = travelTogether ? met : [];
   next.scenePeople = travelTogether ? [] : met;
   next.collaborators = [];
-  const opening = returningOpening(seenCity,name,known,next.player);
+  const opening = returningOpening(seenCity,name,known,next.player,next);
   const line = (role,text,extra={}) => ({id:crypto.randomUUID(),place:'bellgate',turn:next.turn,role,text,...extra});
   next.log.push(line('player',declaration || '종문성에서 본편을 시작한다.',{id:actionId,sceneAction:'start-campaign',target:'bellgate',partyStart:choice}));
   if (movement) next.log.push(movement);

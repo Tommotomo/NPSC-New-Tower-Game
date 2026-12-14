@@ -8,7 +8,7 @@ import {buildRelationEntries, relationRowHTML, wrapRemovableRelationRow} from '.
 import {jobRecordSection} from './job-record.js';
 import {playerAnswers} from './player-editor.js';
 import {sourceSceneLink} from './scene-archive.js';
-import {affinityPerkRoadmap} from './affinity.js';
+import {affinityPerkRoadmap, personalStoryReading} from './affinity.js';
 import {companionPatronageBlock, patronageSouvenirShelf} from './companion-patronage.js';
 import {fieldView} from '../game/field-kit.js';
 import {homeCitySpec, homeDwellingName} from '../game/home-city.js';
@@ -771,6 +771,7 @@ function personRecord(state, model, name, {loreTab = 'profile', includeHero = fa
   return `<section class="cb-person" data-companion-profile="${h(name)}" aria-label="${h(name)} 인물 기록">
     ${includeHero ? heroCard(state, model, name, partyMemberActionsHTML(state, name), true, {travelling}) : ''}
     ${perksSection(state, name, affinity, {travelling, alive})}
+    ${person.canon ? personalStoryReading(name,affinity,'book',state.player) : ''}
     ${showEquip ? equipmentSection(state, name, compEquip, model.fieldRevision) : ''}
     ${travelling ? growthSection(state, name) : ''}
     ${socialSection(state, model, name)}

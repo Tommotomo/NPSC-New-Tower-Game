@@ -7,6 +7,7 @@ import {companionHealth} from './party-health.js';
 import {narratedArrival, narratedFastArrival} from './scene-travel.js';
 import {expeditionBonds} from './bond-records.js';
 import {characterAffinities} from './affinity.js';
+import {privateConversation,asksForConfidence} from './personal-stories.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {relationshipTokensForPrompt} from './gift-system.js';
 import {patronagePromptContext, recentPatronageContext} from './companion-patronage.js';
@@ -441,7 +442,10 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const sheetInquiry = current.aftermath.some(line=>line.topic==='player.sheet');
   const roster = partyRoster(state);
   const leftBehind = departurePeople(state);
-  const cast = encounterCasting(unlocked,current,leftBehind);
+  // Do not introduce a new bystander during a private exchange, even in free RP.
+  const privateQuestion=!sheetInquiry && asksForConfidence(current.player.text);
+  const cast = privateQuestion && roster.present.length===1
+    ? {mode:'none',candidates:[],allowLocal:false} : encounterCasting(unlocked,current,leftBehind);
   const casting = {...cast,candidates:cast.candidates.map(({speech,...candidate})=>candidate)};
   const addressed = addressedPartyName(state,current.player.text);
   const city = cityName(here.id);
@@ -596,6 +600,11 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   if (relationshipCommand) relatedNames.add(relationshipCommand.person);
   const confirmedRels = confirmedRelationships(state,current.player.text,relatedNames);
   const affinities = characterAffinities(state);
+  const listener=addressed || companionObj?.name;
+  const personalQuestion=freeAction && privateQuestion;
+  const privateTalk=personalQuestion && listener && roster.present.length===1 &&
+    roster.present[0]===listener && !mentionedPeople(words,actor.name,{includeCompanion:true}).some(p=>p.name!==listener);
+  const confidences=privateTalk ? privateConversation(listener,affinities.get(listener),actor) : [];
   const affinityNames = [...new Set([state.encounter,state.companion,...relatedNames,addressed])].filter(name=>affinities.has(name));
   const playerAffinities = affinityNames.slice(0,8).map(name=>{
     const {stage,score} = affinities.get(name);
@@ -675,6 +684,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     companion: companionObj,
     ...(fellowTravellerObj ? {fellowTraveller: fellowTravellerObj} : {}),
     ...(voiceGuide.length ? {voiceGuide} : {}),
+    ...(confidences.length ? {privateTalk:{speaker:listener,stories:confidences}} : {}),
+    ...(personalQuestion ? {personalQuestion:true} : {}),
     playerAffinities,
     confirmedRelationships: confirmedRels,
     ...(partyMembersHealth.length ? {partyHealth: partyMembersHealth} : {}),
