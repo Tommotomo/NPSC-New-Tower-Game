@@ -1,4 +1,4 @@
-import {catById,coatLabel} from './cat-data.js';
+import {catById,coatLabel,recordSheet} from './cat-data.js';
 import {catNestState,isFixedNpcRecipient,petAdoptedInfo,petBirthInfo} from './cats.js';
 import {backyardMinutes} from './world-clock.js';
 
@@ -8,7 +8,7 @@ const nameOf = rec=>rec?.nickname || entry(rec)?.name || '동물';
 const description = rec=>{
   const animal=entry(rec);
   return {name:nameOf(rec),species:animal?.species==='dog' ? '강아지' : '고양이',
-    coat:animal ? coatLabel(animal.sheet) : ''};
+    coat:animal ? coatLabel(recordSheet(rec) || animal.sheet) : ''};
 };
 
 // 분양 기록은 소유 관계를 알려 준다. 그 동물이 현재 장면에 있다는 뜻은 아니다.

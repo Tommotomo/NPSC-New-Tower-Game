@@ -162,6 +162,17 @@ export const knownSheet = sheet=>{
   const [kind,name]=String(sheet).split('/');
   return Boolean(SPECIES[kind]?.sheets.includes(name));
 };
+// 이름 있는 동물의 개체별 생김새. 기록의 sheet가 같은 종의 알려진 시트일 때만 명부 그림을 덮어쓴다.
+export const validNamedSheet = (id,sheet)=>{
+  const named=catById.get(id);
+  return Boolean(named) && typeof sheet==='string' && knownSheet(sheet) && sheet.startsWith(named.species+'/');
+};
+export function recordSheet(rec) {
+  if (rec?.stray) return rec.stray.sheet;
+  const named=catById.get(rec?.id);
+  if (!named) return null;
+  return validNamedSheet(rec.id,rec.sheet) ? rec.sheet : named.sheet;
+}
 const DOG_MODIFIERS = new Set(['medium','light','dark','solid','pure','classic','jet','deep','shaded','tri','bi','merle','spotted','english','wolf','hare','pied','badger','dun','tricolor']);
 export function sheetTraits(sheet) {
   const [kind,name='']=String(sheet).split('/');

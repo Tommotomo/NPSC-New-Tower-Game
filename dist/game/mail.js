@@ -18,7 +18,7 @@ import {giftBonusForItem} from './field-crafting.js';
 import {isReservedExpeditionReward} from './expedition.js';
 import {reservedNpcItem} from './tower-npc-services.js';
 import {jobKeepsakeItems} from './job-quest-data.js';
-import {ANIMALS, catById, STRAY_FOODS, coatLabel} from './cat-data.js';
+import {ANIMALS, catById, STRAY_FOODS, coatLabel, recordSheet} from './cat-data.js';
 import {isFixedNpcRecipient, petAdoptedInfo, petBirthInfo} from './cats.js';
 import {
   ALL_FIXED_MAIL_NAMES,
@@ -140,7 +140,8 @@ export function adoptedPetsFor(state, recipientName, now = null) {
       const base = rec.stray || named;
       const species = base?.species === 'dog' ? '강아지' : '고양이';
       const name = rec.nickname || base?.name || '아이';
-      const coat = base?.sheet ? coatLabel(base.sheet) : '';
+      const sheet = recordSheet(rec);
+      const coat = sheet ? coatLabel(sheet) : '';
       const temper = base?.temper || '';
       const foodId = typeof base?.food === 'string' ? base.food : base?.food?.id;
       const favoriteFood = (typeof base?.food === 'object' ? base?.food?.name : '') || ANIMAL_FOOD_BY_ID.get(foodId) || '';

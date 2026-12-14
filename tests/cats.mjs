@@ -588,3 +588,25 @@ test('pet snacks can be purchased directly in 5, 10, and 30 unit bundles for bot
   assert.throws(()=>catsApi.performInstantCatAction(state,'tower0-cat-buy',7),/5·10·30개 단위/u);
   assert.equal(instant(state,'tower0-cat-buy',10).state.field.coins,15);
 });
+
+test('a named cat or dog can wear its own coat sheet of the same kind, and a wrong sheet is rejected',()=>{
+  const state=at(0,{cleared:11});
+  state.tower.cats.owned.push({id:'mackerel',points:0,fedDay:null,firsts:[],minutes:0,nickname:'군밤',sheet:'cat/FoldBicolorBlonde'},
+    {id:'dubu',points:0,fedDay:null,firsts:[],minutes:0,nickname:'쌀떡',sheet:'dog/Husky_07_pure_white'});
+  validateRecord(state);
+  const loaded=restoreRecord(structuredClone(state));
+  const cat=catsApi.animalEntry(loaded,'mackerel'), dog=catsApi.animalEntry(loaded,'dubu');
+  assert.equal(cat.sheet,'cat/FoldBicolorBlonde');
+  assert.equal(cat.coat,coatLabel('cat/FoldBicolorBlonde'));
+  assert.equal(cat.name,'고등어','talent and roster stay the same');
+  assert.equal(dog.sheet,'dog/Husky_07_pure_white');
+  // 기록에 sheet가 없으면 명부 그림 그대로다.
+  const plain=structuredClone(loaded);
+  for (const rec of plain.tower.cats.owned) delete rec.sheet;
+  assert.equal(catsApi.animalEntry(plain,'mackerel').sheet,'cat/StripedGrey');
+  for (const sheet of ['dog/Husky_07_pure_white','cat/NoSuchCoat',42]) {
+    const bad=structuredClone(loaded.tower.cats);
+    bad.owned[0].sheet=sheet;
+    assert.equal(validCats(bad),false,String(sheet));
+  }
+});
