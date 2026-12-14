@@ -59,6 +59,7 @@ import { gameNumber } from './play-motion.js';
 import { npcPortrait, objectiveTargetRoom, operatorPortrait } from './tactical-intel.js';
 import { sceneFontSelectHTML } from './display-prefs.js';
 import { npcProgress } from '../game/npc-progression.js';
+import { innateTree } from '../game/companion-kits.js';
 import { sceneEncounterBars } from './encounter-bar.js';
 import { expeditionActionPad } from './expedition-action-pad.js';
 import { jobRecordSection } from './job-record.js';
@@ -999,6 +1000,17 @@ export function companionView({state, places, selectedCompanion=null}) {
   const bonds = expeditionBonds(state).filter(record=>record.people.includes(person.name));
   if (bonds.length) details.unshift(bondArchive(bonds));
   if (person.progression) details.unshift(archiveDisclosure('도시록 · 원정에서 맡는 일', paragraphs(person.progression.note)));
+  const tree=innateTree(person.name);
+  if (tree) {
+    const level=npcProgress(state,person.name).level;
+    const labels={attack:'기본 공격',role:'역할기',ability:'이능기'};
+    const skills=tree.paths.map(({slot,name,action,rule,upgrade})=>{
+      const status=level>=upgrade.level ? '습득' : '미습득';
+      return '<p><b>'+h(labels[slot]+' · '+name)+'</b><br>'+h(action+' '+rule)+
+        '<br>↳ <b>'+h('Lv.'+upgrade.level+' '+upgrade.name+' · '+status)+'</b> '+h(upgrade.bonus)+'</p>';
+    }).join('');
+    details.unshift(archiveDisclosure('고유 스킬 트리 · '+tree.title+' · Lv.'+level,skills+paragraphs(tree.limit)));
+  }
   if (!introduced && person.speech.length) details.push(archiveDisclosure('말투 샘플',
     (person.voice ? paragraphs(person.voice) : '')+person.speech.map(line => `<blockquote>${h(cleanSpeechSample(line))}</blockquote>`).join('')));
   for (const relation of introduced ? [] : person.relationships) {

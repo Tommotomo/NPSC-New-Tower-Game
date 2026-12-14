@@ -1180,6 +1180,7 @@ function roundProse(state,round) {
     if(event.kind==='tick') {lines.push(event.label+'(으)로 '+event.damage+'의 피해가 더해졌다.');continue;}
     const parts=[];
     if(event.actor===state.player.name&&(event.kind==='attack'||event.kind==='skill')) parts.push(event.label+'(으)로 '+round.enemy+'에게 '+event.damage+'의 피해를 입혔다');
+    else if(event.kind==='attack' && event.label!=='공격') parts.push(event.actor+'의 「'+event.label+'」로 피해 '+event.damage+(event.note?' ('+event.note+')':''));
     else if(event.kind==='attack') parts.push(josa(event.actor,['이','가'])+' 공격해 '+event.damage+'의 피해를 보탰다');
     else if(event.kind==='defend') parts.push(josa(event.actor,['은','는'])+' 방어 태세로 자세를 낮췄다');
     else if(event.kind==='item'||event.kind==='field') parts.push(josa(event.actor,['은','는'])+' '+event.label+'에 집중했다');
@@ -1298,6 +1299,7 @@ function validRoundStagedCombat(state,scene) {
     if(exchange.tactic) ui.combatTactic=exchange.tactic; else delete ui.combatTactic;
     if(exchange.combo) ui.combatCombo=exchange.combo; else delete ui.combatCombo;
     const original={...state,ui,pendingReply:undefined,
+      ...(!row.combatRound?.innateSkills?{legacyInnateSkills:true}:{}),
       ...(exchange.skillRoles!==SKILL_ROLE_VERSION&&!encounterRules(state,exchange.floor)?{legacySkillRoles:true}:{}),
       ...(exchange.manaSlots!==MANA_SLOT_VERSION?{legacyManaSlots:true}:{}),
       ...(exchange.manaRecovery!==MANA_RECOVERY_VERSION?{legacyManaRecovery:true}:{})};

@@ -18,7 +18,7 @@ import {characterAffinities} from './affinity.js';
 import {enemyCombatTrait} from './combat-traits.js';
 import {encounterRules} from './combat-rules.js';
 import {healAmountFor} from './skill-roles.js';
-import {COMPANION_ROLES,COMBO_SKILLS,companionKit,mutualPartners} from './companion-kits.js';
+import {COMPANION_ROLES,COMBO_SKILLS,companionKit,innateTree,mutualPartners} from './companion-kits.js';
 import {activeCombatTarget,combatOpponent,combatDamageProfile,environmentalCombatModifiers,partyCombatSupport} from './expedition-combat.js';
 import {buildPetRoundPlan,petStrikeDamage} from './pet-combat.js';
 
@@ -159,7 +159,7 @@ function companionBase(state) {
 
 // 동료 피해는 등반자 최고 피해 × 역할 계수에, 동료 자신의 공격 능력치 성장·장비(+2%/점 + 장비 직접 피해)를 반영한다.
 function companionDamage(state,name,base) {
-  const kit=companionKit(name),coefficient=COMPANION_ROLES[kit.role]?.coefficient ?? 0.14;
+  const kit=companionKit(name,null),coefficient=COMPANION_ROLES[kit.role]?.coefficient ?? 0.14;
   const power=npcGrowthPower(state,name);
   return Math.max(1,Math.floor(scalePct(base.best*coefficient,power.damagePct))+(power.flatDamage || 0)+(base.assist.get(name) || 0));
 }
@@ -175,13 +175,17 @@ function healAmount(member,effect,grower,state) {
 
 // ---------------------------------------------------------------- availability
 
-function slotState(state,record,name,slot,round) {
-  const kit=companionKit(name),skill=slot==='role' ? kit.roleSkill : slot==='ability' ? kit.ability : null;
+function skillForSlot(kit,slot) {
+  return slot==='role' ? kit.roleSkill : slot==='ability' ? kit.ability : slot==='attack' ? kit.attack : null;
+}
+
+function slotState(ctx,name,slot) {
+  const {record,round}=ctx,skill=skillForSlot(ctx.kits.get(name),slot);
   if ((slot==='role' || slot==='ability') && !skill) return {blocked:'이 동료는 이 칸의 기술이 없습니다.'};
   const pain=active(record.statuses?.allies?.[name],'pain',round);
   if (pain && (slot==='attack' || skill?.effect.type==='damage' || skill?.effect.type==='bomb' || skill?.effect.type==='dot'))
     return {blocked:'통증으로 이번 라운드에는 공격할 수 없습니다.',skill};
-  if (skill) {
+  if (skill && slot!=='attack') {
     const ready=record.companionReady?.[name+':'+slot] ?? 0;
     if (ready>round) return {blocked:(ready-round)+'라운드 뒤에 다시 쓸 수 있습니다.',remaining:ready-round,skill};
     const used=record.companionUses?.[name+':'+slot] ?? 0;
@@ -192,13 +196,20 @@ function slotState(state,record,name,slot,round) {
 
 function effectNeedsTarget(skill) {return skill?.target==='ally' || skill?.target==='companion';}
 
+function reducibleWait(ctx,name) {
+  const ability=ctx.kits.get(name)?.ability;
+  const key=name+':ability';
+  if (!ability || (ctx.record.companionUses?.[key] ?? 0)>=(ability.uses ?? Infinity)) return 0;
+  return Math.max(0,(ctx.record.companionReady?.[key] ?? 0)-ctx.round-1);
+}
+
 function defaultTarget(ctx,name,skill) {
   const effect=skill?.effect;
   if (!effect) return null;
   const living=ctx.party.filter(member=>member.alive);
   if (skill.target==='companion') {
     const cooling=living.filter(member=>member.kind==='companion' && member.name!==name)
-      .map(member=>({member,remaining:Math.max(0,(ctx.record.companionReady?.[member.name+':ability'] ?? 0)-ctx.round)}))
+      .map(member=>({member,remaining:effect.reduce ? reducibleWait(ctx,member.name) : Math.max(0,(ctx.record.companionReady?.[member.name+':ability'] ?? 0)-ctx.round)}))
       .sort((a,b)=>b.remaining-a.remaining);
     return cooling[0]?.member.name ?? null;
   }
@@ -219,6 +230,10 @@ function targetBlock(ctx,name,skill,target) {
   if (!member.alive) return '행동 불능인 대상입니다.';
   const effect=skill.effect;
   if (skill.target==='companion' && member.kind!=='companion') return '동료를 대상으로 골라 주세요.';
+  if (effect.type==='cooldown' && effect.reduce) {
+    if (target===name) return '다른 동료를 골라 주세요.';
+    if (!reducibleWait(ctx,target)) return '줄일 수 있는 이능기 대기가 없습니다.';
+  }
   if (effect.type==='protect' && target===name) return '자신을 호위할 수 없습니다.';
   if (effect.type==='heal') {
     if (!(member.maximum>0)) return '최대 HP가 기록된 대상이 필요합니다.';
@@ -250,7 +265,10 @@ function threatening(intent) {return Boolean(intent.mult>0 && (intent.special ||
 function useful(ctx,name,skill,planned) {
   const effect=skill.effect,intent=ctx.intent;
   switch (effect.type) {
-    case 'damage': case 'bomb': case 'dot': case 'buff': case 'rally': case 'gauge': case 'mark': return true;
+    case 'damage': case 'bomb': case 'dot': case 'buff': case 'rally': case 'mark': return true;
+    case 'gauge':
+      // 모세의 1회 공명을 연계할 짝도, 막아 줄 공격도 없는 차례에 낭비하지 않는다.
+      return !effect.comboSupport || planned.canCharge || Boolean(effect.ward && intent.mult>0 && !intent.preemptive && !planned.shield);
     case 'status':
       if (planned.statuses.has(effect.tag)) return false;
       if (active(ctx.statuses.enemy,effect.tag,ctx.round)) return false;
@@ -280,7 +298,7 @@ function recordPlanned(planned,skill) {
 }
 
 function canUse(ctx,name,slot) {
-  const status=slotState(ctx.state,ctx.record,name,slot,ctx.round);
+  const status=slotState(ctx,name,slot);
   if (status.blocked) return null;
   const target=effectNeedsTarget(status.skill) ? defaultTarget(ctx,name,status.skill) : null;
   if (targetBlock(ctx,name,status.skill,target) || costBlock(ctx,name,status.skill,target)) return null;
@@ -288,7 +306,7 @@ function canUse(ctx,name,slot) {
 }
 
 function recommend(ctx,name,planned,tactic) {
-  const kit=companionKit(name),intent=ctx.intent;
+  const kit=ctx.kits.get(name),intent=ctx.intent;
   const options=['role','ability'].map(slot=>canUse(ctx,name,slot)).filter(Boolean);
   const pick=choice=>{recordPlanned(planned,choice.skill);return {slot:choice.slot,...(choice.target?{target:choice.target}:{}),auto:true};};
   const attack=canUse(ctx,name,'attack');
@@ -334,7 +352,7 @@ function comboChoices(ctx) {
     const blocked=!present ? '두 사람이 모두 파티에서 싸울 수 있어야 합니다.' : !mutualPartners(a,b) ? '서로의 협력 대상이 아닙니다.' :
       !trusted ? '두 사람 모두 신뢰 60 이상이어야 합니다.' : ctx.record.gauge<COMBO_GAUGE_COST ? '연계 게이지 '+COMBO_GAUGE_COST+'이 필요합니다 (현재 '+ctx.record.gauge+').' :
       combo.pair.some(name=>active(ctx.record.statuses?.allies?.[name],'pain',ctx.round)) ? '통증이 남은 동료가 있습니다.' : '';
-    return {id:combo.id,name:combo.name,pair:[...combo.pair],text:combo.text,present,blocked};
+    return {id:combo.id,name:combo.name,pair:[...combo.pair],text:combo.text,present,blocked,canCharge:trusted && mutualPartners(a,b) && ctx.record.gauge<COMBO_GAUGE_COST};
   }).filter(row=>row.present);
 }
 
@@ -343,7 +361,7 @@ export function companionPlan(state,ctx) {
   const drafts=plain(state.ui?.combatPlan) ? state.ui.combatPlan : {};
   const combos=comboChoices(ctx),comboId=state.ui?.combatCombo;
   const combo=comboId ? combos.find(row=>row.id===comboId && !row.blocked) : null;
-  const planned={statuses:new Set(),covered:false,shield:false,terrain:false,react:false};
+  const planned={statuses:new Set(),covered:false,shield:false,terrain:false,react:false,canCharge:combos.some(row=>row.canCharge)};
   const rows=[];
   const ordered=ctx.party.filter(member=>member.kind==='companion').sort((a,b)=>ctx.order.indexOf(a.name)-ctx.order.indexOf(b.name));
   for (const member of ordered) {
@@ -352,7 +370,7 @@ export function companionPlan(state,ctx) {
     if (combo?.pair.includes(name)) {rows.push({name,slot:'combo',combo:combo.id,auto:false});continue;}
     const draft=unwilling ? null : drafts[name];
     if (draft && draft.slot && draft.slot!=='auto') {
-      const status=draft.slot==='attack' || draft.slot==='defend' ? slotState(state,ctx.record,name,draft.slot,ctx.round) : slotState(state,ctx.record,name,draft.slot,ctx.round);
+      const status=slotState(ctx,name,draft.slot);
       const target=effectNeedsTarget(status.skill) ? (draft.target ?? defaultTarget(ctx,name,status.skill)) : null;
       const blocked=status.blocked || targetBlock(ctx,name,status.skill,target) || costBlock(ctx,name,status.skill,target);
       if (!blocked) {
@@ -385,7 +403,12 @@ export function roundContext(state,{floor=state.tower?.activeFloor}={}) {
   const env=environmentalCombatModifiers(state);
   const bestBase=Math.max(1,...combatDamageProfile(state).map(row=>row.baseDamage));
   const pet=buildPetRoundPlan(state,{round,intent,env,statuses,bestBase});
-  const ctx={state,floor,foe,record,round,enemyHp,maxHp,party,statuses,intent,order,meal,pet,
+  const kits=new Map();
+  for (const {kind,name} of party) if (kind==='companion') {
+    const level=innateTree(name) && !state.legacyInnateSkills ? npcProgress(state,name).level : null;
+    kits.set(name,companionKit(name,level));
+  }
+  const ctx={state,floor,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,
     env,affinities:characterAffinities(state)};
   return ctx;
 }
@@ -465,7 +488,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   }
   for (const row of chosen.rows) {
     if (row.slot==='down' || row.slot==='combo') continue;
-    const kit=companionKit(row.name),skill=row.slot==='role' ? kit.roleSkill : row.slot==='ability' ? kit.ability : null;
+    const skill=skillForSlot(ctx.kits.get(row.name),row.slot);
     const type=skill?.effect.type;
     const stage=row.slot==='attack' ? 4 : row.slot==='defend' ? 1 :
       ['protect','taunt','absorb','guard','shield','evade','react'].includes(type) ? 1 :
@@ -596,12 +619,12 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     }
   };
 
-  const companionHit=(entry,mult)=>{
+  const companionHit=(entry,mult,pierce=false)=>{
     const D=companionDamage(state,entry.actor,base);
     const exposure=exposedNow() ? 1.25 : 1;
     const charged=alliesCharged(entry.actor);
     if (charged) statuses.allies[entry.actor]={...statuses.allies[entry.actor],charged:0};
-    return Math.max(1,Math.round((D*mult*exposure*rally+charged)*takenMult()));
+    return Math.max(1,Math.round((D*mult*exposure*rally+charged)*takenMult({pierce})));
   };
 
   // 역할군 기술의 부가 효과 (딜러 돌격·보조·힐러 호신기)
@@ -762,14 +785,21 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
     }
     const name=entry.actor,skill=entry.skill,effect=skill?.effect;
     const event={stage:entry.stage,actor:name,kind:entry.slot,label:skill?.name || SLOT_LABEL[entry.slot],...(entry.auto?{auto:true}:{})};
-    if (skill) {
+    if (skill && entry.slot!=='attack') {
       const cooldown=skill.cooldown ?? 1;
       companionReady[name+':'+entry.slot]=round+1+cooldown;
       if (skill.uses) companionUses[name+':'+entry.slot]=(companionUses[name+':'+entry.slot] || 0)+1;
     }
     if (entry.slot==='attack') {
       if (victory) {event.kind='idle';events.push(event);return;}
-      event.damage=dealDamage(companionHit(entry,1));
+      const counter=effect?.counterMult && intent.mult>0;
+      event.damage=dealDamage(companionHit(entry,counter ? effect.counterMult : effect?.mult ?? 1,effect?.pierce));
+      if (counter) event.note=skill.upgrade;
+      if (effect?.onHitGauge && event.damage) {
+        const before=gauge;
+        gain(effect.onHitGauge,skill.upgrade);
+        if (gauge>before) event.note=skill.upgrade+' · 연계 +'+(gauge-before);
+      }
     } else if (entry.slot==='defend') {
       personal.set(name,Math.max(personal.get(name)||0,0.5));
     } else switch (effect.type) {
@@ -791,6 +821,8 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
         if (effect.selfCost) {const cost=Math.max(1,Math.ceil(self.maximum*effect.selfCost/100));changeHp(self,-cost);event.cost=cost;}
         addStatus(effect.tag,{until:round+effect.turns-1,...(effect.pct?{pct:effect.pct+power(name).pct}:{})},name);
         if (effect.reveal) event.reveal=true;
+        if (effect.expose) addStatus('expose',{until:round+effect.expose-1},name);
+        if (skill.upgrade) event.note=skill.upgrade+' · '+(effect.expose?'약점 노출 '+effect.expose:'간파 '+effect.turns)+'라운드';
         break;
       case 'protect': redirect.protect.set(entry.target,name);event.target=entry.target;break;
       case 'taunt': redirect.taunt=name;break;
@@ -817,10 +849,21 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
       }
       case 'cooldown': {
         const key=entry.target+':ability';
-        if ((companionReady[key]??0)>round+1) companionReady[key]--;
+        const cut=Math.min(effect.reduce ?? 1,Math.max(0,(companionReady[key]??0)-round-1));
+        if (cut) companionReady[key]-=cut;
+        if (effect.reduce) event.note=(skill.upgrade ? skill.upgrade+' · ' : '')+'이능기 대기 −'+cut+'라운드';
         event.target=entry.target;break;
       }
-      case 'gauge': gain(Math.round(scalePct(effect.amount,power(name).gaugePct)),skill.name);break;
+      case 'gauge': {
+        const before=gauge;
+        gain(Math.round(scalePct(effect.amount,power(name).gaugePct)),skill.name);
+        if (effect.ward && shieldNow<effect.ward) {
+          shieldNow=effect.ward;
+          event.note=skill.upgrade+' · 아군 보호 '+effect.ward+'%';
+        }
+        if (skill.upgrade) event.note=(event.note ? event.note+' · ' : '')+'연계 +'+(gauge-before);
+        break;
+      }
       case 'heal': {
         const target=memberOf(entry.target);
         if (!target?.alive) {event.kind='skipped';break;}
@@ -936,6 +979,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   const petResult=pet ? {id:pet.id,name:pet.name,species:pet.species,sheet:pet.sheet,family:pet.family,
     familyLabel:pet.familyLabel,actName:pet.actName,scale:pet.scale,mpGain:petMpGain,coinsGain:petCoinsGain} : null;
   return {version:ROUND_COMBAT_VERSION,floor,round,phase:intent.phase,enemy:ctx.foe.name,
+    ...(chosen.rows.some(row=>ctx.kits.get(row.name)?.attack)?{innateSkills:1}:{}),
     intent:{kind:intent.kind,label:intent.label,...(intent.target?{target:intent.target}:{}),...(intent.preemptive?{preemptive:true}:{}),
       ...(intent.aoe?{aoe:true}:{}),...(intent.secondary?{secondary:intent.secondary}:{}),...(intent.preemptive && slowed?{pushed:true}:{})},
     tactic:chosen.tactic,plan:chosen.rows.map(row=>({name:row.name,slot:row.slot,...(row.target?{target:row.target}:{}),...(row.combo?{combo:row.combo}:{}),...(row.auto?{auto:true}:{})})),
@@ -1022,7 +1066,7 @@ export function setCombatPlanDraft(state,name,choice) {
   const next={...state,ui:{...state.ui,combatPlan:{...(plain(state.ui?.combatPlan)?state.ui.combatPlan:{})}}};
   if (slot==='auto') {delete next.ui.combatPlan[name];return {ok:true,state:next};}
   if (!member.alive) return {ok:false,state,reason:'행동 불능인 동료입니다.'};
-  const status=slotState(state,ctx.record,name,slot,ctx.round);
+  const status=slotState(ctx,name,slot);
   const target=effectNeedsTarget(status.skill) ? (choice.target ?? defaultTarget(ctx,name,status.skill)) : null;
   const blocked=status.blocked || targetBlock(ctx,name,status.skill,target) || costBlock(ctx,name,status.skill,target);
   if (blocked) return {ok:false,state,reason:blocked};
@@ -1062,10 +1106,10 @@ export function combatRoundView(state) {
   if (!ctx) return null;
   const plan=companionPlan(state,ctx);
   const rows=ctx.party.filter(member=>member.kind==='companion').map(member=>{
-    const name=member.name,kit=companionKit(name),chosen=plan.rows.find(row=>row.name===name);
+    const name=member.name,kit=ctx.kits.get(name),chosen=plan.rows.find(row=>row.name===name);
     const unwilling=relationBlocks(state,name,ctx.affinities),grown=npcGrowthPower(state,name);
     const slots=['attack','defend','role','ability'].map(slot=>{
-      const status=slotState(state,ctx.record,name,slot,ctx.round);
+      const status=slotState(ctx,name,slot);
       const skill=status.skill;
       const target=effectNeedsTarget(skill) ? (chosen?.slot===slot && chosen.target ? chosen.target : defaultTarget(ctx,name,skill)) : null;
       const blocked=!member.alive ? '행동 불능' : unwilling ? '협력을 받아들이지 않는 관계' :
@@ -1082,10 +1126,10 @@ export function combatRoundView(state) {
       grown.equip?.WIS ? '회복 +'+(2*grown.equip.WIS)+'%'+(grown.flatHeal ? ' (+'+grown.flatHeal+')' : '') : '',
       grown.equip?.DEX || grown.equip?.LUK ? '속도 반영' : '',
     ].filter(Boolean).join(' · ');
-    return {name,role:kit.role,roleLabel:COMPANION_ROLES[kit.role]?.label,hp:member.current,maxHp:member.maximum,alive:member.alive,unwilling,
+    return {name,role:kit.role,roleLabel:kit.roleLabel ?? COMPANION_ROLES[kit.role]?.label,hp:member.current,maxHp:member.maximum,alive:member.alive,unwilling,
       equippedCount,gearNotes,
       chosen:chosen ? {slot:chosen.slot,label:chosen.slot==='combo' ? COMBO_SKILLS.find(row=>row.id===chosen.combo)?.name : chosen.slot==='down' ? '행동 불능' :
-        (chosen.slot==='role' ? kit.roleSkill?.name : chosen.slot==='ability' ? kit.ability?.name : SLOT_LABEL[chosen.slot]),auto:Boolean(chosen.auto),...(chosen.target?{target:chosen.target}:{})} : null,
+        (skillForSlot(kit,chosen.slot)?.name || SLOT_LABEL[chosen.slot]),auto:Boolean(chosen.auto),...(chosen.target?{target:chosen.target}:{})} : null,
       slots,manual:Boolean(state.ui?.combatPlan?.[name])};
   });
   const statusLabels={expose:'노출',slow:'둔화',bind:'속박',read:'간파',seal:'봉인',poison:'중독',drone:'태엽새',petDot:'출혈',stun:'기절',terrain:'지형 무력화',mark:'기록',bomb:'폭약'};

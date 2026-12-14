@@ -26,6 +26,7 @@ import {FIRST_VISIT_XP, RP_DISCOVERY_XP, recordRpDiscovery} from './rp-explorati
 import {shareNpcExperience} from './npc-rewards.js';
 import {npcActivityContext} from './npc-activities.js';
 import {npcProgress} from './npc-progression.js';
+import {innateTree} from './companion-kits.js';
 import {recordAffinityAction} from './affinity-actions.js';
 import { applyQuestProgress } from './quest-progress.js';
 import {isRescueId} from './guild.js';
@@ -468,6 +469,18 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const weather = state.clock ? worldWeather(state) : null;
   const combatEnv = expedition ? environmentalCombatModifiers(state) : null;
   const combatNow = combatEngaged(state) || events.some(e => e.combatHit || e.enemyStrike || e.combatTactic || e.combatRound);
+  // 전직 정보만으로는 설명되지 않는 동료의 전투 수단. 실제 행동과 수치는 해당 라운드의 기록을 따른다.
+  const innateCombat=[];
+  if (expedition || combatNow || /스킬|전투|싸우|공격|기술|이능|독심|정신\s*감응/u.test(words)) {
+    for (const name of presentForMemory) {
+      const tree=innateTree(name);
+      if (!tree) continue;
+      const level=npcProgress(state,name).level;
+      const skills=tree.paths.map(({name,action,upgrade})=>name+' — '+action+
+        (level>=upgrade.level ? ' '+upgrade.name+' · '+upgrade.bonus : ''));
+      innateCombat.push({name,skills,limit:tree.limit});
+    }
+  }
   const healthInquiry = /체력|HP|상처|부상|다쳤|치료|회복|휴식|피로/iu.test(words);
   const growthRelevant = combatNow || expedition || /성장|수련|훈련|레벨|경험치|능력치|스탯|숙련|전투|강해/u.test(words);
   const allPartyHealth = roster.travellers
@@ -659,6 +672,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     playerAffinities,
     confirmedRelationships: confirmedRels,
     ...(partyMembersHealth.length ? {partyHealth: partyMembersHealth} : {}),
+    ...(innateCombat.length ? {innateCombat:{rule:'미전직이어도 고유 이능으로 직접 기여한다. 물리 공격을 지어내지 말고 전투에서는 combatRound.order에 기록된 행동과 결과만 묘사한다.',members:innateCombat}} : {}),
     ...(state.career.npcGrowth && growthRelevant ? {partyGrowth:roster.travellers.map(name=>{
       const progress=npcProgress(state,name);
       return {name,level:progress.level,xp:progress.xp,nextXp:progress.nextXp,stats:progress.stats,

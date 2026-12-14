@@ -1,3 +1,4 @@
+import {castCanon} from './cast-canon-data.js';
 import {NPC_GROWTH_PROFILES} from './npc-growth-data.js';
 
 // Party-round combat kits. Each authored companion keeps the ability described
@@ -77,8 +78,38 @@ export const COMPANION_KITS=Object.freeze({
 
 const CUSTOM_KIT=kit('support',role('협력 지원',{type:'buff',pct:15},{text:'이번 라운드 등반자 피해 +15%.'}),null);
 
-export function companionKit(name) {
-  return Object.hasOwn(COMPANION_KITS,name) ? COMPANION_KITS[name] : CUSTOM_KIT;
+// 도시록의 세 갈래가 전투의 기본 공격·역할기·이능기와 각각 대응한다.
+// 레벨만으로 강화 여부를 결정한다. 예전 교환을 재현할 때만 level=null을 넘긴다.
+const trees=new Map(castCanon.filter(p=>p.innateTree).map(p=>[p.name,p.innateTree]));
+export function innateTree(name) {return trees.get(name);}
+
+const innateEffects={
+  연혜성:{
+    attack:{base:{type:'damage',mult:1.25},upgrade:{counterMult:1.75}},
+    role:{upgrade:{turns:2}},
+    ability:{upgrade:{expose:2}},
+  },
+  모세:{
+    attack:{base:{type:'damage',mult:1.25,pierce:true},upgrade:{onHitGauge:8}},
+    role:{base:{reduce:1},upgrade:{reduce:2}},
+    ability:{base:{comboSupport:true},upgrade:{ward:15}},
+  },
+};
+
+export function companionKit(name,level=0) {
+  const base=Object.hasOwn(COMPANION_KITS,name) ? COMPANION_KITS[name] : CUSTOM_KIT;
+  const tree=innateTree(name);
+  if (!tree || level===null) return base;
+  const result={...base,roleLabel:name==='연혜성' ? '간파' : '감응'};
+  for (const path of tree.paths) {
+    const key=path.slot==='role' ? 'roleSkill' : path.slot;
+    const skill=base[key],fx=innateEffects[name][path.slot];
+    const upgrade=level>=path.upgrade.level ? path.upgrade : null;
+    result[key]={...skill,name:path.name,upgrade:upgrade?.name,
+      text:path.action+' '+path.rule+(upgrade?' 「'+upgrade.name+'」 '+upgrade.bonus:''),
+      effect:{...skill?.effect,...fx.base,...(upgrade?fx.upgrade:{})}};
+  }
+  return result;
 }
 
 export function authoredCompanion(name) {
