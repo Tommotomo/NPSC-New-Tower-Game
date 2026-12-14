@@ -16,6 +16,7 @@ import {expeditionBonds} from './bond-records.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
 import {recallScenes} from './scene-memory.js';
 import {adventureDay,worldTime,worldWeather,worldWeekday} from './world-clock.js';
+import {annexDiarySchedule,isAnnexReplyDay} from './annex-time.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c=>[c.name, c]));
 
@@ -1001,9 +1002,11 @@ export function buildLocalAnnexQuote(state, companion, ctx) {
   return `“${stripQuotes(line)}”`;
 }
 
-function todayReply(state,name) {
-  const today=state?.clock ? adventureDay(state.clock) : 1;
-  return state?.tower?.yard?.annex?.diary?.findLast(e=>e.partner===name && e.day===today)?.reply;
+function currentExchange(state,name) {
+  const diary=state?.tower?.yard?.annex?.diary;
+  if (!diary?.length || !state.clock) return;
+  const schedule=annexDiarySchedule(state,name);
+  return diary.findLast(e=>e.partner===name && e.reply && isAnnexReplyDay(schedule,e.day));
 }
 
 export function buildLocalAnnexTalkLines(state, companion, ctx) {
@@ -1030,7 +1033,7 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
   const dday=companion.daysTogether || 1;
   const exactMilestone=ctx.claimable.includes(dday) ? dday : null;
   if (ctx.injured) add(profile.injured || lineInjured(style, ctx.hpPct));
-  const answer=keywordAnswer(state,companion.name,todayReply(state,companion.name));
+  const answer=keywordAnswer(state,companion.name,currentExchange(state,companion.name)?.reply);
   if (answer) add(answer);
   if (ctx.tableDishName) add(lineTableDish(style, ctx.tableDishName, companion.isRomantic));
   if (exactMilestone) {
@@ -1276,9 +1279,10 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
   const mailProf=FIXED_MAIL_PROFILES[name] || TOWER_NPC_MAIL_PROFILES[name] || null;
   const voiceProf=annexVoiceProfile(name);
   const reader=annexReader(state,name);
-  // 오늘 남긴 답장에 연결되는 과거 일기만 찾는다. 현재 글 자체는 회상 대상에서 뺀다.
+  // 자정 이후에도 답장할 수 있다. 답장을 남긴 일기 자체는 회상 대상에서 뺀다.
   const today=adventureDay(state.clock);
-  const reply=todayReply(state,name);
+  const exchange=currentExchange(state,name);
+  const reply=exchange?.reply;
   const personalQuestion=asksForConfidence(reply,name);
 
   let samples=privateSpeechSamples(name, characterSpeechSamples(canon));
@@ -1334,7 +1338,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
       todayNoteGift:noteGiftLabel || null,
     },
     memories:{
-      characterNotes:characterMemoryLinesForPerson(state, name, {query:reply, throughDay:today-1}),
+      characterNotes:characterMemoryLinesForPerson(state, name, {query:reply, throughDay:(exchange?.day ?? today)-1}),
       latestChapter:ctx.latestChapter,
       porchMemories:porchMemoryLinesForPerson(state, name, {limit:3, max:160}),
       latestMailGist:ctx.latestMailIn?.gist || null,

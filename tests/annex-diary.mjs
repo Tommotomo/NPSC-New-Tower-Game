@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,restoreRecord,setLocation,validateRecord} from '../dist/game/engine.js';
 import {adventureDay,correctWorldClock} from '../dist/game/world-clock.js';
+import {personalStories} from '../dist/game/personal-stories.js';
 import {ANNEX_STAMP_PLACES,initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {withDerivedCache} from '../dist/game/derived-cache.js';
 import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../dist/game/annex-diary.js';
@@ -263,13 +264,13 @@ test('보정된 게임 달력에서 자정을 지나면 다음 작성 시각까�
   }
   const eve=today();
   assert.equal(eve.date,'12월 31일 (금)');
-  assert.equal(eve.time,'아침 07:00');
+  assert.equal(eve.time,'아침 09:00');
   s.clock.elapsedMinutes++;
   assert.equal(archiveAnnexDiary(s).entry,null);
-  s.clock.elapsedMinutes+=7*60;
+  s.clock.elapsedMinutes+=9*60;
   const morning=today();
   assert.equal(morning.date,'1월 1일 (토)');
-  assert.equal(morning.time,'아침 07:00');
+  assert.equal(morning.time,'아침 09:00');
 });
 
 test('교환일기는 짧은 장면의 여유 분량으로 긴 장면의 마지막 문장까지 전달한다',()=>{
@@ -548,12 +549,87 @@ test('old rooms stay unchanged on render; diary writes do not rewrite old fields
   validateRecord(loaded);
 });
 
-test('only today can be edited; history keeps the writing hour regardless of room lighting',()=>{
+test('자정 이후에도 어제 일기에 답장하고 수정하며 09:00부터 새 일기에만 답장한다',()=>{
+  const s=resident({mate:'단우주'});
+  correctWorldClock(s,{date:'2027-12-31',time:'23:59'});
+  const yesterday=archiveAnnexDiary(s).entry;
+  const key=diaryDraftKey(yesterday.partner,yesterday.day);
+  const ui={drafts:new Map([[key,'자정 전 초안']])};
+  s.clock.elapsedMinutes++;
+  const page=residenceDiaryView(s,ui);
+  assert.match(page,/오늘 09:00 전까지/);
+  assert.match(page,/자정 전 초안<\/textarea>/);
+  assert.match(page,/data-reply-count/);
+  assert.doesNotMatch(page,/data-diary-visit|annex-diary-reroll|data-act="annex-note"/);
+  saveAnnexDiaryReply(s,'아직 안 자?',yesterday);
+  const loaded=restoreRecord(structuredClone(s));
+  loaded.clock.elapsedMinutes+=9*60-1;
+  assert.match(residenceDiaryView(loaded),/data-act="annex-edit"/);
+  const reply='일어나면 같이 아침 먹자.';
+  saveAnnexDiaryReply(loaded,reply,yesterday);
+  assert.deepEqual(loaded.tower.yard.annex.diary,[{...yesterday,reply}]);
+  assert.throws(()=>claimAnnexNote(loaded,yesterday));
+  loaded.clock.elapsedMinutes++;
+  const before=structuredClone(loaded);
+  assert.throws(()=>saveAnnexDiaryReply(loaded,'늦은 수정',yesterday),/09:00/);
+  assert.deepEqual(loaded,before);
+  const history=residenceDiaryView(loaded,{...ui,entryDay:yesterday.day,entryPartner:yesterday.partner});
+  assert.ok(history.includes(reply));
+  assert.doesNotMatch(history,/자정 전 초안|data-diary-draft|data-act="annex-(reply|edit)"/);
+  const today=archiveAnnexDiary(loaded).entry;
+  assert.equal(today.day,yesterday.day+1);
+  assert.match(residenceDiaryView(loaded,ui),/내일 09:00 전까지/);
+  assert.doesNotMatch(residenceDiaryView(loaded,ui),/자정 전 초안/);
+  const request=prepareAnnexDiaryRequest(loaded,{...today,slot:loaded.id});
+  assert.equal(JSON.parse(request.prompt).lastExchange.reply,reply);
+  saveAnnexDiaryReply(loaded,'오늘의 답장',today);
+  assert.deepEqual(loaded.tower.yard.annex.diary.map(e=>e.reply),[reply,'오늘의 답장']);
+  validateRecord(loaded);
+});
+
+test('어제 일기에 쓴 질문은 오전 9시 전까지 같은 상대와의 거처 대화로 이어진다',()=>{
+  const mate='원새벽', s=resident({mate});
+  s.career.relationshipTrust.baselines=[{name:mate,trust:90}];
+  const [story]=personalStories(mate,{trust:90});
+  const yesterday=archiveAnnexDiary(s).entry;
+  s.clock.elapsedMinutes+=23*60-1;
+  saveAnnexDiaryReply(s,story.question,yesterday);
+  const voice=()=>JSON.parse(prepareAnnexAiVoiceRequest(s).prompt);
+  assert.ok(annexViewData(s).talkLines.includes(story.line));
+  assert.deepEqual(voice().privateTalk,[{title:story.title,line:story.line}]);
+  s.clock.elapsedMinutes++;
+  assert.ok(!annexViewData(s).talkLines.includes(story.line));
+  assert.equal(voice().privateTalk,undefined);
+});
+
+test('정시 전에는 현재 상대의 실제 전날 기록만 수정하고 지난 선물은 다시 지급하지 않는다',()=>{
+  const s=resident({lovers:['사현서','남라온']});
+  selectAnnexPartner(s,'사현서');
+  const entry=archiveAnnexDiary(s).entry;
+  claimAnnexNote(s,entry);
+  s.clock.elapsedMinutes+=22*60;
+  selectAnnexPartner(s,'남라온');
+  const before=structuredClone(s);
+  for (const partner of ['사현서','남라온']) {
+    assert.throws(()=>saveAnnexDiaryReply(s,'보내지 않아',{...entry,partner}));
+  }
+  assert.deepEqual(s,before);
+  selectAnnexPartner(s,'사현서');
+  assert.ok(saveAnnexDiaryReply(s,'고마워',entry).entry.claimed);
+  assert.throws(()=>claimAnnexNote(s,entry));
+  assert.equal(s.tower.yard.annex.lastNoteDay,entry.day);
+  s.clock.elapsedMinutes+=1440;
+  assert.throws(()=>saveAnnexDiaryReply(s,'이틀 전 글',entry));
+  assert.equal(s.tower.yard.annex.diary.length,1);
+  validateRecord(s);
+});
+
+test('다음 날 오전 9시가 지나면 답장을 고칠 수 없고 조명을 바꿔도 작성 시각은 유지된다',()=>{
   const s=resident();
   setAnnexTimeOverride(s,'sunset');
   const entry=archiveAnnexDiary(s).entry;
   assert.equal(entry.time,'아침');
-  assert.equal(entry.writtenAt,'07:00');
+  assert.equal(entry.writtenAt,'09:00');
   assert.throws(()=>saveAnnexDiaryReply(s,'  ',entry));
   assert.throws(()=>saveAnnexDiaryReply(s,'가'.repeat(121),entry));
   saveAnnexDiaryReply(s,'가'.repeat(120),entry);

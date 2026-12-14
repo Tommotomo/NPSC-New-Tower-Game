@@ -85,7 +85,7 @@ test('교환일기는 오늘·지난 글 모두 파트너 본문만 손글씨를
     s.place='tower0';
     s.tower.clearedFloors=Array.from({length:23},(_,i)=>i);
     s.tower.yard.home={mate,solo:false};
-    s.clock.elapsedMinutes=14*60; // 밤에 쓰는 상대의 글까지 도착한 뒤 확인한다.
+    s.clock.elapsedMinutes=60; // 첫 일기가 도착하는 오전 9시.
     const first=archiveAnnexDiary(s).entry;
     assert.equal(first.partner,mate);
     const verify=html=>{

@@ -45,7 +45,7 @@ import {porchMemoryEvents} from './porch-memory.js';
 import {homeCityId,homeCitySpec,homeDwellingName,isAtHomeCity} from './home-city.js';
 import {labOpen,yardBlock,yardHome,yardOpen} from './yard.js';
 import {adventureDay,worldTime,worldWeather} from './world-clock.js';
-import {annexDiarySchedule,annexWritingTime} from './annex-time.js';
+import {annexDiarySchedule,annexWritingTime,isAnnexReplyDay} from './annex-time.js';
 import {placeById} from './data.js';
 import {diaryReader,conflictsWithReader} from './annex-reader.js';
 import {
@@ -539,15 +539,19 @@ export function archiveScheduledDiary(state,source,day,partner) {
 
 export function saveAnnexDiaryReply(state,rawText,{day,partner}={}) {
   guardAnnex(state);
-  if (!Number.isSafeInteger(day) || !partner) throw new Error('답장할 오늘의 일기를 골라 줘.');
+  if (!Number.isSafeInteger(day) || !partner) throw new Error('답장할 일기를 골라 줘.');
   const reply=typeof rawText==='string' ? rawText.replace(/\r\n?/gu,'\n').trim() : '';
   if (!reply) throw new Error('답장을 적어 줘.');
   if (reply.length>ANNEX_REPLY_MAX_LEN) throw new Error(`답장은 ${ANNEX_REPLY_MAX_LEN}자 안으로 적어 줘.`);
-  const result=archiveAnnexDiary(state,{day,partner});
-  if (!result.ok) throw new Error('함께 지내는 상대가 있어야 답장을 남길 수 있어.');
+  const schedule=annexDiarySchedule(state,partner);
+  if (!isAnnexReplyDay(schedule,day)) throw new Error(`답장은 일기를 쓴 다음 날 아침 ${schedule.time} 전까지만 남길 수 있어.`);
+  if (activeAnnexCompanion(state)?.name!==partner) throw new Error('상대가 바뀌었어. 일기를 다시 열어 줘.');
+  const today=day===schedule.day;
+  if (today) archiveAnnexDiary(state,{day,partner});
   const entry=diaryEntry(annexOf(state),day,partner);
+  if (!entry) throw new Error('답장할 일기를 찾을 수 없어.');
   entry.reply=reply;
-  return {ok:true,entry:{...entry},message:'오늘의 일기에 답장을 남겼어.'};
+  return {ok:true,entry:{...entry},message:today?'오늘의 일기에 답장을 남겼어.':'어제의 일기에 답장을 남겼어.'};
 }
 
 function clipAlbum(text, max=110) {

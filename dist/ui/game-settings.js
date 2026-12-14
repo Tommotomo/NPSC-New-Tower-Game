@@ -355,7 +355,7 @@ function mailAiSettingsSection(state, {busy, preview, modelStatus}) {
     <label class="settings-row display-font-row">
       <div class="settings-row-copy">
         <span class="display-setting-label">서신 받을 모델</span>
-        <small class="display-setting-help">교환일기는 상대마다 정해진 게임 시각에 자동으로 작성돼. 모델을 쓰면 일기를 열지 않아도 API 비용이 들 수 있어.</small>
+        <small class="display-setting-help">교환일기는 게임 시간으로 매일 오전 9시에 작성돼. 답장은 다음 날 오전 9시 전까지 쓰거나 고칠 수 있어. 모델을 쓰면 일기를 열지 않아도 API 비용이 들 수 있어.</small>
       </div>
       <select class="scene-font-select ds-select ds-select--sm settings-font-select" data-mail-setting="letterModel" aria-label="서신 받을 모델"${disabled}>${modelOptions}</select>
     </label>

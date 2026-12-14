@@ -4,6 +4,7 @@ import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {adventureDay,worldTime,worldWeather,correctWorldClock} from '../dist/game/world-clock.js';
 import {annexDiarySchedule,annexWritingTime} from '../dist/game/annex-time.js';
 import {ANNEX_VOICE_PROFILES} from '../dist/game/annex-voice.js';
+import {towerNpcs} from '../dist/game/tower-npc-data.js';
 import {validAnnex} from '../dist/game/annex-data.js';
 import {annexViewData,archiveAnnexDiary,claimAnnexNote,saveAnnexDiaryReply,saveAnnexAiVoice,setAnnexTimeOverride} from '../dist/game/annex.js';
 import {dueAnnexDiaries,prepareAnnexDiaryRequest,stageAnnexDiaries} from '../dist/game/annex-diary.js';
@@ -49,14 +50,14 @@ function harness(s,{respond,selectModel,update,getStore}={}) {
 }
 
 test('/관계로 확정한 연인의 일기는 플레이어 전용 존대 규칙과 고정 시각을 동시에 지킨다',async()=>{
-  const s=home('연혜성',6,59);
+  const s=home('연혜성',8,59);
   s.player.sheet.relationships='[사현서]\n플레이어에게만 반말을 사용하지 않는다.';
   s.ui.rpFocus=true;
   advanceScene(s,{kind:'act',text:'/관계 사현서 연인',expectedTurn:s.turn},true);
   assert.equal(needsSceneModel(s,s.pendingReply.id),false);
   finishScene(s,s.pendingReply.id);
   assert.equal(annexViewData(s).companion.name,'사현서');
-  assert.equal(worldTime(s).time,'06:59');
+  assert.equal(worldTime(s).time,'08:59');
   const {writer,requests}=harness(s,{respond:()=>letter('사현서','오늘 하루는 어땠어? 잘 지냈어?')});
   await writer.tick();
   assert.equal(requests.length,0);
@@ -68,7 +69,7 @@ test('/관계로 확정한 연인의 일기는 플레이어 전용 존대 규칙
   assert.equal(speaker.name,'사현서');
   assert.equal(speaker.relationship,'연인');
   assert.match(speaker.speech,/존댓말만/);
-  assert.equal(today.time,'아침 07:00');
+  assert.equal(today.time,'아침 09:00');
   const loaded=restoreRecord(structuredClone(s));
   const entry=annexViewData(loaded).diary[0];
   assert.equal(entry.fromAi,false);
@@ -77,29 +78,35 @@ test('/관계로 확정한 연인의 일기는 플레이어 전용 존대 규칙
   validateRecord(loaded);
 });
 
-test('생활 습관에 따라 시각이 고정되고 조명·날짜·저장 슬롯에 영향을 받지 않는다',()=>{
-  const times=new Set();
-  for (const name of Object.keys(ANNEX_VOICE_PROFILES)) {
+test('모든 동거인이 조명·날짜·저장 슬롯과 무관하게 게임 시각 아침 09:00에 일기를 쓴다',()=>{
+  const names=new Set([...Object.keys(ANNEX_VOICE_PROFILES),...towerNpcs.map(npc=>npc.name),'새로 등록한 동거인']);
+  for (const name of names) {
     const slot=annexWritingTime(name);
-    const s=home(name,slot.hour-1,59);
+    assert.deepEqual(slot,{period:'아침',hour:9,time:'09:00'},name);
+    const s=home(name,8,59);
     assert.equal(annexDiarySchedule(s,name).remaining,1,name);
+    assert.equal(annexDiarySchedule(s,name).due,false,name);
+    assert.deepEqual(dueAnnexDiaries(s),[],name);
     assert.equal(annexViewData(s).note,null,name);
     s.clock.elapsedMinutes++;
+    assert.equal(annexDiarySchedule(s,name).remaining,0,name);
+    assert.equal(annexDiarySchedule(s,name).due,true,name);
+    assert.equal(dueAnnexDiaries(s).length,1,name);
     const first=archiveAnnexDiary(s).entry;
-    assert.equal(first.time,slot.period,name);
-    assert.equal(first.writtenAt,slot.time,name);
+    assert.equal(first.time,'아침',name);
+    assert.equal(first.writtenAt,'09:00',name);
+    assert.deepEqual(dueAnnexDiaries(s),[],name);
     setAnnexTimeOverride(s,'night-rain');
     s.clock.elapsedMinutes+=1440+15;
-    assert.equal(archiveAnnexDiary(s).entry.writtenAt,slot.time,name);
+    assert.equal(archiveAnnexDiary(s).entry.writtenAt,'09:00',name);
     assert.ok(validAnnex(s.tower.yard.annex));
-    times.add(slot.time);
   }
-  assert.deepEqual([...times].sort(),['07:00','13:00','22:00']);
 });
 
-for (const [mate,hour,stamp] of [['사현서',7,'아침 07:00'],['연혜성',13,'낮 13:00'],['모세',22,'밤 22:00']]) {
+for (const mate of ['사현서','연혜성','모세']) {
+  const stamp='아침 09:00';
   test(mate+'의 '+stamp+' 정시에 수첩을 열지 않아도 한 번만 쓰고 재접속 때 다시 청구하지 않는다',async()=>{
-    const s=home(mate,hour-1,59);
+    const s=home(mate,8,59);
     s.player.sheet.relationships=mate+': 플레이어에게만 반말을 사용하지 않는다.';
     const {writer,requests}=harness(s);
     await writer.tick();
@@ -133,19 +140,97 @@ for (const [mate,hour,stamp] of [['사현서',7,'아침 07:00'],['연혜성',13,
   });
 }
 
-test('정시 전에는 지난 글만 읽을 수 있고 선물·답장·다시 받기를 열지 않는다',async()=>{
-  const s=home('모세',22);
+test('08:59에 시작한 턴은 확정 뒤 한 번만 09:00 일기를 남긴다',async()=>{
+  const s=home('모세',8,59);
+  const {writer,requests}=harness(s);
+  advanceScene(s,{kind:'act',text:'잠시 주변을 살핀다.',expectedTurn:s.turn},true);
+  assert.equal(worldTime(s).time,'08:59');
+  assert.ok(worldTime(s.pendingReply.scene).hour>=9);
+  await writer.tick();
+  assert.equal(requests.length,0);
+  const before=structuredClone(s);
+  finishScene(s,s.pendingReply.id);
+  assert.equal(annexDiarySchedule(s,'모세').due,true);
+  const clock=structuredClone(s.clock);
+  await writer.tick(before);
+  await writer.tick(before);
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].payload.today.time,'아침 09:00');
+  assert.deepEqual(s.clock,clock);
+  assert.deepEqual(s.tower.yard.annex.diary.map(e=>[e.day,e.writtenAt]),[[adventureDay(clock),'09:00']]);
+  validateRecord(s);
+});
+
+test('어제 일기는 08:59까지 자동으로 보이고 09:00에 오늘 일기로 넘어간다',async()=>{
+  const s=home('모세',9);
+  const yesterday=archiveAnnexDiary(s).entry;
+  s.clock.elapsedMinutes+=1440-1;
+  assert.equal(worldTime(s).time,'08:59');
+  assert.equal(annexViewData(s).note,null);
+  for(const options of [{},{entryPartner:yesterday.partner,entryDay:yesterday.day}]) {
+    const html=residenceDiaryView(s,options);
+    assert.ok(html.includes(yesterday.text));
+    assert.match(html,/data-diary-draft/);
+    assert.doesNotMatch(html,/annex-diary-reroll|data-act="annex-note"/);
+  }
+  assert.throws(()=>claimAnnexNote(s));
+  const {writer,requests}=harness(s);
+  await writer.tick();
+  await writer.reroll(yesterday);
+  assert.equal(requests.length,0);
+  const before=structuredClone(s);
+  s.clock.elapsedMinutes++;
+  await writer.tick(before);
+  assert.equal(requests.length,1);
+  assert.equal(annexViewData(s).diary[0].day,yesterday.day+1);
+  assert.ok(residenceDiaryView(s).includes(text));
+});
+
+test('이전 시각이 찍힌 저장 기록을 덮어쓰지 않고 다음 일기부터 09:00에 쓴다',async()=>{
+  for(const [mate,period,hour] of [['사현서','아침',7],['연혜성','낮',13],['모세','밤',22]]) {
+    const s=home(mate,23);
+    stageAnnexDiaries(s,null);
+    const legacy=s.tower.yard.annex.diary[0];
+    legacy.time=period;
+    legacy.writtenAt=String(hour).padStart(2,'0')+':00';
+    const original=structuredClone(legacy);
+    validateRecord(s);
+    const loaded=restoreRecord(structuredClone(s));
+    const {writer,requests}=harness(loaded);
+    await writer.tick();
+    assert.equal(requests.length,0);
+    assert.equal(annexViewData(loaded).diary[0].writtenAt,original.writtenAt);
+    loaded.clock.elapsedMinutes+=10*60-1;
+    assert.equal(worldTime(loaded).time,'08:59');
+    await writer.tick();
+    assert.equal(requests.length,0);
+    const before=structuredClone(loaded);
+    loaded.clock.elapsedMinutes++;
+    await writer.tick(before);
+    assert.equal(requests.length,1);
+    assert.equal(requests[0].payload.today.time,'아침 09:00');
+    const [prior,current]=loaded.tower.yard.annex.diary;
+    assert.deepEqual(prior,original);
+    assert.equal(current.writtenAt,'09:00');
+    assert.equal(current.day,prior.day+1);
+    validateRecord(loaded);
+  }
+});
+
+test('오늘 작성 전에는 이틀 전 글을 읽되 선물·답장·다시 받기를 열지 않는다',async()=>{
+  const s=home('모세',9);
   const entry=archiveAnnexDiary(s).entry;
-  s.clock.elapsedMinutes+=8*60;
+  s.clock.elapsedMinutes+=2*1440-1;
+  assert.equal(worldTime(s).time,'08:59');
   const v=annexViewData(s);
   assert.equal(v.note,null);
   assert.equal(v.diary[0].day,entry.day);
   const waiting=residenceDiaryView(s);
-  assert.match(waiting,/매일 밤 22:00/);
+  assert.match(waiting,/매일 아침 09:00/);
   assert.match(waiting,/지난 일기 읽기/);
   const past=residenceDiaryView(s,{entryPartner:entry.partner,entryDay:entry.day});
   assert.ok(past.includes(entry.text));
-  assert.match(past,/오늘로 돌아가기/);
+  assert.match(past,/첫 화면으로/);
   for (const html of [waiting,past]) assert.doesNotMatch(html,/data-diary-visit|annex-diary-reroll|data-diary-draft|data-act="annex-note"/);
   saveAnnexAiVoice(s,{quote:'좋은 아침이에요.',lines:['잘 주무셨나요?'],noteText:'아침에 보내는 편지예요.'});
   assert.equal(s.tower.yard.annex.aiVoice.noteText,null);
@@ -159,7 +244,7 @@ test('정시 전에는 지난 글만 읽을 수 있고 선물·답장·다시 �
 
 test('실패·잘못된 말투·모델 미연결 때 정시에 저장한 기본 글을 지키고 다시 받기는 명시적으로만 한다',async()=>{
   for (const mode of ['error','bad','register','off']) {
-    const s=home('사현서',7);
+    const s=home('사현서',9);
     s.player.sheet.relationships='사현서: 플레이어에게만 반말을 사용하지 않는다.';
     const expected=annexViewData(s).note.text;
     const {writer,requests}=harness(s,{respond:()=>{
@@ -189,34 +274,35 @@ test('실패·잘못된 말투·모델 미연결 때 정시에 저장한 기본 
   }
 });
 
-test('밤을 건너뛰는 확정된 장면은 출발일의 일기로 남고 다음 날 밤까지 기다린다',async()=>{
-  const s=home('모세',21,59);
-  correctWorldClock(s,{date:'2027-12-31',time:'21:59'});
+test('연말에 09:00 직전을 건너뛴 장면은 출발일 일기를 남기고 새해 첫날 09:00까지 기다린다',async()=>{
+  const s=home('모세',8,59);
+  correctWorldClock(s,{date:'2027-12-31',time:'08:59'});
   const previous=structuredClone(s);
   previous.pendingReply={id:'waiting'};
   const {writer,requests}=harness(s);
-  s.clock.elapsedMinutes+=10*60+1;
-  assert.equal(worldTime(s).time,'08:00');
+  s.clock.elapsedMinutes+=1440;
+  assert.equal(worldTime(s).time,'08:59');
   await writer.tick(previous);
   await writer.tick(previous);
   assert.equal(requests.length,1);
   const [entry]=s.tower.yard.annex.diary;
   assert.equal(entry.day,adventureDay(s.clock)-1);
-  assert.equal(entry.writtenAt,'22:00');
+  assert.equal(entry.writtenAt,'09:00');
   assert.equal(requests[0].payload.today.date,'12월 31일 (금)');
-  assert.equal(requests[0].payload.today.time,'밤 22:00');
+  assert.equal(requests[0].payload.today.time,'아침 09:00');
   assert.equal(entry.text,text);
   assert.equal(annexViewData(s).note,null);
   assert.equal(previous.tower.yard.annex,undefined);
-  s.clock.elapsedMinutes+=14*60;
+  s.clock.elapsedMinutes++;
   await writer.tick();
+  assert.equal(requests.length,2);
   assert.equal(requests[1].payload.today.date,'1월 1일 (토)');
-  assert.equal(requests[1].payload.today.time,'밤 22:00');
+  assert.equal(requests[1].payload.today.time,'아침 09:00');
   validateRecord(s);
 });
 
 test('하루를 넘는 이동 중에는 출발일과 도착일만 차례로 작성하고 과거 글을 대량 요청하지 않는다',async()=>{
-  const s=home('연혜성',12,55);
+  const s=home('연혜성',8,55);
   const before=structuredClone(s);
   s.clock.elapsedMinutes+=5*1440+15;
   const {writer,requests}=harness(s);
@@ -224,16 +310,16 @@ test('하루를 넘는 이동 중에는 출발일과 도착일만 차례로 작�
   const today=adventureDay(s.clock);
   assert.deepEqual(s.tower.yard.annex.diary.map(e=>[e.day,e.fromAi]),[[today-5,true],[today,true]]);
   assert.equal(requests.length,2);
-  assert.ok(requests.every(r=>r.payload.today.time==='낮 13:00'));
+  assert.ok(requests.every(r=>r.payload.today.time==='아침 09:00'));
   validateRecord(s);
 });
 
 test('늦게 열거나 다시 받아도 정시의 날짜·시각·날씨를 사용하며 실제 시계는 유지한다',async()=>{
-  const s=home('사현서',7);
+  const s=home('사현서',9);
   s.place='bellgate';
-  correctWorldClock(s,{date:'2028-02-29',time:'07:00'});
+  correctWorldClock(s,{date:'2028-02-29',time:'09:00'});
   const expected=worldWeather(s).label;
-  s.clock.elapsedMinutes+=16*60;
+  s.clock.elapsedMinutes+=14*60;
   const original=structuredClone(s.clock);
   const {writer,requests}=harness(s);
   await writer.tick();
@@ -241,19 +327,19 @@ test('늦게 열거나 다시 받아도 정시의 날짜·시각·날씨를 사�
   assert.equal(requests.length,2);
   for (const {payload} of requests) {
     assert.equal(payload.today.date,'2월 29일 (화)');
-    assert.equal(payload.today.time,'아침 07:00');
+    assert.equal(payload.today.time,'아침 09:00');
     assert.equal(payload.today.weather,expected);
   }
   assert.deepEqual(s.clock,original);
 });
 
 test('대기 중인 장면·해금 전·혼자 살 때는 호출하지 않고 탑 안에서는 작성만 허용한다',async()=>{
-  const s=home('사현서',7);
+  const s=home('사현서',9);
   const {writer,requests}=harness(s);
   s.pendingReply={id:'pending'};
   await writer.tick();
-  assert.equal(dueAnnexDiaries(home(null,8)).length,0);
-  const locked=home('사현서',8);
+  assert.equal(dueAnnexDiaries(home(null,9)).length,0);
+  const locked=home('사현서',9);
   locked.tower.clearedFloors=[];
   assert.equal(dueAnnexDiaries(locked).length,0);
   assert.equal(requests.length,0);
@@ -267,7 +353,7 @@ test('대기 중인 장면·해금 전·혼자 살 때는 호출하지 않고 �
 });
 
 test('대상·저장 성공 여부와 기존 기록을 확인한 뒤에만 요청하고 늦은 응답은 원래 기본 글에만 적용한다',async()=>{
-  const s=home('사현서',7);
+  const s=home('사현서',9);
   const failed=harness(s,{update:async fn=>{fn(structuredClone(s));return false;}});
   await failed.writer.tick();
   assert.equal(failed.requests.length,0);
@@ -287,7 +373,7 @@ test('대상·저장 성공 여부와 기존 기록을 확인한 뒤에만 요�
     assert.equal(validAnnex({...s.tower.yard.annex,diary:[{...copy,...invalid}]}),false);
   }
   for (const mode of ['partner','slot','cancel','reply','claim','replaced']) {
-    const current=home('사현서',7);
+    const current=home('사현서',9);
     let release;
     const {writer}=harness(current,{respond:()=>new Promise(resolve=>{release=resolve;})});
     const writing=writer.tick();
@@ -307,7 +393,7 @@ test('대상·저장 성공 여부와 기존 기록을 확인한 뒤에만 요�
 });
 
 test('다른 서신과 장면이 끝나면 재개하고 기다리는 사이에는 비용을 중복 발생시키지 않는다',async()=>{
-  const s=home('연혜성',13);
+  const s=home('연혜성',9);
   let busy=true,complete;
   const {writer,requests}=harness(s,{selectModel:()=>({busy,ready:!busy}),respond:()=>new Promise(resolve=>{complete=resolve;})});
   const writing=writer.tick();
@@ -328,7 +414,7 @@ test('다른 서신과 장면이 끝나면 재개하고 기다리는 사이에�
 
 test('다른 장면의 잠금 해제 중 도착한 AI 본문은 최신 기록에만 적용한다',async()=>{
   for (const mode of ['normal','reset','switch','answered']) {
-    const s=home('연혜성',13);
+    const s=home('연혜성',9);
     const answer=Promise.withResolvers(),released=Promise.withResolvers();
     let busy=false,waits=0;
     let store={afterReply(slot,work){
@@ -362,7 +448,7 @@ test('다른 장면의 잠금 해제 중 도착한 AI 본문은 최신 기록에
 });
 
 test('잠금 해제를 확인하지 못하면 자동 서신을 청구하지 않고 나중에 한 번만 다시 확인한다',async()=>{
-  const s=home('모세',22);
+  const s=home('모세',9);
   let open=false;
   const store={afterReply:async(slot,work)=>open && work()};
   const {writer,requests}=harness(s,{getStore:()=>store});
