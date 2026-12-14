@@ -2,6 +2,7 @@ import {uncertaintyFor,confirmedEvidence} from './rp-evidence.js';
 import {editedPlayerProfile, profileModelLimit, PROFILE_FIELDS, RESOURCE_FIELDS, restorePlayerProfile, SHEET_FIELDS, STAT_FIELDS} from './player-profile.js';
 import {changePlayResource,playResource,playResourceValues} from './play-resources.js';
 import {partyRoster,resolveSpeakerAlias} from './party.js';
+import {characterAffinities} from './affinity.js';
 import {getJobView} from './job-system.js';
 import {effectiveStat} from './stat-growth.js';
 import {equipmentStatBonus} from './equipment-enhance.js';
@@ -33,7 +34,7 @@ const uncertain=uncertaintyFor('profile');
 const quote = /“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|"[^"]*"/gu;
 const proseEnd = /[.!。！]+$/u;
 const personName = '[\\p{L}\\p{N}·ㆍ -]{1,48}?';
-const relationStatus = /^(?:얼굴만 아는 사이|아는 사이|절친(?:한 친구)?|가까운 친구|친구|동료|연인|파트너|약혼자|부부|가족|스승|제자|라이벌|경쟁자|서먹한 사이|경계하는 사이|적대 관계|협력 관계|동맹|원수|친밀한 사이|서로 신뢰하는 사이|헤어진 사이)$/u;
+export const relationStatus = /^(?:얼굴만 아는 사이|아는 사이|절친(?:한 친구)?|가까운 친구|친구|동료|연인|파트너|약혼자|부부|가족|스승|제자|라이벌|경쟁자|서먹한 사이|경계하는 사이|적대 관계|협력 관계|동맹|원수|친밀한 사이|서로 신뢰하는 사이|헤어진 사이)$/u;
 const romanticRelations = new Set(['연인','약혼자','부부']);
 const factEnd = '(?:됐(?:다|어(?:요)?)|되었(?:다|어(?:요)?)|되었다|된다|되었다고 확정했다|바뀌었(?:다|어(?:요)?)|변했(?:다|어(?:요)?)|확정(?:됐다|되었다))';
 const labelEnd = new RegExp('(?:\\s*(?:으?로|이|가)\\s*'+factEnd+'|(?:이다|입니다|이야|예요|이에요))$','u');
@@ -312,14 +313,40 @@ function collectChanges(state,declarations,narration,updates,structured=false,gm
   return proposals.values();
 }
 
+function recordChange(state,change,id,source,command=false) {
+  const label=change.field==='relationship' ? change.person+' 관계' :
+    (numericFields.get(change.field) || textFields.get(change.field)).label;
+  state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,
+    text:label+' · '+change.value,rpUpdateOf:id,rpChange:change,source,...(command ? {relationshipCommand:true} : {})});
+}
+
+export function relationshipRecord(player,{person,value}) {
+  return {role:'gm',topic:'relationship.record',audience:'player',
+    text:'등반자 수첩 · '+player+' · '+person+'\n관계 단계 · '+value+' (확정)'};
+}
+
+// 명시적인 관계 명령은 서술에서 추측하지 않는다. 선물로 정해진 관계도 현재 상태에 포함한다.
+export function stageRelationshipCommand(state,id,{person,value}) {
+  const lock=romanticRelations.has(value) && worldBondLockForNpc(state,person);
+  if (lock) throw Error(lock.knownNow ? '현재 세계의 약혼·혼인 기록과 겹쳐서 이 관계를 설정할 수 없어.' : '이 인물과는 그 관계를 맺을 수 없어.');
+  const previous=characterAffinities(state).get(person)?.confirmed || '';
+  if (previous===value) throw Error('수첩에 이미 「'+person+' · '+value+'」 관계가 기록돼 있어.');
+  if (value==='헤어진 사이' && !romanticRelations.has(previous)) throw Error('연인, 약혼자, 부부인 상대와만 헤어질 수 있어.');
+  recordChange(state,{field:'relationship',person,value,previous},id,'local',true);
+}
+
 export function applyConfirmedUpdates(state,{declaration='',gm='',updates=[],turn=state.turn,id,source='local',structured=false,lockCombatNumbers=false}={}) {
-  if (!id || turn!==state.turn || state.log.some(entry=>entry.rpUpdateOf===id)) return [];
+  if (!id || turn!==state.turn) return [];
+  // 명령과 함께 보낸 장면의 다른 변화는 정산하되, 지정한 인물의 관계는 덮어쓰지 않는다.
+  const recorded=state.log.findLast(entry=>entry.rpUpdateOf===id);
+  if (recorded && !recorded.relationshipCommand) return [];
   const changes=[];
   const adjustments=[];
   const patch={sheet:{stats:{},resources:{}}};
   const proposals=[...collectChanges(state,sentenceFacts(declaration),sentenceFacts(gm),updates,structured,gm)];
   for (const proposal of proposals) {
     const {field,person}=proposal;
+    if (field==='relationship' && recorded?.rpChange?.person===person) continue;
     if (lockCombatNumbers && numericFields.has(field)) continue;
     const profilePatch=topFields.has(field) ? patch : patch.sheet;
     const previous=appendFields.has(field) && Object.hasOwn(profilePatch,field) ? profilePatch[field] : currentValue(state,field,person);
@@ -356,11 +383,6 @@ export function applyConfirmedUpdates(state,{declaration='',gm='',updates=[],tur
     state.player=editedPlayerProfile(player,patch,turn);
   }
   for (const [key,delta] of adjustments) changePlayResource(state,key,delta);
-  for (const change of changes) {
-    const label=change.field==='relationship' ? change.person+' 관계' :
-      (numericFields.get(change.field) || textFields.get(change.field)).label;
-    state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn,
-      text:label+' · '+change.value,rpUpdateOf:id,rpChange:change,source});
-  }
+  for (const change of changes) recordChange(state,change,id,source);
   return changes;
 }

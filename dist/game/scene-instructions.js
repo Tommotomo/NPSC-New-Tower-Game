@@ -114,6 +114,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
 
   if (!combat && !scene.combatEngaged) ledgerRules(scene, stableRules, volatileRules);
 
+  if (turn.relationshipCommand) volatileRules.push('thisTurn.relationshipCommand는 등반자와 person의 관계가 이미 value로 확정된 기록이다. 이번 장면부터 그 관계를 반영하고 이 인물의 관계를 updates로 다시 바꾸지 않는다. 명령을 대사로 읽거나 자리에 없는 인물을 등장시키지 않는다.');
   if (turn.direction) volatileRules.push('thisTurn.direction은 플레이어가 진행자에게만 남긴 지시다. 장면 속 인물은 이 말을 듣거나 언급하지 않는다. 게임이 확정한 이동·판정·보상과 인물 정본을 넘지 않는 범위에서 이번 서술의 방향·분위기·분량에 반영한다.');
   if (turn.questCommand?.requested) volatileRules.push('thisTurn.questCommand는 플레이어가 /퀘스트 명령으로 현재 대화 맥락의 일을 실제 퀘스트(의뢰)로 등록하길 요청한 신호다. 명령어 자체는 장면 속 인물이 언급하지 않는다. 직전 대화와 현재 장면의 맥락'+(turn.questCommand.note ? '(메모: '+turn.questCommand.note+')' : '')+'을 정리해 questUpdates에 action:"accept" 항목 1개를 반드시 포함한다. name(간결한 의뢰명), objective(목표 한 문장), steps(구체적 단계 1~3개), issuer(의뢰인, 있으면), returnTo(보고할 장소), coins(합리적 소액 보상 또는 0), evidence(장면 속 근거 문장)를 채운다.');
   if (scene.journey?.selectedMove || turn.action==='move' || /입탑|연습층|문지방.{0,5}통과/u.test(words)) volatileRules.push('종문성은 탑 바깥, 노을쇠는 하층이다. 중앙 홀 연습은 선택 사항이다. journey의 실제 이동과 이전 방문을 확인해 초행과 귀환을 구분한다.');

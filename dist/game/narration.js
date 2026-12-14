@@ -592,6 +592,8 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const offstageObj = sheetInquiry ? {people:[]} : offstageReferences(current.player.text,publicContext,actor.name,
     [...roster.present,...casting.candidates.map(person=>person.name)],state,{fullNames:dossier.fullNames,relationshipFocus:roster.present});
   const relatedNames = new Set([...roster.present,...offstageObj.people.map(person=>person.name)]);
+  const relationshipCommand=current.aftermath.find(line=>line.relationshipCommand)?.rpChange;
+  if (relationshipCommand) relatedNames.add(relationshipCommand.person);
   const confirmedRels = confirmedRelationships(state,current.player.text,relatedNames);
   const affinities = characterAffinities(state);
   const affinityNames = [...new Set([state.encounter,state.companion,...relatedNames,addressed])].filter(name=>affinities.has(name));
@@ -601,6 +603,10 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   });
 
   const thisTurn = { turn: current.player.turn, action:current.player.sceneAction || 'act', declaration: clip(current.player.text, 2000), target: target.name, physicallyAtTarget: target.id === here.id, confirmedEvents: events };
+  if (relationshipCommand) {
+    const {person,value}=relationshipCommand;
+    thisTurn.relationshipCommand={person,value};
+  }
   // 「/지시」로 플레이어가 진행자에게만 남긴 말.
   if (typeof current.player.direction === 'string' && current.player.direction.trim()) thisTurn.direction = clip(current.player.direction, 300);
   // 「/퀘스트」로 플레이어가 현재 대화 맥락의 실제 퀘스트 등록을 요청한 경우.
@@ -1301,7 +1307,7 @@ function commitProjection(state,next) {
 }
 
 function fixedNarrative(line) {
-  return line.expeditionBackground || line.topic==='atlas.record' || line.topic==='recall.kuduni';
+  return line.expeditionBackground || line.topic==='atlas.record' || line.topic==='recall.kuduni' || line.topic==='relationship.record';
 }
 
 export function commitLocalTurnUpdates(state, id) {

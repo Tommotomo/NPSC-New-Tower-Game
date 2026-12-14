@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,validateRecord} from '../dist/game/engine.js';
-import {advanceScene,buildSceneRequest,finishScene,travelFromDeclaration} from '../dist/game/reply-turn.js';
+import {advanceScene,buildSceneRequest,discardPendingScene,finishScene,needsSceneModel,travelFromDeclaration} from '../dist/game/reply-turn.js';
 import {describeRpCommands,readRpCommand,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../dist/game/rp-commands.js';
 import {fieldView} from '../dist/game/field-kit.js';
 import {rpCommandBadgesHTML,rpCommandHint,rpCommandTool,sceneWriter} from '../dist/ui/views.js';
+import {createWorldScope} from '../dist/game/account-world.js';
+import {deleteTurnAnswer,turnAnswerTarget} from '../dist/game/turn-answer.js';
+import {localDeletedAnswer,localDeletedAnswerIsRecord} from '../dist/game/deleted-answer-local.js';
+import {characterAffinities} from '../dist/game/affinity.js';
+import {changeParty} from '../dist/game/party.js';
+import {exportGameBackup,importGameBackup} from '../dist/game/save-backup.js';
+import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
+import {renderClimberBook} from '../dist/ui/climber-book.js';
 import {formatWorldClock} from '../dist/game/world-clock.js';
 
 const start=()=>createGame({name:'백영원'},{firstMeeting:'사현서',travelTogether:true});
@@ -63,7 +71,7 @@ test('the command works with the model on and the hint above the composer previe
 
 test('the command menu includes scene actions and an out-of-character question',()=>{
   const state=start();
-  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','상태','지시','퀘스트','ooc-']);
+  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','관계','상태','지시','퀘스트','ooc-']);
   assert.equal(readRpCommands(state,'*차를 마신다* /대기 1시간 30분').wait,90);
   assert.equal(readRpCommands(state,'/대기 두 시간').wait,120);
   assert.match(readRpCommands(state,'/대기 30시간').error,/24시간/);
@@ -198,4 +206,124 @@ test('/퀘스트 registers the current conversation context as an active quest i
   assert.equal(fbQuests.length,1);
   assert.match(fbQuests[0].objective,/지하 저장고/);
   assert.equal(fbQuests[0].issuer,'사현서');
+});
+
+const relation=(s,name='남라온')=>characterAffinities(s).get(name);
+const reload=s=>importGameBackup(exportGameBackup(s));
+
+test('/관계는 이름과 관계만 뱃지로 표시하고 서술과 진행자 지시를 구분한다',()=>{
+  const s=start();
+  const text='*손을 잡는다. /관계 남라온 연인* /지시 두 사람의 표정에 집중';
+  const read=readRpCommands(s,text);
+  assert.deepEqual(read.relationship,{person:'남라온',value:'연인'});
+  assert.equal(read.text,'*손을 잡는다.*');
+  assert.equal(read.direction,'두 사람의 표정에 집중');
+  assert.match(describeRpCommands(read),/남라온과의 관계를 「연인」으로 확정/u);
+  assert.match(rpCommandTool(s),/data-command="\/관계 "[^>]*>.*?\/관계 남라온 연인/su);
+  assert.match(rpCommandBadgesHTML(s,text),/data-command="관계">\/관계 남라온 연인<\/mark>/u);
+  s.ui.draft='/관계 남라온 연인';
+  assert.match(rpCommandHint(s),/남라온과의 관계.*연인/u);
+  changeParty(s,'meet','등불지기 서리');
+  assert.deepEqual(readRpCommands(s,'/관계 등불지기 서리 가까운 친구').relationship,{person:'등불지기 서리',value:'가까운 친구'});
+  assert.ok(!readRpCommands(s,'ooc- /관계 남라온 연인 이게 뭐야?').relationship);
+});
+
+test('/관계 남라온 연인은 신뢰 55인 동료를 두 서술 모드에서 즉시 연인으로 기록하고 수첩과 저장본에 남긴다',()=>{
+  for (const ai of [false,true]) {
+    const original=createGame({name:'이솔'},{firstMeeting:'남라온'});
+    original.log.push({role:'system',id:crypto.randomUUID(),turn:original.turn,place:original.place,
+      text:'남라온 선물',giftAction:{person:'남라온',points:55,bypassDailyCap:true}});
+    const s=reload(original);
+    s.ui.rpFocus=ai;
+    s.ui.draft='/관계 남라온 연인';
+    assert.equal(relation(s).stage,'동료');
+    assert.equal(relation(s).trust,55);
+    send(s,s.ui.draft,ai);
+    if (ai) {
+      validateRecord(s);
+      assert.equal(needsSceneModel(s,s.pendingReply.id),false);
+      finishScene(s,s.pendingReply.id);
+    }
+    assert.equal(s.ui.draft,'');
+    assert.equal(s.clock.elapsedMinutes,original.clock.elapsedMinutes);
+    assert.deepEqual(s.partyMembers,[]);
+    assert.equal(s.log.filter(l=>l.rpChange?.person==='남라온').length,1);
+    assert.equal(s.log.findLast(l=>l.role==='player').text.includes('/관계'),false);
+    const saved=reload(s);
+    assert.equal(relation(saved).stage,'연인');
+    assert.equal(relation(saved).confirmed,'연인');
+    assert.equal(relation(saved).trust,55);
+    assert.equal(relation(saved).score,55);
+    assert.match(renderClimberBook(saved,'quest',{person:'남라온'}),/ds-badge--status[^>]*>연인</u);
+    const retry=structuredClone(saved);
+    deleteTurnAnswer(retry,turnAnswerTarget(retry,retry.turn));
+    const declaration=retry.log.findLast(l=>l.role==='player');
+    assert.equal(localDeletedAnswerIsRecord(retry,declaration),true);
+    assert.match(localDeletedAnswer(retry,declaration)[0].text,/관계 단계 · 연인/u);
+    send(saved,'/호감도 남라온');
+    assert.match(saved.log.at(-1).text,/관계 단계 · 연인/u);
+    rewindToBeforeTurn(s,turnRewindTarget(s,s.turn));
+    assert.equal(relation(s).stage,'동료');
+    assert.equal(relation(s).trust,55);
+  }
+});
+
+test('/관계와 함께 쓴 RP에서 모델은 관계를 덮어쓸 수 없고 나머지 변경은 적용된다',()=>{
+  const s=createGame({name:'이솔'},{firstMeeting:'남라온'});
+  s.ui.rpFocus=true;
+  const words='*손을 잡는다.* /관계 남라온 연인 /지시 배경 묘사는 짧게';
+  send(s,words,true);
+  assert.equal(relation(s).confirmed,null);
+  discardPendingScene(s,s.pendingReply.id);
+  assert.equal(relation(s).confirmed,null);
+  send(s,words,true);
+  const id=s.pendingReply.id;
+  assert.equal(needsSceneModel(s,id),true);
+  const {system,prompt}=buildSceneRequest(s,id);
+  const q=JSON.parse(prompt);
+  assert.match(system,/thisTurn\.relationshipCommand/);
+  assert.deepEqual(q.thisTurn.relationshipCommand,{person:'남라온',value:'연인'});
+  assert.equal(q.thisTurn.direction,'배경 묘사는 짧게');
+  assert.ok(q.confirmedRelationships.some(row=>row.person==='남라온' && row.relationship==='연인'));
+  const other='이솔의 직업은 약초꾼이 됐다.';
+  const conflict='이솔과 남라온은 동료가 되었다.';
+  finishScene(s,id,{provider:'test',model:'test',text:JSON.stringify({version:1,scene:[{gm:conflict+' '+other}],
+    updates:[{field:'relationship',person:'남라온',value:'동료',evidence:conflict},{field:'job',person:null,value:'약초꾼',evidence:other}],
+    partyEvents:[],questUpdates:[],itemUpdates:[],coinUpdates:[],discoveries:[],travel:null})});
+  assert.equal(s.log.filter(l=>l.rpChange?.field==='relationship').length,1);
+  assert.equal(relation(s).stage,'연인');
+  assert.ok(s.log.some(l=>l.rpChange?.field==='job' && l.rpChange.value==='약초꾼'));
+  validateRecord(s);
+});
+
+test('/관계는 떨어져 있는 인물의 관계를 바꾸고 잘못된 명령은 턴을 진행하지 않는다',()=>{
+  const s=start();
+  const before=structuredClone(s);
+  for (const text of ['/관계','/관계 남라온','/관계 남라온 모르는관계','/관계 엉뚱한이름 연인','/관계 백영원 연인',
+    '/관계 남라온 연인 /관계 사현서 친구','/호감도 남라온 /관계 남라온 연인','/관계 남라온 헤어진 사이']) {
+    assert.throws(()=>send(s,text));
+    assert.deepEqual(s,before);
+  }
+  send(s,'/관계 남라온 연인');
+  assert.deepEqual(s.scenePeople,before.scenePeople);
+  assert.deepEqual(s.partyMembers,before.partyMembers);
+  assert.equal(relation(s).stage,'연인');
+  assert.throws(()=>send(s,'/관계 남라온 연인'),/이미/u);
+  for (const value of ['약혼자','부부','헤어진 사이','친구']) {
+    send(s,'/관계 남라온 '+value);
+    assert.equal(relation(s).stage,value);
+  }
+  validateRecord(s);
+});
+
+test('/관계도 같은 세계의 다른 등반자와 맺은 약혼을 존중한다',()=>{
+  const worldScope=createWorldScope();
+  const first=createGame({name:'가람'},{firstMeeting:'남라온',worldScope,worldStartMode:'custom',worldStartDate:'2026-12-01'});
+  send(first,'/관계 남라온 약혼자');
+  const second=createGame({name:'이솔'},{firstMeeting:'남라온',worldScope,worldStartMode:'continue'});
+  assert.throws(()=>send(second,'/관계 남라온 연인',true),/약혼/u);
+  assert.equal(second.turn,0);
+  assert.ok(!second.pendingReply);
+  assert.equal(relation(second).confirmed,null);
+  assert.equal(relation(first).stage,'약혼자');
 });

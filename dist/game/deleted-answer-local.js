@@ -3,6 +3,7 @@ import {settledCityNarrative} from './city-exploration.js';
 import {placeById} from './data.js';
 import {extendLocalScene} from './local-prose.js';
 import {arrivalNarration,companionGesture,interpret} from './narrative.js';
+import {relationshipRecord} from './rp-updates.js';
 import {isRecordedAnswer} from './narration.js';
 import {floorNpcScene} from './tower-npc.js';
 
@@ -14,12 +15,17 @@ export function localDeletedAnswerIsRecord(state,action) {
     const event=state.log.findLast(line=>line.turn===action.turn && line.role==='system' && line.cityEvent);
     return Boolean(event && settledCityNarrative(event,state).some(line=>isRecordedAnswer(action,line)));
   }
+  if (action.topic==='relationship.record') return true;
   if (!freeAction(action)) return false;
   const reply=interpret(state,action.text,action.target || action.place,{recordsOnly:true});
   return Boolean(reply && isRecordedAnswer(action,reply));
 }
 
 function settledNarrative(state,action,receipts) {
+  if (action.topic==='relationship.record') {
+    const change=receipts.find(line=>line.relationshipCommand && line.rpUpdateOf===action.id)?.rpChange;
+    if (change) return [relationshipRecord(state.player.name,change)];
+  }
   const place=placeById[action.place];
   const roll=receipts.find(line=>line.role==='roll' && typeof line.success==='boolean');
   if (roll && action.place==='gate') return [gm(roll.success

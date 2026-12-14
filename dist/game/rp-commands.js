@@ -8,11 +8,14 @@
 //  /조사        이 턴을 이곳을 살피는 조사로 처리한다
 //  /상태        등반자 시트를 그대로 읽는다
 //  /호감도 이름 관계 수첩의 단계와 호감도를 읽는다
+//  /관계 이름 관계   등반자와 그 인물의 관계를 확정한다
 //  /동행 이름   그 인물을 일행에 넣는다
 //  /작별 이름   그 인물과 동행을 마친다
 //  /지시 내용   진행자(모델)에게만 전하는 말. 장면 글에는 남지 않는다
 //  /퀘스트 [메모] 현재 대화 맥락을 실제 퀘스트(의뢰)로 등록한다
 //  ooc- 질문    입력 맨 앞에서만 인식한다. 뒤의 내용은 모두 장면 밖 대화다.
+import {listPartyNames,partyRoster,resolveSpeakerAlias} from './party.js';
+import {relationStatus} from './rp-updates.js';
 import {PLACES,placeById} from './data.js';
 import {DISTRICTS,districtGoId,districtLeaveId,districtsOf,inDistrict} from './districts.js';
 
@@ -25,6 +28,7 @@ export const RP_COMMANDS = Object.freeze([
   {name:'동행', arg:'이름', sample:'/동행 ', note:'그 인물을 일행에 넣는다'},
   {name:'작별', arg:'이름', sample:'/작별 ', note:'그 인물과 동행을 마친다'},
   {name:'호감도', arg:'이름', sample:'/호감도 ', note:'관계 단계와 호감도를 읽는다'},
+  {name:'관계', arg:'이름 관계', sample:'/관계 ', note:'관계 확정 · /관계 남라온 연인'},
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
   {name:'퀘스트', arg:'메모', sample:'/퀘스트', note:'지금 대화 맥락을 실제 퀘스트(의뢰)로 등록한다'},
@@ -43,7 +47,7 @@ export function readOoc(input) {
   return {ooc, text:'', party:[]};
 }
 // 한 턴의 성격을 정하는 명령은 하나만 쓴다. 동행 · 작별 · 지시는 함께 쓸 수 있다.
-const TURN = new Set(['이동','대기','휴식','숙박','조사','상태','호감도']);
+const TURN = new Set(['이동','대기','휴식','숙박','조사','상태','호감도','관계']);
 export const COMMAND_PATTERN = new RegExp('(^|[\\s*_(（[「“"\'~])\\/('+NAMES.join('|')+')(?=$|[\\s*.,!?。，])', 'gu');
 export const MAX_WAIT_MINUTES = 24 * 60;
 export const MAX_DIRECTION = 300;
@@ -112,8 +116,29 @@ function readName(words) {
   return name ? {name, used:1} : null;
 }
 
+function readRelationship(state,words) {
+  if (words.length<2) return {error:'이름과 관계를 「/관계 남라온 연인」처럼 적어 줘.'};
+  // 띄어쓰기가 있는 이름과 「헤어진 사이」 같은 관계를 모두 읽고 뒤의 서술은 그대로 둔다.
+  for (let i=1; i<words.length; i++) {
+    const raw=words.slice(0,i).join(' ');
+    if (raw.length>40) break;
+    for (let end=Math.min(i+3,words.length); end>i; end--) {
+      const value=words.slice(i,end).join(' ').replace(/[.,!?。，~…]+$/u,'');
+      if (!relationStatus.test(value)) continue;
+      const actor=state.player.name;
+      if (raw===actor) return {error:'등반자 본인과는 관계를 설정할 수 없어.'};
+      const names=[...listPartyNames(actor),...partyRoster(state).known];
+      const person=names.includes(raw) ? raw : i===1 ? resolveSpeakerAlias(readName(words)?.name,names) : null;
+      if (!person) return {error:'「'+raw+'」'+josa(raw,'를')+' 찾지 못했어. 고정 인물이나 만난 사람의 정확한 이름을 적어 줘.'};
+      return {used:end,relationship:{person,value}};
+    }
+  }
+  return {error:'수첩에 기록할 수 있는 관계를 적어 줘. 동료, 친구, 절친, 연인, 약혼자, 부부, 헤어진 사이 등이 있어.'};
+}
+
 function readCommand(state, command, body) {
   const words = body.trim().split(/\s+/u).filter(Boolean);
+  if (command === '관계') return readRelationship(state,words);
   if (command === '이동') {
     if (!words.length) return {error:'「/이동」 다음에 갈 곳을 적어 줘. 예: /이동 돛나루'};
     const target = resolveTarget(state, words);
@@ -152,7 +177,7 @@ function readCommand(state, command, body) {
   return {used:1, party:{action:command === '동행' ? 'join' : 'leave', name:person.name}};
 }
 
-// 입력에 명령이 없으면 null. 있으면 {text, move?, wait?, rest?, inn?, inspect?, sheet?, affinity?, party[], direction?} 또는 {error}.
+// 입력에 명령이 없으면 null. 있으면 {text, move?, wait?, rest?, inn?, inspect?, sheet?, affinity?, relationship?, party[], direction?} 또는 {error}.
 export function readRpCommands(state, input) {
   const ooc = readOoc(input);
   if (ooc) return ooc;
@@ -176,7 +201,7 @@ export function readRpCommands(state, input) {
   if (!found.length) return null;
   const turns = found.filter(row => TURN.has(row.command));
   const key = row => JSON.stringify({...row.read, used:0, c:row.command});
-  if (new Set(turns.map(key)).size > 1) return {error:'이동 · 대기 · 휴식 · 숙박 · 조사 · 상태 · 호감도 명령은 한 번에 하나만 적어 줘.', text:input};
+  if (new Set(turns.map(key)).size > 1) return {error:'이동 · 대기 · 휴식 · 숙박 · 조사 · 상태 · 호감도 · 관계 명령은 한 번에 하나만 적어 줘.', text:input};
   const result = {party:[]};
   for (const row of found) {
     const {used, party, ...rest} = row.read;
@@ -244,6 +269,10 @@ export function describeRpCommands(read) {
   if (read.inspect) parts.push('이곳을 조사한다');
   if (read.sheet) parts.push('등반자 시트를 읽는다');
   if (read.affinity) parts.push(read.affinity+josa(read.affinity,'과')+'의 관계를 읽는다');
+  if (read.relationship) {
+    const {person,value}=read.relationship;
+    parts.push(person+josa(person,'과')+'의 관계를 「'+value+'」'+josa(value,'로')+' 확정한다');
+  }
   for (const party of read.party || []) parts.push(party.name+(party.action === 'join' ? josa(party.name,'를')+' 일행에 넣는다' : josa(party.name,'과')+' 동행을 마친다'));
   if (read.direction) parts.push('진행자에게만 지시를 전한다');
   if (read.quest) parts.push(read.quest.note ? '「'+read.quest.note+'」 맥락을 퀘스트로 등록한다' : '지금 대화 맥락을 퀘스트로 등록한다');
