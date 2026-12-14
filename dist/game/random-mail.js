@@ -15,7 +15,7 @@ import {
 import {placeById} from './data.js';
 import {TOWER_FLOORS, TOWER_ZONES} from './tower-db-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
-import {catById} from './cat-data.js';
+import {catById,recordBaseName} from './cat-data.js';
 import {adventureDay, calendarDayIndex, worldTime, worldWeather} from './world-clock.js';
 import {homeCitySpec, homeDwellingName} from './home-city.js';
 
@@ -80,7 +80,7 @@ function ownedCatName(state) {
     const entry = rec?.stray ? rec.stray : catById.get(rec?.id);
     const species = entry?.species || 'cat';
     if (species !== 'cat') continue;
-    const name = rec.nickname || entry?.name;
+    const name = rec.nickname || recordBaseName(rec);
     if (name) return String(name);
   }
   return null;

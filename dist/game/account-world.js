@@ -6,7 +6,7 @@
 //   중복 고백·약혼·결혼·기념일 선물을 받지 않으며, 숙원 프로젝트 완수도 세계관 유일 사실로 정착한다.
 import {characterAffinities} from './affinity.js';
 import {COMPANION_PATRONAGE_DATA} from './companion-patronage-data.js';
-import {catById} from './cat-data.js';
+import {catById,recordBaseName} from './cat-data.js';
 import {isFixedNpcRecipient} from './cats.js';
 import {getCharacterLevel} from './character-progression.js';
 import {JOB_CATALOG} from './job-catalog.js';
@@ -363,7 +363,7 @@ export function extractWorldFootprint(state, {isolated} = {}) {
   for (const rec of homes) {
     if (!rec?.recipient?.name || !isFixedNpcRecipient(rec.recipient)) continue;
     const animal = rec.stray || catById.get(rec.id);
-    const petName = clip(rec.nickname || animal?.name || '반려동물', 50);
+    const petName = clip(rec.nickname || recordBaseName(rec) || '반려동물', 50);
     const species = animal?.species === 'dog' ? '강아지' : '고양이';
     const deltaMinutes = Number.isSafeInteger(rec.adoptedAt) ? Math.max(0, nowBm - rec.adoptedAt) : 0;
     const worldAt = Math.max(startEpoch, nowEpoch - deltaMinutes);

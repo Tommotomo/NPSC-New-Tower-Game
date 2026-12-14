@@ -215,7 +215,7 @@ test('talents help a little, respect daily limits and never change combat number
   trap.tower.cats=structuredClone(state.tower.cats);
   const warned=cityActions(trap).find(row=>row.id==='tower19-trace');
   assert.ok(!warned.incomingDamage,'the cat warns before the strike');
-  assert.match(warned.label,/고등어 경계/u);
+  assert.match(warned.label,new RegExp(animalEntry(state,'mackerel').name+' 경계','u'));
   assert.deepEqual(combatDamageProfile(trap),before,'combat profile is the same with or without a cat');
   const next=act(trap,'tower19-trace').state;
   assert.equal(talentLeft(next,'mackerel'),0);
@@ -285,7 +285,8 @@ test('old saves gain a nest, invalid cat records are rejected, and the prompt ge
   let owned=act(restored,'tower0-cat-adopt-calico').state;
   const line=catPromptContext(owned);
   assert.ok(line.length<80);
-  assert.match(line,/^삼색이\(삼색 고양이/u);
+  const calico=animalEntry(owned,'calico');
+  assert.ok(line.startsWith(calico.name+'('+calico.coat+' 고양이'),line);
   assert.equal(catSceneMood(owned).mood,'idle');
   owned.items['item.floor-camp-meal']=1;
   const meal=fieldView(owned);
@@ -310,7 +311,8 @@ test('the CAT menu, scene strip and cat window render from game state without tr
   assert.ok(renameCat(state,'cheese','도토리').ok);
   const mood=catSceneMood(state);
   assert.equal(mood.mood,'idle');
-  assert.equal(mood.sheet,'cat/StripedVanilla');
+  assert.equal(mood.sheet,animalEntry(state,'cheese').sheet);
+  assert.equal(state.tower.cats.owned[0].sheet,mood.sheet,'the basket look is written down on adoption');
   assert.match(mood.line,/도토리가 /u);
   const view=catWindowView(state,{tab:'all'});
   assert.match(view,/data-act="discover-city" data-id="tower0-cat-buy"/u);
@@ -437,14 +439,15 @@ test('the window picks the companion without a turn, sends it home anywhere, and
   assert.equal(activeCat(state).id,'cheese','the first adopted pet walks along');
   const windowOf=(s,id)=>catWindowView(s,{selected:id,species:animalEntry(s,id).species});
   // 방에 있는 동물에게는 「○○와 동행하기」, 곁에 있는 동물에게는 돌려보내기가 뜬다.
-  assert.match(windowOf(state,'bori'),/class="cat-btn cat-take is-primary" data-act="cat-take" data-id="bori" title="함께 다닌다 · 턴을 쓰지 않음"><span>보리와 동행하기<\/span>/u);
+  assert.ok(windowOf(state,'bori').includes('class="cat-btn cat-take is-primary" data-act="cat-take" data-id="bori" title="함께 다닌다 · 턴을 쓰지 않음"><span>'+catsApi.josa(animalEntry(state,'bori').name,'과','와')+' 동행하기</span>'));
   assert.ok(!windowOf(state,'bori').includes('data-act="cat-home"'),'a pet in the room has nothing to send home');
   assert.match(windowOf(state,'cheese'),/class="cat-btn cat-home" data-act="cat-home" data-id="cheese"[^>]*><span>고양이 방으로 돌려보내기<\/span>/u);
   assert.ok(!windowOf(state,'cheese').includes('data-act="cat-take"'));
   assert.ok(!windowOf(state,'bori').includes('화면에 부르기'));
   const turn=state.turn, minutes=state.clock.elapsedMinutes;
   const taken=catsApi.takeCompanion(state,'bori');
-  assert.match(taken.note,/^보리와 함께 다니기로 했다 · 치즈는 방에서 쉰다$/u);
+  const boriName=animalEntry(state,'bori').name, cheeseName=animalEntry(state,'cheese').name;
+  assert.equal(taken.note,catsApi.josa(boriName,'과','와')+' 함께 다니기로 했다 · '+catsApi.josa(cheeseName,'은','는')+' 방에서 쉰다');
   assert.equal(activeCat(state).id,'bori');
   assert.equal(state.turn,turn);assert.equal(state.clock.elapsedMinutes,minutes);
   validateRecord(state);
@@ -458,7 +461,7 @@ test('the window picks the companion without a turn, sends it home anywhere, and
   assert.equal(activeCat(swapped).id,'cheese');
   validateRecord(swapped);
   const t2=swapped.turn, m2=swapped.clock.elapsedMinutes;
-  assert.match(sendAnimalHome(swapped).note,/치즈가 고양이 방으로 돌아갔다/u);
+  assert.ok(sendAnimalHome(swapped).note.includes(catsApi.josa(animalEntry(swapped,'cheese').name,'이','가')+' 고양이 방으로 돌아갔다'));
   assert.equal(activeCat(swapped),null);
   assert.equal(swapped.turn,t2);assert.equal(swapped.clock.elapsedMinutes,m2);
   assert.equal(sendAnimalHome(swapped).ok,false);
@@ -609,4 +612,44 @@ test('a named cat or dog can wear its own coat sheet of the same kind, and a wro
     bad.owned[0].sheet=sheet;
     assert.equal(validCats(bad),false,String(sheet));
   }
+});
+
+test('each climber meets a different first basket: names, tempers and coats come from the slot, talents and food stay',()=>{
+  const base=at(0,{cleared:11});
+  const looks=id=>['cheese','mackerel','calico','bori','dubu','baekgu'].map(pet=>{const e=animalEntry({...base,id},pet);return e.name+'/'+e.sheet+'/'+e.temper;}).join(',');
+  assert.equal(looks('slot-a'),looks('slot-a'),'the same slot always shows the same basket');
+  const seen=new Set(Array.from({length:12},(_,n)=>looks('slot-'+n)));
+  assert.ok(seen.size>=11,'different slots get different baskets');
+  for (const species of ['cat','dog']) {
+    const ids=(species==='cat' ? STARTER_CATS : STARTER_DOGS).map(id=>animalEntry(base,id));
+    assert.equal(new Set(ids.map(e=>e.name)).size,3,'three different names');
+    assert.equal(new Set(ids.map(e=>e.sheet)).size,3,'three different coats');
+    for (const e of ids) {
+      assert.ok(knownSheet(e.sheet) && e.sheet.startsWith(species+'/') && !e.sheet.includes('Void'));
+      assert.equal(e.skill,(species==='cat' ? CATS : DOGS).find(row=>row.id===e.id).skill,'talent stays');
+    }
+  }
+  // 데려오면 그 모습이 기록에 고정된다. 바구니 문구도 이 슬롯의 이름을 쓴다.
+  for (const id of STARTER_CATS) assert.ok(cityActions(base).find(row=>row.id==='tower0-cat-adopt-'+id).label.includes(animalEntry(base,id).name));
+  const shown=animalEntry(base,'calico');
+  const adopted=act(base,'tower0-cat-adopt-calico').state;
+  const rec=adopted.tower.cats.owned.find(row=>row.id==='calico');
+  assert.deepEqual(rec.look,{name:shown.name,temper:shown.temper});
+  assert.equal(rec.sheet,shown.sheet);
+  assert.equal(animalEntry(adopted,'calico').name,shown.name);
+  assert.equal(catsApi.catDisplayName(adopted,'calico'),shown.name);
+  // 예전에 데려온 첫 고양이(look 없음)는 명부 그대로 보인다.
+  const legacy=structuredClone(adopted);
+  delete legacy.tower.cats.owned[0].look; delete legacy.tower.cats.owned[0].sheet;
+  validateRecord(legacy);
+  assert.equal(animalEntry(legacy,'calico').name,'삼색이');
+  assert.equal(animalEntry(legacy,'calico').sheet,'cat/Calico1');
+  // look은 바구니 동물에게만, 정해진 이름·성격으로만 붙는다.
+  for (const bad of [{name:'<b>',temper:'수줍다'},{name:shown.name,temper:'화났다'},{name:shown.name,temper:shown.temper,extra:1}]) {
+    const c=structuredClone(adopted.tower.cats); c.owned[0].look=bad;
+    assert.equal(validCats(c),false,JSON.stringify(bad));
+  }
+  const zone=structuredClone(adopted.tower.cats);
+  zone.owned.push({id:'ink',points:0,fedDay:null,firsts:[],minutes:0,look:{name:shown.name,temper:shown.temper}});
+  assert.equal(validCats(zone),false,'only basket pets carry a look');
 });
