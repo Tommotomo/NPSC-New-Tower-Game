@@ -1,5 +1,7 @@
 import {SCENE_LIMIT, SYSTEM_LIMIT} from './model-limits.js';
 import {createLocalModelClient} from './local-model-store.js';
+import {outputWasTruncated} from './provider-telemetry.js';
+import {providerErrorMessage} from './provider-errors.js';
 
 // The Worker sends blank heartbeat lines, optional usage/delta frames, then one result.
 async function readGenerationFrames(response, onTelemetry, onDelta) {
@@ -203,6 +205,9 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
       : generate(path,input,settings);
     if (!history) return sendGeneration(options);
     const context = options.context || {};
+    const streaming=path==='scene' && typeof options.onDelta==='function';
+    const now=options.timing?.now ?? (()=>performance.now());
+    const startedAt=now();
     let attempt;
     const modelMeta = path === 'letter' && input?.targetProvider && input?.targetModel
       ? {provider: input.targetProvider, model: input.targetModel}
@@ -212,11 +217,16 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
       attempt ??= history.begin({
         kind:path === 'guide' && context.kind === 'ooc' ? 'ooc' : path !== 'scene' ? path : context.kind === 'opening' ? 'opening' : 'scene',
         turn:context.turn, playerName:context.playerName,
+        ...(path==='scene' ? {streaming} : {}),
       },input,modelMeta);
       options.timing?.subscribe(value=>attempt.updateTiming(value));
     };
     try {
-      const result = await sendGeneration({...options, onStart:start, onTelemetry(frame) {
+      const result = await sendGeneration({...options, onStart:start,
+        ...(streaming ? {onDelta(text,meta) {
+          try { attempt?.observeDelta?.(text,now()-startedAt,meta); }
+          finally { options.onDelta(text); }
+        }} : {}), onTelemetry(frame) {
         start();
         attempt.observe(frame);
         options.onTelemetry?.(frame);
@@ -226,6 +236,10 @@ export function createModelClient({fetch: send = globalThis.fetch.bind(globalThi
       return {text:result.text,provider:result.provider,model:result.model};
     } catch (error) {
       if (error?.telemetry) attempt?.observe(error.telemetry);
+      if (error?.code==='incomplete_scene' && outputWasTruncated(error.telemetry?.stopReason)) {
+        error.code='output_truncated';
+        error.message=providerErrorMessage(error.code);
+      }
       attempt?.finish(error?.code === 'cancelled' || options.signal?.aborted ? 'interrupted' : 'failed',error);
       throw error;
     }

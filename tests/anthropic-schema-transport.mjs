@@ -60,7 +60,7 @@ async function generate(transport,fetcher,context={},kind='scene') {
   return client[kind==='guide' ? 'guide' : 'generate'](input);
 }
 
-function assertUniformSchema(node) {
+function assertUniformSchema(node,compactRoot=false) {
   if (!node || typeof node!=='object') return;
   assert.equal(node.anyOf,undefined);
   assert.equal(node.oneOf,undefined);
@@ -68,7 +68,8 @@ function assertUniformSchema(node) {
   assert.equal(Array.isArray(node.type),false);
   if (node.type==='object') {
     assert.equal(node.additionalProperties,false);
-    assert.deepEqual(node.required,Object.keys(node.properties));
+    const optional=compactRoot ? ['updates','partyEvents','questUpdates','itemUpdates','coinUpdates','discoveries','travel'] : [];
+    assert.deepEqual(node.required,Object.keys(node.properties).filter(key=>!optional.includes(key)));
   }
   for (const child of Object.values(node)) assertUniformSchema(child);
 }
@@ -91,7 +92,7 @@ for (const [name,context,answer,wire] of [
         assert.equal(body.output_config?.format.type,'json_schema');
         assert.ok(schema);
         // This checks our structural contract, not Anthropic compiler acceptance.
-        assertUniformSchema(schema);
+        assertUniformSchema(schema,context.responseKind!=='opening');
         assert.deepEqual(schema.properties.scene.items.required,['speaker','text']);
         assert.ok(Array.isArray(body.system));
         assert.deepEqual(body.system[0].cache_control,{type:'ephemeral'});

@@ -5,6 +5,16 @@ const blank=()=>({input:null,output:null,total:null});
 const sum=(a,b)=>a===null || b===null ? null : count(a+b);
 const withOptional=(primary,...others)=>others.reduce((n,value)=>sum(n,value==null ? 0 : count(value)),count(primary));
 
+// No upstream error text, free-form stop sequences, or arbitrary model strings.
+const knownStops=new Set(['end_turn','stop','stop_sequence','max_tokens','length','refusal',
+  'safety','content_filter','recitation','max_output_tokens','model_context_window_exceeded']);
+export function safeStopReason(value) {
+  const reason=typeof value==='string' ? value.toLowerCase() : '';
+  return knownStops.has(reason) ? reason : undefined;
+}
+
+export const outputWasTruncated=reason=>['max_tokens','max_output_tokens','length'].includes(safeStopReason(reason));
+
 const usageFields={
   anthropic:['input_tokens','output_tokens','cache_creation_input_tokens','cache_read_input_tokens'],
   gemini:['promptTokenCount','toolUsePromptTokenCount','cachedContentTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount'],
@@ -51,17 +61,23 @@ export function observeGeneration(onTelemetry,credential) {
   }
   return {
     get latest() { return latest; },
-    sent(provider,model,body) {
+    sent(provider,model,body,mode) {
       const gemini=provider==='gemini';
       publish({phase:'sent',provider,model:gemini ? model.replace(/^models\//,'') : body.model,
         system:readSystemText(body,provider),
         prompt:readPromptText(body,provider),
         maxOutput:gemini ? body.generationConfig.maxOutputTokens : body.max_completion_tokens ?? body.max_tokens,
+        ...(mode==='plain' ? {plainFormat:true,schemaRetried:latest!==null} : {}),
         usage:blank(),usageFinal:false});
     },
     receive(packet,{complete=false}={}) {
       if (!latest || !packet || typeof packet!=='object') return;
       const {provider}=latest;
+      // Stop and usage often arrive in different SSE events. Carry the reason
+      // into the terminal receipt even when there is no usage event at all.
+      const stopReason=safeStopReason(provider==='anthropic' ? packet.delta?.stop_reason ?? packet.stop_reason :
+        provider==='gemini' ? packet.candidates?.[0]?.finishReason : packet.choices?.[0]?.finish_reason);
+      if (stopReason) latest=Object.freeze({...latest,stopReason});
       const reported=provider==='gemini' ? packet.modelVersion : packet.message?.model ?? packet.model;
       const responseModel=typeof reported==='string' && /^[A-Za-z0-9_./:-]{1,160}$/.test(reported) &&
         !(credential && reported.includes(credential.trim())) ? reported : latest.responseModel;

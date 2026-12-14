@@ -1,5 +1,7 @@
 import {providerErrorMessage} from './provider-errors.js';
 import {cleanReplyTiming} from './reply-timing.js';
+import {safeStopReason} from './provider-telemetry.js';
+import {createSceneStreamParser} from './scene-stream-parser.js';
 
 const storageKey = 'npsc:tower:model-requests:v1';
 const limit = 12;
@@ -42,16 +44,37 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
     try { onChange(); } catch { /* Display updates cannot discard a paid response. */ }
   }
 
-  function begin({turn, kind, playerName}, {system, prompt}, {provider, model}) {
+  function begin({turn, kind, playerName, streaming}, {system, prompt}, {provider, model}) {
     const row = {
       id:crypto.randomUUID(), kind, turn:count(turn), playerName:playerName || '',
       provider, model, status:'pending', system, prompt, confirmed:false,
+      ...(typeof streaming==='boolean' ? {streaming} : {}),
       estimatedInput:estimateInputTokens(system, prompt), maxOutput:null, usage:null, usageFinal:false,
     };
     entries.unshift(row);
     entries.length = Math.min(entries.length, limit);
     changed();
+    // Only inspect the prefix through the first readable scene text. Never
+    // persist the response, and never count a heartbeat or a usage packet.
+    let prefix=streaming ? createSceneStreamParser() : null;
     return {
+      observeDelta(text,elapsed,meta) {
+        if (!prefix || typeof text!=='string' || !text || !Number.isFinite(elapsed) || elapsed<0) return;
+        if (meta?.buffered) {
+          prefix=null;
+          row.buffered=true;
+          changed();
+          return;
+        }
+        const first=row.firstDeltaMs==null;
+        if (first) row.firstDeltaMs=Math.round(elapsed);
+        prefix.push(text);
+        if (prefix.snapshot().entries.length) {
+          row.firstSceneMs=Math.round(elapsed);
+          prefix=null;
+        }
+        if (first || !prefix) changed();
+      },
       updateTiming(value) {
         const timing=cleanReplyTiming(value);
         if (timing) {row.timing=timing;changed();}
@@ -69,7 +92,9 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
         };
         const hasUsage = Object.values(counts).some(value => value !== null);
         const usageFinal = hasUsage && frame.usageFinal === true;
+        const stopReason=safeStopReason(frame.stopReason);
         if (row.confirmed && row.system === frame.system && row.prompt === frame.prompt &&
+            row.stopReason===stopReason && Boolean(row.plainFormat)===(frame.plainFormat===true) &&
             row.model === frame.model && row.provider === frame.provider && row.responseModel === frame.responseModel &&
             row.maxOutput === count(frame.maxOutput) && row.usageFinal === usageFinal &&
             ['input','output','total','cacheRead','cacheWrite'].every(key => (row.usage?.[key] ?? null) === (counts[key] ?? null))) return;
@@ -83,6 +108,11 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
         row.model = frame.model;
         if (typeof frame.responseModel === 'string') row.responseModel = frame.responseModel;
         row.maxOutput = count(frame.maxOutput);
+        if (stopReason) row.stopReason=stopReason;
+        if (frame.plainFormat===true) {
+          row.plainFormat=true;
+          row.schemaRetried=frame.schemaRetried===true;
+        }
         if (hasUsage) {
           row.usage = counts;
           row.usageFinal = usageFinal;
@@ -90,6 +120,7 @@ export function createModelRequestHistory({storage = () => globalThis.sessionSto
         changed();
       },
       finish(status,error) {
+        prefix=null;
         row.status = status;
         // Persist only a known diagnostic code, never an upstream error body or key.
         if (status==='failed' && providerErrorMessage(error?.code)) row.failureCode=error.code;

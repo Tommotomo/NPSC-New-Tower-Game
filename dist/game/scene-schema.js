@@ -50,6 +50,24 @@ const withoutNull = schema => schema.anyOf?.find(option=>option.type==='null') &
 const isScalar = schema => schema.anyOf?.length===2 &&
   ['string','integer'].every(type=>schema.anyOf.some(option=>option.type===type));
 
+// Only turn bookkeeping may be omitted. The canonical contract and the
+// validation of each supplied change (including its evidence) stay strict.
+const changeKeys = ['updates','partyEvents','questUpdates','itemUpdates','coinUpdates','discoveries','travel'];
+function compactOpusScene(provider,model,schema) {
+  if (!schema?.properties?.version) return false;
+  if (provider!=='anthropic' && !(provider==='openrouter' && /^anthropic\//i.test(model))) return false;
+  return /^(?:anthropic\/)?claude-(?:\d+[.-])?opus(?:[.\-:]|$)/i.test(model);
+}
+
+function claudeWireSchema(schema,compact) {
+  const wire=anthropicSchema(schema);
+  if (compact) wire.required=wire.required.filter(key=>!changeKeys.includes(key));
+  return wire;
+}
+
+const compactRules='\n[장면 출력] 서술 분량과 문단 구성은 그대로 유지한다. version과 scene을 먼저 쓴다. 한글은 그대로 쓰고 문자열 밖 공백과 들여쓰기를 생략한다. '
+  +'이번 턴에 확정된 변경은 지문의 근거 문장과 함께 빠짐없이 한 번씩 쓴다. 변경이 없는 '+changeKeys.join(', ')+' 키는 생략한다. 해당 키에 한해 앞의 빈 값 표기보다 생략을 우선한다.';
+
 function anthropicSchema(schema) {
   if (!schema || typeof schema!=='object') return schema;
   if (isSceneRow(schema)) return {...sceneRow,description:'Narration: speaker="", dialogue: speaker=character name.'};
@@ -73,8 +91,9 @@ const anthropicFormatInstructions='\n\n[Claude 전송 형식] 앞의 JSON 예시
 export function applyResponseSchema(body, provider, schema) {
   if (provider==='gemini') Object.assign(body.generationConfig,{responseMimeType:'application/json',responseJsonSchema:schema});
   else if (provider==='anthropic') {
-    body.output_config={format:{type:'json_schema',schema:anthropicSchema(schema)}};
-    appendSystemSuffix(body, 'anthropic', anthropicFormatInstructions);
+    const compact=compactOpusScene(provider,body.model,schema);
+    body.output_config={...body.output_config,format:{type:'json_schema',schema:claudeWireSchema(schema,compact)}};
+    appendSystemSuffix(body,'anthropic',anthropicFormatInstructions+(compact ? compactRules : ''));
   }
   else {
     body.response_format={type:'json_schema',json_schema:{name:'tower_scene_v1',strict:true,schema}};
@@ -119,15 +138,16 @@ function signature(schema) {
   return schema.type;
 }
 
-export function plainFormatInstructions(schema) {
+export function plainFormatInstructions(schema,compact=false) {
   return '\n\n[스키마 없는 전송 형식] 이 요청에는 제공사 JSON Schema가 붙지 않는다. 앞에서 말한 "제공된 JSON Schema"는 아래 형식을 뜻한다. '
-    +'코드 블록이나 설명 없이 이 형식의 JSON 객체 하나만 출력한다. 모든 키를 쓰고, 값이 없으면 null, 변경이 없으면 []로 쓴다. '
+    +'코드 블록이나 설명 없이 이 형식의 JSON 객체 하나만 출력한다. '
+    +(compact ? '변경 항목 안에서 값이 없는 선택 필드(null)와 빈 배열은 생략할 수 있다. ' : '모든 키를 쓰고, 값이 없으면 null, 변경이 없으면 []로 쓴다. ')
     +'정수는 따옴표 없이 쓰고, A|B는 둘 중 하나, T[]는 T의 배열이다. 서술·근거·장부에 관한 앞의 규칙은 그대로 따른다.\n'
-    +signature(schema);
+    +signature(schema)+(compact ? compactRules : '');
 }
 
 export function applyPlainFormat(body, provider, schema) {
-  return appendSystemSuffix(body, provider, plainFormatInstructions(schema));
+  return appendSystemSuffix(body, provider, plainFormatInstructions(schema,compactOpusScene(provider,body.model,schema)));
 }
 
 // Without a provider grammar a model may leave out empty keys. Fill only values
@@ -170,7 +190,7 @@ function decodePlain(raw,schema) {
   const scene=Object.hasOwn(schema.properties,'version');
   // RP focus forbids choices; a stray list is dropped rather than shown.
   if (scene && !Object.hasOwn(schema.properties,'choices')) delete reply.choices;
-  if (!conforms(reply,schema)) invalidPlain();
+  if (!conforms(reply,schema) || !reply.scene.length) invalidPlain();
   if (scene) {
     try { validateStructuredScene(reply); } catch { invalidPlain(); }
   }
@@ -202,13 +222,16 @@ function decodeAnthropic(value,schema) {
   return value;
 }
 
-export function decodeResponseText(raw,provider,schema,mode='schema') {
+export function decodeResponseText(raw,provider,schema,mode='schema',model='') {
   if (!schema) return raw;
   if (mode==='plain') return decodePlain(raw,schema);
   if (provider!=='anthropic') return raw;
   let wire;
   try { wire=JSON.parse(raw); } catch { invalidWire(); }
-  if (!conforms(wire,anthropicSchema(schema))) invalidWire();
+  const compact=compactOpusScene(provider,model,schema);
+  if (!conforms(wire,claudeWireSchema(schema,compact)) || !wire.scene.length) invalidWire();
+  // The Anthropic wire encoding for “no travel” is [] (decoded as null).
+  if (compact) for (const key of changeKeys) if (!Object.hasOwn(wire,key)) wire[key]=[];
   const reply=decodeAnthropic(wire,schema);
   if (!conforms(reply,schema)) invalidWire();
   if (Object.hasOwn(schema.properties,'version')) {

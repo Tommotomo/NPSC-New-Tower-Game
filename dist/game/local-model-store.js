@@ -404,7 +404,7 @@ export function createLocalModelClient({
         onStage?.('requesting');
         try {
           const sent=fetchProvider(url,{method:'POST',headers,body:JSON.stringify(body),signal:controller.signal},send,observer);
-          observer?.sent(provider,model,body);
+          observer?.sent(provider,model,body,mode);
           response=await sent;
           break;
         } catch (error) {
@@ -441,10 +441,10 @@ export function createLocalModelClient({
           throw Object.assign(new Error(message), {code:'incomplete_scene'});
         }
         if (wantStream && text) {
-          try { onDelta(text); } catch { /* Preview callbacks never interrupt generation. */ }
+          try { onDelta(text,{buffered:true}); } catch { /* Preview callbacks never interrupt generation. */ }
         }
       }
-      const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode);
+      const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode,model);
       return {text:outText,provider,model,...(observer ? {telemetry:observer.latest} : {})};
     } catch (error) {
       if (controller.signal.aborted) {

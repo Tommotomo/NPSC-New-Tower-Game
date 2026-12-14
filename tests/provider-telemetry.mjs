@@ -75,7 +75,8 @@ for (const provider of ['openai','openrouter','anthropic','gemini']) {
     const selected=provider==='gemini' ? 'models/'+model : model;
     const hosted=await generateModelScene({provider,model:selected,key,system:merged,prompt,onTelemetry},fetcher);
     assert.deepEqual(events[0],{phase:'sent',provider,model,system:sentSystem,prompt,maxOutput:4096,usage:blank,usageFinal:false});
-    const receipt={...events[0],phase:'usage',responseModel,usage:expectedFor(provider),usageFinal:true};
+    const receipt={...events[0],phase:'usage',responseModel,usage:expectedFor(provider),usageFinal:true,
+      stopReason:provider==='anthropic' ? 'end_turn' : 'stop'};
     assert.deepEqual(hosted.telemetry,receipt);
     if (provider==='anthropic') {
       assert.deepEqual(events[1].usage,{input:50,output:1,total:51,cacheRead:15,cacheWrite:5});

@@ -280,10 +280,10 @@ export async function generateModelScene({provider, key, model, system, roleplay
         if (observer && provider==='openai') body.stream_options={include_usage:true};
         try {
           const sent=request(url,{method:'POST',headers,body:JSON.stringify(body),signal:current},fetcher,observer);
-          observer?.sent(provider,model,body);
+          observer?.sent(provider,model,body,mode);
           const response=await sent;
           const text=await readScene(provider,response,current,observer,onDelta);
-          const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode);
+          const outText = (isLetter || isSummary) ? text : decodeResponseText(text,provider,responseSchema,mode,model);
           return {text:outText,provider,model,...(observer ? {telemetry:observer.latest} : {})};
         } catch (error) {
           if (provider === 'openai' && allowCacheKey && error?.cacheKeyRejected) {
