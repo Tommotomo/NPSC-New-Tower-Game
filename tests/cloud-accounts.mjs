@@ -5,7 +5,9 @@ import {PGlite} from '@electric-sql/pglite';
 import {createGame} from '../dist/game/engine.js';
 import {openCloudGameStore} from '../dist/game/cloud-game-store.js';
 import {exportGameBackup} from '../dist/game/save-backup.js';
-import {advanceScene} from '../dist/game/reply-turn.js';
+import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
+import {createDiaryWriter} from '../dist/ui/residence-actions.js';
+import {setImmediate as flush} from 'node:timers/promises';
 import {captureTurnDomain,mergeTurnCheckpoint,rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
 import {checkAccountConfig} from '../dist/game/account-config-check.js';
 import {accountView} from '../dist/ui/account.js';
@@ -138,6 +140,137 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     finish();await work;
     const loaded=await second.select(pending.id);assert.equal(loaded.ui.draft,'잠금 주인 초안');
     await second.reply(loaded.id,loaded.pendingReply.id,async()=>{});
+  });
+  await t.test('자동 일기는 장면 저장과 잠금 해제 후 한 번만 저장하고 요청한다',async()=>{
+    for (const [mate,hour,minute,wait,stamp] of [
+      ['모세',3,20,'24시간','22:00'],['사현서',6,59,'5분','07:00'],
+    ]) {
+      const device=account(alice);
+      const rpc=device.client.rpc;
+      const events=[];
+      const unlock=Promise.withResolvers(),started=Promise.withResolvers();
+      device.client.rpc=async(name,args)=>{
+        if (name==='npsc_release_reply') {
+          started.resolve();
+          await unlock.promise;
+          const result=await rpc(name,args);
+          events.push('released');
+          return result;
+        }
+        if (name==='npsc_patch_character_v2') events.push(args.p_claim?'prepare':args.p_lease?'scene':'diary');
+        return rpc(name,args);
+      };
+      const store=await openCloudGameStore(device,{storage:memory()});
+      let game=createGame({name:'일기 검수',homeCity:'bellgate'});
+      const floors=Array.from({length:24},(_,i)=>i);
+      game.place='tower0';
+      game.visited=[...new Set([...game.visited,'bellgate',...floors.map(n=>'tower'+n)])];
+      game.discovered=[...new Set([...game.discovered,...game.visited])];
+      Object.assign(game.tower,{activeFloor:0,highestFloor:23,exploredFloors:floors,
+        clearedFloors:floors.slice(0,23),observedFloors:floors.slice(1,23),hornObserved:true});
+      game.tower.yard.home={mate,solo:false};
+      game.clock.elapsedMinutes=40*1440+(hour-8)*60+minute;
+      await store.save(game);
+      advanceScene(game,{kind:'act',text:'/대기 '+wait,expectedTurn:game.turn},true);
+      await store.save(game,{claimReply:true});
+      const before=structuredClone(game);
+      let saving=Promise.resolve();
+      const update=change=>saving=saving.then(async()=>{
+        const next=structuredClone(game);
+        if (change(next)?.skipSave) return false;
+        await store.save(next);
+        game=next;
+        return true;
+      });
+      const writer=createDiaryWriter({read:()=>game,getStore:()=>store,update,
+        selectModel:()=>({ready:true}),onWriting:()=>{},onFallback:()=>events.push('failure'),
+        client:{async letter(){
+          events.push('letter');
+          return {text:JSON.stringify({version:1,signature:mate,paragraphs:['어제 적어 두신 글을 다시 읽었어요. 내일도 함께 걸어요.'],gist:'편지'})};
+        }}});
+      let writing,duplicate;
+      const scene=store.reply(game.id,game.pendingReply.id,async()=>{
+        await update(s=>finishScene(s,s.pendingReply.id));
+        writing=writer.tick(before);
+        duplicate=writer.tick(before);
+      });
+      await started.promise;
+      await flush();
+      assert.deepEqual(events,['prepare','scene']);
+      assert.equal((await second.select(game.id)).turn,1);
+      unlock.resolve();
+      await scene;
+      await Promise.all([writing,duplicate]);
+      assert.deepEqual(events,['prepare','scene','released','diary','letter','diary']);
+      const loaded=await second.select(game.id);
+      assert.equal(loaded.tower.yard.annex.diary.length,1);
+      const [entry]=loaded.tower.yard.annex.diary;
+      assert.equal(entry.writtenAt,stamp);
+      assert.equal(entry.fromAi,true);
+      assert.equal(loaded.revision,5);
+      assert.ok(!loaded.pendingReply);
+      store.close();
+    }
+  });
+  await t.test('기존 초안 저장과 잠금 해제, 새 초안 저장의 순서가 뒤바뀌지 않는다',async()=>{
+    const device=account(alice),rpc=device.client.rpc;
+    const saved=Promise.withResolvers(),saving=Promise.withResolvers();
+    const released=Promise.withResolvers(),releasing=Promise.withResolvers();
+    const events=[];
+    device.client.rpc=async(name,args)=>{
+      if (name==='npsc_save_character' && args.p_ui_only) {
+        if (args.p_lease) {events.push('draft');saving.resolve();await saved.promise;}
+        else events.push('later');
+      }
+      if (name==='npsc_release_reply') {events.push('release');releasing.resolve();await released.promise;}
+      return rpc(name,args);
+    };
+    const store=await openCloudGameStore(device,{storage:memory()});
+    const slot=createGame({name:'연속 저장'}),otherSlot=createGame({name:'다른 캐릭터'});
+    await store.save(slot);
+    let draft;
+    const work=store.reply(slot.id,'refresh',async()=>{
+      draft=store.saveUI(slot,{...slot.ui,draft:'먼저'});
+      await saving.promise;
+    },slot.revision);
+    await saving.promise;
+    await flush();
+    assert.deepEqual(events,['draft']);
+    saved.resolve();
+    await draft;
+    await releasing.promise;
+    const later=store.saveUI(slot,{...slot.ui,draft:'나중'});
+    await store.save(otherSlot);
+    assert.deepEqual(events,['draft','release']);
+    released.resolve();
+    await Promise.all([work,later]);
+    assert.deepEqual(events,['draft','release','later']);
+    assert.equal((await second.select(slot.id)).ui.draft,'나중');
+    store.close();
+  });
+  await t.test('잠금 해제 응답만 유실되면 같은 키로 재확인하고 장면을 다시 요청하지 않는다',async()=>{
+    const device=account(alice),rpc=device.client.rpc;
+    const releases=[];
+    device.client.rpc=async(name,args)=>{
+      const result=await rpc(name,args);
+      if (name==='npsc_release_reply') {
+        releases.push(args.p_lease);
+        if (releases.length===1) throw Error('lost response');
+      }
+      return result;
+    };
+    const store=await openCloudGameStore(device,{storage:memory()});
+    const game=createGame({name:'재시도'});
+    await store.save(game);
+    let runs=0,followup;
+    await store.reply(game.id,'refresh',async()=>{
+      runs++;
+      followup=store.afterReply(game.id,()=>releases.length);
+    },game.revision);
+    assert.equal(await followup,2);
+    assert.equal(releases[0],releases[1]);
+    assert.equal(runs,1);
+    store.close();
   });
   await t.test('deletion leaves a tombstone so an offline device cannot resurrect a character',async()=>{
     const stale=await second.select(another.id);

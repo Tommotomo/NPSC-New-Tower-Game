@@ -2787,7 +2787,7 @@ function openResidence(button=null) {
 
 let checkDiaryOnLoad=true;
 const diaryWriter=createDiaryWriter({
-  read:()=>state, update, client:modelClient, petsFor:annexVisitPets,
+  read:()=>state, getStore:()=>store, update, client:modelClient, petsFor:annexVisitPets,
   selectModel(s) {
     if (mailUI.busyMailId || annexUi.aiBusy) return {ready:false,busy:true};
     const selected=resolveLetterModelSelection(s);

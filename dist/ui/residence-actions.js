@@ -12,12 +12,23 @@ export const freshResidence=()=>({
 });
 
 // 정시 작성과 수동 다시 받기는 같은 서신 통로를 한 번에 하나씩 쓴다.
-export function createDiaryWriter({read,update,client,selectModel,onWriting,onFallback,petsFor}) {
+export function createDiaryWriter({read,getStore,update:commit,client,selectModel,onWriting,onFallback,petsFor}) {
   const tried=new Map();
   let active=null;
   let pending=null;
   let queue=Promise.resolve(),session=0;
   const pause=()=>new Promise(resolve=>setTimeout(resolve,350));
+
+  // 장면 확정에도 같은 저장 대기열이 필요하다. 잠금 해제를 먼저 기다린 다음
+  // 기본 글과 AI 본문 각각을 최신 상태에 적용한다.
+  function update(change) {
+    const store=getStore?.(),slot=read()?.id,generation=session;
+    if (!store?.afterReply) return commit(change);
+    return store.afterReply(slot,()=>{
+      if (generation!==session || getStore()!==store || read()?.id!==slot) return false;
+      return commit(change);
+    });
+  }
 
   async function tick(previous=null) {
     const state=read(),generation=session;

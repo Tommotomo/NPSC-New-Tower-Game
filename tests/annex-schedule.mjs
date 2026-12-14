@@ -27,10 +27,10 @@ function home(mate,hour,minute=0) {
 
 const text='책장을 넘기다 지난번에 같이 꽂아 둔 꽃잎을 찾았어요. 그날 웃으시던 얼굴이 떠올랐어요.';
 const letter=(signature,body=text)=>({text:JSON.stringify({version:1,signature,gist:'꽃잎 한 장',paragraphs:[body]})});
-function harness(s,{respond,selectModel,update}={}) {
+function harness(s,{respond,selectModel,update,getStore}={}) {
   const requests=[],events=[];
   const writer=createDiaryWriter({
-    read:()=>s,
+    read:()=>s,getStore,
     update:update ?? (async change=>{
       const next=structuredClone(s);
       if (change(next)?.skipSave) return false;
@@ -324,4 +324,55 @@ test('다른 서신과 장면이 끝나면 재개하고 기다리는 사이에�
   await writing;
   assert.equal(requests.length,1);
   assert.equal(s.tower.yard.annex.diary[0].fromAi,true);
+});
+
+test('다른 장면의 잠금 해제 중 도착한 AI 본문은 최신 기록에만 적용한다',async()=>{
+  for (const mode of ['normal','reset','switch','answered']) {
+    const s=home('연혜성',13);
+    const answer=Promise.withResolvers(),released=Promise.withResolvers();
+    let busy=false,waits=0;
+    let store={afterReply(slot,work){
+      assert.equal(slot,s.id);
+      if (!busy) return work();
+      waits++;
+      return released.promise.then(work);
+    }};
+    const {writer,requests}=harness(s,{getStore:()=>store,respond:()=>answer.promise});
+    const writing=writer.tick();
+    await flush();
+    assert.equal(requests.length,1);
+    busy=true;
+    answer.resolve(letter('연혜성'));
+    await flush();
+    const entry=s.tower.yard.annex.diary[0];
+    assert.equal(entry.fromAi,false);
+    assert.equal(waits,1);
+    if (mode==='reset') writer.reset();
+    if (mode==='switch') store={};
+    if (mode==='answered') saveAnnexDiaryReply(s,'이미 답장했어요.',entry);
+    s.ui.draft='기다리는 동안 작성한 초안';
+    const before=structuredClone(s);
+    released.resolve();
+    await writing;
+    if (mode==='normal') assert.equal(s.tower.yard.annex.diary[0].text,text);
+    else assert.deepEqual(s,before);
+    assert.equal(s.ui.draft,'기다리는 동안 작성한 초안');
+    assert.equal(requests.length,1);
+  }
+});
+
+test('잠금 해제를 확인하지 못하면 자동 서신을 청구하지 않고 나중에 한 번만 다시 확인한다',async()=>{
+  const s=home('모세',22);
+  let open=false;
+  const store={afterReply:async(slot,work)=>open && work()};
+  const {writer,requests}=harness(s,{getStore:()=>store});
+  const before=structuredClone(s);
+  await writer.tick();
+  assert.equal(requests.length,0);
+  assert.deepEqual(s,before);
+  open=true;
+  await writer.tick();
+  await writer.tick();
+  assert.equal(requests.length,1);
+  assert.equal(s.tower.yard.annex.diary.length,1);
 });
