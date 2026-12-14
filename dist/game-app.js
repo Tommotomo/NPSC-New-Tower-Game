@@ -636,6 +636,7 @@ function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='
       if (timing) await timing.measure(saveStage,persist); else await persist();
       if (state?.id !== slot || store!==sourceStore) return false;
       if (draftVersion !== version) next.ui.draft = state.ui.draft;
+      const previous=state;
       state = next;
       if (pendingRewindUndo && !outcome?.preserveRewindUndo &&
           (next.turn !== beforeTurn || next.log.length !== beforeLogLen || Number.isInteger(outcome?.changedLogIndex) || domainChanged)) {
@@ -645,6 +646,15 @@ function update(change, onError=notice, {uiOnly=false,timing=null,computeStage='
         draftDirty = false;
         try { tabStorage()?.removeItem(draftKey(slot)); } catch {}
       } else cacheDraft();
+      // 확정된 변화만 예약한다. 서신 응답은 장면 저장과 화면 표시를 기다리게 하지 않는다.
+      if (!uiOnly && !outcome?.skipCheckpointMerge && !next.pendingReply &&
+          (previous.pendingReply || previous.turn!==next.turn ||
+           previous.clock.elapsedMinutes!==next.clock.elapsedMinutes ||
+           previous.clock.calendarOffsetMinutes!==next.clock.calendarOffsetMinutes ||
+           previous.tower?.yard?.home?.mate!==next.tower?.yard?.home?.mate ||
+           previous.tower?.yard?.annex?.partner!==next.tower?.yard?.annex?.partner)) {
+        scheduleResidenceDiary(previous);
+      }
       return true;
     } catch (error) {
       if (timing && !computed) timing.add(computeStage,timing.now()-computeStarted);
@@ -2089,6 +2099,7 @@ function show() {
   if (notebookOpen && statusTab==='annex') syncResidence($('play-status-rail'));
   if (notebookOpen) revealBookTab();
   if (!loading) syncMusicLoading(false);
+  if (!loading) checkLoadedDiary();
   return result;
 }
 
@@ -2781,10 +2792,11 @@ function openResidence(button=null) {
   openBook('annex',button);
 }
 
+let checkDiaryOnLoad=true;
 const diaryWriter=createDiaryWriter({
-  read:()=>state, update, client:modelClient,
+  read:()=>state, update, client:modelClient, petsFor:annexVisitPets,
   selectModel(s) {
-    if (mailUI.busyMailId || annexUi.aiBusy) return {ready:false};
+    if (mailUI.busyMailId || annexUi.aiBusy) return {ready:false,busy:true};
     const selected=resolveLetterModelSelection(s);
     return {...selected,connecting:!selected.fallbackOnly && modelClient.status.phase==='connecting'};
   },
@@ -2798,11 +2810,19 @@ const diaryWriter=createDiaryWriter({
   },
 });
 
+function scheduleResidenceDiary(previous=null) {
+  if (!playing() || designPreview || state.pendingReply || pendingRewindUndo) return;
+  void diaryWriter.tick(previous).catch(error=>console.warn('교환일기 작성 오류',error));
+}
+
+function checkLoadedDiary() {
+  if (!checkDiaryOnLoad || !playing()) return;
+  checkDiaryOnLoad=false;
+  scheduleResidenceDiary();
+}
+
 function archiveResidenceVisit() {
-  const room=$('play-status-rail')?.querySelector('.residence-diary[data-diary-visit]');
-  if (!room?.dataset.person) return;
-  const {person:partner,today}=room.dataset,day=Number(today);
-  void diaryWriter.visit({partner,day,roomPets:annexVisitPets(state)});
+  if ($('play-status-rail')?.querySelector('.residence-diary[data-diary-visit]')) scheduleResidenceDiary();
 }
 
 async function rerollResidenceDiary(button) {
@@ -3711,6 +3731,7 @@ function setGame(next) {
   fieldTab = 'quests'; fieldFeedback = ''; fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}; fieldBagItem = null; fieldShopItem = null; fuseTray = []; dismantlePick = null; fieldSmithMode = 'repair';
   laboratoryUi = {};
   diaryWriter.reset();
+  checkDiaryOnLoad=true;
   annexUi = freshResidence();
   roomScenePending = false;
   fieldInventory = freshInventoryOptions();
@@ -6183,7 +6204,7 @@ window.addEventListener('pagehide',() => {
   dismissRegenerationDialog();
   stopWaitingTimer();
   stopMailWaitTimer();
-  diaryWriter.cancel();
+  diaryWriter.reset();
   mailAbortController?.abort('cancel-letter');
   mailAbortController = null;
   if (!designPreview) modelClient.cancelGeneration('pagehide');
@@ -6275,6 +6296,7 @@ if (designPreview) {
 }
 
 startupLoading=false;
+checkLoadedDiary();
 syncMusicLoading(Boolean(fault) || Boolean(accounts?.screen && accounts.busy));
 
 const historyPanel = panelFromHistory(history.state);

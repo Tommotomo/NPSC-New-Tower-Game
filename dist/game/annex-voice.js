@@ -1048,7 +1048,7 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
 
 // ------------------------------------------------------------------ 30인 정본 말투 기반 오늘의 깜짝 쪽지
 
-export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabel='', todId='morning', season='봄', latestGift=null}={}) {
+export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabel='', period='아침', season='봄', latestGift=null}={}) {
   const profile=annexVoiceProfile(companion.name);
   const reader=annexReader(state,companion.name);
   const style=reader?.register==='polite' && !/^(polite|formal)_/u.test(profile.style) ? 'polite_warm' :
@@ -1058,12 +1058,25 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
   const close=style===profile.style && profile.noteClose ? ' '+profile.noteClose : '';
   const where=city ? `${city} 장터에 들른 김에 ` : '나가는 길에 ';
   const giftName=giftLabel || '작은 물건';
+  const gift=josa(giftName.split(' · ').at(-1).replace(/\s*\([^)]*\)$/u,''),'을','를');
+  if (period==='밤') {
+    return sayByStyle(style,{
+      banmal_blunt:`이제 잔다. 탁자에 ${gift} 뒀으니까 아침에 챙겨. 너도 너무 늦게까지 깨어 있지 말고.`,
+      banmal_haera:`밤이 깊었다. ${gift} 남겨 두었으니 내일 챙겨 가라. 편히 쉬어라.`,
+      banmal_warm:`오늘 하루는 어땠어? 불 끄기 전에 ${gift} 챙겨 뒀어. 잘 자, 내일 또 얘기하자.`,
+      banmal_lively:`내일 아침에 탁자부터 봐! ${gift} 숨겨 놨어. 아, 벌써 말해 버렸네. 잘 자!`,
+      polite_quiet:`등불을 끄려다가 한 줄 더 남겨요. ${gift} 챙겨 두었어요⋯ 오늘 밤은 푹 쉬세요.`,
+      polite_warm:`하루를 마무리하다 문득 생각이 나서 ${gift} 챙겨 뒀어요. 좋은 꿈 꾸세요.`,
+      formal_soft:`등불 아래서 오늘을 돌아보다가 몇 자 적습니다. ${gift} 놓아두었어요. 편안한 밤 보내세요.`,
+      formal_crisp:`오늘 기록을 마쳤습니다. 내일을 위해 ${gift} 준비해 두었습니다. 편히 쉬십시오.`,
+      dialect:`밤도 깊었네. ${gift} 놔 뒀으니 낼 챙기고, 오늘은 푹 자래이!`,
+    });
+  }
   if (reader?.register==='polite' && style!==profile.style) {
-    const gift=josa(giftName.split(' · ').at(-1).replace(/\s*\([^)]*\)$/u,''),'을','를');
     const notes=[
       '나가기 전에 탁자 위에 '+gift+' 두었어요. 돌아오시면 오늘 이야기도 들려주세요.',
       where+'생각이 나서 '+gift+' 골랐어요. 마음에 드셨으면 좋겠어요.',
-      '아침에 차를 우리면서 '+gift+' 챙겨 두었어요. 오늘도 무리하지 마세요.',
+      '차를 우리면서 '+gift+' 챙겨 두었어요. 오늘도 무리하지 마세요.',
     ];
     return notes[hashSeed(state.id+':'+today+':'+companion.name+':note-text')%notes.length];
   }
@@ -1072,7 +1085,7 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
     banmal_blunt:[
       `먼저 나간다. 탁자에 ${giftName} 올려 뒀으니 챙겨 가.${close}`,
       `${where}${giftName} 구해 뒀다. 필요할 때 써.${close}`,
-      `아침에 차만 끓여 두고 나온다. ${giftName} 잊지 말고 챙겨.${close}`,
+      `차만 끓여 두고 나온다. ${giftName} 잊지 말고 챙겨.${close}`,
     ],
     banmal_haera:[
       `탁자에 ${giftName}을(를) 남겨 둔다. 상태는 확인했으니 챙겨 가라.${close}`,
@@ -1087,12 +1100,12 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
     banmal_lively:[
       `먼저 나간다! 탁자에 ${giftName} 올려 뒀으니까 빼먹지 말고 챙겨 가!${close}`,
       `${where}딱 네 거다 싶은 ${giftName} 주워 왔지. 고맙다는 말은 이따 들을게!${close}`,
-      `일찍 일어나서 ${giftName} 챙겨 두고 간다! 돌아와서 오늘 일 다 들려줘!${close}`,
+      `잠깐 짬이 나서 ${giftName} 챙겨 두고 간다! 돌아와서 오늘 일 다 들려줘!${close}`,
     ],
     polite_quiet:[
       `먼저 나가면서 탁자에 ${giftName}을(를) 조용히 올려 두었어요⋯ 잊지 말고 챙겨 가세요.${close}`,
       `${where}당신 생각이 나서 ${giftName}을(를) 챙겨 두었어요⋯ 도움이 되면 좋겠어요.${close}`,
-      `오늘 ${todId==='night-rain' ? '비가 오니' : '날이 꽤 쌀쌀하니'} 조심하세요⋯ ${giftName}도 챙겨 두었어요.${close}`,
+      `오늘도 길 조심하세요⋯ ${giftName}도 챙겨 두었어요.${close}`,
     ],
     polite_warm:[
       `먼저 나가면서 탁자에 ${giftName}을(를) 챙겨 두었어요! 오늘도 기운차게 다녀오세요.${close}`,

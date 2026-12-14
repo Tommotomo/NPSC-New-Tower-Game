@@ -1,5 +1,6 @@
 // 안채 「내 방 / 우리 방(별채)」 — 데이터 · 4테마 · 6슬롯 · 소품 · 아늑함 등급 · 기념일 · 상태 검증.
 import {kitchenDishByItem,kitchenQualityOf} from './kitchen-data.js';
+import {validDiaryTime} from './annex-time.js';
 
 export const ROMANTIC_STAGES = Object.freeze(['연인', '약혼자', '부부']);
 export const ROMANTIC_STAGE_SET = new Set(ROMANTIC_STAGES);
@@ -378,7 +379,8 @@ function validDiary(entries) {
     if (!plain(e) || !whole(e.day) || !whole(e.dday) ||
         (e.placeId!==undefined && !ANNEX_STAMP_PLACES.includes(e.placeId)) ||
         typeof e.partner!=='string' || !e.partner.trim() || e.partner.length>40 ||
-        !['아침','노을','밤비'].includes(e.time) ||
+        (e.writtenAt===undefined ? !['아침','노을','밤비'].includes(e.time) : !validDiaryTime(e)) ||
+        (e.autoId!==undefined && (!e.writtenAt || typeof e.autoId!=='string' || !/^[a-f0-9-]{36}$/iu.test(e.autoId))) ||
         typeof e.title!=='string' || !e.title.trim() || e.title.length>80 ||
         typeof e.text!=='string' || !e.text.trim() || e.text.length>320 ||
         !ANNEX_NOTE_GIFTS.some(g=>g.label===e.giftLabel) ||

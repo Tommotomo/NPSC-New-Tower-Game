@@ -47,17 +47,25 @@ function identity(v,ui) {
 }
 
 function diary(v,ui) {
-  const index=Math.max(0,v.diary.findIndex(e=>e.partner===ui.entryPartner && e.day===ui.entryDay));
+  const selected=v.diary.findIndex(e=>e.partner===ui.entryPartner && e.day===ui.entryDay);
+  const index=selected>=0 ? selected : v.note ? 0 : -1;
   const entry=v.diary[index];
+  const current=Boolean(entry && entry.day===v.note?.day);
   const unavailable=v.block || (ui.writing || ui.aiBusy ? '지금 글을 쓰고 있어.' : '');
-  const reroll=entry && index===0 ? btn('diary-reroll',sceneIcon('refresh')+'다시 받기','','diary-reroll',
+  const reroll=current ? btn('diary-reroll',sceneIcon('refresh')+'다시 받기','','diary-reroll',
     ' aria-label="오늘 일기 다시 받기" aria-haspopup="dialog"'+(off(unavailable) || ' title="오늘 일기 다시 받기"')) : '';
-  const tools=entry ? `<span class="diary-tools">${reroll}${btn('history',icon('book',17)+'<span>일기 목록</span>','교환일기','diary-list',' aria-label="일기 목록" title="일기 목록"')}</span>` : '';
+  const tools=v.diary.length ? `<span class="diary-tools">${reroll}${btn('history',icon('book',17)+'<span>일기 목록</span>','교환일기','diary-list',' aria-label="일기 목록" title="일기 목록"')}</span>` : '';
   const header=`<div class="section"><h3>교환일기</h3><i>Our Diary</i>${tools}</div>`;
+  if (!entry && v.diarySchedule) {
+    const {period,time}=v.diarySchedule;
+    return `<article class="paper" aria-label="교환일기">${header}<div class="solo-page">${icon('quill',36)}
+      <h2>${h(v.companion.name)}의 일기</h2><p>매일 ${period} ${time}에 오늘의 글을 남겨요.</p>
+      ${v.diary.length ? btn('entry','지난 일기 읽기',v.diary[0].day,'ink') : ''}</div></article>`;
+  }
   if (!entry) return `<article class="paper">${header}<div class="solo-page">${icon('quill',36)}<h2>내 방의 한 페이지</h2><p>동거인을 정하거나 연인이 생기면 이곳에서 일기와 답장을 주고받을 수 있어.</p>${btn('history','추억 한 줄 남기기','내 메모','ink')}</div></article>`;
   const {partner,day,dday,time,title,text,giftLabel,claimed,reply}=entry;
   const key=diaryDraftKey(partner,day);
-  const current=index===0, edit=current && (!reply || ui.drafts?.has(key));
+  const edit=current && (!reply || ui.drafts?.has(key));
   const draft=ui.drafts?.get(key)??'';
   const writing=current && ui.writing===key;
   const saving=ui.writingStage==='saving', rerolling=ui.writingStage==='reroll' || saving;
@@ -72,13 +80,13 @@ function diary(v,ui) {
   const address=partner.length===3?partner.slice(1):partner;
   const giftStatus=claimed ? '<small>받음 ✓</small>' : !current ? '<small>미수령</small>' : btn('note','받기','','take',attrs+off(blocked));
   return `<article class="paper" aria-label="교환일기"${attrs}>${header}
-    <div class="entry-heading"><span class="kicker"><b>D+${dday}</b> · ${h(time)}</span><h2>${writing && !rerolling?'오늘의 일기':h(title)}</h2>${stamp}</div>
+    <div class="entry-heading"><span class="kicker"><b>D+${dday}</b> · ${h(time)}${entry.writtenAt?' '+h(entry.writtenAt):''}</span><h2>${writing && !rerolling?'오늘의 일기':h(title)}</h2>${stamp}</div>
     <div class="letter-lines">${body}<span class="diary-art" aria-hidden="true">${decoration?`<img data-diary-art src="${h(decoration)}" alt="">`:''}</span></div>
     <div class="enclosed"><img src="./assets/d3/diary-${gifts(giftLabel)}.png" alt=""><span>동봉한 선물 <b>${h(giftLabel)}</b></span>${giftStatus}</div>
     <div class="reply"><label${edit?' for="room-reply"':''}>${icon('quill',19)} 나의 답장</label>
       ${edit?`<textarea id="room-reply" class="diary-reply" maxlength="${ANNEX_REPLY_MAX_LEN}" rows="3" data-diary-draft${attrs} placeholder="${h(address)}에게 답장을 남겨 보세요." spellcheck="false"${off(blocked)}>${h(draft)}</textarea>`:`<p class="hand mine" tabindex="0">${h(reply || '남긴 답장이 없어.')}</p>`}</div>
-    <div class="entry-bottom"><div class="paging">${btn('entry',chevron(-1),v.diary[index+1]?.day??'','',' aria-label="이전 일기"'+off(!v.diary[index+1]?'첫 일기':''))}<span>${v.diary.length-index} / ${v.diary.length}</span>${btn('entry',chevron(1),v.diary[index-1]?.day??'','',' aria-label="다음 일기"'+off(current?'오늘 일기':''))}</div>
-    ${!current ? btn('entry','오늘로 돌아가기',v.diary[0].day,'ink') : edit ? `<small data-reply-count>${draft.length} / ${ANNEX_REPLY_MAX_LEN}</small>${btn('reply','답장 남기기 '+icon('arrow',17),'','ink',attrs+off(blocked))}` : btn('edit','다시 쓰기','','ink',attrs+off(blocked))}</div>
+    <div class="entry-bottom"><div class="paging">${btn('entry',chevron(-1),v.diary[index+1]?.day??'','',' aria-label="이전 일기"'+off(!v.diary[index+1]?'첫 일기':''))}<span>${v.diary.length-index} / ${v.diary.length}</span>${btn('entry',chevron(1),v.diary[index-1]?.day??'','',' aria-label="다음 일기"'+off(index===0?'마지막 일기':''))}</div>
+    ${!current ? btn('entry','오늘로 돌아가기',v.diarySchedule.day,'ink') : edit ? `<small data-reply-count>${draft.length} / ${ANNEX_REPLY_MAX_LEN}</small>${btn('reply','답장 남기기 '+icon('arrow',17),'','ink',attrs+off(blocked))}` : btn('edit','다시 쓰기','','ink',attrs+off(blocked))}</div>
   </article>`;
 }
 export const diaryDraftKey=(partner,day)=>JSON.stringify([partner,day]);
@@ -202,7 +210,7 @@ function modal(state,v,ui) {
 export function residenceDiaryView(state,ui={}) {
   const v=annexViewData(state,annexOpen(state) ? annexVisitPets(state) : null);
   if (!v.open) return `<section class="residence-diary room-locked">${icon('home',44)}<h2>거처 · 일기</h2><p>${yardOpen(state)?'마을에 거처를 정하면 내 방이 열려.':'탑 10층을 공략하고 마을에 거처를 정하면 내 방이 열려.'}</p></section>`;
-  const today=v.diary[0];
+  const today=v.note ? v.diary[0] : null;
   return `<div class="residence-diary" data-person="${h(v.companion?.name||'')}" data-today="${today?.day??''}"${today && !v.block?' data-diary-visit':''}>
     <div class="layout">${identity(v,ui)}${diary(v,ui)}${room(state,v,ui)}</div>${modal(state,v,ui)}
   </div>`;

@@ -2,7 +2,7 @@
 // 저장을 확정하기 전까지 임시 입력은 이 캐릭터 세션 안에서만 관리한다.
 import {diaryDraftKey} from './residence-diary.js';
 import {ANNEX_REPLY_MAX_LEN,archiveAnnexDiary} from '../game/annex.js';
-import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../game/annex-diary.js';
+import {dueAnnexDiaries,stageAnnexDiaries,parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../game/annex-diary.js';
 import {annexReader,conflictsWithReader} from '../game/annex-reader.js';
 import {withDerivedCache} from '../game/derived-cache.js';
 
@@ -11,11 +11,35 @@ export const freshResidence=()=>({
   drafts:new Map(),memos:new Map(),aiBusy:false,writing:null,writingStage:'',entryDay:null,entryPartner:'',limit:20,
 });
 
-// 첫 열람과 명시적인 리롤은 같은 요청을 공유한다. 탭 전환으로 중복 호출하지 않는다.
-export function createDiaryWriter({read,update,client,selectModel,onWriting,onFallback}) {
+// 정시 작성과 수동 다시 받기는 같은 서신 통로를 한 번에 하나씩 쓴다.
+export function createDiaryWriter({read,update,client,selectModel,onWriting,onFallback,petsFor}) {
   const tried=new Map();
   let active=null;
   let pending=null;
+  let queue=Promise.resolve(),session=0;
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,350));
+
+  async function tick(previous=null) {
+    const state=read(),generation=session;
+    if (!withDerivedCache(()=>dueAnnexDiaries(state,previous).length)) return false;
+    let jobs=[];
+    const saved=await update(next=>{
+      if (session!==generation || next.id!==state.id) return {skipSave:true};
+      const count=next.tower.yard.annex?.diary?.length ?? 0;
+      jobs=withDerivedCache(()=>stageAnnexDiaries(next,previous,petsFor));
+      if ((next.tower.yard.annex?.diary?.length ?? 0)===count) return {skipSave:true};
+    });
+    if (!saved || session!==generation) return false;
+    for (const job of jobs) {
+      queue=queue.catch(()=>false).then(async()=>{
+        while (session===generation && read()?.id===job.slot) {
+          if (!active && !read().pendingReply && !selectModel(read()).busy) return write(job);
+          await pause();
+        }
+      });
+    }
+    return queue;
+  }
 
   function cancel() {
     if (!active) return;
@@ -24,14 +48,19 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
     onWriting(null);
   }
 
-  async function write({partner,day,roomPets},manual=false,instructions='') {
+  async function write({partner,day,roomPets,autoId,request:prepared},manual=false,instructions='') {
     const state=read();
     if (!state) return false;
     const target={slot:state.id,partner,day,roomPets};
+    const entry=state.tower.yard.annex?.diary?.find(e=>e.partner===partner && e.day===day);
+    if (!manual && entry?.autoId && !prepared) return false;
+    if (prepared) {
+      if (!autoId || entry?.autoId!==autoId) return false;
+      Object.assign(target,{autoId,request:prepared});
+    }
     const key=diaryDraftKey(partner,day);
     if (active && (manual || active.key===key)) return false;
     if (active) cancel();
-    const entry=state.tower.yard.annex?.diary?.find(e=>e.partner===partner && e.day===day);
     if (manual) {
       if (!entry) return false;
       target.reroll={turn:state.turn,original:{...entry},instructions};
@@ -50,7 +79,9 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       if (selection.connecting) await client.getSettings();
       if (pending) await pending;
       if (signal.aborted) return;
+      while (prepared && !signal.aborted && (read()?.pendingReply || selectModel(read()).busy)) await pause();
       const current=read();
+      if (signal.aborted || current?.id!==target.slot) return false;
       const selected=selectModel(current);
       if (!selected.ready || selected.fallbackOnly) return false;
       const request=withDerivedCache(()=>prepareAnnexDiaryRequest(current,target));
@@ -65,6 +96,9 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       const writing=parseAnnexDiary(result.text,partner);
       if (!writing || conflictsWithReader(writing.text,annexReader(read(),partner))) return manual ? false : onFallback();
       if (manual) onWriting(key,'saving');
+      // 진행 중인 장면의 복제본에 저장하면 장면 확정 때 글이 유실된다.
+      while (prepared && !signal.aborted && read()?.pendingReply) await pause();
+      if (signal.aborted || read()?.id!==target.slot) return false;
       let applied=false;
       const saved=await update(next=>{
         applied=!signal.aborted && saveAnnexDiaryText(next,target,writing);
@@ -83,8 +117,8 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       }
     }
   }
-  return {visit:target=>write(target),reroll:(target,instructions)=>write(target,true,instructions),
-    cancel,get pending(){return pending;},reset(){cancel();tried.clear();}};
+  return {tick,visit:target=>write(target),reroll:(target,instructions)=>write(target,true,instructions),
+    cancel,get pending(){return pending;},reset(){session++;queue=Promise.resolve();cancel();tried.clear();}};
 }
 
 export function diaryTarget(el) {

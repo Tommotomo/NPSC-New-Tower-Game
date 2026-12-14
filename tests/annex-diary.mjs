@@ -204,7 +204,7 @@ test('교환일기 모델은 같은 사람의 마지막 답장과 함께 본 장
   assert.ok(req.prompt.length<1600);
 });
 
-test('교환일기 날짜와 시각은 보정된 게임 달력을 따라 자정에 함께 넘어간다',()=>{
+test('보정된 게임 달력에서 자정을 지나면 다음 작성 시각까지 기다린다',()=>{
   const s=resident();
   correctWorldClock(s,{date:'2027-12-31',time:'23:59'});
   function today() {
@@ -213,11 +213,13 @@ test('교환일기 날짜와 시각은 보정된 게임 달력을 따라 자정�
   }
   const eve=today();
   assert.equal(eve.date,'12월 31일 (금)');
-  assert.equal(eve.time,'밤 23:59');
+  assert.equal(eve.time,'아침 07:00');
   s.clock.elapsedMinutes++;
-  const midnight=today();
-  assert.equal(midnight.date,'1월 1일 (토)');
-  assert.equal(midnight.time,'밤 00:00');
+  assert.equal(archiveAnnexDiary(s).entry,null);
+  s.clock.elapsedMinutes+=7*60;
+  const morning=today();
+  assert.equal(morning.date,'1월 1일 (토)');
+  assert.equal(morning.time,'아침 07:00');
 });
 
 test('교환일기는 짧은 장면의 여유 분량으로 긴 장면의 마지막 문장까지 전달한다',()=>{
@@ -496,18 +498,19 @@ test('old rooms stay unchanged on render; diary writes do not rewrite old fields
   validateRecord(loaded);
 });
 
-test('only today can be edited; history keeps the note, date, D+, lighting, title, gift and the last reply',()=>{
+test('only today can be edited; history keeps the writing hour regardless of room lighting',()=>{
   const s=resident();
   setAnnexTimeOverride(s,'sunset');
   const entry=archiveAnnexDiary(s).entry;
-  assert.equal(entry.time,'노을');
+  assert.equal(entry.time,'아침');
+  assert.equal(entry.writtenAt,'07:00');
   assert.throws(()=>saveAnnexDiaryReply(s,'  ',entry));
   assert.throws(()=>saveAnnexDiaryReply(s,'가'.repeat(121),entry));
   saveAnnexDiaryReply(s,'가'.repeat(120),entry);
   const saved=saveAnnexDiaryReply(s,'다시 쓴 <글> & 답장',entry).entry;
   setAnnexTimeOverride(s,'night-rain');
   s.clock.elapsedMinutes+=1440;
-  assert.equal(archiveAnnexDiary(s).entry.time,'밤비');
+  assert.equal(archiveAnnexDiary(s).entry.time,'아침');
   const before=structuredClone(s);
   assert.throws(()=>saveAnnexDiaryReply(s,'과거 수정',entry));
   assert.throws(()=>claimAnnexNote(s,entry));
