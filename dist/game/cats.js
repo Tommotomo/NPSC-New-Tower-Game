@@ -2,6 +2,8 @@
 // 상태는 tower.cats에 두어 되돌리기·백업·장면 재생성에 함께 들어간다(이름은 예전 그대로 cats).
 //   owned   데려온 동물 [{id,points,fedDay,firsts,minutes,nickname?,stray?}] — stray는 떠돌이의 생김새·재주
 //           {species,sheet,name,skill,temper,food}. 이름 있는 동물은 cat-data의 명부를 따른다.
+//           sheet  이름 있는 동물만. 명부 그림 대신 쓰는 개체별 생김새(같은 종의 시트)
+//           look   첫 바구니 동물만. 이 슬롯에서 정해진 {name,temper}. 데려올 때 sheet와 함께 적는다
 //   active  동행 중인 고양이 {id,since} — since는 동행을 시작한 누적 게임 분
 //   uses    오늘 쓴 재주 횟수 {day,counts:{고양이 id:횟수}}
 //   watched 아직 데려오지 않은 고양이를 지켜본 횟수 {고양이 id:{count,allyDay}}
@@ -11,7 +13,7 @@
 //   homes   분양한 동물의 전체 기록 + recipient, at. 다시 데려올 때도 같은 개체다.
 //   breeding 부모 두 마리와 미리 정한 새끼 한 마리. 기다린 뒤 직접 맞이한다.
 import {ANIMALS,CATS,catById,STARTER_CATS,STARTER_DOGS,CAT_FAMILIES,DRIED_ANCHOVY,DRIED_JERKY,BOND_STAGES,BOND_MAX,BREED_MIN_BOND,
-  BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,STRAY_SKILL_POOL,ranchSkillById,coatLabel,knownSheet,migrateAnimalSheet,sheetTraits} from './cat-data.js';
+  BOND_PACES,temperBondPace,SPECIES,SKILL_TEXT,STRAY_FOODS,STRAY_NAMES,STRAY_TEMPERS,STRAY_SKILL_POOL,ranchSkillById,coatLabel,knownSheet,migrateAnimalSheet,sheetTraits,validNamedSheet,validStarterLook,starterLooks} from './cat-data.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {CHEST_OUTCOME_LABEL,CHEST_SIGNS,ROOM_TYPE_LABEL} from './special-room-data.js';
 import {backyardDateAt,backyardDay,backyardMinutes,worldTime} from './world-clock.js';
@@ -238,6 +240,8 @@ function validAnimalRecord(rec) {
   if (!Array.isArray(rec.firsts) || rec.firsts.length>400 || new Set(rec.firsts).size!==rec.firsts.length ||
       !rec.firsts.every(key=>typeof key==='string' && /^(?:room|boss):\d{1,3}$/u.test(key))) return false;
   if (rec.nickname!==undefined && !validCatName(rec.nickname)) return false;
+  if (rec.sheet!==undefined && (rec.stray || !validNamedSheet(rec.id,rec.sheet))) return false;
+  if (rec.look!==undefined && (rec.stray || !validStarterLook(rec.id,rec.look))) return false;
   if (rec.bredAt!==undefined && !whole(rec.bredAt)) return false;
   if (rec.petDay!==undefined && !whole(rec.petDay)) return false;
   if (rec.groomDay!==undefined && !whole(rec.groomDay)) return false;
@@ -332,6 +336,16 @@ export function animalEntry(state,id) {
   const named=catById.get(id);
   if (named) {
     const rec=collected(state,id);
+    // 아직 데려오지 않은 바구니 동물은 이 슬롯의 생김새로 보인다.
+    if (!rec && named.home.kind==='starter' && state?.id!==undefined) {
+      const look=starterLooks(state.id,named.species)[id];
+      return {...named,name:look.name,temper:look.temper,sheet:look.sheet,coat:coatLabel(look.sheet)};
+    }
+    const look=rec && validStarterLook(id,rec.look) ? rec.look : null;
+    const sheet=rec?.sheet!==undefined && validNamedSheet(id,rec.sheet) && rec.sheet!==named.sheet ? rec.sheet : null;
+    if (look || sheet) {
+      return {...named,...(look ? {name:look.name,temper:look.temper} : {}),...(sheet ? {sheet,coat:coatLabel(sheet)} : {})};
+    }
     if (named.species==='dog' && isJjajangName(rec?.nickname)) {
       return {...named,sheet:JJAJANG_SHEET,coat:coatLabel(JJAJANG_SHEET)};
     }
@@ -457,8 +471,11 @@ function setActive(s,id) {
 function adopt(s,entry) {
   const c=cats(s), id=entry.id;
   if (collected(s,id) || c.owned.length+(c.breeding ? 1 : 0)>=MAX_OWNED) return;
+  const named=catById.get(id);
   c.owned.push({id,points:0,fedDay:null,firsts:[],minutes:0,birthday:petDefaultBirthday(id),
-    ...(entry.stray ? {stray:{species:entry.species,sheet:entry.sheet,name:entry.name,skill:entry.skill,temper:entry.temper,food:entry.food.id}} : {})});
+    ...(entry.stray ? {stray:{species:entry.species,sheet:entry.sheet,name:entry.name,skill:entry.skill,temper:entry.temper,food:entry.food.id}} : {}),
+    // 바구니 동물은 이 슬롯에서 보인 이름·성격·생김새를 그대로 기록에 남긴다.
+    ...(named?.home.kind==='starter' ? (({name,temper,sheet})=>({look:{name,temper},sheet}))(starterLooks(s.id,named.species)[id]) : {})});
   c.adoptAt={...(plain(c.adoptAt) ? c.adoptAt : {}),[entry.species]:nowMinutes(s)};
   // 떠난 떠돌이를 지켜본 기록은 남겨 두지 않는다.
   for (const key of Object.keys(c.watched)) if (STRAY_ID.test(key)) delete c.watched[key];
@@ -901,15 +918,29 @@ function act(state,verb,spec) {
   return entry;
 }
 
+// 바구니 세 마리가 처음 보이는 모습. 자리마다 몸짓은 정해져 있고 이름은 슬롯마다 다르다.
+const STARTER_POSES = Object.freeze({
+  dog:['는 공을 물고 있고','는 배를 깔고 누웠고','는 문 쪽을 지키고 앉았다'],
+  cat:['는 볼에 뭔가를 넣고 있고','는 귀를 세웠고','는 벌써 졸고 있다'],
+});
+function starterInvitation(state,species) {
+  const ids=species==='dog' ? STARTER_DOGS : STARTER_CATS;
+  const poses=STARTER_POSES[species].map((pose,index)=>{
+    return josa(animalEntry(state,ids[index]).name,'은','는')+pose.slice(1);
+  }).join(', ');
+  return species==='dog'
+    ? '길드 마구간 옆 개집에 떠돌던 강아지 셋이 모여 있다. '+poses+'.'
+    : '길드 옆 둥지 바구니에 녹종의 숲에서 따라온 고양이 셋이 웅크리고 있다. '+poses+'.';
+}
 function starterActions(state,species) {
   const dog=species==='dog';
+  const invitation=starterInvitation(state,species);
   return (dog ? STARTER_DOGS : STARTER_CATS).filter(id=>!collected(state,id)).map(id=>{
-    const entry=catById.get(id), family=CAT_FAMILIES[entry.family].label, kind=entry.coat+' '+speciesWord(entry);
+    const entry=animalEntry(state,id), family=CAT_FAMILIES[entry.family].label, kind=entry.coat+' '+speciesWord(entry);
     return act(state,'adopt-'+id,{minutes:15,adoptEvent:'cat-adopt-'+id,
       label:(dog ? '개집에서 꼬리치는 ' : '숲에서 따라온 ')+josa(entry.name,'을','를')+' 데려간다 (15분 · '+kind+' · '+family+')',
       aliases:[josa(entry.name,'을','를')+' 데려간다'],
-      invitation:dog ? '길드 마구간 옆 개집에 떠돌던 강아지 셋이 모여 있다. 보리는 공을 물고 있고, 두부는 배를 깔고 누웠고, 백구는 문 쪽을 지키고 앉았다.'
-        : '길드 옆 둥지 바구니에 녹종의 숲에서 따라온 고양이 셋이 웅크리고 있다. 치즈는 볼에 뭔가를 넣고 있고, 고등어는 귀를 세웠고, 삼색이는 벌써 졸고 있다.',
+      invitation,
       prose:dog ? '개집 앞에 쪼그려 앉자 '+josa(entry.name,'이','가')+' 먼저 달려와 손바닥을 핥는다. 남은 두 마리는 개집 앞에서 꼬리만 흔든다.'
         : '바구니 앞에 쪼그려 앉자 '+josa(entry.name,'이','가')+' 먼저 다가와 발등에 이마를 문지른다. 남은 두 마리는 바구니에 남아 꼬리만 흔든다.',
       receipt:(dog ? '강아지 개집 · ' : '고양이 둥지 · ')+entry.name+'('+kind+' · '+family+')를 데려가기로 했다. 재주 · '+entry.talent,

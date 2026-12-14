@@ -162,6 +162,63 @@ export const knownSheet = sheet=>{
   const [kind,name]=String(sheet).split('/');
   return Boolean(SPECIES[kind]?.sheets.includes(name));
 };
+// 이름 있는 동물의 개체별 생김새. 기록의 sheet가 같은 종의 알려진 시트일 때만 명부 그림을 덮어쓴다.
+export const validNamedSheet = (id,sheet)=>{
+  const named=catById.get(id);
+  return Boolean(named) && typeof sheet==='string' && knownSheet(sheet) && sheet.startsWith(named.species+'/');
+};
+export function recordSheet(rec) {
+  if (rec?.stray) return rec.stray.sheet;
+  const named=catById.get(rec?.id);
+  if (!named) return null;
+  return validNamedSheet(rec.id,rec.sheet) ? rec.sheet : named.sheet;
+}
+// 첫 고양이·강아지(바구니 세 마리)는 슬롯마다 이름·성격·생김새가 다르다. 재주·먹이는 명부 그대로다.
+// 데려온 뒤에는 기록의 look{name,temper}·sheet로 고정한다. look이 없는 예전 기록은 명부 그대로 보인다.
+export const validStarterLook = (id,look)=>{
+  const named=catById.get(id);
+  return Boolean(named) && named.home.kind==='starter' && look && typeof look==='object' && !Array.isArray(look) &&
+    Object.keys(look).every(key=>key==='name' || key==='temper') &&
+    STRAY_NAMES[named.species].includes(look.name) && STRAY_TEMPERS.includes(look.temper);
+};
+function lookHash(text) {
+  let hash=2166136261;
+  for (const char of text) hash=Math.imul(hash^char.charCodeAt(0),16777619);
+  hash=Math.imul(hash^(hash>>>16),0x85ebca6b);
+  hash=Math.imul(hash^(hash>>>13),0xc2b2ae35);
+  return (hash^(hash>>>16))>>>0;
+}
+const starterLookCache=new Map();
+export function starterLooks(slotId,species) {
+  const key=String(slotId)+'/'+species;
+  if (starterLookCache.has(key)) return starterLookCache.get(key);
+  const ids=(species==='dog' ? STARTER_DOGS : STARTER_CATS);
+  // 그림자 털(Void)은 구역 동물의 몫이라 첫 바구니에서는 뺀다.
+  const sheets=SPECIES[species].sheets.filter(name=>!/Void/u.test(name)).map(name=>species+'/'+name);
+  const usedNames=new Set(), usedSheets=new Set(), out={};
+  const pick=(part,list,used)=>{
+    const pool=list.filter(value=>!used.has(value));
+    const value=pool[lookHash(key+'/starter-look/'+part)%pool.length];
+    used.add(value);
+    return value;
+  };
+  for (const id of ids) {
+    out[id]=Object.freeze({name:pick(id+'/name',STRAY_NAMES[species],usedNames),
+      temper:STRAY_TEMPERS[lookHash(key+'/starter-look/'+id+'/temper')%STRAY_TEMPERS.length],
+      sheet:pick(id+'/sheet',sheets,usedSheets)});
+  }
+  if (starterLookCache.size>32) starterLookCache.clear();
+  const frozen=Object.freeze(out);
+  starterLookCache.set(key,frozen);
+  return frozen;
+}
+// 기록의 기본 이름(별명 전). 떠돌이·바구니 출신·명부 순서로 본다.
+export function recordBaseName(rec) {
+  if (rec?.stray) return rec.stray.name;
+  const named=catById.get(rec?.id);
+  if (!named) return '';
+  return validStarterLook(rec.id,rec.look) ? rec.look.name : named.name;
+}
 const DOG_MODIFIERS = new Set(['medium','light','dark','solid','pure','classic','jet','deep','shaded','tri','bi','merle','spotted','english','wolf','hare','pied','badger','dun','tricolor']);
 export function sheetTraits(sheet) {
   const [kind,name='']=String(sheet).split('/');
