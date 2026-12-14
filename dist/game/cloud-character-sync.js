@@ -1,4 +1,5 @@
 import {openCloudDeviceCache} from './cloud-device-cache.js';
+import {sealCheckpoint} from './cloud-save-delta.js';
 
 const PAGE_SIZE=48;
 const now=()=>globalThis.performance?.now() ?? Date.now();
@@ -17,23 +18,30 @@ function checkManifest(value,id) {
   }
   return value;
 }
-export function assembleCloudRecord(record,{copy=true}={}) {
+function checkRecord(record) {
   if (!record || record.version!==1 || !integer(record.revision) || record.head?.revision!==record.revision ||
       !integer(record.logCount) || record.checkpointCount!==null && !integer(record.checkpointCount) ||
       !Array.isArray(record.pages) || record.pages.length!==Math.ceil(record.logCount/PAGE_SIZE) ||
       !Array.isArray(record.checkpoints) || record.checkpoints.length!==(record.checkpointCount ?? 0)) throw damaged();
-  const log=[];
   for (const [index,page] of record.pages.entries()) {
-    if (page?.index!==index || !Array.isArray(page.entries) || page.entries.length!==Math.min(PAGE_SIZE,record.logCount-log.length)) throw damaged();
-    log.push(...page.entries);
+    if (page?.index!==index || !Array.isArray(page.entries) || page.entries.length!==Math.min(PAGE_SIZE,record.logCount-index*PAGE_SIZE)) throw damaged();
   }
-  const checkpoints=record.checkpoints.map((entry,index)=>{
+  for (const [index,entry] of record.checkpoints.entries()) {
     if (entry?.index!==index || !entry.entry || typeof entry.entry!=='object') throw damaged();
-    return entry.entry;
-  });
-  // Restore/migration code is allowed to mutate its input, never the exact server cache.
-  const state={...record.head,log,...(record.checkpointCount===null ? {} : {turnCheckpoints:checkpoints})};
-  return copy ? clone(state) : state;
+  }
+}
+export function assembleCloudRecord(record,{copy=true,immutableCheckpoints=false}={}) {
+  checkRecord(record);
+  // Restore may edit the head and old log entries. Copy these page by page
+  // so structuredClone never has to encode a whole campaign in one buffer.
+  const state=copy ? clone(record.head) : {...record.head};
+  state.log=[];
+  for (const page of record.pages) state.log.push(...(copy ? clone(page.entries) : page.entries));
+  if (record.checkpointCount!==null) {
+    state.turnCheckpoints=record.checkpoints.map(({entry})=>
+      !copy || (immutableCheckpoints && sealCheckpoint(entry)) ? entry : clone(entry));
+  }
+  return state;
 }
 function splitRecord(state) {
   if (!state || !Array.isArray(state.log)) throw damaged();
@@ -129,9 +137,11 @@ function changedRecord(previous,name,args,result) {
     head={...previous.head};
     for (const key of args.p_remove || []) delete head[key];
     Object.assign(head,clone(args.p_set));
+    const copied=new Set();
     for (const edit of args.p_paths || []) {
       const [root,...path]=edit.path;
-      head[root]=clone(head[root]);let parent=head[root];
+      if (!copied.has(root)) {head[root]=clone(head[root]);copied.add(root);}
+      let parent=head[root];
       for (const key of path.slice(0,-1)) parent=parent[key];
       if (edit.remove===true) delete parent[path.at(-1)];else parent[path.at(-1)]=clone(edit.value);
     }
@@ -149,22 +159,35 @@ function changedRecord(previous,name,args,result) {
 }
 
 /** Device data is an optional mirror. The server revision always authorizes a load. */
-export function createCloudCharacterSync({rpc,historyReader,guard=()=>{},scope,cacheFactory=openCloudDeviceCache,onPreview=()=>{},onLoadProgress=()=>{}}) {
-  const records=new Map();let closed=false,supported=true,cachePromise=null,writeQueue=Promise.resolve();
+export function createCloudCharacterSync({rpc,historyReader,guard=()=>{},scope,cacheFactory=openCloudDeviceCache,onPreview=()=>{},onLoadProgress=()=>{},immutableRows=false}) {
+  const records=new Map(),queued=new Map();
+  let closed=false,supported=true,cachePromise=null,writeQueue=Promise.resolve();
   function active() {guard();if (closed) throw Object.assign(Error('계정이 바뀌었어. 다시 로그인해 줘.'),{code:'login_required'});}
   function cache() {
     if (!cachePromise) cachePromise=Promise.resolve().then(()=>cacheFactory({scope})).catch(()=>null);
     return cachePromise;
   }
-  function publish(id,record) {
+  // Only the optional device mirror can skip intermediate revisions. Keep
+  // one pending write per slot and look up its latest acknowledged record
+  // when it starts, never capture a chain of full records in closures.
+  function scheduleWrite(id) {
+    if (queued.has(id)) return;
+    const ticket={};
+    queued.set(id,ticket);
+    writeQueue=writeQueue.then(async()=>{
+      if (closed || queued.get(id)!==ticket) return;
+      const device=await cache();
+      if (closed || queued.get(id)!==ticket) return;
+      queued.delete(id);
+      const latest=records.get(id);
+      if (latest) await device?.put(id,latest,{immutableRows});
+    }).catch(()=>{});
+  }
+  function publish(id,record,{persist=true}={}) {
     active();
     if ((records.get(id)?.revision ?? -1)>record.revision) return;
     records.set(id,record);
-    writeQueue=writeQueue.then(async()=>{
-      if (closed) return;
-      const device=await cache();if (closed) return;
-      await device?.put(id,record);
-    }).catch(()=>{});
+    if (persist) scheduleWrite(id);
   }
   async function read(id,{ignoreCache=false}={}) {
     active();
@@ -183,9 +206,9 @@ export function createCloudCharacterSync({rpc,historyReader,guard=()=>{},scope,c
     const cacheStart=now();
     if (!ignoreCache) {
       cached=records.get(id) || null;
-      if (!cached) try {cached=await (await cache())?.get(id);} catch {}
+      if (!cached) try {cached=await (await cache())?.get(id,{immutableRows});} catch {}
       if (cached?.head?.id!==id) cached=null;
-      if (cached) try {assembleCloudRecord(cached,{copy:false});} catch {cached=null;}
+      if (cached) try {checkRecord(cached);} catch {cached=null;}
     }
     metrics.cacheRead=now()-cacheStart;active();
     const finish=record=>{metrics.rpc=networkDuration(intervals);return {record,metrics};};
@@ -247,7 +270,7 @@ export function createCloudCharacterSync({rpc,historyReader,guard=()=>{},scope,c
             candidate=record;continue;
           }
         }
-        assembleCloudRecord(record,{copy:false});
+        checkRecord(record);
         return finish(record);
       } catch (error) {
         if (!rows && (error.code==='cloud_sync_missing' || historyReader && ['cloud_timeout','cloud_sync_parts_too_large'].includes(error.code))) {
@@ -270,12 +293,16 @@ export function createCloudCharacterSync({rpc,historyReader,guard=()=>{},scope,c
     acknowledge(name,args,result) {
       try {
         active();const record=changedRecord(records.get(args.p_id),name,args,result);
-        if (record) {assembleCloudRecord(record,{copy:false});publish(args.p_id,record);}
+        if (record) {checkRecord(record);publish(args.p_id,record);}
         else records.delete(args.p_id);
       } catch {records.delete(args.p_id); /* A failed optional mirror cannot turn a successful save into failure. */}
     },
-    async forget(id) {records.delete(id);await writeQueue;try {await (await cache())?.delete(id);} catch {}},
+    async forget(id) {
+      records.delete(id);queued.delete(id);
+      writeQueue=writeQueue.then(async()=>{if (!closed) await (await cache())?.delete(id);}).catch(()=>{});
+      await writeQueue;
+    },
     async flush() {await writeQueue;},
-    close() {closed=true;records.clear();void cachePromise?.then(device=>device?.close()).catch(()=>{});},
+    close() {closed=true;queued.clear();records.clear();void cachePromise?.then(device=>device?.close()).catch(()=>{});},
   };
 }

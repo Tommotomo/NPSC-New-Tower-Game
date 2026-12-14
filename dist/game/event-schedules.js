@@ -6,6 +6,7 @@ import {combatEngaged} from './combat-rules.js';
 import {VITAL_GAIN_PER_MILESTONE} from './stat-growth.js';
 import {spendJobPreparation} from './job-preparation.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
+import {cloneStagedBase} from './staged-projection.js';
 
 const DAY=1440;
 const whole=n=>Number.isSafeInteger(n)&&n>=0;
@@ -203,7 +204,7 @@ export function validStagedSchedule(state,scene) {
         Boolean(row.fieldUtility)!==Boolean(action.fieldUtility) || row.scheduleWaitMinutes!==event.minutes ||
         scene.clock.elapsedMinutes-state.clock.elapsedMinutes!==event.minutes ||
         scene.log.some(line=>line.combatHit || line.enemyStrike || line.combatTactic || line.recoveryAction || line.towerRewards))return false;
-    const next=structuredClone(state);delete next.pendingReply;
+    const next=cloneStagedBase(state);
     action.applyField?.(next);
     // The first sundial discovery keeps its existing XP and prepared-skill payout.
     if(!action.fieldUtility && !state.log.some(line=>line.role==='system' && line.cityEvent===(action.resultEvent || action.id))) spendJobPreparation(next);

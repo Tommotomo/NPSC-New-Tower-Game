@@ -8,8 +8,7 @@
 // fingerprint costs far less than recomputing fieldView, statusData or the
 // affinity replay, which walk the whole chronicle.
 let scope = null;
-let touched = null;
-const kept = new WeakMap();
+let kept = new WeakMap();
 const MAX_VARIANTS = 8;
 const MAX_VALUES = 64;
 const variantPrefix = key => typeof key === 'string' && ['journal:','journal-search:','journal-mail:','archive:'].find(prefix=>key.startsWith(prefix));
@@ -62,17 +61,16 @@ function valuesFor(state) {
 export function withDerivedCache(render) {
   if (scope) return render();
   scope = new WeakMap();
-  touched = [];
   let ok = false;
   try {
     const result = render();
     ok = true;
     return result;
   } finally {
-    // A failed render may have cached partial work. Never reuse it.
-    if (!ok) for (const state of touched) kept.delete(state);
+    // Invalidate partial work on failure without keeping every temporary
+    // preview state alive until the entire render completes.
+    if (!ok) kept = new WeakMap();
     scope = null;
-    touched = null;
   }
 }
 
@@ -82,7 +80,6 @@ export function derivedView(state, key, compute) {
   if (!values) {
     values = valuesFor(state);
     scope.set(state, values);
-    touched.push(state);
   }
   return rememberValue(values,key,values.has(key) ? values.get(key) : compute(state));
 }

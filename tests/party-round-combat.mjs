@@ -2,11 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {cityActions} from '../dist/game/city-exploration.js';
+import {withDerivedCache} from '../dist/game/derived-cache.js';
+import {discoverSchedules} from '../dist/game/event-schedules.js';
+import {grantDynamicItem} from '../dist/game/field-kit.js';
+import {sceneView} from '../dist/ui/views.js';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {getJobView,syncCharacterLevel} from '../dist/game/job-system.js';
 import {growingCurve} from '../dist/game/level-xp.js';
 import {investStat} from '../dist/game/stat-growth.js';
-import {changeParty} from '../dist/game/party.js';
+import {changeParty,scenePerson} from '../dist/game/party.js';
 import {changeCompanionHp,companionHealth} from '../dist/game/party-health.js';
 import {playResource} from '../dist/game/play-resources.js';
 import {activeCombatTarget,combatActions,combatDamageProfile,validStagedCombat} from '../dist/game/expedition-combat.js';
@@ -283,4 +287,55 @@ test('the action pad offers round results to the UI',()=>{
   const melee=choices.find(action=>action.id==='tower30-attack-melee');
   assert.ok(melee.combatRound);
   assert.ok(Number.isInteger(melee.damage));
+});
+
+test('floor 91 supply previews and pending reload keep the journal and checkpoints out of combat copies',t=>{
+  const start=atFloor(91);
+  discoverSchedules(start);
+  const state=take(start,'attack-melee');
+  assert.ok(state.turnCheckpoints.length);
+  const bandage='item.npc.bandage';
+  state.items[bandage]=2;
+  const potion=(name,description)=>grantDynamicItem(state,{name,category:'소모품',subcategory:'물약·비약',description,quantity:2}).id;
+  const tonic=potion('검수용 회복수','HP 7 회복'),mana=potion('검수용 마력수','MP 6 회복');
+  const resources=state.player.sheet.resources;
+  resources.hp=resources.maxHp;
+  resources.mp=resources.maxMp;
+
+  const clone=structuredClone,doc=globalThis.document;
+  globalThis.document={documentElement:{dataset:{visualTheme:'d3'}}};
+  t.after(()=>{if(doc===undefined) delete globalThis.document;else globalThis.document=doc;});
+  // Count copies, rather than relying on a GC threshold or a huge fixture.
+  let historyCopies=0;
+  t.mock.method(globalThis,'structuredClone',(value,...args)=>{
+    if(value===state.log || value===state.turnCheckpoints || value?.log===state.log || Array.isArray(value?.turnCheckpoints)) historyCopies++;
+    return clone(value,...args);
+  });
+  function preview() {
+    const before=clone(state);
+    const html=withDerivedCache(()=>sceneView({state,companion:scenePerson(state)}));
+    const choices=withDerivedCache(()=>cityActions(state));
+    assert.deepEqual(state,before);
+    assert.equal(historyCopies,0);
+    return {html,item:id=>choices.find(row=>row.combatTactic?.item?.id===id)};
+  }
+  const full=preview();
+  for(const id of [bandage,tonic,mana]) assert.ok(full.item(id).blocked);
+  resources.hp-=4;
+  resources.mp-=5;
+  const ready=preview();
+  assert.match(ready.html,/data-tactic="item"/);
+  assert.match(ready.html,/검수용 회복수/);
+  assert.deepEqual([bandage,tonic,mana].map(id=>ready.item(id).combatTactic.gain),[2,4,5]);
+  const action=ready.item(tonic);
+  advanceScene(state,{kind:'discover',discovery:action.id,expectedTurn:state.turn},true);
+  assert.doesNotMatch(preview().html,/data-tactic="item"/);
+  const restored=restoreRecord(clone(state));
+  validateRecord(restored);
+  assert.equal(historyCopies,0);
+  finishScene(restored,restored.pendingReply.id);
+  validateRecord(restored);
+  assert.equal(playResource(restored,'hp').current,resources.maxHp-action.incomingDamage);
+  assert.equal(restored.field.dynamicItems.find(row=>row.id===tonic).quantity,1);
+  assert.equal(state.field.dynamicItems.find(row=>row.id===tonic).quantity,2);
 });

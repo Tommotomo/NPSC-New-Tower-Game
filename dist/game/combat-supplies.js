@@ -1,6 +1,7 @@
 import {fieldView} from './field-kit.js';
 import {itemRecovery,companionHealAmount} from './item-recovery.js';
-import {combatRecoveryAction} from './expedition-combat.js';
+import {activeCombatTarget,combatRecoveryAction} from './expedition-combat.js';
+import {derivedView} from './derived-cache.js';
 import {usesLegacyCombatRules} from './combat-rules.js';
 
 export function combatRecoveryItems(state) {
@@ -16,8 +17,10 @@ export function combatRecoveryItems(state) {
 }
 
 export function combatSupplyActions(state) {
-  if (usesLegacyCombatRules(state)) return [];
-  return combatRecoveryItems(state).map(item=>combatRecoveryAction(state,item)).filter(Boolean);
+  if (usesLegacyCombatRules(state) || !activeCombatTarget(state)) return [];
+  // The reader, action cards and composer request the same previews.
+  return derivedView(state,'combat-supplies',()=>combatRecoveryItems(state)
+    .map(item=>combatRecoveryAction(state,item)).filter(Boolean));
 }
 
 export function validCombatSupplyReceipt(state,scene) {

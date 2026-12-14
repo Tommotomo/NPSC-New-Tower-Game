@@ -2,6 +2,7 @@ import {playResource,changePlayResource} from './play-resources.js';
 import {travellingParty,validPartyName} from './party.js';
 import {companionHealth,changeCompanionHp,sameCompanionHealth} from './party-health.js';
 import {floorByNumber} from './tower-db.js';
+import {cloneStagedBase} from './staged-projection.js';
 
 const VERSION=1;
 const ledger=state=>state.tower?.failureAftermath ?? {version:VERSION,records:[]};
@@ -114,8 +115,7 @@ export function validStagedRecovery(state,scene) {
   try {
     if (receipts.length!==1 || !validRecoveryReceipt(receipts[0]) || state.place!=='tower0' || scene.place!=='tower0' ||
         scene.log.some(line=>line.combatHit || line.enemyStrike || line.combatTactic || line.npcPracticeKind || line.towerRewards)) return false;
-    const receipt=receipts[0],projection=structuredClone(state);
-    delete projection.pendingReply;
+    const receipt=receipts[0],projection=cloneStagedBase(state);
     applyRecoveryAction(projection,receipt.recoveryAction);
     const staged={...state,...scene};
     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);

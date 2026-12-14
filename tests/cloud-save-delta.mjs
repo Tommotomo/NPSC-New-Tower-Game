@@ -95,3 +95,25 @@ test('loaded account UI saves do not traverse history and load diagnostics canno
   assert.equal(store.loadMetrics.source,'cloud');
   assert.ok(store.loadMetrics.total>=0);store.close();
 });
+
+test('immutable cloud snapshots share sealed checkpoints and compare replacements by content',t=>{
+  const old={turn:1,undo:[[['field','memory'],['지난 기록']]]},last={turn:2,undo:[]};
+  const state={turnCheckpoints:[old,last]},options={immutableCheckpoints:true};
+  const stringify=JSON.stringify;
+  let oldEncodings=0;
+  t.mock.method(JSON,'stringify',function(value,...args){
+    if(value===old)oldEncodings++;
+    return stringify.call(this,value,...args);
+  });
+  const before=snapshotHead(state,options);
+  assert.equal(before.checkpoints[0],old);
+  assert.ok(Object.isFrozen(old.undo[0][1]));
+  state.turnCheckpoints[1]=structuredClone(last);
+  assert.equal(diffHead(before,snapshotHead(state,options)).p_checkpoint_from,null);
+  state.turnCheckpoints[1]={turn:2,undo:[[['field','coins'],9]]};
+  const diff=diffHead(before,snapshotHead(state,options));
+  assert.equal(diff.p_checkpoint_from,1);
+  assert.deepEqual(diff.p_checkpoints,[state.turnCheckpoints[1]]);
+  assert.equal(oldEncodings,0);
+  assert.equal(diffHead(before,snapshotHead({turnCheckpoints:[old]},options)).p_checkpoint_from,1);
+});

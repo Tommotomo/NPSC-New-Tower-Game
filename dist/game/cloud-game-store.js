@@ -100,21 +100,21 @@ export async function openCloudGameStore(account,{onStatus=()=>{},onLoadMetrics=
       } catch { /* Sibling hydration is best-effort and never blocks loading the active character. */ }
     }
   }
-  const sync=createCloudCharacterSync({rpc,guard,historyReader,scope:JSON.stringify([account.projectUrl || client.supabaseUrl || 'default',owner]),cacheFactory,onPreview,onLoadProgress});
+  const sync=createCloudCharacterSync({rpc,guard,historyReader,scope:JSON.stringify([account.projectUrl || client.supabaseUrl || 'default',owner]),cacheFactory,onPreview,onLoadProgress,immutableRows:true});
   async function read(id) {
     const started=now();let loaded=await sync.read(id),state,restored,received=now();
-    try {state=restoreRecord(assembleCloudRecord(loaded.record));}
+    try {state=restoreRecord(assembleCloudRecord(loaded.record,{immutableCheckpoints}));}
     catch (error) {
       // A damaged/incompatible mirror is dispensable; retry the authoritative server.
       if (loaded.metrics.source!=='cache' && loaded.metrics.source!=='delta') throw error;
       loaded=await sync.read(id,{ignoreCache:true});received=now();
-      state=restoreRecord(assembleCloudRecord(loaded.record));
+      state=restoreRecord(assembleCloudRecord(loaded.record,{immutableCheckpoints}));
     }
     restored=now();guard();
     remember(state);
     await hydrateSiblings(id);
     const finished=now();
-    sync.accept(id,loaded.record);
+    sync.accept(id,loaded.record,{persist:loaded.metrics.source!=='cache'});
     loadMetrics=Object.freeze({...loaded.metrics,restore:restored-received,snapshot:finished-restored,total:finished-started});
     try {onLoadMetrics(loadMetrics);} catch { /* Diagnostics cannot interrupt loading. */ }
     return state;

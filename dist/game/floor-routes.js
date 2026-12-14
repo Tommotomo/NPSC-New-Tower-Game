@@ -4,6 +4,7 @@ import {combatEngaged,usesLegacyCombatRules} from './combat-rules.js';
 import {buildFloorRouteCatalog,zoneRouteSupports} from './floor-route-content.js';
 import {upperFloorRoutes} from './floor-route-upper-content.js';
 import {playResource} from './play-resources.js';
+import {cloneStagedBase} from './staged-projection.js';
 
 export const FLOOR_ROUTE_VERSION=1;
 export const FLOOR_ROUTE_CATALOG=Object.freeze(buildFloorRouteCatalog(upperFloorRoutes));
@@ -163,11 +164,12 @@ export function validStagedFloorRoutes(state,scene,replayEncounter) {
     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
     const marked=scene.log.filter(row=>row.floorRoute||row.routeEvidence||row.routeSupport);
     if(!marked.length&&state.tower?.routeBook===undefined&&scene.tower?.routeBook===undefined)return true;
-    const next=structuredClone(state);delete next.pendingReply;restoreFloorRoutes(next);
     if(marked.length) {
       if(marked.length!==1)return false;
       const row=marked[0];
       if(row.role!=='system'||row.place!==state.place||scene.place!==state.place)return false;
+      const next=cloneStagedBase(state);
+      restoreFloorRoutes(next);
       const action=floorRouteActions(next).find(option=>option.id===row.cityEvent);
       if(!action||action.blocked||!same(action.floorRoute,row.floorRoute)||!same(action.routeEvidence,row.routeEvidence)||!same(action.routeSupport,row.routeSupport))return false;
       if(typeof replayEncounter!=='function') return false;
@@ -180,7 +182,10 @@ export function validStagedFloorRoutes(state,scene,replayEncounter) {
         next.career.bonusXp===scene.career.bonusXp&&same(next.career.prepared,scene.career.prepared)&&
         same(next.tower.clearedFloors,scene.tower.clearedFloors)&&same(next.career.npcGrowth,scene.career.npcGrowth);
     }
+    // Ordinary turns can only record a newly cleared floor in the route book.
     const newClears=scene.tower.clearedFloors.filter(floor=>!state.tower.clearedFloors.includes(floor));
+    if(!newClears.length&&Object.hasOwn(state.tower,'routeBook')) return same(state.tower.routeBook,scene.tower.routeBook);
+    const next=restoreFloorRoutes({turn:state.turn,tower:structuredClone(state.tower)});
     for(const floor of newClears) {
       const receipt=scene.log.find(row=>row.role==='system'&&row.place==='tower'+floor&&typeof row.cityEvent==='string');
       if(receipt)recordFloorRoute(next,{completeFloor:floor,combatHit:receipt.combatHit,combatRound:receipt.combatRound});

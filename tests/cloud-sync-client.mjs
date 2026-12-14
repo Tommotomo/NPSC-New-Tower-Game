@@ -141,3 +141,68 @@ test('cache corruption cannot authorize a partial record and a server failure ne
   const next=createCloudCharacterSync({rpc:server.rpc,scope:'one',cacheFactory:cache.factory});assert.deepEqual((await load(next,original.id)).state,original);
   server.hook=async()=>{throw Error('offline');};await assert.rejects(next.read(original.id),/offline/);next.close();
 });
+
+test('device backlog keeps only the newest confirmed revision without skipping server saves',async()=>{
+  const original=fixture(),server=backend(original),gate=deferred(),started=deferred(),writes=[];
+  const device={async put(id,record,options){
+    writes.push({record,options});
+    if(writes.length===1){started.resolve();await gate.promise;}
+  },close(){}};
+  const store=await openCloudGameStore(server.account,{storage:null,immutableCheckpoints:true,cacheFactory:async()=>device});
+  const state=await store.select(original.id);await started.promise;
+  for(let n=1;n<=12;n++)await store.saveUI(state,{...state.ui,draft:String(n)});
+  assert.equal(server.state.revision,original.revision+12);
+  assert.equal(writes.length,1);
+  gate.resolve();await store.flushCache();
+  assert.deepEqual(writes.map(row=>row.record.revision),[original.revision,server.state.revision]);
+  assert.equal(writes[1].options.immutableRows,true);
+  assert.deepEqual(assembleCloudRecord(writes[1].record),server.state);
+  assert.equal(writes[0].record.head.ui.draft,original.ui.draft);
+  store.close();
+});
+
+test('queued mirrors isolate slots, cancel deleted records and recover after a device failure',async()=>{
+  const gate=deferred(),started=deferred(),writes=[];
+  const sync=createCloudCharacterSync({scope:'one',cacheFactory:async()=>({
+    async put(id,record){
+      writes.push(id+record.revision);
+      if(writes.length===1){started.resolve();await gate.promise;throw Error('device full');}
+    },
+    async delete(id){writes.push('delete '+id);},close(){}
+  })});
+  sync.accept('A',{revision:1});await started.promise;
+  sync.accept('B',{revision:2});sync.accept('A',{revision:2});sync.accept('B',{revision:3});
+  sync.accept('C',{revision:3});sync.accept('C',{revision:2});
+  const forgotten=sync.forget('A');
+  sync.accept('A',{revision:1});
+  gate.resolve();await forgotten;await sync.flush();
+  assert.deepEqual(writes,['A1','B3','C3','delete A','A1']);
+  sync.close();
+});
+
+test('warm account resume shares only frozen checkpoints and does not rewrite the verified mirror',async()=>{
+  const original=fixture();
+  original.turnCheckpoints=[{turn:1,undo:[[['field','coins'],4]]}];
+  const server=backend(original),cache=cacheFixture();
+  let deviceRecord;
+  const factory=async()=>{
+    const device=await cache.factory();
+    return {...device,async get(id,options){
+      assert.equal(options.immutableRows,true);
+      deviceRecord=await device.get(id);return deviceRecord;
+    }};
+  };
+  const open=()=>openCloudGameStore(server.account,{storage:null,cacheFactory:factory,immutableCheckpoints:true});
+  const first=await open();await first.select(original.id);await first.flushCache();first.close();
+  const second=await open(),next=await second.select(original.id);await second.flushCache();
+  assert.equal(second.loadMetrics.source,'cache');assert.equal(cache.writes,1);
+  assert.equal(next.turnCheckpoints[0],deviceRecord.checkpoints[0].entry);
+  assert.ok(Object.isFrozen(next.turnCheckpoints[0].undo[0]));
+  assert.notEqual(next.log[0],deviceRecord.pages[0].entries[0]);
+  next.log[0].text='local';next.ui.draft='local';
+  assert.deepEqual(assembleCloudRecord(deviceRecord),original);
+  const editable=assembleCloudRecord(deviceRecord);
+  editable.turnCheckpoints[0].undo[0][1]=99;
+  assert.equal(next.turnCheckpoints[0].undo[0][1],4);
+  second.close();
+});

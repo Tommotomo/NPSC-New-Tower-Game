@@ -8,6 +8,7 @@ import {changePlayResource,growPlayResources,playResource} from './play-resource
 import {MANA_SLOT_VERSION,usesManaSlots,skillManaPrice,skillManaLabel,manaShortage,manaSlotMpGain} from './mana-slots.js';
 import {openingAttacks} from './expedition-ambushes.js';
 import {spendJobPreparation} from './job-preparation.js';
+import {cloneStagedBase} from './staged-projection.js';
 import {travellingParty} from './party.js';
 import {partyAffinityPerks} from './affinity-perks.js';
 import {changeCompanionHp,clampCompanionHealth,companionHealth,restCompanions,sameCompanionHealth} from './party-health.js';
@@ -1020,7 +1021,10 @@ export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=fals
       }
       changePlayResource(s,resource,gain);
     }};
-  const healed=structuredClone(state);if(!blocked) changePlayResource(healed,resource,gain);
+  // changePlayResource replaces player or career. A preview can share all
+  // other branches, including the entire journal and rewind history.
+  const healed=gain ? {...state} : state;
+  if(gain) changePlayResource(healed,resource,gain);
   if(usesRoundCombat(state)) return attachRound(state,action,buildCombatRound(healed,{kind:'item',label:name+' 사용'},null,{noKill:true}),{});
   return attachExchange(state,withStrike(action,enemyStrike(healed,target.floor,'counter'),'회복 뒤 적의 반격이 이어졌다.'));
 }
@@ -1103,7 +1107,7 @@ function validTacticalStagedCombat(state,scene) {
     else expected=tacticalCombatActions(original,{id:original.place+'-response',completeFloor:target.floor,rewards:[]}).find(action=>action.id===exchange.actionId);
     if(!expected||expected.blocked||!sameData(row.combatHit,expected.combatHit)||!sameData(row.combatTactic,expected.combatTactic)||!sameData(row.enemyStrike,expected.enemyStrike)) return false;
     if(scene.log.filter(line=>line.enemyStrike).length!==(expected.enemyStrike?1:0)) return false;
-    const projection=structuredClone(original);
+    const projection=cloneStagedBase(original);
     if(expected.applyField) expected.applyField(projection);
     if(row.combatHit?.attack==='skill') changePlayResource(projection,'mp',-expected.combatSkill.mpCost);
     if(row.combatTactic?.kind==='defend') changePlayResource(projection,'mp',row.combatTactic.mpGain);
@@ -1315,7 +1319,7 @@ function validRoundStagedCombat(state,scene) {
     if(!expected||expected.blocked||!sameData(row.combatHit,expected.combatHit)||!sameData(row.combatTactic,expected.combatTactic)||
       !sameData(row.enemyStrike,expected.enemyStrike)||!sameData(row.combatRound,expected.combatRound)) return false;
     if(scene.log.filter(line=>line.enemyStrike).length!==(expected.enemyStrike?1:0)) return false;
-    const projection=structuredClone(original);
+    const projection=cloneStagedBase(original);
     if(expected.applyField) expected.applyField(projection);
     if(expected.combatSkill?.mpCost) changePlayResource(projection,'mp',-expected.combatSkill.mpCost);
     if(row.combatTactic?.kind==='defend') changePlayResource(projection,'mp',row.combatTactic.mpGain);

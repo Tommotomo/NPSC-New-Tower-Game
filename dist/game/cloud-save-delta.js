@@ -1,6 +1,6 @@
 // Generic callers can mutate checkpoints in place. The application opts into
-// immutable entries: freeze each complete JSON tree once, then safely reuse its
-// exact serialized text. The checkpoint array itself remains replaceable.
+// immutable entries. The cloud mirror and live game may share a verified
+// frozen entry, while the checkpoint array itself remains replaceable.
 const checkpointCache=new WeakMap();
 const sealedValues=new WeakSet();
 const uncacheable=Symbol('uncacheable');
@@ -18,15 +18,22 @@ function collectValues(value,nodes,seen) {
   }
   nodes.push(value);
 }
+export function sealCheckpoint(value) {
+  if (!value || typeof value!=='object') return false;
+  if (sealedValues.has(value)) return true;
+  const nodes=[];
+  try {
+    collectValues(value,nodes,new WeakSet());
+    for (const node of nodes) Object.freeze(node);
+    sealedValues.add(value);
+    return true;
+  } catch (error) {if (error!==uncacheable) throw error;return false;}
+}
 function checkpointText(value,immutable) {
   if (!immutable || !value || typeof value!=='object') return JSON.stringify(value);
   if (checkpointCache.has(value)) return checkpointCache.get(value);
-  const text=JSON.stringify(value),nodes=[];
-  try {
-    collectValues(value,nodes,new WeakSet());
-    for (const node of nodes) {Object.freeze(node);sealedValues.add(node);}
-    checkpointCache.set(value,text);
-  } catch (error) {if (error!==uncacheable) throw error;}
+  const text=JSON.stringify(value);
+  if (sealCheckpoint(value)) checkpointCache.set(value,text);
   return text;
 }
 export function snapshotCheckpoints(state,{immutableCheckpoints=false}={}) {
@@ -41,9 +48,16 @@ export function snapshotHead(state,options) {
     const text = JSON.stringify(value);
     if (text !== undefined) fields.set(key,text);
   }
-  return {fields,checkpoints:snapshotCheckpoints(state,options)};
+  // The cloud path only needs an equality token for the unchanged prefix.
+  // Don't pin a second serialized copy of every historical checkpoint.
+  const checkpoints=options?.immutableCheckpoints && Array.isArray(state.turnCheckpoints)
+    ? state.turnCheckpoints.map(entry=>sealCheckpoint(entry) ? entry : JSON.stringify(entry))
+    : snapshotCheckpoints(state,options);
+  return {fields,checkpoints};
 }
 
+const serialized=entry=>typeof entry==='string' ? entry : JSON.stringify(entry);
+const sameCheckpoint=(a,b)=>a===b || serialized(a)===serialized(b);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 function leafChanges(before,after,path,changes) {
   if (JSON.stringify(before)===JSON.stringify(after)) return;
@@ -72,9 +86,9 @@ export function diffHead(before,after,{nested=false}={}) {
   } else {
     const old=before.checkpoints || [],next=after.checkpoints;
     let first=0;
-    while (first<old.length && first<next.length && old[first]===next[first]) first++;
+    while (first<old.length && first<next.length && sameCheckpoint(old[first],next[first])) first++;
     if (before.checkpoints===null || first!==old.length || first!==next.length) {
-      checkpointFrom=first;checkpoints=next.slice(first).map(text=>JSON.parse(text));
+      checkpointFrom=first;checkpoints=next.slice(first).map(value=>typeof value==='string' ? JSON.parse(value) : value);
     }
   }
   return {p_set:set,p_remove:remove,p_checkpoint_from:checkpointFrom,p_checkpoints:checkpoints,...(nested ? {p_paths:paths} : {})};

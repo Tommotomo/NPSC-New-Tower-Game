@@ -154,3 +154,87 @@ test('a cache publish captures one snapshot before yielding and concurrent write
     assert.deepEqual(results2,[true,true]);assert.deepEqual(await first.get('hero'),fixture(5));
   } finally {first.close();second.close();}
 });
+
+test('long histories load in bounded batches within one revision and reject gaps and suffix rows',async t=>{
+  const factory=new IDBFactory(),cache=await open(factory);t.after(()=>cache.close());
+  const record=fixture(1,{logs:48*65,checkpoints:96,hashed:false});
+  const options={immutableRows:true};
+  assert.equal(await cache.put('hero',record,options),true);
+  const reads=[],getAll=IDBObjectStore.prototype.getAll;
+  t.mock.method(IDBObjectStore.prototype,'getAll',function(range,count){
+    reads.push({store:this.name,tx:this.transaction,count});
+    return getAll.call(this,range,count);
+  });
+  assert.deepEqual(await cache.get('hero',options),record);
+  assert.equal(new Set(reads.map(read=>read.tx)).size,1);
+  for(const store of ['pages','checkpoints'])assert.ok(reads.filter(read=>read.store===store).length>1);
+  assert.ok(reads.every(read=>read.count>0 && read.count<=32));
+  await disk(factory,tx=>tx.objectStore('checkpoints').put({scope,id:'hero',index:96,text:'{}'}));
+  assert.equal(await cache.get('hero',options),null);
+  assert.equal(await cache.put('hero',record,options),true);
+  await disk(factory,tx=>tx.objectStore('pages').delete([scope,'hero',32]));
+  assert.equal(await cache.get('hero',options),null);
+});
+
+test('immutable hash-null history reuses verified rows after both a save and a load',async t=>{
+  const factory=new IDBFactory(),cache=await open(factory);t.after(()=>cache.close());
+  const record=fixture(1,{logs:48*40,checkpoints:80,hashed:false}),options={immutableRows:true};
+  const values=new WeakSet(),observe=r=>{
+    for(const page of r.pages)values.add(page.entries);
+    for(const cp of r.checkpoints)values.add(cp.entry);
+  };
+  let encoded=0,reads=0,writes=0;
+  const stringify=JSON.stringify,{get,put}=IDBObjectStore.prototype;
+  t.mock.method(JSON,'stringify',function(value,...args){
+    if(values.has(value))encoded++;
+    return stringify(value,...args);
+  });
+  t.mock.method(IDBObjectStore.prototype,'get',function(...args){
+    if(this.name!=='records')reads++;
+    return get.apply(this,args);
+  });
+  t.mock.method(IDBObjectStore.prototype,'put',function(...args){
+    if(this.name!=='records')writes++;
+    return put.apply(this,args);
+  });
+  observe(record);
+  const first=cache.put('hero',record,options);
+  assert.equal(encoded,0,'immutable rows are serialized when the transaction can write them');
+  assert.equal(await first,true);
+  assert.equal(encoded,120);
+  encoded=reads=writes=0;
+  record.revision=record.head.revision=2;
+  assert.equal(await cache.put('hero',record,options),true);
+  assert.deepEqual([encoded,reads,writes],[0,0,0]);
+  const loaded=await cache.get('hero',options);
+  loaded.revision=loaded.head.revision=3;
+  loaded.pages[39]=structuredClone(loaded.pages[39]);
+  loaded.pages[39].entries[0].text='갱신된 마지막 장면';
+  loaded.checkpoints[79]=structuredClone(loaded.checkpoints[79]);
+  loaded.checkpoints[79].entry.state.coins=456;
+  observe(loaded);
+  assert.equal(await cache.put('hero',loaded,options),true);
+  assert.deepEqual([encoded,reads,writes],[2,0,2]);
+  const mutable=await cache.get('hero',options);
+  assert.deepEqual(mutable,loaded);
+  // The same references are mutable again for ordinary cache callers.
+  mutable.revision=mutable.head.revision=4;
+  mutable.pages[0].entries[0].text='직접 수정';
+  assert.equal(await cache.put('hero',mutable),true);
+  assert.deepEqual(await cache.get('hero'),mutable);
+});
+
+test('an identity hit cannot reuse another tab’s changed hash-null row',async t=>{
+  const factory=new IDBFactory(),alice=await open(factory),other=await open(factory);
+  t.after(()=>{alice.close();other.close();});
+  const original=fixture(1,{hashed:false}),options={immutableRows:true};
+  assert.equal(await alice.put('hero',original,options),true);
+  const changed=fixture(2,{hashed:false});
+  changed.checkpoints[2].entry.state.coins=99;
+  assert.equal(await other.put('hero',changed,options),true);
+  original.revision=original.head.revision=3;
+  assert.equal(await alice.put('hero',original,options),false);
+  assert.deepEqual(await other.get('hero'),changed);
+  assert.equal(await alice.put('hero',original,options),true);
+  assert.deepEqual(await other.get('hero'),original);
+});
