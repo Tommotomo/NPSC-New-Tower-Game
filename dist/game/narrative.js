@@ -13,7 +13,7 @@ import { castInquiry, castTestimony } from './cast-inquiry.js';
 import { playerSheetInquiry } from './player-sheet-inquiry.js';
 import {affinityActionReply} from './affinity-actions.js';
 import {characterAffinities} from './affinity.js';
-import {asksForConfidence,personalStories} from './personal-stories.js';
+import {asksForConfidence,hasPersonalStories,privateConversation} from './personal-stories.js';
 import {mentionedPeople} from './cast-library.js';
 
 import { recallScenes } from './scene-memory.js';
@@ -613,16 +613,14 @@ function interpretHere(state, words, target, stay, absentAddressee, recordsOnly)
   const atlasAnswer = discoveryInquiry(words,state);
   if (atlasAnswer) return atlasAnswer;
   const person = scenePerson(state);
-  if (!recordsOnly && !absentAddressee && person?.canon && asksForConfidence(words)) {
+  if (!recordsOnly && !absentAddressee && person?.canon && asksForConfidence(words,person.name)) {
     const others=mentionedPeople(words,state.player.name,{includeCompanion:true}).some(p=>p.name!==person.name);
-    const stories=others?[]:personalStories(person.name,characterAffinities(state).get(person.name),state.player);
-    if (stories.length) {
+    if (!others && hasPersonalStories(person.name)) {
       const present=partyRoster(state).present;
       const alone=present.length===1 && present[0]===person.name;
-      const available=stories.filter(row=>row.open);
-      if (!alone || !available.length) return {role:'gm',topic:'party.private',
-        text:alone?'아직 속을 털어놓을 만큼 가까워지지는 않았다.':'주변에 듣는 이가 있다. 둘만 있을 때 다시 물어볼 수 있다.'};
-      const row=/첫\s*(?:번째|이야기)|처음/u.test(words)?available[0]:available.at(-1);
+      const row=alone && privateConversation(person.name,characterAffinities(state).get(person.name),state.player,words).at(-1);
+      if (!row) return {role:'gm',topic:'party.private',
+        text:alone?'수첩에 열린 비밀 키워드 중 하나를 골라 물어볼 수 있다.':'주변에 듣는 이가 있다. 둘만 있을 때 다시 물어볼 수 있다.'};
       return {role:'companion',speaker:person.name,topic:'party.private',text:row.line};
     }
   }

@@ -343,7 +343,7 @@ function relationRowHTML(entry, state) {
     </summary>
     <div class="sb-rel-body">
       ${affinityReading(record, {showNext: true, travelling: isParty, alive})}
-      ${personalStoryReading(name,record,'relation',state.player)}
+      ${personalStoryReading(name,record,'relation',state)}
       <div class="sb-gift-block">
         ${giftQuotaHTML}
         ${tokensHTML}

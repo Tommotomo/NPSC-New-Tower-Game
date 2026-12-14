@@ -504,7 +504,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const maxShared = (adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5;
   // 직접 주고받은 편지의 질문만 사용한다. 발송 뒤의 일기와 기관 명의의 편지는 제외한다.
   const personalReply = (entry.fromKind === 'fixed' || entry.fromKind === 'special') && outboxEntry?.to === targetName;
-  const personalQuestion=entry.fromKind==='fixed' && personalReply && asksForConfidence(playerLetterText);
+  const personalQuestion=entry.fromKind==='fixed' && personalReply && asksForConfidence(playerLetterText,targetName);
   const memoryNotes = targetName
     ? characterMemoryLinesForPerson(state, targetName, {
         includeAdoptedPets: entry.fromKind !== 'fixed' || !adoptedPetLines.length,
@@ -555,7 +555,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
       ...(replyHook ? {replyHook} : {}),
     },
     sender: buildSenderBlock(state, entry, {adoptedPets}),
-    ...(personalQuestion ? {privateTalk:privateConversation(targetName,aff,state.player)} : {}),
+    ...(personalQuestion ? {privateTalk:privateConversation(targetName,aff,state.player,playerLetterText)} : {}),
     senderNow: buildSenderNowBlock(state, entry),
     recipient: buildRecipientBlock(state),
     bond: buildBondBlock(state, entry, {adoptedPets}),

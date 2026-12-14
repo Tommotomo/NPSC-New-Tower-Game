@@ -48,6 +48,7 @@ import {seasonalFloorForZone} from './game/expedition.js';
 import {travelExits,visitedTravelRoute} from './game/travel-exits.js';
 import {PLACES, createGame, deleteLogEntry, editLogEntry, isEditableLogEntry, isRpFocusMode, updatePlayerProfile} from './game/engine.js';
 import {changeParty, partyRoster, removeMetPerson, scenePerson} from './game/party.js';
+import {storyQuestionFor} from './game/personal-stories.js';
 import {startPatronageScene} from './game/companion-patronage.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
@@ -2922,7 +2923,7 @@ function slideBookIn() {
   book.addEventListener('animationend', done);
 }
 // 닫는 페이드가 끝난 뒤에만 실제 내용을 접는다.
-function closeBook(after = null) {
+function closeBook(after = null, immediate = false) {
   if (bookLeaving) return;
   bookEntranceCleanup?.();
   const book = $('play-status-rail');
@@ -2933,7 +2934,7 @@ function closeBook(after = null) {
     showBook();
     after?.();
   };
-  if (!notebookOpen || !book?.classList.contains('climber-book') || !bookMotion()) { finish(); return; }
+  if (immediate || !notebookOpen || !book?.classList.contains('climber-book') || !bookMotion()) { finish(); return; }
   book.classList.remove('cb-entering');
   book.classList.add('cb-leaving');
   // 책의 퇴장 움직임이 끝나면 닫는다. 움직임 이벤트가 오지 않는 경우를 대비해 시간으로도 한 번 더 닫는다.
@@ -3922,6 +3923,41 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     setRpCommandMenu(false);
     insertRpCommand(button.dataset.command || '');
+    return;
+  }
+  if (action === 'ask-story-keyword') {
+    event.preventDefault();
+    const {name,keyword}=button.dataset;
+    if (!canAct() || closing || bookLeaving || !/^[01]$/u.test(keyword)) return;
+    const slot=state.id;
+    const prepareQuestion=()=>{
+      if (!canAct() || state.id!==slot) return;
+      const question=storyQuestionFor(state,name,Number(keyword));
+      if (!question) return notice('지금은 이 이야기를 물어볼 수 없어. 상대와 단둘일 때 다시 확인해 줘.');
+      const field=$('draft');
+      if (!field || field.disabled || field.readOnly) return;
+      // 선택한 글도 지우지 않고 원래 초안 뒤에 질문을 덧붙인다.
+      const draft=field.value;
+      if (!draft.trimEnd().endsWith(question)) {
+        const next=draft+(draft && !draft.endsWith('\n') ? '\n' : '')+question;
+        if (next.length>field.maxLength) return notice('질문을 덧붙일 수 있게 입력한 글을 조금 줄여 줘.');
+        field.value=next;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+      sfx.play('click');
+      playWindows.close('companion',false);
+      // 모바일 키보드가 열리도록 클릭을 처리하는 동안 수첩을 닫고 입력칸으로 이동한다.
+      if (notebookOpen) closeBook(null,true);
+      const input=$('draft');
+      if (!input) return;
+      growDraft(input);
+      input.focus({preventScroll:true});
+      input.setSelectionRange(input.value.length,input.value.length);
+      input.scrollIntoView({block:'nearest'});
+      announce('입력칸에 질문을 준비했어. 내용을 확인하고 직접 보내 줘.');
+    };
+    if (dialog.open) closePanel(prepareQuestion);
+    else prepareQuestion();
     return;
   }
   if (action === 'pick') {

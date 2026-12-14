@@ -443,11 +443,11 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const roster = partyRoster(state);
   const leftBehind = departurePeople(state);
   // Do not introduce a new bystander during a private exchange, even in free RP.
-  const privateQuestion=!sheetInquiry && asksForConfidence(current.player.text);
+  const addressed = addressedPartyName(state,current.player.text);
+  const privateQuestion=!sheetInquiry && asksForConfidence(current.player.text,addressed || state.encounter || state.companion);
   const cast = privateQuestion && roster.present.length===1
     ? {mode:'none',candidates:[],allowLocal:false} : encounterCasting(unlocked,current,leftBehind);
   const casting = {...cast,candidates:cast.candidates.map(({speech,...candidate})=>candidate)};
-  const addressed = addressedPartyName(state,current.player.text);
   const city = cityName(here.id);
   const arrival = ['move','start-campaign'].includes(current.player.sceneAction);
   const cityLore = sheetInquiry ? [] : cityLoreForScene(current.player.text,{
@@ -604,7 +604,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const personalQuestion=freeAction && privateQuestion;
   const privateTalk=personalQuestion && listener && roster.present.length===1 &&
     roster.present[0]===listener && !mentionedPeople(words,actor.name,{includeCompanion:true}).some(p=>p.name!==listener);
-  const confidences=privateTalk ? privateConversation(listener,affinities.get(listener),actor) : [];
+  const confidences=privateTalk ? privateConversation(listener,affinities.get(listener),actor,words) : [];
   const affinityNames = [...new Set([state.encounter,state.companion,...relatedNames,addressed])].filter(name=>affinities.has(name));
   const playerAffinities = affinityNames.slice(0,8).map(name=>{
     const {stage,score} = affinities.get(name);

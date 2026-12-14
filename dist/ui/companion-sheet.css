@@ -216,6 +216,55 @@ html[data-skin="field"] .vx-partner {
   white-space: pre-line;
 }
 .vx-partner .companion-record { margin: 10px 0 0; }
+/* Shared by companion records and both notebook views. */
+.story-keywords {
+  --cue-ink: var(--ink-primary, var(--ds-ink-primary));
+  --cue-sub: var(--ink-secondary, var(--ds-ink-secondary));
+  --cue-edge: var(--border-hair, var(--ds-border-subtle));
+  --cue-mark: var(--point-text, var(--ds-accent-ink));
+  color: var(--cue-ink);
+  margin-block: 10px 4px;
+  min-width: 0;
+  font: 500 13px/1.55 var(--ds-font-ui, sans-serif);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.story-keywords .story-keywords-head, .story-keywords .story-cue {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 10px;
+}
+.story-keywords .story-keywords-head { padding-block: 0 7px; }
+.story-keywords .story-keywords-head b { font-weight: 700; font-size: 14px; }
+.story-keywords .story-keywords-head span { color: var(--cue-sub); font-size: 12px; font-variant-numeric: tabular-nums; }
+.story-keywords .story-cue {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  margin: 0;
+  padding: 7px 9px;
+  text-align: left;
+  color: var(--cue-ink);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--cue-edge);
+  font: inherit;
+}
+.story-keywords .story-cue strong { font-size: 13px; font-weight: 650; }
+.story-keywords .story-cue span { font-size: 12px; color: var(--cue-sub); }
+.story-keywords button.story-cue:enabled { cursor: pointer; background: color-mix(in srgb,var(--cue-mark) 6%,transparent); }
+.story-keywords button.story-cue:enabled span { color: var(--cue-mark); font-weight: 700; }
+.story-keywords button.story-cue:enabled:hover { background: color-mix(in srgb,var(--cue-mark) 12%,transparent); }
+.story-keywords button.story-cue:focus-visible { outline: 2px solid var(--cue-mark); outline-offset: -2px; }
+.story-keywords button.story-cue:disabled { opacity: 1; cursor: default; }
+.story-keywords .is-locked { min-height: 30px; }
+.story-keywords > p { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: var(--cue-sub); }
+@media (pointer: coarse) {
+  .story-keywords button.story-cue { min-height: 44px; }
+}
 .vx-partner .companion-record h4 { margin-bottom: 4px; }
 .vx-partner .companion-record .archive-prose { font-size: calc(.875rem - 1px); }
 .vx-partner > .scene-disclosure,

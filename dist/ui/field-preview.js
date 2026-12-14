@@ -8,6 +8,7 @@ import {placeById, PLACES} from '../game/data.js';
 import {getComposerChoices} from '../game/choices.js';
 import {advanceScene, campaignEntry, finishScene, sceneAction} from '../game/reply-turn.js';
 import {changeParty, removeMetPerson, scenePerson} from '../game/party.js';
+import {storyQuestionFor} from '../game/personal-stories.js';
 import {confirmDialog} from './confirm-dialog.js';
 import {campaignStartView, focusPartyMember, readPartyAction, readPartyStart, selectedCompanionName, syncPartyPicker} from './party-controls.js';
 import {playerEdits} from '../game/player-profile.js';
@@ -312,6 +313,31 @@ async function onClick(event) {
   const button = event.target.closest('button[data-act]');
   if (!button || button.disabled) return;
   const {act,id,command} = button.dataset;
+  if (act==='ask-story-keyword') {
+    event.preventDefault();
+    const {name,keyword}=button.dataset;
+    if (training || setup || state.pendingReply || !/^[01]$/u.test(keyword)) return;
+    const field=scene.querySelector('#draft');
+    const question=storyQuestionFor(state,name,Number(keyword));
+    if (!field || field.disabled || field.readOnly || !question) return;
+    const draft=field.value;
+    if (!draft.trimEnd().endsWith(question)) {
+      const next=draft+(draft && !draft.endsWith('\n') ? '\n' : '')+question;
+      if (next.length>field.maxLength) {
+        errorBox.hidden=false;
+        errorBox.textContent='질문을 덧붙일 수 있게 입력한 글을 조금 줄여 줘.';
+        return;
+      }
+      field.value=next;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+    errorBox.hidden=true;
+    field.focus({preventScroll:true});
+    field.setSelectionRange(field.value.length,field.value.length);
+    field.scrollIntoView({block:'nearest'});
+    announcement.textContent='입력칸에 질문을 준비했어. 내용을 확인하고 직접 보내 줘.';
+    return;
+  }
   if (act==='preview-move') {
     const turn=state.turn, slot=state.id, from=state.place;
     if (state.pendingReply || !placeById[id] || (button.dataset.turn!==undefined && Number(button.dataset.turn)!==turn)) return;

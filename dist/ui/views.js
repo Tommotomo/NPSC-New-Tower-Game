@@ -1012,7 +1012,7 @@ export function companionView({state, places, selectedCompanion=null}) {
     details.unshift(archiveDisclosure('고유 스킬 트리 · '+tree.title+' · Lv.'+level,skills+paragraphs(tree.limit)));
   }
   if (!introduced && person.canon) {
-    const stories=personalStoryReading(person.name,affinity,'partner',state.player);
+    const stories=personalStoryReading(person.name,affinity,'partner',state);
     if(stories) details.unshift(stories);
   }
   if (!introduced && person.speech.length) details.push(archiveDisclosure('말투 샘플',

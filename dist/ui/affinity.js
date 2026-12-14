@@ -1,21 +1,39 @@
 import {escapeHTML as h,renderDisclosure} from './shared.js';
 import {personalStories} from '../game/personal-stories.js';
+import {partyRoster} from '../game/party.js';
 import {AFFINITY_PERK_TIERS, TRUST_PERK_TIERS, perkSpecForRecord} from '../game/affinity-perks.js';
 
 const signed = points => points > 0 ? '+'+points : String(points);
 
 // Use the same eligibility as a private conversation. A locked row has no story text.
-export function personalStoryReading(name,record,scope,player) {
-  const rows=personalStories(name,record,player);
+export function personalStoryReading(name,record,scope,state) {
+  const rows=personalStories(name,record,state.player);
   if (!rows.length) return '';
   const count=rows.filter(row=>row.open).length;
-  const body=rows.map(row=>row.open
-    ? '<p><strong>'+h(row.title)+'</strong></p><p>'+h(row.scene)+'</p><p>“'+h(row.line)+'”</p>'+
-      (row.margin ? '<p><strong>플레이어만 읽는 여백</strong><br>'+h(row.margin)+'</p>' : '')
-    : '<p>'+h(row.condition)+'에 '+(row===rows[0]?'첫':'두 번째')+' 이야기가 열려요.</p>').join('');
-  return renderDisclosure({summary:'둘만의 이야기 · '+count+'/'+rows.length,
+  const focus=state.encounter || state.companion;
+  const present=count && focus===name ? partyRoster(state).present : [];
+  const alone=present.length===1 && present[0]===name;
+  const ready=alone && !state.pendingReply;
+  const hint=!count ? '' : state.pendingReply ? '장면이 끝나면 질문을 쓸 수 있어요.'
+    : ready ? '키워드를 눌러 질문을 쓰고, 원하는 말투로 고쳐 보내세요.'
+    : name==='채이레' && present.includes('위새봄') ? '신뢰 61부터 새봄을 먼저 보내고 이레와 둘이 있을 때 물어보세요.'
+    : '단둘이 대화할 때 질문을 쓸 수 있어요.';
+  const items=rows.map((row,i)=>{
+    if (!row.open) return '<div class="story-cue is-locked"><span>'+h(row.condition)+'에 '+(i?'두 번째':'첫')+' 키워드 공개</span></div>';
+    const label=ready ? '질문 쓰기' : row.condition;
+    return '<button type="button" class="story-cue" data-act="ask-story-keyword" data-name="'+h(name)+'" data-keyword="'+i+
+      '" aria-label="'+h(name)+' · '+h(row.keyword)+' 질문 쓰기"'+(ready?'':' disabled')+'><strong>'+h(row.keyword)+'</strong><span>'+label+'</span></button>';
+  }).join('');
+  const keywords='<section class="story-keywords" aria-label="'+h(name)+' 비밀 키워드"><div class="story-keywords-head"><b>비밀 키워드</b><span>'+count+' / '+rows.length+
+    '</span></div>'+items+(hint?'<p>'+h(hint)+'</p>':'')+'</section>';
+  // Keep the full texts behind a separate, deliberate disclosure.
+  if (!count) return keywords;
+  const body=rows.filter(row=>row.open).map(row=>
+    '<p><strong>'+h(row.title)+'</strong></p><p>'+h(row.scene)+'</p><p>“'+h(row.line)+'”</p>'+
+      (row.margin ? '<p><strong>플레이어만 읽는 여백</strong><br>'+h(row.margin)+'</p>' : '')).join('');
+  return keywords+renderDisclosure({summary:'둘만의 이야기 · '+count+'/'+rows.length+' · 전문 보기',
     attrs:'data-notebook-detail="story:'+scope+':'+h(name)+'"',
-    bodyHTML:'<div class="archive-prose">'+body+'<p>둘이 있을 때 “속이야기 들려줘”라고 물어볼 수 있어요.</p></div>'});
+    bodyHTML:'<div class="archive-prose">'+body+'</div>'});
 }
 
 function renderPerkBadges(spec, {travelling = null, alive = true} = {}) {

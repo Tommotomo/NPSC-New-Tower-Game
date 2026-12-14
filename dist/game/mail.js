@@ -7,6 +7,7 @@ import {characterSpeechSamples} from './cast-library.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
+import {keywordAnswer} from './personal-stories.js';
 import {partyRoster, travellingParty} from './party.js';
 import {adventureDay, backyardDay, calendarDateAt, calendarDateForAdventureDay, calendarDayIndex, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
@@ -2058,6 +2059,12 @@ export function buildFallbackLetter(state, entry) {
   const signature = entry.from;
   const postscript = entry.enclosed ? (prof?.local?.enclosed || say.enclosed) : '';
   const gist = `${entry.from}: ${(prof?.local ? paragraphs.join(' ') : (mustLines[0] || entry.kind)).slice(0, 44)}`;
+  // The conversation stays inside the reply, not in the shared mail summary.
+  if (isFixed && entry.kind==='reply' && entry.replyToOutboxId) {
+    const sent=mail.outbox.find(o=>o.id===entry.replyToOutboxId && o.to===entry.from);
+    const answer=keywordAnswer(state,entry.from,sent?.text);
+    if (answer) paragraphs.push(answer);
+  }
 
   return {
     greeting,

@@ -4,7 +4,7 @@
 import {placeById} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
-import {asksForConfidence,privateConversation} from './personal-stories.js';
+import {asksForConfidence,keywordAnswer,privateConversation} from './personal-stories.js';
 import {characterAffinities} from './affinity.js';
 import {privateSpeechSamples,FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
 import {annexReader,READER_GUIDANCE} from './annex-reader.js';
@@ -1001,6 +1001,11 @@ export function buildLocalAnnexQuote(state, companion, ctx) {
   return `“${stripQuotes(line)}”`;
 }
 
+function todayReply(state,name) {
+  const today=state?.clock ? adventureDay(state.clock) : 1;
+  return state?.tower?.yard?.annex?.diary?.findLast(e=>e.partner===name && e.day===today)?.reply;
+}
+
 export function buildLocalAnnexTalkLines(state, companion, ctx) {
   if (!companion) {
     const solo=[
@@ -1025,6 +1030,8 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
   const dday=companion.daysTogether || 1;
   const exactMilestone=ctx.claimable.includes(dday) ? dday : null;
   if (ctx.injured) add(profile.injured || lineInjured(style, ctx.hpPct));
+  const answer=keywordAnswer(state,companion.name,todayReply(state,companion.name));
+  if (answer) add(answer);
   if (ctx.tableDishName) add(lineTableDish(style, ctx.tableDishName, companion.isRomantic));
   if (exactMilestone) {
     add(lineMilestone(style, exactMilestone, annexMilestoneMeta(exactMilestone)?.title || '기념일', companion.isRomantic, dday));
@@ -1271,8 +1278,8 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
   const reader=annexReader(state,name);
   // 오늘 남긴 답장에 연결되는 과거 일기만 찾는다. 현재 글 자체는 회상 대상에서 뺀다.
   const today=adventureDay(state.clock);
-  const reply=state.tower?.yard?.annex?.diary?.findLast(e=>e.partner===name && e.day===today)?.reply;
-  const personalQuestion=asksForConfidence(reply);
+  const reply=todayReply(state,name);
+  const personalQuestion=asksForConfidence(reply,name);
 
   let samples=privateSpeechSamples(name, characterSpeechSamples(canon));
   if (mailProf?.register==='banmal' || mailProf?.register==='dialect') {
@@ -1286,7 +1293,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     .map(sc=>`[${sc.turn}턴·${sc.placeName}] ${clip(sc.entries.filter(e=>e.audience!=='player').map(e=>`${e.speaker}:${e.text}`).join(' / '), 160)}`);
 
   const payload={
-    ...(personalQuestion ? {privateTalk:privateConversation(name,characterAffinities(state).get(name),state.player)} : {}),
+    ...(personalQuestion ? {privateTalk:privateConversation(name,characterAffinities(state).get(name),state.player,reply)} : {}),
     player:{
       name:state?.player?.name || '등반자',
       hpPct:ctx.hpPct,

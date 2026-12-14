@@ -771,7 +771,7 @@ function personRecord(state, model, name, {loreTab = 'profile', includeHero = fa
   return `<section class="cb-person" data-companion-profile="${h(name)}" aria-label="${h(name)} 인물 기록">
     ${includeHero ? heroCard(state, model, name, partyMemberActionsHTML(state, name), true, {travelling}) : ''}
     ${perksSection(state, name, affinity, {travelling, alive})}
-    ${person.canon ? personalStoryReading(name,affinity,'book',state.player) : ''}
+    ${person.canon ? personalStoryReading(name,affinity,'book',state) : ''}
     ${showEquip ? equipmentSection(state, name, compEquip, model.fieldRevision) : ''}
     ${travelling ? growthSection(state, name) : ''}
     ${socialSection(state, model, name)}

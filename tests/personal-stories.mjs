@@ -47,7 +47,9 @@ for (const name of names) test(name+' · public profile, trust thresholds, legac
     const book=renderStatusNotebook(saved,'status');
     const count=trust<60 ? 0 : trust<90 ? 1 : 2;
     for(const output of [html,book]){
-      assert.ok(output.includes('둘만의 이야기 · '+count+'/2'),name);
+      assert.ok(output.includes('비밀 키워드'),name);
+      assert.equal(output.includes('둘만의 이야기 · '+count+'/2'),count>0,name);
+      assert.equal((output.match(/data-act="ask-story-keyword"/g)||[]).length,count);
       for(const [i,row] of all.entries()) {
         assert.equal(output.includes('<strong>'+row.title+'</strong>'),i<count,row.title);
         assert.equal(output.includes(row.scene),i<count,row.title);
