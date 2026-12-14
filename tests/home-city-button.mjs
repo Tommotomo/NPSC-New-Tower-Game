@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, moveTo, validateRecord} from '../dist/game/engine.js';
 import {performFieldAction} from '../dist/game/field-kit.js';
-import {homeCityId, HOME_MOVE_COOLDOWN_MINUTES} from '../dist/game/home-city.js';
+import {homeCityId} from '../dist/game/home-city.js';
+import {renderStatusNotebook} from '../dist/ui/status-notebook.js';
 import {advanceScene} from '../dist/game/reply-turn.js';
 import {innStayPreview} from '../dist/game/town-inns.js';
 import {restPlan} from '../dist/game/world-clock.js';
@@ -78,17 +79,38 @@ test('다른 도시는 이사할 수 있을 때만 「이사 · 20닢」을 보�
   const s = climber();
   performFieldAction(s, {type: 'home-settle', id: 'bellgate', expectedRevision: s.field.revision});
   moveTo(s, 'redforge');
-  assert.equal(townHomeButton(s), '', '대기 기간·평판이 모자라면 단추를 세우지 않는다');
-  s.clock.elapsedMinutes += HOME_MOVE_COOLDOWN_MINUTES + 10;
-  for (let i = 0; i < 6; i++) s.log.push({id: crypto.randomUUID(), role: 'system', place: 'redforge', turn: s.turn, text: '의뢰 완료', fieldAction: 'claim', fieldId: 'standing-' + i});
+  assert.equal(townHomeButton(s), '', '이사할 도시의 평판이 모자라면 단추를 세우지 않는다');
+  for (let i = 0; i < 3; i++) s.log.push({id:crypto.randomUUID(),role:'system',place:s.place,turn:s.turn,text:'동네 활동',cityEvent:'standing-'+i,stroll:{}});
   const move = townHomeButton(s);
-  if (move) {
-    assert.match(move, /이사 · 동 20/);
-    assert.match(attr(move, 'data-confirm'), /14일/);
-  }
+  assert.match(move, /이사 · 동 20/);
+  assert.doesNotMatch(move, /disabled/);
+  assert.match(attr(move,'data-confirm'), /이사 비용 동 20/);
+  const notebook=renderStatusNotebook(s);
+  assert.match(notebook,/이사 비용 동 20/);
+  assert.match(notebook,/동화 20닢으로 바로 재정착/);
+  assert.doesNotMatch(move+notebook,/14일간 재이사|14일을 기다려|14일 동안 다시/);
+  const arrival=s.clock.elapsedMinutes;
+  performFieldAction(s,{type:'home-settle',id:attr(move,'data-id'),expectedRevision:Number(attr(move,'data-revision'))});
+  assert.equal(s.field.coins,80);
+  assert.equal(homeCityId(s),'redforge');
+  assert.equal(s.clock.elapsedMinutes,arrival);
+  validateRecord(s);
   const fresh = climber();
   fresh.pendingReply = {id: 'x'};
   assert.match(townHomeButton(fresh), /disabled/);
+});
+
+test('정리 후 재정착 조건을 충족하지 못한 경우에도 무료라고 표시하지 않는다',()=>{
+  const s=climber();
+  for (const type of ['home-settle','home-leave']) performFieldAction(s,{type,id:s.place,expectedRevision:s.field.revision});
+  const blocked=townHomeButton(s);
+  assert.match(blocked,/이사 · 동 20/);
+  assert.match(blocked,/얼굴을 앎/);
+  assert.match(blocked,/disabled/);
+  assert.doesNotMatch(blocked,/무료|data-confirm/);
+  assert.throws(()=>performFieldAction(s,{type:'home-settle',id:s.place,expectedRevision:s.field.revision}),/얼굴을 앎/);
+  assert.equal(s.field.coins,100);
+  assert.equal(homeCityId(s),null);
 });
 
 test('주거 도시 후보가 아닌 곳(탑 안)에는 거처 단추가 없다', () => {

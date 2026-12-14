@@ -12,6 +12,7 @@ import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js
 import {inNpcRoom,mapNpcRooms,npcRoomTripTarget} from './game/tower-npc.js';
 import {districtById,districtGoId,districtTripTarget,inDistrict,mapDistricts} from './game/districts.js';
 import {chooseCampfireTime, chooseInnStay} from './ui/campfire.js';
+import {homeLeaveNotice} from './game/home-city.js';
 import {adventureDay,worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
 // Define <wa-select> before the first render. A deferred import let every saved
 // model's <wa-option> paint as plain stacked text until the chunk arrived.
@@ -4367,7 +4368,7 @@ document.addEventListener('click',async event => {
     if (command?.kind === 'leave-home' && state?.id===slot && canAct()) {
       const ok = await confirmDialog({
         title: `${command.cityName || '현재'} 거처를 정리할까요?`,
-        message: '거처를 정리하면 무료 휴식과 주거 도시 혜택이 해제됩니다. 다시 거처를 정하거나 이사하려면 14일을 기다려야 합니다.',
+        message: homeLeaveNotice(),
         code: 'HOME',
         confirmLabel: '거처 정리',
         danger: true,

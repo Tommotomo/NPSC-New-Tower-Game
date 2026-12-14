@@ -11,8 +11,6 @@ import {
   HOME_CITY_SET,
   HOME_ENHANCE_DISCOUNT_CAP,
   HOME_ENHANCE_DISCOUNT_RATE,
-  HOME_MOVE_COOLDOWN_DAYS,
-  HOME_MOVE_COOLDOWN_MINUTES,
   HOME_MOVE_COST,
   HOME_NEIGHBOR_DINNER_COOLDOWN_DAYS,
   HOME_SHOP_DISCOUNT_CAP,
@@ -31,8 +29,6 @@ export {
   HOME_CITY_IDS,
   HOME_CITY_LIST,
   HOME_CITY_SET,
-  HOME_MOVE_COOLDOWN_DAYS,
-  HOME_MOVE_COOLDOWN_MINUTES,
   HOME_MOVE_COST,
   HOME_STANDING_BONUS,
   HOMECOMING_AWAY_MINUTES,
@@ -446,19 +442,21 @@ export function homeCampMealBonus(state) {
 
 // ------------------------------------------------------------------ 정착 · 이사 · 해제 (턴 미소모)
 
+// 정리한 직후에도 입주 이력은 남는다. 게임 시작 시각인 0분도 정착한 기록이다.
+export function isFirstHomeSettlement(state) {
+  return homeCityId(state) === null && state?.home?.settledAt == null;
+}
+
+export function homeLeaveNotice() {
+  return `정리 비용은 없으며 무료 휴식과 주민 혜택은 사라집니다. 평판이 ‘얼굴을 앎’ 이상인 도시에 방문하면 ${formatMoney(HOME_MOVE_COST)}으로 바로 재정착할 수 있습니다.`;
+}
+
 export function settleHomeState(state, placeId = state?.place, {standingLevel = 0} = {}) {
   if (!HOME_CITY_SET.has(placeId)) return {ok: false, reason: '주거 도시로 정할 수 없는 곳이야.'};
   if (state?.pendingReply) return {ok: false, reason: '진행 중인 장면을 먼저 마쳐 줘.'};
   if (state?.place !== placeId) return {ok: false, reason: `${HOME_CITIES[placeId].cityName}에 직접 머물러야 거처를 정할 수 있어.`};
-  const current = homeCityId(state);
-  if (current === placeId) return {ok: false, reason: '이미 이곳이 주거 도시야.'};
-  const now = state.clock?.elapsedMinutes ?? 0;
-  const settledAt = state.home?.settledAt ?? null;
-  const firstSettle = current === null && settledAt === null;
-  if (!firstSettle && settledAt !== null && (now - settledAt) < HOME_MOVE_COOLDOWN_MINUTES) {
-    const leftDays = Math.max(1, Math.ceil((HOME_MOVE_COOLDOWN_MINUTES - (now - settledAt)) / DAY_MINUTES));
-    return {ok: false, reason: `이사한 지 얼마 안 됐어. ${leftDays}일 뒤에 다시 옮길 수 있어.`};
-  }
+  if (homeCityId(state) === placeId) return {ok: false, reason: '이미 이곳이 주거 도시야.'};
+  const firstSettle = isFirstHomeSettlement(state);
   if (!firstSettle && standingLevel < 1) {
     return {ok: false, reason: `${HOME_CITIES[placeId].cityName}에서 ‘얼굴을 앎’ 평판이 된 뒤에 이사할 수 있어.`};
   }

@@ -3,8 +3,6 @@
 // 0층 문턱도시는 원정 거점·뒤뜰과 역할을 나누므로 제외하고, 플레이 가능한 17개 도시·마을을 둔다.
 
 export const HOME_MOVE_COST = 20;
-export const HOME_MOVE_COOLDOWN_DAYS = 14;
-export const HOME_MOVE_COOLDOWN_MINUTES = HOME_MOVE_COOLDOWN_DAYS * 24 * 60;
 export const HOMECOMING_AWAY_MINUTES = 72 * 60; // 타지·탑 3일(72시간) 이상 부재 후 귀가 이벤트
 export const HOME_STANDING_BONUS = 3; // 주거 도시는 기본 '얼굴을 앎'(Lv.1) 우대
 export const HOME_SHOP_DISCOUNT_RATE = 0.05; // 주거 도시 단골 5% 할인

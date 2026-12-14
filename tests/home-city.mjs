@@ -7,7 +7,6 @@ import {
   HOME_CITIES,
   HOME_CITY_IDS,
   HOME_DWELLING_MAX,
-  HOME_MOVE_COOLDOWN_MINUTES,
   HOME_MOVE_COST,
   HOMECOMING_AWAY_MINUTES,
   activeMorningBuff,
@@ -217,7 +216,7 @@ test('home city shop discount prevents arbitrage, redforge offers free repair, a
   assert.equal(homeTravelSavedMinutes(wm, 'windmane', 'orchardfold', 60), 18);
 });
 
-test('settling for the first time is free, moving enforces standing, coins and 14-day cooldown, and leaving clears home', () => {
+test('첫 정착은 무료이며 도착 즉시 평판과 이사 비용만 확인해 거처를 옮긴다', () => {
   const s = makeCharacter();
   const first = performFieldAction(s, {type: 'home-settle', id: 'bellgate', expectedRevision: s.field.revision});
   assert.match(first, /첫 거처를 정했다/u);
@@ -225,17 +224,25 @@ test('settling for the first time is free, moving enforces standing, coins and 1
   assert.equal(s.field.coins, 100, 'first settle is free');
   assert.equal(s.turn, 0, 'settling does not consume an RP turn');
 
-  // 노을쇠로 이동: 14일 쿨다운에 걸린다.
+  assert.match(settleHomeState(s, 'redforge', {standingLevel: 1}).reason, /직접 머물러야/u);
+  assert.match(settleHomeState(s, 'bellgate').reason, /이미 이곳/u);
   moveTo(s, 'redforge');
-  assert.match(settleHomeState(s, 'redforge', {standingLevel: 1}).reason, /14일|뒤에 다시 옮길/u);
-
-  // 14일 경과 후에도 평판이 Lv.0이면 막힌다.
-  s.clock.elapsedMinutes += HOME_MOVE_COOLDOWN_MINUTES + 10;
+  const arrival = s.clock.elapsedMinutes;
+  const turn = s.turn;
   assert.match(settleHomeState(s, 'redforge', {standingLevel: 0}).reason, /얼굴을 앎/u);
+  s.field.coins = HOME_MOVE_COST - 1;
+  assert.match(settleHomeCity(s, 'redforge', {standingLevel: 1}).reason, /이사 비용/u);
+  assert.equal(s.field.coins, HOME_MOVE_COST - 1);
+  assert.equal(homeCityId(s), 'bellgate');
+  s.field.coins = 100;
 
   // 평판 Lv.1 충족 시 동화 20닢으로 이사 성공 + 이전 도시 주민 우대 회수.
   const moved = settleHomeCity(s, 'redforge', {standingLevel: 1});
   assert.equal(moved.ok, true);
+  assert.equal(moved.firstSettle, false);
+  assert.equal(HOME_MOVE_COST, 20);
+  assert.equal(s.clock.elapsedMinutes, arrival);
+  assert.equal(s.turn, turn);
   assert.equal(homeCityId(s), 'redforge');
   assert.equal(s.field.coins, 100 - HOME_MOVE_COST);
   assert.equal(townStanding(s, 'bellgate').homeBonus, 0);
@@ -245,7 +252,40 @@ test('settling for the first time is free, moving enforces standing, coins and 1
   const left = leaveHomeCity(s);
   assert.equal(left.ok, true);
   assert.equal(homeCityId(s), null);
+  assert.equal(s.field.coins, 100 - HOME_MOVE_COST);
+  assert.equal(s.home.settledAt, arrival);
+  assert.equal(s.clock.elapsedMinutes, arrival);
+  assert.equal(settleHomeCity(s, 'redforge', {standingLevel: 1}).ok, true);
+  assert.equal(s.field.coins, 100 - 2*HOME_MOVE_COST);
+  assert.equal(s.clock.elapsedMinutes, arrival);
+  assert.equal(s.turn, turn);
   validateRecord(s);
+});
+
+test('기존 세이브에서 거처를 정리한 시각이 0분이어도 즉시 유료 재정착하고 거처 설정을 보존한다', () => {
+  const s = makeCharacter({homeCity:'bellgate',homeDwelling:'맷돌골 다락방',homeDetail:'창가에 작은 의자가 있다.'});
+  for (const id of ['market','garden','mill']) {
+    s.log.push({id:crypto.randomUUID(),role:'system',place:s.place,turn:s.turn,text:'동네 활동',cityEvent:id,stroll:{}});
+  }
+  performFieldAction(s,{type:'home-leave',id:s.place,expectedRevision:s.field.revision});
+  assert.equal(s.home.settledAt,0);
+  assert.equal(s.field.coins,100);
+  const loaded=restoreRecord(JSON.parse(JSON.stringify(s)));
+  assert.equal(homeCityId(loaded),null);
+  assert.equal(townStanding(loaded).level,1);
+  assert.equal(townStanding(loaded).homeBonus,0);
+  const {turn,clock}=structuredClone(loaded);
+  performFieldAction(loaded,{type:'home-settle',id:loaded.place,expectedRevision:loaded.field.revision});
+  assert.deepEqual(loaded.log.at(-1).homeSettle,{city:'bellgate',firstSettle:false,cost:20});
+  assert.equal(loaded.field.coins,80);
+  assert.equal(loaded.turn,turn);
+  assert.deepEqual(loaded.clock,clock);
+  const again=restoreRecord(structuredClone(loaded));
+  assert.equal(again.home.city,'bellgate');
+  assert.equal(again.player.homeCity,'bellgate');
+  assert.equal(again.player.homeDwelling,'맷돌골 다락방');
+  assert.equal(again.player.homeDetail,'창가에 작은 의자가 있다.');
+  validateRecord(again);
 });
 
 test('homecoming event triggers after 72h away, housewarming invites companions, and neighbor mail & UI work', () => {

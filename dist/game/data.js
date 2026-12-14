@@ -84,7 +84,7 @@ export const PLACES = [
     suggestion: '문지방을 살펴본다.',
   },
   {
-    id:'bellgate', name:'종문성', region:'탑 바깥 · 맷돌골', exits:['redforge','hall','tower0','orchardfold','promisehold'],
+    id:'bellgate', name:'종문성', region:'탑 바깥 · 맷돌골', exits:['redforge','hall','tower0','orchardfold','promisehold','floodgarden'],
     label:'BELLGATE', art:'./assets/bellgate.webp',
     description:'종문성은 탑 바깥의 도시다. 황동장 아치를 등지면 맷돌골이다. 화덕 돌턱에는 빵을 덮는 천이 놓여 있고, 국병을 오래 내려놓은 자리만 돌빛이 옅다.',
   },
@@ -99,7 +99,7 @@ export const PLACES = [
     description:'승강항 푸른 돛 아래로 따뜻한 국 냄새가 올라온다. 잔교 식당의 선반에는 목마다 다른 색 끈이 매인 병들이 모여 있다.',
   },
   {
-    id:'floodgarden', name:'물버들뜰', region:'상층 · 수몰 정원', exits:['sailport'],
+    id:'floodgarden', name:'물버들뜰', region:'상층 · 수몰 정원', exits:['sailport','tower0','bellgate'],
     label:'FLOODGARDEN', art:'./assets/floodgarden.webp',
     description:'물 위의 집들이 버드나무 밧줄을 당기며 흔들린다. 배를 댈 말뚝 건너로 잠긴 돌담과 담장 끝의 마른 뜰이 보인다.',
   },
@@ -117,6 +117,7 @@ export const PLACES = [
     const exits = [isHub ? 'bellgate' : entry.floor === 1 ? 'forestEntrance' : 'tower'+route[index - 1].floor];
     const ascentTo = isHub ? 'forestEntrance' : route[index + 1] ? 'tower'+route[index + 1].floor : null;
     if (ascentTo) exits.push(ascentTo);
+    if (isHub) exits.push('floodgarden');
     const art = towerFloorArt(entry);
     return {
       id:'tower'+entry.floor, towerFloor:entry.floor, zoneId:entry.zoneId, name:entry.floor+'층 '+name,

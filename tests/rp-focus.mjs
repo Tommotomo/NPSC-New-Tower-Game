@@ -21,9 +21,9 @@ test('RP focus mode button renders toggle state and unlocks direct fast travel o
   assert.match(rpFocusButton(state), /data-act="toggle-rp-focus"[^>]+aria-pressed="false"/);
   assert.match(rpFocusButton(state), /RP 집중 모드/);
 
-  // Normal mode rejects non-adjacent unvisited jump from bellgate -> floodgarden
+  // Normal mode rejects non-adjacent unvisited jump from bellgate -> sailport
   assert.throws(
-    () => advanceScene(state, {kind: 'move', place: 'floodgarden', expectedTurn: state.turn}, false),
+    () => advanceScene(state, {kind: 'move', place: 'sailport', expectedTurn: state.turn}, false),
     /바로 갈 수 있는 곳/,
   );
 
@@ -36,21 +36,21 @@ test('RP focus mode button renders toggle state and unlocks direct fast travel o
 
   // Map exposes all cities and offers direct 1-turn fast travel
   const known = mapPlaces(state);
-  assert.ok(known.some(p => p.id === 'floodgarden'));
-  const plan = mapTravelPlan(state, known, 'floodgarden');
-  assert.equal(plan.next, 'floodgarden');
+  assert.ok(known.some(p => p.id === 'sailport'));
+  const plan = mapTravelPlan(state, known, 'sailport');
+  assert.equal(plan.next, 'sailport');
   assert.equal(plan.rpFast, true);
-  assert.equal(routeButtonLabel(state, plan), '물버들뜰 빠른 이동');
+  assert.equal(routeButtonLabel(state, plan), '돛나루 빠른 이동');
 
-  // Direct fast travel via typed declaration from bellgate -> floodgarden succeeds in 1 turn
-  advanceScene(state, {kind: 'act', text: '물버들뜰로 바로 이동한다.', expectedTurn: state.turn}, false);
-  assert.equal(state.place, 'floodgarden');
-  assert.ok(state.visited.includes('floodgarden'));
-  assert.ok(state.log.some(l => l.rpFastTravel && l.text.includes('종문성 → 물버들뜰 · 빠른 이동')));
+  // Direct fast travel via typed declaration from bellgate -> sailport succeeds in 1 turn
+  advanceScene(state, {kind: 'act', text: '돛나루로 바로 이동한다.', expectedTurn: state.turn}, false);
+  assert.equal(state.place, 'sailport');
+  assert.ok(state.visited.includes('sailport'));
+  assert.ok(state.log.some(l => l.rpFastTravel && l.text.includes('종문성 → 돛나루 · 빠른 이동')));
 
   const restored = reload(state);
   assert.equal(restored.ui.rpFocus, true);
-  assert.equal(restored.place, 'floodgarden');
+  assert.equal(restored.place, 'sailport');
 });
 
 test('RP focus mode accepts AI-narrated fast travel without rejecting the reply and keeps locked floors valid', () => {

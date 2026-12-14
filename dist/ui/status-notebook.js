@@ -27,7 +27,7 @@ import {supplyChoiceControls} from './dungeon-supply-controls.js';
 import {bookPageFour} from './climber-book-mail.js';
 import {bookTab, residenceDue} from './climber-book-tabs.js';
 import {residenceDiaryView} from './residence-diary.js';
-import {HOME_CITY_SET, homeCitySpec, homeDwellingDetail, homeDwellingName, isAtHomeCity, morningBuffSummary, settleHomeState} from '../game/home-city.js';
+import {HOME_CITY_SET, homeCitySpec, homeDwellingDetail, homeDwellingName, homeLeaveNotice, isAtHomeCity, morningBuffSummary, settleHomeState} from '../game/home-city.js';
 import {townStanding} from '../game/town-standing.js';
 
 const TAB_SIGILS = {status:'stat', quest:'quest', bag:'bag', job:'job', gear:'gear', annex:'home', mail:'mail'};
@@ -399,12 +399,12 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
     const standing = townStanding(state, state.place);
     const check = settleHomeState(state, state.place, {standingLevel: standing.level});
     const label = check.ok
-      ? (check.firstSettle ? `${check.spec.cityName}에 첫 거처 정하기 (무료)` : `${check.spec.cityName}으로 이사하기 (${formatCompactMoney(check.cost)})`)
+      ? (check.firstSettle ? `${check.spec.cityName}에 첫 거처 정하기 (무료)` : `${check.spec.cityName}에 거처 옮기기 (${formatCompactMoney(check.cost)})`)
       : `${check.spec?.cityName || '이곳'} 정착·이사`;
     const confirmText = check.ok
       ? (check.firstSettle
         ? `${check.spec.cityName}을(를) 내 거처로 정할까요?`
-        : `${check.spec.cityName}으로 이사할까요? (${formatCompactMoney(check.cost)} · 이사 후 14일간 재이사 불가)`)
+        : `${check.spec.cityName}에 거처를 옮길까요? (이사 비용 ${formatCompactMoney(check.cost)})`)
       : '';
     homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="field-action" data-command="home-settle" data-id="${h(state.place)}" data-revision="${h(state.field?.revision ?? 0)}"${confirmText ? ` data-confirm="${h(confirmText)}"` : ''}${check.ok ? '' : ` disabled title="${h(check.reason)}"`}>${h(label)}</button>${check.ok ? '' : `<small ${helper}> ${h(check.reason)}</small>`}`);
   }
@@ -412,7 +412,7 @@ function statusSheet(state, model, {relationFilter = 'all', relationSort = 'scor
     homeActionParts.push(`<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary" data-act="book-edit-profile" data-focus="homeDwelling"${state.pendingReply ? ' disabled' : ''}>거처 설정 편집</button>`);
   }
   if (state && homeSpec) {
-    homeActionParts.push(`<button type="button" class="ds-btn ds-btn--danger ds-btn--sm tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(homeSpec.cityName + ' 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.')}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);
+    homeActionParts.push(`<button type="button" class="ds-btn ds-btn--danger ds-btn--sm tower-btn secondary" data-act="field-action" data-command="home-leave" data-id="${h(homeSpec.id)}" data-revision="${h(state.field?.revision ?? 0)}" data-confirm="${h(homeSpec.cityName + ' 거처를 정리할까요? ' + homeLeaveNotice())}"${state.pendingReply ? ' disabled' : ''}>거처 정리</button>`);
   }
   const homeActionsHTML = homeActionParts.length ? `<div class="ds-btn-group sb-home-actions" data-layout="hug" style="margin-top:8px">${homeActionParts.join('')}</div>` : '';
   const identityDetail = renderDisclosure({

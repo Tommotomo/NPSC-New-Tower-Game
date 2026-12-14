@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readdirSync, readFileSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 import {confirmDialog, alertDialog} from '../dist/ui/confirm-dialog.js';
+import {homeLeaveNotice} from '../dist/game/home-city.js';
 
 function walkJs(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -88,7 +89,7 @@ test('confirmDialog opens an in-page modal, splits question/body, and resolves t
   const trigger = {ownerDocument: doc, isConnected: true, disabled: false, focused: false, focus() { this.focused = true; }};
 
   const p1 = confirmDialog({
-    message: '돛나루 거처를 정리할까요? 다시 정하거나 이사하려면 14일을 기다려야 합니다.',
+    message: '돛나루 거처를 정리할까요? '+homeLeaveNotice(),
     code: 'HOME',
     confirmLabel: '거처 정리',
     danger: true,
@@ -100,7 +101,7 @@ test('confirmDialog opens an in-page modal, splits question/body, and resolves t
   assert.match(modal1.className, /\bscene-travel-dialog\b/);
   assert.match(modal1.className, /\bapp-confirm-dialog\b/);
   assert.ok(modal1.innerHTML.includes('돛나루 거처를 정리할까요?'));
-  assert.ok(modal1.innerHTML.includes('다시 정하거나 이사하려면 14일을 기다려야 합니다.'));
+  assert.ok(modal1.innerHTML.includes('동화 20닢으로 바로 재정착할 수 있습니다.'));
   assert.ok(modal1.innerHTML.includes('거처 정리'));
   modal1.querySelector('form').dispatch('submit');
   assert.equal(await p1, true);

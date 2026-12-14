@@ -52,6 +52,10 @@ test('old slots reconstruct their committed turns and stage a pending multi-leg 
   const s=createGame({name:'한별'});
   move(s,'redforge');move(s,'sailport');move(s,'floodgarden');
   step(s,{kind:'move',place:'bellgate'},true);
+  // 직통로 개통 전에 저장한 귀환 경로는 당시의 세 구간으로 복원한다.
+  const travel=s.pendingReply.scene.log.find(line=>line.role==='system' && line.departurePeople);
+  travel.travelRoute=['floodgarden','sailport','redforge','bellgate'];
+  travel.text='물버들뜰 → 돛나루 → 노을쇠 → 종문성';
   const id=s.pendingReply.id;
   delete s.clock;delete s.pendingReply.scene.clock;
   s.createdAt='2024-02-28T15:00:00.000Z';
@@ -74,7 +78,7 @@ test('legacy menus, investigations, combat and job actions preserve their origin
   const s=useLegacyCombatFixture(createGame({name:'한별',sheet:{level:'15',resources:{mp:1,maxMp:10}}}));
   updatePlayerProfile(s,{name:'샛별'});
   assert.equal(minutes(s),0);
-  assert.throws(()=>move(s,'floodgarden'));
+  assert.throws(()=>move(s,'sailport'));
   assert.equal(minutes(s),0);
   step(s,{kind:'act',text:'주위를 둘러본다.'});
   move(s,'tower0');

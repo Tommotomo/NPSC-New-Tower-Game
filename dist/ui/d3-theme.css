@@ -1724,6 +1724,26 @@ html[data-skin="field"][data-visual-theme="d3"] #map-dialog .loc-detail>p { -web
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel-title { font-size:20px !important; font-weight:600 !important; font-family:var(--d3-disp) !important; }
 html[data-skin="field"][data-visual-theme="d3"] #map-dialog .drawer-top h2#panel-title .window-code { font-size:12px !important; font-weight:400 !important; font-family:var(--d3-ui) !important; }
 
+/* 좁은 지도 창에서는 경로와 선택한 장소를 위아래로 나눈다. */
+@media (max-width: 760px) {
+  html[data-skin="field"][data-visual-theme="d3"] #map-dialog[data-panel="map"] {
+    & .explore-board { display:flex; flex-direction:column; gap:10px; }
+    & .floor-map { flex:1; min-width:0; }
+    & .floor-map__nav { padding:5px 0; }
+    & .floor-map__viewport { min-height:0; }
+    & .floor-map__world { width:max(100%,calc(max(100%,380px) * var(--map-zoom))); }
+    & .floor-map__panel>.floor-map__bottom { padding:4px 8px; }
+    & .explore-dest { flex:0 0 min(38%,230px); gap:8px; padding:12px; }
+    & .explore-dest::before { display:none; }
+    & .explore-dest>.loc-detail { flex:1 1 auto; min-height:48px; overflow:auto; padding:0; gap:6px; }
+    & .loc-detail-head { flex-direction:row; flex-wrap:wrap; align-items:center; }
+    & .loc-detail-head>h3 { font-size:18px; }
+    & .dest-side-actions { flex-direction:row; align-items:center; }
+    & .dest-actions { flex:1; min-width:0; padding:0; }
+    & .dest-atlas-group { align-self:center; margin-left:auto; }
+  }
+}
+
 /* -----------------------------------------------------------------------------
    29. 도감 (D3-WAtlas): L3 분절 스위치 · 왼쪽 갈래·시간선 | 오른쪽 3열 엽서 갤러리 / 2열 세계지도
    ----------------------------------------------------------------------------- */

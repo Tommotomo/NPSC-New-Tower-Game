@@ -4,7 +4,7 @@ import {statGrowthView} from '../game/stat-growth.js';
 import {environmentalCombatModifiers, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {combatRoundView} from '../game/combat-round.js';
 import {combatEngaged} from '../game/combat-rules.js';
-import {HOME_CITIES, HOME_CITY_SET, homeCitySpec, homeDwellingName, isAtHomeCity, settleHomeState} from '../game/home-city.js';
+import {HOME_CITIES, HOME_CITY_SET, HOME_MOVE_COST, homeCitySpec, homeDwellingName, isAtHomeCity, isFirstHomeSettlement, settleHomeState} from '../game/home-city.js';
 import {townStanding} from '../game/town-standing.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
@@ -364,16 +364,16 @@ export function townHomeButton(state) {
   const standing = townStanding(state, state.place);
   const check = settleHomeState(state, state.place, {standingLevel: standing.level});
   const hasHome = Boolean(homeCitySpec(state));
-  // 이미 거처가 있는데 이 도시로 옮길 수 없으면(평판·대기 기간·비용) 단추를 세우지 않는다.
+  // 이미 거처가 있는데 이 도시로 옮길 수 없으면(평판·비용) 단추를 세우지 않는다.
   if (!check.ok && hasHome) return '';
   const spec = check.spec || HOME_CITIES[state.place];
   const dwelling = homeDwellingName(state, spec);
-  const label = check.ok && !check.firstSettle ? `이사 · ${formatCompactMoney(check.cost)}` : '거처 정하기 · 무료';
+  const label = isFirstHomeSettlement(state) ? '거처 정하기 · 무료' : `이사 · ${formatCompactMoney(HOME_MOVE_COST)}`;
   const title = check.ok
     ? (check.firstSettle ? `${spec.cityName} 「${dwelling}」을(를) 내 거처로 정한다 · 무료 · ${spec.perkTitle}` : `${spec.cityName} 「${dwelling}」로 이사한다 · ${formatCompactMoney(check.cost)} · ${spec.perkTitle}`)
     : check.reason;
   const confirm = check.ok
-    ? (check.firstSettle ? `${spec.cityName}의 「${dwelling}」을(를) 내 거처로 정할까요?` : `${spec.cityName}의 「${dwelling}」로 이사할까요? ${formatCompactMoney(check.cost)}이 들고, 14일 동안 다시 옮길 수 없습니다.`)
+    ? (check.firstSettle ? `${spec.cityName}의 「${dwelling}」을(를) 내 거처로 정할까요?` : `${spec.cityName}의 「${dwelling}」로 이사할까요? (이사 비용 ${formatCompactMoney(check.cost)})`)
     : '';
   return renderButton({
     action:'field-action',
