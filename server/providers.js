@@ -1,6 +1,6 @@
 import {characterCount, GUIDE_ALLOWANCE, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
-import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
+import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
 import {applySummaryPlainFormat,applySummarySchema,SUMMARY_MAX_OUTPUT,summaryResponseSchema} from './summary-schema.js';
 import {applySystemWithCache,isPromptCacheKeyError} from './prompt-cache.js';
@@ -29,7 +29,6 @@ const notChat = /(?:^|[-_/:])(?:embed(?:ding)?s?|whisper|tts|moderation|dall-e|i
 // These OpenAI families use the Responses or legacy Completions API; this adapter uses Chat Completions.
 const otherOpenAIFamily = /^(?:gpt-5(?:\.\d+)?-(?:pro|codex)|o[13]-pro|codex-mini-latest|computer-use-preview|o(?:3|4-mini)-deep-research|gpt-3\.5-turbo-instruct|davinci-002|babbage-002)(?:-|$)/i;
 const normalEnds = new Set(['stop', 'end_turn', 'stop_sequence']);
-const maxOutput = 4096;
 const answerLimit = 16_000; // The game rejects longer scene JSON before writing a turn.
 
 export class ModelProviderError extends Error {
@@ -162,7 +161,7 @@ export function getProviderModels({provider, key, signal}, fetcher = fetch) {
   return withDeadline(signal, 25_000, current => catalog(provider, key, current, fetcher));
 }
 
-function sceneRequest(provider, model, system, prompt, outputCap = maxOutput, {kind = 'scene', roleplayInstructions = '', allowCacheKey = true} = {}) {
+function sceneRequest(provider, model, system, prompt, outputCap, {kind = 'scene', roleplayInstructions = '', allowCacheKey = true} = {}) {
   if (!validProviderModel(provider, model)) throw new ModelProviderError('invalid_model', 400, '모델 ID를 확인해 줘.');
   const fullSystem = roleplayInstructions?.trim() ? systemWithInstructions(system, roleplayInstructions) : system;
   if (typeof system !== 'string' || !system.trim() || typeof prompt !== 'string' || !prompt.trim() || characterCount(fullSystem) > SYSTEM_LIMIT + GUIDE_ALLOWANCE || characterCount(fullSystem) + prompt.length > SCENE_LIMIT + GUIDE_ALLOWANCE) {
@@ -258,8 +257,8 @@ export async function generateModelScene({provider, key, model, system, roleplay
   const headers = {...apiHeaders(provider, key), 'Content-Type':'application/json', Accept:'text/event-stream'};
   const isLetter = kind === 'letter';
   const isSummary = kind === 'summary';
-  const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : maxOutput;
   const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : kind === 'scene' ? sceneResponseSchema(prompt) : null;
+  const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
   let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
   let allowCacheKey = true;
   const observer = observeGeneration(onTelemetry,key);

@@ -10,6 +10,7 @@ import {dueAnnexDiaries,prepareAnnexDiaryRequest,stageAnnexDiaries} from '../dis
 import {createDiaryWriter} from '../dist/ui/residence-actions.js';
 import {residenceDiaryView} from '../dist/ui/residence-diary.js';
 import {setImmediate as flush} from 'node:timers/promises';
+import {advanceScene,finishScene,needsSceneModel} from '../dist/game/reply-turn.js';
 
 function home(mate,hour,minute=0) {
   const s=createGame({name:'이서연',homeCity:'bellgate'});
@@ -46,6 +47,35 @@ function harness(s,{respond,selectModel,update}={}) {
   });
   return {writer,requests,events};
 }
+
+test('/관계로 확정한 연인의 일기는 플레이어 전용 존대 규칙과 고정 시각을 동시에 지킨다',async()=>{
+  const s=home('연혜성',6,59);
+  s.player.sheet.relationships='[사현서]\n플레이어에게만 반말을 사용하지 않는다.';
+  s.ui.rpFocus=true;
+  advanceScene(s,{kind:'act',text:'/관계 사현서 연인',expectedTurn:s.turn},true);
+  assert.equal(needsSceneModel(s,s.pendingReply.id),false);
+  finishScene(s,s.pendingReply.id);
+  assert.equal(annexViewData(s).companion.name,'사현서');
+  assert.equal(worldTime(s).time,'06:59');
+  const {writer,requests}=harness(s,{respond:()=>letter('사현서','오늘 하루는 어땠어? 잘 지냈어?')});
+  await writer.tick();
+  assert.equal(requests.length,0);
+  const before=structuredClone(s);
+  s.clock.elapsedMinutes++;
+  await writer.tick(before);
+  assert.equal(requests.length,1);
+  const {speaker,today}=requests[0].payload;
+  assert.equal(speaker.name,'사현서');
+  assert.equal(speaker.relationship,'연인');
+  assert.match(speaker.speech,/존댓말만/);
+  assert.equal(today.time,'아침 07:00');
+  const loaded=restoreRecord(structuredClone(s));
+  const entry=annexViewData(loaded).diary[0];
+  assert.equal(entry.fromAi,false);
+  assert.match(entry.text,/요[.!]$/u);
+  assert.doesNotMatch(entry.text,/지냈어|어땠어/);
+  validateRecord(loaded);
+});
 
 test('생활 습관에 따라 시각이 고정되고 조명·날짜·저장 슬롯에 영향을 받지 않는다',()=>{
   const times=new Set();
@@ -136,7 +166,7 @@ test('실패·잘못된 말투·모델 미연결 때 정시에 저장한 기본 
       assert.equal(s.tower.yard.annex.diary[0].text,expected);
       if (mode==='error') throw Error('offline');
       if (mode==='bad') return {text:'bad'};
-      return letter('사현서','지금 탁자 위에 선물을 뒀어. 잊지 말고 챙겨.');
+      return letter('사현서','오늘 하루는 어땠어? 잘 지냈어?');
     },selectModel:()=>({ready:mode!=='off',fallbackOnly:mode==='off'})});
     await writer.tick();
     const entry=s.tower.yard.annex.diary[0];

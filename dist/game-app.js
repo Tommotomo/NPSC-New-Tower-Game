@@ -70,7 +70,7 @@ import {performPorchSpecial,startPorchSpecialTalk} from './game/porch-special.js
 import {getMusicMode, initMusicPlayer, musicBoxHTML, nextMusicTrack, setMusicMode, syncMusicLoading, syncMusicPlace} from './ui/music-player.js';
 import {displayPrefs, layoutWidthInfo, streamPrefs, streamUnitInfo} from './ui/display-prefs.js';
 import {createSceneStreamParser} from './game/scene-stream-parser.js';
-import {renderStreamPreview} from './ui/stream-preview.js';
+import {updateStreamPreview} from './ui/stream-preview.js';
 import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs, VISUAL_THEME_EVENT} from './ui/visual-theme.js';
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
@@ -343,7 +343,7 @@ let mapNpcRoomPick = null;
 let mapDistrictPick = null;
 let closing = false, afterClose = null;
 let activeReplyKind = null, activeReplyStage = null, activeReplyTelemetry = null, changingModel = false, replyError = '';
-let activeStreamParser = null, activeStreamSlot = null, streamRenderFrame = 0, lastStreamPreviewHtml = '';
+let activeStreamParser = null, activeStreamSlot = null, streamRenderFrame = 0, lastStreamSnapshot = null;
 let summaryBusySlot = null;
 const summaryBackoff = new Map();
 let regenerationDraft = null, regenerationSubmitPending = false;
@@ -785,7 +785,7 @@ function clearStreamPreview() {
     else clearTimeout(streamRenderFrame);
     streamRenderFrame = 0;
   }
-  lastStreamPreviewHtml = '';
+  lastStreamSnapshot = null;
   $('stage-stream-preview')?.remove();
   $('scene-reading-scroll')?.classList.remove('is-regenerating');
 }
@@ -798,27 +798,13 @@ function syncStreamPreview() {
   const {enabled: sceneStreaming, unit: streamUnit} = streamPrefs.get();
   reader.classList.toggle('is-regenerating', Boolean(active && activeReplyKind === 'regenerate' && sceneStreaming));
   if (!active || !sceneStreaming) {
-    lastStreamPreviewHtml = '';
+    lastStreamSnapshot = null;
     $('stage-stream-preview')?.remove();
     return;
   }
   const finished = activeReplyStage === 'save';
-  const html = renderStreamPreview(activeStreamParser.snapshot({unit: streamUnit, finished}), {streaming: !finished});
-  if (!html) {
-    lastStreamPreviewHtml = '';
-    $('stage-stream-preview')?.remove();
-    return;
-  }
-  const existing = $('stage-stream-preview');
-  if (existing && lastStreamPreviewHtml === html) return;
-  const nearBottom = !existing || (reader.scrollHeight - reader.scrollTop - reader.clientHeight < 96);
-  if (existing) {
-    existing.outerHTML = html;
-  } else {
-    reader.insertAdjacentHTML('beforeend', html);
-  }
-  lastStreamPreviewHtml = html;
-  if (nearBottom) reader.scrollTop = reader.scrollHeight;
+  const snapshot=activeStreamParser.snapshot({unit:streamUnit,finished});
+  lastStreamSnapshot=updateStreamPreview(reader,$('stage-stream-preview'),lastStreamSnapshot,{...snapshot,finished});
 }
 
 function scheduleStreamPreview() {
@@ -1727,6 +1713,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
         const requestOptions = reserve.total ? {reserveTotal: reserve.total, reserveSystem: reserve.system} : undefined;
         const request=opening || timing.measure('prompt',()=>withDerivedCache(()=>target ? buildCompletedSceneRequest(state,target,requestOptions) : buildSceneRequest(state,id,requestOptions)));
         const streamEnabled = streamPrefs.get().enabled;
+        let previewState=state;
         if (streamEnabled) {
           activeStreamParser = createSceneStreamParser();
           activeStreamSlot = slot;
@@ -1742,7 +1729,13 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
           },
           ...(streamEnabled ? {
             onDelta(delta) {
-              if (!activeReplyKind || !sameTarget() || !activeStreamParser) return;
+              if (!activeReplyKind || !activeStreamParser || activeStreamParser.sceneClosed) return;
+              // update() replaces the saved state. Avoid hashing the whole game on
+              // every token of a reroll. The final commit always rechecks sameTarget.
+              if (state!==previewState) {
+                if (!sameTarget()) return;
+                previewState=state;
+              }
               activeStreamParser.push(delta);
               scheduleStreamPreview();
             },
@@ -1780,7 +1773,7 @@ async function fetchSceneReply({basic=false,regenerate=false,instructions='',tim
         if (regenerationDraft?.slot===slot && regenerationDraft.key===id) regenerationDraft=null;
         announce(state.turn + (target ? '턴 장면을 다시 받았어.' : basic ? '턴 장면을 기본 서술로 마쳤어.' : '턴 장면이 도착했어.'));
         // 저장이 끝났으니 대기 표시를 먼저 끈다. 켜 둔 채 다시 그리면 새 장면 끝에 「받는 중」 뼈대가 붙으며 맨 아래로 내려간다.
-        const streamed = Boolean(lastStreamPreviewHtml);
+        const streamed = Boolean(lastStreamSnapshot);
         if (!basic) {activeReplyKind = null; activeReplyStage = null; activeReplyTelemetry = null;}
         activeStreamParser = null; activeStreamSlot = null; clearStreamPreview();
         show();

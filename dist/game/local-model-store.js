@@ -1,6 +1,6 @@
 import {characterCount, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
-import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
+import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
 import {applySummaryPlainFormat,applySummarySchema,SUMMARY_MAX_OUTPUT,summaryResponseSchema} from './summary-schema.js';
 import {applySystemWithCache,isPromptCacheKeyError} from './prompt-cache.js';
@@ -28,7 +28,6 @@ const PROVIDERS = {
 const textModelId = /^[a-zA-Z0-9_.:/-]{1,160}$/;
 const notChat = /(?:^|[-_/:])(?:embed(?:ding)?s?|whisper|tts|moderation|dall-e|image|imagen|veo|lyria|music|audio|realtime|transcrib(?:e|er)|transcription|sora|search)(?:[-_/:]|$)/i;
 const otherOpenAIFamily = /^(?:gpt-5(?:\.\d+)?-(?:pro|codex)|o[13]-pro|codex-mini-latest|computer-use-preview|o(?:3|4-mini)-deep-research|gpt-3\.5-turbo-instruct|davinci-002|babbage-002)(?:-|$)/i;
-const maxOutput = 4096;
 const answerLimit = 16_000;
 
 function validProvider(provider) {
@@ -360,10 +359,10 @@ export function createLocalModelClient({
     const timer = setTimeout(() => controller.abort('timeout'), 180_000);
     generations.set(path, controller);
     const observer=observeGeneration(onTelemetry,key);
-    const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : maxOutput;
     try {
       const headers = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: wantStream ? 'text/event-stream' : 'application/json'};
       const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : guide ? null : sceneResponseSchema(prompt);
+      const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
       let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
       let allowCacheKey = true;
       let response;

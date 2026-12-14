@@ -3,7 +3,7 @@
 import {diaryDraftKey} from './residence-diary.js';
 import {ANNEX_REPLY_MAX_LEN,archiveAnnexDiary} from '../game/annex.js';
 import {dueAnnexDiaries,stageAnnexDiaries,parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../game/annex-diary.js';
-import {annexReader,conflictsWithReader} from '../game/annex-reader.js';
+import {diaryReader} from '../game/annex-reader.js';
 import {withDerivedCache} from '../game/derived-cache.js';
 
 export const freshResidence=()=>({
@@ -93,8 +93,8 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       pending=response.then(()=>{},()=>{}).finally(()=>{pending=null;});
       const result=await response;
       if (signal.aborted || read()?.id!==target.slot) return;
-      const writing=parseAnnexDiary(result.text,partner);
-      if (!writing || conflictsWithReader(writing.text,annexReader(read(),partner))) return manual ? false : onFallback();
+      const writing=parseAnnexDiary(result.text,partner,diaryReader(read(),partner));
+      if (!writing) return manual ? false : onFallback();
       if (manual) onWriting(key,'saving');
       // 진행 중인 장면의 복제본에 저장하면 장면 확정 때 글이 유실된다.
       while (prepared && !signal.aborted && read()?.pendingReply) await pause();

@@ -4,7 +4,7 @@ import {annexDiarySchedule,atDiaryTime} from './annex-time.js';
 import {normalizeRegenerationInstructions} from './regeneration-guidance.js';
 import {ANNEX_ROUTINE_BY_ID} from './annex-data.js';
 import {annexVoiceProfile} from './annex-voice.js';
-import {annexReader,READER_GUIDANCE,conflictsWithReader} from './annex-reader.js';
+import {diaryReader,READER_GUIDANCE,conflictsWithReader} from './annex-reader.js';
 import {FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
 import {placeById} from './data.js';
 import {isPlayerPrivateEntry,sceneSpeaker,turnWitnessesByTurn} from './scene-memory.js';
@@ -120,7 +120,7 @@ function diaryRequest(state,target,entry) {
   const {partner:name,day}=entry;
   const view=annexViewData(state,target.roomPets);
   const profile=annexVoiceProfile(name);
-  const reader=annexReader(state,name);
+  const reader=diaryReader(state,name);
   const mail=FIXED_MAIL_PROFILES[name] || TOWER_NPC_MAIL_PROFILES[name];
   const previous=view.diary.find(e=>e.day<day && e.reply);
   const scenes=recentScenes(state,name);
@@ -129,8 +129,8 @@ function diaryRequest(state,target,entry) {
   const payload={
     speaker:{name,relationship:view.companion.stage,daysTogether:entry.dday,
       speech:reader?.speech || mail?.speech || profile.style,
-      ...(reader ? {toReader:reader.notes} : {}),
-      ...(reader?.speech ? {} : {example:profile.stages[view.companion.stage] || profile.noteClose})},
+      ...(reader?.notes.length ? {toReader:reader.notes} : {}),
+      ...(reader?.speech && reader.speech!==mail?.speech ? {} : {example:profile.stages[view.companion.stage] || profile.noteClose})},
     reader:state.player.name,
     today:{date:`${clock.month}월 ${clock.dayOfMonth}일 (${clock.weekday})`,
       time:clock.period+' '+clock.time,weather:worldWeather(writingState).label,home:view.homeCity.name,
@@ -143,7 +143,7 @@ function diaryRequest(state,target,entry) {
     scenes,
     memory:!target.reroll && (scenes.length || previous) ? undefined : brief(characterMemoryLinesForPerson(state,name,{limit:1,throughDay:day-1})[0],120) || undefined,
   };
-  let instructions=reader ? system+'\n'+READER_GUIDANCE : system;
+  let instructions=reader?.notes.length ? system+'\n'+READER_GUIDANCE : system;
   if (entry.writtenAt) instructions+='\n매일 today.time에 일기를 쓰는 습관이 있다. 그 시간대에 어울리게 쓰고 아직 오지 않은 일을 이미 겪은 것처럼 말하지 않는다. 시각을 직접 밝힐 필요는 없다.';
   if (target.reroll) {
     instructions+='\n오늘 일기를 새로 쓴다. 함께 겪은 최근 장면과 지난 답장을 우선하고, 과거 기억은 지금 상황에 맞을 때만 연결한다.';
@@ -154,17 +154,20 @@ function diaryRequest(state,target,entry) {
     }
   }
   if(reader?.speech) instructions+='\n교환일기 본문은 첫 문장부터 마지막 문장까지 speaker.speech를 지킨다. '+reader.speech;
+  if (reader?.register==='polite') instructions+='\n독자에게 직접 건네는 글이다. 과거 대사나 답장의 말끝을 따라 하지 말고, 모든 문장을 -요, -죠, -습니다, -습니까 등으로 끝냈는지 확인한다. 제목은 짧은 명사구로 쓴다.';
   return {system:instructions,prompt:JSON.stringify(payload),useGuide:false};
 }
 
-export function parseAnnexDiary(raw,partner) {
+export function parseAnnexDiary(raw,partner,reader) {
   let data;
   try { data=JSON.parse(raw.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/iu,'$1')); }
   catch { return null; }
   if (data?.version!==1 || data.signature!==partner || !Array.isArray(data.paragraphs) ||
       !data.paragraphs.every(s=>typeof s==='string')) return null;
-  const text=data.paragraphs.join(' ').replace(/\s+/gu,' ').trim();
+  const body=data.paragraphs.join('\n');
+  const text=body.replace(/\s+/gu,' ').trim();
   if (text.length<10 || text.length>320 || !/[가-힣]/u.test(text)) return null;
+  if (conflictsWithReader(body,reader)) return null;
   const title=typeof data.gist==='string' ? data.gist.trim() : '';
   return {text,title:title.length<=14 && !/[\r\n]/u.test(title) ? title : ''};
 }
@@ -172,7 +175,8 @@ export function parseAnnexDiary(raw,partner) {
 export function saveAnnexDiaryText(state,target,writing) {
   const entry=writableEntry(state,target);
   if (!entry || !writing) return false;
-  if (conflictsWithReader(writing.text,annexReader(state,entry.partner))) return false;
+  const reader=diaryReader(state,entry.partner);
+  if (conflictsWithReader(writing.text,reader)) return false;
   if (target.reroll && entry.claimed) {
     const old=annexNoteMemory(entry.partner,entry.text);
     const copy=state.tower.yard.annex.memories?.find(m=>m.kind==='note' && m.day===entry.dday &&
@@ -180,7 +184,7 @@ export function saveAnnexDiaryText(state,target,writing) {
     if (copy) copy.text=annexNoteMemory(entry.partner,writing.text);
   }
   entry.text=writing.text;
-  if (writing.title) entry.title=writing.title;
+  if (writing.title && !(/[!?。！？.]$/u.test(writing.title) && conflictsWithReader(writing.title,reader))) entry.title=writing.title;
   entry.fromAi=true;
   return true;
 }

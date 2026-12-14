@@ -250,5 +250,5 @@ export function createSceneStreamParser() {
     };
   }
 
-  return {push, snapshot};
+  return {push, snapshot, get sceneClosed(){return sceneClosed;}};
 }

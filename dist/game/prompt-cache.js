@@ -6,7 +6,7 @@ import {GUIDE_TITLE, splitGuideAndSystem} from './model-limits.js';
 // Provider strategies:
 // - Anthropic: explicit content-block array on `system` with `cache_control: {type: 'ephemeral'}`
 //   on the personal RP guide block, static game rules block, and (unless one-off regeneration)
-//   turn rules block (up to 3 breakpoints, under Anthropic's 4-breakpoint cap).
+//   turn rules block. Long Opus scenes can use a fourth point after the roster.
 // - OpenRouter: explicit `cache_control: {type: 'ephemeral'}` content blocks on `messages[0]`
 //   for Anthropic Claude slugs (`anthropic/*`); static-first string for other slugs (implicit
 //   caching without risking unsupported-parameter 404s on non-Anthropic endpoints).
@@ -117,10 +117,36 @@ function toCacheBlocks(blocks) {
   }));
 }
 
+// The companion's latest line and voiceGuide can change even when the roster
+// and location stay identical. End the reusable part before those fields.
+// Split only at a top-level JSON boundary, without changing the prompt.
+function cacheOpusBackground(body,model,plan) {
+  const user=body.messages?.[0];
+  if (user?.role!=='user' || typeof user.content!=='string' ||
+      !/^claude-(?:\d+[.-])?opus(?:[.:-]|$)/i.test(model) ||
+      !plan.staticRules.startsWith(SCENE_HEAD) || plan.blocks.some(b=>!b.cache) ||
+      plan.blocks.length>=4) return;
+  const prompt=user.content;
+  if (prompt.length<4096) return;
+  let parsed;
+  try { parsed=JSON.parse(prompt); } catch { return; }
+  if (!parsed?.thisTurn || !parsed.player || typeof parsed.worldTime!=='string' || parsed.responseKind==='opening') return;
+  const keys=Object.keys(parsed);
+  const cut=keys.findIndex(key=>['companion','voiceGuide','playerAffinities','worldTime'].includes(key));
+  if (cut<1 || keys.indexOf('thisTurn')<cut || keys.slice(0,cut).includes('previousTurns')) return;
+  const prefix=JSON.stringify(Object.fromEntries(keys.slice(0,cut).map(key=>[key,parsed[key]]))).slice(0,-1);
+  if (prefix.length<2048 || !prompt.startsWith(prefix+',"'+keys[cut]+'":')) return;
+  user.content=[
+    {type:'text',text:prefix,cache_control:{type:'ephemeral'}},
+    {type:'text',text:prompt.slice(prefix.length)},
+  ];
+}
+
 export function applySystemWithCache(body, provider, model, {system, roleplayInstructions = '', kind = 'scene', allowCacheKey = true} = {}) {
   const plan = splitSystemForCache(system, {roleplayInstructions, kind});
   if (provider === 'anthropic') {
     body.system = plan.cacheEnabled ? toCacheBlocks(plan.blocks) : plan.flatText;
+    if (kind==='scene') cacheOpusBackground(body,model,plan);
     return plan;
   }
   if (provider === 'openrouter') {

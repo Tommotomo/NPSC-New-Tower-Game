@@ -35,6 +35,15 @@ export function annexReader(state,writer) {
   return derivedView(state,'annex-reader:'+writer,()=>readerContext(state?.player,writer));
 }
 
+// 명시적인 예외를 우선하고, 예외가 없을 때만 정본의 일관된 존대 규칙을 적용한다.
+export function diaryReader(state,writer) {
+  const reader=annexReader(state,writer);
+  if (reader?.register || reader?.notes.some(note=>/반말|반존대|말을\s*놓/u.test(note))) return reader;
+  const profile=FIXED_MAIL_PROFILES[writer] || TOWER_NPC_MAIL_PROFILES[writer];
+  if (!['polite','formal'].includes(profile?.register) || /반말/u.test(profile.speech)) return reader;
+  return {register:'polite',speech:profile.speech,notes:reader?.notes ?? []};
+}
+
 function readerContext(player,writer) {
   if(!player || !writer)return null;
   const sheet=player.sheet || {};
@@ -85,16 +94,36 @@ function readerContext(player,writer) {
     if(notes.length===5)break;
   }
   if(!register && !notes.length)return null;
-  const speech=register==='polite' ? '플레이어에게는 존댓말만 쓴다. 친밀한 사이여도 모든 문장을 해요체나 합쇼체로 마친다.' :
+  const speech=register==='polite' ? '플레이어에게는 존댓말만 쓴다. 친밀한 사이여도 독백·질문·끝인사를 포함해 모든 문장을 해요체나 합쇼체로 마친다. 상대를 낮춰 부르지 않는다.' :
     register==='banmal' ? '플레이어에게는 반말만 쓴다. 모든 문장을 자연스러운 반말로 마친다.' : undefined;
   return {register,speech,notes};
 }
 
-// Only reject unmistakable informal address under an explicit honorific rule.
-// A remembered quotation, a title or an unfinished thought is not a violation.
+// 명시적 존대 규칙이 있으면 문장마다 존대 종결을 확인한다.
+const quote=/“[^”]*”|「[^」]*」|『[^』]*』|‘[^’]*’|"[^"]*"|'[^']*'/gu;
+const familiarAddress=/(?:^|[^\p{L}])(?:너|널|네가|네게|니가|네겐|니|네(?=\s+(?:손|눈|얼굴|목소리|이름|마음|생각|곁|안부|말|편지|답장|웃음)))(?:한테|에게|에겐|랑|는|를|도|만|라면|의|한텐|와|랑은)?(?=$|[^\p{L}])/u;
+function politeEnding(sentence) {
+  if (/(?:요|죠|십시오|십시다|시오)$/u.test(sentence)) return true;
+  // -습니다, -입니다, -갑니까 등의 'ㅂ' 받침.
+  const formal=/([가-힣])니(?:다|까)$/u.exec(sentence);
+  return Boolean(formal && (formal[1].charCodeAt(0)-0xac00)%28===17);
+}
+
 export function conflictsWithReader(text,reader) {
-  if (reader?.register!=='polite' || !text)return false;
-  const direct=String(text).replace(/“[^”]*”|「[^」]*」|‘[^’]*’|"[^"]*"/gu,'');
-  const familiar=/(?:했어|왔어|있어|없어|겠어|었어|았어|뒀어|줄게|할게|볼게|고마워|미안해|좋아해|사랑해|보고\s*싶어|기다려|쉬어|먹어|알겠지|괜찮아|하자|보자|먹자|구나|더라|잖아|거야|챙겨|다녀와|잘\s*자|잘\s*잤니|지\s*마|왔네|많았지|좋겠네|해라|가라|했지|괜찮니|해줘|했니|했냐|싶다|했다|한다|있다|없다)$/u;
-  return direct.split(/[.!?。！？…⋯\n]+/u).some(sentence=>familiar.test(sentence.trim()));
+  if (reader?.register!=='polite' || !text) return false;
+  const words=String(text).normalize('NFC').trim();
+  const direct=words.replace(quote,(part,offset)=>{
+    // 인용한 말은 말투 판정에서 뺀다. 본문 전체를 따옴표로 감싼 경우는 검사한다.
+    const rest=words.slice(offset+part.length);
+    return /^\s*(?:이?라[고며는던]|이?란|하[고며던는]|했|하셨|라니|[을를이가은는의에])/u.test(rest)
+      ? ' ' : part.slice(1,-1);
+  });
+  let complete=false;
+  for (const raw of direct.split(/\.(?!\d)|[!?。！？\n]+|[…⋯]+(?=\s|$)|(?<=어|았지|했지|할게|할까|하자|구나|잖아)[,，]/u)) {
+    const sentence=raw.replace(/[^\p{L}\p{N}]+$/gu,'').trim();
+    if (!sentence || /^(?:네|예|아|참|어머|저|그|혹시|사실|음)$/u.test(sentence)) continue;
+    if (familiarAddress.test(sentence) || !politeEnding(sentence)) return true;
+    complete=true;
+  }
+  return !complete;
 }

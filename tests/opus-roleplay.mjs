@@ -3,9 +3,13 @@ import test from 'node:test';
 import {createModelClient} from '../dist/game/model-client.js';
 import {createModelRequestHistory} from '../dist/game/model-request-history.js';
 import {createReplyTiming} from '../dist/game/reply-timing.js';
+import {applySystemWithCache,readPromptText} from '../dist/game/prompt-cache.js';
+import {createSceneStreamParser} from '../dist/game/scene-stream-parser.js';
+import {updateStreamPreview} from '../dist/ui/stream-preview.js';
+import {changeParty} from '../dist/game/party.js';
 import {requestHistorySection} from '../dist/ui/request-history.js';
 import {applyResponseSchema,applyPlainFormat,decodeResponseText,resetStructuredOutputModes,
-  sceneResponseSchema,validateStructuredScene} from '../dist/game/scene-schema.js';
+  sceneOutputLimit,sceneResponseSchema,validateStructuredScene} from '../dist/game/scene-schema.js';
 import {generateModelScene} from '../server/providers.js';
 import {createGame,validateRecord} from '../dist/game/engine.js';
 import {advanceScene,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
@@ -17,6 +21,91 @@ const prose='깊은 숲에서 바람이 불었다.\n나뭇잎이 흔들렸다. �
 const wire={version:1,scene:[{speaker:'',text:prose},{speaker:'누리',text:'여기야.'}]};
 const canonical={version:1,scene:[{gm:prose},wire.scene[1]],updates:[],partyEvents:[],questUpdates:[],
   itemUpdates:[],coinUpdates:[],discoveries:[],travel:null};
+
+test('Opus 장면만 긴 응답을 허용하고 별도 작업과 기존 모델의 예산은 유지한다',()=>{
+  for (const [vendor,id] of [[provider,model],[provider,'claude-opus-4-5-20251101'],['openrouter','anthropic/claude-opus-4.6']]) {
+    assert.equal(sceneOutputLimit(vendor,id,schema),6144);
+    assert.equal(sceneOutputLimit(vendor,id,sceneResponseSchema('{}')),6144);
+    assert.equal(sceneOutputLimit(vendor,id,sceneResponseSchema('{"responseKind":"opening"}')),4096);
+    assert.equal(sceneOutputLimit(vendor,id,null),4096);
+  }
+  for (const [vendor,id] of [[provider,'claude-sonnet-4-6'],[provider,'claude-3-opus-20240229'],['openai',model],['gemini',model]]) {
+    assert.equal(sceneOutputLimit(vendor,id,schema),4096);
+  }
+});
+
+test('Opus 연속 턴의 배경 블록은 재사용하고 최신 말투·시계·지시와 원문 전체는 빠짐없이 보낸다',async()=>{
+  const s=createGame({name:'여울'},{firstMeeting:'남라온',travelTogether:true});
+  s.ui.rpFocus=true;
+  for (const person of ['원새벽','백해든','미리암']) changeParty(s,'join',person);
+  changeParty(s,'meet','모세');
+  const act=(text,ai)=>advanceScene(s,{kind:'act',text,expectedTurn:s.turn},ai);
+  act('종문성 거리를 잠시 둘러본다.',false);
+  const records=[];
+  for(const line of ['모세에게 오늘 하늘이 맑다고 말한다.','라온에게도 잠깐 쉬어 가자고 말한다.']){
+    act(line,true);
+    const request=buildSceneRequest(s,s.pendingReply.id);
+    assert.match(request.system,/800~1,500자, 6~10문단/);
+    const {client,read}=await direct(body=>{
+      records.push(body);
+      assert.equal(readPromptText(body,provider),request.prompt);
+      const [stable,fresh]=body.messages[0].content;
+      assert.deepEqual(stable.cache_control,{type:'ephemeral'});
+      assert.ok(stable.text.length>=2048);
+      assert.doesNotMatch(stable.text,/"worldTime":|"thisTurn":|"previousTurns":/);
+      assert.equal(fresh.cache_control,undefined);
+      assert.ok(fresh.text.includes(line));
+      assert.ok(body.system.filter(b=>b.cache_control).length+1<=4);
+      return Response.json({content:[{type:'text',text:JSON.stringify(wire)}],stop_reason:'end_turn',
+        usage:{input_tokens:10000,output_tokens:4700}});
+    });
+    await client.generate(request);
+    assert.equal(read().prompt,request.prompt);
+    assert.equal(read().usage.output,4700);
+    assert.equal(read().maxOutput,6144);
+    finishScene(s,s.pendingReply.id);
+  }
+  assert.deepEqual(records[0].system,records[1].system);
+  assert.deepEqual(records[0].messages[0].content[0],records[1].messages[0].content[0]);
+  assert.notEqual(records[0].messages[0].content[1].text,records[1].messages[0].content[1].text);
+  const full=readPromptText(records[0],provider);
+  for(const value of [prompt,full.slice(0,-1),JSON.stringify({player:'가'.repeat(5000),thisTurn:{},worldTime:'밤'})]){
+    const body={messages:[{role:'user',content:value}]};
+    applySystemWithCache(body,provider,model,{system:records[0].system[0].text,kind:'scene'});
+    assert.equal(body.messages[0].content,value);
+  }
+});
+
+test('스트리밍은 첫 본문을 즉시 보여 주고 완료된 문단과 장부 수신 중 화면은 다시 쓰지 않는다',()=>{
+  const parser=createSceneStreamParser();
+  const reader={scrollHeight:800,scrollTop:0,clientHeight:300,insertAdjacentHTML(position,html){this.initial=html;}};
+  const writes=[];
+  const node={childElementCount:1,lastElementChild:{set outerHTML(value){writes.push(value);}},setAttribute(name,value){this[name]=value;}};
+  let snapshot;
+  function push(delta,finished=false) {
+    parser.push(delta);
+    snapshot=updateStreamPreview(reader,snapshot?node:null,snapshot,{...parser.snapshot({finished}),finished});
+  }
+  push('{"version":1,"scene":[{"speaker":"","text":"첫');
+  assert.match(reader.initial,/첫/);
+  assert.equal(parser.sceneClosed,false);
+  push(' 문장."},{"speaker":"모세","text":"반');
+  node.childElementCount=2;
+  assert.match(writes[0],/첫 문장/);
+  reader.scrollTop=130;
+  push('갑습니다. <별님>');
+  assert.doesNotMatch(writes[1],/첫 문장|<별님>/);
+  assert.match(writes[1],/모세.*반갑습니다. &lt;별님&gt;/);
+  assert.equal(reader.scrollTop,130);
+  push('"}]');
+  assert.ok(parser.sceneClosed);
+  assert.doesNotMatch(writes.at(-1),/stage-stream-caret/);
+  const count=writes.length;
+  push(',"coinUpdates":[]}');
+  assert.equal(writes.length,count);
+  push('',true);
+  assert.equal(node['aria-busy'],'false');
+});
 
 function memory(){
   const items=new Map();
@@ -33,7 +122,7 @@ async function direct(fetcher,selected={provider,model}){
     if(url==='/api/game-model/settings')return Response.json({},{status:404});
     const body=JSON.parse(options.body);
     assert.equal(body.model,selected.model);
-    assert.equal(body.max_tokens,4096);
+    assert.equal(body.max_tokens,6144);
     assert.equal(body.output_config?.effort,undefined);
     assert.equal(body.thinking,undefined);
     return fetcher(body,++calls);
@@ -77,7 +166,7 @@ test('Opus browser and Worker accept the same sparse change, with no automatic g
   const answer=await client.generate({system,prompt});
   const hosted=await generateModelScene({provider,model,key,system,prompt},async(_url,opts)=>{
     const body=JSON.parse(opts.body);
-    assert.equal(body.max_tokens,4096);
+    assert.equal(body.max_tokens,6144);
     assert.equal(body.output_config.effort,undefined);
     assert.deepEqual(body.output_config.format.schema.required,['version','scene']);
     return sse([{type:'content_block_delta',delta:{type:'text_delta',text}},{type:'message_delta',delta:{stop_reason:'end_turn'}}]);
@@ -158,20 +247,20 @@ test('stream and JSON distinguish max_tokens from malformed JSON or a normal fin
   for (const stream of [false,true]) for(const reason of ['max_tokens','end_turn','bad-json']){
     const stop=reason==='bad-json'?'end_turn':reason;
     const text=reason==='end_turn' ? JSON.stringify(wire) : '{"version":1,"scene":[{"speaker":"","text":"첫 줄';
-    const usage={input_tokens:18000,output_tokens:4096};
+    const usage={input_tokens:18000,output_tokens:6144};
     const {client,read,calls}=await direct(body=>{
       assert.equal(!!body.stream,stream);
       return stream ? sse([
         {type:'message_start',message:{usage:{input_tokens:18000,output_tokens:1}}},
         {type:'content_block_delta',delta:{type:'text_delta',text}},
-        {type:'message_delta',delta:{stop_reason:stop},usage:{output_tokens:4096}},
+        {type:'message_delta',delta:{stop_reason:stop},usage:{output_tokens:6144}},
       ]) : Response.json({content:[{type:'text',text}],usage,stop_reason:stop});
     });
     const operation=client.generate({system,prompt},stream?{onDelta:()=>{}}:{});
     if(reason==='end_turn')await operation;
     else await assert.rejects(operation,{code:reason==='max_tokens' ? 'output_truncated':'incomplete_scene'});
     const row=read(),html=requestHistorySection([row]);
-    assert.equal(row.usage.output,4096);
+    assert.equal(row.usage.output,6144);
     assert.equal(row.stopReason,stop);
     assert.equal(row.status,reason==='end_turn'?'received':'failed');
     assert.equal(calls(),1);
@@ -215,7 +304,7 @@ test('a real RP turn keeps 8 paragraphs unchanged, does not commit its preview a
       {version:1,scene:scene.map(({gm})=>({speaker:'',text:gm})),travel:[travel]};
     const text=JSON.stringify(payload);
     const {client,calls}=await direct((body,n)=>{
-      assert.equal(body.messages[0].content,request.prompt);
+      assert.equal(readPromptText(body,provider),request.prompt);
       assert.equal(body.stream,true);
       if(fallback && n===1)return Response.json({error:{code:'schema_too_complex'}},{status:400});
       return sse([

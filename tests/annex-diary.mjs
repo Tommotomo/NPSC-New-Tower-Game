@@ -5,7 +5,7 @@ import {adventureDay,correctWorldClock} from '../dist/game/world-clock.js';
 import {ANNEX_STAMP_PLACES,initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {withDerivedCache} from '../dist/game/derived-cache.js';
 import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../dist/game/annex-diary.js';
-import {annexReader,conflictsWithReader} from '../dist/game/annex-reader.js';
+import {annexReader,diaryReader,conflictsWithReader} from '../dist/game/annex-reader.js';
 import {createDiaryWriter} from '../dist/ui/residence-actions.js';
 import {diaryDraftKey,residenceDiaryView} from '../dist/ui/residence-diary.js';
 import {annexVisitPets,resetAnnexPetPreview} from '../dist/ui/yard-annex.js';
@@ -37,6 +37,55 @@ const aiResult=(signature='사현서')=>JSON.stringify({version:1,greeting:'',pa
 
 const noBanmal='플레이어에게만 반말을 사용하지 않는다.';
 const respectful='오늘 우산을 건네주시던 손이 아직도 생각나요. 다음에는 제가 먼저 마중을 나갈게요.';
+
+test('존대 예외는 질문·독백·마지막 문장과 독자 호칭까지 확인하고 인용은 구분한다',()=>{
+  const s=resident({mate:'모세'});
+  s.clock.elapsedMinutes+=12*60;
+  s.player.sheet.relationships='[모세]\n'+noBanmal;
+  const entry=archiveAnnexDiary(s).entry;
+  const target={slot:s.id,partner:entry.partner,day:entry.day};
+  const before=structuredClone(s.tower.yard.annex.diary);
+  const accept=body=>saveAnnexDiaryText(s,target,parseAnnexDiary(JSON.stringify({version:1,signature:'모세',paragraphs:[body]}),'모세'));
+  for (const body of [
+    '오늘 하루는 어땠어? 잘 지냈어?', '오늘도 고생하셨어요. 이제 좀 쉬자.',
+    '이른 아침부터 바빴구나. 잊지 않고 올게요.', '고생 많으셨습니다. 오늘은 일찍 자.',
+    '“오늘은 어땠어? 잘 지냈어?”', '오늘은 네가 보고 싶었어요.', '너도 무사히 돌아오셨나요?',
+    '오늘은 늦지 않을게… 기다려 주세요.', '보고 싶어요! 잘 지냈어? 내일 만나요.',
+    '오늘은 어땠어? “괜찮아”라는 말씀이 기억나요.',
+  ]) {
+    assert.equal(accept(body),false,body);
+    assert.deepEqual(s.tower.yard.annex.diary,before);
+    saveAnnexAiVoice(s,{quote:'다녀오셨어요?',lines:['차를 드세요.'],noteText:body},target);
+    assert.equal(s.tower.yard.annex.aiVoice.noteText,null);
+  }
+  const reader=diaryReader(s,'모세');
+  assert.equal(parseAnnexDiary(JSON.stringify({version:1,signature:'모세',paragraphs:['어제는 어땠어','오늘도 함께 걸어요.']}),'모세',reader),null);
+  assert.equal(conflictsWithReader('잘 지냈어, 내일은 보러 갈게요.',reader),true);
+  assert.equal(conflictsWithReader('사실… 오후 네 시부터 기다렸어요.',reader),false);
+  for (const body of ['오늘은 어떠셨어요? 내일도 잘 부탁드립니다.', '무사히 돌아오셨습니까? 이제 편히 쉬십시오.',
+    '“잘 지냈어?” 하고 건네신 인사가 생각나요.', '「고마워」라는 말씀에 안심했어요. 반가웠죠.',
+    '네, 우산을 챙겼습니다. 비가 오니 조심하세요⋯', '내일도 만나 뵙겠지요? 곧 가겠습니다.']) {
+    assert.equal(conflictsWithReader(body,reader),false,body);
+  }
+  assert.ok(accept(respectful));
+  assert.equal(s.tower.yard.annex.diary[0].text,respectful);
+  validateRecord(s);
+});
+
+test('정본의 일관된 존대는 지키되 상대별 반말 지정과 다른 인물에게는 강제하지 않는다',()=>{
+  const s=resident({mate:'모세'});
+  const informal='오늘 하루는 어땠어? 잘 지냈어?';
+  assert.equal(conflictsWithReader(informal,diaryReader(s,'모세')),true);
+  assert.equal(conflictsWithReader(informal,diaryReader(s,'사현서')),false);
+  s.player.sheet.relationships='모세: 플레이어에게는 반말만 쓴다.';
+  assert.equal(conflictsWithReader(informal,diaryReader(s,'모세')),false);
+  s.player.sheet.relationships='사현서: '+noBanmal;
+  s.tower.yard.home.mate='사현서';
+  const stored=archiveAnnexDiary(s).entry;
+  const target={slot:s.id,day:stored.day,partner:stored.partner};
+  assert.equal(saveAnnexDiaryText(s,target,{text:respectful,title:'잘 지냈어?'}),true);
+  assert.equal(s.tower.yard.annex.diary[0].title,stored.title);
+});
 
 test('교환일기에는 현재 상대의 관계·프로필을 넣고 기본 반말 지시와 어긋나는 예문은 뺀다',()=>{
   const s=resident();

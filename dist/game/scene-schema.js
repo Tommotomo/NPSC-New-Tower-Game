@@ -53,6 +53,11 @@ const isScalar = schema => schema.anyOf?.length===2 &&
 // Only turn bookkeeping may be omitted. The canonical contract and the
 // validation of each supplied change (including its evidence) stay strict.
 const changeKeys = ['updates','partyEvents','questUpdates','itemUpdates','coinUpdates','discoveries','travel'];
+// 기존 서술 분량은 유지한다. 긴 장면의 마지막 장부까지 한 요청 안에 들어가게 한다.
+export function sceneOutputLimit(provider,model,schema) {
+  return compactOpusScene(provider,model,schema) && /claude-opus-[45](?:[-.:]|$)/i.test(model) ? 6144 : 4096;
+}
+
 function compactOpusScene(provider,model,schema) {
   if (!schema?.properties?.version) return false;
   if (provider!=='anthropic' && !(provider==='openrouter' && /^anthropic\//i.test(model))) return false;
@@ -66,7 +71,8 @@ function claudeWireSchema(schema,compact) {
 }
 
 const compactRules='\n[장면 출력] 서술 분량과 문단 구성은 그대로 유지한다. version과 scene을 먼저 쓴다. 한글은 그대로 쓰고 문자열 밖 공백과 들여쓰기를 생략한다. '
-  +'이번 턴에 확정된 변경은 지문의 근거 문장과 함께 빠짐없이 한 번씩 쓴다. 변경이 없는 '+changeKeys.join(', ')+' 키는 생략한다. 해당 키에 한해 앞의 빈 값 표기보다 생략을 우선한다.';
+  +'이번 턴에 확정된 변경은 지문의 근거 문장과 함께 빠짐없이 한 번씩 쓴다. evidence에는 누가 무엇을 했는지 입증하는 원문 한 문장만 복사한다. 지문 전체나 이전 턴의 장부를 되풀이하지 않는다. '
+  +'변경이 없는 '+changeKeys.join(', ')+' 키는 생략한다. 해당 키에 한해 앞의 빈 값 표기보다 생략을 우선한다. 장면과 필요한 변경을 모두 썼으면 즉시 JSON을 닫는다.';
 
 function anthropicSchema(schema) {
   if (!schema || typeof schema!=='object') return schema;

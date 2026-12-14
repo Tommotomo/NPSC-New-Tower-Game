@@ -47,7 +47,7 @@ import {labOpen,yardBlock,yardHome,yardOpen} from './yard.js';
 import {adventureDay,worldTime,worldWeather} from './world-clock.js';
 import {annexDiarySchedule,annexWritingTime} from './annex-time.js';
 import {placeById} from './data.js';
-import {annexReader,conflictsWithReader} from './annex-reader.js';
+import {diaryReader,conflictsWithReader} from './annex-reader.js';
 import {
   annexStageGreeting,
   buildAnnexVoiceRequest,
@@ -364,7 +364,7 @@ export function saveAnnexAiVoice(state, parsed, {model='',day,partner,partnerNam
     partner:comp.name,
     quote:String(parsed.quote).slice(0, 320),
     lines:parsed.lines.slice(0, 8).map(l=>String(l).slice(0, 320)),
-    noteText:parsed.noteText && annexDiarySchedule(state,comp.name).due && !conflictsWithReader(parsed.noteText,annexReader(state,comp.name))
+    noteText:parsed.noteText && annexDiarySchedule(state,comp.name).due && !conflictsWithReader(parsed.noteText,diaryReader(state,comp.name))
       ? String(parsed.noteText).slice(0, 320) : null,
     gist:parsed.gist ? String(parsed.gist).slice(0, 120) : null,
     model:model ? String(model).slice(0, 160) : null,
@@ -435,7 +435,7 @@ export function annexDailyNote(state, voiceCtx=null) {
     : ANNEX_NOTE_GIFTS[hashSeed(`${state?.id || 'slot'}:${today}:${comp.name}:annex-note`) % ANNEX_NOTE_GIFTS.length];
   if (archived) return {from:comp.name,day:today,claimed,text:archived.text,gift,fromAi:archived.fromAi};
   const ai=activeAnnexAiVoice(state, comp);
-  const aiNote=ai?.noteText && !conflictsWithReader(ai.noteText,annexReader(state,comp.name)) ? ai.noteText : null;
+  const aiNote=ai?.noteText && !conflictsWithReader(ai.noteText,diaryReader(state,comp.name)) ? ai.noteText : null;
   const wt=state?.clock ? worldTime(state) : {season:'봄'};
   const noteText=aiNote || buildLocalAnnexNoteText(state, comp, {
     cityName:spec?.cityName || '',
