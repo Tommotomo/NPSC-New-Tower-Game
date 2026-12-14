@@ -9,7 +9,7 @@ export const YARD_SHEETS = Object.freeze({
   '원새벽':{file:'npc-04.png',head:30},
   '사공묵':{file:'npc-05.png',head:28},
   '백해든':{file:'npc-06.png',head:28},
-  '위재이':{file:'npc-07.png',head:27},
+  '위재이':{file:'npc-07.png',head:30},
   '편도아':{file:'npc-08.png',head:27},
   '단우주':{file:'npc-09.png',head:28},
   '하늘':{file:'npc-10.png',head:30},
