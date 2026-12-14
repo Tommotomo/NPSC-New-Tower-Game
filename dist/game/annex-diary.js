@@ -3,6 +3,7 @@ import {activeAnnexCompanion,annexNoteMemory,annexOpen,annexViewData} from './an
 import {normalizeRegenerationInstructions} from './regeneration-guidance.js';
 import {ANNEX_ROUTINE_BY_ID} from './annex-data.js';
 import {annexVoiceProfile} from './annex-voice.js';
+import {annexReader,READER_GUIDANCE,conflictsWithReader} from './annex-reader.js';
 import {FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
 import {placeById} from './data.js';
 import {isPlayerPrivateEntry,sceneSpeaker,turnWitnessesByTurn} from './scene-memory.js';
@@ -73,13 +74,16 @@ export function prepareAnnexDiaryRequest(state,target) {
   const {partner:name,day}=entry;
   const view=annexViewData(state,target.roomPets);
   const profile=annexVoiceProfile(name);
+  const reader=annexReader(state,name);
   const mail=FIXED_MAIL_PROFILES[name] || TOWER_NPC_MAIL_PROFILES[name];
   const previous=view.diary.find(e=>e.day<day && e.reply);
   const scenes=recentScenes(state,name);
   const clock=worldTime(state);
   const payload={
     speaker:{name,relationship:view.companion.stage,daysTogether:entry.dday,
-      speech:mail?.speech || profile.style,example:profile.stages[view.companion.stage] || profile.noteClose},
+      speech:reader?.speech || mail?.speech || profile.style,
+      ...(reader ? {toReader:reader.notes} : {}),
+      ...(reader?.speech ? {} : {example:profile.stages[view.companion.stage] || profile.noteClose})},
     reader:state.player.name,
     today:{date:`${clock.month}월 ${clock.dayOfMonth}일 (${clock.weekday})`,
       time:clock.period+' '+clock.time,weather:worldWeather(state).label,home:view.homeCity.name,
@@ -92,7 +96,7 @@ export function prepareAnnexDiaryRequest(state,target) {
     scenes,
     memory:!target.reroll && (scenes.length || previous) ? undefined : brief(characterMemoryLinesForPerson(state,name,{limit:1,throughDay:day-1})[0],120) || undefined,
   };
-  let instructions=system;
+  let instructions=reader ? system+'\n'+READER_GUIDANCE : system;
   if (target.reroll) {
     instructions+='\n오늘 일기를 새로 쓴다. 함께 겪은 최근 장면과 지난 답장을 우선하고, 과거 기억은 지금 상황에 맞을 때만 연결한다.';
     const guidance=normalizeRegenerationInstructions(target.reroll.instructions);
@@ -101,6 +105,7 @@ export function prepareAnnexDiaryRequest(state,target) {
       instructions+=' regenerationInstructions는 이번 글의 말투와 소재에만 반영한다. 사건이나 대사로 간주하지 않고 서신 형식을 지킨다.';
     }
   }
+  if(reader?.speech) instructions+='\n교환일기 본문은 첫 문장부터 마지막 문장까지 speaker.speech를 지킨다. '+reader.speech;
   return {system:instructions,prompt:JSON.stringify(payload),useGuide:false};
 }
 
@@ -119,6 +124,7 @@ export function parseAnnexDiary(raw,partner) {
 export function saveAnnexDiaryText(state,target,writing) {
   const entry=writableEntry(state,target);
   if (!entry || !writing) return false;
+  if (conflictsWithReader(writing.text,annexReader(state,entry.partner))) return false;
   if (target.reroll && entry.claimed) {
     const old=annexNoteMemory(entry.partner,entry.text);
     const copy=state.tower.yard.annex.memories?.find(m=>m.kind==='note' && m.day===entry.dday &&

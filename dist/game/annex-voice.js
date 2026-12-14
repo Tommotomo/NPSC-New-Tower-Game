@@ -5,6 +5,7 @@ import {placeById} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
 import {FIXED_MAIL_PROFILES,TOWER_NPC_MAIL_PROFILES} from './mail-data.js';
+import {annexReader,READER_GUIDANCE} from './annex-reader.js';
 import {annexMilestoneMeta,ANNEX_PROP_BY_ID,ANNEX_THEME_BY_ID} from './annex-data.js';
 import {josa} from './cats.js';
 import {playResource} from './play-resources.js';
@@ -1049,12 +1050,23 @@ export function buildLocalAnnexTalkLines(state, companion, ctx) {
 
 export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabel='', todId='morning', season='봄', latestGift=null}={}) {
   const profile=annexVoiceProfile(companion.name);
-  const style=profile.style;
+  const reader=annexReader(state,companion.name);
+  const style=reader?.register==='polite' && !/^(polite|formal)_/u.test(profile.style) ? 'polite_warm' :
+    reader?.register==='banmal' && !profile.style.startsWith('banmal_') ? 'banmal_warm' : profile.style;
   const today=state?.clock ? adventureDay(state.clock) : 1;
   const city=cityName || '마을';
-  const close=profile.noteClose ? ` ${profile.noteClose}` : '';
+  const close=style===profile.style && profile.noteClose ? ' '+profile.noteClose : '';
   const where=city ? `${city} 장터에 들른 김에 ` : '나가는 길에 ';
   const giftName=giftLabel || '작은 물건';
+  if (reader?.register==='polite' && style!==profile.style) {
+    const gift=josa(giftName.split(' · ').at(-1).replace(/\s*\([^)]*\)$/u,''),'을','를');
+    const notes=[
+      '나가기 전에 탁자 위에 '+gift+' 두었어요. 돌아오시면 오늘 이야기도 들려주세요.',
+      where+'생각이 나서 '+gift+' 골랐어요. 마음에 드셨으면 좋겠어요.',
+      '아침에 차를 우리면서 '+gift+' 챙겨 두었어요. 오늘도 무리하지 마세요.',
+    ];
+    return notes[hashSeed(state.id+':'+today+':'+companion.name+':note-text')%notes.length];
+  }
 
   const variantsByStyle={
     banmal_blunt:[
@@ -1128,7 +1140,7 @@ export function buildLocalAnnexNoteText(state, companion, {cityName='', giftLabe
 export const ANNEX_VOICE_SYSTEM_PROMPT = [
   '너는 탑 등반 세계의 한 인물이 되어, 등반자와 함께 지내는 안채 방(우리 방)에서 건네는 오늘의 대사 묶음과 탁자 위 깜짝 쪽지를 쓴다.',
   '- speaker의 정본 말씨(반말/해라체/해요체/하십시오체/부산 사투리)와 성격, 버릇을 첫 글자부터 끝 글자까지 엄격히 지킨다. 서술자 지문이나 해설은 절대 넣지 않는다.',
-  '- 반말을 쓰는 인물이 존댓말을 쓰거나, 존댓말을 쓰는 인물이 반말로 바꾸지 않는다. 부산 사투리 인물(권파도)은 반드시 자연스러운 부산 사투리를 유지한다.',
+  '- speaker.toReader에 이 상대를 위한 별도 말투가 있으면 그 설정과 speaker.speechRule을 따른다. 그 외에는 원래의 반말·존댓말을 바꾸지 않는다. 부산 사투리 인물(권파도)은 자연스러운 부산 사투리를 유지한다.',
   '- speakerPastLines는 이 인물이 실제 장면에서 한 말이다. 그 어투·호칭·감정의 결에 맞춘다.',
   '- memories(장 요약·인물 기억 쪽지·평상 기억·편지 요지·선물·입양 반려동물·수동 메모)와 room(현재 시간대·날씨·계절·방 테마·배치 소품·탁자 요리·방석 위 반려동물·플레이어 체력 상태·D+N)에 실제로 있는 사실만 자연스럽게 녹여 낸다. 목록에 없는 사건을 지어내지 않는다.',
   '- 반드시 제공된 JSON 스키마(version:1, greeting, paragraphs, closing, signature, postscript, gist) 하나만 출력하며 각 필드의 역할은 아래와 같다:',
@@ -1161,6 +1173,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
   const canon=CAST_BY_NAME.get(name) || null;
   const mailProf=FIXED_MAIL_PROFILES[name] || TOWER_NPC_MAIL_PROFILES[name] || null;
   const voiceProf=annexVoiceProfile(name);
+  const reader=annexReader(state,name);
   // 오늘 남긴 답장에 연결되는 과거 일기만 찾는다. 현재 글 자체는 회상 대상에서 뺀다.
   const today=adventureDay(state.clock);
   const reply=state.tower?.yard?.annex?.diary?.findLast(e=>e.partner===name && e.day===today)?.reply;
@@ -1190,12 +1203,13 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
       ...(canon && castAgeLabel(canon, state) ? {age:castAgeLabel(canon, state)} : {}),
       title:canon?.profile?.title || '',
       behavior:clip(canon?.profile?.behavior || '', 160),
-      register:mailProf?.register || voiceProf.style,
-      speechRule:mailProf?.speech || '',
+      register:reader?.register || mailProf?.register || voiceProf.style,
+      speechRule:reader?.speech || mailProf?.speech || '',
+      ...(reader ? {toReader:reader.notes} : {}),
       habit:mailProf?.habit || voiceProf.habits[0] || '',
-      closingExample:mailProf?.closing || voiceProf.noteClose || '',
-      speechSamples:samples.slice(0, 4),
-      speakerPastLines:recentSpeakerLines(state, name, 5),
+      closingExample:reader?.speech ? '' : mailProf?.closing || voiceProf.noteClose || '',
+      speechSamples:reader?.speech ? [] : samples.slice(0, 4),
+      speakerPastLines:reader?.speech ? [] : recentSpeakerLines(state, name, 5),
       relationshipStage:companion.stage,
       daysTogether:companion.daysTogether,
     },
@@ -1230,7 +1244,8 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
   };
 
   return {
-    system:ANNEX_VOICE_SYSTEM_PROMPT,
+    system:ANNEX_VOICE_SYSTEM_PROMPT+(reader ? '\n'+READER_GUIDANCE : '')+
+      (reader?.speech ? '\n이 상대에게는 대사와 쪽지(postscript) 모두 speaker.speechRule을 최우선으로 적용한다. '+reader.speech : ''),
     prompt:JSON.stringify(payload),
     useGuide:false,
     partnerName:name,

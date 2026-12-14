@@ -3,6 +3,7 @@
 import {diaryDraftKey} from './residence-diary.js';
 import {ANNEX_REPLY_MAX_LEN,archiveAnnexDiary} from '../game/annex.js';
 import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../game/annex-diary.js';
+import {annexReader,conflictsWithReader} from '../game/annex-reader.js';
 import {withDerivedCache} from '../game/derived-cache.js';
 
 export const freshResidence=()=>({
@@ -62,7 +63,7 @@ export function createDiaryWriter({read,update,client,selectModel,onWriting,onFa
       const result=await response;
       if (signal.aborted || read()?.id!==target.slot) return;
       const writing=parseAnnexDiary(result.text,partner);
-      if (!writing) return manual ? false : onFallback();
+      if (!writing || conflictsWithReader(writing.text,annexReader(read(),partner))) return manual ? false : onFallback();
       if (manual) onWriting(key,'saving');
       let applied=false;
       const saved=await update(next=>{

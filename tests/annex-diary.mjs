@@ -5,6 +5,7 @@ import {adventureDay,correctWorldClock} from '../dist/game/world-clock.js';
 import {ANNEX_STAMP_PLACES,initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {withDerivedCache} from '../dist/game/derived-cache.js';
 import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../dist/game/annex-diary.js';
+import {annexReader,conflictsWithReader} from '../dist/game/annex-reader.js';
 import {createDiaryWriter} from '../dist/ui/residence-actions.js';
 import {diaryDraftKey,residenceDiaryView} from '../dist/ui/residence-diary.js';
 import {annexVisitPets,resetAnnexPetPreview} from '../dist/ui/yard-annex.js';
@@ -33,6 +34,145 @@ function resident({mate='사현서',lovers=[],homeCity='bellgate'}={}) {
 
 const aiText='아까 건넨 우산은 현관에 펴 놨어. 돛나루에서 비를 맞고도 꽃부터 챙기더라. 다음엔 네 어깨도 좀 살펴.';
 const aiResult=(signature='사현서')=>JSON.stringify({version:1,greeting:'',paragraphs:[aiText],closing:'',signature,postscript:'',gist:'우산 한 자루'});
+
+const noBanmal='플레이어에게만 반말을 사용하지 않는다.';
+const respectful='오늘 우산을 건네주시던 손이 아직도 생각나요. 다음에는 제가 먼저 마중을 나갈게요.';
+
+test('교환일기에는 현재 상대의 관계·프로필을 넣고 기본 반말 지시와 어긋나는 예문은 뺀다',()=>{
+  const s=resident();
+  s.player.sheet.relationships='[사현서]\n어릴 때부터 함께 자란 친구다.\n'+noBanmal+'\n[남라온]\n남라온만 아는 비밀의 별명. 플레이어에게 늘 반말을 쓴다.';
+  s.player.description='사현서는 플레이어를 「별님」이라고 부른다. 비공개 내력은 전달하지 말 것.';
+  s.player.sheet.speech='나는 늘 반말을 한다.';
+  const entry=archiveAnnexDiary(s).entry;
+  const target={slot:s.id,partner:entry.partner,day:entry.day};
+  const req=prepareAnnexDiaryRequest(s,target),p=JSON.parse(req.prompt);
+  assert.ok(p.speaker.toReader.includes(noBanmal));
+  assert.match(req.prompt,/함께 자란 친구/);
+  assert.match(req.prompt,/별님/);
+  assert.match(p.speaker.speech,/존댓말만/);
+  assert.equal(p.speaker.example,undefined);
+  assert.equal(p.speaker.relationship,'동거인');
+  assert.match(req.system,/speaker\.toReader/);
+  assert.match(req.system,/존댓말만/);
+  assert.doesNotMatch(req.prompt,/절대 존댓말을 쓰지|남라온만|비공개 내력|나는 늘/);
+  assert.equal(req.useGuide,false);
+  const voice=prepareAnnexAiVoiceRequest(s);
+  const v=JSON.parse(voice.prompt);
+  assert.equal(v.speaker.register,'polite');
+  assert.deepEqual(v.speaker.toReader,p.speaker.toReader);
+  assert.deepEqual(v.speaker.speechSamples,[]);
+  assert.equal(v.speaker.closingExample,'');
+  assert.match(voice.system,/postscript.*speechRule/);
+  assert.doesNotMatch(voice.prompt,/절대 존댓말을 쓰지|정시에 와\./);
+  assert.match(entry.text,/요[.!]$/u);
+  validateRecord(s);
+});
+
+test('플레이어 대상의 예외만 해석하고 타인·반대 방향·다른 세이브의 말투는 섞지 않는다',()=>{
+  const s=resident(),before=structuredClone(s);
+  for(const rule of [noBanmal,'플레이어에게만 반말을 하지 않음','PC에게는 반말 금지','일기 검수한테만 존댓말을 사용한다.',
+    '현서는 타인에게 반말을 하지만 나에게는 존댓말을 쓴다.','플레이어께 절대로 반말을 쓰지 않는다.']){
+    s.player.sheet.relationships='사현서: '+rule;
+    assert.equal(annexReader(s,'사현서')?.register,'polite',rule);
+    assert.equal(annexReader(s,'남라온'),null,rule);
+  }
+  for(const rule of ['사현서에게만 반말을 사용하지 않는다.','플레이어는 사현서에게 존대를 쓴다.',
+    '나는 사현서에게만 존댓말을 쓴다.','남라온: '+noBanmal,'[남라온]\n'+noBanmal,'모두에게 존댓말을 사용한다.']){
+    s.player.sheet.relationships=rule;
+    assert.equal(annexReader(s,'사현서'),null,rule);
+  }
+  s.player.sheet.relationships='사현서는 플레이어에게만 존댓말을 쓰지 않는다.';
+  assert.equal(annexReader(s,'사현서').register,'banmal');
+  s.player.sheet.relationships='사현서: 평소 반말을 쓴다.';
+  s.player.description=noBanmal;
+  assert.equal(annexReader(s,'사현서').register,'polite');
+  assert.equal(annexReader(before,'사현서'),null);
+});
+
+test('긴 프로필 중간의 예외와 호칭을 찾아내고 편집 후 새 요청에서 즉시 갱신한다',()=>{
+  const s=resident();
+  s.player.sheet.notes='오래된 개인 기록.\n'.repeat(250)+'[사현서]\n'+noBanmal+'\n플레이어의 호칭은 별님.\n'+'비공개 설정.\n'.repeat(200);
+  const target={slot:s.id,...archiveAnnexDiary(s).entry};
+  const request=()=>withDerivedCache(()=>prepareAnnexDiaryRequest(s,target));
+  const req=request();
+  assert.match(req.prompt,/별님/);
+  assert.doesNotMatch(req.prompt,/개인 기록|비공개 설정/);
+  assert.ok(req.prompt.length<1600);
+  assert.match(JSON.parse(req.prompt).speaker.speech,/존댓말만/);
+  s.player.sheet.notes='';
+  const updated=JSON.parse(request().prompt);
+  assert.equal(updated.speaker.toReader,undefined);
+  assert.match(updated.speaker.speech,/반말/);
+  assert.ok(updated.speaker.example);
+});
+
+test('같은 날 연인을 전환할 때 서로 다른 호칭과 높임말을 분리한다',()=>{
+  const s=resident({lovers:['사현서','남라온']});
+  s.player.sheet.relationships='사현서: 플레이어에게만 반말 사용 안 함. 호칭은 달님. / 남라온: 플레이어에게 반말을 쓴다. 호칭은 대장.';
+  for (const partner of ['사현서','남라온','사현서']) {
+    selectAnnexPartner(s,partner);
+    const day=annexDiaryEntries(s)[0].day;
+    archiveAnnexDiary(s,{partner,day});
+    const req=prepareAnnexDiaryRequest(s,{slot:s.id,partner,day});
+    const {speaker}=JSON.parse(req.prompt);
+    assert.equal(speaker.relationship,'연인');
+    assert.match(speaker.speech,partner==='사현서' ? /존댓말만/ : /반말만/);
+    assert.match(req.prompt,partner==='사현서' ? /달님/ : /대장/);
+    assert.doesNotMatch(req.prompt,partner==='사현서' ? /대장/ : /달님/);
+  }
+  validateRecord(s);
+});
+
+test('첫 열람과 다시 받기에 최신 존대 예외를 반영하고 반말 응답은 재호출 없이 거른다',async()=>{
+  const s=resident();
+  s.player.sheet.relationships='사현서: '+noBanmal;
+  const {partner,day}=annexDiaryEntries(s)[0];
+  const requests=[];
+  let fallback=0;
+  const writer=createDiaryWriter({read:()=>s,update:async fn=>{fn(s);return true;},selectModel:()=>({ready:true}),
+    client:{letter:async input=>{requests.push(input);return {text:aiResult()};}},
+    onWriting:()=>{},onFallback:()=>fallback++});
+  await writer.visit({partner,day});
+  const entry=s.tower.yard.annex.diary[0];
+  assert.equal(requests.length,1);
+  assert.equal(fallback,1);
+  assert.equal(entry.fromAi,false);
+  assert.match(entry.text,/요[.!]$/u);
+  assert.doesNotMatch(entry.text,/HP|MP|챙겨 가\./);
+  const original=structuredClone(entry);
+  saveAnnexAiVoice(s,{quote:'왔어요?',lines:['따뜻하게 입으세요.'],noteText:'오늘은 늦게 왔어. 이제 좀 쉬어.'},{partner,day});
+  assert.deepEqual(entry,original);
+  assert.equal(s.tower.yard.annex.aiVoice.noteText,null);
+  saveAnnexDiaryReply(s,'답장은 남겨 주세요.',{partner,day});
+  claimAnnexNote(s,{partner,day});
+  const old=structuredClone(s.tower.yard.annex.diary[0]);
+  const manual=manualWriter(s,async input=>{
+    requests.push(input);
+    return {text:requests.length===2 ? aiResult() : aiResult().replace(aiText,respectful)};
+  }).writer;
+  assert.equal(await manual.reroll({partner,day},'따뜻한 어조로 써 줘.'),false);
+  assert.deepEqual(s.tower.yard.annex.diary[0],old);
+  assert.equal(await manual.reroll({partner,day}),true);
+  assert.equal(requests.length,3);
+  for(const req of requests)assert.match(JSON.parse(req.prompt).speaker.speech,/존댓말만/);
+  assert.deepEqual(s.tower.yard.annex.diary[0],{...old,text:respectful,title:'우산 한 자루',fromAi:true});
+  assert.equal(conflictsWithReader('“왔어?” 하고 물어보셨던 게 생각나요.',annexReader(s,partner)),false);
+  validateRecord(s);
+});
+
+test('프로필 편집은 이미 보관한 일기나 답장을 소급 수정하지 않는다',()=>{
+  const s=resident(),entry=archiveAnnexDiary(s).entry;
+  const target={slot:s.id,partner:entry.partner,day:entry.day};
+  assert.equal(saveAnnexDiaryText(s,target,{text:aiText}),true);
+  saveAnnexDiaryReply(s,'그날 이야기 기억해.',target);
+  const old=structuredClone(s.tower.yard.annex.diary);
+  s.player.description='사현서: '+noBanmal;
+  assert.equal(annexDiaryEntries(s)[0].text,aiText);
+  assert.deepEqual(s.tower.yard.annex.diary,old);
+  s.clock.elapsedMinutes+=1440;
+  assert.match(annexDiaryEntries(s)[0].text,/요[.!]$/u);
+  validateRecord(s);
+});
 
 test('교환일기 모델은 같은 사람의 마지막 답장과 함께 본 장면만 짧게 읽는다',()=>{
   const s=resident();
