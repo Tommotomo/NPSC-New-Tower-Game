@@ -10,6 +10,7 @@ import {characterAffinities} from './affinity.js';
 import {asksForConfidence,privateConversation} from './personal-stories.js';
 import {recallScenes} from './scene-memory.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
+import {letterGist, letterReference, letterText} from './mail-memory.js';
 import {porchMemoryLinesForPerson} from './porch-memory.js';
 import {adventureDay, worldTime, worldWeather} from './world-clock.js';
 import {canaanSceneRule, CANAAN_EXECUTIVES} from './canaan.js';
@@ -63,7 +64,7 @@ export const LETTER_SYSTEM_PROMPT = [
   '- shared는 함께 겪은 일이고 heard는 전해 들은 일이다. heard는 들었다고만 쓰며, 두 목록에 없는 등반자의 행적을 지어내지 않는다.',
   '- shared의 [평상] 기억은 sender 본인이 먹은 다과와 반응, 실제 나눈 대화, 남긴 부탁 쪽지, 받은 물건과 건넨 답례다. 이번 화제나 답장에 관련된 경험을 구체적으로 자연스럽게 반영하되 매 편지에 모두 나열하지 않는다. 등반자 부재 중 방문은 함께 겪은 대화로 바꾸지 않고, 과거의 답례를 이번 편지의 새 동봉품으로 쓰지 않는다.',
   '- heard는 참고용 소문일 뿐 필수 항목이 아니다. 이번 편지의 화제와 자연스럽게 어울릴 때만 짧게 쓰고, 매 편지 끝에 탑 돌파 층수를 습관처럼 덧붙이지 않는다.',
-  '- pastLetters는 이전에 보낸 편지 요지다. 이미 다룬 화제·소식·인사 전개나 비슷한 맺음 패턴을 되풀이하지 말고 새로운 이야깃거리를 꺼낸다.',
+  '- pastLetters는 이전에 보낸 편지의 현재 보관 내용이다. 같은 편지에 대한 shared의 기억과 다르면 보관 본문을 따른다. 이미 다룬 화제·소식·인사 전개나 비슷한 맺음 패턴을 되풀이하지 말고 새로운 이야깃거리를 꺼낸다.',
   '- must의 항목은 모두 본문에 넣는다. letter.replyHook이 있으면 등반자 편지에 답한 뒤 자연스럽게 그 화제를 이어 간다.',
   '- 뻔한 안부 인사만 반복하지 말고, sender의 일상·관심사·생각에서 나온 구체적인 작은 사건이나 장면을 능동적으로 꺼낸다. 냉랭하거나 과묵한 성격이 아니라면 등반자가 답장하고 싶어질 구체적인 질문이나 화두를 하나 건넨다.',
   '- adoptedPets가 있으면 등반자에게서 입양해 키우는 고양이·강아지 정보다. 입양일과 생일이 적혀 있으면 그 날짜도 기억해 자연스럽게 반영하고, 화제에 어울릴 때 아이의 성장·버릇·근황을 나누거나 돌봄 질문을 건넬 수 있다.',
@@ -485,12 +486,14 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
 
   // 이 인물과 주고받은 지난 편지의 요지 최근 5개 (최신 순)
   const pastLetters = mail.inbox
-    .filter(m => m.id !== entry.id && m.from === entry.from && m.openedAt !== null && mail.bodies[m.id]?.gist)
+    .filter(m => m.id !== entry.id && m.from === entry.from && m.openedAt != null && letterGist(mail.bodies[m.id]))
     .sort((a, b) => (b.sentAt ?? 0) - (a.sentAt ?? 0))
     .slice(0, 5)
     .map(m => {
       const label = m.topicId && MAIL_TOPIC_LABELS[m.topicId] ? ` [${MAIL_TOPIC_LABELS[m.topicId]}]` : '';
-      return clip(`${dateLineFor(state, m.sentAt)}${label}: ${mail.bodies[m.id].gist}`, 75);
+      const body = mail.bodies[m.id];
+      const gist = clip(`${dateLineFor(state, m.sentAt)}${label}: ${letterGist(body)}`, 75);
+      return body.rewriteId || body.writtenAt > m.openedAt ? `${gist} (보관 본문: ${letterText(body)})` : gist;
     });
 
   // 비밀 규칙: 가나안 관련 인물·기관이면 열린 단계까지만 canaanSceneRule을 넘긴다.
@@ -506,13 +509,14 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   // 직접 주고받은 편지의 질문만 사용한다. 발송 뒤의 일기와 기관 명의의 편지는 제외한다.
   const personalReply = (entry.fromKind === 'fixed' || entry.fromKind === 'special') && outboxEntry?.to === targetName;
   const personalQuestion=entry.fromKind==='fixed' && personalReply && asksForConfidence(playerLetterText,targetName);
+  const currentLetter = letterReference(mail, entry);
   const memoryNotes = targetName
     ? characterMemoryLinesForPerson(state, targetName, {
         includeAdoptedPets: entry.fromKind !== 'fixed' || !adoptedPetLines.length,
         query: personalReply ? playerLetterText : '',
         queryDay: personalReply ? adventureDay(state.clock,outboxEntry.sentAt) : undefined,
         throughDay: adventureDay(state.clock,entry.sentAt),
-      }).map(line => clip(`[기억 쪽지] ${line}`, 180))
+      }).filter(line => !currentLetter(line)).map(line => clip(`[기억 쪽지] ${line}`, 180))
     : [];
   const porchMemories=targetName ? porchMemoryLinesForPerson(state,targetName,{limit:4,max:260,query:playerLetterText}) : [];
   const shared = targetName

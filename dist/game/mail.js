@@ -1,6 +1,8 @@
 // 편지 시스템 핵심 규칙: 저장 구조·이관·우편 거점·배달 시간·받는 이·편지 쓰기·수신 발생·약속·동봉·기본 서술·일지/장면 연결.
 // 언제 누구에게서 무엇이 오는지, 동봉품·약속·호감은 모두 이 모듈(게임)이 결정한다. 모델은 본문만 쓴다.
 import {guildRescueLetters} from './guild.js';
+import {refreshLetterMemories} from './chapter-memory.js';
+import {letterGist, letterText} from './mail-memory.js';
 import {placeById, PLACES} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {characterSpeechSamples} from './cast-library.js';
@@ -386,6 +388,7 @@ function validBodyEntry(body) {
   if (!plain(body)) return false;
   if (typeof body.greeting !== 'string' || !Array.isArray(body.paragraphs) || typeof body.closing !== 'string' ||
       typeof body.signature !== 'string' || typeof body.postscript !== 'string' || typeof body.gist !== 'string') return false;
+  if (body.rewriteId !== undefined && (typeof body.rewriteId !== 'string' || body.rewriteId.length > 64)) return false;
   if (!['model', 'fallback', 'template'].includes(body.source)) return false;
   return true;
 }
@@ -2105,9 +2108,11 @@ export function openMailEntry(state, mailId, bodyObj, {isRewrite = false} = {}) 
   const entry = mail.inbox.find(m => m.id === mailId);
   if (!entry) throw new Error('편지를 찾을 수 없어.');
   const now = state.clock.elapsedMinutes;
-  const firstOpen = entry.openedAt === null;
+  const firstOpen = entry.openedAt == null;
 
-  mail.bodies[mailId] = {
+  if (isRewrite && (firstOpen || state.pendingReply)) throw new Error('장면을 마치고 읽은 편지에서 다시 시도해 줘.');
+  const rewriteId = isRewrite ? globalThis.crypto.randomUUID() : bodyObj.rewriteId;
+  const body = {
     greeting: bodyObj.greeting,
     paragraphs: [...bodyObj.paragraphs],
     closing: bodyObj.closing,
@@ -2118,9 +2123,12 @@ export function openMailEntry(state, mailId, bodyObj, {isRewrite = false} = {}) 
     provider: bodyObj.provider || '',
     model: bodyObj.model || '',
     writtenAt: now,
+    ...(rewriteId ? {rewriteId} : {}),
   };
+  if (isRewrite) refreshLetterMemories(state, entry, body);
+  mail.bodies[mailId] = body;
 
-  if (firstOpen && !isRewrite) {
+  if (firstOpen) {
     entry.openedAt = now;
     // 8.2절: 봉투를 뜯을 때 동봉품이 가방에 들어온다(게임 정산)
     if (entry.enclosed && !entry.enclosed.received) {
@@ -2204,24 +2212,38 @@ export function updateMailSettings(state, patch = {}) {
 // ------------------------------------------------------------------ 장면 요약 · 일정 · 자유 입력 · 탑 NPC 재회 인사
 
 // 11.2절: 장면 요청에 mail 한 줄을 더한다. 지금 현장에 있는 인물과 주고받은 최근 편지 요지 둘까지 + 진행 중 약속 한 줄.
-export function mailSceneSummary(state) {
+export function mailSceneSummary(state, {addressed, words = ''} = {}) {
   const mail = state?.field?.mail;
   if (!mail) return null;
   const present = new Set([state.encounter, ...(state.scenePeople || []), ...(state.partyMembers || [])].filter(Boolean));
   const randomLine = randomMailSceneLine(state);
   if (!present.size) return randomLine || null;
   const now = state.clock?.elapsedMinutes ?? 0;
-  const gists = [];
-  for (const m of mail.inbox) {
-    if (!present.has(m.from) || m.arriveAt > now) continue;
-    if (m.openedAt === null) {
-      gists.push(`${m.from}: 편지를 보냈으나 등반자가 아직 읽지 않음`);
-    } else {
+  const aboutMail = /편지|답장|서신|우편|추신|봉투|동봉/u.test(words);
+  const focus = addressed || (aboutMail ? state.encounter : null);
+  const rank = m => (m.from === focus ? 2 : 0) + (aboutMail && m.openedAt != null ? 1 : 0);
+  const candidates = mail.inbox.filter(m => present.has(m.from) && m.arriveAt <= now)
+    .sort((a, b) => rank(b) - rank(a) || b.arriveAt - a.arriveAt);
+  const recent = candidates.slice(0, 2);
+  // 예전 편지를 방금 다시 쓴 경우에도 가장 최근에 도착한 편지와 함께 기억한다.
+  if (candidates.length > 2 && recent[0].openedAt != null) {
+    let latest = recent[1].arriveAt;
+    for (const m of candidates.slice(1)) {
+      if (m.openedAt == null || m.from !== recent[0].from) continue;
       const body = mail.bodies[m.id];
-      gists.push(`${m.from}의 편지 요지: ${body?.gist || m.cause}`);
+      if (!body?.rewriteId || body.writtenAt < latest) continue;
+      latest = body.writtenAt;
+      recent[1] = m;
     }
-    if (gists.length >= 2) break;
   }
+  const gists = recent.map((m, i) => {
+    if (m.openedAt == null) return `${m.from}: 편지를 보냈으나 등반자가 아직 읽지 않음`;
+    const body = mail.bodies[m.id];
+    const includeText = aboutMail || body?.rewriteId || body?.writtenAt > m.openedAt;
+    const text = includeText ? letterText(body, aboutMail && (i === 0 || body?.rewriteId) ? 1600 : 180) : '';
+    const gist = letterGist(body) || m.cause;
+    return `${m.from}의 편지 요지: ${gist}` + (text ? ` (보관 본문: ${text})` : '');
+  });
   const activeAppt = mail.appointments.find(a => a.status === 'confirmed' && present.has(a.with));
   const apptLine = activeAppt
     ? `진행 중 약속: ${activeAppt.with} · ${formatAppointmentDay(state, activeAppt)} ${activeAppt.slot} · ${placeById[activeAppt.place]?.name || activeAppt.place}`

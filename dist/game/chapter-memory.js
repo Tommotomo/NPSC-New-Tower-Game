@@ -1,6 +1,7 @@
 // 제안 1(장 요약) · 제안 2(인물별 기억 쪽지, 편지 왕래 포함) 핵심 엔진.
 // 저장 위치: state.field.chronicle (기존 세이브와 완전 하위 호환, 턴 되돌리기·완료 장면 재작성과 안전 연동).
 import {placeById} from './data.js';
+import {letterGist, letterReference, mailRevision} from './mail-memory.js';
 import {rosterPersonCheck, validPartyName} from './party.js';
 import {sceneSpeaker, turnWitnessesByTurn} from './scene-memory.js';
 import {porchMemoryEvents} from './porch-memory.js';
@@ -41,6 +42,7 @@ export const SUMMARY_SYSTEM_PROMPT = [
   '- 기존 기억 쪽지(existingCharacterNotes)가 있는 인물은 이전의 중요한 약속·인연을 유지하면서 이번 구간의 새 일을 통합해 2~3줄로 갱신한다.',
   '- 지식 경계 엄수: 각 인물의 characterNotes에는 그 인물이 직접 자리에 있었던 턴(present에 이름이 있는 턴)과 그 인물 본인과 주고받은 편지(letterExchanges)·평상 쪽지(gateNoteExchanges에서 person이 일치하는 기록)의 내용만 쓴다. 다른 인물이 혼자 들었거나 다른 사람과 주고받은 편지·쪽지·사건은 절대 섞지 않는다.',
   '- 편지·쪽지 내용 반영: letterExchanges와 gateNoteExchanges는 등반자와 해당 인물이 실제로 주고받아 전달·정산된 기록이다. 그 속의 약속·안부·고백·선물·사과·부탁·답례·평상 방문을 장 요약과 해당 person의 기억 쪽지에 빠뜨리지 않고 반영한다.',
+  '- 받은 편지를 요약할 때는 발신자와 편지 요지를 한 문장에 적고 다른 사건은 별도 문장에 쓴다. 편지 내용은 해당 원고를 우선한다.',
   '- 평상 경험 반영: gateNoteExchanges의 item·reaction은 먹은 다과와 반응, noteText는 본인이 쓴 부탁 쪽지, givenItem은 건네받은 물건, rewardItem·gift·reply는 본인이 남긴 답례, request·choice는 짧은 부탁과 선택, conversation은 완료된 실제 대화다. 호감이 오르지 않은 경험도 기억한다. absent는 등반자 부재 중 혼자 들른 일이므로 함께 대화했다고 쓰지 않는다. 이 목록의 person을 같은 턴의 다른 장면까지 목격한 사람으로 간주하지 않는다.',
   '- 제공된 JSON 형식의 객체 하나만 출력한다. 설명·HTML·코드 블록은 금지한다.',
 ].join('\n');
@@ -150,6 +152,43 @@ export function rebuildCharacterNotes(chapters = [], {beforeTurn = Infinity} = {
     }
   }
   return active;
+}
+
+// 요약은 자유 문장이므로 원고의 고유 구절을 확인한 뒤 해당 문장만 바꾼다.
+// 후속 장의 누적 기억에도 남을 수 있다. 직접 쓴 장과 다른 인물의 기억은 건드리지 않는다.
+export function refreshLetterMemories(state, entry, nextBody) {
+  const chronicle = state.field.chronicle;
+  const chapters = chronicle?.chapters || [];
+  const first = chapters.findIndex(ch => ch.mailIds?.includes(entry.id));
+  if (first < 0) return;
+  const sender = entry.from;
+  const label = `${sender}의 편지`;
+  const gist = letterGist(nextBody);
+  const replacement = gist ? `${label} · ${gist}` : label;
+  const matches = letterReference(state.field.mail, entry);
+
+  function refreshLines(lines, personal) {
+    const updated = lines.map(line => {
+      const parts = line.split(/(?<=[.!?。])\s+/u);
+      const result = parts.map(part => {
+        if (!personal && !part.includes(sender) && !/편지|답장|서신|추신/u.test(part)) return part;
+        return matches(part) ? replacement : part;
+      });
+      if (!result.includes(replacement)) return line;
+      return [...new Set(result)].join(' ').slice(0, personal ? 220 : 260);
+    });
+    return updated.some((line, i) => line !== lines[i]) ? [...new Set(updated)] : lines;
+  }
+
+  for (const chapter of chapters.slice(first)) {
+    if (chapter.source === 'manual') continue;
+    if (matches(chapter.title) && /편지|답장|서신/u.test(chapter.title)) chapter.title = label.slice(0, 60);
+    chapter.lines = refreshLines(chapter.lines, false);
+    if (chapter.characterNotes?.[sender]) {
+      chapter.characterNotes[sender] = refreshLines(chapter.characterNotes[sender], true);
+    }
+  }
+  chronicle.characterNotes = rebuildCharacterNotes(chapters);
 }
 
 export function pruneChronicleAfterTurn(state, maxTurn) {
@@ -605,6 +644,7 @@ export function buildChapterSummaryRequest(state, span) {
     places: places.length ? places : [placeById[state.place]?.name || state.place],
     eligibleCharacters,
     mailIds,
+    mailRevision: mailRevision(state, mailIds),
     gateLogIds: (JSON.parse(prompt).gateNoteExchanges || []).filter(event=>eligibleCharacters.includes(event.person)).map(event=>event.id),
     letterCount: letterExchanges.length,
   };
@@ -612,7 +652,10 @@ export function buildChapterSummaryRequest(state, span) {
 
 // ------------------------------------------------------------------ 저장 커밋
 
-export function commitChapterSummary(state, span, validated, {provider = '', model = '', places = [], mailIds = [], gateLogIds = [], source = 'model'} = {}) {
+export function commitChapterSummary(state, span, validated, {provider = '', model = '', places = [], mailIds = [], mailRevision: expectedRevision, gateLogIds = [], source = 'model'} = {}) {
+  if (expectedRevision !== undefined && expectedRevision !== mailRevision(state, mailIds)) {
+    throw new Error('요약하는 동안 편지가 바뀌었어. 새 내용으로 다시 요약해 줘.');
+  }
   const chronicle = chronicleState(state);
   const existingLast = chronicle.chapters.at(-1)?.toTurn ?? 0;
   if (span.toTurn <= existingLast) {

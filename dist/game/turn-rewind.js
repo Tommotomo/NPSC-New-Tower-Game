@@ -148,7 +148,7 @@ function applyUndoEntries(state, undo) {
     if (state.player && saved[key] !== undefined && !Object.hasOwn(state.player, key)) state.player[key] = saved[key];
   }
   if (savedMailBodies && state.field?.mail && typeof state.field.mail === 'object') {
-    state.field.mail.bodies = {...savedMailBodies, ...(state.field.mail.bodies || {})};
+    state.field.mail.bodies = {...(state.field.mail.bodies || {}), ...savedMailBodies};
   }
   if (savedChronicle && state.field && typeof state.field === 'object') {
     state.field.chronicle = savedChronicle;

@@ -15,6 +15,7 @@ import {playResource} from './play-resources.js';
 import {porchMemoryEvents,porchMemoryLinesForPerson} from './porch-memory.js';
 import {expeditionBonds} from './bond-records.js';
 import {characterMemoryLinesForPerson} from './chapter-memory.js';
+import {letterGist, letterText} from './mail-memory.js';
 import {recallScenes} from './scene-memory.js';
 import {adventureDay,worldTime,worldWeather,worldWeekday} from './world-clock.js';
 import {annexDiarySchedule,isAnnexReplyDay} from './annex-time.js';
@@ -875,12 +876,12 @@ export function gatherAnnexVoiceContext(state, {companion, tod, tableDishName, c
     const mail=state?.field?.mail;
     if (mail && typeof mail==='object') {
       const bodies=mail.bodies || {};
-      const opened=(Array.isArray(mail.inbox) ? mail.inbox : [])
-        .filter(m=>m?.from===name && m.openedAt !== null && m.openedAt !== undefined);
-      const lastIn=opened[opened.length - 1];
+      const lastIn=(Array.isArray(mail.inbox) ? mail.inbox : [])
+        .find(m=>m?.from===name && m.openedAt != null);
       if (lastIn) {
-        const gist=bodies[lastIn.id]?.gist || lastIn.formal?.subject || lastIn.must?.[0] || '';
-        if (gist) latestMailIn={gist};
+        const body=bodies[lastIn.id];
+        const gist=letterGist(body) || lastIn.formal?.subject || lastIn.must?.[0] || '';
+        if (gist) latestMailIn={gist, text:letterText(body)};
       }
       const appts=(Array.isArray(mail.appointments) ? mail.appointments : [])
         .filter(a=>a?.with===name && ['confirmed','done'].includes(a.status));
@@ -1249,6 +1250,7 @@ export const ANNEX_VOICE_SYSTEM_PROMPT = [
   '- speaker.toReader에 이 상대를 위한 별도 말투가 있으면 그 설정과 speaker.speechRule을 따른다. 그 외에는 원래의 반말·존댓말을 바꾸지 않는다. 부산 사투리 인물(권파도)은 자연스러운 부산 사투리를 유지한다.',
   '- speakerPastLines는 이 인물이 실제 장면에서 한 말이다. 그 어투·호칭·감정의 결에 맞춘다.',
   '- memories(장 요약·인물 기억 쪽지·평상 기억·편지 요지·선물·입양 반려동물·수동 메모)와 room(현재 시간대·날씨·계절·방 테마·배치 소품·탁자 요리·방석 위 반려동물·플레이어 체력 상태·D+N)에 실제로 있는 사실만 자연스럽게 녹여 낸다. 목록에 없는 사건을 지어내지 않는다.',
+  '- 같은 편지의 기억이 서로 다르면 memories.latestMailText에 보관된 본문을 기준으로 삼는다.',
   '- 반드시 제공된 JSON 스키마(version:1, greeting, paragraphs, closing, signature, postscript, gist) 하나만 출력하며 각 필드의 역할은 아래와 같다:',
   '  * greeting: 방에 들어온 등반자에게 건네는 오늘의 대표 한마디 (1~2문장, 따옴표 없이).',
   '  * paragraphs: 방 안에서 「말 걸기」를 눌렀을 때 차례대로 들려줄 독립 대사 4~5개 배열. 각 원소는 1~2문장(따옴표 없이)으로, ① 현재 방 상황/체력/탁자 요리/날씨 반응, ② 최근 함께한 사건·장 요약·편지·평상·선물 기억 구체적 회상, ③ 방 소품·테마·반려동물·캐릭터 고유 버릇, ④ D+N과 관계(동거인/연인/약혼자/부부)에 대한 진심을 골고루 담는다.',
@@ -1345,6 +1347,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
       latestChapter:ctx.latestChapter,
       porchMemories:porchMemoryLinesForPerson(state, name, {limit:3, max:160}),
       latestMailGist:ctx.latestMailIn?.gist || null,
+      ...(ctx.latestMailIn?.text ? {latestMailText:ctx.latestMailIn.text} : {}),
       appointment:ctx.upcomingAppt,
       latestGift:ctx.latestGift,
       adoptedPet:ctx.adoptedPet || null,

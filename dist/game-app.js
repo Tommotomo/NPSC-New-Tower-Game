@@ -1254,7 +1254,7 @@ async function handleMailRewrite(id, trigger) {
     turn: state.turn,
     turnText: `${entry.from}의 편지`,
     title: '편지 다시 쓰기',
-    description: '원하는 어조나 강조하고 싶은 내용을 적어 줘.<br>동봉품·약속·호감은 바뀌지 않고 본문만 새로 받아 보관해.',
+    description: '원하는 어조나 강조하고 싶은 내용을 적어 줘.<br>새로 쓴 본문을 보관하고 보낸 사람도 그 내용으로 기억해. 동봉품·약속·호감은 그대로야.',
     placeholder: '조금 더 다정한 어조로 써 줘.\n안부 인사 뒤에 최근 날씨 이야기를 덧붙여 줘.',
     submitLabel: '다시 쓰기',
     trigger,
@@ -1313,7 +1313,7 @@ async function handleMailRewrite(id, trigger) {
         else syncMailTelemetryNodes();
       },
     });
-    if (!playing() || state.id !== slot) return;
+    if (controller.signal.aborted || !playing() || state.id !== slot) return;
     const check = validateLetterResponse(result.text, {senderName: entry.from, senderTitle: entry.formal?.sender, repairSignature: true});
     if (!check.ok) {
       throw new Error(`다시 쓴 편지 형식을 확인하지 못했어(${check.reason}). 이전 편지는 그대로 보관되어 있어.`);
@@ -1332,7 +1332,7 @@ async function handleMailRewrite(id, trigger) {
     });
     if (ok) {
       sfx.play('paper');
-      showToast('편지 다시 쓰기', `${entry.from}의 편지를 새로 받아 보관했습니다.`);
+      showToast('편지 다시 쓰기', `${entry.from}의 편지와 기억에 새 내용을 반영했습니다.`);
       announce(`${entry.from}의 편지를 다시 썼어.`);
     }
   } catch (error) {
@@ -1623,6 +1623,7 @@ async function runChapterSummary({beforePlace = null, afterPlace = null, force =
         model: result.model || '',
         places: req.places,
         mailIds: req.mailIds,
+        mailRevision: req.mailRevision,
         gateLogIds: req.gateLogIds,
         source: 'model',
       });

@@ -720,7 +720,7 @@ function autoAlbumEntries(state, companion, homeCity, milestones, savedMemories)
       const bodies=mail.bodies && typeof mail.bodies==='object' ? mail.bodies : {};
       const inbox=(Array.isArray(mail.inbox) ? mail.inbox : [])
         .filter(m=>m?.from===name && m.openedAt !== null && m.openedAt !== undefined)
-        .slice(-16);
+        .slice(0, 16);
       for (const m of inbox) {
         const mDay=state?.clock ? adventureDay(state.clock, m.sentAt ?? m.arriveAt ?? 0) : today;
         const body=bodies[m.id];
