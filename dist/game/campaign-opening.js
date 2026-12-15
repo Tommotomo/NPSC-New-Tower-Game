@@ -1,4 +1,4 @@
-import {priorBond,sharedMemory} from './prior-bonds.js';
+import {priorBond} from './prior-bonds.js';
 import {castPerson} from './cast-library.js';
 import {openingHook} from './opening-hooks.js';
 import {travelPartner} from './party.js';
@@ -72,17 +72,14 @@ function personalOpening(opening,player,name,state) {
 }
 
 export function firstOpening(name,arrival=morning,player,state) {
-  const history=priorBond(player,name);
-  if (!history) return personalOpening(baseOpening(name,arrival),player,name,state);
+  if (!priorBond(player,name)) return personalOpening(baseOpening(name,arrival),player,name,state);
   const opening=baseOpening(null,arrival);
-  opening.gm+='\n\n'+sharedMemory(player,history,{brief:true});
+  opening.gm+='\n\n수레가 지나간 자리로 낯익은 얼굴이 보인다. '+name+'도 이쪽을 알아보고 걸음을 멈춘다.';
   return personalOpening(opening,player,name,state);
 }
 
 export function returningOpening(hasVisitedCity,name,previouslyMet=name==='남라온',player,state) {
-  const history=priorBond(player,name);
-  const opening=returningScene(hasVisitedCity,name,previouslyMet || Boolean(history));
-  if (history) opening.gm+='\n\n'+sharedMemory(player,history,{brief:true});
+  const opening=returningScene(hasVisitedCity,name,previouslyMet || Boolean(priorBond(player,name)));
   return personalOpening(opening,player,name,state);
 }
 

@@ -41,7 +41,7 @@ function requestFor(state) {
   const rules = [openingRules];
   if (context.priorBonds) rules.push(MEMORY_RULE);
   if (state.encounter) {
-    if (bonds.some(row=>row.person===state.encounter)) rules.push('party.meeting은 이미 아는 상대다. 첫 장면은 재회로 시작하고 사연에 담긴 구체적인 일을 떠올린다. 자기소개를 되풀이하지 않는다.');
+    if (bonds.some(row=>row.person===state.encounter)) rules.push('party.meeting은 이미 아는 상대다. 첫 장면은 재회로 시작하고 두 사람이 서로를 알아보는 모습을 자연스럽게 보여 준다. 자기소개를 되풀이하지 않는다.');
     else rules.push('party.meeting의 이름으로 첫 만남을 그린다. travellingWith가 있을 때만 동행한다. 선택한 일행 외에 이름 있는 인물이나 기록에 없는 친분·이력을 더하지 않는다.');
     if (speech.length) rules.push('companion.speech의 종결어미·호흡·호칭을 살리되 예문을 복창하지 않는다.');
     if (companion?.direction) rules.push('companion.direction의 상대·상황별 말투를 첫 대사부터 적용한다.');

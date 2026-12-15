@@ -105,6 +105,8 @@ function recentHistory(state, end, witnessMap) {
   let chosenOpening = false;
   for (let i = end - 1; i >= 0; i--) {
     const entry = log[i];
+    // 예전 버전이 삽입한 인연 설정은 일지에 보존하되 실제 대화로 다시 전달하지 않는다.
+    if (entry.topic==='recall.priorBond') continue;
     if (group?.turn !== entry.turn) {
       if (turns.length === 12) break;
       privateSheetTurn = false;
@@ -1330,7 +1332,7 @@ function commitProjection(state,next) {
 }
 
 function fixedNarrative(line) {
-  return line.expeditionBackground || line.topic==='atlas.record' || line.topic==='recall.kuduni' || line.topic==='relationship.record' || line.topic==='trust.record' || line.topic==='recall.priorBond';
+  return line.expeditionBackground || line.topic==='atlas.record' || line.topic==='recall.kuduni' || line.topic==='relationship.record' || line.topic==='trust.record';
 }
 
 export function commitLocalTurnUpdates(state, id) {

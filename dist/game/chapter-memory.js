@@ -219,7 +219,7 @@ function isPrivateLogEntry(entry) {
   if (!entry) return true;
   if (entry.audience === 'player') return true;
   if (entry.expeditionBackground || entry.affinityLookup) return true;
-  if (['player.sheet', 'atlas.record', 'cast.testimony'].includes(entry.topic)) return true;
+  if (['player.sheet', 'atlas.record', 'cast.testimony', 'recall.priorBond'].includes(entry.topic)) return true;
   return false;
 }
 

@@ -193,6 +193,7 @@ export function recallScenes(state, query='', {
   const frequency=new Map();
   for (const line of state.log) {
     if (line.turn>=end || (place && line.place!==place)) continue;
+    if (line.topic==='recall.priorBond' && !literal) continue;
     let group=groups.get(line.turn);
     if (!group) {
       group={turn:line.turn,place:line.place,placeName:placeById[line.place]?.name || line.place,lines:[],terms:new Set(),people:new Set()};

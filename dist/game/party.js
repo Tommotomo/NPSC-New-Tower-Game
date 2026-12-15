@@ -332,8 +332,7 @@ function note(state,action,person,meta) {
   if (irePair(person) && (action==='leave' || action==='join') && canSeparateIre(state)) entry.separateJourney=true;
   state.log.push(entry);
   if (meta.source==='menu' && (action==='meet' || action==='focus')) {
-    const bond=priorBond(state.player,person);
-    if (bond) entry.text+=' · '+state.player.name+'의 얼굴을 알아본다. (사전 인연 · '+bond.relation+')';
+    if (priorBond(state.player,person)) entry.text+=' · '+state.player.name+'의 얼굴을 알아본다.';
     const recognition=kuduniRecognition(state,person);
     if (recognition && metCityNpc(state,person)) entry.text+=' · '+recognition;
   }
