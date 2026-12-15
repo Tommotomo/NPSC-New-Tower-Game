@@ -1,3 +1,4 @@
+import {memoriesFor,MEMORY_RULE} from './prior-bonds.js';
 // 7.3~7.5절 편지 모델 요청 조립기.
 // 인물은 자기가 아는 것(shared + 7.5절 경로로 닿은 heard)만 재료로 쓴다.
 // 등반자 시트의 비밀·메모 칸, 혼자 한 일, 가방과 재화, 다른 인물과의 호감, 열리지 않은 비밀 단계는 절대 넣지 않는다.
@@ -543,7 +544,9 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
 
   const topicLabel = entry.topicId && MAIL_TOPIC_LABELS[entry.topicId] ? MAIL_TOPIC_LABELS[entry.topicId] : null;
 
+  const priorBonds=entry.fromKind==='fixed' ? memoriesFor(state.player,[targetName]) : [];
   const context = {
+    ...(priorBonds.length ? {priorBonds} : {}),
     letter: {
       kind: entry.kind,
       length: lengthGuide(entry, tone),
@@ -574,7 +577,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   };
 
   const guidance = String(extraGuidance || '').trim();
-  const system = (guidance
+  const system = (priorBonds.length ? MEMORY_RULE+'\n' : '')+(guidance
     ? `${LETTER_SYSTEM_PROMPT}\n\n[다시 쓰기 추가 지침]\n${clip(guidance, 600)}`
     : LETTER_SYSTEM_PROMPT)+(personalQuestion ? '\n보낸 이의 개인사는 privateTalk에 열린 범위만 말한다. 비어 있으면 그 인물의 말씨로 거절한다. 다른 인물이나 기관의 비밀을 추측하지 않는다.' : '');
 

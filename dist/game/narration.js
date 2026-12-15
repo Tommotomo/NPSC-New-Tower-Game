@@ -20,6 +20,7 @@ import { canAppearHere, encounterCasting } from './encounter-casting.js';
 import { applyPartyEvents, checkVisitorArrivals, isNonSceneLookup, plausiblePersonName, scanScenePresence } from './party-events.js';
 import { fadeQuietVisitors, includeNarratedPeople } from './presence-fade.js';
 import {departurePeople, localPeopleAtDeparture} from './travel-presence.js';
+import {memoriesFor} from './prior-bonds.js';
 import { applyConfirmedUpdates } from './rp-updates.js';
 import {playResourceValues} from './play-resources.js';
 import {applyRpResources} from './rp-resources.js';
@@ -596,8 +597,11 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const offstageObj = sheetInquiry ? {people:[]} : offstageReferences(current.player.text,publicContext,actor.name,
     [...roster.present,...casting.candidates.map(person=>person.name)],state,{fullNames:dossier.fullNames,relationshipFocus:roster.present});
   const relatedNames = new Set([...roster.present,...offstageObj.people.map(person=>person.name)]);
+  if (current.player.trustCommand) relatedNames.add(current.player.trustCommand.person);
   const relationshipCommand=current.aftermath.find(line=>line.relationshipCommand)?.rpChange;
   if (relationshipCommand) relatedNames.add(relationshipCommand.person);
+  const priorBonds=sheetInquiry ? [] : memoriesFor(actor,[addressedTo,state.encounter,state.companion,
+    ...roster.present,...casting.candidates.map(row=>row.name).filter(name=>words.includes(name))]);
   const confirmedRels = confirmedRelationships(state,current.player.text,relatedNames);
   const affinities = characterAffinities(state);
   const listener=addressed || companionObj?.name;
@@ -607,8 +611,10 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
   const confidences=privateTalk ? privateConversation(listener,affinities.get(listener),actor,words) : [];
   const affinityNames = [...new Set([state.encounter,state.companion,...relatedNames,addressed])].filter(name=>affinities.has(name));
   const playerAffinities = affinityNames.slice(0,8).map(name=>{
-    const {stage,score} = affinities.get(name);
-    return {person:name,stage,score};
+    const {stage,score,trust:earned} = affinities.get(name);
+    // 대기 중인 턴은 신뢰 계산에서 제외된다. 이 장면에는 명령으로 확정한 수치를 전한다.
+    const trust=current.player.trustCommand?.person===name ? current.player.trustCommand.value : earned;
+    return {person:name,stage,score,...(trust===undefined ? {} : {trust})};
   });
 
   const thisTurn = { turn: current.player.turn, action:current.player.sceneAction || 'act', declaration: clip(current.player.text, 2000), target: target.name, physicallyAtTarget: target.id === here.id, confirmedEvents: events };
@@ -688,6 +694,7 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     ...(personalQuestion ? {personalQuestion:true} : {}),
     playerAffinities,
     confirmedRelationships: confirmedRels,
+    ...(priorBonds.length ? {priorBonds} : {}),
     ...(partyMembersHealth.length ? {partyHealth: partyMembersHealth} : {}),
     ...(innateCombat.length ? {innateCombat:{rule:'미전직이어도 고유 이능으로 직접 기여한다. 물리 공격을 지어내지 말고 전투에서는 combatRound.order에 기록된 행동과 결과만 묘사한다.',members:innateCombat}} : {}),
     ...(state.career.npcGrowth && growthRelevant ? {partyGrowth:roster.travellers.map(name=>{
@@ -799,6 +806,11 @@ export function buildTurnRequest(staged, playerEntryId, {proseOnly=false, reserv
     scene.storyChapters.shift();
     if (!scene.storyChapters.length) delete scene.storyChapters;
     refresh(!scene.storyChapters);
+  }
+  // 혼잡한 장면에서는 직접 말을 건 상대의 사연부터 남긴다.
+  while (scene.priorBonds?.length>1 && tooLong()) {
+    scene.priorBonds.pop();
+    refresh(false);
   }
   while (scene.characterMemories?.length && tooLong()) {
     scene.characterMemories.pop();
@@ -1318,7 +1330,7 @@ function commitProjection(state,next) {
 }
 
 function fixedNarrative(line) {
-  return line.expeditionBackground || line.topic==='atlas.record' || line.topic==='recall.kuduni' || line.topic==='relationship.record';
+  return line.expeditionBackground || line.topic==='atlas.record' || line.topic==='recall.kuduni' || line.topic==='relationship.record' || line.topic==='trust.record' || line.topic==='recall.priorBond';
 }
 
 export function commitLocalTurnUpdates(state, id) {

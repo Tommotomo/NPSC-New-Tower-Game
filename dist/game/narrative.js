@@ -1,3 +1,4 @@
+import {priorBond,sharedMemory} from './prior-bonds.js';
 import {kuduniRecognition,metCityNpc} from './city-npcs.js';
 import {discoveryInquiry} from './discovery-atlas.js';
 import {fieldView} from './field-kit.js';
@@ -439,6 +440,23 @@ function kuduniReply(state,words,addressee) {
   return null;
 }
 
+function priorBondReply(state,words,addressee) {
+  if (!state.player.priorBonds?.length) return null;
+  const present=partyRoster(state).present;
+  const mentioned=present.filter(name=>words.includes(name));
+  const target=addressee || (mentioned.length===1 ? mentioned[0] : state.encounter || state.companion || (present.length===1 && present[0]));
+  const bond=priorBond(state.player,target);
+  if (!bond || !present.includes(target)) return null;
+  const text=words.replace(/\s+/gu,'');
+  const ask=/(?:기억|잊었|떠올|알아보|알아봐|알아봤|회상|생각나|들려|말해|사이였|친구였)/u.test(text);
+  const past=/그때|예전|옛날|오래전|사연|사전인연|처음만|그시절|과거|어릴|어렸|함께했|탑에오르기전|우리둘|우리의|추억|소꿉|고향/u.test(text) ||
+    text.includes(bond.relation) || (bond.story || '').split(/[\s.,!?…]+/u).some(word=>word.length>=3 && text.includes(word));
+  const personal=/(?:나|날|저|절|내얼굴|내이름)(?:를|을|는|도)?(?:아직도?|혹시|못|잘|다시)?(?:기억|알아보|알아봐|잊)|(?:내가|제가|나|저)(?:누구|누군|누굴)/u.test(text);
+  const greeting=/(?:오랜만(?:이야|이에요|이다)?|다시만난다|다시인사를건넨다)[.!?…~”"’*]*$/u.test(text);
+  if (!(ask && past || personal || greeting)) return null;
+  return {role:'gm',topic:'recall.priorBond',text:sharedMemory(state.player,bond,{brief:greeting})};
+}
+
 function memoryReply(state,words) {
   if (!remembers.test(words) || /내\s*이름/.test(words)) return null;
   const speaker = scenePerson(state)?.name;
@@ -601,7 +619,7 @@ function fieldInquiry(state,words) {
 export function interpret(state, words, target, {stay = state.ui.stay === true, recordsOnly = false} = {}) {
   const addressee = addressedPartyName(state, words) ||
     (words.includes('쿠두니') ? addressedPartyName(state,words,{vocativeOnly:true}) : null);
-  const recognition = kuduniReply(state,words,addressee);
+  const recognition = kuduniReply(state,words,addressee) || priorBondReply(state,words,addressee);
   if (recognition) return recognition;
   const present = addressee && (partyRoster(state).present.includes(addressee) || localShopkeepers(state.place).includes(addressee));
   const context = present ? {...state,encounter:addressee} : state;

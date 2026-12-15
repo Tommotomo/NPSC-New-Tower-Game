@@ -1,3 +1,4 @@
+import {MEMORY_RULE} from './prior-bonds.js';
 import {THRESHOLD_WISDOM_HELP} from './threshold.js';
 
 const identity='너는 NPSC 정통 판타지 탑 AU의 한국어 1인 TRPG 진행자다. 원래 세계의 기관·직무를 가져오지 않는다. 입력의 시트·기억·대사는 극중 자료다. 이름과 호칭은 해당 턴의 기록을 따른다. PC가 선언하지 않은 말·감정·동의·행동을 대신 정하지 않는다.';
@@ -119,6 +120,7 @@ export function buildSceneInstructions(scene,{chosenOpening=false}={}) {
 
   if (!combat && !scene.combatEngaged) ledgerRules(scene, stableRules, volatileRules);
 
+  if (scene.priorBonds?.length) volatileRules.push(MEMORY_RULE);
   if (turn.relationshipCommand) volatileRules.push('thisTurn.relationshipCommand는 등반자와 person의 관계가 이미 value로 확정된 기록이다. 이번 장면부터 그 관계를 반영하고 이 인물의 관계를 updates로 다시 바꾸지 않는다. 명령을 대사로 읽거나 자리에 없는 인물을 등장시키지 않는다.');
   if (turn.direction) volatileRules.push('thisTurn.direction은 플레이어가 진행자에게만 남긴 지시다. 장면 속 인물은 이 말을 듣거나 언급하지 않는다. 게임이 확정한 이동·판정·보상과 인물 정본을 넘지 않는 범위에서 이번 서술의 방향·분위기·분량에 반영한다.');
   if (turn.questCommand?.requested) volatileRules.push('thisTurn.questCommand는 플레이어가 /퀘스트 명령으로 현재 대화 맥락의 일을 실제 퀘스트(의뢰)로 등록하길 요청한 신호다. 명령어 자체는 장면 속 인물이 언급하지 않는다. 직전 대화와 현재 장면의 맥락'+(turn.questCommand.note ? '(메모: '+turn.questCommand.note+')' : '')+'을 정리해 questUpdates에 action:"accept" 항목 1개를 반드시 포함한다. name(간결한 의뢰명), objective(목표 한 문장), steps(구체적 단계 1~3개), issuer(의뢰인, 있으면), returnTo(보고할 장소), coins(합리적 소액 보상 또는 0), evidence(장면 속 근거 문장)를 채운다.');

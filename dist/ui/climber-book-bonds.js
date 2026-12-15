@@ -2,6 +2,7 @@ import {historyList} from './history-pages.js';
 // 등반자 수첩 Ⅲ 인연 · 기록: 내력(프로필), 일행과 인물 도시에, 임무.
 // 1안(단일 스크롤 에디토리얼 도시에 · 무테두리 통합 헤더 · 5대 섹션) 규격을 따른다.
 import {actionButton, dsIcon, escapeHTML as h} from './shared.js';
+import {priorBond} from '../game/prior-bonds.js';
 import {npcPortrait, operatorPortrait} from './tactical-intel.js';
 import {partyMemberActionsHTML, partyPickerHTML} from './party-controls.js';
 import {buildRelationEntries, relationRowHTML, wrapRemovableRelationRow} from './status-notebook.js';
@@ -693,7 +694,9 @@ function recordSection(state, person, loreTab) {
   const hasApp = Boolean(!introduced && person.appearance);
   const hasManner = Boolean(!introduced && person.manner);
   const hasSpeech = Boolean(!introduced && person.speech?.length);
-  const preRels = introduced ? [] : (person.relationships || []);
+  const preRels = introduced ? [] : [...(person.relationships || [])];
+  const shared=priorBond(state.player,name);
+  if (shared) preRels.unshift({player:true,name:state.player.name,note:shared.relation,paragraphs:shared.story ? [shared.story] : []});
 
   const tabs = [];
   if (hasBg || hasApp) {
@@ -719,7 +722,7 @@ function recordSection(state, person, loreTab) {
       const note = rel.note || canonRelNotes.get(rel.name) || '';
       return `<details class="cb-prerel-row" data-notebook-detail="pre-rel:${h(name)}:${h(rel.name)}"${idx === 0 ? ' open' : ''}>
         <summary>
-          <span class="ds-thumb ds-thumb--sm ds-thumb--portrait" aria-hidden="true">${npcPortrait(rel.name, null, {size: 's'})}</span>
+          <span class="ds-thumb ds-thumb--sm ds-thumb--portrait" aria-hidden="true">${rel.player ? operatorPortrait(state.player) : npcPortrait(rel.name, null, {size: 's'})}</span>
           <span class="cb-prerel-info"><b>${h(rel.name)}</b>${note ? `<small>${h(note)}</small>` : ''}</span>
           ${dsIcon('chevron-down', {size: 'xs', className: 'cb-disclosure-chev'})}
         </summary>

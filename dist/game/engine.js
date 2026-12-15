@@ -34,7 +34,8 @@ import {shareNpcExperience,validStagedNpcGrowth} from './npc-rewards.js';
 import {migrateNpcGrowth} from './npc-growth-migration.js';
 import {gameplayBackupKey,needsGameplayBackup,originalGameplayBackup} from './gameplay-backup.js';
 import {initializeCombatRules,validCombatRules} from './combat-rules.js';
-import {migrateRelationshipTrust,validRelationshipTrust} from './relationship-trust.js';
+import {priorBond} from './prior-bonds.js';
+import {migrateRelationshipTrust,seedPriorTrust,validRelationshipTrust} from './relationship-trust.js';
 import {validRecoveryState,validRecoveryReceipt,validStagedRecovery} from './recovery.js';
 import {captureTurnDomain,mergeTurnCheckpoint,compactTurnCheckpoints} from './turn-rewind.js';
 import {restoreSchedules,discoverSchedules,validSchedules,validStagedSchedule} from './event-schedules.js';
@@ -52,6 +53,7 @@ import {checkVisitorArrivals} from './party-events.js';
 import {deleteTurnAnswer,turnAnswerTarget} from './turn-answer.js';
 import {
   bindWorldScope,
+  worldBondLockForNpc,
   extractWorldFootprint,
   getActiveWorldScope,
   resolveNewCharacterStartDate,
@@ -127,6 +129,15 @@ function newSlot(profile, place, discovered, explorePick=place, {startDate=null}
   return state;
 }
 
+function checkPriorBonds(state,player,before) {
+  for (const {person,relation} of player.priorBonds || []) {
+    if (priorBond(before,person)?.relation===relation) continue;
+    if (['연인','약혼자','부부'].includes(relation) && worldBondLockForNpc(state,person)) {
+      throw Error('현재 세계에서 「'+person+'」의 약혼·혼인 기록과 겹치는 인연이야.');
+    }
+  }
+}
+
 export function createGame(profile = {}, {firstMeeting=null,travelTogether=false,worldStartMode,worldStartDate,worldScope} = {}) {
   const place='bellgate';
   const targetScope = worldScope || (worldStartMode !== undefined ? getActiveWorldScope() : null);
@@ -150,6 +161,8 @@ export function createGame(profile = {}, {firstMeeting=null,travelTogether=false
   }
   startCanaanExecutive(state,addLine);
   if (targetScope) bindWorldScope(state, targetScope);
+  if (!timeline.isolated) checkPriorBonds(state,state.player);
+  seedPriorTrust(state);
   if (worldStartMode !== undefined) {
     // Prepare state.field.worldFootprint on the draft without registering into targetScope
     // until saveGame / store.save / linkWorldStates actually commits the character.
@@ -175,7 +188,10 @@ export function updatePlayerProfile(state,patch) {
     throw Error('현재 만나거나 동행 중인 인물과 다른 등반자 이름을 적어 줘.');
   }
   const renamed=next.name!==state.player.name;
+  const previous=state.player.priorBonds;
+  if (Object.hasOwn(patch,'priorBonds')) checkPriorBonds(state,next,state.player);
   state.player=next;
+  if (Object.hasOwn(patch,'priorBonds')) seedPriorTrust(state,previous);
   if (renamed) restorePartyRoster(state);
   syncCharacterLevel(state);
   return state.player;

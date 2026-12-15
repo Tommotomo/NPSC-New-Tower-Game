@@ -1,3 +1,4 @@
+import {priorBond,sharedMemory} from './prior-bonds.js';
 import {castPerson} from './cast-library.js';
 import {openingHook} from './opening-hooks.js';
 import {travelPartner} from './party.js';
@@ -71,11 +72,18 @@ function personalOpening(opening,player,name,state) {
 }
 
 export function firstOpening(name,arrival=morning,player,state) {
-  return personalOpening(baseOpening(name,arrival),player,name,state);
+  const history=priorBond(player,name);
+  if (!history) return personalOpening(baseOpening(name,arrival),player,name,state);
+  const opening=baseOpening(null,arrival);
+  opening.gm+='\n\n'+sharedMemory(player,history,{brief:true});
+  return personalOpening(opening,player,name,state);
 }
 
 export function returningOpening(hasVisitedCity,name,previouslyMet=name==='남라온',player,state) {
-  return personalOpening(returningScene(hasVisitedCity,name,previouslyMet),player,name,state);
+  const history=priorBond(player,name);
+  const opening=returningScene(hasVisitedCity,name,previouslyMet || Boolean(history));
+  if (history) opening.gm+='\n\n'+sharedMemory(player,history,{brief:true});
+  return personalOpening(opening,player,name,state);
 }
 
 export function campaignOpeningTitle(state,turn=state.turn) {

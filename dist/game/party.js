@@ -1,3 +1,4 @@
+import {priorBond} from './prior-bonds.js';
 import {cityNpc,kuduniRecognition,metCityNpc} from './city-npcs.js';
 import {castCanon,cityNpcs} from './cast-canon-data.js';
 import {castPerson,characterReference,npcLevel} from './cast-library.js';
@@ -280,7 +281,7 @@ export function partyRoster(state) {
   const travellers = [...travellingParty(state)];
   const allowed = rosterPersonCheck(state);
   const present = [...new Set([...travellers,...(state.scenePeople ?? (state.encounter ? [state.encounter] : [])).filter(allowed)])];
-  const known = new Set();
+  const known = new Set((state.player?.priorBonds || []).map(bond=>bond.person));
   for (const line of state.log || []) {
     if (line.partyAction && line.person) known.add(line.person);
     if (line.role === 'companion' && line.speaker) known.add(line.speaker);
@@ -301,6 +302,7 @@ export function storyIntroduction(state,name) {
 
 export function castIdentityKnown(state,name) {
   if (!castPerson(name)) return false;
+  if (priorBond(state.player,name)) return true;
   const introduction = new RegExp('(?:^|[.!?…]\\s*|(?:나는|저는|난|전|제\\s*이름은|내\\s*이름은)\\s*)'+name+
     '(?:입니다|이에요|예요|이야|야|이?라고\\s*(?:해|합니다)|이오|이라\\s*(?:하|부르))','u');
   const namedSelf = new RegExp('(?:자신|자기|본인)(?:을|의\\s*이름을)\\s*'+name+'(?:이?라고|이라|라)\\s*(?:소개|밝)','u');
@@ -330,6 +332,8 @@ function note(state,action,person,meta) {
   if (irePair(person) && (action==='leave' || action==='join') && canSeparateIre(state)) entry.separateJourney=true;
   state.log.push(entry);
   if (meta.source==='menu' && (action==='meet' || action==='focus')) {
+    const bond=priorBond(state.player,person);
+    if (bond) entry.text+=' · '+state.player.name+'의 얼굴을 알아본다. (사전 인연 · '+bond.relation+')';
     const recognition=kuduniRecognition(state,person);
     if (recognition && metCityNpc(state,person)) entry.text+=' · '+recognition;
   }

@@ -71,7 +71,7 @@ test('the command works with the model on and the hint above the composer previe
 
 test('the command menu includes scene actions and an out-of-character question',()=>{
   const state=start();
-  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','관계','상태','지시','퀘스트','ooc-']);
+  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','신뢰','관계','상태','지시','퀘스트','ooc-']);
   assert.equal(readRpCommands(state,'*차를 마신다* /대기 1시간 30분').wait,90);
   assert.equal(readRpCommands(state,'/대기 두 시간').wait,120);
   assert.match(readRpCommands(state,'/대기 30시간').error,/24시간/);

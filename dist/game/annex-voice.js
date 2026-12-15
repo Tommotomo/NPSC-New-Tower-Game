@@ -1,3 +1,4 @@
+import {memoriesFor,MEMORY_RULE} from './prior-bonds.js';
 // 안채 「우리 방 / 내 방」 30인 정본 말투 · 기억/상황 반영 대사 엔진 + 선택형 AI 대화 생성기.
 // - 기본(0ms, 무료): 인물별 정본 말씨(반말/해라체/해요체/하십시오체/부산 사투리) + 고유 버릇 + 실제 세이브 기억(장 요약·편지·선물·평상·반려동물·체력·날씨·배치 소품·테마·D+N)을 엮어 대사·깜짝 쪽지를 생성한다.
 // - 선택형 AI 생성(서신 모델 연동): 사용자가 「AI 대화 받기」를 눌렀을 때만 기존 /api/game-model/letter 엔드포인트와 JSON 스키마를 재사용해 오늘의 대표 한마디·말 걸기 4~5줄·깜짝 쪽지를 생성한다.
@@ -1296,7 +1297,9 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
     .slice(-3)
     .map(sc=>`[${sc.turn}턴·${sc.placeName}] ${clip(sc.entries.filter(e=>e.audience!=='player').map(e=>`${e.speaker}:${e.text}`).join(' / '), 160)}`);
 
+  const priorBonds=memoriesFor(state.player,[name]);
   const payload={
+    ...(priorBonds.length ? {priorBonds} : {}),
     ...(personalQuestion ? {privateTalk:privateConversation(name,characterAffinities(state).get(name),state.player,reply)} : {}),
     player:{
       name:state?.player?.name || '등반자',
@@ -1352,7 +1355,7 @@ export function buildAnnexVoiceRequest(state, {companion, ctx, noteGiftLabel=''}
   };
 
   return {
-    system:ANNEX_VOICE_SYSTEM_PROMPT+(reader ? '\n'+READER_GUIDANCE : '')+
+    system:ANNEX_VOICE_SYSTEM_PROMPT+(priorBonds.length ? '\n'+MEMORY_RULE : '')+(reader ? '\n'+READER_GUIDANCE : '')+
       (personalQuestion ? '\n개인사는 privateTalk에서 열린 범위만 대화에 녹인다. 열리지 않았으면 지어내지 않는다. 공개 쪽지에는 개인사를 남기지 않는다.' : '')+
       (reader?.speech ? '\n이 상대에게는 대사와 쪽지(postscript) 모두 speaker.speechRule을 최우선으로 적용한다. '+reader.speech : ''),
     prompt:JSON.stringify(payload),

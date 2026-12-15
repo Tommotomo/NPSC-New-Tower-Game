@@ -192,6 +192,7 @@ export function characterAffinities(state) {
 function computeCharacterAffinities(state) {
   const records = new Map();
   const nextCompanionBonus = new Map();
+  const prior = new Map((state.player?.priorBonds || []).map(row=>[row.person,row]));
   const trustLedger=state.career?.relationshipTrust;
   let trustActive=false;
   function activateTrust() {
@@ -430,6 +431,13 @@ function computeCharacterAffinities(state) {
         awardOnce(person(respondent.name),'talk:'+words,respondent.points,day,true);
       }
       if (line.id===trustLedger?.anchorId) activateTrust();
+      // 수첩에서 직접 정한 신뢰는 호감도, 일일 획득량, 관계 단계를 건드리지 않는다.
+      const setTrust=line.role==='system' && line.trustChange;
+      if (setTrust && Number.isInteger(setTrust.value) && setTrust.value>=0 && setTrust.value<=100 &&
+          (!setTrust.prior || prior.get(setTrust.person)?.trust!=null)) {
+        const record=person(setTrust.person);
+        if (record) record.trust=setTrust.value;
+      }
     }
     if (state.affinityCheckpoint && turn===state.affinityCheckpoint.throughTurn) {
       for (const [name,score] of Object.entries(state.affinityCheckpoint.scores)) {
@@ -449,11 +457,15 @@ function computeCharacterAffinities(state) {
     for (const name of [state.companion,state.encounter,...(state.partyMembers || []),...(state.scenePeople || [])]) person(name);
   }
   const summaries = new Map();
+  for (const name of prior.keys()) person(name);
   for (const record of records.values()) {
-    const {name,score,confirmed} = record;
+    const {name,score} = record;
+    const history=prior.get(name);
+    const fromHistory=history && !record.confirmed && score>=0;
+    const confirmed=fromHistory ? history.relation : record.confirmed;
     const agreedTier = record.agreedAt!==null && score>=record.agreedAt ? tierAt(confirmedScores.get(confirmed)) : -1;
     const index = Math.max(tierAt(score),agreedTier);
-    const special = confirmed && !confirmedScores.has(confirmed);
+    const special = fromHistory || (confirmed && !confirmedScores.has(confirmed));
     const next = special ? null : tiers[index+1];
     summaries.set(name,{name,score,confirmed,stage:special ? confirmed : tiers[index].stage,
       ...(record.trust!==undefined ? {trust:record.trust} : {}),

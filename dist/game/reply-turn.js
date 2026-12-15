@@ -19,7 +19,7 @@ import {catSleepRelief} from './cats.js';
 import {syncCharacterLevel,upgradeLevelCurve} from './job-system.js';
 import {migrateNpcGrowth} from './npc-growth-migration.js';
 import {combatEngaged,initializeCombatRules,usesLegacyCombatRules} from './combat-rules.js';
-import {migrateRelationshipTrust} from './relationship-trust.js';
+import {migrateRelationshipTrust,resolveTrust,trustRecord} from './relationship-trust.js';
 import {restoreSchedules} from './event-schedules.js';
 import {restoreFloorRoutes} from './floor-routes.js';
 import {ROOM_TRIP_MINUTES,enterRoomOnArrival,roomTripTarget} from './special-rooms.js';
@@ -310,9 +310,10 @@ export function advanceScene(state, command, useAI) {
   const rp = typed ? readRpCommands(state, typed) : null;
   if (rp?.error) throw Error(rp.error);
   if (rp?.ooc) return {ooc:rp.ooc};
+  const trust = rp?.trust ? resolveTrust(state,rp.trust) : null;
   const rpMove = rp?.move ? rpCommandMove(state, rp.move) : null;
   // 이 턴의 성격을 명령이 정했으면 서술에서 이동 · 마을 행동을 따로 짐작하지 않는다.
-  const steered = Boolean(rp && (rp.move || rp.wait || rp.inspect || rp.sheet || rp.affinity || rp.relationship));
+  const steered = Boolean(rp && (rp.move || rp.wait || rp.inspect || rp.sheet || rp.affinity || rp.relationship || trust));
   let declaration = rp ? rp.text : typed;
   if (rp?.sheet) declaration = '등반자 시트 보여 줘';
   if (rp?.affinity) declaration = rp.affinity+'의 호감도 알려 줘';
@@ -414,15 +415,16 @@ export function advanceScene(state, command, useAI) {
     stageCityEncounter(next,offered?.id ?? command.discovery);
     if (offered) next.log[start].text = declaration || offered.label;
     applyParty(next);
-  } else if (rp?.relationship && !declaration && !rp.direction && !rp.quest) {
+  } else if ((rp?.relationship || trust) && !declaration && !rp.direction && !rp.quest) {
     // 수첩만 고칠 때는 대화나 시간 경과를 만들지 않는다. 한 턴으로 남겨 되감기는 가능하다.
     next.turn++;
     next.field.revision++;
     const base={turn:next.turn,place:next.place};
+    const answer=trust ? trustRecord(trust) : relationshipRecord(next.player.name,rp.relationship);
     next.log.push(
       {...base,id:crypto.randomUUID(),role:'player',text:describeRpCommands(rp)+'.',
-        sceneAction:'act',target:next.place,travelChecked:true,rpClockMinutes:0,audience:'player',topic:'relationship.record'},
-      {...base,id:crypto.randomUUID(),...relationshipRecord(next.player.name,rp.relationship)},
+        sceneAction:'act',target:next.place,travelChecked:true,rpClockMinutes:0,audience:'player',topic:answer.topic},
+      {...base,id:crypto.randomUUID(),...answer},
     );
     applyParty(next);
   } else if (command.kind === 'act' || (command.kind === 'inspect' && sceneAction(state))) {
@@ -449,6 +451,11 @@ export function advanceScene(state, command, useAI) {
     throw new Error('이곳에서 진행할 수 있는 장면을 선택해 줘.');
   }
   const entry = next.log[start];
+  if (trust) {
+    entry.trustCommand=trust;
+    if (!trust.lookup) next.log.push({id:crypto.randomUUID(),role:'system',place:next.place,turn:next.turn,
+      source:'local',audience:'player',trustChange:trust,text:trust.person+' · 신뢰 '+trust.previous+' → '+trust.value});
+  }
   if (rp?.relationship) stageRelationshipCommand(next,entry.id,rp.relationship);
   // 「/지시」: 진행자에게만 전하는 말. 장면 글(text)에는 남기지 않고 따로 적어 둔다.
   if (rp?.direction) entry.direction = rp.direction;

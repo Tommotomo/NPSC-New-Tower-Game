@@ -8,6 +8,7 @@
 //  /조사        이 턴을 이곳을 살피는 조사로 처리한다
 //  /상태        등반자 시트를 그대로 읽는다
 //  /호감도 이름 관계 수첩의 단계와 호감도를 읽는다
+//  /신뢰 이름 [점수]   신뢰 조회 · 지정 · 증감
 //  /관계 이름 관계   등반자와 그 인물의 관계를 확정한다
 //  /동행 이름   그 인물을 일행에 넣는다
 //  /작별 이름   그 인물과 동행을 마친다
@@ -28,6 +29,7 @@ export const RP_COMMANDS = Object.freeze([
   {name:'동행', arg:'이름', sample:'/동행 ', note:'그 인물을 일행에 넣는다'},
   {name:'작별', arg:'이름', sample:'/작별 ', note:'그 인물과 동행을 마친다'},
   {name:'호감도', arg:'이름', sample:'/호감도 ', note:'관계 단계와 호감도를 읽는다'},
+  {name:'신뢰', arg:'이름 점수', sample:'/신뢰 ', note:'현재 신뢰 확인 · 85로 지정, +10 또는 -20으로 조정'},
   {name:'관계', arg:'이름 관계', sample:'/관계 ', note:'관계 확정 · /관계 남라온 연인'},
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
@@ -47,7 +49,7 @@ export function readOoc(input) {
   return {ooc, text:'', party:[]};
 }
 // 한 턴의 성격을 정하는 명령은 하나만 쓴다. 동행 · 작별 · 지시는 함께 쓸 수 있다.
-const TURN = new Set(['이동','대기','휴식','숙박','조사','상태','호감도','관계']);
+const TURN = new Set(['이동','대기','휴식','숙박','조사','상태','호감도','관계','신뢰']);
 export const COMMAND_PATTERN = new RegExp('(^|[\\s*_(（[「“"\'~])\\/('+NAMES.join('|')+')(?=$|[\\s*.,!?。，])', 'gu');
 export const MAX_WAIT_MINUTES = 24 * 60;
 export const MAX_DIRECTION = 300;
@@ -116,6 +118,29 @@ function readName(words) {
   return name ? {name, used:1} : null;
 }
 
+function commandPerson(state,raw) {
+  const actor=state.player.name;
+  if (raw===actor) return {error:'등반자 본인과는 관계를 설정할 수 없어.'};
+  const names=[...listPartyNames(actor),...partyRoster(state).known];
+  const person=names.includes(raw) ? raw : !raw.includes(' ') ? resolveSpeakerAlias(readName([raw])?.name,names) : null;
+  if (!person) return {error:'「'+raw+'」'+josa(raw,'를')+' 찾지 못했어. 고정 인물이나 만난 사람의 정확한 이름을 적어 줘.'};
+  return {person};
+}
+
+function readTrust(state,words) {
+  if (!words.length) return {error:'「/신뢰 남라온 85」처럼 적어 줘. 이름만 적으면 현재 신뢰를 확인해.'};
+  const index=words.findIndex((word,i)=>i>0 && /^[+\-−\d]/u.test(word));
+  const raw=words.slice(0,index<0 ? words.length : index).join(' ');
+  const {person,error}=commandPerson(state,raw);
+  if (error) return {error};
+  if (index<0) return {used:words.length,trust:{person,amount:null}};
+  const amount=words[index].replace(/^−/u,'-').replace(/[.,!?。，]$/u,'');
+  if (!/^[+-]?\d{1,3}$/u.test(amount) || Math.abs(Number(amount))>100) {
+    return {error:'신뢰는 0~100 사이의 정수로 적어 줘. 더하거나 빼려면 +10, -20처럼 적어 줘.'};
+  }
+  return {used:index+1,trust:{person,amount}};
+}
+
 function readRelationship(state,words) {
   if (words.length<2) return {error:'이름과 관계를 「/관계 남라온 연인」처럼 적어 줘.'};
   // 띄어쓰기가 있는 이름과 「헤어진 사이」 같은 관계를 모두 읽고 뒤의 서술은 그대로 둔다.
@@ -125,11 +150,8 @@ function readRelationship(state,words) {
     for (let end=Math.min(i+3,words.length); end>i; end--) {
       const value=words.slice(i,end).join(' ').replace(/[.,!?。，~…]+$/u,'');
       if (!relationStatus.test(value)) continue;
-      const actor=state.player.name;
-      if (raw===actor) return {error:'등반자 본인과는 관계를 설정할 수 없어.'};
-      const names=[...listPartyNames(actor),...partyRoster(state).known];
-      const person=names.includes(raw) ? raw : i===1 ? resolveSpeakerAlias(readName(words)?.name,names) : null;
-      if (!person) return {error:'「'+raw+'」'+josa(raw,'를')+' 찾지 못했어. 고정 인물이나 만난 사람의 정확한 이름을 적어 줘.'};
+      const {person,error}=commandPerson(state,raw);
+      if (error) return {error};
       return {used:end,relationship:{person,value}};
     }
   }
@@ -138,6 +160,7 @@ function readRelationship(state,words) {
 
 function readCommand(state, command, body) {
   const words = body.trim().split(/\s+/u).filter(Boolean);
+  if (command === '신뢰') return readTrust(state,words);
   if (command === '관계') return readRelationship(state,words);
   if (command === '이동') {
     if (!words.length) return {error:'「/이동」 다음에 갈 곳을 적어 줘. 예: /이동 돛나루'};
@@ -201,7 +224,7 @@ export function readRpCommands(state, input) {
   if (!found.length) return null;
   const turns = found.filter(row => TURN.has(row.command));
   const key = row => JSON.stringify({...row.read, used:0, c:row.command});
-  if (new Set(turns.map(key)).size > 1) return {error:'이동 · 대기 · 휴식 · 숙박 · 조사 · 상태 · 호감도 · 관계 명령은 한 번에 하나만 적어 줘.', text:input};
+  if (new Set(turns.map(key)).size > 1) return {error:'이동 · 대기 · 휴식 · 숙박 · 조사 · 상태 · 호감도 · 관계 · 신뢰 명령은 한 번에 하나만 적어 줘.', text:input};
   const result = {party:[]};
   for (const row of found) {
     const {used, party, ...rest} = row.read;
@@ -269,6 +292,11 @@ export function describeRpCommands(read) {
   if (read.inspect) parts.push('이곳을 조사한다');
   if (read.sheet) parts.push('등반자 시트를 읽는다');
   if (read.affinity) parts.push(read.affinity+josa(read.affinity,'과')+'의 관계를 읽는다');
+  if (read.trust) {
+    const {person,amount}=read.trust;
+    const action=amount==null ? '확인한다' : /^[+-]/u.test(amount) ? amount+'점 조정한다' : Number(amount)+'점으로 정한다';
+    parts.push(person+'의 신뢰를 '+action);
+  }
   if (read.relationship) {
     const {person,value}=read.relationship;
     parts.push(person+josa(person,'과')+'의 관계를 「'+value+'」'+josa(value,'로')+' 확정한다');

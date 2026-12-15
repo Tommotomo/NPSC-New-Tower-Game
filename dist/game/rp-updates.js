@@ -88,7 +88,7 @@ function numberChange(text,field,current,invested=0) {
 
 function currentValue(state,field,person) {
   if (field === 'relationship') return state.log.findLast(entry=>
-    entry.rpChange?.field===field && entry.rpChange.person===person)?.rpChange.value ?? '';
+    entry.rpChange?.field===field && entry.rpChange.person===person)?.rpChange.value ?? state.player.priorBonds?.find(row=>row.person===person)?.relation ?? '';
   if (field==='level') {
     const recorded=state.player.sheet?.level ?? '';
     return /^\s*(?:(?:lv\.?|level|레벨)\s*)?\d+(?:\s*레벨)?\s*$/iu.test(recorded) ? String(getJobView(state).level) : recorded;

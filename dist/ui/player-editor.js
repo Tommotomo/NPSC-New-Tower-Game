@@ -1,3 +1,5 @@
+import {bondDraft,bondFields,changeBondRows,refreshBonds} from './prior-bonds.js';
+import {readPriorBonds} from '../game/prior-bonds.js';
 import {selectField, selectValue} from './select-field.js';
 import {CANAAN_POSTS, HOME_DWELLING_MAX, PROFILE_FIELDS, SHEET_FIELDS, STAT_FIELDS, RESOURCE_FIELDS, pngDataSize, readAvatar, readYardSprite, YARD_SPRITE_DATA_MAX, YARD_SPRITE_SIZE} from '../game/player-profile.js';
 import {HOME_CITIES, HOME_CITY_LIST} from '../game/home-city-data.js';
@@ -24,7 +26,7 @@ const resourceKeys = new Set(RESOURCE_FIELDS.map(field => field.key));
 const diffGroups = [
   ['basic', ['avatar','bodyAvatar','yardSprite','name','gender','ability','bio','description','origin','homeDwelling','homeDetail']],
   ['person', ['appearance','personality','speech']],
-  ['story', ['background','relationships','notes']],
+  ['story', ['background','relationships','notes','priorBonds']],
   ['aptitude', ['job','level','rank','title','abilityDetail','limits','skills']],
   ['stats', [...STAT_FIELDS.map(field => field.key), ...RESOURCE_FIELDS.map(field => field.key)]],
 ];
@@ -36,6 +38,7 @@ function fieldValue(player,key) {
 }
 
 function diffValue(player,key) {
+  if (key==='priorBonds') return JSON.stringify(player?.priorBonds || []);
   if (key === 'avatar' || key === 'bodyAvatar' || key === 'yardSprite' || key === 'homeDwelling' || key === 'homeDetail') {
     return typeof player?.[key] === 'string' ? player[key].trim() : '';
   }
@@ -315,7 +318,7 @@ function directGroupBody(player, key, currentLevel) {
   }
   if (key === 'stats') return numbers(player.sheet);
   const group = groups.find(item => item.key === key);
-  return '<div class="player-direct-fields">' + group.fields.map(f).join('') + '</div>';
+  return '<div class="player-direct-fields">' + (key==='story' ? bondFields(player,true) : '') + group.fields.map(f).join('') + '</div>';
 }
 
 function directEditForm(player, currentLevel, {origin = player, activeTab = 'basic'} = {}) {
@@ -488,6 +491,7 @@ function createForm(player) {
     fields(['name','gender'])+creationPresetStrip(player)+ideaField(player,'job')+ideaField(player,'origin')+openingPreview(player)+
     '<div class="creation-details">'+
       section('기술·숙련과 약점',ideaField(player,'skills')+ideaField(player,'limits'))+
+      section('사전 인연',bondFields(player,false))+
       section('인물 소개와 인연',fields(['description','appearance','personality','speech','background','relationships','notes'])+avatarFields(player))+
       section('이능과 생체 형질',fields(['ability','abilityDetail','bio']))+
       section('레벨과 능력치',fields(['level','rank','title'])+numbers(player.sheet))+
@@ -532,6 +536,7 @@ function playerDraft(form) {
   for (const [group,fields] of [['stats',STAT_FIELDS],['resources',RESOURCE_FIELDS]]) {
     for (const {key} of fields) next.sheet[group][key] = parseDirectNumber(read(key));
   }
+  if (form.querySelector?.('[data-prior-bonds]')) next.priorBonds=bondDraft(form);
   next.avatar = read('avatarUrl').trim() || read('avatar');
   if (form.elements.namedItem('bodyAvatar')) next.bodyAvatar = read('bodyAvatarUrl').trim() || read('bodyAvatar');
   if (form.elements.namedItem('yardSprite')) next.yardSprite = read('yardSpriteUrl').trim() || read('yardSprite');
@@ -559,6 +564,7 @@ export function readPlayerForm(form) {
   for (const {key} of SHEET_FIELDS) draft.sheet[key] = draft.sheet[key].trim();
   if (Object.hasOwn(draft,'homeDwelling')) draft.homeDwelling = draft.homeDwelling.trim();
   if (Object.hasOwn(draft,'homeDetail')) draft.homeDetail = draft.homeDetail.trim();
+  if (draft.priorBonds) draft.priorBonds=readPriorBonds(draft.priorBonds,draft.name);
   draft.avatar = readAvatar(draft.avatar);
   if (Object.hasOwn(draft,'bodyAvatar')) draft.bodyAvatar = readAvatar(draft.bodyAvatar);
   if (Object.hasOwn(draft,'yardSprite')) draft.yardSprite = readYardSprite(draft.yardSprite);
@@ -734,6 +740,7 @@ export function bindPlayerEditor(root,{changed}) {
     const target = event.target;
     const form = target.closest?.('form[data-player-editor]');
     if (!form) return;
+    if (target.name==='name' || target.matches('[data-bond-person]')) refreshBonds(form);
     if (target.matches('[data-avatar-file]')) {
       if (event.type !== 'change' || !target.files?.[0]) return;
       const file = target.files[0];
@@ -817,13 +824,23 @@ export function bindPlayerEditor(root,{changed}) {
     }
     update(form);
   }
+  root.addEventListener('invalid',event=>{
+    const section=event.target.closest?.('[data-prior-bonds]');
+    if (!section) return;
+    const details=section.closest('details');
+    if (details) details.open=true;
+    if (section.closest('[data-edit-panel]')?.hidden) selectPlayerEditTab(event.target.form,'story');
+  },true);
   root.addEventListener('input',capture);
   root.addEventListener('change',capture);
   root.addEventListener('click',event=>{
     const button = event.target.closest?.('button[data-act]');
     const form = button?.closest('form[data-player-editor]');
     if (!form || button.disabled) return;
-    if (button.dataset.act === 'player-edit-tab') {
+    if (button.dataset.act==='add-prior-bond' || button.dataset.act==='remove-prior-bond') {
+      changeBondRows(form,button);
+      update(form);
+    } else if (button.dataset.act === 'player-edit-tab') {
       selectPlayerEditTab(form, button.dataset.id);
     } else if (button.dataset.act === 'apply-creation-preset') {
       const preset = applyCreationPreset(form, button.dataset.preset);
@@ -894,6 +911,9 @@ export function playerAnswers(player, level, formatProse = text => text) {
       }
       const detail = homeDwellingDetail(player);
       if (detail) rows.push(['거처 설정', formatProse(detail)]);
+    }
+    if (group.key==='story') for (const bond of player.priorBonds || []) {
+      rows.push(['사전 인연 · '+bond.person,[bond.relation,bond.story && formatProse(bond.story)].filter(Boolean).join('\n')]);
     }
     if (group.key === 'stats') {
       for (const item of STAT_FIELDS) rows.push([item.key+' · '+item.label+' 기본값',player.sheet?.stats?.[item.key]]);

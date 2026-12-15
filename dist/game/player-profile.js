@@ -1,3 +1,4 @@
+import {readPriorBonds} from './prior-bonds.js';
 import {PRESETS} from './data.js';
 import {traitProfile} from './job-aptitude.js';
 import {STAT_FIELDS} from './stat-fields.js';
@@ -186,6 +187,10 @@ export function createPlayerProfile(input,id) {
     player[field.key]=value || fallback;
   }
   if (!player.name) throw Error('등반자의 이름을 적어 줘.');
+  if (input.priorBonds!==undefined) {
+    const bonds=readPriorBonds(input.priorBonds,player.name);
+    if (bonds.length) player.priorBonds=bonds;
+  }
   const initial=updatedSheet(emptyPlayerSheet(),preset?.sheet ?? {});
   player.sheet=updatedSheet(initial,input.sheet ?? {});
   player.traits=traitProfile(player.bio);
@@ -234,6 +239,9 @@ export function validPlayerProfile(player,turn) {
   if (Object.hasOwn(player,'avatar') && !validAvatar(player.avatar)) return false;
   if (Object.hasOwn(player,'bodyAvatar') && !validAvatar(player.bodyAvatar)) return false;
   if (Object.hasOwn(player,'yardSprite') && !(player.yardSprite && validYardSprite(player.yardSprite))) return false;
+  if (Object.hasOwn(player,'priorBonds')) {
+    try { readPriorBonds(player.priorBonds,player.name); } catch { return false; }
+  }
   if (Object.hasOwn(player,'affiliation')) {
     try { if (!readAffiliation(player.affiliation)) return false; } catch { return false; }
   }
@@ -266,6 +274,7 @@ export function playerEdits(before, form) {
   if (Object.hasOwn(form,'yardSprite') && (before.yardSprite || '') !== (form.yardSprite || '')) patch.yardSprite = form.yardSprite || '';
   if (Object.hasOwn(form,'homeDwelling') && (before.homeDwelling || '') !== (form.homeDwelling || '')) patch.homeDwelling = form.homeDwelling || '';
   if (Object.hasOwn(form,'homeDetail') && (before.homeDetail || '') !== (form.homeDetail || '')) patch.homeDetail = form.homeDetail || '';
+  if (Object.hasOwn(form,'priorBonds') && JSON.stringify(before.priorBonds || [])!==JSON.stringify(form.priorBonds)) patch.priorBonds=form.priorBonds;
   const sheet = changed(SHEET_FIELDS, before.sheet, form.sheet);
   for (const [key,fields] of [['stats', STAT_FIELDS], ['resources', RESOURCE_FIELDS]]) {
     const values = changed(fields, before.sheet[key], form.sheet[key]);
@@ -292,6 +301,10 @@ export function editedPlayerProfile(player,patch,turn) {
   if (Object.hasOwn(patch,'homeDetail')) next.homeDetail=readHomeDetail(patch.homeDetail);
   for (const key of ['bio','ability']) if (Object.hasOwn(patch,key) && !next[key]) next[key]='미정';
   if (!next.name) throw Error('등반자의 이름을 적어 줘.');
+  if (Object.hasOwn(patch,'priorBonds') || (next.priorBonds && next.name!==player.name)) {
+    const bonds=readPriorBonds(Object.hasOwn(patch,'priorBonds') ? patch.priorBonds : next.priorBonds,next.name);
+    if (bonds.length) next.priorBonds=bonds; else delete next.priorBonds;
+  }
   if (Object.hasOwn(patch,'sheet')) next.sheet=updatedSheet(player.sheet,patch.sheet);
   if (Object.hasOwn(patch,'bio')) next.traits=traitProfile(next.bio);
   if (next.name!==player.name) {

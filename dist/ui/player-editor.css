@@ -174,3 +174,33 @@ html[data-theme="day"] .player-edit-bar {
 }
 .player-sprite-cell.is-legacy { width: 64px; height: 64px; background-size: 384px 448px; }
 .player-sprite-empty { font-size: 11px; color: rgba(255, 255, 255, .7); }
+
+/* 등반자 생성과 수첩 편집에서 같은 인연 목록을 사용한다. */
+.player-editor .prior-bonds, .prior-bonds [data-bond-list] {
+  display: grid; gap: 10px; min-width: 0; grid-template-columns: minmax(0,1fr);
+}
+.player-editor .prior-bonds { container-type: inline-size; padding-block: 4px 10px; }
+.prior-bonds [data-bond-list]:empty { display: none; }
+.player-editor .prior-bonds > p { color: var(--field-ink); font-size: .875rem; line-height: 1.55; word-break: keep-all; }
+.player-editor .prior-bonds > button { justify-self: start; min-height: 36px; }
+.player-editor .prior-bond {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin: 0; min-width: 0;
+  border: 1px solid var(--field-line); background: var(--field-faint); padding: 14px;
+}
+.prior-bond legend { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.prior-bond-head, .prior-bond-values { display: grid; align-items: end; min-width: 0; gap: 10px; }
+.prior-bond-head { grid-template-columns: 48px minmax(0,1fr) auto; }
+.prior-bond-head img { object-fit: cover; background: var(--field-panel); border: 1px solid var(--field-line); }
+.prior-bond-head button { min-height: 38px; }
+.prior-bond-values { grid-template-columns: minmax(0,1fr) minmax(130px,.45fr); }
+.player-editor .prior-bond select {
+  display: block; min-width: 0; width: 100%; min-height: 38px; padding: 6px 7px; border-radius: 0;
+  background: var(--field-panel); color: var(--field-ink); font: inherit; border: 1px solid var(--console-border);
+}
+.player-editor .prior-bond select:focus-visible { outline: 2px solid var(--console-accent-text); outline-offset: 1px; }
+@container (max-width: 330px) {
+  .player-editor .prior-bond { padding: 10px; }
+  .prior-bond-head { gap: 6px; grid-template-columns: 38px minmax(0,1fr) auto; }
+  .prior-bond-head img { width: 38px; height: 38px; }
+  .prior-bond-values { grid-template-columns: minmax(0,1fr); }
+}
