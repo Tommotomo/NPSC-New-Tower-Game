@@ -156,3 +156,66 @@ export function bossSettled(state, id) {
 export function endReached(state, id) {
   return receiptLines(state).some(line => line.odEnd?.d === id);
 }
+
+export function outerDungeonBossReward(state, id) {
+  return state.log?.find(line => line.role === 'system' && line.odReward?.d === id)?.odReward ?? null;
+}
+
+export function outerDungeonBossXp(state) {
+  return OUTER_DUNGEONS.reduce((total, dungeon) => {
+    const xp = outerDungeonBossReward(state, dungeon.id)?.xp;
+    return whole(xp) && xp <= 3000 ? total + xp : total;
+  }, 0);
+}
+
+// 단계 3 기록에는 보수 대신 공략 영수증만 있다. 공략 직전의 입장 깊이를 찾아 같은 보수를 준다.
+export function outerDungeonBossClear(state, id) {
+  const log = state.log || [];
+  const index = log.findIndex(line => line.role === 'system' && line.odBoss?.d === id && ['answer','defeat'].includes(line.odBoss.how));
+  if (index < 0) return null;
+  for (let at = index - 1; at >= 0; at--) {
+    const line = log[at];
+    const room = line.odRoom;
+    if (line.role === 'system' && room?.d === id && room.act === 'enter' &&
+        whole(room.base) && room.base >= 1 && room.base <= OUTER_DUNGEON_MAX_BASE) {
+      return {base:room.base,how:log[index].odBoss.how};
+    }
+  }
+  return {base:dungeonRecord(state,id)?.base || 1,how:log[index].odBoss.how};
+}
+
+export function outerDungeonItemFound(state, id, item) {
+  return Boolean(state.log?.some(line => line.role === 'system' && line.odRoom?.d === id &&
+    line.odRoom.act === 'loot' && line.odRoom.item === item));
+}
+
+export function outerDungeonKeepsakeGiven(state, id) {
+  return Boolean(state.log?.some(line => line.role === 'system' && line.odKeepsake?.d === id));
+}
+
+export function outerDungeonChronicle(state) {
+  return OUTER_DUNGEONS.flatMap(dungeon => {
+    const line = state.log?.find(row => row.role === 'system' && row.odEnd?.d === dungeon.id);
+    return line ? [{id:dungeon.id, name:dungeon.fullName, text:dungeon.end.chronicle, turn:line.turn}] : [];
+  });
+}
+
+export function dungeonDeedsFromReceipt(line) {
+  const {odBoss,odEnd,odRoom} = line;
+  const id = odBoss?.d ?? odEnd?.d ?? odRoom?.d;
+  const dungeon = outerDungeonById.get(id);
+  if (!dungeon || line.place !== dungeon.town) return [];
+  const kinds = [];
+  if (['answer','defeat'].includes(odBoss?.how)) kinds.push('boss');
+  if (odEnd?.d === id) kinds.push('end');
+  if (odRoom?.act === 'leave' && odRoom.repaid && odRoom.owed > 0) kinds.push('repay');
+  return kinds.map(kind => ({key:id+':'+kind,kind:'dungeon',label:dungeon.deeds[kind]}));
+}
+
+export function outerDungeonWelcome(state,district) {
+  const dungeon = OUTER_DUNGEONS.find(entry => entry.hospitality?.district === district);
+  if (!dungeon || state.place !== dungeon.town) return '';
+  const repaid = state.log?.some(line => line.role === 'system' && line.place === dungeon.town &&
+    line.odRoom?.d === dungeon.id && line.odRoom.act === 'leave' && line.odRoom.repaid && line.odRoom.owed > 0);
+  return repaid ? dungeon.hospitality.welcome : '';
+}

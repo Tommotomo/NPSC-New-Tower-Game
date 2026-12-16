@@ -29,6 +29,7 @@ import { renderClimberBook, bookDue } from './climber-book.js';
 import { BOOK_TABS, bookTab, residenceDue } from './climber-book-tabs.js';
 import { detectWriteMailIntent, mailState, visibleInbox } from '../game/mail.js';
 import { chronicleState, pendingChapterSpan } from '../game/chapter-memory.js';
+import {outerDungeonChronicle} from '../game/outer-dungeon-state.js';
 import { hudStatusData } from './status-data.js';
 import { cityActions, cityObjective } from '../game/city-exploration.js';
 import { hasTownShops } from '../game/city-markets.js';
@@ -1120,6 +1121,7 @@ export function characterView({state, editDraft = null, editOrigin = null, busy 
 function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {}) {
   const chronicle = chronicleState(state);
   const chapters = chronicle.chapters || [];
+  const expeditions = outerDungeonChronicle(state);
   const notesEntries = Object.entries(chronicle.characterNotes || {})
     .filter(([, entry]) => Array.isArray(entry?.lines) && entry.lines.length)
     .sort((a, b) => (b[1].throughTurn || 0) - (a[1].throughTurn || 0) || a[0].localeCompare(b[0], 'ko'));
@@ -1158,9 +1160,16 @@ function chronicleArchive(state, {summaryBusy = false, modelReady = false} = {})
     )}</div>`
     : '';
 
-  if (!chapters.length && !notesEntries.length && !actionBtn) return '<div data-journal-chronicle></div>';
+  if (!chapters.length && !notesEntries.length && !actionBtn && !expeditions.length) return '<div data-journal-chronicle></div>';
+  const expeditionHtml = expeditions.map(entry => renderDisclosure({
+    className: 'journal-exchange chronicle-chapter',
+    attrs: `data-chronicle-expedition="${h(entry.id)}"`,
+    summaryHTML: `<strong>${h(entry.name)}</strong><span>${h(entry.turn)}턴 · 끝자리</span>`,
+    bodyHTML: `<div class="archive-prose"><p>${h(entry.text)}</p></div>`,
+  })).join('');
 
   return `<div data-journal-chronicle>
+    ${expeditionHtml ? archiveDisclosure('원정 연대기',expeditionHtml) : ''}
     ${archiveDisclosure(`장(章) 요약 (${chapters.length}장)`, `${actionBtn}${chaptersHtml}`)}
     ${archiveDisclosure(`인물별 기억 쪽지 (${notesEntries.length}명)`, notesHtml)}
   </div>`;

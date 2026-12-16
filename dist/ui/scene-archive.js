@@ -270,7 +270,7 @@ export function refreshOpenJournal(host,html) {
     field.title = nextField.title;
     if (field !== document.activeElement) field.value = nextField.value;
   }
-  const exchangeKey = node => node.dataset.exchange || node.dataset.chronicleChapter || node.dataset.chroniclePerson || node.dataset.mailJournal || '';
+  const exchangeKey = node => node.dataset.exchange || node.dataset.chronicleChapter || node.dataset.chronicleExpedition || node.dataset.chroniclePerson || node.dataset.mailJournal || '';
   const open = new Set([...journal.querySelectorAll('.journal-exchange[open]')].map(exchangeKey).filter(Boolean));
   const focused = document.activeElement?.closest('.journal-exchange');
   for (const selector of ['[data-journal-results]','[data-journal-chronicle]','[data-journal-facts]']) {

@@ -3,6 +3,7 @@ import {guildRouteCovers} from './guild-route.js';
 import {MANA_RECOVERY_VERSION,manaRecovery,usesManaRecoverySlots} from './mana-recovery.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {bossHpRatio,bossSettled,foeReceipt,outerCombatSite} from './outer-dungeon-state.js';
+import {OD1_ITEMS} from './outer-dungeon-data.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {effectiveStat,trainingMpDiscount,VITAL_GAIN_PER_MILESTONE} from './stat-growth.js';
 import {changePlayResource,growPlayResources,playResource} from './play-resources.js';
@@ -109,8 +110,8 @@ function encounterOpponent(state,floor) {
 
 const balanceReceipt=state=>encounterBalanceVersion(state)===2?{balanceVersion:2}:{};
 
-export function combatVictoryBonus(floor) {
-  const foe=opponents.get(floor);
+export function combatVictoryBonus(floor,{isZoneBoss}={}) {
+  const foe=typeof isZoneBoss==='boolean' ? {isZoneBoss} : opponents.get(floor);
   if (!foe) return {xp:0,coins:0};
   const floorBaseXp=100+10*Math.max(0,floor-1);
   return {
@@ -1059,15 +1060,18 @@ export function combatRecoveryActionId(state,id) {
 }
 
 export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=false}) {
-  const target=activeCombatTarget(state),pool=playResource(state,resource);
-  if(!target||usesLegacyCombatRules(state)||!['hp','mp'].includes(resource)||!Number.isSafeInteger(amount)||amount<=0||amount>9999) return null;
+  const target=activeCombatTarget(state);
+  const outer=resource==='breath' && id===OD1_ITEMS.pouch.id && !dynamic ? outerCombatSite(state) : null;
+  if(!target||usesLegacyCombatRules(state)||!(['hp','mp'].includes(resource)||outer)||!Number.isSafeInteger(amount)||amount<=0||amount>9999) return null;
+  const pool=outer ? {current:outer.run.rule,maximum:outer.run.max} : playResource(state,resource);
+  const resourceLabel=outer ? outer.dungeon.rule.name : resource.toUpperCase();
   const quantity=dynamic?state.field.dynamicItems?.find(item=>item.id===id)?.quantity:state.items[id];
   const blocked=playResource(state,'hp').current<=0?'행동 불능 상태에서는 먼저 긴급 철수해 주세요.':selectedCombatDirective(state)?'회복 물품을 사용하려면 이번 동료 지시를 자동 지원으로 바꿔 주세요.':!(quantity>0)?'소지하지 않은 물품입니다.':
-    pool.maximum==null?'최대 '+resource.toUpperCase()+'가 기록되지 않았습니다.':pool.current>=pool.maximum?'이미 '+resource.toUpperCase()+'가 가득 찼습니다.':'';
+    pool.maximum==null?'최대 '+resourceLabel+'가 기록되지 않았습니다.':pool.current>=pool.maximum?(outer?'숨이 가득 찼어.':'이미 '+resourceLabel+'가 가득 찼습니다.'):'';
   const mana=resource==='mp' ? manaRecovery(state,amount) : null;
   const item={id,name,resource,amount,dynamic:Boolean(dynamic)},gain=blocked?0:mana?.gain ?? Math.min(amount,pool.maximum-pool.current);
   const slotGain=mana?.slots!=null ? (blocked?0:mana.slotGain) : null;
-  const gainLabel=slotGain!=null ? '마나 +'+slotGain+'칸' : resource.toUpperCase()+' +'+gain;
+  const gainLabel=slotGain!=null ? '마나 +'+slotGain+'칸' : resourceLabel+' +'+gain;
   const action={id:combatRecoveryActionId(state,id),fieldUtility:true,people:[],blocked,
     combatTactic:{kind:'item',floor:target.floor,...(target.site?{site:target.site}:{}),item,gain,...(slotGain!=null?{manaSlotGain:slotGain}:{})},label:name+' 사용 ('+gainLabel+' · 1공방)',
     aliases:[name+'을 사용한다',name+'를 사용한다',name+'을 마신다',name+'를 마신다'],
@@ -1083,12 +1087,13 @@ export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=fals
       } else {
         if(!(s.items[id]>0)) throw Error('회복 물품이 부족합니다.');s.items[id]--;
       }
-      changePlayResource(s,resource,gain);
+      if (outer) outerCombatSite(s).run.rule+=gain;
+      else changePlayResource(s,resource,gain);
     }};
   // changePlayResource replaces player or career. A preview can share all
   // other branches, including the entire journal and rewind history.
-  const healed=gain ? {...state} : state;
-  if(gain) changePlayResource(healed,resource,gain);
+  const healed=gain && !outer ? {...state} : state;
+  if(healed!==state) changePlayResource(healed,resource,gain);
   if(usesRoundCombat(state)) return attachRound(state,action,buildCombatRound(healed,{kind:'item',label:name+' 사용'},null,{noKill:true}),{});
   return attachExchange(state,withStrike(action,enemyStrike(healed,target.floor,'counter'),'회복 뒤 적의 반격이 이어졌다.'));
 }

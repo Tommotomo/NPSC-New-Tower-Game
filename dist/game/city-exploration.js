@@ -963,7 +963,7 @@ export function stageCityEncounter(state,id) {
 
 // A pending dungeon turn is replayed from its action and round choices, like a tower exchange.
 export function validStagedOuterDungeonCombat(state,scene) {
-  const rows = scene.log.filter(row => row.odAction || row.odBoss || row.odFoe ||
+  const rows = scene.log.filter(row => row.odAction || row.odBoss || row.odFoe || row.odEnd || row.odReward || row.odKeepsake ||
     row.combatHit?.site || row.combatTactic?.site || row.combatRound?.site || row.enemyStrike?.site);
   if (!rows.length) {
     const before = insideOuterDungeon(state)?.run.combat;
@@ -975,6 +975,7 @@ export function validStagedOuterDungeonCombat(state,scene) {
       scene.log.some(line => line!==row && (line.combatHit || line.combatTactic || line.combatRound || line.enemyStrike))) return false;
   try {
     const next = cloneStagedBase(state);
+    if (!row.odReward && ['answer','defeat'].includes(row.odBoss?.how)) next.legacyOuterDungeonReward = true;
     const exchange = (row.combatHit || row.combatTactic)?.exchange;
     if (exchange) {
       next.ui.combatPlan=exchange.plan;
@@ -984,7 +985,7 @@ export function validStagedOuterDungeonCombat(state,scene) {
     stageCityEncounter(next,row.odAction);
     const expected = next.log.slice(state.log.length).find(line => line.role==='system' && line.odAction);
     const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
-    const metadata = ['cityEvent','odAction','odBoss','odFoe','odRoom','scheduleWaitMinutes','fieldUtility',
+    const metadata = ['cityEvent','odAction','odBoss','odFoe','odRoom','odEnd','odReward','odKeepsake','scheduleWaitMinutes','fieldUtility',
       'combatHit','combatTactic','combatRound','enemyStrike'];
     if (!expected || !metadata.every(key => same(expected[key],row[key]))) return false;
     if (scene.place!==next.place || scene.clock.elapsedMinutes!==next.clock.elapsedMinutes ||

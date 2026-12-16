@@ -49,6 +49,34 @@ dialog.od-gate {
 #game .od-rule-kv .ds-icon { color: var(--od-tone); }
 #game .od-rule-kv.is-ebb > dt { color: var(--od-tone); font-weight: var(--ds-weight-semibold); }
 
+#game .od-end { display: grid; gap: 10px; min-width: 0; }
+#game .od-end-figure { margin: 0; }
+#game .od-end-figure > img {
+  display: block; width: 100%; height: clamp(104px, 17vh, 164px);
+  object-fit: cover; object-position: center; border: 1px solid var(--ds-border-default);
+  background: var(--ds-bg-surface);
+}
+#game .od-end-figure > figcaption {
+  margin-top: 6px; color: var(--ds-ink-primary); font-size: var(--ds-text-body); line-height: 1.5;
+}
+#game .od-end-record {
+  display: grid; grid-template-columns: minmax(0, 1.26fr) minmax(0, 1fr); gap: 12px; align-items: start;
+}
+#game .od-end-record h3 {
+  margin: 0 0 6px; font-size: var(--ds-text-section); font-weight: var(--ds-weight-semibold);
+}
+#game .od-end-carry, #game .od-end-note { min-width: 0; }
+#game .od-end-loot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+#game .od-end-loot > small { font-size: var(--ds-text-meta); color: var(--ds-ink-secondary); }
+#game .od-end-deeds { margin-top: 7px; font-size: var(--ds-text-label); color: var(--ds-ink-secondary); line-height: 1.45; }
+#game .od-end-deeds > ul { margin: 2px 0 0; padding-inline-start: 1.15em; }
+#game .od-end-note {
+  padding: 9px 11px; border: 1px solid var(--ds-border-default); border-inline-start: 2px solid var(--ds-accent-default);
+  background: color-mix(in srgb, var(--ds-bg-surface) 90%, var(--ds-accent-default));
+}
+#game .od-end-note h3 { display: flex; align-items: center; gap: 5px; }
+#game .od-end-note p { margin: 0; font-size: var(--ds-text-label); color: var(--ds-ink-primary); line-height: 1.55; }
+
 #game .od-room { display: flex; flex-direction: column; gap: 6px; }
 #game .od-room-cap { display: flex; align-items: center; gap: 8px; min-height: 22px; }
 #game .od-room-cap-label { font-size: var(--ds-text-label); font-weight: var(--ds-weight-semibold); color: var(--ds-ink-secondary); }
@@ -156,6 +184,12 @@ dialog.od-gate {
 #game .od-debt-ends > li.is-plus .ds-icon { color: var(--ds-status-success); }
 #game .od-debt-ends > li.is-minus .ds-icon { color: var(--ds-status-warning); }
 #game .od-debt-actions { grid-column: 2; grid-row: 1 / span 2; }
+#game .od-dock.is-end .od-debt { border-top: 0; border-bottom: 1px solid var(--ds-border-subtle); }
+#game .od-dock.is-end .od-leave { padding-top: 8px; border-bottom: 1px solid var(--ds-border-subtle); }
+#game .od-end-route > summary {
+  padding: 7px 15px; cursor: pointer; color: var(--ds-ink-secondary); font-size: var(--ds-text-label);
+}
+#game .od-end-route > summary:focus-visible { outline: 2px solid var(--ds-accent-default); outline-offset: -2px; }
 
 /* ------------------------------------------------------------ 방 사슬(입구 카드 · 방 지도 공용) */
 .od-chain { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 26px; list-style: none; }
@@ -179,7 +213,7 @@ dialog.od-gate {
 .od-chain-room.is-boss { border-color: var(--ds-status-danger-border); }
 .od-chain-room.is-boss :is(.od-chain-node, .od-chain-tags) { color: var(--ds-status-danger); }
 .od-chain-room.is-end { border-style: dashed; background: transparent; }
-.od-chain-room.is-end.is-here { border-style: solid; }
+.od-chain-room.is-end:is(.is-here, .is-reached) { border-style: solid; }
 
 /* ------------------------------------------------------------ 오른쪽 칸: 방 지도 */
 #game .od-map { display: flex; flex-direction: column; gap: 12px; padding: 0; border: 0; background: none; font-family: var(--ds-font-ui); color: var(--ds-ink-primary); }
@@ -225,6 +259,9 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .od-strip { grid-row: 2; grid-column: 1; margin: 0 56px 12px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .scene-banner-navigation > .linked-actions { grid-row: 1; }
 html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined > .d3-actions:has(.od-dock) { display: block; margin-top: 10px; max-height: none; overflow: visible; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene:has(.od-end) {
+  grid-template-rows: auto auto minmax(64px, 1fr) auto auto auto auto !important;
+}
 /* 던전 안의 입력 칸은 탑 전투처럼 한 줄(52px)로 낮춰 장면 글에 높이를 돌려준다. 글 쓸 자리가 넉넉한 너비에서만. */
 @media (min-width: 1500px) {
   html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-rows: 52px !important; height: 52px !important; }
@@ -279,7 +316,11 @@ dialog.od-gate .od-gate-foot { display: flex; align-items: center; justify-conte
 dialog.od-gate .od-gate-party { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--ds-text-label); line-height: 1.5; color: var(--ds-ink-muted); }
 dialog.od-gate .od-gate-party .ds-icon { flex: none; }
 
+@media (max-width: 540px) {
+  #game .od-end-record { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
 @media (max-width: 860px) {
+  #game .od-end-figure > img { height: clamp(96px, 18.4vw, 139px); }
   dialog.od-gate .od-gate-body { grid-template-columns: minmax(0, 1fr); }
   dialog.od-gate .od-gate-cut { border-right: 0; border-bottom: 1px solid var(--ds-border-subtle); }
   dialog.od-gate .od-gate-foot { flex-direction: column; align-items: stretch; }

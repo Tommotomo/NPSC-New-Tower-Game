@@ -3,6 +3,7 @@
 // 구역 자료는 설계 모형(model/*.sql)에서 model/sync_districts.py로 만든 district-data.js를 쓴다.
 import {placeById} from './data.js';
 import {combatEngaged} from './combat-rules.js';
+import {outerDungeonWelcome} from './outer-dungeon-state.js';
 import {ALL_DISTRICTS,DISTRICT_FIRST_VISIT_XP,exitDistrict,visitedDistricts} from './district-state.js';
 
 // 마을 구역 전체. 설계 모형의 구역(district-data.js)과 숨은 장소의 구역(hidden-districts.js)을 합친 목록이다.
@@ -85,7 +86,7 @@ export function districtEventBlock(state, eventId) {
   return district.name + '에 가야 할 수 있어. 마을 안 구역 이동으로 먼저 찾아가 줘.';
 }
 
-const arrivalText = district => district.description + ' ' + district.dailyLife;
+const arrivalText = (state,district) => [district.description,district.dailyLife,outerDungeonWelcome(state,district.id)].filter(Boolean).join(' ');
 
 function goAction(state, district, from, firstVisit, blocked) {
   const town = townName(district);
@@ -95,7 +96,7 @@ function goAction(state, district, from, firstVisit, blocked) {
     label:'구역 · '+(from ? ro(district.name)+' 옮긴다' : district.name+'에 간다')+' ('+minutes+'분)',
     aliases:[district.name+'에 간다', ro(district.name)+' 간다', ro(district.name)+' 옮긴다', district.name+'에 들어간다', district.name+' 쪽으로 간다'],
     invitation:district.name+' 쪽에서 '+district.people.split(',')[0].trim()+'의 기척이 난다.',
-    prose:arrivalText(district),
+    prose:arrivalText(state,district),
     receipt:(from ? from.name+'에서 ' : town+' 어귀에서 ')+ro(district.name)+' 들어섰다.'+(firstVisit ? ' · 첫 방문 · 원정 +'+DISTRICT_FIRST_VISIT_XP+' XP' : ''),
     fieldUtility:true, scheduleWaitMinutes:minutes,
     district:{id:district.id, action:'enter', ...(from ? {from:from.id} : {})},
@@ -152,7 +153,7 @@ export function districtScene(state) {
   const district = inDistrict(state);
   if (!district) return null;
   const place = placeById[district.town];
-  return {zone:place.region || place.name, situation:place.name+' · '+district.name, beat:arrivalText(district), boss:null,
+  return {zone:place.region || place.name, situation:place.name+' · '+district.name, beat:arrivalText(state,district), boss:null,
     district:{name:district.name, people:district.people, ...(district.residents.length ? {residents:district.residents} : {}), sceneSeed:district.sceneSeed}};
 }
 
@@ -180,8 +181,9 @@ export function enterDistrictOnArrival(state, id) {
   const blocked = entryBlock(state, district);
   if (blocked) return {entered:false, text:'구역 · '+district.name+'에 바로 들어가지 못했다. '+blocked};
   const first = !visitedDistricts(state).has(district.id);
+  const welcome = outerDungeonWelcome(state,district.id);
   state.tower.district = district.id;
   return {entered:true,
-    text:townName(district)+' '+ro(district.name)+' 곧장 들어섰다. 구역 이동 +'+DISTRICT_TRIP_MINUTES+'분'+(first ? ' · 첫 방문 · 원정 +'+DISTRICT_FIRST_VISIT_XP+' XP' : ''),
+    text:townName(district)+' '+ro(district.name)+' 곧장 들어섰다. 구역 이동 +'+DISTRICT_TRIP_MINUTES+'분'+(first ? ' · 첫 방문 · 원정 +'+DISTRICT_FIRST_VISIT_XP+' XP' : '')+(welcome ? ' · '+welcome : ''),
     district:{id:district.id, action:'trip', trip:true}};
 }

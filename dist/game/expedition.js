@@ -85,6 +85,10 @@ const sideByPlace = new Map();
 const harvestByPlace = new Map();
 const seasonalByPlace = new Map();
 
+export function floorClearXp(floor) {
+  return 100+10*Math.max(0,floor-1);
+}
+
 export function floorClearCoins(floor) {
   if (!Number.isInteger(floor) || floor < 1) return 0;
   const entry = floorByNumber(floor);
@@ -342,7 +346,7 @@ export function recordExpeditionEncounter(state, encounter) {
     state.tower.clearedFloors.push(encounter.completeFloor);
     delete state.tower.enemyHp[encounter.completeFloor];
     // The cleared-floor record already earns 100 XP. Bank the extra only on this clear.
-    const floorBonus=10*Math.max(0,encounter.completeFloor-1);
+    const floorBonus=floorClearXp(encounter.completeFloor)-100;
     if (hit?.hp===0 || round?.victory) combatBonus=combatVictoryBonus(encounter.completeFloor);
     else if(encounter.floorRoute?.bonus) combatBonus=floorRouteBonus(encounter.completeFloor);
     state.career.bonusXp+=floorBonus+combatBonus.xp;

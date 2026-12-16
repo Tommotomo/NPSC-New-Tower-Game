@@ -6,7 +6,7 @@ import {DISTRICT_FIRST_VISIT_XP,visitedDistricts} from './district-state.js';
 import {initialNpcGrowth} from './npc-progression.js';
 import {jobQuestBonusXp} from './job-quest-data.js';
 import {worldEventXp} from './world-event-xp.js';
-import {OUTER_DUNGEON_LOOK_XP,outerDungeonLookCount} from './outer-dungeon-state.js';
+import {OUTER_DUNGEON_LOOK_XP,outerDungeonBossXp,outerDungeonLookCount} from './outer-dungeon-state.js';
 
 // Keep progression queries independent of scenes, equipment and the NPC roster.
 export const JOB_STAGE_LEVELS = [1,15,30,50,75,100,150,MAX_LEVEL];
@@ -43,7 +43,7 @@ function calculateEarnedXp(state) {
     // 마을 안 구역은 처음 들어설 때 한 번 원정 XP를 준다.
     + DISTRICT_FIRST_VISIT_XP * visitedDistricts(state).size
     // 바깥 마을 던전은 방을 처음 살필 때마다 한 번 원정 XP를 준다.
-    + OUTER_DUNGEON_LOOK_XP * outerDungeonLookCount(state)
+    + OUTER_DUNGEON_LOOK_XP * outerDungeonLookCount(state) + outerDungeonBossXp(state)
     // 직업 이야기는 의뢰 기본 100 XP 위에 편마다 몫을 더 준다(1편 200·2편 300·3편 500).
     + jobQuestBonusXp(field.quests);
 }

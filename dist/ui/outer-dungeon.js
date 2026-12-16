@@ -167,7 +167,7 @@ export function outerDungeonPoster(state) {
     <div class="scene-poster-num"><span class="scene-poster-floor">${h(view.step)}</span><span class="scene-poster-side"><span class="od-poster-of">/ ${h(view.steps)}번째 방</span><span class="scene-poster-tag">${h(tag)}</span></span></div>
     <div class="scene-poster-rule" aria-hidden="true"></div>
     <h2 class="scene-poster-title">${h(view.name)} <span class="scene-poster-place">${h(room.name)}</span></h2>
-    <p class="scene-poster-desc">${h(room.arrive)}</p>
+    ${view.end ? '' : `<p class="scene-poster-desc">${h(room.arrive)}</p>`}
     <p class="scene-poster-meta">${h(clock)} · ${h(worldWeather(state).label)}</p>
   </section>`;
 }
@@ -189,6 +189,27 @@ function roomCut(view) {
   </div>`;
 }
 
+function endPanel(view) {
+  const {end,room} = view;
+  const loot = end.loot.map(row => dsBadge({label:row.name+(row.quantity > 1 ? ' ×'+row.quantity : ''),tone:'neutral',icon:row.icon})).join('');
+  const flute = dsBadge({label:end.keepsake.name,tone:'accent',icon:'shell'});
+  const deeds = end.deeds.map(deed => `<li>${h(deed)}</li>`).join('');
+  return `<section class="od-end" aria-label="${h(room.name)}">
+    <figure class="od-end-figure">
+      <img src="${h(end.image)}" alt="${h(end.imageAlt)}" width="1440" height="480" decoding="async">
+      <figcaption>${h(end.scene)}</figcaption>
+    </figure>
+    <div class="od-end-record">
+      <section class="od-end-carry" aria-label="가지고 올라가는 것">
+        <h3>가지고 올라가는 것</h3>
+        <div class="od-end-loot">${loot}${flute}${end.keepsake.received ? '' : '<small>물 위에서 상군 잠녀에게 받는다</small>'}</div>
+        ${deeds ? `<div class="od-end-deeds"><strong>단골 표식 · 한 일</strong><ul>${deeds}</ul></div>` : ''}
+      </section>
+      ${end.chronicle ? `<aside class="od-end-note"><h3>${dsIcon('book',{size:'sm'})}연대기에 한 줄</h3><p>${h(end.chronicle)}</p></aside>` : ''}
+    </div>
+  </section>`;
+}
+
 // 장면 종이 맨 위: 규칙 띠와 방 단면. 종이 위에 놓이므로 종이 표면 색을 쓴다.
 export function outerDungeonStrip(state) {
   const view = outerDungeonView(state);
@@ -208,10 +229,10 @@ export function outerDungeonStrip(state) {
       ${tide ? `<dl class="od-rule-kv${tide.ebb ? ' is-ebb' : ''}" title="${h(tide.note)}"><dt>${h(tide.label)}</dt><dd>${tideMeter(tide)}</dd></dl>` : ''}
       <dl class="od-rule-kv"><dt>지금 깊이</dt><dd><b>${h(view.base)}</b><small>층 상당</small></dd></dl>
     </div>
-    <div class="od-room">
+    ${view.end ? endPanel(view) : `<div class="od-room">
       <div class="od-room-cap"><span class="od-room-cap-label">방 단면</span><span class="od-room-cap-rule" aria-hidden="true"></span>${badges}</div>
       ${roomCut(view)}
-    </div>
+    </div>`}
   </section>`;
 }
 
@@ -256,7 +277,7 @@ function leaveBand(view, turn, pending) {
   return `<div class="od-debt" title="빌린 주머니만큼 채워 걸고 올라가는 것이 이 마을의 풍습이다">
     <p class="od-debt-head"><b>숨방의 빚</b><span class="od-debt-count">${h(owed.total)}</span><span class="od-debt-bags" aria-hidden="true">${Array.from({length:owed.total}, () => dsIcon('pouch', {size:'sm'})).join('')}</span><span class="od-debt-rooms">${h(owed.rooms.map(row => row.name+' '+row.count).join(' · '))}</span></p>
     <ul class="od-debt-ends">
-      <li class="is-plus">${dsIcon('circle-check', {size:'xs'})}채워 걸면 빚 없음 · 다음에 숨 +${h(owed.creditGain)}</li>
+      <li class="is-plus">${dsIcon('circle-check', {size:'xs'})}채워 걸면 빚 없음 · 불턱의 대접 · 다음에 숨 +${h(owed.creditGain)}</li>
       <li class="is-minus">${dsIcon('alert-triangle', {size:'xs'})}그냥 올라가면 다음에 그 방 주머니가 비어 있다</li>
     </ul>
     <div class="ds-btn-group od-debt-actions" data-layout="hug" data-align="end">${button(plain, 'secondary', plain.label, 'arrow-back-up')}${button(repay, 'primary', repay.label, 'pouch')}</div>
@@ -275,13 +296,22 @@ export function outerDungeonDock(state) {
   const cards = view.actions.filter(row => !row.move && !row.leave);
   const moves = view.actions.filter(row => row.move);
   const count = view.actions.length;
-  return `<section class="od-dock"${paperAttr()} data-od-tone="${h(view.tone)}" aria-label="던전 행동">
-    <header class="od-dock-head"><b>던전 행동</b><span class="od-dock-count">${h(count)}</span><span class="od-dock-where">${h(view.name)} · ${h(view.room.name)}</span></header>
-    <div class="od-dock-body">
+  const leave = leaveBand(view, state.turn, pending);
+  const roomActions = `<div class="od-dock-body">
       ${cards.length ? `<div class="od-cards">${cards.map(row => actionCard(row, state.turn, pending)).join('')}</div>` : ''}
       <div class="od-moves" role="group" aria-label="방 이동">${moves.map(row => moveButton(row, state.turn, pending)).join('')}</div>
-    </div>
-    ${leaveBand(view, state.turn, pending)}
+    </div>`;
+  if (view.end) return `<section class="od-dock is-end"${paperAttr()} data-od-tone="${h(view.tone)}" aria-label="끝자리에서 돌아가기">
+    ${leave}
+    <details class="od-end-route"${view.cleared ? '' : ' open'}>
+      <summary>${view.cleared ? '끝자리 행동' : '끝자리 기록과 방 이동'}</summary>
+      ${roomActions}
+    </details>
+  </section>`;
+  return `<section class="od-dock"${paperAttr()} data-od-tone="${h(view.tone)}" aria-label="던전 행동">
+    <header class="od-dock-head"><b>던전 행동</b><span class="od-dock-count">${h(count)}</span><span class="od-dock-where">${h(view.name)} · ${h(view.room.name)}</span></header>
+    ${roomActions}
+    ${leave}
   </section>`;
 }
 
@@ -298,6 +328,7 @@ export function outerDungeonMapPanel(state) {
     </div>
     <ul class="od-map-legend" aria-hidden="true"><li class="is-here">지금</li><li class="is-reached">지나온 방</li><li>${dsIcon('bubble', {size:'xs'})}숨방</li><li>${dsIcon('wave', {size:'xs'})}잠긴 방</li></ul>
     <dl class="od-map-log">
+      ${view.cleared ? `<div><dt>공략 기록</dt><dd>${dsBadge({label:'끝자리 도달',tone:'success'})}</dd></div>` : ''}
       <div><dt>발을 들인 방</dt><dd><b>${h(reached)}</b> / ${h(view.rooms.length)}</dd></div>
       <div><dt>살핀 방</dt><dd><b>${h(view.lookedCount)}</b> / ${h(view.rooms.length)}</dd></div>
       <div><dt>오늘 거둔 자리</dt><dd><b>${h(view.gatherToday)}</b></dd></div>

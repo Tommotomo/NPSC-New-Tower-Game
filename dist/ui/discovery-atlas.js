@@ -34,7 +34,7 @@ function townRows(state) {
     for (const zone of townAtlas(state, town)) {
       const seen = zone.cells.filter(cell => cell.seen).map(cell => cell.label);
       rows.push({id:'town.'+zone.id, zoneId:town, title:(place?.name || town)+' · '+zone.name, status:zone.complete ? '완성' : zone.seen+' / '+zone.total,
-        text:[standing.label+(standing.count ? ' · 한 일 '+standing.count : ''), mementos.has(zone.id) ? '구역 기념물 · '+zone.name+' 표지' : '', ...seen.slice(0, 6)].filter(Boolean).join('\n')});
+        text:[standing.label+(standing.count ? ' · 한 일 '+standing.count : ''), mementos.has(zone.id) ? '구역 기념물 · '+zone.name+' 표지' : '', ...standing.deeds.filter(deed => deed.kind==='dungeon').map(deed => deed.label), ...seen.slice(0, 6)].filter(Boolean).join('\n')});
     }
   }
   return rows;

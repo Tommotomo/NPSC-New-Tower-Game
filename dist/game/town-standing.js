@@ -6,6 +6,7 @@ import {districtById,districtsOf} from './districts.js';
 import {STREET_CUES} from './stroll-data.js';
 import {HIDDEN_CUES} from './stroll-hidden-data.js';
 import {HOME_STANDING_BONUS} from './home-city-data.js';
+import {dungeonDeedsFromReceipt} from './outer-dungeon-state.js';
 
 export const STANDING = Object.freeze([
   Object.freeze({level:0, label:'낯선 사람', need:0, news:0, gift:''}),
@@ -56,6 +57,7 @@ function scan(log) {
     if (line.guildRescue?.step === 4 && typeof line.guildRescue.id === 'string') {
       townOf(line.place).deeds.set('rescue:'+line.guildRescue.id, {kind:'guild', label:'길드 구조 의뢰를 마쳤다'});
     }
+    for (const {key,...deed} of dungeonDeedsFromReceipt(line)) townOf(line.place).deeds.set('dungeon:'+key,deed);
     const id = line.cityEvent;
     if (typeof id !== 'string') continue;
     seen.add(id);

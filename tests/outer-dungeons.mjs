@@ -4,7 +4,10 @@ import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {combatEngaged} from '../dist/game/combat-rules.js';
 import {combatRoundView} from '../dist/game/combat-round.js';
-import {activeCombatTarget,combatRecoveryActionId} from '../dist/game/expedition-combat.js';
+import {activeCombatTarget,combatRecoveryActionId,combatVictoryBonus,outerOpponent} from '../dist/game/expedition-combat.js';
+import {floorClearCoins,floorClearXp} from '../dist/game/expedition.js';
+import {enhanceEquipment,enhanceOptionsForItem} from '../dist/game/equipment-enhance.js';
+import {townStanding} from '../dist/game/town-standing.js';
 import {changePlayResource} from '../dist/game/play-resources.js';
 import {cityActions,strollSources} from '../dist/game/city-exploration.js';
 import {placeById} from '../dist/game/data.js';
@@ -12,17 +15,17 @@ import {earnedXp,getCharacterLevel} from '../dist/game/character-progression.js'
 import {recordedTurnMinutes} from '../dist/game/world-clock.js';
 import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
 import {districtGoId,inDistrict} from '../dist/game/districts.js';
-import {findFixedItem} from '../dist/game/field-kit.js';
+import {fieldView,findFixedItem,performFieldAction} from '../dist/game/field-kit.js';
 import {floorSceneContext} from '../dist/game/floor-world.js';
-import {OUTER_DUNGEONS,outerDungeonById} from '../dist/game/outer-dungeon-data.js';
-import {OUTER_DUNGEON_LOOK_XP,bossSettled,dungeonRecord,lookedRooms,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
+import {OD1_ITEMS,OUTER_DUNGEONS,outerDungeonById} from '../dist/game/outer-dungeon-data.js';
+import {OUTER_DUNGEON_LOOK_XP,bossSettled,dungeonRecord,endReached,lookedRooms,outerDungeonChronicle,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
 import {
   insideOuterDungeon,isOuterDungeonActionId,outerDungeonAtGate,outerDungeonBaseFloor,outerDungeonGateView,outerDungeonTide,outerDungeonView,
 } from '../dist/game/outer-dungeons.js';
 
 import {readFileSync} from 'node:fs';
 import {getComposerChoices} from '../dist/game/choices.js';
-import {sceneView} from '../dist/ui/views.js';
+import {journalView,sceneView} from '../dist/ui/views.js';
 import {outerDungeonDock,outerDungeonGateButton,outerDungeonMapPanel,outerDungeonPoster,outerDungeonStrip} from '../dist/ui/outer-dungeon.js';
 import {sceneIcons} from '../dist/ui/scene/icons.mjs';
 
@@ -401,9 +404,10 @@ function passStairs(s) {
   act(s,'od-d1-go-4-stairs');
 }
 
-function reachKeeper(s) {
+function reachKeeper(s,{pouch=false}={}) {
   act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow');
   act(s,'od-d1-go-3'); passStairs(s); act(s,'od-d1-go-5');
+  if (pouch) { act(s,'od-d1-look'); act(s,'od-d1-take-pouch'); }
   act(s,'od-d1-borrow'); act(s,'od-d1-go-6');
 }
 
@@ -506,6 +510,11 @@ test('the keeper opens the well threshold once through either fight or breath wh
   act(s,'od-d1-fight-keeper');
   for (let i=0;i<3 && combatEngaged(s);i++) act(s,'od-d1-boss-attack-melee');
   assert.deepEqual(encounterReceipt(s,'odBoss'),{d:'d1',how:'defeat'});
+  const base=dungeonRecord(s,'d1').base;
+  const {isZoneBoss}=outerOpponent(D1.boss,base,true);
+  const bonus=combatVictoryBonus(base,{isZoneBoss});
+  assert.equal(encounterReceipt(s,'odReward').xp,floorClearXp(base)+bonus.xp);
+  assert.equal(encounterReceipt(s,'odReward').coins,floorClearCoins(base)+bonus.coins);
   assert.deepEqual(towerCombat(s),tower);
   act(s,'od-d1-go-7');
   validateRecord(s);
@@ -579,6 +588,154 @@ test('manual retreat restores a fraction of the keeper HP, scales the remainder 
   assert.ok(next.maxHp>maxHp);
   assert.equal(next.hp,Math.round(next.maxHp*hp/maxHp));
   validateRecord(s);
+});
+
+
+test('D1 clear rewards use the entry floor; the well, keepsake and Bulteok reopen from receipts', () => {
+  const s=inside('우물방 귀환',EBB);
+  const base=dungeonRecord(s,'d1').base;
+  reachKeeper(s);
+  s.career.bonusXp+=12000;
+  act(s,'od-d1-observe-keeper');
+  const before={xp:earnedXp(s),coins:s.field.coins};
+  step(s,{kind:'discover',discovery:'od-d1-answer-keeper'},true);
+  validateRecord(s);
+  const edited=structuredClone(s);
+  edited.pendingReply.scene.log.find(row=>row.odReward).odReward.xp++;
+  assert.throws(()=>validateRecord(edited),/저장 형식/);
+  finishScene(s,s.pendingReply.id);
+  const pay=encounterReceipt(s,'odReward');
+  assert.deepEqual(pay,{d:'d1',base,xp:floorClearXp(base),coins:floorClearCoins(base),item:OD1_ITEMS.shard.id});
+  assert.equal(earnedXp(s)-before.xp,pay.xp);
+  assert.equal(s.field.coins-before.coins,pay.coins);
+  assert.equal(s.items[OD1_ITEMS.shard.id],1);
+
+  const endTurn=s.turn+1;
+  step(s,{kind:'discover',discovery:'od-d1-go-7'},true);
+  validateRecord(s);
+  finishScene(s,s.pendingReply.id);
+  assert.equal(dungeonRecord(s,'d1').room,D1.end.room);
+  assert.ok(!ids(s).some(id=>id.startsWith('od-d1-go-8')));
+  assert.equal(outerDungeonChronicle(s)[0].text,D1.end.chronicle);
+  assert.equal(outerDungeonChronicle(restore(s))[0].turn,endTurn);
+  assert.match(journalView({state:s,places:Object.values(placeById)}),/원정 연대기/);
+  assert.match(outerDungeonStrip(s),/od-end-figure/);
+  assert.match(outerDungeonStrip(s),/빈 소라 피리/);
+  assert.match(outerDungeonStrip(s),/단골 표식/);
+  assert.match(outerDungeonMapPanel(s),/끝자리 도달/);
+  assert.ok(!(s.items[OD1_ITEMS.flute.id]>0));
+  assert.deepEqual(townStanding(s,'sumbi').deeds.filter(row=>row.kind==='dungeon').map(row=>row.label),[D1.deeds.boss,D1.deeds.end]);
+
+  const leaving=s.turn+1;
+  step(s,{kind:'discover',discovery:'od-d1-leave-repay'},true);
+  validateRecord(s);
+  finishScene(s,s.pendingReply.id);
+  assert.equal(s.items[OD1_ITEMS.flute.id],1);
+  const flute=fieldView(s).sellOffers.find(row=>row.id===OD1_ITEMS.flute.id);
+  assert.equal(flute.sellableQuantity,0);
+  assert.match(flute.blocked,/팔 수 없어/);
+  assert.equal(dungeonRecord(s,'d1').credit,1);
+  assert.ok(townStanding(s,'sumbi').deeds.some(row=>row.label===D1.deeds.repay));
+
+  const copy=structuredClone(s);
+  rewindToBeforeTurn(copy,turnRewindTarget(copy,leaving));
+  assert.ok(!(copy.items[OD1_ITEMS.flute.id]>0));
+  assert.ok(!townStanding(copy,'sumbi').deeds.some(row=>row.label===D1.deeds.repay));
+  rewindToBeforeTurn(copy,turnRewindTarget(copy,endTurn));
+  assert.equal(outerDungeonChronicle(copy).length,0);
+
+  act(s,districtGoId('sumbi.bulteok'));
+  assert.match(floorSceneContext(s).beat,/불턱 안쪽에 마른 자리/);
+  act(s,districtGoId('sumbi.airhalls'));
+  setMinute(s,EBB);
+  act(s,'od-d1-enter');
+  assert.equal(dungeonRecord(s,'d1').rule,7);
+  reachKeeper(s);
+  act(s,'od-d1-go-7');
+  act(s,'od-d1-leave');
+  assert.equal(s.items[OD1_ITEMS.flute.id],1);
+  assert.equal(s.items[OD1_ITEMS.shard.id],1);
+  assert.equal(s.log.filter(row=>row.odEnd?.d==='d1').length,1);
+  assert.equal(s.log.filter(row=>row.odReward?.d==='d1').length,1);
+  validateRecord(s);
+});
+
+test('a saved stage-three response can settle and collect the previous floor reward once', () => {
+  let s=inside('옛 공략 기록',EBB);
+  const oldBase=dungeonRecord(s,'d1').base;
+  reachKeeper(s);
+  act(s,'od-d1-observe-keeper');
+  s.legacyOuterDungeonReward=true;
+  step(s,{kind:'discover',discovery:'od-d1-answer-keeper'},true);
+  delete s.legacyOuterDungeonReward;
+  validateRecord(s);
+  s=restore(s);
+  finishScene(s,s.pendingReply.id);
+  assert.ok(bossSettled(s,'d1'));
+  assert.ok(!encounterReceipt(s,'odReward'));
+  s.career.bonusXp+=24000;
+  act(s,'od-d1-go-7');
+  assert.equal(encounterReceipt(s,'odReward').base,oldBase);
+  assert.equal(s.items[OD1_ITEMS.shard.id],1);
+  assert.ok(endReached(s,'d1'));
+  validateRecord(s);
+});
+
+test('the leather pouch is recovered once and spends one round to restore breath before the third-round cost', () => {
+  const s=ready('가죽 주머니');
+  s.career.bonusXp+=15000;
+  setMinute(s,EBB);
+  act(s,'od-d1-enter');
+  reachKeeper(s,{pouch:true});
+  const pouch=OD1_ITEMS.pouch;
+  assert.equal(s.items[pouch.id],1);
+  assert.ok(findFixedItem(pouch.id));
+  act(s,'od-d1-observe-keeper');
+  act(s,'od-d1-fight-keeper');
+  dungeonRecord(s,'d1').rule=1;
+  act(s,'od-d1-boss-combat-defend');
+  act(s,'od-d1-boss-combat-defend');
+  const use=combatRecoveryActionId(s,pouch.id);
+  assert.match(action(s,use).label,/숨 \+2/);
+  step(s,{kind:'discover',discovery:use},true);
+  validateRecord(s);
+  finishScene(s,s.pendingReply.id);
+  assert.equal(s.items[pouch.id],0);
+  assert.equal(dungeonRecord(s,'d1').rule,2);
+  assert.equal(combatRoundView(s).round,4);
+  assert.equal(encounterReceipt(s,'combatTactic').item.resource,'breath');
+  act(s,'od-d1-boss-combat-retreat');
+  act(s,'od-d1-leave-repay');
+  setMinute(s,EBB);
+  act(s,'od-d1-enter');
+  reachKeeper(s);
+  act(s,'od-d1-go-5');
+  assert.ok(!action(s,'od-d1-take-pouch'));
+  validateRecord(s);
+});
+
+test('the shard can pay for a selected iron-tier enhancement and the pouch heals on tower floors', () => {
+  const s=inside('전리품 쓰기',EBB);
+  const shard=OD1_ITEMS.shard;
+  const item={id:'item.test.od-tool',name:'장비',wearSlot:'weapon'};
+  s.items[item.id]=1;
+  s.items[shard.id]=1;
+  s.field.coins+=30;
+  assert.ok(enhanceOptionsForItem(s,item).some(row=>row.tierId==='od1-blue-roof' && !row.blocked));
+  const result=enhanceEquipment(s,item,'od1-blue-roof');
+  assert.equal(result.enhancement.level,1);
+  assert.equal(s.items[shard.id],0);
+
+  const tower=createGame({name:'탑에서 쓴 주머니'});
+  step(tower,{kind:'move',place:'tower0'});
+  act(tower,'tower0-register');
+  step(tower,{kind:'move',place:'tower1'});
+  const pouch=OD1_ITEMS.pouch;
+  tower.items[pouch.id]=1;
+  changePlayResource(tower,'hp',-4);
+  performFieldAction(tower,{type:'use',id:pouch.id,expectedRevision:tower.field.revision});
+  assert.equal(tower.items[pouch.id],0);
+  assert.equal(tower.player.sheet.resources.hp,10);
 });
 
 test('dungeon screens follow the design system: registered icons, token colours only, no inline artwork', () => {

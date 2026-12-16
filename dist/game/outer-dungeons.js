@@ -10,12 +10,15 @@ import {travellingParty} from './party.js';
 import {adventureDay,worldTime,WORLD_MINUTES} from './world-clock.js';
 import {emptyRoundRecord} from './combat-round.js';
 import {combatSupplyActions} from './combat-supplies.js';
-import {outerDungeonRoundActions,outerOpponent,outerOpponentHp} from './expedition-combat.js';
+import {combatVictoryBonus,outerDungeonRoundActions,outerOpponent,outerOpponentHp} from './expedition-combat.js';
+import {floorClearCoins,floorClearXp} from './expedition.js';
+import {formatMoney} from './currency.js';
 import {playResource} from './play-resources.js';
 import {SKILL_ROLE_VERSION} from './skill-roles.js';
 import {OUTER_DUNGEONS,ROOM_WATER_LABEL,outerDungeonByGate,outerDungeonById} from './outer-dungeon-data.js';
 import {
-  OUTER_DUNGEON_LOOK_XP,bagRooms,bossSettled,dungeonRecord,endReached,foeReceipt,initialDungeonRecord,insideOuterDungeon,lookedRooms,outerCombatSite,reachedRooms,
+  OUTER_DUNGEON_LOOK_XP,bagRooms,bossSettled,dungeonRecord,endReached,foeReceipt,initialDungeonRecord,insideOuterDungeon,lookedRooms,
+  outerCombatSite,outerDungeonBossClear,outerDungeonBossReward,outerDungeonItemFound,outerDungeonKeepsakeGiven,reachedRooms,
 } from './outer-dungeon-state.js';
 
 export {insideOuterDungeon} from './outer-dungeon-state.js';
@@ -188,9 +191,35 @@ function encounterReceipt(dungeon, encounter, how, extra = {}) {
   return {odFoe:{d:dungeon.id, site, room:enemy.room, foe:enemy.id, day, how, ...extra}};
 }
 
-function settleEncounter(state, dungeon, encounter, how) {
+function takeDungeonItem(state, item) {
+  const count = (state.items[item.id] || 0) + 1;
+  if (!Number.isSafeInteger(count)) throw Error('가방 보유 수량이 한도에 도달했어.');
+  state.items[item.id] = count;
+}
+
+function giveBossReward(state, dungeon, base, how) {
+  const item = dungeon.boss.loot;
+  const {isZoneBoss} = outerOpponent(dungeon.boss,base,true);
+  const bonus = how === 'defeat' ? combatVictoryBonus(base,{isZoneBoss}) : {xp:0,coins:0};
+  const xp = floorClearXp(base) + bonus.xp;
+  const coins = Math.min(floorClearCoins(base) + bonus.coins, Number.MAX_SAFE_INTEGER - state.field.coins);
+  takeDungeonItem(state,item);
+  state.field.coins += coins;
+  return {
+    prose:'돌문이 비켜난 자리에서 푸른 돌 한 조각을 건져 가방에 넣었다.',
+    receipt:'공략 보수 · 원정 +'+xp+' XP · '+formatMoney(coins)+' · '+item.name+' ×1',
+    receiptMeta:{odReward:{d:dungeon.id, base, xp, coins, item:item.id}},
+  };
+}
+
+function settleEncounter(state, dungeon, encounter, how, base) {
   const receiptMeta = encounterReceipt(dungeon, encounter, how);
-  if (encounter.boss) return {receiptMeta, receipt:'우물방 문턱으로 가는 길이 열렸다'};
+  if (encounter.boss) {
+    const opened = '우물방 문턱으로 가는 길이 열렸다';
+    if (state.legacyOuterDungeonReward) return {receiptMeta, receipt:opened};
+    const reward = giveBossReward(state,dungeon,base,how);
+    return {...reward, receipt:opened+' · '+reward.receipt, receiptMeta:{...receiptMeta,...reward.receiptMeta}};
+  }
   // 탑 샛길 일반종과 같은 원정 XP. 날짜가 바뀌면 새 조우를 정산한다.
   state.career.bonusXp = Math.min(Number.MAX_SAFE_INTEGER, state.career.bonusXp + 60);
   return {receiptMeta, receipt:'원정 +60 XP'};
@@ -222,10 +251,11 @@ function encounterActions(state, dungeon, run, encounter, seen) {
     blocked:cost > run.rule ? '숨이 '+cost+'칸 필요해. 숨방에서 주머니를 빌리거나 전투를 골라 줘.' : '',
     apply:(s,r) => {
       r.rule -= cost;
-      const result = settleEncounter(s, dungeon, encounter, 'answer');
+      const result = settleEncounter(s, dungeon, encounter, 'answer', r.base);
       if (r.rule > dungeon.rule.empty) return result;
       const rising = surface(dungeon, r, enemy.room);
-      return {...rising, receipt:result.receipt+' · '+rising.receipt, receiptMeta:{...result.receiptMeta, ...rising.receiptMeta}};
+      return {...rising, prose:[result.prose,rising.prose].filter(Boolean).join('\n\n'), receipt:result.receipt+' · '+rising.receipt,
+        receiptMeta:{...result.receiptMeta, ...rising.receiptMeta}};
     },
   });
   const hp = outerOpponentHp(state,dungeon,enemy,run.base,boss);
@@ -277,7 +307,7 @@ function battleActions(state, active) {
         }
         if (round.victory) {
           delete r.combat;
-          const result = settleEncounter(s, dungeon, encounter, 'defeat');
+          const result = settleEncounter(s, dungeon, encounter, 'defeat', r.base);
           return spend ? {...result, receipt:'숨 −1 · '+result.receipt} : result;
         }
         r.combat.hp = round.enemyHp.after;
@@ -299,6 +329,21 @@ export function outerDungeonEncounterDetails(state) {
     hp,maxHp:outerOpponent(enemy,run.base,boss).maxHp}];
 }
 
+function bossRewardDue(state,dungeon) {
+  return !outerDungeonBossReward(state,dungeon.id) && outerDungeonBossClear(state,dungeon.id);
+}
+
+function recordEnd(state,dungeon) {
+  if (endReached(state,dungeon.id)) return null;
+  const due = bossRewardDue(state,dungeon);
+  const reward = due && giveBossReward(state,dungeon,due.base,due.how);
+  return {
+    prose:reward?.prose,
+    receipt:[reward?.receipt,dungeon.end.chronicle].filter(Boolean).join(' · '),
+    receiptMeta:{...reward?.receiptMeta,odEnd:{d:dungeon.id, room:dungeon.end.room}},
+  };
+}
+
 function moveActions(state, dungeon, run, seen, tide, encounter) {
   const rule = dungeon.rule;
   const here = dungeon.rooms[run.room];
@@ -314,6 +359,7 @@ function moveActions(state, dungeon, run, seen, tide, encounter) {
     const empties = cost > 0 && cost === run.rule && room.index !== 0;
     const way = link.label ? link.label+' ' : '';
     return entry(dungeon,'go-'+room.index+(link.key ? '-'+link.key : ''),{
+      validate:room.kind === 'end',
       minutes,
       label:(link.forward ? way+ro(room.name)+' 내려간다' : room.index === 0 ? '어귀 '+ro(room.name)+' 돌아간다' : ro(room.name)+' 돌아간다')+' ('+costLabel(dungeon, room, cost, minutes)+')',
       aliases:[ro(room.name)+' 간다', ro(room.name)+' 내려간다', ro(room.name)+' 돌아간다', ...(link.label ? [link.label+' 간다'] : [])],
@@ -325,10 +371,34 @@ function moveActions(state, dungeon, run, seen, tide, encounter) {
       apply:(s,r) => {
         r.rule -= cost;
         r.room = room.index;
+        if (room.kind === 'end') return recordEnd(s,dungeon);
         return r.rule <= rule.empty && room.index !== 0 ? surface(dungeon, r, room.index) : null;
       },
     });
   });
+}
+
+function dungeonRewardActions(state,dungeon,room,looked) {
+  if (room.loot && looked.has(room.index) && !outerDungeonItemFound(state,dungeon.id,room.loot.item.id)) {
+    const {item,text} = room.loot;
+    return [entry(dungeon,'take-pouch',{
+      validate:true, minutes:WORLD_MINUTES.action, label:eul(item.name)+' 챙긴다',
+      prose:text, receipt:item.name+' ×1 획득',
+      receiptMeta:{odRoom:{d:dungeon.id,room:room.index,act:'loot',item:item.id}},
+      apply:s => { takeDungeonItem(s,item); },
+    })];
+  }
+  if (room.kind === 'end' && !endReached(state,dungeon.id) && bossSettled(state,dungeon.id)) {
+    return [entry(dungeon,'record-end',{
+      validate:true, minutes:WORLD_MINUTES.action, label:'우물방 문턱을 연대기에 남긴다',
+      prose:room.look, receipt:'끝자리 기록', apply:s => recordEnd(s,dungeon),
+    })];
+  }
+  const due = room.kind === 'boss' && bossRewardDue(state,dungeon);
+  return due ? [entry(dungeon,'claim-keeper',{
+    validate:true, minutes:WORLD_MINUTES.action, label:'소라지기 공략 보수를 챙긴다',
+    prose:room.look, receipt:'지난 공략의 보수를 챙겼다', apply:s => giveBossReward(s,dungeon,due.base,due.how),
+  })] : [];
 }
 
 function lookAction(state, dungeon, run, looked) {
@@ -432,6 +502,21 @@ export function owedBags(dungeon, run) {
   return {total:rooms.reduce((n,row) => n + row.count, 0), rooms};
 }
 
+function finishDungeonVisit(state,dungeon,run,repay) {
+  const finished = run.room === dungeon.end.room || reachedRooms(state,dungeon.id).has(dungeon.end.room);
+  const end = finished && bossSettled(state,dungeon.id) ? recordEnd(state,dungeon) : null;
+  const memento = (end || endReached(state,dungeon.id)) && !outerDungeonKeepsakeGiven(state,dungeon.id);
+  settleLeave(dungeon,run,repay);
+  if (!memento) return end;
+  const item = dungeon.end.keepsake;
+  takeDungeonItem(state,item);
+  return {
+    prose:[end?.prose,dungeon.end.keepsakeText].filter(Boolean).join('\n\n'),
+    receipt:[end?.receipt,item.name+' ×1 획득'].filter(Boolean).join(' · '),
+    receiptMeta:{...end?.receiptMeta,odKeepsake:{d:dungeon.id,item:item.id}},
+  };
+}
+
 function leaveActions(state, dungeon, run) {
   const room = dungeon.rooms[run.room];
   if (room.index !== 0 && room.kind !== 'end') return [];
@@ -439,6 +524,7 @@ function leaveActions(state, dungeon, run) {
   const owed = owedBags(dungeon, run);
   const climb = dungeon.moveMinutes + (room.kind === 'end' ? dungeon.moveMinutes * 2 : 0);
   const plain = entry(dungeon,'leave',{
+    validate:true,
     minutes:climb,
     label:(owed.total ? '그냥 올라간다' : '물 위로 올라간다')+' ('+climb+'분)',
     aliases:['물 위로 올라간다','올라간다','유적에서 나간다','그냥 올라간다'],
@@ -446,19 +532,20 @@ function leaveActions(state, dungeon, run) {
     receipt:dungeon.fullName+'에서 올라왔다.'+(owed.total ? ' 빌린 주머니 '+owed.total+'개를 채우지 않았다. 다음에는 그 방 주머니가 비어 있다.' : ''),
     receiptMeta:{odRoom:{d:dungeon.id, room:room.index, act:'leave', repaid:false, owed:owed.total}},
     leave:{repay:false, owed:owed.total, minutes:climb},
-    apply:(s,r) => { settleLeave(dungeon, r, false); },
+    apply:(s,r) => finishDungeonVisit(s,dungeon,r,false),
   });
   if (!owed.total) return [plain];
   const minutes = climb + owed.total * rule.bagFillMinutes;
   const repay = entry(dungeon,'leave-repay',{
+    validate:true,
     minutes,
     label:'채워 걸고 올라간다 ('+durationText(minutes)+')',
     aliases:['채워 걸고 올라간다','주머니를 채워 건다','빚을 갚고 올라간다'],
     prose:dungeon.repayText+'\n\n'+dungeon.leaveText,
-    receipt:dungeon.fullName+'에서 올라왔다. 빌린 주머니 '+owed.total+'개를 모두 채워 걸었다 · 빚 없음 · 다음에 내려갈 때 '+rule.name+' +'+rule.creditGain+'.',
+    receipt:dungeon.fullName+'에서 올라왔다. 빌린 주머니 '+owed.total+'개를 모두 채워 걸었다 · 빚 없음 · 불턱의 대접 · 다음에 내려갈 때 '+rule.name+' +'+rule.creditGain+'.',
     receiptMeta:{odRoom:{d:dungeon.id, room:room.index, act:'leave', repaid:true, owed:owed.total}},
     leave:{repay:true, owed:owed.total, minutes},
-    apply:(s,r) => { settleLeave(dungeon, r, true); },
+    apply:(s,r) => finishDungeonVisit(s,dungeon,r,true),
   });
   return [repay, plain];
 }
@@ -482,6 +569,7 @@ export function outerDungeonActions(state) {
     ...bagActions(state, dungeon, run),
     ...refillAction(state, dungeon, run),
     ...gatherAction(state, dungeon, run, looked),
+    ...dungeonRewardActions(state, dungeon, inside.room, looked),
     ...encounterActions(state, dungeon, run, encounter, seen),
     ...moveActions(state, dungeon, run, seen, tide, encounter),
     ...leaveActions(state, dungeon, run),
@@ -558,7 +646,7 @@ export function outerDungeonGateView(state) {
   };
 }
 
-const ACT_KIND = Object.freeze({look:'clue', borrow:'rest', refill:'rest', gather:'gather', leave:'move', 'leave-repay':'move'});
+const ACT_KIND = Object.freeze({look:'clue', borrow:'rest', refill:'rest', gather:'gather', 'take-pouch':'gather', 'claim-keeper':'gather', leave:'move', 'leave-repay':'move'});
 
 // 던전 안 화면: 포스터 · 규칙 띠 · 방 단면 · 행동 띠 · 방 지도가 함께 쓰는 모델.
 export function outerDungeonView(state) {
@@ -569,6 +657,16 @@ export function outerDungeonView(state) {
   const looked = lookedRooms(state, dungeon.id);
   const owed = owedBags(dungeon, run);
   const borrowedNow = sum(run.borrowed);
+  const cleared = endReached(state,dungeon.id);
+  const end = room.kind === 'end' ? {
+    image:dungeon.end.image, imageAlt:dungeon.end.imageAlt, scene:dungeon.end.scene,
+    chronicle:cleared ? dungeon.end.chronicle : '',
+    loot:[{item:dungeon.boss.loot,icon:'diamond'}, ...dungeon.rooms.filter(row => row.loot).map(row => ({item:row.loot.item,icon:'pouch'}))]
+      .filter(({item}) => state.items[item.id] > 0)
+      .map(({item,icon}) => ({name:item.name, quantity:state.items[item.id], icon})),
+    keepsake:{name:dungeon.end.keepsake.name, received:outerDungeonKeepsakeGiven(state,dungeon.id)},
+    deeds:[bossSettled(state,dungeon.id) && dungeon.deeds.boss, cleared && dungeon.deeds.end].filter(Boolean),
+  } : null;
   const actions = (run.combat ? [] : outerDungeonActions(state)).map(row => ({
     id:row.id, verb:row.outerDungeon.verb, label:row.label, minutes:row.scheduleWaitMinutes,
     kind:row.move ? 'move' : row.outerDungeon.verb.startsWith('fight-') ? 'combat' : ACT_KIND[row.outerDungeon.verb] || 'clue',
@@ -594,8 +692,7 @@ export function outerDungeonView(state) {
     rooms:roomMap(state, dungeon, run),
     actions,
     lookedCount:looked.size, gatherToday:Object.values(run.gathered).filter(day => day === today(state)).length,
-    entered:run.entered,
-    cleared:endReached(state, dungeon.id),
+    entered:run.entered, cleared, end,
   };
 }
 

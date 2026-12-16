@@ -1,4 +1,5 @@
 import {STAT_FIELDS} from './stat-fields.js';
+import {OD1_ITEMS} from './outer-dungeon-data.js';
 import {placeById} from './data.js';
 import {adventureDay} from './world-clock.js';
 import {formatMoney} from './currency.js';
@@ -77,6 +78,11 @@ export const ENHANCE_TIERS = [
     stoneBonus: 3,
   },
 ];
+
+const blueRoofTier = {
+  ...ENHANCE_TIERS.find(tier => tier.id === 'iron'),
+  id:'od1-blue-roof', label:'푸른 돌지붕 강화', shortLabel:'푸른 돌지붕', materials:[OD1_ITEMS.shard],
+};
 
 function enhanceBonusForItem(item, tier) {
   if (item?.wearSlot === 'stone') {
@@ -160,7 +166,8 @@ export function enhanceOptionsForItem(state, item) {
       enhanceBy: perks.enhanceBy || {name: '전용 작업대', stage: '시설'},
     }
     : perks;
-  return ENHANCE_TIERS.map(tier => {
+  const tiers = ownedMaterial(state,blueRoofTier) ? [...ENHANCE_TIERS,blueRoofTier] : ENHANCE_TIERS;
+  return tiers.map(tier => {
     const bonus = enhanceBonusForItem(item, tier);
     const mat = ownedMaterial(state, tier);
     const pricing = applyEnhanceCoinDiscount(tier.coins, enhancePerks);
@@ -194,7 +201,7 @@ export function enhanceEquipment(state, item, tierId) {
   if (item.wearSlot === 'stone' && !(item.stoneStat || manaStoneById(item.id)?.stoneStat)) {
     throw Error('강화할 수 없는 마력석이야.');
   }
-  const tier = ENHANCE_TIERS.find(t => t.id === tierId);
+  const tier = tierId === blueRoofTier.id ? blueRoofTier : ENHANCE_TIERS.find(t => t.id === tierId);
   if (!tier) throw Error('강화에 쓸 광석 단계를 선택해 줘.');
   const option = enhanceOptionsForItem(state, item).find(o => o.tierId === tierId);
   if (!option || option.blocked) throw Error(option?.blocked || '지금 강화할 수 없어.');
