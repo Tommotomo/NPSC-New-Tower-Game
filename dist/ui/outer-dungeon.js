@@ -20,8 +20,8 @@ const paperAttr = () => globalThis.document?.documentElement?.dataset?.visualThe
 function gauge(rule, {size = 'md'} = {}) {
   if (rule.valueLabel) return `<span class="od-rule-value${rule.low ? ' is-low' : ''}" data-rule="${h(rule.id)}">${h(rule.valueLabel)}</span>`;
   const drops = Array.from({length:rule.max}, (_,i) => `<i class="${i < rule.now ? 'is-on' : ''}"></i>`).join('');
-  return `<span data-rule="${h(rule.id)}" class="od-gauge od-gauge--${size}${rule.low ? ' is-low' : ''}" role="img" aria-label="${h(rule.name)} ${h(rule.now)} / ${h(rule.max)}">`
-    + `<span class="od-gauge-drops" aria-hidden="true">${drops}</span><b>${h(rule.now)}</b><small>/ ${h(rule.max)}</small></span>`;
+  return `<span data-rule="${h(rule.id)}" class="od-gauge od-gauge--${size}${rule.low ? ' is-low' : ''}" role="img" aria-label="${h(rule.meterName || rule.name)} ${h(rule.now)} / ${h(rule.max)}">`
+    + `${rule.meterName ? `<span class="od-gauge-label" aria-hidden="true">${h(rule.meterName)}</span>` : ''}<span class="od-gauge-drops" aria-hidden="true">${drops}</span><b>${h(rule.now)}</b><small>/ ${h(rule.max)}</small></span>`;
 }
 
 function tideMeter(tide) {
@@ -106,6 +106,7 @@ function gateDialogHTML(view) {
           <div class="od-gate-rule">${gauge(drops, {size:'lg'})}${rule.bonus ? dsBadge({label:'빚 없음 +'+rule.bonus, tone:'success'}) : ''}</div>
           <ul class="od-gate-lines">${lines}</ul>
           ${view.status ? dsBadge({label:view.status,tone:view.blocked ? 'warning' : 'info',icon:rule.icon}) : ''}
+          ${view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'})}
           ${tide ? `<p class="od-gate-tide"><span class="od-gate-tide-now">${dsIcon(tide.ebb ? 'moon' : 'wave', {size:'sm'})}<b>${h(tide.label)}</b>${tideMeter(tide)}</span><small>${h(tide.note)}</small></p>` : ''}
         </section>
         ${debt}
@@ -182,14 +183,15 @@ function roomCut(view) {
   const room = view.room;
   const back = view.actions.filter(row => row.move && !row.move.forward).map(row => row.target);
   const next = view.actions.filter(row => row.move?.forward).map(row => row.target);
+  const line=view.steam?.lined ? `<span class="od-cut-spot">${dsIcon('link',{size:'xs'})}높이 맨 안내줄</span>` : '';
   const hooks = room.bags
     ? `<span class="od-cut-hooks" aria-hidden="true">${Array.from({length:room.bags}, (_,i) => `<i class="${i < room.bagsLeft ? 'is-full' : 'is-empty'}">${dsIcon('pouch', {size:'sm'})}</i>`).join('')}</span>` : '';
   const spot = room.gather && room.looked ? `<span class="od-cut-spot${room.gather.done ? ' is-done' : ''}">${dsIcon('diamond', {size:'xs'})}${h(room.gather.spot)}</span>` : '';
   const boss = room.boss && !room.boss.settled ? `<span class="od-cut-boss">${dsIcon('shell', {size:'md'})}${h(room.boss.name)}</span>` : '';
-  const alt = [room.name, room.waterLabel, room.bags ? '공기주머니 '+room.bagsLeft+'개 남음' : '', back.length ? '돌아가는 쪽 '+[...new Set(back)].join(', ') : '', next.length ? '내려가는 쪽 '+[...new Set(next)].join(', ') : ''].filter(Boolean).join('. ');
-  return `<div class="od-cut ${view.rule.id==='breath' ? 'is-'+h(room.water) : 'is-mainland'}" role="img" aria-label="${h(alt)}">
+  const alt = [room.name, room.waterLabel, view.steam?.obscured ? '김에 가려 앞이 보이지 않음' : view.steam?.lined ? '높이 맨 안내줄' : '', room.bags ? '공기주머니 '+room.bagsLeft+'개 남음' : '', back.length ? '돌아가는 쪽 '+[...new Set(back)].join(', ') : '', next.length ? '내려가는 쪽 '+[...new Set(next)].join(', ') : ''].filter(Boolean).join('. ');
+  return `<div class="od-cut ${view.rule.id==='breath' ? 'is-'+h(room.water) : 'is-mainland'}${view.steam?.obscured ? ' is-steamed' : ''}" role="img" aria-label="${h(alt)}">
     <span class="od-cut-way is-back" aria-hidden="true">${back.length ? dsIcon('chevron-left', {size:'xs'})+h([...new Set(back)].join(' · ')) : ''}</span>
-    <span class="od-cut-mid" aria-hidden="true">${hooks}${boss}${spot}${view.leafGuide ? `<span class="od-cut-spot">${dsIcon('leaf',{size:'xs'})}누운 잎 · ${h(view.leafGuide)}</span>` : ''}</span>
+    <span class="od-cut-mid" aria-hidden="true">${hooks}${boss}${spot}${line}${view.leafGuide ? `<span class="od-cut-spot">${dsIcon('leaf',{size:'xs'})}누운 잎 · ${h(view.leafGuide)}</span>` : ''}</span>
     <span class="od-cut-way is-next" aria-hidden="true">${next.length ? h([...new Set(next)].join(' · '))+dsIcon('chevron-right', {size:'xs'}) : ''}</span>
   </div>`;
 }
@@ -225,6 +227,9 @@ export function outerDungeonStrip(state) {
     dsBadge({label:room.waterLabel,tone:'info',icon:view.rule.id==='breath' ? WATER_ICON[room.water] : view.rule.icon}),
     room.bags ? dsBadge({label:'주머니 '+room.bagsLeft+' / '+room.bags,tone:'neutral'}) : '',
     view.anchored==null ? '' : dsBadge({label:view.anchored ? '매듭 고정' : '매듭을 걸지 않음',tone:view.anchored ? 'success' : 'warning'}),
+    view.steam?.obscured ? dsBadge({label:'김에 가림 · 줄 필요',tone:'warning',icon:'mist'})
+      : view.steam?.lined ? dsBadge({label:'안내줄 설치',tone:'success',icon:'link'}) : '',
+    view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'}),
     view.roundChange ? dsBadge({label:view.roundChange.rounds===1
       ? (view.roundChange.withdraws ? '이번 라운드 뒤 어귀로 철수' : '이번 라운드 '+view.roundChange.label)
       : view.roundChange.rounds+'라운드 뒤 '+view.roundChange.label,tone:'info'})

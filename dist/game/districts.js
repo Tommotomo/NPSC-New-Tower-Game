@@ -33,6 +33,7 @@ export const EVENT_DISTRICTS = Object.freeze({
   'coat-sleeve':'orchardfold.scarecrows', 'empty-peg':'orchardfold.press', 'first-cup':'orchardfold.press', 'hive-wax':'orchardfold.hives',
   'elm-branch':'fourways.elm', 'sea-merchant':'fourways.caravanserai', 'wheel-song':'fourways.stables',
   'archive-key-hearing':'grimont.oakgate', 'southern-pier-hearing':'corval.southpier',
+  'caldera-two-degrees':'roccava.lowerbaths', 'sulfur-work-hearing':'solfara.kilnflag',
   'shade-ledger':'sunveil.shademarket', 'qanat-listen':'sunveil.qanat', 'seated-tower':'sunveil.steps',
   'ribbon-tree':'charwood.ribbonwood', 'kiln-smoke':'charwood.kilns', 'footprint-rope':'charwood.shrine',
   'breath-whistle':'sumbi.stilts', 'empty-bags':'sumbi.airhalls', 'finger-script':'sumbi.bulteok',

@@ -1,0 +1,38 @@
+export const ARDENA_DISTRICTS=Object.freeze([
+  Object.freeze({
+    id:'roccava.lowerbaths',town:'roccava',ordinal:1,name:'하부 욕장 배수문',label:'LOWER BATH GATE',
+    description:'노천탕 길 끝, 분화구 바닥으로 내려서는 돌계단에 공화국 이전의 둥근 배수문이 붙었다.',
+    dailyLife:'지질 관측공은 배수문 앞 눈금을 기록하고, 욕장 주인들은 손님이 내려서는 계단에 여분의 수건을 걸어 둔다.',
+    people:'지질 관측공, 욕장 주인',
+    residents:['지질 관측공'],
+    sceneSeed:'두 사람이 배수문 위에 장부를 나란히 놓았다. 같은 수온 옆에 서로 다른 일이 적혀 있다.',
+    suggestion:'수온이 오른 뒤 두 사람이 무엇을 살피고 있는지 묻는다.',
+  }),
+  Object.freeze({
+    id:'roccava.steamlines',town:'roccava',ordinal:2,name:'수증기 빨래줄 골목',label:'STEAM LAUNDRY LANE',
+    description:'노천 온천탕을 돌아가는 골목에 집집마다 높은 줄이 이어져 있다. 조금씩 옮겨 오는 김 위로 흰 천이 마른다.',
+    dailyLife:'탕에 들어가 평의회 소식을 전하기 전, 주민들은 줄에 마른 천을 거두고 젖은 천을 올려 둔다.',
+    people:'온천 수건을 말리는 주민, 평의회에서 돌아오는 목욕 손님',
+    residents:[],
+    sceneSeed:'빨래줄 하나가 낮게 처지자 이웃이 김 위로 한 뼘 높이 걸라고 손짓한다.',
+    suggestion:'높은 빨래줄이 김이 옮겨 가는 길을 따라 어떻게 걸렸는지 본다.',
+  }),
+  Object.freeze({
+    id:'solfara.kilnflag',town:'solfara',ordinal:1,name:'옛 가마 어귀 깃대',label:'OLD KILN FLAG',
+    description:'유황 고원 길에 나무 깃대와 엎어 놓은 유약 항아리가 있다. 깃대 뒤 마른 틈으로 식은 가마굴이 이어진다.',
+    dailyLife:'굴지기는 골짜기 연기가 꺾이는 시각을 지켜보고, 붉은 깃발을 올렸다 내릴 때의 방향을 흙판에 적는다.',
+    people:'굴지기, 의료 길드원, 도공',
+    residents:['굴지기'],
+    sceneSeed:'도공이 배에 실을 항아리의 수를 세고, 의료 길드원은 연기가 굴을 향할 때까지 깃폭을 본다.',
+    suggestion:'유황 채취를 멈추자는 쪽과 계속해야 한다는 쪽의 사정을 각각 듣는다.',
+  }),
+  Object.freeze({
+    id:'solfara.mudhall',town:'solfara',ordinal:2,name:'진흙 찜질방',label:'VOLCANIC MUD HALL',
+    description:'바람이 꺾이는 언덕 아래에 담이 낮은 진흙 찜질방이 있다. 가마 일을 마친 손 옆에 도편을 올려 마르게 하는 선반이 있다.',
+    dailyLife:'붉은 깃발이 오르면 주민들은 불을 줄이고 이곳에 모인다. 주문을 장부에 옮겨 적다가 바람이 잦아들기를 기다린다.',
+    people:'진흙방을 맡은 주민, 손을 식히는 도공',
+    residents:[],
+    sceneSeed:'두 사람이 같은 교역선 날짜를 가리키며 이번에 몇 벌을 완성할 수 있을지 다시 센다.',
+    suggestion:'찜질방 문턱에서 가마를 쉬는 동안의 고원 이야기를 듣는다.',
+  }),
+]);

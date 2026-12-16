@@ -17,7 +17,7 @@ export function dungeonRuleFailed(rule,value) {
 }
 
 export function ruleChangeLabel(rule,delta) {
-  return rule.name + (delta < 0 ? ' −'+(-delta) : delta > 0 ? ' +'+delta : ' 그대로');
+  return (rule.meterName || rule.name) + (delta < 0 ? ' −'+(-delta) : delta > 0 ? ' +'+delta : ' 그대로');
 }
 
 export function dungeonTimeWindow(state,dungeon) {
@@ -52,6 +52,17 @@ export function dungeonTimeWindow(state,dungeon) {
   return null;
 }
 
+function windBlowsIntoKiln(state,rule,minutes=0) {
+  const [start,end]=rule.redHours;
+  const arrival=modDay(minuteOf(state)+minutes);
+  return arrival>=start*60 && arrival<end*60;
+}
+
+export const hasDungeonMask=(state,rule)=>Boolean(rule.mask && state.items?.[rule.mask]>0);
+
+const steamInRoom=(room,route)=>room.steam || Boolean(room.steamRoute && room.steamRoute===route);
+export const steamObscuresRoom=(run,room)=>steamInRoom(room,run.routes?.[room.index]) && !run.anchors?.[room.index];
+
 export function dungeonEntryStatus(state,dungeon) {
   const window = dungeonTimeWindow(state,dungeon);
   if (window) return {label:window.status,blocked:window.closed ? window.blocked : ''};
@@ -59,6 +70,11 @@ export function dungeonEntryStatus(state,dungeon) {
     const closed = (Math.imul(adventureDay(state.clock)+417,37) >>> 0) % 5 === 0;
     return {label:closed?'오늘은 금줄 날':'오늘은 숲길을 걸을 수 있다',
       blocked:closed?'오늘은 금줄 날이야. 꽃 핀 발자국이 사라질 때까지 이끼못 바깥에서 기다려 줘.':''};
+  }
+  if (dungeon.rule.id==='smoke') {
+    const red=windBlowsIntoKiln(state,dungeon.rule);
+    return {label:red ? '붉은 깃발 · 굴 쪽 바람' : '깃발 내려감 · 바깥쪽 바람',
+      blocked:red ? '붉은 깃발이 올라 있어. 17시까지 굴 안으로 들어갈 수 없어.' : ''};
   }
   if (dungeon.rule.id === 'heat') return {label:night(state)?'밤 · 볕구멍 열기 없음':'낮 · 볕구멍에 열기가 오른다',blocked:''};
   return null;
@@ -83,13 +99,19 @@ export function leafSide(state,room) {
 
 export const leafSideLabel = side => side === 'left' ? '왼쪽' : '오른쪽';
 
-export function mainlandMoves(state,dungeon,run,link,looked) {
+export function dungeonMoves(state,dungeon,run,link,looked) {
   const {rule} = dungeon;
   const room = dungeon.rooms[link.target];
   const route = link.route ?? (room.kind === 'fork' ? run.routes?.[room.index] : null);
   const base = {key:link.key ?? '',delta:0,minutes:dungeon.moveMinutes,route,note:link.note ?? ''};
   if (rule.id === 'heat') {
     return [{...base,delta:!night(state) && (room.sun || route === 'dry') ? 1 : 0}];
+  }
+  if (rule.id==='steam' && steamInRoom(room,route) && !run.anchors?.[room.index]) return [{...base,delta:room.steamLoad ?? 1}];
+  if (rule.id==='smoke' && room.smokeLoad && (!room.smokeRoute || room.smokeRoute===route)) {
+    const protectedByMask=hasDungeonMask(state,rule);
+    const delta=room.smokeLoad+Number(windBlowsIntoKiln(state,rule,base.minutes))-Number(protectedByMask);
+    return [{...base,delta,note:[base.note,protectedByMask ? '마스크로 한 칸 감소' : '연기가 드는 길'].filter(Boolean).join(' · ')}];
   }
   if (rule.id === 'light') return [{...base,delta:-1}];
   if (rule.id === 'knot' && link.forward) {
@@ -117,6 +139,14 @@ export function dungeonRoundChange(state,dungeon,run,room) {
 }
 
 export function dungeonRecoveryAction(dungeon,run,room) {
+  if (dungeon.rule.id==='steam' && steamObscuresRoom(run,room)) {
+    return {verb:'rig-line',label:'높은 돌고리에 줄을 맨다',delta:-1,anchor:true,
+      prose:'김 위의 높은 돌고리에 줄을 매고, 김이 빠지는 바깥 턱까지 줄을 따라 길을 낸다.'};
+  }
+  if (dungeon.rule.id==='smoke' && room.rest) {
+    return {verb:'breathe-on-ledge',label:'바람턱에서 숨을 고른다',delta:-2,
+      prose:'바깥바람이 드는 벽틈 가까이 자리 잡고, 연기를 벗어나 숨을 천천히 고른다.'};
+  }
   if (dungeon.rule.id === 'heat' && room.rest) {
     return {verb:'cool',label:'물가에서 열기를 식힌다',delta:-2,
       prose:'물가 돌턱에 앉아 젖은 손을 목덜미에 댄다. 서늘한 굴바람이 몸을 식힌다.'};

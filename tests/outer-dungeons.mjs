@@ -281,12 +281,13 @@ test('D5 observes the medicinal root and keeps it through lantern retreat and da
   verifyDungeonEnd(dawn,d);
 });
 
-function valteraGate(id) {
+function overseasGate(id) {
   const d=outerDungeonById.get(id);
   const s=createGame({name:d.code+' 검증'});
   s.field.coins=100;
-  travel(s,'sumbi');
-  act(s,'voyage:v.sumbi-blancfort:blancfort');
+  const ardena=id.startsWith('a');
+  travel(s,ardena ? 'glimmercove' : 'sumbi');
+  act(s,ardena ? 'voyage:v.glimmer-vetria:vetria' : 'voyage:v.sumbi-blancfort:blancfort');
   travel(s,d.town);
   act(s,districtGoId(d.gate));
   assert.equal(outerDungeonGateView(s).need.done,false);
@@ -296,7 +297,7 @@ function valteraGate(id) {
 }
 
 test('V1 entry changes combat and adds one response, and three archive decisions persist independently',()=>{
-  const {s,d}=valteraGate('v1');
+  const {s,d}=overseasGate('v1');
   assert.deepEqual(outerDungeonGateView(s).entryChoices.map(row=>row.id),['od-v1-enter','od-v1-enter-sharp']);
   for (const verb of ['enter-sharp','go-1','observe-rat']) dungeonAct(s,d,verb);
   assert.equal(runOf(s,d).rule,0);
@@ -327,7 +328,7 @@ test('V1 entry changes combat and adds one response, and three archive decisions
 });
 
 test('V2 opens with the noon bell, saves boss HP and equipment through timed withdrawal, and issues one report',()=>{
-  const {s,d}=valteraGate('v2');
+  const {s,d}=overseasGate('v2');
   setMinute(s,11*60+59);
   assert.match(dungeonAction(s,d,'enter').blocked,/18시 저녁 종/);
   setMinute(s,12*60);
@@ -346,6 +347,84 @@ test('V2 opens with the noon bell, saves boss HP and equipment through timed wit
   const returned=verifyDungeonEnd(outside,d);
   assert.equal(returned.items['item.ov2.pier-report'],1);
   assert.match(outerDungeonWelcome(returned,d.gate),/다음 회의/);
+});
+
+test('A1 steam hides room evidence until a line is rigged, and the vent yields a temperature record',()=>{
+  let {s,d}=overseasGate('a1');
+  for (const verb of ['enter','go-1','look','take-loot','go-2']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,1);
+  assert.match(outerDungeonStrip(s),/김에 가림/);
+  const xp=earnedXp(s);
+  s=dispatchStaged(s,d,'look-obscured');
+  assert.equal(earnedXp(s),xp);
+  assert.equal(lookedRooms(s,d.id).has(2),false);
+  assert.equal(receipt(s).odRoom.act,'look-obscured');
+  assert.ok(!dungeonAction(s,d,'look'));
+  s=dispatchStaged(s,d,'rig-line');
+  assert.equal(runOf(s,d).rule,0);
+  assert.equal(runOf(s,d).anchors[2],true);
+  assert.match(outerDungeonStrip(s),/안내줄 설치/);
+  dungeonAct(s,d,'look');
+  assert.equal(earnedXp(s)-xp,OUTER_DUNGEON_LOOK_XP);
+  for (const verb of ['go-3-waterline','rig-line','look','gather','go-4','go-3']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,1,'the rigged return path no longer adds steam');
+  assert.equal(s.items['item.oa1.vent-pumice'],1);
+  for (const verb of ['go-4','go-5','observe-salamander']) dungeonAct(s,d,verb);
+  assert.match(dungeonAction(s,d,'answer-salamander').blocked,/줄부터/);
+  const combat=restore(s);
+  dungeonAct(combat,d,'fight-salamander');
+  assert.equal(activeCombatTarget(combat).site,'a1.boss');
+  assert.equal(runOf(dispatchStaged(combat,d,'boss-combat-retreat'),d).room,0);
+  for (const verb of ['rig-line','answer-salamander','go-6']) dungeonAct(s,d,verb);
+  const finished=verifyDungeonEnd(s,d);
+  assert.equal(finished.items['item.oa1.linen-hook'],1);
+  assert.match(outerDungeonWelcome(finished,d.gate),/수온표/);
+  for (const verb of ['enter','go-1']) dungeonAct(finished,d,verb);
+  assert.equal(runOf(finished,d).anchors,undefined);
+  for (let i=0;i<5;i++) {
+    dungeonAct(finished,d,'go-2');
+    dungeonAct(finished,d,'go-1');
+  }
+  const before=finished.clock.elapsedMinutes;
+  dungeonAct(finished,d,'go-2');
+  assert.equal(finished.clock.elapsedMinutes-before,40);
+  assert.equal(runOf(finished,d).room,0);
+  assert.equal(runOf(finished,d).rule,0);
+  assert.equal(finished.items['item.oa1.vent-reading'],1);
+});
+
+test('A2 red flag blocks entry, a purchased mask reduces smoke, and no glaze recipe is recovered',()=>{
+  const {s,d}=overseasGate('a2');
+  setMinute(s,13*60);
+  assert.match(dungeonAction(s,d,'enter').blocked,/붉은 깃발/);
+  assert.match(outerDungeonGateView(s).status,/붉은 깃발/);
+  setMinute(s,17*60);
+  assert.ok(!dungeonAction(s,d,'enter').blocked);
+  setMinute(s,12*60+45);
+  const protectedSave=restore(s);
+  const stock=fieldView(protectedSave);
+  const mask='item.town.sulfur-mask';
+  assert.ok(townShops(protectedSave).some(shop=>shop.items.some(item=>item.id===mask)));
+  performFieldAction(protectedSave,{type:'town-buy',id:mask,shopId:'general',shopPlace:d.town,
+    tradeDay:stock.tradeDay,expectedRevision:protectedSave.field.revision});
+  for (const state of [s,protectedSave]) for (const verb of ['enter','go-1']) dungeonAct(state,d,verb);
+  assert.match(outerDungeonStrip(protectedSave),/유황 마스크 지님/);
+  assert.equal(runOf(s,d).rule,2,'the move ends during the inward wind');
+  assert.equal(runOf(protectedSave,d).rule,1);
+  for (const verb of ['go-2','go-3-flue','look','gather','go-4']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,5);
+  const before=s.clock.elapsedMinutes;
+  dungeonAct(s,d,'go-5');
+  assert.equal(s.clock.elapsedMinutes-before,40);
+  assert.equal(runOf(s,d).room,0);
+  assert.equal(s.items['item.oa2.glaze-clay'],1);
+  assert.match(dungeonAction(s,d,'go-1').blocked,/붉은 깃발/);
+  for (const verb of ['go-2','breathe-on-ledge','go-3-flue','look','gather','go-4','breathe-on-ledge',
+    'go-5','observe-ashback','answer-ashback','go-6']) dungeonAct(protectedSave,d,verb);
+  const finished=verifyDungeonEnd(protectedSave,d);
+  assert.equal(finished.items[mask],1);
+  assert.equal(finished.items['item.oa2.glaze-clay'],1);
+  assert.match(outerDungeonChronicle(finished).find(row=>row.id===d.id).text,/배합표가 사라진/);
 });
 
 test('dungeon data: rooms are chained to the end, gathered materials are real items, and the save shape is checked', () => {

@@ -55,8 +55,12 @@ function validRun(run, dungeon) {
   }
   if (run.routes !== undefined && (!record(run.routes) || !Object.entries(run.routes).every(([key,route]) =>
     dungeon.links.some(link=>String(link.to)===key && link.route===route && typeof route==='string')))) return false;
-  if (run.anchors !== undefined && (dungeon.rule.id!=='knot' || !record(run.anchors) ||
-      !Object.entries(run.anchors).every(([key,value])=>String(Number(key))===key && dungeon.rooms[Number(key)] && value===true))) return false;
+  if (run.anchors !== undefined && (!['knot','steam'].includes(rule.id) || !record(run.anchors) ||
+      !Object.entries(run.anchors).every(([key,value])=>{
+        const room=dungeon.rooms[Number(key)];
+        return room && String(room.index)===key && value===true &&
+          (rule.id==='knot' || Boolean(room.steam || room.steamRoute));
+      }))) return false;
   if (run.combat !== undefined) {
     const {site,day,hp,rules} = run.combat || {};
     const boss = site === dungeon.id+'.boss' && run.room === dungeon.boss.room;
