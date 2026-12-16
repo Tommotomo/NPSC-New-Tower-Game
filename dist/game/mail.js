@@ -14,7 +14,9 @@ import {characterAffinities} from './affinity.js';
 import {isRomanticStage, relationshipValue} from './relationship-value.js';
 import {keywordAnswer} from './personal-stories.js';
 import {partyRoster, travellingParty} from './party.js';
-import {adventureDay, backyardDay, calendarDateAt, calendarDateForAdventureDay, calendarDayIndex, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
+import {deterministicMailId, hash32, initialMail, markTrigger, postInstitutionMail} from './mail-delivery.js';
+export {deterministicMailId, initialMail};
+import {adventureDay, settleBankInterest, backyardDay, calendarDateAt, calendarDateForAdventureDay, calendarDayIndex, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
 import {canaanSecretStage, canaanUnlocked} from './canaan.js';
 import {homeCitySpec, homeDwellingName, isHomeCity} from './home-city.js';
@@ -31,7 +33,6 @@ import {
   CANAAN_CAST,
   FIXED_MAIL_PROFILES,
   FLOOR38_CAST,
-  INSTITUTION_MAIL_PROFILES,
   MAIL_FREQUENCIES,
   MAIL_LIMITS,
   MAIL_SLOTS,
@@ -307,34 +308,6 @@ function recentBigStoryFor(state, name) {
 const plain = v => v && typeof v === 'object' && !Array.isArray(v);
 const whole = n => Number.isSafeInteger(n) && n >= 0;
 const nonEmpty = s => typeof s === 'string' && s.trim().length > 0;
-
-function hash32(text) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h >>> 0;
-}
-
-export function deterministicMailId(slotId, sender, cause, seq = 0) {
-  const hex = hash32(`${slotId || 'slot'}|${sender}|${cause}|${seq}`).toString(16).padStart(8, '0');
-  return `mail-${hex}-${seq}`;
-}
-
-// ------------------------------------------------------------------ 저장 구조 · 검증 · 이관
-
-export function initialMail() {
-  return {
-    version: 1,
-    settings: {frequency: '보통', loverGreetingDays: null, institutions: true, useGuide: false, letterModel: 'scene'},
-    outbox: [],
-    inbox: [],
-    appointments: [],
-    bodies: {},
-    meta: {syncedAt: 0, seededTriggers: [], lastSeenDay: {}},
-  };
-}
 
 // null은 전체 편지 빈도 따름, 0은 연인 안부만 끔, 양수는 게임 내 발송 간격이다.
 function validLoverGreetingDays(days) {
@@ -1307,12 +1280,6 @@ function processOutboxDeliveries(state, now, itemResolver) {
   }
 }
 
-function markTrigger(mail, key) {
-  if (mail.meta.seededTriggers.includes(key)) return false;
-  mail.meta.seededTriggers.push(key);
-  return true;
-}
-
 function triggerLettersToday(state, today) {
   const mail = mailState(state);
   return mail.inbox.filter(m => m.kind === 'event' && adventureDay(state.clock, m.sentAt) === today).length;
@@ -1639,45 +1606,8 @@ function processInstitutionMail(state, now) {
   const playerName = state.player?.name || '등반자';
   const dateText = formatDayLabel(state, adventureDay(state.clock, now));
 
-  const pushInst = (profKey, triggerKey, subject, must, templateParagraphs = null) => {
-    if (!markTrigger(mail, triggerKey)) return;
-    const prof = INSTITUTION_MAIL_PROFILES[profKey];
-    const id = deterministicMailId(state.id, prof.sender, triggerKey, 0);
-    const entry = {
-      id,
-      kind: prof.kind,
-      from: prof.sender,
-      fromKind: 'institution',
-      fromPlace: prof.fromPlace,
-      cause: triggerKey,
-      instId: profKey,
-      sentAt: now,
-      arriveAt: now + (prof.modelWritten ? 180 : 60),
-      must,
-      enclosed: null,
-      appointment: null,
-      openedAt: null,
-      envelopeDesc: prof.envelope,
-      formal: {sender: prof.sender, recipient: `등반자 ${playerName}`, subject, date: dateText},
-      tone: '공문',
-    };
-    pushInboxOnce(state, entry);
-    // 통지(원고 서식)는 모델 호출 없이 원고를 즉시 보관해 둔다.
-    if (!prof.modelWritten && templateParagraphs) {
-      mail.bodies[id] = {
-        greeting: `등반자 ${playerName} 귀하,`,
-        paragraphs: templateParagraphs,
-        closing: '통지는 별도 회신이 필요하지 않습니다.',
-        signature: prof.sender,
-        postscript: '',
-        gist: subject.slice(0, 60),
-        source: 'template',
-        provider: '',
-        model: '',
-        writtenAt: now,
-      };
-    }
-  };
+  const context = {slotId:state.id, playerName, now, dateText};
+  const pushInst = (...args) => postInstitutionMail(mail, context, ...args);
 
   // 1) 0층 길드 서기 — 구역 완주
   for (const fl of state.tower?.clearedFloors || []) {
@@ -1955,6 +1885,7 @@ function processAppointments(state, now, today) {
 export function syncMailState(state, itemResolver = null) {
   if (!state?.field || !state.clock) return false;
   restoreMail(state);
+  settleBankInterest(state);
   const mail = state.field.mail;
   const now = state.clock.elapsedMinutes;
   const today = adventureDay(state.clock, now);

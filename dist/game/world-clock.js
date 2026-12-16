@@ -1,4 +1,5 @@
 import {settleSavings} from './deposit-interest.js';
+import {postInterestNotices} from './mail-delivery.js';
 
 const DAY_MINUTES = 24 * 60;
 const START_MINUTE = 8 * 60;
@@ -253,6 +254,25 @@ export function restPlan(state,command) {
   return {minutes,label:formatWorldClock({clock:arrival})};
 }
 
+// 실제 정산에서만 지급 내역을 받아 보낸다. 잔액 조회와 이자 예상은 원본이나 우편함을 바꾸지 않는다.
+export function settleBankInterest(state, startDay, slotId = state.id) {
+  const account = state.field?.bank;
+  if (!account || !state.clock) return;
+  const today = adventureDay(state.clock);
+  const payments = [];
+  const bank = settleSavings(account, today, startDay, (day, amount, balance) => {
+    const date = calendarDateForAdventureDay(state.clock, day);
+    const now = Math.max(0, state.clock.elapsedMinutes - minuteOfDay(state.clock) - (today - day) * DAY_MINUTES);
+    payments.push({day, amount, balance, now, dateText:`${date.month}월 ${date.dayOfMonth}일`});
+  });
+  if (bank === account) return;
+  const field = {...state.field, bank};
+  if (payments.length) {
+    field.mail = postInterestNotices(field.mail, slotId, state.player?.name || '등반자', payments);
+  }
+  state.field = field;
+}
+
 export function advanceWorldClock(state,minutes) {
   // Replace the clock so a staged scene cannot mutate the original slot.
   const previous = state.clock;
@@ -260,9 +280,7 @@ export function advanceWorldClock(state,minutes) {
   if (state.field?.bank) {
     const today = adventureDay(state.clock);
     const before = adventureDay(previous);
-    if (today > before) {
-      state.field = {...state.field, bank:settleSavings(state.field.bank, today, before)};
-    }
+    if (today > before) settleBankInterest(state, before);
   }
 }
 

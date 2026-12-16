@@ -1,7 +1,7 @@
 import {getCharacterLevel} from './character-progression.js';
 import {combatEngaged} from './combat-rules.js';
 import {formatMoney} from './currency.js';
-import {adventureDay} from './world-clock.js';
+import {adventureDay,settleBankInterest} from './world-clock.js';
 import {savingsForecast,settleSavings,validAccrual} from './deposit-interest.js';
 
 export const BANK_ACTIONS = Object.freeze({deposit:'입금', withdraw:'출금', borrow:'대출', repay:'상환'});
@@ -82,6 +82,7 @@ export function transactBank(state, action, amount) {
   const balance = action === 'deposit' || action === 'withdraw' ? '예금 ' + formatMoney(savings)
     : action === 'repay' && debt === 0 ? '상환 완료' : '갚을 금액 ' + formatMoney(debt);
   const message = '종루은행 · ' + BANK_ACTIONS[action] + ' ' + formatMoney(amount) + note + ' · ' + balance;
+  settleBankInterest(state);
   state.field.coins = cash;
   state.field.bank = {savings, principal, interest, accrual:currentAccount(state).accrual};
   return {message, transaction:{action, amount, day, fee, cash}};

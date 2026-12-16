@@ -513,6 +513,12 @@ export const INSTITUTION_MAIL_PROFILES = Object.freeze({
     orgDesc: '재개발 폐구역 예배당 지하 성소 「약속의 땅」을 거점으로 체제 전복과 구원을 도모하는 반체제 교단 가나안. 열린 비밀 단계까지만 적는다.',
     envelope: '발신인 표시 없이 갈라진 종 문양만 눌려 찍힌 회람 봉투다.',
   },
+  bank: {
+    id: 'bank', org: '종루은행', sender: '종루은행', fromPlace: '종루은행 예금 창구',
+    kind: 'notice', modelWritten: false, deliveryMinutes: 0,
+    orgDesc: '등반자의 예금 이자 입금과 정산 직후 잔액을 알린다.',
+    envelope: '작은 종을 새긴 종루은행의 금빛 인장이 찍혀 있다.',
+  },
   yard_keeper: {
     id: 'yard_keeper', org: '뒤뜰 관리인', sender: '뒤뜰 관리인', fromPlace: '0층 길드 뒤뜰',
     kind: 'notice', modelWritten: false,

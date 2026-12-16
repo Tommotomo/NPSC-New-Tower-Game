@@ -1,0 +1,142 @@
+import test from 'node:test';
+import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
+import assert from 'node:assert/strict';
+import {createGame, validateRecord} from '../dist/game/engine.js';
+import {performFieldAction} from '../dist/game/field-kit.js';
+import {bankView} from '../dist/game/bank.js';
+import {advanceWorldClock,adventureDay} from '../dist/game/world-clock.js';
+import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
+import {exportGameBackup, importGameBackup} from '../dist/game/save-backup.js';
+import {cachedMailBody, openMailEntry, buildFallbackLetter, syncMailState, mailHasDue, updateMailSettings, visibleInbox} from '../dist/game/mail.js';
+import {bookPageFour} from '../dist/ui/climber-book-mail.js';
+const day=1440;
+const trade=(s,id,quantity)=>performFieldAction(s,{type:'bank',id,quantity,expectedRevision:s.field.revision});
+const deposit=cash=>{const s=createGame({name:'다래'});s.field.coins=cash;trade(s,'deposit',cash);return s;};
+const notices=s=>s.field.mail.inbox.filter(m=>m.instId==='bank');
+const reload=s=>importGameBackup(exportGameBackup(s));
+
+test('예상액 조회는 우편을 만들지 않고 실제 입금 때만 종루은행 기관 통지가 한 통 온다', () => {
+  const s=deposit(100);
+  updateMailSettings(s,{frequency:'끔'});
+  advanceWorldClock(s,6*day);
+  assert.equal(bankView(s).depositInterest.expected,20);
+  syncMailState(s);
+  assert.equal(notices(s).length,0);
+  advanceWorldClock(s,day);
+  assert.equal(notices(s).length,1);
+  const [m]=notices(s);
+  assert.equal(m.kind,'notice');
+  assert.equal(m.from,'종루은행');
+  assert.equal(m.fromKind,'institution');
+  assert.equal(m.openedAt,null);
+  assert.equal(m.sentAt,m.arriveAt);
+  assert.ok(visibleInbox(s).includes(m));
+  assert.ok(mailHasDue(s));
+  assert.match(m.formal.subject,/예금 이자 20동/);
+  assert.match(m.formal.recipient,/다래/);
+  const body=cachedMailBody(s,m.id);
+  assert.equal(body.source,'template');
+  assert.deepEqual(buildFallbackLetter(s,m),body);
+  assert.match(body.paragraphs.join(' '),/20동.*120동/);
+  assert.match(bookPageFour(s,{mailUI:{filter:'institution',selectedId:m.id}}),/종루은행/);
+  const before=structuredClone(s.field.bank);
+  openMailEntry(s,m.id,body);
+  assert.deepEqual(s.field.bank,before);
+  assert.equal(s.field.coins,0);
+  const n=reload(s);
+  syncMailState(n);
+  assert.equal(notices(n).length,1);
+  assert.notEqual(notices(n)[0].openedAt,null);
+  assert.match(bookPageFour(n,{mailUI:{filter:'institution',selectedId:m.id}}),/120동/);
+  validateRecord(n);
+});
+
+test('여러 주를 건너뛰면 매 지급일의 금액과 당시 잔액이 각각 남고 입출금 후에도 바뀌지 않는다', () => {
+  const s=deposit(100);
+  advanceWorldClock(s,28*day);
+  const letters=notices(s).reverse();
+  assert.equal(letters.length,4);
+  const expected=[[7,20,120],[14,24,144],[21,28,172],[28,35,207]];
+  assert.equal(new Set(letters.map(m=>m.id)).size,4);
+  for (const [i,[d,amount,balance]] of expected.entries()) {
+    const m=letters[i];
+    assert.equal(adventureDay(s.clock,m.sentAt),d);
+    assert.ok(m.formal.subject.includes(amount+'동'));
+    assert.ok(cachedMailBody(s,m.id).paragraphs[1].includes(balance+'동'));
+  }
+  assert.equal(new Set(letters.map(m=>m.formal.date)).size,4);
+  trade(s,'withdraw',200);
+  const n=reload(s);
+  syncMailState(n);
+  syncMailState(n);
+  assert.equal(notices(n).length,4);
+  assert.equal(n.field.bank.savings,7);
+  assert.ok(cachedMailBody(n,letters[3].id).paragraphs[1].includes('207동'));
+});
+
+test('소수 이자 이월과 대출 원금, 기관 우편 끄기는 통지를 만들지 않는다', () => {
+  const s=deposit(1);
+  advanceWorldClock(s,28*day);
+  assert.equal(notices(s).length,0);
+  advanceWorldClock(s,7*day);
+  assert.equal(notices(s).length,1);
+  const loan=deposit(100);
+  trade(loan,'borrow',100);
+  advanceWorldClock(loan,14*day);
+  assert.equal(notices(loan).length,0);
+  const silent=deposit(100);
+  updateMailSettings(silent,{institutions:false});
+  advanceWorldClock(silent,14*day);
+  assert.equal(silent.field.bank.savings,144);
+  updateMailSettings(silent,{institutions:true});
+  syncMailState(silent);
+  assert.equal(notices(silent).length,0);
+  advanceWorldClock(silent,7*day);
+  assert.equal(notices(silent).length,1);
+  assert.match(notices(silent)[0].formal.subject,/28동/);
+});
+
+test('기존 계좌의 정산 진행도와 예전 우편은 보존하고 지난 입금 통지는 소급하지 않는다', () => {
+  const s=deposit(100);
+  const original={...s.field.mail};
+  advanceWorldClock(s,10*day);
+  s.field.mail=original;
+  const n=reload(s);
+  assert.equal(notices(n).length,0);
+  assert.equal(bankView(n).depositInterest.left,4);
+  advanceWorldClock(n,4*day);
+  assert.equal(notices(n).length,1);
+  assert.match(notices(n)[0].formal.subject,/24동/);
+  assert.equal(n.field.bank.savings,144);
+
+  const lag=deposit(100);
+  lag.clock.elapsedMinutes=14*day;
+  const restored=reload(lag);
+  assert.equal(notices(restored).length,2);
+  assert.equal(notices(reload(restored)).length,2);
+  trade(lag,'withdraw',120);
+  assert.equal(notices(lag).length,2);
+  assert.equal(lag.field.bank.savings,24);
+});
+
+test('확정 전 장면과 원본은 우편함을 공유하지 않고 되감기 후 같은 지급일을 다시 지나도 한 통만 남는다', () => {
+  const s=deposit(100);
+  advanceWorldClock(s,6*day);
+  const wait = (state,ai) => advanceScene(state,{kind:'act',text:'/대기 24시간',expectedTurn:state.turn},ai);
+  wait(s,true);
+  assert.equal(notices(s).length,0);
+  assert.equal(notices(s.pendingReply.scene).length,1);
+  const n=reload(s);
+  finishScene(n,n.pendingReply.id);
+  assert.equal(notices(n).length,1);
+  rewindToBeforeTurn(n,turnRewindTarget(n,1));
+  assert.equal(notices(n).length,0);
+  assert.equal(n.field.bank.savings,100);
+  trade(n,'withdraw',70);
+  wait(n,false);
+  assert.equal(notices(n).length,1);
+  assert.equal(n.field.bank.savings,48);
+  assert.match(notices(n)[0].formal.subject,/18동/);
+  assert.match(cachedMailBody(n,notices(n)[0].id).paragraphs[1],/48동/);
+  validateRecord(n);
+});

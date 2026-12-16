@@ -17,7 +17,7 @@ export function validAccrual(record) {
 
 // 시간 경과, 백업 복원, 화면에 표시할 예상액이 모두 같은 계산을 쓴다.
 // 계좌를 직접 변경하지 않아 아직 확정되지 않은 장면과 미리보기가 원본에 영향을 주지 않는다.
-export function settleSavings(account, today, startDay = today) {
+export function settleSavings(account, today, startDay = today, onPayment) {
   if (!account || (account.accrual && account.accrual.day >= today)) return account;
   const ledger = account.accrual ? {...account.accrual}
     : {day:startDay, days:0, earned:0, carry:0, lastDay:0, lastAmount:0};
@@ -44,6 +44,7 @@ export function settleSavings(account, today, startDay = today) {
         savings += payment;
         ledger.lastDay = ledger.day;
         ledger.lastAmount = payment;
+        onPayment?.(ledger.day, payment, savings);
       }
       ledger.days = 0;
       ledger.earned = 0;
