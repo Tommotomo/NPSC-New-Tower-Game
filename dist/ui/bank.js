@@ -1,4 +1,5 @@
 import {BANK_ACTIONS, bankQuote, bankView} from '../game/bank.js';
+import {SAVINGS_DAYS, SAVINGS_PERCENT} from '../game/deposit-interest.js';
 import {escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {confirmDialog} from './confirm-dialog.js';
@@ -6,7 +7,7 @@ import {confirmDialog} from './confirm-dialog.js';
 const copper = total => total.toLocaleString('ko-KR') + '동';
 const amountLabel = total => total >= 100 ? `${copper(total)} (${formatCompactMoney(total)})` : copper(total);
 const hints = {
-  deposit:'맡긴 돈은 출금해야 쓸 수 있어. 입출금 수수료는 없어.',
+  deposit:'매일 예금에서 대출 원금을 뺀 금액으로 이자를 계산해. 1동 미만은 다음 정산으로 넘겨.',
   withdraw:'찾은 돈은 바로 보유금에 더해져.',
   borrow:'빌릴 때 한 번만 이자 5%가 붙어. 이자는 동화 단위로 올림해. 상환 기한은 없어.',
   repay:'이자부터 갚고 나머지는 원금에서 빠져. 갚은 원금만큼 다시 빌릴 수 있어.',
@@ -46,6 +47,18 @@ function bankEntry(view, mode, revision) {
     <button type="button" data-act="field-action" data-command="bank" data-id="${mode}" data-revision="${revision}" class="ds-btn ds-btn--primary bank-submit" disabled>${mode === 'borrow' ? '대출받기' : label + '하기'}</button>`;
 }
 
+function savingsSummary(view) {
+  const {left, expected, lastDay, lastAmount} = view.depositInterest;
+  const estimate = left ? `${left}일 뒤 ${expected ? '+' + copper(expected) + ' 예상' : '1동 미만 이월'}`
+    : view.savings === Number.MAX_SAFE_INTEGER ? '예금 한도 도달'
+    : view.savings ? '대출 원금 초과분부터 적립' : '';
+  return `<div class="bank-yield">
+    <strong>${SAVINGS_DAYS}일마다 ${SAVINGS_PERCENT}% 복리</strong>
+    ${estimate ? `<span>${estimate}</span>` : ''}
+    ${lastAmount ? `<small>최근 지급 · ${lastDay + 1}일차 +${copper(lastAmount)}</small>` : ''}
+  </div>`;
+}
+
 function bankPane(state, selected) {
   const view = bankView(state);
   const mode = Object.hasOwn(BANK_ACTIONS, selected) ? selected : 'deposit';
@@ -55,9 +68,10 @@ function bankPane(state, selected) {
       <section class="bank-statement">
         <h4>예금 잔액</h4>
         <div class="bank-savings">${renderMoney(savings)}</div>
+        ${savingsSummary(view)}
         <dl>
           <div><dt>갚을 금액</dt><dd>${copper(debt)}</dd></div>
-          <div class="bank-breakdown"><dt>원금 ${copper(principal)}</dt><dd>이자 ${copper(interest)}</dd></div>
+          <div class="bank-breakdown"><dt>원금 ${copper(principal)}</dt><dd>대출 이자 ${copper(interest)}</dd></div>
           <div><dt>추가 대출 가능</dt><dd>${copper(view.max.borrow)}</dd></div>
         </dl>
         <p>레벨 ${level} · 한도 ${copper(limit)}<br><span>(레벨당 은화 1닢)</span></p>

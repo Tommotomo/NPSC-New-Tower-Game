@@ -1461,7 +1461,13 @@ html[data-theme="day"] .kit-gift-kind { color: #a63452; }
   border-block: 1px solid var(--ds-border-default);
 }
 .kit-bank h4 { font: 700 14px/1.5 var(--ds-font-ui); color: var(--ds-ink-primary); }
-.bank-statement .bank-savings { margin: 5px 0 12px; }
+.bank-statement .bank-savings { margin: 5px 0 4px; }
+.bank-statement .bank-yield {
+  display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  gap: 2px 6px; margin-bottom: 10px; font-size: 13px;
+}
+.bank-yield strong { color: var(--ds-accent-ink); }
+.bank-yield small { flex-basis: 100%; color: var(--ds-ink-secondary); font-size: 12px; }
 .bank-savings .tower-money { flex-wrap: wrap; gap: 6px 12px; }
 .bank-savings .money-part b { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .bank-savings .money-name { font-size: 14px; color: var(--ds-ink-primary); }
@@ -1520,7 +1526,8 @@ html[data-theme="day"] .kit-gift-kind { color: #a63452; }
   .bank-statement .bank-savings { margin: 0; text-align: right; }
   .bank-statement .bank-savings .money-part b { font-size: 18px; }
   .bank-statement .bank-savings .tower-money { justify-content: end; }
-  .bank-statement dl, .bank-statement p { grid-column: 1 / -1; }
+  .bank-statement dl, .bank-statement p, .bank-statement .bank-yield { grid-column: 1 / -1; }
+  .bank-statement .bank-yield { margin-bottom: 0; }
   .bank-statement dl > div:not(.bank-breakdown) { padding-top: 4px; }
   .bank-statement .bank-breakdown { margin-bottom: 4px; }
   .kit-bank .bank-statement p { margin-top: 0; font-size: 12px; }

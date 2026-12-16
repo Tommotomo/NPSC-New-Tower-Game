@@ -28,7 +28,8 @@ import {horseSavedMinutes,returnHiredHorse} from './windmane.js';
 import {ranchHorseSavedMinutes} from './ranch.js';
 import {departurePeople,localPeopleAtDeparture} from './travel-presence.js';
 import {createPlayerProfile, editedPlayerProfile, restorePlayerProfile, validPlayerProfile} from './player-profile.js';
-import {advanceWorldClock,initialWorldClock,pathDelayMinutes,recordedTurnMinutes,restoreWorldClock,sameClockBasis,travelMinutes,validWorldClock,validNpcActivityClock,WORLD_MINUTES,worldTime} from './world-clock.js';
+import {settleSavings} from './deposit-interest.js';
+import {adventureDay,advanceWorldClock,initialWorldClock,pathDelayMinutes,recordedTurnMinutes,restoreWorldClock,sameClockBasis,travelMinutes,validWorldClock,validNpcActivityClock,WORLD_MINUTES,worldTime} from './world-clock.js';
 import {FIRST_VISIT_XP} from './rp-exploration.js';
 import {shareNpcExperience,validStagedNpcGrowth} from './npc-rewards.js';
 import {migrateNpcGrowth} from './npc-growth-migration.js';
@@ -558,6 +559,10 @@ function restoreState(state) {
   }
   // Old saves could already be higher in the forest with both ends of the gate mapped.
   for (const record of [state,pendingScene].filter(Boolean)) {
+    // 예금 이자가 없던 기록은 불러온 모험 날짜부터 계산한다.
+    if (record.field?.bank && record.clock) {
+      record.field.bank = settleSavings(record.field.bank, adventureDay(record.clock), adventureDay(state.clock));
+    }
     if (record.visited.includes('tower0') && !record.discovered.includes('forestEntrance')) record.discovered.push('forestEntrance');
   }
   return state;

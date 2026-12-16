@@ -1,3 +1,5 @@
+import {settleSavings} from './deposit-interest.js';
+
 const DAY_MINUTES = 24 * 60;
 const START_MINUTE = 8 * 60;
 const DAY_MS = DAY_MINUTES * 60_000;
@@ -253,7 +255,15 @@ export function restPlan(state,command) {
 
 export function advanceWorldClock(state,minutes) {
   // Replace the clock so a staged scene cannot mutate the original slot.
-  state.clock = {...state.clock,elapsedMinutes:Math.max(0,state.clock.elapsedMinutes+minutes)};
+  const previous = state.clock;
+  state.clock = {...previous,elapsedMinutes:Math.max(0,previous.elapsedMinutes+minutes)};
+  if (state.field?.bank) {
+    const today = adventureDay(state.clock);
+    const before = adventureDay(previous);
+    if (today > before) {
+      state.field = {...state.field, bank:settleSavings(state.field.bank, today, before)};
+    }
+  }
 }
 
 const QUOTED_SPEECH = /“[^”]*(?:”|$)|‘[^’]*(?:’|$)|「[^」]*(?:」|$)|『[^』]*(?:』|$)|"[^"]*(?:"|$)|'[^']*(?:'|$)/gu;

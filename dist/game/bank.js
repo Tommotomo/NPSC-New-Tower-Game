@@ -2,6 +2,7 @@ import {getCharacterLevel} from './character-progression.js';
 import {combatEngaged} from './combat-rules.js';
 import {formatMoney} from './currency.js';
 import {adventureDay} from './world-clock.js';
+import {savingsForecast,settleSavings,validAccrual} from './deposit-interest.js';
 
 export const BANK_ACTIONS = Object.freeze({deposit:'입금', withdraw:'출금', borrow:'대출', repay:'상환'});
 const EMPTY_ACCOUNT = Object.freeze({savings:0, principal:0, interest:0});
@@ -13,11 +14,16 @@ export function validBank(account) {
   if (!account || typeof account !== 'object' || Array.isArray(account)) return false;
   const {savings, principal, interest} = account;
   return whole(savings) && whole(principal) && whole(interest) &&
-    interest <= principal && whole(principal + interest);
+    interest <= principal && whole(principal + interest) && validAccrual(account.accrual);
+}
+
+function currentAccount(state) {
+  return settleSavings(state.field.bank ?? EMPTY_ACCOUNT, adventureDay(state.clock));
 }
 
 export function bankView(state) {
-  const {savings, principal, interest} = state.field.bank ?? EMPTY_ACCOUNT;
+  const account = currentAccount(state);
+  const {savings, principal, interest} = account;
   const level = getCharacterLevel(state);
   const limit = level * 100; // 등반자 레벨당 은화 1닢. 이자는 원금 한도와 별도로 기록한다.
   const cash = state.field.coins;
@@ -30,7 +36,7 @@ export function bankView(state) {
     borrow: Math.min(Math.max(0, limit - principal), Number.MAX_SAFE_INTEGER - cash),
     repay: Math.min(cash, debt),
   };
-  return {cash, savings, principal, interest, debt, level, limit, max, blocked};
+  return {cash, savings, principal, interest, debt, level, limit, max, blocked, depositInterest:savingsForecast(account)};
 }
 
 // 화면의 예상 잔액과 실제 정산은 같은 계산을 쓰며, 거래할 때 현재 상태로 다시 검증한다.
@@ -77,6 +83,6 @@ export function transactBank(state, action, amount) {
     : action === 'repay' && debt === 0 ? '상환 완료' : '갚을 금액 ' + formatMoney(debt);
   const message = '종루은행 · ' + BANK_ACTIONS[action] + ' ' + formatMoney(amount) + note + ' · ' + balance;
   state.field.coins = cash;
-  state.field.bank = {savings, principal, interest};
+  state.field.bank = {savings, principal, interest, accrual:currentAccount(state).accrual};
   return {message, transaction:{action, amount, day, fee, cash}};
 }

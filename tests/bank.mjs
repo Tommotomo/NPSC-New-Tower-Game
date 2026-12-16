@@ -7,6 +7,8 @@ import {exportGameBackup,importGameBackup} from '../dist/game/save-backup.js';
 import {localOocAnswer} from '../dist/game/ooc.js';
 import {fieldKitPanel,fieldCommand} from '../dist/ui/field-kit.js';
 import {d3Left} from '../dist/ui/views.js';
+import {advanceWorldClock,correctWorldClock} from '../dist/game/world-clock.js';
+import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 
 const game = (level=1) => createGame({name:'보리',sheet:{level:String(level)}});
 const trade = (s,id,quantity,expectedRevision=s.field.revision) => performFieldAction(s,{type:'bank',id,quantity,expectedRevision});
@@ -131,4 +133,116 @@ test('보급 갈피와 보급 창의 상점 다음은 은행이며 장부에 최
   assert.match(html,/data-bank-mode="repay"/);
   assert.equal((html.match(/일차<\/td>/g) || []).length,5);
   assert.match(html,/aria-label="최근 은행 거래"/);
+});
+
+const days = (s,n) => advanceWorldClock(s, 1440*n);
+
+test('은행을 열지 않아도 매주 20%가 복리로 입금되고 최근 이자와 다음 예상액이 표시된다', () => {
+  const s = game();
+  s.field.coins=100;
+  trade(s,'deposit',100);
+  days(s,6);
+  assert.equal(s.field.bank.savings,100);
+  assert.equal(bankView(s).depositInterest.left,1);
+  days(s,1);
+  assert.equal(s.field.bank.savings,120);
+  assert.equal(bankView(s).depositInterest.expected,24);
+  days(s,7);
+  assert.equal(s.field.bank.savings,144);
+  assert.equal(s.field.coins,0);
+  const n=reload(reload(s));
+  assert.deepEqual(n.field.bank,s.field.bank);
+  const html=fieldKitPanel(n,'bank');
+  assert.match(html,/7일마다 20% 복리/);
+  assert.match(html,/최근 지급 · 15일차 \+24동/);
+  assert.match(html,/7일 뒤 \+28동 예상/);
+  assert.match(localOocAnswer(n,'예금 이자 알려줘'),/20% 복리/);
+  trade(n,'withdraw',144);
+  assert.equal(n.field.coins,144);
+  assert.equal(n.field.bank.savings,0);
+});
+
+test('도중에 입출금해도 지난 날짜에 소급하지 않고 소액 이자는 다음 정산으로 이월한다', () => {
+  const s=game();
+  s.field.coins=350;
+  trade(s,'deposit',35);
+  days(s,6);
+  trade(s,'deposit',315);
+  assert.equal(bankView(s).depositInterest.expected,16);
+  days(s,1);
+  assert.equal(s.field.bank.savings,366);
+  trade(s,'withdraw',296);
+  days(s,2);
+  trade(s,'withdraw',70);
+  days(s,5);
+  assert.equal(s.field.bank.savings,4);
+  const tiny=game();
+  trade(tiny,'deposit',1);
+  days(tiny,28);
+  assert.equal(tiny.field.bank.savings,1);
+  const n=reload(tiny);
+  days(n,7);
+  assert.equal(n.field.bank.savings,2);
+});
+
+test('대출 원금은 이자 대상에서 빠지고 대출 이자는 시간이 지나도 늘지 않는다', () => {
+  const s=game();
+  s.field.coins=100;
+  trade(s,'borrow',100);
+  trade(s,'deposit',100);
+  days(s,21);
+  assert.deepEqual(balances(s),[100,100,100,5]);
+  trade(s,'deposit',100);
+  days(s,7);
+  assert.deepEqual(balances(s),[0,220,100,5]);
+  days(s,7);
+  assert.deepEqual(balances(s),[0,244,100,5]);
+  trade(s,'withdraw',105);
+  trade(s,'repay',105);
+  assert.equal(bankView(s).depositInterest.net,139);
+});
+
+test('이전 계좌는 로드한 날부터 시작하고 설정에서 날짜만 바꿔서는 이자가 중복되지 않는다', () => {
+  const old=game();
+  days(old,50);
+  old.field.bank={savings:100,principal:0,interest:0};
+  const s=reload(old);
+  assert.equal(s.field.bank.savings,100);
+  days(s,3);
+  correctWorldClock(s,{date:'2040-05-01',time:'08:00'});
+  const n=reload(s);
+  assert.equal(bankView(n).depositInterest.left,4);
+  assert.equal(n.field.bank.savings,100);
+  days(n,4);
+  assert.equal(reload(n).field.bank.savings,120);
+});
+
+test('대기 중인 장면의 이자는 확정할 때 한 번만 원본 계좌에 더한다', () => {
+  const s=game();
+  s.field.coins=100;
+  trade(s,'deposit',100);
+  days(s,6);
+  advanceScene(s,{kind:'act',text:'/대기 24시간',expectedTurn:s.turn},true);
+  assert.equal(s.field.bank.savings,100);
+  assert.equal(s.pendingReply.scene.field.bank.savings,120);
+  const n=reload(s);
+  finishScene(n,n.pendingReply.id);
+  assert.equal(n.field.bank.savings,120);
+  assert.equal(reload(n).field.bank.savings,120);
+});
+
+test('오랜 시간 경과와 하루씩 진행한 이자 정산이 같고 최대 잔액까지 안전하다', () => {
+  const one=game();
+  one.field.coins=117;
+  trade(one,'deposit',117);
+  const daily=structuredClone(one);
+  days(one,99);
+  for(let i=0;i<99;i++) days(daily,1);
+  assert.deepEqual(one.field.bank,daily.field.bank);
+  days(one,2000);
+  assert.equal(one.field.bank.savings,Number.MAX_SAFE_INTEGER);
+  validateRecord(one);
+  const bad=structuredClone(one);
+  bad.field.bank.accrual.days=7;
+  assert.throws(()=>validateRecord(bad));
 });

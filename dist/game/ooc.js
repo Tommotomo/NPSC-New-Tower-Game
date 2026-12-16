@@ -3,6 +3,7 @@ import {storyChaptersForPrompt} from './chapter-memory.js';
 import {getComposerChoices} from './choices.js';
 import {formatMoney} from './currency.js';
 import {bankView} from './bank.js';
+import {SAVINGS_DAYS,SAVINGS_PERCENT} from './deposit-interest.js';
 import {placeById} from './data.js';
 import {withDerivedCache} from './derived-cache.js';
 import {inDistrict} from './districts.js';
@@ -90,9 +91,12 @@ export function localOocAnswer(state, question) {
     if (/동행|일행|파티|동료|함께|누구/u.test(question)) rows.push(data.party);
     if (/상태|레벨|경험치|스탯|능력치|체력|마나|직업|HP|MP|XP/iu.test(question)) rows.push([data.player,data.growth,data.manaSlots].filter(Boolean).join('\n'));
     if (/소지금|보유금|돈|재화|잔액|금화|은화|동화|보석/u.test(question)) rows.push('보유금 · '+data.money);
-    if (/은행|예금|대출|상환|부채|빚/u.test(question)) {
+    if (/은행|예금|대출|상환|부채|빚|이자/u.test(question)) {
       const bank = bankView(state);
       rows.push('종루은행 · 예금 '+formatMoney(bank.savings)+' · 갚을 금액 '+formatMoney(bank.debt)+' · 대출 가능 '+formatMoney(bank.max.borrow));
+      const {left, expected} = bank.depositInterest;
+      rows.push(`예금 이자 · 대출 원금을 뺀 일별 잔액에 ${SAVINGS_DAYS}일마다 ${SAVINGS_PERCENT}% 복리` +
+        (left ? ` · ${left}일 뒤 ${formatMoney(expected)} 예상` : ''));
     }
     if (/전투|교전|적의|몬스터/u.test(question)) rows.push('현재 조우 · '+list(data.encounters));
     if (/장비|장착|무기/u.test(question)) rows.push('장비 · '+list(data.equipment));
