@@ -5,6 +5,7 @@ import {changePlayResource} from './play-resources.js';
 import {manaRecoveryDescription} from './mana-recovery.js';
 import {validInventoryAcquisitions} from './inventory-acquisitions.js';
 import {formatMoney} from './currency.js';
+import {transactBank,validBank} from './bank.js';
 import {spendMailCoupon,usableMailCoupon} from './random-mail.js';
 import {cityMarkets,isSpecialtyItem,townLocalExtras,townShops,townShopItems,townShopPrice,townSpecialtySellPrice} from './city-markets.js';
 import {townBlacksmithView} from './town-blacksmith.js';
@@ -652,6 +653,7 @@ export function validField(state) {
   }
   if (f.worldEvents !== undefined && !validWorldEvents(f.worldEvents)) return false;
   if (!validStroll(f.stroll)) return false;
+  if (!validBank(f.bank)) return false;
   if (f.mail !== undefined && !validMail(f.mail)) return false;
   if (f.guild !== undefined && !validGuild(f.guild)) return false;
   if (f.chronicle !== undefined && !validChronicle(f.chronicle)) return false;
@@ -1273,7 +1275,11 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
     if (!whole(s.field.coins + total)) throw Error('보유금이 저장 한도에 도달했어.');
     return {qty, total};
   };
-  if (type==='town-buy' || type==='town-sell' || type==='dungeon-buy') {
+  if (type==='bank') {
+    const result=transactBank(s,id,requestedQty);
+    message=result.message;
+    extra={bankTransaction:result.transaction};
+  } else if (type==='town-buy' || type==='town-sell' || type==='dungeon-buy') {
     const view=fieldTradeView(s,{type,id});
     const dungeon=type==='dungeon-buy';
     const shop=dungeon ? view.dungeonShop : view.townShops.find(store=>store.id===shopId);

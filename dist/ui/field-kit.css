@@ -1438,3 +1438,105 @@ html[data-theme="day"] .kit-gift-kind { color: #a63452; }
 
 /* Small page controls keep large inventories quick to open and keyboard accessible. */
 .item-page-controls { grid-column:1 / -1; }
+
+/* 보급 · 종루은행 */
+.field-kit .kit-bank {
+  container: bank / inline-size;
+  min-width: 0;
+  color: var(--ds-ink-primary);
+  font: 500 14px/1.55 var(--ds-font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.kit-bank .bank-main {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: 22px;
+  align-items: stretch;
+}
+.kit-bank .bank-statement {
+  padding: 16px 18px;
+  background: var(--ds-bg-elevated);
+  border-block: 1px solid var(--ds-border-default);
+}
+.kit-bank h4 { font: 700 14px/1.5 var(--ds-font-ui); color: var(--ds-ink-primary); }
+.bank-statement .bank-savings { margin: 5px 0 12px; }
+.bank-savings .tower-money { flex-wrap: wrap; gap: 6px 12px; }
+.bank-savings .money-part b { font-size: 24px; font-weight: 700; line-height: 1.25; }
+.bank-savings .money-name { font-size: 14px; color: var(--ds-ink-primary); }
+.bank-statement dl { margin: 0; }
+.bank-statement dl > div, .bank-amount-label {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
+}
+.bank-statement dl > div:not(.bank-breakdown) { border-top: 1px solid var(--ds-border-default); padding-top: 10px; }
+.bank-statement dd { margin: 0; font-weight: 700; }
+.bank-statement .bank-breakdown { justify-content: flex-start; margin: 2px 0 10px; }
+.bank-breakdown, .bank-amount-label span, .kit-bank .bank-statement p,
+.bank-estimate, .kit-bank .bank-history p, .bank-history small {
+  font-size: 13px; color: var(--ds-ink-secondary);
+}
+.kit-bank .bank-breakdown dd { font-weight: 500; }
+.kit-bank .bank-statement p { margin-top: 5px; }
+.kit-bank .bank-counter, .kit-bank .bank-entry { display: flex; flex-direction: column; min-width: 0; }
+.kit-bank .bank-modes { width: 100%; height: 38px; }
+.kit-bank .bank-modes button { padding-inline: 3px; font-size: 14px; }
+.kit-bank .bank-entry { flex: 1; padding-top: 16px; gap: 8px; }
+.bank-amount-row { display: flex; align-items: stretch; gap: 6px; }
+.bank-amount-row label {
+  display: flex; align-items: center; gap: 5px; min-width: 0; padding-inline: 10px;
+  border: 1px solid var(--ds-border-strong); border-radius: var(--ds-control-radius);
+  background: var(--ds-bg-deep); flex: 1;
+}
+.bank-amount-row label:focus-within { outline: 2px solid var(--ds-accent-ink); outline-offset: 1px; }
+.field-kit .bank-amount-row input[data-bank-amount] {
+  color: inherit; background: transparent; padding: 0; border: 0; box-shadow: none;
+  width: 100%; min-width: 0; height: 38px; text-align: right; outline: none;
+  font: 650 16px/1.25 var(--ds-font-ui); font-variant-numeric: tabular-nums;
+}
+.bank-amount-row .ds-btn { padding-inline: 10px; height: auto; min-height: 38px; }
+.kit-bank .bank-estimate { min-height: 3.2em; margin: 3px 0 auto; }
+.bank-estimate strong { display: block; color: var(--ds-ink-primary); margin-top: 2px; }
+.bank-estimate.is-error { color: var(--ds-status-danger-ink); }
+.kit-bank .bank-submit { width: 100%; min-height: 40px; }
+.kit-bank .bank-history { padding-top: 21px; }
+.kit-bank .bank-history h4 { padding-block: 0 8px; border-bottom: 1px solid var(--ds-border-default); }
+.kit-bank .bank-history p { margin-top: 10px; }
+.bank-history table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 13px; }
+.bank-history :is(th,td) { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--ds-border-subtle); }
+.bank-history th { color: var(--ds-ink-secondary); font-weight: 500; }
+.bank-history tr > :nth-child(-n+2) { text-align: left; }
+.bank-history tr > :first-child { width: 18%; padding-left: 0; }
+.bank-history tr > :nth-child(2) { width: 22%; }
+.bank-history td:nth-child(3) { font-weight: 700; }
+.bank-history small { display: inline-block; margin-inline-start: 7px; }
+.bank-history .is-credit { color: var(--ds-accent-ink); }
+@container bank (max-width: 598px) {
+  .kit-bank .bank-main { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .kit-bank .bank-statement {
+    display: grid; grid-template-columns: auto minmax(0,1fr); gap: 5px 8px;
+    align-items: center; padding: 9px 12px;
+  }
+  .bank-statement .bank-savings { margin: 0; text-align: right; }
+  .bank-statement .bank-savings .money-part b { font-size: 18px; }
+  .bank-statement .bank-savings .tower-money { justify-content: end; }
+  .bank-statement dl, .bank-statement p { grid-column: 1 / -1; }
+  .bank-statement dl > div:not(.bank-breakdown) { padding-top: 4px; }
+  .bank-statement .bank-breakdown { margin-bottom: 4px; }
+  .kit-bank .bank-statement p { margin-top: 0; font-size: 12px; }
+  .bank-statement p br { display: none; }
+  .bank-statement p br + span { margin-left: 6px; }
+  .kit-bank .bank-entry { padding-top: 9px; gap: 6px; }
+  .kit-bank .bank-estimate { margin-top: 0; }
+  .bank-amount-row { gap: 4px; }
+  .bank-amount-row .ds-btn { padding-inline: 8px; }
+  .bank-history small { margin-left: 0; display: block; }
+  .kit-bank .bank-history th { font-size: 12px; padding-inline: 2px; }
+}
+@container bank (max-width: 284px) {
+  .bank-amount-row { flex-wrap: wrap; }
+  .bank-amount-row label { flex-basis: 100%; }
+  .bank-amount-row .ds-btn { flex: 1; min-height: 34px; }
+  .bank-statement p br { display: initial; }
+  .bank-statement p br + span { margin-left: 0; }
+}

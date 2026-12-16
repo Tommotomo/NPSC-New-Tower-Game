@@ -1,5 +1,6 @@
 import {actionButton, dsIcon, dsQtyAction, escapeHTML as h, renderButton, renderDisclosure} from './shared.js';
 import {fieldView} from '../game/field-kit.js';
+import {bankPane} from './bank.js';
 import {MAX_GIFTS_PER_DAY} from '../game/gift-system.js';
 import {sourceSceneLink} from './scene-archive.js';
 import {ITEM_CATEGORY_BY_ID, summarizeItemCategories} from '../game/item-categories.js';
@@ -17,9 +18,9 @@ import {blacksmithPane} from './blacksmith.js';
 import {supplyChoiceControls, supplySelection} from './dungeon-supply-controls.js';
 
 // 종루 소식은 장면 팝업 「소식」으로 옮겼다(EXPLORE-NEWS-PLAN.md 결정 6).
-const tabs = [['quests','의뢰'], ['shop','상점'], ['bag','가방'], ['craft','광맥·보급']];
-// 리뉴얼: 의뢰는 수첩, 제작·강화는 연구실에서 담당한다. 좌측 갈피 순서(가방 · 상점 · 광맥·보급)와 맞춘다.
-const renewalTabs = [['bag','가방'], ['shop','상점'], ['craft','광맥·보급']];
+const tabs = [['quests','의뢰'], ['shop','상점'], ['bank','은행'], ['bag','가방'], ['craft','광맥·보급']];
+// 리뉴얼: 의뢰는 수첩, 제작·강화는 연구실에서 담당한다. 좌측 갈피 순서(가방 · 상점 · 은행 · 광맥·보급)와 맞춘다.
+const renewalTabs = [['bag','가방'], ['shop','상점'], ['bank','은행'], ['craft','광맥·보급']];
 const renewal = () => globalThis.document?.documentElement?.dataset?.visualTheme === 'd3';
 const shownTabs = () => renewal() ? renewalTabs : tabs;
 const statusNames = {offered:'수락 가능', active:'진행 중', ready:'완료 가능', claimed:'완료'};
@@ -175,6 +176,9 @@ function kitBar(state, model, tab, shop) {
       shop?.id === 'dungeon' ? h(currentPlace) + ' · 상시 판매' + (shop.stoneOffers?.length ? ' · ' + h(shop.stoneMerchant) + ' 입점' : '') :
       shop?.service === 'repair' ? h(currentPlace) + ' · 무기·방어구·장신구 수리' : shop ? h(currentPlace) + ' · 등반 ' + h(model.tradeDay) + '일차' :
       (model.atShop ? '거래 가능 · ' : '거래 장소 · ') + h(placeById[model.shopPlace].name);
+  } else if (tab === 'bank') {
+    title = '종루은행';
+    sub = h(state.player.name) + ' · 등반자 계좌';
   } else if (tab === 'bag') {
     title = '등반자의 가방';
     const total = model.bag.reduce((sum,item) => sum + item.quantity, 0);
@@ -1141,7 +1145,7 @@ function kitTabsNav(id, current, model, state) {
   return `<div class="ds-tabs ds-tabs--panel scene-tabs kit-tabs" role="tablist" aria-label="현장 수첩" data-layout="fixed">${buttons}</div>`;
 }
 
-export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null, smithMode = 'repair', shopQty = 1, inventory = {}} = {}) {
+export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field-kit', category = 'all', selectedItem = null, selectedShopItem = null, shopId = 'general', tradeMode = 'buy', search = '', usableOnly = false, sort = 'default', fuseTray = [], dismantlePick = null, smithMode = 'repair', shopQty = 1, bankMode, inventory = {}} = {}) {
   setItemPageScope(state.id);
   const pages = shownTabs();
   const current = pages.some(([key]) => key === tab) ? tab : (renewal() ? 'bag' : 'quests');
@@ -1159,6 +1163,7 @@ export function fieldKitPanel(state, tab = 'quests', {feedback = '', id = 'field
   const viewOpts = {search, usableOnly, sort, dismantlePick, smithMode, shopQty};
   const pane = current === 'bag' ? inventoryPane(state,model,{category,selectedItem,search,usableOnly,sort,inventory},bagDetailDock)
     : current === 'quests' ? questList(model,state.place,category)
+    : current === 'bank' ? bankPane(state,bankMode)
     : current === 'craft' ? supplyPane(model)
     : showDungeonShop ? shopShelf(model,dungeonShop,selectedShopItem,search,sort,` data-shop-place="${h(dungeonShop.place)}"`,
       dungeonShop.stoneOffers?.length ? stoneFuseView(state,fuseTray) : null, shopQty)

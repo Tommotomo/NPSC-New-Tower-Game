@@ -1,0 +1,148 @@
+import {BANK_ACTIONS, bankQuote, bankView} from '../game/bank.js';
+import {escapeHTML as h} from './shared.js';
+import {formatCompactMoney, renderMoney} from './money.js';
+import {confirmDialog} from './confirm-dialog.js';
+
+const copper = total => total.toLocaleString('ko-KR') + '동';
+const amountLabel = total => total >= 100 ? `${copper(total)} (${formatCompactMoney(total)})` : copper(total);
+const hints = {
+  deposit:'맡긴 돈은 출금해야 쓸 수 있어. 입출금 수수료는 없어.',
+  withdraw:'찾은 돈은 바로 보유금에 더해져.',
+  borrow:'빌릴 때 한 번만 이자 5%가 붙어. 이자는 동화 단위로 올림해. 상환 기한은 없어.',
+  repay:'이자부터 갚고 나머지는 원금에서 빠져. 갚은 원금만큼 다시 빌릴 수 있어.',
+};
+
+function recentBankTransactions(state) {
+  const rows = [];
+  for (let i = state.log.length - 1; i >= 0 && rows.length < 5; i--) {
+    const line = state.log[i], tx = line.bankTransaction;
+    if (line.fieldAction !== 'bank' || !tx || !Object.hasOwn(BANK_ACTIONS, tx.action)) continue;
+    if (![tx.amount, tx.cash, tx.day, tx.fee].every(n => Number.isSafeInteger(n) && n >= 0)) continue;
+    const credit = tx.action === 'withdraw' || tx.action === 'borrow';
+    rows.push(`<tr><td>${tx.day}일차</td><td>${BANK_ACTIONS[tx.action]}${tx.fee ? `<small>이자 ${copper(tx.fee)}</small>` : ''}</td>
+      <td class="${credit ? 'is-credit' : ''}">${credit ? '+' : '−'}${copper(tx.amount)}</td><td>${copper(tx.cash)}</td></tr>`);
+  }
+  return `<section class="bank-history"><h4>최근 거래</h4>${rows.length
+    ? `<table aria-label="최근 은행 거래"><thead><tr><th scope="col">날짜</th><th scope="col">거래</th><th scope="col">보유금 변동</th><th scope="col">거래 후 보유금</th></tr></thead><tbody>${rows.join('')}</tbody></table>`
+    : '<p>첫 거래를 마치면 이곳에 내역이 남아.</p>'}</section>`;
+}
+
+function bankEntry(view, mode, revision) {
+  const max = view.max[mode];
+  const empty = {deposit:'입금할 보유금이 없어.', withdraw:'찾을 예금이 없어.',
+    repay:view.debt ? '상환에 쓸 보유금이 없어.' : '갚을 대출이 없어.', borrow:'더 빌릴 수 있는 금액이 없어.'};
+  const error = view.blocked || (!max && empty[mode]);
+  const disabled = error ? ' disabled' : '';
+  const label = BANK_ACTIONS[mode];
+  const all = mode === 'borrow' || (mode === 'repay' && max < view.debt) ? '최대' : '전액';
+  return `<div class="bank-amount-label"><strong>${label} 금액</strong><span>최대 ${copper(max)}</span></div>
+    <div class="bank-amount-row">
+      <label><input type="text" inputmode="numeric" autocomplete="off" maxlength="22" data-bank-amount
+        placeholder="0" aria-label="${label} 금액 (동화)"${disabled}><span>동</span></label>
+      ${[10,100].map(n => `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-bank-add="${n}"${max < n || error ? ' disabled' : ''}>+${n}</button>`).join('')}
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-bank-add="max"${disabled}>${all}</button>
+    </div>
+    <div class="bank-estimate" aria-live="polite" aria-atomic="true">${h(error || hints[mode])}</div>
+    <button type="button" data-act="field-action" data-command="bank" data-id="${mode}" data-revision="${revision}" class="ds-btn ds-btn--primary bank-submit" disabled>${mode === 'borrow' ? '대출받기' : label + '하기'}</button>`;
+}
+
+function bankPane(state, selected) {
+  const view = bankView(state);
+  const mode = Object.hasOwn(BANK_ACTIONS, selected) ? selected : 'deposit';
+  const {savings, principal, interest, debt, level, limit} = view;
+  return `<section class="kit-bank" aria-label="종루은행 계좌">
+    <div class="bank-main">
+      <section class="bank-statement">
+        <h4>예금 잔액</h4>
+        <div class="bank-savings">${renderMoney(savings)}</div>
+        <dl>
+          <div><dt>갚을 금액</dt><dd>${copper(debt)}</dd></div>
+          <div class="bank-breakdown"><dt>원금 ${copper(principal)}</dt><dd>이자 ${copper(interest)}</dd></div>
+          <div><dt>추가 대출 가능</dt><dd>${copper(view.max.borrow)}</dd></div>
+        </dl>
+        <p>레벨 ${level} · 한도 ${copper(limit)}<br><span>(레벨당 은화 1닢)</span></p>
+      </section>
+      <section class="bank-counter" data-bank-view="${h(JSON.stringify(view))}">
+        <div class="ds-segmented bank-modes" role="group" aria-label="은행 업무">
+          ${Object.entries(BANK_ACTIONS).map(([key,label]) => `<button type="button" class="ds-segmented__item" data-bank-mode="${key}" aria-pressed="${key === mode}">${label}</button>`).join('')}
+        </div>
+        <div class="bank-entry">${bankEntry(view,mode,state.field.revision)}</div>
+      </section>
+    </div>
+    ${recentBankTransactions(state)}
+  </section>`;
+}
+
+function readAmount(input) {
+  const value = input.value.trim();
+  return /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value) ? Number(value.replaceAll(',','')) : NaN;
+}
+
+function refreshEstimate(counter, view) {
+  const input = counter.querySelector('[data-bank-amount]');
+  const submit = counter.querySelector('.bank-submit');
+  const mode = submit.dataset.id;
+  const amount = readAmount(input);
+  const result = bankQuote(view, mode, amount);
+  const output = counter.querySelector('.bank-estimate');
+  const invalid = Boolean(input.value && result.error);
+  input.setAttribute('aria-invalid', String(invalid));
+  output.classList.toggle('is-error', invalid);
+  submit.disabled = Boolean(result.error);
+  submit.dataset.quantity = result.error ? '' : String(amount);
+  if (result.error) {
+    output.textContent = input.value ? result.error : hints[mode];
+    return;
+  }
+  const balance = mode === 'deposit' || mode === 'withdraw'
+    ? `예금 ${copper(result.savings)}` : `갚을 금액 ${copper(result.debt)}`;
+  const note = mode === 'borrow' ? `이자 5% (올림) ${copper(result.fee)} · 기한 없음`
+    : mode === 'repay' && !result.debt ? '전액 상환' : amountLabel(amount);
+  output.innerHTML = `<span>${note}</span><strong>거래 후 보유금 ${copper(result.cash)} · ${balance}</strong>`;
+}
+
+function bindBankControls(page) {
+  page.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-bank-mode],[data-bank-add]');
+    if (!button || button.disabled) return;
+    const counter = button.closest('.bank-counter');
+    const view = JSON.parse(counter.dataset.bankView);
+    if (button.dataset.bankMode) {
+      const mode = button.dataset.bankMode;
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      const {revision} = counter.querySelector('.bank-submit').dataset;
+      for (const b of counter.querySelectorAll('[data-bank-mode]')) b.setAttribute('aria-pressed', String(b === button));
+      counter.querySelector('.bank-entry').innerHTML = bankEntry(view,mode,revision);
+    } else {
+      const input = counter.querySelector('[data-bank-amount]');
+      const mode = counter.querySelector('.bank-submit').dataset.id;
+      const add = button.dataset.bankAdd;
+      input.value = String(add === 'max' ? view.max[mode] : (readAmount(input) || 0) + Number(add));
+      refreshEstimate(counter,view);
+    }
+  });
+  page.addEventListener('input', event => {
+    if (!event.target.matches?.('[data-bank-amount]')) return;
+    const counter = event.target.closest('.bank-counter');
+    refreshEstimate(counter, JSON.parse(counter.dataset.bankView));
+  });
+  page.addEventListener('keydown', event => {
+    if (!event.target.matches?.('[data-bank-amount]') || event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    if (!event.repeat) event.target.closest('.bank-counter').querySelector('.bank-submit').click();
+  });
+}
+
+function confirmBankLoan(state, amount, trigger) {
+  const result = bankQuote(bankView(state), 'borrow', amount);
+  if (result.error) {
+    return confirmDialog({title:'대출 금액을 확인해 줘', message:result.error, showCancel:false, trigger}).then(() => false);
+  }
+  return confirmDialog({
+    title: `${copper(amount)}을 빌릴까요?`,
+    message:`지금 보유금에 ${copper(amount)}이 들어와요. 이번 대출 이자는 ${copper(result.fee)}이에요 (5%, 동화 단위 올림).\n기존 대출을 포함해 갚을 금액은 ${copper(result.debt)}이에요. 추가 이자와 상환 기한은 없어요.`,
+    confirmLabel:'대출받기', code:'BANK', trigger,
+  });
+}
+
+export {bankPane, bindBankControls, confirmBankLoan};

@@ -708,7 +708,7 @@ function heroBadges(state, model) {
 
 // 리뉴얼 메인의 갈피 줄: 등반자 수첩 · 보급 · 안채 · 뒤뜰(단독 펼침 아코디언). 넓은 화면에서 윗줄 메뉴를 대신한다.
 const MENU_PAGES = BOOK_TABS.map(([key,,label], i) => [key, 'ⅠⅡⅢⅣⅤ'[i], label]);
-const SUPPLY_PAGES = [['bag','Ⅰ','가방'],['shop','Ⅱ','상점'],['craft','Ⅲ','광맥 · 보급']];
+const SUPPLY_PAGES = [['bag','Ⅰ','가방'],['shop','Ⅱ','상점'],['bank','Ⅲ','은행'],['craft','Ⅳ','광맥 · 보급']];
 const HOUSE_PAGES = [['kitchen','Ⅰ','주방'],['lab','Ⅱ','연구실']];
 const YARD_PAGES = [['cats','Ⅰ','고양이 방'],['dogs','Ⅱ','강아지 방'],['garden','Ⅲ','텃밭'],['ranch','Ⅳ','목장'],['gate','Ⅴ','평상']];
 function d3MenuOpenKey(yard) {
@@ -784,7 +784,7 @@ function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
   }
   return `<nav class="d3-menu" aria-label="메뉴">
     ${group('book','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 거처 · 편지함', bookPages, bookHasDue)}
-    ${group('field','보급','Supply','가방 · 상점 · 광맥 · 보급', supplyPages)}
+    ${group('field','보급','Supply','가방 · 상점 · 은행 · 광맥 · 보급', supplyPages)}
     ${houseGroup}
     ${yardGroup}
   </nav>`;

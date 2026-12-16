@@ -108,7 +108,7 @@ test('unified D-3 supply renewal aligns tab order, 2-row bag filter tray, 4-col 
     state.field.coins = 250;
     const bagHtml = fieldKitPanel(state, 'bag', {inventory: {filterOpen: true, layout: 'grid'}});
     const tabIds = [...bagHtml.matchAll(/role="tab"[^>]*data-id="([^"]+)"/g)].map(m => m[1]);
-    assert.deepEqual(tabIds, ['bag', 'shop', 'craft']);
+    assert.deepEqual(tabIds, ['bag', 'shop', 'bank', 'craft']);
     assert.doesNotMatch(bagHtml, /kit-tab-num/, 'modal L2 tabs omit Roman numerals (reserved for Climber Book)');
     assert.match(bagHtml, /data-act="kit-inventory-filter-toggle"[^>]*aria-expanded="true"/);
     assert.match(bagHtml, /class="kit-inventory-tray"/);

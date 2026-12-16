@@ -13,6 +13,7 @@ import {confirmDialog} from './confirm-dialog.js';
 import {campaignStartView, focusPartyMember, readPartyAction, readPartyStart, selectedCompanionName, syncPartyPicker} from './party-controls.js';
 import {playerEdits} from '../game/player-profile.js';
 import {fieldView, performFieldAction} from '../game/field-kit.js';
+import {bindBankControls,confirmBankLoan} from './bank.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel} from './field-kit.js';
 import {updateCargoSelection} from './dungeon-supply-controls.js';
 import {renderStatusNotebook, selectStatusTab} from './status-notebook.js';
@@ -44,15 +45,16 @@ import {bindPlayerEditor, onPlayerResourceInput, readPlayerForm, validatePlayerF
 const scene = document.getElementById('preview-scene');
 const scenePopupController = bindScenePopovers(scene);
 bindItemIconFallback(document);
+bindBankControls(document);
 const kit = document.getElementById('preview-kit');
 const notebook = document.getElementById('preview-status');
 const errorBox = document.getElementById('preview-alert');
 const announcement = document.getElementById('announcement');
-const tabs = ['quests','shop','bag','craft'];
+const tabs = ['quests','shop','bank','bag','craft'];
 const requested = new URLSearchParams(location.search).get('view');
 const registrationExample = ['registration','character-guide'].includes(requested);
 let setup = registrationExample ? 'registration' : requested === 'campaign-start' ? 'entry' : '';
-let training = setup === 'entry' || ['quests','shop','bag','journal'].includes(requested);
+let training = setup === 'entry' || ['quests','shop','bank','bag','journal'].includes(requested);
 const marketExample = requested === 'floor-market';
 const modelExample = requested === 'model-settings';
 const demoModel = createDemoModelClient();
@@ -212,7 +214,7 @@ function renderKit(force=false,selectedCompanion) {
   kit.classList.toggle('play-tool',tool !== 'field');
   if (tool === 'field') {
     kit.setAttribute('aria-label','현장 수첩');
-    kit.innerHTML = fieldKitPanel(state,tab,{feedback,id:'preview-kit-panel',category:kitCategories[tab] || 'all',
+    kit.innerHTML = fieldKitPanel(state,tab,{feedback,id:'preview-kit-panel',bankMode:kit.querySelector('.bank-submit')?.dataset.id,category:kitCategories[tab] || 'all',
       selectedItem:tab === 'bag' ? kitBagItem : null,selectedShopItem:tab === 'shop' ? kitShopItem : null,shopId,tradeMode});
     if (changedView) motion.reveal(kit.querySelector('.kit-page'));
     return;
@@ -691,6 +693,7 @@ async function onClick(event) {
       feedback = '';
       renderKit();
     } else if (act === 'field-action') {
+      if (command === 'bank' && id === 'borrow' && !await confirmBankLoan(state,Number(button.dataset.quantity),button)) return;
       const source = notebook.contains(button) ? notebook : kit;
       if(command==='use'&&combatEngaged(state)&&!usesLegacyCombatRules(state)) {
         explore('discover',state.place,{discovery:state.place+'-combat-item-'+encodeURIComponent(id)});

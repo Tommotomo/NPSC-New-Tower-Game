@@ -78,6 +78,7 @@ import {accentThemeInfo, accentThemePrefs, ACCENT_THEME_EVENT, visualThemePrefs,
 import {applyCustomAccent, customAccentPalette, savedCustomAccent} from './ui/accent-custom.js';
 import {bindQuestPick} from './ui/d3-quest-pick.js';
 import {chapterDue, closeChapter, showChapter} from './ui/d3-chapter.js';
+import {bindBankControls,confirmBankLoan} from './ui/bank.js';
 import {bindItemIconFallback,fieldCommand,fieldKitPanel,syncShopBuyControls} from './ui/field-kit.js';
 import {freshInventoryOptions,inventoryControl,bindInventoryScroll,restoreInventoryScroll} from './ui/inventory.js';
 import {recordInventoryAcquisitions} from './game/inventory-acquisitions.js';
@@ -150,6 +151,7 @@ import {validateSummaryResponse} from './game/summary-schema.js';
 
 const $ = id => document.getElementById(id);
 bindItemIconFallback(document);
+bindBankControls(document);
 bindInventoryScroll(document);
 dsBindSteppers(document);
 document.addEventListener('ds:stepper-change', event => {
@@ -260,7 +262,7 @@ const infoPanels = {
   // 리뉴얼: 상단 메뉴 이름과 창 제목을 맞추고(동반자), 「등반자 수첩」은 아래 문양 단추로 여는 수첩만 쓴다.
   get companion() { return [renewalWindows() ? '동반자' : '동행','users','만남과 동행']; },
   get character() { return renewalWindows() ? ['프로필 편집','room','등반자'] : ['등반자','room','등반자 수첩']; },
-  get field() { return renewalWindows() ? ['보급','stack','상점 · 가방 · 제작'] : ['의뢰·보급','stack','게시판과 상점']; },
+  get field() { return renewalWindows() ? ['보급','stack','가방 · 상점 · 은행 · 광맥·보급'] : ['의뢰·보급','stack','게시판 · 상점 · 은행']; },
   atlas:['자료·발견 도감','book','발견 기록'],
   get house() { return ['안채','home', yardOpen(state) ? '주방과 연구실' : '연구실 · 제작 · 강화']; },
   cat:['뒤뜰','star','고양이와 텃밭'],
@@ -354,7 +356,7 @@ let waitStartedAt = 0, waitTimer = null;
 let shownSlot = null, draftTimer = null, draftDirty = false;
 const answerCache = createAccountAnswerCache(()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null);
 const characterStart = createCharacterStart(tabStorage);
-const fieldTabs = new Set(['quests','shop','bag','craft']);
+const fieldTabs = new Set(['quests','shop','bank','bag','craft']);
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
@@ -2433,6 +2435,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   let body;
   switch (id) {
     case 'field': body = fieldKitPanel(state,fieldTab,{feedback:fieldFeedback,id:'modal-field-kit',category:fieldCategories[fieldTab] || 'all',
+      bankMode:fieldTab === 'bank' ? host.querySelector('.bank-submit')?.dataset.id : null,
       selectedItem:fieldTab === 'bag' ? fieldBagItem : null,selectedShopItem:fieldTab === 'shop' ? fieldShopItem : null,shopId:fieldShopId,tradeMode:fieldTradeMode,shopQty:fieldShopQty,fuseTray,dismantlePick,smithMode:fieldSmithMode,
       search:fieldSearch[fieldTab] || '',usableOnly:fieldUsableOnly,sort:fieldSort[fieldTab] || 'default',inventory:fieldInventory}); break;
     case 'journal': {
@@ -2629,6 +2632,10 @@ async function transactField(button) {
 async function transactFieldNow(button) {
   const command = fieldCommand(button.dataset,button);
   const {type,id} = command;
+  if (type === 'bank' && id === 'borrow') {
+    const slot = state.id;
+    if (!await confirmBankLoan(state,command.quantity,button) || !playing() || state.id !== slot || state.pendingReply) return;
+  }
   // 거처 정하기·이사·정리, 원정·구조에서 빠지기, 동료 후원 초기화는 잘못 누르면 곤란하니 페이지 내 모달로 한 번 묻는다(단추의 data-confirm).
   if (['home-settle','home-leave','guild-expedition-drop','guild-rescue-drop','patron-reset'].includes(type) && button.dataset.confirm) {
     const confirmLabel = type === 'home-leave' ? '거처 정리' : type === 'home-settle' ? '정착 · 이사' : type === 'guild-expedition-drop' ? '빠지기' : type === 'patron-reset' ? '초기화 · 환불' : '내려놓기';
@@ -2708,7 +2715,7 @@ async function transactFieldNow(button) {
     motion.sync();
   });
   else show();
-  const actionLabel = (type === 'equip' || type === 'unequip') && command.person
+  const actionLabel = type === 'bank' ? '종루은행' : (type === 'equip' || type === 'unequip') && command.person
     ? `${command.person} · 장비 ${type === 'equip' ? '장착' : '해제'}`
     : {equip:'장비 장착',unequip:'장비 해제','repair-gear':'장비 수리','repair-all-gear':'장비 일괄 수리','home-settle':'주거 도시 정착 · 이사','home-leave':'거처 정리','patron-keepsake':'동료 생활 애장품','patron-project':'동료 숙원 후원','patron-engrave':'맞춤 각인 증표','patron-album':'여정 화첩 제본','patron-reset':'동료 후원 초기화','rain-zone':'첫비의 물뿌리개','town-buy':'물품 구매','town-sell':'물품 되팔기',sell:'물품 되팔기',craft:'연구실 제작',enhance:'장비 강화','mine-ore':'광맥 채굴','claim-supply':'길드 일일 보급',gift:'선물','heal-companion':'동료 치료','deliver-quest':'의뢰 납품 · 완료','work-quest':'의뢰 수행 · 완료','bond-task':'인연 의뢰 · 완료','job-step':'직업 이야기','wev-accept':'종루 소식 · 사건 수락','wev-abandon':'종루 소식 · 손 떼기','wev-watch':'종루 소식','wev-hide':'종루 소식','wev-unhide':'종루 소식','wev-setting':'소식 설정','wev-step':'종루 소식','wev-late':'종루 소식 · 늦은 결말','wev-heard':'종루 소식','guild-register':'길드 · 등반패 도장','guild-enroll':'길드 · 구조 명부','guild-route':'길드 · 행선지 적기','guild-route-close':'길드 · 귀환 장부','guild-rescue-accept':'길드 · 붉은 핀','guild-rescue-step':'길드 · 구조 의뢰','guild-rescue-drop':'길드 · 구조 의뢰','guild-pin-seen':'길드 · 붉은 핀','guild-greet':'길드 · 구한 사람','guild-expedition-join':'길드 · 원정 합류','guild-expedition-act':'길드 · 합동 원정','guild-expedition-drop':'길드 · 합동 원정','guild-interview':'길드 회보 · 취재','guild-article-submit':'길드 회보 · 원고','guild-article-drop':'길드 회보','stroll-sweep':'둘러보기 · 한 바퀴','stroll-deep':'둘러보기 · 더 깊이'}[type];
   showToast(actionLabel || (type === 'dungeon-buy' ? '던전 물품 구매' : magoTrade ? '마고 거래' : dotomTrade ? '도톰 식재료 구매' : type === 'use' ? 'ITEM USE' : type === 'buy' ? 'PURCHASED' : type === 'claim' ? 'REWARD' : type === 'cancel' ? 'QUEST CANCEL' : 'QUEST'), receipt);
@@ -2732,6 +2739,10 @@ async function transactFieldNow(button) {
   if (!retainFocus) return;
   if (host) {
     if (!host.isConnected || host.dataset.folded === 'true' || dialog.open) return;
+    if (type === 'bank') {
+      (host.querySelector('[data-bank-amount]:enabled') || host.querySelector('[data-bank-mode][aria-pressed="true"]'))?.focus({preventScroll:true});
+      return;
+    }
     if (focusAfterEquipmentAction(host,button)) return;
     const next = [...host.querySelectorAll('[data-act="field-action"]:not(:disabled)')].find(node => node.dataset.id === id && !node.closest('details:not([open])') && (!(magoTrade || dotomTrade) || node.dataset.command === type));
     const questCard = host.querySelector(`.kit-quest[data-quest-id="${CSS.escape(id)}"]`);
