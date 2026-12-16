@@ -138,7 +138,10 @@ export function bindScenePopovers(root) {
   const events = new win.AbortController();
   const opts = {signal: events.signal};
   let active = null, drag = null, resize = null, rememberedTab = 'news';
-  let schedFilter = 'all', schedDaily = true, schedSelectedId = null;
+  let schedFilter = 'all', schedSelectedId = null;
+  // 매일 · 며칠마다 되풀이되는 정기 일정은 기본으로 접어 둔다(오늘 것만 보인다). 켠 선택은 기기에 남긴다.
+  const SCHED_DAILY_KEY = 'npsc:tower:sched-daily';
+  let schedDaily = (() => { try { return win.localStorage?.getItem(SCHED_DAILY_KEY) === '1'; } catch { return false; } })();
   // 일정표 보기(주간 · 월간)는 기기에 남긴다.
   const SCHED_VIEW_KEY = 'npsc:tower:sched-view';
   let schedView = (() => { try { return win.localStorage?.getItem(SCHED_VIEW_KEY) === 'month' ? 'month' : 'week'; } catch { return 'week'; } })();
@@ -501,6 +504,7 @@ export function bindScenePopovers(root) {
     const daily = event.target.closest('[data-sched-daily]');
     if (daily) {
       schedDaily = daily.checked;
+      try { win.localStorage?.setItem(SCHED_DAILY_KEY, schedDaily ? '1' : '0'); } catch { /* 저장소가 막혀도 열려 있는 동안은 그대로 쓴다. */ }
       applyScheduleState(active.panel);
       position();
     }

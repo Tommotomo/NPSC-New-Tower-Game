@@ -84,11 +84,11 @@ function detailCardHTML(state, item, days, action, hidden) {
     '</div></article>';
 }
 
-function chipHTML(item, firstId, extraClass = '') {
+function chipHTML(item, firstId, extraClass = '', recurring = item.recurring) {
   const filterKind = item.kind === 'climax' || item.kind === 'open' ? 'news' : item.kind;
   const selected = item.id === firstId;
-  return '<button type="button" class="wsched-chip ev-' + h(item.kind) + extraClass + (selected ? ' is-selected' : '') + (item.recurring ? ' is-recurring' : '') + (item.past ? ' is-past' : '') + '"' +
-    ' data-sched-pick="' + h(item.id) + '" data-sched-kind="' + h(filterKind) + '"' + (item.recurring ? ' data-recurring="true"' : '') +
+  return '<button type="button" class="wsched-chip ev-' + h(item.kind) + extraClass + (selected ? ' is-selected' : '') + (recurring ? ' is-recurring' : '') + (item.past ? ' is-past' : '') + '"' +
+    ' data-sched-pick="' + h(item.id) + '" data-sched-kind="' + h(filterKind) + '"' + (recurring ? ' data-recurring="true"' : '') +
     ' aria-pressed="' + (selected ? 'true' : 'false') + '" title="' + h(item.title + ' (' + item.hoursText + ')') + '">' +
     '<span class="wsched-chip-time">' + h(item.startClock) + '</span>' +
     '<span class="wsched-chip-name">' + h(item.short) + '</span>' +
@@ -119,7 +119,8 @@ function monthGridHTML(model, firstId) {
     const dayHead = inRange
       ? '<button type="button" class="wmonth-day" data-planner="event-new" data-date="' + key + '" title="' + h(full) + '에 일정 적기" aria-label="' + h(full) + '에 일정 적기">' + h(label) + (dayIdx === 0 ? '<i>오늘</i>' : '') + '</button>'
       : '<span class="wmonth-day">' + h(label) + '</span>';
-    const chips = inRange ? (byDay.get(dayIdx) || []).map(item => chipHTML(item, firstId, ' wmonth-chip')).join('') : '';
+    // 달력에서는 되풀이되는 정기 일정(매일 · 사흘마다)이 칸을 메우지 않게, 오늘 것만 두고 나머지는 「반복되는 정기 일정」을 켰을 때만 보인다.
+    const chips = inRange ? (byDay.get(dayIdx) || []).map(item => chipHTML(item, firstId, ' wmonth-chip', item.recurring || (item.kind === 'schedule' && dayIdx > 0))).join('') : '';
     cells += '<div class="wmonth-cell' + (dayIdx === 0 ? ' is-today' : '') + (inRange ? '' : ' is-out') + '">' + dayHead + chips + '</div>';
   }
   const last = model.allDays[model.span - 1];
@@ -145,7 +146,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
         '<button type="button" class="ds-chip ds-chip--sm wsched-filter' + (key === 'all' ? ' is-active' : '') + '" data-sched-filter="' + key + '" aria-pressed="' + (key === 'all' ? 'true' : 'false') + '">' + h(label) + '</button>'
       ).join('') +
     '</div>' +
-    '<label class="wsched-daily"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-sched-daily checked><span>매일 반복 일정</span></label>' +
+    '<label class="wsched-daily"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-sched-daily><span>반복되는 정기 일정</span></label>' +
     '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm wsched-add" data-planner="event-new" title="내 일정 적기">' + dsIcon('plus', {size: 'xs'}) + '일정</button>' +
   '</div>';
 
