@@ -1,10 +1,12 @@
 // 편지 모델 응답 형식(7.6절)과 검증.
 // 서버(server/providers.js)와 브라우저 직접 연결(dist/game/local-model-store.js)이 함께 쓴다.
 import {appendSystemSuffix} from './prompt-cache.js';
+import {characterCount} from './model-limits.js';
 
 // 추론·생각 토큰이 maxOutputTokens / max_completion_tokens에 함께 잡히는 모델(Gemini 2.5, GPT-5 등)이
 // 편지 JSON을 끝까지 못 닫고 MAX_TOKENS/length로 끊기지 않도록 장면 호출과 같은 4096 상한을 둔다.
 export const LETTER_MAX_OUTPUT = 4096;
+export const LETTER_MAX_CHARS = 1500;
 
 const text = {type: 'string'};
 const list = items => ({type: 'array', items});
@@ -90,7 +92,7 @@ function signatureMatchesSender(signature, senderName, senderTitle) {
  * 7.6절 검사 규칙:
  * - 필수 키와 타입, 모르는 키 없음
  * - paragraphs 1~6개, 빈 문단 없음
- * - 전체 150~1,600자 (인사+본문+맺음+서명+추신)
+ * - 전체 150~1,500자 (인사+본문+맺음+서명+추신)
  * - 서명에 보낸 이의 이름이나 직함이 있음
  * - gist 1~60자
  * repairSignature는 발신자가 확정된 봉투를 열거나 다시 쓸 때만 사용한다.
@@ -124,9 +126,9 @@ export function validateLetterResponse(rawText, {senderName = '', senderTitle = 
   const postscript = obj.postscript.trim();
   const gist = obj.gist.trim().slice(0, 60);
 
-  const totalLength = greeting.length + paragraphs.reduce((sum, p) => sum + p.length, 0) +
-    closing.length + signature.length + postscript.length;
-  if (totalLength < 150 || totalLength > 1600) return fail(`전체 분량(${totalLength}자)이 150~1,600자 범위를 벗어났습니다`);
+  const totalLength = [greeting, ...paragraphs, closing, signature, postscript]
+    .reduce((sum, part) => sum + characterCount(part), 0);
+  if (totalLength < 150 || totalLength > LETTER_MAX_CHARS) return fail(`전체 분량(${totalLength}자)이 150~${LETTER_MAX_CHARS.toLocaleString('ko-KR')}자 범위를 벗어났습니다`);
   if (!signatureMatchesSender(signature, senderName, senderTitle)) return fail('서명에 보낸 이의 이름이 들어 있지 않습니다');
 
   return {ok: true, reason: '', letter: {version: 1, greeting, paragraphs, closing, signature, postscript, gist}};

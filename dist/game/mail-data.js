@@ -18,7 +18,7 @@ export const MAIL_SLOTS = Object.freeze([
 
 export const MAIL_LIMITS = Object.freeze({
   minBody: 20,
-  maxBody: 600,
+  maxBody: 3000,
   maxDailySend: 3,
   maxDailyExpress: 1,
   maxUnopenedGreetings: 3,

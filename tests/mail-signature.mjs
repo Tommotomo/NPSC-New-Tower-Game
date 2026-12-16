@@ -90,13 +90,13 @@ test('repair cannot accept malformed JSON, missing keys, wrong types, empty para
 
 test('total length is validated after signature repair at both boundaries',()=>{
   const options={senderName:'남라온',repairSignature:true};
-  const over=validateLetterResponse(exactLength(1599,'X'),options);
+  const over=validateLetterResponse(exactLength(1499,'X'),options);
   assert.equal(over.ok,false);assert.match(over.reason,/분량/);
   const under=validateLetterResponse(exactLength(150,'이름없는발신인'.repeat(3)),options);
   assert.equal(under.ok,false);assert.match(under.reason,/분량/);
   const minimum=validateLetterResponse(exactLength(147,''),options);assert.equal(minimum.ok,true);
-  const maximum=validateLetterResponse(exactLength(1597,''),options);assert.equal(maximum.ok,true);
-  assert.equal(validateLetterResponse(exactLength(1601,'남라온'),options).ok,false);
+  const maximum=validateLetterResponse(exactLength(1497,''),options);assert.equal(maximum.ok,true);
+  assert.equal(validateLetterResponse(exactLength(1501,'남라온'),options).ok,false);
   assert.equal(validateLetterResponse(exactLength(149,'남라온'),options).ok,false);
 });
 

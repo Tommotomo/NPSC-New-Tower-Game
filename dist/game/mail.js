@@ -3,6 +3,7 @@
 import {guildRescueLetters} from './guild.js';
 import {refreshLetterMemories} from './chapter-memory.js';
 import {letterGist, letterText} from './mail-memory.js';
+import {characterCount} from './model-limits.js';
 import {MAIL_STATIONERY} from './mail-stationery-data.js';
 import {chooseMailStationery} from './mail-paper-choice.js';
 import {fallbackPaperRemark, paperReaction} from './mail-paper-reaction.js';
@@ -325,6 +326,8 @@ function validSettings(s) {
 }
 
 function validCourier(entry, person) {
+  if (entry.handDelivered !== undefined && (entry.handDelivered !== true || entry.express || entry.courier !== undefined ||
+      entry.sentAt == null || entry.arriveAt !== entry.sentAt)) return false;
   // 배달자 표시가 없던 옛 특급은 수신인에 관계없이 원새벽이 부친 기록이다.
   return entry.courier === undefined ||
     (entry.express === true && entry.courier === expressCourier(person));
@@ -332,6 +335,8 @@ function validCourier(entry, person) {
 
 function validOutboxEntry(entry) {
   if (!plain(entry) || !nonEmpty(entry.id)) return false;
+  if (entry.noReply !== undefined && typeof entry.noReply !== 'boolean') return false;
+  if (entry.noReply && (entry.replyScheduled || entry.status === 'replied' || entry.extras?.appointment || entry.extras?.apology)) return false;
   // 11.1절: toKind는 고정 인물과 탑 안 특별 인물 둘뿐이다. 다른 값은 저장 검증에서 거절한다.
   if (entry.toKind === 'fixed') {
     if (!FIXED_SET.has(entry.to)) return false;
@@ -340,7 +345,8 @@ function validOutboxEntry(entry) {
   } else {
     return false;
   }
-  if (typeof entry.text !== 'string' || entry.text.trim().length < 1 || entry.text.length > 1000) return false;
+  if (typeof entry.text !== 'string' || !entry.text.trim()) return false;
+  if (entry.text.length > MAIL_LIMITS.maxBody && characterCount(entry.text) > MAIL_LIMITS.maxBody) return false;
   if (entry.sentAt !== null && !whole(entry.sentAt)) return false;
   if (entry.arriveAt !== null && !whole(entry.arriveAt)) return false;
   if (typeof entry.express !== 'boolean' || !validCourier(entry, entry.to)) return false;
@@ -641,10 +647,10 @@ export function mailStationeryId(place) {
 export function playerLetterForReply(state, mail, entry) {
   if (entry.kind !== 'reply' || !entry.replyToOutboxId ||
       (entry.fromKind !== 'fixed' && entry.fromKind !== 'special')) return null;
-  const sent = mail.outbox.find(o => o.id === entry.replyToOutboxId && o.to === entry.from &&
+  const sent = mail.outbox.find(o => !o.noReply && o.id === entry.replyToOutboxId && o.to === entry.from &&
     o.toKind === entry.fromKind && (o.status === 'delivered' || o.status === 'replied'));
   if (!sent) return null;
-  const letter = {text:sent.text, sentAt:sent.sentAt};
+  const letter = {text:sent.text, sentAt:sent.sentAt, handDelivered:sent.handDelivered === true};
   const id = mailStationeryId(sent.stationery);
   if (id === 'plain') return letter;
 
@@ -661,11 +667,21 @@ function stationeryCost(stationery) {
   return mailStationeryId(stationery) === 'plain' ? 0 : MAIL_STATIONERY_FEE;
 }
 
-export function computeDelivery(state, {to, toKind, express = false, stationery}) {
-  const ctx = postalContext(state);
+function presentRecipients(state, roster = partyRoster(state)) {
+  return new Set(roster.present.filter(name => name !== state.player?.name && (FIXED_SET.has(name) || SPECIAL_SET.has(name))));
+}
+
+export function computeDelivery(state, {to, toKind, express = false, hand = false, stationery}) {
   const now = state?.clock?.elapsedMinutes ?? 0;
   // 편지지 값은 특급 할인과 무관하며, 실제로 부칠 때 거점 삯과 함께 한 번만 받는다.
   const stationeryFee = stationeryCost(stationery);
+  if (hand) {
+    if (express) throw new Error('손으로 전할 때는 특급을 함께 쓸 수 없어.');
+    if (!presentRecipients(state).has(to)) throw new Error('같은 일행이거나 지금 같은 장면에 있는 사람에게만 손으로 전할 수 있어.');
+    return {minutes:0, fee:stationeryFee, stationeryFee, arriveAt:now, etaLabel:'즉시 전달',
+      destinationPlace:state.place, express:false, handDelivered:true};
+  }
+  const ctx = postalContext(state);
   const surcharge = ctx.surcharge + stationeryFee;
   if (express) {
     const exp = canUseExpress(state, to);
@@ -808,31 +824,37 @@ function greetingDaysRemaining(state, name, tier) {
   return Math.max(waitSilent, waitGap);
 }
 
-export function eligibleMailRecipients(state) {
+function awaitingMailReply(out) {
+  return !out.noReply && (out.status === 'transit' || out.status === 'delivered');
+}
+
+// 일반 동료는 손으로만 전할 수 있다. 우편과 안부 대상은 기존 규칙을 지킨다.
+export function eligibleMailRecipients(state, {includeHand = false} = {}) {
   const roster = partyRoster(state);
+  const present = presentRecipients(state, roster);
   const affinities = characterAffinities(state);
   const excluded = excludedMailCompanions(state, affinities);
   const mail = mailState(state);
-  const awaiting = new Set(
-    mail.outbox.filter(o => o.status === 'transit' || o.status === 'delivered').map(o => o.to)
-  );
+  const awaiting = new Set(mail.outbox.filter(awaitingMailReply).map(o => o.to));
   const list = [];
 
   for (const name of ALL_FIXED_MAIL_NAMES) {
-    if (!roster.known.includes(name) || excluded.has(name)) continue;
+    const canHand = present.has(name);
+    const handOnly = excluded.has(name);
+    if (!roster.known.includes(name) || (handOnly && !(includeHand && canHand))) continue;
     const aff = affinities.get(name) || {score: 0, stage: '얼굴만 아는 사이', confirmed: null, canApologize: false};
     const prof = fixedMailProfile(name);
     const deliv = computeDelivery(state, {to: name, toKind: 'fixed', express: false});
     // All recipients share the same chronicle replay. Replaying it again for
     // every greeting estimate made opening the composer stall on long saves.
-    const rem = greetingDaysRemaining(state, name, effectiveGreetingTier(state, name, aff));
+    const rem = handOnly ? null : greetingDaysRemaining(state, name, effectiveGreetingTier(state, name, aff));
     const placeLabel = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
       : prof.receivePlace === 'canaan_board' ? '가나안 비밀 연락함'
       : (placeById[prof.receivePlace]?.name || prof.receivePlace);
     list.push({
       id: name,
       name,
-      toKind: 'fixed',
+      toKind: 'fixed', canHand, handOnly,
       stage: aff.stage,
       ...(roster.travellers.includes(name) ? {travellingTogether: true} : {}),
       score: aff.score,
@@ -853,13 +875,15 @@ export function eligibleMailRecipients(state) {
   }
 
   for (const name of ALL_TOWER_NPC_MAIL_NAMES) {
-    if (!hasMetTowerNpc(state, name)) continue;
+    const canHand = present.has(name);
+    const handOnly = !hasMetTowerNpc(state, name);
+    if (handOnly && !(includeHand && canHand)) continue;
     const npc = TOWER_NPC_BY_NAME.get(name);
     const deliv = computeDelivery(state, {to: name, toKind: 'special', express: false});
     list.push({
       id: name,
       name,
-      toKind: 'special',
+      toKind: 'special', canHand, handOnly,
       role: `${npc.role} · ${npc.floors}`,
       stage: '탑 안 특별 인물',
       score: null,
@@ -946,18 +970,20 @@ function addMailLog(state, text, letterMeta, extra = {}) {
   });
 }
 
-export function composeMail(state, {to, toKind, text, extras = {}, express = false, stationery}, itemResolver = null) {
+export function composeMail(state, {to, toKind, text, extras = {}, express = false, hand = false, noReply = false, stationery}, itemResolver = null) {
   if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 편지를 쓸 수 있어.');
   if (combatEngaged(state)) throw new Error('교전 중에는 편지를 쓸 수 없어.');
   const mail = mailState(state);
   const body = String(text || '').trim();
-  if (body.length < MAIL_LIMITS.minBody) throw new Error(`본문은 ${MAIL_LIMITS.minBody}자 이상 적어 줘.`);
-  if (body.length > MAIL_LIMITS.maxBody) throw new Error(`본문은 ${MAIL_LIMITS.maxBody}자 안으로 적어 줘.`);
+  const length = characterCount(body);
+  if (length < MAIL_LIMITS.minBody) throw new Error(`본문은 ${MAIL_LIMITS.minBody}자 이상 적어 줘.`);
+  if (length > MAIL_LIMITS.maxBody) throw new Error(`본문은 ${MAIL_LIMITS.maxBody}자 안으로 적어 줘.`);
 
-  const recipients = eligibleMailRecipients(state);
+  const recipients = eligibleMailRecipients(state, {includeHand:hand});
   const target = recipients.find(r => r.id === to && r.toKind === toKind);
   if (!target) throw new Error('지금 편지를 보낼 수 있는 받는 이가 아니야.');
   if (target.awaitingReply) throw new Error(`${target.name}의 답장이 오기 전에는 한 통 더 보낼 수 없어.`);
+  if (noReply && (extras?.appointment || extras?.apology)) throw new Error('약속과 사과는 답장이 필요해. 답장 금지를 먼저 해제해 줘.');
 
   const ctx = postalContext(state);
   const isFixed = toKind === 'fixed';
@@ -1002,17 +1028,17 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
   const useExpress = Boolean(express);
 
   const id = deterministicMailId(state.id, to, `out:${state.clock.elapsedMinutes}:${mail.outbox.length}`, mail.outbox.length);
-  const deliv = computeDelivery(state, {to, toKind, express: useExpress, stationery});
+  const deliv = computeDelivery(state, {to, toKind, express: useExpress, hand, stationery});
   if (useExpress && !deliv.service.available) throw new Error(deliv.service.reason);
-  const paper = {stationery: mailStationeryId(stationery), stationeryFee: deliv.stationeryFee};
+  const letter = {id, to, toKind, text:body, extras:cleanExtras, stationery:mailStationeryId(stationery),
+    stationeryFee:deliv.stationeryFee, ...(noReply ? {noReply:true} : {}), replyScheduled:false};
 
-  if (!ctx.canSend) {
+  if (!hand && !ctx.canSend) {
     // 탑 안(예외 거점 외) 또는 약속의 땅: 부칠 편지로 보관
     const draft = {
-      id, to, toKind, text: body, extras: cleanExtras, ...paper,
+      ...letter,
       sentAt: null, arriveAt: null, express: useExpress,
       status: 'draft', fromPlace: state.place, fee: deliv.fee,
-      replyScheduled: false,
     };
     mail.outbox.unshift(draft);
     state.field.revision++;
@@ -1020,64 +1046,54 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
     return {entry: draft, sent: false};
   }
 
+  sendPreparedLetter(state, mail, letter, deliv, itemResolver);
+  return {entry:letter, sent:true};
+}
+
+export function dispatchDraftMail(state, outboxId, itemResolver = null, {hand = false} = {}) {
+  if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 편지를 부칠 수 있어.');
+  if (combatEngaged(state)) throw new Error('교전 중에는 편지를 부칠 수 없어.');
+  const ctx = postalContext(state);
+  if (!hand && !ctx.canSend) throw new Error(ctx.ruleText);
+  const mail = mailState(state);
+  const entry = mail.outbox.find(o => o.id === outboxId && o.status === 'draft');
+  if (!entry) throw new Error('보관된 편지를 찾을 수 없어.');
+  if (!hand && entry.toKind === 'fixed' && excludedMailCompanions(state, characterAffinities(state)).has(entry.to)) {
+    throw new Error('동행 중에는 연인·약혼자·배우자에게만 편지를 부칠 수 있어.');
+  }
+  if (mail.outbox.some(o => o.to === entry.to && awaitingMailReply(o))) {
+    throw new Error(entry.to + '의 답장이 오기 전에는 한 통 더 보낼 수 없어.');
+  }
+  const deliv = computeDelivery(state, hand ? {...entry, hand:true, express:false} : entry);
+  if (deliv.express && !deliv.service.available) throw new Error(deliv.service.reason);
+  return sendPreparedLetter(state, mail, entry, deliv, itemResolver);
+}
+
+function sendPreparedLetter(state, mail, entry, deliv, itemResolver) {
+  const draft = entry.status === 'draft';
+  const hand = deliv.handDelivered;
   if (sentCountToday(state) >= MAIL_LIMITS.maxDailySend) {
     throw new Error(`하루에 보낼 수 있는 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠어.`);
   }
   if ((state.field.coins || 0) < deliv.fee) {
-    throw new Error(`우편 삯(동화 ${deliv.fee}닢)이 부족해.`);
+    throw new Error(hand ? '고급 편지지 값 ' + deliv.fee + '닢이 부족해.' : `우편 삯(동화 ${deliv.fee}닢)이 부족해.`);
   }
-
-  state.field.coins -= deliv.fee;
-  if (cleanExtras.item) {
-    state.items[cleanExtras.item.id] = Math.max(0, (state.items[cleanExtras.item.id] || 0) - 1);
-    if (state.items[cleanExtras.item.id] === 0) delete state.items[cleanExtras.item.id];
-  }
-
-  const now = state.clock.elapsedMinutes;
-  const entry = {
-    id, to, toKind, text: body, extras: cleanExtras, ...paper,
-    sentAt: now, arriveAt: deliv.arriveAt, express: useExpress,
-    ...(useExpress ? {courier: deliv.service.courier} : {}),
-    status: 'transit', fromPlace: state.place, fee: deliv.fee,
-    replyScheduled: false,
-  };
-  mail.outbox.unshift(entry);
-  state.field.revision++;
-  addMailLog(
-    state,
-    `편지 부침 · ${to}에게 ${useExpress ? deliv.service.label + '으로 ' : ''}편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
-    {id, action: 'send', to, toKind, express: useExpress}
-  );
-  return {entry, sent: true};
-}
-
-export function dispatchDraftMail(state, outboxId, itemResolver = null) {
-  if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 편지를 부칠 수 있어.');
-  if (combatEngaged(state)) throw new Error('교전 중에는 편지를 부칠 수 없어.');
-  const ctx = postalContext(state);
-  if (!ctx.canSend) throw new Error(ctx.ruleText);
-  const mail = mailState(state);
-  const entry = mail.outbox.find(o => o.id === outboxId && o.status === 'draft');
-  if (!entry) throw new Error('보관된 편지를 찾을 수 없어.');
-  if (entry.toKind === 'fixed' && excludedMailCompanions(state, characterAffinities(state)).has(entry.to)) {
-    throw new Error('동행 중에는 연인·약혼자·배우자에게만 편지를 부칠 수 있어.');
-  }
-  if (sentCountToday(state) >= MAIL_LIMITS.maxDailySend) {
-    throw new Error(`하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠어.`);
-  }
-  const deliv = computeDelivery(state, entry);
-  if (entry.express && !deliv.service.available) throw new Error(deliv.service.reason);
-  if ((state.field.coins || 0) < deliv.fee) throw new Error(`우편 삯(동화 ${deliv.fee}닢)이 부족해.`);
   if (entry.extras?.item) {
     const itemId = entry.extras.item.id;
     if ((state.items?.[itemId] || 0) < 1) throw new Error(`동봉할 물건(${entry.extras.item.name})이 가방에 없어.`);
-    const itemObj = itemResolver?.(itemId) || entry.extras.item;
+    const itemObj = (draft && itemResolver?.(itemId)) || entry.extras.item;
     if (!isGiftableMailItem(itemObj)) throw new Error('동봉할 수 없는 물건이야.');
+    if (hand) {
+      const reason = giftBlockForTarget(state, itemObj, entry.to);
+      if (reason) throw new Error(reason);
+    }
     state.items[itemId] -= 1;
     if (state.items[itemId] <= 0) delete state.items[itemId];
   }
   state.field.coins -= deliv.fee;
   const now = state.clock.elapsedMinutes;
+  entry.express = deliv.express;
+  if (hand) entry.handDelivered = true;
   if (entry.express) entry.courier = deliv.service.courier;
   entry.sentAt = now;
   entry.arriveAt = deliv.arriveAt;
@@ -1085,12 +1101,15 @@ export function dispatchDraftMail(state, outboxId, itemResolver = null) {
   entry.fee = deliv.fee;
   entry.stationeryFee = deliv.stationeryFee;
   entry.status = 'transit';
+  if (!draft) mail.outbox.unshift(entry);
   state.field.revision++;
-  addMailLog(
-    state,
-    `보관 편지 부침 · ${entry.to}에게 ${entry.express ? deliv.service.label + '으로 ' : ''}편지를 부쳤다 (${ctx.outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`,
-    {id: entry.id, action: 'send', to: entry.to, toKind: entry.toKind, express: entry.express}
-  );
+  const message = hand
+    ? `편지 전달 · ${entry.to}에게 편지를 손으로 전했다${deliv.fee ? ' (고급 편지지 ' + deliv.fee + '닢)' : ''}.`
+    : `${draft ? '보관 편지' : '편지'} 부침 · ${entry.to}에게 ${entry.express ? deliv.service.label + '으로 ' : ''}편지를 부쳤다 (${postalContext(state).outpostName} · 삯 ${deliv.fee}닢 · ${deliv.etaLabel} 도착 예정).`;
+  addMailLog(state, message, {id:entry.id, action:'send', to:entry.to, toKind:entry.toKind, express:entry.express,
+    ...(hand ? {handDelivered:true} : {})});
+  // 시계를 진행하거나 다른 우편·사건을 발생시키지 않고 이 한 통만 즉시 정산한다.
+  if (hand) processOutboxDeliveries(state, now, itemResolver, entry);
   return entry;
 }
 
@@ -1162,11 +1181,11 @@ export function formatAppointmentDay(state, appt) {
   return `${d.month}월 ${d.dayOfMonth}일`;
 }
 
-function processOutboxDeliveries(state, now, itemResolver) {
+function processOutboxDeliveries(state, now, itemResolver, justSent = null) {
   const mail = mailState(state);
   const affinities = characterAffinities(state);
 
-  for (const out of mail.outbox) {
+  for (const out of justSent ? [justSent] : mail.outbox) {
     if (out.status !== 'transit' || out.arriveAt === null || out.arriveAt > now) continue;
 
     // 1) 동봉 선물 도착 시 선물 규칙 정산 (고정 인물만)
@@ -1207,7 +1226,8 @@ function processOutboxDeliveries(state, now, itemResolver) {
     }
 
     out.status = 'delivered';
-    if (out.replyScheduled) continue;
+    // 답장 금지 편지도 본문과 동봉품은 전달하되 답장과 답례는 예약하지 않는다.
+    if (out.noReply || out.replyScheduled) continue;
     out.replyScheduled = true;
 
     // 3) 답장 생성 예약
@@ -1217,7 +1237,7 @@ function processOutboxDeliveries(state, now, itemResolver) {
     const writeMinutes = Math.max(60, Math.round(baseHours * 60 * tier.replyMult));
     const busyUntil = isFixed ? npcBusyUntil(state, out.to) : 0;
     const replySentAt = Math.max(out.arriveAt, busyUntil) + writeMinutes;
-    const returnDuration = out.express ? MAIL_LIMITS.expressMinutes : Math.max(MAIL_LIMITS.minDeliveryMinutes, (out.arriveAt - out.sentAt));
+    const returnDuration = out.handDelivered ? 0 : out.express ? MAIL_LIMITS.expressMinutes : Math.max(MAIL_LIMITS.minDeliveryMinutes, (out.arriveAt - out.sentAt));
     const replyArriveAt = replySentAt + returnDuration;
 
     const must = [];
@@ -1292,11 +1312,21 @@ function processOutboxDeliveries(state, now, itemResolver) {
     }, affinities);
   }
 
-  // 도착한 답장이 있으면 해당 outbox 상태를 replied로 갱신
+  if (justSent) return;
+  // 답장을 쓴 뒤에도 곁에 있으면 우편 거점이 없어도 직접 받는다.
+  let present;
   for (const out of mail.outbox) {
-    if (out.status === 'delivered') {
+    if (out.status === 'delivered' && !out.noReply) {
       const reply = mail.inbox.find(m => m.replyToOutboxId === out.id && m.arriveAt <= now);
-      if (reply) out.status = 'replied';
+      if (reply) {
+        if (out.handDelivered && (present ??= presentRecipients(state)).has(out.to)) {
+          reply.handDelivered = true;
+          reply.travellingTogether = travellingParty(state).includes(out.to);
+          reply.fromPlaceId = state.place;
+          reply.fromPlace = (placeById[state.place]?.name || state.place) + ' · 손으로 전달';
+        }
+        out.status = 'replied';
+      }
     }
   }
 }
@@ -1943,7 +1973,7 @@ export function visibleInbox(state) {
     if (m.arriveAt > now) return false;
     // 이미 뜯은 편지는 어디서나 다시 읽을 수 있다. 안 뜯은 새 봉투는 받을 수 있는 곳에서만 들어온다.
     if (m.openedAt !== null) return true;
-    return ctx.canReceive;
+    return ctx.canReceive || m.handDelivered;
   });
 }
 
@@ -1952,7 +1982,7 @@ export function waitingAtGuildCount(state) {
   const now = state?.clock?.elapsedMinutes ?? 0;
   const ctx = postalContext(state);
   if (ctx.canReceive) return 0;
-  return mail.inbox.filter(m => m.arriveAt <= now && m.openedAt === null).length;
+  return mail.inbox.filter(m => m.arriveAt <= now && m.openedAt === null && !m.handDelivered).length;
 }
 
 export function mailHasDue(state) {
@@ -1966,10 +1996,10 @@ export function mailHasDue(state) {
 
 export function unreadArrivalNotice(state) {
   const ctx = postalContext(state);
-  if (!ctx.canReceive) return null;
   const unread = visibleInbox(state).filter(m => m.openedAt === null);
   if (!unread.length) return null;
   const countWord = unread.length === 1 ? '한 통' : unread.length === 2 ? '두 통' : `${unread.length}통`;
+  if (unread.every(m => m.handDelivered)) return `손으로 받은 답장이 ${countWord} 있다.`;
   return `${ctx.outpostName}에 편지 ${countWord}이 와 있다.`;
 }
 
@@ -2279,6 +2309,13 @@ export function mailSceneSummary(state, {addressed, words = ''} = {}) {
     const gist = letterGist(body) || m.cause;
     return `${m.from}의 편지 요지: ${gist}` + (text ? ` (보관 본문: ${text})` : '');
   });
+  // 직접 건넨 원문은 둘만 있을 때 그 편지 이야기를 꺼내면 수신인에게만 상기시킨다.
+  if (aboutMail && present.size === 1) {
+    const [person] = present;
+    const handed = (!focus || focus === person) && presentRecipients(state).has(person) && mail.outbox.find(o => o.handDelivered && o.to === person &&
+      (o.status === 'delivered' || o.status === 'replied') && o.sentAt <= now);
+    if (handed) gists.push(`${person}에게 이미 손으로 건넨 편지${handed.noReply ? ' (답장 금지)' : ''} 원문: ${handed.text}`);
+  }
   const activeAppt = mail.appointments.find(a => a.status === 'confirmed' && present.has(a.with));
   const apptLine = activeAppt
     ? `진행 중 약속: ${activeAppt.with} · ${formatAppointmentDay(state, activeAppt)} ${activeAppt.slot} · ${placeById[activeAppt.place]?.name || activeAppt.place}`
@@ -2355,7 +2392,7 @@ export function detectWriteMailIntent(state, words) {
   const text = String(words || '').trim();
   if (!text || !/편지|서신|답장/u.test(text)) return null;
   if (!/(?:쓴다|쓰려|적는다|적으려|보낸다|보내려|부친다|부치려|열어|확인)/u.test(text)) return null;
-  const recipients = eligibleMailRecipients(state);
+  const recipients = eligibleMailRecipients(state, {includeHand:true});
   const matched = recipients.find(r => text.includes(r.name)) || null;
   return {
     recipient: matched?.name || null,

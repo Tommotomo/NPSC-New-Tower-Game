@@ -28,6 +28,7 @@ import {
 import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, kuduniDescription, mailState, pickProactiveTopic, playerLetterForReply} from './mail.js';
 import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
 import {SCENE_LIMIT} from './model-limits.js';
+import {LETTER_MAX_CHARS} from './letter-schema.js';
 
 const CAST_BY_NAME = new Map(castCanon.map(c => [c.name, c]));
 const TOWER_NPC_BY_NAME = new Map(towerNpcs.map(n => [n.name, n]));
@@ -72,7 +73,8 @@ export const LETTER_SYSTEM_PROMPT = [
   '- secretRule의 범위를 넘는 비밀은 쓰거나 암시하지 않는다.',
   '- senderNow에서 한 가지 이상을 구체적인 물건이나 장면으로 쓴다.',
   '- letter.travellingTogether가 참이면 지금 함께 여행하는 사이로 쓴다. 곁에서 말로 다 못 한 마음을 편지에 담고, 멀리 떨어져 있거나 재회를 기다린다는 설정을 만들지 않는다.',
-  '- 분량은 letter.length를, 날짜는 letter.dateLine을 따른다. 한국어로 쓴다.',
+  '- 날짜는 letter.dateLine을 따르고 한국어로 쓴다. letter.length는 평소 분량의 참고치다. 등반자의 편지는 끝까지 읽되 그 길이에 맞출 필요는 없다.',
+  `- 인사부터 서명과 추신까지 합쳐 최소 150자, 최대 ${LETTER_MAX_CHARS.toLocaleString('ko-KR')}자다. 평소에는 인물답게 필요한 말만 쓰고 끝낸다. 꼭 털어놓고 싶은 속마음이나 구체적으로 답할 사연이 많을 때만 평소보다 길게 쓴다. 상한을 채우려고 같은 말이나 안부를 반복하거나 새 화제를 보태지 않는다.`,
   '- signature에는 봉투의 발신자인 letter.signatureName을 그대로 반드시 포함한다. 성을 빼거나 별명·관계 호칭만으로 대신하지 않는다. 이름 뒤의 올림·드림 등은 sender의 말씨에 맞춘다.',
   '- 제공된 JSON 형식의 객체 하나만 낸다: {"version":1,"greeting":"첫 줄 인사","paragraphs":["문단1","..."],"closing":"맺음말","signature":"서명","postscript":"추신 또는 빈 문자열","gist":"장면에 넘길 요지 한 줄(60자 안)"}',
 ].join('\n');
@@ -84,7 +86,7 @@ function lengthGuide(entry, tone) {
   if (entry.kind === 'event' || entry.fromKind === 'institution') {
     return '보통 (350~600자)';
   }
-  return tone === '친밀' ? '길게 (450~800자)' : '보통 (350~600자)';
+  return tone === '친밀' ? '평소 450~800자. 가까운 사이라도 할 말이 적으면 짧게 쓴다.' : '보통 (350~600자)';
 }
 
 // 반말 인물의 예문 가운데 남에게 존대한 줄은 편지 말씨를 흐린다. 반말·사투리 인물은 존댓말 예문을 뺀다(하나도 안 남으면 그대로).
@@ -390,6 +392,7 @@ function buildSenderBlock(state, entry, {adoptedPets = []} = {}) {
 }
 
 function buildSenderNowBlock(state, entry) {
+  if (entry.handDelivered) return `있는 곳: ${entry.fromPlace}. 답장을 직접 건넬 수 있는 자리다.`;
   if (entry.fromKind === 'special') {
     const npc = TOWER_NPC_BY_NAME.get(entry.from);
     const floorNum = npc?.floorRanges?.[0]?.[0] || 1;
@@ -488,7 +491,8 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
 
   const outboxEntry = playerLetterForReply(state, mail, entry);
   const playerStationery = outboxEntry?.paper;
-  const playerLetterText = outboxEntry ? clip(outboxEntry.text, 600) : '';
+  // 발송할 때 검증한 등반자의 원문은 마지막 질문까지 답장과 다시 쓰기에 전달한다.
+  const playerLetterText = outboxEntry?.text ?? '';
   const targetName = entry.fromKind === 'fixed' || entry.fromKind === 'special'
     ? entry.from
     : (entry.fromKind === 'institution' ? INSTITUTION_MAIL_PROFILES[entry.instId]?.castName || null : null);
@@ -576,6 +580,8 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
       ...(entry.travellingTogether ? {travellingTogether: true} : {}),
       dateLine: dateLineFor(state, entry.sentAt),
       signatureName: entry.from,
+      ...(outboxEntry?.handDelivered ? {receivedByHand:true} : {}),
+      ...(entry.handDelivered ? {delivery:'등반자에게 답장을 손으로 건넴'} : {}),
       ...(entry.courier === 'kuduni' ? {delivery: kuduniDescription(state)} : {}),
       ...(topicLabel ? {topic: topicLabel} : {}),
       ...(replyHook ? {replyHook} : {}),
@@ -604,6 +610,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const system = [
     priorBonds.length && MEMORY_RULE,
     LETTER_SYSTEM_PROMPT,
+    outboxEntry?.handDelivered && '등반자가 네게 직접 건넨 편지에 답한다. 건네받은 편지에 우편 배달이나 기다린 시간을 지어내지 않는다.',
     guidance && `\n[다시 쓰기 추가 지침]\n${clip(guidance, 600)}`,
     playerStationery && paperGuidance(playerStationery),
     personalQuestion && '보낸 이의 개인사는 privateTalk에 열린 범위만 말한다. 비어 있으면 그 인물의 말씨로 거절한다. 다른 인물이나 기관의 비밀을 추측하지 않는다.',

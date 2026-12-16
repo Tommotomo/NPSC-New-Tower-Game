@@ -254,9 +254,9 @@ test('2. recipient allowlist restricts to met non-party fixed NPCs and met tower
   assert.equal(sent.sent, true);
   assert.throws(() => composeMail(s, {to: '남라온', toKind: 'fixed', text: '답장 오기 전에 한 통 더 보냅니다. 잘 지내시나요?'}), /답장/);
 
-  // Body length limits enforced (20..600 chars per spec 4.1)
+  // New letters and replies share the player's 20–3000 character range.
   assert.throws(() => composeMail(s, {to: '원새벽', toKind: 'fixed', text: '짧은 글입니다'}), /20자/);
-  assert.throws(() => composeMail(s, {to: '원새벽', toKind: 'fixed', text: '가'.repeat(601)}), /600자/);
+  assert.throws(() => composeMail(s, {to: '원새벽', toKind: 'fixed', text: '가'.repeat(3001)}), /3000자/);
 });
 
 test('3. delivery uses cumulative elapsedMinutes only (clock date edit never accelerates), east pass adds +24h, tower stores drafts, express rules hold', () => {

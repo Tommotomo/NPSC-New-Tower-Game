@@ -142,6 +142,7 @@ import {
   visibleInbox,
 } from './game/mail.js';
 import {MAIL_LIMITS} from './game/mail-data.js';
+import {characterCount} from './game/model-limits.js';
 import {toggleMailKept} from './game/mail.js';
 import {openAllRandomMail, reactToRandomMail, updateRandomMailSettings} from './game/random-mail.js';
 import {bookPageFour, renderMailDispatch} from './ui/climber-book-mail.js';
@@ -1010,7 +1011,7 @@ function syncMailDraftIntentUI() {
 function syncMailCharCountUI(textarea) {
   const rail = $('play-status-rail');
   if (!rail || !state) return;
-  const len = String(textarea.value || '').trim().length;
+  const len = characterCount(textarea.value.trim());
   const tooShort = len < MAIL_LIMITS.minBody;
   const tooLong = len > MAIL_LIMITS.maxBody;
   const counter = rail.querySelector('[data-mail-char-count]');
@@ -1076,7 +1077,7 @@ function prepareMailCompose({to = null, replyTo = null} = {}) {
 }
 
 function prepareMailComposeNow({to = null, replyTo = null} = {}) {
-  const recips = eligibleMailRecipients(state);
+  const recips = eligibleMailRecipients(state, {includeHand:true});
   const matched = to ? recips.find(r => r.id === to) : null;
   const chosen = matched || recips[0] || null;
   const giftables = (fieldView(state).bag || []).filter(isGiftableMailItem);
@@ -1089,6 +1090,8 @@ function prepareMailComposeNow({to = null, replyTo = null} = {}) {
       group: chosen?.toKind || 'fixed',
       to: chosen?.id || '',
       replyTo: replyTo || null,
+      hand: Boolean(chosen?.handOnly),
+      noReply: false,
       text: '',
       useItem: false,
       item: giftables[0]?.id || '',
@@ -1357,10 +1360,9 @@ async function handleMailRewrite(id, trigger) {
 async function handleMailComposeSubmit() {
   if (!playing() || state.pendingReply) return;
   const c = mailUI.compose;
-  const recips = eligibleMailRecipients(state);
-  const groupList = recips.filter(r => r.toKind === c.group);
-  const recip = groupList.find(r => r.id === c.to) || groupList[0] || recips[0];
-  if (!recip) return notice('지금 편지를 보낼 수 있는 받는 이가 없어.');
+  const recips = eligibleMailRecipients(state, {includeHand:true});
+  const recip = recips.find(r => r.toKind === c.group && r.id === c.to);
+  if (!recip || (c.hand && !recip.canHand)) return notice('지금은 전할 수 없어. 받는 이와 전달 방법을 다시 확인해 줘.');
   const isFixed = recip.toKind === 'fixed';
   const giftables = (fieldView(state).bag || []).filter(isGiftableMailItem);
   const apptPlaces = isFixed ? eligibleAppointmentPlaces(state, recip.id) : [];
@@ -1387,6 +1389,8 @@ async function handleMailComposeSubmit() {
       text: c.text,
       stationery: c.stationery,
       extras,
+      hand: Boolean(c.hand || recip.handOnly),
+      noReply: Boolean(c.noReply),
       express: Boolean(c.express),
     }, mailItemResolver(next));
   });
@@ -1399,6 +1403,12 @@ async function handleMailComposeSubmit() {
   };
   sfx.play(outcome.sent ? 'send' : 'paper');
   show();
+  if (outcome.entry.handDelivered) {
+    const message = outcome.entry.status === 'returned' ? `${recip.name}에게 건넨 편지가 반송됐습니다.` : `${recip.name}에게 편지를 손으로 전했습니다.`;
+    showToast('편지 전달', message);
+    announce(message);
+    return;
+  }
   showToast(
     outcome.sent ? '편지 부침' : '부칠 편지 보관',
     outcome.sent ? `${recip.name}에게 편지를 부쳤습니다.` : `${recip.name}에게 쓸 편지를 편지 가방에 넣어 두었습니다.`
@@ -4829,7 +4839,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-compose-group') {
     const group = id === 'special' ? 'special' : 'fixed';
-    const recips = eligibleMailRecipients(state).filter(r => r.toKind === group);
+    const recips = eligibleMailRecipients(state, {includeHand:true}).filter(r => r.toKind === group);
     const first = recips[0] || null;
     const apptPlaces = first?.toKind === 'fixed' ? eligibleAppointmentPlaces(state, first.id) : [];
     sfx.play('click');
@@ -4839,6 +4849,8 @@ document.addEventListener('click',async event => {
         ...mailUI.compose,
         group,
         to: first?.id || '',
+        replyTo: null,
+        hand: Boolean(first?.handOnly),
         express: false,
         useItem: group === 'fixed' ? mailUI.compose.useItem : false,
         useAppt: group === 'fixed' ? mailUI.compose.useAppt : false,
@@ -4857,7 +4869,7 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'mail-compose-extra') {
-    if (!['useItem', 'useAppt', 'useApology'].includes(id)) return;
+    if (!['useItem', 'useAppt', 'useApology', 'noReply'].includes(id)) return;
     sfx.play('click');
     const nextVal = !mailUI.compose[id];
     const patch = {[id]: nextVal};
@@ -4877,7 +4889,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'mail-compose-mode') {
     sfx.play('click');
-    mailUI = {...mailUI, compose: {...mailUI.compose, express: id === 'express'}};
+    mailUI = {...mailUI, compose: {...mailUI.compose, express: id === 'express', hand: id === 'hand'}};
     showMailPanel();
     return;
   }
@@ -4885,15 +4897,18 @@ document.addEventListener('click',async event => {
     await handleMailComposeSubmit();
     return;
   }
-  if (action === 'mail-send-draft') {
+  if (action === 'mail-send-draft' || action === 'mail-hand-draft') {
     if (!id) return;
+    const hand = action === 'mail-hand-draft';
     let sent = null;
-    const ok = await update(next => { sent = dispatchDraftMail(next, id, mailItemResolver(next)); });
+    const ok = await update(next => { sent = dispatchDraftMail(next, id, mailItemResolver(next), {hand}); });
     if (ok && sent) {
       sfx.play('send');
       show();
-      showToast('편지 부침', `${sent.to}에게 보관해 둔 편지를 부쳤습니다.`);
-      announce(`${sent.to}에게 보관해 둔 편지를 부쳤어.`);
+      const message = sent.status === 'returned' ? `${sent.to}에게 건넨 편지가 반송됐습니다.`
+        : `${sent.to}에게 보관해 둔 편지를 ${hand ? '손으로 전했습니다' : '부쳤습니다'}.`;
+      showToast(hand ? '편지 전달' : '편지 부침', message);
+      announce(message);
     }
     return;
   }
@@ -5987,6 +6002,8 @@ document.addEventListener('change',async event => {
       const patch = {[key]: val};
       if (key === 'to' && state) {
         patch.express = false;
+        patch.hand = Boolean(eligibleMailRecipients(state, {includeHand:true}).find(r => r.id === val)?.handOnly);
+        patch.replyTo = null;
         const placesList = eligibleAppointmentPlaces(state, String(val));
         if (!placesList.some(p => p.id === mailUI.compose.apptPlace)) patch.apptPlace = placesList[0]?.id || '';
       }

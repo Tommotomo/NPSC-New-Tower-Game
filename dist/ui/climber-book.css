@@ -1694,7 +1694,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-writing-paper .cb-compose-textarea:focus { outline:none; box-shadow:none; background:transparent; }
   & .cb-compose-textarea::placeholder { color:#675947; font-family:var(--ui); font-size:12.5px; }
   & .cb-extras { margin-top:12px; border-top:1px solid var(--ppl); padding-top:10px; display:flex; flex-direction:column; gap:7px; }
-  & .cb-extras.is-disabled { opacity:.58; }
+  & .cb-extra-toggle:disabled { opacity:.62; }
   & .cb-extra-item { border:1px solid var(--ppl); background:rgba(36,28,23,.03); padding:8px 11px; }
   & .cb-extra-item.is-on { border-color:var(--em-ink); background:rgba(var(--d3-em-rgb, 255,110,32),.07); }
   & .cb-extra-toggle { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; font-size:12.5px; color:var(--ink); text-align:left; }
@@ -1706,11 +1706,11 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-extra-body select:not(.ds-select) { height:30px; padding:0 8px; border:1px solid #8E7F68; background:rgba(255,252,244,.6); color:var(--ink); font-family:var(--ui); font-size:12px; }
   & .cb-extra-note { grid-column:1 / -1; font-size:11px; color:var(--ink3); line-height:1.45; }
   & .cb-dispatch { margin-top:12px; padding-top:12px; border-top:1px solid var(--ppl); display:flex; flex-direction:column; gap:10px; }
-  & .cb-post-modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  & .cb-post-modes { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; }
   & .cb-post-mode { display:flex; flex-direction:column; gap:2px; padding:8px 10px; text-align:left; border:1px solid #B5A78E; background:rgba(36,28,23,.03); color:var(--ink); }
   & .cb-post-mode[aria-pressed="true"] { border-color:var(--em-ink); background:rgba(var(--d3-em-rgb, 255,110,32),.10); }
   & .cb-post-mode:disabled { opacity:.52; }
-  & .cb-post-mode>span { display:flex; align-items:baseline; justify-content:space-between; gap:6px; font-size:12.5px; font-weight:600; }
+  & .cb-post-mode>span { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:3px 6px; font-size:12.5px; font-weight:600; }
   & .cb-post-mode>span b { font-family:var(--num); font-size:14px; color:var(--rust); }
   & .cb-post-mode>small { font-size:11px; color:var(--ink3); }
   & .cb-dispatch-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
@@ -1774,6 +1774,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     & .cb-env-name { font-size:20px; }
     & .cb-env-postmark { left:-70%; width:130%; }
     & .cb-env-dock { grid-template-columns:minmax(0,1fr); }
+    & .cb-post-modes { grid-auto-flow:row; }
     & .cb-post-modes, & .cb-extra-body, & .cb-formal-box { grid-template-columns:1fr; }
     & .cb-letter-head { flex-direction:column; }
     & .cb-letter-stamps { flex-direction:row; align-items:center; }
