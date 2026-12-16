@@ -132,7 +132,7 @@ import {BOND_CHAPTERS} from './bond-chapters.js';
 import {bondQuestId} from './bond-progress.js';
 import {jobKeepsakeItems} from './job-quest-data.js';
 import {insideOuterDungeon,validOuterDungeons} from './outer-dungeon-state.js';
-import {OD1_ITEMS} from './outer-dungeon-data.js';
+import {OD1_ITEMS,OUTER_DUNGEON_ITEMS} from './outer-dungeon-data.js';
 import {JOB_QUESTS,jobQuestById,jobQuestView,performJobQuestAction} from './job-quests.js';
 import {
   isValidStoredCategory,
@@ -146,7 +146,7 @@ const prefix = 'item.field.';
 export const MAX_DAILY_SPECIALTY_BUY = 5;
 const dungeonItems = [...dungeonGoods,dungeonKnot];
 const dungeonItemIds = new Set(dungeonItems.map(item=>item.id));
-const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS,...PATRONAGE_KEEPSAKE_ITEMS,...Object.values(OD1_ITEMS)];
+const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS,...PATRONAGE_KEEPSAKE_ITEMS,...OUTER_DUNGEON_ITEMS];
 const towerItemsById = new Map(towerBagItems.map(item=>[item.id,item]));
 function itemResaleBasePrice(item, shopBasePrice) {
   if (shopBasePrice != null) return shopBasePrice;
@@ -195,7 +195,7 @@ const cityItems = Object.entries(cityMarkets).flatMap(([place,market]) => market
 })));
 const items = [...trainingItems,...cityItems];
 const byId = new Map(items.map(item => [item.id,item]));
-const townItemsById = new Map([...townShopItems,...dungeonOreItems,...craftedSupplyItems,...Object.values(OD1_ITEMS)].map(item=>[item.id,decorateItem(item)]));
+const townItemsById = new Map([...townShopItems,...dungeonOreItems,...craftedSupplyItems,...OUTER_DUNGEON_ITEMS].map(item=>[item.id,decorateItem(item)]));
 const fixedItems = [...items,...townItemsById.values()];
 // 소식 근거 길에서 내미는 물건의 이름.
 registerWorldEventItemNames(id => townItemsById.get(id)?.name);
@@ -301,7 +301,7 @@ const cleanText = (value, max) => typeof value === 'string'
   ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, max)
   : '';
 const normKey = value => cleanText(value, 80).replace(/\s+/gu, '').toLowerCase();
-const reservedRewardKeys = new Set([...workshopItems,...floorCraftItems,...bossCraftItems,...dungeonItems,...specialRoomItems,...yardItems,...labItems,...kitchenItems,...MANA_STONES,...Object.values(OD1_ITEMS)].flatMap(item=>[normKey(item.id),normKey(item.name)]));
+const reservedRewardKeys = new Set([...workshopItems,...floorCraftItems,...bossCraftItems,...dungeonItems,...specialRoomItems,...yardItems,...labItems,...kitchenItems,...MANA_STONES,...OUTER_DUNGEON_ITEMS].flatMap(item=>[normKey(item.id),normKey(item.name)]));
 
 export function dynamicItemIcon(category, subcategory = '', item = null) {
   if (category && typeof category === 'object') return resolveItemIcon(category);
@@ -875,7 +875,8 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
       : item;
     if (!full) {bag.push(decorateViewItem({...displayItem,quantity:qty}));continue;}
     if (item.id === OD1_ITEMS.pouch.id && !(s.tower?.activeFloor > 0)) {
-      const run=insideOuterDungeon(s)?.run;
+      const visit=insideOuterDungeon(s);
+      const run=visit?.dungeon.rule.id==='breath' ? visit.run : null;
       const blocked=!run?.combat ? '잠긴 유적에서 교전 중이거나 탑 안에 있을 때 쓸 수 있어.'
         : run.rule >= run.max ? '숨이 가득 찼어.' : '';
       bag.push(decorateViewItem({...displayItem,quantity:qty,action:'use',actionLabel:'숨 '+OD1_ITEMS.pouch.breath+'칸 회복',
@@ -1092,7 +1093,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const sellableQuantity = item.categoryId === 'quest' || item.bound ? 0 : Math.max(0, item.quantity - reserveCount);
     const locationBlocked = !atMerchant ? placeById[shopPlace].name + ' 또는 마을 상점에서 되팔 수 있어.' : '';
     const blocked = pending || locationBlocked || (item.categoryId === 'quest' ? '맡은 의뢰품은 판매할 수 없어.'
-      : item.bound ? (item.id === OD1_ITEMS.flute.id ? '상군 잠녀가 건넨 기념품은 팔 수 없어.' : item.patronageKind ? '동료 후원으로 간직한 기념품은 팔 수 없어.' : '스승에게 받은 기념품은 팔 수 없어.')
+      : item.bound ? (item.id === OD1_ITEMS.flute.id ? '상군 잠녀가 건넨 기념품은 팔 수 없어.' : OUTER_DUNGEON_ITEMS.some(reward=>reward.id===item.id) ? '던전에서 받은 기념품은 팔 수 없어.' : item.patronageKind ? '동료 후원으로 간직한 기념품은 팔 수 없어.' : '스승에게 받은 기념품은 팔 수 없어.')
       : equippedCount > 0 && item.quantity <= equippedCount ? (playerWears ? '장착 중인 장비는 해제한 뒤 판매할 수 있어.' : `동료가 장착 중인 장비는 해제한 뒤 판매할 수 있어 (${companionOwners.join('·')}).`)
       : item.id === firstRainItemId && item.quantity === 1 && !s.tower?.firstRainZone ? '첫비를 내릴 구역을 선택할 때까지 간직해 줘.'
       : !whole(s.field.coins + price) ? '보유금이 저장 한도에 도달했어.' : '');

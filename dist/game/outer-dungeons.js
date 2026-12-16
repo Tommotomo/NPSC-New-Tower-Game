@@ -15,7 +15,11 @@ import {floorClearCoins,floorClearXp} from './expedition.js';
 import {formatMoney} from './currency.js';
 import {playResource} from './play-resources.js';
 import {SKILL_ROLE_VERSION} from './skill-roles.js';
-import {OUTER_DUNGEONS,ROOM_WATER_LABEL,outerDungeonByGate,outerDungeonById} from './outer-dungeon-data.js';
+import {OD1_ITEMS,OUTER_DUNGEONS,ROOM_WATER_LABEL,outerDungeonByGate,outerDungeonById} from './outer-dungeon-data.js';
+import {
+  dungeonEntryStatus,dungeonRecoveryAction,dungeonRoundChange,dungeonRuleFailed,dungeonTimeWindow,
+  elapsedDungeonClosure,initialRuleValue,leafSide,leafSideLabel,mainlandMoves,ruleChangeLabel,
+} from './outer-dungeon-rules.js';
 import {
   OUTER_DUNGEON_LOOK_XP,bagRooms,bossSettled,dungeonRecord,endReached,foeReceipt,initialDungeonRecord,insideOuterDungeon,lookedRooms,
   outerCombatSite,outerDungeonBossClear,outerDungeonBossReward,outerDungeonItemFound,outerDungeonKeepsakeGiven,reachedRooms,
@@ -71,8 +75,7 @@ function perksOf(state, dungeon, seen = seenEvents(state)) {
 
 function entryBlock(state, dungeon, seen = seenEvents(state)) {
   if (combatEngaged(state)) return '교전 중에는 내려갈 수 없어. 먼저 전투를 마치거나 철수해 줘.';
-  if (!seen.has(dungeon.needs.event)) return dungeon.needs.reason;
-  return '';
+  return dungeonEntryStatus(state,dungeon)?.blocked || (!seen.has(dungeon.needs.event) ? dungeon.needs.reason : '');
 }
 
 // 지금 선 구역이 입구인 던전(안에 있지 않을 때).
@@ -103,9 +106,16 @@ function moveCost(dungeon, link, tide, seen) {
   return {cost:base + (link.extra || 0), note:''};
 }
 
-function costLabel(dungeon, room, cost, minutes) {
-  const rule = dungeon.rule;
-  return [ROOM_WATER_LABEL[room.water], cost ? rule.name+' −'+cost : rule.name+' 그대로', minutes+'분'].join(' · ');
+const terrainOf = room => room.terrain || ROOM_WATER_LABEL[room.water];
+const gatherAt = (room,run) => room.gather && (!room.gather.route || room.gather.route===run?.routes?.[room.index]);
+
+function costLabel(dungeon,room,move) {
+  return [terrainOf(room),move.unknown?'잎 방향 미확인':ruleChangeLabel(dungeon.rule,move.delta),
+    move.unknown?dungeon.moveMinutes+'~'+(dungeon.moveMinutes+30)+'분':move.minutes+'분'].join(' · ');
+}
+
+function adjustRule(run,delta) {
+  run.rule = Math.max(0,Math.min(run.max,run.rule+delta));
 }
 
 function entry(dungeon, verb, spec) {
@@ -138,6 +148,7 @@ function enterAction(state, dungeon) {
   const rule = dungeon.rule;
   const first = dungeon.rooms[0];
   return entry(dungeon,'enter',{
+    validate:dungeon.rule.id!=='breath',
     minutes:dungeon.moveMinutes,
     label:ro(dungeon.name)+' 내려간다 ('+dungeon.moveMinutes+'분)',
     aliases:[ro(dungeon.name)+' 내려간다', dungeon.name+'에 들어간다', ro(dungeon.name)+' 들어간다', '유적으로 내려간다'],
@@ -156,7 +167,7 @@ function enterAction(state, dungeon) {
       run.room = 0;
       run.base = base;
       run.max = rule.max + bonus;
-      run.rule = run.max;
+      run.rule = initialRuleValue(rule,bonus);
       run.credit = 0;
       run.borrowed = {};
       run.entered++;
@@ -167,15 +178,17 @@ function enterAction(state, dungeon) {
 
 // 숨이 바닥나면 어귀로 떠오른다. 지닌 것 · 살핀 방 · 빌린 주머니 기록은 그대로다.
 function surface(dungeon, run, from) {
+  const {rule} = dungeon;
   run.room = 0;
-  return {prose:dungeon.rule.surfaceText, minutes:dungeon.rule.surfaceMinutes,
-    receipt:iga(dungeon.rule.name)+' 다해 어귀로 떠올랐다 ('+dungeon.rule.surfaceMinutes+'분)',
+  if (rule.limit === rule.max) run.rule = rule.start;
+  return {prose:rule.surfaceText, minutes:rule.surfaceMinutes,
+    receipt:(rule.surfaceReceipt || iga(rule.name)+' 다해 어귀로 떠올랐다')+' ('+rule.surfaceMinutes+'분)',
     receiptMeta:{odRoom:{d:dungeon.id, room:0, act:'surface', from}}};
 }
 
 function encounterHere(state, dungeon, run) {
   const boss = run.room === dungeon.boss.room;
-  const enemy = boss ? dungeon.boss : dungeon.foes.find(foe => foe.room === run.room);
+  const enemy = boss ? dungeon.boss : dungeon.foes.find(foe => foe.room === run.room && (!foe.route || foe.route === run.routes?.[run.room]));
   if (!enemy) return null;
   const site = dungeon.id+'.'+(boss ? 'boss' : enemy.id);
   const day = boss ? undefined : run.combat?.day ?? today(state);
@@ -206,7 +219,7 @@ function giveBossReward(state, dungeon, base, how) {
   takeDungeonItem(state,item);
   state.field.coins += coins;
   return {
-    prose:'돌문이 비켜난 자리에서 푸른 돌 한 조각을 건져 가방에 넣었다.',
+    prose:dungeon.id==='d1' ? '돌문이 비켜난 자리에서 푸른 돌 한 조각을 건져 가방에 넣었다.' : eul(item.name)+' 챙겼다.',
     receipt:'공략 보수 · 원정 +'+xp+' XP · '+formatMoney(coins)+' · '+item.name+' ×1',
     receiptMeta:{odReward:{d:dungeon.id, base, xp, coins, item:item.id}},
   };
@@ -215,7 +228,7 @@ function giveBossReward(state, dungeon, base, how) {
 function settleEncounter(state, dungeon, encounter, how, base) {
   const receiptMeta = encounterReceipt(dungeon, encounter, how);
   if (encounter.boss) {
-    const opened = '우물방 문턱으로 가는 길이 열렸다';
+    const opened = ro(dungeon.rooms[dungeon.end.room].name)+' 가는 길이 열렸다';
     if (state.legacyOuterDungeonReward) return {receiptMeta, receipt:opened};
     const reward = giveBossReward(state,dungeon,base,how);
     return {...reward, receipt:opened+' · '+reward.receipt, receiptMeta:{...receiptMeta,...reward.receiptMeta}};
@@ -238,21 +251,26 @@ function encounterActions(state, dungeon, run, encounter, seen) {
     receiptMeta:encounterReceipt(dungeon, encounter, 'observe'),
   })];
 
-  const cost = boss ? enemy.answerCost - Number(seen.has(enemy.answerPerk)) : 0;
+  const rule = dungeon.rule;
+  const delta = boss && enemy.answerCost ? Number(seen.has(enemy.answerPerk)) - enemy.answerCost : enemy.delta ?? 0;
   const answerMinutes = enemy.answerMinutes ?? WORLD_MINUTES.action;
+  const blocked = delta < -run.rule ? rule.name+' '+(-delta)+'칸이 필요해.'
+    : enemy.requiresValue != null && run.rule!==enemy.requiresValue ? rule.name+' '+enemy.requiresValue+'일 때만 이 길을 내 줄 수 있어.'
+    : enemy.minimumValue != null && run.rule<enemy.minimumValue ? rule.name+' '+enemy.minimumValue+'칸 이상이 필요해.'
+    : enemy.requiresAnchor && !run.anchors?.[run.room] ? '이 마디에 매듭을 걸고 내려와야 해.' : '';
   const answer = entry(dungeon,'answer-'+enemy.id,{
     validate:true,
     minutes:answerMinutes,
-    breathCost:cost,
-    label:enemy.answer+(cost ? ' (숨 −'+cost+' · '+answerMinutes+'분)' : ' ('+answerMinutes+'분)'),
-    aliases:[enemy.answer, ...(boss ? ['숨비소리를 낸다'] : [])],
+    ruleCost:delta ? ruleChangeLabel(rule,delta) : '',
+    label:enemy.answer+' ('+(delta ? ruleChangeLabel(rule,delta)+' · ' : '')+answerMinutes+'분)',
+    aliases:[enemy.answer, ...(boss && rule.id==='breath' ? ['숨비소리를 낸다'] : [])],
     prose:enemy.resolution ?? enemy.answer+'. 길을 막던 '+iga(enemy.name)+' 자리를 비켰다.',
-    receipt:enemy.name+' 대응'+(cost ? ' · 숨 −'+cost : ''),
-    blocked:cost > run.rule ? '숨이 '+cost+'칸 필요해. 숨방에서 주머니를 빌리거나 전투를 골라 줘.' : '',
+    receipt:enemy.name+' 대응'+(delta ? ' · '+ruleChangeLabel(rule,delta) : ''),
+    blocked,
     apply:(s,r) => {
-      r.rule -= cost;
+      adjustRule(r,delta);
       const result = settleEncounter(s, dungeon, encounter, 'answer', r.base);
-      if (r.rule > dungeon.rule.empty) return result;
+      if (!dungeonRuleFailed(rule,r.rule)) return result;
       const rising = surface(dungeon, r, enemy.room);
       return {...rising, prose:[result.prose,rising.prose].filter(Boolean).join('\n\n'), receipt:result.receipt+' · '+rising.receipt,
         receiptMeta:{...result.receiptMeta, ...rising.receiptMeta}};
@@ -267,7 +285,7 @@ function encounterActions(state, dungeon, run, encounter, seen) {
     aliases:[enemy.name+'와 싸운다', '전투를 시작한다'],
     receipt:enemy.name+' 교전 시작 · 적 HP '+hp+'/'+maxHp,
     prose:enemy.name+' 쪽으로 다가가 무기를 들었다.',
-    blocked:playResource(state,'hp').current <= 0 ? '체력이 바닥났어. 물 위로 올라가 회복해 줘.' : '',
+    blocked:playResource(state,'hp').current <= 0 ? '체력이 바닥났어. 마을에 돌아가 회복해 줘.' : '',
     apply:(s,r) => {
       r.combat = {site,...(boss ? {} : {day}),hp,rules:{...emptyRoundRecord(s),engaged:true,
         skillRoles:SKILL_ROLE_VERSION,balanceVersion:2}};
@@ -277,14 +295,14 @@ function encounterActions(state, dungeon, run, encounter, seen) {
 }
 
 function battleActions(state, active) {
-  const {dungeon,run,enemy,boss,combat} = active;
-  const encounter = {enemy,boss,site:combat.site,day:combat.day};
+  const {dungeon,run,room,enemy,boss,combat} = active;
   const {rule} = dungeon;
-  const spend = (combat.rules.round + 1) % rule.roundsPerBreath === 0;
-  const noKill = spend && run.rule <= 1;
+  const encounter = {enemy,boss,site:combat.site,day:combat.day};
+  const period=rule.roundsPerBreath ?? 3;
+  const delta = (combat.rules.round + 1) % period === 0 ? dungeonRoundChange(state,dungeon,run,room) : 0;
+  const noKill = delta!==0 && dungeonRuleFailed(rule,run.rule+delta);
   const maxHp = outerOpponent(enemy,run.base,boss).maxHp;
-
-  return [...outerDungeonRoundActions(state,combat.site,{noKill}), ...combatSupplyActions(state)].map(action => {
+  const actions = [...outerDungeonRoundActions(state,combat.site,{noKill}), ...combatSupplyActions(state)].map(action => {
     const {combatRound:round,combatTactic:tactic} = action;
     const retreat = tactic?.kind === 'retreat';
     return entry(dungeon,retreat ? 'retreat' : 'round',{
@@ -292,8 +310,8 @@ function battleActions(state, active) {
       validate:true,
       minutes:retreat ? rule.surfaceMinutes : WORLD_MINUTES.combat,
       afterFight:(s,r) => {
-        if (round && spend) r.rule--;
-        if (retreat || r.rule <= rule.empty) {
+        if (round) adjustRule(r,delta);
+        if (retreat || dungeonRuleFailed(rule,r.rule)) {
           delete r.combat;
           const hp = retreat ? tactic.recoveredHp : round.enemyHp.after;
           const receiptMeta = encounterReceipt(dungeon, encounter, 'retreat', {hp,maxHp});
@@ -302,18 +320,59 @@ function battleActions(state, active) {
             return {receiptMeta};
           }
           const rising = surface(dungeon, r, enemy.room);
-          return {...rising, receipt:'숨 −1 · 전투 철수 · '+rising.receipt,
+          return {...rising, receipt:ruleChangeLabel(rule,delta)+' · 전투 철수 · '+rising.receipt,
             receiptMeta:{...receiptMeta, ...rising.receiptMeta}};
         }
+        if (!round) return null;
+        const pushed = rule.id==='knot' && !r.anchors?.[r.room] && round.strikes.some(strike=>strike.damage>0);
+        const push = pushed ? pushUpChain(dungeon,r) : null;
         if (round.victory) {
           delete r.combat;
           const result = settleEncounter(s, dungeon, encounter, 'defeat', r.base);
-          return spend ? {...result, receipt:'숨 −1 · '+result.receipt} : result;
+          if (push) return {...push,prose:[result.prose,push.prose].filter(Boolean).join('\n\n'),
+            receipt:result.receipt+' · '+push.receipt,receiptMeta:{...result.receiptMeta,...push.receiptMeta}};
+          return delta ? {...result,receipt:ruleChangeLabel(rule,delta)+' · '+result.receipt} : result;
+        }
+        if (push) {
+          delete r.combat;
+          return {...push,receiptMeta:{...push.receiptMeta,
+            ...encounterReceipt(dungeon,encounter,'retreat',{hp:round.enemyHp.after,maxHp})}};
         }
         r.combat.hp = round.enemyHp.after;
-        return spend ? {receipt:'숨 −1'} : null;
+        return delta ? {receipt:ruleChangeLabel(rule,delta)} : null;
       },
     });
+  });
+  if (rule.id==='light') actions.push(lightLantern(dungeon,active));
+  return actions;
+}
+
+function pushUpChain(dungeon,run) {
+  const from = run.room;
+  run.room = dungeon.links.find(link => link.to===from)?.from ?? 0;
+  return {prose:'충격에 발이 미끄러졌다. 위쪽 고리를 붙들고 한 마디 올라선다.',
+    receipt:'걸지 않은 마디에서 맞아 '+ro(dungeon.rooms[run.room].name)+' 밀려났다',
+    receiptMeta:{odRoom:{d:dungeon.id,room:run.room,from,act:'pushback'}}};
+}
+
+function lightLantern(dungeon,active=null) {
+  return entry(dungeon,'light-lantern',{
+    validate:true,minutes:WORLD_MINUTES.action,
+    label:'등불을 켠다 (길빛 0 · 어귀로)',
+    aliases:['등불을 켠다','불을 켠다'],
+    prose:'등불에 불을 붙이자 주위 물길의 반딧불이 한꺼번에 흩어진다.',
+    receipt:'등불을 켰다 · 길빛 0',
+    apply:(s,r) => {
+      const from=r.room;
+      r.rule=0;
+      delete r.combat;
+      const rising=surface(dungeon,r,from);
+      if (!active) return rising;
+      const {combat,enemy,boss,run}=active;
+      const maxHp=outerOpponent(enemy,run.base,boss).maxHp;
+      return {...rising,receiptMeta:{...rising.receiptMeta,
+        ...encounterReceipt(dungeon,{enemy,boss,site:combat.site,day:combat.day},'retreat',{hp:combat.hp,maxHp})}};
+    },
   });
 }
 
@@ -333,14 +392,15 @@ function bossRewardDue(state,dungeon) {
   return !outerDungeonBossReward(state,dungeon.id) && outerDungeonBossClear(state,dungeon.id);
 }
 
-function recordEnd(state,dungeon) {
+function recordEnd(state,dungeon,minutes=0) {
   if (endReached(state,dungeon.id)) return null;
   const due = bossRewardDue(state,dungeon);
   const reward = due && giveBossReward(state,dungeon,due.base,due.how);
   return {
     prose:reward?.prose,
     receipt:[reward?.receipt,dungeon.end.chronicle].filter(Boolean).join(' · '),
-    receiptMeta:{...reward?.receiptMeta,odEnd:{d:dungeon.id, room:dungeon.end.room}},
+    receiptMeta:{...reward?.receiptMeta,odEnd:{d:dungeon.id,room:dungeon.end.room,
+      ...(dungeon.hospitality?.days ? {day:adventureDay(state.clock,state.clock.elapsedMinutes+minutes)} : {})}},
   };
 }
 
@@ -348,32 +408,52 @@ function moveActions(state, dungeon, run, seen, tide, encounter) {
   const rule = dungeon.rule;
   const here = dungeon.rooms[run.room];
   const settled = bossSettled(state, dungeon.id);
-  return linksFrom(dungeon, here.index).map(link => {
+  const breath = rule.id==='breath';
+  const looked = lookedRooms(state,dungeon.id);
+  return linksFrom(dungeon, here.index).flatMap(link => {
     const room = dungeon.rooms[link.target];
-    const {cost,note} = moveCost(dungeon, link, tide, seen);
-    const minutes = dungeon.moveMinutes;
-    const blocked = link.forward && link.needsBoss && !settled ? dungeon.boss.blockText
-      : link.forward && encounter?.enemy.link && link.key === encounter.enemy.link ? encounter.enemy.name+' 때문에 아래 계단이 막혀 있다.'
-      : cost > run.rule ? iga(rule.name)+' 모자라. '+(here.index === 0 ? '어귀에서 숨을 고르고 내려가 줘.' : '공기주머니를 빌리거나 어귀 쪽으로 돌아가 줘.')
-      : '';
-    const empties = cost > 0 && cost === run.rule && room.index !== 0;
-    const way = link.label ? link.label+' ' : '';
-    return entry(dungeon,'go-'+room.index+(link.key ? '-'+link.key : ''),{
-      validate:room.kind === 'end',
-      minutes,
-      label:(link.forward ? way+ro(room.name)+' 내려간다' : room.index === 0 ? '어귀 '+ro(room.name)+' 돌아간다' : ro(room.name)+' 돌아간다')+' ('+costLabel(dungeon, room, cost, minutes)+')',
-      aliases:[ro(room.name)+' 간다', ro(room.name)+' 내려간다', ro(room.name)+' 돌아간다', ...(link.label ? [link.label+' 간다'] : [])],
-      prose:room.arrive,
-      receipt:here.name+'에서 '+ro(room.name)+' 옮겼다. '+(cost ? rule.name+' −'+cost : rule.name+' 그대로')+(note ? ' ('+note+')' : '')+'.',
-      receiptMeta:{odRoom:{d:dungeon.id, room:room.index, act:'move', from:here.index}},
-      move:{to:room.index, forward:link.forward, cost, minutes, water:room.water, key:link.key || '', note:note || link.note || '', empties},
-      ...(blocked ? {blocked} : {}),
-      apply:(s,r) => {
-        r.rule -= cost;
-        r.room = room.index;
-        if (room.kind === 'end') return recordEnd(s,dungeon);
-        return r.rule <= rule.empty && room.index !== 0 ? surface(dungeon, r, room.index) : null;
-      },
+    const variants = breath ? [{...moveCost(dungeon,link,tide,seen),key:link.key ?? '',minutes:dungeon.moveMinutes}]
+      : mainlandMoves(state,dungeon,run,link,looked);
+    return variants.map(move => {
+      const delta = breath ? -move.cost : move.delta;
+      const {key,minutes} = move;
+      const note = move.note || link.note || '';
+      const failed = (delta!==0 || rule.id==='breath') && dungeonRuleFailed(rule,run.rule+delta);
+      const empties = !move.unknown && failed && room.index!==0;
+      const blocked = link.forward && link.needsBoss && !settled ? dungeon.boss.blockText
+        : link.forward && encounter?.enemy.link && link.key === encounter.enemy.link ? encounter.enemy.name+' 때문에 아래 계단이 막혀 있다.'
+        : link.forward && rule.id==='knot' && run.rule===0 ? '돌톱니 유적으로 돌아가 허리끈을 새로 받아 줘.'
+        : delta < -run.rule ? iga(rule.name)+' 모자라. '+(breath ? '숨을 고르거나 공기주머니를 빌려 줘.' : '규칙 행동으로 한 칸 더 마련해 줘.')
+        : '';
+      const way = link.label ? link.label+' ' : '';
+      const verb = move.verb ? way+ro(room.name)+' '+move.verb
+        : link.forward ? way+ro(room.name)+' 내려간다' : (room.index === 0 ? '어귀 ' : '')+ro(room.name)+' 돌아간다';
+      const aliases = move.verb ? [verb,way+move.verb] : [ro(room.name)+' 간다',verb,...(link.label ? [link.label+' 간다'] : [])];
+      return entry(dungeon,'go-'+room.index+(key ? '-'+key : ''),{
+        validate:!breath || room.kind === 'end',
+        minutes, label:verb+' ('+costLabel(dungeon,room,{...move,delta})+')', aliases,
+        prose:room.arrive,
+        receipt:here.name+'에서 '+ro(room.name)+' 옮겼다. '+ruleChangeLabel(rule,delta)+(note ? ' ('+note+')' : '')+'.',
+        receiptMeta:{odRoom:{d:dungeon.id,room:room.index,act:'move',from:here.index,...(key&&!breath?{path:key}:{})}},
+        move:{to:room.index,forward:link.forward,cost:Math.max(0,-delta),delta,minutes,water:room.water,terrain:terrainOf(room),
+          unknown:move.unknown,note,empties,key,summary:costLabel(dungeon,room,{...move,delta})},
+        ...(blocked ? {blocked} : {}),
+        apply:(s,r) => {
+          if (room.kind==='end' && dungeonTimeWindow(s,dungeon)) {
+            const arrival={...s,clock:{...s.clock,elapsedMinutes:s.clock.elapsedMinutes+minutes}};
+            if (elapsedDungeonClosure(arrival,dungeon,s.clock)) {
+              return {receipt:'통행 시각이 끝나 끝자리에 닿지 못했다.',receiptMeta:{odRoom:{d:dungeon.id,room:r.room,act:'time-stop'}}};
+            }
+          }
+          adjustRule(r,delta);
+          r.room = room.index;
+          if (move.route) (r.routes ||= {})[room.index]=move.route;
+          if (move.anchor===true) (r.anchors ||= {})[room.index]=true;
+          if (move.anchor===false && r.anchors) delete r.anchors[room.index];
+          if (failed && room.index!==0) return surface(dungeon,r,room.index);
+          return room.kind==='end' ? recordEnd(s,dungeon,minutes) : null;
+        },
+      });
     });
   });
 }
@@ -381,7 +461,7 @@ function moveActions(state, dungeon, run, seen, tide, encounter) {
 function dungeonRewardActions(state,dungeon,room,looked) {
   if (room.loot && looked.has(room.index) && !outerDungeonItemFound(state,dungeon.id,room.loot.item.id)) {
     const {item,text} = room.loot;
-    return [entry(dungeon,'take-pouch',{
+    return [entry(dungeon,item.id===OD1_ITEMS.pouch.id?'take-pouch':'take-loot',{
       validate:true, minutes:WORLD_MINUTES.action, label:eul(item.name)+' 챙긴다',
       prose:text, receipt:item.name+' ×1 획득',
       receiptMeta:{odRoom:{d:dungeon.id,room:room.index,act:'loot',item:item.id}},
@@ -390,13 +470,13 @@ function dungeonRewardActions(state,dungeon,room,looked) {
   }
   if (room.kind === 'end' && !endReached(state,dungeon.id) && bossSettled(state,dungeon.id)) {
     return [entry(dungeon,'record-end',{
-      validate:true, minutes:WORLD_MINUTES.action, label:'우물방 문턱을 연대기에 남긴다',
+      validate:true, minutes:WORLD_MINUTES.action, label:'끝자리를 연대기에 남긴다',
       prose:room.look, receipt:'끝자리 기록', apply:s => recordEnd(s,dungeon),
     })];
   }
   const due = room.kind === 'boss' && bossRewardDue(state,dungeon);
   return due ? [entry(dungeon,'claim-keeper',{
-    validate:true, minutes:WORLD_MINUTES.action, label:'소라지기 공략 보수를 챙긴다',
+    validate:true, minutes:WORLD_MINUTES.action, label:'주인 공략 보수를 챙긴다',
     prose:room.look, receipt:'지난 공략의 보수를 챙겼다', apply:s => giveBossReward(s,dungeon,due.base,due.how),
   })] : [];
 }
@@ -409,29 +489,33 @@ function lookAction(state, dungeon, run, looked) {
     resultEvent:actionId(dungeon,'look-'+room.index),
     label:eul(room.name)+' 살핀다 ('+dungeon.lookMinutes+'분)',
     aliases:['방을 살핀다','주변을 살핀다',eul(room.name)+' 살핀다'],
-    prose:room.look,
-    receipt:dungeon.name+' · '+eul(room.name)+' 처음 살폈다 · 원정 +'+OUTER_DUNGEON_LOOK_XP+' XP'+(room.gather ? ' · '+room.gather.spot+'에서 '+eul(room.gather.name)+' 거둘 수 있다' : ''),
+    prose:room.look+(dungeon.rule.id==='lost' ? ' 누운 잎은 '+leafSideLabel(leafSide(state,room.index))+' 길을 가리킨다.' : ''),
+    receipt:dungeon.name+' · '+eul(room.name)+' 처음 살폈다 · 원정 +'+OUTER_DUNGEON_LOOK_XP+' XP'+(gatherAt(room,run) ? ' · '+room.gather.spot+'에서 '+eul(room.gather.name)+' 거둘 수 있다' : ''),
     receiptMeta:{odRoom:{d:dungeon.id, room:room.index, act:'look'}},
   })];
 }
 
 function gatherAction(state, dungeon, run, looked) {
   const room = dungeon.rooms[run.room];
-  if (!room.gather || !looked.has(room.index)) return [];
-  const done = run.gathered[room.index] === today(state);
-  const blocked = done ? '오늘은 이미 거뒀어. 하루가 지나면 다시 찬다.'
-    : !Number.isSafeInteger((state.items[room.gather.id] || 0) + 1) ? '가방 보유 수량이 한도에 도달했어.' : '';
+  if (!gatherAt(room,run) || !looked.has(room.index)) return [];
+  const {gather} = room;
+  const day = today(state);
+  const quantity = gather.qty ?? 1;
+  const blocked = run.gathered[room.index] === day ? '오늘은 이미 거뒀어. 하루가 지나면 다시 찬다.'
+    : gather.foe && !foeReceipt(state,dungeon.id+'.'+gather.foe,day,['observe']) ? '덩굴을 관찰해 약이 되는 뿌리를 알아봐 줘.'
+    : !Number.isSafeInteger((state.items[gather.id] || 0) + quantity) ? '가방 보유 수량이 한도에 도달했어.' : '';
   return [entry(dungeon,'gather',{
+    validate:dungeon.rule.id!=='breath',
     minutes:dungeon.gatherMinutes,
-    resultEvent:actionId(dungeon,'gather-'+room.index+'-d'+today(state)),
+    resultEvent:actionId(dungeon,'gather-'+room.index+'-d'+day),
     label:room.gather.spot+'에서 '+eul(room.gather.name)+' 거둔다 ('+dungeon.gatherMinutes+'분)',
     aliases:[eul(room.gather.name)+' 거둔다', eul(room.gather.name)+' 채집한다', '채집한다'],
     prose:room.gather.text,
-    receipt:room.name+'에서 '+room.gather.name+' 1개를 거뒀다. 하루 한 번.',
+    receipt:room.name+'에서 '+room.gather.name+' '+quantity+'개를 거뒀다. 하루 한 번.',
     receiptMeta:{odRoom:{d:dungeon.id, room:room.index, act:'gather'}},
-    rewards:[{id:room.gather.id, name:room.gather.name}],
+    rewards:Array.from({length:quantity},()=>({id:gather.id,name:gather.name})),
     ...(blocked ? {blocked} : {}),
-    apply:(s,r) => { r.gathered[room.index] = today(s); },
+    apply:(s,r) => { r.gathered[room.index] = day; },
   })];
 }
 
@@ -464,7 +548,7 @@ function bagActions(state, dungeon, run) {
 
 // 어귀에서는 물 위 공기로 숨을 끝까지 고를 수 있다.
 function refillAction(state, dungeon, run) {
-  if (run.room !== 0 || run.rule >= run.max) return [];
+  if (dungeon.rule.id !== 'breath' || run.room !== 0 || run.rule >= run.max) return [];
   const rule = dungeon.rule;
   return [entry(dungeon,'refill',{
     minutes:rule.refillMinutes,
@@ -475,6 +559,25 @@ function refillAction(state, dungeon, run) {
     receiptMeta:{odRoom:{d:dungeon.id, room:0, act:'refill'}},
     apply:(s,r) => { r.rule = r.max; },
   })];
+}
+
+function mainlandRuleActions(dungeon,run,room) {
+  const recovery = dungeonRecoveryAction(dungeon,run,room);
+  const rows = [];
+  if (recovery) {
+    const {rule} = dungeon;
+    const {verb,label,delta,prose} = recovery;
+    const actual = delta > 0 ? Math.min(delta,run.max-run.rule) : -Math.min(-delta,run.rule);
+    rows.push(entry(dungeon,verb,{
+      validate:true, minutes:15, label:label+' ('+ruleChangeLabel(rule,delta)+' · 15분)',
+      aliases:[label], prose, ruleCost:actual ? ruleChangeLabel(rule,actual) : '', receipt:ruleChangeLabel(rule,actual),
+      blocked:actual===0 ? (delta>0 ? '이미 가득 찼어.' : '식힐 열기가 없어.') : '',
+      receiptMeta:{odRoom:{d:dungeon.id,room:room.index,act:verb,delta:actual}},
+      apply:(s,r) => { adjustRule(r,delta); },
+    }));
+  }
+  if (dungeon.rule.id==='light') rows.push(lightLantern(dungeon));
+  return rows;
 }
 
 // 나갈 때의 정산. 다 채워 걸면 빚이 없어지고 다음 입장에 덤이 붙는다. 그냥 올라가면 그 방 주머니가 비어 있다.
@@ -490,6 +593,8 @@ function settleLeave(dungeon, run, repay) {
     run.credit = 0;
   }
   delete run.combat;
+  delete run.routes;
+  delete run.anchors;
   run.borrowed = {};
   run.inside = false;
   run.room = 0;
@@ -526,8 +631,8 @@ function leaveActions(state, dungeon, run) {
   const plain = entry(dungeon,'leave',{
     validate:true,
     minutes:climb,
-    label:(owed.total ? '그냥 올라간다' : '물 위로 올라간다')+' ('+climb+'분)',
-    aliases:['물 위로 올라간다','올라간다','유적에서 나간다','그냥 올라간다'],
+    label:(rule.id!=='breath' ? '마을로 돌아간다' : owed.total ? '그냥 올라간다' : '물 위로 올라간다')+' ('+climb+'분)',
+    aliases:['물 위로 올라간다','올라간다','유적에서 나간다','그냥 올라간다','마을로 돌아간다'],
     prose:dungeon.leaveText,
     receipt:dungeon.fullName+'에서 올라왔다.'+(owed.total ? ' 빌린 주머니 '+owed.total+'개를 채우지 않았다. 다음에는 그 방 주머니가 비어 있다.' : ''),
     receiptMeta:{odRoom:{d:dungeon.id, room:room.index, act:'leave', repaid:false, owed:owed.total}},
@@ -550,6 +655,27 @@ function leaveActions(state, dungeon, run) {
   return [repay, plain];
 }
 
+function finishTimedVisit(state,inside,window,arrivedEnd=false) {
+  const {dungeon,run,room} = inside;
+  const active=outerCombatSite(state);
+  const retreat=active?.boss ? {hp:active.combat.hp,maxHp:outerOpponent(active.enemy,run.base,true).maxHp} : null;
+  const memento=(arrivedEnd || endReached(state,dungeon.id)) && !outerDungeonKeepsakeGiven(state,dungeon.id);
+  const receiptMeta={odTimeExit:{d:dungeon.id,reason:window.reason,room:room.index,...(retreat?{retreat}:{})}};
+  settleLeave(dungeon,run,false);
+  if (!memento) return {prose:window.prose,receipt:window.receipt,receiptMeta};
+  const item=dungeon.end.keepsake;
+  takeDungeonItem(state,item);
+  return {prose:window.prose+'\n\n'+dungeon.end.keepsakeText,receipt:window.receipt+' · '+item.name+' ×1 획득',
+    receiptMeta:{...receiptMeta,odKeepsake:{d:dungeon.id,item:item.id}}};
+}
+
+export function closeOuterDungeonDuring(state,beforeClock,arrivedEnd=false) {
+  const inside=insideOuterDungeon(state);
+  if (!inside) return null;
+  const ended=elapsedDungeonClosure(state,inside.dungeon,beforeClock);
+  return ended ? finishTimedVisit(state,inside,ended,arrivedEnd) : null;
+}
+
 // 지금 고를 수 있는 던전 행동. 입구 구역에서는 내려가는 행동 하나, 안에서는 그 방의 행동만 준다.
 export function outerDungeonActions(state) {
   const inside = insideOuterDungeon(state);
@@ -557,9 +683,14 @@ export function outerDungeonActions(state) {
     const dungeon = outerDungeonAtGate(state);
     return dungeon ? [enterAction(state, dungeon)] : [];
   }
+  const {dungeon,run,room} = inside;
+  const closed=dungeonTimeWindow(state,dungeon);
+  if (closed?.closed) return [entry(dungeon,'time-return',{
+    validate:true,minutes:WORLD_MINUTES.action,label:'마을로 돌아간다',receipt:'귀환',
+    apply:s => finishTimedVisit(s,insideOuterDungeon(s),closed),
+  })];
   const active = outerCombatSite(state);
   if (active) return battleActions(state, active);
-  const {dungeon,run} = inside;
   const encounter = encounterHere(state, dungeon, run);
   const seen = seenEvents(state);
   const tide = outerDungeonTide(state, dungeon);
@@ -568,6 +699,7 @@ export function outerDungeonActions(state) {
     ...lookAction(state, dungeon, run, looked),
     ...bagActions(state, dungeon, run),
     ...refillAction(state, dungeon, run),
+    ...mainlandRuleActions(dungeon, run, room),
     ...gatherAction(state, dungeon, run, looked),
     ...dungeonRewardActions(state, dungeon, inside.room, looked),
     ...encounterActions(state, dungeon, run, encounter, seen),
@@ -585,10 +717,11 @@ export function outerDungeonScene(state) {
   const tide = outerDungeonTide(state, dungeon);
   const rule = dungeon.rule.name+' '+run.rule+'/'+run.max+(tide ? ' · '+(tide.ebb ? '썰물' : '밀물') : '');
   const looked = lookedRooms(state, dungeon.id).has(room.index);
-  return {zone:(town.region || town.name)+' · '+dungeon.name, situation:dungeon.name+' · '+room.name+' ('+ROOM_WATER_LABEL[room.water]+')',
-    beat:looked ? room.arrive+' '+room.look : room.arrive, boss:null,
-    outerDungeon:{name:dungeon.fullName, room:room.name, water:ROOM_WATER_LABEL[room.water], rule,
-      law:iga(dungeon.rule.name)+' 0이 되면 어귀로 떠오른다. 끝자리 너머로는 들어가지 않는다.'}};
+  const guide = looked && dungeon.rule.id==='lost' ? ' 누운 잎은 '+leafSideLabel(leafSide(state,room.index))+'을 가리킨다.' : '';
+  return {zone:(town.region || town.name)+' · '+dungeon.name, situation:dungeon.name+' · '+room.name+' ('+terrainOf(room)+')',
+    beat:looked ? room.arrive+' '+room.look+guide : room.arrive, boss:null,
+    outerDungeon:{name:dungeon.fullName,room:room.name,water:terrainOf(room),rule,
+      law:iga(dungeon.rule.name)+' '+(dungeon.rule.limit ?? dungeon.rule.empty)+'이 되면 어귀로 돌아간다. 끝자리 너머로는 들어가지 않는다.'}};
 }
 
 // ------------------------------------------------------------------ 화면 모델
@@ -599,12 +732,12 @@ function roomMap(state, dungeon, run) {
   const settled = bossSettled(state, dungeon.id);
   const forks = new Set(dungeon.links.filter((link,i,all) => all.some((other,j) => j !== i && other.from === link.from)).map(link => link.from));
   return dungeon.rooms.map(room => ({
-    index:room.index, name:room.name, short:room.short, water:room.water, kind:room.kind,
+    index:room.index, name:room.name, short:room.short, water:room.water, terrain:terrainOf(room), kind:room.kind,
     here:Boolean(run?.inside) && run.room === room.index,
     reached:reached.has(room.index), looked:looked.has(room.index),
-    fork:forks.has(room.index),
+    fork:room.kind==='fork' || forks.has(room.index),
     ...(room.bags ? {bags:room.bags, bagsLeft:run ? bagsLeft(run, room) : room.bags} : {}),
-    ...(room.gather ? {gather:room.gather.name, gathered:Boolean(run) && run.gathered[room.index] === today(state)} : {}),
+    ...(gatherAt(room,run) ? {gather:room.gather.name, gathered:Boolean(run) && run.gathered[room.index] === today(state)} : {}),
     ...(room.kind === 'boss' ? {boss:dungeon.boss.name, bossSettled:settled} : {}),
   }));
 }
@@ -636,7 +769,9 @@ export function outerDungeonGateView(state) {
     foes:dungeon.foes.map(foe => foe.name),
     need:{label:dungeon.needs.label, done:seen.has(dungeon.needs.event), reason:dungeon.needs.reason},
     perks:perksOf(state, dungeon, seen),
-    rule:{name:rule.name, max:rule.max, start:rule.max + (run?.credit || 0), bonus:run?.credit || 0, lines:rule.lines.map(([tone,text]) => ({tone,text}))},
+    rule:{id:rule.id,icon:rule.icon || 'bubble',name:rule.name,max:rule.max+(run?.credit || 0),
+      start:initialRuleValue(rule,run?.credit || 0),bonus:run?.credit || 0,lines:rule.lines.map(([tone,text]) => ({tone,text}))},
+    status:dungeonEntryStatus(state,dungeon)?.label,
     tide:tideView(state, dungeon),
     companions, bagNeed:1 + companions,
     debt, entered:run?.entered || 0,
@@ -646,7 +781,7 @@ export function outerDungeonGateView(state) {
   };
 }
 
-const ACT_KIND = Object.freeze({look:'clue', borrow:'rest', refill:'rest', gather:'gather', 'take-pouch':'gather', 'claim-keeper':'gather', leave:'move', 'leave-repay':'move'});
+const ACT_KIND = Object.freeze({look:'clue', borrow:'rest', refill:'rest', gather:'gather', 'take-pouch':'gather', 'claim-keeper':'gather', cool:'rest', 'wind-rope':'rest', 'wait-dark':'rest', 'light-lantern':'clue', leave:'move', 'leave-repay':'move', 'time-return':'move'});
 
 // 던전 안 화면: 포스터 · 규칙 띠 · 방 단면 · 행동 띠 · 방 지도가 함께 쓰는 모델.
 export function outerDungeonView(state) {
@@ -658,36 +793,49 @@ export function outerDungeonView(state) {
   const owed = owedBags(dungeon, run);
   const borrowedNow = sum(run.borrowed);
   const cleared = endReached(state,dungeon.id);
+  const roundDelta = run.combat ? dungeonRoundChange(state,dungeon,run,room) : 0;
+  const period=rule.roundsPerBreath ?? 3;
+  const lookedHere = looked.has(room.index);
   const end = room.kind === 'end' ? {
     image:dungeon.end.image, imageAlt:dungeon.end.imageAlt, scene:dungeon.end.scene,
     chronicle:cleared ? dungeon.end.chronicle : '',
-    loot:[{item:dungeon.boss.loot,icon:'diamond'}, ...dungeon.rooms.filter(row => row.loot).map(row => ({item:row.loot.item,icon:'pouch'}))]
+    loot:[{item:dungeon.boss.loot,icon:'diamond'}, ...dungeon.rooms.flatMap(row=>[
+      ...(row.loot ? [{item:row.loot.item,icon:'pouch'}] : []),
+      ...(rule.id!=='breath' && row.gather ? [{item:row.gather,icon:'diamond'}] : []),
+    ])]
       .filter(({item}) => state.items[item.id] > 0)
       .map(({item,icon}) => ({name:item.name, quantity:state.items[item.id], icon})),
     keepsake:{name:dungeon.end.keepsake.name, received:outerDungeonKeepsakeGiven(state,dungeon.id)},
     deeds:[bossSettled(state,dungeon.id) && dungeon.deeds.boss, cleared && dungeon.deeds.end].filter(Boolean),
   } : null;
-  const actions = (run.combat ? [] : outerDungeonActions(state)).map(row => ({
+  const rows=!run.combat || dungeonTimeWindow(state,dungeon)?.closed ? outerDungeonActions(state)
+    : rule.id==='light' ? [lightLantern(dungeon,outerCombatSite(state))] : [];
+  const actions = rows.map(row => ({
     id:row.id, verb:row.outerDungeon.verb, label:row.label, minutes:row.scheduleWaitMinutes,
     kind:row.move ? 'move' : row.outerDungeon.verb.startsWith('fight-') ? 'combat' : ACT_KIND[row.outerDungeon.verb] || 'clue',
     ...(row.blocked ? {blocked:row.blocked} : {}),
     ...(row.move ? {move:row.move, target:dungeon.rooms[row.move.to].name} : {}),
     ...(row.bag ? {bag:row.bag} : {}),
-    ...(row.breathCost ? {breathCost:row.breathCost} : {}),
+    ...(row.ruleCost ? {ruleCost:row.ruleCost} : {}),
     ...(row.leave ? {leave:row.leave} : {}),
   }));
   return {
     id:dungeon.id, code:dungeon.code, name:dungeon.name, fullName:dungeon.fullName, tone:dungeon.tone, base:run.base,
-    room:{index:room.index, name:room.name, short:room.short, water:room.water, waterLabel:ROOM_WATER_LABEL[room.water], kind:room.kind,
-      arrive:room.arrive, looked:looked.has(room.index), look:looked.has(room.index) ? room.look : '',
+    room:{index:room.index, name:room.name, short:room.short, water:room.water, waterLabel:terrainOf(room), kind:room.kind,
+      arrive:room.arrive, looked:lookedHere, look:lookedHere ? room.look : '',
       ...(room.bags ? {bags:room.bags, bagsLeft:bagsLeft(run, room)} : {}),
-      ...(room.gather ? {gather:{name:room.gather.name, spot:room.gather.spot, done:run.gathered[room.index] === today(state)}} : {}),
+      ...(gatherAt(room,run) ? {gather:{name:room.gather.name, spot:room.gather.spot, done:run.gathered[room.index] === today(state)}} : {}),
       ...(room.kind === 'boss' ? {boss:{name:dungeon.boss.name, clue:dungeon.boss.clue, settled:bossSettled(state, dungeon.id)}} : {})},
     step:room.index, steps:dungeon.rooms.length - 1,
-    rule:{id:rule.id, name:rule.name, now:run.rule, max:run.max, low:run.rule <= 1},
-    roundsUntilBreath:run.combat ? rule.roundsPerBreath - run.combat.rules.round % rule.roundsPerBreath : null,
-    borrowed:{count:borrowedNow, minutes:borrowedNow * rule.bagFillMinutes},
-    owed:{total:owed.total, rooms:owed.rooms.map(row => ({name:row.room.name, count:row.count})), minutes:owed.total * rule.bagFillMinutes, creditGain:rule.creditGain},
+    rule:{id:rule.id,icon:rule.icon || 'bubble',name:rule.name,now:run.rule,max:run.max,
+      low:dungeonRuleFailed(rule,run.rule+(rule.limit===rule.max ? 1 : -1))},
+    roundChange:roundDelta ? {rounds:period-run.combat.rules.round%period,label:ruleChangeLabel(rule,roundDelta),
+      withdraws:dungeonRuleFailed(rule,run.rule+roundDelta)} : null,
+    status:dungeonEntryStatus(state,dungeon)?.label,
+    leafGuide:rule.id==='lost' && lookedHere ? leafSideLabel(leafSide(state,room.index)) : '',
+    anchored:rule.id==='knot' && room.index>0 ? Boolean(run.anchors?.[room.index]) : null,
+    borrowed:{count:borrowedNow,minutes:borrowedNow*(rule.bagFillMinutes || 0)},
+    owed:{total:owed.total,rooms:owed.rooms.map(row=>({name:row.room.name,count:row.count})),creditGain:rule.creditGain},
     tide:tideView(state, dungeon),
     rooms:roomMap(state, dungeon, run),
     actions,

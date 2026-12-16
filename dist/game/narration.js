@@ -1,4 +1,5 @@
 import {usesManaSlots,manaSlots,manaSlotMpCost} from './mana-slots.js';
+import {closeOuterDungeonDuring} from './outer-dungeons.js';
 import {guildSceneContext} from './guild-gazette.js';
 import {activeTowerPromptContext, canEnterFloor} from './tower-db.js';
 import {effectiveStat,statGrowthView} from './stat-growth.js';
@@ -1304,6 +1305,7 @@ function applyNarratedClockAdvance(state, current, gmText, {travelFrom = null} =
   const alignDate = Boolean(player.calendarKind || gm.correctNarratedDate);
   const targetElapsed = settledNarratedTime(state.clock, turnBaseMinutes, player, gm, gmText);
   if (targetElapsed === state.clock.elapsedMinutes) return {alignDate};
+  const beforeClock=state.clock;
   const baseElapsed = Math.max(0, state.clock.elapsedMinutes - turnBaseMinutes);
   const beforeLabel = formatWorldClock({clock: {...state.clock, elapsedMinutes: baseElapsed}});
   advanceWorldClock(state, targetElapsed - state.clock.elapsedMinutes);
@@ -1317,7 +1319,13 @@ function applyNarratedClockAdvance(state, current, gmText, {travelFrom = null} =
     text: '시간 경과 · ' + beforeLabel + ' → ' + afterLabel,
     rpClockMinutes: totalTurnMinutes,
   };
-  return {alignDate,receipt};
+  const closure=closeOuterDungeonDuring(state,beforeClock);
+  const base={place:state.place,turn:current.player.turn,source:'local'};
+  const aftermath=closure ? [
+    {...base,id:crypto.randomUUID(),role:'gm',text:closure.prose},
+    {...base,id:crypto.randomUUID(),role:'system',text:closure.receipt,...closure.receiptMeta},
+  ] : [];
+  return {alignDate,clockLines:[receipt,...aftermath]};
 }
 
 function commitProjection(state,next) {
@@ -1353,8 +1361,8 @@ export function commitLocalTurnUpdates(state, id) {
   }
   commitTurnUpdates(next,current,next.log,'local');
   extendLocalScene(next,current);
-  const {receipt:clockReceipt} = applyNarratedClockAdvance(next, current, gm);
-  if (clockReceipt) next.log = next.log.concat(clockReceipt);
+  const {clockLines} = applyNarratedClockAdvance(next,current,gm);
+  if (clockLines) next.log=next.log.concat(clockLines);
   commitProjection(state,next);
 }
 
@@ -1594,7 +1602,7 @@ export function applyTurnReply(state, playerEntryId, text, {proseOnly=false,fixe
     prefix[current.index] = movedPlayer;
     effectiveCurrent = {...current, player:movedPlayer};
   }
-  const {receipt:clockReceipt,alignDate} = !proseOnly && !sheetInquiry
+  const {clockLines=[],alignDate} = !proseOnly && !sheetInquiry
     ? applyNarratedClockAdvance(next, effectiveCurrent, gmText, {travelFrom: travel ? current.player.place : null})
     : {};
   const log = prefix.concat(
@@ -1602,7 +1610,7 @@ export function applyTurnReply(state, playerEntryId, text, {proseOnly=false,fixe
     generated,
     systemTail,
     receipts,
-    clockReceipt ? [clockReceipt] : [],
+    clockLines,
   );
   if (proseOnly) {
     state.log=log;

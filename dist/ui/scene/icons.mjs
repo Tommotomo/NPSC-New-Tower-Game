@@ -140,6 +140,7 @@ const paths = {
   'sword': '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>',
   'shield': '<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10c-4-1.5-7-5.5-7-10V6l7-3z"/>',
   'target': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  'leaf': '<path d="M5 19c2-6 5-9 11-11M5 19c9 2 15-4 14-14C10 4 4 10 5 19z"/>',
   'spark': '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/>',
   'bolt': '<path d="M13 3l0 7l6 0l-8 11l0-7l-6 0l8-11z"/>',
   'crown': '<path d="M3 18h18l-1.5-10l-4.5 4l-3-6l-3 6l-4.5-4L3 18z"/><path d="M5 21h14"/>',
@@ -193,7 +194,7 @@ export const ICON_CATEGORIES = Object.freeze({
   status: ['info-circle', 'alert-circle', 'alert-triangle', 'circle-check', 'circle-x', 'bell', 'bulb'],
   media: ['music', 'vol', 'mute', 'play', 'pause', 'next', 'prev', 'stop', 'repeat', 'queue'],
   editor: ['layout-dashboard', 'layout-inside', 'layout-outside', 'panel-left', 'panel-right', 'device-desktop', 'palette', 'typography', 'align-left', 'align-center', 'align-right', 'align-justified', 'blockquote', 'code', 'command', 'prompt', 'git-branch', 'photo-plus', 'list-details'],
-  world: ['world', 'compass', 'map-pin', 'location-filled', 'calendar', 'clock', 'sun', 'moon', 'cloud', 'cloud-rain', 'mist', 'wind', 'flame', 'wave', 'bubble', 'shell'],
+  world: ['world', 'compass', 'map-pin', 'location-filled', 'calendar', 'clock', 'sun', 'moon', 'cloud', 'cloud-rain', 'mist', 'wind', 'flame', 'leaf', 'wave', 'bubble', 'shell'],
   rpg: ['sword', 'shield', 'target', 'spark', 'bolt', 'crown', 'radar', 'diamond', 'ring', 'fuse', 'scale', 'coins', 'book', 'notebook', 'notes', 'file-description', 'receipt', 'bookmark', 'bookmarks', 'bookmark-minus', 'star', 'star-filled', 'heart', 'heart-filled', 'users', 'users-plus', 'chat', 'hand', 'gift', 'package', 'cup', 'home', 'room', 'stack', 'paw', 'zzz', 'ghost', 'brain', 'movie', 'pouch', 'stairs-down'],
 });
 

@@ -4,6 +4,7 @@ import {MANA_RECOVERY_VERSION,manaRecovery,usesManaRecoverySlots} from './mana-r
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {bossHpRatio,bossSettled,foeReceipt,outerCombatSite} from './outer-dungeon-state.js';
 import {OD1_ITEMS} from './outer-dungeon-data.js';
+import {dungeonRuleFailed} from './outer-dungeon-rules.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {effectiveStat,trainingMpDiscount,VITAL_GAIN_PER_MILESTONE} from './stat-growth.js';
 import {changePlayResource,growPlayResources,playResource} from './play-resources.js';
@@ -649,7 +650,7 @@ export function validOuterCombatHealth(state) {
   const active=outerCombatSite(state);
   if (!active) return true;
   const {dungeon,run,combat,enemy,boss}=active;
-  return run.rule>0 && combat.hp<=outerOpponent(enemy,run.base,boss).maxHp &&
+  return !dungeonRuleFailed(dungeon.rule,run.rule) && combat.hp<=outerOpponent(enemy,run.base,boss).maxHp &&
     !(boss ? bossSettled(state,dungeon.id) : foeReceipt(state,combat.site,combat.day,['answer','defeat']));
 }
 
@@ -913,9 +914,11 @@ function combatRetreatAction(state,target) {
         crisis,recoveredHp,coinLoss:0,recoveryHp},
       label:'긴급 철수 · 어귀로 돌아간다',
       aliases:['긴급 철수','후퇴한다','전투에서 후퇴한다','어귀로 철수한다'],
-      invitation:target.name+'의 시야에서 벗어나 첫 숨방으로 돌아간다.',
+      invitation:target.name+'의 시야에서 벗어나 어귀로 돌아간다.',
       receipt:'긴급 철수 · 어귀로 돌아왔다'+(recoveryHp?' · 응급 HP +'+recoveryHp:''),
-      prose:'바로 앞에 걸린 줄을 당겨 교전을 끊었다. 잠녀들이 일행을 첫 숨방으로 끌어 올린다.',
+      prose:outerCombatSite(state)?.dungeon.rule.id==='breath'
+        ? '바로 앞에 걸린 줄을 당겨 교전을 끊었다. 잠녀들이 일행을 첫 숨방으로 끌어 올린다.'
+        : '일행은 서로를 엄호하며 교전을 끊고, 지나온 길을 따라 어귀로 돌아간다.',
     };
   }
   const enemyNote=retreat.resetEnemy
@@ -1062,6 +1065,7 @@ export function combatRecoveryActionId(state,id) {
 export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=false}) {
   const target=activeCombatTarget(state);
   const outer=resource==='breath' && id===OD1_ITEMS.pouch.id && !dynamic ? outerCombatSite(state) : null;
+  if (outer && outer.dungeon.rule.id!=='breath') return null;
   if(!target||usesLegacyCombatRules(state)||!(['hp','mp'].includes(resource)||outer)||!Number.isSafeInteger(amount)||amount<=0||amount>9999) return null;
   const pool=outer ? {current:outer.run.rule,maximum:outer.run.max} : playResource(state,resource);
   const resourceLabel=outer ? outer.dungeon.rule.name : resource.toUpperCase();

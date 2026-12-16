@@ -12,7 +12,12 @@ dialog.od-gate {
   word-break: keep-all;
 }
 
-/* ------------------------------------------------------------ 게이지(숨 방울) · 썰물 막대 */
+#game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="heat"], dialog.od-gate[data-od-tone="heat"] { --od-tone: var(--ds-status-warning); }
+#game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="knot"], dialog.od-gate[data-od-tone="knot"] { --od-tone: var(--ds-accent-default); }
+#game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="lost"], dialog.od-gate[data-od-tone="lost"] { --od-tone: var(--ds-status-success); }
+#game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="light"], dialog.od-gate[data-od-tone="light"] { --od-tone: var(--ds-status-info); }
+
+/* ------------------------------------------------------------ 게이지 · 썰물 막대 */
 .od-gauge { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-family: var(--ds-font-ui); font-variant-numeric: tabular-nums; }
 .od-gauge-drops { display: inline-flex; align-items: center; gap: 5px; }
 .od-gauge-drops > i {
@@ -23,6 +28,10 @@ dialog.od-gate {
   border: 1px solid var(--od-tone);
   background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--od-tone) 18%, var(--ds-bg-surface)) 0 2px, color-mix(in srgb, var(--od-tone) 62%, var(--ds-bg-surface)) 3px, var(--od-tone) 100%);
 }
+.od-gauge[data-rule="knot"] .od-gauge-drops > i { width: 11px; border-radius: 4px; }
+.od-gauge[data-rule="lost"] .od-gauge-drops > i { border-radius: 2px 9px; }
+.od-gauge[data-rule="heat"] .od-gauge-drops > i { width: 12px; height: 12px; transform: rotate(45deg); border-radius: 3px; }
+.od-gauge[data-rule="light"] .od-gauge-drops > i { width: 11px; height: 11px; }
 .od-gauge > b { font-size: 18px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--ds-ink-primary); }
 .od-gauge > small { font-size: var(--ds-text-label); color: var(--ds-ink-muted); }
 .od-gauge.is-low > b { color: var(--ds-status-danger); }
@@ -39,7 +48,7 @@ dialog.od-gate {
   border-top: 2px solid var(--od-tone); border-bottom: 1px solid var(--ds-border-default); background: var(--od-tone-wash);
 }
 #game .od-rule-main { display: flex; align-items: center; gap: 12px; padding-right: 18px; border-right: 1px solid var(--ds-border-default); }
-#game .od-rule-name { font-family: var(--ds-font-display); font-size: 22px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--od-tone); }
+#game .od-rule-name { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-family: var(--ds-font-display); font-size: 22px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--od-tone); }
 #game .od-rule-kv { display: flex; flex-direction: column; gap: 3px; margin: 0; padding-right: 18px; border-right: 1px solid var(--ds-border-default); }
 #game .od-rule-kv:last-child { padding-right: 0; border-right: 0; }
 #game .od-rule-kv > dt { font-size: var(--ds-text-meta); line-height: 14px; color: var(--ds-ink-muted); }
@@ -95,6 +104,7 @@ dialog.od-gate {
   margin-top: 12px; padding: 14px 12px 0;
   border: 1px solid var(--ds-ink-primary); border-bottom: 0; background: var(--ds-bg-surface);
 }
+#game .od-cut.is-mainland .od-cut-mid { background: linear-gradient(0deg, var(--od-tone-wash), var(--ds-bg-surface)); }
 /* 천장에 고인 공기. 잠긴 방에는 공기가 없다. */
 #game .od-cut.is-air .od-cut-mid { background: linear-gradient(180deg, var(--ds-bg-surface) 0 54%, var(--od-tone-soft) 54% 100%); }
 #game .od-cut.is-air .od-cut-mid::after { content: "공기"; position: absolute; left: 10px; top: 6px; font-size: 10.5px; letter-spacing: .3em; color: var(--ds-ink-muted); }
@@ -245,12 +255,15 @@ dialog.od-gate {
 #game .od-poster .od-poster-of { font-family: var(--ds-font-ui); font-size: var(--ds-text-body); color: var(--ds-ink-secondary); white-space: nowrap; }
 #game .od-poster .scene-poster-tag { color: var(--od-tone); border-color: var(--od-tone-line); }
 
-/* 던전 안에서는 바탕 빛이 그 던전의 규칙 색으로 바뀐다(숨 = 물빛). */
+/* 던전 안에서는 바탕 빛이 그 던전의 규칙 색으로 바뀐다. */
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip[data-od-tone="heat"]) { --od-glow: var(--ds-status-warning); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip[data-od-tone="knot"]) { --od-glow: var(--ds-accent-default); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip[data-od-tone="lost"]) { --od-glow: var(--ds-status-success); }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-outer-dungeon::after {
   background:
-    radial-gradient(ellipse 60% 55% at 0% 100%, color-mix(in srgb, var(--ds-status-info) 26%, transparent), transparent 70%),
-    radial-gradient(circle at 0% 100%, transparent 0 46vw, color-mix(in srgb, var(--ds-status-info) 22%, transparent) 46vw calc(46vw + 1px), transparent calc(46vw + 2px)),
-    radial-gradient(circle at 0% 100%, transparent 0 62vw, color-mix(in srgb, var(--ds-status-info) 12%, transparent) 62vw calc(62vw + 1px), transparent calc(62vw + 2px)),
+    radial-gradient(ellipse 60% 55% at 0% 100%, color-mix(in srgb, var(--od-glow, var(--ds-status-info)) 26%, transparent), transparent 70%),
+    radial-gradient(circle at 0% 100%, transparent 0 46vw, color-mix(in srgb, var(--od-glow, var(--ds-status-info)) 22%, transparent) 46vw calc(46vw + 1px), transparent calc(46vw + 2px)),
+    radial-gradient(circle at 0% 100%, transparent 0 62vw, color-mix(in srgb, var(--od-glow, var(--ds-status-info)) 12%, transparent) 62vw calc(62vw + 1px), transparent calc(62vw + 2px)),
     linear-gradient(90deg, rgba(var(--d3-g0-rgb), .82), rgba(var(--d3-g0-rgb), .46) 30%, rgba(var(--d3-g0-rgb), .46) 70%, rgba(var(--d3-g0-rgb), .86)),
     linear-gradient(0deg, rgba(var(--d3-g0-rgb), .88), transparent 40%);
 }
@@ -258,8 +271,10 @@ html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-
 /* 리뉴얼 종이 안 자리: 1 메뉴 줄 / 2 규칙 띠와 방 단면 / 3 본문. 종이 아래 6 던전 행동 띠. */
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .od-strip { grid-row: 2; grid-column: 1; margin: 0 56px 12px; }
 html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .scene-banner-navigation > .linked-actions { grid-row: 1; }
-html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined > .d3-actions:has(.od-dock) { display: block; margin-top: 10px; max-height: none; overflow: visible; }
-html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout .play-stage.vx-scene:has(.od-end) {
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-outer-dungeon .scene-refined > .d3-actions:has(.od-dock) {
+  display: block; margin-top: 10px; max-height: min(310px, 37dvh); overflow: auto; overscroll-behavior: contain;
+}
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene:has(.od-dock) {
   grid-template-rows: auto auto minmax(64px, 1fr) auto auto auto auto !important;
 }
 /* 던전 안의 입력 칸은 탑 전투처럼 한 줄(52px)로 낮춰 장면 글에 높이를 돌려준다. 글 쓸 자리가 넉넉한 너비에서만. */

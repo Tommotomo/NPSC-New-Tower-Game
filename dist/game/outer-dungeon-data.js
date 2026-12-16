@@ -1,6 +1,7 @@
 // 바깥 마을 던전의 원고와 수치. 규칙과 행동은 outer-dungeons.js가 맡고, 이 파일은 글과 숫자만 담는다.
 // 기획: OUTER-DUNGEONS-PLAN.md. 던전의 끝은 마을의 비밀 앞에서 멈춘다(들어가지 않는 문턱).
-// 다른 게임 모듈을 불러오지 않는다. 저장 검증과 XP 계산이 이 표만 보고 판단한다.
+// 이 모듈과 본대륙 원고에는 데이터만 둔다. 저장 검증과 XP 계산이 이 표만 보고 판단한다.
+import {MAINLAND_DUNGEONS,MAINLAND_DUNGEON_ITEMS} from './outer-dungeon-mainland-data.js';
 
 // 방의 물 상태. 공기 고인 방(air)은 숨을 돌리는 자리, 잠긴 방(flooded)은 숨을 쓰는 자리, 문턱(sill)은 끝자리다.
 export const ROOM_WATER_LABEL = Object.freeze({air:'공기 고인 방', flooded:'잠긴 방', sill:'문턱'});
@@ -125,6 +126,7 @@ const D1 = {
   repayText:'빌린 만큼 주머니를 천장 공기에 대고 채운다. 주둥이를 매듭짓고 고리에 다시 건다. 통통한 주머니가 벽에서 흔들린다.',
 };
 
-export const OUTER_DUNGEONS = Object.freeze([D1]);
+export const OUTER_DUNGEONS = Object.freeze([D1,...MAINLAND_DUNGEONS]);
+export const OUTER_DUNGEON_ITEMS = Object.freeze([...Object.values(OD1_ITEMS),...MAINLAND_DUNGEON_ITEMS]);
 export const outerDungeonById = new Map(OUTER_DUNGEONS.map(dungeon => [dungeon.id, dungeon]));
 export const outerDungeonByGate = new Map(OUTER_DUNGEONS.map(dungeon => [dungeon.gate, dungeon]));

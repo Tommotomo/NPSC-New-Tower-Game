@@ -14,6 +14,7 @@
 //   gathered 방마다 마지막으로 채집한 모험 날짜
 // 살핀 방 · 주인 · 끝자리처럼 한 번뿐인 일은 일지 영수증(odRoom · odBoss · odEnd)에서 다시 계산한다.
 import {OUTER_DUNGEONS,outerDungeonById} from './outer-dungeon-data.js';
+import {adventureDay} from './world-clock.js';
 
 export const OUTER_DUNGEON_LOOK_XP = 25;
 export const OUTER_DUNGEON_MAX_BASE = 200;
@@ -52,6 +53,10 @@ function validRun(run, dungeon) {
     const room = dungeon.rooms[Number(key)];
     if (!room || String(room.index) !== key || !room.gather || !whole(day)) return false;
   }
+  if (run.routes !== undefined && (!record(run.routes) || !Object.entries(run.routes).every(([key,route]) =>
+    dungeon.links.some(link=>String(link.to)===key && link.route===route && typeof route==='string')))) return false;
+  if (run.anchors !== undefined && (dungeon.rule.id!=='knot' || !record(run.anchors) ||
+      !Object.entries(run.anchors).every(([key,value])=>String(Number(key))===key && dungeon.rooms[Number(key)] && value===true))) return false;
   if (run.combat !== undefined) {
     const {site,day,hp,rules} = run.combat || {};
     const boss = site === dungeon.id+'.boss' && run.room === dungeon.boss.room;
@@ -110,7 +115,9 @@ export function foeReceipt(state, site, day, how) {
 }
 
 export function bossHpRatio(state, id) {
-  const previous = state.log?.findLast(line => line.role === 'system' && line.odBoss?.d === id && line.odBoss.how === 'retreat')?.odBoss;
+  const line = state.log?.findLast(row => row.role === 'system' && (
+    row.odBoss?.d === id && row.odBoss.how === 'retreat' || row.odTimeExit?.d === id && row.odTimeExit.retreat));
+  const previous = line?.odTimeExit?.retreat ?? line?.odBoss;
   return previous && whole(previous.hp) && previous.hp > 0 && whole(previous.maxHp) && previous.maxHp >= previous.hp
     ? previous.hp / previous.maxHp : 1;
 }
@@ -212,10 +219,20 @@ export function dungeonDeedsFromReceipt(line) {
   return kinds.map(kind => ({key:id+':'+kind,kind:'dungeon',label:dungeon.deeds[kind]}));
 }
 
+export function outerDungeonAftermathActive(state,dungeon) {
+  const end=receiptLines(state).find(line=>line.odEnd?.d===dungeon.id)?.odEnd;
+  if (!end) return false;
+  const duration=dungeon.hospitality?.days;
+  if (duration==null) return true;
+  const day=adventureDay(state.clock);
+  return Number.isInteger(end.day) && day>=end.day && day<end.day+duration;
+}
+
 export function outerDungeonWelcome(state,district) {
   const dungeon = OUTER_DUNGEONS.find(entry => entry.hospitality?.district === district);
   if (!dungeon || state.place !== dungeon.town) return '';
   const repaid = state.log?.some(line => line.role === 'system' && line.place === dungeon.town &&
     line.odRoom?.d === dungeon.id && line.odRoom.act === 'leave' && line.odRoom.repaid && line.odRoom.owed > 0);
-  return repaid ? dungeon.hospitality.welcome : '';
+  const ended = dungeon.hospitality.earned === 'end' && outerDungeonAftermathActive(state,dungeon);
+  return repaid || ended ? dungeon.hospitality.welcome : '';
 }

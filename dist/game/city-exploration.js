@@ -20,7 +20,7 @@ import {includeScenePeople,scenePerson,travellingParty} from './party.js';
 import {npcGrowthActions} from './npc-activities.js';
 import {inSpecialRoom,specialRoomActions} from './special-rooms.js';
 import {districtActions,districtEventBlock,districtGoFor,EVENT_DISTRICTS,exitDistrict} from './districts.js';
-import {insideOuterDungeon,outerDungeonActions} from './outer-dungeons.js';
+import {closeOuterDungeonDuring,insideOuterDungeon,outerDungeonActions} from './outer-dungeons.js';
 import {registerTownStories} from './town-standing.js';
 import {catActions,noteCatEncounter} from './cats.js';
 import {homeCityActions} from './home-city.js';
@@ -963,7 +963,7 @@ export function stageCityEncounter(state,id) {
 
 // A pending dungeon turn is replayed from its action and round choices, like a tower exchange.
 export function validStagedOuterDungeonCombat(state,scene) {
-  const rows = scene.log.filter(row => row.odAction || row.odBoss || row.odFoe || row.odEnd || row.odReward || row.odKeepsake ||
+  const rows = scene.log.filter(row => row.odAction || row.odBoss || row.odFoe || row.odEnd || row.odReward || row.odKeepsake || row.odTimeExit ||
     row.combatHit?.site || row.combatTactic?.site || row.combatRound?.site || row.enemyStrike?.site);
   if (!rows.length) {
     const before = insideOuterDungeon(state)?.run.combat;
@@ -971,6 +971,15 @@ export function validStagedOuterDungeonCombat(state,scene) {
     return JSON.stringify(before)===JSON.stringify(after) ? null : false;
   }
   const row = rows[0];
+  if (rows.length===1 && row.role==='system' && row.odTimeExit && !row.odAction) {
+    const next=cloneStagedBase(state);
+    next.clock=scene.clock;
+    const expected=closeOuterDungeonDuring(next,state.clock);
+    return expected && JSON.stringify(expected.receiptMeta.odTimeExit)===JSON.stringify(row.odTimeExit) &&
+      JSON.stringify(expected.receiptMeta.odKeepsake)===JSON.stringify(row.odKeepsake) &&
+      JSON.stringify(next.field.outerDungeons)===JSON.stringify(scene.field.outerDungeons) &&
+      JSON.stringify(next.items)===JSON.stringify(scene.items) ? null : false;
+  }
   if (rows.length!==1 || row.role!=='system' || !row.odAction ||
       scene.log.some(line => line!==row && (line.combatHit || line.combatTactic || line.combatRound || line.enemyStrike))) return false;
   try {
@@ -985,7 +994,7 @@ export function validStagedOuterDungeonCombat(state,scene) {
     stageCityEncounter(next,row.odAction);
     const expected = next.log.slice(state.log.length).find(line => line.role==='system' && line.odAction);
     const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
-    const metadata = ['cityEvent','odAction','odBoss','odFoe','odRoom','odEnd','odReward','odKeepsake','scheduleWaitMinutes','fieldUtility',
+    const metadata = ['cityEvent','odAction','odBoss','odFoe','odRoom','odEnd','odReward','odKeepsake','odTimeExit','scheduleWaitMinutes','fieldUtility',
       'combatHit','combatTactic','combatRound','enemyStrike'];
     if (!expected || !metadata.every(key => same(expected[key],row[key]))) return false;
     if (scene.place!==next.place || scene.clock.elapsedMinutes!==next.clock.elapsedMinutes ||
@@ -1044,6 +1053,7 @@ function settleCityEncounter(state,id,encounter,way) {
   if (stroll?.coins && !Number.isSafeInteger(state.field.coins + stroll.coins)) throw Error('보유금이 저장 한도에 도달했어.');
   if (stroll?.consume && !(state.items?.[stroll.consume] > 0)) throw Error('내밀 물건이 가방에 없어.');
   const beforePlace = state.place;
+  const beforeClock=state.clock;
   const beforeDeparture = (encounter.retreatTo || encounter.voyageTo) ? localPeopleAtDeparture(state) : null;
   const voyageFirstVisit = encounter.voyageTo && !state.visited.includes(encounter.voyageTo);
   const beforeResources=playResourceValues(state);
@@ -1083,10 +1093,15 @@ function settleCityEncounter(state,id,encounter,way) {
     : encounter.skillMinutes ?? encounter.jobQuestMinutes ?? encounter.growthMinutes ?? encounter.scheduleWaitMinutes ?? (encounter.longInvestigation ? WORLD_MINUTES.longInvestigation
     : (encounter.combatHit || encounter.enemyStrike || encounter.combatTactic ? WORLD_MINUTES.combat : WORLD_MINUTES.investigation));
   advanceWorldClock(state, elapsed);
+  const timed=encounter.outerDungeon && closeOuterDungeonDuring(state,beforeClock,Boolean(encounter.outerDungeonReceipt?.odEnd));
   state.field.revision++;
   const base = {place:state.place, turn:state.turn};
   const jobOutcome = encounter.getOutcome?.() || null;
   let {prose,receipt,people,dialogue=[]} = encounter;
+  if (timed) {
+    prose += '\n\n'+timed.prose;
+    receipt += ' · '+timed.receipt;
+  }
   if (jobOutcome?.text) receipt = jobOutcome.text;
   if (stroll) {
     prose = stroll.prose;
@@ -1139,7 +1154,8 @@ function settleCityEncounter(state,id,encounter,way) {
       ...(encounter.npcRoom ? {npcRoom:encounter.npcRoom} : {}),
       ...(encounter.specialRoom ? {specialRoom:encounter.specialRoom} : {}),
       ...(encounter.district ? {district:encounter.district} : {}),
-      ...(encounter.outerDungeonReceipt || {}),
+      ...encounter.outerDungeonReceipt,
+      ...(timed ? {odAction:id,...timed.receiptMeta} : {}),
       ...(jobOutcome ? {
         jobQuest:jobOutcome.jobQuest,
         ...(jobOutcome.fieldId ? {fieldId:jobOutcome.fieldId} : {}),

@@ -10,6 +10,8 @@ import {enhanceEquipment,enhanceOptionsForItem} from '../dist/game/equipment-enh
 import {townStanding} from '../dist/game/town-standing.js';
 import {changePlayResource} from '../dist/game/play-resources.js';
 import {cityActions,strollSources} from '../dist/game/city-exploration.js';
+import {townShops} from '../dist/game/city-markets.js';
+import {dungeonEntryStatus,leafSide} from '../dist/game/outer-dungeon-rules.js';
 import {placeById} from '../dist/game/data.js';
 import {earnedXp,getCharacterLevel} from '../dist/game/character-progression.js';
 import {recordedTurnMinutes} from '../dist/game/world-clock.js';
@@ -18,7 +20,7 @@ import {districtGoId,inDistrict} from '../dist/game/districts.js';
 import {fieldView,findFixedItem,performFieldAction} from '../dist/game/field-kit.js';
 import {floorSceneContext} from '../dist/game/floor-world.js';
 import {OD1_ITEMS,OUTER_DUNGEONS,outerDungeonById} from '../dist/game/outer-dungeon-data.js';
-import {OUTER_DUNGEON_LOOK_XP,bossSettled,dungeonRecord,endReached,lookedRooms,outerDungeonChronicle,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
+import {OUTER_DUNGEON_LOOK_XP,bossSettled,dungeonRecord,endReached,lookedRooms,outerDungeonChronicle,outerDungeonWelcome,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
 import {
   insideOuterDungeon,isOuterDungeonActionId,outerDungeonAtGate,outerDungeonBaseFloor,outerDungeonGateView,outerDungeonTide,outerDungeonView,
 } from '../dist/game/outer-dungeons.js';
@@ -83,6 +85,201 @@ function inside(name,minute=FLOOD) {
   act(s,'od-d1-enter');
   return s;
 }
+
+const runOf=(s,d)=>dungeonRecord(s,d.id);
+const dungeonAct=(s,d,verb)=>act(s,'od-'+d.id+'-'+verb);
+const dungeonAction=(s,d,verb)=>action(s,'od-'+d.id+'-'+verb);
+const gateHour={d2:10*60,d3:10*60,d4:10*60,d5:20*60};
+
+function mainlandGate(id) {
+  const d=outerDungeonById.get(id);
+  const s=createGame({name:d.code+' 검증'});
+  travel(s,d.town);
+  setMinute(s,gateHour[id]);
+  if (id==='d3') {
+    act(s,districtGoId('cloudanchor.village'));
+    act(s,'waist-knot');
+  }
+  if (id==='d4') {
+    act(s,districtGoId('charwood.ribbonwood'));
+    act(s,d.needs.event);
+  }
+  act(s,districtGoId(d.gate));
+  while (dungeonEntryStatus(s,d).blocked) s.clock.elapsedMinutes+=1440;
+  if (id!=='d4') {
+    assert.equal(outerDungeonGateView(s).need.done,false);
+    assert.ok(dungeonAction(s,d,'enter').blocked);
+    act(s,d.needs.event);
+  }
+  return {s,d};
+}
+
+function dispatchStaged(s,d,verb) {
+  step(s,{kind:'discover',discovery:'od-'+d.id+'-'+verb},true);
+  const pending=restore(s);
+  finishScene(pending,pending.pendingReply.id);
+  return pending;
+}
+
+function verifyMainlandEnd(s,d) {
+  assert.equal(insideOuterDungeon(s).room.kind,'end');
+  assert.equal(endReached(s,d.id),true);
+  assert.equal(outerDungeonChronicle(s).filter(row=>row.id===d.id).length,1);
+  assert.ok(s.items[d.boss.loot.id]>0);
+  assert.match(outerDungeonStrip(s),/연대기에 한 줄/);
+  assert.deepEqual(outerDungeonView(s).end.deeds,[d.deeds.boss,d.deeds.end]);
+  const outside=dispatchStaged(s,d,'leave');
+  assert.equal(insideOuterDungeon(outside),null);
+  assert.equal(outside.items[d.end.keepsake.id],1);
+  assert.equal(findFixedItem(d.end.keepsake.id).bound,true);
+  validateRecord(outside);
+  return outside;
+}
+
+test('D2 heat, dry fork, boss response, rewards and the seven-day water price',()=>{
+  const {s,d}=mainlandGate('d2');
+  const waterPrice=state=>townShops(state).flatMap(shop=>shop.items).find(item=>item.id==='item.town.pure-water').price;
+  assert.equal(waterPrice(s),3);
+  for (const verb of ['enter','go-1','go-2','go-3-dry','look','gather']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,2);
+  assert.equal(s.items['item.od2.dry-clay'],2);
+  assert.equal(dungeonAction(s,d,'observe-lizard'),undefined);
+  for (const verb of ['go-4','cool','look','take-loot','go-5','observe-mole','answer-mole','go-6']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,3);
+  const outside=verifyMainlandEnd(s,d);
+  assert.equal(outside.items['item.od2.rope-ring'],1);
+  assert.equal(waterPrice(outside),2);
+  assert.match(outerDungeonWelcome(outside,'sunveil.shademarket'),/값을 낮춰/);
+  outside.clock.elapsedMinutes+=6*1440;
+  assert.equal(waterPrice(outside),2);
+  outside.clock.elapsedMinutes+=1440;
+  assert.equal(waterPrice(outside),3);
+  assert.equal(outerDungeonWelcome(outside,'sunveil.shademarket'),'');
+  setMinute(outside,21*60);
+  for (const verb of ['enter','go-1','go-2','go-3-water']) dungeonAct(outside,d,verb);
+  assert.equal(runOf(outside,d).rule,0);
+  assert.ok(dungeonAction(outside,d,'observe-lizard'));
+  assert.equal(dungeonAction(outside,d,'gather'),undefined);
+  setMinute(outside,10*60);
+  runOf(outside,d).rule=5;
+  const before=outside.clock.elapsedMinutes;
+  dungeonAct(outside,d,'go-2');
+  assert.equal(runOf(outside,d).room,0);
+  assert.equal(runOf(outside,d).rule,0);
+  assert.equal(outside.clock.elapsedMinutes-before,40);
+});
+
+test('D3 chains push back a hit without a knot, withdraw at the bell, and resolve the delay',()=>{
+  const {s,d}=mainlandGate('d3');
+  assert.match(outerDungeonGateView(s).status,/18:15/);
+  dungeonAct(s,d,'enter');
+  const start=s.clock.elapsedMinutes;
+  dungeonAct(s,d,'go-1-loose');
+  assert.equal(s.clock.elapsedMinutes-start,5);
+  assert.equal(runOf(s,d).rule,6);
+  dungeonAct(s,d,'observe-crow');
+  dungeonAct(s,d,'fight-crow');
+  const incoming=cityActions(s).find(row=>!row.blocked && row.combatRound?.strikes.some(strike=>strike.damage>0));
+  assert.ok(incoming,'combat has a round that deals damage to an unsecured climber');
+  act(s,incoming.id);
+  assert.equal(runOf(s,d).room,0);
+  assert.equal(runOf(s,d).combat,undefined);
+  assert.equal(receipt(s).odRoom.act,'pushback');
+  runOf(s,d).rule=0;
+  assert.match(dungeonAction(s,d,'go-1-loose').blocked,/허리끈을 새로/);
+  setMinute(s,18*60+10);
+  step(s,{kind:'act',text:'/대기 10분'},true);
+  assert.ok(s.pendingReply);
+  const afterBell=restore(s);
+  finishScene(afterBell,afterBell.pendingReply.id);
+  assert.equal(insideOuterDungeon(afterBell),null);
+  assert.equal(afterBell.log.findLast(row=>row.odTimeExit)?.odTimeExit.reason,'bell');
+  assert.match(outerDungeonGateView(afterBell).blocked,/줄 회합/);
+
+  setMinute(afterBell,10*60);
+  for (const verb of ['enter','go-1-tie','go-2-tie','wind-rope','look','take-loot','go-3-loose','go-4-above-tie','observe-wind','answer-wind','go-5-loose','observe-hawk','answer-hawk','go-6-tie']) {
+    dungeonAct(afterBell,d,verb);
+  }
+  assert.equal(runOf(afterBell,d).rule,2);
+  const outside=verifyMainlandEnd(afterBell,d);
+  assert.equal(outside.items['item.od3.gear-tooth'],1);
+  assert.match(outerDungeonGateView(outside).status,/18:00/);
+  setMinute(outside,18*60+5);
+  assert.match(outerDungeonGateView(outside).blocked,/줄 회합/);
+});
+
+test('D4 closes one day in five, hides unobserved directions, and withdraws on the third wrong turn',()=>{
+  const {s,d}=mainlandGate('d4');
+  let closed=0;
+  const clock=s.clock.elapsedMinutes;
+  for (let day=0;day<5;day++) {
+    s.clock.elapsedMinutes=clock+day*1440;
+    if (dungeonEntryStatus(s,d).blocked) {
+      closed++;
+      assert.match(outerDungeonGateView(s).status,/오늘은 금줄 날/);
+      assert.match(dungeonAction(s,d,'enter').blocked,/오늘은 금줄 날/);
+    }
+  }
+  assert.equal(closed,1);
+  s.clock.elapsedMinutes=clock;
+  dungeonAct(s,d,'enter');
+  for (let from=0;from<3;from++) {
+    const target=from+1;
+    const right=leafSide(s,from);
+    const wrong=right==='left'?'right':'left';
+    const choices=outerDungeonView(s).actions.filter(row=>row.move?.to===target).map(row=>row.move.summary);
+    assert.equal(choices.length,2);
+    assert.equal(choices[0],choices[1]);
+    const before=s.clock.elapsedMinutes;
+    dungeonAct(s,d,'go-'+target+'-'+wrong);
+    assert.equal(s.clock.elapsedMinutes-before,from===2?70:40);
+  }
+  assert.equal(runOf(s,d).room,0);
+  assert.equal(runOf(s,d).rule,0);
+  for (let from=0;from<6;from++) {
+    dungeonAct(s,d,'look');
+    assert.match(outerDungeonStrip(s),/누운 잎 · (왼쪽|오른쪽)/);
+    if (from===4) dungeonAct(s,d,'take-loot');
+    if (from===5) {
+      dungeonAct(s,d,'observe-old-boar');
+      dungeonAct(s,d,'answer-old-boar');
+    }
+    dungeonAct(s,d,'go-'+(from+1)+'-'+leafSide(s,from));
+  }
+  assert.equal(runOf(s,d).rule,0);
+  assert.equal(verifyMainlandEnd(s,d).items['item.od4.old-charcoal'],1);
+});
+
+test('D5 observes the medicinal root and keeps it through lantern retreat and dawn',()=>{
+  const {s,d}=mainlandGate('d5');
+  setMinute(s,11*60);
+  assert.match(dungeonAction(s,d,'enter').blocked,/밤/);
+  setMinute(s,20*60);
+  for (const verb of ['enter','go-1','go-2','look']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,4);
+  assert.match(dungeonAction(s,d,'gather').blocked,/덩굴을 관찰/);
+  for (const verb of ['observe-vine','gather','fight-vine']) dungeonAct(s,d,verb);
+  assert.match(outerDungeonDock(s),/data-id="od-d5-light-lantern"/);
+  dungeonAct(s,d,'light-lantern');
+  assert.equal(runOf(s,d).combat,undefined);
+  assert.equal(runOf(s,d).room,0);
+  assert.equal(s.items['item.od5.one-root'],1);
+  for (const verb of ['wait-dark','wait-dark','wait-dark','go-1','go-2','go-3','go-4','go-5','wait-dark','observe-softshell']) dungeonAct(s,d,verb);
+  assert.match(dungeonAction(s,d,'answer-softshell').blocked,/길빛 4/);
+  dungeonAct(s,d,'wait-dark');
+  dungeonAct(s,d,'answer-softshell');
+  setMinute(s,4*60+55);
+  const dawn=dispatchStaged(s,d,'go-6');
+  assert.equal(insideOuterDungeon(dawn),null);
+  assert.equal(dawn.log.findLast(row=>row.odTimeExit)?.odTimeExit.reason,'dawn');
+  assert.equal(endReached(dawn,d.id),false);
+  assert.equal(dawn.items['item.od5.one-root'],1);
+  assert.equal(dawn.items[d.boss.loot.id],1);
+  setMinute(dawn,20*60);
+  for (const verb of ['enter','go-1','go-2','go-3','go-4','go-5','wait-dark','go-6']) dungeonAct(dawn,d,verb);
+  assert.ok(outerDungeonView(dawn).end.loot.some(item=>item.name==='한 뿌리 약초'));
+  verifyMainlandEnd(dawn,d);
+});
 
 test('dungeon data: rooms are chained to the end, gathered materials are real items, and the save shape is checked', () => {
   for (const dungeon of OUTER_DUNGEONS) {

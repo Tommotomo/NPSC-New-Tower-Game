@@ -1,0 +1,123 @@
+import {adventureDay,worldTime} from './world-clock.js';
+import {endReached} from './outer-dungeon-state.js';
+
+const DAY = 24 * 60;
+const modDay = minutes => ((minutes % DAY) + DAY) % DAY;
+const minuteOf = state => {
+  const {hour,minute} = worldTime(state);
+  return hour * 60 + minute;
+};
+const night = state => minuteOf(state) >= 19 * 60 || minuteOf(state) < 5 * 60;
+
+export const initialRuleValue = (rule,bonus=0) => (rule.start ?? rule.max) + bonus;
+
+export function dungeonRuleFailed(rule,value) {
+  return rule.limit === rule.max ? value >= rule.max : value <= (rule.limit ?? rule.empty);
+}
+
+export function ruleChangeLabel(rule,delta) {
+  return rule.name + (delta < 0 ? ' −'+(-delta) : delta > 0 ? ' +'+delta : ' 그대로');
+}
+
+export function dungeonTimeWindow(state,dungeon) {
+  if (dungeon.rule.id === 'light') {
+    return {close:5 * 60,open:19 * 60,closed:!night(state),reason:'dawn',
+      status:night(state) ? '새벽 5시 전에 귀환' : '밤 19시~새벽 5시 개방',
+      blocked:'반딧불 물길은 밤 19시부터 새벽 5시까지 열려.',
+      prose:'새벽빛에 마지막 반딧불이 흩어지자 늪배 사공이 일행을 말뚝 바깥으로 데리고 나온다.',
+      receipt:'새벽이 되어 늪배 사공과 반딧불 길로 돌아왔다'};
+  }
+  if (dungeon.rule.id === 'knot') {
+    // 정본은 종 시각을 정하지 않았다. 평소 18시, 늦는 동안에는 15분 뒤에 울린다.
+    const corrected = endReached(state,dungeon.id);
+    const close = 18 * 60 + (corrected ? 0 : 15);
+    const open = 19 * 60;
+    const now = minuteOf(state);
+    return {close,open,closed:now >= close && now < open,reason:'bell',
+      status:'줄 회합 종 '+(corrected?'18:00':'18:15 · 지연'),
+      blocked:'줄 회합 중이야. 19시까지 사슬길이 닫혀.',
+      prose:'줄 회합 종이 세 번 울린다. 톱니지기가 사슬에서 손을 떼라는 신호를 보내고 일행이 선반 밖으로 올라온다.',
+      receipt:'줄 회합 종이 울려 돌톱니 유적으로 돌아왔다'};
+  }
+  return null;
+}
+
+export function dungeonEntryStatus(state,dungeon) {
+  const window = dungeonTimeWindow(state,dungeon);
+  if (window) return {label:window.status,blocked:window.closed ? window.blocked : ''};
+  if (dungeon.rule.id === 'lost') {
+    const closed = (Math.imul(adventureDay(state.clock)+417,37) >>> 0) % 5 === 0;
+    return {label:closed?'오늘은 금줄 날':'오늘은 숲길을 걸을 수 있다',
+      blocked:closed?'오늘은 금줄 날이야. 꽃 핀 발자국이 사라질 때까지 이끼못 바깥에서 기다려 줘.':''};
+  }
+  if (dungeon.rule.id === 'heat') return {label:night(state)?'밤 · 볕구멍 열기 없음':'낮 · 볕구멍에 열기가 오른다',blocked:''};
+  return null;
+}
+
+export function elapsedDungeonClosure(state,dungeon,beforeClock) {
+  const elapsed = state.clock.elapsedMinutes - beforeClock.elapsedMinutes;
+  if (elapsed <= 0) return null;
+  const before = {...state,clock:beforeClock};
+  const window = dungeonTimeWindow(before,dungeon);
+  if (!window) return null;
+  const until = modDay(window.close - minuteOf(before));
+  return window.closed || elapsed >= (until || DAY) ? window : null;
+}
+
+export function leafSide(state,room) {
+  const key = String(state.id ?? '') + '/forest/' + room;
+  let seed = 2166136261;
+  for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0),16777619);
+  return ((seed>>>16) & 1) ? 'left' : 'right';
+}
+
+export const leafSideLabel = side => side === 'left' ? '왼쪽' : '오른쪽';
+
+export function mainlandMoves(state,dungeon,run,link,looked) {
+  const {rule} = dungeon;
+  const room = dungeon.rooms[link.target];
+  const route = link.route ?? (room.kind === 'fork' ? run.routes?.[room.index] : null);
+  const base = {key:link.key ?? '',delta:0,minutes:dungeon.moveMinutes,route,note:link.note ?? ''};
+  if (rule.id === 'heat') {
+    return [{...base,delta:!night(state) && (room.sun || route === 'dry') ? 1 : 0}];
+  }
+  if (rule.id === 'light') return [{...base,delta:-1}];
+  if (rule.id === 'knot' && link.forward) {
+    return [
+      {...base,key:[link.key,'tie'].filter(Boolean).join('-'),delta:-1,minutes:15,anchor:true,verb:'매듭을 걸고 내려간다'},
+      {...base,key:[link.key,'loose'].filter(Boolean).join('-'),minutes:5,anchor:false,verb:'매듭을 걸지 않고 내려간다'},
+    ];
+  }
+  if (rule.id === 'lost') {
+    const known = looked.has(run.room);
+    return ['left','right'].map(side => {
+      const correct = side === leafSide(state,run.room);
+      return {...base,key:side,delta:correct ? 0 : 1,minutes:correct ? dungeon.moveMinutes : dungeon.moveMinutes+30,
+        unknown:!known,note:known && correct ? '누운 잎이 가리키는 길' : '',verb:leafSideLabel(side)+' 길로 간다'};
+    });
+  }
+  return [base];
+}
+
+export function dungeonRoundChange(state,dungeon,run,room) {
+  const id = dungeon.rule.id;
+  if (id === 'breath' || id === 'light') return -1;
+  if (id === 'heat' && !night(state) && (room.sun || run.routes?.[room.index] === 'dry')) return 1;
+  return 0;
+}
+
+export function dungeonRecoveryAction(dungeon,run,room) {
+  if (dungeon.rule.id === 'heat' && room.rest) {
+    return {verb:'cool',label:'물가에서 열기를 식힌다',delta:-2,
+      prose:'물가 돌턱에 앉아 젖은 손을 목덜미에 댄다. 서늘한 굴바람이 몸을 식힌다.'};
+  }
+  if (dungeon.rule.id === 'knot' && room.rest) {
+    return {verb:'wind-rope',label:'쉼 선반에서 허리끈을 감는다',delta:2,
+      prose:'선반 끝에 앉아 풀어진 허리끈을 감고 걸 수 있는 매듭을 다시 만든다.'};
+  }
+  if (dungeon.rule.id === 'light') {
+    return {verb:'wait-dark',label:'불을 끄고 길빛이 돌아오길 기다린다',delta:2,
+      prose:'불을 덮고 물 위를 바라본다. 갈대 끝에서 반딧불이 한 줄씩 다시 모인다.'};
+  }
+  return null;
+}

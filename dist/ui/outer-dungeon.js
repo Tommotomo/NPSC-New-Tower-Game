@@ -9,7 +9,6 @@ import {expeditionActionPad} from './expedition-action-pad.js';
 import {formatWorldClock, worldWeather, worldWeekday} from '../game/world-clock.js';
 
 const WATER_ICON = Object.freeze({air:'bubble', flooded:'wave', sill:'shell'});
-const WATER_LABEL = Object.freeze({air:'공기 고인 방', flooded:'잠긴 방', sill:'문턱'});
 const KIND_LABEL = Object.freeze({gate:'어귀', fork:'갈림', boss:'주인', end:'끝자리'});
 const ACT_SIGIL = Object.freeze({clue:'clue', rest:'rest', gather:'gather', move:'move'});
 
@@ -20,7 +19,7 @@ const paperAttr = () => globalThis.document?.documentElement?.dataset?.visualThe
 // 게이지 한 줄. 색만으로 알리지 않도록 숫자를 함께 적는다.
 function gauge(rule, {size = 'md'} = {}) {
   const drops = Array.from({length:rule.max}, (_,i) => `<i class="${i < rule.now ? 'is-on' : ''}"></i>`).join('');
-  return `<span class="od-gauge od-gauge--${size}${rule.low ? ' is-low' : ''}" role="img" aria-label="${h(rule.name)} ${h(rule.now)} / ${h(rule.max)}">`
+  return `<span data-rule="${h(rule.id)}" class="od-gauge od-gauge--${size}${rule.low ? ' is-low' : ''}" role="img" aria-label="${h(rule.name)} ${h(rule.now)} / ${h(rule.max)}">`
     + `<span class="od-gauge-drops" aria-hidden="true">${drops}</span><b>${h(rule.now)}</b><small>/ ${h(rule.max)}</small></span>`;
 }
 
@@ -47,7 +46,7 @@ export function outerDungeonGateButton(state) {
 }
 
 // 세로 단면: 수면에서 끝자리까지 내려가는 방 사슬. 입구 카드와 방 지도가 함께 쓴다.
-function chain(rooms, {compact = false} = {}) {
+function chain(rooms, {compact = false,glyph} = {}) {
   return `<ol class="od-chain${compact ? ' is-compact' : ''}">` + rooms.map(room => {
     const tags = [
       room.kind !== 'hall' && room.kind !== 'air' ? KIND_LABEL[room.kind] : '',
@@ -55,9 +54,9 @@ function chain(rooms, {compact = false} = {}) {
       room.gather && room.looked ? (room.gathered ? '오늘 거둠' : '거둘 것 있음') : '',
       room.boss && room.bossSettled ? '지나감' : '',
     ].filter(Boolean);
-    const state = [room.here ? '지금 있는 방' : room.reached ? '지나온 방' : '아직 가 보지 않은 방', WATER_LABEL[room.water], ...tags].join(', ');
+    const state = [room.here ? '지금 있는 방' : room.reached ? '지나온 방' : '아직 가 보지 않은 방', room.terrain, ...tags].join(', ');
     return `<li class="od-chain-room is-${h(room.water)} is-${h(room.kind)}${room.here ? ' is-here' : ''}${room.reached ? ' is-reached' : ''}${room.fork ? ' is-fork' : ''}" aria-label="${h(room.name)} · ${h(state)}">`
-      + `<span class="od-chain-node" aria-hidden="true">${dsIcon(room.kind === 'boss' ? 'shell' : WATER_ICON[room.water], {size:'xs'})}</span>`
+      + `<span class="od-chain-node" aria-hidden="true">${dsIcon(room.kind === 'boss' ? 'target' : glyph || WATER_ICON[room.water], {size:'xs'})}</span>`
       + `<span class="od-chain-name">${h(compact ? room.short : room.name)}</span>`
       + (tags.length ? `<span class="od-chain-tags">${tags.map(tag => `<em>${h(tag)}</em>`).join('')}</span>` : '')
       + '</li>';
@@ -71,12 +70,13 @@ function gateRow(done, label, note) {
 
 function gateDialogHTML(view) {
   const rule = view.rule;
-  const drops = {name:rule.name, now:rule.start, max:rule.start, low:false};
+  const water=rule.id==='breath';
+  const drops = {...rule,now:rule.start,low:false};
   const lines = rule.lines.map(line => `<li class="is-${h(line.tone)}">${h(line.text)}</li>`).join('');
   const tide = view.tide;
-  const party = view.companions
-    ? '일행 '+view.companions+'명과 내려간다 · 숨방에서 주머니를 '+view.bagNeed+'개씩 빌려야 한다'
-    : '혼자 내려간다 · 일행이 있으면 한 명마다 주머니를 하나 더 빌려야 한다';
+  const party=(view.companions ? '일행 '+view.companions+'명과 들어간다' : '혼자 들어간다')
+    +(water ? view.companions ? ' · 숨방에서 주머니를 '+view.bagNeed+'개씩 빌려야 한다'
+      : ' · 일행이 있으면 한 명마다 주머니를 하나 더 빌려야 한다' : '');
   const debt = view.debt.length
     ? `<p class="od-gate-debt">${dsIcon('alert-triangle', {size:'sm'})}<span>지난번에 채우지 않은 주머니가 있다. ${h(view.debt.map(row => row.name+' '+row.count+'개').join(' · '))}. 그 방의 주머니는 비어 있고, 나올 때 함께 채워 걸 수 있다.</span></p>` : '';
   return `<form method="dialog" class="od-gate-form">
@@ -88,8 +88,8 @@ function gateDialogHTML(view) {
     </header>
     <div class="ds-modal__body od-gate-body">
       <aside class="od-gate-cut" aria-label="${h(view.name)} 단면">
-        <span class="od-gate-surface">${dsIcon('wave', {size:'xs'})}수면 · ${h(view.gateName)}</span>
-        ${chain(view.rooms)}
+        <span class="od-gate-surface">${dsIcon(water ? 'wave' : 'stairs-down', {size:'xs'})}${water ? '수면' : '어귀'} · ${h(view.gateName)}</span>
+        ${chain(view.rooms,{glyph:water ? undefined : rule.icon})}
       </aside>
       <div class="od-gate-info">
         <p class="od-gate-summary">${h(view.summary)}</p>
@@ -99,10 +99,11 @@ function gateDialogHTML(view) {
           <div><dt>마주칠 것</dt><dd><b>${h(view.foeCount)}</b><small>일반종</small><b>1</b><small>주인</small></dd></div>
         </dl>
         <section class="od-gate-sect"><h3>들어가는 조건</h3><ul class="od-gate-rows">${gateRow(view.need.done, view.need.label, view.need.done ? '' : view.need.reason)}</ul></section>
-        <section class="od-gate-sect"><h3>마을에서 한 일</h3><ul class="od-gate-rows">${view.perks.map(perk => gateRow(perk.done, perk.label, perk.effect)).join('')}</ul></section>
+        ${view.perks.length ? `<section class="od-gate-sect"><h3>마을에서 한 일</h3><ul class="od-gate-rows">${view.perks.map(perk => gateRow(perk.done, perk.label, perk.effect)).join('')}</ul></section>` : ''}
         <section class="od-gate-sect"><h3>규칙 · ${h(rule.name)}</h3>
           <div class="od-gate-rule">${gauge(drops, {size:'lg'})}${rule.bonus ? dsBadge({label:'빚 없음 +'+rule.bonus, tone:'success'}) : ''}</div>
           <ul class="od-gate-lines">${lines}</ul>
+          ${view.status ? dsBadge({label:view.status,tone:view.blocked ? 'warning' : 'info',icon:rule.icon}) : ''}
           ${tide ? `<p class="od-gate-tide"><span class="od-gate-tide-now">${dsIcon(tide.ebb ? 'moon' : 'wave', {size:'sm'})}<b>${h(tide.label)}</b>${tideMeter(tide)}</span><small>${h(tide.note)}</small></p>` : ''}
         </section>
         ${debt}
@@ -112,7 +113,7 @@ function gateDialogHTML(view) {
       <span class="od-gate-party">${dsIcon('users', {size:'sm'})}${h(party)}</span>
       <div class="ds-btn-group" data-layout="hug" data-align="end">
         ${dsButton({label:'가방 확인', variant:'secondary', size:'md', icon:'package', attrs:'data-od-bag'})}
-        ${dsButton({label:'내려간다 · '+view.minutes+'분', variant:'primary', size:'md', icon:'stairs-down', type:'submit', disabled:Boolean(view.blocked), attrs:'data-od-enter'+(view.blocked ? ` title="${h(view.blocked)}"` : '')})}
+        ${dsButton({label:(water ? '내려간다' : '들어간다')+' · '+view.minutes+'분', variant:'primary', size:'md', icon:'stairs-down', type:'submit', disabled:Boolean(view.blocked), attrs:'data-od-enter'+(view.blocked ? ` title="${h(view.blocked)}"` : '')})}
       </div>
     </footer>
   </form>`;
@@ -182,9 +183,9 @@ function roomCut(view) {
   const spot = room.gather && room.looked ? `<span class="od-cut-spot${room.gather.done ? ' is-done' : ''}">${dsIcon('diamond', {size:'xs'})}${h(room.gather.spot)}</span>` : '';
   const boss = room.boss && !room.boss.settled ? `<span class="od-cut-boss">${dsIcon('shell', {size:'md'})}${h(room.boss.name)}</span>` : '';
   const alt = [room.name, room.waterLabel, room.bags ? '공기주머니 '+room.bagsLeft+'개 남음' : '', back.length ? '돌아가는 쪽 '+[...new Set(back)].join(', ') : '', next.length ? '내려가는 쪽 '+[...new Set(next)].join(', ') : ''].filter(Boolean).join('. ');
-  return `<div class="od-cut is-${h(room.water)}" role="img" aria-label="${h(alt)}">
+  return `<div class="od-cut ${view.rule.id==='breath' ? 'is-'+h(room.water) : 'is-mainland'}" role="img" aria-label="${h(alt)}">
     <span class="od-cut-way is-back" aria-hidden="true">${back.length ? dsIcon('chevron-left', {size:'xs'})+h([...new Set(back)].join(' · ')) : ''}</span>
-    <span class="od-cut-mid" aria-hidden="true">${hooks}${boss}${spot}</span>
+    <span class="od-cut-mid" aria-hidden="true">${hooks}${boss}${spot}${view.leafGuide ? `<span class="od-cut-spot">${dsIcon('leaf',{size:'xs'})}누운 잎 · ${h(view.leafGuide)}</span>` : ''}</span>
     <span class="od-cut-way is-next" aria-hidden="true">${next.length ? h([...new Set(next)].join(' · '))+dsIcon('chevron-right', {size:'xs'}) : ''}</span>
   </div>`;
 }
@@ -202,7 +203,7 @@ function endPanel(view) {
     <div class="od-end-record">
       <section class="od-end-carry" aria-label="가지고 올라가는 것">
         <h3>가지고 올라가는 것</h3>
-        <div class="od-end-loot">${loot}${flute}${end.keepsake.received ? '' : '<small>물 위에서 상군 잠녀에게 받는다</small>'}</div>
+        <div class="od-end-loot">${loot}${flute}${end.keepsake.received ? '' : `<small>${view.rule.id==='breath' ? '물 위에서 상군 잠녀에게 받는다' : '마을로 돌아갈 때 받는다'}</small>`}</div>
         ${deeds ? `<div class="od-end-deeds"><strong>단골 표식 · 한 일</strong><ul>${deeds}</ul></div>` : ''}
       </section>
       ${end.chronicle ? `<aside class="od-end-note"><h3>${dsIcon('book',{size:'sm'})}연대기에 한 줄</h3><p>${h(end.chronicle)}</p></aside>` : ''}
@@ -217,15 +218,19 @@ export function outerDungeonStrip(state) {
   const room = view.room;
   const tide = view.tide;
   const badges = [
-    dsBadge({label:room.waterLabel, tone:room.water === 'air' ? 'info' : 'neutral', icon:WATER_ICON[room.water]}),
-    room.bags ? dsBadge({label:'주머니 '+room.bagsLeft+' / '+room.bags, tone:'neutral'}) : '',
-    view.roundsUntilBreath ? dsBadge({label:view.roundsUntilBreath === 1 ? (view.rule.low ? '이번 라운드 뒤 어귀로 철수' : '이번 라운드 숨 −1') : view.roundsUntilBreath+'라운드 뒤 숨 −1', tone:'info'})
-      : dsBadge({label:room.looked ? '살핀 방' : '아직 살피지 않음', tone:room.looked ? 'success' : 'neutral'}),
+    dsBadge({label:room.waterLabel,tone:'info',icon:view.rule.id==='breath' ? WATER_ICON[room.water] : view.rule.icon}),
+    room.bags ? dsBadge({label:'주머니 '+room.bagsLeft+' / '+room.bags,tone:'neutral'}) : '',
+    view.anchored==null ? '' : dsBadge({label:view.anchored ? '매듭 고정' : '매듭을 걸지 않음',tone:view.anchored ? 'success' : 'warning'}),
+    view.roundChange ? dsBadge({label:view.roundChange.rounds===1
+      ? (view.roundChange.withdraws ? '이번 라운드 뒤 어귀로 철수' : '이번 라운드 '+view.roundChange.label)
+      : view.roundChange.rounds+'라운드 뒤 '+view.roundChange.label,tone:'info'})
+      : dsBadge({label:room.looked ? '살핀 방' : '아직 살피지 않음',tone:room.looked ? 'success' : 'neutral'}),
   ].join('');
   return `<section class="od-strip" data-surface="parchment" data-od-tone="${h(view.tone)}" aria-label="${h(view.name)}의 규칙과 지금 방">
     <div class="od-rule">
-      <div class="od-rule-main"><span class="od-rule-name">${h(view.rule.name)}</span>${gauge(view.rule)}</div>
-      <dl class="od-rule-kv"><dt>빌린 주머니</dt><dd>${dsIcon('pouch', {size:'sm'})}<b>${h(view.borrowed.count)}</b>${view.borrowed.count ? `<small>갚는 데 ${h(view.borrowed.minutes)}분</small>` : '<small>빚 없음</small>'}</dd></dl>
+      <div class="od-rule-main"><span class="od-rule-name">${view.rule.id==='breath' ? '' : dsIcon(view.rule.icon,{size:'sm'})}${h(view.rule.name)}</span>${gauge(view.rule)}</div>
+      ${view.rule.id==='breath' ? `<dl class="od-rule-kv"><dt>빌린 주머니</dt><dd>${dsIcon('pouch', {size:'sm'})}<b>${h(view.borrowed.count)}</b>${view.borrowed.count ? `<small>갚는 데 ${h(view.borrowed.minutes)}분</small>` : '<small>빚 없음</small>'}</dd></dl>` : ''}
+      ${view.status ? `<dl class="od-rule-kv"><dt>지금 조건</dt><dd><small>${h(view.status)}</small></dd></dl>` : ''}
       ${tide ? `<dl class="od-rule-kv${tide.ebb ? ' is-ebb' : ''}" title="${h(tide.note)}"><dt>${h(tide.label)}</dt><dd>${tideMeter(tide)}</dd></dl>` : ''}
       <dl class="od-rule-kv"><dt>지금 깊이</dt><dd><b>${h(view.base)}</b><small>층 상당</small></dd></dl>
     </div>
@@ -247,20 +252,20 @@ function actionCard(row, turn, pending) {
   if (row.bag) meta.push(dsBadge({label:'숨 +'+row.bag.gain, tone:'info'}), dsBadge({label:'남은 '+row.bag.left, tone:'neutral'}));
   else if (row.verb === 'look') meta.push(dsBadge({label:row.minutes+'분', tone:'neutral'}), dsBadge({label:'처음 +25 XP', tone:'accent'}));
   else meta.push(dsBadge({label:row.minutes+'분', tone:'neutral'}));
-  if (row.breathCost) meta.push(dsBadge({label:'숨 −'+row.breathCost, tone:'info'}));
+  if (row.ruleCost) meta.push(dsBadge({label:row.ruleCost,tone:'info'}));
   return `<button type="button" class="od-card" data-act="discover-city" data-id="${h(row.id)}" data-turn="${h(turn)}"${title}${off}>`
     + (row.kind === 'combat' ? dsIcon('sword', {size:'md'}) : dsSigil(ACT_SIGIL[row.kind] || 'clue', {size:'md'}))
     + `<span class="od-card-body"><b>${h(text)}</b><span class="od-card-meta">${meta.join('')}</span>${row.blocked ? `<small class="od-card-why">${h(row.blocked)}</small>` : ''}</span></button>`;
 }
 
-function moveButton(row, turn, pending) {
+function moveButton(row, turn, pending, rule) {
   const move = row.move;
   const off = lockAttr(row, pending);
   const title = row.blocked ? ` title="${h(row.blocked)}"` : move.note ? ` title="${h(move.note)}"` : '';
-  const cost = [WATER_LABEL[move.water], move.cost ? '숨 −'+move.cost : '숨 그대로', move.minutes+'분'].join(' · ');
+  const glyph=rule.id==='breath' ? WATER_ICON[move.water] : rule.icon;
   const way = row.label.replace(/\s*\([^)]*\)\s*$/u, '');
   return `<button type="button" class="od-move${move.forward ? ' is-forward' : ' is-back'}${move.empties ? ' is-last-breath' : ''}" data-act="discover-city" data-id="${h(row.id)}" data-turn="${h(turn)}"${title}${off}>`
-    + `<span class="od-move-cost">${dsIcon(WATER_ICON[move.water], {size:'xs'})}${h(cost)}${move.empties ? '<em>숨이 다해 어귀로 떠오른다</em>' : ''}</span>`
+    + `<span class="od-move-cost">${dsIcon(glyph, {size:'xs'})}${h(move.summary)}${move.empties ? '<em>어귀로 돌아간다</em>' : ''}</span>`
     + `<span class="od-move-to">${dsIcon(move.forward ? 'stairs-down' : 'arrow-back-up', {size:'sm'})}<span>${h(way)}</span></span>`
     + (row.blocked ? `<small class="od-move-why">${h(row.blocked)}</small>` : '') + '</button>';
 }
@@ -286,20 +291,23 @@ function leaveBand(view, turn, pending) {
 
 // 종이 아래 던전 행동 띠: 문양 카드(살피기 · 규칙 행동 · 채집)와 이동 단추, 어귀 · 끝자리에서는 귀환.
 export function outerDungeonDock(state) {
-  if (outerCombatSite(state)) {
-    const available=cityActions(state.pendingReply ? {...state,pendingReply:undefined} : state);
-    return expeditionActionPad(state,available,'discover-city');
-  }
   const view = outerDungeonView(state);
   if (!view) return '';
   const pending = Boolean(state.pendingReply);
+  if (outerCombatSite(state)) {
+    const available=cityActions(pending ? {...state,pendingReply:undefined} : state);
+    const fieldIds=new Set(view.actions.map(row=>row.id));
+    const combat=available.filter(row=>!fieldIds.has(row.id));
+    return (combat.length ? expeditionActionPad(state,combat,'discover-city') : '')
+      +(view.actions.length ? `<div class="od-cards">${view.actions.map(row=>actionCard(row,state.turn,pending)).join('')}</div>` : '');
+  }
   const cards = view.actions.filter(row => !row.move && !row.leave);
   const moves = view.actions.filter(row => row.move);
   const count = view.actions.length;
   const leave = leaveBand(view, state.turn, pending);
   const roomActions = `<div class="od-dock-body">
       ${cards.length ? `<div class="od-cards">${cards.map(row => actionCard(row, state.turn, pending)).join('')}</div>` : ''}
-      <div class="od-moves" role="group" aria-label="방 이동">${moves.map(row => moveButton(row, state.turn, pending)).join('')}</div>
+      <div class="od-moves" role="group" aria-label="방 이동">${moves.map(row => moveButton(row, state.turn, pending, view.rule)).join('')}</div>
     </div>`;
   if (view.end) return `<section class="od-dock is-end"${paperAttr()} data-od-tone="${h(view.tone)}" aria-label="끝자리에서 돌아가기">
     ${leave}
@@ -320,13 +328,14 @@ export function outerDungeonMapPanel(state) {
   const view = outerDungeonView(state);
   if (!view) return '';
   const reached = view.rooms.filter(room => room.reached).length;
+  const water=view.rule.id==='breath';
   return `<section class="dossier-panel pathway-panel od-map"${paperAttr()} data-od-tone="${h(view.tone)}" aria-label="방 지도">
     <header class="od-map-head"><h3>방 지도</h3><span class="od-map-name">${h(view.fullName)}</span><span class="od-map-step"><b>${h(view.step)}</b> / ${h(view.steps)}</span></header>
     <div class="od-map-body">
-      <span class="od-map-surface">${dsIcon('wave', {size:'xs'})}수면</span>
-      ${chain(view.rooms, {compact:true})}
+      <span class="od-map-surface">${dsIcon(water ? 'wave' : 'stairs-down', {size:'xs'})}${water ? '수면' : '어귀'}</span>
+      ${chain(view.rooms,{compact:true,glyph:water ? undefined : view.rule.icon})}
     </div>
-    <ul class="od-map-legend" aria-hidden="true"><li class="is-here">지금</li><li class="is-reached">지나온 방</li><li>${dsIcon('bubble', {size:'xs'})}숨방</li><li>${dsIcon('wave', {size:'xs'})}잠긴 방</li></ul>
+    <ul class="od-map-legend" aria-hidden="true"><li class="is-here">지금</li><li class="is-reached">지나온 방</li>${water ? `<li>${dsIcon('bubble', {size:'xs'})}숨방</li><li>${dsIcon('wave', {size:'xs'})}잠긴 방</li>` : ''}</ul>
     <dl class="od-map-log">
       ${view.cleared ? `<div><dt>공략 기록</dt><dd>${dsBadge({label:'끝자리 도달',tone:'success'})}</dd></div>` : ''}
       <div><dt>발을 들인 방</dt><dd><b>${h(reached)}</b> / ${h(view.rooms.length)}</dd></div>

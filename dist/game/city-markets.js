@@ -1,4 +1,6 @@
 import {adventureDay} from './world-clock.js';
+import {outerDungeonById} from './outer-dungeon-data.js';
+import {outerDungeonAftermathActive} from './outer-dungeon-state.js';
 import {continentOf} from './continents-data.js';
 import {giftShopItems} from './gift-system.js';
 import {allSpecialtyItems} from './specialty-catalog.js';
@@ -1381,9 +1383,10 @@ export function townShopPrice(id) {
 export function townShops(state) {
   if (!hasTownShops(state.place)) return [];
   const day = adventureDay(state.clock);
+  const cheaperWater=state.place==='sunveil' && outerDungeonAftermathActive(state,outerDungeonById.get('d2'));
   return townStores[state.place].map(({id,name,regular,rotation,hours})=>({
     id,name,...(hours ? {hours} : {}),items:[
-      ...regular.map(item=>({...item,daily:false})),
+      ...regular.map(item=>({...item,price:cheaperWater && item.id===pureWater.id ? item.price-1 : item.price,daily:false})),
       ...(id==='equipment' ? dailyEquipmentStock(state,day,regular) : [rotation[day % rotation.length]])
         .map(item=>({...item,daily:true})),
     ],

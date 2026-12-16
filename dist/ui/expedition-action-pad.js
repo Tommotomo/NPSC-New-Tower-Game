@@ -405,7 +405,7 @@ export function expeditionActionPad(state, choices, action) {
   }
 
   const crisisBanner = crisisRetreat
-    ? `<div class="expedition-crisis-banner" role="alert"><strong>체력 0 · 구조 필요</strong><span>${target?.site ? '긴급 철수로 첫 숨방에 돌아가 응급 처치를 받아 줘.' : '긴급 철수로 0층 문턱도시에 돌아가 공공 응급처치나 여관에서 전열을 정비해 줘. 이미 정산한 격퇴 보상은 유지돼.'}</span></div>`
+    ? `<div class="expedition-crisis-banner" role="alert"><strong>체력 0 · 구조 필요</strong><span>${target?.site ? '긴급 철수로 어귀에 돌아가 응급 처치를 받아 줘.' : '긴급 철수로 0층 문턱도시에 돌아가 공공 응급처치나 여관에서 전열을 정비해 줘. 이미 정산한 격퇴 보상은 유지돼.'}</span></div>`
     : '';
 
   const victoryBonus = target && !target.site ? combatVictoryBonus(target.floor) : null;
