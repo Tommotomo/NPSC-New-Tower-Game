@@ -3,6 +3,8 @@
 import {guildRescueLetters} from './guild.js';
 import {refreshLetterMemories} from './chapter-memory.js';
 import {letterGist, letterText} from './mail-memory.js';
+import {MAIL_STATIONERY} from './mail-stationery-data.js';
+import {chooseMailStationery} from './mail-paper-choice.js';
 import {placeById, PLACES} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {characterSpeechSamples} from './cast-library.js';
@@ -655,15 +657,29 @@ export function canUseExpress(state, to) {
   };
 }
 
-export function computeDelivery(state, {to, toKind, express = false}) {
+export const MAIL_STATIONERY_FEE = 1;
+
+export function mailStationeryId(place) {
+  return typeof place === 'string' && Object.hasOwn(MAIL_STATIONERY, place) ? place : 'plain';
+}
+
+function stationeryCost(stationery) {
+  return mailStationeryId(stationery) === 'plain' ? 0 : MAIL_STATIONERY_FEE;
+}
+
+export function computeDelivery(state, {to, toKind, express = false, stationery}) {
   const ctx = postalContext(state);
   const now = state?.clock?.elapsedMinutes ?? 0;
+  // 편지지 값은 특급 할인과 무관하며, 실제로 부칠 때 거점 삯과 함께 한 번만 받는다.
+  const stationeryFee = stationeryCost(stationery);
+  const surcharge = ctx.surcharge + stationeryFee;
   if (express) {
     const exp = canUseExpress(state, to);
     const minutes = MAIL_LIMITS.expressMinutes;
     return {
       minutes,
-      fee: exp.fee + ctx.surcharge,
+      fee: exp.fee + surcharge,
+      stationeryFee,
       arriveAt: now + minutes,
       etaLabel: formatEtaRelative(state, now + minutes),
       destinationPlace: toKind === 'special' ? '탑 안 우편로' : (fixedMailProfile(to)?.receivePlace || 'bellgate'),
@@ -704,10 +720,10 @@ export function computeDelivery(state, {to, toKind, express = false}) {
       baseFee = TOWER_INNER_CITIES.has(targetPlaceId) ? 1 : 2;
     }
   }
-  const fee = baseFee + ctx.surcharge;
   return {
     minutes,
-    fee,
+    fee: baseFee + surcharge,
+    stationeryFee,
     arriveAt: now + minutes,
     etaLabel: formatEtaRelative(state, now + minutes),
     destinationPlace: destPlace,
@@ -936,7 +952,7 @@ function addMailLog(state, text, letterMeta, extra = {}) {
   });
 }
 
-export function composeMail(state, {to, toKind, text, extras = {}, express = false}, itemResolver = null) {
+export function composeMail(state, {to, toKind, text, extras = {}, express = false, stationery}, itemResolver = null) {
   if (state.pendingReply) throw new Error('진행 중인 장면을 마친 뒤 편지를 쓸 수 있어.');
   if (combatEngaged(state)) throw new Error('교전 중에는 편지를 쓸 수 없어.');
   const mail = mailState(state);
@@ -992,13 +1008,14 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
   const useExpress = Boolean(express);
 
   const id = deterministicMailId(state.id, to, `out:${state.clock.elapsedMinutes}:${mail.outbox.length}`, mail.outbox.length);
-  const deliv = computeDelivery(state, {to, toKind, express: useExpress});
+  const deliv = computeDelivery(state, {to, toKind, express: useExpress, stationery});
   if (useExpress && !deliv.service.available) throw new Error(deliv.service.reason);
+  const paper = {stationery: mailStationeryId(stationery), stationeryFee: deliv.stationeryFee};
 
   if (!ctx.canSend) {
     // 탑 안(예외 거점 외) 또는 약속의 땅: 부칠 편지로 보관
     const draft = {
-      id, to, toKind, text: body, extras: cleanExtras,
+      id, to, toKind, text: body, extras: cleanExtras, ...paper,
       sentAt: null, arriveAt: null, express: useExpress,
       status: 'draft', fromPlace: state.place, fee: deliv.fee,
       replyScheduled: false,
@@ -1024,7 +1041,7 @@ export function composeMail(state, {to, toKind, text, extras = {}, express = fal
 
   const now = state.clock.elapsedMinutes;
   const entry = {
-    id, to, toKind, text: body, extras: cleanExtras,
+    id, to, toKind, text: body, extras: cleanExtras, ...paper,
     sentAt: now, arriveAt: deliv.arriveAt, express: useExpress,
     ...(useExpress ? {courier: deliv.service.courier} : {}),
     status: 'transit', fromPlace: state.place, fee: deliv.fee,
@@ -1072,6 +1089,7 @@ export function dispatchDraftMail(state, outboxId, itemResolver = null) {
   entry.arriveAt = deliv.arriveAt;
   entry.fromPlace = state.place;
   entry.fee = deliv.fee;
+  entry.stationeryFee = deliv.stationeryFee;
   entry.status = 'transit';
   state.field.revision++;
   addMailLog(
@@ -1093,7 +1111,7 @@ export function deleteDraftMail(state, outboxId) {
 
 // ------------------------------------------------------------------ 수신 · 답장 · 안부 · 계기 · 주민 · 기관 동기화
 
-function pushInboxOnce(state, entry) {
+function pushInboxOnce(state, entry, affinities) {
   const mail = mailState(state);
   if (mail.inbox.some(m => m.id === entry.id)) return false;
   // 개봉 전에 파티가 바뀌어도 편지를 보낼 당시의 상황을 기억한다.
@@ -1101,6 +1119,11 @@ function pushInboxOnce(state, entry) {
     entry.travellingTogether = true;
     entry.fromPlaceId = state.place;
     entry.fromPlace = (placeById[state.place]?.name || state.place) + ' · 동행 중';
+  }
+  // 발신 시 고른 종이와 발신인이 부담한 값은 열람·다시 쓰기 때 바꾸지 않는다.
+  if (entry.fromKind === 'fixed' || entry.fromKind === 'special') {
+    entry.stationery = mailStationeryId(chooseMailStationery(state, entry, affinities));
+    entry.stationeryFee = stationeryCost(entry.stationery);
   }
   mail.inbox.unshift(entry);
   return true;
@@ -1272,7 +1295,7 @@ function processOutboxDeliveries(state, now, itemResolver) {
       tone: tier.tone,
       express: out.express,
       ...(out.courier ? {courier: out.courier} : {}),
-    });
+    }, affinities);
   }
 
   // 도착한 답장이 있으면 해당 outbox 상태를 replied로 갱신
@@ -1319,7 +1342,7 @@ function processTriggerLetters(state, now, today) {
       envelopeDesc: prof.envelope,
       tone: mailTierRules(affinities.get(sender)).tone,
       ...(topicId ? {topicId} : {}),
-    });
+    }, affinities);
   };
 
   const trustOf = name => relationshipValue(affinities.get(name));
@@ -1462,7 +1485,7 @@ function processPetAdoptionLetters(state, now, today) {
           envelopeDesc: prof.envelope,
           tone: mailTierRules(aff).tone,
           topicId,
-        });
+        }, affinities);
       }
       const placeId = pet.recipient?.place;
       const placeName = (placeId && placeById[placeId]?.name) || '마을';
@@ -1885,7 +1908,7 @@ function processGreetingLetters(state, now, today) {
       envelopeDesc: prof.envelope,
       tone: tier.tone,
       topicId: topic.id,
-    });
+    }, affinities);
   }
 }
 

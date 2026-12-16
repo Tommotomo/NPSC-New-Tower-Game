@@ -1,0 +1,47 @@
+import {dsIcon, escapeHTML as h} from './shared.js';
+import {CONTINENTS, continentOf} from '../game/continents-data.js';
+import {placeById} from '../game/data.js';
+import {canaanUnlocked} from '../game/canaan.js';
+import {MAIL_STATIONERY_FEE, mailStationeryId} from '../game/mail.js';
+import {MAIL_STATIONERY as papers} from '../game/mail-stationery-data.js';
+
+const groups = Object.values(CONTINENTS).map(({id, name}) => ({
+  name, ids: Object.keys(papers).filter(town => continentOf(town) === id),
+})).filter(group => group.ids.length);
+
+function paperLabel(id, state) {
+  if (id === 'plain') return '일반 무지 · 추가 비용 없음';
+  // 초대 전에도 종이는 고를 수 있지만 비밀 거점의 이름은 드러내지 않는다.
+  const title = id === 'promisehold' && !canaanUnlocked(state)
+    ? '녹금빛 유리창' : `${placeById[id].name} · ${papers[id].motif}`;
+  return `${title} (+${MAIL_STATIONERY_FEE}닢)`;
+}
+
+export function stationeryPicker(value, state) {
+  const selected = mailStationeryId(value);
+  const option = id => `<option value="${id}"${id === selected ? ' selected' : ''}>${h(paperLabel(id, state))}</option>`;
+  const step = (dir, label) => `<button type="button" class="cb-paper-step" data-act="mail-paper-step" data-id="${dir}" aria-label="${label}">${dsIcon('chevron-' + dir, {size:'sm'})}</button>`;
+  return `<div class="cb-paper-picker">
+    <label for="mail-stationery">편지지</label>
+    ${step('left', '이전 편지지')}
+    <select id="mail-stationery" class="ds-select" data-mail-field="stationery" aria-label="편지지 선택">
+      ${option('plain')}${groups.map(({name, ids}) => `<optgroup label="${h(name)} · 고급 편지지">${ids.map(option).join('')}</optgroup>`).join('')}
+    </select>
+    ${step('right', '다음 편지지')}
+  </div>`;
+}
+
+// 읽을 때는 한 장의 종이 전체를 물들이고, 쓸 때는 편집 영역에만 미리 보여 준다.
+export function stationerySurface(value) {
+  const id = mailStationeryId(value);
+  const sheet = papers[id];
+  return sheet ? ` data-letter-paper="${id}" style="--paper:${sheet.base};--wash:${sheet.ink}"` : '';
+}
+
+export function stationeryPrint(value) {
+  const id = mailStationeryId(value);
+  const sheet = papers[id];
+  if (!sheet) return '<div class="cb-paper-print" data-stationery="plain" aria-hidden="true"></div>';
+  const art = `<img class="cb-paper-art" src="./assets/mail/stationery/${id}.webp" alt="" draggable="false">`;
+  return `<div class="cb-paper-print" data-stationery="${id}" style="--paper:${sheet.base}" role="img" aria-label="${h(sheet.motif)} 편지지">${art}</div>`;
+}

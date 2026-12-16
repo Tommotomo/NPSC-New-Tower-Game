@@ -143,7 +143,8 @@ import {
 import {MAIL_LIMITS} from './game/mail-data.js';
 import {toggleMailKept} from './game/mail.js';
 import {openAllRandomMail, reactToRandomMail, updateRandomMailSettings} from './game/random-mail.js';
-import {bookPageFour} from './ui/climber-book-mail.js';
+import {bookPageFour, renderMailDispatch} from './ui/climber-book-mail.js';
+import {stationeryPrint} from './ui/mail-stationery.js';
 import {buildMailRequest} from './game/mail-request.js';
 import {validateLetterResponse} from './game/letter-schema.js';
 import {buildChapterSummaryRequest, chronicleState, commitChapterSummary, pendingChapterSpan, updateChronicleSettings} from './game/chapter-memory.js';
@@ -1383,6 +1384,7 @@ async function handleMailComposeSubmit() {
       to: recip.id,
       toKind: recip.toKind,
       text: c.text,
+      stationery: c.stationery,
       extras,
       express: Boolean(c.express),
     }, mailItemResolver(next));
@@ -4832,6 +4834,13 @@ document.addEventListener('click',async event => {
     showMailPanel();
     return;
   }
+  if (action === 'mail-paper-step') {
+    const picker = button.closest('.cb-paper-picker').querySelector('select');
+    const count = picker.options.length;
+    picker.selectedIndex = (picker.selectedIndex + (id === 'left' ? -1 : 1) + count) % count;
+    picker.dispatchEvent(new Event('change', {bubbles:true}));
+    return;
+  }
   if (action === 'mail-compose-extra') {
     if (!['useItem', 'useAppt', 'useApology'].includes(id)) return;
     sfx.play('click');
@@ -5967,6 +5976,17 @@ document.addEventListener('change',async event => {
         if (!placesList.some(p => p.id === mailUI.compose.apptPlace)) patch.apptPlace = placesList[0]?.id || '';
       }
       mailUI = {...mailUI, compose: {...mailUI.compose, ...patch}};
+      if (key === 'stationery') {
+        const sheet = event.target.closest('.cb-sheet-in');
+        const print = sheet?.querySelector('.cb-paper-print');
+        const dispatch = sheet?.querySelector('.cb-dispatch');
+        if (print && dispatch && state) {
+          print.outerHTML = stationeryPrint(val);
+          dispatch.outerHTML = withDerivedCache(() => renewalCopy(renderMailDispatch(state, mailUI.compose)));
+          announce(`편지지 선택 · ${event.target.selectedOptions[0].textContent}`);
+          return;
+        }
+      }
       showMailPanel();
     }
     return;
