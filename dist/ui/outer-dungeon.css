@@ -1,0 +1,294 @@
+/* 바깥 마을 던전: 입구 카드 · 규칙 띠 · 방 단면 · 던전 행동 띠 · 방 지도.
+   시안은 디자인 캔버스 「바깥 마을 던전」 줄(OD-Gate · OD-Inside · OD-End).
+   색은 디자인 시스템 토큰만 쓴다. 던전의 규칙 색(숨 = 물빛)은 --ds-status-info에서 가져오고,
+   종이 위(data-surface="parchment")에서는 토큰이 종이용 값으로 바뀐다. */
+
+#game :is(.od-strip, .od-dock, .od-map, .od-poster),
+dialog.od-gate {
+  --od-tone: var(--ds-status-info);
+  --od-tone-wash: color-mix(in srgb, var(--od-tone) 9%, transparent);
+  --od-tone-soft: color-mix(in srgb, var(--od-tone) 22%, transparent);
+  --od-tone-line: color-mix(in srgb, var(--od-tone) 52%, transparent);
+  word-break: keep-all;
+}
+
+/* ------------------------------------------------------------ 게이지(숨 방울) · 썰물 막대 */
+.od-gauge { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-family: var(--ds-font-ui); font-variant-numeric: tabular-nums; }
+.od-gauge-drops { display: inline-flex; align-items: center; gap: 5px; }
+.od-gauge-drops > i {
+  display: block; width: 16px; height: 16px; border-radius: var(--ds-radius-pill);
+  border: 1px dashed var(--od-tone-line); background: transparent;
+}
+.od-gauge-drops > i.is-on {
+  border: 1px solid var(--od-tone);
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--od-tone) 18%, var(--ds-bg-surface)) 0 2px, color-mix(in srgb, var(--od-tone) 62%, var(--ds-bg-surface)) 3px, var(--od-tone) 100%);
+}
+.od-gauge > b { font-size: 18px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--ds-ink-primary); }
+.od-gauge > small { font-size: var(--ds-text-label); color: var(--ds-ink-muted); }
+.od-gauge.is-low > b { color: var(--ds-status-danger); }
+.od-gauge--lg .od-gauge-drops > i { width: 20px; height: 20px; }
+
+.od-tide { position: relative; display: inline-block; flex: none; width: 72px; height: 2px; background: var(--ds-border-default); }
+.od-tide > i { position: absolute; left: 0; top: 0; bottom: 0; display: block; background: var(--od-tone); }
+.od-tide > i::after { content: ""; position: absolute; right: -3px; top: 50%; width: 7px; height: 7px; transform: translateY(-50%) rotate(45deg); background: inherit; }
+
+/* ------------------------------------------------------------ 종이 위: 규칙 띠와 방 단면 */
+#game .od-strip { display: flex; flex-direction: column; gap: 10px; margin: 0 0 14px; font-family: var(--ds-font-ui); color: var(--ds-ink-primary); flex: none; }
+#game .od-rule {
+  display: flex; align-items: center; gap: 18px; min-height: 56px; padding: 6px 14px;
+  border-top: 2px solid var(--od-tone); border-bottom: 1px solid var(--ds-border-default); background: var(--od-tone-wash);
+}
+#game .od-rule-main { display: flex; align-items: center; gap: 12px; padding-right: 18px; border-right: 1px solid var(--ds-border-default); }
+#game .od-rule-name { font-family: var(--ds-font-display); font-size: 22px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--od-tone); }
+#game .od-rule-kv { display: flex; flex-direction: column; gap: 3px; margin: 0; padding-right: 18px; border-right: 1px solid var(--ds-border-default); }
+#game .od-rule-kv:last-child { padding-right: 0; border-right: 0; }
+#game .od-rule-kv > dt { font-size: var(--ds-text-meta); line-height: 14px; color: var(--ds-ink-muted); }
+#game .od-rule-kv > dd { display: flex; align-items: center; gap: 6px; height: 20px; margin: 0; font-size: var(--ds-text-body); color: var(--ds-ink-primary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#game .od-rule-kv > dd > b { font-weight: var(--ds-weight-semibold); }
+#game .od-rule-kv > dd > small { font-size: var(--ds-text-meta); color: var(--ds-ink-muted); }
+#game .od-rule-kv .ds-icon { color: var(--od-tone); }
+#game .od-rule-kv.is-ebb > dt { color: var(--od-tone); font-weight: var(--ds-weight-semibold); }
+
+#game .od-room { display: flex; flex-direction: column; gap: 6px; }
+#game .od-room-cap { display: flex; align-items: center; gap: 8px; min-height: 22px; }
+#game .od-room-cap-label { font-size: var(--ds-text-label); font-weight: var(--ds-weight-semibold); color: var(--ds-ink-secondary); }
+#game .od-room-cap-rule { flex: 1; height: 1px; background: var(--ds-border-default); }
+
+/* 방 단면: 빗금은 바위, 가운데 방은 종이 바탕, 아래 물빛은 수면. */
+#game .od-cut {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 42%) minmax(0, 1fr); align-items: end;
+  height: 112px; overflow: hidden;
+  border-top: 1px solid var(--ds-ink-primary); border-bottom: 1px solid var(--ds-ink-primary);
+  background-color: var(--ds-bg-elevated);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ds-ink-primary) 18%, transparent) 0 1px, transparent 1px 7px);
+}
+#game .od-cut-mid {
+  position: relative; z-index: 1; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px;
+  margin-top: 12px; padding: 14px 12px 0;
+  border: 1px solid var(--ds-ink-primary); border-bottom: 0; background: var(--ds-bg-surface);
+}
+/* 천장에 고인 공기. 잠긴 방에는 공기가 없다. */
+#game .od-cut.is-air .od-cut-mid { background: linear-gradient(180deg, var(--ds-bg-surface) 0 54%, var(--od-tone-soft) 54% 100%); }
+#game .od-cut.is-air .od-cut-mid::after { content: "공기"; position: absolute; left: 10px; top: 6px; font-size: 10.5px; letter-spacing: .3em; color: var(--ds-ink-muted); }
+#game .od-cut.is-flooded .od-cut-mid::after { content: "물"; position: absolute; left: 10px; top: 6px; font-size: 10.5px; color: var(--od-tone); }
+#game .od-cut.is-flooded .od-cut-mid { background: linear-gradient(180deg, color-mix(in srgb, var(--od-tone) 14%, var(--ds-bg-surface)), var(--od-tone-soft)); }
+#game .od-cut.is-sill .od-cut-mid { background: radial-gradient(ellipse 46% 60% at 50% 108%, color-mix(in srgb, var(--ds-ink-primary) 62%, transparent) 0 46%, transparent 47%), var(--ds-bg-surface); }
+#game .od-cut-way {
+  position: relative; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px;
+  border-top: 1px solid var(--ds-ink-primary); background: linear-gradient(var(--od-tone-soft), var(--od-tone-soft)), var(--ds-bg-surface);
+  font-size: var(--ds-text-label); font-weight: var(--ds-weight-semibold); color: var(--ds-ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#game .od-cut-way:empty { visibility: hidden; }
+#game .od-cut-way.is-next { justify-content: flex-end; }
+#game .od-cut-hooks { display: inline-flex; align-items: center; gap: 10px; margin-top: 2px; }
+#game .od-cut-hooks > i { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--ds-ink-primary); background: var(--ds-bg-surface); color: var(--od-tone); }
+#game .od-cut-hooks > i.is-empty { border-style: dashed; border-color: var(--ds-border-strong); color: var(--ds-border-strong); }
+#game .od-cut-spot, #game .od-cut-boss {
+  display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; background: var(--ds-bg-surface);
+  font-size: var(--ds-text-meta); line-height: 16px; color: var(--ds-ink-secondary); white-space: nowrap;
+}
+#game .od-cut-spot { margin-top: auto; margin-bottom: 8px; color: var(--ds-accent-default); }
+#game .od-cut-spot.is-done { color: var(--ds-ink-muted); text-decoration: line-through; }
+#game .od-cut-boss { margin-top: 10px; border: 1px solid var(--ds-status-danger-border); color: var(--ds-status-danger); font-weight: var(--ds-weight-semibold); }
+
+/* ------------------------------------------------------------ 종이 아래: 던전 행동 띠 */
+#game .od-dock {
+  grid-column: 1 / -1; display: flex; flex-direction: column; min-width: 0;
+  border: 1px solid var(--ds-border-default); background: color-mix(in srgb, var(--ds-bg-canvas) 92%, transparent); backdrop-filter: blur(6px);
+  font-family: var(--ds-font-ui); color: var(--ds-ink-primary);
+}
+#game .od-dock-head { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 16px; border-bottom: 1px solid var(--ds-border-subtle); flex: none; }
+#game .od-dock-head > b { font-size: var(--ds-text-section); font-weight: var(--ds-weight-semibold); }
+#game .od-dock-count { font-family: var(--ds-font-numeric); font-style: italic; font-size: 16px; color: var(--ds-accent-default); }
+#game .od-dock-where { flex: 1; min-width: 0; font-size: var(--ds-text-label); color: var(--ds-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#game .od-dock-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 10px; padding: 10px 12px 12px; }
+#game .od-dock-body > .od-moves:only-child { grid-column: 1 / -1; flex-direction: row; }
+#game .od-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-content: start; min-width: 0; }
+#game .od-card {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; align-items: start; min-height: 72px; margin: 0; padding: 10px 12px 10px 10px;
+  border: 1px solid var(--ds-border-default); border-radius: var(--ds-control-radius); background: transparent; color: var(--ds-ink-primary);
+  font: inherit; text-align: left; cursor: pointer;
+}
+#game .od-card > .ds-sigil { color: var(--ds-ink-secondary); }
+#game .od-card-body { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+#game .od-card-body > b { font-size: 13.5px; font-weight: var(--ds-weight-semibold); line-height: 19px; }
+#game .od-card-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+#game .od-card-why, #game .od-move-why { font-size: var(--ds-text-meta); line-height: 1.5; color: var(--ds-ink-muted); }
+#game .od-card:hover:not(:disabled) { border-color: var(--ds-border-accent); }
+#game .od-card:hover:not(:disabled) > .ds-sigil { color: var(--ds-accent-default); }
+#game :is(.od-card, .od-move):focus-visible { outline: 2px solid var(--ds-accent-default); outline-offset: 2px; }
+#game :is(.od-card, .od-move):disabled { opacity: .5; cursor: not-allowed; }
+
+#game .od-moves { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#game .od-move {
+  display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 56px; margin: 0; padding: 0;
+  border: 1px solid var(--ds-border-strong); border-radius: var(--ds-control-radius); background: transparent; color: var(--ds-ink-primary);
+  font: inherit; text-align: center; cursor: pointer;
+}
+#game .od-move-cost {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; min-height: 24px; padding: 2px 8px;
+  background: var(--ds-bg-deep); color: var(--ds-ink-secondary); font-size: var(--ds-text-label);
+}
+#game .od-move-cost > .ds-icon { color: var(--od-tone); }
+#game .od-move-cost > em { font-style: normal; color: var(--ds-status-warning); }
+#game .od-move-to { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; padding: 4px 10px; font-size: var(--ds-text-section); font-weight: var(--ds-weight-semibold); line-height: 1.35; }
+#game .od-move-why { padding: 0 10px 6px; }
+#game .od-move.is-forward { border-color: var(--ds-accent-solid); background: var(--ds-accent-solid); color: var(--ds-ink-on-accent); }
+#game .od-move.is-forward .od-move-to { font-weight: var(--ds-weight-bold); }
+#game .od-move.is-forward:hover:not(:disabled) { background: var(--ds-accent-hover); border-color: var(--ds-accent-hover); }
+#game .od-move.is-back:hover:not(:disabled) { border-color: var(--ds-border-accent); color: var(--ds-accent-default); }
+#game .od-move.is-forward:disabled { background: transparent; border-color: var(--ds-border-default); color: var(--ds-ink-muted); opacity: 1; }
+
+#game :is(.od-dock, .od-map)[data-surface="parchment"] { background: var(--ds-bg-surface); backdrop-filter: none; }
+#game .od-map[data-surface="parchment"] { padding: 12px; border: 1px solid var(--ds-border-default); }
+#game .od-dock[data-surface="parchment"] { margin: 0 0 12px; }
+
+/* 귀환과 숨방의 빚 */
+#game .od-leave { display: flex; justify-content: flex-end; padding: 0 12px 12px; }
+#game .od-debt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 10px 12px 12px 16px; border-top: 1px solid var(--ds-border-subtle); }
+#game .od-debt-head { grid-column: 1; display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; }
+#game .od-debt-head > b { font-size: var(--ds-text-section); font-weight: var(--ds-weight-semibold); white-space: nowrap; }
+#game .od-debt-count { font-family: var(--ds-font-numeric); font-style: italic; font-size: 16px; color: var(--od-tone); }
+#game .od-debt-bags { display: inline-flex; gap: 2px; color: var(--od-tone); }
+#game .od-debt-rooms { min-width: 0; font-size: var(--ds-text-label); color: var(--ds-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#game .od-debt-ends { grid-column: 1; display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--ds-text-label); color: var(--ds-ink-secondary); }
+#game .od-debt-ends > li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+#game .od-debt-ends > li.is-plus .ds-icon { color: var(--ds-status-success); }
+#game .od-debt-ends > li.is-minus .ds-icon { color: var(--ds-status-warning); }
+#game .od-debt-actions { grid-column: 2; grid-row: 1 / span 2; }
+
+/* ------------------------------------------------------------ 방 사슬(입구 카드 · 방 지도 공용) */
+.od-chain { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0 0 0 26px; list-style: none; }
+.od-chain::before { content: ""; position: absolute; left: 9px; top: 4px; bottom: 14px; width: 1px; background: var(--od-tone-line); }
+.od-chain-room {
+  position: relative; display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px;
+  border: 1px solid var(--ds-border-default); background: color-mix(in srgb, var(--ds-bg-surface) 88%, transparent);
+  font-family: var(--ds-font-ui); font-size: var(--ds-text-body); color: var(--ds-ink-muted); white-space: nowrap;
+}
+.od-chain-room::before { content: ""; position: absolute; left: -22px; top: 50%; width: 9px; height: 9px; margin-top: -5px; transform: rotate(45deg); border: 1px solid var(--od-tone-line); background: var(--ds-bg-canvas); }
+.od-chain-room::after { content: ""; position: absolute; left: -12px; top: 50%; width: 12px; height: 1px; background: var(--od-tone-line); }
+.od-chain-node { display: inline-flex; color: var(--od-tone); }
+.od-chain-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.od-chain-tags { display: inline-flex; gap: 8px; margin-left: auto; font-size: var(--ds-text-meta); color: var(--ds-ink-muted); }
+.od-chain-tags > em { font-style: normal; }
+.od-chain-room.is-reached { border-color: var(--ds-border-strong); color: var(--ds-ink-primary); }
+.od-chain-room.is-reached::before { border-color: var(--od-tone); background: var(--od-tone); }
+.od-chain-room.is-here { min-height: 36px; border: 2px solid var(--ds-accent-default); background: var(--ds-bg-elevated); color: var(--ds-ink-primary); font-weight: var(--ds-weight-semibold); box-shadow: 0 0 0 4px var(--ds-accent-soft); }
+.od-chain-room.is-here::before { border-color: var(--ds-accent-default); background: var(--ds-accent-default); box-shadow: 0 0 0 4px var(--ds-accent-soft); }
+.od-chain-room.is-here .od-chain-tags { color: var(--ds-accent-default); font-weight: var(--ds-weight-regular); }
+.od-chain-room.is-boss { border-color: var(--ds-status-danger-border); }
+.od-chain-room.is-boss :is(.od-chain-node, .od-chain-tags) { color: var(--ds-status-danger); }
+.od-chain-room.is-end { border-style: dashed; background: transparent; }
+.od-chain-room.is-end.is-here { border-style: solid; }
+
+/* ------------------------------------------------------------ 오른쪽 칸: 방 지도 */
+#game .od-map { display: flex; flex-direction: column; gap: 12px; padding: 0; border: 0; background: none; font-family: var(--ds-font-ui); color: var(--ds-ink-primary); }
+#game .od-map-head { display: flex; align-items: baseline; gap: 10px; min-height: 30px; }
+#game .od-map-head > h3 { margin: 0; font-family: var(--ds-font-display); font-size: 19px; font-weight: var(--ds-weight-semibold); line-height: 1.3; }
+#game .od-map-name { flex: 1; min-width: 0; font-size: var(--ds-text-label); color: var(--ds-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#game .od-map-step { font-size: var(--ds-text-label); color: var(--ds-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#game .od-map-step > b { font-family: var(--ds-font-numeric); font-style: italic; font-size: 18px; font-weight: var(--ds-weight-medium); color: var(--ds-accent-default); }
+#game .od-map-body {
+  position: relative; padding: 30px 12px 14px;
+  border: 1px solid var(--ds-border-default);
+  background-color: color-mix(in srgb, var(--ds-bg-deep) 88%, transparent);
+  background-image: linear-gradient(180deg, var(--od-tone-soft) 0, var(--od-tone-wash) 44%, transparent 100%), radial-gradient(color-mix(in srgb, var(--ds-ink-primary) 7%, transparent) 1px, transparent 1px);
+  background-size: auto, 16px 16px;
+}
+#game .od-map-surface { position: absolute; left: 12px; right: 12px; top: 6px; display: flex; align-items: center; gap: 6px; padding-bottom: 5px; border-bottom: 1px dashed var(--od-tone-line); font-size: var(--ds-text-meta); color: var(--od-tone); }
+#game .od-map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: var(--ds-text-meta); color: var(--ds-ink-secondary); }
+#game .od-map-legend > li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#game .od-map-legend > li .ds-icon { color: var(--od-tone); }
+#game .od-map-legend > li:is(.is-here, .is-reached)::before { content: ""; width: 7px; height: 7px; transform: rotate(45deg); background: var(--od-tone); }
+#game .od-map-legend > li.is-here::before { background: var(--ds-accent-default); }
+#game .od-map-log { display: flex; flex-direction: column; margin: 0; }
+#game .od-map-log > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; border-bottom: 1px solid var(--ds-border-subtle); font-size: var(--ds-text-body); }
+#game .od-map-log dt { color: var(--ds-ink-muted); }
+#game .od-map-log dd { margin: 0; color: var(--ds-ink-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#game .od-map-log dd > b { font-weight: var(--ds-weight-semibold); }
+
+/* ------------------------------------------------------------ 왼쪽 포스터 */
+#game .od-poster .od-poster-of { font-family: var(--ds-font-ui); font-size: var(--ds-text-body); color: var(--ds-ink-secondary); white-space: nowrap; }
+#game .od-poster .scene-poster-tag { color: var(--od-tone); border-color: var(--od-tone-line); }
+
+/* 던전 안에서는 바탕 빛이 그 던전의 규칙 색으로 바뀐다(숨 = 물빛). */
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-outer-dungeon::after {
+  background:
+    radial-gradient(ellipse 60% 55% at 0% 100%, color-mix(in srgb, var(--ds-status-info) 26%, transparent), transparent 70%),
+    radial-gradient(circle at 0% 100%, transparent 0 46vw, color-mix(in srgb, var(--ds-status-info) 22%, transparent) 46vw calc(46vw + 1px), transparent calc(46vw + 2px)),
+    radial-gradient(circle at 0% 100%, transparent 0 62vw, color-mix(in srgb, var(--ds-status-info) 12%, transparent) 62vw calc(62vw + 1px), transparent calc(62vw + 2px)),
+    linear-gradient(90deg, rgba(var(--d3-g0-rgb), .82), rgba(var(--d3-g0-rgb), .46) 30%, rgba(var(--d3-g0-rgb), .46) 70%, rgba(var(--d3-g0-rgb), .86)),
+    linear-gradient(0deg, rgba(var(--d3-g0-rgb), .88), transparent 40%);
+}
+
+/* 리뉴얼 종이 안 자리: 1 메뉴 줄 / 2 규칙 띠와 방 단면 / 3 본문. 종이 아래 6 던전 행동 띠. */
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .od-strip { grid-row: 2; grid-column: 1; margin: 0 56px 12px; }
+html[data-skin="field"][data-visual-theme="d3"] #game .play-desk.is-reading-layout.is-outer-dungeon .scene-refined .scene-banner-navigation > .linked-actions { grid-row: 1; }
+html[data-skin="field"][data-visual-theme="d3"] #game .scene-refined > .d3-actions:has(.od-dock) { display: block; margin-top: 10px; max-height: none; overflow: visible; }
+/* 던전 안의 입력 칸은 탑 전투처럼 한 줄(52px)로 낮춰 장면 글에 높이를 돌려준다. 글 쓸 자리가 넉넉한 너비에서만. */
+@media (min-width: 1500px) {
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box { grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-rows: 52px !important; height: 52px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box > .composer-tools { grid-column: 1 !important; grid-row: 1 !important; align-self: center !important; margin: 0 0 0 16px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box > .composer-input { grid-column: 2 !important; grid-row: 1 !important; padding: 15px 12px 0 16px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box > .composer-actions { grid-column: 3 !important; grid-row: 1 !important; height: 52px !important; padding: 0 8px 0 4px !important; }
+  html[data-skin="field"][data-visual-theme="d3"] #game.tower-app .play-desk.is-reading-layout.is-outer-dungeon .play-stage.vx-scene .scene-writer .vx-compose-box .vx-send { align-self: center !important; }
+}
+
+/* ------------------------------------------------------------ 입구 카드(팝업 · 폭 840) */
+dialog.od-gate { margin: auto; font-family: var(--ds-font-ui); }
+dialog.od-gate:not([open]) { display: none; }
+dialog.od-gate .od-gate-form { display: flex; flex-direction: column; min-height: 0; margin: 0; }
+dialog.od-gate .od-gate-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0; padding: 0; }
+dialog.od-gate .od-gate-cut {
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 18px; border-right: 1px solid var(--ds-border-subtle);
+  background: linear-gradient(180deg, var(--od-tone-soft) 0, var(--od-tone-wash) 52%, transparent 100%);
+}
+dialog.od-gate .od-gate-surface { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 1px dashed var(--od-tone-line); font-size: var(--ds-text-meta); color: var(--od-tone); }
+dialog.od-gate .od-gate-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px 20px 18px; }
+dialog.od-gate .od-gate-summary { margin: 0; font-size: var(--ds-text-body); line-height: 1.7; color: var(--ds-ink-secondary); }
+dialog.od-gate .od-gate-stats { display: grid; grid-template-columns: 1.5fr 1fr 1.4fr; margin: 0; border-top: 1px solid var(--ds-border-subtle); border-bottom: 1px solid var(--ds-border-subtle); }
+dialog.od-gate .od-gate-stats > div { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 10px 0; }
+dialog.od-gate .od-gate-stats > div + div { padding-left: 12px; border-left: 1px solid var(--ds-border-subtle); }
+dialog.od-gate .od-gate-stats dt { font-size: var(--ds-text-meta); color: var(--ds-ink-muted); }
+dialog.od-gate .od-gate-stats dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; margin: 0; white-space: nowrap; }
+dialog.od-gate .od-gate-stats dd > b { font-family: var(--ds-font-numeric); font-style: italic; font-size: 24px; font-weight: var(--ds-weight-medium); line-height: 1; color: var(--ds-ink-primary); }
+dialog.od-gate .od-gate-stats dd > small { font-size: var(--ds-text-label); color: var(--ds-ink-secondary); }
+dialog.od-gate .od-gate-stats dd > small + b { margin-left: 8px; }
+dialog.od-gate .od-gate-sect { display: flex; flex-direction: column; gap: 6px; }
+dialog.od-gate .od-gate-sect > h3 { margin: 0; font-family: var(--ds-font-ui); font-size: var(--ds-text-label); font-weight: var(--ds-weight-semibold); color: var(--ds-ink-muted); }
+dialog.od-gate .od-gate-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+dialog.od-gate .od-gate-row { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 5px 0; border-bottom: 1px solid var(--ds-border-subtle); color: var(--ds-ink-muted); }
+dialog.od-gate .od-gate-row.is-done { color: var(--ds-status-success); }
+dialog.od-gate .od-gate-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+dialog.od-gate .od-gate-row-text > b { font-size: var(--ds-text-body); font-weight: var(--ds-weight-semibold); color: var(--ds-ink-primary); }
+dialog.od-gate .od-gate-row-text > small { font-size: var(--ds-text-label); line-height: 1.5; color: var(--ds-ink-secondary); }
+dialog.od-gate .od-gate-rule { display: flex; align-items: center; gap: 12px; }
+dialog.od-gate .od-gate-lines { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: var(--ds-text-label); line-height: 1.6; color: var(--ds-ink-secondary); }
+dialog.od-gate .od-gate-lines > li { position: relative; padding-left: 14px; }
+dialog.od-gate .od-gate-lines > li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; transform: rotate(45deg); background: var(--ds-ink-muted); }
+dialog.od-gate .od-gate-lines > li.is-plus::before { background: var(--od-tone); }
+dialog.od-gate .od-gate-lines > li.is-minus::before { background: var(--ds-status-warning); }
+dialog.od-gate .od-gate-tide { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 0; padding: 8px 12px; border-left: 2px solid var(--od-tone-line); background: var(--od-tone-wash); }
+dialog.od-gate .od-gate-tide-now { display: flex; align-items: center; gap: 8px; font-size: var(--ds-text-body); color: var(--ds-ink-primary); white-space: nowrap; }
+dialog.od-gate .od-gate-tide-now .ds-icon { color: var(--od-tone); }
+dialog.od-gate .od-gate-tide-now > b { font-weight: var(--ds-weight-semibold); }
+dialog.od-gate .od-gate-tide small { font-size: var(--ds-text-label); color: var(--ds-ink-secondary); }
+dialog.od-gate .od-gate-debt { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; border: 1px solid var(--ds-status-warning-border); background: var(--ds-status-warning-soft); font-size: var(--ds-text-label); line-height: 1.6; color: var(--ds-ink-secondary); }
+dialog.od-gate .od-gate-debt .ds-icon { flex: none; margin-top: 2px; color: var(--ds-status-warning); }
+dialog.od-gate .od-gate-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+dialog.od-gate .od-gate-party { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--ds-text-label); line-height: 1.5; color: var(--ds-ink-muted); }
+dialog.od-gate .od-gate-party .ds-icon { flex: none; }
+
+@media (max-width: 860px) {
+  dialog.od-gate .od-gate-body { grid-template-columns: minmax(0, 1fr); }
+  dialog.od-gate .od-gate-cut { border-right: 0; border-bottom: 1px solid var(--ds-border-subtle); }
+  dialog.od-gate .od-gate-foot { flex-direction: column; align-items: stretch; }
+  #game .od-dock-body { grid-template-columns: minmax(0, 1fr); }
+  #game .od-rule { flex-wrap: wrap; gap: 10px 14px; }
+  #game .od-rule-main, #game .od-rule-kv { padding-right: 14px; }
+  #game .od-debt { grid-template-columns: minmax(0, 1fr); }
+  #game .od-debt-actions { grid-column: 1; grid-row: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #game :is(.od-card, .od-move) { transition: border-color var(--ds-motion-fast) var(--ds-ease-standard), background-color var(--ds-motion-fast) var(--ds-ease-standard), color var(--ds-motion-fast) var(--ds-ease-standard); }
+}

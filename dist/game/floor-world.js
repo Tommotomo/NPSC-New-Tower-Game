@@ -16,6 +16,7 @@ import {investigationActions,investigationLead} from './dungeon-investigation.js
 import {WORLD_MINUTES,worldTime} from './world-clock.js';
 import {specialRoomDoor,specialRoomScene} from './special-rooms.js';
 import {districtScene} from './districts.js';
+import {outerDungeonScene} from './outer-dungeons.js';
 import {catOpeningWarning} from './cats.js';
 
 const outskirts = {
@@ -608,6 +609,9 @@ export function activeEncounterDetails(state) {
 }
 
 export function floorSceneContext(state) {
+  // 바깥 마을 던전 안이면 지금 방과 고유 규칙이 장면이 된다.
+  const dungeon = outerDungeonScene(state);
+  if (dungeon) return dungeon;
   const room = specialRoomScene(state);
   if (room) return room;
   const npcRoom = npcRoomScene(state);

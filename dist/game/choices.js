@@ -5,6 +5,7 @@ import {cityActions,matchCityAction} from './city-exploration.js';
 import {combatEngaged} from './combat-rules.js';
 import {jobQuestLocalChoices} from './job-quests.js';
 import {placeById} from './data.js';
+import {insideOuterDungeon} from './outer-dungeon-state.js';
 
 const choiceKey = text => text.normalize('NFKC').replace(/[\s\p{P}\p{S}]/gu,'');
 
@@ -220,6 +221,8 @@ export function getSceneChoices(state) {
 }
 
 export function getComposerChoices(state) {
+  // 바깥 마을 던전 안에서는 던전 행동 띠가 할 일을 보여 준다. 마을 거리의 권유는 물 위에서만 뜬다.
+  if (insideOuterDungeon(state)) return [];
   const choices = getSceneChoices(state);
   if (!Number.isInteger(placeById[state.place].towerFloor)) return choices;
   const actions = cityActions(state).filter(action => !action.id.endsWith('-meet-mago'));

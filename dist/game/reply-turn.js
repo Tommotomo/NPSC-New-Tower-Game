@@ -25,6 +25,7 @@ import {restoreFloorRoutes} from './floor-routes.js';
 import {ROOM_TRIP_MINUTES,enterRoomOnArrival,roomTripTarget} from './special-rooms.js';
 import {NPC_ROOM_TRIP_MINUTES,enterNpcRoomOnArrival,npcRoomTripTarget} from './tower-npc.js';
 import {DISTRICT_TRIP_MINUTES,districtMoveFromWords,districtTripTarget,enterDistrictOnArrival,inDistrict} from './districts.js';
+import {insideOuterDungeon} from './outer-dungeon-state.js';
 import {syncMailState} from './mail.js';
 import {settleRanchShipping} from './ranch-shipping.js';
 import {settleGateNotes} from './gate-notes.js';
@@ -325,6 +326,7 @@ export function advanceScene(state, command, useAI) {
   }
   if (rest) {
     if (combatEngaged(state) && !usesLegacyCombatRules(state)) throw Error('교전 중에는 쉴 수 없어. 전투를 마치거나 안전한 곳으로 철수해 줘.');
+    if (insideOuterDungeon(state)) throw Error(insideOuterDungeon(state).dungeon.name+' 안에서는 쉴 수 없어. 먼저 물 위로 올라와 줘.');
     const result = rest.kind === 'inn-rest' ? finishInnRest(state,rest,declaration || undefined) : finishRest(state,rest,declaration || undefined);
     if (rp && state.ui.draft.trim() === typed) {
       state.ui.draft = '';
@@ -360,6 +362,8 @@ export function advanceScene(state, command, useAI) {
   if (command.kind === 'start-campaign' || entersFromHall) {
     stageReturningOpening(next,readOpeningChoice(command.partyStart,state.player.name),declaration);
   } else if (command.kind === 'move' || typedMove) {
+    // 던전 안에서는 지도로 떠나지 않는다. 어귀나 끝자리에서 올라오는 행동으로 나온다.
+    if (insideOuterDungeon(state)) throw Error(insideOuterDungeon(state).dungeon.name+' 안에서는 다른 곳으로 갈 수 없어. 먼저 물 위로 올라와 줘.');
     const firstAscent = state.place === 'bellgate' && destination === 'redforge'
       && !state.visited.includes('redforge') && !state.tower.exploredFloors.some(floor => floor > 0)
       && campaignStarted(state);

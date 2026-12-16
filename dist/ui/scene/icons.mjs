@@ -176,6 +176,13 @@ const paths = {
   'ghost': '<path d="M6 20V10a6 6 0 0 1 12 0v10l-3-2l-3 2l-3-2l-3 2zM10 10h.01M14 10h.01"/>',
   'brain': '<path d="M12 18V5M12 5a3 3 0 0 0-5.8-1A4 4 0 0 0 3 11a4 4 0 0 0 1.8 7.4A4 4 0 0 0 12 18a4 4 0 0 0 7.2.4A4 4 0 0 0 21 11a4 4 0 0 0-3.2-7A3 3 0 0 0 12 5M7 8a3 3 0 0 0 3 3M17 8a3 3 0 0 1-3 3M7 15a3 3 0 0 1 3 3M17 15a3 3 0 0 0-3 3"/>',
   'movie': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M16 4v16M4 8h4M4 16h4M4 12h16M16 8h4M16 16h4"/>',
+
+  // 바깥 마을 던전(물 · 숨 · 공기주머니 · 소라 · 내려가는 계단)
+  'wave': '<path d="M3 9c2 0 2-2 4.5-2S10 9 12 9s2-2 4.5-2S19 9 21 9"/><path d="M3 15c2 0 2-2 4.5-2s2.5 2 4.5 2s2-2 4.5-2s2.500 2 4.500 2"/>',
+  'bubble': '<circle cx="12" cy="12" r="7.5"/><path d="M9 10.5a3.200 3.200 0 0 1 3-3"/>',
+  'pouch': '<path d="M9.500 4h5l-1 3.200c3.200 1.300 5 4.300 5 7.800a6.500 5.500 0 0 1-13 0c0-3.500 1.800-6.500 5-7.800z"/><path d="M10.200 7.200h3.600"/>',
+  'shell': '<path d="M12 12a1 1 0 0 1 2 0a3 3 0 0 1-6 0a5 5 0 0 1 10 0a7 7 0 0 1-14 0a9 9 0 0 1 18 0"/>',
+  'stairs-down': '<path d="M4 4h5v5h5v5h6"/><path d="M20 14v6"/>',
 };
 
 export const ICON_NAMES = Object.freeze(Object.keys(paths));
@@ -186,8 +193,8 @@ export const ICON_CATEGORIES = Object.freeze({
   status: ['info-circle', 'alert-circle', 'alert-triangle', 'circle-check', 'circle-x', 'bell', 'bulb'],
   media: ['music', 'vol', 'mute', 'play', 'pause', 'next', 'prev', 'stop', 'repeat', 'queue'],
   editor: ['layout-dashboard', 'layout-inside', 'layout-outside', 'panel-left', 'panel-right', 'device-desktop', 'palette', 'typography', 'align-left', 'align-center', 'align-right', 'align-justified', 'blockquote', 'code', 'command', 'prompt', 'git-branch', 'photo-plus', 'list-details'],
-  world: ['world', 'compass', 'map-pin', 'location-filled', 'calendar', 'clock', 'sun', 'moon', 'cloud', 'cloud-rain', 'mist', 'wind', 'flame'],
-  rpg: ['sword', 'shield', 'target', 'spark', 'bolt', 'crown', 'radar', 'diamond', 'ring', 'fuse', 'scale', 'coins', 'book', 'notebook', 'notes', 'file-description', 'receipt', 'bookmark', 'bookmarks', 'bookmark-minus', 'star', 'star-filled', 'heart', 'heart-filled', 'users', 'users-plus', 'chat', 'hand', 'gift', 'package', 'cup', 'home', 'room', 'stack', 'paw', 'zzz', 'ghost', 'brain', 'movie'],
+  world: ['world', 'compass', 'map-pin', 'location-filled', 'calendar', 'clock', 'sun', 'moon', 'cloud', 'cloud-rain', 'mist', 'wind', 'flame', 'wave', 'bubble', 'shell'],
+  rpg: ['sword', 'shield', 'target', 'spark', 'bolt', 'crown', 'radar', 'diamond', 'ring', 'fuse', 'scale', 'coins', 'book', 'notebook', 'notes', 'file-description', 'receipt', 'bookmark', 'bookmarks', 'bookmark-minus', 'star', 'star-filled', 'heart', 'heart-filled', 'users', 'users-plus', 'chat', 'hand', 'gift', 'package', 'cup', 'home', 'room', 'stack', 'paw', 'zzz', 'ghost', 'brain', 'movie', 'pouch', 'stairs-down'],
 });
 
 export const sceneIcons = Object.freeze(

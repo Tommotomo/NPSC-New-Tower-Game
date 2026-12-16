@@ -18,6 +18,7 @@ import {includeScenePeople,scenePerson,travellingParty} from './party.js';
 import {npcGrowthActions} from './npc-activities.js';
 import {inSpecialRoom,specialRoomActions} from './special-rooms.js';
 import {districtActions,districtEventBlock,districtGoFor,EVENT_DISTRICTS,exitDistrict} from './districts.js';
+import {insideOuterDungeon,outerDungeonActions} from './outer-dungeons.js';
 import {registerTownStories} from './town-standing.js';
 import {catActions,noteCatEncounter} from './cats.js';
 import {homeCityActions} from './home-city.js';
@@ -559,6 +560,8 @@ function options(state) {
   if (inSpecialRoom(state)) return [...specialRoomActions(state),...catActions(state)].map(entry=>[entry.id,entry]);
   // 탑 전용 NPC 곁 공간 안에서도 그 자리의 행동만 고른다. 본길의 조우와 채집은 본길로 돌아가서 한다.
   if (inNpcRoom(state)) return [...towerNpcEncounters(state),...catActions(state)].map(entry=>[entry.id,entry]);
+  // 바깥 마을 던전 안에서는 그 방의 행동만 고른다. 마을의 일은 물 위로 올라와서 한다.
+  if (insideOuterDungeon(state)) return outerDungeonActions(state).map(entry=>[entry.id,entry]);
   const seen = discoveredEvents(state);
   const night = state.clock ? isNightHour(worldTime(state).hour) : true;
   // 둘러보기 마을에서는 이야기마다 다가가는 방식이 붙는다(stroll.js).
@@ -588,6 +591,7 @@ function options(state) {
   for (const npc of towerNpcEncounters(state)) available.push([npc.id,npc]);
   for (const room of specialRoomActions(state)) available.push([room.id,room]);
   for (const move of districtActions(state)) available.push([move.id,move]);
+  for (const dungeon of outerDungeonActions(state)) available.push([dungeon.id,dungeon]);
   for (const left of leftCampActions(state)) available.push([left.id,left]);
   for (const voyage of voyageActions(state)) available.push([voyage.id,voyage]);
   for (const cat of catActions(state)) available.push([cat.id,cat]);
@@ -962,7 +966,8 @@ export function strollSources(state) {
   const animals = new Set(catActions(state).map(row => row.id));
   const night = state.clock ? isNightHour(worldTime(state).hour) : true;
   for (const [id,entry] of options(state)) {
-    if (id.endsWith('-meet-mago') || schedule.has(id) || growth.has(id) || entry.strollCue?.street) continue;
+    // 던전에 드나드는 행동은 장면 종이의 입구 카드와 던전 행동 띠가 맡는다.
+    if (id.endsWith('-meet-mago') || schedule.has(id) || growth.has(id) || entry.strollCue?.street || entry.outerDungeon) continue;
     if (entry.district && (entry.district.action === 'enter' || entry.district.action === 'leave')) { moves.push({id,entry}); continue; }
     if (animals.has(id)) { others.push({id,entry}); continue; }
     if (entry.strollCue) {
@@ -1089,6 +1094,7 @@ function settleCityEncounter(state,id,encounter,way) {
       ...(encounter.npcRoom ? {npcRoom:encounter.npcRoom} : {}),
       ...(encounter.specialRoom ? {specialRoom:encounter.specialRoom} : {}),
       ...(encounter.district ? {district:encounter.district} : {}),
+      ...(encounter.outerDungeonReceipt || {}),
       ...(jobOutcome ? {
         jobQuest:jobOutcome.jobQuest,
         ...(jobOutcome.fieldId ? {fieldId:jobOutcome.fieldId} : {}),

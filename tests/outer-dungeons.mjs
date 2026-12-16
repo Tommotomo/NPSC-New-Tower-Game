@@ -1,0 +1,403 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
+import {advanceScene} from '../dist/game/reply-turn.js';
+import {cityActions,strollSources} from '../dist/game/city-exploration.js';
+import {placeById} from '../dist/game/data.js';
+import {earnedXp,getCharacterLevel} from '../dist/game/character-progression.js';
+import {recordedTurnMinutes} from '../dist/game/world-clock.js';
+import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
+import {districtGoId,inDistrict} from '../dist/game/districts.js';
+import {findFixedItem} from '../dist/game/field-kit.js';
+import {floorSceneContext} from '../dist/game/floor-world.js';
+import {OUTER_DUNGEONS,outerDungeonById} from '../dist/game/outer-dungeon-data.js';
+import {OUTER_DUNGEON_LOOK_XP,bossSettled,dungeonRecord,lookedRooms,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
+import {
+  insideOuterDungeon,isOuterDungeonActionId,outerDungeonAtGate,outerDungeonBaseFloor,outerDungeonGateView,outerDungeonTide,outerDungeonView,
+} from '../dist/game/outer-dungeons.js';
+
+import {readFileSync} from 'node:fs';
+import {getComposerChoices} from '../dist/game/choices.js';
+import {sceneView} from '../dist/ui/views.js';
+import {outerDungeonDock,outerDungeonGateButton,outerDungeonMapPanel,outerDungeonPoster,outerDungeonStrip} from '../dist/ui/outer-dungeon.js';
+import {sceneIcons} from '../dist/ui/scene/icons.mjs';
+
+const D1=outerDungeonById.get('d1');
+const step=(s,command,pending=false)=>advanceScene(s,{...command,expectedTurn:s.turn},pending);
+const act=(s,id)=>step(s,{kind:'discover',discovery:id});
+const ids=s=>cityActions(s).map(action=>action.id);
+const action=(s,id)=>cityActions(s).find(row=>row.id===id);
+const restore=s=>restoreRecord(JSON.parse(JSON.stringify(s)));
+const receipt=s=>s.log.findLast(line=>line.role==='system' && line.odRoom);
+
+function route(from,to) {
+  const previous=new Map([[from,null]]);
+  const queue=[from];
+  for (const here of queue) {
+    if (here===to) break;
+    for (const next of placeById[here].exits) {
+      if (previous.has(next) || Number.isInteger(placeById[next].towerFloor) && placeById[next].towerFloor>0) continue;
+      previous.set(next,here); queue.push(next);
+    }
+  }
+  const path=[];
+  for (let at=to;at!==null;at=previous.get(at)) path.unshift(at);
+  return path.slice(1);
+}
+const travel=(s,to)=>{ for (const place of route(s.place,to)) step(s,{kind:'move',place}); };
+// 시각을 그날의 원하는 분으로 맞춘다(썰물 · 밀물을 고르기 위해).
+function setMinute(s,minute) {
+  const day=24*60;
+  for (let i=0;i<day;i++) {
+    const tide=outerDungeonTide(s,D1);
+    const now=(s.clock.elapsedMinutes+8*60)%day;
+    if (now===minute) return tide;
+    s.clock.elapsedMinutes++;
+  }
+  throw Error('minute not reached');
+}
+const FLOOD=14*60, EBB=10*60;
+
+// 숨방 회랑까지 걸어가 「빈 공기주머니」를 마친다.
+function atGate(name='잠녀손') {
+  const s=createGame({name});
+  travel(s,'sumbi');
+  act(s,districtGoId('sumbi.airhalls'));
+  return s;
+}
+function ready(name) {
+  const s=atGate(name);
+  act(s,'empty-bags');
+  return s;
+}
+function inside(name,minute=FLOOD) {
+  const s=ready(name);
+  setMinute(s,minute);
+  act(s,'od-d1-enter');
+  return s;
+}
+
+test('dungeon data: rooms are chained to the end, gathered materials are real items, and the save shape is checked', () => {
+  for (const dungeon of OUTER_DUNGEONS) {
+    assert.ok(placeById[dungeon.town],dungeon.id);
+    assert.equal(dungeon.gate.split('.')[0],dungeon.town);
+    assert.ok(dungeon.rooms.length>=6 && dungeon.rooms.length<=9,dungeon.id+' has about seven rooms');
+    dungeon.rooms.forEach((room,index)=>{
+      assert.equal(room.index,index);
+      for (const key of ['name','short','arrive','look']) assert.ok(room[key]?.trim(),dungeon.id+' room '+index+' '+key);
+      if (room.gather) assert.equal(findFixedItem(room.gather.id)?.name,room.gather.name);
+    });
+    assert.equal(dungeon.rooms[0].kind,'gate');
+    assert.equal(dungeon.rooms.at(-1).kind,'end');
+    assert.equal(dungeon.rooms[dungeon.boss.room].kind,'boss');
+    // 어귀에서 끝자리까지 길이 이어진다.
+    const reach=new Set([0]);
+    for (let i=0;i<dungeon.rooms.length;i++) for (const link of dungeon.links) if (reach.has(link.from)) reach.add(link.to);
+    assert.equal(reach.size,dungeon.rooms.length);
+    assert.equal(dungeon.foes.length,3);
+  }
+  assert.ok(validOuterDungeons(undefined));
+  assert.ok(validOuterDungeons({version:1}));
+  const run={inside:false,room:0,rule:0,max:0,base:0,borrowed:{},debt:{},credit:0,entered:0,gathered:{}};
+  assert.ok(validOuterDungeons({version:1,d1:run}));
+  assert.ok(!validOuterDungeons({version:2,d1:run}));
+  assert.ok(!validOuterDungeons({version:1,zz:run}));
+  assert.ok(!validOuterDungeons({version:1,d1:{...run,room:99}}));
+  assert.ok(!validOuterDungeons({version:1,d1:{...run,rule:7,max:6}}));
+  assert.ok(!validOuterDungeons({version:1,d1:{...run,borrowed:{1:1}}}),'room 1 has no bags');
+  assert.ok(!validOuterDungeons({version:1,d1:{...run,borrowed:{2:2},debt:{2:1}}}),'more bags than the room holds');
+  assert.ok(!validOuterDungeons({version:1,d1:{...run,gathered:{2:1}}}),'room 2 has nothing to gather');
+  assert.ok(!validOuterDungeons({version:1,d1:{...run,inside:true}}),'inside needs a fixed depth');
+});
+
+test('the ruin opens from 숨방 회랑 only after the empty bags are filled, and the depth follows the climber level', () => {
+  const s=atGate();
+  assert.equal(outerDungeonAtGate(s).id,'d1');
+  assert.match(action(s,'od-d1-enter').blocked,/빈 주머니부터 채워/);
+  assert.throws(()=>act(s,'od-d1-enter'),/빈 주머니부터 채워/);
+  let card=outerDungeonGateView(s);
+  assert.equal(card.need.done,false);
+  assert.equal(card.blocked,D1.needs.reason);
+  // 입구 구역 밖에서는 입구 카드도, 내려가는 행동도 없다.
+  act(s,districtGoId('sumbi.bulteok'));
+  assert.equal(outerDungeonGateView(s),null);
+  assert.ok(!ids(s).includes('od-d1-enter'));
+  act(s,districtGoId('sumbi.airhalls'));
+  // 던전에 드나드는 행동은 둘러보기 묶음에 섞이지 않는다.
+  const sources=strollSources(s);
+  for (const list of Object.values(sources)) assert.ok(!list.some(row=>isOuterDungeonActionId(row.id)));
+
+  act(s,'empty-bags');
+  card=outerDungeonGateView(s);
+  assert.equal(card.blocked,'');
+  assert.equal(card.need.done,true);
+  assert.equal(card.base,Math.max(1,getCharacterLevel(s)-5));
+  assert.equal(card.roomCount,7);
+  assert.deepEqual(card.perks.map(p=>p.done),[false,false]);
+  assert.equal(card.rule.start,6);
+
+  const before=s.clock.elapsedMinutes;
+  act(s,'od-d1-enter');
+  assert.equal(s.clock.elapsedMinutes-before,D1.moveMinutes);
+  const here=insideOuterDungeon(s);
+  assert.equal(here.room.index,0);
+  assert.deepEqual({rule:here.run.rule,max:here.run.max,entered:here.run.entered},{rule:6,max:6,entered:1});
+  assert.equal(here.run.base,outerDungeonBaseFloor(s));
+  assert.deepEqual(receipt(s).odRoom,{d:'d1',room:0,act:'enter',base:here.run.base});
+  assert.equal(inDistrict(s).id,'sumbi.airhalls');
+  assert.equal(outerDungeonGateView(s),null);
+  validateRecord(s);
+  // 안에서는 그 방의 행동만 보인다. 마을 구역 이동도 둘러보기도 없다.
+  assert.ok(ids(s).every(isOuterDungeonActionId),ids(s).join(' '));
+  assert.deepEqual(Object.values(strollSources(s)).flat(),[]);
+});
+
+test('breath: flooded rooms cost one, air rooms are free only at ebb, and bags give two', () => {
+  const s=inside('숨',FLOOD);
+  assert.equal(outerDungeonTide(s,D1).ebb,false);
+  act(s,'od-d1-go-1');
+  assert.equal(dungeonRecord(s,'d1').rule,5);
+  // 밀물에는 공기 고인 방으로 옮길 때도 숨이 든다.
+  assert.equal(action(s,'od-d1-go-2').label.includes('숨 −1'),true);
+  act(s,'od-d1-go-2');
+  assert.equal(dungeonRecord(s,'d1').rule,4);
+  let view=outerDungeonView(s);
+  assert.equal(view.room.bagsLeft,2);
+  act(s,'od-d1-borrow');
+  assert.equal(dungeonRecord(s,'d1').rule,6);
+  assert.deepEqual(dungeonRecord(s,'d1').borrowed,{2:1});
+  assert.match(action(s,'od-d1-borrow').blocked,/가득 찼어/);
+  view=outerDungeonView(s);
+  assert.equal(view.room.bagsLeft,1);
+  assert.deepEqual(view.borrowed,{count:1,minutes:15});
+  validateRecord(s);
+
+  // 썰물에는 공기 고인 방으로 옮길 때 숨이 들지 않는다.
+  const t=inside('썰물',EBB);
+  assert.equal(outerDungeonTide(t,D1).ebb,true);
+  act(t,'od-d1-go-1');
+  assert.match(action(t,'od-d1-go-2').label,/숨 그대로/);
+  act(t,'od-d1-go-2');
+  assert.equal(dungeonRecord(t,'d1').rule,5);
+  // 갈림: 위쪽 틈은 숨이 하나 더 든다.
+  act(t,'od-d1-go-3');
+  const fork=outerDungeonView(t).actions.filter(row=>row.move?.forward);
+  assert.deepEqual(fork.map(row=>[row.id,row.move.cost]),[['od-d1-go-4-stairs',1],['od-d1-go-4-crack',2]]);
+});
+
+test('looking gives 25 XP once per room, gathering needs a look and refills each day', () => {
+  const s=inside('살핌');
+  act(s,'od-d1-go-1');
+  assert.ok(!ids(s).includes('od-d1-gather'),'gathering spot is found by looking');
+  const xp=earnedXp(s), before=s.clock.elapsedMinutes;
+  act(s,'od-d1-look');
+  assert.equal(earnedXp(s)-xp,OUTER_DUNGEON_LOOK_XP);
+  assert.equal(s.clock.elapsedMinutes-before,D1.lookMinutes);
+  assert.match(receipt(s).text,/처음 살폈다 · 원정 \+25 XP/);
+  assert.ok(!ids(s).includes('od-d1-look'));
+  assert.deepEqual([...lookedRooms(s,'d1')],[1]);
+
+  const item=D1.rooms[1].gather.id, had=s.items[item] || 0;
+  act(s,'od-d1-gather');
+  assert.equal(s.items[item],had+1);
+  assert.match(action(s,'od-d1-gather').blocked,/오늘은 이미/);
+  assert.throws(()=>act(s,'od-d1-gather'),/오늘은 이미/);
+  // 하루가 지나면 다시 찬다.
+  s.clock.elapsedMinutes+=24*60;
+  assert.equal(action(s,'od-d1-gather').blocked,undefined);
+  act(s,'od-d1-gather');
+  assert.equal(s.items[item],had+2);
+  // 다시 살펴도 XP는 한 번뿐이고, 기록을 다시 읽어도 같다.
+  assert.equal(earnedXp(s)-xp,OUTER_DUNGEON_LOOK_XP);
+  assert.equal(earnedXp(restore(s)),earnedXp(s));
+  validateRecord(s);
+});
+
+test('when breath runs out the climber surfaces to the first room, loses thirty minutes and keeps everything', () => {
+  const s=inside('떠오름');
+  act(s,'od-d1-go-1'); act(s,'od-d1-look'); act(s,'od-d1-gather');
+  act(s,'od-d1-go-2'); act(s,'od-d1-go-3'); act(s,'od-d1-go-4-stairs'); act(s,'od-d1-go-5');
+  assert.equal(dungeonRecord(s,'d1').rule,1);
+  const item=D1.rooms[1].gather.id, had=s.items[item];
+  const go=outerDungeonView(s).actions.find(row=>row.id==='od-d1-go-6');
+  assert.equal(go.move.empties,true);
+  const before=s.clock.elapsedMinutes;
+  act(s,'od-d1-go-6');
+  const run=dungeonRecord(s,'d1');
+  assert.deepEqual({inside:run.inside,room:run.room,rule:run.rule},{inside:true,room:0,rule:0});
+  assert.equal(s.clock.elapsedMinutes-before,D1.moveMinutes+D1.rule.surfaceMinutes);
+  assert.deepEqual(receipt(s).odRoom,{d:'d1',room:0,act:'surface',from:6});
+  assert.match(receipt(s).text,/어귀로 떠올랐다/);
+  assert.equal(s.items[item],had);
+  assert.ok(reachedRooms(s,'d1').has(6));
+  // 시계를 기록에서 다시 계산해도 같은 시간이 든다.
+  const line=receipt(s);
+  assert.equal(recordedTurnMinutes(line.place,s.log.filter(l=>l.turn===line.turn)),D1.moveMinutes+D1.rule.surfaceMinutes);
+  // 숨이 없으면 내려가지 못한다. 어귀에서 숨을 고르면 다시 가득 찬다.
+  assert.match(action(s,'od-d1-go-1').blocked,/모자라/);
+  act(s,'od-d1-refill');
+  assert.equal(dungeonRecord(s,'d1').rule,6);
+  assert.ok(!ids(s).includes('od-d1-refill'));
+  validateRecord(s);
+});
+
+test('borrowed bags are a debt: filling them gives +1 next time, leaving them empties that room', () => {
+  const s=inside('빚');
+  assert.deepEqual(ids(s).filter(id=>id.startsWith('od-d1-leave')),['od-d1-leave']);
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow');
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-0');
+  const view=outerDungeonView(s);
+  assert.deepEqual(view.owed.rooms,[{name:'둘째 숨방',count:1}]);
+  assert.deepEqual(ids(s).filter(id=>id.startsWith('od-d1-leave')),['od-d1-leave-repay','od-d1-leave']);
+  const before=s.clock.elapsedMinutes;
+  act(s,'od-d1-leave-repay');
+  assert.equal(s.clock.elapsedMinutes-before,D1.moveMinutes+D1.rule.bagFillMinutes);
+  assert.equal(insideOuterDungeon(s),null);
+  assert.equal(inDistrict(s).id,'sumbi.airhalls');
+  assert.deepEqual({credit:dungeonRecord(s,'d1').credit,debt:dungeonRecord(s,'d1').debt},{credit:1,debt:{}});
+  assert.match(receipt(s).text,/빚 없음/);
+  assert.equal(outerDungeonGateView(s).rule.start,7);
+  validateRecord(s);
+
+  // 다 갚고 나온 다음 입장은 숨 7로 시작한다. 덤은 한 번 쓰면 사라진다.
+  act(s,'od-d1-enter');
+  assert.deepEqual({rule:dungeonRecord(s,'d1').rule,max:dungeonRecord(s,'d1').max,credit:dungeonRecord(s,'d1').credit},{rule:7,max:7,credit:0});
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow'); act(s,'od-d1-go-1'); act(s,'od-d1-go-0');
+  act(s,'od-d1-leave');
+  assert.deepEqual({credit:dungeonRecord(s,'d1').credit,debt:dungeonRecord(s,'d1').debt},{credit:0,debt:{2:1}});
+  assert.match(receipt(s).text,/채우지 않았다/);
+  assert.deepEqual(outerDungeonGateView(s).debt,[{name:'둘째 숨방',count:1}]);
+
+  // 다음에는 그 방 주머니가 하나 비어 있다. 나올 때 함께 채워 걸면 빚이 사라진다.
+  act(s,'od-d1-enter');
+  assert.equal(dungeonRecord(s,'d1').max,6);
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-2');
+  assert.equal(outerDungeonView(s).room.bagsLeft,1);
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-0');
+  assert.equal(outerDungeonView(s).owed.total,1);
+  act(s,'od-d1-leave-repay');
+  assert.deepEqual(dungeonRecord(s,'d1').debt,{});
+  validateRecord(s);
+});
+
+test('a companion needs a bag of their own, so two travellers borrow two at once', () => {
+  const s=inside('일행');
+  s.partyMembers=[...(s.partyMembers || []),'남라온'];
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-2');
+  const borrow=outerDungeonView(s).actions.find(row=>row.id==='od-d1-borrow');
+  assert.deepEqual(borrow.bag,{need:2,left:2,gain:2});
+  act(s,'od-d1-borrow');
+  assert.deepEqual(dungeonRecord(s,'d1').borrowed,{2:2});
+  // 셋째 숨방의 주머니 하나로는 둘이 숨을 돌리지 못한다.
+  act(s,'od-d1-go-3'); act(s,'od-d1-go-4-stairs'); act(s,'od-d1-go-5');
+  assert.match(action(s,'od-d1-borrow').blocked,/주머니 2개가 필요해/);
+});
+
+test('the keeper blocks the well room for now, and the scene context names the room and the rule', () => {
+  const s=inside('문턱',EBB);
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow'); act(s,'od-d1-go-3'); act(s,'od-d1-go-4-stairs'); act(s,'od-d1-go-5'); act(s,'od-d1-borrow');
+  act(s,'od-d1-go-6');
+  assert.equal(insideOuterDungeon(s).room.kind,'boss');
+  assert.equal(bossSettled(s,'d1'),false);
+  assert.equal(action(s,'od-d1-go-7').blocked,D1.boss.blockText);
+  assert.throws(()=>act(s,'od-d1-go-7'),/문턱을 막고/);
+  const scene=floorSceneContext(s);
+  assert.equal(scene.outerDungeon.room,'벽화방 문턱');
+  assert.match(scene.outerDungeon.rule,/^숨 \d\/6 · 썰물$/);
+  assert.match(scene.situation,/잠긴 유적 · 벽화방 문턱/);
+  const view=outerDungeonView(s);
+  assert.equal(view.step,6);
+  assert.equal(view.steps,7);
+  assert.equal(view.rooms.filter(room=>room.reached).length,7);
+  assert.equal(view.rooms[6].boss,D1.boss.name);
+  // 어귀도 끝자리도 아닌 방에서는 올라가는 행동이 없다.
+  assert.ok(!ids(s).some(id=>id.startsWith('od-d1-leave')));
+});
+
+test('inside the ruin the map and rest are closed; saving and rewinding keep the room and the breath', () => {
+  const s=inside('되감기');
+  assert.throws(()=>step(s,{kind:'move',place:'fourways'}),/다른 곳으로 갈 수 없어/);
+  assert.throws(()=>step(s,{kind:'rest-until-morning',hour:8}),/쉴 수 없어/);
+  act(s,'od-d1-go-1');
+  const turn=s.turn;
+  act(s,'od-d1-look');
+  act(s,'od-d1-go-2');
+  act(s,'od-d1-borrow');
+  validateRecord(s);
+  const copy=restore(s);
+  assert.deepEqual(dungeonRecord(copy,'d1'),dungeonRecord(s,'d1'));
+  assert.equal(insideOuterDungeon(copy).room.index,2);
+
+  rewindToBeforeTurn(s,turnRewindTarget(s,turn+1));
+  const run=dungeonRecord(s,'d1');
+  assert.deepEqual({room:run.room,rule:run.rule,borrowed:run.borrowed},{room:1,rule:5,borrowed:{}});
+  assert.equal(lookedRooms(s,'d1').size,0);
+  assert.ok(ids(s).includes('od-d1-look'));
+  validateRecord(s);
+
+  // 들어가기 전으로 되감으면 던전 기록도 사라진다.
+  const enterTurn=s.log.find(line=>line.odRoom?.act==='enter').turn;
+  rewindToBeforeTurn(s,turnRewindTarget(s,enterTurn));
+  assert.equal(insideOuterDungeon(s),null);
+  assert.equal(outerDungeonAtGate(s).id,'d1');
+  validateRecord(s);
+});
+
+test('screens: a gate button in the paper menu, then the rule strip, room cut, dungeon dock and room map inside', () => {
+  const s=ready('화면');
+  assert.match(outerDungeonGateButton(s),/data-act="outer-dungeon-open"[^>]*aria-haspopup="dialog"[\s\S]*잠긴 유적/);
+  let html=sceneView({state:s,companion:null});
+  assert.match(html,/od-gate-open/);
+  assert.doesNotMatch(html,/od-strip|od-dock|is-outer-dungeon/);
+  assert.equal(outerDungeonStrip(s),'');
+  assert.equal(outerDungeonPoster(s),'');
+
+  setMinute(s,FLOOD);
+  act(s,'od-d1-enter'); act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow');
+  html=sceneView({state:s,companion:null});
+  assert.match(html,/class="play-desk is-reading-layout is-outer-dungeon"/);
+  // 던전 안에는 여관 · 상점 · 모닥불 · 이어진 길 · 입구 단추가 없고, 마을 거리의 권유도 뜨지 않는다.
+  assert.doesNotMatch(html,/od-gate-open|data-act="inn-open"|data-act="campfire-open"|data-town-shops|vx-scene-exits/);
+  assert.deepEqual(getComposerChoices(s),[]);
+  // 포스터: 몇 번째 방인지 큰 숫자로.
+  assert.match(outerDungeonPoster(s),/scene-poster-floor">2<[\s\S]*\/ 7번째 방[\s\S]*둘째 숨방/);
+  // 규칙 띠: 숨 게이지는 색만이 아니라 숫자와 대체 글로도 읽힌다.
+  const strip=outerDungeonStrip(s);
+  assert.match(strip,/data-surface="parchment"/);
+  assert.match(strip,/role="img" aria-label="숨 6 \/ 6"/);
+  assert.equal((strip.match(/class="is-on"/g) || []).length,6);
+  assert.match(strip,/빌린 주머니<\/dt><dd>[\s\S]*<b>1<\/b><small>갚는 데 15분/);
+  assert.match(strip,/밀물/);
+  assert.match(strip,/od-cut is-air" role="img" aria-label="둘째 숨방\. 공기 고인 방\. 공기주머니 1개 남음/);
+  assert.equal((strip.match(/class="is-full"/g) || []).length,1);
+  assert.equal((strip.match(/class="is-empty"/g) || []).length,1);
+  // 행동 띠: 모든 단추가 기록 턴 행동으로 이어지고, 막힌 행동은 잠금 표시와 까닭을 함께 단다.
+  const dock=outerDungeonDock(s);
+  for (const row of outerDungeonView(s).actions) assert.ok(dock.includes('data-id="'+row.id+'"'),row.id);
+  assert.equal((dock.match(/data-act="discover-city"/g) || []).length,outerDungeonView(s).actions.length);
+  assert.match(dock,/data-id="od-d1-borrow"[^>]*disabled data-activity-locked[\s\S]*가득 찼어/);
+  assert.match(dock,/od-move is-forward"[^>]*data-id="od-d1-go-3"[\s\S]*잠긴 방 · 숨 −1 · 10분/);
+  assert.ok(html.includes(dock));
+  // 방 지도: 지금 방 · 지나온 방 · 주인 · 끝자리.
+  const map=outerDungeonMapPanel(s);
+  assert.equal((map.match(/od-chain-room /g) || []).length,D1.rooms.length);
+  assert.equal((map.match(/ is-here/g) || []).length,1);
+  assert.equal((map.match(/ is-reached/g) || []).length,3);
+  assert.match(map,/is-boss[^>]*aria-label="벽화방 문턱 · 아직 가 보지 않은 방, 잠긴 방, 주인"/);
+
+  // 어귀로 돌아오면 「숨방의 빚」 띠가 두 길을 나란히 보인다.
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-0');
+  const debt=outerDungeonDock(s);
+  assert.match(debt,/숨방의 빚[\s\S]*둘째 숨방 1[\s\S]*data-id="od-d1-leave"[\s\S]*data-id="od-d1-leave-repay"/);
+});
+
+test('dungeon screens follow the design system: registered icons, token colours only, no inline artwork', () => {
+  for (const name of ['wave','bubble','pouch','shell','stairs-down']) assert.ok(Object.hasOwn(sceneIcons,name),name);
+  const ui=readFileSync(new URL('../dist/ui/outer-dungeon.js',import.meta.url),'utf8');
+  assert.doesNotMatch(ui,/<svg\b/);
+  const css=readFileSync(new URL('../dist/ui/outer-dungeon.css',import.meta.url),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
+  assert.deepEqual(css.match(/#[0-9a-fA-F]{3,8}\b/g) || [],[]);
+  assert.equal((css.match(/\{/g) || []).length,(css.match(/\}/g) || []).length);
+  assert.doesNotMatch(css,/Pretendard|Malgun|Apple SD|system-ui|Arial|Helvetica/);
+  assert.match(readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),/ui\/outer-dungeon\.css/);
+});

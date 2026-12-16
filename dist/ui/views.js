@@ -61,6 +61,7 @@ import { sceneFontSelectHTML } from './display-prefs.js';
 import { npcProgress } from '../game/npc-progression.js';
 import { innateTree } from '../game/companion-kits.js';
 import { sceneEncounterBars } from './encounter-bar.js';
+import {inOuterDungeon, outerDungeonDock, outerDungeonGateButton, outerDungeonPoster, outerDungeonStrip} from './outer-dungeon.js';
 import { expeditionActionPad } from './expedition-action-pad.js';
 import { jobRecordSection } from './job-record.js';
 import { editableLogParagraphs, isDeletableLogEntry, isEditableLogEntry, logEditForm } from './log-edit.js';
@@ -545,10 +546,16 @@ function turnCaption(state) {
 }
 
 function sceneRouteNav(state) {
+  // 던전 안에서는 지도로 떠나지 않는다. 어귀나 끝자리에서 올라오는 행동으로 나온다.
+  if (inOuterDungeon(state)) return '';
   return `<nav class="vx-scene-exits" aria-label="인접 장소로 이동"><span class="dossier-mono linked-k">${themeLabel('LINKED //', '이어진 길')}</span><div class="linked-list">${sceneExitButtons(state)}</div></nav>`;
 }
 
 function sceneLinkedActions(state) {
+  // 던전 안에는 여관도 상점도 모닥불도 없다. 안내와 RP 집중만 남긴다.
+  if (inOuterDungeon(state)) {
+    return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${noticeCenterTrigger(state)}${rpFocusButton(state)}</div>`;
+  }
   const disabled = state.pendingReply ? ' disabled' : '';
   const inspect = sceneAction(state);
   const inspectBtn = inspect
@@ -568,8 +575,8 @@ function sceneLinkedActions(state) {
     contentHTML:`${icon('flame')}<span>모닥불</span>`,
   });
   return `<div class="linked-actions" role="group" aria-label="현재 구역 행동">${renewalLayout()
-    ? guildSceneButton(state)+inspectBtn+innBtn+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)+noticeCenterTrigger(state)
-    : guildSceneButton(state)+inspectBtn+scenePopupTriggers(state)+innBtn+townHomeButton(state)+campfireBtn+noticeCenterTrigger(state)}${rpFocusButton(state)}</div>`;
+    ? outerDungeonGateButton(state)+guildSceneButton(state)+inspectBtn+innBtn+townHomeButton(state)+campfireBtn+d3ShopButton(state)+scenePopupTriggers(state)+noticeCenterTrigger(state)
+    : outerDungeonGateButton(state)+guildSceneButton(state)+inspectBtn+scenePopupTriggers(state)+innBtn+townHomeButton(state)+campfireBtn+noticeCenterTrigger(state)}${rpFocusButton(state)}</div>`;
 }
 
 export function sceneArtwork(state,{controls=true}={}) {
@@ -619,6 +626,9 @@ export function sceneReadingTools() {
 
 // 리뉴얼 왼쪽 위의 장소 포스터: 탑 안에서는 큰 층수, 탑 바깥에서는 큰 장소 이름.
 export function scenePoster(state) {
+  // 바깥 마을 던전 안에서는 몇 번째 방인지 큰 숫자로 보인다.
+  const dungeon = outerDungeonPoster(state);
+  if (dungeon) return dungeon;
   const here = chartedPlace(state,placeById[state.place]);
   const floor = Number.isInteger(here.towerFloor) ? here.towerFloor : null;
   const region = String(here.region || '');
@@ -917,7 +927,8 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
   const artPath = sceneArt ? (base ? new URL(String(sceneArt), base).href : String(sceneArt)) : '';
   const art = artPath ? ` style="--scene-art:url('${h(artPath)}')"` : '';
   // .d3-grain: 바탕 그림 위의 노이즈 알갱이. 리뉴얼 결의 d3-theme.css만 켜고, 다른 결에서는 hidden으로 자리를 차지하지 않는다.
-  return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}"${art}>
+  const dungeon = inOuterDungeon(state);
+  return `<div class="play-desk is-reading-layout${notebookOpen ? ' notebook-open' : ''}${dungeon ? ' is-outer-dungeon' : ''}"${art}>
     <div class="d3-grain" hidden aria-hidden="true"></div>
     ${d3Left(state, {yard, activeBookTab:notebookOpen ? bookTab(statusTab) : null})}
     ${renewalLayout() ? renderClimberBook(state,statusTab,{open:notebookOpen,relationFilter,relationSort,person:bookPerson,personLoreTab:bookPersonLoreTab,gearWearer:bookGearWearer,annex,mailUI,modelReady}) : renderStatusNotebook(state,statusTab,{activeOnly:true,bagCategory,bagItem,relationFilter,relationSort,annex,mailUI,modelReady,posterHTML:d3SheetHead(statusTab)})}
@@ -930,9 +941,10 @@ export function sceneView({state, companion, yard = false, statusTab = 'status',
         ${guildSceneBanners(state,{actions:!renewalLayout()})}
         ${newsBellBanner(state)}
         ${sceneEncounterBars(state)}
+        ${dungeon ? outerDungeonStrip(state)+(renewalLayout() ? '' : outerDungeonDock(state)) : ''}
         <div id="scene-reading-scroll" class="stage-prose" data-logscroll tabindex="0" aria-label="장면 서술과 대화">${sceneStoryBody(state,companion,'discover-city',{editingLogId,confirmingRewind,toolbarHTML:sceneReadingTools(),padOutside:renewalLayout()})}</div>
       </article>
-      <div class="d3-actions" data-d3-actions>${renewalLayout() ? sceneActionCards(state) : ''}</div>
+      <div class="d3-actions" data-d3-actions>${renewalLayout() ? (dungeon ? outerDungeonDock(state) : sceneActionCards(state)) : ''}</div>
       <div id="reply-telemetry" class="reply-telemetry" aria-live="polite" hidden></div>
       <div data-mail-intent-host>${mailDraftSuggestion(state)}</div>
       ${sceneWriter(state)}

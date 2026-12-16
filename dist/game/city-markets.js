@@ -431,6 +431,11 @@ const tradePearl = localItem('trade-pearl','숨비 진주',12,'기념품','선�
   '숨방 깊은 곳 조개에서 드물게 나온 진주. 대개 네갈래 상인을 거쳐 먼 비단집까지 간다.',{originPlace:'sumbi'});
 const tradeDriedKelp = localItem('trade-driedkelp','숨비 말린 해초',5,'식료품','보존식·간식',
   '기둥집 난간에서 볕과 바닷바람에 사흘 말린 해초. 국에 넣으면 금세 풀려 바다 맛이 난다.',{originPlace:'sumbi'});
+// 숨비곶 잠긴 유적(바깥 마을 던전 D1)에서만 거두는 재료. 가게에서는 팔지 않는다.
+localItem('od1-barnacle','따개비 돌가루',4,'재료','광물·금속',
+  '잠긴 유적 돌창에 앉은 따개비를 긁어 빻은 고운 가루. 대장간에서 숫돌 가루로 쓰고, 잠녀들은 미끄러운 줄에 문지른다.',{originPlace:'sumbi'});
+localItem('od1-stonekelp','기둥 숲 돌미역',5,'재료','식물·약재',
+  '잠긴 유적 기둥 숲에서 뜯은 돌미역. 볕에 사흘 말리면 숨비 말린 해초가 되고, 생것은 약재 달일 때 넣는다.',{originPlace:'sumbi'});
 const tradeCloudWater = localItem('trade-cloudwater','구름물 병',6,'식료품','차·음료',
   '구름그물로 받은 물을 병에 담았다. 돛나루 식당 몇 곳은 이 물로만 국을 끓인다.',{originPlace:'cloudanchor'});
 const tradeWindFeather = localItem('trade-windfeather','바람새 깃털',9,'기념품','선물·기념품',

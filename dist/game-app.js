@@ -12,6 +12,7 @@ import {inSpecialRoom,mapSideRooms,roomTripTarget} from './game/special-rooms.js
 import {inNpcRoom,mapNpcRooms,npcRoomTripTarget} from './game/tower-npc.js';
 import {districtById,districtGoId,districtTripTarget,inDistrict,mapDistricts} from './game/districts.js';
 import {chooseCampfireTime, chooseInnStay} from './ui/campfire.js';
+import {chooseOuterDungeonEntry, inOuterDungeon, outerDungeonMapPanel} from './ui/outer-dungeon.js';
 import {homeLeaveNotice} from './game/home-city.js';
 import {adventureDay,worldWeekday, correctWorldClock,formatWorldClock,worldWeather} from './game/world-clock.js';
 // Define <wa-select> before the first render. A deferred import let every saved
@@ -1458,7 +1459,7 @@ function paintReplyControls() {
     button.disabled = !canAct();
   }
   updateSendButton();
-  for (const button of document.querySelectorAll('[data-act="inspect"],[data-act="move"],[data-act="choose"],[data-act="discover-city"],[data-act="campfire-open"],[data-act="inn-open"]')) {
+  for (const button of document.querySelectorAll('[data-act="inspect"],[data-act="move"],[data-act="choose"],[data-act="discover-city"],[data-act="campfire-open"],[data-act="inn-open"],[data-act="outer-dungeon-open"]')) {
     button.disabled = button.dataset.act === 'move' ? !canMove(button.dataset.id) : !canAct() || button.hasAttribute('data-expedition-locked') || button.hasAttribute('data-activity-locked');
   }
   for (const button of content.querySelectorAll('[data-job-stage]')) {
@@ -2024,6 +2025,8 @@ function showPlay(snapshot = null) {
   const {scroll,scrollTop,historyOpen,historyBodyBefore,historyScroll,cityOpen,sheetsBefore,railScroll,bagGridBefore,bagGridScroll} = snapshot || readSceneScroll();
   const desk = content.querySelector('.play-desk');
   desk.classList.toggle('notebook-open',notebookOpen);
+  // 책상은 부분만 다시 그리므로 던전 안팎의 바탕 빛도 따로 옮겨 준다.
+  desk.classList.toggle('is-outer-dungeon',Boolean(next.querySelector('.play-desk')?.classList.contains('is-outer-dungeon')));
   // 장소가 바뀌면 바탕 풍경(--scene-art)도 바꾼다. 책상은 부분만 다시 그리므로 따로 옮겨 준다.
   const nextArt = next.querySelector('.play-desk')?.style.getPropertyValue('--scene-art') || '';
   if (desk.style.getPropertyValue('--scene-art') !== nextArt) {
@@ -2373,8 +2376,10 @@ function renderRightHudNow() {
   const prevPickedEl = host.querySelector('.presence-body > .presence-card.is-picked .presence-person');
   const prevPickedName = prevPickedEl?.dataset?.presencePerson || null;
   const prevPickedOpen = Boolean(prevPickedEl?.open);
-  const mapMarkup = `<section class="dossier-panel pathway-panel" aria-label="탐색 경로도">${mapContent()}</section>`;
-  const presenceMarkup = renderPresenceIntelPanel(state, {pickedName: prevPickedName});
+  // 바깥 마을 던전 안에서는 지도 대신 방 지도를 건다. 물속에는 마을 사람이 없으니 「이곳의 인물」도 접는다.
+  const dungeon = inOuterDungeon(state);
+  const mapMarkup = dungeon ? outerDungeonMapPanel(state) : `<section class="dossier-panel pathway-panel" aria-label="탐색 경로도">${mapContent()}</section>`;
+  const presenceMarkup = dungeon ? '' : renderPresenceIntelPanel(state, {pickedName: prevPickedName});
   const markup = renewalCopy(mapMarkup + presenceMarkup + (renewalWindows() ? d3PartyPanel(state) : ''));
   const previous = host.firstElementChild && toolRender.get(host);
   if (previous?.markup !== markup) {
@@ -4362,6 +4367,16 @@ document.addEventListener('click',async event => {
     const turn=Number(button.dataset.turn), slot=state.id;
     const command=await chooseCampfireTime(button,state);
     if (command && state?.id===slot) return chooseScene(command.kind,command,turn);
+    return;
+  }
+  if (action === 'outer-dungeon-open') {
+    if (!canAct()) return;
+    const turn=Number(button.dataset.turn), slot=state.id;
+    const choice=await chooseOuterDungeonEntry(button,state);
+    if (!choice || state?.id!==slot) return;
+    // 「가방 확인」은 의뢰 · 보급 창의 가방 갈피를 연다.
+    if (choice.kind === 'bag') return void document.querySelector('.scene-dock-btn[data-id="field"][data-field-tab="bag"]')?.click();
+    if (choice.kind === 'enter') return chooseScene('discover',choice.id,turn);
     return;
   }
   if (action === 'inn-open') {

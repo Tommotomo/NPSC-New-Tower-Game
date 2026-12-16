@@ -131,6 +131,7 @@ import {BOND_STORIES} from './bond-stories.js';
 import {BOND_CHAPTERS} from './bond-chapters.js';
 import {bondQuestId} from './bond-progress.js';
 import {jobKeepsakeItems} from './job-quest-data.js';
+import {validOuterDungeons} from './outer-dungeon-state.js';
 import {JOB_QUESTS,jobQuestById,jobQuestView,performJobQuestAction} from './job-quests.js';
 import {
   isValidStoredCategory,
@@ -653,6 +654,7 @@ export function validField(state) {
   }
   if (f.worldEvents !== undefined && !validWorldEvents(f.worldEvents)) return false;
   if (!validStroll(f.stroll)) return false;
+  if (!validOuterDungeons(f.outerDungeons)) return false;
   if (!validBank(f.bank)) return false;
   if (f.mail !== undefined && !validMail(f.mail)) return false;
   if (f.guild !== undefined && !validGuild(f.guild)) return false;
