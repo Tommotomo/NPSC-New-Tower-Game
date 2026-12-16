@@ -1,5 +1,5 @@
 // 편지 시스템 핵심 규칙: 저장 구조·이관·우편 거점·배달 시간·받는 이·편지 쓰기·수신 발생·약속·동봉·기본 서술·일지/장면 연결.
-// 언제 누구에게서 무엇이 오는지, 동봉품·약속·호감은 모두 이 모듈(게임)이 결정한다. 모델은 본문만 쓴다.
+// 언제 누구에게서 무엇이 오는지, 동봉품·약속·신뢰는 모두 이 모듈(게임)이 결정한다. 모델은 본문만 쓴다.
 import {guildRescueLetters} from './guild.js';
 import {refreshLetterMemories} from './chapter-memory.js';
 import {letterGist, letterText} from './mail-memory.js';
@@ -9,6 +9,7 @@ import {characterSpeechSamples} from './cast-library.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {characterAffinities} from './affinity.js';
+import {isRomanticStage, relationshipValue} from './relationship-value.js';
 import {keywordAnswer} from './personal-stories.js';
 import {partyRoster, travellingParty} from './party.js';
 import {adventureDay, backyardDay, calendarDateAt, calendarDateForAdventureDay, calendarDayIndex, formatWorldClock, travelMinutes, worldTime} from './world-clock.js';
@@ -214,7 +215,7 @@ function hasSharedSceneFor(state, name) {
   return false;
 }
 
-export function pickProactiveTopic(state, name, {tone = '편함', seed = 0, pets = null, excludeIds = null} = {}) {
+export function pickProactiveTopic(state, name, {tone = '편함', seed = 0, pets = null, excludeIds = null, travellingTogether = travellingParty(state).includes(name)} = {}) {
   const mail = mailState(state);
   const recentTopics = Array.isArray(excludeIds)
     ? excludeIds
@@ -232,7 +233,8 @@ export function pickProactiveTopic(state, name, {tone = '편함', seed = 0, pets
 
   const taciturn = tone === '차갑고 짧게' || name === '사공묵' || name === '편도아';
   const hasShared = hasSharedSceneFor(state, name);
-  const eligible = GREETING_TOPICS.filter(t => (!t.chatty || !taciturn) && (!t.requiresShared || hasShared));
+  const eligible = GREETING_TOPICS.filter(t => (!t.chatty || !taciturn) && (!t.requiresShared || hasShared)
+    && !(travellingTogether && t.id === 'town_scene'));
   const fresh = eligible.filter(t => !recentTopics.includes(t.id));
   const pool = fresh.length ? fresh : eligible.filter(t => !recentTopics.slice(0, 2).includes(t.id));
   const finalPool = pool.length ? pool : eligible;
@@ -371,6 +373,7 @@ function validInboxEntry(entry) {
   if (!['reply', 'greeting', 'event', 'resident', 'institution_letter', 'notice', 'random'].includes(entry.kind)) return false;
   if (!validCourier(entry, entry.from)) return false;
   if (entry.kept !== undefined && typeof entry.kept !== 'boolean') return false;
+  if (entry.travellingTogether !== undefined && typeof entry.travellingTogether !== 'boolean') return false;
   if (!whole(entry.sentAt) || !whole(entry.arriveAt)) return false;
   if (entry.openedAt !== null && entry.openedAt !== undefined && !whole(entry.openedAt)) return false;
   return true;
@@ -633,7 +636,7 @@ export function canUseExpress(state, to) {
   const today = state?.clock ? adventureDay(state.clock) : 0;
   const usedToday = mailState(state).outbox.some(o => o.express && o.sentAt !== null &&
     (o.courier ?? 'saebyeok') === courier && adventureDay(state.clock, o.sentAt) === today);
-  const discount = !kuduni && (characterAffinities(state).get('원새벽')?.score ?? 0) >= MAIL_LIMITS.expressDiscountScore;
+  const discount = !kuduni && relationshipValue(characterAffinities(state).get('원새벽')) >= MAIL_LIMITS.expressDiscountScore;
   const label = expressLabel(courier);
   return {
     courier, label, unlocked, usedToday,
@@ -719,9 +722,15 @@ export function hasMetTowerNpc(state, name) {
   return (state?.log || []).some(l => l.person === name || l.speaker === name || l.npcId === npc.id || l.npcEncounter?.id === npc.id || l.npcEncounter?.name === name);
 }
 
-function lastContactDay(state, name) {
+// 동행 중에도 연인·약혼자·부부는 우편을 주고받는다. 신뢰가 높다는 이유만으로는 허용하지 않는다.
+function excludedMailCompanions(state, affinities) {
+  return new Set(travellingParty(state).filter(name => !isRomanticStage(affinities.get(name)?.confirmed)));
+}
+
+function lastContactDay(state, name, travellingPartner) {
   const mail = mailState(state);
-  let latest = mail.meta?.lastSeenDay?.[name] ?? 0;
+  // 함께 걷는 하루하루가 안부 대기를 초기화하지 않도록 실제 서신 왕래만 센다.
+  let latest = travellingPartner ? 0 : (mail.meta?.lastSeenDay?.[name] ?? 0);
   for (const o of mail.outbox) {
     if (o.to === name && o.sentAt !== null) latest = Math.max(latest, adventureDay(state.clock, o.sentAt));
   }
@@ -743,30 +752,32 @@ function lastGreetingDay(state, name) {
 }
 
 export function nextGreetingDaysRemaining(state, name) {
-  return greetingDaysRemaining(state, name, characterAffinities(state).get(name));
+  const affinities = characterAffinities(state);
+  if (excludedMailCompanions(state, affinities).has(name)) return null;
+  return greetingDaysRemaining(state, name, effectiveGreetingTier(state, name, affinities.get(name)));
 }
 
 function effectiveGreetingTier(state, name, affinity) {
   const tier = mailTierRules(affinity);
   if (tier.sendsGreeting) return tier;
-  const score = affinity?.score ?? 0;
-  // 평상 「트인 사이」 · 찻자리 계기 편지 예외: 아는 사이(10~29)여도 12일 간격으로 먼저 안부를 보낸다.
-  if (score >= 10 && score < 30 && (isGateOpenBond(state, name) || hasPorchTeaLetter(state, name))) {
+  const trust = relationshipValue(affinity);
+  // 평상 「트인 사이」 · 찻자리 계기 편지 예외: 신뢰 10~29여도 12일 간격으로 먼저 안부를 보낸다.
+  if (trust >= 10 && trust < 30 && (isGateOpenBond(state, name) || hasPorchTeaLetter(state, name))) {
     return {band: 'open_bond', sendsGreeting: true, silentDays: 7, gapDays: 12, replyMult: 1, tone: '편함'};
   }
   return tier;
 }
 
-function greetingDaysRemaining(state, name, affinity) {
+function greetingDaysRemaining(state, name, tier) {
   const mail = mailState(state);
   const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
   if (!Number.isFinite(freq.intervalMult)) return null;
-  const tier = effectiveGreetingTier(state, name, affinity);
   if (!tier.sendsGreeting) return null;
   const today = state?.clock ? adventureDay(state.clock) : 0;
   const needSilent = Math.max(1, Math.round(tier.silentDays * freq.intervalMult));
   const needGap = Math.max(1, Math.round(tier.gapDays * freq.intervalMult));
-  const sinceContact = today - lastContactDay(state, name);
+  const travellingPartner = tier.band === 'lover' && travellingParty(state).includes(name);
+  const sinceContact = today - lastContactDay(state, name, travellingPartner);
   const sinceGreet = today - lastGreetingDay(state, name);
   const waitSilent = Math.max(0, needSilent - sinceContact);
   const waitGap = Math.max(0, needGap - sinceGreet);
@@ -775,8 +786,8 @@ function greetingDaysRemaining(state, name, affinity) {
 
 export function eligibleMailRecipients(state) {
   const roster = partyRoster(state);
-  const party = new Set(travellingParty(state));
   const affinities = characterAffinities(state);
+  const excluded = excludedMailCompanions(state, affinities);
   const mail = mailState(state);
   const awaiting = new Set(
     mail.outbox.filter(o => o.status === 'transit' || o.status === 'delivered').map(o => o.to)
@@ -784,13 +795,13 @@ export function eligibleMailRecipients(state) {
   const list = [];
 
   for (const name of ALL_FIXED_MAIL_NAMES) {
-    if (!roster.known.includes(name) || party.has(name)) continue;
+    if (!roster.known.includes(name) || excluded.has(name)) continue;
     const aff = affinities.get(name) || {score: 0, stage: '얼굴만 아는 사이', confirmed: null, canApologize: false};
     const prof = fixedMailProfile(name);
     const deliv = computeDelivery(state, {to: name, toKind: 'fixed', express: false});
     // All recipients share the same chronicle replay. Replaying it again for
     // every greeting estimate made opening the composer stall on long saves.
-    const rem = greetingDaysRemaining(state, name, aff);
+    const rem = greetingDaysRemaining(state, name, effectiveGreetingTier(state, name, aff));
     const placeLabel = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
       : prof.receivePlace === 'canaan_board' ? '가나안 비밀 연락함'
       : (placeById[prof.receivePlace]?.name || prof.receivePlace);
@@ -799,6 +810,7 @@ export function eligibleMailRecipients(state) {
       name,
       toKind: 'fixed',
       stage: aff.stage,
+      ...(roster.travellers.includes(name) ? {travellingTogether: true} : {}),
       score: aff.score,
       ...(Number.isInteger(aff.trust) ? {trust: aff.trust} : {}),
       canApologize: Boolean(aff.canApologize),
@@ -1022,6 +1034,9 @@ export function dispatchDraftMail(state, outboxId, itemResolver = null) {
   const mail = mailState(state);
   const entry = mail.outbox.find(o => o.id === outboxId && o.status === 'draft');
   if (!entry) throw new Error('보관된 편지를 찾을 수 없어.');
+  if (entry.toKind === 'fixed' && excludedMailCompanions(state, characterAffinities(state)).has(entry.to)) {
+    throw new Error('동행 중에는 연인·약혼자·배우자에게만 편지를 부칠 수 있어.');
+  }
   if (sentCountToday(state) >= MAIL_LIMITS.maxDailySend) {
     throw new Error(`하루 편지 한도(${MAIL_LIMITS.maxDailySend}통)를 모두 채웠어.`);
   }
@@ -1067,6 +1082,12 @@ export function deleteDraftMail(state, outboxId) {
 function pushInboxOnce(state, entry) {
   const mail = mailState(state);
   if (mail.inbox.some(m => m.id === entry.id)) return false;
+  // 개봉 전에 파티가 바뀌어도 편지를 보낼 당시의 상황을 기억한다.
+  if (entry.fromKind === 'fixed' && travellingParty(state).includes(entry.from)) {
+    entry.travellingTogether = true;
+    entry.fromPlaceId = state.place;
+    entry.fromPlace = (placeById[state.place]?.name || state.place) + ' · 동행 중';
+  }
   mail.inbox.unshift(entry);
   return true;
 }
@@ -1082,15 +1103,13 @@ function npcBusyUntil(state, name) {
   return maxEnd;
 }
 
-function decideAppointmentAcceptance(state, to, appt, aff) {
-  const score = aff?.score ?? 0;
+function decideAppointmentAcceptance(to, appt, trust) {
   if (FLOOR38_CAST.includes(to)) {
-    return appt.place === 'tower38' && score >= 30;
+    return appt.place === 'tower38' && trust >= 30;
   }
   const cast = CAST_BY_NAME.get(to);
   const isHaunt = Boolean(cast?.haunts?.includes(appt.place) || cast?.hometown?.place === appt.place || fixedMailProfile(to)?.receivePlace === appt.place);
-  if (isHaunt) return score >= 30;
-  return score >= 60;
+  return trust >= (isHaunt ? 30 : 60);
 }
 
 export function appointmentCalendarDay(clock, appt) {
@@ -1145,9 +1164,11 @@ function processOutboxDeliveries(state, now, itemResolver) {
       }
     }
 
-    // 2) 적대(-60 이하)면 뜯지 않은 채 반송
-    const aff = out.toKind === 'fixed' ? affinities.get(out.to) : null;
-    if (out.toKind === 'fixed' && (aff?.score ?? 0) <= -60) {
+    // 2) 신뢰가 없는 구버전의 적대 수치(-60 이하)만 반송한다.
+    const isFixed = out.toKind === 'fixed';
+    const aff = isFixed ? affinities.get(out.to) : null;
+    const trust = relationshipValue(aff);
+    if (isFixed && trust <= -60) {
       out.status = 'returned';
       out.returnedReason = '받지 않음 (호감 −60 이하 · 뜯지 않은 채 돌아옴)';
       addMailLog(state, `편지 반송 · ${out.to}에게 보낸 편지가 「받지 않음」 표식과 함께 돌아왔다.`, {id: out.id, action: 'return', to: out.to});
@@ -1159,7 +1180,6 @@ function processOutboxDeliveries(state, now, itemResolver) {
     out.replyScheduled = true;
 
     // 3) 답장 생성 예약
-    const isFixed = out.toKind === 'fixed';
     const prof = isFixed ? fixedMailProfile(out.to) : towerNpcMailProfile(out.to);
     const tier = isFixed ? mailTierRules(aff) : {replyMult: 1, tone: '친근'};
     const baseHours = prof?.replyHours || 8;
@@ -1176,7 +1196,7 @@ function processOutboxDeliveries(state, now, itemResolver) {
 
     let replyAppt = null;
     if (isFixed && out.extras?.appointment) {
-      const accepted = decideAppointmentAcceptance(state, out.to, out.extras.appointment, aff);
+      const accepted = decideAppointmentAcceptance(out.to, out.extras.appointment, trust);
       const dayText = formatAppointmentDay(state, out.extras.appointment);
       const placeName = placeById[out.extras.appointment.place]?.name || out.extras.appointment.place;
       if (accepted) {
@@ -1207,7 +1227,7 @@ function processOutboxDeliveries(state, now, itemResolver) {
     // 선물 답례 1회 (고정 인물, 동봉 선물을 처음 받았을 때)
     let enclosed = null;
     const giftReturnKey = `gift_return:${out.to}`;
-    if (isFixed && out.extras?.item && !mail.meta.seededTriggers.includes(giftReturnKey) && (aff?.score ?? 0) >= 10) {
+    if (isFixed && out.extras?.item && !mail.meta.seededTriggers.includes(giftReturnKey) && trust >= 10) {
       mail.meta.seededTriggers.push(giftReturnKey);
       const specId = TOWN_SPECIALTY_GIFT_BY_PLACE[prof.receivePlace] || 'item.gift.wildflower';
       enclosed = {id: specId, reason: '선물 답례'};
@@ -1266,12 +1286,12 @@ function processTriggerLetters(state, now, today) {
   if (triggerLettersToday(state, today) >= 1) return;
   const affinities = characterAffinities(state);
   const roster = partyRoster(state);
-  const party = new Set(travellingParty(state));
+  const excluded = excludedMailCompanions(state, affinities);
   const seenEvents = new Set((state.log || []).filter(l => l.role === 'system' && l.cityEvent).map(l => l.cityEvent));
 
   const trySendEvent = (key, sender, cause, must, delayMinutes = 180, topicId = null) => {
     if (triggerLettersToday(state, today) >= 1) return false;
-    if (!FIXED_SET.has(sender) || party.has(sender)) return false;
+    if (!FIXED_SET.has(sender) || excluded.has(sender)) return false;
     if (!markTrigger(mail, key)) return false;
     const prof = fixedMailProfile(sender);
     const placeName = prof.receivePlace === 'tower38' ? '38층 붉은 갓 장터'
@@ -1288,7 +1308,10 @@ function processTriggerLetters(state, now, today) {
     });
   };
 
-  // 1) 구역 보스 격퇴 → 호감 30+ 헤어진 동료 또는 최고 호감 인물
+  const trustOf = name => relationshipValue(affinities.get(name));
+  const byTrust = (a, b) => trustOf(b) - trustOf(a);
+
+  // 1) 구역 보스 격퇴 → 신뢰 30 이상인 인물 중 가장 신뢰가 높은 사람
   for (const fl of state.tower?.clearedFloors || []) {
     const zone = BOSS_FLOOR_TO_ZONE.get(fl);
     if (!zone) continue;
@@ -1296,19 +1319,19 @@ function processTriggerLetters(state, now, today) {
     if (mail.meta.seededTriggers.includes(key)) continue;
     const floorObj = FLOOR_BY_NUM.get(fl);
     const candidates = ALL_FIXED_MAIL_NAMES
-      .filter(n => roster.known.includes(n) && !party.has(n) && (affinities.get(n)?.score ?? 0) >= 30)
-      .sort((a, b) => (affinities.get(b)?.score ?? 0) - (affinities.get(a)?.score ?? 0));
+      .filter(n => roster.known.includes(n) && !excluded.has(n) && trustOf(n) >= 30)
+      .sort(byTrust);
     if (candidates.length) {
       if (trySendEvent(key, candidates[0], key, [`길드 게시로 ${floorObj?.zoneName || zone} ${fl}층 보스를 넘었다는 소식을 들었다`], 240)) return;
     }
   }
 
-  // 2) 위기 철수로 구조됨 → 연인·절친(90+)
+  // 2) 위기 철수로 구조됨 → 연인 또는 신뢰 90 이상
   const rescueLine = (state.log || []).findLast(l => l.combatTactic?.crisis);
   if (rescueLine && !mail.meta.seededTriggers.includes(`rescue:${rescueLine.id}`)) {
     const close = ALL_FIXED_MAIL_NAMES
-      .filter(n => roster.known.includes(n) && !party.has(n) && ((affinities.get(n)?.score ?? 0) >= 90 || affinities.get(n)?.confirmed === '연인'))
-      .sort((a, b) => (affinities.get(b)?.score ?? 0) - (affinities.get(a)?.score ?? 0));
+      .filter(n => roster.known.includes(n) && !excluded.has(n) && (trustOf(n) >= 90 || isRomanticStage(affinities.get(n)?.confirmed)))
+      .sort(byTrust);
     if (close.length) {
       if (trySendEvent(`rescue:${rescueLine.id}`, close[0], `rescue:${rescueLine.id}`, ['구난소 종 소식을 듣고 위기 철수로 구조됐다는 소식을 들었다'], DAY_MINUTES)) return;
     }
@@ -1317,7 +1340,7 @@ function processTriggerLetters(state, now, today) {
   // 3) 고향 마을 고유 사건 해결 → 그 마을이 고향인 인물 (만난 적 있음)
   for (const cast of castCanon) {
     const home = cast.hometown?.place;
-    if (!home || !roster.known.includes(cast.name) || party.has(cast.name)) continue;
+    if (!home || !roster.known.includes(cast.name) || excluded.has(cast.name)) continue;
     const profRes = RESIDENT_MAIL_PROFILES[home];
     if (!profRes) continue;
     const solved = profRes.triggerEvents.find(ev => seenEvents.has(ev));
@@ -1327,23 +1350,22 @@ function processTriggerLetters(state, now, today) {
     if (trySendEvent(key, cast.name, key, [`고향 ${profRes.placeName}에서 등반자 이름을 들었다`], 360)) return;
   }
 
-  // 4) 갈등(모욕·배신) 기록 3일 뒤, 호감 > -60
+  // 4) 갈등(모욕·배신) 기록 3일 뒤, 구버전 반송 대상은 제외
   for (const line of state.log || []) {
     if (line.role !== 'system' || !['insult', 'betrayal'].includes(line.affinityEvent) || !line.person) continue;
     const key = `conflict:${line.person}:${line.id}`;
     if (mail.meta.seededTriggers.includes(key)) continue;
-    const score = affinities.get(line.person)?.score ?? 0;
-    if (score <= -60 || party.has(line.person)) continue;
+    if (trustOf(line.person) <= -60 || excluded.has(line.person)) continue;
     if (trySendEvent(key, line.person, key, ['둘 사이에 갈등이 있었다. 먼저 손을 내밀지 따질지는 인물의 성격대로 쓴다'], 3 * DAY_MINUTES)) return;
   }
 
   // 5) 그리 친하지 않아도 최근에 만나 커다란 서사(여러 턴의 깊은 장면·큰 사건)를 함께 겪은 인물
-  const presentNow = new Set([state.encounter, ...(state.scenePeople || []), ...party].filter(Boolean));
+  const presentNow = new Set([state.encounter, ...(state.scenePeople || []), ...travellingParty(state)].filter(Boolean));
   const storyCandidates = [];
   for (const name of ALL_FIXED_MAIL_NAMES) {
     if (!roster.known.includes(name) || presentNow.has(name)) continue;
-    const score = affinities.get(name)?.score ?? 0;
-    if (score <= -60) continue;
+    const trust = trustOf(name);
+    if (trust <= -60) continue;
     const story = recentBigStoryFor(state, name);
     if (!story) continue;
     const key = `story:${name}:${story.endTurn}`;
@@ -1354,11 +1376,11 @@ function processTriggerLetters(state, now, today) {
       const prevDay = adventureDay(state.clock, recentStoryMail.sentAt);
       if (Math.abs(story.endTurn - prevTurn) < 8 || (today - prevDay) < 5) continue;
     }
-    storyCandidates.push({name, score, story, key});
+    storyCandidates.push({name, trust, story, key});
   }
   storyCandidates.sort((a, b) => (b.story.endTurn - a.story.endTurn) || (b.story.turnCount - a.story.turnCount));
   for (const cand of storyCandidates) {
-    const must = cand.score < 30
+    const must = cand.trust < 30
       ? [
           '아직 아주 가까운 사이는 아니지만, 최근 함께 겪은 큰 일이 계속 마음에 남아 먼저 편지를 보낸다',
           '최근 함께 겪은 그 사건이나 대화에서 남은 여운, 뒤늦게 전하고 싶은 말이나 궁금한 점 한 가지를 적는다',
@@ -1382,8 +1404,8 @@ function processPetAdoptionLetters(state, now, today) {
   ).length;
   if (petLettersToday >= 1) return;
 
-  const party = new Set(travellingParty(state));
   const affinities = characterAffinities(state);
+  const excluded = excludedMailCompanions(state, affinities);
   const owners = [...new Set(homes.map(r => r?.recipient?.name).filter(Boolean))];
   const unopenedPetUpdates = mail.inbox.filter(m => m.topicId === 'pet_update' && m.openedAt === null).length;
 
@@ -1391,7 +1413,7 @@ function processPetAdoptionLetters(state, now, today) {
     const isFixed = FIXED_SET.has(owner);
     const aff = isFixed ? affinities.get(owner) : null;
     if (isFixed) {
-      if (party.has(owner) || (aff?.score ?? 0) <= -60) continue;
+      if (excluded.has(owner) || relationshipValue(aff) <= -60) continue;
     }
     const lastFromOwner = mail.inbox.find(m => m.from === owner);
     if (lastFromOwner) {
@@ -1658,7 +1680,7 @@ function processInstitutionMail(state, now) {
   // 3) 주민회 위새봄 — 종루 소식 결말 참여
   for (const line of state.log || []) {
     if (line.role === 'system' && line.worldEvent?.resolved) {
-      const bonus = (affinities.get('위새봄')?.score ?? 0) >= 30 ? '위새봄과 호감 30 이상이므로 여백(추신)에 사담 한 줄을 붙인다' : '';
+      const bonus = relationshipValue(affinities.get('위새봄')) >= 30 ? '여백(추신)에 사담 한 줄을 붙인다' : '';
       pushInst(
         'council',
         `world:${line.worldEvent.id}`,
@@ -1756,51 +1778,51 @@ function processGreetingLetters(state, now, today) {
   if (recentWindowCount >= freq.dailyCap) return;
 
   const roster = partyRoster(state);
-  const party = new Set(travellingParty(state));
   const affinities = characterAffinities(state);
+  const excluded = excludedMailCompanions(state, affinities);
 
   const candidates = [];
   for (const name of ALL_FIXED_MAIL_NAMES) {
-    if (!roster.known.includes(name) || party.has(name)) continue;
+    if (!roster.known.includes(name) || excluded.has(name)) continue;
     const aff = affinities.get(name);
     const tier = effectiveGreetingTier(state, name, aff);
     if (!tier.sendsGreeting) continue;
-    const rem = nextGreetingDaysRemaining(state, name);
+    const rem = greetingDaysRemaining(state, name, tier);
     if (rem === null || rem > 0) continue;
     candidates.push({
       name,
-      score: aff?.score ?? 0,
-      isLover: aff?.confirmed === '연인',
+      trust: relationshipValue(aff),
+      tier,
+      isLover: tier.band === 'lover',
       tie: hash32(`${state.id}|greeting|${today}|${name}`),
     });
   }
   if (!candidates.length) return;
 
-  // 호감 높은 인물 우선, 동점이면 슬롯+날짜 고정 해시로 결정
-  candidates.sort((a, b) => (Number(b.isLover) - Number(a.isLover)) || (b.score - a.score) || (a.tie - b.tie));
+  // 연인 우선, 그다음 신뢰가 높은 사람, 동점이면 슬롯+날짜 고정 해시로 결정
+  candidates.sort((a, b) => (Number(b.isLover) - Number(a.isLover)) || (b.trust - a.trust) || (a.tie - b.tie));
   const quota = freq.dailyCap - recentWindowCount;
 
   for (const chosen of candidates.slice(0, quota)) {
     const prof = fixedMailProfile(chosen.name);
-    const aff = affinities.get(chosen.name);
-    const tier = mailTierRules(aff);
+    const {tier} = chosen;
     const placeId = prof.receivePlace;
     const placeName = placeId === 'tower38' ? '38층 붉은 갓 장터'
       : placeId === 'canaan_board' ? '가나안 비밀 연락함'
       : `${placeById[placeId]?.name || placeId} · ${outpostForPlace(placeId).name}`;
 
-    // 호감 60 이상 첫 안부에 지역 특산품 1회 동봉
+    // 신뢰 60 이상 첫 안부에 지역 특산품 1회 동봉
     let enclosed = null;
     const specKey = `greeting_spec:${chosen.name}`;
-    if (chosen.score >= 60 && !mail.meta.seededTriggers.includes(specKey)) {
+    if (chosen.trust >= 60 && !mail.meta.seededTriggers.includes(specKey)) {
       mail.meta.seededTriggers.push(specKey);
       enclosed = {id: TOWN_SPECIALTY_GIFT_BY_PLACE[placeId] || 'item.gift.wildflower', reason: '지역 특산품'};
     }
 
-    // 호감 60 이상이고 진행 중 약속이 없으면 1/2 확률(고정 해시)로 만날 약속 제안
+    // 신뢰 60 이상이고 진행 중 약속이 없으면 1/2 확률(고정 해시)로 만날 약속 제안
     let proposedAppt = null;
     const hasAppt = mail.appointments.some(a => a.with === chosen.name && (a.status === 'proposed' || a.status === 'confirmed'));
-    if (chosen.score >= 60 && !hasAppt && (chosen.tie % 2 === 0)) {
+    if (chosen.trust >= 60 && !hasAppt && (chosen.tie % 2 === 0)) {
       const apptPlace = FLOOR38_CAST.includes(chosen.name) ? 'tower38'
         : (placeId === 'canaan_board' ? 'bellgate' : placeId);
       if (Object.hasOwn(placeById, apptPlace)) {
@@ -1857,7 +1879,7 @@ function processAppointments(state, now, today) {
     // 약속 날 + 시간대에 약속 장소에 도착했으면 인물이 반드시 나와 만남이 성사된다.
     if (todayCal === apptCal && state.place === appt.place && wt.hour >= slotInfo.startHour && wt.hour < slotInfo.endHour) {
       appt.status = 'done';
-      appt.note = `${formatAppointmentDay(state, appt)} ${appt.slot} 약속한 자리에서 만났다 (호감 +2).`;
+      appt.note = `${formatAppointmentDay(state, appt)} ${appt.slot} 약속한 자리에서 만났다 (신뢰 최대 +2).`;
       if (!state.scenePeople.includes(appt.with) && !state.partyMembers.includes(appt.with)) {
         state.scenePeople.push(appt.with);
       }
@@ -1963,7 +1985,14 @@ function personalLetterLines(state, entry, prof) {
   const reply=entry.kind==='reply';
   const facts=Array.isArray(entry.must) ? entry.must : [];
   const first=facts[0] || '';
-  const lines=[reply ? local.received : (entry.fromPlace || '여기')+local.news];
+  const lines=[];
+  if (entry.travellingTogether) {
+    lines.push(reply
+      ? say('네 편지, 옆에서 몰래 한 번 더 읽었어.', '니 편지, 옆에서 슬쩍 한 번 더 읽었다.', '편지 잘 받았어요. 바로 옆에서 읽으려니 괜히 웃음이 나요.', '편지 잘 받았습니다. 곁에 두고 여러 번 읽었습니다.')
+      : say('늘 같이 걷는데도 글로 전하고 싶은 말이 있더라.', '맨날 같이 댕기는데도 글로 하고 싶은 말이 있더라.', '오늘은 나란히 걷다가 편지를 쓰고 싶어졌어요.', '함께 걷다가 말로 다 전하지 못한 마음을 적습니다.'));
+  } else {
+    lines.push(reply ? local.received : (entry.fromPlace || '여기')+local.news);
+  }
   if (reply) {
     const parcel=facts.find(line=>line.startsWith('동봉한 '));
     if (parcel) {
@@ -2040,7 +2069,8 @@ export function buildFallbackLetter(state, entry) {
     : `${playerName} 님께,`;
 
   const paragraphs = [];
-  if (isFixed && prof?.local) {
+  const personal = isFixed && (prof?.local || entry.travellingTogether);
+  if (personal) {
     paragraphs.push(...personalLetterLines(state,entry,prof));
   } else if (entry.kind === 'reply') {
     paragraphs.push(`${say.received} ${mustLines.join('. ')}.`);
@@ -2056,14 +2086,16 @@ export function buildFallbackLetter(state, entry) {
   }
   const porchMemory=(isFixed || isSpecial) ? porchFallbackMemory(state,entry.from,register) : '';
   if (porchMemory) paragraphs.push(porchMemory);
-  if (!prof?.local) {
+  if (!personal) {
     paragraphs.push(speechSample ? `“${speechSample}” ${say.farewell}` : say.until);
   }
 
-  const closing = prof?.closing || (entry.fromKind === 'institution' ? '이상 서한을 마칩니다.' : say.closing);
+  const closing = entry.travellingTogether
+    ? ({banmal:'다음 길도 같이 걷자.', dialect:'다음 길도 같이 가자.', polite:'다음 길도 같이 걸어요.', formal:'다음 길도 함께 걷겠습니다.'})[register]
+    : prof?.closing || (entry.fromKind === 'institution' ? '이상 서한을 마칩니다.' : say.closing);
   const signature = entry.from;
   const postscript = entry.enclosed ? (prof?.local?.enclosed || say.enclosed) : '';
-  const gist = `${entry.from}: ${(prof?.local ? paragraphs.join(' ') : (mustLines[0] || entry.kind)).slice(0, 44)}`;
+  const gist = `${entry.from}: ${(personal ? paragraphs.join(' ') : (mustLines[0] || entry.kind)).slice(0, 44)}`;
   // The conversation stays inside the reply, not in the shared mail summary.
   if (isFixed && entry.kind==='reply' && entry.replyToOutboxId) {
     const sent=mail.outbox.find(o=>o.id===entry.replyToOutboxId && o.to===entry.from);
@@ -2152,7 +2184,7 @@ export function openMailEntry(state, mailId, bodyObj, {isRewrite = false} = {}) 
           mailId: entry.id,
           createdAt: now,
           note: entry.appointment.status === 'confirmed'
-            ? '「알아둔 일정」에 오름 · 그 시간대에 가면 반드시 만남 (호감 +2)'
+            ? '「알아둔 일정」에 오름 · 그 시간대에 가면 반드시 만남 (신뢰 최대 +2)'
             : `${entry.from}이(가) 먼저 청한 약속이다. 턴 없이 답할 수 있다.`,
         });
       }
@@ -2182,7 +2214,7 @@ export function respondToAppointment(state, apptId, accept) {
   if (!appt) throw new Error('응답할 수 있는 약속 제안을 찾을 수 없어.');
   appt.status = accept ? 'confirmed' : 'declined';
   appt.note = accept
-    ? '「알아둔 일정」에 오름 · 그 시간대에 가면 반드시 만남 (호감 +2)'
+    ? '「알아둔 일정」에 오름 · 그 시간대에 가면 반드시 만남 (신뢰 최대 +2)'
     : '약속 제안을 정중히 사양했다 (벌칙 없음).';
   // 편지 항목의 약속 표시도 동기화
   const m = mail.inbox.find(x => x.id === appt.mailId);

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {seedTrust} from './support/mail-trust.mjs';
 import assert from 'node:assert/strict';
 import {createGame} from '../dist/game/engine.js';
 import {buildFallbackLetter, composeMail, syncMailState, visibleInbox} from '../dist/game/mail.js';
@@ -9,17 +10,17 @@ import {speechRegister} from '../dist/game/cast-library.js';
 
 const REGISTERS = new Set(['banmal', 'polite', 'formal', 'dialect']);
 
-function stateWith(name, score) {
+function stateWith(name, trust) {
   const s = createGame({name: '서연'}, {firstMeeting: '남라온', travelTogether: false});
   s.partyMembers = [];
   s.companion = null;
   s.log.push({id: crypto.randomUUID(), role: 'companion', speaker: name, place: s.place, turn: s.turn, text: '안녕.'});
-  s.affinityCheckpoint = {throughTurn: s.turn, scores: {[name]: score}};
+  seedTrust(s, name, trust);
   return s;
 }
 
-function replyFrom(name, score = 10) {
-  const s = stateWith(name, score);
+function replyFrom(name, trust = 10) {
+  const s = stateWith(name, trust);
   const sent = composeMail(s, {to: name, toKind: 'fixed', text: '요즘 잘 지내고 있는지 궁금해서 편지 보냈어.'}).entry;
   s.clock.elapsedMinutes = sent.arriveAt + 72 * 60;
   syncMailState(s);

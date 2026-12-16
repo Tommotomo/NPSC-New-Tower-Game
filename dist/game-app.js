@@ -1254,7 +1254,7 @@ async function handleMailRewrite(id, trigger) {
     turn: state.turn,
     turnText: `${entry.from}의 편지`,
     title: '편지 다시 쓰기',
-    description: '원하는 어조나 강조하고 싶은 내용을 적어 줘.<br>새로 쓴 본문을 보관하고 보낸 사람도 그 내용으로 기억해. 동봉품·약속·호감은 그대로야.',
+    description: '원하는 어조나 강조하고 싶은 내용을 적어 줘.<br>새로 쓴 본문을 보관하고 보낸 사람도 그 내용으로 기억해. 동봉품·약속·신뢰는 그대로야.',
     placeholder: '조금 더 다정한 어조로 써 줘.\n안부 인사 뒤에 최근 날씨 이야기를 덧붙여 줘.',
     submitLabel: '다시 쓰기',
     trigger,

@@ -1,13 +1,13 @@
 import {usesManaSlots} from './mana-slots.js';
 import {characterAffinities} from './affinity.js';
+import {isRomanticStage} from './relationship-value.js';
+export {isRomanticStage, ROMANTIC_RELATIONS} from './relationship-value.js';
 import {travellingParty} from './party.js';
 import {companionHealth} from './party-health.js';
 import {adventureDay} from './world-clock.js';
 import {usesLegacyCombatRules} from './combat-rules.js';
 
 const NEGATIVE_STAGES = new Set(['원수', '적대 관계', '경계하는 사이', '서먹한 사이', '헤어진 사이']);
-export const ROMANTIC_RELATIONS = Object.freeze(['연인', '약혼자', '부부']);
-const ROMANTIC_SET = new Set(ROMANTIC_RELATIONS);
 
 const STAGE_MIN_SCORE = new Map([
   ['얼굴만 아는 사이', 0],
@@ -120,10 +120,6 @@ export const TRUST_PERK_TIERS=Object.freeze([
     summary:'협공 +6 · 방어 +4 · 스킬 MP -1 · 치료 +35% · 주광석 +1 · 제작 추가 1일 2회 · 상점 -20%/매각 +20% · 강화 -30% · 여관 무료+집중'},
 ].map(tier=>Object.freeze({...tier,romantic:false,shortLabel:tier.summary})));
 
-export function isRomanticStage(stage) {
-  return typeof stage === 'string' && ROMANTIC_SET.has(stage);
-}
-
 function scoreTierFor(effectiveScore) {
   if (effectiveScore >= 90) return AFFINITY_PERK_TIERS[3];
   if (effectiveScore >= 60) return AFFINITY_PERK_TIERS[2];
@@ -156,7 +152,7 @@ export function perkSpecForRecord(record) {
   const stage = record?.stage ?? '얼굴만 아는 사이';
   const confirmed = record?.confirmed ?? null;
   const isNegative = rawScore < 0 || NEGATIVE_STAGES.has(stage) || NEGATIVE_STAGES.has(confirmed);
-  const isRomantic = !isNegative && (ROMANTIC_SET.has(confirmed) || ROMANTIC_SET.has(stage));
+  const isRomantic = !isNegative && (isRomanticStage(confirmed) || isRomanticStage(stage));
   const isEngaged = !isNegative && (confirmed === '약혼자' || stage === '약혼자');
   const isMarried = !isNegative && (confirmed === '부부' || stage === '부부');
   const warmConfirmed = !isNegative && Boolean(confirmed);

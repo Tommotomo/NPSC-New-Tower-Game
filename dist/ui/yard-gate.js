@@ -417,7 +417,7 @@ function guestPanel(view, guest, sel) {
     <div class="gate-block is-foot">
       <div class="gate-facts">
         <p><span>맞이하면</span> <b>호감 +3</b> <span>· 한 번, 하루 한도 안에서</span></p>
-        <p><span>트인 사이</span> <b>12일마다 안부 편지</b> <span>· 둘러보기에서 자주 마주침</span></p>
+        <p><span>트인 사이</span> <b>신뢰 10부터 안부 편지</b> <span>· 둘러보기에서 자주 마주침</span></p>
       </div>
       <div class="gate-acts">
         <button type="button" class="cat-btn is-primary" data-act="gate-visit" data-id="${h(guest.person)}"${blocked ? ` disabled title="${h(reason)}"` : ''}><span>평상으로 나가 맞이하기</span></button>
@@ -506,7 +506,7 @@ function teaGuestPanel(view, gst, sel, state) {
   if (gst.done?.talk) {
     step3=`<div class="gate-step is-done">
       <div class="gate-step-head"><b>③ 차 마시며 대화</b>${chip('계기 편지 열림','ok')}</div>
-      <p class="gate-step-line">처마 아래서 이야기를 나눴어. 앞으로 호감 30 전이어도 ${h(gst.person)}에게서 안부 편지가 와.</p>
+      <p class="gate-step-line">처마 아래서 이야기를 나눴어. 이제 신뢰 10부터 ${h(gst.person)}에게서 안부 편지가 와.</p>
     </div>`;
   } else {
     step3=`<div class="gate-step">

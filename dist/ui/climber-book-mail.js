@@ -637,16 +637,16 @@ function renderOpenedLetter(state, mail, m, ui, itemLookup) {
   }
   if (isRandom) facts.push(randomReactionFacts(state, mail, m));
   if (m.fromKind === 'special') {
-    facts.push('<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>탑 안 특별 인물</b><small>호감·동봉·약속은 없으며, 다음에 만나면 인사말이 달라진다.</small></div></div></div>');
+    facts.push('<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>탑 안 특별 인물</b><small>신뢰·동봉·약속은 없으며, 다음에 만나면 인사말이 달라진다.</small></div></div></div>');
   } else if (m.kind === 'reply' && m.fromKind === 'fixed') {
-    facts.push(`<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>관계 기록</b><small>${m.apologyReply ? '사과를 담은 편지의 답장 확인 · 기존 사과 규칙으로 갈등 회복' : '답장 첫 열람 · 인물당 7일에 한 번 호감 +2 (하루 한도 안)'}</small></div></div></div>`);
+    facts.push(`<div class="cb-mail-fact-row"><div class="cb-mail-fact-main"><div><b>관계 기록</b><small>${m.apologyReply ? '사과를 담은 편지의 답장 확인 · 기존 사과 규칙으로 갈등 회복' : '답장 첫 열람 · 인물당 7일에 한 번 신뢰 최대 +2 (하루 한도 안)'}</small></div></div></div>`);
   }
 
   const recipients = eligibleMailRecipients(state);
   const recip = recipients.find(r => r.id === m.from);
   const replyBlocked = state.pendingReply ? '장면 응답 대기 중에는 답장을 쓸 수 없다.'
     : combatEngaged(state) ? '교전 중에는 답장을 쓸 수 없다.'
-    : !recip ? `${m.from}은(는) 지금 함께 다니는 중이라 편지를 보내지 않는다.`
+    : !recip ? `지금은 ${m.from}에게 답장을 보낼 수 없다. 동행 중에는 연인·약혼자·배우자와 편지를 주고받을 수 있다.`
     : recip.awaitingReply ? `${m.from}의 답장이 오기 전에는 한 통 더 보낼 수 없다.` : '';
   const rewriting = ui.busyMailId === m.id;
   const rewriteBlocked = state.pendingReply ? '장면 응답 대기 중에는 다시 쓰기를 할 수 없다.'
@@ -772,7 +772,7 @@ function renderOutboxLetter(state, mail, ctx, o) {
 
 function recipientRelationship(recipient) {
   const metric = relationshipMetric(recipient);
-  return metric ? `${recipient.stage} · ${metric.text}` : recipient.stage;
+  return [recipient.stage, metric?.text, recipient.travellingTogether && '동행 중'].filter(Boolean).join(' · ');
 }
 
 function composeRecipients(state, c) {
@@ -793,7 +793,7 @@ function renderCompose(state, mail, ctx, ui, bagItems, recipients, exp) {
   if (!recip) {
     return `<section class="cb-sheet" data-surface="parchment" aria-label="새 편지 쓰기"><div class="cb-sheet-in">
       <div class="cb-compose-head"><h3>새 편지 쓰기</h3><button type="button" class="cb-link" data-act="mail-compose-close">편지 보기로</button></div>
-      <p class="cb-empty" style="margin-top:20px;">지금 편지를 보낼 수 있는 사람이 없다. 만난 적 있고 현재 일행이 아닌 고정 인물이나 탑 안 특별 인물에게 쓸 수 있다.</p>
+      <p class="cb-empty" style="margin-top:20px;">만난 적 있는 고정 인물이나 탑 안 특별 인물에게 편지를 쓸 수 있다. 연인·약혼자·배우자와는 동행 중에도 편지를 주고받을 수 있다.</p>
     </div></section>`;
   }
 
@@ -898,7 +898,7 @@ function renderCompose(state, mail, ctx, ui, bagItems, recipients, exp) {
           <label>장소<select class="ds-select ds-select--sm" data-mail-field="apptPlace">${apptPlaces.map(p => `<option value="${h(p.id)}"${p.id === selPlace?.id ? ' selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
           <label>날짜<select class="ds-select ds-select--sm" data-mail-field="apptDay">${apptDays.map(d => `<option value="${d.day}"${d.day === selDay?.day ? ' selected' : ''}>${h(d.label)}</option>`).join('')}</select></label>
           <label>시간대<select class="ds-select ds-select--sm" data-mail-field="apptSlot">${MAIL_SLOTS.map(s => `<option value="${h(s.id)}"${s.id === selSlot ? ' selected' : ''}>${h(s.label)} (${h(s.hours)})</option>`).join('')}</select></label>
-          <span class="cb-extra-note">약속은 신뢰와 별개로 호감도 30점부터 출몰지에서, 60점부터는 타지에서도 수락한다(38층 세 사람은 38층만 · 인물당 약속 1건).</span>
+          <span class="cb-extra-note">신뢰 30부터는 평소 머무는 곳에서, 60부터는 다른 지역에서도 만날 수 있다. 38층 세 사람은 38층에서만 만난다. 약속은 인물당 한 건까지 잡을 수 있다.</span>
         </div>` : ''}
       </div>
 
@@ -934,6 +934,11 @@ function renderCompose(state, mail, ctx, ui, bagItems, recipients, exp) {
       ${blockReason ? `<p class="cb-letter-hint">${h(blockReason)}</p>` : ''}
     </div>
   </div></section>`;
+}
+
+// 이전 저장본의 약속 안내 문구만 바꾸고 이미 정산된 기록은 유지한다.
+function appointmentNote(appointment) {
+  return String(appointment.note || '').replace('(호감 +2)', '(신뢰 최대 +2)');
 }
 
 function renderRightColumn(state, mail, ctx, exp) {
@@ -982,7 +987,7 @@ function renderRightColumn(state, mail, ctx, exp) {
             <span>${h(formatAppointmentDay(state, a))} ${h(a.slot)} · ${h(placeName)}</span>
             <small>${h(dLabel)}</small>
           </div>
-          <p class="cb-appt-note">${h(a.note || '')}</p>
+          <p class="cb-appt-note">${h(appointmentNote(a))}</p>
           <div class="ds-btn-group cb-appt-acts" data-layout="hug">
             ${a.status === 'proposed'
               ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cb-btn is-sm" data-act="mail-appt-reply" data-id="${h(a.id)}" data-decision="declined"${apptBlocked ? ' disabled' : ''}>어렵다</button>
@@ -998,7 +1003,7 @@ function renderRightColumn(state, mail, ctx, exp) {
       <summary>지난 약속 <b>${past.length}</b> ${ARROW}</summary>
       <div>${past.map(a => `<div class="cb-appt-past-row">
         <div><b>${h(a.with)}</b> · ${h(formatAppointmentDay(state, a))} ${h(a.slot)} · ${h(placeById[a.place]?.name || a.place)}</div>
-        <small>${h(a.note || '')}</small>
+        <small>${h(appointmentNote(a))}</small>
       </div>`).join('')}</div>
     </details>` : ''}
 

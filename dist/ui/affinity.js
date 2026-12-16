@@ -1,5 +1,6 @@
 import {escapeHTML as h,renderDisclosure} from './shared.js';
 import {personalStories} from '../game/personal-stories.js';
+import {relationshipValue} from '../game/relationship-value.js';
 import {partyRoster} from '../game/party.js';
 import {AFFINITY_PERK_TIERS, TRUST_PERK_TIERS, perkSpecForRecord} from '../game/affinity-perks.js';
 
@@ -8,8 +9,8 @@ const signed = points => points > 0 ? '+'+points : String(points);
 // 인연 기록과 편지함은 같은 수치를 표시한다. 신뢰가 없는 이전 기록만 호감도를 쓴다.
 export function relationshipMetric(record) {
   const isTrust = Number.isInteger(record?.trust);
-  const value = isTrust ? record.trust : record?.score;
-  if (!Number.isFinite(value)) return null;
+  const value = relationshipValue(record, null);
+  if (value === null) return null;
   const label = isTrust ? '신뢰' : '호감도';
   return {
     value,

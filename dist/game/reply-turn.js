@@ -550,6 +550,8 @@ export function finishScene(state, id, result) {
     recoverSavedTravel(state,setLocation);
   }
   settleBondEvent(state,id);
+  // 응답 대기 중 불러온 이전 세이브는 이때 처음 신뢰를 계산한다. 도착한 편지부터 같은 값을 쓴다.
+  const migratedTrust = migrateRelationshipTrust(state);
   syncMailState(state);
   settleRanchShipping(state);
   settleGateNotes(state);
@@ -559,9 +561,8 @@ export function finishScene(state, id, result) {
     migrateNpcGrowth(state);
     if (stage) migrateNpcGrowth(stage.before);
   }
-  if (!state.tower.routeBook || !state.field.scheduleBook || !state.tower.combatRules || !state.career.relationshipTrust) {
+  if (!state.tower.routeBook || !state.field.scheduleBook || !state.tower.combatRules || migratedTrust) {
     initializeCombatRules(state,{preserveLegacy:true});
-    migrateRelationshipTrust(state);
     restoreSchedules(state);
     restoreFloorRoutes(state);
     if (stage) {

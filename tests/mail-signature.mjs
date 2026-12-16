@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {seedTrust} from './support/mail-trust.mjs';
 import assert from 'node:assert/strict';
 import {createGame} from '../dist/game/engine.js';
 import {characterAffinities} from '../dist/game/affinity.js';
@@ -19,7 +20,7 @@ function openedReply() {
   const state=createGame({name:'서연'},{firstMeeting:'남라온',travelTogether:false});
   state.partyMembers=[];state.companion=null;state.field.coins=500;
   if(!state.scenePeople.includes('남라온'))state.scenePeople.push('남라온');
-  state.affinityCheckpoint={throughTurn:state.turn,scores:{남라온:60}};
+  seedTrust(state,'남라온',60);
   state.turn=1;
   const sent=composeMail(state,{to:'남라온',toKind:'fixed',text:'종문성에서 만나 차 한 잔 마시며 공방 이야기를 들려줄래?',
     extras:{appointment:{place:'bellgate',day:adventureDay(state.clock)+5,slot:'저녁'}}}).entry;

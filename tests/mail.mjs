@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {seedTrust} from './support/mail-trust.mjs';
 import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js';
 import {advanceScene, buildSceneRequest} from '../dist/game/reply-turn.js';
 import {correctWorldClock, adventureDay} from '../dist/game/world-clock.js';
@@ -145,7 +146,7 @@ test('인연 기록과 편지 받는 이 목록·카드는 사전 인연과 /신
   function check(state, stage, trust, score) {
     const recipient = eligibleMailRecipients(state).find(row => row.id === name);
     assert.equal(recipient.trust, trust);
-    assert.equal(recipient.score, score, '표시는 우편 규칙에 쓰는 기존 호감도를 바꾸지 않는다');
+    assert.equal(recipient.score, score, '신뢰 변경은 기존 호감도 기록을 바꾸지 않는다');
     const book = renderClimberBook(state, 'quest');
     assert.equal(book.match(/class="sb-rel-score [^"]*">([^<]+)</u)?.[1], `신뢰 ${trust}`);
     const mail = bookPageFour(state, {mailUI: {mode: 'compose', compose: {to: name}}});
@@ -197,9 +198,11 @@ test('recipient previews replay a long chronicle once and reflect later relation
   assert.ok(turnBatches <= s.turn + 1, `expected one chronicle replay, got ${turnBatches} turn batches`);
   assert.equal(recipients.find(r => r.id === '남라온').nextGreetingDays, null);
   seedAffinity(s, '남라온', 70);
+  assert.equal(eligibleMailRecipients(s).find(r => r.id === '남라온').nextGreetingDays, null);
+  seedTrust(s, '남라온', 30);
   const refreshed = eligibleMailRecipients(s).find(r => r.id === '남라온');
   assert.equal(refreshed.score, 70);
-  assert.notEqual(refreshed.nextGreetingDays, null, 'a new relationship score updates the greeting estimate');
+  assert.notEqual(refreshed.nextGreetingDays, null, 'new trust updates the greeting estimate');
 });
 
 test('1. legacy save migration initializes empty mailbox without retroactive flood and validates toKind strictly', () => {
@@ -279,12 +282,12 @@ test('3. delivery uses cumulative elapsedMinutes only (clock date edit never acc
   syncMailState(s);
   assert.equal(mailState(s).outbox.find(o => o.id === entry.id).status, 'delivered');
 
-  // Express: locked before meeting 원새벽, 12닢 after meeting, 5닢 at affinity 30+, 1/day cap
+  // Express: locked before meeting 원새벽, 12닢 after meeting, 5닢 at trust 30+, 1/day cap
   assert.equal(canUseExpress(s).available, false);
   meetNpc(s, '원새벽');
   assert.equal(canUseExpress(s).available, true);
   assert.equal(canUseExpress(s).fee, 12);
-  seedAffinity(s, '원새벽', 35);
+  seedTrust(s, '원새벽', 35);
   assert.equal(canUseExpress(s).fee, 5);
 
   const coinsBefore = s.field.coins;
@@ -331,7 +334,7 @@ test('가나안 세 사람의 쿠두니 특급은 하루 한 통을 공유하며
   assert.throws(() => composeMail(restored, {...message, to: '미리암'}), /쿠두니 특급 한도/u);
   assert.equal(canUseExpress(restored, '카인').usedToday, true);
   meetNpc(restored, '원새벽');
-  seedAffinity(restored, '원새벽', 35);
+  seedTrust(restored, '원새벽', 35);
   assert.equal(canUseExpress(restored, '카인').fee, 12);
   const other = composeMail(restored, {...message, to: '남라온'}).entry;
   assert.equal(other.fee, 5);
@@ -389,18 +392,18 @@ test('3b. draft deletion removes stored draft cleanly', () => {
   assert.equal(mailState(s).outbox.length, 0);
 });
 
-test('4. affinity tier greeting intervals, frequency setting, daily cap, and 3-unopened stop rule', () => {
+test('4. trust tier greeting intervals, frequency setting, daily cap, and 3-unopened stop rule', () => {
   const s = makeState({meeting: '남라온', travelTogether: false});
   s.encounter = null;
   s.scenePeople = []; // parted ways on day 0
-  // Affinity 20 (<=29) -> never sends greeting even after 30 days
-  seedAffinity(s, '남라온', 20);
+  // Trust 20 (<=29) -> never sends greeting even after 30 days
+  seedTrust(s, '남라온', 20);
   s.clock.elapsedMinutes = 30 * 24 * 60;
   syncMailState(s);
   assert.equal(mailState(s).inbox.filter(m => m.kind === 'greeting').length, 0);
 
-  // Affinity 35 (동료) -> sends greeting after 12 silent days
-  seedAffinity(s, '남라온', 35);
+  // Trust 35 -> sends greeting after 12 silent days
+  seedTrust(s, '남라온', 35);
   syncMailState(s);
   assert.equal(mailState(s).inbox.filter(m => m.kind === 'greeting').length, 1);
 
@@ -408,6 +411,7 @@ test('4. affinity tier greeting intervals, frequency setting, daily cap, and 3-u
   updateMailSettings(s, {frequency: '끔'});
   meetNpc(s, '원새벽');
   seedAffinity(s, '원새벽', 95, {confirmed: '연인'});
+  seedTrust(s, '원새벽', 95);
   s.clock.elapsedMinutes += 20 * 24 * 60;
   syncMailState(s);
   assert.equal(mailState(s).inbox.filter(m => m.from === '원새벽' && m.kind === 'greeting').length, 0);
@@ -417,9 +421,9 @@ test('4. affinity tier greeting intervals, frequency setting, daily cap, and 3-u
   meetNpc(s, '사현서');
   meetNpc(s, '사현우');
   meetNpc(s, '백해든');
-  seedAffinity(s, '사현서', 95);
-  seedAffinity(s, '사현우', 95);
-  seedAffinity(s, '백해든', 95);
+  seedTrust(s, '사현서', 95);
+  seedTrust(s, '사현우', 95);
+  seedTrust(s, '백해든', 95);
   for (let d = 1; d <= 5; d++) {
     s.clock.elapsedMinutes += 24 * 60;
     syncMailState(s);
@@ -431,6 +435,7 @@ test('4. affinity tier greeting intervals, frequency setting, daily cap, and 3-u
 test('5. reply open gives +2 affinity once per 7 days, enclosed gift settles taste reaction, apology repairs conflict, tower NPC changes reunion greeting', () => {
   const s = makeState({meeting: '남라온', travelTogether: false});
   seedAffinity(s, '남라온', 40, {conflict: true});
+  seedTrust(s, '남라온', 40);
   s.turn = 1; // advance past checkpoint turn 0 so reply open & gift log lines settle cleanly
   // Give a giftable item (남라온 loves 'sweet'/'craft')
   s.items['item.gift.wildflower'] = 2;
@@ -481,9 +486,9 @@ test('5. reply open gives +2 affinity once per 7 days, enclosed gift settles tas
   assert.equal(characterAffinities(s).get('울바'), undefined, 'tower special NPC has no affinity');
 });
 
-test('6. appointments follow affinity/38F rules, show in 알아둔 일정, guarantee arrival, and leave penalty-free note if missed', () => {
+test('6. appointments follow trust/38F rules, show in 알아둔 일정, guarantee arrival, and leave penalty-free note if missed', () => {
   const s = makeState({meeting: '남라온', travelTogether: false});
-  seedAffinity(s, '남라온', 35); // haunt: bellgate/redforge -> accepted at 30+; non-haunt needs 60+
+  seedTrust(s, '남라온', 35); // haunt: bellgate/redforge -> accepted at 30+; non-haunt needs 60+
   const days = eligibleAppointmentDays(s);
   assert.equal(days.length, 13, '2..14 days ahead');
 
@@ -522,7 +527,7 @@ test('6. appointments follow affinity/38F rules, show in 알아둔 일정, guara
 
   // Missed appointment leaves penalty-free note
   meetNpc(s, '원새벽');
-  seedAffinity(s, '원새벽', 70);
+  seedTrust(s, '원새벽', 70);
   const missDay = adventureDay(s.clock) + 3;
   const beforeMissScore = characterAffinities(s).get('원새벽').score;
   mailState(s).appointments.push({
@@ -823,7 +828,7 @@ test('11. tower special NPCs render silhouette bust portraits in compose card, i
 test('12. appointment dates stay exact across dailyClockCorrections, manual calendar edits, and legacy saves', () => renewal(() => {
   // (a) Accumulated dailyClockCorrections (+2 days in old dayIndex * 1440 math): 12월 31일 must NOT shift to 1월 2일
   const s = makeState({meeting: '남라온', travelTogether: false});
-  seedAffinity(s, '남라온', 40);
+  seedTrust(s, '남라온', 40);
   s.clock = {startDate: '2026-12-12', elapsedMinutes: 16 * 24 * 60 + 17 * 60}; // 2026-12-29 01:00
   correctWorldClock(s, {date: '2026-12-28', time: '23:00'});
   s.clock.elapsedMinutes += 120; // 2026-12-29 01:00
@@ -878,7 +883,7 @@ test('12. appointment dates stay exact across dailyClockCorrections, manual cale
 
   // (b) Manual calendar date jump AFTER sending keeps the confirmed appointment pinned to 12월 31일
   const s2 = makeState({meeting: '남라온', travelTogether: false});
-  seedAffinity(s2, '남라온', 40);
+  seedTrust(s2, '남라온', 40);
   s2.clock = {startDate: '2026-12-12', elapsedMinutes: 17 * 24 * 60}; // 2026-12-29 08:00
   const dec31b = eligibleAppointmentDays(s2).find(d => d.shortLabel === '12월 31일');
   const sent2 = composeMail(s2, {
@@ -907,7 +912,7 @@ test('12. appointment dates stay exact across dailyClockCorrections, manual cale
 
   // (c) Negative calendarDay (world date edited before startDate) stays valid and formats cleanly
   const s3 = makeState({meeting: '남라온', travelTogether: false});
-  seedAffinity(s3, '남라온', 40);
+  seedTrust(s3, '남라온', 40);
   correctWorldClock(s3, {date: '2024-02-28', time: '10:00'});
   const mar1 = eligibleAppointmentDays(s3).find(d => d.shortLabel === '3월 1일');
   assert.ok(mar1 && mar1.calendarDay < 0);

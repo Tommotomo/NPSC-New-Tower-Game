@@ -1,5 +1,7 @@
-// 편지 시스템 정본 자료: 고정 인물 28명 · 탑 안 특별 인물 10명 · 우편 거점 · 바깥 마을 13곳 주민 · 기관 우편 · 호감 간격 표.
+// 편지 시스템 정본 자료: 고정 인물 28명 · 탑 안 특별 인물 10명 · 우편 거점 · 바깥 마을 13곳 주민 · 기관 우편 · 신뢰별 안부 간격 표.
 // 모든 편지 버릇·봉투 묘사·답장 기준 시간·받는 곳은 이 파일에서 관리한다.
+
+import {isRomanticStage, relationshipValue} from './relationship-value.js';
 
 export const MAIL_FREQUENCIES = Object.freeze({
   끔: {id: '끔', label: '끔', intervalMult: Infinity, dailyCap: 0, capDays: 1},
@@ -33,17 +35,17 @@ export const MAIL_LIMITS = Object.freeze({
   appointmentMaxDays: 14,
 });
 
-// 5.2절 호감 단계별 안부 간격 · 답장 배율
+// 5.2절 신뢰별 안부 간격 · 답장 배율
 export function mailTierRules(affinity) {
-  const score = Number.isFinite(affinity?.score) ? affinity.score : 0;
-  const isLover = affinity?.confirmed === '연인';
-  if (score <= -60) return {band: 'hostile', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1, tone: '반송'};
-  if (score <= -30) return {band: 'wary', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '차갑고 짧게'};
-  if (score < 0) return {band: 'cold', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '격식'};
+  const trust = relationshipValue(affinity);
+  const isLover = isRomanticStage(affinity?.confirmed);
+  if (trust <= -60) return {band: 'hostile', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1, tone: '반송'};
+  if (trust <= -30) return {band: 'wary', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '차갑고 짧게'};
+  if (trust < 0) return {band: 'cold', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '격식'};
   if (isLover) return {band: 'lover', sendsGreeting: true, silentDays: 1, gapDays: 2, replyMult: 0.5, tone: '친밀'};
-  if (score >= 90) return {band: 'best', sendsGreeting: true, silentDays: 2, gapDays: 4, replyMult: 0.5, tone: '친밀'};
-  if (score >= 60) return {band: 'friend', sendsGreeting: true, silentDays: 4, gapDays: 7, replyMult: 0.75, tone: '편함'};
-  if (score >= 30) return {band: 'ally', sendsGreeting: true, silentDays: 7, gapDays: 12, replyMult: 1, tone: '편함'};
+  if (trust >= 90) return {band: 'best', sendsGreeting: true, silentDays: 2, gapDays: 4, replyMult: 0.5, tone: '친밀'};
+  if (trust >= 60) return {band: 'friend', sendsGreeting: true, silentDays: 4, gapDays: 7, replyMult: 0.75, tone: '편함'};
+  if (trust >= 30) return {band: 'ally', sendsGreeting: true, silentDays: 7, gapDays: 12, replyMult: 1, tone: '편함'};
   return {band: 'acquaintance', sendsGreeting: false, silentDays: Infinity, gapDays: Infinity, replyMult: 1.5, tone: '격식'};
 }
 
@@ -524,7 +526,7 @@ export const INSTITUTION_MAIL_PROFILES = Object.freeze({
   },
 });
 
-// 지역별 안부 동봉 특산품(호감 60+ 첫 안부 1회)
+// 지역별 안부 동봉 특산품(신뢰 60+ 첫 안부 1회)
 export const TOWN_SPECIALTY_GIFT_BY_PLACE = Object.freeze({
   bellgate: 'item.town.barley-ration',
   redforge: 'item.gift.meat-pie',

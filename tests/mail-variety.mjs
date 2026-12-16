@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {seedTrust} from './support/mail-trust.mjs';
 import assert from 'node:assert/strict';
 import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js';
 import {
@@ -25,13 +26,6 @@ function makeState({meeting = '남라온', coins = 500} = {}) {
   return s;
 }
 
-function seedAffinity(state, name, score) {
-  state.affinityCheckpoint = {
-    throughTurn: state.turn,
-    scores: {...(state.affinityCheckpoint?.scores || {}), [name]: score},
-  };
-}
-
 function meetNpc(state, name, text = '안녕하세요.') {
   state.log.push({
     id: crypto.randomUUID(),
@@ -45,7 +39,7 @@ function meetNpc(state, name, text = '안녕하세요.') {
 
 test('1. buildHeardNews stops repeating boss clears already mentioned by sender and does not fall back to older floors', () => {
   const s = makeState({meeting: '남라온'});
-  seedAffinity(s, '남라온', 75);
+  seedTrust(s, '남라온', 75);
   s.tower.clearedFloors = [10, 20, 30];
 
   // 남라온이 이미 30층 돌파를 언급한 편지를 열어본 상태
@@ -82,7 +76,7 @@ test('1. buildHeardNews stops repeating boss clears already mentioned by sender 
 
 test('2. greeting letters rotate distinct proactive topics without repeating, expand pastLetters to 5, and add replyHook on brief player letters', () => {
   const s = makeState({meeting: '남라온'});
-  seedAffinity(s, '남라온', 95);
+  seedTrust(s, '남라온', 95);
   // 여러 공유 장면 추가 (장면 회전 확인용)
   for (let i = 1; i <= 7; i++) {
     s.turn = i;
@@ -154,10 +148,10 @@ test('2. greeting letters rotate distinct proactive topics without repeating, ex
 
 test('3. low-affinity NPC sends a recent_story event letter after a big shared narrative, while trivial encounters do not', () => {
   const s = makeState({meeting: '남라온'});
-  // 사현서와 호감 10(얼굴만 아는 사이 — 일반 안부 불가)
+  // 사현서와 신뢰 10(일반 안부 불가)
   s.turn = 1;
   meetNpc(s, '사현서', '잠깐 지나가다 인사만 했다.');
-  seedAffinity(s, '사현서', 10);
+  seedTrust(s, '사현서', 10);
   s.clock.elapsedMinutes = 2 * DAY;
   syncMailState(s);
   assert.equal(mailState(s).inbox.filter(m => m.from === '사현서').length, 0, 'trivial 1-turn encounter does not trigger story letter');
@@ -209,7 +203,7 @@ test('3. low-affinity NPC sends a recent_story event letter after a big shared n
 test('4. adopted cat/dog households (both low-affinity fixed NPC and extra resident household) send growth/update/question letters with adoptedPets context', () => {
   const s = makeState({meeting: '남라온'});
   meetNpc(s, '사현서', '고양이는 잘 챙겨 볼게.');
-  seedAffinity(s, '사현서', 10); // 친밀도 낮아도 입양 집이면 편지가 와야 한다!
+  seedTrust(s, '사현서', 10); // 친밀도 낮아도 입양 집이면 편지가 와야 한다!
 
   const adoptAt = 1 * DAY;
   s.tower.cats.homes = [

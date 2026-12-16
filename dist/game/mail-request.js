@@ -71,6 +71,7 @@ export const LETTER_SYSTEM_PROMPT = [
   '- enclosed에 없는 물건이나 돈을 넣었다고 쓰지 않는다. appointment에 없는 만남을 약속하지 않는다.',
   '- secretRule의 범위를 넘는 비밀은 쓰거나 암시하지 않는다.',
   '- senderNow에서 한 가지 이상을 구체적인 물건이나 장면으로 쓴다.',
+  '- letter.travellingTogether가 참이면 지금 함께 여행하는 사이로 쓴다. 곁에서 말로 다 못 한 마음을 편지에 담고, 멀리 떨어져 있거나 재회를 기다린다는 설정을 만들지 않는다.',
   '- 분량은 letter.length를, 날짜는 letter.dateLine을 따른다. 한국어로 쓴다.',
   '- signature에는 봉투의 발신자인 letter.signatureName을 그대로 반드시 포함한다. 성을 빼거나 별명·관계 호칭만으로 대신하지 않는다. 이름 뒤의 올림·드림 등은 sender의 말씨에 맞춘다.',
   '- 제공된 JSON 형식의 객체 하나만 낸다: {"version":1,"greeting":"첫 줄 인사","paragraphs":["문단1","..."],"closing":"맺음말","signature":"서명","postscript":"추신 또는 빈 문자열","gist":"장면에 넘길 요지 한 줄(60자 안)"}',
@@ -94,7 +95,7 @@ function registerSamples(samples, register) {
   return plain.length ? plain : samples;
 }
 
-// 호감 단계의 어조 이름(격식·편함·친밀…)을 그대로 넘기면 모델이 말씨를 바꾼다. 마음의 거리로만 풀어 넘긴다.
+// 신뢰 단계의 어조 이름(격식·편함·친밀…)을 그대로 넘기면 모델이 말씨를 바꾼다. 마음의 거리로만 풀어 넘긴다.
 const DISTANCE = {
   '격식': '아직 서먹한 사이. 조심스럽고 예의를 갖추되 말씨는 그대로',
   '편함': '편하게 안부를 나누는 사이',
@@ -396,7 +397,8 @@ function buildSenderNowBlock(state, entry) {
     return clip(`자리: ${npc?.floors || '탑 안'} (${npc?.condition || ''}). 구역 환경: ${fObj?.environment || '탑 내부 통로'}.`, 300);
   }
   const prof = entry.fromKind === 'fixed' ? fixedMailProfile(entry.from) : null;
-  const placeId = prof?.receivePlace === 'canaan_board' ? 'bellgate'
+  const placeId = entry.travellingTogether ? entry.fromPlaceId
+    : prof?.receivePlace === 'canaan_board' ? 'bellgate'
     : (prof?.receivePlace && placeById[prof.receivePlace] ? prof.receivePlace : 'bellgate');
   const place = placeById[placeId];
   const weather = worldWeather({...state, place: placeId});
@@ -429,7 +431,7 @@ function buildBondBlock(state, entry, {adoptedPets = []} = {}) {
   if (entry.fromKind === 'special') {
     const npc = TOWER_NPC_BY_NAME.get(entry.from);
     const visits = state.tower?.npcVisits?.[npc?.id] || (entry.from === '마고' && state.tower?.magoMet ? 1 : 0);
-    return clip(`탑 안 특별 인물 · 만난 횟수 ${visits}회 · 호감 수치 없음`, 300);
+    return clip(`탑 안 특별 인물 · 만난 횟수 ${visits}회 · 신뢰 수치 없음`, 300);
   }
   if (entry.fromKind === 'resident') {
     return adoptedPets.length
@@ -440,7 +442,7 @@ function buildBondBlock(state, entry, {adoptedPets = []} = {}) {
   if (!targetName) return '기관과 등반자 사이의 공적 연락.';
   const aff = characterAffinities(state).get(targetName);
   const parts = [
-    `호감 단계: ${aff?.confirmed === '연인' ? '연인' : (aff?.stage || '얼굴만 아는 사이')}`,
+    `관계 단계: ${aff?.stage || '얼굴만 아는 사이'}`,
     aff?.canApologize ? '풀리지 않은 갈등이 남아 있음' : '',
   ];
   const gifts = (state.log || []).filter(l => l.giftAction?.person === targetName).slice(-2).map(l => l.text);
@@ -541,7 +543,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const taciturn = tone === '차갑고 짧게' || entry.from === '사공묵' || entry.from === '편도아';
   if (entry.kind === 'reply' && entry.fromKind === 'fixed' && !taciturn && !must.length) {
     if (playerLetterText.length < 120) {
-      const hook = pickProactiveTopic(state, entry.from, {tone, seed: hash32(entry.id), pets: adoptedPets});
+      const hook = pickProactiveTopic(state, entry.from, {tone, seed: hash32(entry.id), pets: adoptedPets, travellingTogether: Boolean(entry.travellingTogether)});
       replyHook = hook.prompt;
     }
   }
@@ -555,6 +557,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
       kind: entry.kind,
       length: lengthGuide(entry, tone),
       distance: letterDistance(tone),
+      ...(entry.travellingTogether ? {travellingTogether: true} : {}),
       dateLine: dateLineFor(state, entry.sentAt),
       signatureName: entry.from,
       ...(entry.courier === 'kuduni' ? {delivery: kuduniDescription(state)} : {}),
