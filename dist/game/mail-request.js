@@ -25,7 +25,7 @@ import {
   mailTierRules,
   towerNpcMailProfile,
 } from './mail-data.js';
-import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, kuduniDescription, mailState, pickProactiveTopic} from './mail.js';
+import {adoptedPetsFor, formatAppointmentDay, MAIL_TOPIC_LABELS, kuduniDescription, mailState, pickProactiveTopic, playerLetterForReply} from './mail.js';
 import {castAgeLabel, characterSpeechSamples} from './cast-library.js';
 import {SCENE_LIMIT} from './model-limits.js';
 
@@ -466,12 +466,28 @@ function formatAdoptedPetsBlock(pets, {isFixed = false} = {}) {
   });
 }
 
+const PAPER_REACTION = {
+  quiet: '그림은 알아보되 이번 답장에서는 언급하지 않는다.',
+  asked: '편지지에 관해 직접 물은 내용에 네 말씨로 짧게 답한다.',
+  optional: '본문에 먼저 답하고, 화제에 어울릴 때만 한마디 곁들인다. sender의 성격과 버릇, letter.distance에 맞춰 눈길이 간 세부 하나를 짚는다. hometown이 참이면 네 고향 풍경이다. 억지스럽거나 앞 편지와 비슷하면 생략한다.',
+};
+
+function paperGuidance(paper) {
+  return [
+    'playerStationery는 등반자가 골라 보낸 고급 편지지 하단의 그림이다. 지금 네가 답장을 쓰는 종이와 구별한다.',
+    'town은 그림 속 마을이다. town이 없으면 지명을 추측하지 않는다. 그림만 보고 발신지, 방문 경험, 고른 이유나 비용을 단정하지 않는다. 함께한 추억은 shared에 근거가 있을 때만 꺼낸다.',
+    PAPER_REACTION[paper.reaction],
+    '그림 설명을 나열하거나 의례적으로 정성을 칭찬하지 않는다. 판단 기준과 필드 이름은 편지에 쓰지 않는다.',
+  ].join('\n');
+}
+
 export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const mail = mailState(state);
   const entry = mail.inbox.find(m => m.id === mailId);
   if (!entry) throw new Error('요청할 편지를 찾을 수 없어.');
 
-  const outboxEntry = entry.replyToOutboxId ? mail.outbox.find(o => o.id === entry.replyToOutboxId) : null;
+  const outboxEntry = playerLetterForReply(state, mail, entry);
+  const playerStationery = outboxEntry?.paper;
   const playerLetterText = outboxEntry ? clip(outboxEntry.text, 600) : '';
   const targetName = entry.fromKind === 'fixed' || entry.fromKind === 'special'
     ? entry.from
@@ -509,7 +525,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   const isRecentStory = entry.topicId === 'recent_story' || (typeof entry.cause === 'string' && entry.cause.startsWith('story:'));
   const maxShared = (adoptedPetLines.length && pastLetters.length >= 3) ? 4 : 5;
   // 직접 주고받은 편지의 질문만 사용한다. 발송 뒤의 일기와 기관 명의의 편지는 제외한다.
-  const personalReply = (entry.fromKind === 'fixed' || entry.fromKind === 'special') && outboxEntry?.to === targetName;
+  const personalReply = Boolean(outboxEntry);
   const personalQuestion=entry.fromKind==='fixed' && personalReply && asksForConfidence(playerLetterText,targetName);
   const currentLetter = letterReference(mail, entry);
   const memoryNotes = targetName
@@ -541,7 +557,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   // 플레이어가 짧은 안부만 보낸 답장일 때는 NPC가 먼저 능동적인 화제·질문을 하나 덧붙이도록 유도한다.
   let replyHook = null;
   const taciturn = tone === '차갑고 짧게' || entry.from === '사공묵' || entry.from === '편도아';
-  if (entry.kind === 'reply' && entry.fromKind === 'fixed' && !taciturn && !must.length) {
+  if (entry.kind === 'reply' && entry.fromKind === 'fixed' && !taciturn && !must.length && playerStationery?.reaction !== 'asked') {
     if (playerLetterText.length < 120) {
       const hook = pickProactiveTopic(state, entry.from, {tone, seed: hash32(entry.id), pets: adoptedPets, travellingTogether: Boolean(entry.travellingTogether)});
       replyHook = hook.prompt;
@@ -574,6 +590,7 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
     shared,
     heard: buildHeardNews(state, entry, {playerLetterText}),
     ...(playerLetterText ? {playerLetter: playerLetterText} : {}),
+    ...(playerStationery ? {playerStationery} : {}),
     ...(pastLetters.length ? {pastLetters} : {}),
     must,
     enclosed: entry.fromKind === 'special' ? null : (entry.enclosed ? entry.enclosed.reason || entry.enclosed.id : null),
@@ -584,9 +601,13 @@ export function buildMailRequest(state, mailId, {extraGuidance = ''} = {}) {
   };
 
   const guidance = String(extraGuidance || '').trim();
-  const system = (priorBonds.length ? MEMORY_RULE+'\n' : '')+(guidance
-    ? `${LETTER_SYSTEM_PROMPT}\n\n[다시 쓰기 추가 지침]\n${clip(guidance, 600)}`
-    : LETTER_SYSTEM_PROMPT)+(personalQuestion ? '\n보낸 이의 개인사는 privateTalk에 열린 범위만 말한다. 비어 있으면 그 인물의 말씨로 거절한다. 다른 인물이나 기관의 비밀을 추측하지 않는다.' : '');
+  const system = [
+    priorBonds.length && MEMORY_RULE,
+    LETTER_SYSTEM_PROMPT,
+    guidance && `\n[다시 쓰기 추가 지침]\n${clip(guidance, 600)}`,
+    playerStationery && paperGuidance(playerStationery),
+    personalQuestion && '보낸 이의 개인사는 privateTalk에 열린 범위만 말한다. 비어 있으면 그 인물의 말씨로 거절한다. 다른 인물이나 기관의 비밀을 추측하지 않는다.',
+  ].filter(Boolean).join('\n');
 
   let prompt = JSON.stringify(context);
   const mailTooLong = () => system.length + prompt.length > SCENE_LIMIT;

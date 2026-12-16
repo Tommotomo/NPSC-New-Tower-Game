@@ -5,6 +5,7 @@ import {refreshLetterMemories} from './chapter-memory.js';
 import {letterGist, letterText} from './mail-memory.js';
 import {MAIL_STATIONERY} from './mail-stationery-data.js';
 import {chooseMailStationery} from './mail-paper-choice.js';
+import {fallbackPaperRemark, paperReaction} from './mail-paper-reaction.js';
 import {placeById, PLACES} from './data.js';
 import {castCanon} from './cast-canon-data.js';
 import {characterSpeechSamples} from './cast-library.js';
@@ -634,6 +635,26 @@ export const MAIL_STATIONERY_FEE = 1;
 
 export function mailStationeryId(place) {
   return typeof place === 'string' && Object.hasOwn(MAIL_STATIONERY, place) ? place : 'plain';
+}
+
+// 답장에 쓴 종이(entry.stationery)와 등반자에게서 받은 종이(sent.stationery)는 별개다.
+export function playerLetterForReply(state, mail, entry) {
+  if (entry.kind !== 'reply' || !entry.replyToOutboxId ||
+      (entry.fromKind !== 'fixed' && entry.fromKind !== 'special')) return null;
+  const sent = mail.outbox.find(o => o.id === entry.replyToOutboxId && o.to === entry.from &&
+    o.toKind === entry.fromKind && (o.status === 'delivered' || o.status === 'replied'));
+  if (!sent) return null;
+  const letter = {text:sent.text, sentAt:sent.sentAt};
+  const id = mailStationeryId(sent.stationery);
+  if (id === 'plain') return letter;
+
+  const {motif, detail} = MAIL_STATIONERY[id];
+  // 초대 전에도 살 수 있는 색유리 편지지에는 편지함에서 보이는 그림만 남긴다.
+  const hidden = id === 'promisehold' && !canaanUnlocked(state);
+  const paper = hidden ? {motif:'녹금빛 유리창', detail} : {town:placeById[id].name, motif, detail};
+  if (!hidden && CAST_BY_NAME.get(entry.from)?.hometown?.place === id) paper.hometown = true;
+  paper.reaction = paperReaction(mail, entry, sent, paper);
+  return {...letter, paper};
 }
 
 function stationeryCost(stationery) {
@@ -1955,7 +1976,7 @@ export function unreadArrivalNotice(state) {
 // 인물 편지에는 말투 견본과 작문용 지시를 그대로 싣지 않는다.
 // 답장에 포함된 선물 반응, 사과, 약속의 결정은 이미 정해진 내용만 옮긴다.
 function personalLetterLines(state, entry, prof) {
-  const {register, local}=prof;
+  const {register, local = FALLBACK_LINES[register]}=prof;
   const say=(plain, pado, quiet, formal)=>({banmal:plain,dialect:pado,polite:quiet,formal})[register];
   const reply=entry.kind==='reply';
   const facts=Array.isArray(entry.must) ? entry.must : [];
@@ -2044,9 +2065,14 @@ export function buildFallbackLetter(state, entry) {
     : `${playerName} 님께,`;
 
   const paragraphs = [];
-  const personal = isFixed && (prof?.local || entry.travellingTogether);
+  const received = playerLetterForReply(state, mail, entry);
+  const remark = fallbackPaperRemark(received?.paper, entry, register);
+  const personal = isFixed && (prof?.local || entry.travellingTogether || remark);
   if (personal) {
     paragraphs.push(...personalLetterLines(state,entry,prof));
+  } else if (remark) {
+    // 특별 인물의 다음 만남 단서는 남기되, 그림 이야기와 무관한 예문은 덧붙이지 않는다.
+    paragraphs.push(say.received, ...(Array.isArray(entry.must) ? entry.must : []));
   } else if (entry.kind === 'reply') {
     paragraphs.push(`${say.received} ${mustLines.join('. ')}.`);
   } else if (entry.fromKind === 'resident') {
@@ -2061,7 +2087,7 @@ export function buildFallbackLetter(state, entry) {
   }
   const porchMemory=(isFixed || isSpecial) ? porchFallbackMemory(state,entry.from,register) : '';
   if (porchMemory) paragraphs.push(porchMemory);
-  if (!personal) {
+  if (!personal && !remark) {
     paragraphs.push(speechSample ? `“${speechSample}” ${say.farewell}` : say.until);
   }
 
@@ -2072,11 +2098,9 @@ export function buildFallbackLetter(state, entry) {
   const postscript = entry.enclosed ? (prof?.local?.enclosed || say.enclosed) : '';
   const gist = `${entry.from}: ${(personal ? paragraphs.join(' ') : (mustLines[0] || entry.kind)).slice(0, 44)}`;
   // The conversation stays inside the reply, not in the shared mail summary.
-  if (isFixed && entry.kind==='reply' && entry.replyToOutboxId) {
-    const sent=mail.outbox.find(o=>o.id===entry.replyToOutboxId && o.to===entry.from);
-    const answer=keywordAnswer(state,entry.from,sent?.text);
-    if (answer) paragraphs.push(answer);
-  }
+  const answer = isFixed && received && keywordAnswer(state, entry.from, received.text);
+  if (answer) paragraphs.push(answer);
+  else if (remark) paragraphs.push(remark);
 
   return {
     greeting,
