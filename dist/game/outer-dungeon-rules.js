@@ -58,7 +58,20 @@ function windBlowsIntoKiln(state,rule,minutes=0) {
   return arrival>=start*60 && arrival<end*60;
 }
 
-export const hasDungeonMask=(state,rule)=>Boolean(rule.mask && state.items?.[rule.mask]>0);
+export const carriesDungeonTool=(state,id)=>Boolean(id && state.items?.[id]>0);
+export const notaryPresent=run=>run.notaryRoom===run.room;
+
+function noonWait(state,rule) {
+  const [start,end]=rule.noon;
+  const now=minuteOf(state);
+  return now>=start*60 && now<end*60 ? end*60-now : 0;
+}
+
+export function glareLookDelay(state,dungeon,run,room) {
+  const {goggles}=dungeon.rule;
+  const glare=room.glare || Boolean(room.glareRoute && room.glareRoute===run.routes?.[room.index]);
+  return goggles && glare && !night(state) && !carriesDungeonTool(state,goggles) ? 20 : 0;
+}
 
 const steamInRoom=(room,route)=>room.steam || Boolean(room.steamRoute && room.steamRoute===route);
 export const steamObscuresRoom=(run,room)=>steamInRoom(room,run.routes?.[room.index]) && !run.anchors?.[room.index];
@@ -71,6 +84,7 @@ export function dungeonEntryStatus(state,dungeon) {
     return {label:closed?'오늘은 금줄 날':'오늘은 숲길을 걸을 수 있다',
       blocked:closed?'오늘은 금줄 날이야. 꽃 핀 발자국이 사라질 때까지 이끼못 바깥에서 기다려 줘.':''};
   }
+  if (dungeon.rule.id==='shade') return {label:noonWait(state,dungeon.rule) ? '정오 볕 · 14:00 그늘 종' : '그늘 종 · 볕길 통행 가능',blocked:''};
   if (dungeon.rule.id==='smoke') {
     const red=windBlowsIntoKiln(state,dungeon.rule);
     return {label:red ? '붉은 깃발 · 굴 쪽 바람' : '깃발 내려감 · 바깥쪽 바람',
@@ -103,13 +117,26 @@ export function dungeonMoves(state,dungeon,run,link,looked) {
   const {rule} = dungeon;
   const room = dungeon.rooms[link.target];
   const route = link.route ?? (room.kind === 'fork' ? run.routes?.[room.index] : null);
-  const base = {key:link.key ?? '',delta:0,minutes:dungeon.moveMinutes,route,note:link.note ?? ''};
+  const base = {key:link.key ?? '',delta:0,minutes:link.minutes ?? dungeon.moveMinutes,route,note:link.note ?? ''};
   if (rule.id === 'heat') {
     return [{...base,delta:!night(state) && (room.sun || route === 'dry') ? 1 : 0}];
   }
   if (rule.id==='steam' && steamInRoom(room,route) && !run.anchors?.[room.index]) return [{...base,delta:room.steamLoad ?? 1}];
+  if (rule.id==='water') return [{...base,delta:-1}];
+  if (rule.id==='shade' && (room.sun || (room.sunRoute && room.sunRoute===route))) {
+    const now=minuteOf(state);
+    const start=rule.noon[0]*60;
+    const closed=noonWait(state,rule)>0 || (now<start && now+base.minutes>=start);
+    return [{...base,blocked:closed ? '협곡 바닥에 볕이 들어 지날 수 없어. 14시 그늘 종을 기다려 줘.' : ''}];
+  }
+  if (rule.id==='keys') {
+    return [{...base,notaryStays:Boolean(link.forward && link.notaryStays),
+      note:base.note || '공증인과 두 열쇠를 돌린다',
+      verb:link.forward ? '열쇠 둘을 돌려 들어간다' : '열쇠 둘을 돌려 돌아간다',
+      blocked:notaryPresent(run) ? '' : '공증인의 열쇠가 이 방에 없어. 공증인을 불러 합류해 줘.'}];
+  }
   if (rule.id==='smoke' && room.smokeLoad && (!room.smokeRoute || room.smokeRoute===route)) {
-    const protectedByMask=hasDungeonMask(state,rule);
+    const protectedByMask=carriesDungeonTool(state,rule.mask);
     const delta=room.smokeLoad+Number(windBlowsIntoKiln(state,rule,base.minutes))-Number(protectedByMask);
     return [{...base,delta,note:[base.note,protectedByMask ? '마스크로 한 칸 감소' : '연기가 드는 길'].filter(Boolean).join(' · ')}];
   }
@@ -138,8 +165,19 @@ export function dungeonRoundChange(state,dungeon,run,room) {
   return 0;
 }
 
-export function dungeonRecoveryAction(dungeon,run,room) {
-  if (dungeon.rule.id==='steam' && steamObscuresRoom(run,room)) {
+export function dungeonRecoveryAction(state,dungeon,run,room) {
+  const {rule}=dungeon;
+  if (rule.id==='water' && room.waterSupply) {
+    return {verb:'fill-flask',label:'옛 저장고에서 물통을 채운다',delta:run.max,
+      prose:'저장고 눈금 아래로 물병 입구를 내려 물통을 가득 채운다.'};
+  }
+  if (rule.id==='shade' && room.teaStop) {
+    const minutes=noonWait(state,rule);
+    if (minutes>0) return {verb:'wait-shade',label:'동굴 찻집에서 그늘 종을 기다린다',delta:0,minutes,
+      prose:'동굴 찻집의 돌탁자 그늘에 앉는다. 14시가 되어 종이 울리자 협곡 바닥의 밝은 줄이 거둬진다.',
+      receipt:'14시 그늘 종 · 볕길을 다시 지날 수 있다'};
+  }
+  if (rule.id==='steam' && steamObscuresRoom(run,room)) {
     return {verb:'rig-line',label:'높은 돌고리에 줄을 맨다',delta:-1,anchor:true,
       prose:'김 위의 높은 돌고리에 줄을 매고, 김이 빠지는 바깥 턱까지 줄을 따라 길을 낸다.'};
   }

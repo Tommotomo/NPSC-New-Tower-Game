@@ -107,6 +107,7 @@ function gateDialogHTML(view) {
           <ul class="od-gate-lines">${lines}</ul>
           ${view.status ? dsBadge({label:view.status,tone:view.blocked ? 'warning' : 'info',icon:rule.icon}) : ''}
           ${view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'})}
+          ${view.goggles==null ? '' : dsBadge({label:view.goggles ? '소금 눈부심 색안경 지님' : '소금 눈부심 색안경 없음',tone:view.goggles ? 'success' : 'neutral',icon:'eye'})}
           ${tide ? `<p class="od-gate-tide"><span class="od-gate-tide-now">${dsIcon(tide.ebb ? 'moon' : 'wave', {size:'sm'})}<b>${h(tide.label)}</b>${tideMeter(tide)}</span><small>${h(tide.note)}</small></p>` : ''}
         </section>
         ${debt}
@@ -230,6 +231,8 @@ export function outerDungeonStrip(state) {
     view.steam?.obscured ? dsBadge({label:'김에 가림 · 줄 필요',tone:'warning',icon:'mist'})
       : view.steam?.lined ? dsBadge({label:'안내줄 설치',tone:'success',icon:'link'}) : '',
     view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'}),
+    view.goggles==null ? '' : dsBadge({label:view.goggles ? '색안경 지님' : '색안경 없음',tone:view.goggles ? 'success' : 'neutral',icon:'eye'}),
+    view.notary==null ? '' : dsBadge({label:view.notary ? '공증인 동행' : '공증인과 떨어짐',tone:view.notary ? 'success' : 'warning',icon:'key'}),
     view.roundChange ? dsBadge({label:view.roundChange.rounds===1
       ? (view.roundChange.withdraws ? '이번 라운드 뒤 어귀로 철수' : '이번 라운드 '+view.roundChange.label)
       : view.roundChange.rounds+'라운드 뒤 '+view.roundChange.label,tone:'info'})

@@ -231,11 +231,11 @@ function extraParagraph(state, player, aftermath, topic) {
     const lastUse = text => recent.findLastIndex(line=>line.text.includes(text));
     return details.sort((a,b)=>lastUse(a)-lastUse(b))[0];
   }
-  const close = closeDetails[state.place][topic.split('.').at(-1) === 'sound' ? 'sound' : 'observe'];
-  if (!recent.some(line => line.text.includes(close))) return close;
+  const close = closeDetails[state.place]?.[topic.split('.').at(-1) === 'sound' ? 'sound' : 'observe'];
+  if (close && !recent.some(line => line.text.includes(close))) return close;
   // Rotate the setting details by their last appearance, including after a reload.
   const lastUse = text => recent.findLastIndex(line => line.text.includes(text));
-  return [close, ...surroundings[state.place]].sort((a,b) => lastUse(a)-lastUse(b))[0];
+  return [close,...(surroundings[state.place] || [])].filter(Boolean).sort((a,b)=>lastUse(a)-lastUse(b))[0];
 }
 
 export function extendLocalScene(state, {player, aftermath}) {
@@ -248,6 +248,7 @@ export function extendLocalScene(state, {player, aftermath}) {
   if (!offer && (topic === 'floor.report' || topic === 'player.sheet' || topic === 'cast.record' || topic.startsWith('recall') ||
       (gm?.topic?.startsWith('city.') && !spoken) || aftermath.some(line => line.campaignStart || line.firstAscent || line.cityEvent))) return;
   const detail=offer?.invitation || extraParagraph(state,player,aftermath,topic);
+  if (!detail) return;
   const meta={localDetail:true,...(offer ? {localOffer:offer.id,localOfferLabel:offer.label} : {})};
   if (gm && spoken) {
     state.log.splice(state.log.indexOf(spoken)+1,0,{id:crypto.randomUUID(),role:'gm',text:detail,place:player.place,turn:player.turn,topic,...meta});

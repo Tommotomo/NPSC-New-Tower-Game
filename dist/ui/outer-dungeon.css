@@ -12,8 +12,8 @@ dialog.od-gate {
   word-break: keep-all;
 }
 
-#game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="heat"], #game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="smoke"], dialog.od-gate:is([data-od-tone="heat"],[data-od-tone="smoke"]) { --od-tone: var(--ds-status-warning); }
-#game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="knot"], dialog.od-gate[data-od-tone="knot"] { --od-tone: var(--ds-accent-default); }
+#game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="heat"],[data-od-tone="smoke"],[data-od-tone="shade"]), dialog.od-gate:is([data-od-tone="heat"],[data-od-tone="smoke"],[data-od-tone="shade"]) { --od-tone: var(--ds-status-warning); }
+#game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="knot"],[data-od-tone="keys"]), dialog.od-gate:is([data-od-tone="knot"],[data-od-tone="keys"]) { --od-tone: var(--ds-accent-default); }
 #game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="lost"],[data-od-tone="blade"]), dialog.od-gate:is([data-od-tone="lost"],[data-od-tone="blade"]) { --od-tone: var(--ds-status-success); }
 #game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="light"], dialog.od-gate[data-od-tone="light"] { --od-tone: var(--ds-status-info); }
 
@@ -36,6 +36,8 @@ dialog.od-gate {
 .od-rule-value.is-low { color: var(--ds-status-danger); }
 .od-gauge[data-rule="steam"] .od-gauge-drops > i { width: 15px; height: 8px; border-radius: 9px 4px; }
 .od-gauge[data-rule="smoke"] .od-gauge-drops > i { width: 10px; height: 14px; border-radius: 3px; }
+.od-gauge[data-rule="water"] .od-gauge-drops > i { width: 11px; height: 17px; border-radius: 4px; }
+.od-gauge[data-rule="keys"] .od-gauge-drops > i { width: 20px; height: 8px; border-radius: 8px 3px; }
 .od-gauge-label { color: var(--ds-ink-secondary); font-size: var(--ds-text-meta); }
 .od-gauge > b { font-size: 18px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--ds-ink-primary); }
 .od-gauge > small { font-size: var(--ds-text-label); color: var(--ds-ink-muted); }
@@ -262,8 +264,8 @@ dialog.od-gate {
 #game .od-poster .scene-poster-tag { color: var(--od-tone); border-color: var(--od-tone-line); }
 
 /* 던전 안에서는 바탕 빛이 그 던전의 규칙 색으로 바뀐다. */
-html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="heat"],[data-od-tone="smoke"])) { --od-glow: var(--ds-status-warning); }
-html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip[data-od-tone="knot"]) { --od-glow: var(--ds-accent-default); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="heat"],[data-od-tone="smoke"],[data-od-tone="shade"])) { --od-glow: var(--ds-status-warning); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="knot"],[data-od-tone="keys"])) { --od-glow: var(--ds-accent-default); }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="lost"],[data-od-tone="blade"])) { --od-glow: var(--ds-status-success); }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-outer-dungeon::after {
   background:

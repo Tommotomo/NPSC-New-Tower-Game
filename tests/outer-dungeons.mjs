@@ -14,7 +14,7 @@ import {townShops} from '../dist/game/city-markets.js';
 import {dungeonEntryStatus,leafSide} from '../dist/game/outer-dungeon-rules.js';
 import {placeById} from '../dist/game/data.js';
 import {earnedXp,getCharacterLevel} from '../dist/game/character-progression.js';
-import {recordedTurnMinutes} from '../dist/game/world-clock.js';
+import {recordedTurnMinutes,worldTime} from '../dist/game/world-clock.js';
 import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
 import {districtGoId,inDistrict} from '../dist/game/districts.js';
 import {fieldView,findFixedItem,performFieldAction} from '../dist/game/field-kit.js';
@@ -285,9 +285,11 @@ function overseasGate(id) {
   const d=outerDungeonById.get(id);
   const s=createGame({name:d.code+' 검증'});
   s.field.coins=100;
-  const ardena=id.startsWith('a');
-  travel(s,ardena ? 'glimmercove' : 'sumbi');
-  act(s,ardena ? 'voyage:v.glimmer-vetria:vetria' : 'voyage:v.sumbi-blancfort:blancfort');
+  const [port,voyage]=id.startsWith('m') ? ['sunveil','voyage:v.sunveil-tarkan:tarkan']
+    : id.startsWith('a') ? ['glimmercove','voyage:v.glimmer-vetria:vetria']
+    : ['sumbi','voyage:v.sumbi-blancfort:blancfort'];
+  travel(s,port);
+  act(s,voyage);
   travel(s,d.town);
   act(s,districtGoId(d.gate));
   assert.equal(outerDungeonGateView(s).need.done,false);
@@ -425,6 +427,95 @@ test('A2 red flag blocks entry, a purchased mask reduces smoke, and no glaze rec
   assert.equal(finished.items[mask],1);
   assert.equal(finished.items['item.oa2.glaze-clay'],1);
   assert.match(outerDungeonChronicle(finished).find(row=>row.id===d.id).text,/배합표가 사라진/);
+});
+
+test('M1 depletes the flask on each move, refills from the cistern, and uses the market goggles against glare',()=>{
+  const {s,d}=overseasGate('m1');
+  setMinute(s,10*60);
+  const protectedSave=restore(s);
+  const stock=fieldView(protectedSave);
+  const goggles='item.town.salt-goggles';
+  performFieldAction(protectedSave,{type:'town-buy',id:goggles,shopId:'general',shopPlace:d.town,
+    tradeDay:stock.tradeDay,expectedRevision:protectedSave.field.revision});
+  for (const state of [s,protectedSave]) for (const verb of ['enter','go-1']) dungeonAct(state,d,verb);
+  assert.equal(runOf(s,d).rule,5);
+  const bareClock=s.clock.elapsedMinutes,protectedClock=protectedSave.clock.elapsedMinutes;
+  const bare=dispatchStaged(s,d,'look');
+  dungeonAct(protectedSave,d,'look');
+  assert.equal(bare.clock.elapsedMinutes-bareClock,30);
+  assert.equal(protectedSave.clock.elapsedMinutes-protectedClock,10);
+  assert.match(outerDungeonStrip(protectedSave),/색안경 지님/);
+  for (const verb of ['go-2','look','take-loot','go-3-breakwater','look','gather','go-4']) dungeonAct(bare,d,verb);
+  assert.equal(runOf(bare,d).rule,2);
+  const empty=restore(bare);
+  for (const verb of ['go-5','observe-saltcrab','answer-saltcrab']) dungeonAct(empty,d,verb);
+  assert.equal(runOf(empty,d).rule,1);
+  const before=empty.clock.elapsedMinutes;
+  dungeonAct(empty,d,'go-6');
+  assert.equal(empty.clock.elapsedMinutes-before,40);
+  assert.equal(runOf(empty,d).room,0);
+  assert.equal(endReached(empty,d.id),false);
+  assert.equal(empty.items['item.om1.saltwood'],1);
+  assert.match(dungeonAction(empty,d,'go-1').blocked,/물통을 다시/);
+  const refilled=dispatchStaged(bare,d,'fill-flask');
+  assert.equal(runOf(refilled,d).rule,6);
+  for (const verb of ['go-5','observe-saltcrab','answer-saltcrab','go-6']) dungeonAct(refilled,d,verb);
+  const finished=verifyDungeonEnd(refilled,d);
+  assert.equal(finished.items['item.om1.shell-lime'],1);
+  assert.match(outerDungeonChronicle(finished).find(row=>row.id===d.id).text,/수위 표시/);
+});
+
+test('M2 blocks only sunlit passages at noon and the cave teahouse waits until the shadow bell',()=>{
+  const {s,d}=overseasGate('m2');
+  for (const verb of ['enter','go-1','go-2']) dungeonAct(s,d,verb);
+  setMinute(s,11*60+55);
+  assert.match(dungeonAction(s,d,'go-3-bridge').blocked,/그늘 종/);
+  dungeonAct(s,d,'go-3-alcove');
+  assert.equal(worldTime(s).hour,12);
+  assert.match(dungeonAction(s,d,'go-4').blocked,/그늘 종/);
+  dungeonAct(s,d,'go-2');
+  const beforeWait=s.clock.elapsedMinutes;
+  const waited=dispatchStaged(s,d,'wait-shade');
+  assert.equal(waited.clock.elapsedMinutes-beforeWait,105);
+  assert.deepEqual([worldTime(waited).hour,worldTime(waited).minute],[14,0]);
+  assert.ok(!dungeonAction(waited,d,'wait-shade'));
+  assert.ok(!dungeonAction(waited,d,'go-3-bridge').blocked);
+  for (const verb of ['go-3-alcove','look','gather','go-4','go-5','observe-scaleward','answer-scaleward','go-6']) dungeonAct(waited,d,verb);
+  const finished=verifyDungeonEnd(waited,d);
+  assert.equal(finished.items['item.om2.mint-leaf'],1);
+  assert.equal(finished.items['item.om2.trade-slip'],1);
+});
+
+test('M3 stores the notary position, requires both keys at doors, and sends the recovered key to review',()=>{
+  const {s,d}=overseasGate('m3');
+  for (const verb of ['enter','go-1','look','take-loot','go-2']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).notaryRoom,2);
+  const wide=restore(s);
+  const before=wide.clock.elapsedMinutes;
+  dungeonAct(wide,d,'go-3-hall');
+  assert.equal(wide.clock.elapsedMinutes-before,15);
+  assert.equal(runOf(wide,d).notaryRoom,3);
+  const separated=dispatchStaged(s,d,'go-3-shelf');
+  assert.equal(runOf(separated,d).room,3);
+  assert.equal(runOf(separated,d).notaryRoom,2);
+  assert.equal(outerDungeonView(separated).rule.now,1);
+  assert.match(outerDungeonStrip(separated),/공증인과 떨어짐/);
+  for (const verb of ['go-2','go-4']) assert.match(dungeonAction(separated,d,verb).blocked,/공증인의 열쇠/);
+  const reunited=dispatchStaged(separated,d,'call-notary');
+  assert.equal(runOf(reunited,d).notaryRoom,3);
+  assert.equal(outerDungeonView(reunited).rule.now,2);
+  assert.ok(!dungeonAction(reunited,d,'call-notary'));
+  for (const verb of ['look','gather','go-4','go-5','observe-sealward']) dungeonAct(reunited,d,verb);
+  const combat=restore(reunited);
+  dungeonAct(combat,d,'fight-sealward');
+  const retreated=dispatchStaged(combat,d,'boss-combat-retreat');
+  assert.equal(runOf(retreated,d).room,0);
+  assert.equal(runOf(retreated,d).notaryRoom,0);
+  for (const verb of ['answer-sealward','go-6']) dungeonAct(reunited,d,verb);
+  const finished=verifyDungeonEnd(reunited,d);
+  assert.equal(runOf(finished,d).notaryRoom,undefined);
+  assert.equal(finished.items['item.om3.seal-grain'],1);
+  assert.match(outerDungeonChronicle(finished).find(row=>row.id===d.id).text,/지도를?.*공증 심사/);
 });
 
 test('dungeon data: rooms are chained to the end, gathered materials are real items, and the save shape is checked', () => {

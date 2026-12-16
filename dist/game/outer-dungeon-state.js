@@ -61,6 +61,9 @@ function validRun(run, dungeon) {
         return room && String(room.index)===key && value===true &&
           (rule.id==='knot' || Boolean(room.steam || room.steamRoute));
       }))) return false;
+  if (rule.id==='keys' && run.inside) {
+    if (!whole(run.notaryRoom) || !dungeon.rooms[run.notaryRoom]) return false;
+  } else if (run.notaryRoom!==undefined) return false;
   if (run.combat !== undefined) {
     const {site,day,hp,rules} = run.combat || {};
     const boss = site === dungeon.id+'.boss' && run.room === dungeon.boss.room;
