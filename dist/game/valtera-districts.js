@@ -1,0 +1,38 @@
+export const VALTERA_DISTRICTS=Object.freeze([
+  Object.freeze({
+    id:'grimont.oakgate',town:'grimont',ordinal:1,name:'성문 참나무',label:'GATE OAK',
+    description:'고성 안쪽의 굵은 참나무에 날을 간 검들이 빗물받이처럼 매달려 있다. 그 뒤 초소가 지하로 이어진다.',
+    dailyLife:'퇴역 기사는 해가 기울면 성벽에 오르기 전 참나무에서 서로의 안부를 묻는다.',
+    people:'퇴역 기사, 몬트페트라 학자',
+    residents:['퇴역 기사'],
+    sceneSeed:'성문 돌턱에 학자의 빈 기록보와 기사가 내놓지 않고 있는 철 열쇠가 놓여 있다.',
+    suggestion:'두 사람이 기록실 열쇠를 두고 무엇을 걱정하는지 듣는다.',
+  }),
+  Object.freeze({
+    id:'grimont.wallwalk',town:'grimont',ordinal:2,name:'옛 성벽길',label:'OLD WALL WALK',
+    description:'회색 성벽 꼭대기의 좁은 돌길. 해가 기울면 낮은 총안 너머로 참나무 숲 끝이 안개에 묻힌다.',
+    dailyLife:'퇴역 기사들은 저녁마다 성벽을 한 바퀴 돌아 늑대가 울타리 가까이 오는지만 살핀다.',
+    people:'성벽을 도는 노인, 교대로 올라온 퇴역 기사',
+    residents:[],
+    sceneSeed:'한 기사에게서 안개 너머 늑대 울음과, 아래 마을 개가 대답하는 소리가 이어진다.',
+    suggestion:'노인과 같은 속도로 걸으며 안개 속 울타리를 살핀다.',
+  }),
+  Object.freeze({
+    id:'corval.southpier',town:'corval',ordinal:1,name:'남쪽 교각 점검문',label:'SOUTH PIER',
+    description:'석조 수로교 남쪽 교각 밑에 낮은 점검문이 달렸다. 거대한 물시계에서 흘러나온 물이 문 곁 눈금을 적신다.',
+    dailyLife:'수문지기는 정오 종을 듣고 점검문을 열었다가 저녁 종에 닫고 나서야 밑동의 물높이를 적는다.',
+    people:'수문지기, 교각 아래 주민',
+    residents:['수문지기'],
+    sceneSeed:'교각 바깥의 가느다란 금 밑에서 주민이 젖은 석회 가루를 손바닥에 모으고 있다.',
+    suggestion:'수문지기에게 금이 찍힌 날의 물높이를 묻는다.',
+  }),
+  Object.freeze({
+    id:'corval.rooflane',town:'corval',ordinal:2,name:'교각 아래 지붕길',label:'UNDERARCH HOMES',
+    description:'수로교 아치 사이로 작은 기와지붕과 빗물받이가 이어진다. 계단을 내려갈수록 교각에서 물이 떨어지는 소리가 커진다.',
+    dailyLife:'이웃은 물동이를 채운 뒤 돌아오는 길에 금 아래 젖은 기와를 확인하고, 함께 쓰는 골목 사다리를 옮겨 둔다.',
+    people:'교각 아래 주민, 기와를 고르는 수리공',
+    residents:[],
+    sceneSeed:'이웃 둘이 버팀목이 들어설 곳을 손으로 가리키며, 살던 방을 비울 수 있는 날이 있는지 이야기한다.',
+    suggestion:'계단에서 잠시 멈춰 지붕과 교각이 맞닿은 높이를 살펴본다.',
+  }),
+]);

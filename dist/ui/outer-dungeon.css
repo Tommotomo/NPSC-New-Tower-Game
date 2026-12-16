@@ -14,7 +14,7 @@ dialog.od-gate {
 
 #game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="heat"], dialog.od-gate[data-od-tone="heat"] { --od-tone: var(--ds-status-warning); }
 #game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="knot"], dialog.od-gate[data-od-tone="knot"] { --od-tone: var(--ds-accent-default); }
-#game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="lost"], dialog.od-gate[data-od-tone="lost"] { --od-tone: var(--ds-status-success); }
+#game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="lost"],[data-od-tone="blade"]), dialog.od-gate:is([data-od-tone="lost"],[data-od-tone="blade"]) { --od-tone: var(--ds-status-success); }
 #game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="light"], dialog.od-gate[data-od-tone="light"] { --od-tone: var(--ds-status-info); }
 
 /* ------------------------------------------------------------ 게이지 · 썰물 막대 */
@@ -32,6 +32,8 @@ dialog.od-gate {
 .od-gauge[data-rule="lost"] .od-gauge-drops > i { border-radius: 2px 9px; }
 .od-gauge[data-rule="heat"] .od-gauge-drops > i { width: 12px; height: 12px; transform: rotate(45deg); border-radius: 3px; }
 .od-gauge[data-rule="light"] .od-gauge-drops > i { width: 11px; height: 11px; }
+.od-rule-value { color: var(--ds-ink-primary); font-size: var(--ds-text-body); font-weight: var(--ds-weight-semibold); white-space: nowrap; }
+.od-rule-value.is-low { color: var(--ds-status-danger); }
 .od-gauge > b { font-size: 18px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--ds-ink-primary); }
 .od-gauge > small { font-size: var(--ds-text-label); color: var(--ds-ink-muted); }
 .od-gauge.is-low > b { color: var(--ds-status-danger); }
@@ -258,7 +260,7 @@ dialog.od-gate {
 /* 던전 안에서는 바탕 빛이 그 던전의 규칙 색으로 바뀐다. */
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip[data-od-tone="heat"]) { --od-glow: var(--ds-status-warning); }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip[data-od-tone="knot"]) { --od-glow: var(--ds-accent-default); }
-html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip[data-od-tone="lost"]) { --od-glow: var(--ds-status-success); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="lost"],[data-od-tone="blade"])) { --od-glow: var(--ds-status-success); }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-outer-dungeon::after {
   background:
     radial-gradient(ellipse 60% 55% at 0% 100%, color-mix(in srgb, var(--od-glow, var(--ds-status-info)) 26%, transparent), transparent 70%),

@@ -12,7 +12,8 @@ const night = state => minuteOf(state) >= 19 * 60 || minuteOf(state) < 5 * 60;
 export const initialRuleValue = (rule,bonus=0) => (rule.start ?? rule.max) + bonus;
 
 export function dungeonRuleFailed(rule,value) {
-  return rule.limit === rule.max ? value >= rule.max : value <= (rule.limit ?? rule.empty);
+  const limit=rule.limit ?? rule.empty;
+  return limit!=null && (limit===rule.max ? value>=limit : value<=limit);
 }
 
 export function ruleChangeLabel(rule,delta) {
@@ -20,6 +21,15 @@ export function ruleChangeLabel(rule,delta) {
 }
 
 export function dungeonTimeWindow(state,dungeon) {
+  if (dungeon.rule.id==='waterclock') {
+    const open=12*60,close=18*60,now=minuteOf(state);
+    const closed=now<open || now>=close;
+    return {open,close,closed,minutesLeft:closed ? 0 : close-now,reason:'waterclock',
+      status:closed ? '정오 종~저녁 종(12:00~18:00) 개방' : '저녁 종 18:00',
+      blocked:'수로교 점검 통로는 정오 종부터 18시 저녁 종까지만 열려.',
+      prose:'저녁 종과 함께 막이판 아래로 물이 밀려든다. 수문지기가 안쪽까지 밧줄을 던져 일행을 점검문 밖으로 데리고 나온다.',
+      receipt:'저녁 물시계 종이 울려 수로교 점검문으로 돌아왔다'};
+  }
   if (dungeon.rule.id === 'light') {
     return {close:5 * 60,open:19 * 60,closed:!night(state),reason:'dawn',
       status:night(state) ? '새벽 5시 전에 귀환' : '밤 19시~새벽 5시 개방',

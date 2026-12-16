@@ -242,7 +242,10 @@ export function environmentalCombatModifiers(state) {
   const wet=Math.max(0,Number(trail?.wet) || 0);
   const wind=Math.max(0,Number(trail?.wind) || 0);
   const sticky=Number.isInteger(activeFloor) && trail?.stickyFloor===activeFloor;
-  const damageScale=fatigue>=2 ? Math.max(0.7,1-(fatigue-1)*0.1) : 1;
+  const fatigueScale=fatigue>=2 ? Math.max(0.7,1-(fatigue-1)*0.1) : 1;
+  const visit=outerCombatSite(state);
+  const disarmed=visit?.dungeon.rule.disarmedScale && visit.run.rule>0;
+  const damageScale=fatigueScale*(disarmed ? visit.dungeon.rule.disarmedScale : 1);
   const rangedScale=wind>=2 ? 0.85 : 1;
   const wetPowerBonus=wet>=2 ? 2 : 0;
   const nightEnemyPowerBonus=isNight ? 2 : 0;
@@ -252,7 +255,8 @@ export function environmentalCombatModifiers(state) {
   const skillMpPenalty=wet>=3 ? 1 : 0;
   const meleePrecisionPenalty=sticky ? 2 : 0;
   const notes=[
-    fatigue>=2 && '환경 피로('+fatigue+') 피해 −'+Math.round((1-damageScale)*100)+'%',
+    fatigue>=2 && '환경 피로('+fatigue+') 피해 −'+Math.round((1-fatigueScale)*100)+'%',
+    disarmed && '무기 맡김 · 기본 공격 피해 감소',
     wet>=2 && '젖음('+wet+') 적 반격 위력 +'+wetPowerBonus+(skillMpPenalty ? ' · 스킬 MP +1' : ''),
     wind>=2 && '바람 피로('+wind+') 정밀·마력 −15%',
     sticky && '끈끈한 바닥 · 근접·정밀 −2',

@@ -171,6 +171,20 @@ const encounters = {
     dialogue:[{speaker:'그늘셈꾼',text:'자리는 그늘로 정하지만, 그늘이 없는 날엔 물로 정했더라고요. 옛사람들도 똑같이 헤맸네요.'}],
     receipt:'해가림 그늘시장에서 그늘셈꾼과 옛 장부를 읽었다. 그늘이 없는 날의 자리는 물을 나른 사람 순서로 정해졌다.',
   },
+  'archive-key-hearing':{
+    place:'grimont',label:'참나무 아래에서 기록실 열쇠 이야기를 듣는다',people:['퇴역 기사','몬트페트라 학자'],
+    invitation:'고성 참나무 아래 학자가 묶지 않은 기록보를 펴고, 퇴역 기사가 철 열쇠를 쥔 손에 장갑을 다시 끼운다.',
+    prose:'몬트페트라 학자는 전투가 끝난 날짜와 돌아오지 못한 사람들을 확인해야 한다고 한다. 퇴역 기사는 같은 기록을 들춰 옛 이름을 다시 적대편으로 부르면, 그 뒤를 살아가는 자손들이 값을 치른다고 한다. 한참 뒤 기사는 열쇠를 돌턱에 놓는다. 들어가서 본 것은 그대로 들고 나오되, 참나무의 약속을 따라 무기를 걸지는 스스로 정하라고 한다.',
+    dialogue:[{speaker:'퇴역 기사',text:'열쇠를 내놓아도 상자의 주인이 바뀌는 건 아니오.'},{speaker:'몬트페트라 학자',text:'날짜를 모르면, 빈칸에 사라진 사람부터 잊게 됩니다.'}],
+    receipt:'그리몽 성문 참나무 아래에서 기록실 열쇠를 둘러싼 학자와 퇴역 기사의 사정을 들었다.',
+  },
+  'southern-pier-hearing':{
+    place:'corval',label:'수문지기와 남쪽 교각의 금을 살핀다',people:['수문지기','교각 아래 주민'],
+    invitation:'금 아래 젖은 자리를 보던 수문지기가 눈금 막대를 들어 보인다. 교각 밑 주민이 자기 집 지붕으로 떨어지는 석회 가루를 가리킨다.',
+    prose:'의회 한쪽은 교각 아래 지붕을 걷어 버팀목부터 받치자고 한다. 다른 쪽은 사는 사람을 그대로 두고 우회 수로를 파자고 한다. 그러면 공사는 세 배 오래 걸린다. 수문지기는 겉에서 본 금만으로는 시작점을 알 수 없다며 정오와 해 질 녘 종 사이에 점검문을 열어 주겠다고 한다.',
+    dialogue:[{speaker:'수문지기',text:'어디서 금이 났는지만 적어 줘요. 무엇을 허물지는 의회와 여기 사는 사람들이 얘기해야죠.'}],
+    receipt:'코르발 남쪽 교각의 금과 의회의 두 안을 확인했다. 물시계 종 사이에 점검문으로 들어갈 수 있다.',
+  },
   'qanat-listen':{
     invitation:'물길굴 구멍 하나 앞에서 굴꾼이 엎드려 귀를 대고 있다. 밧줄 끝에 매단 작은 돌을 아래로 늘어뜨린 채 손짓한다. “당신도 들어 봐요. 셋째 구멍이랑 넷째 구멍 소리가 다르지 않아요?”',
     place:'sunveil', label:'굴꾼과 물길굴 구멍마다 물소리를 들어 본다', people:['굴꾼'],
@@ -963,7 +977,7 @@ export function stageCityEncounter(state,id) {
 
 // A pending dungeon turn is replayed from its action and round choices, like a tower exchange.
 export function validStagedOuterDungeonCombat(state,scene) {
-  const rows = scene.log.filter(row => row.odAction || row.odBoss || row.odFoe || row.odEnd || row.odReward || row.odKeepsake || row.odTimeExit ||
+  const rows = scene.log.filter(row => row.odAction || row.odBoss || row.odFoe || row.odEnd || row.odReward || row.odKeepsake || row.odTimeExit || row.odDecision ||
     row.combatHit?.site || row.combatTactic?.site || row.combatRound?.site || row.enemyStrike?.site);
   if (!rows.length) {
     const before = insideOuterDungeon(state)?.run.combat;
@@ -994,7 +1008,7 @@ export function validStagedOuterDungeonCombat(state,scene) {
     stageCityEncounter(next,row.odAction);
     const expected = next.log.slice(state.log.length).find(line => line.role==='system' && line.odAction);
     const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
-    const metadata = ['cityEvent','odAction','odBoss','odFoe','odRoom','odEnd','odReward','odKeepsake','odTimeExit','scheduleWaitMinutes','fieldUtility',
+    const metadata = ['cityEvent','odAction','odBoss','odFoe','odRoom','odEnd','odReward','odKeepsake','odTimeExit','odDecision','scheduleWaitMinutes','fieldUtility',
       'combatHit','combatTactic','combatRound','enemyStrike'];
     if (!expected || !metadata.every(key => same(expected[key],row[key]))) return false;
     if (scene.place!==next.place || scene.clock.elapsedMinutes!==next.clock.elapsedMinutes ||

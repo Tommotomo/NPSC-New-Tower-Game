@@ -1,6 +1,6 @@
 // 본대륙 던전 원고. 마을마다 다른 규칙은 outer-dungeon-rules.js에서 처리한다.
-const material = (id,name,description,price=4) => ({id,name,description,price,category:'재료',subcategory:'광물·금속'});
-const keepsake = (id,name,description) => ({id,name,description,price:0,category:'기념품',subcategory:'선물·기념품',bound:true});
+import {dungeonMaterial as material,dungeonKeepsake as keepsake,dungeonRoom as room,dungeonLinks as links,
+  dungeonCommon as common,dungeonFoe as foe} from './outer-dungeon-content.js';
 
 const qanatRing = material('item.od2.rope-ring','굴꾼 밧줄 고리','물가 쉼턱 돌고리에 남은 밧줄 장식. 오래 젖은 구리 표면에 굴꾼의 손자국이 선명하다.');
 const sunstone = material('item.od2.sunstone','볕돌 조각','볕구멍 아래 막힌 모래에서 드러난 돌. 햇볕을 오래 받은 한쪽 면만 희다.',8);
@@ -23,15 +23,9 @@ const shell = material('item.od5.softshell-shard','늪 자라 등껍질 조각',
 const reed = {...material('item.od5.night-reed','밤 갈대 섬유','물살 쪽으로만 눕는 갈대의 질긴 속섬유.'),subcategory:'식물·약재'};
 const bottle = keepsake('item.od5.firefly-bottle','반딧불 담은 빈 병','사공이 물길 끝을 본 등반자에게 건넨 빈 병. 밤이면 아주 작은 빛이 어리지만 낮에는 빛나지 않는다.');
 
-const room = (index,name,short,kind,terrain,arrive,look,extra={}) => ({
-  index,name,short,kind,terrain,water:kind==='end'?'sill':'air',arrive,look,...extra,
-});
-const links = () => Array.from({length:6},(_,from)=>({from,to:from+1,...(from===5?{needsBoss:true}:{})}));
-const common = {moveMinutes:10,lookMinutes:10,gatherMinutes:15,perks:[]};
 const rule = (id,name,icon,max,start,limit,lines,surfaceReceipt,surfaceText) => ({
   id,name,icon,max,start,limit,lines,surfaceReceipt,surfaceText,creditGain:0,surfaceMinutes:30,
 });
-const foe = (id,name,room,habit,clue,answer,extra={}) => ({id,name,room,habit,clue,answer,...extra});
 
 const D2 = {
   ...common,id:'d2',code:'D2',town:'sunveil',gate:'sunveil.qanat',name:'물길굴',fullName:'해가림 물길굴',gateName:'물길굴 입구',tone:'heat',

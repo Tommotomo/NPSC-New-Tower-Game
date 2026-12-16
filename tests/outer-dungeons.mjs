@@ -4,7 +4,7 @@ import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {combatEngaged} from '../dist/game/combat-rules.js';
 import {combatRoundView} from '../dist/game/combat-round.js';
-import {activeCombatTarget,combatRecoveryActionId,combatVictoryBonus,outerOpponent} from '../dist/game/expedition-combat.js';
+import {activeCombatTarget,combatRecoveryActionId,combatVictoryBonus,environmentalCombatModifiers,outerOpponent} from '../dist/game/expedition-combat.js';
 import {floorClearCoins,floorClearXp} from '../dist/game/expedition.js';
 import {enhanceEquipment,enhanceOptionsForItem} from '../dist/game/equipment-enhance.js';
 import {townStanding} from '../dist/game/town-standing.js';
@@ -20,7 +20,7 @@ import {districtGoId,inDistrict} from '../dist/game/districts.js';
 import {fieldView,findFixedItem,performFieldAction} from '../dist/game/field-kit.js';
 import {floorSceneContext} from '../dist/game/floor-world.js';
 import {OD1_ITEMS,OUTER_DUNGEONS,outerDungeonById} from '../dist/game/outer-dungeon-data.js';
-import {OUTER_DUNGEON_LOOK_XP,bossSettled,dungeonRecord,endReached,lookedRooms,outerDungeonChronicle,outerDungeonWelcome,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
+import {OUTER_DUNGEON_LOOK_XP,bossHpRatio,bossSettled,dungeonRecord,endReached,lookedRooms,outerDungeonChronicle,outerDungeonWelcome,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
 import {
   insideOuterDungeon,isOuterDungeonActionId,outerDungeonAtGate,outerDungeonBaseFloor,outerDungeonGateView,outerDungeonTide,outerDungeonView,
 } from '../dist/game/outer-dungeons.js';
@@ -121,7 +121,7 @@ function dispatchStaged(s,d,verb) {
   return pending;
 }
 
-function verifyMainlandEnd(s,d) {
+function verifyDungeonEnd(s,d) {
   assert.equal(insideOuterDungeon(s).room.kind,'end');
   assert.equal(endReached(s,d.id),true);
   assert.equal(outerDungeonChronicle(s).filter(row=>row.id===d.id).length,1);
@@ -146,7 +146,7 @@ test('D2 heat, dry fork, boss response, rewards and the seven-day water price',(
   assert.equal(dungeonAction(s,d,'observe-lizard'),undefined);
   for (const verb of ['go-4','cool','look','take-loot','go-5','observe-mole','answer-mole','go-6']) dungeonAct(s,d,verb);
   assert.equal(runOf(s,d).rule,3);
-  const outside=verifyMainlandEnd(s,d);
+  const outside=verifyDungeonEnd(s,d);
   assert.equal(outside.items['item.od2.rope-ring'],1);
   assert.equal(waterPrice(outside),2);
   assert.match(outerDungeonWelcome(outside,'sunveil.shademarket'),/값을 낮춰/);
@@ -201,7 +201,7 @@ test('D3 chains push back a hit without a knot, withdraw at the bell, and resolv
     dungeonAct(afterBell,d,verb);
   }
   assert.equal(runOf(afterBell,d).rule,2);
-  const outside=verifyMainlandEnd(afterBell,d);
+  const outside=verifyDungeonEnd(afterBell,d);
   assert.equal(outside.items['item.od3.gear-tooth'],1);
   assert.match(outerDungeonGateView(outside).status,/18:00/);
   setMinute(outside,18*60+5);
@@ -247,7 +247,7 @@ test('D4 closes one day in five, hides unobserved directions, and withdraws on t
     dungeonAct(s,d,'go-'+(from+1)+'-'+leafSide(s,from));
   }
   assert.equal(runOf(s,d).rule,0);
-  assert.equal(verifyMainlandEnd(s,d).items['item.od4.old-charcoal'],1);
+  assert.equal(verifyDungeonEnd(s,d).items['item.od4.old-charcoal'],1);
 });
 
 test('D5 observes the medicinal root and keeps it through lantern retreat and dawn',()=>{
@@ -278,7 +278,74 @@ test('D5 observes the medicinal root and keeps it through lantern retreat and da
   setMinute(dawn,20*60);
   for (const verb of ['enter','go-1','go-2','go-3','go-4','go-5','wait-dark','go-6']) dungeonAct(dawn,d,verb);
   assert.ok(outerDungeonView(dawn).end.loot.some(item=>item.name==='한 뿌리 약초'));
-  verifyMainlandEnd(dawn,d);
+  verifyDungeonEnd(dawn,d);
+});
+
+function valteraGate(id) {
+  const d=outerDungeonById.get(id);
+  const s=createGame({name:d.code+' 검증'});
+  s.field.coins=100;
+  travel(s,'sumbi');
+  act(s,'voyage:v.sumbi-blancfort:blancfort');
+  travel(s,d.town);
+  act(s,districtGoId(d.gate));
+  assert.equal(outerDungeonGateView(s).need.done,false);
+  assert.ok(dungeonAction(s,d,'enter').blocked);
+  act(s,d.needs.event);
+  return {s,d};
+}
+
+test('V1 entry changes combat and adds one response, and three archive decisions persist independently',()=>{
+  const {s,d}=valteraGate('v1');
+  assert.deepEqual(outerDungeonGateView(s).entryChoices.map(row=>row.id),['od-v1-enter','od-v1-enter-sharp']);
+  for (const verb of ['enter-sharp','go-1','observe-rat']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,0);
+  assert.equal(dungeonAction(s,d,'answer-rat-hung'),undefined);
+  dungeonAct(s,d,'fight-rat');
+  assert.equal(environmentalCombatModifiers(s).damageScale,1);
+  dungeonAct(s,d,'rat-combat-retreat');
+  dungeonAct(s,d,'leave');
+  assert.match(outerDungeonWelcome(s,d.gate),/찻잔은 꺼내지 않는다/);
+  for (const verb of ['enter','go-1','fight-rat']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,1);
+  assert.equal(environmentalCombatModifiers(s).damageScale,0.8);
+  assert.match(outerDungeonStrip(s),/참나무에 무기를 맡김/);
+  dungeonAct(s,d,'rat-combat-retreat');
+  for (const verb of ['go-1','answer-rat-hung','go-2','go-3-supply','look','gather','go-4',
+    'go-5','observe-keyward','answer-keyward-hung','go-6']) dungeonAct(s,d,verb);
+  assert.match(dungeonAction(s,d,'leave').blocked,/상자 앞에서/);
+  assert.match(outerDungeonDock(s),/기록 상자에서 할 일/);
+  for (const choice of d.end.choices) {
+    const branch=dispatchStaged(restore(s),d,'choose-'+choice.id);
+    assert.equal(branch.log.findLast(row=>row.odDecision)?.odDecision.id,choice.id);
+    assert.ok(outerDungeonChronicle(branch).find(row=>row.id===d.id).text.includes(choice.chronicle));
+    assert.ok(d.end.choices.every(other=>!dungeonAction(branch,d,'choose-'+other.id)));
+    const outside=verifyDungeonEnd(branch,d);
+    assert.match(outerDungeonWelcome(outside,d.gate),/따뜻한 차/);
+    assert.ok(outside.log.some(row=>row.role==='gm' && row.text.includes(choice.returnText)));
+  }
+});
+
+test('V2 opens with the noon bell, saves boss HP and equipment through timed withdrawal, and issues one report',()=>{
+  const {s,d}=valteraGate('v2');
+  setMinute(s,11*60+59);
+  assert.match(dungeonAction(s,d,'enter').blocked,/18시 저녁 종/);
+  setMinute(s,12*60);
+  assert.ok(!dungeonAction(s,d,'enter').blocked);
+  for (const verb of ['enter','go-1','go-2','go-3-gauge','look','take-loot','go-4','go-5','observe-eel','fight-eel']) dungeonAct(s,d,verb);
+  assert.match(outerDungeonStrip(s),/저녁 종 18:00/);
+  setMinute(s,17*60+55);
+  const outside=dispatchStaged(s,d,'boss-attack-melee');
+  assert.equal(insideOuterDungeon(outside),null);
+  assert.equal(outside.items['item.ov2.chalk'],1);
+  assert.equal(outside.log.findLast(row=>row.odTimeExit)?.odTimeExit.reason,'waterclock');
+  assert.ok(bossHpRatio(outside,d.id)>0 && bossHpRatio(outside,d.id)<1);
+  assert.match(dungeonAction(outside,d,'enter').blocked,/정오 종/);
+  setMinute(outside,12*60);
+  for (const verb of ['enter','go-1','go-2','go-3-stone','go-4','go-5','answer-eel','go-6']) dungeonAct(outside,d,verb);
+  const returned=verifyDungeonEnd(outside,d);
+  assert.equal(returned.items['item.ov2.pier-report'],1);
+  assert.match(outerDungeonWelcome(returned,d.gate),/다음 회의/);
 });
 
 test('dungeon data: rooms are chained to the end, gathered materials are real items, and the save shape is checked', () => {

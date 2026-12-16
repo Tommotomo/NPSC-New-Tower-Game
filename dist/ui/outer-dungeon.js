@@ -18,6 +18,7 @@ const paperAttr = () => globalThis.document?.documentElement?.dataset?.visualThe
 
 // 게이지 한 줄. 색만으로 알리지 않도록 숫자를 함께 적는다.
 function gauge(rule, {size = 'md'} = {}) {
+  if (rule.valueLabel) return `<span class="od-rule-value${rule.low ? ' is-low' : ''}" data-rule="${h(rule.id)}">${h(rule.valueLabel)}</span>`;
   const drops = Array.from({length:rule.max}, (_,i) => `<i class="${i < rule.now ? 'is-on' : ''}"></i>`).join('');
   return `<span data-rule="${h(rule.id)}" class="od-gauge od-gauge--${size}${rule.low ? ' is-low' : ''}" role="img" aria-label="${h(rule.name)} ${h(rule.now)} / ${h(rule.max)}">`
     + `<span class="od-gauge-drops" aria-hidden="true">${drops}</span><b>${h(rule.now)}</b><small>/ ${h(rule.max)}</small></span>`;
@@ -71,7 +72,8 @@ function gateRow(done, label, note) {
 function gateDialogHTML(view) {
   const rule = view.rule;
   const water=rule.id==='breath';
-  const drops = {...rule,now:rule.start,low:false};
+  const drops={...rule,now:rule.start,low:false};
+  const entryChoices=view.entryChoices ?? [{id:view.actionId,label:water ? '내려간다' : '들어간다'}];
   const lines = rule.lines.map(line => `<li class="is-${h(line.tone)}">${h(line.text)}</li>`).join('');
   const tide = view.tide;
   const party=(view.companions ? '일행 '+view.companions+'명과 들어간다' : '혼자 들어간다')
@@ -113,7 +115,9 @@ function gateDialogHTML(view) {
       <span class="od-gate-party">${dsIcon('users', {size:'sm'})}${h(party)}</span>
       <div class="ds-btn-group" data-layout="hug" data-align="end">
         ${dsButton({label:'가방 확인', variant:'secondary', size:'md', icon:'package', attrs:'data-od-bag'})}
-        ${dsButton({label:(water ? '내려간다' : '들어간다')+' · '+view.minutes+'분', variant:'primary', size:'md', icon:'stairs-down', type:'submit', disabled:Boolean(view.blocked), attrs:'data-od-enter'+(view.blocked ? ` title="${h(view.blocked)}"` : '')})}
+        ${entryChoices.map((choice,i)=>dsButton({label:choice.label+' · '+view.minutes+'분',variant:i===0 ? 'primary' : 'secondary',size:'md',
+          icon:i===0 ? 'stairs-down' : 'sword',type:'submit',disabled:Boolean(view.blocked),
+          attrs:`data-od-enter="${h(choice.id)}"`+(view.blocked ? ` title="${h(view.blocked)}"` : '')})).join('')}
       </div>
     </footer>
   </form>`;
@@ -136,10 +140,10 @@ export function chooseOuterDungeonEntry(button, state) {
     form.querySelector('[data-od-bag]').addEventListener('click', () => { chosen = {kind:'bag'}; modal.close(); });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const enter = form.querySelector('[data-od-enter]');
+      const enter=event.submitter ?? form.querySelector('[data-od-enter]');
       if (!modal.open || enter.disabled) return;
       enter.disabled = true;
-      chosen = {kind:'enter', id:view.actionId};
+      chosen={kind:'enter',id:enter.dataset.odEnter};
       modal.close();
     });
     modal.addEventListener('keydown', event => {
@@ -275,9 +279,9 @@ function leaveBand(view, turn, pending) {
   const repay = view.actions.find(row => row.verb === 'leave-repay');
   const plain = view.actions.find(row => row.verb === 'leave');
   if (!plain) return '';
-  const off = pending ? ' disabled' : '';
-  const button = (row, variant, label, glyph) => dsButton({label, variant, size:'md', icon:glyph, action:'discover-city', id:row.id, attrs:`data-turn="${h(turn)}"${off}`});
-  if (!repay) return `<div class="od-leave">${button(plain, 'secondary', plain.label, 'arrow-back-up')}</div>`;
+  const button = (row,variant,label,glyph) => dsButton({label,variant,size:'md',icon:glyph,action:'discover-city',id:row.id,
+    attrs:`data-turn="${h(turn)}"${lockAttr(row,pending)}`+(row.blocked ? ` title="${h(row.blocked)}"` : '')});
+  if (!repay) return `<div class="od-leave">${button(plain,'secondary',plain.label,'arrow-back-up')}${plain.blocked ? `<small>${h(plain.blocked)}</small>` : ''}</div>`;
   const owed = view.owed;
   return `<div class="od-debt" title="빌린 주머니만큼 채워 걸고 올라가는 것이 이 마을의 풍습이다">
     <p class="od-debt-head"><b>숨방의 빚</b><span class="od-debt-count">${h(owed.total)}</span><span class="od-debt-bags" aria-hidden="true">${Array.from({length:owed.total}, () => dsIcon('pouch', {size:'sm'})).join('')}</span><span class="od-debt-rooms">${h(owed.rooms.map(row => row.name+' '+row.count).join(' · '))}</span></p>
@@ -311,8 +315,8 @@ export function outerDungeonDock(state) {
     </div>`;
   if (view.end) return `<section class="od-dock is-end"${paperAttr()} data-od-tone="${h(view.tone)}" aria-label="끝자리에서 돌아가기">
     ${leave}
-    <details class="od-end-route"${view.cleared ? '' : ' open'}>
-      <summary>${view.cleared ? '끝자리 행동' : '끝자리 기록과 방 이동'}</summary>
+    <details class="od-end-route"${view.cleared && !view.end.choiceRequired ? '' : ' open'}>
+      <summary>${view.end.choiceRequired ? '기록 상자에서 할 일' : view.cleared ? '끝자리 행동' : '끝자리 기록과 방 이동'}</summary>
       ${roomActions}
     </details>
   </section>`;

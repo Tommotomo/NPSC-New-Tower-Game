@@ -200,10 +200,18 @@ export function outerDungeonKeepsakeGiven(state, id) {
   return Boolean(state.log?.some(line => line.role === 'system' && line.odKeepsake?.d === id));
 }
 
+export function outerDungeonDecision(state,dungeon) {
+  if (!dungeon.end.choices) return null;
+  const row=state.log?.find(line=>line.role==='system' && line.odDecision?.d===dungeon.id);
+  return dungeon.end.choices?.find(choice=>choice.id===row?.odDecision.id) ?? null;
+}
+
 export function outerDungeonChronicle(state) {
   return OUTER_DUNGEONS.flatMap(dungeon => {
     const line = state.log?.find(row => row.role === 'system' && row.odEnd?.d === dungeon.id);
-    return line ? [{id:dungeon.id, name:dungeon.fullName, text:dungeon.end.chronicle, turn:line.turn}] : [];
+    if (!line) return [];
+    const decision=outerDungeonDecision(state,dungeon);
+    return [{id:dungeon.id,name:dungeon.fullName,text:[dungeon.end.chronicle,decision?.chronicle].filter(Boolean).join(' '),turn:line.turn}];
   });
 }
 
@@ -231,6 +239,11 @@ export function outerDungeonAftermathActive(state,dungeon) {
 export function outerDungeonWelcome(state,district) {
   const dungeon = OUTER_DUNGEONS.find(entry => entry.hospitality?.district === district);
   if (!dungeon || state.place !== dungeon.town) return '';
+  if (dungeon.hospitality.armedWelcome) {
+    const entry=state.log?.findLast(line=>line.role==='system' && line.odRoom?.d===dungeon.id && line.odRoom.act==='enter');
+    if (!entry) return '';
+    return entry.odRoom.approach==='sharp' ? dungeon.hospitality.armedWelcome : dungeon.hospitality.unarmedWelcome;
+  }
   const repaid = state.log?.some(line => line.role === 'system' && line.place === dungeon.town &&
     line.odRoom?.d === dungeon.id && line.odRoom.act === 'leave' && line.odRoom.repaid && line.odRoom.owed > 0);
   const ended = dungeon.hospitality.earned === 'end' && outerDungeonAftermathActive(state,dungeon);
