@@ -882,14 +882,14 @@ function renderCompose(state, mail, ctx, ui, fields) {
     </div>
 
     <div class="cb-compose-field cb-paper-field">
-      ${stationeryPicker(stationery, state)}
-      <div class="cb-compose-label">
-        <label for="mail-body">본문</label>
-        <small class="${tooShort || tooLong ? 'is-warn' : ''}" data-mail-char-count>${charLen} / ${MAIL_LIMITS.maxBody}자 (최소 ${MAIL_LIMITS.minBody}자)</small>
-      </div>
+      <label class="sr-only" for="mail-body">본문</label>
       <div class="cb-writing-paper">
         ${stationeryPrint(stationery)}
         <textarea id="mail-body" class="ds-textarea cb-compose-textarea" data-mail-field="text" placeholder="전할 말이나 근황을 자유롭게 적는다. 본문은 답장을 쓰는 인물이 읽고, 물건·약속·사과는 아래 곁들임에서 직접 고른다.">${h(c.text || '')}</textarea>
+      </div>
+      <div class="cb-compose-label cb-paper-footer">
+        ${stationeryPicker(stationery, state)}
+        <small class="${tooShort || tooLong ? 'is-warn' : ''}" data-mail-char-count>${charLen} / ${MAIL_LIMITS.maxBody}자 (최소 ${MAIL_LIMITS.minBody}자)</small>
       </div>
     </div>
 

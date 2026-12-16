@@ -1639,10 +1639,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-recip-card-info span { font-size:11.5px; color:var(--rust); }
   & .cb-recip-card-info small { font-size:11.5px; color:var(--ink3); }
   & .cb-paper-field { flex:none; min-width:0; }
-  & .cb-paper-picker { display:grid; grid-template-columns:auto 32px minmax(0,1fr) 32px; align-items:center; gap:4px; margin-bottom:4px; }
-  & .cb-paper-picker label { margin-right:6px; font-size:12px; font-weight:600; }
+  & .cb-paper-footer { align-items:center; flex-wrap:wrap; gap:4px 10px; }
+  & .cb-paper-footer small { margin-left:auto; }
+  & .cb-paper-picker { display:grid; grid-template-columns:auto 24px minmax(0,1fr) 24px; align-items:center; gap:3px; width:min(100%,212px); }
+  & .cb-paper-picker label { margin-right:3px; font-size:11.5px; color:var(--ink2); }
   & .cb-paper-picker :is(select,.ds-dropdown) { min-width:0; width:100%; }
-  & .cb-paper-step { height:32px; display:grid; place-items:center; color:var(--ink2); border:1px solid var(--ppl); }
+  & .cb-paper-picker :is(select:not(.ds-select-native),.ds-dropdown__trigger) { height:26px; padding:0 4px; gap:3px; font-size:12px; }
+  & .cb-paper-picker .ds-dropdown__value { display:block; }
+  & .cb-paper-step { height:26px; display:grid; place-items:center; color:var(--ink2); border:1px solid var(--ppl); }
   & .cb-paper-step:hover { color:var(--em-ink); border-color:currentColor; }
 
   /* 종이의 원래 테두리와 결을 살리고, 서명과 추신이 끝난 다음에 마을 풍경을 찍는다. */
@@ -1671,12 +1675,17 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-paper-print:is([data-stationery="scalemere"],[data-stationery="charwood"]) img { object-position:center 30%; }
   & .cb-paper-print:is([data-stationery="snowcrest"],[data-stationery="windmane"],[data-stationery="glimmercove"],[data-stationery="lysdal"],[data-stationery="turna"],[data-stationery="durman"]) img { aspect-ratio:3.7; }
   & .cb-writing-paper {
-    position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr);
-    grid-template-rows:1fr auto; min-width:0; border:1px solid #aa9b80;
+    position:relative; isolation:isolate; min-width:0; border:1px solid #aa9b80;
     box-shadow:0 2px 4px #5b41251a;
   }
-  & .cb-writing-paper>.cb-paper-print { grid-row:2; }
-  & .cb-writing-paper img.cb-paper-art { mix-blend-mode:multiply; }
+  /* 작성 중에는 본문이 종이 크기를 정하고 그림은 글자 뒤에만 깐다. */
+  & .cb-writing-paper>.cb-paper-print {
+    position:absolute; inset:0; z-index:-1; overflow:hidden;
+    display:flex; align-items:flex-end;
+  }
+  & .cb-writing-paper img.cb-paper-art {
+    margin:0 auto; max-height:100%; opacity:.22; mix-blend-mode:multiply;
+  }
   & .cb-writing-paper>.cb-paper-print::before {
     content:""; position:absolute; z-index:-1; inset:0;
     background:linear-gradient(155deg,#fff6,transparent 60%),var(--paper,#faf5e9);
@@ -1688,7 +1697,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   }
   & .cb-writing-paper:focus-within { border-color:var(--em-ink); outline:1px solid var(--em-ink); }
   & .cb-writing-paper .cb-compose-textarea {
-    width:100%; min-height:124px; padding:12px 16px; resize:vertical; border:0; background:transparent;
+    display:block; width:100%; height:clamp(176px,26vh,300px); min-height:124px;
+    padding:12px 16px; resize:vertical; border:0; background:transparent;
     color:var(--ink); font-family:var(--serif); font-size:14px; line-height:1.8;
   }
   & .cb-writing-paper .cb-compose-textarea:focus { outline:none; box-shadow:none; background:transparent; }
@@ -1778,9 +1788,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
     & .cb-post-modes, & .cb-extra-body, & .cb-formal-box { grid-template-columns:1fr; }
     & .cb-letter-head { flex-direction:column; }
     & .cb-letter-stamps { flex-direction:row; align-items:center; }
-    & .cb-paper-picker { grid-template-columns:34px minmax(0,1fr) 34px; }
-    & .cb-paper-picker label { grid-column:1/-1; }
-    & .cb-paper-step { height:36px; }
+    & .cb-paper-picker { grid-template-columns:auto 34px minmax(0,1fr) 34px; width:min(100%,236px); }
+    & .cb-paper-step, & .cb-paper-picker :is(select:not(.ds-select-native),.ds-dropdown__trigger) { height:36px; }
   }
 }
 

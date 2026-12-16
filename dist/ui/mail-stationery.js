@@ -9,22 +9,27 @@ const groups = Object.values(CONTINENTS).map(({id, name}) => ({
   name, ids: Object.keys(papers).filter(town => continentOf(town) === id),
 })).filter(group => group.ids.length);
 
-function paperLabel(id, state) {
-  if (id === 'plain') return '일반 무지 · 추가 비용 없음';
-  // 초대 전에도 종이는 고를 수 있지만 비밀 거점의 이름은 드러내지 않는다.
-  const title = id === 'promisehold' && !canaanUnlocked(state)
-    ? '녹금빛 유리창' : `${placeById[id].name} · ${papers[id].motif}`;
-  return `${title} (+${MAIL_STATIONERY_FEE}닢)`;
+function paperLabels(id, state) {
+  if (id === 'plain') return {short:'일반 무지', full:'일반 무지 · 추가 비용 없음'};
+  // 초대 전에는 접힌 버튼과 펼친 목록 모두 비밀 거점의 이름을 숨긴다.
+  const hidden = id === 'promisehold' && !canaanUnlocked(state);
+  const name = hidden ? '녹금빛 유리창' : placeById[id].name;
+  const title = hidden ? name : `${name} · ${papers[id].motif}`;
+  const fee = `+${MAIL_STATIONERY_FEE}닢`;
+  return {short:`${name} ${fee}`, full:`${title} (${fee})`};
 }
 
 export function stationeryPicker(value, state) {
   const selected = mailStationeryId(value);
-  const option = id => `<option value="${id}"${id === selected ? ' selected' : ''}>${h(paperLabel(id, state))}</option>`;
+  const option = id => {
+    const {short, full} = paperLabels(id, state);
+    return `<option value="${id}" data-short-label="${h(short)}"${id === selected ? ' selected' : ''}>${h(full)}</option>`;
+  };
   const step = (dir, label) => `<button type="button" class="cb-paper-step" data-act="mail-paper-step" data-id="${dir}" aria-label="${label}">${dsIcon('chevron-' + dir, {size:'sm'})}</button>`;
   return `<div class="cb-paper-picker">
     <label for="mail-stationery">편지지</label>
     ${step('left', '이전 편지지')}
-    <select id="mail-stationery" class="ds-select" data-mail-field="stationery" aria-label="편지지 선택">
+    <select id="mail-stationery" class="ds-select ds-select--sm" data-mail-field="stationery" aria-label="편지지 선택">
       ${option('plain')}${groups.map(({name, ids}) => `<optgroup label="${h(name)} · 고급 편지지">${ids.map(option).join('')}</optgroup>`).join('')}
     </select>
     ${step('right', '다음 편지지')}

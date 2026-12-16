@@ -186,7 +186,7 @@ function syncTrigger(entry) {
   const {select, wrapper, trigger, valueEl} = entry;
   const opt = selectedOptionOf(select);
   const label = opt ? escText(opt.textContent?.trim() || opt.label || '') : '선택';
-  valueEl.textContent = label;
+  valueEl.textContent = opt?.dataset.shortLabel || label;
   valueEl.classList.toggle('is-placeholder', Boolean(opt && opt.value === '' && opt.disabled));
   trigger.disabled = Boolean(select.disabled);
   const ariaLabel = select.getAttribute('aria-label');

@@ -42,6 +42,9 @@ test('새 편지는 일반 편지지로 시작하고 어느 마을의 고급 편
     return {ids: options.map(value), selected: options.filter(tag => /\sselected\b/u.test(tag)).map(value)};
   };
   const initial = render(message);
+  assert.match(initial, /<\/textarea>[\s\S]*?class="cb-paper-picker"[\s\S]*?data-mail-char-count/u);
+  assert.match(initial, /data-short-label="일반 무지" selected>일반 무지 · 추가 비용 없음/u);
+  assert.match(initial, /data-short-label="종문성 \+1닢">종문성 · 황동 종과 보리 \(\+1닢\)/u);
   const groups = [...initial.matchAll(/<optgroup label="([^"]+) · 고급 편지지">([\s\S]*?)<\/optgroup>/gu)];
   assert.equal(groups.length, Object.keys(CONTINENTS).length);
   for (const {id, name} of Object.values(CONTINENTS)) {
