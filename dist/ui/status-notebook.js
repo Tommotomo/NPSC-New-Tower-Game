@@ -6,7 +6,7 @@ import {statusData} from './status-data.js';
 import {canRemoveMetPerson} from '../game/party.js';
 import {partySizeText} from './party-controls.js';
 import {sourceSceneLink} from './scene-archive.js';
-import {affinityReading,personalStoryReading} from './affinity.js';
+import {affinityReading,personalStoryReading,relationshipMetric} from './affinity.js';
 import {giftHistoryForPerson} from '../game/gift-system.js';
 import {gateDossierFor} from '../game/gate-notes.js';
 import {companionHealth} from '../game/party-health.js';
@@ -239,7 +239,7 @@ function buildRelationEntries(model) {
       name,
       index,
       record,
-      score: record?.trust ?? record?.score ?? 0,
+      score: relationshipMetric(record)?.value ?? 0,
       hasAffinity: Boolean(record),
       isCurrent,
       isParty: partySet.has(name),

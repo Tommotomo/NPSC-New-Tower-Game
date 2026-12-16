@@ -9,7 +9,7 @@ import {buildRelationEntries, relationRowHTML, wrapRemovableRelationRow} from '.
 import {jobRecordSection} from './job-record.js';
 import {playerAnswers} from './player-editor.js';
 import {sourceSceneLink} from './scene-archive.js';
-import {affinityPerkRoadmap, personalStoryReading} from './affinity.js';
+import {affinityPerkRoadmap, personalStoryReading, relationshipMetric} from './affinity.js';
 import {companionPatronageBlock, patronageSouvenirShelf} from './companion-patronage.js';
 import {fieldView} from '../game/field-kit.js';
 import {homeCitySpec, homeDwellingName} from '../game/home-city.js';
@@ -72,21 +72,6 @@ const STAT_LABEL_MAP = new Map(STAT_FIELDS.map(f => [f.key, f.label]));
 const STAT_CODE_RE = /\b(STR|DEX|INT|VIT|WIS|LUK)\b/g;
 const plainStats = text => plainText(text).replace(STAT_CODE_RE, code => STAT_LABEL_MAP.get(code) || code);
 
-function trustOf(record) {
-  if (!record) return null;
-  const isTrust = record.trust !== undefined;
-  const value = isTrust ? record.trust : (record.score ?? 0);
-  return {
-    value,
-    isTrust,
-    label: isTrust ? '신뢰' : '호감도',
-    stage: record.stage || '',
-    confirmed: Boolean(record.confirmed),
-    pct: Math.max(0, Math.min(100, isTrust ? value : Math.abs(value))),
-    isNegative: !isTrust && value < 0,
-  };
-}
-
 function paragraphsHTML(text) {
   return String(text || '').trim().split(/\n\s*\n/).filter(Boolean).map(p => `<p>${h(p)}</p>`).join('');
 }
@@ -132,7 +117,7 @@ function gearTagFor(name, gearEntry) {
 function heroCard(state, model, name, actions, selected, {travelling = true} = {}) {
   const person = partyPerson(name, state);
   const record = model.affinities.get(name) || characterAffinities(state).get(name) || null;
-  const trust = trustOf(record);
+  const trust = relationshipMetric(record);
   const health = travelling ? companionHealth(state, name) : null;
   const down = health && health.current <= 0;
   const hpPct = health && health.maximum > 0 ? Math.max(0, Math.min(100, Math.round(health.current / health.maximum * 100))) : 0;
@@ -194,7 +179,7 @@ function heroCard(state, model, name, actions, selected, {travelling = true} = {
 // 다인 일행: 인물 미선택 시 컴팩트 목록 행, 선택 시 상단 전환 스트립
 function partyStrip(state, model, travellers, selected) {
   const pills = travellers.map(name => {
-    const trust = trustOf(model.affinities.get(name));
+    const trust = relationshipMetric(model.affinities.get(name));
     const health = companionHealth(state, name);
     const down = health && health.current <= 0;
     const isSel = name === selected;
@@ -211,13 +196,13 @@ function partyStrip(state, model, travellers, selected) {
 }
 
 function compactMateRow(state, model, name, actions) {
-  const trust = trustOf(model.affinities.get(name));
+  const trust = relationshipMetric(model.affinities.get(name));
   const health = companionHealth(state, name);
   const down = health && health.current <= 0;
   const gearEntry = (model.companionEquipment || []).find(entry => entry.name === name) || null;
   const sub = [
     trust?.stage,
-    trust ? `${trust.label} ${trust.isTrust ? `${trust.value}/100` : `${trust.value}점`}` : '',
+    trust?.text,
     health ? (down ? '전투 불능' : `체력 ${health.current}/${health.maximum}`) : '',
   ].filter(Boolean).join(' · ');
   return `<article class="cb-mate is-row" data-party-member="${h(name)}">

@@ -135,6 +135,49 @@ function validModelLetterJson(senderName, extra = {}) {
   });
 }
 
+test('인연 기록과 편지 받는 이 목록·카드는 사전 인연과 /신뢰 변경을 같은 값으로 표시한다', () => {
+  const name = '남라온';
+  const s = createGame({
+    name: '여울',
+    priorBonds: [{person: name, relation: '소꿉친구', trust: 85, story: '한 마을에서 함께 자랐다.'}],
+  }, {firstMeeting: name, travelTogether: false});
+  const act = text => advanceScene(s, {kind: 'act', text, expectedTurn: s.turn}, false);
+  function check(state, stage, trust, score) {
+    const recipient = eligibleMailRecipients(state).find(row => row.id === name);
+    assert.equal(recipient.trust, trust);
+    assert.equal(recipient.score, score, '표시는 우편 규칙에 쓰는 기존 호감도를 바꾸지 않는다');
+    const book = renderClimberBook(state, 'quest');
+    assert.equal(book.match(/class="sb-rel-score [^"]*">([^<]+)</u)?.[1], `신뢰 ${trust}`);
+    const mail = bookPageFour(state, {mailUI: {mode: 'compose', compose: {to: name}}});
+    const expected = `${stage} · 신뢰 ${trust}/100`;
+    assert.ok(mail.includes(`<option value="${name}" selected>${name} · ${expected} · `));
+    assert.ok(mail.includes(`<b>${name}</b><span>${expected}</span>`));
+  }
+
+  check(s, '소꿉친구', 85, 0);
+  act('/관계 남라온 연인');
+  act('/신뢰 남라온 55');
+  check(s, '연인', 55, 0);
+  check(importGameBackup(exportGameBackup(s)), '연인', 55, 0);
+  seedAffinity(s, name, 70);
+  act('/신뢰 남라온 0');
+  check(s, '연인', 0, 70);
+});
+
+test('신뢰가 없는 기록은 기존 호감도를 표시하고 탑 안 특별 인물에는 수치를 붙이지 않는다', () => {
+  const s = makeState();
+  delete s.career.relationshipTrust;
+  seedAffinity(s, '남라온', -35);
+  const fixed = bookPageFour(s, {mailUI: {mode: 'compose', compose: {to: '남라온'}}});
+  assert.ok(fixed.includes('<option value="남라온" selected>남라온 · 경계하는 사이 · 호감도 -35점 · '));
+  assert.ok(fixed.includes('<b>남라온</b><span>경계하는 사이 · 호감도 -35점</span>'));
+
+  meetTowerNpc(s, 'NPC02', '울바');
+  const special = bookPageFour(s, {mailUI: {mode: 'compose', compose: {group: 'special', to: '울바'}}});
+  assert.ok(special.includes('<option value="울바" selected>울바 · 탑 안 특별 인물 · 안부 없음'));
+  assert.ok(special.includes('<b>울바</b><span>탑 안 특별 인물</span>'));
+});
+
 test('recipient previews replay a long chronicle once and reflect later relationship changes', () => {
   const s = makeState();
   for (const name of ALL_FIXED_MAIL_NAMES) meetNpc(s, name);

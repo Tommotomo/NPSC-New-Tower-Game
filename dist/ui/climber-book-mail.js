@@ -2,6 +2,7 @@
 // 편지함 화면에는 서신 모델 이름을 노출하지 않는다(서신 받을 모델은 게임 설정에서 따로 지정).
 import {dsIcon, escapeHTML as h} from './shared.js';
 import {handwritingAttr} from './handwriting-map.js';
+import {relationshipMetric} from './affinity.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {npcPortrait} from './tactical-intel.js';
 import {BRAND_MARK_SVG} from './brand-mark.js';
@@ -769,6 +770,11 @@ function renderOutboxLetter(state, mail, ctx, o) {
   </div></section>`;
 }
 
+function recipientRelationship(recipient) {
+  const metric = relationshipMetric(recipient);
+  return metric ? `${recipient.stage} · ${metric.text}` : recipient.stage;
+}
+
 function composeRecipients(state, c) {
   const allRecips = eligibleMailRecipients(state);
   const fixedList = allRecips.filter(r => r.toKind === 'fixed');
@@ -844,13 +850,13 @@ function renderCompose(state, mail, ctx, ui, bagItems, recipients, exp) {
       </div>
 
       <select class="ds-select cb-recip-select" data-mail-field="to" aria-label="받는 이 선택">
-        ${list.map(r => `<option value="${h(r.id)}"${r.id === recip.id ? ' selected' : ''}>${h(r.name)} · ${h(r.stage)}${r.score != null ? `(${r.score})` : ''} · ${h(r.nextGreetingLabel)}${r.awaitingReply ? ' [답장 대기]' : ''}</option>`).join('')}
+        ${list.map(r => `<option value="${h(r.id)}"${r.id === recip.id ? ' selected' : ''}>${h(r.name)} · ${h(recipientRelationship(r))} · ${h(r.nextGreetingLabel)}${r.awaitingReply ? ' [답장 대기]' : ''}</option>`).join('')}
       </select>
 
       <div class="cb-recip-card">
         ${senderAvatar(recip.name, recip.toKind, 'cb-recip-card-face', state)}
         <div class="cb-recip-card-info">
-          <div><b>${h(recip.name)}</b><span>${h(recip.stage)}${recip.score != null ? ` · 호감 ${recip.score}` : ''}</span></div>
+          <div><b>${h(recip.name)}</b><span>${h(recipientRelationship(recip))}</span></div>
           <small>받는 곳: ${h(recip.receivePlaceName)} · ${h(recip.nextGreetingLabel)}</small>
         </div>
       </div>
@@ -892,7 +898,7 @@ function renderCompose(state, mail, ctx, ui, bagItems, recipients, exp) {
           <label>장소<select class="ds-select ds-select--sm" data-mail-field="apptPlace">${apptPlaces.map(p => `<option value="${h(p.id)}"${p.id === selPlace?.id ? ' selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
           <label>날짜<select class="ds-select ds-select--sm" data-mail-field="apptDay">${apptDays.map(d => `<option value="${d.day}"${d.day === selDay?.day ? ' selected' : ''}>${h(d.label)}</option>`).join('')}</select></label>
           <label>시간대<select class="ds-select ds-select--sm" data-mail-field="apptSlot">${MAIL_SLOTS.map(s => `<option value="${h(s.id)}"${s.id === selSlot ? ' selected' : ''}>${h(s.label)} (${h(s.hours)})</option>`).join('')}</select></label>
-          <span class="cb-extra-note">호감 30 이상 출몰지, 60 이상이면 타지도 수락한다(38층 세 사람은 38층만 · 인물당 약속 1건).</span>
+          <span class="cb-extra-note">약속은 신뢰와 별개로 호감도 30점부터 출몰지에서, 60점부터는 타지에서도 수락한다(38층 세 사람은 38층만 · 인물당 약속 1건).</span>
         </div>` : ''}
       </div>
 
