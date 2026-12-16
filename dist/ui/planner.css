@@ -94,6 +94,14 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
 #game .pn-sec-k { font-size:11px; letter-spacing:.02em; color:var(--pn-t3); }
 #game .pn-empty { margin:0; font-size:12px; line-height:1.6; color:var(--pn-t3); }
 
+/* 일정 줄 묶음: 세 줄(48×3 + 사이 6×2)까지 보이고, 넘으면 이 안에서 스크롤한다. */
+#game .pn-rows { display:flex; flex-direction:column; gap:6px; flex:none; }
+#game .pn-rows[data-scroll="1"] { max-height:156px; overflow-y:auto; overscroll-behavior:contain; padding-right:10px; }
+/* 스크롤 표기: 게임의 떠 있는 스크롤 막대(ui/floating-scrollbars.js)를 이 목록에서는 올리지 않아도 늘 보이게 둔다. */
+.floating-scroll-track[aria-controls="planner-note-rows"] { opacity:.6; }
+.floating-scroll-track[aria-controls="planner-note-rows"] .floating-scroll-thumb { background:var(--ds-ink-secondary); }
+#game .pn-rows[data-scroll="1"]:focus-visible { outline:1px solid var(--pn-em); outline-offset:2px; }
+#game .pn-rows .pn-row { flex:none; }
 #game .pn-row { display:flex; align-items:center; gap:10px; min-height:48px; box-sizing:border-box; padding:6px 6px 6px 10px; border:1px solid var(--pn-ls); }
 #game .pn-row[data-phase="soon"], #game .pn-row[data-phase="now"], #game .pn-row.is-next { border-color:var(--pn-em-line); background:var(--pn-em-wash); }
 #game .pn-row[data-phase="past"] { opacity:.5; }

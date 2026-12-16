@@ -11,7 +11,7 @@ import {
   remainText, removePlannerEvent, removePlannerTodo, shiftDateKey, togglePlannerTodo,
 } from '../dist/game/planner.js';
 import {
-  PLANNER_NOTE_PREFS_KEY, clampNotePlace, plannerNoteHTML, plannerStripHTML, readPlannerNotePrefs, writePlannerNotePrefs,
+  PLANNER_NOTE_DAYS, PLANNER_NOTE_PREFS_KEY, clampNotePlace, plannerNoteHTML, plannerStripHTML, readPlannerNotePrefs, writePlannerNotePrefs,
 } from '../dist/ui/planner-note.js';
 
 const root = new URL('../dist/', import.meta.url);
@@ -403,4 +403,35 @@ test('monthly view wiring: the chosen view is remembered, filters apply to both 
   assert.match(note, /validDateKey\(source\?\.dataset\?\.date\)\) \{ draft\.event = \{\.\.\.draft\.event, date: source\.dataset\.date\}/u);
   const css = readFileSync(new URL('ui/planner.css', root), 'utf8');
   assert.match(css, /\.scene-popover \.wmonth-grid \{ display:grid; grid-template-columns:repeat\(7, minmax\(0, 1fr\)\); \}/u);
+});
+
+test('the note and the strip look two weeks ahead with no cap; more than three rows scroll inside the list', () => {
+  const state = start();
+  const today = plannerToday(state);
+  assert.equal(PLANNER_NOTE_DAYS, 14);
+  const add = (title, ahead) => commitPlanner(state.id, addPlannerEvent(plannerFor(state.id, null), {title, date: shiftDateKey(today, ahead), start: 600, end: 660}, today).planner, null);
+
+  add('아흐레 뒤', 9);
+  const far = plannerStripHTML(state);
+  assert.match(far, /data-phase="later"/u, 'an event past the first week now reaches the strip');
+  assert.match(far, /<span class="top-plan-time">\d{1,2}\/\d{1,2} 10:00<\/span><span class="top-plan-v">아흐레 뒤</u);
+
+  add('사흘 뒤', 3);
+  add('열사흘 뒤', 13);
+  add('열나흘 뒤', 14);
+  let note = plannerNoteHTML(state, {open: true, pinned: false, collapsed: false, adding: false});
+  assert.match(note, /<span class="pn-sec-k">다가오는 일정<\/span><div class="pn-rows">/u, 'three rows fit without a scrollbar');
+  assert.deepEqual([...note.matchAll(/class="pn-row[^"]*" data-phase="[a-z]+">[\s\S]*?<span>([^<]+)<\/span><\/span>/gu)].map(m => m[1]), ['사흘 뒤', '아흐레 뒤', '열사흘 뒤'], 'day fourteen is outside the two weeks');
+  assert.match(note, /<small>\d{1,2}\/\d{1,2}<\/small>/u, 'days past the first week show their date');
+
+  addToday(state, '오늘 일', 60);
+  note = plannerNoteHTML(state, {open: true, pinned: false, collapsed: false, adding: false});
+  assert.match(note, /<span class="pn-sec-k">일정<\/span><div class="pn-rows" id="planner-note-rows" data-scroll="1" tabindex="0" role="group" aria-label="일정 4건 · 스크롤">/u);
+  assert.equal((note.match(/class="pn-row[ "]/gu) || []).length, 4, 'today and every upcoming event are listed');
+  assert.ok(note.indexOf('오늘 일') < note.indexOf('사흘 뒤'));
+
+  const css = readFileSync(new URL('ui/planner.css', root), 'utf8');
+  assert.match(css, /#game \.pn-rows\[data-scroll="1"\] \{ max-height:156px; overflow-y:auto;/u, 'three 48px rows and two 6px gaps');
+  assert.match(css, /\.floating-scroll-track\[aria-controls="planner-note-rows"\] \{ opacity:\.6; \}/u, 'the scroll thumb stays visible for this list');
+  forgetPlannerCache();
 });

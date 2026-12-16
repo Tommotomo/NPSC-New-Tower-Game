@@ -13,6 +13,8 @@ import {
 } from '../game/planner.js';
 
 export const PLANNER_NOTE_PREFS_KEY = 'npsc:tower:planner-note:v1';
+// 띠와 쪽지가 내다보는 날 수(오늘 포함). 일정표 주간 격자는 이레, 월간은 31일이지만 쪽지는 두 주를 본다.
+export const PLANNER_NOTE_DAYS = 14;
 const EDGE = 8;
 const ANCHOR_GAP = 6;
 
@@ -57,7 +59,7 @@ function viewFor(state) {
   const planner = plannerFor(state.id);
   const key = [state.id, state.revision, state.updatedAt, state.turn, state.place, state.clock?.elapsedMinutes, state.pendingReply?.id || ''].join('/');
   if (memo && memo.key === key && memo.planner === planner) return memo.view;
-  const model = weeklyScheduleModel(state);
+  const model = weeklyScheduleModel(state, null, {span: PLANNER_NOTE_DAYS});
   const view = {model, planner, today: plannerToday(state), time: worldTime(state), agenda: plannerAgenda(model.items, model.nowMinutes)};
   memo = {key, planner, view};
   return view;
@@ -71,7 +73,7 @@ function headlineParts(view) {
   const later = head.dayIdx > 0;
   const phase = head.phase === 'now' ? 'now' : head.phase === 'soon' ? 'soon' : later ? 'later' : 'next';
   const key = phase === 'now' ? '지금' : phase === 'soon' ? '곧' : '다음';
-  const time = (later ? dayWord(head.dayIdx, view.model.days) + ' ' : '') + head.startClock;
+  const time = (later ? dayWord(head.dayIdx, view.model.allDays) + ' ' : '') + head.startClock;
   const here = phase === 'now' && head.here;
   const rem = phase === 'now' ? (here || !head.place ? '' : head.placeName) : later ? '' : remainText(head.startIn);
   const label = [key, time, head.title, here ? '지금 여기' : rem].filter(Boolean).join(' · ');
@@ -107,7 +109,7 @@ function eventRowHTML(item, view, isNext) {
     : [isNext ? 'accent' : 'neutral', remainText(item.startIn)];
   const meta = [item.place ? item.placeName : '', item.kindLabel].filter(Boolean).join(' · ');
   return '<div class="pn-row' + (isNext ? ' is-next' : '') + '" data-phase="' + h(item.phase) + '">' +
-    '<span class="pn-row-time">' + h(item.startClock) + (later ? '<small>' + h(dayWord(item.dayIdx, view.model.days)) + '</small>' : '') + '</span>' +
+    '<span class="pn-row-time">' + h(item.startClock) + (later ? '<small>' + h(dayWord(item.dayIdx, view.model.allDays)) + '</small>' : '') + '</span>' +
     '<span class="pn-row-body">' +
       '<span class="pn-row-title"><i class="pn-mark" data-kind="' + h(item.kind) + '" aria-hidden="true"></i><span>' + h(item.title) + '</span></span>' +
       '<span class="pn-row-meta">' + h(meta) + '</span>' +
@@ -179,17 +181,14 @@ function noteHTML(state, view) {
     '</span>' +
   '</div>';
 
+  // 오늘 것과 앞으로 두 주 안의 것을 개수 제한 없이 모두 보인다. 세 줄을 넘으면 목록 안에서 스크롤한다.
   const {today, upcoming, headline} = view.agenda;
-  const liveToday = today.filter(item => item.phase !== 'past');
-  let events;
-  if (today.length) {
-    events = '<span class="pn-sec-k">일정</span>' + today.map(item => eventRowHTML(item, view, item === headline)).join('');
-    if (!liveToday.length && upcoming.length) events += eventRowHTML(upcoming[0], view, upcoming[0] === headline);
-  } else if (upcoming.length) {
-    events = '<span class="pn-sec-k">다가오는 일정</span>' + upcoming.slice(0, 3).map(item => eventRowHTML(item, view, item === headline)).join('');
-  } else {
-    events = '<span class="pn-sec-k">일정</span><p class="pn-empty">오늘 잡힌 일이 없다. 「+ 일정」으로 적어 둔다.</p>';
-  }
+  const rows = [...today, ...upcoming];
+  const events = rows.length
+    ? '<span class="pn-sec-k">' + (today.length ? '일정' : '다가오는 일정') + '</span>' +
+      '<div class="pn-rows"' + (rows.length > 3 ? ' id="planner-note-rows" data-scroll="1" tabindex="0" role="group" aria-label="일정 ' + rows.length + '건 · 스크롤"' : '') + '>' +
+        rows.map(item => eventRowHTML(item, view, item === headline)).join('') + '</div>'
+    : '<span class="pn-sec-k">일정</span><p class="pn-empty">두 주 안에 잡힌 일이 없다. 「+ 일정」으로 적어 둔다.</p>';
 
   const todos = [...view.planner.todos].sort((a, b) => Number(a.done) - Number(b.done));
   const todoRows = todos.length
