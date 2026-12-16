@@ -774,11 +774,16 @@ function greetingDaysRemaining(state, name, tier) {
   if (!Number.isFinite(freq.intervalMult)) return null;
   if (!tier.sendsGreeting) return null;
   const today = state?.clock ? adventureDay(state.clock) : 0;
+  const lastSent = lastGreetingDay(state, name);
+  if (freq.id === '많이' && tier.band === 'lover') {
+    // 첫 안부는 모험을 시작한 다음 날부터. 동행·답장·자정 뒤 배달은 발송 날짜를 미루지 않는다.
+    return Math.max(0, Math.max(0, lastSent) + 1 - today);
+  }
   const needSilent = Math.max(1, Math.round(tier.silentDays * freq.intervalMult));
   const needGap = Math.max(1, Math.round(tier.gapDays * freq.intervalMult));
   const travellingPartner = tier.band === 'lover' && travellingParty(state).includes(name);
   const sinceContact = today - lastContactDay(state, name, travellingPartner);
-  const sinceGreet = today - lastGreetingDay(state, name);
+  const sinceGreet = today - lastSent;
   const waitSilent = Math.max(0, needSilent - sinceContact);
   const waitGap = Math.max(0, needGap - sinceGreet);
   return Math.max(waitSilent, waitGap);
@@ -1768,7 +1773,7 @@ function processGreetingLetters(state, now, today) {
   if (!Number.isFinite(freq.intervalMult) || freq.dailyCap <= 0) return;
 
   // 안 뜯은 안부가 3통이면 새 안부를 보내지 않는다.
-  const unopenedGreetings = mail.inbox.filter(m => m.kind === 'greeting' && !m.openedAt).length;
+  const unopenedGreetings = mail.inbox.filter(m => m.kind === 'greeting' && m.openedAt == null).length;
   if (unopenedGreetings >= MAIL_LIMITS.maxUnopenedGreetings) return;
 
   // 슬롯 전체 안부 상한 (보통 하루 1통, 많이 하루 2통, 적게 이틀 1통)
@@ -1801,7 +1806,7 @@ function processGreetingLetters(state, now, today) {
 
   // 연인 우선, 그다음 신뢰가 높은 사람, 동점이면 슬롯+날짜 고정 해시로 결정
   candidates.sort((a, b) => (Number(b.isLover) - Number(a.isLover)) || (b.trust - a.trust) || (a.tie - b.tie));
-  const quota = freq.dailyCap - recentWindowCount;
+  const quota = Math.min(freq.dailyCap - recentWindowCount, MAIL_LIMITS.maxUnopenedGreetings - unopenedGreetings);
 
   for (const chosen of candidates.slice(0, quota)) {
     const prof = fixedMailProfile(chosen.name);

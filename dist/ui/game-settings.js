@@ -282,7 +282,9 @@ function mailLifeSettingsSection(state, {busy, preview}) {
     <div class="settings-row">
       <div class="settings-row-copy">
         <span class="display-setting-label">편지 빈도</span>
-        <small class="display-setting-help">끔이어도 답장·계기 편지는 도착해.</small>
+        <small class="display-setting-help">${settings.frequency === '많이'
+          ? '연인은 동행 중에도 매일 안부를 보내. 안 읽은 안부가 3통이면 잠시 멈춰.'
+          : '끔이어도 답장·계기 편지는 도착해.'}</small>
       </div>
       <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="편지 빈도">${freqButtons}</div>
     </div>

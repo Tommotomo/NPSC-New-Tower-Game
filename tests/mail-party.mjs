@@ -6,7 +6,7 @@ import {exportGameBackup,importGameBackup} from '../dist/game/save-backup.js';
 import {buildMailRequest} from '../dist/game/mail-request.js';
 import {
   buildFallbackLetter, composeMail, detectWriteMailIntent, dispatchDraftMail, eligibleMailRecipients,
-  nextGreetingDaysRemaining, openMailEntry, syncMailState, visibleInbox,
+  nextGreetingDaysRemaining, openMailEntry, syncMailState, updateMailSettings, visibleInbox,
 } from '../dist/game/mail.js';
 import {bookPageFour} from '../dist/ui/climber-book-mail.js';
 import {changeParty} from '../dist/game/party.js';
@@ -109,4 +109,91 @@ test('우편 거점이 없는 층에서는 연인 편지도 초안으로 보관�
   s.place = 'bellgate';
   assert.equal(dispatchDraftMail(s, draft.id).status, 'transit');
   assert.deepEqual(s.partyMembers, [who]);
+});
+
+test('많이에서는 동행 중인 연인의 안부가 저장과 재접속을 거쳐 매일 한 통씩 온다', () => {
+  for (const relation of ['연인','약혼자','부부']) {
+    let s = together(relation, 15);
+    updateMailSettings(s, {frequency:'많이'});
+    assert.equal(nextGreetingDaysRemaining(s, who), 1);
+    for (let d = 1; d <= 7; d++) {
+      s = reload(s);
+      s.clock.elapsedMinutes = d * day;
+      syncMailState(s);
+      syncMailState(s);
+      const inbox = greetings(s);
+      assert.equal(inbox.length, d);
+      assert.equal(recipient(s).nextGreetingDays, 1);
+      assert.equal(inbox[0].sentAt, d * day);
+      assert.equal(inbox[0].travellingTogether, true);
+      s.clock.elapsedMinutes = inbox[0].arriveAt;
+      openMailEntry(s, inbox[0].id, buildFallbackLetter(s, inbox[0]));
+      syncMailState(s);
+      assert.equal(greetings(s).length, d);
+      assert.deepEqual(s.partyMembers, [who]);
+    }
+    validateRecord(s);
+  }
+});
+
+test('기존 세이브의 전날 밤 안부가 자정 뒤 도착하거나 답장을 보내도 오늘 안부는 한 번만 온다', () => {
+  const old = together('연인');
+  old.clock.elapsedMinutes = 20 * day + 15 * 60; // 23시
+  syncMailState(old);
+  const first = greetings(old)[0];
+  assert.equal(nextGreetingDaysRemaining(old, who), 2);
+  updateMailSettings(old, {frequency:'많이'});
+  const s = reload(old);
+  assert.equal(nextGreetingDaysRemaining(s, who), 1);
+  syncMailState(s);
+  assert.equal(greetings(s).length, 1);
+  s.clock.elapsedMinutes = first.arriveAt;
+  assert.equal(nextGreetingDaysRemaining(s, who), 0);
+  assert.equal(composeMail(s, toPartner).sent, true);
+  syncMailState(s);
+  assert.equal(greetings(s).length, 2);
+  assert.equal(recipient(s).nextGreetingDays, 1);
+  updateMailSettings(s, {frequency:'끔'});
+  assert.equal(nextGreetingDaysRemaining(s, who), null);
+  updateMailSettings(s, {frequency:'많이'});
+  syncMailState(s);
+  assert.equal(greetings(s).length, 2);
+  updateMailSettings(s, {frequency:'보통'});
+  assert.equal(nextGreetingDaysRemaining(s, who), 2);
+  updateMailSettings(s, {frequency:'적게'});
+  assert.equal(nextGreetingDaysRemaining(s, who), 4);
+});
+
+test('많이에서 파티 밖 연인도 매일 안부를 보내고 미개봉 한도가 풀리면 밀린 편지 없이 재개한다', () => {
+  const s = together('연인');
+  changeParty(s, 'leave', who);
+  updateMailSettings(s, {frequency:'많이'});
+  for (let d = 1; d <= 5; d++) {
+    s.clock.elapsedMinutes = d * day;
+    syncMailState(s);
+    assert.equal(greetings(s).length, Math.min(3, d));
+  }
+  const first = greetings(s).at(-1);
+  openMailEntry(s, first.id, buildFallbackLetter(s, first));
+  syncMailState(s);
+  assert.equal(greetings(s).length, 4);
+  assert.equal(greetings(s)[0].sentAt, 5 * day);
+  assert.equal(greetings(s).filter(m => m.openedAt == null).length, 3);
+});
+
+test('많이에서 안부 한 자리가 남으면 연인이 우선하고 일반 인물의 간격은 그대로다', () => {
+  const s = createGame({name:'다래', priorBonds:[
+    {person:who, relation:'연인', trust:15}, {person:'사현서', relation:'동문', trust:95},
+    {person:'원새벽', relation:'선배', trust:95},
+  ]}, {firstMeeting:who, travelTogether:true});
+  updateMailSettings(s, {frequency:'많이'});
+  assert.equal(nextGreetingDaysRemaining(s, '사현서'), 2);
+  s.clock.elapsedMinutes = 10 * day;
+  syncMailState(s);
+  assert.equal(s.field.mail.inbox.filter(m => m.kind === 'greeting').length, 2);
+  assert.equal(greetings(s).length, 1);
+  s.clock.elapsedMinutes += day;
+  syncMailState(s);
+  assert.equal(s.field.mail.inbox.filter(m => m.kind === 'greeting').length, 3);
+  assert.equal(greetings(s).length, 2);
 });
