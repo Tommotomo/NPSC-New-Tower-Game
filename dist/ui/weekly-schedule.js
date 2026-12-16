@@ -1,6 +1,6 @@
 // 통합 팝업 ① 「일정표」 탭 · 게임 내 일주일(7일) × 4시간대(아침·낮·저녁·밤) 매트릭스 (C안 확정).
 // 시간표 칸에는 캐릭터 얼굴 썸네일을 넣지 않고, 아래 일정 상세 카드의 마을 이미지는 정사각형(1:1)으로 고정한다.
-import {escapeHTML as h, icon} from './shared.js';
+import {dsIcon, escapeHTML as h, icon} from './shared.js';
 import {weeklyScheduleModel} from '../game/weekly-schedule.js';
 import {discoveredSchedules, scheduleActions} from '../game/event-schedules.js';
 import {mailAppointmentSchedules} from '../game/mail.js';
@@ -9,6 +9,7 @@ import {npcGrowthPopupSection} from './scene-activities.js';
 
 const FILTERS = [
   ['all', '전체'],
+  ['mine', '내 일정'],
   ['news', '소식'],
   ['mail', '편지 약속'],
   ['schedule', '정기 일정'],
@@ -47,6 +48,12 @@ function detailCardHTML(state, item, days, action, hidden) {
     if (!item.here && item.place) {
       actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
     }
+  } else if (item.kind === 'mine') {
+    // 내 일정은 게임 명령이 아니다. 지우기는 일정표를 닫지 않고(data-planner) 쪽지 모듈이 받는다.
+    if (!item.here && item.place) {
+      actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
+    }
+    actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-planner="event-del" data-id="' + h(item.plannerId) + '">' + icon('trash') + '지우기</button>');
   } else if (item.kind === 'npc') {
     if (!item.here && item.place) {
       actions.push('<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm wsched-btn" data-act="map-focus-here" data-id="' + h(item.place) + '">' + icon('pin') + '지도에서 길 보기</button>');
@@ -88,9 +95,11 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
       ).join('') +
     '</div>' +
     '<label class="wsched-daily"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-sched-daily checked><span>매일 반복 일정</span></label>' +
+    '<button type="button" class="ds-btn ds-btn--primary ds-btn--sm wsched-add" data-planner="event-new" title="내 일정 적기">' + dsIcon('plus', {size: 'xs'}) + '일정</button>' +
   '</div>';
 
   const legend = '<div class="wsched-legend" aria-hidden="true">' +
+    '<span><i class="ev-mine"></i>내 일정</span>' +
     '<span><i class="ev-climax"></i>참여 절정</span>' +
     '<span><i class="ev-open"></i>새 소식</span>' +
     '<span><i class="ev-mail"></i>편지 약속</span>' +
@@ -115,7 +124,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
       const chips = list.map(item => {
         const filterKind = item.kind === 'climax' || item.kind === 'open' ? 'news' : item.kind;
         const selected = item.id === firstId;
-        return '<button type="button" class="wsched-chip ev-' + h(item.kind) + (selected ? ' is-selected' : '') + (item.recurring ? ' is-recurring' : '') + '"' +
+        return '<button type="button" class="wsched-chip ev-' + h(item.kind) + (selected ? ' is-selected' : '') + (item.recurring ? ' is-recurring' : '') + (item.past ? ' is-past' : '') + '"' +
           ' data-sched-pick="' + h(item.id) + '" data-sched-kind="' + h(filterKind) + '"' + (item.recurring ? ' data-recurring="true"' : '') +
           ' aria-pressed="' + (selected ? 'true' : 'false') + '" title="' + h(item.title + ' (' + item.hoursText + ')') + '">' +
           '<span class="wsched-chip-time">' + h(item.startClock) + '</span>' +
@@ -141,7 +150,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
 
   const details = model.items.length
     ? '<div class="wsched-details" data-sched-details>' + model.items.map(item => detailCardHTML(state, item, model.days, action, item.id !== firstId)).join('') + '</div>'
-    : '<p class="wsched-empty">앞으로 일주일 동안 잡힌 일정이 없다. 마을을 둘러보거나 편지 약속을 잡으면 이곳에 오른다.</p>';
+    : '<p class="wsched-empty">앞으로 일주일 동안 잡힌 일정이 없다. 「+ 일정」으로 직접 적거나, 마을을 둘러보고 편지 약속을 잡으면 이곳에 오른다.</p>';
 
   // 기존 정기 일정 상세 목록 + 동료 수련·독립 활동 접힘 보존
   const source = state.pendingReply ? {...state, pendingReply: undefined} : state;
@@ -157,5 +166,5 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
 
 export function weeklyScheduleCount(state, view = null) {
   if (!state?.clock) return 0;
-  return weeklyScheduleModel(state, view).items.filter(item => !item.recurring).length;
+  return weeklyScheduleModel(state, view).items.filter(item => !item.recurring && !item.past).length;
 }

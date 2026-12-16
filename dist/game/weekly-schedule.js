@@ -7,6 +7,7 @@ import {mailAppointmentSchedules} from './mail.js';
 import {worldEventsView} from './world-events.js';
 import {localNpcPortrait, NPC_PORTRAITS} from './portraits.js';
 import {placeThumbFor, waxSealForTemper} from './world-event-rp.js';
+import {plannerWeekRows} from './planner.js';
 
 const DAY_MS = 86_400_000;
 const DAY_MINUTES = 1440;
@@ -45,7 +46,7 @@ function portraitFor(name) {
 
 export function weeklyScheduleModel(state, view = null) {
   if (!state?.clock) {
-    return {days: [], periods: SCHEDULE_PERIODS, nowPeriod: 'day', nowTime: '08:00', items: [], cells: new Map(), clashes: 0, upcomingSummary: []};
+    return {days: [], periods: SCHEDULE_PERIODS, nowPeriod: 'day', nowTime: '08:00', nowMinutes: 480, items: [], cells: new Map(), clashes: 0, upcomingSummary: []};
   }
   const t = worldTime(state);
   const nowMinutes = t.hour * 60 + t.minute;
@@ -189,6 +190,40 @@ export function weeklyScheduleModel(state, view = null) {
     }
   }
 
+  // 내 일정: 플레이어가 직접 적은 것(game/planner.js). 오늘 지난 것도 「지남」으로 남겨 둔다.
+  for (const row of plannerWeekRows(state)) {
+    const place = row.place && placeById[row.place] ? row.place : '';
+    const here = Boolean(place) && place === state.place;
+    items.push({
+      id: 'mine:' + row.id,
+      kind: 'mine',
+      kindLabel: '내 일정',
+      title: row.title,
+      short: shortTitle(row.title, 8),
+      dayIdx: row.dayOffset,
+      periodId: periodIdForHour(row.start / 60),
+      startMin: row.start,
+      endMin: row.end,
+      startClock: fmtClock(row.start),
+      hoursText: fmtClock(row.start) + '–' + (row.end >= DAY_MINUTES ? '24:00' : fmtClock(row.end)),
+      place,
+      placeName: place ? placeById[place].name : '장소를 정하지 않음',
+      here,
+      travelText: row.past ? '지남' : !place ? '적어 둔 일정' : here ? '지금 여기' : '이동 필요',
+      note: row.note || '직접 적어 둔 일정 · 인물이 꼭 오게 하려면 편지로 약속을 청한다',
+      openNow: row.openNow,
+      past: row.past,
+      recurring: false,
+      eventId: null,
+      plannerId: row.id,
+      thumb: placeThumbFor(place || state.place),
+      wax: '',
+      avatar: '',
+      sortOrder: row.dayOffset * DAY_MINUTES + row.start,
+      ref: row,
+    });
+  }
+
   // 4. Active NPC independent activities completing within 7 days
   const scheduledNpc = state.career?.npcActivities?.scheduled || [];
   const elapsed = state.clock.elapsedMinutes ?? 0;
@@ -244,7 +279,7 @@ export function weeklyScheduleModel(state, view = null) {
 
   // Compact top summary for the News tab (up to 3 nearest non-recurring-future items)
   const upcomingSummary = items
-    .filter(item => !item.recurring)
+    .filter(item => !item.recurring && !item.past)
     .sort((a, b) => Number(b.openNow) - Number(a.openNow) || a.sortOrder - b.sortOrder)
     .slice(0, 3);
 
@@ -253,6 +288,7 @@ export function weeklyScheduleModel(state, view = null) {
     periods: SCHEDULE_PERIODS,
     nowPeriod,
     nowTime: t.time,
+    nowMinutes,
     items,
     cells,
     clashes,

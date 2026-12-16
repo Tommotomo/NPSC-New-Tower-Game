@@ -5,6 +5,7 @@ import {diaryDraftKey} from './ui/residence-diary.js';
 import {bindHistoryPages,historyPageVersion} from './ui/history-pages.js';
 import {atlasWindowView,bindAtlas,setAtlasDocTab} from './ui/discovery-atlas.js';
 import {bindScenePopovers} from './ui/scene-popovers.js';
+import {initPlannerNote, plannerStripHTML} from './ui/planner-note.js';
 import {bindNoticeCenter, collectNewSystemLogNotices, setNoticeStoreContext} from './ui/notice-center.js';
 import {confirmSceneTravel} from './ui/scene-travel.js';
 import {cityActions} from './game/city-exploration.js';
@@ -168,6 +169,20 @@ document.addEventListener('ds:stepper-change', event => {
 });
 const content = $('content');
 const scenePopovers = bindScenePopovers(content);
+// 윗줄 일정 띠와 오늘 쪽지(내 일정 · 할 일). 게임 명령이 아니라 턴 · 세이브를 건드리지 않는다.
+const plannerNote = initPlannerNote({
+  getState: () => (playing() && !designPreview ? state : null),
+  isCovered: () => notebookOpen,
+  rerender: () => show(),
+  closeSchedule: () => scenePopovers.close(),
+  openSchedule: () => {
+    const trigger = content.querySelector('[data-scene-popup="hub"]');
+    if (!trigger) return;
+    // 통합 팝업은 누른 단추의 data-scene-popup으로 갈피를 고른다. 일정표 갈피로 곧장 연다.
+    trigger.dataset.scenePopup = 'schedule';
+    try { trigger.click(); } finally { trigger.dataset.scenePopup = 'hub'; }
+  },
+});
 const noticeCenter = bindNoticeCenter(content, {
   getState: () => state,
   onJump({panel, tab, popup, questId}) {
@@ -1883,7 +1898,7 @@ function header() {
         <span class="dossier-mono top-obj-k">${themeLabel('TARGET','목적지')}</span>
         <span class="top-obj-v" id="top-objective" data-type-text="hud:objective" data-type-value="${h(activeObjective)}">${h(activeObjective)}</span>
         <span class="dossier-mono top-obj-link">지도 ↗</span>
-      </button>`;
+      </button>${designPreview ? '' : plannerStripHTML(state)}`;
 
     // 리뉴얼: 등반자·동반자·의뢰는 등반자 수첩 한 곳에 있다. 상단에는 남은 창만 둔다.
     const book = renewalWindows();
@@ -2111,6 +2126,7 @@ function show() {
   const loading = startupLoading || Boolean(fault) || Boolean(accounts?.screen && accounts.busy);
   if (loading) syncMusicLoading(true);
   const result = withDerivedCache(renderGame);
+  plannerNote.sync();
   if (notebookOpen && statusTab==='annex') syncResidence($('play-status-rail'));
   if (notebookOpen) revealBookTab();
   if (!loading) syncMusicLoading(false);
@@ -2933,6 +2949,8 @@ function showBook() {
     if (toggle) { toggle.setAttribute('aria-expanded',String(notebookOpen)); toggle.textContent=notebookOpen ? '장면으로' : '상태창'; }
     motion.sync();
   });
+  // 수첩이 화면을 덮는 동안 오늘 쪽지는 숨고, 닫으면 돌아온다.
+  plannerNote.sync();
 }
 
 // 닫힌 수첩을 펼칠 때만 부드럽게 나타난다. 쪽을 넘길 때는 움직이지 않는다.
