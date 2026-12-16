@@ -9,7 +9,7 @@ import {worldTime} from '../game/world-clock.js';
 import {weeklyScheduleModel} from '../game/weekly-schedule.js';
 import {
   PLANNER_LIMITS, addPlannerEvent, addPlannerTodo, clockText, commitPlanner, dateLabel, parseClock, plannerAgenda, plannerFor,
-  plannerToday, prunePlanner, remainText, removePlannerEvent, removePlannerTodo, shiftDateKey, togglePlannerTodo,
+  plannerToday, prunePlanner, remainText, removePlannerEvent, removePlannerTodo, shiftDateKey, togglePlannerTodo, validDateKey,
 } from '../game/planner.js';
 
 export const PLANNER_NOTE_PREFS_KEY = 'npsc:tower:planner-note:v1';
@@ -345,6 +345,8 @@ export function createPlannerNote({
       if (!inside) closeSchedule?.();
       ui.open = true; ui.collapsed = false; ui.error = '';
       if (ui.adding && !draft.event) draft.event = defaultEventDraft(state, viewFor(state));
+      // 월간 보기에서 날짜를 눌러 왔으면 그날로 맞춘다.
+      if (ui.adding && validDateKey(source?.dataset?.date)) { draft.event = {...draft.event, date: source.dataset.date}; lastHTML = null; }
       refresh({persist: ui.pinned});
       if (ui.adding) panel?.querySelector('[data-pn-field="title"]')?.focus({preventScroll: true});
     } else if (action === 'event-cancel') {

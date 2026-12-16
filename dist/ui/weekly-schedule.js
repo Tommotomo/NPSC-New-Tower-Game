@@ -1,7 +1,8 @@
 // 통합 팝업 ① 「일정표」 탭 · 게임 내 일주일(7일) × 4시간대(아침·낮·저녁·밤) 매트릭스 (C안 확정).
 // 시간표 칸에는 캐릭터 얼굴 썸네일을 넣지 않고, 아래 일정 상세 카드의 마을 이미지는 정사각형(1:1)으로 고정한다.
 import {dsIcon, escapeHTML as h, icon} from './shared.js';
-import {weeklyScheduleModel} from '../game/weekly-schedule.js';
+import {SCHEDULE_MONTH_SPAN, weeklyScheduleModel} from '../game/weekly-schedule.js';
+import {shiftDateKey} from '../game/planner.js';
 import {discoveredSchedules, scheduleActions} from '../game/event-schedules.js';
 import {mailAppointmentSchedules} from '../game/mail.js';
 import {scheduleOpenCount, schedulePopupContents} from './event-schedules.js';
@@ -83,12 +84,62 @@ function detailCardHTML(state, item, days, action, hidden) {
     '</div></article>';
 }
 
+function chipHTML(item, firstId, extraClass = '') {
+  const filterKind = item.kind === 'climax' || item.kind === 'open' ? 'news' : item.kind;
+  const selected = item.id === firstId;
+  return '<button type="button" class="wsched-chip ev-' + h(item.kind) + extraClass + (selected ? ' is-selected' : '') + (item.recurring ? ' is-recurring' : '') + (item.past ? ' is-past' : '') + '"' +
+    ' data-sched-pick="' + h(item.id) + '" data-sched-kind="' + h(filterKind) + '"' + (item.recurring ? ' data-recurring="true"' : '') +
+    ' aria-pressed="' + (selected ? 'true' : 'false') + '" title="' + h(item.title + ' (' + item.hoursText + ')') + '">' +
+    '<span class="wsched-chip-time">' + h(item.startClock) + '</span>' +
+    '<span class="wsched-chip-name">' + h(item.short) + '</span>' +
+  '</button>';
+}
+
+const WEEK_HEAD = ['일', '월', '화', '수', '목', '금', '토'];
+
+// 월간 보기: 이번 주 일요일부터 30일 뒤가 든 주까지(5~6주). 오늘 앞날과 30일 너머는 흐리게 비운다.
+// 날짜 숫자를 누르면 그날로 일정 적기가 열린다(쪽지 모듈이 받는다 · 게임 명령 아님).
+function monthGridHTML(model, firstId) {
+  const today = model.allDays[0];
+  if (!today) return '';
+  const weeks = Math.ceil((model.todayDow + model.span) / 7);
+  const byDay = new Map();
+  for (const item of model.items) {
+    if (!byDay.has(item.dayIdx)) byDay.set(item.dayIdx, []);
+    byDay.get(item.dayIdx).push(item);
+  }
+  let cells = '';
+  for (let i = 0; i < weeks * 7; i++) {
+    const dayIdx = i - model.todayDow;
+    const inRange = dayIdx >= 0 && dayIdx < model.span;
+    const key = shiftDateKey(today.dateKey, dayIdx);
+    const month = Number(key.slice(5, 7)), dom = Number(key.slice(8, 10));
+    const label = (i === 0 || dom === 1 ? month + '/' : '') + dom;
+    const full = month + '월 ' + dom + '일';
+    const dayHead = inRange
+      ? '<button type="button" class="wmonth-day" data-planner="event-new" data-date="' + key + '" title="' + h(full) + '에 일정 적기" aria-label="' + h(full) + '에 일정 적기">' + h(label) + (dayIdx === 0 ? '<i>오늘</i>' : '') + '</button>'
+      : '<span class="wmonth-day">' + h(label) + '</span>';
+    const chips = inRange ? (byDay.get(dayIdx) || []).map(item => chipHTML(item, firstId, ' wmonth-chip')).join('') : '';
+    cells += '<div class="wmonth-cell' + (dayIdx === 0 ? ' is-today' : '') + (inRange ? '' : ' is-out') + '">' + dayHead + chips + '</div>';
+  }
+  const last = model.allDays[model.span - 1];
+  return '<div class="wmonth" data-sched-view-panel="month" role="region" aria-label="월간 일정표 · ' + h(today.dateLabel + '부터 ' + last.dateLabel + '까지') + '" hidden>' +
+    '<div class="wmonth-head" aria-hidden="true">' + WEEK_HEAD.map(day => '<span>' + day + '</span>').join('') + '</div>' +
+    '<div class="wmonth-grid">' + cells + '</div>' +
+  '</div>';
+}
+
 export function weeklyScheduleTabContents(state, action = 'discover-city', view = null) {
   if (!state?.clock) return '<p class="news-empty-line">아직 게임 시계가 열리지 않았다.</p>';
-  const model = weeklyScheduleModel(state, view);
+  // 주간 격자는 앞의 이레만, 월간 보기와 상세 카드는 30일 뒤까지 쓴다.
+  const model = weeklyScheduleModel(state, view, {span: SCHEDULE_MONTH_SPAN});
   const firstId = model.items[0]?.id || '';
 
   const filterBar = '<div class="wsched-bar">' +
+    '<span class="ds-segmented ds-segmented--sm wsched-view" role="group" aria-label="일정표 보기">' +
+      '<button type="button" class="ds-segmented__item" data-sched-view="week" aria-pressed="true">주간</button>' +
+      '<button type="button" class="ds-segmented__item" data-sched-view="month" aria-pressed="false">월간</button>' +
+    '</span>' +
     '<div class="ds-chip-group wsched-filters" role="group" aria-label="일정 종류 거르기">' +
       FILTERS.map(([key, label]) =>
         '<button type="button" class="ds-chip ds-chip--sm wsched-filter' + (key === 'all' ? ' is-active' : '') + '" data-sched-filter="' + key + '" aria-pressed="' + (key === 'all' ? 'true' : 'false') + '">' + h(label) + '</button>'
@@ -121,16 +172,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
       const list = model.cells.get(day.idx + ':' + period.id) || [];
       const isNowCell = day.today && isNowRow;
       const clash = list.length >= 2;
-      const chips = list.map(item => {
-        const filterKind = item.kind === 'climax' || item.kind === 'open' ? 'news' : item.kind;
-        const selected = item.id === firstId;
-        return '<button type="button" class="wsched-chip ev-' + h(item.kind) + (selected ? ' is-selected' : '') + (item.recurring ? ' is-recurring' : '') + (item.past ? ' is-past' : '') + '"' +
-          ' data-sched-pick="' + h(item.id) + '" data-sched-kind="' + h(filterKind) + '"' + (item.recurring ? ' data-recurring="true"' : '') +
-          ' aria-pressed="' + (selected ? 'true' : 'false') + '" title="' + h(item.title + ' (' + item.hoursText + ')') + '">' +
-          '<span class="wsched-chip-time">' + h(item.startClock) + '</span>' +
-          '<span class="wsched-chip-name">' + h(item.short) + '</span>' +
-        '</button>';
-      }).join('');
+      const chips = list.map(item => chipHTML(item, firstId)).join('');
       return '<div class="wsched-cell' + (isNowCell ? ' is-now' : '') + (day.today ? ' is-today' : '') + '">' +
         (isNowCell ? '<span class="wsched-now-tag">● ' + h(model.nowTime) + '</span>' : '') +
         (clash ? '<span class="wsched-cell-clash" data-sched-clash>' + icon('alert-circle') + h(list.length) + '건</span>' : '') +
@@ -143,14 +185,14 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
     '</div>';
   }).join('');
 
-  const grid = '<div class="wsched-grid" role="region" aria-label="일주일 시간별 일정표">' +
+  const grid = '<div class="wsched-grid" data-sched-view-panel="week" role="region" aria-label="일주일 시간별 일정표">' +
     '<div class="wsched-head"><div class="wsched-corner">시간대</div>' + dayHeads + '</div>' +
     gridRows +
   '</div>';
 
   const details = model.items.length
-    ? '<div class="wsched-details" data-sched-details>' + model.items.map(item => detailCardHTML(state, item, model.days, action, item.id !== firstId)).join('') + '</div>'
-    : '<p class="wsched-empty">앞으로 일주일 동안 잡힌 일정이 없다. 「+ 일정」으로 직접 적거나, 마을을 둘러보고 편지 약속을 잡으면 이곳에 오른다.</p>';
+    ? '<div class="wsched-details" data-sched-details>' + model.items.map(item => detailCardHTML(state, item, model.allDays, action, item.id !== firstId)).join('') + '</div>'
+    : '<p class="wsched-empty">앞으로 한 달 동안 잡힌 일정이 없다. 「+ 일정」으로 직접 적거나, 마을을 둘러보고 편지 약속을 잡으면 이곳에 오른다.</p>';
 
   // 기존 정기 일정 상세 목록 + 동료 수련·독립 활동 접힘 보존
   const source = state.pendingReply ? {...state, pendingReply: undefined} : state;
@@ -161,7 +203,7 @@ export function weeklyScheduleTabContents(state, action = 'discover-city', view 
     (open ? '<span class="news-fold-now">지금 참여 ' + h(open) + '</span>' : '') +
     '</summary><div class="news-fold-body">' + schedulePopupContents(state, action) + npcGrowthPopupSection(state, action) + '</div></details>';
 
-  return '<div class="wsched" data-weekly-schedule>' + filterBar + legend + grid + details + listFold + '</div>';
+  return '<div class="wsched" data-weekly-schedule>' + filterBar + legend + grid + monthGridHTML(model, firstId) + details + listFold + '</div>';
 }
 
 export function weeklyScheduleCount(state, view = null) {

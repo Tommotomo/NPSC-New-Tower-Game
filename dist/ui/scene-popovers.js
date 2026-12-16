@@ -139,6 +139,9 @@ export function bindScenePopovers(root) {
   const opts = {signal: events.signal};
   let active = null, drag = null, resize = null, rememberedTab = 'news';
   let schedFilter = 'all', schedDaily = true, schedSelectedId = null;
+  // 일정표 보기(주간 · 월간)는 기기에 남긴다.
+  const SCHED_VIEW_KEY = 'npsc:tower:sched-view';
+  let schedView = (() => { try { return win.localStorage?.getItem(SCHED_VIEW_KEY) === 'month' ? 'month' : 'week'; } catch { return 'week'; } })();
 
   const storeKey = () => (doc.documentElement.dataset.preview === 'design' ? 'npsc:tower:preview-scene-popups' : 'npsc:tower:scene-popups')
     + (doc.documentElement.dataset.visualTheme === 'd3' ? ':d3' : '');
@@ -215,6 +218,8 @@ export function bindScenePopovers(root) {
     }
     const dailyBox = box.querySelector('[data-sched-daily]');
     if (dailyBox) dailyBox.checked = schedDaily;
+    for (const btn of box.querySelectorAll('[data-sched-view]')) btn.setAttribute('aria-pressed', String(btn.dataset.schedView === schedView));
+    for (const pane of box.querySelectorAll('[data-sched-view-panel]')) pane.hidden = pane.dataset.schedViewPanel !== schedView;
 
     let visibleIds = [];
     for (const chip of box.querySelectorAll('[data-sched-pick]')) {
@@ -222,7 +227,8 @@ export function bindScenePopovers(root) {
       const dailyOk = schedDaily || chip.dataset.recurring !== 'true';
       const show = kindOk && dailyOk;
       chip.hidden = !show;
-      if (show) visibleIds.push(chip.dataset.schedPick);
+      // 고른 일정은 지금 보는 격자(주간 · 월간) 안의 것이어야 한다.
+      if (show && !chip.closest('[data-sched-view-panel][hidden]')) visibleIds.push(chip.dataset.schedPick);
     }
     for (const cell of box.querySelectorAll('.wsched-cell')) {
       const count = [...cell.querySelectorAll('[data-sched-pick]')].filter(node => !node.hidden).length;
@@ -530,6 +536,16 @@ export function bindScenePopovers(root) {
         const card = [...active.panel.querySelectorAll('[data-news-card]')].find(node => node.dataset.newsCard === jumpTab.dataset.todayGoto);
         if (card) { card.open = true; card.scrollIntoView({block: 'nearest', behavior: 'smooth'}); card.querySelector('summary')?.focus({preventScroll: true}); }
       }
+      return;
+    }
+    // 일정표 보기(주간 · 월간)
+    const viewBtn = event.target.closest('[data-sched-view]');
+    if (viewBtn) {
+      event.preventDefault();
+      schedView = viewBtn.dataset.schedView === 'month' ? 'month' : 'week';
+      try { win.localStorage?.setItem(SCHED_VIEW_KEY, schedView); } catch { /* 저장소가 막혀도 열려 있는 동안은 그대로 쓴다. */ }
+      applyScheduleState(active.panel);
+      position();
       return;
     }
     // 일정표 필터 & 칸 선택

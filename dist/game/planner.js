@@ -212,15 +212,15 @@ export function plannerToday(state) {
   return state?.clock ? dateKeyOf(worldTime(state)) : '';
 }
 
-// 일주일 격자에 올릴 내 일정 줄. dayOffset 0~6만 돌려준다.
-export function plannerWeekRows(state, storage) {
+// 일정표 격자에 올릴 내 일정 줄. 오늘부터 span일 치(기본 이레)만 돌려준다.
+export function plannerWeekRows(state, storage, span = 7) {
   if (!state?.clock || !goodSlot(state.id)) return [];
   const today = plannerToday(state);
   const t = worldTime(state);
   const nowMinutes = t.hour * 60 + t.minute;
   return plannerFor(state.id, storage).events
     .map(row => ({...row, dayOffset: dayOffset(today, row.date)}))
-    .filter(row => row.dayOffset >= 0 && row.dayOffset < 7)
+    .filter(row => row.dayOffset >= 0 && row.dayOffset < span)
     .map(row => ({...row, past: row.dayOffset === 0 && nowMinutes >= row.end, openNow: row.dayOffset === 0 && nowMinutes >= row.start && nowMinutes < row.end}))
     .sort((a, b) => a.dayOffset - b.dayOffset || a.start - b.start || a.id.localeCompare(b.id));
 }
