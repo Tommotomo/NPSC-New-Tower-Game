@@ -1,5 +1,5 @@
-import {CAMPAIGN_OPENING, returningOpening, needsOpeningChoice, FIRST_ASCENT_TEXT} from './campaign-opening.js';
-import { includeScenePeople, partyRoster, readPartyName, withTravelPartners } from './party.js';
+import {CAMPAIGN_OPENING, returningOpening, needsOpeningChoice, FIRST_ASCENT_TEXT, openingParty, readOpeningChoice} from './campaign-opening.js';
+import { includeScenePeople, partyRoster } from './party.js';
 import {recoverSavedTravel} from './recover-travel.js';
 import { act, createGame, moveTo, setLocation } from './engine.js';
 import { cityActions, matchCityAction, matchLocalJobQuestAction, stageCityEncounter } from './city-exploration.js';
@@ -85,27 +85,18 @@ export function campaignEntry(state) {
   return null;
 }
 
-function readOpeningChoice(choice,playerName) {
-  if (!choice || !Object.hasOwn(choice,'firstMeeting') || typeof choice.travelTogether !== 'boolean') {
-    throw Error('본편의 첫 만남과 동행 여부를 선택해 줘. 혼자 시작할 수도 있어.');
-  }
-  const name = choice.firstMeeting === null ? null : readPartyName(choice.firstMeeting,playerName);
-  if (!name && choice.travelTogether) throw Error('동행을 시작할 인물을 선택해 줘.');
-  return {firstMeeting:name,travelTogether:choice.travelTogether};
-}
-
 function alreadyMet(state,name) {
   return !!name && partyRoster(state).known.includes(name);
 }
 
 function writeCampaignEntry(next,choice,{seenCity,known,movement,arrivalRecords=[],declaration,actionId=crypto.randomUUID()}) {
-  const {firstMeeting:name,travelTogether} = choice;
+  const {firstMeeting:name,travelWith}=choice;
   const previous = next.partyMembers;
-  const met = withTravelPartners(name ? [name] : [],next.player.name,next);
+  const {met,travellers}=openingParty(choice,next);
   next.encounter = name;
-  next.companion = travelTogether ? name : null;
-  next.partyMembers = travelTogether ? met : [];
-  next.scenePeople = travelTogether ? [] : met;
+  next.partyMembers = travellers;
+  next.companion = travellers[0] ?? null;
+  next.scenePeople = met.filter(person=>!travellers.includes(person));
   next.collaborators = [];
   const opening = returningOpening(seenCity,name,known,next.player,next);
   const line = (role,text,extra={}) => ({id:crypto.randomUUID(),place:'bellgate',turn:next.turn,role,text,...extra});
@@ -122,7 +113,9 @@ function writeCampaignEntry(next,choice,{seenCity,known,movement,arrivalRecords=
   for (const person of next.partyMembers) {
     if (!previous.includes(person)) next.log.push(line('system','동행 시작 · '+person,{partyAction:'join',person}));
   }
-  next.log.push(line('system',(opening.openingTitle || CAMPAIGN_OPENING.title)+' · 종문성에서 본편을 시작했다.',{campaignStart:true,openingChoice:true}));
+  next.log.push(line('system',(opening.openingTitle || CAMPAIGN_OPENING.title)+' · 종문성에서 본편을 시작했다.',{
+    campaignStart:true,openingChoice:true,...(travelWith && travellers.length===1 ? {separateJourney:true} : {}),
+  }));
 }
 
 function stageReturningOpening(next,choice,declaration) {

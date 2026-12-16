@@ -3,7 +3,7 @@ import {fieldView} from '../game/field-kit.js';
 import {canEnterFloor} from '../game/tower-db.js';
 import {isCampaignOpening} from '../game/campaign-opening.js';
 import {extraNpcPortrait,localNpcPortrait,npcPortraitUrl,towerNpcBannerFocus} from '../game/portraits.js';
-import {canSeparateIre,npcPortraitLevel,partyAdmission,withTravelPartners} from '../game/party.js';
+import {canSeparateIre,npcPortraitLevel,partyAdmission,travelPartner,withTravelPartners} from '../game/party.js';
 import {companionHealth} from '../game/party-health.js';
 import {npcProgress} from '../game/npc-progression.js';
 import {presenceStatusData} from './status-data.js';
@@ -266,34 +266,41 @@ export function objectiveTargetRoom(state) {
   return nextExit || state.place;
 }
 
-// 첫 만남에서는 같이 움직이던 두 사람을 개별로 선택할 수 있을 때만 이름을 붙인다.
+// 파티 초대와 별개로, 두 사람을 만난 장면에서 한 명만 먼저 보낼 수 있는지 표시한다.
 export function individualTravelName(state, name) {
   const short=name==='위새봄' ? '새봄' : name==='채이레' ? '이레' : '';
   if (!short || ['채이레','위새봄'].includes(state.player.name)) return '';
   return canSeparateIre(state) ? short : '';
 }
 
-function presencePartyActions(state, person, members, index) {
+function presencePartyActions(state, person, {party:members,nearby}, index) {
   const name = `data-name="${h(person.name)}"`;
-  const single = individualTravelName(state,person.name);
+  const partner = travelPartner(person.name,state.player.name);
   const locked = Boolean(state.pendingReply);
   const waiting = '장면 응답이 끝나면 파티를 변경할 수 있습니다.';
   const hintId = `presence-action-hint-${index}`;
   const hint = text => text ? `<p class="presence-action-note" id="${hintId}">${h(text)}</p>` : '';
   if (person.kind !== 'party') {
-    const {group,blocked} = partyAdmission(members,person.name,state.player.name,state);
-    const note = locked ? waiting : blocked || (group.length > 1 ? `함께 합류하는 인물 · ${group.slice(1).join(', ')}` : '');
-    const join = actionButton(single ? single+'만 합류' : '파티 맺기','party-change','','ds-btn ds-btn--primary ds-btn--xs presence-action is-join',
-      `${name} data-command="join"${blocked ? ' data-presence-locked' : ''}${locked || blocked ? ' disabled' : ''}${note ? ` aria-describedby="${hintId}"` : ''}`);
+    const canInvitePair = nearby.some(candidate => candidate.name===partner && candidate.kind!=='party');
+    const {blocked} = partyAdmission(members,person.name,state.player.name,state,partner ? 'only' : 'linked');
+    const pairBlocked = canInvitePair ? partyAdmission(members,person.name,state.player.name,state,'pair').blocked : '';
+    const joinButton = (label,command,reason,variant) => {
+      const disabled = locked || Boolean(reason);
+      return actionButton(label,'party-change','','ds-btn ds-btn--'+variant+' ds-btn--xs presence-action is-join',
+        `${name} data-command="${command}"${reason ? ' data-presence-locked' : ''}${disabled ? ` disabled aria-describedby="${hintId}"` : ''}`);
+    };
+    const join = joinButton(partner ? person.name+'만 합류' : '파티 맺기',partner ? 'join-only' : 'join',blocked,'primary');
+    const joinPair = canInvitePair ? joinButton('두 사람 함께 합류','join-pair',pairBlocked,'secondary') : '';
+    const single = individualTravelName(state,person.name);
     const dismiss = actionButton(single ? single+'만 보내기' : '동행 끝내기','party-change','','ds-btn ds-btn--secondary ds-btn--xs presence-action is-dismiss',
       `${name} data-command="dismiss"${locked ? ' disabled' : ''}${locked ? ` aria-describedby="${hintId}"` : ''}`);
-    return `<div class="ds-btn-group presence-action-row" data-layout="equal" data-presence-actions>${join}${dismiss}</div>${hint(note)}`;
+    return `<div class="ds-btn-group presence-action-row" data-layout="equal" data-presence-actions>${join}${joinPair}${dismiss}</div>${hint(locked ? waiting : blocked || pairBlocked)}`;
   }
 
   const disabled = locked ? ` disabled aria-describedby="${hintId}"` : '';
   const promptId = `presence-action-prompt-${index}`;
   return `<div class="ds-btn-group presence-action-row" data-layout="equal" data-presence-actions>
-      ${actionButton(single ? single+'만 보내기' : '추방하기','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="leave"${disabled}`)}
+      ${actionButton(partner ? person.name+'만 보내기' : '추방하기','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="${partner ? 'leave-only' : 'leave'}"${disabled}`)}
       ${actionButton('파티 해산','presence-confirm','','ds-btn ds-btn--secondary ds-btn--xs presence-action',`${name} data-command="disband"${disabled}`)}
     </div>${hint(locked ? waiting : '')}
     <div class="presence-confirmation" data-presence-confirmation hidden>
@@ -318,12 +325,13 @@ export function setPresenceConfirmation(card, command, state) {
     return;
   }
   const disbanding = command === 'disband';
-  const names = disbanding ? state.partyMembers : withTravelPartners([card.dataset.presencePerson],state.player.name,state);
-  const single = !disbanding && individualTravelName(state,card.dataset.presencePerson);
+  const person = card.dataset.presencePerson;
+  const single = command === 'leave-only';
+  const names = disbanding ? state.partyMembers : single ? [person] : withTravelPartners([person],state.player.name,state);
   panel.querySelector('[data-presence-prompt]').textContent = single ? names[0]+'만 먼저 보낼까요?' : (disbanding
     ? '파티를 해산하면 다음 파티원 전원이 떠납니다. '
     : '다음 인물을 파티에서 추방할까요? ') + names.join(' · ');
-  confirm.textContent = disbanding ? '파티 해산' : single ? single+'만 보내기' : '추방하기';
+  confirm.textContent = disbanding ? '파티 해산' : single ? person+'만 보내기' : '추방하기';
   panel.querySelector('[data-act="presence-cancel"]').focus();
 }
 
@@ -439,7 +447,7 @@ function presenceCardHTML(state, model, kit, person, index, extraClass = '') {
         </summary>
         <div class="presence-party-menu" role="group" aria-label="${h(person.name)} 파티 행동">
           ${presenceCompanionHeal(state,person,health,kit)}
-          ${presencePartyActions(state,person,model.party,index)}
+              ${presencePartyActions(state,person,model,index)}
         </div>
       </details>
     </article>

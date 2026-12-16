@@ -125,3 +125,20 @@ test('after the opening is paid for, retrying a failed save reuses its slot acro
   assert.ok(loadGame().log.find(entry=>entry.role==='gm').text.includes(oldGoal));
   assert.deepEqual([reads,generations],[3,3]);
 });
+
+test('retrying character creation respects a change from both travellers to one',async()=>{
+  const controller=createCharacterStart(()=>null);
+  const profile={name:'민하',firstMeeting:'채이레',travelTogether:true,travelWith:'both'};
+  let pairSlot;
+  const failingStore={save(slot){
+    pairSlot=slot;
+    throw Error('기기 저장 실패');
+  }};
+  await assert.rejects(()=>controller.save({profile,from:null,store:failingStore}),/저장 실패/);
+  assert.deepEqual(pairSlot.partyMembers,['채이레','위새봄']);
+
+  const singleSlot=await controller.save({profile:{...profile,travelWith:'채이레'},from:null,store:{save(){}}});
+  assert.notEqual(singleSlot.id,pairSlot.id);
+  assert.deepEqual(singleSlot.partyMembers,['채이레']);
+  assert.deepEqual(singleSlot.scenePeople,['위새봄']);
+});

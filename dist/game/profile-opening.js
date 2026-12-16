@@ -28,7 +28,7 @@ function requestFor(state) {
   const partner = openingPartner(state.encounter,state.player.name,state);
   const homeContext = homePromptContext(state);
   const context = {responseKind:'opening',worldTime:formatWorldClock(state),location:{name:here.name,region:here.region,description:here.description},
-    party:{meeting:state.encounter,travellingWith:state.companion,...(partner ? {accompaniedBy:partner} : {})},
+    party:{meeting:state.encounter,travellingWith:state.companion,...(partner ? {accompaniedBy:partner,travellers:state.partyMembers} : {})},
     ...(companion ? {companion} : {}),...(homeContext ? {homeCity:homeContext} : {}),player};
   const bonds=memoriesFor(state.player,[state.encounter,partner]);
   if (bonds.length) context.priorBonds=bonds;
@@ -45,7 +45,7 @@ function requestFor(state) {
     else rules.push('party.meeting의 이름으로 첫 만남을 그린다. travellingWith가 있을 때만 동행한다. 선택한 일행 외에 이름 있는 인물이나 기록에 없는 친분·이력을 더하지 않는다.');
     if (speech.length) rules.push('companion.speech의 종결어미·호흡·호칭을 살리되 예문을 복창하지 않는다.');
     if (companion?.direction) rules.push('companion.direction의 상대·상황별 말투를 첫 대사부터 적용한다.');
-    if (partner) rules.push('party.accompaniedBy도 함께 있는 모습을 보이고 대사는 meeting의 것으로 쓴다.');
+    if (partner) rules.push('party.accompaniedBy도 첫 만남에 함께 있는 모습을 보인다. 이후 등반자와 이동하기로 한 인물은 party.travellers에 적힌 사람뿐이다. 대사는 meeting의 것으로 쓴다.');
   } else {
     rules.push('혼자 시작한다. 거리의 이름 없는 주민은 묘사할 수 있다. 기등록 인물이나 동행을 추가하지 말고 scene에는 gm 지문만 쓴다.');
   }
@@ -122,8 +122,13 @@ function openingCast(state,opening) {
   // was at the bridge when this slot began.
   const speaker=state.log.find(line=>line.role==='companion' && openingStory(line));
   const encounter=opening.person || speaker?.speaker || (!opening.openingChoice && speaker ? '남라온' : null);
-  const travelling=state.log.some(line=>line.turn===0 && line.openingChoice && line.partyAction==='join' && line.person===encounter);
-  return {...state,encounter,companion:travelling || (!opening.openingChoice && state.companion===encounter) ? encounter : null};
+  const entries=state.log.filter(line=>line.turn===0 && line.place==='bellgate');
+  const lastJoin=entries.findLastIndex(line=>line.openingChoice && line.partyAction==='join');
+  const initialTravellers=lastJoin>=0 ? entries.slice(0,lastJoin+1).filter(line=>line.partyAction==='join').map(line=>line.person)
+    : encounter && !opening.openingChoice && state.companion===encounter ? [encounter] : [];
+  const partyMembers=initialTravellers.filter(name=>state.partyMembers.includes(name));
+  const scenePeople=entries.filter(line=>line.openingChoice && line.partyAction==='meet' && state.scenePeople.includes(line.person)).map(line=>line.person);
+  return {...state,encounter,companion:partyMembers[0] ?? null,partyMembers,scenePeople};
 }
 
 export function buildRegenerateOpeningRequest(state) {

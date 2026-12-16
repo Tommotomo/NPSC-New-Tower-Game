@@ -31,6 +31,11 @@ function partyRules(scene, stableRules, volatileRules) {
   }
   if (!present && !casts && !rpFocus) return;
   stableRules.push('roster.present는 현장 인물, travellers는 이동 동행, helpers는 현지 협력자다. known과 단순 언급은 출석이 아니다.');
+  const pairedEncounter=casting.candidates?.some(person=>person.accompaniedBy);
+  if (pairedEncounter) volatileRules.push('casting.candidates의 accompaniedBy는 함께 조우하는 인물이다. 후보가 등장하면 두 사람을 한 장면에 배치한다.');
+  if (pairedEncounter || ['위새봄','채이레'].some(name=>roster.present?.includes(name) || roster.leftBehind?.includes(name))) {
+    volatileRules.push('위새봄과 채이레 중 roster.travellers에 적힌 사람만 등반자와 함께 이동한다. 남은 사람은 별도로 다시 만난 장면에서 등장할 수 있다. 동행 제안에 응한 인물은 각각의 답과 행동을 쓰고, 실제로 합류한 사람마다 join을 하나씩 기록한다.');
+  }
   if (scene.voiceGuide?.some(entry => entry.nonverbal)) volatileRules.push('voiceGuide에서 nonverbal인 인물은 사람 말을 하지 못한다. 그 인물의 반응은 direction에 따라 gm 지문에 몸짓으로만 쓴다.');
   if (scene.voiceGuide?.length) stableRules.push('화자별 voiceGuide.direction과 speech에서 종결어미·호칭·어휘·문장 호흡을 살린다. 반말·해라체·사투리·건조한 하십시오체인 인물을 평이한 존댓말로 뭉개지 않는다. 샘플을 이전 대사로 여기거나 그대로 베끼지 않는다.');
   if (scene.privateTalk) volatileRules.push('privateTalk은 둘만 있을 때 해당 화자가 꺼낼 수 있는 개인사다. 이미 나눈 대화로 가정하지 않는다. 요청에 맞는 한 대목만 본인의 말씨로 들려준다. 주변 인물에게 공유하지 않고 다른 비밀을 지어내지 않는다. 개인사와 별개로 가나안의 내막은 secretRule을 따른다.');

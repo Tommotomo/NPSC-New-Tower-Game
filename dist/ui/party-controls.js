@@ -39,7 +39,7 @@ export function companionPreviewMarkup(choice, playerName = '') {
     <div class="party-preview-copy">
       <div class="party-preview-head"><strong>${h(person.name)}</strong>${meta ? `<span>${h(meta)}</span>` : ''}</div>
       <p>${h(clipText(person.summary || person.profile?.brief || ''))}</p>
-      ${partner ? `<small class="party-preview-pair">동행 시 ${h(partner)}과(와) 함께 이동해.</small>` : ''}
+      ${partner ? `<small class="party-preview-pair">${h(partner)}도 함께 만날 수 있어.</small>` : ''}
     </div>
   </div>`;
 }
@@ -62,7 +62,7 @@ function quickStartCards(playerName, choice) {
 function personOptions(playerName, start, known=[], state) {
   const label = name => {
     const partner=travelPartner(name,playerName?.trim(),state);
-    return partner ? name+' · '+partner+' 동행' : name;
+    return partner ? name+' · '+partner+(start ? '' : ' 동행') : name;
   };
   return [
     {value:'', label:start ? '혼자 시작' : '인물 선택'},
@@ -81,15 +81,25 @@ function picker({playerName,choice='',customName='',start=false,disabled=false,k
     <input type="text" class="ds-input" name="partyCustom" maxlength="40" value="${h(customName)}" placeholder="만날 인물의 이름" autocomplete="off"${!manual || disabled ? ' disabled' : ''}${manual ? ' required' : ''}></label>`;
 }
 
+function openingTravelOptions(name,partner) {
+  return [{value:'both',label:'두 사람 모두'},...(partner ? [name,partner].map(person=>({value:person,label:person+'만'})) : [])];
+}
+
 export function startPartyControls(player) {
   const names=listPartyNames(player.name?.trim());
   const choice=player.partyChoice ?? (player.firstMeeting ? names.includes(player.firstMeeting) ? player.firstMeeting : custom : '');
-  const previewChoice = choice === custom ? (player.partyCustom || player.firstMeeting || custom) : choice;
+  const previewChoice = choice === custom ? (player.partyCustom || player.firstMeeting || custom).trim() : choice;
+  const partner=travelPartner(previewChoice,player.name?.trim());
+  const travelling=Boolean(choice && player.travelTogether);
+  const showTravelPicker=Boolean(partner && travelling);
+  const travelWith=partner && [previewChoice,partner].includes(player.travelWith) ? player.travelWith : 'both';
   return `<fieldset class="party-picker" data-party-picker data-player-name="${h(player.name)}"><legend>첫 만남</legend>
     ${quickStartCards(player.name, choice)}
     ${picker({playerName:player.name, choice, customName:player.partyCustom || (choice===custom ? player.firstMeeting || '' : ''),start:true})}
     <div class="party-start-preview" data-party-preview aria-live="polite">${companionPreviewMarkup(previewChoice, player.name)}</div>
-    <label class="party-follow"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" name="travelTogether"${choice ? '' : ' disabled'}${choice && player.travelTogether ? ' checked' : ''}>처음부터 함께 이동 · 등반자 포함 최대 ${MAX_PARTY_SIZE}명</label>
+    <label class="party-follow"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" name="travelTogether"${choice ? '' : ' disabled'}${travelling ? ' checked' : ''}>처음부터 함께 이동 · 등반자 포함 최대 ${MAX_PARTY_SIZE}명</label>
+    <div class="vx-entry-field player-question" data-opening-travel-with="${partner ? h(previewChoice) : ''}"${showTravelPicker ? '' : ' hidden'}><span>함께 이동할 인물</span>
+      ${selectField({name:'travelWith',label:'함께 이동할 인물',options:openingTravelOptions(previewChoice,partner),value:travelWith,disabled:!showTravelPicker})}</div>
     </fieldset>`;
 }
 
@@ -110,7 +120,7 @@ export function campaignStartView(state, {canCancel=true,legacy=false}={}) {
 }
 
 function partyButton(action,name,disabled=false,label=labels[action]) {
-  const primary=action==='join' || action==='meet' && !name;
+  const primary=action==='join' || action==='join-only' || action==='meet' && !name;
   const size = action==='meet' && !name ? 'ds-btn--md' : 'ds-btn--sm';
   const who = name ? ' data-name="'+h(name)+'" aria-label="'+h(name+' · '+label)+'"' : '';
   return actionButton(label,'party-change','','ds-btn '+(primary ? 'ds-btn--primary' : 'ds-btn--secondary')+' '+size+' tower-btn'+(primary ? '' : ' secondary'),`data-command="${action}"${who}${disabled ? ' disabled' : ''}`);
@@ -119,23 +129,27 @@ function partyButton(action,name,disabled=false,label=labels[action]) {
 function memberActionsList(state, name, roster, focus, locked, inspectable = false) {
   const playerName = state.player.name;
   const travelling = roster.travellers.includes(name), helping = roster.helpers.includes(name);
-  const together = roster.present.includes(travelPartner(name, playerName, state));
-  const single = individualTravelName(state,name);
-  const blocked = travelling ? '' : partyAdmission(roster.travellers, name, playerName, state).blocked;
+  const partner = travelPartner(name, playerName);
+  const partnerVisiting = roster.present.includes(partner) && !roster.travellers.includes(partner);
+  const canInvitePair = !travelling && partnerVisiting;
+  const singleDismiss = individualTravelName(state,name);
+  const blocked = travelling ? '' : partyAdmission(roster.travellers, name, playerName, state, partner ? 'only' : 'linked').blocked;
+  const pairBlocked = canInvitePair ? partyAdmission(roster.travellers, name, playerName, state, 'pair').blocked : '';
   const actions = [];
   if (inspectable) actions.push(actionButton('상세 보기','select-companion','','ds-btn ds-btn--secondary ds-btn--sm tower-btn secondary',
     `data-id="${h(name)}" aria-label="${h(name)} 상세 보기"`));
   if (name !== focus) actions.push(partyButton('meet',name,locked,'말 걸기'));
   const travelAction = travelling ? 'leave' : 'join';
-  const travelLabel=single ? single+(travelling ? '만 보내기' : '만 동행 시작')
-    : together ? '두 사람 '+labels[travelAction] : labels[travelAction];
-  actions.push(partyButton(travelAction,name,locked || Boolean(blocked),travelLabel));
-  if (blocked) actions.push('<small>'+h(blocked)+'</small>');
+  const travelLabel = partner ? name+(travelling ? '만 보내기' : '만 동행 시작') : labels[travelAction];
+  actions.push(partyButton(partner ? travelAction+'-only' : travelAction,name,locked || Boolean(blocked),travelLabel));
+  if (canInvitePair) actions.push(partyButton('join-pair',name,locked || Boolean(pairBlocked),'두 사람 동행 시작'));
+  if (blocked || pairBlocked) actions.push('<small>'+h(blocked || pairBlocked)+'</small>');
   actions.push(partyButton(helping ? 'end-cooperation' : 'cooperate',name,locked));
-  if (!travelling) actions.push(partyButton('dismiss',name,locked,single ? single+'만 보내기' : together ? '두 사람과 헤어지기' : labels.dismiss));
+  if (!travelling) actions.push(partyButton('dismiss',name,locked,singleDismiss ? singleDismiss+'만 보내기' : partnerVisiting ? '두 사람과 헤어지기' : labels.dismiss));
   if (!locked && name==='채이레' && roster.present.length===2 && roster.present.includes('위새봄')) {
-    if (single) actions.push('<small>이레와 둘만 남으려면 위새봄의 「새봄만 보내기」를 선택해.</small>');
-    else if (together) actions.push('<small>이레의 신뢰가 60을 넘으면 새봄을 먼저 보낼 수 있어.</small>');
+    if (roster.travellers.includes('위새봄')) actions.push('<small>이레와 둘만 남으려면 위새봄의 「위새봄만 보내기」를 선택해.</small>');
+    else if (singleDismiss) actions.push('<small>이레와 둘만 남으려면 위새봄의 「새봄만 보내기」를 선택해.</small>');
+    else if (!travelling) actions.push('<small>이레의 신뢰가 60을 넘으면 새봄을 먼저 보낼 수 있어.</small>');
   }
   return actions.join('');
 }
@@ -226,7 +240,10 @@ export function readPartyStart(form) {
   const box=form.querySelector('[data-party-picker]');
   if (!box) return {firstMeeting:null,travelTogether:false};
   const firstMeeting=chosenName(box);
-  return {firstMeeting,travelTogether:Boolean(firstMeeting && box.querySelector('[name="travelTogether"]').checked)};
+  const travelTogether=Boolean(firstMeeting && box.querySelector('[name="travelTogether"]').checked);
+  const companionField=box.querySelector('[name="travelWith"]');
+  const travelWith=travelTogether && companionField && !companionField.disabled && selectValue(companionField);
+  return {firstMeeting,travelTogether,...(travelWith ? {travelWith} : {})};
 }
 
 export function readPartyAction(button) {
@@ -292,6 +309,18 @@ export function syncPartyPicker(event) {
   if (follow) {
     follow.disabled=!choice;
     if (follow.disabled) follow.checked=false;
+    const travelPicker=box.querySelector('[data-opening-travel-with]');
+    const firstMeeting=chosenName(box);
+    const partner=travelPartner(firstMeeting,ownName);
+    const pairedMeeting=partner ? firstMeeting : '';
+    const field=travelPicker.querySelector('[name="travelWith"]');
+    if (travelPicker.dataset.openingTravelWith!==pairedMeeting) {
+      const selected=selectValue(field);
+      const value=partner && [firstMeeting,partner].includes(selected) ? selected : 'both';
+      setSelectOptions(field,openingTravelOptions(firstMeeting,partner),value);
+      travelPicker.dataset.openingTravelWith=pairedMeeting;
+    }
+    travelPicker.hidden=field.disabled=!partner || !follow.checked;
   }
   const meet=box.querySelector('[data-command="meet"]');
   if (meet) meet.disabled=!chosenName(box);

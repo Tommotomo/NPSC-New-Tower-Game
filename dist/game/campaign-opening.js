@@ -1,7 +1,7 @@
 import {priorBond} from './prior-bonds.js';
 import {castPerson} from './cast-library.js';
 import {openingHook} from './opening-hooks.js';
-import {travelPartner} from './party.js';
+import {readPartyName,travelPartner,withTravelPartners} from './party.js';
 
 // Bellgate's rain-affected mill bridge, shared carts and blue-thread seed sacks
 // come from the Atlas entries “길이 막힌 아침” and “겨울밀과 해빙수”.
@@ -81,6 +81,29 @@ export function firstOpening(name,arrival=morning,player,state) {
 export function returningOpening(hasVisitedCity,name,previouslyMet=name==='남라온',player,state) {
   const opening=returningScene(hasVisitedCity,name,previouslyMet || Boolean(priorBond(player,name)));
   return personalOpening(opening,player,name,state);
+}
+
+export function readOpeningChoice(choice,playerName) {
+  if (!choice || !Object.hasOwn(choice,'firstMeeting') || typeof choice.travelTogether !== 'boolean') {
+    throw Error('본편의 첫 만남과 동행 여부를 선택해 줘. 혼자 시작할 수도 있어.');
+  }
+  const name=choice.firstMeeting===null ? null : readPartyName(choice.firstMeeting,playerName);
+  const {travelTogether,travelWith}=choice;
+  if (!name && travelTogether) throw Error('동행을 시작할 인물을 선택해 줘.');
+  if (travelWith !== undefined) {
+    const partner=travelPartner(name,playerName);
+    if (!travelTogether || !partner || !['both',name,partner].includes(travelWith)) {
+      throw Error('처음부터 동행할 인물을 첫 만남에서 골라 줘.');
+    }
+  }
+  return {firstMeeting:name,travelTogether,...(travelWith === undefined ? {} : {travelWith})};
+}
+
+export function openingParty(choice,state) {
+  const {firstMeeting,travelTogether,travelWith}=choice;
+  const met=withTravelPartners(firstMeeting ? [firstMeeting] : [],state.player.name,travelWith ? undefined : state);
+  const travellers=travelTogether ? (travelWith && travelWith!=='both' ? [travelWith] : met) : [];
+  return {met,travellers};
 }
 
 export function campaignOpeningTitle(state,turn=state.turn) {

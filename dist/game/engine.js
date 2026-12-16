@@ -1,6 +1,6 @@
 import { PRESETS, PLACES, COMPANION, PRACTICE, placeById } from './data.js';
-import { firstOpening } from './campaign-opening.js';
-import {changeParty,includeScenePeople,readPartyName,restorePartyRoster,validPartyName,validPartyRoster,withTravelPartners,travellingParty} from './party.js';
+import { firstOpening, openingParty, readOpeningChoice } from './campaign-opening.js';
+import {changeParty,includeScenePeople,restorePartyRoster,validPartyName,validPartyRoster,travellingParty} from './party.js';
 import { thresholdModifiers } from './threshold.js';
 import {syncCharacterLevel,initialCareer,spendJobPreparation,upgradeLevelCurve,validCareer,validStagedGrowth} from './job-system.js';
 import {migrateCareerJobs} from './career-jobs.js';
@@ -138,26 +138,30 @@ function checkPriorBonds(state,player,before) {
   }
 }
 
-export function createGame(profile = {}, {firstMeeting=null,travelTogether=false,worldStartMode,worldStartDate,worldScope} = {}) {
+export function createGame(profile = {}, {firstMeeting=null,travelTogether=false,travelWith,worldStartMode,worldStartDate,worldScope} = {}) {
   const place='bellgate';
   const targetScope = worldScope || (worldStartMode !== undefined ? getActiveWorldScope() : null);
   const timeline = worldStartMode !== undefined
     ? resolveNewCharacterStartDate({worldStartMode, worldStartDate, excludeName: profile?.name, scope: targetScope})
     : {startDate: null, isolated: false};
   const state=newSlot(profile,place,[place,...visibleExits(null,place)],place,{startDate:timeline.startDate});
-  const name = firstMeeting == null || firstMeeting === '' ? null : readPartyName(firstMeeting,state.player.name);
-  if (travelTogether && !name) throw Error('동행을 시작할 인물을 선택해 줘.');
+  const choice=readOpeningChoice({firstMeeting:firstMeeting === '' ? null : firstMeeting,travelTogether,travelWith},state.player.name);
+  const name=choice.firstMeeting;
+  const {met,travellers}=openingParty(choice,state);
   state.encounter = name;
-  state.scenePeople = withTravelPartners(name ? [name] : [],state.player.name,state);
+  state.scenePeople = met;
   const opening=firstOpening(name,undefined,state.player,state);
   addLine(state,'gm',opening.gm,{topic:opening.topic,openingChoice:true,...(opening.openingTitle ? {openingTitle:opening.openingTitle,choices:opening.choices} : {}),...(name ? {partyAction:'meet',person:name} : {})});
   if (opening.companion) addLine(state,'companion',opening.companion,{topic:opening.topic});
   for (const person of state.scenePeople.slice(1)) {
     addLine(state,'system','함께 만남 · '+person,{partyAction:'meet',person,openingChoice:true});
   }
-  if (travelTogether) {
-    changeParty(state,'join',name);
-    state.log.at(-1).openingChoice=true;
+  if (travellers.length) {
+    const action=travelWith==='both' ? 'join-pair' : travelWith ? 'join-only' : 'join';
+    const before=state.log.length;
+    changeParty(state,action,travellers[0]);
+    for (const line of state.log.slice(before)) line.openingChoice=true;
+    state.encounter=name;
   }
   startCanaanExecutive(state,addLine);
   if (targetScope) bindWorldScope(state, targetScope);
@@ -412,11 +416,14 @@ function isValidPending(state) {
   if (action?.sceneAction === 'start-campaign') {
     const chosen = scene.log.some(line => line?.campaignStart && line.openingChoice);
     if (chosen || Object.hasOwn(action,'partyStart')) {
-      const choice = action.partyStart;
-      if (!chosen || !choice || typeof choice.travelTogether !== 'boolean' ||
-          !validPartyName(choice.firstMeeting) || choice.firstMeeting === state.player.name ||
-          (choice.travelTogether && !choice.firstMeeting) || scene.encounter !== choice.firstMeeting ||
-          scene.companion !== (choice.travelTogether ? choice.firstMeeting : null)) return false;
+      const savedChoice=action.partyStart;
+      if (!chosen || !validPartyName(savedChoice?.firstMeeting) || scene.encounter !== savedChoice.firstMeeting) return false;
+      let choice;
+      try { choice=readOpeningChoice(savedChoice,state.player.name); } catch { return false; }
+      const {travellers}=openingParty(choice,state);
+      if (scene.companion !== (travellers[0] ?? null)) return false;
+      if (choice.travelWith && (scene.partyMembers?.length !== travellers.length ||
+          travellers.some((name,index)=>scene.partyMembers[index]!==name))) return false;
     }
   }
   return pending.turn === state.turn + 1 && action?.role === 'player' && action.id === pending.id

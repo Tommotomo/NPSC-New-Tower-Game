@@ -46,8 +46,8 @@ export function withTravelPartners(names,playerName,state) {
   return [...result];
 }
 
-export function partyAdmission(members,name,playerName,state) {
-  const group=withTravelPartners([name],playerName,state);
+export function partyAdmission(members,name,playerName,state,mode='linked') {
+  const group=mode==='only' ? [name] : withTravelPartners([name],playerName,mode==='pair' ? undefined : state);
   const needed=group.filter(person=>!members.includes(person)).length;
   const free=Math.max(0,companionLimit-members.length);
   return {group,needed,free,blocked:needed>free ? '파티 정원은 등반자를 포함해 '+MAX_PARTY_SIZE+'명이야. '+group.join('·')+' 동행에는 '+needed+'자리가 필요하고 현재 빈자리는 '+free+'개야.' : ''};
@@ -143,8 +143,9 @@ export function readPartyName(name, playerName) {
 // A later drop in trust must not make an agreed solo journey unsaveable
 // or move somebody into a full party when that save is loaded.
 function hadSeparateJourney(state) {
-  return state.log?.findLast(line=>irePair(line?.person) &&
-    (line.partyAction==='join' || line.partyAction==='leave'))?.separateJourney===true;
+  const decision=state.log?.findLast(line=>line?.campaignStart && line.openingChoice ||
+    irePair(line?.person) && (line.partyAction==='join' || line.partyAction==='leave'));
+  return decision?.separateJourney===true;
 }
 
 export function restorePartyRoster(state, actor=state.player?.name, turn=state.turn, trustState=state) {
@@ -169,7 +170,7 @@ export function restorePartyRoster(state, actor=state.player?.name, turn=state.t
   // In older saves one member could already be travelling while the other
   // was visiting or absent. Keep the original leader, focus and helpers.
   if (validRosterShape(state)) {
-    const independent=state.partyMembers.some(irePair) && hadSeparateJourney(trustState);
+    const independent=hadSeparateJourney(state) || hadSeparateJourney(trustState);
     const restoreGroup=names=>independent ? [...new Set(names)] : withTravelPartners(names,actor,trustState);
     const original=restoreGroup(state.partyMembers);
     const keep=new Set();
@@ -315,7 +316,8 @@ export function castIdentityKnown(state,name) {
 export function includeScenePeople(state,names) {
   const visitors = new Set(state.scenePeople);
   const allowed = rosterPersonCheck(state);
-  for (const name of withTravelPartners(names,state.player.name,state)) {
+  const arriving=[...names].filter(name=>!visitors.has(name) && !state.partyMembers.includes(name));
+  for (const name of withTravelPartners(arriving,state.player.name,state)) {
     if (allowed(name) && plausiblePersonName(name) && name !== state.player.name && !state.partyMembers.includes(name)) visitors.add(name);
   }
   state.scenePeople = [...visitors];
@@ -323,13 +325,16 @@ export function includeScenePeople(state,names) {
 
 const receiptLabels = {meet:'만남',focus:'대화 상대',join:'동행 시작',leave:'동행 종료',
   cooperate:'현장 협력 시작','end-cooperation':'현장 협력 종료',dismiss:'대화 마침'};
+const joinModes = new Map([['join','linked'],['join-only','only'],['join-pair','pair']]);
 
 function note(state,action,person,meta) {
   const entry = {id:crypto.randomUUID(),role:'system',turn:state.turn,place:state.place,
     partyAction:action,person,text:receiptLabels[action]+' · '+person,source:meta.source};
   if (meta.replyTo) entry.replyTo=meta.replyTo;
   if (meta.evidence) entry.evidence=meta.evidence;
-  if (irePair(person) && (action==='leave' || action==='join') && canSeparateIre(state)) entry.separateJourney=true;
+  if (irePair(person) && (action==='leave' || action==='join') && (meta.separateJourney || canSeparateIre(state))) {
+    entry.separateJourney=true;
+  }
   state.log.push(entry);
   if (meta.source==='menu' && (action==='meet' || action==='focus')) {
     if (priorBond(state.player,person)) entry.text+=' · '+state.player.name+'의 얼굴을 알아본다.';
@@ -399,8 +404,10 @@ function blocksBattlePartyChange(state,action,person,meta) {
   const battle=state.career?.npcGrowth?.battle;
   if (!battle || battle.floor!==state.tower?.activeFloor || state.place!=='tower'+battle.floor ||
       state.tower.clearedFloors.includes(battle.floor)) return false;
-  const changesRoster=action==='join' ? partyAdmission(state.partyMembers,person,state.player.name,state).needed>0
-    : action==='leave' ? state.partyMembers.includes(person) : action==='disband' && state.partyMembers.length>0;
+  const joinMode=joinModes.get(action);
+  const changesRoster=joinMode ? partyAdmission(state.partyMembers,person,state.player.name,state,joinMode).needed>0
+    : action==='leave' || action==='leave-only' ? state.partyMembers.includes(person)
+    : action==='disband' && state.partyMembers.length>0;
   if (!changesRoster) return false;
   const message='전투 중에는 동행을 바꿀 수 없어. 전투를 마치거나 철수한 뒤 다시 선택해 줘.';
   if (meta.source==='menu') throw Error(message);
@@ -413,37 +420,44 @@ function blocksBattlePartyChange(state,action,person,meta) {
 }
 
 function applyAction(state,action,person,meta) {
+  const joinMode=joinModes.get(action);
   // 서술·모델이 만난 엑스트라는 만남·일행·협력으로 들이지 않는다. 메뉴로 직접 들이는 인물과 이미 일행인 사람은 그대로.
-  if (meta.source !== 'menu' && ['meet','join','cooperate'].includes(action) && !rosterPersonCheck(state)(person)) return false;
+  if (meta.source !== 'menu' && (joinMode || action==='meet' || action==='cooperate') && !rosterPersonCheck(state)(person)) return false;
   if (blocksBattlePartyChange(state,action,person,meta)) return false;
-  if (action==='join') {
-    const {blocked,group,needed}=partyAdmission(state.partyMembers,person,state.player.name,state);
+  if (joinMode) {
+    const {blocked,group,needed}=partyAdmission(state.partyMembers,person,state.player.name,state,joinMode);
     if (!needed || (meta.source!=='menu' && group.some(name=>!state.partyMembers.includes(name) && !state.scenePeople.includes(name)))) return false;
     if (blocked) {
       if (meta.source==='menu') throw Error(blocked);
       const prior=state.log.find(row=>row.replyTo===meta.replyTo && row.partyFullFor?.includes(person));
       if (!prior) {
         state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,text:blocked,
-          source:meta.source,replyTo:meta.replyTo,partyFullFor:group,evidence:meta.evidence});
-      } else if (meta.evidence && meta.evidence!==prior.evidence && !prior.relatedEvidence?.includes(meta.evidence)) {
-        prior.relatedEvidence=[...(prior.relatedEvidence || []),meta.evidence];
+          source:meta.source,replyTo:meta.replyTo,partyFullFor:group,evidence:meta.evidence,
+          ...(meta.relatedEvidence?.length ? {relatedEvidence:meta.relatedEvidence} : {})});
+      } else {
+        const additional=[meta.evidence,...(meta.relatedEvidence || [])].filter(evidence=>evidence && evidence!==prior.evidence);
+        if (additional.length) prior.relatedEvidence=[...new Set([...(prior.relatedEvidence || []),...additional])];
       }
       return false;
     }
     for (const name of group) {
-      applyToPerson(state,'join',name,name===person ? meta : {source:meta.source,replyTo:meta.replyTo});
+      const receipt = name===person ? {...meta,separateJourney:joinMode==='only'} :
+        {source:meta.source,replyTo:meta.replyTo,evidence:meta.relatedEvidence?.[0]};
+      applyToPerson(state,'join',name,receipt);
       if (meta.source==='menu') unremovePerson(state,name);
     }
     return true;
   }
+  if (action==='leave-only') return applyToPerson(state,'leave',person,{...meta,separateJourney:true});
+  const arriving = action==='meet' && !state.scenePeople.includes(person) && !state.partyMembers.includes(person);
   const changed = applyToPerson(state,action,person,meta);
   if (changed && meta.source==='menu' && ['meet','cooperate'].includes(action)) unremovePerson(state,person);
   const partner = travelPartner(person,state.player.name,state);
-  if (!changed || !partner || !['meet','leave','dismiss'].includes(action)) return changed;
+  if (!changed || !partner || (!arriving && action!=='leave' && action!=='dismiss')) return changed;
   // Talking to one person or asking them to help remains an individual choice.
   // Don't substitute the companion's name into the first person's RP evidence.
   const linked = {source:meta.source,replyTo:meta.replyTo};
-  if (action === 'meet') {
+  if (arriving) {
     if (!state.scenePeople.includes(partner) && !state.partyMembers.includes(partner)) {
       state.scenePeople = [...state.scenePeople,partner];
       note(state,'meet',partner,linked);
@@ -463,8 +477,9 @@ export function changeParty(state,action,name) {
     for (const member of members) applyToPerson(state,'leave',member,{source:'menu'});
     return true;
   }
-  const fallback = action==='leave' ? state.companion : action==='dismiss' ? state.encounter : null;
-  if (name == null && !fallback && (action==='leave' || action==='dismiss')) return false;
+  const leaving = action==='leave' || action==='leave-only';
+  const fallback = leaving ? state.companion : action==='dismiss' ? state.encounter : null;
+  if (name == null && !fallback && (leaving || action==='dismiss')) return false;
   const person=readPartyName(name ?? fallback,state.player.name);
   if (action==='dismiss' && person==='위새봄' && state.partyMembers.includes(person) &&
       partyRoster(state).present.includes('채이레') && canSeparateIre(state)) action='leave';
@@ -507,9 +522,10 @@ export function applyScenePartyAction(state,action,name,meta) {
   const player=state.log.findLast(line=>line.role==='player');
   if (player?.id!==meta.replyTo || player.turn!==state.turn || player.place!==state.place) return false;
   const person=readPartyName(name,state.player.name);
+  const joining=joinModes.has(action);
   // 서술·모델이 넣는 만남·합류는 사람 이름만 받는다(「하나」「둘」「시선」 같은 낱말은 인물이 아니다).
-  if (['meet','join','cooperate'].includes(action) && !plausiblePersonName(person)) return false;
+  if ((joining || action==='meet' || action==='cooperate') && !plausiblePersonName(person)) return false;
   if (!permitsMagoPresence(state,person)) return false;
-  if (person === '마고' && metMagoHere(state) && action === 'join' && player.sceneAction !== 'act') return false;
+  if (person === '마고' && metMagoHere(state) && joining && player.sceneAction!=='act') return false;
   return applyAction(state,action,person,meta);
 }

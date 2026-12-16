@@ -213,7 +213,8 @@ function candidate(name,state,cueOverride='') {
   if (!person) return {name,role:'현장에서 만날 인물',cue:cueOverride || ''};
   const speech=characterSpeechSamples(person);
   const progression = castProgression(person,state);
-  const partner=travelPartner(name,state.player.name,state);
+  const linked=travelPartner(name,state.player.name,state);
+  const partner=state.partyMembers.includes(linked) ? null : linked;
   const baseCue = cueOverride || (isTowerPlace(state.place)
     ? (TOWER_OBSERVABLE[name] || observable[name] || '')
     : (localObservable[state.place]?.[name] || observable[name] || TOWER_OBSERVABLE[name] || ''));
@@ -283,7 +284,8 @@ export function encounterCasting(state,{player,aftermath=[]}={},leftBehind=[]) {
     if (chosen.length) {
       return {mode:'free',candidates:chosen.slice(0,4).map(candidateFor),allowLocal:true};
     }
-    const localPool=(pool || []).filter(name=>name!==state.player.name && !roster.present.includes(name));
+    const localPool=(pool || []).filter(name=>name!==state.player.name && !roster.present.includes(name) &&
+      !(leftBehind.includes(name) && state.partyMembers.includes(travelPartner(name,state.player.name))));
     const seed=state.id+'|'+state.place+'|'+player.turn;
     const known=new Set(roster.known);
     const ranked=localPool

@@ -4591,24 +4591,28 @@ document.addEventListener('click',async event => {
     paintReplyControls();
     try {
       const {action:operation,name} = readPartyAction(button);
+      let membersBefore;
       const committed = await update(next => {
+        membersBefore = next.partyMembers;
         const changed = changeParty(next,operation,name);
         if (card && !changed) throw Error('파티 구성이 바뀌었습니다. 인물 카드를 다시 열어 주세요.');
       });
       if (committed) {
         sfx.play('click');
         show();
+        const joined = ['join','join-only','join-pair'].includes(operation);
+        const joinMessage = joined ? '파티 합류 · ' + state.partyMembers.filter(member=>!membersBefore.includes(member)).join(' · ') : '';
         if (card) {
           const message = operation === 'disband' ? '파티를 해산했습니다.'
-            : operation === 'join' ? '파티 합류 · ' + name
-            : operation === 'dismiss' ? '동행 끝내기 · ' + name
+            : joined ? joinMessage
+            : operation === 'dismiss' || operation === 'leave-only' ? '동행 끝내기 · ' + name
             : '파티원 추방 · ' + name;
           showToast('파티',message);
           announce(message);
           focusPresenceCard($('play-tool'),name,cardIndex);
           return;
         }
-        announce(state.log.at(-1)?.text || '만남과 동행을 갱신했어.');
+        announce(operation === 'join-pair' ? joinMessage : state.log.at(-1)?.text || '만남과 동행을 갱신했어.');
         const host = playWindows.get('companion');
         if (host && host.dataset.folded !== 'true' && !dialog.open) focusPartyMember(host,name);
       }

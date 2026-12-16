@@ -79,6 +79,22 @@ test('one pair gets one deferral even when the narrator reports both joining sep
   assert.equal(state.log.find(line=>line.replyTo===id && line.role==='gm').text,'채이레·위새봄 동행은 자리가 날 때까지 보류됐다.');
 });
 
+for (const [text,existing,expected] of [
+  ['두 사람 중 위새봄과만 같이 간다.',travellers.slice(0,3),['위새봄']],
+  ['둘 다 같이 가자.',travellers.slice(0,2),pair],
+]) test('RP applies only the travel choice the player made: '+text,()=>{
+  const state=start(existing);
+  state.ui.rpFocus=true;
+  changeParty(state,'meet',pair[0]);
+  const id=stage(state,text);
+  const sentences=['채이레가 일행에 합류했다.','위새봄이 일행에 합류했다.'];
+  const partyEvents=pair.map((person,i)=>({action:'join',person,evidence:sentences[i]}));
+  finishScene(state,id,{text:JSON.stringify({gm:sentences.join(' '),dialogue:[],partyEvents})});
+  assert.deepEqual(state.partyMembers,[...existing,...expected]);
+  assert.deepEqual(restoreRecord(structuredClone(state)).partyMembers,state.partyMembers);
+  assert.deepEqual(state.scenePeople,pair.filter(name=>!expected.includes(name)));
+});
+
 for (const source of ['ai','local']) test(source+' narration retains a waiting guest and explains a full party',()=>{
   const state=start();
   changeParty(state,'meet','수린');

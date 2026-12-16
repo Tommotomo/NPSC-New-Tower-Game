@@ -6,6 +6,7 @@ import {createGame, createTrainingGame, moveTo, restoreRecord, loadGame, listGam
 import {advanceScene, buildSceneRequest, finishScene, needsOpeningChoice, sceneOutcome} from '../dist/game/reply-turn.js';
 import {cityActions} from '../dist/game/city-exploration.js';
 import {getSceneChoices} from '../dist/game/choices.js';
+import {buildRegenerateOpeningRequest} from '../dist/game/profile-opening.js';
 
 function installStorage() {
   const items=new Map();
@@ -241,4 +242,27 @@ test('only a still-unplayed forced opening offers a one-time choice, never a del
   assert.equal(needsOpeningChoice(progressed),false);
   finishScene(progressed,progressed.pendingReply.id);
   assert.equal(needsOpeningChoice(progressed),false);
+});
+
+test('the first meeting can include both Ire and Saebom while either one or both travel',()=>{
+  const pair=['채이레','위새봄'];
+  for (const firstMeeting of pair) for (const travelWith of [...pair,'both']) {
+    const partyStart={firstMeeting,travelTogether:true,travelWith};
+    const ordered=[firstMeeting,pair.find(name=>name!==firstMeeting)];
+    const travellers=travelWith==='both' ? ordered : [travelWith];
+    const visitors=ordered.filter(name=>!travellers.includes(name));
+    const opened=restoreRecord(structuredClone(createGame({name:'해솔'},partyStart)));
+    assert.deepEqual([opened.encounter,opened.companion,opened.partyMembers,opened.scenePeople],
+      [firstMeeting,travellers[0],travellers,visitors]);
+    const packet=JSON.parse(buildRegenerateOpeningRequest(opened).prompt);
+    assert.deepEqual(packet.party,{meeting:firstMeeting,travellingWith:travellers[0],accompaniedBy:ordered[1],travellers});
+
+    const training=createTrainingGame({name:'해솔'});
+    advanceScene(training,{kind:'start-campaign',partyStart,expectedTurn:training.turn},true);
+    const resumed=restoreRecord(structuredClone(training));
+    finishScene(resumed,resumed.pendingReply.id);
+    const completed=restoreRecord(structuredClone(resumed));
+    assert.deepEqual([completed.encounter,completed.companion,completed.partyMembers,completed.scenePeople],
+      [firstMeeting,travellers[0],travellers,visitors]);
+  }
 });

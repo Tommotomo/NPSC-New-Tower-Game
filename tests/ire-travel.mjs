@@ -42,6 +42,47 @@ for (const trust of [0,59,60,61,90]) test('only Ire trust above 60 unlocks indep
   assert.deepEqual(load(state).scenePeople,independent?[bom]:[bom,ire]);
 });
 
+test('explicit invitations can take either traveller alone or both together at any trust',()=>{
+  for (const trust of [0,61]) for (const selected of pair) {
+    const other=pair.find(name=>name!==selected);
+    const state=createGame({name:player},{firstMeeting:selected});
+    setTrust(state,trust);
+    assert.deepEqual(state.scenePeople,[selected,other]);
+    assert.ok(changeParty(state,'join-only',selected));
+    let saved=load(state);
+    assert.deepEqual(saved.partyMembers,[selected]);
+    assert.deepEqual(saved.scenePeople,[other]);
+    assert.ok(changeParty(saved,'join-only',other));
+    assert.deepEqual(saved.partyMembers,[selected,other]);
+    assert.ok(changeParty(saved,'leave-only',selected));
+    assert.deepEqual(load(saved).partyMembers,[other]);
+
+    const both=createGame({name:player},{firstMeeting:selected});
+    setTrust(both,trust);
+    assert.ok(changeParty(both,'join-pair',selected));
+    assert.deepEqual(load(both).partyMembers,[selected,other]);
+  }
+});
+
+test('with one free seat an explicit pair invitation is atomic and either singleton fits',()=>{
+  for (const selected of pair) {
+    const state=createGame({name:player},{firstMeeting:selected});
+    for (const name of ['한솔','예림','다온']) changeParty(state,'join',name);
+    const before=structuredClone(state);
+    assert.throws(()=>changeParty(state,'join-pair',selected),/2자리가 필요/);
+    assert.deepEqual(state,before);
+    assert.ok(changeParty(state,'join-only',selected));
+    assert.deepEqual(load(state).partyMembers,['한솔','예림','다온',selected]);
+  }
+});
+
+test('ending a solo journey does not add the departing NPC back beside the other person on reload',()=>{
+  const state=createGame({name:player},{firstMeeting:ire});
+  assert.ok(changeParty(state,'join-only',ire));
+  assert.ok(changeParty(state,'leave-only',ire));
+  assert.deepEqual(load(state).scenePeople,[bom]);
+});
+
 test('passing the threshold leaves both travellers present until Saebom is asked to leave',()=>{
   for (const action of ['leave','dismiss']) {
     const state=createGame({name:player},{firstMeeting:ire,travelTogether:true});
