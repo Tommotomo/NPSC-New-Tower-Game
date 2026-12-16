@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createGame} from '../dist/game/engine.js';
 import {worldTime} from '../dist/game/world-clock.js';
-import {weeklyScheduleModel} from '../dist/game/weekly-schedule.js';
+import {SCHEDULE_MONTH_SPAN, weeklyScheduleModel} from '../dist/game/weekly-schedule.js';
 import {weeklyScheduleCount, weeklyScheduleTabContents} from '../dist/ui/weekly-schedule.js';
 import {
   PLANNER_KEY_PREFIX, PLANNER_LIMITS, addPlannerEvent, addPlannerTodo, commitPlanner, dateKeyOf, dayOffset, emptyPlanner,
@@ -333,4 +333,69 @@ test('wiring: the strip sits right after the objective, the note syncs after eve
   const note = readFileSync(new URL('ui/planner-note.js', root), 'utf8');
   assert.doesNotMatch(note, /<svg\b/u, 'icons come from dsIcon()');
   assert.doesNotMatch(note, /data-act=/u);
+});
+
+test('monthly view: the model can gather thirty-one days while the weekly grid, counts and the strip stay at seven', () => {
+  const state = start();
+  const today = plannerToday(state);
+  for (const [title, ahead] of [['이레 안', 3], ['두 주 뒤', 14], ['서른 날 뒤', 30]]) {
+    commitPlanner(state.id, addPlannerEvent(plannerFor(state.id, null), {title, date: shiftDateKey(today, ahead), start: 600, end: 660}, today).planner, null);
+  }
+  const week = weeklyScheduleModel(state);
+  const month = weeklyScheduleModel(state, null, {span: SCHEDULE_MONTH_SPAN});
+  assert.equal(SCHEDULE_MONTH_SPAN, PLANNER_LIMITS.daysAhead + 1, 'today through the last day an event can be written on');
+  assert.deepEqual(week.items.filter(item => item.kind === 'mine').map(item => item.title), ['이레 안']);
+  assert.deepEqual(month.items.filter(item => item.kind === 'mine').map(item => [item.title, item.dayIdx]), [['이레 안', 3], ['두 주 뒤', 14], ['서른 날 뒤', 30]]);
+  assert.equal(week.days.length, 7);
+  assert.equal(month.days.length, 7, 'the weekly columns are always the first seven days');
+  assert.equal(month.allDays.length, 31);
+  assert.equal(month.allDays[0].dateKey, today);
+  assert.equal(month.allDays[30].dateKey, shiftDateKey(today, 30));
+  assert.equal(month.clashes, week.clashes, 'clashes are counted inside the weekly grid only');
+  assert.equal(weeklyScheduleCount(state), week.items.filter(item => !item.recurring && !item.past).length);
+  assert.ok(week.upcomingSummary.every(item => item.dayIdx < 7));
+  assert.equal(weeklyScheduleModel(state, null, {span: 999}).span, 62, 'the span is capped');
+  forgetPlannerCache();
+});
+
+test('monthly view: a week-aligned grid from this Sunday through day thirty, with day buttons that open the note on that date', () => {
+  const state = start();
+  const today = plannerToday(state);
+  commitPlanner(state.id, addPlannerEvent(plannerFor(state.id, null), {title: '새해 종루 타종', date: shiftDateKey(today, 15), start: 0, end: 60}, today).planner, null);
+  const html = weeklyScheduleTabContents(state);
+  assert.match(html, /class="ds-segmented ds-segmented--sm wsched-view" role="group"[^>]*><button type="button" class="ds-segmented__item" data-sched-view="week" aria-pressed="true">주간<\/button><button type="button" class="ds-segmented__item" data-sched-view="month" aria-pressed="false">월간<\/button>/u);
+  assert.match(html, /class="wsched-grid" data-sched-view-panel="week"/u);
+  const month = html.slice(html.indexOf('<div class="wmonth" data-sched-view-panel="month"'), html.indexOf('data-sched-details'));
+  assert.match(month, /^<div class="wmonth" data-sched-view-panel="month" role="region" aria-label="월간 일정표 · [^"]+" hidden>/u, 'the weekly grid shows first');
+
+  const model = weeklyScheduleModel(state, null, {span: SCHEDULE_MONTH_SPAN});
+  const cells = month.match(/<div class="wmonth-cell[^"]*">/gu) || [];
+  assert.equal(cells.length % 7, 0);
+  assert.equal(cells.length, Math.ceil((model.todayDow + 31) / 7) * 7);
+  assert.equal(cells.filter(cell => cell.includes('is-today')).length, 1);
+  assert.equal(cells.filter(cell => cell.includes('is-out')).length, cells.length - 31, 'days before today and past day thirty are blank');
+  assert.equal(cells.findIndex(cell => cell.includes('is-today')), model.todayDow, 'today sits under its weekday');
+
+  const dayButtons = [...month.matchAll(/<button type="button" class="wmonth-day" data-planner="event-new" data-date="(\d{4}-\d\d-\d\d)"/gu)].map(m => m[1]);
+  assert.equal(dayButtons.length, 31);
+  assert.equal(dayButtons[0], today);
+  assert.equal(dayButtons[30], shiftDateKey(today, 30));
+  assert.doesNotMatch(month, /data-act=/u, 'the month grid has no game commands');
+  assert.match(month, /class="wsched-chip ev-mine wmonth-chip[^"]*" data-sched-pick="mine:e1" data-sched-kind="mine"/u);
+  assert.match(html, /data-sched-detail="mine:e1"/u, 'events past the first week have a detail card too');
+  const card = html.slice(html.indexOf('data-sched-detail="mine:e1"'));
+  assert.match(card.slice(0, 600), /내 일정 · \d{1,2}\/\d{1,2}\([일월화수목금토]\) 00:00–01:00/u);
+  forgetPlannerCache();
+});
+
+test('monthly view wiring: the chosen view is remembered, filters apply to both grids, and the selection stays in the visible grid', () => {
+  const popovers = readFileSync(new URL('ui/scene-popovers.js', root), 'utf8');
+  assert.match(popovers, /const SCHED_VIEW_KEY = 'npsc:tower:sched-view';/u);
+  assert.match(popovers, /pane\.hidden = pane\.dataset\.schedViewPanel !== schedView;/u);
+  assert.match(popovers, /if \(show && !chip\.closest\('\[data-sched-view-panel\]\[hidden\]'\)\) visibleIds\.push/u);
+  assert.match(popovers, /win\.localStorage\?\.setItem\(SCHED_VIEW_KEY, schedView\)/u);
+  const note = readFileSync(new URL('ui/planner-note.js', root), 'utf8');
+  assert.match(note, /validDateKey\(source\?\.dataset\?\.date\)\) \{ draft\.event = \{\.\.\.draft\.event, date: source\.dataset\.date\}/u);
+  const css = readFileSync(new URL('ui/planner.css', root), 'utf8');
+  assert.match(css, /\.scene-popover \.wmonth-grid \{ display:grid; grid-template-columns:repeat\(7, minmax\(0, 1fr\)\); \}/u);
 });

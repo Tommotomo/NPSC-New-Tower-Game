@@ -44,15 +44,18 @@ function portraitFor(name) {
   return src ? (localNpcPortrait(src, {size: 's'}) || src) : '';
 }
 
-export function weeklyScheduleModel(state, view = null) {
+// span: 며칠 치를 모을지(오늘 포함). 주간 격자와 띠 · 쪽지는 7, 월간 보기는 31(내 일정을 적을 수 있는 30일 뒤까지)을 쓴다.
+export const SCHEDULE_MONTH_SPAN = 31;
+export function weeklyScheduleModel(state, view = null, {span: wantedSpan = 7} = {}) {
+  const span = Math.max(7, Math.min(62, Math.trunc(wantedSpan) || 7));
   if (!state?.clock) {
-    return {days: [], periods: SCHEDULE_PERIODS, nowPeriod: 'day', nowTime: '08:00', nowMinutes: 480, items: [], cells: new Map(), clashes: 0, upcomingSummary: []};
+    return {span, allDays: [], todayDow: 0, days: [], periods: SCHEDULE_PERIODS, nowPeriod: 'day', nowTime: '08:00', nowMinutes: 480, items: [], cells: new Map(), clashes: 0, upcomingSummary: []};
   }
   const t = worldTime(state);
   const nowMinutes = t.hour * 60 + t.minute;
   const nowPeriod = periodIdForHour(t.hour);
   const baseUtc = Date.UTC(t.year, t.month - 1, t.dayOfMonth);
-  const days = Array.from({length: 7}, (_, idx) => {
+  const allDays = Array.from({length: span}, (_, idx) => {
     const d = new Date(baseUtc + idx * DAY_MS);
     const month = d.getUTCMonth() + 1;
     const dom = d.getUTCDate();
@@ -61,10 +64,15 @@ export function weeklyScheduleModel(state, view = null) {
       day: t.day + idx,
       date: month + '/' + dom,
       dateLabel: month + '월 ' + dom + '일',
+      dateKey: d.toISOString().slice(0, 10),
+      month,
+      dayOfMonth: dom,
       weekday: WEEKDAYS[d.getUTCDay()],
       today: idx === 0,
     };
   });
+  const days = allDays.slice(0, 7);
+  const todayDow = new Date(baseUtc).getUTCDay();
 
   const evView = view || (state.field ? worldEventsView(state) : null);
   const items = [];
@@ -75,7 +83,7 @@ export function weeklyScheduleModel(state, view = null) {
       if (!card.climax?.clocked || card.climax.missed || !Number.isFinite(card.climax.startIn)) return;
       const startTotal = nowMinutes + card.climax.startIn;
       const dayIdx = Math.floor(startTotal / DAY_MINUTES);
-      if (dayIdx < 0 || dayIdx >= 7) return;
+      if (dayIdx < 0 || dayIdx >= span) return;
       const startMin = ((startTotal % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
       const endMin = startMin + (card.climax.length || 180);
       items.push({
@@ -114,7 +122,7 @@ export function weeklyScheduleModel(state, view = null) {
 
   // 2. Mail appointments & random mail events within 7 days
   for (const row of mailAppointmentSchedules(state)) {
-    if (!Number.isFinite(row.dayOffset) || row.dayOffset < 0 || row.dayOffset >= 7) continue;
+    if (!Number.isFinite(row.dayOffset) || row.dayOffset < 0 || row.dayOffset >= span) continue;
     const startMin = (row.startHour ?? 9) * 60;
     const endMin = (row.endHour ?? 17) * 60;
     const isRandom = row.kind === 'random';
@@ -153,7 +161,7 @@ export function weeklyScheduleModel(state, view = null) {
     for (const row of discoveredSchedules(source)) {
       // 탑 던전 층별 1회성 기믹(81~90층 해시계 등)은 주간 마을 일정표에 매일 펼치지 않는다.
       if (row.complete || row.floor) continue;
-      for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+      for (let dayIdx = 0; dayIdx < span; dayIdx++) {
         // Check day eligibility for 3-day boat
         const sDay = todaySchedDay + dayIdx;
         if (row.id === 'sailport-dispatch-boat' && !(sDay >= 3 && sDay % 3 === 0)) continue;
@@ -191,7 +199,7 @@ export function weeklyScheduleModel(state, view = null) {
   }
 
   // 내 일정: 플레이어가 직접 적은 것(game/planner.js). 오늘 지난 것도 「지남」으로 남겨 둔다.
-  for (const row of plannerWeekRows(state)) {
+  for (const row of plannerWeekRows(state, undefined, span)) {
     const place = row.place && placeById[row.place] ? row.place : '';
     const here = Boolean(place) && place === state.place;
     items.push({
@@ -233,7 +241,7 @@ export function weeklyScheduleModel(state, view = null) {
     if (remain < -60) continue;
     const total = nowMinutes + Math.max(0, remain);
     const dayIdx = Math.floor(total / DAY_MINUTES);
-    if (dayIdx < 0 || dayIdx >= 7) continue;
+    if (dayIdx < 0 || dayIdx >= span) continue;
     const startMin = ((total % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
     const endMin = Math.min(DAY_MINUTES, startMin + 60);
     const leadName = goal.names?.[0] || '동료';
@@ -275,15 +283,19 @@ export function weeklyScheduleModel(state, view = null) {
     cells.get(key).push(item);
   }
   let clashes = 0;
-  for (const list of cells.values()) if (list.length >= 2) clashes++;
+  // 겹침은 주간 격자(이레) 안에서만 센다.
+  for (const [key, list] of cells) if (list.length >= 2 && Number(key.slice(0, key.indexOf(':'))) < 7) clashes++;
 
   // Compact top summary for the News tab (up to 3 nearest non-recurring-future items)
   const upcomingSummary = items
-    .filter(item => !item.recurring && !item.past)
+    .filter(item => !item.recurring && !item.past && item.dayIdx < 7)
     .sort((a, b) => Number(b.openNow) - Number(a.openNow) || a.sortOrder - b.sortOrder)
     .slice(0, 3);
 
   return {
+    span,
+    allDays,
+    todayDow,
     days,
     periods: SCHEDULE_PERIODS,
     nowPeriod,
