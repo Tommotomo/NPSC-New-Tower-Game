@@ -325,7 +325,7 @@ export function deterministicMailId(slotId, sender, cause, seq = 0) {
 export function initialMail() {
   return {
     version: 1,
-    settings: {frequency: '보통', institutions: true, useGuide: false, letterModel: 'scene'},
+    settings: {frequency: '보통', loverGreetingDays: null, institutions: true, useGuide: false, letterModel: 'scene'},
     outbox: [],
     inbox: [],
     appointments: [],
@@ -334,9 +334,15 @@ export function initialMail() {
   };
 }
 
+// null은 전체 편지 빈도 따름, 0은 연인 안부만 끔, 양수는 게임 내 발송 간격이다.
+function validLoverGreetingDays(days) {
+  return days === null || (Number.isInteger(days) && days >= 0 && days <= MAIL_LIMITS.maxLoverGreetingDays);
+}
+
 function validSettings(s) {
   if (!plain(s)) return false;
   if (!Object.hasOwn(MAIL_FREQUENCIES, s.frequency)) return false;
+  if (s.loverGreetingDays !== undefined && !validLoverGreetingDays(s.loverGreetingDays)) return false;
   if (typeof s.institutions !== 'boolean' || typeof s.useGuide !== 'boolean') return false;
   if (s.letterModel !== undefined && (typeof s.letterModel !== 'string' || s.letterModel.length > 200)) return false;
   return true;
@@ -373,6 +379,7 @@ function validInboxEntry(entry) {
   if (!['reply', 'greeting', 'event', 'resident', 'institution_letter', 'notice', 'random'].includes(entry.kind)) return false;
   if (!validCourier(entry, entry.from)) return false;
   if (entry.kept !== undefined && typeof entry.kept !== 'boolean') return false;
+  if (entry.loverSchedule !== undefined && typeof entry.loverSchedule !== 'boolean') return false;
   if (entry.travellingTogether !== undefined && typeof entry.travellingTogether !== 'boolean') return false;
   if (!whole(entry.sentAt) || !whole(entry.arriveAt)) return false;
   if (entry.openedAt !== null && entry.openedAt !== undefined && !whole(entry.openedAt)) return false;
@@ -475,7 +482,8 @@ export function restoreMail(state) {
     return true;
   }
   const m = state.field.mail;
-  if (!m.settings) m.settings = {frequency: '보통', institutions: true, useGuide: false, letterModel: 'scene'};
+  if (!m.settings) m.settings = initialMail().settings;
+  if (m.settings.loverGreetingDays === undefined) m.settings.loverGreetingDays = null;
   if (m.settings.letterModel === undefined) m.settings.letterModel = 'scene';
   if (!Array.isArray(m.outbox)) m.outbox = [];
   if (!Array.isArray(m.inbox)) m.inbox = [];
@@ -771,13 +779,14 @@ function effectiveGreetingTier(state, name, affinity) {
 function greetingDaysRemaining(state, name, tier) {
   const mail = mailState(state);
   const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
-  if (!Number.isFinite(freq.intervalMult)) return null;
   if (!tier.sendsGreeting) return null;
+  const days = tier.band === 'lover' ? mail.settings.loverGreetingDays ?? (freq.id === '많이' ? 1 : null) : null;
+  if (days === 0 || (days === null && !Number.isFinite(freq.intervalMult))) return null;
   const today = state?.clock ? adventureDay(state.clock) : 0;
   const lastSent = lastGreetingDay(state, name);
-  if (freq.id === '많이' && tier.band === 'lover') {
-    // 첫 안부는 모험을 시작한 다음 날부터. 동행·답장·자정 뒤 배달은 발송 날짜를 미루지 않는다.
-    return Math.max(0, Math.max(0, lastSent) + 1 - today);
+  if (days !== null) {
+    // 첫 안부는 모험 시작일부터, 이후에는 마지막 발송일부터 센다. 동행·답장·자정 뒤 배달은 무관하다.
+    return Math.max(0, Math.max(0, lastSent) + days - today);
   }
   const needSilent = Math.max(1, Math.round(tier.silentDays * freq.intervalMult));
   const needGap = Math.max(1, Math.round(tier.gapDays * freq.intervalMult));
@@ -1770,17 +1779,19 @@ function processInstitutionMail(state, now) {
 function processGreetingLetters(state, now, today) {
   const mail = mailState(state);
   const freq = MAIL_FREQUENCIES[mail.settings.frequency] || MAIL_FREQUENCIES['보통'];
-  if (!Number.isFinite(freq.intervalMult) || freq.dailyCap <= 0) return;
+  const separateLovers = mail.settings.loverGreetingDays > 0;
+  if (!separateLovers && freq.dailyCap <= 0) return;
 
-  // 안 뜯은 안부가 3통이면 새 안부를 보내지 않는다.
+  // 직접 정한 연인 주기도 미개봉 안부 한도는 공유한다.
   const unopenedGreetings = mail.inbox.filter(m => m.kind === 'greeting' && m.openedAt == null).length;
   if (unopenedGreetings >= MAIL_LIMITS.maxUnopenedGreetings) return;
 
-  // 슬롯 전체 안부 상한 (보통 하루 1통, 많이 하루 2통, 적게 이틀 1통)
+  // 별도 주기로 보낸 편지는 일반 안부의 발송 한도를 쓰지 않는다. 이후 설정을 바꿔도 발송 당시 기준을 유지한다.
   const recentWindowCount = mail.inbox.filter(m =>
-    m.kind === 'greeting' && (today - adventureDay(state.clock, m.sentAt)) < freq.capDays
+    m.kind === 'greeting' && !m.loverSchedule && (today - adventureDay(state.clock, m.sentAt)) < freq.capDays
   ).length;
-  if (recentWindowCount >= freq.dailyCap) return;
+  let regularLeft = freq.dailyCap - recentWindowCount;
+  if (!separateLovers && regularLeft <= 0) return;
 
   const roster = partyRoster(state);
   const affinities = characterAffinities(state);
@@ -1806,9 +1817,13 @@ function processGreetingLetters(state, now, today) {
 
   // 연인 우선, 그다음 신뢰가 높은 사람, 동점이면 슬롯+날짜 고정 해시로 결정
   candidates.sort((a, b) => (Number(b.isLover) - Number(a.isLover)) || (b.trust - a.trust) || (a.tie - b.tie));
-  const quota = Math.min(freq.dailyCap - recentWindowCount, MAIL_LIMITS.maxUnopenedGreetings - unopenedGreetings);
-
-  for (const chosen of candidates.slice(0, quota)) {
+  let slots = MAIL_LIMITS.maxUnopenedGreetings - unopenedGreetings;
+  for (const chosen of candidates) {
+    if (slots <= 0) break;
+    const loverSchedule = separateLovers && chosen.isLover;
+    if (!loverSchedule && regularLeft <= 0) break;
+    if (!loverSchedule) regularLeft--;
+    slots--;
     const prof = fixedMailProfile(chosen.name);
     const {tier} = chosen;
     const placeId = prof.receivePlace;
@@ -1856,6 +1871,7 @@ function processGreetingLetters(state, now, today) {
     pushInboxOnce(state, {
       id,
       kind: 'greeting',
+      ...(loverSchedule ? {loverSchedule: true} : {}),
       from: chosen.name,
       fromKind: 'fixed',
       fromPlace: placeName,
@@ -2237,6 +2253,9 @@ export function updateMailSettings(state, patch = {}) {
   const mail = mailState(state);
   if (patch.frequency !== undefined && Object.hasOwn(MAIL_FREQUENCIES, patch.frequency)) {
     mail.settings.frequency = patch.frequency;
+  }
+  if (validLoverGreetingDays(patch.loverGreetingDays)) {
+    mail.settings.loverGreetingDays = patch.loverGreetingDays;
   }
   if (typeof patch.institutions === 'boolean') mail.settings.institutions = patch.institutions;
   if (typeof patch.useGuide === 'boolean') mail.settings.useGuide = patch.useGuide;

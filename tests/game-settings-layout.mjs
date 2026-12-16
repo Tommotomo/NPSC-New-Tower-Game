@@ -106,6 +106,25 @@ test('등반 기록이 없을 때 세계 · 생활 탭은 빈 상태 안내를 �
   assert.match(aliased, /data-settings-panel="saves"(?![^>]*hidden)/);
 });
 
+test('세계 · 생활에서 연인 안부 주기를 별도로 고르고 현재 선택과 동행 안내를 확인한다', () => {
+  const state = createGame({name:'서연'});
+  const world = options => panelSection(gameSettingsView({state, activeTab:'world', ...options}), 'world');
+  state.field.mail.settings.frequency = '많이';
+  const html = world();
+  assert.match(html, /data-mail-setting="loverGreetingDays" aria-label="연인 안부 주기"/);
+  assert.match(html, /value="auto" selected>전체 설정 따름/);
+  assert.match(html, /연인은 동행 중에도 매일 안부를 보내/);
+  assert.match(html, /value="0">받지 않음/);
+  assert.match(html, /value="1">매일/);
+  assert.match(html, /value="30">30일마다/);
+  state.field.mail.settings.loverGreetingDays = 3;
+  assert.match(world(), /value="3" selected>3일마다/);
+  assert.doesNotMatch(world(), /동행 중에도 매일 안부/);
+  assert.match(world({busy:true}), /data-mail-setting="loverGreetingDays"[^>]* disabled/);
+  state.field.mail.settings.loverGreetingDays = 0;
+  assert.match(world(), /value="0" selected>받지 않음/);
+});
+
 test('잡우편 갈래 전체 켜기·전체 끄기와 모델 서브페이지 2단 컨테이너가 동작한다', () => {
   const state = createGame({name: '서연'});
   const totalCats = Object.keys(RANDOM_MAIL_CATEGORIES).length;

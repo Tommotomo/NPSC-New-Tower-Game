@@ -5,7 +5,7 @@ import {actionButton, actionLink, dsEmpty, escapeHTML as h, renderTabs} from './
 import {playerEditor} from './player-editor.js';
 import {modelSettingsPanel, PROVIDER_NAMES} from './model-settings.js';
 import {mailState} from '../game/mail.js';
-import {MAIL_FREQUENCIES} from '../game/mail-data.js';
+import {MAIL_FREQUENCIES, MAIL_LIMITS} from '../game/mail-data.js';
 import {PORCH_FREQUENCIES, porchFrequency} from '../game/gate-notes-data.js';
 import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-mail-data.js';
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
@@ -266,6 +266,16 @@ function mailLifeSettingsSection(state, {busy, preview}) {
     const on = settings.frequency === key;
     return `<button type="button" class="tower-btn ${on ? '' : 'secondary'} ds-btn ds-btn--${on ? 'primary' : 'secondary'} ds-btn--sm visual-theme-btn" data-act="mail-setting-freq" data-id="${h(key)}" aria-pressed="${on}"${disabled}>${h(key)}</button>`;
   }).join('');
+  const loverDays = settings.loverGreetingDays ?? null;
+  const loverOptions = [
+    [null, '전체 설정 따름'], [0, '받지 않음'],
+    ...Array.from({length: MAIL_LIMITS.maxLoverGreetingDays}, (_, i) => [i + 1, i === 0 ? '매일' : `${i + 1}일마다`]),
+  ].map(([days, label]) => `<option value="${days ?? 'auto'}"${days === loverDays ? ' selected' : ''}>${label}</option>`).join('');
+  const loverHelp = loverDays === 0 ? '연인이 먼저 보내는 안부만 꺼져. 답장은 계속 와.'
+    : loverDays !== null ? '편지 빈도가 꺼져 있어도 게임 날짜에 맞춰 보내. 동행 중에도 받을 수 있어.'
+    : settings.frequency === '많이' ? '연인은 동행 중에도 매일 안부를 보내.'
+    : settings.frequency === '끔' ? '지금은 안부가 오지 않아. 주기를 고르면 연인 안부만 받을 수 있어.'
+    : '동행 중에도 위의 편지 빈도에 맞춰 안부를 보내.';
   const randomFreq = settings.random || '보통';
   const randomOff = new Set(settings.randomOff || []);
   const randomButtons = Object.keys(RANDOM_MAIL_FREQUENCIES).map(key => {
@@ -282,12 +292,17 @@ function mailLifeSettingsSection(state, {busy, preview}) {
     <div class="settings-row">
       <div class="settings-row-copy">
         <span class="display-setting-label">편지 빈도</span>
-        <small class="display-setting-help">${settings.frequency === '많이'
-          ? '연인은 동행 중에도 매일 안부를 보내. 안 읽은 안부가 3통이면 잠시 멈춰.'
-          : '끔이어도 답장·계기 편지는 도착해.'}</small>
+        <small class="display-setting-help">안 읽은 안부가 ${MAIL_LIMITS.maxUnopenedGreetings}통이면 잠시 멈춰. 답장·계기 편지는 계속 와.</small>
       </div>
       <div class="visual-theme-grid settings-seg-bar" role="group" aria-label="편지 빈도">${freqButtons}</div>
     </div>
+    <label class="settings-row display-font-row">
+      <div class="settings-row-copy">
+        <span class="display-setting-label">연인 안부 주기</span>
+        <small class="display-setting-help">${loverHelp}</small>
+      </div>
+      <select class="ds-select ds-select--sm settings-font-select" data-mail-setting="loverGreetingDays" aria-label="연인 안부 주기"${disabled}>${loverOptions}</select>
+    </label>
     <div class="settings-row">
       <div class="settings-row-copy"><span class="display-setting-label">기관 우편 받기</span></div>
       <div class="settings-actions ds-btn-group" data-layout="hug">

@@ -22,6 +22,7 @@ export const MAIL_LIMITS = Object.freeze({
   maxDailySend: 3,
   maxDailyExpress: 1,
   maxUnopenedGreetings: 3,
+  maxLoverGreetingDays: 30,
   expressMinutes: 120,
   expressFeeBase: 12,
   expressFeeDiscount: 5,

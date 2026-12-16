@@ -197,3 +197,107 @@ test('많이에서 안부 한 자리가 남으면 연인이 우선하고 일반 
   assert.equal(s.field.mail.inbox.filter(m => m.kind === 'greeting').length, 3);
   assert.equal(greetings(s).length, 2);
 });
+
+test('기존 세이브는 전체 빈도를 따르고 연인 주기를 직접 바꾸면 마지막 안부 발송일부터 다시 센다', () => {
+  const old = together('연인');
+  updateMailSettings(old, {frequency:'많이'});
+  old.clock.elapsedMinutes = 10 * day;
+  syncMailState(old);
+  delete old.field.mail.settings.loverGreetingDays;
+  validateRecord(old);
+  let s = reload(old);
+  assert.equal(s.field.mail.settings.loverGreetingDays, null);
+  assert.equal(recipient(s).nextGreetingDays, 1);
+  updateMailSettings(s, {loverGreetingDays:3});
+  s = reload(s);
+  assert.equal(s.field.mail.settings.loverGreetingDays, 3);
+  assert.equal(recipient(s).nextGreetingDays, 3);
+  s.clock.elapsedMinutes += 2 * day;
+  syncMailState(s);
+  assert.equal(greetings(s).length, 1);
+  assert.equal(recipient(s).nextGreetingDays, 1);
+  updateMailSettings(s, {loverGreetingDays:2});
+  syncMailState(s);
+  assert.equal(greetings(s).length, 2);
+  updateMailSettings(s, {loverGreetingDays:null});
+  syncMailState(s);
+  assert.equal(greetings(s).length, 2);
+  assert.equal(recipient(s).nextGreetingDays, 1);
+});
+
+test('연인 안부 주기는 전체 빈도와 무관하고 동행 여부나 답장, 재접속으로 밀리지 않는다', () => {
+  for (const [relation, frequency, days] of [['연인','끔',1], ['약혼자','적게',2], ['부부','많이',3]]) {
+    let s = together(relation, 15);
+    if (relation === '부부') changeParty(s, 'leave', who);
+    updateMailSettings(s, {loverGreetingDays:days});
+    updateMailSettings(s, {frequency});
+    assert.equal(nextGreetingDaysRemaining(s, who), days);
+    for (let d = 1; d <= 9; d++) {
+      s = reload(s);
+      s.clock.elapsedMinutes = d * day;
+      if (d === days) assert.ok(composeMail(s, toPartner).sent);
+      syncMailState(s);
+      syncMailState(s);
+      const inbox = greetings(s);
+      assert.equal(inbox.length, Math.floor(d / days));
+      assert.equal(nextGreetingDaysRemaining(s, who), days - d % days);
+      if (d % days === 0) {
+        assert.equal(inbox[0].sentAt, d * day);
+        s.clock.elapsedMinutes = inbox[0].arriveAt;
+        openMailEntry(s, inbox[0].id, buildFallbackLetter(s, inbox[0]));
+      }
+    }
+    validateRecord(s);
+  }
+});
+
+test('별도 주기에서는 일반 안부와 발송 한도를 나누고 미개봉 한도는 공유한다', () => {
+  const s = createGame({name:'다래', priorBonds:[
+    {person:who, relation:'연인', trust:15}, {person:'사현서', relation:'동문', trust:95},
+  ]}, {firstMeeting:who, travelTogether:true});
+  const senders = () => s.field.mail.inbox.filter(m => m.kind === 'greeting').map(m => m.from);
+  updateMailSettings(s, {frequency:'적게', loverGreetingDays:1});
+  s.clock.elapsedMinutes = 3 * day;
+  syncMailState(s);
+  assert.deepEqual(senders(), [who]);
+  s.clock.elapsedMinutes += day;
+  syncMailState(s);
+  assert.deepEqual(senders(), ['사현서', who, who]);
+  s.clock.elapsedMinutes += day;
+  syncMailState(s);
+  assert.equal(senders().length, 3);
+  const first = greetings(s).at(-1);
+  openMailEntry(s, first.id, buildFallbackLetter(s, first));
+  syncMailState(s);
+  assert.deepEqual(senders(), [who, '사현서', who, who]);
+});
+
+test('연인 안부만 꺼도 직접 보낸 편지에 답장이 오고 다른 인물의 안부는 계속된다', () => {
+  const s = createGame({name:'다래', priorBonds:[
+    {person:who, relation:'연인', trust:80}, {person:'사현서', relation:'동문', trust:95},
+  ]}, {firstMeeting:who, travelTogether:true});
+  s.field.coins = 500;
+  updateMailSettings(s, {frequency:'많이', loverGreetingDays:0});
+  assert.equal(nextGreetingDaysRemaining(s, who), null);
+  const sent = composeMail(s, toPartner).entry;
+  s.clock.elapsedMinutes = 5 * day;
+  syncMailState(s);
+  assert.equal(greetings(s).length, 0);
+  assert.ok(s.field.mail.inbox.some(m => m.replyToOutboxId === sent.id));
+  assert.ok(s.field.mail.inbox.some(m => m.kind === 'greeting' && m.from === '사현서'));
+  updateMailSettings(s, {frequency:'끔', loverGreetingDays:1});
+  assert.equal(nextGreetingDaysRemaining(s, '사현서'), null);
+  syncMailState(s);
+  assert.equal(greetings(s).length, 1);
+});
+
+test('연인 주기 설정은 1~30일, 끔, 전체 설정 따름만 저장한다', () => {
+  const s = together('연인');
+  updateMailSettings(s, {loverGreetingDays:30});
+  for (const value of [-1, 0.5, '2', 31, false, NaN]) {
+    assert.equal(updateMailSettings(s, {loverGreetingDays:value}).loverGreetingDays, 30);
+  }
+  assert.equal(nextGreetingDaysRemaining(reload(s), who), 30);
+  s.field.mail.settings.loverGreetingDays = -1;
+  assert.throws(() => validateRecord(s));
+});

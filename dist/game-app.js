@@ -5973,6 +5973,20 @@ document.addEventListener('change',async event => {
     }
     return;
   }
+  if (event.target.matches?.('select[data-mail-setting="loverGreetingDays"]')) {
+    if (!state || state.pendingReply || designPreview) return;
+    const {value, selectedOptions} = event.target;
+    const loverGreetingDays = value === 'auto' ? null : Number(value);
+    const label = selectedOptions[0].textContent;
+    const ok = await update(next => { updateMailSettings(next, {loverGreetingDays}); });
+    if (ok) {
+      sfx.play('click');
+      show();
+      showToast('연인 안부 주기', label);
+      announce(`연인 안부 주기 · ${label}`);
+    }
+    return;
+  }
   if (event.target.matches?.('select[data-reply-handwriting]')) {
     replyHandwritingPrefs.set(event.target.value);
     sfx.play('click');
