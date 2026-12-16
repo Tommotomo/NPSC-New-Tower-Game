@@ -324,6 +324,8 @@ test('wiring: the strip sits right after the objective, the note syncs after eve
   assert.doesNotMatch(css, /Pretendard|Malgun|Noto Sans|Arial|Helvetica|system-ui/u);
   assert.match(css, /\.top-planner-bar \.top-plan-diamond \{[^}]*width:8px; height:8px;[^}]*background:var\(--d3-em\); transform:rotate\(45deg\)/u);
   assert.match(css, /#game \.pn-panel\[data-collapsed="1"\] \{ width:288px; height:42px;/u);
+  // 띠의 날 · 시각(「내일 05:00」)은 뒤 제목과 같은 13px 페이퍼로지 흰색 굵은 글씨다. 옛 숫자 글꼴은 0이 o처럼 보였다.
+  assert.match(css, /\.top-planner-bar \.top-plan-time \{ flex:none; font-family:var\(--d3-ui\) !important; font-weight:700; font-size:13px; color:rgb\(255 255 255\);/u);
   assert.match(css, /#game \.pn-panel \{[^}]*position:fixed; z-index:55;/u);
 
   const note = readFileSync(new URL('ui/planner-note.js', root), 'utf8');

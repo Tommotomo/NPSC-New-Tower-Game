@@ -26,7 +26,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
     width:8px; height:8px; flex:none; margin-left:1px; background:var(--d3-em); transform:rotate(45deg); border:0;
   }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-k { flex:none; font-size:12px; letter-spacing:.08em; color:var(--d3-em); }
-  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-time { flex:none; font-family:var(--d3-num) !important; font-weight:500; font-size:16px; color:var(--d3-t1); }
+  html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-time { flex:none; font-family:var(--d3-ui) !important; font-weight:700; font-size:13px; color:rgb(255 255 255); font-variant-numeric:tabular-nums; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-v { flex:0 1 auto; min-width:0; max-width:190px; overflow:hidden; text-overflow:ellipsis; }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-rem { flex:none; font-size:12px; color:var(--d3-t3); }
   html[data-skin="field"][data-visual-theme="d3"] #game .topinner[data-in-play="1"] .top-planner-bar .top-plan-here { flex:none; text-shadow:none; }
