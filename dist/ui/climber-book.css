@@ -1649,24 +1649,31 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-paper-step { height:26px; display:grid; place-items:center; color:var(--ink2); border:1px solid var(--ppl); }
   & .cb-paper-step:hover { color:var(--em-ink); border-color:currentColor; }
 
-  /* 종이의 원래 테두리와 결을 살리고, 서명과 추신이 끝난 다음에 마을 풍경을 찍는다. */
+  /* 편지지의 색과 결은 종이 전체에, 마을 풍경은 글자 뒤에만 깐다. */
   & .cb-mail-stage>.cb-sheet[data-letter-paper] { isolation:isolate; }
   & .cb-mail-stage>.cb-sheet[data-letter-paper]::before {
-    inset:-30px; box-shadow:none; mix-blend-mode:color; opacity:.74;
+    inset:-30px; z-index:-2; box-shadow:none; mix-blend-mode:color; opacity:.74;
     background:linear-gradient(165deg,var(--paper) 42%,color-mix(in srgb,var(--wash) 10%,var(--paper)));
     -webkit-mask-box-image:url(../assets/d3/sheet-soft.webp) 9% 9% 8% 9% fill / 30px stretch;
   }
   & .cb-mail-stage>.cb-sheet[data-letter-paper]::after { inset:-24px; opacity:.065; z-index:3; }
   & .cb-mail-stage>.cb-sheet[data-letter-paper]>.cb-sheet-in { z-index:auto; }
+  & .cb-letter-body { position:relative; }
+  & .cb-paper-print {
+    position:absolute; inset:0; z-index:-1; overflow:clip; pointer-events:none;
+    display:flex; align-items:flex-end;
+  }
   & .cb-letter-body>.cb-paper-print {
-    flex:none; margin-top:auto; margin-inline:-14px;
-    mix-blend-mode:multiply;
+    inset-inline:-14px; mix-blend-mode:multiply;
     mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
   }
   & .cb-letter-body>.cb-paper-print[data-stationery="plain"] { display:none; }
-  & .cb-paper-print { pointer-events:none; }
-  & .cb-paper-art { display:block; width:100%; height:auto; opacity:.456; }
-  & img.cb-paper-art { width:96%; margin:auto; object-fit:cover; aspect-ratio:3.42; }
+  & img.cb-paper-art {
+    display:block; width:96%; height:auto; max-height:100%; margin:0 auto;
+    object-fit:cover; aspect-ratio:3.42; opacity:.22; mix-blend-mode:multiply;
+  }
+  /* 긴 편지는 스크롤 중에도 그림을 보이되, 본문 끝에서 멈춰 기록과 버튼을 덮지 않는다. */
+  & .cb-letter-body img.cb-paper-art { position:sticky; bottom:0; }
   /* 하늘과 지면까지 가득 그린 풍경은 같은 높이 안에 원화 전체를 담는다. */
   & img.cb-paper-art[data-fit="full"] { object-fit:contain; }
   /* 공통 이미지 로딩 애니메이션이 끝나도 그림이 불투명해지지 않게 한다. */
@@ -1677,14 +1684,6 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-writing-paper {
     position:relative; isolation:isolate; min-width:0; border:1px solid #aa9b80;
     box-shadow:0 2px 4px #5b41251a;
-  }
-  /* 작성 중에는 본문이 종이 크기를 정하고 그림은 글자 뒤에만 깐다. */
-  & .cb-writing-paper>.cb-paper-print {
-    position:absolute; inset:0; z-index:-1; overflow:hidden;
-    display:flex; align-items:flex-end;
-  }
-  & .cb-writing-paper img.cb-paper-art {
-    margin:0 auto; max-height:100%; opacity:.22; mix-blend-mode:multiply;
   }
   & .cb-writing-paper>.cb-paper-print::before {
     content:""; position:absolute; z-index:-1; inset:0;

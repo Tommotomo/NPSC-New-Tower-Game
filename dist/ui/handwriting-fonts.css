@@ -95,7 +95,7 @@
 [data-hand="bold"][data-hand-state="ready"] {
   --hand-width:.92;
   & > .hand-prose { display:block; }
-  &.cb-letter-body > *, & > .hand-prose {
+  &.cb-letter-body > :not(.cb-paper-print), & > .hand-prose {
     /* 오른쪽을 고정해 변형 전 폭이 가로 스크롤로 남지 않게 한다. */
     margin-left:calc(100% - 100% / var(--hand-width));
     transform:scaleX(var(--hand-width)); transform-origin:right center;
