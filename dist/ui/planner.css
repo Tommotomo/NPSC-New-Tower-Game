@@ -85,8 +85,8 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
 #game .pn-tools { margin-left:auto; display:flex; align-items:center; gap:6px; flex:none; }
 #game .pn-panel .pn-tool.ds-btn--icon { border-color:transparent; }
 #game .pn-panel .pn-tool.ds-btn--icon[aria-pressed="true"] { border-color:var(--pn-em-line); background:var(--pn-em-soft); color:var(--pn-em); }
-#game .pn-bar-time, #game .pn-row-time { flex:none; font-family:var(--d3-num, serif); font-weight:500; color:var(--pn-t1); }
-#game .pn-bar-time { font-size:16px; }
+/* 쪽지의 시각도 윗줄 띠와 같다: 페이퍼로지 흰색 굵은 글씨, 옆 제목과 같은 13px, 24시간제. */
+#game .pn-bar-time, #game .pn-row-time { flex:none; font-family:var(--d3-ui, inherit); font-weight:700; font-size:13px; color:rgb(255 255 255); font-variant-numeric:tabular-nums; }
 #game .pn-bar-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #game .pn-bar-diamond { width:8px; height:8px; flex:none; background:var(--pn-em); transform:rotate(45deg); }
 
@@ -98,7 +98,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game .scene-popover .ev-mine { 
 #game .pn-row[data-phase="soon"], #game .pn-row[data-phase="now"], #game .pn-row.is-next { border-color:var(--pn-em-line); background:var(--pn-em-wash); }
 #game .pn-row[data-phase="past"] { opacity:.5; }
 #game .pn-row[data-phase="past"] .pn-row-title { text-decoration:line-through; }
-#game .pn-row-time { width:46px; font-size:17px; line-height:1.1; }
+#game .pn-row-time { width:42px; line-height:1.2; }
 #game .pn-row-time small { display:block; font-family:var(--d3-ui, inherit); font-size:10.5px; font-weight:400; color:var(--pn-t3); }
 #game .pn-row-body { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
 #game .pn-row-title { display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; font-weight:600; }
