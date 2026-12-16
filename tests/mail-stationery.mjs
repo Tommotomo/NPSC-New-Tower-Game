@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
-import {ANNEX_STAMP_PLACES} from '../dist/game/annex-data.js';
+import {HOME_CITY_IDS} from '../dist/game/home-city.js';
+import {CONTINENTS, continentOf} from '../dist/game/continents-data.js';
 import {stationeryPrint} from '../dist/ui/mail-stationery.js';
 import {createGame} from '../dist/game/engine.js';
 import {composeMail, computeDelivery, dispatchDraftMail, mailState, mailStationeryId} from '../dist/game/mail.js';
@@ -9,14 +10,14 @@ import {exportGameBackup, importGameBackup} from '../dist/game/save-backup.js';
 import {bookPageFour} from '../dist/ui/climber-book-mail.js';
 import {seedTrust} from './support/mail-trust.mjs';
 
-const towns = ANNEX_STAMP_PLACES;
+const towns = ['tower0', ...HOME_CITY_IDS];
 const message = {to: '남라온', toKind: 'fixed', text: '아침에 부두에서 본 새가 생각나서 짧게 안부를 전해요.'};
 const start = () => createGame({name: '서연'}, {firstMeeting: message.to});
 const outbox = state => bookPageFour(state, {mailUI: {box: 'outbox'}});
 
-test('본대륙 우표 18곳은 서로 다른 그림 파일을 쓰고, 무지에는 그림이 없다', () => {
+test('본대륙과 해외 여섯 대륙 43곳은 서로 다른 그림 파일을 쓰고, 무지에는 그림이 없다', () => {
   const pictures = new Set();
-  for (const id of ANNEX_STAMP_PLACES) {
+  for (const id of towns) {
     const html = stationeryPrint(id);
     const src = './assets/mail/stationery/' + id + '.webp';
     assert.ok(html.includes('src="' + src + '"'), id);
@@ -25,7 +26,7 @@ test('본대륙 우표 18곳은 서로 다른 그림 파일을 쓰고, 무지에
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
     pictures.add(bytes.toString('base64'));
   }
-  assert.equal(pictures.size, 18);
+  assert.equal(pictures.size, 43);
   assert.doesNotMatch(stationeryPrint('plain'), /<svg|<img/u);
 });
 
@@ -40,7 +41,15 @@ test('새 편지는 일반 편지지로 시작하고 어느 마을의 고급 편
     const value = tag => tag.match(/value="([^"]+)"/u)?.[1];
     return {ids: options.map(value), selected: options.filter(tag => /\sselected\b/u.test(tag)).map(value)};
   };
-  const options = picker(render(message));
+  const initial = render(message);
+  const groups = [...initial.matchAll(/<optgroup label="([^"]+) · 고급 편지지">([\s\S]*?)<\/optgroup>/gu)];
+  assert.equal(groups.length, Object.keys(CONTINENTS).length);
+  for (const {id, name} of Object.values(CONTINENTS)) {
+    const content = groups.find(g => g[1] === name)?.[2] || '';
+    const values = [...content.matchAll(/<option value="([^"]+)"/gu)].map(m => m[1]);
+    assert.deepEqual(values.sort(), towns.filter(town => continentOf(town) === id).sort());
+  }
+  const options = picker(initial);
   assert.deepEqual(options.ids.sort(), ['plain', ...towns].sort());
   assert.deepEqual(options.selected, ['plain']);
   assert.match(render(message), /부치기 · 동 1/u);
@@ -68,7 +77,7 @@ test('고급 편지지 추가 비용은 한 번만 받고 원문과 선택한 �
   assert.equal(local.stationery, 'plain');
   assert.equal(local.stationeryFee, 0);
   const balance = state.field.coins;
-  const sent = composeMail(state, {...message, stationery: 'sailport'});
+  const sent = composeMail(state, {...message, stationery: 'bandar-kaya'});
   assert.equal(sent.sent, true);
   assert.equal(sent.entry.fee, local.fee + 1);
   assert.equal(sent.entry.arriveAt, local.arriveAt);
@@ -76,10 +85,10 @@ test('고급 편지지 추가 비용은 한 번만 받고 원문과 선택한 �
   const restored = importGameBackup(exportGameBackup(state));
   const [entry] = mailState(restored).outbox;
   assert.equal(entry.text, message.text);
-  assert.equal(entry.stationery, 'sailport');
+  assert.equal(entry.stationery, 'bandar-kaya');
   assert.equal(entry.stationeryFee, 1);
   assert.equal(restored.field.coins, state.field.coins);
-  assert.match(outbox(restored), /data-stationery="sailport"/u);
+  assert.match(outbox(restored), /data-stationery="bandar-kaya"/u);
   assert.match(outbox(restored), /class="cb-paper-art"/u);
 });
 

@@ -1663,11 +1663,13 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   & .cb-paper-print { pointer-events:none; }
   & .cb-paper-art { display:block; width:100%; height:auto; opacity:.456; }
   & img.cb-paper-art { width:96%; margin:auto; object-fit:cover; aspect-ratio:3.42; }
+  /* 하늘과 지면까지 가득 그린 풍경은 같은 높이 안에 원화 전체를 담는다. */
+  & img.cb-paper-art[data-fit="full"] { object-fit:contain; }
   /* 공통 이미지 로딩 애니메이션이 끝나도 그림이 불투명해지지 않게 한다. */
   & img.cb-paper-art[data-img-fade] { animation:none; }
   & .cb-paper-print:is([data-stationery="promisehold"],[data-stationery="fourways"],[data-stationery="cloudanchor"]) img { width:88%; aspect-ratio:3.06; }
   & .cb-paper-print:is([data-stationery="scalemere"],[data-stationery="charwood"]) img { object-position:center 30%; }
-  & .cb-paper-print:is([data-stationery="snowcrest"],[data-stationery="windmane"],[data-stationery="glimmercove"]) img { aspect-ratio:3.7; }
+  & .cb-paper-print:is([data-stationery="snowcrest"],[data-stationery="windmane"],[data-stationery="glimmercove"],[data-stationery="lysdal"],[data-stationery="turna"],[data-stationery="durman"]) img { aspect-ratio:3.7; }
   & .cb-writing-paper {
     position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr);
     grid-template-rows:1fr auto; min-width:0; border:1px solid #aa9b80;

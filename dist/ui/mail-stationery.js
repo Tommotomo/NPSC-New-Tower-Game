@@ -42,6 +42,7 @@ export function stationeryPrint(value) {
   const id = mailStationeryId(value);
   const sheet = papers[id];
   if (!sheet) return '<div class="cb-paper-print" data-stationery="plain" aria-hidden="true"></div>';
-  const art = `<img class="cb-paper-art" src="./assets/mail/stationery/${id}.webp" alt="" draggable="false">`;
+  const fit = sheet.fit === 'full' ? ' data-fit="full"' : '';
+  const art = `<img class="cb-paper-art"${fit} src="./assets/mail/stationery/${id}.webp" alt="" draggable="false">`;
   return `<div class="cb-paper-print" data-stationery="${id}" style="--paper:${sheet.base}" role="img" aria-label="${h(sheet.motif)} 편지지">${art}</div>`;
 }

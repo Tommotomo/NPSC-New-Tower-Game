@@ -40,6 +40,7 @@ test('기본 발신지, 동행지, 고향과 탑 안의 상황에 맞춰 종이�
   };
   check({}, 'bellgate');
   check({fromPlaceId:'floodgarden', travellingTogether:true}, 'floodgarden');
+  check({fromPlaceId:'yarna', travellingTogether:true}, 'yarna');
   check({cause:'home_event:남라온:cloudanchor'}, 'cloudanchor');
   check({from:'마고', fromKind:'special'}, 'tower0');
   check({from:'미리암'}, 'bellgate');
