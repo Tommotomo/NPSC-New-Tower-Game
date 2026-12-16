@@ -7,6 +7,8 @@ import {activeCombatTarget,applyCombatExchange,victoryCrisisRetreatAction} from 
 import {recoveryActions,recordFailureAftermath} from './recovery.js';
 import {scheduleActions,discoverSchedules} from './event-schedules.js';
 import {combatSupplyActions} from './combat-supplies.js';
+import {cloneStagedBase} from './staged-projection.js';
+import {sameCompanionHealth} from './party-health.js';
 import {floorRouteActions} from './floor-routes.js';
 import {expeditionScene, recordExpeditionEncounter} from './expedition.js';
 import {inNpcRoom,recordTowerNpcAction,towerNpcEncounters} from './tower-npc.js';
@@ -696,7 +698,8 @@ function declaredAttackMode(enemy,floor,action) {
 // A full, present-tense declaration can choose the same encounter as its
 // button. Reports, dialogue, conditions and negations cannot match this list.
 export function matchCityAction(state,words,{includeBlocked=false}={}) {
-  const dungeon=state.tower?.activeFloor>0 && state.place==='tower'+state.tower.activeFloor;
+  const tower=state.tower?.activeFloor>0 && state.place==='tower'+state.tower.activeFloor;
+  const dungeon=tower || Boolean(insideOuterDungeon(state));
   if (state.pendingReply || (state.ui.stay && !dungeon) || typeof words !== 'string' || words.length > 2000) return null;
   let action = words.normalize('NFKC').trim();
   if (action.startsWith('*') && action.endsWith('*')) action = action.slice(1,-1).trim();
@@ -710,7 +713,7 @@ export function matchCityAction(state,words,{includeBlocked=false}={}) {
     const foe=activeCombatTarget(state);
     const mode=foe && declaredAttackMode(foe.name,foe.floor,action);
     if (mode) {
-      match=here('-attack-'+mode);
+      match=foe.site ? available.find(([key])=>key.endsWith('-attack-'+mode)) : here('-attack-'+mode);
       if (!match && includeBlocked && playResourceValues(state).hp===0) return {combatHit:true,blocked:'HP가 0이다. 먼저 회복하거나 전투에서 물러나야 한다.'};
     }
     if (/^(?:주변|주위|현장|본길|지형|주변의흔적|본길의흔적|흔적)(?:을|를)(?:조사한다|살핀다|살펴본다)$/u.test(action) ||
@@ -720,8 +723,9 @@ export function matchCityAction(state,words,{includeBlocked=false}={}) {
       match=here('-monster-trace');
     }
   }
-  if (state.ui.stay && !state.ui.rpFocus && !match?.[1].combatHit && !match?.[1].combatTactic) return null;
+  if (state.ui.stay && !state.ui.rpFocus && !match?.[1].outerDungeon && !match?.[1].combatHit && !match?.[1].combatTactic) return null;
   return match ? {id:match[0],label:match[1].label,
+    ...(match[1].outerDungeon ? {outerDungeon:true} : {}),
     ...(match[1].combatHit ? {combatHit:true} : {}),...(match[1].combatTactic ? {combatTactic:true} : {}),
     ...(match[1].blocked ? {blocked:match[1].blocked} : {})} : null;
 }
@@ -957,6 +961,45 @@ export function stageCityEncounter(state,id) {
   settleCityEncounter(state,key,encounter,way);
 }
 
+// A pending dungeon turn is replayed from its action and round choices, like a tower exchange.
+export function validStagedOuterDungeonCombat(state,scene) {
+  const rows = scene.log.filter(row => row.odAction || row.odBoss || row.odFoe ||
+    row.combatHit?.site || row.combatTactic?.site || row.combatRound?.site || row.enemyStrike?.site);
+  if (!rows.length) {
+    const before = insideOuterDungeon(state)?.run.combat;
+    const after = insideOuterDungeon({...state,...scene})?.run.combat;
+    return JSON.stringify(before)===JSON.stringify(after) ? null : false;
+  }
+  const row = rows[0];
+  if (rows.length!==1 || row.role!=='system' || !row.odAction ||
+      scene.log.some(line => line!==row && (line.combatHit || line.combatTactic || line.combatRound || line.enemyStrike))) return false;
+  try {
+    const next = cloneStagedBase(state);
+    const exchange = (row.combatHit || row.combatTactic)?.exchange;
+    if (exchange) {
+      next.ui.combatPlan=exchange.plan;
+      next.ui.combatTactic=exchange.tactic;
+      next.ui.combatCombo=exchange.combo;
+    }
+    stageCityEncounter(next,row.odAction);
+    const expected = next.log.slice(state.log.length).find(line => line.role==='system' && line.odAction);
+    const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+    const metadata = ['cityEvent','odAction','odBoss','odFoe','odRoom','scheduleWaitMinutes','fieldUtility',
+      'combatHit','combatTactic','combatRound','enemyStrike'];
+    if (!expected || !metadata.every(key => same(expected[key],row[key]))) return false;
+    if (scene.place!==next.place || scene.clock.elapsedMinutes!==next.clock.elapsedMinutes ||
+        !same(scene.field.outerDungeons,next.field.outerDungeons) || scene.field.coins!==next.field.coins ||
+        !same(scene.items,next.items) || !same(scene.field.dynamicItems,next.field.dynamicItems) ||
+        !same(scene.tower.enemyHp,next.tower.enemyHp) || !same(scene.tower.clearedFloors,next.tower.clearedFloors) ||
+        !same(scene.tower.observedFloors,next.tower.observedFloors) || !same(scene.tower.combatRules,next.tower.combatRules) ||
+        !sameCompanionHealth(scene.tower,next.tower) || scene.career.bonusXp!==next.career.bonusXp ||
+        !same(scene.career.readyAt,next.career.readyAt) || !same(scene.career.lastUse,next.career.lastUse)) return false;
+    return same(playResourceValues({...state,...scene}),playResourceValues(next));
+  } catch {
+    return false;
+  }
+}
+
 // 둘러보기 팝업이 나눠 보이는 행동 묶음. 일정 · 대기 · 수련은 일정 팝업이 맡는다.
 export function strollSources(state) {
   const stories = [], fixed = [], others = [], moves = [];
@@ -1012,6 +1055,7 @@ function settleCityEncounter(state,id,encounter,way) {
   if (stroll && !stroll.stroll.street && stroll.stroll.xp) preparation = preparation.replace(/^원정 \+60 XP/u,'원정 +'+(60+stroll.stroll.xp)+' XP');
   const chill = encounter.fieldUtility ? '' : applyColdExposure(state);
   applyCombatExchange(state,encounter);
+  encounter.afterCombat?.(state);
   recordFailureAftermath(state,encounter.combatTactic);
   if (state.career.npcGrowth && encounter.npcPracticeKind) {
     const canonical=encounter.resultEvent || id;

@@ -10,7 +10,7 @@ const whole=value=>Number.isSafeInteger(value) && value>=0;
 const store=(state,value)=>{state.tower={...state.tower,failureAftermath:value};};
 
 export function recordFailureAftermath(state,tactic) {
-  if (tactic?.kind!=='retreat' || tactic.crisis!==true || !(tactic.floor>0) || !floorByNumber(tactic.floor)) return null;
+  if (tactic?.kind!=='retreat' || tactic.site || tactic.crisis!==true || !(tactic.floor>0) || !floorByNumber(tactic.floor)) return null;
   const current=ledger(state);
   if (current.records.some(record=>record.floor===tactic.floor)) return null;
   const floor=floorByNumber(tactic.floor);
@@ -69,7 +69,7 @@ export function recoveryActions(state) {
   const reviews=ledger(state).records.filter(row=>!row.reviewed).map(record=>{
     const present=record.participants.filter(name=>travellingParty(state).includes(name));
     const company=present.length ? present.join('·')+'와 함께' : '혼자';
-    const detail=state.log?.findLast(line=>line.combatHit?.floor===record.floor || line.enemyStrike?.floor===record.floor);
+    const detail=state.log?.findLast(line=>(line.combatHit?.site ?? line.combatHit?.floor)===record.floor || (line.enemyStrike?.site ?? line.enemyStrike?.floor)===record.floor);
     const known=detail?.text ? detail.text.slice(0,420) : '적의 움직임을 끝까지 보지 못한 순간과 물러난 경로를 되짚었다.';
     const action={kind:'review',floor:record.floor};
     return {id:'failure-review-'+record.floor,label:record.floor+'층 '+record.enemy+' 전투를 복기한다 · 15분',

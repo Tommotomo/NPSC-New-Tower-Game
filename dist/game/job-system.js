@@ -19,7 +19,7 @@ import {combatEngaged,combatSkillRemaining,encounterRules,usesLegacyCombatRules,
 import {allLearnedSkills,careerJobs,careerRank,jobEntry,jobSkillsAt,jobSlotsAt,jobStageOf,MASTERY_STEPS,MAX_JOB_STAGE,MAX_JOBS,
   jobMastery,pioneerStage,stashActiveJob,validCareerJobs} from './career-jobs.js';
 import {weaponStockItems} from './weapon-stock-catalog.js';
-import {combatSkillProfile} from './expedition-combat.js';
+import {combatActionPrefix,combatSkillProfile} from './expedition-combat.js';
 import {activeTrialSkill,canAutoPromoteJobStage,matchingJobQuestSkillStep,requiredJobQuestFor} from './job-quests.js';
 export {getCharacterLevel,initialCareer} from './character-progression.js';
 
@@ -667,7 +667,7 @@ export function useJobSkill(state,id,mode='standard',{executeTrial=false}={}) {
   if(combatEngaged(state)&&!usesLegacyCombatRules(state)) {
     const skill=combatSkillProfile(state,id,mode);
     if(!skill.canUse) return rejected(state,skill.blocked);
-    return {ok:true,state,combatCommand:{kind:'discover',discovery:state.place+'-combat-skill-'+id+'-'+mode,expectedTurn:state.turn}};
+    return {ok:true,state,combatCommand:{kind:'discover',discovery:combatActionPrefix(state)+'-combat-skill-'+id+'-'+mode,expectedTurn:state.turn}};
   }
   const view = getJobView(state);
   const trialMatch = matchingJobQuestSkillStep(state,id);

@@ -29,6 +29,7 @@ const SIGILS = {
 
 function encounterTier(kind, hasHealth) {
   if (kind === '구역 보스') return {cls: 'is-zone-boss', sigil: SIGILS.zoneBoss};
+  if (kind === '일반종') return {cls: 'is-side', sigil: SIGILS.side};
   if (kind === '층 보스' || hasHealth) return {cls: 'is-floor-boss', sigil: SIGILS.floorBoss};
   return {cls: 'is-side', sigil: SIGILS.side};
 }
@@ -70,7 +71,7 @@ export function sceneEncounterBars(state) {
   if (encounters.length && globalThis.document?.documentElement?.dataset?.visualTheme === 'd3') {
     const view = combatRoundView(state);
     if (view) {
-      const trait = usesLegacyCombatRules(state) ? null : enemyCombatTrait(view.floor);
+      const trait = view.site || usesLegacyCombatRules(state) ? null : enemyCombatTrait(view.floor);
       encounters = encounters.map(row => row.name === view.enemy ? {...row, roundHTML: roundInfo(view, trait, row.clue)} : row);
     }
   }

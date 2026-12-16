@@ -2,6 +2,7 @@ import {pruneExcessEquipped} from './equipment.js';
 import {guildRouteCovers} from './guild-route.js';
 import {MANA_RECOVERY_VERSION,manaRecovery,usesManaRecoverySlots} from './mana-recovery.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
+import {bossHpRatio,bossSettled,foeReceipt,outerCombatSite} from './outer-dungeon-state.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {effectiveStat,trainingMpDiscount,VITAL_GAIN_PER_MILESTONE} from './stat-growth.js';
 import {changePlayResource,growPlayResources,playResource} from './play-resources.js';
@@ -63,8 +64,7 @@ const combatFloors=new Set([
   186,188,
   192,194,195,
 ]);
-const opponents=new Map(TOWER_FLOORS.filter(floor=>combatFloors.has(floor.floor) && !floor.isNonCombat && floor.boss)
-  .map(floor=>{
+function opponentStats(floor) {
     const originalHp=(16+2*floor.floor)*(floor.isZoneBoss ? 1.5 : 1);
     const previousMaxHp=originalHp+(floor.isZoneBoss ? 24 : 0);
     const maxHp=floor.floor===1 ? previousMaxHp : Math.round(previousMaxHp*1.08);
@@ -77,10 +77,28 @@ const opponents=new Map(TOWER_FLOORS.filter(floor=>combatFloors.has(floor.floor)
     const ascent=Math.max(0,floor.floor-10);
     const balancedMaxHp=maxHp+ascent*(floor.isZoneBoss ? 14 : 5);
     const balancedPower=power+Math.min(8,Math.ceil(ascent/6));
-    return [floor.floor,{floor:floor.floor,name:floor.boss,isZoneBoss:floor.isZoneBoss,originalHp,previousMaxHp,maxHp,power,balancedMaxHp,balancedPower}];
-  }));
+    return {floor:floor.floor,name:floor.boss,isZoneBoss:floor.isZoneBoss,originalHp,previousMaxHp,maxHp,power,balancedMaxHp,balancedPower};
+}
+const opponents=new Map(TOWER_FLOORS.filter(floor=>combatFloors.has(floor.floor) && !floor.isNonCombat && floor.boss)
+  .map(floor=>[floor.floor,opponentStats(floor)]));
 
-export function combatOpponent(state,floor) {return encounterOpponent(state,floor);}
+export function outerOpponent(enemy,base,boss) {
+  const floor=boss ? base : Math.max(1,base-5);
+  const isZoneBoss=boss && TOWER_FLOORS.find(row=>row.floor===floor)?.isZoneBoss===true;
+  const stats=opponentStats({floor,boss:enemy.name,isZoneBoss});
+  return {...stats,maxHp:stats.balancedMaxHp,power:stats.balancedPower,trait:enemy.trait};
+}
+
+export function outerOpponentHp(state,dungeon,enemy,base,boss) {
+  const {maxHp}=outerOpponent(enemy,base,boss);
+  return boss ? Math.max(1,Math.round(maxHp*bossHpRatio(state,dungeon.id))) : maxHp;
+}
+
+export function combatOpponent(state,site) {
+  if (typeof site!=='string') return encounterOpponent(state,site);
+  const active=outerCombatSite(state);
+  return active?.combat.site===site ? outerOpponent(active.enemy,active.run.base,active.boss) : undefined;
+}
 export const isCombatFloor=floor=>opponents.has(floor);
 
 function encounterOpponent(state,floor) {
@@ -116,7 +134,7 @@ export function retreatOutcome(state,target,crisis) {
 
 export function applyCombatRetreat(state,tactic) {
   if (!tactic || tactic.kind!=='retreat') return;
-  if (Number.isInteger(tactic.recoveredHp)) {
+  if (!tactic.site && Number.isInteger(tactic.recoveredHp)) {
     const foe=encounterOpponent(state,tactic.floor);
     const maximum=foe&&encounterMaximum(foe,state.tower.enemyHp[tactic.floor],state.log,EXCHANGE_VERSION);
     if (foe && tactic.recoveredHp>=maximum) delete state.tower.enemyHp[tactic.floor];
@@ -171,6 +189,12 @@ export function partyCombatSupport(state) {
 }
 
 export function isGuardCharged(state,floor=state.tower?.activeFloor) {
+  const active=outerCombatSite(state);
+  if (active) {
+    const row=state.log?.findLast(line=>line.role==='system' && line.combatRound?.site===active.combat.site);
+    return active.combat.rules.round>0 && row?.combatRound.round===active.combat.rules.round &&
+      (row.combatTactic?.kind==='defend' || row.combatHit?.skillEffect==='insight');
+  }
   if (!Number.isInteger(floor) || state.place!=='tower'+floor) return false;
   const place='tower'+floor;
   for (let i=(state.log?.length || 0)-1;i>=0;i--) {
@@ -191,7 +215,7 @@ function strikeTarget(state,rotate,options) {
   const player={kind:'player',name:state.player.name};
   const members=travellingParty(state);
   if (!rotate || !members.length) return player;
-  const last=state.log.findLast(row=>row.role==='system' && row.enemyStrike?.kind==='counter');
+  const last=state.log.findLast(row=>row.role==='system' && row.enemyStrike?.kind==='counter' && !row.enemyStrike.site);
   const party=[player.name,...members];
   // Pre-party counters always hit the climber. Start a new expedition with the climber in front.
   const previousTarget=last?.enemyStrike.target;
@@ -580,7 +604,7 @@ function encounterMaximum(foe,partial,log,version) {
   if (foe.originalHp===foe.maxHp) return foe.maxHp;
   if (partial==null) return version===1 ? foe.originalHp : version===2 ? foe.previousMaxHp : foe.maxHp;
   // Keep the health scale of a fight that started before a balance update.
-  const receipt=Array.isArray(log) ? log.findLast(row=>row?.role==='system' && (row.combatHit?.floor===foe.floor || row.combatRound?.floor===foe.floor)) : null;
+  const receipt=Array.isArray(log) ? log.findLast(row=>row?.role==='system' && (row.combatHit?.floor===foe.floor && !row.combatHit.site || row.combatRound?.floor===foe.floor && !row.combatRound.site)) : null;
   const recorded=receipt?.combatHit?.maxHp ?? receipt?.combatRound?.enemyHp?.max;
   return [foe.maxHp,foe.balancedMaxHp,foe.previousMaxHp].includes(recorded) ? recorded : foe.originalHp;
 }
@@ -594,8 +618,8 @@ function startsBossCounter(hit) {
 function isBossCounterReady(state,foe) {
   const hp=state.tower?.enemyHp?.[foe.floor];
   if (!foe.isZoneBoss || !(hp>0 && hp*2<=foe.maxHp)) return false;
-  const exchange=state.log.findLast(row=>row?.role==='system' && (row.combatHit?.floor===foe.floor ||
-    row.combatTactic?.floor===foe.floor && row.combatTactic.kind==='defend'));
+  const exchange=state.log.findLast(row=>row?.role==='system' && (row.combatHit?.floor===foe.floor && !row.combatHit.site ||
+    row.combatTactic?.floor===foe.floor && !row.combatTactic.site && row.combatTactic.kind==='defend'));
   const hit=exchange?.combatHit;
   return hit?.hp===hp && startsBossCounter(hit);
 }
@@ -605,6 +629,12 @@ export function activeCombatTarget(state,legacy=false) {
 }
 
 function combatTarget(state,version) {
+  const active=outerCombatSite(state);
+  if (active) {
+    const {combat,enemy,run,boss}=active;
+    const {floor,name,power,maxHp}=outerOpponent(enemy,run.base,boss);
+    return {site:combat.site,floor,name,power,maxHp,hp:combat.hp,bossCounterReady:false};
+  }
   const tower=state.tower;
   const foe=encounterOpponent(state,tower?.activeFloor);
   if (!foe || state.place!=='tower'+foe.floor || !tower.observedFloors.includes(foe.floor) ||
@@ -612,6 +642,14 @@ function combatTarget(state,version) {
   const hp=tower.enemyHp?.[foe.floor];
   const maxHp=encounterMaximum(foe,hp,state.log,version);
   return {floor:foe.floor,name:foe.name,power:foe.power,maxHp,hp:hp ?? maxHp,bossCounterReady:isBossCounterReady(state,foe)};
+}
+
+export function validOuterCombatHealth(state) {
+  const active=outerCombatSite(state);
+  if (!active) return true;
+  const {dungeon,run,combat,enemy,boss}=active;
+  return run.rule>0 && combat.hp<=outerOpponent(enemy,run.base,boss).maxHp &&
+    !(boss ? bossSettled(state,dungeon.id) : foeReceipt(state,combat.site,combat.day,['answer','defeat']));
 }
 
 export function validEnemyHealth(tower,log) {
@@ -866,6 +904,19 @@ export function combatActions(state,response) {
 function combatRetreatAction(state,target) {
   const crisis=playResource(state,'hp').current<=0;
   const retreat=retreatOutcome(state,target,crisis);
+  if (target.site) {
+    const {recoveredHp,recoveryHp}=retreat;
+    return {
+      id:outerActionPrefix(target.site)+'-combat-retreat',fieldUtility:true,people:[],
+      combatTactic:{kind:'retreat',site:target.site,floor:target.floor,from:state.place,to:'entrance',
+        crisis,recoveredHp,coinLoss:0,recoveryHp},
+      label:'긴급 철수 · 어귀로 돌아간다',
+      aliases:['긴급 철수','후퇴한다','전투에서 후퇴한다','어귀로 철수한다'],
+      invitation:target.name+'의 시야에서 벗어나 첫 숨방으로 돌아간다.',
+      receipt:'긴급 철수 · 어귀로 돌아왔다'+(recoveryHp?' · 응급 HP +'+recoveryHp:''),
+      prose:'바로 앞에 걸린 줄을 당겨 교전을 끊었다. 잠녀들이 일행을 첫 숨방으로 끌어 올린다.',
+    };
+  }
   const enemyNote=retreat.resetEnemy
     ? '적 HP 전부 회복'
     : '적 HP '+retreat.recoveredHp+'/'+target.maxHp+'로 회복';
@@ -891,12 +942,16 @@ function combatRetreatAction(state,target) {
 }
 
 function exchangeMetadata(state,actionId,extra={}) {
-  const floor=state.tower.activeFloor,record=encounterRules(state,floor),directive=selectedCombatDirective(state);
+  const active=outerCombatSite(state);
+  const site=active?.combat.site;
+  const floor=site ? outerOpponent(active.enemy,active.run.base,active.boss).floor : state.tower.activeFloor;
+  const key=site ?? floor;
+  const record=encounterRules(state,key),directive=selectedCombatDirective(state);
   const growth=state.legacyCompanionGrowth===true?{}:{companionGrowth:COMPANION_GROWTH_VERSION};
-  if(usesRoundCombat(state,floor)) return {version:5,actionId,floor,round:(record?.round||0)+1,...extra,
-    ...(usesSkillRoles(state,floor)?{skillRoles:SKILL_ROLE_VERSION}:{}),...(usesManaSlots(state)?{manaSlots:MANA_SLOT_VERSION}:{}),
+  if(usesRoundCombat(state,key)) return {version:5,actionId,floor,...(site?{site}:{}),round:(record?.round||0)+1,...extra,
+    ...(usesSkillRoles(state,key)?{skillRoles:SKILL_ROLE_VERSION}:{}),...(usesManaSlots(state)?{manaSlots:MANA_SLOT_VERSION}:{}),
     ...(usesManaRecoverySlots(state)?{manaRecovery:MANA_RECOVERY_VERSION}:{}),...growth,
-    ...(encounterBalanceVersion(state,floor)===2?{balanceVersion:2}:{}),
+    ...(encounterBalanceVersion(state,key)===2?{balanceVersion:2}:{}),
     plan:state.ui?.combatPlan&&typeof state.ui.combatPlan==='object'?structuredClone(state.ui.combatPlan):{},
     ...(state.ui?.combatTactic?{tactic:state.ui.combatTactic}:{}),...(state.ui?.combatCombo?{combo:state.ui.combatCombo}:{})};
   return {version:4,actionId,floor,round:(record?.round||0)+1,...extra,...growth,
@@ -994,6 +1049,15 @@ export function wrapCombatFieldAction(state,action,{safe=false}={}) {
   return attachExchange(state,wrapped);
 }
 
+export function combatActionPrefix(state) {
+  const site=outerCombatSite(state)?.combat.site;
+  return site ? outerActionPrefix(site) : state.place;
+}
+
+export function combatRecoveryActionId(state,id) {
+  return combatActionPrefix(state)+'-combat-item-'+encodeURIComponent(id);
+}
+
 export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=false}) {
   const target=activeCombatTarget(state),pool=playResource(state,resource);
   if(!target||usesLegacyCombatRules(state)||!['hp','mp'].includes(resource)||!Number.isSafeInteger(amount)||amount<=0||amount>9999) return null;
@@ -1004,8 +1068,8 @@ export function combatRecoveryAction(state,{id,name,resource,amount,dynamic=fals
   const item={id,name,resource,amount,dynamic:Boolean(dynamic)},gain=blocked?0:mana?.gain ?? Math.min(amount,pool.maximum-pool.current);
   const slotGain=mana?.slots!=null ? (blocked?0:mana.slotGain) : null;
   const gainLabel=slotGain!=null ? '마나 +'+slotGain+'칸' : resource.toUpperCase()+' +'+gain;
-  const action={id:state.place+'-combat-item-'+encodeURIComponent(id),fieldUtility:true,people:[],blocked,
-    combatTactic:{kind:'item',floor:target.floor,item,gain,...(slotGain!=null?{manaSlotGain:slotGain}:{})},label:name+' 사용 ('+gainLabel+' · 1공방)',
+  const action={id:combatRecoveryActionId(state,id),fieldUtility:true,people:[],blocked,
+    combatTactic:{kind:'item',floor:target.floor,...(target.site?{site:target.site}:{}),item,gain,...(slotGain!=null?{manaSlotGain:slotGain}:{})},label:name+' 사용 ('+gainLabel+' · 1공방)',
     aliases:[name+'을 사용한다',name+'를 사용한다',name+'을 마신다',name+'를 마신다'],
     invitation:'물품 1개로 '+gainLabel+' 회복 후 적의 반격을 받는다.',
     receipt:name+' 1개 사용 · '+gainLabel,prose:name+'을 사용해 '+gainLabel+' 회복했다.',
@@ -1159,7 +1223,7 @@ function primaryRoundStrike(round,balance=false) {
   const hits=round?.strikes||[];
   const main=hits.find(row=>row.damage>0)||hits[0];
   if(!main) return null;
-  return {kind:'counter',floor:round.floor,damage:main.damage,hp:main.hp,target:{...main.target},roundStrike:true,...(balance?{balanceVersion:2}:{}),
+  return {kind:'counter',floor:round.floor,...(round.site?{site:round.site}:{}),damage:main.damage,hp:main.hp,target:{...main.target},roundStrike:true,...(balance?{balanceVersion:2}:{}),
     ...(main.blocked?{guarded:true}:{}),...(hits.length>1?{strikes:hits.length}:{})};
 }
 
@@ -1213,11 +1277,19 @@ function attachRound(state,action,round,extra) {
     prose:(action.prose?action.prose+' ':'')+roundProse(state,round)};
 }
 
-function roundCombatActions(state,response) {
+const outerActionPrefix=site=>'od-'+site.replace('.','-');
+
+export function outerDungeonRoundActions(state,site,{noKill=false}={}) {
+  return roundCombatActions(state,{site},{noKill});
+}
+
+function roundCombatActions(state,response,{noKill=false}={}) {
   const target=activeCombatTarget(state);
-  if(!target||target.floor!==response.completeFloor) return [];
+  if(!target || (target.site ?? target.floor)!==(response.site ?? response.completeFloor)) return [];
   const retreat=combatRetreatAction(state,target),actions=[];
-  const done=round=>round.victory?{completeFloor:target.floor,rewards:response.rewards,resultEvent:response.id}:{fieldUtility:true};
+  const prefix=combatActionPrefix(state);
+  const siteMeta=target.site ? {site:target.site} : {};
+  const done=round=>!target.site && round.victory?{completeFloor:target.floor,rewards:response.rewards,resultEvent:response.id}:{fieldUtility:true};
   if(playResource(state,'hp').current>0) {
     const charged=isGuardCharged(state);
     for(const profile of [...combatDamageProfile(state),...combatSkillProfiles(state)]) {
@@ -1225,10 +1297,10 @@ function roundCombatActions(state,response) {
       const own=skill?profile.baseDamage:profile.playerDamage;
       const bonus=charged?Math.max(3,Math.round(own*0.3)):0;
       const label=skill?'전투 스킬 「'+profile.name+'」'+(profile.mode==='ability'?' · 이능 응용':profile.mode==='trait'?' · 형질 응용':''):profile.label;
-      const round=buildCombatRound(state,{kind:skill?'skill':'attack',profile,base:own+bonus,label});
-      const actionId=state.place+(skill?'-combat-skill-'+profile.skillId+'-'+profile.mode:'-attack-'+profile.id);
+      const round=buildCombatRound(state,{kind:skill?'skill':'attack',profile,base:own+bonus,label},null,{noKill});
+      const actionId=prefix+(skill?'-combat-skill-'+profile.skillId+'-'+profile.mode:'-attack-'+profile.id);
       const dealt=round.enemyHp.before-round.enemyHp.after;
-      const hit={floor:target.floor,enemy:target.name,attack:skill?'skill':profile.id,damage:dealt,hp:round.enemyHp.after,maxHp:target.maxHp,exchangeVersion:5,
+      const hit={floor:target.floor,...siteMeta,enemy:target.name,attack:skill?'skill':profile.id,damage:dealt,hp:round.enemyHp.after,maxHp:target.maxHp,exchangeVersion:5,
         playerDamage:round.playerDamage,partyDamage:round.partyDamage,...(bonus?{guardBonus:bonus}:{}),
         ...(skill?{skillId:profile.skillId,skillMode:profile.mode,skillName:profile.name,skillEffect:profile.effect,mpCost:round.playerActed?profile.mpCost:0}:{}),
         affinity:profile.affinity||1};
@@ -1246,9 +1318,9 @@ function roundCombatActions(state,response) {
     const pool=playResource(state,'mp'),slotRules=usesManaSlots(state);
     const mpGain=slotRules?manaSlotMpGain(state):pool.maximum==null?0:Math.min(DEFEND_MP_GAIN,pool.maximum-pool.current);
     const recovery=slotRules?'마나 '+(mpGain>0?1:0)+'칸':'MP +'+mpGain;
-    const round=buildCombatRound(state,{kind:'defend',label:'방어 태세'});
+    const round=buildCombatRound(state,{kind:'defend',label:'방어 태세'},null,{noKill});
     const dealt=round.enemyHp.before-round.enemyHp.after;
-    actions.push(attachRound(state,{id:state.place+'-combat-defend',...done(round),people:[],combatTactic:{kind:'defend',floor:target.floor,mpGain,guarded:true,...(slotRules?{manaSlotGain:mpGain>0?1:0}:{})},
+    actions.push(attachRound(state,{id:prefix+'-combat-defend',...done(round),people:[],combatTactic:{kind:'defend',floor:target.floor,...siteMeta,mpGain,guarded:true,...(slotRules?{manaSlotGain:mpGain>0?1:0}:{})},
       label:'방어 태세 (받는 피해 50% 경감 · '+recovery+' · 다음 공격 +30%'+(dealt?' · 동료 피해 '+dealt:'')+(round.victory?' · 격퇴':'')+')',
       aliases:['방어한다','방어 태세','방어 태세를 취한다'],invitation:'자세를 낮춰 이번 라운드 받는 피해를 절반으로 줄이고 '+recovery+'을 회복한다.',
       receipt:'방어 태세 · '+recovery+' 회복 · 다음 공격 +30%',prose:''},round,{}));
@@ -1259,15 +1331,22 @@ function roundCombatActions(state,response) {
 }
 
 function applyRoundExchange(state,action,exchange) {
-  initializeCombatRules(state);
-  const records=state.tower.combatRules.encounters,floor=exchange.floor;
-  const old=records[floor]||{...emptyRoundRecord(state),...(exchange.balanceVersion===2?{balanceVersion:2}:{}),
+  const {site,floor}=exchange;
+  const outer=site ? outerCombatSite(state)?.combat : null;
+  if (site && outer?.site!==site) throw Error('던전의 교전 자리가 바뀌었어.');
+  if (!site) initializeCombatRules(state);
+  const records=state.tower.combatRules?.encounters;
+  const old=(outer?.rules ?? records?.[floor])||{...emptyRoundRecord(state),...(exchange.balanceVersion===2?{balanceVersion:2}:{}),
     ...(exchange.skillRoles===SKILL_ROLE_VERSION?{skillRoles:SKILL_ROLE_VERSION}:{}),
     ...(exchange.manaSlots===MANA_SLOT_VERSION?{manaSlots:MANA_SLOT_VERSION}:{})};
   if(old.version!==5||exchange.round!==old.round+1) throw Error('전투 라운드 기록이 바뀌었습니다. 행동을 다시 확인해 주세요.');
   const next={...old,skillReady:{...old.skillReady},participants:[...(old.engaged?old.participants:travellingParty(state))],round:exchange.round,engaged:true};
-  if(action.combatTactic?.kind==='retreat') {next.engaged=false;next.round=old.round;records[floor]=next;return true;}
-  for(const [otherFloor,other] of Object.entries(records)) {
+  if(action.combatTactic?.kind==='retreat') {
+    next.engaged=false;next.round=old.round;
+    if(outer) outer.rules=next; else records[floor]=next;
+    return true;
+  }
+  for(const [otherFloor,other] of Object.entries(outer ? {} : records)) {
     if(Number(otherFloor)===floor||other.version<4||state.tower.clearedFloors.includes(Number(otherFloor))) continue;
     other.skillReady=Object.fromEntries(Object.entries(other.skillReady).map(([id,ready])=>[id,Math.max(other.round,ready-1)]));
   }
@@ -1285,11 +1364,11 @@ function applyRoundExchange(state,action,exchange) {
     next.companionUses={...round.record.companionUses};
     next.gauge=round.record.gauge;
     next.tactic=round.record.tactic;
-    if(state.career.npcGrowth) for(const {name,kind} of roundEvidence(round)) awardNpcXp(state,{id:'combat-role:'+floor+':'+name+':'+kind,
+    if(state.career.npcGrowth) for(const {name,kind} of roundEvidence(round)) awardNpcXp(state,{id:'combat-role:'+(site ?? floor)+':'+name+':'+kind,
       names:[name],xp:0,kind,reason:'원정 전술 · '+name+' · '+kind,turn:state.turn+1});
   }
-  if(state.tower.clearedFloors.includes(floor)) {next.engaged=false;next.statuses={enemy:{},party:{},allies:{}};next.gauge=0;}
-  records[floor]=next;
+  if (!outer && state.tower.clearedFloors.includes(floor)) {next.engaged=false;next.statuses={enemy:{},party:{},allies:{}};next.gauge=0;}
+  if (outer) outer.rules=next; else records[floor]=next;
   return true;
 }
 

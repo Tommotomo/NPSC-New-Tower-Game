@@ -1,5 +1,5 @@
 import {skillManaLabel,usesManaSlots} from '../game/mana-slots.js';
-import {activeCombatTarget, combatDamageProfile, combatVictoryBonus, environmentalCombatModifiers, isCombatFloor, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
+import {activeCombatTarget, combatActionPrefix, combatDamageProfile, combatVictoryBonus, environmentalCombatModifiers, isCombatFloor, isGuardCharged, partyCombatSupport} from '../game/expedition-combat.js';
 import {playResource} from '../game/play-resources.js';
 import {getJobView, weaponEffectSlot, weaponSwapUsed} from '../game/job-system.js';
 import {combatEngaged} from '../game/combat-rules.js';
@@ -187,6 +187,7 @@ export function expeditionActionPad(state, choices, action) {
   const hasAttacks = choices.some(option => Number.isFinite(option.damage) && option.id.includes('-attack-'));
   const hasTactics = choices.some(option => option.combatSkill || option.combatTactic);
   const profiles = hasAttacks ? combatDamageProfile(state) : [];
+  const attackPrefix = combatActionPrefix(state)+'-attack-';
   const target = (hasAttacks || hasTactics) ? activeCombatTarget(state) : null;
   const support = target ? partyCombatSupport(state) : null;
   const charged = target ? isGuardCharged(state, target.floor) : false;
@@ -218,7 +219,7 @@ export function expeditionActionPad(state, choices, action) {
     const roundNote = sharedRound && fullRoundNote === sharedRound ? '' : fullRoundNote;
     const disabled = Boolean(state.pendingReply || blocked);
     const baseAttrs = `data-id="${h(id)}" data-turn="${h(state.turn)}" aria-label="${h(label)}"${blocked ? ` data-expedition-locked title="${h(blocked)}"` : ''}${disabled ? ' disabled' : ''}`;
-    const attack = profiles.find(entry => id === state.place + '-attack-' + entry.id);
+    const attack = profiles.find(entry => id === attackPrefix + entry.id);
     if (attack) {
       if (!counterTargetName && incomingTarget?.name) counterTargetName = incomingTarget.name;
       const exchange = [defeatsTarget && '격퇴', combatRound ? roundNote : incomingTarget && '반격 · ' + incomingTarget.name + ' HP −' + incomingDamage].filter(Boolean).join(' · ');
@@ -317,7 +318,9 @@ export function expeditionActionPad(state, choices, action) {
     } else if (combatTactic?.kind === 'retreat') {
       const crisis = Boolean(combatTactic.crisis);
       if (crisis) crisisRetreat = true;
-      const retreatMeta = crisis
+      const retreatMeta = combatTactic.site
+        ? '전투 이탈 · 어귀로 돌아간다'+(combatTactic.recoveryHp>0?' · 응급 HP +'+combatTactic.recoveryHp:'')
+        : crisis
         ? `0층 문턱도시로 구조 철수 · ${state.tower.clearedFloors.includes(combatTactic.floor)?'격퇴 보상 유지':'적 HP 초기화'}${combatTactic.coinLoss > 0 ? ` · 구조비 −${formatCompactMoney(combatTactic.coinLoss)}` : ''}${combatTactic.recoveryHp > 0 ? ` · 응급 HP +${combatTactic.recoveryHp}` : ''}`
         : `전투 이탈 → 0층 문턱도시 귀환${Number.isInteger(combatTactic.recoveredHp) ? ` (적 HP 회복 → ${combatTactic.recoveredHp})` : ''}`;
       const contentHTML = `<span class="expedition-tactic-head">
@@ -386,7 +389,7 @@ export function expeditionActionPad(state, choices, action) {
 
   const envMods = target ? environmentalCombatModifiers(state) : null;
   let supportBanner = '';
-  const roundMode = target && choices.some(option => option.combatRound);
+  const roundMode = target && (target.site || choices.some(option => option.combatRound));
   if (target && (support?.members?.length && !roundMode || charged || envMods?.notes?.length)) {
     const bits = [];
     if (!roundMode && support.assistDamage > 0) bits.push(`협공 +${support.assistDamage} (${support.attackers.map(a => a.name).join('·')})`);
@@ -402,10 +405,10 @@ export function expeditionActionPad(state, choices, action) {
   }
 
   const crisisBanner = crisisRetreat
-    ? `<div class="expedition-crisis-banner" role="alert"><strong>체력 0 · 구조 필요</strong><span>긴급 철수로 0층 문턱도시에 돌아가 공공 응급처치나 여관에서 전열을 정비해 줘. 이미 정산한 격퇴 보상은 유지돼.</span></div>`
+    ? `<div class="expedition-crisis-banner" role="alert"><strong>체력 0 · 구조 필요</strong><span>${target?.site ? '긴급 철수로 첫 숨방에 돌아가 응급 처치를 받아 줘.' : '긴급 철수로 0층 문턱도시에 돌아가 공공 응급처치나 여관에서 전열을 정비해 줘. 이미 정산한 격퇴 보상은 유지돼.'}</span></div>`
     : '';
 
-  const victoryBonus = target ? combatVictoryBonus(target.floor) : null;
+  const victoryBonus = target && !target.site ? combatVictoryBonus(target.floor) : null;
   const victoryBonusNote = victoryBonus && (victoryBonus.xp > 0 || victoryBonus.coins > 0)
     ? `격퇴 보너스 +${victoryBonus.xp} XP · +${formatCompactMoney(victoryBonus.coins)}`
     : '';
@@ -459,7 +462,7 @@ export function expeditionActionPad(state, choices, action) {
        <div class="expedition-util-grid">${utilRoutes.join('')}</div>`
     : '';
 
-  const trait=target&&!usesLegacyCombatRules(state)?enemyCombatTrait(target.floor):null;
+  const trait=target&&!target.site&&!usesLegacyCombatRules(state)?enemyCombatTrait(target.floor):null;
   const directiveOptions=target?combatDirectiveChoices(state):[],selected=selectedCombatDirective(state);
   const directivePanel=directiveOptions.length?`<details class="sb-detail" data-notebook-detail="combat-directives"><summary>동료 전술 · ${h(selected?.label||'자동 지원')} · 공방당 1명</summary>
     <p>지시를 고른 뒤 공격·기술·방어를 실행하면 함께 적용됩니다. 지시받은 동료의 자동 협공·엄호는 이번 지시로 대체됩니다.</p>

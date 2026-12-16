@@ -27,10 +27,11 @@ const D1 = {
     bagGain:2,            // 공기주머니 하나(일행이 있으면 한 사람마다 하나 더)로 버는 칸
     bagFillMinutes:15,    // 주머니 하나를 채워 거는 시간
     refillMinutes:10,     // 어귀에서 숨을 고르는 시간
+    roundsPerBreath:3,
     surfaceMinutes:30,    // 숨이 바닥나 어귀로 떠오르는 시간
     creditGain:1,         // 「빚 없음」으로 나온 다음 입장의 덤
     lines:[
-      ['minus','잠긴 방으로 옮길 때마다 −1'],
+      ['minus','잠긴 방으로 옮길 때마다 −1 · 전투 3라운드마다 −1'],
       ['plus','숨방에서 공기주머니를 빌리면 +2 · 나올 때 채워 건다'],
       ['zero','0이 되면 어귀로 떠오른다 · 30분 · 지닌 것은 그대로'],
     ],
@@ -82,16 +83,18 @@ const D1 = {
     {from:5, to:6, perk:{event:'finger-script', free:true, note:'손끝글로 읽은 틈 · 숨이 들지 않는다'}},
     {from:6, to:7, needsBoss:true},
   ],
-  // 3단계(전투 자리 키)에서 쓰는 원고. 지금은 입구 카드와 살피기 글에만 보인다.
+  // 일반종은 방마다 하루 한 번 만난다. 문틀 집게는 아래 계단을 지킨다.
   foes:[
-    {id:'jelly', name:'숨도둑 해파리', habit:'숨방 천장 공기 방울에 달라붙어 공기를 먹는다', clue:'공기 방울이 줄어드는 방향', answer:'주머니 하나를 반대쪽에 열어 떼를 옮긴다'},
-    {id:'crab', name:'문틀 집게', habit:'무너진 창틀을 등딱지 삼아 문을 막는 큰 게', clue:'집게를 닫는 박자', answer:'따개비 돌을 던져 틀을 바꿔 들어가게 한다'},
-    {id:'eel', name:'그물 감는 곰치', habit:'잠녀가 놓친 그물을 감아 굴에 쌓는다', clue:'굴 앞 그물 냄새', answer:'낡은 그물 조각을 다른 틈에 걸어 준다'},
+    {id:'jelly', room:1, answerMinutes:15, trait:'elusive', name:'숨도둑 해파리', habit:'숨방 천장 공기 방울에 달라붙어 공기를 먹는다', clue:'공기 방울이 줄어드는 방향', answer:'주머니 하나를 반대쪽에 열어 떼를 옮긴다'},
+    {id:'crab', room:3, link:'stairs', trait:'armor', name:'문틀 집게', habit:'무너진 창틀을 등딱지 삼아 문을 막는 큰 게', clue:'집게를 닫는 박자', answer:'따개비 돌을 던져 틀을 바꿔 들어가게 한다'},
+    {id:'eel', room:4, trait:'charge', name:'그물 감는 곰치', habit:'잠녀가 놓친 그물을 감아 굴에 쌓는다', clue:'굴 앞 그물 냄새', answer:'낡은 그물 조각을 다른 틈에 걸어 준다'},
   ],
-  boss:{id:'keeper', name:'벽화방의 늙은 소라지기', room:6,
+  boss:{id:'keeper', name:'벽화방의 늙은 소라지기', room:6, trait:'armor',
     habit:'벽화방 입구 돌문을 통째로 껍데기 삼아 짊어진 거대한 소라게. 소리에 예민하다',
     clue:'숨비소리가 들리면 껍데기 안으로 움츠린다',
-    blockText:'늙은 소라지기가 돌문을 짊어진 채 문턱을 막고 있다. 아직 지나갈 방법이 없다.'},
+    answer:'숨비소리를 내어 소라지기를 비켜 간다', answerCost:2, answerPerk:'breath-whistle',
+    resolution:'숨비소리가 돌문에 닿자 늙은 소라지기가 다리를 접고 껍데기 안으로 움츠린다. 돌문 옆으로 사람이 지날 틈이 생겼다.',
+    blockText:'늙은 소라지기가 문턱을 막고 있다. 소라지기를 살피고 대응하거나 격파해야 지나갈 수 있다.'},
   end:{room:7, chronicle:'숨비곶 잠긴 유적 바닥 없는 우물방 문턱까지 내려갔다. 물살이 한 번 크게 밀려 나왔다.'},
   // 드나드는 글.
   enterText:'허리에 줄을 매고 회랑 첫 방으로 내려선다. 물 위의 소리가 멀어지고, 천장에 고인 공기에서 오래된 돌 냄새가 난다. 가죽장이가 채워 건 공기주머니들이 벽 고리에서 통통하게 흔들린다.',

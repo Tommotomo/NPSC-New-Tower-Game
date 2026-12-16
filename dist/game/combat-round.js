@@ -16,7 +16,7 @@ import {npcGrowthProfile} from './npc-growth-data.js';
 import {companionPerkProfile} from './affinity-perks.js';
 import {characterAffinities} from './affinity.js';
 import {enemyCombatTrait} from './combat-traits.js';
-import {encounterRules} from './combat-rules.js';
+import {combatSiteKey,encounterRules} from './combat-rules.js';
 import {healAmountFor} from './skill-roles.js';
 import {COMPANION_ROLES,COMBO_SKILLS,companionKit,innateTree,mutualPartners} from './companion-kits.js';
 import {activeCombatTarget,combatOpponent,combatDamageProfile,environmentalCombatModifiers,partyCombatSupport} from './expedition-combat.js';
@@ -113,8 +113,9 @@ function relationBlocks(state,name,affinities) {
 
 // ---------------------------------------------------------------- intents
 
-export function roundIntent(state,{floor,round,enemyHp,maxHp,statuses,party}) {
-  const foe=combatOpponent(state,floor),trait=enemyCombatTrait(floor);
+export function roundIntent(state,{floor,site,round,enemyHp,maxHp,statuses,party}) {
+  const foe=combatOpponent(state,site ?? floor);
+  const trait=site ? {kind:foe?.trait} : enemyCombatTrait(floor);
   const zone=Boolean(foe?.isZoneBoss),phase=zone && enemyHp*2<=maxHp ? 2 : 1;
   const living=party.filter(member=>member.alive);
   const pick=offset=>living.length ? living[(round-1+offset)%living.length] : null;
@@ -386,19 +387,20 @@ export function companionPlan(state,ctx) {
 
 // ---------------------------------------------------------------- context build
 
-export function roundContext(state,{floor=state.tower?.activeFloor}={}) {
-  const foe=combatOpponent(state,floor),target=activeCombatTarget(state);
-  if (!foe || target?.floor!==floor) return null;
-  const record=currentRecord(state,floor);
+export function roundContext(state,{floor:requested=combatSiteKey(state)}={}) {
+  const foe=combatOpponent(state,requested),target=activeCombatTarget(state);
+  if (!foe || !target || (target.site ?? target.floor)!==requested) return null;
+  const {floor,site}=target;
+  const record=currentRecord(state,requested);
   const round=(record.round||0)+1;
   const enemyHp=target.hp,maxHp=target.maxHp;
   const party=partyMembers(state,record);
   const statuses=cloneStatuses(record.statuses);
-  if (round===1 && roomPrep(state,floor)==='guard' && !statuses.party.shield) statuses.party.shield={pct:30,until:2};
+  if (round===1 && !site && roomPrep(state,floor)==='guard' && !statuses.party.shield) statuses.party.shield={pct:30,until:2};
   // 주방 식사 효과(KITCHEN-PLAN.md 3.2): 뱃심은 첫 라운드 받는 피해 −15%, 불씨는 1~3라운드 등반자 피해 +10%.
   const meal=mealCombatEffects(state,round);
   if (meal.guard && !statuses.party.shield) statuses.party.shield={pct:meal.guard,until:1};
-  const intent=roundIntent(state,{floor,round,enemyHp,maxHp,statuses,party});
+  const intent=roundIntent(state,{floor,site,round,enemyHp,maxHp,statuses,party});
   const order=[...party].sort((a,b)=>b.speed-a.speed || (a.kind==='player' ? -1 : b.kind==='player' ? 1 : 0)).map(row=>row.name);
   const env=environmentalCombatModifiers(state);
   const bestBase=Math.max(1,...combatDamageProfile(state).map(row=>row.baseDamage));
@@ -408,7 +410,7 @@ export function roundContext(state,{floor=state.tower?.activeFloor}={}) {
     const level=innateTree(name) && !state.legacyInnateSkills ? npcProgress(state,name).level : null;
     kits.set(name,companionKit(name,level));
   }
-  const ctx={state,floor,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,
+  const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,
     env,affinities:characterAffinities(state)};
   return ctx;
 }
@@ -429,7 +431,7 @@ function strikeRaw(ctx,member,terrain) {
 export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=false}={}) {
   const ctx=roundContext(state);
   if (!ctx) return null;
-  const {floor,round,intent,record}=ctx;
+  const {floor,site,round,intent,record}=ctx;
   const chosen=plan || companionPlan(state,ctx);
   const party=ctx.party.map(member=>({...member}));
   const memberOf=name=>party.find(row=>row.name===name);
@@ -449,7 +451,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   const stageOf=new Map();
   const gain=(amount,reason)=>{const before=gauge;gauge=Math.min(100,gauge+amount);if(gauge>before) events.push({stage:0,actor:'party',kind:'gauge',amount:gauge-before,reason});};
 
-  if (round===1 && roomPrep(state,floor)==='vanguard') gain(25,'준비실 · 선제 진형');
+  if (round===1 && !site && roomPrep(state,floor)==='vanguard') gain(25,'준비실 · 선제 진형');
   if (ctx.meal?.guard && round===1 && statuses.party.shield?.pct===ctx.meal.guard) events.push({stage:0,actor:'식사 효과',kind:'meal',label:'뱃심 · 받는 피해 −'+ctx.meal.guard+'%'});
   if (ctx.meal?.ember) {playerBuff+=ctx.meal.ember;events.push({stage:0,actor:'식사 효과',kind:'meal',label:'불씨 · 등반자 피해 +'+ctx.meal.ember+'%'});}
   if (intent.kind==='stunned') gain(20,'기절로 적 행동 무효');
@@ -972,13 +974,13 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
   const hpAfter=Object.fromEntries(party.map(member=>[member.key,member.current]));
   const hpBefore=Object.fromEntries(ctx.party.map(member=>[member.key,member.current]));
   const nextParty=party.map(member=>({...member}));
-  const nextIntent=victory ? null : roundIntent(state,{floor,round:round+1,enemyHp,maxHp:ctx.maxHp,statuses,party:nextParty});
-  const reveal=events.some(event=>event.reveal) || (round<=2 && roomPrep(state,floor)==='scout');
-  const futureIntent=reveal && !victory ? roundIntent(state,{floor,round:round+2,enemyHp,maxHp:ctx.maxHp,statuses:{enemy:{},party:{},allies:{}},party:nextParty}) : null;
+  const nextIntent=victory ? null : roundIntent(state,{floor,site,round:round+1,enemyHp,maxHp:ctx.maxHp,statuses,party:nextParty});
+  const reveal=events.some(event=>event.reveal) || (round<=2 && !site && roomPrep(state,floor)==='scout');
+  const futureIntent=reveal && !victory ? roundIntent(state,{floor,site,round:round+2,enemyHp,maxHp:ctx.maxHp,statuses:{enemy:{},party:{},allies:{}},party:nextParty}) : null;
   const playerEvent=events.find(event=>event.actor===state.player.name && (event.kind==='attack' || event.kind==='skill'));
   const petResult=pet ? {id:pet.id,name:pet.name,species:pet.species,sheet:pet.sheet,family:pet.family,
     familyLabel:pet.familyLabel,actName:pet.actName,scale:pet.scale,mpGain:petMpGain,coinsGain:petCoinsGain} : null;
-  return {version:ROUND_COMBAT_VERSION,floor,round,phase:intent.phase,enemy:ctx.foe.name,
+  return {version:ROUND_COMBAT_VERSION,floor,...(site?{site}:{}),round,phase:intent.phase,enemy:ctx.foe.name,
     ...(chosen.rows.some(row=>ctx.kits.get(row.name)?.attack)?{innateSkills:1}:{}),
     intent:{kind:intent.kind,label:intent.label,...(intent.target?{target:intent.target}:{}),...(intent.preemptive?{preemptive:true}:{}),
       ...(intent.aoe?{aoe:true}:{}),...(intent.secondary?{secondary:intent.secondary}:{}),...(intent.preemptive && slowed?{pushed:true}:{})},
@@ -999,7 +1001,7 @@ export function buildCombatRound(state,player={kind:'attack'},plan=null,{noKill=
 
 export function checkCombatRound(state,round) {
   const target=activeCombatTarget(state);
-  if (target?.floor!==round.floor || target.hp!==round.enemyHp.before || target.maxHp!==round.enemyHp.max) throw Error('적의 상태가 바뀌었어. 현재 체력을 확인해 줘.');
+  if (!target || (target.site ?? target.floor)!==(round.site ?? round.floor) || target.floor!==round.floor || target.hp!==round.enemyHp.before || target.maxHp!==round.enemyHp.max) throw Error('적의 상태가 바뀌었어. 현재 체력을 확인해 줘.');
   const pool=playResource(state,'hp');
   if (pool.current!==round.hp.before[NAME_PLAYER]) throw Error('등반자의 체력이 바뀌었어. 원정 행동을 다시 선택해 줘.');
   for (const [name,hp] of Object.entries(round.hp.before)) {
@@ -1027,7 +1029,7 @@ export function applyCombatRoundEffects(state,round) {
     const change=after-round.hp.before[name];
     if (change) changeCompanionHp(state,name,change);
   }
-  if (state.tower.clearedFloors.includes(round.floor)) return;
+  if (round.site || state.tower.clearedFloors.includes(round.floor)) return;
   if (!round.victory && round.enemyHp.after>0 && round.enemyHp.after<round.enemyHp.max) state.tower.enemyHp={...state.tower.enemyHp,[round.floor]:round.enemyHp.after};
   else if (!round.victory && round.enemyHp.after>=round.enemyHp.max) {
     const enemyHp={...state.tower.enemyHp};delete enemyHp[round.floor];state.tower.enemyHp=enemyHp;
@@ -1135,7 +1137,7 @@ export function combatRoundView(state) {
   const statusLabels={expose:'노출',slow:'둔화',bind:'속박',read:'간파',seal:'봉인',poison:'중독',drone:'태엽새',petDot:'출혈',stun:'기절',terrain:'지형 무력화',mark:'기록',bomb:'폭약'};
   const enemyStatuses=Object.entries(ctx.statuses.enemy).filter(([tag,entry])=>statusLabels[tag] && (tag==='bomb' || active(ctx.statuses.enemy,tag,ctx.round)))
     .map(([tag,entry])=>statusLabels[tag]+(entry.stacks?' '+entry.stacks:'')+(tag==='bomb'?' (이번 라운드 끝 폭발)':''));
-  return {floor:ctx.floor,round:ctx.round,enemy:ctx.foe.name,enemyHp:ctx.enemyHp,maxHp:ctx.maxHp,intent:ctx.intent,
+  return {floor:ctx.floor,...(ctx.site?{site:ctx.site}:{}),round:ctx.round,enemy:ctx.foe.name,enemyHp:ctx.enemyHp,maxHp:ctx.maxHp,intent:ctx.intent,
     phase:ctx.intent.phase,gauge:ctx.record.gauge||0,tactic:plan.tactic,tactics:COMBAT_TACTICS,members:rows,combos:plan.combos,
     combo:plan.combo,order:ctx.order,enemyStatuses,shield:active(ctx.statuses.party,'shield',ctx.round)?ctx.statuses.party.shield.pct:0,
     ...(ctx.pet?{pet:{id:ctx.pet.id,name:ctx.pet.name,species:ctx.pet.species,sheet:ctx.pet.sheet,family:ctx.pet.family,

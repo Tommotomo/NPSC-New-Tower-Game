@@ -1,3 +1,4 @@
+import {outerCombatSite} from './outer-dungeon-state.js';
 import {JOB_CATALOG} from './job-catalog.js';
 import {travellingParty,validPartyName} from './party.js';
 import {npcGrowthProfile,NPC_GROWTH_PROFILES} from './npc-growth-data.js';
@@ -54,6 +55,7 @@ function validLoadout(ids,skills) {
 function legacyFloors(state) {
   const floors=new Set(Object.keys(state.tower?.enemyHp||{}).map(Number));
   for(const row of state.log||[]) {
+    if (row.combatHit?.site || row.combatTactic?.site || row.enemyStrike?.site) continue;
     const floor=row.combatHit?.floor??row.enemyStrike?.floor??row.combatTactic?.floor;
     if (Number.isInteger(floor)&&floor>0) floors.add(floor);
   }
@@ -72,18 +74,27 @@ export function initializeCombatRules(state,{preserveLegacy=true}={}) {
   return state;
 }
 
-export function encounterRules(state,floor=state.tower?.activeFloor) {
-  return state.tower?.combatRules?.encounters?.[floor]||null;
+export function combatSiteKey(state) {
+  return outerCombatSite(state)?.combat.site ?? state.tower?.activeFloor;
+}
+
+export function encounterRules(state,site=combatSiteKey(state)) {
+  if (typeof site==='string') {
+    const active=outerCombatSite(state);
+    return active?.combat.site===site ? active.combat.rules : null;
+  }
+  return state.tower?.combatRules?.encounters?.[site]||null;
 }
 
 // Balance belongs to the encounter, not to the player's level or party size.
 // Untagged receipts (including a first exchange still awaiting narration) retain
 // the earlier numbers so an update cannot change an already promised outcome.
-export function encounterBalanceVersion(state,floor=state.tower?.activeFloor) {
+export function encounterBalanceVersion(state,floor=combatSiteKey(state)) {
+  if (typeof floor==='string') return 2;
   const record=encounterRules(state,floor);
   if (record?.balanceVersion===2) return 2;
   if (record?.version===4) return 1;
-  const receipt=row=>row?.combatHit?.floor===floor ? row.combatHit.exchange||row.combatHit :
+  const receipt=row=>row?.combatHit?.site || row?.combatTactic?.site ? null : row?.combatHit?.floor===floor ? row.combatHit.exchange||row.combatHit :
     row?.combatTactic?.floor===floor ? row.combatTactic.exchange||row.combatTactic :
     row?.enemyStrike?.floor===floor ? row.enemyStrike : null;
   const matches=row=>row?.role==='system'&&!!receipt(row);
@@ -98,26 +109,27 @@ export function encounterBalanceVersion(state,floor=state.tower?.activeFloor) {
 
 // New encounters use party rounds (v5). Unfinished v3/v4 encounters, including a
 // first v4 exchange still awaiting narration, keep the rules they started with.
-export function encounterVersion(state,floor=state.tower?.activeFloor) {
+export function encounterVersion(state,floor=combatSiteKey(state)) {
+  if(typeof floor==='string') return ROUND_ENCOUNTER_VERSION;
   if(!state?.tower?.combatRules) return 3;
   const record=encounterRules(state,floor);
   if(record) return record.version;
-  const staged=state.pendingReply?.scene?.log?.find(row=>(row?.combatHit||row?.combatTactic)?.exchange?.floor===floor);
+  const staged=state.pendingReply?.scene?.log?.find(row=>((row?.combatHit||row?.combatTactic)?.exchange?.site ?? (row?.combatHit||row?.combatTactic)?.exchange?.floor)===floor);
   const version=(staged?.combatHit||staged?.combatTactic)?.exchange?.version;
   return [4,ROUND_ENCOUNTER_VERSION].includes(version) ? version : ROUND_ENCOUNTER_VERSION;
 }
 
-export function usesRoundCombat(state,floor=state.tower?.activeFloor) {
+export function usesRoundCombat(state,floor=combatSiteKey(state)) {
   return encounterVersion(state,floor)===ROUND_ENCOUNTER_VERSION;
 }
 
 // 역할군(탱커·딜러·힐러·보조) 기술 계수는 이 표시가 있는 라운드 교전부터 쓴다.
 // 업데이트 전에 시작한 라운드 교전(기록에 표시 없음)과 대기 중인 첫 교환은 예전 계수로 끝까지 간다.
-export function usesSkillRoles(state,floor=state.tower?.activeFloor) {
+export function usesSkillRoles(state,floor=combatSiteKey(state)) {
   if(state?.legacySkillRoles||!usesRoundCombat(state,floor)) return false;
   const record=encounterRules(state,floor);
   if(record) return record.skillRoles===SKILL_ROLE_VERSION;
-  const staged=state.pendingReply?.scene?.log?.find(row=>(row?.combatHit||row?.combatTactic)?.exchange?.floor===floor);
+  const staged=state.pendingReply?.scene?.log?.find(row=>((row?.combatHit||row?.combatTactic)?.exchange?.site ?? (row?.combatHit||row?.combatTactic)?.exchange?.floor)===floor);
   const exchange=(staged?.combatHit||staged?.combatTactic)?.exchange;
   return !exchange||exchange.skillRoles===SKILL_ROLE_VERSION;
 }
@@ -131,16 +143,18 @@ export function currentCombatRole(state) {
   return last?.combat ? {...last.combat,tier:last.tier,jobId:c.jobId} : null;
 }
 
-export function usesLegacyCombatRules(state,floor=state.tower?.activeFloor) {
+export function usesLegacyCombatRules(state,floor=combatSiteKey(state)) {
+  if (typeof floor==='string') return false;
   if (!state.tower?.combatRules) return true;
   return encounterRules(state,floor)?.version===3;
 }
 
-export function combatEngaged(state,floor=state.tower?.activeFloor) {
+export function combatEngaged(state,floor=combatSiteKey(state)) {
+  if (typeof floor==='string') return encounterRules(state,floor)?.engaged===true;
   if (!(floor>0)||state.place!=='tower'+floor||state.tower?.clearedFloors?.includes(floor)) return false;
   const rules=encounterRules(state,floor);
   if (rules?.version>=4) return rules.engaged;
-  const last=state.log?.findLast(row=>row.combatHit?.floor===floor||row.combatTactic?.floor===floor||row.enemyStrike?.floor===floor);
+  const last=state.log?.findLast(row=>!row.combatHit?.site && !row.combatTactic?.site && (row.combatHit?.floor===floor||row.combatTactic?.floor===floor||row.enemyStrike?.floor===floor));
   return last?last.combatTactic?.kind!=='retreat':Boolean(state.tower.enemyHp?.[floor]);
 }
 
@@ -221,8 +235,8 @@ export function validCombatRules(state) {
   if(!plain(root)||root.version!==1||!plain(root.encounters)) return false;
   const loadout=state.career?.combatLoadout,skills=learnedCombatSkills(state),known=new Set(skills.map(row=>row.id));
   if(!validLoadout(loadout,skills)) return false;
-  return Object.entries(root.encounters).every(([key,r])=>{
-    if(!/^\d+$/.test(key)||Number(key)<1||Number(key)>200||!plain(r)||![3,4,ROUND_ENCOUNTER_VERSION].includes(r.version)||!whole(r.round)||typeof r.engaged!=='boolean'||
+  const validEncounter=r=>{
+    if(!plain(r)||![3,4,ROUND_ENCOUNTER_VERSION].includes(r.version)||!whole(r.round)||typeof r.engaged!=='boolean'||
       !plain(r.skillReady)||!plain(r.commandReady)||!Array.isArray(r.healed)||!Array.isArray(r.participants)) return false;
     if(r.exposed!==undefined&&typeof r.exposed!=='boolean') return false;
     if(r.skillRoles!==undefined&&(r.version!==ROUND_ENCOUNTER_VERSION||r.skillRoles!==SKILL_ROLE_VERSION)) return false;
@@ -233,6 +247,11 @@ export function validCombatRules(state) {
     return Object.entries(r.skillReady).every(([id,n])=>(known.has(id)||id==='basic'||id===HEALER_GUARD_ID)&&whole(n))&&
       Object.entries(r.commandReady).every(([id,n])=>typeof id==='string'&&id.length<=60&&whole(n))&&
       new Set(r.healed).size===r.healed.length&&r.healed.every(n=>typeof n==='string'&&validPartyName(n));
+  };
+  const validTower=Object.entries(root.encounters).every(([key,r])=>/^\d+$/.test(key) && Number(key)>=1 && Number(key)<=200 && validEncounter(r));
+  return validTower && Object.values(state.field?.outerDungeons || {}).every(run=>{
+    const rules=run.combat?.rules;
+    return !rules || rules.engaged===true && rules.version===ROUND_ENCOUNTER_VERSION && validEncounter(rules);
   });
 }
 

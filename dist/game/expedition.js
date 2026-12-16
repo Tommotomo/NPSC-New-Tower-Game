@@ -313,14 +313,14 @@ export function recordExpeditionEncounter(state, encounter) {
   if (incoming && !incoming.roundStrike) checkEnemyStrike(state,incoming,hit || tactic?.exchangeVersion===4 || tactic?.kind==='defend' ? 'counter' : 'opening');
   if (hit) {
     const target=activeCombatTarget(state);
-    if (target?.floor!==hit.floor || target.hp-hit.damage!==hit.hp) throw Error('적의 상태가 바뀌었어. 현재 체력을 확인해 줘.');
+    if (!target || (target.site ?? target.floor)!==(hit.site ?? hit.floor) || target.floor!==hit.floor || target.hp-hit.damage!==hit.hp) throw Error('적의 상태가 바뀌었어. 현재 체력을 확인해 줘.');
   }
   const counts=new Map();
   for (const item of encounter.rewards || []) counts.set(item.id,(counts.get(item.id) || 0)+1);
   for (const [id,quantity] of counts) {
     if (!Number.isSafeInteger((state.items[id] || 0)+quantity)) throw Error('전리품 수량이 가방의 저장 한도에 도달했어.');
   }
-  const battleFloor=hit?.floor ?? incoming?.floor ?? round?.floor;
+  const battleFloor=round?.site ? undefined : hit?.floor ?? incoming?.floor ?? round?.floor;
   if (state.career.npcGrowth && battleFloor>0 && state.career.npcGrowth.battle?.floor!==battleFloor) {
     state.career={...state.career,npcGrowth:{...state.career.npcGrowth,battle:{floor:battleFloor,names:[...travellingParty(state)]}}};
   }
@@ -355,7 +355,7 @@ export function recordExpeditionEncounter(state, encounter) {
     if (encounter.completeFloor === 100) state.tower.gate100Opened = true;
     recordFloorRoute(state,encounter);
   }
-  if (hit?.hp>0) state.tower.enemyHp[hit.floor]=hit.hp;
+  if (!hit?.site && hit?.hp>0) state.tower.enemyHp[hit.floor]=hit.hp;
   if (encounter.combatSkill?.mpCost>0) changePlayResource(state,'mp',-encounter.combatSkill.mpCost);
   if (tactic?.kind==='defend' && tactic.mpGain>0) changePlayResource(state,'mp',tactic.mpGain);
   if (tactic?.kind==='retreat') applyCombatRetreat(state,tactic);
@@ -366,7 +366,7 @@ export function recordExpeditionEncounter(state, encounter) {
   const event=encounter.resultEvent || encounter.id;
   const newDiscovery=event && !state.log.some(line=>line.role==='system' && line.cityEvent===event);
   // 층 보스·구역 보스 공략과 처음 대응한 일반 몬스터는 마력석을 떨어뜨릴 수 있다.
-  const stone=(encounter.completeFloor>0 || newDiscovery) ? manaStoneDrop(state,encounter,event) : null;
+  const stone=!encounter.outerDungeon && (encounter.completeFloor>0 || newDiscovery) ? manaStoneDrop(state,encounter,event) : null;
   const stoneNote=stone && Number.isSafeInteger((state.items[stone.id] || 0)+1)
     ? (state.items[stone.id]=(state.items[stone.id] || 0)+1, '마력석 획득 · '+stone.name+' ('+Object.entries(stone.baseStats).map(([k,v])=>k+' +'+v).join(', ')+')')
     : '';

@@ -44,6 +44,7 @@ import {activeEncounterDetails, floorSceneContext} from './game/floor-world.js';
 import {getJobView} from './game/job-system.js';
 import {matchingJobQuestSkillStep} from './game/job-quests.js';
 import {combatEngaged,combatLoadout,setCombatLoadout,setCombatDirectiveDraft,usesLegacyCombatRules} from './game/combat-rules.js';
+import {combatRecoveryActionId} from './game/expedition-combat.js';
 import {setCombatComboDraft,setCombatPlanDraft,setCombatTacticDraft} from './game/combat-round.js';
 import {canEnterFloor} from './game/tower-db.js';
 import {seasonalFloorForZone} from './game/expedition.js';
@@ -2667,7 +2668,7 @@ async function transactFieldNow(button) {
   }
   if (type === 'use' && combatEngaged(state) && !usesLegacyCombatRules(state)) {
     fieldTransactionPending = false;
-    return chooseScene('discover',state.place+'-combat-item-'+encodeURIComponent(id),state.turn);
+    return chooseScene('discover',combatRecoveryActionId(state,id),state.turn);
   }
   const magoTrade = type.startsWith('mago-');
   const dotomTrade = type === 'dotom-buy';

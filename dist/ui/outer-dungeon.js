@@ -3,6 +3,9 @@
 // 규칙과 수치는 game/outer-dungeons.js의 화면 모델이 정한다. 여기서는 그리기만 한다.
 import {dsBadge, dsButton, dsIcon, dsSigil, escapeHTML as h, icon, renderButton} from './shared.js';
 import {insideOuterDungeon, outerDungeonGateView, outerDungeonView} from '../game/outer-dungeons.js';
+import {outerCombatSite} from '../game/outer-dungeon-state.js';
+import {cityActions} from '../game/city-exploration.js';
+import {expeditionActionPad} from './expedition-action-pad.js';
 import {formatWorldClock, worldWeather, worldWeekday} from '../game/world-clock.js';
 
 const WATER_ICON = Object.freeze({air:'bubble', flooded:'wave', sill:'shell'});
@@ -195,7 +198,8 @@ export function outerDungeonStrip(state) {
   const badges = [
     dsBadge({label:room.waterLabel, tone:room.water === 'air' ? 'info' : 'neutral', icon:WATER_ICON[room.water]}),
     room.bags ? dsBadge({label:'주머니 '+room.bagsLeft+' / '+room.bags, tone:'neutral'}) : '',
-    dsBadge({label:room.looked ? '살핀 방' : '아직 살피지 않음', tone:room.looked ? 'success' : 'neutral'}),
+    view.roundsUntilBreath ? dsBadge({label:view.roundsUntilBreath === 1 ? (view.rule.low ? '이번 라운드 뒤 어귀로 철수' : '이번 라운드 숨 −1') : view.roundsUntilBreath+'라운드 뒤 숨 −1', tone:'info'})
+      : dsBadge({label:room.looked ? '살핀 방' : '아직 살피지 않음', tone:room.looked ? 'success' : 'neutral'}),
   ].join('');
   return `<section class="od-strip" data-surface="parchment" data-od-tone="${h(view.tone)}" aria-label="${h(view.name)}의 규칙과 지금 방">
     <div class="od-rule">
@@ -222,8 +226,9 @@ function actionCard(row, turn, pending) {
   if (row.bag) meta.push(dsBadge({label:'숨 +'+row.bag.gain, tone:'info'}), dsBadge({label:'남은 '+row.bag.left, tone:'neutral'}));
   else if (row.verb === 'look') meta.push(dsBadge({label:row.minutes+'분', tone:'neutral'}), dsBadge({label:'처음 +25 XP', tone:'accent'}));
   else meta.push(dsBadge({label:row.minutes+'분', tone:'neutral'}));
+  if (row.breathCost) meta.push(dsBadge({label:'숨 −'+row.breathCost, tone:'info'}));
   return `<button type="button" class="od-card" data-act="discover-city" data-id="${h(row.id)}" data-turn="${h(turn)}"${title}${off}>`
-    + dsSigil(ACT_SIGIL[row.kind] || 'clue', {size:'md'})
+    + (row.kind === 'combat' ? dsIcon('sword', {size:'md'}) : dsSigil(ACT_SIGIL[row.kind] || 'clue', {size:'md'}))
     + `<span class="od-card-body"><b>${h(text)}</b><span class="od-card-meta">${meta.join('')}</span>${row.blocked ? `<small class="od-card-why">${h(row.blocked)}</small>` : ''}</span></button>`;
 }
 
@@ -260,6 +265,10 @@ function leaveBand(view, turn, pending) {
 
 // 종이 아래 던전 행동 띠: 문양 카드(살피기 · 규칙 행동 · 채집)와 이동 단추, 어귀 · 끝자리에서는 귀환.
 export function outerDungeonDock(state) {
+  if (outerCombatSite(state)) {
+    const available=cityActions(state.pendingReply ? {...state,pendingReply:undefined} : state);
+    return expeditionActionPad(state,available,'discover-city');
+  }
   const view = outerDungeonView(state);
   if (!view) return '';
   const pending = Boolean(state.pendingReply);

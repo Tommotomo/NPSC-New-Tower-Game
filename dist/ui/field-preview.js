@@ -19,6 +19,7 @@ import {updateCargoSelection} from './dungeon-supply-controls.js';
 import {renderStatusNotebook, selectStatusTab} from './status-notebook.js';
 import {applyNotebookJobAction} from './job-notebook.js';
 import {combatEngaged,combatLoadout,setCombatLoadout,setCombatDirectiveDraft,usesLegacyCombatRules} from '../game/combat-rules.js';
+import {combatRecoveryActionId} from '../game/expedition-combat.js';
 import {getJobView,syncCharacterLevel} from '../game/job-system.js';
 import {growingCurve} from '../game/level-xp.js';
 import {setCombatComboDraft,setCombatPlanDraft,setCombatTacticDraft} from '../game/combat-round.js';
@@ -696,7 +697,7 @@ async function onClick(event) {
       if (command === 'bank' && id === 'borrow' && !await confirmBankLoan(state,Number(button.dataset.quantity),button)) return;
       const source = notebook.contains(button) ? notebook : kit;
       if(command==='use'&&combatEngaged(state)&&!usesLegacyCombatRules(state)) {
-        explore('discover',state.place,{discovery:state.place+'-combat-item-'+encodeURIComponent(id)});
+        explore('discover',state.place,{discovery:combatRecoveryActionId(state,id)});
         feedback='회복 물품 사용과 반격을 정산했어.';
       } else feedback = performFieldAction(state,fieldCommand(button.dataset,button));
       if ((command === 'use' || command === 'town-sell' || command === 'sell') && !fieldView(state).bag.some(item => item.id === id)) {

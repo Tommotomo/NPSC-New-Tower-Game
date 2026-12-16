@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
-import {advanceScene} from '../dist/game/reply-turn.js';
+import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
+import {combatEngaged} from '../dist/game/combat-rules.js';
+import {combatRoundView} from '../dist/game/combat-round.js';
+import {activeCombatTarget,combatRecoveryActionId} from '../dist/game/expedition-combat.js';
+import {changePlayResource} from '../dist/game/play-resources.js';
 import {cityActions,strollSources} from '../dist/game/city-exploration.js';
 import {placeById} from '../dist/game/data.js';
 import {earnedXp,getCharacterLevel} from '../dist/game/character-progression.js';
@@ -216,7 +220,7 @@ test('looking gives 25 XP once per room, gathering needs a look and refills each
 test('when breath runs out the climber surfaces to the first room, loses thirty minutes and keeps everything', () => {
   const s=inside('떠오름');
   act(s,'od-d1-go-1'); act(s,'od-d1-look'); act(s,'od-d1-gather');
-  act(s,'od-d1-go-2'); act(s,'od-d1-go-3'); act(s,'od-d1-go-4-stairs'); act(s,'od-d1-go-5');
+  act(s,'od-d1-go-2'); act(s,'od-d1-go-3'); passStairs(s); act(s,'od-d1-go-5');
   assert.equal(dungeonRecord(s,'d1').rule,1);
   const item=D1.rooms[1].gather.id, had=s.items[item];
   const go=outerDungeonView(s).actions.find(row=>row.id==='od-d1-go-6');
@@ -289,14 +293,13 @@ test('a companion needs a bag of their own, so two travellers borrow two at once
   act(s,'od-d1-borrow');
   assert.deepEqual(dungeonRecord(s,'d1').borrowed,{2:2});
   // 셋째 숨방의 주머니 하나로는 둘이 숨을 돌리지 못한다.
-  act(s,'od-d1-go-3'); act(s,'od-d1-go-4-stairs'); act(s,'od-d1-go-5');
+  act(s,'od-d1-go-3'); passStairs(s); act(s,'od-d1-go-5');
   assert.match(action(s,'od-d1-borrow').blocked,/주머니 2개가 필요해/);
 });
 
-test('the keeper blocks the well room for now, and the scene context names the room and the rule', () => {
+test('the keeper blocks the well room before settlement, and the scene context names the room and the rule', () => {
   const s=inside('문턱',EBB);
-  act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow'); act(s,'od-d1-go-3'); act(s,'od-d1-go-4-stairs'); act(s,'od-d1-go-5'); act(s,'od-d1-borrow');
-  act(s,'od-d1-go-6');
+  reachKeeper(s);
   assert.equal(insideOuterDungeon(s).room.kind,'boss');
   assert.equal(bossSettled(s,'d1'),false);
   assert.equal(action(s,'od-d1-go-7').blocked,D1.boss.blockText);
@@ -389,6 +392,193 @@ test('screens: a gate button in the paper menu, then the rule strip, room cut, d
   act(s,'od-d1-go-1'); act(s,'od-d1-go-0');
   const debt=outerDungeonDock(s);
   assert.match(debt,/숨방의 빚[\s\S]*둘째 숨방 1[\s\S]*data-id="od-d1-leave"[\s\S]*data-id="od-d1-leave-repay"/);
+});
+
+
+function passStairs(s) {
+  if (action(s,'od-d1-observe-crab')) act(s,'od-d1-observe-crab');
+  if (action(s,'od-d1-answer-crab')) act(s,'od-d1-answer-crab');
+  act(s,'od-d1-go-4-stairs');
+}
+
+function reachKeeper(s) {
+  act(s,'od-d1-go-1'); act(s,'od-d1-go-2'); act(s,'od-d1-borrow');
+  act(s,'od-d1-go-3'); passStairs(s); act(s,'od-d1-go-5');
+  act(s,'od-d1-borrow'); act(s,'od-d1-go-6');
+}
+
+const encounterReceipt = (s, key) => s.log.findLast(row=>row.role==='system' && row[key])?.[key];
+const towerCombat = s => structuredClone({
+  activeFloor:s.tower.activeFloor,enemyHp:s.tower.enemyHp,clearedFloors:s.tower.clearedFloors,
+  observedFloors:s.tower.observedFloors,combatRules:s.tower.combatRules,
+});
+
+test('ordinary enemies offer combat and an observed response, remember a day, and guard only the lower stairs', () => {
+  const s=inside('물길',EBB);
+  act(s,'od-d1-go-1');
+  assert.ok(!action(s,'od-d1-answer-jelly'));
+  assert.ok(!action(s,'od-d1-fight-jelly'));
+  act(s,'od-d1-observe-jelly');
+  const before={rule:dungeonRecord(s,'d1').rule,minute:s.clock.elapsedMinutes,xp:s.career.bonusXp};
+  act(s,'od-d1-answer-jelly');
+  assert.equal(dungeonRecord(s,'d1').rule,before.rule);
+  assert.equal(s.clock.elapsedMinutes-before.minute,15);
+  assert.equal(s.career.bonusXp-before.xp,60);
+  assert.equal(encounterReceipt(s,'odFoe').how,'answer');
+  assert.ok(!action(s,'od-d1-observe-jelly'));
+  s.clock.elapsedMinutes+=24*60;
+  assert.ok(action(s,'od-d1-observe-jelly'));
+  act(s,'od-d1-go-2'); act(s,'od-d1-borrow'); act(s,'od-d1-go-3');
+  assert.match(action(s,'od-d1-go-4-stairs').blocked,/문틀 집게/);
+  assert.ok(!action(s,'od-d1-go-4-crack').blocked);
+  passStairs(s);
+  act(s,'od-d1-observe-eel');
+  assert.ok(action(s,'od-d1-fight-eel'));
+  act(s,'od-d1-answer-eel');
+  assert.equal(encounterReceipt(s,'odFoe').site,'d1.eel');
+  validateRecord(s);
+});
+
+test('D1 rounds use a separate site with companions, skills and consumables and save pending receipts', () => {
+  let s=inside('샛길 교전',EBB);
+  s.partyMembers=['남라온'];
+  s.companion='남라온';
+  const tower=towerCombat(s);
+  act(s,'od-d1-go-1');
+  act(s,'od-d1-observe-jelly');
+  act(s,'od-d1-fight-jelly');
+  assert.ok(combatEngaged(s));
+  assert.equal(activeCombatTarget(s).site,'d1.jelly');
+  assert.equal(activeCombatTarget(s).floor,1);
+  assert.equal(combatRoundView(s).members[0].name,'남라온');
+  assert.ok(cityActions(s).some(row=>row.combatSkill));
+  assert.ok(!action(s,'od-d1-go-2'));
+  assert.throws(()=>act(s,'od-d1-go-2'),/선택할 수 없는/);
+  assert.throws(()=>step(s,{kind:'move',place:'sunveil'}),/다른 곳으로 갈 수 없어/);
+  const dock=outerDungeonDock(s);
+  assert.match(dock,/od-d1-jelly-combat-defend/);
+  assert.match(dock,/data-attack="melee"/);
+  const potion='item.town.health';
+  s.items[potion]=1;
+  changePlayResource(s,'hp',-1);
+  act(s,combatRecoveryActionId(s,potion));
+  assert.equal(s.items[potion],0);
+  assert.equal(combatRoundView(s).round,2);
+  const attack=cityActions(s).find(row=>row.id.includes('-attack-') && row.defeatsTarget) ?? cityActions(s).find(row=>row.id.includes('-attack-'));
+  step(s,{kind:'discover',discovery:attack.id},true);
+  validateRecord(s);
+  const tampered=structuredClone(s);
+  tampered.pendingReply.scene.log.find(row=>row.combatRound).combatRound.site='d1.boss';
+  assert.throws(()=>validateRecord(tampered),/저장 형식/);
+  s=restore(s);
+  finishScene(s,s.pendingReply.id);
+  assert.equal(encounterReceipt(s,'combatRound').site,'d1.jelly');
+  assert.deepEqual(towerCombat(s),tower);
+  for (let i=0;i<4 && combatEngaged(s);i++) act(s,'od-d1-jelly-attack-melee');
+  assert.equal(encounterReceipt(s,'odFoe').how,'defeat');
+  assert.ok(!action(s,'od-d1-fight-jelly'));
+  validateRecord(s);
+});
+
+test('the keeper opens the well threshold once through either fight or breath whistle', () => {
+  for (const perk of [false,true]) {
+    const s=inside(perk?'배운 소리':'숨비소리',EBB);
+    if (perk) s.log.push({id:crypto.randomUUID(),role:'system',place:s.place,turn:s.turn,text:'숨비소리 연습을 도왔다.',cityEvent:'breath-whistle'});
+    reachKeeper(s);
+    assert.ok(action(s,'od-d1-go-7').blocked);
+    assert.ok(!action(s,'od-d1-answer-keeper'));
+    act(s,'od-d1-observe-keeper');
+    const breath=dungeonRecord(s,'d1').rule;
+    act(s,'od-d1-answer-keeper');
+    assert.equal(dungeonRecord(s,'d1').rule,breath-(perk?1:2));
+    assert.deepEqual(encounterReceipt(s,'odBoss'),{d:'d1',how:'answer'});
+    assert.ok(bossSettled(restore(s),'d1'));
+    assert.ok(!action(s,'od-d1-fight-keeper'));
+    act(s,'od-d1-go-7');
+    assert.equal(dungeonRecord(s,'d1').room,7);
+  }
+
+  const s=inside('돌문 교전',EBB);
+  s.player.sheet.stats.STR=20;
+  reachKeeper(s);
+  const tower=towerCombat(s);
+  act(s,'od-d1-observe-keeper');
+  act(s,'od-d1-fight-keeper');
+  for (let i=0;i<3 && combatEngaged(s);i++) act(s,'od-d1-boss-attack-melee');
+  assert.deepEqual(encounterReceipt(s,'odBoss'),{d:'d1',how:'defeat'});
+  assert.deepEqual(towerCombat(s),tower);
+  act(s,'od-d1-go-7');
+  validateRecord(s);
+});
+
+test('every third round costs one breath, and an empty gauge retreats at the entrance without a new clear', () => {
+  const s=ready('마지막 숨');
+  s.career.bonusXp+=15000;
+  setMinute(s,EBB);
+  act(s,'od-d1-enter');
+  reachKeeper(s);
+  act(s,'od-d1-observe-keeper');
+  act(s,'od-d1-fight-keeper');
+  const base=dungeonRecord(s,'d1').base;
+  const coins=s.field.coins;
+  const run=()=>dungeonRecord(s,'d1');
+  run().rule=1;
+  const defend='od-d1-boss-combat-defend';
+  for (let i=1;i<=2;i++) {
+    act(s,defend);
+    assert.equal(run().rule,1);
+    assert.equal(combatRoundView(s).round,i+1);
+  }
+  const last=cityActions(s).find(row=>row.id===defend);
+  assert.ok(last && !last.defeatsTarget);
+  const start=s.clock.elapsedMinutes;
+  act(s,defend);
+  const retreat=encounterReceipt(s,'odBoss');
+  assert.equal(retreat.how,'retreat');
+  assert.equal(retreat.hp,encounterReceipt(s,'combatRound').enemyHp.after);
+  assert.equal(s.clock.elapsedMinutes-start,40);
+  assert.equal(run().room,0);
+  assert.equal(run().rule,0);
+  assert.equal(run().base,base);
+  assert.equal(s.field.coins,coins);
+  assert.ok(!combatEngaged(s));
+  assert.ok(!bossSettled(s,'d1'));
+  assert.equal(receipt(s).odRoom.act,'surface');
+  assert.equal(recordedTurnMinutes(s.place,s.log.filter(row=>row.turn===s.turn)),40);
+  validateRecord(s);
+});
+
+test('manual retreat restores a fraction of the keeper HP, scales the remainder on a new entry, and rewinds', () => {
+  const s=ready('다시 잠수');
+  s.career.bonusXp+=8000;
+  setMinute(s,EBB);
+  act(s,'od-d1-enter');
+  reachKeeper(s);
+  act(s,'od-d1-observe-keeper');
+  act(s,'od-d1-fight-keeper');
+  const target=activeCombatTarget(s);
+  dungeonRecord(s,'d1').combat.hp=Math.ceil(target.maxHp/3);
+  const damaged=activeCombatTarget(s);
+  act(s,'od-d1-boss-combat-retreat');
+  const {hp,maxHp}=encounterReceipt(s,'odBoss');
+  assert.equal(hp,damaged.hp+Math.ceil(maxHp*0.3));
+  assert.equal(dungeonRecord(s,'d1').room,0);
+  assert.equal(activeCombatTarget(s),null);
+  const rewound=structuredClone(s);
+  rewindToBeforeTurn(rewound,turnRewindTarget(rewound,rewound.turn));
+  assert.equal(activeCombatTarget(rewound)?.hp,damaged.hp);
+
+  act(s,'od-d1-leave-repay');
+  s.career.bonusXp+=18000;
+  setMinute(s,EBB);
+  act(s,'od-d1-enter');
+  reachKeeper(s);
+  assert.ok(!action(s,'od-d1-observe-keeper'));
+  act(s,'od-d1-fight-keeper');
+  const next=activeCombatTarget(s);
+  assert.ok(next.maxHp>maxHp);
+  assert.equal(next.hp,Math.round(next.maxHp*hp/maxHp));
+  validateRecord(s);
 });
 
 test('dungeon screens follow the design system: registered icons, token colours only, no inline artwork', () => {

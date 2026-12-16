@@ -7,10 +7,15 @@ import {placeById} from './data.js';
 import {combatEngaged} from './combat-rules.js';
 import {getCharacterLevel} from './character-progression.js';
 import {travellingParty} from './party.js';
-import {adventureDay,worldTime} from './world-clock.js';
+import {adventureDay,worldTime,WORLD_MINUTES} from './world-clock.js';
+import {emptyRoundRecord} from './combat-round.js';
+import {combatSupplyActions} from './combat-supplies.js';
+import {outerDungeonRoundActions,outerOpponent,outerOpponentHp} from './expedition-combat.js';
+import {playResource} from './play-resources.js';
+import {SKILL_ROLE_VERSION} from './skill-roles.js';
 import {OUTER_DUNGEONS,ROOM_WATER_LABEL,outerDungeonByGate,outerDungeonById} from './outer-dungeon-data.js';
 import {
-  OUTER_DUNGEON_LOOK_XP,bagRooms,bossSettled,dungeonRecord,endReached,initialDungeonRecord,insideOuterDungeon,lookedRooms,reachedRooms,
+  OUTER_DUNGEON_LOOK_XP,bagRooms,bossSettled,dungeonRecord,endReached,foeReceipt,initialDungeonRecord,insideOuterDungeon,lookedRooms,outerCombatSite,reachedRooms,
 } from './outer-dungeon-state.js';
 
 export {insideOuterDungeon} from './outer-dungeon-state.js';
@@ -101,23 +106,25 @@ function costLabel(dungeon, room, cost, minutes) {
 }
 
 function entry(dungeon, verb, spec) {
-  const {minutes,receiptMeta,apply,...rest} = spec;
+  const {minutes,receiptMeta,apply,afterFight,validate,...rest} = spec;
   const row = {
     id:actionId(dungeon,verb), people:[], fieldUtility:true, scheduleWaitMinutes:minutes,
     invitation:dungeon.fullName, prose:spec.prose || spec.receipt,
     outerDungeon:{d:dungeon.id, verb},
     ...rest,
   };
-  if (receiptMeta) row.outerDungeonReceipt = receiptMeta;
+  if (receiptMeta || validate) row.outerDungeonReceipt = {...receiptMeta, ...(validate ? {odAction:row.id} : {})};
   // 숨이 바닥나 떠오르는 것처럼 결과가 정산할 때 정해지는 일은 영수증과 시간에 덧붙인다.
-  if (apply) row.applyField = s => {
-    const result = apply(s, s.field.outerDungeons?.[dungeon.id]);
+  const applyResult = (s, effect) => {
+    const result = effect(s, s.field.outerDungeons?.[dungeon.id]);
     if (!result) return;
     if (result.prose) row.prose += '\n\n'+result.prose;
     if (result.receipt) row.receipt += ' · '+result.receipt;
     if (result.minutes) row.scheduleWaitMinutes += result.minutes;
     if (result.receiptMeta) row.outerDungeonReceipt = {...row.outerDungeonReceipt, ...result.receiptMeta};
   };
+  if (apply) row.applyField = s => applyResult(s,apply);
+  if (afterFight) row.afterCombat = s => applyResult(s,afterFight);
   return row;
 }
 
@@ -163,7 +170,136 @@ function surface(dungeon, run, from) {
     receiptMeta:{odRoom:{d:dungeon.id, room:0, act:'surface', from}}};
 }
 
-function moveActions(state, dungeon, run, seen, tide) {
+function encounterHere(state, dungeon, run) {
+  const boss = run.room === dungeon.boss.room;
+  const enemy = boss ? dungeon.boss : dungeon.foes.find(foe => foe.room === run.room);
+  if (!enemy) return null;
+  const site = dungeon.id+'.'+(boss ? 'boss' : enemy.id);
+  const day = boss ? undefined : run.combat?.day ?? today(state);
+  if (boss ? bossSettled(state, dungeon.id) : foeReceipt(state, site, day, ['answer','defeat'])) return null;
+  const observed = boss ? state.log.some(line => line.role === 'system' && line.odBoss?.d === dungeon.id && line.odBoss.how === 'observe')
+    : foeReceipt(state, site, day, ['observe']);
+  return {enemy,site,day,boss,observed};
+}
+
+function encounterReceipt(dungeon, encounter, how, extra = {}) {
+  const {enemy,site,day,boss} = encounter;
+  if (boss) return {odBoss:{d:dungeon.id, how, ...extra}};
+  return {odFoe:{d:dungeon.id, site, room:enemy.room, foe:enemy.id, day, how, ...extra}};
+}
+
+function settleEncounter(state, dungeon, encounter, how) {
+  const receiptMeta = encounterReceipt(dungeon, encounter, how);
+  if (encounter.boss) return {receiptMeta, receipt:'우물방 문턱으로 가는 길이 열렸다'};
+  // 탑 샛길 일반종과 같은 원정 XP. 날짜가 바뀌면 새 조우를 정산한다.
+  state.career.bonusXp = Math.min(Number.MAX_SAFE_INTEGER, state.career.bonusXp + 60);
+  return {receiptMeta, receipt:'원정 +60 XP'};
+}
+
+function encounterActions(state, dungeon, run, encounter, seen) {
+  if (!encounter) return [];
+  const {enemy,site,day,boss,observed} = encounter;
+  if (!observed) return [entry(dungeon,'observe-'+enemy.id,{
+    validate:true,
+    minutes:dungeon.lookMinutes,
+    label:eul(enemy.name)+' 관찰한다',
+    aliases:[eul(enemy.name)+' 관찰한다', '상대를 관찰한다'],
+    prose:enemy.habit+'. '+enemy.clue+'.',
+    receipt:enemy.name+' 관찰 · '+enemy.clue,
+    receiptMeta:encounterReceipt(dungeon, encounter, 'observe'),
+  })];
+
+  const cost = boss ? enemy.answerCost - Number(seen.has(enemy.answerPerk)) : 0;
+  const answerMinutes = enemy.answerMinutes ?? WORLD_MINUTES.action;
+  const answer = entry(dungeon,'answer-'+enemy.id,{
+    validate:true,
+    minutes:answerMinutes,
+    breathCost:cost,
+    label:enemy.answer+(cost ? ' (숨 −'+cost+' · '+answerMinutes+'분)' : ' ('+answerMinutes+'분)'),
+    aliases:[enemy.answer, ...(boss ? ['숨비소리를 낸다'] : [])],
+    prose:enemy.resolution ?? enemy.answer+'. 길을 막던 '+iga(enemy.name)+' 자리를 비켰다.',
+    receipt:enemy.name+' 대응'+(cost ? ' · 숨 −'+cost : ''),
+    blocked:cost > run.rule ? '숨이 '+cost+'칸 필요해. 숨방에서 주머니를 빌리거나 전투를 골라 줘.' : '',
+    apply:(s,r) => {
+      r.rule -= cost;
+      const result = settleEncounter(s, dungeon, encounter, 'answer');
+      if (r.rule > dungeon.rule.empty) return result;
+      const rising = surface(dungeon, r, enemy.room);
+      return {...rising, receipt:result.receipt+' · '+rising.receipt, receiptMeta:{...result.receiptMeta, ...rising.receiptMeta}};
+    },
+  });
+  const hp = outerOpponentHp(state,dungeon,enemy,run.base,boss);
+  const {maxHp} = outerOpponent(enemy,run.base,boss);
+  const start = entry(dungeon,'fight-'+enemy.id,{
+    validate:true,
+    minutes:WORLD_MINUTES.action,
+    label:enemy.name+'와 싸운다 (HP '+hp+'/'+maxHp+')',
+    aliases:[enemy.name+'와 싸운다', '전투를 시작한다'],
+    receipt:enemy.name+' 교전 시작 · 적 HP '+hp+'/'+maxHp,
+    prose:enemy.name+' 쪽으로 다가가 무기를 들었다.',
+    blocked:playResource(state,'hp').current <= 0 ? '체력이 바닥났어. 물 위로 올라가 회복해 줘.' : '',
+    apply:(s,r) => {
+      r.combat = {site,...(boss ? {} : {day}),hp,rules:{...emptyRoundRecord(s),engaged:true,
+        skillRoles:SKILL_ROLE_VERSION,balanceVersion:2}};
+    },
+  });
+  return [answer, start];
+}
+
+function battleActions(state, active) {
+  const {dungeon,run,enemy,boss,combat} = active;
+  const encounter = {enemy,boss,site:combat.site,day:combat.day};
+  const {rule} = dungeon;
+  const spend = (combat.rules.round + 1) % rule.roundsPerBreath === 0;
+  const noKill = spend && run.rule <= 1;
+  const maxHp = outerOpponent(enemy,run.base,boss).maxHp;
+
+  return [...outerDungeonRoundActions(state,combat.site,{noKill}), ...combatSupplyActions(state)].map(action => {
+    const {combatRound:round,combatTactic:tactic} = action;
+    const retreat = tactic?.kind === 'retreat';
+    return entry(dungeon,retreat ? 'retreat' : 'round',{
+      ...action,
+      validate:true,
+      minutes:retreat ? rule.surfaceMinutes : WORLD_MINUTES.combat,
+      afterFight:(s,r) => {
+        if (round && spend) r.rule--;
+        if (retreat || r.rule <= rule.empty) {
+          delete r.combat;
+          const hp = retreat ? tactic.recoveredHp : round.enemyHp.after;
+          const receiptMeta = encounterReceipt(dungeon, encounter, 'retreat', {hp,maxHp});
+          if (retreat) {
+            r.room = 0;
+            return {receiptMeta};
+          }
+          const rising = surface(dungeon, r, enemy.room);
+          return {...rising, receipt:'숨 −1 · 전투 철수 · '+rising.receipt,
+            receiptMeta:{...receiptMeta, ...rising.receiptMeta}};
+        }
+        if (round.victory) {
+          delete r.combat;
+          const result = settleEncounter(s, dungeon, encounter, 'defeat');
+          return spend ? {...result, receipt:'숨 −1 · '+result.receipt} : result;
+        }
+        r.combat.hp = round.enemyHp.after;
+        return spend ? {receipt:'숨 −1'} : null;
+      },
+    });
+  });
+}
+
+export function outerDungeonEncounterDetails(state) {
+  const inside = insideOuterDungeon(state);
+  if (!inside) return null;
+  const encounter = encounterHere(state, inside.dungeon, inside.run);
+  if (!encounter?.observed) return [];
+  const {dungeon,run} = inside;
+  const {enemy,boss} = encounter;
+  const hp = run.combat?.hp ?? outerOpponentHp(state,dungeon,enemy,run.base,boss);
+  return [{name:enemy.name,kind:boss ? '유적 주인' : '일반종',appearance:enemy.habit,clue:enemy.clue,
+    hp,maxHp:outerOpponent(enemy,run.base,boss).maxHp}];
+}
+
+function moveActions(state, dungeon, run, seen, tide, encounter) {
   const rule = dungeon.rule;
   const here = dungeon.rooms[run.room];
   const settled = bossSettled(state, dungeon.id);
@@ -172,6 +308,7 @@ function moveActions(state, dungeon, run, seen, tide) {
     const {cost,note} = moveCost(dungeon, link, tide, seen);
     const minutes = dungeon.moveMinutes;
     const blocked = link.forward && link.needsBoss && !settled ? dungeon.boss.blockText
+      : link.forward && encounter?.enemy.link && link.key === encounter.enemy.link ? encounter.enemy.name+' 때문에 아래 계단이 막혀 있다.'
       : cost > run.rule ? iga(rule.name)+' 모자라. '+(here.index === 0 ? '어귀에서 숨을 고르고 내려가 줘.' : '공기주머니를 빌리거나 어귀 쪽으로 돌아가 줘.')
       : '';
     const empties = cost > 0 && cost === run.rule && room.index !== 0;
@@ -282,6 +419,7 @@ function settleLeave(dungeon, run, repay) {
     }
     run.credit = 0;
   }
+  delete run.combat;
   run.borrowed = {};
   run.inside = false;
   run.room = 0;
@@ -332,7 +470,10 @@ export function outerDungeonActions(state) {
     const dungeon = outerDungeonAtGate(state);
     return dungeon ? [enterAction(state, dungeon)] : [];
   }
+  const active = outerCombatSite(state);
+  if (active) return battleActions(state, active);
   const {dungeon,run} = inside;
+  const encounter = encounterHere(state, dungeon, run);
   const seen = seenEvents(state);
   const tide = outerDungeonTide(state, dungeon);
   const looked = lookedRooms(state, dungeon.id);
@@ -341,7 +482,8 @@ export function outerDungeonActions(state) {
     ...bagActions(state, dungeon, run),
     ...refillAction(state, dungeon, run),
     ...gatherAction(state, dungeon, run, looked),
-    ...moveActions(state, dungeon, run, seen, tide),
+    ...encounterActions(state, dungeon, run, encounter, seen),
+    ...moveActions(state, dungeon, run, seen, tide, encounter),
     ...leaveActions(state, dungeon, run),
   ];
 }
@@ -427,12 +569,13 @@ export function outerDungeonView(state) {
   const looked = lookedRooms(state, dungeon.id);
   const owed = owedBags(dungeon, run);
   const borrowedNow = sum(run.borrowed);
-  const actions = outerDungeonActions(state).map(row => ({
+  const actions = (run.combat ? [] : outerDungeonActions(state)).map(row => ({
     id:row.id, verb:row.outerDungeon.verb, label:row.label, minutes:row.scheduleWaitMinutes,
-    kind:row.move ? 'move' : ACT_KIND[row.outerDungeon.verb] || 'clue',
+    kind:row.move ? 'move' : row.outerDungeon.verb.startsWith('fight-') ? 'combat' : ACT_KIND[row.outerDungeon.verb] || 'clue',
     ...(row.blocked ? {blocked:row.blocked} : {}),
     ...(row.move ? {move:row.move, target:dungeon.rooms[row.move.to].name} : {}),
     ...(row.bag ? {bag:row.bag} : {}),
+    ...(row.breathCost ? {breathCost:row.breathCost} : {}),
     ...(row.leave ? {leave:row.leave} : {}),
   }));
   return {
@@ -444,6 +587,7 @@ export function outerDungeonView(state) {
       ...(room.kind === 'boss' ? {boss:{name:dungeon.boss.name, clue:dungeon.boss.clue, settled:bossSettled(state, dungeon.id)}} : {})},
     step:room.index, steps:dungeon.rooms.length - 1,
     rule:{id:rule.id, name:rule.name, now:run.rule, max:run.max, low:run.rule <= 1},
+    roundsUntilBreath:run.combat ? rule.roundsPerBreath - run.combat.rules.round % rule.roundsPerBreath : null,
     borrowed:{count:borrowedNow, minutes:borrowedNow * rule.bagFillMinutes},
     owed:{total:owed.total, rooms:owed.rooms.map(row => ({name:row.room.name, count:row.count})), minutes:owed.total * rule.bagFillMinutes, creditGain:rule.creditGain},
     tide:tideView(state, dungeon),

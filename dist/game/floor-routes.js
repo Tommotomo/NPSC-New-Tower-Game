@@ -42,7 +42,7 @@ export function floorRouteBonus(floor) {
 }
 
 function lostPreservation(state,floor) {
-  return state.log?.some(row=>row.combatHit?.floor===floor)||Boolean(state.tower.enemyHp?.[floor]);
+  return state.log?.some(row=>(row.combatHit?.site ?? row.combatHit?.floor)===floor)||Boolean(state.tower.enemyHp?.[floor]);
 }
 
 function preservationPayment(state,row) {

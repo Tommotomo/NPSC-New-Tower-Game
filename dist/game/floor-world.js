@@ -16,7 +16,7 @@ import {investigationActions,investigationLead} from './dungeon-investigation.js
 import {WORLD_MINUTES,worldTime} from './world-clock.js';
 import {specialRoomDoor,specialRoomScene} from './special-rooms.js';
 import {districtScene} from './districts.js';
-import {outerDungeonScene} from './outer-dungeons.js';
+import {outerDungeonEncounterDetails,outerDungeonScene} from './outer-dungeons.js';
 import {catOpeningWarning} from './cats.js';
 
 const outskirts = {
@@ -541,7 +541,7 @@ export function floorEncounter(state) {
 
 function lastContact(state,floor) {
   const last=state.log.findLast(row=>row.sceneAction==='move' || (row.place && row.place!==state.place) ||
-    row.role==='system' && (row.combatHit?.floor===floor || row.combatTactic?.floor===floor ||
+    row.role==='system' && ((row.combatHit?.site ?? row.combatHit?.floor)===floor || (row.combatTactic?.site ?? row.combatTactic?.floor)===floor ||
       row.cityEvent===state.place+'-take-cover' || (row.longInvestigation && row.cityEvent===state.place+'-trace')));
   return last?.place===state.place ? last : null;
 }
@@ -601,6 +601,8 @@ export function floorActions(state) {
 }
 
 export function activeEncounterDetails(state) {
+  const outer=outerDungeonEncounterDetails(state);
+  if (outer) return outer;
   const local=progress(state);
   if (!local) return activeExpeditionDetails(state);
   if (local.stage!=='sighted') return [];

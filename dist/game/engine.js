@@ -7,7 +7,7 @@ import {migrateCareerJobs} from './career-jobs.js';
 import {progression} from './character-progression.js';
 import {restoreCompletedSceneState} from './completed-scene.js';
 import {growingCurve} from './level-xp.js';
-import {validStagedCombat} from './expedition-combat.js';
+import {validOuterCombatHealth,validStagedCombat} from './expedition-combat.js';
 import {recoverSavedTravel} from './recover-travel.js';
 import {recoverRpCalendar} from './recover-rp-calendar.js';
 import {leavesLocalSite} from './scene-travel.js';
@@ -45,7 +45,7 @@ import {restoreChronicle} from './chapter-memory.js';
 import {recoverGuildRescueProgress} from './guild-rescue-progress.js';
 import {validCombatSupplyReceipt} from './combat-supplies.js';
 import {restoreFloorRoutes,validFloorRoutes,validStagedFloorRoutes} from './floor-routes.js';
-import {stageCityEncounter} from './city-exploration.js';
+import {stageCityEncounter,validStagedOuterDungeonCombat} from './city-exploration.js';
 import {homeTravelSavedMinutes,initialHomeState,noteHomeMovement,restoreHomeState,validHomeState} from './home-city.js';
 import {applyOnboardRecovery,findVoyageRoute,initialVoyageState,noteContinentVisit,restoreVoyageState,validVoyageState} from './voyage-routes.js';
 import {retainedDialogueAffinity} from './affinity.js';
@@ -349,7 +349,7 @@ function isValidState(s) {
     && hasPlace(s.place) && Array.isArray(s.visited) && s.visited.every(hasPlace) && s.visited.includes(s.place)
     && Array.isArray(s.discovered) && s.discovered.every(hasPlace) && s.visited.every(id => s.discovered.includes(id))
     && validPartyName(s.companion) && validPartyName(s.encounter) && validPartyRoster(s) && whole(s.items?.[PRACTICE.rewardId])
-    && validField(s) && validCareer(s) && validTower(s) && validHomeState(s) && validVoyageState(s.voyage) && validCombatRules(s) && validRelationshipTrust(s) && validRecoveryState(s) && validSchedules(s) && validFloorRoutes(s) && s.tower.activeFloor === (placeById[s.place].towerFloor ?? null)
+    && validField(s) && validCareer(s) && validTower(s) && validHomeState(s) && validVoyageState(s.voyage) && validCombatRules(s) && validOuterCombatHealth(s) && validRelationshipTrust(s) && validRecoveryState(s) && validSchedules(s) && validFloorRoutes(s) && s.tower.activeFloor === (placeById[s.place].towerFloor ?? null)
     && PLACES.every(p => p.towerFloor == null || s.visited.includes(p.id) === s.tower.exploredFloors.includes(p.towerFloor))
     && whole(s.turn) && typeof s.completed === 'boolean' && s.practice?.id === PRACTICE.id
     && typeof s.practice.prepared === 'boolean' && whole(s.practice.attempts)
@@ -427,7 +427,7 @@ function isValidPending(state) {
     && scene.clock.elapsedMinutes === state.clock.elapsedMinutes + recordedTurnMinutes(state.place,scene.log)
     && validStagedGrowth(state,scene)
     && validStagedNpcGrowth(state,scene)
-    && validStagedCombat(state,scene)
+    && (validStagedOuterDungeonCombat(state,scene) ?? validStagedCombat(state,scene))
     && validStagedRecovery(state,scene)
     && validStagedSchedule(state,scene)
     && validStagedFloorRoutes(state,scene,stageCityEncounter)

@@ -52,6 +52,13 @@ function validRun(run, dungeon) {
     const room = dungeon.rooms[Number(key)];
     if (!room || String(room.index) !== key || !room.gather || !whole(day)) return false;
   }
+  if (run.combat !== undefined) {
+    const {site,day,hp,rules} = run.combat || {};
+    const boss = site === dungeon.id+'.boss' && run.room === dungeon.boss.room;
+    const foe = dungeon.foes.some(entry => site === dungeon.id+'.'+entry.id && run.room === entry.room);
+    if (!run.inside || !whole(hp) || hp === 0 || !record(rules) ||
+        !(boss && day === undefined || foe && whole(day))) return false;
+  }
   if (run.inside) return run.entered > 0 && run.base >= 1 && run.max >= rule.max;
   return true;
 }
@@ -84,6 +91,28 @@ export function insideOuterDungeon(state) {
     }
   }
   return null;
+}
+
+// The room and its monster must agree even when an older save was moved elsewhere.
+export function outerCombatSite(state) {
+  const inside = insideOuterDungeon(state);
+  const combat = inside?.run.combat;
+  if (!combat) return null;
+  const {dungeon,run,room} = inside;
+  const boss = combat.site === dungeon.id+'.boss';
+  const enemy = boss ? dungeon.boss : dungeon.foes.find(foe => combat.site === dungeon.id+'.'+foe.id);
+  return enemy?.room === room.index ? {...inside,combat,enemy,boss} : null;
+}
+
+export function foeReceipt(state, site, day, how) {
+  return state.log?.some(line => line.role === 'system' && line.odFoe?.site === site &&
+    line.odFoe.day === day && how.includes(line.odFoe.how));
+}
+
+export function bossHpRatio(state, id) {
+  const previous = state.log?.findLast(line => line.role === 'system' && line.odBoss?.d === id && line.odBoss.how === 'retreat')?.odBoss;
+  return previous && whole(previous.hp) && previous.hp > 0 && whole(previous.maxHp) && previous.maxHp >= previous.hp
+    ? previous.hp / previous.maxHp : 1;
 }
 
 const receiptLines = state => (state?.log || []).filter(line => line?.role === 'system' && (line.odRoom || line.odBoss || line.odEnd));
