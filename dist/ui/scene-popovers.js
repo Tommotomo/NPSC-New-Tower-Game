@@ -139,7 +139,7 @@ export function bindScenePopovers(root) {
   const opts = {signal: events.signal};
   let active = null, drag = null, resize = null, rememberedTab = 'news';
   let schedFilter = 'all', schedSelectedId = null;
-  // 매일 · 며칠마다 되풀이되는 정기 일정은 기본으로 접어 둔다(오늘 것만 보인다). 켠 선택은 기기에 남긴다.
+  // 되풀이되는 정기 일정(화덕 교대 · 소식배 등)은 기본으로 접어 둔다. 꺼 두면 오늘 것도 격자에 나오지 않는다. 켠 선택은 기기에 남긴다.
   const SCHED_DAILY_KEY = 'npsc:tower:sched-daily';
   let schedDaily = (() => { try { return win.localStorage?.getItem(SCHED_DAILY_KEY) === '1'; } catch { return false; } })();
   // 일정표 보기(주간 · 월간)는 기기에 남긴다.
@@ -227,7 +227,8 @@ export function bindScenePopovers(root) {
     let visibleIds = [];
     for (const chip of box.querySelectorAll('[data-sched-pick]')) {
       const kindOk = schedFilter === 'all' || chip.dataset.schedKind === schedFilter;
-      const dailyOk = schedDaily || chip.dataset.recurring !== 'true';
+      // 「정기 일정」만 골라 볼 때는 체크와 상관없이 보인다.
+      const dailyOk = schedDaily || schedFilter === 'schedule' || chip.dataset.recurring !== 'true';
       const show = kindOk && dailyOk;
       chip.hidden = !show;
       // 고른 일정은 지금 보는 격자(주간 · 월간) 안의 것이어야 한다.

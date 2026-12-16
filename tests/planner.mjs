@@ -389,11 +389,12 @@ test('monthly view: a week-aligned grid from this Sunday through day thirty, wit
 });
 
 test('monthly view wiring: the chosen view is remembered, filters apply to both grids, and the selection stays in the visible grid', () => {
+  const popovers = readFileSync(new URL('ui/scene-popovers.js', root), 'utf8');
   // 되풀이되는 정기 일정은 기본으로 접혀 있다. 켠 선택만 기기에 남는다.
   const tab = readFileSync(new URL('ui/weekly-schedule.js', root), 'utf8');
   assert.match(tab, /data-sched-daily><span>반복되는 정기 일정<\/span>/u, 'the repeat toggle starts unchecked');
-  assert.match(tab, /item\.recurring \|\| \(item\.kind === 'schedule' && dayIdx > 0\)/u, 'in the month grid every later regular schedule counts as a repeat');
-  const popovers = readFileSync(new URL('ui/scene-popovers.js', root), 'utf8');
+  assert.match(tab, /const recurring = item\.recurring \|\| item\.kind === 'schedule';/u, 'every regular schedule chip, today included, follows the repeat toggle');
+  assert.match(popovers, /const dailyOk = schedDaily \|\| schedFilter === 'schedule' \|\| chip\.dataset\.recurring !== 'true';/u, 'choosing the regular-schedule filter shows them regardless');
   assert.match(popovers, /const SCHED_VIEW_KEY = 'npsc:tower:sched-view';/u);
   assert.match(popovers, /let schedDaily = \(\(\) => \{ try \{ return win\.localStorage\?\.getItem\(SCHED_DAILY_KEY\) === '1'; \} catch \{ return false; \} \}\)\(\);/u);
   assert.match(popovers, /pane\.hidden = pane\.dataset\.schedViewPanel !== schedView;/u);

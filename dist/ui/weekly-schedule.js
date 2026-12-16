@@ -84,7 +84,10 @@ function detailCardHTML(state, item, days, action, hidden) {
     '</div></article>';
 }
 
-function chipHTML(item, firstId, extraClass = '', recurring = item.recurring) {
+// 정기 일정(화덕 교대 · 소식배처럼 되풀이되는 것)은 오늘 것까지 모두 「반복되는 정기 일정」 체크를 따른다.
+// 꺼 두면 격자에서 하나도 보이지 않는다(아래 접힌 목록과 「정기 일정」 거르기로는 언제든 볼 수 있다).
+function chipHTML(item, firstId, extraClass = '') {
+  const recurring = item.recurring || item.kind === 'schedule';
   const filterKind = item.kind === 'climax' || item.kind === 'open' ? 'news' : item.kind;
   const selected = item.id === firstId;
   return '<button type="button" class="wsched-chip ev-' + h(item.kind) + extraClass + (selected ? ' is-selected' : '') + (recurring ? ' is-recurring' : '') + (item.past ? ' is-past' : '') + '"' +
@@ -119,8 +122,7 @@ function monthGridHTML(model, firstId) {
     const dayHead = inRange
       ? '<button type="button" class="wmonth-day" data-planner="event-new" data-date="' + key + '" title="' + h(full) + '에 일정 적기" aria-label="' + h(full) + '에 일정 적기">' + h(label) + (dayIdx === 0 ? '<i>오늘</i>' : '') + '</button>'
       : '<span class="wmonth-day">' + h(label) + '</span>';
-    // 달력에서는 되풀이되는 정기 일정(매일 · 사흘마다)이 칸을 메우지 않게, 오늘 것만 두고 나머지는 「반복되는 정기 일정」을 켰을 때만 보인다.
-    const chips = inRange ? (byDay.get(dayIdx) || []).map(item => chipHTML(item, firstId, ' wmonth-chip', item.recurring || (item.kind === 'schedule' && dayIdx > 0))).join('') : '';
+    const chips = inRange ? (byDay.get(dayIdx) || []).map(item => chipHTML(item, firstId, ' wmonth-chip')).join('') : '';
     cells += '<div class="wmonth-cell' + (dayIdx === 0 ? ' is-today' : '') + (inRange ? '' : ' is-out') + '">' + dayHead + chips + '</div>';
   }
   const last = model.allDays[model.span - 1];
