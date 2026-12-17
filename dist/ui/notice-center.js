@@ -145,7 +145,7 @@ export function normalizeNoticeBadge(badge) {
  */
 export function isSceneInlineSystemEntry(entry) {
   if (!entry || entry.role !== 'system') return false;
-  if (entry.bondOffer) return true;
+  if (entry.bondOffer || entry.odFoe?.reward) return true;
   if (entry.combatRound || entry.combatHit || entry.enemyStrike || entry.combatTactic) return true;
   if (
     entry.fieldAction ||

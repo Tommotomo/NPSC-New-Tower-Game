@@ -269,9 +269,9 @@ dialog.od-gate {
 #game .od-poster .scene-poster-tag { color: var(--od-tone); border-color: var(--od-tone-line); }
 
 /* 던전 안에서는 바탕 빛이 그 던전의 규칙 색으로 바뀐다. */
-html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="heat"],[data-od-tone="smoke"],[data-od-tone="shade"])) { --od-glow: var(--ds-status-warning); }
-html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="knot"],[data-od-tone="keys"])) { --od-glow: var(--ds-accent-default); }
-html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="lost"],[data-od-tone="blade"])) { --od-glow: var(--ds-status-success); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="heat"],[data-od-tone="smoke"],[data-od-tone="shade"],[data-od-tone="dusk"])) { --od-glow: var(--ds-status-warning); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="knot"],[data-od-tone="keys"],[data-od-tone="mana"],[data-od-tone="canal"])) { --od-glow: var(--ds-accent-default); }
+html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-outer-dungeon:has(.od-strip:is([data-od-tone="lost"],[data-od-tone="blade"],[data-od-tone="roots"])) { --od-glow: var(--ds-status-success); }
 html[data-skin="field"][data-visual-theme="d3"] .play-desk.is-reading-layout.is-outer-dungeon::after {
   background:
     radial-gradient(ellipse 60% 55% at 0% 100%, color-mix(in srgb, var(--od-glow, var(--ds-status-info)) 26%, transparent), transparent 70%),

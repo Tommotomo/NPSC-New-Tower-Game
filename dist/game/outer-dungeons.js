@@ -11,7 +11,9 @@ import {adventureDay,calendarDayIndex,WORLD_MINUTES} from './world-clock.js';
 import {emptyRoundRecord} from './combat-round.js';
 import {combatSupplyActions} from './combat-supplies.js';
 import {combatVictoryBonus,outerDungeonRoundActions,outerOpponent,outerOpponentHp} from './expedition-combat.js';
-import {floorClearCoins,floorClearXp} from './expedition.js';
+import {EXPEDITION_DISCOVERY_XP,floorClearCoins,floorClearXp,sideEncounterLoot} from './expedition.js';
+import {luckyMaterialHarvest} from './expedition-stats.js';
+import {monsterManaStoneDrop} from './mana-stone-loot.js';
 import {formatMoney} from './currency.js';
 import {playResource} from './play-resources.js';
 import {SKILL_ROLE_VERSION} from './skill-roles.js';
@@ -226,6 +228,19 @@ function giveBossReward(state, dungeon, base, how) {
   };
 }
 
+function giveFoeReward(state,encounter,floor) {
+  const key='outer:'+encounter.site+'/'+encounter.day;
+  const {rewards}=luckyMaterialHarvest(state,{id:key,rewards:sideEncounterLoot(floor),receipt:'',prose:''});
+  const stone=monsterManaStoneDrop(state,floor,key);
+  const granted=new Map();
+  for (const item of stone ? [...rewards,stone] : rewards) {
+    if (!Number.isSafeInteger((state.items[item.id] || 0)+1)) continue;
+    takeDungeonItem(state,item);
+    granted.set(item.id,{id:item.id,name:item.name,quantity:(granted.get(item.id)?.quantity || 0)+1});
+  }
+  return [...granted.values()];
+}
+
 function settleEncounter(state, dungeon, encounter, how, base) {
   const receiptMeta = encounterReceipt(dungeon, encounter, how);
   if (encounter.boss) {
@@ -234,9 +249,12 @@ function settleEncounter(state, dungeon, encounter, how, base) {
     const reward = giveBossReward(state,dungeon,base,how);
     return {...reward, receipt:opened+' · '+reward.receipt, receiptMeta:{...receiptMeta,...reward.receiptMeta}};
   }
-  // 탑 샛길 일반종과 같은 원정 XP. 날짜가 바뀌면 새 조우를 정산한다.
-  state.career.bonusXp = Math.min(Number.MAX_SAFE_INTEGER, state.career.bonusXp + 60);
-  return {receiptMeta, receipt:'원정 +60 XP'};
+  state.career.bonusXp = Math.min(Number.MAX_SAFE_INTEGER, state.career.bonusXp + EXPEDITION_DISCOVERY_XP);
+  const xp='원정 +'+EXPEDITION_DISCOVERY_XP+' XP';
+  if (state.legacyOuterDungeonFoeReward) return {receiptMeta,receipt:xp};
+  const items=giveFoeReward(state,encounter,base);
+  receiptMeta.odFoe.reward={floor:base,items:items.map(({id,quantity})=>({id,quantity}))};
+  return {receiptMeta,receipt:[xp,...items.map(({name,quantity})=>name+' ×'+quantity+' 획득')].join(' · ')};
 }
 
 function encounterActions(state, dungeon, run, encounter, seen) {

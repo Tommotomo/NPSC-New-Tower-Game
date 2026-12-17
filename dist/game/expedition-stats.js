@@ -14,10 +14,10 @@ export function harvestChanceSixths(state) {
 
 // One result per site and save. Opening the bag or reloading cannot reroll a harvest.
 export function luckyHarvest(state,encounter) {
-  return yardSeedHarvest(state,catHarvest(state,statHarvest(state,encounter)));
+  return yardSeedHarvest(state,catHarvest(state,luckyMaterialHarvest(state,encounter)));
 }
 
-function statHarvest(state,encounter) {
+export function luckyMaterialHarvest(state,encounter) {
   const luck=effectiveStat(state,'LUK');
   if (!Number.isInteger(luck) || !encounter.rewards?.length) return encounter;
   let hash=2166136261;

@@ -14,11 +14,12 @@ import {townShops} from '../dist/game/city-markets.js';
 import {dungeonEntryStatus,leafSide,predatorRoute} from '../dist/game/outer-dungeon-rules.js';
 import {placeById} from '../dist/game/data.js';
 import {earnedXp,getCharacterLevel} from '../dist/game/character-progression.js';
-import {recordedTurnMinutes,worldTime} from '../dist/game/world-clock.js';
+import {adventureDay,recordedTurnMinutes,worldTime} from '../dist/game/world-clock.js';
 import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
-import {districtGoId,inDistrict} from '../dist/game/districts.js';
+import {districtGoId,districtLeaveId,inDistrict} from '../dist/game/districts.js';
 import {fieldQuestView,fieldView,findFixedItem,performFieldAction} from '../dist/game/field-kit.js';
 import {floorSceneContext} from '../dist/game/floor-world.js';
+import {monsterManaStoneDrop} from '../dist/game/mana-stone-loot.js';
 import {OD1_ITEMS,OUTER_DUNGEONS,outerDungeonById} from '../dist/game/outer-dungeon-data.js';
 import {OUTER_DUNGEON_LOOK_XP,bossHpRatio,bossSettled,dungeonRecord,endReached,lookedRooms,outerDungeonChronicle,outerDungeonWelcome,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
 import {
@@ -247,7 +248,13 @@ test('D4 closes one day in five, hides unobserved directions, and withdraws on t
     dungeonAct(s,d,'go-'+(from+1)+'-'+leafSide(s,from));
   }
   assert.equal(runOf(s,d).rule,0);
-  assert.equal(verifyDungeonEnd(s,d).items['item.od4.old-charcoal'],1);
+  const home=verifyDungeonEnd(s,d);
+  assert.equal(home.items['item.od4.old-charcoal'],1);
+  assert.match(outerDungeonWelcome(home,d.gate),/숯장이.*누운 잎/);
+  assert.ok(home.log.some(line=>line.role==='gm' && line.text.includes('금줄 매듭을 다시 고쳐 맨다')));
+  act(home,districtLeaveId(d.town));
+  act(home,districtGoId(d.gate));
+  assert.ok(floorSceneContext(home).beat.includes(d.hospitality.welcome));
 });
 
 test('D5 observes the medicinal root and keeps it through lantern retreat and dawn',()=>{
@@ -273,12 +280,23 @@ test('D5 observes the medicinal root and keeps it through lantern retreat and da
   assert.equal(insideOuterDungeon(dawn),null);
   assert.equal(dawn.log.findLast(row=>row.odTimeExit)?.odTimeExit.reason,'dawn');
   assert.equal(endReached(dawn,d.id),false);
+  assert.equal(outerDungeonWelcome(dawn,d.gate),'');
   assert.equal(dawn.items['item.od5.one-root'],1);
   assert.equal(dawn.items[d.boss.loot.id],1);
   setMinute(dawn,20*60);
   for (const verb of ['enter','go-1','go-2','go-3','go-4','go-5','wait-dark','go-6']) dungeonAct(dawn,d,verb);
   assert.ok(outerDungeonView(dawn).end.loot.some(item=>item.name==='한 뿌리 약초'));
-  verifyDungeonEnd(dawn,d);
+  const beforeDawn=restore(dawn);
+  setMinute(beforeDawn,4*60+55);
+  const morning=dispatchStaged(beforeDawn,d,'look');
+  assert.equal(insideOuterDungeon(morning),null);
+  assert.equal(morning.items[d.end.keepsake.id],1);
+  assert.match(outerDungeonWelcome(morning,d.gate),/사공.*등불 덮개/);
+  const home=verifyDungeonEnd(dawn,d);
+  assert.ok(home.log.some(line=>line.role==='gm' && line.text.includes('반딧불 이야기를 아이에게')));
+  act(home,districtLeaveId(d.town));
+  act(home,districtGoId(d.gate));
+  assert.ok(floorSceneContext(home).beat.includes(d.hospitality.welcome));
 });
 
 function overseasGate(id) {
@@ -1197,6 +1215,91 @@ test('ordinary enemies offer combat and an observed response, remember a day, an
   act(s,'od-d1-answer-eel');
   assert.equal(encounterReceipt(s,'odFoe').site,'d1.eel');
   validateRecord(s);
+});
+
+test('ordinary reward parity follows entry depth and pays once per foe and day on response or victory', () => {
+  function observedJelly(level) {
+    const s=ready('일반종 보수');
+    s.player.sheet.level='Lv '+level;
+    setMinute(s,EBB);
+    for (const verb of ['enter','go-1','observe-jelly']) dungeonAct(s,D1,verb);
+    const floor=level-5;
+    assert.equal(runOf(s,D1).base,floor);
+    const day=adventureDay(s.clock);
+    const key='outer:d1.jelly/'+day;
+    let stone;
+    // Choose a reproducible slot whose first daily settlement includes a stone.
+    for (let i=0;i<512 && !stone;i++) {
+      s.id='00000000-0000-4000-8000-'+String(i).padStart(12,'0');
+      stone=monsterManaStoneDrop(s,floor,key);
+    }
+    assert.ok(stone);
+    return {s,stone,day};
+  }
+
+  const {s,stone,day}=observedJelly(9);
+  const start=structuredClone(s);
+  const material='loot.Z01.2';
+  assert.ok(!s.items[material] && !s.items[stone.id]);
+
+  step(s,{kind:'discover',discovery:'od-d1-answer-jelly'},true);
+  const tampered=structuredClone(s);
+  tampered.pendingReply.scene.log.find(row=>row.odFoe?.reward).odFoe.reward.floor++;
+  assert.throws(()=>validateRecord(tampered),/저장 형식/);
+  const answered=restore(s);
+  finishScene(answered,answered.pendingReply.id);
+  const response=encounterReceipt(answered,'odFoe');
+  assert.equal(response.day,day);
+  assert.deepEqual(response.reward,{floor:4,items:[
+    {id:material,quantity:answered.items[material]}, {id:stone.id,quantity:1},
+  ]});
+  assert.ok([1,2].includes(answered.items[material]));
+  assert.equal(answered.items[stone.id],1);
+  assert.equal(answered.career.bonusXp-start.career.bonusXp,60);
+  assert.equal(answered.field.coins,start.field.coins);
+  const screen=sceneView({state:answered});
+  assert.match(screen,/scene-reward-receipt/);
+  const bag=fieldView(answered).bag;
+  const materialRow=bag.find(item=>item.id===material);
+  assert.equal(materialRow?.quantity,answered.items[material]);
+  assert.equal(bag.find(item=>item.id===stone.id)?.quantity,1);
+  assert.ok(screen.includes(materialRow.name) && screen.includes(stone.name));
+  assert.ok(!action(answered,'od-d1-answer-jelly'));
+  rewindToBeforeTurn(answered,turnRewindTarget(answered,answered.turn));
+  assert.ok(!answered.items[material] && !answered.items[stone.id]);
+  act(answered,'od-d1-answer-jelly');
+  assert.deepEqual(encounterReceipt(answered,'odFoe').reward,response.reward);
+
+  const fighter=restore(start);
+  fighter.player.sheet.stats.STR=20;
+  act(fighter,'od-d1-fight-jelly');
+  const victorious=dispatchStaged(fighter,D1,'jelly-attack-melee');
+  const victory=encounterReceipt(victorious,'odFoe');
+  assert.equal(victory.how,'defeat');
+  assert.deepEqual(victory.reward,response.reward);
+  assert.equal(victorious.items[stone.id],1);
+  assert.equal(victorious.career.bonusXp-start.career.bonusXp,60);
+
+  const legacy=restore(start);
+  legacy.legacyOuterDungeonFoeReward=true;
+  step(legacy,{kind:'discover',discovery:'od-d1-answer-jelly'},true);
+  delete legacy.legacyOuterDungeonFoeReward;
+  const resumed=restore(legacy);
+  finishScene(resumed,resumed.pendingReply.id);
+  assert.equal(encounterReceipt(resumed,'odFoe').reward,undefined);
+  assert.ok(!resumed.items[material] && !resumed.items[stone.id]);
+  resumed.clock.elapsedMinutes+=1440;
+  act(resumed,'od-d1-observe-jelly');
+  act(resumed,'od-d1-answer-jelly');
+  assert.equal(encounterReceipt(resumed,'odFoe').day,day+1);
+  assert.ok(resumed.items[material]>0);
+
+  const deep=observedJelly(106);
+  const settled=dispatchStaged(deep.s,D1,'answer-jelly');
+  assert.ok(deep.stone.stoneRank>=3);
+  assert.ok(fieldView(settled).bag.some(item=>item.id===deep.stone.id && item.quantity===1));
+  assert.deepEqual(encounterReceipt(settled,'odFoe').reward,{floor:101,items:[{id:deep.stone.id,quantity:1}]});
+  assert.ok(!settled.items[material]);
 });
 
 test('D1 rounds use a separate site with companions, skills and consumables and save pending receipts', () => {

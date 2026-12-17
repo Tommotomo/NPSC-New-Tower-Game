@@ -56,25 +56,26 @@ export function pickManaStone(state, salt, floor, upgradeChance = MANA_STONE_DRO
   return manaStoneFor(kind.stat, tier.id);
 }
 
+function dropAtRate(state,floor,salt,rate,upgradeChance) {
+  const chance=rate+luckBand(state)*MANA_STONE_DROP_RATES.luckStep;
+  return roll(state,salt)<chance ? pickManaStone(state,salt,floor,upgradeChance) : null;
+}
+
+export function monsterManaStoneDrop(state,floor,encounterKey=floor) {
+  return dropAtRate(state,floor,'monster:'+encounterKey,MANA_STONE_DROP_RATES.monster);
+}
+
 // 원정 정산 한 건에서 떨어지는 마력석. 없으면 null.
 export function manaStoneDrop(state, encounter, event) {
-  let floor, chance, salt, upgrade = MANA_STONE_DROP_RATES.upgrade;
-  if (Number.isInteger(encounter?.completeFloor) && encounter.completeFloor > 0) {
-    floor = encounter.completeFloor;
-    const zoneBoss = Boolean(floorInfo.get(floor)?.isZoneBoss);
-    chance = zoneBoss ? MANA_STONE_DROP_RATES.zoneBoss : MANA_STONE_DROP_RATES.floorBoss;
-    if (zoneBoss) upgrade = MANA_STONE_DROP_RATES.zoneBossUpgrade;
-    salt = 'floor:' + floor;
-  } else {
-    const match = /^tower(\d+)-monster-response$/.exec(event || '');
-    if (!match) return null;
-    floor = Number(match[1]);
-    chance = MANA_STONE_DROP_RATES.monster;
-    salt = 'monster:' + floor;
+  const floor=encounter?.completeFloor;
+  if (Number.isInteger(floor) && floor>0) {
+    const zoneBoss=Boolean(floorInfo.get(floor)?.isZoneBoss);
+    return dropAtRate(state,floor,'floor:'+floor,
+      zoneBoss ? MANA_STONE_DROP_RATES.zoneBoss : MANA_STONE_DROP_RATES.floorBoss,
+      zoneBoss ? MANA_STONE_DROP_RATES.zoneBossUpgrade : MANA_STONE_DROP_RATES.upgrade);
   }
-  chance += luckBand(state) * MANA_STONE_DROP_RATES.luckStep;
-  if (roll(state, salt) >= chance) return null;
-  return pickManaStone(state, salt, floor, upgrade);
+  const match=/^tower(\d+)-monster-response$/.exec(event || '');
+  return match ? monsterManaStoneDrop(state,Number(match[1])) : null;
 }
 
 // 곁방 보물 상자에는 늘 한 점이 들어 있다.

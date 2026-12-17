@@ -85,6 +85,8 @@ const sideByPlace = new Map();
 const harvestByPlace = new Map();
 const seasonalByPlace = new Map();
 
+export const EXPEDITION_DISCOVERY_XP = 60;
+
 export function floorClearXp(floor) {
   return 100+10*Math.max(0,floor-1);
 }
@@ -252,6 +254,15 @@ export function sideExpeditionEncounter(state) {
   return stage === 'signs' ? entry.trace : luckyHarvest(state,entry.response);
 }
 
+// 같은 탑 구역에서 깊이가 가장 가까운 샛길 조우의 전리품을 쓴다.
+export function sideEncounterLoot(floor) {
+  const zone=floorByNumber(floor)?.zoneId;
+  const closest=floorsInZone(zone)
+    .filter(entry=>sideByPlace.has('tower'+entry.floor))
+    .sort((a,b)=>Math.abs(a.floor-floor)-Math.abs(b.floor-floor) || a.floor-b.floor)[0];
+  return closest ? sideByPlace.get('tower'+closest.floor).response.rewards ?? [] : [];
+}
+
 export function gatheringEncounters(state) {
   const floor = state.tower?.activeFloor;
   if (state.pendingReply || state.place !== 'tower'+floor || !state.tower.exploredFloors.includes(floor) || !isFloorRecorded(state,floor)) return [];
@@ -374,7 +385,7 @@ export function recordExpeditionEncounter(state, encounter) {
   const stoneNote=stone && Number.isSafeInteger((state.items[stone.id] || 0)+1)
     ? (state.items[stone.id]=(state.items[stone.id] || 0)+1, '마력석 획득 · '+stone.name+' ('+Object.entries(stone.baseStats).map(([k,v])=>k+' +'+v).join(', ')+')')
     : '';
-  const baseXp=floorXp || (newDiscovery && !encounter.fieldUtility ? 60 : 0);
+  const baseXp=floorXp || (newDiscovery && !encounter.fieldUtility ? EXPEDITION_DISCOVERY_XP : 0);
   const beforeBonus=state.career.bonusXp;
   const preparation=baseXp ? spendJobPreparation(state,{preserveDefeated:hit?.exchangeVersion>=4||tactic?.exchangeVersion>=4}) : '';
   const sharedXp=baseXp+state.career.bonusXp-beforeBonus;

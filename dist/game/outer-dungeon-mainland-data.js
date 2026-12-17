@@ -135,8 +135,9 @@ const D4 = {
   end:{room:6,image:'./assets/outer-dungeon/d4-distant-tree.webp',imageAlt:'낮은 숲 가장자리에서 안개 저편의 종열매 나무가 멀리 보인다.',
     scene:'숲 저편 가지 끝에 종열매가 보인다. 이 자리에서 발걸음을 멈춘다.',
     chronicle:'숯메 산군숲 깊은 길을 지나 종열매 나무가 보이는 자리까지 갔다. 나무에는 다가가지 않았다.',
-    keepsake:leaf,keepsakeText:'이끼못 가장자리에서 기다리던 숯장이가 한 장의 누운 잎을 내민다. 손바닥 위에서 잎맥이 눕는다.'},
+    keepsake:leaf,keepsakeText:'이끼못의 숯장이는 먼 언덕에서 발길을 멈췄다는 말을 듣고 금줄 매듭을 다시 고쳐 맨다. 손바닥에 누운 잎 한 장을 올려 준다.'},
   deeds:{boss:'마른 이끼 언덕의 멧돼지를 지나갔다',end:'종열매 나무가 보이는 자리에서 멈췄다'},
+  hospitality:{district:'charwood.mosspond',earned:'end',welcome:'숯장이가 이끼못 마른 돌에 앉을 자리를 내어 준다. 누운 잎을 따라 짚었던 바깥 숲길을 함께 되짚고, 금줄 매듭이 단단한지 살핀다.'},
   enterText:'이끼못 가장자리에서 오늘 꽃 핀 발자국이 없는 것을 확인하고, 금줄이 가리킨 숲길로 들어선다.',
   leaveText:'젖은 돌을 하나씩 밟아 이끼못의 바깥길로 돌아온다. 금줄이 물가 위에서 흔들린다.',
 };
@@ -170,8 +171,9 @@ const D5 = {
     blockText:'늙은 자라가 반딧불 물길 가운데에 떠 있다. 길을 다시 그리게 하거나 격파해야 한다.',loot:shell},
   end:{room:6,image:'./assets/outer-dungeon/d5-mist-clearing.webp',imageAlt:'물안개가 걷힌 늪 한가운데로 반딧불 몇 점이 이어진다.',
     scene:'물안개가 한 번 낮게 흩어지고 늪 한가운데에 작은 빛만 떠 있다.',chronicle:'반딧늪 반딧불 물길 끝에서 물안개가 걷히는 늪 한가운데를 보았다.',
-    keepsake:bottle,keepsakeText:'사공이 배를 묶고 빈 병 하나를 건넨다. 낮에는 빛나지 않으니 저녁 물가에서 열어 보라고 한다.'},
+    keepsake:bottle,keepsakeText:'사공이 배를 묶고 늪 한가운데서 함께 본 반딧불 이야기를 아이에게 낮은 목소리로 들려준다. 등불을 덮어 두고 돌아온 등반자에게 빈 병 하나를 건네며 저녁 물가에서 열어 보라고 한다.'},
   deeds:{boss:'가장 늙은 늪 자라가 가린 물길을 열었다',end:'물안개가 걷히는 늪 한가운데를 보았다'},
+  hospitality:{district:'glowmarsh.fireflypath',earned:'end',welcome:'사공이 반딧불 길 첫 말뚝 옆에 나란히 앉을 자리를 내어 준다. 아이는 배의 등불 덮개를 내려 두고, 다음에 길빛이 돌아올 물가를 가리킨다.'},
   enterText:'사공이 기름등을 덮어 두라고 일러 준다. 앞선 반딧불이 갈대 사이 어두운 길을 한 뼘씩 밝힌다.',
   leaveText:'사공이 좁은 쪽 물살을 타고 배를 돌린다. 반딧불 길 첫 말뚝에 줄을 건다.',
 };

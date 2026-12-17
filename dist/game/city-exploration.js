@@ -1144,6 +1144,7 @@ export function validStagedOuterDungeonCombat(state,scene) {
   try {
     const next = cloneStagedBase(state);
     if (!row.odReward && ['answer','defeat'].includes(row.odBoss?.how)) next.legacyOuterDungeonReward = true;
+    if (!row.odFoe?.reward && ['answer','defeat'].includes(row.odFoe?.how)) next.legacyOuterDungeonFoeReward = true;
     const exchange = (row.combatHit || row.combatTactic)?.exchange;
     if (exchange) {
       next.ui.combatPlan=exchange.plan;
