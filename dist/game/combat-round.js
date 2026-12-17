@@ -17,6 +17,7 @@ import {companionPerkProfile} from './affinity-perks.js';
 import {characterAffinities} from './affinity.js';
 import {enemyCombatTrait} from './combat-traits.js';
 import {combatSiteKey,encounterRules} from './combat-rules.js';
+import {canalMagicBlock} from './outer-dungeon-rules.js';
 import {healAmountFor} from './skill-roles.js';
 import {COMPANION_ROLES,COMBO_SKILLS,companionKit,innateTree,mutualPartners} from './companion-kits.js';
 import {activeCombatTarget,combatOpponent,combatDamageProfile,environmentalCombatModifiers,partyCombatSupport} from './expedition-combat.js';
@@ -183,6 +184,7 @@ function skillForSlot(kit,slot) {
 function slotState(ctx,name,slot) {
   const {record,round}=ctx,skill=skillForSlot(ctx.kits.get(name),slot);
   if ((slot==='role' || slot==='ability') && !skill) return {blocked:'이 동료는 이 칸의 기술이 없습니다.'};
+  if (ctx.magicBlock && (slot==='role' || slot==='ability')) return {blocked:ctx.magicBlock,skill};
   const pain=active(record.statuses?.allies?.[name],'pain',round);
   if (pain && (slot==='attack' || skill?.effect.type==='damage' || skill?.effect.type==='bomb' || skill?.effect.type==='dot'))
     return {blocked:'통증으로 이번 라운드에는 공격할 수 없습니다.',skill};
@@ -350,10 +352,10 @@ function comboChoices(ctx) {
       const perk=companionPerkProfile(ctx.state,name,ctx.affinities);
       return !perk.isNegative && perk.effectiveScore>=60;
     });
-    const blocked=!present ? '두 사람이 모두 파티에서 싸울 수 있어야 합니다.' : !mutualPartners(a,b) ? '서로의 협력 대상이 아닙니다.' :
+    const blocked=ctx.magicBlock || (!present ? '두 사람이 모두 파티에서 싸울 수 있어야 합니다.' : !mutualPartners(a,b) ? '서로의 협력 대상이 아닙니다.' :
       !trusted ? '두 사람 모두 신뢰 60 이상이어야 합니다.' : ctx.record.gauge<COMBO_GAUGE_COST ? '연계 게이지 '+COMBO_GAUGE_COST+'이 필요합니다 (현재 '+ctx.record.gauge+').' :
-      combo.pair.some(name=>active(ctx.record.statuses?.allies?.[name],'pain',ctx.round)) ? '통증이 남은 동료가 있습니다.' : '';
-    return {id:combo.id,name:combo.name,pair:[...combo.pair],text:combo.text,present,blocked,canCharge:trusted && mutualPartners(a,b) && ctx.record.gauge<COMBO_GAUGE_COST};
+      combo.pair.some(name=>active(ctx.record.statuses?.allies?.[name],'pain',ctx.round)) ? '통증이 남은 동료가 있습니다.' : '');
+    return {id:combo.id,name:combo.name,pair:[...combo.pair],text:combo.text,present,blocked,canCharge:!ctx.magicBlock && trusted && mutualPartners(a,b) && ctx.record.gauge<COMBO_GAUGE_COST};
   }).filter(row=>row.present);
 }
 
@@ -411,7 +413,7 @@ export function roundContext(state,{floor:requested=combatSiteKey(state)}={}) {
     kits.set(name,companionKit(name,level));
   }
   const ctx={state,floor,site,foe,record,round,enemyHp,maxHp,party,kits,statuses,intent,order,meal,pet,
-    env,affinities:characterAffinities(state)};
+    env,magicBlock:site ? canalMagicBlock(state) : '',affinities:characterAffinities(state)};
   return ctx;
 }
 

@@ -6,6 +6,7 @@ import {VALTERA_DUNGEONS,VALTERA_DUNGEON_ITEMS} from './outer-dungeon-valtera-da
 import {ARDENA_DUNGEONS,ARDENA_DUNGEON_ITEMS} from './outer-dungeon-ardena-data.js';
 import {MIRZAR_DUNGEONS,MIRZAR_DUNGEON_ITEMS} from './outer-dungeon-mirzar-data.js';
 import {SARAWA_DUNGEONS,SARAWA_DUNGEON_ITEMS} from './outer-dungeon-sarawa-data.js';
+import {NEVRA_DUNGEONS,NEVRA_DUNGEON_ITEMS} from './outer-dungeon-nevra-data.js';
 
 // 방의 물 상태. 공기 고인 방(air)은 숨을 돌리는 자리, 잠긴 방(flooded)은 숨을 쓰는 자리, 문턱(sill)은 끝자리다.
 export const ROOM_WATER_LABEL = Object.freeze({air:'공기 고인 방', flooded:'잠긴 방', sill:'문턱'});
@@ -130,7 +131,7 @@ const D1 = {
   repayText:'빌린 만큼 주머니를 천장 공기에 대고 채운다. 주둥이를 매듭짓고 고리에 다시 건다. 통통한 주머니가 벽에서 흔들린다.',
 };
 
-export const OUTER_DUNGEONS = Object.freeze([D1,...MAINLAND_DUNGEONS,...VALTERA_DUNGEONS,...ARDENA_DUNGEONS,...MIRZAR_DUNGEONS,...SARAWA_DUNGEONS]);
-export const OUTER_DUNGEON_ITEMS = Object.freeze([...Object.values(OD1_ITEMS),...MAINLAND_DUNGEON_ITEMS,...VALTERA_DUNGEON_ITEMS,...ARDENA_DUNGEON_ITEMS,...MIRZAR_DUNGEON_ITEMS,...SARAWA_DUNGEON_ITEMS]);
+export const OUTER_DUNGEONS = Object.freeze([D1,...MAINLAND_DUNGEONS,...VALTERA_DUNGEONS,...ARDENA_DUNGEONS,...MIRZAR_DUNGEONS,...SARAWA_DUNGEONS,...NEVRA_DUNGEONS]);
+export const OUTER_DUNGEON_ITEMS = Object.freeze([...Object.values(OD1_ITEMS),...MAINLAND_DUNGEON_ITEMS,...VALTERA_DUNGEON_ITEMS,...ARDENA_DUNGEON_ITEMS,...MIRZAR_DUNGEON_ITEMS,...SARAWA_DUNGEON_ITEMS,...NEVRA_DUNGEON_ITEMS]);
 export const outerDungeonById = new Map(OUTER_DUNGEONS.map(dungeon => [dungeon.id, dungeon]));
 export const outerDungeonByGate = new Map(OUTER_DUNGEONS.map(dungeon => [dungeon.gate, dungeon]));

@@ -55,12 +55,16 @@ function validRun(run, dungeon) {
   }
   if (run.routes !== undefined && (!record(run.routes) || !Object.entries(run.routes).every(([key,route]) =>
     dungeon.links.some(link=>String(link.to)===key && link.route===route && typeof route==='string')))) return false;
-  if (run.anchors !== undefined && (!['knot','steam'].includes(rule.id) || !record(run.anchors) ||
+  if (run.anchors !== undefined && (!['knot','steam','mana','canal'].includes(rule.id) || !record(run.anchors) ||
       !Object.entries(run.anchors).every(([key,value])=>{
         const room=dungeon.rooms[Number(key)];
         return room && String(room.index)===key && value===true &&
-          (rule.id==='knot' || Boolean(room.steam || room.steamRoute));
+          (rule.id==='knot' || (rule.id==='steam' && Boolean(room.steam || room.steamRoute)) ||
+            (rule.id==='mana' && room.sporePath===true) || (rule.id==='canal' && room.clockwork===true));
       }))) return false;
+  if (run.sporePaths!==undefined && (rule.id!=='mana' || !record(run.sporePaths) ||
+      !Object.entries(run.sporePaths).every(([key,day])=>dungeon.rooms[Number(key)]?.sporePath &&
+        String(Number(key))===key && Number.isSafeInteger(day)))) return false;
   if (rule.id==='roots' && run.inside) {
     const cuts=run.rootCuts ?? [];
     if (!Array.isArray(cuts) || cuts.length!==run.rule || new Set(cuts).size!==cuts.length ||

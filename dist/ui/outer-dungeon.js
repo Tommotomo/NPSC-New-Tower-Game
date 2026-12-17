@@ -54,9 +54,10 @@ function chain(rooms, {compact = false,glyph} = {}) {
       room.bags ? '주머니 '+room.bagsLeft+' / '+room.bags : '',
       room.gather && room.looked ? (room.gathered ? '오늘 거둠' : '거둘 것 있음') : '',
       room.boss && room.bossSettled ? '지나감' : '',
+      room.erased ? '포자로 길 지워짐' : room.thread ? '방울 실' : '',
     ].filter(Boolean);
     const state = [room.here ? '지금 있는 방' : room.reached ? '지나온 방' : '아직 가 보지 않은 방', room.terrain, ...tags].join(', ');
-    return `<li class="od-chain-room is-${h(room.water)} is-${h(room.kind)}${room.here ? ' is-here' : ''}${room.reached ? ' is-reached' : ''}${room.fork ? ' is-fork' : ''}" aria-label="${h(room.name)} · ${h(state)}">`
+    return `<li class="od-chain-room is-${h(room.water)} is-${h(room.kind)}${room.here ? ' is-here' : ''}${room.reached ? ' is-reached' : ''}${room.erased ? ' is-erased' : ''}${room.fork ? ' is-fork' : ''}" aria-label="${h(room.name)} · ${h(state)}">`
       + `<span class="od-chain-node" aria-hidden="true">${dsIcon(room.kind === 'boss' ? 'target' : glyph || WATER_ICON[room.water], {size:'xs'})}</span>`
       + `<span class="od-chain-name">${h(compact ? room.short : room.name)}</span>`
       + (tags.length ? `<span class="od-chain-tags">${tags.map(tag => `<em>${h(tag)}</em>`).join('')}</span>` : '')
@@ -108,6 +109,7 @@ function gateDialogHTML(view) {
           ${view.status ? dsBadge({label:view.status,tone:view.blocked ? 'warning' : 'info',icon:rule.icon}) : ''}
           ${view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'})}
           ${view.goggles==null ? '' : dsBadge({label:view.goggles ? '소금 눈부심 색안경 지님' : '소금 눈부심 색안경 없음',tone:view.goggles ? 'success' : 'neutral',icon:'eye'})}
+          ${view.coat==null ? '' : dsBadge({label:view.coat ? '납실 안감 외투 지님' : '납실 안감 외투 없음',tone:view.coat ? 'success' : 'neutral',icon:'shield'})}
           ${tide ? `<p class="od-gate-tide"><span class="od-gate-tide-now">${dsIcon(tide.ebb ? 'moon' : 'wave', {size:'sm'})}<b>${h(tide.label)}</b>${tideMeter(tide)}</span><small>${h(tide.note)}</small></p>` : ''}
         </section>
         ${debt}
@@ -233,6 +235,10 @@ export function outerDungeonStrip(state) {
     view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'}),
     view.goggles==null ? '' : dsBadge({label:view.goggles ? '색안경 지님' : '색안경 없음',tone:view.goggles ? 'success' : 'neutral',icon:'eye'}),
     view.notary==null ? '' : dsBadge({label:view.notary ? '공증인 동행' : '공증인과 떨어짐',tone:view.notary ? 'success' : 'warning',icon:'key'}),
+    view.coat ? dsBadge({label:'납실 안감 외투',tone:'success',icon:'shield'}) : '',
+    view.spore?.thread ? dsBadge({label:'방울 실 · 길 남음',tone:'success',icon:'bell'})
+      : view.spore?.erased ? dsBadge({label:'포자로 길 지워짐',tone:'warning',icon:'mist'}) : '',
+    view.clockwork==null ? '' : dsBadge({label:view.clockwork ? '태엽 장치 열림' : '태엽 장치 닫힘',tone:view.clockwork ? 'success' : 'warning',icon:'key'}),
     view.birdWarning ? dsBadge({label:view.birdWarning+' · 맹수 경보',tone:'warning',icon:'eye'}) : '',
     view.roundChange ? dsBadge({label:view.roundChange.rounds===1
       ? (view.roundChange.withdraws ? '이번 라운드 뒤 어귀로 철수' : '이번 라운드 '+view.roundChange.label)

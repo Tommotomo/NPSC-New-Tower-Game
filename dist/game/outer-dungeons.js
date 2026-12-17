@@ -7,7 +7,7 @@ import {placeById} from './data.js';
 import {combatEngaged} from './combat-rules.js';
 import {getCharacterLevel} from './character-progression.js';
 import {travellingParty} from './party.js';
-import {adventureDay,worldTime,WORLD_MINUTES} from './world-clock.js';
+import {adventureDay,calendarDayIndex,worldTime,WORLD_MINUTES} from './world-clock.js';
 import {emptyRoundRecord} from './combat-round.js';
 import {combatSupplyActions} from './combat-supplies.js';
 import {combatVictoryBonus,outerDungeonRoundActions,outerOpponent,outerOpponentHp} from './expedition-combat.js';
@@ -18,8 +18,8 @@ import {SKILL_ROLE_VERSION} from './skill-roles.js';
 import {OD1_ITEMS,OUTER_DUNGEONS,ROOM_WATER_LABEL,outerDungeonByGate,outerDungeonById} from './outer-dungeon-data.js';
 import {
   dungeonEntryStatus,dungeonMoves,dungeonRecoveryAction,dungeonRoundChange,dungeonRuleFailed,dungeonTimeWindow,
-  carriesDungeonTool,elapsedDungeonClosure,glareLookDelay,heardBirdWarning,initialRuleValue,leafSide,leafSideLabel,
-  notaryPresent,predatorRoute,ruleChangeLabel,steamObscuresRoom,
+  canalMagicBlock,carriesDungeonTool,elapsedDungeonClosure,glareLookDelay,heardBirdWarning,initialRuleValue,leafSide,leafSideLabel,
+  notaryPresent,predatorRoute,ruleChangeLabel,sporePathErased,steamObscuresRoom,
 } from './outer-dungeon-rules.js';
 import {
   OUTER_DUNGEON_LOOK_XP,bagRooms,bossSettled,dungeonRecord,endReached,foeReceipt,initialDungeonRecord,insideOuterDungeon,lookedRooms,
@@ -317,11 +317,13 @@ function battleActions(state, active) {
   const delta = (combat.rules.round + 1) % period === 0 ? dungeonRoundChange(state,dungeon,run,room) : 0;
   const noKill = delta!==0 && dungeonRuleFailed(rule,run.rule+delta);
   const maxHp = outerOpponent(enemy,run.base,boss).maxHp;
+  const magicBlock=canalMagicBlock(state);
   const actions = [...outerDungeonRoundActions(state,combat.site,{noKill}), ...combatSupplyActions(state)].map(action => {
     const {combatRound:round,combatTactic:tactic} = action;
     const retreat = tactic?.kind === 'retreat';
     return entry(dungeon,retreat ? 'retreat' : 'round',{
       ...action,
+      blocked:magicBlock && (action.combatSkill || action.combatHit?.attack==='arcane') ? magicBlock : action.blocked,
       validate:true,
       minutes:retreat ? rule.surfaceMinutes : WORLD_MINUTES.combat,
       afterFight:(s,r) => {
@@ -475,6 +477,7 @@ function moveActions(state, dungeon, run, seen, tide, encounter) {
             r.notaryRoom=room.index;
           }
           if (failed && room.index!==0) return surface(dungeon,r,room.index);
+          if (room.sporePath) (r.sporePaths ||= {})[room.index]=calendarDayIndex(s.clock,s.clock.elapsedMinutes+minutes);
           return room.kind==='end' ? recordEnd(s,dungeon,minutes) : null;
         },
       });
@@ -605,12 +608,32 @@ function dungeonRuleActions(state,dungeon,run,room) {
     rows.push(entry(dungeon,verb,{
       validate:true,minutes,label:label+' ('+(delta ? ruleChangeLabel(rule,delta)+' · ' : '')+minutes+'분)',
       aliases:[label],prose,ruleCost:actual ? ruleChangeLabel(rule,actual) : '',receipt:receipt || ruleChangeLabel(rule,actual),
-      blocked:actual===0 && !anchor && !receipt ? (delta>0 ? '이미 가득 찼어.' : rule.id==='smoke' ? '아직 숨이 가빠지지 않았어.' : '식힐 열기가 없어.') : '',
+      blocked:actual===0 && !anchor && !receipt ? (delta>0 ? '이미 가득 찼어.' : rule.id==='smoke' ? '아직 숨이 가빠지지 않았어.'
+        : rule.id==='mana' ? '아직 마력 멀미가 없어.' : '식힐 열기가 없어.') : '',
       receiptMeta:{odRoom:{d:dungeon.id,room:room.index,act:verb,delta:actual}},
       apply:(s,r) => {
         adjustRule(r,delta);
         if (anchor) (r.anchors ||= {})[room.index]=true;
       },
+    }));
+  }
+  if (room.sporePath && !run.anchors?.[room.index]) rows.push(entry(dungeon,'tie-bell-thread',{
+    validate:true,minutes:5,label:'방울 달린 노래 실타래를 묶는다',aliases:['방울 실을 묶는다','노래 실타래를 묶는다'],
+    prose:'길목의 굳은 갱목에 방울 실을 느슨하게 감는다. 포자가 자취를 덮어도 이 방은 소리로 찾을 수 있다.',
+    receipt:'방울 실을 묶었다 · 자정에도 길이 남는다',receiptMeta:{odRoom:{d:dungeon.id,room:room.index,act:'tie-bell-thread'}},
+    apply:(s,r)=>{(r.anchors ||= {})[room.index]=true;},
+  }));
+  if (room.clockwork && !run.anchors?.[room.index]) {
+    const open={validate:true,receiptMeta:{odRoom:{d:dungeon.id,room:room.index,act:'open-clockwork'}},
+      apply:(s,r)=>{(r.anchors ||= {})[room.index]=true;}};
+    rows.push(entry(dungeon,'wind-clockwork',{
+      ...open,minutes:15,label:'태엽을 손으로 감아 연다',aliases:['태엽을 감는다','태엽을 손으로 감아 연다'],
+      prose:'손잡이를 여러 번 잡아 돌리자 오래된 톱니가 차례차례 맞물리고 앞길이 열린다.',
+      receipt:'손으로 태엽을 감아 장치를 열었다',
+    }),entry(dungeon,'light-clockwork',{
+      ...open,minutes:5,label:'운하 불빛을 빌려 장치를 연다',aliases:['운하 불빛으로 연다'],
+      prose:'청록빛을 작동판에 모으자 태엽이 짧게 돌고 앞길이 열린다.',
+      receipt:'청록빛으로 운하 장치를 열었다',blocked:canalMagicBlock(state),
     }));
   }
   if (dungeon.rule.id==='light') rows.push(lightLantern(dungeon));
@@ -655,7 +678,7 @@ function settleLeave(dungeon, run, repay) {
   }
   delete run.combat;
   delete run.routes;
-  delete run.anchors;
+  if (dungeon.rule.id!=='mana') delete run.anchors;
   delete run.notaryRoom;
   delete run.rootCuts;
   run.borrowed = {};
@@ -793,7 +816,7 @@ export function outerDungeonScene(state) {
   const tide = outerDungeonTide(state, dungeon);
   const clock=dungeon.rule.id==='waterclock' || dungeon.rule.window ? dungeonTimeWindow(state,dungeon) : null;
   const value=dungeon.rule.labels?.[run.rule] ?? (clock ? (dungeon.rule.window ? clock.status+' · '+durationText(clock.minutesLeft)+' 남음' : '저녁 종까지 '+durationText(clock.minutesLeft))
-    : dungeon.rule.id==='shade' ? dungeonEntryStatus(state,dungeon).label
+    : ['shade','canal'].includes(dungeon.rule.id) ? dungeonEntryStatus(state,dungeon).label
     : dungeon.rule.id==='keys' ? (notaryPresent(run) ? '공증인과 함께 · 2/2' : '공증인과 떨어짐 · 1/2') : run.rule+'/'+run.max);
   const rule=dungeon.rule.name+' '+value+(tide ? ' · '+(tide.ebb ? '썰물' : '밀물') : '');
   const obscured=steamObscuresRoom(run,room);
@@ -812,15 +835,19 @@ function roomMap(state, dungeon, run) {
   const looked = lookedRooms(state, dungeon.id);
   const settled = bossSettled(state, dungeon.id);
   const forks = new Set(dungeon.links.filter((link,i,all) => all.some((other,j) => j !== i && other.from === link.from)).map(link => link.from));
-  return dungeon.rooms.map(room => ({
-    index:room.index, name:room.name, short:room.short, water:room.water, terrain:terrainOf(room), kind:room.kind,
-    here:Boolean(run?.inside) && run.room === room.index,
-    reached:reached.has(room.index), looked:looked.has(room.index),
-    fork:room.kind==='fork' || forks.has(room.index),
-    ...(room.bags ? {bags:room.bags, bagsLeft:run ? bagsLeft(run, room) : room.bags} : {}),
-    ...(gatherAt(room,run) ? {gather:room.gather.name, gathered:Boolean(run) && run.gathered[room.index] === today(state)} : {}),
-    ...(room.kind === 'boss' ? {boss:dungeon.boss.name, bossSettled:settled} : {}),
-  }));
+  return dungeon.rooms.map(room => {
+    const erased=sporePathErased(state,run,room);
+    return {
+      index:room.index, name:room.name, short:room.short, water:room.water, terrain:terrainOf(room), kind:room.kind,
+      here:Boolean(run?.inside) && run.room === room.index,
+      reached:reached.has(room.index), looked:looked.has(room.index) && !erased,
+      ...(room.sporePath ? {erased,thread:Boolean(run?.anchors?.[room.index])} : {}),
+      fork:room.kind==='fork' || forks.has(room.index),
+      ...(room.bags ? {bags:room.bags, bagsLeft:run ? bagsLeft(run, room) : room.bags} : {}),
+      ...(gatherAt(room,run) ? {gather:room.gather.name, gathered:Boolean(run) && run.gathered[room.index] === today(state)} : {}),
+      ...(room.kind === 'boss' ? {boss:dungeon.boss.name, bossSettled:settled} : {}),
+    };
+  });
 }
 
 function tideView(state, dungeon) {
@@ -853,8 +880,9 @@ export function outerDungeonGateView(state) {
     perks:perksOf(state, dungeon, seen),
     rule:{id:rule.id,icon:rule.icon || 'bubble',name:rule.name,meterName:rule.meterName,max:rule.max+(run?.credit || 0),
       start:initialRuleValue(rule,run?.credit || 0),bonus:run?.credit || 0,
-      valueLabel:rule.labels ? '입장할 때 선택' : rule.id==='waterclock' ? '12:00~18:00' : rule.id==='shade' ? '12:00~14:00 볕' : rule.id==='dusk' ? '05:00~19:00' : '',lines:rule.lines.map(([tone,text]) => ({tone,text}))},
+      valueLabel:rule.labels ? '입장할 때 선택' : rule.id==='waterclock' ? '12:00~18:00' : rule.id==='shade' ? '12:00~14:00 볕' : rule.id==='dusk' ? '05:00~19:00' : rule.id==='canal' ? '00:00~05:00 통금' : '',lines:rule.lines.map(([tone,text]) => ({tone,text}))},
     status:dungeonEntryStatus(state,dungeon)?.label,
+    coat:rule.coat ? carriesDungeonTool(state,rule.coat) : null,
     mask:rule.mask ? carriesDungeonTool(state,rule.mask) : null,
     goggles:rule.goggles ? carriesDungeonTool(state,rule.goggles) : null,
     tide:tideView(state, dungeon),
@@ -866,7 +894,7 @@ export function outerDungeonGateView(state) {
   };
 }
 
-const ACT_KIND = Object.freeze({look:'clue', 'listen-birds':'clue', 'waterfall-retreat':'move', 'fill-flask':'rest', 'wait-shade':'rest', 'call-notary':'clue', 'look-obscured':'clue', 'rig-line':'rest', 'breathe-on-ledge':'rest', borrow:'rest', refill:'rest', gather:'gather', 'take-pouch':'gather', 'claim-keeper':'gather', cool:'rest', 'wind-rope':'rest', 'wait-dark':'rest', 'light-lantern':'clue', leave:'move', 'leave-repay':'move', 'time-return':'move'});
+const ACT_KIND = Object.freeze({look:'clue','rest-on-felt':'rest','close-lead-coat':'rest','wind-clockwork':'rest', 'listen-birds':'clue', 'waterfall-retreat':'move', 'fill-flask':'rest', 'wait-shade':'rest', 'call-notary':'clue', 'look-obscured':'clue', 'rig-line':'rest', 'breathe-on-ledge':'rest', borrow:'rest', refill:'rest', gather:'gather', 'take-pouch':'gather', 'claim-keeper':'gather', cool:'rest', 'wind-rope':'rest', 'wait-dark':'rest', 'light-lantern':'clue', leave:'move', 'leave-repay':'move', 'time-return':'move'});
 
 // 던전 안 화면: 포스터 · 규칙 띠 · 방 단면 · 행동 띠 · 방 지도가 함께 쓰는 모델.
 export function outerDungeonView(state) {
@@ -918,12 +946,15 @@ export function outerDungeonView(state) {
     step:room.index, steps:dungeon.rooms.length - 1,
     rule:{id:rule.id,icon:rule.icon || 'bubble',name:rule.name,meterName:rule.meterName,now:rule.id==='keys' ? 1+Number(notaryPresent(run)) : run.rule,max:run.max,
       valueLabel:rule.labels?.[run.rule] ?? (clock ? (clock.closed ? '통행 종료' : durationText(clock.minutesLeft)+' 남음')
-        : rule.id==='shade' ? dungeonEntryStatus(state,dungeon).label : ''),
+        : ['shade','canal'].includes(rule.id) ? dungeonEntryStatus(state,dungeon).label : ''),
       low:clock ? clock.minutesLeft<=30 : dungeonRuleFailed(rule,run.rule+(rule.limit===rule.max ? 1 : -1))},
     roundChange:roundDelta ? {rounds:period-run.combat.rules.round%period,label:ruleChangeLabel(rule,roundDelta),
       withdraws:dungeonRuleFailed(rule,run.rule+roundDelta)} : null,
-    status:rule.id==='shade' ? '' : dungeonEntryStatus(state,dungeon)?.label,
+    status:['shade','canal'].includes(rule.id) ? '' : dungeonEntryStatus(state,dungeon)?.label,
     notary:rule.id==='keys' ? notaryPresent(run) : null,
+    coat:rule.coat ? carriesDungeonTool(state,rule.coat) : null,
+    spore:room.sporePath ? {thread:Boolean(run.anchors?.[room.index]),erased:sporePathErased(state,run,room)} : null,
+    clockwork:room.clockwork ? Boolean(run.anchors?.[room.index]) : null,
     birdWarning:heardBirdWarning(state,dungeon,room)?.label,
     steam:rule.id==='steam' ? {obscured,lined:Boolean(run.anchors?.[room.index])} : null,
     mask:rule.mask ? carriesDungeonTool(state,rule.mask) : null,

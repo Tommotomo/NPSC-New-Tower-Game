@@ -646,6 +646,90 @@ test('R2 reveals the daily predator trail, closes at dusk during combat and carr
   assert.match(outerDungeonWelcome(finished,d.gate),/다리 회합/);
 });
 
+function nevraGate(id) {
+  const d=outerDungeonById.get(id);
+  const s=createGame({name:d.code+' 검증'});
+  s.field.coins=100;
+  travel(s,'scalemere');
+  act(s,'voyage:v.scale-kaliska:kaliska');
+  travel(s,d.town);
+  act(s,districtGoId(d.gate));
+  assert.match(dungeonAction(s,d,'enter').blocked,/먼저/);
+  act(s,d.needs.event);
+  return {s,d};
+}
+
+test('N1 keeps bell-thread paths past midnight, treats mana sickness with gear or felt, and withdraws at six',()=>{
+  const {s,d}=nevraGate('n1');
+  const coat=d.rule.coat;
+  const tradeDay=fieldView(s).tradeDay;
+  performFieldAction(s,{type:'town-buy',id:coat,shopId:'general',shopPlace:d.town,tradeDay,expectedRevision:s.field.revision});
+  assert.equal(outerDungeonGateView(s).coat,true);
+  setMinute(s,22*60+30);
+  for (const verb of ['enter','go-1','tie-bell-thread','go-2','go-3','look','gather']) dungeonAct(s,d,verb);
+  assert.equal(runOf(s,d).rule,3);
+
+  const exhausted=restore(s);
+  dungeonAct(exhausted,d,'go-4');
+  const before=exhausted.clock.elapsedMinutes;
+  const withdrawn=dispatchStaged(exhausted,d,'go-5');
+  assert.equal(runOf(withdrawn,d).room,0);
+  assert.equal(runOf(withdrawn,d).rule,0);
+  assert.equal(withdrawn.clock.elapsedMinutes-before,40);
+  assert.equal(withdrawn.items['item.on1.dry-crystal'],1);
+
+  setMinute(s,23*60+55);
+  const rested=dispatchStaged(s,d,'rest-on-felt');
+  assert.equal(runOf(rested,d).rule,0);
+  assert.equal(worldTime(rested).time,'00:10');
+  const rooms=outerDungeonView(rested).rooms;
+  assert.ok(rooms[1].thread && !rooms[1].erased);
+  assert.ok(rooms[2].erased && rooms[3].erased);
+  assert.match(dungeonAction(rested,d,'go-2').label,/25분/);
+  const retraced=dispatchStaged(restore(rested),d,'go-2');
+  assert.equal(outerDungeonView(retraced).rooms[2].erased,false);
+  assert.match(dungeonAction(retraced,d,'go-1').label,/10분/);
+  for (const verb of ['go-4','close-lead-coat']) dungeonAct(rested,d,verb);
+  assert.equal(runOf(rested,d).rule,0);
+  for (const verb of ['go-5','observe-glasscat','answer-glasscat','go-6']) dungeonAct(rested,d,verb);
+  const finished=verifyDungeonEnd(rested,d);
+  assert.equal(runOf(finished,d).anchors[1],true);
+  assert.match(outerDungeonChronicle(finished).find(row=>row.id===d.id).text,/마른 흙/);
+});
+
+test('N2 switches sluice and combat actions at midnight without blocking hand winding, and preserves the letter',()=>{
+  const {s,d}=nevraGate('n2');
+  s.partyMembers=['명의한'];
+  s.companion='명의한';
+  setMinute(s,10*60);
+  for (const verb of ['enter','go-1','look','take-loot','go-2']) dungeonAct(s,d,verb);
+  assert.match(dungeonAction(s,d,'go-3').blocked,/태엽/);
+  const daylight=dispatchStaged(restore(s),d,'light-clockwork');
+  assert.ok(!dungeonAction(daylight,d,'go-3').blocked);
+  setMinute(s,0);
+  assert.match(dungeonAction(s,d,'light-clockwork').blocked,/보랏빛 통금/);
+  assert.throws(()=>dungeonAct(s,d,'light-clockwork'),/보랏빛 통금/);
+  const wound=dispatchStaged(s,d,'wind-clockwork');
+  assert.equal(wound.clock.elapsedMinutes-s.clock.elapsedMinutes,15);
+  assert.ok(!dungeonAction(wound,d,'go-3').blocked);
+  for (const verb of ['go-3','look','gather','go-4','wind-clockwork','go-5','observe-return-sorter']) dungeonAct(wound,d,verb);
+  const fighting=restore(wound);
+  setMinute(fighting,23*60+55);
+  dungeonAct(fighting,d,'fight-return-sorter');
+  assert.equal(worldTime(fighting).time,'00:00');
+  assert.match(dungeonAction(fighting,d,'boss-attack-arcane').blocked,/보랏빛 통금/);
+  assert.ok(cityActions(fighting).filter(row=>row.combatSkill).every(row=>/보랏빛 통금/.test(row.blocked)));
+  assert.ok(!dungeonAction(fighting,d,'boss-attack-melee').blocked);
+  const fought=dispatchStaged(fighting,d,'boss-attack-melee');
+  assert.ok(fought.log.findLast(row=>row.combatRound).combatRound.plan.every(row=>['attack','defend'].includes(row.slot)));
+  setMinute(fought,5*60);
+  assert.ok(!dungeonAction(fought,d,'boss-attack-arcane').blocked);
+  for (const verb of ['answer-return-sorter','go-6']) dungeonAct(wound,d,verb);
+  const finished=verifyDungeonEnd(wound,d);
+  assert.equal(runOf(finished,d).anchors,undefined);
+  assert.match(outerDungeonChronicle(finished).find(row=>row.id===d.id).text,/편지는 열지 않았다/);
+});
+
 test('dungeon data: rooms are chained to the end, gathered materials are real items, and the save shape is checked', () => {
   for (const dungeon of OUTER_DUNGEONS) {
     assert.ok(placeById[dungeon.town],dungeon.id);

@@ -1,5 +1,6 @@
-import {adventureDay,worldTime} from './world-clock.js';
-import {endReached} from './outer-dungeon-state.js';
+import {adventureDay,calendarDayIndex,worldTime} from './world-clock.js';
+import {belgoraManaCurfew} from './town-climate.js';
+import {endReached,insideOuterDungeon} from './outer-dungeon-state.js';
 
 const DAY = 24 * 60;
 const modDay = minutes => ((minutes % DAY) + DAY) % DAY;
@@ -67,6 +68,16 @@ function windBlowsIntoKiln(state,rule,minutes=0) {
 export const carriesDungeonTool=(state,id)=>Boolean(id && state.items?.[id]>0);
 export const notaryPresent=run=>run.notaryRoom===run.room;
 
+export function canalMagicBlock(state) {
+  return belgoraManaCurfew(state) && insideOuterDungeon(state)?.dungeon.rule.id==='canal'
+    ? '보랏빛 통금 중이야. 05시까지 마법을 쓸 수 없어.' : '';
+}
+
+export function sporePathErased(state,run,room) {
+  const marked=run?.sporePaths?.[room.index];
+  return marked!=null && !run.anchors?.[room.index] && marked<calendarDayIndex(state.clock);
+}
+
 function noonWait(state,rule) {
   const [start,end]=rule.noon;
   const now=minuteOf(state);
@@ -97,6 +108,7 @@ export function dungeonEntryStatus(state,dungeon) {
       blocked:red ? '붉은 깃발이 올라 있어. 17시까지 굴 안으로 들어갈 수 없어.' : ''};
   }
   if (dungeon.rule.id==='roots') return {label:reliefOpen(state,dungeon.rule) ? '건기 끝 · 아래 부조 방 열림' : '아래 부조 방 · 5월 26~31일 개방',blocked:''};
+  if (dungeon.rule.id==='canal') return {label:belgoraManaCurfew(state) ? '보랏빛 통금 · 손 태엽' : '청록빛 · 00:00에 통금',blocked:''};
   if (dungeon.rule.id === 'heat') return {label:night(state)?'밤 · 볕구멍 열기 없음':'낮 · 볕구멍에 열기가 오른다',blocked:''};
   return null;
 }
@@ -169,6 +181,15 @@ export function dungeonMoves(state,dungeon,run,link,looked) {
       ];
     }
   }
+  if (rule.id==='mana') {
+    const erased=sporePathErased(state,run,room);
+    return [{...base,delta:link.forward ? room.manaLoad ?? 0 : 0,
+      minutes:base.minutes+(erased ? 15 : 0),
+      ...(erased ? {note:'포자에 지워진 자취를 더듬는다',alert:'포자에 지워진 길 · +15분'} : {})}];
+  }
+  if (rule.id==='canal' && link.forward && dungeon.rooms[run.room].clockwork && !run.anchors?.[run.room]) {
+    return [{...base,blocked:'태엽 장치가 길을 가리고 있어. 먼저 수문 장치를 열어 줘.'}];
+  }
   if (rule.id==='dusk' && link.forward) {
     const warning=heardBirdWarning(state,dungeon,dungeon.rooms[run.room]);
     if (warning) return [link.route===warning.key
@@ -220,6 +241,12 @@ export function dungeonRoundChange(state,dungeon,run,room) {
 
 export function dungeonRecoveryAction(state,dungeon,run,room) {
   const {rule}=dungeon;
+  if (rule.id==='mana') {
+    if (room.sporeShelter) return {verb:'rest-on-felt',label:'방진 펠트에서 멀미를 가라앉힌다',delta:-3,
+      prose:'방진 펠트 안에 앉자 겹쳐 보이던 돌결이 서서히 가라앉는다.'};
+    if (carriesDungeonTool(state,rule.coat)) return {verb:'close-lead-coat',label:'납실 안감 외투를 여민다',delta:-2,minutes:10,
+      prose:'납실 안감이 목과 손목을 감싸도록 여미고 지맥에서 한 걸음 물러선다.'};
+  }
   if (rule.id==='water' && room.waterSupply) {
     return {verb:'fill-flask',label:'옛 저장고에서 물통을 채운다',delta:run.max,
       prose:'저장고 눈금 아래로 물병 입구를 내려 물통을 가득 채운다.'};

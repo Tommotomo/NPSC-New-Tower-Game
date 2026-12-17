@@ -173,9 +173,9 @@ function skillBreakdown(state, option) {
   return [...lines, cost, skill.effectSummary && `효과 · ${skill.effectSummary}`, ...allyLines(option, me), ...totalLine(option), ...enemyLines(option)];
 }
 
-function dockButton({action, id, turn, label, cls = '', icon = '', value = '', tag = '', disabled = false, extra = '', tooltip = ''}) {
+function dockButton({action, id, turn, label, cls = '', icon = '', value = '', tag = '', disabled = false, blocked = '', extra = '', tooltip = ''}) {
   return renderButton({action, className: 'd3-my-btn' + (cls ? ' ' + cls : ''),
-    attrs: `data-id="${h(id)}" data-turn="${h(turn)}" aria-label="${h(label)}"${extra}${tooltip}${disabled ? ' disabled' : ''}`,
+    attrs: `data-id="${h(id)}" data-turn="${h(turn)}" aria-label="${h(label)}"${extra}${tooltip}${blocked ? ' data-expedition-locked' : ''}${disabled ? ' disabled' : ''}`,
     contentHTML: `${icon}<span>${h(label)}</span>${value !== '' ? `<b>${h(value)}</b>` : ''}${tag}`});
 }
 
@@ -245,7 +245,7 @@ export function expeditionActionPad(state, choices, action) {
         ${exchange ? '<span class="expedition-attack-foot dossier-mono"><small>' + h(exchange) + '</small></span>' : ''}`;
       attackMeta.push({damage, lethal: Boolean(defeatsTarget), disabled});
       if (renewal) dock.attacks.push(dockButton({action, id, turn: state.turn, label: attack.label, cls: 'is-attack' + (defeatsTarget ? ' is-lethal' : ''), icon: ATTACK_ICON[attack.id] || '',
-        value: damage, tag: defeatsTarget ? '<em>격퇴</em>' : '', disabled, extra: ` data-attack="${h(attack.id)}"`,
+        value: damage, tag: defeatsTarget ? '<em>격퇴</em>' : '', disabled, blocked, extra: ` data-attack="${h(attack.id)}"`,
         tooltip: tip(attack.label + ' · ' + (combatRound ? '파티 합계 ' : '예상 피해 ') + damage, blocked || '', attackBreakdown(state, attack, option, dockEnv))}));
       attacks.push(renderButton({
         action,
@@ -280,7 +280,7 @@ export function expeditionActionPad(state, choices, action) {
         contentHTML,
       }));
       if (renewal) dock.skills.push(dockButton({action, id, turn: state.turn, label: combatSkill.name, cls: 'is-skill' + (defeatsTarget && !blocked ? ' is-lethal' : ''), icon: EXTRA_ICONS.bolt,
-        value: damage ?? '', tag: `<em>${h(combatSkill.manaSlots!=null?skillManaLabel(combatSkill):'MP −'+combatSkill.mpCost)}</em>${defeatsTarget && !blocked ? '<em>격퇴</em>' : ''}`, disabled, extra: ' data-tactic="skill"',
+        value: damage ?? '', tag: `<em>${h(combatSkill.manaSlots!=null?skillManaLabel(combatSkill):'MP −'+combatSkill.mpCost)}</em>${defeatsTarget && !blocked ? '<em>격퇴</em>' : ''}`, disabled, blocked, extra: ' data-tactic="skill"',
         tooltip: tip(combatSkill.name + (Number.isFinite(damage) ? ' · ' + (combatRound ? '파티 합계 ' : '스킬 피해 ') + damage : ''), blocked || combatSkill.text || '', skillBreakdown(state, option))}));
     } else if (combatTactic?.kind === 'defend') {
       if (!counterTargetName && incomingTarget?.name) counterTargetName = incomingTarget.name;
@@ -306,7 +306,7 @@ export function expeditionActionPad(state, choices, action) {
         className: 'expedition-tactic is-defend',
         contentHTML,
       }));
-      if (renewal) dock.defend = dockButton({action, id, turn: state.turn, label: '방어 태세', cls: 'is-defend', icon: EXTRA_ICONS.shield, disabled, extra: ' data-tactic="defend"',
+      if (renewal) dock.defend = dockButton({action, id, turn: state.turn, label: '방어 태세', cls: 'is-defend', icon: EXTRA_ICONS.shield, disabled, blocked, extra: ' data-tactic="defend"',
         tooltip: tip('방어 태세', blocked || perks, [...allyLines(option, state.player.name), ...totalLine(option), ...enemyLines(option)])});
     } else if (combatTactic?.kind === 'item') {
       const item=combatTactic.item;
@@ -334,7 +334,7 @@ export function expeditionActionPad(state, choices, action) {
         className: 'expedition-tactic is-retreat' + (crisis ? ' is-crisis' : ''),
         contentHTML,
       }));
-      if (renewal) dock.retreat = dockButton({action, id, turn: state.turn, label: '긴급 철수', cls: 'is-retreat' + (crisis ? ' is-crisis' : ''), icon: EXTRA_ICONS.retreat, disabled,
+      if (renewal) dock.retreat = dockButton({action, id, turn: state.turn, label: '긴급 철수', cls: 'is-retreat' + (crisis ? ' is-crisis' : ''), icon: EXTRA_ICONS.retreat, disabled, blocked,
         extra: ` data-tactic="retreat" data-crisis="${crisis ? 'true' : 'false'}"`, tooltip: tip('긴급 철수', blocked || retreatMeta)});
     } else {
       const meta = classifyRoute(state.place, id, label, hasAttacks, Boolean(inNpcRoom(state)));

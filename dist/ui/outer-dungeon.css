@@ -13,7 +13,7 @@ dialog.od-gate {
 }
 
 #game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="heat"],[data-od-tone="smoke"],[data-od-tone="shade"],[data-od-tone="dusk"]), dialog.od-gate:is([data-od-tone="heat"],[data-od-tone="smoke"],[data-od-tone="shade"],[data-od-tone="dusk"]) { --od-tone: var(--ds-status-warning); }
-#game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="knot"],[data-od-tone="keys"]), dialog.od-gate:is([data-od-tone="knot"],[data-od-tone="keys"]) { --od-tone: var(--ds-accent-default); }
+#game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="knot"],[data-od-tone="keys"],[data-od-tone="mana"],[data-od-tone="canal"]), dialog.od-gate:is([data-od-tone="knot"],[data-od-tone="keys"],[data-od-tone="mana"],[data-od-tone="canal"]) { --od-tone: var(--ds-accent-default); }
 #game :is(.od-strip, .od-dock, .od-map, .od-poster):is([data-od-tone="lost"],[data-od-tone="blade"],[data-od-tone="roots"]), dialog.od-gate:is([data-od-tone="lost"],[data-od-tone="blade"],[data-od-tone="roots"]) { --od-tone: var(--ds-status-success); }
 #game :is(.od-strip, .od-dock, .od-map, .od-poster)[data-od-tone="light"], dialog.od-gate[data-od-tone="light"] { --od-tone: var(--ds-status-info); }
 
@@ -39,6 +39,7 @@ dialog.od-gate {
 .od-gauge[data-rule="water"] .od-gauge-drops > i { width: 11px; height: 17px; border-radius: 4px; }
 .od-gauge[data-rule="keys"] .od-gauge-drops > i { width: 20px; height: 8px; border-radius: 8px 3px; }
 .od-gauge[data-rule="roots"] .od-gauge-drops > i { width: 15px; height: 12px; border-radius: 3px 9px; }
+.od-gauge[data-rule="mana"] .od-gauge-drops > i { width: 11px; border-radius: 4px 4px 7px 7px; }
 .od-gauge-label { color: var(--ds-ink-secondary); font-size: var(--ds-text-meta); }
 .od-gauge > b { font-size: 18px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--ds-ink-primary); }
 .od-gauge > small { font-size: var(--ds-text-label); color: var(--ds-ink-muted); }
@@ -226,6 +227,8 @@ dialog.od-gate {
 .od-chain-tags > em { font-style: normal; }
 .od-chain-room.is-reached { border-color: var(--ds-border-strong); color: var(--ds-ink-primary); }
 .od-chain-room.is-reached::before { border-color: var(--od-tone); background: var(--od-tone); }
+.od-chain-room.is-erased { border-style: dashed; }
+.od-chain-room.is-erased .od-chain-tags { color: var(--ds-status-warning); }
 .od-chain-room.is-here { min-height: 36px; border: 2px solid var(--ds-accent-default); background: var(--ds-bg-elevated); color: var(--ds-ink-primary); font-weight: var(--ds-weight-semibold); box-shadow: 0 0 0 4px var(--ds-accent-soft); }
 .od-chain-room.is-here::before { border-color: var(--ds-accent-default); background: var(--ds-accent-default); box-shadow: 0 0 0 4px var(--ds-accent-soft); }
 .od-chain-room.is-here .od-chain-tags { color: var(--ds-accent-default); font-weight: var(--ds-weight-regular); }
