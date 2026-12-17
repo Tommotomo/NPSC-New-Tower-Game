@@ -402,6 +402,11 @@ test('monthly view wiring: the chosen view is remembered, filters apply to both 
   assert.match(popovers, /win\.localStorage\?\.setItem\(SCHED_VIEW_KEY, schedView\)/u);
   const note = readFileSync(new URL('ui/planner-note.js', root), 'utf8');
   assert.match(note, /validDateKey\(source\?\.dataset\?\.date\)\) \{ draft\.event = \{\.\.\.draft\.event, date: source\.dataset\.date\}/u);
+  // 접은 칩은 화면에서도 사라져야 한다: display:flex 규칙(#game)보다 약하면 hidden이 먹지 않는다.
+  const news = readFileSync(new URL('ui/news.css', root), 'utf8');
+  assert.match(news, /:is\(#game, \.kit-preview\) \.scene-popover \.wsched-chip \{\s*display:flex;/u);
+  assert.match(news, /:is\(#game, \.kit-preview\) \.scene-popover \.wsched-chip\[hidden\] \{ display:none; \}/u);
+  assert.doesNotMatch(news, /^\.scene-popover \.wsched-chip\[hidden\]/mu);
   const css = readFileSync(new URL('ui/planner.css', root), 'utf8');
   assert.match(css, /\.scene-popover \.wmonth-grid \{ display:grid; grid-template-columns:repeat\(7, minmax\(0, 1fr\)\); \}/u);
 });

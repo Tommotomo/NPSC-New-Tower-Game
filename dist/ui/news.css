@@ -68,7 +68,8 @@ html[data-skin="field"] :is(#game, .kit-preview).tower-app .scene-refined .scene
 :is(#game, .kit-preview) .scene-popover .wsched-chip {
   display:flex; flex-direction:column; width:100%; padding:3px 4px; text-align:left; cursor:pointer; min-width:0;
 }
-.scene-popover .wsched-chip[hidden] { display:none; }
+/* 위의 display:flex 규칙이 #game으로 더 세서, 같은 세기로 적지 않으면 거르기 · 반복 체크로 접은 칩이 화면에 그대로 남는다. */
+:is(#game, .kit-preview) .scene-popover .wsched-chip[hidden] { display:none; }
 .scene-popover .wsched-chip-time { font-size:9px; opacity:.82; line-height:1.1; }
 .scene-popover .wsched-chip-name { font-size:10.5px; font-weight:600; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .scene-popover .wsched-chip.is-selected { box-shadow:0 0 0 1.5px var(--point, var(--sub)); }
