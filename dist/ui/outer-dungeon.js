@@ -109,6 +109,7 @@ function gateDialogHTML(view) {
           ${view.status ? dsBadge({label:view.status,tone:view.blocked ? 'warning' : 'info',icon:rule.icon}) : ''}
           ${view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'})}
           ${view.goggles==null ? '' : dsBadge({label:view.goggles ? '소금 눈부심 색안경 지님' : '소금 눈부심 색안경 없음',tone:view.goggles ? 'success' : 'neutral',icon:'eye'})}
+          ${view.cedar==null ? '' : dsBadge({label:view.cedar ? '서고 삼나무 제습 목패 지님' : '서고 삼나무 제습 목패 없음',tone:view.cedar ? 'success' : 'neutral',icon:'leaf'})}
           ${view.coat==null ? '' : dsBadge({label:view.coat ? '납실 안감 외투 지님' : '납실 안감 외투 없음',tone:view.coat ? 'success' : 'neutral',icon:'shield'})}
           ${tide ? `<p class="od-gate-tide"><span class="od-gate-tide-now">${dsIcon(tide.ebb ? 'moon' : 'wave', {size:'sm'})}<b>${h(tide.label)}</b>${tideMeter(tide)}</span><small>${h(tide.note)}</small></p>` : ''}
         </section>
@@ -203,6 +204,7 @@ function endPanel(view) {
   const {end,room} = view;
   const loot = end.loot.map(row => dsBadge({label:row.name+(row.quantity > 1 ? ' ×'+row.quantity : ''),tone:'neutral',icon:row.icon})).join('');
   const flute = dsBadge({label:end.keepsake.name,tone:'accent',icon:'shell'});
+  const cargo = end.cargo ? dsBadge({label:end.cargo,tone:'warning',icon:'book'}) : '';
   const deeds = end.deeds.map(deed => `<li>${h(deed)}</li>`).join('');
   return `<section class="od-end" aria-label="${h(room.name)}">
     <figure class="od-end-figure">
@@ -212,7 +214,7 @@ function endPanel(view) {
     <div class="od-end-record">
       <section class="od-end-carry" aria-label="가지고 올라가는 것">
         <h3>가지고 올라가는 것</h3>
-        <div class="od-end-loot">${loot}${flute}${end.keepsake.received ? '' : `<small>${view.rule.id==='breath' ? '물 위에서 상군 잠녀에게 받는다' : '마을로 돌아갈 때 받는다'}</small>`}</div>
+        <div class="od-end-loot">${loot}${flute}${cargo}${end.keepsake.received ? '' : `<small>${view.rule.id==='breath' ? '물 위에서 상군 잠녀에게 받는다' : '마을로 돌아갈 때 받는다'}</small>`}</div>
         ${deeds ? `<div class="od-end-deeds"><strong>단골 표식 · 한 일</strong><ul>${deeds}</ul></div>` : ''}
       </section>
       ${end.chronicle ? `<aside class="od-end-note"><h3>${dsIcon('book',{size:'sm'})}연대기에 한 줄</h3><p>${h(end.chronicle)}</p></aside>` : ''}
@@ -235,6 +237,8 @@ export function outerDungeonStrip(state) {
     view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'}),
     view.goggles==null ? '' : dsBadge({label:view.goggles ? '색안경 지님' : '색안경 없음',tone:view.goggles ? 'success' : 'neutral',icon:'eye'}),
     view.notary==null ? '' : dsBadge({label:view.notary ? '공증인 동행' : '공증인과 떨어짐',tone:view.notary ? 'success' : 'warning',icon:'key'}),
+    view.cedar ? dsBadge({label:'삼나무 제습 목패',tone:'success',icon:'leaf'}) : '',
+    view.archiveWet ? dsBadge({label:'젖은 책과 기록',tone:'warning',icon:'book'}) : '',
     view.coat ? dsBadge({label:'납실 안감 외투',tone:'success',icon:'shield'}) : '',
     view.spore?.thread ? dsBadge({label:'방울 실 · 길 남음',tone:'success',icon:'bell'})
       : view.spore?.erased ? dsBadge({label:'포자로 길 지워짐',tone:'warning',icon:'mist'}) : '',
@@ -331,7 +335,7 @@ export function outerDungeonDock(state) {
   if (view.end) return `<section class="od-dock is-end"${paperAttr()} data-od-tone="${h(view.tone)}" aria-label="끝자리에서 돌아가기">
     ${leave}
     <details class="od-end-route"${view.cleared && !view.end.choiceRequired ? '' : ' open'}>
-      <summary>${view.end.choiceRequired ? '기록 상자에서 할 일' : view.cleared ? '끝자리 행동' : '끝자리 기록과 방 이동'}</summary>
+      <summary>${view.end.choiceRequired ? h(view.end.choiceHint || '기록 상자에서 할 일') : view.cleared ? '끝자리 행동' : '끝자리 기록과 방 이동'}</summary>
       ${roomActions}
     </details>
   </section>`;

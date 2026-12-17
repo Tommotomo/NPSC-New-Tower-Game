@@ -38,6 +38,7 @@ export const EVENT_DISTRICTS = Object.freeze({
   'expired-vault-hearing':'durman.notaryvault',
   'root-temple-warden':'prasat-mula.templestair', 'resin-bridge-hearing':'rumanga.floorladder',
   'glassmine-field-hearing':'yarna.glassmine', 'old-courier-hearing':'belgora.oldsluice',
+  'ice-post-warden':'turna.frozenrelay', 'tide-archive-warden':'bokholm.tidestacks',
   'shade-ledger':'sunveil.shademarket', 'qanat-listen':'sunveil.qanat', 'seated-tower':'sunveil.steps',
   'ribbon-tree':'charwood.ribbonwood', 'kiln-smoke':'charwood.kilns', 'footprint-rope':'charwood.shrine',
   'breath-whistle':'sumbi.stilts', 'empty-bags':'sumbi.airhalls', 'finger-script':'sumbi.bulteok',

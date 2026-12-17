@@ -10,6 +10,33 @@ const minuteOf = state => {
 };
 const night = state => minuteOf(state) >= 19 * 60 || minuteOf(state) < 5 * 60;
 
+export function outerDungeonTide(state,dungeon,minutes=0) {
+  if (!dungeon.tide || !state?.clock) return null;
+  const now=modDay(minuteOf(state)+minutes);
+  let nextEbb=Infinity;
+  for (const [start,end] of dungeon.tide.ebb) {
+    for (const shift of [0,-DAY]) {
+      const from=start+shift,to=end+shift;
+      if (now>=from && now<to) return {ebb:true,minutesLeft:to-now,span:end-start};
+    }
+    nextEbb=Math.min(nextEbb,modDay(start-now)||DAY);
+  }
+  return {ebb:false,minutesLeft:nextEbb,span:0};
+}
+
+export const icePassage=(link)=>link.from+':'+link.to;
+
+export function soundedIce(state,dungeon,link) {
+  const day=adventureDay(state.clock);
+  const edge=icePassage(link);
+  return state.log?.some(row=>row.role==='system' && row.odRoom?.d===dungeon.id && row.odRoom.act==='tap-ice' &&
+    row.odRoom.edge===edge && row.odRoom.day===day);
+}
+
+export function archiveFoeAwake(state,dungeon,room,day=adventureDay(state.clock)) {
+  return state.log?.some(row=>row.role==='system' && row.odRoom?.d===dungeon.id && row.odRoom.room===room && row.odRoom.noiseDay===day);
+}
+
 export const initialRuleValue = (rule,bonus=0) => (rule.start ?? rule.max) + bonus;
 
 export function dungeonRuleFailed(rule,value) {
@@ -181,6 +208,23 @@ export function dungeonMoves(state,dungeon,run,link,looked) {
       ];
     }
   }
+  if (link.ice) {
+    const known=soundedIce(state,dungeon,link);
+    if (!known) return [{...base,iceFail:link.ice==='thin',alert:'두께 미확인'}];
+    if (link.ice==='solid') return [{...base,note:'두꺼운 얼음',alert:'두꺼운 얼음'}];
+    return [
+      {...base,blocked:'얇은 얼음이야. 가장자리 줄로 우회해 줘.'},
+      {...base,key:'rope',minutes:20,verb:'가장자리 줄로 우회한다',note:'얇은 얼음을 피해 바깥쪽으로 돈다'},
+    ];
+  }
+  if (rule.id==='damp') {
+    if (run.archiveWet && run.room===0) return [{...base,blocked:'젖은 책과 기록을 먼저 말려 줘.'}];
+    const wet=move=>({...move,delta:outerDungeonTide(state,dungeon,move.minutes).ebb ? 0 : room.floodLoad ?? 0});
+    return room.quietPassage ? [
+      wet({...base,minutes:15,verb:'발소리를 낮춰 지나간다'}),
+      wet({...base,key:'loud',minutes:5,loud:true,verb:'문과 발판을 밀어 급히 지나간다',alert:'소리 · 일반종이 깸'}),
+    ] : [wet(base)];
+  }
   if (rule.id==='mana') {
     const erased=sporePathErased(state,run,room);
     return [{...base,delta:link.forward ? room.manaLoad ?? 0 : 0,
@@ -246,6 +290,10 @@ export function dungeonRecoveryAction(state,dungeon,run,room) {
       prose:'방진 펠트 안에 앉자 겹쳐 보이던 돌결이 서서히 가라앉는다.'};
     if (carriesDungeonTool(state,rule.coat)) return {verb:'close-lead-coat',label:'납실 안감 외투를 여민다',delta:-2,minutes:10,
       prose:'납실 안감이 목과 손목을 감싸도록 여미고 지맥에서 한 걸음 물러선다.'};
+  }
+  if (rule.id==='damp' && carriesDungeonTool(state,rule.cedar)) {
+    return {verb:'hang-cedar',label:'서고 삼나무 제습 목패를 건다',delta:-2,minutes:10,
+      prose:'책과 기록을 삼나무 목패와 함께 펴고, 서가 벽에서 떨어진 마른 자리에 앉는다.'};
   }
   if (rule.id==='water' && room.waterSupply) {
     return {verb:'fill-flask',label:'옛 저장고에서 물통을 채운다',delta:run.max,

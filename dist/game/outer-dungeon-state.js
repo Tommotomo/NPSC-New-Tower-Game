@@ -65,6 +65,7 @@ function validRun(run, dungeon) {
   if (run.sporePaths!==undefined && (rule.id!=='mana' || !record(run.sporePaths) ||
       !Object.entries(run.sporePaths).every(([key,day])=>dungeon.rooms[Number(key)]?.sporePath &&
         String(Number(key))===key && Number.isSafeInteger(day)))) return false;
+  if (run.archiveWet!==undefined && (rule.id!=='damp' || !run.inside || run.room!==0 || run.archiveWet!==true)) return false;
   if (rule.id==='roots' && run.inside) {
     const cuts=run.rootCuts ?? [];
     if (!Array.isArray(cuts) || cuts.length!==run.rule || new Set(cuts).size!==cuts.length ||

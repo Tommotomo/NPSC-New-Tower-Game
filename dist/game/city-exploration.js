@@ -21,8 +21,9 @@ import {npcGrowthActions} from './npc-activities.js';
 import {inSpecialRoom,specialRoomActions} from './special-rooms.js';
 import {districtActions,districtEventBlock,districtGoFor,EVENT_DISTRICTS,exitDistrict} from './districts.js';
 import {closeOuterDungeonDuring,insideOuterDungeon,outerDungeonActions} from './outer-dungeons.js';
-import {endReached,outerDungeonKeepsakeGiven} from './outer-dungeon-state.js';
+import {endReached,outerDungeonDecision,outerDungeonKeepsakeGiven} from './outer-dungeon-state.js';
 import {ROOT_TEMPLE_COMMISSION,ROOT_TEMPLE_QUEST} from './outer-dungeon-sarawa-data.js';
+import {ICE_POST,SVALEN_DUNGEONS,TIDE_ARCHIVE,VOYAGE_BOOK} from './outer-dungeon-svalen-data.js';
 import {registerTownStories} from './town-standing.js';
 import {catActions,noteCatEncounter} from './cats.js';
 import {homeCityActions} from './home-city.js';
@@ -46,6 +47,9 @@ import {storyBestWay,streetEncounters,strollSettlement,strollTown,sweepStroll} f
 // The receipts in the saved log are the source of truth. Pending discoveries
 // live only in the staged scene until that scene is finished.
 const ringBell = ['작은 종을 울린다','성구실에서 작은 종을 울린다','작은 종을 울려 쿠두니를 부른다'];
+
+const archiveReportReady=(state,choice)=>state.field.quests[TIDE_ARCHIVE.quest]==='active' && outerDungeonKeepsakeGiven(state,'s2') &&
+  outerDungeonDecision(state,SVALEN_DUNGEONS.find(dungeon=>dungeon.id==='s2'))?.id===choice;
 
 const encounters = {
   'share-bread':{
@@ -172,6 +176,63 @@ const encounters = {
     prose:'장부에는 그늘이 없던 날의 판정이 셋 적혀 있다. 한 번은 먼저 온 사람이, 한 번은 오래 쓴 사람이, 한 번은 제비뽑기로 자리를 가졌다. 셋 다 다르다. 그런데 세 줄 모두 끝에 같은 말이 작게 붙어 있다. “그날 물은 누가 날랐나.”\n\n그늘셈꾼이 그 줄을 한참 들여다본다. 그늘이 없는 날 사람을 살리는 건 그늘이 아니라 물이었다는 뜻이다. 그는 오늘 자리를 물장수에게 먼저 주되, 새 상인이 장터에 물 두 동이를 같이 날라 주면 다음 맑은 날 그늘 첫 시각을 그에게 빌려주기로 정한다. 두 사람 다 짐을 다시 든다.',
     dialogue:[{speaker:'그늘셈꾼',text:'자리는 그늘로 정하지만, 그늘이 없는 날엔 물로 정했더라고요. 옛사람들도 똑같이 헤맸네요.'}],
     receipt:'해가림 그늘시장에서 그늘셈꾼과 옛 장부를 읽었다. 그늘이 없는 날의 자리는 물을 나른 사람 순서로 정해졌다.',
+  },
+  'ice-post-commission':{
+    place:'kaliska',label:'칼리스카 약재상의 겨울 우편길 조사 의뢰를 맡는다',people:['칼리스카 약재상'],
+    invitation:'약재상이 썰매 우편 자루에 넣어 보낸 주문서와 같은 내용이 적힌 쪽지를 꺼낸다.',
+    prose:'약재 주문서는 이미 투르나행 자루로 보냈지만, 올해 북빙해 얼음이 얇아 겨울 우편길을 닫자는 말이 돈다. 약재상은 눈 위 빙로에 썰매를 먼저 올리기 전에, 얼음 아래 옛 역참에서 아직 쓸 수 있는 길이 있는지 확인해 달라고 부탁한다.',
+    dialogue:[{speaker:'칼리스카 약재상',text:'얼음이 버티는지 우편대에게 물어보고, 돌아오면 그 길을 써도 되는지 알려 주세요.'}],
+    receipt:'칼리스카 약재상의 겨울 우편길 조사 의뢰를 맡았다. 투르나 썰매 우편대에 문의한다.',
+    applyField:s=>{s.field.quests[ICE_POST.quest]||='active';},
+  },
+  'ice-post-warden':{
+    place:'turna',label:'썰매 우편대에게 약재 주문서와 옛 역참을 묻는다',people:['투르나 썰매 우편대'],
+    needs:[ICE_POST.commission],available:s=>Boolean(s.field.quests[ICE_POST.quest]),
+    invitation:'자루의 네브라 표식을 확인한 썰매 우편대가 눈 아래 통나무 말뚝에 새 줄을 묶는다.',
+    prose:'우편대는 약재 주문서 자루를 썰매에 매기 전에, 옛 역참 문까지 얼음에 기대지 않고 갈 수 있는지 봐 달라고 한다. 쇠막대를 세 번 두드려 보고 소리가 낮은 얼음은 가장자리 줄로 돌라고 일러 준다.',
+    dialogue:[{speaker:'투르나 썰매 우편대',text:'짧게 끊기는 소리가 나면 바로 건너지 말아요. 긴 줄이 그쪽 얼음 밖에 있어요.'}],
+    receipt:'썰매 우편대의 얼음 확인법과 옛 역참의 우회줄을 배웠다.',
+  },
+  'ice-post-report':{
+    place:'kaliska',label:'약재상에게 북빙해 역참과 얼음 상태를 보고한다',people:['칼리스카 약재상'],
+    needs:[ICE_POST.commission],available:s=>s.field.quests[ICE_POST.quest]==='active' && outerDungeonKeepsakeGiven(s,'s1'),
+    invitation:'약재상이 약재 도착 일정을 빈 칸으로 둔 주문 장부에 역참 스케치를 펼칠 자리를 낸다.',
+    prose:'약재상은 옛 문이 네브라 쪽 바다로 향한다는 것과 얇은 얼음은 사람이 가장자리 줄로 돌아야 했다는 것을 함께 기록한다. 짐 썰매를 그대로 보내는 대신, 우편대와 선편으로 자루를 넘길 곳을 따로 정하기로 한다.',
+    dialogue:[{speaker:'칼리스카 약재상',text:'급하다고 얇은 길로 썰매부터 보내지 않겠습니다. 우편대에 확인한 구간을 적어 보낼게요.'}],
+    receipt:'칼리스카 약재상에게 북빙해 옛 역참 조사 결과를 전했다.',
+  },
+  'tide-archive-commission':{
+    place:'montpetra',label:'학자 사절의 희귀 항해기 대여 의뢰를 맡는다',people:['몬트페트라 학자 사절'],
+    invitation:'석림 학당의 학자 사절이 항해기 소장 목록과 돌려보낼 날짜가 적힌 편지를 건넨다.',
+    prose:'사절은 보크홀름의 희귀 항해기 원본을 정해진 기간 동안 빌려 항해 날짜를 맞춰 보고 싶다고 한다. 오래된 서고는 밀물이 드나들어 사서의 동행이나 허락 없이는 들어갈 수 없다. 빌릴 수 없으면 현지에서 읽을 방법을 함께 알아봐 달라고 한다.',
+    dialogue:[{speaker:'몬트페트라 학자 사절',text:'어떤 결정을 하든 사서가 정한 조건을 제게 직접 전해 주세요.'}],
+    receipt:'몬트페트라 학자 사절의 항해기 대여 의뢰를 맡았다. 보크홀름 아래 서고 사서를 찾는다.',
+    applyField:s=>{s.field.quests[TIDE_ARCHIVE.quest]||='active';},
+  },
+  'tide-archive-warden':{
+    place:'bokholm',label:'아래 서고 사서에게 항해기 열람을 청한다',people:['보크홀름 아래 서고 사서'],
+    needs:[TIDE_ARCHIVE.commission],available:s=>Boolean(s.field.quests[TIDE_ARCHIVE.quest]),
+    invitation:'사서가 반납 날짜를 읽고 가장 깊은 선반의 마른 갑이 표시된 도면을 내놓는다.',
+    prose:'사서는 희귀 항해기가 해안 지도 곁의 방수갑에 남았다고 한다. 지도는 거기서 눈으로만 볼 수 있고, 항해기는 살펴본 다음 반납 약속을 잡거나 서고에 두고 현지 열람 방법을 전할 수 있다. 아래 서고의 물때와 눈발 소리 예절부터 이른다.',
+    dialogue:[{speaker:'보크홀름 아래 서고 사서',text:'아래에서는 문짝을 받쳐 주세요. 돌에 부딪히는 소리에 잠든 것들이 깨곤 합니다.'}],
+    receipt:'보크홀름 사서의 안내를 받고 밀물 서고 열람을 허락받았다.',
+  },
+  'tide-archive-loan-report':{
+    place:'montpetra',label:'학자 사절에게 봉한 항해기 원본을 인계한다',people:['몬트페트라 학자 사절'],
+    needs:[TIDE_ARCHIVE.commission],available:s=>archiveReportReady(s,'loan') && s.items[VOYAGE_BOOK.id]>0,
+    invitation:'학자 사절이 날짜를 기입할 대여 장부와 봉인된 갑을 놓을 자리를 마련한다.',
+    prose:'사절이 방수갑과 반납 조건을 받아 보크홀름에서 정한 기한을 장부에 옮겨 적는다. 사서에게는 원본을 받았다는 답과 돌려보낼 날짜를 전하기로 한다.',
+    dialogue:[{speaker:'몬트페트라 학자 사절',text:'봉인과 보관 상태부터 확인해 사서에게 알려 드리겠습니다.'}],
+    receipt:'봉한 희귀 항해기 원본을 몬트페트라 학자 사절에게 인계하고 반납 약속을 기록했다.',
+    applyField:s=>{s.items[VOYAGE_BOOK.id]--;},
+  },
+  'tide-archive-keep-report':{
+    place:'montpetra',label:'학자 사절에게 보크홀름 현지 열람 답신을 전한다',people:['몬트페트라 학자 사절'],
+    needs:[TIDE_ARCHIVE.commission],available:s=>archiveReportReady(s,'keep'),
+    invitation:'학자 사절이 보크홀름 사서의 봉한 답신을 읽을 자리와 빈 방문 신청서를 내준다.',
+    prose:'사절은 서고가 보관하는 원본을 직접 보러 갈 때 필요한 열람 시간과 물때를 적는다. 조사에 필요한 항해 날짜는 보크홀름에서 사서 입회 아래 확인하기로 한다.',
+    dialogue:[{speaker:'몬트페트라 학자 사절',text:'원본은 보크홀름에서 뵙고, 사서와 함께 장부를 읽겠습니다.'}],
+    receipt:'몬트페트라 학자 사절에게 보크홀름의 현지 열람 결정을 전했다.',
   },
   'glassmine-field-hearing':{
     place:'yarna',label:'농부와 채굴단에게 변이 갱도 이야기를 듣는다',people:['농지 지킴이','채굴단 대표','마력림 약초꾼'],

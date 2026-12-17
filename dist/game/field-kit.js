@@ -134,6 +134,7 @@ import {jobKeepsakeItems} from './job-quest-data.js';
 import {endReached,insideOuterDungeon,validOuterDungeons} from './outer-dungeon-state.js';
 import {OD1_ITEMS,OUTER_DUNGEON_ITEMS} from './outer-dungeon-data.js';
 import {ROOT_TEMPLE_COMMISSION,ROOT_TEMPLE_QUEST,ROOT_TEMPLE_REPORT,ROOT_TEMPLE_WARDEN} from './outer-dungeon-sarawa-data.js';
+import {ICE_POST,TIDE_ARCHIVE} from './outer-dungeon-svalen-data.js';
 import {JOB_QUESTS,jobQuestById,jobQuestView,performJobQuestAction} from './job-quests.js';
 import {
   isValidStoredCategory,
@@ -205,6 +206,20 @@ const found = (s,key) => s.field.discoveries.includes(key);
 const quantity = (s,key) => s.items[key === 'potion' ? PRACTICE.rewardId : prefix+key] || 0;
 const discoveryKeys = new Set(['tracing','wick','gateBell','hallBell','rivet','mended','bedding','warmed','hatched']);
 const quests = [
+  {id:ICE_POST.quest,name:'북빙해 옛 역참 조사',place:'kaliska',returnTo:'kaliska',coins:18,issuer:'칼리스카 약재상',
+    when:s=>s.log.some(row=>row.role==='system' && row.cityEvent===ICE_POST.commission),
+    description:'칼리스카 약재상이 투르나에 보낸 급한 약재 주문서를 위해 옛 역참의 통행 상태를 물었다.',
+    objective:'투르나 썰매 우편대를 만나 옛 역참 문까지 조사하고 칼리스카에 결과를 전한다.',
+    steps:[['투르나 썰매 우편대와 이야기하기',(s,records)=>records.events.has(ICE_POST.warden)],
+      ['북빙해 쪽 마지막 역참 문 확인',s=>endReached(s,'s1')],
+      ['칼리스카 약재상에게 돌아가 보고',(s,records)=>records.events.has(ICE_POST.report)]]},
+  {id:TIDE_ARCHIVE.quest,name:'밀물 서고 희귀 항해기 대여 의뢰',place:'montpetra',returnTo:'montpetra',coins:18,issuer:'몬트페트라 학자 사절',
+    when:s=>s.log.some(row=>row.role==='system' && row.cityEvent===TIDE_ARCHIVE.commission),
+    description:'몬트페트라 학자 사절이 보크홀름 아래 서고에 있는 희귀 항해기 원본을 빌리고 싶어 한다.',
+    objective:'보크홀름에서 항해기 원본의 대여 여부를 정하고 몬트페트라에 그 답을 전한다.',
+    steps:[['보크홀름 사서에게 아래 서고 열람 허락받기',(s,records)=>records.events.has(TIDE_ARCHIVE.warden)],
+      ['깊은 선반에 닿아 항해기 확인',s=>endReached(s,'s2')],
+      ['몬트페트라 학자 사절에게 돌아가 답 전하기',(s,records)=>records.events.has(TIDE_ARCHIVE.loanReport) || records.events.has(TIDE_ARCHIVE.keepReport)]]},
   {id:ROOT_TEMPLE_QUEST,name:'폭포 뒤 뿌리 신전 조사',place:'montpetra',returnTo:'montpetra',coins:18,issuer:'몬트페트라 고고학자',
     when:s=>s.log.some(row=>row.role==='system' && row.cityEvent===ROOT_TEMPLE_COMMISSION),
     description:'몬트페트라 고고학자가 사라와 프라사트 물라의 뿌리 신전 조사를 맡겼다.',

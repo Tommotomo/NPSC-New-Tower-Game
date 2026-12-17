@@ -40,6 +40,7 @@ dialog.od-gate {
 .od-gauge[data-rule="keys"] .od-gauge-drops > i { width: 20px; height: 8px; border-radius: 8px 3px; }
 .od-gauge[data-rule="roots"] .od-gauge-drops > i { width: 15px; height: 12px; border-radius: 3px 9px; }
 .od-gauge[data-rule="mana"] .od-gauge-drops > i { width: 11px; border-radius: 4px 4px 7px 7px; }
+.od-gauge[data-rule="damp"] .od-gauge-drops > i { width: 12px; border-radius: 4px 12px 12px; }
 .od-gauge-label { color: var(--ds-ink-secondary); font-size: var(--ds-text-meta); }
 .od-gauge > b { font-size: 18px; font-weight: var(--ds-weight-semibold); line-height: 1; color: var(--ds-ink-primary); }
 .od-gauge > small { font-size: var(--ds-text-label); color: var(--ds-ink-muted); }
