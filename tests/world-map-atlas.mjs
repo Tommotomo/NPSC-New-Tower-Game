@@ -3,10 +3,11 @@ import {existsSync} from 'node:fs';
 import {test} from 'node:test';
 import {createGame, moveTo, sailVoyage} from '../dist/game/engine.js';
 import {PLACES} from '../dist/game/data.js';
+import {OUTER_DUNGEONS} from '../dist/game/outer-dungeon-data.js';
 import {CONTINENT_IDS, continentOf} from '../dist/game/continents-data.js';
 import {searchDiscovery} from '../dist/game/discovery-atlas.js';
 import {atlasWindowView, overseasAtlasRows, setAtlasDocTab, worldMapView} from '../dist/ui/discovery-atlas.js';
-import {mapPlaces, mapZonesForPlaces, outerPoints, overseasPoints, renderMap} from '../dist/ui/map.js';
+import {findMapMatch, mapPlaces, mapZonesForPlaces, outerPoints, overseasPoints, renderMap} from '../dist/ui/map.js';
 
 const ALL_OVERSEAS = PLACES.filter(p => continentOf(p.id) !== 'tower');
 
@@ -140,6 +141,43 @@ test('exploration map plots all 25 overseas regions with continent frames, voyag
   for (const place of ALL_OVERSEAS) {
     assert.match(fullHtml, new RegExp(`data-id="${place.id}"`));
   }
+});
+
+test('the world map marks all 18 ruins by continent and lists their exact entrances', () => {
+  const state = createGame({name:'유적 측량사'});
+  const counts = {tower:5, svalen:2, valtera:2, ardena:2, mirzar:3, sarawa:2, nevra:2};
+  const overview = worldMapView(state);
+  assert.match(overview, /유적·던전 18곳/);
+  for (const [continent, count] of Object.entries(counts)) {
+    assert.match(overview, new RegExp(`data-worldmap-continent="${continent}"[^>]*data-worldmap-ruin-count="${count}"`));
+    const html = worldMapView(state, continent);
+    const expected = OUTER_DUNGEONS.filter(dungeon => continentOf(dungeon.town) === continent);
+    assert.equal(expected.length, count);
+    assert.deepEqual(Array.from(html.matchAll(/data-worldmap-ruin="([^"]+)" data-town="([^"]+)" data-gate="([^"]+)"/g), match => match.slice(1)),
+      expected.map(dungeon => [dungeon.id, dungeon.town, dungeon.gate]));
+    for (const dungeon of expected) assert.ok(html.includes('입구 '+dungeon.gateName), dungeon.name);
+  }
+});
+
+test('exploration map marks ruin towns and visited entrances while searching only the charted places', () => {
+  const state = createGame({name:'입구 측량사'});
+  assert.equal(findMapMatch(mapPlaces(state), '포자막이 갱구'), null);
+  assert.doesNotMatch(renderMap({places:mapPlaces(state), current:state.place, visited:state.visited, selected:state.place, view:'map', state}), /data-map-ruin-town=/);
+  const places = PLACES.filter(place => OUTER_DUNGEONS.some(dungeon => dungeon.town === place.id));
+  const visited = [...state.visited, ...places.map(place => place.id)];
+  state.visited = visited;
+  const map = {places, current:state.place, visited, view:'map', state};
+  for (const dungeon of OUTER_DUNGEONS) {
+    assert.equal(findMapMatch(places, dungeon.fullName)?.id, dungeon.town);
+    assert.equal(findMapMatch(places, dungeon.gateName)?.id, dungeon.town);
+    const html = renderMap({...map, selected:dungeon.town});
+    assert.match(html, new RegExp(`data-id="${dungeon.town}"[^>]*data-map-ruin-town="${dungeon.id}"`));
+    assert.ok(html.includes(`data-district="${dungeon.gate}" data-map-ruin-gate="${dungeon.id}"`), dungeon.fullName);
+  }
+  const list = renderMap({...map, selected:'sumbi', view:'list', search:'숨방 회랑'});
+  assert.match(list, /data-id="sumbi"/);
+  assert.match(list, /잠긴 유적 · 입구 숨방 회랑/);
+  assert.doesNotMatch(list, /data-id="yarna"/);
 });
 
 test('map footer renders worldmap and atlas shortcuts as compact right-aligned icon buttons', async () => {

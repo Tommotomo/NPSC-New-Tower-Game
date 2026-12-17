@@ -11,7 +11,10 @@ import {randomMailMapMarks} from '../game/random-mail.js';
 import {homeCityId} from '../game/home-city.js';
 import {CONTINENTS, continentOf} from '../game/continents-data.js';
 import {VOYAGE_ROUTES} from '../game/voyage-routes.js';
+import {OUTER_DUNGEONS,outerDungeonByGate} from '../game/outer-dungeon-data.js';
 
+const dungeonByTown = new Map(OUTER_DUNGEONS.map(dungeon => [dungeon.town, dungeon]));
+const ruinIcon = () => dsIcon('stairs-down', {size:'xs', className:'map-ruin-icon'});
 const signposts = new Set(['hall','bellgate','tower0','forestEntrance']);
 const rpFocusPlaces = new Set(['bellgate','redforge','sailport','floodgarden','orchardfold','tower0','forestEntrance']);
 
@@ -202,9 +205,11 @@ function npcRoomBranch(npcRoom, x, picked, stacked) {
 function districtBranch(list, x, picked) {
   if (!list.length) return '';
   const side = x < artSize.width / 2 ? 'is-left' : 'is-right';
-  return `<span class="floor-map__districts ${side}">` + list.map(d =>
-    `<span class="floor-map__district${d.visited ? ' is-visited' : ''}${d.here ? ' is-here' : ''}${d.blocked ? ' is-blocked' : ''}${d.id === picked ? ' is-picked' : ''}" data-district="${escape(d.id)}" title="${escape(d.name+(d.here ? ' · 지금 여기' : d.visited ? ' · 가 본 구역' : '')+(d.blocked ? ' · '+d.blocked : ''))}">${escape(d.name)}</span>`
-  ).join('') + '</span>';
+  return `<span class="floor-map__districts ${side}">` + list.map(d => {
+    const dungeon = outerDungeonByGate.get(d.id);
+    const title = [d.name, dungeon?.name, d.here ? '지금 여기' : d.visited ? '가 본 구역' : '', d.blocked].filter(Boolean).join(' · ');
+    return `<span class="floor-map__district${d.visited ? ' is-visited' : ''}${d.here ? ' is-here' : ''}${d.blocked ? ' is-blocked' : ''}${d.id === picked ? ' is-picked' : ''}" data-district="${escape(d.id)}"${dungeon ? ` data-map-ruin-gate="${escape(dungeon.id)}"` : ''} title="${escape(title)}">${dungeon ? ruinIcon() : ''}${escape(d.name)}</span>`;
+  }).join('') + '</span>';
 }
 
 function mapPins(places, current, visited, selected, target, readonly, points, top, height = artSize.height - top, sideRooms = new Map(), roomPick = false, districtsOf = () => [], districtPick = null, npcRooms = new Map(), npcRoomPick = false, bells = new Map(), homeCity = null) {
@@ -219,17 +224,18 @@ function mapPins(places, current, visited, selected, target, readonly, points, t
     const room = sideRooms.get(place.towerFloor);
     const npcRoom = npcRooms.get(place.towerFloor);
     const districts = chosen ? districtsOf(place.id) : [];
+    const dungeon = dungeonByTown.get(place.id);
     const bell = bells.get(place.id);
-    const title = [place.name, isHome ? '내 주거 도시' : '', regional ? region : '', label, room ? '곁방 · '+room.title : '', npcRoom ? '주민 자리 · '+npcRoom.title : '', districts.length ? '구역 '+districts.length+'곳' : '', bell ? (bell.kind === 'mail' ? '편지 표시 · ' : bell.kind === 'active' ? '참여 중인 소식 · ' : '새 소식 · ')+bell.title : '', isTarget ? '목표 지점' : '', chosen ? (readonly ? '열람 중' : '선택됨') : ''].filter(Boolean).join(' · ');
+    const title = [place.name, isHome ? '내 주거 도시' : '', regional ? region : '', label, room ? '곁방 · '+room.title : '', npcRoom ? '주민 자리 · '+npcRoom.title : '', districts.length ? '구역 '+districts.length+'곳' : '', dungeon ? '유적·던전 '+dungeon.name+' · 입구 '+dungeon.gateName : '', bell ? (bell.kind === 'mail' ? '편지 표시 · ' : bell.kind === 'active' ? '참여 중인 소식 · ' : '새 소식 · ')+bell.title : '', isTarget ? '목표 지점' : '', chosen ? (readonly ? '열람 중' : '선택됨') : ''].filter(Boolean).join(' · ');
     const position = `left:${(x / artSize.width * 100).toFixed(3)}%;top:${((y-top) / height * 100).toFixed(3)}%`;
     return renderButton({
       action: 'pick',
       className: 'floor-map__pin' + (isTarget ? ' is-target' : '') + (isHome ? ' is-home' : ''),
-      attrs: `data-id="${escape(place.id)}" aria-pressed="${chosen}" aria-label="${escape(title)}" title="${escape(title)}" data-state="${key}" style="${position}"`,
+      attrs: `data-id="${escape(place.id)}" aria-pressed="${chosen}" aria-label="${escape(title)}" title="${escape(title)}" data-state="${key}"${dungeon ? ` data-map-ruin-town="${escape(dungeon.id)}"` : ''} style="${position}"`,
       contentHTML: `${key === 'here' ? '<span class="beacon-diamond" aria-hidden="true"></span>' : ''}` +
         `${isTarget ? '<span class="floor-map__target-bang dossier-mono" aria-hidden="true">!</span>' : ''}` +
         `${bell ? `<span class="floor-map__bell is-${bell.kind}" aria-hidden="true">${bell.kind === 'mail' ? '?' : icon('bell')}</span>` : ''}` +
-        `<span class="floor-map__node-plate"><i class="floor-map__node-notch" aria-hidden="true"></i><span class="floor-map__caption">${isHome ? '⌂ ' : ''}${escape(place.name)}</span>${sideRoomBranch(room, place, x, roomPick && chosen && room?.known)}${npcRoomBranch(npcRoom, x, npcRoomPick && chosen && npcRoom?.known, Boolean(room))}${districtBranch(districts, x, districtPick)}</span>`,
+        `<span class="floor-map__node-plate"><i class="floor-map__node-notch" aria-hidden="true"></i><span class="floor-map__caption">${dungeon ? ruinIcon() : ''}${isHome ? '⌂ ' : ''}${escape(place.name)}</span>${sideRoomBranch(room, place, x, roomPick && chosen && room?.known)}${npcRoomBranch(npcRoom, x, npcRoomPick && chosen && npcRoom?.known, Boolean(room))}${districtBranch(districts, x, districtPick)}</span>`,
     });
   }).join('');
 }
@@ -360,30 +366,25 @@ export function mapZonesForPlaces(places) {
   return zones;
 }
 
+function mapMatches(query) {
+  const floorMatch = /^(\d{1,3})\s*층?$/u.exec(query);
+  if (floorMatch) return place => place.towerFloor === Number(floorMatch[1]);
+  const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
+  const needle = normalize(query);
+  return place => {
+    const dungeon = dungeonByTown.get(place.id);
+    return [`${place.name} ${place.region || ''}`, dungeon?.fullName, dungeon?.gateName].some(value => value && normalize(value).includes(needle));
+  };
+}
+
 export function findMapMatch(places, query) {
   const raw = String(query ?? '').trim();
-  if (!raw) return null;
-  const floorMatch = /^(\d{1,3})\s*층?$/u.exec(raw);
-  if (floorMatch) {
-    const num = Number(floorMatch[1]);
-    return places.find(p => p.towerFloor === num) || null;
-  }
-  const needle = raw.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
-  return places.find(p => {
-    const hay = `${p.name} ${p.region || ''}`.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
-    return hay.includes(needle);
-  }) || null;
+  return raw ? places.find(mapMatches(raw)) || null : null;
 }
 
 function mapList(places, current, visited, selected, target, readonly, regional, search = '', sideRooms = new Map(), npcRooms = new Map(), bells = new Map(), homeCity = null) {
   const raw = String(search ?? '').trim();
-  const floorMatch = /^(\d{1,3})\s*층?$/u.exec(raw);
-  const needle = raw.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
-  const filtered = !raw ? places : places.filter(place => {
-    if (floorMatch) return place.towerFloor === Number(floorMatch[1]);
-    const hay = `${place.name} ${place.region || ''}`.normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g, '');
-    return hay.includes(needle);
-  });
+  const filtered = raw ? places.filter(mapMatches(raw)) : places;
   if (!filtered.length) {
     return '<div class="floor-map__list"><p class="vx-empty">검색 조건과 일치하는 지점이 없어.</p></div>';
   }
@@ -396,13 +397,14 @@ function mapList(places, current, visited, selected, target, readonly, regional,
     const room = sideRooms.get(place.towerFloor);
     const npcRoom = npcRooms.get(place.towerFloor);
     const bell = bells.get(place.id);
+    const dungeon = dungeonByTown.get(place.id);
     const floorTag = (isHome ? '⌂ 내 주거 도시 · ' : '') + (place.region || '연습층') + (room ? ' · 곁방 '+room.label : '') + (npcRoom ? ' · 자리 '+npcRoom.label : '') + (bell ? ' · '+(bell.kind === 'mail' ? '편지 표시' : bell.kind === 'active' ? '참여 중인 소식' : '새 소식') : '');
     const stateCode = isCur ? 'HERE' : visited.includes(place.id) ? 'VISITED' : place.signposted ? '이정표' : 'NEW';
     return renderButton({
       action: 'pick',
       className: 'floor-map__row' + (isCur ? ' is-current' : ''),
       attrs: `data-id="${escape(place.id)}" aria-pressed="${chosen}" data-state="${key}"`,
-      contentHTML: `<span class="floor-map__row-body"><strong>${escape(place.name)}${isCur ? ' <span class="dossier-mono floor-map__here-tag">지금</span>' : ''}${isTarget ? ' <span class="dossier-mono floor-map__target-tag">목적지</span>' : ''}</strong><small>${escape(floorTag)}</small></span><span class="floor-map__status dossier-mono">${stateCode}</span>`,
+      contentHTML: `<span class="floor-map__row-body"><strong>${escape(place.name)}${isCur ? ' <span class="dossier-mono floor-map__here-tag">지금</span>' : ''}${isTarget ? ' <span class="dossier-mono floor-map__target-tag">목적지</span>' : ''}</strong><small>${escape(floorTag)}</small>${dungeon ? `<small class="floor-map__ruin-label">${ruinIcon()}${escape(dungeon.name)} · 입구 ${escape(dungeon.gateName)}</small>` : ''}</span><span class="floor-map__status dossier-mono">${stateCode}</span>`,
     });
   }).join('') + '</div>';
 }
@@ -509,6 +511,7 @@ export function renderMap({ places, current, visited, selected, target = null, v
     (homeCity ? '<span>⌂ 거처</span>' : '') +
     (sideRooms.size ? '<span><i class="floor-map__key-door" aria-hidden="true"></i>곁방</span>' : '') +
     (npcRooms.size ? '<span><i class="floor-map__key-npc" aria-hidden="true"></i>주민 자리</span>' : '') +
+    (places.some(place => dungeonByTown.has(place.id)) ? '<span>'+ruinIcon()+'유적·던전</span>' : '') +
     (districtsOf(selected).length ? '<span><i class="floor-map__key-district" aria-hidden="true"></i>구역</span>' : '') + '</div>' + mapControls(scale, minZoom) + '</div>';
 
   return '<section class="floor-map' + (regional ? ' floor-map--tower' : '') + '" aria-label="' + mapName + '">' +

@@ -1,5 +1,5 @@
 import {discoveryAtlas, searchDiscovery} from '../game/discovery-atlas.js';
-import {escapeHTML as h} from './shared.js';
+import {dsIcon,escapeHTML as h} from './shared.js';
 import {formatCompactMoney, renderMoney} from './money.js';
 import {PLACES, placeById} from '../game/data.js';
 import {chartedPlace} from './map.js';
@@ -10,8 +10,10 @@ import {townShopItems} from '../game/city-markets.js';
 import {townInn} from '../game/town-inns.js';
 import {settingRecords} from '../game/city-lore-data.js';
 import {homeCityId} from '../game/home-city.js';
+import {OUTER_DUNGEONS} from '../game/outer-dungeon-data.js';
 
 const OVERSEAS_CONTINENTS = Object.freeze(CONTINENT_IDS.filter(id => id !== 'tower'));
+const ruinsByContinent = new Map(CONTINENT_IDS.map(id => [id, OUTER_DUNGEONS.filter(dungeon => continentOf(dungeon.town) === id)]));
 const TOWER_GATEWAYS = Object.freeze(['sumbi', 'glimmercove', 'sunveil', 'scalemere', 'cloudanchor']);
 const specialtiesByPlace = new Map();
 for (const item of townShopItems) {
@@ -156,10 +158,11 @@ export function worldMapView(state, selectedContinent = null) {
     } else if (isHere) {
       badge = '지금';
     }
-    const label = `${info.name} (${info.direction}) · ${isHere ? '현재 대륙' : badge}`;
-    return `<button type="button" class="atlas-worldmap__pin" data-worldmap-continent="${h(cid)}" data-state="${pinState}" aria-pressed="${isPicked}" aria-label="${h(label)}" style="left:${x}%;top:${y}%">` +
+    const ruinCount = ruinsByContinent.get(cid).length;
+    const label = `${info.name} (${info.direction}) · ${isHere ? '현재 대륙' : badge}${ruinCount ? ` · 유적·던전 ${ruinCount}곳` : ''}`;
+    return `<button type="button" class="atlas-worldmap__pin" data-worldmap-continent="${h(cid)}" data-state="${pinState}" data-worldmap-ruin-count="${ruinCount}" aria-pressed="${isPicked}" aria-label="${h(label)}" style="left:${x}%;top:${y}%">` +
       `<span class="atlas-worldmap__pin-dot" aria-hidden="true"></span>` +
-      `<span class="atlas-worldmap__pin-tag"><strong>${h(info.name)}</strong><small class="dossier-mono">${h(badge)}</small></span>` +
+      `<span class="atlas-worldmap__pin-tag"><strong>${h(info.name)}</strong><small class="dossier-mono">${h(badge)}</small>${ruinCount ? `<span class="atlas-worldmap__ruin-count" aria-hidden="true">${dsIcon('stairs-down', {size:'xs', className:'map-ruin-icon'})}${ruinCount}</span>` : ''}</span>` +
       `</button>`;
   }).join('');
 
@@ -181,6 +184,10 @@ export function worldMapView(state, selectedContinent = null) {
     return `<span class="ds-badge ds-badge--status atlas-worldmap__chip ${chipClass}" data-tone="${chipTone}">${h(text)}</span>`;
   }).join('');
 
+  const ruins = ruinsByContinent.get(picked);
+  const ruinItems = ruins.map(dungeon => `<li data-worldmap-ruin="${h(dungeon.id)}" data-town="${h(dungeon.town)}" data-gate="${h(dungeon.gate)}">` +
+    `<strong>${h(dungeon.name)}</strong><span>${h(placeById[dungeon.town].name)} · 입구 ${h(dungeon.gateName)}</span></li>`).join('');
+
   const routes = routesForContinent(picked);
   const routeItems = routes.map(r => {
     const a = placeById[r.from]?.name || r.from;
@@ -191,7 +198,7 @@ export function worldMapView(state, selectedContinent = null) {
   }).join('');
 
   return `<figure class="atlas-doc-figure atlas-worldmap">` +
-    `<figcaption class="atlas-worldmap__head"><span class="dossier-mono">세계지도 · 탑 본대륙과 여섯 먼 대륙</span><span class="ds-badge ds-badge--status atlas-status-badge dossier-mono" data-tone="info">해외 방문 ${visitedOverseasCount} / ${allOverseas.length}</span></figcaption>` +
+    `<figcaption class="atlas-worldmap__head"><span class="dossier-mono">세계지도 · 탑 본대륙과 여섯 먼 대륙</span><span class="atlas-worldmap__summary"><span class="atlas-worldmap__ruin-key">${dsIcon('stairs-down', {size:'xs', className:'map-ruin-icon'})}유적·던전 ${OUTER_DUNGEONS.length}곳</span><span class="ds-badge ds-badge--status atlas-status-badge dossier-mono" data-tone="info">해외 방문 ${visitedOverseasCount} / ${allOverseas.length}</span></span></figcaption>` +
     `<div class="atlas-worldmap__canvas" role="group" aria-label="세계지도 대륙 선택">` +
       `<img loading="lazy" src="./assets/world-map.jpg" alt="탑 본대륙과 여섯 먼 대륙, 원양 항로가 그려진 세계지도">` +
       `<div class="atlas-worldmap__pins">${pins}</div>` +
@@ -201,6 +208,7 @@ export function worldMapView(state, selectedContinent = null) {
       `<span class="ds-badge ds-badge--status atlas-status-badge dossier-mono" data-tone="${isHereContinent ? 'success' : 'info'}">${isHereContinent ? '현재 대륙' : h(info.climate)}</span></div>` +
       `<p class="atlas-worldmap__climate">${h(info.climate)}${picked === 'tower' ? ' · 다섯 관문에서 여섯 먼 대륙으로 출항할 수 있다.' : ` · 관문 ${h(placeById[info.gateway]?.name || info.gateway)}`}</p>` +
       `<div class="atlas-worldmap__places" aria-label="${h(info.name)} 지역 목록">${placeChips}</div>` +
+      (ruins.length ? `<section class="atlas-worldmap__ruins" aria-label="${h(info.name)} 유적·던전"><h3 class="atlas-result-count dossier-mono">유적·던전 (${ruins.length})</h3><ul>${ruinItems}</ul></section>` : '') +
       `<div class="atlas-worldmap__routes"><p class="atlas-result-count dossier-mono">연결 원양 항로 (${routes.length})</p><ul>${routeItems}</ul></div>` +
     `</div>` +
   `</figure>`;
