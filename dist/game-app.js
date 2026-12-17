@@ -5606,7 +5606,13 @@ document.addEventListener('click',async event => {
     'ranch-harvest':next=>{const r=harvestLivestock(next,id);if (!r.ok) throw new Error(r.reason);return r.batches>1 ? '쌓인 생산품 '+r.batches+'번분을 거뒀다.' : '생산품을 거뒀다.';},
     'ranch-harvest-all':next=>{const r=harvestAllLivestock(next);if (!r.ok) throw new Error(r.reason);return '가축 '+r.count+'마리의 생산품을 거뒀다.';},
     'ranch-tack':next=>{const r=equipHorseTack(next,id,button.dataset.kind);if (!r.ok) throw new Error(r.reason);return '마구를 장착했다.';},
-    'ranch-select-mount':next=>{const r=selectRanchMount(next,id);if (!r.ok) throw new Error(r.reason);ranchSelected=id;return r.message;},
+    'ranch-select-mount':next=>{
+      const mountUid=button.hasAttribute('data-ranch-mount-clear') ? null : id;
+      const r=selectRanchMount(next,mountUid,button.dataset.rider);
+      if (!r.ok) throw new Error(r.reason);
+      ranchSelected=id;
+      return r.message;
+    },
     'ranch-incubate':next=>{const r=startIncubation(next);if (!r.ok) throw new Error(r.reason);return '부화기에 공룡·용 알을 넣었다.';},
     'ranch-incubate-claim':next=>{const r=claimIncubation(next);if (!r.ok) throw new Error(r.reason);ranchSelected=r.animal.uid;ranchFacility=r.animal.house===2 ? 'coop2' : 'coop';return '부화한 새 식구를 맞이했다 · '+r.animal.name;},
     'ranch-process':next=>{const cnt=button.dataset.count==='all' ? 'all' : (button.dataset.count ? Number(button.dataset.count) : 1);const r=processRanchRecipe(next,id,cnt);if (!r.ok) throw new Error(r.reason);return '목장 가공품 '+r.count+'개를 만들었다.';},

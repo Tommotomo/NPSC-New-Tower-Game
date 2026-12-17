@@ -5,6 +5,7 @@ import {createGame, validateRecord} from '../dist/game/engine.js';
 import {initialCats} from '../dist/game/cats.js';
 import {DAY_MIN, RANCH_ALL_BREEDS, RANCH_FACILITIES, RANCH_SPECIES, RANCH_SPECIES_LIST} from '../dist/game/ranch-data.js';
 import {selectRanchMount} from '../dist/game/ranch.js';
+import {setHousemate} from '../dist/game/yard.js';
 import {RANCH_SCENES, ranchSceneOf, ranchView, resetRanchDutyPreview, startRanchPasture, syncRanchStage} from '../dist/ui/ranch.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 
@@ -121,6 +122,36 @@ test('browsing a stable animal keeps the RP mount until it is explicitly selecte
   assert.equal(button(card(first.uid))?.['data-id'], first.uid);
 });
 
+test('the stable distinguishes both riders and offers a way to release a reserved mount', () => {
+  const state = fixture();
+  const first = herd(state).animals.find(animal => animal.species === 'horse');
+  const second = {...first, uid:'facility-second-horse', name:'새 말'};
+  herd(state).animals.push(second);
+  const card = uid => ranchView(state, {facility:'stable', selected:uid});
+  const button = (uid,rider) => [...card(uid).matchAll(/<button\b[^>]*data-act="ranch-select-mount"[^>]*>/gu)]
+    .find(([tag]) => attrs(tag)['data-rider'] === rider)?.[0] || '';
+
+  assert.equal(button(second.uid,'housemate'),'');
+  setHousemate(state,'원새벽');
+  assert.match(card(first.uid), />내 RP 탈것<\/span>/u);
+  assert.match(button(first.uid,'housemate'), /disabled title="내 RP 탈것이야/u);
+  assert.match(button(second.uid,'housemate'), /aria-label="새 말 · 원새벽의 RP 탈것으로 지정"/u);
+  assert.doesNotMatch(button(second.uid,'housemate'), /\bdisabled\b/u);
+
+  assert.equal(selectRanchMount(state,second.uid,'housemate').ok,true);
+  assert.match(card(second.uid), />동거인 RP 탈것<\/span>/u);
+  assert.match(card(first.uid), /<small>동거인 RP 탈것 · /u);
+  assert.match(button(second.uid,'player'), /disabled title="동거인의 RP 탈것이야/u);
+  assert.match(button(second.uid,'housemate'), /data-ranch-mount-clear aria-label="새 말 · 원새벽의 RP 탈것 지정 해제"/u);
+  assert.doesNotMatch(button(second.uid,'housemate'), /\bdisabled\b/u);
+
+  assert.equal(selectRanchMount(state,null,'housemate').ok,true);
+  assert.equal(selectRanchMount(state,second.uid).ok,true);
+  assert.equal(selectRanchMount(state,first.uid,'housemate').ok,true);
+  assert.match(card(second.uid), />내 RP 탈것<\/span>/u);
+  assert.match(card(first.uid), />동거인 RP 탈것<\/span>/u);
+});
+
 test('switching maps preserves the entire save and the facility-specific random duty representative', t => {
   let roll = 0;
   t.mock.method(Math, 'random', () => roll);
@@ -214,19 +245,25 @@ test('the live map patch replaces facility backgrounds and actors, but retains m
 test('capacity-sized herds and eight swimming ducks spawn inside their own map’s walkable ground', () => {
   const state = fixture(), originals = structuredClone(herd(state).animals);
   herd(state).animals = FACILITIES.flatMap(facility => {
+    const {capacities} = RANCH_FACILITIES[facility];
+    herd(state).builds[facility] = capacities.length-1;
     const candidates = originals.filter(animal => RANCH_SPECIES[animal.species].facility === facility);
-    return Array.from({length:RANCH_FACILITIES[facility].capacities[3]}, (_, index) => ({
+    return Array.from({length:capacities.at(-1)}, (_, index) => ({
       ...structuredClone(candidates[index % candidates.length]), uid:facility + '-full-' + index,
     }));
   });
   validateRecord(state);
   const check = facility => {
     const scene = RANCH_SCENES[facility], actors = mapDOM(ranchView(state, {facility})).querySelectorAll('[data-ranch-actor]');
-    assert.equal(actors.length, RANCH_FACILITIES[facility].capacities[3]);
+    assert.equal(actors.length, RANCH_FACILITIES[facility].capacities.at(-1));
     for (const actor of actors) {
       assert.ok(within(actor.dataset.swim === '1' ? scene.pond : scene.land, foot(actor)), actor.dataset.ranchActor + ' initial foot');
       const {x, y, size} = actor.dataset;
       assert.ok(Number(x) >= 0 && Number(y) >= 0 && Number(x) + Number(size) <= 552 && Number(y) + Number(size) <= 336);
+    }
+    if (facility === 'stable') {
+      const positions = actors.map(actor => foot(actor)[0]).sort((a,b) => a-b);
+      assert.ok(positions.slice(1).every((x,index) => x-positions[index]>=64), 'each horse has its own starting spot');
     }
     return actors;
   };

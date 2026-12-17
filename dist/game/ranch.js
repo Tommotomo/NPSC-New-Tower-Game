@@ -10,6 +10,7 @@ import {pickRanchName} from './ranch-names.js';
 import {animalEntry,catDuties,catDisplayName,catRoster,josa} from './cats.js';
 import {backyardDay,backyardMinutes} from './world-clock.js';
 import {combatEngaged} from './combat-rules.js';
+import {yardHome} from './yard.js';
 import {yardItems} from './yard-data.js';
 import {addToShipping,SHIP_ALL_SKIP,settleRanchShipping,shippable,shippingView,shipPrice,validShipped,validShipping} from './ranch-shipping.js';
 import {RANCH_AGING_SLOTS_MAX,hasYardUpgrade,ranchAgingSlotCap} from './yard-upgrades-data.js';
@@ -46,6 +47,12 @@ const mountByUid = (r,uid)=>typeof uid==='string'
   ? r?.animals.find(a=>a?.uid===uid && RANCH_SPECIES[a.species]?.facility==='stable') : undefined;
 const livestockNameSeed = (state,a)=>String(state?.id || '')+'/ranch-name/'+a.uid+'/'+a.species+'/'+a.breed;
 const validLivestockName = name=>typeof name==='string' && name.length>=1 && name.length<=20 && !/[\p{C}<>]/u.test(name);
+
+function validHousemateMount(r) {
+  const pick=r.housemateMount;
+  return plain(pick) && typeof pick.person==='string' && pick.person.length>0 && pick.person.length<=40 &&
+    pick.uid!==r.mountUid && Boolean(mountByUid(r,pick.uid));
+}
 
 function availableLivestockUid(base,used) {
   let uid=base;
@@ -121,6 +128,8 @@ export function restoreRanch(y) {
     seen.add(animal.uid);
   }
   if (Object.hasOwn(r,'mountUid') && !mountByUid(r,r.mountUid)) delete r.mountUid;
+  if (Object.hasOwn(r,'housemateMount') &&
+      (!validHousemateMount(r) || r.housemateMount.person!==y.home?.mate)) delete r.housemateMount;
   if (!Object.hasOwn(r,'incubator')) r.incubator=null;
   if (!plain(r.duties)) r.duties={coop:[],barn:[],stable:[]};
   for (const k of ['coop','barn','stable']) if (!Array.isArray(r.duties[k])) r.duties[k]=[];
@@ -169,6 +178,7 @@ export function validRanch(r) {
   }
   if (!Array.isArray(r.animals) || r.animals.length>MAX_ANIMALS || !r.animals.every(validAnimal)) return false;
   if (r.mountUid!==undefined && !mountByUid(r,r.mountUid)) return false;
+  if (r.housemateMount!==undefined && !validHousemateMount(r)) return false;
   if (r.incubator!==null) {
     const inc=r.incubator;
     if (!plain(inc) || !ranchBreed('dino',inc.breed) || !whole(inc.startedAt) || !whole(inc.readyAt) || inc.readyAt<=inc.startedAt) return false;
@@ -267,19 +277,41 @@ export function facilityAnimals(state,facilityId) {
   return r.animals.filter(a=>RANCH_SPECIES[a.species]?.facility===facilityId);
 }
 
-export function ranchMount(state) {
+export function ranchMounts(state) {
   const r=ranch(state);
-  return mountByUid(r,r?.mountUid) ?? facilityAnimals(state,'stable')[0] ?? null;
+  const {mate}=yardHome(state);
+  const housemateName=mate===state?.player?.name ? null : mate;
+  const pick=r?.housemateMount;
+  const housemate=housemateName && pick?.person===housemateName && pick.uid!==r.mountUid ? mountByUid(r,pick.uid) ?? null : null;
+  const player=mountByUid(r,r?.mountUid) ?? facilityAnimals(state,'stable').find(a=>a.uid!==housemate?.uid) ?? null;
+  return {player,housemateName,housemate};
 }
 
-export function selectRanchMount(state,uid) {
+export function ranchMount(state) {
+  return ranchMounts(state).player;
+}
+
+export function selectRanchMount(state,uid,rider='player') {
   const blocked=ranchBlock(state);
   if (blocked) return {ok:false,reason:blocked};
+  if (rider!=='player' && rider!=='housemate') return {ok:false,reason:'탈것을 지정할 사람을 골라 줘.'};
+  const {player,housemateName,housemate}=ranchMounts(state);
+  if (rider==='housemate' && !housemateName) return {ok:false,reason:'함께 사는 사람을 먼저 정해 줘.'};
   const r=ranch(state), mount=mountByUid(r,uid);
+  if (rider==='housemate' && uid===null) {
+    if (!housemate) return {ok:false,reason:'동거인에게 지정한 탈것이 없어.'};
+    delete r.housemateMount;
+    const message=housemateName+'의 롤플레이 탈것 지정을 해제했어.';
+    pushLog(state,message);
+    return {ok:true,message};
+  }
   if (!mount) return {ok:false,reason:'마구간에서 타고 다닐 말을 골라 줘.'};
-  if (r.mountUid===uid) return {ok:false,reason:'이미 롤플레이 탈것으로 지정한 말이야.'};
-  r.mountUid=uid;
-  const message=josa(livestockDisplayName(state,mount),'을','를')+' 롤플레이 탈것으로 지정했어.';
+  if ((rider==='housemate' ? player : housemate)?.uid===uid) return {ok:false,reason:'이 말은 이미 다른 사람의 탈것이야.'};
+  if ((rider==='housemate' ? housemate?.uid : r.mountUid)===uid) return {ok:false,reason:'이미 롤플레이 탈것으로 지정한 말이야.'};
+  if (rider==='housemate') r.housemateMount={person:housemateName,uid};
+  else r.mountUid=uid;
+  const belongsTo=rider==='housemate' ? housemateName+'의 ' : '';
+  const message=josa(livestockDisplayName(state,mount),'을','를')+' '+belongsTo+'롤플레이 탈것으로 지정했어.';
   pushLog(state,message);
   return {ok:true,message};
 }
@@ -422,16 +454,19 @@ export function ranchBossDropOnClear(state,floor) {
 }
 
 // AI 장면 컨텍스트에 넘기는 목장·마구간 1줄 요약 (0층·바깥 도시에서만).
-export function ranchPromptContext(state) {
+export function ranchPromptContext(state,{present=[]}={}) {
   if (!ranchOpen(state) || isTowerFloorId(state?.place)) return null;
   const r=ranch(state);
   if (!r) return null;
   const parts=[];
-  const mount=ranchMount(state);
-  if (mount) {
+  const {player,housemateName,housemate}=ranchMounts(state);
+  const housemateHere=housemate && present.includes(housemateName);
+  const describeMount=mount=>{
     const tack=(mount.tack?.bridle || mount.tack?.saddle) ? '·마구 장착' : '';
-    parts.push('이동할 때 타는 말 '+livestockDisplayName(state,mount)+'('+mount.breed+tack+')');
-  }
+    return livestockDisplayName(state,mount)+'('+mount.breed+tack+')';
+  };
+  if (player) parts.push((housemateHere ? state.player.name+'의 탈것 ' : '이동할 때 타는 말 ')+describeMount(player));
+  if (housemateHere) parts.push(housemateName+'의 탈것 '+describeMount(housemate));
   if (r.animals.length) parts.push('목장 가축 '+r.animals.length+'마리');
   if (r.incubator) parts.push('부화기에서 공룡·용 알이 자라는 중');
   return parts.length ? parts.join(' · ') : null;
@@ -756,6 +791,7 @@ export function sellLivestock(state,uid) {
   if (a.tack?.saddle) { addItem(state,'item.ranch.saddle',1); tack.push('여행용 안장'); }
   r.animals.splice(index,1);
   if (r.mountUid===uid) delete r.mountUid;
+  if (r.housemateMount?.uid===uid) delete r.housemateMount;
   state.field.coins+=price;
   const message=josa(name,'을','를')+' 가축 시장에 출하했다 · 동화 '+price+'닢'+(tack.length ? ' · '+tack.join('·')+' 회수' : '');
   pushLog(state,message);

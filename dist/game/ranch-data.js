@@ -9,7 +9,7 @@ export const FEED_BOOST_MIN = 6*60;
 export const WATCH_FEED_BONUS_MIN = 2*60;
 // 생산품은 거두지 않아도 세 번분까지 우리에 쌓인다(탑에 오른 동안 버려지지 않게).
 export const RANCH_STOCK_MAX = 3;
-export const MAX_TRAVEL_REDUCTION = 0.25; // 마구간 단독 최대 이동 단축(25%). 말이 한 마리 늘 때마다 상한 +2%(3마리 29%)
+export const MAX_TRAVEL_REDUCTION = 0.25; // 마구간 단독 최대 이동 단축(25%). 말이 한 마리 늘 때마다 상한 +2%(4마리 31%)
 export const EXTRA_HORSE_TRAVEL = 0.02;
 
 // 4가지 검증된 스프라이트 시트 규격(px). 방목장에서는 원본 프레임의 정확한 2배로 그린다.
@@ -27,7 +27,7 @@ export const RANCH_FACILITIES = Object.freeze({
   barn:Object.freeze({id:'barn',label:'큰 축사',hint:'소·양·염소·돼지·타조류를 기른다',
     capacities:[0,4,6,8],costs:[0,100,160,280],dutyMax:3,favFamilies:['herder','forager','watch']}),
   stable:Object.freeze({id:'stable',label:'마구간',hint:'말·당나귀·노새·유니콘을 돌보고 도시 이동을 돕는다',
-    capacities:[0,1,2,3],costs:[0,120,220,360],dutyMax:2,favFamilies:['outrider','lead','watch']}),
+    capacities:[0,1,2,3,4],costs:[0,120,220,360,540],dutyMax:2,favFamilies:['outrider','lead','watch']}),
 });
 
 // 5색 양털 & 5색 옷감

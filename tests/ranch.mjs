@@ -4,14 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createGame,moveTo,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {advanceScene,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
+import {changeParty} from '../dist/game/party.js';
 import {changePlayResource} from '../dist/game/play-resources.js';
+import {setHousemate} from '../dist/game/yard.js';
 import {CAT_FAMILIES} from '../dist/game/cat-data.js';
 import {catHarvest,catMealBonus,catOpeningWarning,catPassageRelief,catRestBonus,catSignFloors,DUTY_TEXT} from '../dist/game/cats.js';
 import {RANCH_ALL_BREEDS,RANCH_HAY,RANCH_OPEN_FLOOR,DAY_MIN,BABY_GROW_MIN,INCUBATE_MIN,sheepWoolColor} from '../dist/game/ranch-data.js';
 import {
   adoptLivestock,animalStatus,assignDutyPet,buyHay,claimAllRanchAging,claimExpedition,claimIncubation,claimRanchAging,equipHorseTack,
   feedLivestock,harvestLivestock,processRanchRecipe,ranchBossDropOnClear,ranchHorseSavedMinutes,
-  ranchMount,ranchOpen,ranchPromptContext,ranchReadyCount,ranchTravelReduction,
+  ranchMount,ranchMounts,ranchOpen,ranchPromptContext,ranchReadyCount,ranchTravelReduction,
   removeDutyPet,renameLivestock,selectRanchMount,sellLivestock,startExpedition,startIncubation,startRanchAging,upgradeFacility,validRanch,
 } from '../dist/game/ranch.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
@@ -215,6 +217,70 @@ test('the chosen mount supplies its own name and tack to roleplay and survives r
   assert.ok(sellLivestock(staged,first.uid).ok);
   assert.equal(ranchMount(staged),null);
   validateRecord(staged);
+});
+
+test('RP preserves each rider’s chosen horse and includes the housemate’s mount only when present',()=>{
+  let state=at(20,{place:'bellgate',coins:1500});
+  assert.ok(upgradeFacility(state,'stable').ok && upgradeFacility(state,'stable').ok);
+  const first=adoptLivestock(state,'horse','DappleGrey','번개').animal;
+  const second=adoptLivestock(state,'horse','Shire','안개').animal;
+  assert.equal(selectRanchMount(state,first.uid,'housemate').ok,false);
+  setHousemate(state,'꽃소리');
+  assert.equal(selectRanchMount(state,first.uid,'housemate').ok,false,'the default player mount is already in use');
+  assert.ok(selectRanchMount(state,second.uid).ok);
+  assert.ok(selectRanchMount(state,first.uid,'housemate').ok);
+  assert.equal(selectRanchMount(state,first.uid).ok,false);
+  assert.equal(selectRanchMount(state,second.uid,'housemate').ok,false);
+  state.items['item.ranch.bridle']=1;
+  assert.ok(equipHorseTack(state,first.uid,'bridle').ok);
+
+  state=restoreRecord(structuredClone(state));
+  assert.equal(ranchMounts(state).player.uid,second.uid);
+  assert.equal(ranchMounts(state).housemate.uid,first.uid);
+  const scene=action=>{
+    advanceScene(state,{...action,expectedTurn:state.turn},true);
+    state=restoreRecord(structuredClone(state));
+    const id=state.pendingReply.id;
+    const prompt=JSON.parse(buildSceneRequest(state,id).prompt);
+    finishScene(state,id);
+    return prompt;
+  };
+  assert.doesNotMatch(scene({kind:'act',text:'가방을 정리한다.'}).ranch,/꽃소리|번개/u);
+  assert.ok(changeParty(state,'meet','꽃소리'));
+  const together=scene({kind:'act',text:'말을 살펴본다.'});
+  assert.match(together.ranch,/목장 검수의 탈것 안개\(Shire\)/u);
+  assert.match(together.ranch,/꽃소리의 탈것 번개\(DappleGrey·마구 장착\)/u);
+  const leaving=scene({kind:'move',place:'orchardfold'});
+  assert.ok(!leaving.roster.present.includes('꽃소리'));
+  assert.doesNotMatch(leaving.ranch,/꽃소리|번개/u);
+  assert.ok(changeParty(state,'join','꽃소리'));
+  const riding=scene({kind:'move',place:'bellgate'});
+  assert.deepEqual(riding.roster.travellers,['꽃소리']);
+  assert.match(riding.ranch,/꽃소리의 탈것 번개/u);
+});
+
+test('clearing a rider, changing housemates, and selling a mount release its assignment',()=>{
+  const state=at(20,{coins:1500});
+  assert.ok(upgradeFacility(state,'stable').ok && upgradeFacility(state,'stable').ok);
+  const player=adoptLivestock(state,'horse','DappleGrey','번개').animal;
+  const mate=adoptLivestock(state,'horse','Shire','안개').animal;
+  setHousemate(state,'꽃소리');
+  assert.ok(selectRanchMount(state,mate.uid,'housemate').ok);
+  assert.ok(selectRanchMount(state,null,'housemate').ok);
+  assert.equal(ranchMounts(state).housemate,null);
+  assert.ok(selectRanchMount(state,mate.uid,'housemate').ok);
+
+  const stale=structuredClone(state);
+  stale.tower.yard.home.mate='누리';
+  assert.equal(restoreRecord(stale).tower.yard.ranch.housemateMount,undefined);
+  setHousemate(state,'누리');
+  assert.equal(ranchMounts(state).housemate,null);
+  assert.ok(selectRanchMount(state,mate.uid,'housemate').ok);
+  assert.ok(sellLivestock(state,player.uid).ok);
+  assert.equal(ranchMounts(state).player,null,'the fallback must leave the housemate’s horse with its rider');
+  assert.ok(sellLivestock(state,mate.uid).ok);
+  assert.equal(state.tower.yard.ranch.housemateMount,undefined);
+  validateRecord(state);
 });
 
 test('same-breed horses adopted at the same minute stay individually selectable after a sale',()=>{

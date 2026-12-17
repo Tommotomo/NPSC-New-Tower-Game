@@ -51,8 +51,6 @@ test('작은 우리와 큰 축사는 최대 규모가 되면 둘째 채를 짓�
   assert.match(upgradeFacility(state,'coop').reason,/두 채 모두 최대 규모/u);
   for (let i=0;i<6;i++) assert.ok(upgradeFacility(state,'barn').ok);
   assert.equal(facilityCapacity(state,'barn'),16);
-  for (let i=0;i<3;i++) assert.ok(upgradeFacility(state,'stable').ok);
-  assert.equal(upgradeFacility(state,'stable').ok,false,'마구간은 한 채뿐이다');
   validateRecord(state);
   assert.ok(restoreRecord(JSON.parse(JSON.stringify(state))));
   assert.equal(validRanch({...ranch(state),builds:{coop:2,barn:0,stable:0,coop2:1}}),false,'첫 채가 최대가 아니면 둘째 채는 없다');
@@ -61,6 +59,30 @@ test('작은 우리와 큰 축사는 최대 규모가 되면 둘째 채를 짓�
   const fresh=at();
   for (let i=0;i<2;i++) upgradeFacility(fresh,'coop');
   assert.match(backyardWindowView(fresh,{tab:'ranch',ranchFacility:'coop'}),/data-act="ranch-upgrade" data-id="coop"><span>둘째 채 짓기 → 12칸 \(은 1 · 동 20\)<\/span>/u);
+});
+
+test('기존 3칸 마구간을 4칸으로 증축해 네 번째 말을 들일 수 있다', () => {
+  const old=at();
+  for (let i=0;i<3;i++) assert.ok(upgradeFacility(old,'stable').ok);
+  for (let i=0;i<3;i++) adopt(old,'horse');
+  const state=restoreRecord(structuredClone(old));
+  const breed=breedOf(state,'horse');
+  assert.equal(facilityCapacity(state,'stable'),3);
+  assert.match(adoptLivestock(state,'horse',breed).reason,/자리가 가득 찼어/u);
+  const before=backyardWindowView(state,{tab:'ranch',ranchFacility:'stable'});
+  assert.match(before,/data-act="ranch-upgrade" data-id="stable"><span>증축 → 4칸 \(은 5 · 동 40\)<\/span>/u);
+  const coins=state.field.coins;
+  assert.ok(upgradeFacility(state,'stable').ok);
+  assert.equal(state.field.coins,coins-540);
+  assert.ok(adoptLivestock(state,'horse',breed).ok);
+  assert.match(adoptLivestock(state,'horse',breed).reason,/자리가 가득 찼어/u);
+  assert.equal(upgradeFacility(state,'stable').ok,false,'마구간은 한 채뿐이다');
+  validateRecord(state);
+  const saved=restoreRecord(structuredClone(state));
+  assert.equal(facilityCapacity(saved,'stable'),4);
+  const after=backyardWindowView(saved,{tab:'ranch',ranchFacility:'stable'});
+  assert.match(after,/>마구간 4\/4<\/button>/u);
+  assert.doesNotMatch(after,/data-act="ranch-upgrade" data-id="stable"/u);
 });
 
 test('출하: 새끼는 분양가의 절반, 어른은 8할에서 거둘 때마다 1할씩 2배까지', () => {

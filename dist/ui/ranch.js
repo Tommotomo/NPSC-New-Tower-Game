@@ -14,7 +14,7 @@ import {
   RANCH_SPECIES,RANCH_SPECIES_LIST,RANCH_SPRITE_TYPES,RANCH_STOCK_MAX,WATCH_FEED_BONUS_MIN,
 } from '../game/ranch-data.js';
 import {catDuties} from '../game/cats.js';
-import {facilityCapacity,ranchMount,ranchViewData,breedingCheck} from '../game/ranch.js';
+import {facilityCapacity,ranchMounts,ranchViewData,breedingCheck} from '../game/ranch.js';
 import {yardItems} from '../game/yard-data.js';
 
 const RANCH_ART = './assets/ranch/';
@@ -63,7 +63,7 @@ export const RANCH_SCENES = Object.freeze({
     pondSpots:[], dutySpot:[194,98], dutyDir:6, dutyZone:[180,94,384,162]},
   stable:{image:'ranch-stable.png',
     land:[[72,220,488,278]], shore:[], pond:[],
-    landSpots:[[120,248],[276,268],[432,238]], pondSpots:[], dutySpot:[298,88], dutyDir:6, dutyZone:[274,78,468,98]},
+    landSpots:[[120,248],[276,268],[432,238],[352,252]], pondSpots:[], dutySpot:[298,88], dutyDir:6, dutyZone:[274,78,468,98]},
 });
 // 둘째 채의 맵: 첫째 채 그림을 좌우로 뒤집고 지붕을 푸르게 칠한 그림을 쓴다. 걸을 수 있는 자리도 같이 뒤집는다.
 const STAGE_W=552;
@@ -493,7 +493,13 @@ function animalProgress(a) {
 }
 const tackLine=a=>a.tack?.bridle && a.tack?.saddle ? '굴레 · 안장' : a.tack?.bridle ? '굴레' : a.tack?.saddle ? '안장' : '마구 없음';
 
-function herdSection(state,view,facility,pickUid,list,mountUid) {
+function mountLabel(mounts,uid) {
+  if (mounts?.player?.uid===uid) return mounts.housemateName ? '내 RP 탈것' : 'RP 탈것';
+  if (mounts?.housemate?.uid===uid) return '동거인 RP 탈것';
+  return '';
+}
+
+function herdSection(state,view,facility,pickUid,list,mounts) {
   const blocked=Boolean(view.blocked);
   const tabKey=facility;
   facility=baseOf(tabKey);
@@ -524,7 +530,7 @@ function herdSection(state,view,facility,pickUid,list,mountUid) {
       : a.produceReady ? (a.stored>1 ? '수확 '+a.stored+'번분' : '수확 가능')+(a.storedFull ? ' · 가득' : '') : (a.sheared ? '털 자라는 중 · ' : '')+Math.round((progress || 0)*100)+'%';
     return `<button type="button" class="ranch-tile${a.uid===pickUid ? ' is-selected' : ''}" data-act="ranch-select" data-id="${h(a.uid)}" aria-pressed="${a.uid===pickUid}" title="${h(a.name+' · '+a.speciesLabel+' · '+a.breed)}">
       <span class="ranch-tile-pic">${ranchSprite(a.sheet,a.spriteType,{size:32,row:1,col:0,tack:a.tack})}</span>
-      <span class="ranch-tile-text"><b>${h(a.name)}</b><small>${h((a.uid===mountUid ? 'RP 탈것' : a.speciesLabel)+' · '+note)}</small></span>
+      <span class="ranch-tile-text"><b>${h(a.name)}</b><small>${h((mountLabel(mounts,a.uid) || a.speciesLabel)+' · '+note)}</small></span>
       ${a.produceReady ? `<i class="ranch-tile-flag">수확${a.stored>1 ? ' ×'+a.stored : ''}</i>` : ''}
     </button>`;
   }).join('');
@@ -565,7 +571,24 @@ function herdSection(state,view,facility,pickUid,list,mountUid) {
 
 // ------------------------------------------------------------------ 오른쪽 위: 고른 가축 양피지 카드
 
-function animalCard(state,view,a,mountUid) {
+function mountButtons(a,mounts,blocked) {
+  const {player,housemate,housemateName}=mounts;
+  const selectedByPlayer=player?.uid===a.uid;
+  const selectedByHousemate=housemate?.uid===a.uid;
+  const button=(rider,label,reason='',clear=false)=>{
+    const disabled=blocked || reason;
+    const accessible=rider==='housemate' ? label.replace('동거인',()=>housemateName+'의') : label;
+    return `<button type="button" class="cat-btn" data-act="ranch-select-mount" data-id="${h(a.uid)}" data-rider="${rider}"${clear ? ' data-ranch-mount-clear' : ''} aria-label="${h(a.name+' · '+accessible)}"${disabled ? ` disabled title="${h(disabled)}"` : ''}><span>${label}</span></button>`;
+  };
+  const mine=selectedByPlayer ? '' : button('player',housemateName ? '내 RP 탈것으로 지정' : 'RP 탈것으로 지정',
+    selectedByHousemate ? '동거인의 RP 탈것이야. 먼저 지정 해제해 줘.' : '');
+  if (!housemateName) return mine;
+  const other=selectedByHousemate ? button('housemate','동거인 RP 탈것 지정 해제','',true)
+    : button('housemate','동거인 RP 탈것으로 지정',selectedByPlayer ? '내 RP 탈것이야. 먼저 내 탈것을 바꿔 줘.' : '');
+  return mine+other;
+}
+
+function animalCard(state,view,a,mounts) {
   if (!a) {
     return `<section class="yard-hero yard-plot ranch-hero is-empty" aria-label="가축">
       <div class="yard-plot-head">
@@ -579,7 +602,7 @@ function animalCard(state,view,a,mountUid) {
   const off=blocked ? ` disabled title="${h(blocked)}"` : '';
   const sp=RANCH_SPECIES[a.species];
   const horse=a.species==='horse';
-  const currentMount=a.uid===mountUid;
+  const riderLabel=mountLabel(mounts,a.uid);
   const progress=animalProgress(a);
   const picSize=Math.max(48,RANCH_SPRITE_TYPES[a.spriteType].display);
   const status=a.isBaby ? `새끼 · ${h(span(a.growLeft))} 뒤 다 자란다`
@@ -595,8 +618,7 @@ function animalCard(state,view,a,mountUid) {
     const tackBtn=(kind,label,itemId,itemName)=>a.tack?.[kind] ? ''
       : `<button type="button" class="cat-btn" data-act="ranch-tack" data-id="${h(a.uid)}" data-kind="${kind}"${off || ((state.items?.[itemId] || 0)>0 ? '' : ` disabled title="${itemName} 필요해 · 「가공 · 분양」에서 만든다."`)}><span>${label}</span></button>`;
     const tack=tackBtn('bridle','굴레 채우기','item.ranch.bridle','가죽 굴레가')+tackBtn('saddle','안장 얹기','item.ranch.saddle','여행용 안장이');
-    const mountButton=currentMount ? '' : `<button type="button" class="cat-btn" data-act="ranch-select-mount" data-id="${h(a.uid)}" aria-label="${h(a.name+' · RP 탈것으로 지정')}"${off}><span>RP 탈것으로 지정</span></button>`;
-    acts=mountButton+`<button type="button" class="cat-btn is-primary" data-act="ranch-harvest" data-id="${h(a.uid)}"${off || (a.produceReady ? '' : ` disabled title="${a.isBaby ? '아직 망아지야.' : '아직 갈기가 덜 자랐어.'}"`)}><span>빗질하기</span></button>`+feedBtn+(tack || '<button type="button" class="cat-btn" disabled><span>굴레 · 안장 장착 완료</span></button>');
+    acts=mountButtons(a,mounts,blocked)+`<button type="button" class="cat-btn is-primary" data-act="ranch-harvest" data-id="${h(a.uid)}"${off || (a.produceReady ? '' : ` disabled title="${a.isBaby ? '아직 망아지야.' : '아직 갈기가 덜 자랐어.'}"`)}><span>빗질하기</span></button>`+feedBtn+(tack || '<button type="button" class="cat-btn" disabled><span>굴레 · 안장 장착 완료</span></button>');
   } else {
     acts=`<button type="button" class="cat-btn is-primary" data-act="ranch-harvest" data-id="${h(a.uid)}"${off || (a.produceReady ? '' : ` disabled title="${a.isBaby ? '아직 새끼야.' : '아직 생산 중이야.'}"`)}><span>${sp.shearable ? '양털 깎기' : '거두기'}</span></button>${feedBtn}`;
   }
@@ -634,7 +656,7 @@ function animalCard(state,view,a,mountUid) {
       <div class="yard-hero-pic ranch-hero-pic">${ranchSprite(a.sheet,a.spriteType,{size:picSize,row:1,col:0,tack:a.tack})}</div>
       <div class="yard-hero-info">
         <div class="yard-hero-name"><strong>${h(a.name)}</strong><span>${h(a.breed)}</span></div>
-        <div class="yard-chips">${chip(a.speciesLabel)}${chip(RANCH_FACILITIES[a.facility].label+(view.houses[a.facility]?.[1]?.capacity>0 ? (a.house===2 ? ' 둘째 채' : ' 첫째 채') : ''))}${currentMount ? chip('RP 탈것','ok') : ''}${a.isBaby ? chip('새끼') : ''}</div>
+        <div class="yard-chips">${chip(a.speciesLabel)}${chip(RANCH_FACILITIES[a.facility].label+(view.houses[a.facility]?.[1]?.capacity>0 ? (a.house===2 ? ' 둘째 채' : ' 첫째 채') : ''))}${riderLabel ? chip(riderLabel,'ok') : ''}${a.isBaby ? chip('새끼') : ''}</div>
         <p>${status}</p>
         ${progress===null ? '' : `<span class="yard-progress" aria-hidden="true"><i style="width:${Math.round(progress*100)}%"></i></span>`}
         <p class="is-muted">생산 · ${h(sp.produceLabel)}${horse && view.travelReduction ? ' −'+Math.round(view.travelReduction*100)+'%' : ''}${horse ? ' · '+h(tackLine(a)) : ''}</p>
@@ -908,7 +930,7 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
   const list=view.animals.filter(a=>a.facility===baseOf(facilityKey) && a.house===houseOfKey(facilityKey));
   // 고른 가축: 고른 것이 목록에 있으면 그것, 없으면 거둘 수 있는 첫 가축 → 목록의 첫 가축.
   const pick=list.find(a=>a.uid===selected) || list.find(a=>a.produceReady) || list[0] || null;
-  const mountUid=facilityKey==='stable' ? ranchMount(state)?.uid : undefined;
+  const mounts=facilityKey==='stable' ? ranchMounts(state) : null;
   const subBtn=(id,label,{dot=false,count=''}={})=>`<button type="button" class="yard-pet-subtab" role="tab" tabindex="${subKey===id ? 0 : -1}" data-act="ranch-sub" data-id="${id}" aria-selected="${subKey===id}"><span class="ds-tab__label">${h(label)}</span>${count ? `<span class="ds-badge ds-badge--count" data-tone="${subKey===id ? 'accent' : 'neutral'}">${h(count)}</span>` : ''}${dot ? '<i class="ds-badge ds-badge--dot yard-dot" aria-label="받을 꾸러미 있음"></i>' : ''}</button>`;
   const body=subKey==='process' ? marketAndProcessSection(state,view)
     : subKey==='ship' ? shipSection(view)
@@ -949,10 +971,10 @@ export function ranchView(state,{sub='crew',codexSpecies='chicken',pickedPets=[]
       ${view.blocked ? `<p class="yard-notice" data-kind="blocked">${h(view.blocked)}</p>` : ''}
       <div class="yard-pet-left">
         ${pastureScene(state,view,facilityKey,list,pick?.uid)}
-        ${herdSection(state,view,facilityKey,pick?.uid,list,mountUid)}
+        ${herdSection(state,view,facilityKey,pick?.uid,list,mounts)}
       </div>
       <div class="yard-pet-right">
-        ${animalCard(state,view,pick,mountUid)}
+        ${animalCard(state,view,pick,mounts)}
         <section class="yard-pet-subpanel ranch-sub" aria-label="당번 · 가공 · 납품 · 도감">
           <div class="yard-pet-subtabs is-four" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="목장 보조 정보">
             ${subBtn('crew','당번 · 파견대',{dot:expReady})}

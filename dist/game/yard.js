@@ -96,7 +96,7 @@ export function validYard(y) {
   if (y.annex!==undefined && !validAnnex(y.annex)) return false;
   if (y.petRoom!==undefined && !validPetRoom(y.petRoom)) return false;
   if (y.upgrades!==undefined && !validYardUpgrades(y.upgrades)) return false;
-  return y.ranch===undefined || validRanch(y.ranch);
+  return validRanch(y.ranch) && (!y.ranch?.housemateMount || y.ranch.housemateMount.person===y.home?.mate);
 }
 
 // ------------------------------------------------------------------ 함께 사는 사람
@@ -113,6 +113,7 @@ export function setHousemate(state,name) {
   const mate=typeof name==='string' && name.trim() ? name.trim() : null;
   if (mate!==null && !validMateName(mate)) throw new Error('동거인으로 정할 수 없는 이름이야.');
   if (mate!==null && mate===state.player?.name) throw new Error('나 자신을 동거인으로 정할 수는 없어.');
+  if (yard.ranch?.housemateMount && yard.ranch.housemateMount.person!==mate) delete yard.ranch.housemateMount;
   yard.home={...yardHome(state),mate};
   return mate ? josa(mate,'과','와')+' 함께 살기로 했다.' : '동거인을 비워 두었다.';
 }
