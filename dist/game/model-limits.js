@@ -3,6 +3,14 @@ export const INSTRUCTION_LIMIT_TEXT = INSTRUCTION_LIMIT.toLocaleString('ko-KR');
 export const SYSTEM_LIMIT = 12_000;
 export const SCENE_LIMIT = 32_000;
 
+// Argon shares the output budget between reasoning and its final answer.
+export function modelOutputLimit(provider, model, baseLimit) {
+  const argon = provider === 'gemini'
+    ? /^(?:models\/)?gemini-4-argon$/i.test(model)
+    : provider === 'openrouter' && /^google\/gemini-4-argon(?:-20261013)?(?::[\w-]+)?$/i.test(model);
+  return argon ? Math.max(baseLimit, 16_384) : baseLimit;
+}
+
 // 프로필의 앞부분과 최근에 덧붙인 끝부분을 함께 보낸다. 서로게이트 쌍은 자르지 않는다.
 export function profileExcerpt(text, limit) {
   if (text.length<=limit) return text;

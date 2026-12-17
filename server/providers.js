@@ -1,4 +1,4 @@
-import {characterCount, GUIDE_ALLOWANCE, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
+import {characterCount, GUIDE_ALLOWANCE, modelOutputLimit, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
@@ -258,7 +258,8 @@ export async function generateModelScene({provider, key, model, system, roleplay
   const isLetter = kind === 'letter';
   const isSummary = kind === 'summary';
   const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : kind === 'scene' ? sceneResponseSchema(prompt) : null;
-  const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
+  const baseLimit = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
+  const outputCap = modelOutputLimit(provider,model,baseLimit);
   let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
   let allowCacheKey = true;
   const observer = observeGeneration(onTelemetry,key);

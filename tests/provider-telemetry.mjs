@@ -5,7 +5,7 @@ import {handleModelRequest} from '../server/model-routes.js';
 import {AUTH_SECRET,signedRequest} from './support/signed-request.mjs';
 import {saveSettings,saveInstructions} from '../server/model-vault.js';
 import {createLocalModelClient} from '../dist/game/local-model-store.js';
-import {systemWithInstructions} from '../dist/game/model-limits.js';
+import {modelOutputLimit,systemWithInstructions} from '../dist/game/model-limits.js';
 import {readSystemText} from '../dist/game/prompt-cache.js';
 import {createTestD1} from './support/game-test-d1.mjs';
 
@@ -94,6 +94,47 @@ for (const provider of ['openai','openrouter','anthropic','gemini']) {
     assert.equal(JSON.stringify(events).includes('Authorization'),false);
   });
 }
+
+test('the Argon output budget applies only to its Gemini and OpenRouter IDs',()=>{
+  assert.equal(modelOutputLimit('gemini','gemini-4-argon',4096),16_384);
+  assert.equal(modelOutputLimit('openrouter','google/gemini-4-argon:nitro',4096),16_384);
+  assert.equal(modelOutputLimit('gemini','gemini-4-carbon',4096),4096);
+  assert.equal(modelOutputLimit('openrouter','other/gemini-4-argon',4096),4096);
+  assert.equal(modelOutputLimit('anthropic','claude-opus-4-8',6144),6144);
+});
+
+for (const [provider,selected] of [
+  ['gemini','models/gemini-4-argon'],
+  ['openrouter','google/gemini-4-argon'],
+  ['openrouter','google/gemini-4-argon-20261013'],
+]) test(selected+' allows reasoning beyond 4096 tokens on both connection paths',async()=>{
+  const fetcher=async (_url,options)=>{
+    const body=JSON.parse(options.body);
+    const sse=new Headers(options.headers).get('accept')==='text/event-stream';
+    assert.equal(provider==='gemini' ? body.generationConfig.maxOutputTokens : body.max_tokens,16_384);
+    const packet=provider==='gemini'
+      ? {modelVersion:'gemini-4-carbon',candidates:[{content:{parts:[{text:'숨은 생각',thought:true},{text:answer}]},finishReason:'STOP'}],
+        usageMetadata:{...googleUsage,thoughtsTokenCount:6000,totalTokenCount:6058}}
+      : {model:selected,choices:[{[sse ? 'delta' : 'message']:{content:answer,reasoning_content:'숨은 생각'},finish_reason:'stop'}],
+        usage:{...openUsage,completion_tokens:6008,total_tokens:6058}};
+    return sse ? stream([packet]) : Response.json(packet);
+  };
+  const client=local(fetcher);
+  await client.saveSettings({provider,model:selected,key});
+  const onTelemetry=()=>{};
+  for (const [kind,method,context] of [
+    ['scene','generate',prompt], ['scene','generate','{"responseKind":"opening"}'],
+    ['guide','guide',prompt], ['letter','letter',prompt], ['summary','summary',prompt],
+  ]) {
+    const hosted=await generateModelScene({provider,key,model:selected,system,prompt:context,kind,onTelemetry},fetcher);
+    const direct=await client[method]({system,prompt:context},{onTelemetry});
+    for (const result of [hosted,direct]) {
+      assert.equal(result.text,answer);
+      assert.equal(result.telemetry.maxOutput,16_384);
+      assert.equal(result.telemetry.usage.output,6008);
+    }
+  }
+});
 
 test('usage 누락은 null이고 실제 0과 일부 응답은 보존되며 인증 오류 원문은 공개하지 않는다',async()=>{
   const input={provider:'openai',model,key,system,prompt,onTelemetry:()=>{}};

@@ -1,4 +1,4 @@
-import {characterCount, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
+import {characterCount, GUIDE_ALLOWANCE, INSTRUCTION_LIMIT, INSTRUCTION_LIMIT_TEXT, modelOutputLimit, SCENE_LIMIT, SYSTEM_LIMIT, systemWithInstructions} from './model-limits.js';
 import {observeGeneration} from './provider-telemetry.js';
 import {applyPlainFormat,applyResponseSchema,decodeResponseText,rememberSchemaTooComplex,sceneOutputLimit,sceneResponseSchema,structuredOutputMode} from './scene-schema.js';
 import {applyLetterPlainFormat,applyLetterSchema,LETTER_MAX_OUTPUT,letterResponseSchema} from './letter-schema.js';
@@ -362,7 +362,8 @@ export function createLocalModelClient({
     try {
       const headers = {...apiHeaders(provider, key), 'Content-Type': 'application/json', Accept: wantStream ? 'text/event-stream' : 'application/json'};
       const responseSchema = isLetter ? letterResponseSchema() : isSummary ? summaryResponseSchema() : guide ? null : sceneResponseSchema(prompt);
-      const outputCap = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
+      const baseLimit = isLetter ? LETTER_MAX_OUTPUT : isSummary ? SUMMARY_MAX_OUTPUT : sceneOutputLimit(provider,model,responseSchema);
+      const outputCap = modelOutputLimit(provider,model,baseLimit);
       let mode = responseSchema ? structuredOutputMode(provider,model) : 'none';
       let allowCacheKey = true;
       let response;
