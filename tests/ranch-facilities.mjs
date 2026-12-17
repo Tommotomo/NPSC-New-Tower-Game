@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createGame, validateRecord} from '../dist/game/engine.js';
 import {initialCats} from '../dist/game/cats.js';
 import {DAY_MIN, RANCH_ALL_BREEDS, RANCH_FACILITIES, RANCH_SPECIES, RANCH_SPECIES_LIST} from '../dist/game/ranch-data.js';
+import {selectRanchMount} from '../dist/game/ranch.js';
 import {RANCH_SCENES, ranchSceneOf, ranchView, resetRanchDutyPreview, startRanchPasture, syncRanchStage} from '../dist/ui/ranch.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 
@@ -93,6 +94,31 @@ test('an unavailable selection falls back inside its facility and an empty facil
   assert.deepEqual(actorTags(html), []);
   assert.deepEqual(tileTags(html), []);
   assert.ok(html.includes('<strong>가축이 없다</strong>'));
+});
+
+test('browsing a stable animal keeps the RP mount until it is explicitly selected', () => {
+  const state = fixture();
+  const first = herd(state).animals.find(animal => animal.species === 'horse');
+  const second = {...first, uid:'facility-second-horse', name:'새 말'};
+  herd(state).animals.push(second);
+  const button = html => tags(html, 'button').find(row => row['data-act'] === 'ranch-select-mount');
+  const card = uid => ranchView(state, {facility:'stable', selected:uid});
+  const before = JSON.stringify(state);
+
+  assert.match(card(first.uid), /class="yard-chip" data-tone="ok">RP 탈것<\/span>/u);
+  assert.equal(button(card(first.uid)), undefined);
+  assert.equal(button(card(second.uid))?.['data-id'], second.uid);
+  assert.doesNotMatch(card(second.uid), /class="yard-chip" data-tone="ok">RP 탈것<\/span>/u);
+  assert.equal(button(ranchView(state, {facility:'coop'})), undefined);
+  assert.equal(JSON.stringify(state), before);
+
+  state.pendingReply = {};
+  assert.match(card(second.uid), /data-act="ranch-select-mount"[^>]+ disabled/u);
+  state.pendingReply = null;
+  assert.equal(selectRanchMount(state, second.uid).ok, true);
+  assert.match(card(second.uid), /class="yard-chip" data-tone="ok">RP 탈것<\/span>/u);
+  assert.equal(button(card(second.uid)), undefined);
+  assert.equal(button(card(first.uid))?.['data-id'], first.uid);
 });
 
 test('switching maps preserves the entire save and the facility-specific random duty representative', t => {

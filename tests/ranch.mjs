@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createGame,moveTo,restoreRecord,validateRecord} from '../dist/game/engine.js';
+import {advanceScene,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
 import {changePlayResource} from '../dist/game/play-resources.js';
 import {CAT_FAMILIES} from '../dist/game/cat-data.js';
 import {catHarvest,catMealBonus,catOpeningWarning,catPassageRelief,catRestBonus,catSignFloors,DUTY_TEXT} from '../dist/game/cats.js';
@@ -10,8 +11,8 @@ import {RANCH_ALL_BREEDS,RANCH_HAY,RANCH_OPEN_FLOOR,DAY_MIN,BABY_GROW_MIN,INCUBA
 import {
   adoptLivestock,animalStatus,assignDutyPet,buyHay,claimAllRanchAging,claimExpedition,claimIncubation,claimRanchAging,equipHorseTack,
   feedLivestock,harvestLivestock,processRanchRecipe,ranchBossDropOnClear,ranchHorseSavedMinutes,
-  ranchOpen,ranchPromptContext,ranchReadyCount,ranchTravelReduction,
-  removeDutyPet,startExpedition,startIncubation,startRanchAging,upgradeFacility,validRanch,
+  ranchMount,ranchOpen,ranchPromptContext,ranchReadyCount,ranchTravelReduction,
+  removeDutyPet,renameLivestock,selectRanchMount,sellLivestock,startExpedition,startIncubation,startRanchAging,upgradeFacility,validRanch,
 } from '../dist/game/ranch.js';
 import {backyardWindowView} from '../dist/ui/yard.js';
 
@@ -171,6 +172,72 @@ test('stable horse shortens outside town travel, boss clears drop dino eggs, and
   assert.ok(ctx && ctx.includes('번개'));
   mounted.place='tower5';
   assert.equal(ranchPromptContext(mounted),null);
+});
+
+test('the chosen mount supplies its own name and tack to roleplay and survives reload',()=>{
+  const state=at(20,{place:'bellgate',coins:1500});
+  assert.ok(upgradeFacility(state,'stable').ok);
+  assert.ok(upgradeFacility(state,'stable').ok);
+  const first=adoptLivestock(state,'horse','DappleGrey','번개').animal;
+  const second=adoptLivestock(state,'horse','Shire','안개').animal;
+  const chicken=adoptLivestock(state,'chicken','Orpington').animal;
+  assert.equal(ranchMount(restoreRecord(structuredClone(state))).uid,first.uid);
+
+  const invalid=structuredClone(state);
+  invalid.tower.yard.ranch.mountUid=chicken.uid;
+  assert.equal(validRanch(invalid.tower.yard.ranch),false);
+  assert.equal(ranchMount(restoreRecord(invalid)).uid,first.uid);
+  assert.equal(selectRanchMount(state,chicken.uid).ok,false);
+  state.items['item.ranch.saddle']=1;
+  assert.ok(equipHorseTack(state,second.uid,'saddle').ok);
+  const reduction=ranchTravelReduction(state);
+  const turn=state.turn, clock=structuredClone(state.clock);
+  assert.ok(selectRanchMount(state,second.uid).ok);
+  assert.equal(state.turn,turn);
+  assert.deepEqual(state.clock,clock);
+  assert.equal(ranchTravelReduction(state),reduction);
+
+  const restored=restoreRecord(structuredClone(state));
+  assert.equal(ranchMount(restored).uid,second.uid);
+  assert.ok(renameLivestock(restored,second.uid,'은빛').ok);
+  advanceScene(restored,{kind:'move',place:'orchardfold',expectedTurn:restored.turn},true);
+  const staged=restoreRecord(structuredClone(restored));
+  const id=staged.pendingReply.id;
+  const {ranch}=JSON.parse(buildSceneRequest(staged,id).prompt);
+  assert.match(ranch,/이동할 때 타는 말 은빛\(Shire·마구 장착\)/u);
+  assert.doesNotMatch(ranch,/번개/u);
+  assert.equal(selectRanchMount(staged,first.uid).ok,false);
+  finishScene(staged,id);
+  assert.equal(ranchMount(staged).uid,second.uid);
+  assert.ok(sellLivestock(staged,second.uid).ok);
+  assert.equal(ranchMount(staged).uid,first.uid);
+  assert.equal(staged.tower.yard.ranch.mountUid,undefined);
+  assert.ok(sellLivestock(staged,first.uid).ok);
+  assert.equal(ranchMount(staged),null);
+  validateRecord(staged);
+});
+
+test('same-breed horses adopted at the same minute stay individually selectable after a sale',()=>{
+  const state=at(20,{coins:1500});
+  assert.ok(upgradeFacility(state,'stable').ok);
+  assert.ok(upgradeFacility(state,'stable').ok);
+  const first=adoptLivestock(state,'horse','DappleGrey','번개').animal;
+  const second=adoptLivestock(state,'horse','DappleGrey','안개').animal;
+  assert.ok(sellLivestock(state,first.uid).ok);
+  const third=adoptLivestock(state,'horse','DappleGrey','구름').animal;
+  assert.notEqual(third.uid,second.uid);
+  assert.ok(selectRanchMount(state,third.uid).ok);
+  assert.equal(ranchMount(state).name,'구름');
+
+  const legacy=structuredClone(state);
+  delete legacy.tower.yard.ranch.mountUid;
+  legacy.tower.yard.ranch.animals[1].uid=second.uid;
+  const restored=restoreRecord(legacy);
+  const [restoredSecond,restoredThird]=restored.tower.yard.ranch.animals;
+  assert.equal(restoredSecond.uid,second.uid);
+  assert.notEqual(restoredThird.uid,restoredSecond.uid);
+  assert.ok(selectRanchMount(restored,restoredThird.uid).ok);
+  assert.equal(ranchMount(restored).name,'구름');
 });
 
 test('6 new ranch traits trigger their active expedition talents when accompanying the climber',()=>{

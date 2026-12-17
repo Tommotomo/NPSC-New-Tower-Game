@@ -42,8 +42,19 @@ function hashSeed(text) {
 
 const ranch = state=>state?.tower?.yard?.ranch || null;
 const yard = state=>state?.tower?.yard || null;
+const mountByUid = (r,uid)=>typeof uid==='string'
+  ? r?.animals.find(a=>a?.uid===uid && RANCH_SPECIES[a.species]?.facility==='stable') : undefined;
 const livestockNameSeed = (state,a)=>String(state?.id || '')+'/ranch-name/'+a.uid+'/'+a.species+'/'+a.breed;
 const validLivestockName = name=>typeof name==='string' && name.length>=1 && name.length<=20 && !/[\p{C}<>]/u.test(name);
+
+function availableLivestockUid(base,used) {
+  let uid=base;
+  for (let number=2; used.has(uid); number++) {
+    const suffix='-'+number;
+    uid=base.slice(0,24-suffix.length)+suffix;
+  }
+  return uid;
+}
 
 // 예전 자동 이름은 품종 id 자체였다. 저장·되돌리기 기록은 건드리지 않고 같은 개체에는 늘 같은 이름을 보인다.
 // 직접 붙인 이름은 품종 id와 같더라도 nameCustom으로 구분한다.
@@ -98,6 +109,18 @@ export function restoreRanch(y) {
   const r=y.ranch;
   if (!plain(r.builds)) r.builds={coop:1,barn:0,stable:0};
   if (!Array.isArray(r.animals)) r.animals=[];
+  // Older adoptions could reuse an ID after a same-minute sale.
+  const used=new Set(r.animals.map(animal=>animal?.uid));
+  const seen=new Set();
+  for (const animal of r.animals) {
+    if (typeof animal?.uid!=='string') continue;
+    if (seen.has(animal.uid) && RANCH_SPECIES[animal.species]?.facility==='stable') {
+      animal.uid=availableLivestockUid(animal.uid,used);
+      used.add(animal.uid);
+    }
+    seen.add(animal.uid);
+  }
+  if (Object.hasOwn(r,'mountUid') && !mountByUid(r,r.mountUid)) delete r.mountUid;
   if (!Object.hasOwn(r,'incubator')) r.incubator=null;
   if (!plain(r.duties)) r.duties={coop:[],barn:[],stable:[]};
   for (const k of ['coop','barn','stable']) if (!Array.isArray(r.duties[k])) r.duties[k]=[];
@@ -145,6 +168,7 @@ export function validRanch(r) {
     }
   }
   if (!Array.isArray(r.animals) || r.animals.length>MAX_ANIMALS || !r.animals.every(validAnimal)) return false;
+  if (r.mountUid!==undefined && !mountByUid(r,r.mountUid)) return false;
   if (r.incubator!==null) {
     const inc=r.incubator;
     if (!plain(inc) || !ranchBreed('dino',inc.breed) || !whole(inc.startedAt) || !whole(inc.readyAt) || inc.readyAt<=inc.startedAt) return false;
@@ -241,6 +265,23 @@ export function facilityAnimals(state,facilityId) {
   const r=ranch(state);
   if (!r) return [];
   return r.animals.filter(a=>RANCH_SPECIES[a.species]?.facility===facilityId);
+}
+
+export function ranchMount(state) {
+  const r=ranch(state);
+  return mountByUid(r,r?.mountUid) ?? facilityAnimals(state,'stable')[0] ?? null;
+}
+
+export function selectRanchMount(state,uid) {
+  const blocked=ranchBlock(state);
+  if (blocked) return {ok:false,reason:blocked};
+  const r=ranch(state), mount=mountByUid(r,uid);
+  if (!mount) return {ok:false,reason:'마구간에서 타고 다닐 말을 골라 줘.'};
+  if (r.mountUid===uid) return {ok:false,reason:'이미 롤플레이 탈것으로 지정한 말이야.'};
+  r.mountUid=uid;
+  const message=josa(livestockDisplayName(state,mount),'을','를')+' 롤플레이 탈것으로 지정했어.';
+  pushLog(state,message);
+  return {ok:true,message};
 }
 
 // 당번 보너스 계산 (12성향 자동 전담 + 구역 직접 배치 합산)
@@ -386,11 +427,10 @@ export function ranchPromptContext(state) {
   const r=ranch(state);
   if (!r) return null;
   const parts=[];
-  const horses=facilityAnimals(state,'stable');
-  if (horses.length) {
-    const mount=horses[0];
+  const mount=ranchMount(state);
+  if (mount) {
     const tack=(mount.tack?.bridle || mount.tack?.saddle) ? '·마구 장착' : '';
-    parts.push('마구간 말 '+livestockDisplayName(state,mount)+'('+mount.breed+tack+')');
+    parts.push('이동할 때 타는 말 '+livestockDisplayName(state,mount)+'('+mount.breed+tack+')');
   }
   if (r.animals.length) parts.push('목장 가축 '+r.animals.length+'마리');
   if (r.incubator) parts.push('부화기에서 공룡·용 알이 자라는 중');
@@ -474,7 +514,8 @@ export function adoptLivestock(state,species,breed,name=null) {
   if (custom && !validLivestockName(custom)) return {ok:false,reason:'이름은 1~20자로 적고, 제어문자와 < >는 빼 줘.'};
   state.field.coins-=cost;
   const now=nowMinutes(state);
-  const uid='r'+hashSeed(species+'/'+breed+'/'+now+'/'+r.animals.length).toString(36).slice(0,7);
+  const baseUid='r'+hashSeed(species+'/'+breed+'/'+now+'/'+r.animals.length).toString(36).slice(0,7);
+  const uid=availableLivestockUid(baseUid,new Set(r.animals.map(animal=>animal.uid)));
   const label=custom || newLivestockName(state,{uid,species,breed});
   const rec={uid,species,breed,name:label,...(custom ? {nameCustom:true} : {}),bornAt:now,lastProduceAt:now,boost:0,fedDay:-1};
   if (species==='horse') rec.tack={bridle:false,saddle:false};
@@ -714,6 +755,7 @@ export function sellLivestock(state,uid) {
   if (a.tack?.bridle) { addItem(state,'item.ranch.bridle',1); tack.push('가죽 굴레'); }
   if (a.tack?.saddle) { addItem(state,'item.ranch.saddle',1); tack.push('여행용 안장'); }
   r.animals.splice(index,1);
+  if (r.mountUid===uid) delete r.mountUid;
   state.field.coins+=price;
   const message=josa(name,'을','를')+' 가축 시장에 출하했다 · 동화 '+price+'닢'+(tack.length ? ' · '+tack.join('·')+' 회수' : '');
   pushLog(state,message);
