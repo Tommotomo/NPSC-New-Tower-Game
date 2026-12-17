@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js';
 import {cityActions} from '../dist/game/city-exploration.js';
 import {advanceScene, finishScene} from '../dist/game/reply-turn.js';
-import {CATS, SPECIES, STRAY_NAMES, STRAY_TEMPERS, STRAY_FOODS, knownSheet} from '../dist/game/cat-data.js';
+import {CATS, SPECIES, STRAY_NAMES, STRAY_TEMPERS, STRAY_FOODS, STRAY_SKILL_POOL, knownSheet} from '../dist/game/cat-data.js';
 import {initialCats, strayHere, catsHere, animalEntry, VISIT_SLOT} from '../dist/game/cats.js';
 import {catWindowView} from '../dist/ui/cats.js';
 
@@ -95,7 +95,7 @@ for (const species of SPECIES_IDS) {
     const seen = census()[species];
     assert.deepEqual(sorted(seen.names), sorted(STRAY_NAMES[species]), 'all registered species names');
     assert.deepEqual(sorted(seen.tempers), sorted(STRAY_TEMPERS), 'all 10 temperaments');
-    assert.deepEqual(sorted(seen.skills), sorted(CATS.map(entry => entry.id)), 'all 18 talents');
+    assert.deepEqual(sorted(seen.skills), sorted(new Set(STRAY_SKILL_POOL)), 'all tower and ranch talents');
     assert.deepEqual(sorted(seen.foods), sorted(STRAY_FOODS.map(food => food.id)), 'all 6 foods');
   });
 

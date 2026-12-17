@@ -232,14 +232,18 @@ test('sources keep district-bound stories out of the wrong district and follow-u
 
 test('the four cities show their street cues directly in town without a separate guild district',()=>{
   const s=createGame({name:'도시 검수'});
-  moveTo(s,'redforge'); moveTo(s,'sailport');
-  s.clock.elapsedMinutes=s.clock.elapsedMinutes-(s.clock.elapsedMinutes%1440)+600+1440*3;
-  assert.equal(strollZone(s).gate,false);
-  assert.equal(strollZone(s).name,'돛나루');
-  sweep(s);
-  const cards=currentSweep(s).cards;
-  assert.ok(cards.some(id=>id.startsWith('st:sailport/')),cards.join(','));
-  const card=cards.find(id=>id.startsWith('st:sailport/'));
-  stageCityEncounter(s,card);
-  assert.equal(s.log.at(-1).stroll.zone,'sailport');
+  s.id='00000000-0000-4000-8000-000000000000';
+  s.clock.startDate='2026-12-17';
+  for (const [id,name] of [['bellgate','종문성'],['redforge','노을쇠'],['sailport','돛나루'],['floodgarden','물버들뜰']]) {
+    if (s.place!==id) moveTo(s,id);
+    s.clock.elapsedMinutes=1440*3+120;
+    assert.equal(strollZone(s).gate,false);
+    assert.equal(strollZone(s).name,name);
+    sweep(s);
+    const cards=currentSweep(s).cards;
+    const card=cards.find(idOfCard=>idOfCard.startsWith('st:'+id+'/'));
+    assert.ok(card,cards.join(','));
+    stageCityEncounter(s,card);
+    assert.equal(s.log.at(-1).stroll.zone,id);
+  }
 });

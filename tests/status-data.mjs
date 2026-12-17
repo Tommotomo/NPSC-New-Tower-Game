@@ -120,9 +120,10 @@ test('the sheet projects entered text, real zeroes and partial resource pairs in
   let html=renderStatusNotebook(state);
   assert.ok(html.includes('옛 친구 &lt;윤&gt;'));
   const missing = '<span class="sb-missing" data-side-type="helper">미기록</span>';
-  assert.ok(html.includes(gameNumber('hp',0)+'/0') && html.includes(gameNumber('mp',17)+'/17'));
-  assert.equal((html.match(/<meter /g) ?? []).length,1);
-  assert.ok(html.includes('class="sb-vital-tip"'));
+  assert.ok(html.includes(gameNumber('hp',0)+'/0'));
+  assert.ok(html.includes('aria-label="마나 3/3칸, MP 17/17"'));
+  assert.equal((html.match(/<meter /g) ?? []).length,0);
+  assert.ok(!html.includes('class="sb-vital-tip"'));
   updatePlayerProfile(state,{sheet:{resources:{maxHp:7,mp:0,maxMp:null},stats:{DEX:null},skills:''}});
   html=renderStatusNotebook(state);
   assert.ok(html.includes(gameNumber('hp',0)+'/7') && html.includes(gameNumber('mp',0)+'/'+missing));
@@ -141,15 +142,15 @@ test('vital signals and count labels agree with the saved values after movement 
   field(state,'buy','item.field.candle');
   const before=structuredClone(state);
   const html=renderStatusNotebook(state);
-  assert.ok(html.includes('--sb-level:25%') && html.includes('--sb-level:100%'));
+  assert.ok(html.includes('--sb-level:25%'));
   assert.ok(html.includes('data-number-range-for="hp" data-number-range-max="4"'));
-  assert.ok(html.includes('data-number-range-for="mp" data-number-range-max="7"'));
-  assert.equal((html.match(/ data-scan/g) ?? []).length,2);
+  assert.ok(html.includes('aria-label="마나 3/3칸, MP 7/7"'));
+  assert.equal((html.match(/class="mana-slot is-full"/g) ?? []).length,3);
+  assert.equal((html.match(/ data-scan/g) ?? []).length,1);
   assert.ok(html.includes('min="0" max="4" value="1" aria-label="체력"'));
-  assert.ok(html.includes('min="0" max="7" value="7" aria-label="마나"'));
-  assert.equal((html.match(/class="sb-vital-tip"/g) ?? []).length,2);
+  assert.equal((html.match(/class="sb-vital-tip"/g) ?? []).length,1);
   const book=statusData(state);
-  for (const [key,n] of [['coin',book.currency.amount],['turn',book.turn],['hp',1],['mp',7],['item:item.field.candle',1]]) {
+  for (const [key,n] of [['coin',book.currency.amount],['turn',book.turn],['hp',1],['item:item.field.candle',1]]) {
     assert.ok(html.includes(gameNumber(key,n)),key);
   }
   assert.deepEqual(state,before);

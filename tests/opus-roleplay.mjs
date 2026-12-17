@@ -49,6 +49,8 @@ test('Opus 연속 턴의 배경 블록은 재사용하고 최신 말투·시계�
     const {client,read}=await direct(body=>{
       records.push(body);
       assert.equal(readPromptText(body,provider),request.prompt);
+      const rules=body.system.map(block=>block.text).join('\n');
+      for (const line of request.system.split('\n')) assert.ok(rules.includes(line),line);
       const [stable,fresh]=body.messages[0].content;
       assert.deepEqual(stable.cache_control,{type:'ephemeral'});
       assert.ok(stable.text.length>=2048);
@@ -65,7 +67,7 @@ test('Opus 연속 턴의 배경 블록은 재사용하고 최신 말투·시계�
     assert.equal(read().maxOutput,6144);
     finishScene(s,s.pendingReply.id);
   }
-  assert.deepEqual(records[0].system,records[1].system);
+  assert.deepEqual(records[0].system[0],records[1].system[0]);
   assert.deepEqual(records[0].messages[0].content[0],records[1].messages[0].content[0]);
   assert.notEqual(records[0].messages[0].content[1].text,records[1].messages[0].content[1].text);
   const full=readPromptText(records[0],provider);

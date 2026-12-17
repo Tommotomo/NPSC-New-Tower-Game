@@ -36,7 +36,7 @@ test('GM이 확정한 마나 잔량·변화량은 표기 방식에 관계없이 
     const id=act(s,'손을 내민다.');
     finishScene(s,id,answer(gm));
     assert.deepEqual(hud(s)[1],[7,10],gm);
-    assert.ok(renderStatusNotebook(s).includes('max="10" value="7" aria-label="마나"'),gm);
+    assert.ok(renderStatusNotebook(s).includes('aria-label="마나 2/3칸, MP 7/10"'),gm);
     const next=act(s,'돌에 새겨진 무늬를 살핀다.');
     assert.equal(JSON.parse(buildSceneRequest(s,next).prompt).player.vitals.mp,7,gm);
   }
@@ -125,13 +125,13 @@ test('an interleaved scene reaches the HUD, history and next prompt in order wit
   const visibleReading=html.replace(/<[^>]+>/g,'');
   const indices=words.map(word=>visibleReading.indexOf(word));
   assert.ok(indices.every((index,i)=>index>=0 && (!i || index>indices[i-1])));
-  assert.deepEqual(hud(state),[[8,10],[9,10],[25,100]]);
+  assert.deepEqual(hud(state),[[8,10],[7,10],[25,100]]);
   assert.throws(()=>finishScene(state,id,result));
   const next=act(state,'그 문양을 다시 살펴본다.');
   const history=JSON.parse(buildSceneRequest(state,next).prompt).previousTurns.at(-1);
   assert.deepEqual(history.entries.filter(line=>roles.includes(line.role)).map(line=>line.text),words);
   finishScene(state,next,{text:JSON.stringify({scene:[{gm:discovery}]})});
-  assert.deepEqual(hud(reload(state)),[[8,10],[9,10],[25,100]]);
+  assert.deepEqual(hud(reload(state)),[[8,10],[7,10],[25,100]]);
 });
 
 test('free RP cannot spend unavailable mana or commit a failed cast',()=>{

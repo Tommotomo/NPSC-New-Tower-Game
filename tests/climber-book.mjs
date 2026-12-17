@@ -106,7 +106,7 @@ test('with the renewed notebook the supply window has no commission tab, other t
   renewal(() => {
     const html = fieldKitPanel(state, 'quests');
     assert.ok(!html.includes('data-id="quests"'));
-    assert.match(html, /data-id="shop"[^>]*aria-selected="true"|aria-selected="true"[^>]*data-id="shop"/, 'an old request for the commission tab lands on the shop');
+    assert.match(html, /data-id="bag"[^>]*aria-selected="true"|aria-selected="true"[^>]*data-id="bag"/, 'an old request for the commission tab lands on the supply window default');
   });
 });
 

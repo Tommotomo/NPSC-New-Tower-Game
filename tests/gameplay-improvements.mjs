@@ -21,6 +21,7 @@ import {effectiveStat} from '../dist/game/stat-growth.js';
 import {equipmentTotalBonuses, wearStatMultiplier} from '../dist/game/equipment-enhance.js';
 import {getJobView,syncCharacterLevel} from '../dist/game/job-system.js';
 import {advanceJob} from './helpers/job-trials.mjs';
+import {manaSlotMpCost} from '../dist/game/mana-slots.js';
 import {JOB_CATALOG} from '../dist/game/job-catalog.js';
 import {awardNpcXp, npcStatCombatBonus} from '../dist/game/npc-progression.js';
 import {npcGrowthActions} from '../dist/game/npc-activities.js';
@@ -153,7 +154,9 @@ test('Gameplay #2: persistent hazards penalize combat, equipment wear degrades s
   const freshDmg = combatDamageProfile(fresh);
   assert.ok(impairedDmg[0].damage < freshDmg[0].damage);
   assert.ok(impairedDmg[1].damage < freshDmg[1].damage);
-  assert.equal(combatSkillProfile(s).mpCost, combatSkillProfile(fresh).mpCost + 1);
+  const impairedSkill=combatSkillProfile(s), freshSkill=combatSkillProfile(fresh);
+  assert.equal(impairedSkill.manaSlots, freshSkill.manaSlots + 1);
+  assert.equal(impairedSkill.mpCost, manaSlotMpCost(s,impairedSkill.manaSlots));
 
   // 2) Equipment wear degrades effective stat bonuses (wear 2 -> 50%, wear 3 -> 0%) and repair restores them.
   assert.equal(wearStatMultiplier(0), 1);

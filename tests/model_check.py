@@ -12,7 +12,7 @@ if len(sys.argv) > 1:
     source.close()
 else:
     for script in ('01_asset_schema.sql', '02_asset_seed.sql'):
-        db.executescript((MODEL / script).read_text())
+        db.executescript((MODEL / script).read_text(encoding='utf-8'))
 db.execute('PRAGMA foreign_keys=ON')
 
 def value(query, params=()):
@@ -32,7 +32,7 @@ db.execute("INSERT INTO learned_skill VALUES ('legacy-model-test','skill.heal')"
 db.commit()
 base = {name:list(db.execute('SELECT * FROM '+name+' ORDER BY rowid'))
         for name in ('pack','source_file','asset','atlas_location','game_definition','save_game','inventory','learned_skill')}
-db.executescript((MODEL/'03_training.sql').read_text())
+db.executescript((MODEL/'03_training.sql').read_text(encoding='utf-8'))
 for name, rows in base.items():
     assert list(db.execute('SELECT * FROM '+name+' ORDER BY rowid'))==rows
 assert value('SELECT count(*) FROM training_progress')==0
@@ -73,7 +73,7 @@ assert value('PRAGMA integrity_check')=='ok'
 # and an inventory-only legacy slot. It must not award or replace anything.
 old_items = list(db.execute('SELECT * FROM inventory ORDER BY save_id,definition_id'))
 old_definitions = list(db.execute('SELECT * FROM game_definition ORDER BY id'))
-db.executescript((MODEL/'04_field_kit.sql').read_text())
+db.executescript((MODEL/'04_field_kit.sql').read_text(encoding='utf-8'))
 assert all(db.execute('SELECT * FROM game_definition WHERE id=?',(row[0],)).fetchone() == row
            for row in old_definitions)
 assert list(db.execute('SELECT * FROM inventory ORDER BY save_id,definition_id')) == old_items
@@ -112,7 +112,7 @@ assert value("SELECT coins FROM training_field WHERE save_id='simulation-B'") ==
 preserved = {name:list(db.execute('SELECT * FROM '+name+' ORDER BY rowid'))
              for name in ('training_progress','training_visit','training_event','training_log',
                           'training_reward','training_view','training_field','inventory')}
-db.executescript((MODEL/'05_city_routes.sql').read_text())
+db.executescript((MODEL/'05_city_routes.sql').read_text(encoding='utf-8'))
 for table,rows in preserved.items():
     assert list(db.execute('SELECT * FROM '+table+' ORDER BY rowid')) == rows
 assert value('SELECT count(*) FROM training_place') == 7
@@ -152,7 +152,7 @@ assert value("SELECT json_extract(detail,'$.people[0]') FROM training_log WHERE 
 # The PC worksheet belongs to its existing character. A legacy DB has no row to backfill.
 legacy_slots = list(db.execute('SELECT * FROM save_character ORDER BY save_id'))
 old_progress = list(db.execute('SELECT * FROM training_progress ORDER BY save_id'))
-db.executescript((MODEL/'06_character_sheet.sql').read_text())
+db.executescript((MODEL/'06_character_sheet.sql').read_text(encoding='utf-8'))
 assert list(db.execute('SELECT * FROM save_character ORDER BY save_id')) == legacy_slots
 assert list(db.execute('SELECT * FROM training_progress ORDER BY save_id')) == old_progress
 assert value('SELECT count(*) FROM save_character_sheet') == 0
@@ -210,7 +210,7 @@ tables = ('save_game','save_character','save_character_sheet','inventory','learn
           'training_progress','training_discovery','training_visit','training_view','training_event','training_log',
           'training_reward','training_field','training_field_quest','training_field_discovery')
 before_start_change = {table:list(db.execute('SELECT * FROM '+table+' ORDER BY rowid')) for table in tables}
-db.executescript((MODEL/'07_bellgate_start.sql').read_text())
+db.executescript((MODEL/'07_bellgate_start.sql').read_text(encoding='utf-8'))
 for table,rows in before_start_change.items():
     assert list(db.execute('SELECT * FROM '+table+' ORDER BY rowid')) == rows, table
 assert value('PRAGMA foreign_keys') == 1
@@ -273,7 +273,7 @@ old_columns = ','.join(row[1] for row in db.execute('PRAGMA table_info(training_
 old_parties = list(db.execute(f'SELECT {old_columns} FROM training_progress ORDER BY save_id'))
 old_rows = {table:list(db.execute('SELECT * FROM '+table+' ORDER BY rowid'))
             for table in tables if table != 'training_progress'}
-db.executescript((MODEL/'08_player_party.sql').read_text())
+db.executescript((MODEL/'08_player_party.sql').read_text(encoding='utf-8'))
 assert list(db.execute(f'SELECT {old_columns} FROM training_progress ORDER BY save_id')) == old_parties
 assert value('SELECT count(*) FROM training_progress WHERE encounter_id IS NOT NULL') == 0
 for table,rows in old_rows.items():
@@ -296,7 +296,7 @@ assert value('SELECT companion_id FROM training_progress WHERE save_id=?',(new_s
 # jobs remain the same, and each layer's goods refer to an actual icon in the pack.
 economy_tables=('inventory','training_field','training_field_quest','training_field_discovery')
 before_markets={table:list(db.execute('SELECT * FROM '+table+' ORDER BY rowid')) for table in economy_tables}
-db.executescript((MODEL/'09_city_markets.sql').read_text())
+db.executescript((MODEL/'09_city_markets.sql').read_text(encoding='utf-8'))
 for table,rows in before_markets.items():
     assert rows == list(db.execute('SELECT * FROM '+table+' ORDER BY rowid')), table
 for city in ('bellgate','redforge','sailport','floodgarden'):
@@ -313,7 +313,7 @@ for table in ('training_field','training_field_quest','training_field_discovery'
 assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
 # Relational reference for old primary contacts and additional simultaneous roles.
 db.execute("UPDATE training_progress SET companion_id='baek-haedeun',encounter_id='custom-sori' WHERE save_id=?",(new_slot,))
-db.executescript((MODEL/'10_scene_party.sql').read_text())
+db.executescript((MODEL/'10_scene_party.sql').read_text(encoding='utf-8'))
 def party_roles():
     return list(db.execute("SELECT role,person_id FROM training_party_role WHERE save_id=? ORDER BY role,ordinal",(new_slot,)))
 assert party_roles() == [('traveller','baek-haedeun'),('visitor','custom-sori')]

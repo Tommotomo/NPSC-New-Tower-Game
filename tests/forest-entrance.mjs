@@ -18,7 +18,7 @@ test('a training climber can visit the dungeon gate, register and follow the fir
   assert.equal(s.place,'hall');
   step(s,{kind:'move',place:'bellgate',partyStart:{firstMeeting:'남라온',travelTogether:true}});
   move(s,'tower0');
-  assert.deepEqual(travelExits(s),['bellgate',gate]);
+  assert.deepEqual(travelExits(s),['bellgate',gate,'floodgarden']);
   act(s,'녹종의 숲 던전 입구로 간다.');
   assert.equal(s.place,gate);
   assert.equal(s.tower.activeFloor,null);

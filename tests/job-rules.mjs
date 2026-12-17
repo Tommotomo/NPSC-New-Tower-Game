@@ -7,6 +7,7 @@ import {stageCityEncounter} from '../dist/game/city-exploration.js';
 import {safeTraceId} from './helpers/dungeon-route.mjs';
 import {fieldView,performFieldAction} from '../dist/game/field-kit.js';
 import {applyConfirmedUpdates} from '../dist/game/rp-updates.js';
+import {changePlayResource} from '../dist/game/play-resources.js';
 import {playerSheetInquiry} from '../dist/game/player-sheet-inquiry.js';
 import {renderJobNotebook} from '../dist/ui/job-notebook.js';
 
@@ -28,7 +29,10 @@ test('the same newly observed floor spends prepared XP and HP once through scene
   field(s,'use','loot.Z01.2');const boot=fieldView(s).bag.find(i=>i.name==='송진 덧댄 등반화');
   const beforeSkillXp=s.career.bonusXp;
   const beforeSkillHp=s.player.sheet.resources.hp;
-  field(s,'equip',boot.id);s=useJobSkill(s,'swordsman-15').state;
+  field(s,'equip',boot.id);
+  const guarded=useJobSkill(s,'swordsman-15');
+  assert.ok(guarded.ok,guarded.reason);
+  s=guarded.state;
   const scene=structuredClone(s),gear=structuredClone(s);
   stageCityEncounter(scene,'tower4-trace');field(gear,'use',boot.id);
   for (const after of [scene,gear]) {
@@ -38,8 +42,11 @@ test('the same newly observed floor spends prepared XP and HP once through scene
   }
   assert.throws(()=>field(gear,'use',boot.id));
   assert.equal(gear.career.bonusXp-beforeSkillXp,5);
+  changePlayResource(s,'mp',s.player.sheet.resources.maxMp ?? 10);
   const insight=getJobView(s).skills.find(skill=>skill.effect==='insight');
-  const job=useJobSkill(s,insight.id).state;
+  const surveyed=useJobSkill(s,insight.id);
+  assert.ok(surveyed.ok,surveyed.reason);
+  const job=surveyed.state;
   assert.ok(job.tower.observedFloors.includes(4));assert.equal(job.career.prepared,null);
   assert.equal(job.career.bonusXp-beforeSkillXp,5+5*insight.effectivePower+5);assert.equal(job.player.sheet.resources.hp,beforeSkillHp+2);
   const side=equipJobWeapon(s,'side').state;
@@ -53,9 +60,12 @@ test('relic surveys activate prepared MP exactly once, and later map inspection 
     moveTo(s,'tower'+n);stageCityEncounter(s,safeTraceId(s));stageCityEncounter(s,s.place+'-response');
   }
   moveTo(s,'tower11');s.items['item.relic.waterwheel']=1;
+  changePlayResource(s,'mp',s.player.sheet.resources.maxMp);
   const rally=getJobView(s).skills.find(skill=>skill.effect==='rally');
   const beforeSkillXp=s.career.bonusXp;
-  s=useJobSkill(s,rally.id).state;
+  const prepared=useJobSkill(s,rally.id);
+  assert.ok(prepared.ok,prepared.reason);
+  s=prepared.state;
   // 시험 보상 XP로 오른 레벨만큼 MP 바탕이 달라지므로, 유물이 더한 MP만 비교한다.
   const beforeRelicMp=s.player.sheet.resources.mp;field(s,'use','item.relic.waterwheel');
   assert.equal(s.career.prepared,null);assert.equal(s.career.bonusXp-beforeSkillXp,5);assert.equal(s.player.sheet.resources.mp,Math.min(s.player.sheet.resources.maxMp,beforeRelicMp+2));
@@ -77,22 +87,26 @@ test('scout and mechanic observations provide their own field benefits',()=>{
 });
 
 test('sheet evidence, scent strength, equipment and both recorded and unrecorded mana agree with skill cards',()=>{
-  let s=choose(createGame({name:'시험자',bio:'향에 민감하지 않다',ability:'기류 감지는 못 한다',sheet:{level:'15',resources:{mp:2,maxMp:4}}}),'scout');
+  let s=choose(createGame({name:'시험자',bio:'향에 민감하지 않다',ability:'기류 감지는 못 한다',sheet:{level:'15',resources:{mp:8,maxMp:12}}}),'scout');
   let skill=getJobView(s).skills[0];
   assert.equal(skill.canAbility,false);assert.equal(skill.canTrait,false);
   updatePlayerProfile(s,{ability:'바람 감지',bio:'향에 민감한 베타'});
   skill=getJobView(s).skills[0];
   assert.equal(skill.abilitySource,'바람 감지');assert.equal(skill.traitSource,'향에 민감');
-  assert.equal(skill.abilityCost,2);
-  assert.equal(getJobView(equipJobWeapon(s,'side').state).skills[0].abilityCost,1);
+  assert.equal(skill.manaSlots,1);assert.equal(skill.abilityManaSlots,2);assert.equal(skill.abilityCost,8);
+  const sideSkill=getJobView(equipJobWeapon(s,'side').state).skills[0];
+  assert.equal(sideSkill.abilityManaSlots,2);assert.equal(sideSkill.abilityCost,8);
   const cast=useJobSkill(s,skill.id,'ability').state;
   assert.equal(cast.player.sheet.resources.mp,0);assert.equal(cast.career.prepared.power,2);
   const rested=restJobMana(cast).state;assert.equal(rested.player.sheet.resources.mp,4);
   updatePlayerProfile(rested,{sheet:{resources:{mp:0}}});
-  assert.equal(useJobSkill(rested,skill.id,'ability').ok,false);assert.equal(useJobSkill(rested,skill.id,'standard').ok,true);
+  assert.equal(useJobSkill(rested,skill.id,'ability').ok,false);
+  assert.equal(useJobSkill(rested,skill.id,'standard').ok,false);
+  changePlayResource(rested,'mp',4);
+  assert.equal(useJobSkill(rested,skill.id,'standard').ok,true);
   let legacy=choose(createGame({name:'시험자',ability:'바람 감지',sheet:{level:'15'}}),'scout');
   legacy=useJobSkill(legacy,skill.id,'ability').state;
-  assert.equal(legacy.player.sheet.resources.mp,null);assert.equal(getJobView(restoreRecord(legacy)).mana.current,8);
+  assert.equal(legacy.player.sheet.resources.mp,null);assert.equal(getJobView(restoreRecord(legacy)).mana.current,4);
   const spirit=choose(createGame({name:'시험자',bio:'오메가 · 강도 0',sheet:{level:'15'}}),'spiritualist');
   assert.equal(getJobView(spirit).skills[0].canTrait,false);
   updatePlayerProfile(spirit,{bio:'오메가 · 강도 9'});assert.equal(getJobView(spirit).skills[0].canTrait,true);

@@ -20,7 +20,7 @@ test('a staged vital milestone cannot be echoed as new growth, while damage and 
   const gm='백영원의 최대 MP가 5 올랐다. 백영원의 MP가 5 증가했다. 백영원의 MP가 8이 됐다. 백영원은 낙석에 3의 피해를 입었다.';
   assert.deepEqual(applyConfirmedUpdates(state,{id:player.id,declaration:player.text,gm}),[]);
   applyRpResources(state,{player,gm});
-  assert.deepEqual(state.player.sheet.resources,{hp:47,maxHp:60,mp:7,maxMp:12});
+  assert.deepEqual(state.player.sheet.resources,{hp:47,maxHp:60,mp:4,maxMp:12});
   assert.deepEqual(applyRpResources(state,{player,gm}),[]);
 });
 

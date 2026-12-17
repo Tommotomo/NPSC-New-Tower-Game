@@ -213,17 +213,19 @@ test('the climber card shows experience under health and mana, and the portrait 
   assert.match(readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8'), /:is\(\.d3-hero-face,\.d3-mate-face\) :is\(svg,img\) \{ position:absolute; inset:3px; width:calc\(100% - 6px\); height:calc\(100% - 6px\);/);
 }));
 
-test('closing the notebook: the sweeping light is dimmed to about a third', () => {
+test('closing the notebook: a short fade and slide respect reduced motion', () => {
   const css = readFileSync(new URL('../dist/ui/climber-book.css', import.meta.url), 'utf8');
-  assert.match(css, /\.climber-book\.cb-leaving::after \{\s+background:linear-gradient\(90deg, rgba\(var\(--d3-em-rgb, 255,110,32\),0\), rgba\(var\(--d3-em-rgb, 255,110,32\),\.16\) 38%, rgba\(var\(--d3-sub-rgb, 233,185,138\),\.26\) 50%/);
-  assert.match(css, /@keyframes cb-sweep-out \{[^@]*to \{ translate:105vw 0; opacity:\.5; \} \}/);
+  assert.match(css, /\.climber-book\.cb-leaving \{\s*pointer-events:none;\s*animation:cb-out \.32s/);
+  assert.match(css, /@keyframes cb-out \{[^@]*to \{ opacity:0; translate:min\(28px,3vw\) 6px; \}/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\) \{[^@]*\.climber-book:is\(\.cb-entering,\.cb-leaving\) \* \{ animation:none; \}/);
 });
 
 test('the top buttons and the map buttons are one set: same backing, cream 16px icons, same stroke', () => {
   const css = readFileSync(new URL('../dist/ui/d3-home.css', import.meta.url), 'utf8');
   const set = '#game :is\\(\\.topbar \\.top-util-group \\.topbutton,\\.play-tool \\.floor-map__search-toggle,\\.play-tool \\.floor-map__here-btn,\\.play-tool \\.floor-map__wide\\)';
-  assert.match(css, new RegExp(set + ':not\\(\\.is-open\\) \\{ background-color:rgba\\(var\\(--d3-g0-rgb\\),\\.78\\) !important; \\}'));
-  assert.match(css, new RegExp(set + ' :is\\(\\.icon,\\.sfx-toggle-icon,svg\\) \\{ display:block !important; width:16px !important; height:16px !important; color:inherit !important;'));
+  assert.match(css, new RegExp(set + ':not\\(\\.is-open\\) \\{[^}]*background-color:rgba\\(var\\(--d3-g0-rgb\\),\\.78\\) !important;[^}]*color:var\\(--d3-t1\\) !important;'));
+  assert.match(css, new RegExp(set + ' :is\\(\\.icon,\\.ds-icon,\\.sfx-toggle-icon,svg\\) \\{[^}]*width:16px !important; height:16px !important; color:inherit !important;'));
+  assert.match(css, new RegExp(set + ' svg[^{}]+\\{[^}]*stroke-width:var\\(--ds-icon-stroke, 1\\.75\\) !important;'));
   assert.match(css, /#game \.play-tool \.floor-map \{ gap:0 8px !important;/);
 });
 
@@ -274,7 +276,7 @@ test('paper menu (inn, campfire, shop, schedule, look around): the chosen accent
   assert.match(css, /#game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn:is\(:active,\[aria-expanded="true"\]\) \{ border-color:transparent !important; border-bottom-color:var\(--d3-em-pp\) !important; background:none !important; box-shadow:none !important; color:var\(--d3-em-pp\) !important; \}/);
   // 대화 상자로 열리는 여관 · 모닥불은 열려 있는 동안 같은 색
   assert.match(css, /:has\(dialog\.inn-dialog\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.inn-open,/);
-  assert.match(css, /:has\(dialog\.campfire-dialog:not\(\.inn-dialog\)\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.campfire-open \{[^}]*background:none !important;[^}]*color:var\(--d3-em-pp\) !important; \}/);
+  assert.match(css, /:has\(dialog\.campfire-dialog:not\(\.inn-dialog\)\[open\]\) #game\.tower-app \.scene-refined \.scene-banner-navigation \.linked-action-btn\.campfire-open,\s+[^{}]*\.linked-action-btn\.guild-open \{[^}]*background:none !important;[^}]*color:var\(--d3-em-pp\) !important; \}/);
   // 예전의 하늘색 · 옅은 주황 바탕은 남기지 않는다
   const part = css.slice(css.indexOf('장면 종이 위의 메뉴'));
   assert.ok(!/rgba\(150,64,10,\.12\)|rgba\(255,110,32,\.14\)|8cc2dd/i.test(part));

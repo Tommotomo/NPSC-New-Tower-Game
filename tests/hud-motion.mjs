@@ -225,7 +225,7 @@ test('rendered HUD markup exposes dynamic telemetry, level, vital, XP, stat, and
   const notebook = renderStatusNotebook(state, 'status');
   assert.match(notebook, /data-game-number="level"[^>]*data-game-pad="2"[^>]*data-game-prefix="LV."/);
   assert.match(notebook, /data-number-range-for="hp"/);
-  assert.match(notebook, /data-number-range-for="mp"/);
+  assert.match(notebook, /class="mana-slot-meter" data-tone="mp"[^>]*aria-label="마나 [^"]+, MP [^"]+"/);
   assert.match(notebook, /data-number-range-for="xp"/);
   assert.match(notebook, /data-game-number="xp"/);
   assert.match(notebook, /data-game-number="stat:sum"/);

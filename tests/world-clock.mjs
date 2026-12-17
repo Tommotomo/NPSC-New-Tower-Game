@@ -3,7 +3,8 @@ import {useLegacyCombatFixture} from './helpers/legacy-combat.mjs';
 import test from 'node:test';
 import {createGame,createTrainingGame,loadGame,restoreRecord,saveGame,updatePlayerProfile} from '../dist/game/engine.js';
 import {advanceScene,beginReplyTurn,buildSceneRequest,finishScene} from '../dist/game/reply-turn.js';
-import {advanceJob,restJobMana,useJobSkill} from '../dist/game/job-system.js';
+import {restJobMana,useJobSkill} from '../dist/game/job-system.js';
+import {advanceJob} from './helpers/job-trials.mjs';
 import {formatWorldClock,initialWorldClock,restPlan,validWorldClock,worldTime,worldWeather,worldWeekday} from '../dist/game/world-clock.js';
 
 const step=(state,command,wait=false)=>advanceScene(state,{...command,expectedTurn:state.turn},wait);
@@ -87,7 +88,9 @@ test('legacy menus, investigations, combat and job actions preserve their origin
   discover(s,'tower1-trace');
   discover(s,'tower1-attack-melee');
   assert.equal(minutes(s),5+30+15+60+15+10);
-  let career=advanceJob(s,'swordsman').state;
+  const promoted=advanceJob(s,'swordsman');
+  assert.ok(promoted.ok,promoted.reason);
+  let career=promoted.state;
   assert.equal(minutes(career),minutes(s));
   career=restJobMana(career).state;
   assert.equal(minutes(career),minutes(s)+30);

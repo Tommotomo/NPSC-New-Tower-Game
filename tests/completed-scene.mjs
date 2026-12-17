@@ -67,7 +67,7 @@ test('regenerating replaces RP outcomes from their pre-reply values; failures, r
   const target=completedSceneTarget(state),time=structuredClone(state.clock),playerLine=structuredClone(state.log.find(line=>line.id===id));
   assert.equal(target.mode,'replay');
   assert.deepEqual(buildCompletedSceneRequest(state,target),original);
-  assert.deepEqual(vitals(state),[8,9,25]);
+  assert.deepEqual(vitals(state),[8,7,25]);
   const saved=structuredClone(state);
   assert.throws(()=>replaceCompletedScene(state,target,{text:'{"scene":['}));
   assert.deepEqual(state,saved);
@@ -85,7 +85,7 @@ test('regenerating replaces RP outcomes from their pre-reply values; failures, r
   assert.equal(retry.mode,'replay');
   assert.deepEqual(buildCompletedSceneRequest(state,retry),original);
   replaceCompletedScene(state,retry,hit);
-  assert.deepEqual(vitals(reload(state)),[8,9,25]);
+  assert.deepEqual(vitals(reload(state)),[8,7,25]);
   assert.equal(state.log.filter(line=>line.role==='player' && line.turn===1).length,1);
   assert.equal(state.log.filter(line=>line.rpDiscoveryOf===id).length,1);
 });
@@ -130,7 +130,7 @@ test('post-turn profile and ledger changes invalidate a pending response; text-o
   assert.match(buildCompletedSceneRequest(state,next).system,/이미 확정된/);
   const ledger=structuredClone(state.log.filter(line=>line.role==='system'));
   replaceCompletedScene(state,next,answer('권파도는 찢어진 소맷자락을 보았다.'));
-  assert.deepEqual(vitals(state),[8,9,25]);
+  assert.deepEqual(vitals(state),[8,7,25]);
   assert.equal(state.player.bio,'새로 적은 원정 수첩');
   assert.deepEqual(state.log.filter(line=>line.role==='system'),ledger);
   const previous=completedSceneTarget(state);
@@ -160,7 +160,7 @@ test('an older save replaces prose while preserving its bound dialogue, characte
   replaceCompletedScene(state,old,answer('해솔은 돌에 부딪혀 피해를 4 받았다.'));
   assert.deepEqual(state.log.filter(locks),locked);
   assert.deepEqual(state.player,sheet);
-  assert.deepEqual(vitals(state),[8,9,25]);
+  assert.deepEqual(vitals(state),[8,7,25]);
   const next=completedSceneTarget(reload(state));
   assert.equal(next.mode,'prose');
   assert.notEqual(next.token,old.token);

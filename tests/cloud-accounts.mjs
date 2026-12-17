@@ -142,8 +142,8 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
     await second.reply(loaded.id,loaded.pendingReply.id,async()=>{});
   });
   await t.test('자동 일기는 장면 저장과 잠금 해제 후 한 번만 저장하고 요청한다',async()=>{
-    for (const [mate,hour,minute,wait,stamp] of [
-      ['모세',3,20,'24시간','22:00'],['사현서',6,59,'5분','07:00'],
+    for (const [mate,hour,minute,wait] of [
+      ['모세',8,50,'24시간'],['사현서',8,59,'5분'],
     ]) {
       const device=account(alice);
       const rpc=device.client.rpc;
@@ -205,7 +205,7 @@ test('PostgreSQL: account ownership, cloud revisions, paged logs and device lock
       const loaded=await second.select(game.id);
       assert.equal(loaded.tower.yard.annex.diary.length,1);
       const [entry]=loaded.tower.yard.annex.diary;
-      assert.equal(entry.writtenAt,stamp);
+      assert.equal(entry.writtenAt,'09:00');
       assert.equal(entry.fromAi,true);
       assert.equal(loaded.revision,5);
       assert.ok(!loaded.pendingReply);

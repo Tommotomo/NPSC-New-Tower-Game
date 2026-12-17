@@ -41,6 +41,7 @@
     --ds-p-ink-900: rgb(36 28 23);
     --ds-p-ink-700: rgb(76 64 50);
     --ds-p-ink-500: rgb(97 84 67);
+    --ds-p-ink-400: rgb(107 94 76);
 
     /* Status spectrum primitives (WCAG AA verified on Dark g1 & Parchment) */
     --ds-p-success-dark: rgb(140 192 138);
@@ -186,11 +187,15 @@
     --ds-ink-muted: var(--d3-t3, var(--ds-p-dark-ink-3));
     --ds-ink-on-accent: var(--d3-on-em, var(--ds-p-dark-0));
     --ds-ink-on-parchment: var(--d3-pp-ink, var(--ds-p-ink-900));
+    --ds-ink-on-parchment-secondary: var(--ds-p-ink-700);
+    --ds-ink-on-parchment-muted: var(--ds-p-ink-400);
 
     --ds-border-subtle: var(--d3-ls, var(--ds-p-dark-line-subtle));
     --ds-border-default: color-mix(in srgb, var(--d3-ln, var(--ds-p-dark-line-strong)) 72%, var(--d3-ls, var(--ds-p-dark-line-subtle)));
     --ds-border-strong: var(--d3-ln, var(--ds-p-dark-line-strong));
     --ds-border-accent: color-mix(in srgb, var(--ds-accent-default) 65%, transparent);
+    --ds-border-parchment-subtle: var(--ds-p-parchment-300);
+    --ds-border-parchment: var(--ds-p-parchment-400);
 
     --ds-accent-default: var(--d3-em, var(--ds-p-accent-ember));
     --ds-accent-solid-fill: var(--d3-em, var(--ds-p-accent-ember));
