@@ -61,6 +61,11 @@ function validRun(run, dungeon) {
         return room && String(room.index)===key && value===true &&
           (rule.id==='knot' || Boolean(room.steam || room.steamRoute));
       }))) return false;
+  if (rule.id==='roots' && run.inside) {
+    const cuts=run.rootCuts ?? [];
+    if (!Array.isArray(cuts) || cuts.length!==run.rule || new Set(cuts).size!==cuts.length ||
+        !cuts.every(edge=>dungeon.links.some(link=>link.rooted && link.from+':'+link.to===edge))) return false;
+  } else if (run.rootCuts!==undefined) return false;
   if (rule.id==='keys' && run.inside) {
     if (!whole(run.notaryRoom) || !dungeon.rooms[run.notaryRoom]) return false;
   } else if (run.notaryRoom!==undefined) return false;

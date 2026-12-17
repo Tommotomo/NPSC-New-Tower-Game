@@ -131,8 +131,9 @@ import {BOND_STORIES} from './bond-stories.js';
 import {BOND_CHAPTERS} from './bond-chapters.js';
 import {bondQuestId} from './bond-progress.js';
 import {jobKeepsakeItems} from './job-quest-data.js';
-import {insideOuterDungeon,validOuterDungeons} from './outer-dungeon-state.js';
+import {endReached,insideOuterDungeon,validOuterDungeons} from './outer-dungeon-state.js';
 import {OD1_ITEMS,OUTER_DUNGEON_ITEMS} from './outer-dungeon-data.js';
+import {ROOT_TEMPLE_COMMISSION,ROOT_TEMPLE_QUEST,ROOT_TEMPLE_REPORT,ROOT_TEMPLE_WARDEN} from './outer-dungeon-sarawa-data.js';
 import {JOB_QUESTS,jobQuestById,jobQuestView,performJobQuestAction} from './job-quests.js';
 import {
   isValidStoredCategory,
@@ -204,6 +205,13 @@ const found = (s,key) => s.field.discoveries.includes(key);
 const quantity = (s,key) => s.items[key === 'potion' ? PRACTICE.rewardId : prefix+key] || 0;
 const discoveryKeys = new Set(['tracing','wick','gateBell','hallBell','rivet','mended','bedding','warmed','hatched']);
 const quests = [
+  {id:ROOT_TEMPLE_QUEST,name:'폭포 뒤 뿌리 신전 조사',place:'montpetra',returnTo:'montpetra',coins:18,issuer:'몬트페트라 고고학자',
+    when:s=>s.log.some(row=>row.role==='system' && row.cityEvent===ROOT_TEMPLE_COMMISSION),
+    description:'몬트페트라 고고학자가 사라와 프라사트 물라의 뿌리 신전 조사를 맡겼다.',
+    objective:'신전 수호자의 길 안내를 받아 폭포 뒤 문양을 보고 몬트페트라로 돌아와 결과를 전한다.',
+    steps:[['프라사트 물라 수호자의 안내 받기',(s,records)=>records.events.has(ROOT_TEMPLE_WARDEN)],
+      ['폭포 뒤 회랑 문양 확인',s=>endReached(s,'r1')],
+      ['몬트페트라 고고학자에게 돌아가 보고',(s,records)=>records.events.has(ROOT_TEMPLE_REPORT)]]},
   {id:'tracing',name:'겹쳐 보는 두 도면',place:'hall',returnTo:'hall',coins:6,item:'ore',
     description:'중앙 홀 게시판에 도면 모서리의 반달과 실제 문지방의 홈을 비교할 탁본을 구한다는 의뢰가 걸려 있다.',
     objective:'준비실 도면을 읽고, 통로 입구에서 탁본 두루마리를 사용한 뒤 중앙 홀로 돌아간다.',

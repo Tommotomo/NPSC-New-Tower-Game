@@ -53,7 +53,7 @@ test('every outer town has two to five districts from the design model, and ever
   for (const [event,district] of Object.entries(EVENT_DISTRICTS)) {
     const at=source.indexOf("'"+event+"':{");
     assert.ok(at>=0,event+' is an authored town event');
-    const place=/place:'([a-z]+)'/.exec(source.slice(at,at+2000))[1];
+    const place=/place:'([a-z-]+)'/.exec(source.slice(at,at+2000))[1];
     assert.equal(district.split('.')[0],place,event+' sits in a district of its own town');
     assert.ok(DISTRICTS.some(d=>d.id===district),district);
   }

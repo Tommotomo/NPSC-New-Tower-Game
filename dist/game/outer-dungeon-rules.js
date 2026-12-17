@@ -21,6 +21,12 @@ export function ruleChangeLabel(rule,delta) {
 }
 
 export function dungeonTimeWindow(state,dungeon) {
+  if (dungeon.rule.window) {
+    const window=dungeon.rule.window;
+    const now=minuteOf(state);
+    const closed=now<window.open || now>=window.close;
+    return {...window,closed,minutesLeft:closed ? 0 : window.close-now,status:closed ? window.closedStatus : window.status};
+  }
   if (dungeon.rule.id==='waterclock') {
     const open=12*60,close=18*60,now=minuteOf(state);
     const closed=now<open || now>=close;
@@ -90,6 +96,7 @@ export function dungeonEntryStatus(state,dungeon) {
     return {label:red ? '붉은 깃발 · 굴 쪽 바람' : '깃발 내려감 · 바깥쪽 바람',
       blocked:red ? '붉은 깃발이 올라 있어. 17시까지 굴 안으로 들어갈 수 없어.' : ''};
   }
+  if (dungeon.rule.id==='roots') return {label:reliefOpen(state,dungeon.rule) ? '건기 끝 · 아래 부조 방 열림' : '아래 부조 방 · 5월 26~31일 개방',blocked:''};
   if (dungeon.rule.id === 'heat') return {label:night(state)?'밤 · 볕구멍 열기 없음':'낮 · 볕구멍에 열기가 오른다',blocked:''};
   return null;
 }
@@ -104,11 +111,32 @@ export function elapsedDungeonClosure(state,dungeon,beforeClock) {
   return window.closed || elapsed >= (until || DAY) ? window : null;
 }
 
+function routeSeed(key) {
+  let seed=2166136261;
+  for (const ch of key) seed=Math.imul(seed ^ ch.charCodeAt(0),16777619);
+  return seed>>>16;
+}
+
 export function leafSide(state,room) {
-  const key = String(state.id ?? '') + '/forest/' + room;
-  let seed = 2166136261;
-  for (const ch of key) seed = Math.imul(seed ^ ch.charCodeAt(0),16777619);
-  return ((seed>>>16) & 1) ? 'left' : 'right';
+  return (routeSeed(String(state.id ?? '')+'/forest/'+room) & 1) ? 'left' : 'right';
+}
+
+function reliefOpen(state,rule) {
+  const {month,dayOfMonth}=worldTime(state);
+  return month===rule.reliefMonth && dayOfMonth>=rule.reliefFirstDay;
+}
+
+export function predatorRoute(state,dungeon,day=adventureDay(state.clock)) {
+  const routes=dungeon.rooms.find(room=>room.birdPost)?.birdRoutes;
+  if (!routes?.length) return null;
+  return routes[routeSeed(String(state.id ?? '')+'/bird-calls/'+day)%routes.length];
+}
+
+export function heardBirdWarning(state,dungeon,room) {
+  const day=adventureDay(state.clock);
+  const heard=room.birdPost && state.log?.some(row=>row.role==='system' && row.odRoom?.d===dungeon.id &&
+    row.odRoom.room===room.index && row.odRoom.act==='listen-birds' && row.odRoom.day===day);
+  return heard ? predatorRoute(state,dungeon,day) : null;
 }
 
 export const leafSideLabel = side => side === 'left' ? '왼쪽' : '오른쪽';
@@ -122,6 +150,31 @@ export function dungeonMoves(state,dungeon,run,link,looked) {
     return [{...base,delta:!night(state) && (room.sun || route === 'dry') ? 1 : 0}];
   }
   if (rule.id==='steam' && steamInRoom(room,route) && !run.anchors?.[room.index]) return [{...base,delta:room.steamLoad ?? 1}];
+  if (rule.id==='roots') {
+    const edge=link.from+':'+link.to;
+    const cut=run.rootCuts?.includes(edge);
+    if (!link.forward && cut) return [{...base,blocked:'뿌리를 벤 뒤 회랑이 기울어 이 통로로는 돌아갈 수 없어.'}];
+    if (room.seasonalRelief) {
+      const arrival={...state,clock:{...state.clock,elapsedMinutes:state.clock.elapsedMinutes+base.minutes}};
+      if (!reliefOpen(state,rule) || !reliefOpen(arrival,rule)) {
+        return [{...base,blocked:'아래 부조 방은 물이 낮아지는 5월 26~31일에만 열려.'}];
+      }
+    }
+    if (link.forward && link.rooted) {
+      if (cut) return [{...base,minutes:5,note:'이미 기운 통로 · 앞으로만 통과'}];
+      return [
+        {...base,minutes:15,verb:'뿌리를 돌아 들어간다'},
+        {...base,key:[link.key,'cut'].filter(Boolean).join('-'),minutes:5,delta:1,cutRoot:edge,
+          verb:'뿌리를 베어 바로 들어간다',note:'이 통로로 돌아오는 길이 막힌다',alert:'돌아오는 길 막힘'},
+      ];
+    }
+  }
+  if (rule.id==='dusk' && link.forward) {
+    const warning=heardBirdWarning(state,dungeon,dungeon.rooms[run.room]);
+    if (warning) return [link.route===warning.key
+      ? {...base,note:'새 울음이 끊긴 맹수 쪽',alert:'새 울음이 끊김'}
+      : {...base,note:'새 울음이 이어지는 쪽'}];
+  }
   if (rule.id==='water') return [{...base,delta:-1}];
   if (rule.id==='shade' && (room.sun || (room.sunRoute && room.sunRoute===route))) {
     const now=minuteOf(state);

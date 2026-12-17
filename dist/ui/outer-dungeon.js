@@ -233,6 +233,7 @@ export function outerDungeonStrip(state) {
     view.mask==null ? '' : dsBadge({label:view.mask ? '유황 마스크 지님' : '유황 마스크 없음',tone:view.mask ? 'success' : 'neutral',icon:'shield'}),
     view.goggles==null ? '' : dsBadge({label:view.goggles ? '색안경 지님' : '색안경 없음',tone:view.goggles ? 'success' : 'neutral',icon:'eye'}),
     view.notary==null ? '' : dsBadge({label:view.notary ? '공증인 동행' : '공증인과 떨어짐',tone:view.notary ? 'success' : 'warning',icon:'key'}),
+    view.birdWarning ? dsBadge({label:view.birdWarning+' · 맹수 경보',tone:'warning',icon:'eye'}) : '',
     view.roundChange ? dsBadge({label:view.roundChange.rounds===1
       ? (view.roundChange.withdraws ? '이번 라운드 뒤 어귀로 철수' : '이번 라운드 '+view.roundChange.label)
       : view.roundChange.rounds+'라운드 뒤 '+view.roundChange.label,tone:'info'})
@@ -277,7 +278,7 @@ function moveButton(row, turn, pending, rule) {
   const glyph=rule.id==='breath' ? WATER_ICON[move.water] : rule.icon;
   const way = row.label.replace(/\s*\([^)]*\)\s*$/u, '');
   return `<button type="button" class="od-move${move.forward ? ' is-forward' : ' is-back'}${move.empties ? ' is-last-breath' : ''}" data-act="discover-city" data-id="${h(row.id)}" data-turn="${h(turn)}"${title}${off}>`
-    + `<span class="od-move-cost">${dsIcon(glyph, {size:'xs'})}${h(move.summary)}${move.empties ? '<em>어귀로 돌아간다</em>' : ''}</span>`
+    + `<span class="od-move-cost">${dsIcon(glyph, {size:'xs'})}${h(move.summary)}${move.empties ? '<em>어귀로 돌아간다</em>' : move.alert ? `<em>${h(move.alert)}</em>` : ''}</span>`
     + `<span class="od-move-to">${dsIcon(move.forward ? 'stairs-down' : 'arrow-back-up', {size:'sm'})}<span>${h(way)}</span></span>`
     + (row.blocked ? `<small class="od-move-why">${h(row.blocked)}</small>` : '') + '</button>';
 }

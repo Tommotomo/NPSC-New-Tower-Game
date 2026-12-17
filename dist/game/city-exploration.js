@@ -21,6 +21,8 @@ import {npcGrowthActions} from './npc-activities.js';
 import {inSpecialRoom,specialRoomActions} from './special-rooms.js';
 import {districtActions,districtEventBlock,districtGoFor,EVENT_DISTRICTS,exitDistrict} from './districts.js';
 import {closeOuterDungeonDuring,insideOuterDungeon,outerDungeonActions} from './outer-dungeons.js';
+import {endReached,outerDungeonKeepsakeGiven} from './outer-dungeon-state.js';
+import {ROOT_TEMPLE_COMMISSION,ROOT_TEMPLE_QUEST} from './outer-dungeon-sarawa-data.js';
 import {registerTownStories} from './town-standing.js';
 import {catActions,noteCatEncounter} from './cats.js';
 import {homeCityActions} from './home-city.js';
@@ -170,6 +172,39 @@ const encounters = {
     prose:'장부에는 그늘이 없던 날의 판정이 셋 적혀 있다. 한 번은 먼저 온 사람이, 한 번은 오래 쓴 사람이, 한 번은 제비뽑기로 자리를 가졌다. 셋 다 다르다. 그런데 세 줄 모두 끝에 같은 말이 작게 붙어 있다. “그날 물은 누가 날랐나.”\n\n그늘셈꾼이 그 줄을 한참 들여다본다. 그늘이 없는 날 사람을 살리는 건 그늘이 아니라 물이었다는 뜻이다. 그는 오늘 자리를 물장수에게 먼저 주되, 새 상인이 장터에 물 두 동이를 같이 날라 주면 다음 맑은 날 그늘 첫 시각을 그에게 빌려주기로 정한다. 두 사람 다 짐을 다시 든다.',
     dialogue:[{speaker:'그늘셈꾼',text:'자리는 그늘로 정하지만, 그늘이 없는 날엔 물로 정했더라고요. 옛사람들도 똑같이 헤맸네요.'}],
     receipt:'해가림 그늘시장에서 그늘셈꾼과 옛 장부를 읽었다. 그늘이 없는 날의 자리는 물을 나른 사람 순서로 정해졌다.',
+  },
+  'root-temple-commission':{
+    place:'montpetra',label:'고고학자의 뿌리 신전 조사 의뢰를 맡는다',people:['몬트페트라 고고학자'],
+    invitation:'석림 학당의 고고학자가 젖었다 말린 폭포 회랑 그림을 펴고, 끝부분의 희미한 원을 가리킨다.',
+    prose:'고고학자는 프라사트 물라에서 뿌리가 부조 앞을 가리고 있으니 조금 잘라 보자고 말한다. 밀림 수호자들은 그 뿌리가 무너질 돌을 잡고 있다며 반대했다고 한다. 고고학자는 되돌아올 때까지 그림을 밀어 두고, 수호자에게 직접 길을 들은 뒤 보이는 문양과 회랑의 상태를 전해 달라고 의뢰한다.',
+    dialogue:[{speaker:'몬트페트라 고고학자',text:'폭포 뒤에서 무엇을 볼 수 있었는지, 돌아와서 제게 알려 주세요.'}],
+    receipt:'몬트페트라 고고학자의 뿌리 신전 조사 의뢰를 받았다. 프라사트 물라 폭포 앞에서 수호자를 찾아간다.',
+    applyField:s=>{s.field.quests[ROOT_TEMPLE_QUEST] ||= 'active';},
+  },
+  'root-temple-warden':{
+    place:'prasat-mula',label:'신전 수호자에게 고고학자의 조사 의뢰를 전한다',people:['밀림 수호자'],
+    needs:[ROOT_TEMPLE_COMMISSION],
+    available:s=>Boolean(s.field.quests[ROOT_TEMPLE_QUEST]),
+    invitation:'밀림 수호자가 젖은 계단 앞에서 물높이 표시를 살핀다. 몬트페트라의 조사 의뢰를 들려줄 수 있다.',
+    prose:'수호자는 자란 뿌리를 잘라 내면 돌이 기울어 다시 올라올 길도 막힌다고 말한다. 아래 부조 방은 물이 낮아지는 건기 끝에만 들어갈 수 있고, 높은 난간으로 돌면 폭포 뒤 문양은 볼 수 있다고 한다. 수호자는 뿌리를 피하는 발판과 바깥줄을 짚어 준다.',
+    dialogue:[{speaker:'밀림 수호자',text:'무엇을 보았든 그대로 학자에게 가져가세요. 돌이 버티는 자리도 함께요.'}],
+    receipt:'프라사트 물라 신전 수호자의 안내를 받고 뿌리 신전에 들어갈 수 있게 되었다.',
+  },
+  'root-temple-report':{
+    place:'montpetra',label:'고고학자에게 신전 관찰 수첩을 보여 주고 보고한다',people:['몬트페트라 고고학자'],
+    needs:[ROOT_TEMPLE_COMMISSION],
+    available:s=>s.field.quests[ROOT_TEMPLE_QUEST]==='active' && endReached(s,'r1') && outerDungeonKeepsakeGiven(s,'r1'),
+    invitation:'석림 학당 고고학자가 폭포 회랑을 조사하고 남긴 수첩을 기다린다.',
+    prose:'고고학자는 둥근 우물과 스무 갈래 물길을 적은 수첩을 읽고 수호자가 가리킨 발판과 돌의 상태를 따로 기록한다. 다음에도 같은 곳을 볼 수 있는지부터 수호자에게 묻겠다고 한다. 문양을 해석하는 자리는 관찰 보고와 따로 남겨 둔다.',
+    dialogue:[{speaker:'몬트페트라 고고학자',text:'관찰한 자리와 실제로 본 문양은 장부에 같이 두겠습니다.'}],
+    receipt:'몬트페트라 고고학자에게 뿌리 신전의 관찰 결과를 직접 보고했다.',
+  },
+  'resin-bridge-hearing':{
+    place:'rumanga',label:'다리 수리꾼과 파수꾼에게 수지 이야기를 듣는다',people:['다리 수리꾼','거목 파수꾼'],
+    invitation:'수지가 모자란 다리 수리꾼이 사다리 끝을 내려다본다. 위쪽 파수꾼은 새 울음을 짧게 흉내 낸다.',
+    prose:'거목에서 수지를 받아야 다리의 풀린 자리를 빨리 고칠 수 있다. 가장 오래된 나무에 손을 대지 말자는 사람들은 아래 돌마을에 다른 나무가 남았다고 말한다. 수리꾼은 바닥에서 이미 수지가 고인 곳을 찾아 달라고 하고, 파수꾼은 저녁 사다리를 걷을 때와 새 울음이 멎는 까닭을 알려 준다.',
+    dialogue:[{speaker:'거목 파수꾼',text:'여기서는 새 울음이 끊긴 쪽을 보세요. 저녁 울음이 나면 마지막 사다리로 와야 해요.'}],
+    receipt:'루망가의 현수교 수지 문제와 바닥 사다리 경보를 들었다. 사다리가 걸린 동안 옛 돌마을을 조사할 수 있다.',
   },
   'saltshore-water-dispute':{
     place:'tarkan',label:'식수 보급소와 옛 저장고 이야기를 듣는다',people:['돛수레 조합원','옛 대상'],

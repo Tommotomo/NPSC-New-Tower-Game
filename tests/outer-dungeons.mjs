@@ -11,13 +11,13 @@ import {townStanding} from '../dist/game/town-standing.js';
 import {changePlayResource} from '../dist/game/play-resources.js';
 import {cityActions,strollSources} from '../dist/game/city-exploration.js';
 import {townShops} from '../dist/game/city-markets.js';
-import {dungeonEntryStatus,leafSide} from '../dist/game/outer-dungeon-rules.js';
+import {dungeonEntryStatus,leafSide,predatorRoute} from '../dist/game/outer-dungeon-rules.js';
 import {placeById} from '../dist/game/data.js';
 import {earnedXp,getCharacterLevel} from '../dist/game/character-progression.js';
 import {recordedTurnMinutes,worldTime} from '../dist/game/world-clock.js';
 import {rewindToBeforeTurn,turnRewindTarget} from '../dist/game/turn-rewind.js';
 import {districtGoId,inDistrict} from '../dist/game/districts.js';
-import {fieldView,findFixedItem,performFieldAction} from '../dist/game/field-kit.js';
+import {fieldQuestView,fieldView,findFixedItem,performFieldAction} from '../dist/game/field-kit.js';
 import {floorSceneContext} from '../dist/game/floor-world.js';
 import {OD1_ITEMS,OUTER_DUNGEONS,outerDungeonById} from '../dist/game/outer-dungeon-data.js';
 import {OUTER_DUNGEON_LOOK_XP,bossHpRatio,bossSettled,dungeonRecord,endReached,lookedRooms,outerDungeonChronicle,outerDungeonWelcome,reachedRooms,validOuterDungeons} from '../dist/game/outer-dungeon-state.js';
@@ -516,6 +516,134 @@ test('M3 stores the notary position, requires both keys at doors, and sends the 
   assert.equal(runOf(finished,d).notaryRoom,undefined);
   assert.equal(finished.items['item.om3.seal-grain'],1);
   assert.match(outerDungeonChronicle(finished).find(row=>row.id===d.id).text,/지도를?.*공증 심사/);
+});
+
+const SARAWA_RING=[
+  ['blancfort','v.blancfort-vetria','vetria'],
+  ['vetria','v.vetria-tarkan','tarkan'],
+  ['kasbar','v.kasbar-bandar','bandar-kaya'],
+];
+
+function sailSarawaRing(s,returning=false) {
+  for (const [from,id,to] of returning ? SARAWA_RING.toReversed() : SARAWA_RING) {
+    travel(s,returning ? to : from);
+    act(s,'voyage:'+id+':'+(returning ? from : to));
+  }
+}
+
+test('R1 takes a Montpetra commission, blocks cut roots and the seasonal room, then reports in Montpetra',()=>{
+  const d=outerDungeonById.get('r1');
+  const s=createGame({name:'뿌리 신전 검증'},{worldStartMode:'custom',worldStartDate:'2026-10-01'});
+  const quest='root-temple-survey';
+  const questView=state=>fieldQuestView(state).find(row=>row.id===quest);
+  s.field.coins=500;
+  travel(s,'sumbi');
+  act(s,'voyage:v.sumbi-blancfort:blancfort');
+  travel(s,'montpetra');
+  assert.ok(!action(s,'root-temple-report'));
+  act(s,'root-temple-commission');
+  assert.equal(questView(s).status,'active');
+  sailSarawaRing(s);
+  travel(s,'rumanga');
+  travel(s,d.town);
+  act(s,districtGoId(d.gate));
+  assert.match(dungeonAction(s,d,'enter').blocked,/수호자/);
+  act(s,d.needs.event);
+  for (const verb of ['enter','go-1','look','take-loot']) dungeonAct(s,d,verb);
+  assert.match(dungeonAction(s,d,'go-2').label,/15분/);
+  const before=s.clock.elapsedMinutes;
+  const cut=dispatchStaged(s,d,'go-2-cut');
+  assert.equal(cut.clock.elapsedMinutes-before,5);
+  assert.deepEqual(runOf(cut,d).rootCuts,['1:2']);
+  assert.equal(runOf(cut,d).rule,1);
+  assert.match(dungeonAction(cut,d,'go-1').blocked,/회랑이 기울어/);
+  const withdrawn=dispatchStaged(restore(cut),d,'waterfall-retreat');
+  assert.equal(withdrawn.clock.elapsedMinutes-cut.clock.elapsedMinutes,30);
+  assert.equal(runOf(withdrawn,d).room,0);
+  assert.deepEqual(runOf(withdrawn,d).rootCuts,['1:2']);
+  assert.equal(withdrawn.items['item.or1.stone-peg'],1);
+  dungeonAct(cut,d,'go-3');
+  assert.match(dungeonAction(cut,d,'go-5-relief').blocked,/5월 26~31일/);
+  const dry=restore(cut);
+  while (worldTime(dry).month!==5 || worldTime(dry).dayOfMonth!==26) dry.clock.elapsedMinutes+=1440;
+  for (const verb of ['go-5-relief','look','gather']) dungeonAct(dry,d,verb);
+  assert.equal(dry.items['item.or1.rinsed-grit'],1);
+  dry.clock.elapsedMinutes+=6*1440;
+  assert.ok(!dungeonAction(dry,d,'go-3').blocked);
+  dungeonAct(cut,d,'go-4-upper');
+  dungeonAct(cut,d,'go-6');
+  assert.match(dungeonAction(cut,d,'go-5').blocked,/5월 26~31일/);
+  for (const verb of ['observe-root-monitor','answer-root-monitor','go-7']) dungeonAct(cut,d,verb);
+  const returned=verifyDungeonEnd(cut,d);
+  assert.equal(runOf(returned,d).rootCuts,undefined);
+  assert.equal(questView(returned).status,'active');
+  assert.ok(!action(returned,'root-temple-report'));
+  travel(returned,'rumanga');
+  travel(returned,'bandar-kaya');
+  sailSarawaRing(returned,true);
+  travel(returned,'montpetra');
+  act(returned,'root-temple-report');
+  assert.equal(questView(returned).status,'ready');
+  performFieldAction(returned,{type:'claim',id:quest,expectedRevision:returned.field.revision});
+  assert.equal(questView(returned).status,'claimed');
+  assert.ok(!action(returned,'root-temple-report'));
+  assert.equal(returned.items[d.end.keepsake.id],1);
+  validateRecord(returned);
+});
+
+test('R2 reveals the daily predator trail, closes at dusk during combat and carries rewards home',()=>{
+  const d=outerDungeonById.get('r2');
+  let s=createGame({name:'루망가 바닥 검증'});
+  s.field.coins=100;
+  travel(s,'scalemere');
+  act(s,'voyage:v.scale-bandar:bandar-kaya');
+  travel(s,d.town);
+  act(s,districtGoId(d.gate));
+  setMinute(s,10*60);
+  assert.ok(dungeonAction(s,d,'enter').blocked);
+  act(s,d.needs.event);
+  setMinute(s,19*60);
+  assert.match(dungeonAction(s,d,'enter').blocked,/사다리/);
+  setMinute(s,5*60);
+  assert.ok(!dungeonAction(s,d,'enter').blocked);
+  for (const verb of ['enter','go-1','look','take-loot','go-2']) dungeonAct(s,d,verb);
+  const moveNote=(state,key)=>outerDungeonView(state).actions.find(row=>row.verb==='go-3-'+key).move.note;
+  assert.equal(outerDungeonView(s).birdWarning,undefined);
+  assert.equal(moveNote(s,'stream'),moveNote(s,'wall'));
+  const before=s.clock.elapsedMinutes;
+  s=dispatchStaged(s,d,'listen-birds');
+  assert.equal(s.clock.elapsedMinutes-before,5);
+  const route=predatorRoute(s,d);
+  const quiet=route.key==='stream' ? 'wall' : 'stream';
+  assert.equal(outerDungeonView(s).birdWarning,route.label);
+  assert.match(moveNote(s,route.key),/맹수/);
+  const risk=restore(s);
+  dungeonAct(risk,d,'go-3-'+route.key);
+  assert.ok(dungeonAction(risk,d,'observe-shadowcat'));
+  dungeonAct(s,d,'go-3-'+quiet);
+  assert.ok(!dungeonAction(s,d,'observe-shadowcat'));
+  for (const verb of ['go-4','look','gather','go-5','observe-well-boar']) dungeonAct(s,d,verb);
+  const fighting=restore(s);
+  dungeonAct(fighting,d,'fight-well-boar');
+  setMinute(fighting,18*60+55);
+  assert.match(outerDungeonView(fighting).rule.valueLabel,/5분 남음/);
+  const closed=dispatchStaged(fighting,d,'boss-attack-melee');
+  assert.equal(insideOuterDungeon(closed),null);
+  assert.equal(closed.log.findLast(row=>row.odTimeExit)?.odTimeExit.reason,'dusk');
+  assert.ok(bossHpRatio(closed,d.id)>0 && bossHpRatio(closed,d.id)<1);
+  assert.equal(closed.items['item.or2.stone-latch'],1);
+  assert.equal(closed.items['item.or2.fallen-palm'],1);
+  assert.equal(endReached(closed,d.id),false);
+  dungeonAct(s,d,'answer-well-boar');
+  const late=restore(s);
+  setMinute(late,18*60+55);
+  const turnedBack=dispatchStaged(late,d,'go-6');
+  assert.equal(insideOuterDungeon(turnedBack),null);
+  assert.equal(endReached(turnedBack,d.id),false);
+  assert.equal(turnedBack.items[d.boss.loot.id],1);
+  dungeonAct(s,d,'go-6');
+  const finished=verifyDungeonEnd(s,d);
+  assert.match(outerDungeonWelcome(finished,d.gate),/다리 회합/);
 });
 
 test('dungeon data: rooms are chained to the end, gathered materials are real items, and the save shape is checked', () => {
