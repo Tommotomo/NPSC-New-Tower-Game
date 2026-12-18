@@ -105,7 +105,7 @@ import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {dressNpc, undressNpc} from './game/wardrobe-npc.js';
 import {npcOwnView, wardrobeLookFrom, wardrobeWho, wardrobeZone} from './ui/wardrobe.js';
-import {clearNpcZone, clearZone, dressNpcZone, wearZoneFull, wearZoneLook} from './game/wardrobe-zones.js';
+import {WARDROBE_LOOKBOOK_MAX, applyUniformLookbook, clearLookbook, clearNpcZone, clearPartyUniform, clearZone, dressNpcZone, recordLookbook, wearZoneFull, wearZoneLook} from './game/wardrobe-zones.js';
 import {buyPattern, cancelSewing, claimSewing, startSewing, wearWardrobeTitle} from './game/wardrobe-sew.js';
 import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
@@ -115,7 +115,10 @@ import {annexVisitPets} from './ui/yard-annex.js';
 import {startPorchPeople} from './ui/porch-people.js';
 import {worldEventsView} from './game/world-events.js';
 import {worldEventRpDeclaration} from './game/world-event-rp.js';
-import {guildWindowTitle,guildWindowView,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
+import {guildWindowTitle,guildWindowView,resolveSelectedBoardItem,setExpeditionActionsOpen,setRescueActionsOpen} from './ui/guild.js';
+import {exportGuildSnapshotPng,patchGuildSurface,startGuildPeople,triggerGuildDummyDemo} from './ui/guild-people.js';
+import {activeGuildPropIds,guildLoungeCast,guildMeritView,recordPairBanterSeen} from './game/guild-hall.js';
+import {simulateGuildDummyRound} from './game/guild-dummy-sim.js';
 import {addStove, buyCookbook, buyMissingPantry, buyPantry, cancelCook, cookDish, kitchenMaxServings, takeOutAll, takeOutDish} from './game/kitchen.js';
 import {cancelResearch, claimFetch, compostPlot, harvestAll, harvestPlot, plantSeed, setHousemate, setSoloWalk, startResearch, waterAll, waterPlot, yardCast, yardOpen} from './game/yard.js';
 import {buyYardUpgrade, deliverPantrySub, harvestApiary, togglePantrySubTown} from './game/yard-upgrades.js';
@@ -242,7 +245,9 @@ const noticeCenter = bindNoticeCenter(content, {
       return;
     }
     if (panel === 'guild') {
-      guildTab = tab || 'board';
+      const allowed = ['lounge','board','training','press','ledger','gazette','gazette-write'];
+      guildTab = allowed.includes(tab) ? tab : 'board';
+      if (['ledger','gazette','gazette-write'].includes(guildTab)) guildUi = {...guildUi, pressSub:guildTab};
       openPanel('guild');
       return;
     }
@@ -294,7 +299,7 @@ const infoPanels = {
   atlas:['자료·발견 도감','book','발견 기록'],
   get house() { return ['안채','home', yardOpen(state) ? '주방과 연구실' : '연구실 · 제작 · 강화']; },
   cat:['뒤뜰','star','고양이와 텃밭'],
-  guild:['길드 게시판','stack','게시판 · 장부 · 회보'],
+  guild:['길드','stack','휴게실 · 게시판 · 훈련장 · 회보실'],
 };
 // 스타일 가이드의 창 규격: L 1060×720, XL 1180×760.
 const RENEWAL_WINDOW_SIZES = Object.freeze({field:[1060,720], journal:[1060,720], character:[1060,720], companion:[1060,720], atlas:[1060,720], house:[1180,760], cat:[1180,760], guild:[1180,760]});
@@ -390,8 +395,24 @@ const WARDROBE_BG_KEY = 'npsc.wardrobe.backdrop';
 const savedWardrobeBg = (() => { try { return localStorage.getItem(WARDROBE_BG_KEY) || ''; } catch { return ''; } })();
 let wardrobeUi = {dir:0, anim:'idle', zoom:4, spin:false, bg:savedWardrobeBg, look:null, sub:'mirror', scope:'set', mannequin:0, crewPick:'', sewPick:'', sewFilter:'all'};
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
-// 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
-let guildTab = 'board', guildPick = null, guildQuantity = null;
+// 길드 회관 창의 갈피(휴게실·게시판·훈련장·회보실), 세부 탭, 사진관 임시 배치.
+let guildTab = 'lounge', guildPick = null, guildQuantity = null;
+let guildUi = {loungeSub:'party', boardSub:'all', trainingSub:'sim', pressSub:'ledger', radarFilter:'all', selectedWho:'__player__', photo:null};
+const guildWindowOptions = () => ({tab:guildTab, pick:guildPick, quantity:guildQuantity, ...guildUi});
+function ensureGuildPhotoState() {
+  if (guildUi.photo && Array.isArray(guildUi.photo.actors) && guildUi.photo.actors.length) return guildUi.photo;
+  const cast = state ? guildLoungeCast(state) : {npcs:[]};
+  const picks = ['', ...cast.npcs.slice(0, 3).map(n => n.name)];
+  const xs = [228, 276, 324, 372];
+  const photo = {
+    backdrop:'guild-lounge',
+    title:'출정 전날의 휴게실',
+    slot:0,
+    actors:picks.map((who, i) => ({who, x:xs[i] || 276, y:232 + (i % 2) * 14, dir:0, anim:'idle', frame:0})),
+  };
+  guildUi = {...guildUi, photo};
+  return photo;
+}
 let kitchenUi = {sub:'cook',kind:'all',filter:'known',pick:null,qty:1,tablePick:null,continent:'전체'};
 let gateUi = {sub:'now',pick:null};
 let annexUi = freshResidence();
@@ -409,9 +430,22 @@ function preloadTypefaces() {
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
 startYardPeople(document,place=>withWardrobeSheet(state,yardCast(state),place));
-// 의상실 거울 시트를 다 구우면 의상실이 열려 있을 때 다시 그린다.
-onWardrobeBaked(()=>{ if (houseTab !== 'wardrobe') return; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); });
+// 의상실 거울 시트를 다 구우면 의상실이나 길드 회관이 열려 있을 때 다시 그린다.
+onWardrobeBaked(()=>{
+  if (houseTab === 'wardrobe') { const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); }
+  const gHost = playWindows.get('guild');
+  if (gHost) renderInfoWindow('guild', gHost);
+});
 startPorchPeople(document);
+startGuildPeople(document, () => ({
+  state,
+  selectedBoardItem:state ? resolveSelectedBoardItem(state, guildWindowOptions()) : null,
+  onPairBanter:pairId => {
+    if (state && recordPairBanterSeen(state, pairId)) {
+      void update(next => { recordPairBanterSeen(next, pairId); });
+    }
+  },
+}));
 startGardenHelpers();
 let journalTab = 'log';
 let fieldTab = 'quests', fieldFeedback = '', fieldCategories = {quests:'all', shop:'all', bag:'all', craft:'all'}, fieldBagItem = null, fieldShopItem = null;
@@ -2523,7 +2557,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     case 'atlas': body = atlasWindowView(state); break;
     case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi,wardrobe:wardrobeUi}); break;
     case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
-    case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
+    case 'guild': body = guildWindowView(state, guildWindowOptions()); syncGuildTitle(host); break;
     default: return;
   }
   body = renewalCopy(body);
@@ -2536,7 +2570,8 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
   let patched = (id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body)))
-    || (id === 'house' && patchYardSurface(surface, body));
+    || (id === 'house' && patchYardSurface(surface, body))
+    || (id === 'guild' && patchGuildSurface(surface, body));
   if (id === 'field' && previous?.page === page && surface.firstElementChild) {
     const template = document.createElement('template');
     template.innerHTML = body;
@@ -4329,7 +4364,9 @@ document.addEventListener('click',async event => {
       void settleGateIfDue();
     }
     if (id === 'guild' && button.dataset.guildTab) {
-      guildTab = ['board','ledger','gazette','gazette-write'].includes(button.dataset.guildTab) ? button.dataset.guildTab : 'board';
+      const allowed = ['lounge','board','training','press','ledger','gazette','gazette-write'];
+      guildTab = allowed.includes(button.dataset.guildTab) ? button.dataset.guildTab : 'lounge';
+      if (['ledger','gazette','gazette-write'].includes(guildTab)) guildUi = {...guildUi, pressSub:guildTab};
     }
     const opened = openPanel(id,button);
     // 뒤뜰 창을 고양이 방으로 열면 고양이가 반긴다.
@@ -5298,21 +5335,128 @@ document.addEventListener('click',async event => {
     else runPatron();
     return;
   }
-  if (action === 'guild-tab' || action === 'guild-pick' || action === 'guild-qty') {
-    if (action === 'guild-tab') guildTab = ['board','ledger','gazette','gazette-write'].includes(id) ? id : 'board';
-    else if (action === 'guild-pick') { guildPick = id; guildQuantity = null; }
-    else guildQuantity = Number.isSafeInteger(Number(id)) && Number(id) >= 1 ? Number(id) : null;
+  if (['guild-tab','guild-pick','guild-qty','guild-lounge-sub','guild-sub','guild-board-filter','guild-training-sub','guild-press-sub','guild-radar-filter','guild-person-pick'].includes(action)) {
+    if (action === 'guild-tab') {
+      const allowed = ['lounge','board','training','press','ledger','gazette','gazette-write'];
+      guildTab = allowed.includes(id) ? id : 'lounge';
+      if (['ledger','gazette','gazette-write'].includes(guildTab)) guildUi = {...guildUi, pressSub:guildTab};
+    } else if (action === 'guild-pick') {
+      guildPick = id; guildQuantity = null;
+    } else if (action === 'guild-qty') {
+      guildQuantity = Number.isSafeInteger(Number(id)) && Number(id) >= 1 ? Number(id) : null;
+    } else if (action === 'guild-lounge-sub' || action === 'guild-sub') {
+      if (button.dataset.tab === 'lounge') guildTab = 'lounge';
+      guildUi = {...guildUi, loungeSub:['party','radar','studio'].includes(id) ? id : 'party'};
+    } else if (action === 'guild-board-filter') {
+      guildTab = 'board';
+      guildUi = {...guildUi, boardSub:['all','expedition','daily','purchase'].includes(id) ? id : 'all'};
+      guildPick = null; guildQuantity = null;
+    } else if (action === 'guild-training-sub') {
+      guildTab = 'training';
+      guildUi = {...guildUi, trainingSub:['sim','growth','codex'].includes(id) ? id : 'sim'};
+    } else if (action === 'guild-press-sub') {
+      guildTab = 'press';
+      guildUi = {...guildUi, pressSub:['ledger','gazette','gazette-write','chronicle'].includes(id) ? id : 'ledger'};
+    } else if (action === 'guild-radar-filter') {
+      guildUi = {...guildUi, radarFilter:['all','here','train','invite'].includes(id) ? id : 'all'};
+    } else if (action === 'guild-person-pick') {
+      guildUi = {...guildUi, selectedWho:id || '__player__'};
+    }
     sfx.play('click');
     const host = playWindows.get('guild');
     if (host) {
       renderInfoWindow('guild',host);
-      // 수량 단추는 누른 쪽(줄이기·늘리기)에 초점을 돌려준다. 끝에 닿아 꺼졌으면 반대쪽 단추로 옮긴다.
       const qtyLabel = action === 'guild-qty' ? button.getAttribute('aria-label') : '';
-      host.querySelector(action === 'guild-tab' ? `[data-act="guild-tab"][data-id="${CSS.escape(id)}"]`
-        : action === 'guild-pick' ? `[data-act="guild-pick"][data-id="${CSS.escape(id)}"]`
-          : `[data-act="guild-qty"][aria-label="${CSS.escape(qtyLabel)}"]:not(:disabled), [data-act="guild-qty"]:not(:disabled)`)?.focus({preventScroll:true});
+      if (action === 'guild-tab' || action === 'guild-pick' || action === 'guild-qty') {
+        host.querySelector(action === 'guild-tab' ? `[data-act="guild-tab"][data-id="${CSS.escape(id)}"]`
+          : action === 'guild-pick' ? `[data-act="guild-pick"][data-id="${CSS.escape(id)}"]`
+            : `[data-act="guild-qty"][aria-label="${CSS.escape(qtyLabel)}"]:not(:disabled), [data-act="guild-qty"]:not(:disabled)`)?.focus({preventScroll:true});
+      }
     }
     return;
+  }
+  if (action === 'guild-open-wardrobe') {
+    sfx.play('click');
+    houseTab = 'wardrobe';
+    wardrobeUi = {...wardrobeUi, sub:'mirror', zone:'guild', who:id && id !== '__player__' ? id : '', look:null, npcLook:undefined};
+    openPanel('house', button);
+    const hHost = playWindows.get('house');
+    if (hHost) renderInfoWindow('house', hHost);
+    return;
+  }
+  if (action === 'guild-open-mail') {
+    sfx.play('click');
+    const base = freshMailUI();
+    mailUI = {...base, mode:'compose', compose:{...base.compose, group:'fixed', to:id || ''}};
+    statusTab = 'mail';
+    notebookOpen = true;
+    show();
+    return;
+  }
+  if (['guild-lookbook-save','guild-lookbook-apply','guild-lookbook-clear','guild-uniform-reset'].includes(action)) {
+    const idx = Number(id) || 0;
+    const host = playWindows.get('guild');
+    const rawName = host?.querySelector(`[data-guild-input="lookbook-name-${idx}"]`)?.value || '';
+    const maxSlots = activeGuildPropIds(state).has('mannequin-rack') ? WARDROBE_LOOKBOOK_MAX : guildMeritView(state).rank.lookbooks;
+    let line = '';
+    const ok = await update(next => {
+      if (action === 'guild-lookbook-save') line = recordLookbook(next, idx, {name:rawName, maxSlots});
+      else if (action === 'guild-lookbook-apply') line = applyUniformLookbook(next, idx, {maxSlots});
+      else if (action === 'guild-lookbook-clear') line = clearLookbook(next, idx, maxSlots);
+      else line = clearPartyUniform(next);
+    });
+    show();
+    if (ok && line) showToast('길드 휴게실', line);
+    sfx.play('click');
+    return;
+  }
+  if (action === 'guild-dummy-demo') {
+    const sim = simulateGuildDummyRound(state);
+    triggerGuildDummyDemo(document, sim);
+    sfx.play('click');
+    showToast('훈련장 모의전', `1라운드 예상 합산 화력 ${sim.totalDamage}${sim.activeCombos.length ? ` · 합동 「${sim.activeCombos[0].name}」 발동` : ''}`);
+    return;
+  }
+  if (['guild-photo-add','guild-photo-remove','guild-photo-export','guild-frame-commit'].includes(action)) {
+    const photo = structuredClone(ensureGuildPhotoState());
+    if (action === 'guild-photo-add') {
+      if (photo.actors.length < 5) photo.actors.push({who:'', x:276, y:244, dir:0, anim:'idle', frame:0});
+      guildUi = {...guildUi, photo};
+      sfx.play('click');
+      const host = playWindows.get('guild');
+      if (host) renderInfoWindow('guild', host);
+      return;
+    }
+    if (action === 'guild-photo-remove') {
+      const idx = Number(id) | 0;
+      if (photo.actors.length > 1 && idx >= 0 && idx < photo.actors.length) photo.actors.splice(idx, 1);
+      guildUi = {...guildUi, photo};
+      sfx.play('click');
+      const host = playWindows.get('guild');
+      if (host) renderInfoWindow('guild', host);
+      return;
+    }
+    if (action === 'guild-photo-export') {
+      sfx.play('click');
+      try {
+        await exportGuildSnapshotPng(document, state, photo);
+        showToast('길드 사진관', '552×336 도트 스냅샷 이미지를 저장했습니다.');
+      } catch (err) {
+        notice(err?.message || '스냅샷 저장에 실패했습니다.');
+      }
+      return;
+    }
+    if (action === 'guild-frame-commit') {
+      let line = '';
+      const slot = Number(photo.slot || 0);
+      const ok = await update(next => {
+        line = performFieldAction(next, {type:'guild-frame-save', id:String(slot), expectedRevision:next.field.revision, form:photo});
+      });
+      show();
+      if (ok && line) showToast('길드 사진관', line);
+      sfx.play('click');
+      return;
+    }
   }
   if (action === 'cat-more' || action === 'yard-zone') {
     if (action === 'cat-more') catMore = catMore === id ? null : id;
@@ -5342,8 +5486,8 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'wd-zone') {
-    // 차림을 정할 곳(그 외 · 안채 · 뒤뜰) 바꾸기. 거울은 그곳에서 지금 입는 차림부터 비춘다.
-    wardrobeUi = {...wardrobeUi, zone:id === 'house' || id === 'yard' ? id : 'other', look:null, npcLook:undefined, profile:undefined, fullPick:undefined};
+    // 차림을 정할 곳(그 외 · 안채 · 뒤뜰 · 길드) 바꾸기. 거울은 그곳에서 지금 입는 차림부터 비춘다.
+    wardrobeUi = {...wardrobeUi, zone:id === 'house' || id === 'yard' || id === 'guild' ? id : 'other', look:null, npcLook:undefined, profile:undefined, fullPick:undefined};
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
@@ -6221,6 +6365,26 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-guild-photo-field],[data-guild-photo-actor]')) {
+    const field = event.target;
+    const photo = structuredClone(ensureGuildPhotoState());
+    if (field.matches('[data-guild-photo-field]')) {
+      const key = field.dataset.guildPhotoField;
+      if (key === 'slot') photo.slot = Number(field.value) | 0;
+      else photo[key] = String(field.value || '');
+    } else {
+      const idx = Number(field.dataset.guildPhotoActor) | 0;
+      const prop = field.dataset.prop;
+      if (photo.actors[idx] && prop) {
+        if (prop === 'x' || prop === 'y' || prop === 'dir') photo.actors[idx][prop] = Number(field.value) | 0;
+        else photo.actors[idx][prop] = String(field.value || '');
+      }
+    }
+    guildUi = {...guildUi, photo};
+    const host = playWindows.get('guild');
+    if (host) renderInfoWindow('guild', host);
+    return;
+  }
   if (event.target.matches?.('[data-wd-who]')) {
     // 의상실: 거울 앞에 설 사람(나 · 신뢰가 닿은 고정 인물) 고르기. 게임 상태는 바꾸지 않는다.
     wardrobeUi = {...wardrobeUi, who:String(event.target.value || ''), npcLook:undefined, scope:'set'};

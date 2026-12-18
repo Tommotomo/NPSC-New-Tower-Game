@@ -2,6 +2,7 @@
 // 저장(field.guild)에는 등록·행선지·지금 맡은 구조만 둔다. 구조 단계와 완료, 인사는 일지 영수증에서 다시 읽는다.
 // 모델 없이 끝까지 진행된다. 장면 서술이 "구했다"고 써도 단계는 넘어가지 않는다.
 import {placeById} from './data.js';
+import {combatEngaged} from './combat-rules.js';
 import {TOWER_FLOORS} from './tower-db-data.js';
 import {zoneRouteSupports} from './floor-route-content.js';
 import {adventureDay, advanceWorldClock, worldTime} from './world-clock.js';
@@ -20,6 +21,7 @@ import {
 } from './guild-data.js';
 import {overseasExpeditionById, regularKindById, storyExpeditionById} from './guild-expedition-data.js';
 import {validGazette} from './guild-gazette-data.js';
+import {hasGuildPigeonPerch, validGuildHall} from './guild-hall-data.js';
 import {PURCHASE_ACTION, PURCHASE_LIMIT, guildPurchaseView, sellToGuild, validGuildPurchase} from './guild-purchase.js';
 
 export {GUILD_BRANCHES, RESCUE_STEP_NAMES, ROUTE_DUE_OPTIONS} from './guild-data.js';
@@ -106,6 +108,7 @@ export function validGuild(g) {
   }
   if (!validGuildPurchase(g.purchase)) return false;
   if (g.gazette !== undefined && !validGazette(g.gazette)) return false;
+  if (!validGuildHall(g.hall)) return false;
   return g.expedition === undefined || validExpedition(g.expedition);
 }
 
@@ -520,6 +523,20 @@ function requireBranch(state) {
   return branch;
 }
 
+// 전서구 횃대를 갖춘 등반자는 지부가 없는 안전한 바깥 마을에서도 공략 수당 정산과 행선지 귀환 장부를 처리할 수 있다.
+function requireBranchOrPigeon(state) {
+  const branch = currentGuildBranch(state);
+  if (branch) return branch;
+  const floor = placeById[state?.place]?.towerFloor;
+  const inOuterDungeon = Boolean(state?.field?.outerDungeons && Object.values(state.field.outerDungeons).some(e => e && e.inside === true));
+  const safeOuterTown = Boolean(state?.place && placeById[state.place] && !Number.isInteger(floor) && state.place !== 'forestEntrance' && !combatEngaged(state) && !inOuterDungeon);
+  if (safeOuterTown && hasGuildPigeonPerch(state)) {
+    const homeCity = state?.home?.city || state?.player?.homeCity || '';
+    return GUILD_BRANCHES.find(b => b.place === homeCity) || guildBranchById.get('hq');
+  }
+  return requireBranch(state);
+}
+
 export function performGuildAction(state, {type, id, choice}) {
   if (state.pendingReply) throw Error('진행 중인 장면을 먼저 마쳐 줘.');
   const g = ensureGuild(state);
@@ -531,7 +548,7 @@ export function performGuildAction(state, {type, id, choice}) {
       extra:{guildStamp:branch.id}};
   }
   if (type === 'guild-stipend') {
-    const branch = requireBranch(state);
+    const branch = requireBranchOrPigeon(state);
     const due = guildStipend(state);
     if (!due.floors.length) throw Error('받을 공략 수당이 없어. 층을 새로 공략하면 귀환 장부에 쌓여.');
     if (!Number.isSafeInteger(state.field.coins + due.coins)) throw Error('보유금이 저장 한도에 도달했어.');
@@ -566,7 +583,7 @@ export function performGuildAction(state, {type, id, choice}) {
     throw Error('구조 명부 선택을 다시 확인해 줘.');
   }
   if (type === 'guild-route') {
-    const branch = requireBranch(state);
+    const branch = requireBranchOrPigeon(state);
     if (g.route) throw Error('이미 적어 둔 행선지가 있어. 귀환 도장을 받거나 지운 뒤 다시 적어 줘.');
     if (!routeDestinations(state).some(entry => entry.id === id)) throw Error('행선지를 다시 골라 줘.');
     const due = routeDueMinute(state, choice);
@@ -576,7 +593,7 @@ export function performGuildAction(state, {type, id, choice}) {
       extra:{guildRoute:{action:'set', to:id, due}}};
   }
   if (type === 'guild-route-close') {
-    const branch = requireBranch(state);
+    const branch = requireBranchOrPigeon(state);
     const view = routeView(state);
     if (!view) throw Error('적어 둔 행선지가 없어.');
     if (id === 'clear') {

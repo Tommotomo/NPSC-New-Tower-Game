@@ -21,6 +21,7 @@ import { gardenReadyCount, labBenches, labReadyCount } from '../game/yard.js';
 import { ranchOpen, ranchReadyCount } from '../game/ranch.js';
 import { kitchenReadyCount } from '../game/kitchen.js';
 import { gateBadgeCount } from '../game/gate-notes.js';
+import { guildNavSummary } from '../game/guild-hall.js';
 import { getJobView } from '../game/job-system.js';
 import { playResourceValues } from '../game/play-resources.js';
 import { equipmentPanel } from './equipment.js';
@@ -721,12 +722,13 @@ function heroBadges(state, model) {
 // 리뉴얼 메인의 갈피 줄: 등반자 수첩 · 보급 · 안채 · 뒤뜰(단독 펼침 아코디언). 넓은 화면에서 윗줄 메뉴를 대신한다.
 const MENU_PAGES = BOOK_TABS.map(([key,,label], i) => [key, 'ⅠⅡⅢⅣⅤ'[i], label]);
 const SUPPLY_PAGES = [['bag','Ⅰ','가방'],['shop','Ⅱ','상점'],['bank','Ⅲ','은행'],['craft','Ⅳ','광맥 · 보급']];
+const GUILD_PAGES = [['lounge','Ⅰ','휴게실'],['board','Ⅱ','게시판'],['training','Ⅲ','훈련장'],['press','Ⅳ','회보실']];
 const HOUSE_PAGES = [['kitchen','Ⅰ','주방'],['wardrobe','Ⅱ','의상실'],['lab','Ⅲ','연구실']];
 const YARD_PAGES = [['cats','Ⅰ','고양이 방'],['dogs','Ⅱ','강아지 방'],['garden','Ⅲ','텃밭'],['ranch','Ⅳ','목장'],['gate','Ⅴ','평상']];
 function d3MenuOpenKey(yard) {
   const saved = globalThis.document?.documentElement?.dataset?.d3MenuOpen;
   if (saved === 'none') return 'none';
-  if (saved === 'book' || saved === 'field' || saved === 'house' || (saved === 'cat' && yard)) return saved;
+  if (saved === 'book' || saved === 'field' || saved === 'guild' || saved === 'house' || (saved === 'cat' && yard)) return saved;
   return 'book';
 }
 function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
@@ -757,6 +759,21 @@ function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
   const bookHasDue = Object.values(hint).some(Boolean);
   const bookPages = MENU_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="d3-sheet" data-id="${id}" aria-label="등반자 수첩 ${label}${hint[id] ? ' · ' + hint[id] : ''}" aria-pressed="${activeBookTab === id}"><i aria-hidden="true">${mark}</i><span>${label}</span>${hint[id] ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(hint[id])}</span>` : ''}</button>`).join('');
   const supplyPages = SUPPLY_PAGES.map(([id,mark,label]) => `<button type="button" class="d3-menu-page" data-act="open-panel" data-id="field" data-field-tab="${id}" aria-haspopup="dialog" aria-label="보급 ${label}"><i aria-hidden="true">${mark}</i><span>${label}</span></button>`).join('');
+  let guildGroup = '';
+  {
+    const gNav = guildNavSummary(state);
+    const guildPages = GUILD_PAGES.map(([id,mark,label]) => {
+      const count = gNav.byTab[id] || 0;
+      const dueText = id === 'board' && count > 0 ? (gNav.hint === '붉은 핀' || gNav.hint === '의뢰 완료' || gNav.hint === '수매 납품' ? gNav.hint : `할 일 ${count}`)
+        : id === 'training' && count > 0 ? '수련 가능'
+        : id === 'press' && count > 0 ? (gNav.hint === '수당 정산' || gNav.hint === '원고 제출' ? gNav.hint : `정산 ${count}`)
+        : '';
+      const suffix = dueText ? ' · ' + dueText : '';
+      const right = dueText ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(dueText)}</span>` : '';
+      return `<button type="button" class="d3-menu-page" data-act="open-panel" data-id="guild" data-guild-tab="${id}" aria-haspopup="dialog" aria-label="길드 ${label}${suffix}"><i aria-hidden="true">${mark}</i><span>${label}</span>${right}</button>`;
+    }).join('');
+    guildGroup = group('guild','길드','Guild','휴게실 · 게시판 · 훈련장 · 회보실', guildPages, gNav.total > 0);
+  }
   let houseGroup = '';
   {
     const kReady = yard ? kitchenReadyCount(state) : 0;
@@ -801,6 +818,7 @@ function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
   return `<nav class="d3-menu" aria-label="메뉴">
     ${group('book','등반자 수첩','Note','능력 · 장비 · 전직 · 인연 · 거처 · 편지함', bookPages, bookHasDue)}
     ${group('field','보급','Supply','가방 · 상점 · 은행 · 광맥 · 보급', supplyPages)}
+    ${guildGroup}
     ${houseGroup}
     ${yardGroup}
   </nav>`;

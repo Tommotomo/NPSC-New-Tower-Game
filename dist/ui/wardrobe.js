@@ -62,11 +62,11 @@ export function wardrobeLookFrom(state,ui) {
   if (who) return normalizeLook(ui.npcLook || npcZoneLook(state,who,zone) || {});
   return normalizeLook(ui?.look || playerZoneLook(state,zone));
 }
-// 차림을 정하는 곳. 동거인이 아닌 인물은 곳을 나누지 않는다(늘 「그 외」).
+// 차림을 정하는 곳. 동거인이 아닌 인물은 안채·뒤뜰을 나누지 않으나, 'guild'(길드 · 원정)는 누구든 따로 정할 수 있다.
 export function wardrobeZone(state,ui) {
-  const zone=ui?.zone==='house' || ui?.zone==='yard' ? ui.zone : 'other';
+  const zone=ui?.zone==='house' || ui?.zone==='yard' || ui?.zone==='guild' ? ui.zone : 'other';
   const who=wardrobeWho(state,ui);
-  return who && who!==zoneMate(state) ? 'other' : zone;
+  return who && who!==zoneMate(state) && zone!=='guild' ? 'other' : zone;
 }
 // 거울 앞에 세운 고정 인물. 신뢰가 모자라졌거나 없는 이름이면 ''(나).
 export function wardrobeWho(state,ui) {
@@ -410,8 +410,8 @@ function zoneStrip(state,ui) {
   const who=wardrobeWho(state,ui), zone=wardrobeZone(state,ui);
   const allowed=!who || who===zoneMate(state);
   const pinned=id=>Boolean(who ? npcZoneEntry(state,who,id) : playerZoneEntry(state,id));
-  const chips=WARDROBE_ZONES.map(item=>`<button type="button" class="ds-chip wd-zone-chip${pinned(item.id) ? ' is-pinned' : ''}" data-act="wd-zone" data-id="${item.id}" aria-pressed="${item.id===zone}"${allowed || item.id==='other' ? '' : ' disabled'}${pinned(item.id) ? ' title="따로 정해 둔 차림이 있다"' : ''}>${item.label}</button>`).join('');
-  const hint=allowed ? ['안채 · 뒤뜰에서 입을 차림을 따로 정한다','정하지 않은 곳은 「그 외」 차림을 따른다'] : ['곳마다 다른 차림은 나와 동거인만 정한다'];
+  const chips=WARDROBE_ZONES.map(item=>`<button type="button" class="ds-chip wd-zone-chip${pinned(item.id) ? ' is-pinned' : ''}" data-act="wd-zone" data-id="${item.id}" aria-pressed="${item.id===zone}"${allowed || item.id==='other' || item.id==='guild' ? '' : ' disabled'}${pinned(item.id) ? ' title="따로 정해 둔 차림이 있다"' : ''}>${item.label}</button>`).join('');
+  const hint=allowed ? ['안채 · 뒤뜰 · 길드(원정 겸용) 차림을 따로 정한다','정하지 않은 곳은 「그 외」 차림을 따른다'] : ['안채 · 뒤뜰은 동거인 전용이며, 길드 · 원정 제복은 누구든 따로 정한다'];
   return `<div class="wd-who wd-zone">
       <span class="wd-who-label">입을 곳</span>
       <span class="yard-seg" role="group" aria-label="차림을 정할 곳">${chips}</span>

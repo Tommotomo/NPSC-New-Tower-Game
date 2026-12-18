@@ -191,7 +191,8 @@ export function withWardrobeSheet(state,cast,place='') {
   const zone=zoneOfPlace(place);
   let next=cast;
   const mate=zoneMate(state);
-  const names=new Set([...Object.keys(w.npcLooks || {}),...(mate && w.npcZones?.[mate] ? [mate] : [])]);
+  const zonedNames=Object.entries(w.npcZones || {}).filter(([name,zones])=>zones && (zone==='guild' ? Object.hasOwn(zones,'guild') : name===mate)).map(([name])=>name);
+  const names=new Set([...Object.keys(w.npcLooks || {}),...zonedNames]);
   if (names.size) {
     const npcSheets={},npcLeftSheets={};
     for (const name of names) {

@@ -36,6 +36,7 @@ export function validWardrobe(w) {
   if (w.npcLooks!==undefined && !(plain(w.npcLooks) && Object.keys(w.npcLooks).length>0 && Object.entries(w.npcLooks).every(([name,look])=>Object.hasOwn(WARDROBE_NPC_HEADS,name) && look!==null && Object.keys(look ?? {}).length===5 && validMannequinLook(look)))) return false;
   if (w.zones!==undefined && !zoneMap(w.zones,validZoneEntry)) return false;
   if (w.npcZones!==undefined && !(plain(w.npcZones) && Object.keys(w.npcZones).length>0 && Object.entries(w.npcZones).every(([name,zones])=>Object.hasOwn(WARDROBE_NPC_HEADS,name) && zoneMap(zones,validNpcZoneEntry)))) return false;
+  if (w.lookbooks!==undefined && !(Array.isArray(w.lookbooks) && w.lookbooks.length<=WARDROBE_LOOKBOOK_MAX && w.lookbooks.every(validLookbook))) return false;
   return BASE_KEYS.every(key=>Object.hasOwn(w,key));
 }
 
@@ -43,11 +44,22 @@ const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','h
 // 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
 // body = 직접 올린 「내 옷」 시트(머리 없는 몸 · 옷 한 장), own = 그 옷을 입고 있음(이때 상의 · 하의는 기본 옷으로 두어 옷 효과가 붙지 않는다).
 // fulls = 통짜 그림 보관함(머리와 옷이 한 장인 전신 시트, 이름과 함께 최대 6벌). 지금 쓰는 한 장은 player.yardSprite다.
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls','npcLooks','zones','npcZones','copy']);
+// lookbooks = 코디 도안 보관함(모자·상의·하의·염색 묶음, 최대 8칸). 파티원 유니폼 일괄 착용에 쓴다.
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls','npcLooks','zones','npcZones','copy','lookbooks']);
 // copy = 본뜬 옷(이름): 그 고정 인물의 옷을 본떠 지은 한 벌을 입는 중. 내 옷(own)과 함께 쓰지 않고, 이때도 상의 · 하의는 기본 옷으로 둔다.
 const validCopy = name=>typeof name==='string' && Object.hasOwn(WARDROBE_NPC_HEADS,name);
-// 곳마다 다른 차림(game/wardrobe-zones.js): 안채 · 뒤뜰만 따로 정한다.
-const ZONE_IDS = Object.freeze(['house','yard']);
+// 곳마다 다른 차림(game/wardrobe-zones.js): 안채 · 뒤뜰 · 길드(원정 겸용).
+const ZONE_IDS = Object.freeze(['house','yard','guild']);
+// 'guild' = 길드·원정 겸용(기본값) | 'other' = 길드 전용(원정은 기본 차림). 나중에 마음이 바뀌면 이 값만 바꾸면 된다.
+export const EXPEDITION_ZONE_POLICY = 'guild';
+let expeditionZonePolicyOverride = null;
+export const getExpeditionZonePolicy = ()=>expeditionZonePolicyOverride || EXPEDITION_ZONE_POLICY;
+export function setExpeditionZonePolicy(policy=null) {
+  expeditionZonePolicyOverride = policy==='guild' || policy==='other' ? policy : null;
+  return getExpeditionZonePolicy();
+}
+export const WARDROBE_LOOKBOOK_MAX = 8;
+export const WARDROBE_LOOKBOOK_NAME_MAX = 14;
 const zoneMap = (value,each)=>plain(value) && Object.keys(value).length>0 && Object.entries(value).every(([zone,entry])=>ZONE_IDS.includes(zone) && each(entry));
 const validZoneEntry = entry=>{
   if (!plain(entry) || typeof entry.on!=='boolean') return false;
@@ -55,6 +67,9 @@ const validZoneEntry = entry=>{
   return Object.keys(entry).every(key=>key==='on' || key==='full') && (entry.full===undefined || (Number.isInteger(entry.full) && entry.full>=0 && entry.full<WARDROBE_FULL_MAX));
 };
 const validNpcZoneEntry = entry=>plain(entry) && (Object.keys(entry).length===1 ? entry.own===true : Object.keys(entry).length===5 && validMannequinLook(entry));
+const validLookbook = slot=>slot===null || (plain(slot) && Object.keys(slot).length===2
+  && typeof slot.name==='string' && slot.name.trim().length>0 && [...slot.name].length<=WARDROBE_LOOKBOOK_NAME_MAX
+  && slot.look!==null && Object.keys(slot.look ?? {}).length===5 && validMannequinLook(slot.look));
 export const WARDROBE_FULL_MAX = 6;
 export const WARDROBE_FULL_NAME_MAX = 18;
 const validFull = slot=>plain(slot) && Object.keys(slot).length===2 && typeof slot.name==='string' && slot.name.trim().length>0 && [...slot.name].length<=WARDROBE_FULL_NAME_MAX
@@ -82,22 +97,31 @@ export function wardrobeHasPattern(state,id) {
   const list=savedWardrobe(state)?.patterns;
   return Array.isArray(list) && list.includes(id);
 }
+// 원정에서 실제로 입고 있는 상의(길드·원정 겸용 정책이면 guild 차림을 먼저 보고, 따로 안 정했으면 기본 차림을 본다).
+export function expeditionWornTop(state) {
+  const w=savedWardrobe(state);
+  if (!w) return null;
+  if (getExpeditionZonePolicy()==='guild' && plain(w.zones) && Object.hasOwn(w.zones,'guild')) {
+    const g=w.zones.guild;
+    return g?.on===true && !g.own && !g.copy && typeof g.top==='string' ? g.top : null;
+  }
+  return w.on===true && !w.own && !w.copy && typeof w.top==='string' ? w.top : null;
+}
 // 의상이 주는 던전 규칙 보조(입고 있는 상의 기준). 없으면 null.
 export function wardrobeDungeonPerk(state,dungeonId) {
-  const w=savedWardrobe(state);
-  if (w?.on!==true || typeof w.top!=='string') return null;
-  const item=wardrobeOutfitById.get(w.top);
+  const top=expeditionWornTop(state);
+  if (!top) return null;
+  const item=wardrobeOutfitById.get(top);
   return item?.perk?.dungeon===dungeonId && wardrobeHasOutfit(state,item.id) ? {...item.perk,name:item.name} : null;
 }
 // 지금 입고 있는(상의) 옷이 id이고 옷장에 있는가.
-export const wardrobeWearing = (state,id)=>{ const w=savedWardrobe(state); return w?.on===true && w.top===id && wardrobeHasOutfit(state,id); };
+export const wardrobeWearing = (state,id)=>{ const top=expeditionWornTop(state); return top===id && wardrobeHasOutfit(state,id); };
 export const wardrobeCollectedCount = state=>WARDROBE_OUTFITS.filter(item=>wardrobeHasOutfit(state,item.id)).length;
 
 // 이 장소의 기후를 의상실 옷이 막는가: 입고 있는 상의가 막거나, 10벌을 모았으면 모은 기후복 가운데 하나가 막는다.
 export function wardrobeCovers(state,place) {
   if (!place) return null;
-  const w=savedWardrobe(state);
-  const worn=w?.on===true && typeof w.top==='string' ? w.top : null;
+  const worn=expeditionWornTop(state);
   if (worn && WARDROBE_CLIMATE_PLACES[worn]?.includes(place) && wardrobeHasOutfit(state,worn)) return wardrobeOutfitById.get(worn);
   // 쪽빛 사롱: 사라와 우기(6~9월)에만 정글 습기를 막는다. 달은 clock에서 읽는다(sarawa-river.js와 같은 셈).
   if (worn==='batik-sarong' && ['rumanga','prasat-mula'].includes(place) && wardrobeHasOutfit(state,worn) && SARAWA_MONSOON(state)) return wardrobeOutfitById.get(worn);

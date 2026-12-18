@@ -17,6 +17,7 @@ import {
   ANGLES, ARTICLES_PER_ISSUE, ARTICLE_COINS, ARTICLE_XP, BET_PARTIES, GAZETTE_DAYS, GAZETTE_NAME, GAZETTE_TOPICS,
   INTERVIEW_MINUTES, LOST_NOTICES, MAIL_NOTES, OMENS, REVIEW_MINUTES, REVIEW_WORDINGS, TITLE_MAX, angleById, gazetteTopicById,
 } from './guild-gazette-data.js';
+import {GUILD_CLUB_DRESSCODES} from './guild-hall-data.js';
 
 export {ANGLES, GAZETTE_NAME, REVIEW_WORDINGS, TITLE_MAX, validGazette} from './guild-gazette-data.js';
 export const GAZETTE_ACTIONS = Object.freeze(['guild-interview', 'guild-article-submit', 'guild-article-drop']);
@@ -281,6 +282,21 @@ function buildIssue(state, issue) {
       by:'지부 통신',
       lines:guest.guestArticles.map(a => `「${a.title}」 (${a.author} 기고${a.person ? ' · ' + a.person + ' 취재' : ''})${a.say ? ' — "' + a.say + '"' : ''}`),
     }] : []),
+    ...(() => {
+      const hall = state.field?.guild?.hall;
+      const unlockedClubs = GUILD_CLUB_DRESSCODES.filter(c => hall?.seenBanters?.includes(c.id));
+      const hungFrames = (hall?.frames || []).filter(Boolean);
+      if (!unlockedClubs.length && !hungFrames.length) return [];
+      return [{
+        id:'lounge',
+        name:'휴게실 동정',
+        by:'태사랑 · 연혜성',
+        lines:[
+          ...unlockedClubs.slice(-2).map(c => c.gazetteLine || `「${c.name}」 차림을 맞춘 단원들이 휴게실 탁자에 모여 한참 이야기를 나누었다.`),
+          ...hungFrames.slice(-1).map(f => `휴게실 벽 액자에 새 기념 화폭 「${f.title}」이 걸렸다.`),
+        ],
+      }];
+    })(),
   ];
   return {issue, name:GAZETTE_NAME, publishDay:publishDay(issue), range:[from, to], articles, cover:articles.length >= ARTICLES_PER_ISSUE ? playerName : null, columns,
     expeditionsDone:expeditions.length};

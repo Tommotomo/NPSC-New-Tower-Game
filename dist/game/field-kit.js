@@ -22,6 +22,7 @@ import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
 import {EXPEDITION_ACTIONS,performExpeditionAction} from './guild-expedition.js';
 import {EXPEDITION_KEEPSAKE_ITEMS} from './guild-expedition-data.js';
 import {GAZETTE_ACTIONS,GAZETTE_ITEMS,performGazetteAction} from './guild-gazette.js';
+import {GUILD_HALL_ACTIONS,performGuildHallAction} from './guild-hall.js';
 import {validChronicle} from './chapter-memory.js';
 import {syncWorldFootprint, validWorldFootprint, worldScopeOf} from './account-world.js';
 import {
@@ -1573,9 +1574,10 @@ export function performFieldAction(s,{type,id,expectedRevision,tradeDay,shopId,s
       message = text;
       extra = details;
     }
-  } else if (GUILD_ACTIONS.includes(type) || GAZETTE_ACTIONS.includes(type)) {
-    // 등반자 길드: 지점 도장, 행선지 적기, 구조 의뢰, 합동 원정, 회보 (GUILD-PLAN.md).
-    const result=GAZETTE_ACTIONS.includes(type) ? performGazetteAction(s,{type,id,choice,form:form || {}})
+  } else if (GUILD_ACTIONS.includes(type) || GAZETTE_ACTIONS.includes(type) || GUILD_HALL_ACTIONS.includes(type)) {
+    // 등반자 길드: 지점 도장, 행선지 적기, 구조 의뢰, 합동 원정, 회보, 회관 휴게실 (GUILD-PLAN.md / GUILD-HALL-PLAN.md).
+    const result = GUILD_HALL_ACTIONS.includes(type) ? performGuildHallAction(s,{type,id,choice,form:form || {}})
+      : GAZETTE_ACTIONS.includes(type) ? performGazetteAction(s,{type,id,choice,form:form || {}})
       : EXPEDITION_ACTIONS.includes(type) ? performExpeditionAction(s,{type,id,choice}) : performGuildAction(s,{type,id,choice});
     message=result.text;
     extra=result.extra;
