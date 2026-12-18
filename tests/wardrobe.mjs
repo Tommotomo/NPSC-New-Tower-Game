@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {changeParty} from '../dist/game/party.js';
 import {manaStoneId} from '../dist/game/mana-stones.js';
@@ -179,7 +180,8 @@ test('의상실 화면의 네 갈피가 그려진다', ()=>{
   assert.match(wardrobeView(state,{sub:'sew',sewPick:'fur-parka'}),/aria-label="흰등성이 털외투"/u);
 });
 
-import {cancelSewing,claimSewing,sewMinutes,sewingJob,startSewing,wardrobeCodex,wardrobeReadyCount} from '../dist/game/wardrobe-sew.js';
+import {WARDROBE_ART,WARDROBE_PARTS,wardrobeLayerUrl} from '../dist/game/wardrobe-data.js';
+import {buyPattern,cancelSewing,claimSewing,sewMinutes,sewingJob,startSewing,wardrobeCodex,wardrobeReadyCount} from '../dist/game/wardrobe-sew.js';
 import {wardrobePassageRelief} from '../dist/game/wardrobe-relief.js';
 import {coldExposure} from '../dist/game/town-climate.js';
 import {wardrobeCollectedCount,wardrobeHasOutfit} from '../dist/game/wardrobe-state.js';
@@ -334,16 +336,51 @@ test('도감 13벌이면 칭호, 20벌이면 금빛 거울', async ()=>{
   assert.match(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
 });
 
-test('2차 7벌: 그림이 오기 전에는 거울 · 도안 · 재봉에서 고를 수 없고 도감에는 보인다', async ()=>{
-  const {buyPattern}=await import('../dist/game/wardrobe-sew.js');
+test('마을 옷 7벌은 소장 전에도 거울과 도감에 보이고 모자·상의·하의 시트가 있다', ()=>{
   const state=setup({cleared:16});
+  const mirror=wardrobeView(state,{sub:'mirror'});
   const sew=wardrobeView(state,{sub:'sew'});
-  assert.match(sew,/숨비곶 감물 물옷/u);
-  assert.match(sew,/그림 준비 중/u);
-  assert.doesNotMatch(wardrobeView(state,{sub:'mirror'}),/벨고라 운하 등불지기 외투/u);
-  assert.throws(()=>buyPattern(state,'sumbi-diver'),/그림 준비 중/u);
-  assert.throws(()=>startSewing(state,'sumbi-diver'),/그림|도안/u);
-  assert.equal(wardrobeCodex(state).total,20);
+  const towns=wardrobeCodex(state).rows.filter(row=>row.item.unlock==='town');
+  assert.equal(towns.length,7);
+  assert.doesNotMatch(sew,/그림 준비 중/u);
+  for (const {item,art} of towns) {
+    assert.equal(art,true);
+    const thumb=WARDROBE_ART+'outfits/'+item.id+'.thumb.png';
+    assert.ok(mirror.includes(thumb) && sew.includes(thumb),item.name);
+    for (const part of [...WARDROBE_PARTS,'thumb']) {
+      const src=part==='thumb' ? thumb : wardrobeLayerUrl(item.id,part);
+      assert.ok(src,item.id+'.'+part);
+      const png=readFileSync(new URL('../dist/'+src,import.meta.url));
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],part==='thumb' ? [48,56] : [192,720],src);
+    }
+    if (['grimont-tabard','belgora-lamplighter'].includes(item.id)) assert.equal(item.color.hat,item.color.top);
+  }
+});
+
+test('마을마다 단골 표식을 얻어 도안을 사고 재봉한 뒤 세 부위를 입을 수 있다', ()=>{
+  const state=setup({cleared:16});
+  const {rows,total}=wardrobeCodex(state);
+  assert.equal(total,20);
+  for (const {item,recipe} of rows.filter(row=>row.item.unlock==='town')) {
+    const {id,town}=item;
+    const look={hat:id,top:id,bottom:id};
+    assert.throws(()=>wearLook(state,look),/거울/u);
+    assert.throws(()=>startSewing(state,id),/도안/u);
+    state.place=town;
+    assert.throws(()=>buyPattern(state,id),/단골 표식/u);
+    for (let i=0;i<3;i++) state.log.push({id:crypto.randomUUID(),role:'system',place:town,turn:state.turn,text:'동네 활동',cityEvent:town+'-'+i,stroll:{}});
+    buyPattern(state,id);
+    for (const mat of recipe.mats) state.items[mat.ids[0]]=mat.qty;
+    startSewing(state,id);
+    later(state,recipe.minutes);
+    claimSewing(state);
+    wearLook(state,look);
+    assert.equal(wardrobeState(state).hat,id);
+    assert.equal(wardrobeHasOutfit(state,id),true);
+  }
+  state.place='tower0';
+  validateRecord(state);
+  assert.deepEqual(wardrobeState(reload(state)).sewn,wardrobeState(state).sewn);
 });
 
 test('2차 효과: 던전 규칙 보조 · 기마복 바람 피로 · 사롱 우기 방호', async ()=>{
@@ -491,7 +528,6 @@ test('통짜 그림 보관함: 6칸까지 이름과 함께 보관하고, 골라�
   assert.throws(()=>wearFullSheet(inTower,0));
   assert.throws(()=>addFullSheet(setup({cleared:3}),URL_OF(1)),/의상실이 열린다/u);
   // 프로필 편집 화면 코드에 등록 칸이 남아 있지 않다
-  const {readFileSync}=await import('node:fs');
   const editor=readFileSync(new URL('../dist/ui/player-editor.js',import.meta.url),'utf8');
   assert.doesNotMatch(editor,/data-yard-sprite-file|yardSpriteUrl|clear-yard-sprite/u);
   assert.match(editor,/의상실/u);

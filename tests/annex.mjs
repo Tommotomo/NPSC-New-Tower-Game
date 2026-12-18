@@ -141,7 +141,7 @@ test('혼자 살면 「내 방」, 동거인이나 연인이 있으면 「우리
   validateRecord(mateRoom);
 });
 
-test('우리 방과 알림은 수첩 IV에서만 보이며 안채의 주방·연구실과 동거인 관리는 유지된다', () => {
+test('우리 방과 알림은 수첩 IV에서만 보이며 안채의 주방·의상실·연구실과 동거인 관리는 유지된다', () => {
   const s=makeState({lovers:[{name:'사현서', stage:'약혼자', score:82, day:1}], day:12});
   assert.equal(annexOpen(s), true);
   assert.equal(annexRoomLabel(s), '우리 방');
@@ -150,9 +150,9 @@ test('우리 방과 알림은 수첩 IV에서만 보이며 안채의 주방·연
   const yardHtml=backyardWindowView(s, {tab:'cats'});
   assert.doesNotMatch(yardHtml, /data-id="annex"/);
 
-  assert.deepEqual(HOUSE_TABS,['kitchen','lab']);
+  assert.deepEqual(HOUSE_TABS,['kitchen','wardrobe','lab']);
   for (const tab of HOUSE_TABS) {
-    const house=houseWindowView(s,{tab});
+    const house=houseWindowView(s,{tab,wardrobe:{sub:'sew'}});
     assert.ok(house.includes(`data-act="house-tab" data-id="${tab}" aria-selected="true"`));
     assert.doesNotMatch(house, /data-id="annex"|annex-stage/);
     assert.match(house, /data-yard-mate/);

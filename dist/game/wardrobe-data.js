@@ -1,9 +1,9 @@
-// 안채 「의상실」 옷 도감 13벌 (기획: WARDROBE-PLAN.md · WARDROBE-ASSETS-1218.md).
+// 안채 「의상실」 옷 도감 20벌 (기획: WARDROBE-PLAN.md · WARDROBE-ASSETS-1218.md).
 // 옷은 모자 · 상의 · 하의 부위 시트(192×720, dir5)로 나뉘어 있고, 물드는 천은 부위마다 색 부호로 칠해져 있다.
 //   모자 = 청록, 상의 = 파랑, 하의 = 초록. 밝기 네 단계(밝음 · 기본 · 그늘 · 깊은 그늘)만 쓰고, 색조 · 채도는 고른 색으로 덮어쓴다.
 // color: 부위마다의 기본색(「원래 색으로」가 이 값으로 되돌린다). 고른 색은 「기본」 단계에 그대로 칠해진다.
 // hidesBackhair: 이 옷의 모자를 쓰면 뒷머리를 그리지 않는다(뒤통수와 목을 덮는 모자).
-// unlock: 'basic'은 처음부터 입을 수 있다. 나머지는 재봉 · 연구 단계가 들어올 때까지 거울에서 미리보기만 한다.
+// unlock: 'basic'은 처음부터 입을 수 있다. 나머지는 재봉이나 연구로 얻기 전까지 거울에서 미리보기만 한다.
 
 export const WARDROBE_ART = './assets/yard/wardrobe/';
 export const WARDROBE_PARTS = Object.freeze(['hat','top','bottom']);
@@ -26,14 +26,13 @@ export const WARDROBE_OUTFITS = Object.freeze([
   outfit('lead-coat','납실 누빔 차폐 코트','sewing',{top:'#45464c',bottom:'#393c40'},{note:'사선으로 누빈 차폐 코트.',climate:'네브라 마력 과포화 방호'}),
   outfit('shadow-silk','그림자 비단 예복','sewing',{top:'#5d3f73',bottom:'#373340'},{note:'그림자 비단으로 지은 예복.'}),
   // 2차 7벌(12/18): 마을 · 유적 · 문화에서 온 옷. 도안은 그 마을 단골 표식 「얼굴을 앎」부터 그 마을에서 산다.
-  // art:false인 옷은 부위 시트가 아직 없어 거울 · 재봉에서 고를 수 없다(도감에는 보인다).
-  outfit('sumbi-diver','숨비곶 감물 물옷','town',{hat:'#d9d2c0',top:'#b5683a',bottom:'#8a5a3a'},{town:'sumbi',art:false,hidesBackhair:true,note:'잠녀들이 입는 몸에 붙는 감물 물옷과 질끈 묶은 머리 수건.',climate:'잠긴 유적에서 숨 최대 +1',perk:{dungeon:'d1',kind:'breath'}}),
-  outfit('scalemere-dopo','비늘못 송연 도포','town',{hat:'#2b2a2e',top:'#9db3ad',bottom:'#6b6f70'},{town:'scalemere',art:false,note:'소매가 넓게 늘어진 청린국 문사의 도포와 말총 흑립.'}),
-  outfit('windmane-rider','바람말 갈기 기마복','town',{hat:'#c9a27a',top:'#a8323a',bottom:'#5a4636'},{town:'windmane',art:false,note:'옆으로 여미는 초원 기마 장포와 술 달린 펠트 모자.',climate:'하루 한 번 탑 바람 피로 −1'}),
-  outfit('grimont-tabard','그리몽 문장 덧옷','town',{hat:'#3a3550',top:'#2f4a7a',bottom:'#5b4a3a'},{town:'grimont',art:false,note:'누빔 받침옷 위에 두른 고성 문장 덧옷. 갑옷이 아니라 천옷이다.',climate:'고성 지하 기록실에서 무기를 맡겨도 공격이 무뎌지지 않음',perk:{dungeon:'v1',kind:'blade'}}),
-  outfit('roccava-bath','로카바 욕장 가운','town',{hat:'#efe6d6',top:'#b4404a',bottom:'#e3d6c2'},{town:'roccava',art:false,hidesBackhair:true,note:'허리띠로 여민 분화구 욕장 거리의 가운과 굽 높은 나막신.',climate:'가라앉은 옛 욕장 거리의 첫 김 구멍에 김이 차지 않음',perk:{dungeon:'a1',kind:'steam'}}),
-  outfit('batik-sarong','반다르카야 쪽빛 사롱','town',{hat:'#c98a3a',top:'#e8dcc2',bottom:'#2f4f86'},{town:'bandar-kaya',art:false,note:'헐렁한 윗옷과 허리에 감아 두른 쪽빛 바틱 사롱.',climate:'사라와 우기에 정글 습기 방호'}),
-  outfit('belgora-lamplighter','벨고라 운하 등불지기 외투','town',{hat:'#3c4654',top:'#56677a',bottom:'#3a3f48'},{town:'belgora',art:false,note:'짧은 어깨 망토와 황동 단추 두 줄의 운하 등불지기 외투.',climate:'벨고라 · 야르나 둘러보기 판정 +1'}),
+  outfit('sumbi-diver','숨비곶 감물 물옷','town',{hat:'#d9d2c0',top:'#b5683a',bottom:'#8a5a3a'},{town:'sumbi',hidesBackhair:true,note:'잠녀들이 입는 몸에 붙는 감물 물옷과 질끈 묶은 머리 수건.',climate:'잠긴 유적에서 숨 최대 +1',perk:{dungeon:'d1',kind:'breath'}}),
+  outfit('scalemere-dopo','비늘못 송연 도포','town',{hat:'#2b2a2e',top:'#9db3ad',bottom:'#6b6f70'},{town:'scalemere',note:'소매가 넓게 늘어진 청린국 문사의 도포와 말총 흑립.'}),
+  outfit('windmane-rider','바람말 갈기 기마복','town',{hat:'#c9a27a',top:'#a8323a',bottom:'#5a4636'},{town:'windmane',note:'옆으로 여미는 초원 기마 장포와 술 달린 펠트 모자.',climate:'하루 한 번 탑 바람 피로 −1'}),
+  outfit('grimont-tabard','그리몽 문장 덧옷','town',{hat:'#2f4a7a',top:'#2f4a7a',bottom:'#5b4a3a'},{town:'grimont',note:'누빔 받침옷 위에 두른 고성 문장 덧옷. 갑옷이 아니라 천옷이다.',climate:'고성 지하 기록실에서 무기를 맡겨도 공격이 무뎌지지 않음',perk:{dungeon:'v1',kind:'blade'}}),
+  outfit('roccava-bath','로카바 욕장 가운','town',{hat:'#efe6d6',top:'#b4404a',bottom:'#e3d6c2'},{town:'roccava',hidesBackhair:true,note:'허리띠로 여민 분화구 욕장 거리의 가운과 굽 높은 나막신.',climate:'가라앉은 옛 욕장 거리의 첫 김 구멍에 김이 차지 않음',perk:{dungeon:'a1',kind:'steam'}}),
+  outfit('batik-sarong','반다르카야 쪽빛 사롱','town',{hat:'#c98a3a',top:'#e8dcc2',bottom:'#2f4f86'},{town:'bandar-kaya',note:'헐렁한 윗옷과 허리에 감아 두른 쪽빛 바틱 사롱.',climate:'사라와 우기에 정글 습기 방호'}),
+  outfit('belgora-lamplighter','벨고라 운하 등불지기 외투','town',{hat:'#56677a',top:'#56677a',bottom:'#3a3f48'},{town:'belgora',note:'짧은 어깨 망토와 황동 단추 두 줄의 운하 등불지기 외투.',climate:'벨고라 · 야르나 둘러보기 판정 +1'}),
 ]);
 // 그림(부위 시트)이 있어 거울에서 입어 볼 수 있는 옷.
 export const wardrobeHasArt = item=>Boolean(item) && item.art!==false;
@@ -56,7 +55,7 @@ export const WARDROBE_MANNEQUIN_NAMES = Object.freeze(['탑 등반 주력','바�
 // 맵(552×336) 위 마네킹 다섯 기의 가운데 x와 빈 자리 조각을 얹는 왼쪽 위.
 export const WARDROBE_MANNEQUIN_X = Object.freeze([269,305,341,377,413]);
 export const WARDROBE_EMPTY_PIECES = Object.freeze([{slot:3,file:'slot4-empty.png',x:360,y:21,w:36,h:81},{slot:4,file:'slot5-empty.png',x:396,y:21,w:32,h:81}]);
-// 도감 마일스톤(4 · 7 · 10 · 13벌). 4벌이면 마네킹의 「연결 차림 함께 입기」가 열린다.
+// 도감 마일스톤(4 · 7 · 10 · 13 · 20벌). 4벌이면 마네킹의 「연결 차림 함께 입기」가 열린다.
 export const WARDROBE_LINK_LOOK_AT = 4;
 
 // 재봉 도안 (15층 목장이 열리면 재봉 작업대가 열린다). 도안이 열리는 때는 재료가 나는 곳으로 나뉜다.

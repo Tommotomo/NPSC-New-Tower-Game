@@ -2042,9 +2042,9 @@ html[data-theme="day"] .yard-annex {
 .wd-seg > button[aria-pressed="true"] { background: rgba(36, 28, 23, .82); color: #f3ecdc; }
 .wd-seg > button[aria-pressed="true"]:hover { background: rgba(36, 28, 23, .82); }
 
-/* 거울 */
-.wd-glass { position: relative; box-sizing: border-box; width: 172px; height: 172px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; background: var(--wd-bg); border: 2px solid #7e684f; }
-.wd-sprite { flex: none; display: block; width: var(--wd-cell, 192px); height: var(--wd-cell, 192px); margin-top: calc(132px - var(--wd-cell, 192px)); background-repeat: no-repeat; background-size: calc(var(--wd-cell, 192px) * 4) calc(var(--wd-cell, 192px) * 15); image-rendering: pixelated; animation: wd-frames 0.9s steps(4) infinite; }
+/* 거울: 걸을 때 흑립과 기마복 모자까지 한 프레임 48px 중 37px을 쓴다. 위쪽 조작부 32px과 발밑 40px을 비운다. */
+.wd-glass { --wd-floor: max(132px, calc(var(--wd-cell, 0px) * 37 / 48 + 32px)); position: relative; box-sizing: border-box; width: 172px; height: calc(var(--wd-floor) + 40px); display: flex; align-items: flex-start; justify-content: center; overflow: hidden; background: var(--wd-bg); border: 2px solid #7e684f; }
+.wd-sprite { flex: none; display: block; width: var(--wd-cell, 192px); height: var(--wd-cell, 192px); margin-top: calc(var(--wd-floor) - var(--wd-cell, 192px)); background-repeat: no-repeat; background-size: calc(var(--wd-cell, 192px) * 4) calc(var(--wd-cell, 192px) * 15); image-rendering: pixelated; animation: wd-frames 0.9s steps(4) infinite; }
 .wd-sprite[data-anim="walk"] { animation-duration: 0.6s; }
 .wd-sprite[data-anim="act"] { animation-duration: 1.6s; }
 .wd-sprite.is-loading { animation: none; margin-top: 0; width: 100%; height: 100%; background: repeating-linear-gradient(45deg, #2a221c 0 6px, #241d18 6px 12px); }
