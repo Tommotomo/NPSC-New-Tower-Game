@@ -486,7 +486,7 @@ test('방의 강아지는 가구와 방석을 피해 걷고 화면 갱신·쓰�
   assert.notDeepEqual(walking,start);
   assert.match(sprite.className,/is-walk/);
   assert.equal(dogStyle(petRoom(s)),`left:${el.style.left};top:${el.style.top}`);
-  assert.match(petRoom(s),/data-pet-species="cat"[^>]*left:458px;top:178px[^>]*><span class="cat-sprite is-sleep/);
+  assert.match(petRoom(s),/data-pet-species="cat"[^>]*left:477px;top:214px[^>]*><span class="cat-sprite is-sleep/);
   el.dataset.petHold=String(now+2000);
   for (let i=0;i<30;i++) tick();
   assert.deepEqual(foot(),walking);
@@ -501,10 +501,23 @@ test('방의 강아지는 가구와 방석을 피해 걷고 화면 갱신·쓰�
     const p=foot();
     assert.ok(Math.hypot(p.x-from.x,p.y-from.y)<2.5);
     assert.ok(floor.inside(p));
-    assert.ok(Math.hypot(p.x-474,p.y-210)>48);
+    assert.ok(Math.hypot(p.x-493,p.y-246)>48);
     if (p.x<180) seen.add('left');
     if (p.x>390) seen.add('right');
     if (p.y<170) seen.add('top');
   }
   assert.equal(seen.size,3);
+});
+
+test('우리방 동거인 이름 말풍선은 고정 자리 없이 그 사람 머리 위에 붙는다',async()=>{
+  const {bubbleTop}=await import('../dist/ui/yard-people.js');
+  // 사현서는 대기 정면 키 30px(원본) → 2배 60px + 꼬리 틈 6px
+  assert.equal(bubbleTop('사현서',{x:300,y:200}),134);
+  assert.equal(bubbleTop('채이레',{x:300,y:200}),200-26*2-6);
+  assert.equal(bubbleTop('그림 없는 사람',{x:300,y:200}),134);
+  const s=createGame({name:'말풍선 검수'});
+  const html=annexStage(s,{slots:[],roomLabel:'우리 방',tod:{title:'아침',file:'annex-morning.png'},milestones:[],
+    companion:{name:'윤가람',sprite:null,isRomantic:true},roomPets:[]},{});
+  assert.doesNotMatch(html,/annex-name-bubble/);
+  assert.match(html,/data-annex-partner="윤가람" data-annex-romantic="1"/);
 });

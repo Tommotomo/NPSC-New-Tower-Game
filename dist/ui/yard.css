@@ -1358,7 +1358,7 @@ html[data-theme="day"] .yard-annex {
   position: absolute; width: 24px; height: 24px; image-rendering: pixelated; pointer-events: none; z-index: 25;
 }
 .annex-prop.has-shadow { filter: drop-shadow(0 2px 1px rgba(42, 24, 14, .45)); }
-.annex-name-bubble { pointer-events: none; cursor: default; z-index: 32; }
+.annex-name-bubble { pointer-events: none; cursor: default; z-index: 340; } /* 사람(z=발끝 y) · 멍냥이(310) 위 */
 .annex-pet {
   position: absolute; width: 32px; height: 32px; padding: 0; margin: 0; border: 0;
   background: transparent; cursor: pointer; pointer-events: auto; z-index: 28;

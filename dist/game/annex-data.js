@@ -86,12 +86,12 @@ export function annexCozyTier(score = 0) {
 // 552×336 라이브 룸 위의 심플 6슬롯 (고양이 방 방식)
 // minRank: 연인/약혼자/부부 단계 해금, minDay: 솔로/동거인도 D+N 도달 시 자동 해금!
 export const ANNEX_SLOTS = Object.freeze([
-  {id:'table',  label:'식탁 · 찻상', short:'탁자',   minRank:1, minDay:1,  x:148, y:194, shadow:false, hint:'탁자 소품 또는 주방 요리를 올려 함께 나눈다'},
-  {id:'window', label:'창틀 화분',   short:'창틀',   minRank:1, minDay:1,  x:98,  y:294, shadow:true,  hint:'창가 나무 상자 위 자리'},
-  {id:'shelf',  label:'추억 선반',   short:'선반',   minRank:1, minDay:1,  x:284, y:146, shadow:true,  hint:'벽 선반 아래 추억 소품 자리'},
-  {id:'audio',  label:'축음기 · 등불', short:'축음기', minRank:1, minDay:1,  x:418, y:146, shadow:true,  hint:'축음기를 놓으면 클릭해 안채 BGM을 바꿀 수 있다'},
-  {id:'wall',   label:'벽면 액자',   short:'벽면',   minRank:2, minDay:14, x:332, y:68,  shadow:false, hint:'약혼자 단계 또는 입주 D+14 해금'},
-  {id:'rug',    label:'러그 · 방석', short:'러그',   minRank:3, minDay:30, x:412, y:272, shadow:true,  hint:'부부 단계 또는 입주 D+30 해금'},
+  {id:'table',  label:'식탁 · 찻상', short:'탁자',   minRank:1, minDay:1,  x:137, y:206, shadow:false, hint:'탁자 소품 또는 주방 요리를 올려 함께 나눈다'},
+  {id:'window', label:'창틀 화분',   short:'창틀',   minRank:1, minDay:1,  x:69,  y:72,  shadow:true,  hint:'창틀 위 자리'},
+  {id:'shelf',  label:'추억 선반',   short:'선반',   minRank:1, minDay:1,  x:275, y:47,  shadow:true,  hint:'벽 선반 위 추억 소품 자리'},
+  {id:'audio',  label:'축음기 · 등불', short:'축음기', minRank:1, minDay:1,  x:352, y:230, shadow:true,  hint:'축음기를 놓으면 클릭해 안채 BGM을 바꿀 수 있다'},
+  {id:'wall',   label:'벽면 액자',   short:'벽면',   minRank:2, minDay:14, x:398, y:62,  shadow:false, hint:'약혼자 단계 또는 입주 D+14 해금'},
+  {id:'rug',    label:'러그 · 방석', short:'러그',   minRank:3, minDay:30, x:421, y:284, shadow:true,  hint:'부부 단계 또는 입주 D+30 해금'},
 ]);
 export const ANNEX_SLOT_IDS = Object.freeze(ANNEX_SLOTS.map(s=>s.id));
 export const ANNEX_SLOT_SET = new Set(ANNEX_SLOT_IDS);

@@ -7,6 +7,7 @@
 import {NEST_ROOMS,planNestPath,setAnimalPose} from './cats.js';
 import {ranchSceneOf} from './ranch.js';
 import {tickAnnexDog} from './yard-annex.js';
+import {yardSheetOf} from './yard-sheets.js';
 import {canCouple,castEntries,endCouple,LAB_FLOOR,layoutForSize,newPerson,planLabPath,relocate,spriteCell,startCouple,stepCouple,stepPerson} from './yard-people-core.js';
 
 const BASE = new URL('../assets/yard/character/',import.meta.url).href;
@@ -24,15 +25,27 @@ export const YARD_ANCHORS = Object.freeze({
   'ranch:barn':[[183,102],[508,155],[60,228],[317,320]],    // 외양간 왼쪽 앞 · 물통 오른쪽 · 왼쪽 풀밭 · 아래 울타리 틈
   'ranch:stable':[[147,77],[199,120],[293,110],[308,314]],  // 표지판 위 · 울타리 왼쪽 끝 · 마구간 앞 문 옆 · 아래 울타리 틈
   lab:[[276,132],[86,206],[464,206],[276,302]],             // 벽난로·칠판 앞 러그 · 왼쪽 진열장 통로 · 오른쪽 선반 통로 · 아래 현관 매트 앞
-  annex:[[208,164],[254,166],[266,154],[146,150],[416,232],[274,292]], // 벽난로 옆 둘 · 벽난로 앞 · 창가 · 멍냥이 방석 옆 · 중앙 통로
+  annex:[[157,146],[72,146],[342,150],[476,142],[494,280],[150,282],[284,288]], // 벽난로 앞 · 창가 창빛 · 협탁 앞 · 문 앞 · 멍냥이 방석 아래 · 식탁 아래 · 현관 매트 위(12월 18일 새 맵)
 });
-// 별채(552×336) 가구 장애물(탁자+스툴 · 소파+바구니 · 멍냥이 방석)과 중앙 회랑 경유점.
+// 별채(552×336, 12월 18일 새 맵) 발끝이 들어가지 못하는 가구 자리와 돌아가는 길목.
+// 바닥은 x 40~516 · y 136~314이고 왼쪽 아래 화분 자리는 뺀다. 벽난로 · 궤짝 · 협탁은 바닥선(y 136) 위라 따로 막지 않는다.
+const ANNEX_FLOOR = Object.freeze({x0:40,x1:516,y0:136,y1:314});
+const ANNEX_PLANTS = Object.freeze([0,252,104,336]); // 화분 셋
 const ANNEX_BLOCKS = Object.freeze([
-  [64,174,234,248],   // 왼쪽 찻상 · 스툴
-  [292,158,448,224],  // 소파 · 털실 바구니
-  [448,184,506,228],  // 멍냥이 방석
+  [48,160,228,244],   // 식탁 · 스툴 둘
+  [356,100,442,170],  // 침대
+  [332,184,474,258],  // 소파 옆 탁자 · 소파
+  [470,222,518,256],  // 멍냥이 방석
 ]);
-const ANNEX_HUBS = Object.freeze({top:{x:266,y:154}, mid:{x:266,y:252}});
+// 벽난로 앞(식탁 위쪽 띠)과 침대 오른쪽(문 앞)은 각각 좁은 틈으로만 이어진다.
+// 길목 넷: 장작 앞 · 통로 위 · 통로 아래 · 침대 발치 오른쪽(침대와 소파 사이 틈 y 170~184).
+const ANNEX_HUBS = Object.freeze({upLeft:{x:240,y:150}, top:{x:300,y:178}, mid:{x:300,y:276}, right:{x:476,y:178}});
+const ANNEX_ROUTES = (()=>{
+  const hubs=Object.values(ANNEX_HUBS), out=[];
+  const grow=route=>{ if (route.length) out.push(route); if (route.length<hubs.length) for (const h of hubs) if (!route.includes(h)) grow([...route,h]); };
+  grow([]);
+  return Object.freeze(out);
+})();
 // 멍냥이 방에서 서성일 수 있는 바닥(방마다 [x0,x1], 공통 [y0,y1]). 칸막이 벽을 넘지 않는다.
 const NEST_FLOORS = Object.freeze({
   cat:{rooms:[[20,342],[370,532]],y:[86,314]},
@@ -89,28 +102,32 @@ export function stageGeo(stage) {
       path:(from,to)=>planLabPath(from,to)};
   }
   if (stage.classList.contains('annex-stage')) {
-    const inside=pt=>{
-      if (pt.x<46 || pt.x>508 || pt.y<138 || pt.y>304) return false;
-      if (pt.y>274 && (pt.x<188 || pt.x>446)) return false; // 아래 나무 상자·화분
-      return !ANNEX_BLOCKS.some(([x0,y0,x1,y1])=>pt.x>=x0 && pt.x<=x1 && pt.y>=y0 && pt.y<=y1);
-    };
+    const {x0,x1,y0,y1}=ANNEX_FLOOR;
+    const within=(pt,[bx0,by0,bx1,by1])=>pt.x>=bx0 && pt.x<=bx1 && pt.y>=by0 && pt.y<=by1;
+    const inside=pt=>pt.x>=x0 && pt.x<=x1 && pt.y>=y0 && pt.y<=y1 && !within(pt,ANNEX_PLANTS) && !ANNEX_BLOCKS.some(b=>within(pt,b));
+    const clear=(from,pts)=>pts.every((p,i)=>!ANNEX_BLOCKS.some(b=>crosses(i ? pts[i-1] : from,p,b)));
+    const length=(from,pts)=>pts.reduce((sum,p,i)=>{ const q=i ? pts[i-1] : from; return sum+Math.hypot(p.x-q.x,p.y-q.y); },0);
     const [wx,wy]=WANDER.nest;
     return {place:'annex',key:'annex:'+(stage.dataset.annexPartner || ''),depth:y=>y,anchors:anchorsOf('annex'),
       inside,
       near(a,rand) {
         for (let i=0;i<8;i++) {
-          const cand={x:clamp(a.x+(rand()*2-1)*wx,48,504),y:clamp(a.y+(rand()*2-1)*wy,140,300)};
+          const cand={x:clamp(a.x+(rand()*2-1)*wx,x0+2,x1-2),y:clamp(a.y+(rand()*2-1)*wy,y0+2,y1-2)};
           if (inside(cand)) return cand;
         }
         return {x:a.x,y:a.y};
       },
+      // 곧장 갈 수 있으면 곧장, 아니면 길목을 거치는 길 가운데 가구를 지나지 않는 가장 짧은 길.
       path(from,to) {
-        if (!ANNEX_BLOCKS.some(b=>crosses(from,to,b))) return [to];
-        const via=Math.abs(from.y-ANNEX_HUBS.mid.y)+Math.abs(to.y-ANNEX_HUBS.mid.y) <= Math.abs(from.y-ANNEX_HUBS.top.y)+Math.abs(to.y-ANNEX_HUBS.top.y)
-          ? ANNEX_HUBS.mid : ANNEX_HUBS.top;
-        if (!ANNEX_BLOCKS.some(b=>crosses(from,via,b) || crosses(via,to,b))) return [via,to];
-        const other=via===ANNEX_HUBS.mid ? ANNEX_HUBS.top : ANNEX_HUBS.mid;
-        return [via,other,to];
+        if (clear(from,[to])) return [to];
+        let best=null, bestLen=Infinity;
+        for (const route of ANNEX_ROUTES) {
+          const pts=[...route,to];
+          if (!clear(from,pts)) continue;
+          const len=length(from,pts);
+          if (len<bestLen) { best=pts; bestLen=len; }
+        }
+        return best || [ANNEX_HUBS.top,to];
       }};
   }
   const species=stage.closest('[data-species]')?.dataset.species;
@@ -161,6 +178,30 @@ function sheetInfo(win,url,config) {
   img.onerror=()=>{ info.ready=true; info.ok=false; };
   img.src=url;
   return info;
+}
+
+// 별채 동거인의 이름 말풍선. 사람 그림과 따로 두고 매 틱 머리 위로 옮긴다(그림이 좌우로 뒤집혀도 글자는 뒤집히지 않는다).
+const BUBBLE_GAP = 6;       // 정수리와 말풍선 꼬리 사이(표시 픽셀)
+const BUBBLE_HEAD = 30;     // 시트에 키가 적혀 있지 않을 때 대기 정면의 키(원본 픽셀)
+export function bubbleTop(name,person,scale=2) {
+  return Math.round(person.y-(yardSheetOf(name)?.head ?? BUBBLE_HEAD)*scale-BUBBLE_GAP);
+}
+function bubbleElement(doc,name,romantic) {
+  const el=doc.createElement('span');
+  el.className='gate-bubble annex-name-bubble';
+  el.dataset.yardBubble=name;
+  el.setAttribute('aria-hidden','true');
+  const label=doc.createElement('span');
+  label.className='gate-bubble-name';
+  label.textContent=name;
+  el.append(label);
+  if (romantic) {
+    const heart=doc.createElement('span');
+    heart.className='gate-bubble-heart';
+    heart.textContent='♥';
+    el.append(heart);
+  }
+  return el;
 }
 
 function personElement(doc,entry,layout,interactive=false) {
@@ -291,7 +332,8 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   win.fetch(BASE+'characters.json').then(res=>res.ok ? res.json() : null).then(json=>{
     if (json && Array.isArray(json.characters) && json.layouts && Object.values(json.layouts).every(layout=>layout.animations?.idle && layout.animations?.walk)) config=json;
   }).catch(()=>{});
-  const drop=id=>{ elements.get(id)?.remove(); elements.delete(id); };
+  const bubbles=new Map();
+  const drop=id=>{ elements.get(id)?.remove(); elements.delete(id); bubbles.get(id)?.remove(); bubbles.delete(id); };
   const stop=()=>{
     if (stopped) return;
     stopped=true;
@@ -330,7 +372,12 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       const effective=isAnnex
         ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner || wanted?.mate || null}
         : wanted;
-      cast=castEntries(effective,config.characters).map(entry=>{
+      const entries=castEntries(effective,config.characters);
+      // 별채 동거인에게 뒤뜰 그림이 없으면 흰 기본 틀(preset)로 세운다. 평상의 흰 모브 손님과 같은 약속이다.
+      const preset=config.characters.find(item=>item.id==='preset');
+      if (isAnnex && effective.mate && preset && !entries.some(entry=>!entry.own && entry.name===effective.mate))
+        entries.push({id:'mate-preset',name:effective.mate,src:preset.file,pose:null,layout:preset.layout || null,own:false,standIn:true});
+      cast=entries.map(entry=>{
         const url=entry.own ? entry.src : BASE+entry.src;
         const info=sheetInfo(win,url,config);
         return {...entry,url,info};
@@ -406,6 +453,19 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         elements.set(id,el);
       }
       draw(person,el,layout,geo);
+      if (isAnnex && !entry.own && entry.name) {
+        const romantic=stage.dataset.annexRomantic==='1';
+        let bubble=bubbles.get(id);
+        if (!bubble || bubble.parentNode!==stage || bubble.dataset.yardBubble!==entry.name || (bubble.querySelector('.gate-bubble-heart')!==null)!==romantic) {
+          bubble?.remove();
+          bubble=bubbleElement(doc,entry.name,romantic);
+          stage.append(bubble);
+          bubbles.set(id,bubble);
+        }
+        const left=Math.round(person.x)+'px', top=bubbleTop(entry.name,person,layout.displayScale || 2)+'px';
+        if (bubble.style.left!==left) bubble.style.left=left;
+        if (bubble.style.top!==top) bubble.style.top=top;
+      }
     }
     // 같은 맵에서 두 사람이 마주치면(가까워지면) 마주 보기나 나란히 걷기를 한다.
     if (geo && !still) {

@@ -14,11 +14,15 @@ export function resetAnnexPetPreview() {
   dogWalk=null;
 }
 
-// 발끝 좌표. 찻상과 소파 사이의 세로 통로에서만 위아래 길을 오간다.
+// 발끝 좌표(12월 18일 새 맵). 식탁과 소파 사이 세로 통로를 축으로 위아래 · 좌우 길을 오간다.
+// 0 통로 아래 · 1 통로 위 · 2 식탁 아래 · 3 러그 · 4 장작 앞 · 5 침대 발치 오른쪽 · 6 창빛 앞 · 7 협탁 앞(침대 아래 틈 입구)
 const dogSpots=[
-  {x:264,y:270,next:[1,2,3]}, {x:264,y:154,next:[0,4]},
-  {x:128,y:270,next:[0]}, {x:423,y:286,next:[0]}, {x:104,y:152,next:[1]},
+  {x:300,y:276,next:[1,2,3]}, {x:300,y:164,next:[0,4,7]},
+  {x:170,y:276,next:[0]}, {x:420,y:288,next:[0]}, {x:240,y:150,next:[1,6]},
+  {x:476,y:178,next:[7]}, {x:90,y:150,next:[4]}, {x:340,y:178,next:[1,5]},
 ];
+// 고양이는 멍냥이 방석 위에서 잔다(발끝).
+export const ANNEX_CAT_BED=Object.freeze({x:493,y:246});
 export function annexVisitPets(state) {
   const slot=state.id ?? '';
   if (pets.slot!==slot) {
@@ -41,7 +45,7 @@ export function annexVisitPets(state) {
 function roomPets(animals) {
   return animals.map(pet=>{
     const {species}=pet;
-    const {x,y,pose,dir}=species==='dog' ? dogWalk : {x:474,y:210,pose:'sleep',dir:0};
+    const {x,y,pose,dir}=species==='dog' ? dogWalk : {...ANNEX_CAT_BED,pose:'sleep',dir:0};
     return `<button type="button" class="annex-pet yard-duty-cat" data-act="annex-pet" data-pet-id="${h(pet.id)}" data-pet-species="${species}" data-duty="annex" style="left:${Math.round(x)-16}px;top:${Math.round(y)-32}px" title="${h(pet.name+' 쓰다듬기')}" aria-label="${h(pet.name+' 쓰다듬기')}">${catSprite(pet.sheet,{size:32,pose,dir})}</button>`;
   }).join('');
 }
@@ -80,10 +84,9 @@ export function tickAnnexDog(stage,elapsed,now,still,rand=Math.random) {
   if (pose!==m.pose || dir!==m.dir) setAnimalPose(el.querySelector('.cat-sprite'),m.pose,m.dir);
 }
 
-// 좌표는 수첩 시안의 소품 하단 중앙. 저장된 슬롯 키는 바꾸지 않는다.
-const positions={table:[161,212],window:[90,86],shelf:[415,45],audio:[99,300],wall:[320,65],rug:[388,266]};
+// 소품 자리(하단 중앙)는 ANNEX_SLOTS의 x · y 한 곳에서 읽는다(12월 18일 새 맵에 맞춤).
 export function annexStage(state, view, {decorMode, slot:activeSlot}, preview=false) {
-  const slots=view.slots.map(s=>({...s,x:positions[s.id][0],y:positions[s.id][1]}));
+  const slots=view.slots;
   // 배경 1×(24×24px) 픽셀 소품 또는 탁자 위 주방 요리 아이콘
   const propsHtml=slots.map(slot=>{
     if (slot.locked || !slot.itemId) return '';
@@ -96,10 +99,7 @@ export function annexStage(state, view, {decorMode, slot:activeSlot}, preview=fa
     return '';
   }).join('');
 
-  // 스프라이트가 없는 동거인/연인만 이름 말풍선으로 표시 (29명 NPC는 yard-people.js가 직접 이동·상호작용)
-  const partnerBubbleHtml=view.companion && !view.companion.sprite
-    ? `<span class="gate-bubble annex-name-bubble" style="left:380px;top:186px" aria-label="${h(view.companion.name)}"><span class="gate-bubble-name">${h(view.companion.name)}</span>${view.companion.isRomantic ? '<span class="gate-bubble-heart" aria-hidden="true">♥</span>' : ''}</span>`
-    : '';
+  // 동거인 · 연인의 이름 말풍선은 yard-people.js가 그 사람의 머리 위에 붙여 함께 움직인다(그림이 없으면 흰 기본 틀로 세운다).
 
   const petHtml=preview ? '' : roomPets(view.roomPets || annexVisitPets(state));
 
@@ -113,8 +113,8 @@ export function annexStage(state, view, {decorMode, slot:activeSlot}, preview=fa
   }).join('');
   const themed=view.theme?.filter && view.theme.filter!=='none';
   return `<div class="pixel">
-    <div class="${preview?'room-preview':'cat-nest-stage'} annex-stage" role="group" aria-label="${h(view.roomLabel+' · '+view.tod.title)}" data-annex-partner="${h(view.companion?.name || '')}" style="background-image:url('${ART}${h(view.tod.file)}')">
+    <div class="${preview?'room-preview':'cat-nest-stage'} annex-stage" role="group" aria-label="${h(view.roomLabel+' · '+view.tod.title)}" data-annex-partner="${h(view.companion?.name || '')}" data-annex-romantic="${view.companion?.isRomantic ? 1 : 0}" style="background-image:url('${ART}${h(view.tod.file)}')">
     ${themed?`<span class="annex-theme-veil" style="backdrop-filter:${h(view.theme.filter)}" aria-hidden="true"></span>`:''}
     ${view.milestones.some(m=>m.day===view.dday) || view.feastDoneToday ? '<img class="annex-garland" src="./assets/diary/garland.svg" alt="">' : ''}
-    ${propsHtml}${controls}${partnerBubbleHtml}${petHtml}</div></div>`;
+    ${propsHtml}${controls}${petHtml}</div></div>`;
 }
