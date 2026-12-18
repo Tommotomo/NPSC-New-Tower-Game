@@ -459,7 +459,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       try { wanted=getCast(); } catch { wanted=null; }
       // 별채에서는 내 캐릭터(스프라이트가 있으면)와 현재 별채 연인(또는 동거인)이 함께 나타난다.
       const effective=isAnnex
-        ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner || wanted?.mate || null}
+        ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner || wanted?.mate || null, npcSheets:wanted?.npcSheets}
         : wanted;
       const entries=castEntries(effective,config.characters);
       // 별채 동거인에게 뒤뜰 그림이 없으면 흰 기본 틀(preset)로 세운다. 평상의 흰 모브 손님과 같은 약속이다.
@@ -467,7 +467,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       if (isAnnex && effective.mate && preset && !entries.some(entry=>!entry.own && entry.name===effective.mate))
         entries.push({id:'mate-preset',name:effective.mate,src:preset.file,pose:null,layout:preset.layout || null,own:false,standIn:true});
       cast=entries.map(entry=>{
-        const url=entry.own ? entry.src : BASE+entry.src;
+        const url=entry.own || entry.dressed ? entry.src : BASE+entry.src;   // 내 그림 · 옷을 갈아입힌 인물은 구운 시트 주소 그대로
         const info=sheetInfo(win,url,config);
         return {...entry,url,info};
       });

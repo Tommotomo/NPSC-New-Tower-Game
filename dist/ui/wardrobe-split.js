@@ -71,3 +71,38 @@ export function splitHeadSheet(user,preset,W=192,H=720) {
   }
   return {hasBody:true,head,body};
 }
+
+// 머리만 있는 시트(고정 인물의 분리본 · 머리만 올린 내 시트)에 맞춰 맨몸 틀을 그 얼굴의 피부색으로 다시 칠한다.
+// 피부색은 정면 칸의 얼굴 자리(머리 11줄 가운데 아래 6줄, 틀의 살색 자리)에서 가장 흔한 색이다. 못 찾으면 null(맨몸 틀 그대로).
+const PRESET_BASE = 0xfaf3e8, FACE_FROM = 5, SKIN_MAJOR_MIN = 0.3;
+export function tintPreset(user,preset,W=192,H=720) {
+  const votes=new Map(); let seen=0;
+  for (let cy=0;cy<H;cy+=CELL) {
+    if ((cy/CELL)%5!==0) continue;                    // 정면 줄만
+    for (let cx=0;cx<W;cx+=CELL) {
+      let top=-1;
+      for (let y=cy;y<cy+CELL && top<0;y++) for (let x=cx;x<cx+CELL;x++) if (preset[(y*W+x)*4+3]) { top=y; break; }
+      if (top<0) continue;
+      for (let y=top+FACE_FROM;y<top+HEAD_ROWS;y++) for (let x=cx;x<cx+CELL;x++) {
+        const i=(y*W+x)*4;
+        if (!preset[i+3] || rgb(preset,i)!==PRESET_BASE || !user[i+3]) continue;
+        const uc=rgb(user,i);
+        votes.set(uc,(votes.get(uc) || 0)+1); seen++;
+      }
+    }
+  }
+  let skin=-1, n=0;
+  for (const [c,k] of votes) if (k>n) { n=k; skin=c; }
+  if (skin<0 || n/seen<SKIN_MAJOR_MIN) return null;
+  const sr=skin>>16, sg=(skin>>8)&255, sb=skin&255;
+  if (sr+sg+sb<180) return null;                      // 외곽선처럼 어두운 색을 피부로 잡았으면 쓰지 않는다
+  const out=new Uint8ClampedArray(W*H*4);
+  for (let i=0;i<out.length;i+=4) {
+    if (!preset[i+3]) continue;
+    const pc=rgb(preset,i);
+    if (pc===PRESET_OUTLINE) { out[i]=preset[i]; out[i+1]=preset[i+1]; out[i+2]=preset[i+2]; }
+    else { out[i]=sr*preset[i]/250; out[i+1]=sg*preset[i+1]/243; out[i+2]=sb*preset[i+2]/232; }   // 틀의 살색 대비 밝기 비율을 그대로 옮긴다(그늘 · 볼)
+    out[i+3]=preset[i+3];
+  }
+  return out;
+}

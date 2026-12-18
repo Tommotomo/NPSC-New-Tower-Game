@@ -83,12 +83,14 @@ export function pickPlace(rand=Math.random,except=null,others=[]) {
 // cast = {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null, visitors:[이름]}, entries = characters.json의 characters(NPC).
 // 돌려주는 값: [{id, name, src, pose, layout}]. 내 캐릭터의 src는 의상실 차림 또는 통짜 그림, NPC의 src는 characters.json의 file이다.
 // layout은 등록된 시트 규격 이름이다(내 캐릭터는 null — 그림 크기로 알아낸다).
+// cast.npcSheets = {이름: 구운 시트 주소}: 의상실에서 옷을 갈아입힌 고정 인물은 그 시트로 나온다(dressed:true, 주소를 그대로 쓴다).
 export function castEntries(cast,entries=[]) {
   const list=[];
   if (cast?.player && cast.sheet) list.push({id:'player',name:null,src:cast.sheet,pose:null,layout:null,own:true});
   if (cast?.mate) {
     const entry=entries.find(item=>item.id!=='preset' && item.name===cast.mate);
-    if (entry) list.push({id:entry.id,name:entry.name,src:entry.file,pose:entry.pose || null,layout:entry.layout || null,own:false});
+    const dressed=cast.npcSheets && Object.hasOwn(cast.npcSheets,entry?.name) ? cast.npcSheets[entry.name] : '';
+    if (entry) list.push({id:entry.id,name:entry.name,src:dressed || entry.file,pose:dressed ? null : entry.pose || null,layout:entry.layout || null,own:false,...(dressed ? {dressed:true} : {})});
   }
   // 잠시 들른 비고정 NPC(마고 · 도톰). 동거인과 같은 사람이면 한 번만 나온다.
   for (const name of Array.isArray(cast?.visitors) ? cast.visitors : []) {

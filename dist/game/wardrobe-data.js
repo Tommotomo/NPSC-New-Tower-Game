@@ -104,3 +104,43 @@ export const WARDROBE_MILESTONES = Object.freeze([
   Object.freeze({at:20,label:'금빛 전신 거울',text:'도감 완성. 의상실 거울이 금빛 전신 거울로 바뀐다.'}),
 ]);
 export const WARDROBE_TITLE_AT = 13;
+
+// ---------------------------------------------------------------- 고정 인물 옷 갈아입히기
+// 신뢰가 80 이상이면 관계(동행 · 동거 · 연인 여부)와 상관없이 고정 인물에게 도감 옷을 입힐 수 있다.
+// 인물 시트를 머리 · 뒷머리 · 몸으로 나눈 분리본(assets/yard/wardrobe/heads/)의 머리와 뒷머리를 쓴다. backhair = 뒷머리 시트가 있는 인물.
+// 옷의 효과(기후 방호 등)는 등반자에게만 붙는다. 인물에게 입힌 옷은 겉모습만 바꾼다.
+export const WARDROBE_NPC_TRUST = 80;
+export const WARDROBE_NPC_HEADS = Object.freeze({
+  '차무연':Object.freeze({id:'npc-01',backhair:false}),
+  '사현서':Object.freeze({id:'npc-02',backhair:false}),
+  '사현우':Object.freeze({id:'npc-03',backhair:false}),
+  '원새벽':Object.freeze({id:'npc-04',backhair:false}),
+  '사공묵':Object.freeze({id:'npc-05',backhair:false}),
+  '백해든':Object.freeze({id:'npc-06',backhair:false}),
+  '위재이':Object.freeze({id:'npc-07',backhair:true}),
+  '편도아':Object.freeze({id:'npc-08',backhair:true}),
+  '단우주':Object.freeze({id:'npc-09',backhair:true}),
+  '하늘':Object.freeze({id:'npc-10',backhair:true}),
+  '남라온':Object.freeze({id:'npc-11',backhair:true}),
+  '채이레':Object.freeze({id:'npc-12',backhair:true}),
+  '도의현':Object.freeze({id:'npc-13',backhair:true}),
+  '위새봄':Object.freeze({id:'npc-14',backhair:true}),
+  '해원결':Object.freeze({id:'npc-15',backhair:true}),
+  '천태율':Object.freeze({id:'npc-16',backhair:true}),
+  '권파도':Object.freeze({id:'npc-17',backhair:true}),
+  '연혜성':Object.freeze({id:'npc-18',backhair:false}),
+  '주연호':Object.freeze({id:'npc-19',backhair:false}),
+  '태사랑':Object.freeze({id:'npc-20',backhair:true}),
+  '명이한':Object.freeze({id:'npc-21',backhair:false}),
+  '탁나비':Object.freeze({id:'npc-22',backhair:true}),
+  '남궁헌':Object.freeze({id:'npc-23',backhair:false}),
+  '강서하':Object.freeze({id:'npc-24',backhair:true}),
+  '모세':Object.freeze({id:'npc-25',backhair:true}),
+  '미리암':Object.freeze({id:'npc-26',backhair:true}),
+  '카인':Object.freeze({id:'npc-27',backhair:false}),
+});
+export const wardrobeNpcLayerUrl = (name,kind)=>{
+  const entry=Object.hasOwn(WARDROBE_NPC_HEADS,name) ? WARDROBE_NPC_HEADS[name] : null;
+  if (!entry || (kind!=='head' && kind!=='backhair') || (kind==='backhair' && !entry.backhair)) return '';
+  return `${WARDROBE_ART}heads/${entry.id}.${kind}.png`;
+};

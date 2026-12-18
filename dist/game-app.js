@@ -103,7 +103,8 @@ import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, rese
 import {addFullSheet, fullSheets, removeFullSheet, renameFullSheet, takeOffLook, wearFullSheet, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
-import {wardrobeLookFrom} from './ui/wardrobe.js';
+import {dressNpc, undressNpc} from './game/wardrobe-npc.js';
+import {wardrobeLookFrom, wardrobeWho} from './ui/wardrobe.js';
 import {buyPattern, cancelSewing, claimSewing, startSewing, wearWardrobeTitle} from './game/wardrobe-sew.js';
 import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
@@ -5327,11 +5328,12 @@ document.addEventListener('click',async event => {
     button.closest('.wd-root')?.querySelector(`input[data-wd-sheet="${key}"]`)?.click();
     return;
   }
-  if (action === 'wd-zoom' || action === 'wd-spin' || action === 'wd-reset' || action === 'wd-full-pick') {
-    // 거울 보기(배율 · 자동 회전 · 처음으로)와 보관함 칸 고르기. 게임 상태는 바꾸지 않는다.
+  if (action === 'wd-zoom' || action === 'wd-spin' || action === 'wd-reset' || action === 'wd-full-pick' || action === 'wd-npc-own') {
+    // 거울 보기(배율 · 자동 회전 · 처음으로) · 보관함 칸 고르기 · 거울 앞에 설 사람 고르기. 게임 상태는 바꾸지 않는다.
     if (action === 'wd-zoom') wardrobeUi = {...wardrobeUi, zoom:wardrobeUi.zoom === 2 ? 3 : wardrobeUi.zoom === 3 ? 4 : 2};
     else if (action === 'wd-spin') wardrobeUi = {...wardrobeUi, spin:!wardrobeUi.spin};
     else if (action === 'wd-reset') wardrobeUi = {...wardrobeUi, dir:0, anim:'idle', zoom:4, spin:false};
+    else if (action === 'wd-npc-own') wardrobeUi = {...wardrobeUi, npcLook:null, scope:'set'};
     else wardrobeUi = {...wardrobeUi, profile:true, fullPick:Math.max(0, Number(id) || 0)};
     sfx.play('click');
     const host = playWindows.get('house');
@@ -5351,6 +5353,8 @@ document.addEventListener('click',async event => {
   }
   if (['wd-dir','wd-anim','wd-set','wd-piece','wd-piece-set','wd-scope','wd-swatch','wd-hatoff','wd-dye-reset','wd-sheet-clear','wd-own','wd-profile'].includes(action)) {
     // 의상실 거울 · 옷장. 거울의 차림은 화면 상태라 게임 상태를 바꾸지 않는다.
+    // 고정 인물을 거울 앞에 세웠으면 고른 차림은 내 것(look)이 아니라 그 인물 것(npcLook)으로 간다.
+    const who = wardrobeWho(state,wardrobeUi), mine = wardrobeUi.look;
     const look = wardrobeLookFrom(state,wardrobeUi);
     const whole = outfit => normalizeLook({...look, own:false, top:outfit, bottom:outfit, hat:outfit, dye:{hat:null,top:null,bottom:null}});
     // 방향 · 동작 말고 무엇이든 고르면 거울은 프로필 그림에서 고른 차림으로 넘어간다.
@@ -5377,6 +5381,7 @@ document.addEventListener('click',async event => {
     else if (action === 'wd-dye-reset') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, dye:{...look.dye, [id]:null}})};
     else if (id === 'body') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, body:'', own:false})};
     else wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, [id === 'backhair' ? 'backhair' : 'head']:''})};
+    if (who && wardrobeUi.look !== mine) wardrobeUi = {...wardrobeUi, npcLook:wardrobeUi.look, look:mine};
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
@@ -5438,11 +5443,17 @@ document.addEventListener('click',async event => {
     sfx.play(ok && (action === 'wd-mq-apply' || action === 'wd-mq-apply-reclaim') ? 'buy' : 'click');
     return;
   }
-  if (action === 'wd-wear' || action === 'wd-off') {
-    // 거울의 차림을 입거나 벗는다. 턴과 게임 시간을 쓰지 않는다.
+  if (action === 'wd-wear' || action === 'wd-off' || action === 'wd-npc-off') {
+    // 거울의 차림을 입거나 벗는다(고정 인물을 세웠으면 그 인물에게 입히거나 원래 옷으로 돌린다). 턴과 게임 시간을 쓰지 않는다.
     const look = wardrobeLookFrom(state,wardrobeUi);
+    const who = wardrobeWho(state,wardrobeUi);
+    const own = who && (wardrobeUi.npcLook === null || action === 'wd-npc-off');
     let line = '';
-    const ok = await update(next => { line = action === 'wd-wear' ? wearLook(next,look) : takeOffLook(next); });
+    const ok = await update(next => {
+      line = who ? (own ? undressNpc(next,who) : dressNpc(next,who,look))
+        : action === 'wd-wear' ? wearLook(next,look) : takeOffLook(next);
+    });
+    if (ok && who) wardrobeUi = {...wardrobeUi, npcLook:undefined};
     show();
     if (ok && line) showToast('의상실', line);
     sfx.play('click');
@@ -5719,7 +5730,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'house-tab') {
     houseTab = !yardOpen(state) || id==='lab' ? 'lab' : id==='wardrobe' ? 'wardrobe' : 'kitchen';
-    if (houseTab === 'wardrobe') wardrobeUi = {...wardrobeUi, look:null, profile:undefined, fullPick:undefined};
+    if (houseTab === 'wardrobe') wardrobeUi = {...wardrobeUi, look:null, profile:undefined, fullPick:undefined, npcLook:undefined};
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
@@ -6186,6 +6197,14 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-wd-who]')) {
+    // 의상실: 거울 앞에 설 사람(나 · 신뢰가 닿은 고정 인물) 고르기. 게임 상태는 바꾸지 않는다.
+    wardrobeUi = {...wardrobeUi, who:String(event.target.value || ''), npcLook:undefined, scope:'set'};
+    sfx.play('click');
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
+    return;
+  }
   if (event.target.matches?.('[data-wd-mq-name],[data-wd-crew],[data-wd-full-name]')) {
     // 마네킹 이름 · 동료 장비 칸 · 통짜 그림 칸 이름 바꾸기.
     const field = event.target;
@@ -6204,7 +6223,7 @@ document.addEventListener('change',async event => {
     // 의상실 옷장: 원하는 색(색 고르기 창 · 색 코드) · 머리 시트. 거울의 차림만 바꾼다.
     const field = event.target;
     const look = wardrobeLookFrom(state,wardrobeUi);
-    const rerender = next => { wardrobeUi = {...wardrobeUi, profile:false, look:normalizeLook(next)}; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); };
+    const rerender = next => { wardrobeUi = wardrobeWho(state,wardrobeUi) ? {...wardrobeUi, npcLook:normalizeLook(next)} : {...wardrobeUi, profile:false, look:normalizeLook(next)}; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); };
     if (field.matches('[data-wd-dye],[data-wd-hex]')) {
       const part = field.dataset.wdDye || field.dataset.wdHex;
       let value = String(field.value || '').trim().toLowerCase();

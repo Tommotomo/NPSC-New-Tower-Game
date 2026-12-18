@@ -4,10 +4,11 @@
 // 머리 시트에 맨몸까지 그려 올렸으면(「머리 · 얼굴 + 맨몸」) 맨몸 틀 대신 그 몸을 옷 아래에 그려 인물의 피부색이 보이게 한다.
 // 물들이기(색 입히기): 부위 시트의 색 부호 픽셀에서 밝기 단계만 읽고, 고른 색으로 네 단계를 새로 만든다.
 //   고른 색은 「기본」 단계에 그대로 칠한다. 아주 어둡거나 밝은 색은 단계 사이 명도 차를 최소 0.12로 지켜 명암이 뭉개지지 않게 한다.
-import {WARDROBE_PARTS,wardrobeLayerUrl,wardrobeOutfitById} from '../game/wardrobe-data.js';
+import {WARDROBE_PARTS,wardrobeLayerUrl,wardrobeNpcLayerUrl,wardrobeOutfitById} from '../game/wardrobe-data.js';
 import {yardHome,yardOpen} from '../game/yard.js';
-import {wardrobeState} from '../game/wardrobe.js';
-import {splitHeadSheet} from './wardrobe-split.js';
+import {normalizeLook,wardrobeState} from '../game/wardrobe.js';
+import {splitHeadSheet,tintPreset} from './wardrobe-split.js';
+import {npcLook} from '../game/wardrobe-npc.js';
 
 const PRESET = './assets/yard/character/preset.png';
 const W = 192, H = 720;
@@ -37,8 +38,12 @@ function splitHead(sheet) {
   if (!splits.has(sheet)) {
     splits.set(sheet,(async ()=>{
       const img=await loadImage(sheet);
-      const parts=splitHeadSheet(pixelsOf(img),pixelsOf(await loadImage(PRESET)),W,H);
-      return parts.hasBody ? {head:canvasOf(parts.head),body:canvasOf(parts.body)} : {head:img,body:null};
+      const user=pixelsOf(img), preset=pixelsOf(await loadImage(PRESET));
+      const parts=splitHeadSheet(user,preset,W,H);
+      if (parts.hasBody) return {head:canvasOf(parts.head),body:canvasOf(parts.body)};
+      // 머리만 있는 시트: 맨몸 틀을 그 얼굴의 피부색으로 칠해 몸으로 쓴다(못 찾으면 틀 그대로).
+      const tinted=tintPreset(user,preset,W,H);
+      return {head:img,body:tinted ? canvasOf(tinted) : null};
     })());
     if (splits.size>6) splits.delete(splits.keys().next().value);
   }
@@ -124,14 +129,27 @@ export function lookSheetUrl(look) {
   return null;
 }
 
-// 뒤뜰 맵의 내 캐릭터: 의상실 차림을 입었으면 구운 시트로 바꾼다.
+// 고정 인물에게 입힌 차림: 분리본의 머리 · 뒷머리에 도감 옷을 입혀 굽는다.
+export function npcLookFull(name,look) {
+  return {...normalizeLook(look),head:wardrobeNpcLayerUrl(name,'head'),backhair:wardrobeNpcLayerUrl(name,'backhair')};
+}
+export const npcSheetUrl = (name,look)=>lookSheetUrl(npcLookFull(name,look));
+
+// 뒤뜰 맵의 내 캐릭터: 의상실 차림을 입었으면 구운 시트로 바꾼다. 옷을 갈아입힌 고정 인물은 npcSheets(이름 → 구운 시트)로 넘긴다.
 export function withWardrobeSheet(state,cast) {
+  if (!cast || !yardOpen(state)) return cast;
   const w=wardrobeState(state);
-  if (!cast || !w.on || !yardOpen(state)) return cast;
+  let next=cast;
+  if (w.npcLooks) {
+    const npcSheets={};
+    for (const name of Object.keys(w.npcLooks)) { const url=npcSheetUrl(name,npcLook(state,name)); if (url) npcSheets[name]=url; }
+    if (Object.keys(npcSheets).length) next={...next,npcSheets};
+  }
+  if (!w.on) return next;
   const url=lookSheetUrl(w);
-  if (!url) return cast;
+  if (!url) return next;
   const home=yardHome(state);
-  return {...cast,sheet:url,player:Boolean(home.mate) || Boolean(home.solo)};
+  return {...next,sheet:url,player:Boolean(home.mate) || Boolean(home.solo)};
 }
 
 export {WARDROBE_PARTS};

@@ -2091,6 +2091,12 @@ html[data-theme="day"] .yard-annex {
 .wd-turn button:focus-visible { outline: 2px solid #efe6d6; outline-offset: -2px; }
 .wd-turn .wd-turn-label { border-left: 1px solid #3a2e25; border-right: 1px solid #3a2e25; color: #efe6d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-turn svg, .wd-icon-btn svg { width: 14px; height: 14px; }
+/* 거울 앞에 설 사람(나 · 신뢰가 닿은 고정 인물) */
+.wd-who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--pet-ls); }
+.wd-who-label { flex: none; font-size: 12px; font-weight: 700; color: var(--pet-t1); }
+.wd-who .kx-selects { flex: none; }
+.wd-who .kx-selects > .ds-select, .wd-who .kx-selects > .ds-dropdown { min-width: 150px; }
+.wd-who .wd-hint { flex: 1 1 160px; text-align: right; }
 .wd-block-acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .wd-full-name .wd-input { width: 170px; }
 

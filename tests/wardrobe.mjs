@@ -545,3 +545,68 @@ test('머리 · 얼굴 + 맨몸 시트: 목 아래 피부는 몸 층(옷 아래)
   for (let y=8;y<=20;y++) for (let x=17;x<=30;x++) put(headOnly,x,y,y<=15 ? HAIR : SKIN);
   assert.equal(splitHeadSheet(headOnly,preset,W,H).hasBody,false);
 });
+
+test('신뢰 80 이상인 고정 인물은 관계와 상관없이 옷을 갈아입힐 수 있다 · 원래 옷으로 돌릴 수 있다', async ()=>{
+  const {dressNpc,npcDressRoster,npcLook,undressNpc}=await import('../dist/game/wardrobe-npc.js');
+  const {castEntries}=await import('../dist/ui/yard-people-core.js');
+  const state=setup({cleared:16});          // 편도아 80 · 사현서 70 · 해원결 65 (편도아는 동행도 동거도 아니다)
+  const roster=npcDressRoster(state);
+  assert.equal(roster.find(row=>row.name==='편도아').ok,true);
+  assert.equal(roster.find(row=>row.name==='사현서').ok,false);
+  // 신뢰가 모자라면 못 입힌다. 옷장에 없는 옷도 못 입힌다
+  assert.throws(()=>dressNpc(state,'사현서',{top:'climber',bottom:'climber'}),/신뢰가 80 이상/u);
+  assert.throws(()=>dressNpc(state,'편도아',{top:'fur-parka',bottom:'fur-parka'}),/옷장에 없는/u);
+  assert.throws(()=>dressNpc(state,'없는 사람',{top:'climber',bottom:'climber'}),/고정 인물/u);
+  // 입히면 다섯 값만 저장되고(머리 · 내 옷 같은 내 그림은 섞이지 않는다) 저장 검증을 지난다
+  dressNpc(state,'편도아',{top:'yardwork',bottom:'climber',hat:null,dye:{hat:null,top:'#344973',bottom:null},head:'data:image/png;base64,AAAA',own:true});
+  assert.deepEqual(npcLook(state,'편도아'),{hat:null,top:'yardwork',bottom:'climber',dye:{hat:null,top:'#344973',bottom:null},hatOff:false});
+  valid(state);
+  assert.deepEqual(npcLook(reload(state),'편도아').top,'yardwork');
+  // 내 차림을 입고 벗어도 인물의 차림은 그대로
+  wearLook(state,{top:'house',bottom:'house'}); takeOffLook(state);
+  assert.equal(npcLook(state,'편도아').top,'yardwork');
+  // 화면: 거울 앞 사람 고르기에 편도아가 있고, 세우면 입히기 · 원래 옷으로 단추가 나온다
+  let html=wardrobeView(state,{sub:'mirror'});
+  assert.match(html,/<select[^>]*data-wd-who[^>]*>/u);                 // 사람이 많아도 되게 드롭다운
+  assert.match(html,/<option value="" selected>나<\/option>/u);
+  assert.match(html,/<option value="편도아">편도아 · 신뢰 80 · 입힌 차림 있음<\/option>/u);
+  assert.doesNotMatch(html,/<option value="사현서"/u);
+  html=wardrobeView(state,{sub:'mirror',who:'편도아'});
+  assert.match(html,/전신 거울 · 편도아/u);
+  assert.match(html,/<option value="편도아" selected>편도아 · 신뢰 80 · 입힌 차림 있음<\/option>/u);
+  assert.match(html,/data-act="wd-npc-off"/u);
+  assert.match(html,/data-act="wd-npc-own"/u);
+  assert.doesNotMatch(html,/통짜 그림 보관함/u);            // 내 그림 · 보관함은 나를 세웠을 때만
+  html=wardrobeView(state,{sub:'mirror',who:'사현서'});      // 신뢰가 모자란 사람을 넘기면 나로 돌아간다
+  assert.match(html,/통짜 그림 보관함/u);
+  // 뒤뜰: 옷을 입힌 인물은 구운 시트 주소로 나온다
+  const entries=[{id:'npc-08',name:'편도아',file:'npc-08.png',layout:'dir5'}];
+  assert.deepEqual(castEntries({mate:'편도아'},entries).map(e=>[e.src,Boolean(e.dressed)]),[['npc-08.png',false]]);
+  assert.deepEqual(castEntries({mate:'편도아',npcSheets:{'편도아':'data:image/png;base64,BBBB'}},entries).map(e=>[e.src,Boolean(e.dressed)]),[['data:image/png;base64,BBBB',true]]);
+  // 원래 옷으로
+  undressNpc(state,'편도아');
+  assert.equal(npcLook(state,'편도아'),null);
+  assert.ok(!Object.hasOwn(wardrobeState(state),'npcLooks'));
+  assert.throws(()=>undressNpc(state,'편도아'),/원래 옷/u);
+  valid(state);
+  // 탑 안에서는 갈아입힐 수 없다
+  assert.throws(()=>dressNpc(setup({place:'tower12',cleared:16}),'편도아',{top:'climber',bottom:'climber'}));
+});
+
+test('머리만 있는 시트: 얼굴의 피부색으로 맨몸 틀을 다시 칠한다', async ()=>{
+  const {tintPreset}=await import('../dist/ui/wardrobe-split.js');
+  const W=48,H=48, OUT=[47,37,34], BASE=[250,243,232], SHADE=[185,179,161], SKIN=[200,150,120], HAIR=[200,30,30];
+  const sheet=()=>new Uint8Array(W*H*4);
+  const put=(px,x,y,c)=>{ const i=(y*W+x)*4; px[i]=c[0]; px[i+1]=c[1]; px[i+2]=c[2]; px[i+3]=255; };
+  const at=(px,x,y)=>{ const i=(y*W+x)*4; return px[i+3] ? [px[i],px[i+1],px[i+2]] : null; };
+  const preset=sheet();
+  for (let y=10;y<=40;y++) for (let x=18;x<=29;x++) put(preset,x,y,x===18 || x===29 ? OUT : y>=30 ? SHADE : BASE);
+  const head=sheet();
+  for (let y=8;y<=20;y++) for (let x=17;x<=30;x++) put(head,x,y,y<=14 ? HAIR : SKIN);   // 위는 머리카락, 아래는 얼굴
+  const body=tintPreset(head,preset,W,H);
+  assert.deepEqual(at(body,24,25),SKIN);                       // 틀의 살색 → 얼굴 피부색
+  assert.deepEqual(at(body,18,25),OUT);                        // 외곽선은 그대로
+  assert.deepEqual(at(body,24,35),SHADE.map((v,k)=>Math.round(SKIN[k]*v/BASE[k])));   // 그늘은 같은 비율로 어둡게
+  // 얼굴 자리가 비어 있으면 칠하지 않는다
+  assert.equal(tintPreset(sheet(),preset,W,H),null);
+});

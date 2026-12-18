@@ -1,7 +1,7 @@
 // 의상실 저장 값의 모양(초기값 · 검증 · 정리). game/yard.js의 validYard가 쓴다(yard.js를 부르지 않아 순환이 없다).
 import {isSarawaMonsoon as SARAWA_MONSOON} from './sarawa-river.js';
 import {validYardSprite} from './player-profile.js';
-import {WARDROBE_CLIMATE_PLACES,WARDROBE_DEFAULT,WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_SEW_RECIPES,wardrobeOutfitById} from './wardrobe-data.js';
+import {WARDROBE_NPC_HEADS,WARDROBE_CLIMATE_PLACES,WARDROBE_DEFAULT,WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_SEW_RECIPES,wardrobeOutfitById} from './wardrobe-data.js';
 
 const plain = value=>Boolean(value) && typeof value==='object' && !Array.isArray(value);
 const HEX = /^#[0-9a-f]{6}$/u;
@@ -31,6 +31,8 @@ export function validWardrobe(w) {
   if (w.reliefDay!==undefined && !(Number.isSafeInteger(w.reliefDay) && w.reliefDay>=0)) return false;
   if (w.patterns!==undefined && !(Array.isArray(w.patterns) && new Set(w.patterns).size===w.patterns.length && w.patterns.every(id=>wardrobeOutfitById.get(id)?.unlock==='town'))) return false;
   if (w.focusDay!==undefined && !(Number.isSafeInteger(w.focusDay) && w.focusDay>=0)) return false;
+  // npcLooks = 고정 인물에게 입힌 차림(이름 → 부위 · 색). 빈 묶음은 두지 않는다.
+  if (w.npcLooks!==undefined && !(plain(w.npcLooks) && Object.keys(w.npcLooks).length>0 && Object.entries(w.npcLooks).every(([name,look])=>Object.hasOwn(WARDROBE_NPC_HEADS,name) && look!==null && Object.keys(look ?? {}).length===5 && validMannequinLook(look)))) return false;
   return BASE_KEYS.every(key=>Object.hasOwn(w,key));
 }
 
@@ -38,7 +40,7 @@ const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','h
 // 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
 // body = 직접 올린 「내 옷」 시트(머리 없는 몸 · 옷 한 장), own = 그 옷을 입고 있음(이때 상의 · 하의는 기본 옷으로 두어 옷 효과가 붙지 않는다).
 // fulls = 통짜 그림 보관함(머리와 옷이 한 장인 전신 시트, 이름과 함께 최대 6벌). 지금 쓰는 한 장은 player.yardSprite다.
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls']);
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls','npcLooks']);
 export const WARDROBE_FULL_MAX = 6;
 export const WARDROBE_FULL_NAME_MAX = 18;
 const validFull = slot=>plain(slot) && Object.keys(slot).length===2 && typeof slot.name==='string' && slot.name.trim().length>0 && [...slot.name].length<=WARDROBE_FULL_NAME_MAX
