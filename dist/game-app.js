@@ -30,7 +30,7 @@ import {openGameStore} from './game/game-store.js';
 import {accountConfig} from './game/account-config.js';
 import {createAccountFlow} from './ui/account-flow.js';
 import {createAccountModelClient} from './game/account-model-client.js';
-import {readOoc} from './game/rp-commands.js';
+import {readOoc,readRpCommands} from './game/rp-commands.js';
 import {answerOoc} from './game/ooc.js';
 import {openOocDialog} from './ui/ooc-dialog.js';
 import {createAccountHistory} from './game/account-history.js';
@@ -56,7 +56,7 @@ import {storyQuestionFor} from './game/personal-stories.js';
 import {startPatronageScene} from './game/companion-patronage.js';
 import {playerEdits} from './game/player-profile.js';
 import {applyStartPartyPick, campaignStartView, focusPartyMember, readPartyStart, readPartyAction, selectedCompanionName, syncPartyPicker} from './ui/party-controls.js';
-import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
+import {exitLabel, objective, sceneView, setActionsOpen, createView, characterView, journalView, companionView, chapterInfo, d3SheetKicker, topPurse, d3PartyPanel, insertRpItemTemplate, rpCommandBadgesHTML, mailDraftSuggestion} from './ui/views.js';
 import {bindPresencePopover, focusPresenceCard, objectiveTargetRoom, openPresencePopover, renderPresenceIntelPanel, selectPresencePickerPerson, setPresenceConfirmation, showToast} from './ui/tactical-intel.js';
 import {bindPlayerEditor, readPlayerForm, onPlayerResourceInput, validatePlayerForm} from './ui/player-editor.js';
 import {selectStatusTab} from './ui/status-notebook.js';
@@ -1481,7 +1481,7 @@ function paintReplyControls() {
   for (const button of document.querySelectorAll('[data-act="delete-turn-answer"],[data-act="request-turn-rewind"],[data-act="confirm-turn-rewind"]')) {
     button.disabled = !canAct() || Boolean(editingLog);
   }
-  for (const button of content.querySelectorAll('[data-act="toggle-rp-focus"],[data-act="toggle-stay"],[data-act="rp-command-menu"],[data-act="rp-command-insert"],[data-act="rp-ooc-open"]')) {
+  for (const button of content.querySelectorAll('[data-act="toggle-rp-focus"],[data-act="toggle-stay"],[data-act="rp-command-menu"],[data-act="rp-command-insert"],[data-act="rp-item-template"],[data-act="rp-ooc-open"]')) {
     button.disabled = !canAct();
   }
   updateSendButton();
@@ -3207,7 +3207,9 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   const oocCommand = kind === 'act' && readOoc(destination);
   if (oocCommand?.error) return notice(oocCommand.error);
   if (oocCommand) return askOutsideScene(oocCommand.ooc,destination);
-  const route = kind === 'act' && (!state.ui.stay || isRpFocusMode(state)) ? travelFromDeclaration(state,destination) : kind === 'move' ? destination : null;
+  const rp = kind === 'act' ? readRpCommands(state,destination) : null;
+  if (rp?.error) return notice(rp.error);
+  const route = kind === 'act' && !rp?.itemRecovery && (!state.ui.stay || isRpFocusMode(state)) ? travelFromDeclaration(state,destination) : kind === 'move' ? destination : null;
   const enteringCampaign = kind === 'start-campaign' || (route === 'bellgate' && state.place === 'hall' && campaignEntry(state) === 'bellgate');
   if (enteringCampaign) {
     sfx.play('click');
@@ -3218,7 +3220,7 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   const camping = kind === 'camp-wait' || kind === 'rest-until-morning';
   const innStay = kind === 'inn-rest';
   const napRest = kind === 'nap';
-  const useAI = !camping && !innStay && !napRest && !designPreview && state.ui.replyMode === 'ai';
+  const useAI = !rp?.itemRecovery && !camping && !innStay && !napRest && !designPreview && state.ui.replyMode === 'ai';
   const timing=useAI ? createReplyTiming() : null;
   const command = (camping || innStay || napRest) ? {...destination,expectedTurn:renderedTurn} : {kind,expectedTurn:renderedTurn};
   if (kind === 'move') {
@@ -3253,10 +3255,10 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     readyBefore: new Set(fieldQuestView(state).filter(q => q.status === 'ready').map(q => q.id)),
   }));
   sending = true;
-  let committed;
+  let committed, itemRecovery;
   try {
     committed = await update(next => {
-      advanceScene(next,command,useAI);
+      itemRecovery = advanceScene(next,command,useAI)?.itemRecovery;
       const pending = next.pendingReply;
       if (pending && !needsSceneModel(next,pending.id)) finishScene(next,pending.id);
     },notice,{timing,computeStage:'prepare',saveStage:'saveBefore',claimReply:useAI});
@@ -3301,6 +3303,10 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
     if (innStay || napRest) content.querySelector('[data-act="inn-open"]')?.focus({preventScroll:true});
     else if (camping) content.querySelector('[data-act="campfire-open"]')?.focus({preventScroll:true});
     else if (kind !== 'act' && !document.querySelector('.d3-chapter:not(.is-leaving)')) content.focus({preventScroll:true});
+    if (itemRecovery) {
+      announce(itemRecovery.receipt.text);
+      return;
+    }
     if (resolvedHere) {
       announce(state.turn + '턴 · ' + placeName(state.place) + ((camping || innStay || napRest) ? ' · '+formatWorldClock(state) : ''));
       if (innStay) showToast('INN REST', state.log.at(-1)?.text || '여관 숙박으로 완전히 회복했습니다.');
@@ -3975,6 +3981,10 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     setRpCommandMenu(false);
     insertRpCommand(button.dataset.command || '');
+    return;
+  }
+  if (action === 'rp-item-template') {
+    if (canAct() && insertRpItemTemplate($('draft'))) sfx.play('click');
     return;
   }
   if (action === 'ask-story-keyword') {
@@ -6267,6 +6277,7 @@ document.addEventListener('submit',async event => {
     event.preventDefault();
     if (!playing() || dialog.open) return;
     const field = $('draft');
+    if (canAct() && insertRpItemTemplate(field)) return;
     const submitted = field.value.trim();
     if (!submitted) return;
     chooseScene('act', submitted, Number(event.target.dataset.turn));

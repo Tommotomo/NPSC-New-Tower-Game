@@ -320,6 +320,7 @@ const DYNAMIC_QUEST_PREFIX = 'rpq.';
 const DYNAMIC_ITEM_PREFIX = 'item.rp.';
 const MAX_DYNAMIC_QUESTS = 40;
 const MAX_DYNAMIC_ITEMS = 60;
+export const MAX_ITEM_OPTION_TEXT = 160;
 const cleanText = (value, max) => typeof value === 'string'
   ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().slice(0, max)
   : '';
@@ -405,6 +406,7 @@ function validDynamicItem(item) {
   if (!isValidSubcategory(item.subcategory)) return false;
   if (!whole(item.quantity) || item.quantity < 1 || item.quantity > 999) return false;
   if (!validCustomItemStats(item.customStats)) return false;
+  if (item.optionText !== undefined && (!item.optionText || item.optionText !== cleanText(item.optionText, MAX_ITEM_OPTION_TEXT))) return false;
   return true;
 }
 
@@ -591,11 +593,13 @@ export function grantDynamicItem(s, spec = {}) {
   }
   if (list.length >= MAX_DYNAMIC_ITEMS) return null;
   const id = DYNAMIC_ITEM_PREFIX + crypto.randomUUID().slice(0, 8);
-  const effect=itemRecovery({...spec,description},meta.consumable);
+  const effect=itemRecovery({description,effect:spec.effect},meta.consumable);
+  const optionText = cleanText(spec.optionText, MAX_ITEM_OPTION_TEXT).replace(/[\uD800-\uDBFF]$/u, '');
   const entry = {
     id, name: rawName, category: meta.category, subcategory: meta.subcategory, description, quantity: qty,
     usable: meta.usableDefault,
     ...(effect ? {effect} : {}),
+    ...(optionText ? {optionText} : {}),
     sourcePlace: s.place, sourceTurn:s.turn,
   };
   s.field.dynamicItems = [...list, entry];
@@ -947,6 +951,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const decorated = decorateViewItem({
       id: item.id, name: item.name, category: item.category, subcategory: item.subcategory, quantity: item.quantity,
       description: item.description,
+      ...(item.optionText ? {optionText:item.optionText} : {}),
       ...(customStats ? {baseStats: customStats, customStats} : {}),
       sourcePlaceName:placeById[item.sourcePlace]?.name, sourceTurn:item.sourceTurn ??
         records.itemSources.get(item.sourcePlace+'\0'+item.id),

@@ -899,6 +899,7 @@ function bagDetailDock(model, item) {
     ${statBarHTML}${giftKindPill}
     ${item.browse?.distinction ? `<p class="kit-inventory-detail-note">${h(item.browse.distinction)}</p>` : ''}
     <p class="kit-description" data-pixel-type>${h(item.description)}</p>
+    ${item.optionText ? `<p class="kit-description"><strong>RP 옵션</strong> · ${h(item.optionText)}</p>` : ''}
     ${sourceSceneLink('처음 얻은 곳',item.sourceTurn,item.sourcePlaceName)}
     ${actionsHTML ? `<div class="kit-action-group">${actionsHTML}</div>` : ''}
   </article>`;

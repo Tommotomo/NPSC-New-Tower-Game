@@ -15,6 +15,44 @@ const reply = (state, payload) => finishScene(state, state.pendingReply.id, {
   text: JSON.stringify(payload),
 });
 
+test('/아이템 restores a paid purchase omitted from a structured scene without staging a reply or changing time', () => {
+  const state = createGame({name: '단비'});
+  const potion = fieldView(state).townShops.find(shop => shop.id === 'general').offers.find(item => item.effect?.resource === 'hp');
+  const payment = '단비는 동화 '+potion.price+'닢을 지불하고 잡화점에서 '+potion.name+'을 구매했다.';
+  const startingCoins = state.field.coins;
+  act(state, '잡화점에서 '+potion.name+'을 산다.');
+  reply(state, {
+    version: 1, scene: [{gm: payment}], choices: null,
+    updates: [], partyEvents: [], questUpdates: [], itemUpdates: [],
+    coinUpdates: [{action: 'spend', amount: potion.price, reason: null, evidence: payment}],
+    discoveries: [], travel: null,
+  });
+  assert.equal(state.field.coins, startingCoins - potion.price);
+  assert.equal(state.items[potion.id] ?? 0, 0);
+
+  const turn = state.turn;
+  const clock = structuredClone(state.clock);
+  const text = '/아이템 '+potion.name;
+  state.ui.draft = text;
+  state.ui.cursorStart = state.ui.cursorEnd = text.length;
+  const result = act(state, text);
+  assert.equal(result.itemRecovery.itemChange.id, potion.id);
+  assert.equal(state.items[potion.id], 1);
+  assert.equal(state.field.coins, startingCoins - potion.price);
+  assert.equal(state.pendingReply ?? null, null);
+  assert.equal(state.turn, turn);
+  assert.deepEqual(state.clock, clock);
+  assert.equal(state.ui.draft, '');
+  assert.equal(state.ui.cursorEnd, 0);
+  assert.equal(state.log.at(-1).role, 'system');
+  assert.equal(state.log.at(-1).itemChange.id, potion.id);
+
+  const restored = restore(state);
+  assert.throws(() => advanceScene(restored, {kind: 'act', text, expectedTurn: turn}, false), /이미|누락/);
+  assert.equal(restored.items[potion.id], 1);
+  assert.equal(restored.field.coins, startingCoins - potion.price);
+});
+
 test('currency parser handles Korean numerals, Arabic digits, mixed denominations, and skips rate statements', () => {
   assert.equal(parseKoreanNumber('한'), 1);
   assert.equal(parseKoreanNumber('두'), 2);

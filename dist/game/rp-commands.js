@@ -14,11 +14,14 @@
 //  /작별 이름   그 인물과 동행을 마친다
 //  /지시 내용   진행자(모델)에게만 전하는 말. 장면 글에는 남지 않는다
 //  /퀘스트 [메모] 현재 대화 맥락을 실제 퀘스트(의뢰)로 등록한다
+//  /아이템 이름 [| 수량=2 | 분류=무기 | 세부분류=… | 설명=… | 옵션=… | 턴=12]
+//  아이템은 단독으로 보낸다. 옵션이나 강화는 설명으로만 기록한다.
 //  ooc- 질문    입력 맨 앞에서만 인식한다. 뒤의 내용은 모두 장면 밖 대화다.
 import {listPartyNames,partyRoster,resolveSpeakerAlias} from './party.js';
 import {relationStatus} from './rp-updates.js';
 import {PLACES,placeById} from './data.js';
 import {DISTRICTS,districtGoId,districtLeaveId,districtsOf,inDistrict} from './districts.js';
+import {ITEM_CATEGORIES,STORED_ITEM_CATEGORIES} from './item-categories.js';
 
 export const RP_COMMANDS = Object.freeze([
   {name:'이동', arg:'장소', sample:'/이동 ', note:'그 장소나 이 마을 구역으로 옮긴다'},
@@ -34,10 +37,72 @@ export const RP_COMMANDS = Object.freeze([
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
   {name:'퀘스트', arg:'메모', sample:'/퀘스트', note:'지금 대화 맥락을 실제 퀘스트(의뢰)로 등록한다'},
+  {name:'아이템', arg:'이름 [| 수량=2]', sample:'/아이템 ', note:'빠진 구매품 기록 · 따로 보내기 · 옵션과 강화는 설명용'},
   {name:'ooc-', arg:'질문', sample:'ooc- ', note:'장면을 멈추고 현재 기록으로 묻고 답한다'},
 ].map(row => Object.freeze({...row, token:row.sample.split(' ')[0]})));
 const NAMES = RP_COMMANDS.filter(row => row.sample.startsWith('/')).map(row => row.name).sort((a, b) => b.length - a.length);
 const OOC_PREFIX = /^(\s*)(\/?ooc-|\/ooc(?=\s|$))/iu;
+const ITEM_RECOVERY_EXAMPLE = '예: /아이템 작은 회복약 | 수량=2 | 분류=소모품';
+const ITEM_RECOVERY_ONLY = '「/아이템」은 다른 명령이나 롤플레이 문장과 나눠서 보내 줘.';
+const itemRecoveryCategories = new Set([...STORED_ITEM_CATEGORIES,
+  ...ITEM_CATEGORIES.flatMap(category=>[category.id,...category.subcategories])]);
+const itemRecoveryFields = new Map([
+  ['수량',{key:'quantity',min:1,max:99}],
+  ['분류',{key:'category'}],
+  ['세부분류',{key:'subcategory',limit:24}],
+  ['설명',{key:'description',limit:240}],
+  ['옵션',{key:'optionText',limit:160}],
+  ['턴',{key:'turn',min:0,max:Number.MAX_SAFE_INTEGER}],
+  ['강화',{key:'optionText',limit:160}],
+]);
+export const RP_ITEM_NAME_PLACEHOLDER = '[이름]';
+export const RP_ITEM_TEMPLATE = '/아이템 '+RP_ITEM_NAME_PLACEHOLDER+
+  [...itemRecoveryFields.keys()].filter(label=>label!=='강화').map(label=>' | '+label+'=').join('');
+
+export function isBareRpItemCommand(input) {
+  return typeof input==='string' && /^\s*\/[ \t]*아이템\s*$/u.test(input);
+}
+
+function readItemRecovery(input,start,head,commandCount) {
+  const body = input.slice(head).trim();
+  if (commandCount!==1 || input.slice(0,start).trim() || /[\r\n*]|(?:^|\s)\/\S/u.test(body)) {
+    return {error:ITEM_RECOVERY_ONLY,text:input};
+  }
+  const [rawName,...fields] = body.split('|');
+  const name = rawName.trim();
+  if (!name || name===RP_ITEM_NAME_PLACEHOLDER || name.length>40) {
+    return {error:'구매품 이름을 1~40자로 적어 줘. '+ITEM_RECOVERY_EXAMPLE,text:input};
+  }
+  if (/[!?。！？]|[.…]\s|(?:을|를|은|는|이|가|에서|에게)\s+[가-힣]+(?:다|요|죠)[.…]?$/u.test(name)) {
+    return {error:ITEM_RECOVERY_ONLY,text:input};
+  }
+  const itemRecovery = {name};
+  for (const part of fields) {
+    const entry = /^\s*([^=]+)=(.*)$/u.exec(part);
+    const label = entry?.[1].trim();
+    const value = entry?.[2].trim();
+    const field = itemRecoveryFields.get(label);
+    if (!field) {
+      return {error:'수량, 분류, 세부분류, 설명, 옵션(또는 강화), 턴을 「항목=값」으로 적어 줘. '+ITEM_RECOVERY_EXAMPLE,text:input};
+    }
+    if (!value) continue;
+    if (Object.hasOwn(itemRecovery,field.key)) return {error:'「'+label+'」의 값은 한 번만 적어 줘.',text:input};
+    if (field.min!==undefined) {
+      const amount = Number(value);
+      if (!/^\d+$/u.test(value) || !Number.isSafeInteger(amount) || amount<field.min || amount>field.max) {
+        return {error:label==='수량' ? '수량은 1~99 사이의 정수로 적어 줘.' : '턴은 0 이상의 정수로 적어 줘.',text:input};
+      }
+      itemRecovery[field.key] = amount;
+      continue;
+    }
+    if (field.limit && value.length>field.limit) return {error:label+'은 '+field.limit+'자까지 적어 줘.',text:input};
+    if (field.key==='category' && !itemRecoveryCategories.has(value)) {
+      return {error:'분류는 가방에서 쓰는 이름으로 적어 줘. 예: 장비, 무기, 재료, 소모품',text:input};
+    }
+    itemRecovery[field.key] = value;
+  }
+  return {itemRecovery,text:'',party:[]};
+}
 
 // 명령의 사용법도 물을 수 있으므로 질문 안의 슬래시나 별표를 해석하지 않는다.
 export function readOoc(input) {
@@ -50,7 +115,7 @@ export function readOoc(input) {
 }
 // 한 턴의 성격을 정하는 명령은 하나만 쓴다. 동행 · 작별 · 지시는 함께 쓸 수 있다.
 const TURN = new Set(['이동','대기','휴식','숙박','조사','상태','호감도','관계','신뢰']);
-export const COMMAND_PATTERN = new RegExp('(^|[\\s*_(（[「“"\'~])\\/('+NAMES.join('|')+')(?=$|[\\s*.,!?。，])', 'gu');
+export const COMMAND_PATTERN = new RegExp('(^|[\\s*_(（[「“"\'~])\\/('+NAMES.map(name=>name==='아이템' ? '[ \\t]*아이템' : name).join('|')+')(?=$|[\\s*.,!?。，])', 'gu');
 export const MAX_WAIT_MINUTES = 24 * 60;
 export const MAX_DIRECTION = 300;
 
@@ -205,9 +270,15 @@ export function readRpCommands(state, input) {
   const ooc = readOoc(input);
   if (ooc) return ooc;
   if (typeof input !== 'string' || !input.includes('/')) return null;
+  const matches = [...input.matchAll(COMMAND_PATTERN)];
+  const item = matches.find(match=>match[2].trimStart()==='아이템');
+  if (item) {
+    const start = item.index + item[1].length;
+    return readItemRecovery(input,start,start + item[2].length + 1,matches.length);
+  }
   const found = [];
-  for (const match of input.matchAll(COMMAND_PATTERN)) {
-    const command = match[2];
+  for (const match of matches) {
+    const command = match[2].trimStart();
     const start = match.index + match[1].length;
     const head = start + 1 + command.length;
     const rest = input.slice(head);
@@ -281,6 +352,11 @@ function josa(word, pair) {
 // 입력줄 미리보기 한 줄.
 export function describeRpCommands(read) {
   if (read.ooc) return '현재 기록으로 장면 밖에서 대화한다';
+  if (read.itemRecovery) {
+    const {name,quantity,turn}=read.itemRecovery;
+    const target='「'+name+'」'+(quantity===undefined ? '' : ' ×'+quantity);
+    return (turn===undefined ? '' : turn+'턴 구매 · ')+target+'의 누락된 소지품 기록을 정정한다';
+  }
   const parts = [];
   if (read.move) {
     const name = read.move.place ? placeById[read.move.place]?.name : read.move.leave ? (placeById[read.move.town]?.name || '')+' 어귀' : read.move.name;
@@ -313,10 +389,16 @@ export function rpCommandSpans(state, input) {
   if (prefix) return [{start:prefix[1].length, end:prefix[0].length, command:'ooc-', bad:Boolean(readOoc(input).error)}];
   if (typeof input !== 'string' || !input.includes('/')) return [];
   const spans = [];
-  for (const match of input.matchAll(COMMAND_PATTERN)) {
-    const command = match[2];
+  const matches = [...input.matchAll(COMMAND_PATTERN)];
+  for (const match of matches) {
+    const command = match[2].trimStart();
     const start = match.index + match[1].length;
-    const head = start + 1 + command.length;
+    const head = start + 1 + match[2].length;
+    if (command==='아이템') {
+      const bad=!isBareRpItemCommand(input) && Boolean(readItemRecovery(input,start,head,matches.length).error);
+      spans.push({start,end:bad ? head : input.trimEnd().length,command,bad});
+      continue;
+    }
     const rest = input.slice(head);
     const stop = command === '지시' || command === '퀘스트' ? rest.search(/[\n*]|\s\/(?=\S)/u) : rest.search(STOP);
     const body = stop < 0 ? rest : rest.slice(0, stop);

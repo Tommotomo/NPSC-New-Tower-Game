@@ -29,7 +29,8 @@ import {displayPrefs} from './display-prefs.js';
 import {replyHandwritingPrefs} from './reply-handwriting.js';
 import {createDemoModelClient, mountModelSettings, unmountModelSettings} from './model-settings.js';
 import {createView, characterView, companionView, journalView, stayButton, townShopButton, dungeonShopButton, cityDiscoveryControls,
-  sceneStoryBody, sceneReadingTitle, sceneReadingTools, sceneWriter, sceneExitButtons, sceneArtwork,scenePopupTriggers,scenePopovers} from './views.js';
+  sceneStoryBody, sceneReadingTitle, sceneReadingTools, sceneWriter, sceneExitButtons, sceneArtwork,scenePopupTriggers,scenePopovers,
+  insertRpItemTemplate,rpCommandHint} from './views.js';
 import {bindScenePopovers} from './scene-popovers.js';
 import {confirmSceneTravel} from './scene-travel.js';
 import {bindPlayMotion} from './play-motion.js';
@@ -180,7 +181,8 @@ function renderScene() {
   controls.push(sceneExitButtons(state,'preview-move'));
   if (!routeMap) controls.push(actionButton('탐색 지도','open-panel','git-branch','tower-btn secondary','data-id="map"'));
   const reading = training ? '' : '<article class="stage-reading"><h2 class="sr-only">'+
-    h(sceneReadingTitle(state))+'</h2>'+sceneEncounterBars(state)+'<div class="stage-prose">'+sceneStoryBody(state,scenePerson(state),'preview-discover',{confirmingRewind:confirmingRewind?.surface === 'scene' ? confirmingRewind : null,toolbarHTML:sceneReadingTools()})+'</div></article>'+sceneWriter(state);
+    h(sceneReadingTitle(state))+'</h2>'+sceneEncounterBars(state)+'<div class="stage-prose">'+sceneStoryBody(state,scenePerson(state),'preview-discover',{confirmingRewind:confirmingRewind?.surface === 'scene' ? confirmingRewind : null,toolbarHTML:sceneReadingTools()})+'</div></article>'+
+    '<div data-preview-command-hint>'+rpCommandHint(state)+'</div>'+sceneWriter(state);
   scene.classList.add('scene-refined');
   scene.innerHTML = sceneArtwork(state,{controls:false})+
     scenePopovers(state,'preview-discover')+
@@ -256,14 +258,14 @@ function renderNotebook() {
 function playWords(words,turn) {
   if (training || !words?.trim() || turn !== state.turn) return;
   try {
-    advanceScene(state,{kind:'act',text:words,expectedTurn:turn},false);
+    const outcome = advanceScene(state,{kind:'act',text:words,expectedTurn:turn},false);
     routeMap = null;
-    sceneNote = '';
+    sceneNote = outcome?.itemRecovery?.receipt.text ?? '';
     errorBox.hidden = true;
     renderScene();
     renderKit();
     renderNotebook();
-    announcement.textContent = chartedPlace(state,placeById[state.place]).name+'에서 '+state.turn+'턴을 마쳤어.';
+    announcement.textContent = sceneNote || chartedPlace(state,placeById[state.place]).name+'에서 '+state.turn+'턴을 마쳤어.';
     scene.querySelector('#draft')?.focus({preventScroll:true});
   } catch (error) {
     errorBox.hidden = false;
@@ -317,6 +319,7 @@ async function onClick(event) {
   const button = event.target.closest('button[data-act]');
   if (!button || button.disabled) return;
   const {act,id,command} = button.dataset;
+  if (act==='rp-item-template') return insertRpItemTemplate(scene.querySelector('#draft'));
   if (act==='ask-story-keyword') {
     event.preventDefault();
     const {name,keyword}=button.dataset;
@@ -783,6 +786,7 @@ scene.addEventListener('input',event => {
   if (event.target.id !== 'draft') return;
   state.ui.draft = event.target.value;
   scene.querySelector('#scene-send').disabled = !state.ui.draft.trim();
+  scene.querySelector('[data-preview-command-hint]').innerHTML = rpCommandHint(state);
 });
 scene.addEventListener('keydown',event => {
   if (event.repeat && (event.key==='Enter' || event.key===' ') && event.target.closest('[data-act="campfire-open"], [data-act="preview-move"]')) {
@@ -833,7 +837,8 @@ scene.addEventListener('submit',event => {
   }
   if (event.target.id !== 'action-form') return;
   event.preventDefault();
-  playWords(event.target.elements.draft.value,Number(event.target.dataset.turn));
+  const field=event.target.elements.draft;
+  if (!insertRpItemTemplate(field)) playWords(field.value,Number(event.target.dataset.turn));
 });
 document.addEventListener('keydown',tabsKeydown);
 document.addEventListener('click',onClick);

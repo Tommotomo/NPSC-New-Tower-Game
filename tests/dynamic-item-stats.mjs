@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {createGame, restoreRecord, validateRecord} from '../dist/game/engine.js';
-import {fieldView, grantDynamicItem, performFieldAction} from '../dist/game/field-kit.js';
+import {fieldView, grantDynamicItem, MAX_ITEM_OPTION_TEXT, performFieldAction} from '../dist/game/field-kit.js';
 import {equipmentStatBonus, equipmentTotalBonuses} from '../dist/game/equipment-enhance.js';
 import {companionEquipmentHpBonus, companionEquipmentStatBonus, MAX_CUSTOM_ITEM_STAT} from '../dist/game/gear-stats.js';
 import {effectiveStat} from '../dist/game/stat-growth.js';
@@ -15,6 +15,53 @@ import {renderClimberBook} from '../dist/ui/climber-book.js';
 import {characterView} from '../dist/ui/views.js';
 
 const restored = state => restoreRecord(JSON.parse(JSON.stringify(state)));
+
+test('descriptive RP options survive saving and appear in both bag details without changing equipment stats', () => {
+  const state = createGame({name: '백영원'});
+  const weapon = grantDynamicItem(state, {
+    name: '달빛 접이식 소환서', category: '장비', subcategory: '무기',
+    description: '저녁빛으로 물들인 표지.', optionText: ' WIS +12\n<은빛 문양> ',
+  });
+  const stack = grantDynamicItem(state, {name: weapon.name, optionText: 'WIS +30'});
+  assert.equal(stack.id, weapon.id);
+  assert.equal(stack.total, 2);
+  const saved = restored(state);
+  const stored = saved.field.dynamicItems.find(item => item.id === weapon.id);
+  assert.equal(stored.optionText, 'WIS +12 <은빛 문양>');
+  assert.equal(stored.description, '저녁빛으로 물들인 표지.');
+  assert.equal(stored.customStats, undefined);
+
+  performFieldAction(saved, {type: 'equip', id: weapon.id, expectedRevision: saved.field.revision});
+  const modelItem = fieldView(saved).bag.find(item => item.id === weapon.id);
+  assert.equal(modelItem.optionText, stored.optionText);
+  assert.equal(modelItem.baseStatsSummary, '');
+  assert.equal(modelItem.enhancement, null);
+  assert.equal(equipmentStatBonus(saved, 'WIS'), 0);
+  assert.equal(saved.field.enhancements, undefined);
+
+  for (const html of [fieldKitPanel(saved, 'bag', {selectedItem: weapon.id}), renderStatusNotebook(saved, 'bag', {bagItem: weapon.id})]) {
+    assert.match(html, /<strong>RP 옵션<\/strong> · WIS \+12 &lt;은빛 문양&gt;/u);
+    assert.doesNotMatch(html, /<은빛 문양>/u);
+  }
+});
+
+test('descriptive options are bounded and do not create a consumable effect or alter catalog entries', () => {
+  const state = createGame({name: '백영원'});
+  const potion = grantDynamicItem(state, {
+    name: '월광 과실 물약', category: '소모품', subcategory: '물약·비약',
+    description: '밤에 빛나는 열매를 달인 물약.', optionText: 'MP 20 회복',
+  });
+  const keepsake = grantDynamicItem(state, {name: '접은 지도', optionText: '가'.repeat(MAX_ITEM_OPTION_TEXT + 1)});
+  const catalog = grantDynamicItem(state, {id: 'item.weapon.rare.소환서', optionText: 'WIS +30'});
+  assert.equal(catalog.dynamic, false);
+  const bag = fieldView(state).bag;
+  assert.equal(bag.find(item => item.id === potion.id).effect, undefined);
+  assert.equal(bag.find(item => item.id === catalog.id).optionText, undefined);
+  assert.equal(bag.find(item => item.id === keepsake.id).optionText.length, MAX_ITEM_OPTION_TEXT);
+  validateRecord(state);
+  state.field.dynamicItems.find(item => item.id === keepsake.id).optionText += '가';
+  assert.throws(() => validateRecord(state));
+});
 
 test('scene-acquired weapon (통기 덮개 소환서) infers weapon slot, accepts custom stats, applies to combat/effective stats/AI prompt, and survives restore', () => {
   let state = createGame({name: '백영원', sheet: {stats: {STR: 8, DEX: 10, INT: 14, VIT: 10, WIS: 12, LUK: 10}}});

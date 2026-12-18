@@ -691,6 +691,7 @@ function bagDetailDock(item, kit, bagById) {
     </header>
     ${baseStatsPill}${enhPill}${giftKindPill}
     <p class="sb-dock-desc">${h(item.description)}</p>
+    ${live?.optionText ? `<p class="sb-dock-desc"><strong>RP 옵션</strong> · ${h(live.optionText)}</p>` : ''}
     ${sourceSceneLink('처음 얻은 곳',item.sourceTurn,item.sourcePlaceName)}
     ${hasUseAction ? `<footer class="sb-dock-foot"><span class="sb-dock-meta" ${helper} title="${h(footNote)}">${h(footNote)}</span>${actionHTML}</footer>` : ''}
     ${supplyChoiceControls(live,kit)}${bagCompanionHealControl(live,kit)}${bagEquipmentControl(live,kit)}${bagCustomStatsControl(live,kit,{detailPrefix:'sb-stats'})}${bagGiftControl(live,kit)}${bagResaleControl(live,kit)}${itemChoiceControls(live,kit.revision)}

@@ -4,7 +4,7 @@ import {createGame,validateRecord} from '../dist/game/engine.js';
 import {advanceScene,buildSceneRequest,discardPendingScene,finishScene,needsSceneModel,travelFromDeclaration} from '../dist/game/reply-turn.js';
 import {describeRpCommands,readRpCommand,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../dist/game/rp-commands.js';
 import {fieldView} from '../dist/game/field-kit.js';
-import {rpCommandBadgesHTML,rpCommandHint,rpCommandTool,sceneWriter} from '../dist/ui/views.js';
+import {insertRpItemTemplate,rpCommandBadgesHTML,rpCommandHint,rpCommandTool,sceneWriter} from '../dist/ui/views.js';
 import {createWorldScope} from '../dist/game/account-world.js';
 import {deleteTurnAnswer,turnAnswerTarget} from '../dist/game/turn-answer.js';
 import {localDeletedAnswer,localDeletedAnswerIsRecord} from '../dist/game/deleted-answer-local.js';
@@ -71,7 +71,7 @@ test('the command works with the model on and the hint above the composer previe
 
 test('the command menu includes scene actions and an out-of-character question',()=>{
   const state=start();
-  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','신뢰','관계','상태','지시','퀘스트','ooc-']);
+  assert.deepEqual(RP_COMMANDS.map(row=>row.name),['이동','대기','휴식','숙박','조사','동행','작별','호감도','신뢰','관계','상태','지시','퀘스트','아이템','ooc-']);
   assert.equal(readRpCommands(state,'*차를 마신다* /대기 1시간 30분').wait,90);
   assert.equal(readRpCommands(state,'/대기 두 시간').wait,120);
   assert.match(readRpCommands(state,'/대기 30시간').error,/24시간/);
@@ -144,6 +144,78 @@ test('the composer offers a command button and draws badges behind command words
   assert.match(badges,/<mark class="rp-badge" data-command="이동">\/이동 돛나루<\/mark>/);
   assert.match(badges,/<mark class="rp-badge is-bad" data-command="대기">\/대기<\/mark>/);
   assert.equal(badges.replace(/<[^>]+>/gu,'').replace('\u200b',''),text.replace(/&/gu,'&amp;'));
+});
+
+test('/아이템은 명령 목록과 입력 미리보기에 나타나고 구매품 이름과 선택 항목을 읽는다',()=>{
+  const state=start();
+  const name='작은 회복약';
+  const text='/아이템 '+name+' | 수량=2 | 분류=무기 | 세부분류=단검 | 설명=손잡이가 길다. | 옵션=무게=1 | 턴=12';
+  assert.deepEqual(readRpCommands(state,'/아이템 '+name),{itemRecovery:{name},text:'',party:[]});
+  assert.deepEqual(readRpCommands(state,text).itemRecovery,{
+    name,quantity:2,category:'무기',subcategory:'단검',description:'손잡이가 길다.',optionText:'무게=1',turn:12,
+  });
+  assert.deepEqual(readRpCommands(state,'/아이템 '+name+' | 강화=+3 | 턴=0').itemRecovery,{name,optionText:'+3',turn:0});
+  assert.match(rpCommandTool(state),/data-command="\/아이템 "/u);
+  state.ui.draft=text;
+  assert.match(rpCommandHint(state),/12턴 구매 · 「작은 회복약」 ×2/u);
+  assert.deepEqual(rpCommandSpans(state,text),[{start:0,end:text.length,command:'아이템',bad:false}]);
+  assert.match(rpCommandBadgesHTML(state,text),/<mark class="rp-badge" data-command="아이템">\/아이템 작은 회복약/u);
+});
+
+test('a bare item command shows the template and inserts an editable draft with its required name selected',()=>{
+  const state=start();
+  const template='/아이템 [이름] | 수량= | 분류= | 세부분류= | 설명= | 옵션= | 턴=';
+  for (const bare of ['/아이템',' / 아이템 ']) {
+    state.ui.draft=bare;
+    const hint=rpCommandHint(state);
+    assert.ok(hint.includes(template));
+    assert.match(hint,/type="button"[^>]*data-act="rp-item-template"[^>]*>양식 넣기/);
+    assert.equal(state.ui.draft,bare);
+    assert.ok(readRpCommands(state,bare)?.error);
+    assert.equal(rpCommandSpans(state,bare)[0].bad,false);
+    const field={
+      value:bare,
+      focus(){this.focused=true;},
+      setSelectionRange(start,end){this.selection=this.value.slice(start,end);},
+      dispatchEvent(event){
+        assert.equal(event.type,'input');
+        assert.equal(event.bubbles,true);
+        assert.equal(this.focused,true);
+        assert.equal(this.selection,'[이름]');
+        state.ui.draft=this.value;
+      },
+    };
+    assert.equal(insertRpItemTemplate(field),true);
+    assert.equal(field.value,template);
+    assert.equal(state.ui.draft,template);
+    assert.throws(()=>send(state,template),/구매품 이름/);
+    assert.equal(insertRpItemTemplate(field),false);
+  }
+  const edited=template.replace('[이름]','방수 망토').replace('설명=','설명=비를 튕겨 내는 망토');
+  assert.deepEqual(readRpCommands(state,edited).itemRecovery,{name:'방수 망토',description:'비를 튕겨 내는 망토'});
+  assert.deepEqual(readRpCommands(state,'/ 아이템 방수 망토').itemRecovery,{name:'방수 망토'});
+  assert.equal(insertRpItemTemplate({value:'*장을 둘러본다.* /아이템'}),false);
+});
+
+test('/아이템은 다른 행동과 나눠 보내고 이름, 수량, 턴, 선택 항목을 검증한다',()=>{
+  const state=start();
+  const command='/아이템 작은 회복약';
+  for (const text of ['*가방을 연다* '+command,command+' *가방을 연다*',
+    command+'\n자리를 떠난다.',command+' /대기 10분',command+' /동행 채이레',
+    '/대기 10분 '+command,command+' '+command,command+'을 꺼낸다']) {
+    assert.match(readRpCommands(state,text).error,/나눠서 보내/u,text);
+  }
+  for (const [text,message] of [
+    ['/아이템',/구매품 이름/u], ['/아이템 | 수량=2',/구매품 이름/u], ['/아이템 '+'나'.repeat(41),/40자/u],
+    [command+' | 수량=0',/1~99/u], [command+' | 수량=100',/1~99/u], [command+' | 수량=1.5',/1~99/u],
+    [command+' | 턴=-1',/0 이상/u], [command+' | 턴=9007199254740992',/0 이상/u],
+    [command+' | 분류=모르는종류',/분류는/u], [command+' | 세부분류='+'나'.repeat(25),/24자/u],
+    [command+' | 설명='+'나'.repeat(241),/240자/u], [command+' | 옵션='+'나'.repeat(161),/160자/u],
+    [command+' | 설명',/항목=값/u], [command+' | 아이디=무기',/항목=값/u],
+    [command+' | 수량=1 | 수량=2',/한 번만/u], [command+' | 옵션=깃털 | 강화=+3',/한 번만/u],
+  ]) assert.match(readRpCommands(state,text).error,message,text);
+  assert.deepEqual(rpCommandSpans(state,command+' | 수량=0'),[{start:0,end:'/아이템'.length,command:'아이템',bad:true}]);
+  assert.equal(readRpCommands(state,'ooc- '+command+'을 어떻게 써?').ooc,command+'을 어떻게 써?');
 });
 
 test('/퀘스트 registers the current conversation context as an active quest in both local and AI modes',()=>{

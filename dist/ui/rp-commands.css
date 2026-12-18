@@ -71,6 +71,8 @@
 /* 입력줄 위 미리보기 */
 .rp-command-hint b { font-weight:700; }
 .rp-command-hint.is-error { border-color:#B5452B; }
+.rp-command-template { display:block; margin-top:4px; font:inherit; overflow-wrap:anywhere; }
+.rp-command-hint [data-act="rp-item-template"] { flex:none; }
 
 /* OOC is separate from the scene reader and can be dismissed mid-request. */
 html[data-skin="field"] #ooc-title { min-width:0; }

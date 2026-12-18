@@ -8,7 +8,7 @@ import {HOME_CITIES, HOME_CITY_SET, HOME_MOVE_COST, homeCitySpec, homeDwellingNa
 import {townStanding} from '../game/town-standing.js';
 import { icon, escapeHTML, actionButton, actionLink, renderButton, renderDisclosure, themeLabel, sigil } from './shared.js';
 import { placeById, placeArtSize } from '../game/data.js';
-import {describeRpCommands,readRpCommands,RP_COMMANDS,rpCommandSpans} from '../game/rp-commands.js';
+import {describeRpCommands,isBareRpItemCommand,readRpCommands,RP_COMMANDS,RP_ITEM_NAME_PLACEHOLDER,RP_ITEM_TEMPLATE,rpCommandSpans} from '../game/rp-commands.js';
 import {travelExits} from '../game/travel-exits.js';
 import { sceneAction } from '../game/reply-turn.js';
 import { getComposerChoices } from '../game/choices.js';
@@ -879,11 +879,27 @@ export function sceneDock(statusTab = 'status', notebookOpen = false, state = nu
 // 입력줄에 명령을 적는 동안 보내면 무엇이 되는지 미리 알려 준다. 「/」만 적었으면 명령 단추를 가리킨다.
 export function rpCommandHint(state) {
   const draft = String(state?.ui?.draft || '');
+  if (isBareRpItemCommand(draft)) {
+    const disabled=state.pendingReply ? ' disabled' : '';
+    return '<div class="scene-mail-banner rp-command-hint" data-rp-command>'+
+      '<span>구매품 이름을 적고 필요한 항목만 채워 줘.<code class="rp-command-template">'+h(RP_ITEM_TEMPLATE)+'</code></span>'+
+      '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm scene-mail-banner-btn" data-act="rp-item-template" aria-controls="draft"'+disabled+'>양식 넣기</button></div>';
+  }
   const read = readRpCommands(state, draft);
   if (read?.ooc) return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span><b>OOC · 장면 밖 대화</b>　턴과 시간이 흐르지 않고, 인물의 기억이나 일지에 남지 않아.</span></div>';
   if (!read) return /(?:^|\s)\/[가-힣]{0,2}$/u.test(draft.trimEnd()) ? '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>명령어 · 입력줄 아래 <b>명령</b> 단추에서 고르면 서술 속에 들어간다. 예: /이동 돛나루 · /대기 1시간 · /휴식 · /퀘스트</span></div>' : '';
   if (read.error) return '<div class="scene-mail-banner rp-command-hint is-error" data-rp-command><span>'+h(read.error)+'</span></div>';
   return '<div class="scene-mail-banner rp-command-hint" data-rp-command><span>보내면 <b>'+h(describeRpCommands(read))+'</b> · 명령 글자는 장면 글에서 빠진다.</span></div>';
+}
+
+export function insertRpItemTemplate(field) {
+  if (!field || field.disabled || field.readOnly || !isBareRpItemCommand(field.value)) return false;
+  field.value=RP_ITEM_TEMPLATE;
+  const nameStart=RP_ITEM_TEMPLATE.indexOf(RP_ITEM_NAME_PLACEHOLDER);
+  field.focus({preventScroll:true});
+  field.setSelectionRange(nameStart,nameStart+RP_ITEM_NAME_PLACEHOLDER.length);
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+  return true;
 }
 
 // 입력칸 뒤에 깔리는 뱃지 층. 글자는 비워 두고(투명) 명령 자리에만 뱃지 바탕을 그린다.
