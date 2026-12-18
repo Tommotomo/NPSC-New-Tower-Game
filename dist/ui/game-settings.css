@@ -394,15 +394,28 @@
   gap: 8px;
 }
 
-.settings-world-clock label {
+.settings-world-clock > :is(label, .settings-clock-time) {
   display: grid;
   flex: 1 1 8.5rem;
   min-width: 0;
   gap: 4px;
 }
 
-.settings-world-clock label:nth-of-type(2) {
-  flex-basis: 6.5rem;
+.settings-world-clock > .settings-clock-time {
+  flex-basis: 10.5rem;
+}
+
+.settings-clock-time-parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.settings-world-clock select {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  font-variant-numeric: tabular-nums;
 }
 
 .settings-world-clock input {
@@ -771,7 +784,7 @@ html[data-visual-theme="d3"] .accent-theme-swatch {
 
 @media (max-width: 420px) {
   .settings-world-clock { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .settings-world-clock :is(input, button) { min-height: 40px; }
+  .settings-world-clock :is(input, select, button) { min-height: 40px; }
   .provider-key-row { grid-template-columns: minmax(0, 1fr); }
   .sfx-inline-controls { justify-content: flex-start; }
   .layout-width-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

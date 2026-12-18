@@ -2580,10 +2580,11 @@ function renderPanel(host = dialog.open ? peek : $('play-tool')) {
       }
     }
     const newClock = host.querySelector('#world-clock-form');
-    // General settings can refresh while the player is typing into a native date field.
+    // Keep the draft while other settings refresh.
     if (oldClock && newClock && oldClock.dataset.slot === newClock.dataset.slot &&
+        oldClock.dataset.clockTime === newClock.dataset.clockTime &&
         oldClock.elements.worldDate.disabled === newClock.elements.worldDate.disabled &&
-        ['worldDate','worldTime'].every(name => oldClock.elements[name].defaultValue === newClock.elements[name].defaultValue)) {
+        oldClock.elements.worldDate.defaultValue === newClock.elements.worldDate.defaultValue) {
       newClock.replaceWith(oldClock);
       if (oldClock.contains(focused)) focused.focus({preventScroll:true});
     }
@@ -3441,8 +3442,9 @@ async function saveProfile(form) {
 async function saveWorldClock(form) {
   const slot = form.dataset.slot;
   if (designPreview || !canEditPlayer() || slot !== state.id || form.inert || !form.reportValidity()) return;
-  const date = form.elements.worldDate.value, time = form.elements.worldTime.value;
-  const unchanged = date === form.elements.worldDate.defaultValue && time === form.elements.worldTime.defaultValue;
+  const {worldDate,worldHour,worldMinute} = form.elements;
+  const date = worldDate.value, time = worldHour.value + ':' + worldMinute.value;
+  const unchanged = date === worldDate.defaultValue && time === form.dataset.clockTime;
   if (unchanged) {
     form.querySelector('[data-clock-feedback]').textContent = '이미 저장된 날짜와 시간이야.';
     return;

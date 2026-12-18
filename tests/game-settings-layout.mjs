@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {createGame} from '../dist/game/engine.js';
+import {correctWorldClock} from '../dist/game/world-clock.js';
 import {updateRandomMailSettings} from '../dist/game/random-mail.js';
 import {RANDOM_MAIL_CATEGORIES} from '../dist/game/random-mail-data.js';
 import {gameSettingsView, SETTINGS_TABS} from '../dist/ui/game-settings.js';
@@ -95,6 +96,28 @@ test('게임 설정은 5개 도메인 탭으로 분류되고 각 항목이 올�
 
   // 모든 접이식(<details>)은 기본 접힘 상태로 렌더링된다.
   assert.doesNotMatch(html, /<details[^>]*\bopen\b/);
+});
+
+test('세계 · 생활의 시간은 10분 단위로 고르고 단위 밖 현재 시각은 그대로 표시한다', () => {
+  const state = createGame({name:'서연'});
+  const world = options => panelSection(gameSettingsView({state, activeTab:'world', ...options}), 'world');
+  const minuteOptions = () => {
+    const [, options] = world().match(/<select[^>]*name="worldMinute"[^>]*>([\s\S]*?)<\/select>/u);
+    return [...options.matchAll(/<option value="(\d{2})"([^>]*)>/gu)].filter(([, , attrs]) => !attrs.includes('disabled')).map(([, value]) => value);
+  };
+  correctWorldClock(state,{date:'2026-12-04',time:'23:57'});
+  assert.deepEqual(minuteOptions(), ['00', '10', '20', '30', '40', '50']);
+  assert.match(world(), /data-clock-time="23:57"/u);
+  assert.match(world(), /<option value="23" selected>23시<\/option>/u);
+  assert.match(world(), /<option value="57" selected disabled>57분 \(현재\)<\/option>/u);
+  assert.match(world({busy:true}), /name="worldHour"[^>]* disabled/u);
+  assert.match(world({preview:true}), /name="worldMinute"[^>]* disabled/u);
+
+  correctWorldClock(state,{date:'2026-12-04',time:'00:10'});
+  assert.deepEqual(minuteOptions(), ['00', '10', '20', '30', '40', '50']);
+  assert.match(world(), /<option value="00" selected>00시<\/option>/u);
+  assert.match(world(), /<option value="10" selected>10분<\/option>/u);
+  assert.doesNotMatch(world(), /분 \(현재\)/u);
 });
 
 test('등반 기록이 없을 때 세계 · 생활 탭은 빈 상태 안내를 표시하고 records 탭 별칭은 saves로 매핑된다', () => {

@@ -193,17 +193,27 @@ function audioSettingsSection(musicMode, audio) {
 
 function worldClockSettings(state, {busy, preview}) {
   if (!state?.clock) return '';
-  const {year, month, dayOfMonth, time} = worldTime(state);
+  const {year, month, dayOfMonth, hour, minute, time} = worldTime(state);
   const date = [String(year).padStart(4, '0'), String(month).padStart(2, '0'), String(dayOfMonth).padStart(2, '0')].join('-');
+  const twoDigits = value => String(value).padStart(2, '0');
+  const options = (values, current, unit) => values.map(value =>
+    '<option value="' + twoDigits(value) + '"' + (value === current ? ' selected' : '') + '>' + twoDigits(value) + unit + '</option>').join('');
+  const hours = options(Array.from({length:24}, (_, index) => index), hour, '시');
+  const currentMinute = minute % 10 ? '<option value="' + twoDigits(minute) + '" selected disabled>' + twoDigits(minute) + '분 (현재)</option>' : '';
+  const minutes = currentMinute + options([0,10,20,30,40,50], minute, '분');
   const reason = preview ? '미리보기에서는 날짜와 시간을 확인할 수 있어.' :
     state.pendingReply ? '진행 중인 장면을 마친 뒤 변경할 수 있어.' : busy ? '현재 작업을 마친 뒤 변경할 수 있어.' : '';
   const disabled = reason ? ' disabled' : '';
   return `<section class="settings-card settings-section"><h3 id="world-clock-heading">월드 날짜와 시간</h3>
-    <form id="world-clock-form" class="settings-world-clock" data-slot="${h(state.id)}" aria-labelledby="world-clock-heading">
+    <form id="world-clock-form" class="settings-world-clock" data-slot="${h(state.id)}" data-clock-time="${h(time)}" aria-labelledby="world-clock-heading">
       <label><span class="display-setting-label">날짜</span>
         <input type="date" class="ds-input" name="worldDate" value="${h(date)}" min="0001-01-01" max="9999-12-31" required${disabled}></label>
-      <label><span class="display-setting-label">시간</span>
-        <input type="time" class="ds-input" name="worldTime" value="${h(time)}" step="60" required${disabled}></label>
+      <div class="settings-clock-time" role="group" aria-label="시간"><span class="display-setting-label" aria-hidden="true">시간</span>
+        <div class="settings-clock-time-parts">
+          <select class="ds-select ds-select--sm" name="worldHour" aria-label="시" required${disabled}>${hours}</select>
+          <select class="ds-select ds-select--sm" name="worldMinute" aria-label="분" required${disabled}>${minutes}</select>
+        </div>
+      </div>
       <button type="submit" class="tower-btn secondary ds-btn ds-btn--primary ds-btn--md" aria-label="월드 날짜와 시간 저장"${disabled}>저장</button>
       <output data-clock-feedback aria-live="polite"></output>
     </form>
