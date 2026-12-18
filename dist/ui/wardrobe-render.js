@@ -1,11 +1,13 @@
 // 의상실 차림을 192×720 통합 시트 한 장으로 굽는다(브라우저 캔버스).
 // 겹치는 순서: 뒷머리 → 맨몸 틀(preset) → 하의 → 상의 → 머리 → 모자.
 // 직접 올린 「내 옷」(look.own)을 입었으면 맨몸 틀 · 하의 · 상의 대신 그 시트 한 장을 그린다.
+// 머리 시트에 맨몸까지 그려 올렸으면(「머리 · 얼굴 + 맨몸」) 맨몸 틀 대신 그 몸을 옷 아래에 그려 인물의 피부색이 보이게 한다.
 // 물들이기(색 입히기): 부위 시트의 색 부호 픽셀에서 밝기 단계만 읽고, 고른 색으로 네 단계를 새로 만든다.
 //   고른 색은 「기본」 단계에 그대로 칠한다. 아주 어둡거나 밝은 색은 단계 사이 명도 차를 최소 0.12로 지켜 명암이 뭉개지지 않게 한다.
 import {WARDROBE_PARTS,wardrobeLayerUrl,wardrobeOutfitById} from '../game/wardrobe-data.js';
 import {yardHome,yardOpen} from '../game/yard.js';
 import {wardrobeState} from '../game/wardrobe.js';
+import {splitHeadSheet} from './wardrobe-split.js';
 
 const PRESET = './assets/yard/character/preset.png';
 const W = 192, H = 720;
@@ -25,6 +27,22 @@ function loadImage(src) {
     if (images.size>48) images.delete(images.keys().next().value);
   }
   return images.get(src);
+}
+
+// 올린 머리 시트를 머리 층 · 몸 층으로 가른다. 머리만 올린 시트면 body는 null이고 head는 올린 그림 그대로다.
+const splits = new Map();
+const pixelsOf = img=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(img,0,0,W,H); return g.getImageData(0,0,W,H).data; };
+const canvasOf = px=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; c.getContext('2d').putImageData(new ImageData(px,W,H),0,0); return c; };
+function splitHead(sheet) {
+  if (!splits.has(sheet)) {
+    splits.set(sheet,(async ()=>{
+      const img=await loadImage(sheet);
+      const parts=splitHeadSheet(pixelsOf(img),pixelsOf(await loadImage(PRESET)),W,H);
+      return parts.hasBody ? {head:canvasOf(parts.head),body:canvasOf(parts.body)} : {head:img,body:null};
+    })());
+    if (splits.size>6) splits.delete(splits.keys().next().value);
+  }
+  return splits.get(sheet);
 }
 
 const hexRgb = hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -79,15 +97,16 @@ async function bake(look) {
   const ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=false;
   const hatItem=look.hat && !look.hatOff ? wardrobeOutfitById.get(look.hat) : null;
   if (look.backhair && !hatItem?.hidesBackhair) ctx.drawImage(await loadImage(look.backhair),0,0,W,H);
+  const mine=look.head ? await splitHead(look.head) : null;
   if (look.own && look.body) ctx.drawImage(await loadImage(look.body),0,0,W,H);
   else {
-    ctx.drawImage(await loadImage(PRESET),0,0);
+    ctx.drawImage(mine?.body || await loadImage(PRESET),0,0);
     for (const part of ['bottom','top']) {
       const url=wardrobeLayerUrl(look[part],part);
       if (url) dyeLayer(ctx,await loadImage(url),part,look.dye?.[part] || wardrobeOutfitById.get(look[part]).color[part]);
     }
   }
-  if (look.head) ctx.drawImage(await loadImage(look.head),0,0,W,H);
+  if (mine) ctx.drawImage(mine.head,0,0,W,H);
   if (hatItem) dyeLayer(ctx,await loadImage(wardrobeLayerUrl(hatItem.id,'hat')),'hat',look.dye?.hat || hatItem.color.hat);
   return canvas.toDataURL('image/png');
 }

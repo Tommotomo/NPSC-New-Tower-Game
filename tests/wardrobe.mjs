@@ -458,3 +458,36 @@ test('통짜 그림은 의상실에서 올리고 뺀다 · 프로필 편집에�
   assert.doesNotMatch(editor,/data-yard-sprite-file|yardSpriteUrl|clear-yard-sprite/u);
   assert.match(editor,/의상실/u);
 });
+
+test('머리 · 얼굴 + 맨몸 시트: 목 아래 피부는 몸 층(옷 아래), 머리와 몸 위로 내려온 머리카락은 머리 층(옷 위)으로 갈린다', async ()=>{
+  const {splitHeadSheet}=await import('../dist/ui/wardrobe-split.js');
+  const W=48,H=48, OUT=[47,37,34], BASE=[250,243,232], SKIN=[200,150,120], HAIR=[200,30,30];
+  const sheet=()=>new Uint8Array(W*H*4);
+  const put=(px,x,y,c)=>{ const i=(y*W+x)*4; px[i]=c[0]; px[i+1]=c[1]; px[i+2]=c[2]; px[i+3]=255; };
+  const at=(px,x,y)=>{ const i=(y*W+x)*4; return px[i+3] ? [px[i],px[i+1],px[i+2]] : null; };
+  // 틀: 머리 11줄(y10~20) · 목(y21) · 몸(y22~40). 테두리는 외곽선, 안은 살.
+  const draw=(px,fill)=>{
+    const box=(x0,x1,y0,y1)=>{ for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) put(px,x,y,x===x0 || x===x1 || y===y0 || y===y1 ? OUT : fill); };
+    box(18,29,10,20); for (let x=21;x<=26;x++) put(px,x,21,fill); box(18,29,22,40);
+  };
+  const preset=sheet(); draw(preset,BASE);
+  // 올린 그림: 같은 꼴에 피부색, 머리 위에 머리카락, 가슴 위로 내려온 한 가닥(x20~21 · 양옆 외곽선)
+  const user=sheet(); draw(user,SKIN);
+  for (let y=8;y<=15;y++) for (let x=17;x<=30;x++) put(user,x,y,HAIR);
+  for (let y=16;y<=30;y++) { put(user,19,y,OUT); put(user,20,y,HAIR); put(user,21,y,HAIR); put(user,22,y,OUT); }
+  const parts=splitHeadSheet(user,preset,W,H);
+  assert.equal(parts.hasBody,true);
+  assert.deepEqual(at(parts.body,25,30),SKIN);    // 몸통 살 → 몸 층
+  assert.equal(at(parts.head,25,30),null);
+  assert.deepEqual(at(parts.body,18,30),OUT);     // 틀의 외곽선 자리 → 몸 층
+  assert.deepEqual(at(parts.body,23,21),SKIN);    // 목 → 몸 층
+  assert.deepEqual(at(parts.head,20,25),HAIR);    // 가슴 위 머리카락 → 머리 층
+  assert.deepEqual(at(parts.head,19,25),OUT);     // 그 머리카락의 외곽선 → 머리 층
+  assert.equal(at(parts.body,20,25),null);
+  assert.deepEqual(at(parts.head,25,18),SKIN);    // 얼굴 살은 목 위라 머리 층
+  assert.deepEqual(at(parts.head,25,9),HAIR);
+  // 머리만 올린 시트는 가르지 않는다
+  const headOnly=sheet();
+  for (let y=8;y<=20;y++) for (let x=17;x<=30;x++) put(headOnly,x,y,y<=15 ? HAIR : SKIN);
+  assert.equal(splitHeadSheet(headOnly,preset,W,H).hasBody,false);
+});

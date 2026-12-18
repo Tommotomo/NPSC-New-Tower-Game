@@ -361,8 +361,9 @@ function mirrorBody(state,ui,look) {
     </section>
     <section class="wd-block" aria-label="내 그림">
       <div class="wd-block-head"><b>내 그림</b><small>192×720 통합 시트(PNG) · 머리 · 뒷머리 · 내 옷은 「이 차림으로 입기」로 저장, 통짜 그림은 올리면 바로 저장</small></div>
+      <p class="wd-note">첫 칸에는 머리 · 얼굴과 맨몸을 한 장에 그려 올린다. 맨몸 틀과 같은 자리 · 같은 자세로 그리면 옷 밖으로 드러나는 팔 · 다리가 그 인물의 피부색으로 나온다. 머리만 올리면 기본 몸을 쓴다.</p>
       <div class="wd-heads">
-        ${headSlot(look,'head','머리 · 얼굴','올리지 않으면 맨머리')}
+        ${headSlot(look,'head','머리 · 얼굴 + 맨몸','맨몸까지 그리면 피부색 반영')}
         ${headSlot(look,'backhair','뒷머리','몸 뒤로 넘어가는 머리')}
         ${headSlot(look,'body','내 옷','머리 없는 몸 · 옷 한 장')}
         <div class="wd-head is-full${sprite ? '' : ' is-empty'}">

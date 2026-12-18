@@ -2081,7 +2081,9 @@ html[data-theme="day"] .yard-annex {
 .wd-card-pic { display: flex; align-items: flex-end; justify-content: center; width: 48px; height: 56px; overflow: hidden; background: var(--wd-bg); }
 .wd-card.is-locked .wd-card-pic img { opacity: .5; }
 /* 직접 올린 그림(내 옷 · 프로필 그림)의 카드: 시트 첫 칸을 2배로 보인다 */
-.wd-card-pic.is-sheet { background: var(--over, none) -24px -40px / 384px 1440px no-repeat, var(--sheet) -24px -40px / 384px 1440px no-repeat, var(--wd-bg); image-rendering: pixelated; }
+.wd-card-pic.is-sheet { position: relative; background: var(--sheet) -24px -40px / 384px 1440px no-repeat, var(--wd-bg); image-rendering: pixelated; }
+/* 내 옷 카드에 얹는 머리: 머리 시트에 맨몸이 함께 그려져 있어도 옷을 가리지 않게 목 위쪽만 보인다 */
+.wd-card-pic.is-sheet::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 28px; background: var(--over, none) -24px -40px / 384px 1440px no-repeat; image-rendering: pixelated; }
 .wd-card-pic.is-sheet.is-legacy { background: var(--sheet) 0 6px / 288px 336px no-repeat, var(--wd-bg); }
 .wd-card-pic.is-add { align-items: center; background: transparent; border: 1px dashed var(--pet-ln); box-sizing: border-box; font-size: 20px; line-height: 1; color: var(--pet-t3); }
 .wd-card.is-add { border-style: dashed; }
