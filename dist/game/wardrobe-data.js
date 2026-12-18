@@ -58,6 +58,11 @@ export const WARDROBE_BASIC_LOOKS = Object.freeze([
   outfit('first-snow-duffle-denim','첫눈 더플코트 흑청','basic',{top:'#a9c9e6',bottom:'#383741'}),
   outfit('monochrome-doll','흑백 인형 원피스','basic',{hat:'#fcfaf8',top:'#302e3a',bottom:'#302e3a'}),
   outfit('monochrome-doll-shorts','흑백 인형 재킷','basic',{top:'#302e3a',bottom:'#302e3a'}),
+  // 망토와 화살통은 하의와 함께 입고 물들인다. 머리를 감싸는 모자는 얼굴이 보이는 영역만 남긴다.
+  outfit('royal-guard','왕실 근위기사 갑옷','basic',{hat:'#b1c5dd',top:'#b1c5dd',bottom:'#2654a5'},{backLayer:'cape'}),
+  outfit('forest-archer','숲길 궁수복','basic',{hat:'#608944',top:'#608944',bottom:'#965531'},{backLayer:'quiver',flip:['hat','top','bottom','quiver'],hidesBackhair:true,headMask:true}),
+  outfit('dawn-priest','새벽 성당 사제복','basic',{hat:'#ffffff',top:'#ffffff',bottom:'#ffffff'},{hidesBackhair:true,headMask:true}),
+  outfit('dawn-cassock','새벽 성당 신부복 (수단)','basic',{top:'#383838',bottom:'#383838'},{flip:['bottom']}),
 ]);
 
 export const wardrobeOutfitById = new Map([...WARDROBE_OUTFITS,...WARDROBE_BASIC_LOOKS].map(item=>[item.id,item]));
@@ -70,6 +75,8 @@ export function wardrobeLayerId(outfitId,part) {
 export function wardrobeLayerUrl(outfitId,part,flipped=false) {
   const item=wardrobeOutfitById.get(wardrobeLayerId(outfitId,part));
   if (!item || (part==='hat' && !item.hasHat)) return null;
+  if (part==='mask' && !item.headMask) return null;
+  if ((part==='cape' || part==='quiver') && item.backLayer!==part) return null;
   const side=flipped && item.flip?.includes(part) ? '.flip' : '';
   return `${WARDROBE_ART}outfits/${item.id}.${part}${side}.png`;
 }

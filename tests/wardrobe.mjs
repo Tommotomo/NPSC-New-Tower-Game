@@ -336,13 +336,13 @@ test('도감 13벌이면 칭호, 20벌이면 금빛 거울', async ()=>{
   assert.match(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
 });
 
-test('기본 차림 11종과 선택형은 나와 고정 인물이 바로 입을 수 있고 수집 보상을 앞당기지 않는다', async ()=>{
+test('기본 차림 15종과 선택형은 나와 고정 인물이 바로 입을 수 있고 수집 보상을 앞당기지 않는다', async ()=>{
   const {dressNpc,npcLook}=await import('../dist/game/wardrobe-npc.js');
   const state=setup();
   const mirror=wardrobeView(state,{sub:'mirror'});
   const npc=wardrobeView(state,{sub:'mirror',who:'편도아'});
   const ids=new Set(WARDROBE_BASIC_LOOKS.map(item=>item.id));
-  assert.equal(ids.size,18);
+  assert.equal(ids.size,22);
   for (const item of WARDROBE_BASIC_LOOKS) {
     const {id,hasHat}=item;
     const card=`data-act="wd-piece" data-id="${id}"`;
@@ -360,7 +360,8 @@ test('기본 차림 11종과 선택형은 나와 고정 인물이 바로 입을 
   const mix={hat:'bamboo-training-left',top:'lotus-lantern',bottom:'maple-knit-pants',dye:{hat:'#6e148c'}};
   dressNpc(state,'편도아',mix);
   const restored=reload(state);
-  assert.equal(wardrobeState(restored).top,'monochrome-doll-shorts');
+  assert.equal(wardrobeState(restored).top,'dawn-cassock');
+  assert.equal(wardrobeState(restored).hat,null);
   assert.deepEqual(npcLook(restored,'편도아'),{...mix,dye:{hat:'#6e148c',top:null,bottom:null},hatOff:false});
 });
 
@@ -390,6 +391,37 @@ test('기본 차림의 섞어 입기 목록은 공유 시트를 한 번만 보�
         assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],part==='thumb' ? [48,56] : [192,720],src);
       }
     }
+  }
+});
+
+test('기사 망토와 궁수 화살통은 하의를 따르고, 후드와 베일만 머리 마스크를 쓴다', ()=>{
+  const state=setup();
+  const expected=[
+    ['royal-guard','cape',false,[]],
+    ['forest-archer','quiver',true,['hat','top','bottom','quiver']],
+    ['dawn-priest',null,true,[]],
+    ['dawn-cassock',null,false,['bottom']],
+  ];
+  for (const [id,back,mask,flips] of expected) {
+    const item=WARDROBE_BASIC_LOOKS.find(row=>row.id===id);
+    assert.equal(item.hasHat,id!=='dawn-cassock');
+    assert.equal(item.backLayer??null,back);
+    assert.equal(item.hidesBackhair,mask);
+    for (const part of ['hat','top','bottom','mask','cape','quiver']) {
+      const src=wardrobeLayerUrl(id,part);
+      const left=wardrobeLayerUrl(id,part,true);
+      assert.equal(src!==left,flips.includes(part),id+' '+part);
+      if (WARDROBE_PARTS.includes(part)) continue;
+      assert.equal(Boolean(src),part==='mask' ? mask : part===back);
+      for (const path of new Set([src,left].filter(Boolean))) {
+        const png=readFileSync(new URL('../dist/'+path,import.meta.url));
+        assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[192,720],path);
+      }
+    }
+    const look=normalizeLook({hat:id,top:'house',bottom:id});
+    const html=wardrobeView(state,{sub:'mirror',look});
+    assert.equal(html.includes('하의·망토'),back==='cape');
+    assert.equal(html.includes('하의·화살통'),back==='quiver');
   }
 });
 

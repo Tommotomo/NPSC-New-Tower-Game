@@ -356,15 +356,17 @@ function outfitCard(state,look,scope,item,profile=false,wornLook=null) {
 function dyeRow(look,part) {
   const item=look[part] ? wardrobeOutfitById.get(look[part]) : null;
   if (!item) return '';
+  const attached=part==='bottom' && item.backLayer;
+  const label=attached==='cape' ? '하의·망토' : attached==='quiver' ? '하의·화살통' : WARDROBE_PART_LABEL[part];
   const color=look.dye[part] || item.color[part];
   const custom=Boolean(look.dye[part]);
-  const dots=WARDROBE_DYE_SWATCHES.map(c=>`<button type="button" class="wd-dot" style="--c:${c}" data-act="wd-swatch" data-id="${part}|${c}" aria-pressed="${c===color}" aria-label="${WARDROBE_PART_LABEL[part]} ${c}" title="${c}"></button>`).join('');
+  const dots=WARDROBE_DYE_SWATCHES.map(c=>`<button type="button" class="wd-dot" style="--c:${c}" data-act="wd-swatch" data-id="${part}|${c}" aria-pressed="${c===color}" aria-label="${label} ${c}" title="${c}"></button>`).join('');
   return `<div class="wd-dye" data-part="${part}">
-    <span class="wd-dye-part"><b>${WARDROBE_PART_LABEL[part]}</b><small>${h(item.name)}</small></span>
-    <label class="wd-swatch" style="--c:${h(color)}" title="색 고르기 창 열기"><input type="color" data-wd-dye="${part}" value="${h(color)}" aria-label="${WARDROBE_PART_LABEL[part]} 색 고르기"></label>
-    <input type="text" class="ds-input ds-input--sm wd-hex" data-wd-hex="${part}" value="${h(color)}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${WARDROBE_PART_LABEL[part]} 색 코드">
-    <span class="wd-palette" role="group" aria-label="${WARDROBE_PART_LABEL[part]} 빠른 색">${dots}</span>
-    <button type="button" class="wd-icon-btn" data-act="wd-dye-reset" data-id="${part}"${custom ? '' : ' disabled'} aria-label="${WARDROBE_PART_LABEL[part]} 원래 색으로" title="원래 색으로">${dsIcon('arrow-back-up')}</button>
+    <span class="wd-dye-part"><b>${label}</b><small>${h(item.name)}</small></span>
+    <label class="wd-swatch" style="--c:${h(color)}" title="색 고르기 창 열기"><input type="color" data-wd-dye="${part}" value="${h(color)}" aria-label="${label} 색 고르기"></label>
+    <input type="text" class="ds-input ds-input--sm wd-hex" data-wd-hex="${part}" value="${h(color)}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${label} 색 코드">
+    <span class="wd-palette" role="group" aria-label="${label} 빠른 색">${dots}</span>
+    <button type="button" class="wd-icon-btn" data-act="wd-dye-reset" data-id="${part}"${custom ? '' : ' disabled'} aria-label="${label} 원래 색으로" title="원래 색으로">${dsIcon('arrow-back-up')}</button>
   </div>`;
 }
 

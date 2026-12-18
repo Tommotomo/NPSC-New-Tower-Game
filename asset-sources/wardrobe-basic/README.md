@@ -1,8 +1,8 @@
 # 의상실 기본 의상 모션
 
-기본 의상 11종을 리본 크기, 매듭 위치, 재킷과 하의 조합에 따라 옷장에서 18가지로 고를 수 있다. 기존 의상 도감 20벌의 수집 조건은 유지한다.
+기본 의상 15종을 리본 크기, 매듭 위치, 재킷과 하의 조합에 따라 옷장에서 22가지로 고를 수 있다. 기존 의상 도감 20벌의 수집 조건은 유지한다.
 
-[전체 차림 보기](overview.gif)
+[기존 11종과 선택형 보기](overview.gif) · [기사, 궁수, 사제, 신부 모션 보기](rpg-overview.gif)
 
 | 8방향 모션 | 하늘 | 편도아 |
 | --- | --- | --- |
@@ -19,6 +19,16 @@
 | [단풍길 니트 차림](maple-knit.gif) | `maple-knit-pants` | `maple-knit` |
 | [첫눈 더플코트](first-snow-duffle.gif) | `first-snow-duffle-denim` | `first-snow-duffle` |
 | [흑백 인형 원피스](monochrome-doll.gif) | `monochrome-doll-shorts` | `monochrome-doll` |
+| [왕실 근위기사 갑옷](royal-guard.gif) | `royal-guard` | `royal-guard` |
+| [숲길 궁수복](forest-archer.gif) | `forest-archer` | `forest-archer` |
+| [새벽 성당 사제복](dawn-priest.gif) | `dawn-priest` | `dawn-priest` |
+| [새벽 성당 신부복 (수단)](dawn-cassock.gif) | `dawn-cassock` | `dawn-cassock` |
+
+## 섞어 입기
+
+- 기사 망토와 궁수 화살통은 하의에 붙어 있어 하의와 함께 염색된다. 뒤를 보면 망토는 머리카락 안쪽에, 화살통은 후드 바깥쪽에 보인다.
+- 궁수 후드와 사제 베일은 `.mask.png`로 얼굴과 앞머리가 보일 범위를 정한다. 벗으면 원래 머리카락이 보인다.
+- 수단은 상의와 하의로 구성된다. 허리띠 자락은 어느 방향에서나 입은 사람의 왼쪽으로 내려온다.
 
 ## 시트 배치
 

@@ -73,7 +73,7 @@ export function dyePixel(hex,L) {
   return hsvRgb(h,ss,vv);
 }
 
-function dyeLayer(ctx,img,part,hex) {
+function tintedLayer(img,part,hex) {
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const g=c.getContext('2d'); g.drawImage(img,0,0);
   const data=g.getImageData(0,0,W,H), px=data.data;
@@ -86,7 +86,26 @@ function dyeLayer(ctx,img,part,hex) {
     px[i]=rgb[0]; px[i+1]=rgb[1]; px[i+2]=rgb[2];
   }
   g.putImageData(data,0,0);
-  ctx.drawImage(c,0,0);
+  return c;
+}
+
+// 방향마다 첫 세 줄(정면부터 옆까지)은 몸 뒤, 나머지 두 줄은 몸 앞에 그린다.
+function drawBackLayer(ctx,layer,rearView) {
+  const cell=48;
+  const height=(rearView ? 2 : 3)*cell;
+  for (let y=rearView ? 3*cell : 0;y<H;y+=5*cell) {
+    ctx.drawImage(layer,0,y,W,height,0,y,W,height);
+  }
+}
+
+// 모자를 벗거나 다른 옷으로 갈아입을 때 원래 머리 시트를 다시 쓸 수 있게 복사본에만 적용한다.
+function maskedHead(head,mask) {
+  const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(head,0,0,W,H);
+  ctx.globalCompositeOperation='destination-in';
+  ctx.drawImage(mask,0,0,W,H);
+  return canvas;
 }
 
 export function lookKey(look) {
@@ -101,19 +120,33 @@ async function bake(look,flipped=false) {
   const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
   const ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=false;
   const hatItem=look.hat && !look.hatOff ? wardrobeOutfitById.get(look.hat) : null;
+  const whole=look.own && look.body ? look.body : look.copy ? wardrobeNpcLayerUrl(look.copy,'body') : '';
+  const backId=!whole && wardrobeOutfitById.get(look.bottom)?.backLayer;
+  const layer=async (part,asset=part)=>{
+    const id=look[part],url=wardrobeLayerUrl(id,asset,flipped);
+    if (!url) return null;
+    return tintedLayer(await loadImage(url),part,look.dye?.[part] || wardrobeOutfitById.get(id).color[part]);
+  };
+  const back=backId && await layer('bottom',backId);
+  if (back) drawBackLayer(ctx,back,false);
   if (look.backhair && !hatItem?.hidesBackhair) ctx.drawImage(await loadImage(look.backhair),0,0,W,H);
   const mine=look.head ? await splitHead(look.head) : null;
-  const whole=look.own && look.body ? look.body : look.copy ? wardrobeNpcLayerUrl(look.copy,'body') : '';
   if (whole) ctx.drawImage(await loadImage(whole),0,0,W,H);
   else {
     ctx.drawImage(mine?.body || await loadImage(PRESET),0,0);
     for (const part of ['bottom','top']) {
-      const url=wardrobeLayerUrl(look[part],part,flipped);
-      if (url) dyeLayer(ctx,await loadImage(url),part,look.dye?.[part] || wardrobeOutfitById.get(look[part]).color[part]);
+      const cloth=await layer(part);
+      if (cloth) ctx.drawImage(cloth,0,0);
     }
   }
-  if (mine) ctx.drawImage(mine.head,0,0,W,H);
-  if (hatItem) dyeLayer(ctx,await loadImage(wardrobeLayerUrl(hatItem.id,'hat',flipped)),'hat',look.dye?.hat || hatItem.color.hat);
+  // 망토는 머리카락 아래, 화살통은 후드 바깥으로 올라온다.
+  if (backId==='cape') drawBackLayer(ctx,back,true);
+  if (mine) {
+    const mask=hatItem?.headMask && await loadImage(wardrobeLayerUrl(hatItem.id,'mask'));
+    ctx.drawImage(mask ? maskedHead(mine.head,mask) : mine.head,0,0,W,H);
+  }
+  if (hatItem) ctx.drawImage(await layer('hat'),0,0);
+  if (backId==='quiver') drawBackLayer(ctx,back,true);
   return canvas.toDataURL('image/png');
 }
 
