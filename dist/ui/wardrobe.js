@@ -368,12 +368,14 @@ function whoStrip(state,ui) {
   const options=[`<option value=""${who ? '' : ' selected'}>나</option>`,
     ...ready.map(row=>`<option value="${h(row.name)}"${who===row.name ? ' selected' : ''}>${h(row.name)} · 신뢰 ${row.score}${row.look ? ' · 입힌 차림 있음' : ''}</option>`)].join('');
   const dressed=ready.filter(row=>row.look).length;
-  const hint=ready.length ? `신뢰 ${WARDROBE_NPC_TRUST} 이상 ${ready.length}명${dressed ? ` · 옷을 입힌 사람 ${dressed}명` : ''} · 관계와 상관없이 갈아입힐 수 있다`
-    : `신뢰가 ${WARDROBE_NPC_TRUST} 이상인 고정 인물은 여기서 옷을 갈아입힐 수 있다${near ? ` (가장 가까운 사람: ${near.name} ${near.score})` : ''}`;
+  // 안내는 두 줄: 윗줄은 지금 몇 명인지, 아랫줄은 규칙.
+  const hint=ready.length
+    ? [`신뢰 ${WARDROBE_NPC_TRUST} 이상 ${ready.length}명${dressed ? ` · 옷을 입힌 사람 ${dressed}명` : ''}`,'관계와 상관없이 갈아입힐 수 있다']
+    : [`신뢰가 ${WARDROBE_NPC_TRUST} 이상인 고정 인물은 여기서 옷을 갈아입힐 수 있다`,near ? `가장 가까운 사람: ${near.name} ${near.score}` : ''];
   return `<div class="wd-who">
       <span class="wd-who-label">거울 앞</span>
       <span class="kx-selects"><select class="ds-select ds-select--sm wd-who-select" data-wd-who${ready.length ? '' : ' disabled'} aria-label="거울 앞에 설 사람">${options}</select></span>
-      <small class="wd-hint">${h(hint)}</small>
+      <small class="wd-hint">${hint.filter(Boolean).map(h).join('<br>')}</small>
     </div>`;
 }
 
