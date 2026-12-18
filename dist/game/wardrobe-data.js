@@ -35,3 +35,15 @@ export function wardrobeLayerUrl(outfitId,part) {
   if (!item || (part==='hat' && !item.hasHat)) return null;
   return `${WARDROBE_ART}outfits/${item.id}.${part}.png`;
 }
+
+// 마네킹(장비 묶음 보관): 기본 세 기, 안채 증축으로 다섯 기까지. 장비는 복제하지 않고 아이템 id만 기억한다.
+export const WARDROBE_MANNEQUIN_BASE = 3;
+export const WARDROBE_MANNEQUIN_MAX = 5;
+export const WARDROBE_MANNEQUIN_UPGRADES = Object.freeze(['wardrobe-mannequin-1','wardrobe-mannequin-2']);
+export const WARDROBE_MANNEQUIN_NAME_MAX = 12;
+export const WARDROBE_MANNEQUIN_NAMES = Object.freeze(['탑 등반 주력','바깥 던전 · 항해','보스 결전','넷째 마네킹','다섯째 마네킹']);
+// 맵(552×336) 위 마네킹 다섯 기의 가운데 x와 빈 자리 조각을 얹는 왼쪽 위.
+export const WARDROBE_MANNEQUIN_X = Object.freeze([269,305,341,377,413]);
+export const WARDROBE_EMPTY_PIECES = Object.freeze([{slot:3,file:'slot4-empty.png',x:360,y:21,w:36,h:81},{slot:4,file:'slot5-empty.png',x:396,y:21,w:32,h:81}]);
+// 도감 마일스톤(4 · 7 · 10 · 13벌). 4벌이면 마네킹의 「연결 차림 함께 입기」가 열린다.
+export const WARDROBE_LINK_LOOK_AT = 4;

@@ -33,6 +33,15 @@ export const PANTRY_SUB_QTY_PER_ITEM = 2;
 export const BROKER_PREMIUM_RATE = 0.10;
 
 export const YARD_UPGRADES = Object.freeze([
+  // 안채 의상실 2종 (마네킹 단상 증설)
+  Object.freeze({
+    id:'wardrobe-mannequin-1', group:'wardrobe', name:'마네킹 단상 증설 1단계', cost:350, req:null, tag:'마네킹 4기',
+    desc:'의상실 단상에 마네킹을 한 기 더 세운다. 장비 묶음을 네 벌까지 걸어 둘 수 있다.',
+  }),
+  Object.freeze({
+    id:'wardrobe-mannequin-2', group:'wardrobe', name:'마네킹 단상 증설 2단계', cost:700, req:'wardrobe-mannequin-1', tag:'마네킹 5기',
+    desc:'단상 끝까지 마네킹을 세운다. 장비 묶음을 다섯 벌까지 걸어 둘 수 있다.',
+  }),
   // 텃밭 4종
   Object.freeze({
     id:'garden-well', group:'garden', name:'돌우물 & 물길', cost:300, req:null, tag:'자동 물주기',

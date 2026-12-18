@@ -2002,3 +2002,52 @@ html[data-theme="day"] .yard-annex {
 .wd-head-slot input[type="file"] { max-width: 180px; font-size: 11px; }
 .wd-sets { display: flex; flex-direction: column; gap: 6px; }
 .wd-set-list { display: flex; flex-wrap: wrap; gap: 4px; }
+/* ---------------------------------------------------------------- 안채 의상실 (2단계: 갈피 · 마네킹 · 동료 장비) */
+.wd-subs { display: flex; gap: 4px; margin-bottom: 8px; }
+.wd-scene .wd-empty-slot { position: absolute; z-index: 1; background-repeat: no-repeat; background-size: 100% 100%; image-rendering: pixelated; pointer-events: none; }
+.wd-scene .wd-spot-sewing { position: absolute; z-index: 1; pointer-events: none; }
+.wd-scene .wd-spot-sewing .kx-floor { opacity: 0.55; }
+.wd-scene .wd-dummies { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.wd-scene .wd-dummy { position: absolute; width: 34px; height: 68px; padding: 0; border: 1px dashed transparent; border-radius: 0; background: transparent; cursor: pointer; pointer-events: auto; }
+.wd-scene .wd-dummy:hover, .wd-scene .wd-dummy:focus-visible { border-color: rgba(243, 230, 204, .7); outline: none; }
+.wd-scene .wd-dummy.is-active { border: 1px solid var(--pet-em, #ff6e20); background: color-mix(in srgb, var(--pet-em, #ff6e20) 12%, transparent); }
+.wd-scene .wd-dummy-tag { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); min-width: 14px; padding: 0 3px; font-size: 10px; line-height: 13px; font-weight: 700; color: #f3e6cc; background: rgba(18, 14, 11, .85); border: 1px solid #6a5847; }
+.wd-scene .wd-dummy.is-filled .wd-dummy-tag { border-color: #c9a45a; color: #ffd98a; }
+.wd-scene .wd-dummy.is-active .wd-dummy-tag { border-color: var(--pet-em, #ff6e20); color: var(--pet-em-hi, #ff8a45); }
+.wd-scene .wd-dummy-floor { position: absolute; bottom: auto; transform: translateX(-50%); z-index: 2; }
+.wd-mq { display: flex !important; flex-direction: column; gap: 10px; }
+.wd-mq-cards { display: grid; grid-template-columns: repeat(var(--wd-mq-cols, 3), minmax(0, 1fr)); gap: 6px; }
+.wd-mq-cards[data-count="4"] { --wd-mq-cols: 4; }
+.wd-mq-cards[data-count="5"] { --wd-mq-cols: 5; }
+.wd-mq-card { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 8px; text-align: start; border: 1px solid #7e684f; border-radius: 0; background: rgba(255, 250, 240, .35); color: inherit; cursor: pointer; }
+.wd-mq-card.is-empty { opacity: 0.75; border-style: dashed; }
+.wd-mq-card.is-active { border-color: var(--pet-em, #ff6e20); box-shadow: inset 0 0 0 1px var(--pet-em, #ff6e20); }
+.wd-mq-no { font-size: 15px; font-weight: 700; }
+.wd-mq-name { display: flex; flex-direction: column; min-width: 0; }
+.wd-mq-name b, .wd-mq-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-mq-name b { font-size: 12px; line-height: 17px; }
+.wd-mq-name small { font-size: 11px; line-height: 15px; opacity: 0.8; }
+.wd-mq-detail { display: flex; flex-direction: column; gap: 8px; }
+.wd-mq-slots { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.wd-mq-slot { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dotted rgba(126, 104, 79, .5); }
+.wd-mq-item { display: flex; flex-direction: column; min-width: 0; font-size: 12px; line-height: 17px; }
+.wd-mq-item em { font-style: normal; opacity: 0.6; }
+.wd-mq-now { font-size: 11px; line-height: 15px; opacity: 0.7; }
+.wd-mq-stats, .wd-mq-look, .wd-mq-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wd-mq-rename input { width: 130px; }
+.wd-crew { display: flex !important; flex-direction: column; gap: 8px; }
+.wd-crew-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wd-crew-row { display: grid; grid-template-columns: 190px minmax(0, 1fr); grid-template-areas: "who slots" "sum sum"; gap: 4px 10px; padding: 6px 8px; border: 1px solid rgba(126, 104, 79, .6); border-radius: 0; }
+.wd-crew-row.is-travelling { border-color: #a98a52; background: rgba(255, 236, 190, .18); }
+.wd-crew-who { grid-area: who; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.wd-crew-face { flex: none; width: 64px; height: 64px; background-repeat: no-repeat; background-size: 256px 960px; background-position: 0 0; image-rendering: pixelated; background-color: rgba(30, 24, 20, .25); }
+.wd-crew-face.is-blank { background: repeating-linear-gradient(45deg, rgba(0,0,0,.08) 0 6px, transparent 6px 12px); }
+.wd-crew-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wd-crew-name b { font-size: 13px; line-height: 18px; }
+.wd-crew-name small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; line-height: 15px; }
+.wd-crew-slots { grid-area: slots; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 8px; align-content: center; }
+.wd-crew-slot { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 4px; align-items: center; }
+.wd-crew-slot select { min-width: 0; width: 100%; }
+.wd-crew-sum { grid-area: sum; font-size: 11px; line-height: 16px; opacity: 0.85; }
+.wd-crew-sum em { font-style: normal; color: #9a4a2a; }
+@media (max-width: 720px) { .wd-crew-row { grid-template-columns: 1fr; grid-template-areas: "who" "slots" "sum"; } }

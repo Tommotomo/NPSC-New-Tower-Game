@@ -22,7 +22,8 @@ export function wearLook(state,look) {
   const next=normalizeLook(look);
   const locked=WARDROBE_PARTS.map(part=>next[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   if (locked.length) throw new Error(`「${wardrobeOutfitById.get(locked[0]).name}」은 아직 지을 수 없는 옷이라 거울로만 볼 수 있어.`);
-  yard.wardrobe={v:1,on:true,...next};
+  const keep=wardrobeState(state).mannequins;
+  yard.wardrobe={v:1,on:true,...next,...(keep ? {mannequins:keep} : {})};
   return '거울 앞 차림으로 갈아입었다. 뒤뜰에서도 이 차림으로 다닌다.';
 }
 

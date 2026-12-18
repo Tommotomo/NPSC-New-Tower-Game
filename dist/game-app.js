@@ -104,6 +104,7 @@ import {takeOffLook, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {wardrobeLookFrom} from './ui/wardrobe.js';
+import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
@@ -381,7 +382,7 @@ let shownSlot = null, draftTimer = null, draftDirty = false;
 const answerCache = createAccountAnswerCache(()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null);
 const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','shop','bank','bag','craft']);
-let wardrobeUi = {dir:0, anim:'idle', look:null};
+let wardrobeUi = {dir:0, anim:'idle', look:null, sub:'mirror', mannequin:0};
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
@@ -5321,6 +5322,33 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('house',host);
     return;
   }
+  if (action === 'wd-sub' || action === 'wd-mannequin') {
+    // 의상실 갈피 · 마네킹 고르기. 게임 상태는 바꾸지 않는다.
+    if (action === 'wd-sub') wardrobeUi = {...wardrobeUi, sub:['mirror','mannequin','crew'].includes(id) ? id : 'mirror'};
+    else wardrobeUi = {...wardrobeUi, sub:'mannequin', mannequin:Math.max(0, Math.min(4, Number(id) || 0))};
+    sfx.play('click');
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (action === 'wd-mq-record' || action === 'wd-mq-record-look' || action === 'wd-mq-apply' || action === 'wd-mq-apply-reclaim' || action === 'wd-mq-clear' || action === 'wd-mq-unlook' || action === 'wd-crew-reclaim') {
+    // 마네킹 · 동료 장비. 턴과 게임 시간을 쓰지 않는다. 장비는 id만 오가므로 수량은 그대로다.
+    const index = Number(id) || 0;
+    let line = '';
+    const ok = await update(next => {
+      if (action === 'wd-mq-record') line = recordMannequin(next,index);
+      else if (action === 'wd-mq-record-look') line = recordMannequin(next,index,{withLook:true});
+      else if (action === 'wd-mq-apply') line = applyMannequin(next,index);
+      else if (action === 'wd-mq-apply-reclaim') line = applyMannequin(next,index,{reclaim:true});
+      else if (action === 'wd-mq-clear') line = clearMannequin(next,index);
+      else if (action === 'wd-mq-unlook') line = clearMannequinLook(next,index);
+      else line = reclaimIdleCompanionGear(next);
+    });
+    show();
+    if (ok && line) showToast('의상실', line);
+    sfx.play(ok && (action === 'wd-mq-apply' || action === 'wd-mq-apply-reclaim') ? 'buy' : 'click');
+    return;
+  }
   if (action === 'wd-wear' || action === 'wd-off') {
     // 거울의 차림을 입거나 벗는다. 턴과 게임 시간을 쓰지 않는다.
     const look = wardrobeLookFrom(state,wardrobeUi);
@@ -6069,6 +6097,19 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-wd-mq-name],[data-wd-crew]')) {
+    // 마네킹 이름 · 동료 장비 칸 바꾸기.
+    const field = event.target;
+    let line = '';
+    const ok = await update(next => {
+      if (field.matches('[data-wd-mq-name]')) line = renameMannequin(next, Number(field.dataset.wdMqName) || 0, field.value);
+      else line = equipCompanionSlot(next, field.dataset.wdCrew, field.dataset.slot, field.value || null);
+    });
+    show();
+    if (ok && line) showToast('의상실', line);
+    sfx.play('click');
+    return;
+  }
   if (event.target.matches?.('[data-wd-part],[data-wd-dye],[data-wd-hex],[data-wd-hatoff],[data-wd-sheet]')) {
     // 의상실 옷장: 부위 옷 · 원하는 색 · 모자 벗기 · 머리 시트. 거울의 차림만 바꾼다.
     const field = event.target;
