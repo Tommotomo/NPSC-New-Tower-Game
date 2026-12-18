@@ -1,0 +1,239 @@
+{
+  "id": "lace-up-shirt",
+  "number": "T14",
+  "title": "레이스업 셔츠",
+  "model": "npc-08",
+  "preview": [
+    28,
+    35
+  ],
+  "bottomLabel": "B14 프릴",
+  "hidesBackhair": false,
+  "dye": {
+    "top": "#faf7ed",
+    "bottom": "#4c4b5b"
+  },
+  "testDye": {
+    "top": "#89b9aa",
+    "bottom": "#a65062"
+  },
+  "colors": {
+    ".": 0,
+    "m": 204,
+    "s": 145,
+    "l": 218,
+    "h": 255,
+    "v": 154,
+    "t": 119,
+    "R": "#754032",
+    "r": "#a46742",
+    "g": "#dca965",
+    "C": "#c29c65",
+    "K": "#24212b",
+    "L": "#514b55",
+    "Z": "#17151d",
+    "W": "#fffaf2",
+    "w": "#e7e4e6"
+  },
+  "top": [
+    [
+      34,
+      [21, "mhvvhm"],
+      [20, "mhRhhRhm"],
+      [19, "mhvmRRmvhm"],
+      [19, "mmvRmmRvmm"],
+      [19, "mmvmrrmvmm"],
+      [18, "mmvmmmmmmvmm"],
+      [18, "mmv......vmm"],
+      [17, "Rgr........rgR"]
+    ],
+    [
+      35,
+      [21, "mmhRhR"],
+      [20, "mmvhmRm"],
+      [20, "mmvmRmR"],
+      [20, "mmvmmrmv"],
+      [19, "mmmvmmmmvm"],
+      [19, "mmv....vmm"],
+      [19, "Rgr....rRR"]
+    ],
+    [
+      35,
+      [22, "mmvmh"],
+      [21, "mmmmhr"],
+      [21, "mmvmmR"],
+      [21, "mmvmmr"],
+      [20, "mmmvmvmm"],
+      [20, "mmv....vm"],
+      [20, "Rgr....rR"]
+    ],
+    [
+      34,
+      [21, "mmmmmm"],
+      [20, "mvhhhhvm"],
+      [20, "mmvvvvmm"],
+      [19, "mmvmmmmvmm"],
+      [19, "mmvmmmmmvmm"],
+      [18, "mmvmmmmmmvmm"],
+      [17, "rgR.......vmm"],
+      [27, "vmm"],
+      [28, "Rgr"]
+    ],
+    [
+      34,
+      [21, "mmmmmm"],
+      [20, "mvhhhhvm"],
+      [19, "mmvvvvvvmm"],
+      [19, "mmvmmmmvmm"],
+      [19, "mmvmmmmvmm"],
+      [18, "mmvmmmmmmvmm"],
+      [18, "mmv......vmm"],
+      [17, "Rgr........rgR"]
+    ]
+  ],
+  "bottom": [
+    [
+      40,
+      [20, "tmmmmmmt"],
+      [19, "mmhhmmhhmm"],
+      [19, "tmmmttmmmt"],
+      [18, "mmthhmmhhtmm"],
+      [19, "hh..hh..hh"]
+    ],
+    [
+      40,
+      [21, "tmmmmmt"],
+      [21, "mhhmmhm"],
+      [21, "mttmmtmm"],
+      [20, "mmhhmmhhm"],
+      [20, "hh..hh..h"]
+    ],
+    [
+      40,
+      [22, "tmmmt"],
+      [21, "mhhmmhm"],
+      [21, "mttmmtmm"],
+      [20, "mmhhmmhhm"],
+      [20, "hh..hh..h"]
+    ],
+    [
+      40,
+      [20, "tmmmmmmt"],
+      [20, "mhhmmhhmm"],
+      [19, "mtmmttmmtm"],
+      [19, "mmhhmmhhmm"],
+      [19, "hh..hh..hh"]
+    ],
+    [
+      40,
+      [20, "tmmmmmmt"],
+      [19, "mmhhmmhhmm"],
+      [19, "tmmmttmmmt"],
+      [18, "mmthhmmhhtmm"],
+      [19, "hh..hh..hh"]
+    ]
+  ],
+  "shoes": [
+    [
+      [21, 45, "WW..WW"],
+      [20, 46, "gKK..KKg"],
+      [20, 47, "LKK..KKL"]
+    ],
+    [
+      [21, 45, "wWW.WW"],
+      [21, 46, "gKK.KKK"],
+      [21, 47, "KLKZ"]
+    ],
+    [
+      [22, 45, "WW.WW"],
+      [21, 46, "KgKKKKK"],
+      [21, 47, "KKLKZ"]
+    ],
+    [
+      [21, 45, "WW..Ww"],
+      [20, 46, "KKK..KKg"],
+      [25, 47, "KKK"]
+    ],
+    [
+      [21, 45, "WW..WW"],
+      [20, 46, "KKK..KKK"],
+      [20, 47, "ZKK..KKZ"]
+    ]
+  ],
+  "altBottom": {
+    "id": "wide",
+    "label": "B11 와이드",
+    "models": [
+      "npc-10"
+    ],
+    "bottom": [
+      [
+        40,
+        [20, "smmCCmms"],
+        [20, "mmmmmmmm"],
+        [20, "mmmssmmm"],
+        [20, "mls..slm"],
+        [20, "mls..slm"],
+        [20, "mls..slm"],
+        [20, "mms..smm"]
+      ],
+      [
+        40,
+        [21, "smmmCCs"],
+        [21, "mmmmmmm"],
+        [21, "mmmsmmm"],
+        [21, "mls.mmm"],
+        [21, "mls.mlm"],
+        [21, "mls.mlm"],
+        [21, "mms.smm"]
+      ],
+      [
+        40,
+        [22, "smmmC"],
+        [21, "mmmmmm"],
+        [21, "mmmsmm"],
+        [21, "mmlssm"],
+        [21, "mmlssm"],
+        [21, "mmlssmm"],
+        [21, "smmssmm"]
+      ],
+      [
+        40,
+        [20, "smmmmmms"],
+        [20, "mmmmmmmm"],
+        [20, "mmmssmmm"],
+        [20, "mms..slm"],
+        [20, "mms..slm"],
+        [20, "mms..slm"],
+        [20, "mms..smm"]
+      ],
+      [
+        40,
+        [20, "smmmmmms"],
+        [20, "mmmmmmmm"],
+        [20, "mmmssmmm"],
+        [20, "mls..slm"],
+        [20, "mms..smm"],
+        [20, "mms..smm"],
+        [20, "mms..smm"]
+      ]
+    ],
+    "shoes": [
+      [
+        [20, 47, "KLK..KLK"]
+      ],
+      [
+        [21, 47, "KLKZ"]
+      ],
+      [
+        [21, 47, "ZKLKZ"]
+      ],
+      [
+        [25, 47, "KKK"]
+      ],
+      [
+        [20, 47, "ZKK..KKZ"]
+      ]
+    ]
+  }
+}

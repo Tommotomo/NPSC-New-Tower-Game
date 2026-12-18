@@ -1,0 +1,368 @@
+{
+  "id": "crosspin-cardigan",
+  "number": "H15 + T16",
+  "title": "크로스 실핀과 브이넥 숏 가디건",
+  "model": "npc-08",
+  "preview": [
+    28,
+    35
+  ],
+  "bottomLabel": "B16 H라인",
+  "hidesBackhair": false,
+  "hatLabel": "실핀",
+  "noHatLabel": "실핀 없이",
+  "previewWithoutHat": true,
+  "itemNames": {
+    "hat": [
+      "H15",
+      "크로스 실핀"
+    ],
+    "top": [
+      "T16",
+      "브이넥 숏 가디건"
+    ]
+  },
+  "dye": {
+    "hat": "#697287",
+    "top": "#c66f80",
+    "bottom": "#464150"
+  },
+  "testDye": {
+    "hat": "#d09143",
+    "top": "#517465",
+    "bottom": "#754854"
+  },
+  "colors": {
+    ".": 0,
+    "m": 204,
+    "s": 146,
+    "h": 255,
+    "a": 130,
+    "W": "#fffdf6",
+    "w": "#f6ebe7",
+    "P": "#ffedbf",
+    "K": "#272329",
+    "Z": "#17161c",
+    "L": "#54494c",
+    "N": "#655b69",
+    "n": "#463f50",
+    "S": "#fcfaf6",
+    "D": "#ced3dc"
+  },
+  "manualHatOutline": true,
+  "occludedViews": [
+    4,
+    5,
+    6,
+    7
+  ],
+  "hat": [
+    [
+      24,
+      [19, "m..m"],
+      [19, ".ma."],
+      [19, "a..m"]
+    ],
+    [
+      24,
+      [21, "m..m"],
+      [21, ".ma."],
+      [21, "a..m"]
+    ],
+    [
+      24,
+      [23, "m..m"],
+      [23, ".ma."],
+      [23, "a..m"]
+    ],
+    [
+      24,
+      [26, "m.m"],
+      [26, ".m."],
+      [26, "a.m"]
+    ],
+    [
+      0
+    ],
+    [
+      0
+    ],
+    [
+      0
+    ],
+    [
+      0
+    ]
+  ],
+  "top": [
+    [
+      34,
+      [21, "mwwwwm"],
+      [20, "mhWWWWhm"],
+      [19, "mmmhWWhmmm"],
+      [19, "mmsmPhmsmm"],
+      [19, "mmsmmhmsmm"],
+      [18, "mmmsmPhmsmmm"],
+      [18, "mms......smm"],
+      [17, "hms........smh"]
+    ],
+    [
+      35,
+      [21, "mmhwww"],
+      [20, "mmmhWWm"],
+      [20, "mmsmmPhm"],
+      [20, "mmsmmmhm"],
+      [19, "mmmsmmPhmm"],
+      [19, "mms....smm"],
+      [19, "hms....smh"]
+    ],
+    [
+      35,
+      [22, "mmmsW"],
+      [21, "mmmmsW"],
+      [21, "mmsmmP"],
+      [21, "mmsmmm"],
+      [20, "mmmsmmPs"],
+      [20, "mms....sm"],
+      [20, "hms....sh"]
+    ],
+    [
+      34,
+      [21, "mmmmmm"],
+      [20, "mhhhhhmm"],
+      [20, "mmmmmmmm"],
+      [19, "mmsmmmmsmm"],
+      [19, "mmsmmmmmsmm"],
+      [18, "mmmsmmmmmsmm"],
+      [17, "hms.......smm"],
+      [27, "smm"],
+      [28, "smh"]
+    ],
+    [
+      34,
+      [21, "mmmmmm"],
+      [20, "mmhhhhmm"],
+      [19, "mmmmmmmmmm"],
+      [19, "mmsmmmmsmm"],
+      [19, "mmsmmmmsmm"],
+      [18, "mmmsmmmmsmmm"],
+      [18, "mms......smm"],
+      [17, "hms........smh"]
+    ]
+  ],
+  "bottom": [
+    [
+      40,
+      [20, "ssssssss"],
+      [20, "mmmmmmmm"],
+      [20, "mmmmmmmm"],
+      [20, "smmmmmms"]
+    ],
+    [
+      40,
+      [21, "sssssss"],
+      [21, "mmmmmmm"],
+      [21, "mmmmmmm"],
+      [21, "smmmmms"]
+    ],
+    [
+      40,
+      [22, "sssss"],
+      [21, "mmmmmms"],
+      [21, "mmmmmms"],
+      [21, "smmmmms"]
+    ],
+    [
+      40,
+      [20, "ssssssss"],
+      [20, "mmmmmmmm"],
+      [20, "mmmmmmmm"],
+      [20, "smmmmmms"]
+    ],
+    [
+      40,
+      [20, "ssssssss"],
+      [20, "mmmmmmmm"],
+      [20, "mmmmmmmm"],
+      [20, "smmmmmms"]
+    ]
+  ],
+  "shoes": [
+    [
+      [21, 44, "Nn..nN"],
+      [21, 45, "Nn..nN"],
+      [20, 46, "LKK..KKL"],
+      [20, 47, "KKZ..ZKK"]
+    ],
+    [
+      [21, 44, "NNn.nN"],
+      [21, 45, "NNn.nN"],
+      [21, 46, "LKK.KKK"],
+      [21, 47, "ZKKK"]
+    ],
+    [
+      [22, 44, "Nn.Nn"],
+      [22, 45, "Nn.Nn"],
+      [21, 46, "KLKKKK"],
+      [21, 47, "ZKKKKK"]
+    ],
+    [
+      [21, 44, "Nn..nN"],
+      [21, 45, "Nn..nN"],
+      [20, 46, "KKK..KKL"],
+      [25, 47, "KKK"]
+    ],
+    [
+      [21, 44, "Nn..nN"],
+      [21, 45, "Nn..nN"],
+      [20, 46, "KLK..KLK"],
+      [20, 47, "ZKK..KKZ"]
+    ]
+  ],
+  "altBottom": {
+    "id": "denim",
+    "label": "B15 롤업",
+    "models": [
+      "npc-10"
+    ],
+    "dye": {
+      "bottom": "#456c98"
+    },
+    "testDye": {
+      "bottom": "#a49889"
+    },
+    "bottom": [
+      [
+        40,
+        [20, "smmssmms"],
+        [20, "mmmmmmmm"],
+        [20, "mmmssmmm"],
+        [20, "mms..smm"],
+        [20, "mms..smm"],
+        [20, "hhh..hhh"]
+      ],
+      [
+        40,
+        [21, "smmmsms"],
+        [21, "mmmmmmm"],
+        [21, "mmmsmmm"],
+        [21, "mms.smm"],
+        [21, "mms.smm"],
+        [21, "hhh.hhh"]
+      ],
+      [
+        40,
+        [22, "smmms"],
+        [21, "mmmmmm"],
+        [21, "mmmsmm"],
+        [21, "mmmsmm"],
+        [21, "mmmsmm"],
+        [21, "hhhshh"]
+      ],
+      [
+        40,
+        [20, "smmmmmms"],
+        [20, "mmmmmmmm"],
+        [20, "mssmmssm"],
+        [20, "mms..smm"],
+        [20, "mms..smm"],
+        [20, "hhh..hhh"]
+      ],
+      [
+        40,
+        [20, "smmmmmms"],
+        [20, "mmmmmmmm"],
+        [20, "mssmmssm"],
+        [20, "mms..smm"],
+        [20, "mms..smm"],
+        [20, "hhh..hhh"]
+      ]
+    ],
+    "shoes": [
+      [
+        [20, 46, "SDS..SDS"],
+        [20, 47, "SSS..SSS"]
+      ],
+      [
+        [21, 46, "SDS.DSS"],
+        [21, 47, "SSSS"]
+      ],
+      [
+        [21, 46, "SDSSDS"],
+        [21, 47, "SSSSSS"]
+      ],
+      [
+        [20, 46, "DSS..SSD"],
+        [25, 47, "SSS"]
+      ],
+      [
+        [20, 46, "DSD..DSD"],
+        [20, 47, "SSS..SSS"]
+      ]
+    ]
+  },
+  "omitOutline": {
+    "top": [
+      [
+        2,
+        23,
+        41
+      ],
+      [
+        6,
+        24,
+        41
+      ],
+      [
+        2,
+        22,
+        42
+      ],
+      [
+        6,
+        25,
+        42
+      ],
+      [
+        2,
+        26,
+        40
+      ],
+      [
+        6,
+        21,
+        40
+      ],
+      [
+        2,
+        26,
+        41
+      ],
+      [
+        6,
+        21,
+        41
+      ],
+      [
+        2,
+        27,
+        42
+      ],
+      [
+        6,
+        20,
+        42
+      ],
+      [
+        2,
+        28,
+        42
+      ],
+      [
+        6,
+        19,
+        42
+      ]
+    ]
+  }
+}
