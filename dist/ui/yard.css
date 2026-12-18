@@ -2095,6 +2095,8 @@ html[data-theme="day"] .yard-annex {
 .wd-who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--pet-ls); }
 .wd-who-label { flex: none; font-size: 12px; font-weight: 700; color: var(--pet-t1); }
 .wd-who .kx-selects { flex: none; }
+.wd-zone { padding-top: 0; }
+.wd-zone-chip.is-pinned::after { content: ""; display: inline-block; width: 5px; height: 5px; margin-left: 5px; vertical-align: middle; background: var(--pet-em); }
 .wd-who .kx-selects > .ds-select, .wd-who .kx-selects > .ds-dropdown { min-width: 150px; }
 .wd-who .wd-hint { flex: 1 1 160px; text-align: right; }
 .wd-block-acts { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }

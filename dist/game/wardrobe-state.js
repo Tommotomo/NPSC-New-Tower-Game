@@ -33,6 +33,8 @@ export function validWardrobe(w) {
   if (w.focusDay!==undefined && !(Number.isSafeInteger(w.focusDay) && w.focusDay>=0)) return false;
   // npcLooks = 고정 인물에게 입힌 차림(이름 → 부위 · 색). 빈 묶음은 두지 않는다.
   if (w.npcLooks!==undefined && !(plain(w.npcLooks) && Object.keys(w.npcLooks).length>0 && Object.entries(w.npcLooks).every(([name,look])=>Object.hasOwn(WARDROBE_NPC_HEADS,name) && look!==null && Object.keys(look ?? {}).length===5 && validMannequinLook(look)))) return false;
+  if (w.zones!==undefined && !zoneMap(w.zones,validZoneEntry)) return false;
+  if (w.npcZones!==undefined && !(plain(w.npcZones) && Object.keys(w.npcZones).length>0 && Object.entries(w.npcZones).every(([name,zones])=>Object.hasOwn(WARDROBE_NPC_HEADS,name) && zoneMap(zones,validNpcZoneEntry)))) return false;
   return BASE_KEYS.every(key=>Object.hasOwn(w,key));
 }
 
@@ -40,7 +42,16 @@ const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','h
 // 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
 // body = 직접 올린 「내 옷」 시트(머리 없는 몸 · 옷 한 장), own = 그 옷을 입고 있음(이때 상의 · 하의는 기본 옷으로 두어 옷 효과가 붙지 않는다).
 // fulls = 통짜 그림 보관함(머리와 옷이 한 장인 전신 시트, 이름과 함께 최대 6벌). 지금 쓰는 한 장은 player.yardSprite다.
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls','npcLooks']);
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls','npcLooks','zones','npcZones']);
+// 곳마다 다른 차림(game/wardrobe-zones.js): 안채 · 뒤뜰만 따로 정한다.
+const ZONE_IDS = Object.freeze(['house','yard']);
+const zoneMap = (value,each)=>plain(value) && Object.keys(value).length>0 && Object.entries(value).every(([zone,entry])=>ZONE_IDS.includes(zone) && each(entry));
+const validZoneEntry = entry=>{
+  if (!plain(entry) || typeof entry.on!=='boolean') return false;
+  if (entry.on) { const {on,...look}=entry; return validMannequinLook(look); }
+  return Object.keys(entry).every(key=>key==='on' || key==='full') && (entry.full===undefined || (Number.isInteger(entry.full) && entry.full>=0 && entry.full<WARDROBE_FULL_MAX));
+};
+const validNpcZoneEntry = entry=>plain(entry) && (Object.keys(entry).length===1 ? entry.own===true : Object.keys(entry).length===5 && validMannequinLook(entry));
 export const WARDROBE_FULL_MAX = 6;
 export const WARDROBE_FULL_NAME_MAX = 18;
 const validFull = slot=>plain(slot) && Object.keys(slot).length===2 && typeof slot.name==='string' && slot.name.trim().length>0 && [...slot.name].length<=WARDROBE_FULL_NAME_MAX

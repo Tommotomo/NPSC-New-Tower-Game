@@ -8,7 +8,7 @@ import {WARDROBE_PARTS,wardrobeLayerUrl,wardrobeNpcLayerUrl,wardrobeOutfitById} 
 import {yardHome,yardOpen} from '../game/yard.js';
 import {normalizeLook,wardrobeState} from '../game/wardrobe.js';
 import {splitHeadSheet,tintPreset} from './wardrobe-split.js';
-import {npcLook} from '../game/wardrobe-npc.js';
+import {npcZoneLook,playerZoneLook,zoneMate,zoneOfPlace} from '../game/wardrobe-zones.js';
 
 const PRESET = './assets/yard/character/preset.png';
 const W = 192, H = 720;
@@ -135,21 +135,30 @@ export function npcLookFull(name,look) {
 }
 export const npcSheetUrl = (name,look)=>lookSheetUrl(npcLookFull(name,look));
 
-// 뒤뜰 맵의 내 캐릭터: 의상실 차림을 입었으면 구운 시트로 바꾼다. 옷을 갈아입힌 고정 인물은 npcSheets(이름 → 구운 시트)로 넘긴다.
-export function withWardrobeSheet(state,cast) {
+// 뒤뜰 · 안채 · 별채 맵에 나올 그림을 정한다. place = 지금 보이는 맵(cat · dog · ranch · lab · wardrobe · annex …).
+//   나: 그곳의 차림(안채 · 뒤뜰 · 그 외)이 의상실 차림이면 구운 시트, 통짜 그림이면 그 시트.
+//   옷을 갈아입힌 고정 인물: npcSheets(이름 → 구운 시트). 동거인은 곳마다 다른 차림을 따른다.
+export function withWardrobeSheet(state,cast,place='') {
   if (!cast || !yardOpen(state)) return cast;
   const w=wardrobeState(state);
+  const zone=zoneOfPlace(place);
   let next=cast;
-  if (w.npcLooks) {
+  const mate=zoneMate(state);
+  const names=new Set([...Object.keys(w.npcLooks || {}),...(mate && w.npcZones?.[mate] ? [mate] : [])]);
+  if (names.size) {
     const npcSheets={};
-    for (const name of Object.keys(w.npcLooks)) { const url=npcSheetUrl(name,npcLook(state,name)); if (url) npcSheets[name]=url; }
+    for (const name of names) {
+      const look=npcZoneLook(state,name,zone);
+      const url=look ? npcSheetUrl(name,look) : null;
+      if (url) npcSheets[name]=url;
+    }
     if (Object.keys(npcSheets).length) next={...next,npcSheets};
   }
-  if (!w.on) return next;
-  const url=lookSheetUrl(w);
-  if (!url) return next;
+  const mine=playerZoneLook(state,zone);
+  // 굽는 중이면 잠깐 원래 그림(통짜 그림)을 그대로 쓴다.
+  const sheet=mine.on ? lookSheetUrl(mine) || cast.sheet || null : mine.fullSrc || null;
   const home=yardHome(state);
-  return {...next,sheet:url,player:Boolean(home.mate) || Boolean(home.solo)};
+  return {...next,sheet,player:Boolean(sheet) && (Boolean(home.mate) || Boolean(home.solo))};
 }
 
 export {WARDROBE_PARTS};

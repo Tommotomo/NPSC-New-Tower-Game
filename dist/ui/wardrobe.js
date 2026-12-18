@@ -5,6 +5,7 @@
 // ui = {sub, dir, anim, zoom, spin, bg, look, profile, fullPick, scope, mannequin, crewPick, sewPick, sewFilter}
 // zoom = 거울 배율(2 · 3 · 4), spin = 자동 회전, fullPick = 거울에 비추는 통짜 그림 보관함 칸.
 // who = 거울 앞에 세운 고정 인물(''이면 나), npcLook = 그 인물에게 입혀 보는 차림(undefined = 저장된 차림, null = 본인 옷).
+// zone = 차림을 정하는 곳('other' 그 외 · 'house' 안채 · 'yard' 뒤뜰). 안채 · 뒤뜰은 나와 동거인만 따로 정한다.
 // profile = 거울에 통짜 그림을 비추는 중. 정하지 않았으면(undefined) 의상실 차림을 안 입었을 때 통짜 그림부터 비춘다.
 import {escapeHTML as h} from './shared.js';
 import {dsIcon} from './ds/primitives.js';
@@ -20,7 +21,8 @@ import {WARDROBE_TITLE,wardrobeCodex} from '../game/wardrobe-sew.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {findFixedItem} from '../game/field-kit.js';
 import {lookSheetUrl,npcLookFull} from './wardrobe-render.js';
-import {npcDressRoster,npcLook} from '../game/wardrobe-npc.js';
+import {npcDressRoster} from '../game/wardrobe-npc.js';
+import {WARDROBE_ZONES,npcZoneEntry,npcZoneLook,playerZoneEntry,playerZoneLook,zoneLabel,zoneMate} from '../game/wardrobe-zones.js';
 import {josa} from '../game/cats.js';
 import {pngDataSize} from '../game/player-profile.js';
 import {formatCompactMoney,renderMoney} from './money.js';
@@ -52,9 +54,15 @@ const scopeOf = ui=>WARDROBE_SCOPES.some(item=>item.id===ui?.scope) ? ui.scope :
 
 // 처음 열 때 거울은 지금 입은 차림을 비춘다.
 export function wardrobeLookFrom(state,ui) {
+  const who=wardrobeWho(state,ui), zone=wardrobeZone(state,ui);
+  if (who) return normalizeLook(ui.npcLook || npcZoneLook(state,who,zone) || {});
+  return normalizeLook(ui?.look || playerZoneLook(state,zone));
+}
+// 차림을 정하는 곳. 동거인이 아닌 인물은 곳을 나누지 않는다(늘 「그 외」).
+export function wardrobeZone(state,ui) {
+  const zone=ui?.zone==='house' || ui?.zone==='yard' ? ui.zone : 'other';
   const who=wardrobeWho(state,ui);
-  if (who) return normalizeLook(ui.npcLook || npcLook(state,who) || {});
-  return normalizeLook(ui?.look || wardrobeState(state));
+  return who && who!==zoneMate(state) ? 'other' : zone;
 }
 // 거울 앞에 세운 고정 인물. 신뢰가 모자라졌거나 없는 이름이면 ''(나).
 export function wardrobeWho(state,ui) {
@@ -62,20 +70,22 @@ export function wardrobeWho(state,ui) {
   return name && npcDressRoster(state).some(row=>row.name===name && row.ok) ? name : '';
 }
 // 그 인물이 거울에서 본인 옷을 입고 있는가(골라서 그렇게 했거나, 입힌 차림이 없거나).
-const npcOwnView = (state,ui,who)=>ui.npcLook===null || (ui.npcLook===undefined && !npcLook(state,who));
+export const npcOwnView = (state,ui,who)=>ui.npcLook===null || (ui.npcLook===undefined && !npcZoneLook(state,who,wardrobeZone(state,ui)));
 // 통짜 그림(머리와 옷이 한 장인 전신 시트) 보관함. 지금 다니는 한 장은 player.yardSprite, 나머지는 보관만 한다.
 const profileSprite = state=>typeof state?.player?.yardSprite==='string' ? state.player.yardSprite.trim() : '';
 const legacySprite = url=>{ const size=url.startsWith('data:') ? pngDataSize(url) : null; return Boolean(size) && size.width===384 && size.height===448; };
 // 거울에 비출 칸: 고른 칸 → 지금 다니는 그림 → 첫 칸
 function fullPick(state,ui) {
   const list=fullSheets(state);
-  const index=Number.isInteger(ui?.fullPick) && list[ui.fullPick] ? ui.fullPick : Math.max(0,list.findIndex(slot=>slot.active));
+  const index=Number.isInteger(ui?.fullPick) && list[ui.fullPick] ? ui.fullPick : Math.max(0,playerZoneLook(state,wardrobeZone(state,ui)).fullIndex ?? -1);
   return {list,index,slot:list[index] || null};
 }
 export function wardrobeProfileView(state,ui) {
   const list=fullSheets(state);
   if (!list.length) return false;
-  return typeof ui?.profile==='boolean' ? ui.profile : !wardrobeState(state).on && !ui?.look && list.some(slot=>slot.active);
+  if (typeof ui?.profile==='boolean') return ui.profile;
+  const mine=playerZoneLook(state,wardrobeZone(state,ui));
+  return !mine.on && !ui?.look && Boolean(mine.fullSrc);
 }
 
 // ------------------------------------------------------------------ 작은 조각
@@ -251,16 +261,18 @@ function mirrorOpts(ui,{still=false}={}) {
 }
 
 function profileHero(state,ui,block) {
-  const worn=wardrobeState(state);
+  const zone=wardrobeZone(state,ui), place=zone==='other' ? '' : zoneLabel(zone)+'에서 ';
+  const worn=playerZoneLook(state,zone);
   const {index,slot}=fullPick(state,ui);
   const legacy=legacySprite(slot.src);
-  const wearing=slot.active && !worn.on;
+  const wearing=!worn.on && worn.fullIndex===index;
+  const pinned=wearing && !worn.follows;      // 이곳에 따로 정해 둔 그림
   return `<section class="yard-bench kx-hero wd-hero" aria-label="전신 거울">
     <div class="wd-hero-grid">
       ${glass(null,ui,slot.src)}
       <div class="wd-hero-info">
-        <span class="wd-kicker">전신 거울 · 통짜 그림 ${index+1}번 칸</span>
-        <div class="kx-hero-title"><strong>${h(slot.name)}</strong>${wearing ? tag('입고 있음','ok') : slot.active ? tag('벗으면 이 그림') : tag('보관 중')}</div>
+        <span class="wd-kicker">전신 거울 · ${zoneLabel(zone)} · 통짜 그림 ${index+1}번 칸</span>
+        <div class="kx-hero-title"><strong>${h(slot.name)}</strong>${wearing ? tag('입고 있음','ok') : slot.active && zone==='other' ? tag('벗으면 이 그림') : tag('보관 중')}${wearing && worn.follows ? tag('그 외와 같음') : ''}</div>
         <p class="kx-hero-line">머리와 옷이 한 장인 그림이다. 섞어 입거나 물들일 수 없다.${legacy ? ' 예전 규격(384×448)이라 거울에서는 첫 칸만 보인다.' : ''}</p>
         <div class="wd-anim wd-full-name"><span class="wd-anim-label">이름</span><input type="text" class="ds-input ds-input--sm wd-input" data-wd-full-name="${index}" value="${h(slot.name)}" maxlength="${WARDROBE_FULL_NAME_MAX}" autocomplete="off" spellcheck="false" aria-label="통짜 그림 칸 이름"></div>
         ${mirrorOpts(ui,{still:legacy})}
@@ -270,14 +282,17 @@ function profileHero(state,ui,block) {
       ${block ? `<small class="kx-hero-note wd-reason">${h(block)}</small>` : ''}
       <span class="yard-status-gap"></span>
       ${button('칸 비우기','wd-full-remove',{id:String(index),title:'이 그림을 보관함에서 뺀다'})}
-      ${button(wearing ? '이 그림으로 다니는 중' : '이 그림으로 다니기','wd-full-wear',{id:String(index),primary:true,mini:false,off:wearing || block ? ' disabled' : ''})}
+      ${zone==='other' ? '' : button('「그 외」와 같게','wd-zone-clear',{off:worn.follows || block ? ' disabled' : '',title:'이곳에 따로 정한 차림을 지운다'})}
+      ${button((zone==='other' ? wearing : pinned) ? place+'이 그림으로 다니는 중' : place+'이 그림으로 다니기','wd-full-wear',{id:String(index),primary:true,mini:false,off:(zone==='other' ? wearing : pinned) || block ? ' disabled' : ''})}
     </div>
   </section>`;
 }
 
 function mirrorHero(state,ui,block,look) {
   if (wardrobeProfileView(state,ui)) return profileHero(state,ui,block);
-  const worn=wardrobeState(state);
+  const zone=wardrobeZone(state,ui);
+  const worn=playerZoneLook(state,zone);
+  const pinned=!worn.follows;                 // 이곳에 따로 정해 둔 차림이 있다(「그 외」는 늘 참)
   const locked=WARDROBE_PARTS.map(part=>look[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   const wearing=worn.on && JSON.stringify(normalizeLook(worn))===JSON.stringify(look);
   const top=wardrobeOutfitById.get(look.top), bottom=wardrobeOutfitById.get(look.bottom);
@@ -294,10 +309,10 @@ function mirrorHero(state,ui,block,look) {
     <div class="wd-hero-grid">
       ${glass(look,ui)}
       <div class="wd-hero-info">
-        <span class="wd-kicker">전신 거울</span>
-        <div class="kx-hero-title"><strong>${h(title)}</strong>${state_tag}</div>
+        <span class="wd-kicker">전신 거울 · ${zoneLabel(zone)}</span>
+        <div class="kx-hero-title"><strong>${h(title)}</strong>${state_tag}${wearing && worn.follows ? tag('그 외와 같음') : ''}</div>
         <p class="kx-hero-line">${h(line)}</p>
-        ${top?.climate && !look.own ? `<p class="kx-hero-line"><em>효과</em> ${h(top.climate)}</p>` : ''}
+        ${top?.climate && !look.own ? `<p class="kx-hero-line"><em>효과</em> ${h(top.climate)}${zone==='other' ? '' : ' (효과는 「그 외」 차림에만 붙는다)'}</p>` : ''}
         ${opts}
       </div>
     </div>
@@ -305,8 +320,10 @@ function mirrorHero(state,ui,block,look) {
       ${reason && !wearing ? `<small class="kx-hero-note wd-reason">${h(reason)}</small>` : ''}
       <span class="yard-status-gap"></span>
       ${locked.length && !block ? button('재봉 · 도감에서 보기','wd-sew-pick',{id:locked[0]}) : ''}
-      ${button('차림 벗기','wd-off',{off:worn.on && !block ? '' : ' disabled',title:profileSprite(state) ? '통짜 그림으로 돌아간다' : '다니는 통짜 그림이 없어 벗으면 뒤뜰에 나오지 않는다'})}
-      ${button(wearing ? '입고 있는 차림' : '이 차림으로 입기','wd-wear',{primary:true,mini:false,off:wearing || reason ? ` disabled${reason ? ` title="${h(reason)}"` : ''}` : ''})}
+      ${zone==='other'
+        ? button('차림 벗기','wd-off',{off:worn.on && !block ? '' : ' disabled',title:profileSprite(state) ? '통짜 그림으로 돌아간다' : '다니는 통짜 그림이 없어 벗으면 뒤뜰에 나오지 않는다'})
+        : button('「그 외」와 같게','wd-zone-clear',{off:worn.follows || block ? ' disabled' : '',title:'이곳에 따로 정한 차림을 지운다'})}
+      ${button(wearing && pinned ? '입고 있는 차림' : zone==='other' ? '이 차림으로 입기' : zoneLabel(zone)+'에서 이 차림으로 입기','wd-wear',{primary:true,mini:false,off:(wearing && pinned) || reason ? ` disabled${reason ? ` title="${h(reason)}"` : ''}` : ''})}
     </div>
   </section>`;
 }
@@ -379,8 +396,24 @@ function whoStrip(state,ui) {
     </div>`;
 }
 
+// 차림을 정할 곳: 그 외 · 안채 · 뒤뜰. 따로 정해 둔 곳에는 점이 붙는다. 동거인이 아닌 인물은 곳을 나누지 않는다.
+function zoneStrip(state,ui) {
+  const who=wardrobeWho(state,ui), zone=wardrobeZone(state,ui);
+  const allowed=!who || who===zoneMate(state);
+  const pinned=id=>Boolean(who ? npcZoneEntry(state,who,id) : playerZoneEntry(state,id));
+  const chips=WARDROBE_ZONES.map(item=>`<button type="button" class="ds-chip wd-zone-chip${pinned(item.id) ? ' is-pinned' : ''}" data-act="wd-zone" data-id="${item.id}" aria-pressed="${item.id===zone}"${allowed || item.id==='other' ? '' : ' disabled'}${pinned(item.id) ? ' title="따로 정해 둔 차림이 있다"' : ''}>${item.label}</button>`).join('');
+  const hint=allowed ? ['안채 · 뒤뜰에서 입을 차림을 따로 정한다','정하지 않은 곳은 「그 외」 차림을 따른다'] : ['곳마다 다른 차림은 나와 동거인만 정한다'];
+  return `<div class="wd-who wd-zone">
+      <span class="wd-who-label">입을 곳</span>
+      <span class="yard-seg" role="group" aria-label="차림을 정할 곳">${chips}</span>
+      <small class="wd-hint">${hint.map(h).join('<br>')}</small>
+    </div>`;
+}
+
 function npcHero(state,ui,block,who,look) {
-  const saved=npcLook(state,who);
+  const zone=wardrobeZone(state,ui);
+  const saved=npcZoneLook(state,who,zone);                               // 그곳에서 지금 입는 차림(null = 본인 옷)
+  const pinned=zone==='other' || Boolean(npcZoneEntry(state,who,zone));  // 이곳에 따로 정해 둔 차림이 있다
   const own=npcOwnView(state,ui,who);
   const sheet=yardSheetOf(who);
   const locked=own ? [] : WARDROBE_PARTS.map(part=>look[part]).filter(id=>id && !wardrobeUnlocked(state,id));
@@ -399,8 +432,8 @@ function npcHero(state,ui,block,who,look) {
     <div class="wd-hero-grid">
       ${own ? glass(null,ui,YARD_SHEET_DIR+sheet.file) : glass(npcLookFull(who,look),ui)}
       <div class="wd-hero-info">
-        <span class="wd-kicker">전신 거울 · ${h(who)}</span>
-        <div class="kx-hero-title"><strong>${h(title)}</strong>${stateTag}</div>
+        <span class="wd-kicker">전신 거울 · ${h(who)} · ${zoneLabel(zone)}</span>
+        <div class="kx-hero-title"><strong>${h(title)}</strong>${stateTag}${wearing && !pinned ? tag('그 외와 같음') : ''}</div>
         <p class="kx-hero-line">${h(line)}</p>
         <p class="kx-hero-line">옷의 효과는 등반자에게만 붙는다. 여기서는 겉모습만 바꾼다.</p>
         ${mirrorOpts(ui)}
@@ -409,15 +442,17 @@ function npcHero(state,ui,block,who,look) {
     <div class="kx-hero-acts">
       ${reason && !wearing ? `<small class="kx-hero-note wd-reason">${h(reason)}</small>` : ''}
       <span class="yard-status-gap"></span>
-      ${button('원래 옷으로','wd-npc-off',{off:saved && !block ? '' : ' disabled',title:'입힌 차림을 벗기고 본인 옷으로 돌린다'})}
-      ${button(wearing ? '입고 있는 차림' : own ? '원래 옷으로 입히기' : '이 차림으로 입히기','wd-wear',{primary:true,mini:false,off:wearing || reason ? ` disabled${reason ? ` title="${h(reason)}"` : ''}` : ''})}
+      ${zone==='other'
+        ? button('원래 옷으로','wd-npc-off',{off:saved && !block ? '' : ' disabled',title:'입힌 차림을 벗기고 본인 옷으로 돌린다'})
+        : button('「그 외」와 같게','wd-zone-clear',{off:!pinned || block ? ' disabled' : '',title:'이곳에 따로 정한 차림을 지운다'})}
+      ${button(wearing && pinned ? '입고 있는 차림' : (zone==='other' ? '' : zoneLabel(zone)+'에서 ')+(own ? '원래 옷으로 입히기' : '이 차림으로 입히기'),'wd-wear',{primary:true,mini:false,off:(wearing && pinned) || reason ? ` disabled${reason ? ` title="${h(reason)}"` : ''}` : ''})}
     </div>
   </section>`;
 }
 
 function npcBody(state,ui,who,look) {
   const scope=scopeOf(ui);
-  const saved=npcLook(state,who);
+  const saved=npcZoneLook(state,who,wardrobeZone(state,ui));
   const own=npcOwnView(state,ui,who);
   const sheet=yardSheetOf(who);
   const worn=saved ? {on:true,...normalizeLook(saved)} : {on:false};
@@ -434,7 +469,7 @@ function npcBody(state,ui,who,look) {
     : '';
   const hint=scope==='set' ? `옷을 누르면 ${who}에게 한 벌로 입혀 본다` : `${WARDROBE_SCOPES.find(s=>s.id===scope).label}만 바꿔 섞어 입힌다`;
   const dyeParts=own ? [] : WARDROBE_PARTS.filter(part=>look[part]);
-  return `${whoStrip(state,ui)}
+  return `${whoStrip(state,ui)}${zoneStrip(state,ui)}
     <div class="kx-controls">
       <span class="yard-seg" role="group" aria-label="입힐 부위">${WARDROBE_SCOPES.map(item=>`<button type="button" class="ds-chip" data-act="wd-scope" data-id="${item.id}" aria-pressed="${item.id===scope}">${item.label}</button>`).join('')}</span>
       <small class="wd-hint">${h(hint)}</small>
@@ -449,7 +484,8 @@ function npcBody(state,ui,who,look) {
 
 function mirrorBody(state,ui,look) {
   const scope=scopeOf(ui);
-  const worn=wardrobeState(state);
+  const zone=wardrobeZone(state,ui);
+  const worn=playerZoneLook(state,zone);
   const profile=wardrobeProfileView(state,ui);
   const pool=MIRROR_OUTFITS.filter(item=>scope!=='hat' || item.hasHat);
   const none=scope==='hat'
@@ -461,9 +497,9 @@ function mirrorBody(state,ui,look) {
   const full=fullPick(state,ui);
   const fullCards=full.list.map((slot,i)=>{
     const picked=profile && i===full.index;
-    const wearing=slot.active && !worn.on;
+    const wearing=!worn.on && worn.fullIndex===i;
     return `<button type="button" class="wd-card is-mine${picked ? ' is-selected' : ''}${wearing ? ' is-worn' : ''}" data-act="wd-full-pick" data-id="${i}" aria-pressed="${picked}">
-      ${sheetPic(slot.src,legacySprite(slot.src))}<span class="wd-card-meta"><b>${h(slot.name)}</b><small>${wearing ? '입는 중' : slot.active ? '벗으면 이 그림' : '보관 중'}</small></span>
+      ${sheetPic(slot.src,legacySprite(slot.src))}<span class="wd-card-meta"><b>${h(slot.name)}</b><small>${wearing ? '입는 중' : slot.active && zone==='other' ? '벗으면 이 그림' : '보관 중'}</small></span>
     </button>`;
   }).join('');
   const fullRoom=full.list.length<WARDROBE_FULL_MAX;
@@ -480,12 +516,12 @@ function mirrorBody(state,ui,look) {
   const dyeParts=profile ? [] : WARDROBE_PARTS.filter(part=>look[part] && !(look.own && part!=='hat'));
   const dyeNote=profile ? '통짜 그림은 한 장이라 물들이지 않는다. 위에서 옷을 고르면 부위마다 물들일 수 있다.'
     : look.own ? '직접 올린 옷은 그린 색 그대로 입는다.'+(dyeParts.length ? ' 모자는 물들일 수 있다.' : '') : '';
-  return `${whoStrip(state,ui)}
+  return `${whoStrip(state,ui)}${zoneStrip(state,ui)}
     <div class="kx-controls">
       <span class="yard-seg" role="group" aria-label="입힐 부위">${WARDROBE_SCOPES.map(item=>`<button type="button" class="ds-chip" data-act="wd-scope" data-id="${item.id}" aria-pressed="${item.id===scope}">${item.label}</button>`).join('')}</span>
       <small class="wd-hint">${h(hint)}</small>
     </div>
-    <div class="wd-grid">${ownCard}${none}${pool.map(item=>outfitCard(state,look,scope,item,profile)).join('')}</div>
+    <div class="wd-grid">${ownCard}${none}${pool.map(item=>outfitCard(state,look,scope,item,profile,worn)).join('')}</div>
     <section class="wd-block wd-fulls" aria-label="통짜 그림 보관함">
       <div class="wd-block-head"><b>통짜 그림 보관함 <span class="dossier-mono">${full.list.length}/${WARDROBE_FULL_MAX}</span></b>
         <span class="wd-block-acts"><small>머리 + 옷이 한 장인 전신 시트 · 올리면 바로 저장</small>${button('+ PNG 칸 추가','wd-upload',{id:'full',off:fullRoom ? '' : ' disabled',title:fullRoom ? '192×720 통합 시트(PNG)를 새 칸에 올린다' : `보관함은 ${WARDROBE_FULL_MAX}칸까지다. 안 쓰는 칸을 비우고 올린다`})}</span>

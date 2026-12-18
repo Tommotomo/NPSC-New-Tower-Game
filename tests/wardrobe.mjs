@@ -610,3 +610,99 @@ test('머리만 있는 시트: 얼굴의 피부색으로 맨몸 틀을 다시 �
   // 얼굴 자리가 비어 있으면 칠하지 않는다
   assert.equal(tintPreset(sheet(),preset,W,H),null);
 });
+
+test('곳마다 다른 차림: 안채 · 뒤뜰 · 그 외를 따로 정한다(나와 동거인만) · 정하지 않은 곳은 「그 외」를 따른다', async ()=>{
+  const zones=await import('../dist/game/wardrobe-zones.js');
+  const {dressNpc,npcLook}=await import('../dist/game/wardrobe-npc.js');
+  const {setHousemate}=await import('../dist/game/yard.js');
+  const {zoneOfPlace,playerZoneLook,wearZoneLook,wearZoneFull,clearZone,npcZoneLook,dressNpcZone,clearNpcZone}=zones;
+  // 맵 → 구역
+  assert.deepEqual(['kitchen','lab','wardrobe','cat','dog','ranch','annex',''].map(zoneOfPlace),['house','house','house','yard','yard','yard','other','other']);
+  const state=setup({cleared:16});
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:['rain-cape']};
+  // 그 외 = 기본 차림. 안채 · 뒤뜰은 정하기 전에는 그대로 따른다
+  wearLook(state,{top:'climber',bottom:'climber'});
+  for (const zone of ['other','house','yard']) assert.equal(playerZoneLook(state,zone).top,'climber');
+  assert.equal(playerZoneLook(state,'house').follows,true);
+  assert.equal(playerZoneLook(state,'other').follows,false);
+  // 안채에서만 마실복, 뒤뜰에서만 일옷 + 물들인 색
+  wearZoneLook(state,'house',{top:'house',bottom:'house'});
+  wearZoneLook(state,'yard',{top:'yardwork',bottom:'yardwork',dye:{hat:null,top:'#344973',bottom:null}});
+  assert.deepEqual(['other','house','yard'].map(zone=>playerZoneLook(state,zone).top),['climber','house','yardwork']);
+  assert.equal(playerZoneLook(state,'yard').dye.top,'#344973');
+  assert.equal(playerZoneLook(state,'house').follows,false);
+  valid(state);
+  assert.equal(playerZoneLook(reload(state),'house').top,'house');
+  // 「그 외」를 갈아입어도 따로 정한 곳은 그대로, 옷장에 없는 옷은 못 정한다
+  wearLook(state,{top:'rain-cape',bottom:'rain-cape'});
+  assert.deepEqual(['other','house','yard'].map(zone=>playerZoneLook(state,zone).top),['rain-cape','house','yardwork']);
+  assert.throws(()=>wearZoneLook(state,'house',{top:'fur-parka',bottom:'fur-parka'}),/거울로만/u);
+  assert.throws(()=>wearZoneLook(state,'other',{top:'house',bottom:'house'}),/안채와 뒤뜰/u);
+  // 곳마다 통짜 그림도 따로: 뒤뜰에서는 보관함 둘째 그림
+  addFullSheet(state,'https://example.com/a.png','가'); addFullSheet(state,'https://example.com/b.png','나'); addFullSheet(state,'https://example.com/c.png','다');
+  wearZoneFull(state,'yard',2);
+  assert.equal(playerZoneLook(state,'yard').on,false);
+  assert.equal(playerZoneLook(state,'yard').fullSrc,'https://example.com/c.png');
+  assert.equal(playerZoneLook(state,'other').on,true);                    // 그 외는 여전히 의상실 차림
+  valid(state);
+  // 앞 칸을 비우면 번호가 당겨지고, 가리키던 칸을 비우면 그곳은 「그 외」를 따른다
+  removeFullSheet(state,1);
+  assert.equal(playerZoneLook(state,'yard').fullSrc,'https://example.com/c.png');
+  assert.equal(wardrobeState(state).zones.yard.full,1);
+  removeFullSheet(state,1);
+  assert.equal(playerZoneLook(state,'yard').follows,true);
+  valid(state);
+  // 「그 외」와 같게
+  clearZone(state,'house');
+  assert.equal(playerZoneLook(state,'house').top,'rain-cape');
+  assert.ok(!Object.hasOwn(wardrobeState(state),'zones'));
+  assert.throws(()=>clearZone(state,'house'),/이미/u);
+  // 동거인: 편도아(신뢰 80). 동거인이 아니면 곳을 나눌 수 없다
+  assert.throws(()=>dressNpcZone(state,'편도아','house',{top:'house',bottom:'house'}),/나와 동거인만/u);
+  setHousemate(state,'편도아');
+  dressNpc(state,'편도아',{top:'climber',bottom:'climber'});             // 그 외
+  dressNpcZone(state,'편도아','house',{top:'house',bottom:'house'});     // 안채에서는 마실복
+  dressNpcZone(state,'편도아','yard',null);                              // 뒤뜰에서는 본인 옷
+  assert.equal(npcZoneLook(state,'편도아','other').top,'climber');
+  assert.equal(npcZoneLook(state,'편도아','house').top,'house');
+  assert.equal(npcZoneLook(state,'편도아','yard'),null);
+  valid(state);
+  assert.equal(npcZoneLook(reload(state),'편도아','house').top,'house');
+  clearNpcZone(state,'편도아','yard');
+  assert.equal(npcZoneLook(state,'편도아','yard').top,'climber');
+  // 동거인이 바뀌면 곳마다 정한 차림은 쓰이지 않고 기본 차림만 남는다
+  setHousemate(state,'');
+  assert.equal(npcZoneLook(state,'편도아','house').top,'climber');
+  assert.equal(npcLook(state,'편도아').top,'climber');
+  valid(state);
+});
+
+test('곳마다 다른 차림 화면: 「입을 곳」 고르기 · 그곳에서 입기 · 「그 외」와 같게', async ()=>{
+  const {wearZoneLook}=await import('../dist/game/wardrobe-zones.js');
+  const {setHousemate}=await import('../dist/game/yard.js');
+  const state=setup({cleared:16});
+  wearLook(state,{top:'climber',bottom:'climber'});
+  let html=wardrobeView(state,{sub:'mirror'});
+  assert.match(html,/data-act="wd-zone" data-id="other" aria-pressed="true"/u);
+  assert.match(html,/data-act="wd-zone" data-id="house" aria-pressed="false"/u);
+  assert.match(html,/전신 거울 · 그 외/u);
+  // 안채를 고르면 아직 정하지 않았으니 「그 외」 차림을 비추고, 그곳에서 입기 단추가 나온다
+  html=wardrobeView(state,{sub:'mirror',zone:'house'});
+  assert.match(html,/전신 거울 · 안채/u);
+  assert.match(html,/그 외와 같음/u);
+  assert.match(html,/안채에서 이 차림으로 입기/u);
+  assert.match(html,/data-act="wd-zone-clear" disabled/u);
+  wearZoneLook(state,'house',{top:'house',bottom:'house'});
+  html=wardrobeView(state,{sub:'mirror',zone:'house'});
+  assert.match(html,/wd-zone-chip is-pinned" data-act="wd-zone" data-id="house"/u);
+  assert.match(html,/data-act="wd-piece" data-id="house" aria-pressed="true"/u);
+  assert.doesNotMatch(html,/data-act="wd-zone-clear" disabled/u);
+  // 동거인이 아닌 인물을 세우면 곳을 고를 수 없다
+  html=wardrobeView(state,{sub:'mirror',who:'편도아',zone:'house'});
+  assert.match(html,/전신 거울 · 편도아 · 그 외/u);
+  assert.match(html,/data-act="wd-zone" data-id="house" aria-pressed="false" disabled/u);
+  setHousemate(state,'편도아');
+  html=wardrobeView(state,{sub:'mirror',who:'편도아',zone:'house'});
+  assert.match(html,/전신 거울 · 편도아 · 안채/u);
+  assert.match(html,/안채에서 /u);
+});

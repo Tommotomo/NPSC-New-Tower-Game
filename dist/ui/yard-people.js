@@ -409,7 +409,7 @@ function petReact(doc,stage,person,target,win) {
   },PET_HOLD_MS);
 }
 
-// 앱이 한 번 부른다. getCast()는 {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null}을 돌려준다.
+// 앱이 한 번 부른다. getCast(place)는 그 맵에서의 {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null, npcSheets}를 돌려준다.
 export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
   if (!doc) return;
   if (loops.has(doc)) return loops.get(doc);
@@ -456,7 +456,7 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       castAt=now;
       lastGeoKey=geo?.key || null;
       let wanted=null;
-      try { wanted=getCast(); } catch { wanted=null; }
+      try { wanted=getCast(geo?.place || ''); } catch { wanted=null; }   // 맵마다 차림이 다를 수 있어 지금 맵을 넘긴다
       // 별채에서는 내 캐릭터(스프라이트가 있으면)와 현재 별채 연인(또는 동거인)이 함께 나타난다.
       const effective=isAnnex
         ? {player:Boolean(wanted?.sheet), sheet:wanted?.sheet || null, mate:annexPartner || wanted?.mate || null, npcSheets:wanted?.npcSheets}

@@ -104,7 +104,8 @@ import {addFullSheet, fullSheets, removeFullSheet, renameFullSheet, takeOffLook,
 import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {dressNpc, undressNpc} from './game/wardrobe-npc.js';
-import {wardrobeLookFrom, wardrobeWho} from './ui/wardrobe.js';
+import {npcOwnView, wardrobeLookFrom, wardrobeWho, wardrobeZone} from './ui/wardrobe.js';
+import {clearNpcZone, clearZone, dressNpcZone, wearZoneFull, wearZoneLook} from './game/wardrobe-zones.js';
 import {buyPattern, cancelSewing, claimSewing, startSewing, wearWardrobeTitle} from './game/wardrobe-sew.js';
 import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
@@ -407,7 +408,7 @@ function preloadTypefaces() {
 }
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
-startYardPeople(document,()=>withWardrobeSheet(state,yardCast(state)));
+startYardPeople(document,place=>withWardrobeSheet(state,yardCast(state),place));
 // 의상실 거울 시트를 다 구우면 의상실이 열려 있을 때 다시 그린다.
 onWardrobeBaked(()=>{ if (houseTab !== 'wardrobe') return; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); });
 startPorchPeople(document);
@@ -5340,11 +5341,31 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('house',host);
     return;
   }
+  if (action === 'wd-zone') {
+    // 차림을 정할 곳(그 외 · 안채 · 뒤뜰) 바꾸기. 거울은 그곳에서 지금 입는 차림부터 비춘다.
+    wardrobeUi = {...wardrobeUi, zone:id === 'house' || id === 'yard' ? id : 'other', look:null, npcLook:undefined, profile:undefined, fullPick:undefined};
+    sfx.play('click');
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (action === 'wd-zone-clear') {
+    // 그곳에 따로 정한 차림을 지우고 「그 외」를 따른다.
+    const who = wardrobeWho(state,wardrobeUi), zone = wardrobeZone(state,wardrobeUi);
+    let line = '';
+    const ok = await update(next => { line = who ? clearNpcZone(next,who,zone) : clearZone(next,zone); });
+    if (ok) wardrobeUi = {...wardrobeUi, look:null, npcLook:undefined, profile:undefined, fullPick:undefined};
+    show();
+    if (ok && line) showToast('의상실', line);
+    sfx.play('click');
+    return;
+  }
   if (action === 'wd-full-wear' || action === 'wd-full-remove') {
     // 통짜 그림 보관함: 그 그림으로 다니기 · 칸 비우기.
     const index = Number(id) || 0;
     let line = '';
-    const ok = await update(next => { line = action === 'wd-full-wear' ? wearFullSheet(next,index) : removeFullSheet(next,index); });
+    const zone = wardrobeZone(state,wardrobeUi);
+    const ok = await update(next => { line = action === 'wd-full-remove' ? removeFullSheet(next,index) : zone !== 'other' ? wearZoneFull(next,zone,index) : wearFullSheet(next,index); });
     if (ok && action === 'wd-full-remove') wardrobeUi = {...wardrobeUi, fullPick:undefined, profile:fullSheets(state).length ? wardrobeUi.profile : false};
     show();
     if (ok && line) showToast('의상실', line);
@@ -5447,10 +5468,12 @@ document.addEventListener('click',async event => {
     // 거울의 차림을 입거나 벗는다(고정 인물을 세웠으면 그 인물에게 입히거나 원래 옷으로 돌린다). 턴과 게임 시간을 쓰지 않는다.
     const look = wardrobeLookFrom(state,wardrobeUi);
     const who = wardrobeWho(state,wardrobeUi);
-    const own = who && (wardrobeUi.npcLook === null || action === 'wd-npc-off');
+    const zone = wardrobeZone(state,wardrobeUi);      // 안채 · 뒤뜰이면 그곳의 차림만 바꾼다(나와 동거인)
+    const own = who && (action === 'wd-npc-off' || npcOwnView(state,wardrobeUi,who));
     let line = '';
     const ok = await update(next => {
-      line = who ? (own ? undressNpc(next,who) : dressNpc(next,who,look))
+      if (zone !== 'other') line = who ? dressNpcZone(next,who,zone,own ? null : look) : wearZoneLook(next,zone,look);
+      else line = who ? (own ? undressNpc(next,who) : dressNpc(next,who,look))
         : action === 'wd-wear' ? wearLook(next,look) : takeOffLook(next);
     });
     if (ok && who) wardrobeUi = {...wardrobeUi, npcLook:undefined};

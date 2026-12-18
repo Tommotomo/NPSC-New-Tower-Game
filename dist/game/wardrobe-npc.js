@@ -37,14 +37,20 @@ function saveLooks(state,looks) {
   state.tower.yard.wardrobe=Object.keys(looks).length ? {...rest,npcLooks:looks} : rest;
 }
 
-export function dressNpc(state,name,look) {
+// 그 인물에게 그 차림을 입힐 수 있는지 살피고, 저장할 다섯 값을 돌려준다(안 되면 던진다).
+export function checkNpcDress(state,name,look) {
   guard(state,name);
   const row=npcDressRoster(state).find(item=>item.name===name);
   if (!row?.ok) throw new Error(`${name}에게 옷을 입히려면 신뢰가 ${WARDROBE_NPC_TRUST} 이상이어야 해 (지금 ${row?.score ?? 0}).`);
   const next=normalizeLook(look);
   const locked=WARDROBE_PARTS.map(part=>next[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   if (locked.length) throw new Error(`「${wardrobeOutfitById.get(locked[0]).name}」은 아직 옷장에 없는 옷이라 거울로만 볼 수 있어.`);
-  saveLooks(state,{...(wardrobeState(state).npcLooks || {}),[name]:{hat:next.hat,top:next.top,bottom:next.bottom,dye:next.dye,hatOff:next.hatOff}});
+  return {hat:next.hat,top:next.top,bottom:next.bottom,dye:next.dye,hatOff:next.hatOff};
+}
+
+export function dressNpc(state,name,look) {
+  const entry=checkNpcDress(state,name,look);
+  saveLooks(state,{...(wardrobeState(state).npcLooks || {}),[name]:entry});
   return `${name}에게 거울 앞 차림을 입혔다. 뒤뜰에서도 이 차림으로 다닌다.`;
 }
 

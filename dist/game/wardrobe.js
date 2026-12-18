@@ -63,6 +63,8 @@ function saveFulls(state,list) {
   const {fulls,...rest}=wardrobeState(state);
   state.tower.yard.wardrobe=list.length ? {...rest,fulls:list.map(slot=>({name:slot.name,src:slot.src}))} : rest;
 }
+// 보관함을 지금 보이는 그대로 저장에 옮겨 적는다(예전 저장의 그림이 첫 칸으로 굳는다). 칸 번호를 기억해야 할 때 먼저 부른다.
+export function keepFullSheets(state) { saveFulls(state,fullSheets(state)); }
 function fullAt(state,index) {
   const list=fullSheets(state);
   if (!Number.isInteger(index) || index<0 || index>=list.length) throw new Error('보관함에 없는 칸이야.');
@@ -96,6 +98,17 @@ export function removeFullSheet(state,index) {
   const list=fullAt(state,index);
   const [gone]=list.splice(index,1);
   saveFulls(state,list);
+  // 곳마다 정한 차림이 이 칸을 가리키고 있었으면 그곳은 「그 외」를 따르게 하고, 뒤 칸 번호는 하나씩 당긴다.
+  const w=wardrobeState(state);
+  if (w.zones) {
+    const zones={};
+    for (const [zone,entry] of Object.entries(w.zones)) {
+      if (entry.on || !Number.isInteger(entry.full)) zones[zone]=entry;
+      else if (entry.full!==index) zones[zone]={...entry,full:entry.full>index ? entry.full-1 : entry.full};
+    }
+    const {zones:old,...rest}=w;
+    state.tower.yard.wardrobe=Object.keys(zones).length ? {...rest,zones} : rest;
+  }
   if (!gone.active) return `「${gone.name}」 칸을 비웠다.`;
   delete state.player.yardSprite;
   return wardrobeState(state).on ? `「${gone.name}」 칸을 비웠다.` : `「${gone.name}」 칸을 비웠다. 다른 그림을 고르거나 의상실 차림을 입기 전에는 뒤뜰에 내 캐릭터가 나오지 않는다.`;
