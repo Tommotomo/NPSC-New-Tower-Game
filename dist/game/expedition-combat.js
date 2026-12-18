@@ -1,3 +1,4 @@
+import {wardrobeDungeonPerk} from './wardrobe-state.js';
 import {pruneExcessEquipped} from './equipment.js';
 import {guildRouteCovers} from './guild-route.js';
 import {MANA_RECOVERY_VERSION,manaRecovery,usesManaRecoverySlots} from './mana-recovery.js';
@@ -244,7 +245,7 @@ export function environmentalCombatModifiers(state) {
   const sticky=Number.isInteger(activeFloor) && trail?.stickyFloor===activeFloor;
   const fatigueScale=fatigue>=2 ? Math.max(0.7,1-(fatigue-1)*0.1) : 1;
   const visit=outerCombatSite(state);
-  const disarmed=visit?.dungeon.rule.disarmedScale && visit.run.rule>0;
+  const disarmed=visit?.dungeon.rule.disarmedScale && visit.run.rule>0 && wardrobeDungeonPerk(state,visit.dungeon.id)?.kind!=='blade';
   const damageScale=fatigueScale*(disarmed ? visit.dungeon.rule.disarmedScale : 1);
   const rangedScale=wind>=2 ? 0.85 : 1;
   const wetPowerBonus=wet>=2 ? 2 : 0;

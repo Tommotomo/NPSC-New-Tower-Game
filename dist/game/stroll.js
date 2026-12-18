@@ -11,6 +11,7 @@
 //   af:소식ID         여파 기척. 결말이 난 뒤 7일 동안.
 //   ev:소식ID|r1      사건 기척(근거 길). 뽑지 않고, 한 바퀴 돈 뒤 「사건」 칸에 늘 보인다.
 //   zone:구역ID       어귀에서 보이는 구역. 다가가면 그 구역으로 들어간다.
+import {wardrobeWearing} from './wardrobe-state.js';
 import {placeById} from './data.js';
 import {advanceWorldClock,worldTime,worldWeather} from './world-clock.js';
 import {districtsOf,inDistrict} from './districts.js';
@@ -302,6 +303,7 @@ export function approachFor(state, {card, best, way, extras = []}) {
   if (pointedBy) parts.push({label:withSubject(pointedBy)+' 짚음', value:1});
   const standing = strollTown(state) ? standingBonus(state, strollTown(state).id) : null;
   if (standing) parts.push(standing);
+  if (['belgora','yarna'].includes(strollTown(state)?.id) && wardrobeWearing(state,'belgora-lamplighter')) parts.push({label:'등불지기 외투', value:1});
   for (const extra of extras) parts.push(extra);
   const score = parts.reduce((sum, part) => sum + part.value, 0);
   const grade = score <= 0 ? 'low' : score >= 4 ? 'best' : 'ok';

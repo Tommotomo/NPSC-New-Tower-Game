@@ -17,6 +17,7 @@ import {monsterManaStoneDrop} from './mana-stone-loot.js';
 import {formatMoney} from './currency.js';
 import {playResource} from './play-resources.js';
 import {SKILL_ROLE_VERSION} from './skill-roles.js';
+import {wardrobeDungeonPerk} from './wardrobe-state.js';
 import {OD1_ITEMS,OUTER_DUNGEONS,ROOM_WATER_LABEL,outerDungeonByGate,outerDungeonById} from './outer-dungeon-data.js';
 import {
   archiveFoeAwake,dungeonEntryStatus,dungeonMoves,dungeonRecoveryAction,dungeonRoundChange,dungeonRuleFailed,dungeonTimeWindow,
@@ -160,17 +161,23 @@ function enterAction(state,dungeon,approach=null,primary=true) {
       const run = book[dungeon.id] ||= initialDungeonRecord();
       // 다른 길로 떠밀려 나갔던 지난 입장의 주머니는 갚지 않은 것으로 넘긴다.
       if (run.inside) settleLeave(dungeon, run, false);
-      const bonus = run.credit;
+      const outfit = wardrobeDungeonPerk(s, dungeon.id);
+      const bonus = run.credit + (outfit?.kind==='breath' ? 1 : 0);
       run.inside = true;
       run.room = 0;
       run.base = base;
       run.max = rule.max + bonus;
       run.rule = approach?.value ?? initialRuleValue(rule,bonus);
       if (rule.id==='keys') run.notaryRoom=0;
+      // 김: 욕장 가운을 입고 들어오면 첫 김 구멍 방에 줄을 맨 것처럼 김이 차지 않는다.
+      const firstSteam = outfit?.kind==='steam' ? dungeon.rooms.find(room=>room.steam) : null;
+      if (firstSteam) (run.anchors ||= {})[firstSteam.index] = true;
+      const credit = run.credit;
       run.credit = 0;
       run.borrowed = {};
       run.entered++;
-      return bonus ? {receipt:'지난번에 주머니를 다 채워 걸었다 · '+rule.name+' +'+bonus} : null;
+      const notes = [credit ? '지난번에 주머니를 다 채워 걸었다 · '+rule.name+' +'+credit : '', outfit ? outfit.name+' · '+(outfit.kind==='breath' ? rule.name+' +1' : outfit.kind==='steam' ? '첫 김 구멍에 김이 차지 않는다' : '무기를 맡겨도 공격이 무뎌지지 않는다') : ''].filter(Boolean);
+      return notes.length ? {receipt:notes.join(' · ')} : null;
     },
   });
 }

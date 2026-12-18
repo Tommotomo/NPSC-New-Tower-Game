@@ -2,9 +2,12 @@
 // 재봉은 한 번에 한 벌. 재료와 동화를 내고 뒤뜰 시계로 시간이 지나면 「받기」로 옷장에 넣는다(한 번 지으면 영구 보유).
 // 15층(목장)이 열려야 작업대를 쓸 수 있다. 창 행동은 턴 · 모델 호출 0이고, 탑 안 · 장면 진행 중 · 교전 중엔 막힌다.
 import {
-  WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MILESTONES,WARDROBE_OUTFITS,WARDROBE_SEW_RECIPES,WARDROBE_STEAM_PRESS,wardrobeOutfitById,
+  WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MILESTONES,WARDROBE_OUTFITS,WARDROBE_PATTERN_STANDING,WARDROBE_SEW_RECIPES,WARDROBE_STEAM_PRESS,
+  WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeOutfitById,
 } from './wardrobe-data.js';
-import {wardrobeCollectedCount,wardrobeHasOutfit} from './wardrobe-state.js';
+import {wardrobeCollectedCount,wardrobeHasOutfit,wardrobeHasPattern} from './wardrobe-state.js';
+import {townStanding} from './town-standing.js';
+import {placeById} from './data.js';
 import {wardrobeState} from './wardrobe.js';
 import {yardBlock} from './yard.js';
 import {hasYardUpgrade} from './yard-upgrades-data.js';
@@ -87,9 +90,12 @@ export function wardrobeCodex(state) {
       const mats=recipe.mats.map(spec=>({...spec,owned:ownedCount(state,spec),ok:ownedCount(state,spec)>=spec.qty}));
       const missing=mats.find(spec=>!spec.ok);
       row.recipe={...recipe,mats,minutes:sewMinutes(state,item.id)};
-      row.how=`재봉 · 재료는 ${recipe.source}`;
+      row.how=item.unlock==='town' ? `${placeById[item.town]?.name || recipe.source} 도안 · 단골 표식 「얼굴을 앎」부터` : `재봉 · 재료는 ${recipe.source}`;
       row.sewing=job?.id===item.id;
-      row.reason=owned ? '이미 지었다' : row.sewing ? (job.done ? '다 지었다 · 받기를 눌러 옷장에 건다' : '재봉틀에서 짓는 중') : block || (job ? '재봉틀에 다른 옷이 올라가 있어.' : missing ? `${missing.label} ${missing.qty}개 필요 (가진 것 ${missing.owned})` : coins<recipe.coins ? `${formatMoney(recipe.coins)}이 필요해.` : '');
+      row.art=wardrobeHasArt(item);
+      row.pattern=wardrobeHasPattern(state,item.id);
+      if (item.unlock==='town' && !row.pattern && !owned) row.buy=patternOffer(state,item);
+      row.reason=owned ? '이미 지었다' : !row.art ? '옷 그림 준비 중' : !row.pattern ? '도안이 없어' : row.sewing ? (job.done ? '다 지었다 · 받기를 눌러 옷장에 건다' : '재봉틀에서 짓는 중') : block || (job ? '재봉틀에 다른 옷이 올라가 있어.' : missing ? `${missing.label} ${missing.qty}개 필요 (가진 것 ${missing.owned})` : coins<recipe.coins ? `${formatMoney(recipe.coins)}이 필요해.` : '');
       row.canSew=!row.reason;
     }
     return row;
@@ -102,6 +108,32 @@ export function wardrobeCodex(state) {
   };
 }
 
+// 마을 도안: 그 마을에 있고 단골 표식이 「얼굴을 앎」 이상이면 산다.
+function patternOffer(state,item) {
+  const recipe=WARDROBE_SEW_RECIPES[item.id];
+  const town=placeById[item.town];
+  const level=townStanding(state,item.town).level;
+  const here=state?.place===item.town;
+  const reason=!wardrobeHasArt(item) ? '옷 그림 준비 중'
+    : !here ? `${town?.name || item.town}에 가야 도안을 살 수 있어.`
+    : level<WARDROBE_PATTERN_STANDING ? `${town?.name || item.town}의 단골 표식이 「얼굴을 앎」이 되어야 해.`
+    : (state.field?.coins ?? 0)<recipe.pattern ? `${formatMoney(recipe.pattern)}이 필요해.` : '';
+  return {price:recipe.pattern,town:town?.name || item.town,here,reason,can:!reason};
+}
+
+export function buyPattern(state,id) {
+  const block=yardBlock(state);
+  if (block) throw new Error(block);
+  const item=wardrobeOutfitById.get(id);
+  if (!item || item.unlock!=='town') throw new Error('마을에서 파는 도안이 아니야.');
+  if (wardrobeHasPattern(state,id) || wardrobeHasOutfit(state,id)) throw new Error('이미 가진 도안이야.');
+  const offer=patternOffer(state,item);
+  if (offer.reason) throw new Error(offer.reason);
+  state.field.coins-=offer.price;
+  writeWardrobe(state,{patterns:[...(wardrobeState(state).patterns || []),id]});
+  return note(state,`${offer.town}에서 「${item.name}」 도안을 샀다 (${formatMoney(offer.price)}). 의상실 재봉 작업대에서 지을 수 있다.`);
+}
+
 export function startSewing(state,id) {
   const block=sewBlock(state);
   if (block) throw new Error(block);
@@ -109,6 +141,8 @@ export function startSewing(state,id) {
   const recipe=WARDROBE_SEW_RECIPES[id];
   if (!item || !recipe) throw new Error('재봉으로 짓는 옷이 아니야.');
   if (wardrobeHasOutfit(state,id)) throw new Error(`「${item.name}」은(는) 이미 옷장에 있어.`);
+  if (!wardrobeHasArt(item)) throw new Error(`「${item.name}」은(는) 아직 옷 그림이 준비 중이야.`);
+  if (!wardrobeHasPattern(state,id)) throw new Error(`「${item.name}」 도안이 없어. 그 마을에서 먼저 사 와.`);
   if (wardrobeState(state).sewing) throw new Error('재봉틀에 다른 옷이 올라가 있어. 먼저 받거나 내려 줘.');
   for (const spec of recipe.mats) if (ownedCount(state,spec)<spec.qty) throw new Error(`${spec.label}이(가) ${spec.qty}개 필요해.`);
   if ((state.field?.coins ?? 0)<recipe.coins) throw new Error(`${formatMoney(recipe.coins)}이 필요해.`);
@@ -148,9 +182,9 @@ export function claimSewing(state) {
 
 export const WARDROBE_TITLE = '만 갈래 옷자락';
 
-// 도감 13벌을 모두 모으면 프로필 칭호로 「만 갈래 옷자락」을 달 수 있다(달지 않아도 된다).
+// 도감 13벌을 모으면 프로필 칭호로 「만 갈래 옷자락」을 달 수 있다(달지 않아도 된다).
 export function wearWardrobeTitle(state) {
-  if (wardrobeCollectedCount(state)<WARDROBE_OUTFITS.length) throw new Error(`도감 ${WARDROBE_OUTFITS.length}벌을 모두 모아야 달 수 있는 칭호야.`);
+  if (wardrobeCollectedCount(state)<WARDROBE_TITLE_AT) throw new Error(`도감 ${WARDROBE_TITLE_AT}벌을 모아야 달 수 있는 칭호야.`);
   const sheet=state?.player?.sheet;
   if (!sheet || typeof sheet!=='object') throw new Error('캐릭터 시트가 없어.');
   if (sheet.title===WARDROBE_TITLE) throw new Error('이미 달고 있는 칭호야.');

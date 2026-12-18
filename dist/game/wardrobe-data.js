@@ -25,7 +25,18 @@ export const WARDROBE_OUTFITS = Object.freeze([
   outfit('sulfur-suit','유황 차단 작업복','sewing',{top:'#8c4f3f',bottom:'#59473e'},{note:'두꺼운 작업복과 앞자락, 장갑.',climate:'솔파라 유황 연기 방호'}),
   outfit('lead-coat','납실 누빔 차폐 코트','sewing',{top:'#45464c',bottom:'#393c40'},{note:'사선으로 누빈 차폐 코트.',climate:'네브라 마력 과포화 방호'}),
   outfit('shadow-silk','그림자 비단 예복','sewing',{top:'#5d3f73',bottom:'#373340'},{note:'그림자 비단으로 지은 예복.'}),
+  // 2차 7벌(12/18): 마을 · 유적 · 문화에서 온 옷. 도안은 그 마을 단골 표식 「얼굴을 앎」부터 그 마을에서 산다.
+  // art:false인 옷은 부위 시트가 아직 없어 거울 · 재봉에서 고를 수 없다(도감에는 보인다).
+  outfit('sumbi-diver','숨비곶 감물 물옷','town',{hat:'#d9d2c0',top:'#b5683a',bottom:'#8a5a3a'},{town:'sumbi',art:false,hidesBackhair:true,note:'잠녀들이 입는 몸에 붙는 감물 물옷과 질끈 묶은 머리 수건.',climate:'잠긴 유적에서 숨 최대 +1',perk:{dungeon:'d1',kind:'breath'}}),
+  outfit('scalemere-dopo','비늘못 송연 도포','town',{hat:'#2b2a2e',top:'#9db3ad',bottom:'#6b6f70'},{town:'scalemere',art:false,note:'소매가 넓게 늘어진 청린국 문사의 도포와 말총 흑립.'}),
+  outfit('windmane-rider','바람말 갈기 기마복','town',{hat:'#c9a27a',top:'#a8323a',bottom:'#5a4636'},{town:'windmane',art:false,note:'옆으로 여미는 초원 기마 장포와 술 달린 펠트 모자.',climate:'하루 한 번 탑 바람 피로 −1'}),
+  outfit('grimont-tabard','그리몽 문장 덧옷','town',{hat:'#3a3550',top:'#2f4a7a',bottom:'#5b4a3a'},{town:'grimont',art:false,note:'누빔 받침옷 위에 두른 고성 문장 덧옷. 갑옷이 아니라 천옷이다.',climate:'고성 지하 기록실에서 무기를 맡겨도 공격이 무뎌지지 않음',perk:{dungeon:'v1',kind:'blade'}}),
+  outfit('roccava-bath','로카바 욕장 가운','town',{hat:'#efe6d6',top:'#b4404a',bottom:'#e3d6c2'},{town:'roccava',art:false,hidesBackhair:true,note:'허리띠로 여민 분화구 욕장 거리의 가운과 굽 높은 나막신.',climate:'가라앉은 옛 욕장 거리의 첫 김 구멍에 김이 차지 않음',perk:{dungeon:'a1',kind:'steam'}}),
+  outfit('batik-sarong','반다르카야 쪽빛 사롱','town',{hat:'#c98a3a',top:'#e8dcc2',bottom:'#2f4f86'},{town:'bandar-kaya',art:false,note:'헐렁한 윗옷과 허리에 감아 두른 쪽빛 바틱 사롱.',climate:'사라와 우기에 정글 습기 방호'}),
+  outfit('belgora-lamplighter','벨고라 운하 등불지기 외투','town',{hat:'#3c4654',top:'#56677a',bottom:'#3a3f48'},{town:'belgora',art:false,note:'짧은 어깨 망토와 황동 단추 두 줄의 운하 등불지기 외투.',climate:'벨고라 · 야르나 둘러보기 판정 +1'}),
 ]);
+// 그림(부위 시트)이 있어 거울에서 입어 볼 수 있는 옷.
+export const wardrobeHasArt = item=>Boolean(item) && item.art!==false;
 
 export const wardrobeOutfitById = new Map(WARDROBE_OUTFITS.map(item=>[item.id,item]));
 export const WARDROBE_DEFAULT = Object.freeze({hat:null,top:'house',bottom:'house'});
@@ -62,7 +73,15 @@ export const WARDROBE_SEW_RECIPES = Object.freeze({
   'sulfur-suit':Object.freeze({mats:Object.freeze([mat('item.ranch.duck-down','오리털 솜',2),mat('loot.Z04.2','균사 가죽',2)]),minutes:24*60,coins:220,source:'31~40층 등불버섯 굴'}),
   'lead-coat':Object.freeze({mats:Object.freeze([mat('item.ranch.cloth.black','검은 양모 옷감',2),mat('loot.Z05.1','재먹은 철편',2)]),minutes:48*60,coins:300,source:'41~50층 잿눈 대장간'}),
   'shadow-silk':Object.freeze({mats:Object.freeze([mat('item.ranch.shadow-silk','그림자 비단 망토감',1),mat('item.ranch.cloth.black','검은 양모 옷감',1)]),minutes:48*60,coins:400,source:'140층 그림자 말'}),
+  'sumbi-diver':Object.freeze({mats:Object.freeze([mat('item.ranch.cloth.white','하얀 양모 옷감',2),mat('item.town.trade-driedkelp','숨비 말린 해초',3)]),minutes:18*60,coins:200,source:'숨비곶',pattern:120}),
+  'scalemere-dopo':Object.freeze({mats:Object.freeze([mat('item.town.trade-pineink','비늘못 송연먹',2),mat('item.ranch.horsehair-cord','말총 끈',2),mat(CLOTH_ANY,'양모 옷감(아무 색)',2)]),minutes:36*60,coins:320,source:'비늘못',pattern:160}),
+  'windmane-rider':Object.freeze({mats:Object.freeze([mat('item.town.trade-manecord','갈기 매듭 끈',2),mat('item.ranch.rabbit-felt','토끼털 펠트',2),mat(CLOTH_ANY,'양모 옷감(아무 색)',1)]),minutes:24*60,coins:240,source:'바람말',pattern:140}),
+  'grimont-tabard':Object.freeze({mats:Object.freeze([mat('item.town.trade-cresttapestry','고성 문장 태피스트리 조각',1),mat(CLOTH_ANY,'양모 옷감(아무 색)',2),mat('item.ranch.duck-down','오리털 솜',1)]),minutes:36*60,coins:300,source:'그리몽',pattern:180}),
+  'roccava-bath':Object.freeze({mats:Object.freeze([mat('item.town.trade-pumiceset','화산 부석 목욕 세트',1),mat('item.ranch.cloth.white','하얀 양모 옷감',2)]),minutes:18*60,coins:220,source:'로카바',pattern:140}),
+  'batik-sarong':Object.freeze({mats:Object.freeze([mat('item.town.trade-batikcloth','쪽빛 바틱 납염 손수건',2),mat('item.town.trade-rawrubber','천연 탄성 고무 덩이',1)]),minutes:18*60,coins:200,source:'반다르카야',pattern:120}),
+  'belgora-lamplighter':Object.freeze({mats:Object.freeze([mat('item.town.trade-glowink','자체 발광 마도 잉크병',1),mat('item.ranch.cloth.grey','회색 양모 옷감',2),mat('item.town.trade-rivet','노을쇠 단조 리벳 묶음',1)]),minutes:36*60,coins:320,source:'벨고라',pattern:180}),
 });
+export const WARDROBE_PATTERN_STANDING = 1;   // 그 마을 단골 표식 「얼굴을 앎」부터 도안을 판다
 export const WARDROBE_LAB_OUTFIT_DONE = 5;   // 청록 연금 덧옷: 연구 과제 5건
 export const WARDROBE_STEAM_PRESS = 'wardrobe-steam-press';
 
@@ -81,5 +100,7 @@ export const WARDROBE_MILESTONES = Object.freeze([
   Object.freeze({at:4,label:'마네킹 연결 차림',text:'마네킹으로 갈아입을 때 연결해 둔 차림도 함께 입는다.'}),
   Object.freeze({at:7,label:'원정 옷매무새',text:'하루 한 번, 탑에서 처음 쌓이는 환경 피로를 1 덜어 준다(다른 경감과 합쳐 층당 2까지).'}),
   Object.freeze({at:10,label:'모든 기후 방호',text:'입은 옷과 상관없이 모은 기후복의 방호가 늘 적용된다.'}),
-  Object.freeze({at:13,label:'만 갈래 옷자락',text:'도감 완성. 칭호 「만 갈래 옷자락」.'}),
+  Object.freeze({at:13,label:'만 갈래 옷자락',text:'칭호 「만 갈래 옷자락」을 달 수 있다.'}),
+  Object.freeze({at:20,label:'금빛 전신 거울',text:'도감 완성. 의상실 거울이 금빛 전신 거울로 바뀐다.'}),
 ]);
+export const WARDROBE_TITLE_AT = 13;

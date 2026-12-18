@@ -2,7 +2,9 @@
 // 거울의 차림(ui.look)은 화면 상태다. 「이 차림으로 입기」를 눌러야 저장 상태에 들어간다.
 // ui.sub = 'mirror' | 'mannequin' | 'crew' | 'sew', ui.mannequin = 고른 마네킹 번호.
 import {escapeHTML as h} from './shared.js';
-import {WARDROBE_ART,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,wardrobeOutfitById} from '../game/wardrobe-data.js';
+import {WARDROBE_ART,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,wardrobeHasArt,wardrobeOutfitById} from '../game/wardrobe-data.js';
+// 거울 · 옷장에서 고를 수 있는 옷: 부위 시트(그림)가 있는 옷만.
+const MIRROR_OUTFITS = WARDROBE_OUTFITS.filter(wardrobeHasArt);
 import {normalizeLook,wardrobeOpen,wardrobeState,wardrobeUnlocked} from '../game/wardrobe.js';
 import {yardBlock} from '../game/yard.js';
 import {lookSheetUrl} from './wardrobe-render.js';
@@ -57,7 +59,7 @@ function mirror(look,ui) {
 }
 
 function partOptions(state,part,current) {
-  const rows=WARDROBE_OUTFITS.filter(item=>part!=='hat' || item.hasHat);
+  const rows=MIRROR_OUTFITS.filter(item=>part!=='hat' || item.hasHat);
   const none=part==='hat' ? `<option value=""${current ? '' : ' selected'}>쓰지 않음</option>` : '';
   return none+rows.map(item=>{
     const lock=wardrobeUnlocked(state,item.id) ? '' : ' (미리보기)';
@@ -159,6 +161,8 @@ function sewPanel(state,block) {
     const mats=r ? `<ul class="wd-sew-mats">${r.mats.map(spec=>`<li class="${spec.ok ? 'is-ok' : 'is-short'}">${h(spec.label)} <span class="dossier-mono">${spec.owned}/${spec.qty}</span></li>`).join('')}<li><span class="dossier-mono">${h(formatCompactMoney(r.coins))} · ${h(span(r.minutes))}</span></li></ul>` : '';
     const act=row.owned ? '<span class="ds-badge ds-badge--status dossier-mono" data-tone="success">✓ 옷장</span>'
       : row.sewing ? '<span class="ds-badge ds-badge--status dossier-mono" data-tone="accent">재봉 중</span>'
+      : row.art===false ? '<span class="ds-badge ds-badge--status dossier-mono">그림 준비 중</span>'
+      : row.buy ? `<button type="button" class="ds-btn ds-btn--sm${row.buy.can ? ' ds-btn--primary' : ''}" data-act="wd-pattern" data-id="${h(item.id)}"${row.buy.can ? '' : ` disabled title="${h(row.buy.reason)}"`}>도안 ${h(formatCompactMoney(row.buy.price))}</button>`
       : r ? `<button type="button" class="ds-btn ds-btn--sm ${row.canSew ? 'ds-btn--primary' : ''}" data-act="wd-sew-start" data-id="${h(item.id)}"${row.canSew ? '' : ` disabled title="${h(row.reason)}"`}>짓기</button>`
       : '<span class="ds-badge ds-badge--status dossier-mono">미보유</span>';
     return `<li class="wd-sew-card${row.owned ? ' is-owned' : ''}">
@@ -212,7 +216,7 @@ function mirrorPanel(state,ui,block) {
       ${headRow(look)}
       <div class="wd-sets">
         <span class="wd-part-label">한 벌로 고르기</span>
-        <div class="wd-set-list">${WARDROBE_OUTFITS.map(item=>`<button type="button" class="ds-chip" data-act="wd-set" data-id="${h(item.id)}" aria-pressed="${look.top===item.id && look.bottom===item.id}">${h(item.name)}${wardrobeUnlocked(state,item.id) ? '' : ' (미리보기)'}</button>`).join('')}</div>
+        <div class="wd-set-list">${MIRROR_OUTFITS.map(item=>`<button type="button" class="ds-chip" data-act="wd-set" data-id="${h(item.id)}" aria-pressed="${look.top===item.id && look.bottom===item.id}">${h(item.name)}${wardrobeUnlocked(state,item.id) ? '' : ' (미리보기)'}</button>`).join('')}</div>
       </div>
     </section>`;
 }

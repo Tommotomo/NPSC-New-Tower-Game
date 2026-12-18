@@ -303,16 +303,60 @@ test('펠트 채집 조끼를 입고 탑 층에 들어서면 하루 한 번 집�
   assert.match(wardrobeFocusBoost(state),/집중/u);
 });
 
-test('도감 13벌을 모으면 칭호를 달고 금빛 거울이 맵에 뜬다', async ()=>{
+test('도감 13벌이면 칭호, 20벌이면 금빛 거울', async ()=>{
   const {wearWardrobeTitle}=await import('../dist/game/wardrobe-sew.js');
   const state=setup({cleared:16});
   assert.throws(()=>wearWardrobeTitle(state),/13벌/u);
-  state.tower.yard.wardrobe={...wardrobeState(state),sewn:['rain-cape','felt-vest','fur-parka','shade-robe','wax-robe','herb-coat','sulfur-suit','lead-coat','shadow-silk']};
+  const first=['rain-cape','felt-vest','fur-parka','shade-robe','wax-robe','herb-coat','sulfur-suit','lead-coat','shadow-silk'];
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:first};
   state.tower.yard.lab.done=['a','b','c','d','e'];
   assert.equal(wardrobeCollectedCount(state),13);
   assert.match(wardrobeView(state,{sub:'sew'}),/칭호로 달기/u);
-  assert.match(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
+  assert.doesNotMatch(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
   assert.match(wearWardrobeTitle(state),/만 갈래 옷자락/u);
   assert.equal(state.player.sheet.title,'만 갈래 옷자락');
   assert.throws(()=>wearWardrobeTitle(state),/이미/u);
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:[...first,'sumbi-diver','scalemere-dopo','windmane-rider','grimont-tabard','roccava-bath','batik-sarong','belgora-lamplighter']};
+  assert.equal(wardrobeCollectedCount(state),20);
+  assert.ok(validWardrobe(wardrobeState(state)));
+  assert.match(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
+});
+
+test('2차 7벌: 그림이 오기 전에는 거울 · 도안 · 재봉에서 고를 수 없고 도감에는 보인다', async ()=>{
+  const {buyPattern}=await import('../dist/game/wardrobe-sew.js');
+  const state=setup({cleared:16});
+  const sew=wardrobeView(state,{sub:'sew'});
+  assert.match(sew,/숨비곶 감물 물옷/u);
+  assert.match(sew,/그림 준비 중/u);
+  assert.doesNotMatch(wardrobeView(state,{sub:'mirror'}),/벨고라 운하 등불지기 외투/u);
+  assert.throws(()=>buyPattern(state,'sumbi-diver'),/그림 준비 중/u);
+  assert.throws(()=>startSewing(state,'sumbi-diver'),/그림|도안/u);
+  assert.equal(wardrobeCodex(state).total,20);
+});
+
+test('2차 효과: 던전 규칙 보조 · 기마복 바람 피로 · 사롱 우기 방호', async ()=>{
+  const {wardrobeDungeonPerk}=await import('../dist/game/wardrobe-state.js');
+  const {isSarawaMonsoon}=await import('../dist/game/sarawa-river.js');
+  const state=setup({cleared:16});
+  const wear=(id,extra=[])=>{state.tower.yard.wardrobe={...wardrobeState(state),on:true,top:id,bottom:id,sewn:[id,...extra]};};
+  wear('sumbi-diver');
+  assert.deepEqual({...wardrobeDungeonPerk(state,'d1'),name:undefined},{dungeon:'d1',kind:'breath',name:undefined});
+  assert.equal(wardrobeDungeonPerk(state,'a1'),null);
+  wear('roccava-bath');
+  assert.equal(wardrobeDungeonPerk(state,'a1').kind,'steam');
+  wear('grimont-tabard');
+  assert.equal(wardrobeDungeonPerk(state,'v1').kind,'blade');
+  validateRecord(state);
+  wear('windmane-rider');
+  const exposure={fatigue:1,wet:0,wind:2};
+  assert.match(wardrobePassageRelief(state,exposure,0),/바람 피로 −1/u);
+  assert.equal(exposure.wind,1);
+  wear('batik-sarong');
+  state.place='rumanga';
+  let guard=0;
+  while (isSarawaMonsoon(state) && guard++<400) later(state,24*60);
+  assert.equal(coldExposure(state).warm,false,'건기에는 막지 않는다');
+  guard=0;
+  while (!isSarawaMonsoon(state) && guard++<400) later(state,24*60);
+  assert.equal(coldExposure(state).warm,true,'우기에는 정글 습기를 막는다');
 });

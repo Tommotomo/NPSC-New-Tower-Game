@@ -1,4 +1,5 @@
 // 의상실 저장 값의 모양(초기값 · 검증 · 정리). game/yard.js의 validYard가 쓴다(yard.js를 부르지 않아 순환이 없다).
+import {isSarawaMonsoon as SARAWA_MONSOON} from './sarawa-river.js';
 import {WARDROBE_CLIMATE_PLACES,WARDROBE_DEFAULT,WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_SEW_RECIPES,wardrobeOutfitById} from './wardrobe-data.js';
 
 const plain = value=>Boolean(value) && typeof value==='object' && !Array.isArray(value);
@@ -24,13 +25,14 @@ export function validWardrobe(w) {
   if (w.sewn!==undefined && !(Array.isArray(w.sewn) && new Set(w.sewn).size===w.sewn.length && w.sewn.every(id=>Object.hasOwn(WARDROBE_SEW_RECIPES,id)))) return false;
   if (w.sewing!==undefined && !validSewing(w.sewing)) return false;
   if (w.reliefDay!==undefined && !(Number.isSafeInteger(w.reliefDay) && w.reliefDay>=0)) return false;
+  if (w.patterns!==undefined && !(Array.isArray(w.patterns) && new Set(w.patterns).size===w.patterns.length && w.patterns.every(id=>wardrobeOutfitById.get(id)?.unlock==='town'))) return false;
   if (w.focusDay!==undefined && !(Number.isSafeInteger(w.focusDay) && w.focusDay>=0)) return false;
   return BASE_KEYS.every(key=>Object.hasOwn(w,key));
 }
 
 const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','head','backhair']);
 // 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay']);
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns']);
 const whole = value=>Number.isSafeInteger(value) && value>=0;
 const validSewing = job=>plain(job) && Object.keys(job).length===3 && Object.hasOwn(WARDROBE_SEW_RECIPES,job.id) && whole(job.at) && whole(job.ready) && job.ready>job.at;
 
@@ -47,6 +49,22 @@ export function wardrobeHasOutfit(state,id) {
   const sewn=savedWardrobe(state)?.sewn;
   return Array.isArray(sewn) && sewn.includes(id);
 }
+export function wardrobeHasPattern(state,id) {
+  const item=wardrobeOutfitById.get(id);
+  if (!item) return false;
+  if (item.unlock!=='town') return item.unlock==='sewing';
+  const list=savedWardrobe(state)?.patterns;
+  return Array.isArray(list) && list.includes(id);
+}
+// 의상이 주는 던전 규칙 보조(입고 있는 상의 기준). 없으면 null.
+export function wardrobeDungeonPerk(state,dungeonId) {
+  const w=savedWardrobe(state);
+  if (w?.on!==true || typeof w.top!=='string') return null;
+  const item=wardrobeOutfitById.get(w.top);
+  return item?.perk?.dungeon===dungeonId && wardrobeHasOutfit(state,item.id) ? {...item.perk,name:item.name} : null;
+}
+// 지금 입고 있는(상의) 옷이 id이고 옷장에 있는가.
+export const wardrobeWearing = (state,id)=>{ const w=savedWardrobe(state); return w?.on===true && w.top===id && wardrobeHasOutfit(state,id); };
 export const wardrobeCollectedCount = state=>WARDROBE_OUTFITS.filter(item=>wardrobeHasOutfit(state,item.id)).length;
 
 // 이 장소의 기후를 의상실 옷이 막는가: 입고 있는 상의가 막거나, 10벌을 모았으면 모은 기후복 가운데 하나가 막는다.
@@ -55,6 +73,8 @@ export function wardrobeCovers(state,place) {
   const w=savedWardrobe(state);
   const worn=w?.on===true && typeof w.top==='string' ? w.top : null;
   if (worn && WARDROBE_CLIMATE_PLACES[worn]?.includes(place) && wardrobeHasOutfit(state,worn)) return wardrobeOutfitById.get(worn);
+  // 쪽빛 사롱: 사라와 우기(6~9월)에만 정글 습기를 막는다. 달은 clock에서 읽는다(sarawa-river.js와 같은 셈).
+  if (worn==='batik-sarong' && ['rumanga','prasat-mula'].includes(place) && wardrobeHasOutfit(state,worn) && SARAWA_MONSOON(state)) return wardrobeOutfitById.get(worn);
   if (wardrobeCollectedCount(state)<10) return null;
   const id=Object.keys(WARDROBE_CLIMATE_PLACES).find(key=>WARDROBE_CLIMATE_PLACES[key].includes(place) && wardrobeHasOutfit(state,key));
   return id ? wardrobeOutfitById.get(id) : null;

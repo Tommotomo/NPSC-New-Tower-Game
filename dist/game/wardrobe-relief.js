@@ -3,7 +3,7 @@ import {wardrobeCollectedCount,wardrobeHasOutfit} from './wardrobe-state.js';
 import {backyardDay} from './world-clock.js';
 
 // 도감 7벌: 하루 한 번 탑 층을 지날 때 환경 피로 1을 덜어 준다. 다른 경감과 합쳐 층당 2까지.
-// 물길 방수 덧옷을 입고 있으면 같은 하루 한 번으로 젖음을 먼저 덜어 준다.
+// 물길 방수 덧옷을 입고 있으면 같은 하루 한 번으로 젖음을, 바람말 갈기 기마복이면 바람 피로를 먼저 덜어 준다.
 export function wardrobePassageRelief(state,exposure,usedSoFar=0) {
   if (!exposure || usedSoFar>=2) return '';
   const w=state?.tower?.yard?.wardrobe;
@@ -11,10 +11,14 @@ export function wardrobePassageRelief(state,exposure,usedSoFar=0) {
   const today=backyardDay(state.clock);
   if (w.reliefDay===today) return '';
   const cape=w.on===true && w.top==='rain-cape' && wardrobeHasOutfit(state,'rain-cape');
+  const rider=w.on===true && w.top==='windmane-rider' && wardrobeHasOutfit(state,'windmane-rider');
   let text='';
   if (cape && exposure.wet>0) {
     exposure.wet-=1;
     text='물길 방수 덧옷 · 젖음 −1';
+  } else if (rider && exposure.wind>0) {
+    exposure.wind-=1;
+    text='바람말 갈기 기마복 · 바람 피로 −1';
   } else if (wardrobeCollectedCount(state)>=7 && exposure.fatigue>0) {
     exposure.fatigue-=1;
     text='원정 옷매무새 · 환경 피로 −1';
