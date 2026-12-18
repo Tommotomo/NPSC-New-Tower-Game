@@ -100,7 +100,7 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
-import {setFullSheet, takeOffLook, wearLook} from './game/wardrobe.js';
+import {addFullSheet, fullSheets, removeFullSheet, renameFullSheet, takeOffLook, wearFullSheet, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {wardrobeLookFrom} from './ui/wardrobe.js';
@@ -386,7 +386,7 @@ const fieldTabs = new Set(['quests','shop','bank','bag','craft']);
 // 거울 배경은 이 브라우저에 기억해 둔다(게임 저장과는 무관한 보기 설정).
 const WARDROBE_BG_KEY = 'npsc.wardrobe.backdrop';
 const savedWardrobeBg = (() => { try { return localStorage.getItem(WARDROBE_BG_KEY) || ''; } catch { return ''; } })();
-let wardrobeUi = {dir:0, anim:'idle', bg:savedWardrobeBg, look:null, sub:'mirror', scope:'set', mannequin:0, crewPick:'', sewPick:'', sewFilter:'all'};
+let wardrobeUi = {dir:0, anim:'idle', zoom:4, spin:false, bg:savedWardrobeBg, look:null, sub:'mirror', scope:'set', mannequin:0, crewPick:'', sewPick:'', sewFilter:'all'};
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
@@ -5327,11 +5327,23 @@ document.addEventListener('click',async event => {
     button.closest('.wd-root')?.querySelector(`input[data-wd-sheet="${key}"]`)?.click();
     return;
   }
-  if (action === 'wd-full-clear') {
-    // 통짜 그림 빼기. 등록 값이라 바로 저장한다.
+  if (action === 'wd-zoom' || action === 'wd-spin' || action === 'wd-reset' || action === 'wd-full-pick') {
+    // 거울 보기(배율 · 자동 회전 · 처음으로)와 보관함 칸 고르기. 게임 상태는 바꾸지 않는다.
+    if (action === 'wd-zoom') wardrobeUi = {...wardrobeUi, zoom:wardrobeUi.zoom === 2 ? 3 : wardrobeUi.zoom === 3 ? 4 : 2};
+    else if (action === 'wd-spin') wardrobeUi = {...wardrobeUi, spin:!wardrobeUi.spin};
+    else if (action === 'wd-reset') wardrobeUi = {...wardrobeUi, dir:0, anim:'idle', zoom:4, spin:false};
+    else wardrobeUi = {...wardrobeUi, profile:true, fullPick:Math.max(0, Number(id) || 0)};
+    sfx.play('click');
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (action === 'wd-full-wear' || action === 'wd-full-remove') {
+    // 통짜 그림 보관함: 그 그림으로 다니기 · 칸 비우기.
+    const index = Number(id) || 0;
     let line = '';
-    const ok = await update(next => { line = setFullSheet(next,''); });
-    if (ok) wardrobeUi = {...wardrobeUi, profile:false};
+    const ok = await update(next => { line = action === 'wd-full-wear' ? wearFullSheet(next,index) : removeFullSheet(next,index); });
+    if (ok && action === 'wd-full-remove') wardrobeUi = {...wardrobeUi, fullPick:undefined, profile:fullSheets(state).length ? wardrobeUi.profile : false};
     show();
     if (ok && line) showToast('의상실', line);
     sfx.play('click');
@@ -5346,7 +5358,7 @@ document.addEventListener('click',async event => {
     else if (action !== 'wd-dir' && action !== 'wd-anim') wardrobeUi = {...wardrobeUi, profile:false};
     if (action === 'wd-profile') { /* 위에서 처리 */ }
     else if (action === 'wd-own') wardrobeUi = {...wardrobeUi, scope:'set', look:normalizeLook({...look, own:true})};
-    else if (action === 'wd-dir') wardrobeUi = {...wardrobeUi, dir:((Number(id) || 0) % 8 + 8) % 8};
+    else if (action === 'wd-dir') wardrobeUi = {...wardrobeUi, spin:false, dir:((Number(id) || 0) % 8 + 8) % 8};
     else if (action === 'wd-anim') wardrobeUi = {...wardrobeUi, anim:['idle','walk','act'].includes(id) ? id : 'idle'};
     else if (action === 'wd-scope') wardrobeUi = {...wardrobeUi, scope:['set','hat','top','bottom'].includes(id) ? id : 'set'};
     else if (action === 'wd-set') wardrobeUi = {...wardrobeUi, look:whole(id)};
@@ -5707,7 +5719,7 @@ document.addEventListener('click',async event => {
   }
   if (action === 'house-tab') {
     houseTab = !yardOpen(state) || id==='lab' ? 'lab' : id==='wardrobe' ? 'wardrobe' : 'kitchen';
-    if (houseTab === 'wardrobe') wardrobeUi = {...wardrobeUi, look:null, profile:undefined};
+    if (houseTab === 'wardrobe') wardrobeUi = {...wardrobeUi, look:null, profile:undefined, fullPick:undefined};
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
@@ -6174,12 +6186,13 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
-  if (event.target.matches?.('[data-wd-mq-name],[data-wd-crew]')) {
-    // 마네킹 이름 · 동료 장비 칸 바꾸기.
+  if (event.target.matches?.('[data-wd-mq-name],[data-wd-crew],[data-wd-full-name]')) {
+    // 마네킹 이름 · 동료 장비 칸 · 통짜 그림 칸 이름 바꾸기.
     const field = event.target;
     let line = '';
     const ok = await update(next => {
       if (field.matches('[data-wd-mq-name]')) line = renameMannequin(next, Number(field.dataset.wdMqName) || 0, field.value);
+      else if (field.matches('[data-wd-full-name]')) line = renameFullSheet(next, Number(field.dataset.wdFullName) || 0, field.value);
       else line = equipCompanionSlot(next, field.dataset.wdCrew, field.dataset.slot, field.value || null);
     });
     show();
@@ -6205,10 +6218,10 @@ document.addEventListener('change',async event => {
       if (!file) return;
       const url = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
       if (key === 'full') {
-        // 통짜 그림: 거울의 차림이 아니라 등록 값이라 올리자마자 저장한다(예전 384×448 규격도 받는다).
+        // 통짜 그림: 보관함 새 칸에 넣는다. 거울의 차림이 아니라 등록 값이라 올리자마자 저장한다(예전 384×448 규격도 받는다).
         let line = '';
-        const ok = await update(next => { line = setFullSheet(next,url); });
-        if (ok) wardrobeUi = {...wardrobeUi, profile:true, scope:'set'};
+        const ok = await update(next => { line = addFullSheet(next,url,String(file.name || '').replace(/\.png$/iu,'')); });
+        if (ok) wardrobeUi = {...wardrobeUi, profile:true, fullPick:fullSheets(state).length - 1};
         show();
         if (ok && line) showToast('의상실', line);
         return;

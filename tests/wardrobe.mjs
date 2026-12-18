@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {changeParty} from '../dist/game/party.js';
 import {manaStoneId} from '../dist/game/mana-stones.js';
-import {setFullSheet,takeOffLook,wearLook,wardrobeState} from '../dist/game/wardrobe.js';
+import {addFullSheet,fullSheets,removeFullSheet,renameFullSheet,takeOffLook,wearFullSheet,wearLook,wardrobeState} from '../dist/game/wardrobe.js';
 import {normalizeLook,validWardrobe} from '../dist/game/wardrobe-state.js';
 import {buyYardUpgrade} from '../dist/game/yard-upgrades.js';
 import {
@@ -407,23 +407,24 @@ test('내 옷: 직접 올린 옷 시트를 옷장에 넣고 입는다 · 옷 효
   assert.equal(typeof wardrobeCovers,'function');
 });
 
-test('옷장 「한 벌」 맨 앞에 통짜 그림과 내 옷 카드가 온다 · 통짜 그림을 비추면 물들이기 칸이 없다', ()=>{
+test('옷장에 내 옷 카드와 통짜 그림 보관함이 있다 · 통짜 그림을 비추면 물들이기 칸이 없다', ()=>{
   const SHEET='data:image/png;base64,AAAA';
   const state=setup({cleared:16});
   // 통짜 그림이 없으면 카드가 없고, 내 옷은 올리기 카드
   let html=wardrobeView(state,{sub:'mirror'});
-  assert.doesNotMatch(html,/data-act="wd-profile"/u);
+  assert.doesNotMatch(html,/data-act="wd-full-pick"/u);
   assert.match(html,/data-act="wd-upload" data-id="body"/u);
   assert.match(html,/data-wd-sheet="body"/u);
   // 통짜 그림이 있고 의상실 차림을 안 입었으면 거울은 통짜 그림부터 비춘다
-  setFullSheet(state,'https://example.com/me.png');
+  addFullSheet(state,'https://example.com/me.png','여름 원정복');
   html=wardrobeView(state,{sub:'mirror'});
-  assert.match(html,/data-act="wd-profile" aria-pressed="true"/u);
+  assert.match(html,/data-act="wd-full-pick" data-id="0" aria-pressed="true"/u);
+  assert.match(html,/여름 원정복/u);
   assert.match(html,/이 그림으로 다니는 중/u);
   assert.doesNotMatch(html,/data-wd-dye=/u);
   // 옷을 고르면(profile:false) 도감 옷의 물들이기가 돌아온다
   html=wardrobeView(state,{sub:'mirror',profile:false});
-  assert.match(html,/data-act="wd-profile" aria-pressed="false"/u);
+  assert.match(html,/data-act="wd-full-pick" data-id="0" aria-pressed="false"/u);
   assert.match(html,/data-wd-dye="top"/u);
   // 내 옷을 거울에 입히면 내 옷 카드가 골라지고 상의 · 하의 물들이기는 없다
   html=wardrobeView(state,{sub:'mirror',profile:false,look:{body:SHEET,own:true,hat:null}});
@@ -432,31 +433,84 @@ test('옷장 「한 벌」 맨 앞에 통짜 그림과 내 옷 카드가 온다 
   assert.doesNotMatch(html,/data-act="wd-piece" data-id="house" aria-pressed="true"/u);
 });
 
-test('통짜 그림은 의상실에서 올리고 뺀다 · 프로필 편집에는 등록 칸이 없다', async ()=>{
+test('통짜 그림 보관함: 6칸까지 이름과 함께 보관하고, 골라서 다니고, 이름을 바꾸고, 비운다 · 프로필 편집에는 등록 칸이 없다', async ()=>{
+  const URL_OF=n=>`https://example.com/sheet-${n}.png`;
   const state=setup({cleared:16});
-  // 올리기 · 빼기 단추와 감춘 파일 칸
+  // 추가 단추와 감춘 파일 칸, 빈 보관함 안내
   let html=wardrobeView(state,{sub:'mirror'});
   assert.match(html,/data-act="wd-upload" data-id="full"/u);
   assert.match(html,/<input[^>]*data-wd-sheet="full"[^>]* hidden>/u);
-  assert.doesNotMatch(html,/data-act="wd-full-clear"/u);
+  assert.match(html,/통짜 그림 보관함 <span[^>]*>0\/6<\/span>/u);
   // 규격이 아닌 그림은 받지 않는다
-  assert.throws(()=>setFullSheet(state,'data:image/png;base64,AAAA'),/192×720/u);
-  assert.equal(state.player.yardSprite,undefined);
-  setFullSheet(state,'https://example.com/me.png');
-  assert.equal(state.player.yardSprite,'https://example.com/me.png');
+  assert.throws(()=>addFullSheet(state,'data:image/png;base64,AAAA'),/192×720/u);
+  assert.deepEqual(fullSheets(state),[]);
+  // 첫 그림은 넣자마자 다니는 그림이 된다. 둘째부터는 보관만 한다
+  addFullSheet(state,URL_OF(1),'여름 원정복');
+  addFullSheet(state,URL_OF(2),'');
+  assert.equal(state.player.yardSprite,URL_OF(1));
+  assert.deepEqual(fullSheets(state).map(slot=>[slot.name,slot.active]),[['여름 원정복',true],['통짜 그림 2',false]]);
+  assert.throws(()=>addFullSheet(state,URL_OF(2)),/이미 보관함/u);
   valid(state);
-  html=wardrobeView(state,{sub:'mirror'});
-  assert.match(html,/data-act="wd-full-clear"/u);
-  assert.match(html,/통짜 그림 차림/u);
-  setFullSheet(state,'');
+  assert.equal(fullSheets(reload(state)).length,2);
+  // 둘째 그림으로 갈아입으면 의상실 차림은 벗는다. 첫 그림은 지워지지 않는다
+  wearLook(state,{top:'climber',bottom:'climber'});
+  wearFullSheet(state,1);
+  assert.equal(state.player.yardSprite,URL_OF(2));
+  assert.equal(wardrobeState(state).on,false);
+  assert.equal(fullSheets(state).length,2);
+  // 도감 옷을 입어도 보관함은 그대로
+  wearLook(state,{top:'house',bottom:'house'});
+  assert.equal(fullSheets(state).length,2);
+  // 이름 바꾸기(18자까지) · 여섯 칸 한도
+  renameFullSheet(state,0,'  아주아주아주아주아주아주아주아주아주 긴 이름  ');
+  assert.equal([...fullSheets(state)[0].name].length<=18,true);
+  for (const n of [3,4,5,6]) addFullSheet(state,URL_OF(n));
+  assert.throws(()=>addFullSheet(state,URL_OF(7)),/6칸까지/u);
+  html=wardrobeView(state,{sub:'mirror',profile:true,fullPick:2});
+  assert.match(html,/통짜 그림 보관함 <span[^>]*>6\/6<\/span>/u);
+  assert.match(html,/data-act="wd-upload" data-id="full" disabled/u);
+  assert.match(html,/data-wd-full-name="2"/u);
+  assert.match(html,/data-act="wd-full-wear" data-id="2"/u);
+  assert.match(html,/data-act="wd-full-remove" data-id="2"/u);
+  valid(state);
+  // 다니던 그림을 비우면 통짜 그림 없이 남는다
+  removeFullSheet(state,1);
   assert.ok(!Object.hasOwn(state.player,'yardSprite'));
-  // 열리기 전에는 올릴 수 없다
-  assert.throws(()=>setFullSheet(setup({cleared:3}),'https://example.com/me.png'),/의상실이 열린다/u);
+  assert.equal(fullSheets(state).length,5);
+  for (let n=0;n<5;n++) removeFullSheet(state,0);
+  assert.ok(!Object.hasOwn(wardrobeState(state),'fulls'));
+  valid(state);
+  // 예전 저장: 프로필에만 있던 그림은 보관함 첫 칸으로 보이고, 보관함을 고치면 옮겨 적힌다
+  state.player.yardSprite=URL_OF(9);
+  assert.deepEqual(fullSheets(state).map(slot=>[slot.name,slot.active]),[['통짜 그림',true]]);
+  renameFullSheet(state,0,'옛 그림');
+  assert.deepEqual(wardrobeState(state).fulls,[{name:'옛 그림',src:URL_OF(9)}]);
+  // 탑 안에서는 갈아입을 수 없지만 올리기는 된다. 열리기 전에는 올릴 수 없다
+  const inTower=setup({place:'tower12',cleared:16});
+  addFullSheet(inTower,URL_OF(1));
+  assert.throws(()=>wearFullSheet(inTower,0));
+  assert.throws(()=>addFullSheet(setup({cleared:3}),URL_OF(1)),/의상실이 열린다/u);
   // 프로필 편집 화면 코드에 등록 칸이 남아 있지 않다
   const {readFileSync}=await import('node:fs');
   const editor=readFileSync(new URL('../dist/ui/player-editor.js',import.meta.url),'utf8');
   assert.doesNotMatch(editor,/data-yard-sprite-file|yardSpriteUrl|clear-yard-sprite/u);
   assert.match(editor,/의상실/u);
+});
+
+test('거울 보기: 배율 · 자동 회전 · 처음으로 단추와 프레임 번호', ()=>{
+  const state=setup({cleared:16});
+  let html=wardrobeView(state,{sub:'mirror'});
+  assert.match(html,/--wd-cell:192px/u);
+  assert.match(html,/data-act="wd-zoom"[^>]*>4×</u);
+  assert.match(html,/data-act="wd-spin" aria-pressed="false"/u);
+  assert.match(html,/data-act="wd-reset" disabled/u);        // 처음 상태에서는 돌아갈 곳이 없다
+  assert.match(html,/60F · /u);
+  html=wardrobeView(state,{sub:'mirror',zoom:2,spin:true,dir:3,anim:'walk'});
+  assert.match(html,/wd-glass is-spin/u);
+  assert.match(html,/--wd-cell:96px/u);
+  assert.match(html,/data-act="wd-zoom"[^>]*>2×</u);
+  assert.match(html,/data-act="wd-reset" aria-label/u);
+  assert.match(html,/자동 회전<\/button>/u);
 });
 
 test('머리 · 얼굴 + 맨몸 시트: 목 아래 피부는 몸 층(옷 아래), 머리와 몸 위로 내려온 머리카락은 머리 층(옷 위)으로 갈린다', async ()=>{

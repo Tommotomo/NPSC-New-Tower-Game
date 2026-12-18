@@ -1,7 +1,7 @@
 // 뒤뜰 맵(고양이 방 · 강아지 방 · 목장 · 연구실)을 돌아다니는 사람 캐릭터.
 // 누가 나오는지는 뒤뜰 창의 「함께 사는 사람」 설정(tower.yard.home)이 정한다:
 // 동거인을 정했거나 「혼자서도 돌아다니기」를 켰으면 내 캐릭터가, 동거인의 뒤뜰용 그림이 등록돼 있으면 동거인도 나온다.
-// 내 캐릭터 그림은 프로필 편집에서 올린 「뒤뜰 스프라이트」 한 장이고, NPC 그림은 assets/yard/character/characters.json에 등록한다.
+// 내 캐릭터 그림은 의상실 차림(구운 시트)이거나 의상실 보관함에서 고른 통짜 그림(player.yardSprite) 한 장이고, NPC 그림은 assets/yard/character/characters.json에 등록한다.
 // 칸 배치와 재생 시간도 characters.json 한 곳에서 읽는다. 시트 규격은 둘이고(layouts) 그림 크기로 고른다:
 // 새 16x32 통합 시트 dir5(192×720, 48px 칸 4×15)와 예전 시트 dir3(384×448, 64px 칸 6×7).
 import {NEST_ROOMS,planNestPath,setAnimalPose} from './cats.js';

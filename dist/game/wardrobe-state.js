@@ -1,5 +1,6 @@
 // 의상실 저장 값의 모양(초기값 · 검증 · 정리). game/yard.js의 validYard가 쓴다(yard.js를 부르지 않아 순환이 없다).
 import {isSarawaMonsoon as SARAWA_MONSOON} from './sarawa-river.js';
+import {validYardSprite} from './player-profile.js';
 import {WARDROBE_CLIMATE_PLACES,WARDROBE_DEFAULT,WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_SEW_RECIPES,wardrobeOutfitById} from './wardrobe-data.js';
 
 const plain = value=>Boolean(value) && typeof value==='object' && !Array.isArray(value);
@@ -22,6 +23,7 @@ export function validWardrobe(w) {
   if (!validWardrobeSheet(w.head) || !validWardrobeSheet(w.backhair)) return false;
   if (w.body!==undefined && !(typeof w.body==='string' && w.body && validWardrobeSheet(w.body))) return false;
   if (w.own!==undefined && !(w.own===true && w.body)) return false;
+  if (w.fulls!==undefined && !(Array.isArray(w.fulls) && w.fulls.length>0 && w.fulls.length<=WARDROBE_FULL_MAX && w.fulls.every(validFull) && new Set(w.fulls.map(slot=>slot.src)).size===w.fulls.length)) return false;
   if (!Object.keys(w).every(key=>BASE_KEYS.includes(key) || OPTIONAL_KEYS.includes(key))) return false;
   if (w.mannequins!==undefined && !(Array.isArray(w.mannequins) && w.mannequins.length<=WARDROBE_MANNEQUIN_MAX && w.mannequins.every(validMannequin))) return false;
   if (w.sewn!==undefined && !(Array.isArray(w.sewn) && new Set(w.sewn).size===w.sewn.length && w.sewn.every(id=>Object.hasOwn(WARDROBE_SEW_RECIPES,id)))) return false;
@@ -35,7 +37,12 @@ export function validWardrobe(w) {
 const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','head','backhair']);
 // 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
 // body = 직접 올린 「내 옷」 시트(머리 없는 몸 · 옷 한 장), own = 그 옷을 입고 있음(이때 상의 · 하의는 기본 옷으로 두어 옷 효과가 붙지 않는다).
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own']);
+// fulls = 통짜 그림 보관함(머리와 옷이 한 장인 전신 시트, 이름과 함께 최대 6벌). 지금 쓰는 한 장은 player.yardSprite다.
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls']);
+export const WARDROBE_FULL_MAX = 6;
+export const WARDROBE_FULL_NAME_MAX = 18;
+const validFull = slot=>plain(slot) && Object.keys(slot).length===2 && typeof slot.name==='string' && slot.name.trim().length>0 && [...slot.name].length<=WARDROBE_FULL_NAME_MAX
+  && typeof slot.src==='string' && slot.src.length>0 && validYardSprite(slot.src);
 const whole = value=>Number.isSafeInteger(value) && value>=0;
 const validSewing = job=>plain(job) && Object.keys(job).length===3 && Object.hasOwn(WARDROBE_SEW_RECIPES,job.id) && whole(job.at) && whole(job.ready) && job.ready>job.at;
 

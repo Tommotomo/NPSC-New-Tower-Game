@@ -1,7 +1,8 @@
 // 안채 「의상실」 1단계: 입은 차림(부위별 옷 · 색 · 머리 시트)을 tower.yard.wardrobe에 둔다.
 // 되돌리기 · 백업 · 장면 재생성에 함께 들어간다. 창 행동은 턴 · 게임 시간 · 모델 호출 0.
 import {WARDROBE_PARTS,wardrobeOutfitById} from './wardrobe-data.js';
-import {initialWardrobe,normalizeLook,validWardrobe,wardrobeHasOutfit} from './wardrobe-state.js';
+import {WARDROBE_FULL_MAX,WARDROBE_FULL_NAME_MAX,initialWardrobe,normalizeLook,validWardrobe,wardrobeHasOutfit} from './wardrobe-state.js';
+export {WARDROBE_FULL_MAX,WARDROBE_FULL_NAME_MAX};
 export {initialWardrobe,normalizeLook,validWardrobe};
 import {yardBlock,yardOpen} from './yard.js';
 import {readYardSprite} from './player-profile.js';
@@ -38,15 +39,75 @@ export function takeOffLook(state) {
   return state?.player?.yardSprite ? '의상실 차림을 벗었다. 뒤뜰에서는 통짜 그림으로 다닌다.' : '의상실 차림을 벗었다. 통짜 그림이 없어 뒤뜰에 내 캐릭터가 나오지 않는다.';
 }
 
-// 통짜 그림(머리와 옷이 한 장인 전신 시트)을 올리거나 뺀다. 예전에는 프로필 편집의 「뒤뜰 스프라이트」 칸이었고, 저장 자리는 그대로 player.yardSprite다.
-// 차림을 입고 벗는 일이 아니라 그림을 등록하는 일이라 탑 안에서도 된다. 올리자마자 저장된다.
-export function setFullSheet(state,value) {
-  if (!state?.player || !wardrobeOpen(state)) throw new Error('녹종의 숲(1~10층)을 공략하면 의상실이 열린다.');
-  let sheet='';
-  try { sheet=readYardSprite(value); }
-  catch { throw new Error('통짜 그림은 192×720 통합 시트(PNG)만 받는다. 300KB 아래로 줄여서 올려 줘.'); }
-  if (sheet) state.player.yardSprite=sheet; else delete state.player.yardSprite;
-  const on=wardrobeState(state).on;
-  if (sheet) return on ? '통짜 그림을 올렸다. 의상실 차림을 벗으면 이 그림으로 다닌다.' : '통짜 그림을 올렸다. 뒤뜰에서 이 그림으로 다닌다.';
-  return on ? '통짜 그림을 뺐다.' : '통짜 그림을 뺐다. 의상실 차림을 입기 전에는 뒤뜰에 내 캐릭터가 나오지 않는다.';
+// ---------------------------------------------------------------- 통짜 그림 보관함
+// 통짜 그림 = 머리와 옷이 한 장인 전신 시트. 이름과 함께 최대 6벌을 보관하고, 그중 한 장을 골라 다닌다.
+// 지금 쓰는 한 장은 player.yardSprite(예전 프로필 편집의 「뒤뜰 스프라이트」 자리)이고, 보관함은 wardrobe.fulls다.
+// 예전 저장에서 player.yardSprite만 있는 그림은 보관함 첫 칸으로 보이고, 보관함을 한 번 고치면 그대로 옮겨 적힌다.
+const FULL_DEFAULT_NAME = '통짜 그림';
+const fullName = (name,fallback)=>{
+  const text=[...String(name ?? '').replace(/[\u0000-\u001f\u007f]/gu,' ').trim()].slice(0,WARDROBE_FULL_NAME_MAX).join('').trim();
+  return text || fallback;
+};
+const activeFull = state=>typeof state?.player?.yardSprite==='string' ? state.player.yardSprite : '';
+export function fullSheets(state) {
+  const active=activeFull(state);
+  const saved=wardrobeState(state).fulls;
+  const list=Array.isArray(saved) ? saved.map(slot=>({name:slot.name,src:slot.src})) : [];
+  if (active && !list.some(slot=>slot.src===active)) list.unshift({name:FULL_DEFAULT_NAME,src:active});
+  return list.slice(0,WARDROBE_FULL_MAX).map(slot=>({...slot,active:slot.src===active}));
+}
+function fullGuard(state) {
+  if (!state?.player || !state?.tower?.yard || !wardrobeOpen(state)) throw new Error('녹종의 숲(1~10층)을 공략하면 의상실이 열린다.');
+}
+function saveFulls(state,list) {
+  const {fulls,...rest}=wardrobeState(state);
+  state.tower.yard.wardrobe=list.length ? {...rest,fulls:list.map(slot=>({name:slot.name,src:slot.src}))} : rest;
+}
+function fullAt(state,index) {
+  const list=fullSheets(state);
+  if (!Number.isInteger(index) || index<0 || index>=list.length) throw new Error('보관함에 없는 칸이야.');
+  return list;
+}
+// 새 칸에 올린다. 등록하는 일이라 탑 안에서도 되고, 올리자마자 저장된다. 다니는 그림이 없었으면 이 그림으로 다닌다.
+export function addFullSheet(state,value,name='') {
+  fullGuard(state);
+  let src='';
+  try { src=readYardSprite(value); } catch { src=''; }
+  if (!src) throw new Error('통짜 그림은 192×720 통합 시트(PNG)만 받는다. 300KB 아래로 줄여서 올려 줘.');
+  const list=fullSheets(state);
+  if (list.some(slot=>slot.src===src)) throw new Error('이미 보관함에 있는 그림이야.');
+  if (list.length>=WARDROBE_FULL_MAX) throw new Error(`통짜 그림 보관함은 ${WARDROBE_FULL_MAX}칸까지야. 안 쓰는 칸을 비우고 올려 줘.`);
+  const label=fullName(name,`${FULL_DEFAULT_NAME} ${list.length+1}`);
+  list.push({name:label,src});
+  saveFulls(state,list);
+  if (!activeFull(state)) { state.player.yardSprite=src; return `「${label}」을 보관함에 넣었다. 뒤뜰에서 이 그림으로 다닌다.`; }
+  return `「${label}」을 보관함에 넣었다.`;
+}
+export function renameFullSheet(state,index,name) {
+  fullGuard(state);
+  const list=fullAt(state,index);
+  list[index].name=fullName(name,list[index].name);
+  saveFulls(state,list);
+  return `칸 이름을 「${list[index].name}」으로 바꿨다.`;
+}
+// 칸을 비운다. 다니던 그림을 비우면 통짜 그림 없이 남는다(의상실 차림을 입기 전에는 뒤뜰에 나오지 않는다).
+export function removeFullSheet(state,index) {
+  fullGuard(state);
+  const list=fullAt(state,index);
+  const [gone]=list.splice(index,1);
+  saveFulls(state,list);
+  if (!gone.active) return `「${gone.name}」 칸을 비웠다.`;
+  delete state.player.yardSprite;
+  return wardrobeState(state).on ? `「${gone.name}」 칸을 비웠다.` : `「${gone.name}」 칸을 비웠다. 다른 그림을 고르거나 의상실 차림을 입기 전에는 뒤뜰에 내 캐릭터가 나오지 않는다.`;
+}
+// 보관한 그림으로 다닌다(의상실 차림은 벗는다). 옷을 갈아입는 일이라 탑 안 · 장면 중에는 막힌다.
+export function wearFullSheet(state,index) {
+  fullGuard(state);
+  const block=yardBlock(state);
+  if (block) throw new Error(block);
+  const list=fullAt(state,index);
+  saveFulls(state,list);
+  state.player.yardSprite=list[index].src;
+  state.tower.yard.wardrobe={...wardrobeState(state),on:false};
+  return `「${list[index].name}」으로 갈아입었다. 뒤뜰에서도 이 그림으로 다닌다.`;
 }

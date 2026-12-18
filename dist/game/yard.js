@@ -128,7 +128,7 @@ export function setSoloWalk(state,on) {
 }
 
 // 뒤뜰 맵에 나타날 사람. 동거인을 정했거나 혼자 돌아다니기를 켰으면 내 캐릭터가 나온다.
-// 내 캐릭터 그림은 프로필 편집의 「뒤뜰 스프라이트」(player.yardSprite)다. 없으면 내 캐릭터는 나오지 않는다.
+// 내 캐릭터 그림은 의상실 보관함에서 고른 통짜 그림(player.yardSprite)이다. 없으면 여기서는 나오지 않고, 의상실 차림을 입었으면 ui/wardrobe-render.js가 구운 시트로 바꿔 내보낸다.
 export function yardCast(state) {
   if (!yardOpen(state)) return {player:false,sheet:null,mate:null,visitors:[]};
   const home=yardHome(state), sheet=typeof state.player?.yardSprite==='string' && state.player.yardSprite ? state.player.yardSprite : null;

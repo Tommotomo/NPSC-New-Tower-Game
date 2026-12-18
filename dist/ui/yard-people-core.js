@@ -81,7 +81,7 @@ export function pickPlace(rand=Math.random,except=null,others=[]) {
 
 // 누가 뒤뜰에 나타나는지와 그 사람의 그림.
 // cast = {player:boolean, sheet:내 스프라이트 주소|null, mate:이름|null, visitors:[이름]}, entries = characters.json의 characters(NPC).
-// 돌려주는 값: [{id, name, src, pose, layout}]. 내 캐릭터의 src는 프로필의 스프라이트, NPC의 src는 characters.json의 file이다.
+// 돌려주는 값: [{id, name, src, pose, layout}]. 내 캐릭터의 src는 의상실 차림 또는 통짜 그림, NPC의 src는 characters.json의 file이다.
 // layout은 등록된 시트 규격 이름이다(내 캐릭터는 null — 그림 크기로 알아낸다).
 export function castEntries(cast,entries=[]) {
   const list=[];
