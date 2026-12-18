@@ -85,16 +85,18 @@ export function tickAnnexDog(stage,elapsed,now,still,rand=Math.random) {
 }
 
 // 소품 자리(하단 중앙)는 ANNEX_SLOTS의 x · y 한 곳에서 읽는다(12월 18일 새 맵에 맞춤).
+const ANNEX_DISH_SIZE = 36;
 export function annexStage(state, view, {decorMode, slot:activeSlot}, preview=false) {
   const slots=view.slots;
-  // 배경 1×(24×24px) 픽셀 소품 또는 탁자 위 주방 요리 아이콘
+  // 배경 1×(24×24px) 픽셀 소품 또는 탁자 위 주방 요리 아이콘(원본 36×36px 1× 정수배)
   const propsHtml=slots.map(slot=>{
     if (slot.locked || !slot.itemId) return '';
     if (slot.prop) {
       return `<img class="annex-prop${slot.shadow ? ' has-shadow' : ''}" src="${ART}annex-decor/${h(slot.prop.file)}" width="24" height="24" style="left:${slot.x-12}px;top:${slot.y-24}px" alt="${h(slot.prop.name)}" title="${h(slot.label+' · '+slot.prop.name)}" draggable="false">`;
     }
     if (slot.dish) {
-      return `<img class="annex-prop is-dish" src="${h(kitchenIconPath(slot.dish.icon))}" width="24" height="24" style="left:${slot.x-12}px;top:${slot.y-24}px" alt="${h(slot.itemName)}" title="${h(slot.label+' · '+slot.itemName)}" draggable="false">`;
+      // 탁자 윗면(y 174~218) 세로 중앙(196)에 맞춘다(slot.y 206 기준 top 178).
+      return `<img class="annex-prop is-dish" src="${h(kitchenIconPath(slot.dish.icon))}" width="${ANNEX_DISH_SIZE}" height="${ANNEX_DISH_SIZE}" style="left:${slot.x-ANNEX_DISH_SIZE/2}px;top:${slot.y-28}px" alt="${h(slot.itemName)}" title="${h(slot.label+' · '+slot.itemName)}" draggable="false">`;
     }
     return '';
   }).join('');

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {characterAffinities} from '../dist/game/affinity.js';
 import {kitchenDishById} from '../dist/game/kitchen-data.js';
@@ -355,13 +356,17 @@ test('6슬롯 단계/D+N 해금 · 아늑함 점수 · 주방 요리 탁자 배�
   assert.match(doaHtml,/data-dialog="decor"/);
   assert.match(doaHtml,/data-act="annex-theme"/);
 
-  // 주방 요리를 둘만의 탁자에 직접 배치 → 아늑함 점수 상승
+  // 주방 요리를 둘만의 탁자에 직접 배치 → 아늑함 점수 상승 + 탁자 위 요리는 원본 36×36(1× 정수배)로 표시
   const cozyBefore=annexCozyScore(s);
   const cressTea=kitchenDishById.get('kitchen.cress-tea').itemIds[0];
   s.items[cressTea]=1;
   assert.equal(placeAnnexProp(s, 'table', cressTea).ok, true);
   assert.equal(annexViewData(s).slots.find(sl=>sl.id==='table').itemId, cressTea);
   assert.ok(annexCozyScore(s) >= cozyBefore);
+  const dishHtml=residenceDiaryView(s);
+  assert.match(dishHtml, /class="annex-prop is-dish"[^>]*width="36" height="36" style="left:119px;top:178px"/);
+  const yardCss=readFileSync(new URL('../dist/ui/yard.css', import.meta.url), 'utf8');
+  assert.match(yardCss, /\.annex-prop\.is-dish\s*\{[^}]*width:\s*36px;[^}]*height:\s*36px;/);
 
   // 연인(rank 1 · D+1)인 사현서로 전환하면 벽면(약혼자/D+14)/러그(부부/D+30) 슬롯은 잠금
   assert.equal(selectAnnexPartner(s, '사현서').ok, true);

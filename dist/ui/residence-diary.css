@@ -451,7 +451,7 @@ html[data-skin="field"][data-visual-theme="d3"] #game #play-status-rail.climber-
   .room-pin,.room-hit { position:absolute; transform:translate(-50%,-50%); width:32px; height:32px; z-index:330; }
   .room-pin { color:var(--t1); background:rgba(var(--d3-g1-rgb,36,28,23),.88); border-radius:50%; border:1px solid var(--t1); font-size:20px; }
   .room-pin[aria-pressed="true"] { border-color:var(--rd-accent); }
-  .room-hit.is-table { width:68px; }
+  .room-hit.is-table { width:68px; height:40px; }
   .room-hit:is(:hover,:focus-visible) { outline:1px dashed var(--d3-sub,var(--rd-hi)); }
   .room-reason { display:block; margin-top:4px; }
   .story:disabled { cursor:default; color:var(--rd-dark); background:color-mix(in srgb,var(--ln) 45%,var(--d3-sub,var(--rd-hi))); }
