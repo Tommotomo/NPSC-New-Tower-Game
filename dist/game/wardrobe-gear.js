@@ -81,7 +81,7 @@ function lookForMannequin(state) {
   const worn=wardrobeState(state);
   if (!worn.on) return null;
   const look=normalizeLook(worn);
-  return {hat:look.hat,top:look.top,bottom:look.bottom,dye:look.dye,hatOff:look.hatOff,...(look.own ? {own:true} : {})};
+  return {hat:look.hat,top:look.top,bottom:look.bottom,dye:look.dye,hatOff:look.hatOff,...(look.own ? {own:true} : look.copy ? {copy:look.copy} : {})};
 }
 
 // 지금 내 장비 다섯 칸(과 고르면 지금 차림)을 마네킹에 덮어쓴다.
@@ -239,10 +239,10 @@ export function applyMannequin(state,index,{reclaim=false}={}) {
   const back=rows.filter(row=>row.status==='reclaimed').map(row=>`${row.from}의 ${itemName(bag,row.id)}`);
   let lookNote='';
   if (m.look && linkLookOpen(state)) {
-    const look=normalizeLook({...wardrobeState(state),...m.look,own:m.look.own===true});   // 내 옷 차림은 올린 시트가 남아 있을 때만 되살아난다
+    const look=normalizeLook({...wardrobeState(state),...m.look,own:m.look.own===true,copy:m.look.copy || ''});   // 내 옷 차림은 올린 시트가 남아 있을 때만 되살아난다
     if (WARDROBE_PARTS.every(part=>!look[part] || wardrobeUnlocked(state,look[part]))) {
-      const {own:_own,...rest}=wardrobeState(state);
-      state.tower.yard.wardrobe={...rest,on:true,hat:look.hat,top:look.top,bottom:look.bottom,dye:look.dye,hatOff:look.hatOff,...(look.own ? {own:true} : {})};
+      const {own:_own,copy:_copy,...rest}=wardrobeState(state);
+      state.tower.yard.wardrobe={...rest,on:true,hat:look.hat,top:look.top,bottom:look.bottom,dye:look.dye,hatOff:look.hatOff,...(look.own ? {own:true} : look.copy ? {copy:look.copy} : {})};
       lookNote=' · 연결 차림으로도 갈아입음';
     }
   }

@@ -23,6 +23,7 @@ export function validWardrobe(w) {
   if (!validWardrobeSheet(w.head) || !validWardrobeSheet(w.backhair)) return false;
   if (w.body!==undefined && !(typeof w.body==='string' && w.body && validWardrobeSheet(w.body))) return false;
   if (w.own!==undefined && !(w.own===true && w.body)) return false;
+  if (w.copy!==undefined && !(validCopy(w.copy) && w.own===undefined)) return false;
   if (w.fulls!==undefined && !(Array.isArray(w.fulls) && w.fulls.length>0 && w.fulls.length<=WARDROBE_FULL_MAX && w.fulls.every(validFull) && new Set(w.fulls.map(slot=>slot.src)).size===w.fulls.length)) return false;
   if (!Object.keys(w).every(key=>BASE_KEYS.includes(key) || OPTIONAL_KEYS.includes(key))) return false;
   if (w.mannequins!==undefined && !(Array.isArray(w.mannequins) && w.mannequins.length<=WARDROBE_MANNEQUIN_MAX && w.mannequins.every(validMannequin))) return false;
@@ -42,7 +43,9 @@ const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','h
 // 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
 // body = 직접 올린 「내 옷」 시트(머리 없는 몸 · 옷 한 장), own = 그 옷을 입고 있음(이때 상의 · 하의는 기본 옷으로 두어 옷 효과가 붙지 않는다).
 // fulls = 통짜 그림 보관함(머리와 옷이 한 장인 전신 시트, 이름과 함께 최대 6벌). 지금 쓰는 한 장은 player.yardSprite다.
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls','npcLooks','zones','npcZones']);
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own','fulls','npcLooks','zones','npcZones','copy']);
+// copy = 본뜬 옷(이름): 그 고정 인물의 옷을 본떠 지은 한 벌을 입는 중. 내 옷(own)과 함께 쓰지 않고, 이때도 상의 · 하의는 기본 옷으로 둔다.
+const validCopy = name=>typeof name==='string' && Object.hasOwn(WARDROBE_NPC_HEADS,name);
 // 곳마다 다른 차림(game/wardrobe-zones.js): 안채 · 뒤뜰만 따로 정한다.
 const ZONE_IDS = Object.freeze(['house','yard']);
 const zoneMap = (value,each)=>plain(value) && Object.keys(value).length>0 && Object.entries(value).every(([zone,entry])=>ZONE_IDS.includes(zone) && each(entry));
@@ -107,7 +110,7 @@ export function wardrobeCovers(state,place) {
 // slots의 값은 아이템 id(문자열) 또는 null(그 칸을 비운 채로 기록). 기록하지 않은 칸은 키가 없다.
 export const MANNEQUIN_SLOTS = Object.freeze(['weapon','accessory','armor','stone1','stone2']);
 const validDye = dye=>plain(dye) && Object.keys(dye).length===3 && WARDROBE_PARTS.every(part=>dye[part]===null || (typeof dye[part]==='string' && HEX.test(dye[part])));
-export const validMannequinLook = look=>look===null || (plain(look) && (Object.keys(look).length===5 || (Object.keys(look).length===6 && look.own===true)) && typeof look.hatOff==='boolean'
+export const validMannequinLook = look=>look===null || (plain(look) && (Object.keys(look).length===5 || (Object.keys(look).length===6 && (look.own===true || validCopy(look.copy)))) && typeof look.hatOff==='boolean'
   && WARDROBE_PARTS.every(part=>validPart(part,look[part])) && validDye(look.dye));
 export function validMannequin(m) {
   if (m===null) return true;
@@ -135,6 +138,8 @@ export function normalizeLook(look={}) {
     out.body=look.body;
     if (look.own===true) { out.own=true; out.top=base.top; out.bottom=base.bottom; out.dye.top=null; out.dye.bottom=null; }
   }
+  // 본뜬 옷: 내 옷을 입지 않았을 때만. 입으면 내 옷처럼 상의 · 하의를 기본 옷으로 돌린다.
+  if (!out.own && validCopy(look.copy)) { out.copy=look.copy; out.top=base.top; out.bottom=base.bottom; out.dye.top=null; out.dye.bottom=null; }
   return out;
 }
 

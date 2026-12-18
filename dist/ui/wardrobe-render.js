@@ -1,6 +1,6 @@
 // 의상실 차림을 192×720 통합 시트 한 장으로 굽는다(브라우저 캔버스).
 // 겹치는 순서: 뒷머리 → 맨몸 틀(preset) → 하의 → 상의 → 머리 → 모자.
-// 직접 올린 「내 옷」(look.own)을 입었으면 맨몸 틀 · 하의 · 상의 대신 그 시트 한 장을 그린다.
+// 직접 올린 「내 옷」(look.own)이나 본뜬 옷(look.copy = 고정 인물 이름)을 입었으면 맨몸 틀 · 하의 · 상의 대신 그 시트 한 장을 그린다.
 // 머리 시트에 맨몸까지 그려 올렸으면(「머리 · 얼굴 + 맨몸」) 맨몸 틀 대신 그 몸을 옷 아래에 그려 인물의 피부색이 보이게 한다.
 // 물들이기(색 입히기): 부위 시트의 색 부호 픽셀에서 밝기 단계만 읽고, 고른 색으로 네 단계를 새로 만든다.
 //   고른 색은 「기본」 단계에 그대로 칠한다. 아주 어둡거나 밝은 색은 단계 사이 명도 차를 최소 0.12로 지켜 명암이 뭉개지지 않게 한다.
@@ -90,7 +90,7 @@ function dyeLayer(ctx,img,part,hex) {
 }
 
 export function lookKey(look) {
-  return JSON.stringify([look.hat,look.top,look.bottom,look.dye?.hat,look.dye?.top,look.dye?.bottom,Boolean(look.hatOff),(look.head||'').length,(look.head||'').slice(-48),(look.backhair||'').length,(look.backhair||'').slice(-48),Boolean(look.own),look.own ? (look.body||'').length : 0,look.own ? (look.body||'').slice(-48) : '']);
+  return JSON.stringify([look.hat,look.top,look.bottom,look.dye?.hat,look.dye?.top,look.dye?.bottom,Boolean(look.hatOff),(look.head||'').length,(look.head||'').slice(-48),(look.backhair||'').length,(look.backhair||'').slice(-48),Boolean(look.own),look.own ? (look.body||'').length : 0,look.own ? (look.body||'').slice(-48) : '',look.copy || '']);
 }
 
 const baked = new Map();     // 열쇠 → {url|null, promise}
@@ -103,7 +103,8 @@ async function bake(look) {
   const hatItem=look.hat && !look.hatOff ? wardrobeOutfitById.get(look.hat) : null;
   if (look.backhair && !hatItem?.hidesBackhair) ctx.drawImage(await loadImage(look.backhair),0,0,W,H);
   const mine=look.head ? await splitHead(look.head) : null;
-  if (look.own && look.body) ctx.drawImage(await loadImage(look.body),0,0,W,H);
+  const whole=look.own && look.body ? look.body : look.copy ? wardrobeNpcLayerUrl(look.copy,'body') : '';
+  if (whole) ctx.drawImage(await loadImage(whole),0,0,W,H);
   else {
     ctx.drawImage(mine?.body || await loadImage(PRESET),0,0);
     for (const part of ['bottom','top']) {

@@ -5,8 +5,7 @@ import {WARDROBE_NPC_HEADS,WARDROBE_NPC_TRUST,WARDROBE_PARTS,wardrobeOutfitById}
 import {normalizeLook} from './wardrobe-state.js';
 import {wardrobeOpen,wardrobeState,wardrobeUnlocked} from './wardrobe.js';
 import {yardBlock} from './yard.js';
-import {characterAffinities} from './affinity.js';
-import {companionPerkProfile} from './affinity-perks.js';
+import {wardrobeTrustRows} from './wardrobe-trust.js';
 import {josa} from './cats.js';
 
 export const npcLook = (state,name)=>{
@@ -16,13 +15,7 @@ export const npcLook = (state,name)=>{
 
 // 옷을 갈아입힐 수 있는 사람들. ok = 신뢰가 닿았고 관계가 틀어지지 않음. 신뢰 높은 순.
 export function npcDressRoster(state) {
-  if (!state?.player) return [];
-  const affinities=characterAffinities(state);
-  return Object.keys(WARDROBE_NPC_HEADS).filter(name=>name!==state.player.name).map(name=>{
-    const perk=companionPerkProfile(state,name,affinities);
-    const score=Number.isFinite(perk?.effectiveScore) ? perk.effectiveScore : 0;
-    return {name,score,ok:!perk?.isNegative && score>=WARDROBE_NPC_TRUST,look:npcLook(state,name)};
-  }).sort((a,b)=>b.score-a.score);
+  return wardrobeTrustRows(state).map(row=>({name:row.name,score:row.score,ok:!row.negative && row.score>=WARDROBE_NPC_TRUST,look:npcLook(state,row.name)}));
 }
 export const npcDressable = (state,name)=>npcDressRoster(state).some(row=>row.name===name && row.ok);
 

@@ -7,7 +7,7 @@
 // 옷 효과(기후 방호 · 피로 완화 등)는 「그 외」 차림 기준 그대로다. 턴 · 게임 시간 · 모델 호출 0.
 import {WARDROBE_PARTS,wardrobeOutfitById} from './wardrobe-data.js';
 import {normalizeLook} from './wardrobe-state.js';
-import {fullSheets,keepFullSheets,wardrobeOpen,wardrobeState,wardrobeUnlocked} from './wardrobe.js';
+import {checkCopy,fullSheets,keepFullSheets,wardrobeOpen,wardrobeState,wardrobeUnlocked} from './wardrobe.js';
 import {checkNpcDress,npcLook} from './wardrobe-npc.js';
 import {yardBlock,yardHome} from './yard.js';
 import {josa} from './cats.js';
@@ -42,7 +42,7 @@ export function playerZoneLook(state,zone) {
   const activeIndex=list.findIndex(slot=>slot.active);
   const entry=playerZoneEntry(state,zone);
   if (!entry) return {...w,fullSrc:active,fullIndex:activeIndex,follows:own(zone)};
-  const {own:baseOwn,...base}=w;
+  const {own:baseOwn,copy:baseCopy,...base}=w;
   if (entry.on) return {...base,...entry,fullSrc:active,fullIndex:activeIndex,follows:false};
   const slot=Number.isInteger(entry.full) ? list[entry.full] : null;
   return {...w,on:false,fullSrc:slot ? slot.src : active,fullIndex:slot ? entry.full : activeIndex,follows:false};
@@ -57,9 +57,10 @@ export function wearZoneLook(state,zone,look) {
   const next=normalizeLook(look);
   const locked=WARDROBE_PARTS.map(part=>next[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   if (locked.length) throw new Error(`「${wardrobeOutfitById.get(locked[0]).name}」은 아직 지을 수 없는 옷이라 거울로만 볼 수 있어.`);
+  checkCopy(state,next);
   const w=wardrobeState(state);
   state.tower.yard.wardrobe={...w,head:next.head,backhair:next.backhair,...(next.body ? {body:next.body} : {})};
-  saveZones(state,{...(w.zones || {}),[zone]:{on:true,hat:next.hat,top:next.top,bottom:next.bottom,dye:next.dye,hatOff:next.hatOff,...(next.own ? {own:true} : {})}});
+  saveZones(state,{...(w.zones || {}),[zone]:{on:true,hat:next.hat,top:next.top,bottom:next.bottom,dye:next.dye,hatOff:next.hatOff,...(next.own ? {own:true} : next.copy ? {copy:next.copy} : {})}});
   return `${zoneLabel(zone)}에서는 거울 앞 차림으로 다닌다.`;
 }
 // 그곳에서는 보관함의 통짜 그림으로 다닌다.

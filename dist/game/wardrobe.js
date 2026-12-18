@@ -1,10 +1,11 @@
 // 안채 「의상실」 1단계: 입은 차림(부위별 옷 · 색 · 머리 시트)을 tower.yard.wardrobe에 둔다.
 // 되돌리기 · 백업 · 장면 재생성에 함께 들어간다. 창 행동은 턴 · 게임 시간 · 모델 호출 0.
-import {WARDROBE_PARTS,wardrobeOutfitById} from './wardrobe-data.js';
+import {WARDROBE_COPY_TRUST,WARDROBE_PARTS,wardrobeOutfitById} from './wardrobe-data.js';
 import {WARDROBE_FULL_MAX,WARDROBE_FULL_NAME_MAX,initialWardrobe,normalizeLook,validWardrobe,wardrobeHasOutfit} from './wardrobe-state.js';
 export {WARDROBE_FULL_MAX,WARDROBE_FULL_NAME_MAX};
 export {initialWardrobe,normalizeLook,validWardrobe};
 import {yardBlock,yardOpen} from './yard.js';
+import {canCopyOutfit} from './wardrobe-trust.js';
 import {readYardSprite} from './player-profile.js';
 
 export function wardrobeState(state) {
@@ -15,6 +16,14 @@ export function wardrobeState(state) {
 export const wardrobeOpen = state=>yardOpen(state);
 export const wardrobeUnlocked = (state,outfitId)=>wardrobeHasOutfit(state,outfitId);
 
+// 본뜬 옷을 입으려면 그 사람과의 신뢰가 닿아 있어야 한다. 이미 지어 입고 있는 옷(그 외 · 안채 · 뒤뜰 어디든)은 신뢰가 내려가도 계속 입을 수 있다.
+export function checkCopy(state,look) {
+  if (!look.copy) return;
+  const w=wardrobeState(state);
+  const worn=w.copy===look.copy || Object.values(w.zones || {}).some(entry=>entry.copy===look.copy);
+  if (!worn && !canCopyOutfit(state,look.copy)) throw new Error(`${look.copy}의 옷을 본뜨려면 신뢰가 ${WARDROBE_COPY_TRUST} 이상이어야 해.`);
+}
+
 // 거울의 차림을 입는다. 아직 열리지 않은 옷이 섞여 있으면 입을 수 없다.
 export function wearLook(state,look) {
   const yard=state?.tower?.yard;
@@ -24,7 +33,8 @@ export function wearLook(state,look) {
   const next=normalizeLook(look);
   const locked=WARDROBE_PARTS.map(part=>next[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   if (locked.length) throw new Error(`「${wardrobeOutfitById.get(locked[0]).name}」은 아직 지을 수 없는 옷이라 거울로만 볼 수 있어.`);
-  const {v,on,hat,top,bottom,dye,hatOff,head,backhair,body,own,...keep}=wardrobeState(state);
+  checkCopy(state,next);
+  const {v,on,hat,top,bottom,dye,hatOff,head,backhair,body,own,copy,...keep}=wardrobeState(state);
   yard.wardrobe={v:1,on:true,...next,...keep};
   return '거울 앞 차림으로 갈아입었다. 뒤뜰에서도 이 차림으로 다닌다.';
 }

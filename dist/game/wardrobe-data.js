@@ -110,6 +110,8 @@ export const WARDROBE_TITLE_AT = 13;
 // 인물 시트를 머리 · 뒷머리 · 몸으로 나눈 분리본(assets/yard/wardrobe/heads/)의 머리와 뒷머리를 쓴다. backhair = 뒷머리 시트가 있는 인물.
 // 옷의 효과(기후 방호 등)는 등반자에게만 붙는다. 인물에게 입힌 옷은 겉모습만 바꾼다.
 export const WARDROBE_NPC_TRUST = 80;
+// 본뜬 옷: 신뢰가 이만큼이면 그 사람의 옷을 본떠 한 벌 더 지어 내가 입을 수 있다(분리본의 몸 시트 assets/yard/wardrobe/bodies/).
+export const WARDROBE_COPY_TRUST = 60;
 export const WARDROBE_NPC_HEADS = Object.freeze({
   '차무연':Object.freeze({id:'npc-01',backhair:false}),
   '사현서':Object.freeze({id:'npc-02',backhair:false}),
@@ -141,6 +143,8 @@ export const WARDROBE_NPC_HEADS = Object.freeze({
 });
 export const wardrobeNpcLayerUrl = (name,kind)=>{
   const entry=Object.hasOwn(WARDROBE_NPC_HEADS,name) ? WARDROBE_NPC_HEADS[name] : null;
-  if (!entry || (kind!=='head' && kind!=='backhair') || (kind==='backhair' && !entry.backhair)) return '';
+  if (!entry) return '';
+  if (kind==='body') return `${WARDROBE_ART}bodies/${entry.id}.body.png`;   // 그 사람의 옷(머리 없는 몸 · 옷 한 장)
+  if ((kind!=='head' && kind!=='backhair') || (kind==='backhair' && !entry.backhair)) return '';
   return `${WARDROBE_ART}heads/${entry.id}.${kind}.png`;
 };

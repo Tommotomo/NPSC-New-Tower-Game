@@ -706,3 +706,56 @@ test('곳마다 다른 차림 화면: 「입을 곳」 고르기 · 그곳에서
   assert.match(html,/전신 거울 · 편도아 · 안채/u);
   assert.match(html,/안채에서 /u);
 });
+
+test('본뜬 옷: 신뢰 60 이상인 고정 인물의 옷을 본떠 내가 입는다 · 곳마다 · 마네킹에도 기억된다', async ()=>{
+  const {copyableOutfits,canCopyOutfit}=await import('../dist/game/wardrobe-trust.js');
+  const {wearZoneLook,playerZoneLook}=await import('../dist/game/wardrobe-zones.js');
+  const {wardrobeNpcLayerUrl}=await import('../dist/game/wardrobe-data.js');
+  const {lookKey}=await import('../dist/ui/wardrobe-render.js');
+  const state=setup({cleared:16});          // 편도아 80 · 사현서 70 · 해원결 65
+  assert.deepEqual(copyableOutfits(state).map(row=>row.name),['편도아','사현서','해원결']);
+  assert.equal(canCopyOutfit(state,'채이레'),false);
+  assert.match(wardrobeNpcLayerUrl('사현서','body'),/bodies\/npc-02\.body\.png$/u);
+  // 신뢰가 모자란 사람의 옷은 못 입는다
+  assert.throws(()=>wearLook(state,{copy:'채이레'}),/신뢰가 60 이상/u);
+  // 입으면 상의 · 하의는 기본 옷으로 돌아가(효과 없음) 저장된다. 모자는 그 위에 쓴다
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:['fur-parka']};
+  wearLook(state,{copy:'사현서',top:'fur-parka',bottom:'fur-parka',hat:'fur-parka',dye:{hat:null,top:'#445566',bottom:null}});
+  let w=wardrobeState(state);
+  assert.equal(w.copy,'사현서'); assert.equal(w.top,'house'); assert.equal(w.dye.top,null); assert.equal(w.hat,'fur-parka');
+  valid(state);
+  assert.equal(wardrobeState(reload(state)).copy,'사현서');
+  // 내 옷과 함께 쓰지 않는다(내 옷이 앞선다). 없는 이름은 버린다. 구운 그림 열쇠가 사람마다 다르다
+  assert.equal(normalizeLook({copy:'사현서',own:true,body:'data:image/png;base64,AAAA'}).copy,undefined);
+  assert.equal(normalizeLook({copy:'없는 사람'}).copy,undefined);
+  assert.notEqual(lookKey(normalizeLook({copy:'사현서'})),lookKey(normalizeLook({copy:'편도아'})));
+  assert.equal(validWardrobe({...w,copy:'없는 사람'}),false);
+  // 도감 옷으로 갈아입으면 본뜬 옷은 벗는다
+  wearLook(state,{top:'climber',bottom:'climber'});
+  assert.equal(wardrobeState(state).copy,undefined);
+  // 곳마다: 안채에서만 편도아의 옷
+  wearZoneLook(state,'house',{copy:'편도아'});
+  assert.equal(playerZoneLook(state,'house').copy,'편도아');
+  assert.equal(playerZoneLook(state,'other').copy,undefined);
+  assert.equal(playerZoneLook(state,'yard').copy,undefined);
+  valid(state);
+  // 마네킹 연결 차림도 본뜬 옷을 기억했다가 되살린다
+  wearLook(state,{copy:'해원결'});
+  recordMannequin(state,0,{name:'본뜬 차림',withLook:true});
+  assert.equal(mannequins(state)[0].look.copy,'해원결');
+  wearLook(state,{top:'climber',bottom:'climber'});
+  applyMannequin(state,0);
+  assert.equal(wardrobeState(state).copy,'해원결');
+  valid(state);
+  // 화면: 본뜬 옷 블록에 세 벌이 걸리고, 고르면 물들이기 칸이 없다
+  let html=wardrobeView(state,{sub:'mirror',profile:false,look:{copy:'사현서'}});
+  assert.match(html,/본뜬 옷 <span[^>]*>3<\/span>/u);
+  assert.match(html,/data-act="wd-copy" data-id="사현서" aria-pressed="true"/u);
+  assert.match(html,/data-act="wd-copy" data-id="해원결" aria-pressed="false"/u);
+  assert.doesNotMatch(html,/data-act="wd-copy" data-id="채이레"/u);
+  assert.match(html,/사현서의 옷을 본떠/u);
+  assert.doesNotMatch(html,/data-wd-dye="top"/u);
+  // 고정 인물을 거울 앞에 세웠을 때는 본뜬 옷 블록이 없다(내가 입는 옷이다)
+  html=wardrobeView(state,{sub:'mirror',who:'편도아'});
+  assert.doesNotMatch(html,/data-act="wd-copy"/u);
+});

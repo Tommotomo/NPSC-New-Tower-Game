@@ -5372,17 +5372,18 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     return;
   }
-  if (['wd-dir','wd-anim','wd-set','wd-piece','wd-piece-set','wd-scope','wd-swatch','wd-hatoff','wd-dye-reset','wd-sheet-clear','wd-own','wd-profile'].includes(action)) {
+  if (['wd-dir','wd-anim','wd-set','wd-piece','wd-piece-set','wd-scope','wd-swatch','wd-hatoff','wd-dye-reset','wd-sheet-clear','wd-own','wd-copy','wd-profile'].includes(action)) {
     // 의상실 거울 · 옷장. 거울의 차림은 화면 상태라 게임 상태를 바꾸지 않는다.
     // 고정 인물을 거울 앞에 세웠으면 고른 차림은 내 것(look)이 아니라 그 인물 것(npcLook)으로 간다.
     const who = wardrobeWho(state,wardrobeUi), mine = wardrobeUi.look;
     const look = wardrobeLookFrom(state,wardrobeUi);
-    const whole = outfit => normalizeLook({...look, own:false, top:outfit, bottom:outfit, hat:outfit, dye:{hat:null,top:null,bottom:null}});
+    const whole = outfit => normalizeLook({...look, own:false, copy:'', top:outfit, bottom:outfit, hat:outfit, dye:{hat:null,top:null,bottom:null}});
     // 방향 · 동작 말고 무엇이든 고르면 거울은 프로필 그림에서 고른 차림으로 넘어간다.
     if (action === 'wd-profile') wardrobeUi = {...wardrobeUi, profile:true, scope:'set'};
     else if (action !== 'wd-dir' && action !== 'wd-anim') wardrobeUi = {...wardrobeUi, profile:false};
     if (action === 'wd-profile') { /* 위에서 처리 */ }
-    else if (action === 'wd-own') wardrobeUi = {...wardrobeUi, scope:'set', look:normalizeLook({...look, own:true})};
+    else if (action === 'wd-own') wardrobeUi = {...wardrobeUi, scope:'set', look:normalizeLook({...look, own:true, copy:''})};
+    else if (action === 'wd-copy') { if (!who) wardrobeUi = {...wardrobeUi, scope:'set', look:normalizeLook({...look, own:false, copy:String(id || '')})}; }   // 본뜬 옷은 내가 입는 옷이다
     else if (action === 'wd-dir') wardrobeUi = {...wardrobeUi, spin:false, dir:((Number(id) || 0) % 8 + 8) % 8};
     else if (action === 'wd-anim') wardrobeUi = {...wardrobeUi, anim:['idle','walk','act'].includes(id) ? id : 'idle'};
     else if (action === 'wd-scope') wardrobeUi = {...wardrobeUi, scope:['set','hat','top','bottom'].includes(id) ? id : 'set'};
@@ -5392,7 +5393,7 @@ document.addEventListener('click',async event => {
       // 카드 한 장: 「한 벌」이면 전부, 부위를 골랐으면 그 부위만 바꾼다. 바뀐 부위의 물들인 색은 원래 색으로 돌린다.
       const scope = ['hat','top','bottom'].includes(wardrobeUi.scope) ? wardrobeUi.scope : 'set';
       // 내 옷을 입은 채 상의 · 하의를 고르면 내 옷을 벗고 도감 옷으로 넘어간다. 모자는 내 옷 위에도 쓴다.
-      wardrobeUi = {...wardrobeUi, look:scope === 'set' ? whole(id) : normalizeLook({...look, own:scope === 'hat' ? look.own : false, [scope]:id || null, dye:{...look.dye, [scope]:null}})};
+      wardrobeUi = {...wardrobeUi, look:scope === 'set' ? whole(id) : normalizeLook({...look, own:scope === 'hat' ? look.own : false, copy:scope === 'hat' ? look.copy : '', [scope]:id || null, dye:{...look.dye, [scope]:null}})};
     }
     else if (action === 'wd-swatch') {
       const [part,color] = String(id || '').split('|');
@@ -6272,7 +6273,7 @@ document.addEventListener('change',async event => {
       if (size[0] !== 192 || size[1] !== 720) { showToast('의상실','192×720 통합 시트(PNG)만 받는다. 맨몸 틀과 같은 칸에 그린 그림이어야 해.'); return; }
       if (url.length > 700000) { showToast('의상실','그림이 너무 크다. PNG를 줄여서 다시 올려 줘.'); return; }
       // 내 옷은 올리자마자 거울에 입혀 보여 준다.
-      rerender(key === 'body' ? {...look, body:url, own:true} : {...look, [key]:url});
+      rerender(key === 'body' ? {...look, body:url, own:true, copy:''} : {...look, [key]:url});
     }
     sfx.play('click');
     return;

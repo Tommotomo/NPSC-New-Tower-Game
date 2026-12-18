@@ -11,7 +11,7 @@ import {escapeHTML as h} from './shared.js';
 import {dsIcon} from './ds/primitives.js';
 import {
   WARDROBE_ART,WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_UPGRADES,
-  WARDROBE_MANNEQUIN_X,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,WARDROBE_STEAM_PRESS,WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeOutfitById,WARDROBE_NPC_TRUST,
+  WARDROBE_MANNEQUIN_X,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,WARDROBE_STEAM_PRESS,WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeOutfitById,WARDROBE_COPY_TRUST,WARDROBE_NPC_TRUST,wardrobeNpcLayerUrl,
 } from '../game/wardrobe-data.js';
 import {WARDROBE_FULL_MAX,WARDROBE_FULL_NAME_MAX,fullSheets,normalizeLook,wardrobeOpen,wardrobeState,wardrobeUnlocked} from '../game/wardrobe.js';
 import {yardBlock} from '../game/yard.js';
@@ -22,6 +22,7 @@ import {resolveItemIcon} from '../game/icon-db.js';
 import {findFixedItem} from '../game/field-kit.js';
 import {lookSheetUrl,npcLookFull} from './wardrobe-render.js';
 import {npcDressRoster} from '../game/wardrobe-npc.js';
+import {copyableOutfits} from '../game/wardrobe-trust.js';
 import {WARDROBE_ZONES,npcZoneEntry,npcZoneLook,playerZoneEntry,playerZoneLook,zoneLabel,zoneMate} from '../game/wardrobe-zones.js';
 import {josa} from '../game/cats.js';
 import {pngDataSize} from '../game/player-profile.js';
@@ -298,8 +299,9 @@ function mirrorHero(state,ui,block,look) {
   const top=wardrobeOutfitById.get(look.top), bottom=wardrobeOutfitById.get(look.bottom);
   const hat=look.hat ? wardrobeOutfitById.get(look.hat) : null;
   const oneSet=look.top===look.bottom && (!hat || hat.id===look.top);
-  const title=look.own ? '내 옷' : oneSet ? top?.name || '' : '섞어 입은 차림';
-  const line=look.own ? '직접 올린 옷이다. 물들일 수 없고 옷의 효과는 붙지 않는다.'+(hat && !look.hatOff ? ' 모자는 '+hat.name+'.' : '')
+  const whole=look.own || Boolean(look.copy);     // 한 장짜리 옷(내 옷 · 본뜬 옷): 부위 · 물들이기 · 효과가 없다
+  const title=look.own ? '내 옷' : look.copy ? `${look.copy}의 옷` : oneSet ? top?.name || '' : '섞어 입은 차림';
+  const line=whole ? (look.own ? '직접 올린 옷이다.' : `${look.copy}의 옷을 본떠 한 벌 더 지었다.`)+' 물들일 수 없고 옷의 효과는 붙지 않는다.'+(hat && !look.hatOff ? ' 모자는 '+hat.name+'.' : '')
     : oneSet ? top?.note || ''
     : [hat && !look.hatOff ? '모자 '+hat.name : '', '상의 '+(top?.name || ''), '하의 '+(bottom?.name || '')].filter(Boolean).join(' · ');
   const opts=mirrorOpts(ui);
@@ -312,7 +314,7 @@ function mirrorHero(state,ui,block,look) {
         <span class="wd-kicker">전신 거울 · ${zoneLabel(zone)}</span>
         <div class="kx-hero-title"><strong>${h(title)}</strong>${state_tag}${wearing && worn.follows ? tag('그 외와 같음') : ''}</div>
         <p class="kx-hero-line">${h(line)}</p>
-        ${top?.climate && !look.own ? `<p class="kx-hero-line"><em>효과</em> ${h(top.climate)}${zone==='other' ? '' : ' (효과는 「그 외」 차림에만 붙는다)'}</p>` : ''}
+        ${top?.climate && !whole ? `<p class="kx-hero-line"><em>효과</em> ${h(top.climate)}${zone==='other' ? '' : ' (효과는 「그 외」 차림에만 붙는다)'}</p>` : ''}
         ${opts}
       </div>
     </div>
@@ -338,8 +340,8 @@ function outfitCard(state,look,scope,item,profile=false,wornLook=null) {
   const worn=wornLook || wardrobeState(state);
   const owned=wardrobeUnlocked(state,item.id);
   const body=scope!=='hat';   // 몸에 입는 부위: 내 옷이나 통짜 그림을 고른 동안에는 도감 옷이 고른 것이 아니다
-  const selected=!profile && !(body && look.own) && (scope==='set' ? look.top===item.id && look.bottom===item.id : look[scope]===item.id);
-  const wearing=worn.on && !(body && worn.own) && (scope==='set' ? worn.top===item.id && worn.bottom===item.id : worn[scope]===item.id);
+  const selected=!profile && !(body && (look.own || look.copy)) && (scope==='set' ? look.top===item.id && look.bottom===item.id : look[scope]===item.id);
+  const wearing=worn.on && !(body && (worn.own || worn.copy)) && (scope==='set' ? worn.top===item.id && worn.bottom===item.id : worn[scope]===item.id);
   return `<button type="button" class="wd-card${selected ? ' is-selected' : ''}${owned ? '' : ' is-locked'}${wearing ? ' is-worn' : ''}" data-act="wd-piece" data-id="${h(item.id)}" aria-pressed="${selected}">
     <span class="wd-card-pic">${thumb(item)}</span>
     <span class="wd-card-meta"><b>${h(item.name)}</b><small>${wearing ? '입는 중' : owned ? '옷장에 있음' : h(sourceLabel(item))+' · 미보유'}</small></span>
@@ -512,16 +514,31 @@ function mirrorBody(state,ui,look) {
       : `<button type="button" class="wd-card is-mine is-add" data-act="wd-upload" data-id="body">
           <span class="wd-card-pic is-add" aria-hidden="true">+</span><span class="wd-card-meta"><b>내 옷 올리기</b><small>직접 그린 옷 한 장</small></span>
         </button>`;
+  // 본뜬 옷: 신뢰가 닿은 사람의 옷을 본떠 지은 한 벌(신뢰 높은 순). 지금 입고 있는 옷은 신뢰가 내려가도 목록에 남는다.
+  const copies=copyableOutfits(state);
+  for (const name of [look.copy,worn.copy]) if (name && !copies.some(row=>row.name===name)) copies.push({name,score:null});
+  const copyCards=copies.map(row=>{
+    const picked=!profile && look.copy===row.name;
+    const wearing=worn.on && worn.copy===row.name;
+    return `<button type="button" class="wd-card is-mine${picked ? ' is-selected' : ''}${wearing ? ' is-worn' : ''}" data-act="wd-copy" data-id="${h(row.name)}" aria-pressed="${picked}">
+      ${sheetPic(wardrobeNpcLayerUrl(row.name,'body'),false,look.head)}<span class="wd-card-meta"><b>${h(row.name)}의 옷</b><small>${wearing ? '입는 중' : row.score===null ? '지어 둔 옷' : '신뢰 '+row.score}</small></span>
+    </button>`;
+  }).join('');
   const hint=scope==='set' ? '옷을 누르면 한 벌로 거울에 비친다' : `${WARDROBE_SCOPES.find(s=>s.id===scope).label}만 바꿔 섞어 입는다`;
-  const dyeParts=profile ? [] : WARDROBE_PARTS.filter(part=>look[part] && !(look.own && part!=='hat'));
+  const whole=look.own || Boolean(look.copy);
+  const dyeParts=profile ? [] : WARDROBE_PARTS.filter(part=>look[part] && !(whole && part!=='hat'));
   const dyeNote=profile ? '통짜 그림은 한 장이라 물들이지 않는다. 위에서 옷을 고르면 부위마다 물들일 수 있다.'
-    : look.own ? '직접 올린 옷은 그린 색 그대로 입는다.'+(dyeParts.length ? ' 모자는 물들일 수 있다.' : '') : '';
+    : whole ? (look.own ? '직접 올린 옷은 그린 색 그대로 입는다.' : '본뜬 옷은 그 사람이 입는 색 그대로 입는다.')+(dyeParts.length ? ' 모자는 물들일 수 있다.' : '') : '';
   return `${whoStrip(state,ui)}${zoneStrip(state,ui)}
     <div class="kx-controls">
       <span class="yard-seg" role="group" aria-label="입힐 부위">${WARDROBE_SCOPES.map(item=>`<button type="button" class="ds-chip" data-act="wd-scope" data-id="${item.id}" aria-pressed="${item.id===scope}">${item.label}</button>`).join('')}</span>
       <small class="wd-hint">${h(hint)}</small>
     </div>
     <div class="wd-grid">${ownCard}${none}${pool.map(item=>outfitCard(state,look,scope,item,profile,worn)).join('')}</div>
+    <section class="wd-block wd-copies" aria-label="본뜬 옷">
+      <div class="wd-block-head"><b>본뜬 옷 <span class="dossier-mono">${copies.length}</span></b><small>신뢰 ${WARDROBE_COPY_TRUST} 이상인 사람의 옷을 본떠 한 벌 더 지어 입는다</small></div>
+      ${copies.length ? `<div class="wd-grid">${copyCards}</div>` : `<p class="wd-note">아직 옷을 본뜰 만큼 가까운 사람이 없다. 고정 인물과의 신뢰가 ${WARDROBE_COPY_TRUST}에 닿으면 그 사람의 옷이 여기에 걸린다.</p>`}
+    </section>
     <section class="wd-block wd-fulls" aria-label="통짜 그림 보관함">
       <div class="wd-block-head"><b>통짜 그림 보관함 <span class="dossier-mono">${full.list.length}/${WARDROBE_FULL_MAX}</span></b>
         <span class="wd-block-acts"><small>머리 + 옷이 한 장인 전신 시트 · 올리면 바로 저장</small>${button('+ PNG 칸 추가','wd-upload',{id:'full',off:fullRoom ? '' : ' disabled',title:fullRoom ? '192×720 통합 시트(PNG)를 새 칸에 올린다' : `보관함은 ${WARDROBE_FULL_MAX}칸까지다. 안 쓰는 칸을 비우고 올린다`})}</span>
@@ -555,6 +572,7 @@ const SLOT_STATE = {
 const lookLabel = look=>{
   if (!look) return '';
   if (look.own) return '내 옷';
+  if (look.copy) return look.copy+'의 옷';
   const top=wardrobeOutfitById.get(look.top)?.name || '';
   const bottom=wardrobeOutfitById.get(look.bottom)?.name || '';
   return look.top===look.bottom ? top : top+' + '+bottom;
