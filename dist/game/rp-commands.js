@@ -37,7 +37,7 @@ export const RP_COMMANDS = Object.freeze([
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
   {name:'퀘스트', arg:'메모', sample:'/퀘스트', note:'지금 대화 맥락을 실제 퀘스트(의뢰)로 등록한다'},
-  {name:'아이템', arg:'이름 [| 수량=2]', sample:'/아이템 ', note:'빠진 구매품 기록 · 따로 보내기 · 옵션과 강화는 설명용'},
+  {name:'아이템', arg:'이름 [| 수량=2]', sample:'/아이템 ', note:'구매품·교환한 반지 기록 · 따로 보내기 · 옵션과 강화는 설명용'},
   {name:'ooc-', arg:'질문', sample:'ooc- ', note:'장면을 멈추고 현재 기록으로 묻고 답한다'},
 ].map(row => Object.freeze({...row, token:row.sample.split(' ')[0]})));
 const NAMES = RP_COMMANDS.filter(row => row.sample.startsWith('/')).map(row => row.name).sort((a, b) => b.length - a.length);
@@ -58,6 +58,14 @@ const itemRecoveryFields = new Map([
 export const RP_ITEM_NAME_PLACEHOLDER = '[이름]';
 export const RP_ITEM_TEMPLATE = '/아이템 '+RP_ITEM_NAME_PLACEHOLDER+
   [...itemRecoveryFields.keys()].filter(label=>label!=='강화').map(label=>' | '+label+'=').join('');
+const itemNameWrappers=new Map([['[',']'],['「','」'],['『','』'],['“','”']]);
+
+export function normalizeRpItemName(input) {
+  const name=typeof input==='string' ? input.normalize('NFKC').trim().replace(/\s+/gu,' ') : '';
+  if (name===RP_ITEM_NAME_PLACEHOLDER) return '';
+  const closing=itemNameWrappers.get(name[0]);
+  return closing && closing===name.at(-1) ? name.slice(1,-1).trim() : name;
+}
 
 export function isBareRpItemCommand(input) {
   return typeof input==='string' && /^\s*\/[ \t]*아이템\s*$/u.test(input);
@@ -69,9 +77,9 @@ function readItemRecovery(input,start,head,commandCount) {
     return {error:ITEM_RECOVERY_ONLY,text:input};
   }
   const [rawName,...fields] = body.split('|');
-  const name = rawName.trim();
-  if (!name || name===RP_ITEM_NAME_PLACEHOLDER || name.length>40) {
-    return {error:'구매품 이름을 1~40자로 적어 줘. '+ITEM_RECOVERY_EXAMPLE,text:input};
+  const name = normalizeRpItemName(rawName);
+  if (!name || name.length>40) {
+    return {error:'물품 이름을 1~40자로 적어 줘. '+ITEM_RECOVERY_EXAMPLE,text:input};
   }
   if (/[!?。！？]|[.…]\s|(?:을|를|은|는|이|가|에서|에게)\s+[가-힣]+(?:다|요|죠)[.…]?$/u.test(name)) {
     return {error:ITEM_RECOVERY_ONLY,text:input};
@@ -355,7 +363,7 @@ export function describeRpCommands(read) {
   if (read.itemRecovery) {
     const {name,quantity,turn}=read.itemRecovery;
     const target='「'+name+'」'+(quantity===undefined ? '' : ' ×'+quantity);
-    return (turn===undefined ? '' : turn+'턴 구매 · ')+target+'의 누락된 소지품 기록을 정정한다';
+    return (turn===undefined ? '' : turn+'턴 장면 · ')+target+'의 누락된 소지품 기록을 정정한다';
   }
   const parts = [];
   if (read.move) {

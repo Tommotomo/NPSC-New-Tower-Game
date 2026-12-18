@@ -882,7 +882,7 @@ export function rpCommandHint(state) {
   if (isBareRpItemCommand(draft)) {
     const disabled=state.pendingReply ? ' disabled' : '';
     return '<div class="scene-mail-banner rp-command-hint" data-rp-command>'+
-      '<span>구매품 이름을 적고 필요한 항목만 채워 줘.<code class="rp-command-template">'+h(RP_ITEM_TEMPLATE)+'</code></span>'+
+      '<span>물품 이름을 적고 필요한 항목만 채워 줘.<code class="rp-command-template">'+h(RP_ITEM_TEMPLATE)+'</code></span>'+
       '<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm scene-mail-banner-btn" data-act="rp-item-template" aria-controls="draft"'+disabled+'>양식 넣기</button></div>';
   }
   const read = readRpCommands(state, draft);

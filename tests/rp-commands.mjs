@@ -157,7 +157,7 @@ test('/아이템은 명령 목록과 입력 미리보기에 나타나고 구매�
   assert.deepEqual(readRpCommands(state,'/아이템 '+name+' | 강화=+3 | 턴=0').itemRecovery,{name,optionText:'+3',turn:0});
   assert.match(rpCommandTool(state),/data-command="\/아이템 "/u);
   state.ui.draft=text;
-  assert.match(rpCommandHint(state),/12턴 구매 · 「작은 회복약」 ×2/u);
+  assert.match(rpCommandHint(state),/12턴 장면 · 「작은 회복약」 ×2/u);
   assert.deepEqual(rpCommandSpans(state,text),[{start:0,end:text.length,command:'아이템',bad:false}]);
   assert.match(rpCommandBadgesHTML(state,text),/<mark class="rp-badge" data-command="아이템">\/아이템 작은 회복약/u);
 });
@@ -188,12 +188,15 @@ test('a bare item command shows the template and inserts an editable draft with 
     assert.equal(insertRpItemTemplate(field),true);
     assert.equal(field.value,template);
     assert.equal(state.ui.draft,template);
-    assert.throws(()=>send(state,template),/구매품 이름/);
+    assert.throws(()=>send(state,template),/물품 이름/);
     assert.equal(insertRpItemTemplate(field),false);
   }
   const edited=template.replace('[이름]','방수 망토').replace('설명=','설명=비를 튕겨 내는 망토');
   assert.deepEqual(readRpCommands(state,edited).itemRecovery,{name:'방수 망토',description:'비를 튕겨 내는 망토'});
   assert.deepEqual(readRpCommands(state,'/ 아이템 방수 망토').itemRecovery,{name:'방수 망토'});
+  assert.deepEqual(readRpCommands(state,'/아이템 [경화백동 반지]').itemRecovery,{name:'경화백동 반지'});
+  assert.deepEqual(readRpCommands(state,'/아이템 ［ 경화백동 반지 ］').itemRecovery,{name:'경화백동 반지'});
+  assert.deepEqual(readRpCommands(state,'/아이템 「경화백동 반지」').itemRecovery,{name:'경화백동 반지'});
   assert.equal(insertRpItemTemplate({value:'*장을 둘러본다.* /아이템'}),false);
 });
 
@@ -206,7 +209,7 @@ test('/아이템은 다른 행동과 나눠 보내고 이름, 수량, 턴, 선�
     assert.match(readRpCommands(state,text).error,/나눠서 보내/u,text);
   }
   for (const [text,message] of [
-    ['/아이템',/구매품 이름/u], ['/아이템 | 수량=2',/구매품 이름/u], ['/아이템 '+'나'.repeat(41),/40자/u],
+    ['/아이템',/물품 이름/u], ['/아이템 | 수량=2',/물품 이름/u], ['/아이템 ［이름］',/물품 이름/u], ['/아이템 '+'나'.repeat(41),/40자/u],
     [command+' | 수량=0',/1~99/u], [command+' | 수량=100',/1~99/u], [command+' | 수량=1.5',/1~99/u],
     [command+' | 턴=-1',/0 이상/u], [command+' | 턴=9007199254740992',/0 이상/u],
     [command+' | 분류=모르는종류',/분류는/u], [command+' | 세부분류='+'나'.repeat(25),/24자/u],

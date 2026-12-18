@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
-import {fieldView,takeDynamicItem} from '../dist/game/field-kit.js';
+import {fieldView,performFieldAction,takeDynamicItem} from '../dist/game/field-kit.js';
 import {advanceScene,finishScene} from '../dist/game/reply-turn.js';
 import {recoverPurchasedItem} from '../dist/game/rp-item-command.js';
 
 const newGame=()=>createGame({name:'단비'});
 
-function purchase(state,gm,{spent=2,items=[]}={}) {
-  advanceScene(state,{kind:'act',text:'가게에서 오늘 찾던 것을 산다.',expectedTurn:state.turn},true);
+function recordScene(state,gm,{spent=2,items=[],declaration='가게에서 오늘 찾던 것을 산다.'}={}) {
+  advanceScene(state,{kind:'act',text:declaration,expectedTurn:state.turn},true);
   const id=state.pendingReply.id;
   const coinUpdates=spent ? [{action:'spend',amount:spent,reason:'물품 구매',evidence:gm.split(/(?<=\.)\s/u)[0]}] : [];
   finishScene(state,id,{text:JSON.stringify({version:1,scene:[{gm}],choices:null,updates:[],partyEvents:[],questUpdates:[],
@@ -20,7 +20,7 @@ test('a structured purchase missing its catalog item is recovered without a seco
   const state=newGame();
   const item=fieldView(state).townShops.find(shop=>shop.id==='general').offers[0];
   const gm='단비는 동화 '+item.price+'닢을 지불하고 '+item.name+' 한 병을 장만했다.';
-  const id=purchase(state,gm,{spent:item.price});
+  const id=recordScene(state,gm,{spent:item.price});
   assert.equal(state.items[item.id] || 0,0);
   const paid=state.field.coins;
   const {itemChange,receipt,purchaseTurn}=recoverPurchasedItem(state,{name:item.name,category:'기념품',description:'다른 설명'});
@@ -40,7 +40,7 @@ test('a structured purchase missing its catalog item is recovered without a seco
 
 test('separate payment and directed delivery verify an exact quantity and allow partial recovery',()=>{
   const state=newGame();
-  purchase(state,'단비는 값으로 동화 2닢을 건넸다. 상인이 단비에게 푸른 유리잔 두 개를 건네주었다.');
+  recordScene(state,'단비는 값으로 동화 2닢을 건넸다. 상인이 단비에게 푸른 유리잔 두 개를 건네주었다.');
   const coins=state.field.coins;
   assert.throws(()=>recoverPurchasedItem(state,{name:'푸른 유리잔',quantity:3}),/수량은 2개/);
   const {itemRecovery:first}=advanceScene(state,{
@@ -60,9 +60,9 @@ test('separate payment and directed delivery verify an exact quantity and allow 
 
 test('default recovery follows the newest matching purchase and never falls back past a recorded purchase',()=>{
   const state=newGame();
-  const first=purchase(state,'단비는 동화 2닢을 지불하고 명주 손수건을 샀다.');
+  const first=recordScene(state,'단비는 동화 2닢을 지불하고 명주 손수건을 샀다.');
   const gm='단비는 동화 2닢을 지불하고 명주 손수건을 샀다.';
-  const second=purchase(state,gm,{items:[{action:'add',id:null,name:'명주 손수건',category:'기념품',subcategory:null,
+  const second=recordScene(state,gm,{items:[{action:'add',id:null,name:'명주 손수건',category:'기념품',subcategory:null,
     description:null,effect:null,quantity:1,evidence:gm}]});
   assert.ok(state.log.some(line=>line.rpItemOf===second));
   assert.throws(()=>recoverPurchasedItem(state,{name:'명주 손수건'}),/2턴.*이미 전부 기록/);
@@ -76,7 +76,7 @@ test('a shorter name does not recover the same purchased item twice',()=>{
     const state=newGame();
     const item={action:'add',id:null,name:'비단 망토',category:'장비',subcategory:'방어구',
       description:null,effect:null,quantity:1,evidence:gm};
-    purchase(state,gm,{items:alreadyRecorded ? [item] : []});
+    recordScene(state,gm,{items:alreadyRecorded ? [item] : []});
     if (!alreadyRecorded) recoverPurchasedItem(state,{name:item.name});
     assert.throws(()=>recoverPurchasedItem(state,{name:'망토'}),/이미 전부 기록/);
     assert.equal(fieldView(state).bag.find(row=>row.name===item.name).quantity,1);
@@ -93,7 +93,7 @@ test('payment alone, quotes, plans, gifts, NPC purchases, and browsing another i
     '단비는 비단 망토를 사지 않았다.', '단비는 비단 망토를 예약했지만 받지 못했다.',
   ]) {
     const state=newGame();
-    purchase(state,'단비는 동화 2닢을 지불했다. '+line);
+    recordScene(state,'단비는 동화 2닢을 지불했다. '+line);
     const snapshot=structuredClone(state);
     assert.throws(()=>recoverPurchasedItem(state,{name:'비단 망토'}),/장면을 찾지 못했어/,line);
     assert.deepEqual(state,snapshot,line);
@@ -102,8 +102,95 @@ test('payment alone, quotes, plans, gifts, NPC purchases, and browsing another i
 
 test('a narrated purchase without a debit and recovery during a pending reply are rejected',()=>{
   const state=newGame();
-  purchase(state,'단비는 비단 망토를 장만했다.',{spent:0});
+  recordScene(state,'단비는 비단 망토를 장만했다.',{spent:0});
   assert.throws(()=>recoverPurchasedItem(state,{name:'비단 망토'}),/장면을 찾지 못했어/);
   advanceScene(state,{kind:'act',text:'주변을 둘러본다.',expectedTurn:state.turn},true);
   assert.throws(()=>recoverPurchasedItem(state,{name:'비단 망토'}),/진행 중인 장면/);
+});
+
+test('/아이템 restores both rings to the shared bag for manual equipment after a completed exchange',()=>{
+  const state=createGame({name:'단비'},{firstMeeting:'사현서',travelTogether:true});
+  advanceScene(state,{kind:'act',text:'/신뢰 사현서 80',expectedTurn:state.turn},false);
+  const id=recordScene(state,'단비와 사현서는 경화백동 반지 한 쌍을 나누어 각자의 약지에 하나씩 꼈다.',{
+    spent:0,declaration:'사현서와 약혼반지를 하나씩 나누어 낀다.',
+  });
+  const sourceTurn=state.turn;
+  recordScene(state,'단비는 창가의 등불을 바라봤다.',{spent:0,declaration:'창가를 살핀다.'});
+  const turn=state.turn,coins=state.field.coins,clock=structuredClone(state.clock);
+  const command='/아이템 [경화백동 반지] | 턴='+sourceTurn;
+  assert.throws(()=>recoverPurchasedItem(state,{name:'경화백동 반지',quantity:3}),/수량은 2개/);
+  const {itemRecovery:{itemChange,receipt}}=advanceScene(state,{kind:'act',text:command,expectedTurn:turn},true);
+  assert.equal(receipt.rpItemRecoveryOf,id);
+  assert.equal(receipt.rpItemSourceTurn,sourceTurn);
+  assert.equal(itemChange.name,'경화백동 반지');
+  assert.equal(itemChange.quantity,2);
+  const view=fieldView(state),ring=view.bag.find(item=>item.id===itemChange.id);
+  assert.equal(ring.quantity,2);
+  assert.equal(ring.subcategory,'장신구·부적');
+  assert.equal(ring.giftKind,undefined);
+  assert.equal(state.field.coins,coins);
+  assert.equal(state.turn,turn);
+  assert.deepEqual(state.clock,clock);
+  assert.equal(state.pendingReply ?? null,null);
+  assert.equal(view.equipment.find(slot=>slot.id==='accessory').item,null);
+  assert.equal(view.companionEquipment.find(row=>row.name==='사현서').slots.find(slot=>slot.id==='accessory').item,null);
+  for (const person of [undefined,'사현서']) {
+    performFieldAction(state,{type:'equip',id:ring.id,slot:'accessory',person,expectedRevision:state.field.revision});
+  }
+  validateRecord(state);
+  const restored=restoreRecord(structuredClone(state));
+  const equipped=fieldView(restored);
+  assert.equal(equipped.equipment.find(slot=>slot.id==='accessory').item.id,ring.id);
+  assert.equal(equipped.companionEquipment.find(row=>row.name==='사현서').slots.find(slot=>slot.id==='accessory').item.id,ring.id);
+  assert.equal(equipped.bag.find(item=>item.id===ring.id).spareQuantity,0);
+  assert.throws(()=>recoverPurchasedItem(restored,{name:'반지'}),/이미 전부 기록/);
+});
+
+test('a ring put on the player or shared in a confirmed two-person scene can be recovered',()=>{
+  for (const [gm,quantity] of [
+    ['사현서가 경화백동 반지를 단비의 왼손 약지에 끼워 주었다.',1],
+    ['사현서는 네 약지에 경화백동 반지를 끼워 주었다.',1],
+    ['단비와 사현서는 [경화백동 반지]를 나누어 꼈다.',2],
+    ['두 사람은 경화백동 반지를 나눠 꼈다.',2],
+    ['단비는 사현서에게서 경화백동 반지를 받아 약지에 끼웠다.',1],
+    ['상자에는 경화백동 반지 한 쌍이 놓여 있었다. 두 사람은 하나씩 나누어 꼈다.',2],
+  ]) {
+    const state=newGame();
+    recordScene(state,gm,{spent:0,declaration:'사현서와 경화백동 반지를 서로 나누어 끼운다.'});
+    assert.equal(recoverPurchasedItem(state,{name:'경화백동 반지'}).itemChange.quantity,quantity,gm);
+  }
+});
+
+test('a ring already recorded by the original scene only leaves the other ring to restore',()=>{
+  const state=newGame();
+  const gm='단비와 사현서는 경화백동 반지 한 쌍을 나누어 각자의 약지에 하나씩 꼈다.';
+  const name='경화백동 반지';
+  const id=recordScene(state,gm,{spent:0,declaration:'사현서와 반지를 나누어 낀다.',items:[{
+    action:'add',id:null,name,category:'장비',subcategory:'장신구·부적',description:null,effect:null,quantity:1,evidence:gm,
+  }]});
+  assert.ok(state.log.some(line=>line.rpItemOf===id && line.itemChange?.name===name));
+  assert.equal(recoverPurchasedItem(state,{name:'['+name+']'}).itemChange.quantity,1);
+  assert.throws(()=>recoverPurchasedItem(state,{name:'['+name+']'}),/이미 전부 기록/);
+  assert.equal(fieldView(state).bag.find(item=>item.name===name).quantity,2);
+});
+
+test('trying, already wearing, or putting a ring on somebody else does not establish a new receipt',()=>{
+  const declaration='사현서와 경화백동 반지를 서로 나누어 끼운다.';
+  for (const gm of [
+    '채이레와 사현서는 경화백동 반지를 나누어 꼈다.',
+    '두 사람은 경화백동 반지를 나누어 꼈다.',
+    '사현서는 경화백동 반지를 자신의 약지에 끼웠다.',
+    '단비는 경화백동 반지를 잠시 끼워 보았다.',
+    '단비는 예전에 받은 경화백동 반지를 다시 꼈다.',
+    '단비가 사현서의 약지에 경화백동 반지를 끼워 주었다.',
+    '단비와 사현서는 경화백동 반지 한 개를 서로 번갈아 끼웠다.',
+    '단비와 사현서는 경화백동 반지를 서로 끼우고 싶었다.',
+    '상자에는 경화백동 반지 한 쌍이 놓여 있었다. 두 사람은 목걸이 하나씩 나누어 꼈다.',
+    '사현서가 단비의 약지에 경화백동 반지를 끼워 주려 했다.',
+    '“단비와 사현서는 경화백동 반지를 나누어 꼈다.”라고 적혀 있었다.',
+  ]) {
+    const state=newGame();
+    recordScene(state,gm,{spent:0,declaration:gm.startsWith('두 사람은') ? '주변을 살핀다.' : declaration});
+    assert.throws(()=>recoverPurchasedItem(state,{name:'경화백동 반지'}),/장면을 찾지 못했어/,gm);
+  }
 });
