@@ -2053,14 +2053,14 @@ html[data-theme="day"] .yard-annex {
 @keyframes wd-frames { from { background-position-x: 0; } to { background-position-x: calc(var(--wd-cell, 192px) * -4); } }
 /* 자동 회전: 여덟 방위를 0.8초씩. 방향 줄은 정면(0) → 정면 비스듬(1) → 옆(2) → 뒤 비스듬(3) → 뒤(4), 왼쪽은 좌우를 뒤집는다 */
 @keyframes wd-spin {
-  0% { background-position-y: var(--wd-base, 0px); transform: none; }
-  12.5% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px)); transform: none; }
-  25% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 2); transform: none; }
-  37.5% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 3); transform: none; }
-  50% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 4); transform: none; }
-  62.5% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 3); transform: scaleX(-1); }
-  75% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 2); transform: scaleX(-1); }
-  87.5%, 100% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px)); transform: scaleX(-1); }
+  0% { background-position-y: var(--wd-base, 0px); background-image: var(--wd-sheet); transform: none; }
+  12.5% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px)); background-image: var(--wd-sheet); transform: none; }
+  25% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 2); background-image: var(--wd-sheet); transform: none; }
+  37.5% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 3); background-image: var(--wd-sheet); transform: none; }
+  50% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 4); background-image: var(--wd-sheet); transform: none; }
+  62.5% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 3); background-image: var(--wd-left, var(--wd-sheet)); transform: scaleX(-1); }
+  75% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px) * 2); background-image: var(--wd-left, var(--wd-sheet)); transform: scaleX(-1); }
+  87.5%, 100% { background-position-y: calc(var(--wd-base, 0px) - var(--wd-cell, 192px)); background-image: var(--wd-left, var(--wd-sheet)); transform: scaleX(-1); }
 }
 .wd-glass.is-spin .wd-sprite:not(.is-loading) { animation: wd-frames 0.9s steps(4) infinite, wd-spin 6.4s step-end infinite; }
 .wd-glass.is-spin .wd-sprite[data-anim="walk"]:not(.is-loading) { animation-duration: 0.6s, 6.4s; }

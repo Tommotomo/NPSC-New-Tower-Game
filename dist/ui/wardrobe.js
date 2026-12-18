@@ -11,7 +11,7 @@ import {escapeHTML as h} from './shared.js';
 import {dsIcon} from './ds/primitives.js';
 import {
   WARDROBE_ART,WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_UPGRADES,
-  WARDROBE_MANNEQUIN_X,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,WARDROBE_STEAM_PRESS,WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeOutfitById,WARDROBE_COPY_TRUST,WARDROBE_NPC_TRUST,wardrobeNpcLayerUrl,
+  WARDROBE_MANNEQUIN_X,wardrobeLayerId,WARDROBE_PARTS,WARDROBE_PART_LABEL,WARDROBE_STEAM_PRESS,WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeOutfitById,WARDROBE_COPY_TRUST,WARDROBE_NPC_TRUST,wardrobeNpcLayerUrl,
 } from '../game/wardrobe-data.js';
 import {WARDROBE_FULL_MAX,WARDROBE_FULL_NAME_MAX,fullSheets,normalizeLook,wardrobeOpen,wardrobeState,wardrobeUnlocked} from '../game/wardrobe.js';
 import {yardBlock} from '../game/yard.js';
@@ -48,7 +48,10 @@ export const WARDROBE_ANIMS = Object.freeze([{id:'idle',label:'대기',row:0},{i
 export const WARDROBE_ZOOMS = Object.freeze([2,3,4]);
 export const WARDROBE_ZOOM_DEFAULT = 4;
 const zoomOf = ui=>WARDROBE_ZOOMS.includes(ui?.zoom) ? ui.zoom : WARDROBE_ZOOM_DEFAULT;
-const MIRROR_OUTFITS = WARDROBE_OUTFITS.filter(wardrobeHasArt);   // 거울에 비칠 수 있는 옷: 부위 시트가 있는 옷만
+const MIRROR_OUTFITS = [...wardrobeOutfitById.values()].filter(wardrobeHasArt);
+const mirrorPieces = scope=>MIRROR_OUTFITS.filter(item=>
+  (scope!=='hat' || item.hasHat) && wardrobeLayerId(item.id,scope)===item.id
+);
 
 const subOf = ui=>WARDROBE_SUBS.some(item=>item.id===ui?.sub) ? ui.sub : 'mirror';
 const scopeOf = ui=>WARDROBE_SCOPES.some(item=>item.id===ui?.scope) ? ui.scope : 'set';
@@ -220,9 +223,11 @@ function glass(look,ui,sheet='') {
   const anim=WARDROBE_ANIMS.find(item=>item.id===ui.anim) || WARDROBE_ANIMS[0];
   const zoom=zoomOf(ui), cell=48*zoom, spin=Boolean(ui.spin);
   const row=anim.row+dir.face;
+  const left=sheet || lookSheetUrl(look,true);
+  const images=`--wd-sheet:url('${h(url || '')}');`+(left && left!==url ? `--wd-left:url('${h(left)}');` : '');
   // --wd-base = 이 동작의 첫 방향 줄 위치(자동 회전이 여기서부터 방향 줄을 센다)
   const sprite=url
-    ? `<span class="wd-sprite" data-anim="${anim.id}" style="background-image:url('${h(url)}');--wd-base:${-anim.row*cell}px;background-position-y:${-row*cell}px;${dir.flip ? 'transform:scaleX(-1);' : ''}"></span>`
+    ? `<span class="wd-sprite" data-anim="${anim.id}" style="${images}background-image:${dir.flip ? 'var(--wd-left,var(--wd-sheet))' : 'var(--wd-sheet)'};--wd-base:${-anim.row*cell}px;background-position-y:${-row*cell}px;${dir.flip ? 'transform:scaleX(-1);' : ''}"></span>`
     : '<span class="wd-sprite is-loading" aria-hidden="true"></span>';
   const next=WARDROBE_ZOOMS[(WARDROBE_ZOOMS.indexOf(zoom)+1)%WARDROBE_ZOOMS.length];
   const changed=(ui.dir|0)!==0 || anim.id!=='idle' || zoom!==WARDROBE_ZOOM_DEFAULT || spin;
@@ -340,8 +345,8 @@ function outfitCard(state,look,scope,item,profile=false,wornLook=null) {
   const worn=wornLook || wardrobeState(state);
   const owned=wardrobeUnlocked(state,item.id);
   const body=scope!=='hat';   // 몸에 입는 부위: 내 옷이나 통짜 그림을 고른 동안에는 도감 옷이 고른 것이 아니다
-  const selected=!profile && !(body && (look.own || look.copy)) && (scope==='set' ? look.top===item.id && look.bottom===item.id : look[scope]===item.id);
-  const wearing=worn.on && !(body && (worn.own || worn.copy)) && (scope==='set' ? worn.top===item.id && worn.bottom===item.id : worn[scope]===item.id);
+  const selected=!profile && !(body && (look.own || look.copy)) && (scope==='set' ? look.top===item.id && look.bottom===item.id : wardrobeLayerId(look[scope],scope)===item.id);
+  const wearing=worn.on && !(body && (worn.own || worn.copy)) && (scope==='set' ? worn.top===item.id && worn.bottom===item.id : wardrobeLayerId(worn[scope],scope)===item.id);
   return `<button type="button" class="wd-card${selected ? ' is-selected' : ''}${owned ? '' : ' is-locked'}${wearing ? ' is-worn' : ''}" data-act="wd-piece" data-id="${h(item.id)}" aria-pressed="${selected}">
     <span class="wd-card-pic">${thumb(item)}</span>
     <span class="wd-card-meta"><b>${h(item.name)}</b><small>${wearing ? '입는 중' : owned ? '옷장에 있음' : h(sourceLabel(item))+' · 미보유'}</small></span>
@@ -458,7 +463,7 @@ function npcBody(state,ui,who,look) {
   const own=npcOwnView(state,ui,who);
   const sheet=yardSheetOf(who);
   const worn=saved ? {on:true,...normalizeLook(saved)} : {on:false};
-  const pool=MIRROR_OUTFITS.filter(item=>scope!=='hat' || item.hasHat);
+  const pool=mirrorPieces(scope);
   const ownCard=scope==='set'
     ? `<button type="button" class="wd-card is-mine${own ? ' is-selected' : ''}${saved ? '' : ' is-worn'}" data-act="wd-npc-own" aria-pressed="${own}">
         ${sheetPic(YARD_SHEET_DIR+sheet.file)}<span class="wd-card-meta"><b>본인 옷</b><small>${saved ? '원래 입던 옷' : '입는 중'}</small></span>
@@ -489,7 +494,7 @@ function mirrorBody(state,ui,look) {
   const zone=wardrobeZone(state,ui);
   const worn=playerZoneLook(state,zone);
   const profile=wardrobeProfileView(state,ui);
-  const pool=MIRROR_OUTFITS.filter(item=>scope!=='hat' || item.hasHat);
+  const pool=mirrorPieces(scope);
   const none=scope==='hat'
     ? `<button type="button" class="wd-card is-none${look.hat ? '' : ' is-selected'}" data-act="wd-piece" data-id="" aria-pressed="${!look.hat}">
         <span class="wd-card-pic">${thumb(null)}</span><span class="wd-card-meta"><b>쓰지 않음</b><small>맨머리</small></span>

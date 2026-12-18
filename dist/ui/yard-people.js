@@ -313,7 +313,7 @@ function personElement(doc,entry,layout,interactive=false) {
   return el;
 }
 
-function draw(person,el,layout,geo) {
+function draw(person,el,layout,geo,entry) {
   const size=layout.cell*(layout.displayScale || 2);
   const scale=layout.displayScale || 2;
   const cell=spriteCell(person,layout);
@@ -327,7 +327,10 @@ function draw(person,el,layout,geo) {
   const pos=`${-cell.col*size}px ${-cell.row*size}px`;
   if (el.style.backgroundPosition!==pos) el.style.backgroundPosition=pos;
   const flip=cell.flip ? 'scaleX(-1)' : '';
-  if (el.style.transform!==flip) el.style.transform=flip;
+  if (el.style.transform!==flip) {
+    el.style.transform=flip;
+    if (entry.leftUrl) el.style.backgroundImage=`url("${cell.flip ? entry.leftUrl : entry.url}")`;
+  }
 }
 
 // ---------------------------------------------------------------- 멍냥이와 놀기
@@ -469,13 +472,17 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
       cast=entries.map(entry=>{
         const url=entry.own || entry.dressed ? entry.src : BASE+entry.src;   // 내 그림 · 옷을 갈아입힌 인물은 구운 시트 주소 그대로
         const info=sheetInfo(win,url,config);
-        return {...entry,url,info};
+        const leftUrl=entry.own ? wanted?.leftSheet : entry.dressed ? wanted?.npcLeftSheets?.[entry.name] : undefined;
+        return {...entry,url,leftUrl,info};
       });
       for (const id of [...people.keys()]) {
         const next=cast.find(entry=>entry.id===id);
         // 사람이 빠졌거나 그림이 바뀌면 그림을 새로 붙인다.
         if (!next) { if (people.get(id).couple) endCouple(people.get(id).couple); people.delete(id); drop(id); }
-        else if (elements.get(id) && elements.get(id).dataset.url!==next.url) drop(id);
+        else {
+          const el=elements.get(id);
+          if (el && (el.dataset.url!==next.url || el.dataset.leftUrl!==next.leftUrl)) drop(id);
+        }
       }
     }
     const elapsed=previous===null ? 0 : Math.min(50,Math.max(0,now-previous));
@@ -543,10 +550,11 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
         el?.remove();
         el=personElement(doc,entry,layout,isAnnex && !entry.own);
         el.dataset.url=entry.url;
+        if (entry.leftUrl) el.dataset.leftUrl=entry.leftUrl;
         stage.append(el);
         elements.set(id,el);
       }
-      draw(person,el,layout,geo);
+      draw(person,el,layout,geo,entry);
       if (isAnnex && !entry.own && entry.name) {
         const romantic=stage.dataset.annexRomantic==='1';
         let bubble=bubbles.get(id);

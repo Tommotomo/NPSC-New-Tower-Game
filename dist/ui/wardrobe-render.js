@@ -97,7 +97,7 @@ const baked = new Map();     // 열쇠 → {url|null, promise}
 const listeners = new Set();
 export function onWardrobeBaked(fn) { listeners.add(fn); return ()=>listeners.delete(fn); }
 
-async function bake(look) {
+async function bake(look,flipped=false) {
   const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
   const ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=false;
   const hatItem=look.hat && !look.hatOff ? wardrobeOutfitById.get(look.hat) : null;
@@ -108,26 +108,39 @@ async function bake(look) {
   else {
     ctx.drawImage(mine?.body || await loadImage(PRESET),0,0);
     for (const part of ['bottom','top']) {
-      const url=wardrobeLayerUrl(look[part],part);
+      const url=wardrobeLayerUrl(look[part],part,flipped);
       if (url) dyeLayer(ctx,await loadImage(url),part,look.dye?.[part] || wardrobeOutfitById.get(look[part]).color[part]);
     }
   }
   if (mine) ctx.drawImage(mine.head,0,0,W,H);
-  if (hatItem) dyeLayer(ctx,await loadImage(wardrobeLayerUrl(hatItem.id,'hat')),'hat',look.dye?.hat || hatItem.color.hat);
+  if (hatItem) dyeLayer(ctx,await loadImage(wardrobeLayerUrl(hatItem.id,'hat',flipped)),'hat',look.dye?.hat || hatItem.color.hat);
   return canvas.toDataURL('image/png');
 }
 
 // 구운 시트 주소. 아직 없으면 굽기 시작하고 null을 돌려준다(다 구우면 onWardrobeBaked로 알린다).
-export function lookSheetUrl(look) {
+// 좌우가 다른 옷만 두 번째 시트가 필요하다. 머리와 몸은 기존 방향 그대로 두고 표시할 때 함께 뒤집는다.
+function bakedLook(look) {
   const key=lookKey(look);
   const hit=baked.get(key);
-  if (hit) return hit.url;
-  const entry={url:null,promise:null};
+  if (hit) return hit;
+  const entry={url:null,left:null};
   baked.set(key,entry);
   if (baked.size>24) baked.delete(baked.keys().next().value);
-  entry.promise=bake(look).then(url=>{ entry.url=url; for (const fn of listeners) { try { fn(key); } catch {} } return url; })
-    .catch(error=>{ baked.delete(key); console.warn("의상실 굽기 실패",error); return null; });
-  return null;
+  const asymmetric=WARDROBE_PARTS.some(part=>{
+    if (part==='hat' ? look.hatOff : look.own || look.copy) return false;
+    return wardrobeLayerUrl(look[part],part,true)!==wardrobeLayerUrl(look[part],part);
+  });
+  Promise.all([bake(look),asymmetric ? bake(look,true) : null]).then(([url,left])=>{
+    entry.url=url;
+    entry.left=left;
+    for (const fn of listeners) { try { fn(key); } catch {} }
+  }).catch(error=>{ baked.delete(key); console.warn("의상실 굽기 실패",error); });
+  return entry;
+}
+
+export function lookSheetUrl(look,flipped=false) {
+  const {url,left}=bakedLook(look);
+  return flipped && left ? left : url;
 }
 
 // 고정 인물에게 입힌 차림: 분리본의 머리 · 뒷머리에 도감 옷을 입혀 굽는다.
@@ -147,17 +160,21 @@ export function withWardrobeSheet(state,cast,place='') {
   const mate=zoneMate(state);
   const names=new Set([...Object.keys(w.npcLooks || {}),...(mate && w.npcZones?.[mate] ? [mate] : [])]);
   if (names.size) {
-    const npcSheets={};
+    const npcSheets={},npcLeftSheets={};
     for (const name of names) {
       const look=npcZoneLook(state,name,zone);
-      const url=look ? npcSheetUrl(name,look) : null;
+      if (!look) continue;
+      const {url,left}=bakedLook(npcLookFull(name,look));
       if (url) npcSheets[name]=url;
+      if (left) npcLeftSheets[name]=left;
     }
-    if (Object.keys(npcSheets).length) next={...next,npcSheets};
+    if (Object.keys(npcSheets).length) next={...next,npcSheets,...(Object.keys(npcLeftSheets).length ? {npcLeftSheets} : {})};
   }
   const mine=playerZoneLook(state,zone);
   // 굽는 중이면 잠깐 원래 그림(통짜 그림)을 그대로 쓴다.
-  const sheet=mine.on ? lookSheetUrl(mine) || cast.sheet || null : mine.fullSrc || null;
+  const bakedMine=mine.on ? bakedLook(mine) : null;
+  const sheet=mine.on ? bakedMine.url || cast.sheet || null : mine.fullSrc || null;
+  if (bakedMine?.left) next={...next,leftSheet:bakedMine.left};
   const home=yardHome(state);
   return {...next,sheet,player:Boolean(sheet) && (Boolean(home.mate) || Boolean(home.solo))};
 }

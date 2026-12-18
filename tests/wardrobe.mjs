@@ -180,7 +180,7 @@ test('의상실 화면의 네 갈피가 그려진다', ()=>{
   assert.match(wardrobeView(state,{sub:'sew',sewPick:'fur-parka'}),/aria-label="흰등성이 털외투"/u);
 });
 
-import {WARDROBE_ART,WARDROBE_PARTS,wardrobeLayerUrl} from '../dist/game/wardrobe-data.js';
+import {WARDROBE_ART,WARDROBE_BASIC_LOOKS,WARDROBE_PARTS,wardrobeLayerId,wardrobeLayerUrl} from '../dist/game/wardrobe-data.js';
 import {buyPattern,cancelSewing,claimSewing,sewMinutes,sewingJob,startSewing,wardrobeCodex,wardrobeReadyCount} from '../dist/game/wardrobe-sew.js';
 import {wardrobePassageRelief} from '../dist/game/wardrobe-relief.js';
 import {coldExposure} from '../dist/game/town-climate.js';
@@ -334,6 +334,63 @@ test('도감 13벌이면 칭호, 20벌이면 금빛 거울', async ()=>{
   assert.equal(wardrobeCollectedCount(state),20);
   assert.ok(validWardrobe(wardrobeState(state)));
   assert.match(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
+});
+
+test('기본 차림 11종과 선택형은 나와 고정 인물이 바로 입을 수 있고 수집 보상을 앞당기지 않는다', async ()=>{
+  const {dressNpc,npcLook}=await import('../dist/game/wardrobe-npc.js');
+  const state=setup();
+  const mirror=wardrobeView(state,{sub:'mirror'});
+  const npc=wardrobeView(state,{sub:'mirror',who:'편도아'});
+  const ids=new Set(WARDROBE_BASIC_LOOKS.map(item=>item.id));
+  assert.equal(ids.size,18);
+  for (const item of WARDROBE_BASIC_LOOKS) {
+    const {id,hasHat}=item;
+    const card=`data-act="wd-piece" data-id="${id}"`;
+    assert.ok(mirror.includes(card) && npc.includes(card),id);
+    assert.ok(wardrobeHasOutfit(state,id));
+    wearLook(state,{hat:id,top:id,bottom:id,dye:{bottom:'#123abc'}});
+    const worn=wardrobeState(state);
+    assert.equal(worn.hat,hasHat ? id : null);
+    assert.equal(worn.bottom,id);
+    assert.equal(worn.top,id);
+    assert.equal(worn.dye.bottom,'#123abc');
+    assert.equal(wardrobeCollectedCount(state),3);
+    assert.equal(wardrobeCodex(state).total,20);
+  }
+  const mix={hat:'bamboo-training-left',top:'lotus-lantern',bottom:'maple-knit-pants',dye:{hat:'#6e148c'}};
+  dressNpc(state,'편도아',mix);
+  const restored=reload(state);
+  assert.equal(wardrobeState(restored).top,'monochrome-doll-shorts');
+  assert.deepEqual(npcLook(restored,'편도아'),{...mix,dye:{hat:'#6e148c',top:null,bottom:null},hatOff:false});
+});
+
+test('기본 차림의 섞어 입기 목록은 공유 시트를 한 번만 보여 주고, 좌우가 다른 장식은 별도 시트를 쓴다', ()=>{
+  const state=setup();
+  const look=normalizeLook({hat:'maple-knit-pants',top:'maple-knit-pants',bottom:'maple-knit-pants'});
+  for (const scope of WARDROBE_PARTS) {
+    const html=wardrobeView(state,{sub:'mirror',scope,look});
+    for (const {id,hasHat} of WARDROBE_BASIC_LOOKS) {
+      const shown=scope==='hat' ? hasHat : true;
+      const count=html.split(`data-act="wd-piece" data-id="${id}"`).length-1;
+      assert.equal(count,Number(shown && wardrobeLayerId(id,scope)===id),id+' '+scope);
+    }
+  }
+  assert.match(wardrobeView(state,{scope:'hat',look}),/data-act="wd-piece" data-id="maple-knit" aria-pressed="true"/u);
+  assert.equal(wardrobeLayerUrl('maple-knit-pants','hat',true),wardrobeLayerUrl('maple-knit','hat',true));
+  assert.equal(wardrobeLayerUrl('promenade-hakama-small','top'),wardrobeLayerUrl('promenade-hakama','top'));
+  for (const [id,part] of [['bamboo-training-left','hat'],['lotus-lantern','top'],['lotus-lantern','hat'],['maple-knit','hat'],['first-snow-duffle','hat']]) {
+    assert.notEqual(wardrobeLayerUrl(id,part,true),wardrobeLayerUrl(id,part));
+  }
+  for (const {id,hasHat} of WARDROBE_BASIC_LOOKS) {
+    for (const part of [...WARDROBE_PARTS,'thumb']) {
+      if (part==='hat' && !hasHat) { assert.equal(wardrobeLayerUrl(id,part),null); continue; }
+      const paths=new Set([wardrobeLayerUrl(id,part),wardrobeLayerUrl(id,part,true)]);
+      for (const src of paths) {
+        const png=readFileSync(new URL('../dist/'+src,import.meta.url));
+        assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],part==='thumb' ? [48,56] : [192,720],src);
+      }
+    }
+  }
 });
 
 test('마을 옷 7벌은 소장 전에도 거울과 도감에 보이고 모자·상의·하의 시트가 있다', ()=>{

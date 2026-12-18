@@ -37,13 +37,41 @@ export const WARDROBE_OUTFITS = Object.freeze([
 // 그림(부위 시트)이 있어 거울에서 입어 볼 수 있는 옷.
 export const wardrobeHasArt = item=>Boolean(item) && item.art!==false;
 
-export const wardrobeOutfitById = new Map(WARDROBE_OUTFITS.map(item=>[item.id,item]));
+// 처음부터 입을 수 있는 기본 차림. 도감 20벌의 수집 보상과 재봉 진척에는 포함하지 않는다.
+// 같은 부위를 쓰는 두 차림은 shared로 원본 시트를 참조한다. flip은 왼쪽을 볼 때 모양이 다른 부위다.
+export const WARDROBE_BASIC_LOOKS = Object.freeze([
+  outfit('wildflower-apron','들꽃 앞치마 원피스','basic',{hat:'#f5d484',top:'#f3c96b',bottom:'#7d9548'}),
+  outfit('royal-academy','왕립학당 교복','basic',{hat:'#334b79',top:'#334b79',bottom:'#ab3856'}),
+  outfit('royal-academy-shorts','왕립학당 반바지','basic',{hat:'#334b79',top:'#334b79',bottom:'#ab3856'},{shared:{hat:'royal-academy',top:'royal-academy'}}),
+  outfit('tavern-minstrel','여관의 악사복','basic',{hat:'#9e5332',top:'#81442f',bottom:'#a84c2d'}),
+  outfit('promenade-hakama','개화기 산책복','basic',{hat:'#b32d53',top:'#fff8eb',bottom:'#843760'}),
+  outfit('promenade-hakama-small','산책복 작은 리본','basic',{hat:'#b32d53',top:'#fff8eb',bottom:'#843760'},{shared:{top:'promenade-hakama',bottom:'promenade-hakama'}}),
+  outfit('alley-courier','골목 심부름복','basic',{hat:'#767749',top:'#e5a232',bottom:'#767749'}),
+  outfit('bamboo-training','대숲 수련복','basic',{hat:'#4a9268',top:'#76af7c',bottom:'#494757'}),
+  outfit('bamboo-training-left','수련복 왼쪽 매듭','basic',{hat:'#4a9268',top:'#76af7c',bottom:'#494757'},{shared:{top:'bamboo-training',bottom:'bamboo-training'},flip:['hat']}),
+  outfit('lotus-lantern','연등 나들이복','basic',{hat:'#ed4e3c',top:'#ee5935',bottom:'#175d61'},{flip:['hat','top']}),
+  outfit('harbor-sailor','항구 세일러복','basic',{hat:'#2d4776',top:'#2d4776',bottom:'#2d4776'}),
+  outfit('harbor-sailor-shorts','항구 세일러 반바지','basic',{hat:'#2d4776',top:'#2d4776',bottom:'#2d4776'},{shared:{hat:'harbor-sailor',top:'harbor-sailor'}}),
+  outfit('maple-knit','단풍길 니트 차림','basic',{hat:'#70232d',top:'#70232d',bottom:'#38353a'},{flip:['hat']}),
+  outfit('maple-knit-pants','단풍길 니트 긴바지','basic',{hat:'#70232d',top:'#70232d',bottom:'#38353a'},{shared:{hat:'maple-knit',top:'maple-knit'}}),
+  outfit('first-snow-duffle','첫눈 더플코트','basic',{hat:'#2b2a3c',top:'#a9c9e6',bottom:'#383741'},{flip:['hat']}),
+  outfit('first-snow-duffle-denim','첫눈 더플코트 흑청','basic',{top:'#a9c9e6',bottom:'#383741'}),
+  outfit('monochrome-doll','흑백 인형 원피스','basic',{hat:'#fcfaf8',top:'#302e3a',bottom:'#302e3a'}),
+  outfit('monochrome-doll-shorts','흑백 인형 재킷','basic',{top:'#302e3a',bottom:'#302e3a'}),
+]);
+
+export const wardrobeOutfitById = new Map([...WARDROBE_OUTFITS,...WARDROBE_BASIC_LOOKS].map(item=>[item.id,item]));
 export const WARDROBE_DEFAULT = Object.freeze({hat:null,top:'house',bottom:'house'});
 
-export function wardrobeLayerUrl(outfitId,part) {
-  const item=wardrobeOutfitById.get(outfitId);
+export function wardrobeLayerId(outfitId,part) {
+  return wardrobeOutfitById.get(outfitId)?.shared?.[part] ?? outfitId;
+}
+
+export function wardrobeLayerUrl(outfitId,part,flipped=false) {
+  const item=wardrobeOutfitById.get(wardrobeLayerId(outfitId,part));
   if (!item || (part==='hat' && !item.hasHat)) return null;
-  return `${WARDROBE_ART}outfits/${item.id}.${part}.png`;
+  const side=flipped && item.flip?.includes(part) ? '.flip' : '';
+  return `${WARDROBE_ART}outfits/${item.id}.${part}${side}.png`;
 }
 
 // 마네킹(장비 묶음 보관): 기본 세 기, 안채 증축으로 다섯 기까지. 장비는 복제하지 않고 아이템 id만 기억한다.

@@ -1,0 +1,28 @@
+# 의상실 기본 의상 모션
+
+기본 의상 11종을 리본 크기, 매듭 위치, 재킷과 하의 조합에 따라 옷장에서 18가지로 고를 수 있다. 기존 의상 도감 20벌의 수집 조건은 유지한다.
+
+[전체 차림 보기](overview.gif)
+
+| 8방향 모션 | 하늘 | 편도아 |
+| --- | --- | --- |
+| [들꽃 앞치마 원피스](wildflower-apron.gif) | `wildflower-apron` | `wildflower-apron` |
+| [왕립학당 교복](royal-academy.gif) | `royal-academy-shorts` | `royal-academy` |
+| [여관의 악사복](tavern-minstrel.gif) | `tavern-minstrel` | `tavern-minstrel` |
+| [개화기 산책복 · 큰 리본](promenade-hakama.gif) | `promenade-hakama` | `promenade-hakama` |
+| [개화기 산책복 · 작은 리본](promenade-hakama-small.gif) | `promenade-hakama-small` | `promenade-hakama-small` |
+| [골목 심부름복](alley-courier.gif) | `alley-courier` | `alley-courier` |
+| [대숲 수련복 · 쌍매듭](bamboo-training.gif) | `bamboo-training` | `bamboo-training` |
+| [대숲 수련복 · 왼쪽 매듭](bamboo-training-left.gif) | `bamboo-training-left` | `bamboo-training-left` |
+| [연등 나들이복](lotus-lantern.gif) | `lotus-lantern` | `lotus-lantern` |
+| [항구 세일러복](harbor-sailor.gif) | `harbor-sailor-shorts` | `harbor-sailor` |
+| [단풍길 니트 차림](maple-knit.gif) | `maple-knit-pants` | `maple-knit` |
+| [첫눈 더플코트](first-snow-duffle.gif) | `first-snow-duffle-denim` | `first-snow-duffle` |
+| [흑백 인형 원피스](monochrome-doll.gif) | `monochrome-doll-shorts` | `monochrome-doll` |
+
+## 시트 배치
+
+- 게임용 PNG는 [의상 폴더](../../dist/assets/yard/wardrobe/outfits/)에 있다. 한 칸이 48 × 48px이고 4열과 15행으로 총 60칸이다.
+- 1~5행은 대기, 6~10행은 걷기, 11~15행은 액션이다. 각각 정면, 오른쪽 앞, 오른쪽, 오른쪽 뒤, 뒷면 순이다.
+- GIF는 하늘과 편도아를 같은 동작으로 보여 준다. 한 화면에 8방향을 함께 넣어 12프레임으로 구성했다. 동작별 시간은 [캐릭터 설정](../../dist/assets/yard/character/characters.json)의 dir5를 따른다.
+- 공통 부위와 좌우가 다른 부위는 [의상 목록](../../dist/game/wardrobe-data.js)에서 확인한다. 왼쪽을 볼 때 비대칭 장식은 `.flip.png`를 먼저 합성한 뒤 다른 요소와 함께 뒤집는다.
