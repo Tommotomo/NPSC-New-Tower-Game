@@ -454,6 +454,14 @@ test('necklace fitting recognizes common recipient particles, placing it on the 
   }
 });
 
+test('an explicitly delivered necklace can be named after the handover verb',()=>{
+  const {state}=recordNecklaceScene(['재이가 한결에게 건넨 것은 '+necklaceSeenInScene+'였다.']);
+  const {itemChange}=recoverPurchasedItem(state,{name:memoryNecklace,turn:601});
+  assert.equal(itemChange.name,memoryNecklace);
+  assert.equal(itemChange.quantity,1);
+  assert.throws(()=>recoverPurchasedItem(state,{name:necklaceSeenInScene,turn:601}),/이미 전부 기록/u);
+});
+
 test('one necklace prepared by the player and fitted on a companion enters the shared bag without automatic equip',()=>{
   const {state,id}=recordNecklaceScene([
     '한결이 자신이 준비한 '+memoryNecklace+'를 상자에서 꺼냈다.',

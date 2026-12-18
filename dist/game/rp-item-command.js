@@ -20,7 +20,7 @@ const necklacePart=/(?:걸쇠|잠금쇠|잠금장치|고리|사슬|체인|양\s*
 const necklaceClosure=/(?:잠갔|잠근다|잠그고|잠그며|여몄|여민다|여미고|맞물렸|맞물린다|닫았|닫는다|닫고|채웠|채운다|채우고|(?:잠가|여며|닫아|채워)\s*(?:주었|줬|준다|줍니다|주고|주며))/u;
 const necklaceFinishingStep=/이어서|곧이어|뒤이어|그런\s*다음|마저|마지막으로/u;
 const unfinishedNecklace=/(?:걸쳐|걸어|채워|둘러|잠가|여며)\s*(?:보(?:았|였|려고|려|고|며)|봤|주려|줄까|주지)|(?:걸쳤|걸었|채웠|잠갔)(?:던|을\s*때)|(?:걸어|걸쳐|채워)\s*(?:줄|주었던|주던|줬을)\s*때/u;
-const reverseAccessoryDelivery=/(건넨|건네\s*준|넘겨\s*준|선물한|증정한|받은)\s*(?:것|물건|선물)(?:은|이|이자)\s*$/u;
+const reverseAccessoryDelivery=/(건넨|건네\s*준|넘겨\s*준|선물한|증정한|받은)\s*(?:것|물건|선물)(?:은|이|이자)\s*(?<labelPrefix>(?:[\p{L}\p{N}·-]{1,18}\s+){0,4})$/u;
 const statedAccessory=/^\s*(?:(?:한|1|두|2)\s*(?:개|쌍))?\s*(?:였다|이었다|이다|였습니다)(?=$|[.!,?。\s])/u;
 const receiveRing=/(?:받아(?:\s|들)|건네받|넘겨받|받았|받는다|받고|받으며|수령했)/u;
 const gift=/(?:선물|증정)(?:했|하였|한다|하고|해\s*주었)|선물로\s*(?:주었|줬|준다)|건네(?:줍니다|주고)|건네고/u;
@@ -48,6 +48,7 @@ const nonNames=/^(?:것|물건|아이템|소지품|도구|돈|동화|은화|금�
 const quantityWord='[0-9]+|[가-힣]+';
 const unit='(?:개|병|자루|송이|묶음|권|장|알|덩이|갑|봉지|봉|벌|켤레|잔|그릇|쪽|조각|마리|통|대|채|세트)';
 const itemNameEnd='(?=$|[^\\p{L}\\p{N}]|(?:을|를|이|가|은|는|도|만|의|과|와|랑)(?=$|\\s|[,，.!?]))';
+const accessoryNameEnd=`(?:${itemNameEnd}|(?=(?:였다|이었다|이다|였습니다)(?=$|[.!?,。\\s])))`;
 const escapePattern=text=>text.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&');
 const itemKey=text=>String(text ?? '').normalize('NFKC').replace(/\s+/gu,'').toLowerCase();
 const ringLabel=/(?:반\s*지|(?:약혼|결혼|커플)\s*링)$/u;
@@ -62,15 +63,16 @@ const accessoryKind=name=>ringLabel.test(name) ? 'ring' : necklaceLabel.test(nam
 function genericAccessoryNames(kind) {
   const {token}=accessories[kind];
   const quotedLabel=new RegExp(`^[\\p{L}\\p{N} ·-]{0,38}${token}$`,'u');
-  return {kind,generic:true,nameInText:new RegExp(token+itemNameEnd,'gu'),isLabel:label=>quotedLabel.test(label.trim())};
+  return {kind,generic:true,nameInText:new RegExp(token+accessoryNameEnd,'gu'),isLabel:label=>quotedLabel.test(label.trim())};
 }
 
 function purchaseNames(name,fixed) {
   const aliases=[...new Set([name,fixed?.name].filter(label=>label && label!==fixed?.id))];
   const words=aliases.sort((a,b)=>b.length-a.length).map(label=>[...label.replace(/\s+/gu,'')].map(escapePattern).join('\\s*'));
-  return {kind:aliases.map(accessoryKind).find(Boolean),
+  const kind=aliases.map(accessoryKind).find(Boolean);
+  return {kind,
     isLabel:label=>aliases.some(name=>itemKey(name)===itemKey(label)),
-    nameInText:new RegExp(`(?<![\\p{L}\\p{N}])(?:${words.join('|')})`+itemNameEnd,'giu')};
+    nameInText:new RegExp(`(?<![\\p{L}\\p{N}])(?:${words.join('|')})`+(kind==='necklace' ? accessoryNameEnd : itemNameEnd),'giu')};
 }
 
 function playerPatterns(state) {
@@ -206,7 +208,8 @@ function* accessoryEvidence(lines,names,patterns,declaration) {
       const followsWear=origin && (origin.phase==='wear' || origin.phase==='clasp');
       const closesClasp=closure && (part || body.test(closureContext) && /목\s*뒤/u.test(closureContext) ||
         followsWear && necklaceFinishingStep.test(closureContext));
-      const reverse=mention && necklace && statedAccessory.test(suffix) ? reverseAccessoryDelivery.exec(before) : null;
+      const shapedReverse=mention && necklace && statedAccessory.test(suffix) ? reverseAccessoryDelivery.exec(before) : null;
+      const reverse=shapedReverse && !/(?:였고|이었으며|했으며|아니라)\s/u.test(shapedReverse.groups.labelPrefix) ? shapedReverse : null;
       const reverseClause=reverse ? before.slice(0,reverse.index) : '';
       const reverseActor=reverse ? statedActor(reverseClause,ringActor) : null;
       const reverseReceipt=reverse && (reverse[1]==='받은' ? reverseActor==='player' : reverseActor!=='player' &&
