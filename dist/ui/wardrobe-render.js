@@ -1,5 +1,6 @@
 // 의상실 차림을 192×720 통합 시트 한 장으로 굽는다(브라우저 캔버스).
 // 겹치는 순서: 뒷머리 → 맨몸 틀(preset) → 하의 → 상의 → 머리 → 모자.
+// 직접 올린 「내 옷」(look.own)을 입었으면 맨몸 틀 · 하의 · 상의 대신 그 시트 한 장을 그린다.
 // 물들이기(색 입히기): 부위 시트의 색 부호 픽셀에서 밝기 단계만 읽고, 고른 색으로 네 단계를 새로 만든다.
 //   고른 색은 「기본」 단계에 그대로 칠한다. 아주 어둡거나 밝은 색은 단계 사이 명도 차를 최소 0.12로 지켜 명암이 뭉개지지 않게 한다.
 import {WARDROBE_PARTS,wardrobeLayerUrl,wardrobeOutfitById} from '../game/wardrobe-data.js';
@@ -66,7 +67,7 @@ function dyeLayer(ctx,img,part,hex) {
 }
 
 export function lookKey(look) {
-  return JSON.stringify([look.hat,look.top,look.bottom,look.dye?.hat,look.dye?.top,look.dye?.bottom,Boolean(look.hatOff),(look.head||'').length,(look.head||'').slice(-48),(look.backhair||'').length,(look.backhair||'').slice(-48)]);
+  return JSON.stringify([look.hat,look.top,look.bottom,look.dye?.hat,look.dye?.top,look.dye?.bottom,Boolean(look.hatOff),(look.head||'').length,(look.head||'').slice(-48),(look.backhair||'').length,(look.backhair||'').slice(-48),Boolean(look.own),look.own ? (look.body||'').length : 0,look.own ? (look.body||'').slice(-48) : '']);
 }
 
 const baked = new Map();     // 열쇠 → {url|null, promise}
@@ -78,10 +79,13 @@ async function bake(look) {
   const ctx=canvas.getContext('2d'); ctx.imageSmoothingEnabled=false;
   const hatItem=look.hat && !look.hatOff ? wardrobeOutfitById.get(look.hat) : null;
   if (look.backhair && !hatItem?.hidesBackhair) ctx.drawImage(await loadImage(look.backhair),0,0,W,H);
-  ctx.drawImage(await loadImage(PRESET),0,0);
-  for (const part of ['bottom','top']) {
-    const url=wardrobeLayerUrl(look[part],part);
-    if (url) dyeLayer(ctx,await loadImage(url),part,look.dye?.[part] || wardrobeOutfitById.get(look[part]).color[part]);
+  if (look.own && look.body) ctx.drawImage(await loadImage(look.body),0,0,W,H);
+  else {
+    ctx.drawImage(await loadImage(PRESET),0,0);
+    for (const part of ['bottom','top']) {
+      const url=wardrobeLayerUrl(look[part],part);
+      if (url) dyeLayer(ctx,await loadImage(url),part,look.dye?.[part] || wardrobeOutfitById.get(look[part]).color[part]);
+    }
   }
   if (look.head) ctx.drawImage(await loadImage(look.head),0,0,W,H);
   if (hatItem) dyeLayer(ctx,await loadImage(wardrobeLayerUrl(hatItem.id,'hat')),'hat',look.dye?.hat || hatItem.color.hat);

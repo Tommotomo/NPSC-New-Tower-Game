@@ -2048,6 +2048,8 @@ html[data-theme="day"] .yard-annex {
 .wd-sprite[data-anim="walk"] { animation-duration: 0.6s; }
 .wd-sprite[data-anim="act"] { animation-duration: 1.6s; }
 .wd-sprite.is-loading { animation: none; margin-top: 0; width: 100%; height: 100%; background: repeating-linear-gradient(45deg, #2a221c 0 6px, #241d18 6px 12px); }
+.wd-glass.is-legacy { align-items: center; }
+.wd-sprite-legacy { display: block; width: 160px; height: 160px; background-repeat: no-repeat; background-size: 960px 1120px; background-position: 0 0; image-rendering: pixelated; }
 @keyframes wd-frames { from { background-position-x: 0; } to { background-position-x: -768px; } }
 @media (prefers-reduced-motion: reduce) { .wd-sprite { animation: none; } }
 .wd-turn { position: absolute; left: 6px; right: 6px; bottom: 6px; display: grid; grid-template-columns: 26px minmax(0, 1fr) 26px; height: 24px; background: rgba(18, 14, 11, .88); border: 1px solid #6a5847; }
@@ -2078,6 +2080,13 @@ html[data-theme="day"] .yard-annex {
 .wd-card.is-selected { border-color: var(--pet-em); background: var(--pet-em-soft); }
 .wd-card-pic { display: flex; align-items: flex-end; justify-content: center; width: 48px; height: 56px; overflow: hidden; background: var(--wd-bg); }
 .wd-card.is-locked .wd-card-pic img { opacity: .5; }
+/* 직접 올린 그림(내 옷 · 프로필 그림)의 카드: 시트 첫 칸을 2배로 보인다 */
+.wd-card-pic.is-sheet { background: var(--over, none) -24px -40px / 384px 1440px no-repeat, var(--sheet) -24px -40px / 384px 1440px no-repeat, var(--wd-bg); image-rendering: pixelated; }
+.wd-card-pic.is-sheet.is-legacy { background: var(--sheet) 0 6px / 288px 336px no-repeat, var(--wd-bg); }
+.wd-card-pic.is-add { align-items: center; background: transparent; border: 1px dashed var(--pet-ln); box-sizing: border-box; font-size: 20px; line-height: 1; color: var(--pet-t3); }
+.wd-card.is-add { border-style: dashed; }
+.wd-card.is-add:hover .wd-card-pic.is-add { color: var(--pet-t1); }
+.wd-note { margin: 0; font-size: 11.5px; line-height: 17px; color: var(--pet-t3); word-break: keep-all; }
 .wd-card-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wd-card-meta b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12px; font-weight: 600; line-height: 16px; word-break: keep-all; }
 .wd-card-meta small { font-size: 11px; line-height: 15px; color: var(--pet-t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2116,6 +2125,10 @@ html[data-theme="day"] .yard-annex {
 .wd-head-meta b { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--pet-t1); }
 .wd-head-meta small { font-size: 11px; line-height: 15px; color: var(--pet-t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-head-acts { display: flex; flex-direction: column; gap: 4px; }
+.wd-head.is-profile { grid-template-columns: 48px minmax(0, 1fr); }
+.wd-head.is-profile .wd-head-meta small { white-space: normal; }
+.wd-head:not(.is-empty) .wd-head-pic.is-body { background-position: -24px -54px; }   /* 머리 없는 몸이라 조금 올려 보인다 */
+.wd-head-pic.is-legacy { background-size: 288px 336px; background-position: 0 6px; }
 .wd-file { display: none; }
 
 /* 마네킹 */

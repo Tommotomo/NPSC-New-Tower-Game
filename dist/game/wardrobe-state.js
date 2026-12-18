@@ -20,6 +20,8 @@ export function validWardrobe(w) {
   if (!WARDROBE_PARTS.every(part=>validPart(part,w[part]))) return false;
   if (!plain(w.dye) || Object.keys(w.dye).length!==3 || !WARDROBE_PARTS.every(part=>w.dye[part]===null || (typeof w.dye[part]==='string' && HEX.test(w.dye[part])))) return false;
   if (!validWardrobeSheet(w.head) || !validWardrobeSheet(w.backhair)) return false;
+  if (w.body!==undefined && !(typeof w.body==='string' && w.body && validWardrobeSheet(w.body))) return false;
+  if (w.own!==undefined && !(w.own===true && w.body)) return false;
   if (!Object.keys(w).every(key=>BASE_KEYS.includes(key) || OPTIONAL_KEYS.includes(key))) return false;
   if (w.mannequins!==undefined && !(Array.isArray(w.mannequins) && w.mannequins.length<=WARDROBE_MANNEQUIN_MAX && w.mannequins.every(validMannequin))) return false;
   if (w.sewn!==undefined && !(Array.isArray(w.sewn) && new Set(w.sewn).size===w.sewn.length && w.sewn.every(id=>Object.hasOwn(WARDROBE_SEW_RECIPES,id)))) return false;
@@ -32,7 +34,8 @@ export function validWardrobe(w) {
 
 const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','head','backhair']);
 // 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns']);
+// body = 직접 올린 「내 옷」 시트(머리 없는 몸 · 옷 한 장), own = 그 옷을 입고 있음(이때 상의 · 하의는 기본 옷으로 두어 옷 효과가 붙지 않는다).
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay','patterns','body','own']);
 const whole = value=>Number.isSafeInteger(value) && value>=0;
 const validSewing = job=>plain(job) && Object.keys(job).length===3 && Object.hasOwn(WARDROBE_SEW_RECIPES,job.id) && whole(job.at) && whole(job.ready) && job.ready>job.at;
 
@@ -84,7 +87,7 @@ export function wardrobeCovers(state,place) {
 // slots의 값은 아이템 id(문자열) 또는 null(그 칸을 비운 채로 기록). 기록하지 않은 칸은 키가 없다.
 export const MANNEQUIN_SLOTS = Object.freeze(['weapon','accessory','armor','stone1','stone2']);
 const validDye = dye=>plain(dye) && Object.keys(dye).length===3 && WARDROBE_PARTS.every(part=>dye[part]===null || (typeof dye[part]==='string' && HEX.test(dye[part])));
-export const validMannequinLook = look=>look===null || (plain(look) && Object.keys(look).length===5 && typeof look.hatOff==='boolean'
+export const validMannequinLook = look=>look===null || (plain(look) && (Object.keys(look).length===5 || (Object.keys(look).length===6 && look.own===true)) && typeof look.hatOff==='boolean'
   && WARDROBE_PARTS.every(part=>validPart(part,look[part])) && validDye(look.dye));
 export function validMannequin(m) {
   if (m===null) return true;
@@ -107,6 +110,11 @@ export function normalizeLook(look={}) {
   }
   if (validWardrobeSheet(look.head || '')) out.head=look.head || '';
   if (validWardrobeSheet(look.backhair || '')) out.backhair=look.backhair || '';
+  // 내 옷: 올린 시트가 있을 때만 값이 생긴다. 입으면 상의 · 하의는 기본 옷으로 돌리고 물들인 색도 지운다.
+  if (typeof look.body==='string' && look.body && validWardrobeSheet(look.body)) {
+    out.body=look.body;
+    if (look.own===true) { out.own=true; out.top=base.top; out.bottom=base.bottom; out.dye.top=null; out.dye.bottom=null; }
+  }
   return out;
 }
 

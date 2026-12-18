@@ -20,6 +20,7 @@ import {pickLabTarget,planLabPath} from './yard-people-core.js';
 import {kitchenView} from './kitchen.js';
 import {wardrobeView} from './wardrobe.js';
 import {sewingJob,wardrobeReadyCount} from '../game/wardrobe-sew.js';
+import {wardrobeState} from '../game/wardrobe.js';
 import {kitchenReadyCount} from '../game/kitchen.js';
 import {gateView} from './yard-gate.js';
 import {patchPorchSurface} from './porch-people.js';
@@ -606,8 +607,8 @@ function homeBar(state,setting='') {
   const names=listPartyNames(state.player?.name);
   const list=home.mate && !names.includes(home.mate) ? [home.mate,...names] : names;
   const options=['<option value="">없음</option>',...list.map(name=>`<option value="${h(name)}"${name===home.mate ? ' selected' : ''}>${h(name)}</option>`)].join('');
-  const mine=Boolean(state.player?.yardSprite);
-  const missing=mine ? '' : ' 내 캐릭터는 프로필 편집에서 뒤뜰 스프라이트를 넣어야 보인다.';
+  const mine=Boolean(state.player?.yardSprite) || wardrobeState(state).on;   // 의상실 차림을 입었으면 프로필 그림이 없어도 나온다
+  const missing=mine ? '' : ' 내 캐릭터는 의상실에서 차림을 입거나 프로필 편집에 뒤뜰 스프라이트를 넣어야 보인다.';
   const note=home.mate ? `나와 ${josa(home.mate,'이','가')} 안채와 뒤뜰(고양이 방 · 강아지 방 · 목장 · 연구실) 가운데 어딘가를 돌아다닌다. 뒤뜰용 그림이 없는 사람은 보이지 않는다.`+missing
     : home.solo ? '내 캐릭터가 안채와 뒤뜰(고양이 방 · 강아지 방 · 목장 · 연구실) 가운데 어딘가를 돌아다닌다.'+missing
       : '동거인을 정하면 나와 동거인이 안채·뒤뜰 맵에 나타난다. 호감도와 상관없이 누구든 고를 수 있다.';

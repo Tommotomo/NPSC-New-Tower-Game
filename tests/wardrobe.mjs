@@ -3,8 +3,8 @@ import test from 'node:test';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {changeParty} from '../dist/game/party.js';
 import {manaStoneId} from '../dist/game/mana-stones.js';
-import {wearLook,wardrobeState} from '../dist/game/wardrobe.js';
-import {validWardrobe} from '../dist/game/wardrobe-state.js';
+import {takeOffLook,wearLook,wardrobeState} from '../dist/game/wardrobe.js';
+import {normalizeLook,validWardrobe} from '../dist/game/wardrobe-state.js';
 import {buyYardUpgrade} from '../dist/game/yard-upgrades.js';
 import {
   applyMannequin,clearMannequin,companionGearTable,equipCompanionSlot,mannequinCount,mannequinPreview,mannequins,
@@ -371,4 +371,63 @@ test('2차 효과: 던전 규칙 보조 · 기마복 바람 피로 · 사롱 우
   guard=0;
   while (!isSarawaMonsoon(state) && guard++<400) later(state,24*60);
   assert.equal(coldExposure(state).warm,true,'우기에는 정글 습기를 막는다');
+});
+
+test('내 옷: 직접 올린 옷 시트를 옷장에 넣고 입는다 · 옷 효과는 붙지 않고 다른 옷으로 갈아입어도 남는다', async ()=>{
+  const {wardrobeCovers}=await import('../dist/game/wardrobe-state.js');
+  const SHEET='data:image/png;base64,AAAA';
+  const state=setup({cleared:16});
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:['fur-parka']};
+  // 시트가 없으면 내 옷을 입은 것으로 치지 않는다
+  assert.equal(normalizeLook({own:true}).own,undefined);
+  assert.equal(validWardrobe({...wardrobeState(state),own:true}),false);
+  // 기후복 위에 내 옷을 입으면 상의 · 하의가 기본 옷으로 돌아가 효과가 사라진다. 모자는 그대로 쓴다
+  wearLook(state,{top:'fur-parka',bottom:'fur-parka',hat:'fur-parka',body:SHEET,own:true,dye:{hat:'#112233',top:'#445566',bottom:null}});
+  let w=wardrobeState(state);
+  assert.equal(w.own,true); assert.equal(w.body,SHEET); assert.equal(w.top,'house'); assert.equal(w.hat,'fur-parka');
+  assert.equal(w.dye.top,null); assert.equal(w.dye.hat,'#112233');
+  valid(state);
+  assert.equal(wardrobeState(reload(state)).own,true);
+  // 도감 옷으로 갈아입어도 올린 시트는 옷장에 남는다
+  wearLook(state,{...w,own:false,top:'fur-parka',bottom:'fur-parka'});
+  w=wardrobeState(state);
+  assert.equal(w.own,undefined); assert.equal(w.body,SHEET); assert.equal(w.top,'fur-parka');
+  // 마네킹은 내 옷 차림도 기억했다가 되살린다
+  wearLook(state,{...w,own:true});
+  recordMannequin(state,0,{name:'내 옷 차림',withLook:true});
+  assert.equal(mannequins(state)[0].look.own,true);
+  wearLook(state,{...wardrobeState(state),own:false,top:'climber',bottom:'climber'});
+  assert.equal(wardrobeState(state).own,undefined);
+  applyMannequin(state,0);
+  assert.equal(wardrobeState(state).own,true);
+  valid(state);
+  // 벗어도 시트는 남는다
+  takeOffLook(state);
+  assert.equal(wardrobeState(state).body,SHEET);
+  assert.equal(typeof wardrobeCovers,'function');
+});
+
+test('옷장 「한 벌」 맨 앞에 프로필 그림과 내 옷 카드가 온다 · 프로필 그림을 비추면 물들이기 칸이 없다', ()=>{
+  const SHEET='data:image/png;base64,AAAA';
+  const state=setup({cleared:16});
+  // 프로필 그림이 없으면 카드가 없고, 내 옷은 올리기 카드
+  let html=wardrobeView(state,{sub:'mirror'});
+  assert.doesNotMatch(html,/data-act="wd-profile"/u);
+  assert.match(html,/data-act="wd-upload" data-id="body"/u);
+  assert.match(html,/data-wd-sheet="body"/u);
+  // 프로필 그림이 있고 의상실 차림을 안 입었으면 거울은 프로필 그림부터 비춘다
+  state.player.yardSprite='https://example.com/me.png';
+  html=wardrobeView(state,{sub:'mirror'});
+  assert.match(html,/data-act="wd-profile" aria-pressed="true"/u);
+  assert.match(html,/이 그림으로 다니는 중/u);
+  assert.doesNotMatch(html,/data-wd-dye=/u);
+  // 옷을 고르면(profile:false) 도감 옷의 물들이기가 돌아온다
+  html=wardrobeView(state,{sub:'mirror',profile:false});
+  assert.match(html,/data-act="wd-profile" aria-pressed="false"/u);
+  assert.match(html,/data-wd-dye="top"/u);
+  // 내 옷을 거울에 입히면 내 옷 카드가 골라지고 상의 · 하의 물들이기는 없다
+  html=wardrobeView(state,{sub:'mirror',profile:false,look:{body:SHEET,own:true,hat:null}});
+  assert.match(html,/data-act="wd-own" aria-pressed="true"/u);
+  assert.doesNotMatch(html,/data-wd-dye="top"/u);
+  assert.doesNotMatch(html,/data-act="wd-piece" data-id="house" aria-pressed="true"/u);
 });

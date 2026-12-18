@@ -273,9 +273,11 @@ function yardSpritePreview(value) {
 function yardSpriteField(player) {
   const current = typeof player.yardSprite === 'string' ? player.yardSprite.trim() : '';
   const isData = current.startsWith('data:');
-  const note = isData ? '업로드한 스프라이트가 설정되어 있어. 새 파일을 올리거나 주소(URL)를 입력해 바꿀 수 있어.'
+  // 머리와 옷이 한 장인 통짜 그림이다. 옷을 갈아입으려면 안채 의상실에서 머리 · 옷을 따로 올린다(그 차림을 입은 동안에는 이 그림 대신 그 차림으로 다닌다).
+  const closet = ' 옷을 갈아입으려면 안채 의상실에서 머리 · 옷을 따로 올려 줘. 의상실 차림을 입은 동안에는 이 그림 대신 그 차림으로 다녀.';
+  const note = (isData ? '업로드한 스프라이트가 설정되어 있어. 새 파일을 올리거나 주소(URL)를 입력해 바꿀 수 있어.'
     : current ? '스프라이트 주소(URL)가 연결되어 있어.'
-    : '스프라이트를 올리면 뒤뜰 창에서 정한 대로 고양이 방 · 강아지 방 · 목장을 돌아다녀. 없으면 뒤뜰 맵에 나오지 않아.';
+    : '머리와 옷이 한 장인 통짜 그림이야. 올리면 뒤뜰 창에서 정한 대로 고양이 방 · 강아지 방 · 목장을 돌아다녀.')+closet;
   return '<section class="player-avatar-editor player-sprite-editor" data-avatar-kind="yardSprite" aria-label="뒤뜰 스프라이트">'+
     '<div class="player-avatar-title"><strong>뒤뜰 스프라이트</strong><small>'+h(SPRITE_SPEC)+'</small></div>'+
     '<div class="player-avatar-row">'+

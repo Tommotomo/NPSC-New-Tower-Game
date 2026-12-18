@@ -22,7 +22,7 @@ export function wearLook(state,look) {
   const next=normalizeLook(look);
   const locked=WARDROBE_PARTS.map(part=>next[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   if (locked.length) throw new Error(`「${wardrobeOutfitById.get(locked[0]).name}」은 아직 지을 수 없는 옷이라 거울로만 볼 수 있어.`);
-  const {v,on,hat,top,bottom,dye,hatOff,head,backhair,...keep}=wardrobeState(state);
+  const {v,on,hat,top,bottom,dye,hatOff,head,backhair,body,own,...keep}=wardrobeState(state);
   yard.wardrobe={v:1,on:true,...next,...keep};
   return '거울 앞 차림으로 갈아입었다. 뒤뜰에서도 이 차림으로 다닌다.';
 }
@@ -34,5 +34,5 @@ export function takeOffLook(state) {
   const block=yardBlock(state);
   if (block) throw new Error(block);
   yard.wardrobe={...wardrobeState(state),on:false};
-  return '의상실 차림을 벗었다. 뒤뜰에서는 프로필의 뒤뜰 스프라이트로 다닌다.';
+  return state?.player?.yardSprite ? '의상실 차림을 벗었다. 뒤뜰에서는 프로필 그림으로 다닌다.' : '의상실 차림을 벗었다. 프로필 그림이 없어 뒤뜰에 내 캐릭터가 나오지 않는다.';
 }
