@@ -100,6 +100,10 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
+import {takeOffLook, wearLook} from './game/wardrobe.js';
+import {normalizeLook} from './game/wardrobe-state.js';
+import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
+import {wardrobeLookFrom} from './ui/wardrobe.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
 import {startYardPeople} from './ui/yard-people.js';
@@ -212,7 +216,7 @@ const noticeCenter = bindNoticeCenter(content, {
       }
       return;
     }
-    if (panel === 'house' || (panel === 'cat' && ['kitchen','lab'].includes(tab))) {
+    if (panel === 'house' || (panel === 'cat' && ['kitchen','lab','wardrobe'].includes(tab))) {
       if (tab) houseTab = tab;
       openPanel('house');
       return;
@@ -377,6 +381,7 @@ let shownSlot = null, draftTimer = null, draftDirty = false;
 const answerCache = createAccountAnswerCache(()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null);
 const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','shop','bank','bag','craft']);
+let wardrobeUi = {dir:0, anim:'idle', look:null};
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
@@ -396,7 +401,9 @@ function preloadTypefaces() {
 }
 if (document.readyState === 'complete') preloadTypefaces(); else addEventListener('load',preloadTypefaces,{once:true});
 startRanchPasture();
-startYardPeople(document,()=>yardCast(state));
+startYardPeople(document,()=>withWardrobeSheet(state,yardCast(state)));
+// 의상실 거울 시트를 다 구우면 의상실이 열려 있을 때 다시 그린다.
+onWardrobeBaked(()=>{ if (houseTab !== 'wardrobe') return; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); });
 startPorchPeople(document);
 startGardenHelpers();
 let journalTab = 'log';
@@ -2507,7 +2514,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
       break;
     }
     case 'atlas': body = atlasWindowView(state); break;
-    case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi}); break;
+    case 'house': body = houseWindowView(state,{tab:houseTab,laboratory:laboratoryUi,kitchen:kitchenUi,wardrobe:wardrobeUi}); break;
     case 'cat': body = backyardWindowView(state,{tab:yardTab,selected:catSelected,list:catTab,plot:yardPlot,zone:yardZone,more:catMore,catSub,gardenSub,ranchSub,ranchCodex,ranchPicked,ranchFacility,ranchSelected,gate:gateUi}); break;
     case 'guild': body = guildWindowView(state,{tab:guildTab,pick:guildPick,quantity:guildQuantity}); syncGuildTitle(host); break;
     default: return;
@@ -3075,7 +3082,7 @@ function openPanel(id,trigger=null,fromHistory=false) {
       }
       if (id === 'house') {
         if (!yardOpen(state)) houseTab='lab';
-        else if (!['kitchen','lab'].includes(houseTab)) houseTab='kitchen';
+        else if (!['kitchen','lab','wardrobe'].includes(houseTab)) houseTab='kitchen';
       }
       if (id === 'cat' && !playWindows.get(id)) {
         resetPetRoomPreview();
@@ -4291,7 +4298,7 @@ document.addEventListener('click',async event => {
     }
     if (id === 'house') {
       if (!yardOpen(state)) houseTab='lab';
-      else if (button.dataset.houseTab) houseTab=button.dataset.houseTab==='lab'?'lab':'kitchen';
+      else if (button.dataset.houseTab) houseTab=['lab','wardrobe'].includes(button.dataset.houseTab)?button.dataset.houseTab:'kitchen';
     }
     if (id === 'cat' && button.dataset.yardTab) {
       const allowed = ['cats','dogs','garden','ranch','gate'];
@@ -5301,6 +5308,29 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('cat',host);
     return;
   }
+  if (action === 'wd-dir' || action === 'wd-anim' || action === 'wd-set' || action === 'wd-dye-reset' || action === 'wd-sheet-clear') {
+    // 의상실 거울 · 옷장. 거울의 차림은 화면 상태라 게임 상태를 바꾸지 않는다.
+    const look = wardrobeLookFrom(state,wardrobeUi);
+    if (action === 'wd-dir') wardrobeUi = {...wardrobeUi, dir:((Number(id) || 0) % 8 + 8) % 8};
+    else if (action === 'wd-anim') wardrobeUi = {...wardrobeUi, anim:['idle','walk','act'].includes(id) ? id : 'idle'};
+    else if (action === 'wd-set') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, top:id, bottom:id, hat:id, dye:{hat:null,top:null,bottom:null}})};
+    else if (action === 'wd-dye-reset') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, dye:{...look.dye, [id]:null}})};
+    else wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, [id === 'backhair' ? 'backhair' : 'head']:''})};
+    sfx.play('click');
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (action === 'wd-wear' || action === 'wd-off') {
+    // 거울의 차림을 입거나 벗는다. 턴과 게임 시간을 쓰지 않는다.
+    const look = wardrobeLookFrom(state,wardrobeUi);
+    let line = '';
+    const ok = await update(next => { line = action === 'wd-wear' ? wearLook(next,look) : takeOffLook(next); });
+    show();
+    if (ok && line) showToast('의상실', line);
+    sfx.play('click');
+    return;
+  }
   if (action === 'kitchen-sub' || action === 'kitchen-map' || action === 'kitchen-kind' || action === 'kitchen-filter' || action === 'kitchen-pick' || action === 'kitchen-qty' || action === 'kitchen-table' || action === 'kitchen-cont') {
     // 주방 화면에서 고르는 것들. 게임 상태는 바꾸지 않는다.
     if (action === 'kitchen-sub') kitchenUi = {...kitchenUi, sub:['cook','table','pantry'].includes(id) ? id : 'cook'};
@@ -5571,7 +5601,8 @@ document.addEventListener('click',async event => {
     return;
   }
   if (action === 'house-tab') {
-    houseTab = !yardOpen(state) || id==='lab' ? 'lab' : 'kitchen';
+    houseTab = !yardOpen(state) || id==='lab' ? 'lab' : id==='wardrobe' ? 'wardrobe' : 'kitchen';
+    if (houseTab === 'wardrobe') wardrobeUi = {...wardrobeUi, look:null};
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
@@ -6038,6 +6069,36 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-wd-part],[data-wd-dye],[data-wd-hex],[data-wd-hatoff],[data-wd-sheet]')) {
+    // 의상실 옷장: 부위 옷 · 원하는 색 · 모자 벗기 · 머리 시트. 거울의 차림만 바꾼다.
+    const field = event.target;
+    const look = wardrobeLookFrom(state,wardrobeUi);
+    const rerender = next => { wardrobeUi = {...wardrobeUi, look:normalizeLook(next)}; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); };
+    if (field.matches('[data-wd-part]')) {
+      const part = field.dataset.wdPart;
+      rerender({...look, [part]:field.value || null, dye:{...look.dye, [part]:null}});
+    } else if (field.matches('[data-wd-dye],[data-wd-hex]')) {
+      const part = field.dataset.wdDye || field.dataset.wdHex;
+      let value = String(field.value || '').trim().toLowerCase();
+      if (/^[0-9a-f]{6}$/u.test(value)) value = '#'+value;
+      if (!/^#[0-9a-f]{6}$/u.test(value)) { showToast('의상실','색 코드는 #RRGGBB 꼴로 넣어 줘.'); rerender(look); return; }
+      rerender({...look, dye:{...look.dye, [part]:value}});
+    } else if (field.matches('[data-wd-hatoff]')) {
+      rerender({...look, hatOff:field.checked});
+    } else {
+      const key = field.dataset.wdSheet === 'backhair' ? 'backhair' : 'head';
+      const file = field.files?.[0];
+      field.value = '';
+      if (!file) return;
+      const url = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
+      const size = await new Promise(resolve => { const img = new Image(); img.onload = () => resolve([img.naturalWidth,img.naturalHeight]); img.onerror = () => resolve([0,0]); img.src = url; });
+      if (size[0] !== 192 || size[1] !== 720) { showToast('의상실','머리 시트는 192×720 통합 시트(PNG)만 받는다.'); return; }
+      if (url.length > 700000) { showToast('의상실','그림이 너무 크다. PNG를 줄여서 다시 올려 줘.'); return; }
+      rerender({...look, [key]:url});
+    }
+    sfx.play('click');
+    return;
+  }
   if (event.target.matches?.('[data-porch-notifications]')) {
     const control = event.target;
     if (!state || state.pendingReply || designPreview) return;

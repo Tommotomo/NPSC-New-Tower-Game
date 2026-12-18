@@ -1969,3 +1969,36 @@ html[data-theme="day"] .yard-annex {
   font-size: 12px; color: var(--pet-t1, var(--ink-primary));
 }
 .yard-upg-towns { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* ---------------------------------------------------------------- 안채 의상실 (1단계: 거울 · 옷장) */
+.wd-root .yard-pane .wd-scene .cat-nest-scroll { justify-content: flex-start; padding-inline-start: round(down, calc((100% - 552px) / 2), 1px); box-sizing: border-box; }
+.wd-root .yard-pane .wd-scene .cat-nest-stage { background-color: #6b4a32; }
+.wd-hero { display: grid !important; grid-template-columns: 180px minmax(0, 1fr); gap: 14px; align-items: start; }
+.wd-mirror { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wd-mirror-glass { width: 172px; height: 172px; display: flex; align-items: flex-end; justify-content: center; background: #1e1814; border: 1px solid #7e684f; border-radius: 0; overflow: hidden; }
+.wd-sprite { display: block; width: 144px; height: 144px; margin-bottom: 8px; background-repeat: no-repeat; image-rendering: pixelated; animation: wd-frames 0.9s steps(4) infinite; }
+.wd-sprite[data-anim="walk"] { animation-duration: 0.6s; }
+.wd-sprite[data-anim="act"] { animation-duration: 1.6s; }
+.wd-sprite.is-loading { animation: none; background: repeating-linear-gradient(45deg, #2a221c 0 6px, #241d18 6px 12px); }
+@keyframes wd-frames { from { background-position-x: 0; } to { background-position-x: -576px; } }
+@media (prefers-reduced-motion: reduce) { .wd-sprite { animation: none; } }
+.wd-mirror-turn { display: flex; gap: 4px; align-items: center; }
+.wd-dir-label { min-width: 72px; }
+.wd-mirror-anim { display: flex; gap: 4px; }
+.wd-hero-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wd-hero-title { font-size: 15px; line-height: 22px; }
+.wd-hero-note { margin: 0; font-size: 12px; line-height: 18px; }
+.wd-hero-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.wd-note { font-size: 11px; line-height: 16px; opacity: 0.8; }
+.wd-closet { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.wd-parts { display: flex; flex-direction: column; gap: 6px; }
+.wd-part { display: grid; grid-template-columns: 36px minmax(0, 1fr) 32px 78px auto; gap: 6px; align-items: center; }
+.wd-part-label { font-size: 12px; font-weight: 700; }
+.wd-color input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid #7e684f; border-radius: 0; background: none; cursor: pointer; }
+.wd-color input[type="color"]:disabled { opacity: 0.4; cursor: default; }
+.wd-hex { width: 78px; font-variant-numeric: tabular-nums; }
+.wd-heads { display: flex; flex-wrap: wrap; gap: 10px; }
+.wd-head-slot { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.wd-head-slot input[type="file"] { max-width: 180px; font-size: 11px; }
+.wd-sets { display: flex; flex-direction: column; gap: 6px; }
+.wd-set-list { display: flex; flex-wrap: wrap; gap: 4px; }

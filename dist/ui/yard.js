@@ -18,6 +18,7 @@ import {ranchOpen,ranchReadyCount} from '../game/ranch.js';
 import {ranchView,syncRanchStage} from './ranch.js';
 import {pickLabTarget,planLabPath} from './yard-people-core.js';
 import {kitchenView} from './kitchen.js';
+import {wardrobeView} from './wardrobe.js';
 import {kitchenReadyCount} from '../game/kitchen.js';
 import {gateView} from './yard-gate.js';
 import {patchPorchSurface} from './porch-people.js';
@@ -81,7 +82,7 @@ function cropSprite(crop,stage,className='') {
 }
 
 export const YARD_TABS = Object.freeze(['cats','dogs','garden','ranch','gate']);
-export const HOUSE_TABS = Object.freeze(['kitchen','lab']);
+export const HOUSE_TABS = Object.freeze(['kitchen','lab','wardrobe']);
 
 // 상단 메뉴 배지: 뒤뜰(텃밭·목장·평상)에서 마무리할 일 수.
 export function yardNavBadge(state) {
@@ -126,6 +127,7 @@ function houseTabs(state,tab) {
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="안채">
     ${item('kitchen','주방',kitchenChip)}
     ${item('lab','연구실',labChip)}
+    ${item('wardrobe','의상실','')}
   </div>`;
 }
 
@@ -613,10 +615,10 @@ function homeBar(state,setting='') {
   </div>`;
 }
 
-export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={}}={}) {
+export function houseWindowView(state,{tab='kitchen',laboratory={},kitchen={},wardrobe={}}={}) {
   if (!catNestState(state).open) return `<div class="yard-window is-house-window">${labView(state,laboratory)}</div>`;
   const effectiveTab=HOUSE_TABS.includes(tab) ? tab : 'kitchen';
-  const body=effectiveTab==='lab' ? labView(state,laboratory) : kitchenView(state,kitchen);
+  const body=effectiveTab==='lab' ? labView(state,laboratory) : effectiveTab==='wardrobe' ? wardrobeView(state,wardrobe) : kitchenView(state,kitchen);
   return `<div class="yard-window is-house-window">${houseTabs(state,effectiveTab)}${body}${homeBar(state,residenceSetting(state))}</div>`;
 }
 
