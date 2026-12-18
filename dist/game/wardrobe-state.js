@@ -1,5 +1,5 @@
 // 의상실 저장 값의 모양(초기값 · 검증 · 정리). game/yard.js의 validYard가 쓴다(yard.js를 부르지 않아 순환이 없다).
-import {WARDROBE_DEFAULT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_PARTS,wardrobeOutfitById} from './wardrobe-data.js';
+import {WARDROBE_CLIMATE_PLACES,WARDROBE_DEFAULT,WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_SEW_RECIPES,wardrobeOutfitById} from './wardrobe-data.js';
 
 const plain = value=>Boolean(value) && typeof value==='object' && !Array.isArray(value);
 const HEX = /^#[0-9a-f]{6}$/u;
@@ -19,9 +19,44 @@ export function validWardrobe(w) {
   if (!WARDROBE_PARTS.every(part=>validPart(part,w[part]))) return false;
   if (!plain(w.dye) || Object.keys(w.dye).length!==3 || !WARDROBE_PARTS.every(part=>w.dye[part]===null || (typeof w.dye[part]==='string' && HEX.test(w.dye[part])))) return false;
   if (!validWardrobeSheet(w.head) || !validWardrobeSheet(w.backhair)) return false;
-  const keys=Object.keys(w).length;
-  if (w.mannequins===undefined) return keys===9;
-  return keys===10 && Array.isArray(w.mannequins) && w.mannequins.length<=WARDROBE_MANNEQUIN_MAX && w.mannequins.every(validMannequin);
+  if (!Object.keys(w).every(key=>BASE_KEYS.includes(key) || OPTIONAL_KEYS.includes(key))) return false;
+  if (w.mannequins!==undefined && !(Array.isArray(w.mannequins) && w.mannequins.length<=WARDROBE_MANNEQUIN_MAX && w.mannequins.every(validMannequin))) return false;
+  if (w.sewn!==undefined && !(Array.isArray(w.sewn) && new Set(w.sewn).size===w.sewn.length && w.sewn.every(id=>Object.hasOwn(WARDROBE_SEW_RECIPES,id)))) return false;
+  if (w.sewing!==undefined && !validSewing(w.sewing)) return false;
+  if (w.reliefDay!==undefined && !(Number.isSafeInteger(w.reliefDay) && w.reliefDay>=0)) return false;
+  return BASE_KEYS.every(key=>Object.hasOwn(w,key));
+}
+
+const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','head','backhair']);
+// 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날.
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay']);
+const whole = value=>Number.isSafeInteger(value) && value>=0;
+const validSewing = job=>plain(job) && Object.keys(job).length===3 && Object.hasOwn(WARDROBE_SEW_RECIPES,job.id) && whole(job.at) && whole(job.ready) && job.ready>job.at;
+
+// ---------------------------------------------------------------- 옷장에 들어온 옷 (yard.js를 부르지 않는다)
+const savedWardrobe = state=>{ const w=state?.tower?.yard?.wardrobe; return plain(w) ? w : null; };
+export function wardrobeHasOutfit(state,id) {
+  const item=wardrobeOutfitById.get(id);
+  if (!item) return false;
+  if (item.unlock==='basic') return true;
+  if (item.unlock==='lab') {
+    const done=state?.tower?.yard?.lab?.done;
+    return Array.isArray(done) && done.length>=WARDROBE_LAB_OUTFIT_DONE;
+  }
+  const sewn=savedWardrobe(state)?.sewn;
+  return Array.isArray(sewn) && sewn.includes(id);
+}
+export const wardrobeCollectedCount = state=>WARDROBE_OUTFITS.filter(item=>wardrobeHasOutfit(state,item.id)).length;
+
+// 이 장소의 기후를 의상실 옷이 막는가: 입고 있는 상의가 막거나, 10벌을 모았으면 모은 기후복 가운데 하나가 막는다.
+export function wardrobeCovers(state,place) {
+  if (!place) return null;
+  const w=savedWardrobe(state);
+  const worn=w?.on===true && typeof w.top==='string' ? w.top : null;
+  if (worn && WARDROBE_CLIMATE_PLACES[worn]?.includes(place) && wardrobeHasOutfit(state,worn)) return wardrobeOutfitById.get(worn);
+  if (wardrobeCollectedCount(state)<10) return null;
+  const id=Object.keys(WARDROBE_CLIMATE_PLACES).find(key=>WARDROBE_CLIMATE_PLACES[key].includes(place) && wardrobeHasOutfit(state,key));
+  return id ? wardrobeOutfitById.get(id) : null;
 }
 
 // 마네킹 한 기: {name, slots:{weapon?,accessory?,armor?,stone1?,stone2?}, look}. 빈 마네킹은 null.

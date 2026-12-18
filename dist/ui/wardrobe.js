@@ -1,6 +1,6 @@
 // 안채 「의상실」 화면: 왼쪽 552×336 맵, 오른쪽 세 갈피(옷장 · 거울 / 마네킹 / 동료 장비).
 // 거울의 차림(ui.look)은 화면 상태다. 「이 차림으로 입기」를 눌러야 저장 상태에 들어간다.
-// ui.sub = 'mirror' | 'mannequin' | 'crew', ui.mannequin = 고른 마네킹 번호. 재봉 · 도감은 다음 단계.
+// ui.sub = 'mirror' | 'mannequin' | 'crew' | 'sew', ui.mannequin = 고른 마네킹 번호.
 import {escapeHTML as h} from './shared.js';
 import {WARDROBE_ART,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,wardrobeOutfitById} from '../game/wardrobe-data.js';
 import {normalizeLook,wardrobeOpen,wardrobeState,wardrobeUnlocked} from '../game/wardrobe.js';
@@ -9,9 +9,11 @@ import {lookSheetUrl} from './wardrobe-render.js';
 import {WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_X} from '../game/wardrobe-data.js';
 import {companionGearTable,linkLookOpen,mannequinCount,mannequinPreview,mannequins,wardrobeCollected} from '../game/wardrobe-gear.js';
 import {yardUpgradeCards} from './yard-upgrades.js';
+import {wardrobeCodex} from '../game/wardrobe-sew.js';
+import {formatCompactMoney} from './money.js';
 import {YARD_SHEET_DIR,yardSheetOf} from './yard-sheets.js';
 
-export const WARDROBE_SUBS = Object.freeze([{id:'mirror',label:'옷장 · 거울'},{id:'mannequin',label:'마네킹'},{id:'crew',label:'동료 장비'}]);
+export const WARDROBE_SUBS = Object.freeze([{id:'mirror',label:'옷장 · 거울'},{id:'mannequin',label:'마네킹'},{id:'crew',label:'동료 장비'},{id:'sew',label:'재봉 · 도감'}]);
 const subOf = ui=>WARDROBE_SUBS.some(item=>item.id===ui?.sub) ? ui.sub : 'mirror';
 
 // 여덟 방위 → 시트 방향 줄(0 정면 · 1 정면 비스듬 · 2 옆 · 3 뒤 비스듬 · 4 뒤)과 좌우 뒤집기
@@ -104,12 +106,69 @@ function scene(state,sub,ui) {
       ${pieces}
       ${spot('mirror','옷장 · 거울',wardrobeState(state).on ? '의상실 차림' : '프로필 차림','left:14px;top:24px;width:178px;height:84px')}
       ${spot('crew','동료 장비',crew.rows.length ? `${crew.rows.length}명${crew.idleCount ? ' · 회수 '+crew.idleCount : ''}` : '맡긴 장비 없음','left:326px;top:172px;width:134px;height:84px',crew.idleCount ? 'on' : '')}
-      <span class="wd-spot-sewing" style="left:92px;top:170px;width:166px;height:86px" title="재봉 · 도감은 다음 단계에서 열린다"><span class="kx-floor"><b>재봉 · 도감</b><small>준비 중</small></span></span>
+      ${sewSpot(state,sub)}
       <div class="wd-dummies">${dummies}</div>
       <span class="wd-dummy-floor kx-floor"${sub==='mannequin' ? ' data-tone="on"' : ''} style="left:300px;top:110px"><b>마네킹</b><small>${filled} / ${count}기</small></span>
       <span class="cat-nest-note" aria-hidden="true">구역을 눌러 이동</span>
     </div></div>
   </section>`;
+}
+
+const span = minutes=>{
+  const m=Math.max(0,Math.round(minutes));
+  const d=Math.floor(m/1440), hh=Math.floor(m%1440/60), mm=m%60;
+  return d ? `${d}일 ${hh}시간` : hh ? `${hh}시간${mm ? ' '+mm+'분' : ''}` : `${mm}분`;
+};
+
+function sewSpot(state,sub) {
+  const codex=wardrobeCodex(state);
+  const line=!codex.open ? '15층에서 열림' : codex.job ? (codex.job.done ? '다 됨!' : span(codex.job.left)+' 남음') : `도감 ${codex.count}/${codex.total}`;
+  const tone=codex.job?.done ? 'on' : '';
+  return `<button type="button" class="kx-spot wd-spot${sub==='sew' ? ' is-active' : ''}" data-act="wd-sub" data-id="sew" style="left:92px;top:170px;width:166px;height:86px" title="재봉 · 도감">
+      <span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>재봉 · 도감</b><small>${h(line)}</small></span>
+    </button>`;
+}
+
+function sewPanel(state,block) {
+  const codex=wardrobeCodex(state);
+  const job=codex.job;
+  const off=block ? ` disabled title="${h(block)}"` : '';
+  const bench=!codex.open
+    ? `<p class="wd-note">${h(codex.block)}</p>`
+    : job
+      ? `<div class="wd-sew-job${job.done ? ' is-done' : ''}">
+          <b>${h(job.outfit.name)}</b>
+          <span class="kx-bar"><i style="width:${Math.round(job.progress*100)}%"></i></span>
+          <small>${job.done ? '다 지었다! 받아서 옷장에 건다.' : h(span(job.left))+' 남음'}</small>
+          <div class="wd-hero-actions">
+            ${job.done ? `<button type="button" class="ds-btn ds-btn--primary" data-act="wd-sew-claim"${off}>받기</button>` : `<button type="button" class="ds-btn" data-act="wd-sew-cancel"${off} title="재료와 동화를 돌려받는다">내리기</button>`}
+          </div>
+        </div>`
+      : '<p class="wd-note">재봉틀이 비어 있다. 아래 도안에서 지을 옷을 고른다. 한 번 지은 옷은 영구히 옷장에 남는다.</p>';
+  const cards=codex.rows.map(row=>{
+    const item=row.item;
+    const r=row.recipe;
+    const mats=r ? `<ul class="wd-sew-mats">${r.mats.map(spec=>`<li class="${spec.ok ? 'is-ok' : 'is-short'}">${h(spec.label)} <span class="dossier-mono">${spec.owned}/${spec.qty}</span></li>`).join('')}<li><span class="dossier-mono">${h(formatCompactMoney(r.coins))} · ${h(span(r.minutes))}</span></li></ul>` : '';
+    const act=row.owned ? '<span class="ds-badge ds-badge--status dossier-mono" data-tone="success">✓ 옷장</span>'
+      : row.sewing ? '<span class="ds-badge ds-badge--status dossier-mono" data-tone="accent">재봉 중</span>'
+      : r ? `<button type="button" class="ds-btn ds-btn--sm ${row.canSew ? 'ds-btn--primary' : ''}" data-act="wd-sew-start" data-id="${h(item.id)}"${row.canSew ? '' : ` disabled title="${h(row.reason)}"`}>짓기</button>`
+      : '<span class="ds-badge ds-badge--status dossier-mono">미보유</span>';
+    return `<li class="wd-sew-card${row.owned ? ' is-owned' : ''}">
+      <div class="wd-sew-top"><b>${h(item.name)}</b>${act}</div>
+      <small class="wd-sew-how">${h(row.how)}</small>
+      ${item.climate ? `<small class="wd-sew-effect">효과 · ${h(item.climate)}${item.id==='felt-vest' ? ' (준비 중)' : ''}</small>` : ''}
+      ${!row.owned && !row.sewing ? mats : ''}
+      ${!row.owned && r && row.reason ? `<small class="wd-note">${h(row.reason)}</small>` : ''}
+    </li>`;
+  }).join('');
+  const miles=codex.milestones.map(m=>`<li class="wd-mile${m.reached ? ' is-reached' : ''}"><span class="dossier-mono">${m.at}벌</span><b>${h(m.label)}</b><small>${h(m.text)}</small></li>`).join('');
+  return `<section class="yard-bench kx-hero wd-sew" data-surface="parchment" aria-label="재봉 작업대">
+      <h3 class="yard-head">재봉 작업대 ${codex.steam ? '<span class="yard-chip" data-tone="point">증기 다림질 −25%</span>' : ''}</h3>
+      ${bench}
+      <h3 class="yard-head">의상 도감 <span class="yard-chip">${codex.count} / ${codex.total}벌</span></h3>
+      <ol class="wd-miles">${miles}</ol>
+      <ul class="wd-sew-list">${cards}</ul>
+    </section>`;
 }
 
 function subTabs(sub) {
@@ -129,7 +188,7 @@ function mirrorPanel(state,ui,block) {
       <div class="wd-hero-info">
         <strong class="wd-hero-title">${h(topItem?.name || '')}${hatItem && hatItem.id!==topItem?.id ? ' · '+h(hatItem.name)+' 모자' : ''}</strong>
         <p class="wd-hero-note">${h(topItem?.note || '')}</p>
-        ${topItem?.climate ? `<span class="yard-chip" data-tone="point">${h(topItem.climate)} (효과는 재봉 단계에서)</span>` : ''}
+        ${topItem?.climate ? `<span class="yard-chip" data-tone="point">${h(topItem.climate)}${topItem.id==='felt-vest' ? ' (효과 준비 중)' : ''}</span>` : ''}
         <div class="wd-hero-actions">
           <button type="button" class="ds-btn ds-btn--primary" data-act="wd-wear"${wearing || wearReason ? ' disabled' : ''}${wearReason ? ` title="${h(wearReason)}"` : ''}>${wearing ? '입고 있는 차림' : '이 차림으로 입기'}</button>
           <button type="button" class="ds-btn" data-act="wd-off"${worn.on && !block ? '' : ' disabled'}>의상실 차림 벗기</button>
@@ -271,13 +330,13 @@ export function wardrobeView(state,ui={}) {
   const block=yardBlock(state);
   const sub=subOf(ui);
   const unlockedCount=WARDROBE_OUTFITS.filter(item=>wardrobeUnlocked(state,item.id)).length;
-  const panel=sub==='mannequin' ? mannequinPanel(state,ui,block) : sub==='crew' ? crewPanel(state,block) : mirrorPanel(state,ui,block);
+  const panel=sub==='mannequin' ? mannequinPanel(state,ui,block) : sub==='crew' ? crewPanel(state,block) : sub==='sew' ? sewPanel(state,block) : mirrorPanel(state,ui,block);
   return `<div class="yard-room yard-wardrobe wd-root" data-sub="${sub}">
     <div class="yard-status">
       <span class="yard-chip" data-tone="${worn.on ? 'point' : ''}">${worn.on ? '의상실 차림을 입는 중' : '프로필 스프라이트로 다니는 중'}</span>
       <span class="yard-chip">옷장 ${unlockedCount} / ${WARDROBE_OUTFITS.length}벌</span>
       <span class="yard-chip">마네킹 ${mannequins(state).filter(Boolean).length} / ${mannequinCount(state)}기</span>
-      <span class="yard-status-gap"></span><span class="yard-status-muted">재봉 · 도감은 다음 단계에서 열린다</span>
+      <span class="yard-status-gap"></span>
     </div>
     <div class="yard-pane is-pet-layout is-kitchen-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}

@@ -1,5 +1,6 @@
 import {worldTime} from './world-clock.js';
 import {isSarawaMonsoon} from './sarawa-river.js';
+import {wardrobeCovers} from './wardrobe-state.js';
 
 // 바깥 마을 가운데 날씨나 관습이 장면 규칙이 되는 곳.
 // 한기: 따뜻한 옷 없이 바깥일을 하면 환경 피로가 쌓인다. 여관에서 자면 풀린다.
@@ -107,8 +108,9 @@ export function coldExposure(state) {
   const cold = COLD_TOWNS[state?.place];
   if (!cold) return null;
   if (cold.afterEvent && !state.log?.some(line => line.role === 'system' && line.cityEvent === cold.afterEvent)) return null;
-  const warm = cold.warmItems.some(id => (state.items?.[id] || 0) > 0);
-  return {label: cold.label, warm, warmNames: cold.warmNames};
+  const outfit = wardrobeCovers(state, state.place);
+  const warm = cold.warmItems.some(id => (state.items?.[id] || 0) > 0) || Boolean(outfit);
+  return {label: cold.label, warm, warmNames: cold.warmNames, ...(outfit ? {outfit: outfit.name} : {})};
 }
 
 // 바깥일 한 번마다 환경 피로 +1 (최대 5). 막았거나 쌓이지 않았으면 빈 문자열.
@@ -118,7 +120,7 @@ export function applyColdExposure(state) {
   const trail = (state.tower.npcTrail ||= newTrail());
   if ((trail.fatigue || 0) >= 5) return '';
   trail.fatigue = (trail.fatigue || 0) + 1;
-  return `${cold.label} · 환경 피로 +1 (${cold.warmNames}이 있으면 막을 수 있다)`;
+  return `${cold.label} · 환경 피로 +1 (${cold.warmNames}이 있거나 의상실 기후복을 입으면 막을 수 있다)`;
 }
 
 export function bellSilence(state) {

@@ -159,8 +159,8 @@ test('뒤뜰에 나올 사람은 저장 기록의 내 스프라이트를 쓴다'
   assert.deepEqual(yardCast(state({name:'무',yardSprite:sprite},{mate:'사현서',solo:true},[])),{player:false,sheet:null,mate:null,visitors:[]});
 });
 
-test('장소는 고양이 방·강아지 방·목장·연구실 가운데 하나다',()=>{
-  assert.deepEqual(YARD_PLACES,['cat','dog','ranch','lab']);
+test('장소는 고양이 방·강아지 방·목장·연구실·의상실 가운데 하나다',()=>{
+  assert.deepEqual(YARD_PLACES,['cat','dog','ranch','lab','wardrobe']);
   for (const r of [0,0.26,0.51,0.76,0.999]) assert.ok(YARD_PLACES.includes(pickPlace(()=>r)));
   for (const place of YARD_PLACES) assert.notEqual(pickPlace(()=>0,place),place);
 });

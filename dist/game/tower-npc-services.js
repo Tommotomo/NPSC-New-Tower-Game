@@ -1,3 +1,4 @@
+import {wardrobePassageRelief} from './wardrobe-relief.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {changePlayResource,playResourceValues} from './play-resources.js';
 import {riverFish} from './floor-reward-plans.js';
@@ -115,6 +116,7 @@ export function recordNpcFloorPassage(s,floor) {
   const catNote=catPassageRelief(s,exposure);
   const homeNote=homePassageRelief(s,exposure);
   const mealNote=mealPassageRelief(s,exposure);
+  const wardrobeNote=wardrobePassageRelief(s,exposure,[catNote,homeNote,mealNote].filter(Boolean).length);
   t.environmentFloor=exposure.environmentFloor;
   t.hazardFloor=exposure.hazardFloor ?? t.hazardFloor;
   t.fatigue=Math.min(5,(t.fatigue || 0)+exposure.fatigue);
@@ -126,7 +128,7 @@ export function recordNpcFloorPassage(s,floor) {
     else t.wear[id]=Math.min(3,(t.wear[id] || 0)+1);
   }
   clampCompanionHealth(s);
-  return [catNote,homeNote,mealNote].filter(Boolean).join(' · ') || null;
+  return [catNote,homeNote,mealNote,wardrobeNote].filter(Boolean).join(' · ') || null;
 }
 export function npcReturnShortcut(s) {
   return seen(s,'route-home').some(line=>line.place===s.place);

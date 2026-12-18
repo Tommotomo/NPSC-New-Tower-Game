@@ -2051,3 +2051,24 @@ html[data-theme="day"] .yard-annex {
 .wd-crew-sum { grid-area: sum; font-size: 11px; line-height: 16px; opacity: 0.85; }
 .wd-crew-sum em { font-style: normal; color: #9a4a2a; }
 @media (max-width: 720px) { .wd-crew-row { grid-template-columns: 1fr; grid-template-areas: "who" "slots" "sum"; } }
+/* ---------------------------------------------------------------- 안채 의상실 (3단계: 재봉 · 도감) */
+.wd-sew { display: flex !important; flex-direction: column; gap: 8px; }
+.wd-sew-job { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 8px; border: 1px solid #7e684f; }
+.wd-sew-job.is-done { border-color: var(--pet-em, #ff6e20); }
+.wd-sew-job .kx-bar { grid-column: 1 / -1; }
+.wd-sew-job small { font-size: 11px; }
+.wd-miles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wd-mile { display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px dashed rgba(126, 104, 79, .7); opacity: 0.7; }
+.wd-mile.is-reached { border-style: solid; border-color: #a98a52; opacity: 1; }
+.wd-mile b { font-size: 12px; line-height: 17px; }
+.wd-mile small { font-size: 11px; line-height: 15px; }
+.wd-sew-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wd-sew-card { display: flex; flex-direction: column; gap: 3px; padding: 6px 8px; border: 1px solid rgba(126, 104, 79, .6); }
+.wd-sew-card.is-owned { background: rgba(255, 236, 190, .18); }
+.wd-sew-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.wd-sew-top b { font-size: 12px; line-height: 17px; }
+.wd-sew-how, .wd-sew-effect { font-size: 11px; line-height: 15px; }
+.wd-sew-effect { color: #6e5a2a; }
+.wd-sew-mats { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; padding: 0; list-style: none; font-size: 11px; line-height: 15px; }
+.wd-sew-mats .is-short { color: #9a4a2a; }
+@media (max-width: 720px) { .wd-miles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

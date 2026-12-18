@@ -3,7 +3,7 @@
 //   dir5(16x32 통합 시트) — 대기 · 걷기 · 액션 각 4프레임 × 다섯 방향(정면 · 정면 비스듬 · 옆 · 뒤 비스듬 · 뒤).
 //   dir3(예전 64px 시트) — 대기 5프레임(4·5번째는 눈 깜빡임) · 걷기 6프레임 · 고유 동작 6프레임(정면만) × 세 방향.
 // 사람의 방향(face)은 늘 다섯 방향 가운데 하나로 기억하고, 그릴 때 시트 규격에 맞춰 접는다. 비스듬·옆 그림은 오른쪽을 보고, 왼쪽은 뒤집는다.
-export const YARD_PLACES = Object.freeze(['cat','dog','ranch','lab']);
+export const YARD_PLACES = Object.freeze(['cat','dog','ranch','lab','wardrobe']);
 export const WALK_SPEED = 30;                 // 표시 픽셀/초
 
 // 연구실(552×336)의 바닥 통로 4곳과 중앙 작업대·의자 우회 모서리 경유점(발끝 좌표 기준).

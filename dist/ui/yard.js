@@ -19,6 +19,7 @@ import {ranchView,syncRanchStage} from './ranch.js';
 import {pickLabTarget,planLabPath} from './yard-people-core.js';
 import {kitchenView} from './kitchen.js';
 import {wardrobeView} from './wardrobe.js';
+import {wardrobeReadyCount} from '../game/wardrobe-sew.js';
 import {kitchenReadyCount} from '../game/kitchen.js';
 import {gateView} from './yard-gate.js';
 import {patchPorchSurface} from './porch-people.js';
@@ -94,7 +95,7 @@ export function yardNavBadge(state) {
 // 상단 메뉴 배지: 안채(주방·연구실)에서 마무리할 일 수.
 export function houseNavBadge(state) {
   const open=yardOpen(state);
-  const ready=labReadyCount(state)+(open ? kitchenReadyCount(state) : 0);
+  const ready=labReadyCount(state)+(open ? kitchenReadyCount(state)+wardrobeReadyCount(state) : 0);
   return ready ? `<span class="top-sup-badge dossier-mono" data-game-number="house:count" data-game-value="${ready}" data-game-pad="2" data-d3-track="house" data-d3-kind="roll" data-d3-value="${ready}" aria-label="안채에서 마무리할 일 ${ready}개"><span data-number-visual>${String(ready).padStart(2,'0')}</span></span>` : '';
 }
 

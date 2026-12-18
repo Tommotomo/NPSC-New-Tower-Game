@@ -47,3 +47,39 @@ export const WARDROBE_MANNEQUIN_X = Object.freeze([269,305,341,377,413]);
 export const WARDROBE_EMPTY_PIECES = Object.freeze([{slot:3,file:'slot4-empty.png',x:360,y:21,w:36,h:81},{slot:4,file:'slot5-empty.png',x:396,y:21,w:32,h:81}]);
 // 도감 마일스톤(4 · 7 · 10 · 13벌). 4벌이면 마네킹의 「연결 차림 함께 입기」가 열린다.
 export const WARDROBE_LINK_LOOK_AT = 4;
+
+// 재봉 도안 (15층 목장이 열리면 재봉 작업대가 열린다). 도안이 열리는 때는 재료가 나는 곳으로 나뉜다.
+// mats: ids 가운데 아무것이나 합쳐 qty개. minutes: 뒤뜰 시계 분. coins: 동화.
+const CLOTH_ANY = Object.freeze(['item.ranch.cloth.white','item.ranch.cloth.lightbrown','item.ranch.cloth.brown','item.ranch.cloth.grey','item.ranch.cloth.black']);
+const mat = (ids,label,qty)=>Object.freeze({ids:Object.freeze([].concat(ids)),label,qty});
+export const WARDROBE_SEW_RECIPES = Object.freeze({
+  'rain-cape':Object.freeze({mats:Object.freeze([mat(CLOTH_ANY,'양모 옷감(아무 색)',2),mat('loot.Z02.1','물먹은 삼실',2)]),minutes:12*60,coins:120,source:'11~20층 물레방앗골'}),
+  'felt-vest':Object.freeze({mats:Object.freeze([mat('item.ranch.rabbit-felt','토끼털 펠트',2),mat('item.ranch.horsehair-cord','말총 끈',2)]),minutes:12*60,coins:150,source:'목장 토끼 · 말'}),
+  'fur-parka':Object.freeze({mats:Object.freeze([mat('item.ranch.wool-blanket','무늬 양모 담요',1),mat('item.ranch.duck-down','오리털 솜',2)]),minutes:36*60,coins:280,source:'목장 양 · 오리'}),
+  'shade-robe':Object.freeze({mats:Object.freeze([mat('item.ranch.rabbit-shawl','토끼털 숄',1),mat('item.ranch.horsehair-cord','말총 끈',2)]),minutes:24*60,coins:240,source:'목장 토끼 · 말'}),
+  'wax-robe':Object.freeze({mats:Object.freeze([mat(CLOTH_ANY,'양모 옷감(아무 색)',2),mat('item.town.beeswax','밀랍 덩어리',3)]),minutes:24*60,coins:260,source:'목장 양 · 양봉'}),
+  'herb-coat':Object.freeze({mats:Object.freeze([mat('item.ranch.cloth.white','하얀 양모 옷감',2),mat(['item.yard.crop.z01','item.yard.ripe.z01'],'안개 약초',3)]),minutes:24*60,coins:180,source:'목장 양 · 텃밭'}),
+  'sulfur-suit':Object.freeze({mats:Object.freeze([mat('item.ranch.duck-down','오리털 솜',2),mat('loot.Z04.2','균사 가죽',2)]),minutes:24*60,coins:220,source:'31~40층 등불버섯 굴'}),
+  'lead-coat':Object.freeze({mats:Object.freeze([mat('item.ranch.cloth.black','검은 양모 옷감',2),mat('loot.Z05.1','재먹은 철편',2)]),minutes:48*60,coins:300,source:'41~50층 잿눈 대장간'}),
+  'shadow-silk':Object.freeze({mats:Object.freeze([mat('item.ranch.shadow-silk','그림자 비단 망토감',1),mat('item.ranch.cloth.black','검은 양모 옷감',1)]),minutes:48*60,coins:400,source:'140층 그림자 말'}),
+});
+export const WARDROBE_LAB_OUTFIT_DONE = 5;   // 청록 연금 덧옷: 연구 과제 5건
+export const WARDROBE_STEAM_PRESS = 'wardrobe-steam-press';
+
+// 입고 있으면(상의 기준) 그 지역의 기후를 막는 옷. 10벌을 모으면 입지 않아도 모은 옷이 모두 막는다.
+export const WARDROBE_CLIMATE_PLACES = Object.freeze({
+  'fur-parka':Object.freeze(['snowcrest','havvik','bokholm','lysdal','turna']),
+  'shade-robe':Object.freeze(['tarkan','nazir']),
+  'wax-robe':Object.freeze(['rumanga','prasat-mula']),
+  'herb-coat':Object.freeze(['feverbloom']),
+  'sulfur-suit':Object.freeze(['solfara']),
+  'lead-coat':Object.freeze(['kaliska','belgora','yarna']),
+});
+
+// 도감 마일스톤.
+export const WARDROBE_MILESTONES = Object.freeze([
+  Object.freeze({at:4,label:'마네킹 연결 차림',text:'마네킹으로 갈아입을 때 연결해 둔 차림도 함께 입는다.'}),
+  Object.freeze({at:7,label:'원정 옷매무새',text:'하루 한 번, 탑에서 처음 쌓이는 환경 피로를 1 덜어 준다(다른 경감과 합쳐 층당 2까지).'}),
+  Object.freeze({at:10,label:'모든 기후 방호',text:'입은 옷과 상관없이 모은 기후복의 방호가 늘 적용된다.'}),
+  Object.freeze({at:13,label:'만 갈래 옷자락',text:'도감 완성. 칭호 「만 갈래 옷자락」.'}),
+]);

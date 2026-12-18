@@ -166,3 +166,118 @@ test('의상실 화면의 세 갈피가 그려진다', ()=>{
   assert.match(wardrobeView(state,{sub:'mannequin',mannequin:0}),/갈아입기/u);
   assert.match(wardrobeView(state,{sub:'crew'}),/사현서/u);
 });
+
+import {cancelSewing,claimSewing,sewMinutes,sewingJob,startSewing,wardrobeCodex,wardrobeReadyCount} from '../dist/game/wardrobe-sew.js';
+import {wardrobePassageRelief} from '../dist/game/wardrobe-relief.js';
+import {coldExposure} from '../dist/game/town-climate.js';
+import {wardrobeCollectedCount,wardrobeHasOutfit} from '../dist/game/wardrobe-state.js';
+
+const later=(state,minutes)=>{state.clock={...state.clock,elapsedMinutes:state.clock.elapsedMinutes+minutes};return state;};
+
+test('재봉: 15층 전에는 막히고, 재료와 동화를 내고 시간이 지나면 받아서 옷장에 건다', ()=>{
+  const early=setup({cleared:12});
+  assert.throws(()=>startSewing(early,'felt-vest'),/15층/u);
+  const state=setup({cleared:16});
+  assert.throws(()=>startSewing(state,'felt-vest'),/토끼털 펠트/u);
+  state.items['item.ranch.rabbit-felt']=3;
+  state.items['item.ranch.horsehair-cord']=2;
+  const coins=state.field.coins;
+  startSewing(state,'felt-vest');
+  assert.equal(state.items['item.ranch.rabbit-felt'],1);
+  assert.equal(state.items['item.ranch.horsehair-cord'],0);
+  assert.equal(state.field.coins,coins-150);
+  assert.throws(()=>startSewing(state,'rain-cape'),/다른 옷/u);
+  assert.throws(()=>claimSewing(state),/아직/u);
+  assert.equal(wardrobeReadyCount(state),0);
+  validateRecord(state);
+  later(state,sewMinutes(state,'felt-vest'));
+  assert.equal(sewingJob(state).done,true);
+  assert.equal(wardrobeReadyCount(state),1);
+  assert.match(claimSewing(state),/펠트 채집 조끼/u);
+  assert.equal(wardrobeHasOutfit(state,'felt-vest'),true);
+  assert.equal(wardrobeCollectedCount(state),4);
+  assert.match(wearLook(state,{top:'felt-vest',bottom:'felt-vest'}),/갈아입었다/u);
+  validateRecord(state);
+  assert.equal(reload(state).tower.yard.wardrobe.sewn[0],'felt-vest');
+  assert.throws(()=>startSewing(state,'felt-vest'),/이미/u);
+});
+
+test('재봉을 내리면 재료와 동화를 돌려받는다 · 증기 다림질은 시간을 25% 줄인다', ()=>{
+  const state=setup({cleared:16});
+  state.items['item.ranch.wool-blanket']=1;
+  state.items['item.ranch.duck-down']=2;
+  assert.equal(sewMinutes(state,'fur-parka'),36*60);
+  buyYardUpgrade(state,'wardrobe-steam-press');
+  assert.equal(sewMinutes(state,'fur-parka'),27*60);
+  const coins=state.field.coins;
+  startSewing(state,'fur-parka');
+  assert.equal(sewingJob(state).ready-sewingJob(state).at,27*60);
+  cancelSewing(state);
+  assert.equal(state.items['item.ranch.wool-blanket'],1);
+  assert.equal(state.items['item.ranch.duck-down'],2);
+  assert.equal(state.field.coins,coins);
+  assert.equal(wardrobeState(state).sewing,undefined);
+  validateRecord(state);
+});
+
+test('기후복을 입으면 그 지역 기후를 막고, 10벌을 모으면 입지 않아도 막는다', ()=>{
+  const state=setup({cleared:16});
+  state.place='snowcrest';
+  assert.equal(coldExposure(state).warm,false);
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:['fur-parka']};
+  assert.equal(coldExposure(state).warm,false,'옷장에만 있고 입지 않았다');
+  state.tower.yard.wardrobe={...wardrobeState(state),on:true,top:'fur-parka',bottom:'fur-parka'};
+  assert.equal(coldExposure(state).warm,true);
+  assert.equal(coldExposure(state).outfit,'흰등성이 털외투');
+  state.tower.yard.wardrobe={...wardrobeState(state),on:true,top:'house',bottom:'house',sewn:['fur-parka','rain-cape','felt-vest','shade-robe','wax-robe','herb-coat']};
+  state.tower.yard.lab.done=[];
+  assert.equal(wardrobeCollectedCount(state),9);
+  assert.equal(coldExposure(state).warm,false);
+  state.tower.yard.wardrobe.sewn.push('sulfur-suit');
+  assert.equal(wardrobeCollectedCount(state),10);
+  assert.equal(coldExposure(state).warm,true);
+  assert.ok(wardrobeCodex(state).milestones.find(m=>m.at===10).reached);
+});
+
+test('도감 7벌이면 하루 한 번 탑 환경 피로를 덜고, 다른 경감이 둘이면 쓰지 않는다', ()=>{
+  const state=setup({cleared:16});
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:['rain-cape','felt-vest','fur-parka','shade-robe']};
+  const exposure={fatigue:2,wet:0,wind:0};
+  assert.equal(wardrobePassageRelief(state,exposure,2),'');
+  assert.match(wardrobePassageRelief(state,exposure,0),/환경 피로 −1/u);
+  assert.equal(exposure.fatigue,1);
+  assert.equal(wardrobePassageRelief(state,exposure,0),'','하루 한 번');
+  validateRecord(state);
+  later(state,24*60);
+  const wet={fatigue:1,wet:2,wind:0};
+  state.tower.yard.wardrobe={...wardrobeState(state),on:true,top:'rain-cape',bottom:'rain-cape'};
+  assert.match(wardrobePassageRelief(state,wet,0),/젖음 −1/u);
+  assert.deepEqual(wet,{fatigue:1,wet:1,wind:0});
+});
+
+test('연구 과제 5건이면 청록 연금 덧옷이 옷장에 들어온다', ()=>{
+  const state=setup({cleared:16});
+  assert.equal(wardrobeHasOutfit(state,'alchemy-smock'),false);
+  state.tower.yard.lab.done=['a','b','c','d','e'];
+  assert.equal(wardrobeHasOutfit(state,'alchemy-smock'),true);
+  assert.match(wardrobeView(state,{sub:'sew'}),/의상 도감/u);
+});
+
+test('의상실 맵 산책: 서는 자리는 모두 바닥 위이고, 자리 사이 길은 가구를 가로지르지 않는다', async ()=>{
+  const {stageGeo}=await import('../dist/ui/yard-people.js');
+  const stage={classList:{contains:()=>false},closest:sel=>sel==='.wd-scene' ? {} : null,dataset:{}};
+  const geo=stageGeo(stage);
+  assert.equal(geo.place,'wardrobe');
+  const blocks=[[8,140,44,280],[8,282,82,326],[88,168,262,282],[322,170,464,282],[510,64,546,286],[462,284,546,326]];
+  const hit=(a,b)=>blocks.some(([x0,y0,x1,y1])=>{
+    for (let t=0;t<=1;t+=0.02) { const x=a.x+(b.x-a.x)*t, y=a.y+(b.y-a.y)*t; if (x>x0 && x<x1 && y>y0 && y<y1) return true; }
+    return false;
+  });
+  for (const a of geo.anchors) assert.ok(geo.inside(a),`자리 ${a.x},${a.y}가 바닥 밖`);
+  for (const a of geo.anchors) for (const b of geo.anchors) {
+    if (a===b) continue;
+    const pts=geo.path(a,b);
+    assert.deepEqual(pts.at(-1),b);
+    pts.forEach((p,i)=>assert.ok(!hit(i ? pts[i-1] : a,p),`${a.x},${a.y} → ${b.x},${b.y} 길이 가구를 지난다`));
+  }
+});

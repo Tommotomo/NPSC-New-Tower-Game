@@ -42,6 +42,10 @@ export const YARD_UPGRADES = Object.freeze([
     id:'wardrobe-mannequin-2', group:'wardrobe', name:'마네킹 단상 증설 2단계', cost:700, req:'wardrobe-mannequin-1', tag:'마네킹 5기',
     desc:'단상 끝까지 마네킹을 세운다. 장비 묶음을 다섯 벌까지 걸어 둘 수 있다.',
   }),
+  Object.freeze({
+    id:'wardrobe-steam-press', group:'wardrobe', name:'증기 다림질 · 재봉틀 개량', cost:500, req:null, tag:'재봉 −25%',
+    desc:'재봉틀에 증기 다림판을 붙인다. 모든 의상 재봉 시간이 25% 줄어든다.',
+  }),
   // 텃밭 4종
   Object.freeze({
     id:'garden-well', group:'garden', name:'돌우물 & 물길', cost:300, req:null, tag:'자동 물주기',

@@ -1,7 +1,7 @@
 // 안채 「의상실」 1단계: 입은 차림(부위별 옷 · 색 · 머리 시트)을 tower.yard.wardrobe에 둔다.
 // 되돌리기 · 백업 · 장면 재생성에 함께 들어간다. 창 행동은 턴 · 게임 시간 · 모델 호출 0.
 import {WARDROBE_PARTS,wardrobeOutfitById} from './wardrobe-data.js';
-import {initialWardrobe,normalizeLook,validWardrobe} from './wardrobe-state.js';
+import {initialWardrobe,normalizeLook,validWardrobe,wardrobeHasOutfit} from './wardrobe-state.js';
 export {initialWardrobe,normalizeLook,validWardrobe};
 import {yardBlock,yardOpen} from './yard.js';
 
@@ -11,7 +11,7 @@ export function wardrobeState(state) {
 }
 
 export const wardrobeOpen = state=>yardOpen(state);
-export const wardrobeUnlocked = (state,outfitId)=>wardrobeOutfitById.get(outfitId)?.unlock==='basic';
+export const wardrobeUnlocked = (state,outfitId)=>wardrobeHasOutfit(state,outfitId);
 
 // 거울의 차림을 입는다. 아직 열리지 않은 옷이 섞여 있으면 입을 수 없다.
 export function wearLook(state,look) {
@@ -22,8 +22,8 @@ export function wearLook(state,look) {
   const next=normalizeLook(look);
   const locked=WARDROBE_PARTS.map(part=>next[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   if (locked.length) throw new Error(`「${wardrobeOutfitById.get(locked[0]).name}」은 아직 지을 수 없는 옷이라 거울로만 볼 수 있어.`);
-  const keep=wardrobeState(state).mannequins;
-  yard.wardrobe={v:1,on:true,...next,...(keep ? {mannequins:keep} : {})};
+  const {v,on,hat,top,bottom,dye,hatOff,head,backhair,...keep}=wardrobeState(state);
+  yard.wardrobe={v:1,on:true,...next,...keep};
   return '거울 앞 차림으로 갈아입었다. 뒤뜰에서도 이 차림으로 다닌다.';
 }
 

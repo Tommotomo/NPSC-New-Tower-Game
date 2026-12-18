@@ -73,10 +73,10 @@ test('뒤뜰 13종 증축 데이터 및 선행 조건·세이브 검증', () => 
   assert.equal(yardOnly.length, 13);
   const totalCost = yardOnly.reduce((sum, u) => sum + u.cost, 0);
   assert.equal(totalCost, 8100); // 81은화
-  // 안채 의상실 마네킹 단상 증설 2종(3.5 + 7은화)은 뒤뜰 13종과 따로 센다.
+  // 안채 의상실 증축 3종(마네킹 단상 3.5 + 7은화, 증기 다림질 5은화)은 뒤뜰 13종과 따로 센다.
   const wardrobe = YARD_UPGRADES.filter(u => u.group === 'wardrobe');
-  assert.deepEqual(wardrobe.map(u => u.id), ['wardrobe-mannequin-1', 'wardrobe-mannequin-2']);
-  assert.equal(wardrobe.reduce((sum, u) => sum + u.cost, 0), 1050);
+  assert.deepEqual(wardrobe.map(u => u.id), ['wardrobe-mannequin-1', 'wardrobe-mannequin-2', 'wardrobe-steam-press']);
+  assert.equal(wardrobe.reduce((sum, u) => sum + u.cost, 0), 1550);
 
   // 선행 조건 미충족 시 구매 및 validYardUpgrades 거부
   const state = makeBackyardState();

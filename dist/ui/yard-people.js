@@ -25,6 +25,7 @@ export const YARD_ANCHORS = Object.freeze({
   'ranch:barn':[[183,102],[508,155],[60,228],[317,320]],    // 외양간 왼쪽 앞 · 물통 오른쪽 · 왼쪽 풀밭 · 아래 울타리 틈
   'ranch:stable':[[147,77],[199,120],[293,110],[308,314]],  // 표지판 위 · 울타리 왼쪽 끝 · 마구간 앞 문 옆 · 아래 울타리 틈
   lab:[[276,132],[86,206],[464,206],[276,302]],             // 벽난로·칠판 앞 러그 · 왼쪽 진열장 통로 · 오른쪽 선반 통로 · 아래 현관 매트 앞
+  wardrobe:[[40,128],[158,126],[305,124],[377,124],[341,152],[292,228],[180,302],[400,302],[60,214],[492,184],[276,306]], // 거울 앞 · 칸막이 앞 · 마네킹 앞 둘 · 깔개 아래 · 가운데 통로 · 재봉 탁자 아래 · 수선 탁자 아래 · 원단 선반 앞 · 갑옷 선반 앞 · 현관 매트
   annex:[[157,146],[72,146],[342,150],[476,142],[494,280],[150,282],[284,288]], // 벽난로 앞 · 창가 창빛 · 협탁 앞 · 문 앞 · 멍냥이 방석 아래 · 식탁 아래 · 현관 매트 위(12월 18일 새 맵)
 });
 // 별채(552×336, 12월 18일 새 맵) 발끝이 들어가지 못하는 가구 자리와 돌아가는 길목.
@@ -43,6 +44,24 @@ const ANNEX_HUBS = Object.freeze({upLeft:{x:240,y:150}, top:{x:300,y:178}, mid:{
 const ANNEX_ROUTES = (()=>{
   const hubs=Object.values(ANNEX_HUBS), out=[];
   const grow=route=>{ if (route.length) out.push(route); if (route.length<hubs.length) for (const h of hubs) if (!route.includes(h)) grow([...route,h]); };
+  grow([]);
+  return Object.freeze(out);
+})();
+// 안채 의상실(552×336, 12월 18일 새 맵). 바닥은 x 8~512 · y 110~322, 가구는 막힌 네모.
+// 두 탁자 사이 가운데 통로(폭 60)와 탁자 아래 · 양옆 길목을 거쳐 돈다. 탁자 뒤(위쪽)에는 서지 않는다.
+const WARDROBE_FLOOR = Object.freeze({x0:8,x1:512,y0:110,y1:322});
+const WARDROBE_BLOCKS = Object.freeze([
+  [8,140,44,280],     // 원단 선반
+  [8,282,82,326],     // 털실 바구니
+  [88,168,262,282],   // 재봉 탁자와 스툴
+  [322,170,464,282],  // 수선 탁자와 스툴
+  [510,64,546,286],   // 갑옷 선반
+  [462,284,546,326],  // 궤짝과 통
+]);
+const WARDROBE_HUBS = Object.freeze([{x:292,y:150},{x:292,y:228},{x:292,y:302},{x:66,y:150},{x:488,y:150},{x:488,y:232},{x:176,y:302},{x:404,y:302}]);
+const WARDROBE_ROUTES = (()=>{
+  const out=[];
+  const grow=route=>{ if (route.length) out.push(route); if (route.length<3) for (const h of WARDROBE_HUBS) if (!route.includes(h)) grow([...route,h]); };
   grow([]);
   return Object.freeze(out);
 })();
@@ -89,6 +108,34 @@ export function stageGeo(stage) {
       inside:pt=>pt.x>=24 && pt.x<=528 && pt.y>=70 && pt.y<=322 && !blocks.some(([x0,y0,x1,y1])=>pt.x>=x0 && pt.x<=x1 && pt.y>=y0 && pt.y<=y1),
       near:(a,rand)=>({x:clamp(a.x+(rand()*2-1)*wx,24,528),y:clamp(a.y+(rand()*2-1)*wy,70,322)}),
       path:(from,to)=>hub && blocks.some(block=>crosses(from,to,block)) ? [hub,to] : [to]};
+  }
+  if (stage.closest('.wd-scene')) {
+    const {x0,x1,y0,y1}=WARDROBE_FLOOR;
+    const within=(pt,[bx0,by0,bx1,by1])=>pt.x>=bx0 && pt.x<=bx1 && pt.y>=by0 && pt.y<=by1;
+    const inside=pt=>pt.x>=x0 && pt.x<=x1 && pt.y>=y0 && pt.y<=y1 && !WARDROBE_BLOCKS.some(b=>within(pt,b));
+    const clear=(from,pts)=>pts.every((p,i)=>!WARDROBE_BLOCKS.some(b=>crosses(i ? pts[i-1] : from,p,b)));
+    const length=(from,pts)=>pts.reduce((sum,p,i)=>{ const q=i ? pts[i-1] : from; return sum+Math.hypot(p.x-q.x,p.y-q.y); },0);
+    const [wx,wy]=WANDER.nest;
+    return {place:'wardrobe',key:'wardrobe',depth:y=>y,anchors:anchorsOf('wardrobe'),
+      inside,
+      near(a,rand) {
+        for (let i=0;i<8;i++) {
+          const cand={x:clamp(a.x+(rand()*2-1)*wx,x0+2,x1-2),y:clamp(a.y+(rand()*2-1)*wy,y0+2,y1-2)};
+          if (inside(cand)) return cand;
+        }
+        return {x:a.x,y:a.y};
+      },
+      path(from,to) {
+        if (clear(from,[to])) return [to];
+        let best=null, bestLen=Infinity;
+        for (const route of WARDROBE_ROUTES) {
+          const pts=[...route,to];
+          if (!clear(from,pts)) continue;
+          const len=length(from,pts);
+          if (len<bestLen) { best=pts; bestLen=len; }
+        }
+        return best || [WARDROBE_HUBS[1],to];
+      }};
   }
   if (stage.closest('.yard-lab-scene')) {
     const [wx,wy]=WANDER.nest;

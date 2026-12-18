@@ -104,6 +104,7 @@ import {takeOffLook, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {wardrobeLookFrom} from './ui/wardrobe.js';
+import {cancelSewing, claimSewing, startSewing} from './game/wardrobe-sew.js';
 import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
@@ -5324,11 +5325,20 @@ document.addEventListener('click',async event => {
   }
   if (action === 'wd-sub' || action === 'wd-mannequin') {
     // 의상실 갈피 · 마네킹 고르기. 게임 상태는 바꾸지 않는다.
-    if (action === 'wd-sub') wardrobeUi = {...wardrobeUi, sub:['mirror','mannequin','crew'].includes(id) ? id : 'mirror'};
+    if (action === 'wd-sub') wardrobeUi = {...wardrobeUi, sub:['mirror','mannequin','crew','sew'].includes(id) ? id : 'mirror'};
     else wardrobeUi = {...wardrobeUi, sub:'mannequin', mannequin:Math.max(0, Math.min(4, Number(id) || 0))};
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (action === 'wd-sew-start' || action === 'wd-sew-claim' || action === 'wd-sew-cancel') {
+    // 재봉 작업대. 턴은 쓰지 않고 뒤뜰 시계로 시간이 흐른다.
+    let line = '';
+    const ok = await update(next => { line = action === 'wd-sew-start' ? startSewing(next,id) : action === 'wd-sew-claim' ? claimSewing(next) : cancelSewing(next); });
+    show();
+    if (ok && line) showToast('의상실', line);
+    sfx.play(ok && action !== 'wd-sew-cancel' ? 'buy' : 'click');
     return;
   }
   if (action === 'wd-mq-record' || action === 'wd-mq-record-look' || action === 'wd-mq-apply' || action === 'wd-mq-apply-reclaim' || action === 'wd-mq-clear' || action === 'wd-mq-unlook' || action === 'wd-crew-reclaim') {
