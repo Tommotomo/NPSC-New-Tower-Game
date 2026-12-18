@@ -49,5 +49,10 @@
     "wide.bottom.rotate.png": "2bbc9742cfd414d72530a81634056dbe54e22dc9d2e73a1b8c150e4714ec013a",
     "rotate.png": "63cd5ab8acc4e3d3afc127ec9aa61d47bbd8eb4dbdace6027455d89a6ecd1624",
     "wide.rotate.png": "eddf41436e819e18e271f6e19515ee83e19f538256ee23bf403572c16bbb094d"
+  },
+  "shorts-longboots": {
+    "bottom.rotate.png": "4de99a34fed9b7ffc908469c6e21b80d44988baca09a5f9c817dcf3d2065b737",
+    "top.rotate.png": "e15479909858262b7bc5360601f52feaa499f2c7102e70d0e9dc21340175755d",
+    "rotate.png": "3cff8eeada00b8ea91a8e7605ef7217292630ec4a7a3796de07ac403d15ab898"
   }
 }

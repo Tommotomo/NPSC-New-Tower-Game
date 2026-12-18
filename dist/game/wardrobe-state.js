@@ -1,7 +1,7 @@
 // 의상실 저장 값의 모양(초기값 · 검증 · 정리). game/yard.js의 validYard가 쓴다(yard.js를 부르지 않아 순환이 없다).
 import {isSarawaMonsoon as SARAWA_MONSOON} from './sarawa-river.js';
 import {validYardSprite} from './player-profile.js';
-import {WARDROBE_NPC_HEADS,WARDROBE_CLIMATE_PLACES,WARDROBE_DEFAULT,WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_SEW_RECIPES,wardrobeOutfitById} from './wardrobe-data.js';
+import {WARDROBE_NPC_HEADS,WARDROBE_CLIMATE_PLACES,WARDROBE_DEFAULT,WARDROBE_LAB_OUTFIT_DONE,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_SEW_RECIPES,wardrobeHasPart,wardrobeOutfitById} from './wardrobe-data.js';
 
 const plain = value=>Boolean(value) && typeof value==='object' && !Array.isArray(value);
 const HEX = /^#[0-9a-f]{6}$/u;
@@ -13,8 +13,8 @@ export function initialWardrobe() {
   return {v:1,on:false,hat:null,top:WARDROBE_DEFAULT.top,bottom:WARDROBE_DEFAULT.bottom,dye:{hat:null,top:null,bottom:null},hatOff:false,head:'',backhair:''};
 }
 
-export const validPart = (part,id)=>id===null ? part!=='top' && part!=='bottom'
-  : typeof id==='string' && wardrobeOutfitById.has(id) && (part!=='hat' || wardrobeOutfitById.get(id).hasHat);
+export const validPart = (part,id)=>id===null ? part==='hat'
+  : wardrobeHasPart(wardrobeOutfitById.get(id),part);
 
 export function validWardrobe(w) {
   if (!plain(w) || w.v!==1 || typeof w.on!=='boolean' || typeof w.hatOff!=='boolean') return false;

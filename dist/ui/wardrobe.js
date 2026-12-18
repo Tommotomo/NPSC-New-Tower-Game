@@ -11,7 +11,7 @@ import {escapeHTML as h} from './shared.js';
 import {dsIcon} from './ds/primitives.js';
 import {
   WARDROBE_ART,WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_UPGRADES,
-  WARDROBE_MANNEQUIN_X,wardrobeLayerId,WARDROBE_PARTS,WARDROBE_PART_LABEL,WARDROBE_STEAM_PRESS,WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeOutfitById,WARDROBE_COPY_TRUST,WARDROBE_NPC_TRUST,wardrobeNpcLayerUrl,
+  WARDROBE_MANNEQUIN_X,wardrobeLayerId,WARDROBE_PARTS,WARDROBE_PART_LABEL,WARDROBE_STEAM_PRESS,WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeHasPart,wardrobeOutfitById,WARDROBE_COPY_TRUST,WARDROBE_NPC_TRUST,wardrobeNpcLayerUrl,
 } from '../game/wardrobe-data.js';
 import {WARDROBE_FULL_MAX,WARDROBE_FULL_NAME_MAX,fullSheets,normalizeLook,wardrobeOpen,wardrobeState,wardrobeUnlocked} from '../game/wardrobe.js';
 import {yardBlock} from '../game/yard.js';
@@ -50,7 +50,7 @@ export const WARDROBE_ZOOM_DEFAULT = 4;
 const zoomOf = ui=>WARDROBE_ZOOMS.includes(ui?.zoom) ? ui.zoom : WARDROBE_ZOOM_DEFAULT;
 const MIRROR_OUTFITS = [...wardrobeOutfitById.values()].filter(wardrobeHasArt);
 const mirrorPieces = scope=>MIRROR_OUTFITS.filter(item=>
-  (scope!=='hat' || item.hasHat) && wardrobeLayerId(item.id,scope)===item.id
+  scope==='set' ? !item.part : wardrobeHasPart(item,scope) && wardrobeLayerId(item.id,scope)===item.id
 );
 
 const subOf = ui=>WARDROBE_SUBS.some(item=>item.id===ui?.sub) ? ui.sub : 'mirror';

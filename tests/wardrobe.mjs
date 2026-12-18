@@ -180,7 +180,7 @@ test('의상실 화면의 네 갈피가 그려진다', ()=>{
   assert.match(wardrobeView(state,{sub:'sew',sewPick:'fur-parka'}),/aria-label="흰등성이 털외투"/u);
 });
 
-import {WARDROBE_ART,WARDROBE_BASIC_LOOKS,WARDROBE_PARTS,wardrobeLayerId,wardrobeLayerUrl} from '../dist/game/wardrobe-data.js';
+import {WARDROBE_ART,WARDROBE_BASIC_LOOKS,WARDROBE_BASIC_PIECES,WARDROBE_PARTS,wardrobeLayerId,wardrobeLayerUrl} from '../dist/game/wardrobe-data.js';
 import {buyPattern,cancelSewing,claimSewing,sewMinutes,sewingJob,startSewing,wardrobeCodex,wardrobeReadyCount} from '../dist/game/wardrobe-sew.js';
 import {wardrobePassageRelief} from '../dist/game/wardrobe-relief.js';
 import {coldExposure} from '../dist/game/town-climate.js';
@@ -392,6 +392,58 @@ test('기본 차림의 섞어 입기 목록은 공유 시트를 한 번만 보�
       }
     }
   }
+});
+
+test('기본 단품은 나와 고정 인물의 해당 부위에서만 하나씩 고르며 도감과 한 벌에는 들어가지 않는다', ()=>{
+  const state=setup();
+  const codes=['H11','H12','T1','T3','T8','T10','T11','T12','T14','B1','B5','B10','B11','B12','B14'];
+  assert.deepEqual(WARDROBE_BASIC_PIECES.map(item=>item.code),codes);
+  assert.equal(new Set(WARDROBE_BASIC_PIECES.map(item=>item.id)).size,codes.length);
+  for (const who of ['','편도아']) for (const scope of ['set',...WARDROBE_PARTS]) {
+    const html=wardrobeView(state,{sub:'mirror',scope,who});
+    for (const item of WARDROBE_BASIC_PIECES) {
+      const card='data-act="wd-piece" data-id="'+item.id+'"';
+      assert.equal(html.split(card).length-1,Number(item.part===scope),item.id+' '+who+' '+scope);
+    }
+  }
+  for (const {id,part,color} of WARDROBE_BASIC_PIECES) {
+    assert.ok(wardrobeHasOutfit(state,id));
+    assert.deepEqual(Object.keys(color),[part]);
+    for (const slot of WARDROBE_PARTS) {
+      const candidate={...wardrobeState(state),[slot]:id};
+      assert.equal(validWardrobe(candidate),slot===part);
+      assert.equal(normalizeLook(candidate)[slot]===id,slot===part);
+      assert.equal(Boolean(wardrobeLayerUrl(id,slot)),slot===part);
+    }
+    for (const key of ['thumb',part]) for (const left of [false,true]) {
+      const path=wardrobeLayerUrl(id,key,left);
+      const data=readFileSync(new URL('../dist/'+path,import.meta.url));
+      assert.deepEqual([data.readUInt32BE(16),data.readUInt32BE(20)],key==='thumb'?[48,56]:[192,720]);
+    }
+  }
+  assert.equal(wardrobeCollectedCount(state),3);
+  assert.equal(wardrobeCodex(state).total,20);
+});
+
+test('기본 단품의 교차 착용과 부위별 염색이 복원되며 기존 세트와도 섞인다', async ()=>{
+  const {dressNpc,npcLook}=await import('../dist/game/wardrobe-npc.js');
+  const state=setup();
+  const dye={hat:'#489abb',top:'#885532',bottom:'#454545'};
+  const byPart=part=>WARDROBE_BASIC_PIECES.filter(p=>p.part===part);
+  for (const top of byPart('top')) for (const bottom of byPart('bottom')) {
+    const combo={hat:'classic-beret',top:top.id,bottom:bottom.id,dye};
+    wearLook(state,combo);
+    assert.deepEqual(normalizeLook(wardrobeState(state)),normalizeLook(combo));
+  }
+  const mine={hat:'satin-back-bow',top:'classic-waistcoat',bottom:'shorts-longboots',dye};
+  wearLook(state,mine);
+  const friend={hat:'classic-beret',top:'lace-up-shirt',bottom:'royal-guard',hatOff:true,dye};
+  dressNpc(state,'편도아',friend);
+  const restored=reload(state);
+  assert.deepEqual(normalizeLook(wardrobeState(restored)),normalizeLook(mine));
+  assert.deepEqual(npcLook(restored,'편도아'),friend);
+  assert.notEqual(wardrobeLayerUrl(mine.top,'top'),wardrobeLayerUrl(mine.top,'top',true));
+  assert.equal(wardrobeCollectedCount(restored),3);
 });
 
 test('기사 망토와 궁수 화살통은 하의를 따르고, 후드와 베일만 머리 마스크를 쓴다', ()=>{

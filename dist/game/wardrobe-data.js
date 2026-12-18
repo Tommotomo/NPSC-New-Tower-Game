@@ -65,7 +65,29 @@ export const WARDROBE_BASIC_LOOKS = Object.freeze([
   outfit('dawn-cassock','새벽 성당 신부복 (수단)','basic',{top:'#383838',bottom:'#383838'},{flip:['bottom']}),
 ]);
 
-export const wardrobeOutfitById = new Map([...WARDROBE_OUTFITS,...WARDROBE_BASIC_LOOKS].map(item=>[item.id,item]));
+// 단품은 해당 부위의 옷장에만 표시하며 재봉 도감과 한 벌 목록에는 넣지 않는다.
+const piece = (code,part,id,name,color,extra={})=>outfit(id,name,'basic',{[part]:color},{code,part,...extra});
+export const WARDROBE_BASIC_PIECES = Object.freeze([
+  piece('H11','hat','classic-beret','클래식 베레모','#fffeff'),
+  piece('H12','hat','satin-back-bow','백 리본','#a02e4f'),
+  piece('T1','top','classic-shirt','기본 흰 셔츠','#ffffff'),
+  piece('T3','top','slim-mockneck','슬림 반목 니트','#2c2d36'),
+  piece('T8','top','classic-waistcoat','클래식 정장 조끼','#30313b',{flip:['top']}),
+  piece('T10','top','corset-blouse','코르셋 블라우스','#87513a'),
+  piece('T11','top','cravat-shirt','크라바트 셔츠','#f6f5fb'),
+  piece('T12','top','cropped-double-jacket','크롭 더블 재킷','#242530'),
+  piece('T14','top','lace-up-shirt','레이스업 셔츠','#faf7ed'),
+  piece('B1','bottom','classic-slacks','클래식 슬랙스','#383840'),
+  piece('B5','bottom','mini-pleats','미니 플리츠 스커트','#383840'),
+  piece('B10','bottom','shorts-longboots','숏팬츠와 롱부츠','#33333c'),
+  piece('B11','bottom','wide-slacks','와이드 슬랙스','#4c4b5b'),
+  piece('B12','bottom','long-flare','롱 플레어스커트','#4c4b5b'),
+  piece('B14','bottom','frill-mini','프릴 미니스커트','#4c4b5b'),
+]);
+
+// 부위별 탭은 단품부터 보여 준다. 한 벌 탭의 순서는 그대로 유지한다.
+export const wardrobeOutfitById = new Map([...WARDROBE_BASIC_PIECES,...WARDROBE_OUTFITS,...WARDROBE_BASIC_LOOKS].map(item=>[item.id,item]));
+export const wardrobeHasPart = (item,part)=>Boolean(item && Object.hasOwn(item.color,part));
 export const WARDROBE_DEFAULT = Object.freeze({hat:null,top:'house',bottom:'house'});
 
 export function wardrobeLayerId(outfitId,part) {
@@ -74,7 +96,7 @@ export function wardrobeLayerId(outfitId,part) {
 
 export function wardrobeLayerUrl(outfitId,part,flipped=false) {
   const item=wardrobeOutfitById.get(wardrobeLayerId(outfitId,part));
-  if (!item || (part==='hat' && !item.hasHat)) return null;
+  if (!item || (WARDROBE_PARTS.includes(part) && !wardrobeHasPart(item,part))) return null;
   if (part==='mask' && !item.headMask) return null;
   if ((part==='cape' || part==='quiver') && item.backLayer!==part) return null;
   const side=flipped && item.flip?.includes(part) ? '.flip' : '';
