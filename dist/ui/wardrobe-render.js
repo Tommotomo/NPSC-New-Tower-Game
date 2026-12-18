@@ -8,13 +8,10 @@ import {wardrobeState} from '../game/wardrobe.js';
 
 const PRESET = './assets/yard/character/preset.png';
 const W = 192, H = 720;
-// 부위별 색 부호 네 단계(밝음 · 기본 · 그늘 · 깊은 그늘). 지시문의 표와 같다.
-const CODE = Object.freeze({
-  hat:[[0,255,255],[0,204,204],[0,153,153],[0,107,107]],
-  top:[[0,0,255],[0,0,204],[0,0,153],[0,0,107]],
-  bottom:[[0,255,0],[0,204,0],[0,153,0],[0,107,0]],
-});
-
+// 부위 시트의 색 부호: 모자 (0,L,L) · 상의 (0,0,L) · 하의 (0,L,0). L은 원본 명암(부위 중앙 밝기 = 204).
+// 장식 · 외곽선은 빨강 채널이 0이 아니어서 부호와 섞이지 않고, 그대로 그린다.
+const BASE_L = 204;
+const isCode = (part,r,g,b)=>r===0 && (part==='hat' ? g===b && g>0 : part==='top' ? g===0 && b>0 : b===0 && g>0);
 const images = new Map();
 function loadImage(src) {
   if (!images.has(src)) {
@@ -42,30 +39,27 @@ function hsvRgb(h,s,v) {
   return [Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];
 }
 
-// 고른 색 하나에서 네 단계를 만든다. 반환: [[r,g,b] ×4]
-export function dyeRamp(hex) {
+// 고른 색을 원본 명암에 입힌다. 중앙 밝기(L=204) 자리에 고른 색이 그대로 칠해지고, 더 밝은 곳은 흰색 쪽, 어두운 곳은 검정 쪽으로 간다.
+// 아주 어두운 색은 명도 0.22까지 들어 올려 주름과 그늘이 보이게 한다.
+export function dyePixel(hex,L) {
   const [h,s,v]=rgbHsv(hexRgb(hex));
-  const GAP=0.12;
-  let v1=v;
-  let v0=Math.min(1,Math.max(v1*1.22,v1+GAP));
-  if (v0-v1<GAP) v1=Math.max(0,v0-GAP);           // 흰색에 가까우면 기본 단계를 조금 내린다
-  let v2=Math.min(v1*0.76,v1-GAP), v3=Math.min(v1*0.54,v2-GAP);
-  if (v3<0.06) { v3=0.06; v2=Math.max(v2,v3+GAP); v1=Math.max(v1,v2+GAP); v0=Math.max(v0,Math.min(1,v1+GAP)); } // 검정에 가까우면 위로 들어 올린다
-  const sat=k=>Math.min(1,s*k);
-  return [hsvRgb(h,sat(0.85),v0),hsvRgb(h,s,v1),hsvRgb(h,sat(1.08),v2),hsvRgb(h,sat(1.15),v3)];
+  const r=L/BASE_L, vb=Math.max(v,0.22);
+  const vv=Math.min(1,Math.max(0,r<1 ? vb*r : vb+(1-vb)*(r-1)*1.6));
+  const ss=Math.min(1,Math.max(0,s*(1+0.15*(1-r))));
+  return hsvRgb(h,ss,vv);
 }
 
 function dyeLayer(ctx,img,part,hex) {
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const g=c.getContext('2d'); g.drawImage(img,0,0);
   const data=g.getImageData(0,0,W,H), px=data.data;
-  const code=CODE[part], ramp=dyeRamp(hex);
+  const memo=new Map();
   for (let i=0;i<px.length;i+=4) {
-    if (!px[i+3]) continue;
-    for (let t=0;t<4;t++) {
-      const k=code[t];
-      if (px[i]===k[0] && px[i+1]===k[1] && px[i+2]===k[2]) { px[i]=ramp[t][0]; px[i+1]=ramp[t][1]; px[i+2]=ramp[t][2]; break; }
-    }
+    if (!px[i+3] || !isCode(part,px[i],px[i+1],px[i+2])) continue;
+    const L=part==='top' ? px[i+2] : px[i+1];
+    let rgb=memo.get(L);
+    if (!rgb) { rgb=dyePixel(hex,L); memo.set(L,rgb); }
+    px[i]=rgb[0]; px[i+1]=rgb[1]; px[i+2]=rgb[2];
   }
   g.putImageData(data,0,0);
   ctx.drawImage(c,0,0);
@@ -103,7 +97,7 @@ export function lookSheetUrl(look) {
   baked.set(key,entry);
   if (baked.size>24) baked.delete(baked.keys().next().value);
   entry.promise=bake(look).then(url=>{ entry.url=url; for (const fn of listeners) { try { fn(key); } catch {} } return url; })
-    .catch(()=>{ baked.delete(key); return null; });
+    .catch(error=>{ baked.delete(key); console.warn("의상실 굽기 실패",error); return null; });
   return null;
 }
 
