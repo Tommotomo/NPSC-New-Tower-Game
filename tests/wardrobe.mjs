@@ -171,6 +171,10 @@ test('의상실 화면의 네 갈피가 그려진다', ()=>{
   assert.doesNotMatch(mirror,/type="checkbox"/u);
   for (const input of mirror.match(/<input[^>]*type="file"[^>]*>/gu) || []) assert.match(input,/ hidden>/u);
   assert.match(mirror,/data-act="wd-upload"/u);
+  // 거울 배경: 고를 수 있는 배경이 여럿이고, 고른 배경이 화면 틀에 실린다
+  assert.ok((mirror.match(/data-act="wd-bg"/gu) || []).length >= 5);
+  assert.match(mirror,/data-wd-bg="wall"/u);
+  assert.match(wardrobeView(state,{sub:'mirror',bg:'night'}),/data-wd-bg="night"/u);
   assert.match(mirror,/data-act="wd-piece" data-id=""/u,'모자 쓰지 않음 카드');
   assert.match(wardrobeView(state,{sub:'sew',sewPick:'fur-parka'}),/aria-label="흰등성이 털외투"/u);
 });

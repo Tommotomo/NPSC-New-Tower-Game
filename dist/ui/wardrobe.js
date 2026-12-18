@@ -2,7 +2,7 @@
 //   왼쪽: 552×336 맵 · 마네킹 단상 띠 · 입은 옷 효과 줄
 //   오른쪽: 맥락별 양피지 집중 카드 + 갈피 넷(옷장 · 거울 / 마네킹 / 동료 장비 / 재봉 · 도감)
 // 거울의 차림(ui.look)은 화면 상태다. 「이 차림으로 입기」를 눌러야 저장 상태에 들어간다.
-// ui = {sub, dir, anim, look, scope, mannequin, crewPick, sewPick, sewFilter}
+// ui = {sub, dir, anim, bg, look, scope, mannequin, crewPick, sewPick, sewFilter}
 import {escapeHTML as h} from './shared.js';
 import {dsIcon} from './ds/primitives.js';
 import {
@@ -23,6 +23,9 @@ import {YARD_SHEET_DIR,yardSheetOf} from './yard-sheets.js';
 export const WARDROBE_SUBS = Object.freeze([{id:'mirror',label:'옷장 · 거울'},{id:'mannequin',label:'마네킹'},{id:'crew',label:'동료 장비'},{id:'sew',label:'재봉 · 도감'}]);
 export const WARDROBE_SCOPES = Object.freeze([{id:'set',label:'한 벌'},{id:'hat',label:'모자'},{id:'top',label:'상의'},{id:'bottom',label:'하의'}]);
 export const WARDROBE_SEW_FILTERS = Object.freeze(['all','owned','todo']);
+// 거울 · 의상 카드의 배경. 검은 옷은 어두운 배경에서, 흰 옷은 밝은 배경에서 묻히므로 골라 볼 수 있게 한다. 첫 칸이 기본.
+export const WARDROBE_BACKDROPS = Object.freeze([{id:'wall',label:'흙벽'},{id:'night',label:'밤'},{id:'paper',label:'양피지'},{id:'snow',label:'눈밭'},{id:'grass',label:'풀밭'},{id:'water',label:'물빛'},{id:'grid',label:'격자'}]);
+export const wardrobeBackdrop = ui=>WARDROBE_BACKDROPS.find(item=>item.id===ui?.bg) || WARDROBE_BACKDROPS[0];
 // 물들이기 빠른 색(천연 염료 느낌의 열두 색). 색 고르기 창과 색 코드로는 아무 색이나 넣을 수 있다.
 export const WARDROBE_DYE_SWATCHES = Object.freeze(['#f2ede0','#cdbe9e','#cca83d','#b5683a','#8c4f3f','#a8323a','#c98aa0','#7b8c62','#2e7373','#344973','#5d3f73','#2b2a2e']);
 
@@ -196,6 +199,7 @@ function mirrorHero(state,ui,block,look) {
   const line=oneSet ? top?.note || ''
     : [hat && !look.hatOff ? '모자 '+hat.name : '', '상의 '+(top?.name || ''), '하의 '+(bottom?.name || '')].filter(Boolean).join(' · ');
   const anim=WARDROBE_ANIMS.find(item=>item.id===ui.anim) || WARDROBE_ANIMS[0];
+  const backdrop=wardrobeBackdrop(ui);
   const reason=block || (locked.length ? `「${wardrobeOutfitById.get(locked[0]).name}」은 아직 옷장에 없어 거울로만 볼 수 있다.` : '');
   const state_tag=wearing ? tag('입고 있음','ok') : locked.length ? tag('미리보기','warn') : tag('갈아입기 전');
   return `<section class="yard-bench kx-hero wd-hero" aria-label="전신 거울">
@@ -206,9 +210,16 @@ function mirrorHero(state,ui,block,look) {
         <div class="kx-hero-title"><strong>${h(title)}</strong>${state_tag}</div>
         <p class="kx-hero-line">${h(line)}</p>
         ${top?.climate ? `<p class="kx-hero-line"><em>효과</em> ${h(top.climate)}</p>` : ''}
-        <div class="wd-anim">
-          <span class="wd-anim-label">동작</span>
-          <span class="kx-qty wd-seg" role="group" aria-label="동작 고르기">${WARDROBE_ANIMS.map(item=>`<button type="button" data-act="wd-anim" data-id="${item.id}" aria-pressed="${item.id===anim.id}">${item.label}</button>`).join('')}</span>
+        <div class="wd-opts">
+          <div class="wd-anim">
+            <span class="wd-anim-label">동작</span>
+            <span class="kx-qty wd-seg" role="group" aria-label="동작 고르기">${WARDROBE_ANIMS.map(item=>`<button type="button" data-act="wd-anim" data-id="${item.id}" aria-pressed="${item.id===anim.id}">${item.label}</button>`).join('')}</span>
+          </div>
+          <div class="wd-anim">
+            <span class="wd-anim-label">배경</span>
+            <span class="wd-bgs" role="group" aria-label="거울 배경 고르기">${WARDROBE_BACKDROPS.map(item=>`<button type="button" class="wd-bg-dot" data-act="wd-bg" data-id="${item.id}" aria-pressed="${item.id===backdrop.id}" aria-label="${item.label} 배경" title="${item.label}"></button>`).join('')}</span>
+            <span class="wd-bg-name">${backdrop.label}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -460,7 +471,7 @@ function sewHero(state,block,codex,row) {
   }
   return `<section class="yard-bench kx-hero wd-hero" aria-label="${h(item.name)}">
     <div class="kx-hero-top">
-      <div class="kx-hero-pic wd-pic${row.owned ? '' : ' is-locked'}">${thumb(item)}</div>
+      <div class="kx-hero-pic wd-pic wd-backdrop${row.owned ? '' : ' is-locked'}">${thumb(item)}</div>
       <div class="kx-hero-info">
         <span class="wd-kicker">${h(row.how || sourceLabel(item))}</span>
         <div class="kx-hero-title"><strong>${h(item.name)}</strong>${tag(label,cls==='is-ok' ? 'ok' : cls==='is-buy' ? 'warn' : '')}</div>
@@ -560,7 +571,7 @@ export function wardrobeView(state,ui={}) {
     : id==='sew' && codex.job?.done ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="다 지은 옷 있음"></span>' : '';
   const tabs=WARDROBE_SUBS.map(item=>`<button type="button" tabindex="${item.id===sub ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="wd-sub" data-id="${item.id}" data-wd-sub="${item.id}" aria-selected="${item.id===sub}">${item.label}${badge(item.id)}</button>`).join('');
   const sewChip=codex.job ? chip(codex.job.done ? '재봉 완료 · '+codex.job.outfit.name : '재봉 중 · '+span(codex.job.left)+' 남음',codex.job.done ? 'point' : '') : '';
-  return `<div class="yard-room yard-wardrobe kx-root wd-root" data-sub="${sub}">
+  return `<div class="yard-room yard-wardrobe kx-root wd-root" data-sub="${sub}" data-wd-bg="${wardrobeBackdrop(ui).id}">
     <div class="yard-status">${chip(worn.on ? '의상실 차림' : '프로필 차림',worn.on ? 'point' : '')}${chip('의상 도감 '+codex.count+' / '+codex.total)}${chip('마네킹 '+filled+' / '+count)}${sewChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
     <div class="yard-pane is-pet-layout is-kitchen-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}

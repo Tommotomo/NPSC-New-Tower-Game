@@ -2018,7 +2018,24 @@ html[data-theme="day"] .yard-annex {
 .wd-hero-grid { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 14px; }
 .wd-hero-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .wd-reason { flex: 1 1 180px; min-width: 0; }
-.wd-anim { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; }
+.wd-opts { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 6px; }
+.wd-anim { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+/* 거울 · 의상 카드 배경. 검은 옷 · 흰 옷이 배경에 묻히지 않게 골라 본다 */
+.yard-wardrobe, .wd-bg-dot[data-id="wall"] { --wd-bg: #7b6b5b; }
+.yard-wardrobe[data-wd-bg="night"], .wd-bg-dot[data-id="night"] { --wd-bg: #1e1814; }
+.yard-wardrobe[data-wd-bg="paper"], .wd-bg-dot[data-id="paper"] { --wd-bg: #e6dcc6; }
+.yard-wardrobe[data-wd-bg="snow"], .wd-bg-dot[data-id="snow"] { --wd-bg: #f5f3ee; }
+.yard-wardrobe[data-wd-bg="grass"], .wd-bg-dot[data-id="grass"] { --wd-bg: #6d8c58; }
+.yard-wardrobe[data-wd-bg="water"], .wd-bg-dot[data-id="water"] { --wd-bg: #6b8ea6; }
+.yard-wardrobe[data-wd-bg="grid"], .wd-bg-dot[data-id="grid"] { --wd-bg: repeating-conic-gradient(#b8b2a6 0 25%, #8e887d 0 50%) 0 0 / 16px 16px; }
+.wd-bgs { display: inline-flex; align-items: center; gap: 5px; }
+.wd-bg-dot { box-sizing: border-box; width: 20px; height: 20px; padding: 0; border: 1px solid var(--border-strong, #8e7f68); border-radius: 0; background: var(--wd-bg); cursor: pointer; }
+.wd-bg-dot[data-id="grid"] { background-size: 10px 10px; }
+.wd-bg-dot:hover { border-color: var(--ink-primary, #241c17); }
+.wd-bg-dot:focus-visible { outline: 2px solid var(--ink-primary, #241c17); outline-offset: 1px; }
+.wd-bg-dot[aria-pressed="true"] { border-color: var(--ink-primary, #241c17); box-shadow: 0 0 0 2px var(--ink-primary, #241c17); }
+.wd-bg-name { font-size: 11px; color: var(--ink-muted, #6b5e4c); white-space: nowrap; }
+.kx-hero-pic.wd-backdrop { background: var(--wd-bg); }
 .wd-anim-label { font-size: 11.5px; font-weight: 700; color: var(--ink-secondary, #4c4032); }
 .wd-seg > button { width: auto; min-width: 46px; padding: 0 10px; font-size: 12px; font-weight: 600; border-right: 1px solid var(--border-hair, #cbbfa6); }
 .wd-seg > button:last-child { border-right: 0; }
@@ -2026,7 +2043,7 @@ html[data-theme="day"] .yard-annex {
 .wd-seg > button[aria-pressed="true"]:hover { background: rgba(36, 28, 23, .82); }
 
 /* 거울 */
-.wd-glass { position: relative; box-sizing: border-box; width: 172px; height: 172px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; background: #1e1814; border: 2px solid #7e684f; }
+.wd-glass { position: relative; box-sizing: border-box; width: 172px; height: 172px; display: flex; align-items: flex-start; justify-content: center; overflow: hidden; background: var(--wd-bg); border: 2px solid #7e684f; }
 .wd-sprite { flex: none; display: block; width: 192px; height: 192px; margin-top: -60px; background-repeat: no-repeat; image-rendering: pixelated; animation: wd-frames 0.9s steps(4) infinite; }
 .wd-sprite[data-anim="walk"] { animation-duration: 0.6s; }
 .wd-sprite[data-anim="act"] { animation-duration: 1.6s; }
@@ -2059,7 +2076,7 @@ html[data-theme="day"] .yard-annex {
 .wd-card:hover { border-color: var(--pet-ln); }
 .wd-card:focus-visible { outline: 2px solid var(--pet-em); outline-offset: 1px; }
 .wd-card.is-selected { border-color: var(--pet-em); background: var(--pet-em-soft); }
-.wd-card-pic { display: flex; align-items: flex-end; justify-content: center; width: 48px; height: 56px; overflow: hidden; background: var(--pet-g2); }
+.wd-card-pic { display: flex; align-items: flex-end; justify-content: center; width: 48px; height: 56px; overflow: hidden; background: var(--wd-bg); }
 .wd-card.is-locked .wd-card-pic img { opacity: .5; }
 .wd-card-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wd-card-meta b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 12px; font-weight: 600; line-height: 16px; word-break: keep-all; }

@@ -383,7 +383,10 @@ let shownSlot = null, draftTimer = null, draftDirty = false;
 const answerCache = createAccountAnswerCache(()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null);
 const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','shop','bank','bag','craft']);
-let wardrobeUi = {dir:0, anim:'idle', look:null, sub:'mirror', scope:'set', mannequin:0, crewPick:'', sewPick:'', sewFilter:'all'};
+// 거울 배경은 이 브라우저에 기억해 둔다(게임 저장과는 무관한 보기 설정).
+const WARDROBE_BG_KEY = 'npsc.wardrobe.backdrop';
+const savedWardrobeBg = (() => { try { return localStorage.getItem(WARDROBE_BG_KEY) || ''; } catch { return ''; } })();
+let wardrobeUi = {dir:0, anim:'idle', bg:savedWardrobeBg, look:null, sub:'mirror', scope:'set', mannequin:0, crewPick:'', sewPick:'', sewFilter:'all'};
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
@@ -5343,6 +5346,15 @@ document.addEventListener('click',async event => {
     else if (action === 'wd-hatoff') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, hatOff:!look.hatOff})};
     else if (action === 'wd-dye-reset') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, dye:{...look.dye, [id]:null}})};
     else wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, [id === 'backhair' ? 'backhair' : 'head']:''})};
+    sfx.play('click');
+    const host = playWindows.get('house');
+    if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (action === 'wd-bg') {
+    // 거울 배경 바꾸기. 보기 설정일 뿐 게임 상태는 바꾸지 않는다.
+    wardrobeUi = {...wardrobeUi, bg:String(id || '')};
+    try { localStorage.setItem(WARDROBE_BG_KEY,wardrobeUi.bg); } catch { /* 기억 못 해도 이번 화면에서는 바뀐다. */ }
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
