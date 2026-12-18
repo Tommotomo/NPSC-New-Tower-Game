@@ -394,3 +394,91 @@ test('the turn 603 journal proves a single two-ring exchange across paragraphs a
     assert.throws(()=>recoverPurchasedItem(restored,{name,turn:603}),/이미 전부 기록/u);
   }
 });
+
+const memoryNecklace='기억 보호 각인 목걸이';
+const necklaceSeenInScene='은빛 사슬 목걸이';
+
+function recordNecklaceScene(paragraphs,declaration='위재이와 목걸이를 살펴본다.') {
+  const state=createGame({name:'백한결'},{firstMeeting:'위재이',travelTogether:true});
+  state.turn=600;
+  advanceScene(state,{kind:'act',text:declaration,expectedTurn:600},true);
+  const id=state.pendingReply.id;
+  finishScene(state,id,{text:JSON.stringify({
+    version:1,scene:paragraphs.map(gm=>({gm})),choices:null,updates:[],partyEvents:[],questUpdates:[],
+    itemUpdates:[],coinUpdates:[],discoveries:[],travel:null,
+  })});
+  assert.equal(state.turn,601);
+  return {state,id};
+}
+
+test('a newly fitted necklace is recovered from a turn 601 clasp and collarbone result in separate paragraphs',()=>{
+  for (const sceneName of [memoryNecklace,necklaceSeenInScene]) {
+    const {state,id}=recordNecklaceScene([
+      '재이가 상자에서 '+sceneName+'를 꺼냈다.',
+      '재이의 두 손이 한결의 목덜미 뒤로 갔다. 작은 걸쇠가 맞물렸다.',
+      '목걸이가 한결의 쇄골 위에 자리 잡았다.',
+    ]);
+    state.turn=644;
+    recordScene(state,'백한결은 창밖을 바라보았다.',{spent:0,declaration:'창밖을 본다.'});
+    const text='/아이템 ['+memoryNecklace+'] | 세부분류=악세사리 | 턴=601';
+    const {itemRecovery:{itemChange,receipt,sourceTurn}}=advanceScene(state,{kind:'act',text,expectedTurn:645},true);
+    assert.equal(itemChange.name,memoryNecklace);
+    assert.equal(itemChange.quantity,1);
+    assert.equal(sourceTurn,601);
+    assert.equal(receipt.rpItemRecoveryOf,id);
+    assert.equal(receipt.rpItemSourceTurn,601);
+    assert.equal(state.turn,645);
+    const restored=restoreRecord(structuredClone(state));
+    validateRecord(restored);
+    const necklace=fieldView(restored).bag.find(item=>item.id===itemChange.id);
+    assert.equal(necklace.category,'장비');
+    assert.equal(necklace.subcategory,'장신구·부적');
+    assert.equal(necklace.wearSlot,'accessory');
+    assert.equal(necklace.quantity,1);
+    assert.deepEqual(necklace.equippedHolders,[]);
+    for (const name of new Set([sceneName,memoryNecklace,'목걸이'])) {
+      assert.throws(()=>recoverPurchasedItem(restored,{name,turn:601}),/이미 전부 기록/u);
+    }
+  }
+});
+
+test('necklace fitting recognizes common recipient particles, placing it on the neck, and closing its clasp',()=>{
+  for (const gm of [
+    '재이가 한결의 목에는 '+memoryNecklace+'를 걸어 주었다.',
+    '재이가 한결의 목에다 '+memoryNecklace+'를 걸어 주었다.',
+    '재이가 한결의 목에 '+memoryNecklace+'를 걸쳐 주었다.',
+    '재이가 한결의 목에 '+memoryNecklace+'의 걸쇠를 잠갔다.',
+  ]) {
+    const {state}=recordNecklaceScene([gm]);
+    assert.equal(recoverPurchasedItem(state,{name:memoryNecklace,turn:601}).itemChange.quantity,1,gm);
+  }
+});
+
+test('one necklace prepared by the player and fitted on a companion enters the shared bag without automatic equip',()=>{
+  const {state,id}=recordNecklaceScene([
+    '한결이 자신이 준비한 '+memoryNecklace+'를 상자에서 꺼냈다.',
+    '한결의 손이 재이의 목덜미 뒤로 갔다. 사슬의 작은 걸쇠가 맞물렸다.',
+    '목걸이가 재이의 쇄골 위에 자리 잡았다.',
+  ],'직접 준비한 목걸이를 재이의 목에 걸어 준다.');
+  const before=structuredClone(state.field);
+  const {itemChange,receipt}=recoverPurchasedItem(state,{name:memoryNecklace,turn:601});
+  assert.equal(receipt.rpItemRecoveryOf,id);
+  assert.equal(itemChange.quantity,1);
+  assert.deepEqual(state.field.equipped,before.equipped);
+  assert.deepEqual(state.field.companionEquipped,before.companionEquipped);
+  assert.deepEqual(fieldView(state).bag.find(item=>item.id===itemChange.id).equippedHolders,[]);
+  assert.throws(()=>recoverPurchasedItem(state,{name:'다른 이름의 목걸이',turn:601}),/이미 전부 기록/u);
+});
+
+test('an existing necklace, a private NPC fitting, or an unrelated clasp is not new necklace evidence',()=>{
+  for (const scene of [
+    ['한결의 목에는 예전부터 '+memoryNecklace+'가 걸려 있었다.', '장식이 쇄골 위에서 반짝였다.'],
+    ['재이가 자기 상자에서 '+memoryNecklace+'를 꺼냈다.', '재이의 목덜미 뒤에서 걸쇠가 맞물렸다.', '목걸이가 재이의 쇄골 위에 자리 잡았다.'],
+    ['한결이 상자 속 '+memoryNecklace+'를 바라봤다.', '한결은 목에 두른 망토의 걸쇠를 잠갔다.'],
+  ]) {
+    const {state}=recordNecklaceScene(scene);
+    const before=structuredClone(state);
+    assert.throws(()=>recoverPurchasedItem(state,{name:memoryNecklace,turn:601}),/장면을 찾지 못했어/u,scene.join(' '));
+    assert.deepEqual(state,before);
+  }
+});

@@ -14,8 +14,14 @@ const buy=/(?:구매|구입|장만)(?:했|하였|한다|하고|하며|해\s*(?:�
 const take=/(?:건네받|넘겨받|수령했|수령한다|받았|받는다|받고|받으며|받아\s*(?:들|쥐|챙|가방|품에)|챙겼|챙긴다|손에\s*(?:쥐었|쥔다|넣었)|(?:가방|짐꾸러미|주머니|품)에\s*(?:넣었|넣는다|담았|담는다|들어갔|담겼))/u;
 const give=/(?:건네\s*(?:주었|줬|준다|주고)|건넸|건넨다|건네고|넘겨\s*(?:주었|줬|준다)|넘겼|쥐여\s*(?:주었|줬|준다)|건네어진|인도(?:했|하였다|되었|됐다))/u;
 const ringWear=/(?:끼웠|끼운다|끼우고|끼우며|꼈|낀다|착용(?:했|한다|하고)|(?:끼워|껴)\s*(?:주었|줬|준다|줍니다|주고|주며|졌|진다))/u;
-const necklaceWear=/(?:걸었|건다|걸고|걸며|채웠|채운다|채우고|둘렀|두른다|두르고|맸|맨다|매고|착용(?:했|한다|하고)|(?:걸어|채워|둘러|매어|매)\s*(?:주었|줬|준다|줍니다|주고|주며|졌|진다))/u;
-const wearForAnother=/(?:끼워|껴|걸어|채워|둘러|매어|매)\s*(?:주었|줬|준다|줍니다|주고|주며|졌|진다)/u;
+const necklaceWear=/(?:걸었|건다|걸고|걸며|걸쳤|걸친다|걸치고|채웠|채운다|채우고|둘렀|두른다|두르고|맸|맨다|매고|착용(?:했|한다|하고)|(?:걸어|걸쳐|채워|둘러|매어|매)\s*(?:주었|줬|준다|줍니다|주고|주며|준\s*(?:뒤|다음|후)|졌|진다))/u;
+const wearForAnother=/(?:끼워|껴|걸어|걸쳐|채워|둘러|매어|매)\s*(?:주었|줬|준다|줍니다|주고|주며|준\s*(?:뒤|다음|후)|졌|진다)/u;
+const necklacePart=/(?:걸쇠|잠금쇠|잠금장치|고리|사슬|체인|양\s*끝)(?:을|를|이|가|은|는|도)?/u;
+const necklaceClosure=/(?:잠갔|잠근다|잠그고|잠그며|여몄|여민다|여미고|맞물렸|맞물린다|닫았|닫는다|닫고|채웠|채운다|채우고|(?:잠가|여며|닫아|채워)\s*(?:주었|줬|준다|줍니다|주고|주며))/u;
+const necklaceFinishingStep=/이어서|곧이어|뒤이어|그런\s*다음|마저|마지막으로/u;
+const unfinishedNecklace=/(?:걸쳐|걸어|채워|둘러|잠가|여며)\s*(?:보(?:았|였|려고|려|고|며)|봤|주려|줄까|주지)|(?:걸쳤|걸었|채웠|잠갔)(?:던|을\s*때)|(?:걸어|걸쳐|채워)\s*(?:줄|주었던|주던|줬을)\s*때/u;
+const reverseAccessoryDelivery=/(건넨|건네\s*준|넘겨\s*준|선물한|증정한|받은)\s*(?:것|물건|선물)(?:은|이|이자)\s*$/u;
+const statedAccessory=/^\s*(?:(?:한|1|두|2)\s*(?:개|쌍))?\s*(?:였다|이었다|이다|였습니다)(?=$|[.!,?。\s])/u;
 const receiveRing=/(?:받아(?:\s|들)|건네받|넘겨받|받았|받는다|받고|받으며|수령했)/u;
 const gift=/(?:선물|증정)(?:했|하였|한다|하고|해\s*주었)|선물로\s*(?:주었|줬|준다)|건네(?:줍니다|주고)|건네고/u;
 const shareRing=/나누어\s*(?:가졌|가진다)|나눠\s*(?:가졌|가진다)|주고받았|주고받는다/u;
@@ -45,7 +51,7 @@ const itemNameEnd='(?=$|[^\\p{L}\\p{N}]|(?:을|를|이|가|은|는|도|만|의|�
 const escapePattern=text=>text.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&');
 const itemKey=text=>String(text ?? '').normalize('NFKC').replace(/\s+/gu,'').toLowerCase();
 const ringLabel=/(?:반\s*지|(?:약혼|결혼|커플)\s*링)$/u;
-const necklaceLabel=/(?:목\s*걸이|펜\s*던트|팬\s*던트)$/u;
+const necklaceLabel=/(?:목\s*걸이|펜\s*던트|팬\s*던트)(?:\s*\([^()]{1,24}\))?$/u;
 const accessoryAlias=/^(?:악세사리|악세서리|액세사리|액세서리)$/u;
 const accessories={
   ring:{label:ringLabel,token:'(?:반\\s*지|링)',wear:ringWear},
@@ -77,7 +83,7 @@ function playerPatterns(state) {
     recipient:new RegExp(`(?<![\\p{L}\\p{N}])(?:${names})(?:에게|한테|께|의?\\s*(?:손|가방|품)에)(?=$|\\s|[,，])`,'u'),
     ringSubject:new RegExp(`${ringOwner}(?=(?:은|는|이|가)(?:\\s|[,，]))`,'gu'),
     finger:new RegExp(`${ringOwner}(?:의)?\\s*(?:(?:왼|오른)(?:쪽)?\\s*(?:손(?:의)?\\s*)?)?(?:(?:네|넷째|네\\s*번째)\\s*)?(?:약지|손가락)(?:\\s*(?:끝|첫마디|마디|뿌리))?에(?=$|\\s|[,，])`,'u'),
-    neck:new RegExp(`${ringOwner}(?:의)?\\s*목(?:덜미|둘레|가)?에(?=$|\\s|[,，])`,'u'),
+    neck:new RegExp(`${ringOwner}(?:의)?\\s*(?:목(?:덜미|둘레|가|\\s*(?:뒤(?:편)?|뒷부분|앞))?|쇄골(?:\\s*(?:위|아래))?)(?:에서|에다|에는|에도|에서부터|에|뒤로|로)(?=$|\\s|[,，])`,'u'),
     accessoryRecipient:new RegExp(`(?:${ringOwner}(?:에게|한테|께)|(?<![\\p{L}\\p{N}])(?:내게|제게|네게))(?=$|\\s|[,，])`,'u'),
     joint:new RegExp(`(?:${ringOwner}${pairLink}${pairMember}|${pairMember}${pairLink}(?:${ringNames}))(?:은|는|이|가)(?=\\s|[,，])`,'u'),
     namedPair:new RegExp(`${pairMember}${pairLink}${pairMember}(?:은|는|이|가|(?=[,，]))(?=\\s|[,，])`,'u'),
@@ -152,7 +158,8 @@ function purchaseEvidence(lines,names,patterns) {
 
 function* accessoryEvidence(lines,names,patterns,declaration) {
   const {wear,token}=accessories[names.kind];
-  const body=names.kind==='ring' ? patterns.finger : patterns.neck;
+  const necklace=names.kind==='necklace';
+  const body=necklace ? patterns.neck : patterns.finger;
   const typedWord=new RegExp(token,'u');
   const otherWord=new RegExp(accessories[names.kind==='ring' ? 'necklace' : 'ring'].token,'u');
   const ringActor={ownSubject:patterns.ringSubject};
@@ -167,11 +174,13 @@ function* accessoryEvidence(lines,names,patterns,declaration) {
   for (const {sentence,line,offset} of evidenceSentences(lines,names)) {
     const recent=anchor;
     if (anchor && --anchor.ttl<=0) anchor=null;
-    if (uncertain.test(sentence) || refused.test(sentence) || triedOrOwned.test(sentence) || accessoryUnfulfilled.test(sentence)) continue;
+    if (uncertain.test(sentence) || refused.test(sentence) || triedOrOwned.test(sentence) || accessoryUnfulfilled.test(sentence) ||
+        necklace && unfinishedNecklace.test(sentence)) continue;
     const currentDeclaration=line._action?.text ?? declaration;
     const mentions=[...sentence.matchAll(names.nameInText)];
     const anaphor=!mentions.length && recent && !otherWord.test(sentence) &&
-      (anaphoricAccessory.test(sentence) || body.test(sentence));
+      (anaphoricAccessory.test(sentence) || body.test(sentence) || necklace &&
+        (recent.phase==='wear' || recent.phase==='clasp') && necklacePart.test(sentence));
     const mentionsToCheck=mentions.length ? mentions : anaphor ? [null] : [];
     for (const mention of mentionsToCheck) {
       const before=mention ? sentence.slice(0,mention.index) : '';
@@ -191,10 +200,31 @@ function* accessoryEvidence(lines,names,patterns,declaration) {
       const distribution=shareRing.exec(suffix);
       const outgoing=(give.exec(suffix) || gift.exec(suffix));
       const incoming=receiveRing.exec(suffix);
-      const completed=[placement,distribution,outgoing,incoming].filter(Boolean).sort((a,b)=>a.index-b.index)[0];
+      const closure=necklace ? necklaceClosure.exec(suffix) : null;
+      const closureContext=closure && before+' '+suffix.slice(0,closure.index);
+      const part=closure && necklacePart.test(closureContext);
+      const followsWear=origin && (origin.phase==='wear' || origin.phase==='clasp');
+      const closesClasp=closure && (part || body.test(closureContext) && /목\s*뒤/u.test(closureContext) ||
+        followsWear && necklaceFinishingStep.test(closureContext));
+      const reverse=mention && necklace && statedAccessory.test(suffix) ? reverseAccessoryDelivery.exec(before) : null;
+      const reverseClause=reverse ? before.slice(0,reverse.index) : '';
+      const reverseActor=reverse ? statedActor(reverseClause,ringActor) : null;
+      const reverseReceipt=reverse && (reverse[1]==='받은' ? reverseActor==='player' : reverseActor!=='player' &&
+        (patterns.accessoryRecipient.test(reverseClause) || patterns.recipient.test(reverseClause)));
+      const completed=[closesClasp && closure,placement,distribution,outgoing,incoming].filter(Boolean).sort((a,b)=>a.index-b.index)[0];
+      if (!completed && reverseReceipt) {
+        const event={...finding,quantity:quantityIn(sentence,mention),phase:'transfer',delivery:reverse[1]!=='받은'};
+        if (event.quantity>0) {
+          yield event;
+          anchor={...event,ttl:4};
+        }
+        continue;
+      }
       if (!completed || completed.index>100) continue;
       const gap=suffix.slice(0,completed.index);
-      if (anotherObject.test(gap)) continue;
+      const claspStep=completed===closure;
+      const objects=claspStep ? gap.replace(new RegExp(necklacePart.source,'gu'),' ') : gap;
+      if (anotherObject.test(objects) || claspStep && /(?:^|\s)[\p{L}\p{N}·]{1,24}(?:을|를)\s*$/u.test(objects)) continue;
       const clause=before+' '+gap;
       const actor=statedActor(before,ringActor);
       const nextActor=statedActor(gap,ringActor) ?? actor;
@@ -203,14 +233,16 @@ function* accessoryEvidence(lines,names,patterns,declaration) {
         !singleRing.test(suffix) && !/(?:하나의|(?:한|1)\s*개의)\s*$/u.test(before);
       const placed=completed===placement && ((nextActor==='other' || wearForAnother.test(completed[0])) && body.test(clause) ||
         wearForAnother.test(completed[0]) && toPlayer);
+      const clasped=claspStep && (body.test(clause) || wearForAnother.test(completed[0]) && toPlayer || followsWear);
       const received=(completed===incoming && nextActor==='player') || (completed===outgoing && toPlayer && nextActor!=='player');
       const delivery=received && completed===outgoing;
       const givenAway=nextActor==='player' && !toPlayer && !body.test(clause) &&
         (completed===outgoing || completed===placement && wearForAnother.test(completed[0]));
-      if (!paired && !placed && !received && !givenAway) continue;
-      const phase=paired ? 'pair' : givenAway ? 'outgoing' : placed ? 'wear' : 'transfer';
+      if (!paired && !placed && !clasped && !received && !givenAway) continue;
+      const phase=paired ? 'pair' : givenAway ? 'outgoing' : clasped ? 'clasp' : placed ? 'wear' : 'transfer';
       const acceptedDelivery=received && completed===incoming && origin?.delivery;
-      const continuation=origin && (anaphor || !origin.phase || acceptedDelivery || phase==='wear' && origin.phase==='transfer');
+      const continuation=origin && (anaphor || !origin.phase || acceptedDelivery ||
+        (phase==='wear' || phase==='clasp') && origin.phase==='transfer' || phase==='clasp' && followsWear);
       const namedPair=/^\s*(?:을|를)?\s*(?:한|1)\s*쌍/u.test(suffix) || /(?:^|\s)(?:한|1)\s*쌍(?:의)?\s*$/u.test(before);
       const receivedCount=received && mention ? (namedPair ? 2 : quantityIn(sentence,mention)) : 1;
       if (!receivedCount && !paired) continue;
@@ -304,16 +336,36 @@ function findAcquisition(state,fixed,name,turn,patterns) {
   const confirmed=exactSources.find(source=>exact && sameEvent(source,exact));
   if (fixed) return confirmed || exact || (exactSources.length===1 ? exactSources[0] : null);
 
-  const fitting=focus<0 ? null : witnessedFitting(nearby[focus].lines,{kind:names.kind,playerName:state.player.name});
-  if (fitting && (!exact || exact.quantity<fitting.quantity)) return {...proof(fitting),customName:true};
+  const fittingOptions={kind:names.kind,playerName:state.player.name};
+  const fittingIn=row=>witnessedFitting(lines.filter(line=>line._action===row.action),fittingOptions);
+  const fitting=focus<0 ? null : fittingIn(nearby[focus]);
+  if (fitting && names.kind==='ring' && (!exact || exact.quantity<fitting.quantity)) return {...proof(fitting),customName:true};
   const generic=mergeAccessoryEvents(accessoryEvidence(lines,genericAccessoryNames(names.kind),patterns,'')).map(proof);
   const matching=generic.find(source=>exact && sameEvent(source,exact));
   if (matching && matching.quantity>(confirmed?.quantity || exact.quantity)) return {...matching,name:exact.name};
   if (confirmed || exact) return confirmed || exact;
   if (exactSources.length===1) return exactSources[0];
-  if (!exactSources.length && generic.length===1) return {...generic[0],customName:true};
-  if (exactSources.length>1 || generic.length>1) {
-    const turns=[...new Set((exactSources.length ? exactSources : generic).map(source=>source.action.turn))].join('·');
+  const candidates=exactSources.length ? exactSources : generic;
+  if (!exactSources.length && names.kind==='necklace') {
+    const datedSource=candidates.some(source=>source.action.turn===turn);
+    const nearbyFittings=fitting ? [fitting] : datedSource ? [] : scene.flatMap(row=>{
+      if (row.action.turn===turn) return [];
+      const event=fittingIn(row);
+      return event ? [event] : [];
+    });
+    if (!nearbyFittings.length && !datedSource && !candidates.length) {
+      const episode=witnessedFitting(lines,fittingOptions);
+      if (episode) nearbyFittings.push(episode);
+    }
+    for (const event of nearbyFittings.map(proof)) {
+      if (!candidates.some(source=>sameEvent(source,event))) candidates.push(event);
+    }
+  }
+  const dated=names.kind==='necklace' ? candidates.filter(source=>source.action.turn===turn) : [];
+  const matched=dated.length ? dated : candidates;
+  if (matched.length===1) return {...matched[0],customName:!exactSources.length};
+  if (matched.length>1) {
+    const turns=[...new Set(matched.map(source=>source.action.turn))].join('·');
     const label=names.kind==='ring' ? '반지' : '목걸이';
     throw Error(turns+'턴에 '+label+'를 받은 기록이 여러 건 있어. 일지에 나온 이름이나 획득 턴으로 구분해 줘.');
   }
