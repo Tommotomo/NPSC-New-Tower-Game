@@ -2125,8 +2125,6 @@ html[data-theme="day"] .yard-annex {
 .wd-head-meta b { font-size: 12px; font-weight: 600; line-height: 16px; color: var(--pet-t1); }
 .wd-head-meta small { font-size: 11px; line-height: 15px; color: var(--pet-t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-head-acts { display: flex; flex-direction: column; gap: 4px; }
-.wd-head.is-profile { grid-template-columns: 48px minmax(0, 1fr); }
-.wd-head.is-profile .wd-head-meta small { white-space: normal; }
 .wd-head:not(.is-empty) .wd-head-pic.is-body { background-position: -24px -54px; }   /* 머리 없는 몸이라 조금 올려 보인다 */
 .wd-head-pic.is-legacy { background-size: 288px 336px; background-position: 0 6px; }
 .wd-file { display: none; }

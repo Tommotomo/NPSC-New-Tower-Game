@@ -3,7 +3,7 @@ import test from 'node:test';
 import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {changeParty} from '../dist/game/party.js';
 import {manaStoneId} from '../dist/game/mana-stones.js';
-import {takeOffLook,wearLook,wardrobeState} from '../dist/game/wardrobe.js';
+import {setFullSheet,takeOffLook,wearLook,wardrobeState} from '../dist/game/wardrobe.js';
 import {normalizeLook,validWardrobe} from '../dist/game/wardrobe-state.js';
 import {buyYardUpgrade} from '../dist/game/yard-upgrades.js';
 import {
@@ -407,16 +407,16 @@ test('내 옷: 직접 올린 옷 시트를 옷장에 넣고 입는다 · 옷 효
   assert.equal(typeof wardrobeCovers,'function');
 });
 
-test('옷장 「한 벌」 맨 앞에 프로필 그림과 내 옷 카드가 온다 · 프로필 그림을 비추면 물들이기 칸이 없다', ()=>{
+test('옷장 「한 벌」 맨 앞에 통짜 그림과 내 옷 카드가 온다 · 통짜 그림을 비추면 물들이기 칸이 없다', ()=>{
   const SHEET='data:image/png;base64,AAAA';
   const state=setup({cleared:16});
-  // 프로필 그림이 없으면 카드가 없고, 내 옷은 올리기 카드
+  // 통짜 그림이 없으면 카드가 없고, 내 옷은 올리기 카드
   let html=wardrobeView(state,{sub:'mirror'});
   assert.doesNotMatch(html,/data-act="wd-profile"/u);
   assert.match(html,/data-act="wd-upload" data-id="body"/u);
   assert.match(html,/data-wd-sheet="body"/u);
-  // 프로필 그림이 있고 의상실 차림을 안 입었으면 거울은 프로필 그림부터 비춘다
-  state.player.yardSprite='https://example.com/me.png';
+  // 통짜 그림이 있고 의상실 차림을 안 입었으면 거울은 통짜 그림부터 비춘다
+  setFullSheet(state,'https://example.com/me.png');
   html=wardrobeView(state,{sub:'mirror'});
   assert.match(html,/data-act="wd-profile" aria-pressed="true"/u);
   assert.match(html,/이 그림으로 다니는 중/u);
@@ -430,4 +430,31 @@ test('옷장 「한 벌」 맨 앞에 프로필 그림과 내 옷 카드가 온�
   assert.match(html,/data-act="wd-own" aria-pressed="true"/u);
   assert.doesNotMatch(html,/data-wd-dye="top"/u);
   assert.doesNotMatch(html,/data-act="wd-piece" data-id="house" aria-pressed="true"/u);
+});
+
+test('통짜 그림은 의상실에서 올리고 뺀다 · 프로필 편집에는 등록 칸이 없다', async ()=>{
+  const state=setup({cleared:16});
+  // 올리기 · 빼기 단추와 감춘 파일 칸
+  let html=wardrobeView(state,{sub:'mirror'});
+  assert.match(html,/data-act="wd-upload" data-id="full"/u);
+  assert.match(html,/<input[^>]*data-wd-sheet="full"[^>]* hidden>/u);
+  assert.doesNotMatch(html,/data-act="wd-full-clear"/u);
+  // 규격이 아닌 그림은 받지 않는다
+  assert.throws(()=>setFullSheet(state,'data:image/png;base64,AAAA'),/192×720/u);
+  assert.equal(state.player.yardSprite,undefined);
+  setFullSheet(state,'https://example.com/me.png');
+  assert.equal(state.player.yardSprite,'https://example.com/me.png');
+  valid(state);
+  html=wardrobeView(state,{sub:'mirror'});
+  assert.match(html,/data-act="wd-full-clear"/u);
+  assert.match(html,/통짜 그림 차림/u);
+  setFullSheet(state,'');
+  assert.ok(!Object.hasOwn(state.player,'yardSprite'));
+  // 열리기 전에는 올릴 수 없다
+  assert.throws(()=>setFullSheet(setup({cleared:3}),'https://example.com/me.png'),/의상실이 열린다/u);
+  // 프로필 편집 화면 코드에 등록 칸이 남아 있지 않다
+  const {readFileSync}=await import('node:fs');
+  const editor=readFileSync(new URL('../dist/ui/player-editor.js',import.meta.url),'utf8');
+  assert.doesNotMatch(editor,/data-yard-sprite-file|yardSpriteUrl|clear-yard-sprite/u);
+  assert.match(editor,/의상실/u);
 });

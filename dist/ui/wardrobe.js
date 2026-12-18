@@ -3,7 +3,7 @@
 //   오른쪽: 맥락별 양피지 집중 카드 + 갈피 넷(옷장 · 거울 / 마네킹 / 동료 장비 / 재봉 · 도감)
 // 거울의 차림(ui.look)은 화면 상태다. 「이 차림으로 입기」를 눌러야 저장 상태에 들어간다.
 // ui = {sub, dir, anim, bg, look, profile, scope, mannequin, crewPick, sewPick, sewFilter}
-// profile = 거울에 프로필 그림(통짜)을 비추는 중. 정하지 않았으면(undefined) 의상실 차림을 안 입었을 때 프로필 그림부터 비춘다.
+// profile = 거울에 통짜 그림을 비추는 중. 정하지 않았으면(undefined) 의상실 차림을 안 입었을 때 통짜 그림부터 비춘다.
 import {escapeHTML as h} from './shared.js';
 import {dsIcon} from './ds/primitives.js';
 import {
@@ -47,7 +47,7 @@ const scopeOf = ui=>WARDROBE_SCOPES.some(item=>item.id===ui?.scope) ? ui.scope :
 export function wardrobeLookFrom(state,ui) {
   return normalizeLook(ui?.look || wardrobeState(state));
 }
-// 프로필 편집에 올린 통짜 그림(머리와 옷이 한 장). 의상실 차림을 벗었을 때의 모습이다.
+// 통짜 그림(머리와 옷이 한 장인 전신 시트, player.yardSprite). 의상실 차림을 벗었을 때의 모습이다. 「내 그림」 칸에서 올린다.
 const profileSprite = state=>typeof state?.player?.yardSprite==='string' ? state.player.yardSprite.trim() : '';
 const legacySprite = url=>{ const size=url.startsWith('data:') ? pngDataSize(url) : null; return Boolean(size) && size.width===384 && size.height===448; };
 export function wardrobeProfileView(state,ui) {
@@ -224,9 +224,9 @@ function profileHero(state,ui,block) {
       ${glass(null,ui,sheet)}
       <div class="wd-hero-info">
         <span class="wd-kicker">전신 거울</span>
-        <div class="kx-hero-title"><strong>프로필 그림</strong>${worn.on ? tag('갈아입기 전') : tag('입고 있음','ok')}</div>
-        <p class="kx-hero-line">프로필 편집에 올린 통짜 그림이다. 머리와 옷이 한 장이라 섞어 입거나 물들일 수 없다.</p>
-        <p class="kx-hero-line">${legacy ? '예전 규격(384×448) 그림이라 거울에서는 첫 칸만 보인다.' : '그림을 바꾸려면 프로필 편집의 「뒤뜰 스프라이트」에서 올린다.'}</p>
+        <div class="kx-hero-title"><strong>통짜 그림</strong>${worn.on ? tag('갈아입기 전') : tag('입고 있음','ok')}</div>
+        <p class="kx-hero-line">머리와 옷이 한 장인 그림이다. 섞어 입거나 물들일 수 없다.</p>
+        <p class="kx-hero-line">${legacy ? '예전 규격(384×448) 그림이라 거울에서는 첫 칸만 보인다.' : '그림은 아래 「내 그림」 칸에서 바꾼다.'}</p>
         ${mirrorOpts(ui,{still:legacy})}
       </div>
     </div>
@@ -268,7 +268,7 @@ function mirrorHero(state,ui,block,look) {
       ${reason && !wearing ? `<small class="kx-hero-note wd-reason">${h(reason)}</small>` : ''}
       <span class="yard-status-gap"></span>
       ${locked.length && !block ? button('재봉 · 도감에서 보기','wd-sew-pick',{id:locked[0]}) : ''}
-      ${button('차림 벗기','wd-off',{off:worn.on && !block ? '' : ' disabled',title:profileSprite(state) ? '프로필 그림으로 돌아간다' : '프로필 그림이 없어 벗으면 뒤뜰에 나오지 않는다'})}
+      ${button('차림 벗기','wd-off',{off:worn.on && !block ? '' : ' disabled',title:profileSprite(state) ? '통짜 그림으로 돌아간다' : '통짜 그림이 없어 벗으면 뒤뜰에 나오지 않는다'})}
       ${button(wearing ? '입고 있는 차림' : '이 차림으로 입기','wd-wear',{primary:true,mini:false,off:wearing || reason ? ` disabled${reason ? ` title="${h(reason)}"` : ''}` : ''})}
     </div>
   </section>`;
@@ -330,10 +330,10 @@ function mirrorBody(state,ui,look) {
         <span class="wd-card-pic">${thumb(null)}</span><span class="wd-card-meta"><b>쓰지 않음</b><small>맨머리</small></span>
       </button>`
     : '';
-  // 「한 벌」 맨 앞: 프로필 그림(통짜)과 직접 올린 내 옷
+  // 「한 벌」 맨 앞: 통짜 그림과 직접 올린 내 옷
   const profileCard=scope==='set' && sprite
     ? `<button type="button" class="wd-card is-mine${profile ? ' is-selected' : ''}${worn.on ? '' : ' is-worn'}" data-act="wd-profile" aria-pressed="${profile}">
-        ${sheetPic(sprite,legacySprite(sprite))}<span class="wd-card-meta"><b>프로필 그림</b><small>${worn.on ? '통짜 · 머리 포함' : '입는 중'}</small></span>
+        ${sheetPic(sprite,legacySprite(sprite))}<span class="wd-card-meta"><b>통짜 그림</b><small>${worn.on ? '머리 포함 한 장' : '입는 중'}</small></span>
       </button>`
     : '';
   const ownOn=!profile && Boolean(look.own);
@@ -347,7 +347,7 @@ function mirrorBody(state,ui,look) {
         </button>`;
   const hint=scope==='set' ? '옷을 누르면 한 벌로 거울에 비친다' : `${WARDROBE_SCOPES.find(s=>s.id===scope).label}만 바꿔 섞어 입는다`;
   const dyeParts=profile ? [] : WARDROBE_PARTS.filter(part=>look[part] && !(look.own && part!=='hat'));
-  const dyeNote=profile ? '프로필 그림은 통짜 한 장이라 물들이지 않는다. 옷을 고르면 부위마다 물들일 수 있다.'
+  const dyeNote=profile ? '통짜 그림은 한 장이라 물들이지 않는다. 옷을 고르면 부위마다 물들일 수 있다.'
     : look.own ? '직접 올린 옷은 그린 색 그대로 입는다.'+(dyeParts.length ? ' 모자는 물들일 수 있다.' : '') : '';
   return `<div class="kx-controls">
       <span class="yard-seg" role="group" aria-label="입힐 부위">${WARDROBE_SCOPES.map(item=>`<button type="button" class="ds-chip" data-act="wd-scope" data-id="${item.id}" aria-pressed="${item.id===scope}">${item.label}</button>`).join('')}</span>
@@ -360,14 +360,19 @@ function mirrorBody(state,ui,look) {
       ${dyeParts.length ? `<div class="wd-dyes">${dyeParts.map(part=>dyeRow(look,part)).join('')}</div>` : ''}
     </section>
     <section class="wd-block" aria-label="내 그림">
-      <div class="wd-block-head"><b>내 그림</b><small>192×720 통합 시트(PNG) · 맨몸 틀과 같은 칸 · 「이 차림으로 입기」를 눌러야 저장된다</small></div>
+      <div class="wd-block-head"><b>내 그림</b><small>192×720 통합 시트(PNG) · 머리 · 뒷머리 · 내 옷은 「이 차림으로 입기」로 저장, 통짜 그림은 올리면 바로 저장</small></div>
       <div class="wd-heads">
         ${headSlot(look,'head','머리 · 얼굴','올리지 않으면 맨머리')}
         ${headSlot(look,'backhair','뒷머리','몸 뒤로 넘어가는 머리')}
         ${headSlot(look,'body','내 옷','머리 없는 몸 · 옷 한 장')}
-        <div class="wd-head is-profile${sprite ? '' : ' is-empty'}">
+        <div class="wd-head is-full${sprite ? '' : ' is-empty'}">
           <span class="wd-head-pic${sprite && legacySprite(sprite) ? ' is-legacy' : ''}"${sprite ? ` style="background-image:url('${h(sprite)}')"` : ''} aria-hidden="true"></span>
-          <span class="wd-head-meta"><b>프로필 그림 (통짜)</b><small>${sprite ? '차림을 벗었을 때의 모습 · 프로필 편집에서 바꾼다' : '프로필 편집의 「뒤뜰 스프라이트」에 올린다'}</small></span>
+          <span class="wd-head-meta"><b>통짜 그림</b><small>${sprite ? '차림을 벗었을 때의 모습' : '머리 + 옷이 한 장인 그림'}</small></span>
+          <span class="wd-head-acts">
+            ${button(sprite ? '바꾸기' : '올리기','wd-upload',{id:'full'})}
+            ${sprite ? button('빼기','wd-full-clear') : ''}
+          </span>
+          <input type="file" class="wd-file" accept="image/png" data-wd-sheet="full" tabindex="-1" aria-hidden="true" hidden>
         </div>
       </div>
       ${look.hat && !profile ? `<div class="wd-inline"><button type="button" class="ds-chip" data-act="wd-hatoff" aria-pressed="${look.hatOff}">모자 벗고 다니기</button><small class="wd-hint">벗어도 옷의 효과는 그대로다</small></div>` : ''}
@@ -647,7 +652,7 @@ export function wardrobeView(state,ui={}) {
   const tabs=WARDROBE_SUBS.map(item=>`<button type="button" tabindex="${item.id===sub ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="wd-sub" data-id="${item.id}" data-wd-sub="${item.id}" aria-selected="${item.id===sub}">${item.label}${badge(item.id)}</button>`).join('');
   const sewChip=codex.job ? chip(codex.job.done ? '재봉 완료 · '+codex.job.outfit.name : '재봉 중 · '+span(codex.job.left)+' 남음',codex.job.done ? 'point' : '') : '';
   return `<div class="yard-room yard-wardrobe kx-root wd-root" data-sub="${sub}" data-wd-bg="${wardrobeBackdrop(ui).id}">
-    <div class="yard-status">${chip(worn.on ? '의상실 차림' : '프로필 차림',worn.on ? 'point' : '')}${chip('의상 도감 '+codex.count+' / '+codex.total)}${chip('마네킹 '+filled+' / '+count)}${sewChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
+    <div class="yard-status">${chip(worn.on ? '의상실 차림' : profileSprite(state) ? '통짜 그림 차림' : '차림 없음',worn.on ? 'point' : '')}${chip('의상 도감 '+codex.count+' / '+codex.total)}${chip('마네킹 '+filled+' / '+count)}${sewChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
     <div class="yard-pane is-pet-layout is-kitchen-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
       <div class="yard-pet-left">

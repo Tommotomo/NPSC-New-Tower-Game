@@ -165,15 +165,7 @@ html[data-theme="day"] .player-edit-bar {
   .player-avatar-row { flex-direction: column; }
 }
 
-/* 뒤뜰 스프라이트: 첫 칸(정면 서 있기)을 원본 크기로 보인다. */
-.player-sprite-editor { margin-top: 8px; }
-.player-sprite-preview { width: 64px; height: 64px; display: grid; place-items: center; background: #c99460; }
-.player-sprite-cell {
-  display: block; width: 48px; height: 48px; flex: none;
-  background-repeat: no-repeat; background-size: 192px 720px; background-position: 0 0; image-rendering: pixelated;
-}
-.player-sprite-cell.is-legacy { width: 64px; height: 64px; background-size: 384px 448px; }
-.player-sprite-empty { font-size: 11px; color: rgba(255, 255, 255, .7); }
+.player-sprite-moved { margin-top: 8px; }
 
 /* 등반자 생성과 수첩 편집에서 같은 인연 목록을 사용한다. */
 .player-editor .prior-bonds, .prior-bonds [data-bond-list] {

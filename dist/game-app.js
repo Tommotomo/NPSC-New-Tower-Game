@@ -100,7 +100,7 @@ import './ui/d3-motion.js';
 import './ui/d3-home.js';
 import {openingSkeletonMarkup} from './ui/skeleton.js';
 import {catNavBadge, catNavVisible, flashNestPetHeart, patchPetRoomSurface, resetPetRoomPreview, startCatNest, syncPageCat} from './ui/cats.js';
-import {takeOffLook, wearLook} from './game/wardrobe.js';
+import {setFullSheet, takeOffLook, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {wardrobeLookFrom} from './ui/wardrobe.js';
@@ -5322,9 +5322,19 @@ document.addEventListener('click',async event => {
   }
   if (action === 'wd-upload') {
     // 머리 · 뒷머리 시트 올리기: 감춰 둔 파일 칸을 연다(기본 파일 인풋은 화면에 내보이지 않는다).
-    // 감춰 둔 파일 칸을 연다(머리 · 뒷머리 · 내 옷). 카드에서 눌러도 같은 칸을 쓴다.
-    const key = ['head','backhair','body'].includes(id) ? id : 'head';
+    // 감춰 둔 파일 칸을 연다(머리 · 뒷머리 · 내 옷 · 통짜 그림). 카드에서 눌러도 같은 칸을 쓴다.
+    const key = ['head','backhair','body','full'].includes(id) ? id : 'head';
     button.closest('.wd-root')?.querySelector(`input[data-wd-sheet="${key}"]`)?.click();
+    return;
+  }
+  if (action === 'wd-full-clear') {
+    // 통짜 그림 빼기. 등록 값이라 바로 저장한다.
+    let line = '';
+    const ok = await update(next => { line = setFullSheet(next,''); });
+    if (ok) wardrobeUi = {...wardrobeUi, profile:false};
+    show();
+    if (ok && line) showToast('의상실', line);
+    sfx.play('click');
     return;
   }
   if (['wd-dir','wd-anim','wd-set','wd-piece','wd-piece-set','wd-scope','wd-swatch','wd-hatoff','wd-dye-reset','wd-sheet-clear','wd-own','wd-profile'].includes(action)) {
@@ -6189,11 +6199,20 @@ document.addEventListener('change',async event => {
       if (!/^#[0-9a-f]{6}$/u.test(value)) { showToast('의상실','색 코드는 #RRGGBB 꼴로 넣어 줘.'); rerender(look); return; }
       rerender({...look, dye:{...look.dye, [part]:value}});
     } else {
-      const key = ['backhair','body'].includes(field.dataset.wdSheet) ? field.dataset.wdSheet : 'head';
+      const key = ['backhair','body','full'].includes(field.dataset.wdSheet) ? field.dataset.wdSheet : 'head';
       const file = field.files?.[0];
       field.value = '';
       if (!file) return;
       const url = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result || '')); reader.onerror = () => resolve(''); reader.readAsDataURL(file); });
+      if (key === 'full') {
+        // 통짜 그림: 거울의 차림이 아니라 등록 값이라 올리자마자 저장한다(예전 384×448 규격도 받는다).
+        let line = '';
+        const ok = await update(next => { line = setFullSheet(next,url); });
+        if (ok) wardrobeUi = {...wardrobeUi, profile:true, scope:'set'};
+        show();
+        if (ok && line) showToast('의상실', line);
+        return;
+      }
       const size = await new Promise(resolve => { const img = new Image(); img.onload = () => resolve([img.naturalWidth,img.naturalHeight]); img.onerror = () => resolve([0,0]); img.src = url; });
       if (size[0] !== 192 || size[1] !== 720) { showToast('의상실','192×720 통합 시트(PNG)만 받는다. 맨몸 틀과 같은 칸에 그린 그림이어야 해.'); return; }
       if (url.length > 700000) { showToast('의상실','그림이 너무 크다. PNG를 줄여서 다시 올려 줘.'); return; }
