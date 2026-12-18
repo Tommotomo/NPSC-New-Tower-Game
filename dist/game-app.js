@@ -104,7 +104,7 @@ import {takeOffLook, wearLook} from './game/wardrobe.js';
 import {normalizeLook} from './game/wardrobe-state.js';
 import {onWardrobeBaked, withWardrobeSheet} from './ui/wardrobe-render.js';
 import {wardrobeLookFrom} from './ui/wardrobe.js';
-import {cancelSewing, claimSewing, startSewing} from './game/wardrobe-sew.js';
+import {cancelSewing, claimSewing, startSewing, wearWardrobeTitle} from './game/wardrobe-sew.js';
 import {applyMannequin, clearMannequin, clearMannequinLook, equipCompanionSlot, reclaimIdleCompanionGear, recordMannequin, renameMannequin} from './game/wardrobe-gear.js';
 import {backyardWindowView, houseNavBadge, houseWindowView, patchYardSurface, resetAnnexPetPreview, resetGardenDutyPreview, startGardenHelpers, yardNavBadge} from './ui/yard.js';
 import {reactRanchActor, resetRanchDutyPreview, startRanchPasture} from './ui/ranch.js';
@@ -5337,6 +5337,14 @@ document.addEventListener('click',async event => {
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
+    return;
+  }
+  if (action === 'wd-title') {
+    let line = '';
+    const ok = await update(next => { line = wearWardrobeTitle(next); });
+    show();
+    if (ok && line) showToast('의상실', line);
+    sfx.play(ok ? 'questAccept' : 'click');
     return;
   }
   if (action === 'wd-sew-start' || action === 'wd-sew-claim' || action === 'wd-sew-cancel') {

@@ -59,6 +59,48 @@ const WARDROBE_BLOCKS = Object.freeze([
   [462,284,546,326],  // 궤짝과 통
 ]);
 const WARDROBE_HUBS = Object.freeze([{x:292,y:150},{x:292,y:228},{x:292,y:302},{x:66,y:150},{x:488,y:150},{x:488,y:232},{x:176,y:302},{x:404,y:302}]);
+// 의상실 가구 앞 손질 자리: 서는 곳(stand) · 바라볼 곳(look) · 그때 하는 말(사람 위 말풍선).
+export const WARDROBE_SPOTS = Object.freeze([
+  {kind:'mirror',stand:{x:40,y:128},look:{x:35,y:90}},
+  {kind:'mannequin',stand:{x:305,y:124},look:{x:305,y:80}},
+  {kind:'mannequin',stand:{x:377,y:124},look:{x:377,y:80}},
+  {kind:'sewing',stand:{x:176,y:296},look:{x:176,y:240}},
+  {kind:'repair',stand:{x:404,y:296},look:{x:404,y:240}},
+  {kind:'fabric',stand:{x:60,y:214},look:{x:24,y:214}},
+  {kind:'armor',stand:{x:492,y:184},look:{x:528,y:184}},
+]);
+export const WARDROBE_LINES = Object.freeze({
+  mirror:['옷깃이 좀 삐뚤었네.','이 차림, 괜찮아 보여?','뒤도 한번 봐야지.'],
+  mannequin:['끈을 한 칸 더 조여 둘까.','이 묶음이면 탑 위에서도 든든하겠어.','손잡이 가죽을 다시 감아 둬야겠다.'],
+  sewing:['안감을 한 겹 더 대야겠어.','바늘땀이 고르게 나왔네.','실이 모자라려나.'],
+  repair:['이 버클은 손 좀 봐야겠어.','장갑 실밥이 터졌네.'],
+  fabric:['이 옷감 색, 마음에 든다.','양모가 꽤 쌓였네.'],
+  armor:['투구에 녹이 슬지 않게 닦아 둬야지.','장화 밑창이 닳았나 보네.'],
+});
+const SPOT_REACH = 240;
+function wardrobeSeeker() {
+  return person=>{
+    if (Math.random()<0.5) return null;   // 쉬는 틈의 30% × 절반 = 대략 15%만 가구로 간다
+    const from={x:person.x,y:person.y};
+    const near=WARDROBE_SPOTS.filter(spot=>Math.hypot(spot.stand.x-from.x,spot.stand.y-from.y)<=SPOT_REACH);
+    if (!near.length) return null;
+    const spot=near[Math.floor(Math.random()*near.length)];
+    const lines=WARDROBE_LINES[spot.kind];
+    return {stand:spot.stand,look:spot.look,spot:spot.kind,line:lines[Math.floor(Math.random()*lines.length)]};
+  };
+}
+// 사람 머리 위에 잠깐 뜨는 말풍선(의상실 손질 대사).
+const SAY_MS = 2600;
+function popSay(doc,stage,text,name,person) {
+  const el=doc.createElement('span');
+  el.className='gate-bubble wd-say';
+  el.setAttribute('aria-hidden','true');
+  el.textContent=text;
+  el.style.left=Math.round(person.x)+'px';
+  el.style.top=bubbleTop(name,person)+'px';
+  stage.append(el);
+  setTimeout(()=>el.remove(),SAY_MS);
+}
 const WARDROBE_ROUTES = (()=>{
   const out=[];
   const grow=route=>{ if (route.length) out.push(route); if (route.length<3) for (const h of WARDROBE_HUBS) if (!route.includes(h)) grow([...route,h]); };
@@ -488,8 +530,13 @@ export function startYardPeople(doc=globalThis.document,getCast=()=>null) {
           for (const cue of pair.cues.splice(0)) popHeart(doc,stage,cue.x,cue.y-62);
         }
       } else {
-        stepPerson(person,elapsed,{geo,anim:layout.animations,pose,still,seek:still || geo.place==='ranch' ? null : petSeeker(stage,geo,now)});
-        if (person.cue) { const cue=person.cue; person.cue=null; petReact(doc,stage,person,cue,win); }
+        const seek=still || geo.place==='ranch' ? null : geo.place==='wardrobe' ? wardrobeSeeker() : petSeeker(stage,geo,now);
+        stepPerson(person,elapsed,{geo,anim:layout.animations,pose,still,seek});
+        if (person.cue) {
+          const cue=person.cue; person.cue=null;
+          if (cue.spot) popSay(doc,stage,cue.line,entry.own ? '' : entry.name,person);
+          else petReact(doc,stage,person,cue,win);
+        }
       }
       let el=elements.get(id);
       if (!el || el.parentNode!==stage) {

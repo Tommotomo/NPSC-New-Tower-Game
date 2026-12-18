@@ -146,4 +146,17 @@ export function claimSewing(state) {
   return note(state,`재봉 완성 · 「${job.outfit.name}」을(를) 옷장에 걸었다 · 도감 ${after}/${WARDROBE_OUTFITS.length}${reached.length ? ' · '+reached.join(' · ') : ''}`);
 }
 
+export const WARDROBE_TITLE = '만 갈래 옷자락';
+
+// 도감 13벌을 모두 모으면 프로필 칭호로 「만 갈래 옷자락」을 달 수 있다(달지 않아도 된다).
+export function wearWardrobeTitle(state) {
+  if (wardrobeCollectedCount(state)<WARDROBE_OUTFITS.length) throw new Error(`도감 ${WARDROBE_OUTFITS.length}벌을 모두 모아야 달 수 있는 칭호야.`);
+  const sheet=state?.player?.sheet;
+  if (!sheet || typeof sheet!=='object') throw new Error('캐릭터 시트가 없어.');
+  if (sheet.title===WARDROBE_TITLE) throw new Error('이미 달고 있는 칭호야.');
+  const before=sheet.title;
+  sheet.title=WARDROBE_TITLE;
+  return note(state,`칭호를 「${WARDROBE_TITLE}」(으)로 바꿨다${before ? ` (이전: ${before})` : ''}.`);
+}
+
 export {wardrobePassageRelief} from './wardrobe-relief.js';

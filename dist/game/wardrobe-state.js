@@ -24,12 +24,13 @@ export function validWardrobe(w) {
   if (w.sewn!==undefined && !(Array.isArray(w.sewn) && new Set(w.sewn).size===w.sewn.length && w.sewn.every(id=>Object.hasOwn(WARDROBE_SEW_RECIPES,id)))) return false;
   if (w.sewing!==undefined && !validSewing(w.sewing)) return false;
   if (w.reliefDay!==undefined && !(Number.isSafeInteger(w.reliefDay) && w.reliefDay>=0)) return false;
+  if (w.focusDay!==undefined && !(Number.isSafeInteger(w.focusDay) && w.focusDay>=0)) return false;
   return BASE_KEYS.every(key=>Object.hasOwn(w,key));
 }
 
 const BASE_KEYS = Object.freeze(['v','on','hat','top','bottom','dye','hatOff','head','backhair']);
-// 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날.
-const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay']);
+// 고른 칸만 생기는 값: 마네킹 · 재봉으로 지은 옷 · 지금 재봉 중인 옷 · 원정 옷매무새를 쓴 날 · 펠트 조끼 집중을 쓴 날.
+const OPTIONAL_KEYS = Object.freeze(['mannequins','sewn','sewing','reliefDay','focusDay']);
 const whole = value=>Number.isSafeInteger(value) && value>=0;
 const validSewing = job=>plain(job) && Object.keys(job).length===3 && Object.hasOwn(WARDROBE_SEW_RECIPES,job.id) && whole(job.at) && whole(job.ready) && job.ready>job.at;
 

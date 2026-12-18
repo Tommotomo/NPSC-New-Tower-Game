@@ -22,3 +22,15 @@ export function wardrobePassageRelief(state,exposure,usedSoFar=0) {
   if (text) w.reliefDay=today;
   return text;
 }
+
+// 펠트 채집 조끼: 입고 탑 층에 들어서면 하루 한 번 다음 채집 · 탐색 판정에 쓸 집중(+1)을 준비해 준다.
+export function wardrobeFocusBoost(state) {
+  const w=state?.tower?.yard?.wardrobe;
+  if (!w || typeof w!=='object' || w.on!==true || w.top!=='felt-vest' || !wardrobeHasOutfit(state,'felt-vest')) return '';
+  if (!state.field || state.field.focused) return '';
+  const today=backyardDay(state.clock);
+  if (w.focusDay===today) return '';
+  state.field.focused=true;
+  w.focusDay=today;
+  return '펠트 채집 조끼 · 다음 판정 집중 +1';
+}

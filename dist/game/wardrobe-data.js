@@ -16,7 +16,7 @@ export const WARDROBE_OUTFITS = Object.freeze([
   outfit('house','안채 마실복','basic',{top:'#f7e9cb',bottom:'#b8a38f'},{note:'안채와 뒤뜰을 거닐 때 가장 편한 넉넉한 차림.'}),
   outfit('yardwork','뒤뜰 일옷','basic',{top:'#e6d2ac',bottom:'#344973'},{note:'소매를 걷은 셔츠에 멜빵, 작업 바지와 장화.'}),
   outfit('rain-cape','물길 방수 덧옷','sewing',{top:'#459299',bottom:'#66594d'},{note:'물길에서 젖음을 덜어 주는 두건 달린 덧옷.',climate:'수변 젖음 피로 첫 1회 완화'}),
-  outfit('felt-vest','펠트 채집 조끼','sewing',{top:'#cca83d',bottom:'#735f4b'},{note:'허리 주머니가 달린 펠트 조끼.',climate:'채집 · 탐색 판정 +1 (하루 1회)'}),
+  outfit('felt-vest','펠트 채집 조끼','sewing',{top:'#cca83d',bottom:'#735f4b'},{note:'허리 주머니가 달린 펠트 조끼.',climate:'탑에 들어서면 다음 판정 집중 +1 (하루 1회)'}),
   outfit('alchemy-smock','청록 연금 덧옷','lab',{top:'#2e7373',bottom:'#595047'},{note:'옆으로 여미는 방염 덧옷과 긴 장갑.'}),
   outfit('fur-parka','흰등성이 털외투','sewing',{hat:'#8c674d',top:'#e6e1d8',bottom:'#736456'},{note:'털 깃을 단 두툼한 외투와 귀덮개 털모자.',climate:'눈마루 · 스발렌 한기 방호',hidesBackhair:true}),
   outfit('shade-robe','소금벌 차양 유목복','sewing',{hat:'#d9c398',top:'#ccb68f',bottom:'#998a7a'},{note:'눈부심을 가리는 두건과 긴 유목복.',climate:'타르칸 · 나지르 소금 눈부심 방호',hidesBackhair:true}),

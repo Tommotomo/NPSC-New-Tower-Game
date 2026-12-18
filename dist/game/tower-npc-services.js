@@ -1,4 +1,4 @@
-import {wardrobePassageRelief} from './wardrobe-relief.js';
+import {wardrobeFocusBoost,wardrobePassageRelief} from './wardrobe-relief.js';
 import {TOWER_FLOORS,TOWER_LOOT} from './tower-db-data.js';
 import {changePlayResource,playResourceValues} from './play-resources.js';
 import {riverFish} from './floor-reward-plans.js';
@@ -128,7 +128,8 @@ export function recordNpcFloorPassage(s,floor) {
     else t.wear[id]=Math.min(3,(t.wear[id] || 0)+1);
   }
   clampCompanionHealth(s);
-  return [catNote,homeNote,mealNote,wardrobeNote].filter(Boolean).join(' · ') || null;
+  const focusNote=wardrobeFocusBoost(s);
+  return [catNote,homeNote,mealNote,wardrobeNote,focusNote].filter(Boolean).join(' · ') || null;
 }
 export function npcReturnShortcut(s) {
   return seen(s,'route-home').some(line=>line.place===s.place);

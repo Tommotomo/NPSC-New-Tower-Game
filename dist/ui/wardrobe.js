@@ -9,8 +9,14 @@ import {lookSheetUrl} from './wardrobe-render.js';
 import {WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_X} from '../game/wardrobe-data.js';
 import {companionGearTable,linkLookOpen,mannequinCount,mannequinPreview,mannequins,wardrobeCollected} from '../game/wardrobe-gear.js';
 import {yardUpgradeCards} from './yard-upgrades.js';
-import {wardrobeCodex} from '../game/wardrobe-sew.js';
+import {WARDROBE_TITLE,wardrobeCodex} from '../game/wardrobe-sew.js';
 import {formatCompactMoney} from './money.js';
+import {resolveItemIcon} from '../game/icon-db.js';
+import {findFixedItem} from '../game/field-kit.js';
+
+// 마네킹에 걸린 장비를 몸통 위 작은 아이콘으로 보여 준다(방어구 · 무기 · 액세서리 순, 최대 셋).
+const gearIcons = m=>['armor','weapon','accessory'].map(slot=>m?.slots?.[slot]).filter(Boolean).slice(0,3)
+  .map((id,i)=>`<img class="wd-dummy-gear" src="${h(resolveItemIcon(findFixedItem(id) || {id}))}" style="top:${4+i*17}px" width="16" height="16" alt="" draggable="false">`).join('');
 import {YARD_SHEET_DIR,yardSheetOf} from './yard-sheets.js';
 
 export const WARDROBE_SUBS = Object.freeze([{id:'mirror',label:'옷장 · 거울'},{id:'mannequin',label:'마네킹'},{id:'crew',label:'동료 장비'},{id:'sew',label:'재봉 · 도감'}]);
@@ -93,6 +99,7 @@ function scene(state,sub,ui) {
     const m=list[i];
     const on=sub==='mannequin' && i===pick;
     return `<button type="button" class="wd-dummy${on ? ' is-active' : ''}${m ? ' is-filled' : ''}" data-act="wd-mannequin" data-id="${i}" style="left:${x-17}px;top:28px" aria-pressed="${on}" title="마네킹 ${i+1}${m ? ' · '+h(m.name) : ' · 비어 있음'}">
+      ${gearIcons(m)}
       <span class="wd-dummy-tag">${i+1}</span>
     </button>`;
   }).join('');
@@ -104,6 +111,7 @@ function scene(state,sub,ui) {
   return `<section class="cat-nest yard-field yard-lab-scene kx-scene wd-scene" aria-label="의상실">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${WARDROBE_ART}map.png')">
       ${pieces}
+      ${wardrobeCollected(state)>=WARDROBE_OUTFITS.length ? '<span class="wd-gold-mirror" aria-hidden="true" title="도감 완성 · 금빛 전신 거울"></span>' : ''}
       ${spot('mirror','옷장 · 거울',wardrobeState(state).on ? '의상실 차림' : '프로필 차림','left:14px;top:24px;width:178px;height:84px')}
       ${spot('crew','동료 장비',crew.rows.length ? `${crew.rows.length}명${crew.idleCount ? ' · 회수 '+crew.idleCount : ''}` : '맡긴 장비 없음','left:326px;top:172px;width:134px;height:84px',crew.idleCount ? 'on' : '')}
       ${sewSpot(state,sub)}
@@ -156,12 +164,14 @@ function sewPanel(state,block) {
     return `<li class="wd-sew-card${row.owned ? ' is-owned' : ''}">
       <div class="wd-sew-top"><b>${h(item.name)}</b>${act}</div>
       <small class="wd-sew-how">${h(row.how)}</small>
-      ${item.climate ? `<small class="wd-sew-effect">효과 · ${h(item.climate)}${item.id==='felt-vest' ? ' (준비 중)' : ''}</small>` : ''}
+      ${item.climate ? `<small class="wd-sew-effect">효과 · ${h(item.climate)}</small>` : ''}
       ${!row.owned && !row.sewing ? mats : ''}
       ${!row.owned && r && row.reason ? `<small class="wd-note">${h(row.reason)}</small>` : ''}
     </li>`;
   }).join('');
-  const miles=codex.milestones.map(m=>`<li class="wd-mile${m.reached ? ' is-reached' : ''}"><span class="dossier-mono">${m.at}벌</span><b>${h(m.label)}</b><small>${h(m.text)}</small></li>`).join('');
+  const titled=state?.player?.sheet?.title===WARDROBE_TITLE;
+  const titleBtn=m=>m.at===13 && m.reached ? `<button type="button" class="ds-btn ds-btn--sm" data-act="wd-title"${titled ? ' disabled' : ''}>${titled ? '칭호 다는 중' : '칭호로 달기'}</button>` : '';
+  const miles=codex.milestones.map(m=>`<li class="wd-mile${m.reached ? ' is-reached' : ''}"><span class="dossier-mono">${m.at}벌</span><b>${h(m.label)}</b><small>${h(m.text)}</small>${titleBtn(m)}</li>`).join('');
   return `<section class="yard-bench kx-hero wd-sew" data-surface="parchment" aria-label="재봉 작업대">
       <h3 class="yard-head">재봉 작업대 ${codex.steam ? '<span class="yard-chip" data-tone="point">증기 다림질 −25%</span>' : ''}</h3>
       ${bench}
@@ -188,7 +198,7 @@ function mirrorPanel(state,ui,block) {
       <div class="wd-hero-info">
         <strong class="wd-hero-title">${h(topItem?.name || '')}${hatItem && hatItem.id!==topItem?.id ? ' · '+h(hatItem.name)+' 모자' : ''}</strong>
         <p class="wd-hero-note">${h(topItem?.note || '')}</p>
-        ${topItem?.climate ? `<span class="yard-chip" data-tone="point">${h(topItem.climate)}${topItem.id==='felt-vest' ? ' (효과 준비 중)' : ''}</span>` : ''}
+        ${topItem?.climate ? `<span class="yard-chip" data-tone="point">${h(topItem.climate)}</span>` : ''}
         <div class="wd-hero-actions">
           <button type="button" class="ds-btn ds-btn--primary" data-act="wd-wear"${wearing || wearReason ? ' disabled' : ''}${wearReason ? ` title="${h(wearReason)}"` : ''}>${wearing ? '입고 있는 차림' : '이 차림으로 입기'}</button>
           <button type="button" class="ds-btn" data-act="wd-off"${worn.on && !block ? '' : ' disabled'}>의상실 차림 벗기</button>

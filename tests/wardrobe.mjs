@@ -274,10 +274,45 @@ test('의상실 맵 산책: 서는 자리는 모두 바닥 위이고, 자리 사
     return false;
   });
   for (const a of geo.anchors) assert.ok(geo.inside(a),`자리 ${a.x},${a.y}가 바닥 밖`);
+  const {WARDROBE_SPOTS,WARDROBE_LINES}=await import('../dist/ui/yard-people.js');
+  for (const spot of WARDROBE_SPOTS) {
+    assert.ok(geo.inside(spot.stand),`손질 자리 ${spot.kind}가 바닥 밖`);
+    assert.ok(WARDROBE_LINES[spot.kind].length>=2);
+    for (const a of geo.anchors) geo.path(a,spot.stand).forEach((p,i,pts)=>assert.ok(!hit(i ? pts[i-1] : a,p),`${spot.kind}로 가는 길이 가구를 지난다`));
+  }
   for (const a of geo.anchors) for (const b of geo.anchors) {
     if (a===b) continue;
     const pts=geo.path(a,b);
     assert.deepEqual(pts.at(-1),b);
     pts.forEach((p,i)=>assert.ok(!hit(i ? pts[i-1] : a,p),`${a.x},${a.y} → ${b.x},${b.y} 길이 가구를 지난다`));
   }
+});
+
+test('펠트 채집 조끼를 입고 탑 층에 들어서면 하루 한 번 집중 +1을 준비한다', async ()=>{
+  const {wardrobeFocusBoost}=await import('../dist/game/wardrobe-relief.js');
+  const state=setup({cleared:16});
+  state.field.focused=false;
+  assert.equal(wardrobeFocusBoost(state),'');
+  state.tower.yard.wardrobe={...wardrobeState(state),on:true,top:'felt-vest',bottom:'felt-vest',sewn:['felt-vest']};
+  assert.match(wardrobeFocusBoost(state),/집중 \+1/u);
+  assert.equal(state.field.focused,true);
+  state.field.focused=false;
+  assert.equal(wardrobeFocusBoost(state),'','하루 한 번');
+  validateRecord(state);
+  later(state,24*60);
+  assert.match(wardrobeFocusBoost(state),/집중/u);
+});
+
+test('도감 13벌을 모으면 칭호를 달고 금빛 거울이 맵에 뜬다', async ()=>{
+  const {wearWardrobeTitle}=await import('../dist/game/wardrobe-sew.js');
+  const state=setup({cleared:16});
+  assert.throws(()=>wearWardrobeTitle(state),/13벌/u);
+  state.tower.yard.wardrobe={...wardrobeState(state),sewn:['rain-cape','felt-vest','fur-parka','shade-robe','wax-robe','herb-coat','sulfur-suit','lead-coat','shadow-silk']};
+  state.tower.yard.lab.done=['a','b','c','d','e'];
+  assert.equal(wardrobeCollectedCount(state),13);
+  assert.match(wardrobeView(state,{sub:'sew'}),/칭호로 달기/u);
+  assert.match(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
+  assert.match(wearWardrobeTitle(state),/만 갈래 옷자락/u);
+  assert.equal(state.player.sheet.title,'만 갈래 옷자락');
+  assert.throws(()=>wearWardrobeTitle(state),/이미/u);
 });
