@@ -17,7 +17,11 @@ export function patchPorchSurface(surface, html) {
   const next=template.content.querySelector('.gate-stage');
   if (!next || next.dataset.porchSave!==current.dataset.porchSave || rewound(current,next)) return false;
   const focused=doc.activeElement;
-  const focusAction=focused && surface.contains(focused) ? {act:focused.dataset.act,id:focused.dataset.id} : null;
+  const focusAction=focused && surface.contains(focused) ? focused.dataset : null;
+  const focusDisclosure=focused?.closest('details[data-gate-collapse]')?.dataset.gateCollapse;
+  const opened=new Map([...surface.querySelectorAll('details[data-gate-collapse]')]
+    .map(detail=>[detail.dataset.gateCollapse,detail.open]));
+  const scroll=surface.scrollTop;
   const oldNodes=nodesOf(current), oldParts=new Map(oldNodes.map(el=>[partKey(el),el]));
   const desired=new Set([...next.querySelectorAll('[data-porch-actor]')].map(actorKey));
   for (const incoming of nodesOf(next)) {
@@ -46,13 +50,24 @@ export function patchPorchSurface(surface, html) {
   for (const attr of next.attributes) current.setAttribute(attr.name,attr.value);
   current.replaceChildren(...next.childNodes);
   next.replaceWith(current);
+  for (const detail of template.content.querySelectorAll('details[data-gate-collapse]')) {
+    if (opened.has(detail.dataset.gateCollapse)) detail.open=opened.get(detail.dataset.gateCollapse);
+  }
   surface.replaceChildren(template.content);
   // 손님 선택·차림 변경은 이동을 다시 시작하지 않으며 키보드 초점도 유지한다.
   if (focused?.isConnected && !focused.disabled) focused.focus({preventScroll:true});
   else if (focusAction?.act) {
-    const target=[...surface.querySelectorAll('[data-act]')].find(el=>el.dataset.act===focusAction.act && el.dataset.id===focusAction.id && !el.disabled);
-    target?.focus({preventScroll:true});
+    const target=[...surface.querySelectorAll('[data-act]:not(:disabled)')].find(el=>
+      ['act','id','choice','item','slot','kind'].every(key=>el.dataset[key]===focusAction[key]));
+    const summary=focusDisclosure
+      ? [...surface.querySelectorAll('details[data-gate-collapse]')].find(el=>el.dataset.gateCollapse===focusDisclosure)?.querySelector('summary')
+      : null;
+    (target || summary || surface.querySelector('.gate-details'))?.focus({preventScroll:true});
+  } else if (focusDisclosure) {
+    [...surface.querySelectorAll('details[data-gate-collapse]')]
+      .find(el=>el.dataset.gateCollapse===focusDisclosure)?.querySelector('summary')?.focus({preventScroll:true});
   }
+  surface.scrollTop=scroll;
   return true;
 }
 

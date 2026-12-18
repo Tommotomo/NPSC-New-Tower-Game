@@ -206,7 +206,7 @@ const GIFT_FALLBACK_NAMES = Object.freeze({
   'item.gift.caramel-box':'수제 캐러멜 과자 상자',
   'item.gift.honey-cake':'황금 벌꿀 케이크 상자',
   'item.gift.meat-pie':'따뜻한 화덕 고기파이',
-  'item.town.barley-ration':'종문성 보리 건빵',
+  'item.town.barley-ration':'겨울보리 건빵',
 });
 
 export function gateItemName(id) {
@@ -811,11 +811,16 @@ export function porchFrequency(state) {
   return typeof frequency==='string' && Object.hasOwn(PORCH_FREQUENCIES, frequency) ? frequency : '보통';
 }
 
+export function porchNotificationsEnabled(state) {
+  return state?.tower?.yard?.gate?.settings?.notifications===true;
+}
+
 export function initialGate() {
   return {
     v:1,
-    settings:{frequency:'보통'},
+    settings:{frequency:'보통', notifications:false},
     board:[],
+    replies:[],
     box:[],
     steps:{},
     again:{},
@@ -831,6 +836,7 @@ export function initialGate() {
     book:{},
     rareSeenDay:-999,
     teaLetter:{},
+    greetings:[],
     log:[],
   };
 }
@@ -850,7 +856,9 @@ export function restoreGate(yard) {
   const g=yard.gate;
   if (!plain(g.settings)) g.settings={};
   if (typeof g.settings.frequency!=='string' || !Object.hasOwn(PORCH_FREQUENCIES, g.settings.frequency)) g.settings.frequency='보통';
+  g.settings.notifications=g.settings.notifications===true;
   if (!Array.isArray(g.board)) g.board=[];
+  if (!Array.isArray(g.replies)) g.replies=[];
   if (!Array.isArray(g.box)) g.box=[];
   if (!plain(g.steps)) g.steps={};
   if (!plain(g.again)) g.again={};
@@ -891,7 +899,16 @@ export function restoreGate(yard) {
   if (!plain(g.book)) g.book={};
   if (!Number.isSafeInteger(g.rareSeenDay)) g.rareSeenDay=-999;
   if (!plain(g.teaLetter)) g.teaLetter={};
+  if (!Array.isArray(g.greetings)) g.greetings=[];
   if (!Array.isArray(g.log)) g.log=[];
+}
+
+function validRewards(list) {
+  return list===undefined || (Array.isArray(list) && list.length<=10 && list.every(r=>
+    plain(r) && typeof r.id==='string' && r.id.length>0 && r.id.length<=120 &&
+    typeof r.name==='string' && r.name.length>0 && r.name.length<=120 &&
+    Number.isSafeInteger(r.qty) && r.qty>0 && r.qty<=9999 &&
+    (r.original===undefined || r.original===true) && (r.returned===undefined || r.returned===true)));
 }
 
 function validBoardNote(n) {
@@ -905,11 +922,12 @@ function validBoardNote(n) {
   if (!Object.hasOwn(GATE_PAPERS,n.paper)) return false;
   if (n.src!==undefined && n.src!=='morning' && n.src!=='tea') return false;
   if (n.postedSlot!==undefined && (!Number.isSafeInteger(n.postedSlot) || n.postedSlot<0 || n.postedSlot>3)) return false;
+  if (!validRewards(n.rewards)) return false;
   return true;
 }
 
 function validBoxItem(b) {
-  if (!plain(b)) return false;
+  if (!plain(b) || !validRewards(b.rewards)) return false;
   return typeof b.noteId==='string' && b.noteId.length>0 && b.noteId.length<=80 &&
     GATE_PEOPLE_SET.has(b.from) &&
     typeof b.itemId==='string' && b.itemId.length>0 && b.itemId.length<=120 &&
@@ -928,11 +946,12 @@ function validTeaGuest(gst) {
   if (gst.dropIn!==undefined && typeof gst.dropIn!=='boolean') return false;
   if (gst.leaveAt!==undefined && !Number.isSafeInteger(gst.leaveAt)) return false;
   if (gst.done!==undefined && !plain(gst.done)) return false;
+  if (gst.done?.talkChoice!==undefined && (!['a','b'].includes(gst.done.talkChoice) || !(gst.rare ? gst.done.specialTalk : gst.done.talk))) return false;
   return true;
 }
 
 function validTrace(tr) {
-  if (!plain(tr)) return false;
+  if (!plain(tr) || !validRewards(tr.rewards)) return false;
   return typeof tr.person==='string' && tr.person.length>0 && tr.person.length<=40 &&
     (tr.ate===null || tr.ate===undefined || typeof tr.ate==='string');
 }
@@ -941,11 +960,27 @@ export function validGate(g) {
   if (g===undefined) return true;
   if (!plain(g) || g.v!==1) return false;
   if (g.settings!==undefined && (!plain(g.settings) || typeof g.settings.frequency!=='string' || !Object.hasOwn(PORCH_FREQUENCIES, g.settings.frequency))) return false;
+  if (g.settings?.notifications!==undefined && typeof g.settings.notifications!=='boolean') return false;
   if (!Array.isArray(g.board) || g.board.length>12 || !g.board.every(validBoardNote)) return false;
+  if (g.replies!==undefined && (!Array.isArray(g.replies) || g.replies.length>80 ||
+      !g.replies.every(n=>validBoardNote(n) && n.kind==='reply'))) return false;
   if (!Array.isArray(g.box) || g.box.length>6 || !g.box.every(validBoxItem)) return false;
   if (!plain(g.steps)) return false;
   for (const [k,v] of Object.entries(g.steps)) {
     if (!GATE_PEOPLE_SET.has(k) || !plain(v) || !Number.isSafeInteger(v.step) || v.step<0 || v.step>4) return false;
+    if (v.left!==undefined && (v.step!==3 || typeof v.left!=='boolean')) return false;
+    if (v.byNote!==undefined && (v.step!==4 || typeof v.byNote!=='boolean')) return false;
+    if (v.greetingChoice!==undefined && (v.step!==4 || !['','a','b'].includes(v.greetingChoice))) return false;
+  }
+  if (g.greetings!==undefined) {
+    if (!Array.isArray(g.greetings)) return false;
+    const names=new Set();
+    for (const row of g.greetings) {
+      if (!plain(row) || typeof row.person!=='string' || !row.person || row.person.length>40 || names.has(row.person)) return false;
+      if (typeof row.visitKey!=='string' || !row.visitKey || row.visitKey.length>40 || !['','a','b'].includes(row.choice)) return false;
+      if (row.kind!=='tea' && !(row.kind==='special' && PORCH_SPECIAL_GUESTS.some(spec=>spec.name===row.person && spec.activity))) return false;
+      names.add(row.person);
+    }
   }
   if (!plain(g.again)) return false;
   for (const [k,v] of Object.entries(g.again)) {

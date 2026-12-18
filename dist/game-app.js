@@ -116,7 +116,8 @@ import {
   feedAllLivestock, feedLivestock, harvestAllLivestock, harvestLivestock, processRanchRecipe,
   removeDutyPet, renameLivestock, selectRanchMount, startExpedition, startIncubation, startRanchAging, upgradeFacility,sellLivestock,startBreeding,claimBreeding,moveLivestock,shipRanchItem,shipAllRanchItems,unshipRanchItem} from './game/ranch.js';
 import {settleRanchShipping,shippingView} from './game/ranch-shipping.js';
-import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
+import {clearPorchTraces,dismissGateReply,doPorchFavor,gateSettlementDue,putGateItem,replyPorchGreeting,setPorchProp,setPorchTea,settleGateNotes,sharePorchTea,startPorchTeaTalk,startPorchVisit,takeGateItem,updatePorchSettings} from './game/gate-notes.js';
+import {porchNotificationsEnabled} from './game/gate-notes-data.js';
 import {addAnnexMemo,saveAnnexDiaryReply,annexRoomLabel,annexViewData,celebrateAnnexFeast,claimAnnexMilestone,claimAnnexNote,doAnnexRoutine,parseAnnexVoiceResponse,placeAnnexProp,prepareAnnexAiVoiceRequest,saveAnnexAiVoice,selectAnnexPartner,setAnnexTheme,setAnnexTimeOverride,startAnnexScene} from './game/annex.js';
 import {RANCH_SPECIES} from './game/ranch-data.js';
 import {changeLaboratorySelection, laboratorySelection, laboratoryTarget} from './ui/laboratory.js';
@@ -1075,9 +1076,6 @@ async function settleGateIfDue() {
   const ok = await update(next => { settled = settleGateNotes(next); });
   if (!ok || !settled) return;
   show();
-  if (settled.arrivals?.length) showToast('평상', settled.arrivals[0]+'이(가) 평상 앞에 찾아왔다.');
-  else if (settled.teaArrivals?.length) showToast('평상', settled.teaArrivals.join(' · ')+'이(가) 찻자리에 들렀다.');
-  else if (settled.teaLeft?.length) showToast('평상', settled.teaLeft.join(' · ')+'이(가) 잘 먹고 일어났다.');
 }
 
 async function syncMailIfNeeded() {
@@ -2194,7 +2192,10 @@ const porchArrived = createPorchArrivalTracker();
 function noticePorchArrivals() {
   if (!playing() || designPreview) return;
   // 장면 마침 소리보다 조금 늦게, 한 번에 여러 손님이 와도 노크는 한 차례만.
-  if (porchArrived(state)) sfx.playSequence([{id: 'porchKnock', delay: 180}]);
+  if (porchArrived(state) && porchNotificationsEnabled(state)) {
+    sfx.playSequence([{id: 'porchKnock', delay: 180}]);
+    showToast('평상', '새 손님이 평상에 들렀어요.');
+  }
 }
 
 function mapHost() {
@@ -2517,6 +2518,7 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   const page = id === 'field' ? fieldTab : id === 'journal' ? 'journal/'+journalTab : id === 'character' && editDraft && editSurface === 'character' ? 'character/edit' : id;
   const saved = id !== 'field' && previous?.page === page ? captureWindowView(host) : null;
   const surface = host.querySelector('.tool-body');
+  const porchWasOpen = id === 'cat' && Boolean(surface.querySelector('.yard-gate'));
   const refocusProfile = id === 'companion' && host.contains(document.activeElement) &&
     document.activeElement.matches('[data-act="select-companion"]');
   let patched = (id === 'cat' && (patchPetRoomSurface(surface, body) || patchYardSurface(surface, body)))
@@ -2528,6 +2530,19 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
     patched = true;
   }
   if (!patched) surface.innerHTML = body;
+  if (id === 'cat') {
+    const porch = surface.querySelector('.yard-gate');
+    if (porch && porchReturn.has(host)) porch.dataset.gateReturn = '';
+    if (!porch) porchReturn.delete(host);
+  }
+  if (id === 'cat' && !porchWasOpen) {
+    if (surface.querySelector('.yard-gate')) requestAnimationFrame(() => {
+      const tray = surface.querySelector('details[data-gate-collapse="tray"]');
+      if (!tray?.isConnected) return;
+      const layout = surface.querySelector('.gate-layout');
+      tray.open = getComputedStyle(layout).gridTemplateColumns.includes(' ');
+    });
+  }
   if (id==='field') restoreInventoryScroll(host);
   toolRender.set(host,{page,markup:body});
   if (saved && !patched) restoreWindowView(host,saved);
@@ -2535,6 +2550,20 @@ function renderInfoWindowNow(id,host,selectedCompanion) {
   else if (!patched && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (surface.isConnected && toolRender.get(host)?.markup === body) surface.scrollTop = 0; });
   else if (!patched) surface.scrollTop = 0;
   if (refocusProfile) surface.querySelector('[data-act="select-companion"][aria-pressed="true"]')?.focus({preventScroll:true});
+}
+
+const porchReturn = new WeakMap();
+
+function showPorchDetail(host, {focus=false}={}) {
+  const surface = host?.querySelector('.tool-body');
+  const detail = surface?.querySelector('.gate-details');
+  if (!detail) return;
+  const viewport = surface.getBoundingClientRect();
+  const bounds = detail.getBoundingClientRect();
+  const outOfView = bounds.top < viewport.top || bounds.top + 42 > viewport.bottom;
+  if (focus || outOfView) detail.focus({preventScroll:true});
+  if (outOfView) surface.scrollTop += bounds.top - viewport.top - 8;
+  return outOfView;
 }
 
 function renderPanel(host = dialog.open ? peek : $('play-tool')) {
@@ -3785,6 +3814,7 @@ function setGame(next) {
   diaryWriter.reset();
   checkDiaryOnLoad=true;
   annexUi = freshResidence();
+  gateUi = {sub:'now',pick:null};
   roomScenePending = false;
   fieldInventory = freshInventoryOptions();
   fieldSearch = {shop:'', bag:''}; fieldUsableOnly = false; fieldSort = {shop:'default', bag:'default'}; mapSearch = ''; mapSearchOpen = false;
@@ -5324,15 +5354,39 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('cat',host);
     return;
   }
-  if (action === 'gate-sub' || action === 'gate-pick-guest' || action === 'gate-pick-tea' || action === 'gate-pick-trace' || action === 'gate-pick-note') {
+  if (action === 'gate-sub' || ['gate-pick-guest','gate-pick-tea','gate-pick-trace','gate-pick-note','gate-pick-reply','gate-pick-greeting'].includes(action)) {
     if (action === 'gate-sub') gateUi = {...gateUi, sub:['now','tea','people'].includes(id) ? id : 'now'};
     else if (action === 'gate-pick-guest') gateUi = {...gateUi, sub:'now', pick:{kind:'guest', id}};
     else if (action === 'gate-pick-tea') gateUi = {...gateUi, sub:'now', pick:{kind:'tea', id}};
     else if (action === 'gate-pick-trace') gateUi = {...gateUi, sub:'now', pick:{kind:'trace', id:'traces'}};
-    else gateUi = {...gateUi, sub:'now', pick:{kind:'note', id}};
+    else gateUi = {...gateUi, sub:'now', pick:{kind:action.slice('gate-pick-'.length), id}};
     sfx.play('click');
     const host = playWindows.get('cat');
-    if (host) renderInfoWindow('cat',host);
+    if (host) {
+      const body = host.querySelector('.tool-body');
+      const scroll = body.scrollTop;
+      renderInfoWindow('cat',host);
+      if (action !== 'gate-sub' && showPorchDetail(host)) {
+        const context = button.closest('.gate-quick-guests') ? '.gate-quick-guests' : null;
+        porchReturn.set(host,{action,id,scroll,context});
+        host.querySelector('.yard-gate')?.setAttribute('data-gate-return','');
+      }
+    }
+    return;
+  }
+  if (action === 'gate-back-to-selection') {
+    const host = playWindows.get('cat');
+    const origin = porchReturn.get(host);
+    if (!origin) return;
+    porchReturn.delete(host);
+    const body = host.querySelector('.tool-body');
+    const controls = body.querySelectorAll('[data-act]:not(:disabled)');
+    const matches = [...controls].filter(el=>
+      el.dataset.act===origin.action && (el.dataset.id || '')===origin.id && el.getClientRects().length);
+    const opener = origin.context ? matches.find(el=>el.closest(origin.context)) || matches[0] : matches[0];
+    body.scrollTop = origin.scroll;
+    (opener || host.querySelector('[data-act="yard-tab"][data-id="gate"]'))?.focus({preventScroll:true});
+    body.querySelector('.yard-gate')?.removeAttribute('data-gate-return');
     return;
   }
   if (action === 'gate-focus-cork') {
@@ -5341,17 +5395,23 @@ document.addEventListener('click',async event => {
     host?.querySelector('#gate-cork')?.scrollIntoView?.({behavior:'smooth', block:'center'});
     return;
   }
-  if (action === 'gate-visit' || action === 'gate-talk' || action === 'gate-special-talk') {
+  if (['gate-visit','gate-talk','gate-special-talk','gate-reply-greeting'].includes(action)) {
     if (!canAct()) return;
-    let visit = null;
-    const ok = await update(next => { visit = action === 'gate-special-talk' ? startPorchSpecialTalk(next,{person:id,visitKey:button.dataset.visit,expectedRevision:Number(button.dataset.revision)}) : action === 'gate-talk' ? startPorchTeaTalk(next, id) : startPorchVisit(next, id); });
-    if (!ok || !visit) return;
-    if (action === 'gate-visit') gateUi = {...gateUi, pick:null};
+    const selected = gateUi.pick;
+    const {choice='',visit:visitKey,revision} = button.dataset;
+    const commands = {
+      'gate-visit':next=>startPorchVisit(next,id,choice,visitKey),
+      'gate-talk':next=>startPorchTeaTalk(next,id,choice,visitKey),
+      'gate-special-talk':next=>startPorchSpecialTalk(next,{person:id,choice,visitKey,expectedRevision:Number(revision)}),
+      'gate-reply-greeting':next=>replyPorchGreeting(next,id,choice,visitKey),
+    };
+    button.disabled = true;
+    const ok = await update(next => { commands[action](next); });
+    button.disabled = false;
+    if (!ok) return;
     sfx.play('click');
     show();
-    const runVisit = () => { void chooseScene('act', visit.declaration, state.turn); };
-    if (playWindows.size) closePanel(runVisit);
-    else runVisit();
+    if (selected === gateUi.pick && action !== 'gate-reply-greeting') showPorchDetail(playWindows.get('cat'), {focus:true});
     return;
   }
   if (action==='annex-diary-reroll') return rerollResidenceDiary(button);
@@ -5646,7 +5706,11 @@ document.addEventListener('click',async event => {
     'gate-put':next=>putGateItem(next,id,button.dataset.item).message,
     'gate-take':next=>takeGateItem(next,id).message,
     'gate-dismiss':next=>{const r=dismissGateReply(next,id);gateUi={...gateUi,pick:null};return r.message || '';},
-    'gate-tea':next=>setPorchTea(next,id || null).message,
+    'gate-tea':next=>{
+      const field=button.closest('[data-gate-qty-row]')?.querySelector('.ds-stepper__input, select[data-gate-qty]');
+      const slot=button.dataset.slot===undefined ? null : Number(button.dataset.slot);
+      return setPorchTea(next,id || null,slot,field ? Number(field.value) : 1).message;
+    },
     'gate-prop':next=>setPorchProp(next,id || null).message,
     'gate-share':next=>sharePorchTea(next,id,Number(button.dataset.slot)).message,
     'gate-favor':next=>doPorchFavor(next,id,button.dataset.choice || '').message,
@@ -5683,7 +5747,10 @@ document.addEventListener('click',async event => {
       : action === 'pet-room-theme' ? (button.dataset.species === 'dog' || yardTab === 'dogs')
       : action === 'cat-nest-play' && animalEntry(state,state?.tower?.cats?.active?.id)?.species === 'dog';
     if (ok && action === 'cat-care') flashNestPetHeart(playWindows.get('cat'), id);
-    if (ok && line) showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('gate-') ? '평상' : action.startsWith('annex-') ? annexRoomLabel(state) : action.startsWith('kitchen-') ? '주방' : action.startsWith('yard-research') ? '연구실' : '뒤뜰', line);
+    if (ok && line) {
+      if (action.startsWith('gate-')) announce(line);
+      else showToast(action.startsWith('cat-') || action.startsWith('pet-room-') ? (dogAct ? '강아지 방' : '고양이 방') : action.startsWith('annex-') ? annexRoomLabel(state) : action.startsWith('kitchen-') ? '주방' : action.startsWith('yard-research') ? '연구실' : '뒤뜰', line);
+    }
     if (ok && shipped) showToast('납품 상자', '수거꾼이 '+shipped.count+'개를 가져갔다 · 동화 '+shipped.coins+'닢');
     sfx.play(action.startsWith('cat-') ? (dogAct ? 'bark' : 'meow') : (ok && action === 'ranch-buy-hay') || action === 'pet-room-prop' || action === 'yard-craft' || action === 'yard-upgrade-buy' || action === 'kitchen-pantry-deliver' || action === 'annex-note' ? 'buy' : action === 'yard-research' || action === 'annex-milestone' || action === 'annex-feast' ? 'questAccept' : 'click');
     return;
@@ -5971,6 +6038,17 @@ document.addEventListener('toggle', event => {
   if (event.target?.matches?.('[data-guild-expedition-fold]') && state) setExpeditionActionsOpen(event.target.open, state);
 }, true);
 document.addEventListener('change',async event => {
+  if (event.target.matches?.('[data-porch-notifications]')) {
+    const control = event.target;
+    if (!state || state.pendingReply || designPreview) return;
+    const notifications = control.checked;
+    const ok = await update(next => updatePorchSettings(next,{notifications})
+      ? {skipCheckpointMerge:true,preserveRewindUndo:true}
+      : {skipSave:true});
+    if (!ok) control.checked = porchNotificationsEnabled(state);
+    else sfx.play('click');
+    return;
+  }
   if (event.target.matches?.('[data-lab-control]')) {
     const key=event.target.dataset.labControl;
     const value=key==='qty' ? Math.max(1,Math.min(20,Math.floor(Number(event.target.value)||1))) : event.target.value;

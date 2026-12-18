@@ -1,4 +1,5 @@
 import {placeById} from '../game/data.js';
+import {porchNotificationsEnabled} from '../game/gate-notes-data.js';
 import {dsIcon, escapeHTML as h, icon, popupHead, renderButton} from './shared.js';
 import {renderSystemReceipt} from './combat-log.js';
 import {clampPopupHeight, clampPopupPlace, clampPopupWidth} from './scene-popovers.js';
@@ -552,10 +553,12 @@ export function collectNewSystemLogNotices(state) {
   const seen = seenLogIdsBySlot.get(slotId) || new Set();
   const recent = (recentEmittedBySlot.get(slotId) || []).filter(row => Date.now() - row.ts < 3500);
   const fresh = [];
+  const porchNotices = porchNotificationsEnabled(state);
 
   for (const entry of state.log) {
     if (entry?.role !== 'system' || !entry.id || seen.has(entry.id)) continue;
     seen.add(entry.id);
+    if (entry.gateAction && !porchNotices) continue;
     if (isSceneInlineSystemEntry(entry)) continue;
     const text = String(entry.text || '').trim();
     if (!text) continue;
@@ -595,7 +598,9 @@ export function collectNotices(state) {
   const merged = [];
   const logNormsByTurn = new Map();
 
-  const logEntries = (state.log || []).filter(entry => entry?.role === 'system' && String(entry.text || '').trim());
+  const porchNotices = porchNotificationsEnabled(state);
+  const logEntries = (state.log || []).filter(entry => entry?.role === 'system' && String(entry.text || '').trim()
+    && (!entry.gateAction || porchNotices));
   for (let i = logEntries.length - 1; i >= 0; i -= 1) {
     const entry = logEntries[i];
     const id = 'log:' + (entry.id || i);

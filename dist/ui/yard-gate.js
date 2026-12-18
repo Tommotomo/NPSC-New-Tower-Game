@@ -3,6 +3,7 @@
 // 요청함은 제공 원본에서 최종 표시 크기로 추출한 그림을 1배로 쓴다. 종이의 기울기는 원본에 포함되어 있다.
 // 화면 글자는 페이퍼로지, 펼친 쪽지 본문은 발신인별 손글씨.
 import {dsIcon, escapeHTML as h} from './shared.js';
+import {dsBadge, dsButton, dsQtyAction} from './ds/primitives.js';
 import {handwritingAttr} from './handwriting-map.js';
 import {
   gateItemName,
@@ -19,7 +20,7 @@ import {backyardMinutes} from '../game/world-clock.js';
 import {PORCH_SLOT_HOURS} from '../game/gate-notes-data.js';
 import {porchTrayCap} from '../game/yard-upgrades-data.js';
 import {porchSpecialView} from '../game/porch-special.js';
-import {porchSpecialControls} from './porch-special.js';
+import {porchDialogue, porchSpecialControls} from './porch-special.js';
 
 const ART = './assets/yard/';
 const BOARD_ART = `${ART}request-board/`;
@@ -66,7 +67,8 @@ const gradeFilters = ()=>`<svg class="gate-defs" data-ds-svg="defs" width="0" he
   `<filter id="gate-g-${k}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${m.map(r=>`${r[0]} ${r[1]} ${r[2]} 0 ${r[3]}`).join(' ')} 0 0 0 1 0"/></filter>`).join('')}</svg>`;
 const gradeStyle = k=>k ? ` style="filter:url(#gate-g-${k})"` : '';
 
-const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
+const TONES={point:'accent',ok:'success',warn:'warning',sub:'info'};
+const chip = (label,tone='')=>dsBadge({label,tone:TONES[tone] || 'neutral'});
 
 const ICON_CUP = dsIcon('cup', {size: 'lg', className: 'gate-ico'});
 const ICON_PARCEL = dsIcon('package', {size: 'lg', className: 'gate-ico'});
@@ -80,22 +82,23 @@ function span(minutes) {
 }
 
 function defaultSelection(view) {
-  if (view.guests.length) return {kind:'guest', id:view.guests[0].person};
-  if (view.teaGuests.length) return {kind:'tea', id:view.teaGuests[0].person};
-  if (view.traces.length) return {kind:'trace', id:'traces'};
   const reply=view.notes.find(n=>n.kind==='reply');
   if (reply) return {kind:'note', id:reply.id};
   const ready=view.notes.find(n=>n.canGive);
   if (ready) return {kind:'note', id:ready.id};
+  if (view.guests.length) return {kind:'guest', id:view.guests[0].person};
+  if (view.teaGuests.length) return {kind:'tea', id:view.teaGuests[0].person};
   if (view.notes.length) return {kind:'note', id:view.notes[0].id};
+  if (view.traces.length) return {kind:'trace', id:'traces'};
   return {kind:'empty', id:null};
 }
 
 function resolveSelection(view, pick) {
-  if (pick?.kind==='guest' && view.guests.some(g=>g.person===pick.id)) return pick;
+  if (pick?.kind==='guest' && (view.guests.some(g=>g.person===pick.id) || view.visitReplies?.some(g=>g.person===pick.id))) return pick;
   if (pick?.kind==='tea' && view.teaGuests.some(g=>g.person===pick.id)) return pick;
   if (pick?.kind==='trace' && view.traces.length) return pick;
   if (pick?.kind==='note' && view.notes.some(n=>n.id===pick.id)) return pick;
+  if (pick?.kind==='reply' && view.replies?.some(n=>n.id===pick.id)) return pick;
   return defaultSelection(view);
 }
 
@@ -120,24 +123,41 @@ function itemRow(icon, name, sub, button, {wish=false, on=false}={}) {
   </li>`;
 }
 
+const reasonAttr = reason=>reason ? `title="${h(reason)}"` : '';
+const trayName = (name,quality)=>quality && !/★$/u.test(name) ? `${name} ${'★'.repeat(quality)}` : name;
+
+function disclosure(key,title,content,{className='',hint=''}={}) {
+  return `<details class="gate-disclosure ${className}" data-gate-collapse="${h(key)}">
+    <summary><b>${h(title)}</b>${hint ? `<span class="gate-panel-meta">${h(hint)}</span>` : ''}${dsIcon('chevron-down',{size:'sm'})}</summary>
+    <div class="gate-disclosure-content">${content}</div>
+  </details>`;
+}
+
+function rewardList(rewards=[],{received=false,eta='',fallback=''}={}) {
+  if (!rewards.length && !fallback) return '';
+  const returned=rewards.filter(item=>item.returned);
+  const gifts=rewards.filter(item=>!item.returned);
+  const text=items=>items.map(item=>`${h(item.name)} ${h(item.qty)}개`).join(' · ');
+  return `<div class="gate-reward" role="group" aria-label="${received ? '가방에 들어옴' : '받을 답례'}" data-received="${received}">
+    <div class="gate-reward-head">${dsIcon(received ? 'circle-check' : 'package',{size:'sm'})}<b>${received ? '가방에 들어옴' : '받을 답례'}</b>
+      ${eta ? `<span>${h(eta)}</span>` : ''}</div>
+    ${returned.length ? `<p><span>내 몫으로 남긴 것</span> ${text(returned)}</p>` : ''}
+    ${gifts.length || fallback ? `<p><span>답례품</span> ${gifts.length ? text(gifts) : h(fallback)}</p>` : ''}
+  </div>`;
+}
+
 // ------------------------------------------------------------------ 상태 띠
 
 function statusBar(view) {
-  const who=view.guests[0]?.person
-    || view.teaGuests[0]?.person
-    || view.notes.find(n=>n.kind==='reply')?.from
-    || view.notes.find(n=>n.canGive)?.from
-    || '';
-  let lead=h(view.guide);
-  if (who) lead=lead.replace(h(who), `<b>${h(who)}</b>`);
-  const hotNotes=view.notes.some(n=>n.canGive || n.kind==='reply');
-  const totalGuests=view.guests.length + view.teaGuests.length;
-  const pct=Math.round(view.chance * 100);
-  const count=(name,value,hot)=>`<span class="yard-chip gate-count"${hot ? ' data-tone="point"' : ''}>${h(name)} <b${hot ? ' data-hot="true"' : ''}>${h(value)}</b></span>`;
+  const reply=view.notes.find(n=>n.kind==='reply');
+  const guest=view.guests[0] || view.teaGuests[0];
+  const lead=reply ? `${reply.from}의 답례가 가방에 들어왔어.`
+    : guest ? `${josa(guest.unmet ? '손님' : guest.person,'이','가')} 평상에 들렀어.`
+    : view.notes.some(n=>n.canGive) ? '가방에서 넣을 수 있는 부탁이 있어.'
+    : '평상은 지금 조용해.';
   return `<div class="yard-status yard-pet-status gate-status">
-    <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${lead}</span></span>
-    <span class="yard-status-gap"></span>
-    ${count('오늘 손님', view.frequency==='끔' ? `${view.todayCount}명 · 방문 끔` : `${view.todayCount}/${view.todayCap}`, totalGuests > 0)}${count('끌림', String(view.attraction), pct >= 40)}${count('쪽지', view.notes.length+'/3', hotNotes)}<span class="yard-chip gate-count"${pct >= 40 ? ' data-tone="point"' : ''} title="약속 손님과 특별 상인을 합쳐 시간대당 새 손님은 한 명만 와. 아직 아무도 오지 않았을 때만 추가 방문을 판정해.">${view.slotVisitorArrived ? '이번 시간대 방문 완료 · ' : view.slotRolled ? `이번 시간대 판정 끝(${view.slotRollPct}%) · ` : ''}다음 판정 ${h(view.nextSlotLabel)} · <b${pct >= 40 ? ' data-hot="true"' : ''}>${pct}%</b></span>
+    <span class="gate-lead"><i class="gate-lead-dot" aria-hidden="true"></i><span>${h(lead)}</span></span>
+    ${view.frequency==='끔' ? chip('방문 끔') : ''}
   </div>`;
 }
 
@@ -272,24 +292,27 @@ function noteWhen(note, mDay) {
 }
 
 // 판 위에는 이름·시간과 답례 상태만. 내용은 기존 선택 동작으로 펼쳐 본다.
-function noteCard(note, sel, slot, mDay) {
+function noteCard(note, sel, slotIndex, mDay) {
+  const slot=PIN_SLOTS[slotIndex];
   const active=sel.kind==='note' && sel.id===note.id;
   const when=noteWhen(note,mDay);
   const paper=Object.hasOwn(PAPER_ART,note.paper) ? note.paper : 'notebook';
   const [file,pw,ph,name,sw,sh]=PAPER_ART[paper];
-  const sticker=`<img class="gate-sticker" src="${BOARD_ART}${name}.png" width="${sw}" height="${sh}" style="left:${pw-sw+4}px;top:${ph-sh+4}px" alt="" draggable="false">`;
-  const state=note.kind==='reply' ? '답례 도착' : note.boxed ? '쪽지함 접수' : note.canGive ? '지금 들어줄 수 있음' : '부탁';
-  return `<button type="button" class="gate-pin-card${note.canGive ? ' is-ready' : ''}" data-note-paper="${paper}"${when.length>10?' data-long-date':''} data-act="gate-pick-note" data-id="${h(note.id)}" aria-pressed="${active}" aria-label="${h(note.from)}의 쪽지 · ${h(state)}"
-    style="left:${slot.x-Math.floor(pw/2)}px;top:${slot.y}px;width:${pw}px;height:${ph}px;background-image:url('${BOARD_ART}${file}.png')">
-    <span class="gate-pin-text"${handwritingAttr(note.from)}><strong class="gate-pin-from">${h(note.from)}</strong><span class="gate-pin-when">${h(when)}</span>${note.kind==='reply' ? '<span class="gate-pin-badge">답례 도착</span>' : ''}</span>
+  const sticker=`<img class="gate-sticker" src="${BOARD_ART}${name}.png" width="${sw}" height="${sh}" alt="" draggable="false">`;
+  const missing=note.qty-Math.max(0,...(note.bag || []).map(item=>item.count||0));
+  const state=note.kind==='reply' ? '답례 도착' : note.boxed ? '접수됨' : note.canGive ? '준비됨' : note.cat==='pet' ? '나들이 부탁' : `${Math.max(1,missing)}개 부족`;
+  const tone=note.kind==='reply' || note.canGive ? 'success' : note.boxed ? 'info' : 'neutral';
+  return `<button type="button" class="gate-pin-card${note.canGive ? ' is-ready' : ''}" data-pin-slot="${slotIndex}" data-note-paper="${paper}"${when.length>10?' data-long-date':''} data-act="gate-pick-note" data-id="${h(note.id)}" aria-pressed="${active}" aria-label="${h(note.from)}의 쪽지 · ${h(state)}"
+    style="--pin-left:${slot.x-Math.floor(pw/2)}px;--pin-top:${slot.y}px;--pin-width:${pw}px;--pin-height:${ph}px;background-image:url('${BOARD_ART}${file}.png')">
+    <span class="gate-pin-text"${handwritingAttr(note.from)}><strong class="gate-pin-from">${h(note.from)}</strong><span class="gate-pin-when">${h(when)}</span>${dsBadge({label:state,tone,className:'gate-pin-status',attrs:'data-surface="parchment"'})}</span>
     ${sticker}
   </button>`;
 }
 
 function corkboard(view, sel) {
-  const cards=view.notes.slice(0,3).map((note,i)=>noteCard(note, sel, PIN_SLOTS[i], view.morningDay));
+  const cards=view.notes.slice(0,3).map((note,i)=>noteCard(note, sel, i, view.morningDay));
   for (let i=cards.length; i<3; i++) {
-    cards.push(`<div class="gate-pin-empty" style="left:${PIN_SLOTS[i].x-51}px;top:${PIN_SLOTS[i].y+7}px" aria-hidden="true"><b>빈 자리</b><span>손님 몫</span><img class="gate-sticker" src="${BOARD_ART}clover.png" width="26" height="31" alt="" draggable="false"></div>`);
+    cards.push(`<div class="gate-pin-empty" data-pin-slot="${i}" style="--pin-left:${PIN_SLOTS[i].x-51}px;--pin-top:${PIN_SLOTS[i].y+7}px" aria-hidden="true"><b>빈 자리</b><span>손님 몫</span><img class="gate-sticker" src="${BOARD_ART}clover.png" width="26" height="31" alt="" draggable="false"></div>`);
   }
   return `<section class="gate-cork" id="gate-cork" aria-label="요청함">
     <div class="gate-cork-board">
@@ -311,21 +334,21 @@ function dishIcon(itemId) {
 }
 
 function teaPanel(state, view) {
-  const off=view.block ? ` disabled title="${h(view.block)}"` : '';
   const pct=Math.round(view.chance * 100);
   const nightNoLight=view.slotIdx===3 && !view.tea.deco?.light;
-  const badges=chip(`끌림 ${view.attraction}`, view.attraction >= 10 ? 'ok' : '')
-    + chip(nightNoLight ? '밤 · 불빛 필요' : `손님 올 확률 ${pct}%`, nightNoLight ? 'warn' : 'point');
+  const cap=view.tea.trayCap ?? porchTrayCap(state);
+  const count=view.tea.tray.reduce((sum,item)=>sum+(item.qty || 0),0);
+  const off=view.block ? ` disabled title="${h(view.block)}"` : '';
 
   const trayRows=view.tea.tray.map((t,i)=>{
     const meta=t.itemId
-      ? [t.label, t.tagLabel, t.quality >= 2 ? '★★' : '', t.fresh && t.warm ? '김 오름' : ''].filter(Boolean).join(' · ')
-      : `${t.label} · 가방에서 다과를 골라 올려 둬`;
+      ? [t.label, t.tagLabel, t.fresh && t.warm ? '김 오름' : ''].filter(Boolean).join(' · ')
+      : t.label;
     return itemRow(
       `<span class="gate-dish-box">${t.itemId ? dishIcon(t.itemId) : ''}</span>`,
-      t.itemId ? `${h(t.name)} ×${t.qty}` : '비어 있음',
+      t.itemId ? `${h(trayName(t.name,t.quality))} ×${t.qty}` : '빈 자리',
       h(meta),
-      t.itemId ? `<button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="gate-tea" data-id="clear:${i}"${off}><span>치우기</span></button>` : '',
+      t.itemId ? dsButton({label:'치우기',size:'sm',action:'gate-tea',id:`clear:${i}`,ariaLabel:`${t.name} 가방에 도로 넣기`,disabled:Boolean(view.block),attrs:reasonAttr(view.block)}) : '',
       {on:Boolean(t.itemId)});
   }).join('');
 
@@ -335,11 +358,16 @@ function teaPanel(state, view) {
   }).join('');
 
   const bag=view.tea.bag.length
-    ? `<ul class="gate-item-list gate-bag">${view.tea.bag.map(it=>itemRow(
-      `<span class="gate-dish-box">${dishIcon(it.id)}</span>`,
-      h(it.name),
-      `${h(it.tagLabel)}${it.quality>=2 ? ' · ★★' : ''} · 보유 ${it.count}개`,
-      `<button type="button" class="ds-btn ds-btn--primary ds-btn--sm cat-btn is-mini is-primary" data-act="gate-tea" data-id="${h(it.id)}"${off}><span>올리기</span></button>`)).join('')}</ul>`
+    ? `<ul class="gate-item-list gate-bag">${view.tea.bag.map(it=>{
+        const index=view.tea.tray.findIndex(entry=>entry.itemId===it.id && entry.qty<cap);
+        const slot=index>=0 ? index : view.tea.tray.findIndex(entry=>!entry.itemId);
+        const max=slot===-1 ? 0 : Math.min(it.count,cap-(view.tea.tray[slot].qty || 0));
+        const reason=view.block || (max<1 ? '찻상에 빈자리가 없어.' : '');
+        const button={label:'올리기',size:'sm',action:'gate-tea',id:it.id,ariaLabel:`${it.name} 찻상에 올리기`,disabled:Boolean(reason),attrs:[reasonAttr(reason),slot>=0 ? `data-slot="${slot}"` : ''].join(' ')};
+        const action=max>1 ? dsQtyAction({size:'sm',attrs:'data-gate-qty-row',stepper:{max,value:1,label:`${it.name} 올릴 수량`,disabled:Boolean(reason),attrs:'data-gate-qty'},button:{...button,variant:'secondary'}})
+          : dsButton(button);
+        return itemRow(`<span class="gate-dish-box">${dishIcon(it.id)}</span>`,h(trayName(it.name,it.quality)),`${h(it.tagLabel)} · 보유 ${it.count}개`,action);
+      }).join('')}</ul>`
     : '<p class="yard-empty">가방에 차나 다과가 없어. 주방에서 차를 끓이거나 요리해 올려 둬.</p>';
 
   const decoItems=PORCH_PROPS.map(p=>{
@@ -352,22 +380,18 @@ function teaPanel(state, view) {
     </button>`;
   }).join('');
 
-  return `<section class="gate-panel gate-tea" aria-label="찻상 · 평상 차림">
-    ${panelHead('찻상 · 평상 차림', `다과는 손님에게 내면 줄어 · 장식 ${PORCH_PROPS.length}종을 ${PORCH_DECO_SLOTS.length}자리에`, badges)}
+  return `<section class="gate-panel gate-tea" aria-label="찻상 · 평상 차림">${disclosure('tray','찻상 · 평상 차림',`
     <div class="gate-block">
-      ${label('다과 세 자리', `한 자리 ${porchTrayCap(state)}개까지 · 치우면 가방으로`)}
+      ${label('다과 세 자리', `한 자리 ${cap}개까지`)}
       <ul class="gate-item-list">${trayRows}</ul>
+      <p class="gate-panel-meta">손님이 먹은 다과는 한 개씩 줄어들어. 치운 다과는 가방으로 돌아와.</p>
     </div>
-    <div class="gate-block">
-      ${label('오늘 평상에서 풍기는 것', '손님 취향과 겹칠수록 잘 와')}
-      <div class="gate-smells">${smellsHtml}</div>
-    </div>
-    <div class="gate-block">
-      ${label('가방 · 올릴 수 있는 다과', view.tea.bag.length ? `${view.tea.bag.length}종` : '')}
-      ${bag}
-    </div>
-    <div class="gate-block is-foot">${label(`꾸미기 ${PORCH_PROPS.length}종`, '같은 자리는 교체 · 배치된 장식을 누르면 치우기')}<div class="gate-deco-grid">${decoItems}</div></div>
-  </section>`;
+    ${disclosure('tray-bag','가방에서 다과 올리기',bag,{hint:`${view.tea.bag.length}종`})}
+    ${disclosure('tray-deco','꾸미기',`<div class="gate-deco-grid">${decoItems}</div>`,{hint:`${PORCH_DECO_SLOTS.length}자리`})}
+    ${disclosure('tray-scent','방문 확률과 끌림',`<div class="gate-acts">${chip(`끌림 ${view.attraction}`)}${chip(nightNoLight ? '밤에는 불빛 필요' : `다음 판정 ${view.nextSlotLabel} · ${pct}%`,nightNoLight ? 'warn' : 'point')}</div>
+      <p class="gate-panel-meta">${view.slotVisitorArrived ? '이번 시간대에는 손님이 다녀갔어.' : '차림이 취향과 겹치면 손님이 들를 가능성이 높아.'}</p>
+      <div class="gate-smells">${smellsHtml}</div>`)}
+  `,{className:'gate-tray-disclosure',hint:`다과 ${count}개`})}</section>`;
 }
 
 // ------------------------------------------------------------------ 오른쪽 가운데: 손님 · 흔적 · 펼친 쪽지
@@ -380,61 +404,51 @@ function memoSheet(person, paper, text, stamp='') {
   </div>`;
 }
 
-function guestSwitcher(view, sel) {
+function guestSwitcher(view, sel, compact=false) {
   const tabs=[];
+  const guestButton=(kind,id,title,description,pressed)=>dsButton({
+    action:`gate-pick-${kind}`,id,ariaLabel:`${title} · ${description}`,size:'sm',variant:'secondary',pressed,
+    label:title,attrs:`title="${h(description)}"`,
+  });
   for (const g of view.guests) {
     const on=sel.kind==='guest' && sel.id===g.person;
-    tabs.push(`<button type="button" class="gate-gtab${on ? ' is-on' : ''}" data-act="gate-pick-guest" data-id="${h(g.person)}" aria-pressed="${on}"><b>${h(g.person)}</b><small>대문 · 쪽지 손님</small></button>`);
+    tabs.push(guestButton('guest',g.person,g.person,'대문 · 쪽지 손님',on));
   }
   for (const g of view.teaGuests) {
     const on=sel.kind==='tea' && sel.id===g.person;
     const title=g.unmet && g.seat==='F' ? '???' : g.person;
     const sub=g.rare ? '대문 앞 · 귀한 손님' : `${g.seatLabel} · ${g.first ? '처음' : '또 옴'}`;
-    tabs.push(`<button type="button" class="gate-gtab${on ? ' is-on' : ''}" data-act="gate-pick-tea" data-id="${h(g.person)}" aria-pressed="${on}"><b>${h(title)}</b><small>${h(sub)}</small></button>`);
+    tabs.push(guestButton('tea',g.person,title,sub,on));
   }
   if (view.traces.length) {
     const on=sel.kind==='trace';
-    tabs.push(`<button type="button" class="gate-gtab${on ? ' is-on' : ''}" data-act="gate-pick-trace" data-id="traces" aria-pressed="${on}"><b>다녀간 흔적</b><small>${view.traces.length}명</small></button>`);
+    tabs.push(guestButton('trace','traces','다녀간 흔적',`${view.traces.length}명`,on));
   }
-  if (tabs.length <= 1) return '';
-  return `<div class="gate-gtabs" role="group" aria-label="평상 손님 선택">${tabs.join('')}</div>`;
+  if (tabs.length <= (compact ? 0 : 1)) return '';
+  return `<div class="gate-gtabs${compact ? ' gate-quick-guests' : ''}" role="group" aria-label="평상 손님 선택">${tabs.join('')}</div>`;
 }
 
 function guestPanel(view, guest, sel) {
-  const blocked=Boolean(view.block) || !view.atPorchPlace;
   const reason=view.block || (!view.atPorchPlace ? '0층이나 거처 도시에서만 맞이할 수 있어.' : '');
-  const days=guest.daysLeft!==null ? ` · ${guest.daysLeft}일 더 기다림` : '';
+  const days=Number.isInteger(guest.daysLeft) ? ` · ${guest.daysLeft}일 더 기다림` : '';
   const memo=guest.entry?.reply || '';
-  const tea=view.tea.itemName
-    ? `<div class="gate-strip is-ok">${ICON_CUP}<span class="gate-strip-text"><small>찻상에 올려 둔 차</small><b>${h(view.tea.itemName)} 한 잔을 함께 내어 줘</b></span></div>`
-    : `<div class="gate-strip">${ICON_CUP}<span class="gate-strip-text"><small>찻상이 비어 있어</small><b>왼쪽 찻상에 차를 올려 두면 함께 내어 줘</b></span></div>`;
   return `<section class="gate-panel gate-letter" aria-label="평상 손님">
     ${guestSwitcher(view, sel)}
     ${panelHead(`${h(guest.person)} · 쪽지 손님`, `쪽지를 주고받은 이웃${days}`, chip('평상 방문','point'))}
-    ${memo ? memoSheet(guest.person, guest.entry?.paper || 'notebook', memo) : ''}
-    <p class="gate-text">쪽지 부탁을 들어준 뒤 처음으로 직접 찾아왔어. 평상에서 인사를 나누면 <b>「트인 사이」</b>가 돼.</p>
-    ${tea}
-    <div class="gate-block is-foot">
-      <div class="gate-facts">
-        <p><span>맞이하면</span> <b>호감 +3</b> <span>· 한 번, 하루 한도 안에서</span></p>
-        <p><span>트인 사이</span> <b>신뢰 10부터 안부 편지</b> <span>· 둘러보기에서 자주 마주침</span></p>
-      </div>
-      <div class="gate-acts">
-        <button type="button" class="cat-btn is-primary" data-act="gate-visit" data-id="${h(guest.person)}"${blocked ? ` disabled title="${h(reason)}"` : ''}><span>평상으로 나가 맞이하기</span></button>
-        <span class="gate-panel-meta">${h(blocked ? reason : '장면이 한 턴 이어져.')}</span>
-      </div>
-    </div>
+    ${porchDialogue(guest.dialogue,{person:guest.person,action:'gate-visit',blocked:reason,greet:true})}
+    ${guest.dialogue?.reply ? '' : '<p class="gate-panel-meta">인사를 나누면 트인 사이가 돼.</p>'}
+    ${memo ? disclosure(`visit-${guest.person}`,'지난 답례 쪽지',memoSheet(guest.person,guest.entry?.paper || 'notebook',memo)) : ''}
   </section>`;
 }
 
 function teaGuestPanel(view, gst, sel, state) {
-  const off=view.block ? ` disabled title="${h(view.block)}"` : '';
+  const reason=view.block || (!view.atPorchPlace ? '0층이나 거처 도시에서만 직접 맞이할 수 있어.' : '');
   if (gst.rare) {
     const special=porchSpecialView(state,gst.person);
     if (['보리 영감','소해'].includes(gst.person)) return `<section class="gate-panel gate-letter" aria-label="평상 특별 손님">
       ${guestSwitcher(view,sel)}
       ${panelHead(h(gst.person),h(special?.title || '이번 시간대 방문이 끝났어'),chip('귀한 손님','warn'))}
-      ${special ? `<p class="gate-say">“${h(special.greeting)}”</p>${porchSpecialControls(special,view.block)}` : ''}
+      ${special ? porchSpecialControls(special,reason) : ''}
     </section>`;
     const dotom=gst.person==='도톰', shopId=dotom ? 'dotom' : 'mago';
     const shopName=dotom ? '도톰의 식재료 좌판' : '마고의 짐수레';
@@ -444,7 +458,7 @@ function teaGuestPanel(view, gst, sel, state) {
       ${panelHead(`${h(gst.person)} · 귀한 손님`, '다과와 장식이 풍성할 때 가끔 들르는 떠돌이 상인', chip('귀한 손님','warn'))}
       <p class="gate-say">“${h(gst.ex)}”</p>
       <p class="gate-text">상점의 「${h(shopName)}」에서 구경해 봐. ${stockText} 다음 시간대가 되면 ${h(gst.person)}${dotom ? '이' : '가'} 길을 떠나.</p>
-      <div class="gate-acts"><button type="button" class="cat-btn is-primary" data-act="open-panel" data-id="field" data-field-tab="shop" data-shop-id="${shopId}"${off}><span>${h(shopName)} 구경하기</span></button></div>
+      <div class="gate-acts">${dsButton({label:`${shopName} 구경하기`,variant:'primary',action:'open-panel',id:'field',disabled:Boolean(view.block),attrs:`data-field-tab="shop" data-shop-id="${shopId}" ${reasonAttr(view.block)}`})}</div>
     </section>`;
   }
 
@@ -454,158 +468,137 @@ function teaGuestPanel(view, gst, sel, state) {
     + (gst.hasLetter ? chip('계기 편지','ok') : '')
     + (gst.stayLabel ? chip(h(gst.stayLabel)) : '');
 
-  // ① 다과 나누기
-  const trayAvail=view.tea.tray.map((t,i)=>t.itemId ? {...t, idx:i} : null).filter(Boolean);
-  let step1='';
+  let share='';
   if (gst.done?.share) {
     const sh=gst.done.share;
-    step1=`<div class="gate-step is-done">
-      <div class="gate-step-head"><b>① 다과 나누기${sh.self ? ' · 스스로 집어 먹음' : ''}</b>${chip(sh.label, sh.bad ? 'sub' : 'ok')}${sh.points ? chip(`호감 +${sh.points}`,'ok') : ''}${sh.rev ? chip(`취향 · ${sh.rev}`,'warn') : ''}</div>
-      <p class="gate-step-line">${h(sh.item)} — “${h(sh.line)}”</p>
+    share=`<div class="gate-step">
+      <div class="gate-step-head"><b>다과 나눔</b>${chip(sh.label, sh.bad ? 'sub' : 'ok')}${sh.rev ? chip(`취향 · ${sh.rev}`,'warn') : ''}</div>
+      <p class="gate-step-line">${h(sh.item)} · “${h(sh.line)}”</p>
+      ${rewardList(sh.rewards,{received:true})}
     </div>`;
   } else {
-    const btns=trayAvail.length
-      ? trayAvail.map(t=>`<button type="button" class="cat-btn is-mini" data-act="gate-share" data-id="${h(gst.person)}" data-slot="${t.idx}"${off}><span>${h(t.name)} 나누기</span></button>`).join('')
-      : '<span class="gate-panel-meta">왼쪽 찻상에 다과를 올려 두면 나눌 수 있어.</span>';
-    step1=`<div class="gate-step">
-      <div class="gate-step-head"><b>① 다과 나누기</b><span class="gate-panel-meta">0턴 · 다과 1개 소모 · 취향 하나 공개</span></div>
-      <div class="gate-acts">${btns}</div>
+    const rows=(gst.shareOptions || []).map(t=>{
+      const blocked=reason || t.reason || '';
+      const button=dsButton({label:'1개 나누기',size:'sm',action:'gate-share',id:gst.person,ariaLabel:`${t.name} 1개 나누기`,
+        disabled:Boolean(blocked),attrs:`data-slot="${t.idx}" ${reasonAttr(blocked)}`});
+      return `<li class="gate-offer"><div class="gate-offer-head"><b>${h(trayName(t.name,t.quality))}</b><span class="gate-panel-meta ds-num">찻상 ${h(t.qty)}개</span></div>
+        ${rewardList(t.rewards)}${blocked && !reason ? `<p class="gate-panel-meta">${h(blocked)}</p>` : ''}<div class="gate-acts">${button}</div></li>`;
+    });
+    share=`<div class="gate-step">
+      <div class="gate-step-head"><b>다과 나누기</b></div>
+      ${rows.length ? `<ul class="gate-offers">${rows.join('')}</ul><p class="gate-panel-meta">직접 대접하지 않아도 손님이 다과를 먹으면 같은 답례를 남겨.</p>` :
+        '<p class="gate-panel-meta">찻상에 다과를 올려 두면 나눌 수 있어.</p>'}
     </div>`;
   }
 
-  // ② 짧은 부탁
-  let step2='';
+  let favor='';
   if (gst.done?.favor) {
     const fv=gst.done.favor;
-    step2=`<div class="gate-step is-done">
-      <div class="gate-step-head"><b>② 짧은 부탁</b>${chip('호감 +2','ok')}</div>
-      <p class="gate-step-line">${h(fv.line)} · 받은 것: <b>${h(fv.gift)}</b></p>
+    favor=`<div class="gate-step">
+      <div class="gate-step-head"><b>짧은 부탁</b>${chip('부탁을 들어줌','ok')}</div>
+      <p class="gate-step-line">${h(fv.line)}</p>
+      ${rewardList(fv.rewards,{received:true})}
+      ${fv.gift ? `<p class="gate-panel-meta">방명록에 남음 · ${h(fv.gift)}</p>` : ''}
     </div>`;
   } else {
     const f=gst.favor;
-    let fActs='';
-    if (f.needCat) {
-      if (f.bag.length) {
-        const it=f.bag[0];
-        fActs=`<button type="button" class="cat-btn is-mini" data-act="gate-favor" data-id="${h(gst.person)}" data-choice="${h(it.id)}"${off}><span>${h(it.name)} 1개 건네기 (보유 ${it.count})</span></button>`;
-      } else {
-        fActs=`<button type="button" class="cat-btn is-mini" disabled title="가방에 ${h(f.needLabel)}이(가) 없어."><span>${h(f.needLabel)} 필요</span></button>`;
-      }
-    } else {
-      fActs=(f.pick || []).map(choice=>`<button type="button" class="cat-btn is-mini" data-act="gate-favor" data-id="${h(gst.person)}" data-choice="${h(choice)}"${off}><span>${h(choice)}</span></button>`).join('');
-    }
-    step2=`<div class="gate-step">
-      <div class="gate-step-head"><b>② 짧은 부탁</b><span class="gate-panel-meta">0턴 · 호감 +2 · 답례 ${h(f.gift)}</span></div>
+    const choose=(choice,label)=>dsButton({label,size:'sm',action:'gate-favor',id:gst.person,disabled:Boolean(reason),
+      attrs:`data-choice="${h(choice)}" ${reasonAttr(reason)}`});
+    const options=f.needCat
+      ? f.bag?.length ? f.bag.map(item=>`<li class="gate-offer"><div class="gate-offer-head"><b>${h(item.name)}</b><span class="gate-panel-meta ds-num">가방 ${item.count}개 → ${item.count-1}개</span></div>
+        ${rewardList(item.rewards)}<div class="gate-acts">${choose(item.id,`${item.name} 1개 건네기`)}</div></li>`).join('') : ''
+      : (f.pick || []).map(choice=>choose(choice,choice)).join('');
+    favor=`<div class="gate-step">
+      <div class="gate-step-head"><b>짧은 부탁</b></div>
       <p class="gate-step-line">“${h(f.q)}”</p>
-      <div class="gate-acts">${fActs}</div>
-    </div>`;
-  }
-
-  // ③ 차 마시며 대화
-  let step3='';
-  if (gst.done?.talk) {
-    step3=`<div class="gate-step is-done">
-      <div class="gate-step-head"><b>③ 차 마시며 대화</b>${chip('계기 편지 열림','ok')}</div>
-      <p class="gate-step-line">처마 아래서 이야기를 나눴어. 이제 신뢰 10부터 ${h(gst.person)}에게서 안부 편지가 와.</p>
-    </div>`;
-  } else {
-    step3=`<div class="gate-step">
-      <div class="gate-step-head"><b>③ 차 마시며 대화</b><span class="gate-panel-meta">장면 1턴 · 계기 편지 해금</span></div>
-      <div class="gate-acts">
-        <button type="button" class="cat-btn is-primary" data-act="gate-talk" data-id="${h(gst.person)}"${off}><span>처마에서 이야기하기 · 장면</span></button>
-      </div>
+      ${!options ? `<p class="gate-panel-meta">가방에 ${h(f.needLabel)}이(가) 없어.</p>` : f.needCat ? `<ul class="gate-offers">${options}</ul>` : `<div class="gate-acts">${options}</div>`}
     </div>`;
   }
 
   return `<section class="gate-panel gate-letter" aria-label="평상 찻자리 손님">
     ${guestSwitcher(view, sel)}
     ${panelHead(h(gst.person), `${gst.seatLabel} · 좋아하는 때: ${gst.favoriteSlotLabel}`, badges)}
-    <p class="gate-say">“${h(gst.ex)}”</p>
-    <div class="gate-steps">${step1}${step2}${step3}</div>
+    ${porchDialogue(gst.dialogue,{person:gst.person,action:'gate-talk',blocked:reason}) || `<p class="gate-say">“${h(gst.ex)}”</p>`}
+    <div class="gate-steps">${share}${favor}</div>
   </section>`;
 }
 
 function tracePanel(view, sel) {
-  const off=view.block ? ` disabled title="${h(view.block)}"` : '';
   const rows=view.traces.map(tr=>`<li class="gate-person-row">
     <div class="gate-person-top">
       <b>${h(tr.person)}</b>
       ${chip('다녀감','sub')}
       ${tr.slotLabel ? `<span class="gate-person-stage">${h(tr.slotLabel)}</span>` : ''}
     </div>
-    <div class="gate-person-meta">
-      <span>${tr.ate ? `${h(tr.ate)}을(를) 먹고 갔어 · ` : ''}호감 +1</span>
-    </div>
+    <p class="gate-panel-meta">${tr.ate ? `${h(josa(tr.ate,'을','를'))} 먹고 갔어.` : '평상에서 잠시 쉬고 갔어.'}</p>
+    ${rewardList(tr.rewards,{received:true})}
   </li>`).join('');
   return `<section class="gate-panel gate-letter" aria-label="다녀간 흔적">
     ${guestSwitcher(view, sel)}
-    ${panelHead('자리를 비운 사이 다녀간 흔적', '빈 접시와 작은 꾸러미가 찻상 위에 놓여 있어', chip(`${view.traces.length}명`,'warn'))}
+    ${panelHead('다녀간 흔적', '손님이 다녀간 자리', chip(`${view.traces.length}명`))}
     <ul class="gate-people-list">${rows}</ul>
     <div class="gate-block is-foot">
       <div class="gate-acts">
-        <button type="button" class="cat-btn is-primary" data-act="gate-clear-traces"${off}><span>흔적 거두기</span></button>
-        <span class="gate-panel-meta">0층에 있을 때 직접 맞이하면 다과 나누기 · 부탁 · 대화까지 할 수 있어.</span>
+        ${dsButton({label:'흔적 거두기',size:'sm',action:'gate-clear-traces',disabled:Boolean(view.block),attrs:reasonAttr(view.block)})}
       </div>
     </div>
   </section>`;
 }
 
-function replyPanel(note) {
+function replyPanel(note,archived=false) {
   return `<section class="gate-panel gate-letter" aria-label="답례 쪽지">
-    ${panelHead(`${h(note.from)}의 답례`, `${note.paperSpec.label} · 답례 쪽지`, chip('답례 도착','ok'))}
+    ${panelHead(`${h(note.from)}의 답례`, note.repeated ? '또 부탁' : '첫 부탁', chip(archived ? '간직한 쪽지' : '답례 도착','ok'))}
     ${memoSheet(note.from, note.paper, note.body, '<span class="gate-stamp is-reply">답례</span>')}
-    <div class="gate-facts">
-      <p><span>답례품</span> <b>${h(note.rewardName)} 1개</b></p>
-      ${note.tasteLabel ? `<p><span>알아낸 취향</span> <b>♥ ${h(note.tasteLabel)}</b></p>` : ''}
+    ${note.givenItem ? `<p class="gate-panel-meta">건넨 물건 · ${h(note.givenItem)}</p>` : ''}
+    ${rewardList(note.rewards,{received:true,fallback:note.rewardName ? `${note.rewardName} 1개` : ''})}
+    ${note.tasteLabel || note.revealRel ? `<div class="gate-facts">
+      ${note.tasteLabel ? `<p><span>알아낸 취향</span> <b>${h(note.tasteLabel)}</b></p>` : ''}
       ${note.revealRel ? `<p><span>알아낸 인연</span> <b>${h(note.revealRel.with)}</b> <span>· ${h(note.revealRel.note)}</span></p>` : ''}
-    </div>
-    <div class="gate-block is-foot">
-      <div class="gate-acts">
-        <button type="button" class="cat-btn is-primary" data-act="gate-dismiss" data-id="${h(note.id)}"><span>확인하고 수첩에 간직</span></button>
-        <span class="gate-panel-meta">내일 아침 6시가 지나면 ${h(josa(note.from,'이','가'))} 평상으로 찾아와.</span>
-      </div>
-    </div>
+    </div>` : ''}
+    ${archived ? '' : `<div class="gate-acts">${dsButton({label:'쪽지 간직하기',size:'sm',action:'gate-dismiss',id:note.id,variant:'primary'})}</div>`}
   </section>`;
 }
 
 function requestPanel(view, note) {
-  const off=view.block ? ` disabled title="${h(view.block)}"` : '';
   const needText=note.cat==='pet' ? '멍냥이 하루 나들이' : `${note.catLabel} ${note.qty}개`;
   const badge=note.kind==='again' ? chip('또 부탁','point')
     : note.src==='tea' ? chip('찻자리에서 남김','warn')
     : note.cold ? chip('서먹한 사이 · 첫 부탁','sub')
     : chip('첫 부탁','point');
-  const gains=note.kind==='again'
-    ? chip('호감 +2')
-    : `${chip(note.cold ? '사과 대신 부탁' : '호감 +4')}${note.wishLabel ? chip('★ 더 반가운 것 +6','warn') : ''}`;
   const aff=note.affinity || {};
-  const meta=[note.paperSpec.label, aff.stage, Number.isFinite(aff.score) ? `호감 ${aff.score}` : '', note.daysLeft!==null ? `${note.daysLeft}일 남음` : ''].filter(Boolean).join(' · ');
-  const hasWish=note.bag.some(it=>it.isWish);
+  const meta=[aff.stage, note.daysLeft!==null ? `${note.daysLeft}일 남음` : ''].filter(Boolean).join(' · ');
   const wish=note.wishLabel
-    ? `<p class="gate-wish">쪽지 귀퉁이 · <b>${h(note.wishLabel)}</b>이면 더 반가워해.${hasWish ? '' : ' 지금 가방엔 없어.'}</p>`
+    ? `<p class="gate-panel-meta">더 반가운 물건 · ${h(note.wishLabel)}</p>`
     : '';
 
   let action='';
   if (note.boxed) {
-    const itemLabel=note.boxed.itemId.startsWith('pet:') ? '멍냥이 나들이 약속' : gateItemName(note.boxed.itemId);
-    const leftText=note.settleLeft!==null ? `약 ${span(note.settleLeft)} 뒤(아침 6시)` : '다음 아침 6시';
-    action=`${label('쪽지함에 넣은 것', note.boxed.isWish ? '★ 더 반가운 것' : '')}
-      <div class="gate-strip is-box">
-        ${catIcon(note.cat)}
-        <span class="gate-strip-text"><small>${h(leftText)}에 전해져</small><b>${h(itemLabel)}</b></span>
-        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm cat-btn is-mini" data-act="gate-take" data-id="${h(note.id)}"${off}><span>도로 꺼내기</span></button>
-      </div>`;
+    const pet=note.boxed.itemId.startsWith('pet:');
+    const itemLabel=note.boxed.name || (pet ? '멍냥이 나들이 약속' : gateItemName(note.boxed.itemId));
+    const leftText=note.settleLeft!==null ? `아침 6시까지 약 ${span(note.settleLeft)}` : '다음 아침 6시 전달';
+    action=`<div class="gate-offer"><div class="gate-offer-head"><b>${h(itemLabel)}${pet ? '' : ` ${note.qty}개`}</b>${chip('접수됨','sub')}</div>
+      ${rewardList(note.boxed.rewards,{eta:'다음 아침 6시'})}
+      <div class="gate-acts">${dsButton({label:'도로 꺼내기',size:'sm',action:'gate-take',id:note.id,disabled:Boolean(view.block),attrs:reasonAttr(view.block)})}
+      <span class="gate-panel-meta">${h(leftText)}</span></div></div>`;
   } else if (note.bag.length) {
-    const firstOk=note.bag.find(it=>it.isWish && (it.isPet || it.count >= note.qty)) || note.bag.find(it=>it.isPet || it.count >= note.qty);
-    const rows=note.bag.map(it=>{
+    const sorted=[...note.bag].sort((a,b)=>Number(Boolean(b.isWish))-Number(Boolean(a.isWish)) || (b.count || 0)-(a.count || 0));
+    const preferred=sorted.find(it=>it.isPet || it.count>=note.qty) || sorted[0];
+    const row=(it,recommended=false)=>{
       const enough=it.isPet || it.count >= note.qty;
-      const btnOff=view.block ? off : (!enough ? ` disabled title="${note.qty}개가 필요해."` : '');
+      const reason=view.block || (!enough ? `${note.qty-it.count}개 더 필요해.` : '');
       const btnText=it.isPet ? '하루 맡기기' : `${note.qty}개 넣기`;
-      const sub=it.isPet ? `${h(it.sub)} · 데리고 돌아옴` : `보유 ${it.count}개${it.isWish ? ' · 더 반가운 것' : ''}`;
-      return itemRow(catIcon(note.cat), `${it.isWish ? '★ ' : ''}${h(it.name)}`, sub,
-        `<button type="button" class="ds-btn ${enough && !view.block ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} ds-btn--sm cat-btn is-mini" data-act="gate-put" data-id="${h(note.id)}" data-item="${h(it.id)}"${btnOff}><span>${btnText}</span></button>`, {wish:it.isWish});
-    }).join('');
-    action=`${label('가방에서 넣기', '아침 6시 전엔 도로 꺼낼 수 있어')}<ul class="gate-item-list">${rows}</ul>`;
+      const sub=it.isPet ? `${it.sub} · 나들이 뒤 돌아옴` : enough ? `가방 ${it.count}개 → ${it.count-note.qty}개` : `가방 ${it.count}개 · ${note.qty-it.count}개 부족`;
+      const btn=dsButton({label:btnText,size:'sm',action:'gate-put',id:note.id,ariaLabel:`${it.name} ${btnText}`,
+        variant:recommended ? 'primary' : 'secondary',disabled:Boolean(reason),attrs:`data-item="${h(it.id)}" ${reasonAttr(reason)}`});
+      return `<li class="gate-offer">
+        ${label(it.isPet ? it.name : `${trayName(it.name,it.quality)} ${note.qty}개`,sub)}
+        ${enough ? rewardList(it.rewards,{eta:'다음 아침 6시'}) : ''}
+        <div class="gate-acts">${btn}${recommended && enough ? '<span class="gate-panel-meta">아침 6시 전까지 회수 가능</span>' : ''}</div>
+      </li>`;
+    };
+    const others=sorted.filter(it=>it!==preferred);
+    action=`<ul class="gate-offers">${row(preferred,true)}</ul>${others.length
+      ? disclosure(`request-${note.id}`,'다른 물건',`<ul class="gate-offers">${others.map(it=>row(it)).join('')}</ul>`,{hint:`${others.length}종`}) : ''}`;
   } else {
     action=`${label('가방에서 넣기')}<p class="yard-empty">지금 가방에 맞는 ${h(note.catLabel)}이(가) 없어. 텃밭 · 목장 · 주방 · 연구실에서 마련해 넣어 줘.</p>`;
   }
@@ -615,8 +608,7 @@ function requestPanel(view, note) {
     ${memoSheet(note.from, note.paper, note.body, note.boxed ? '<span class="gate-stamp is-box">접수</span>' : '')}
     <div class="gate-block">
       <div class="gate-strip">
-        ${catIcon(note.cat)}<span class="gate-strip-label">받는 것</span><b class="gate-strip-need">${h(needText)}</b>
-        <span class="yard-status-gap"></span>${gains}
+        ${catIcon(note.cat)}<span class="gate-strip-label">부탁한 물건</span><b class="gate-strip-need">${h(needText)}</b>
       </div>
       ${wish}
     </div>
@@ -628,6 +620,8 @@ function letterPanel(view, sel, state) {
   if (sel.kind==='guest') {
     const guest=view.guests.find(g=>g.person===sel.id);
     if (guest) return guestPanel(view, guest, sel);
+    const answered=view.visitReplies?.find(g=>g.person===sel.id);
+    if (answered) return guestPanel(view, answered, sel);
   }
   if (sel.kind==='tea') {
     const gst=view.teaGuests.find(g=>g.person===sel.id);
@@ -640,6 +634,10 @@ function letterPanel(view, sel, state) {
     const note=view.notes.find(n=>n.id===sel.id);
     if (note) return note.kind==='reply' ? replyPanel(note) : requestPanel(view, note);
   }
+  if (sel.kind==='reply') {
+    const note=view.replies?.find(n=>n.id===sel.id);
+    if (note) return replyPanel(note,true);
+  }
   return `<section class="gate-panel gate-letter" aria-label="펼친 쪽지">
     ${panelHead('손님 · 펼친 쪽지', '평상 손님이나 코르크판 쪽지를 누르면 여기에 펼쳐져')}
     <div class="gate-empty-card">
@@ -651,7 +649,7 @@ function letterPanel(view, sel, state) {
 
 // ------------------------------------------------------------------ 아래: 방명록 · 인연 · 일지
 
-function bondsPanel(view) {
+function bondsPanel(view, sel) {
   const bookCells=view.book.map(b=>{
     const cls=b.met ? 'is-met' : b.traced ? 'is-trace' : 'is-unseen';
     const title=b.met || b.traced
@@ -676,8 +674,17 @@ function bondsPanel(view) {
   const logs=view.log.length
     ? `<ul class="gate-log-list">${view.log.slice(0,8).map(l=>`<li>${h(l)}</li>`).join('')}</ul>`
     : '<p class="yard-empty">평상 기록이 아직 없어.</p>';
+  const greetings=(view.missedGreetings || []).map(({person,dialogue})=>disclosure(
+    `greeting-${dialogue.visitKey}`,`${person}의 인사`,
+    porchDialogue(dialogue,{person,action:'gate-reply-greeting',blocked:view.block}),
+  )).join('');
+  const replyRows=(view.replies || []).map(note=>`<li class="gate-offer-head">
+    <b>${h(note.from)}${note.repeated ? ' · 또 부탁' : ''}</b>
+    ${dsButton({label:'쪽지 다시 읽기',ariaLabel:`${note.from}의 답례 쪽지 다시 읽기`,variant:'secondary',size:'sm',action:'gate-pick-reply',id:note.id,pressed:sel.kind==='reply' && sel.id===note.id})}
+  </li>`).join('');
   return `<section class="gate-panel gate-bonds" aria-label="방명록 · 인연 · 일지">
     <div class="gate-panel-title"><b>방명록 · 인연 · 일지</b><span class="gate-panel-meta">다녀간 손님 ${view.bookMetCount}/${view.book.length}명 · 쪽지 이웃 ${view.people.length}명</span></div>
+    ${greetings ? `<div class="gate-block">${label('남긴 인사')}${greetings}</div>` : ''}
     <div class="gate-block">
       ${label(`평상 방명록 (${view.bookMetCount}/${view.book.length})`, '직접 만난 손님은 밝게 · 흔적만 남긴 손님은 흐리게')}
       <div class="gate-book-grid">${bookCells}</div>
@@ -686,6 +693,7 @@ function bondsPanel(view) {
       <div class="gate-block">${label('주고받은 이웃')}${people}</div>
       <div class="gate-block">${label('최근 평상 일지')}${logs}</div>
     </div>
+    ${replyRows ? disclosure('archived-replies','간직한 답례 쪽지',`<ul class="gate-offers">${replyRows}</ul>`,{hint:`${view.replies.length}장`}) : ''}
   </section>`;
 }
 
@@ -701,13 +709,17 @@ export function gateView(state, {pick=null}={}) {
     <div class="gate-layout">
       <div class="gate-col">
         ${porchStage(view, sel, state)}
+        ${guestSwitcher(view, sel, true)}
         ${teaPanel(state, view)}
       </div>
       <div class="gate-col">
         ${corkboard(view, sel)}
-        ${letterPanel(view, sel, state)}
+        <div class="gate-details" tabindex="-1">
+          <div class="gate-detail-return">${dsButton({label:'선택한 자리로 돌아가기',icon:'arrow-left',variant:'ghost',size:'sm',action:'gate-back-to-selection'})}</div>
+          ${letterPanel(view, sel, state)}
+        </div>
       </div>
     </div>
-    ${bondsPanel(view)}
+    ${bondsPanel(view, sel)}
   </div>`;
 }

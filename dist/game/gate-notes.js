@@ -2,8 +2,10 @@
 // 아직 가깝지 않은 고정 인물(28명, 호감 -29~29)이 아침 6시마다 부탁 쪽지를 꽂고,
 // 쪽지함에 물건을 넣으면 다음 아침 6시 답례 쪽지(답례품 · 숨은 취향 1 · 정본 인연 1),
 // 그다음 아침 평상(대문 앞) 방문 → 「트인 사이」로 이어진다.
-// 창 행동은 턴 · 게임 시간 · 모델 호출 0. 방문 맞이하기만 보통 장면 턴 + 문맥 한 줄.
+// 맞이와 짧은 대화도 이 창 안에서 끝난다. 본편 턴 · 시계 · 현장 인물은 바꾸지 않는다.
+import {mentionsPorch,porchDialogue} from './porch-dialogue.js';
 import {porchTrayCap} from './yard-upgrades-data.js';
+import {depositPorchRewards,porchRewards,validRewardList} from './porch-rewards.js';
 import {
   GATE_AGAIN_COOLDOWN_DAYS,
   GATE_BOARD_LIMIT,
@@ -111,11 +113,15 @@ function ensureGate(state) {
 }
 
 export function updatePorchSettings(state, patch={}) {
-  if (!state || state.pendingReply || typeof patch.frequency!=='string' || !Object.hasOwn(PORCH_FREQUENCIES, patch.frequency)) return null;
+  if (!state || state.pendingReply) return null;
+  const changesFrequency=typeof patch.frequency==='string' && Object.hasOwn(PORCH_FREQUENCIES, patch.frequency);
+  const changesNotifications=typeof patch.notifications==='boolean';
+  if (!changesFrequency && !changesNotifications) return null;
   const g=ensureGate(state);
   if (!g) return null;
   // 설정을 바꿔도 오늘 방문 수 · 손님 쉼 · 이미 한 판정은 초기화하지 않는다.
-  g.settings.frequency=patch.frequency;
+  if (changesFrequency) g.settings.frequency=patch.frequency;
+  if (changesNotifications) g.settings.notifications=patch.notifications;
   return {...g.settings};
 }
 
@@ -171,6 +177,11 @@ export function gateFacilityOpen(state, category) {
 // 평상 방문은 0층 문턱도시 또는 플레이어 주거 도시에서만 맞이할 수 있다.
 export function canReceivePorchVisitHere(state) {
   return atBackyard(state) || isAtHomeCity(state);
+}
+
+// 동행은 아니어도 현재 장면에 있는 사람을 동시에 평상에 앉히지 않는다.
+export function porchUnavailablePeople(state) {
+  return new Set([...travellingParty(state),...(state.scenePeople || []),...(state.collaborators || []),state.encounter,state.companion]);
 }
 
 // ------------------------------------------------------------------ 인연 공개 (가나안 비밀 단계 준수)
@@ -404,7 +415,7 @@ function recordPorchArrival(g,key) {
 
 function arrivePromisedPorchGuest(state,g,mDay,now,key,summary) {
   if (porchSlotUsed(state,g,key)) return;
-  const party=new Set(travellingParty(state));
+  const party=porchUnavailablePeople(state);
   const waiting=Object.entries(g.steps).filter(([person,rec])=>rec?.step===2 && Number.isSafeInteger(rec.replyDay)
     && mDay>rec.replyDay && !party.has(person) && !npcOnActivity(state,person));
   waiting.sort(([a,x],[b,y])=>x.replyDay-y.replyDay || (x.at || 0)-(y.at || 0) || a.localeCompare(b,'ko'));
@@ -489,7 +500,7 @@ function recordPorchBook(g, person, day, slotIdx, kind, likedItem=null) {
 
 function bestTrayIndexFor(g, person) {
   const prof=tasteProfileFor(person);
-  let best=-2, bi=-1;
+  let best=0, bi=-1;
   (g.tea?.tray || []).forEach((t,i)=>{
     if (!t?.itemId) return;
     const tag=teaItemTasteTag(t.itemId);
@@ -509,9 +520,23 @@ function consumeTraySlot(g, idx) {
   return itemId;
 }
 
+function archiveReply(g,note) {
+  if (note.kind!=='reply') return;
+  g.replies=[note,...(g.replies || []).filter(n=>n.id!==note.id)].slice(0,80);
+}
+
+// 지급이 끝난 쪽지만 기록으로 옮긴다. 진행 중인 부탁이나 접수품은 자리를 지킨다.
+function makeBoardRoom(g) {
+  while (g.board.length>=GATE_BOARD_LIMIT) {
+    const oldest=g.board.filter(n=>n.kind==='reply').sort((a,b)=>a.postedAt-b.postedAt)[0];
+    if (!oldest) return false;
+    archiveReply(g,g.board.splice(g.board.indexOf(oldest),1)[0]);
+  }
+  return true;
+}
+
 function postTeaNoteIfRoom(state, g, person, day, slotIdx) {
   if (!GATE_PEOPLE_SET.has(person)) return false;
-  if (g.board.length >= GATE_BOARD_LIMIT) return false;
   if (g.board.some(n=>n.from===person) || g.box.some(b=>b.from===person)) return false;
   const st=g.steps[person];
   if ((st?.step ?? 0) >= 1) return false;
@@ -519,7 +544,7 @@ function postTeaNoteIfRoom(state, g, person, day, slotIdx) {
   if (!entry || !gateFacilityOpen(state, entry.category)) return false;
   const aff=characterAffinities(state).get(person);
   const score=aff?.score ?? 0;
-  if (score < -29 || score >= 30) return false;
+  if (score < -29 || score >= 30 || !makeBoardRoom(g)) return false;
   const now=backyardMinutes(state.clock);
   g.board.push({
     id:`gate-tea:${day}:${slotIdx}:${person}`,
@@ -538,10 +563,26 @@ function postTeaNoteIfRoom(state, g, person, day, slotIdx) {
   return true;
 }
 
+// 같은 사람의 미답 인사는 한 장만 둔다. 방명록을 읽거나 방문 흔적을 치워도 사라지지 않는다.
+function leavePorchGreeting(g,person,visitKey,kind='tea') {
+  const entries=g.greetings ??= [];
+  const prior=entries.findIndex(row=>row.person===person);
+  if (prior!==-1) {
+    if (!entries[prior].choice || entries[prior].visitKey===visitKey) return;
+    entries.splice(prior,1);
+  }
+  entries.unshift({person,visitKey,kind,choice:''});
+}
+
 function leaveOnePorchGuest(state, g, gst, day, slotIdx) {
+  if (!gst.done?.share && !porchUnavailablePeople(state).has(gst.person)) {
+    const key=gst.arrivedSlot || g.lastSlotKey || porchSlotKey(state);
+    autoServeTea(state,g,gst,day,slotIdx,key);
+  }
+  if (!gst.done?.talk) leavePorchGreeting(g,gst.person,gst.arrivedSlot || g.lastSlotKey || porchSlotKey(state));
   if (gst.close || !GATE_PEOPLE_SET.has(gst.person)) {
     g.restClose={...(g.restClose || {}), [gst.person]:day + PORCH_CLOSE_REST_DAYS};
-    pushGateLog(state, `단골 ${josa(gst.person,'이','가')} 잘 먹었다며 일어났다`);
+    pushGateLog(state, `단골 ${josa(gst.person,'이','가')} 평상에서 일어났다`);
     return;
   }
   g.rest[gst.person]=day + PORCH_GUEST_REST_DAYS;
@@ -558,7 +599,12 @@ function leavePorchGuests(state, g, day, prevSlotIdx) {
   if (!Array.isArray(g.guests) || !g.guests.length) return [];
   const left=[];
   for (const gst of g.guests) {
-    if (gst.rare) continue;
+    if (gst.rare) {
+      if (!gst.done?.specialTalk && PORCH_SPECIAL_GUESTS.some(spec=>spec.name===gst.person && spec.activity)) {
+        leavePorchGreeting(g,gst.person,gst.arrivedSlot || g.lastSlotKey || porchSlotKey(state),'special');
+      }
+      continue;
+    }
     leaveOnePorchGuest(state, g, gst, day, prevSlotIdx);
     left.push(gst.person);
   }
@@ -603,46 +649,17 @@ function porchBeat(state, g, day, slotIdx, slotKey, now, summary) {
   summary.teaTraces.push(...res.traced);
 }
 
-// 친한 손님: 자리에 앉아 입에 맞는 다과를 스스로 하나 먹는다(+1, 하루 한도 안). 자리를 비웠으면 흔적만.
-function arriveCloseGuest(state, g, name, day, slotIdx, atPorch, slotKey) {
-  const rc=Object.fromEntries(Object.entries(g.restClose || {}).filter(([,v])=>v > day));
-  g.restClose={...rc, [name]:day + PORCH_CLOSE_REST_DAYS};
-  const bi=bestTrayIndexFor(g, name);
-  const itemId=bi >= 0 ? consumeTraySlot(g, bi) : null;
-  const itemName=itemId ? gateItemName(itemId) : null;
-  const prof=tasteProfileFor(name);
-  const tag=itemId ? teaItemTasteTag(itemId) : null;
-  const k=!tag ? 'ok' : prof.loves.includes(tag) ? 'love' : prof.likes.includes(tag) ? 'like' : prof.dislikes.includes(tag) ? 'dis' : 'ok';
-  const react=PORCH_REACT[k];
-  const points=itemName && k!=='dis' ? 1 : 0;
-  appendGateSystemLog(
-    state,
-    `평상 단골 · ${josa(name,'이','가')} 들러 ${itemName ? `${josa(itemName,'을','를')} 먹었다 (${react.label}${points ? ' · 호감 +1' : ''})` : '쉬었다'}.`,
-    {person:name, kind:'tea-trace', traceKey:`tea-regular:${day}:${slotIdx}:${name}`, points, item:itemName, reaction:itemName ? react.label : '', absent:!atPorch}
-  );
-  if (!atPorch) {
-    g.traces.push({person:name, ate:itemName, day, slot:slotIdx});
-    if (g.traces.length > 12) g.traces.shift();
-    pushGateLog(state, `(자리 비운 사이) 단골 ${josa(name,'이','가')} 다녀갔다${itemName ? ` · ${itemName}` : ''}`);
-    return 'trace';
-  }
-  const taken=new Set(g.guests.map(x=>x.seat));
-  if (waitingPorchGuests(state).length) taken.add('G');
-  const seat=['L','R','G'].find(s=>!taken.has(s)) || 'L';
-  const toneLines=PORCH_TONE_LINES[prof.tone] || PORCH_TONE_LINES.warm;
-  g.guests.push({
-    person:name,
-    rare:false,
-    close:true,
-    seat,
-    first:false,
-    mood:react.mood,
-    ex:itemName ? `${itemName}, 하나 집어 갈게.` : '지나가다 얼굴 보러 들렀어.',
-    done:itemName ? {share:{item:itemName, label:react.label, points, line:toneLines[k], rev:'', bad:k==='dis', self:true}} : {},
-    arrivedSlot:slotKey,
-  });
-  pushGateLog(state, `단골 ${josa(name,'이','가')} 평상에 들러 ${itemName ? josa(itemName,'을','를')+' 먹었다' : '쉬어 갔다'}`);
-  return 'arrived';
+// 평상을 열지 않은 채 지나가도 직접 나눈 다과와 똑같이 처리한다. 손님이 싫어하는 것은 건드리지 않는다.
+function autoServeTea(state,g,gst,day,slot,slotKey) {
+  const person=gst.person;
+  const idx=bestTrayIndexFor(g,person);
+  if (idx<0 && gst.arrivedSlot) return;
+  if (idx>=0) serveTea(state,g,gst,idx,slotKey,true);
+  const share=gst.done?.share;
+  g.traces.push({person,day,slot,ate:share?.item || null,points:share?.points || 0,
+    reaction:share?.label || '',line:share?.line || '',rewards:share?.rewards || []});
+  if (g.traces.length>12) g.traces.shift();
+  if (!share) pushGateLog(state, `${josa(person,'이','가')} 평상에서 쉬고 갔다`);
 }
 
 function rollPorchSlot(state, g, day, slotIdx, opts={}) {
@@ -661,7 +678,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
 
   const roster=partyRoster(state);
   const known=new Set(roster.known || []);
-  const party=new Set(travellingParty(state));
+  const party=porchUnavailablePeople(state);
   const affinities=characterAffinities(state);
   const smells=porchSmells(state);
   const smellTags=Object.keys(smells);
@@ -769,31 +786,22 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
     const info=candByName.get(name);
     if (!info) continue;
     g.todayCount += 1;
-    if (info.close) {
-      const res=arriveCloseGuest(state, g, name, day, slotIdx, atPorch, slotKey);
-      (res==='trace' ? traced : arrived).push(name);
-      continue;
-    }
     const bi=bestTrayIndexFor(g, name);
     const trayItemId=bi >= 0 ? g.tea.tray[bi]?.itemId : null;
     const trayItemName=trayItemId ? gateItemName(trayItemId) : null;
     const prevVisits=g.book?.[name]?.visits ?? 0;
-    const isFirst=!info.met || prevVisits===0;
+    const isFirst=!info.close && (!info.met || prevVisits===0);
+    if (info.close) {
+      const rc=Object.fromEntries(Object.entries(g.restClose || {}).filter(([,v])=>v > day));
+      g.restClose={...rc, [name]:day + PORCH_CLOSE_REST_DAYS};
+    }
 
     if (!atPorch) {
-      // 자리를 비운 사이(탑 안 등) → 흔적만 남김 (+1, 다과 1개 소모)
-      if (bi >= 0) consumeTraySlot(g, bi);
-      g.rest[name]=day + PORCH_GUEST_REST_DAYS;
-      recordPorchBook(g, name, day, slotIdx, 'trace', trayItemName);
+      if (!info.close) g.rest[name]=day + PORCH_GUEST_REST_DAYS;
+      recordPorchBook(g, name, day, slotIdx, 'trace');
+      leavePorchGreeting(g, name, slotKey);
+      autoServeTea(state,g,{person:name},day,slotIdx,slotKey);
       if (isFirst) postTeaNoteIfRoom(state, g, name, day, slotIdx);
-      g.traces.push({person:name, ate:trayItemName, day, slot:slotIdx});
-      if (g.traces.length > 12) g.traces.shift();
-      appendGateSystemLog(
-        state,
-        `평상 흔적 · 자리를 비운 사이 ${josa(name,'이','가')} 다녀갔다.${trayItemName ? ` (${trayItemName} 나눔)` : ''}`,
-        {person:name, kind:'tea-trace', traceKey:`tea-trace:${day}:${slotIdx}:${name}`, points:1, item:trayItemName || '', absent:true}
-      );
-      pushGateLog(state, `(자리 비운 사이) ${josa(name,'이','가')} 다녀갔다${trayItemName ? ` · ${trayItemName}` : ''}`);
       traced.push(name);
       continue;
     }
@@ -814,6 +822,7 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
     g.guests.push({
       person:name,
       rare:false,
+      close:Boolean(info.close),
       seat,
       first:isFirst,
       unmet:!info.met,
@@ -822,7 +831,8 @@ function rollPorchSlot(state, g, day, slotIdx, opts={}) {
       done:{},
       arrivedSlot:slotKey,
     });
-    recordPorchBook(g, name, day, slotIdx, 'met');
+    // 자리에 있더라도 직접 응대하지 않았다면 방문만 기록한다.
+    recordPorchBook(g, name, day, slotIdx, 'trace');
     arrived.push(name);
     pushGateLog(state, `${josa(name,'이','가')} 평상 찻자리에 들렀다`);
   }
@@ -863,99 +873,48 @@ export function settleGateNotes(state) {
       const entry=GATE_NOTE_BY_PERSON.get(item.from);
       const boardIdx=g.board.findIndex(n=>n.id===item.noteId);
       const orig=boardIdx>=0 ? g.board[boardIdx] : null;
-      const isFirst=!orig || orig.kind==='first';
-
-      const givenLabel=item.itemId.startsWith('pet:')
+      if (!entry || (orig && !['first','again'].includes(orig.kind)) || g.replies.some(r=>r.id===item.noteId)) continue;
+      const first=!orig || orig.kind==='first';
+      const kind=first ? 'first' : 'again';
+      const givenItem=item.itemId.startsWith('pet:')
         ? (catRoster(state).find(r=>'pet:'+r.id===item.itemId)?.name || '멍냥이') + ' 하루 나들이'
         : gateItemName(item.itemId) + (item.qty > 1 ? ` ×${item.qty}` : '');
 
-      if (isFirst && entry) {
+      // 옛 저장의 미정산 접수만 처음 견적을 낸다. 이미 답례가 된 쪽지는 다시 지급하지 않는다.
+      const rewards=boxedRewards(state,item,kind);
+      const rewardItem=depositPorchRewards(state,rewards);
+      const reply=first ? entry.reply : entry.againReply || '잘 받았어요. 고마워요!';
+      const card={
+        id:item.noteId, from:item.from, kind:'reply', cat:orig?.cat || entry.category,
+        qty:item.qty, postedAt:mDay, paper:entry.paper, replyText:reply,
+        givenItem, rewards, repeated:!first, isWish:Boolean(item.isWish),
+      };
+      const action={
+        person:item.from, kind, noteId:item.noteId, noteText:orig ? gateNoteBody(orig) : '',
+        points:first ? (item.isWish ? 6 : 4) : 2, givenItem, qty:item.qty, rewards, rewardItem,
+      };
+      if (first) {
         const aff=affinities.get(item.from);
         const isCold=Boolean(orig?.cold) || ((aff?.score ?? 0) < 0);
-        const hasConflict=Boolean(aff?.canApologize || aff?.canReconcile);
-        const points=item.isWish ? 6 : 4;
-        const rewardId=entry.rewardItem;
-        const rewardName=rewardId ? gateItemName(rewardId) : '';
-        if (state.items && rewardId) {
-          state.items[rewardId]=(state.items[rewardId] || 0)+1;
-        }
-        const rel=resolveCanonRel(state, item.from);
+        const apology=isCold && Boolean(aff?.canApologize || aff?.canReconcile);
+        const rel=resolveCanonRel(state,item.from);
         const taste=entry.taste;
-
-        // 호감 영수증: 갈등 기록이 있는 서먹한 사이는 사과 규칙(+8), 아니면 보통 +4/+6.
-        const useApology=isCold && hasConflict;
-        appendGateSystemLog(
-          state,
-          `평상 쪽지 답례 · ${josa(item.from,'이','가')} 부탁한 ${givenLabel}을(를) 받아 가고 답례(${rewardName})를 남겼다.`,
-          {
-            person:item.from,
-            kind:'first',
-            noteId:item.noteId,
-            noteText:orig ? gateNoteBody(orig) : '',
-            points,
-            apology:useApology,
-            wish:Boolean(item.isWish),
-            taste,
-            givenItem:givenLabel,
-            qty:item.qty,
-            rewardItem:rewardName,
-            reply:entry.reply,
-            ...(rel ? {rel} : {}),
-          }
-        );
-
-        g.steps[item.from]={
-          step:2,
-          at:now,
-          replyDay:mDay,
-          taste,
-          givenItem:givenLabel,
-          ...(rel ? {rel} : {}),
-        };
-
-        const replyCard={
-          id:item.noteId,
-          from:item.from,
-          kind:'reply',
-          cat:orig?.cat || entry.category,
-          qty:orig?.qty || entry.qty,
-          postedAt:mDay,
-          paper:entry.paper,
-          replyText:entry.reply,
-          rewardItem:rewardId,
-          revealTaste:taste,
-          ...(rel ? {revealRel:rel} : {}),
-          isWish:Boolean(item.isWish),
-          usedApology:useApology,
-        };
-        if (boardIdx>=0) g.board[boardIdx]=replyCard;
-        else g.board.unshift(replyCard);
-
-        pushGateLog(state, `${item.from} 답례 도착 · ${rewardName} 수령 · 취향 공개`);
-        summary.replies.push(item.from);
-      } else if (entry) {
-        // 또 부탁 (+2)
-        const shortReply=entry.againReply ? '답장을 남겼다. “'+entry.againReply+'”' : '고맙다는 짧은 답장을 남겼다.';
-        appendGateSystemLog(
-          state,
-          `평상 쪽지 · ${josa(item.from,'이','가')} 부탁한 ${givenLabel}을(를) 받아 가고 ${shortReply}`,
-          {
-            person:item.from,
-            kind:'again',
-            noteId:item.noteId,
-            points:2,
-            noteText:orig ? gateNoteBody(orig) : '',
-            replySummary:shortReply,
-            givenItem:givenLabel,
-            qty:item.qty,
-          }
-        );
+        Object.assign(action,{apology,wish:card.isWish,taste,reply,...(rel ? {rel} : {})});
+        Object.assign(card,{rewardItem:entry.rewardItem,revealTaste:taste,usedApology:apology,...(rel ? {revealRel:rel} : {})});
+        g.steps[item.from]={step:2,at:now,replyDay:mDay,taste,givenItem,...(rel ? {rel} : {})};
+      } else {
+        action.replySummary=reply;
         g.again[item.from]=mDay;
-        if (g.steps[item.from]) g.steps[item.from].lastAgainItem=givenLabel;
-        if (boardIdx>=0) g.board.splice(boardIdx,1);
-        pushGateLog(state, `${item.from}의 짧은 부탁(${givenLabel})을 들어주었다`);
-        summary.replies.push(item.from);
+        if (g.steps[item.from]) g.steps[item.from].lastAgainItem=givenItem;
       }
+
+      if (boardIdx>=0) g.board[boardIdx]=card;
+      else if (makeBoardRoom(g)) g.board.unshift(card);
+      else archiveReply(g,card);
+      const line=`${item.from} · ${givenItem} 전달 → 가방에 들어옴 · ${rewardItem}${first ? ' · 취향 공개' : ''}`;
+      appendGateSystemLog(state,`평상 쪽지 답례 · ${line} · “${reply}”`,action);
+      pushGateLog(state,line);
+      summary.replies.push(item.from);
     }
     g.box=remainingBox;
   }
@@ -965,11 +924,11 @@ export function settleGateNotes(state) {
     // 2a) 오래 기다린 약속 손님의 대기를 해제한다. 새 약속 방문은 아래에서 시간대당 한 명씩 배정한다.
     for (const [person,rec] of Object.entries(g.steps)) {
       if (rec?.step===3 && Number.isSafeInteger(rec.visitUntil) && mDay > rec.visitUntil) {
-        // 7일 지나면 벌칙 없이 다음을 기약하며 대기 해제 (다음에 0층 오면 다시 올 수 있도록 step 2로 되돌리지 않고 gentle 대기 리셋)
-        rec.step=2;
-        rec.replyDay=mDay;
+        // 7일이 지나면 대문을 비운다. 방명록의 인사로 언제든 같은 인연을 이을 수 있다.
+        rec.left=true;
+        rec.visitSlot ||= 'visit-'+(rec.at ?? 0);
         delete rec.visitUntil;
-        pushGateLog(state, `${person}: 「다음에 들를게요」 쪽지를 남기고 돌아갔다`);
+        pushGateLog(state, `${josa(person,'이','가')} 방명록에 인사를 남기고 돌아갔다`);
       }
     }
 
@@ -989,7 +948,7 @@ export function settleGateNotes(state) {
 
     // 2c) 새 쪽지 1장 꽂기 (판에 최대 3장)
     const cand=selectMorningCandidate(state, g, mDay);
-    if (cand) {
+    if (cand && makeBoardRoom(g)) {
       const entry=GATE_NOTE_BY_PERSON.get(cand.person);
       if (cand.kind==='first') {
         const note={
@@ -1096,6 +1055,11 @@ function guardGate(state) {
   if (reason) throw new Error(reason);
 }
 
+function boxedRewards(state,box,kind) {
+  return validRewardList(box.rewards,box.from,box.itemId,kind,box.qty)
+    ? box.rewards : porchRewards(state,box.from,box.itemId,box.qty,kind);
+}
+
 // 쪽지함에 물건 넣기 (또는 모세의 멍냥이 하루 맡기기).
 export function putGateItem(state, noteId, itemId) {
   guardGate(state);
@@ -1128,15 +1092,16 @@ export function putGateItem(state, noteId, itemId) {
 
   const now=backyardMinutes(state.clock);
   const settleAt=nextGateMorningAt(state);
-  g.box.push({noteId, from:note.from, itemId, qty:note.qty, placedAt:now, settleAt, isWish});
+  const rewards=porchRewards(state,note.from,itemId,note.qty,note.kind);
+  g.box.push({noteId, from:note.from, itemId, qty:note.qty, placedAt:now, settleAt, isWish,rewards});
   if (note.kind==='first') {
     g.steps[note.from]={...(g.steps[note.from] || {}), step:1, at:now};
   }
   const msg=note.cat==='pet'
     ? `${note.from}에게 ${itemLabel} 하루 나들이를 약속했다 · 내일 아침 6시 정산`
-    : `${note.from} 쪽지함에 ${itemLabel}을(를) 넣었다 · 내일 아침 6시에 전해진다`;
+    : `${note.from} 쪽지함에 넣음 · ${itemLabel} · 다음 아침 6시에 전해진다`;
   pushGateLog(state, msg);
-  return {ok:true, message:msg, isWish};
+  return {ok:true, message:msg, isWish,rewards};
 }
 
 // 다음 아침 6시 전에 쪽지함에서 도로 꺼내기.
@@ -1171,6 +1136,7 @@ export function dismissGateReply(state, noteId) {
   const idx=g.board.findIndex(n=>n.id===noteId && (n.kind==='reply' || n.kind==='expired'));
   if (idx<0) return {ok:false};
   const [removed]=g.board.splice(idx,1);
+  archiveReply(g,removed);
   return {ok:true, message:`${removed.from}의 답례 쪽지를 수첩에 간직했다.`};
 }
 
@@ -1183,9 +1149,9 @@ function porchTea(g) {
   return g.tea;
 }
 
-// 다과 세 자리 (찻자리 2차). itemId → 같은 다과가 있는 자리 또는 빈 자리에 1개 올림(가방에서 빠짐, 한 자리 5개까지).
+// 다과 세 자리. 같은 다과가 있는 자리 또는 빈 자리에 고른 만큼 한 번에 올린다.
 // 'clear:N' → N번 자리를 비우고 남은 수량을 가방으로 돌려준다. slot을 주면 그 자리에 올린다.
-export function setPorchTea(state, itemId, slot=null) {
+export function setPorchTea(state, itemId, slot=null, qty=1) {
   guardGate(state);
   const g=ensureGate(state);
   const tea=porchTea(g);
@@ -1199,23 +1165,25 @@ export function setPorchTea(state, itemId, slot=null) {
     if (!cur) return {ok:true, message:'이미 비어 있는 자리야.'};
     state.items[cur.itemId]=(state.items?.[cur.itemId] || 0)+cur.qty;
     tea.tray[i]=null;
+    tea.itemId=tea.tray.find(Boolean)?.itemId || null;
     const name=gateItemName(cur.itemId);
     return {ok:true, message:`${PORCH_TRAY_SLOTS[i].label}의 ${josa(name,'을','를')} 가방에 도로 넣었다.`};
   }
   if (!isTeaTrayItem(itemId)) throw new Error('평상에는 차나 다과만 올릴 수 있어.');
-  if ((state.items?.[itemId] || 0) <= 0) throw new Error('가방에 그 물건이 없어.');
+  if (!Number.isSafeInteger(qty) || qty<1) throw new Error('다과 수량을 확인해 줘.');
+  if ((state.items?.[itemId] || 0) < qty) throw new Error('가방에 그만큼의 다과가 없어.');
   let i=Number.isSafeInteger(slot) && slot>=0 && slot<PORCH_TRAY_SLOTS.length ? slot : tea.tray.findIndex(t=>t?.itemId===itemId);
   if (i<0) i=tea.tray.findIndex(t=>!t);
   if (i<0) throw new Error('다과 세 자리가 모두 찼어 · 하나를 먼저 치워 줘.');
   const cur=tea.tray[i];
   if (cur && cur.itemId!==itemId) throw new Error('그 자리에는 다른 다과가 있어.');
   const trayCap=porchTrayCap(state);
-  if (cur && cur.qty>=trayCap) throw new Error(`한 자리에 ${trayCap}개까지 올릴 수 있어.`);
-  state.items[itemId]-=1;
+  if ((cur?.qty || 0)+qty>trayCap) throw new Error(`한 자리에 ${trayCap}개까지 올릴 수 있어.`);
+  state.items[itemId]-=qty;
   if (state.items[itemId] <= 0) delete state.items[itemId];
   const now=backyardMinutes(state.clock);
   const warm=isWarmTeaItem(itemId);
-  tea.tray[i]=cur ? {...cur, qty:cur.qty+1, ...(warm ? {fresh:true} : {})} : {itemId, qty:1, at:now, ...(warm ? {fresh:true} : {})};
+  tea.tray[i]=cur ? {...cur, qty:cur.qty+qty, ...(warm ? {fresh:true} : {})} : {itemId, qty, at:now, ...(warm ? {fresh:true} : {})};
   tea.itemId=tea.tray.find(Boolean)?.itemId || null;
   tea.setAt=now;
   const name=gateItemName(itemId);
@@ -1279,6 +1247,7 @@ export function porchScene(state) {
 // ① 다과 나누기 (0턴): 올려 둔 다과 1개를 나누고 호감 · 취향 1개 공개.
 export function sharePorchTea(state, person, trayIdx) {
   guardGate(state);
+  if (porchUnavailablePeople(state).has(person)) throw new Error('지금 본편에 함께 있는 사람이야.');
   if (!canReceivePorchVisitHere(state)) throw new Error('0층이나 거처 도시에서만 다과를 나눌 수 있어.');
   const g=ensureGate(state);
   const gst=(g.guests || []).find(x=>x.person===person && !x.rare);
@@ -1287,8 +1256,14 @@ export function sharePorchTea(state, person, trayIdx) {
   const idx=Number(trayIdx);
   const slot=Array.isArray(g.tea?.tray) ? g.tea.tray[idx] : null;
   if (!slot?.itemId) throw new Error('그 자리에 올려 둔 다과가 없어.');
+  return serveTea(state,g,gst,idx,gst.arrivedSlot || porchSlotKey(state),false);
+}
 
+function serveTea(state,g,gst,idx,slotKey,automatic) {
+  const person=gst.person;
   const itemId=consumeTraySlot(g, idx);
+  const rewards=porchRewards(state,person,itemId);
+  const rewardItem=depositPorchRewards(state,rewards);
   const itemName=gateItemName(itemId);
   const tag=teaItemTasteTag(itemId);
   const prof=tasteProfileFor(person);
@@ -1302,8 +1277,9 @@ export function sharePorchTea(state, person, trayIdx) {
 
   // 취향 하나 공개 (나눈 다과 태그 우선, 이미 공개됐으면 미공개 태그 중 하나)
   const inBook=GATE_PEOPLE_SET.has(person);
-  const book=inBook ? (g.book[person] || (g.book[person]={firstDay:porchTime(state).day, visits:1, met:true, liked:[], slots:[], reveals:[]}))
+  const book=inBook ? (g.book[person] || (g.book[person]={firstDay:porchTime(state).day, visits:1, met:false, liked:[], slots:[], reveals:[]}))
     : {reveals:[], liked:[]};
+  if (!automatic) book.met=true;
   if (!Array.isArray(book.reveals)) book.reveals=[];
   if (!Array.isArray(book.liked)) book.liked=[];
   const pool=[
@@ -1324,23 +1300,21 @@ export function sharePorchTea(state, person, trayIdx) {
   if (k!=='dis' && !book.liked.includes(itemName)) book.liked.push(itemName);
 
   gst.mood=react.mood;
-  gst.done={...(gst.done || {}), share:{item:itemName, label:react.label, points:react.points, line, rev:revText, bad:k==='dis'}};
-
-  const t=porchTime(state);
-  const sIdx=porchSlotIndex(state);
-  appendGateSystemLog(
-    state,
-    `평상 다과 나눔 · ${josa(person,'과','와')} ${josa(itemName,'을','를')} 나눴다 (${react.label}${react.points ? ` · 호감 +${react.points}` : ''}).`,
-    {person, kind:'tea-share', shareKey:`tea-share:${t.day}:${sIdx}:${person}`, points:react.points, item:itemName, reaction:react.label, line}
-  );
-  const msg=`${josa(person,'과','와')} ${itemName} 나눔 · ${react.label}${react.points ? ` · 호감 +${react.points}` : ''}${revText ? ` · 취향 공개(${revText})` : ''}`;
+  gst.done={...(gst.done || {}), share:{item:itemName,label:react.label,points:react.points,line,rev:revText,bad:k==='dis',rewards}};
+  const kind=automatic ? 'tea-trace' : 'tea-share';
+  const msg=`${person} · ${itemName} ${automatic ? '먹고 감' : '나눔'} · ${react.label} → 가방에 들어옴 · ${rewardItem}`;
+  appendGateSystemLog(state,'평상 다과 · '+msg,{
+    person,kind,[automatic ? 'traceKey' : 'shareKey']:`${kind}:${slotKey}:${person}`,
+    points:react.points,item:itemName,reaction:react.label,line,rewards,rewardItem,absent:automatic,
+  });
   pushGateLog(state, msg);
-  return {ok:true, message:msg, reaction:react, line, rev:revText};
+  return {ok:true, message:msg, reaction:react, line, rev:revText,rewards};
 }
 
 // ② 짧은 부탁 들어주기 (0턴): 선택 또는 물건 1개 건네기 → 호감 +2.
 export function doPorchFavor(state, person, choice='') {
   guardGate(state);
+  if (porchUnavailablePeople(state).has(person)) throw new Error('지금 본편에 함께 있는 사람이야.');
   if (!canReceivePorchVisitHere(state)) throw new Error('0층이나 거처 도시에서만 부탁을 들어줄 수 있어.');
   const g=ensureGate(state);
   const gst=(g.guests || []).find(x=>x.person===person && !x.rare);
@@ -1350,13 +1324,13 @@ export function doPorchFavor(state, person, choice='') {
   const favor=porchGuestProfile(person).favor;
   let line='';
   let givenItem='', pickedChoice='';
+  let rewards=[];
   if (favor.needCat) {
-    let itemId=choice;
+    const itemId=choice;
     if (!itemId || !itemMatchesCategory(itemId, favor.needCat) || (state.items?.[itemId] || 0) < 1) {
-      const match=matchingBagItems(state, favor.needCat).find(it=>!it.isPet && it.count >= 1);
-      if (!match) throw new Error(`가방에 ${favor.needLabel || '맞는 물건'}이(가) 없어.`);
-      itemId=match.id;
+      throw new Error(`건넬 ${favor.needLabel || '물건'}을 다시 골라 줘.`);
     }
+    rewards=porchRewards(state,person,itemId,1,'tea-favor');
     state.items[itemId]-=1;
     if (state.items[itemId] <= 0) delete state.items[itemId];
     line=`${gateItemName(itemId)} 1개를 건넸다.`;
@@ -1368,49 +1342,55 @@ export function doPorchFavor(state, person, choice='') {
   }
 
   gst.mood='note';
-  gst.done={...(gst.done || {}), favor:{line, gift:favor.gift}};
+  if (g.book[person]) g.book[person].met=true;
+  const rewardItem=depositPorchRewards(state,rewards);
+  gst.done={...(gst.done || {}), favor:{line,gift:favor.gift,rewards}};
 
   const t=porchTime(state);
   const sIdx=porchSlotIndex(state);
+  const msg=`${person} · ${givenItem || pickedChoice} → ${rewardItem ? '가방에 들어옴 · '+rewardItem : '방명록에 남음 · '+favor.gift}`;
   appendGateSystemLog(
     state,
-    `평상 짧은 부탁 · ${person}의 부탁을 들어줬다 (호감 +2 · ${favor.gift}).`,
-    {person, kind:'tea-favor', favorKey:`tea-favor:${t.day}:${sIdx}:${person}`, points:2, gift:favor.gift,
+    '평상 짧은 부탁 · '+msg,
+    {person, kind:'tea-favor', favorKey:`tea-favor:${t.day}:${sIdx}:${person}`, points:2, gift:favor.gift,rewards,rewardItem,
       request:favor.q, ...(givenItem ? {givenItem,qty:1} : {choice:pickedChoice})}
   );
-  const msg=`${person}의 부탁을 들어줬다 · 호감 +2 · ${favor.gift}`;
   pushGateLog(state, msg);
-  return {ok:true, message:msg, gift:favor.gift};
+  return {ok:true, message:msg, gift:favor.gift,rewards};
 }
 
-// ③ 차 마시며 대화 (장면 턴 1회): 계기 편지 해금 + 장면 선언문 반환.
-export function startPorchTeaTalk(state, person) {
+// 평상 안의 짧은 대화는 기존 본편 장면용 visit/tea-talk 기록과 구분한다.
+export function recordPorchDialogue(state, person, dialogue, {visit=false,absent=false}={}) {
+  const {visitKey,greeting,choiceLabel,reply}=dialogue;
+  const message=`${person} · ${absent ? '남긴 인사에 답장' : visit ? '첫인사' : '평상에서 나눈 말'} · “${reply}”`;
+  appendGateSystemLog(state,message,{
+    kind:'porch-dialogue', person, absent, greeting, choice:choiceLabel, reply, talkKey:visitKey,
+    ...(visit ? {points:3,visitKey:'gate-visit:'+person} : {}),
+  });
+  pushGateLog(state,message);
+  return {ok:true,person,dialogue,message:visit ? `${josa(person,'과','와')} 트인 사이가 됐어.` : message};
+}
+
+function checkGreeting(visitKey,expected,choice,allowEmpty=false) {
+  if (expected!==undefined && expected!==visitKey) throw Error('손님이 바뀌었어. 인사를 다시 확인해 줘.');
+  if (!allowEmpty && !choice) throw Error('답을 골라 줘.');
+}
+
+export function startPorchTeaTalk(state, person, choice, expected) {
   guardGate(state);
-  if (!canReceivePorchVisitHere(state)) throw new Error('0층이나 거처 도시에서만 평상 대화를 나눌 수 있어.');
+  if (!canReceivePorchVisitHere(state)) throw Error('0층이나 거처 도시에서만 평상 대화를 나눌 수 있어.');
   const g=ensureGate(state);
-  const gst=(g.guests || []).find(x=>x.person===person && !x.rare);
-  if (!gst) throw new Error('지금 평상에 앉아 있는 손님이 아니야.');
-
-  if (GATE_PEOPLE_SET.has(person)) g.teaLetter={...(g.teaLetter || {}), [person]:true};
+  const gst=g.guests.find(x=>x.person===person && !x.rare);
+  if (!gst || porchUnavailablePeople(state).has(person)) throw Error('지금 평상에 앉아 있는 손님이 아니야.');
+  const key=gst.arrivedSlot || porchSlotKey(state);
+  if (gst.done?.talk) throw Error('이번 인사에는 이미 답했어.');
+  checkGreeting(key,expected,choice);
+  const dialogue=porchDialogue(person,key,choice);
+  if (GATE_PEOPLE_SET.has(person)) g.teaLetter[person]=true;
+  if (g.book[person]) g.book[person].met=true;
   gst.mood='heart';
-  gst.done={...(gst.done || {}), talk:true};
-
-  const t=porchTime(state);
-  const sIdx=porchSlotIndex(state);
-  const trayItem=g.tea?.tray?.find(Boolean)?.itemId;
-  const teaName=trayItem ? gateItemName(trayItem) : '';
-  const declaration=teaName
-    ? `평상 처마 아래 앉아 있는 ${josa(person,'과','와')} ${josa(teaName,'을','를')} 사이에 두고 느긋하게 이야기를 나눈다.`
-    : `평상 처마 아래 들른 ${josa(person,'과','와')} 나란히 앉아 한가롭게 이야기를 나눈다.`;
-  appendGateSystemLog(state, `평상 찻자리 대화 시작 · ${josa(person,'과','와')} 처마 아래 마주 앉았다. (계기 편지 열림)`,
-    {person, kind:'tea-talk', talkKey:`tea-talk:${t.day}:${sIdx}:${person}`, declaration});
-  pushGateLog(state, `${josa(person,'과','와')} 처마 아래서 이야기를 나누려고 마주 앉았다 · 계기 편지 열림`);
-  return {
-    ok:true,
-    person,
-    declaration,
-    talkLine:`평상 찻자리에 들른 사이. 처마 아래서 차를 나누며 소소한 안부와 일상을 편하게 나눈다.`,
-  };
+  gst.done={...gst.done,talk:true,talkChoice:choice};
+  return recordPorchDialogue(state,person,dialogue);
 }
 
 // 찻상 위 다녀간 흔적(빈 접시 · 꾸러미) 거두기.
@@ -1425,22 +1405,23 @@ export function clearPorchTraces(state) {
   return {ok:true, message:msg};
 }
 
-// ------------------------------------------------------------------ 대문 방문 맞이하기 (보통 장면 턴 + 문맥 1줄)
+// ------------------------------------------------------------------ 대문 손님과 방명록
 
 export function waitingPorchGuests(state) {
   if (!yardOpen(state) || !canReceivePorchVisitHere(state)) return [];
   const g=gateOf(state);
   if (!g) return [];
-  const party=new Set(travellingParty(state));
+  const party=porchUnavailablePeople(state);
   const list=[];
   for (const [person,rec] of Object.entries(g.steps || {})) {
-    if (rec?.step!==3) continue;
+    if (rec?.step!==3 || rec.left) continue;
     if (party.has(person) || npcOnActivity(state,person)) continue;
     const entry=GATE_NOTE_BY_PERSON.get(person);
     if (!entry) continue;
     list.push({
       person,
       entry,
+      dialogue:porchDialogue(person,appointmentKey(rec)),
       visitUntil:rec.visitUntil ?? null,
       daysLeft:Number.isSafeInteger(rec.visitUntil) ? Math.max(0, rec.visitUntil - gateMorningDay(state)) : null,
       taste:rec.taste || entry.taste,
@@ -1450,56 +1431,69 @@ export function waitingPorchGuests(state) {
   return list;
 }
 
-// 「평상으로 나가 맞이하기」 클릭 시 상태 정산 + 장면 선언문 반환.
-export function startPorchVisit(state, person) {
-  guardGate(state);
-  if (!canReceivePorchVisitHere(state)) {
-    throw new Error('0층이나 거처 도시에서만 평상 손님을 맞이할 수 있어.');
-  }
-  const g=ensureGate(state);
-  const rec=g?.steps?.[person];
-  if (!rec || rec.step!==3) throw new Error('지금 평상 앞에 기다리는 손님이 아니야.');
-  const entry=GATE_NOTE_BY_PERSON.get(person);
-  const now=backyardMinutes(state.clock);
-
-  // 찻상에 올려 둔 차가 가방에 아직 있으면 한 잔 대접 (소모 없이 향만 나누거나, 가방에 있으면 1개 대접).
-  let teaName='';
-  const trayIdx=Array.isArray(g.tea?.tray) ? g.tea.tray.findIndex(Boolean) : -1;
-  if (trayIdx>=0) {
-    // 평상에 올려 둔 다과 하나를 내어 준다(줄어든다).
-    const t=g.tea.tray[trayIdx];
-    teaName=gateItemName(t.itemId);
-    g.tea.tray[trayIdx]=t.qty>1 ? {...t, qty:t.qty-1} : null;
-  } else {
-    const teaId=g.tea?.itemId;
-    if (teaId && (state.items?.[teaId] || 0) > 0) teaName=gateItemName(teaId);
-  }
-
-  rec.step=4;
-  rec.at=now;
-  delete rec.visitUntil;
-
-  const declaration=teaName
-    ? `뒤뜰 대문 앞으로 나가 기다리고 있던 ${josa(person,'을','를')} 평상으로 맞이해, 차려 둔 ${teaName} 한 잔을 건네며 인사를 나눈다.`
-    : `뒤뜰 대문 앞으로 나가 기다리고 있던 ${josa(person,'을','를')} 평상으로 맞이해, 쪽지 부탁을 계기로 첫 사적인 인사를 나눈다.`;
-  appendGateSystemLog(
-    state,
-    `평상 방문 · 대문 앞에 찾아온 ${josa(person,'을','를')} 평상으로 맞이했다. 이제 트인 사이다.`,
-    {person, kind:'visit', points:3, visitKey:'gate-visit:'+person, item:teaName, declaration}
-  );
-  pushGateLog(state, `${josa(person,'과','와')} 평상에서 이야기를 나누며 트인 사이가 되었다`);
-
-  // narration.js가 이 한 턴에만 문맥 1줄을 실어 보내도록 최근 방문 기록을 남긴다.
-  return {
-    ok:true,
-    person,
-    declaration,
-    visitLine:entry?.visitLine || '쪽지 부탁을 들어준 사이. 처음으로 사적인 이야기를 나눈다.',
-    teaName,
-  };
+function appointmentKey(rec) {
+  return rec.visitSlot || 'visit-'+(rec.at ?? 0);
 }
 
-// narration.js용 장면 문맥: 방금 맞이한 평상 방문 · 찻자리 대화 턴에만 한 줄을 넘긴다.
+function missedAppointment(rec,key) {
+  return rec?.step===3 && (rec.left || (rec.visitSlot && rec.visitSlot!==key));
+}
+
+function porchGreetingsView(g,key) {
+  const visitReplies=[],missedGreetings=[];
+  for (const [person,rec] of Object.entries(g.steps)) {
+    const finished=rec.step===4 && rec.greetingChoice!==undefined;
+    if (!finished && !missedAppointment(rec,key)) continue;
+    const dialogue=porchDialogue(person,appointmentKey(rec),rec.greetingChoice,finished);
+    const destination=finished && !rec.byNote ? visitReplies : missedGreetings;
+    destination.push({person,kind:'visit',dialogue});
+  }
+  for (const {person,visitKey,kind,choice} of g.greetings || []) {
+    missedGreetings.push({person,kind,dialogue:porchDialogue(person,visitKey,choice)});
+  }
+  return {visitReplies,missedGreetings};
+}
+
+function finishPorchVisit(state,g,person,choice,expected,byNote) {
+  const rec=g.steps[person];
+  if (!rec || rec.step!==3) throw Error('지금 답할 수 있는 첫인사가 아니야.');
+  const key=appointmentKey(rec);
+  checkGreeting(key,expected,choice,!byNote);
+  const dialogue=porchDialogue(person,key,choice,true);
+  Object.assign(rec,{step:4,at:backyardMinutes(state.clock),visitSlot:key,greetingChoice:choice,byNote});
+  delete rec.visitUntil;
+  delete rec.left;
+  if (!byNote) {
+    const time=porchTime(state);
+    recordPorchBook(g,person,time.day,porchSlotIndex(state),'met');
+  }
+  return recordPorchDialogue(state,person,dialogue,{visit:true,absent:byNote});
+}
+
+export function startPorchVisit(state,person,choice='',expected) {
+  guardGate(state);
+  if (!waitingPorchGuests(state).some(guest=>guest.person===person)) throw Error('지금 평상 앞에 기다리는 손님이 아니야.');
+  return finishPorchVisit(state,ensureGate(state),person,choice,expected,false);
+}
+
+// 미응답 인사에만 한 번 답한다. 떠난 손님의 상점, 물품 교환, 현장 행동은 열지 않는다.
+export function replyPorchGreeting(state,person,choice,visitKey) {
+  guardGate(state);
+  const g=ensureGate(state);
+  const rec=g.steps[person];
+  if (missedAppointment(rec,porchSlotKey(state)) && appointmentKey(rec)===visitKey) {
+    return finishPorchVisit(state,g,person,choice,visitKey,true);
+  }
+  const row=g.greetings?.find(r=>r.person===person && r.visitKey===visitKey);
+  if (!row || row.choice) throw Error('이미 답했거나 남아 있지 않은 인사야.');
+  checkGreeting(row.visitKey,visitKey,choice);
+  const dialogue=porchDialogue(person,visitKey,choice);
+  row.choice=choice;
+  if (row.kind==='tea' && GATE_PEOPLE_SET.has(person)) g.teaLetter[person]=true;
+  return recordPorchDialogue(state,person,dialogue,{absent:true});
+}
+
+// 이전 버전에서 이미 시작한 본편 방문 장면만 복원한다.
 export function gatePromptContext(state) {
   const log=state?.log || [];
   const curTurn=state?.turn ?? 0;
@@ -1529,7 +1523,7 @@ export function gatePromptContext(state) {
 
 // narration.js용 실시간 장면 기억 (mailSceneSummary 패턴):
 // 현재 장면에 있는 인물 중 평상 쪽지를 주고받아 정산이 끝난 사람(step >= 2)의 쪽지 인연을 한 줄로 전한다.
-export function gateSceneSummary(state, presentNames=null) {
+export function gateSceneSummary(state, presentNames=null, query='') {
   const steps=state?.tower?.yard?.gate?.steps;
   const present=new Set(
     (Array.isArray(presentNames)
@@ -1540,14 +1534,19 @@ export function gateSceneSummary(state, presentNames=null) {
   if (!present.size) return null;
   const lines=[];
   for (const name of present) {
-    const memories=porchMemoryLinesForPerson(state,name,{limit:3,max:240,beforeTurn:state.turn});
+    const memories=porchMemoryLinesForPerson(state,name,{limit:3,max:240,beforeTurn:state.turn,query,matchDialogue:true});
     if (memories.length) lines.push(`${name}: ${memories.join(' / ')}`);
     const rec=steps?.[name];
-    if (!rec || (rec.step ?? 0) < 2) { if (lines.length>=3) break; continue; }
+    if (!rec || (rec.step ?? 0) < 2 || (rec.greetingChoice!==undefined && !mentionsPorch(query))) {
+      if (lines.length>=3) break;
+      continue;
+    }
     const given=rec.givenItem ? `(${rec.givenItem})` : '';
     const extra=rec.lastAgainItem ? ` · 최근 ${rec.lastAgainItem} 부탁도 들어줌` : '';
     if (rec.step >= 4) {
-      lines.push(`${name}: 평상 쪽지 부탁${given}을 계기로 평상에서 인사해 트인 사이${extra}`);
+      lines.push(`${name}: 평상 쪽지 부탁${given}을 계기로 ${rec.byNote ? '방명록으로 인사를 주고받아' : '평상에서 인사해'} 트인 사이${extra}`);
+    } else if (rec.left) {
+      lines.push(`${name}: 평상 쪽지 부탁${given}의 답례와 방명록에 인사를 남겼다`);
     } else if (rec.step === 3) {
       lines.push(`${name}: 평상 쪽지 부탁${given}의 답례를 남겼고, 평상 대문 앞에서 인사를 기다리는 중`);
     } else {
@@ -1581,11 +1580,8 @@ export function gateBadgeCount(state) {
   const g=gateOf(state);
   if (!g) return 0;
   const inBoxIds=new Set(g.box.map(b=>b.noteId));
-  const openNotes=g.board.filter(n=>n.kind==='reply' || ((n.kind==='first' || n.kind==='again') && !inBoxIds.has(n.id))).length;
-  const guests=waitingPorchGuests(state).length;
-  const teaGuests=canReceivePorchVisitHere(state) ? (g.guests || []).length : 0;
-  const traceMark=(g.traces || []).length ? 1 : 0;
-  return openNotes + guests + teaGuests + traceMark;
+  return g.board.filter(n=>n.kind==='reply' || (['first','again'].includes(n.kind) &&
+    !inBoxIds.has(n.id) && matchingBagItems(state,n.cat).some(it=>it.count>=n.qty))).length;
 }
 
 export function matchingBagItems(state, category, wish=null) {
@@ -1610,6 +1606,7 @@ export function matchingBagItems(state, category, wish=null) {
       id,
       name:gateItemName(id),
       count,
+      quality:teaItemQuality(id),
       isWish:itemMatchesWish(id,wish),
       isPet:false,
     });
@@ -1655,7 +1652,8 @@ export function gateNotesView(state) {
   const guests=waitingPorchGuests(state);
   const atPorch=canReceivePorchVisitHere(state);
 
-  const teaGuests=atPorch ? (g.guests || []).map(gst=>{
+  const busy=porchUnavailablePeople(state);
+  const teaGuests=atPorch ? (g.guests || []).filter(gst=>!busy.has(gst.person)).map(gst=>{
     if (gst.rare) {
       return {
         ...gst,
@@ -1669,10 +1667,12 @@ export function gateNotesView(state) {
     const gp=porchGuestProfile(gst.person);
     const aff=affinities.get(gst.person) || {score:0, stage:'얼굴만 아는 사이'};
     const favor=gp.favor;
-    const favorBag=favor.needCat ? matchingBagItems(state, favor.needCat).filter(it=>!it.isPet && it.count >= 1) : [];
+    const favorBag=favor.needCat ? matchingBagItems(state, favor.needCat).filter(it=>!it.isPet && it.count >= 1)
+      .map(it=>({...it,rewards:porchRewards(state,gst.person,it.id,1,'tea-favor')})) : [];
     return {
       ...gst,
       rare:false,
+      dialogue:gst.done?.talk && !gst.done.talkChoice ? null : porchDialogue(gst.person,gst.arrivedSlot || porchSlotKey(state),gst.done?.talkChoice),
       seatLabel:SEAT_LABELS[gst.seat] || '마루',
       badge:gst.close ? '단골 · 친한 사이' : gst.seat==='F' ? '처음 보는 얼굴' : gst.first ? '처음 온 손님' : '또 온 손님',
       stayLabel:Number.isSafeInteger(gst.leaveAt) && state?.clock
@@ -1681,6 +1681,10 @@ export function gateNotesView(state) {
       favoriteSlotLabel:PORCH_SLOTS[gp.slot] || '낮',
       affinity:aff,
       hasLetter:hasPorchTeaLetter(state, gst.person) || isGateOpenBond(state, gst.person),
+      shareOptions:(g.tea?.tray || []).flatMap((t,idx)=>t?.itemId ? [{
+        idx,itemId:t.itemId,name:gateItemName(t.itemId),qty:t.qty,quality:teaItemQuality(t.itemId),
+        rewards:porchRewards(state,gst.person,t.itemId),
+      }] : []),
       favor:{
         q:favor.q,
         needCat:favor.needCat || null,
@@ -1699,11 +1703,14 @@ export function gateNotesView(state) {
     slotLabel:PORCH_SLOTS[tr.slot] || '',
   }));
 
-  const notes=g.board.map(n=>{
+  const noteView=n=>{
     const entry=GATE_NOTE_BY_PERSON.get(n.from);
-    const boxed=boxByNote.get(n.id) || null;
+    const box=boxByNote.get(n.id);
+    const boxed=box ? {...box,name:box.itemId.startsWith('pet:') ? '멍냥이 나들이 약속' : gateItemName(box.itemId),
+      rewards:boxedRewards(state,box,n.kind)} : null;
     const cat=GATE_CATEGORIES[n.cat] || {label:n.cat};
-    const bag=n.kind==='reply' || n.kind==='expired' ? [] : matchingBagItems(state, n.cat, n.kind==='first' ? entry?.wish : null);
+    const bag=boxed || n.kind==='reply' || n.kind==='expired' ? [] : matchingBagItems(state, n.cat, n.kind==='first' ? entry?.wish : null)
+      .map(it=>({...it,rewards:porchRewards(state,n.from,it.id,n.qty,n.kind)}));
     const canGive=!boxed && bag.some(it=>it.count >= n.qty);
     const body=gateNoteBody(n);
     return {
@@ -1718,10 +1725,13 @@ export function gateNotesView(state) {
       settleLeft:boxed ? Math.max(0, boxed.settleAt - now) : null,
       daysLeft:(n.kind==='first' || n.kind==='again') ? Math.max(0, GATE_EXPIRE_DAYS - (mDay - n.postedAt)) : null,
       rewardName:n.rewardItem ? gateItemName(n.rewardItem) : '',
+      rewards:n.rewards || (n.rewardItem ? [{id:n.rewardItem,name:gateItemName(n.rewardItem),qty:1,original:true}] : []),
       tasteLabel:n.revealTaste ? (TASTE_LABELS[n.revealTaste] || n.revealTaste) : '',
       affinity:affinities.get(n.from) || {score:0, stage:'얼굴만 아는 사이'},
     };
-  });
+  };
+  const notes=g.board.map(noteView);
+  const replies=(g.replies || []).map(noteView);
 
   // 주고받은 사람 목록
   const people=Object.entries(g.steps || {}).map(([person,rec])=>{
@@ -1729,7 +1739,7 @@ export function gateNotesView(state) {
     const graduated=(aff.score ?? 0) >= 30;
     const stepLabel=graduated ? '동료 졸업'
       : rec.step>=4 ? '트인 사이'
-      : rec.step===3 ? '평상 방문 대기'
+      : rec.step===3 ? (rec.left ? '인사 남김' : '평상 방문 대기')
       : rec.step===2 ? '답례 수령'
       : rec.step===1 ? '쪽지함 접수'
       : '부탁 진행';
@@ -1798,15 +1808,18 @@ export function gateNotesView(state) {
     block:yardBlock(state),
     atPorchPlace:atPorch,
     guests,
+    ...porchGreetingsView(g,porchSlotKey(state)),
     teaGuests,
     traces,
     notes,
+    replies,
     boxCount:g.box.length,
     people,
     book,
     bookMetCount,
     log:g.log || [],
     tea:{
+      trayCap:porchTrayCap(state),
       itemId:g.tea?.itemId || null,
       itemName:g.tea?.itemId ? gateItemName(g.tea.itemId) : '',
       deco:Object.fromEntries(PORCH_DECO_SLOTS.map(s=>[s.id,decoIds.find(id=>PORCH_PROP_BY_ID.get(id).slot===s.id) || null])),

@@ -1,4 +1,5 @@
-import {canReceivePorchVisitHere,porchSlotKey,pushGateLog} from './gate-notes.js';
+import {canReceivePorchVisitHere,porchSlotKey,porchUnavailablePeople,pushGateLog,recordPorchDialogue} from './gate-notes.js';
+import {porchDialogue} from './porch-dialogue.js';
 import {PORCH_SPECIAL_GUESTS,gateItemName,hasMetPorchSpecial} from './gate-notes-data.js';
 import {KITCHEN_DISHES,kitchenItems} from './kitchen-data.js';
 import {TOWER_LOOT} from './tower-db-data.js';
@@ -7,7 +8,6 @@ import {npcServices,npcServiceItems} from './tower-npc-services.js';
 import {towerNpcs} from './tower-npc-data.js';
 import {yardBlock} from './yard.js';
 import {worldTime} from './world-clock.js';
-import {josa} from './cats.js';
 
 const lunch=npcServiceItems.find(item=>item.id==='item.npc.lunch');
 const foodLoot=TOWER_LOOT.filter(item=>item.tags?.includes('food'));
@@ -23,7 +23,7 @@ const SOHA_STORIES=Object.freeze([
 
 function currentGuest(state,person) {
   const spec=PORCH_SPECIAL_GUESTS.find(guest=>guest.name===person && guest.activity);
-  if (!spec || !hasMetPorchSpecial(state,spec.npcId) || !canReceivePorchVisitHere(state)) return null;
+  if (!spec || !hasMetPorchSpecial(state,spec.npcId) || !canReceivePorchVisitHere(state) || porchUnavailablePeople(state).has(person)) return null;
   const gate=state.tower?.yard?.gate,key=porchSlotKey(state);
   const guest=gate?.guests?.find(guest=>guest.rare && guest.person===person && guest.arrivedSlot===key);
   return gate?.lastSlotKey===key && guest ? {spec,guest,key} : null;
@@ -54,7 +54,8 @@ export function porchSpecialView(state,person) {
   const current=currentGuest(state,person);
   if (!current) return null;
   const {spec,guest,key}=current,done=guest.done || {};
-  const base={person,visitKey:key,revision:state.field.revision,title:spec.activity,done,greeting:guest.ex || spec.ex};
+  const dialogue=done.specialTalk && !done.talkChoice ? null : porchDialogue(person,key,done.talkChoice);
+  const base={person,visitKey:key,revision:state.field.revision,title:spec.activity,done,greeting:guest.ex || spec.ex,dialogue};
   if (spec.npcId==='NPC03') {
     const flavor=preference(state);
     return {...base,kind:'bori',flavor,tastes:TASTES,foods:boriFoods(state),
@@ -125,12 +126,11 @@ export function performPorchSpecial(state,command) {
 }
 
 export function startPorchSpecialTalk(state,command) {
-  const current=guard(state,command),{guest,spec,key}=current;
-  const declaration=`평상 처마 아래 ${josa(spec.name,'과','와')} 나란히 앉아 ${spec.activity} 이야기를 이어 간다.`;
-  guest.done={...(guest.done || {}),specialTalk:true};
-  state.log.push({id:crypto.randomUUID(),role:'system',place:state.place,turn:state.turn,
-    text:`평상 특별 손님 대화 · ${josa(spec.name,'과','와')} 처마 아래 마주 앉았다.`,
-    gateAction:{person:spec.name,kind:'tea-talk',talkKey:`special-talk:${key}:${spec.name}`,declaration}});
+  const {guest,spec,key}=guard(state,command);
+  if (guest.done?.specialTalk) throw Error('이번 인사에는 이미 답했어.');
+  if (!command.choice) throw Error('답을 골라 줘.');
+  const dialogue=porchDialogue(spec.name,key,command.choice);
+  guest.done={...guest.done,specialTalk:true,talkChoice:command.choice};
   state.field.revision++;
-  return {ok:true,person:spec.name,declaration};
+  return recordPorchDialogue(state,spec.name,dialogue);
 }

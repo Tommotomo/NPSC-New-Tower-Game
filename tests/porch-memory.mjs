@@ -7,6 +7,9 @@ import {characterAffinities} from '../dist/game/affinity.js';
 import {GATE_NOTES_28,gateItemName,gateNoteBody,porchGuestProfile} from '../dist/game/gate-notes-data.js';
 import {settleGateNotes,porchSlotKey,setPorchTea,setPorchProp,sharePorchTea,doPorchFavor,startPorchTeaTalk,startPorchVisit,putGateItem,takeGateItem,nextGateMorningAt,updatePorchSettings,gateSceneSummary} from '../dist/game/gate-notes.js';
 import {porchMemoryEvents,porchMemoryLinesForPerson} from '../dist/game/porch-memory.js';
+import {gateNotesView,replyPorchGreeting,waitingPorchGuests,clearPorchTraces,hasPorchTeaLetter} from '../dist/game/gate-notes.js';
+import {turnWitnessesByTurn} from '../dist/game/scene-memory.js';
+import {porchDialogue} from '../dist/game/porch-dialogue.js';
 import {buildChapterSummaryRequest,commitChapterSummary} from '../dist/game/chapter-memory.js';
 import {composeMail,syncMailState,visibleInbox,buildFallbackLetter} from '../dist/game/mail.js';
 import {buildMailRequest} from '../dist/game/mail-request.js';
@@ -52,7 +55,9 @@ function reply(s,person) {
 }
 function completedTalk(s,person,{pending=false}={}) {
   seat(s,person);
-  const talk=startPorchTeaTalk(s,person);
+  // 구형 저장에 이미 있던 본편 대화 시작 기록을 복원한다. 새 대화는 아래에서 별도 검증한다.
+  const talk={person,kind:'tea-talk',declaration:`평상 처마 아래 들른 ${person}와 나란히 앉아 한가롭게 이야기를 나눈다.`};
+  s.log.push({id:crypto.randomUUID(),turn:s.turn,place:s.place,role:'system',text:'평상 찻자리 대화 시작',gateAction:talk});
   advanceScene(s,{kind:'act',expectedTurn:s.turn,text:talk.declaration},true);
   const stage=s.pendingReply.scene;
   const player=stage.log.find(line=>line.role==='player');
@@ -225,7 +230,7 @@ test('평상 경험이 많은 장도 요청 크기를 지키고 인물별 요약
   assert.ok(deferred.every(event=>!request.gateLogIds.includes(event.id)));
 });
 
-test('단골이 혼자 먹은 음식은 호감 0이어도 남고 부재 중 경험임을 구분한다',()=>{
+test('부재 중 단골은 싫어하는 음식에 손대지 않고 흔적과 인사만 남긴다',()=>{
   const s=makeState(['명이한']);
   s.log.push({id:crypto.randomUUID(),turn:0,place:s.place,role:'system',text:'단골 인연',affinityShift:{person:'명이한',points:35}});
   const g=s.tower.yard.gate;
@@ -236,14 +241,104 @@ test('단골이 혼자 먹은 음식은 호감 0이어도 남고 부재 중 경�
   setPorchProp(s,'porch-flower');
   updatePorchSettings(s,{frequency:'아주 많이'});
   s.place='tower3';
-  for (let i=0;i<12 && !porchMemoryEvents(s,{person:'명이한'}).some(e=>e.kind==='tea-trace');i++) {
+  for (let i=0;i<12 && !g.traces.some(e=>e.person==='명이한');i++) {
     s.clock.elapsedMinutes+=180;
     settleGateNotes(s);
   }
-  const meal=porchMemoryEvents(s,{person:'명이한'}).find(e=>e.kind==='tea-trace');
-  assert.ok(meal);
-  assert.equal(meal.item,gateItemName(CAKE));
-  assert.equal(meal.reaction,'입에 안 맞음');
-  assert.equal(meal.absent,true);
-  assert.match(porchMemoryLinesForPerson(s,'명이한').join(' '),/자리를 비운 사이 혼자/);
+  const trace=g.traces.find(e=>e.person==='명이한');
+  assert.equal(trace.ate,null);
+  assert.deepEqual(trace.rewards,[]);
+  assert.equal(g.tea.tray[0].qty,1);
+  assert.ok(!porchMemoryEvents(s,{person:'명이한'}).some(e=>e.kind==='tea-trace'));
+  assert.ok(gateNotesView(s).missedGreetings.some(row=>row.person==='명이한'));
+});
+
+test('인물별로 인사와 서로 다른 두 답이 있고, 정해진 응답만 고를 수 있다',()=>{
+  const names=[...GATE_NOTES_28.map(row=>row.person),'보리 영감','소해'];
+  const chats=names.map(person=>porchDialogue(person,'1:0'));
+  assert.equal(new Set(chats.map(chat=>chat.greeting)).size,names.length);
+  for (const name of names) {
+    const chat=porchDialogue(name,'1:0');
+    assert.deepEqual(chat.choices.map(c=>c.id),['a','b']);
+    assert.notEqual(porchDialogue(name,'1:0','a').reply,porchDialogue(name,'1:0','b').reply);
+  }
+});
+
+test('평상에서 주고받은 짧은 대화는 본편의 초안·커서·인물·시간·목격자·장 요약과 분리된다',()=>{
+  const s=makeState([]);
+  advanceScene(s,{kind:'act',expectedTurn:s.turn,text:'지도에 다음 행선지를 적는다.'},false);
+  seat(s,'남라온');
+  s.ui.draft='작은 목소리로 묻는다.';
+  s.ui.cursorStart=2;s.ui.cursorEnd=4;s.ui.scrollTop=31;
+  const snapshot=()=>structuredClone([s.turn,s.clock,s.place,s.scenePeople,s.partyMembers,s.encounter,s.ui,s.items,s.pendingReply]);
+  const before=snapshot();
+  const {dialogue}=gateNotesView(s).teaGuests[0];
+  assert.throws(()=>startPorchTeaTalk(s,'남라온','x',dialogue.visitKey));
+  assert.throws(()=>startPorchTeaTalk(s,'남라온','a','stale'));
+  assert.equal(hasPorchTeaLetter(s,'남라온'),false);
+  const talk=startPorchTeaTalk(s,'남라온','a',dialogue.visitKey);
+  assert.equal(talk.dialogue.choiceLabel,'어디까지 갔어?');
+  assert.match(talk.dialogue.reply,/세 번째 굴뚝/);
+  assert.equal(hasPorchTeaLetter(s,'남라온'),true);
+  assert.deepEqual(snapshot(),before);
+  assert.throws(()=>startPorchTeaTalk(s,'남라온','b',dialogue.visitKey),/이미/);
+  const saved=restoreRecord(structuredClone(s));
+  assert.deepEqual(gateNotesView(saved).teaGuests[0].dialogue,talk.dialogue);
+  assert.equal(porchMemoryEvents(saved,{person:'남라온'}).filter(e=>e.kind==='porch-dialogue').length,1);
+  assert.equal(porchMemoryEvents(saved,{person:'편도아'}).length,0);
+  advanceScene(saved,{kind:'act',expectedTurn:saved.turn,text:saved.ui.draft},false);
+  assert.ok(!turnWitnessesByTurn(saved).get(saved.turn).includes('남라온'));
+  assert.equal(saved.log.findLast(line=>line.role==='player').porchConversation,undefined);
+  const req=buildChapterSummaryRequest(saved,{fromTurn:1,toTurn:2,trigger:'manual'});
+  assert.doesNotMatch(req.prompt,/세 번째 굴뚝/);
+  assert.doesNotMatch(gateSceneSummary(saved,['남라온'],'오늘은 평상시처럼 길을 물어본다.') || '',/세 번째 굴뚝/);
+  assert.match(gateSceneSummary(saved,['남라온'],'태엽새는 그 뒤로 어땠어?'),/세 번째 굴뚝/);
+  assert.doesNotMatch(gateSceneSummary(saved,['편도아'],'평상 이야기를 한다.') || '',/세 번째 굴뚝/);
+});
+
+test('떠난 손님에게 쓴 답장은 흔적을 정리해도 남고 직접 만난 기록으로 바뀌지 않는다',()=>{
+  const s=makeState([]);
+  seat(s,'원새벽');
+  const g=s.tower.yard.gate;
+  g.book['원새벽']={visits:1,met:false};
+  s.clock.elapsedMinutes+=8*60;
+  settleGateNotes(s);
+  clearPorchTraces(s);
+  const saved=restoreRecord(structuredClone(s));
+  const {dialogue}=gateNotesView(saved).missedGreetings.find(e=>e.person==='원새벽');
+  const result=replyPorchGreeting(saved,'원새벽','b',dialogue.visitKey);
+  assert.match(result.dialogue.reply,/내 글씨/);
+  assert.throws(()=>replyPorchGreeting(saved,'원새벽','a',dialogue.visitKey));
+  assert.equal(hasPorchTeaLetter(saved,'원새벽'),true);
+  assert.equal(saved.tower.yard.gate.book['원새벽'].met,false);
+  assert.equal(porchMemoryEvents(saved,{person:'원새벽'}).find(e=>e.kind==='porch-dialogue').absent,true);
+  validateRecord(saved);
+});
+
+test('현장 인물은 방문을 미루고, 약속 손님이 떠난 뒤에도 방명록으로 +3과 트인 사이를 한 번 얻는다',()=>{
+  const s=makeState([]);
+  const g=s.tower.yard.gate;
+  g.steps['편도아']={step:2,at:0,replyDay:0};
+  s.scenePeople=['편도아'];
+  s.clock.elapsedMinutes+=24*60;
+  settleGateNotes(s);
+  assert.equal(g.steps['편도아'].step,2);
+  s.scenePeople=[];
+  s.clock.elapsedMinutes+=3*60;
+  settleGateNotes(s);
+  assert.equal(waitingPorchGuests(s)[0].person,'편도아');
+  s.clock.elapsedMinutes+=9*24*60;
+  settleGateNotes(s);
+  assert.equal(waitingPorchGuests(s).length,0);
+  const saved=restoreRecord(structuredClone(s));
+  const {dialogue}=gateNotesView(saved).missedGreetings.find(e=>e.kind==='visit');
+  replyPorchGreeting(saved,'편도아','b',dialogue.visitKey);
+  assert.equal(saved.tower.yard.gate.steps['편도아'].step,4);
+  assert.equal(characterAffinities(saved).get('편도아').score,3);
+  assert.ok(!saved.tower.yard.gate.book['편도아']?.met);
+  assert.throws(()=>replyPorchGreeting(saved,'편도아','a',dialogue.visitKey));
+  assert.throws(()=>startPorchVisit(saved,'편도아'));
+  assert.equal(characterAffinities(saved).get('편도아').score,3);
+  assert.match(porchMemoryLinesForPerson(saved,'편도아').join(' '),/대면하지 않음/);
+  validateRecord(saved);
 });

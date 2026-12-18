@@ -1,5 +1,6 @@
 // 평상 경험의 읽기 전용 기억. 호감 변화와 무관하게, 본인이 겪은 확정 기록만 꺼낸다.
 import {gateNoteBody} from './gate-notes-data.js';
+import {mentionsPorchDialogue} from './porch-dialogue.js';
 
 const clip=(value,max)=>{
   const text=String(value ?? '').replace(/\s+/gu,' ').trim();
@@ -50,6 +51,11 @@ export function porchMemoryEvents(state, {person=null, beforeTurn=Infinity}={}) 
     if (ga?.person) {
       if (startKind(ga.kind)) previousStart=entry;
       if (ga.kind==='tea-talk' || person && ga.person!==person) continue;
+      if (ga.kind==='porch-dialogue') {
+        events.push({id:entry.id,turn:entry.turn,person:ga.person,kind:ga.kind,
+          absent:Boolean(ga.absent),greeting:clip(ga.greeting,160),choice:clip(ga.choice,120),reply:clip(ga.reply,160)});
+        continue;
+      }
       if (!['note','first','again','visit','tea-share','tea-trace','tea-favor','special-visit'].includes(ga.kind)) continue;
       const event={id:entry.id, turn:entry.turn, person:ga.person, kind:ga.kind};
       for (const [key,max] of Object.entries({item:80,reaction:40,line:160,noteText:240,givenItem:100,rewardItem:100,reply:240,replySummary:100,request:200,choice:100,gift:180})) {
@@ -84,6 +90,11 @@ export function porchMemoryEvents(state, {person=null, beforeTurn=Infinity}={}) 
 
 export function porchMemoryText(event) {
   const detail=[];
+  if (event.kind==='porch-dialogue') {
+    const mode=event.absent ? '방명록에 남긴 인사와 답장 (대면하지 않음)' : '평상에서 따로 나눈 인사';
+    return `${mode} · ${event.person} 「${event.greeting}」`
+      + (event.choice ? ` · 등반자 「${event.choice}」 · ${event.person} 「${event.reply}」` : '');
+  }
   if (event.kind==='tea-conversation') return `평상에서 나눈 대화: ${event.conversation}`;
   if (event.noteText) detail.push(`본인이 남긴 부탁 쪽지 「${event.noteText}」`);
   if (event.item) detail.push(`먹은 다과: ${event.item}${event.reaction ? ` (${event.reaction})` : ''}`);
@@ -99,12 +110,14 @@ export function porchMemoryText(event) {
   return detail.join(' · ');
 }
 
-const category=event=>event.kind==='tea-conversation' ? 'talk' : ['tea-favor','special-visit'].includes(event.kind) ? 'favor'
+const category=event=>['tea-conversation','porch-dialogue'].includes(event.kind) ? 'talk' : ['tea-favor','special-visit'].includes(event.kind) ? 'favor'
   : ['note','first','again'].includes(event.kind) ? 'note' : 'food';
 
-export function porchMemoryLinesForPerson(state, person, {limit=4,max=260,beforeTurn=Infinity,query=''}={}) {
+export function porchMemoryLinesForPerson(state, person, {limit=4,max=260,beforeTurn=Infinity,query='',matchDialogue=false}={}) {
   if (!person || limit<=0) return [];
-  const events=porchMemoryEvents(state,{person,beforeTurn}).reverse();
+  // 본편에선 플레이어가 평상이나 그 대화 소재를 직접 언급한 경우에만 꺼낸다.
+  const events=porchMemoryEvents(state,{person,beforeTurn}).reverse().filter(event=>
+    !matchDialogue || event.kind!=='porch-dialogue' || mentionsPorchDialogue(query,event));
   const selected=[], categories=new Set();
   const terms=String(query).match(/[가-힣a-zA-Z0-9]{2,}/gu) || [];
   const related=terms.length ? events.find(event=>terms.some(term=>porchMemoryText(event).includes(term))) : null;
@@ -121,6 +134,7 @@ export function porchFallbackMemory(state, person, register='formal') {
   if (!event) return '';
   const fact=event.givenItem ? `${event.givenItem}을 건네받았던 일${event.rewardItem || event.gift ? `과 ${event.rewardItem || event.gift}으로 답례했던 일` : ''}`
     : event.item ? `${event.item}을 대접받았던 일${event.reaction ? `(${event.reaction})` : ''}`
+    : event.kind==='porch-dialogue' ? `「${clip(event.reply,100)}」${event.absent ? '이라고 답장을 남긴 일' : ' 하고 이야기한 일'}`
     : event.choice ? `부탁에 ${event.choice}을 골라 주었던 일`
     : event.noteText ? `「${clip(event.noteText,100)}」이라고 쪽지를 남겼던 일`
     : event.said ? `「${clip(event.said,100)}」 하고 이야기했던 일` : '마주 앉아 이야기를 나눴던 일';

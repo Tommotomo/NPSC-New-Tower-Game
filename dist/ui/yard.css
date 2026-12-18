@@ -1005,18 +1005,16 @@ html[data-theme="day"] .yard-window {
 .gate-lead { display:inline-flex; align-items:center; gap:6px; min-width:0; min-height:20px; font-size:11px; line-height:16px; color:var(--pet-t2); }
 .gate-lead b { font-weight:700; color:var(--pet-t1); }
 .gate-lead-dot { flex:none; width:6px; height:6px; background:var(--pet-em); box-shadow:0 0 0 3px var(--pet-em-soft); }
-.gate-count { gap:4px; white-space:nowrap; }
-.gate-count b { font-weight:700; color:var(--pet-t1); }
-.gate-count b[data-hot="true"] { color:var(--pet-em-hi); }
 
 /* 틀: 2열(554 | 588) + 아래 한 줄. 창이 좁으면 한 열 */
 .yard-gate { gap:0; }
 .gate-layout { --gate-top-height:214px; display:grid; grid-template-columns:minmax(0, 1fr); gap:12px 16px; align-items:stretch; }
 .gate-col { display:flex; flex-direction:column; gap:12px; min-width:0; }
 .gate-bonds-grid { display:grid; grid-template-columns:minmax(0, 1fr); gap:16px; }
-@container (min-width: 1158px) {
+@container (min-width: 1110px) {
   .gate-layout { grid-template-columns:554px minmax(0, 1fr); }
   .gate-bonds-grid { grid-template-columns:541px minmax(0, 1fr); }
+  .gate-layout .gate-cork-board { width:min(100%,588px); background-size:100% 100%; }
 }
 
 /* 왼쪽 위: 평상 장면 (554×214 = 그림 552×212 + 테두리) */
@@ -1132,7 +1130,6 @@ html[data-theme="day"] .yard-window {
   & .gate-pin-from { font-size:calc(19.5px * var(--hand-scale)); line-height:22px; }
   & .gate-pin-when { font-size:calc(var(--pin-time-size,14px) * var(--hand-scale)); line-height:17px; }
 }
-.gate-pin-badge { padding:1px 4px; background:#f7f0d9; color:#375238; border:1px solid #657957; font-size:10px; line-height:12px; }
 .gate-sticker { position:absolute; image-rendering:pixelated; pointer-events:none; }
 .gate-pin-empty {
   position:absolute; width:102px; height:96px; box-sizing:border-box; padding-top:9px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
@@ -1715,11 +1712,6 @@ html[data-theme="day"] .yard-annex {
 .gate-smell-tag.is-on { border-color:var(--pet-em); background:var(--pet-em-soft); color:var(--pet-t1); font-weight:700; }
 .gate-smell-tag i { font-style:normal; letter-spacing:-1px; color:var(--pet-em-hi); }
 .gate-gtabs { display:flex; flex-wrap:wrap; gap:6px; padding-bottom:8px; border-bottom:1px solid var(--pet-ls); }
-.gate-gtab { display:flex; flex-direction:column; gap:1px; padding:5px 9px; border:1px solid var(--pet-ls); border-radius:0; background:transparent; color:var(--pet-t2); font:inherit; text-align:left; cursor:pointer; }
-.gate-gtab:hover { border-color:var(--pet-ln); color:var(--pet-t1); }
-.gate-gtab.is-on { border-color:var(--pet-em); background:var(--pet-em-soft); color:var(--pet-t1); }
-.gate-gtab b { font-size:12px; line-height:16px; font-weight:700; }
-.gate-gtab small { font-size:10.5px; line-height:14px; color:var(--pet-t3); }
 .gate-say { margin:0; padding:8px 10px; border:1px solid var(--pet-ls); border-left:3px solid var(--pet-em); background:transparent; font-size:12px; line-height:18px; color:var(--pet-t1); word-break:keep-all; }
 .gate-steps { display:flex; flex-direction:column; gap:8px; }
 .gate-step { display:flex; flex-direction:column; gap:6px; padding:9px 10px; border:1px solid var(--pet-ls); background:transparent; }
@@ -1736,6 +1728,80 @@ html[data-theme="day"] .yard-annex {
 .gate-book-cell.is-trace { border-color:var(--pet-ln); background:var(--pet-g2); opacity:.78; }
 .gate-book-cell.is-unseen { opacity:.46; }
 .gate-book-cell.is-unseen b { color:var(--pet-t3); }
+
+/* 평상 안에서만 펼쳐지는 대화와 답례. 조작에는 공통 디자인 시스템을 쓴다. */
+.gate-details { display:flex; flex-direction:column; flex:1; min-width:0; scroll-margin-block:var(--ds-space-3); }
+.gate-details:focus-visible { outline:2px solid var(--ds-accent-default); outline-offset:2px; }
+.gate-detail-return { display:none; }
+@container (width < 1110px) {
+  .yard-gate[data-gate-return] .gate-detail-return { display:flex; margin-block-end:var(--ds-space-1); }
+}
+.gate-panel :is(.gate-panel-meta,.gate-step-line) { margin:0; }
+.gate-disclosure { min-width:0; border-block-start:1px solid var(--ds-border-subtle); }
+.gate-tray-disclosure { border-block-start:0; }
+.gate-disclosure > summary {
+  display:flex; align-items:center; flex-wrap:wrap; gap:var(--ds-space-2); min-height:var(--ds-btn-h-md);
+  padding-block:var(--ds-space-1); list-style:none; cursor:pointer; color:var(--ds-ink-primary);
+  font:var(--ds-weight-semibold) var(--ds-text-section)/var(--ds-leading-title) var(--ds-font-ui);
+}
+.gate-disclosure > summary::marker, .gate-disclosure > summary::-webkit-details-marker { display:none; content:''; }
+.gate-disclosure > summary > :is(svg,.ds-icon):last-child { margin-inline-start:auto; color:var(--ds-ink-secondary); }
+.gate-disclosure[open] > summary > :is(svg,.ds-icon):last-child { transform:rotate(180deg); }
+.gate-disclosure > summary:focus-visible { outline:2px solid var(--ds-accent-default); outline-offset:2px; }
+.gate-disclosure-content { display:grid; gap:var(--ds-space-2); padding-block:var(--ds-space-2) var(--ds-space-1); min-width:0; }
+.gate-disclosure-content .gate-item-list { max-height:none; overflow:visible; }
+.gate-disclosure-content .gate-item { height:auto; min-height:50px; flex-wrap:wrap; }
+.gate-disclosure-content .gate-item-text { flex-basis:92px; }
+.gate-disclosure-content .gate-item-text :is(b,small) { white-space:normal; overflow-wrap:anywhere; }
+.gate-reward {
+  display:grid; gap:var(--ds-space-1);
+  background:var(--ds-bg-elevated); border-inline-start:2px solid var(--ds-border-accent);
+  padding:var(--ds-space-2) var(--ds-space-3); color:var(--ds-ink-primary);
+  font:var(--ds-text-body)/1.5 var(--ds-font-ui); word-break:keep-all; overflow-wrap:anywhere;
+}
+.gate-reward[data-received=true] { border-inline-start-color:var(--ds-status-success); background:var(--ds-status-success-soft); }
+.gate-reward[data-received=true] .gate-reward-head { color:var(--ds-status-success); }
+.gate-reward-head { display:flex; align-items:center; flex-wrap:wrap; gap:var(--ds-space-2); color:var(--ds-accent-ink); }
+.gate-reward p { margin:0; }
+.gate-reward p span, .gate-reward-head span { color:var(--ds-ink-secondary); }
+.gate-reward p span { margin-inline-end:var(--ds-space-1); }
+.gate-offers { display:grid; gap:var(--ds-space-2); list-style:none; margin:0; padding:0; min-width:0; }
+.gate-offers > li + li { border-block-start:1px solid var(--ds-border-subtle); padding-block-start:var(--ds-space-2); }
+.gate-offer { display:grid; gap:var(--ds-space-2); min-width:0; }
+.gate-offer-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--ds-space-2); }
+.gate-offer-head > b { color:var(--ds-ink-primary); }
+.gate-dialogue .gate-step-line { overflow-wrap:anywhere; }
+.gate-acts > .ds-btn, .gate-offer-head > .ds-btn { max-inline-size:100%; }
+.gate-acts > .ds-btn .ds-btn__label { overflow-wrap:anywhere; white-space:normal; }
+.gate-pin-card { left:var(--pin-left); top:var(--pin-top); width:var(--pin-width); height:var(--pin-height); }
+.gate-pin-empty { left:var(--pin-left); top:var(--pin-top); }
+.gate-pin-card .gate-sticker { right:-4px; bottom:-4px; }
+.gate-quick-guests { display:none; }
+
+@container (max-width: 587px) {
+  .gate-quick-guests { display:flex; border-block-end:0; padding-block-end:0; }
+  .gate-details .gate-gtabs { display:none; }
+  .gate-bonds :is(.gate-panel-title,.gate-label) { flex-wrap:wrap; }
+  .gate-bonds .gate-label span { text-align:start; }
+  .gate-cork { min-height:0; }
+  .gate-cork-board { width:100%; height:176px; background-size:100% 100%; }
+  .gate-cork-title { left:50%; width:auto; translate:-50% 0; }
+  .gate-cork-count { right:var(--ds-space-3); bottom:var(--ds-space-2); }
+  .gate-cork .gate-board-decor { max-width:8%; height:auto; }
+  .gate-cork .gate-board-decor.is-bird { right:6%; }
+  .gate-cork .gate-board-decor.is-star { display:none; }
+  .gate-cork .gate-board-decor.is-book { left:4%; bottom:8%; }
+  .gate-cork [data-pin-slot="0"] { --gate-pin-center:21%; }
+  .gate-cork [data-pin-slot="1"] { --gate-pin-center:50%; }
+  .gate-cork [data-pin-slot="2"] { --gate-pin-center:79%; }
+  .gate-cork :is(.gate-pin-card,.gate-pin-empty) {
+    left:var(--gate-pin-center); top:22%; translate:-50% 0; width:min(27%,var(--pin-width,102px)); height:112px; background-size:100% 100%;
+  }
+  .gate-cork .gate-pin-text { inset-inline:3px; gap:1px; }
+  .gate-cork .gate-pin-text:is([data-hand-state="ready"],[data-hand-state="local"]) .gate-pin-from { font-size:calc(16px * var(--hand-scale)); line-height:18px; }
+  .gate-cork .gate-pin-text:is([data-hand-state="ready"],[data-hand-state="local"]) .gate-pin-when { font-size:calc(11px * var(--hand-scale)); line-height:15px; }
+  .gate-cork .gate-pin-card .gate-sticker { width:22px; height:auto; }
+}
 
 /* ---------------------------------------------------------------- 멍냥이 방 꾸미기 · 직접 돌봄 · 도감 확장 */
 .yard-pet-cozy-pill {

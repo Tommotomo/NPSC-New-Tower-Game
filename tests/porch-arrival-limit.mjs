@@ -109,7 +109,7 @@ test('손님이 떠나고 차림·빈도를 바꾸거나 저장을 다시 열어
     assert.equal(newGuests(settleGateNotes(state)),0);
   }
   assert.equal(g.arrivalSlots[key],true);
-  assert.match(gateView(state),/이번 시간대 방문 완료/);
+  assert.match(gateView(state),/data-gate-collapse="tray-scent"[\s\S]*이번 시간대에는 손님이 다녀갔어\./);
 });
 
 test('밤의 자정과 같은 날짜의 시각 되돌리기가 방문 한도를 초기화하지 않는다',()=>{

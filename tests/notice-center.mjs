@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createGame} from '../dist/game/engine.js';
+import {updatePorchSettings} from '../dist/game/gate-notes.js';
 import {performFieldAction} from '../dist/game/field-kit.js';
 import {sceneReading, sceneView} from '../dist/ui/views.js';
 import {fieldKitPanel} from '../dist/ui/field-kit.js';
@@ -95,10 +96,21 @@ test('roleplay header mounts the notice trigger at the right end of linked-actio
   }
 });
 
+test('porch log notices are quiet by default', () => {
+  resetNoticeStoreForTests();
+  const state = createGame({name:'조용한 평상'});
+  setNoticeStoreContext(state);
+  state.log.push({id:'porch-note',role:'system',place:state.place,turn:0,text:'평상 부탁 쪽지',
+    gateAction:{person:'탁나비',kind:'note'}});
+  assert.deepEqual(collectNewSystemLogNotices(state),[]);
+  assert.ok(collectNotices(state).every(item=>item.id!=='log:porch-note'));
+});
+
 test('new system log notices and runtime toasts merge without duplicates and track unread counts', () => {
   resetNoticeStoreForTests();
   const state = createGame({name: '단비'});
   state.id = 'slot-notice-test';
+  updatePorchSettings(state,{notifications:true});
   // Pre-existing historical log entry seeded as already read
   state.log.push({id: 'old-log-1', role: 'system', place: state.place, turn: 1, text: '첫 방문 · 종문성 · 원정 +10 XP', firstVisits: ['bellgate']});
   setNoticeStoreContext(state);

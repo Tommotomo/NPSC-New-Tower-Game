@@ -354,7 +354,7 @@ function computeCharacterAffinities(state) {
                   awardGain(record, ga.points, day, true);
                 }
               }
-            } else if (ga.kind === 'visit') {
+            } else if (ga.kind === 'visit' || (ga.kind === 'porch-dialogue' && ga.visitKey === 'gate-visit:'+ga.person)) {
               const key = ga.visitKey || ('gate-visit:' + ga.person);
               if (!record.seen.has(key) && Number.isInteger(ga.points) && ga.points > 0) {
                 record.seen.add(key);

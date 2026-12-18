@@ -378,7 +378,8 @@ test('all backyard tabs unify top status strip height, borderless bar, chip sizi
 
   const gateHtml = backyardWindowView(state, {tab: 'gate'});
   const gateStrip = gateHtml.slice(gateHtml.indexOf('gate-status'), gateHtml.indexOf('gate-layout'));
-  assert.ok((gateStrip.match(/class="yard-chip gate-count"/gu) || []).length >= 4, 'gate status counters use yard-chip');
+  assert.match(gateStrip, /class="gate-lead"/u, 'gate status presents one leading update');
+  assert.doesNotMatch(gateStrip, /gate-count|끌림|다음 판정/u);
   assert.doesNotMatch(gateStrip, /yard-status-sep/u);
 
   const d3Css = readFileSync(new URL('../dist/ui/d3-theme.css', import.meta.url), 'utf8');

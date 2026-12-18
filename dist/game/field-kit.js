@@ -17,7 +17,7 @@ import {WORLD_EVENT_ACTIONS,performWorldEventAction,registerWorldEventItemNames,
 import {validMail} from './mail.js';
 import {GUILD_ACTIONS,performGuildAction,validGuild} from './guild.js';
 import {STONE_FUSE_ACTION,fuseManaStones} from './mana-stone-fuse.js';
-import {lootBasePrice} from './loot-price.js';
+import {createItemSellPrice,itemResaleBasePrice} from './item-sale-price.js';
 import {GUILD_KEEPSAKE_ITEMS} from './guild-data.js';
 import {EXPEDITION_ACTIONS,performExpeditionAction} from './guild-expedition.js';
 import {EXPEDITION_KEEPSAKE_ITEMS} from './guild-expedition-data.js';
@@ -121,9 +121,6 @@ import {yardItems} from './yard-data.js';
 import {ranchItems} from './ranch-data.js';
 import {labItems} from './lab-data.js';
 import {kitchenItems} from './kitchen-data.js';
-import {createKitchenSellPrice} from './kitchen-price.js';
-import {createLabSellPrice} from './lab-price.js';
-import {ranchSellPrice} from './ranch-price.js';
 import {eatKitchenDish,kitchenDishUse} from './kitchen.js';
 import {mealGiftBonus} from './kitchen-meal.js';
 import {bossCraftItems,bossItemUse,useBossItem} from './boss-relics.js';
@@ -150,19 +147,7 @@ const dungeonItems = [...dungeonGoods,dungeonKnot];
 const dungeonItemIds = new Set(dungeonItems.map(item=>item.id));
 const towerBagItems = [...expeditionItems, magoBell,...workshopItems,...floorCraftItems,...JOB_WEAPONS,...npcServiceItems,...bossCraftItems,...townShopItems,...dungeonOreItems,...craftedSupplyItems,...dungeonItems,...specialRoomItems,...catItems,...yardItems,...ranchItems,...labItems,...kitchenItems,...MANA_STONES,...jobKeepsakeItems,...GUILD_KEEPSAKE_ITEMS,...EXPEDITION_KEEPSAKE_ITEMS,...GAZETTE_ITEMS,...PATRONAGE_KEEPSAKE_ITEMS,...OUTER_DUNGEON_ITEMS];
 const towerItemsById = new Map(towerBagItems.map(item=>[item.id,item]));
-function itemResaleBasePrice(item, shopBasePrice) {
-  if (shopBasePrice != null) return shopBasePrice;
-  if (item.price != null) return item.price;
-  // 던전 전리품의 기준가는 loot-price.js에 둔다(길드 수매와 같은 값을 쓴다).
-  const lootPrice = lootBasePrice(item);
-  if (lootPrice !== null) return lootPrice;
-  if (Number.isInteger(item.floor) && item.floor > 0) return 10 + Math.floor(item.floor * 1.5);
-  return item.wearSlot ? 6 : 2;
-}
-
-const craftingIngredientPrice = id => Math.max(itemResaleBasePrice(towerItemsById.get(id) || {}, townShopPrice(id)),ranchSellPrice(id) || 0);
-const kitchenSellPrice = createKitchenSellPrice(craftingIngredientPrice);
-const labSellPrice = createLabSellPrice(craftingIngredientPrice);
+const itemSellPrice = createItemSellPrice(towerItemsById);
 function decorateItem(item) {
   const meta = itemCategoryMeta(item);
   return {
@@ -1108,7 +1093,7 @@ function buildFieldView(s, {mode='full',itemId=null}={}) {
     const shopBasePrice = townShopPrice(item.id);
     const basePrice = itemResaleBasePrice(item, shopBasePrice);
     const specialtyPrice = townSpecialtySellPrice(item.id, s.place);
-    const baseSellPrice = specialtyPrice ?? kitchenSellPrice(item.id) ?? labSellPrice(item.id) ?? ranchSellPrice(item.id) ?? (Number.isInteger(item.sellPrice) ? item.sellPrice : Math.max(1, Math.floor(basePrice / 2)));
+    const baseSellPrice = specialtyPrice ?? itemSellPrice(item,basePrice);
     const specialtyBonus = specialtyPrice != null;
     const soldInShop = shopBasePrice != null || byId.has(item.id) || dungeonItemIds.has(item.id);
     const sellPricing = applyShopSellBonus(baseSellPrice, basePrice, perks, {isSpecialty: specialtyBonus, soldInShop});

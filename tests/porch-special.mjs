@@ -13,7 +13,7 @@ import {gateView} from '../dist/ui/yard-gate.js';
 import {createPorchArrivalTracker} from '../dist/ui/porch-sfx.js';
 import {composeMail,syncMailState,visibleInbox,buildFallbackLetter} from '../dist/game/mail.js';
 import {buildMailRequest} from '../dist/game/mail-request.js';
-import {advanceScene,buildSceneRequest,discardPendingScene} from '../dist/game/reply-turn.js';
+import {advanceScene} from '../dist/game/reply-turn.js';
 
 const people=['보리 영감','소해'];
 const ids={'보리 영감':'NPC03','소해':'NPC06'};
@@ -176,17 +176,23 @@ test('간보기·도시락·유실물 경험은 해당 손님 기억과 기본·
   }
 });
 
-test('특별 손님 패널에서 전용 행동과 실제 장면 대화를 열고 취소할 수 있다',()=>{
+test('특별 손님과의 인사는 장면이나 상점을 열지 않고 평상에서 한 번만 답한다',()=>{
   for(const person of people) {
     const s=prepared();arrive(s,person);s.items['item.kitchen.carrot']=1;s.items['item.npc.tin-button']=1;
-    const html=gateView(s,{selection:{kind:'tea',id:person}});
+    const html=gateView(s,{pick:{kind:'tea',id:person}});
     assert.match(html,/data-act="gate-special"/);assert.match(html,/data-act="gate-special-talk"/);
     assert.doesNotMatch(html,/data-shop-id="mago"|떠돌이 상인/);
-    const talk=startPorchSpecialTalk(s,command(s,person));
-    advanceScene(s,{kind:'act',text:talk.declaration,expectedTurn:s.turn},true);
-    const player=s.pendingReply.scene.log.find(line=>line.role==='player');
-    assert.equal(player.porchConversation.person,person);assert.ok(player.npcParticipants.includes(person));
-    assert.ok(buildSceneRequest(s,s.pendingReply.id).prompt.includes(person));
-    discardPendingScene(s,s.pendingReply.id);validateRecord(s);
+    const snapshot=()=>structuredClone([s.turn,s.clock,s.place,s.scenePeople,s.ui,s.items,s.pendingReply]);
+    const before=snapshot();
+    const first=porchSpecialView(s,person).dialogue;
+    assert.deepEqual(first.choices.map(c=>c.id),['a','b']);
+    const talk=startPorchSpecialTalk(s,{...command(s,person),choice:'a'});
+    assert.equal(talk.declaration,undefined);
+    assert.equal(talk.dialogue.choiceLabel,first.choices[0].label);
+    assert.ok(talk.dialogue.reply);
+    assert.deepEqual(snapshot(),before);
+    assert.throws(()=>startPorchSpecialTalk(s,{...command(s,person),choice:'b'}),/이미/);
+    assert.deepEqual(porchSpecialView(restoreRecord(structuredClone(s)),person).dialogue,talk.dialogue);
+    validateRecord(s);
   }
 });

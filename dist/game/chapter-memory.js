@@ -438,7 +438,7 @@ function collectChapterLetters(state, {fromTurn, toTurn}, alreadySummarizedMailI
 function collectChapterGateNotes(state, {toTurn}, alreadySummarizedIds) {
   // 0턴 행동이나 직전 장 요약 이후 같은 턴에 생긴 0턴 경험도 놓치지 않는다.
   const gateNoteExchanges = porchMemoryEvents(state,{beforeTurn:toTurn+1})
-    .filter(event=>!alreadySummarizedIds.has(event.id)).slice(-48);
+    .filter(event=>event.kind!=='porch-dialogue' && !alreadySummarizedIds.has(event.id)).slice(-48);
   const gatePeople = new Set();
   const playerName = state.player?.name || '';
   for (const {person} of gateNoteExchanges) {

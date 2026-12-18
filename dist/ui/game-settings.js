@@ -1,12 +1,12 @@
 import {placeById} from '../game/data.js';
 import {getJobView} from '../game/job-system.js';
 import {worldTime} from '../game/world-clock.js';
-import {actionButton, actionLink, dsEmpty, escapeHTML as h, renderTabs} from './shared.js';
+import {actionButton, actionLink, dsEmpty, dsSwitch, escapeHTML as h, renderTabs} from './shared.js';
 import {playerEditor} from './player-editor.js';
 import {modelSettingsPanel, PROVIDER_NAMES} from './model-settings.js';
 import {mailState} from '../game/mail.js';
 import {MAIL_FREQUENCIES, MAIL_LIMITS} from '../game/mail-data.js';
-import {PORCH_FREQUENCIES, porchFrequency} from '../game/gate-notes-data.js';
+import {PORCH_FREQUENCIES, porchFrequency, porchNotificationsEnabled} from '../game/gate-notes-data.js';
 import {RANDOM_MAIL_CATEGORIES, RANDOM_MAIL_FREQUENCIES} from '../game/random-mail-data.js';
 import {chronicleState, pendingChapterSpan, CHAPTER_TURN_INTERVAL} from '../game/chapter-memory.js';
 import {linkedSiblingFootprints, sharedGuildBoardEntries} from '../game/account-world.js';
@@ -264,6 +264,9 @@ function porchSettingsSection(state, {busy, preview}) {
       </div>
       <div class="porch-frequency-grid" role="group" aria-label="평상 손님 방문 빈도">${buttons}</div>
       <p class="settings-note">빈도가 높을수록 방문 확률이 올라가지만, 약속 손님과 특별 상인을 합쳐 같은 시간대에는 새 손님이 한 명만 와. 끔이어도 이미 온 손님과 약속된 방문은 이어져.</p>
+    </div>
+    <div class="settings-block">
+      ${dsSwitch({label:'본편에서 평상 알림 받기',description:'새 손님이 오면 노크가 울리고 쪽지 소식도 알려 줘.',checked:porchNotificationsEnabled(state),disabled:Boolean(disabled),attrs:'data-porch-notifications'})}
     </div>
   </section>`;
 }
