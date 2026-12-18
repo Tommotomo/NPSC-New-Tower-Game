@@ -155,16 +155,24 @@ test('동료 장비 표: 동행 동료가 위, 동료끼리 맞바꾸기, 비동
   valid(state);
 });
 
-test('의상실 화면의 세 갈피가 그려진다', ()=>{
+test('의상실 화면의 네 갈피가 그려진다', ()=>{
   const state=setup();
   recordMannequin(state,0);
-  for (const sub of ['mirror','mannequin','crew']) {
+  for (const sub of ['mirror','mannequin','crew','sew']) {
     const html=wardrobeView(state,{sub,mannequin:0});
     assert.match(html,/wd-root/u);
-    assert.match(html,new RegExp(`data-wd-sub="${sub}"[^>]*aria-pressed="true"`,'u'));
+    assert.match(html,new RegExp(`data-wd-sub="${sub}"[^>]*aria-selected="true"`,'u'));
   }
   assert.match(wardrobeView(state,{sub:'mannequin',mannequin:0}),/갈아입기/u);
   assert.match(wardrobeView(state,{sub:'crew'}),/사현서/u);
+  // 기본 파일 인풋 · 기본 체크박스 · 「(미리보기)」 글자를 화면에 내보이지 않는다.
+  const mirror=wardrobeView(state,{sub:'mirror',scope:'hat'});
+  assert.doesNotMatch(mirror,/\(미리보기\)/u);
+  assert.doesNotMatch(mirror,/type="checkbox"/u);
+  for (const input of mirror.match(/<input[^>]*type="file"[^>]*>/gu) || []) assert.match(input,/ hidden>/u);
+  assert.match(mirror,/data-act="wd-upload"/u);
+  assert.match(mirror,/data-act="wd-piece" data-id=""/u,'모자 쓰지 않음 카드');
+  assert.match(wardrobeView(state,{sub:'sew',sewPick:'fur-parka'}),/aria-label="흰등성이 털외투"/u);
 });
 
 import {cancelSewing,claimSewing,sewMinutes,sewingJob,startSewing,wardrobeCodex,wardrobeReadyCount} from '../dist/game/wardrobe-sew.js';
@@ -311,7 +319,7 @@ test('도감 13벌이면 칭호, 20벌이면 금빛 거울', async ()=>{
   state.tower.yard.wardrobe={...wardrobeState(state),sewn:first};
   state.tower.yard.lab.done=['a','b','c','d','e'];
   assert.equal(wardrobeCollectedCount(state),13);
-  assert.match(wardrobeView(state,{sub:'sew'}),/칭호로 달기/u);
+  assert.match(wardrobeView(state,{sub:'sew'}),/칭호 달기/u);
   assert.doesNotMatch(wardrobeView(state,{sub:'sew'}),/wd-gold-mirror/u);
   assert.match(wearWardrobeTitle(state),/만 갈래 옷자락/u);
   assert.equal(state.player.sheet.title,'만 갈래 옷자락');

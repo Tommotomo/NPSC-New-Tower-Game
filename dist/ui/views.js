@@ -1,3 +1,4 @@
+import {sewingJob} from '../game/wardrobe-sew.js';
 import {manaSlotMeter} from './mana-slots.js';
 import {historyList} from './history-pages.js';
 import {statGrowthView} from '../game/stat-growth.js';
@@ -720,7 +721,7 @@ function heroBadges(state, model) {
 // 리뉴얼 메인의 갈피 줄: 등반자 수첩 · 보급 · 안채 · 뒤뜰(단독 펼침 아코디언). 넓은 화면에서 윗줄 메뉴를 대신한다.
 const MENU_PAGES = BOOK_TABS.map(([key,,label], i) => [key, 'ⅠⅡⅢⅣⅤ'[i], label]);
 const SUPPLY_PAGES = [['bag','Ⅰ','가방'],['shop','Ⅱ','상점'],['bank','Ⅲ','은행'],['craft','Ⅳ','광맥 · 보급']];
-const HOUSE_PAGES = [['kitchen','Ⅰ','주방'],['lab','Ⅱ','연구실']];
+const HOUSE_PAGES = [['kitchen','Ⅰ','주방'],['wardrobe','Ⅱ','의상실'],['lab','Ⅲ','연구실']];
 const YARD_PAGES = [['cats','Ⅰ','고양이 방'],['dogs','Ⅱ','강아지 방'],['garden','Ⅲ','텃밭'],['ranch','Ⅳ','목장'],['gate','Ⅴ','평상']];
 function d3MenuOpenKey(yard) {
   const saved = globalThis.document?.documentElement?.dataset?.d3MenuOpen;
@@ -761,18 +762,22 @@ function d3Menu(state, model, {yard = false, activeBookTab = null} = {}) {
     const kReady = yard ? kitchenReadyCount(state) : 0;
     const labReady = labReadyCount(state);
     const labBusy = labBenches(state).filter(row => row.project && !row.done).length;
-    const houseHasDue = kReady > 0 || labReady > 0;
+    const sewJob = yard ? sewingJob(state) : null;
+    const wReady = sewJob?.done ? 1 : 0;
+    const houseHasDue = kReady > 0 || labReady > 0 || wReady > 0;
     const activeHousePages = yard ? HOUSE_PAGES : [['lab','Ⅰ','연구실']];
     const housePages = activeHousePages.map(([id,mark,label]) => {
       const dueText = id === 'kitchen' && kReady > 0 ? '완료 ' + kReady
+        : id === 'wardrobe' && wReady ? '재봉 완료'
         : id === 'lab' && labReady ? '완료 ' + labReady : '';
-      const noteText = !dueText && id === 'lab' && labBusy ? '연구 ' + labBusy + '/3' : '';
+      const noteText = !dueText && id === 'lab' && labBusy ? '연구 ' + labBusy + '/3'
+        : !dueText && id === 'wardrobe' && sewJob ? '재봉 중' : '';
       const suffix = dueText ? ' · ' + dueText : noteText ? ' · ' + noteText : '';
       const right = dueText ? `<span class="d3-menu-due"><i class="d3-menu-dot" aria-hidden="true"></i>${h(dueText)}</span>`
         : noteText ? `<span class="d3-menu-note">${h(noteText)}</span>` : '';
       return `<button type="button" class="d3-menu-page" data-act="open-panel" data-id="house" data-house-tab="${id}" aria-haspopup="dialog" aria-label="안채 ${label}${suffix}"><i aria-hidden="true">${mark}</i><span>${label}</span>${right}</button>`;
     }).join('');
-    houseGroup = group('house','안채','House',yard ? '주방 · 연구실' : '연구실 · 제작 · 강화', housePages, houseHasDue);
+    houseGroup = group('house','안채','House',yard ? '주방 · 의상실 · 연구실' : '연구실 · 제작 · 강화', housePages, houseHasDue);
   }
   let yardGroup = '';
   if (yard) {

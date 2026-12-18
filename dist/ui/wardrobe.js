@@ -1,28 +1,30 @@
-// 안채 「의상실」 화면: 왼쪽 552×336 맵, 오른쪽 세 갈피(옷장 · 거울 / 마네킹 / 동료 장비).
+// 안채 「의상실」 화면 (12월 18일 재디자인). 주방과 같은 틀을 쓴다.
+//   왼쪽: 552×336 맵 · 마네킹 단상 띠 · 입은 옷 효과 줄
+//   오른쪽: 맥락별 양피지 집중 카드 + 갈피 넷(옷장 · 거울 / 마네킹 / 동료 장비 / 재봉 · 도감)
 // 거울의 차림(ui.look)은 화면 상태다. 「이 차림으로 입기」를 눌러야 저장 상태에 들어간다.
-// ui.sub = 'mirror' | 'mannequin' | 'crew' | 'sew', ui.mannequin = 고른 마네킹 번호.
+// ui = {sub, dir, anim, look, scope, mannequin, crewPick, sewPick, sewFilter}
 import {escapeHTML as h} from './shared.js';
-import {WARDROBE_ART,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,wardrobeHasArt,wardrobeOutfitById} from '../game/wardrobe-data.js';
-// 거울 · 옷장에서 고를 수 있는 옷: 부위 시트(그림)가 있는 옷만.
-const MIRROR_OUTFITS = WARDROBE_OUTFITS.filter(wardrobeHasArt);
+import {dsIcon} from './ds/primitives.js';
+import {
+  WARDROBE_ART,WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_UPGRADES,
+  WARDROBE_MANNEQUIN_X,WARDROBE_OUTFITS,WARDROBE_PARTS,WARDROBE_PART_LABEL,WARDROBE_STEAM_PRESS,WARDROBE_TITLE_AT,wardrobeHasArt,wardrobeOutfitById,
+} from '../game/wardrobe-data.js';
 import {normalizeLook,wardrobeOpen,wardrobeState,wardrobeUnlocked} from '../game/wardrobe.js';
 import {yardBlock} from '../game/yard.js';
-import {lookSheetUrl} from './wardrobe-render.js';
-import {WARDROBE_EMPTY_PIECES,WARDROBE_LINK_LOOK_AT,WARDROBE_MANNEQUIN_MAX,WARDROBE_MANNEQUIN_NAME_MAX,WARDROBE_MANNEQUIN_X} from '../game/wardrobe-data.js';
+import {yardUpgradeList} from '../game/yard-upgrades.js';
 import {companionGearTable,linkLookOpen,mannequinCount,mannequinPreview,mannequins,wardrobeCollected} from '../game/wardrobe-gear.js';
-import {yardUpgradeCards} from './yard-upgrades.js';
 import {WARDROBE_TITLE,wardrobeCodex} from '../game/wardrobe-sew.js';
-import {formatCompactMoney} from './money.js';
 import {resolveItemIcon} from '../game/icon-db.js';
 import {findFixedItem} from '../game/field-kit.js';
-
-// 마네킹에 걸린 장비를 몸통 위 작은 아이콘으로 보여 준다(방어구 · 무기 · 액세서리 순, 최대 셋).
-const gearIcons = m=>['armor','weapon','accessory'].map(slot=>m?.slots?.[slot]).filter(Boolean).slice(0,3)
-  .map((id,i)=>`<img class="wd-dummy-gear" src="${h(resolveItemIcon(findFixedItem(id) || {id}))}" style="top:${4+i*17}px" width="16" height="16" alt="" draggable="false">`).join('');
+import {lookSheetUrl} from './wardrobe-render.js';
+import {formatCompactMoney,renderMoney} from './money.js';
 import {YARD_SHEET_DIR,yardSheetOf} from './yard-sheets.js';
 
 export const WARDROBE_SUBS = Object.freeze([{id:'mirror',label:'옷장 · 거울'},{id:'mannequin',label:'마네킹'},{id:'crew',label:'동료 장비'},{id:'sew',label:'재봉 · 도감'}]);
-const subOf = ui=>WARDROBE_SUBS.some(item=>item.id===ui?.sub) ? ui.sub : 'mirror';
+export const WARDROBE_SCOPES = Object.freeze([{id:'set',label:'한 벌'},{id:'hat',label:'모자'},{id:'top',label:'상의'},{id:'bottom',label:'하의'}]);
+export const WARDROBE_SEW_FILTERS = Object.freeze(['all','owned','todo']);
+// 물들이기 빠른 색(천연 염료 느낌의 열두 색). 색 고르기 창과 색 코드로는 아무 색이나 넣을 수 있다.
+export const WARDROBE_DYE_SWATCHES = Object.freeze(['#f2ede0','#cdbe9e','#cca83d','#b5683a','#8c4f3f','#a8323a','#c98aa0','#7b8c62','#2e7373','#344973','#5d3f73','#2b2a2e']);
 
 // 여덟 방위 → 시트 방향 줄(0 정면 · 1 정면 비스듬 · 2 옆 · 3 뒤 비스듬 · 4 뒤)과 좌우 뒤집기
 export const WARDROBE_DIRS = Object.freeze([
@@ -30,68 +32,67 @@ export const WARDROBE_DIRS = Object.freeze([
   {label:'뒤',face:4,flip:false},{label:'왼쪽 뒤',face:3,flip:true},{label:'왼쪽',face:2,flip:true},{label:'왼쪽 앞',face:1,flip:true},
 ]);
 export const WARDROBE_ANIMS = Object.freeze([{id:'idle',label:'대기',row:0},{id:'walk',label:'걷기',row:5},{id:'act',label:'손질',row:10}]);
-const SCALE = 3, CELL = 48*SCALE;
+const SCALE = 4, CELL = 48*SCALE;   // 거울 안 4배(한 칸 192px). yard.css의 .wd-sprite · wd-frames와 같은 값이어야 한다
+const MIRROR_OUTFITS = WARDROBE_OUTFITS.filter(wardrobeHasArt);   // 거울에 비칠 수 있는 옷: 부위 시트가 있는 옷만
+
+const subOf = ui=>WARDROBE_SUBS.some(item=>item.id===ui?.sub) ? ui.sub : 'mirror';
+const scopeOf = ui=>WARDROBE_SCOPES.some(item=>item.id===ui?.scope) ? ui.scope : 'set';
 
 // 처음 열 때 거울은 지금 입은 차림을 비춘다.
 export function wardrobeLookFrom(state,ui) {
   return normalizeLook(ui?.look || wardrobeState(state));
 }
 
-function mirror(look,ui) {
-  const url=lookSheetUrl(look);
-  const dir=WARDROBE_DIRS[ui.dir|0] || WARDROBE_DIRS[0];
-  const anim=WARDROBE_ANIMS.find(item=>item.id===ui.anim) || WARDROBE_ANIMS[0];
-  const row=anim.row+dir.face;
-  const sprite=url
-    ? `<span class="wd-sprite" data-anim="${anim.id}" style="background-image:url('${h(url)}');background-size:${192*SCALE}px ${720*SCALE}px;background-position-y:${-row*CELL}px;${dir.flip ? 'transform:scaleX(-1);' : ''}"></span>`
-    : '<span class="wd-sprite is-loading" aria-hidden="true"></span>';
-  return `<div class="wd-mirror" aria-label="전신 거울">
-    <div class="wd-mirror-glass">${sprite}</div>
-    <div class="wd-mirror-turn" role="group" aria-label="방향 돌리기">
-      <button type="button" class="ds-btn ds-btn--sm" data-act="wd-dir" data-id="${((ui.dir|0)+7)%8}" aria-label="왼쪽으로 돌리기">⟲</button>
-      <button type="button" class="ds-btn ds-btn--sm wd-dir-label" data-act="wd-dir" data-id="0" title="정면으로">${h(dir.label)}</button>
-      <button type="button" class="ds-btn ds-btn--sm" data-act="wd-dir" data-id="${((ui.dir|0)+1)%8}" aria-label="오른쪽으로 돌리기">⟳</button>
-    </div>
-    <div class="wd-mirror-anim yard-seg" role="group" aria-label="동작">
-      ${WARDROBE_ANIMS.map(item=>`<button type="button" class="ds-chip" data-act="wd-anim" data-id="${item.id}" aria-pressed="${item.id===anim.id}">${item.label}</button>`).join('')}
-    </div>
-  </div>`;
+// ------------------------------------------------------------------ 작은 조각
+
+const chip = (text,tone='')=>`<span class="yard-chip"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
+const tag = (text,tone='')=>`<span class="wd-tag"${tone ? ` data-tone="${tone}"` : ''}>${h(text)}</span>`;
+// 단추: primary는 주황 채움, mini는 낮은 높이. off는 ' disabled title="…"' 꼴의 문자열.
+function button(label,act,{id='',primary=false,mini=true,off='',title=''}={}) {
+  return `<button type="button" class="ds-btn ${primary ? 'ds-btn--primary' : 'ds-btn--secondary'} ds-btn--sm cat-btn${primary ? ' is-primary' : ''}${mini ? ' is-mini' : ''}" data-act="${act}"${id!=='' ? ` data-id="${h(id)}"` : ''}${off || (title ? ` title="${h(title)}"` : '')}><span>${h(label)}</span></button>`;
+}
+const thumb = item=>`<img class="wd-thumb" src="${WARDROBE_ART}outfits/${item && wardrobeHasArt(item) ? h(item.id) : '_none'}.thumb.png" width="48" height="56" alt="" draggable="false">`;
+const itemIcon = (id,size=32)=>`<img class="wd-ico" src="${h(resolveItemIcon(findFixedItem(id) || {id}))}" width="${size}" height="${size}" alt="" draggable="false">`;
+const sourceLabel = item=>item.unlock==='basic' ? '기본 옷' : item.unlock==='lab' ? '연구 과제 5건' : item.unlock==='town' ? '마을 도안' : '재봉';
+
+function span(minutes) {
+  const m=Math.max(0,Math.round(minutes));
+  const d=Math.floor(m/1440), hh=Math.floor(m%1440/60), mm=m%60;
+  return d ? `${d}일 ${hh}시간` : hh ? `${hh}시간${mm ? ' '+mm+'분' : ''}` : `${mm}분`;
 }
 
-function partOptions(state,part,current) {
-  const rows=MIRROR_OUTFITS.filter(item=>part!=='hat' || item.hasHat);
-  const none=part==='hat' ? `<option value=""${current ? '' : ' selected'}>쓰지 않음</option>` : '';
-  return none+rows.map(item=>{
-    const lock=wardrobeUnlocked(state,item.id) ? '' : ' (미리보기)';
-    return `<option value="${h(item.id)}"${item.id===current ? ' selected' : ''}>${h(item.name+lock)}</option>`;
-  }).join('');
+// 인물 통합 시트의 정면 대기 첫 칸에서 몸이 있는 24×28 조각을 2배로 보여 준다(의상 카드 그림과 같은 틀).
+function face(name,cls='') {
+  const sheet=yardSheetOf(name);
+  return sheet
+    ? `<span class="wd-face${cls ? ' '+cls : ''}" style="background-image:url('${YARD_SHEET_DIR}${h(sheet.file)}')" aria-hidden="true"></span>`
+    : `<span class="wd-face is-blank${cls ? ' '+cls : ''}" aria-hidden="true"></span>`;
 }
 
-function partRow(state,look,part) {
-  const id=look[part];
-  const item=id ? wardrobeOutfitById.get(id) : null;
-  const color=item ? (look.dye[part] || item.color[part]) : '#888888';
-  const custom=Boolean(look.dye[part]);
-  return `<div class="wd-part" data-part="${part}">
-    <span class="wd-part-label">${WARDROBE_PART_LABEL[part]}</span>
-    <select class="ds-select ds-select--sm" data-wd-part="${part}" aria-label="${WARDROBE_PART_LABEL[part]} 고르기">${partOptions(state,part,id)}</select>
-    <label class="wd-color" title="원하는 색 넣기"><input type="color" data-wd-dye="${part}" value="${h(color)}"${item ? '' : ' disabled'} aria-label="${WARDROBE_PART_LABEL[part]} 색"></label>
-    <input type="text" class="ds-input ds-input--sm wd-hex" data-wd-hex="${part}" value="${h(color)}" maxlength="7" spellcheck="false"${item ? '' : ' disabled'} aria-label="${WARDROBE_PART_LABEL[part]} 색 코드">
-    <button type="button" class="ds-btn ds-btn--sm" data-act="wd-dye-reset" data-id="${part}"${custom ? '' : ' disabled'} title="이 옷의 원래 색으로">원래 색</button>
-  </div>`;
+function upgradeRows(state,ids) {
+  const list=yardUpgradeList(state,'wardrobe').filter(u=>ids.includes(u.id));
+  return `<ul class="yard-upg-list">${list.map(u=>{
+    const action=u.owned
+      ? '<span class="ds-badge ds-badge--status yard-upg-done dossier-mono" data-tone="success">✓ 완공</span>'
+      : `<button type="button" class="ds-btn ds-btn--sm ${u.canBuy ? 'ds-btn--primary is-primary' : 'ds-btn--secondary'} cat-btn is-mini" data-act="yard-upgrade-buy" data-id="${h(u.id)}"${u.canBuy ? '' : ` disabled title="${h(u.blockReason)}"`}><span>${u.reqMet ? `짓기 · ${h(formatCompactMoney(u.cost))}` : '선행 필요'}</span></button>`;
+    return `<li class="yard-upg-row${u.owned ? ' is-owned' : ''}">
+      <div class="yard-upg-info">
+        <div class="yard-upg-top"><b>${h(u.name)}</b><span class="ds-badge ds-badge--status yard-upg-tag dossier-mono" data-tone="accent">${h(u.tag)}</span></div>
+        <p class="yard-upg-desc">${h(u.desc)}</p>
+        ${!u.owned && !u.reqMet ? `<small class="yard-upg-req">선행 시설: ${h(u.reqName)}</small>` : ''}
+      </div>
+      <div class="yard-upg-act">${action}</div>
+    </li>`;
+  }).join('')}</ul>`;
 }
 
-function headRow(look) {
-  const slot=(key,label)=>`<label class="wd-head-slot"><span>${label}</span>
-      <input type="file" accept="image/png" data-wd-sheet="${key}" aria-label="${label} 시트 올리기">
-      <small>${look[key] ? '올림' : '비어 있음'}</small>
-      ${look[key] ? `<button type="button" class="ds-btn ds-btn--sm" data-act="wd-sheet-clear" data-id="${key}">비우기</button>` : ''}
-    </label>`;
-  return `<div class="wd-heads">${slot('head','머리')}${slot('backhair','뒷머리')}</div>
-    <small class="wd-note">머리 · 뒷머리는 192×720 통합 시트(dir5, 맨몸 틀과 같은 칸)로 올린다. 뒷머리는 몸 뒤에 깔리고, 뒤통수를 덮는 모자를 쓰면 감춰진다.</small>`;
-}
+// ------------------------------------------------------------------ 왼쪽: 맵 · 마네킹 띠 · 효과 줄
 
-function scene(state,sub,ui) {
+// 마네킹에 걸린 장비를 몸통 위 작은 아이콘으로 보여 준다(방어구 · 무기 · 액세서리 순, 최대 셋).
+const gearIcons = m=>['armor','weapon','accessory'].map(slot=>m?.slots?.[slot]).filter(Boolean).slice(0,3)
+  .map((id,i)=>`<img class="wd-dummy-gear" src="${h(resolveItemIcon(findFixedItem(id) || {id}))}" style="top:${4+i*17}px" width="16" height="16" alt="" draggable="false">`).join('');
+
+function scene(state,sub,ui,codex,crew) {
   const count=mannequinCount(state);
   const list=mannequins(state);
   const pick=Math.min(Math.max(0,ui.mannequin|0),count-1);
@@ -101,263 +102,479 @@ function scene(state,sub,ui) {
     const m=list[i];
     const on=sub==='mannequin' && i===pick;
     return `<button type="button" class="wd-dummy${on ? ' is-active' : ''}${m ? ' is-filled' : ''}" data-act="wd-mannequin" data-id="${i}" style="left:${x-17}px;top:28px" aria-pressed="${on}" title="마네킹 ${i+1}${m ? ' · '+h(m.name) : ' · 비어 있음'}">
-      ${gearIcons(m)}
-      <span class="wd-dummy-tag">${i+1}</span>
+      ${gearIcons(m)}<span class="wd-dummy-tag">${i+1}</span>
     </button>`;
   }).join('');
-  const crew=companionGearTable(state);
-  const filled=list.filter(Boolean).length;
+  const sewLine=!codex.open ? '15층에서 열림' : codex.job ? (codex.job.done ? '다 됨!' : span(codex.job.left)+' 남음') : `도감 ${codex.count}/${codex.total}`;
   const spot=(id,label,line,style,tone='')=>`<button type="button" class="kx-spot wd-spot${sub===id ? ' is-active' : ''}" data-act="wd-sub" data-id="${id}" style="${style}" title="${h(label)}">
       <span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>${h(label)}</b><small>${h(line)}</small></span>
     </button>`;
   return `<section class="cat-nest yard-field yard-lab-scene kx-scene wd-scene" aria-label="의상실">
     <div class="cat-nest-scroll"><div class="cat-nest-stage" style="background-image:url('${WARDROBE_ART}map.png')">
       ${pieces}
-      ${wardrobeCollected(state)>=WARDROBE_OUTFITS.length ? '<span class="wd-gold-mirror" aria-hidden="true" title="도감 완성 · 금빛 전신 거울"></span>' : ''}
-      ${spot('mirror','옷장 · 거울',wardrobeState(state).on ? '의상실 차림' : '프로필 차림','left:14px;top:24px;width:178px;height:84px')}
+      ${codex.count>=codex.total ? '<span class="wd-gold-mirror" aria-hidden="true" title="도감 완성 · 금빛 전신 거울"></span>' : ''}
+      ${spot('mirror','전신 거울',wardrobeState(state).on ? '의상실 차림' : '프로필 차림','left:14px;top:24px;width:178px;height:84px')}
+      ${spot('sew','재봉틀',sewLine,'left:92px;top:170px;width:166px;height:86px',codex.job?.done ? 'on' : '')}
       ${spot('crew','동료 장비',crew.rows.length ? `${crew.rows.length}명${crew.idleCount ? ' · 회수 '+crew.idleCount : ''}` : '맡긴 장비 없음','left:326px;top:172px;width:134px;height:84px',crew.idleCount ? 'on' : '')}
-      ${sewSpot(state,sub)}
       <div class="wd-dummies">${dummies}</div>
-      <span class="wd-dummy-floor kx-floor"${sub==='mannequin' ? ' data-tone="on"' : ''} style="left:300px;top:110px"><b>마네킹</b><small>${filled} / ${count}기</small></span>
       <span class="cat-nest-note" aria-hidden="true">구역을 눌러 이동</span>
     </div></div>
   </section>`;
 }
 
-const span = minutes=>{
-  const m=Math.max(0,Math.round(minutes));
-  const d=Math.floor(m/1440), hh=Math.floor(m%1440/60), mm=m%60;
-  return d ? `${d}일 ${hh}시간` : hh ? `${hh}시간${mm ? ' '+mm+'분' : ''}` : `${mm}분`;
-};
-
-function sewSpot(state,sub) {
-  const codex=wardrobeCodex(state);
-  const line=!codex.open ? '15층에서 열림' : codex.job ? (codex.job.done ? '다 됨!' : span(codex.job.left)+' 남음') : `도감 ${codex.count}/${codex.total}`;
-  const tone=codex.job?.done ? 'on' : '';
-  return `<button type="button" class="kx-spot wd-spot${sub==='sew' ? ' is-active' : ''}" data-act="wd-sub" data-id="sew" style="left:92px;top:170px;width:166px;height:86px" title="재봉 · 도감">
-      <span class="kx-floor"${tone ? ` data-tone="${tone}"` : ''}><b>재봉 · 도감</b><small>${h(line)}</small></span>
+function mannequinStrip(state,sub,ui) {
+  const count=mannequinCount(state);
+  const list=mannequins(state);
+  const pick=Math.min(Math.max(0,ui.mannequin|0),count-1);
+  const upgrades=yardUpgradeList(state,'wardrobe').filter(u=>WARDROBE_MANNEQUIN_UPGRADES.includes(u.id));
+  const tiles=Array.from({length:WARDROBE_MANNEQUIN_MAX},(_,i)=>{
+    if (i>=count) {
+      const up=upgrades[i-3];
+      return `<button type="button" class="wd-tile is-locked" data-act="wd-mannequin" data-id="${count-1}" title="마네킹 갈피의 단상 증설에서 늘린다">
+        <span class="wd-tile-no dossier-mono">${i+1}</span><b>+ 단상 증설</b><small>${up ? h(formatCompactMoney(up.cost)) : ''}</small>
+      </button>`;
+    }
+    const m=list[i];
+    const on=sub==='mannequin' && i===pick;
+    return `<button type="button" class="wd-tile${on ? ' is-selected' : ''}${m ? '' : ' is-empty'}" data-act="wd-mannequin" data-id="${i}" aria-pressed="${on}">
+      <span class="wd-tile-no dossier-mono">${i+1}</span><b>${h(m?.name || '비어 있음')}</b><small>${m ? `장비 ${Object.values(m.slots).filter(Boolean).length}점${m.look ? ' · 차림' : ''}` : '지금 장비 걸기'}</small>
     </button>`;
-}
-
-function sewPanel(state,block) {
-  const codex=wardrobeCodex(state);
-  const job=codex.job;
-  const off=block ? ` disabled title="${h(block)}"` : '';
-  const bench=!codex.open
-    ? `<p class="wd-note">${h(codex.block)}</p>`
-    : job
-      ? `<div class="wd-sew-job${job.done ? ' is-done' : ''}">
-          <b>${h(job.outfit.name)}</b>
-          <span class="kx-bar"><i style="width:${Math.round(job.progress*100)}%"></i></span>
-          <small>${job.done ? '다 지었다! 받아서 옷장에 건다.' : h(span(job.left))+' 남음'}</small>
-          <div class="wd-hero-actions">
-            ${job.done ? `<button type="button" class="ds-btn ds-btn--primary" data-act="wd-sew-claim"${off}>받기</button>` : `<button type="button" class="ds-btn" data-act="wd-sew-cancel"${off} title="재료와 동화를 돌려받는다">내리기</button>`}
-          </div>
-        </div>`
-      : '<p class="wd-note">재봉틀이 비어 있다. 아래 도안에서 지을 옷을 고른다. 한 번 지은 옷은 영구히 옷장에 남는다.</p>';
-  const cards=codex.rows.map(row=>{
-    const item=row.item;
-    const r=row.recipe;
-    const mats=r ? `<ul class="wd-sew-mats">${r.mats.map(spec=>`<li class="${spec.ok ? 'is-ok' : 'is-short'}">${h(spec.label)} <span class="dossier-mono">${spec.owned}/${spec.qty}</span></li>`).join('')}<li><span class="dossier-mono">${h(formatCompactMoney(r.coins))} · ${h(span(r.minutes))}</span></li></ul>` : '';
-    const act=row.owned ? '<span class="ds-badge ds-badge--status dossier-mono" data-tone="success">✓ 옷장</span>'
-      : row.sewing ? '<span class="ds-badge ds-badge--status dossier-mono" data-tone="accent">재봉 중</span>'
-      : row.art===false ? '<span class="ds-badge ds-badge--status dossier-mono">그림 준비 중</span>'
-      : row.buy ? `<button type="button" class="ds-btn ds-btn--sm${row.buy.can ? ' ds-btn--primary' : ''}" data-act="wd-pattern" data-id="${h(item.id)}"${row.buy.can ? '' : ` disabled title="${h(row.buy.reason)}"`}>도안 ${h(formatCompactMoney(row.buy.price))}</button>`
-      : r ? `<button type="button" class="ds-btn ds-btn--sm ${row.canSew ? 'ds-btn--primary' : ''}" data-act="wd-sew-start" data-id="${h(item.id)}"${row.canSew ? '' : ` disabled title="${h(row.reason)}"`}>짓기</button>`
-      : '<span class="ds-badge ds-badge--status dossier-mono">미보유</span>';
-    return `<li class="wd-sew-card${row.owned ? ' is-owned' : ''}">
-      <div class="wd-sew-top"><b>${h(item.name)}</b>${act}</div>
-      <small class="wd-sew-how">${h(row.how)}</small>
-      ${item.climate ? `<small class="wd-sew-effect">효과 · ${h(item.climate)}</small>` : ''}
-      ${!row.owned && !row.sewing ? mats : ''}
-      ${!row.owned && r && row.reason ? `<small class="wd-note">${h(row.reason)}</small>` : ''}
-    </li>`;
   }).join('');
-  const titled=state?.player?.sheet?.title===WARDROBE_TITLE;
-  const titleBtn=m=>m.at===13 && m.reached ? `<button type="button" class="ds-btn ds-btn--sm" data-act="wd-title"${titled ? ' disabled' : ''}>${titled ? '칭호 다는 중' : '칭호로 달기'}</button>` : '';
-  const miles=codex.milestones.map(m=>`<li class="wd-mile${m.reached ? ' is-reached' : ''}"><span class="dossier-mono">${m.at}벌</span><b>${h(m.label)}</b><small>${h(m.text)}</small>${titleBtn(m)}</li>`).join('');
-  return `<section class="yard-bench kx-hero wd-sew" data-surface="parchment" aria-label="재봉 작업대">
-      <h3 class="yard-head">재봉 작업대 ${codex.steam ? '<span class="yard-chip" data-tone="point">증기 다림질 −25%</span>' : ''}</h3>
-      ${bench}
-      <h3 class="yard-head">의상 도감 <span class="yard-chip">${codex.count} / ${codex.total}벌</span></h3>
-      <ol class="wd-miles">${miles}</ol>
-      <ul class="wd-sew-list">${cards}</ul>
-    </section>`;
+  return `<section class="kx-stove-strip wd-strip" aria-label="마네킹 단상">
+    <div class="kx-strip-head">
+      <h3 class="yard-head">마네킹 단상 ${chip(list.filter(Boolean).length+' / '+count+'기')}</h3>
+      <span class="yard-status-gap"></span>
+      <small class="wd-hint">장비 묶음을 걸어 두고 한 번에 갈아입는다</small>
+    </div>
+    <div class="wd-tiles">${tiles}</div>
+  </section>`;
 }
 
-function subTabs(sub) {
-  return `<div class="yard-seg wd-subs" role="group" aria-label="의상실 갈피">${WARDROBE_SUBS.map(item=>`<button type="button" class="ds-chip" data-act="wd-sub" data-id="${item.id}" data-wd-sub="${item.id}" aria-pressed="${item.id===sub}">${h(item.label)}</button>`).join('')}</div>`;
-}
-
-function mirrorPanel(state,ui,block) {
+function effectBar(state,codex) {
   const worn=wardrobeState(state);
-  const look=wardrobeLookFrom(state,ui);
+  const top=worn.on ? wardrobeOutfitById.get(worn.top) : null;
+  const perks=codex.milestones.filter(m=>m.reached && (m.at===7 || m.at===10)).map(m=>m.label);
+  if (top?.climate && wardrobeUnlocked(state,top.id)) {
+    return `<div class="kx-meal-bar is-active" role="status">
+      <span class="kx-meal-text"><b>입은 옷 효과 · ${h(top.name)}</b><small>${h(top.climate)}</small></span>
+      ${perks.length ? `<span class="kx-meal-time">${h('도감 · '+perks.join(' · '))}</span>` : ''}
+    </div>`;
+  }
+  return `<div class="kx-meal-bar">
+    <span class="kx-meal-text"><small>${perks.length ? h('도감 효과 · '+perks.join(' · ')) : '입은 옷의 효과 없음 · 기후복을 입으면 그 지역 기후를 막는다'}</small></span>
+  </div>`;
+}
+
+// ------------------------------------------------------------------ 갈피 1: 옷장 · 거울
+
+function glass(look,ui) {
+  const url=lookSheetUrl(look);
+  const dir=WARDROBE_DIRS[ui.dir|0] || WARDROBE_DIRS[0];
+  const anim=WARDROBE_ANIMS.find(item=>item.id===ui.anim) || WARDROBE_ANIMS[0];
+  const row=anim.row+dir.face;
+  const sprite=url
+    ? `<span class="wd-sprite" data-anim="${anim.id}" style="background-image:url('${h(url)}');background-size:${192*SCALE}px ${720*SCALE}px;background-position-y:${-row*CELL}px;${dir.flip ? 'transform:scaleX(-1);' : ''}"></span>`
+    : '<span class="wd-sprite is-loading" aria-hidden="true"></span>';
+  return `<div class="wd-glass" aria-label="전신 거울">
+    ${sprite}
+    <div class="wd-turn" role="group" aria-label="방향 돌리기">
+      <button type="button" data-act="wd-dir" data-id="${((ui.dir|0)+7)%8}" aria-label="왼쪽으로 돌리기">${dsIcon('chevron-left')}</button>
+      <button type="button" class="wd-turn-label" data-act="wd-dir" data-id="0" title="정면으로 돌리기">${h(dir.label)}</button>
+      <button type="button" data-act="wd-dir" data-id="${((ui.dir|0)+1)%8}" aria-label="오른쪽으로 돌리기">${dsIcon('chevron-right')}</button>
+    </div>
+  </div>`;
+}
+
+function mirrorHero(state,ui,block,look) {
+  const worn=wardrobeState(state);
   const locked=WARDROBE_PARTS.map(part=>look[part]).filter(id=>id && !wardrobeUnlocked(state,id));
   const wearing=worn.on && JSON.stringify(normalizeLook(worn))===JSON.stringify(look);
-  const hatItem=look.hat ? wardrobeOutfitById.get(look.hat) : null;
-  const topItem=wardrobeOutfitById.get(look.top);
-  const wearReason=block || (locked.length ? `「${wardrobeOutfitById.get(locked[0]).name}」은 아직 지을 수 없는 옷이라 거울로만 볼 수 있다.` : '');
-  return `<section class="yard-bench kx-hero wd-hero" data-surface="parchment" aria-label="전신 거울">
-      ${mirror(look,ui)}
+  const top=wardrobeOutfitById.get(look.top), bottom=wardrobeOutfitById.get(look.bottom);
+  const hat=look.hat ? wardrobeOutfitById.get(look.hat) : null;
+  const oneSet=look.top===look.bottom && (!hat || hat.id===look.top);
+  const title=oneSet ? top?.name || '' : '섞어 입은 차림';
+  const line=oneSet ? top?.note || ''
+    : [hat && !look.hatOff ? '모자 '+hat.name : '', '상의 '+(top?.name || ''), '하의 '+(bottom?.name || '')].filter(Boolean).join(' · ');
+  const anim=WARDROBE_ANIMS.find(item=>item.id===ui.anim) || WARDROBE_ANIMS[0];
+  const reason=block || (locked.length ? `「${wardrobeOutfitById.get(locked[0]).name}」은 아직 옷장에 없어 거울로만 볼 수 있다.` : '');
+  const state_tag=wearing ? tag('입고 있음','ok') : locked.length ? tag('미리보기','warn') : tag('갈아입기 전');
+  return `<section class="yard-bench kx-hero wd-hero" aria-label="전신 거울">
+    <div class="wd-hero-grid">
+      ${glass(look,ui)}
       <div class="wd-hero-info">
-        <strong class="wd-hero-title">${h(topItem?.name || '')}${hatItem && hatItem.id!==topItem?.id ? ' · '+h(hatItem.name)+' 모자' : ''}</strong>
-        <p class="wd-hero-note">${h(topItem?.note || '')}</p>
-        ${topItem?.climate ? `<span class="yard-chip" data-tone="point">${h(topItem.climate)}</span>` : ''}
-        <div class="wd-hero-actions">
-          <button type="button" class="ds-btn ds-btn--primary" data-act="wd-wear"${wearing || wearReason ? ' disabled' : ''}${wearReason ? ` title="${h(wearReason)}"` : ''}>${wearing ? '입고 있는 차림' : '이 차림으로 입기'}</button>
-          <button type="button" class="ds-btn" data-act="wd-off"${worn.on && !block ? '' : ' disabled'}>의상실 차림 벗기</button>
+        <span class="wd-kicker">전신 거울</span>
+        <div class="kx-hero-title"><strong>${h(title)}</strong>${state_tag}</div>
+        <p class="kx-hero-line">${h(line)}</p>
+        ${top?.climate ? `<p class="kx-hero-line"><em>효과</em> ${h(top.climate)}</p>` : ''}
+        <div class="wd-anim">
+          <span class="wd-anim-label">동작</span>
+          <span class="kx-qty wd-seg" role="group" aria-label="동작 고르기">${WARDROBE_ANIMS.map(item=>`<button type="button" data-act="wd-anim" data-id="${item.id}" aria-pressed="${item.id===anim.id}">${item.label}</button>`).join('')}</span>
         </div>
-        ${wearReason && !wearing ? `<small class="wd-note">${h(wearReason)}</small>` : ''}
       </div>
+    </div>
+    <div class="kx-hero-acts">
+      ${reason && !wearing ? `<small class="kx-hero-note wd-reason">${h(reason)}</small>` : ''}
+      <span class="yard-status-gap"></span>
+      ${locked.length && !block ? button('재봉 · 도감에서 보기','wd-sew-pick',{id:locked[0]}) : ''}
+      ${button('차림 벗기','wd-off',{off:worn.on && !block ? '' : ' disabled',title:'프로필 스프라이트로 돌아간다'})}
+      ${button(wearing ? '입고 있는 차림' : '이 차림으로 입기','wd-wear',{primary:true,mini:false,off:wearing || reason ? ` disabled${reason ? ` title="${h(reason)}"` : ''}` : ''})}
+    </div>
+  </section>`;
+}
+
+function outfitCard(state,look,scope,item) {
+  const worn=wardrobeState(state);
+  const owned=wardrobeUnlocked(state,item.id);
+  const selected=scope==='set' ? look.top===item.id && look.bottom===item.id : look[scope]===item.id;
+  const wearing=worn.on && (scope==='set' ? worn.top===item.id && worn.bottom===item.id : worn[scope]===item.id);
+  return `<button type="button" class="wd-card${selected ? ' is-selected' : ''}${owned ? '' : ' is-locked'}${wearing ? ' is-worn' : ''}" data-act="wd-piece" data-id="${h(item.id)}" aria-pressed="${selected}">
+    <span class="wd-card-pic">${thumb(item)}</span>
+    <span class="wd-card-meta"><b>${h(item.name)}</b><small>${wearing ? '입는 중' : owned ? '옷장에 있음' : h(sourceLabel(item))+' · 미보유'}</small></span>
+  </button>`;
+}
+
+function dyeRow(look,part) {
+  const item=look[part] ? wardrobeOutfitById.get(look[part]) : null;
+  if (!item) return '';
+  const color=look.dye[part] || item.color[part];
+  const custom=Boolean(look.dye[part]);
+  const dots=WARDROBE_DYE_SWATCHES.map(c=>`<button type="button" class="wd-dot" style="--c:${c}" data-act="wd-swatch" data-id="${part}|${c}" aria-pressed="${c===color}" aria-label="${WARDROBE_PART_LABEL[part]} ${c}" title="${c}"></button>`).join('');
+  return `<div class="wd-dye" data-part="${part}">
+    <span class="wd-dye-part"><b>${WARDROBE_PART_LABEL[part]}</b><small>${h(item.name)}</small></span>
+    <label class="wd-swatch" style="--c:${h(color)}" title="색 고르기 창 열기"><input type="color" data-wd-dye="${part}" value="${h(color)}" aria-label="${WARDROBE_PART_LABEL[part]} 색 고르기"></label>
+    <input type="text" class="ds-input ds-input--sm wd-hex" data-wd-hex="${part}" value="${h(color)}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${WARDROBE_PART_LABEL[part]} 색 코드">
+    <span class="wd-palette" role="group" aria-label="${WARDROBE_PART_LABEL[part]} 빠른 색">${dots}</span>
+    <button type="button" class="wd-icon-btn" data-act="wd-dye-reset" data-id="${part}"${custom ? '' : ' disabled'} aria-label="${WARDROBE_PART_LABEL[part]} 원래 색으로" title="원래 색으로">${dsIcon('arrow-back-up')}</button>
+  </div>`;
+}
+
+function headSlot(look,key,label,hint) {
+  const has=Boolean(look[key]);
+  return `<div class="wd-head${has ? '' : ' is-empty'}">
+    <span class="wd-head-pic"${has ? ` style="background-image:url('${h(look[key])}')"` : ''} aria-hidden="true"></span>
+    <span class="wd-head-meta"><b>${label}</b><small>${has ? '올린 시트를 쓰는 중' : hint}</small></span>
+    <span class="wd-head-acts">
+      ${button(has ? '바꾸기' : '올리기','wd-upload',{id:key})}
+      ${has ? button('빼기','wd-sheet-clear',{id:key}) : ''}
+    </span>
+    <input type="file" class="wd-file" accept="image/png" data-wd-sheet="${key}" tabindex="-1" aria-hidden="true" hidden>
+  </div>`;
+}
+
+function mirrorBody(state,ui,look) {
+  const scope=scopeOf(ui);
+  const pool=MIRROR_OUTFITS.filter(item=>scope!=='hat' || item.hasHat);
+  const none=scope==='hat'
+    ? `<button type="button" class="wd-card is-none${look.hat ? '' : ' is-selected'}" data-act="wd-piece" data-id="" aria-pressed="${!look.hat}">
+        <span class="wd-card-pic">${thumb(null)}</span><span class="wd-card-meta"><b>쓰지 않음</b><small>맨머리</small></span>
+      </button>`
+    : '';
+  const hint=scope==='set' ? '옷을 누르면 한 벌로 거울에 비친다' : `${WARDROBE_SCOPES.find(s=>s.id===scope).label}만 바꿔 섞어 입는다`;
+  return `<div class="kx-controls">
+      <span class="yard-seg" role="group" aria-label="입힐 부위">${WARDROBE_SCOPES.map(item=>`<button type="button" class="ds-chip" data-act="wd-scope" data-id="${item.id}" aria-pressed="${item.id===scope}">${item.label}</button>`).join('')}</span>
+      <small class="wd-hint">${h(hint)}</small>
+    </div>
+    <div class="wd-grid">${none}${pool.map(item=>outfitCard(state,look,scope,item)).join('')}</div>
+    <section class="wd-block" aria-label="물들이기">
+      <div class="wd-block-head"><b>물들이기</b><small>부위마다 따로 · 색 칸을 누르거나 색 코드를 넣는다</small></div>
+      <div class="wd-dyes">${WARDROBE_PARTS.map(part=>dyeRow(look,part)).join('')}</div>
     </section>
-    <section class="yard-pet-subpanel kx-subpanel wd-closet" aria-label="옷장">
-      <div class="wd-parts">${WARDROBE_PARTS.map(part=>partRow(state,look,part)).join('')}</div>
-      ${hatItem ? `<label class="yard-home-check"><input type="checkbox" class="ds-checkbox-native ds-checkbox--sm" data-wd-hatoff${look.hatOff ? ' checked' : ''}><span>모자 벗기 (효과는 그대로)</span></label>` : ''}
-      ${headRow(look)}
-      <div class="wd-sets">
-        <span class="wd-part-label">한 벌로 고르기</span>
-        <div class="wd-set-list">${MIRROR_OUTFITS.map(item=>`<button type="button" class="ds-chip" data-act="wd-set" data-id="${h(item.id)}" aria-pressed="${look.top===item.id && look.bottom===item.id}">${h(item.name)}${wardrobeUnlocked(state,item.id) ? '' : ' (미리보기)'}</button>`).join('')}</div>
+    <section class="wd-block" aria-label="머리">
+      <div class="wd-block-head"><b>머리</b><small>192×720 통합 시트(PNG) · 맨몸 틀과 같은 칸</small></div>
+      <div class="wd-heads">
+        ${headSlot(look,'head','머리 · 얼굴','올리지 않으면 맨머리')}
+        ${headSlot(look,'backhair','뒷머리','몸 뒤로 넘어가는 머리')}
       </div>
+      ${look.hat ? `<div class="wd-inline"><button type="button" class="ds-chip" data-act="wd-hatoff" aria-pressed="${look.hatOff}">모자 벗고 다니기</button><small class="wd-hint">벗어도 옷의 효과는 그대로다</small></div>` : ''}
     </section>`;
 }
 
-const STATUS = {
-  same:['그대로',''],worn:['바꿔 낌','success'],cleared:['비움',''],reclaimed:['회수해서 낌','accent'],
-  missing:['가방에 없음 · 기존 유지','danger'],busy:['동료 착용 중','warning'],unrecorded:['기록 안 함',''],
+// ------------------------------------------------------------------ 갈피 2: 마네킹
+
+const SLOT_STATE = {
+  same:['지금과 같음','is-short'],worn:['바꿔 낌','is-ok'],cleared:['비움','is-short'],reclaimed:['회수해서 낌','is-buy'],
+  missing:['가방에 없음','is-lock'],busy:['동료 착용 중','is-buy'],unrecorded:['기록 안 함','is-lock'],
 };
 const lookLabel = look=>{
   if (!look) return '';
   const top=wardrobeOutfitById.get(look.top)?.name || '';
-  const hat=look.hat && !look.hatOff ? wardrobeOutfitById.get(look.hat)?.name : '';
-  return top+(hat && look.hat!==look.top ? ' · '+hat+' 모자' : '');
+  const bottom=wardrobeOutfitById.get(look.bottom)?.name || '';
+  return look.top===look.bottom ? top : top+' + '+bottom;
 };
 
-function mannequinPanel(state,ui,block) {
-  const count=mannequinCount(state);
-  const list=mannequins(state);
-  const pick=Math.min(Math.max(0,ui.mannequin|0),count-1);
+function mannequinHero(state,ui,block,p,pick) {
   const off=block ? ` disabled title="${h(block)}"` : '';
-  const cards=list.map((m,i)=>`<button type="button" class="wd-mq-card${i===pick ? ' is-active' : ''}${m ? '' : ' is-empty'}" data-act="wd-mannequin" data-id="${i}" aria-pressed="${i===pick}">
-      <span class="wd-mq-no dossier-mono">${i+1}</span>
-      <span class="wd-mq-name"><b>${h(m?.name || '비어 있음')}</b><small>${m ? `장비 ${Object.values(m.slots).filter(Boolean).length}점${m.look ? ' · 차림 연결' : ''}` : '지금 장비를 걸어 둔다'}</small></span>
-    </button>`).join('');
-  const p=mannequinPreview(state,pick);
-  const m=list[pick];
-  let detail;
   if (p.empty) {
-    detail=`<p class="wd-note">비어 있는 마네킹이다. 지금 낀 무기 · 방어구 · 액세서리 · 마력석 두 점을 그대로 기억해 두었다가 한 번에 갈아입을 수 있다. 장비를 따로 보관하지는 않는다.</p>
-      <div class="wd-hero-actions">
-        <button type="button" class="ds-btn ds-btn--primary" data-act="wd-mq-record" data-id="${pick}"${off}>지금 장비 걸기</button>
-      </div>`;
-  } else {
-    const rows=p.slots.map(slot=>{
-      const [label,tone]=STATUS[slot.status] || STATUS.same;
-      const now=slot.currentName && slot.currentName!==slot.name ? `<small class="wd-mq-now">지금: ${h(slot.currentName)}</small>` : '';
-      return `<li class="wd-mq-slot">
-        <span class="wd-part-label">${h(slot.label)}</span>
-        <span class="wd-mq-item">${slot.recorded ? (slot.id ? h(slot.name) : '<em>비움</em>') : '<em>기록 안 함</em>'}${now}</span>
-        <span class="ds-badge ds-badge--status dossier-mono"${tone ? ` data-tone="${tone}"` : ''}>${h(slot.status==='busy' && slot.holder ? slot.holder+' 착용 중' : label)}</span>
-      </li>`;
-    }).join('');
-    const stats=p.stats.filter(row=>row.delta).map(row=>`<span class="ds-badge ds-badge--status dossier-mono" data-tone="${row.delta>0 ? 'success' : 'danger'}">${h(row.label)} ${row.delta>0 ? '+' : ''}${row.delta}</span>`).join('') || '<span class="yard-status-muted">능력치 변화 없음</span>';
-    const linkOpen=linkLookOpen(state);
-    const lookLine=m.look
-      ? `<span class="yard-chip">연결 차림 · ${h(lookLabel(m.look))}</span>${linkOpen ? '' : `<small class="wd-note">옷을 ${WARDROBE_LINK_LOOK_AT}벌 모으면 갈아입을 때 이 차림도 함께 입는다 (지금 ${wardrobeCollected(state)}벌).</small>`}
-         <button type="button" class="ds-btn ds-btn--sm" data-act="wd-mq-unlook" data-id="${pick}"${off}>차림 연결 떼기</button>`
-      : '';
-    detail=`<ul class="wd-mq-slots">${rows}</ul>
-      <div class="wd-mq-stats" aria-label="지금 장비와 비교한 능력치">${stats}</div>
-      ${lookLine ? `<div class="wd-mq-look">${lookLine}</div>` : ''}
-      <div class="wd-hero-actions">
-        <button type="button" class="ds-btn ds-btn--primary" data-act="wd-mq-apply" data-id="${pick}"${off}>이 장비로 갈아입기</button>
-        ${p.busy ? `<button type="button" class="ds-btn" data-act="wd-mq-apply-reclaim" data-id="${pick}"${off} title="동료가 끼고 있는 장비를 빼서 입는다">회수 후 갈아입기</button>` : ''}
-      </div>
-      <div class="wd-mq-tools">
-        <button type="button" class="ds-btn ds-btn--sm" data-act="wd-mq-record" data-id="${pick}"${off} title="지금 장비로 덮어쓴다">지금 장비로 다시 걸기</button>
-        <button type="button" class="ds-btn ds-btn--sm" data-act="wd-mq-record-look" data-id="${pick}"${off || (wardrobeState(state).on ? '' : ' disabled title="의상실 차림을 입고 있을 때 함께 기억할 수 있다"')}>지금 장비 + 차림 걸기</button>
-        <label class="wd-mq-rename"><input type="text" class="ds-input ds-input--sm" data-wd-mq-name="${pick}" value="${h(m.name)}" maxlength="${WARDROBE_MANNEQUIN_NAME_MAX}" aria-label="마네킹 이름"${block ? ' disabled' : ''}></label>
-        <button type="button" class="ds-btn ds-btn--sm" data-act="wd-mq-clear" data-id="${pick}"${off}>비우기</button>
-      </div>`;
-  }
-  const upg=yardUpgradeCards(state,'wardrobe');
-  return `<section class="yard-bench kx-hero wd-mq" data-surface="parchment" aria-label="마네킹">
-      <div class="wd-mq-cards" data-count="${count}">${cards}</div>
-      <div class="wd-mq-detail">
-        <h3 class="yard-head">마네킹 ${pick+1}${p.empty ? '' : ' · '+h(p.name)}</h3>
-        ${detail}
-      </div>
-    </section>
-    <section class="yard-pet-subpanel kx-subpanel" aria-label="마네킹 단상 증설">
-      <h3 class="yard-head">마네킹 단상 <span class="yard-chip">${count} / ${WARDROBE_MANNEQUIN_MAX}기</span></h3>
-      ${upg.html}
+    return `<section class="yard-bench kx-hero wd-hero is-empty" aria-label="마네킹 ${pick+1}">
+      <span class="wd-kicker">마네킹 ${pick+1}</span>
+      <div class="kx-hero-title"><strong>비어 있는 마네킹</strong></div>
+      <p class="kx-hero-line">지금 낀 무기 · 방어구 · 액세서리 · 마력석 두 점을 그대로 기억해 두었다가 한 번에 갈아입는다. 장비를 따로 보관하지 않으므로 가방 수량은 그대로다.</p>
+      <div class="kx-hero-acts"><span class="yard-status-gap"></span>${button('지금 장비 걸기','wd-mq-record',{id:pick,primary:true,mini:false,off})}</div>
     </section>`;
+  }
+  const stats=p.stats.map(row=>`<span class="wd-stat"${row.delta ? ` data-tone="${row.delta>0 ? 'up' : 'down'}"` : ''}><small>${h(row.key)}</small><b>${row.delta>0 ? '+'+row.delta : row.delta<0 ? row.delta : '±0'}</b></span>`).join('');
+  const changes=p.slots.filter(slot=>['worn','cleared','reclaimed'].includes(slot.status)).length;
+  return `<section class="yard-bench kx-hero wd-hero" aria-label="마네킹 ${pick+1}">
+    <span class="wd-kicker">마네킹 ${pick+1} · 지금 장비와 비교</span>
+    <div class="kx-hero-title"><strong>${h(p.name)}</strong>${changes ? tag(changes+'칸 바뀜','ok') : tag('지금 장비와 같음')}${p.look ? tag('차림 · '+lookLabel(p.look),linkLookOpen(state) ? 'warn' : '') : ''}</div>
+    <div class="wd-stats" aria-label="갈아입으면 바뀌는 능력치">${stats}</div>
+    <div class="kx-hero-acts">
+      ${button('지금 장비로 덮어쓰기','wd-mq-record',{id:pick,off})}
+      <span class="yard-status-gap"></span>
+      ${p.busy ? button('회수 후 갈아입기','wd-mq-apply-reclaim',{id:pick,off:off || ' title="동료가 끼고 있는 장비를 빼서 입는다"'}) : ''}
+      ${button('이 장비로 갈아입기','wd-mq-apply',{id:pick,primary:true,mini:false,off:off || (changes ? '' : ' disabled title="지금 장비와 같다"')})}
+    </div>
+  </section>`;
 }
 
-function miniSprite(name) {
-  const sheet=yardSheetOf(name);
-  if (!sheet) return '<span class="wd-crew-face is-blank" aria-hidden="true"></span>';
-  return `<span class="wd-crew-face" style="background-image:url('${YARD_SHEET_DIR}${h(sheet.file)}')" aria-hidden="true"></span>`;
-}
-
-function crewPanel(state,block) {
-  const table=companionGearTable(state);
+function mannequinBody(state,ui,block,p,pick) {
+  const count=mannequinCount(state);
   const off=block ? ` disabled title="${h(block)}"` : '';
-  if (!table.rows.length) {
-    return `<section class="yard-bench kx-hero wd-crew" data-surface="parchment" aria-label="동료 장비">
-      <p class="wd-note">장비를 맡긴 동료도, 지금 함께 다니는 동료도 없다. 신뢰 60 이상인 고정 인물과 동행하면 여기서 한 번에 장비를 맡기고 돌려받을 수 있다.</p>
-    </section>`;
-  }
-  const rows=table.rows.map(row=>{
-    const slots=row.slots.map(slot=>{
-      const opts=[`<option value=""${slot.item ? '' : ' selected'}>비움</option>`]
-        .concat(slot.options.map(o=>`<option value="${h(o.id)}"${o.worn ? ' selected' : ''}${!o.worn && !row.canEquip ? ' disabled' : ''}>${h(o.name)}${o.worn ? '' : o.spare ? ` · 여분 ${o.spare}` : o.holder ? ` · ${o.holder}에게서` : ''}</option>`)).join('');
-      return `<label class="wd-crew-slot"><span class="wd-part-label">${h(slot.label)}</span>
-        <select class="ds-select ds-select--sm" data-wd-crew="${h(row.name)}" data-slot="${h(slot.id)}"${block || (!row.canEquip && !slot.item) ? ' disabled' : ''} aria-label="${h(row.name)} ${h(slot.label)}">${opts}</select></label>`;
-    }).join('');
-    const role=row.summary?.plan?.roleLabel || '';
-    const plan=row.summary?.plan ? `${row.summary.plan.roleStat} · ${row.summary.plan.second}` : '';
-    return `<li class="wd-crew-row${row.travelling ? ' is-travelling' : ''}">
-      <div class="wd-crew-who">
-        ${miniSprite(row.name)}
-        <span class="wd-crew-name"><b>${h(row.name)}</b>
-          <small>${row.travelling ? '<span class="yard-chip" data-tone="point">동행 중</span>' : '<span class="yard-chip">비동행</span>'} ${role ? `<span class="yard-chip">${h(role)}</span>` : ''} <span class="dossier-mono">${h(row.scoreLabel)} ${row.score}</span>${plan ? ` · ${h(plan)}` : ''}</small>
-        </span>
-      </div>
-      <div class="wd-crew-slots">${slots}</div>
-      <small class="wd-crew-sum">${h(row.summary?.statSummary || '장비 보너스 없음')}${row.summary?.effectsSummary ? ' · '+h(row.summary.effectsSummary) : ''}${!row.canEquip && row.reason ? ` · <em>${h(row.reason)}</em>` : ''}</small>
+  const m=mannequins(state)[pick];
+  const rows=p.empty ? '' : p.slots.map(slot=>{
+    const [label,cls]=SLOT_STATE[slot.status] || SLOT_STATE.same;
+    const name=slot.recorded ? (slot.id ? slot.name : '비워 둠') : '기록하지 않은 칸';
+    const sub=slot.status==='busy' && slot.holder ? `${slot.holder}이(가) 끼고 있다` : slot.currentName && slot.currentName!==slot.name ? `지금 · ${slot.currentName}` : slot.status==='missing' ? '기존 장비를 유지한다' : '';
+    return `<li class="kx-row wd-slot">
+      <span class="kx-row-ico">${slot.id ? itemIcon(slot.id,36) : '<span class="wd-ico-none" aria-hidden="true"></span>'}</span>
+      <span class="kx-row-body"><span class="kx-row-top"><span class="kx-row-tag">${h(slot.label)}</span><b>${h(name)}</b></span>${sub ? `<small>${h(sub)}</small>` : ''}</span>
+      <span class="kx-row-state ${cls}">${h(label)}</span>
     </li>`;
   }).join('');
-  return `<section class="yard-bench kx-hero wd-crew" data-surface="parchment" aria-label="동료 장비">
-      <div class="kx-strip-head">
-        <h3 class="yard-head">동료 장비 <span class="yard-chip">${table.rows.length}명</span></h3>
+  const linkNote=m?.look && !linkLookOpen(state) ? `옷을 ${WARDROBE_LINK_LOOK_AT}벌 모으면 갈아입을 때 연결한 차림도 함께 입는다 (지금 ${wardrobeCollected(state)}벌).` : '';
+  const tools=p.empty ? '' : `<section class="wd-block" aria-label="마네킹 관리">
+      <div class="wd-block-head"><b>이 마네킹</b>${linkNote ? `<small>${h(linkNote)}</small>` : ''}</div>
+      <div class="wd-tools">
+        <label class="wd-field"><span>이름</span><input type="text" class="ds-input ds-input--sm wd-input" data-wd-mq-name="${pick}" value="${h(m.name)}" maxlength="${WARDROBE_MANNEQUIN_NAME_MAX}" autocomplete="off" aria-label="마네킹 이름"${block ? ' disabled' : ''}></label>
         <span class="yard-status-gap"></span>
-        <button type="button" class="ds-btn ds-btn--sm" data-act="wd-crew-reclaim"${table.idleCount ? off : ' disabled title="동행하지 않는 동료가 끼고 있는 장비가 없다"'}>비동행 동료 장비 일괄 회수${table.idleCount ? ` (${table.idleCount})` : ''}</button>
+        ${m.look
+          ? button('차림 연결 떼기','wd-mq-unlook',{id:pick,off})
+          : button('지금 차림도 함께 기억','wd-mq-record-look',{id:pick,off:off || (wardrobeState(state).on ? '' : ' disabled title="의상실 차림을 입고 있을 때 함께 기억할 수 있다"')})}
+        ${button('비우기','wd-mq-clear',{id:pick,off})}
       </div>
-      <ul class="wd-crew-list">${rows}</ul>
-      <small class="wd-note">새 장비는 동행 중이고 신뢰 60 이상인 동료에게만 맡길 수 있다. 다른 동료가 끼고 있는 장비를 고르면 그 동료에게서 빼 와서 끼운다.</small>
+    </section>`;
+  return `${p.empty ? '<p class="yard-empty">걸어 둔 장비가 없다. 지금 장비를 걸면 칸마다 무엇이 바뀌는지 여기서 미리 볼 수 있다.</p>' : `<ul class="kx-list wd-slots">${rows}</ul>`}
+    ${tools}
+    <section class="wd-block" aria-label="단상 증설">
+      <div class="wd-block-head"><b>단상 증설</b><small>${count} / ${WARDROBE_MANNEQUIN_MAX}기</small></div>
+      ${upgradeRows(state,WARDROBE_MANNEQUIN_UPGRADES)}
     </section>`;
 }
+
+// ------------------------------------------------------------------ 갈피 3: 동료 장비
+
+function crewHero(state,block,table,row) {
+  const off=block ? ` disabled title="${h(block)}"` : '';
+  const reclaim=button(`비동행 동료 장비 일괄 회수${table.idleCount ? ` (${table.idleCount})` : ''}`,'wd-crew-reclaim',{off:table.idleCount ? off : ' disabled title="동행하지 않는 동료가 끼고 있는 장비가 없다"'});
+  if (!row) {
+    return `<section class="yard-bench kx-hero wd-hero is-empty" aria-label="동료 장비">
+      <span class="wd-kicker">동료 장비</span>
+      <div class="kx-hero-title"><strong>장비를 맡길 동료가 없다</strong></div>
+      <p class="kx-hero-line">신뢰 60 이상인 고정 인물과 동행하면 여기서 한 번에 장비를 맡기고 돌려받을 수 있다.</p>
+    </section>`;
+  }
+  const plan=row.summary?.plan;
+  const slots=row.slots.map(slot=>{
+    const opts=[`<option value=""${slot.item ? '' : ' selected'}>비움</option>`]
+      .concat(slot.options.map(o=>`<option value="${h(o.id)}"${o.worn ? ' selected' : ''}${!o.worn && !row.canEquip ? ' disabled' : ''}>${h(o.name)}${o.worn ? '' : o.spare ? ` · 여분 ${o.spare}` : o.holder ? ` · ${o.holder}에게서` : ''}</option>`)).join('');
+    return `<label class="wd-crew-slot"><span>${h(slot.label)}</span>
+      <select class="ds-select ds-select--sm" data-wd-crew="${h(row.name)}" data-slot="${h(slot.id)}"${block || (!row.canEquip && !slot.item) ? ' disabled' : ''} aria-label="${h(row.name)} ${h(slot.label)}">${opts}</select></label>`;
+  }).join('');
+  return `<section class="yard-bench kx-hero wd-hero" aria-label="${h(row.name)} 장비">
+    <div class="kx-hero-top">
+      <div class="kx-hero-pic wd-pic">${face(row.name)}</div>
+      <div class="kx-hero-info">
+        <span class="wd-kicker">동료 장비 · ${h(row.scoreLabel)} ${row.score}</span>
+        <div class="kx-hero-title"><strong>${h(row.name)}</strong>${row.travelling ? tag('동행 중','ok') : tag('비동행')}${plan?.roleLabel ? tag(plan.roleLabel) : ''}</div>
+        <p class="kx-hero-line"><em>장착 합산</em> ${h(row.summary?.statSummary || '장비 보너스 없음')}</p>
+        ${row.summary?.effectsSummary ? `<p class="kx-hero-line"><em>효과</em> ${h(row.summary.effectsSummary)}</p>` : ''}
+        ${plan ? `<p class="kx-hero-line"><em>성장</em> ${h(plan.roleStat+' · '+plan.second)}</p>` : ''}
+      </div>
+    </div>
+    <div class="wd-crew-edit">${slots}</div>
+    <div class="kx-hero-acts">
+      ${!row.canEquip && row.reason ? `<small class="kx-hero-note wd-reason">${h(row.reason)}</small>` : ''}
+      <span class="yard-status-gap"></span>${reclaim}
+    </div>
+  </section>`;
+}
+
+function crewBody(table,picked) {
+  if (!table.rows.length) return '<p class="yard-empty">장비를 맡긴 동료도, 지금 함께 다니는 동료도 없다.</p>';
+  const rows=table.rows.map(row=>{
+    const gears=row.slots.filter(slot=>['weapon','armor','accessory'].includes(slot.id)).map(slot=>slot.item
+      ? `<span class="wd-gear">${itemIcon(slot.item.id,18)}<span>${h(slot.item.name)}</span></span>`
+      : `<span class="wd-gear is-empty"><span>${h(slot.label)} 비어 있음</span></span>`).join('');
+    const stones=row.slots.filter(slot=>/^stone/u.test(slot.id) && slot.item).length;
+    const on=row.name===picked?.name;
+    return `<li class="kx-list-item"><button type="button" class="wd-crew-row${on ? ' is-selected' : ''}" data-act="wd-crew-pick" data-id="${h(row.name)}" aria-pressed="${on}">
+      <span class="wd-crew-who">
+        ${face(row.name,'is-sm')}
+        <span class="kx-row-body"><span class="kx-row-top"><b>${h(row.name)}</b>${row.summary?.plan?.roleLabel ? `<span class="kx-row-tag">${h(row.summary.plan.roleLabel)}</span>` : ''}${row.travelling ? '<span class="kx-row-buff">동행</span>' : ''}</span>
+          <small>${h(row.scoreLabel)} ${row.score} · 장비 ${row.equippedCount}점${stones ? ' · 마력석 '+stones : ''}</small></span>
+      </span>
+      <span class="wd-gears">${gears}</span>
+    </button></li>`;
+  }).join('');
+  return `<ul class="kx-list">${rows}</ul>
+    <small class="wd-hint">새 장비는 동행 중이고 신뢰 60 이상인 동료에게만 맡길 수 있다. 다른 동료가 낀 장비를 고르면 그 동료에게서 빼 와서 끼운다.</small>`;
+}
+
+// ------------------------------------------------------------------ 갈피 4: 재봉 · 도감
+
+function sewState(row,job) {
+  if (row.owned) return ['보유','is-ok'];
+  if (row.sewing) return [job?.done ? '다 지음' : '재봉 중','is-buy'];
+  if (row.art===false) return ['그림 준비 중','is-lock'];
+  if (!row.recipe) return ['미보유','is-lock'];
+  if (row.pattern===false) return [row.buy?.can ? '도안 살 수 있음' : '도안 필요','is-' + (row.buy?.can ? 'buy' : 'lock')];
+  if (row.canSew) return ['지을 수 있음','is-ok'];
+  return ['재료 부족','is-short'];
+}
+
+function sewHero(state,block,codex,row) {
+  const {item,recipe}=row;
+  const job=codex.job;
+  const off=block ? ` disabled title="${h(block)}"` : '';
+  const [label,cls]=sewState(row,job);
+  const needs=recipe && !row.owned && !row.sewing
+    ? `<div class="kx-hero-needs">
+        ${recipe.mats.map(spec=>`<span class="kx-need" data-ok="${spec.ok}">${spec.ok ? '✓' : '×'} ${h(spec.label)} ${spec.owned}/${spec.qty}</span>`).join('')}
+        <span class="wd-cost dossier-mono">${h(formatCompactMoney(recipe.coins))} · ${h(span(recipe.minutes))}</span>
+      </div>`
+    : '';
+  let act='', note='';
+  if (row.owned) note='옷장에 걸려 있다. 옷장 · 거울에서 입는다.';
+  else if (row.sewing) {
+    act=job.done ? button('받아서 옷장에 걸기','wd-sew-claim',{primary:true,mini:false,off})
+      : button('재봉틀에서 내리기','wd-sew-cancel',{off:off || ' title="재료와 동화를 돌려받는다"'});
+    note=job.done ? '다 지었다.' : span(job.left)+' 남음';
+  } else if (row.art===false) note='옷 그림을 준비하는 중이다. 그림이 들어오면 도안과 재봉이 열린다.';
+  else if (!recipe) note=row.how;
+  else if (row.pattern===false) {
+    act=button(`도안 사기 · ${formatCompactMoney(row.buy.price)}`,'wd-pattern',{id:item.id,primary:row.buy.can,mini:false,off:row.buy.can ? off : ` disabled title="${h(row.buy.reason)}"`});
+    note=row.buy.reason;
+  } else {
+    act=button('재봉틀에 올리기','wd-sew-start',{id:item.id,primary:row.canSew,mini:false,off:row.canSew ? '' : ` disabled title="${h(row.reason)}"`});
+    note=row.reason;
+  }
+  return `<section class="yard-bench kx-hero wd-hero" aria-label="${h(item.name)}">
+    <div class="kx-hero-top">
+      <div class="kx-hero-pic wd-pic${row.owned ? '' : ' is-locked'}">${thumb(item)}</div>
+      <div class="kx-hero-info">
+        <span class="wd-kicker">${h(row.how || sourceLabel(item))}</span>
+        <div class="kx-hero-title"><strong>${h(item.name)}</strong>${tag(label,cls==='is-ok' ? 'ok' : cls==='is-buy' ? 'warn' : '')}</div>
+        <p class="kx-hero-line">${h(item.note || '')}</p>
+        ${item.climate ? `<p class="kx-hero-line"><em>효과</em> ${h(item.climate)}</p>` : ''}
+      </div>
+    </div>
+    ${needs}
+    <div class="kx-hero-acts">
+      ${note ? `<small class="kx-hero-note wd-reason">${h(note)}</small>` : ''}
+      <span class="yard-status-gap"></span>
+      ${row.owned ? button('거울에 비춰 보기','wd-piece-set',{id:item.id}) : ''}
+      ${act}
+    </div>
+  </section>`;
+}
+
+function sewBody(state,ui,block,codex,picked) {
+  const job=codex.job;
+  const off=block ? ` disabled title="${h(block)}"` : '';
+  const bench=!codex.open
+    ? `<div class="kx-stove-card is-empty wd-job"><span class="kx-stove-plus" aria-hidden="true">+</span><span class="kx-stove-info"><b>재봉틀 · 잠김</b><small>${h(codex.block)}</small></span></div>`
+    : job
+      ? `<div class="kx-stove-card wd-job${job.done ? ' is-done' : ''}">
+          <div class="kx-stove-top"><span class="kx-stove-ico wd-job-ico">${thumb(job.outfit)}</span>
+            <span class="kx-stove-info"><b>${h(job.outfit.name)}</b><small>재봉틀 · ${job.done ? '완성!' : h(span(job.left))+' 남음'}</small></span></div>
+          <div class="kx-stove-foot"><span class="kx-bar"><i style="width:${Math.round(job.progress*100)}%"></i></span>
+            ${job.done ? button('받기','wd-sew-claim',{primary:true,off}) : button('내리기','wd-sew-cancel',{off:off || ' title="재료와 동화를 돌려받는다"'})}</div>
+        </div>`
+      : `<div class="kx-stove-card is-empty wd-job"><span class="kx-stove-plus" aria-hidden="true">+</span><span class="kx-stove-info"><b>재봉틀 · 비어 있음</b><small>아래 도감에서 지을 옷을 고른다${codex.steam ? ' · 증기 다림질 −25%' : ''}</small></span></div>`;
+  const titled=state?.player?.sheet?.title===WARDROBE_TITLE;
+  const miles=codex.milestones.map(m=>`<li class="wd-mile${m.reached ? ' is-reached' : ''}" title="${h(m.text)}">
+      <span class="dossier-mono">${m.reached ? '✓ ' : ''}${m.at}벌</span><b>${h(m.label)}</b>
+      ${m.at===WARDROBE_TITLE_AT && m.reached ? `<button type="button" class="wd-mile-act" data-act="wd-title"${titled ? ' disabled' : ''}>${titled ? '다는 중' : '칭호 달기'}</button>` : ''}
+    </li>`).join('');
+  const filter=WARDROBE_SEW_FILTERS.includes(ui.sewFilter) ? ui.sewFilter : 'all';
+  const counts={all:codex.rows.length,owned:codex.rows.filter(r=>r.owned).length,todo:codex.rows.filter(r=>!r.owned).length};
+  const list=codex.rows.filter(row=>filter==='all' || (filter==='owned')===row.owned);
+  const rows=list.map(row=>{
+    const [label,cls]=sewState(row,job);
+    const on=row.item.id===picked?.item.id;
+    return `<li class="kx-list-item"><button type="button" class="kx-row wd-sew-row${on ? ' is-selected' : ''}${row.owned ? '' : ' is-todo'}" data-act="wd-sew-pick" data-id="${h(row.item.id)}" aria-pressed="${on}">
+      <span class="kx-row-ico wd-row-pic">${thumb(row.item)}</span>
+      <span class="kx-row-body"><span class="kx-row-top"><b>${h(row.item.name)}</b><span class="kx-row-tag">${h(sourceLabel(row.item))}</span></span>
+        <small>${h(row.item.climate || row.item.note || '')}</small></span>
+      <span class="kx-row-state ${cls}">${h(label)}</span>
+    </button></li>`;
+  }).join('');
+  return `${bench}
+    <ol class="wd-miles" aria-label="도감 마일스톤">${miles}</ol>
+    <div class="kx-controls">
+      <span class="yard-seg" role="group" aria-label="도감 걸러 보기">${[['all','전체'],['owned','보유'],['todo','미보유']].map(([id,label])=>`<button type="button" class="ds-chip" data-act="wd-sew-filter" data-id="${id}" aria-pressed="${id===filter}">${label} ${counts[id]}</button>`).join('')}</span>
+      <small class="wd-hint">한 번 지은 옷은 옷장에 영구히 남는다</small>
+    </div>
+    ${rows ? `<ul class="kx-list">${rows}</ul>` : '<p class="yard-empty">이 조건에 맞는 옷이 없다.</p>'}
+    <section class="wd-block" aria-label="재봉틀 개량">
+      <div class="wd-block-head"><b>재봉틀 개량</b></div>
+      ${upgradeRows(state,[WARDROBE_STEAM_PRESS])}
+    </section>`;
+}
+
+// ------------------------------------------------------------------ 조립
 
 export function wardrobeView(state,ui={}) {
   if (!wardrobeOpen(state)) return `<div class="yard-room"><p class="yard-notice">녹종의 숲(1~10층)을 공략하면 의상실이 열린다.</p></div>`;
   const worn=wardrobeState(state);
   const block=yardBlock(state);
   const sub=subOf(ui);
-  const unlockedCount=WARDROBE_OUTFITS.filter(item=>wardrobeUnlocked(state,item.id)).length;
-  const panel=sub==='mannequin' ? mannequinPanel(state,ui,block) : sub==='crew' ? crewPanel(state,block) : sub==='sew' ? sewPanel(state,block) : mirrorPanel(state,ui,block);
-  return `<div class="yard-room yard-wardrobe wd-root" data-sub="${sub}">
-    <div class="yard-status">
-      <span class="yard-chip" data-tone="${worn.on ? 'point' : ''}">${worn.on ? '의상실 차림을 입는 중' : '프로필 스프라이트로 다니는 중'}</span>
-      <span class="yard-chip">옷장 ${unlockedCount} / ${WARDROBE_OUTFITS.length}벌</span>
-      <span class="yard-chip">마네킹 ${mannequins(state).filter(Boolean).length} / ${mannequinCount(state)}기</span>
-      <span class="yard-status-gap"></span>
-    </div>
+  const codex=wardrobeCodex(state);
+  const crew=companionGearTable(state);
+  const count=mannequinCount(state);
+  const filled=mannequins(state).filter(Boolean).length;
+
+  let hero='', body='';
+  if (sub==='mannequin') {
+    const pick=Math.min(Math.max(0,ui.mannequin|0),count-1);
+    const p=mannequinPreview(state,pick);
+    hero=mannequinHero(state,ui,block,p,pick);
+    body=mannequinBody(state,ui,block,p,pick);
+  } else if (sub==='crew') {
+    const row=crew.rows.find(r=>r.name===ui.crewPick) || crew.rows[0] || null;
+    hero=crewHero(state,block,crew,row);
+    body=crewBody(crew,row);
+  } else if (sub==='sew') {
+    const row=codex.rows.find(r=>r.item.id===ui.sewPick)
+      || (codex.job && codex.rows.find(r=>r.item.id===codex.job.id))
+      || codex.rows.find(r=>r.canSew) || codex.rows.find(r=>!r.owned && r.recipe && r.art!==false) || codex.rows[0];
+    hero=sewHero(state,block,codex,row);
+    body=sewBody(state,ui,block,codex,row);
+  } else {
+    const look=wardrobeLookFrom(state,ui);
+    hero=mirrorHero(state,ui,block,look);
+    body=mirrorBody(state,ui,look);
+  }
+  const badge=id=>id==='mannequin' ? `<span class="ds-badge ds-badge--count">${filled}</span>`
+    : id==='crew' && crew.idleCount ? `<span class="ds-badge ds-badge--count">${crew.idleCount}</span>`
+    : id==='sew' && codex.job?.done ? '<span class="ds-badge ds-badge--dot yard-dot" aria-label="다 지은 옷 있음"></span>' : '';
+  const tabs=WARDROBE_SUBS.map(item=>`<button type="button" tabindex="${item.id===sub ? 0 : -1}" class="yard-pet-subtab" role="tab" data-act="wd-sub" data-id="${item.id}" data-wd-sub="${item.id}" aria-selected="${item.id===sub}">${item.label}${badge(item.id)}</button>`).join('');
+  const sewChip=codex.job ? chip(codex.job.done ? '재봉 완료 · '+codex.job.outfit.name : '재봉 중 · '+span(codex.job.left)+' 남음',codex.job.done ? 'point' : '') : '';
+  return `<div class="yard-room yard-wardrobe kx-root wd-root" data-sub="${sub}">
+    <div class="yard-status">${chip(worn.on ? '의상실 차림' : '프로필 차림',worn.on ? 'point' : '')}${chip('의상 도감 '+codex.count+' / '+codex.total)}${chip('마네킹 '+filled+' / '+count)}${sewChip}<span class="yard-status-gap"></span><span class="yard-status-muted">${renderMoney(state.field?.coins ?? 0,{all:true})}</span></div>
     <div class="yard-pane is-pet-layout is-kitchen-layout">
       ${block ? `<p class="yard-notice" data-kind="blocked">${h(block)}</p>` : ''}
-      <div class="yard-pet-left">${scene(state,sub,ui)}</div>
+      <div class="yard-pet-left">
+        ${scene(state,sub,ui,codex,crew)}
+        ${mannequinStrip(state,sub,ui)}
+        ${effectBar(state,codex)}
+      </div>
       <div class="yard-pet-right">
-        ${subTabs(sub)}
-        ${panel}
+        ${hero}
+        <section class="yard-pet-subpanel kx-subpanel" aria-label="의상실 작업">
+          <div class="yard-pet-subtabs is-four" data-ds-tabs="panel" data-layout="fixed" role="tablist" aria-label="의상실 메뉴">${tabs}</div>
+          <div class="yard-pet-subbody kx-subbody wd-subbody" role="tabpanel" aria-label="${h(WARDROBE_SUBS.find(item=>item.id===sub).label)}">${body}</div>
+        </section>
       </div>
     </div>
   </div>`;

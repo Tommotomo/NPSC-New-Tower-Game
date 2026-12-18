@@ -383,7 +383,7 @@ let shownSlot = null, draftTimer = null, draftDirty = false;
 const answerCache = createAccountAnswerCache(()=>accountConfig.url ? accounts?.scopeId || 'signed-out' : null);
 const characterStart = createCharacterStart(tabStorage);
 const fieldTabs = new Set(['quests','shop','bank','bag','craft']);
-let wardrobeUi = {dir:0, anim:'idle', look:null, sub:'mirror', mannequin:0};
+let wardrobeUi = {dir:0, anim:'idle', look:null, sub:'mirror', scope:'set', mannequin:0, crewPick:'', sewPick:'', sewFilter:'all'};
 let catSelected = null, catTab = 'owned', yardTab = 'cats', houseTab = 'kitchen', yardPlot = 0, yardZone = null, catMore = null;
 // 길드 창구 창의 갈피(게시판·장부·회보)와 게시판에서 고른 의뢰.
 let guildTab = 'board', guildPick = null, guildQuantity = null;
@@ -5317,12 +5317,30 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('cat',host);
     return;
   }
-  if (action === 'wd-dir' || action === 'wd-anim' || action === 'wd-set' || action === 'wd-dye-reset' || action === 'wd-sheet-clear') {
+  if (action === 'wd-upload') {
+    // 머리 · 뒷머리 시트 올리기: 감춰 둔 파일 칸을 연다(기본 파일 인풋은 화면에 내보이지 않는다).
+    button.closest('.wd-head')?.querySelector('input[data-wd-sheet]')?.click();
+    return;
+  }
+  if (['wd-dir','wd-anim','wd-set','wd-piece','wd-piece-set','wd-scope','wd-swatch','wd-hatoff','wd-dye-reset','wd-sheet-clear'].includes(action)) {
     // 의상실 거울 · 옷장. 거울의 차림은 화면 상태라 게임 상태를 바꾸지 않는다.
     const look = wardrobeLookFrom(state,wardrobeUi);
+    const whole = outfit => normalizeLook({...look, top:outfit, bottom:outfit, hat:outfit, dye:{hat:null,top:null,bottom:null}});
     if (action === 'wd-dir') wardrobeUi = {...wardrobeUi, dir:((Number(id) || 0) % 8 + 8) % 8};
     else if (action === 'wd-anim') wardrobeUi = {...wardrobeUi, anim:['idle','walk','act'].includes(id) ? id : 'idle'};
-    else if (action === 'wd-set') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, top:id, bottom:id, hat:id, dye:{hat:null,top:null,bottom:null}})};
+    else if (action === 'wd-scope') wardrobeUi = {...wardrobeUi, scope:['set','hat','top','bottom'].includes(id) ? id : 'set'};
+    else if (action === 'wd-set') wardrobeUi = {...wardrobeUi, look:whole(id)};
+    else if (action === 'wd-piece-set') wardrobeUi = {...wardrobeUi, sub:'mirror', scope:'set', look:whole(id)};
+    else if (action === 'wd-piece') {
+      // 카드 한 장: 「한 벌」이면 전부, 부위를 골랐으면 그 부위만 바꾼다. 바뀐 부위의 물들인 색은 원래 색으로 돌린다.
+      const scope = ['hat','top','bottom'].includes(wardrobeUi.scope) ? wardrobeUi.scope : 'set';
+      wardrobeUi = {...wardrobeUi, look:scope === 'set' ? whole(id) : normalizeLook({...look, [scope]:id || null, dye:{...look.dye, [scope]:null}})};
+    }
+    else if (action === 'wd-swatch') {
+      const [part,color] = String(id || '').split('|');
+      if (['hat','top','bottom'].includes(part) && /^#[0-9a-f]{6}$/u.test(color || '')) wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, dye:{...look.dye, [part]:color}})};
+    }
+    else if (action === 'wd-hatoff') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, hatOff:!look.hatOff})};
     else if (action === 'wd-dye-reset') wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, dye:{...look.dye, [id]:null}})};
     else wardrobeUi = {...wardrobeUi, look:normalizeLook({...look, [id === 'backhair' ? 'backhair' : 'head']:''})};
     sfx.play('click');
@@ -5330,10 +5348,13 @@ document.addEventListener('click',async event => {
     if (host) renderInfoWindow('house',host);
     return;
   }
-  if (action === 'wd-sub' || action === 'wd-mannequin') {
-    // 의상실 갈피 · 마네킹 고르기. 게임 상태는 바꾸지 않는다.
+  if (['wd-sub','wd-mannequin','wd-crew-pick','wd-sew-pick','wd-sew-filter'].includes(action)) {
+    // 의상실 갈피 · 마네킹 · 동료 · 도감 고르기. 게임 상태는 바꾸지 않는다.
     if (action === 'wd-sub') wardrobeUi = {...wardrobeUi, sub:['mirror','mannequin','crew','sew'].includes(id) ? id : 'mirror'};
-    else wardrobeUi = {...wardrobeUi, sub:'mannequin', mannequin:Math.max(0, Math.min(4, Number(id) || 0))};
+    else if (action === 'wd-mannequin') wardrobeUi = {...wardrobeUi, sub:'mannequin', mannequin:Math.max(0, Math.min(4, Number(id) || 0))};
+    else if (action === 'wd-crew-pick') wardrobeUi = {...wardrobeUi, sub:'crew', crewPick:String(id || '')};
+    else if (action === 'wd-sew-pick') wardrobeUi = {...wardrobeUi, sub:'sew', sewPick:String(id || ''), sewFilter:'all'};
+    else wardrobeUi = {...wardrobeUi, sewFilter:['all','owned','todo'].includes(id) ? id : 'all'};
     sfx.play('click');
     const host = playWindows.get('house');
     if (host) renderInfoWindow('house',host);
@@ -6135,22 +6156,17 @@ document.addEventListener('change',async event => {
     sfx.play('click');
     return;
   }
-  if (event.target.matches?.('[data-wd-part],[data-wd-dye],[data-wd-hex],[data-wd-hatoff],[data-wd-sheet]')) {
-    // 의상실 옷장: 부위 옷 · 원하는 색 · 모자 벗기 · 머리 시트. 거울의 차림만 바꾼다.
+  if (event.target.matches?.('[data-wd-dye],[data-wd-hex],[data-wd-sheet]')) {
+    // 의상실 옷장: 원하는 색(색 고르기 창 · 색 코드) · 머리 시트. 거울의 차림만 바꾼다.
     const field = event.target;
     const look = wardrobeLookFrom(state,wardrobeUi);
     const rerender = next => { wardrobeUi = {...wardrobeUi, look:normalizeLook(next)}; const host = playWindows.get('house'); if (host) renderInfoWindow('house',host); };
-    if (field.matches('[data-wd-part]')) {
-      const part = field.dataset.wdPart;
-      rerender({...look, [part]:field.value || null, dye:{...look.dye, [part]:null}});
-    } else if (field.matches('[data-wd-dye],[data-wd-hex]')) {
+    if (field.matches('[data-wd-dye],[data-wd-hex]')) {
       const part = field.dataset.wdDye || field.dataset.wdHex;
       let value = String(field.value || '').trim().toLowerCase();
       if (/^[0-9a-f]{6}$/u.test(value)) value = '#'+value;
       if (!/^#[0-9a-f]{6}$/u.test(value)) { showToast('의상실','색 코드는 #RRGGBB 꼴로 넣어 줘.'); rerender(look); return; }
       rerender({...look, dye:{...look.dye, [part]:value}});
-    } else if (field.matches('[data-wd-hatoff]')) {
-      rerender({...look, hatOff:field.checked});
     } else {
       const key = field.dataset.wdSheet === 'backhair' ? 'backhair' : 'head';
       const file = field.files?.[0];

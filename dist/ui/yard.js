@@ -19,7 +19,7 @@ import {ranchView,syncRanchStage} from './ranch.js';
 import {pickLabTarget,planLabPath} from './yard-people-core.js';
 import {kitchenView} from './kitchen.js';
 import {wardrobeView} from './wardrobe.js';
-import {wardrobeReadyCount} from '../game/wardrobe-sew.js';
+import {sewingJob,wardrobeReadyCount} from '../game/wardrobe-sew.js';
 import {kitchenReadyCount} from '../game/kitchen.js';
 import {gateView} from './yard-gate.js';
 import {patchPorchSurface} from './porch-people.js';
@@ -83,7 +83,7 @@ function cropSprite(crop,stage,className='') {
 }
 
 export const YARD_TABS = Object.freeze(['cats','dogs','garden','ranch','gate']);
-export const HOUSE_TABS = Object.freeze(['kitchen','lab','wardrobe']);
+export const HOUSE_TABS = Object.freeze(['kitchen','wardrobe','lab']);
 
 // 상단 메뉴 배지: 뒤뜰(텃밭·목장·평상)에서 마무리할 일 수.
 export function yardNavBadge(state) {
@@ -124,11 +124,13 @@ function houseTabs(state,tab) {
   const labChip=labReady ? tabBadge('완료 '+labReady,'point') : labBusy ? tabBadge('연구 '+labBusy+'/3') : '';
   const kReady=kitchenReadyCount(state);
   const kitchenChip=kReady ? tabBadge('완료 '+kReady,'point') : '';
+  const sewJob=sewingJob(state);
+  const wardrobeChip=sewJob ? (sewJob.done ? tabBadge('재봉 완료','point') : tabBadge('재봉 중')) : '';
   const item=(id,label,badge)=>`<button type="button" class="yard-tab" role="tab" tabindex="${tab===id ? 0 : -1}" data-act="house-tab" data-id="${id}" aria-selected="${tab===id}"><span class="ds-tab__label">${label}</span>${badge}</button>`;
   return `<div class="yard-tabs" data-ds-tabs="panel" data-layout="scrollable" role="tablist" aria-label="안채">
     ${item('kitchen','주방',kitchenChip)}
+    ${item('wardrobe','의상실',wardrobeChip)}
     ${item('lab','연구실',labChip)}
-    ${item('wardrobe','의상실','')}
   </div>`;
 }
 
