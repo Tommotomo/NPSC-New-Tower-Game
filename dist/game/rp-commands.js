@@ -37,7 +37,7 @@ export const RP_COMMANDS = Object.freeze([
   {name:'상태', arg:'', sample:'/상태', note:'등반자 시트를 그대로 읽는다'},
   {name:'지시', arg:'내용', sample:'/지시 ', note:'진행자에게만 전하는 말 · 장면 글에 안 남음'},
   {name:'퀘스트', arg:'메모', sample:'/퀘스트', note:'지금 대화 맥락을 실제 퀘스트(의뢰)로 등록한다'},
-  {name:'아이템', arg:'이름 [| 수량=2]', sample:'/아이템 ', note:'구매품·교환한 반지 기록 · 따로 보내기 · 옵션과 강화는 설명용'},
+  {name:'아이템', arg:'이름 [| 수량=2]', sample:'/아이템 ', note:'구매품·받은 장신구 기록 · 따로 보내기 · 옵션과 강화는 설명용'},
   {name:'ooc-', arg:'질문', sample:'ooc- ', note:'장면을 멈추고 현재 기록으로 묻고 답한다'},
 ].map(row => Object.freeze({...row, token:row.sample.split(' ')[0]})));
 const NAMES = RP_COMMANDS.filter(row => row.sample.startsWith('/')).map(row => row.name).sort((a, b) => b.length - a.length);

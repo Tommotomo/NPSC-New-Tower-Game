@@ -238,7 +238,7 @@ test('a ring already recorded by the original scene only leaves the other ring t
     action:'add',id:null,name,category:'장비',subcategory:'장신구·부적',description:null,effect:null,quantity:1,evidence:gm,
   }]});
   assert.ok(state.log.some(line=>line.rpItemOf===id && line.itemChange?.name===name));
-  assert.equal(recoverPurchasedItem(state,{name:'['+name+']'}).itemChange.quantity,1);
+  assert.equal(recoverPurchasedItem(state,{name:'['+name+']',quantity:2}).itemChange.quantity,1);
   assert.throws(()=>recoverPurchasedItem(state,{name:'['+name+']'}),/이미 전부 기록/);
   assert.equal(fieldView(state).bag.find(item=>item.name===name).quantity,2);
 });
@@ -261,5 +261,136 @@ test('trying, already wearing, or putting a ring on somebody else does not estab
     const state=newGame();
     recordScene(state,gm,{spent:0,declaration:gm.startsWith('두 사람은') ? '주변을 살핀다.' : declaration});
     assert.throws(()=>recoverPurchasedItem(state,{name:'경화백동 반지'}),/장면을 찾지 못했어/,gm);
+  }
+});
+
+test('a colloquial ring placement is recorded on turn 603 under either the scene name or a new name',()=>{
+  const gm='위재이가 백한결의 왼손 약지에 경화백동 반지를 껴주고 상자를 닫았다.';
+  for (const name of [originalRing,renamedRing]) {
+    const {state,id}=recordEngagement(gm);
+    assert.throws(()=>recoverPurchasedItem(state,{name,turn:603,quantity:2}),/수량은 1개/u);
+    const {itemChange,receipt,sourceTurn}=recoverPurchasedItem(state,{name,turn:603});
+    assert.equal(itemChange.name,name);
+    assert.equal(itemChange.quantity,1);
+    assert.equal(sourceTurn,603);
+    assert.equal(receipt.rpItemRecoveryOf,id);
+    assert.equal(receipt.rpItemSourceTurn,603);
+    assert.equal(fieldView(state).bag.find(item=>item.id===itemChange.id).wearSlot,'accessory');
+  }
+});
+
+test('a gifted necklace within two turns uses the actual acquisition for aliases and replay',()=>{
+  const original='경화백동 목걸이', renamed='두 사람의 서약 목걸이';
+  for (const actualTurn of [601,605]) {
+    const state=createGame({name:'백한결'});
+    state.turn=actualTurn-1;
+    const id=recordScene(state,'재이가 한결에게 경화백동 목걸이 한 개를 선물했다. 한결이 목걸이를 받아 들었다.',{
+      spent:0,declaration:'위재이와 이야기를 나눈다.',
+    });
+    if (state.turn===601) {
+      recordScene(state,'백한결은 받은 목걸이를 목에 걸었다.',{spent:0,declaration:'받은 선물을 살펴본다.'});
+    }
+    while (state.turn<603) recordScene(state,'백한결은 창밖을 살폈다.',{spent:0,declaration:'창밖을 본다.'});
+    const before=structuredClone(state);
+    const {itemChange,receipt,sourceTurn}=recoverPurchasedItem(state,{name:renamed,turn:603});
+    assert.equal(itemChange.name,renamed);
+    assert.equal(itemChange.quantity,1);
+    assert.equal(sourceTurn,actualTurn);
+    assert.equal(receipt.rpItemRecoveryOf,id);
+    assert.equal(receipt.rpItemSourceTurn,actualTurn);
+    assert.equal(state.field.coins,before.field.coins);
+    assert.equal(state.turn,before.turn);
+    const restored=restoreRecord(structuredClone(state));
+    validateRecord(restored);
+    assert.equal(fieldView(restored).bag.find(item=>item.id===itemChange.id).wearSlot,'accessory');
+    assert.throws(()=>recoverPurchasedItem(restored,{name:original,turn:actualTurn}),/이미 전부 기록/u);
+  }
+});
+
+test('two people each receiving a necklace leaves two unequipped accessories in the bag',()=>{
+  const state=createGame({name:'백한결'});
+  state.turn=602;
+  recordScene(state,'백한결과 위재이는 경화백동 목걸이를 하나씩 나누어 서로의 목에 걸어 줬다.',{
+    spent:0,declaration:'위재이와 목걸이를 하나씩 나누어 건다.',
+  });
+  const before=structuredClone(state);
+  const {itemChange}=recoverPurchasedItem(state,{name:'경화백동 목걸이',turn:603});
+  const necklace=fieldView(state).bag.find(item=>item.id===itemChange.id);
+  assert.equal(necklace.quantity,2);
+  assert.equal(necklace.wearSlot,'accessory');
+  assert.deepEqual(necklace.equippedHolders,[]);
+  assert.deepEqual(state.field.equipped,before.field.equipped);
+  assert.deepEqual(state.field.companionEquipped,before.field.companionEquipped);
+});
+
+test('accessory aliases never substitute a ring for a necklace or choose between two nearby rings',()=>{
+  const state=createGame({name:'백한결'});
+  state.turn=601;
+  const first=recordScene(state,'위재이가 백한결의 왼손 약지에 경화백동 반지를 끼워 주었다.',{spent:0});
+  recordScene(state,'백한결이 창밖을 살폈다.',{spent:0});
+  const second=recordScene(state,'위재이가 백한결의 오른손 약지에 은빛 서약 반지를 끼워 주었다.',{spent:0});
+  const before=structuredClone(state);
+  assert.throws(()=>recoverPurchasedItem(state,{name:'두 사람의 목걸이',turn:603}),/장면을 찾지 못했어/u);
+  assert.throws(()=>recoverPurchasedItem(state,{name:renamedRing,turn:603}),/여러|둘|두 종류|구분/u);
+  assert.deepEqual(state,before);
+  const a=recoverPurchasedItem(state,{name:originalRing,turn:603});
+  const b=recoverPurchasedItem(state,{name:'은빛 서약 반지',turn:603});
+  assert.equal(a.receipt.rpItemRecoveryOf,first);
+  assert.equal(b.receipt.rpItemRecoveryOf,second);
+  assert.equal(a.itemChange.quantity,1);
+  assert.equal(b.itemChange.quantity,1);
+});
+
+test('a nearby hint cannot pick gifts outside two turns or gifts given to somebody else',()=>{
+  const state=createGame({name:'백한결'});
+  state.turn=599;
+  recordScene(state,'위재이가 백한결에게 경화백동 목걸이를 선물했다.',{spent:0});
+  recordScene(state,'백한결이 창밖을 살폈다.',{spent:0});
+  recordScene(state,'위재이가 채이레에게 경화백동 목걸이를 선물했다.',{spent:0});
+  recordScene(state,'백한결은 두 사람을 바라봤다.',{spent:0});
+  const before=structuredClone(state);
+  assert.throws(()=>recoverPurchasedItem(state,{name:'경화백동 목걸이',turn:603}),/장면을 찾지 못했어/u);
+  assert.deepEqual(state,before);
+});
+
+test('the turn 603 journal proves a single two-ring exchange across paragraphs and abbreviated names',()=>{
+  const state=createGame({name:'백한결'},{firstMeeting:'위재이',travelTogether:true});
+  state.turn=602;
+  advanceScene(state,{
+    kind:'act',text:'*한결이 재이의 손가락에 반지를 끼웠다.*',expectedTurn:602,
+  },true);
+  const id=state.pendingReply.id;
+  const scene=[
+    {gm:'한결이 회색 융 위에서 반지 한 짝을 집어 올렸다. 경화백동 표면에 빛이 흘렀다.'},
+    {gm:'한결이 반지를 기울였다. 경화백동이 재이의 넷째 손가락 첫마디에 걸렸으나 반지가 미끄러지듯 제자리에 안착했다.'},
+    {gm:'재이가 허리춤에서 반지 한 짝을 집어 올렸다. 한결의 것이었다.'},
+    {gm:'재이가 한결의 넷째 손가락 끝에 반지를 가져다 댔다. 천천히 밀어 넣었다.'},
+    {gm:'반지가 넷째 마디 뿌리에 안착했다.'},
+    {gm:'나란히 반지를 낀 두 왼손이 화덕 불빛 아래 겹쳐 있었다.'},
+  ];
+  finishScene(state,id,{text:JSON.stringify({
+    version:1,scene,choices:null,updates:[],partyEvents:[],questUpdates:[],itemUpdates:[],coinUpdates:[],discoveries:[],travel:null,
+  })});
+  assert.equal(state.turn,603);
+
+  state.turn=644;
+  recordScene(state,'백한결은 창가에서 바람 소리를 들었다.',{spent:0,declaration:'창가를 본다.'});
+  const text='/아이템 ['+renamedRing+'] | 수량=2 | 분류= | 세부분류=악세사리 | 설명='+ringDescription+' | 옵션= | 턴=603';
+  const {itemRecovery:{itemChange,receipt,sourceTurn}}=advanceScene(state,{kind:'act',text,expectedTurn:645},true);
+  assert.equal(itemChange.name,renamedRing);
+  assert.equal(itemChange.quantity,2);
+  assert.equal(sourceTurn,603);
+  assert.equal(receipt.rpItemSourceTurn,603);
+  assert.equal(receipt.rpItemRecoveryOf,id);
+
+  const restored=restoreRecord(structuredClone(state));
+  validateRecord(restored);
+  const ring=fieldView(restored).bag.find(item=>item.id===itemChange.id);
+  assert.equal(ring.quantity,2);
+  assert.equal(ring.wearSlot,'accessory');
+  assert.equal(ring.description,ringDescription);
+  assert.deepEqual(ring.equippedHolders,[]);
+  for (const name of [originalRing,renamedRing,'반지']) {
+    assert.throws(()=>recoverPurchasedItem(restored,{name,turn:603}),/이미 전부 기록/u);
   }
 });

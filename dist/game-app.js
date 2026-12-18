@@ -3296,7 +3296,14 @@ async function chooseScene(kind, destination, renderedTurn, extra = {}) {
   let committed, itemRecovery;
   try {
     committed = await update(next => {
-      itemRecovery = advanceScene(next,command,useAI)?.itemRecovery;
+      try {
+        itemRecovery = advanceScene(next,command,useAI)?.itemRecovery;
+      } catch (error) {
+        if (!rp?.itemRecovery) throw error;
+        notice(error.message);
+        announce(error.message);
+        return {skipSave:true};
+      }
       const pending = next.pendingReply;
       if (pending && !needsSceneModel(next,pending.id)) finishScene(next,pending.id);
     },notice,{timing,computeStage:'prepare',saveStage:'saveBefore',claimReply:useAI});
