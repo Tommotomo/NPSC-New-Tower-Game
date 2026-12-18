@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,validateRecord} from '../dist/game/engine.js';
+import {createGame,restoreRecord,validateRecord} from '../dist/game/engine.js';
 import {characterAffinities} from '../dist/game/affinity.js';
 import {kitchenDishById} from '../dist/game/kitchen-data.js';
 import {catSignFloors} from '../dist/game/cats.js';
@@ -14,6 +14,7 @@ import {
   addAnnexMemo,
   annexBadgeCount,
   annexCozyScore,
+  annexDailyNote,
   annexOpen,
   annexPromptContext,
   annexRoomLabel,
@@ -37,6 +38,7 @@ import {
 import {ANNEX_VOICE_PROFILES,buildLocalAnnexNoteText} from '../dist/game/annex-voice.js';
 import {correctWorldClock,worldTime,worldWeather} from '../dist/game/world-clock.js';
 import {initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
+import {repeatsAnnexDiarySentence} from '../dist/game/annex-diary-repetition.js';
 import {backyardWindowView,houseWindowView,houseNavBadge,HOUSE_TABS} from '../dist/ui/yard.js';
 import {renderClimberBook,bookDue} from '../dist/ui/climber-book.js';
 import {renderStatusNotebook} from '../dist/ui/status-notebook.js';
@@ -194,7 +196,7 @@ test('수첩에서 답장 초안은 상대와 날짜에 따라 분리하고 지�
   const current=render();
   assert.doesNotMatch(current, /switch-person|data-act="annex-partners?"|함께할 상대 선택/);
   assert.match(current, /data-annex-partner="사현서"/);
-  assert.match(current, /maxlength="120"/);
+  assert.match(current, /maxlength="200"/);
   assert.match(current, /오늘의 초안 &lt;\/textarea&gt;&lt;b&gt;반가워&lt;\/b&gt;/);
   assert.match(current, /data-act="annex-note"/);
   selectAnnexPartner(s,'남라온');
@@ -211,6 +213,52 @@ test('수첩에서 답장 초안은 상대와 날짜에 따라 분리하고 지�
   assert.match(history, /오늘로 돌아가기/);
   assert.doesNotMatch(history, /오늘의 초안|data-act="annex-(?:edit|reply|note)"|data-diary-draft/);
   validateRecord(s);
+});
+
+test('교환일기 답장은 200자까지 쓰고 저장할 수 있다', () => {
+  const state=makeState({day:10,lovers:[{name:'사현서'}]});
+  const entry=archiveAnnexDiary(state).entry;
+  const reply='가'.repeat(199)+'끝';
+  const drafts=new Map([[diaryDraftKey(entry.partner,entry.day),reply]]);
+  assert.match(residenceDiaryView(state,{drafts}), /data-reply-count>200 \/ 200</);
+  assert.throws(()=>saveAnnexDiaryReply(state,reply+'가',entry), /답장은 200자 안으로/);
+  assert.equal(saveAnnexDiaryReply(state,reply,entry).entry.reply,reply);
+
+  const restored=restoreRecord(JSON.parse(JSON.stringify(state)));
+  validateRecord(restored);
+  assert.equal(restored.tower.yard.annex.diary[0].reply,reply);
+  assert.ok(residenceDiaryView(restored).includes(reply));
+});
+
+test('존댓말 교환일기는 어제와 같은 쪽지 문장을 빼고 필요하면 새 기본 글을 남긴다', () => {
+  const state=makeState({day:12,mate:'해원결'});
+  assert.ok(archiveAnnexDiary(state).changed);
+  const [yesterday]=state.tower.yard.annex.diary;
+  state.clock.elapsedMinutes+=1440;
+
+  const original=annexDailyNote(state);
+  yesterday.text=original.text.match(/^[^.!?]+[.!?]/u)[0];
+  const shortened=annexDailyNote(state);
+  assert.notEqual(shortened.text,original.text);
+  assert.ok(original.text.includes(shortened.text));
+  assert.ok(!repeatsAnnexDiarySentence(shortened.text,yesterday.text));
+
+  yesterday.text=original.text;
+  const fresh=annexDailyNote(state);
+  assert.notEqual(fresh.text,original.text);
+  assert.match(fresh.text,/(?:요|습니다)\.$/u);
+  assert.deepEqual(fresh.gift,original.gift);
+  assert.ok(!repeatsAnnexDiarySentence(fresh.text,yesterday.text));
+
+  const quote='잘 다녀오세요.';
+  const lines=['오셨군요.'];
+  assert.equal(saveAnnexAiVoice(state,{quote,lines,noteText:original.text}).voice.noteText,null);
+  const {voice}=saveAnnexAiVoice(state,{quote,lines,noteText:'창가에 앉아 새가 우는 소리를 들었어요.'});
+  assert.ok(annexDailyNote(state).fromAi);
+  voice.noteText=yesterday.text;
+  assert.equal(annexDailyNote(state).fromAi,false);
+  assert.equal(archiveAnnexDiary(state).entry.text,fresh.text);
+  validateRecord(state);
 });
 
 test('오늘의 일상(차/식사/준비) · 깜짝 쪽지 · D+N 기념일 보상 · 기념 만찬 · 시간대/테마 전환 · 장면 RP 문맥', () => {

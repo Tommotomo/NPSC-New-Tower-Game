@@ -48,8 +48,10 @@ import {adventureDay,worldTime,worldWeather} from './world-clock.js';
 import {annexDiarySchedule,annexWritingTime,isAnnexReplyDay} from './annex-time.js';
 import {placeById} from './data.js';
 import {diaryReader,conflictsWithReader} from './annex-reader.js';
+import {previousAnnexDiaryText,repeatsAnnexDiarySentence,withoutRepeatedAnnexDiarySentences} from './annex-diary-repetition.js';
 import {
   annexStageGreeting,
+  annexVoiceProfile,
   buildAnnexVoiceRequest,
   buildLocalAnnexNoteText,
   buildLocalAnnexQuote,
@@ -359,13 +361,15 @@ export function saveAnnexAiVoice(state, parsed, {model='',day,partner,partnerNam
     throw new Error('저장할 대화 내용이 비어 있어.');
   }
   const a=ensureAnnex(state);
+  const previous=previousAnnexDiaryText(state,comp.name,today);
+  const noteText=parsed.noteText ? String(parsed.noteText).slice(0,320) : null;
   a.aiVoice={
     day:today,
     partner:comp.name,
     quote:String(parsed.quote).slice(0, 320),
     lines:parsed.lines.slice(0, 8).map(l=>String(l).slice(0, 320)),
-    noteText:parsed.noteText && annexDiarySchedule(state,comp.name).due && !conflictsWithReader(parsed.noteText,diaryReader(state,comp.name))
-      ? String(parsed.noteText).slice(0, 320) : null,
+    noteText:noteText && annexDiarySchedule(state,comp.name).due &&
+      !conflictsWithReader(noteText,diaryReader(state,comp.name)) && !repeatsAnnexDiarySentence(noteText,previous) ? noteText : null,
     gist:parsed.gist ? String(parsed.gist).slice(0, 120) : null,
     model:model ? String(model).slice(0, 160) : null,
     createdAt:new Date().toISOString(),
@@ -421,6 +425,34 @@ export function annexTalkLines(state, meta) {
   return merged;
 }
 
+function freshLocalDiaryText(text,previous,companion,giftLabel,reader) {
+  if (!repeatsAnnexDiarySentence(text,previous)) return text;
+  const fresh=withoutRepeatedAnnexDiarySentences(text,previous);
+  if (fresh && !conflictsWithReader(fresh,reader)) return fresh;
+
+  const gift=josa(giftLabel.split(' · ').at(-1),'을','를');
+  const style=annexVoiceProfile(companion.name).style;
+  const polite=reader?.register==='polite' || (!reader?.register && /^(?:polite|formal)_/u.test(style));
+  const end=!polite ? '어' : style.startsWith('formal_') ? '습니다' : '어요';
+  const note='이 글을 덮기 전에 챙길 수 있도록 '+gift+' 곁에 두었'+end+'.';
+  if (!repeatsAnnexDiarySentence(note,previous)) return note;
+
+  // 어제의 일기는 320자 이내여서 이 날짜와 선물을 담은 문장을 모두 포함할 수 없다.
+  const openings=[
+    '함께 지낸 지 '+companion.daysTogether+'일째인 오늘,',
+    '같이 보낸 날을 세어 보니 '+companion.daysTogether+'일째가 되는 오늘,',
+    '우리의 '+companion.daysTogether+'번째 날에 이 글을 남기면서',
+  ];
+  const messages=[
+    '이 글과 함께 볼 수 있도록 '+gift+' 손 닿는 곳에 두었',
+    '이 글을 펼치면 바로 보일 자리에 '+gift+' 챙겨 놓았',
+    '이 글을 읽다가 챙길 수 있게 '+gift+' 글 옆에 남겨 두었',
+    '이 글에 한 줄 더 보태는 대신 '+gift+' 곁에 조용히 놓아 두었',
+  ];
+  const alternatives=openings.flatMap(opening=>messages.map(message=>opening+' '+message+end+'.'));
+  return alternatives.find(candidate=>!repeatsAnnexDiarySentence(candidate,previous));
+}
+
 export function annexDailyNote(state, voiceCtx=null) {
   if (!annexOpen(state)) return null;
   const comp=activeAnnexCompanion(state);
@@ -435,9 +467,12 @@ export function annexDailyNote(state, voiceCtx=null) {
     : ANNEX_NOTE_GIFTS[hashSeed(`${state?.id || 'slot'}:${today}:${comp.name}:annex-note`) % ANNEX_NOTE_GIFTS.length];
   if (archived) return {from:comp.name,day:today,claimed,text:archived.text,gift,fromAi:archived.fromAi};
   const ai=activeAnnexAiVoice(state, comp);
-  const aiNote=ai?.noteText && !conflictsWithReader(ai.noteText,diaryReader(state,comp.name)) ? ai.noteText : null;
+  const reader=diaryReader(state,comp.name);
+  const previous=previousAnnexDiaryText(state,comp.name,today);
+  const aiNote=ai?.noteText && !conflictsWithReader(ai.noteText,reader) &&
+    !repeatsAnnexDiarySentence(ai.noteText,previous) ? ai.noteText : null;
   const wt=state?.clock ? worldTime(state) : {season:'봄'};
-  const noteText=aiNote || buildLocalAnnexNoteText(state, comp, {
+  const local=()=>buildLocalAnnexNoteText(state, comp, {
     cityName:spec?.cityName || '',
     giftLabel:gift.label,
     period:annexWritingTime(comp.name).period,
@@ -448,7 +483,7 @@ export function annexDailyNote(state, voiceCtx=null) {
     from:comp.name,
     day:today,
     claimed,
-    text:noteText,
+    text:aiNote || freshLocalDiaryText(local(),previous,comp,gift.label,reader),
     gift,
     fromAi:Boolean(aiNote),
   };

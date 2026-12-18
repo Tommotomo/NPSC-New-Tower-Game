@@ -279,7 +279,9 @@ test('연말에 09:00 직전을 건너뛴 장면은 출발일 일기를 남기�
   correctWorldClock(s,{date:'2027-12-31',time:'08:59'});
   const previous=structuredClone(s);
   previous.pendingReply={id:'waiting'};
-  const {writer,requests}=harness(s);
+  const newYear='창문을 열자 새해 첫 바람이 기분 좋게 불어왔어요.';
+  const {writer,requests}=harness(s,{respond:({speaker,today})=>letter(speaker.name,
+    today.date.startsWith('1월') ? newYear : text)});
   s.clock.elapsedMinutes+=1440;
   assert.equal(worldTime(s).time,'08:59');
   await writer.tick(previous);
@@ -298,6 +300,8 @@ test('연말에 09:00 직전을 건너뛴 장면은 출발일 일기를 남기�
   assert.equal(requests.length,2);
   assert.equal(requests[1].payload.today.date,'1월 1일 (토)');
   assert.equal(requests[1].payload.today.time,'아침 09:00');
+  assert.equal(requests[1].payload.yesterdayDiary,text);
+  assert.equal(s.tower.yard.annex.diary[1].text,newYear);
   validateRecord(s);
 });
 

@@ -4,6 +4,7 @@ import {diaryDraftKey} from './residence-diary.js';
 import {ANNEX_REPLY_MAX_LEN,archiveAnnexDiary} from '../game/annex.js';
 import {dueAnnexDiaries,stageAnnexDiaries,parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../game/annex-diary.js';
 import {diaryReader} from '../game/annex-reader.js';
+import {previousAnnexDiaryText,repeatsAnnexDiarySentence} from '../game/annex-diary-repetition.js';
 import {withDerivedCache} from '../game/derived-cache.js';
 
 export const freshResidence=()=>({
@@ -99,12 +100,24 @@ export function createDiaryWriter({read,getStore,update:commit,client,selectMode
       if (!request) return false;
       tried.set(partner,day);
       if (selected.targetProvider) Object.assign(request,{targetProvider:selected.targetProvider,targetModel:selected.targetModel});
-      const response=client.letter(request,{signal,context:{turn:current.turn,playerName:current.player.name}});
-      // 편지함과 일기는 같은 서신 요청 통로를 하나씩 쓴다.
-      pending=response.then(()=>{},()=>{}).finally(()=>{pending=null;});
-      const result=await response;
+      async function receive(input) {
+        const response=client.letter(input,{signal,context:{turn:current.turn,playerName:current.player.name}});
+        // 편지함과 일기는 같은 서신 요청 통로를 하나씩 쓴다.
+        pending=response.then(()=>{},()=>{}).finally(()=>{pending=null;});
+        const result=await response;
+        if (signal.aborted || read()?.id!==target.slot) return null;
+        return parseAnnexDiary(result.text,partner,diaryReader(read(),partner));
+      }
+      const repeatsYesterday=writing=>writing && repeatsAnnexDiarySentence(writing.text,previousAnnexDiaryText(read(),partner,day));
+      let writing=await receive(request);
+      if (repeatsYesterday(writing)) {
+        writing=await receive({
+          ...request,
+          system:request.system+'\n앞선 초안에 어제와 같은 문장이 들어가 저장되지 않았다. yesterdayDiary의 문장을 하나도 되풀이하지 않고 새로 써라.',
+        });
+        if (repeatsYesterday(writing)) writing=null;
+      }
       if (signal.aborted || read()?.id!==target.slot) return;
-      const writing=parseAnnexDiary(result.text,partner,diaryReader(read(),partner));
       if (!writing) return manual ? false : onFallback();
       if (manual) onWriting(key,'saving');
       // 진행 중인 장면의 복제본에 저장하면 장면 확정 때 글이 유실된다.

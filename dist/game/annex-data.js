@@ -7,7 +7,7 @@ export const ROMANTIC_STAGE_SET = new Set(ROMANTIC_STAGES);
 export const ROMANTIC_STAGE_RANK = Object.freeze({연인:1, 약혼자:2, 부부:3});
 export const ANNEX_MEMORY_LIMIT = 40;
 export const ANNEX_MEMO_MAX_LEN = 120;
-export const ANNEX_REPLY_MAX_LEN = 120;
+export const ANNEX_REPLY_MAX_LEN = 200;
 export const ANNEX_STAMP_PLACES = Object.freeze([
   'tower0','bellgate','redforge','sailport','floodgarden','orchardfold','fourways','charwood','glimmercove',
   'sunveil','sumbi','scalemere','glowmarsh','windmane','cloudanchor','snowcrest','feverbloom','promisehold',

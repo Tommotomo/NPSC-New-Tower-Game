@@ -5,7 +5,7 @@ import {adventureDay,correctWorldClock} from '../dist/game/world-clock.js';
 import {personalStories} from '../dist/game/personal-stories.js';
 import {ANNEX_STAMP_PLACES,initialAnnex,restoreAnnex,validAnnex} from '../dist/game/annex-data.js';
 import {withDerivedCache} from '../dist/game/derived-cache.js';
-import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText} from '../dist/game/annex-diary.js';
+import {parseAnnexDiary,prepareAnnexDiaryRequest,saveAnnexDiaryText,stageAnnexDiaries} from '../dist/game/annex-diary.js';
 import {annexReader,diaryReader,conflictsWithReader} from '../dist/game/annex-reader.js';
 import {createDiaryWriter} from '../dist/ui/residence-actions.js';
 import {diaryDraftKey,residenceDiaryView} from '../dist/ui/residence-diary.js';
@@ -227,8 +227,10 @@ test('프로필 편집은 이미 보관한 일기나 답장을 소급 수정하�
 
 test('교환일기 모델은 같은 사람의 마지막 답장과 함께 본 장면만 짧게 읽는다',()=>{
   const s=resident();
+  s.clock.elapsedMinutes-=60;
   const yesterday=archiveAnnexDiary(s).entry;
-  saveAnnexDiaryReply(s,'내일은 우산을 가져갈게.',yesterday);
+  const reply='내일은 우산을 가져갈게. '.padEnd(200,'가');
+  saveAnnexDiaryReply(s,reply,yesterday);
   s.tower.yard.annex.diary.push({...yesterday,partner:'편도아',reply:'다른 사람의 답장'});
   s.clock.elapsedMinutes+=1440;
   const entry=archiveAnnexDiary(s).entry;
@@ -247,12 +249,63 @@ test('교환일기 모델은 같은 사람의 마지막 답장과 함께 본 장
   assert.equal(p.speaker.name,entry.partner);
   assert.equal(p.speaker.relationship,'동거인');
   assert.match(p.speaker.speech,/반말/u);
-  assert.equal(p.lastExchange.reply,'내일은 우산을 가져갈게.');
+  assert.equal(p.lastExchange.reply,reply);
   assert.equal(p.lastExchange.daysAgo,1);
+  assert.equal(p.yesterdayDiary,yesterday.text);
   assert.equal(p.today.enclosed,entry.giftLabel);
   assert.match(req.prompt,/우산은 내게 줘/u);
   assert.doesNotMatch(req.prompt,/다른 사람의 답장|보지 못한 일|비공개 기록|비밀 정보|개인 능력치/u);
   assert.ok(req.prompt.length<1600);
+});
+
+test('전날 오전부터 작성 시각까지의 공유 장면을 여러 턴에서 골라 아침 일과에 밀리지 않게 한다',()=>{
+  const s=resident();
+  const {day,partner}=archiveAnnexDiary(s).entry;
+  const morning=s.clock.elapsedMinutes-60;
+  let elapsed=morning-1440-5;
+  s.turnCheckpoints=[];
+  function scene(at,texts,{speaker=partner,place='bellgate'}={}) {
+    const turn=++s.turn;
+    s.turnCheckpoints.push({turn,v:2,undo:[[['clock','elapsedMinutes'],elapsed]]});
+    s.log.push(...texts.map((text,index)=>({turn,place,text,
+      ...(index===0 ? {role:'companion',speaker} : {role:'gm'})})));
+    elapsed=at;
+  }
+  scene(morning-1440,['어제 오전 아홉 시의 고백']);
+  scene(morning-19*60,['흰 돌다리 아래에서 인부들의 노래가 들렸다.']);
+  scene(morning-15*60,['활터를 나서며 내일도 같이 오겠다고 약속했다.']);
+  scene(morning-12*60,['오래 찾던 청동 열쇠를 마침내 발견했다.']);
+  scene(morning-25,['처음으로 주운 비밀 열쇠를 지니고 나왔다.'],{speaker:'다른 사람',place:'sailport'});
+  for(let i=4;i>=0;i--) scene(morning-5*i,['찻잔을 놓았다.','햇빛이 창가에 들었다.','탁자에는 접시가 있었다.','따뜻한 차를 한 모금 마셨다.']);
+  scene(s.clock.elapsedMinutes,['작성 시각이 지난 후에야 새 의뢰를 해결했다.']);
+  const request=prepareAnnexDiaryRequest(s,{slot:s.id,day,partner});
+  const {scenes}=JSON.parse(request.prompt);
+  assert.ok(scenes.some(scene=>scene.time==='14:00' && scene.text.includes('인부들의 노래')));
+  assert.ok(scenes.some(scene=>scene.day==='어제' && scene.time==='18:00' && scene.text.includes('같이 오겠다고 약속')));
+  assert.ok(scenes.some(scene=>scene.day==='어제' && scene.time==='21:00' && scene.text.includes('청동 열쇠')));
+  assert.ok(scenes.some(scene=>scene.day==='오늘'));
+  assert.ok(new Set(scenes.map(scene=>scene.turn)).size<=4);
+  assert.doesNotMatch(request.prompt,/어제 오전 아홉 시의 고백|작성 시각이 지난 후|비밀 열쇠/u);
+  assert.equal(scenes.filter(scene=>scene.text==='따뜻한 차를 한 모금 마셨다.').length,1);
+});
+
+test('자정을 건너뛰어 생성되는 글은 출발 직전 장면의 실제 시각을 사용한다',()=>{
+  const previous=resident();
+  previous.clock.elapsedMinutes-=90;
+  const partner='사현서';
+  previous.turn=1;
+  previous.log.push({turn:1,role:'companion',place:'bellgate',speaker:partner,text:'오늘 열쇠를 찾아서 다행이야.'});
+  const next=structuredClone(previous);
+  next.clock.elapsedMinutes+=25*60;
+  const [first,second]=stageAnnexDiaries(next,previous);
+  assert.ok(second);
+  const {scenes}=JSON.parse(first.request.prompt);
+  assert.deepEqual(scenes.map(({day,time,text})=>({day,time,text})),[
+    {day:'오늘',time:'08:30',text:'오늘 열쇠를 찾아서 다행이야.'},
+  ]);
+  const fresh='새 다리를 건너며 들었던 종소리가 계속 생각나.';
+  assert.equal(saveAnnexDiaryText(next,first,{text:fresh}),true);
+  assert.equal(JSON.parse(prepareAnnexDiaryRequest(next,second).prompt).yesterdayDiary,fresh);
 });
 
 test('보정된 게임 달력에서 자정을 지나면 다음 작성 시각까지 기다린다',()=>{
@@ -275,6 +328,8 @@ test('보정된 게임 달력에서 자정을 지나면 다음 작성 시각까�
 
 test('교환일기는 짧은 장면의 여유 분량으로 긴 장면의 마지막 문장까지 전달한다',()=>{
   const s=resident();
+  s.clock.elapsedMinutes-=60;
+  s.turn=1;
   const {day,partner}=archiveAnnexDiary(s).entry;
   const scene='창문 너머로 항구의 배들이 보였다. '.repeat(5)+'아침을 먹고 나서 두 사람은 방파제 끝까지 함께 걷기로 했다.';
   s.log.push(
@@ -287,6 +342,8 @@ test('교환일기는 짧은 장면의 여유 분량으로 긴 장면의 마지�
 
 test('교환일기 장면이 분량을 넘겨도 최근 문장과 닫는 따옴표를 보존한다',()=>{
   const s=resident();
+  s.clock.elapsedMinutes-=60;
+  s.turn=1;
   const {day,partner}=archiveAnnexDiary(s).entry;
   const ending='“같이 산책 갈까?”';
   const sentence='마당에는 강아지가 뛰어다녔다. ';
@@ -380,8 +437,33 @@ function manualWriter(s,letter,selectModel=()=>({ready:true,targetProvider:'test
   return {writer,ui,saves};
 }
 
+test('어제 같은 상대가 쓴 문장은 부호만 바꾸어도 저장하지 않고 새 일기를 한 번 더 요청한다',async()=>{
+  const s=resident();
+  const previous=archiveAnnexDiary(s).entry;
+  const old='아침에 건넨 우산을 기억해. 다른 말은 저녁에 할게.';
+  assert.ok(saveAnnexDiaryText(s,{...previous,slot:s.id},{text:old}));
+  s.clock.elapsedMinutes+=1440;
+  const entry=archiveAnnexDiary(s).entry;
+  const repeated='“아침에 건넨 우산을 기억해!” 오늘은 종소리가 들렸어.';
+  assert.equal(saveAnnexDiaryText(s,{...entry,slot:s.id},{text:repeated}),false);
+  assert.equal(s.tower.yard.annex.diary.at(-1).text,entry.text);
+  for (const [body,succeeds] of [[repeated,false],[aiText,true]]) {
+    const calls=[];
+    const {writer}=manualWriter(s,async request=>{
+      calls.push(request);
+      return {text:JSON.stringify({version:1,signature:entry.partner,paragraphs:[calls.length===1 ? repeated : body]})};
+    });
+    assert.equal(await writer.reroll(entry),succeeds);
+    assert.equal(calls.length,2);
+    assert.equal(JSON.parse(calls[0].prompt).yesterdayDiary,old);
+    assert.match(calls[1].system,/어제와 같은 문장/u);
+    assert.equal(s.tower.yard.annex.diary.at(-1).text,succeeds ? aiText : entry.text);
+  }
+});
+
 test('선물을 수령하고 답장한 오늘 일기도 직접 리롤하면 제목과 본문, 해당 추억만 한 번 교체한다',async()=>{
   const s=resident();
+  s.clock.elapsedMinutes-=60;
   const previous=archiveAnnexDiary(s).entry;
   saveAnnexDiaryReply(s,'내일 내가 우산을 가져갈게.',previous);
   s.clock.elapsedMinutes+=1440;
@@ -631,8 +713,8 @@ test('다음 날 오전 9시가 지나면 답장을 고칠 수 없고 조명을 
   assert.equal(entry.time,'아침');
   assert.equal(entry.writtenAt,'09:00');
   assert.throws(()=>saveAnnexDiaryReply(s,'  ',entry));
-  assert.throws(()=>saveAnnexDiaryReply(s,'가'.repeat(121),entry));
-  saveAnnexDiaryReply(s,'가'.repeat(120),entry);
+  assert.throws(()=>saveAnnexDiaryReply(s,'가'.repeat(201),entry));
+  saveAnnexDiaryReply(s,'가'.repeat(200),entry);
   const saved=saveAnnexDiaryReply(s,'다시 쓴 <글> & 답장',entry).entry;
   setAnnexTimeOverride(s,'night-rain');
   s.clock.elapsedMinutes+=1440;
@@ -719,7 +801,7 @@ test('v1 diary validation rejects duplicate identities, bad times, forged gifts 
   assert.ok(validAnnex(a));
   assert.equal(validAnnex({...a,diary:[first,first]}),false);
   assert.equal(validAnnex({...a,diary:[{...first,placeId:'unknown'}]}),false);
-  for (const patch of [{time:'낮'},{giftLabel:'금화 1만닢'},{day:1.5},{dday:-1},{partner:''},{reply:'나'.repeat(121)},{fromAi:1}]) {
+  for (const patch of [{time:'낮'},{giftLabel:'금화 1만닢'},{day:1.5},{dday:-1},{partner:''},{reply:'나'.repeat(201)},{fromAi:1}]) {
     assert.equal(validAnnex({...a,diary:[{...first,...patch}]}),false);
   }
 });
