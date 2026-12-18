@@ -34,14 +34,22 @@ const anotherObject=/(?:뒤|다음|다가|며|고)(?:에)?\s+[^,，.!?]{1,45}(?:
 const nonNames=/^(?:것|물건|아이템|소지품|도구|돈|동화|은화|금화|동전|보석|값|대금)$/u;
 const quantityWord='[0-9]+|[가-힣]+';
 const unit='(?:개|병|자루|송이|묶음|권|장|알|덩이|갑|봉지|봉|벌|켤레|잔|그릇|쪽|조각|마리|통|대|채|세트)';
+const itemNameEnd='(?=$|[^\\p{L}\\p{N}]|(?:을|를|이|가|은|는|도|만|의|과|와|랑)(?=$|\\s|[,，.!?]))';
 const escapePattern=text=>text.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&');
 const itemKey=text=>String(text ?? '').normalize('NFKC').replace(/\s+/gu,'').toLowerCase();
+const ringLabel=/(?:반\s*지|(?:약혼|결혼|커플)\s*링)$/u;
+const accessoryAlias=/^(?:악세사리|악세서리|액세사리|액세서리)$/u;
+const genericRingNames={
+  nameInText:new RegExp('(?:반\\s*지|링)'+itemNameEnd,'gu'),
+  isLabel:label=>/^[\p{L}\p{N} ·-]{0,38}(?:반\s*지|링)$/u.test(label.trim()),
+};
 
 function purchaseNames(name,fixed) {
   const aliases=[...new Set([name,fixed?.name].filter(label=>label && label!==fixed?.id))];
   const words=aliases.sort((a,b)=>b.length-a.length).map(label=>[...label.replace(/\s+/gu,'')].map(escapePattern).join('\\s*'));
-  return {aliases,ring:aliases.some(label=>/(?:반지|약혼\s*링)$/u.test(label)),
-    nameInText:new RegExp(`(?<![\\p{L}\\p{N}])(?:${words.join('|')})(?=$|[^\\p{L}\\p{N}]|(?:을|를|이|가|은|는|도|만|의|과|와|랑)(?=$|\\s|[,，.!?]))`,'giu')};
+  return {ring:aliases.some(label=>ringLabel.test(label)),
+    isLabel:label=>aliases.some(name=>itemKey(name)===itemKey(label)),
+    nameInText:new RegExp(`(?<![\\p{L}\\p{N}])(?:${words.join('|')})`+itemNameEnd,'giu')};
 }
 
 function playerPatterns(state) {
@@ -83,7 +91,7 @@ function quantityIn(sentence,match) {
 function* evidenceSentences(lines,names) {
   for (const line of lines) {
     const narrative=line.text.normalize('NFKC').replace(quotes, text=>
-      names.aliases.some(name=>itemKey(name)===itemKey(text.slice(1,-1))) ? ' '+text.slice(1,-1)+' ' : ' '.repeat(text.length));
+      names.isLabel(text.slice(1,-1)) ? ' '+text.slice(1,-1)+' ' : ' '.repeat(text.length));
     for (const part of narrative.matchAll(/[^.!?。！？\n]+[.!?。！？]*/gu)) yield {sentence:part[0],line,offset:part.index};
   }
 }
@@ -124,7 +132,7 @@ function purchaseEvidence(lines,names,patterns) {
   return acquired.filter(hit=>hit.direct || paid).reduce((max,hit)=>hit.quantity>(max?.quantity || 0) ? hit : max,null);
 }
 
-function ringEvidence(lines,names,patterns,declaration) {
+function* ringEvidence(lines,names,patterns,declaration) {
   const words=typeof declaration==='string' ? declaration.replace(quotes,' ') : '';
   const ringActor={ownSubject:patterns.ringSubject};
   const namedPair=patterns.joint.test(words);
@@ -139,7 +147,7 @@ function ringEvidence(lines,names,patterns,declaration) {
     if (uncertain.test(sentence) || refused.test(sentence) || triedOrOwned.test(sentence)) continue;
     const share=precedingPair && nextSentenceShare.exec(sentence);
     if (share && includesPlayer(share[1]+' ') && wear.exec(sentence.slice(share[0].length))?.index===0) {
-      return {...precedingPair,quantity:2,evidence:precedingPair.evidence+' '+sentence.trim()};
+      yield {...precedingPair,quantity:2,evidence:precedingPair.evidence+' '+sentence.trim()};
     }
     for (const mention of sentence.matchAll(names.nameInText)) {
       const before=sentence.slice(0,mention.index);
@@ -161,15 +169,23 @@ function ringEvidence(lines,names,patterns,declaration) {
         wearForAnother.test(worn[0]) && patterns.recipient.test(clause));
       const received=worn===placement && !wearForAnother.test(worn[0]) &&
         (nextActor ?? actor)==='player' && receiveRing.test(gap);
-      if (paired || placed || received) return {...finding,quantity:paired ? 2 : 1};
+      if (paired || placed || received) yield {...finding,quantity:paired ? 2 : 1};
     }
   }
-  return null;
+}
+
+function uniqueRingEvidence(lines,patterns,declaration) {
+  let found=null;
+  for (const candidate of ringEvidence(lines,genericRingNames,patterns,declaration)) {
+    if (found && candidate.reference!==found.reference) return {ambiguous:true};
+    found=candidate;
+  }
+  return found;
 }
 
 function acquisitionEvidence(lines,names,patterns,action,paid) {
   const purchase=paid && purchaseEvidence(lines,names,patterns);
-  const ring=names.ring && ringEvidence(lines,names,patterns,action.text);
+  const [ring]=names.ring ? ringEvidence(lines,names,patterns,action.text) : [];
   if (purchase && (!ring || purchase.quantity>ring.quantity || ring.quantity===1)) return {kind:'purchase',...purchase};
   return ring && {kind:'ring',...ring};
 }
@@ -189,6 +205,11 @@ function findAcquisition(state,fixed,name,turn,patterns) {
         line.place===action.place && (!line.replyTo || line.replyTo===action.id));
       const evidence=acquisitionEvidence(lines,names,patterns,action,paid);
       if (evidence) return {action,lines,paid,...evidence};
+      if (turn!=null && names.ring && !fixed) {
+        const ring=uniqueRingEvidence(lines,patterns,action.text);
+        if (ring?.ambiguous) throw Error(turn+'턴에 반지를 받은 기록이 여러 건 있어. 일지에 나온 이름으로 구분해 줘.');
+        if (ring) return {action,lines,paid,...ring,kind:'ring',customName:true};
+      }
     }
     end=index;
   }
@@ -205,15 +226,24 @@ export function recoverPurchasedItem(state,{name,quantity,category,subcategory,d
   const fixed=findFixedItem(clean) || (['마력포션','마나포션','mp포션'].includes(itemKey(clean)) ? findFixedItem('작은 마력 포션') : null);
   const patterns=playerPatterns(state);
   const acquisition=findAcquisition(state,fixed,clean,turn,patterns);
-  if (!acquisition) throw Error('등반자가 「'+(fixed?.name ?? clean)+'」을(를) 받은 장면을 찾지 못했어. 일지의 물품 이름과 턴을 확인해 줘.');
-  const matchedName=fixed?.name ?? acquisition.name;
+  if (!acquisition) {
+    if (turn!=null && !fixed && ringLabel.test(clean)) throw Error(turn+'턴에서 반지를 받거나 나눠 낀 장면을 찾지 못했어.');
+    throw Error('등반자가 「'+(fixed?.name ?? clean)+'」을(를) 받은 장면을 찾지 못했어. 일지의 이름을 확인하거나 획득 턴을 적어 줘.');
+  }
+  const matchedName=fixed?.name ?? (acquisition.customName ? clean : acquisition.name);
+  const uniqueSourceRing=acquisition.kind==='ring' && (acquisition.customName ||
+    uniqueRingEvidence(acquisition.lines,patterns,acquisition.action.text)?.reference===acquisition.reference);
   const prior=state.log.filter(line=>{
     const original=line.rpItemOf===acquisition.action.id;
     if ((!original && line.rpItemRecoveryOf!==acquisition.action.id) || line.itemChange?.action!=='add') return false;
     const {id,name:recordedName}=line.itemChange;
     if ((fixed && id===fixed.id) || itemKey(recordedName)===itemKey(matchedName) || line.rpItemPurchaseRef===acquisition.reference) return true;
-    return original && typeof recordedName==='string' && Boolean(recordedName.trim()) &&
-      acquisitionEvidence(acquisition.lines,purchaseNames(recordedName,null),patterns,acquisition.action,acquisition.paid)?.reference===acquisition.reference;
+    if (typeof recordedName!=='string' || !recordedName.trim()) return false;
+    if (original) {
+      const recorded=acquisitionEvidence(acquisition.lines,purchaseNames(recordedName,null),patterns,acquisition.action,acquisition.paid);
+      return recorded ? recorded.reference===acquisition.reference : uniqueSourceRing && ringLabel.test(recordedName);
+    }
+    return uniqueSourceRing && line.rpItemSourceTurn===acquisition.action.turn && ringLabel.test(recordedName);
   });
   const canonical=prior[0]?.itemChange.name ?? matchedName;
   const recorded=prior.reduce((sum,line)=>sum+(line.itemChange.quantity || 0),0);
@@ -224,9 +254,12 @@ export function recoverPurchasedItem(state,{name,quantity,category,subcategory,d
   if (count>remaining) throw Error(sourceTurn+'턴에서 가방에 기록할 수 있는 수량은 '+remaining+'개야.');
   if (count>99) throw Error('한 번에 99개까지 기록할 수 있어. 수량을 적어 줘.');
   const existing=state.field.dynamicItems?.find(item=>itemKey(item.name)===itemKey(canonical));
+  const itemCategory=category || prior[0]?.itemChange.category || (acquisition.kind==='ring' ? '장비' : undefined);
+  const itemSubcategory=subcategory || prior[0]?.itemChange.subcategory;
+  const normalizedSubcategory=accessoryAlias.test(itemSubcategory ?? '') &&
+    (!itemCategory || ['장비','equipment','장신구·부적'].includes(itemCategory)) ? '장신구·부적' : itemSubcategory;
   const itemSpec=fixed ? {id:fixed.id} : existing ? {id:existing.id} : {
-    category:category || prior[0]?.itemChange.category || (acquisition.kind==='ring' ? '장비' : undefined),
-    subcategory:subcategory || prior[0]?.itemChange.subcategory,
+    category:itemCategory,subcategory:normalizedSubcategory,
     description,optionText,
   };
   const granted=grantDynamicItem(state,{name:canonical,quantity:count,...itemSpec});

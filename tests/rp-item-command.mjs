@@ -146,6 +146,75 @@ test('/아이템 restores both rings to the shared bag for manual equipment afte
   assert.throws(()=>recoverPurchasedItem(restored,{name:'반지'}),/이미 전부 기록/);
 });
 
+const originalRing='경화백동 반지', renamedRing='경화 백동 약혼 반지';
+const ringDescription='백한결과 위재이의 약혼 반지. 안쪽에는 서로의 이름과 생일이 각인되어 있다.';
+const engagement='백한결과 위재이는 경화백동 반지 한 쌍을 나누어 각자의 약지에 하나씩 꼈다.';
+
+function recordEngagement(gm=engagement,items=[]) {
+  const state=createGame({name:'백한결'},{firstMeeting:'위재이',travelTogether:true});
+  state.turn=602;
+  const id=recordScene(state,gm,{spent:0,items,declaration:'위재이와 약혼반지를 하나씩 나누어 낀다.'});
+  assert.equal(state.turn,603);
+  return {state,id};
+}
+
+test('a renamed ring is recovered at its specified turn with the requested description and an accessory slot',()=>{
+  const {state,id}=recordEngagement();
+  recordScene(state,'백한결은 창밖을 살폈다.',{spent:0,declaration:'창밖을 본다.'});
+  const text='/아이템 ['+renamedRing+'] | 수량=2 | 분류= | 세부분류=악세사리 | 설명='+ringDescription+' | 옵션= | 턴=603';
+  const before=structuredClone(state);
+  assert.throws(()=>recoverPurchasedItem(state,{name:renamedRing}),/장면을 찾지 못했어/u);
+  const {itemRecovery:{itemChange,receipt}}=advanceScene(state,{kind:'act',text,expectedTurn:state.turn},true);
+  assert.equal(itemChange.name,renamedRing);
+  assert.equal(itemChange.quantity,2);
+  assert.equal(receipt.rpItemRecoveryOf,id);
+  assert.equal(receipt.rpItemSourceTurn,603);
+  assert.equal(state.field.coins,before.field.coins);
+  assert.deepEqual(state.clock,before.clock);
+  assert.equal(state.turn,before.turn);
+  assert.equal(state.pendingReply ?? null,null);
+
+  const restored=restoreRecord(structuredClone(state));
+  validateRecord(restored);
+  const ring=fieldView(restored).bag.find(item=>item.id===itemChange.id);
+  assert.equal(ring.category,'장비');
+  assert.equal(ring.subcategory,'장신구·부적');
+  assert.equal(ring.wearSlot,'accessory');
+  assert.equal(ring.description,ringDescription);
+  assert.equal(ring.optionText,undefined);
+  for (const name of [originalRing,renamedRing,'반지']) {
+    assert.throws(()=>recoverPurchasedItem(restored,{name,turn:603}),/이미 전부 기록/u);
+  }
+});
+
+test('a renamed ring counts the original receipt and retains the existing bag entry',()=>{
+  const {state,id}=recordEngagement(engagement,[{
+    action:'add',id:null,name:originalRing,category:'장비',subcategory:'장신구·부적',
+    description:null,effect:null,quantity:1,evidence:engagement,
+  }]);
+  const existing=fieldView(state).bag.find(item=>item.name===originalRing);
+  assert.equal(existing.quantity,1);
+  const {itemChange,receipt}=recoverPurchasedItem(state,{name:renamedRing,turn:603});
+  assert.equal(receipt.rpItemRecoveryOf,id);
+  assert.equal(itemChange.id,existing.id);
+  assert.equal(itemChange.name,originalRing);
+  assert.equal(itemChange.quantity,1);
+  assert.equal(fieldView(state).bag.find(item=>item.id===existing.id).quantity,2);
+  for (const name of [originalRing,renamedRing]) {
+    assert.throws(()=>recoverPurchasedItem(state,{name,turn:603}),/이미 전부 기록/u);
+  }
+});
+
+test('a new name cannot choose between two distinct rings acquired on the same turn',()=>{
+  const {state}=recordEngagement('위재이가 경화백동 반지를 백한결의 왼손 약지에 끼워 주었다. '+
+    '위재이가 은빛 서약 반지를 백한결의 오른손 약지에 끼워 주었다.');
+  const before=structuredClone(state);
+  assert.throws(()=>recoverPurchasedItem(state,{name:renamedRing,turn:603}),/반지.*(?:여러|둘|두 개|두 종류|하나로)|(?:여러|둘|두 개|두 종류|하나로).*반지/u);
+  assert.deepEqual(state,before);
+  assert.equal(recoverPurchasedItem(state,{name:originalRing,turn:603}).itemChange.quantity,1);
+  assert.equal(recoverPurchasedItem(state,{name:'은빛 서약 반지',turn:603}).itemChange.quantity,1);
+});
+
 test('a ring put on the player or shared in a confirmed two-person scene can be recovered',()=>{
   for (const [gm,quantity] of [
     ['사현서가 경화백동 반지를 단비의 왼손 약지에 끼워 주었다.',1],
