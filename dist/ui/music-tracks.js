@@ -23,16 +23,46 @@ export const TOWN_BGM_TRACKS = Object.freeze({
     id: 'town-bellgate', place: 'bellgate', title: '종문성 · Snowy Village 2', file: './assets/music/town-bellgate.mp3', credit: 'PeriTune (CC BY 4.0)',
     loop: Object.freeze({start: 15.853651, end: 118.126372, crossfade: 0.015}),
   }),
-  orchardfold: Object.freeze({id: 'town-orchardfold', place: 'orchardfold', title: '사과울 · Harvest 2', file: './assets/music/town-orchardfold.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  fourways: Object.freeze({id: 'town-fourways', place: 'fourways', title: '네갈래 · Two Violins', file: './assets/music/town-fourways.mp3', credit: 'Amacha Music'}),
-  sunveil: Object.freeze({id: 'town-sunveil', place: 'sunveil', title: '해가림 · Southern Cross', file: './assets/music/town-sunveil.mp3', credit: 'Amacha Music'}),
-  charwood: Object.freeze({id: 'town-charwood', place: 'charwood', title: '숯메 · Bonfire', file: './assets/music/town-charwood.mp3', credit: 'Amacha Music'}),
-  sumbi: Object.freeze({id: 'town-sumbi', place: 'sumbi', title: '숨비곶 · Cerulean Relics', file: './assets/music/town-sumbi.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  cloudanchor: Object.freeze({id: 'town-cloudanchor', place: 'cloudanchor', title: '구름닻 · Whistling Winds', file: './assets/music/town-cloudanchor.mp3', credit: 'PeriTune (CC BY 4.0)'}),
-  scalemere: Object.freeze({id: 'town-scalemere', place: 'scalemere', title: '비늘못 · Dream of That Day', file: './assets/music/town-scalemere.mp3', credit: 'Amacha Music'}),
-  snowcrest: Object.freeze({id: 'town-snowcrest', place: 'snowcrest', title: '눈마루 · Holy Night', file: './assets/music/town-snowcrest.mp3', credit: 'Amacha Music'}),
-  glowmarsh: Object.freeze({id: 'town-glowmarsh', place: 'glowmarsh', title: '반딧늪 · Sky of Fireflies', file: './assets/music/town-glowmarsh.mp3', credit: 'Amacha Music'}),
-  feverbloom: Object.freeze({id: 'town-feverbloom', place: 'feverbloom', title: '열꽃성 · Starry Sky and Blossoms', file: './assets/music/town-feverbloom.mp3', credit: 'Amacha Music'}),
+  orchardfold: Object.freeze({
+    id: 'town-orchardfold', place: 'orchardfold', title: '사과울 · Harvest 2', file: './assets/music/town-orchardfold.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 6.6562, end: 94.5133, crossfade: 0.015}),
+  }),
+  fourways: Object.freeze({
+    id: 'town-fourways', place: 'fourways', title: '네갈래 · Two Violins', file: './assets/music/town-fourways.mp3', credit: 'Amacha Music',
+    loop: Object.freeze({start: 14.7692, end: 48.2, crossfade: 1.2}),
+  }),
+  sunveil: Object.freeze({
+    id: 'town-sunveil', place: 'sunveil', title: '해가림 · Southern Cross', file: './assets/music/town-sunveil.mp3', credit: 'Amacha Music',
+    loop: Object.freeze({start: 39.627, end: 94.4841, crossfade: 0.02}),
+  }),
+  charwood: Object.freeze({
+    id: 'town-charwood', place: 'charwood', title: '숯메 · Bonfire', file: './assets/music/town-charwood.mp3', credit: 'Amacha Music',
+    loop: Object.freeze({start: 14.4493, end: 96.735, crossfade: 0.015}),
+  }),
+  sumbi: Object.freeze({
+    id: 'town-sumbi', place: 'sumbi', title: '숨비곶 · Cerulean Relics', file: './assets/music/town-sumbi.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 4.5, end: 114.5, crossfade: 2.5}),
+  }),
+  cloudanchor: Object.freeze({
+    id: 'town-cloudanchor', place: 'cloudanchor', title: '구름닻 · Whistling Winds', file: './assets/music/town-cloudanchor.mp3', credit: 'PeriTune (CC BY 4.0)',
+    loop: Object.freeze({start: 8.4803, end: 96.5238, crossfade: 0.015}),
+  }),
+  scalemere: Object.freeze({
+    id: 'town-scalemere', place: 'scalemere', title: '비늘못 · Dream of That Day', file: './assets/music/town-scalemere.mp3', credit: 'Amacha Music',
+    loop: Object.freeze({start: 20.6868, end: 152.4515, crossfade: 0.015}),
+  }),
+  snowcrest: Object.freeze({
+    id: 'town-snowcrest', place: 'snowcrest', title: '눈마루 · Holy Night', file: './assets/music/town-snowcrest.mp3', credit: 'Amacha Music',
+    loop: Object.freeze({start: 17.4, end: 115.6, crossfade: 1.8}),
+  }),
+  glowmarsh: Object.freeze({
+    id: 'town-glowmarsh', place: 'glowmarsh', title: '반딧늪 · Sky of Fireflies', file: './assets/music/town-glowmarsh.mp3', credit: 'Amacha Music',
+    loop: Object.freeze({start: 1.0096, end: 207.7789, crossfade: 0.02}),
+  }),
+  feverbloom: Object.freeze({
+    id: 'town-feverbloom', place: 'feverbloom', title: '열꽃성 · Starry Sky and Blossoms', file: './assets/music/town-feverbloom.mp3', credit: 'Amacha Music',
+    loop: Object.freeze({start: 12.4747, end: 140.4747, crossfade: 0.02}),
+  }),
   redforge: Object.freeze({
     id: 'town-redforge', place: 'redforge', title: '노을쇠 · Burnished Silver Tavern', file: './assets/music/town-redforge.mp3', credit: 'alaki paca / OpenTracks',
     loop: Object.freeze({start: 17.983832, end: 113.983832, crossfade: 0.015}),

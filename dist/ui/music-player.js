@@ -75,6 +75,7 @@ export function prepareLoopBuffer(audioBuffer, loop) {
   if (endIdx <= startIdx) return null;
   const crossfadeSec = Number.isFinite(loop.crossfade) && loop.crossfade >= 0 ? loop.crossfade : 0.015;
   const fadeN = Math.min(Math.round(crossfadeSec * sr), startIdx, Math.floor((endIdx - startIdx) / 4));
+  const equalPower = crossfadeSec >= 0.1;
   if (fadeN > 0 && typeof audioBuffer.getChannelData === 'function') {
     const chCount = Math.max(1, Number(audioBuffer.numberOfChannels) || 1);
     for (let ch = 0; ch < chCount; ch++) {
@@ -82,10 +83,11 @@ export function prepareLoopBuffer(audioBuffer, loop) {
       if (!data || data.length < endIdx) continue;
       for (let k = 0; k < fadeN; k++) {
         const t = (k + 1) / (fadeN + 1);
-        const w = 0.5 - 0.5 * Math.cos(Math.PI * t);
+        const a = equalPower ? Math.cos(0.5 * Math.PI * t) : 1 - (0.5 - 0.5 * Math.cos(Math.PI * t));
+        const b = equalPower ? Math.sin(0.5 * Math.PI * t) : 0.5 - 0.5 * Math.cos(Math.PI * t);
         const ePos = endIdx - fadeN + k;
         const sPos = startIdx - fadeN + k;
-        data[ePos] = (1 - w) * data[ePos] + w * data[sPos];
+        data[ePos] = a * data[ePos] + b * data[sPos];
       }
     }
   }
